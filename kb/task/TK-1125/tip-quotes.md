@@ -1,6 +1,17 @@
 # TK-1125 / H-586: best bid and ask by the millisecond at the tip of a stick
 
-**Result: not read yet. Items 1 and 2 are done blind to the outcome; this commit freezes the rule before any outcome is joined.**
+**Result (measured, seen days): the named mark does not tell a flying stick. Below the bar, on the four days and on 9 Dec.**
+
+| named mark `both` at the send, third-of-way moments whose limit would fill | low third (predicted to fly) | middle | high | low / rest |
+|---|---|---|---|---|
+| 1 Oct, 1 Nov, 1 Dec, 8 Dec: share in flight, of 100 (n 177 / 171 / 76) | 43.5 [35.2 .. 51.1] | 45.0 [37.2 .. 52.5] | 55.3 [44.6 .. 65.9] | **0.90 [0.70 .. 1.11]** |
+| 9 Dec, the frozen borders (n 26 / 23 / 16) | 50.0 [33.3 .. 70.0] | 60.9 [44.4 .. 75.0] | 68.8 [42.9 .. 87.5] | 0.78 [0.52 .. 1.17] |
+
+- All moments, would fill or not: 32.7 / 31.5 / 29.5, low / rest 1.07 [0.87 .. 1.30]; 9 Dec 39.2 / 33.3 / 37.8, 1.11 [0.72 .. 1.71].
+- Live's moments (2 % back, way 5 % +): would fill 27.4 / 31.2 / 8.3 (n 62 / 48 / 12), 1.03 [0.46 .. 2.18].
+- **What these days could show:** at the third-of-way moments a ratio of 1.30 or more (80 % power, by the spread of the draws), so 1.4 would very likely have been seen. Live's moments: only from about 2.0; live's own orders: nothing short of the bar itself (11 filled lots left out a grid).
+- **The price step** (the owner: «проверь еще с ебаным шагом цены монеты»): the mark is not the step (rank corr. -0.03); fine step 44.2 vs 49.2 for the rest (0.90 [0.63 .. 1.18]), coarse 0.91 [0.64 .. 1.21]; long 0.89, short 0.91; the step itself as a mark 45.7 / 47.4 / 45.6.
+- One thing that looked strong (the clock 4 ms older on live's lots) is mostly the speed of the return, which the prints alone show too: section 5.
 
 Owner: «а почему у нас такие данные?» · «ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «только если пробуешь не упарывайся жестко. сначала мвп собирай» · «проверь еще с ебаным шагом цены монеты».
 
@@ -62,3 +73,71 @@ Moments: the first print back from the running extreme (a) by 2 %, way 5 % and m
 - `both` (named) = the return of the middle of the best quotes from its own extreme (since `t0` - 1 s) over the return of the print.
 - Others: `back` = the eaten best's return over the way; `spread` over the way; `usd` at the eaten best; `last` = its last change went on (+1) or came back (-1); `air` = how far the eaten best went beyond the extreme print, over the way; `mid_back` = the middle's return over the way. Controls: `way`, price step.
 - Flight (item 3): our limit at the extreme; the first print beyond it from the send + 4 ms fills it; then a quarter of the way further before a quarter back, inside 60 s of the send. Never beyond = not in flight. "Would fill" = that print within 5 s.
+
+## 3. Flight (measured)
+
+Rule read as frozen: `both` < 0.244 = left out. Tables: `tip-quotes/flight.tsv` (four days), `check.tsv` (9 Dec): every mark by thirds, three moments-sets (kind, all / would fill), strata all / long / short / fine / coarse / way 2.5-5 % / way 5 % + / each day, 95 % bands by coin-days (2 000 draws). Row by row: `flight-rows.tsv`, `check-rows.tsv`.
+
+| `both` < 0.244 (left out) against the rest, share in flight | four days | 9 Dec |
+|---|---|---|
+| third-of-way, all moments | 32.8 vs 30.5: 1.08 [0.87 .. 1.31] | 39.2 vs 35.4: 1.11 [0.72 .. 1.71] |
+| third-of-way, would fill | 43.5 vs 48.2: 0.90 [0.70 .. 1.11] | 50.0 vs 64.1: 0.78 [0.52 .. 1.17] |
+| live's, all moments | 22.9 vs 18.2: 1.26 [0.67 .. 2.21] | 46.7 vs 22.2: 2.10 [0.43 .. 4.33] (n 15 / 36) |
+| live's, would fill | 29.1 vs 25.4: 1.15 [0.55 .. 2.25] | 63.6 vs 55.6: 1.15 [0.20 .. 2.12] (n 11 / 9) |
+
+Third-of-way, would fill, low / rest by day: 1 Oct 0.67, 1 Nov 1.11, 1 Dec 0.62, 8 Dec 1.11.
+
+By Tokyo's clock (three Tardis days) the low third flies 1.21 [0.92 .. 1.64] times at all third-of-way moments, 1.02 [0.79 .. 1.40] would fill; live's moments 1.41 [0.86 .. 2.75], would fill 1.36 [0.74 .. 3.84] (7 in the top third). Nearer the thesis, still inside the noise.
+
+Other marks, looked at after, the worst third picked by the table (so no word): `back` at third-of-way would-fill 44 / 58 / 39 (the middle third, not a trend; 1.38 [1.09 .. 1.72], 9 Dec 1.30 [0.71 .. 2.06]); `mid_back`, `spread`, `usd`, `last`, `air` none that holds on both sets.
+
+My prediction was 1.1 - 1.3 for the low third: the sign is wrong on would-fill moments.
+
+## 4. Live's orders on these days (a description; a grid = sum of four / 4)
+
+| five days | orders | filled | stopped <= 0.1 s | stopped <= 1 s | of 100 filled, stopped <= 1 s | R |
+|---|---|---|---|---|---|---|
+| all | 181 | 63.2 | 5.2 | 10.2 | 16 | +36.6 |
+| left out by the rule | 37 | 12.2 | 1.2 | 2.2 | **18** (bar: over 53) | +0.3 |
+| kept | 135 | 48 | 4 | 7 | 15 | +37.3 |
+| no mark (no quotes, or the send print is the extreme) | 9 | 3 | 0 | 1 | 33 | -1.0 |
+
+Four days: left out 33 orders, 11 filled, 1 stopped within 1 s, +2.1 R; kept 117, 42, 7, +41.5 R. 9 Dec: left out 4, 1.2 filled, all dead within 1 s, -1.8 R; kept 18, 6, none, -4.2 R. All rows, both borders and clocks: `tip-quotes/live.md`, per order `live.tsv`.
+
+**The second use (count only): a cancel after the send, fills later than 8 ms.** 149 lots over four grids, 49 in flight, 13 stopped within 1 s. Chance that the flying lot has the lower mark (50 = nothing): `both` at the send 55, 8 ms before the fill 73; the middle's return over the way 51 -> 73; for the stop within 1 s 74 -> 74 and 48 -> 74. **This is read at a moment picked by knowing the fill** (8 ms before it), which a machine does not know; a cancel rule would watch every ms and could cancel good fills the table never shows. It says the book near the fill holds more than the book at the send, not that there is a rule.
+
+## 5. Looked at after the reading: the clock 4 ms older
+
+On live's lots it looks like a rule: left out 129 filled lots (four grids, five days), 37 stopped within 1 s; kept 112, **none**. It does not survive as a finding about quotes:
+
+| control | left out: lots, stopped <= 1 s | kept |
+|---|---|---|
+| quotes (`both`, 4 ms older) | 129, 37 (10 coin-moments) | 112, 0 |
+| prints alone, the same return 4 ms older | 125, 29 (8 coin-moments) | 116, 8 (2) |
+
+- All 41 stops within 1 s of the four grids (the 4 with no mark included) are 11 coin-moments. Quotes beat prints by 2 of them.
+- On the independent-er set (all sticks' would-fill moments, in flight within 1 s of the fill) quotes do not beat prints: live's moments four days 20 vs 6 (quotes) and 17 vs 10 (prints), 9 Dec 23 vs 29 (quotes, reversed) and 38 vs 20 (prints); third-of-way 38 vs 31 and 40 vs 29. `flight-fast.md`, `check-fast.md`.
+- On flight as defined, the 4 ms older mark is flat at third-of-way moments (1.03 [0.79 .. 1.29]).
+- What it says: a send whose bounce came within the last 4 ms goes into the stop at once more often. That is the speed of the return (H-529's neighbour, the age of the extreme), and it wants its own blind test on days not yet read for it; extremes <= 4 ms old are most sends (184 of 241 filled lots), age alone does not split them.
+
+Also these rows were added by two later runs of `check` (beside columns only; the frozen rule's numbers did not change).
+
+## Attack on the result
+
+- **The brief's clock sees the book after the send's print** (gate, section 1). If anything, that helps the mark; it still tells nothing. The honest clocks (Tokyo, 4 ms older) are read beside.
+- "Never beyond our price" counts as not in flight, so all-moments shares mix "did not fill" with "stopped"; the would-fill row is the one that matters for money.
+- One moment of each kind per stick (the first). A new extreme's later moments are not read.
+- A share of flight is not money: no $ rule, no engine, stop and exit are not replayed here.
+- 8 Dec ends 21:52, 9 Dec is 00:11 - 13:37 only; 32 sticks had no quotes and 38 touch a shard's silence over 1 s (both left out as missing data, not as a filter; ours, no word of the owner).
+- The four Tardis / own days are seen days; 9 Dec is one day, 65 would-fill third-of-way moments.
+- Flight and marks share no price by construction except the extreme: the mark reads before the send, flight after `ts + 4`.
+
+## Not checked
+
+Depth beyond the best; the size at the best as a ratio to the coin's own flow; per-coin split and the largest coin's share; hours under the exchange's ban (not removed here); later moments of a stick; 24 Dec was not opened (В-358).
+
+## Development paths
+
+1. **What works:** the book near the fill (section 4, second use) holds something the send's book does not. Next: a cancel rule read at every ms of the order's life, blind, on stored sends; the cost is a reader over the kept quotes.
+2. **The speed of the return** (section 5): «bounce within 4 ms of the send» as a mark from prints alone, on the whole tick store (no quotes needed, so all days are there). Cheap.
+3. Kept, not run: `back` and `mid_back` middle thirds; Tokyo's clock reading of `both` once more days carry quotes.
