@@ -1,6 +1,6 @@
 # TK-1125 / H-584: the limit deeper than the stick's extreme (a look, 26.12.2026)
 
-Owner: «где купить в конце палки так чтобы ебало себе не сломать если что» · «хотяб верхнюю/нижнюю треть четверть пятую». Seen days (1 October - 18 December 2026), every number redone by the verifier (`docs/research/reviews/tk1125-verifier-2026-12-26-deeper-limit.md`), no word. Before this only 0.1 and 0.3 % beyond were asked (PS-1508).
+Owner: «где купить в конце палки так чтобы ебало себе не сломать если что» · «хотяб верхнюю/нижнюю треть четверть пятую». Seen days (1 October - 18 December 2026), the rows from 0 to 3 % beyond redone by the verifier (`docs/research/reviews/tk1125-verifier-2026-12-26-deeper-limit.md`), not the 5 %, the shares of the stick, the months and the «without» columns; no word. Before this only 0.1 and 0.3 % beyond were asked (PS-1508).
 
 **A deeper order earns less, and is not nearer to the end: 911 $ at the extreme, 174 $ [-66 .. 419] at 1 % beyond, 65 $ [-141 .. 269] at 2 %. Not because of the price: on the same blows 1 % deeper is +777 $ [546 .. 1 045] and stopped 57 of 100 against 78. It misses the 188 blows a grid that turn before it (1 515 $ at the extreme, 7 of 100 stopped) and gets the 216 that go on (-603 $ at the extreme).** Less the extreme: 0.3 % -156 $ [-393 .. 81], not told apart from zero; 0.5 % -306 [-604 .. -7]; 1 % -737 [-1 145 .. -329]. The +777 $ is the size of the price's part, not money on offer: that a blow reaches the deeper price is known only after it went on.
 
@@ -44,7 +44,7 @@ Gate: the place of live gives 405 lots and 911 $ here, 406 and 949 $ in the stor
 | 216 blows that go 1 % beyond | -603 | 78 of 100 |
 | 188 blows that turn before it | +1 515 | 7 of 100 |
 
-1. A mark known at the send that tells the two apart: the largest split found in these looks. None of the marks read so far has settled it: H-577 (against the wave) did not hold on the shut half, H-540 and H-549 wait for days not yet seen. A new one must name what it sees that they did not.
+1. A mark known at the send that tells the two apart. None read so far does it: twelve marks together (H-573) are no better than 5 %; the size of the push (H-541), the money taken away behind the extreme (H-542) and forced closing on other exchanges (H-566) are not decidable on what was read; the money behind the extreme (H-540) holds for the size, not for knowing the flight; the mark's row in the stick's way (H-571) waits for days not yet seen. A new one must name what it sees that they did not. Waiting for the turn itself: `small-first.md` (H-585).
 2. 0.3 % beyond with an order's life of 1 s: 751 $ against 822, minuses -558 against -758, a row for days not yet seen.
 3. A deeper order beside the live one adds at most its own row (174 $ [-66 .. 419] at 1 %) and doubles the risk in the blows that go on.
 
