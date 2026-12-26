@@ -398,6 +398,10 @@ enum Way {
     /// `n` equal parts from the extreme to the depth, one stop live's distance beyond the depth
     Parts(u8),
     Skip,
+    /// half at the extreme, two quarters down to the depth, one stop beyond the depth
+    HalfFirst,
+    /// the limit at the extreme, the stop a price step beyond the depth, the size for the same risk
+    FarStop,
 }
 
 /// The outcome of one send by `way` with the depth `depth`, at `flight` ms.
@@ -421,29 +425,47 @@ fn play(s: &Send, way: Way, depth: f64, flight: i64) -> Result<Got> {
             sim::play(&s.x, &base, Stops::Own, &p)
         }
         Way::Parts(n) => {
-            let far = beyond(&base, depth);
-            let stop = far * (1.0 - base.sd * base.d);
-            let ladder = sim::Send {
-                d: base.sd * (base.e - stop) / base.e,
+            let weights: Vec<(f64, u8)> = (0..n)
+                .map(|k| (f64::from(k) / f64::from(n - 1), 1))
+                .collect();
+            ladder(s, &base, depth, &weights)
+        }
+        Way::HalfFirst => ladder(s, &base, depth, &[(0.0, 2), (0.5, 1), (1.0, 1)]),
+        Way::FarStop => {
+            let far = sim::Send {
+                d: far_stop(&base, depth),
                 ..base
             };
-            let mut p: Vec<Part> = Vec::new();
-            for k in 0..n {
-                let at = depth * f64::from(k) / f64::from(n - 1);
-                let price = beyond(&base, at);
-                match p.last_mut() {
-                    Some(last) if (last.price - price).abs() < base.step * 0.5 => last.n += 1,
-                    _ => p.push(Part {
-                        price,
-                        n: 1,
-                        usd: 0.0,
-                    }),
-                }
-            }
-            sim::size(&ladder, Stops::Common, &mut p, false);
-            sim::play(&s.x, &ladder, Stops::Common, &p)
+            let (mut p, ..) = sim::places(&far, 1);
+            sim::size(&far, Stops::Common, &mut p, false);
+            sim::play(&s.x, &far, Stops::Common, &p)
         }
     })
+}
+
+/// Parts at shares of the depth with their weights, one stop live's distance beyond the depth; two on one price step are one order.
+fn ladder(s: &Send, base: &sim::Send, depth: f64, places: &[(f64, u8)]) -> Got {
+    let far = beyond(base, depth);
+    let stop = far * (1.0 - base.sd * base.d);
+    let send = sim::Send {
+        d: base.sd * (base.e - stop) / base.e,
+        ..*base
+    };
+    let mut p: Vec<Part> = Vec::new();
+    for &(share, n) in places {
+        let price = beyond(base, depth * share);
+        match p.last_mut() {
+            Some(last) if (last.price - price).abs() < base.step * 0.5 => last.n += n,
+            _ => p.push(Part { price, n, usd: 0.0 }),
+        }
+    }
+    sim::size(&send, Stops::Common, &mut p, false);
+    sim::play(&s.x, &send, Stops::Common, &p)
+}
+
+/// The stop distance of (f): the depth and one price step, never nearer than live's, never over 5 %.
+fn far_stop(base: &sim::Send, depth: f64) -> f64 {
+    (depth + base.step / base.e).max(base.d).min(MAX_D)
 }
 
 /// One taken or refused position.
@@ -590,12 +612,14 @@ fn outcomes(
         .collect()
 }
 
-const NAMES: [(&str, Way); 5] = [
+const NAMES: [(&str, Way); 7] = [
     ("live", Way::Live),
     ("a: one limit at the depth", Way::One),
     ("b: three parts (named)", Way::Parts(3)),
     ("c: five parts", Way::Parts(5)),
     ("d: skip the thin", Way::Skip),
+    ("e: half first, two quarters", Way::HalfFirst),
+    ("f: limit at the extreme, stop at the depth", Way::FarStop),
 ];
 
 fn quart(v: Vec<f64>) -> String {
@@ -786,6 +810,7 @@ pub fn run_read(
     }
     t.push_str(&controls(&all, live, &got)?);
     t.push_str(&split(&all, live, &got)?);
+    t.push_str(&come_back(&all, live)?);
     std::fs::write(out.join("depth-read.md"), t)?;
     Ok(())
 }
@@ -808,7 +833,11 @@ fn controls(all: &[Send], live: &[Got], got: &[Vec<Got>]) -> Result<String> {
     for (set, fine) in [("fine", true), ("every", false)] {
         let keep = move |s: &Send| !fine || s.o.fine;
         let base = row(all, &keep, live);
-        for (k, (name, way)) in NAMES.iter().enumerate().skip(1).take(3) {
+        for (k, (name, way)) in NAMES
+            .iter()
+            .enumerate()
+            .filter(|(_, n)| n.1 != Way::Live && n.1 != Way::Skip)
+        {
             let truth = paired(&row(all, &keep, got.get(k).context("variant")?), &base).0;
             // dealt: the mean over the deals and how many reach the truth
             let mut draws = stats::Draws::new();
@@ -896,6 +925,50 @@ fn split(all: &[Send], live: &[Got], got: &[Vec<Got>]) -> Result<String> {
                 both.2 - both.1 - missed.1 + new.1
             )?;
         }
+    }
+    Ok(t)
+}
+
+/// (f): of the thin lots live stops whose far stop is further, what the price does after live's stop, inside the position's 10 s.
+fn come_back(all: &[Send], live: &[Got]) -> Result<String> {
+    let mut t = String::from("\n## (f): thin lots stopped in live whose far stop is further (a grid; within 10 s of the fill)\n\n| set | stopped in live | far stop further | back to our price before the far stop | reach the far stop first | neither | of them live $ |\n|---|---|---|---|---|---|---|\n");
+    for (set, fine) in [("fine", true), ("every", false)] {
+        let mut n = [0.0_f64; 5];
+        let mut usd = 0.0;
+        for (s, g) in all.iter().zip(live) {
+            let Some(r) = g.res() else { continue };
+            if !s.thin || (fine && !s.o.fine) || r.stop_ms.is_none() {
+                continue;
+            }
+            n[0] += 1.0 / GRIDS;
+            let base = send_of(&s.o, 4)?;
+            let far = far_stop(&base, s.v.depth);
+            if far <= base.d + 1e-12 {
+                continue;
+            }
+            n[1] += 1.0 / GRIDS;
+            usd += r.pnl / GRIDS;
+            let (near_px, far_px) = (base.stop(), base.e * (1.0 - base.sd * far));
+            let end = r.t_fill + 10_000;
+            let mut touched = false;
+            let mut what = 4;
+            for p in s.x.iter().filter(|p| p.t >= r.t_fill && p.t <= end) {
+                if base.sd * (p.p - far_px) <= 0.0 {
+                    what = 3;
+                    break;
+                }
+                if touched && base.sd * (p.p - base.e) >= 0.0 {
+                    what = 2;
+                    break;
+                }
+                touched |= base.sd * (p.p - near_px) <= 0.0;
+            }
+            if let Some(c) = n.get_mut(what) {
+                *c += 1.0 / GRIDS;
+            }
+        }
+        let [stopped, further, back, reached, neither] = n;
+        writeln!(t, "| {set} | {stopped:.1} | {further:.1} | {back:.1} | {reached:.1} | {neither:.1} | {usd:+.0} |")?;
     }
     Ok(t)
 }
