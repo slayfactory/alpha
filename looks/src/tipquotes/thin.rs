@@ -1696,12 +1696,16 @@ fn month_of(t: i64) -> String {
 fn r_difference(v: &[(&Lot, bool)]) -> (f64, f64, f64) {
     let mut by: BTreeMap<(&str, i64), [f64; 4]> = BTreeMap::new();
     for (l, thin) in v {
-        let c = by
+        let [n_thin, n_rest, r_thin, r_rest] = by
             .entry((l.coin.as_str(), l.t_fill.div_euclid(DAY_MS)))
             .or_default();
-        let i = usize::from(!thin);
-        c[i] += 1.0;
-        c[2 + i] += l.usd * l.net / RISK;
+        let (n, r) = if *thin {
+            (n_thin, r_thin)
+        } else {
+            (n_rest, r_rest)
+        };
+        *n += 1.0;
+        *r += l.usd * l.net / RISK;
     }
     let cells: Vec<[f64; 4]> = by.into_values().collect();
     let diff = |s: [f64; 4]| s[2] / s[0] - s[3] / s[1];
