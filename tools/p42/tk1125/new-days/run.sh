@@ -16,6 +16,8 @@ FROM=$1; TO=$2
 HERE=$(cd "$(dirname "$0")" && pwd); ROOT=$(cd "$HERE/../../../.." && pwd); cd "$ROOT"
 . "$HERE/lock.sh"
 newdays_lock "$FROM" "$TO" || exit 1
+# the risk row of a new range: the verified reader, its own directory, whatever the environment says (srv.sh holds the same)
+if [[ $FROM < $SEEN_FROM || $TO > $SEEN_TO ]]; then unset RISK_OUT RISK_BIN; fi
 . "$ROOT/tools/_ssh.sh"
 HOST=root@5.231.25.224; P=/data/tk1125/newdays
 remote() { ssh "${SSH_ID[@]}" -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 "$HOST" "$@"; }
@@ -78,7 +80,7 @@ risk_row() { # <from> <to>
   local t; t=$(tag "$1" "$2")
   local dir=kb/task/TK-1125/new-days-run/$t/risk src=${RISK_OUT:-/data/tk1125/risk-row/$t} f
   mkdir -p "$dir"
-  for f in row.tsv row-gate.txt warm.tsv; do remote "cat $src/$f" > "$dir/$f" || return 1; done
+  for f in row.tsv row-gate.txt warm.tsv ticks.tsv; do remote "cat $src/$f" > "$dir/$f" || return 1; done
 }
 risk_died=
 

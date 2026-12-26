@@ -20,6 +20,9 @@ SEEN_FROM=2026-10-01; SEEN_TO=2026-12-18
 if [[ $FROM < $SEEN_FROM || $TO > $SEEN_TO ]]; then SEEN=0; BOOK=warm; else SEEN=1; BOOK=${BOOK:-usual}; fi
 case $BOOK in usual) O=$P/${FROM}_$TO ;; warm) O=$P/${FROM}_$TO-warm$([ "${WARM_MIN:-90}" = 90 ] || echo "${WARM_MIN}") ;; *) echo "BOOK: usual | warm"; exit 2 ;; esac
 [ "$SEEN" = 1 ] || O=$P/${FROM}_$TO
+# the risk row of a new range is read by the verified reader into its own directory, once: the environment changes neither
+[ "$SEEN" = 1 ] || unset RISK_OUT RISK_BIN
+READER=efe24df6e44e45ad1c7e1df5b0675ee95976c6282e8f085165900665f6084cbe
 # outside the seen days run.sh opens the range after the owner's page passed, the counts are pushed before $ is joined, and the words are
 # read once
 opened=()
@@ -173,6 +176,7 @@ elif [ "$STAGE" = risk ]; then
   [ "$BOOK" = warm ] || { echo "the risk row reads warm books only (BOOK=warm)"; exit 1; }
   R=${RISK_OUT:-/data/tk1125/risk-row/${O##*/}}; LOOK=${RISK_BIN:-/data/tk1125/risk-row/alpha-look}
   [ -x "$LOOK" ] || { echo "no reader binary $LOOK: BIN_NAME=alpha-look bash tools/p42/build-srv.sh /data/tk1125/risk-row/alpha-look"; exit 1; }
+  [ "$SEEN" = 1 ] || [ "$(sha256sum "$LOOK" | cut -c1-64)" = "$READER" ] || { echo "STOP: $LOOK is not the verified reader"; exit 1; }
   [ -s "$O/walk-news.tsv" ] && [ -d "$STORE" ] || { echo "the read stage of $FROM .. $TO has not run"; exit 1; }
   need / 500
   s=$(date +%s); mkdir -p "$R/money"
@@ -202,6 +206,19 @@ elif [ "$STAGE" = risk ]; then
   s=$(date +%s)
   walk "$NEW" "$R/walk-life.tsv" "$R/money/walk-life.summary" $(fills "$R/x")
   wall risk-walk
+  # a day the tape lacks would drop its takes and its path without a word: every day of every lot's life, up to $TO, has its tick file
+  awk -F'\t' -v to="$(( $(date -u -d "$TO" +%s) / 86400 ))" 'BEGIN{OFS="\t"} FNR==1{split("", h); for(i=1;i<=NF;i++) h[$i]=i; if(!("cell" in h) || !("coin" in h) || !("t_in_ms" in h) || !("t_out_ms" in h)) exit 1; next}
+    ($h["cell"]==3404 || $h["cell"]==3405) && $h["coin"]!="LYNUSDT"{a=int(($h["t_in_ms"]-1000)/86400000); b=int(($h["t_out_ms"]+1000)/86400000); if(b>to) b=to; print $h["coin"], a, b}' "$O/walk-news.tsv" "$R/walk-life.tsv" > "$R/lot-days.tsv"
+  lots=0; holes=0; declare -A day
+  while IFS=$'\t' read -r coin a b; do
+    lots=$((lots + 1))
+    for ((d = a; d <= b; d++)); do
+      [ -n "${day[$d]:-}" ] || day[$d]=$(date -u -d "@$((d * 86400))" +%F)
+      [ -f "$TICKS/$coin/$coin-${day[$d]}.tk" ] || { holes=$((holes + 1)); echo "no tick file: $coin ${day[$d]}"; break; }
+    done
+  done < "$R/lot-days.tsv"
+  printf 'walk_rows_checked\t%s\nlots_with_a_day_without_ticks\t%s\n' "$lots" "$holes" | tee "$R/ticks.tsv"
+  [ "$lots" -gt 0 ] && [ "$holes" = 0 ] || { echo "STOP: the tape lacks a day of a lot"; exit 1; }
   s=$(date +%s)
   "$LOOK" risk-set --stage row --runs $(runs "$O/sn") --walk "$O/walk-news.tsv" --life-runs $(runs "$R/x") --life-walk "$R/walk-life.tsv" \
     --days "$O/list/days.tsv" --ticks "$O"/list/ctx/*/ticks.tsv --tape "$TICKS" --store "$STORE" --stored-only --from "$FROM" --to "$TO" \
