@@ -1,0 +1,7 @@
+against spot.tsv: {"moments": 2856}
+
+spot trades, arrival less trade time, ms: n 321514 | 1 % 1.5 | 10 % 1.9 | half 2.6 | 90 % 3.6 | 99 % 11.1
+OKX bbo, arrival less its ts, ms: n 2048539 | 1 % 2.3 | 10 % 2.7 | half 3.8 | 90 % 6.0 | 99 % 11.1
+spot lines going back 0, of another minute 0; OKX 0 and 0; OKX quotes 2048539, trades messages 3273369
+price of the other market over the futures at the base, by coin (all that is not within 3 % of 1):
+125 coin-markets; okx 1000FLOKIUSDT: half 0.00100, 0.00100 .. 0.00100 (1); okx AKEUSDT: half 1.00144, 0.94070 .. 1.01846 (415); okx BTWUSDT: half 1.00010, 0.99893 .. 1.06488 (41); okx INITUSDT: half 0.94827, 0.90155 .. 0.99982 (27); okx ONUSDT: half 318.54188, 209.46482 .. 625.25581 (159); okx PIEVERSEUSDT: half 0.99788, 0.95880 .. 0.99941 (7); okx QNTUSDT: half 0.21501, 0.16310 .. 0.21501 (2); okx TRUTHUSDT: half 1.00016, 0.99903 .. 1.04098 (6); spot 1000CATUSDT: half 1.00090, 0.96906 .. 1.00313 (4); spot 1000FLOKIUSDT: half 0.00100, 0.00100 .. 0.00100 (1); spot AWEUSDT: half 1.00021, 1.00017 .. 1.03751 (5); spot DEXEUSDT: half 1.04234, 1.00123 .. 1.04234 (2); spot INITUSDT: half 1.08858, 1.00314 .. 1.40717 (27); spot THEUSDT: half 0.99737, 0.95587 .. 1.00653 (12); spot 牛来USDT: half 1.00307, 1.00069 .. 1.06469 (5)
