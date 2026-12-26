@@ -67,8 +67,8 @@ Every contract: live +877; a -15, b +18, c +42, d +18, e +61, f +108 [-40 .. +26
 |---|---|---|---|---|---|---|
 | by stick, inside one price-step class | fine step | 76 | 67 | 68 | 70 | 69 |
 | by stick, inside one price-step class | every contract | 63 | 60 | 21 | 16 | 34 |
-| copies apart (the first reading) | fine step | 89 | 76 | 85 | 83 | 98 |
-| copies apart (the first reading) | every contract | 65 | 63 | 7 | 1 | 18 |
+| copies apart (dealt as in the first reading) | fine step | 89 | 76 | 85 | 83 | 98 |
+| copies apart (dealt as in the first reading) | every contract | 65 | 63 | 7 | 1 | 18 |
 
 - The four grids' copies of one stick are one stick: the first reading dealt them apart, which halved the spread of the chance row. It was mended in the code (`deal_units`, with a test).
 - **The place where the usual $ are met is no better than chance, on the fine step and on every contract.** A fixed 2.625 % for every thin lot, fine step: a +28, b +47, c +43, e +53, f +60 (the true rows: -9, +32, +28, +36, +35).
@@ -84,7 +84,7 @@ Every contract: live +877; a -15, b +18, c +42, d +18, e +61, f +108 [-40 .. +26
 
 **Short side: not one evening, and not the depth** (verifier): (b) on short without the 23.10 evening is +91 $ [+18 .. +193], but skipping the thin short lots gives +122 $, more than any depth ((b) less the skip -15 [-42 .. +11]). The 29 thin short lots lose 122 $ in live, spread over them; the 27 thin long ones earn 107 $, all of it three IRYSUSDT lots of 23 October. Short less long +184 [-51 .. +574]: the sides are not told apart.
 
-**What is left of a «yes»** (verifier, a cut made after the reading, no bar): the thin mark does part who needs a further stop on the fine step. Live's stop times 1.8, no book: thin +0.22 R a lot, marked and not thin -0.19, difference +0.40 [+0.12 .. +0.85] by coin-days; in $, thin +60 [-10 .. +131], not thin -224 [-374 .. -84]; no difference on the coarse step (-0.06). It is a wide stop, so it is not proposed as a row.
+**What is left of a «yes»** (verifier, a cut made after the reading, no bar): the thin mark does part who needs a further stop on the fine step. Live's stop times 1.8, no book: thin +0.22 R a lot, marked and not thin -0.19, difference +0.40 [+0.12 .. +0.85] by coin-days; in $, thin +60 [-10 .. +131], not thin -224 [-374 .. -84]; no difference on the coarse step (-0.06). It is a wide stop, so it is not proposed as a row: В-273 (sitting a loss out; here 24 of 41 stopped lots come back before the far stop); В-368 leaves a wide stop open only where the profit matches it, and here it does not.
 
 ## Own attack
 

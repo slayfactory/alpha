@@ -125,7 +125,7 @@ At each moment: span = the prices from the extreme to live's stop (a quarter of 
 ## Development
 
 1. **The size by the mark, on live's lots:** half on the thin side keeps $ and takes some of the fall; price it in the engine with one deposit, not by dropping lots.
-2. **Thin and a smaller way than usual together** (the hint above): name it before reading, on days after 18 December.
+2. **Thin and a smaller way than usual together** (the hint above): a lead, not a row; the one list of rows for new days stands in the card (`kb/task/TK-1125.md`, H-594).
 3. **Longer and surer history** (5+ moments 1.27, 10+ 1.30): a mark for more moments, from the coin's book at any time, not only at its sticks.
 4. It tells the 60 s, not the second after the send: a key for the exit and the size, not for the moment of the send.
 
@@ -199,6 +199,6 @@ Code: `looks/src/tipquotes/thin/hold.rs` (`alpha-look tip-quotes --stage hold-bl
 
 - **Thesis not refuted:** the second after the fill differs, and the thin share of the ratio falls with the time since the last stick with the way held. That explains the thinness, not the outcome.
 - **The coin's individuality: not told, not «no».** Plain $ carry most of it: inside tenths of plain $ the ratio keeps 1.12 [1.00 .. 1.23]. The usual's weight is +0.11 [+0.00 .. +0.22] (the verifier's draws; the page's [-0.01 .. +0.22]), at the edge of zero, and the frozen power sees no less than 0.14 - 0.21. Plain $ work inside one coin (1.24 [1.14 .. 1.37]) as between coins, so one dollar border does for all.
-- **Next** (one row for new days, not read here): the plain span $ alone; the time adds nothing among the thin (36.6 against 35.7 of 100 through in 1 s, 1.02 [0.90 .. 1.18]). Beside it, picked after the looks on seen days: **thick and quiet** (over 10 min since) as the good side for 60 s, live's fills 29.9 against 41.9 of 100, 0.71 [0.59 .. 0.84]; no money counted. A second lever to price in the engine, not by dropping lots: the stop or a second part where the span is thin (the critic's ranking).
+- **Next** (one row for new days, not read here): the plain span $ alone; the time adds nothing among the thin (36.6 against 35.7 of 100 through in 1 s, 1.02 [0.90 .. 1.18]). Beside it, picked after the looks on seen days: **thick and quiet** (over 10 min since) as the good side for 60 s, live's fills 29.9 against 41.9 of 100, 0.71 [0.59 .. 0.84]; no money counted. A second lever to price in the engine, not by dropping lots: the stop or a second part where the span is thin (the critic's ranking). H-595 read both in the replay: parts +32 $ [-154 .. +168], no better than the skip; a stop 1.8 times further +60 $ [-10 .. +131] on the thin fine lots. The row for new days is rule E of H-540 (plain $), one list in the card.
 
 Outcomes per moment: `/data/tk1125/thin-book/thin-outcomes.tsv` (srv), columns day, coin, d, kind, ts, step, way, ratio, plain, usual, filled, refused, a_in, fast, beyond, back, b1s. Cost: the reading 31 s on 8 threads (H-594's 29 s). **Drops: none**; 8 fills with no dollars in the span are out of the fit only.

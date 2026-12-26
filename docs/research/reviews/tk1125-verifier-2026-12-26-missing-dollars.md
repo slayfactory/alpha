@@ -97,3 +97,44 @@ The dealt table in `depth-read.md` can stay with a line over it, or `controls` d
 - Fills of our own size against the printed quantity at the far stop; sizes there are 142 - 207 $.
 - The rows of 5 and 6 ms, of 5 and more earlier moments: read, not played again.
 - My cuts in 5 and 6 were made after the reading: they describe, they are not a bar. No day after 18 December was read.
+
+# Second reading, 26.12: the joint branch @ d4756da74fade86056442047418a424d97697f9f
+
+**LAND.** The six texts of H-595 and the three of H-596 are in, the merges lost nothing. Four places where the joined pages now speak past each other are below as ready texts; they touch `kb/task/` only, so the LAND holds over them.
+
+Read only: ea7ecd1ad..7f2392682, 46c23838e..a0b90dd0e, the three merges. GC and Quality are a success on the head, master 093980b20 is inside, `kb.py check` 0 errors. No measurement was run; the dealt numbers are set against my own of the first reading.
+
+**Scope vs owner words:** «поверхностные выводы ложно положительные ложноотрицательные не нужны» - the false «yes» (own depth on every contract, (f)'s +108 $) is out of the page and the card; the «no» now says «not told» with its measured power.
+
+**Speed first:** a text reading, no run; the executor's reading ran again once (about 5 min) for the control.
+
+## 1. The six texts and the control: in
+
+- Texts 1 - 4 and 6 stand as asked, with the numbers right. Text 5 was taken the other way: no row for new days, my cut (thin fine lots with a further stop, +0.40 R [+0.12 .. +0.85] against the not-thin) is on the page with its numbers. That is the coordinator's choice of direction, nothing is hidden.
+- `deal_units` gives every copy of one stick one depth, inside the day and the step class; the key is coin, side, send. The test fails if copies are dealt apart.
+- Its numbers agree with my own deals (of 100, how many reach the true row):
+
+| inside the class | (b) | (e) | (f) |
+|---|---|---|---|
+| fine step, the page / mine | 67 / 61 | 70 / 65 | 69 / 75 |
+| every contract, the page / mine | 60 / 51 | 16 / 15 | 34 / 33 |
+
+## 2. The three texts of H-596: in
+
+The last stick explains the thinness and not the outcome; the coin's individuality «not told, not «no»»; the next row is plain $ alone, «thin and under 10 min» struck. Page, card and hypothesis H-596 say the same, all numbers as in the other verifier's record. The rows do start on 1 October (first send 00:00:01 UTC), as the page now says.
+
+## 3. The merges: nothing lost
+
+- **«Old H-591 text dropped» is a replacement, not a loss:** both sides held the first wording, master holds the mended one, the head has master's. It is the only line of the three cards that is not in the head, and the head has no line of its own.
+- `depth.rs`, `thin/hold.rs`, all pages, tables and records are equal to their own branches. `thin.rs` is the sum of both sides. In `mod.rs` the only lines gone are two arguments that master replaced by `day()`; every stage of the three sides is there. Tests of `tip-quotes`: 25 = master's 24 and the new one.
+
+## 4. What the joined pages say past each other (ready texts)
+
+1. **Card, H-594:** «nothing about the next second (0.93)» stands seven lines above H-596's «run through within 1 s 37 against 29». Write «nothing about the second after the send (0.93); after the fill see H-596».
+2. **`thin-book.md`, the end of H-596's «Next»:** «A second lever to price …: the stop or a second part where the span is thin» was priced by H-595 on the same branch. Add «H-595 read both in the replay: parts +32 $ [-154 .. +168], no better than the skip; a stop 1.8 times further +60 $ [-10 .. +131] on the thin fine lots».
+3. **Rows for new days: four places, four answers** - `thin-book.md` Development 2 (thin and a smaller way), H-596 (plain $ alone, beside it thick and quiet), the hypothesis H-594 (half size under 1.0), H-595 (none). The new days can be read once: one list, in the card, before they are opened.
+4. **`missing-dollars.md`:** «It is a wide stop, so it is not proposed» gives no source. Name В-273 («пересидка»; here 24 of 41 come back) and that В-368 leaves a wide stop open where the profit matches it.
+
+Small: in the dealt table «copies apart (the first reading)» holds the numbers of a new deal (18 for (f), the first reading had 8); write «dealt as in the first reading».
+
+The time since the last stick and the «own depth» do not contradict each other anywhere: both pages say the book tells the state of the coin, not where the stick ends.
