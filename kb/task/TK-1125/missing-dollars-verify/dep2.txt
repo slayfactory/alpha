@@ -1,0 +1,80 @@
+orders 13221 | moments 3325 | moments without prints 0
+== the depth shown by the ladder against the lots put at the cap of 5 % (thin, filled in live; no deposit; bands by days)
+fine    a at the cap false  52.0 lots | less live +19 [-203 .. +186] | live itself -43
+fine    a at the cap true    4.0 lots | less live -28 [-85 .. +12] | live itself +28
+fine    b at the cap false  52.0 lots | less live +44 [-119 .. +168] | live itself -43
+fine    b at the cap true    4.0 lots | less live -13 [-47 .. +12] | live itself +28
+fine    e at the cap false  52.0 lots | less live +48 [-104 .. +164] | live itself -43
+fine    e at the cap true    4.0 lots | less live -11 [-40 .. +12] | live itself +28
+fine    f at the cap false  52.0 lots | less live +29 [-62 .. +103] | live itself -43
+fine    f at the cap true    4.0 lots | less live +5 [-18 .. +29] | live itself +28
+coarse  a at the cap false 105.0 lots | less live -163 [-329 .. -20] | live itself +175
+coarse  a at the cap true   26.0 lots | less live +97 [+8 .. +214] | live itself -123
+coarse  b at the cap false 105.0 lots | less live -142 [-299 .. -8] | live itself +175
+coarse  b at the cap true   26.0 lots | less live +94 [+15 .. +201] | live itself -123
+coarse  e at the cap false 105.0 lots | less live -134 [-282 .. -7] | live itself +175
+coarse  e at the cap true   26.0 lots | less live +91 [+13 .. +197] | live itself -123
+coarse  f at the cap false 105.0 lots | less live -88 [-205 .. +14] | live itself +175
+coarse  f at the cap true   26.0 lots | less live +89 [+8 .. +203] | live itself -123
+every   a at the cap false 157.0 lots | less live -144 [-414 .. +85] | live itself +133
+every   a at the cap true   30.0 lots | less live +69 [-36 .. +194] | live itself -95
+every   b at the cap false 157.0 lots | less live -98 [-325 .. +97] | live itself +133
+every   b at the cap true   30.0 lots | less live +81 [-3 .. +192] | live itself -95
+every   e at the cap false 157.0 lots | less live -87 [-300 .. +97] | live itself +133
+every   e at the cap true   30.0 lots | less live +80 [-3 .. +190] | live itself -95
+every   f at the cap false 157.0 lots | less live -58 [-207 .. +74] | live itself +133
+every   f at the cap true   30.0 lots | less live +94 [+10 .. +210] | live itself -95
+
+== with the deposit: the variant only where the ladder shows the depth, or only at the cap, less live
+fine    b | only where shown +44 [-119 .. +168] | only at the cap -13 [-47 .. +12]
+fine    e | only where shown +48 [-104 .. +164] | only at the cap -11 [-40 .. +12]
+fine    f | only where shown +29 [-62 .. +103] | only at the cap +5 [-18 .. +29]
+every   b | only where shown -30 [-236 .. +146] | only at the cap +87 [-2 .. +206]
+every   e | only where shown -15 [-208 .. +150] | only at the cap +86 [-2 .. +203]
+every   f | only where shown +17 [-119 .. +138] | only at the cap +100 [+10 .. +225]
+coarse  b | only where shown -90 [-219 .. +27] | only at the cap +100 [+16 .. +214]
+coarse  e | only where shown -93 [-232 .. +28] | only at the cap +97 [+13 .. +210]
+coarse  f | only where shown -13 [-103 .. +82] | only at the cap +95 [+8 .. +218]
+
+== how much of a sum is one lot let in or left out: every contract, live with the thin lots' size times s, less live
+x 0.98: +1 [-4 .. +6] lots 1138.0 | x 0.95: +3 [-9 .. +14] lots 1138.0 | x 0.9: +90 [-2 .. +222] lots 1140.0 | x 0.85: +98 [-3 .. +242] lots 1141.0 | x 0.8: +94 [-5 .. +226] lots 1142.0 | x 0.7: +69 [-23 .. +176] lots 1143.0 | x 0.6: +2 [-166 .. +144] lots 1143.0 | x 0.5: +37 [-97 .. +167] lots 1145.0 | 
+
+== (f) less live on every contract by the size of the deposit
+500: +108 [-41 .. +262], less the skip +91 | 750: +12 [-137 .. +158], less the skip -5 | 1000: +13 [-135 .. +158], less the skip +44 | 1500: +29 [-111 .. +173], less the skip +54 | 2000: +21 [-122 .. +165], less the skip +46 | 1000000000: +36 [-104 .. +182], less the skip +74 | 
+
+== a further stop on whom: R a filled lot, live's stop x 1.5 and x 1.8 less live, no deposit; difference thin less the marked others, band by coin-days
+x 1.5 fine    thin +0.217 (56.0 lots) | not thin -0.135 (241.0) | no mark -0.244 (107.8) | thin less not thin +0.352 [+0.093 .. +0.781]
+x 1.5 coarse  thin +0.039 (131.0 lots) | not thin +0.045 (397.0) | no mark -0.009 (398.5) | thin less not thin -0.006 [-0.202 .. +0.208]
+x 1.5 every   thin +0.092 (187.0 lots) | not thin -0.023 (638.0) | no mark -0.059 (506.2) | thin less not thin +0.115 [-0.049 .. +0.305]
+x 1.8 fine    thin +0.216 (56.0 lots) | not thin -0.186 (241.0) | no mark -0.284 (107.8) | thin less not thin +0.402 [+0.120 .. +0.854]
+x 1.8 coarse  thin -0.019 (131.0 lots) | not thin +0.042 (397.0) | no mark -0.025 (398.5) | thin less not thin -0.061 [-0.281 .. +0.171]
+x 1.8 every   thin +0.051 (187.0 lots) | not thin -0.044 (638.0) | no mark -0.080 (506.2) | thin less not thin +0.096 [-0.085 .. +0.299]
+
+== the thesis: how far beyond our price the stick goes in 60 s (m) against the depth, thin moments reached, one line a moment, ranks
+fine    thin               n   91 | with the depth +0.27, live's stop distance held +0.25 [-0.02 .. +0.39] by coins | the way back the same +0.30, held +0.29 | inside one coin the deeper goes further in 62 of 100 pairs [48 .. 65] (469 pairs)
+fine    thin, depth shown  n   85 | with the depth +0.22, live's stop distance held +0.21 [-0.03 .. +0.34] by coins | the way back the same +0.28, held +0.27 | inside one coin the deeper goes further in 57 of 100 pairs [46 .. 64] (386 pairs)
+fine    every marked       n  414 | with the depth +0.23, live's stop distance held +0.23 [+0.10 .. +0.33] by coins | the way back the same +0.08, held +0.08 | inside one coin the deeper goes further in 56 of 100 pairs [53 .. 60] (6722 pairs)
+coarse  thin               n  226 | with the depth +0.30, live's stop distance held +0.27 [+0.08 .. +0.41] by coins | the way back the same +0.21, held +0.18 | inside one coin the deeper goes further in 63 of 100 pairs [51 .. 70] (828 pairs)
+coarse  thin, depth shown  n  182 | with the depth +0.20, live's stop distance held +0.18 [+0.02 .. +0.32] by coins | the way back the same +0.07, held +0.04 | inside one coin the deeper goes further in 57 of 100 pairs [49 .. 61] (547 pairs)
+coarse  every marked       n  807 | with the depth +0.08, live's stop distance held +0.10 [+0.02 .. +0.17] by coins | the way back the same +0.14, held +0.17 | inside one coin the deeper goes further in 53 of 100 pairs [50 .. 55] (12250 pairs)
+every   thin               n  317 | with the depth +0.27, live's stop distance held +0.24 [+0.11 .. +0.35] by coins | the way back the same +0.24, held +0.21 | inside one coin the deeper goes further in 61 of 100 pairs [54 .. 67] (1793 pairs)
+every   thin, depth shown  n  267 | with the depth +0.19, live's stop distance held +0.18 [+0.05 .. +0.29] by coins | the way back the same +0.15, held +0.13 | inside one coin the deeper goes further in 55 of 100 pairs [51 .. 61] (1358 pairs)
+every   every marked       n 1221 | with the depth +0.13, live's stop distance held +0.14 [+0.07 .. +0.21] by coins | the way back the same +0.13, held +0.14 | inside one coin the deeper goes further in 54 of 100 pairs [52 .. 56] (27590 pairs)
+
+== the biggest differences by lot, (f) less live, every contract, one deposit: ten best and five worst moments
+moments that differ 180, sum +108
+ +41.0 2026-12-04 TAKEUSDT thin false fine false depth 0.000 live stop 0.019
+ +31.6 2026-12-17 GUAUSDT thin true fine false depth 0.050 live stop 0.013
+ +23.8 2026-10-05 PUMPBTCUSDT thin true fine false depth 0.028 live stop 0.014
+ +21.0 2026-12-04 哈基米USDT thin true fine false depth 0.050 live stop 0.015
+ +14.6 2026-10-23 IRYSUSDT thin true fine true depth 0.050 live stop 0.014
+ +13.9 2026-11-29 FIGHTUSDT thin true fine false depth 0.021 live stop 0.015
+ +11.4 2026-10-17 AGTUSDT thin true fine true depth 0.028 live stop 0.013
+ +10.5 2026-11-08 JCTUSDT thin true fine false depth 0.036 live stop 0.016
+ +10.0 2026-12-05 BULLAUSDT thin true fine false depth 0.050 live stop 0.013
+  +9.3 2026-12-04 NAORISUSDT thin true fine false depth 0.024 live stop 0.014
+ -28.0 2026-10-23 IRYSUSDT thin true fine true depth 0.028 live stop 0.013
+ -21.1 2026-12-04 AKEUSDT thin false fine false depth 0.017 live stop 0.014
+ -16.1 2026-10-23 IRYSUSDT thin true fine true depth 0.033 live stop 0.015
+ -15.6 2026-10-23 IRYSUSDT thin true fine true depth 0.031 live stop 0.014
+ -15.1 2026-10-03 AINUSDT thin true fine false depth 0.028 live stop 0.013
