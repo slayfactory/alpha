@@ -658,6 +658,25 @@ class Land(Isolated):
         rc, out = land(self.d, "--check", "eng-d")
         self.assertEqual(rc, 0, out)
 
+    def test_speed_word_on_rust_under_kb_or_docs_does_not_arm_gate_3(self):
+        """A verifier's counting script (kb/task/…/*.rs) is built by no crate: a «speed» subject over it and a review record never arms the gate (26.12, t3/tk1125-enter-at-once)."""
+        branch(self.d, "eng-e", {"looks/src/a.rs": "p\n"}, "tweak the look")
+        sha = commit_on(self.d, "eng-e", {"kb/task/TK-1/x-verify/a.rs": "v\n", "docs/research/reviews/tk1-verifier.md": "c\n"}, "the gap of A and B is speed and refusals")
+        verdict("LAND eng-e %s" % sha[:9])
+        rc, out = land(self.d, "--check", "eng-e")
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("Equiv", out)
+        sha = branch(self.d, "pgo-f", {"kb/task/TK-1/x-verify/a.rs": "v\n", "docs/x/b.rs": "w\n"}, "count scripts")   # a branch word, but no engine code in the diff
+        verdict("LAND pgo-f %s" % sha[:9])
+        rc, out = land(self.d, "--check", "pgo-f")
+        self.assertEqual(rc, 0, out)
+
+    def test_speed_word_on_engine_code_beside_a_kb_file_still_arms_gate_3(self):
+        for name, path in (("eng-g", "looks/src/a.rs"), ("eng-h", "crates/x/src/a.rs")):
+            sha = branch(self.d, name, {path: "p\n", "kb/task/TK-1/x-verify/a.rs": "v\n"}, "speed up the look")
+            verdict("LAND %s %s" % (name, sha[:9]))
+            self.refuses(name, why="Equiv:")
+
     def test_a_land_holds_over_a_record_only_follow_up_and_lands(self):
         """TAILFREE: every path after the LAND sha is under docs/research/reviews/ or kb/task/ (any size, a card directory too) - the LAND holds; one other path voids it."""
         verdict("LAND feat-a %s" % self.sha[:9])
