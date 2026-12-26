@@ -1,0 +1,1 @@
+coin-hours 9418, in the store 1862, absent at the vendor 1, fetched 103.0 GB, moments 26542, wall 1459 s

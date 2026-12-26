@@ -1,0 +1,80 @@
+orders columns: ["grid", "month", "coin", "sd", "t_send", "t_gone", "price", "step", "max1s", "fine", "filled", "usd", "stop", "net", "live", "t_out"]
+
+== 6 the engine's lots of the fine step, $ a grid (sum of four / 4), lots a grid
+1 - 10 November    +91.6 $ | 41.0 lots
+all                +948.9 $ | 406.2 lots
+the days read      +857.3 $ | 365.2 lots
+
+borders of live's moments by send day: fine 0.853 coarse 0.718
+
+== fine step: R a lot and one deposit
+low third  thin     47.2 lots a grid, -0.025 R, -6.0 $
+low third  rest     217.2 lots a grid, +0.494 R, +536.9 $
+low third  no mark  100.8 lots a grid, +0.648 R, +326.3 $
+low third  live: +857 $, fall 52, lots 365.2 | by grid $/fall 850/52 848/52 862/52 869/52
+low third  half: +860 $, fall 43, lots 365.2 | by grid $/fall 854/45 851/43 864/42 872/42
+low third  skip: +863 $, fall 45, lots 318.0 | by grid $/fall 858/49 855/47 865/39 875/46
+low third  live without the evening: +905 $, fall 40, lots 357.2 | by grid $/fall 897/40 896/40 910/36 917/44
+low third  half without the evening: +898 $, fall 41, lots 357.2 | by grid $/fall 891/45 889/43 901/36 909/40
+low third  skip without the evening: +890 $, fall 45, lots 313.0 | by grid $/fall 885/49 882/47 892/39 902/46
+low third  as many coin-hours (29 of 175) skipped by chance, 400 draws: $ half +767, 95 of 100 under +853, 5 under +688; fall half 48, 5 of 100 under 37
+low third  thin less rest -0.52 R [-1.12 .. -0.15] by coin-days (92)
+low third  thin less rest -0.52 R [-1.10 .. -0.13] by days (53)
+low third  way under usual, thin: 27.8 lots, -0.54 R
+low third  way under usual, rest: 92.0 lots, +0.67 R
+low third  way at or over, thin: 19.5 lots, +0.71 R
+low third  way at or over, rest: 125.2 lots, +0.37 R
+low third  coin-days 164, the ten best hold +428 $
+under 1.0  thin     70.2 lots a grid, -0.094 R, -33.0 $
+under 1.0  rest     194.2 lots a grid, +0.581 R, +563.9 $
+under 1.0  no mark  100.8 lots a grid, +0.648 R, +326.3 $
+under 1.0  live: +857 $, fall 52, lots 365.2 | by grid $/fall 850/52 848/52 862/52 869/52
+under 1.0  half: +874 $, fall 40, lots 365.2 | by grid $/fall 867/40 865/40 878/40 885/40
+under 1.0  skip: +890 $, fall 37, lots 295.0 | by grid $/fall 884/41 883/35 893/32 901/41
+under 1.0  live without the evening: +905 $, fall 40, lots 357.2 | by grid $/fall 897/40 896/40 910/36 917/44
+under 1.0  half without the evening: +909 $, fall 37, lots 357.2 | by grid $/fall 902/39 900/37 913/32 920/37
+under 1.0  skip without the evening: +913 $, fall 37, lots 291.0 | by grid $/fall 907/41 905/35 916/32 924/41
+under 1.0  as many coin-hours (48 of 175) skipped by chance, 400 draws: $ half +711, 95 of 100 under +811, 5 under +618; fall half 46, 5 of 100 under 34
+under 1.0  thin less rest -0.67 R [-1.11 .. -0.31] by coin-days (92)
+under 1.0  thin less rest -0.67 R [-1.16 .. -0.30] by days (53)
+under 1.0  way under usual, thin: 44.8 lots, -0.40 R
+under 1.0  way under usual, rest: 75.0 lots, +0.86 R
+under 1.0  way at or over, thin: 25.5 lots, +0.44 R
+under 1.0  way at or over, rest: 119.2 lots, +0.41 R
+under 1.0  coin-days 164, the ten best hold +428 $
+
+== every contract: R a lot and one deposit
+low third  thin     150.5 lots a grid, +0.105 R, +78.9 $
+low third  rest     561.0 lots a grid, +0.321 R, +901.3 $
+low third  no mark  479.5 lots a grid, +0.415 R, +995.8 $
+low third  live: +1370 $, fall 104, lots 1005.2 | by grid $/fall 1349/104 1386/97 1387/102 1357/111
+low third  half: +1361 $, fall 85, lots 1011.8 | by grid $/fall 1331/76 1383/86 1378/85 1349/94
+low third  skip: +1352 $, fall 77, lots 872.5 | by grid $/fall 1337/67 1368/78 1374/78 1330/85
+low third  live without the evening: +1370 $, fall 104, lots 992.2 | by grid $/fall 1356/104 1384/97 1385/102 1356/111
+low third  half without the evening: +1361 $, fall 85, lots 998.8 | by grid $/fall 1338/76 1382/86 1375/85 1348/94
+low third  skip without the evening: +1352 $, fall 77, lots 864.5 | by grid $/fall 1344/67 1367/78 1370/78 1328/85
+low third  as many coin-hours (105 of 445) skipped by chance, 400 draws: $ half +1199, 95 of 100 under +1330, 5 under +1045; fall half 99, 5 of 100 under 78
+low third  thin less rest -0.22 R [-0.52 .. +0.11] by coin-days (249)
+low third  thin less rest -0.22 R [-0.50 .. +0.03] by days (69)
+low third  way under usual, thin: 87.5 lots, +0.06 R
+low third  way under usual, rest: 224.5 lots, +0.37 R
+low third  way at or over, thin: 63.0 lots, +0.17 R
+low third  way at or over, rest: 336.5 lots, +0.29 R
+low third  coin-days 569, the ten best hold +592 $
+under 1.0  thin     226.8 lots a grid, +0.100 R, +113.8 $
+under 1.0  rest     484.8 lots a grid, +0.357 R, +866.4 $
+under 1.0  no mark  479.5 lots a grid, +0.415 R, +995.8 $
+under 1.0  live: +1370 $, fall 104, lots 1005.2 | by grid $/fall 1349/104 1386/97 1387/102 1357/111
+under 1.0  half: +1384 $, fall 83, lots 1015.2 | by grid $/fall 1330/79 1406/79 1410/82 1389/90
+under 1.0  skip: +1376 $, fall 64, lots 803.0 | by grid $/fall 1366/60 1396/63 1401/63 1341/71
+under 1.0  live without the evening: +1370 $, fall 104, lots 992.2 | by grid $/fall 1356/104 1384/97 1385/102 1356/111
+under 1.0  half without the evening: +1386 $, fall 83, lots 1002.2 | by grid $/fall 1339/79 1406/79 1410/82 1390/90
+under 1.0  skip without the evening: +1380 $, fall 64, lots 797.0 | by grid $/fall 1377/60 1398/63 1402/63 1343/71
+under 1.0  as many coin-hours (154 of 445) skipped by chance, 400 draws: $ half +1101, 95 of 100 under +1280, 5 under +957; fall half 100, 5 of 100 under 76
+under 1.0  thin less rest -0.26 R [-0.52 .. +0.01] by coin-days (249)
+under 1.0  thin less rest -0.26 R [-0.61 .. +0.02] by days (69)
+under 1.0  way under usual, thin: 130.5 lots, +0.02 R
+under 1.0  way under usual, rest: 181.5 lots, +0.48 R
+under 1.0  way at or over, thin: 96.2 lots, +0.21 R
+under 1.0  way at or over, rest: 303.2 lots, +0.29 R
+under 1.0  coin-days 569, the ten best hold +592 $

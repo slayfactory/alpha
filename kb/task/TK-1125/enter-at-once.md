@@ -59,19 +59,19 @@ Named set (one a stick), high third of `reach`, R a lot [band], won of 100.
 - **One 500 $ deposit** (one a stick, high third, extreme, 10 s): ours market -945 $ (651 lots taken), post-only -278 $ (340); live's limit on live's moments alone -49 $ (220), with ours -862 / -305 $. It adds only loss.
 - **Guess** (-0.10 .. +0.05): wrong, it is well below. **Thesis**: false by its own words (the high third earns less than the others and is below zero).
 
-**Attack.** It is not the way, the coin's volume or one evening: every stratum above is negative. The fees take a larger share of the high third's R (its lot is 455 $ at the middle against 176 $: 0.064 R a round trip against 0.025), about 0.04 of the 0.23 between the thirds. A share of wins near 33 with a win as large as a loss cannot pay.
+**Attack.** It is not the size of the blow, the coin's volume or one evening: every stratum above is negative. A share of wins near 33 with a win as large as a loss cannot pay.
 
-**What the loss is made of** (the verifier's split, `docs/research/reviews/tk1125-verifier-2026-12-26-enter-at-once.md`; it replaces «the rest is the price»): **of -0.326 R a quarter is the price's own way, -0.082 [-0.165 .. -0.005] mid to mid, three quarters are cost, -0.245 [-0.270 .. -0.223]**: spread 0.087, depth 0.098, fees 0.059. The gap of 0.232 to the other thirds: way 0.101, cost 0.131 (depth 0.067, spread 0.032, fees 0.031). Without a stop the price goes nowhere after we are in: -3 bps [-10 .. +3] in 1 s, -5 [-22 .. +10] in 10 s: the stick stands, there is no return to sell. From the last quote known at the send to the arrival the mid has gone 15 bps [10 .. 20] away from us, 0.17 R.
+**What the loss is made of** (the verifier's split, `docs/research/reviews/tk1125-verifier-2026-12-26-enter-at-once.md`; it replaces «the rest is the price»): **of -0.326 R a quarter is the price's own way, -0.082 [-0.165 .. -0.005] mid to mid, three quarters are cost, -0.245 [-0.270 .. -0.223]**: spread 0.087, depth 0.098, fees 0.059. The gap of 0.232 to the other thirds: way 0.101, cost 0.131 (depth 0.067, spread 0.032, fees 0.031). Without a stop the price goes nowhere after we are in: -3 bps [-10 .. +3] in 1 s, -5 [-22 .. +10] in 10 s: the stick stands, there is no return to sell. From the last quote known at the send to the arrival the mid has gone 15 bps [10 .. 20] away from us, 0.17 R: before the entry, not a part of the -0.326.
 
 **The low and middle thirds (-0.082, -0.107) are too good:** the price at the arrival is the next book message, 14 ms later at the middle; by the best quote of the arrival's own ms they are about -0.13 to -0.17. Their post-only rows (16 of 762 and 38 of 694 filled) say nothing: the price came from a book of before the blow.
 
 **Stage 2** (the other seen days): not run; the frozen condition (high third above zero) is not met.
 
-## The path from here: falls on quiet coins, by a maker's order (H-597; a lead, not a result)
+## The path from here: falls on quiet coins, in and out by a maker's order (H-597; a lead, not a result)
 
-- Before costs the way is above zero at the other end of the mark, while the push is still on. **Falls, the coin's $ of the 24 h before under 56 M: +48 bps [+31 .. +64] in 10 s** (416 moments, 126 coins; days 1 - 5 / 6 - 10: +41 / +52; without the 3 best coins +39 [+24 .. +54]); falls on larger coins +15 / -4; rises on the same quiet coins -2 [-20 .. +15].
-- At the market the cost eats it: -0.036 R [-0.087 .. +0.012] with a stop a quarter beyond, +0.047 [-0.076 .. +0.173] without a stop to 60 s.
-- Live's limit at the extreme does not pay that cost: on the same falls R +0.08 [-0.17 .. +0.35] (113 fills), on the rises -0.41 [-0.65 .. -0.18] (78).
+- Before costs the way is above zero at the other end of the mark, while the push is still on. **Falls, the coin's $ of the 24 h before under 56 M: +48 bps [+31 .. +64] in 10 s** (416 moments, 126 coins, over all thirds of `reach`: +60 / +53 / +14 [-20 .. +46]; days 1 - 5 / 6 - 10: +41 / +52; without the 3 best coins +39 [+24 .. +54]); falls on larger coins +15 / -4; rises on the same quiet coins -2 [-20 .. +15].
+- At the market the cost eats it: -0.036 R [-0.087 .. +0.012] with a stop a quarter beyond, out after 10 s; +0.047 [-0.076 .. +0.173] without a stop to 60 s.
+- Live's limit at the extreme saves the cost of the way in, not of the way out: on the same falls way +0.31 R, less 0.20 for the market way out and 0.05 of fees, R +0.08 [-0.17 .. +0.35] (113 fills); on the rises -0.41 [-0.65 .. -0.18] (78). So a way out by a limit stands beside the clock's in H-597.
 - Caveats: picked after 1 624 overlapping looks, on seen days, ten days of one market; in `calm-before.md` the pool leaned to falls and the live order to rises, so the side alone is no rule.
 - Next: the rule written before the reading (falls, under 56 M $ of the 24 h before, 10 s), on the other seen days, rises beside it as the control.
 

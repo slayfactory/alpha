@@ -1,0 +1,28 @@
+orders 13221 | moments 3325 | moments without prints 0
+== the come-back of (f), own count: thin lots stopped in live
+fine  stopped 41.0, back 24.0, far stop 17.0, neither 0.0
+every stopped 121.0, back 74.0, far stop 41.0, neither 6.0
+
+== the short side and the long side, thin lots, fine: live's $ by lot, one line a moment
+short: 29 lots, live -122 $, without its three best -150, b -15; best +11 2026-10-23 IRYSUSDT, +9 2026-11-13 IDOLUSDT, +7 2026-12-17 POWERUSDT
+long: 27 lots, live +107 $, without its three best -7, b +31; best +54 2026-10-23 IRYSUSDT, +30 2026-10-23 IRYSUSDT, +30 2026-10-23 IRYSUSDT
+b less live, short less long: +184 [-51 .. +574]
+
+== short, fine, b less live without the whole day 23.10
++58 [+12 .. +110]
+
+== only the lots at the cap skipped, and (f) with a fixed 2.625 %
+fine   skip at the cap  -28 [-85 .. +12]
+fine   f, fixed         +60 [-7 .. +128]
+fine   f                +35 [-42 .. +103]
+fine   skip             +15 [-167 .. +153]
+every  skip at the cap  +101 [-14 .. +253]
+every  f, fixed         +129 [-20 .. +299]
+every  f                +108 [-41 .. +262]
+every  skip             +18 [-241 .. +258]
+
+== the engine's own $ on the same orders (its own way out), a grid
+fine, all: engine +949 on 406.2 lots | replay +911 on 404.8
+every, all: engine +2241 on 1314.0 lots | replay +1529 on 1331.2
+fine, thin: engine -26 on 54.2 lots | replay -15 on 56.0
+every, thin: engine +79 on 177.5 lots | replay +38 on 187.0

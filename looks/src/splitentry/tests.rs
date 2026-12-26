@@ -8,6 +8,7 @@ fn send(sd: f64) -> Send {
         e: 100.0,
         d: 0.03,
         step: 0.01,
+        flight: 4,
     }
 }
 
