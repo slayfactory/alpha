@@ -174,6 +174,11 @@ fn blows_of(runs: &[PathBuf], cell: u32, first: i64, last: i64) -> Result<BTreeM
     Ok(out)
 }
 
+/// § 3 word 3: whether the blow of `t0` is a repeated one - a move of 4 % from 600 s to 1.5 s before it (`t` ms, `p` e8).
+pub fn repeated(t: &[i64], p: &[i64], t0: i64) -> bool {
+    blew(t, p, t0 - REPEAT_FROM_MS, t0 - REPEAT_TO_MS, MOVE_4)
+}
+
 /// The marks of one coin's blows, off one tape.
 fn coin_marks(
     root: &Path,
@@ -213,7 +218,7 @@ fn coin_marks(
             });
             let m = money(&tp, sd, t0, i64_from_f64((ext * 1e8).round()));
             let mark = Mark {
-                repeated: blew(&s.t, &s.pe8, t0 - REPEAT_FROM_MS, t0 - REPEAT_TO_MS, MOVE_4),
+                repeated: repeated(&s.t, &s.pe8, t0),
                 near: e.near_usd,
                 taken: m.own_usd,
                 outside,

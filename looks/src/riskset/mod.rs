@@ -7,14 +7,14 @@
 //! rule alone on the lots its own page read (`behind.md`). `--stage site`: the four countings of all three levers for the page
 //! (`--no-take`: of life and size alone). `--stage late`: live, LS and LST at another flight (`late.rs`).
 
-mod books;
+pub(crate) mod books;
 mod late;
-mod lots;
-mod money;
+pub(crate) mod lots;
+pub(crate) mod money;
 mod site;
 #[cfg(test)]
 mod tests;
-mod walk;
+pub(crate) mod walk;
 
 use std::path::PathBuf;
 
