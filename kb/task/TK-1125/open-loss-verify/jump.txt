@@ -1,0 +1,151 @@
+## price step under 0.01 % (live's kind) | sticks 7811 on 123 contracts
+8 ms: largest jump against a lot faded, %: median 1.31, 99 of 100 8.59, 99.9 14.60, most 17.94
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   16.89 % IRYSUSDT long 2026-10-23 17:00:11, the stick 4.3 %
+   16.89 % IRYSUSDT long 2026-10-23 17:00:11, the stick 6.6 %
+   worst lot of live's sizing: -88.3 $ at 1x (IRYSUSDT 2026-10-23, 500 $, stop 0.72 %, tier 2.5 %) | isolated: taken from 3.7x (BULLAUSDT) | the deposit, cross, one lot: 4.9x (BTWUSDT); on top of a 52.9 $ fall 3.2x (BTWUSDT)
+100 ms: largest jump against a lot faded, %: median 1.28, 99 of 100 9.14, 99.9 15.75, most 19.24
+   19.24 % BTWUSDT short 2026-12-04 18:29:58, the stick 3.2 %
+   19.24 % BTWUSDT short 2026-12-04 18:29:58, the stick 7.3 %
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   worst lot of live's sizing: -100.5 $ at 1x (BTWUSDT 2026-12-04, 500 $, stop 0.81 %, tier 5.0 %) | isolated: taken from 3.8x (BTWUSDT) | the deposit, cross, one lot: 4.0x (BTWUSDT); on top of a 52.9 $ fall 2.8x (BTWUSDT)
+1000 ms: largest jump against a lot faded, %: median 1.61, 99 of 100 10.15, 99.9 16.05, most 19.43
+   19.43 % BTWUSDT short 2026-12-04 18:29:57, the stick 3.2 %
+   19.43 % BTWUSDT short 2026-12-04 18:29:57, the stick 7.3 %
+   18.13 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   18.13 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   worst lot of live's sizing: -101.4 $ at 1x (BTWUSDT 2026-12-04, 500 $, stop 0.81 %, tier 5.0 %) | isolated: taken from 3.7x (BULLAUSDT) | the deposit, cross, one lot: 4.0x (BTWUSDT); on top of a 52.9 $ fall 2.8x (BTWUSDT)
+5000 ms: largest jump against a lot faded, %: median 2.05, 99 of 100 13.32, 99.9 24.43, most 28.92
+   28.92 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   28.92 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   28.37 % IRYSUSDT short 2026-10-23 19:24:32, the stick 3.7 %
+   24.76 % IRYSUSDT long 2026-10-23 19:24:26, the stick 3.7 %
+   worst lot of live's sizing: -146.7 $ at 1x (IRYSUSDT 2026-10-23, 500 $, stop 0.93 %, tier 2.5 %) | isolated: taken from 2.8x (CTUSDT) | the deposit, cross, one lot: 3.1x (IRYSUSDT); on top of a 52.9 $ fall 2.4x (IRYSUSDT)
+## all contracts | sticks 26542 on 470 contracts
+8 ms: largest jump against a lot faded, %: median 1.32, 99 of 100 9.18, 99.9 17.49, most 28.66
+   28.66 % LIGHTUSDT short 2026-10-13 15:20:16, the stick 4.0 %
+   24.93 % LIGHTUSDT short 2026-10-13 15:20:16, the stick 7.2 %
+   24.11 % PUMPBTCUSDT short 2026-10-05 08:30:55, the stick 2.7 %
+   24.11 % PUMPBTCUSDT short 2026-10-05 08:30:55, the stick 11.9 %
+   worst lot of live's sizing: -140.8 $ at 1x (LIGHTUSDT 2026-10-13, 474 $, stop 1.01 %, tier 5.0 %) | isolated: taken from 2.9x (LIGHTUSDT) | the deposit, cross, one lot: 3.0x (LIGHTUSDT); on top of a 52.9 $ fall 2.3x (LIGHTUSDT)
+100 ms: largest jump against a lot faded, %: median 1.32, 99 of 100 9.57, 99.9 16.80, most 30.06
+   30.06 % PUMPBTCUSDT short 2026-10-05 08:30:30, the stick 2.7 %
+   30.06 % PUMPBTCUSDT short 2026-10-05 08:30:30, the stick 11.9 %
+   24.17 % PUMPBTCUSDT short 2026-10-05 08:31:08, the stick 4.4 %
+   24.17 % PUMPBTCUSDT short 2026-10-05 08:31:08, the stick 5.4 %
+   worst lot of live's sizing: -153.9 $ at 1x (PUMPBTCUSDT 2026-10-05, 500 $, stop 0.68 %, tier 5.0 %) | isolated: taken from 2.6x (PUMPBTCUSDT) | the deposit, cross, one lot: 2.8x (PUMPBTCUSDT); on top of a 52.9 $ fall 2.2x (PUMPBTCUSDT)
+1000 ms: largest jump against a lot faded, %: median 1.59, 99 of 100 10.79, 99.9 17.72, most 34.59
+   34.59 % PUMPBTCUSDT short 2026-10-05 08:30:24, the stick 2.7 %
+   34.59 % PUMPBTCUSDT short 2026-10-05 08:30:24, the stick 11.9 %
+   32.36 % PUMPBTCUSDT short 2026-10-05 08:31:53, the stick 4.4 %
+   32.36 % PUMPBTCUSDT short 2026-10-05 08:31:53, the stick 5.4 %
+   worst lot of live's sizing: -176.6 $ at 1x (PUMPBTCUSDT 2026-10-05, 500 $, stop 0.68 %, tier 5.0 %) | isolated: taken from 2.3x (PUMPBTCUSDT) | the deposit, cross, one lot: 2.5x (PUMPBTCUSDT); on top of a 52.9 $ fall 2.0x (PUMPBTCUSDT)
+5000 ms: largest jump against a lot faded, %: median 1.95, 99 of 100 13.73, 99.9 23.91, most 35.26
+   35.26 % BULLAUSDT short 2026-11-16 01:45:33, the stick 5.4 %
+   35.26 % BULLAUSDT short 2026-11-16 01:45:33, the stick 5.4 %
+   35.26 % BULLAUSDT short 2026-11-16 01:45:33, the stick 2.7 %
+   35.26 % BULLAUSDT short 2026-11-16 01:45:33, the stick 5.2 %
+   worst lot of live's sizing: -179.9 $ at 1x (BULLAUSDT 2026-11-16, 500 $, stop 0.67 %, tier 10.0 %) | isolated: taken from 2.1x (BULLAUSDT) | the deposit, cross, one lot: 2.2x (BULLAUSDT); on top of a 52.9 $ fall 1.8x (BULLAUSDT)
+# sticks of 4.3 % and more only, live kind, then all contracts
+## price step under 0.01 % (live's kind) | sticks 2766 on 92 contracts
+8 ms: largest jump against a lot faded, %: median 1.56, 99 of 100 11.72, 99.9 16.89, most 17.94
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   16.89 % IRYSUSDT long 2026-10-23 17:00:11, the stick 4.3 %
+   16.89 % IRYSUSDT long 2026-10-23 17:00:11, the stick 6.6 %
+   worst lot of live's sizing: -79.6 $ at 1x (IRYSUSDT 2026-10-23, 442 $, stop 1.08 %, tier 2.5 %) | isolated: taken from 3.7x (BULLAUSDT) | the deposit, cross, one lot: 5.5x (IRYSUSDT); on top of a 52.9 $ fall 3.5x (IRYSUSDT)
+100 ms: largest jump against a lot faded, %: median 1.56, 99 of 100 11.82, 99.9 17.94, most 19.24
+   19.24 % BTWUSDT short 2026-12-04 18:29:58, the stick 7.3 %
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   15.75 % IRYSUSDT long 2026-10-23 19:24:22, the stick 5.6 %
+   worst lot of live's sizing: -59.1 $ at 1x (IRYSUSDT 2026-10-23, 343 $, stop 1.41 %, tier 2.5 %) | isolated: taken from 3.8x (BTWUSDT) | the deposit, cross, one lot: 7.1x (EVAAUSDT); on top of a 52.9 $ fall 4.1x (EVAAUSDT)
+1000 ms: largest jump against a lot faded, %: median 2.03, 99 of 100 13.05, 99.9 18.13, most 19.43
+   19.43 % BTWUSDT short 2026-12-04 18:29:57, the stick 7.3 %
+   18.13 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   18.13 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   17.72 % KOMAUSDT long 2026-12-04 22:47:54, the stick 10.0 %
+   worst lot of live's sizing: -73.3 $ at 1x (IRYSUSDT 2026-10-23, 442 $, stop 1.08 %, tier 2.5 %) | isolated: taken from 3.7x (BULLAUSDT) | the deposit, cross, one lot: 5.9x (IRYSUSDT); on top of a 52.9 $ fall 3.6x (IRYSUSDT)
+5000 ms: largest jump against a lot faded, %: median 2.58, 99 of 100 15.23, 99.9 24.76, most 28.92
+   28.92 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   28.92 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   24.76 % IRYSUSDT long 2026-10-23 19:24:26, the stick 5.6 %
+   24.76 % IRYSUSDT long 2026-10-23 19:24:26, the stick 6.4 %
+   worst lot of live's sizing: -90.1 $ at 1x (IRYSUSDT 2026-10-23, 343 $, stop 1.41 %, tier 2.5 %) | isolated: taken from 2.8x (CTUSDT) | the deposit, cross, one lot: 5.1x (IRYSUSDT); on top of a 52.9 $ fall 3.3x (IRYSUSDT)
+## all contracts | sticks 2766 on 92 contracts
+8 ms: largest jump against a lot faded, %: median 1.56, 99 of 100 11.72, 99.9 16.89, most 17.94
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   16.89 % IRYSUSDT long 2026-10-23 17:00:11, the stick 4.3 %
+   16.89 % IRYSUSDT long 2026-10-23 17:00:11, the stick 6.6 %
+   worst lot of live's sizing: -79.6 $ at 1x (IRYSUSDT 2026-10-23, 442 $, stop 1.08 %, tier 2.5 %) | isolated: taken from 3.7x (BULLAUSDT) | the deposit, cross, one lot: 5.5x (IRYSUSDT); on top of a 52.9 $ fall 3.5x (IRYSUSDT)
+100 ms: largest jump against a lot faded, %: median 1.56, 99 of 100 11.82, 99.9 17.94, most 19.24
+   19.24 % BTWUSDT short 2026-12-04 18:29:58, the stick 7.3 %
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   15.75 % IRYSUSDT long 2026-10-23 19:24:22, the stick 5.6 %
+   worst lot of live's sizing: -59.1 $ at 1x (IRYSUSDT 2026-10-23, 343 $, stop 1.41 %, tier 2.5 %) | isolated: taken from 3.8x (BTWUSDT) | the deposit, cross, one lot: 7.1x (EVAAUSDT); on top of a 52.9 $ fall 4.1x (EVAAUSDT)
+1000 ms: largest jump against a lot faded, %: median 2.03, 99 of 100 13.05, 99.9 18.13, most 19.43
+   19.43 % BTWUSDT short 2026-12-04 18:29:57, the stick 7.3 %
+   18.13 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   18.13 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   17.72 % KOMAUSDT long 2026-12-04 22:47:54, the stick 10.0 %
+   worst lot of live's sizing: -73.3 $ at 1x (IRYSUSDT 2026-10-23, 442 $, stop 1.08 %, tier 2.5 %) | isolated: taken from 3.7x (BULLAUSDT) | the deposit, cross, one lot: 5.9x (IRYSUSDT); on top of a 52.9 $ fall 3.6x (IRYSUSDT)
+5000 ms: largest jump against a lot faded, %: median 2.58, 99 of 100 15.23, 99.9 24.76, most 28.92
+   28.92 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   28.92 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   24.76 % IRYSUSDT long 2026-10-23 19:24:26, the stick 5.6 %
+   24.76 % IRYSUSDT long 2026-10-23 19:24:26, the stick 6.4 %
+   worst lot of live's sizing: -90.1 $ at 1x (IRYSUSDT 2026-10-23, 343 $, stop 1.41 %, tier 2.5 %) | isolated: taken from 2.8x (CTUSDT) | the deposit, cross, one lot: 5.1x (IRYSUSDT); on top of a 52.9 $ fall 3.3x (IRYSUSDT)
+## price step under 0.01 % (live's kind) | sticks 2766 on 92 contracts
+8 ms: largest jump against a lot faded, %: median 1.56, 99 of 100 11.72, 99.9 16.89, most 17.94
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   16.89 % IRYSUSDT long 2026-10-23 17:00:11, the stick 4.3 %
+   16.89 % IRYSUSDT long 2026-10-23 17:00:11, the stick 6.6 %
+   worst lot of live's sizing: -79.6 $ at 1x (IRYSUSDT 2026-10-23, 442 $, stop 1.08 %, tier 2.5 %) | isolated: taken from 3.7x (BULLAUSDT) | the deposit, cross, one lot: 5.5x (IRYSUSDT); on top of a 52.9 $ fall 3.5x (IRYSUSDT)
+100 ms: largest jump against a lot faded, %: median 1.56, 99 of 100 11.82, 99.9 17.94, most 19.24
+   19.24 % BTWUSDT short 2026-12-04 18:29:58, the stick 7.3 %
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   17.94 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   15.75 % IRYSUSDT long 2026-10-23 19:24:22, the stick 5.6 %
+   worst lot of live's sizing: -59.1 $ at 1x (IRYSUSDT 2026-10-23, 343 $, stop 1.41 %, tier 2.5 %) | isolated: taken from 3.8x (BTWUSDT) | the deposit, cross, one lot: 7.1x (EVAAUSDT); on top of a 52.9 $ fall 4.1x (EVAAUSDT)
+1000 ms: largest jump against a lot faded, %: median 2.03, 99 of 100 13.05, 99.9 18.13, most 19.43
+   19.43 % BTWUSDT short 2026-12-04 18:29:57, the stick 7.3 %
+   18.13 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   18.13 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   17.72 % KOMAUSDT long 2026-12-04 22:47:54, the stick 10.0 %
+   worst lot of live's sizing: -73.3 $ at 1x (IRYSUSDT 2026-10-23, 442 $, stop 1.08 %, tier 2.5 %) | isolated: taken from 3.7x (BULLAUSDT) | the deposit, cross, one lot: 5.9x (IRYSUSDT); on top of a 52.9 $ fall 3.6x (IRYSUSDT)
+5000 ms: largest jump against a lot faded, %: median 2.58, 99 of 100 15.23, 99.9 24.76, most 28.92
+   28.92 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   28.92 % CTUSDT short 2026-10-19 07:40:03, the stick 14.9 %
+   24.76 % IRYSUSDT long 2026-10-23 19:24:26, the stick 5.6 %
+   24.76 % IRYSUSDT long 2026-10-23 19:24:26, the stick 6.4 %
+   worst lot of live's sizing: -90.1 $ at 1x (IRYSUSDT 2026-10-23, 343 $, stop 1.41 %, tier 2.5 %) | isolated: taken from 2.8x (CTUSDT) | the deposit, cross, one lot: 5.1x (IRYSUSDT); on top of a 52.9 $ fall 3.3x (IRYSUSDT)
+## all contracts | sticks 9852 on 380 contracts
+8 ms: largest jump against a lot faded, %: median 1.65, 99 of 100 11.41, 99.9 19.96, most 24.93
+   24.93 % LIGHTUSDT short 2026-10-13 15:20:16, the stick 7.2 %
+   24.11 % PUMPBTCUSDT short 2026-10-05 08:30:55, the stick 11.9 %
+   22.76 % 1000000BOBUSDT long 2026-10-05 08:43:16, the stick 7.7 %
+   22.76 % 1000000BOBUSDT long 2026-10-05 08:43:16, the stick 5.1 %
+   worst lot of live's sizing: -96.8 $ at 1x (PUMPBTCUSDT 2026-10-05, 436 $, stop 1.10 %, tier 5.0 %) | isolated: taken from 3.0x (BULLAUSDT) | the deposit, cross, one lot: 4.2x (PUMPBTCUSDT); on top of a 52.9 $ fall 2.9x (PUMPBTCUSDT)
+100 ms: largest jump against a lot faded, %: median 1.67, 99 of 100 11.41, 99.9 18.97, most 30.06
+   30.06 % PUMPBTCUSDT short 2026-10-05 08:30:30, the stick 11.9 %
+   24.17 % PUMPBTCUSDT short 2026-10-05 08:31:08, the stick 4.4 %
+   24.17 % PUMPBTCUSDT short 2026-10-05 08:31:08, the stick 5.4 %
+   22.76 % 1000000BOBUSDT long 2026-10-05 08:43:16, the stick 7.7 %
+   worst lot of live's sizing: -110.4 $ at 1x (PUMPBTCUSDT 2026-10-05, 436 $, stop 1.10 %, tier 5.0 %) | isolated: taken from 2.6x (PUMPBTCUSDT) | the deposit, cross, one lot: 3.8x (PUMPBTCUSDT); on top of a 52.9 $ fall 2.7x (PUMPBTCUSDT)
+1000 ms: largest jump against a lot faded, %: median 2.03, 99 of 100 12.85, 99.9 20.20, most 34.59
+   34.59 % PUMPBTCUSDT short 2026-10-05 08:30:24, the stick 11.9 %
+   32.36 % PUMPBTCUSDT short 2026-10-05 08:31:53, the stick 4.4 %
+   32.36 % PUMPBTCUSDT short 2026-10-05 08:31:53, the stick 5.4 %
+   23.36 % 1000000BOBUSDT long 2026-10-05 08:43:16, the stick 7.7 %
+   worst lot of live's sizing: -146.1 $ at 1x (PUMPBTCUSDT 2026-10-05, 436 $, stop 1.10 %, tier 5.0 %) | isolated: taken from 2.3x (PUMPBTCUSDT) | the deposit, cross, one lot: 3.0x (PUMPBTCUSDT); on top of a 52.9 $ fall 2.3x (PUMPBTCUSDT)
+5000 ms: largest jump against a lot faded, %: median 2.53, 99 of 100 16.00, 99.9 25.18, most 35.26
+   35.26 % BULLAUSDT short 2026-11-16 01:45:33, the stick 5.4 %
+   35.26 % BULLAUSDT short 2026-11-16 01:45:33, the stick 5.4 %
+   35.26 % BULLAUSDT short 2026-11-16 01:45:33, the stick 5.2 %
+   31.88 % PUMPBTCUSDT short 2026-10-05 08:30:31, the stick 11.9 %
+   worst lot of live's sizing: -134.6 $ at 1x (BULLAUSDT 2026-11-16, 367 $, stop 1.31 %, tier 10.0 %) | isolated: taken from 2.1x (BULLAUSDT) | the deposit, cross, one lot: 2.9x (BULLAUSDT); on top of a 52.9 $ fall 2.2x (BULLAUSDT)

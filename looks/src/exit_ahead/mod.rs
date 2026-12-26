@@ -6,7 +6,7 @@
 //! needs), `cut` (the raw trades of one coin-day inside those orders' windows, from stdin), `run` (the rows), `show` (lots print by
 //! print).
 
-mod orders;
+pub(crate) mod orders;
 mod prints;
 mod show;
 mod sim;
