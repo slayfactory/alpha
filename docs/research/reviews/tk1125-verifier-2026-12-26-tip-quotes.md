@@ -1,5 +1,35 @@
 # TK-1125, verifier: H-586, best quotes by the ms at the tip of a stick
 
+# Third reading: f89221bb69e3a6b6edd54766f6e58dec204b6188 (the six mends only)
+
+**LAND. All six mends are in and the figures are right; the conclusions do not change.** GC and Quality are a success on this SHA. No conflict with master. No day after 18 Dec read.
+
+| mend | done | checked by |
+|---|---|---|
+| 1. `speed.rs`: the stored fill | yes | all 12 497 rows of the new `speed-lots.tsv` equal mine: five marks, stop within 1 s (before: 32 other), 6 459 held sends |
+| 2. fine step first | yes | 0.98, 226 / 146 lots, 28 / 29 of 100; «not shown, which is not no effect» is said |
+| 3. item 3b, five points | yes | 353 lost fills, +375 $, 139 stopped; a fill in the held order's arrival ms now counts as lost, as in my count |
+| 4. nine days | yes | the 17 of 31 R is out of the headline; 14 coin-days, the one clock and the earlier reading by H-587 are named |
+| 5. lateness | yes | 18 of 100 at 5 ms and later, 4 at 8, the middle class 26 |
+| 6. `tip-quotes.md` | yes | path 2 is marked done; the cut quotes are said to be gone |
+
+Months (1.22 / 1.27 / 1.16), clocks, borders, the row without the two best coin-days, different sends (787 / 270 and 467 / 130) and won / lost lots were recounted from the rows: all as on the page.
+
+**The band 0.73 .. 1.47 against my 0.71 .. 1.45: the draws alone.** The rows are the same (257 of 905 and 169 of 583 lots, 164 coin-days). The page's seed gives 0.729 .. 1.467 in my code too.
+
+| fine step, ratio 0.98 | low end | high end |
+|---|---|---|
+| 200 seeds, 1 000 draws (mine) | 0.69 .. 0.74 | 1.42 .. 1.57 |
+| 200 seeds, 2 000 draws (the page) | 0.70 .. 0.73 | 1.43 .. 1.53 |
+| 200 000 draws | 0.71 | 1.47 |
+
+So the second decimal of these ends says nothing.
+
+- Left over, one number, not a reason to return: `tip-quotes.md` line 133 still has «1.24» for H-587; it is 1.22 now (fine step 0.98).
+- Order of landing: this branch before `t3/tk1125-split-entry`, which holds the unmended pages; the two merge without a conflict.
+- Scope vs owner words: «проверь еще с ебаным шагом цены монеты» - the fine step now leads the result; «поверхностные выводы ложно положительные ложноотрицательные не нужны» - the pooled 1.22 is named the coarse step's, and «not shown» is kept apart from «no effect».
+- Speed first: no engine turn; rows 14 s, bands 28 s, run side by side. `tip-quotes-verify/band_v.rs`, `band.txt`.
+
 # Second reading: ff01b4d38c9a06682c357f1ce959eadd73c8efc5 (H-586 mended, H-587, 2 - 10 November, lateness)
 
 Pages `kb/task/TK-1125/return-speed.md`, `tip-quotes-nine.md`, `tip-quotes.md`, `feed-lateness.md`. GC and Quality are a success on this SHA. No day after 18 Dec read; 24 Dec not opened.
