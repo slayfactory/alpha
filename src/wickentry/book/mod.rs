@@ -29,6 +29,7 @@ pub mod taker;
 pub mod touch;
 pub mod tsv;
 pub mod walk;
+pub mod warm;
 
 #[cfg(test)]
 mod stickshare_tests;
@@ -133,6 +134,9 @@ pub enum BookCmd {
         streams: usize,
         #[arg(long, default_value_t = WINDOW_MIN)]
         window_min: u32,
+        /// nothing is downloaded: a moment the store lacks stays unanswered
+        #[arg(long)]
+        stored_only: bool,
     },
     /// the moments a stored run needs: every taker exit and the first fill of every position, without those already answered
     Moments {
@@ -416,6 +420,10 @@ pub enum BookCmd {
     },
     /// TK-1125: the look at a stretch of days given as arguments: the counts before $, the three words, the full set (`newdays.rs`)
     NewDays(Box<recheck::newdays::Args>),
+    /// TK-1125: store files built from the vendor's changes alone, windows around asked moments (`warm.rs`)
+    Warm(warm::Args),
+    /// TK-1125: two readings of the same lots side by side, lot by lot (`warm.rs`)
+    WarmDiff(warm::DiffArgs),
     /// TK-1125, PS-1508: the tables of the re-check map (`recheck.rs`)
     Recheck {
         /// the four grids' run directories
@@ -1033,11 +1041,15 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
             streams,
             window_min,
+            stored_only,
         } => quotes::run(
             &list,
             &out,
             info.as_deref(),
-            &pipeline::Opts::new(store, threads, streams, window_min),
+            &pipeline::Opts {
+                stored_only,
+                ..pipeline::Opts::new(store, threads, streams, window_min)
+            },
         ),
         BookCmd::Moments {
             fills,
@@ -1192,6 +1204,8 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             threads,
         }),
         BookCmd::NewDays(a) => recheck::newdays::run(&a),
+        BookCmd::Warm(a) => warm::run(&a),
+        BookCmd::WarmDiff(a) => warm::diff(&a),
         BookCmd::Recheck {
             runs,
             walk,

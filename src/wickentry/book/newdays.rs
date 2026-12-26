@@ -1,6 +1,7 @@
 //! `book new-days` (TK-1125, `kb/task/TK-1125/new-days-freeze.md`): the look at a stretch of days given as arguments. § 5 counts (`--stage
 //! counts`, no $), then § 3's three words in their order, the owner's full set of every cell named and the rows of § 4 that need only the
-//! stored lots. Lots, prices, the charge of an exit without a book and the deposit are `book recheck`'s; no date is built in.
+//! stored lots. Lots, prices, the charge of an exit without a book and the deposit are `book recheck`'s. The one date built in is the
+//! lock: days outside the seen ones are read only with `--opened`, the file `run.sh` writes after the owner's page passed.
 //!
 //! Owner: «пока не надо делать форвард на другие месяцы. я еще почти не видел сделки мне надо провалидировать вообще то что у нас есть»
 
@@ -99,6 +100,35 @@ pub struct Args {
     pub seed: u64,
     #[arg(long, default_value_t = 6)]
     pub threads: usize,
+    /// the file `run.sh` writes after the owner's page passed: its one line is «<from> <to>»; needed outside the seen days
+    #[arg(long)]
+    pub opened: Option<PathBuf>,
+    /// the words are printed as rows: every reading beside the one of § 2 (§ 4)
+    #[arg(long)]
+    pub rows: bool,
+    /// one row a lot of the live cell, for `book warm-diff`
+    #[arg(long)]
+    pub dump_lots: Option<PathBuf>,
+}
+
+/// The seen days: 1 October - 18 December 2026.
+const SEEN: [(i32, u32, u32); 2] = [(2026, 10, 1), (2026, 12, 18)];
+
+/// Refuses days outside the seen ones without the opening of the same two dates.
+pub fn locked(from: NaiveDate, to: NaiveDate, opened: Option<&Path>) -> Result<()> {
+    let [a, b] = SEEN.map(|(y, m, d)| NaiveDate::from_ymd_opt(y, m, d));
+    if a.is_some_and(|a| from >= a) && b.is_some_and(|b| to <= b) {
+        return Ok(());
+    }
+    let text = opened
+        .map(std::fs::read_to_string)
+        .transpose()
+        .context("--opened")?;
+    ensure!(
+        text.is_some_and(|t| t.trim() == format!("{from} {to}")),
+        "REFUSED: {from} .. {to} leaves the seen days and is not opened (--opened)"
+    );
+    Ok(())
 }
 
 fn day_of_date(d: NaiveDate) -> i64 {
@@ -492,6 +522,32 @@ fn full_line(span: &Span, head: &str, t: &[&Item]) -> String {
     line
 }
 
+/// One row a lot: what two readings of the same lots are held against each other by (`book warm-diff`).
+fn dump(lots: &[&Item]) -> String {
+    let mut out =
+        String::from("cell\tphase\tcoin\tsd\tt_in\tt_blow\tfine\tunknown\tusd\tbps\tnear\ttaken\n");
+    for x in lots {
+        let l = &x.lot;
+        let _ = writeln!(
+            out,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            l.cell,
+            l.phase,
+            l.coin,
+            l.sd,
+            l.t_in,
+            l.t_blow,
+            u8::from(x.fine),
+            u8::from(l.unknown),
+            l.usd(),
+            l.own_bps,
+            x.mark.near,
+            x.mark.taken
+        );
+    }
+    out
+}
+
 /// The answer of one word by its band.
 fn answer(lo: f64, hi: f64) -> &'static str {
     if lo > 0.0 {
@@ -505,18 +561,22 @@ fn answer(lo: f64, hi: f64) -> &'static str {
 
 /// § 3 on the fine step, in order: word 1 is the $ of the lots the deposit took (`book`), words 2 and 3 are R a lot of every lot (`all`),
 /// as the seen 0.55 and 0.41 R were counted; a later word is a word only while every one before it is above zero.
-fn words(span: &Span, book: &[&Item], all: &[&Item], no_book_share: f64) -> String {
+fn words(span: &Span, book: &[&Item], all: &[&Item], no_book_share: f64, rows: bool) -> String {
     let mut out = String::from("word\tvalue\tlo\thi\tlots_a_grid_in\tlots_a_grid_rest\tstatus\n");
     let blocks = span.blocks(book.iter().copied(), 3, |x| x.lot.usd() / GRIDS);
     let (lo, hi) = span.band(&blocks);
     let _ = writeln!(
         out,
-        "1 the rule earns, $\t{}\t{}\t{}\t{}\t-\tword: {}",
+        "1 the rule earns, $\t{}\t{}\t{}\t{}\t-\t{}",
         num(blocks.iter().sum()),
         num(lo),
         num(hi),
         num(float(book.len()) / GRIDS),
-        answer(lo, hi)
+        if rows {
+            "row".to_string()
+        } else {
+            format!("word: {}", answer(lo, hi))
+        }
     );
     let mut open = lo > 0.0;
     let by_taken = no_book_share > NO_BOOK_SWITCH;
@@ -559,7 +619,9 @@ fn words(span: &Span, book: &[&Item], all: &[&Item], no_book_share: f64) -> Stri
     ] {
         let (d, lo, hi) = span.diff(a, b);
         let (na, nb) = (float(a.len()) / GRIDS, float(b.len()) / GRIDS);
-        let status = if !open {
+        let status = if rows {
+            "row".to_string()
+        } else if !open {
             "row: the door is shut".to_string()
         } else if na < KIND_FLOOR || nb < KIND_FLOOR {
             "not read: under 100 lots a grid of a kind".to_string()
@@ -748,6 +810,7 @@ fn share(a: usize, b: usize) -> f64 {
 }
 
 pub fn run(a: &Args) -> Result<()> {
+    locked(a.from, a.to, a.opened.as_deref())?;
     let (first, last) = (day_of_date(a.from), day_of_date(a.to));
     ensure!(
         first < last,
@@ -860,7 +923,15 @@ pub fn run(a: &Args) -> Result<()> {
         let apart = (float(raw) - float(blows.len())).abs() / float(raw);
         let seen: Vec<bool> = marks.values().filter_map(|m| m.outside).collect();
         let outside = share(seen.iter().filter(|&&x| x).count(), seen.len());
-        let pass = |stop: bool| if stop { "STOP" } else { "pass" };
+        // a share that cannot be counted stops the look
+        let pass = |stop: bool, x: f64| {
+            if stop || !x.is_finite() {
+                "STOP"
+            } else {
+                "pass"
+            }
+        };
+        let seen_days = locked(a.from, a.to, None).is_ok();
         let mut out = String::from("count\tvalue\tbound\tverdict\n");
         let _ = writeln!(
             out,
@@ -870,24 +941,31 @@ pub fn run(a: &Args) -> Result<()> {
         let _ = writeln!(
             out,
             "blows_apart_share\t{apart:.5}\t{BLOWS_APART}\t{}",
-            pass(apart > BLOWS_APART)
+            pass(apart > BLOWS_APART, apart)
         );
         let _ = writeln!(
             out,
             "lots_without_walked_exit_share\t{no_walk:.5}\t{NO_WALK_STOP}\t{}",
-            pass(no_walk > NO_WALK_STOP)
+            pass(no_walk > NO_WALK_STOP, no_walk)
         );
         let bound = a.outside_seen.map(|s| 2.0 * s);
         let _ = writeln!(
             out,
             "outside_share\t{outside:.5}\t{}\t{}",
             bound.map_or_else(|| "-".to_string(), |b| format!("{b:.5}")),
-            bound.map_or("-", |b| pass(outside > b))
+            match bound {
+                Some(b) => pass(outside > b, outside),
+                // the seen days are what the bound is made of
+                None if seen_days && outside.is_finite() => "-",
+                None => "STOP",
+            }
         );
         let _ = writeln!(
             out,
             "lots_without_book_share\t{no_book:.5}\t{NO_BOOK_SWITCH}\t{}",
-            if no_book > NO_BOOK_SWITCH {
+            if !no_book.is_finite() {
+                "STOP"
+            } else if no_book > NO_BOOK_SWITCH {
                 "word 2 by the $ taken"
             } else {
                 "word 2 by the book"
@@ -904,7 +982,10 @@ pub fn run(a: &Args) -> Result<()> {
         return Ok(());
     }
     let fine = of(a.cell, true);
-    let text = words(&span, &deposit(&fine), &fine, no_book);
+    if let Some(path) = &a.dump_lots {
+        std::fs::write(path, dump(&live)).with_context(|| path.display().to_string())?;
+    }
+    let text = words(&span, &deposit(&fine), &fine, no_book, a.rows);
     write("words.tsv", &text)?;
     print!("{text}");
     let mut full = format!("{FULL}\n");
