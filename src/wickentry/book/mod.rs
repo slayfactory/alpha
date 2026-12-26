@@ -696,6 +696,9 @@ pub enum BookCmd {
         /// beside every cell a row of the longs of the live rule with the cell's shorts (H-530)
         #[arg(long)]
         mix: bool,
+        /// also write `hold-granted.tsv`, the lots that found room on the deposit
+        #[arg(long)]
+        granted: bool,
         /// the books (cell ids; a mix is the cell's + 100000) laid beside the live rule in the drawdown tables
         #[arg(long, value_delimiter = ',')]
         dd: Vec<u32>,
@@ -1414,6 +1417,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             tape,
             cells,
             mix,
+            granted,
             dd,
             pairs,
             quick,
@@ -1431,6 +1435,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             tape,
             cells: recheck::hold::parse_cells(&cells)?,
             mix,
+            granted,
             dd,
             threads,
             out,

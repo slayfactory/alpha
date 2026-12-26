@@ -1,0 +1,167 @@
+orders 363900 distinct keys
+granted lots without their own filled order (time and price): 0
+moments with more than 500 $ held: 0
+
+######## fine: the rows
+b050 2 ms | lots 642 | 288.2 % = 1441 $ | minus lots 301 for -1605 $, worst -20.8 | fall 16.7 % | less 2 %: -9 [-77; +47]; [-68; +45]
+b100 2 ms | lots 595 | 308.7 % = 1544 $ | minus lots 267 for -1433 $, worst -20.8 | fall 14.7 % | less 2 %: +11 [-48; +63]; [-40; +61]
+b150 2 ms | lots 534 | 318.8 % = 1594 $ | minus lots 229 for -1214 $, worst -20.8 | fall 9.5 % | less 2 %: +21 [-9; +51]; [-12; +56]
+b200 2 ms | lots 457 | 297.3 % = 1486 $ | minus lots 182 for -970 $, worst -13.9 | fall 8.3 % | less 2 %: -
+b300 2 ms | lots 308 | 214.8 % = 1074 $ | minus lots 117 for -630 $, worst -13.3 | fall 8.9 % | less 2 %: -82 [-140; -32]; [-138; -31]
+b050 4 ms | lots 580 | 161.5 % = 807 $ | minus lots 290 for -1626 $, worst -17.4 | fall 23.6 % | less 2 %: -29 [-94; +24]; [-91; +26]
+b100 4 ms | lots 536 | 192.7 % = 964 $ | minus lots 258 for -1435 $, worst -17.4 | fall 17.1 % | less 2 %: +2 [-56; +51]; [-51; +53]
+b150 4 ms | lots 478 | 202.3 % = 1012 $ | minus lots 222 for -1233 $, worst -17.4 | fall 11.4 % | less 2 %: +11 [-16; +36]; [-23; +46]
+b200 4 ms | lots 406 | 191.0 % = 955 $ | minus lots 178 for -1001 $, worst -17.4 | fall 10.5 % | less 2 %: -
+b300 4 ms | lots 272 | 151.0 % = 755 $ | minus lots 115 for -616 $, worst -16.8 | fall 8.9 % | less 2 %: -40 [-85; +6]; [-93; +10]
+b050 8 ms | lots 531 | 63.7 % = 318 $ | minus lots 288 for -1629 $, worst -19.1 | fall 20.9 % | less 2 %: -41 [-107; +16]; [-103; +15]
+b100 8 ms | lots 486 | 87.1 % = 436 $ | minus lots 257 for -1469 $, worst -19.1 | fall 16.6 % | less 2 %: -18 [-72; +31]; [-71; +35]
+b150 8 ms | lots 425 | 84.6 % = 423 $ | minus lots 221 for -1281 $, worst -19.1 | fall 15.1 % | less 2 %: -20 [-50; +10]; [-53; +13]
+b200 8 ms | lots 363 | 104.7 % = 524 $ | minus lots 178 for -1009 $, worst -19.1 | fall 10.3 % | less 2 %: -
+b300 8 ms | lots 240 | 83.5 % = 418 $ | minus lots 116 for -631 $, worst -19.1 | fall 11.2 % | less 2 %: -21 [-61; +19]; [-64; +19]
+b050 12 ms | lots 497 | 40.2 % = 201 $ | minus lots 273 for -1546 $, worst -19.0 | fall 27.7 % | less 2 %: -39 [-107; +16]; [-95; +16]
+b100 12 ms | lots 456 | 66.7 % = 333 $ | minus lots 243 for -1397 $, worst -19.0 | fall 20.4 % | less 2 %: -12 [-72; +39]; [-64; +37]
+b150 12 ms | lots 398 | 67.9 % = 340 $ | minus lots 210 for -1197 $, worst -19.0 | fall 15.5 % | less 2 %: -11 [-37; +14]; [-39; +17]
+b200 12 ms | lots 341 | 78.9 % = 395 $ | minus lots 170 for -977 $, worst -19.0 | fall 10.4 % | less 2 %: -
+b300 12 ms | lots 229 | 67.3 % = 337 $ | minus lots 112 for -621 $, worst -19.0 | fall 17.1 % | less 2 %: -12 [-39; +15]; [-46; +23]
+b050 20 ms | lots 488 | 24.5 % = 123 $ | minus lots 272 for -1562 $, worst -22.1 | fall 28.3 % | less 2 %: -30 [-102; +29]; [-87; +21]
+b100 20 ms | lots 444 | 36.3 % = 182 $ | minus lots 245 for -1421 $, worst -22.1 | fall 25.3 % | less 2 %: -19 [-79; +35]; [-68; +29]
+b150 20 ms | lots 387 | 41.4 % = 207 $ | minus lots 210 for -1233 $, worst -22.1 | fall 17.1 % | less 2 %: -13 [-43; +15]; [-40; +14]
+b200 20 ms | lots 322 | 54.9 % = 275 $ | minus lots 165 for -976 $, worst -22.1 | fall 14.9 % | less 2 %: -
+b300 20 ms | lots 212 | 55.4 % = 277 $ | minus lots 106 for -591 $, worst -22.1 | fall 19.5 % | less 2 %: +0 [-29; +30]; [-33; +33]
+== shared, new, lost blows (same grid, coin, side, blow); % of the deposit; the shared by where the smaller bounce's order filled
+b050 8 ms: same price 266 lots +86.9 against +86.9 | at an earlier (worse) price 82 lots -51.9 against +10.2 | better price 6 -3.5 / -6.2 | new 177 +32.1 (the 2 % order never filled: 175 +33.9) | lost 9 +13.9 || the earlier lot already out before the 2 % order fills: 32 lots, the 2 % lots there +16.9: a row that sends again after the exit 80.6 against 104.7
+b100 8 ms: same price 289 lots +86.7 against +84.3 | at an earlier (worse) price 62 lots -41.7 against +10.0 | better price 4 -0.9 / -3.5 | new 132 +43.0 (the 2 % order never filled: 131 +44.1) | lost 9 +13.9 || the earlier lot already out before the 2 % order fills: 24 lots, the 2 % lots there +16.5: a row that sends again after the exit 103.6 against 104.7
+b150 8 ms: same price 318 lots +87.8 against +87.8 | at an earlier (worse) price 34 lots -26.3 against +5.5 | better price 2 +0.2 / -2.5 | new 71 +22.9 (the 2 % order never filled: 71 +22.9) | lost 9 +13.9 || the earlier lot already out before the 2 % order fills: 12 lots, the 2 % lots there +10.1: a row that sends again after the exit 94.7 against 104.7
+b100 2 ms: same price 377 lots +253.3 against +253.3 | at an earlier (worse) price 74 lots -29.9 against +36.1 | better price 4 +5.3 / +1.1 | new 141 +80.1 (the 2 % order never filled: 140 +80.9) | lost 3 +6.8 || the earlier lot already out before the 2 % order fills: 32 lots, the 2 % lots there +21.1: a row that sends again after the exit 329.8 against 297.3
+b150 2 ms: same price 409 lots +269.6 against +269.6 | at an earlier (worse) price 44 lots -18.6 against +21.6 | better price 1 +2.9 / -0.8 | new 79 +64.9 (the 2 % order never filled: 79 +64.9) | lost 3 +6.8 || the earlier lot already out before the 2 % order fills: 18 lots, the 2 % lots there +9.0: a row that sends again after the exit 327.8 against 297.3
+b100 4 ms: same price 321 lots +152.0 against +152.0 | at an earlier (worse) price 76 lots -35.6 against +32.6 | better price 5 +1.7 / -2.2 | new 134 +74.6 (the 2 % order never filled: 133 +75.4) | lost 4 +8.5 || the earlier lot already out before the 2 % order fills: 29 lots, the 2 % lots there +15.9: a row that sends again after the exit 208.6 against 191.0
+b150 4 ms: same price 353 lots +162.7 against +162.7 | at an earlier (worse) price 46 lots -19.1 against +22.5 | better price 5 +4.4 / +2.7 | new 74 +54.3 (the 2 % order never filled: 74 +54.3) | lost 2 +3.0 || the earlier lot already out before the 2 % order fills: 18 lots, the 2 % lots there +14.1: a row that sends again after the exit 216.5 against 191.0
+== refusals: only blows refused in neither row; and the lots of a second send
+b050 8 ms: 80.4 against 83.5 on 464 / 308 lots, -3 [-60; +48]; [-58; +50] | after a refusal 56 lots -2.1 , 2 %: 34 lots +15.2
+b100 8 ms: 94.0 against 79.1 on 430 / 311 lots, +15 [-30; +55]; [-34; +63] | after a refusal 48 lots +5.8 , 2 %: 34 lots +15.2
+b150 8 ms: 82.1 against 81.3 on 380 / 318 lots, +1 [-20; +22]; [-24; +27] | after a refusal 41 lots +8.6 , 2 %: 34 lots +15.2
+b300 8 ms: 65.1 against 91.4 on 209 / 324 lots, -26 [-67; +14]; [-67; +12] | after a refusal 18 lots +12.8 , 2 %: 34 lots +15.2
+b100 2 ms: 252.1 against 231.3 on 479 / 364 lots, +21 [-23; +62]; [-29; +69] | after a refusal 105 lots +64.2 , 2 %: 65 lots +59.2
+b150 2 ms: 247.0 against 229.7 on 442 / 380 lots, +17 [-7; +40]; [-11; +47] | after a refusal 84 lots +74.6 , 2 %: 65 lots +59.2
+b150 4 ms: 165.4 against 151.5 on 416 / 349 lots, +14 [-8; +35]; [-16; +45] | after a refusal 56 lots +40.0 , 2 %: 50 lots +38.3
+== the 2 % bounce, flight against flight
+2 less 4 ms: +106 [+26; +197]; [+44; +176] | without the evening 305 against 201: +104 [+25; +194]; [+42; +174]
+   without the three coins it gains most on ["POWERUSDT +36.6", "QUSDT +16.1", "AINUSDT +16.1"]: 202 against 164: +38 [-7; +85]; [+0; +76]
+   without the three days it gains most on ["27 +22.7", "71 +13.8", "77 +8.1"]: 245 against 183: +62 [+5; +119]; [+16; +108]
+   2 ms alone: the three best coins ["POWERUSDT 43.7", "BTWUSDT 38.2", "AINUSDT 31.3"] = 113 of 297
+   4 ms alone: the three best coins ["BTWUSDT 38.7", "MAGMAUSDT 23.9", "AINUSDT 15.3"] = 78 of 191
+   2 ms alone: the three best days ["27 31.3", "23 22.6", "26 20.8"] = 75 of 297
+   4 ms alone: the three best days ["23 15.8", "26 15.6", "32 13.2"] = 45 of 191
+   months [180, 63, 54] against [114, 54, 23]
+4 less 8 ms: +86 [+34; +143]; [+26; +149] | without the evening 201 against 113: +87 [+35; +145]; [+28; +149]
+   without the three coins it gains most on ["BTWUSDT +22.9", "MAGMAUSDT +20.0", "ESPORTSUSDT +7.1"]: 117 against 81: +36 [-8; +81]; [-15; +88]
+   without the three days it gains most on ["22 +10.4", "32 +9.4", "61 +8.9"]: 152 against 95: +57 [+18; +97]; [+4; +112]
+   4 ms alone: the three best coins ["BTWUSDT 38.7", "MAGMAUSDT 23.9", "AINUSDT 15.3"] = 78 of 191
+   8 ms alone: the three best coins ["BTWUSDT 15.8", "AINUSDT 15.7", "IRYSUSDT 11.2"] = 43 of 105
+   4 ms alone: the three best days ["23 15.8", "26 15.6", "32 13.2"] = 45 of 191
+   8 ms alone: the three best days ["27 19.0", "23 16.1", "1 11.5"] = 47 of 105
+   months [114, 54, 23] against [69, 25, 11]
+2 less 8 ms: +193 [+121; +271]; [+125; +263] | without the evening 305 against 113: +192 [+121; +269]; [+124; +262]
+   without the three coins it gains most on ["POWERUSDT +40.5", "BTWUSDT +22.4", "MAGMAUSDT +22.3"]: 189 against 82: +107 [+52; +168]; [+58; +162]
+   without the three days it gains most on ["71 +12.7", "26 +12.4", "27 +12.3"]: 232 against 77: +155 [+97; +220]; [+98; +214]
+   2 ms alone: the three best coins ["POWERUSDT 43.7", "BTWUSDT 38.2", "AINUSDT 31.3"] = 113 of 297
+   8 ms alone: the three best coins ["BTWUSDT 15.8", "AINUSDT 15.7", "IRYSUSDT 11.2"] = 43 of 105
+   2 ms alone: the three best days ["27 31.3", "23 22.6", "26 20.8"] = 75 of 297
+   8 ms alone: the three best days ["27 19.0", "23 16.1", "1 11.5"] = 47 of 105
+   months [180, 63, 54] against [69, 25, 11]
+== the 2 % bounce: the lots by how long after the send print the hit came (send print to the fill, ms)
+2 ms: <=3: 173 lots +155.2 | <=4: 43 lots +43.5 | <=5: 25 lots +33.4 | <=6: 14 lots +6.7 | <=7: 6 lots +8.1 | <=8: 5 lots +3.5 | <=9: 5 lots -0.8 | <=20: 7 lots +3.2 | <=100: 13 lots -1.4 | <=1000: 76 lots +28.7 | <=9999: 90 lots +17.2
+4 ms: <=5: 123 lots +96.8 | <=6: 36 lots +21.2 | <=7: 15 lots +13.9 | <=8: 9 lots +9.4 | <=9: 8 lots +6.4 | <=10: 3 lots +5.7 | <=20: 14 lots +2.6 | <=100: 19 lots -7.0 | <=1000: 80 lots +21.3 | <=9999: 99 lots +20.6
+8 ms: <=9: 76 lots +33.1 | <=10: 23 lots +14.0 | <=20: 30 lots +20.5 | <=100: 31 lots +1.9 | <=1000: 84 lots +21.9 | <=9999: 118 lots +13.3
+2 ms against 4 ms: new blows lots 76 | 137.7 % = 689 $ | minus lots 8 for -40 $, worst -7.1 | fall 2.0 % | shared lots 381 | 159.6 % = 798 $ | minus lots 174 for -930 $, worst -13.9 | fall 8.3 % || at 4 ms: shared lots 381 | 163.9 % = 820 $ | minus lots 173 for -968 $, worst -17.4 | fall 10.5 % | lost lots 25 | 27.0 % = 135 $ | minus lots 6 for -33 $, worst -12.9 | fall 2.6 %
+   new blows, the ten best lots (of four grids together) 21 of 138
+
+######## all: the rows
+b050 2 ms | lots 1896 | 432.8 % = 2164 $ | minus lots 996 for -5014 $, worst -32.9 | fall 47.7 % | less 2 %: -66 [-199; +58]; [-184; +50]
+b100 2 ms | lots 1714 | 506.8 % = 2534 $ | minus lots 859 for -4312 $, worst -32.9 | fall 27.5 % | less 2 %: +8 [-105; +120]; [-96; +114]
+b150 2 ms | lots 1482 | 532.9 % = 2664 $ | minus lots 713 for -3547 $, worst -32.9 | fall 19.4 % | less 2 %: +34 [-14; +85]; [-22; +90]
+b200 2 ms | lots 1236 | 499.2 % = 2496 $ | minus lots 576 for -2892 $, worst -32.9 | fall 20.3 % | less 2 %: -
+b300 2 ms | lots 841 | 333.7 % = 1669 $ | minus lots 392 for -1999 $, worst -32.9 | fall 19.4 % | less 2 %: -165 [-240; -95]; [-247; -87]
+b050 4 ms | lots 1771 | 87.0 % = 435 $ | minus lots 1006 for -5308 $, worst -26.6 | fall 73.7 % | less 2 %: -166 [-293; -37]; [-283; -51]
+b100 4 ms | lots 1597 | 193.5 % = 967 $ | minus lots 871 for -4568 $, worst -26.2 | fall 41.3 % | less 2 %: -59 [-170; +54]; [-166; +52]
+b150 4 ms | lots 1372 | 242.9 % = 1215 $ | minus lots 720 for -3765 $, worst -26.2 | fall 33.2 % | less 2 %: -10 [-54; +34]; [-62; +42]
+b200 4 ms | lots 1142 | 252.7 % = 1264 $ | minus lots 585 for -3082 $, worst -26.2 | fall 28.6 % | less 2 %: -
+b300 4 ms | lots 769 | 166.2 % = 831 $ | minus lots 394 for -2067 $, worst -26.2 | fall 25.3 % | less 2 %: -87 [-154; -19]; [-162; -12]
+b050 8 ms | lots 1693 | -23.0 % = -115 $ | minus lots 991 for -5327 $, worst -61.0 | fall 82.1 % | less 2 %: -180 [-313; -46]; [-297; -62]
+b100 8 ms | lots 1517 | 70.4 % = 352 $ | minus lots 853 for -4649 $, worst -61.0 | fall 52.4 % | less 2 %: -87 [-202; +34]; [-195; +21]
+b150 8 ms | lots 1287 | 108.4 % = 542 $ | minus lots 704 for -3836 $, worst -61.0 | fall 41.2 % | less 2 %: -49 [-95; -11]; [-105; +5]
+b200 8 ms | lots 1072 | 157.5 % = 787 $ | minus lots 568 for -3116 $, worst -61.0 | fall 32.8 % | less 2 %: -
+b300 8 ms | lots 714 | 87.8 % = 439 $ | minus lots 383 for -2097 $, worst -61.0 | fall 30.2 % | less 2 %: -70 [-142; -0]; [-143; +3]
+b050 12 ms | lots 1624 | -81.8 % = -409 $ | minus lots 956 for -5201 $, worst -37.6 | fall 144.8 % | less 2 %: -153 [-280; -26]; [-268; -39]
+b100 12 ms | lots 1458 | 1.9 % = 10 $ | minus lots 829 for -4543 $, worst -37.6 | fall 81.0 % | less 2 %: -70 [-180; +46]; [-175; +38]
+b150 12 ms | lots 1230 | 38.6 % = 193 $ | minus lots 685 for -3734 $, worst -37.6 | fall 45.6 % | less 2 %: -33 [-63; -5]; [-82; +16]
+b200 12 ms | lots 1024 | 71.6 % = 358 $ | minus lots 560 for -3100 $, worst -37.6 | fall 39.0 % | less 2 %: -
+b300 12 ms | lots 680 | 38.2 % = 191 $ | minus lots 374 for -2033 $, worst -37.6 | fall 48.5 % | less 2 %: -33 [-105; +31]; [-102; +33]
+b050 20 ms | lots 1584 | -72.2 % = -361 $ | minus lots 930 for -5026 $, worst -25.3 | fall 156.8 % | less 2 %: -117 [-242; +5]; [-227; -9]
+b100 20 ms | lots 1420 | -9.7 % = -48 $ | minus lots 811 for -4429 $, worst -25.3 | fall 100.8 % | less 2 %: -54 [-158; +56]; [-154; +48]
+b150 20 ms | lots 1194 | 17.1 % = 86 $ | minus lots 666 for -3651 $, worst -25.3 | fall 57.9 % | less 2 %: -27 [-61; +7]; [-78; +23]
+b200 20 ms | lots 984 | 44.6 % = 223 $ | minus lots 540 for -3004 $, worst -22.1 | fall 53.7 % | less 2 %: -
+b300 20 ms | lots 651 | 42.3 % = 212 $ | minus lots 359 for -1963 $, worst -25.3 | fall 57.3 % | less 2 %: -2 [-50; +44]; [-70; +65]
+== shared, new, lost blows (same grid, coin, side, blow); % of the deposit; the shared by where the smaller bounce's order filled
+b050 8 ms: same price 770 lots +81.7 against +81.7 | at an earlier (worse) price 256 lots -159.0 against +44.3 | better price 8 -1.0 / -4.2 | new 658 +55.4 (the 2 % order never filled: 642 +54.2) | lost 38 +35.7 || the earlier lot already out before the 2 % order fills: 104 lots, the 2 % lots there +24.3: a row that sends again after the exit 1.2 against 157.5
+b100 8 ms: same price 839 lots +100.4 against +98.0 | at an earlier (worse) price 188 lots -125.4 against +28.9 | better price 6 +1.5 / -1.5 | new 483 +93.8 (the 2 % order never filled: 470 +96.8) | lost 38 +32.0 || the earlier lot already out before the 2 % order fills: 72 lots, the 2 % lots there +24.4: a row that sends again after the exit 94.8 against 157.5
+b150 8 ms: same price 935 lots +131.5 against +131.5 | at an earlier (worse) price 104 lots -71.5 against +4.3 | better price 4 +2.5 / -0.4 | new 243 +45.8 (the 2 % order never filled: 232 +43.8) | lost 28 +22.1 || the earlier lot already out before the 2 % order fills: 34 lots, the 2 % lots there +10.3: a row that sends again after the exit 118.6 against 157.5
+b100 2 ms: same price 1004 lots +415.9 against +415.9 | at an earlier (worse) price 200 lots -94.7 against +62.3 | better price 8 +6.0 / +0.9 | new 501 +179.5 (the 2 % order never filled: 490 +172.8) | lost 23 +20.1 || the earlier lot already out before the 2 % order fills: 83 lots, the 2 % lots there +24.3: a row that sends again after the exit 531.1 against 499.2
+b150 2 ms: same price 1103 lots +465.6 against +465.6 | at an earlier (worse) price 115 lots -51.0 against +24.4 | better price 4 +2.6 / -0.2 | new 260 +115.6 (the 2 % order never filled: 252 +110.2) | lost 14 +9.4 || the earlier lot already out before the 2 % order fills: 39 lots, the 2 % lots there +4.4: a row that sends again after the exit 537.3 against 499.2
+b100 4 ms: same price 900 lots +171.9 against +171.9 | at an earlier (worse) price 202 lots -123.6 against +53.3 | better price 8 +2.3 / -4.0 | new 487 +142.8 (the 2 % order never filled: 474 +132.2) | lost 32 +31.5 || the earlier lot already out before the 2 % order fills: 78 lots, the 2 % lots there +21.0: a row that sends again after the exit 214.5 against 252.7
+b150 4 ms: same price 1000 lots +221.3 against +221.3 | at an earlier (worse) price 112 lots -65.2 against +19.1 | better price 10 +3.3 / -1.1 | new 250 +83.6 (the 2 % order never filled: 240 +79.4) | lost 20 +13.5 || the earlier lot already out before the 2 % order fills: 40 lots, the 2 % lots there +13.0: a row that sends again after the exit 255.9 against 252.7
+== refusals: only blows refused in neither row; and the lots of a second send
+b050 8 ms: 3.5 against 112.5 on 1513 / 935 lots, -109 [-230; +14]; [-224; +2] | after a refusal 164 lots -7.9 , 2 %: 82 lots +37.4
+b100 8 ms: 59.9 against 102.4 on 1380 / 952 lots, -42 [-148; +69]; [-148; +63] | after a refusal 124 lots +28.9 , 2 %: 82 lots +37.4
+b150 8 ms: 90.2 against 108.2 on 1182 / 969 lots, -18 [-54; +18]; [-65; +31] | after a refusal 96 lots +27.3 , 2 %: 82 lots +37.4
+b300 8 ms: 56.7 against 121.2 on 643 / 984 lots, -65 [-134; +3]; [-136; +5] | after a refusal 43 lots +23.8 , 2 %: 82 lots +37.4
+b100 2 ms: 416.6 against 394.5 on 1491 / 1053 lots, +22 [-78; +127]; [-80; +127] | after a refusal 207 lots +98.8 , 2 %: 127 lots +83.8
+b150 2 ms: 429.3 against 399.1 on 1306 / 1079 lots, +30 [-15; +81]; [-21; +83] | after a refusal 168 lots +106.4 , 2 %: 127 lots +83.8
+b150 4 ms: 195.9 against 208.3 on 1243 / 1024 lots, -12 [-50; +24]; [-61; +35] | after a refusal 120 lots +48.4 , 2 %: 99 lots +45.2
+== the 2 % bounce, flight against flight
+2 less 4 ms: +246 [+159; +338]; [+167; +335] | without the evening 497 against 253: +244 [+158; +335]; [+165; +333]
+   without the three coins it gains most on ["AGTUSDT +40.7", "POWERUSDT +34.8", "AINUSDT +28.8"]: 324 against 182: +142 [+84; +201]; [+88; +198]
+   without the three days it gains most on ["27 +25.9", "37 +15.9", "71 +13.5"]: 437 against 245: +191 [+123; +256]; [+123; +260]
+   2 ms alone: the three best coins ["AGTUSDT 70.6", "AINUSDT 66.0", "BTWUSDT 47.1"] = 184 of 499
+   4 ms alone: the three best coins ["BTWUSDT 44.3", "AINUSDT 37.2", "AGTUSDT 29.8"] = 111 of 253
+   2 ms alone: the three best days ["27 40.4", "23 28.8", "65 28.2"] = 97 of 499
+   4 ms alone: the three best days ["65 29.2", "23 22.5", "32 22.4"] = 74 of 253
+   months [259, 159, 82] against [141, 76, 36]
+4 less 8 ms: +95 [+26; +164]; [+20; +173] | without the evening 253 against 159: +94 [+26; +161]; [+17; +173]
+   without the three coins it gains most on ["BTWUSDT +26.4", "MAGMAUSDT +18.9", "1000000BOBUSDT +10.3"]: 193 against 153: +40 [-25; +103]; [-25; +107]
+   without the three days it gains most on ["32 +12.1", "22 +10.3", "61 +8.9"]: 211 against 147: +64 [+7; +117]; [-5; +135]
+   4 ms alone: the three best coins ["BTWUSDT 44.3", "AINUSDT 37.2", "AGTUSDT 29.8"] = 111 of 253
+   8 ms alone: the three best coins ["AINUSDT 41.5", "AGTUSDT 27.4", "JCTUSDT 21.5"] = 90 of 157
+   4 ms alone: the three best days ["65 29.2", "23 22.5", "32 22.4"] = 74 of 253
+   8 ms alone: the three best days ["65 25.3", "27 24.1", "23 19.9"] = 69 of 157
+   months [141, 76, 36] against [90, 45, 23]
+2 less 8 ms: +342 [+256; +432]; [+246; +440] | without the evening 497 against 159: +338 [+255; +426]; [+242; +436]
+   without the three coins it gains most on ["AGTUSDT +43.1", "POWERUSDT +41.0", "BTWUSDT +29.2"]: 343 against 114: +228 [+138; +323]; [+153; +309]
+   without the three days it gains most on ["37 +18.6", "27 +16.3", "5 +16.1"]: 426 against 136: +291 [+222; +365]; [+206; +380]
+   2 ms alone: the three best coins ["AGTUSDT 70.6", "AINUSDT 66.0", "BTWUSDT 47.1"] = 184 of 499
+   8 ms alone: the three best coins ["AINUSDT 41.5", "AGTUSDT 27.4", "JCTUSDT 21.5"] = 90 of 157
+   2 ms alone: the three best days ["27 40.4", "23 28.8", "65 28.2"] = 97 of 499
+   8 ms alone: the three best days ["65 25.3", "27 24.1", "23 19.9"] = 69 of 157
+   months [259, 159, 82] against [90, 45, 23]
+== the 2 % bounce: the lots by how long after the send print the hit came (send print to the fill, ms)
+2 ms: <=3: 344 lots +246.1 | <=4: 92 lots +78.7 | <=5: 53 lots +55.8 | <=6: 20 lots +7.8 | <=7: 15 lots +6.7 | <=8: 12 lots +2.6 | <=9: 8 lots +2.5 | <=10: 2 lots +0.9 | <=20: 31 lots +10.3 | <=100: 91 lots +14.8 | <=1000: 267 lots +81.7 | <=9999: 300 lots -8.7
+4 ms: <=5: 248 lots +110.7 | <=6: 58 lots +10.5 | <=7: 38 lots +13.4 | <=8: 20 lots +14.6 | <=9: 14 lots +13.9 | <=10: 11 lots +6.2 | <=20: 40 lots +3.7 | <=100: 103 lots +7.9 | <=1000: 280 lots +72.0 | <=9999: 330 lots -0.1
+8 ms: <=9: 146 lots +22.6 | <=10: 53 lots +13.1 | <=20: 79 lots +29.8 | <=100: 128 lots +21.3 | <=1000: 299 lots +68.4 | <=9999: 366 lots +2.2
+2 ms against 4 ms: new blows lots 158 | 250.7 % = 1253 $ | minus lots 19 for -77 $, worst -7.8 | fall 2.0 % | shared lots 1078 | 248.6 % = 1243 $ | minus lots 557 for -2815 $, worst -32.9 | fall 27.8 % || at 4 ms: shared lots 1078 | 206.7 % = 1034 $ | minus lots 566 for -2976 $, worst -26.2 | fall 28.8 % | lost lots 64 | 46.0 % = 230 $ | minus lots 19 for -106 $, worst -18.6 | fall 5.4 %
+   new blows, the ten best lots (of four grids together) 21 of 251
+== blind, stored orders of all four grids, no $: filled blows
+b050 2 ms: filled 2129, the 2 % order 1426; both 1424, at the same price 1110; the smaller alone 705; the 2 % alone 2
+b100 2 ms: filled 1945, the 2 % order 1426; both 1424, at the same price 1183; the smaller alone 521; the 2 % alone 2
+b150 2 ms: filled 1693, the 2 % order 1426; both 1424, at the same price 1283; the smaller alone 269; the 2 % alone 2
+b050 4 ms: filled 1998, the 2 % order 1321; both 1314, at the same price 1004; the smaller alone 684; the 2 % alone 7
+b100 4 ms: filled 1820, the 2 % order 1321; both 1315, at the same price 1071; the smaller alone 505; the 2 % alone 6
+b150 4 ms: filled 1575, the 2 % order 1321; both 1319, at the same price 1174; the smaller alone 256; the 2 % alone 2
+b050 8 ms: filled 1912, the 2 % order 1244; both 1234, at the same price 933; the smaller alone 679; the 2 % alone 11
+b100 8 ms: filled 1732, the 2 % order 1244; both 1234, at the same price 1004; the smaller alone 498; the 2 % alone 11
+b150 8 ms: filled 1483, the 2 % order 1244; both 1235, at the same price 1103; the smaller alone 248; the 2 % alone 10
+b050 12 ms: filled 1840, the 2 % order 1196; both 1186, at the same price 909; the smaller alone 654; the 2 % alone 9
+b100 12 ms: filled 1668, the 2 % order 1196; both 1188, at the same price 971; the smaller alone 480; the 2 % alone 8
+b150 12 ms: filled 1427, the 2 % order 1196; both 1190, at the same price 1064; the smaller alone 238; the 2 % alone 6
+b050 20 ms: filled 1799, the 2 % order 1155; both 1152, at the same price 876; the smaller alone 647; the 2 % alone 3
+b100 20 ms: filled 1626, the 2 % order 1155; both 1152, at the same price 937; the smaller alone 474; the 2 % alone 3
+b150 20 ms: filled 1392, the 2 % order 1155; both 1152, at the same price 1029; the smaller alone 240; the 2 % alone 3
