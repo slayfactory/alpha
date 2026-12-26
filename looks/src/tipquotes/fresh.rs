@@ -46,7 +46,7 @@ pub fn span(d: i64, ext: i64, stop: f64) -> (i64, i64) {
 }
 
 /// The sticks of one coin-day and their moments.
-fn moments_of(tape: &mut CoinTape, sticks: &[Stick]) -> Vec<(Stick, Vec<Moment>)> {
+pub(super) fn moments_of(tape: &mut CoinTape, sticks: &[Stick]) -> Vec<(Stick, Vec<Moment>)> {
     sticks
         .iter()
         .map(|s| {
@@ -162,7 +162,7 @@ pub fn sweep(recs: &[Rec], queries: &[Query], tokyo: bool) -> Vec<Option<Seen>> 
 }
 
 /// The arrival in Tokyo of the print that called the moment (`marks::in_tokyo`'s definition), µs.
-fn arrival(arrivals: &[Arrival], d: i64, ts: i64, p: Option<i64>) -> Option<i64> {
+pub(super) fn arrival(arrivals: &[Arrival], d: i64, ts: i64, p: Option<i64>) -> Option<i64> {
     let ms = arrivals
         .iter()
         .skip(arrivals.partition_point(|a| a.t < ts))

@@ -335,3 +335,36 @@ fn a_price_in_scientific_notation_is_read() {
     assert_eq!(super::data::e8("2e-7"), Some(20));
     assert_eq!(super::data::e8("0.00146"), Some(146_000));
 }
+
+#[test]
+fn the_other_markets_quotes_are_read_from_their_lines() {
+    use super::spot::{line_us, okx_quote, spot_quote};
+    let spot = r#"2026-11-01T04:33:00.0002181Z {"stream":"xplusdt@bookTicker","data":{"u":1,"s":"XPLUSDT","b":"0.07686000","B":"1.00","a":"0.07690000","A":"2.00"}}"#;
+    let minute = 1_793_507_580 / 60;
+    assert_eq!(line_us(spot, minute), Some(1_793_507_580_000_218));
+    // a line that arrived after its file's minute ended belongs to the next one
+    assert_eq!(line_us(spot, minute - 1), Some(1_793_507_580_000_218));
+    let q = spot_quote(spot, minute);
+    assert!(q.is_some_and(|q| (q.mid - 0.07688).abs() < 1e-12), "{q:?}");
+    let okx = r#"2026-11-07T16:41:00.0087714Z {"arg":{"channel":"bbo-tbt","instId":"ONE-USDT-SWAP"},"data":[{"asks":[["0.0022809","439","0","1"]],"bids":[["0.0022808","290","0","2"]],"ts":"1794069660001","seqId":7}]}"#;
+    let q = okx_quote(okx);
+    assert!(
+        q.is_some_and(|(ts, mid)| ts == 1_794_069_660_001 && (mid - 0.002_280_85).abs() < 1e-12),
+        "{q:?}"
+    );
+    assert!(spot_quote(okx, minute).is_none());
+}
+
+#[test]
+fn along_is_the_other_way_over_ours_and_the_high_third_went_along() {
+    use super::spot::{along, third};
+    // the futures fell 4 %, the other market 3 %
+    assert!((along(-1, 100_000_000, 96_000_000, 10.0, 9.7) - 0.75).abs() < 1e-9);
+    // it went against
+    assert!(along(-1, 100_000_000, 96_000_000, 10.0, 10.1) < 0.0);
+    assert!(along(1, 100_000_000, 99_000_000, 10.0, 10.1).is_nan());
+    assert_eq!(third(0.9, (0.2, 0.8)), Some(0));
+    assert_eq!(third(0.5, (0.2, 0.8)), Some(1));
+    assert_eq!(third(0.0, (0.2, 0.8)), Some(2));
+    assert_eq!(third(f64::NAN, (0.2, 0.8)), None);
+}
