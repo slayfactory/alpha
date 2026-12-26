@@ -6,6 +6,31 @@ Owner: «мы щас ищем взлом для вот этой стратеги
 
 **Frozen before any outcome of the other days is read.** Seen days (they were read for other levers): a candidate, never a proof.
 
+## Result
+**Partly. The way is there (bar 1 met). The money (bar 2) is met by the frozen tape price, and that price overstates by as much as the whole R: on a book price it is not told from zero.** Seen days: a candidate, never a proof. Tables: `quiet-falls/quiet-read.md`; rows: srv `/data/tk1125/quiet-falls/quiet.tsv`.
+
+**Bar 1, way over 10 s, 69 days (measured).** Falls on quiet coins **+32.7 bps [+26.9 .. +38.5]** (4 800 moments, 424 coins, 2 423 coin-days); rises on the same coins +1.3 [-5.5 .. +8.2]; gap **+31.4 [+21.8 .. +41.8]**. Met.
+- It weakens by month: October +41 (gap +57), November +37 (+30), **December +23, gap +12 [-4 .. +28], not told from the rises**.
+- A slope, not a border: thirds of the 24 h $ over all coins, falls +33 / +26 / +8 [-0 .. +16], rises +1 / +6 / +8.
+- Step does not decide: fine +38 [+22 .. +54], coarse +32 [+26 .. +38]. Without the best 3 coins +31, without the best day +35. Way thirds +27 / +39 / +32.
+- Hours 18 - 24 the rises go back too (+33), no gap there (-5 [-28 .. +18]).
+
+**Bar 2, the named limit, live's way out (tape price).** R a lot **+0.194 [+0.113 .. +0.281]** on 1 548 fills of 4 800: way +0.439, exit cost 0.198, fees 0.047; rises -0.041 [-0.125 .. +0.052]. Fine +0.171 [-0.043 .. +0.401], coarse +0.197 [+0.111 .. +0.287]. October +0.342, November +0.054 [-0.117 .. +0.240], December +0.113 [-0.030 .. +0.257].
+- **The price's own error:** the same replay on live's 1 461 stored orders pays +0.193 R a lot more than the stored (book) figure: +1 209 $ against +857 $. Taken off the falls it leaves about 0.00 R (model: measured on live's lots, not on these, and no book for the other days was in the brief).
+- Beside (no word): out by market after 10 s +0.179, by the limit +0.182 (the limit saves 0.034 of cost and 0.006 of fees and gives 0.037 of way back); after 60 s +0.202 / +0.204. Limit at the touch: 1 948 fills, +0.133 / +0.129 after 10 s, +0.152 / +0.153 after 60 s; fine step there +0.24 .. +0.27 with bands above zero.
+
+**One 500 $ deposit.** As the page froze it, live at its stored price and ours at the tape's (two price models, not to be subtracted): live 857 $ (172 %, fall 52, 365 trades, won 56), with the quiet falls 1 584 $ (317 %, fall 117, 1 531, 47); without the quiet rises 832 $ (166 %, fall 52, 333, 56).
+Added after the reading, one price model (tape): live 1 209 $ (242 %, fall 34, won 61) -> with the falls 1 933 $ (387 %, **fall 116**, won 48). At the book price the added +724 $ would be about -400 $ (model, the same 0.193 R on about 1 170 trades).
+
+**Attack.**
+- The jump between the sides: by the last print of any side falls +24.5, rises -10.2 (gap +35): the sign does not hang on the mid. On 1 - 10 November the tape read the cell 4.7 bps under the quotes.
+- The return that called the moment: the mid at the start already stands 116 bps over the extreme (rises 126); none of it is in the way.
+- One coin or evening: the largest coin-day is 0.8 of 100 falls.
+- Rows read: 70 in the two bars; 9 deposit rows.
+- The thesis (nobody follows one seller) is not tested by any row: the rows show the side and the dollars, not who sold.
+
+**Next (a direction):** the same 1 548 lots priced at the book (or vendor quotes) before any money is said of them; then the days after 18 December as the only unseen ones.
+
 ## Thesis
 In a fall on a quiet coin (few dollars traded in the 24 h before) the stick is one seller's order and nobody follows it, so after the first return by a third of the way the price goes on back up for about ten seconds; in a rise there are followers and it does not.
 
@@ -48,3 +73,5 @@ The tape reads the same way as the quotes; no vendor file is needed. On the page
 
 ## Deviations
 1. **The first reading died, nothing seen.** `tk1125-quiet-read` was killed for memory at 07:18:45 UTC (20 GB, its limit) after 2 min 41 s; `read.log` empty, no table written. Cause: the calibration on live's own orders kept a tape of every coin. Mend before the second start: one coin's tape at a time; each coin's rows go to `quiet.tsv` as it finishes and a restarted pass does not read it again. No rule, row or border changed.
+2. **Added after the reading:** two deposit rows with live's lots at this reader's tape price (`live replayed by the tape`), from the same finished rows; every other figure of the second run equals the first.
+3. The sticks are `cut2/marks25.tsv`; the verifier read `who-blow/marks25.tsv` - the 416 moments of 1 - 10 November come out the same.
