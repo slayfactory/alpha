@@ -444,6 +444,7 @@ pub struct Row {
     pub coin: String,
     pub d: i64,
     pub kind: u8,
+    pub t0: i64,
     pub ts: i64,
     pub ref_p: i64,
     pub ext: i64,
@@ -483,7 +484,7 @@ pub fn read_rows(path: &Path) -> Result<Vec<Row>> {
     let at = tsv::places(
         &head,
         [
-            "day", "coin", "d", "kind", "ts", "ref", "ext", "way", "step",
+            "day", "coin", "d", "kind", "t0", "ts", "ref", "ext", "way", "step",
         ],
     )?;
     let first = tsv::places(&head, ["both"])?[0];
@@ -493,12 +494,13 @@ pub fn read_rows(path: &Path) -> Result<Vec<Row>> {
         if line.is_empty() {
             continue;
         }
-        let [day, coin, d, kind, ts, ref_p, ext, way, step] = tsv::fields(&line, &at)?;
+        let [day, coin, d, kind, t0, ts, ref_p, ext, way, step] = tsv::fields(&line, &at)?;
         out.push(Row {
             day: day.parse()?,
             coin: coin.to_string(),
             d: d.parse()?,
             kind: kind.parse()?,
+            t0: t0.parse()?,
             ts: ts.parse()?,
             ref_p: ref_p.parse()?,
             ext: ext.parse()?,

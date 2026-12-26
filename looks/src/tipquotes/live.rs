@@ -79,6 +79,7 @@ struct Got {
     filled: bool,
     /// ms from the last print at our price to the send
     age: Option<i64>,
+    print4: Option<f64>,
 }
 
 fn level(o: &Order) -> f64 {
@@ -129,6 +130,7 @@ fn one(o: &Order, s: Option<&Stick>, prints: &[Print], q: &[Quote], arrivals: &[
         ext: o.price,
         p: p.p,
     };
+    g.print4 = flight::print4(prints, o.d, s.t0, o.t_send, ret);
     g.at_send = marks::at_send(q, s, &m, 0);
     g.older = marks::at_send(q, s, &m, 4);
     g.tokyo = marks::in_tokyo(q, arrivals, s, &m);
@@ -346,6 +348,41 @@ pub fn run(
                 lots.iter().filter(|g| g.dead1s).count(),
                 lots.iter().filter(|g| g.fly).count(),
                 lots.iter().map(|g| g.r).sum::<f64>()
+            )?;
+        }
+    }
+    // the control: the same split from prints alone, and the events behind it
+    writeln!(md, "\n## Filled lots: the same border on quotes and on prints, both 4 ms older (four grids, five days)\n\n| mark | side | lots | stopped <= 1 s | coin-moments among the stopped | in flight | R |\n|---|---|---|---|---|---|---|")?;
+    for (name, pick) in [
+        (
+            "quotes (`both` 4 ms older)",
+            (|g: &Got| g.older.map(|m| m.both)) as fn(&Got) -> Option<f64>,
+        ),
+        ("prints alone", |g: &Got| g.print4),
+    ] {
+        for (low, side) in [(true, "left out"), (false, "kept")] {
+            let lots: Vec<(&Order, &Got)> = all
+                .iter()
+                .zip(&got)
+                .filter(|(_, g)| {
+                    g.filled && pick(g).is_some_and(|v| (v < flight::RULE_BOTH) == low)
+                })
+                .collect();
+            let mut moments: Vec<(&str, i64)> = lots
+                .iter()
+                .filter(|(_, g)| g.dead1s)
+                .map(|(o, _)| (o.coin.as_str(), o.t_send / 10_000))
+                .collect();
+            moments.sort_unstable();
+            moments.dedup();
+            writeln!(
+                md,
+                "| {name} | {side} | {} | {} | {} | {} | {:+.1} |",
+                lots.len(),
+                lots.iter().filter(|(_, g)| g.dead1s).count(),
+                moments.len(),
+                lots.iter().filter(|(_, g)| g.fly).count(),
+                lots.iter().map(|(_, g)| g.r).sum::<f64>()
             )?;
         }
     }

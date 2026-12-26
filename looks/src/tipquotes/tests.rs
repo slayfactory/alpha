@@ -167,3 +167,15 @@ fn the_age_of_the_extreme_is_from_its_last_print() {
     assert_eq!(super::flight::age(&tape, -1, 96_000_000, 10_000), Some(5));
     assert_eq!(super::flight::age(&tape, -1, 95_000_000, 10_000), None);
 }
+
+#[test]
+fn the_prints_of_4_ms_ago_are_read_from_their_own_extreme() {
+    let tape = [
+        print(10_000, 97_000_000),
+        print(10_001, 97_500_000),
+        print(10_005, 98_000_000),
+    ];
+    // as of 10_002 the price had come back 0.5 of the 1.0 it has at the send
+    let got = super::flight::print4(&tape, -1, 10_000, 10_006, 1_000_000);
+    assert_eq!(got, Some(0.5));
+}

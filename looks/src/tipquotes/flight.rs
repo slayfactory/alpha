@@ -25,6 +25,8 @@ pub struct Outcome {
     /// that print came within the order's life
     pub filled: bool,
     pub fly: bool,
+    /// flew within 1 s of the fill
+    pub fast: bool,
 }
 
 /// `prints` sorted by time; `d` the stick's direction, `ext` our price.
@@ -37,12 +39,14 @@ pub fn outcome(prints: &[Print], d: i64, ref_p: i64, ext: i64, ts: i64) -> Outco
     let Some(first) = rest.find(|x| d * (x.p - ext) > 0 && x.bm == (d < 0)) else {
         return Outcome::default();
     };
-    let fly = std::iter::once(first)
+    let gone = std::iter::once(first)
         .chain(rest)
-        .map(|x| 4 * d * (x.p - ext))
-        .find(|&a| a >= way || a <= -way)
-        .is_some_and(|a| a >= way);
+        .map(|x| (x.t, 4 * d * (x.p - ext)))
+        .find(|&(_, a)| a >= way || a <= -way)
+        .filter(|&(_, a)| a >= way);
+    let fly = gone.is_some();
     Outcome {
+        fast: gone.is_some_and(|(t, _)| t <= first.t + 1_000),
         t_fill: Some(first.t),
         filled: first.t <= ts + 5_004,
         fly,
@@ -57,6 +61,24 @@ pub fn age(prints: &[Print], d: i64, ext: i64, ts: i64) -> Option<i64> {
         .filter(|x| d * (x.p - ext) >= 0)
         .last()
         .map(|x| ts - x.t)
+}
+
+/// `both4` read from prints alone: the return of the print as of 4 ms before the send from the extreme reached by then, over the
+/// return at the send. The control that says whether the quotes add anything.
+pub fn print4(prints: &[Print], d: i64, t0: i64, ts: i64, ret: i64) -> Option<f64> {
+    let mut seen = prints
+        .iter()
+        .skip_while(|x| x.t < t0 - 1_000)
+        .take_while(|x| x.t <= ts - 4)
+        .map(|x| d * x.p)
+        .peekable();
+    seen.peek()?;
+    let (mut far, mut last) = (i64::MIN, 0);
+    for v in seen {
+        far = far.max(v);
+        last = v;
+    }
+    (ret > 0).then(|| f64_from_i64(far - last) / f64_from_i64(ret))
 }
 
 /// The strata of one row: all, our side, the price step, the way at the send, the day.
@@ -127,6 +149,7 @@ pub fn run(marks_tsv: &Path, ticks: Option<&Path>, out: &Path, check: bool) -> R
     let mut tapes: HashMap<&str, CoinTape> = HashMap::new();
     let mut outs = Vec::with_capacity(rows.len());
     let mut ages = Vec::with_capacity(rows.len());
+    let mut prints4 = Vec::with_capacity(rows.len());
     let mut dump = "day\tcoin\td\tkind\tts\tway\tstep\tboth\tbothT\tfilled\tfly\n".to_string();
     for r in &rows {
         let tape = tapes
@@ -135,6 +158,13 @@ pub fn run(marks_tsv: &Path, ticks: Option<&Path>, out: &Path, check: bool) -> R
         let prints = data::tape(tape, r.ts - data::WING, r.ts + data::WING + 1);
         ages.push(age(&prints, r.d, r.ext, r.ts).map_or(f64::NAN, f64_from_i64));
         let o = outcome(&prints, r.d, r.ref_p, r.ext, r.ts);
+        let called = prints
+            .iter()
+            .take_while(|x| x.t <= r.ts)
+            .filter(|x| r.d * (r.ext - x.p) > 0)
+            .last();
+        let ret = called.map_or(0, |x| r.d * (r.ext - x.p));
+        prints4.push(print4(&prints, r.d, r.t0, r.ts, ret));
         writeln!(
             dump,
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
@@ -225,5 +255,39 @@ pub fn run(marks_tsv: &Path, ticks: Option<&Path>, out: &Path, check: bool) -> R
         }
     }
     std::fs::write(out.join(format!("{tag}.tsv")), table)?;
+    // after the reading: the marks against a flight within 1 s of the fill, would-fill moments only
+    let mut fast = format!("## {set}: would-fill moments, in flight within 1 s of the fill (of 100)\n\n| moment | mark under 0.244 | left out: n, of 100 | kept: n, of 100 |\n|---|---|---|---|\n");
+    for kind in [2_u8, 3] {
+        for name in ["both", "both4", "print4"] {
+            let mut part = [(0_u32, 0_u32); 2];
+            for ((r, o), p4) in rows.iter().zip(&outs).zip(&prints4) {
+                if r.kind != kind || !o.filled {
+                    continue;
+                }
+                let v = if name == "print4" {
+                    p4.unwrap_or(f64::NAN)
+                } else {
+                    r.value(name)
+                };
+                if let Some(c) = v
+                    .is_finite()
+                    .then(|| usize::from(v >= RULE_BOTH))
+                    .and_then(|i| part.get_mut(i))
+                {
+                    c.0 += 1;
+                    c.1 += u32::from(o.fast);
+                }
+            }
+            let [(n0, k0), (n1, k1)] = part;
+            let pct = |k: u32, n: u32| 100.0 * f64::from(k) / f64::from(n);
+            writeln!(
+                fast,
+                "| {kind} | {name} | {n0}, {:.0} | {n1}, {:.0} |",
+                pct(k0, n0),
+                pct(k1, n1)
+            )?;
+        }
+    }
+    std::fs::write(out.join(format!("{tag}-fast.md")), fast)?;
     Ok(())
 }
