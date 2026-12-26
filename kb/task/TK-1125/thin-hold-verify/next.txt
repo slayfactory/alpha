@@ -1,0 +1,23 @@
+## The page's next link: thin by plain $ and under 10 min since, against the rest
+third of the way, 1 s: thin+recent (1496, 36.56417112299465), thin+late (549, 35.70127504553734), thick+recent (1299, 27.9445727482679), thick+late (1277, 27.4079874706343) | the pair over the rest 1496, 36.6 / 3125, 29.1: 1.26 [1.15 .. 1.38] | plain alone 2045, 36.3 / 2576, 27.7: 1.31 [1.21 .. 1.45] | recent over late inside plain x step 2795, 32.6 / 1826, 29.9: 1.02 [0.93 .. 1.13] | recent over late among the thin 1496, 36.6 / 549, 35.7: 1.02 [0.90 .. 1.18]
+third of the way, 60 s: thin+recent (1496, 49.19786096256684), thin+late (549, 46.994535519125684), thick+recent (1299, 39.87682832948422), thick+late (1277, 35.39545810493344) | the pair over the rest 1496, 49.2 / 3125, 39.3: 1.25 [1.17 .. 1.34] | plain alone 2045, 48.6 / 2576, 37.7: 1.29 [1.21 .. 1.39] | recent over late inside plain x step 2795, 44.9 / 1826, 38.9: 1.09 [1.01 .. 1.18] | recent over late among the thin 1496, 49.2 / 549, 47.0: 1.05 [0.94 .. 1.17]
+live's, 1 s: thin+recent (363, 24.242424242424242), thin+late (147, 23.80952380952381), thick+recent (322, 18.633540372670808), thick+late (341, 14.956011730205278) | the pair over the rest 363, 24.2 / 810, 18.0: 1.34 [1.09 .. 1.65] | plain alone 510, 24.1 / 663, 16.7: 1.44 [1.17 .. 1.79] | recent over late inside plain x step 685, 21.6 / 488, 17.6: 1.13 [0.85 .. 1.48] | recent over late among the thin 363, 24.2 / 147, 23.8: 1.02 [0.73 .. 1.51]
+live's, 60 s: thin+recent (363, 45.45454545454545), thin+late (147, 40.136054421768705), thick+recent (322, 38.81987577639752), thick+late (341, 29.912023460410555) | the pair over the rest 363, 45.5 / 810, 35.3: 1.29 [1.11 .. 1.49] | plain alone 510, 43.9 / 663, 34.2: 1.28 [1.12 .. 1.49] | recent over late inside plain x step 685, 42.3 / 488, 33.0: 1.22 [1.03 .. 1.45] | recent over late among the thin 363, 45.5 / 147, 40.1: 1.13 [0.90 .. 1.49]
+
+## live's fills by the time since the previous moment of ANY kind
+ratio, under 10 min: 1 s 313, 24.9 / 507, 18.5: 1.34 [1.02 .. 1.72] | 60 s 313, 46.6 / 507, 38.1: 1.23 [1.04 .. 1.42]
+ratio, 10 min and more: 1 s 61, 18.0 / 292, 17.5: 1.03 [0.47 .. 1.67] | 60 s 61, 37.7 / 292, 30.5: 1.24 [0.82 .. 1.67]
+plain $, under 10 min: 1 s 404, 24.5 / 416, 17.5: 1.40 [1.11 .. 1.80] | 60 s 404, 44.8 / 416, 38.0: 1.18 [1.01 .. 1.41]
+plain $, 10 min and more: 1 s 106, 22.6 / 247, 15.4: 1.47 [0.90 .. 2.29] | 60 s 106, 40.6 / 247, 27.9: 1.45 [1.08 .. 1.93]
+
+## Plain $ over the push (the takers' $ of the stick so far) and plain $ over the coin's $ of the last 10 min: equal thirds of the fills by step
+third of the way, plain $: 1 s 1541, 37.4 / 3080, 28.6: 1.31 [1.20 .. 1.43] | 60 s 1541, 49.3 / 3080, 39.1: 1.26 [1.17 .. 1.35]
+third of the way, ratio: 1 s 1541, 37.0 / 3080, 28.8: 1.29 [1.17 .. 1.40] | 60 s 1541, 48.3 / 3080, 39.6: 1.22 [1.13 .. 1.30]
+third of the way, over the push: 1 s 1541, 35.0 / 3080, 29.7: 1.18 [1.08 .. 1.29] | 60 s 1541, 48.4 / 3080, 39.5: 1.22 [1.14 .. 1.32]
+third of the way, over the 10 min $: 1 s 1541, 36.8 / 3080, 28.9: 1.27 [1.15 .. 1.39] | 60 s 1541, 47.9 / 3080, 39.8: 1.20 [1.12 .. 1.29]
+third of the way, over the coin's day $: 1 s 1541, 34.6 / 3080, 30.0: 1.15 [1.05 .. 1.27] | 60 s 1541, 45.5 / 3080, 41.0: 1.11 [1.04 .. 1.19]
+live's, plain $: 1 s 392, 26.5 / 781, 16.6: 1.59 [1.30 .. 2.01] | 60 s 392, 45.2 / 781, 35.1: 1.29 [1.13 .. 1.49]
+live's, ratio: 1 s 392, 24.2 / 781, 17.8: 1.36 [1.10 .. 1.70] | 60 s 392, 45.2 / 781, 35.1: 1.29 [1.12 .. 1.50]
+live's, over the push: 1 s 392, 22.2 / 781, 18.8: 1.18 [0.93 .. 1.48] | 60 s 392, 44.6 / 781, 35.3: 1.26 [1.08 .. 1.44]
+live's, over the 10 min $: 1 s 392, 25.5 / 781, 17.2: 1.49 [1.16 .. 1.85] | 60 s 392, 47.7 / 781, 33.8: 1.41 [1.23 .. 1.65]
+live's, over the coin's day $: 1 s 392, 23.7 / 781, 18.1: 1.31 [1.06 .. 1.62] | 60 s 392, 43.1 / 781, 36.1: 1.19 [1.02 .. 1.38]

@@ -1,0 +1,10 @@
+[package]
+name = "bk"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+parquet = { version = "60", default-features = false, features = ["zstd"] }
+bytes = "1"
+zstd = "0.14"
+[profile.release]
+debug = false

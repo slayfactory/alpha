@@ -10,13 +10,16 @@ Owner: «мы щас ищем взлом для вот этой стратеги
 **Partly. The way is there (bar 1 met). The money (bar 2) is met by the frozen tape price, and that price overstates by as much as the whole R: on a book price it is not told from zero.** Seen days: a candidate, never a proof. Tables: `quiet-falls/quiet-read.md`; rows: srv `/data/tk1125/quiet-falls/quiet.tsv`.
 
 **Bar 1, way over 10 s, 69 days (measured).** Falls on quiet coins **+32.7 bps [+26.9 .. +38.5]** (4 800 moments, 424 coins, 2 423 coin-days); rises on the same coins +1.3 [-5.5 .. +8.2]; gap **+31.4 [+21.8 .. +41.8]**. Met.
-- It weakens by month: October +41 (gap +57), November +37 (+30), **December +23, gap +12 [-4 .. +28], not told from the rises**.
+- It weakens by month: October +41 (gap +57), November +37 (+30), **December +23, gap +12 [-4 .. +28], not told from the rises**. December's +12 is that evening: on 4 December the falls went +20, the rises +34. December without it: +24 against 0, gap +24 [+7 .. +42]. The gap does get smaller, by 17 bps in 30 days [3 .. 30] without that day; the falls' own way by 7 [-2 .. +16], not told: it is the rises that went from -16 to +10 (verifier).
 - A slope, not a border: thirds of the 24 h $ over all coins, falls +33 / +26 / +8 [-0 .. +16], rises +1 / +6 / +8.
 - Step does not decide: fine +38 [+22 .. +54], coarse +32 [+26 .. +38]. Without the best 3 coins +31, without the best day +35. Way thirds +27 / +39 / +32.
 - Hours 18 - 24 the rises go back too (+33), no gap there (-5 [-28 .. +18]).
 
+**The two bars are about different falls (verifier).** Where the limit at the extreme fills (1 548), the price went on down: the way of bar 1 is -42 bps [-54 .. -30] there; where it does not fill (3 252) it is +68 [+62 .. +75]. The order takes the falls that did not go back. The way of +33 needs another order.
+
 **Bar 2, the named limit, live's way out (tape price).** R a lot **+0.194 [+0.113 .. +0.281]** on 1 548 fills of 4 800: way +0.439, exit cost 0.198, fees 0.047; rises -0.041 [-0.125 .. +0.052]. Fine +0.171 [-0.043 .. +0.401], coarse +0.197 [+0.111 .. +0.287]. October +0.342, November +0.054 [-0.117 .. +0.240], December +0.113 [-0.030 .. +0.257].
-- **The price's own error:** the same replay on live's 1 461 stored orders pays +0.193 R a lot more than the stored (book) figure: +1 209 $ against +857 $. Taken off the falls it leaves about 0.00 R (model: measured on live's lots, not on these, and no book for the other days was in the brief).
+- **It is carried by few lots:** the median lot is -0.18 R, the best 5 of 100 bring 1 560 of the 1 504 $, 7 and 8 October 565 $. By days +0.194 [+0.089 .. +0.307]; without the best five days +0.085 [+0.004 .. +0.153] (verifier).
+- **The price's own error:** the same replay on live's 1 461 stored orders pays +0.193 R a lot more than the stored (book) figure: +1 209 $ against +857 $. Taken off the falls it leaves about 0.00 R (model: measured on live's lots, not on these, and no book for the other days was in the brief). On these coins the tape pays more than on live's: 0.26 R a lot [0.21 .. 0.30] against the vendor's book (10 s twin, 875 fills, verifier), so about -0.06 R is left of the +0.194 (model), not 0.00; the 10 s twin itself is -0.135 R [-0.244 .. -0.025] by the book, +0.123 by the tape.
 - Beside (no word): out by market after 10 s +0.179, by the limit +0.182 (the limit saves 0.034 of cost and 0.006 of fees and gives 0.037 of way back); after 60 s +0.202 / +0.204. Limit at the touch: 1 948 fills, +0.133 / +0.129 after 10 s, +0.152 / +0.153 after 60 s; fine step there +0.24 .. +0.27 with bands above zero.
 
 **One 500 $ deposit.** As the page froze it, live at its stored price and ours at the tape's (two price models, not to be subtracted): live 857 $ (172 %, fall 52, 365 trades, won 56), with the quiet falls 1 584 $ (317 %, fall 117, 1 531, 47); without the quiet rises 832 $ (166 %, fall 52, 333, 56).
@@ -25,7 +28,7 @@ Added after the reading, one price model (tape): live 1 209 $ (242 %, fall 34, w
 **Attack.**
 - The jump between the sides: by the last print of any side falls +24.5, rises -10.2 (gap +35): the sign does not hang on the mid. On 1 - 10 November the tape read the cell 4.7 bps under the quotes.
 - The return that called the moment: the mid at the start already stands 116 bps over the extreme (rises 126); none of it is in the way.
-- One coin or evening: the largest coin-day is 0.8 of 100 falls.
+- One coin or evening: the largest coin-day is 0.8 of 100 falls, but one evening is 14 of 100: 4 December, 22 - 24 h UTC, 682 falls and 527 rises. By days instead of coin-days the way is +32.7 [+26.2 .. +40.3], the gap +31.4 [+16.3 .. +48.1] (verifier).
 - Rows read: 70 in the two bars; 9 deposit rows.
 - The thesis (nobody follows one seller) is not tested by any row: the rows show the side and the dollars, not who sold.
 

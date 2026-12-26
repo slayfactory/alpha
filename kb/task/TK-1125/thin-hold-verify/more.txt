@@ -1,0 +1,35 @@
+## When the span (the prices behind the extreme) was last traded before the stick: marked moments, thin of 100, span over usual | fills: first second, ratio | plain $ | 60 s, plain $
+| own-side takers in the span within 60 s | 2723 | 54.2 | 0.68 | 762, 37.1 / 502, 27.1: 1.37 [1.16 .. 1.64] | 856, 36.8 / 408, 25.5: 1.44 [1.24 .. 1.76] | 856, 51.1 / 408, 42.4: 1.20 [1.08 .. 1.35] |
+| 1 - 10 min ago | 3101 | 38.0 | 0.90 | 417, 37.9 / 668, 30.8: 1.23 [1.04 .. 1.43] | 543, 35.5 / 542, 31.5: 1.13 [0.96 .. 1.34] | 543, 49.2 / 542, 43.9: 1.12 [1.00 .. 1.27] |
+| 10 - 60 min ago | 2137 | 22.6 | 1.16 | 167, 39.5 / 582, 32.0: 1.24 [0.95 .. 1.55] | 262, 41.6 / 487, 29.4: 1.42 [1.15 .. 1.72] | 262, 48.5 / 487, 38.2: 1.27 [1.05 .. 1.50] |
+| only the other side in the hour | 39 | 59.0 | 0.54 | 19 only | 19 only | 19 only |
+| nobody in the hour | 3799 | 16.7 | 1.44 | 236, 33.9 / 1268, 26.4: 1.28 [1.04 .. 1.54] | 369, 32.5 / 1135, 26.0: 1.25 [1.05 .. 1.47] | 369, 41.7 / 1135, 32.9: 1.27 [1.11 .. 1.47] |
+no own-side taker in the span in the hour: ratio 247, 34.0 / 1276, 26.4: 1.29 [1.03 .. 1.56] | plain 384, 32.8 / 1139, 25.9: 1.27 [1.06 .. 1.49] || live's: not traded: plain 128, 23.4 / 334, 15.6: 1.51 [0.94 .. 2.25] | traded: plain 382, 24.3 / 329, 17.9: 1.36 [1.05 .. 1.79]
+
+## Thin share: own-side trade in the span in 10 min against only the other side's, and against nobody's; inside way x step x time bin
+own over nobody: 5824, 45.6 / 5925, 18.7: 2.27 [2.09 .. 2.48]
+other only over nobody: 50, 58.0 / 5925, 18.7: 2.92 [2.17 .. 3.84]
+own over other only: 5824, 45.6 / 50, 58.0: 0.78 [0.65 .. 1.09]
+
+## Thin share by the time since, inside the class of the last trade in the span: under 10 min over the rest
+way x step 6569, 39.2 / 5230, 23.3: 1.75 [1.62 .. 1.88] | and the class 6569, 39.2 / 5230, 23.3: 1.09 [1.01 .. 1.17]
+
+## Thick plain $ and an hour's / ten minutes' quiet, against the rest
+third of the way, 1 s, all: thick and quiet over the rest 1277, 27.4 / 3344, 33.1: 0.83 [0.73 .. 0.93] | recent over late, plain and step held 2795, 32.6 / 1826, 29.9: 1.02 [0.93 .. 1.13]
+third of the way, 1 s, October: thick and quiet over the rest 662, 28.4 / 1452, 30.0: 0.95 [0.80 .. 1.12] | recent over late, plain and step held 1252, 29.3 / 862, 29.8: 0.94 [0.77 .. 1.09]
+third of the way, 1 s, 11 Nov - 18 Dec: thick and quiet over the rest 615, 26.3 / 1892, 35.4: 0.74 [0.65 .. 0.86] | recent over late, plain and step held 1543, 35.2 / 964, 30.0: 1.09 [0.98 .. 1.23]
+third of the way, 60 s, all: thick and quiet over the rest 1277, 35.4 / 3344, 45.2: 0.78 [0.71 .. 0.85] | recent over late, plain and step held 2795, 44.9 / 1826, 38.9: 1.09 [1.01 .. 1.18]
+third of the way, 60 s, October: thick and quiet over the rest 662, 35.3 / 1452, 43.6: 0.81 [0.71 .. 0.92] | recent over late, plain and step held 1252, 43.1 / 862, 38.1: 1.08 [0.95 .. 1.20]
+third of the way, 60 s, 11 Nov - 18 Dec: thick and quiet over the rest 615, 35.4 / 1892, 46.5: 0.76 [0.68 .. 0.85] | recent over late, plain and step held 1543, 46.3 / 964, 39.6: 1.10 [1.01 .. 1.20]
+live's, 1 s, all: thick and quiet over the rest 341, 15.0 / 832, 22.0: 0.68 [0.51 .. 0.88] | recent over late, plain and step held 685, 21.6 / 488, 17.6: 1.13 [0.85 .. 1.48]
+live's, 1 s, October: thick and quiet over the rest 162, 14.2 / 361, 21.6: 0.66 [0.44 .. 0.93] | recent over late, plain and step held 314, 20.7 / 209, 17.2: 1.11 [0.72 .. 1.60]
+live's, 1 s, 11 Nov - 18 Dec: thick and quiet over the rest 179, 15.6 / 471, 22.3: 0.70 [0.45 .. 1.06] | recent over late, plain and step held 371, 22.4 / 279, 17.9: 1.15 [0.79 .. 1.71]
+live's, 60 s, all: thick and quiet over the rest 341, 29.9 / 832, 41.9: 0.71 [0.59 .. 0.84] | recent over late, plain and step held 685, 42.3 / 488, 33.0: 1.22 [1.03 .. 1.45]
+live's, 60 s, October: thick and quiet over the rest 162, 29.6 / 361, 42.9: 0.69 [0.52 .. 0.89] | recent over late, plain and step held 314, 42.4 / 209, 33.5: 1.16 [0.90 .. 1.45]
+live's, 60 s, 11 Nov - 18 Dec: thick and quiet over the rest 179, 30.2 / 471, 41.2: 0.73 [0.57 .. 0.91] | recent over late, plain and step held 371, 42.3 / 279, 32.6: 1.27 [1.03 .. 1.58]
+
+## Recent over late (10 min) on 60 s with plain $ in tenths, step, way third held
+third of the way, 1 s: 2795, 32.6 / 1826, 29.9: 0.99 [0.89 .. 1.10]
+third of the way, 60 s: 2795, 44.9 / 1826, 38.9: 1.03 [0.95 .. 1.12]
+live's, 1 s: 685, 21.6 / 488, 17.6: 1.04 [0.77 .. 1.35]
+live's, 60 s: 685, 42.3 / 488, 33.0: 1.17 [0.99 .. 1.39]
