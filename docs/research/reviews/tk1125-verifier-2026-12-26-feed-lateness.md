@@ -67,3 +67,11 @@ So the page's «4 - 6 ms» holds; 191 % is above each of these rows.
 - The order's way, the account's stream, a place inside AWS Tokyo; three days, 106 sends, 38 coin-days, 40 sends on the fine step.
 - Whether the late line is the exchange's or the recorder's: needs a second recorder of the same moments.
 - The deposit's % by one lateness a send: a mix of whole-run numbers, not a run.
+
+## Second reading: 713b68b417fdb7b42eb3cff0958272286648511c (26.12.2026)
+Texts right: all eight of section 4 are in, every number agrees with `a.txt`, `b.txt`, `c.txt`; my record, reader and outputs came over unchanged. The branch adds eight files under `docs/research/reviews` and `kb/task/TK-1125`, no project code, and merges into master without a conflict. No new pass.
+
+- Scope vs owner words: «или улучшить что то что ты щас сказал бесплатно» - done from free files; «и 4мс даже длинная задержка для колокации» - the page says in its first lines that these files neither show nor refute it.
+- Speed first: texts only, no pass; the wait is GitHub's.
+
+**LAND.** GC success, Quality success, both on 713b68b41.
