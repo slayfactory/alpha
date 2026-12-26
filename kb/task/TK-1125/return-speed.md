@@ -1,6 +1,6 @@
 # TK-1125 / H-587: how fresh the return is, prints alone, all stored days
 
-**Result: not read yet. This commit freezes the mark, the bar and the prediction before any outcome of the test days.**
+**Result: the bar is not met. A send with a low mark is stopped within 1 s more often, but only 1.24 times (35 of 100 filled against 28, band 1.04 - 1.51; bar 1.5), and the left-out lots earn +235 R of the +412 R of all (a grid). Skipping by this mark loses money.** The 3.60 [1.19 .. 9.82] of the five days did not hold. Freeze: b488e199b (mark, borders, bar, item 3b) and 204f16792 (blind counts), both before the reading.
 
 Owner: «тардис … го» · «ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «только если пробуешь не упарывайся жестко. сначала мвп собирай» · «проверь еще с ебаным шагом цены монеты».
 
@@ -26,6 +26,37 @@ Owner: «тардис … го» · «ключевая задача — это �
 Test days, a grid: **775 lots left out, 454 kept** (787 / 467 different sends), 22 with no mark. No stored order is refused (0 of 3 124 a grid). Under the second border 613 left out, 616 kept. At a kept share of 0.2 (model) 80 % power shows a ratio of **1.35 (1.43 with clustering x 1.5)**: the 1.5 bar is within reach on all rows, long and short about 1.5 - 1.6, fine step 1.6 - 1.8, one month 1.6 - 1.9.
 
 The code gives the five seen days back: by the own blow prints leave out 133 lots / 33 stopped and keep 116 / 8, +56.7 and +93.6 R, the verifier's figures.
+
+## Reading (`return-speed/speed-read.md`; per order `/data/tk1125/return-speed/speed-lots.tsv`)
+
+Test days, a grid (sum of four grids / 4). 1 R = 5 $.
+
+| under 0.244 against the rest | filled, left out / kept | stopped <= 1 s of 100 | ratio [95 %] | money left out / kept, R |
+|---|---|---|---|---|
+| all | 775 / 454 | 35 / 28 | 1.24 [1.04 .. 1.51] | +235 / +172 |
+| long | 395 / 222 | 33 / 31 | 1.08 [0.85 .. 1.38] | +161 / +94 |
+| short | 380 / 232 | 36 / 25 | 1.44 [1.13 .. 1.93] | +74 / +78 |
+| fine step (< 0.01 %) | 226 / 146 | 29 / 29 | 0.99 [0.73 .. 1.49] | +87 / +71 |
+| coarse step | 549 / 308 | 37 / 27 | 1.35 [1.12 .. 1.69] | +149 / +101 |
+| without the two best coin-days | 759 / 423 | 35 / 27 | 1.29 [1.07 .. 1.56] | +222 / +146 |
+| border 0.01, all | 613 / 616 | 35 / 30 | 1.16 [0.98 .. 1.39] | +179 / +228 |
+
+- **Months** (all): 1.24, 1.37, 1.15; no month's left-out part loses money.
+- **Different sends** (the four grids repeat a send): 787 left out with 273 stopped, 467 kept with 129.
+- **Neighbours, not chosen from:** 2 / 6 / 8 / 16 ms give 1.21 / 1.21 / 1.15 / 1.09; borders 0.1 and 0.366 give 1.16 and 1.27. No cell of them leaves out money-losing lots. Thirds of the mark: stopped 35 / 34 / 25 of 100.
+- **Not only the age of the extreme:** age alone (young against older) 1.10 [0.93 .. 1.30]; inside each age the left-out part still dies more (34 / 29 and 36 / 27).
+- **What the rule loses:** of the left-out lots 381 won money (+3 232 $, 58 of them stopped later) and 394 lost it (-2 056 $, 211 stopped within 1 s, -1 166 $). The skip gives up 1.6 $ of gain for each 1 $ of loss saved.
+
+## Item 3b, wait instead of skip (counts from prints only)
+
+| held orders, a grid | sent at the same extreme | sent at a further one (further by: median / 90 %) | never | wait, ms (median / 90 %) |
+|---|---|---|---|---|
+| 1 615 | 995 | 620 (0.51 / 2.83 %) | 0 | 4 / 106 |
+
+- **Lost fills:** 368 stored filled lots a grid fill before the held order stands; they earned **+384 $ (+77 R)**, 143 of them stopped within 1 s (of 403 stops in all).
+- The median wait is 4 ms: with no new print the return is 4 ms old 4 ms later, so most held orders are only late, not filtered.
+- **What waiting earns is not counted:** the 620 orders at a better price and the later fills need their own exits. No replay of one order exists; the blow engine needs a key that holds the bounce send until the print-only return 4 ms older reaches 0.244.
+- A filter over stored fills is not the engine: a send not made or made later changes which sends follow.
 
 Money in $ = `usd` x `net` of the stored fill (a grid, the 500 $ deposit: 1 R = 5 $ = 1 %). A filter over stored fills is not the engine: a send not made changes which sends follow (one try a stick after a fill).
 
