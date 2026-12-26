@@ -3,8 +3,8 @@
 # tools/p42/build-srv.sh) выкладывают его версией /opt/rbuild/run-srv.<md5>.sh (TK-614: общий run-srv.sh не перезаписывается)
 # и зовут по ssh:
 #   [RBUILD_ID=<id>] [RBUILD_PRIO=0|1|2] run-srv.<md5>.sh <архив исходников> <файл команды>
-# Одна сборка за раз (замок build.lock), общий тёплый target-srv. Не мешает счёту G0 П-40 (юниты p40-*):
-# пока они живы или занят замок движка /data/p42-engine.lock — 2 ядра (-j и CPUQuota); иначе SRV_CORES (6 из 8); nice 19, диск best-effort низший, память ≤ 12 ГБ.
+# One build per slot (lock build.lock / build-2.lock), shared warm target-srv. JOBS = SRV_CORES (6 of 8), 3 when the neighbour slot is busy (3 + 3);
+# a run on the engine lock does not lower it: CPUWeight=10 on the build scope gives the run its cores (TK-1057, numbers below). nice 19, disk best-effort lowest, memory <= 12 GB.
 # Очередь (TK-614, аудит TK-612 §4):
 #  - порядок: приоритет (0 — бинарь критического пути, 1 — ворота/проверки, 2 — `all`), при равном — по приходу запроса
 #    (файл $B/queue/<приоритет>-<нс прихода>-<id>); замок берёт только голова очереди;
@@ -91,14 +91,11 @@ OTH=-2; [ -n "$SL" ] && OTH=
 if ( exec 7>"$B/build$OTH.lock"; flock -n 7 ) 2>/dev/null; then ALONE=1; else ALONE=0; fi   # соседний слот свободен?
 echo $$ > "$RUN/$ID"; rm -f "$Q/$ME"
 [ -e "$CAN/$ID" ] && { echo "rbuild: запрос $ID отменён"; exit 73; }
-# ядра — после замка (ожидание до 2 ч): счёт мог стартовать, пока запрос стоял в очереди; всё под nice 19 и CPUQuota.
-# TK-1057 (24.12: the builds took 2-3 jobs of 8 cores on an idle srv): 6 jobs when nobody holds the engine lock (3 + 3 with the neighbour slot), 2 (1 + 1) while a run holds it.
-# The lock is only LOOKED UP in /proc/locks, never taken: a probe that takes it could make an engine start with flock -n fail.
-ENG="${RBUILD_ENGINE_LOCK:-/data/p42-engine.lock}"
-BUSY=0
-[ -e "$ENG" ] && grep -q ":$(stat -c %i "$ENG") " /proc/locks && BUSY=1
-systemctl list-units 'p40-*' --state=active --no-legend 2>/dev/null | grep -q . && BUSY=1
-if [ $BUSY = 1 ]; then JOBS=$((ALONE ? 2 : 1)); else JOBS=$((ALONE ? ${SRV_CORES:-6} : 3)); fi
+# Cores: all under nice 19 and CPUQuota. TK-1057 (26.12): no cap of 2 jobs while a run holds the engine lock - a run can end a minute later and the build kept the cap to its end.
+# Measured 26.12 on srv (8 cores), 8 busy loops of weight 100 in system.slice, 8 rounds of 20 s: alone 142.5 CPU-s; beside one build scope 132.4 with 6 jobs (-7.1 %),
+# 133.0 with 2 (-6.7 %), 135.8 with 4 (-4.7 %): the weight decides, not the job count. Two build scopes (2 rounds): -18 % at 3 + 3 and -18 % at 1 + 1.
+# A run started outside system.slice (in an ssh session, not by systemd-run) is not covered by the weight: it lost 43 % with 2 jobs and 47 % with 6 (2 rounds).
+JOBS=$((ALONE ? ${SRV_CORES:-6} : 3))
 export JOBS RBUILD_T0=$T0
 FREE=$(df --output=avail -BG "$B" | tail -1 | tr -dc 0-9)
 # запас диска 10 ГБ (решение владельца по Софии В-232 — тем же правилом) + рост target одной сборки (SRV_FOOT_GB, замер TK-755), при занятом соседе — двух

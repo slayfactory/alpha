@@ -6,7 +6,7 @@
 # unchanged files are not rebuilt by cargo; the build goes into a separate target-wave2, not the build directory for the Deck.
 # Builds on the VPS go in turn: the lock /opt/alpha-compute/.build.lock (the Deck binary build takes the same one).
 # TK-499 (В-102, В-103): the default host is the server 5.231.25.224 (CHECK_HOST=srv): the runner tools/srv-build-run.sh
-# (= /opt/rbuild/run-srv.sh), one build at a time, a shared warm target-srv, while the G0 run of П-40 (p40-*) is on — 2 cores,
+# (= /opt/rbuild/run-srv.sh), one build at a time, a shared warm target-srv, 6 cores (3 + 3 for two builds) with or without a run (TK-1057),
 # nice 19; on red — all ^error/^warning lines. CHECK_HOST=vps is the fallback (Sofia: the disk-space watchdog cuts builds when free < 10 GB + the build peak (В-232),
 # refusal rc 76 when free < VPS_MIN_GB=12). calc (89.163.242.211) is no longer ours — CHECK_HOST=calc refuses.
 # TK-614 (owner's standing order 19.11 «нагрузим под 90 % софию»): the default host is Sofia (vps) for everything except bin (the binary stays on
