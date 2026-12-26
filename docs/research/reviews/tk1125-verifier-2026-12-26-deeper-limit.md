@@ -68,10 +68,22 @@ $ at 0 / 0.3 / 1 / 2 %, then the 1 % row less the extreme, then the gain of the 
 3. Line 7, «the share of stops grows with the depth. It grows.»: add «by which blows are left; on the same blows it falls: 78 -> 57 at 1 %, 93 -> 63 at 2 %».
 4. The own $ of the deep rows want their bands: 1 % 174 [-66 .. 419], 2 % 65 [-141 .. 269], not told apart from zero.
 5. Line 43: the re-send is now looked at: 1 % 275 $, 2 % 157 $ from the first send, the same order of rows.
-6. No way forward on the page (В-282). What the split points to, none run: (a) a mark known at the send that tells the blows that go 1 % beyond from the others: the split is worth -603 against +1 515 $ at the extreme, the largest found in these looks; (b) 0.3 % beyond with the 1 s life, on days not yet seen; (c) a deeper order beside the live one, on one deposit: it adds at most its own row (174 $ [-66 .. 419]) and doubles the risk in the blows that go on. A tighter stop does not use the mark: half as wide gives 521 $ against 911.
+6. No way forward on the page (В-282). What the split points to, none run: (a) a mark known at the send that tells the blows that go 1 % beyond from the others: the split is worth -603 against +1 515 $ at the extreme (at 2 %: -695 against +1 607); (b) 0.3 % beyond with the 1 s life, on days not yet seen; (c) a deeper order beside the live one, on one deposit: it adds at most its own row (174 $ [-66 .. 419]) and doubles the risk in the blows that go on. A tighter stop does not use the mark: half as wide gives 521 $ against 911.
 7. Bank H-584, notes: the same two numbers (same blows +777 $, missed blows 1 515 $) and «verified» after the fix.
 
 ## Not checked
 - The colour exit and the MACD life at the deeper places; the deposit's limit with two orders; every contract; the order of prints inside a ms.
 - The page's columns by month, «without 23.10 evening», «without 3 best coins» and the rows given as shares of the stick: not redone.
 - The deeper price is not rounded to the tick in either reader (fine step, below 1 bp of the price).
+
+## Second reading: 4e33b85990699d24af3d4bf21669b50a1e8ec814 (26.12.2026)
+**RETURN, three texts.** The seven texts of section 5 are in and agree with the numbers here; my record, reader and output came over unchanged. No new pass. GC and Quality of this head were still running when read.
+
+- Scope vs owner words: «где купить в конце палки так чтобы ебало себе не сломать если что» - the page now says it: a better price helps, but it is given on the blows that go on.
+- Speed first: texts only; `dv.txt` read again, no pass.
+
+1. **«What the split points to», item 1, names the wrong rows.** H-577 is the second after a funding stamp (TK-1127), not a trade against the wave and not a mark of a stick. H-549 is the wave trade itself, on coins of the fine step: another trade, not a sign at our send. H-540 waits as a rule for the size; its step 1, «knows the flight», does not hold inside the months. No wave row «did not hold on the shut half» either: H-548 read there +0.156 % a lot, not decidable. The rows that did ask this question are H-573, H-541, H-542, H-566 and H-571. Instead: «1. A mark known at the send that tells the two apart. None read so far does it: twelve marks together (H-573) are no better than 5 %; the size of the push (H-541), the money taken away behind the extreme (H-542) and forced closing on other exchanges (H-566) are not decidable on what was read; the money behind the extreme (H-540) holds for the size, not for knowing the flight; the mark's row in the stick's way (H-571) waits for days not yet seen. A new one must name what it sees that they did not.»
+2. The same item, «the largest split found in these looks»: **my own wrong words**, taken over from section 5 (mended there). At 2 % the split is wider (-695 against +1 607 $), and a split made by what came after cannot be ranked beside marks known at the send. Strike it.
+3. Line 3, «every number redone by the verifier»: too wide. Redone: the rows 0 - 3 % beyond, both lives, in lots, $, R, minuses, fall, stopped, stopped in 1 s, went on by 2 %, less the extreme. Not redone: 5 %, the shares of the stick, won, plus / minus, worst, the months, the two «without» columns. Instead: «the rows from 0 to 3 % beyond redone by the verifier (…), not the 5 %, the shares of the stick, the months and the «without» columns».
+
+Bank H-584 after the fix: the notes as planned (+777 $, 1 515 $); its next step still reads «verifier with H-582», it should name H-585, which takes up this split.
