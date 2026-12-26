@@ -4,6 +4,7 @@
 //! A new study: a module in this directory, one variant of `Cmd`, one arm of `main` (`docs/COMMANDS.md`).
 
 mod behind;
+mod bouncelead;
 mod clock;
 mod exit_ahead;
 mod fillcap_tables;
@@ -405,6 +406,10 @@ enum Cmd {
     ExitAhead(exit_ahead::Args),
     /// TK-1125 H-566: forced closing on OKX / Bybit / Bitget beside the stick (`forced/`)
     Forced(forced::Args),
+    /// TK-1125 H-582: how much sooner a smaller bounce sends the live order (`bouncelead/`)
+    BounceLead(bouncelead::Args),
+    /// TK-1125 H-582: where the difference to the 2 % bounce sits, and its largest blows print by print (`bouncelead/lots.rs`)
+    BounceLots(bouncelead::lots::Args),
     /// TK-1125 H-549 step 2: against the mark's wave as a trade, six cells on the open half (`markevent/fade/trade.rs`)
     MarkFadeTrade(Box<FadeTradeArgs>),
     /// TK-1125 H-561: where the stick ends (`markevent/fade/trade/turned.rs`): `--stage blind`, then `--stage word`; rows, marks, prints
@@ -485,6 +490,8 @@ fn main() -> Result<()> {
     match Cli::parse().cmd {
         Cmd::ExitAhead(a) => exit_ahead::run(&a),
         Cmd::Forced(a) => forced::run(&a),
+        Cmd::BounceLead(a) => bouncelead::run(&a),
+        Cmd::BounceLots(a) => bouncelead::lots::run(&a),
         Cmd::ExitClock(c) => exit_clock(c),
         Cmd::MarkSpot(a) => markspot::run(&a),
         Cmd::SpotMarket(a) => spotmarket::run(&a),

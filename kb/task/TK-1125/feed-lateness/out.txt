@@ -1,0 +1,14 @@
+coin-days 38 sends 106
+whole day (every 20th print)       n 4456000 | 5% 2.0 | 25% 2.4 | half 2.8 | 75% 3.2 | 90% 3.7 | 99% 4.6
+first print of the send's own ms   n 106 | 5% 2.0 | 25% 2.4 | half 2.7 | 75% 3.6 | 90% 5.5 | 99% 10.4
+last print of the 24 ms before     n 106 | 5% 2.4 | 25% 3.0 | half 3.3 | 75% 4.0 | 90% 7.2 | 99% 11.0
+latest print of those 24 ms        n 106 | 5% 2.9 | 25% 3.4 | half 4.2 | 75% 5.6 | 90% 8.1 | 99% 12.0
+fine step, first of the send's ms  n 40 | 5% 2.1 | 25% 2.3 | half 2.6 | 75% 3.1 | 90% 3.8 | 99% 6.1
+filled orders, the same            n 44 | 5% 2.0 | 25% 2.4 | half 2.8 | 75% 3.3 | 90% 3.8 | 99% 6.1
+<= 2 ms: 7 of 100 sends
+<= 3 ms: 60 of 100 sends
+<= 4 ms: 83 of 100 sends
+<= 6 ms: 90 of 100 sends
+<= 8 ms: 95 of 100 sends
+<= 12 ms: 100 of 100 sends
+<= 20 ms: 100 of 100 sends
