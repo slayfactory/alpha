@@ -1,6 +1,6 @@
 //! TK-1125, В-378: the way of a request to Binance USD-M futures and back, from one machine, without any order.
 //!
-//! Two kept-alive lines, public and unsigned only: `GET /fapi/v1/time` and `ticker.price` on `ws-fapi`. Per request one row of `probe.tsv`: the send
+//! Two kept-alive lines, public and unsigned only: `GET /fapi/v1/time` and `time` on `ws-fapi`. Per request one row of `probe.tsv`: the send
 //! stamp, the kernel's receive stamp of the first byte of the answer, the gate's `serverTime`. A trade stream of the pool's coins starts a burst when a
 //! coin jumps or crowds (`trigger`), and leaves the stamps of every print (`prints-*.tsv.zst`). `read` gives the tables. Page: `kb/task/TK-1125/tokyo-probe.md`.
 

@@ -56,11 +56,11 @@ pub struct Burst {
     pub moment_ms: i64,
 }
 
-struct Answer {
-    rx_ns: i64,
-    server_ms: Option<i64>,
-    status: u16,
-    weight: Option<i64>,
+pub struct Answer {
+    pub rx_ns: i64,
+    pub server_ms: Option<i64>,
+    pub status: u16,
+    pub weight: Option<i64>,
 }
 
 enum Conn {
@@ -127,48 +127,68 @@ fn rest_request(tls: &mut Tls, sh: &Shared, first: bool) -> Result<(i64, Answer)
     ))
 }
 
-/// `ticker.price` of one symbol, weight 1: the lightest public method the futures WebSocket API documents. It carries no `serverTime`.
-fn ws_request(ws: &mut WebSocket<Tls>, symbol: &str, id: u64) -> Result<(i64, Answer), String> {
+/// `time` (weight 1, `serverTime`), or, after `time` was refused, `ticker.price` of one symbol (weight 1, no `serverTime`). The connector's method list
+/// names no `time`; the live endpoint answers it (26.12).
+fn ws_request(
+    ws: &mut WebSocket<Tls>,
+    symbol: &str,
+    id: u64,
+    time: bool,
+) -> Result<(i64, Answer), String> {
     let id = id.to_string();
-    let req = json!({"id": id, "method": "ticker.price", "params": {"symbol": symbol}}).to_string();
+    let req = if time {
+        json!({"id": id, "method": "time"})
+    } else {
+        json!({"id": id, "method": "ticker.price", "params": {"symbol": symbol}})
+    }
+    .to_string();
     let sent = now_ns();
     ws.get_mut().sock.mark(sent);
     ws.send(Message::text(req)).map_err(|e| e.to_string())?;
     loop {
         match ws.read().map_err(|e| e.to_string())? {
             Message::Text(t) => {
-                let v: Value = serde_json::from_str(t.as_str()).map_err(|e| e.to_string())?;
-                if v.get("id").and_then(Value::as_str) != Some(id.as_str()) {
-                    continue;
+                if let Some(a) = parse_ws(t.as_str(), &id) {
+                    return Ok((
+                        sent,
+                        Answer {
+                            rx_ns: ws.get_ref().sock.first_rx_ns(),
+                            ..a
+                        },
+                    ));
                 }
-                let weight = v
-                    .get("rateLimits")
-                    .and_then(Value::as_array)
-                    .and_then(|a| {
-                        a.iter().find(|r| {
-                            r.get("rateLimitType").and_then(Value::as_str) == Some("REQUEST_WEIGHT")
-                        })
-                    })
-                    .and_then(|r| r.get("count"))
-                    .and_then(Value::as_i64);
-                return Ok((
-                    sent,
-                    Answer {
-                        rx_ns: ws.get_ref().sock.first_rx_ns(),
-                        server_ms: None,
-                        status: v
-                            .get("status")
-                            .and_then(Value::as_u64)
-                            .and_then(|s| u16::try_from(s).ok())
-                            .unwrap_or(0),
-                        weight,
-                    },
-                ));
             }
             Message::Close(_) => return Err("closed".to_string()),
             _ => {}
         }
     }
+}
+
+/// The answer to request `id` in one `ws-fapi` message (the receive stamp is the caller's).
+pub fn parse_ws(text: &str, id: &str) -> Option<Answer> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    if v.get("id").and_then(Value::as_str) != Some(id) {
+        return None;
+    }
+    let weight = v
+        .get("rateLimits")
+        .and_then(Value::as_array)
+        .and_then(|a| {
+            a.iter()
+                .find(|r| r.get("rateLimitType").and_then(Value::as_str) == Some("REQUEST_WEIGHT"))
+        })
+        .and_then(|r| r.get("count"))
+        .and_then(Value::as_i64);
+    Some(Answer {
+        rx_ns: 0,
+        server_ms: v.pointer("/result/serverTime").and_then(Value::as_i64),
+        status: v
+            .get("status")
+            .and_then(Value::as_u64)
+            .and_then(|s| u16::try_from(s).ok())
+            .unwrap_or(0),
+        weight,
+    })
 }
 
 struct Pending {
@@ -187,6 +207,8 @@ pub fn run_line(kind: LineKind, symbol: &str, period: Duration, rx: &Receiver<Bu
     let mut id = 0u64;
     // The first REST answer of a connection is not a row: the TLS session ticket that comes after the handshake would be taken for its first byte.
     let mut first = true;
+    // `ws` asks `time` until the exchange says it has no such thing.
+    let mut ws_time = true;
     let mut wait_until = Instant::now();
     while sh.alive() {
         let due = burst.as_ref().map_or(next_base, |b| b.next).max(wait_until);
@@ -237,7 +259,7 @@ pub fn run_line(kind: LineKind, symbol: &str, period: Duration, rx: &Receiver<Bu
         first = false;
         let answer = match c {
             Conn::Rest(tls) => rest_request(tls, sh, warm_up),
-            Conn::Ws(ws) => ws_request(ws, symbol, id),
+            Conn::Ws(ws) => ws_request(ws, symbol, id, ws_time),
         };
         let moment = burst
             .as_ref()
@@ -272,6 +294,10 @@ pub fn run_line(kind: LineKind, symbol: &str, period: Duration, rx: &Receiver<Bu
                 if wire::refusal(a.status) {
                     sh.refuse(kind.name(), a.status);
                     break;
+                }
+                if kind == LineKind::Ws && ws_time && a.status != 200 {
+                    ws_time = false;
+                    sh.event("ws_time_refused", json!({"status": a.status}));
                 }
                 if a.weight.is_some_and(|w| w >= WEIGHT_BACKOFF) {
                     sh.event(

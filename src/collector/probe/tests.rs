@@ -1,5 +1,5 @@
-use super::lines::{parse_trade, CAP_PER_MIN};
-use super::read::{clock_ms, quantiles, reading, Late, Moment, Way};
+use super::lines::{parse_trade, parse_ws, CAP_PER_MIN};
+use super::read::{clock_ms, quantiles, reading, sums, troubles, Late, Moment, Way};
 use super::trigger::{BurstGate, Detector, RateGuard};
 use super::wire::{parse_response, refusal};
 use super::Row;
@@ -139,8 +139,13 @@ fn moment_rows_as_feed_lateness() {
 fn reading_rule_and_tables() {
     let mut s = vec![4.0, 4.9, 5.5, 6.9, 9.5];
     let r = reading("ws", &mut s);
-    assert!(r.contains("half 5.50 ms, the row of 5 ms = 163 %"), "{r}");
+    assert!(
+        r.contains("half 5.50 ms, fewer than 30 moments: no row is named"),
+        "{r}"
+    );
     assert!(r.contains("4 ms (191 %): 40 of 100"), "{r}");
+    let r = reading("ws", &mut s.repeat(6));
+    assert!(r.contains("at most the row of 5 ms = 163 %"), "{r}");
     assert!(reading("ws", &mut []).contains("no moment"));
     assert_eq!(
         quantiles(&mut [3.0, 1.0, 2.0]),
@@ -148,4 +153,64 @@ fn reading_rule_and_tables() {
     );
     let c = "1790000000,A9FE,metadata,3,1790000000.0,-0.000012,0.000001,0.000002";
     assert!(clock_ms(c).is_some_and(|x| (x - 0.012).abs() < 1e-9), "{c}");
+}
+
+/// A made-up moment: the print at `T`, heard 3 ms later; a request sent at T+4, at the gate at T+6, back at T+8 (the exchange's time). Our clock reads
+/// `off` ms more.
+fn sum_with_clock_off(off: i64) -> (f64, f64, (f64, f64)) {
+    let t = 1_000_000;
+    let ns = |ms: i64| (t + ms + off) * 1_000_000;
+    let mut way = Way::default();
+    let row = Row {
+        line: "ws",
+        burst: Some((0, "AUSDT", t)),
+        send_ns: ns(4),
+        recv_ns: ns(8),
+        server_ms: Some(t + 6),
+        status: 200,
+        weight: None,
+        ip: "1.2.3.4",
+    };
+    way.row(row.tsv().trim_end_matches('\n'));
+    let mut late = Late::default();
+    late.moments
+        .entry("AUSDT".into())
+        .or_default()
+        .insert(t, Moment::default());
+    late.stamp_line(&format!("AUSDT\t{t}\t{t}\t{}", ns(3)));
+    let (s, by_half) = sums(&way, &late, "ws", false);
+    let (beside, _) = sums(&way, &late, "ws", true);
+    assert_eq!((s.len(), by_half), (1, 0));
+    let bounds = way.clock.values().next().copied().unwrap_or_default();
+    (s[0], beside[0], bounds)
+}
+
+#[test]
+fn our_clock_50_ms_off_leaves_the_sum() {
+    for off in [-50, 0, 50] {
+        let (s, beside, (lo, hi)) = sum_with_clock_off(off);
+        // 3 ms of news + 2 ms of way.
+        assert!((s - 5.0).abs() < 1e-9, "off {off}: {s}");
+        // Half of there and back keeps the error.
+        assert!((beside - 5.0 - f64::from(i32::try_from(off).unwrap_or(0))).abs() < 1e-9);
+        // The exchange's clock less ours is -off.
+        let want = -f64::from(i32::try_from(off).unwrap_or(0));
+        assert!(lo <= want && want <= hi, "off {off}: {lo}..{hi}");
+    }
+}
+
+#[test]
+fn ws_time_answer_and_failures_counted() {
+    let t = r#"{"id":"7","status":200,"result":{"serverTime":5},"rateLimits":[{"rateLimitType":"REQUEST_WEIGHT","count":3}]}"#;
+    let a = parse_ws(t, "7");
+    assert!(a.is_some_and(|a| (a.server_ms, a.status, a.weight) == (Some(5), 200, Some(3))));
+    assert!(parse_ws(t, "8").is_none());
+    let e = [
+        r#"{"event":"request_failed","line":"ws"}"#,
+        r#"{"event":"request_failed","line":"ws"}"#,
+        r#"{"event":"burst"}"#,
+    ];
+    let n = troubles(e.iter().map(ToString::to_string));
+    assert_eq!(n.len(), 1);
+    assert_eq!(n.get(&("request_failed".into(), "ws".into())), Some(&2));
 }
