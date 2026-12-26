@@ -1,6 +1,6 @@
 # TK-1125 / H-586, part B: nine more days of quotes, 2 - 10 November 2026
 
-**Result: not read yet. This commit freezes the two named readings, the predictions and the counts before any outcome of these days.**
+**Result (measured, nine new days): a low mark says the price will go on through ours after the send (1.96 [1.64 .. 2.34] times as often within 1 s, bar met). It does not say our fill is bad: among the sends that fill, the low mark flies less (32 against 46 of 100, 0.70 [0.52 .. 0.96]; the first bar not met, the sign reversed). Skipping live's orders by it would give up +17 R of +31 R a grid.** Freeze: 61e2419f1, before any outcome.
 
 Owner: «тардис … го» · «ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «только если пробуешь не упарывайся жестко. сначала мвп собирай» · «проверь еще с ебаным шагом цены монеты».
 
@@ -28,3 +28,51 @@ Rule of both: `both` < **0.244** = low, at the moment; the clock is Tokyo's (onl
 So reading 1 cannot show the bar of 1.4 reliably even on nine days; reading 2 can.
 
 **Predictions (guess):** reading 1 about 1.0 - 1.4 with the band across 1, the bar not met; reading 2 about 1.8 - 2.3, met.
+
+## Reading (`tip-quotes-nine/nine.tsv`, `nine-beyond.md`, `nine-fast.md`, `live.md`)
+
+Tokyo's clock; low = `both` < 0.244.
+
+| reading 1: live's moments that would fill, share in flight | low (n) | rest (n) | low / rest [95 %] |
+|---|---|---|---|
+| all (**named**) | 32.3 (133) | 46.2 (143) | **0.70 [0.52 .. 0.96]** |
+| long | 38.6 (70) | 45.0 (80) | 0.86 [0.61 .. 1.16] |
+| short | 25.4 (63) | 47.6 (63) | 0.53 [0.33 .. 0.97] |
+| fine step (< 0.01 %) | 31.1 (61) | 44.3 (70) | 0.70 [0.43 .. 1.21] |
+| coarse step | 33.3 (72) | 47.9 (73) | 0.70 [0.47 .. 1.16] |
+| exchange clock, all | 38.1 (97) | 40.2 (179) | 0.95 [0.64 .. 1.43] |
+| all moments, filled or not | 26.7 (206) | 24.2 (466) | 1.10 [0.81 .. 1.54] |
+
+| reading 2: third-of-way, a quarter beyond ours within 1 s | low (n) | rest (n) | low / rest [95 %] |
+|---|---|---|---|
+| all (**named**) | 31.1 (845) | 15.9 (1 100) | **1.96 [1.64 .. 2.34]** |
+| refused orders out | 22.3 (718) | 10.3 (1 017) | 2.16 [1.76 .. 2.69] |
+| long / short | 33.7 / 28.1 | 17.6 / 13.7 | 1.91 / 2.05 |
+| fine / coarse step | 32.9 / 29.8 | 18.2 / 14.2 | 1.81 / 2.09 |
+| exchange clock | 39.2 (612) | 14.8 (1 335) | 2.64 [2.26 .. 3.10] |
+
+- Reading 2 by day: above 1 on all nine (1.06 .. 3.14), the band above 1.0 on six.
+- Beside (not named): live's moments, within 1 s, 22.3 vs 6.4 (3.47 [2.36 .. 5.48]; refused out 4.66). Third-of-way moments in flight as first defined: would fill 1.14 [0.98 .. 1.32], all 1.22 [1.06 .. 1.41].
+- **Why the two point apart:** a low mark fills far more often (133 of 206 against 143 of 466), so a low send goes into flight more often per send (21 against 14 of 100), but less often per fill. Money is made and lost on fills.
+- **Live's stored orders** (a grid, 105 filled, 2 - 10 Nov; a description): the rule leaves out 24 filled lots that earn **+17.2 R** with 6 stops within 1 s (25 of 100) and keeps 81 lots, +13.4 R, 27.5 stops (34 of 100).
+- **The five days' «4 ms older» split is gone on quotes too:** stopped within 1 s 32 of 100 on both sides (76 of 240 and 58 of 180 lots, four grids), against 37 and 0 stops before. (The last two headings of `live.md` name five days by the code's fixed text; their rows are 2 - 10 Nov.)
+- Predictions: reading 1 guessed 1.0 - 1.4, it came below 1; reading 2 guessed 1.8 - 2.3, it came 1.96.
+
+## Ages at the send, counts only (`tip-quotes-nine/late.md`)
+
+| age of the last change at the send, ms: half / 90 % | live's sends (297), exchange clock | Tokyo, arrived | all sticks' moments (672), exchange | Tokyo |
+|---|---|---|---|---|
+| the whole book (`depth@0ms`) | 17 / 39 | 21 / 48 | 15 / 28 | 19 / 34 |
+| the best quotes | 0 / 0 | 3.5 / 8.3 | 0 / 0 | 3.7 / 16 |
+
+The exchange-clock «0» is the print's own ms, which the gate shows has already moved past the print. At the send a machine knows a whole book about 20 ms old.
+
+## Not checked
+
+Money of any rule built on the price going on (a limit set deeper at a low mark was not replayed); depth levels beyond the best; a second witness of Tardis' arrival times.
+
+## Development paths
+
+1. **What works:** the mark foretells how far the price goes after the send. Use it where to stand, not whether to stand: at a low mark a limit a quarter of the way further. Not counted.
+2. The whole book is ~20 ms old at the send: its levels may say how hollow the side is, the same question as before the print.
+

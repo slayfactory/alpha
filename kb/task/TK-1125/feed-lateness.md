@@ -55,3 +55,19 @@ The crowd by itself does not hold the news: none of the 178 crowded moments is 8
 Next: the way of the order from a machine in AWS Tokyo without an order (the time request) and the same lateness there, on the owner's word.
 
 Source `feed-lateness/late.rs` (plain `rustc`), output `feed-lateness/out.txt`, 1 min 10 s with the downloads; the verifier's reader `feed-lateness-verify/`. On srv `/data/tk1125/late/`.
+
+## 2 - 10 November 2026 (H-586 part B; not verified; `tip-quotes-nine/late.md`)
+
+Nine more days of Tardis raw messages (`trade`, arrival at their recorder in Tokyo), the last print of the send's ms by the same definition. Code `looks/src/tipquotes/late.rs`.
+
+| who | prints in 24 ms | n | half | 75 % | 90 % | of 100 over 4 ms |
+|---|---|---|---|---|---|---|
+| live's sends | all | 297 | 3.6 | 4.5 | 6.4 | 37 |
+| live's sends | 1 - 9 | 16 | 3.0 | 3.3 | 4.1 | 12 |
+| live's sends | 10 - 99 | 60 | 3.3 | 3.7 | 4.2 | 13 |
+| live's sends | 100 - 999 | 193 | 3.9 | 5.1 | 7.0 | 47 |
+| live's sends | 1 000 and more | 28 | 3.7 | 4.2 | 4.8 | 32 |
+| all sticks' live moments | all | 672 | 3.5 | 4.2 | 5.5 | 32 |
+
+The same shape as on the three days (3.3 / 4.0 / 7.2): at the middle under 4 ms, in about a third of the sends the news alone takes longer than 4 ms; the 100 - 999 class is the late one.
+
