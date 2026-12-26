@@ -1,0 +1,162 @@
+orders 13221 | filled fine 1625 | in the run and not in the file (refused) 27 of them fine 27 | no step known 0
+longest life of a filled lot 58277 ms
+moments 3331 | without prints 0
+fine true: filled 1625 | a print through the price in t_gone's ms 1625 | the first such after the order's arrival (send + 4 ms) 1625 (an earlier one 0) | the first print of the way out at t_out is the stored end price 986 | such a print in t_out's own ms 1625 | t_out after t_gone 1625 | $ = net x usd 1625
+  end price other than the first print: 639 lots, first print better(+)/worse(-) for us by %: least -5.782 median 0.040 most 2.878
+fine false: filled 3631 | a print through the price in t_gone's ms 3631 | the first such after the order's arrival (send + 4 ms) 3631 (an earlier one 0) | the first print of the way out at t_out is the stored end price 336 | such a print in t_out's own ms 3631 | t_out after t_gone 3631 | $ = net x usd 3631
+  end price other than the first print: 3295 lots, first print better(+)/worse(-) for us by %: least -16.213 median 0.041 most 1.290
+my replay on the taken fine lots: 1581 played, 921.7 $ against stored 950.3 $ a grid, the same to 2 cents 352
+
+## fine, live
+grid 0 last price | lots 409 | income 942.3 | closed fall 52.4 at 2026-10-24 01:30:47 | under the closed high marked 52.9 at 2026-10-24 01:30:47 [IRYSUSDT+], high at 2026-10-23 19:49:25 | from the marked high 67.5 | lowest deposit 494.2 | open at most 1 long 2 short 2 together, 437 $ | worst lot -19.7 AINUSDT -1 2026-11-09 10:08:08 (open) | cross margin dies at 26.0x of the path, 7.8x started flat at the closed high (BTWUSDT 2026-10-26 08:16:48) | at 2x: least left over the venue's margin 372 $, most margin the venue asks to open 149 $
+grid 0 mark price | lots 409 | income 942.3 | closed fall 52.4 at 2026-10-24 01:30:47 | under the closed high marked 52.4 at 2026-10-24 01:30:47 [], high at 2026-10-23 19:49:25 | from the marked high 69.6 | lowest deposit 500.0 | open at most 1 long 2 short 2 together, 437 $ | worst lot -20.8 IRYSUSDT 1 2026-10-23 19:25:11 (open) | cross margin dies at 45.4x of the path, 9.0x started flat at the closed high (BULLAUSDT 2026-10-27 14:11:52) | at 2x: least left over the venue's margin 389 $, most margin the venue asks to open 149 $
+grid 1 last price | lots 407 | income 939.0 | closed fall 52.4 at 2026-10-24 01:30:47 | under the closed high marked 52.9 at 2026-10-24 01:30:47 [IRYSUSDT+], high at 2026-10-23 19:49:25 | from the marked high 67.5 | lowest deposit 494.2 | open at most 1 long 2 short 2 together, 437 $ | worst lot -19.7 AINUSDT -1 2026-11-09 10:08:08 (open) | cross margin dies at 26.0x of the path, 7.3x started flat at the closed high (AINUSDT 2026-11-09 10:08:08) | at 2x: least left over the venue's margin 363 $, most margin the venue asks to open 149 $
+grid 2 last price | lots 405 | income 948.8 | closed fall 52.4 at 2026-10-24 01:30:47 | under the closed high marked 52.9 at 2026-10-24 01:30:47 [IRYSUSDT+], high at 2026-10-23 19:49:26 | from the marked high 67.5 | lowest deposit 494.2 | open at most 1 long 2 short 2 together, 437 $ | worst lot -19.7 AINUSDT -1 2026-11-09 10:08:08 (open) | cross margin dies at 26.0x of the path, 7.7x started flat at the closed high (AINUSDT 2026-11-09 10:08:08) | at 2x: least left over the venue's margin 369 $, most margin the venue asks to open 149 $
+grid 3 last price | lots 404 | income 965.4 | closed fall 52.4 at 2026-10-24 01:30:47 | under the closed high marked 52.9 at 2026-10-24 01:30:47 [IRYSUSDT+], high at 2026-10-23 19:49:25 | from the marked high 67.5 | lowest deposit 494.2 | open at most 1 long 2 short 2 together, 437 $ | worst lot -19.7 AINUSDT -1 2026-11-09 10:08:08 (open) | cross margin dies at 26.0x of the path, 7.8x started flat at the closed high (BTWUSDT 2026-10-26 08:16:48) | at 2x: least left over the venue's margin 372 $, most margin the venue asks to open 149 $
+mean of grids: income 948.9 closed fall 52.4 under the closed high 52.9 from the marked high 67.5 | by the mark price 52.4 (rows for 1620 of 1625 lots)
+isolated margin, the lot's own leverage at which it is taken before its end, last price: 7.3x (4.04 % against, BULLAUSDT 1 2026-10-27 06:21:06); 8.1x (7.03 % against, KOMAUSDT -1 2026-10-13 15:20:17); 8.3x (1.88 % against, BULLAUSDT -1 2026-10-27 06:21:16); 8.8x (6.09 % against, GTCUSDT -1 2026-10-12 10:00:06)
+  the mark price: 9.0x (1.18 % against, BULLAUSDT 1 2026-10-27 14:11:48); 9.4x (0.61 % against, BULLAUSDT -1 2026-10-27 06:21:16); 10.0x (0.00 % against, BULLAUSDT 1 2026-10-27 06:21:06); 10.0x (0.00 % against, BULLAUSDT -1 2026-10-26 19:01:07)
+  lots a grid taken at leverage 2 / 5 / 10 / 20 / the coin's most (each at most the coin's own): last 0.0 / 0.0 / 3.0 / 48.0 / 64.0 | mark 0.0 / 0.0 / 0.0 / 3.0 / 7.0
+  a lot the venue would refuse at the coin's own most leverage on a flat 500 $: from 6.7x (BULLAUSDT)
+
+## all contracts, 500 rule
+grid 0 last price | lots 1132 | income 1612.2 | closed fall 104.3 at 2026-12-11 06:36:49 | under the closed high marked 104.8 at 2026-12-11 07:17:00 [EVAAUSDT+], high at 2026-12-05 03:25:32 | from the marked high 107.9 | lowest deposit 494.2 | open at most 2 long 3 short 3 together, 499 $ | worst lot -32.9 AIOTUSDT -1 2026-10-13 15:20:17 (open) | cross margin dies at 24.5x of the path, 4.1x started flat at the closed high (EVAAUSDT 2026-12-11 07:17:00) | at 2x: least left over the venue's margin 255 $, most margin the venue asks to open 253 $
+grid 0 mark price | lots 1132 | income 1612.2 | closed fall 104.3 at 2026-12-11 06:36:49 | under the closed high marked 104.3 at 2026-12-11 06:36:49 [], high at 2026-12-05 03:25:32 | from the marked high 128.8 | lowest deposit 497.0 | open at most 2 long 3 short 3 together, 499 $ | worst lot -53.6 TAIKOUSDT -1 2026-12-14 00:18:13 (open) | cross margin dies at 35.3x of the path, 4.1x started flat at the closed high (BULLAUSDT 2026-11-16 01:44:29) | at 2x: least left over the venue's margin 257 $, most margin the venue asks to open 253 $
+grid 1 last price | lots 1131 | income 1651.4 | closed fall 97.3 at 2026-12-11 06:36:49 | under the closed high marked 97.8 at 2026-12-11 07:17:00 [EVAAUSDT+], high at 2026-12-05 03:25:32 | from the marked high 100.9 | lowest deposit 494.2 | open at most 2 long 3 short 3 together, 499 $ | worst lot -32.9 AIOTUSDT -1 2026-10-13 15:20:17 (open) | cross margin dies at 24.5x of the path, 4.3x started flat at the closed high (EVAAUSDT 2026-12-11 07:17:00) | at 2x: least left over the venue's margin 269 $, most margin the venue asks to open 253 $
+grid 2 last price | lots 1129 | income 1647.2 | closed fall 102.5 at 2026-12-11 06:36:49 | under the closed high marked 103.0 at 2026-12-11 07:17:00 [EVAAUSDT+], high at 2026-12-05 03:25:32 | from the marked high 106.0 | lowest deposit 494.2 | open at most 2 long 3 short 3 together, 499 $ | worst lot -32.9 AIOTUSDT -1 2026-10-13 15:20:17 (open) | cross margin dies at 24.5x of the path, 4.1x started flat at the closed high (EVAAUSDT 2026-12-11 07:17:00) | at 2x: least left over the venue's margin 259 $, most margin the venue asks to open 253 $
+grid 3 last price | lots 1121 | income 1627.1 | closed fall 111.1 at 2026-12-11 06:36:49 | under the closed high marked 111.5 at 2026-12-11 07:17:00 [EVAAUSDT+], high at 2026-12-05 03:25:28 | from the marked high 114.6 | lowest deposit 494.2 | open at most 2 long 3 short 3 together, 499 $ | worst lot -32.9 AIOTUSDT -1 2026-10-13 15:20:17 (open) | cross margin dies at 24.5x of the path, 3.9x started flat at the closed high (EVAAUSDT 2026-12-11 07:17:00) | at 2x: least left over the venue's margin 242 $, most margin the venue asks to open 253 $
+mean of grids: income 1634.5 closed fall 103.8 under the closed high 104.3 from the marked high 107.4 | by the mark price 103.8 (rows for 4504 of 4513 lots)
+isolated margin, the lot's own leverage at which it is taken before its end, last price: 5.1x (13.99 % against, LIGHTUSDT -1 2026-10-13 15:20:16); 5.3x (2.01 % against, 哈基米USDT -1 2026-12-04 23:07:46); 5.7x (0.91 % against, 哈基米USDT 1 2026-12-04 23:10:57); 5.9x (7.65 % against, BULLAUSDT 1 2026-11-15 01:22:48)
+  the mark price: 4.5x (11.09 % against, BULLAUSDT -1 2026-12-05 06:00:47); 4.6x (6.03 % against, 哈基米USDT 1 2026-12-04 23:10:57); 5.0x (14.33 % against, 1000000BOBUSDT -1 2026-10-05 08:41:00); 5.1x (8.85 % against, BULLAUSDT -1 2026-11-16 01:44:28)
+  lots a grid taken at leverage 2 / 5 / 10 / 20 / the coin's most (each at most the coin's own): last 0.0 / 0.0 / 25.0 / 112.2 / 189.5 | mark 0.0 / 2.0 / 9.0 / 15.0 / 28.0
+  a lot the venue would refuse at the coin's own most leverage on a flat 500 $: from 4.0x (哈基米USDT)
+
+## all contracts, no rule
+grid 0 last price | lots 1318 | income 2253.2 | closed fall 126.5 at 2026-10-13 15:20:24 | under the closed high marked 124.2 at 2026-10-13 15:20:18 [STARUSDT- GUAUSDT- 我踏马来了USDT- XNYUSDT-], high at 2026-10-12 16:28:43 | from the marked high 129.8 | lowest deposit 494.2 | open at most 9 long 14 short 20 together, 6159 $ | worst lot -37.0 SIRENUSDT -1 2026-10-13 15:20:18 (open) | cross margin dies at 24.5x of the path, 2.8x started flat at the closed high (GUAUSDT 我踏马来了USDT XNYUSDT SIRENUSDT BULLAUSDT BTWUSDT 2026-10-13 15:20:24) | at 2x: least left over the venue's margin 143 $, most margin the venue asks to open 1088 $
+grid 0 mark price | lots 1318 | income 2253.2 | closed fall 126.5 at 2026-10-13 15:20:24 | under the closed high marked 115.7 at 2026-10-13 15:20:30 [XNYUSDT- SIRENUSDT+ BTWUSDT+], high at 2026-10-12 16:28:43 | from the marked high 131.7 | lowest deposit 497.0 | open at most 9 long 14 short 20 together, 6159 $ | worst lot -53.6 TAIKOUSDT -1 2026-12-14 00:18:13 (open) | cross margin dies at 35.3x of the path, 3.1x started flat at the closed high (GUAUSDT 我踏马来了USDT XNYUSDT SIRENUSDT BULLAUSDT BTWUSDT 2026-10-13 15:20:24) | at 2x: least left over the venue's margin 174 $, most margin the venue asks to open 1088 $
+grid 1 last price | lots 1316 | income 2196.5 | closed fall 127.5 at 2026-10-13 15:20:24 | under the closed high marked 125.2 at 2026-10-13 15:20:18 [STARUSDT- GUAUSDT- 我踏马来了USDT- XNYUSDT-], high at 2026-10-12 16:28:42 | from the marked high 131.0 | lowest deposit 494.2 | open at most 9 long 13 short 20 together, 6355 $ | worst lot -37.0 SIRENUSDT -1 2026-10-13 15:20:18 (open) | cross margin dies at 24.5x of the path, 2.7x started flat at the closed high (TRADOORUSDT TAGUSDT GPSUSDT LIGHTUSDT SWARMSUSDT QUSDT MYXUSDT DOSUSDT JCTUSDT TUTUSDT GUAUSDT FHEUSDT FORMUSDT SIRENUSDT BSBUSDT RAVEUSDT MOVRUSDT RESOLVUSDT 2026-12-04 22:47:19) | at 2x: least left over the venue's margin 130 $, most margin the venue asks to open 1089 $
+grid 2 last price | lots 1311 | income 2229.7 | closed fall 127.7 at 2026-10-13 15:20:27 | under the closed high marked 125.3 at 2026-10-13 15:20:18 [STARUSDT- GUAUSDT- 我踏马来了USDT- XNYUSDT-], high at 2026-10-12 16:28:39 | from the marked high 130.8 | lowest deposit 494.2 | open at most 9 long 14 short 19 together, 5822 $ | worst lot -37.0 SIRENUSDT -1 2026-10-13 15:20:18 (open) | cross margin dies at 24.5x of the path, 2.8x started flat at the closed high (GUAUSDT 我踏马来了USDT XNYUSDT SIRENUSDT BULLAUSDT BTWUSDT 2026-10-13 15:20:24) | at 2x: least left over the venue's margin 141 $, most margin the venue asks to open 1021 $
+grid 3 last price | lots 1311 | income 2284.0 | closed fall 133.1 at 2026-10-13 15:20:24 | under the closed high marked 130.8 at 2026-10-13 15:20:18 [STARUSDT- GUAUSDT- 我踏马来了USDT- XNYUSDT-], high at 2026-10-12 16:28:39 | from the marked high 136.3 | lowest deposit 494.2 | open at most 9 long 12 short 17 together, 5300 $ | worst lot -37.0 SIRENUSDT -1 2026-10-13 15:20:18 (open) | cross margin dies at 24.5x of the path, 2.7x started flat at the closed high (GUAUSDT 我踏马来了USDT XNYUSDT SIRENUSDT BULLAUSDT BTWUSDT 2026-10-13 15:20:24) | at 2x: least left over the venue's margin 130 $, most margin the venue asks to open 950 $
+mean of grids: income 2240.8 closed fall 128.7 under the closed high 126.4 from the marked high 132.0 | by the mark price 118.2 (rows for 5247 of 5256 lots)
+isolated margin, the lot's own leverage at which it is taken before its end, last price: 4.8x (3.44 % against, 哈基米USDT -1 2026-12-04 22:47:19); 5.1x (13.99 % against, LIGHTUSDT -1 2026-10-13 15:20:16); 5.3x (2.01 % against, 哈基米USDT -1 2026-12-04 23:07:46); 5.5x (12.54 % against, SIRENUSDT -1 2026-10-13 15:20:18)
+  the mark price: 4.4x (5.31 % against, 哈基米USDT -1 2026-12-04 22:47:19); 4.5x (11.09 % against, BULLAUSDT -1 2026-12-05 06:00:47); 4.6x (6.03 % against, 哈基米USDT 1 2026-12-04 23:10:57); 5.0x (14.33 % against, 1000000BOBUSDT -1 2026-10-05 08:41:00)
+  lots a grid taken at leverage 2 / 5 / 10 / 20 / the coin's most (each at most the coin's own): last 0.0 / 0.0 / 30.0 / 129.0 / 220.2 | mark 0.0 / 2.0 / 14.0 / 20.0 / 34.0
+  a lot the venue would refuse at the coin's own most leverage on a flat 500 $: from 4.0x (哈基米USDT)
+
+## fine with the refused
+grid 0 last price | lots 416 | income 1000.5 | closed fall 52.4 at 2026-10-24 01:30:47 | under the closed high marked 52.9 at 2026-10-24 01:30:47 [IRYSUSDT+], high at 2026-10-23 19:49:25 | from the marked high 67.5 | lowest deposit 494.2 | open at most 2 long 2 short 3 together, 845 $ | worst lot -19.7 AINUSDT -1 2026-11-09 10:08:08 (open) | cross margin dies at 26.0x of the path, 7.8x started flat at the closed high (BTWUSDT 2026-10-26 08:16:48) | at 2x: least left over the venue's margin 372 $, most margin the venue asks to open 149 $
+grid 0 mark price | lots 416 | income 1000.5 | closed fall 52.4 at 2026-10-24 01:30:47 | under the closed high marked 52.4 at 2026-10-24 01:30:47 [], high at 2026-10-23 19:49:25 | from the marked high 69.6 | lowest deposit 500.0 | open at most 2 long 2 short 3 together, 845 $ | worst lot -34.3 IRYSUSDT 1 2026-10-23 19:24:05 (open) | cross margin dies at 45.4x of the path, 9.0x started flat at the closed high (BULLAUSDT 2026-10-27 14:11:52) | at 2x: least left over the venue's margin 389 $, most margin the venue asks to open 149 $
+grid 1 last price | lots 414 | income 997.2 | closed fall 52.4 at 2026-10-24 01:30:47 | under the closed high marked 52.9 at 2026-10-24 01:30:47 [IRYSUSDT+], high at 2026-10-23 19:49:25 | from the marked high 67.5 | lowest deposit 494.2 | open at most 2 long 2 short 3 together, 845 $ | worst lot -19.7 AINUSDT -1 2026-11-09 10:08:08 (open) | cross margin dies at 26.0x of the path, 7.3x started flat at the closed high (AINUSDT 2026-11-09 10:08:08) | at 2x: least left over the venue's margin 363 $, most margin the venue asks to open 149 $
+grid 2 last price | lots 411 | income 1000.2 | closed fall 52.4 at 2026-10-24 01:30:47 | under the closed high marked 52.9 at 2026-10-24 01:30:47 [IRYSUSDT+], high at 2026-10-23 19:49:26 | from the marked high 67.5 | lowest deposit 494.2 | open at most 2 long 2 short 3 together, 845 $ | worst lot -19.7 AINUSDT -1 2026-11-09 10:08:08 (open) | cross margin dies at 26.0x of the path, 7.7x started flat at the closed high (AINUSDT 2026-11-09 10:08:08) | at 2x: least left over the venue's margin 369 $, most margin the venue asks to open 149 $
+grid 3 last price | lots 411 | income 1023.6 | closed fall 52.4 at 2026-10-24 01:30:47 | under the closed high marked 52.9 at 2026-10-24 01:30:47 [IRYSUSDT+], high at 2026-10-23 19:49:25 | from the marked high 67.5 | lowest deposit 494.2 | open at most 2 long 2 short 3 together, 845 $ | worst lot -19.7 AINUSDT -1 2026-11-09 10:08:08 (open) | cross margin dies at 26.0x of the path, 7.8x started flat at the closed high (BTWUSDT 2026-10-26 08:16:48) | at 2x: least left over the venue's margin 372 $, most margin the venue asks to open 149 $
+mean of grids: income 1005.4 closed fall 52.4 under the closed high 52.9 from the marked high 67.5 | by the mark price 52.4 (rows for 1647 of 1652 lots)
+isolated margin, the lot's own leverage at which it is taken before its end, last price: 7.3x (4.04 % against, BULLAUSDT 1 2026-10-27 06:21:06); 8.1x (7.03 % against, KOMAUSDT -1 2026-10-13 15:20:17); 8.3x (1.88 % against, BULLAUSDT -1 2026-10-27 06:21:16); 8.8x (6.09 % against, GTCUSDT -1 2026-10-12 10:00:06)
+  the mark price: 8.3x (9.78 % against, IRYSUSDT 1 2026-10-23 19:24:03); 9.0x (1.18 % against, BULLAUSDT 1 2026-10-27 14:11:48); 9.4x (0.61 % against, BULLAUSDT -1 2026-10-27 06:21:16); 10.0x (0.00 % against, BULLAUSDT 1 2026-10-27 06:21:06)
+  lots a grid taken at leverage 2 / 5 / 10 / 20 / the coin's most (each at most the coin's own): last 0.0 / 0.0 / 3.0 / 49.0 / 65.0 | mark 0.0 / 0.0 / 1.0 / 4.0 / 9.0
+  a lot the venue would refuse at the coin's own most leverage on a flat 500 $: from 6.7x (BULLAUSDT)
+refused fine fills 27 | $ a grid 56.5
+  g0 IRYSUSDT 1 send 2026-10-23 19:24:02 fill 2026-10-23 19:24:03 usd 349 stop 1.38 % $ -1.86 life 1734 ms
+  g0 IRYSUSDT 1 send 2026-10-23 19:30:48 fill 2026-10-23 19:30:49 usd 334 stop 1.45 % $ 17.54 life 10004 ms
+  g0 NMRUSDT 1 send 2026-10-06 11:36:29 fill 2026-10-06 11:36:30 usd 376 stop 1.28 % $ 4.02 life 8 ms
+  g0 QUSDT -1 send 2026-10-13 15:20:17 fill 2026-10-13 15:20:17 usd 370 stop 1.30 % $ 13.80 life 10004 ms
+  g0 MAGMAUSDT 1 send 2026-11-05 06:50:43 fill 2026-11-05 06:50:46 usd 360 stop 1.34 % $ 6.77 life 10004 ms
+  g0 BTWUSDT 1 send 2026-12-04 22:47:40 fill 2026-12-04 22:47:45 usd 195 stop 2.52 % $ 5.72 life 10004 ms
+  g0 CTUSDT 1 send 2026-12-04 22:47:51 fill 2026-12-04 22:47:51 usd 342 stop 1.41 % $ 12.19 life 10004 ms
+  g1 IRYSUSDT 1 send 2026-10-23 19:24:02 fill 2026-10-23 19:24:03 usd 349 stop 1.38 % $ -1.86 life 1734 ms
+  g1 IRYSUSDT 1 send 2026-10-23 19:30:48 fill 2026-10-23 19:30:49 usd 334 stop 1.45 % $ 17.54 life 10004 ms
+  g1 NMRUSDT 1 send 2026-10-06 11:36:29 fill 2026-10-06 11:36:30 usd 376 stop 1.28 % $ 4.02 life 8 ms
+  g1 QUSDT -1 send 2026-10-13 15:20:17 fill 2026-10-13 15:20:17 usd 370 stop 1.30 % $ 13.80 life 10004 ms
+  g1 MAGMAUSDT 1 send 2026-11-05 06:50:43 fill 2026-11-05 06:50:46 usd 360 stop 1.34 % $ 6.77 life 10004 ms
+  g1 BTWUSDT 1 send 2026-12-04 22:47:40 fill 2026-12-04 22:47:45 usd 195 stop 2.52 % $ 5.72 life 10004 ms
+  g1 CTUSDT 1 send 2026-12-04 22:47:51 fill 2026-12-04 22:47:51 usd 342 stop 1.41 % $ 12.19 life 10004 ms
+  g2 IRYSUSDT 1 send 2026-10-23 19:24:02 fill 2026-10-23 19:24:03 usd 349 stop 1.38 % $ -1.86 life 1734 ms
+  g2 IRYSUSDT 1 send 2026-10-23 19:30:48 fill 2026-10-23 19:30:49 usd 334 stop 1.45 % $ 17.54 life 10004 ms
+  g2 NMRUSDT 1 send 2026-10-06 11:36:29 fill 2026-10-06 11:36:30 usd 376 stop 1.28 % $ 4.02 life 8 ms
+  g2 QUSDT -1 send 2026-10-13 15:20:17 fill 2026-10-13 15:20:17 usd 370 stop 1.30 % $ 13.80 life 10004 ms
+  g2 BTWUSDT 1 send 2026-12-04 22:47:40 fill 2026-12-04 22:47:45 usd 195 stop 2.52 % $ 5.72 life 10004 ms
+  g2 CTUSDT 1 send 2026-12-04 22:47:51 fill 2026-12-04 22:47:51 usd 342 stop 1.41 % $ 12.19 life 10004 ms
+  g3 IRYSUSDT 1 send 2026-10-23 19:24:02 fill 2026-10-23 19:24:03 usd 349 stop 1.38 % $ -1.86 life 1734 ms
+  g3 IRYSUSDT 1 send 2026-10-23 19:30:48 fill 2026-10-23 19:30:49 usd 334 stop 1.45 % $ 17.54 life 10004 ms
+  g3 NMRUSDT 1 send 2026-10-06 11:36:29 fill 2026-10-06 11:36:30 usd 376 stop 1.28 % $ 4.02 life 8 ms
+  g3 QUSDT -1 send 2026-10-13 15:20:17 fill 2026-10-13 15:20:17 usd 370 stop 1.30 % $ 13.80 life 10004 ms
+  g3 MAGMAUSDT 1 send 2026-11-05 06:50:43 fill 2026-11-05 06:50:46 usd 360 stop 1.34 % $ 6.77 life 10004 ms
+  g3 BTWUSDT 1 send 2026-12-04 22:47:40 fill 2026-12-04 22:47:45 usd 195 stop 2.52 % $ 5.72 life 10004 ms
+  g3 CTUSDT 1 send 2026-12-04 22:47:51 fill 2026-12-04 22:47:51 usd 342 stop 1.41 % $ 12.19 life 10004 ms
+
+## the mark against the last price in the worst marked lots
+  TAIKOUSDT -1 fill 2026-12-14 00:18:13 fine false refused false: at 2026-12-14 00:18:13 the mark +16.50 % and the last price +0.28 % over our price, -53.4 $ by the mark, stored end -4.80 $, life 338 ms
+  1000000BOBUSDT -1 fill 2026-10-05 08:41:00 fine false refused false: at 2026-10-05 08:41:00 the mark +14.33 % and the last price +2.80 % over our price, -39.8 $ by the mark, stored end -0.66 $, life 367 ms
+  BULLAUSDT -1 fill 2026-12-05 06:00:47 fine false refused false: at 2026-12-05 06:00:47 the mark +11.09 % and the last price +0.57 % over our price, -35.8 $ by the mark, stored end -7.92 $, life 291 ms
+  IRYSUSDT 1 fill 2026-10-23 19:24:03 fine true refused true: at 2026-10-23 19:24:05 the mark -9.78 % and the last price +3.43 % over our price, -34.1 $ by the mark, stored end -1.86 $, life 1734 ms
+  BULLAUSDT -1 fill 2026-11-16 01:44:28 fine false refused false: at 2026-11-16 01:44:29 the mark +8.85 % and the last price -2.85 % over our price, -34.0 $ by the mark, stored end -11.74 $, life 2681 ms
+  RAREUSDT -1 fill 2026-11-15 19:27:10 fine false refused false: at 2026-11-15 19:27:11 the mark +7.10 % and the last price +0.99 % over our price, -24.3 $ by the mark, stored end -6.64 $, life 2524 ms
+  哈基米USDT 1 fill 2026-12-04 23:10:57 fine false refused false: at 2026-12-04 23:10:58 the mark -6.03 % and the last price -0.23 % over our price, -22.9 $ by the mark, stored end 23.12 $, life 5689 ms
+  CLOUSDT -1 fill 2026-10-07 02:01:27 fine false refused false: at 2026-10-07 02:01:28 the mark +8.41 % and the last price -1.27 % over our price, -22.3 $ by the mark, stored end -0.66 $, life 2242 ms
+
+## the slip beyond 1 R, fine lots
+lots a grid 406.2, losing 178.8, $ lost by them 1001.6, income 948.9, $ beyond 1 R 239.5
+  worse than 1 R: 102.8 lots a grid (106 moments on 45 days) | $ beyond 1 R 239.5 | $ beyond 1 R 239.5 | their whole $ -753.2
+  worse than 1.25 R: 49.8 lots a grid (52 moments on 33 days) | $ beyond 1 R 215.0 | $ beyond 1.25 R 152.8 | their whole $ -463.7
+  worse than 1.5 R: 33.2 lots a grid (35 moments on 27 days) | $ beyond 1 R 183.8 | $ beyond 1.5 R 100.6 | their whole $ -350.0
+  worse than 2 R: 18.5 lots a grid (20 moments on 17 days) | $ beyond 1 R 132.9 | $ beyond 2 R 40.4 | their whole $ -225.4
+  worse than 3 R: 2.0 lots a grid (2 moments on 2 days) | $ beyond 1 R 24.2 | $ beyond 3 R 4.2 | their whole $ -34.2
+  every loss cut at 1000000000 R (arithmetic): income 948.9 | closed fall 52.4 | grid 0 from 2026-10-23 19:49:25 to 2026-10-24 01:30:47
+  every loss cut at 3 R (arithmetic): income 953.0 | closed fall 52.4 | grid 0 from 2026-10-23 19:49:25 to 2026-10-24 01:30:47
+  every loss cut at 2 R (arithmetic): income 989.3 | closed fall 49.6 | grid 0 from 2026-10-23 19:49:25 to 2026-10-24 01:30:47
+  every loss cut at 1.5 R (arithmetic): income 1049.5 | closed fall 47.1 | grid 0 from 2026-10-23 19:49:25 to 2026-10-24 01:30:47
+  every loss cut at 1 R (arithmetic): income 1188.3 | closed fall 40.9 | grid 0 from 2026-10-23 19:49:25 to 2026-10-24 01:30:47
+the fall of grid 0, 9 lots: sum -52.4, winners 0.0, losers at up to 1 R -40.9, beyond 1 R 11.5
+  2026-10-23 19:55:38 IRYSUSDT -1 usd 363 stop 1.33 % $ -12.79 = -2.56 R
+  2026-10-23 19:59:38 IRYSUSDT 1 usd 372 stop 1.29 % $ -4.29 = -0.86 R
+  2026-10-23 21:36:24 AGTUSDT 1 usd 336 stop 1.44 % $ -4.83 = -0.97 R
+  2026-10-23 23:32:04 AGTUSDT 1 usd 197 stop 2.48 % $ -5.46 = -1.09 R
+  2026-10-24 00:25:29 BIRBUSDT -1 usd 274 stop 1.78 % $ -5.55 = -1.11 R
+  2026-10-24 00:35:04 BIRBUSDT -1 usd 239 stop 2.04 % $ -6.80 = -1.36 R
+  2026-10-24 00:43:28 BIRBUSDT 1 usd 379 stop 1.27 % $ -2.09 = -0.42 R
+  2026-10-24 00:44:43 BIRBUSDT 1 usd 195 stop 2.51 % $ -5.93 = -1.19 R
+  2026-10-24 01:30:47 IRYSUSDT 1 usd 265 stop 1.84 % $ -4.65 = -0.93 R
+  a fall of 26.3 $ to 2026-10-03 19:14:25 (7.6 $ of it beyond 1 R)
+  a fall of 40.4 $ to 2026-10-17 01:01:04 (28.5 $ of it beyond 1 R)
+  a fall of 31.5 $ to 2026-10-23 19:16:12 (6.9 $ of it beyond 1 R)
+  a fall of 35.2 $ to 2026-10-23 19:37:14 (18.8 $ of it beyond 1 R)
+  a fall of 52.4 $ to 2026-10-24 01:30:47 (11.5 $ of it beyond 1 R)
+  a fall of 38.6 $ to 2026-11-07 22:37:08 (9.7 $ of it beyond 1 R)
+  a fall of 30.0 $ to 2026-12-11 06:36:49 (28.7 $ of it beyond 1 R)
+  a fall of 30.6 $ to 2026-12-18 02:26:21 (11.5 $ of it beyond 1 R), not made good
+moments 411 | no depth row 0 | no 24 h row 459
+price step, 0.01 % units | under 0.5056: 204 lots, over 1.5 R 7.2 of 100, $ beyond 1 R 121.7 (0.598 a lot), $ a lot +2.57 | from it: 203 lots, over 1.5 R 9.1 of 100, $ beyond 1 R 117.7 (0.581 a lot), $ a lot +2.11 | difference -0.018 $ a lot [-0.308 .. +0.268]
+24 h, M$ | under 224.2906: 146 lots, over 1.5 R 7.5 of 100, $ beyond 1 R 83.7 (0.573 a lot), $ a lot +2.70 | from it: 146 lots, over 1.5 R 10.7 of 100, $ beyond 1 R 104.3 (0.717 a lot), $ a lot +1.94 | difference +0.143 $ a lot [-0.276 .. +0.538]
+distance that reaches the usual $ | under 0.0105: 150 lots, over 1.5 R 5.3 of 100, $ beyond 1 R 59.8 (0.398 a lot), $ a lot +3.54 | from it: 149 lots, over 1.5 R 10.9 of 100, $ beyond 1 R 120.6 (0.810 a lot), $ a lot +0.50 | difference +0.411 $ a lot [-0.012 .. +0.769]
+$ behind the extreme over the usual | under 1.4417: 148 lots, over 1.5 R 11.7 of 100, $ beyond 1 R 119.6 (0.808 a lot), $ a lot +0.53 | from it: 151 lots, over 1.5 R 4.6 of 100, $ beyond 1 R 60.8 (0.403 a lot), $ a lot +3.49 | difference -0.405 $ a lot [-0.799 .. +0.038]
+the coin's usual $ | under 97476.5938: 152 lots, over 1.5 R 5.8 of 100, $ beyond 1 R 76.1 (0.502 a lot), $ a lot +1.59 | from it: 150 lots, over 1.5 R 10.8 of 100, $ beyond 1 R 107.7 (0.718 a lot), $ a lot +2.44 | difference +0.216 $ a lot [-0.145 .. +0.526]
+way of the stick, % | under 6.0808: 202 lots, over 1.5 R 8.9 of 100, $ beyond 1 R 133.3 (0.658 a lot), $ a lot +2.73 | from it: 204 lots, over 1.5 R 7.5 of 100, $ beyond 1 R 106.2 (0.521 a lot), $ a lot +1.94 | difference -0.137 $ a lot [-0.451 .. +0.174]
+way of the whole stick at the send, % | under 6.0810: 202 lots, over 1.5 R 8.9 of 100, $ beyond 1 R 133.3 (0.658 a lot), $ a lot +2.73 | from it: 204 lots, over 1.5 R 7.5 of 100, $ beyond 1 R 106.2 (0.521 a lot), $ a lot +1.94 | difference -0.137 $ a lot [-0.444 .. +0.186]
+stop, % | under 1.5202: 202 lots, over 1.5 R 8.9 of 100, $ beyond 1 R 133.3 (0.658 a lot), $ a lot +2.73 | from it: 204 lots, over 1.5 R 7.5 of 100, $ beyond 1 R 106.2 (0.521 a lot), $ a lot +1.94 | difference -0.137 $ a lot [-0.443 .. +0.172]
+widest second, % | under 5.9010: 202 lots, over 1.5 R 8.9 of 100, $ beyond 1 R 132.4 (0.656 a lot), $ a lot +2.57 | from it: 204 lots, over 1.5 R 7.5 of 100, $ beyond 1 R 107.0 (0.524 a lot), $ a lot +2.11 | difference -0.132 $ a lot [-0.424 .. +0.173]
+seconds since the coin's send before | under 5959.5900: 202 lots, over 1.5 R 5.9 of 100, $ beyond 1 R 99.0 (0.489 a lot), $ a lot +1.99 | from it: 204 lots, over 1.5 R 10.4 of 100, $ beyond 1 R 140.5 (0.690 a lot), $ a lot +2.68 | difference +0.201 $ a lot [-0.169 .. +0.606]
+side (long = 1) | under 1.0000: 252 lots, over 1.5 R 10.0 of 100, $ beyond 1 R 172.9 (0.686 a lot), $ a lot +1.69 | from it: 154 lots, over 1.5 R 5.2 of 100, $ beyond 1 R 66.5 (0.431 a lot), $ a lot +3.38 | difference -0.255 $ a lot [-0.580 .. +0.095]
+hour UTC | under 12.3332: 202 lots, over 1.5 R 8.1 of 100, $ beyond 1 R 108.0 (0.533 a lot), $ a lot +2.45 | from it: 204 lots, over 1.5 R 8.2 of 100, $ beyond 1 R 131.4 (0.645 a lot), $ a lot +2.22 | difference +0.112 $ a lot [-0.224 .. +0.441]
+thin mark | under 1.0000: 352 lots, over 1.5 R 6.6 of 100, $ beyond 1 R 167.7 (0.477 a lot), $ a lot +2.77 | from it: 54 lots, over 1.5 R 18.4 of 100, $ beyond 1 R 71.7 (1.322 a lot), $ a lot -0.48 | difference +0.845 $ a lot [+0.198 .. +1.278]
+losing lots stopped within 20 ms of the fill: 53.0 a grid, over 1.5 R 17.5, $ beyond 1 R 108.8
+losing lots within 1 s: 96.8 a grid, over 1.5 R 24.2, $ beyond 1 R 155.6
+losing lots any time: 178.8 a grid, over 1.5 R 33.2, $ beyond 1 R 239.5
+  2026-10-23 19:37:10 IRYSUSDT -1 -3.47 R $ -17.4 usd 354 stop 1.36 % life 4124 ms
+  2026-10-13 15:20:17 KOMAUSDT -1 -3.36 R $ -16.8 usd 261 stop 1.86 % life 8 ms
+  2026-12-11 06:36:49 FIGHTUSDT -1 -2.98 R $ -14.9 usd 283 stop 1.72 % life 8 ms
+  2026-10-28 06:18:18 QUSDT 1 -2.58 R $ -12.9 usd 315 stop 1.54 % life 1292 ms
+  2026-10-23 19:55:30 IRYSUSDT -1 -2.56 R $ -12.8 usd 363 stop 1.33 % life 8804 ms
+  2026-10-29 01:46:36 IDOLUSDT 1 -2.53 R $ -12.7 usd 367 stop 1.31 % life 8 ms
+  2026-12-17 16:27:27 POWERUSDT -1 -2.53 R $ -12.6 usd 361 stop 1.34 % life 638 ms
+  2026-12-17 02:32:52 POWERUSDT -1 -2.36 R $ -11.8 usd 315 stop 1.54 % life 8 ms
+  2026-12-13 16:59:42 POWERUSDT -1 -2.30 R $ -11.5 usd 255 stop 1.91 % life 64 ms
+  2026-10-03 19:13:54 BTWUSDT -1 -2.27 R $ -11.4 usd 245 stop 1.99 % life 8 ms
+  2026-10-27 06:31:33 QUSDT 1 -2.26 R $ -11.3 usd 378 stop 1.27 % life 8 ms
+  2026-12-11 15:23:07 POWERUSDT -1 -2.26 R $ -11.3 usd 354 stop 1.37 % life 231 ms
+  2026-12-09 10:50:24 EDENUSDT -1 -2.22 R $ -11.1 usd 359 stop 1.34 % life 10 ms
+  2026-11-01 17:23:04 ESPORTSUSDT -1 -2.21 R $ -11.1 usd 365 stop 1.32 % life 4090 ms
+  2026-12-07 01:23:03 POWERUSDT -1 -2.21 R $ -11.0 usd 382 stop 1.26 % life 8 ms
+  2026-10-22 06:42:45 AGTUSDT 1 -2.19 R $ -10.9 usd 256 stop 1.90 % life 9 ms
+  2026-11-14 09:22:41 AKEUSDT 1 -2.13 R $ -10.6 usd 327 stop 1.48 % life 3002 ms
+  2026-11-07 22:37:08 KOMAUSDT -1 -2.06 R $ -10.3 usd 380 stop 1.27 % life 8 ms
+  2026-11-09 10:08:08 AINUSDT -1 -2.02 R $ -10.1 usd 374 stop 1.29 % life 8 ms
+  2026-10-02 14:39:14 MAGMAUSDT -1 -2.02 R $ -10.1 usd 310 stop 1.56 % life 7224 ms

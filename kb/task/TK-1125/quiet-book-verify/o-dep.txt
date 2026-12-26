@@ -1,0 +1,12 @@
+| deposit, mean of four grids | trades | won of 100 | $ | largest fall | $ of our lots taken |
+|---|---|---|---|---|---|
+| live alone | 365 | 58 | +927.4 | 46 | +0.0 |
+| live + quote falls, own grids | 3787 | 54 | +999.8 | 190 | +179.6 |
+| live + quote falls, mean of the grids (the page's way) | 3790 | 54 | +1005.2 | 167 | +181.8 |
+| quote falls alone, own grids | 3441 | 54 | +165.5 | 371 | +165.5 |
+| live + quote falls by the last print | 2746 | 53 | +769.2 | 334 | -75.9 |
+| quote falls by the last print alone | 2399 | 52 | -64.3 | 519 | -64.3 |
+| live + market falls | 3992 | 48 | -1234.8 | 1449 | -2073.4 |
+| live + named falls | 1544 | 45 | +527.0 | 381 | -374.8 |
+| live + candidate 1 | 4023 | 64 | +1097.9 | 83 | +227.4 |
+| live + candidate 1 by the last print | 2984 | 61 | +1074.4 | 136 | +181.8 |

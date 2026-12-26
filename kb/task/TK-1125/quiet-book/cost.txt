@@ -1,0 +1,1 @@
+coins 466, quiet moments 8929, lots 24215, live orders 1461, coin-hours 0 (plan only), hours absent or past the cap 1, fetched 30.6 GB, wall 578 s

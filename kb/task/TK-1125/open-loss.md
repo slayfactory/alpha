@@ -29,7 +29,7 @@ Owner words: «мы щас ищем взлом для вот этой страт
 
 ## Result (26.12.2026, one pass after the plan; seen days; a reading, not a closure)
 
-**No: on live's coins the open lots do not take the deposit deeper than the closed trades show: 52.9 $ (10.6 % of 500) under the highest closed balance, against 52.4 $ (10.5 %) by closed trades** (measured; mean and worst of the four grids are the same). The lowest the deposit ever stood is 494 $. The fall of 67.5 $ (13.5 %) from the marked high counts open paper profit that the way out did not keep. Full tables: `open-loss/read.md`.
+**No: on live's coins the open lots do not take the deposit deeper than the closed trades show: 52.9 $ (10.6 % of 500) under the highest closed balance, against 52.4 $ (10.5 %) by closed trades** (measured; mean and worst of the four grids are the same). The lowest the deposit ever stood is 494 $. The fall of 67.5 $ (13.5 %) from the marked high counts open paper profit that the way out did not keep. Full tables: `open-loss/read.md`. The plan's own measure is the 67.5 $ (deeper than the closed trades by 15 $); the fall under the closed high was added after the plan, because only closed money can be lost.
 
 **Why.** At most 1 long and 2 short lots are open at once and at most 0.9 of the deposit stands: a lot is about 5 $ over its stop, and live's rule refuses a fill on top of 500 $. A lot lives 58 s at most.
 
@@ -39,7 +39,7 @@ Owner words: «мы щас ищем взлом для вот этой страт
 | all contracts, 500 $ rule | 1 634 | 104.3 $ (20.9 %) | 208.5 $ (41.7 %) | 21.5 % / 42.9 % | 241 $ |
 | all contracts, no 500 $ rule | 2 241 | 126.4 $ (25.3 %) | 252.8 $ (50.6 %) | 26.4 % / 52.8 % | 47 $ |
 
-- **Liquidation at 2x: none in any row** (model: cross margin at 2.5 % and 5 % of the notional, last prints for the venue's mark). No row reaches the owner's «64%».
+- **Liquidation at 2x: none on live's coins** (model, verifier: the venue's tiers of 26.12, last and mark price). Started flat at the closed high the deposit dies at 7.3x (by the mark 9.0x); with the worst jump of any stick of the 79 days on top at 3.3 - 3.6x, so 3x is the edge. All contracts with the 500 $ rule: none on this path (3.9x), but a 1 s delay in the worst jump kills it at 1.8x. Without the rule the row cannot be traded at 2x: the venue asks up to 1 088 $ to open it. No row reaches the owner's «64%».
 - **A lot's stop slips.** Risk 5 $, the worst closed lot on live's coins is -17.4 $ (IRYS), worst open -19.7 $ (AIN, -3.9 R); all contracts -36.2 $ and -37.0 $ (-7.4 R).
 - Worst inside live's coins: minute -30.8 $ (13.10 15:20), day -29 $ (07.11 or 13.10), the fall's trough 24.10 01:30:47 with one long (IRYS).
 - Reinvested (% of the peak, marked): live's coins 12.7 % at 1x, 23.8 % at 2x; all contracts with the rule 20 - 37 %. The reinvested $ are arithmetic (lots up to millions on small coins), not money the book gives.
@@ -55,7 +55,7 @@ Owner words: «мы щас ищем взлом для вот этой страт
 - Without each grid's worst window: live's coins fall 65.6 against 67.5 $ (the next place is as deep). Without 4 December: 921 $, the same fall. Prints of one ms in the worst order: the same figures to 0.7 $. The four grids are one market four times, not four proofs.
 - Rows read: 13 221 orders, 5 256 lots, 11.4 M prints; every fill has a print through its price in its ms; the stored total returns (857.3 $).
 - One path of 79 seen days: a fall is one realization; a crowd worse than 13.10 is not in the data.
-- Not checked: the venue's mark price and tier table, each coin's leverage limit, funding, a deposit refusing the 27 fills of live's coins (not in the file), a withdrawn order sent again. All-contract $ of the coarse steps are the engine's model exits, not a walked book.
+- Not checked: funding, the tiers as they stood on each day, a delay over 5 s. The mark price is not always kinder than the last one: on TAIKO (14.12, not live's coin) it stood 16.5 % against us with the last price at 0.3 %. The 27 refused fills are 7 moments: +56.5 $ a grid, the same fall; they come back only if more than 500 $ may stand at 1x lots. A withdrawn order is not sent again here either. All-contract $ of the coarse steps are the engine's model exits, not a walked book.
 
-**Next (leads).** A crowd rule is worth a test only where the 500 $ rule is lifted or the deposit grows; on live's coins at one 500 $ deposit there is nothing for it to cut. What moves the fall here is one lot's slipped stop (up to 3.5 times its risk): the next look is the stop, not the count of lots.
+**Next (leads).** A crowd rule is worth a test only where the 500 $ rule is lifted or the deposit grows; on live's coins at one 500 $ deposit there is nothing for it to cut. The largest fall is nine losing lots in a row with no winner (23.10 19:55 - 24.10 01:30): 40.9 of its 52.4 $ are ordinary losses up to 1 R, 11.5 $ lie beyond; the -17.4 $ lot closed before it. The slip costs the income, not this fall: 239.5 $ a grid beyond 1 R, 183.8 $ of it in 33 lots worse than 1.5 R, 108.8 $ in lots stopped within 20 ms of the fill, where no stop order helps. The next look is the entry of the lots whose book is thin (1.32 against 0.48 $ a lot beyond 1 R, one of 13 cuts, the same days).
 
