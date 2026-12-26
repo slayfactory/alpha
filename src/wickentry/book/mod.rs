@@ -859,6 +859,9 @@ pub enum BookCmd {
         /// an exit without a book whose volume band has fewer than 30 walked lots takes the charge of all lots
         #[arg(long)]
         beyond_after: bool,
+        /// an exit without a book is charged from this cell's walked lots alone, the deposit's volume bands without a floor on lots
+        #[arg(long)]
+        charge_cell: Option<u32>,
     },
     /// the tables of the wait before the send, both ties of the arrival ms (`wait.rs`)
     Wait {
@@ -1530,6 +1533,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             reinvest_frozen,
             order_ceil,
             beyond_after,
+            charge_cell,
         } => risktables::follow::rings::late::flight::run(
             &risktables::follow::rings::late::flight::FlightArgs {
                 runs,
@@ -1579,6 +1583,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                     }
                 }),
                 beyond_after,
+                charge_cell,
             },
         ),
         BookCmd::Wait {
@@ -1619,6 +1624,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
                 power: 500.0,
                 reinvest: None,
                 beyond_after: false,
+                charge_cell: None,
             },
         ),
         BookCmd::Touch(a) => touch::run(&a),

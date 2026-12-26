@@ -70,6 +70,9 @@ pub struct FlightArgs {
     /// `--beyond-after`: a volume band with fewer than 30 walked lots takes the charge of all lots (the walk's flag of the same name prices the exits
     /// past the last band)
     pub beyond_after: bool,
+    /// `--charge-cell`: the charge of an exit without a book comes from this cell's walked lots alone, as `book new-days` charges
+    /// its rows from the live cell's
+    pub charge_cell: Option<u32>,
 }
 
 /// `--reinvest-lev`, `--reinvest-caps`' run directories are `runs`, `--reinvest-frozen`.
@@ -688,10 +691,10 @@ impl Charges {
     }
 
     /// `of` where a band with fewer than `min` walked lots is as a band without one: it takes the charge of all lots.
-    fn of_at_least(lots: &[Lot], min: usize) -> Charges {
+    fn of_at_least<'a>(lots: impl IntoIterator<Item = &'a Lot>, min: usize) -> Charges {
         let mut by_band: HashMap<usize, Vec<f64>> = HashMap::new();
         let mut every = Vec::new();
-        for l in lots.iter().filter(|l| !l.netted() && !l.order.taker) {
+        for l in lots.into_iter().filter(|l| !l.netted() && !l.order.taker) {
             if let Some(w) = l.walk {
                 by_band
                     .entry(band_of(l.said.day_usd))
@@ -1043,7 +1046,16 @@ pub fn run(args: &FlightArgs) -> Result<()> {
     }
 
     let min = if args.beyond_after { BAND_LOTS } else { 0 };
-    let gaps = Charges::of_at_least(&lots, min);
+    let gaps = match args.charge_cell {
+        Some(id) => {
+            ensure!(
+                lots.iter().any(|l| l.cell == id),
+                "no lot of the charge cell {id}"
+            );
+            Charges::of_at_least(lots.iter().filter(|l| l.cell == id), 0)
+        }
+        None => Charges::of_at_least(&lots, min),
+    };
     let ctx = ctx_of(args, &lots, grids);
 
     if args.border || args.joint {
