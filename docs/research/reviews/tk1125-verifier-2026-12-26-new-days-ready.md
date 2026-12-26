@@ -1,5 +1,7 @@
 # TK-1125 verifier: the honest look as one command (`t3/tk1125-new-days-ready` @ d1752e83fe8ecffd1a519bade757b4ca9ee72984) - RETURN
 
+(Second reading, @ e60e18031: at the end, RETURN.)
+
 **The seen days are right to the cent. On February - July the same command would stop without an answer, would leave out 44 contracts that died, and its lock can be passed by mistake.** No day of February - July and none after 18 December was read: file names, answer codes and sizes only.
 
 Scope vs owner words: «пока не надо делать форвард на другие месяцы. я еще почти не видел сделки мне надо провалидировать вообще то что у нас есть» - in force; the branch opens nothing and nothing was opened here. «поверхностные выводы ложно положительные ложноотрицательные не нужны» - items 3 and 4.
@@ -151,3 +153,56 @@ The first is enough now: he has not asked for the look. The second goes before a
 ## Not checked
 
 The full rehearsal was not run again. The warm book was not built, so its $ is not counted. Whether the 44 new names move the gate is not counted. Snapshots of February - July were not looked for in the files themselves (closed); the finding rests on TK-930's probe of one coin, which has 14 days between July 2025 and August 2026.
+
+# Second reading @ e60e18031d2abd7a619dca2c649da9642fbdb608 - RETURN
+
+**The lock, the stops, the order, the disk and the seen numbers are right. Two things still fail on February - July and on no seen day: the launcher dies at its first step there, and a warm book keeps price levels that no longer exist after a break of the feed.** Both have a short fix, tried here.
+
+Scope vs owner words: February - July stay closed («пока не надо делать форвард на другие месяцы»). Of those months I read file names and, by the coordinator's leave, the row kinds and message numbers of 166 book files; the columns of price and size were not opened (`second/ks.rs`).
+Speed first: the warm run is 23 min on the seen days, about 1 h for 181 days (model); my own checks took 37 s, 67 s and about 2 min. No lever missing.
+
+## What must be repaired
+
+**1. `coverage.sh` stops on February - July (finding B is not closed).** I ran it as it stands, names only: 573 names, 96 277 contract-days, 44 names not in the listing table, then exit 141, before a single row was added (`second/coverage-febjul.txt`). Cause: `grep ... | head -1` under `pipefail`; `head` closes the pipe, `grep` dies of it. The old line dies on 43 of the 44 names. On the seen days the list of new names is empty, so the rehearsal never came there. It stops loudly and before any price, so no day is lost, but the page says «Ready».
+
+Ready: in that line `head -1` -> `sed -n 1p`. Tried: 44 of 44 names get a day (`second/first.sh`). The step is then run once on 2026-02-01 2026-07-31, names only, and its tail put on the page.
+
+**2. After a break of the change stream the warm book is crossed.** A level deleted while the vendor was not listening is never deleted in our book. AGTUSDT, 17 October: bid 0.0886, «ask» 0.0605, for 40 minutes; the $ within 2 % read 4 950 in place of 315 350.
+
+- Of the 25 seen moments where usual and warm books differ, 10 are crossed; in 8 of them the $ on one side fall to 0.02 - 0.5 of the true ones.
+- **The whole move of word 2, +0.545 -> +0.575 R, is two such AGT blows (8 lots).** Put right, the warm way gives +0.544 (`second/word2.txt`).
+- Money is guarded: the walk pays no better than the last print, so such a lot only loses its slippage. Word 1 is safe: +1.32 $.
+- The Tardis check could not show it: none of the crossed moments is in 1 - 10 November.
+- On February - July breaks are about twice as frequent: 16 of 166 files against 8 of 168; 8 of 28 in March; an hour and the one before it, 14 of 83 pairs against 8 of 84 (chance of that by luck 6 of 100).
+
+Ready, in `warm.rs`, where a window's book is written (`State::book`): while the best bid stands at or over the best ask, drop the one of the two changed longer ago (both, if in the same message). Tried by my own code on the 25 moments: 10 of 10 crossed books come within about 10 % of the full book on both sides, 7 of them to the dollar, the other 15 are untouched (`second/wb.rs`, `wb.txt`). Then the warm seen run once more, and beside its numbers: windows with a break in the warm-up, windows uncrossed. The first build's count of breaks is not stored: `warm.tsv` on the page is of a second build and is all zeros.
+
+**3. A line of the frozen page is not in the code.** § 2a: «the evening of the last day after 20:00 UTC is counted to the last month, not to one of its own». `month_of` is unchanged, so lots of 31 July after 20:00 UTC make a seventh month, 2026-08, and «months above zero» is out of 7. Ready: `month_of(x.lot.t_out.min(end))`, `end` = the last ms of the last day less 4 hours; or strike the line.
+
+## Smaller, same pass
+
+- `WARM_MIN` left in the environment is passed to a new range too: another warm-up than the frozen 90, without a word. In `srv.sh`, branch `SEEN=0`: `WARM_MIN=90`.
+- If the read stage dies after the words (a full disk in the mended walk), `run.sh` leaves without fetching or pushing them, and a second start is refused as «read once»: the rows of § 4 then need hand work. Ready: two stages, `words` (read once, fetched and pushed at once) and `rows` (may be repeated).
+- Frozen page, «hold changes only»: from April on 8 of 166 files hold snapshot rows after a break. Add: «the few snapshot rows after a break are left out too».
+- Frozen page, 31 January: add «and the book changes of its last 90 minutes, for blows early on 1 February».
+- В-380 is on `t3/tk1125-week-dec25`; land that branch first, or the page points at a card that is not there.
+
+## The points of the task
+
+| | answer |
+|---|---|
+| A bars | met: word 1 1.32 $ apart (bar 20), words 2 / 3 0.030 / 0.002 R (0.05), 0.15 of 100 lots change side, fine step 0.49 (5). Word 2, the sum of $ and the lots that change side counted again from both `lots.tsv`: the same |
+| A the stream of February - July | same 13 columns, only `update` rows but for the 8 files above, every hour joins the next (83 of 83 pairs), no row without a time or a previous id, no message back in time; 166 of 166 files there (one more pair, a coin with a Chinese name, was not asked). Fewer messages on hot days, 50 000 an hour against 74 000. Different: the breaks, point 2 |
+| B | the list and the 99 % against the days read are right by the code; the step before them dies, point 1 |
+| C the lock | closed: 14 cases of `lock_test.sh`, my old attempts, `srv.sh` alone, `read` before the push, a second read, another range: all refused; the reader asks for `--opened`. `BOOK=usual` cannot reach a new range |
+| D `/box` | not needed by the warm way; the links are only for the gate's usual books in `/dev/shm`. With `SCRATCH=/box` the gate stops loudly |
+| E NaN | stops in every share; a missing or empty `counts.tsv` stops both sides; no `seen-outside.txt` stops before the gate |
+| F stretch (b), struck rows | § 2, § 3, § 5, § 6, § 7 are the same byte for byte. Two rows of § 4 are struck for (a) with the date and the reason, before any new day; the reasons are missing data, not a result. (b) from 26 December agrees with В-380 |
+| G room | the warm run keeps 194 MB for 79 days, so about 0.45 GB for 181 (model); an engine pass writes 8 MB a grid (measured, 67 s), raw hours touch no disk. The launcher asks 3 GB free on `/` at the start and before each grid and stops itself; 4.5 GB are free. The gate's usual books need 3 GB in `/dev/shm` when its scratch was emptied, as now (4.2 free) |
+| G time | 1 376 s for 79 days; about 1 h with the gate (model) |
+
+GC and Quality are green on the head, merge with master fa1b7aa31 is clean, `kb.py check` 0 errors, English. The card's «Ready for February - July» stands after points 1 and 2.
+
+## Not checked
+
+The frozen engine on the 44 names (it would read closed prices); by its code a new name takes the next free number. The seen run with the fix of point 2 inside the launcher: my number replaces only the mark of those 8 lots. Three coins with Chinese names are not among my 25 moments.
