@@ -65,7 +65,7 @@ Tables: `quiet-book/quiet-book-read.md`; the check: `quiet-book/quiet-book-gate.
 | last message, cut by the prints | -0.140 [-0.222 .. -0.055] | -0.328 |
 | last message, as frozen (fails the check) | +0.588 [+0.516 .. +0.664] | +0.273 |
 
-Beside (next message): October +0.128 [+0.012 .. +0.245], November -0.085, December -0.284; without the best 3 coins or the best day -0.107; fine step +0.035 [-0.177 .. +0.256]; flight 5 / 6 ms -0.084 / -0.086. Every way out of the extreme's lots is within 0.08 R of zero; half size, take half back, +0.053 [-0.017 .. +0.127] is the highest. The lot is larger than the best level in 84 of 100, than the $ within 1 % of it in 5.
+Beside (next message): October +0.128 [+0.012 .. +0.245], November -0.085, December -0.284; without the best 3 coins or the best day -0.107. The other way too: without the worst evening, 4 December (315 of 1 544 lots, -0.52 R each), the row is +0.028 [-0.089 .. +0.124]. By whole days, not coin-days, it is -0.083 [-0.254 .. +0.101]: not told from zero, no proven loss (verifier). Also: fine step +0.035 [-0.177 .. +0.256]; flight 5 / 6 ms -0.084 / -0.086. Every way out of the extreme's lots is within 0.08 R of zero; half size, take half back, +0.053 [-0.017 .. +0.127] is the highest. The lot is larger than the best level in 84 of 100, than the $ within 1 % of it in 5.
 
 **Entries** (quiet falls; live's way out; way = book mid from + 8 ms to + 10 s, bps):
 
@@ -76,12 +76,13 @@ Beside (next message): October +0.128 [+0.012 .. +0.245], November -0.085, Decem
 | post-only at the quote | 84 | +19 | +70 | -0.002 [-0.036 .. +0.030] |
 | market | 97 | +25 | +83 (107 moments) | -0.172 [-0.199 .. -0.144] (entry over the quote's mid 0.122) |
 
-The quote entry takes most of the way and pays nothing: zero. Rises by it: -0.121. Its price looks up to one message ahead (15 ms at the half), so it is an upper bound.
+The quote entry takes most of the way and pays nothing: zero. Rises by it: -0.121. Its price looks up to one message ahead (15 ms at the half), so it is an upper bound. With our side's last print in place of the quote (known at the send) 61 of 100 are filled and a lot pays -0.026 [-0.110 .. +0.056]. On 1 - 10 November (414 falls), by the best quotes with their own ms, +0.084 a lot becomes +0.015; the look-ahead is 0.054 R a moment [-0.005 .. +0.119] (verifier).
 
-**One 500 $ deposit, one price (next message):** live alone +927.4 $ (185 %, largest fall 46, 365 trades, won 58); with the named falls +530.0 $ (fall 379); with the quote falls +1 005.2 $ (201 %, fall 167, 3 790, 54); with market falls -1 247 $. The named falls alone -413.4 $ (fall 635, won 41, worst -33.6); the quote falls alone +176.9 $ (fall 359).
+**One 500 $ deposit, one price (next message):** live alone +927.4 $ (185 %, largest fall 46, 365 trades, won 58); with the named falls +530.0 $ (fall 379); with the quote falls +1 005.2 $ (201 %, fall 167, 3 790, 54); with market falls -1 247 $. The named falls alone -413.4 $ (fall 635, won 41, worst -33.6); the quote falls alone +176.9 $ (fall 359). The +78 $ over live alone is the look-ahead: with the last print the same deposit makes +769 $ (fall 334), 158 $ less than live alone; the quote falls alone -64 $ (verifier).
 
 **Attack.** Not filled: the two resting limits fill the falls that go on (table). Queue: a fill asks a print strictly through. One coin or evening: largest coin-day 0.8 of 100 lots. Without a book: 4 named lots of 1 548, counted apart. 196 rows and 11 deposit rows read.
 
 **A candidate only, not a word.** Post-only at the quote with a limit way back: half size, take half back +0.035 [+0.009 .. +0.064] on 4 049 falls (rises -0.036); fine step, limit after 10 s +0.082 [+0.003 .. +0.174] on 482 (rises -0.006). Each is one of 196 rows, as many as chance gives (model), and carries the quote's look-ahead: it needs a price taken from what we knew, named before other days.
+Half size, take half back: with the last print +0.043 [+0.001 .. +0.080] (rises -0.069), so the look-ahead does not make it; but October +0.089, November +0.047, December -0.010, without the best five days +0.013. The best of 144 rows is as good by chance in 10 of 100 (model). Fine step with a limit after 10 s: on 1 - 10 November, days this page left out, -0.021 [-0.107 .. +0.079] on 104 lots, by the quote known at the send -0.006; as good by chance in 23 of 100: dropped from the candidates (verifier).
 
 **Deviations.** (1) Amendment 1 after the check failed, amendment 2 after -0.140 and +0.588 were read. (2) Fetched three times, 22.1 + 22.1 + 30.6 = 74.8 GB against the 45 of the brief; the books are on disk (78 MB). (3) Hours were fetched coin by coin, not set by set; no run hit its cap. (4) The «24 h $ thirds of all coins»: the third one is empty, a quiet coin is under 56 M $.
