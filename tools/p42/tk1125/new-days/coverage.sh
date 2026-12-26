@@ -1,6 +1,6 @@
 #!/bin/bash
-# Glue: TK-1125 § 5 (2): the contract-days of Binance's public archive (USDT perpetuals, without the names of symbols-tradfi.txt and
-# LYNUSDT) against the files of the tick store. FILE NAMES ONLY on both sides: no price or count of a day is read.
+# Glue: TK-1125 § 5 (2): the contract-days of Binance's public archive (USDT perpetuals, crypto only: without the names of
+# symbols-tradfi.txt, the names exchangeInfo types as anything but COIN, and LYNUSDT; a name neither knows is counted) against the files of the tick store. FILE NAMES ONLY on both sides: no price or count of a day is read.
 # usage: coverage.sh <from> <to> <out dir>  -> <out>/coverage.tsv (value) and <out>/missing.tsv (sym day)
 set -euo pipefail
 export LC_ALL=C
@@ -19,7 +19,11 @@ while :; do
   marker=$(grep -o '<NextMarker>[^<]*' <<<"$page" | sed 's/<NextMarker>//')
 done
 [ "$(wc -l < "$OUT/symbols.txt")" -ge 300 ] || { echo "coverage: only $(wc -l < "$OUT/symbols.txt") symbols listed" >&2; exit 1; }
-tr ', ' '\n\n' < "$U/symbols-tradfi.txt" | grep . | sort -u > "$OUT/tradfi.txt"
+# names and their kind only (no price): stocks, funds, metals and indices listed after symbols-tradfi.txt was made
+curl -sSf --retry 5 https://fapi.binance.com/fapi/v1/exchangeInfo |
+  python3 -c 'import json,sys; print("\n".join(s["symbol"] for s in json.load(sys.stdin)["symbols"] if s.get("underlyingType") != "COIN"))' > "$OUT/not-coin.txt"
+[ "$(wc -l < "$OUT/not-coin.txt")" -ge 50 ] || { echo "coverage: exchangeInfo names no non-crypto contract" >&2; exit 1; }
+{ tr ', ' '\n\n' < "$U/symbols-tradfi.txt"; cat "$OUT/not-coin.txt"; } | grep . | sort -u > "$OUT/tradfi.txt"
 grep 'USDT$' "$OUT/symbols.txt" | grep -vx LYNUSDT | sort -u | comm -23 - "$OUT/tradfi.txt" > "$OUT/crypto.txt"
 months=$(d=${FROM:0:7}-01; while [[ $d < $TO || $d = "$TO" ]]; do echo "${d:0:7}"; d=$(date -u -d "$d +1 month" +%F); done)
 one() { # <sym> <month>: "sym day" of every daily zip of the month
