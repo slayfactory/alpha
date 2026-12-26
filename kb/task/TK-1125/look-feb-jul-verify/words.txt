@@ -1,0 +1,4 @@
+word 1, blocks of 3: 2225.6 $ [1573.3 .. 2936.6]
+word 1, blocks of 13: 2225.6 $ [1438.9 .. 3027.3]
+word 2, 100 000 $ within 2 % on the eaten side less the rest: -0.112 R [-0.343 .. +0.137], lots a grid 395.25 / 704.5, R 0.326 / 0.438
+word 3, first less repeated: +0.295 R [+0.052 .. +0.546], lots a grid 720.75 / 407.25, R 0.502 / 0.207
