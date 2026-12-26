@@ -18,6 +18,8 @@ use anyhow::{anyhow, Context, Result};
 use parquet::column::reader::ColumnReader;
 use parquet::file::reader::{FileReader, SerializedFileReader};
 
+pub(super) mod hold;
+
 use super::data::{self, Stick, DAY_MS};
 use super::flight;
 use super::fresh;
@@ -682,7 +684,13 @@ fn borders(rows: &[Row], x: &[f64]) -> Borders {
 struct After {
     /// the limit fills and is not refused
     a_in: bool,
+    filled: bool,
+    refused: bool,
     a: bool,
+    /// a quarter back came first
+    back: bool,
+    /// as `a` within 1 s of the fill
+    fast: bool,
     b: bool,
     /// as `a`, the quarter of the way held at 1 % for every stick
     fixed: bool,
@@ -715,11 +723,16 @@ fn outcomes(
                 let o = flight::outcome(&p, r.d, r.ref_p, r.ext, r.ts);
                 // a reference 4 % back from the extreme: the quarter of the way is 1 %
                 let ref_1 = r.ext - r.d * (r.ext / 25);
+                let refused = flight::refused(&p, r.d, r.ext, r.ts);
                 Some((
                     i,
                     After {
-                        a_in: o.filled && !flight::refused(&p, r.d, r.ext, r.ts),
+                        a_in: o.filled && !refused,
+                        filled: o.filled,
+                        refused,
                         a: o.fly,
+                        back: o.back,
+                        fast: o.fast,
                         b: flight::beyond(&p, r.d, r.ref_p, r.ext, r.ts, 1_000),
                         fixed: flight::outcome(&p, r.d, ref_1, r.ext, r.ts).fly,
                     },

@@ -28,6 +28,8 @@ pub struct Outcome {
     pub fly: bool,
     /// flew within 1 s of the fill
     pub fast: bool,
+    /// a quarter back came first (neither `fly` nor `back`: 60 s ran out)
+    pub back: bool,
 }
 
 /// `prints` sorted by time; `d` the stick's direction, `ext` our price.
@@ -43,14 +45,16 @@ pub fn outcome(prints: &[Print], d: i64, ref_p: i64, ext: i64, ts: i64) -> Outco
     let gone = std::iter::once(first)
         .chain(rest)
         .map(|x| (x.t, 4 * d * (x.p - ext)))
-        .find(|&(_, a)| a >= way || a <= -way)
-        .filter(|&(_, a)| a >= way);
+        .find(|&(_, a)| a >= way || a <= -way);
+    let back = gone.is_some_and(|(_, a)| a < way);
+    let gone = gone.filter(|&(_, a)| a >= way);
     let fly = gone.is_some();
     Outcome {
         fast: gone.is_some_and(|(t, _)| t <= first.t + 1_000),
         t_fill: Some(first.t),
         filled: first.t <= ts + 5_004,
         fly,
+        back,
     }
 }
 

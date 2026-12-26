@@ -83,6 +83,10 @@ pub enum Stage {
     EnterBlind,
     /// H-593: the reading
     EnterRead,
+    /// H-596: the borders, the power and the mechanism; no outcome
+    HoldBlind,
+    /// H-596: the reading
+    HoldRead,
 }
 
 #[derive(clap::Args)]
@@ -207,6 +211,13 @@ pub fn run(a: &Args) -> Result<()> {
             a.threads,
         ),
         Stage::ThinBorders => thin::run_borders(&a.out.join("thin-rows.tsv"), &a.out),
+        Stage::HoldBlind => thin::hold::run_blind(&a.out.join("thin-rows.tsv"), &a.out),
+        Stage::HoldRead => thin::hold::run_read(
+            &a.out.join("thin-rows.tsv"),
+            a.ticks.as_deref(),
+            &a.out,
+            a.threads,
+        ),
         Stage::ThinRead => thin::run_read(
             &a.out.join("thin-rows.tsv"),
             &a.out.join("thin-lots.tsv"),

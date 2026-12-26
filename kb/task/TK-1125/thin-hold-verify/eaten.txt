@@ -1,0 +1,39 @@
+## Did takers of the stick's own side trade in the span (the prices behind the extreme) before the stick? marked moments of the third of the way: n | thin by the ratio, of 100 | median span $ over usual
+| 60 s | none | under 1 min: 460, 33.5, 1.00 | 1 - 10 min: 3615, 29.5, 1.08 | 10 - 60 min: 2504, 21.4, 1.22 | over 60 min: 2497, 22.5, 1.25 |
+| 60 s | less than half the usual $ | under 1 min: 514, 60.9, 0.59 | 1 - 10 min: 207, 59.4, 0.59 | 10 - 60 min: 66, 56.1, 0.68 | over 60 min: 37, 48.6, 0.78 |
+| 60 s | half the usual and more | under 1 min: 1237, 51.3, 0.72 | 1 - 10 min: 536, 53.7, 0.69 | 10 - 60 min: 79, 49.4, 0.77 | over 60 min: 47, 48.9, 0.79 |
+| 10 min | none | under 1 min: 202, 26.2, 1.18 | 1 - 10 min: 1675, 19.5, 1.31 | 10 - 60 min: 1922, 16.5, 1.35 | over 60 min: 2176, 20.3, 1.32 |
+| 10 min | less than half the usual $ | under 1 min: 303, 55.4, 0.64 | 1 - 10 min: 217, 44.2, 0.81 | 10 - 60 min: 95, 46.3, 0.84 | over 60 min: 62, 41.9, 0.87 |
+| 10 min | half the usual and more | under 1 min: 1706, 51.6, 0.72 | 1 - 10 min: 2466, 42.7, 0.85 | 10 - 60 min: 632, 39.7, 0.87 | over 60 min: 343, 39.4, 0.85 |
+| 1 h | none | under 1 min: 141, 28.4, 1.32 | 1 - 10 min: 1045, 17.5, 1.40 | 10 - 60 min: 927, 11.7, 1.55 | over 60 min: 1725, 18.8, 1.38 |
+| 1 h | less than half the usual $ | under 1 min: 220, 58.6, 0.59 | 1 - 10 min: 153, 41.2, 0.90 | 10 - 60 min: 82, 30.5, 1.01 | over 60 min: 57, 35.1, 1.16 |
+| 1 h | half the usual and more | under 1 min: 1850, 50.4, 0.73 | 1 - 10 min: 3160, 38.9, 0.90 | 10 - 60 min: 1640, 29.3, 1.07 | over 60 min: 799, 32.3, 0.95 |
+
+## Thin share, eaten (own-side takers >= half the usual $ in the span) over not traded at all, inside way third x step x time bin
+60 s: 1899, 51.8 / 9076, 25.5: 1.67 [1.51 .. 1.83]
+10 min: 5147, 45.1 / 5975, 19.1: 2.17 [1.98 .. 2.36]
+1 h: 7449, 38.9 / 3838, 17.1: 2.05 [1.86 .. 2.27]
+
+## The previous stick within 10 min: which side, and did it go deeper than this extreme (same side: it ate this span)
+| under 1 min | same side, deeper | 10 |
+| under 1 min | same side, not as deep | 27 |
+| under 1 min | other side, began beyond this extreme | 1305 | thin 55.3 | span over usual 0.67 | fills: ratio 424, 39.6 / 261, 22.6: 1.75 [1.37 .. 2.31] |
+| under 1 min | other side, began before it | 869 | thin 41.7 | span over usual 0.87 | fills: ratio 166, 39.8 / 176, 31.2: 1.27 [0.92 .. 1.74] |
+| 1 - 10 min | same side, deeper | 563 | thin 47.4 | span over usual 0.77 | fills: ratio 108, 37.0 / 103, 34.0: 1.09 [0.77 .. 1.58] |
+| 1 - 10 min | same side, not as deep | 1942 | thin 28.0 | span over usual 1.14 | fills: ratio 232, 37.9 / 571, 27.0: 1.41 [1.13 .. 1.73] |
+| 1 - 10 min | other side, began beyond this extreme | 671 | thin 50.2 | span over usual 0.74 | fills: ratio 138, 37.0 / 123, 25.2: 1.47 [0.96 .. 2.22] |
+| 1 - 10 min | other side, began before it | 1182 | thin 27.8 | span over usual 1.11 | fills: ratio 138, 36.2 / 334, 31.1: 1.16 [0.85 .. 1.56] |
+| 10 - 60 min | same side, deeper | 474 | thin 29.7 | span over usual 1.06 | fills: ratio 46, 39.1 / 113, 31.0: 1.26 [0.73 .. 2.00] |
+| 10 - 60 min | same side, not as deep | 1013 | thin 17.9 | span over usual 1.35 | fills: ratio 59, 25.4 / 324, 25.0: 1.02 [0.56 .. 1.56] |
+| 10 - 60 min | other side, began beyond this extreme | 397 | thin 34.8 | span over usual 0.95 | fills: ratio 39, 35.9 / 98, 34.7: 1.03 [0.60 .. 1.80] |
+| 10 - 60 min | other side, began before it | 765 | thin 20.0 | span over usual 1.28 | fills: ratio 54, 35.2 / 231, 28.6: 1.23 [0.77 .. 1.78] |
+| over 60 min | same side, deeper | 504 | thin 25.4 | span over usual 1.09 | fills: ratio 33, 45.5 / 118, 34.7: 1.31 [0.80 .. 1.98] |
+| over 60 min | same side, not as deep | 884 | thin 17.4 | span over usual 1.40 | fills: ratio 52, 32.7 / 272, 31.6: 1.03 [0.63 .. 1.50] |
+| over 60 min | other side, began beyond this extreme | 445 | thin 36.6 | span over usual 0.95 | fills: ratio 49, 30.6 / 84, 29.8: 1.03 [0.55 .. 1.82] |
+| over 60 min | other side, began before it | 748 | thin 21.1 | span over usual 1.32 | fills: ratio 48, 25.0 / 206, 25.7: 0.97 [0.52 .. 1.57] |
+
+## The first second where the span was / was not traded by own-side takers in the 10 min (hour) before: thin over the rest
+ratio, 10 min: not traded 414, 36.2 / 1858, 28.1: 1.29 [1.10 .. 1.49] | traded 1179, 37.4 / 1170, 29.2: 1.28 [1.13 .. 1.44]
+ratio, 1 h: not traded 247, 34.0 / 1276, 26.4: 1.29 [1.03 .. 1.56] | traded 1346, 37.7 / 1752, 30.1: 1.25 [1.12 .. 1.38]
+plain $, 10 min: not traded 646, 36.4 / 1626, 26.9: 1.35 [1.17 .. 1.54] | traded 1399, 36.3 / 950, 28.9: 1.25 [1.13 .. 1.41]
+plain $, 1 h: not traded 384, 32.8 / 1139, 25.9: 1.27 [1.06 .. 1.49] | traded 1661, 37.1 / 1437, 29.1: 1.28 [1.16 .. 1.41]
