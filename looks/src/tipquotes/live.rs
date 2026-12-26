@@ -44,6 +44,12 @@ pub fn fill_and_dead(o: &Order, prints: &[Print]) -> (Option<i64>, bool, bool) {
     let Some(tf) = fill else {
         return (None, false, false);
     };
+    let (dead100, dead1s) = dead_after(o, prints, tf);
+    (fill, dead100, dead1s)
+}
+
+/// Whether the price went through the stop within 0.1 s and 1 s of the fill at `tf`.
+pub fn dead_after(o: &Order, prints: &[Print], tf: i64) -> (bool, bool) {
     let stop = level(o);
     let dead = prints
         .iter()
@@ -51,7 +57,7 @@ pub fn fill_and_dead(o: &Order, prints: &[Print]) -> (Option<i64>, bool, bool) {
         .take_while(|x| x.t <= tf + 1_000)
         .find(|x| f64_from_i64(o.d) * (f64_from_i64(x.p) - stop) >= 0.0)
         .map(|x| x.t - tf);
-    (fill, dead.is_some_and(|d| d <= 100), dead.is_some())
+    (dead.is_some_and(|d| d <= 100), dead.is_some())
 }
 
 pub fn orders(path: &Path, keep: impl Fn(i64) -> bool) -> Result<Vec<Order>> {
