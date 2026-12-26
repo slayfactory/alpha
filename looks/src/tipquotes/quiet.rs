@@ -474,34 +474,234 @@ fn by_coin(sticks: &[Stick]) -> Vec<(String, Vec<Stick>)> {
     out.into_iter().collect()
 }
 
-/// Every coin of the sticks on `threads`, the results in a fixed order.
-fn gather(ticks: &Path, sticks: &[Stick], pass: Pass, threads: usize) -> Result<Got> {
-    let jobs = by_coin(sticks);
+/// One lot as the seven cells of a row.
+fn put_lot(t: &mut String, l: Option<Lot>) -> Result<()> {
+    let l = l.unwrap_or(Lot {
+        t_in: 0,
+        t_out: 0,
+        usd: f64::NAN,
+        pnl: f64::NAN,
+        way: f64::NAN,
+        cost: f64::NAN,
+        fee: f64::NAN,
+    });
+    write!(
+        t,
+        "\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+        l.t_in, l.t_out, l.usd, l.pnl, l.way, l.cost, l.fee
+    )?;
+    Ok(())
+}
+
+/// The rows of one coin and its mark line `=`, which says that the coin is whole.
+fn coin_block(coin: &str, got: &Got) -> Result<String> {
+    let mut t = String::new();
+    for (m, path, money) in &got.moms {
+        let p = path.map_or([f64::NAN; 4], |p| [p.mid, p.print, p.done, p.spread]);
+        write!(
+            t,
+            "m\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            m.coin,
+            m.day,
+            m.d,
+            m.ts,
+            m.ref_p,
+            m.ext,
+            m.step,
+            m.dayvol,
+            u8::from(m.new_coin),
+            money.no_turn,
+            p[0],
+            p[1],
+            p[2],
+            p[3]
+        )?;
+        for l in money.lots.iter().chain(money.grids.iter()) {
+            put_lot(&mut t, *l)?;
+        }
+        t.push('\n');
+    }
+    writeln!(
+        t,
+        "=\t{coin}\t{}\t{}\t{}",
+        got.sticks, got.no_day_before, got.late
+    )?;
+    Ok(t)
+}
+
+fn lot_of(c: &[&str]) -> Result<Option<Lot>> {
+    let [t_in, t_out, usd, pnl, way, cost, fee] = c else {
+        anyhow::bail!("a lot of {} cells", c.len());
+    };
+    let pnl: f64 = pnl.parse()?;
+    Ok(if pnl.is_nan() {
+        None
+    } else {
+        Some(Lot {
+            t_in: t_in.parse()?,
+            t_out: t_out.parse()?,
+            usd: usd.parse()?,
+            pnl,
+            way: way.parse()?,
+            cost: cost.parse()?,
+            fee: fee.parse()?,
+        })
+    })
+}
+
+type Moment10 = (Mom, Option<Path10>, Money);
+
+fn row_of(line: &str) -> Result<Moment10> {
+    let c: Vec<&str> = line.split('\t').collect();
+    let (head, lots) = c.split_at_checked(15).context("a short row")?;
+    let [_, coin, day, d, ts, ref_p, ext, step, dayvol, new_coin, no_turn, mid, print, done, spread] =
+        head
+    else {
+        anyhow::bail!("a short row");
+    };
+    let m = Mom {
+        coin: (*coin).to_string(),
+        day: day.parse()?,
+        d: d.parse()?,
+        ts: ts.parse()?,
+        ref_p: ref_p.parse()?,
+        ext: ext.parse()?,
+        step: step.parse()?,
+        dayvol: dayvol.parse()?,
+        new_coin: *new_coin == "1",
+        p: 0,
+        kind3: true,
+        first: false,
+    };
+    let mid: f64 = mid.parse()?;
+    let path = if mid.is_nan() {
+        None
+    } else {
+        Some(Path10 {
+            mid,
+            print: print.parse()?,
+            done: done.parse()?,
+            spread: spread.parse()?,
+        })
+    };
+    let mut money = Money {
+        no_turn: no_turn.parse()?,
+        ..Money::default()
+    };
+    anyhow::ensure!(lots.len() == 7 * 13, "a row of {} lot cells", lots.len());
+    let slots = money.lots.iter_mut().chain(money.grids.iter_mut());
+    for (slot, cells) in slots.zip(lots.chunks(7)) {
+        *slot = lot_of(cells)?;
+    }
+    Ok((m, path, money))
+}
+
+/// The whole coins of a rows file left by a pass that died: their rows, counts and names. A torn or unmarked coin is read again.
+fn kept(path: &Path) -> Result<(Got, BTreeSet<String>, String)> {
+    let mut got = Got::default();
+    let mut done = BTreeSet::new();
+    let mut text = String::new();
+    if !path.exists() {
+        return Ok((got, done, text));
+    }
+    let old = std::fs::read_to_string(path)?;
+    let mut block: Vec<&str> = Vec::new();
+    for line in old.split_inclusive('\n') {
+        if !line.ends_with('\n') {
+            break;
+        }
+        let Some(mark) = line.strip_prefix("=\t") else {
+            block.push(line);
+            continue;
+        };
+        let c: Vec<&str> = mark.trim_end().split('\t').collect();
+        let [coin, sticks, no_day, late] = c.as_slice() else {
+            anyhow::bail!("a mark of {} cells", c.len());
+        };
+        for row in &block {
+            got.moms.push(row_of(row.trim_end_matches('\n'))?);
+            text.push_str(row);
+        }
+        block.clear();
+        text.push_str(line);
+        got.sticks += sticks.parse::<usize>()?;
+        got.no_day_before += no_day.parse::<usize>()?;
+        got.late += late.parse::<usize>()?;
+        done.insert((*coin).to_string());
+    }
+    Ok((got, done, text))
+}
+
+/// `work` on every item on `threads`; a failure of any stops the run.
+fn on_threads<T: Sync>(
+    items: &[T],
+    threads: usize,
+    work: impl Fn(&T) -> Result<()> + Sync,
+) -> Result<()> {
     let next = std::sync::atomic::AtomicUsize::new(0);
-    let all = std::sync::Mutex::new((Got::default(), Vec::<String>::new()));
+    let failed = std::sync::Mutex::new(Vec::<String>::new());
     std::thread::scope(|sc| {
         for _ in 0..threads.max(1) {
             sc.spawn(|| loop {
                 let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                let Some((coin, mine)) = jobs.get(i) else {
+                let Some(item) = items.get(i) else {
                     break;
                 };
-                let mut got = Got::default();
-                let done = coin_pass(ticks, coin, mine, pass, &mut got);
-                if let Ok(mut all) = all.lock() {
-                    if let Err(e) = done {
-                        all.1.push(format!("{coin}: {e:#}"));
+                if let Err(e) = work(item) {
+                    if let Ok(mut f) = failed.lock() {
+                        f.push(format!("{e:#}"));
                     }
-                    all.0.moms.append(&mut got.moms);
-                    all.0.sticks += got.sticks;
-                    all.0.no_day_before += got.no_day_before;
-                    all.0.late += got.late;
                 }
             });
         }
     });
-    let (mut got, failed) = all.into_inner().ok().context("a thread died")?;
-    anyhow::ensure!(failed.is_empty(), "coins failed: {}", failed.join("; "));
+    let failed = failed.into_inner().ok().context("a thread died")?;
+    anyhow::ensure!(failed.is_empty(), "failed: {}", failed.join("; "));
+    Ok(())
+}
+
+/// Every coin of the sticks, in a fixed order. `rows`: each coin's rows are written there as it finishes, and the coins already
+/// there are not read again.
+fn gather(
+    ticks: &Path,
+    sticks: &[Stick],
+    pass: Pass,
+    threads: usize,
+    rows: Option<&Path>,
+) -> Result<Got> {
+    let (mut got, done, text) = match rows {
+        Some(p) => kept(p)?,
+        None => (Got::default(), BTreeSet::new(), String::new()),
+    };
+    let file = match rows {
+        Some(p) => {
+            std::fs::write(p, text)?;
+            Some(std::fs::OpenOptions::new().append(true).open(p)?)
+        }
+        None => None,
+    };
+    let mut jobs = by_coin(sticks);
+    jobs.retain(|(coin, _)| !done.contains(coin));
+    let all = std::sync::Mutex::new((Got::default(), file));
+    on_threads(&jobs, threads, |(coin, mine)| {
+        let mut one = Got::default();
+        coin_pass(ticks, coin, mine, pass, &mut one).with_context(|| coin.clone())?;
+        let block = coin_block(coin, &one)?;
+        let mut all = all.lock().ok().context("a thread died")?;
+        if let Some(f) = all.1.as_mut() {
+            std::io::Write::write_all(f, block.as_bytes())?;
+        }
+        all.0.moms.append(&mut one.moms);
+        all.0.sticks += one.sticks;
+        all.0.no_day_before += one.no_day_before;
+        all.0.late += one.late;
+        Ok(())
+    })?;
+    let (mut new, _) = all.into_inner().ok().context("a thread died")?;
+    got.moms.append(&mut new.moms);
+    got.sticks += new.sticks;
+    got.no_day_before += new.no_day_before;
+    got.late += new.late;
     got.moms
         .sort_by(|a, b| (a.0.ts, &a.0.coin, a.0.d).cmp(&(b.0.ts, &b.0.coin, b.0.d)));
     got.moms
@@ -880,31 +1080,51 @@ fn live_orders(path: &Path) -> Result<Vec<Live>> {
     Ok(out)
 }
 
-/// Per live order: whether the coin was quiet, and the $ this file's replay of live's exit gets on it.
-fn live_beside(ticks: &Path, orders: &[Live]) -> Result<Vec<(bool, Option<f64>)>> {
-    let mut tapes: HashMap<&str, CoinTape> = HashMap::new();
-    let mut out = Vec::with_capacity(orders.len());
-    for o in orders {
-        let tape = tapes
-            .entry(&o.coin)
-            .or_insert_with(|| CoinTape::with_last_day(ticks, &o.coin, DEC18));
-        let (vol, _) = tape.usd(o.t_send - DAY_MS, o.t_send, o.t_send - DAY_MS);
-        let t = Tape::load(tape, o.t_fill - LEAD, o.t_fill + TAIL);
-        let (_, off) = GRIDS.get(o.grid).copied().context("grid")?;
-        let i = t.view().fill_print(o.sd, o.t_fill, o.price);
-        let mine = i.and_then(|i| {
-            let e = Entry {
-                sd: o.sd,
-                i,
-                price: o.price,
-                stop: o.price * (1.0 - o.sd * o.stop),
-                usd: o.usd,
-            };
-            by_colour(&t, &e, stop_of(&t, &e), off).map(|x| x.0.pnl)
-        });
-        out.push((vol < BORDER, mine));
+/// Whether the coin was quiet at one live order, and the $ this file's replay of live's exit gets on it.
+fn beside_one(tape: &mut CoinTape, o: &Live) -> Result<(bool, Option<f64>)> {
+    let (vol, _) = tape.usd(o.t_send - DAY_MS, o.t_send, o.t_send - DAY_MS);
+    let t = Tape::load(tape, o.t_fill - LEAD, o.t_fill + TAIL);
+    let (_, off) = GRIDS.get(o.grid).copied().context("grid")?;
+    let i = t.view().fill_print(o.sd, o.t_fill, o.price);
+    let mine = i.and_then(|i| {
+        let e = Entry {
+            sd: o.sd,
+            i,
+            price: o.price,
+            stop: o.price * (1.0 - o.sd * o.stop),
+            usd: o.usd,
+        };
+        by_colour(&t, &e, stop_of(&t, &e), off).map(|x| x.0.pnl)
+    });
+    Ok((vol < BORDER, mine))
+}
+
+/// `beside_one` of every live order, in the orders' order. A coin's tape lives only while its orders are read.
+fn live_beside(ticks: &Path, orders: &[Live], threads: usize) -> Result<Vec<(bool, Option<f64>)>> {
+    let mut jobs: BTreeMap<&str, Vec<(usize, &Live)>> = BTreeMap::new();
+    for (i, o) in orders.iter().enumerate() {
+        jobs.entry(&o.coin).or_default().push((i, o));
     }
-    Ok(out)
+    for v in jobs.values_mut() {
+        v.sort_by_key(|x| x.1.t_send);
+    }
+    let jobs: Vec<(&str, Vec<(usize, &Live)>)> = jobs.into_iter().collect();
+    let out = std::sync::Mutex::new(vec![(false, None); orders.len()]);
+    on_threads(&jobs, threads, |(coin, mine)| {
+        let mut tape = CoinTape::with_last_day(ticks, coin, DEC18);
+        let mut got = Vec::with_capacity(mine.len());
+        for &(i, o) in mine {
+            got.push((i, beside_one(&mut tape, o)?));
+        }
+        let mut out = out.lock().ok().context("a thread died")?;
+        for (i, x) in got {
+            if let Some(slot) = out.get_mut(i) {
+                *slot = x;
+            }
+        }
+        Ok(())
+    })?;
+    out.into_inner().ok().context("a thread died")
 }
 
 /// Which of live's lots and which of ours go on a deposit: live's (quiet rises kept), ours (fine step only).
@@ -1082,48 +1302,7 @@ fn cuts_of(rows: &[Row]) -> Cuts {
     }
 }
 
-fn dump(rows: &[Row]) -> Result<String> {
-    let mut t = String::from("coin\tday\td\tts\tway\tstep\tdayvol\tway10\tprint10\tdone\tspread");
-    for v in 0..VARIANTS.len() {
-        write!(t, "\tr{v}\tway{v}\tcost{v}\tfee{v}")?;
-    }
-    t.push('\n');
-    for (m, p, x) in rows {
-        let p = p.map_or([f64::NAN; 4], |p| [p.mid, p.print, p.done, p.spread]);
-        write!(
-            t,
-            "{}\t{}\t{}\t{}\t{:.5}\t{}\t{:.0}\t{:.2}\t{:.2}\t{:.2}\t{:.2}",
-            m.coin,
-            m.day,
-            m.d,
-            m.ts,
-            m.way(),
-            m.step,
-            m.dayvol,
-            p[0],
-            p[1],
-            p[2],
-            p[3]
-        )?;
-        for l in x.lots {
-            match l {
-                Some(l) => write!(
-                    t,
-                    "\t{:.4}\t{:.4}\t{:.4}\t{:.4}",
-                    l.pnl / RISK,
-                    l.way / RISK,
-                    l.cost / RISK,
-                    l.fee / RISK
-                )?,
-                None => t.push_str("\t\t\t\t"),
-            }
-        }
-        t.push('\n');
-    }
-    Ok(t)
-}
-
-fn read_tables(got: &Got, ticks: &Path, orders: &Path) -> Result<String> {
+fn read_tables(got: &Got, ticks: &Path, orders: &Path, threads: usize) -> Result<String> {
     let rows: Vec<Row> = got.moms.iter().map(|(m, p, x)| (m, *p, *x)).collect();
     let cuts = cuts_of(&rows);
     let mut read = 0;
@@ -1139,7 +1318,7 @@ fn read_tables(got: &Got, ticks: &Path, orders: &Path) -> Result<String> {
     bar_one(&mut t, &rows, &cuts, &mut read)?;
     bar_two(&mut t, &rows, &cuts, &mut read)?;
     let orders = live_orders(orders)?;
-    let beside = live_beside(ticks, &orders)?;
+    let beside = live_beside(ticks, &orders, threads)?;
     deposit(&mut t, &rows, &orders, &beside)?;
     // the attack: what the start already holds, and the weight of one coin-day
     writeln!(t, "\n## Attack\n\n| quiet coins | the mid at the start over the extreme, bps | spread at the start, bps | largest coin-day, of 100 moments |\n|---|---|---|---|")?;
@@ -1178,16 +1357,15 @@ pub fn run(
         "a day outside 1 October - 18 December without 1 - 10 November"
     );
     let ticks: PathBuf = ticks.map_or_else(|| ROOT.into(), Path::to_path_buf);
-    let got = gather(&ticks, sticks, pass, threads)?;
     if pass == Pass::Blind {
+        let got = gather(&ticks, sticks, pass, threads, None)?;
         std::fs::write(out.join("quiet-blind.md"), blind(&got)?)?;
     } else {
+        let got = gather(&ticks, sticks, pass, threads, Some(&out.join("quiet.tsv")))?;
         std::fs::write(
             out.join("quiet-read.md"),
-            read_tables(&got, &ticks, orders)?,
+            read_tables(&got, &ticks, orders, threads)?,
         )?;
-        let rows: Vec<Row> = got.moms.iter().map(|(m, p, x)| (m, *p, *x)).collect();
-        std::fs::write(out.join("quiet.tsv"), dump(&rows)?)?;
     }
     Ok(())
 }
@@ -1322,4 +1500,104 @@ pub fn same(
     }
     std::fs::write(out.join("quiet-same.md"), t)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tape(rows: &[(i64, f64, bool)]) -> Tape {
+        Tape {
+            t: rows.iter().map(|r| r.0).collect(),
+            p: rows.iter().map(|r| r.1).collect(),
+            bm: rows.iter().map(|r| r.2).collect(),
+            prints: Vec::new(),
+        }
+    }
+
+    const LONG: Entry = Entry {
+        sd: 1.0,
+        i: 0,
+        price: 100.0,
+        stop: 99.0,
+        usd: 100.0,
+    };
+
+    #[test]
+    fn a_limit_exit_fills_only_through_its_price_and_else_goes_to_market() {
+        // bought at 100; at 10 s the ask is 101: a print at 101 leaves the order, one through it fills it
+        let through = tape(&[
+            (0, 99.9, true),
+            (9_000, 101.0, false),
+            (9_500, 100.8, true),
+            (11_000, 101.0, false),
+            (12_000, 101.5, false),
+        ]);
+        let got = by_limit(&through, &LONG, None, 10_000).unwrap_or_default();
+        assert_eq!(got.t_out, 12_000);
+        assert!((got.pnl - (got.way - got.cost - got.fee)).abs() < 1e-9);
+        assert!((got.fee - (MAKER * 100.0 + MAKER * 101.0)).abs() < 1e-9);
+        // nothing through within 10 s: the market at 20 s takes the first sale after the flight
+        let not = tape(&[
+            (0, 99.9, true),
+            (9_000, 101.0, false),
+            (9_500, 100.8, true),
+            (11_000, 101.0, false),
+            (21_000, 100.5, true),
+        ]);
+        let got = by_limit(&not, &LONG, None, 10_000).unwrap_or_default();
+        assert_eq!(got.t_out, 21_000);
+        assert!((got.fee - (MAKER * 100.0 + TAKER * 100.5)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn rows_come_back_whole_and_a_coin_without_its_mark_is_read_again() {
+        let mom = Mom {
+            coin: "AUSDT".into(),
+            day: OCT1,
+            d: -1,
+            ts: 5,
+            ref_p: 200,
+            ext: 190,
+            step: 0.1 + 0.2,
+            dayvol: 1.0 / 3.0,
+            new_coin: true,
+            p: 0,
+            kind3: true,
+            first: false,
+        };
+        let mut money = Money::default();
+        let [first, ..] = &mut money.lots;
+        *first = Some(Lot {
+            t_in: 7,
+            t_out: 9,
+            usd: 100.0,
+            pnl: -0.1,
+            way: 0.2,
+            cost: 0.25,
+            fee: 0.05,
+        });
+        let got = Got {
+            moms: vec![(mom, None, money)],
+            sticks: 3,
+            no_day_before: 1,
+            late: 0,
+        };
+        let block = coin_block("AUSDT", &got).unwrap_or_default();
+        let path = std::env::temp_dir().join(format!("tk1125-quiet-{}.tsv", std::process::id()));
+        let torn = format!("{block}m\tBUSDT\t1");
+        assert!(std::fs::write(&path, torn).is_ok());
+        let back = kept(&path);
+        let _ = std::fs::remove_file(&path);
+        assert!(back.is_ok_and(|(g, done, text)| {
+            done.len() == 1
+                && text == block
+                && g.sticks == 3
+                && g.moms.first().is_some_and(|(m, p, x)| {
+                    p.is_none()
+                        && m.step.to_bits() == (0.1_f64 + 0.2).to_bits()
+                        && x.lots.iter().flatten().count() == 1
+                })
+        }));
+    }
 }
