@@ -6,6 +6,7 @@ use std::io::{BufWriter, Read, Write};
 use std::path::Path;
 
 use alpha::wickentry::book::tsv;
+use alpha::wickwalk::num::i64_from_f64;
 use alpha::wickwalk::tape::CoinTape;
 use anyhow::{ensure, Context, Result};
 
@@ -38,8 +39,15 @@ pub fn date_of(day: i64) -> Result<String> {
         .to_string())
 }
 
-/// A decimal string as price x1e8, exactly.
+/// A decimal string as price x1e8, exactly. Tardis writes the smallest prices as `2e-7`.
 pub fn e8(s: &str) -> Option<i64> {
+    if s.contains('e') {
+        return s
+            .parse::<f64>()
+            .ok()
+            .filter(|x| x.is_finite())
+            .map(|x| i64_from_f64((x * 1e8).round()));
+    }
     let (int, frac) = s.split_once('.').unwrap_or((s, ""));
     let mut v = int.parse::<i64>().ok()?.checked_mul(100_000_000)?;
     let mut scale = 10_000_000_i64;

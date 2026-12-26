@@ -329,3 +329,9 @@ fn the_span_runs_from_the_extreme_to_the_stop() {
     assert!(over(1.0, 0.0).is_infinite());
     assert!(over(0.0, 0.0).is_nan());
 }
+
+#[test]
+fn a_price_in_scientific_notation_is_read() {
+    assert_eq!(super::data::e8("2e-7"), Some(20));
+    assert_eq!(super::data::e8("0.00146"), Some(146_000));
+}
