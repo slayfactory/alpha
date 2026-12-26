@@ -22,6 +22,9 @@ after the fill), so together they should cut the fall more than any one of them,
 | S, size | on size | size × min(1, $ behind the extreme / border). $ behind = the book's $ between the extreme and our stop, in the last book stamped before the send. Border 50 067 $ short, 35 425 $ long. A lot with no book, or with the stop past 10 % of the best price, keeps its size; counted |
 | T, take | after the fill | a reduce-only limit for half of the lot at 2.5 % our way (rounded away from the entry to a whole price step), sent at the news of the fill (fill + 4 ms), 4 ms of flight (stands at fill + 8 ms). Filled only by a taker's print a full price step beyond it, no more than the printed $. The rest leaves by the stop or the MACD colour as stored. Walked together: the take can fill on any print before the rest's exit fill (`t < t_out`), the exit's flight included |
 
+L, added 27.12 (the verifier): the second is counted from the blow's print, not from the send: an expired order stood 894 ms on the
+book on average (21 - 1 000).
+
 **Money.** 5 $ of risk a lot (the engine's size), at most 500 $ standing, granted in the order of the fills inside a grid; a taken
 half frees its $ at the take. Fees 0.014 % maker (entry, take), 0.035 % taker (exit). Exit price = our own side's, as stored.
 No minimum order size; lots under 5 $ after S are counted.
@@ -54,16 +57,25 @@ Code: `alpha-look risk-set` (`looks/src/riskset/`), data and lots on srv `/data/
 `risk-set/counts.tsv`. Glue: `tools/p42/tk1125/risk-set/data.sh`. No engine turn: stored lots, walks and books.
 
 **LST (all three) against the base, fine step:** $ 905 against 949; largest fall 32 against 52 $; sum of the minuses -441
-against -1 002 $; worst lot -17.4 both; live made smaller to a 32 $ fall gives 579 $. Every contract: 1 262 against 1 259 $,
-fall 80 against 143 $, minuses -1 401 against -3 081 $, live at that fall 699 $. The paired difference to the base spans zero
-in both (-169 / +85 and -218 / +221).
+against -1 002 $; worst lot -17.4 both; live made smaller to a 32 $ fall gives 579 $ [+245 .. +643] over it in 3-day blocks;
+the fall is 0.50 of live's [0.35 .. 0.63], smaller in every draw; every contract 0.59 [0.35 .. 0.79] (the critic's draws).
+Live made smaller to the same fall has minuses of -611 $: LS (-603) is level with it, LST (-441) is 28 % under. Pluses over
+minuses 1.95 (live) / 2.52 (LS) / 3.05 (LST). Every contract: 1 262 against 1 259 $, fall 80 against 143 $, minuses -1 401
+against -3 081 $, live at that fall 699 $. The income is not told apart from live's (-169 .. +85, -218 .. +221): that it is kept
+is not shown.
+«905 $ as planned; 888 / 878 $ when the take's arrival ms or the time from the stop's order on pays nothing; the fall stays 32 $».
 
 **The thesis against the pairs.** On the fall LST is below every single lever in both steps (fine 32 against 42 / 50 / 42,
 every contract 80 against 98 / 99 / 128). It is not below every pair: LS has the same 32 $ on the fine step and 68 $ against
-LST's 80 on every contract. T on top of LS lowers the minuses (fine -603 -> -441) and raises the share of won lots.
+LST's 80 on every contract. The 80 against 68 on every contract is the money rule: with the half's $ held to the last exit all
+three have 1 239 $ at a fall of 66 $. T on top of LS lowers the minuses (fine -603 -> -441) and raises the share of won lots,
+at the cost of the mean win: 1.77 -> 1.40 R, win over loss 1.63 -> 1.41, lots over 10 $ 66 -> 41, the best lot 50 -> 30 $; the
+mean R of a lot stays. It takes nothing off the largest fall, but the five deepest go 26 -> 21 $.
 
 **Long and short move apart.** Fine step, LST against base: long 392 against 522 $ (-130 [-232 / -33]), short 514 against
-427 $ (+87 [-10 / +187]). Every contract: long -202 [-371 / -36], short +204 [+57 / +358].
+427 $ (+87 [-10 / +187]). Every contract: long -202 [-371 / -36], short +204 [+57 / +358]. The long loss is October alone
+(-129 / -1 / 0 by month); at an equal fall the longs earn more than live's (392 against 288 $). A set on shorts alone would be
+a choice after the look.
 
 **Without 22 - 24 October:** fine step LST 813 $ at a fall of 21 (live at that fall 435); L alone no longer cuts the fine-step
 fall there (42 against the base's 41).
@@ -78,6 +90,8 @@ fall there (42 against the base's 41).
 | T, fine step | 906 $, minuses -823 (live on its lots 949 / -1 002) | 950 $, minuses -814 as joined | explained below |
 | S, all (on its page's lots) | every 1 361 $ / 151; fine 1 048 $ / 42 | 1 361 / 151; 1 048 / 42 | equal |
 | S, the rule | fall 151 -> 102 and 42 -> 40; 1 401 and 1 083 $ | fall 102.2 and 39.7; 1 384 and 1 077 $ | falls equal; $ explained below |
+
+`data.sh` prints DIFFER for cell 3404: only the best and worst move columns, no fill, exit or $.
 
 - **T.** Two differences. (1) The frozen money rule frees a taken half's $ at the take, so under the 500 $ limit 3.75 lots a
   grid more are granted than in live's own set, worth +22.7 $. (2) The take and the stop / colour exit are walked together
@@ -175,6 +189,8 @@ same days, 3-day blocks, 5 / 50 / 95 %. «Worst 7 days» 0 = no 7 days in a row 
 
 ### (d) 2x size, no reinvesting (the same lots, sizes doubled, 1 000 $ may stand)
 
+The stored result is doubled, the exit is not walked again for twice the size; the worst lot is then -35 $, 7 % of the deposit.
+
 | row | fine: fall of 500 $ by closed trades | fine: deepest open mark under the closed high | every: closed | every: open mark |
 |---|---|---|---|---|
 | base | 21.0 % | 106 $ (21.1 %) | 57.3 % | 286 $ (57.3 %) |
@@ -236,15 +252,114 @@ reinvested 2x 9 058 $. `index.html` is byte-equal; 73 474 files of the other boo
 `data/book`. Scripts: `tools/p42/tk1125/risk-set/site.sh`, `tools/p42/tk1125/macd_site/next.html`.
 The switch of `index.html` to `next.html` is not done: it waits for the verifier.
 
+**Without the take (27.12).** The same page, the same choice «Меньше риска»: a setting «тейк на половину: есть / нет» beside
+«Реинвест» and «Плечо» (shown on this book only). «нет» reads `data/runs/wk-risk-ls` (life + size, the same lots and dates,
+`site.sh lots|export|install ls`); the run list keeps one entry. Countings, each equal to its reader's row: fixed 1x 928 $, fixed 2x
+1 769 $, reinvested 1x 2 366 $, reinvested 2x 9 303 $. «есть» stays the default, «Мелкий шаг» stays the first book. 73 767 files of
+the other books and `index.html` are byte-equal; no new tick file. The served `next.html` before this is kept as
+`next.html.pre-risk2`. One headless look: the setting switches the tables, no page error.
+
 ## What is not checked
 
+- 47 of the 179 takes a grid fill in the ms the sell arrives; if such a lot gets no take at all, LST is 865 $, minuses -513 (the critic); if a later print may still fill it, 888 / -447.
+  Past 4 ms of flight the take is counted in «The take on a late clock: results» below.
+
 - No verifier and no critic has read this page; nothing here is a verdict.
-- The joined walk (take and stop / colour exit on one path) is this code alone: its early-stop variant matches the take's page, the
-  common walk has no second count.
+- The joined walk has a second count (the verifier's), equal. It leans to the take: without the take's own arrival ms all three have
+  888 $, without the time from the stop's order on 878 $ (fine step); the fall stays 32 $.
 - The take fills on a print a full step beyond it, no queue ahead of it, no more than the printed $; a live queue is not modelled.
 - The life of 1 s is one engine turn a cell; its fall on the fine step is one evening (22 - 24 October): without it L does not cut
   the fall there.
 - The size borders were picked on these seen days (one of five rules tried, `behind.md`); the set of three was picked after each
-  lever was read alone on the same days. The rows on the seen days are not an estimate for new days.
+  lever was read alone on the same days. The rows on the seen days are not an estimate for new days. Picked on one half of the
+  blocks and read on the other, L + S gives 1.37 [0.88 .. 2.16] times live's income over fall, not 1.57. Expected on new days
+  (model): a fall of about 0.7 of live's, $ about 0.9.
 - 2x on the page's reinvested countings uses the base's matching $ (`fills-cap.tsv`) for the life's lots, by coin, side and ms.
 - 19 - 25 December: two fine-step trades. No new day after 25 December and none before 1 October was touched.
+
+## The take on a late clock (plan, written and pushed before its numbers, 27.12)
+
+Owner: «и еще попробуй сэмулировать задержку на сигнал уже сетевую. посмотреть как будет изменяться стратегия». Seen days,
+1.10 - 18.12, four grids. Descriptive: no verdict word.
+
+- **Runs:** one engine turn as `life-flight/run.sh` (same binary `reject/alpha-wickentry-nr`, `thin-window/ctx-db`): live (cell 1504)
+  and the 1 s life (`bl=1000`) at flights d = 5, 6, 8 ms (`bf` = `ml` = d), then `book stop-news` d / d (one clock), walk and
+  `book flight --lots` as `data.sh`. Gate: cell 1504 at 4 ms in the same turn equals the stored run on every grid.
+- **Reader:** `alpha-look risk-set --stage late --flight-ms d`: the order's send = its arrival less d (the size rule reads the last
+  book before it), the take is sent at the news of the fill and stands 2 d after the fill. Rows: live, LS, LST, and LST with the ms
+  in which the sell arrives dead (prints of that ms fill nothing). Money rule as above.
+- **Gates:** at d = 4 the eight rows come out equal to `risk-set/rows.tsv`; live and the 1 s life at 5, 6, 8 ms come out as on the
+  `life-flight.md` page (lots, $, fall), within 1 % or the difference explained.
+- **Read**, fine step and every contract: $, largest fall, mean of the five deepest falls (from one high of the closed $ to the next,
+  a fall not there is zero), minuses, pluses over minuses, win / loss, trades, live made smaller to the same fall, paired 3-day bands
+  of $ and of the fall (row less live).
+- **The rule, written before the numbers:** if at 8 ms LST's minuses are under LS's with no fewer $, the take stays in the set; if
+  not, the set for a slower line is LS. At 4 ms both stay as they are.
+
+## The take on a late clock: results (27.12, read after the plan above was pushed)
+
+**By the rule written before: the set for a slower line is LS.** At 8 ms, fine step, LST's minuses are under LS's (-476 against
+-532 $) but its $ are fewer (447 against 534), so the condition «no fewer $» fails; every contract the same way (647 against 756 $,
+-1 481 against -1 651). At 4 ms both stay.
+
+**The thesis.** The take loses its worth as the flight grows: LST less LS, fine step, -10 / -39 / -44 / -88 $ at 4 / 5 / 6 / 8 ms,
+and the minuses it takes off LS go 161 / 104 / 112 / 56 $. Life and size keep their share of the fall: LS's fall over live's is
+0.61 / 0.68 / 0.68 / 0.64 on the fine step and 0.47 / 0.52 / 0.53 / 0.56 on every contract. Live itself loses the income with the
+flight (949 -> 524 $ fine). LS's $ are told apart from live's at no flight. The fall's band is under zero at 4, 5 and 8 ms on the
+fine step (at 6 ms its 95 % is +1 $); on every contract it covers zero at 6 and 8 ms.
+
+**Gates.** The engine turn: cell 1504 at 4 ms equals the stored run on each of the four grids. The reader at d = 4 on the stored lots:
+the eight rows and the early-stop rows equal `risk-set/rows.tsv` and `rows-take-early.tsv`. Against `life-flight.md`, % of 500 $ /
+fall %, page then here: live fine 163/9.7, 130/10.7, 105/10.3 and 162.6/9.7, 130.1/10.7, 104.7/10.3 at 5 / 6 / 8 ms; live every
+contract 211/33.7, 173/38.0, 157/32.8 and 211.7/33.7, 173.2/38.0, 157.7/32.8. The 1 s life
+alone (`--stage read` at that flight, row L), same order: lots as the page's on all six rows (268 / 257 / 226 fine, 710.5 / 700.75 /
+643.75 against 710 / 701 / 644), falls within 1 %, $ within 1 % on every contract (181.9 / 167.8 / 146.9 against 183 / 169 / 148)
+and **1.4 - 1.6 % under on the fine step** (143.0 / 125.1 / 100.3 against 145 / 127 / 102). The gap is in $ per lot between the two
+readers (`book hold` there, `book flight --lots` here; at 4 ms the same row reads 884 against 890 $); it is not traced lot by lot,
+the page kept no lot list.
+
+Tables: `risk-set/late.tsv`; lots on srv `/data/tk1125/risk-set-late/d4 ... d8`; glue `tools/p42/tk1125/risk-set/late.sh`.
+
+**Fine step** (500 $; $ = mean of four grids)
+
+| ms | row | $ (%) | fall $ (%) | five deepest | minuses | plus / minus | win / loss | trades | live at this fall | $ to live, 5 / 50 / 95 % | fall to live $, 5 / 50 / 95 % |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4 | live | 949 (190) | 52.4 (10.5) | 39.6 | -1 002 | 1.95 | 1.53 | 406 | 949 | - | - |
+| 4 | LS | 915 (183) | 32.0 (6.4) | 26.3 | -603 | 2.52 | 1.63 | 288 | 579 | -34 [-146 / -35 / +83] | -20 [-49 / -27 / -11] |
+| 4 | LST | 905 (181) | 32.0 (6.4) | 20.7 | -441 | 3.05 | 1.41 | 288 | 579 | -43 [-169 / -43 / +85] | -20 [-56 / -29 / -16] |
+| 4 | LST, sell ms dead | 888 (178) | 32.0 (6.4) | 20.7 | -447 | 2.99 | 1.40 | 288 | 579 | -61 [-183 / -61 / +66] | -20 [-56 / -29 / -16] |
+| 5 | live | 813 (163) | 48.5 (9.7) | 37.5 | -974 | 1.83 | 1.50 | 393 | 813 | - | - |
+| 5 | LS | 743 (149) | 32.8 (6.6) | 28.6 | -571 | 2.30 | 1.56 | 270 | 550 | -70 [-190 / -71 / +50] | -16 [-31 / -16 / -2] |
+| 5 | LST | 704 (141) | 32.8 (6.6) | 25.4 | -467 | 2.51 | 1.38 | 270 | 550 | -110 [-251 / -107 / +31] | -16 [-31 / -18 / -9] |
+| 5 | LST, sell ms dead | 700 (140) | 32.8 (6.6) | 25.4 | -468 | 2.50 | 1.40 | 270 | 550 | -113 [-252 / -110 / +25] | -16 [-31 / -18 / -9] |
+| 6 | live | 650 (130) | 53.3 (10.7) | 43.2 | -1 022 | 1.64 | 1.53 | 384 | 650 | - | - |
+| 6 | LS | 653 (131) | 36.3 (7.3) | 30.9 | -591 | 2.11 | 1.65 | 260 | 443 | +3 [-113 / +3 / +122] | -17 [-45 / -22 / +1] |
+| 6 | LST | 610 (122) | 34.5 (6.9) | 27.9 | -479 | 2.27 | 1.47 | 260 | 420 | -41 [-174 / -36 / +87] | -19 [-50 / -25 / -7] |
+| 6 | LST, sell ms dead | 610 (122) | 34.5 (6.9) | 27.9 | -479 | 2.27 | 1.47 | 260 | 420 | -41 [-173 / -36 / +87] | -19 [-50 / -25 / -7] |
+| 8 | live | 524 (105) | 51.6 (10.3) | 43.0 | -1 004 | 1.52 | 1.47 | 362 | 524 | - | - |
+| 8 | LS | 534 (107) | 33.2 (6.6) | 26.1 | -532 | 2.00 | 1.62 | 228 | 337 | +11 [-107 / +9 / +135] | -18 [-63 / -30 / -7] |
+| 8 | LST | 447 (89) | 29.5 (5.9) | 25.2 | -476 | 1.94 | 1.36 | 228 | 299 | -77 [-201 / -76 / +54] | -22 [-64 / -30 / -4] |
+| 8 | LST, sell ms dead | 439 (88) | 29.5 (5.9) | 25.5 | -484 | 1.91 | 1.34 | 228 | 299 | -85 [-206 / -84 / +44] | -22 [-63 / -29 / -3] |
+
+**Every contract** (500 $; $ = mean of four grids)
+
+| ms | row | $ (%) | fall $ (%) | five deepest | minuses | plus / minus | win / loss | trades | live at this fall | $ to live, 5 / 50 / 95 % | fall to live $, 5 / 50 / 95 % |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4 | live | 1 259 (252) | 143.2 (28.6) | 82.4 | -3 081 | 1.41 | 1.48 | 1 142 | 1 259 | - | - |
+| 4 | LS | 1 213 (243) | 68.0 (13.6) | 54.2 | -1 720 | 1.71 | 1.73 | 810 | 598 | -46 [-259 / -39 / +152] | -75 [-97 / -42 / -15] |
+| 4 | LST | 1 262 (252) | 79.5 (15.9) | 47.4 | -1 401 | 1.90 | 1.34 | 828 | 699 | +2 [-218 / +3 / +221] | -64 [-104 / -47 / -23] |
+| 4 | LST, sell ms dead | 1 232 (246) | 79.5 (15.9) | 47.4 | -1 413 | 1.87 | 1.34 | 828 | 699 | -27 [-242 / -24 / +187] | -64 [-103 / -47 / -23] |
+| 5 | live | 1 058 (212) | 168.3 (33.7) | 100.2 | -3 070 | 1.34 | 1.44 | 1 118 | 1 058 | - | - |
+| 5 | LS | 993 (199) | 87.0 (17.4) | 57.9 | -1 672 | 1.59 | 1.66 | 775 | 547 | -65 [-305 / -59 / +157] | -81 [-119 / -56 / -24] |
+| 5 | LST | 975 (195) | 82.0 (16.4) | 49.6 | -1 425 | 1.68 | 1.29 | 794 | 516 | -83 [-349 / -78 / +171] | -86 [-133 / -70 / -38] |
+| 5 | LST, sell ms dead | 965 (193) | 82.4 (16.5) | 49.6 | -1 433 | 1.67 | 1.29 | 794 | 518 | -94 [-357 / -88 / +158] | -86 [-130 / -69 / -37] |
+| 6 | live | 866 (173) | 190.2 (38.0) | 115.2 | -3 207 | 1.27 | 1.41 | 1 110 | 866 | - | - |
+| 6 | LS | 927 (185) | 100.7 (20.1) | 80.0 | -1 747 | 1.53 | 1.63 | 764 | 459 | +61 [-158 / +66 / +275] | -89 [-115 / -39 / +25] |
+| 6 | LST | 850 (170) | 98.7 (19.7) | 72.9 | -1 539 | 1.55 | 1.23 | 784 | 449 | -16 [-247 / -11 / +227] | -92 [-138 / -51 / +17] |
+| 6 | LST, sell ms dead | 850 (170) | 98.7 (19.7) | 72.9 | -1 539 | 1.55 | 1.23 | 784 | 449 | -16 [-247 / -11 / +227] | -92 [-138 / -51 / +17] |
+| 8 | live | 789 (158) | 164.0 (32.8) | 97.1 | -3 109 | 1.25 | 1.41 | 1 071 | 789 | - | - |
+| 8 | LS | 756 (151) | 92.2 (18.4) | 64.7 | -1 651 | 1.46 | 1.61 | 710 | 444 | -33 [-289 / -27 / +208] | -72 [-108 / -34 / +35] |
+| 8 | LST | 647 (129) | 86.4 (17.3) | 61.6 | -1 481 | 1.44 | 1.20 | 721 | 415 | -142 [-394 / -136 / +100] | -78 [-110 / -36 / +36] |
+| 8 | LST, sell ms dead | 635 (127) | 86.4 (17.3) | 62.4 | -1 493 | 1.43 | 1.20 | 721 | 415 | -154 [-403 / -147 / +86] | -78 [-106 / -33 / +39] |
+
+Not checked: one engine turn a flight; the joined walk past 4 ms has no second count; no verifier or critic has read these rows.

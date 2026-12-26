@@ -140,12 +140,18 @@ pub(super) fn granted<'a>(mut all: Vec<Trade<'a>>) -> Vec<Trade<'a>> {
     out
 }
 
-struct Book<'a> {
+pub(super) struct Book<'a> {
     /// `[every contract, the fine step]`
-    sets: [Vec<Trade<'a>>; 2],
+    pub(super) sets: [Vec<Trade<'a>>; 2],
 }
 
-fn book<'a>(lots: &'a [Lot], ruled: bool, take: bool, lead: i64, without: bool) -> Book<'a> {
+pub(super) fn book<'a>(
+    lots: &'a [Lot],
+    ruled: bool,
+    take: bool,
+    lead: i64,
+    without: bool,
+) -> Book<'a> {
     let of = |fine: bool| {
         granted(
             lots.iter()
@@ -160,13 +166,13 @@ fn book<'a>(lots: &'a [Lot], ruled: bool, take: bool, lead: i64, without: bool) 
     }
 }
 
-struct Span {
-    first: i64,
-    days: usize,
+pub(super) struct Span {
+    pub(super) first: i64,
+    pub(super) days: usize,
 }
 
 impl Span {
-    fn day(&self, t: i64) -> usize {
+    pub(super) fn day(&self, t: i64) -> usize {
         usize::try_from(study_day(t) - self.first)
             .unwrap_or(0)
             .min(self.days - 1)
@@ -174,15 +180,15 @@ impl Span {
 }
 
 #[derive(Default)]
-struct Sums {
-    usd: f64,
+pub(super) struct Sums {
+    pub(super) usd: f64,
     fall: f64,
-    trades: f64,
+    pub(super) trades: f64,
     won: f64,
-    win_loss: f64,
+    pub(super) win_loss: f64,
     sharpe: f64,
-    minus: f64,
-    worst: f64,
+    pub(super) minus: f64,
+    pub(super) worst: f64,
     worst_day: f64,
     worst_week: f64,
     mpp: f64,
@@ -197,7 +203,7 @@ fn month(t: i64) -> usize {
     usize::from(d >= 20_758) + usize::from(d >= 20_788)
 }
 
-fn sums(span: &Span, v: &[&Trade]) -> Sums {
+pub(super) fn sums(span: &Span, v: &[&Trade]) -> Sums {
     let mut s = Sums {
         worst: 0.0,
         ..Sums::default()
@@ -265,7 +271,7 @@ fn sums(span: &Span, v: &[&Trade]) -> Sums {
 }
 
 /// The row less the base in 3-day blocks drawn again with replacement: (5 %, 50 %, 95 %).
-fn band(span: &Span, row: &[&Trade], base: &[&Trade]) -> [f64; 3] {
+pub(super) fn band(span: &Span, row: &[&Trade], base: &[&Trade]) -> [f64; 3] {
     let mut blocks = vec![0.0f64; span.days.div_ceil(3)];
     let mut add = |v: &[&Trade], sign: f64| {
         for t in v {
@@ -458,7 +464,7 @@ fn gate(a: &Args, base: &Book, first: i64, last: i64) -> Result<String> {
     ))
 }
 
-fn dump(v: &[Trade]) -> String {
+pub(super) fn dump(v: &[Trade]) -> String {
     let mut out = String::from("grid\tcoin\tsd\tt_in_ms\tt_out_ms\thow\tp_in\tp_out\tstop_px\tsize_usd\tusd\tfine\tplanned_usd\ttake_px\ttake_usd\ttake_t_ms\tbehind_usd\tbook\tmfe_r\tmae_r\n");
     for t in v {
         let l = t.l;
@@ -529,8 +535,8 @@ pub fn read(a: &Args) -> Result<String> {
     let steps = lots::steps(&a.ticks)?;
     let (first, last) = (day_of(a.from), day_of(a.to));
     ensure!(first >= OCT1 && first <= last, "days outside the study");
-    let mut base = lots::read(&a.base, &steps, first, last)?;
-    let mut life = lots::read(&a.life, &steps, first, last)?;
+    let mut base = lots::read(&a.base, &steps, first, last, a.flight_ms)?;
+    let mut life = lots::read(&a.life, &steps, first, last, a.flight_ms)?;
     let mut said = String::new();
     for (name, v) in [("base", &mut base), ("life", &mut life)] {
         walk::prints(v, &a.tape, last + 1, a.threads)?;

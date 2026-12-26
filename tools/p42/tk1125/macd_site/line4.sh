@@ -20,13 +20,15 @@ case ${2:-} in
   step) LEV=${LEV:-/data/tk1125/one-clock}; R=$LEV/site; BIN=${BIN:-/data/tk1125/lev2/bin/alpha-wickentry-site}; OUT=${OUT:-out}; CELL=3404; LAYER=w5; BOOK=wk-step; PRICE=cut_own;;
   # the sixth book «Меньше риска» (H-601): cell 3405 and the three levers, the lots of `alpha-look risk-set --stage site` (../risk-set/); PAGE = a staging page dir, ../risk-set/site.sh moves the run into the page
   risk) LEV=/data/tk1125/risk-set/week; R=/data/tk1125/risk-set/site; PAGE=$R/page; OUT=out; CELL=3405; LAYER=w6; BOOK=wk-risk; DUMP=y2;;
+  # the same without the take (the page's setting): `../risk-set/site.sh ... ls`; the engine's dump is the first one's
+  riskls) LEV=/data/tk1125/risk-set-ls; R=$LEV/site; PAGE=$R/page; OUT=out; CELL=3405; LAYER=w7; BOOK=wk-risk-ls; DUMPDIR=/data/tk1125/risk-set/week/y2/p0;;
   *) exit 2;;
 esac
 CODE=$R/code
 ROOT=$(cd ../../../.. && pwd)
 lots_step() {
   put_code
-  ssh "${KEY[@]}" "$HOST" "set -e; mkdir -p $R; ln -sfn $LEV/${DUMP:-x2}/p0 $R/dump; /data/tk592/venv/bin/python $CODE/tk1125/lev2/pairs.py union $LEV/$OUT $R"
+  ssh "${KEY[@]}" "$HOST" "set -e; mkdir -p $R; ln -sfn ${DUMPDIR:-$LEV/${DUMP:-x2}/p0} $R/dump; /data/tk592/venv/bin/python $CODE/tk1125/lev2/pairs.py union $LEV/$OUT $R"
 }
 lots() {
   if [ $LAYER != w4 ]; then lots_step; return; fi

@@ -18,7 +18,6 @@ use chrono::{Days, NaiveDate};
 
 use super::lots::{self, Lot, DAY_MS};
 use super::money::{day_of, granted, n, study_day, trade, Trade, DRAWS, GRIDS};
-use super::walk::STANDS_MS;
 use super::{books, walk, Args};
 
 /// The five deepest falls of a grid's path.
@@ -318,7 +317,7 @@ fn lots_of(
         (&a.runs, &a.walk, &a.base, a.base_cell)
     };
     if runs.is_empty() {
-        return lots::read(dir, steps, first, last);
+        return lots::read(dir, steps, first, last, lots::FLIGHT_MS);
     }
     let walk = walk.as_ref().context("the walk of the runs")?;
     let days = a.days.as_ref().context("--days")?;
@@ -351,7 +350,7 @@ pub fn read(a: &Args) -> Result<String> {
     }
     let mut dead = life.clone();
     for l in &mut dead {
-        let arrival = l.t_in + STANDS_MS;
+        let arrival = l.t_in + 2 * l.flight;
         l.quals.retain(|q| q.0 > arrival);
     }
     let span = Span {
