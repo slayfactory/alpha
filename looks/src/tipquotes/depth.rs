@@ -14,8 +14,7 @@ use alpha::wickwalk::num::{f64_from_i64, f64_from_usize};
 use alpha::wickwalk::tape::CoinTape;
 use anyhow::{Context, Result};
 
-use super::data::{e8, DAY_MS};
-use super::fresh;
+use super::data::DAY_MS;
 use super::stats;
 use super::thin;
 use crate::splitentry::sim::{self, Got, Part, Print, Stops};
