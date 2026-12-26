@@ -11,7 +11,7 @@ use parquet::data_type::{BoolType, ByteArrayType, DataType, Int64Type};
 use parquet::file::reader::{FileReader, RowGroupReader, SerializedFileReader};
 
 /// A non-negative decimal: `m / 10^dp`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Dec {
     pub m: u64,
     pub dp: u8,

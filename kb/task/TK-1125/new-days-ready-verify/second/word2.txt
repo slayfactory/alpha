@@ -1,0 +1,3 @@
+warm: 0.5745 R, lots a grid 197.00 / 212.25
+usual: 0.5452 R, lots a grid 199.00 / 210.25
+warm, the 8 lots of the two crossed books put right: 0.5440 R, lots a grid 199.00 / 210.25

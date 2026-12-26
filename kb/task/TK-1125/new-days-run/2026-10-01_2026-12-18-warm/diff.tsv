@@ -1,0 +1,37 @@
+set	measure	value
+every	lots a grid, usual	1320.75
+every	lots a grid in both	1320.75
+every	walked in both, share	0.9899678213136476
+every	walked in the usual alone	0
+every	walked in the other alone	0
+every	exit price apart, bps, half	0
+every	exit price apart, bps, 90 of 100	0
+every	exit price apart, bps, 99 of 100	0.06285205251438697
+every	exit price apart, bps, worst	3.3880435076909237
+every	$ a grid, usual	1441.1339015067522
+every	$ a grid, other	1440.9877932746676
+every	with a book in both	5237
+every	without a book in the other alone	0
+every	$ within 2 % apart, share of the usual, half	0
+every	$ within 2 % apart, share of the usual, 90 of 100	0
+every	$ within 2 % apart, share of the usual, 99 of 100	0.0019750075764761875
+every	$ within 2 % apart, share of the usual, worst	0.09027395119287521
+every	change the side of 100 000 $, share	0
+fine	lots a grid, usual	413
+fine	lots a grid in both	413
+fine	walked in both, share	0.9891041162227603
+fine	walked in the usual alone	0
+fine	walked in the other alone	0
+fine	exit price apart, bps, half	0
+fine	exit price apart, bps, 90 of 100	0
+fine	exit price apart, bps, 99 of 100	0.07047137418794591
+fine	exit price apart, bps, worst	2.41498854097847
+fine	$ a grid, usual	1058.0736768456457
+fine	$ a grid, other	1058.042250313453
+fine	with a book in both	1637
+fine	without a book in the other alone	0
+fine	$ within 2 % apart, share of the usual, half	0
+fine	$ within 2 % apart, share of the usual, 90 of 100	0
+fine	$ within 2 % apart, share of the usual, 99 of 100	0.004004844810982105
+fine	$ within 2 % apart, share of the usual, worst	0.07901489841215673
+fine	change the side of 100 000 $, share	0

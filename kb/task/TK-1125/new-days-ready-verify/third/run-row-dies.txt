@@ -1,0 +1,20 @@
+DONE
+Running as unit: vq-newdays-2026-12-19_2026-12-25-read.service; invocation ID: fc5a1957d2de4882baba2ef3953fa8e3
+word	value	lo	hi	lots_a_grid_in	lots_a_grid_rest	status
+1 the rule earns, $	12.7095	0.0000	38.1285	2.0000	-	word: not told apart
+2 a deep book pays more, R	-	-	-	0.0000	2.0000	row: the door is shut
+3 a first blow pays more than a repeated one, R	-0.6310	-0.6310	-0.6310	1.0000	1.0000	row: the door is shut
+book new-days: 2026-12-19 .. 2026-12-25, 554 lots of 4 cells -> /dev/shm/vq-nd5/2026-12-19_2026-12-25/read
+wall read 1 s
+verifier: the next row dies
+stage read of 2026-12-19 .. 2026-12-25 failed: /dev/shm/vq-nd5/2026-12-19_2026-12-25-read.log on srv
+the read stage failed; the words, if they were read, are pushed; the rows of § 4 left need hand work
+exit 1
+--- second start
+REFUSED: the words of 2026-12-19 .. 2026-12-25 were read once (kb/task/TK-1125/new-days-run/2026-12-19_2026-12-25)
+exit 1
+--- the same after the local tables are gone
+Running as unit: vq-newdays-2026-12-19_2026-12-25-build.service; invocation ID: 5c51a1b3ab674b88a89cd91d50f6b7dd
+REFUSED: the words of 2026-12-19 .. 2026-12-25 were read once
+stage build of 2026-12-19 .. 2026-12-25 failed: /dev/shm/vq-nd5/2026-12-19_2026-12-25-build.log on srv
+exit 1

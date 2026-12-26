@@ -1,0 +1,10 @@
+engine_read_share	1.00000 engine_names_not_read	0 engine_read_verdict	pass | as it is
+engine_read_share	0.99080 engine_names_not_read	0 engine_read_verdict	pass | one day of 110 out: 0.9 % lost, every name read
+engine_read_share	0.98875 engine_names_not_read	0 engine_read_verdict	STOP | one day of 90 out: 1.1 % lost, every name read
+engine_read_share	0.99808 engine_names_not_read	1 engine_names_not_read_list	AGTUSDT engine_read_verdict	STOP | one name not read, 0.2 %
+engine_read_share	0.99998 engine_names_not_read	1 engine_names_not_read_list	ZZZFAKEUSDT engine_read_verdict	STOP | a made-up name with one day
+engine_read_share	0.00000 engine_names_not_read	0 engine_read_verdict	STOP | an empty archive list
+coin	sym	day	usd	step_e8
+d18 exit 0 max RSS 3.85 GB 27 s
+d79 exit 0 max RSS 6.57 GB 51 s
+  vq-newdays-2026-12-19_2026-12-25-build.service loaded active running [systemd-run] /usr/bin/bash /dev/shm/vq-nd5/srv.sh 2026-12-19 2026-12-25 build

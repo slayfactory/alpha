@@ -1,0 +1,16 @@
+refused 2026-12-18 | 2026-10-01 | swapped
+refused 2026-10-01 | 2026-10-01 | one day
+refused 20261001 | 20261218 | no dashes
+refused 2026-2-1 | 2026-7-31 | short
+refused 2026-02-01  | 2026-07-31 | space
+refused 2026-10-01 | 2026-12-18;ls | text
+refused 2026-09-30 | 2026-10-05 | partly before
+refused 2026-12-10 | 2026-12-31 | partly after
+refused 2026-02-30 | 2026-07-31 | no such day
+refused 2026-10-01
+2026-02-01 | 2026-12-18 | newline
+refused with SEEN_FROM in the environment
+PASS    2026-02-01 | 2026-07-31 | a draft page with his NO and the dates
+PASS    2026-02-01 | 2026-12-18 | a true page that names the gate days: 1 Aug - 30 Sep open too
+PASS    2026-07-31 | 2026-12-18 | the same page
+srv.sh line 87 with no counts.tsv: goes on to the words

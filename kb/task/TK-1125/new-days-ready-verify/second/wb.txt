@@ -1,0 +1,125 @@
+ACUUSDT 1792032547314 | stored usual 59372.82234 warm 15867.29637
+   full  bid 0.09228 ask 0.09232 within 2 %: 53890 / 59373
+   warm  bid 0.09228 ask 0.09075 within 2 %: 53247 / 15867
+   fixed bid 0.09228 ask 0.09232 within 2 %: 53247 / 57762 (87 levels dropped)
+   breaks in 90 min: 1304 s before, silence 0 s; 1186 s before, silence 0 s; 451 s before, silence 0 s;
+AGTUSDT 1792082883275 | stored usual 31304.575947999998 warm 30880.227672999998
+   full  bid 0.027988 ask 0.028031 within 2 %: 33849 / 31305
+   warm  bid 0.027988 ask 0.024123 within 2 %: 33849 / 30880
+   fixed bid 0.027988 ask 0.028031 within 2 %: 33849 / 31305 (325 levels dropped)
+   breaks in 90 min: 9828 s before, silence 0 s; 9348 s before, silence 0 s; 7164 s before, silence 0 s; 2089 s before, silence 0 s; 2062 s before, silence 0 s; 1934 s before, silence 0 s; 1757 s before, silence 0 s;
+AGTUSDT 1792083004883 | stored usual 63218.62037499996 warm 30880.227672999998
+   full  bid 0.030032 ask 0.030042 within 2 %: 41276 / 63219
+   warm  bid 0.030032 ask 0.024123 within 2 %: 41276 / 30880
+   fixed bid 0.030032 ask 0.030042 within 2 %: 41276 / 63219 (325 levels dropped)
+   breaks in 90 min: 9949 s before, silence 0 s; 9469 s before, silence 0 s; 7286 s before, silence 0 s; 2211 s before, silence 0 s; 2184 s before, silence 0 s; 2055 s before, silence 0 s; 1878 s before, silence 0 s;
+AGTUSDT 1792197319910 | stored usual 154515.72655700005 warm 4950.140204999999
+   full  bid 0.063416 ask 0.063468 within 2 %: 89647 / 154516
+   warm  bid 0.063416 ask 0.060476 within 2 %: 89647 / 4950
+   fixed bid 0.063416 ask 0.063468 within 2 %: 89647 / 154516 (25 levels dropped)
+   breaks in 90 min: 317 s before, silence 0 s;
+AGTUSDT 1792198398053 | stored usual 315350.2735619997 warm 4950.140204999999
+   full  bid 0.088607 ask 0.088679 within 2 %: 82560 / 315350
+   warm  bid 0.088607 ask 0.060476 within 2 %: 82560 / 4950
+   fixed bid 0.088607 ask 0.088679 within 2 %: 82560 / 315350 (25 levels dropped)
+   breaks in 90 min: 1395 s before, silence 0 s;
+AGTUSDT 1792199611187 | stored usual 89939.16387400006 warm 4950.140204999999
+   full  bid 0.077774 ask 0.07781 within 2 %: 63385 / 89939
+   warm  bid 0.077774 ask 0.060476 within 2 %: 63385 / 4950
+   fixed bid 0.077774 ask 0.07781 within 2 %: 63385 / 89939 (25 levels dropped)
+   breaks in 90 min: 2608 s before, silence 0 s;
+AGTUSDT 1792918906492 | stored usual 62137.72009499998 warm 61855.95622399997
+   full  bid 0.07755 ask 0.07757 within 2 %: 62138 / 64624
+   warm  bid 0.07755 ask 0.07757 within 2 %: 61856 / 64624
+   fixed bid 0.07755 ask 0.07757 within 2 %: 61856 / 64624 (0 levels dropped)
+   breaks in 90 min: none
+AGTUSDT 1793253106391 | stored usual 58844.15301999999 warm 58775.37122799999
+   full  bid 0.04585 ask 0.04587 within 2 %: 58844 / 37935
+   warm  bid 0.04585 ask 0.04587 within 2 %: 58775 / 37935
+   fixed bid 0.04585 ask 0.04587 within 2 %: 58775 / 37935 (0 levels dropped)
+   breaks in 90 min: none
+ASRUSDT 1796424446161 | stored usual 4184.18632 warm 4168.23212
+   full  bid 0.4904 ask 0.4941 within 2 %: 4184 / 4020
+   warm  bid 0.4904 ask 0.4941 within 2 %: 4168 / 4020
+   fixed bid 0.4904 ask 0.4941 within 2 %: 4168 / 4020 (0 levels dropped)
+   breaks in 90 min: none
+BULLAUSDT 1796600421080 | stored usual 58261.28600500001 warm 58188.74364000001
+   full  bid 0.00713 ask 0.00714 within 2 %: 58261 / 24094
+   warm  bid 0.00713 ask 0.00714 within 2 %: 58189 / 24094
+   fixed bid 0.00713 ask 0.00714 within 2 %: 58189 / 24094 (0 levels dropped)
+   breaks in 90 min: none
+BULLAUSDT 1796650327170 | stored usual 54872.468853000006 warm 54727.39352
+   full  bid 0.0064 ask 0.00641 within 2 %: 54872 / 27014
+   warm  bid 0.0064 ask 0.00641 within 2 %: 54727 / 27014
+   fixed bid 0.0064 ask 0.00641 within 2 %: 54727 / 27014 (0 levels dropped)
+   breaks in 90 min: none
+CROSSUSDT 1796425769883 | stored usual 2281.2361899999996 warm 2276.0569899999996
+   full  bid 0.11006 ask 0.11182 within 2 %: 2281 / 1031
+   warm  bid 0.11006 ask 0.11182 within 2 %: 2276 / 1031
+   fixed bid 0.11006 ask 0.11182 within 2 %: 2276 / 1031 (0 levels dropped)
+   breaks in 90 min: none
+GUAUSDT 1795663381155 | stored usual 47160.69347 warm 10057.601410000001
+   full  bid 0.03828 ask 0.0383 within 2 %: 47161 / 37302
+   warm  bid 0.03922 ask 0.0383 within 2 %: 10058 / 37302
+   fixed bid 0.03828 ask 0.0383 within 2 %: 47161 / 37302 (27 levels dropped)
+   breaks in 90 min: 449 s before, silence 0 s;
+KGENUSDT 1791795305859 | stored usual 38314.32898 warm 38239.588599999995
+   full  bid 0.1425 ask 0.1426 within 2 %: 120872 / 38314
+   warm  bid 0.1425 ask 0.1426 within 2 %: 120872 / 38240
+   fixed bid 0.1425 ask 0.1426 within 2 %: 120872 / 38240 (0 levels dropped)
+   breaks in 90 min: none
+KOMAUSDT 1796424428610 | stored usual 3280.302015 warm 2984.176191
+   full  bid 0.010079 ask 0.010092 within 2 %: 3280 / 6043
+   warm  bid 0.010079 ask 0.010092 within 2 %: 2984 / 6043
+   fixed bid 0.010079 ask 0.010092 within 2 %: 2984 / 6043 (0 levels dropped)
+   breaks in 90 min: none
+MAGMAUSDT 1793861439830 | stored usual 30323.99973999999 warm 30292.595199999985
+   full  bid 0.3908 ask 0.39084 within 2 %: 76312 / 30324
+   warm  bid 0.3908 ask 0.39084 within 2 %: 76210 / 30293
+   fixed bid 0.3908 ask 0.39084 within 2 %: 76210 / 30293 (0 levels dropped)
+   breaks in 90 min: none
+NMRUSDT 1791286586042 | stored usual 126117.99719999998 warm 125868.91319999998
+   full  bid 12.001 ask 12.002 within 2 %: 188783 / 126118
+   warm  bid 12.001 ask 12.002 within 2 %: 188783 / 125869
+   fixed bid 12.001 ask 12.002 within 2 %: 188783 / 125869 (0 levels dropped)
+   breaks in 90 min: none
+QUSDT 1792192603140 | stored usual 373144.2949600001 warm 372428.95953600015
+   full  bid 0.059067 ask 0.059099 within 2 %: 137752 / 373144
+   warm  bid 0.059067 ask 0.059099 within 2 %: 137752 / 372429
+   fixed bid 0.059067 ask 0.059099 within 2 %: 137752 / 372429 (0 levels dropped)
+   breaks in 90 min: none
+QUSDT 1793041002043 | stored usual 74029.59465300001 warm 2245.831436
+   full  bid 0.102425 ask 0.102526 within 2 %: 74030 / 57839
+   warm  bid 0.108715 ask 0.058468 within 2 %: 2246 / 2838
+   fixed bid 0.102425 ask 0.102526 within 2 %: 81496 / 57839 (44 levels dropped)
+   breaks in 90 min: 3954 s before, silence 0 s; 97 s before, silence 0 s;
+QUSDT 1793041007674 | stored usual 18261.965707999992 warm 2837.6649889999994
+   full  bid 0.0872 ask 0.0874 within 2 %: 35012 / 18262
+   warm  bid 0.108715 ask 0.058468 within 2 %: 2246 / 2838
+   fixed bid 0.0872 ask 0.0874 within 2 %: 36271 / 18262 (66 levels dropped)
+   breaks in 90 min: 3959 s before, silence 0 s; 103 s before, silence 0 s;
+QUSDT 1793407391107 | stored usual 58311.42369800001 warm 58158.009634
+   full  bid 0.04691 ask 0.04693 within 2 %: 58311 / 107774
+   warm  bid 0.04691 ask 0.04693 within 2 %: 58158 / 107774
+   fixed bid 0.04691 ask 0.04693 within 2 %: 58158 / 107774 (0 levels dropped)
+   breaks in 90 min: none
+STABLEUSDT 1796358174393 | stored usual 47474.73766599999 warm 47411.99009
+   full  bid 0.02145 ask 0.02146 within 2 %: 65305 / 47475
+   warm  bid 0.02145 ask 0.02146 within 2 %: 65242 / 47412
+   fixed bid 0.02145 ask 0.02146 within 2 %: 65242 / 47412 (0 levels dropped)
+   breaks in 90 min: none
+TAKEUSDT 1796462724768 | stored usual 19220.362810000006 warm 20301.740910000004
+   full  bid 0.06026 ask 0.06035 within 2 %: 19220 / 23393
+   warm  bid 0.06348 ask 0.06035 within 2 %: 20302 / 23393
+   fixed bid 0.06026 ask 0.06035 within 2 %: 19220 / 23393 (108 levels dropped)
+   breaks in 90 min: 596 s before, silence 0 s;
+TRBUSDT 1796186022773 | stored usual 195474.62249999994 warm 194507.56449999998
+   full  bid 12.971 ask 12.972 within 2 %: 247016 / 195475
+   warm  bid 12.971 ask 12.972 within 2 %: 247016 / 194508
+   fixed bid 12.971 ask 12.972 within 2 %: 247016 / 194508 (0 levels dropped)
+   breaks in 90 min: none
+ZESTUSDT 1791772910483 | stored usual 21762.635390000003 warm 21669.56229
+   full  bid 0.1953 ask 0.19541 within 2 %: 38729 / 21763
+   warm  bid 0.1953 ask 0.19541 within 2 %: 38199 / 21670
+   fixed bid 0.1953 ask 0.19541 within 2 %: 38199 / 21670 (0 levels dropped)
+   breaks in 90 min: none
