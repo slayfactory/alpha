@@ -178,7 +178,10 @@ pub fn run(a: &Args) -> Result<()> {
         Stage::NineBlind | Stage::Nine => {
             let base = a.base.as_deref().context("--base")?;
             let blind = a.stage == Stage::NineBlind;
-            if !blind {
+            if blind {
+                let marks = a.marks.as_deref().context("--marks")?;
+                flight::counts(marks, &a.out, &flight::NINE)?;
+            } else {
                 let marks = a.marks.as_deref().context("--marks")?;
                 flight::run(marks, base, a.ticks.as_deref(), &a.out, &flight::NINE)?;
             }

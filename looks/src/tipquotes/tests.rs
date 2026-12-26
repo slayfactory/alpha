@@ -268,3 +268,14 @@ fn a_held_send_goes_when_the_return_has_stood_4_ms() {
     ];
     assert_eq!(held(&gone, -1, 9_000, 10_000, 96_000_000), Held::Never);
 }
+
+#[test]
+fn beyond_is_after_the_send_and_refused_is_at_the_arrival() {
+    use super::flight::{beyond, refused};
+    // a fall: ref 100, our price 96, a quarter of the way beyond = 95
+    let tape = [print(10_000, 94_000_000), print(10_500, 95_000_000)];
+    assert!(beyond(&tape, -1, 100_000_000, 96_000_000, 10_000, 1_000));
+    assert!(!beyond(&tape, -1, 100_000_000, 96_000_000, 10_000, 499));
+    assert!(refused(&tape, -1, 96_000_000, 10_000));
+    assert!(!refused(&tape, -1, 93_000_000, 10_000));
+}
