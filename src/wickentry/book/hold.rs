@@ -24,6 +24,8 @@ mod dd;
 mod news;
 #[path = "hold_quick.rs"]
 mod quick;
+#[path = "hold_step.rs"]
+mod step;
 
 const BASE: u32 = 1504;
 /// A mixed book's id is the cell's and this: the longs of `BASE` with the shorts of the cell, on one deposit (H-530).
@@ -128,6 +130,8 @@ pub struct Args {
     pub cells: Vec<(String, i64, u32)>,
     /// a `mix-` row beside every cell: see `MIX`
     pub mix: bool,
+    /// a `step-` row beside every cell, the coarse set, `hold-refused.tsv` and `hold-attack.tsv` (`hold_step.rs`)
+    pub by_step: bool,
     /// `hold-granted.tsv`: the lots that found room on the deposit, one row a lot, of every cell and both sets (TK-1125 H-582)
     pub granted: bool,
     /// the books laid beside the live rule in the drawdown tables (`hold_dd.rs`), by cell id
@@ -600,7 +604,7 @@ pub fn run(args: &Args) -> Result<()> {
         .collect();
     let mut fast = Table::new(
         "hold-stop1s.tsv",
-        "set side kind d_ms lots stops stops_1s r_stops_1s",
+        "set side kind d_ms lots stops stops_1s r_stops_1s stops_100ms",
     );
     let mut rows = Table::new(
         "hold-rows.tsv",
@@ -610,20 +614,33 @@ pub fn run(args: &Args) -> Result<()> {
         "hold-lots.tsv",
         "set side kind d_ms taken kept new lost kept_r kept_r_at_0 new_r lost_r",
     );
-    let of_cell = |cell: u32, s: Set| -> Vec<&Lot> {
+    let of_all = |cell: u32, s: Set| -> Vec<&Lot> {
         let v: Vec<&Lot> = lots
             .iter()
             .filter(|l| {
-                if cell < MIX {
+                if cell >= step::STEP {
+                    step::in_step(l, cell - step::STEP, BASE)
+                } else if cell < MIX {
                     l.cell == cell
                 } else {
                     (l.cell == BASE && l.sd > 0) || (l.cell == cell - MIX && l.sd < 0)
                 }
             })
             .collect();
-        grant(&in_set(&v, s))
+        in_set(&v, s)
     };
+    let of_cell = |cell: u32, s: Set| -> Vec<&Lot> { grant(&of_all(cell, s)) };
+    let mut sets = SETS.to_vec();
     let mut books = cells.clone();
+    if args.by_step {
+        sets.push(("coarse", Set::Rest));
+        books.extend(
+            cells
+                .iter()
+                .filter(|c| c.2 != BASE)
+                .map(|c| (format!("step-{}", c.0), c.1, c.2 + step::STEP)),
+        );
+    }
     if args.mix {
         books.extend(
             cells
@@ -637,7 +654,7 @@ pub fn run(args: &Args) -> Result<()> {
             "hold-granted.tsv",
             "set kind d_ms cell phase coin sd t_in t_out t_blow p_in size usd mfe_r mae_r",
         );
-        for (set, s) in SETS {
+        for &(set, s) in &sets {
             for (kind, d_ms, cell) in &books {
                 for l in of_cell(*cell, s) {
                     list.push(&[
@@ -663,8 +680,17 @@ pub fn run(args: &Args) -> Result<()> {
         std::fs::create_dir_all(&args.out)?;
         list.write(&args.out)?;
     }
-    for (set, s) in SETS {
+    let mut refused = step::refused_table();
+    let mut attack = step::attack_table();
+    for &(set, s) in &sets {
         let base = of_cell(BASE, s);
+        if args.by_step {
+            for (kind, _, cell) in &books {
+                let taken = of_cell(*cell, s);
+                step::refused(&mut refused, set, kind, *cell, &of_all(*cell, s), &taken);
+                step::attack(&mut attack, set, kind, *cell, &taken, &base);
+            }
+        }
         for (side, sd) in SIDES {
             let was: Vec<&Lot> = base.iter().copied().filter(|l| on_side(l, sd)).collect();
             let was_blocks = blocks_of(was.iter().copied(), Lot::usd);
@@ -748,6 +774,7 @@ pub fn run(args: &Args) -> Result<()> {
                     a_grid(stopped.len()),
                     a_grid(early.len()),
                     num(early.iter().map(|l| l.r()).sum::<f64>() / GRIDS),
+                    a_grid(early.iter().filter(|l| l.t_out - l.t_in <= 100).count()),
                 ]);
                 let pairs = matched(&was, &v);
                 let in_was: BTreeSet<usize> = pairs.iter().map(|p| p.0).collect();
@@ -856,6 +883,10 @@ pub fn run(args: &Args) -> Result<()> {
         falls.write(&args.out)?;
     }
     let sent = orders_table(args, &cells, &days)?;
+    if args.by_step {
+        refused.write(&args.out)?;
+        attack.write(&args.out)?;
+    }
     for t in [sent, rows, kept, fast, wait, blow, back, hand(args)?] {
         t.write(&args.out)?;
     }
