@@ -13,7 +13,7 @@ Head b4e7f9365e8f72ad65d8d5c1e3ff07ffa81cf70c, branch `t3/tk1125-enter-at-once`.
 ## The three mends
 1. **«Attack», «the rest is the price».** The gap of 0.232 to the other thirds is 0.101 way and 0.131 cost (depth 0.067, spread 0.032, fees 0.031). Put the split of the named row beside it (table below) and say it in the result line: about a quarter price, three quarters cost.
 2. **A path is missing** (В-282). Write in the place of item 3 above with its caveats (section «Where the way is above zero»).
-3. **Card: «no row above zero»** is true with the band only. Points above zero exist: live's moments, middle third, post-only, stop a quarter beyond, half back +0.082 [-0.102 .. +0.222] (87 fills); coarse step, live's moments, high third, post-only +0.223 [-0.005 .. +0.522] (70). 526 rows were read, so some are due by chance.
+3. **Card: «no row above zero»** is true with the band only. Points above zero exist: live's moments, middle third, post-only, stop a quarter beyond, half back +0.082 [-0.102 .. +0.222] (87 fills); coarse step, live's moments, high third, post-only +0.223 [-0.005 .. +0.522] (70). In all 26 points of 522 rows are above zero, 5 of them on 60 lots and more; the band of none is (corrected: it said 526 rows).
 
 Not blocking: the low and middle thirds (-0.082, -0.107) are too good. The «book at arrival» is the next message, 14 ms after the arrival at the middle and 23 ms at 90 of 100, and in a stick still falling a later price is a cheaper one. With the best quote of the arrival's own ms: about -0.13 to -0.17. The high third stays the worst.
 
@@ -81,10 +81,28 @@ By the quotes, one a stick, no stop. 1 624 looks at places, thirds and horizons 
 | rises, the same quiet coins | 298 | +0 | -2 [-20 .. +15] | -6 |
 
 - **After costs, at the market:** stop a quarter beyond, 10 s -0.036 [-0.087 .. +0.012]; no stop, 60 s +0.047 [-0.076 .. +0.173] (the depth of the page's message; the last message's gives -0.111 and -0.064). The way is as large as the cost.
-- **A maker does not pay it.** Live's limit on the same falls: way +0.31 [+0.11 .. +0.54], R +0.08 [-0.17 .. +0.35] (113 fills); on rises -0.24 and -0.41 [-0.65 .. -0.18] (78).
+- **A maker saves the way in only** (corrected at the second reading; it said «a maker does not pay it», which is false). Live's limit on the same falls: way +0.31 [+0.11 .. +0.54], R +0.08 [-0.17 .. +0.35] (113 fills): 0.20 goes to the spread and depth of the market way out, 0.05 to fees. On rises way -0.24, R -0.41 [-0.65 .. -0.18] (78).
 - **A lead, not a result**: picked after the looks on seen days; ten days of one market, and in `calm-before.md` the pool leaned to falls and the live order to rises, so the side alone is no rule.
 
 ## Paths (model, for the coordinator)
 1. Falls on quiet coins, a maker's order, on the other seen days: the rule written before (under 56 M $ of the 24 h before, falls only, 10 s), rises beside it as the control.
-2. The cost is the enemy here, so an entry by a maker with the price from the best quotes, not from the book messages: in a stick the next one comes 14 ms later at the middle.
+2. The cost is the enemy here, on the way out as well: a maker's way out beside the clock's; the price of the entry from the best quotes, not from the book messages: in a stick the next one comes 14 ms later at the middle.
 3. The high third as a sign to stay out of the market order, not as a sign to go in.
+
+# Second reading: 82e0725fe8ecd5b63cb57300e4af61b23e033647
+
+Read: the difference above b4e7f9365 (the page and the card's line; no code). No conflict with master. GC and Quality were still queued at the reading.
+
+**RETURN: three lines. One of them is my own error, taken over from the record above.**
+- Scope vs owner words: «поверхностные выводы ложно положительные ложноотрицательные не нужны» - line 1 is a false positive about the maker, line 2 a false negative about the rows.
+- Speed first: one pass of the own reader (under two minutes) for the maker's split; nothing else run.
+
+1. **Page, the path: «Live's limit at the extreme does not pay that cost» is false.** Split now (`maker.md`): of its way of +0.31 R 0.20 [0.15 .. 0.26] goes to the spread and depth of the market way out and 0.05 to fees; the way in costs nothing (-0.02 [-0.10 .. +0.07]). So the maker's entry alone does not keep the way, and H-597 needs a way out by a limit beside the clock's. Text: «Live's limit at the extreme saves the cost of the way in, not of the way out: on the same falls way +0.31 R, less 0.20 for the market way out and 0.05 of fees, R +0.08 [-0.17 .. +0.35] (113 fills)».
+2. **Card: «of 526 rows ... two points are» is false.** 26 points of 522 rows are above zero, 5 of them on 60 lots and more, the band of none. The two were my examples, not the count; 526 was my miscount.
+3. **Page, two places beside the split:**
+   - «about 0.04 of the 0.23 between the thirds» stands one paragraph above «fees 0.031»: the first is the high third against the low one at the middle lot, the second against both others at the mean. Drop the fee sentence of «Attack», the split replaces it.
+   - «15 bps away from us, 0.17 R» sits in «What the loss is made of» and reads as a part of the loss. Add: «before the entry, not a part of the -0.326».
+
+Right, with their objects: every number of the split and both bands, the gap by parts, the mid without a stop, the low and middle thirds, the post-only fills, the falls by days and without three coins, the rises, the looks and the caveats. Nothing else is said more strongly than here.
+
+Not blocking: «It is not the way» in «Attack» means the size of the blow, and the next paragraph gives a quarter to «the price's own way» (better «the size of the blow»); -0.036 R is at 10 s; the +48 bps are over all thirds of `reach`, by thirds +60 / +53 / +14 [-20 .. +46]; the result line does not carry the split.
