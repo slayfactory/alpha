@@ -36,7 +36,7 @@ newdays() { # <runs dir> <walk> <cell> <stage> <out> [more]
 }
 
 if [ "$STAGE" = build ]; then
-  : > "$O/wall.tsv"; need / 3; need /dev/shm 2
+  : > "$O/wall.tsv"; need / 3; need "$S" "$([ -d "$STORE" ] && echo 1 || echo 3)"
   s=$(date +%s); bash "$P/coverage.sh" "$FROM" "$TO" "$O/coverage"; wall coverage
   grep -q '^verdict.pass$' "$O/coverage/coverage.tsv" || { echo "STOP § 5 (2): under 99 % of the archive's contract-days, named in $O/coverage/missing.tsv"; exit 0; }
   # blocks = the calendar months of the range
