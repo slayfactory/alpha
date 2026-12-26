@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 
 use anyhow::{anyhow, Result};
 
-use super::attack::{dropped, on_part, Rng};
+use super::attack::{dropped, on_part, Measure, Rng};
 use super::load::Cases;
 use super::money::{self, count, in_set, Pick, Stats, SETS};
 use super::{label, CUT};
@@ -95,13 +95,13 @@ pub fn picks(c: &Cases) -> String {
         let lots: Vec<usize> = (0..c.lots.len()).filter(|&i| in_set(c, i, set)).collect();
         let (even, odd): (Vec<usize>, Vec<usize>) = lots
             .iter()
-            .partition(|&&i| super::attack::block(c, i) % 2 == 0);
+            .partition(|&&i| super::attack::block(c, i).is_multiple_of(2));
         for (on, train, test) in [
             ("all", &lots, &lots),
             ("even", &even, &odd),
             ("odd", &odd, &even),
         ] {
-            let measures: [(&str, fn(&Stats) -> f64); 2] =
+            let measures: [Measure; 2] =
                 [("usd_over_fall", |s| s.usd / s.fall), ("usd", |s| s.usd)];
             for (by, f) in measures {
                 let best = pairs()

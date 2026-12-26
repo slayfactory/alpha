@@ -350,6 +350,9 @@ pub fn exits(c: &Cases) -> String {
     out
 }
 
+/// A measure a cut is chosen by.
+pub type Measure = (&'static str, fn(&Stats) -> f64);
+
 fn per_fall(s: &Stats) -> f64 {
     s.usd / s.fall
 }
@@ -369,10 +372,9 @@ pub fn halves(c: &Cases) -> String {
     for (set, name) in SETS {
         let (even, odd): (Vec<usize>, Vec<usize>) = lots_of(c, set)
             .into_iter()
-            .partition(|&i| block(c, i) % 2 == 0);
+            .partition(|&i| block(c, i).is_multiple_of(2));
         for (on, train, test) in [("even", &even, &odd), ("odd", &odd, &even)] {
-            let measures: [(&str, fn(&Stats) -> f64); 2] =
-                [("usd_over_fall", per_fall), ("usd", |s| s.usd)];
+            let measures: [Measure; 2] = [("usd_over_fall", per_fall), ("usd", |s| s.usd)];
             for (by, f) in measures {
                 let cut = |x| Pick { x, ..Pick::LIVE };
                 let x = XS

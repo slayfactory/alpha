@@ -20,7 +20,7 @@ use std::path::PathBuf;
 use anyhow::{ensure, Context, Result};
 use chrono::NaiveDate;
 
-use money::{Pick, Set};
+use money::Pick;
 
 /// The cuts of the delay of the bounce, ms; `None` = the live rule.
 pub const XS: [Option<i64>; 9] = [
