@@ -1,0 +1,10 @@
+new 7-day windows 175 blows min/5%/median 21 25 78 | trades min/5%/median 7 10 32 | $ below 0: 23 min -55
+   longest run of days without a trade 2 | orders by end {'wave': 1288, 'filled': 1128, 'not sent': 165} | refused at arrival {'0': 2472, '1': 100, '2': 8, '3': 1}
+    30 days windows below 0: 0 min 21
+    60 days windows below 0: 0 min 182
+   largest fall 68.1 from 2026-03-22 to 2026-03-27 | lots risked: stop share 0.33
+seen 7-day windows 73 blows min/5%/median 25 30 75 | trades min/5%/median 5 8 31 | $ below 0: 3 min -29
+   longest run of days without a trade 3 | orders by end {'wave': 462, 'filled': 416, 'not sent': 74} | refused at arrival {'0': 846, '1': 93, '2': 12, '3': 1}
+    30 days windows below 0: 0 min 161
+    60 days windows below 0: 0 min 717
+   largest fall 52.4 from 2026-10-23 to 2026-10-24 | lots risked: stop share 0.34
