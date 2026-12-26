@@ -341,6 +341,7 @@ pub fn run(
     ticks: Option<&Path>,
     out: &Path,
     threads: usize,
+    four: bool,
 ) -> Result<()> {
     extend_last_day_to_month(1_798_761_600_000); // the store's guard: up to 31 Dec 2026; only the five days are read
     let ticks = ticks.map_or_else(|| ROOT.into(), Path::to_path_buf);
@@ -430,7 +431,11 @@ pub fn run(
         )?;
     }
     std::fs::write(out.join("cover.tsv"), cover)?;
-    blind(&out.join("marks.tsv"), out)
+    // the blind tables are of the four days
+    if four {
+        blind(&out.join("marks.tsv"), out)?;
+    }
+    Ok(())
 }
 
 fn f64_from_u(x: u64) -> f64 {

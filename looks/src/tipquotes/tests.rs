@@ -197,3 +197,74 @@ fn power_needs_a_larger_ratio_with_fewer_lots() {
     let few = super::speed::detectable(30.0, 30.0, 0.2, 1.0);
     assert!(many > 1.2 && many < 1.5 && few > many, "{many} {few}");
 }
+
+#[test]
+fn a_raw_line_gives_its_stream_and_fields() {
+    let j = r#"{"stream":"jctusdt@bookTicker","data":{"e":"bookTicker","u":12,"s":"JCTUSDT","ps":"JCTUSDT","b":"0.0139670","B":"2221","a":"0.0139730","A":"1620","T":1794162120020,"E":1794162120020}}"#;
+    assert_eq!(super::raw::stream(j), Some("bookTicker"));
+    let q = super::raw::quote(j, 5).expect("a quote");
+    assert_eq!(
+        (q.t, q.loc, q.bid, q.ask),
+        (1_794_162_120_020_000, 5, 1_396_700, 1_397_300)
+    );
+    assert!((q.bsz - 2221.0).abs() < 1e-9 && (q.asz - 1620.0).abs() < 1e-9);
+    assert_eq!(
+        super::raw::stream(r#"{"stream":"x@depth@0ms","data":{}}"#),
+        Some("depth@0ms")
+    );
+}
+
+#[test]
+fn lateness_is_of_the_last_print_up_to_the_send_and_age_of_the_last_change() {
+    let a = |t, loc| data::Arrival {
+        t,
+        loc,
+        p: 1,
+        bm: true,
+    };
+    let prints = [a(100, 102_000), a(110, 113_300), a(111, 120_000)];
+    let got = super::late::lateness(&prints, 110).expect("late");
+    assert!((got - 3.3).abs() < 1e-9);
+    assert_eq!(super::late::lateness(&prints, 200), None);
+    // a change of 108 arrived at 111.0, one of 100 at 102.0; the bounce print arrived at 110.5
+    let changes = [(100, 102_000), (108, 111_000)];
+    let (clock, arrived) = super::late::ages(&changes, 110, Some(110_500));
+    assert_eq!(clock, Some(2.0));
+    assert!((arrived.expect("age") - 10.5).abs() < 1e-9);
+}
+
+#[test]
+fn a_held_send_goes_when_the_return_has_stood_4_ms() {
+    use super::speed::{held, Held};
+    // a fall (d = -1): our price 96, the print back to 98 (2 %) at 10_000 = the send
+    let tape = [print(9_990, 96_000_000), print(10_000, 98_000_000)];
+    // nothing moves: 4 ms later the return had stood 4 ms
+    assert_eq!(
+        held(&tape, -1, 9_000, 10_000, 96_000_000),
+        Held::Sent {
+            ts: 10_004,
+            price: 96_000_000
+        }
+    );
+    // a new extreme at 94 asks for a new 2 % first
+    let on = [
+        print(9_990, 96_000_000),
+        print(10_000, 98_000_000),
+        print(10_002, 94_000_000),
+        print(10_010, 96_000_000),
+    ];
+    assert_eq!(
+        held(&on, -1, 9_000, 10_000, 96_000_000),
+        Held::Sent {
+            ts: 10_014,
+            price: 94_000_000
+        }
+    );
+    // the price goes back to the extreme and stays: never
+    let gone = [
+        print(9_990, 96_000_000),
+        print(10_000, 98_000_000),
+        print(10_001, 96_000_000),
+    ];
+    assert_eq!(held(&gone, -1, 9_000, 10_000, 96_000_000), Held::Never);
+}

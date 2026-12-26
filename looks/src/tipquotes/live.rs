@@ -200,19 +200,23 @@ fn borders(rows: &[marks::Row], kind: u8, name: &str) -> f64 {
     marks::borders(rows, kind, name).0
 }
 
+/// `base_tsv`: the marks of the four days (the borders of the side rows). `blind`: no print after a send, counts only.
 pub fn run(
     sticks: &[Stick],
     orders_tsv: &Path,
-    marks_tsv: &Path,
+    base_tsv: &Path,
     quotes: &Path,
     ticks: Option<&Path>,
     out: &Path,
+    set: &flight::Set,
+    blind: bool,
 ) -> Result<()> {
     extend_last_day_to_month(1_798_761_600_000);
     let ticks = ticks.map_or_else(|| ROOT.into(), Path::to_path_buf);
-    let rows = marks::read_rows(marks_tsv)?;
+    let rows = marks::read_rows(base_tsv)?;
+    let days = set.days;
     let all = orders(orders_tsv, |day| {
-        data::DISCOVERY.contains(&day) || day == data::CHECK_DAY
+        days.contains(&day) || (set.tag == "flight" && day == data::CHECK_DAY)
     })?;
     let mut tapes: HashMap<String, CoinTape> = HashMap::new();
     let mut files: HashMap<(String, i64), (Vec<Quote>, Vec<Arrival>)> = HashMap::new();
@@ -247,8 +251,31 @@ pub fn run(
         let tape = tapes
             .entry(o.coin.clone())
             .or_insert_with(|| CoinTape::new(&ticks, &o.coin));
-        let prints = data::tape(tape, o.t_send - 60_000, o.t_send + 70_000);
+        let to = if blind {
+            o.t_send + 1
+        } else {
+            o.t_send + 70_000
+        };
+        let prints = data::tape(tape, o.t_send - 60_000, to);
         got.push(one(o, s, &prints, q, arrivals));
+    }
+    if blind {
+        let mut md = "# Live's orders by the named rule, blind (a grid = sum of four / 4)\n\n| part | orders | filled |\n|---|---|---|\n".to_string();
+        let mut parts: BTreeMap<&str, Sum> = BTreeMap::new();
+        for g in &got {
+            let part = match g.tokyo {
+                Some(m) if m.both < flight::RULE_BOTH => "left out",
+                Some(_) => "kept",
+                None => "no mark",
+            };
+            parts.entry(part).or_default().add(g);
+            parts.entry("all").or_default().add(g);
+        }
+        for (p, s) in &parts {
+            writeln!(md, "| {p} | {:.1} | {:.1} |", s.orders, s.filled)?;
+        }
+        std::fs::write(out.join("live-blind.md"), md)?;
+        return Ok(());
     }
     let mut tsvt = "grid\tcoin\td\tt_send\tday\tmatched\tfilled\tfill_ms\tdead100\tdead1s\tfly\tr\tboth\tboth4\tbothT\tmid_back\tmid_back_late\tboth_late\n".to_string();
     for (o, g) in all.iter().zip(&got) {
@@ -284,7 +311,12 @@ pub fn run(
         .collect();
     let check: Vec<&Got> = got.iter().filter(|g| g.day == data::CHECK_DAY).collect();
     let both: Vec<&Got> = got.iter().collect();
-    for (days, set) in [("four days", &four), ("9 Dec", &check), ("all five", &both)] {
+    let sets = if set.tag == "nine" {
+        vec![(set.name, &both)]
+    } else {
+        vec![("four days", &four), ("9 Dec", &check), ("all five", &both)]
+    };
+    for (days, set) in sets {
         for (rule, border, mark) in [
             ("the rule (`both`)", flight::RULE_BOTH, 0),
             ("`both` < 2 % border", borders(&rows, 2, "both"), 0),

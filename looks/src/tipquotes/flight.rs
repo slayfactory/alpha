@@ -102,9 +102,9 @@ fn strata(r: &Row) -> Result<[String; 5]> {
     ])
 }
 
-const TABLE_MARKS: [&str; 14] = [
-    "rule", "rule4", "both4", "age", "both", "bothT", "mid_back", "back", "spread", "usd", "last",
-    "air", "way", "step",
+const TABLE_MARKS: [&str; 15] = [
+    "ruleT", "rule", "rule4", "both4", "age", "both", "bothT", "mid_back", "back", "spread", "usd",
+    "last", "air", "way", "step",
 ];
 
 fn line(t: &Thirds) -> String {
@@ -134,17 +134,45 @@ fn line(t: &Thirds) -> String {
     s
 }
 
-/// `check`: 9 Dec alone, the thirds' borders still those of the four days.
-pub fn run(marks_tsv: &Path, ticks: Option<&Path>, out: &Path, check: bool) -> Result<()> {
+/// The days of one reading: its name, its file, its days.
+pub struct Set {
+    pub name: &'static str,
+    pub tag: &'static str,
+    pub days: &'static [i64],
+}
+
+pub const FOUR: Set = Set {
+    name: "four days",
+    tag: "flight",
+    days: &data::DISCOVERY,
+};
+pub const CHECK: Set = Set {
+    name: "9 Dec",
+    tag: "check",
+    days: &[data::CHECK_DAY],
+};
+/// 2 - 10 November 2026 (part B; 1 November is one of the four).
+pub const NINE: Set = Set {
+    name: "2-10 Nov",
+    tag: "nine",
+    days: &[
+        20_759, 20_760, 20_761, 20_762, 20_763, 20_764, 20_765, 20_766, 20_767,
+    ],
+};
+
+/// The thirds' borders are always those of the four days (`base_tsv`).
+pub fn run(
+    marks_tsv: &Path,
+    base_tsv: &Path,
+    ticks: Option<&Path>,
+    out: &Path,
+    set: &Set,
+) -> Result<()> {
     extend_last_day_to_month(1_798_761_600_000);
     let ticks = ticks.map_or_else(|| ROOT.into(), Path::to_path_buf);
     let all = marks::read_rows(marks_tsv)?;
-    let days: Vec<i64> = if check {
-        vec![data::CHECK_DAY]
-    } else {
-        data::DISCOVERY.to_vec()
-    };
-    let rows: Vec<&Row> = all.iter().filter(|r| days.contains(&r.day)).collect();
+    let base = marks::read_rows(base_tsv)?;
+    let rows: Vec<&Row> = all.iter().filter(|r| set.days.contains(&r.day)).collect();
     ensure!(!rows.is_empty(), "no rows of these days");
     let mut tapes: HashMap<&str, CoinTape> = HashMap::new();
     let mut outs = Vec::with_capacity(rows.len());
@@ -182,20 +210,19 @@ pub fn run(marks_tsv: &Path, ticks: Option<&Path>, out: &Path, check: bool) -> R
         )?;
         outs.push(o);
     }
-    let set = if check { "9 Dec" } else { "four days" };
-    let tag = if check { "check" } else { "flight" };
+    let (set, tag) = (set.name, set.tag);
     std::fs::write(out.join(format!("{tag}-rows.tsv")), dump)?;
     let mut table = "set\tkind\tpop\tstratum\tmark\tn1\ts1\tlo1\thi1\tn2\ts2\tlo2\thi2\tn3\ts3\tlo3\thi3\tworst_third\tratio\tratio_lo\tratio_hi\tse_diff\trest\n".to_string();
     for kind in [3_u8, 2] {
         for mark in TABLE_MARKS {
             // `rule` is two parts, not three: left out (first) and kept
-            let (lo, hi) = if mark == "rule" || mark == "rule4" {
+            let (lo, hi) = if matches!(mark, "rule" | "rule4" | "ruleT") {
                 (0.5, f64::MAX)
             } else if mark == "age" {
                 // fixed: within the order's 4 ms, up to 50 ms, older
                 (4.0, 50.0)
             } else {
-                marks::borders(&all, kind, mark.strip_suffix('T').unwrap_or(mark))
+                marks::borders(&base, kind, mark.strip_suffix('T').unwrap_or(mark))
             };
             // cells[(filled only, stratum)][coin-day]
             let mut cells: BTreeMap<(bool, String), BTreeMap<String, Cell>> = BTreeMap::new();
@@ -207,8 +234,12 @@ pub fn run(marks_tsv: &Path, ticks: Option<&Path>, out: &Path, check: bool) -> R
             {
                 let v = if mark == "age" {
                     age_ms
-                } else if mark == "rule" || mark == "rule4" {
-                    let both = r.value(if mark == "rule" { "both" } else { "both4" });
+                } else if matches!(mark, "rule" | "rule4" | "ruleT") {
+                    let both = r.value(match mark {
+                        "rule" => "both",
+                        "rule4" => "both4",
+                        _ => "bothT",
+                    });
                     if both.is_finite() {
                         f64::from(u8::from(both >= RULE_BOTH))
                     } else {
@@ -238,7 +269,11 @@ pub fn run(marks_tsv: &Path, ticks: Option<&Path>, out: &Path, check: bool) -> R
                     }
                 }
             }
-            let worst = matches!(mark, "rule" | "rule4" | "both" | "bothT" | "both4").then_some(0);
+            let worst = matches!(
+                mark,
+                "rule" | "rule4" | "ruleT" | "both" | "bothT" | "both4"
+            )
+            .then_some(0);
             for ((filled_only, stratum), clusters) in &cells {
                 let t = stats::thirds(clusters, worst);
                 writeln!(
