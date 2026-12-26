@@ -1,0 +1,54 @@
+== 3402
+charge of cell 1504, bps by band of the day before's $ (0 under 5 M .. 4 over 850 M; 9 none): 0:117.9 of 3021  1:76.4 of 2566  2:73.1 of 2013  3:77.4 of 3518  4:52.8 of 705  9:52.6 of 87
+lots all 12976 fine 4640 (a grid 3244 / 1160)
+fine	$ 2800.8	trades 1153	won 56.7 %	fall 66.6 (grids 54/68/71/73)	R 0.486	worst -22.4 STARUSDT 1 1781706426267	months 257 / 222 / 863 / 469 / 590 / 399
+fine worst of three	$ 1921.9	trades 1153	won 52.6 %	fall 87.4 (grids 80/88/90/92)	R 0.333	worst -30.1 NFPUSDT -1 1782933700720	months 155 / 102 / 629 / 420 / 371 / 245
+every	$ 7143.9	trades 3187.25	won 55.9 %	fall 152.9 (grids 152/152/156/151)	R 0.448	worst -148.3 BABYUSDT -1 1780651800842	months 661 / 974 / 2344 / 1086 / 1170 / 910
+== 3404
+charge of cell 1504, bps by band of the day before's $ (0 under 5 M .. 4 over 850 M; 9 none): 0:117.9 of 3021  1:76.4 of 2566  2:73.1 of 2013  3:77.4 of 3518  4:52.8 of 705  9:52.6 of 87
+lots all 12445 fine 4512 (a grid 3111.25 / 1128)
+fine	$ 2141.2	trades 1119.75	won 53.6 %	fall 68.1 (grids 68/69/67/69)	R 0.382	worst -23.7 KOMAUSDT 1 1775383080303	months 127 / 38 / 653 / 461 / 520 / 343
+fine worst of three	$ 1516.7	trades 1119.75	won 51.1 %	fall 89.6 (grids 89/91/88/90)	R 0.271	worst -30.1 NFPUSDT -1 1782933700720	months 77 / 4 / 440 / 403 / 367 / 226
+every	$ -4346.9	trades 3055.75	won 52.7 %	fall 9373.3 (grids 9373/9373/9375/9373)	R -0.285	worst -9372.8 BABYUSDT -1 1780651800842	months 297 / 411 / 1371 / 923 / -8222 / 872
+== 3405
+charge of cell 1504, bps by band of the day before's $ (0 under 5 M .. 4 over 850 M; 9 none): 0:117.9 of 3021  1:76.4 of 2566  2:73.1 of 2013  3:77.4 of 3518  4:52.8 of 705  9:52.6 of 87
+lots all 12333 fine 4472 (a grid 3083.25 / 1118)
+fine	$ 2091.8	trades 1111	won 53.6 %	fall 84.8 (grids 87/85/84/83)	R 0.377	worst -20.0 POWERUSDT -1 1772094153007	months 114 / 31 / 656 / 438 / 563 / 290
+fine worst of three	$ 1546.9	trades 1111	won 51.8 %	fall 100.9 (grids 105/103/99/96)	R 0.278	worst -30.1 NFPUSDT -1 1782933700720	months 48 / -23 / 504 / 394 / 426 / 198
+every	$ 4566.9	trades 3025.5	won 52.3 %	fall 162.8 (grids 165/166/160/159)	R 0.302	worst -33.3 DAMUSDT 1 1777451865983	months 197 / 378 / 1252 / 857 / 1156 / 727
+== 3406
+charge of cell 1504, bps by band of the day before's $ (0 under 5 M .. 4 over 850 M; 9 none): 0:117.9 of 3021  1:76.4 of 2566  2:73.1 of 2013  3:77.4 of 3518  4:52.8 of 705  9:52.6 of 87
+lots all 12033 fine 4406 (a grid 3008.25 / 1101.5)
+fine	$ 2132.6	trades 1094.5	won 52.9 %	fall 76.1 (grids 79/81/75/69)	R 0.390	worst -29.9 KOMAUSDT 1 1775383080305	months 87 / 52 / 628 / 441 / 624 / 301
+fine worst of three	$ 1720.9	trades 1094.5	won 51.8 %	fall 97.4 (grids 101/102/96/90)	R 0.314	worst -30.1 NFPUSDT -1 1782933700720	months 45 / 12 / 499 / 404 / 527 / 233
+every	$ 4162.9	trades 2951.75	won 51.5 %	fall 130.5 (grids 156/122/122/122)	R 0.282	worst -33.3 DAMUSDT 1 1777451865983	months 199 / 338 / 1073 / 843 / 1012 / 697
+== 3408
+charge of cell 1504, bps by band of the day before's $ (0 under 5 M .. 4 over 850 M; 9 none): 0:117.9 of 3021  1:76.4 of 2566  2:73.1 of 2013  3:77.4 of 3518  4:52.8 of 705  9:52.6 of 87
+lots all 11172 fine 4120 (a grid 2793 / 1030)
+fine	$ 1505.2	trades 1024.25	won 50.6 %	fall 82.4 (grids 83/84/80/83)	R 0.294	worst -20.0 POWERUSDT -1 1772094153007	months 93 / -13 / 523 / 305 / 423 / 174
+fine worst of three	$ 1149.2	trades 1024.25	won 49.6 %	fall 89.5 (grids 88/92/88/90)	R 0.224	worst -30.1 NFPUSDT -1 1782933700720	months 78 / -50 / 400 / 275 / 333 / 113
+every	$ 2444.7	trades 2738.75	won 49.3 %	fall 175.3 (grids 173/194/167/167)	R 0.179	worst -36.3 IRYSUSDT -1 1778834467696	months 176 / 84 / 622 / 523 / 674 / 365
+== 4404
+charge of cell 1504, bps by band of the day before's $ (0 under 5 M .. 4 over 850 M; 9 none): 0:117.9 of 3021  1:76.4 of 2566  2:73.1 of 2013  3:77.4 of 3518  4:52.8 of 705  9:52.6 of 87
+lots all 8888 fine 3300 (a grid 2222 / 825)
+fine	$ 2047.0	trades 820.5	won 56.8 %	fall 74.4 (grids 75/73/73/76)	R 0.499	worst -23.7 KOMAUSDT 1 1775383080303	months 80 / 58 / 668 / 462 / 473 / 305
+fine worst of three	$ 1533.2	trades 820.5	won 53.7 %	fall 93.3 (grids 94/92/92/95)	R 0.374	worst -23.7 KOMAUSDT 1 1775383080303	months 42 / 37 / 483 / 414 / 337 / 220
+every	$ -4315.2	trades 2187	won 55.7 %	fall 9378.7 (grids 9378/9378/9382/9377)	R -0.395	worst -9372.8 BABYUSDT -1 1780651800842	months 339 / 441 / 1389 / 897 / -8232 / 851
+== 4405
+charge of cell 1504, bps by band of the day before's $ (0 under 5 M .. 4 over 850 M; 9 none): 0:117.9 of 3021  1:76.4 of 2566  2:73.1 of 2013  3:77.4 of 3518  4:52.8 of 705  9:52.6 of 87
+lots all 8696 fine 3208 (a grid 2174 / 802)
+fine	$ 1968.7	trades 798	won 56.9 %	fall 73.0 (grids 60/78/78/77)	R 0.493	worst -20.0 POWERUSDT -1 1772094153007	months 76 / 55 / 625 / 434 / 516 / 263
+fine worst of three	$ 1527.8	trades 798	won 54.7 %	fall 82.4 (grids 74/86/85/84)	R 0.383	worst -26.2 HUSDT 1 1780971319077	months 18 / 10 / 500 / 398 / 393 / 208
+every	$ 4573.6	trades 2137	won 55.3 %	fall 139.4 (grids 141/148/134/135)	R 0.428	worst -26.9 TRADOORUSDT -1 1777055688783	months 256 / 414 / 1206 / 828 / 1149 / 721
+== 4406
+charge of cell 1504, bps by band of the day before's $ (0 under 5 M .. 4 over 850 M; 9 none): 0:117.9 of 3021  1:76.4 of 2566  2:73.1 of 2013  3:77.4 of 3518  4:52.8 of 705  9:52.6 of 87
+lots all 8388 fine 3156 (a grid 2097 / 789)
+fine	$ 2039.5	trades 785.5	won 55.9 %	fall 69.7 (grids 71/69/70/69)	R 0.519	worst -29.9 KOMAUSDT 1 1775383080305	months 44 / 81 / 613 / 438 / 581 / 283
+fine worst of three	$ 1720.7	trades 785.5	won 54.6 %	fall 88.0 (grids 89/88/88/87)	R 0.438	worst -29.9 KOMAUSDT 1 1775383080305	months 9 / 50 / 508 / 407 / 494 / 252
+every	$ 4290.3	trades 2063.5	won 54.6 %	fall 97.4 (grids 101/94/98/97)	R 0.416	worst -33.0 MBOXUSDT 1 1780538759769	months 239 / 383 / 1103 / 804 / 1036 / 726
+== 4408
+charge of cell 1504, bps by band of the day before's $ (0 under 5 M .. 4 over 850 M; 9 none): 0:117.9 of 3021  1:76.4 of 2566  2:73.1 of 2013  3:77.4 of 3518  4:52.8 of 705  9:52.6 of 87
+lots all 7388 fine 2820 (a grid 1847 / 705)
+fine	$ 1373.0	trades 703	won 53.0 %	fall 80.8 (grids 85/77/83/79)	R 0.391	worst -20.0 POWERUSDT -1 1772094153007	months 45 / -10 / 520 / 302 / 366 / 150
+fine worst of three	$ 1112.9	trades 703	won 51.7 %	fall 87.5 (grids 91/84/88/86)	R 0.317	worst -22.3 DEXEUSDT -1 1779605193133	months 36 / -37 / 424 / 280 / 283 / 127
+every	$ 2557.8	trades 1816.25	won 51.5 %	fall 148.4 (grids 148/160/143/143)	R 0.282	worst -36.3 IRYSUSDT -1 1778834467696	months 220 / 109 / 657 / 500 / 676 / 394

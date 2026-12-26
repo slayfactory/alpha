@@ -1,0 +1,124 @@
+### 3404 -> 3405, the page's mark
+group	lots a grid	$ first	$ second	change
+gone, deposit	1.00	-5.0	0.0	+5.0
+gone, not filled	42.00	188.9	0.0	-188.9
+kept, better price in	47.00	-131.1	137.0	+268.2
+kept, same price in	990.75	2046.3	1942.6	-103.8
+kept, worse price in	39.00	42.0	-127.5	-169.5
+new, deposit	2.25	0.0	-12.7	-12.7
+new, not filled before	32.00	0.0	152.4	+152.4
+sum		2141.2	2091.8	-49.4
+coin-days up 124 (+665 $), down 178
+most up: SIRENUSDT d49 +44.8, STOUSDT d62 +30.5, MEGAUSDT d88 +28.6, 我踏马来了USDT d76 +26.7, KOMAUSDT d63 +20.6, SKYAIUSDT d92 +18.5, BASUSDT d143 +17.8, TSTUSDT d75 +15.9
+most down: STOUSDT d60 -47.7, AGTUSDT d67 -29.6, GTCUSDT d77 -28.7, NFPUSDT d150 -25.2, HUSDT d32 -21.1, ZEREBROUSDT d93 -19.5, DUSDT d83 -17.9, ESPUSDT d23 -16.1
+change -49 $, its error by days 150 $ (root of the sum of squares of the day changes)
+days up 56, down 81; most up [(50, 44.0), (63, 39.0), (76, 30.0), (77, 28.0), (140, 22.0)]; most down [(61, -68.0), (68, -47.0), (151, -26.0), (33, -21.0), (94, -20.0)] (day 1 = 1 February)
+### 3404 -> 3405, mark by the price before the blow
+group	lots a grid	$ first	$ second	change
+gone, deposit	1.00	-5.0	0.0	+5.0
+gone, not filled	42.00	188.9	0.0	-188.9
+kept, better price in	47.00	-131.1	137.0	+268.2
+kept, same price in	1005.50	2056.8	1949.7	-107.1
+kept, worse price in	41.25	51.2	-127.0	-178.2
+new, deposit	2.25	0.0	-12.7	-12.7
+new, not filled before	32.00	0.0	152.4	+152.4
+sum		2160.9	2099.5	-61.4
+coin-days up 126 (+667 $), down 183
+most up: SIRENUSDT d49 +44.8, STOUSDT d62 +30.5, MEGAUSDT d88 +28.6, 我踏马来了USDT d76 +26.7, KOMAUSDT d63 +20.6, SKYAIUSDT d92 +18.5, BASUSDT d143 +17.8, TSTUSDT d75 +15.9
+most down: STOUSDT d60 -47.7, AGTUSDT d67 -29.6, GTCUSDT d77 -28.7, NFPUSDT d150 -25.2, HUSDT d32 -21.1, ZEREBROUSDT d93 -19.5, DUSDT d83 -17.9, ESPUSDT d23 -16.1
+change -61 $, its error by days 150 $ (root of the sum of squares of the day changes)
+days up 56, down 82; most up [(50, 44.0), (63, 41.0), (76, 30.0), (77, 28.0), (89, 22.0)]; most down [(61, -70.0), (68, -47.0), (151, -26.0), (94, -20.0), (33, -19.0)] (day 1 = 1 February)
+### 3404 -> 3406, the page's mark
+group	lots a grid	$ first	$ second	change
+gone, deposit	0.50	-2.5	0.0	+2.5
+gone, mark	1.00	0.3	0.0	-0.3
+gone, not filled	58.75	259.2	0.0	-259.2
+kept, better price in	53.75	-32.3	206.7	+239.0
+kept, same price in	972.75	1898.1	1754.9	-143.2
+kept, worse price in	33.00	18.3	-91.0	-109.2
+new, deposit	1.75	0.0	18.4	+18.4
+new, mark	1.00	0.0	94.7	+94.7
+new, not filled before	32.25	0.0	148.8	+148.8
+sum		2141.2	2132.6	-8.6
+coin-days up 142 (+737 $), down 210
+most up: BABYUSDT d124 +94.7, MEGAUSDT d88 +35.7, 我踏马来了USDT d76 +26.7, STOUSDT d62 +23.4, BSBUSDT d82 +23.4, BRUSDT d49 +21.5, STARUSDT d102 +20.4, SIRENUSDT d49 +20.0
+most down: STOUSDT d60 -24.9, GTCUSDT d77 -23.3, NFPUSDT d150 -20.4, ZEREBROUSDT d93 -19.5, AGTUSDT d136 -18.7, DUSDT d83 -17.9, HUSDT d127 -17.1, HUSDT d32 -16.0
+change -9 $, its error by days 178 $ (root of the sum of squares of the day changes)
+days up 54, down 86; most up [(125, 111.0), (50, 42.0), (77, 36.0), (63, 36.0), (89, 28.0)]; most down [(61, -41.0), (78, -39.0), (68, -25.0), (128, -23.0), (74, -23.0)] (day 1 = 1 February)
+### 3404 -> 3406, mark by the price before the blow
+group	lots a grid	$ first	$ second	change
+gone, deposit	0.50	-2.5	0.0	+2.5
+gone, not filled	59.75	266.3	0.0	-266.3
+kept, better price in	54.75	-45.4	202.0	+247.4
+kept, same price in	986.50	1915.1	1768.4	-146.7
+kept, worse price in	35.25	27.5	-90.4	-117.9
+new, deposit	1.75	0.0	18.4	+18.4
+new, not filled before	32.25	0.0	148.8	+148.8
+sum		2160.9	2047.2	-113.7
+coin-days up 146 (+657 $), down 212
+most up: MEGAUSDT d88 +35.7, 我踏马来了USDT d76 +26.7, STOUSDT d62 +23.4, BSBUSDT d82 +23.4, BRUSDT d49 +21.5, STARUSDT d102 +20.4, SIRENUSDT d49 +20.0, BTWUSDT d139 +17.4
+most down: STOUSDT d60 -24.9, GTCUSDT d77 -23.3, NFPUSDT d150 -20.4, ZEREBROUSDT d93 -19.5, AGTUSDT d136 -18.7, DUSDT d83 -17.9, HUSDT d127 -17.1, HUSDT d32 -16.0
+change -114 $, its error by days 142 $ (root of the sum of squares of the day changes)
+days up 56, down 86; most up [(50, 42.0), (63, 37.0), (77, 36.0), (89, 28.0), (69, 22.0)]; most down [(61, -42.0), (78, -39.0), (68, -25.0), (128, -23.0), (74, -23.0)] (day 1 = 1 February)
+### 3404 -> 3408, the page's mark
+group	lots a grid	$ first	$ second	change
+gone, deposit	1.00	-5.0	0.0	+5.0
+gone, mark	2.00	0.4	0.0	-0.4
+gone, not filled	124.25	744.0	0.0	-744.0
+kept, better price in	50.25	-138.2	82.3	+220.5
+kept, same price in	905.25	1521.5	1323.2	-198.4
+kept, worse price in	37.00	18.4	-164.8	-183.3
+new, deposit	3.50	0.0	19.7	+19.7
+new, mark	1.00	0.0	94.7	+94.7
+new, not filled before	27.25	0.0	150.2	+150.2
+sum		2141.2	1505.2	-636.0
+coin-days up 139 (+748 $), down 265
+most up: BABYUSDT d124 +94.7, KOMAUSDT d63 +38.7, MEGAUSDT d88 +29.0, STOUSDT d62 +24.6, RAVEUSDT d68 +22.9, BRUSDT d49 +20.8, TSTUSDT d91 +19.9, 龙虾USDT d124 +17.9
+most down: ZEREBROUSDT d93 -58.9, NFPUSDT d150 -57.0, AGTUSDT d136 -34.5, BSBUSDT d108 -32.1, AGTUSDT d67 -29.3, GTCUSDT d77 -23.6, TACUSDT d149 -21.8, HUSDT d32 -21.1
+change -636 $, its error by days 214 $ (root of the sum of squares of the day changes)
+days up 52, down 94; most up [(125, 95.0), (64, 41.0), (69, 34.0), (140, 26.0), (50, 26.0)]; most down [(68, -68.0), (151, -57.0), (94, -56.0), (109, -38.0), (170, -35.0)] (day 1 = 1 February)
+### 3404 -> 3408, mark by the price before the blow
+group	lots a grid	$ first	$ second	change
+gone, deposit	1.00	-5.0	0.0	+5.0
+gone, not filled	127.25	766.9	0.0	-766.9
+kept, better price in	56.25	-149.9	90.2	+240.1
+kept, same price in	913.00	1521.3	1305.7	-215.6
+kept, worse price in	39.25	27.6	-165.3	-192.9
+new, deposit	3.50	0.0	19.7	+19.7
+new, not filled before	27.25	0.0	150.2	+150.2
+sum		2160.9	1400.5	-760.4
+coin-days up 147 (+678 $), down 267
+most up: KOMAUSDT d63 +38.7, MEGAUSDT d88 +29.0, STOUSDT d62 +24.6, RAVEUSDT d68 +22.9, BRUSDT d49 +20.8, TSTUSDT d91 +19.9, 龙虾USDT d124 +17.9, SKYAIUSDT d92 +17.5
+most down: ZEREBROUSDT d93 -58.9, NFPUSDT d150 -57.0, AGTUSDT d136 -34.5, BSBUSDT d108 -32.1, AGTUSDT d67 -29.3, GTCUSDT d77 -23.6, TACUSDT d149 -21.8, HUSDT d32 -21.1
+change -760 $, its error by days 195 $ (root of the sum of squares of the day changes)
+days up 56, down 92; most up [(64, 41.0), (69, 34.0), (63, 26.0), (50, 26.0), (89, 24.0)]; most down [(68, -68.0), (151, -57.0), (94, -56.0), (109, -38.0), (70, -38.0)] (day 1 = 1 February)
+### 3402 -> 3404, the page's mark
+group	lots a grid	$ first	$ second	change
+gone, deposit	1.75	18.6	0.0	-18.6
+gone, not filled	62.00	452.0	0.0	-452.0
+kept, better price in	38.00	-83.9	63.0	+146.8
+kept, same price in	999.00	2355.6	2090.6	-265.0
+kept, worse price in	52.25	58.4	-146.8	-205.2
+new, deposit	0.50	0.0	-2.5	-2.5
+new, not filled before	30.00	0.0	136.9	+136.9
+sum		2800.8	2141.2	-659.6
+coin-days up 116 (+481 $), down 234
+most up: STOUSDT d60 +29.8, ZEREBROUSDT d93 +25.5, BARDUSDT d33 +20.2, AGTUSDT d136 +18.4, HUSDT d32 +16.1, AKEUSDT d178 +14.0, 币安人生USDT d76 +13.8, ARIAUSDT d64 +13.7
+most down: SIRENUSDT d49 -62.6, AGTUSDT d85 -38.6, BRUSDT d49 -29.2, KOMAUSDT d63 -27.9, BLUAIUSDT d53 -25.9, AIAUSDT d12 -25.4, 币安人生USDT d72 -19.9, AGTUSDT d67 -17.9
+change -660 $, its error by days 166 $ (root of the sum of squares of the day changes)
+days up 44, down 104; most up [(61, 42.0), (137, 25.0), (94, 23.0), (33, 16.0), (179, 13.0)]; most down [(50, -92.0), (13, -38.0), (64, -33.0), (86, -33.0), (20, -29.0)] (day 1 = 1 February)
+### 3402 -> 3404, mark by the price before the blow
+group	lots a grid	$ first	$ second	change
+gone, deposit	1.75	18.6	0.0	-18.6
+gone, not filled	64.00	472.1	0.0	-472.1
+kept, better price in	39.25	-82.0	73.8	+155.8
+kept, same price in	1011.75	2409.7	2116.9	-292.8
+kept, worse price in	55.25	58.8	-164.2	-223.0
+new, deposit	0.50	0.0	-2.5	-2.5
+new, not filled before	30.00	0.0	136.9	+136.9
+sum		2877.2	2160.9	-716.3
+coin-days up 119 (+500 $), down 241
+most up: STOUSDT d60 +29.8, ZEREBROUSDT d93 +25.5, BARDUSDT d33 +20.2, AGTUSDT d136 +18.4, HUSDT d32 +16.1, AKEUSDT d178 +14.0, 币安人生USDT d76 +13.8, ARIAUSDT d64 +13.7
+most down: SIRENUSDT d49 -62.6, AGTUSDT d85 -38.6, BRUSDT d49 -29.2, KOMAUSDT d63 -27.9, BLUAIUSDT d53 -25.9, AIAUSDT d12 -25.4, UBUSDT d138 -24.0, DUSDT d62 -23.6
+change -716 $, its error by days 177 $ (root of the sum of squares of the day changes)
+days up 46, down 103; most up [(61, 44.0), (137, 25.0), (33, 23.0), (94, 23.0), (179, 13.0)]; most down [(50, -92.0), (13, -38.0), (63, -36.0), (76, -35.0), (64, -33.0)] (day 1 = 1 February)

@@ -21,22 +21,24 @@ fn set(name: &str, v: &[L], usd: impl Fn(&L) -> f64) {
     println!("{name}\t$ {sum:.1}\ttrades {n}\twon {:.1} %\tfall {:.1} (grids {})\tR {:.3}\tworst {:.1} {} {} {}\tmonths {}", won * 100.0, dd.iter().sum::<f64>() / 4.0, dd.iter().map(|x| format!("{x:.0}")).collect::<Vec<_>>().join("/"), sum / n / 5.0, usd(w), w.coin, w.sd, w.tin, m.iter().map(|x| format!("{x:.0}")).collect::<Vec<_>>().join(" / "));
 }
 fn main() {
+    // MARK=ref: the fine mark by the last print before the blow, not by our own price; POOL=<coin>: that coin's lots out of the charge pool
+    let (by_ref, no_pool) = (std::env::var("MARK").is_ok(), std::env::var("POOL").unwrap_or_default());
     let a: Vec<String> = std::env::args().collect(); let (cell, base) = (a[3].as_str(), a[4].as_str());
     let mut days: HashMap<(String, i64), f64> = HashMap::new(); let t = T::rd(&format!("{O}/list/days.tsv")); for r in &t.r { days.insert((t.g(r, "sym").into(), t.i(r, "day")), t.f(r, "usd")); }
     let mut first: HashMap<String, i64> = HashMap::new(); for r in &t.r { let e = first.entry(t.g(r, "sym").into()).or_insert(i64::MAX); *e = (*e).min(t.i(r, "day")); }
     let mut step: HashMap<(String, i64), f64> = HashMap::new(); for q in 2..=7 { for l in std::fs::read_to_string(format!("{O}/ctx-db/2026-0{q}/ticks.tsv")).unwrap().lines() { let v: Vec<&str> = l.split('\t').collect(); step.insert((v[0].into(), v[1].parse().unwrap()), v[2].parse().unwrap()); } }
     let mut brk: HashSet<(String, i64)> = HashSet::new(); let t = T::rd(&format!("{O}/broken.tsv")); for r in &t.r { brk.insert((t.g(r, "coin").into(), t.i(r, "ms"))); }
-    let mut blow: HashMap<(String, i64, String, i64, i64), i64> = HashMap::new();
-    for g in [0, 250, 500, 750] { let t = T::rd(&format!("{}/p{g}/blow-orders.tsv", a[2])); for r in &t.r { if t.g(r, "gone") == "filled" { blow.insert((t.g(r, "cell").into(), g, t.g(r, "coin").into(), t.i(r, "sd"), t.i(r, "t_gone_ms")), t.i(r, "t_blow_ms")); } } }
+    let mut blow: HashMap<(String, i64, String, i64, i64), (i64, f64)> = HashMap::new();
+    for g in [0, 250, 500, 750] { let t = T::rd(&format!("{}/p{g}/blow-orders.tsv", a[2])); for r in &t.r { if t.g(r, "gone") == "filled" { blow.insert((t.g(r, "cell").into(), g, t.g(r, "coin").into(), t.i(r, "sd"), t.i(r, "t_gone_ms")), (t.i(r, "t_blow_ms"), t.f(r, "ref_price"))); } } }
     let t = T::rd(&a[1]); let mut all: Vec<L> = vec![]; let mut gaps: BTreeMap<usize, Vec<f64>> = BTreeMap::new();
     for r in &t.r { let c = t.g(r, "cell"); if (c != cell && c != base) || t.g(r, "coin") == "LYNUSDT" { continue }
-        let (g, coin, sd, tin) = (t.i(r, "phase"), t.g(r, "coin").to_string(), t.i(r, "sd"), t.i(r, "t_in_ms")); let b = blow[&(c.to_string(), g, coin.clone(), sd, tin)]; let d = b.div_euclid(DAY);
+        let (g, coin, sd, tin) = (t.i(r, "phase"), t.g(r, "coin").to_string(), t.i(r, "sd"), t.i(r, "t_in_ms")); let (b, refp) = blow[&(c.to_string(), g, coin.clone(), sd, tin)]; let d = b.div_euclid(DAY);
         let vol = days.get(&(coin.clone(), d - 1)).copied().unwrap_or(f64::NAN); let model = t.f(r, "net_bps"); let walked = (t.g(r, "status") == "walked").then(|| t.f(r, "real_net_bps"));
-        if c == base { if let Some(w) = walked { gaps.entry(band(vol)).or_default().push(model - w); } } if c != cell { continue }
+        if c == base && coin != no_pool { if let Some(w) = walked { gaps.entry(band(vol)).or_default().push(model - w); } } if c != cell { continue }
         let pin = t.f(r, "p_in"); let st = step.get(&(coin.clone(), d)).copied().unwrap_or(f64::NAN); let tout = t.i(r, "t_out_ms");
         let sh = |p: &str| { let (x, u) = (t.f(r, p), t.f(r, "real_px")); if walked.is_some() && x.is_finite() { sd as f64 * (x - u) / pin * 1e4 } else { 0.0 } };
         let (own, aft) = (sh("own_px"), sh("after_px"));
-        all.push(L { g, sd, blow: b, tin, tout, pin, size: t.f(r, "notional_usd"), model, walked, usd: own, worst: aft, band: band(vol), fine: st / pin < 1e-4, vol, how: t.i(r, "how"), brk: brk.contains(&(coin.clone(), tout)) || brk.contains(&(coin.clone(), b - 1000)), px: t.f(r, "p_out"), how_px: t.f(r, "own_px"), first: d - first.get(&coin).copied().unwrap_or(0), coin });
+        all.push(L { g, sd, blow: b, tin, tout, pin, size: t.f(r, "notional_usd"), model, walked, usd: own, worst: aft, band: band(vol), fine: st / (if by_ref { refp } else { pin }) < 1e-4, vol, how: t.i(r, "how"), brk: brk.contains(&(coin.clone(), tout)) || brk.contains(&(coin.clone(), b - 1000)), px: t.f(r, "p_out"), how_px: t.f(r, "own_px"), first: d - first.get(&coin).copied().unwrap_or(0), coin });
     }
     let ch: BTreeMap<usize, f64> = gaps.iter().map(|(b, v)| (*b, wq(v))).collect(); println!("charge of cell {base}, bps by band of the day before's $ (0 under 5 M .. 4 over 850 M; 9 none): {}", ch.iter().map(|(b, x)| format!("{b}:{x:.1} of {}", gaps[b].len())).collect::<Vec<_>>().join("  "));
     let raw = |l: &L| if l.walked.is_none() { l.model * l.size * 1e-4 } else { l.usd };

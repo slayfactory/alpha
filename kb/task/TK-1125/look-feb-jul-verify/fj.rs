@@ -54,10 +54,14 @@ fn colour(x: &[P], k0: usize, sd: f64, off: i64, per: (f64, f64, f64)) -> i64 {
     }
     i64::MAX
 }
-#[derive(Clone, Debug)] struct Lot { coin: String, sd: i64, grid: i64, blow: i64, send: i64, tin: i64, pin: i64, r: f64, size: f64, trig: i64, tout: i64, pout: i64, stop: bool, tout1: i64, pout1: i64, stop1: bool, nrej: u32, m1s: f64, kept: bool }
+#[derive(Clone, Debug)] struct Lot { cell: i64, coin: String, sd: i64, grid: i64, blow: i64, send: i64, tin: i64, pin: i64, r: f64, size: f64, trig: i64, tout: i64, pout: i64, stop: bool, tout1: i64, pout1: i64, stop1: bool, nrej: u32, m1s: f64, kept: bool }
 /// the first print at or after `at` by the exit's own aggressor
 fn leave(x: &[P], at: i64, from: usize, sd: f64) -> Option<usize> { let s = x.partition_point(|p| p.t < at).max(from); (s..x.len()).find(|&k| x[k].bm == (sd > 0.0)) }
-fn replay(coin: &str, x: &[P], lo: i64, hi: i64, tick: i64, out: &mut Vec<Lot>, blows: &mut Vec<(i64, i64)>) {
+/// cell, flight ms, the order's life (none = the wave)
+type Cell = (i64, i64, Option<i64>);
+const LIVE: [Cell; 1] = [(3404, 4, None)];
+const FLIGHTS: [Cell; 9] = [(3402, 2, None), (3404, 4, None), (3405, 5, None), (3406, 6, None), (3408, 8, None), (4404, 4, Some(1000)), (4405, 5, Some(1000)), (4406, 6, Some(1000)), (4408, 8, Some(1000))];
+fn replay(cells: &[Cell], coin: &str, x: &[P], lo: i64, hi: i64, tick: i64, out: &mut Vec<Lot>, blows: &mut Vec<(i64, i64)>) {
     let n = x.len(); if n < 2 { return }
     for sd in [1.0f64, -1.0] {
         let s = sd as i64; let beyond = |a: i64, b: i64| 2 * s * (a - b) > tick; // b strictly beyond a
@@ -69,8 +73,8 @@ fn replay(coin: &str, x: &[P], lo: i64, hi: i64, tick: i64, out: &mut Vec<Lot>, 
             if x[i].t - quiet <= 60_000 { continue }
             quiet = x[i].t; if x[i].t < lo || x[i].t >= hi { continue }
             blows.push((x[i].t, s));
-            for (g, off) in GRID {
-                let wave = |a: usize| colour(x, a.max(i), sd, off, (6.0, 52.0, 21.0)).saturating_add(4);
+            for &(cell, fl, clock) in cells { for (g, off) in GRID {
+                let wave = |a: usize| clock.map_or_else(|| colour(x, a.max(i), sd, off, (6.0, 52.0, 21.0)), |l| x[i].t + l).saturating_add(fl);
                 let (mut ext, mut ke) = (x[j].p, i); let mut k = j; let mut bounced = false; let mut life: Option<i64> = None;
                 // sent: (send, arrival, price, prints read)
                 let mut sent: Option<(i64, i64, i64, usize)> = None; let mut rest = false; let mut last = 0i64; let mut known: Option<i64> = None; let mut nrej = 0;
@@ -80,19 +84,19 @@ fn replay(coin: &str, x: &[P], lo: i64, hi: i64, tick: i64, out: &mut Vec<Lot>, 
                         match sent {
                             Some((_, arr, pr, _)) if !rest && t > arr => {
                                 if arr > *life.get_or_insert_with(|| wave(ke)) { break 'o None }
-                                if !beyond(pr, last) { rest = true; } else { nrej += 1; sent = None; known = Some(arr + 4); life = None; }
+                                if !beyond(pr, last) { rest = true; } else { nrej += 1; sent = None; known = Some(arr + fl); life = None; }
                             }
-                            None if bounced && known.is_some_and(|a| t > a) => { let a = known.unwrap(); if a > *life.get_or_insert_with(|| wave(ke)) { break 'o None } sent = Some((a, a + 4, ext, k)); rest = false; known = None; last = x[k - 1].p; }
+                            None if bounced && known.is_some_and(|a| t > a) => { let a = known.unwrap(); if a > *life.get_or_insert_with(|| wave(ke)) { break 'o None } sent = Some((a, a + fl, ext, k)); rest = false; known = None; last = x[k - 1].p; }
                             _ => break,
                         }
                     }
-                    if k > i && t > ((x[ke].t - off).div_euclid(250) + 1) * 250 + off && t > *life.get_or_insert_with(|| wave(ke)) { break None }
+                    if k > i && (clock.is_some() || t > ((x[ke].t - off).div_euclid(250) + 1) * 250 + off) && t > *life.get_or_insert_with(|| wave(ke)) { break None }
                     if let Some((_, arr, pr, _)) = sent { if t <= arr { last = p; } if rest && beyond(pr, p) && x[k].bm == (sd > 0.0) { break Some(k) } }
                     if beyond(ext, p) { ext = p; ke = k; bounced = false; if k > i && sent.is_none() { life = None; } }
                     else if k > i && sd * (p as f64 / ext as f64 - 1.0) >= 0.02 {
                         // the whole ms: no new extreme in it, its last print still 2 % back
                         let mut m = k; let mut ok = true; while m < n && x[m].t == t { ok &= !beyond(ext, x[m].p); m += 1; }
-                        if ok && sd * (x[m - 1].p as f64 / ext as f64 - 1.0) >= 0.02 { bounced = true; if sent.is_none() && known.is_none_or(|a| t > a) { sent = Some((t, t + 4, ext, k + 1)); rest = false; known = None; last = p; } }
+                        if ok && sd * (x[m - 1].p as f64 / ext as f64 - 1.0) >= 0.02 { bounced = true; if sent.is_none() && known.is_none_or(|a| t > a) { sent = Some((t, t + fl, ext, k + 1)); rest = false; known = None; last = p; } }
                     }
                     k += 1;
                 };
@@ -102,14 +106,14 @@ fn replay(coin: &str, x: &[P], lo: i64, hi: i64, tick: i64, out: &mut Vec<Lot>, 
                 let took: f64 = x[x.partition_point(|p| p.t < x[kf].t)..].iter().take_while(|p| p.t < x[kf].t + 1000).filter(|p| p.bm == (sd > 0.0) && s * (pr - p.p) >= 0).map(|p| p.p as f64 / 1e8 * p.q).sum();
                 let size = (5.0 / (r + 4.9e-4)).min(500.0).min(took);
                 let e = colour(x, kf, sd, off, (12.0, 104.0, 42.0)); let hit = |p: &P| sd * (p.p as f64 / 1e8) <= sd * stop + stop * 1e-12;
-                let ks = (kf + 1..n).find(|&a| hit(&x[a])); let kc = if e == i64::MAX { None } else { leave(x, e + 4, kf + 1, sd) };
+                let ks = (kf + 1..n).find(|&a| hit(&x[a])); let kc = if e == i64::MAX { None } else { leave(x, e + fl, kf + 1, sd) };
                 let go = |news: i64| -> Option<(usize, bool, i64)> {
-                    let st = ks.and_then(|a| leave(x, (x[a].t + 4).max(x[kf].t + news), a, sd).map(|m| (m, x[a].t)));
+                    let st = ks.and_then(|a| leave(x, (x[a].t + fl).max(x[kf].t + news), a, sd).map(|m| (m, x[a].t)));
                     match (st, kc) { (Some((m, tr)), Some(c)) if m <= c || tr < e => Some((m, true, tr)), (_, Some(c)) => Some((c, false, e)), (Some((m, tr)), None) => Some((m, true, tr)), _ => None }
                 };
-                let (Some((a, sa, tr)), Some((b, sb, _))) = (go(0), go(8)) else { continue };
-                out.push(Lot { coin: coin.into(), sd: s, grid: g, blow: x[i].t, send, tin: x[kf].t, pin: pr, r, size, trig: tr, tout: x[a].t, pout: x[a].p - 2 * s * tick, stop: sa, tout1: x[b].t, pout1: x[b].p - 2 * s * tick, stop1: sb, nrej, m1s: m1, kept: true });
-            }
+                let (Some((a, sa, tr)), Some((b, sb, _))) = (go(0), go(2 * fl)) else { continue };
+                out.push(Lot { cell, coin: coin.into(), sd: s, grid: g, blow: x[i].t, send, tin: x[kf].t, pin: pr, r, size, trig: tr, tout: x[a].t, pout: x[a].p - 2 * s * tick, stop: sa, tout1: x[b].t, pout1: x[b].p - 2 * s * tick, stop1: sb, nrej, m1s: m1, kept: true });
+            } }
         }
     }
 }
@@ -126,11 +130,18 @@ fn main() {
             let th: usize = a[2].parse().unwrap(); if let Some(o) = a.get(4) { days.retain(|k, _| o.split(',').any(|c| c == k.0)); }
             let res = par(days.into_keys().collect(), th, |(c, d): (String, i64)| {
                 let mut x = tape(&c, d - 1); x.retain(|p| p.t >= d * DAY - 3 * 3_600_000); let today = tape(&c, d); let mut g = 0i64; for w in today.windows(2) { let mut u = (w[1].p - w[0].p).abs(); while u != 0 { (g, u) = (u, g % u); } } let _ = &steps;
-                x.extend(today); x.extend(tape(&c, d + 1).into_iter().take_while(|p| p.t < (d + 1) * DAY + 3 * 3_600_000)); let (mut o, mut b) = (vec![], vec![]); replay(&c, &x, d * DAY, (d + 1) * DAY, g, &mut o, &mut b); (c, b, o)
+                x.extend(today); x.extend(tape(&c, d + 1).into_iter().take_while(|p| p.t < (d + 1) * DAY + 3 * 3_600_000)); let (mut o, mut b) = (vec![], vec![]); replay(&LIVE, &c, &x, d * DAY, (d + 1) * DAY, g, &mut o, &mut b); (c, b, o)
             });
             let mut s = String::from("coin\tsd\tgrid\tblow\tsend\ttin\tpin\tr\tsize\ttrig\ttout\tpout\tstop\ttout1\tpout1\tstop1\tnrej\tm1s\n"); let (mut mine, mut both) = (0u32, 0u32);
             for (c, b, o) in &res { for (t, sd) in b { mine += 1; if want.contains_key(&(c.clone(), *t, *sd)) { both += 1; } } for l in o { let f = |p: i64| p as f64 / 1e8; let _ = writeln!(s, "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.6}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.6}", l.coin, l.sd, l.grid, l.blow, l.send, l.tin, f(l.pin), l.r, l.size, l.trig, l.tout, f(l.pout), l.stop, l.tout1, f(l.pout1), l.stop1, l.nrej, l.m1s); debug_assert!(l.kept); } }
             std::fs::write(&a[3], s).unwrap(); println!("blows mine {mine}, stored {}, in both {both}", want.len());
+        }
+        "flights" => { // <threads> <out> [coins]: every flight and life of the curve in one pass over the prints
+            let mut days: BTreeMap<(String, i64), (i64, i64)> = BTreeMap::new(); for (g, _) in GRID { let t = T::rd(&format!("{O}/run/p{g}/blow-orders.tsv")); for r in &t.r { if t.g(r, "cell") == "1504" { let b = t.i(r, "t_blow_ms"); let e = days.entry((t.g(r, "coin").into(), b.div_euclid(DAY))).or_insert((b, b)); *e = (e.0.min(b), e.1.max(b)); } } }
+            if let Some(o) = a.get(4) { days.retain(|k, _| o.split(',').any(|c| c == k.0)); } let mut steps: HashMap<(String, i64), i64> = HashMap::new(); for q in 2..=7 { for l in std::fs::read_to_string(format!("{O}/ctx-db/2026-0{q}/ticks.tsv")).unwrap().lines() { let v: Vec<&str> = l.split('\t').collect(); steps.insert((v[0].into(), v[1].parse().unwrap()), e8(v[2].parse().unwrap())); } }
+            let res = par(days.into_iter().collect(), a[2].parse().unwrap(), |((c, d), (b0, b1)): ((String, i64), (i64, i64))| { let mut x: Vec<P> = if b0 < d * DAY + 1_800_000 { let y = tape(&c, d - 1); y[y.partition_point(|p| p.t < d * DAY - 1_800_000)..].to_vec() } else { vec![] }; { let y = tape(&c, d); let f = y.partition_point(|p| p.t < b0 - 1_800_000); let l = y.partition_point(|p| p.t < b1 + 4 * 3_600_000); x.extend_from_slice(&y[f..l]); } if b1 > (d + 1) * DAY - 4 * 3_600_000 { x.extend(tape(&c, d + 1).into_iter().take_while(|p| p.t < (d + 1) * DAY + 3 * 3_600_000)); }
+                let (mut o, mut b) = (vec![], vec![]); replay(&FLIGHTS, &c, &x, d * DAY, (d + 1) * DAY, steps[&(c.clone(), d)], &mut o, &mut b); o });
+            let mut s = String::from("cell\tgrid\tcoin\tsd\ttin\tpin\tsize\tsend\ttrig\ttout\tpout\tstop\tblow\n"); let f = |p: i64| p as f64 / 1e8; for l in res.iter().flatten() { let _ = writeln!(s, "{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}", l.cell, l.grid, l.coin, l.sd, l.tin, f(l.pin), l.size, l.send, l.trig, l.tout1, f(l.pout1), u8::from(l.stop1), l.blow); } std::fs::write(&a[3], s).unwrap(); println!("coin-days {}, lots {}", res.len(), res.iter().map(Vec::len).sum::<usize>());
         }
         "steps" => { // <dump of sum>: the step of the day before by the raw prices against the one the look used, and the fine mark by both and by the same day's step
             let t = T::rd(&a[2]); let mut by: BTreeMap<(String, i64), Vec<usize>> = BTreeMap::new(); for (i, r) in t.r.iter().enumerate() { by.entry((t.g(r, "coin").into(), t.i(r, "blow").div_euclid(DAY))).or_default().push(i); }

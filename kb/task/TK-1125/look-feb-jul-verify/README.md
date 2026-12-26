@@ -1,3 +1,5 @@
 # Own code and output of the verifier, February - July (record: `docs/research/reviews/tk1125-verifier-2026-12-27-feb-jul.md`)
 
 `fj.rs` + `cmp.sh` -> `cmp.txt` (the rebuild against the stored lots; the first run, before the repair of the two slips named in the record) · `sum.rs` -> `one-live.txt`, `one-own.txt`, `usual.txt` · `wd.rs` -> `words.txt` · `ex.rs` -> `arrive.txt`, `shift-new.txt`, `shift-seen.txt` · `baby-prints.txt` = every print of BABYUSDT from the fill to the end of the squeeze (ms, price, coins, aggressor). `com.rs` and `bookpart.rs` are the shared parts. On srv: `/data/tk1125/newdays-lookverify/`.
+
+Second task, the flight curve @ f8ff8d738: `fj flights <threads> <out> [coins]` (every flight and life of the curve in one pass over the prints, 287 s on 3 threads) + `pair same` -> `fl-same.txt` · `sum` for nine cells -> `fl-sums.txt` · `sum` with `MARK=ref` / `POOL=BABYUSDT` -> `fl-marks.txt` · `pair diff` -> `fl-pairs.txt` (4 -> 5, 6, 8 and 2 -> 4 ms by lots gone, new, kept).

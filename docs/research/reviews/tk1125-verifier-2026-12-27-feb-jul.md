@@ -104,3 +104,74 @@ CI on the head: GC and Quality success. No Rust in the diff.
 ## Not checked
 
 The other cells of § 4 (2 ms, P13, life of 1 s) and the rows of § 4 beyond the words; the vendor's raw hours against the warm store; the queue, the refusal and the 4 ms, which no backtest of prints can show; the fall counted with the open lots at their worst.
+
+# Flight curve: `t3/tk1125-flight-feb-jul` @ f8ff8d7385fe4dbcb970ddea74af7e019a3645be
+
+**Verdict: LAND.** Every number of the page's fine-step table that I counted comes out of my own code. The flight is in the send, the stop and the exit. Four texts below for the next commit.
+
+Scope vs owner words: «и еще попробуй сэмулировать задержку на сигнал уже сетевую. посмотреть как будет изменяться стратегия» asks for the curve; the branch adds six cells, one page and the texts already asked for, nothing is chosen from it. «проверь спеку и откалиббруй»: the spec now says which statements hold on both ranges.
+Speed first: one pass over the raw prints for all nine cells instead of nine (287 s, 3 threads, 3.1 GB); sums and pairs under a minute; no engine run, no lock.
+
+## 1. The flight is really there
+
+Own rebuild from raw prints, all coins, 3 293 coin-days, 496 - 648 coin-months a cell; the page's fine-step lots, four grids together:
+
+| cell | flight, life | stored | price in and ms in equal | ms out equal |
+|---|---|---|---|---|
+| 3402 | 2, live | 4 640 | 4 640 | 4 640 |
+| 3404 | 4, live | 4 512 | 4 512 | 4 512 |
+| 3405 | 5, live | 4 472 | 4 468 | 4 468 |
+| 3406 | 6, live | 4 406 | 4 402 | 4 402 |
+| 3408 | 8, live | 4 120 | 4 116 | 4 112 |
+| 4404 | 4, 1 s | 3 300 | 3 300 | 3 300 |
+| 4405 | 5, 1 s | 3 208 | 3 204 | 3 204 |
+| 4406 | 6, 1 s | 3 156 | 3 152 | 3 152 |
+| 4408 | 8, 1 s | 2 820 | 2 816 | 2 812 |
+
+- The one lot that differs at 5 - 8 ms is AKEUSDT, 27 July: the way back is 2 % to the last digit (0.0046207 of 0.004715), I count it, the engine does not. At 4 ms both ways end in the same order. At 8 ms also TACUSDT, 30 June, out 5 ms apart; I did not trace it. Together under 20 $ a grid.
+- Off the fine step at most 4 lots a grid are not found or enter at another price, and at most 8 leave at another ms (RVVUSDT, 1000WHYUSDT, RDNTUSDT, LABUSDT, TLMUSDT, COSUSDT).
+- The engine's own exits (2005 / 2006 / 1808 / 3755 / 3765 / 3785) against the one-clock copies: entries equal in all; every exit later than fill + 2 flights is the same ms (52 625 of 52 625); every earlier one is moved to fill + 2 flights or later (7 385 of 7 385).
+- Own sum, charge from cell 1504: 2 800.8 / 2 141.2 / 2 091.8 / 2 132.6 / 1 505.2 $, falls 66.6 / 68.1 / 84.8 / 76.1 / 82.4; 1 s 2 047.0 / 1 968.7 / 2 039.5 / 1 373.0, falls 74.4 / 73.0 / 69.7 / 80.8. Trades, won, R, worst, months, long and short equal the page; so do every contract without BABYUSDT (7 292 / 5 026 / 4 567 / 4 068 / 2 350) and the worst of three prices.
+
+## 2. Why 6 ms is as good as 4
+
+| 4 -> 6 ms, live, fine step | lots a grid | $ at 4 | $ at 6 | change |
+|---|---|---|---|---|
+| not filled any more | 58.75 | 259 | - | -259 |
+| filled only at 6 | 32.25 | - | 149 | +149 |
+| kept, a better price in | 53.75 | -32 | 207 | +239 |
+| kept, a worse price in | 33.00 | 18 | -91 | -109 |
+| kept, the same price in | 972.75 | 1 898 | 1 755 | -143 |
+| the BABYUSDT fill (new by its mark) | 1.00 | - | 95 | +95 |
+| other marks, the deposit | - | -2 | 18 | +20 |
+| sum | | 2 141 | 2 133 | **-9** |
+
+- **One lot is behind the last 95 $.** Without it 2 038 $. The rest is spread: 142 coin-days up, 210 down; the next best coin-day is +36 $, the next best day +42 $.
+- The better prices are the rule's own refusal: a later order finds the price already past it, is refused and is sent again further out. The lots it saves lost 32 $ at 4 ms.
+- **The mark of the BABYUSDT fill.** Right by the formula (step of the day before 0.00001 over our own price 0.32 = 0.003 %), wrong by its sense: by the last price before the blow, 0.0137, the step is 0.073 % and the coin is not on the fine step.
+- With the mark by the last price before the blow, for all lots: live **2 877 / 2 161 / 2 100 / 2 047 / 1 401 $** at 2 / 4 / 5 / 6 / 8 ms, falls 64 / 76 / 89 / 83 / 92; 1 s 2 106 / 2 017 / 2 006 / 1 321. The curve goes down at every step, and the headline of 4 ms does not hang on the mark.
+- How sure (root of the sum of squares of the day changes): 4 -> 5 ms -49 +- 150 $, 4 -> 6 -9 +- 178 (-114 +- 142 by the other mark), 4 -> 8 -636 +- 214, 2 -> 4 -660 +- 166. So 4, 5 and 6 are not told apart. The loss of October - December (955 -> 651, -32 %) would be -680 $ here: that is excluded, the slope of these months is flatter.
+- 8 ms stays above the half (1 070 $) under every reading at our own exit price. At the worst of three prices it is 1 055 $.
+
+## 3. The charge
+
+- Lots charged a grid, fine step: 38.5 / 36.5 / 35.5 / 34.5 / 33.5, 1 s 28 / 26 / 25 / 23, equal to the page. The charge a band is the same at every flight, from 1504.
+- No BABYUSDT exit at 0.9298 in the pool: 1504 walked that lot at 0.03625 (-230.9 $). The four rows do lift the band under 5 M$ from 88 to 118 bps; without them the fine step moves by 1.2 $ at most.
+- When the 4 ms lots fill: 15.1 / 22.6 / 37.4 / 51.4 of 100 lots and 16.0 / 26.0 / 56.2 / 82.3 of 100 $ at 1 / 2 / 4 / under 10 ms, 100 coins, five busiest 28 %: the page's.
+
+## 4. Texts, checks
+
+My five and the critic's six are in: `new-days-result.md`, the card (2 141 $, 1 119.75 trades, fall 68, won 53.6, 0.38 R), `spec-v8-draft.md`, `life-flight.md`. The nine rows of «What holds on both ranges» agree with the critic's record and the result page where I looked them up.
+
+`kb.py check` on the head: 0 errors. GC and Quality: success on the head. Trial merge onto origin/master 84c0f85fd: clean, the tree equals the head's. Rust added: `counts.rs` and my own files in `kb/`, nothing in `src/`; `counts.rs` has no test, its counts equal mine.
+
+**For the next commit (none of them moves a verdict):**
+
+1. The page, first point of «Reading», the card and the spec: «flat from 4 to 6 ms» with 2 133 $ holds the BABYUSDT fill. Say «2 141 / 2 092 / 2 038 $ (2 133 with one BABYUSDT fill), not told apart, +- 150 $». The card and the spec name the fill at 8 ms only.
+2. The page: by the mark at the last price before the blow the curve is 2 877 / 2 161 / 2 100 / 2 047 / 1 401 $. A robot knows its list of coins before the blow, so this is the row nearer to it. The definition for the next range should name which price.
+3. `srv.sh:92` still says «the broken warm book»; the book was not broken.
+4. `counts.rs` is a reading outside `src/` without a test (В-367): its next use goes into the reader, as for `months.py`.
+
+## Not checked
+
+The Sharpe column and mean win / mean loss; the 2 ms row of October - December; whether the exchange would have kept a fill at 0.32; the queue and the size of our own order; other flights in and out apart.
