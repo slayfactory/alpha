@@ -32,19 +32,19 @@ const HORIZON: i64 = 10_000;
 /// The entry order's life, live's.
 const LIFE: i64 = 5_000;
 /// The longest wait for live's colour; a limit exit's wait before the market.
-const COLOUR_CAP: i64 = 300_000;
-const LIMIT_WAIT: i64 = 10_000;
+pub(super) const COLOUR_CAP: i64 = 300_000;
+pub(super) const LIMIT_WAIT: i64 = 10_000;
 /// Prints read before a stick (the colour's warm-up is 40 x 104 bars of 0.25 s) and after a moment.
-const LEAD: i64 = 1_200_000;
-const TAIL: i64 = 400_000;
-const RISK: f64 = 5.0;
+pub(super) const LEAD: i64 = 1_200_000;
+pub(super) const TAIL: i64 = 400_000;
+pub(super) const RISK: f64 = 5.0;
 const CAP: f64 = 500.0;
-const MAKER: f64 = 0.000_14;
-const TAKER: f64 = 0.000_35;
-const DEPOSIT: f64 = 500.0;
+pub(super) const MAKER: f64 = 0.000_14;
+pub(super) const TAKER: f64 = 0.000_35;
+pub(super) const DEPOSIT: f64 = 500.0;
 const DRAWS: usize = 2_000;
 /// The four grids of live and the offset of the 0.25 s bars that replays each (`exit-clock.md`).
-const GRIDS: [(&str, i64); 4] = [("0", 125), ("250", 187), ("500", 0), ("750", 62)];
+pub(super) const GRIDS: [(&str, i64); 4] = [("0", 125), ("250", 187), ("500", 0), ("750", 62)];
 
 /// Entry and way out of the money rows; the first is the named one of bar 2.
 const VARIANTS: [&str; 9] = [
@@ -65,34 +65,34 @@ pub fn other_day(day: i64) -> bool {
 
 /// One moment of a stick: all of it is known at the send.
 #[derive(Clone, Debug)]
-struct Mom {
-    coin: String,
-    day: i64,
-    d: i64,
-    ts: i64,
-    ref_p: i64,
-    ext: i64,
+pub(super) struct Mom {
+    pub(super) coin: String,
+    pub(super) day: i64,
+    pub(super) d: i64,
+    pub(super) ts: i64,
+    pub(super) ref_p: i64,
+    pub(super) ext: i64,
     /// the price step, percent
-    step: f64,
-    dayvol: f64,
-    new_coin: bool,
+    pub(super) step: f64,
+    pub(super) dayvol: f64,
+    pub(super) new_coin: bool,
     /// the print that called it
-    p: i64,
-    kind3: bool,
-    first: bool,
+    pub(super) p: i64,
+    pub(super) kind3: bool,
+    pub(super) first: bool,
 }
 
 impl Mom {
-    fn way(&self) -> f64 {
+    pub(super) fn way(&self) -> f64 {
         f64_from_i64((self.ext - self.ref_p).abs()) / f64_from_i64(self.ref_p)
     }
-    fn fine(&self) -> bool {
+    pub(super) fn fine(&self) -> bool {
         self.step < 0.01
     }
-    fn quiet(&self) -> bool {
+    pub(super) fn quiet(&self) -> bool {
         self.dayvol < BORDER
     }
-    fn fall(&self) -> bool {
+    pub(super) fn fall(&self) -> bool {
         self.d < 0
     }
     fn key(&self) -> String {
@@ -104,15 +104,15 @@ impl Mom {
 }
 
 /// A coin's prints over one stick.
-struct Tape {
-    t: Vec<i64>,
-    p: Vec<f64>,
-    bm: Vec<bool>,
-    prints: Vec<data::Print>,
+pub(super) struct Tape {
+    pub(super) t: Vec<i64>,
+    pub(super) p: Vec<f64>,
+    pub(super) bm: Vec<bool>,
+    pub(super) prints: Vec<data::Print>,
 }
 
 impl Tape {
-    fn load(tape: &mut CoinTape, a: i64, b: i64) -> Tape {
+    pub(super) fn load(tape: &mut CoinTape, a: i64, b: i64) -> Tape {
         let prints = data::tape(tape, a, b);
         Tape {
             t: prints.iter().map(|x| x.t).collect(),
@@ -130,7 +130,7 @@ impl Tape {
     }
 
     /// The mid of the last print of each side.
-    fn mid(&self, at: i64) -> Option<f64> {
+    pub(super) fn mid(&self, at: i64) -> Option<f64> {
         Some(0.5 * (self.last(at, false)? + self.last(at, true)?))
     }
 
@@ -139,7 +139,7 @@ impl Tape {
         self.p.get(end.checked_sub(1)?).copied()
     }
 
-    fn view(&self) -> Prints<'_> {
+    pub(super) fn view(&self) -> Prints<'_> {
         Prints {
             t: &self.t,
             p: &self.p,
@@ -191,19 +191,19 @@ struct Lot {
 }
 
 #[derive(Clone, Copy)]
-struct Entry {
+pub(super) struct Entry {
     /// our side: +1 long
-    sd: f64,
+    pub(super) sd: f64,
     /// the print that filled
-    i: usize,
-    price: f64,
-    stop: f64,
-    usd: f64,
+    pub(super) i: usize,
+    pub(super) price: f64,
+    pub(super) stop: f64,
+    pub(super) usd: f64,
 }
 
 /// The post-only order at `level` $ sent at the moment: refused if the price is through it at its arrival, else filled by a print
 /// strictly beyond within `LIFE`.
-fn enter(tape: &Tape, m: &Mom, level: i64, stop: f64) -> Option<Entry> {
+pub(super) fn enter(tape: &Tape, m: &Mom, level: i64, stop: f64) -> Option<Entry> {
     if refused(&tape.prints, m.d, level, m.ts) {
         return None;
     }
@@ -253,7 +253,7 @@ fn market(tape: &Tape, e: &Entry, send: i64) -> Option<Lot> {
     book_lot(tape, e, send, *tape.t.get(k)?, *tape.p.get(k)?, TAKER)
 }
 
-fn stop_of(tape: &Tape, e: &Entry) -> Option<i64> {
+pub(super) fn stop_of(tape: &Tape, e: &Entry) -> Option<i64> {
     let view = tape.view();
     let tf = *tape.t.get(e.i)?;
     stop_send(&view, view.stop_trigger(e.sd, e.stop, e.i), tf)
@@ -363,7 +363,7 @@ fn money(tape: &Tape, m: &Mom) -> Money {
 }
 
 /// The day of the coin's first file in the store.
-fn first_day(ticks: &Path, coin: &str) -> Result<i64> {
+pub(super) fn first_day(ticks: &Path, coin: &str) -> Result<i64> {
     let mut first: Option<String> = None;
     for f in std::fs::read_dir(ticks.join(coin)).with_context(|| format!("no tape of {coin}"))? {
         let name = f?.file_name().to_string_lossy().into_owned();
@@ -387,7 +387,7 @@ fn first_day(ticks: &Path, coin: &str) -> Result<i64> {
 }
 
 /// The moments of one stick, both kinds, with the flags of the two sets.
-fn moments_of(tape: &mut CoinTape, s: &Stick, first_day: i64) -> Option<Vec<Mom>> {
+pub(super) fn moments_of(tape: &mut CoinTape, s: &Stick, first_day: i64) -> Option<Vec<Mom>> {
     let prints = data::tape(tape, s.t0 - data::WING, s.t0 + 2 * data::WING + 1);
     let found: Vec<Moment> = marks::moments(&prints, s);
     if found.is_empty() {
@@ -463,7 +463,7 @@ fn coin_pass(ticks: &Path, coin: &str, sticks: &[Stick], pass: Pass, got: &mut G
     Ok(())
 }
 
-fn by_coin(sticks: &[Stick]) -> Vec<(String, Vec<Stick>)> {
+pub(super) fn by_coin(sticks: &[Stick]) -> Vec<(String, Vec<Stick>)> {
     let mut out: BTreeMap<String, Vec<Stick>> = BTreeMap::new();
     for s in sticks {
         out.entry(s.coin.clone()).or_default().push(s.clone());
@@ -633,7 +633,7 @@ fn kept(path: &Path) -> Result<(Got, BTreeSet<String>, String)> {
 }
 
 /// `work` on every item on `threads`; a failure of any stops the run.
-fn on_threads<T: Sync>(
+pub(super) fn on_threads<T: Sync>(
     items: &[T],
     threads: usize,
     work: impl Fn(&T) -> Result<()> + Sync,
@@ -710,7 +710,7 @@ fn gather(
 }
 
 /// Mean and 95 % band by coin-days: `(n, mean, low, high)`.
-fn band(v: &[(String, f64)]) -> (usize, f64, f64, f64) {
+pub(super) fn band(v: &[(String, f64)]) -> (usize, f64, f64, f64) {
     let mut cells: BTreeMap<&str, (f64, f64)> = BTreeMap::new();
     for (k, x) in v {
         let c = cells.entry(k).or_default();
@@ -735,7 +735,7 @@ fn band(v: &[(String, f64)]) -> (usize, f64, f64, f64) {
 }
 
 /// Mean of `a` less that of `b`, coin-days drawn together.
-fn over(a: &[(String, f64)], b: &[(String, f64)]) -> (f64, f64, f64) {
+pub(super) fn over(a: &[(String, f64)], b: &[(String, f64)]) -> (f64, f64, f64) {
     let mut cells: BTreeMap<&str, [(f64, f64); 2]> = BTreeMap::new();
     for (i, v) in [a, b].into_iter().enumerate() {
         for (k, x) in v {
@@ -767,7 +767,7 @@ fn over(a: &[(String, f64)], b: &[(String, f64)]) -> (f64, f64, f64) {
     )
 }
 
-fn of_band((n, m, lo, hi): (usize, f64, f64, f64)) -> String {
+pub(super) fn of_band((n, m, lo, hi): (usize, f64, f64, f64)) -> String {
     if n == 0 {
         return "-".to_string();
     }
@@ -784,13 +784,13 @@ struct Stratum<'a> {
     pick: Pick<'a>,
 }
 
-fn month(day: i64) -> Result<u32> {
+pub(super) fn month(day: i64) -> Result<u32> {
     let date = data::date_of(day)?;
     date.get(5..7).context("a month")?.parse().context("month")
 }
 
 /// The three keys of `n` largest sums.
-fn best<K: Ord + Clone>(v: &[(K, f64)], n: usize) -> Vec<K> {
+pub(super) fn best<K: Ord + Clone>(v: &[(K, f64)], n: usize) -> Vec<K> {
     let mut sum: BTreeMap<K, f64> = BTreeMap::new();
     for (k, x) in v {
         *sum.entry(k.clone()).or_default() += x;
@@ -805,7 +805,7 @@ struct Cuts {
     way: (f64, f64),
 }
 
-fn thirds(v: impl Iterator<Item = f64>) -> (f64, f64) {
+pub(super) fn thirds(v: impl Iterator<Item = f64>) -> (f64, f64) {
     let v = stats::finite_sorted(v);
     (
         stats::quantile(&v, 1.0 / 3.0),
@@ -1009,10 +1009,10 @@ fn bar_two(t: &mut String, rows: &[Row], cuts: &Cuts, read: &mut usize) -> Resul
 }
 
 /// A lot of the deposit: in, out, $, result, whether it is live's.
-type Dep = (i64, i64, f64, f64, bool);
+pub(super) type Dep = (i64, i64, f64, f64, bool);
 
 /// Lots in the order of their fills (live's first in one ms), taken when the open ones leave room.
-fn taken(mut lots: Vec<Dep>) -> Vec<Dep> {
+pub(super) fn taken(mut lots: Vec<Dep>) -> Vec<Dep> {
     lots.sort_by(|a, b| (a.0, !a.4).cmp(&(b.0, !b.4)));
     let mut open: Vec<(i64, f64)> = Vec::new();
     let mut out = Vec::new();
@@ -1027,22 +1027,22 @@ fn taken(mut lots: Vec<Dep>) -> Vec<Dep> {
 }
 
 /// One of live's stored orders that filled.
-struct Live {
-    grid: usize,
-    coin: String,
+pub(super) struct Live {
+    pub(super) grid: usize,
+    pub(super) coin: String,
     /// our side
-    sd: f64,
-    t_send: i64,
-    t_fill: i64,
-    price: f64,
-    stop: f64,
-    usd: f64,
-    net: f64,
-    t_out: i64,
-    fine: bool,
+    pub(super) sd: f64,
+    pub(super) t_send: i64,
+    pub(super) t_fill: i64,
+    pub(super) price: f64,
+    pub(super) stop: f64,
+    pub(super) usd: f64,
+    pub(super) net: f64,
+    pub(super) t_out: i64,
+    pub(super) fine: bool,
 }
 
-fn live_orders(path: &Path) -> Result<Vec<Live>> {
+pub(super) fn live_orders(path: &Path) -> Result<Vec<Live>> {
     let (head, lines) = alpha::wickentry::book::tsv::open(path)?;
     let at = alpha::wickentry::book::tsv::places(
         &head,

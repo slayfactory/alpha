@@ -12,6 +12,7 @@ mod late;
 mod live;
 mod marks;
 mod quiet;
+mod quietbook;
 mod raw;
 mod speed;
 mod spot;
@@ -74,6 +75,12 @@ pub enum Stage {
     QuietSame,
     /// H-597: the reading of the other days
     QuietRead,
+    /// H-598: the lots and the vendor hours they need, nothing fetched
+    BookPlan,
+    /// H-598: the books fetched, every lot priced, the check on live's orders
+    BookFetch,
+    /// H-598: the tables from the priced lots
+    BookRead,
 }
 
 #[derive(clap::Args)]
@@ -229,6 +236,15 @@ pub fn run(a: &Args) -> Result<()> {
             (&a.quotes, a.best.as_deref().context("--best")?),
             &a.out,
         ),
+        Stage::BookPlan | Stage::BookFetch => quietbook::run(
+            &data::sticks_in(&a.sticks, quiet::other_day)?,
+            a.ticks.as_deref(),
+            &a.orders,
+            &a.out,
+            a.threads,
+            a.stage == Stage::BookPlan,
+        ),
+        Stage::BookRead => quietbook::read(&a.out),
         Stage::CutRecording => cut::rec(
             &sticks,
             day()?,
