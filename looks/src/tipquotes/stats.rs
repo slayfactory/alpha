@@ -104,6 +104,8 @@ pub struct Thirds {
     pub worst: usize,
     pub ratio: f64,
     pub ratio_band: (f64, f64),
+    /// two-sided, from the draws: twice the share of draws at or past a ratio of 1
+    pub p: f64,
     /// the standard error of worst share less the rest's
     pub se_diff: f64,
     pub rest: f64,
@@ -167,6 +169,7 @@ pub fn thirds(clusters: &BTreeMap<String, Cell>, worst: Option<usize>) -> Thirds
         let v = finite_sorted(v.iter().copied());
         (quantile(&v, 0.025), quantile(&v, 0.975))
     };
+    let under = f64_from_usize(r.iter().filter(|x| **x <= 1.0).count()) / f64_from_usize(r.len());
     let d = finite_sorted(diff.iter().copied());
     let mean = d.iter().sum::<f64>() / f64_from_usize(d.len());
     let se_diff =
@@ -182,6 +185,7 @@ pub fn thirds(clusters: &BTreeMap<String, Cell>, worst: Option<usize>) -> Thirds
         worst,
         ratio: w / rest,
         ratio_band: band(&r),
+        p: (2.0 * under.min(1.0 - under)).min(1.0),
         se_diff,
         rest,
     }

@@ -1,0 +1,14 @@
+a horizon's book older than 5 s: 7
+first: same: 2856
+live's limit: both: 1013
+live's limit: the same $: 1013
+market: both: 28556
+market: not in theirs: 4
+market: other $, book far false, times same false: 4
+market: other $, book far false, times same true: 6
+market: other $, book far true, times same true: 40
+market: the same $: 28506
+moments: 2856
+post-only: both: 6290
+post-only: other $, book far true, times same true: 7
+post-only: the same $: 6283

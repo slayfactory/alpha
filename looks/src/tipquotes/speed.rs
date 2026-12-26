@@ -47,9 +47,9 @@ struct Lot {
 
 /// The order's own blow, of the run that sent it.
 #[derive(Clone, Copy)]
-struct Blow {
-    t0: i64,
-    ref_p: i64,
+pub struct Blow {
+    pub t0: i64,
+    pub ref_p: i64,
 }
 
 /// What a held send does (item 3b). `Sent` carries the ms and the price of the later send.
@@ -147,7 +147,7 @@ fn one(order: Order, blow: Option<Blow>, prints: &[Print], read: bool) -> Lot {
 }
 
 /// (grid, coin, the stick's direction, send) -> the blow the run sent that order for.
-fn blows(runs: &Path) -> Result<Sends> {
+pub fn blows(runs: &Path) -> Result<Sends> {
     let mut out = HashMap::new();
     for grid in ["0", "250", "500", "750"] {
         let (head, lines) = tsv::open(&runs.join(format!("p{grid}/blow-orders.tsv")))?;
@@ -189,7 +189,7 @@ fn blows(runs: &Path) -> Result<Sends> {
 type Job = ((String, i64), std::sync::Mutex<Vec<Order>>);
 
 /// (grid, coin, the stick's direction, send)
-type Sends = HashMap<(String, String, i64, i64), Blow>;
+pub type Sends = HashMap<(String, String, i64, i64), Blow>;
 
 fn lots(
     runs: &Path,
