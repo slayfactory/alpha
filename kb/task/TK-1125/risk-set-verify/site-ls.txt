@@ -1,0 +1,18 @@
+book moments 1455, age at the send - 1 ms: least 0 middle 16 95 % 91 most 1025643
+closing orders without a moment 0, arrival after the stored exit 28
+closing orders without a moment 0, arrival after the stored exit 16
+closing orders without a moment 0, arrival after the stored exit 16
+base: lots 5429, net not from the prices 0, longest wait send->fill 17902 ms; way out -> [lots, stop never printed, out 4 ms after the stop's print, stop printed in the out ms, else, out under 8 ms] {4: [2806, 66, 1356, 20, 1364, 0], 30: [2409, 2409, 0, 0, 0, 0], 36: [214, 214, 0, 0, 0, 0]}; not filled orders in 0
+life: lots 3484, net not from the prices 0, longest wait send->fill 947 ms; way out -> [lots, stop never printed, out 4 ms after the stop's print, stop printed in the out ms, else, out under 8 ms] {4: [1836, 40, 967, 12, 817, 0], 30: [1567, 1567, 0, 0, 0, 0], 36: [81, 81, 0, 0, 0, 0]}; not filled orders in 0
+base: stops, exit ms less the ms our order goes out (clamped to 12): {0: 20, 2: 4, 3: 4, 4: 1356, 5: 284, 6: 171, 7: 76, 8: 70, 9: 64, 10: 53, 11: 60, 12: 578}; take prints at or after the exit order's arrival 458 in 66 lots
+	never printed, first: ["1000000BOBUSDT -1 in 1791189660409 out 1791189660776 pin 0.0107 stop 0.01088725", "ARIAUSDT -1 in 1791904817948 out 1791904817956 pin 0.03413 stop 0.0346358066", "STBLUSDT 1 in 1792109057574 out 1792109057584 pin 0.03933 stop 0.038720306339999996"]
+	under 4 ms, first: ["龙虾USDT 1 in 1791327153248 stop out 1791327153253 fill 1791327153256 stop 0.05623299949999999", "DOSUSDT 1 in 1795524969951 stop out 1795524969959 fill 1795524969959 stop 0.127527974", "哈基米USDT -1 in 1796424439382 stop out 1796424439540 fill 1796424439540 stop 0.009496925459999998"]
+life: stops, exit ms less the ms our order goes out (clamped to 12): {0: 12, 3: 4, 4: 967, 5: 188, 6: 104, 7: 52, 8: 52, 9: 32, 10: 37, 11: 26, 12: 322}; take prints at or after the exit order's arrival 392 in 48 lots
+	never printed, first: ["ARIAUSDT -1 in 1791904817948 out 1791904817956 pin 0.03413 stop 0.0346358066", "SIRENUSDT 1 in 1793626488319 out 1793626488327 pin 0.0243 stop 0.0238530015", "TACUSDT 1 in 1794800488366 out 1794800488374 pin 0.0015 stop 0.001480563"]
+	under 4 ms, first: ["龙虾USDT 1 in 1791327153248 stop out 1791327153253 fill 1791327153256 stop 0.05623299949999999", "DOSUSDT 1 in 1795524969951 stop out 1795524969959 fill 1795524969959 stop 0.127527974", "AVAAIUSDT 1 in 1796424439947 stop out 1796424439990 fill 1796424439990 stop 0.00452328279"]
+fine true: life lots 1168, the same lot in the base 1153, other 15; base lots filled within 1 s of the send 1258 of 1660
+fine false: life lots 3484, the same lot in the base 3452, other 32; base lots filled within 1 s of the send 3850 of 5429
+site f1: lots 290, $ 927.64, half taken 0, fall by exits 32.0, without a cap 0
+site f2: lots 290, $ 1769.32, half taken 0, fall by exits 64.2, without a cap 0
+site r1: lots 290, $ 2365.72, half taken 0, fall by exits 145.7, without a cap 0
+site r2: lots 290, $ 9303.06, half taken 0, fall by exits 1083.3, without a cap 0

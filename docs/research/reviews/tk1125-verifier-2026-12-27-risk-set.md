@@ -84,3 +84,67 @@ GC (ubuntu, windows, one worker) and Quality are green on 314940322. **`looks/sr
 
 ## Not checked
 The bands, Sharpe, worst day and 7 days, months, МПП / МПУ, the rows without 22 - 24 October, the open mark at 2x, the own-side exit prices, the engine's own run. The page in a browser: files and `curl` only.
+
+---
+
+# Second reading @ d8094568413967598d6670d22eb82b81b07c4181: LAND
+
+Only the change since 314940322. Every number holds; two texts are left (below), to be mended before the page goes live.
+
+Scope vs owner words: «зачемвкладки. просто настройки такие сделай» - the take is a setting of the one new book, not a second book in the list. «я про новое. что снизит рисковую нагрузку» - the late clock says which part of the set stays on a slower line. «а дай сайт» - the page is staged, not live; the commands are in item 7.
+Speed first: no engine turn and no engine lock; my own reader on 2 threads under 2 GB, three flights in 284 s with the fetch of 35 missing book hours. Nothing under the February - July directory was opened.
+
+## 1. Texts
+All eight of mine and the critic's eight are in, with the right numbers. Two were done another way: the $ of the taken part were removed from the hint (the brief says they follow the counting), and the old note stays in the served `wk-risk` file, which the page does not show.
+
+## 2. The first reading's rows
+`rows.tsv` is byte-equal at both heads (md5 771006cd793308fc27643baedb914acd), and so is the branch's repeat with the new code on srv.
+
+## 3. The late clock
+Counted by my own path at 5, 6 and 8 ms: the take stands 2 d after the fill, the size reads the last book before the send of that flight, the stop leaves after the news. All live / LS / LST / LST-with-the-sell's-ms-dead rows, fine step and every contract, equal `late.tsv` in $, fall, trades and minuses.
+
+| fine step, $ / fall / minuses | 5 ms | 6 ms | 8 ms |
+|---|---|---|---|
+| live | 813.2 / 48.5 / -974.4 | 650.4 / 53.3 / -1 021.8 | 523.6 / 51.6 / -1 003.7 |
+| LS | 742.9 / 32.8 / -570.6 | 653.3 / 36.3 / -590.8 | 534.2 / 33.2 / -531.8 |
+| LST | 703.7 / 32.8 / -466.7 | 609.5 / 34.5 / -479.0 | 446.6 / 29.5 / -476.2 |
+
+**The 1.4 - 1.6 % gap of the 1 s life to its page is partly explained.** Lots, sizes and exit ms are the same in both readers. Against the stored walk of grid 0 at 8 ms the life is 497.8 $ here and 505.8 $ there; the 8.0 $ sit in 25 of 226 lots, the six largest all stops with another exit price (BTWUSDT -17.5, QUSDT +6.9, IDOLUSDT +6.4). At 5 ms it stays open: the stored walk (778.0 $) is not the page's final price, so it cannot be compared. The gap cannot move the rule: LS and LST share their lots and exits here and differ by 88 $ at 8 ms. The page's own words («not traced lot by lot») are honest.
+
+## 4. The rule
+Pushed at 20:20 UTC (0fc0939c3), before the late engine finished (20:25) and the first late table (20:44); its words did not change after. Applied as written: at 8 ms LST's minuses are under LS's (-476 against -532) but the $ are fewer (447 against 534), so a slower line takes LS. Every contract the same way (647 against 756 $).
+
+## 5. The site (files and curl)
+- Served `next.html` = the branch's file (md5 e5cd40deb8d248bfde1a2079d20f5bbf); `index.html` unchanged (f04d4276718f3b5caa4caffcb9128b47).
+- 290 lots in each counting, every lot's $, size and exit price equal to mine: with the take 918.69 / 1 760.31 / 2 364.49 / 9 058.17, without 927.64 / 1 769.32 / 2 365.72 / 9 303.06.
+- The first book is the default and unchanged: all 73 474 files of the first install have the same hash.
+
+## 6. The tests
+Run in CI on ubuntu, windows and one worker. I broke the code on purpose in seven ways (the branch's walk and money rule cut out with its tests, unbroken copy green):
+
+| break | caught |
+|---|---|
+| a print at the price itself fills | yes |
+| the take stands one flight early | yes |
+| the take stands one ms early | yes |
+| any aggressor fills | yes |
+| the half's $ are freed at the last exit | yes |
+| the take is the whole lot, not a half | **no** |
+| a print in the exit's own ms fills | **no** |
+
+Also without a test: the short side, a flight other than 4 ms, the size rule, the four countings, `late.rs`. My own count covers all of these for this state, so it does not block; it is a gap for the next change.
+
+## 7. The two commands
+- live: `cd /data/pages/ml && cp -p index.html index.html.pre-risk && cp next.html index.html`
+- back: `cd /data/pages/ml && cp -p index.html.pre-risk index.html`
+
+`macd_site/index.html` in git takes `next.html` in the same step.
+
+## Texts to mend
+1. `tools/p42/tk1125/macd_site/next.html:86`, the setting's title: «просадка та же» holds without reinvesting only (32.0 = 32.0). In the default view (reinvested, 1x) it is 102 $ with the take and 146 $ without; reinvested 2x 765 and 1 083 $. Right words: «Есть: половина снимается лимиткой на +2,5 %. На мелком шаге за 1.10 – 18.12 без реинвеста просадка та же, плюс к минусу 1,41 против 1,63 без тейка». Then put the file up again.
+2. `kb/task/TK-1125/risk-set.md:264`: 865 / -513 stands beside 888 / -447 (lines 269 and 330), both called that ms dead. Both are right, by different rules. Right words: «47 of the 179 takes a grid fill in the ms the sell arrives; if such a lot gets no take at all, LST is 865 $, minuses -513 (the critic); if a later print may still fill it, 888 / -447».
+
+## Not checked
+The bands of the late rows, the 5 ms part of the life's gap, the page in a browser.
+
+Outputs: `kb/task/TK-1125/risk-set-verify/rows-5.txt`, `rows-6.txt`, `rows-8.txt`, `site.txt`, `site-ls.txt`; reader `rsv.rs`, launcher `late-v.sh`.

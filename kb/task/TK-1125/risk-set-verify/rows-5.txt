@@ -1,0 +1,197 @@
+book moments 1387, age at the send - 1 ms: least 0 middle 16 95 % 89 most 1025643
+closing orders without a moment 0, arrival after the stored exit 24
+closing orders without a moment 0, arrival after the stored exit 12
+base: lots 5162, net not from the prices 0, longest wait send->fill 17902 ms; way out -> [lots, stop never printed, out 4 ms after the stop's print, stop printed in the out ms, else, out under 8 ms] {4: [2687, 70, 4, 20, 2593, 0], 30: [2277, 2277, 0, 0, 0, 0], 36: [198, 198, 0, 0, 0, 0]}; not filled orders in 0
+life: lots 3252, net not from the prices 0, longest wait send->fill 965 ms; way out -> [lots, stop never printed, out 4 ms after the stop's print, stop printed in the out ms, else, out under 8 ms] {4: [1742, 44, 0, 12, 1686, 0], 30: [1437, 1437, 0, 0, 0, 0], 36: [73, 73, 0, 0, 0, 0]}; not filled orders in 0
+base: stops, exit ms less the ms our order goes out (clamped to 12): {0: 20, 4: 4, 5: 1195, 6: 304, 7: 141, 8: 82, 9: 72, 10: 79, 11: 68, 12: 652}; take prints at or after the exit order's arrival 454 in 62 lots
+	never printed, first: ["PUMPBTCUSDT -1 in 1791177631860 out 1791177631871 pin 0.01719 stop 0.01743299784", "1000000BOBUSDT -1 in 1791189660409 out 1791189660776 pin 0.0107 stop 0.01088725", "AINUSDT -1 in 1791322617686 out 1791322617696 pin 0.04929 stop 0.049987354920000004"]
+	under 4 ms, first: ["哈基米USDT -1 in 1796424439382 stop out 1796424439540 fill 1796424439540 stop 0.009496925459999998", "AVAAIUSDT 1 in 1796424439947 stop out 1796424439990 fill 1796424439990 stop 0.00452328279", "MYXUSDT 1 in 1796424461387 stop out 1796424461414 fill 1796424461414 stop 0.0206070093"]
+life: stops, exit ms less the ms our order goes out (clamped to 12): {0: 12, 5: 858, 6: 207, 7: 96, 8: 52, 9: 40, 10: 53, 11: 26, 12: 354}; take prints at or after the exit order's arrival 388 in 44 lots
+	never printed, first: ["PUMPBTCUSDT -1 in 1791177631860 out 1791177631871 pin 0.01719 stop 0.01743299784", "AINUSDT -1 in 1791322617686 out 1791322617696 pin 0.04929 stop 0.049987354920000004", "PONSUSDT -1 in 1791427061787 out 1791427061797 pin 0.4103 stop 0.41752538299999997"]
+	under 4 ms, first: ["AVAAIUSDT 1 in 1796424439947 stop out 1796424439990 fill 1796424439990 stop 0.00452328279", "MYXUSDT 1 in 1796424461387 stop out 1796424461414 fill 1796424461414 stop 0.0206070093", "USUSDT 1 in 1796425788158 stop out 1796425788168 fill 1796425788168 stop 0.00199369556"]
+fine true: life lots 1088, the same lot in the base 1073, other 15; base lots filled within 1 s of the send 1166 of 1598
+fine false: life lots 3252, the same lot in the base 3220, other 32; base lots filled within 1 s of the send 3587 of 5162
+fine	base	all	$ 813.2	fall 48.5 (48.7 48.7 48.7 47.8)	trades 392.75	won 54.9	minus -974.4	worst -18.5	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+fine	base	long	$ 514.5	fall 30.2 (30.8 31.3 29.1 29.4)	trades 151.50	won 58.9	minus -341.3	worst -14.8	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+fine	base	short	$ 298.7	fall 73.5 (75.7 78.3 70.0 70.0)	trades 241.25	won 52.4	minus -633.1	worst -18.5	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+fine	L	all	$ 714.8	fall 38.1 (38.2 38.1 38.2 38.1)	trades 268.00	won 59.2	minus -613.3	worst -18.5	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+fine	L	long	$ 411.5	fall 27.1 (27.1 27.1 27.3 27.0)	trades 98.00	won 65.1	minus -198.2	worst -14.8	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+fine	L	short	$ 303.3	fall 53.3 (53.0 53.0 53.5 53.5)	trades 170.00	won 55.9	minus -415.1	worst -18.5	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+fine	S	all	$ 846.1	fall 46.0 (46.3 46.3 46.3 45.3)	trades 396.50	won 55.2	minus -907.7	worst -18.5	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+fine	S	long	$ 535.7	fall 30.2 (30.8 31.3 29.1 29.4)	trades 155.25	won 59.4	minus -329.2	worst -14.8	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+fine	S	short	$ 310.4	fall 71.8 (71.0 70.5 72.6 73.2)	trades 241.25	won 52.4	minus -578.5	worst -18.5	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+	S: no book 2.00, far 34.00, cut 49.50
+fine	T	all	$ 778.1	fall 39.2 (38.5 38.2 38.6 41.6)	trades 396.50	won 59.5	minus -842.9	worst -18.5	hit 195.50	part-filled 2.25	late lots 5.00 568.1 $
+fine	T	long	$ 460.8	fall 30.5 (30.8 31.3 29.8 30.1)	trades 155.25	won 64.6	minus -286.2	worst -14.8	hit 85.25	part-filled 1.00	late lots 3.00 304.3 $
+fine	T	short	$ 317.4	fall 55.6 (55.1 54.7 56.1 56.5)	trades 241.25	won 56.2	minus -556.6	worst -18.5	hit 110.25	part-filled 1.25	late lots 2.00 263.8 $
+fine	T, half's $ held to the end	all	$ 754.6	fall 39.2 (38.5 38.2 38.6 41.6)	trades 392.75	won 59.1	minus -842.9	worst -18.5	hit 192.75	part-filled 2.25	late lots 5.00 568.1 $
+fine	T, half's $ held to the end	long	$ 437.2	fall 30.5 (30.8 31.3 29.8 30.1)	trades 151.50	won 63.7	minus -286.2	worst -14.8	hit 82.50	part-filled 1.00	late lots 3.00 304.3 $
+fine	T, half's $ held to the end	short	$ 317.4	fall 55.6 (55.1 54.7 56.1 56.5)	trades 241.25	won 56.2	minus -556.6	worst -18.5	hit 110.25	part-filled 1.25	late lots 2.00 263.8 $
+fine	T, closing order arrived	all	$ 777.6	fall 39.2 (38.5 38.2 38.6 41.6)	trades 396.50	won 59.5	minus -842.9	worst -18.5	hit 194.25	part-filled 1.25	late lots 4.00 506.1 $
+fine	T, closing order arrived	long	$ 460.3	fall 30.5 (30.8 31.3 29.8 30.1)	trades 155.25	won 64.6	minus -286.2	worst -14.8	hit 84.00	part-filled 0.00	late lots 2.00 242.3 $
+fine	T, closing order arrived	short	$ 317.4	fall 55.6 (55.1 54.7 56.1 56.5)	trades 241.25	won 56.2	minus -556.6	worst -18.5	hit 110.25	part-filled 1.25	late lots 2.00 263.8 $
+fine	T, own arrival ms not paid	all	$ 774.4	fall 39.2 (38.5 38.2 38.6 41.6)	trades 396.50	won 59.2	minus -844.3	worst -18.5	hit 194.50	part-filled 2.25	late lots 4.00 446.6 $
+fine	T, own arrival ms not paid	long	$ 457.1	fall 30.5 (30.8 31.3 29.8 30.1)	trades 155.25	won 63.9	minus -287.6	worst -14.8	hit 84.25	part-filled 1.00	late lots 2.00 182.8 $
+fine	T, own arrival ms not paid	short	$ 317.4	fall 55.6 (55.1 54.7 56.1 56.5)	trades 241.25	won 56.2	minus -556.6	worst -18.5	hit 110.25	part-filled 1.25	late lots 2.00 263.8 $
+fine	T, both	all	$ 773.9	fall 39.2 (38.5 38.2 38.6 41.6)	trades 396.50	won 59.2	minus -844.3	worst -18.5	hit 193.25	part-filled 1.25	late lots 3.00 384.6 $
+fine	T, both	long	$ 456.5	fall 30.5 (30.8 31.3 29.8 30.1)	trades 155.25	won 63.9	minus -287.6	worst -14.8	hit 83.00	part-filled 0.00	late lots 1.00 120.7 $
+fine	T, both	short	$ 317.4	fall 55.6 (55.1 54.7 56.1 56.5)	trades 241.25	won 56.2	minus -556.6	worst -18.5	hit 110.25	part-filled 1.25	late lots 2.00 263.8 $
+fine	T, no take from the stop's ms on	all	$ 754.3	fall 39.2 (38.5 38.2 38.6 41.6)	trades 396.50	won 59.0	minus -862.8	worst -18.5	hit 190.50	part-filled 1.25	late lots 0.00 0.0 $
+fine	T, no take from the stop's ms on	long	$ 452.2	fall 30.5 (30.8 31.3 29.8 30.1)	trades 155.25	won 63.3	minus -290.9	worst -14.8	hit 82.25	part-filled 0.00	late lots 0.00 0.0 $
+fine	T, no take from the stop's ms on	short	$ 302.1	fall 55.6 (55.1 54.7 56.1 56.5)	trades 241.25	won 56.2	minus -571.9	worst -18.5	hit 108.25	part-filled 1.25	late lots 0.00 0.0 $
+	T: $ of the take taken from a print another lot has used, a grid: 0.00
+fine	LS	all	$ 742.9	fall 32.8 (32.8 32.8 32.8 32.8)	trades 270.00	won 59.5	minus -570.6	worst -18.5	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+fine	LS	long	$ 427.8	fall 27.1 (27.1 27.1 27.3 27.0)	trades 100.00	won 65.8	minus -188.7	worst -14.8	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+fine	LS	short	$ 315.1	fall 52.5 (52.3 52.3 52.7 52.7)	trades 170.00	won 55.9	minus -381.8	worst -18.5	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+	LS: no book 2.00, far 31.00, cut 27.00
+fine	LT	all	$ 693.6	fall 32.8 (32.8 32.8 32.8 32.8)	trades 270.00	won 64.4	minus -509.4	worst -18.5	hit 147.25	part-filled 1.00	late lots 5.00 568.1 $
+fine	LT	long	$ 365.8	fall 20.2 (20.2 20.2 20.2 20.2)	trades 100.00	won 71.0	minus -165.7	worst -14.8	hit 60.00	part-filled 1.00	late lots 3.00 304.3 $
+fine	LT	short	$ 327.7	fall 42.2 (42.1 42.1 42.2 42.2)	trades 170.00	won 60.6	minus -343.7	worst -18.5	hit 87.25	part-filled 0.00	late lots 2.00 263.8 $
+fine	LT, half's $ held to the end	all	$ 677.6	fall 32.8 (32.8 32.8 32.8 32.8)	trades 268.00	won 64.2	minus -509.4	worst -18.5	hit 146.25	part-filled 1.00	late lots 5.00 568.1 $
+fine	LT, half's $ held to the end	long	$ 349.9	fall 20.2 (20.2 20.2 20.2 20.2)	trades 98.00	won 70.4	minus -165.7	worst -14.8	hit 59.00	part-filled 1.00	late lots 3.00 304.3 $
+fine	LT, half's $ held to the end	short	$ 327.7	fall 42.2 (42.1 42.1 42.2 42.2)	trades 170.00	won 60.6	minus -343.7	worst -18.5	hit 87.25	part-filled 0.00	late lots 2.00 263.8 $
+fine	LT, closing order arrived	all	$ 693.2	fall 32.8 (32.8 32.8 32.8 32.8)	trades 270.00	won 64.4	minus -509.4	worst -18.5	hit 146.25	part-filled 0.00	late lots 4.00 506.1 $
+fine	LT, closing order arrived	long	$ 365.5	fall 20.2 (20.2 20.2 20.2 20.2)	trades 100.00	won 71.0	minus -165.7	worst -14.8	hit 59.00	part-filled 0.00	late lots 2.00 242.3 $
+fine	LT, closing order arrived	short	$ 327.7	fall 42.2 (42.1 42.1 42.2 42.2)	trades 170.00	won 60.6	minus -343.7	worst -18.5	hit 87.25	part-filled 0.00	late lots 2.00 263.8 $
+fine	LT, own arrival ms not paid	all	$ 689.9	fall 32.8 (32.8 32.8 32.8 32.8)	trades 270.00	won 64.1	minus -510.8	worst -18.5	hit 146.25	part-filled 1.00	late lots 4.00 446.6 $
+fine	LT, own arrival ms not paid	long	$ 362.1	fall 20.2 (20.2 20.2 20.2 20.2)	trades 100.00	won 70.0	minus -167.1	worst -14.8	hit 59.00	part-filled 1.00	late lots 2.00 182.8 $
+fine	LT, own arrival ms not paid	short	$ 327.7	fall 42.2 (42.1 42.1 42.2 42.2)	trades 170.00	won 60.6	minus -343.7	worst -18.5	hit 87.25	part-filled 0.00	late lots 2.00 263.8 $
+fine	LT, both	all	$ 689.5	fall 32.8 (32.8 32.8 32.8 32.8)	trades 270.00	won 64.1	minus -510.8	worst -18.5	hit 145.25	part-filled 0.00	late lots 3.00 384.6 $
+fine	LT, both	long	$ 361.8	fall 20.2 (20.2 20.2 20.2 20.2)	trades 100.00	won 70.0	minus -167.1	worst -14.8	hit 58.00	part-filled 0.00	late lots 1.00 120.7 $
+fine	LT, both	short	$ 327.7	fall 42.2 (42.1 42.1 42.2 42.2)	trades 170.00	won 60.6	minus -343.7	worst -18.5	hit 87.25	part-filled 0.00	late lots 2.00 263.8 $
+fine	LT, no take from the stop's ms on	all	$ 669.7	fall 32.8 (32.8 32.8 32.8 32.8)	trades 270.00	won 63.7	minus -529.3	worst -18.5	hit 142.25	part-filled 0.00	late lots 0.00 0.0 $
+fine	LT, no take from the stop's ms on	long	$ 357.2	fall 20.2 (20.2 20.2 20.2 20.2)	trades 100.00	won 69.0	minus -170.3	worst -14.8	hit 57.00	part-filled 0.00	late lots 0.00 0.0 $
+fine	LT, no take from the stop's ms on	short	$ 312.5	fall 42.2 (42.1 42.1 42.2 42.2)	trades 170.00	won 60.6	minus -358.9	worst -18.5	hit 85.25	part-filled 0.00	late lots 0.00 0.0 $
+	LT: $ of the take taken from a print another lot has used, a grid: 0.00
+fine	ST	all	$ 783.0	fall 37.9 (37.2 37.1 37.3 39.8)	trades 396.50	won 59.5	minus -777.3	worst -18.5	hit 195.50	part-filled 2.25	late lots 5.00 568.1 $
+fine	ST	long	$ 458.2	fall 30.3 (30.8 31.3 29.1 30.1)	trades 155.25	won 64.6	minus -272.8	worst -14.8	hit 85.25	part-filled 1.00	late lots 3.00 304.3 $
+fine	ST	short	$ 324.9	fall 57.7 (57.2 56.9 58.0 58.8)	trades 241.25	won 56.2	minus -504.5	worst -18.5	hit 110.25	part-filled 1.25	late lots 2.00 263.8 $
+	ST: no book 2.00, far 34.00, cut 49.50
+fine	ST, half's $ held to the end	all	$ 783.0	fall 37.9 (37.2 37.1 37.3 39.8)	trades 396.50	won 59.5	minus -777.3	worst -18.5	hit 195.50	part-filled 2.25	late lots 5.00 568.1 $
+fine	ST, half's $ held to the end	long	$ 458.2	fall 30.3 (30.8 31.3 29.1 30.1)	trades 155.25	won 64.6	minus -272.8	worst -14.8	hit 85.25	part-filled 1.00	late lots 3.00 304.3 $
+fine	ST, half's $ held to the end	short	$ 324.9	fall 57.7 (57.2 56.9 58.0 58.8)	trades 241.25	won 56.2	minus -504.5	worst -18.5	hit 110.25	part-filled 1.25	late lots 2.00 263.8 $
+fine	ST, closing order arrived	all	$ 782.5	fall 37.9 (37.2 37.1 37.3 39.8)	trades 396.50	won 59.5	minus -777.3	worst -18.5	hit 194.25	part-filled 1.25	late lots 4.00 506.1 $
+fine	ST, closing order arrived	long	$ 457.6	fall 30.3 (30.8 31.3 29.1 30.1)	trades 155.25	won 64.6	minus -272.8	worst -14.8	hit 84.00	part-filled 0.00	late lots 2.00 242.3 $
+fine	ST, closing order arrived	short	$ 324.9	fall 57.7 (57.2 56.9 58.0 58.8)	trades 241.25	won 56.2	minus -504.5	worst -18.5	hit 110.25	part-filled 1.25	late lots 2.00 263.8 $
+fine	ST, own arrival ms not paid	all	$ 779.3	fall 37.9 (37.2 37.1 37.3 39.8)	trades 396.50	won 59.2	minus -778.7	worst -18.5	hit 194.50	part-filled 2.25	late lots 4.00 446.6 $
+fine	ST, own arrival ms not paid	long	$ 454.5	fall 30.3 (30.8 31.3 29.1 30.1)	trades 155.25	won 63.9	minus -274.2	worst -14.8	hit 84.25	part-filled 1.00	late lots 2.00 182.8 $
+fine	ST, own arrival ms not paid	short	$ 324.9	fall 57.7 (57.2 56.9 58.0 58.8)	trades 241.25	won 56.2	minus -504.5	worst -18.5	hit 110.25	part-filled 1.25	late lots 2.00 263.8 $
+fine	ST, both	all	$ 778.8	fall 37.9 (37.2 37.1 37.3 39.8)	trades 396.50	won 59.2	minus -778.7	worst -18.5	hit 193.25	part-filled 1.25	late lots 3.00 384.6 $
+fine	ST, both	long	$ 453.9	fall 30.3 (30.8 31.3 29.1 30.1)	trades 155.25	won 63.9	minus -274.2	worst -14.8	hit 83.00	part-filled 0.00	late lots 1.00 120.7 $
+fine	ST, both	short	$ 324.9	fall 57.7 (57.2 56.9 58.0 58.8)	trades 241.25	won 56.2	minus -504.5	worst -18.5	hit 110.25	part-filled 1.25	late lots 2.00 263.8 $
+fine	ST, no take from the stop's ms on	all	$ 759.2	fall 37.9 (37.2 37.1 37.3 39.8)	trades 396.50	won 59.0	minus -797.2	worst -18.5	hit 190.50	part-filled 1.25	late lots 0.00 0.0 $
+fine	ST, no take from the stop's ms on	long	$ 449.6	fall 30.3 (30.8 31.3 29.1 30.1)	trades 155.25	won 63.3	minus -277.4	worst -14.8	hit 82.25	part-filled 0.00	late lots 0.00 0.0 $
+fine	ST, no take from the stop's ms on	short	$ 309.6	fall 57.7 (57.2 56.9 58.0 58.8)	trades 241.25	won 56.2	minus -519.8	worst -18.5	hit 108.25	part-filled 1.25	late lots 0.00 0.0 $
+	ST: $ of the take taken from a print another lot has used, a grid: 0.00
+fine	LST	all	$ 703.7	fall 32.8 (32.8 32.8 32.8 32.8)	trades 270.00	won 64.4	minus -466.7	worst -18.5	hit 147.25	part-filled 1.00	late lots 5.00 568.1 $
+fine	LST	long	$ 365.7	fall 19.2 (19.2 19.2 19.2 19.2)	trades 100.00	won 71.0	minus -156.3	worst -14.8	hit 60.00	part-filled 1.00	late lots 3.00 304.3 $
+fine	LST	short	$ 338.1	fall 41.4 (41.4 41.4 41.5 41.5)	trades 170.00	won 60.6	minus -310.4	worst -18.5	hit 87.25	part-filled 0.00	late lots 2.00 263.8 $
+	LST: no book 2.00, far 31.00, cut 27.00
+fine	LST, half's $ held to the end	all	$ 703.7	fall 32.8 (32.8 32.8 32.8 32.8)	trades 270.00	won 64.4	minus -466.7	worst -18.5	hit 147.25	part-filled 1.00	late lots 5.00 568.1 $
+fine	LST, half's $ held to the end	long	$ 365.7	fall 19.2 (19.2 19.2 19.2 19.2)	trades 100.00	won 71.0	minus -156.3	worst -14.8	hit 60.00	part-filled 1.00	late lots 3.00 304.3 $
+fine	LST, half's $ held to the end	short	$ 338.1	fall 41.4 (41.4 41.4 41.5 41.5)	trades 170.00	won 60.6	minus -310.4	worst -18.5	hit 87.25	part-filled 0.00	late lots 2.00 263.8 $
+fine	LST, closing order arrived	all	$ 703.4	fall 32.8 (32.8 32.8 32.8 32.8)	trades 270.00	won 64.4	minus -466.7	worst -18.5	hit 146.25	part-filled 0.00	late lots 4.00 506.1 $
+fine	LST, closing order arrived	long	$ 365.3	fall 19.2 (19.2 19.2 19.2 19.2)	trades 100.00	won 71.0	minus -156.3	worst -14.8	hit 59.00	part-filled 0.00	late lots 2.00 242.3 $
+fine	LST, closing order arrived	short	$ 338.1	fall 41.4 (41.4 41.4 41.5 41.5)	trades 170.00	won 60.6	minus -310.4	worst -18.5	hit 87.25	part-filled 0.00	late lots 2.00 263.8 $
+fine	LST, own arrival ms not paid	all	$ 700.0	fall 32.8 (32.8 32.8 32.8 32.8)	trades 270.00	won 64.1	minus -468.1	worst -18.5	hit 146.25	part-filled 1.00	late lots 4.00 446.6 $
+fine	LST, own arrival ms not paid	long	$ 362.0	fall 19.2 (19.2 19.2 19.2 19.2)	trades 100.00	won 70.0	minus -157.7	worst -14.8	hit 59.00	part-filled 1.00	late lots 2.00 182.8 $
+fine	LST, own arrival ms not paid	short	$ 338.1	fall 41.4 (41.4 41.4 41.5 41.5)	trades 170.00	won 60.6	minus -310.4	worst -18.5	hit 87.25	part-filled 0.00	late lots 2.00 263.8 $
+fine	LST, both	all	$ 699.7	fall 32.8 (32.8 32.8 32.8 32.8)	trades 270.00	won 64.1	minus -468.1	worst -18.5	hit 145.25	part-filled 0.00	late lots 3.00 384.6 $
+fine	LST, both	long	$ 361.6	fall 19.2 (19.2 19.2 19.2 19.2)	trades 100.00	won 70.0	minus -157.7	worst -14.8	hit 58.00	part-filled 0.00	late lots 1.00 120.7 $
+fine	LST, both	short	$ 338.1	fall 41.4 (41.4 41.4 41.5 41.5)	trades 170.00	won 60.6	minus -310.4	worst -18.5	hit 87.25	part-filled 0.00	late lots 2.00 263.8 $
+fine	LST, no take from the stop's ms on	all	$ 679.8	fall 32.8 (32.8 32.8 32.8 32.8)	trades 270.00	won 63.7	minus -486.6	worst -18.5	hit 142.25	part-filled 0.00	late lots 0.00 0.0 $
+fine	LST, no take from the stop's ms on	long	$ 357.0	fall 19.2 (19.2 19.2 19.2 19.2)	trades 100.00	won 69.0	minus -160.9	worst -14.8	hit 57.00	part-filled 0.00	late lots 0.00 0.0 $
+fine	LST, no take from the stop's ms on	short	$ 322.8	fall 41.4 (41.4 41.4 41.5 41.5)	trades 170.00	won 60.6	minus -325.6	worst -18.5	hit 85.25	part-filled 0.00	late lots 0.00 0.0 $
+	LST: $ of the take taken from a print another lot has used, a grid: 0.00
+every	base	all	$ 1058.4	fall 168.3 (172.5 169.1 172.0 159.7)	trades 1118.00	won 48.4	minus -3070.4	worst -26.2	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+every	base	long	$ 792.0	fall 92.1 (82.2 99.8 87.7 98.8)	trades 551.50	won 49.9	minus -1441.0	worst -18.0	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+every	base	short	$ 266.4	fall 164.4 (177.1 170.9 153.9 155.7)	trades 566.50	won 46.9	minus -1629.4	worst -26.2	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+every	L	all	$ 909.6	fall 120.0 (118.1 120.5 120.7 120.6)	trades 710.50	won 49.6	minus -1978.6	worst -26.2	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+every	L	long	$ 635.1	fall 61.7 (61.1 64.6 60.8 60.3)	trades 351.50	won 50.6	minus -919.9	worst -17.3	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+every	L	short	$ 274.5	fall 116.7 (115.7 117.6 118.9 114.5)	trades 359.00	won 48.5	minus -1058.6	worst -26.2	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+every	S	all	$ 1150.7	fall 118.7 (115.9 120.3 120.5 118.2)	trades 1234.50	won 47.4	minus -2573.4	worst -18.5	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+every	S	long	$ 744.5	fall 71.2 (60.1 77.3 74.2 73.1)	trades 606.75	won 49.0	minus -1333.5	worst -14.8	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+every	S	short	$ 406.2	fall 118.0 (122.0 131.2 115.8 103.0)	trades 627.75	won 45.8	minus -1239.9	worst -18.5	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+	S: no book 2.00, far 139.25, cut 440.75
+every	T	all	$ 1045.1	fall 147.0 (147.5 145.6 149.8 145.2)	trades 1143.50	won 53.7	minus -2756.5	worst -26.2	hit 505.00	part-filled 4.75	late lots 10.00 1266.4 $
+every	T	long	$ 728.9	fall 87.9 (80.1 96.9 80.6 94.2)	trades 564.50	won 55.7	minus -1311.5	worst -19.0	hit 256.25	part-filled 1.50	late lots 5.25 607.4 $
+every	T	short	$ 316.2	fall 154.0 (152.7 165.9 145.3 152.3)	trades 579.00	won 51.6	minus -1445.0	worst -26.2	hit 248.75	part-filled 3.25	late lots 4.75 658.9 $
+every	T, half's $ held to the end	all	$ 981.8	fall 147.0 (147.5 145.6 149.8 145.2)	trades 1118.00	won 53.3	minus -2701.4	worst -26.2	hit 485.00	part-filled 4.25	late lots 7.75 986.2 $
+every	T, half's $ held to the end	long	$ 696.7	fall 87.3 (77.6 96.9 80.6 94.2)	trades 551.50	won 55.3	minus -1271.9	worst -18.0	hit 247.75	part-filled 1.50	late lots 4.50 536.8 $
+every	T, half's $ held to the end	short	$ 285.1	fall 144.4 (143.5 154.6 136.2 143.2)	trades 566.50	won 51.3	minus -1429.5	worst -26.2	hit 237.25	part-filled 2.75	late lots 3.25 449.4 $
+every	T, closing order arrived	all	$ 1037.2	fall 147.0 (147.5 145.6 149.8 145.2)	trades 1143.50	won 53.6	minus -2761.0	worst -26.2	hit 501.75	part-filled 4.25	late lots 7.50 995.3 $
+every	T, closing order arrived	long	$ 723.3	fall 87.9 (80.1 96.9 80.6 94.2)	trades 564.50	won 55.6	minus -1316.0	worst -19.0	hit 254.00	part-filled 1.00	late lots 3.75 453.3 $
+every	T, closing order arrived	short	$ 313.9	fall 154.0 (152.7 165.9 145.3 152.3)	trades 579.00	won 51.6	minus -1445.0	worst -26.2	hit 247.75	part-filled 3.25	late lots 3.75 541.9 $
+every	T, own arrival ms not paid	all	$ 1035.1	fall 147.0 (147.5 145.6 149.8 145.2)	trades 1143.50	won 53.5	minus -2763.7	worst -26.2	hit 503.00	part-filled 4.75	late lots 8.00 1004.4 $
+every	T, own arrival ms not paid	long	$ 718.8	fall 87.9 (80.1 96.9 80.6 94.2)	trades 564.50	won 55.4	minus -1318.7	worst -19.0	hit 254.25	part-filled 1.50	late lots 3.25 345.5 $
+every	T, own arrival ms not paid	short	$ 316.2	fall 154.0 (152.7 165.9 145.3 152.3)	trades 579.00	won 51.6	minus -1445.0	worst -26.2	hit 248.75	part-filled 3.25	late lots 4.75 658.9 $
+every	T, both	all	$ 1027.1	fall 147.0 (147.5 145.6 149.8 145.2)	trades 1143.50	won 53.4	minus -2768.2	worst -26.2	hit 499.75	part-filled 4.25	late lots 5.50 733.3 $
+every	T, both	long	$ 713.3	fall 87.9 (80.1 96.9 80.6 94.2)	trades 564.50	won 55.3	minus -1323.2	worst -19.0	hit 252.00	part-filled 1.00	late lots 1.75 191.4 $
+every	T, both	short	$ 313.9	fall 154.0 (152.7 165.9 145.3 152.3)	trades 579.00	won 51.6	minus -1445.0	worst -26.2	hit 247.75	part-filled 3.25	late lots 3.75 541.9 $
+every	T, no take from the stop's ms on	all	$ 998.9	fall 147.0 (147.5 145.6 149.8 145.2)	trades 1143.50	won 53.3	minus -2800.8	worst -26.2	hit 495.00	part-filled 3.75	late lots 0.00 0.0 $
+every	T, no take from the stop's ms on	long	$ 702.5	fall 87.9 (80.1 96.9 80.6 94.2)	trades 564.50	won 55.1	minus -1333.4	worst -19.0	hit 251.00	part-filled 0.50	late lots 0.00 0.0 $
+every	T, no take from the stop's ms on	short	$ 296.4	fall 154.2 (153.5 165.9 145.3 152.3)	trades 579.00	won 51.5	minus -1467.4	worst -26.2	hit 244.00	part-filled 3.25	late lots 0.00 0.0 $
+	T: $ of the take taken from a print another lot has used, a grid: 0.00
+every	LS	all	$ 993.5	fall 87.0 (85.2 87.6 87.7 87.7)	trades 775.00	won 49.0	minus -1671.9	worst -18.5	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+every	LS	long	$ 612.4	fall 58.1 (58.6 59.4 57.5 56.8)	trades 386.50	won 50.4	minus -844.5	worst -14.8	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+every	LS	short	$ 381.1	fall 92.0 (93.1 95.0 96.2 83.8)	trades 388.50	won 47.6	minus -827.4	worst -18.5	hit 0.00	part-filled 0.00	late lots 0.00 0.0 $
+	LS: no book 2.00, far 104.00, cut 240.00
+every	LT	all	$ 968.5	fall 118.3 (116.8 118.8 118.8 118.8)	trades 727.75	won 56.2	minus -1700.9	worst -26.2	hit 350.75	part-filled 2.50	late lots 8.75 1118.3 $
+every	LT	long	$ 626.2	fall 60.8 (59.9 63.2 60.1 60.1)	trades 361.75	won 58.0	minus -789.8	worst -17.3	hit 176.00	part-filled 1.50	late lots 4.00 444.7 $
+every	LT	short	$ 342.3	fall 117.8 (117.8 117.8 117.8 117.8)	trades 366.00	won 54.4	minus -911.1	worst -26.2	hit 174.75	part-filled 1.00	late lots 4.75 673.5 $
+every	LT, half's $ held to the end	all	$ 856.5	fall 110.2 (108.7 110.7 110.8 110.7)	trades 710.50	won 55.4	minus -1693.9	worst -26.2	hit 336.00	part-filled 2.50	late lots 8.00 996.9 $
+every	LT, half's $ held to the end	long	$ 544.5	fall 60.8 (59.9 63.2 60.1 60.1)	trades 351.50	won 56.5	minus -799.4	worst -17.3	hit 165.75	part-filled 1.50	late lots 4.00 444.7 $
+every	LT, half's $ held to the end	short	$ 312.1	fall 109.7 (109.7 109.7 109.7 109.7)	trades 359.00	won 54.3	minus -894.5	worst -26.2	hit 170.25	part-filled 1.00	late lots 4.00 552.1 $
+every	LT, closing order arrived	all	$ 966.4	fall 118.3 (116.8 118.8 118.8 118.8)	trades 727.75	won 56.2	minus -1700.9	worst -26.2	hit 349.00	part-filled 2.00	late lots 7.00 966.5 $
+every	LT, closing order arrived	long	$ 625.9	fall 60.8 (59.9 63.2 60.1 60.1)	trades 361.75	won 58.0	minus -789.8	worst -17.3	hit 175.00	part-filled 1.00	late lots 3.00 382.7 $
+every	LT, closing order arrived	short	$ 340.5	fall 117.8 (117.8 117.8 117.8 117.8)	trades 366.00	won 54.4	minus -911.1	worst -26.2	hit 174.00	part-filled 1.00	late lots 4.00 583.8 $
+every	LT, own arrival ms not paid	all	$ 958.4	fall 118.3 (116.8 118.8 118.8 118.8)	trades 727.75	won 55.9	minus -1708.1	worst -26.2	hit 348.75	part-filled 2.50	late lots 6.75 856.3 $
+every	LT, own arrival ms not paid	long	$ 616.2	fall 60.8 (59.9 63.2 60.1 60.1)	trades 361.75	won 57.4	minus -797.0	worst -17.3	hit 174.00	part-filled 1.50	late lots 2.00 182.8 $
+every	LT, own arrival ms not paid	short	$ 342.3	fall 117.8 (117.8 117.8 117.8 117.8)	trades 366.00	won 54.4	minus -911.1	worst -26.2	hit 174.75	part-filled 1.00	late lots 4.75 673.5 $
+every	LT, both	all	$ 956.3	fall 118.3 (116.8 118.8 118.8 118.8)	trades 727.75	won 55.9	minus -1708.1	worst -26.2	hit 347.00	part-filled 2.00	late lots 5.00 704.6 $
+every	LT, both	long	$ 615.8	fall 60.8 (59.9 63.2 60.1 60.1)	trades 361.75	won 57.4	minus -797.0	worst -17.3	hit 173.00	part-filled 1.00	late lots 1.00 120.7 $
+every	LT, both	short	$ 340.5	fall 117.8 (117.8 117.8 117.8 117.8)	trades 366.00	won 54.4	minus -911.1	worst -26.2	hit 174.00	part-filled 1.00	late lots 4.00 583.8 $
+every	LT, no take from the stop's ms on	all	$ 936.0	fall 119.9 (118.4 120.4 120.5 120.4)	trades 727.75	won 55.6	minus -1733.7	worst -26.2	hit 342.00	part-filled 1.50	late lots 0.00 0.0 $
+every	LT, no take from the stop's ms on	long	$ 611.2	fall 60.8 (59.9 63.2 60.1 60.1)	trades 361.75	won 57.2	minus -800.2	worst -17.3	hit 172.00	part-filled 0.50	late lots 0.00 0.0 $
+every	LT, no take from the stop's ms on	short	$ 324.7	fall 117.8 (117.8 117.8 117.8 117.8)	trades 366.00	won 54.1	minus -933.5	worst -26.2	hit 170.00	part-filled 1.00	late lots 0.00 0.0 $
+	LT: $ of the take taken from a print another lot has used, a grid: 0.00
+every	ST	all	$ 1127.2	fall 104.5 (100.2 106.3 106.5 105.0)	trades 1255.75	won 54.4	minus -2261.1	worst -18.5	hit 577.75	part-filled 6.50	late lots 11.75 806.5 $
+every	ST	long	$ 707.2	fall 72.5 (60.8 80.5 72.0 76.7)	trades 622.00	won 55.8	minus -1167.7	worst -14.8	hit 291.00	part-filled 3.25	late lots 6.75 519.2 $
+every	ST	short	$ 420.0	fall 101.7 (99.9 112.8 97.3 96.9)	trades 633.75	won 53.0	minus -1093.4	worst -18.5	hit 286.75	part-filled 3.25	late lots 5.00 287.2 $
+	ST: no book 2.00, far 142.25, cut 456.00
+every	ST, half's $ held to the end	all	$ 1083.7	fall 104.5 (100.2 106.3 106.5 105.0)	trades 1234.50	won 54.1	minus -2245.8	worst -18.5	hit 561.50	part-filled 4.75	late lots 10.75 737.2 $
+every	ST, half's $ held to the end	long	$ 660.5	fall 72.5 (60.8 80.5 72.0 76.7)	trades 606.75	won 55.3	minus -1164.0	worst -14.8	hit 277.50	part-filled 1.50	late lots 5.75 449.9 $
+every	ST, half's $ held to the end	short	$ 423.3	fall 93.4 (91.5 104.5 89.0 88.6)	trades 627.75	won 52.9	minus -1081.9	worst -18.5	hit 284.00	part-filled 3.25	late lots 5.00 287.2 $
+every	ST, closing order arrived	all	$ 1123.0	fall 104.5 (100.2 106.3 106.5 105.0)	trades 1255.75	won 54.3	minus -2264.1	worst -18.5	hit 571.25	part-filled 4.50	late lots 6.00 663.3 $
+every	ST, closing order arrived	long	$ 703.2	fall 72.5 (60.8 80.5 72.0 76.7)	trades 622.00	won 55.7	minus -1170.7	worst -14.8	hit 286.50	part-filled 1.25	late lots 3.00 382.7 $
+every	ST, closing order arrived	short	$ 419.8	fall 101.7 (99.9 112.8 97.3 96.9)	trades 633.75	won 53.0	minus -1093.4	worst -18.5	hit 284.75	part-filled 3.25	late lots 3.00 280.6 $
+every	ST, own arrival ms not paid	all	$ 1116.8	fall 104.5 (100.2 106.3 106.5 105.0)	trades 1255.75	won 54.3	minus -2268.6	worst -18.5	hit 574.75	part-filled 6.50	late lots 9.75 544.5 $
+every	ST, own arrival ms not paid	long	$ 697.1	fall 72.5 (60.8 80.5 72.0 76.7)	trades 622.00	won 55.5	minus -1174.9	worst -14.8	hit 289.00	part-filled 3.25	late lots 4.75 257.3 $
+every	ST, own arrival ms not paid	short	$ 419.6	fall 102.1 (100.2 113.1 97.7 97.2)	trades 633.75	won 53.0	minus -1093.7	worst -18.5	hit 285.75	part-filled 3.25	late lots 5.00 287.2 $
+every	ST, both	all	$ 1112.6	fall 104.5 (100.2 106.3 106.5 105.0)	trades 1255.75	won 54.2	minus -2271.6	worst -18.5	hit 568.25	part-filled 4.50	late lots 4.00 401.4 $
+every	ST, both	long	$ 693.1	fall 72.5 (60.8 80.5 72.0 76.7)	trades 622.00	won 55.3	minus -1177.9	worst -14.8	hit 284.50	part-filled 1.25	late lots 1.00 120.7 $
+every	ST, both	short	$ 419.5	fall 102.1 (100.2 113.1 97.7 97.2)	trades 633.75	won 53.0	minus -1093.7	worst -18.5	hit 283.75	part-filled 3.25	late lots 3.00 280.6 $
+every	ST, no take from the stop's ms on	all	$ 1093.0	fall 104.5 (100.2 106.3 106.5 105.0)	trades 1255.75	won 54.0	minus -2290.6	worst -18.5	hit 566.00	part-filled 4.50	late lots 0.00 0.0 $
+every	ST, no take from the stop's ms on	long	$ 689.2	fall 72.5 (60.8 80.5 72.0 76.7)	trades 622.00	won 55.2	minus -1181.1	worst -14.8	hit 284.25	part-filled 1.25	late lots 0.00 0.0 $
+every	ST, no take from the stop's ms on	short	$ 403.8	fall 107.8 (106.8 120.6 105.1 98.6)	trades 633.75	won 52.9	minus -1109.4	worst -18.5	hit 281.75	part-filled 3.25	late lots 0.00 0.0 $
+	ST: $ of the take taken from a print another lot has used, a grid: 0.00
+every	LST	all	$ 975.0	fall 82.0 (80.5 82.5 82.6 82.5)	trades 793.50	won 56.6	minus -1425.1	worst -18.5	hit 395.75	part-filled 3.50	late lots 9.00 797.4 $
+every	LST	long	$ 567.8	fall 58.4 (58.5 59.3 58.1 57.8)	trades 397.00	won 57.4	minus -725.5	worst -14.8	hit 196.00	part-filled 2.50	late lots 5.00 514.0 $
+every	LST	short	$ 407.3	fall 80.7 (80.7 80.7 80.7 80.7)	trades 396.50	won 55.9	minus -699.5	worst -18.5	hit 199.75	part-filled 1.00	late lots 4.00 283.4 $
+	LST: no book 2.00, far 106.00, cut 253.50
+every	LST, half's $ held to the end	all	$ 956.1	fall 73.7 (72.2 74.2 74.3 74.2)	trades 775.00	won 56.5	minus -1406.2	worst -18.5	hit 384.50	part-filled 2.50	late lots 8.00 728.1 $
+every	LST, half's $ held to the end	long	$ 546.8	fall 58.4 (58.5 59.3 58.1 57.8)	trades 386.50	won 57.2	minus -718.3	worst -14.8	hit 189.50	part-filled 1.50	late lots 4.00 444.7 $
+every	LST, half's $ held to the end	short	$ 409.4	fall 72.4 (72.4 72.4 72.4 72.4)	trades 388.50	won 55.7	minus -688.0	worst -18.5	hit 195.00	part-filled 1.00	late lots 4.00 283.4 $
+every	LST, closing order arrived	all	$ 971.8	fall 82.0 (80.5 82.5 82.6 82.5)	trades 793.50	won 56.6	minus -1427.9	worst -18.5	hit 392.75	part-filled 1.50	late lots 6.00 663.3 $
+every	LST, closing order arrived	long	$ 564.6	fall 58.4 (58.5 59.3 58.1 57.8)	trades 397.00	won 57.4	minus -728.4	worst -14.8	hit 194.00	part-filled 0.50	late lots 3.00 382.7 $
+every	LST, closing order arrived	short	$ 407.2	fall 80.7 (80.7 80.7 80.7 80.7)	trades 396.50	won 55.9	minus -699.5	worst -18.5	hit 198.75	part-filled 1.00	late lots 3.00 280.6 $
+every	LST, own arrival ms not paid	all	$ 964.6	fall 82.4 (80.9 82.8 82.9 82.9)	trades 793.50	won 56.4	minus -1432.6	worst -18.5	hit 392.75	part-filled 3.50	late lots 7.00 535.5 $
+every	LST, own arrival ms not paid	long	$ 557.7	fall 58.4 (58.5 59.3 58.1 57.8)	trades 397.00	won 56.9	minus -732.7	worst -14.8	hit 194.00	part-filled 2.50	late lots 3.00 252.1 $
+every	LST, own arrival ms not paid	short	$ 406.9	fall 81.1 (81.1 81.1 81.1 81.1)	trades 396.50	won 55.9	minus -699.9	worst -18.5	hit 198.75	part-filled 1.00	late lots 4.00 283.4 $
+every	LST, both	all	$ 961.4	fall 82.4 (80.9 82.8 82.9 82.9)	trades 793.50	won 56.4	minus -1435.4	worst -18.5	hit 389.75	part-filled 1.50	late lots 4.00 401.4 $
+every	LST, both	long	$ 554.5	fall 58.4 (58.5 59.3 58.1 57.8)	trades 397.00	won 56.9	minus -735.6	worst -14.8	hit 192.00	part-filled 0.50	late lots 1.00 120.7 $
+every	LST, both	short	$ 406.9	fall 81.1 (81.1 81.1 81.1 81.1)	trades 396.50	won 55.9	minus -699.9	worst -18.5	hit 197.75	part-filled 1.00	late lots 3.00 280.6 $
+every	LST, no take from the stop's ms on	all	$ 941.1	fall 83.6 (82.2 84.1 84.2 84.2)	trades 793.50	won 56.1	minus -1454.4	worst -18.5	hit 386.75	part-filled 1.50	late lots 0.00 0.0 $
+every	LST, no take from the stop's ms on	long	$ 549.9	fall 58.4 (58.5 59.3 58.1 57.8)	trades 397.00	won 56.6	minus -738.8	worst -14.8	hit 191.00	part-filled 0.50	late lots 0.00 0.0 $
+every	LST, no take from the stop's ms on	short	$ 391.1	fall 80.7 (80.7 80.7 80.7 80.7)	trades 396.50	won 55.6	minus -715.6	worst -18.5	hit 195.75	part-filled 1.00	late lots 0.00 0.0 $
+	LST: $ of the take taken from a print another lot has used, a grid: 0.00
