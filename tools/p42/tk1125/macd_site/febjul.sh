@@ -19,7 +19,7 @@ F=/data/tk1125/site-fj; D=/data/tk1125/newdays/2026-02-01_2026-07-31; Q=/data/tk
 B=$F/bin/alpha-wickentry; LOOK=$F/bin/alpha-look; G="0 500 250 750"
 ticks=$(ls $D/list/ctx/*/ticks.tsv)
 runs() { for p in $G; do printf '%s ' "$1/p$p"; done; }
-for c in 1504 3404 3405; do printf '%s\tc%s\tc%s\t0\n' $c $c $c; done > $F/names.tsv
+{ printf 'cell\tname\tlabel\tbase\n'; for c in 1504 3404 3405; do printf '%s\tc%s\tc%s\t0\n' $c $c $c; done; } > $F/names.tsv
 flight() { # <out> <cell> <buying power> <step under> <runs> <walk> <books> [more]
   out=$1; cell=$2; power=$3; under=$4; dirs=$5; walk=$6; store=$7; shift 7
   mkdir -p $out

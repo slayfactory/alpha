@@ -96,6 +96,8 @@ pub const WINDOW_MIN: u32 = 15;
 pub const STORE: &str = "/data/tk1125/book-store";
 
 #[derive(Subcommand)]
+// the flags of a reader, parsed once a process: the size of a variant does not matter
+#[allow(clippy::large_enum_variant)]
 pub enum BookCmd {
     /// fill the store: every listed coin-hour not yet in it is downloaded once and written in the compact form
     Store {
