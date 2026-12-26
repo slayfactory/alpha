@@ -143,7 +143,7 @@ fn one(order: Order, blow: Option<Blow>, prints: &[Print], read: bool) -> Lot {
 }
 
 /// (grid, coin, the stick's direction, send) -> the blow the run sent that order for.
-fn blows(runs: &Path) -> Result<HashMap<(String, String, i64, i64), Blow>> {
+fn blows(runs: &Path) -> Result<Sends> {
     let mut out = HashMap::new();
     for grid in ["0", "250", "500", "750"] {
         let (head, lines) = tsv::open(&runs.join(format!("p{grid}/blow-orders.tsv")))?;
@@ -181,6 +181,12 @@ fn blows(runs: &Path) -> Result<HashMap<(String, String, i64, i64), Blow>> {
     Ok(out)
 }
 
+/// One coin's orders of one day, taken by one thread.
+type Job = ((String, i64), std::sync::Mutex<Vec<Order>>);
+
+/// (grid, coin, the stick's direction, send)
+type Sends = HashMap<(String, String, i64, i64), Blow>;
+
 fn lots(
     runs: &Path,
     orders_tsv: &Path,
@@ -199,7 +205,7 @@ fn lots(
             .or_default()
             .push(o);
     }
-    let jobs: Vec<((String, i64), std::sync::Mutex<Vec<Order>>)> = jobs
+    let jobs: Vec<Job> = jobs
         .into_iter()
         .map(|(k, v)| (k, std::sync::Mutex::new(v)))
         .collect();
