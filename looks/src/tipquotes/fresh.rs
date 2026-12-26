@@ -560,11 +560,23 @@ pub const MARKS: [&str; 2] = ["reach", "pulled"];
 /// The named set of moments comes first: a third of the way (the only one with power for the bar), live's beside.
 const KINDS: [(u8, &str); 2] = [(3, "third of the way"), (2, "live's moments")];
 
+/// The parts of `reach`, read after it as an attack (not named marks): the takers' $ alone, the book's $
+/// alone, and `reach` on the book from before the stick. A low third = the same prediction as `reach`'s.
+const PARTS: [&str; 3] = [
+    "takers alone (day $ over takers' $)",
+    "book alone (span $ over day $)",
+    "reach on the book before the stick",
+];
+
 fn value(r: &Row, mark: &str) -> f64 {
-    if mark == "reach" {
-        r.m.reach
-    } else {
-        r.m.pulled
+    let [takers_alone, book_alone, old_book] = PARTS;
+    match mark {
+        "reach" => r.m.reach,
+        "pulled" => r.m.pulled,
+        m if m == takers_alone => over(r.dayvol, r.m.taker),
+        m if m == book_alone => over(r.m.money, r.dayvol),
+        m if m == old_book => over(r.m.before, r.m.taker),
+        _ => f64::NAN,
     }
 }
 
@@ -577,7 +589,7 @@ pub fn borders(rows: &[Row]) -> HashMap<(u8, bool, &'static str), (f64, f64)> {
     let mut out = HashMap::new();
     for (kind, _) in KINDS {
         for class in [true, false] {
-            for mark in MARKS {
+            for mark in MARKS.into_iter().chain(PARTS) {
                 let mut v: Vec<f64> = rows
                     .iter()
                     .filter(|r| r.kind == kind && fine(r) == class)
@@ -745,6 +757,12 @@ fn strata(r: &Row, vol: (f64, f64), top: &(String, i64)) -> Vec<String> {
             "book older than 50 ms"
         }
         .to_string(),
+        if r.m.taker > 0.0 {
+            "takers traded in the 100 ms"
+        } else {
+            "no takers in the 100 ms"
+        }
+        .to_string(),
     ];
     if r.coin != top.0 {
         v.push("without the top coin".to_string());
@@ -761,6 +779,69 @@ fn most<K: Ord + Clone>(keys: impl Iterator<Item = K>) -> Option<K> {
         *n.entry(k).or_default() += 1;
     }
     n.into_iter().max_by_key(|x| x.1).map(|x| x.0)
+}
+
+/// The last columns of one line of a table of thirds.
+fn cells(th: &stats::Thirds) -> String {
+    let at = |i: usize| {
+        format!(
+            "{:.0}, {:.1}",
+            th.n.get(i).copied().unwrap_or(0.0),
+            100.0 * th.share.get(i).copied().unwrap_or(f64::NAN)
+        )
+    };
+    format!(
+        "{} | {} | {} | {:.2} [{:.2} .. {:.2}] | {:.3} |",
+        at(0),
+        at(1),
+        at(2),
+        th.ratio,
+        th.ratio_band.0,
+        th.ratio_band.1,
+        th.p
+    )
+}
+
+/// What the tables of the reading are counted from.
+struct Read<'a> {
+    rows: &'a [Row],
+    outs: &'a [After],
+    b: &'a HashMap<(u8, bool, &'static str), (f64, f64)>,
+    vol: (f64, f64),
+    top: &'a (String, i64),
+}
+
+impl Read<'_> {
+    /// stratum -> coin-day -> its thirds of `mark`
+    fn clusters(
+        &self,
+        kind: u8,
+        outcome: &str,
+        mark: &'static str,
+    ) -> BTreeMap<String, BTreeMap<String, Cell>> {
+        let mut out: BTreeMap<String, BTreeMap<String, Cell>> = BTreeMap::new();
+        for (r, o) in self.rows.iter().zip(self.outs) {
+            if r.kind != kind || (outcome == "A" && !o.a_in) {
+                continue;
+            }
+            let Some(i) = third(self.b, r, mark) else {
+                continue;
+            };
+            let went = if outcome == "A" { o.a } else { o.b };
+            for s in strata(r, self.vol, self.top) {
+                let c = out
+                    .entry(s)
+                    .or_default()
+                    .entry(format!("{}|{}", r.coin, r.day))
+                    .or_default();
+                if let Some(c) = c.get_mut(i) {
+                    c.0 += 1.0;
+                    c.1 += f64::from(u8::from(went));
+                }
+            }
+        }
+        out
+    }
 }
 
 /// The reading: outcomes A and B by thirds of the two marks.
@@ -792,53 +873,26 @@ pub fn run_read(rows_tsv: &Path, lots_tsv: &Path, ticks: Option<&Path>, out: &Pa
         most(rows.iter().map(|r| r.ts.div_euclid(3_600_000))).context("no rows")?,
     );
     let mut t = format!("# H-591 reading\n\nTop coin {}, top hour {}.\n\n| moments | outcome | mark | stratum | low: n, of 100 | middle | high | low / rest [95 %] | p |\n|---|---|---|---|---|---|---|---|---|\n", top.0, top.1);
+    let read = Read {
+        rows: &rows,
+        outs: &outs,
+        b: &b,
+        vol,
+        top: &top,
+    };
     let mut named = Vec::new();
     for (kind, name) in KINDS {
         for outcome in ["A", "B"] {
             for mark in MARKS {
-                let mut cells: BTreeMap<String, BTreeMap<String, Cell>> = BTreeMap::new();
-                for (r, o) in rows.iter().zip(&outs) {
-                    if r.kind != kind || (outcome == "A" && !o.a_in) {
-                        continue;
-                    }
-                    let Some(i) = third(&b, r, mark) else {
-                        continue;
-                    };
-                    let went = if outcome == "A" { o.a } else { o.b };
-                    for s in strata(r, vol, &top) {
-                        let c = cells
-                            .entry(s)
-                            .or_default()
-                            .entry(format!("{}|{}", r.coin, r.day))
-                            .or_default();
-                        if let Some(c) = c.get_mut(i) {
-                            c.0 += 1.0;
-                            c.1 += f64::from(u8::from(went));
-                        }
-                    }
-                }
-                for (stratum, clusters) in &cells {
+                for (stratum, clusters) in &read.clusters(kind, outcome, mark) {
                     let th = stats::thirds(clusters, Some(0));
-                    let at = |i: usize| {
-                        format!(
-                            "{:.0}, {:.1}",
-                            th.n.get(i).copied().unwrap_or(0.0),
-                            100.0 * th.share.get(i).copied().unwrap_or(f64::NAN)
-                        )
-                    };
                     if kind == 3 && outcome == "A" && stratum == "all" {
                         named.push((mark, th.ratio, th.ratio_band, th.p));
                     }
                     writeln!(
                         t,
-                        "| {name} | {outcome} | {mark} | {stratum} | {} | {} | {} | {:.2} [{:.2} .. {:.2}] | {:.3} |",
-                        at(0),
-                        at(1),
-                        at(2),
-                        th.ratio,
-                        th.ratio_band.0,
-                        th.ratio_band.1,
-                        th.p
+                        "| {name} | {outcome} | {mark} | {stratum} | {}",
+                        cells(&th)
                     )?;
                 }
             }
@@ -859,6 +913,17 @@ pub fn run_read(rows_tsv: &Path, lots_tsv: &Path, ticks: Option<&Path>, out: &Pa
             band.1,
             if met { "yes" } else { "no" }
         )?;
+    }
+    t.push_str("\n## Attack: what in `reach` does the work (after the reading; not named marks, no bar)\n\n| moments | outcome | part | low: n, of 100 | middle | high | low / rest [95 %] | p |\n|---|---|---|---|---|---|---|---|\n");
+    for (kind, name) in KINDS {
+        for outcome in ["A", "B"] {
+            for mark in PARTS {
+                if let Some(clusters) = read.clusters(kind, outcome, mark).get("all") {
+                    let th = stats::thirds(clusters, Some(0));
+                    writeln!(t, "| {name} | {outcome} | {mark} | {}", cells(&th))?;
+                }
+            }
+        }
     }
     t.push_str(&on_lots(lots_tsv, &rows)?);
     std::fs::write(out.join("fresh-read.md"), t)?;
