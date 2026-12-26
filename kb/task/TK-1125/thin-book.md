@@ -132,3 +132,38 @@ At each moment: span = the prices from the extreme to live's stop (a quarter of 
 ## Cost and drops
 
 Marks pass 1 459 s on 10 threads, 9 418 coin-hours, 103.0 GB; reading 29 s. **Drops: none.** Moments without a mark are counted apart and kept in every money row.
+
+# H-596: does the extreme hold where the book is thin
+
+Owner: «ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «поверхностные выводы ложно положительные ложноотрицательные не нужны» · «проверь еще с ебаным шагом цены монеты».
+
+**Thesis.** A book thinner than the coin's usual does not say that the stick flies when we send; it says that the extreme does not hold when the price comes back to it, and this shows in the first second after the fill. False if the share through within 1 s of the fill is the same on both sides, or if the thin share does not fall with the time since the coin's last stick once the way is held.
+
+## H-596 frozen (before any outcome of this section; all days are seen, so a candidate at best)
+
+- **Object:** H-594's marked fills of the third-of-way moments (the limit fills and is not refused): 4 621, the same days, marks and borders.
+- **Outcomes:** (i) a quarter of the way beyond our price within 1 s of the **fill**, before a quarter back; (ii) within 60 s of the send, three classes apart: a quarter beyond / a quarter back / neither.
+- **Marks on the same fills:** the plain $ of the span, the coin's usual (the median), the ratio. Each thin at or under its own lower third border of 1 - 10 November (kind, step class; the same marked moments). The plain $ and the usual are nominal dollars, so their thin share on the days read is not a third (`thin-book/hold-blind.md`): equal thirds of the fills themselves are printed beside.
+- **Bar 1:** (i), the ratio, thin over the rest at least 1.2, the 95 % band by coin-days above 1.0.
+- **Bar 2 (a mark of its own):** one logistic fit of (i) on the log plain $, the log usual (each in standard deviations) and a constant for the coarse step: the usual's weight has its band above zero (2 000 coin-day draws); the ratio's thin / rest less the plain $'s is printed with its band. The same fit on A beside.
+- **Power** (model; thin 1 587, rest 3 034; the two logs correlate 0.73): bar 1 is met with chance 0.8 at a true 1.25 - 1.29, with about 0.5 at a true 1.2; the usual's weight is seen with chance 0.8 from 0.14 - 0.21 log odds a standard deviation.
+- **Guess:** bar 1 met, about 1.35; the usual's weight small, its band touching zero.
+- **Rows:** fine / coarse, long / short, months, live's moments, 3 - 4 / 5 - 9 / 10+ earlier moments, way thirds, without the 23.10 evening, without the top coin, hours, the time since the previous moment and its side. No money rows. **Attack:** the refused limits counted in, all marked moments, the share of «neither».
+- **Stored:** every moment's outcomes in `/data/tk1125/thin-book/thin-outcomes.tsv` (srv), beside `thin-rows.tsv`.
+
+## The mechanism, no outcome read (`thin-book/hold-blind.md`)
+
+Third of the way, 11 799 marked moments, by the time since the coin's previous moment:
+
+| since | n | thin, of 100 | by way third: 1 / 2 / 3 | span $ over usual, median |
+|---|---|---|---|---|
+| under 1 min | 2 211 | 49.6 | 67.1 / 59.0 / 34.6 | 0.74 |
+| 1 - 10 min | 4 358 | 33.8 | 39.7 / 39.4 / 21.3 | 1.00 |
+| 10 - 60 min | 2 649 | 23.0 | 25.1 / 27.9 / 14.7 | 1.19 |
+| over 60 min | 2 581 | 23.2 | 26.0 / 25.6 / 15.8 | 1.23 |
+
+- **The $ behind the extreme come back with time**, with the way held: this half of the refutation is not met.
+- **The side of the previous stick changes little:** same side / other side thin 32.3 / 35.8 (1 - 10 min), 21.6 / 24.8 (10 - 60), 20.1 / 26.9 (over 60). Under a minute the previous one is nearly always the other way (2 174 of 2 211): the return wave of the same burst.
+- It does not show **who** left the book: an eaten level and a maker stepping back look alike here.
+
+Code: `looks/src/tipquotes/thin/hold.rs` (`alpha-look tip-quotes --stage hold-blind | hold-read`).
