@@ -1,0 +1,3 @@
+stop: rows 2108, wait from the arrival to the print, ms: half 0 90 4 99 35 longest 1412; with a book at the arrival 2038: its whole walk less the price used, $ a grid 2737.9 (worse -2.1 on 60, better 2740.1)
+colour: rows 2363, wait from the arrival to the print, ms: half 34 90 284 99 1303 longest 9238; with a book at the arrival 2000: its whole walk less the price used, $ a grid 75.0 (worse -35.6 on 761, better 110.7)
+lots without a pair 8

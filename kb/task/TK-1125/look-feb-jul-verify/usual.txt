@@ -1,0 +1,22 @@
+charge of cell 1504, bps by band of the day before's $ (0 under 5 M .. 4 over 850 M; 9 none): 0:110.3 of 3021  1:76.4 of 2566  2:74.9 of 2013  3:78.3 of 3518  4:52.8 of 705  9:52.6 of 87
+lots all 12445 fine 4512 (a grid 3111.25 / 1128)
+fine	$ 2225.6	trades 1119.75	won 54.6 %	fall 74.0 (grids 73/71/78/74)	R 0.398	worst -20.8 SIRENUSDT 1 1774162344523	months 142 / 57 / 634 / 459 / 572 / 362
+fine worst of three	$ 1541.0	trades 1119.75	won 51.7 %	fall 100.7 (grids 97/100/108/98)	R 0.275	worst -30.1 NFPUSDT -1 1782933700720	months 83 / 21 / 415 / 398 / 388 / 235
+fine engine price	$ 3057.6	trades 1119.75	won 57.9 %	fall 52.1 (grids 53/48/53/53)	R 0.546	worst -20.0 POWERUSDT -1 1772094153007	months 198 / 193 / 921 / 535 / 758 / 453
+fine without lots with no walked exit	$ 2159.9	trades 1083.25	won 54.8 %	fall 74.0 (grids 73/71/78/74)	R 0.399	worst -20.8 SIRENUSDT 1 1774162344523	months 142 / 63 / 596 / 462 / 543 / 354
+fine without a broken warm-up	$ 1988.3	trades 959.5	won 54.9 %	fall 74.0 (grids 73/71/78/74)	R 0.414	worst -20.8 SIRENUSDT 1 1774162344523	months 136 / 50 / 552 / 409 / 486 / 357
+fine without either	$ 1938.2	trades 925	won 55.2 %	fall 74.0 (grids 73/71/78/74)	R 0.419	worst -20.8 SIRENUSDT 1 1774162344523	months 136 / 56 / 513 / 411 / 474 / 349
+fine those lots at the worst price	$ 2141.5	trades 1119.75	won 54.6 %	fall 86.6 (grids 86/89/86/86)	R 0.382	worst -20.8 SIRENUSDT 1 1774162344523	months 142 / 35 / 619 / 457 / 531 / 357
+fine loss capped at 500	$ 2225.6	trades 1119.75	won 54.6 %	fall 74.0 (grids 73/71/78/74)	R 0.398	worst -20.8 SIRENUSDT 1 1774162344523	months 142 / 57 / 634 / 459 / 572 / 362
+fine without a coin's first 3 days	$ 2148.6	trades 1074.5	won 54.6 %	fall 74.0 (grids 73/71/78/74)	R 0.400	worst -20.8 SIRENUSDT 1 1774162344523	months 103 / 63 / 634 / 458 / 529 / 362
+every	$ 4974.5	trades 3057.75	won 53.3 %	fall 231.4 (grids 231/231/233/231)	R 0.325	worst -230.9 BABYUSDT -1 1780651800842	months 301 / 429 / 1345 / 915 / 1031 / 953
+every worst of three	$ 2956.0	trades 3057.75	won 50.8 %	fall 287.7 (grids 283/310/283/274)	R 0.193	worst -230.9 BABYUSDT -1 1780651800842	months 123 / 296 / 627 / 735 / 549 / 627
+every engine price	$ 7012.8	trades 3057.75	won 56.5 %	fall 151.2 (grids 151/151/151/151)	R 0.459	worst -151.2 BABYUSDT -1 1780651800842	months 501 / 645 / 2182 / 1119 / 1434 / 1132
+every without lots with no walked exit	$ 4937.3	trades 2925.75	won 53.6 %	fall 231.4 (grids 231/231/233/231)	R 0.338	worst -230.9 BABYUSDT -1 1780651800842	months 321 / 381 / 1399 / 911 / 1002 / 923
+every without a broken warm-up	$ 4371.6	trades 2614.5	won 53.6 %	fall 231.4 (grids 231/231/233/231)	R 0.334	worst -230.9 BABYUSDT -1 1780651800842	months 296 / 320 / 1158 / 758 / 888 / 951
+every without either	$ 4346.6	trades 2490	won 53.9 %	fall 231.4 (grids 231/231/233/231)	R 0.349	worst -230.9 BABYUSDT -1 1780651800842	months 316 / 279 / 1205 / 746 / 876 / 924
+every those lots at the worst price	$ 4750.9	trades 3057.75	won 53.2 %	fall 231.4 (grids 231/231/233/231)	R 0.311	worst -230.9 BABYUSDT -1 1780651800842	months 299 / 369 / 1268 / 892 / 986 / 935
+every loss capped at 500	$ 4974.5	trades 3057.75	won 53.3 %	fall 231.4 (grids 231/231/233/231)	R 0.325	worst -230.9 BABYUSDT -1 1780651800842	months 301 / 429 / 1345 / 915 / 1031 / 953
+every without a coin's first 3 days	$ 4797.0	trades 2947.75	won 53.4 %	fall 231.4 (grids 231/231/233/231)	R 0.325	worst -230.9 BABYUSDT -1 1780651800842	months 207 / 377 / 1365 / 919 / 977 / 953
+fine lots the deposit took without a walked exit: 146 rows, 36.5 a grid, $ a grid charged 65.7, at the engine's price 142.0
+coins 100: best LABUSDT 182 (128), HUSDT 172 (192), AGTUSDT 168 (252), BSBUSDT 165 (152), SKYAIUSDT 129 (104), NFPUSDT 104 (171), BULLAUSDT 90 (120), DUSDT 88 (136) | worst RAVEUSDT -66 (248), QUSDT -46 (48), KOMAUSDT -35 (48), BTWUSDT -19 (80), TSTUSDT -15 (44)
