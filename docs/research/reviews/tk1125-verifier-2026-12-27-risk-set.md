@@ -148,3 +148,24 @@ Also without a test: the short side, a flight other than 4 ms, the size rule, th
 The bands of the late rows, the 5 ms part of the life's gap, the page in a browser.
 
 Outputs: `kb/task/TK-1125/risk-set-verify/rows-5.txt`, `rows-6.txt`, `rows-8.txt`, `site.txt`, `site-ls.txt`; reader `rsv.rs`, launcher `late-v.sh`.
+
+---
+
+# The page goes live @ 4f42330e1154235abe65e2235fb8a10abacdad01 (branch `t3/tk1125-risk-live`): LAND
+
+Six files, no Rust, base origin/master 04e2efa77.
+
+Scope vs owner words: «на сайт сделки выведены новые?» - yes, «Меньше риска» is on the live page and its trades answer. «нахуй писать что модель если мы не выходили за контур беков» - this branch adds no such word; one older chip has it (note 1).
+Speed first: files, `curl` and `git` only, about ten minutes; nothing run on the server but `ls` and `md5sum`.
+
+1. **The page.** `index.html` and `next.html` are one blob in git; `/`, `/index.html` and `/next.html` at port 8090 serve the same bytes (62 939, md5 8af515567d04b33babf306dc83fb36d7). The way back is there: `index.html.pre-risk` = the old page (f04d4276718f3b5caa4caffcb9128b47).
+2. **The books.** `trades/index.json`, `volumes.json` and the first trade answer 200 for `wk-step`, `wk-risk`, `wk-risk-ls`, `wk-line4` and the three `wk-macd-*`. The index of the default book is still e151350f.
+3. **The two repairs** are my words. Numbers equal to `risk-set.md`: fall 32 and 32 $, win over loss 1.63 and 1.41 (LS, LST), 865 / -513 and 888 / -447.
+4. **The cards.** В-382 amends В-380: right, В-380 has the line that kept February - July closed. `kb.py check` on the branch: 0 errors.
+5. **CI and merge.** GC and Quality are success on the head SHA; a trial merge onto origin/master 04e2efa77 has no conflict.
+
+Notes, none blocks:
+1. `next.html:308` and `index.html:308`, behind «ещё»: the chip «по модели» was there before this branch. It shows the $ at the tape's exit price beside the $ by the book. By В-381 a better word is «по цене ленты».
+2. `macd_site/README.md`, row «Меньше риска»: the go-live command still stands there. Run again, it would write the new page over `index.html.pre-risk`. Keep only the way back: `cp -p index.html.pre-risk index.html`.
+
+Not checked: the page in a browser.
