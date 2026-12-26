@@ -124,15 +124,14 @@ fn market(
     let side = if long { &there.bids } else { &there.asks };
     let px = walk_size(side.iter().copied(), size)?;
     let near = if long { there.near_bid } else { there.near_ask };
-    let (mut way, mut cost, mut slip) = (0.0, 0.0, 0.0);
-    if stopped {
-        way = p.e.sd * (p.e.stop - p.e.price) * size;
-        slip = p.e.sd * (p.e.stop - px) * size;
+    let (way, cost, slip) = if stopped {
+        let way = p.e.sd * (p.e.stop - p.e.price) * size;
+        (way, 0.0, p.e.sd * (p.e.stop - px) * size)
     } else {
         let mid = now.mid()?;
-        way = p.e.sd * (mid - p.e.price) * size;
-        cost = p.e.sd * (mid - px) * size;
-    }
+        let way = p.e.sd * (mid - p.e.price) * size;
+        (way, p.e.sd * (mid - px) * size, 0.0)
+    };
     let fee = (quiet::MAKER * p.e.price + quiet::TAKER * px) * size;
     Some(Res {
         pnl: way - cost - slip - fee,
