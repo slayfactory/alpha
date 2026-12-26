@@ -25,7 +25,33 @@ const MINUTE_US: i64 = 60_000_000;
 /// The lags of an OKX message after its `ts`, ms: the last is the one the mark uses (В-373).
 pub const OKX_LAGS: [i64; 3] = [0, 30, 60];
 /// The marks: the main row (spot where it has one, else OKX), each market alone, and OKX at the two lags that only show what lateness costs.
-const MARKS: [&str; 5] = ["both", "spot", "okx", "okx at 30 ms", "okx at 0 ms"];
+const MARKS: [&str; 6] = [
+    "both",
+    "spot",
+    "okx",
+    "okx at 30 ms",
+    "okx at 0 ms",
+    "okx at its arrival",
+];
+/// A pair is the same asset when the other market's price at the base is within this of the futures' one, after the multipliers
+/// in the names (added after the first reading: `ON` and `QNT` on OKX are shares).
+const SAME: f64 = 0.2;
+
+/// The multiplier a symbol carries in its name.
+fn multiplier(symbol: &str) -> f64 {
+    if symbol.starts_with("1000000") {
+        1e6
+    } else if symbol.starts_with("1000") {
+        1e3
+    } else {
+        1.0
+    }
+}
+
+/// Is `mid` of a market quoting `symbol` the price of the futures `coin` at `fut` $.
+pub fn same_asset(coin: &str, symbol: &str, fut: f64, mid: f64) -> bool {
+    (mid / fut * multiplier(coin) / multiplier(&symbol.to_uppercase()) - 1.0).abs() <= SAME
+}
 const KINDS: [(u8, &str); 2] = [(3, "third of the way"), (2, "live's moments")];
 
 /// One best quote of the other market: when it could be known and its mid.
@@ -117,7 +143,7 @@ impl Stream {
         market: &str,
         symbol: &str,
         minutes: &BTreeSet<i64>,
-        lag_ms: i64,
+        lag_ms: Option<i64>,
     ) -> Result<Self> {
         let mut s = Self::default();
         for &m in minutes {
@@ -135,10 +161,10 @@ impl Stream {
                         s.late.push(l);
                     }
                 } else if let Some((ts, mid)) = okx_quote(&line) {
-                    s.q.push(Quote {
-                        k: (ts + lag_ms) * 1_000,
-                        mid,
-                    });
+                    let k = lag_ms.map_or_else(|| line_us(&line, m), |l| Some((ts + l) * 1_000));
+                    if let Some(k) = k {
+                        s.q.push(Quote { k, mid });
+                    }
                 }
             }
             s.have.insert(m);
@@ -208,13 +234,13 @@ struct Send {
 /// What the other markets say at one send: `along` of the five marks, the age of the last quote used, ms, and whether the coin has each.
 #[derive(Clone, Copy, Debug)]
 pub struct Marked {
-    pub along: [f64; 5],
+    pub along: [f64; 6],
     /// age at the send of the spot and of the OKX quote (60 ms lag), ms
     pub age: [f64; 2],
 }
 
 const NONE: Marked = Marked {
-    along: [f64::NAN; 5],
+    along: [f64::NAN; 6],
     age: [f64::NAN; 2],
 };
 
@@ -222,6 +248,8 @@ struct Markets {
     spot: Stream,
     /// by `OKX_LAGS`
     okx: Vec<Stream>,
+    /// OKX at the arrival of its lines
+    arrived: Stream,
 }
 
 fn markets(
@@ -230,28 +258,43 @@ fn markets(
     minutes: &BTreeSet<i64>,
 ) -> Result<Markets> {
     let spot = match &pair.0 {
-        Some(s) => Stream::load(dir, "binance", s, minutes, 0)?,
+        Some(s) => Stream::load(dir, "binance", s, minutes, Some(0))?,
         None => Stream::default(),
     };
     let okx = OKX_LAGS
         .iter()
         .map(|&lag| match &pair.1 {
-            Some(s) => Stream::load(dir, "okex-swap", s, minutes, lag),
+            Some(s) => Stream::load(dir, "okex-swap", s, minutes, Some(lag)),
             None => Ok(Stream::default()),
         })
         .collect::<Result<Vec<_>>>()?;
-    Ok(Markets { spot, okx })
+    let arrived = match &pair.1 {
+        Some(s) => Stream::load(dir, "okex-swap", s, minutes, None)?,
+        None => Stream::default(),
+    };
+    Ok(Markets { spot, okx, arrived })
 }
 
-fn mark(m: &Markets, tape: &mut CoinTape, s: &Send) -> Marked {
+fn mark(
+    m: &Markets,
+    (coin, pair): (&str, &(Option<String>, Option<String>)),
+    tape: &mut CoinTape,
+    s: &Send,
+) -> Marked {
     let Some(send) = s.at else { return NONE };
     let before = data::tape(tape, s.t0 - 61_000, s.t0 - 999);
     let Some(p0) = before.last().map(|p| p.p) else {
         return NONE;
     };
     let base_at = (s.t0 - 1_000) * 1_000;
-    let one = |x: &Stream| {
+    let fut = f64_from_i64(p0) * 1e-8;
+    let one = |x: &Stream, symbol: &Option<String>| {
         x.pair(base_at, send)
+            .filter(|(b, _)| {
+                symbol
+                    .as_ref()
+                    .is_some_and(|s| same_asset(coin, s, fut, b.mid))
+            })
             .map_or((f64::NAN, f64::NAN), |(b, n)| {
                 (
                     along(s.d, p0, s.ext, b.mid, n.mid),
@@ -259,11 +302,16 @@ fn mark(m: &Markets, tape: &mut CoinTape, s: &Send) -> Marked {
                 )
             })
     };
-    let spot = one(&m.spot);
-    let [okx0, okx30, okx60] = [0, 1, 2].map(|i| m.okx.get(i).map_or((f64::NAN, f64::NAN), one));
+    let spot = one(&m.spot, &pair.0);
+    let [okx0, okx30, okx60] = [0, 1, 2].map(|i| {
+        m.okx
+            .get(i)
+            .map_or((f64::NAN, f64::NAN), |x| one(x, &pair.1))
+    });
+    let arrived = one(&m.arrived, &pair.1);
     let both = if spot.0.is_nan() { okx60.0 } else { spot.0 };
     Marked {
-        along: [both, spot.0, okx60.0, okx30.0, okx0.0],
+        along: [both, spot.0, okx60.0, okx30.0, okx0.0, arrived.0],
         age: [spot.1, okx60.1],
     }
 }
@@ -298,16 +346,16 @@ pub struct Row {
     pub m: Marked,
 }
 
-const COLS: [&str; 20] = [
+const COLS: [&str; 21] = [
     "day", "coin", "d", "kind", "t0", "ts", "ref", "ext", "way", "step", "dayvol", "has_spot",
-    "has_okx", "both", "spot", "okx", "okx30", "okx0", "age_spot", "age_okx",
+    "has_okx", "both", "spot", "okx", "okx30", "okx0", "okxa", "age_spot", "age_okx",
 ];
 
 fn row_line(r: &Row) -> String {
-    let [both, spot, okx, okx30, okx0] = r.m.along;
+    let [both, spot, okx, okx30, okx0, okxa] = r.m.along;
     let [age_spot, age_okx] = r.m.age;
     format!(
-        "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{both}\t{spot}\t{okx}\t{okx30}\t{okx0}\t{age_spot}\t{age_okx}",
+        "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{both}\t{spot}\t{okx}\t{okx30}\t{okx0}\t{okxa}\t{age_spot}\t{age_okx}",
         r.day,
         r.coin,
         r.d,
@@ -330,8 +378,8 @@ fn read_rows(path: &Path) -> Result<Vec<Row>> {
     let mut out = Vec::new();
     for line in lines {
         let line = line?;
-        let f: [&str; 20] = tsv::fields(&line, &at)?;
-        let [day, coin, d, kind, t0, ts, ref_p, ext, way, step, dayvol, has_spot, has_okx, both, spot, okx, okx30, okx0, age_spot, age_okx] =
+        let f: [&str; 21] = tsv::fields(&line, &at)?;
+        let [day, coin, d, kind, t0, ts, ref_p, ext, way, step, dayvol, has_spot, has_okx, both, spot, okx, okx30, okx0, okxa, age_spot, age_okx] =
             f;
         out.push(Row {
             day: day.parse()?,
@@ -353,6 +401,7 @@ fn read_rows(path: &Path) -> Result<Vec<Row>> {
                     okx.parse()?,
                     okx30.parse()?,
                     okx0.parse()?,
+                    okxa.parse()?,
                 ],
                 age: [age_spot.parse()?, age_okx.parse()?],
             },
@@ -438,19 +487,19 @@ fn coin_day(
             step: s.step_pct,
             dayvol,
             has: [pair.0.is_some(), pair.1.is_some()],
-            m: mark(&markets, &mut tape, send),
+            m: mark(&markets, (coin, pair), &mut tape, send),
         })
         .collect();
     let lots = orders
         .iter()
         .zip(&lot_sends)
         .map(|((o, _), send)| {
-            let m = mark(&markets, &mut tape, send);
+            let m = mark(&markets, (coin, pair), &mut tape, send);
             let dead1s = o.filled && {
                 let prints = data::tape(&mut tape, o.t_send - 1_000, o.t_gone + 1_001);
                 live::dead_after(o, &prints, o.t_gone).1
             };
-            let [both, spot, okx, _, _] = m.along;
+            let [both, spot, okx, ..] = m.along;
             format!(
                 "{}\t{coin}\t{}\t{}\t{}\t{}\t{}\t{}\t{both}\t{spot}\t{okx}",
                 o.grid,

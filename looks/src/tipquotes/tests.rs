@@ -423,3 +423,12 @@ fn only_the_takers_that_had_arrived_are_counted() {
     let usd = arrived_takers(&tape, &arrivals, -1, 1_000, 1_005_000);
     assert!((usd - 25.0).abs() < 1e-9, "{usd}");
 }
+
+#[test]
+fn a_pair_is_the_same_asset_by_its_price() {
+    use super::spot::same_asset;
+    assert!(same_asset("1000CATUSDT", "CAT-USDT-SWAP", 1.0, 0.001_01));
+    assert!(same_asset("1000CATUSDT", "1000catusdt", 1.0, 0.99));
+    // a share under the coin's name
+    assert!(!same_asset("ONUSDT", "ON-USDT-SWAP", 0.19, 71.7));
+}
