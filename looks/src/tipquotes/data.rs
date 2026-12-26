@@ -53,6 +53,11 @@ pub fn e8(s: &str) -> Option<i64> {
 
 /// The sticks of the five days (status ok, LYNUSDT out).
 pub fn sticks(path: &Path) -> Result<Vec<Stick>> {
+    sticks_in(path, |day| DISCOVERY.contains(&day) || day == CHECK_DAY)
+}
+
+/// The sticks of the days `keep` takes.
+pub fn sticks_in(path: &Path, keep: impl Fn(i64) -> bool) -> Result<Vec<Stick>> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(&head, ["coin", "sd", "t0", "ref", "status", "step_pct"])?;
     let mut out = Vec::new();
@@ -61,7 +66,7 @@ pub fn sticks(path: &Path) -> Result<Vec<Stick>> {
         let [coin, sd, t0, ref_p, status, step] = tsv::fields(&line, &at)?;
         let t0: i64 = t0.parse()?;
         let day = day_of(t0);
-        if status != "ok" || coin == "LYNUSDT" || !(DISCOVERY.contains(&day) || day == CHECK_DAY) {
+        if status != "ok" || coin == "LYNUSDT" || !keep(day) {
             continue;
         }
         out.push(Stick {

@@ -7,6 +7,7 @@ mod data;
 mod flight;
 mod live;
 mod marks;
+mod speed;
 mod stats;
 
 #[cfg(test)]
@@ -33,6 +34,10 @@ pub enum Stage {
     /// flight on 9 Dec, after the rule is committed
     Check,
     Live,
+    /// H-587: counts of the sides of the print-only mark, nothing after a send read
+    SpeedBlind,
+    /// H-587: the reading
+    SpeedRead,
 }
 
 #[derive(clap::Args)]
@@ -60,6 +65,9 @@ pub struct Args {
     marks: Option<PathBuf>,
     #[arg(long, default_value = "/data/tk1125/exit-ahead/out/orders.tsv")]
     orders: PathBuf,
+    /// `speed-*`: the five days the mark was found on, to see its counts come back
+    #[arg(long)]
+    seen: bool,
     #[arg(long)]
     out: PathBuf,
     #[arg(long, default_value_t = 4)]
@@ -68,6 +76,7 @@ pub struct Args {
 
 pub fn run(a: &Args) -> Result<()> {
     std::fs::create_dir_all(&a.out)?;
+    // `speed-*` picks its own days
     let sticks = data::sticks(&a.sticks)?;
     let coin = || a.coin.as_deref().context("--coin");
     let day = || -> Result<i64> {
@@ -102,6 +111,15 @@ pub fn run(a: &Args) -> Result<()> {
             a.ticks.as_deref(),
             &a.out,
             a.stage == Stage::Check,
+        ),
+        Stage::SpeedBlind | Stage::SpeedRead => speed::run(
+            &a.sticks,
+            &a.orders,
+            a.ticks.as_deref(),
+            &a.out,
+            a.threads,
+            a.stage == Stage::SpeedRead,
+            a.seen,
         ),
         Stage::Live => live::run(
             &sticks,

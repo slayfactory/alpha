@@ -176,6 +176,24 @@ fn the_prints_of_4_ms_ago_are_read_from_their_own_extreme() {
         print(10_005, 98_000_000),
     ];
     // as of 10_002 the price had come back 0.5 of the 1.0 it has at the send
-    let got = super::flight::print4(&tape, -1, 10_000, 10_006, 1_000_000);
+    let got = super::flight::print_back(&tape, -1, 10_000, 10_006, 1_000_000, 4);
     assert_eq!(got, Some(0.5));
+}
+
+#[test]
+fn the_test_days_leave_the_five_and_end_on_18_december() {
+    use super::speed::test_day;
+    assert!(test_day(20_728) && test_day(20_805));
+    for day in [
+        20_726, 20_727, 20_758, 20_788, 20_795, 20_796, 20_806, 20_811,
+    ] {
+        assert!(!test_day(day), "{day}");
+    }
+}
+
+#[test]
+fn power_needs_a_larger_ratio_with_fewer_lots() {
+    let many = super::speed::detectable(600.0, 600.0, 0.2, 1.0);
+    let few = super::speed::detectable(30.0, 30.0, 0.2, 1.0);
+    assert!(many > 1.2 && many < 1.5 && few > many, "{many} {few}");
 }

@@ -16,43 +16,72 @@ use super::flight;
 use super::marks::{self, Mark, Moment};
 use super::stats;
 
-struct Order {
-    grid: String,
-    coin: String,
-    d: i64,
-    t_send: i64,
-    t_gone: i64,
-    price: i64,
-    filled: bool,
-    usd: f64,
-    stop: f64,
-    net: f64,
+pub struct Order {
+    pub grid: String,
+    pub month: String,
+    pub coin: String,
+    pub d: i64,
+    pub t_send: i64,
+    pub t_gone: i64,
+    pub price: i64,
+    pub fine: bool,
+    pub filled: bool,
+    pub usd: f64,
+    pub stop: f64,
+    pub net: f64,
 }
 
-fn orders(path: &Path) -> Result<Vec<Order>> {
+/// The fill print of a filled order and whether the price went through the stop within 0.1 s and 1 s of it.
+pub fn fill_and_dead(o: &Order, prints: &[Print]) -> (Option<i64>, bool, bool) {
+    let sale = o.d < 0;
+    let fill = prints
+        .iter()
+        .skip(prints.partition_point(|x| x.t < o.t_send + 4))
+        .take_while(|x| x.t <= o.t_gone.max(o.t_send + 5_004))
+        .find(|x| o.d * (x.p - o.price) > 0 && x.bm == sale)
+        .map(|x| x.t)
+        .filter(|_| o.filled);
+    let Some(tf) = fill else {
+        return (None, false, false);
+    };
+    let stop = level(o);
+    let dead = prints
+        .iter()
+        .skip(prints.partition_point(|x| x.t < tf))
+        .take_while(|x| x.t <= tf + 1_000)
+        .find(|x| f64_from_i64(o.d) * (f64_from_i64(x.p) - stop) >= 0.0)
+        .map(|x| x.t - tf);
+    (fill, dead.is_some_and(|d| d <= 100), dead.is_some())
+}
+
+pub fn orders(path: &Path, keep: impl Fn(i64) -> bool) -> Result<Vec<Order>> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
         &head,
         [
-            "grid", "coin", "sd", "t_send", "t_gone", "price", "filled", "usd", "stop", "net",
+            "grid", "month", "coin", "sd", "t_send", "t_gone", "price", "fine", "filled", "usd",
+            "stop", "net",
         ],
     )?;
     let mut out = Vec::new();
     for l in lines {
         let l = l?;
-        let [grid, coin, sd, t_send, t_gone, price, filled, usd, stop, net] = tsv::fields(&l, &at)?;
+        let [grid, month, coin, sd, t_send, t_gone, price, fine, filled, usd, stop, net] =
+            tsv::fields(&l, &at)?;
         let t_send: i64 = t_send.parse()?;
         let day = data::day_of(t_send);
-        if coin == "LYNUSDT" || !(data::DISCOVERY.contains(&day) || day == data::CHECK_DAY) {
+        if coin == "LYNUSDT" || !keep(day) {
             continue;
         }
         out.push(Order {
             grid: grid.to_string(),
+            month: month.to_string(),
             coin: coin.to_string(),
             d: -sd.parse::<i64>()?,
             t_send,
             t_gone: t_gone.parse()?,
             price: data::e8(price).context("price")?,
+            fine: fine == "1",
             filled: filled == "1",
             usd: usd.parse()?,
             stop: stop.parse()?,
@@ -93,26 +122,9 @@ fn one(o: &Order, s: Option<&Stick>, prints: &[Print], q: &[Quote], arrivals: &[
         filled: o.filled,
         ..Got::default()
     };
-    let sale = o.d < 0;
-    let fill = prints
-        .iter()
-        .skip(prints.partition_point(|x| x.t < o.t_send + 4))
-        .take_while(|x| x.t <= o.t_gone.max(o.t_send + 5_004))
-        .find(|x| o.d * (x.p - o.price) > 0 && x.bm == sale)
-        .map(|x| x.t)
-        .filter(|_| o.filled);
+    let (fill, dead100, dead1s) = fill_and_dead(o, prints);
     g.fill_ms = fill.map(|t| t - o.t_send);
-    if let Some(tf) = fill {
-        let stop = level(o);
-        let dead = prints
-            .iter()
-            .skip(prints.partition_point(|x| x.t < tf))
-            .take_while(|x| x.t <= tf + 1_000)
-            .find(|x| f64_from_i64(o.d) * (f64_from_i64(x.p) - stop) >= 0.0)
-            .map(|x| x.t - tf);
-        g.dead100 = dead.is_some_and(|d| d <= 100);
-        g.dead1s = dead.is_some();
-    }
+    (g.dead100, g.dead1s) = (dead100, dead1s);
     g.age = flight::age(prints, o.d, o.price, o.t_send);
     let Some(s) = s else { return g };
     g.matched = true;
@@ -130,7 +142,7 @@ fn one(o: &Order, s: Option<&Stick>, prints: &[Print], q: &[Quote], arrivals: &[
         ext: o.price,
         p: p.p,
     };
-    g.print4 = flight::print4(prints, o.d, s.t0, o.t_send, ret);
+    g.print4 = flight::print_back(prints, o.d, s.t0, o.t_send, ret, 4);
     g.at_send = marks::at_send(q, s, &m, 0);
     g.older = marks::at_send(q, s, &m, 4);
     g.tokyo = marks::in_tokyo(q, arrivals, s, &m);
@@ -199,7 +211,9 @@ pub fn run(
     extend_last_day_to_month(1_798_761_600_000);
     let ticks = ticks.map_or_else(|| ROOT.into(), Path::to_path_buf);
     let rows = marks::read_rows(marks_tsv)?;
-    let all = orders(orders_tsv)?;
+    let all = orders(orders_tsv, |day| {
+        data::DISCOVERY.contains(&day) || day == data::CHECK_DAY
+    })?;
     let mut tapes: HashMap<String, CoinTape> = HashMap::new();
     let mut files: HashMap<(String, i64), (Vec<Quote>, Vec<Arrival>)> = HashMap::new();
     let mut got = Vec::with_capacity(all.len());

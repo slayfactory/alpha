@@ -65,11 +65,11 @@ pub fn age(prints: &[Print], d: i64, ext: i64, ts: i64) -> Option<i64> {
 
 /// `both4` read from prints alone: the return of the print as of 4 ms before the send from the extreme reached by then, over the
 /// return at the send. The control that says whether the quotes add anything.
-pub fn print4(prints: &[Print], d: i64, t0: i64, ts: i64, ret: i64) -> Option<f64> {
+pub fn print_back(prints: &[Print], d: i64, t0: i64, ts: i64, ret: i64, older: i64) -> Option<f64> {
     let mut seen = prints
         .iter()
         .skip_while(|x| x.t < t0 - 1_000)
-        .take_while(|x| x.t <= ts - 4)
+        .take_while(|x| x.t <= ts - older)
         .map(|x| d * x.p)
         .peekable();
     seen.peek()?;
@@ -164,7 +164,7 @@ pub fn run(marks_tsv: &Path, ticks: Option<&Path>, out: &Path, check: bool) -> R
             .filter(|x| r.d * (r.ext - x.p) > 0)
             .last();
         let ret = called.map_or(0, |x| r.d * (r.ext - x.p));
-        prints4.push(print4(&prints, r.d, r.t0, r.ts, ret));
+        prints4.push(print_back(&prints, r.d, r.t0, r.ts, ret, 4));
         writeln!(
             dump,
             "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
