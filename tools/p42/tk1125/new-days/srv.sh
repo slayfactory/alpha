@@ -7,7 +7,7 @@
 #   read   the three words, the full set, the rows of § 4 (mended price, one clock)
 #   risk   after the words: the row of § 4 «Three risk levers in one book» (live, LS, LST; alpha-look, warm books), no engine turn.
 #          Its own directory (RISK_OUT, /data/tk1125/risk-row/<the range's dir>): the life of 1 s on one clock, a copy of the warm
-#          books with the windows before the sends added. RISK_BIN = the reader (/data/tk1125/risk-row/alpha-look). Starts alone on
+#          books with the windows before the sends added. RISK_BIN = the reader (/data/tk1125/risk-row/pool/alpha-look). Starts alone on
 #          a range whose read stage has run.
 # BOOK=warm: the books are built from the vendor's changes alone (`book warm`, warm-up WARM_MIN, 90); BOOK=usual: the book store and the
 # vendor's hours with their snapshots. Outside the seen days the book is warm and nothing else is taken.
@@ -22,7 +22,7 @@ case $BOOK in usual) O=$P/${FROM}_$TO ;; warm) O=$P/${FROM}_$TO-warm$([ "${WARM_
 [ "$SEEN" = 1 ] || O=$P/${FROM}_$TO
 # the risk row of a new range is read by the verified reader into its own directory, once: the environment changes neither
 [ "$SEEN" = 1 ] || unset RISK_OUT RISK_BIN
-READER=efe24df6e44e45ad1c7e1df5b0675ee95976c6282e8f085165900665f6084cbe
+READER=8addbfbc6967810ca6bcffa0e9d5c6d25384a7f1e4ddbe646adf36b5cdf65640
 # outside the seen days run.sh opens the range after the owner's page passed, the counts are pushed before $ is joined, and the words are
 # read once
 opened=()
@@ -174,8 +174,8 @@ elif [ "$STAGE" = risk ]; then
   # life of 1 s (cell 9430 of the engine pass) on the same clock (3405), its size and take applied by the reader. The raw prints of
   # the take and of the path are the tick store's, the ones the engine pass read ($TICKS): nothing of them is fetched here.
   [ "$BOOK" = warm ] || { echo "the risk row reads warm books only (BOOK=warm)"; exit 1; }
-  R=${RISK_OUT:-/data/tk1125/risk-row/${O##*/}}; LOOK=${RISK_BIN:-/data/tk1125/risk-row/alpha-look}
-  [ -x "$LOOK" ] || { echo "no reader binary $LOOK: BIN_NAME=alpha-look bash tools/p42/build-srv.sh /data/tk1125/risk-row/alpha-look"; exit 1; }
+  R=${RISK_OUT:-/data/tk1125/risk-row/${O##*/}}; LOOK=${RISK_BIN:-/data/tk1125/risk-row/pool/alpha-look}
+  [ -x "$LOOK" ] || { echo "no reader binary $LOOK: BIN_NAME=alpha-look bash tools/p42/build-srv.sh /data/tk1125/risk-row/pool/alpha-look"; exit 1; }
   [ "$SEEN" = 1 ] || [ "$(sha256sum "$LOOK" | cut -c1-64)" = "$READER" ] || { echo "STOP: $LOOK is not the verified reader"; exit 1; }
   [ -s "$O/walk-news.tsv" ] && [ -d "$STORE" ] || { echo "the read stage of $FROM .. $TO has not run"; exit 1; }
   need / 500

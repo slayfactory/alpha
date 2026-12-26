@@ -90,6 +90,12 @@ pub struct Args {
     pub base_cell: u32,
     #[arg(long, default_value_t = 3405)]
     pub life_cell: u32,
+    /// `row`: an exit without a walked price is charged from the walked lots of this cell of `--runs` (`new-days-freeze.md` § 2a)
+    #[arg(long, default_value_t = 1504)]
+    pub charge_cell: u32,
+    /// `row`: a lot left out of both books, `COIN:ms of its fill` (one minute each side), and counted
+    #[arg(long)]
+    pub drop: Vec<String>,
     /// `row`: the books of `--store` alone (the warm ones); nothing is fetched, a moment not covered stops the reading
     #[arg(long)]
     pub stored_only: bool,

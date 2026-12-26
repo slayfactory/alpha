@@ -80,7 +80,7 @@ risk_row() { # <from> <to>
   local t; t=$(tag "$1" "$2")
   local dir=kb/task/TK-1125/new-days-run/$t/risk src=${RISK_OUT:-/data/tk1125/risk-row/$t} f
   mkdir -p "$dir"
-  for f in row.tsv row-gate.txt warm.tsv ticks.tsv; do remote "cat $src/$f" > "$dir/$f" || return 1; done
+  for f in row.tsv row-raw.tsv falls.tsv row-gate.txt warm.tsv ticks.tsv; do remote "cat $src/$f" > "$dir/$f" || return 1; done
 }
 risk_died=
 

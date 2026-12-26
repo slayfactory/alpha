@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use alpha::wickentry::book::{load_based, tsv, Lot as Recheck};
+use alpha::wickentry::book::{load_charged, tsv, Lot as Recheck, Pool};
 use anyhow::{ensure, Context, Result};
 use std::path::PathBuf;
 
@@ -263,8 +263,9 @@ pub fn from_runs(
     steps: &Steps,
     first: i64,
     last: i64,
+    pool: Option<&Pool>,
 ) -> Result<Vec<Lot>> {
-    let (_, _, all) = load_based(runs, walk, days, cell)?;
+    let all = load_charged(runs, walk, days, pool)?;
     let stops = stops(runs, cell)?;
     let mut out = Vec::new();
     for l in all.iter().filter(|l| l.cell == cell) {

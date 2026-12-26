@@ -6,13 +6,17 @@
 //! band), has its 5 % end above 1 and the $ are not more than 20 % under live's. LS is read before LST; the fine step carries the
 //! answer, every contract is a row beside.
 //!
+//!
+//! An exit without a walked price is charged from the walked lots of cell 1504 (§ 2a); `row-raw.tsv` = the same rows with every such
+//! lot at the model's price (the engine's, raw prints). `falls.tsv` = the largest fall of each row less live's, in 3-day blocks.
+//!
 //! Owner: «я про новое. что снизит рисковую нагрузку»
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use alpha::wickentry::book::locked;
 use alpha::wickentry::book::read::drawdown_of;
+use alpha::wickentry::book::{locked, Pool};
 use anyhow::{ensure, Context, Result};
 use chrono::{Days, NaiveDate};
 
@@ -109,6 +113,103 @@ pub(super) fn wider(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
 
 pub(super) fn yes(low: f64, usd: f64, live_usd: f64) -> bool {
     low > 1.0 && usd >= KEPT * live_usd
+}
+
+/// The largest fall of a path of lots: the blocks `order` names, one after another, the pieces of a block in time.
+pub(super) fn path_fall(by_block: &[Vec<(i64, f64)>], order: &[usize]) -> f64 {
+    let (mut at, mut high, mut deep) = (0.0f64, 0.0f64, 0.0f64);
+    for &i in order {
+        for &(_, pnl) in by_block.get(i).map_or(&[][..], Vec::as_slice) {
+            at += pnl;
+            high = high.max(at);
+            deep = deep.max(high - at);
+        }
+    }
+    deep
+}
+
+/// The row's largest fall less live's (the mean of the grids), the 3-day blocks drawn again with replacement, the same blocks for
+/// both: (5 %, 50 %, 95 %) and the share of the draws where the row's fall is the smaller.
+fn fall_band(span: &Span, row: &[&Trade], live: &[&Trade]) -> ([f64; 3], f64) {
+    let blocks = span.days.div_ceil(3).max(1);
+    let split = |v: &[&Trade]| -> Vec<Vec<Vec<(i64, f64)>>> {
+        GRIDS
+            .iter()
+            .map(|&grid| {
+                let mut by = vec![Vec::new(); blocks];
+                for t in v.iter().filter(|t| t.l.grid == grid) {
+                    if let Some(b) = by.get_mut(span.day(t.l.t_in) / 3) {
+                        b.extend(t.pieces.iter().map(|p| (p.t, p.pnl)));
+                    }
+                }
+                for b in &mut by {
+                    b.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+                }
+                by
+            })
+            .collect()
+    };
+    let (row, live) = (split(row), split(live));
+    let mut state = 0x9e37_79b9_7f4a_7c15u64;
+    let len = u64::try_from(blocks).unwrap_or(1);
+    let mut draws = Vec::with_capacity(DRAWS);
+    let mut order = vec![0usize; blocks];
+    for _ in 0..DRAWS {
+        for i in &mut order {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            *i = usize::try_from(state % len).unwrap_or(0);
+        }
+        let diff: f64 = row
+            .iter()
+            .zip(&live)
+            .map(|(r, l)| path_fall(r, &order) - path_fall(l, &order))
+            .sum::<f64>()
+            / n(GRIDS.len());
+        draws.push(diff);
+    }
+    draws.sort_by(f64::total_cmp);
+    let band = [5, 50, 95].map(|q| {
+        draws
+            .get(draws.len().saturating_sub(1) * q / 100)
+            .copied()
+            .unwrap_or(f64::NAN)
+    });
+    let less = n(draws.iter().filter(|d| **d < 0.0).count()) / n(draws.len());
+    (band, less)
+}
+
+fn falls_table(span: &Span, days: &str, live: &[Lot], life: &[Lot], dead: &[Lot]) -> String {
+    let mut out =
+        String::from("days\tset\trow\tusd\tfall\tfall_less_live\td5\td50\td95\tshare_less\n");
+    for (fine, set) in [(true, "fine"), (false, "every")] {
+        let base = book(live, fine, false, false);
+        let base: Vec<&Trade> = base.iter().collect();
+        let lv = stat(&base);
+        for &(name, of_life, take, arrival_dead) in &ROWS {
+            let lots = match (of_life, arrival_dead) {
+                (false, _) => live,
+                (true, false) => life,
+                (true, true) => dead,
+            };
+            let v = book(lots, fine, of_life, take);
+            let v: Vec<&Trade> = v.iter().collect();
+            let s = stat(&v);
+            let (d, less) = fall_band(span, &v, &base);
+            let _ = writeln!(
+                out,
+                "{days}\t{set}\t{name}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{:.3}\t{less:.3}",
+                s.usd,
+                s.fall,
+                s.fall - lv.fall,
+                d[0],
+                d[1],
+                d[2]
+            );
+        }
+    }
+    out
 }
 
 struct Span {
@@ -310,6 +411,7 @@ fn lots_of(
     of_life: bool,
     first: i64,
     last: i64,
+    pool: Option<&Pool>,
 ) -> Result<Vec<Lot>> {
     let (runs, walk, dir, cell) = if of_life {
         (&a.life_runs, &a.life_walk, &a.life, a.life_cell)
@@ -321,7 +423,27 @@ fn lots_of(
     }
     let walk = walk.as_ref().context("the walk of the runs")?;
     let days = a.days.as_ref().context("--days")?;
-    lots::from_runs(runs, walk, days, cell, steps, first, last)
+    lots::from_runs(runs, walk, days, cell, steps, first, last, pool)
+}
+
+/// The life's lots without the prints of the ms in which the sell of the take arrives.
+fn arrival_dead(life: &[Lot]) -> Vec<Lot> {
+    let mut dead = life.to_vec();
+    for l in &mut dead {
+        let arrival = l.t_in + 2 * l.flight;
+        l.quals.retain(|q| q.0 > arrival);
+    }
+    dead
+}
+
+/// `COIN:ms` of the lots to leave out.
+fn drops(said: &[String]) -> Result<Vec<(String, i64)>> {
+    said.iter()
+        .map(|s| {
+            let (coin, ms) = s.split_once(':').context("--drop COIN:ms")?;
+            Ok((coin.to_string(), ms.parse().context("--drop COIN:ms")?))
+        })
+        .collect()
 }
 
 pub fn read(a: &Args) -> Result<String> {
@@ -333,9 +455,64 @@ pub fn read(a: &Args) -> Result<String> {
     );
     let steps = lots::steps(&a.ticks)?;
     let (first, last) = (day_of(a.from), day_of(a.to));
-    let mut live = lots_of(a, &steps, false, first, last)?;
-    let mut life = lots_of(a, &steps, true, first, last)?;
-    let mut said = format!("days\t{} .. {}\n", a.from, a.to);
+    let pool = match (&a.walk, a.runs.is_empty()) {
+        (Some(walk), false) => Some(Pool {
+            runs: a.runs.clone(),
+            walk: walk.clone(),
+            cell: a.charge_cell,
+        }),
+        _ => None,
+    };
+    let dropped = drops(&a.drop)?;
+    let mut said = format!(
+        "days\t{} .. {}\ncharge_cell\t{}\n",
+        a.from, a.to, a.charge_cell
+    );
+    let mut books_of = |of_life: bool| -> Result<(Vec<Lot>, Vec<f64>)> {
+        let kept = |v: Vec<Lot>| -> Vec<Lot> {
+            v.into_iter()
+                .filter(|l| {
+                    !dropped
+                        .iter()
+                        .any(|(coin, t)| *coin == l.coin && (l.t_in - t).abs() < 60_000)
+                })
+                .collect()
+        };
+        let all = lots_of(a, &steps, of_life, first, last, pool.as_ref())?;
+        let had = all.len();
+        let v = kept(all);
+        let name = if of_life { "life" } else { "live" };
+        let _ = writeln!(said, "{name}\tdropped {}", had - v.len());
+        // the same lots at the model's price where no exit was walked
+        let mut model = Vec::new();
+        if pool.is_some() {
+            let raw = kept(lots_of(a, &steps, of_life, first, last, None)?);
+            ensure!(
+                raw.len() == v.len()
+                    && raw
+                        .iter()
+                        .zip(&v)
+                        .all(|(x, y)| (x.grid, &x.coin, x.t_in) == (y.grid, &y.coin, y.t_in)),
+                "the two charges gave two sets of lots"
+            );
+            model = raw.iter().map(|l| l.net).collect();
+            let charged = |fine: bool| {
+                raw.iter()
+                    .zip(&v)
+                    .filter(|(x, y)| (x.net - y.net).abs() > 1e-12 && (!fine || y.fine))
+                    .count()
+            };
+            let _ = writeln!(
+                said,
+                "{name}\tcharged {}\tcharged_fine {}",
+                charged(false),
+                charged(true)
+            );
+        }
+        Ok((v, model))
+    };
+    let (mut live, live_model) = books_of(false)?;
+    let (mut life, life_model) = books_of(true)?;
     for (name, v) in [("live", &mut live), ("life", &mut life)] {
         walk::prints(v, &a.tape, last, a.threads)?;
         let (hours, fetched, absent) = books::mark(v, &a.store, a.threads, a.stored_only)?;
@@ -348,18 +525,29 @@ pub fn read(a: &Args) -> Result<String> {
             v.iter().map(|l| l.t_in).max().unwrap_or(0).div_euclid(DAY_MS),
         );
     }
-    let mut dead = life.clone();
-    for l in &mut dead {
-        let arrival = l.t_in + 2 * l.flight;
-        l.quals.retain(|q| q.0 > arrival);
-    }
+    let dead = arrival_dead(&life);
     let span = Span {
         first,
         days: usize::try_from(last - first + 1).unwrap_or(1),
     };
     let days = format!("{}_{}", a.from, a.to);
     let text = table(&span, &days, &live, &life, &dead);
-    for (name, body) in [("row.tsv", &text), ("row-gate.txt", &said)] {
+    let falls = falls_table(&span, &days, &live, &life, &dead);
+    let mut files = vec![
+        ("row.tsv", text),
+        ("falls.tsv", falls),
+        ("row-gate.txt", said.clone()),
+    ];
+    if pool.is_some() {
+        for (v, model) in [(&mut live, &live_model), (&mut life, &life_model)] {
+            for (l, net) in v.iter_mut().zip(model) {
+                l.net = *net;
+            }
+        }
+        let dead = arrival_dead(&life);
+        files.push(("row-raw.tsv", table(&span, &days, &live, &life, &dead)));
+    }
+    for (name, body) in &files {
         std::fs::write(a.out.join(name), body).with_context(|| format!("write {name}"))?;
     }
     Ok(said)

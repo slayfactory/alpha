@@ -19,7 +19,7 @@ pub mod quotes;
 pub mod read;
 mod recheck;
 pub use recheck::newdays::locked;
-pub use recheck::{grant, load, load_based, slope, Days, Lot, Obs};
+pub use recheck::{grant, load, load_based, load_charged, slope, Days, Lot, Obs, Pool};
 pub(crate) mod replay;
 pub mod risktables;
 pub mod stopat;
