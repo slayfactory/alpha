@@ -1,5 +1,111 @@
 # TK-1125, verifier: H-586, best quotes by the ms at the tip of a stick
 
+# Second reading: ff01b4d38c9a06682c357f1ce959eadd73c8efc5 (H-586 mended, H-587, 2 - 10 November, lateness)
+
+Pages `kb/task/TK-1125/return-speed.md`, `tip-quotes-nine.md`, `tip-quotes.md`, `feed-lateness.md`. GC and Quality are a success on this SHA. No day after 18 Dec read; 24 Dec not opened.
+
+**RETURN: one line of code and texts. All conclusions stand: the bar of H-587 is not met, skipping gives up money, the mark tells that the price goes on (1.96). No rerun of the nine days is needed.**
+1. **The fill of `speed.rs` is not the engine's in 937 of 5 003 filled lots.** `live::fill_and_dead` takes a print of the arrival's own ms (send + 4); in the engine that ms is before the order. The stored `t_gone_ms` is the right fill.
+2. **For what live trades, the fine step, the mark shows nothing (0.98 [0.71 .. 1.45], chance 50 of 100).** The 1.2 of the headline is made by the coarse step, mostly its shorts (1.68). The headline must say it.
+3. **Item 3b has nothing of the future, but a robot cannot do all of it, and it has no control.** 333 of 1 615 held sends leave in silence, 49 would be refused, and half wait just 4 ms, which is simply a slower robot.
+
+- Scope vs owner words: «не входили с лимитками там, где палка ещё летит» - answered for the skip: it costs money on both steps; the wait is only counted, not replayed. «проверь еще с ебаным шагом цены монеты» - the split is in the table, but the first sentence hides it (point 2). «поверхностные выводы ложно положительные ложноотрицательные не нужны» - the pooled 1.24 would be a false positive for live.
+- Speed first: no engine turn; H-587 by own reader 13 s for 1 297 coin-days, the nine days from the raw minutes about a minute, 4 threads; the last pass with live's lots 1 min 37 s.
+
+## How
+Own Rust: `kb/task/TK-1125/tip-quotes-verify/rs_v.rs` (`rs.txt`) reads the tick store, the stored orders and the runs' `blow-orders.tsv`; `nine_v.rs` (`nine.txt`) reads the raw Tardis minutes themselves, not the cut. Bands: 1 000 draws of whole coin-days. All numbers are measured unless labelled.
+
+## Item 1. «To mend» 1 - 6
+1 done · 2 done · 3 done · 4 done · 5 done · 6 done.
+
+## Item 2. H-587
+**Frozen before the outcome: yes.** b488e199b was on GitHub at 02:06:57 UTC, 204f16792 is 02:12:32, the reading was written at 02:13:35. After the freeze `speed.rs` changed only in two type names.
+
+**Rows: 12 497 orders, all five marks equal, all 6 459 held sends equal to the ms and the price.** The stop within 1 s differs in 32 rows, by the fill of point 1.
+
+| test days, under 0.244 against the rest | page | mine, the engine's fill |
+|---|---|---|
+| all: lots, stopped of 100 | 775 / 454, 35 / 28 | 775 / 454, 34 / 28 |
+| ratio | 1.24 [1.04 .. 1.51] | 1.22 [1.03 .. 1.47] |
+| money, R | +235 / +172 | +235 [+134 .. +344] / +172 [+101 .. +252] |
+| fine step | 0.99 [0.73 .. 1.49] | 0.98 [0.71 .. 1.45] |
+| coarse step | 1.35 [1.12 .. 1.69] | 1.32 [1.07 .. 1.65] |
+| border 0.01 | 1.16 | 1.14 [0.97 .. 1.36] |
+
+**«Skipping loses money» is sound.** Without the five best coin-days of 443 the left-out lots still make +176 R. On the fine step they make +87 R [+30 .. +147], without the best five +40. A left-out lot earns 0.30 R against 0.38 for a kept one (fine 0.38 against 0.49), so the skip could pay only if the deposit had no room for both.
+
+**What the pooling hides:**
+
+| stratum | ratio | left-out money, R |
+|---|---|---|
+| fine long / fine short | 0.86 [0.47 .. 1.98] / 1.05 [0.75 .. 1.67] | +61 / +26 [-12 .. +66] |
+| coarse long / coarse short | 1.11 [0.86 .. 1.44] / **1.68 [1.23 .. 2.48]** | +101 / +48 [-4 .. +102] |
+
+- On the fine step a stopped lot has the lower mark with chance 50 of 100, on the coarse one 55. At 6 and 8 ms older the fine step turns round (0.81, 0.86).
+- The band of the fine step reaches 1.45, so «not shown» is right and «no effect» is not. The five days had 3.20 there.
+- Coarse shorts are the one cell where the left-out money is not clearly above zero: seen after the reading, one of many.
+
+## Item 3. 2 - 10 November
+**Frozen before outcomes: yes.** 61e2419f1 is 02:29:14 UTC, the rows were written at 02:29:40; the second reading was in the code on GitHub at 02:14:22. One line is missing on the page: H-587 had read live's orders of these same days, by prints, 15 minutes before that freeze. The quotes and the moments of all sticks were not read then.
+
+**The reader of the raw minutes is right.** From the raw messages by own code: 2 014 sticks, 3 752 files, 0 missing, 0 without a message, 0 lines of another minute than the file's name, 0 arrivals going back, 0 quotes repeated or out of order where the minutes join. **All 2 619 rows equal: `both` by the exchange's clock and by the arrival, fill, flight.**
+
+| Tokyo's clock | page | mine |
+|---|---|---|
+| a quarter beyond ours in 1 s | 31.1 (845) / 15.9 (1 100), 1.96 [1.64 .. 2.34] | the same, 1.96 [1.63 .. 2.30] |
+| refused orders out | 2.16 | 2.16 [1.75 .. 2.70] |
+| fine / coarse step | 1.81 / 2.09 | 1.81 [1.42 .. 2.31] / 2.09 [1.61 .. 2.73] |
+| live's moments that would fill, in flight | 32.3 (133) / 46.2 (143), 0.70 [0.52 .. 0.96] | the same, 0.70 [0.53 .. 0.96] |
+| the same, refused out | - | 0.69 [0.47 .. 0.98] |
+
+- **The turned sign hangs on one clock and one kind of moment.** By the exchange's clock 0.95 [0.65 .. 1.44], 4 ms older 0.96, at third-of-way moments 1.14 [0.99 .. 1.32]. «It does not say our fill is bad» holds everywhere; «the low mark flies less» does not.
+- **«+17 R of +31 R» rests on few coin-days.** By own blow start and the engine's fill: 25 lots a grid left out, +16 R [+3 .. +29], 14 coin-days, without the best five +1. On the fine step it is 3 lots and +1 R of +5. It is no part of a headline.
+- Beside: at live's moments the low mark also names the refused orders (16.0 against 4.5 of 100) and those that fill at all (53.8 against 27.2).
+
+## Item 4. Waiting instead of skipping (the next branch stands on it)
+**Nothing of the future is inside.** At each ms the rule reads prints up to that ms and up to 4 ms before it; `t0`, the extreme and the give-up are known then. The page's counts come out of my code: 994.8 / 620.0 / 0, 0.51 and 2.8 %, 4 and 106 ms.
+
+| a grid | the page's rule | with refusals and the wave's close | the same, sent only in a ms that has a print |
+|---|---|---|---|
+| sent at the same extreme | 995 | 977 | 919 |
+| at a further one | 620 | 636 | 677 |
+| never | 0 | 2 | 19 |
+| refusals on the way | 49 counted as sent | 54 | 50 |
+| sent in silence | 333 | 330 | 0 |
+| wait, half / 75 / 90 of 100, ms | 4 / 5 / 106 | 4 / 6 / 115 | 4 / 30 / 441 |
+| lost fills (engine's fill), $ | 353, +375 (page 368, +384) | 353, +375 | 399, +559 |
+
+What the replay has to fix beforehand:
+1. **Refusal.** The held order also flies 4 ms. In 49 cases (22 of them on the fine step) the price is beyond it at the arrival: post-only refuses it, the robot learns it 4 ms later and goes on. The engine does this already (`bx=2`).
+2. **Silence.** 333 sends leave because nothing was printed. A robot cannot tell silence from a late line: 37 of 100 of our sends' prints come later than 4 ms. Either send at a print only (the engine's `bn` works so) or pay the lateness. On the fine step it is 12 of 406, so there it changes little.
+3. **A control.** Half of the held sends wait 4 ms: that is a robot at 8 ms, and the stored delay curve has 200 % at 4 ms and 115 % at 8 (`delay-curve.md`). Beside the wait the replay needs the same low sends held a plain 4 ms without the mark, or the wait will be blamed or praised for the delay.
+4. **The life.** The engine ends an order by the wave's close, not 60 s after the last extreme. It hardly matters: 2 sends.
+5. **The fill** by the engine's rule, not `fill_and_dead`.
+
+**What the counts already say:** the fills that waiting loses are the worse ones: 353 lots, 39 of 100 stopped, +1.1 $ a lot. The 422 left-out lots that fill later as live make +801 $, 30 of 100 stopped, +1.9 $ a lot. On the fine step: 135 lost, +208 $, and 91 kept, +225 $. The money of the further extremes decides, and it is not counted. Of those 620, 195 are sends whose stored order never filled.
+
+## Item 5. Lateness of the nine days
+**Right: 297 sends, 3.6 / 4.5 / 6.4 ms, 37 of 100 over 4 ms, all classes equal** (crowd by the store's prints).
+- **The engine's border is missing.** The same page says 4.0 and 4.99 are the same to the engine: at 5 ms and later there are **18 of 100** (three days: 17), at 8 and later 4. The 100 - 999 class has 26.
+- Over 4 ms the nine days are slower than the three (37 against about 25), at 5 ms the same: «the same shape» needs both numbers.
+- The late sends lie in 109 different seconds, so it is no single burst.
+
+## To mend
+1. `speed.rs`: the fill = the stored `t_gone_ms`; the table again (14 s); 1.22, 34 / 28, lost fills 353 / +375 $ / 139 stopped.
+2. `return-speed.md`, first lines: the fine step apart, «not shown there», the 1.2 is the coarse step's.
+3. Item 3b: the five points above, as the definition for the replay.
+4. `tip-quotes-nine.md`: the turned sign only by Tokyo's clock; «+17 of +31» out of the headline or with its 14 coin-days; the line about H-587's earlier reading of these days.
+5. `feed-lateness.md`: 18 of 100 at 5 ms and later; «not verified» can go from both sections.
+6. `tip-quotes.md`: development path 2 is done (H-587); the cut quotes are already gone from srv, only the raw minutes of the nine days are kept.
+
+## Development paths
+1. The wait on the fine step alone, by the engine, with the plain 4 ms beside it.
+2. The mark as a place, not a yes or no: it says how far the price goes (1.96) and whether the order fills at all (53.8 against 27.2). A deeper limit at a low mark is the page's own path and fits both. Not counted.
+
+---
+
+# First reading: 77c5d38d8
+
 Branch `t3/tk1125-tip-quotes` @ 77c5d38d807e3131afcc3ef33db63194cf83f1fd, page `kb/task/TK-1125/tip-quotes.md`. 26.12.2026. GC and Quality are a success on this SHA. Only 1 Oct, 1 Nov, 1 Dec, 8 Dec, 9 Dec 2026; 24 Dec not opened.
 
 **RETURN, texts only. Every row and number of the result table is right, and no error was found that would stop the follow-up. Two sentences over the numbers are wrong.**
