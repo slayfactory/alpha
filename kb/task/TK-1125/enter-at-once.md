@@ -70,7 +70,7 @@ Named set (one a stick), high third of `reach`, R a lot [band], won of 100.
 ## The path from here: falls on quiet coins, in and out by a maker's order (H-597; a lead, not a result)
 
 - Before costs the way is above zero at the other end of the mark, while the push is still on. **Falls, the coin's $ of the 24 h before under 56 M: +48 bps [+31 .. +64] in 10 s** (416 moments, 126 coins, over all thirds of `reach`: +60 / +53 / +14 [-20 .. +46]; days 1 - 5 / 6 - 10: +41 / +52; without the 3 best coins +39 [+24 .. +54]); falls on larger coins +15 / -4; rises on the same quiet coins -2 [-20 .. +15].
-- At the market the cost eats it: -0.036 R [-0.087 .. +0.012] with a stop a quarter beyond, +0.047 [-0.076 .. +0.173] without a stop to 60 s.
+- At the market the cost eats it: -0.036 R [-0.087 .. +0.012] with a stop a quarter beyond, out after 10 s; +0.047 [-0.076 .. +0.173] without a stop to 60 s.
 - Live's limit at the extreme saves the cost of the way in, not of the way out: on the same falls way +0.31 R, less 0.20 for the market way out and 0.05 of fees, R +0.08 [-0.17 .. +0.35] (113 fills); on the rises -0.41 [-0.65 .. -0.18] (78). So a way out by a limit stands beside the clock's in H-597.
 - Caveats: picked after 1 624 overlapping looks, on seen days, ten days of one market; in `calm-before.md` the pool leaned to falls and the live order to rises, so the side alone is no rule.
 - Next: the rule written before the reading (falls, under 56 M $ of the 24 h before, 10 s), on the other seen days, rises beside it as the control.
