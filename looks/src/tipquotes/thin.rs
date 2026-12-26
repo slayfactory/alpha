@@ -16,7 +16,7 @@ use alpha::wickwalk::num::{f64_from_i64, f64_from_usize};
 use alpha::wickwalk::tape::{extend_last_day_to_month, CoinTape};
 use anyhow::{anyhow, Context, Result};
 use parquet::column::reader::ColumnReader;
-use parquet::file::reader::{FileReader, RowGroupReader, SerializedFileReader};
+use parquet::file::reader::{FileReader, SerializedFileReader};
 
 use super::data::{self, Stick, DAY_MS};
 use super::flight;
@@ -423,7 +423,7 @@ pub fn run_marks(
         };
         let b = bytes_all.fetch_add(g.bytes, Ordering::Relaxed) + g.bytes;
         let n = done.fetch_add(1, Ordering::Relaxed) + 1;
-        if n % 250 == 0 || n == october {
+        if n.is_multiple_of(250) || n == october {
             eprintln!(
                 "thin-marks: {n} of {} hours, {:.1} GB, {:.0} s",
                 jobs.len(),
@@ -512,7 +512,6 @@ pub struct Row {
     coin: String,
     d: i64,
     kind: u8,
-    t0: i64,
     ts: i64,
     ref_p: i64,
     ext: i64,
@@ -537,13 +536,12 @@ pub fn read_rows(path: &Path) -> Result<Vec<Row>> {
     for line in lines {
         let line = line?;
         let f: [&str; 17] = tsv::fields(&line, &at)?;
-        let [day, coin, d, kind, t0, ts, ref_p, ext, way, step, dayvol, ur, ue, ar, ae, ir, ie] = f;
+        let [day, coin, d, kind, _t0, ts, ref_p, ext, way, step, dayvol, ur, ue, ar, ae, ir, ie] = f;
         out.push(Row {
             day: day.parse()?,
             coin: coin.to_string(),
             d: d.parse()?,
             kind: kind.parse()?,
-            t0: t0.parse()?,
             ts: ts.parse()?,
             ref_p: ref_p.parse()?,
             ext: ext.parse()?,
@@ -1265,7 +1263,6 @@ pub fn run_read(
 #[derive(Clone)]
 struct Lot {
     grid: String,
-    coin: String,
     fine: bool,
     t_fill: i64,
     t_out: i64,
@@ -1389,7 +1386,6 @@ fn on_lots(
             let (dead100, dead1s) = dead.get(&i).copied().unwrap_or((false, false));
             Lot {
                 grid: o.grid.clone(),
-                coin: o.coin.clone(),
                 fine: o.fine,
                 t_fill: o.t_gone,
                 t_out: *t_out,
