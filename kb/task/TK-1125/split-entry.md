@@ -124,6 +124,9 @@ A3 guessed 650, got 736. C3 within ±150 $ with zero in the band: yes. Low-mark 
 - Works: under one common stop the deeper parts take back a quarter to 45 of 100 of the loss of the blows that go on (+149 .. +272 of -603 at 5 $).
 - Does not: equal parts give up more on the turned blows. A ladder is worth reading again only with a mark that tells at the send which of the two it is; H-587's does not on the fine step.
 
+## Heavier first part, nearer places (the verifier's table, looked at after)
+Fine step: forms with a heavier first part or places nearer the tip come nearer to live, none above it (80 / 10 / 10: -33 $ [-67 .. +1]; 20 / 30 / 50: -298 [-503 .. -93]); `docs/research/reviews/tk1125-verifier-2026-12-26-split-wait.md`. The replay here does not use `fill_and_dead` of `tipquotes/live.rs`.
+
 ## Not checked
 The colour exit in place of the 10 s clock; our queue and the printed size at a place (at 5 $ the ladder is 1.5 x live's size); the deposit's limit; the engine; days after 18 December.
 

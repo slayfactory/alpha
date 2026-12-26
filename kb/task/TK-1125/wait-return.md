@@ -11,6 +11,13 @@ What works: the further extreme. The same 103 lots earn -201 $ at the old place 
 
 **Coarse step, beside: W 925 $ against 618 $, +307 $ [40 .. 573]**; minuses -2389 vs -2933, fall 117 vs 204; R 654 $ [565 .. 729], no draw of 200 at or above; long +123, short +184, October +168, November +96, December +43; without the 3 best coins 612 vs 348 $; without the evening of 23.10 904 vs 581 $. Live does not trade this step, the bar was read on the fine one, and the row sent only at a print gives +248 $ [-36 .. 533]. A direction, not a proof.
 
+**The coarse figures above have no deposit limit and one deposit cannot make them** (mended after the reading, from the verifier of 7f74103a6, `docs/research/reviews/tk1125-verifier-2026-12-26-split-wait.md`; its figures, not this page's replay):
+- With one 500 $ deposit on the coarse step live makes 66 $, not 618, and W 368 $, not 925: +302 $ [+44 .. +559]; sent only at a print +243 [-79 .. +564].
+- Live on the fine step with the row on the coarse step, one deposit, 1 255 $ against live on the fine step alone 886 $: +368 $ [-94 .. +830] (at a print only +283 [-158 .. +724]). This is the choice for real money, since live does not trade the coarse step, and its band crosses zero.
+- **Most of the gain is the new extreme, not the mark:** the same hold without the mark (the bounce stood 4 ms, sent at the new extreme) makes +192 of the +307 (+120 of 302 with the deposit); on the fine step it gives 734 $ against W's 720.
+- **Book depth is not in the replay:** the engine's own coarse lots are 678 $ by the tape with one deposit and about 325 $ walked through the book (model).
+- «No draw of 200» overstates the mark: R is not sent again after a refusal and asks for no 2 % back, and for 476.5 of 1 269.8 low sends the coin-day holds no other send, so R only shuffles waits there.
+
 **To try next:** an engine run of the wait on both steps with a plain 4 ms beside (the engine's life of the order and its refusals); on the fine step, a way to get the further place without giving up the first fill.
 
 ## Thesis
@@ -70,7 +77,7 @@ As `split-entry.md`: W beats live by coin-days (the 95 % band of the paired diff
 ## Beside, after the reading (the verifier's five points, `4a17923a6`)
 - **W at a print only** (a held order goes only in a ms that has a print): fine 719 $, -192 $ [-438 .. +54] - the same; coarse +248 $ [-36 .. 533]. Its counts: 948 same extreme, 666 further, 1 never, wait 4 / 539 ms (the verifier's, with the wave's close: 919 / 677 / 19, 4 / 441 ms).
 - **Live fills before the held order stands:** fine, H-587's days 135 lots +179 $ (the verifier: +208 $), all days 147 lots +209 $, 75 of them filled by the held order all the same; coarse, all days 222 lots -53 $, 110 filled.
-- **Refusal** was in W from the start (fine 23 sends, coarse 27). **Plain 4 ms** is L4: fine 667 $, -244 [-426 .. -63], so on the fine step the wait is worth more than the bare delay (W 720 $); coarse 663 $.
+- **Refusal** was in W from the start (fine 23 sends, coarse 27). **Plain 4 ms** is L4: fine 667 $, -244 [-426 .. -63], so on the fine step the wait is worth more than the bare delay (W 720 $); that speaks for the new extreme, not for the mark (the hold without the mark: 734 $); coarse 663 $.
 - **The order's life** here is 5 s from arrival, as in the split page; the engine's close by the wave is not replayed (the verifier: 2 sends).
 
 ## Against the prediction
