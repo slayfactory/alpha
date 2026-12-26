@@ -4,9 +4,9 @@
 # «Мелкий шаг»: `../lev2/read.sh` as for the stored book (run.sh's header), base = the new wait run and walk.
 # systemd-run --unit=tk1125-week-read --collect -p MemoryMax=24G -p CPUQuota=600% -p EnvironmentFile=/root/.chft.env bash read.sh
 set -eu
-W=/data/tk1125/week1225; L=/data/tk1125/line-wait; S=/dev/shm/tk1125-week-store; CUT=1797638400000
+W=/data/tk1125/week1225; L=/data/tk1125/line-wait; S=$W/bstore; CUT=1797638400000
 cd $W
-[ -d $S ] || cp -as /data/tk1125/book-store $S
+[ -d $S ] || cp -as /data/tk1125/book-store $S   # old hours missing there were linked from the finished run /dev/shm/tk1125-mark-open-lot/store
 mkdir -p new n504
 all=""; own=""; s=$(date +%s)
 for p in 0 250 500 750; do

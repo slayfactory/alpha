@@ -29,7 +29,7 @@ lots_step() {
 lots() {
   if [ $LAYER = w5 ]; then lots_step; return; fi
   ssh "${KEY[@]}" "$HOST" "set -e; cd $W; mkdir -p $R/read; ln -sfn $W/run/p0 $R/dump
-    $BIN book flight --run $W/run/p0 $W/run/p250 $W/run/p500 $W/run/p750 --names names.tsv --walk walk.tsv --out $R/read --store /data/tk1125/book-store --threads 4 --lots-cell $CELL --lots $R
+    $BIN book flight --run $W/run/p0 $W/run/p250 $W/run/p500 $W/run/p750 --names names.tsv --walk walk.tsv --out $R/read --store ${STORE:-/data/tk1125/book-store} --threads 4 --lots-cell $CELL --lots $R
     awk -F'\t' 'NR==1 || (\$1==$CELL && \$3==\"real\")' $R/read/table.tsv | cut -f4,6,7,10,11,16"
 }
 put_code() {
@@ -44,7 +44,7 @@ export_() {
       bash -c 'set -e -o pipefail; py=/data/tk592/venv/bin/python
         \$py wick_trades_export.py --page $PAGE --layers $LAYER --retune-root $R --stage ${STAGE:-$R/stage} --procs ${PROCS:-6} > $R/export.log 2>&1 || { tail -15 $R/export.log; exit 1; }
         grep -E \"^$LAYER:|^book:|^WALL|FAIL| macd \" $R/export.log | cut -c1-300
-        if [ $LAYER = w5 ]; then \$py lev2/pairs.py index $PAGE/data/runs/$BOOK/trades/index.json $LEV/$OUT; fi
+        if [ $LAYER = w5 ]; then \$py lev2/pairs.py index $PAGE/data/runs/$BOOK/trades/index.json ${LEV:-}/${OUT:-}; fi
         \$py macd_site/volumes.py $PAGE/data/runs/$BOOK/trades/index.json $PAGE/data/runs/$BOOK/volumes.json ${PROCS:-6}'
     df -BG /data | tail -1"
 }
