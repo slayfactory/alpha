@@ -1,6 +1,6 @@
 # TK-1125 / H-592: did spot or the OKX swap go along with the stick
 
-**Result: not read yet. The mark, the bar and the prediction are frozen (e6e43740b); the blind counts are below, no outcome read.**
+**Result: no. On the money outcome (A) `both` is 1.02 [0.72 .. 1.28] against a bar of 1.3. The 1 s outcome (B) came out reversed, 0.25 [0.12 .. 0.45]: where the other market had gone along the price went on less, most of it the age of the stick.** (The mark frozen at e6e43740b, the blind counts pushed at 47af177ed, before the reading.)
 
 Owner: «а спот? давай развивать тему в сторону спотов если речь про марк прайс значит механика на спотах» · «ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «ну оставляй окекс тогда» · «проверь еще с ебаным шагом цены монеты» · «ты заюзал только 5 гб данных. возьми езе».
 
@@ -31,3 +31,31 @@ Code `looks/src/tipquotes/spot.rs` (`alpha-look tip-quotes --stage spot-marks | 
 - **Power** (model): on A the named row shows 1.35 - 1.42 at 80 %, so the 1.3 bar is a little under what these moments can show; under 1.6, A stays the first question. B 1.58 - 1.72.
 
 Files: `tip-spot/spot-blind.md`.
+
+## Result (seen days, 1 - 10 November; 95 % bands by coin-days)
+
+Share that goes on, of 100, in went along / middle / stayed; then went along over the rest.
+
+| moments | mark | A: of 100 | A: ratio | B: of 100 | B: ratio |
+|---|---|---|---|---|---|
+| third of the way (the bar) | both | 46.1 / 44.4 / 46.1 | 1.02 [0.72 .. 1.28] | 6.8 / 26.5 / 27.1 | 0.25 [0.12 .. 0.45] |
+| third of the way | spot | 26.3 / 50.0 / 45.0 | 0.55 [0.13 .. 1.10] | 7.2 / 25.4 / 15.1 | 0.36 [0.07 .. 0.79] |
+| third of the way | OKX (60 ms) | 53.1 / 40.2 / 44.9 | 1.25 [0.97 .. 1.60] | 6.0 / 29.8 / 26.8 | 0.21 [0.08 .. 0.39] |
+| third of the way | OKX at 30 ms | 51.5 / 43.2 / 43.0 | 1.20 [0.90 .. 1.59] | 5.5 / 30.0 / 27.0 | 0.19 [0.06 .. 0.39] |
+| third of the way | OKX at 0 ms | 46.8 / 41.9 / 46.9 | 1.05 [0.70 .. 1.44] | 12.6 / 24.0 / 25.7 | 0.51 [0.30 .. 0.79] |
+| live's moments | both | 23.5 / 36.4 / 44.8 | 0.57 [0.21 .. 1.15] | 0.0 / 9.6 / 13.3 | 0.00 |
+
+- **The bar**: not met (p 0.903). No place in the stick is named.
+- **Thesis**: not supported: a stick the other market followed does not go on more.
+- **Prediction** (guess): A 1.15 written, 1.02 read; B 1.4 written, 0.25 read - the wrong way round.
+- **Lateness** (OKX): at 60 and 30 ms the rows read alike; at 0 ms the reversal on B is half as strong (0.51).
+
+## Attack (after the reading)
+
+- **The age of the stick at the send.** Half of the third-of-way moments are sent within 1 ms of the stick's start, before the other market can be seen to follow. Median age by third of `both`: went along 860 ms, middle 1 ms, stayed 1 ms (the way alike: 3.0 / 2.8 / 2.9 %). On B by age thirds (cut at 1 and 627 ms): sent within 1 ms 0.93 [0.43 .. 1.53], no reversal; 1 - 627 ms 0.26 [0.07 .. 0.57], it stays; older 0.8 of 100 against 0 of 40. So most of the reversal is age, not all of it (inside the middle third age still varies).
+- **On A by age**: 0.91 [0.44 .. 1.31], 1.15 [0.54 .. 1.81], 1.30 [0.39 .. 4.39] (32 moments in the last): nothing.
+- **One coin.** Without the top coin A is 0.59 [0.27 .. 0.95] (28.1 of 100 went on where the market went along, 47.9 and 47.4 otherwise): the level near 1 rests on one coin, and no reading of A above 1 stands.
+- **Source**: from spot 0.59 [0.26 .. 1.07], from OKX 1.24 [0.93 .. 1.60] on A; days 1-5 / 6-10 1.08 / 0.97.
+- **Live's own filled lots** (a grid): went along 4 lots -2.2 R, middle 11 lots +14.3 R, stayed 19 lots -1.5 R, no mark 89 lots +42.4 R. The mark covers about a quarter of the lots; too few for a word.
+
+Files: `tip-spot/spot-read.md`, `tip-spot/spot.tsv`.
