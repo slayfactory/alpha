@@ -22,3 +22,12 @@ Owner: «ключевая задача — это убрать фиксиров�
 - **Drops: none.**
 
 Code: `looks/src/tipquotes/depth.rs` (`alpha-look tip-quotes --stage depth-marks | depth-blind | depth-read`).
+
+## Amendment 1 (26.12.2026, before any outcome in R or $ of these rows)
+
+From the critic of H-594 (`docs/research/reviews/tk1125-critic-2026-12-26-thin-book.md` on `t3/tk1125-thin-book-critic`, section 6): the thin lots that win at the extreme are missed by a deep limit and cut to a third by equal parts. **The named row (b) and its bar are unchanged.** Two variants are added beside it; **five variants with a depth are now read** (a, b, c, e, f), plus the known skip (d).
+
+- **(e)** thin → half at the extreme, the other half in two equal parts at d/2 and d, one stop live's distance beyond d.
+- **(f)** thin → live's one limit at the extreme, the stop at d plus one price step (never nearer than live's stop, never over 5 %), the size lowered so that the risk stays 5 $.
+- Both get the same controls, rows and deposit.
+- **For (f)** also printed: of the thin lots stopped in live whose (f) stop is further, how many come back to our price after touching live's stop and before (f)'s stop, within the position's 10 s.
