@@ -2,7 +2,7 @@
 //!
 //! Two kept-alive lines, public and unsigned only: `GET /fapi/v1/time` and `ticker.price` on `ws-fapi`. Per request one row of `probe.tsv`: the send
 //! stamp, the kernel's receive stamp of the first byte of the answer, the gate's `serverTime`. A trade stream of the pool's coins starts a burst when a
-//! coin jumps or crowds (`trigger`). `read` gives the tables. Page: `kb/task/TK-1125/tokyo-probe.md`.
+//! coin jumps or crowds (`trigger`), and leaves the stamps of every print (`prints-*.tsv.zst`). `read` gives the tables. Page: `kb/task/TK-1125/tokyo-probe.md`.
 
 mod lines;
 mod read;
@@ -32,7 +32,7 @@ const HEADER: &str =
 
 #[derive(Debug, Args)]
 pub struct ProbeArgs {
-    /// Directory of `probe.tsv` and `probe-events.jsonl`.
+    /// Directory of `probe.tsv`, `probe-events.jsonl` and `prints-*.tsv.zst`.
     #[arg(long)]
     pub out: PathBuf,
     /// The coins of the trade stream: `{"pool": [...]}`, the recorder's file.
@@ -200,6 +200,7 @@ pub fn run(args: &ProbeArgs) -> anyhow::Result<()> {
     let pool = load_pool(&args.pool_file)?;
     let sh = Shared::open(&args.out, args.duration_s)?;
     let period = Duration::from_millis(args.period_ms.max(500));
+    let mut prints = lines::Prints::create(&args.out)?;
     let (rest_tx, rest_rx) = channel();
     let (ws_tx, ws_rx) = channel();
     sh.event(
@@ -222,9 +223,11 @@ pub fn run(args: &ProbeArgs) -> anyhow::Result<()> {
         lines::run_feed(
             &pool,
             &mut trigger,
+            &mut prints,
             args.feed_test_s.map(Duration::from_secs),
         );
     });
+    prints.finish()?;
     sh.event("end", json!({"refused": marker.exists()}));
     Ok(())
 }

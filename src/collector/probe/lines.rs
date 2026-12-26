@@ -1,5 +1,8 @@
-//! TK-1125, В-378: the two request lines (public, unsigned, no order endpoint) and the trade stream that starts a burst.
+//! TK-1125, В-378: the two request lines (public, unsigned, no order endpoint) and the raw-trade stream that starts a burst. The stream is `@trade`, not
+//! `@aggTrade`: the exchange sends aggregates in batches (event time up to 150 ms behind the trade, measured 26.12), raw prints at once.
 
+use std::fs::File;
+use std::path::Path;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
@@ -182,6 +185,7 @@ pub fn run_line(kind: LineKind, symbol: &str, period: Duration, rx: &Receiver<Bu
     let mut next_base = Instant::now();
     let mut burst: Option<Pending> = None;
     let mut id = 0u64;
+    // The first REST answer of a connection is not a row: the TLS session ticket that comes after the handshake would be taken for its first byte.
     let mut first = true;
     let mut wait_until = Instant::now();
     while sh.alive() {
@@ -229,8 +233,10 @@ pub fn run_line(kind: LineKind, symbol: &str, period: Duration, rx: &Receiver<Bu
             continue;
         };
         id += 1;
+        let warm_up = first && kind == LineKind::Rest;
+        first = false;
         let answer = match c {
-            Conn::Rest(tls) => rest_request(tls, sh, std::mem::take(&mut first)),
+            Conn::Rest(tls) => rest_request(tls, sh, warm_up),
             Conn::Ws(ws) => ws_request(ws, symbol, id),
         };
         let moment = burst
@@ -250,7 +256,7 @@ pub fn run_line(kind: LineKind, symbol: &str, period: Duration, rx: &Receiver<Bu
         match answer {
             Ok((sent, a)) => {
                 pause = Duration::from_secs(1);
-                sh.row(&super::Row {
+                let row = super::Row {
                     line: kind.name(),
                     burst: moment.as_ref().map(|(i, c, t)| (*i, c.as_str(), *t)),
                     send_ns: sent,
@@ -259,7 +265,10 @@ pub fn run_line(kind: LineKind, symbol: &str, period: Duration, rx: &Receiver<Bu
                     status: a.status,
                     weight: a.weight,
                     ip: ip.as_str(),
-                });
+                };
+                if !warm_up {
+                    sh.row(&row);
+                }
                 if wire::refusal(a.status) {
                     sh.refuse(kind.name(), a.status);
                     break;
@@ -285,21 +294,52 @@ pub fn run_line(kind: LineKind, symbol: &str, period: Duration, rx: &Receiver<Bu
     }
 }
 
-/// One aggregate trade of the combined stream: `(symbol, T, price, prints)`.
-pub fn parse_trade(text: &str) -> Option<(String, i64, f64, u64)> {
+/// One raw trade of the combined stream: `(symbol, T, E, price)`; an entry without a price (insurance fund) is not a print.
+pub fn parse_trade(text: &str) -> Option<(String, i64, i64, f64)> {
     let v: Value = serde_json::from_str(text).ok()?;
     let d = v.get("data")?;
-    if d.get("e").and_then(Value::as_str) != Some("aggTrade") {
+    if d.get("e").and_then(Value::as_str) != Some("trade") {
         return None;
     }
-    let first = d.get("f").and_then(Value::as_u64)?;
-    let last = d.get("l").and_then(Value::as_u64)?;
+    let price: f64 = d.get("p")?.as_str()?.parse().ok()?;
+    if price <= 0.0 {
+        return None;
+    }
     Some((
         d.get("s")?.as_str()?.to_string(),
         d.get("T")?.as_i64()?,
-        d.get("p")?.as_str()?.parse().ok()?,
-        last.saturating_sub(first) + 1,
+        d.get("E")?.as_i64()?,
+        price,
     ))
+}
+
+/// The stamps of every raw print: `coin  T  E  receive_ns`, no price. A new file each start, flushed once a second.
+pub struct Prints {
+    out: zstd::Encoder<'static, File>,
+    flushed: Instant,
+}
+
+impl Prints {
+    pub fn create(dir: &Path) -> std::io::Result<Self> {
+        let file = File::create(dir.join(format!("prints-{}.tsv.zst", now_ms())))?;
+        Ok(Self {
+            out: zstd::Encoder::new(file, 3)?,
+            flushed: Instant::now(),
+        })
+    }
+
+    fn write(&mut self, sym: &str, t_ms: i64, e_ms: i64, rx_ns: i64) -> std::io::Result<()> {
+        writeln!(self.out, "{sym}\t{t_ms}\t{e_ms}\t{rx_ns}")?;
+        if self.flushed.elapsed() >= Duration::from_secs(1) {
+            self.flushed = Instant::now();
+            self.out.flush()?;
+        }
+        Ok(())
+    }
+
+    pub fn finish(self) -> std::io::Result<()> {
+        self.out.finish().map(drop)
+    }
 }
 
 /// Detector → gate → both lines.
@@ -311,8 +351,8 @@ pub struct Trigger<'a> {
 }
 
 impl Trigger<'_> {
-    pub fn print(&mut self, sym: &str, t_ms: i64, price: f64, prints: u64) {
-        let Some(why) = self.detector.print(sym, t_ms, price, prints) else {
+    pub fn print(&mut self, sym: &str, t_ms: i64, price: f64) {
+        let Some(why) = self.detector.print(sym, t_ms, price) else {
             return;
         };
         if !self.gate.admit(now_ms()) {
@@ -330,13 +370,18 @@ impl Trigger<'_> {
     }
 }
 
-/// The aggregate-trade stream of the pool's coins on one connection; `test_after` feeds a synthetic jump of the coin `TEST`.
-pub fn run_feed(pool: &[String], trigger: &mut Trigger<'_>, test_after: Option<Duration>) {
+/// The raw-trade stream of the pool's coins on one connection; `test_after` feeds a synthetic jump of the coin `TEST`.
+pub fn run_feed(
+    pool: &[String],
+    trigger: &mut Trigger<'_>,
+    prints: &mut Prints,
+    test_after: Option<Duration>,
+) {
     let sh = trigger.sh;
     let mut test_at = test_after.map(|d| Instant::now() + d);
     let mut pause = Duration::from_secs(1);
     while sh.alive() {
-        let mut ws = match wire::open_ws(FEED_HOST, "/market/stream", FEED_TIMEOUT) {
+        let mut ws = match wire::open_ws(FEED_HOST, "/public/stream", FEED_TIMEOUT) {
             Ok((ws, ip, _)) => {
                 sh.event(
                     "connect",
@@ -358,7 +403,7 @@ pub fn run_feed(pool: &[String], trigger: &mut Trigger<'_>, test_after: Option<D
         let subscribed = pool.chunks(SUB_BATCH).enumerate().try_for_each(|(i, c)| {
             let params: Vec<String> = c
                 .iter()
-                .map(|s| format!("{}@aggTrade", s.to_lowercase()))
+                .map(|s| format!("{}@trade", s.to_lowercase()))
                 .collect();
             let msg = json!({"method": "SUBSCRIBE", "params": params, "id": i + 1}).to_string();
             std::thread::sleep(Duration::from_millis(250));
@@ -373,14 +418,18 @@ pub fn run_feed(pool: &[String], trigger: &mut Trigger<'_>, test_after: Option<D
                 if test_at.is_some_and(|t| Instant::now() >= t) {
                     test_at = None;
                     let t = now_ms();
-                    trigger.print("TEST", t - 2_000, 100.0, 1);
-                    trigger.print("TEST", t, 102.5, 1);
+                    trigger.print("TEST", t - 2_000, 100.0);
+                    trigger.print("TEST", t, 102.5);
                 }
                 match ws.read() {
                     Ok(Message::Text(t)) => {
                         pause = Duration::from_secs(1);
-                        if let Some((s, t_ms, p, n)) = parse_trade(t.as_str()) {
-                            trigger.print(&s, t_ms, p, n);
+                        if let Some((s, t_ms, e_ms, price)) = parse_trade(t.as_str()) {
+                            let rx_ns = ws.get_ref().sock.last_rx_ns();
+                            trigger.print(&s, t_ms, price);
+                            if let Err(e) = prints.write(&s, t_ms, e_ms, rx_ns) {
+                                sh.event("prints_write_failed", json!({"error": e.to_string()}));
+                            }
                         }
                     }
                     Ok(Message::Close(_)) => break WsError::ConnectionClosed,

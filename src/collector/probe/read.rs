@@ -1,5 +1,6 @@
 //! TK-1125, В-378: the tables of the probe - the way of a request, the lateness of trades and quotes (the rows of `feed-lateness.md`), the clock, and
-//! the reading rule fixed before the run (`kb/task/TK-1125/tokyo-probe.md`). Only stamps are read from the recorder's files: no price is looked at.
+//! the reading rule fixed before the run (`kb/task/TK-1125/tokyo-probe.md`). Prints come from the probe's stamp files (raw trades), quotes from the
+//! recorder's files, of which only the stamps are read: no price is looked at.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
@@ -18,7 +19,7 @@ const WINDOW_MS: i64 = 24;
 
 #[derive(Debug, Args)]
 pub struct ReadArgs {
-    /// The probe's directory (`probe.tsv`).
+    /// The probe's directory (`probe.tsv`, `prints-*.tsv.zst`).
     #[arg(long)]
     pub probe: PathBuf,
     /// The recorder's root (`<day>/*.tsv.zst`).
@@ -129,39 +130,52 @@ pub(super) struct Late {
 }
 
 impl Late {
+    /// One raw print, from the probe's stamps.
+    pub fn print(&mut self, sym: &str, t: i64, rx_ns: i64) {
+        let Some(late) = ms(rx_ns - t * 1_000_000) else {
+            return;
+        };
+        self.trades += 1;
+        if self.trades.is_multiple_of(EVERY) {
+            self.day_trades.push(late);
+        }
+        if let Some(of) = self.moments.get_mut(sym) {
+            for (&at, m) in of.range_mut(t..t + WINDOW_MS) {
+                m.last = Some(late);
+                m.worst = Some(m.worst.map_or(late, |w| w.max(late)));
+                if at == t && m.first.is_none() {
+                    m.first = Some(late);
+                }
+            }
+        }
+    }
+
+    /// One line of a stamp file: `coin  T  E  receive_ns`.
+    pub fn stamp_line(&mut self, line: &str) {
+        let mut f = line.split('\t');
+        let (Some(sym), Some(t), Some(_), Some(rx)) = (f.next(), f.next(), f.next(), f.next())
+        else {
+            return;
+        };
+        if let (Ok(t), Ok(rx)) = (t.parse(), rx.parse()) {
+            self.print(sym, t, rx);
+        }
+    }
+
+    /// A record of the recorder's file: its best quotes (its trades are the exchange's batched aggregates, not used here).
     pub fn record(&mut self, d: Decoded) {
-        match d {
-            Decoded::Trade { rx_ns, t, sym, .. } => {
-                let Some(late) = ms(rx_ns - t * 1_000_000) else {
-                    return;
-                };
-                self.trades += 1;
-                if self.trades % EVERY == 0 {
-                    self.day_trades.push(late);
-                }
-                if let Some(of) = self.moments.get_mut(&sym) {
-                    for (&at, m) in of.range_mut(t..t + WINDOW_MS) {
-                        m.last = Some(late);
-                        m.worst = Some(m.worst.map_or(late, |w| w.max(late)));
-                        if at == t && m.first.is_none() {
-                            m.first = Some(late);
-                        }
-                    }
-                }
-            }
-            Decoded::Book { rx_ns, t, sym, .. } => {
-                let Some(late) = ms(rx_ns - t * 1_000_000) else {
-                    return;
-                };
-                self.quotes += 1;
-                if self.quotes % EVERY == 0 {
-                    self.day_quotes.push(late);
-                }
-                if let Some(m) = self.moments.get_mut(&sym).and_then(|of| of.get_mut(&t)) {
-                    m.quote = Some(late);
-                }
-            }
-            _ => {}
+        let Decoded::Book { rx_ns, t, sym, .. } = d else {
+            return;
+        };
+        let Some(late) = ms(rx_ns - t * 1_000_000) else {
+            return;
+        };
+        self.quotes += 1;
+        if self.quotes.is_multiple_of(EVERY) {
+            self.day_quotes.push(late);
+        }
+        if let Some(m) = self.moments.get_mut(&sym).and_then(|of| of.get_mut(&t)) {
+            m.quote = Some(late);
         }
     }
 }
@@ -177,6 +191,17 @@ fn data_files(root: &Path, out: &mut BTreeSet<PathBuf>) -> std::io::Result<()> {
         }
     }
     Ok(())
+}
+
+/// One stamp file; `false` = it ends in the middle of a frame.
+fn read_stamps(path: &Path, late: &mut Late) -> std::io::Result<bool> {
+    for line in BufReader::new(zstd::Decoder::new(std::fs::File::open(path)?)?).lines() {
+        let Ok(line) = line else {
+            return Ok(false);
+        };
+        late.stamp_line(&line);
+    }
+    Ok(true)
 }
 
 /// One file; a file still being written ends in the middle of a frame - what was read stands, the file is counted.
@@ -255,9 +280,16 @@ pub fn read(args: &ReadArgs) -> anyhow::Result<()> {
             .entry(*t)
             .or_default();
     }
+    let mut cut = 0u64;
+    let mut stamps = BTreeSet::new();
+    data_files(&args.probe, &mut stamps)?;
+    for f in &stamps {
+        if !read_stamps(f, &mut late)? {
+            cut += 1;
+        }
+    }
     let mut files = BTreeSet::new();
     data_files(&args.rec, &mut files)?;
-    let mut cut = 0u64;
     for f in &files {
         if !read_file(f, &mut late)? {
             cut += 1;
@@ -270,7 +302,7 @@ pub fn read(args: &ReadArgs) -> anyhow::Result<()> {
         .collect();
     let of = |f: fn(&Moment) -> Option<f64>| all.iter().filter_map(f).collect::<Vec<f64>>();
     table(
-        "Lateness of the recorder, ms (arrival less the trade time)",
+        "Lateness, ms (arrival less the trade time): raw prints by the probe, best quotes by the recorder",
         &mut [
             (
                 "the whole run, every 20th print".into(),
@@ -290,7 +322,8 @@ pub fn read(args: &ReadArgs) -> anyhow::Result<()> {
         ],
     );
     println!(
-        "\nfiles {}, cut short (still open) {cut}; prints {}, quotes {}; moments {}",
+        "\nfiles {} + {}, cut short (still open) {cut}; prints {}, quotes {}; moments {}",
+        stamps.len(),
         files.len(),
         late.trades,
         late.quotes,

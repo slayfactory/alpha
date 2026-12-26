@@ -1,4 +1,3 @@
-use super::super::codec::Decoded;
 use super::lines::{parse_trade, CAP_PER_MIN};
 use super::read::{clock_ms, quantiles, reading, Late, Moment, Way};
 use super::trigger::{BurstGate, Detector, RateGuard};
@@ -8,26 +7,30 @@ use super::Row;
 #[test]
 fn jump_needs_two_percent_from_a_print_a_second_old() {
     let mut d = Detector::default();
-    assert_eq!(d.print("A", 10_000, 100.0, 1), None);
+    assert_eq!(d.print("A", 10_000, 100.0), None);
     // 3 % inside the same second: no print is old enough.
-    assert_eq!(d.print("A", 10_500, 103.0, 1), None);
+    assert_eq!(d.print("A", 10_500, 103.0), None);
     // The last print at least 1 s old is the one of 10 000 (100.0).
-    assert_eq!(d.print("A", 11_200, 101.9, 1), None);
-    assert_eq!(d.print("A", 11_300, 98.0, 1), Some("jump"));
+    assert_eq!(d.print("A", 11_200, 101.9), None);
+    assert_eq!(d.print("A", 11_300, 98.0), Some("jump"));
     // Now the last old print is 103.0 (10 500).
-    assert_eq!(d.print("A", 11_600, 102.0, 1), None);
+    assert_eq!(d.print("A", 11_600, 102.0), None);
     // A quiet coin: the old print may be minutes old; another coin does not mix in.
-    assert_eq!(d.print("B", 11_600, 1.0, 1), None);
-    assert_eq!(d.print("B", 200_000, 1.02, 1), Some("jump"));
+    assert_eq!(d.print("B", 11_600, 1.0), None);
+    assert_eq!(d.print("B", 200_000, 1.02), Some("jump"));
 }
 
 #[test]
 fn crowd_is_300_prints_inside_24_ms() {
     let mut d = Detector::default();
-    assert_eq!(d.print("A", 1_000, 1.0, 299), None);
+    for _ in 0..299 {
+        assert_eq!(d.print("A", 1_000, 1.0), None);
+    }
     // 24 ms later the first ones have left the window.
-    assert_eq!(d.print("A", 1_024, 1.0, 299), None);
-    assert_eq!(d.print("A", 1_047, 1.0, 1), Some("crowd"));
+    for _ in 0..299 {
+        assert_eq!(d.print("A", 1_024, 1.0), None);
+    }
+    assert_eq!(d.print("A", 1_047, 1.0), Some("crowd"));
 }
 
 #[test]
@@ -76,9 +79,14 @@ fn http_response_whole_and_in_parts() {
 }
 
 #[test]
-fn aggregate_trade_counts_its_prints() {
-    let t = r#"{"stream":"a@aggTrade","data":{"e":"aggTrade","E":5,"s":"AUSDT","a":1,"p":"1.5","q":"2","f":10,"l":14,"T":4,"m":true}}"#;
-    assert_eq!(parse_trade(t), Some(("AUSDT".to_string(), 4, 1.5, 5)));
+fn raw_trade_and_not_the_batched_one() {
+    let t = r#"{"stream":"a@trade","data":{"e":"trade","E":5,"s":"AUSDT","t":1,"p":"1.5","q":"2","T":4,"X":"MARKET","m":true}}"#;
+    assert_eq!(parse_trade(t), Some(("AUSDT".to_string(), 4, 5, 1.5)));
+    assert_eq!(parse_trade(&t.replace("\"1.5\"", "\"0\"")), None);
+    assert_eq!(
+        parse_trade(&t.replace("\"e\":\"trade\"", "\"e\":\"aggTrade\"")),
+        None
+    );
     assert_eq!(parse_trade(r#"{"result":null,"id":1}"#), None);
 }
 
@@ -103,24 +111,6 @@ fn row_and_way() {
     assert_eq!(w.bad, 0);
 }
 
-fn trade(sym: &str, t: i64, late_us: i64) -> Decoded {
-    Decoded::Trade {
-        rx_ns: t * 1_000_000 + late_us * 1_000,
-        e: t,
-        t,
-        sym: sym.to_string(),
-        a: 1,
-        p: String::new(),
-        q: String::new(),
-        f: 1,
-        l: 1,
-        m: false,
-        nq: String::new(),
-        x: String::new(),
-        i: String::new(),
-    }
-}
-
 #[test]
 fn moment_rows_as_feed_lateness() {
     let mut late = Late::default();
@@ -135,7 +125,7 @@ fn moment_rows_as_feed_lateness() {
         (100, 4_000),
         (101, 1_000),
     ] {
-        late.record(trade("A", t, us));
+        late.stamp_line(&format!("A\t{t}\t{t}\t{}", t * 1_000_000 + us * 1_000));
     }
     let m = late.moments["A"][&100].clone();
     // 76 is 24 ms before the moment: outside the window.

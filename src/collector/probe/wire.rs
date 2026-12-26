@@ -17,6 +17,7 @@ pub struct Stamped {
     timeout_ms: i32,
     sent_ns: i64,
     first_rx_ns: i64,
+    last_rx_ns: i64,
 }
 
 impl Stamped {
@@ -29,6 +30,11 @@ impl Stamped {
     /// 0 = nothing received since `mark`, or no kernel stamps on this system.
     pub fn first_rx_ns(&self) -> i64 {
         self.first_rx_ns
+    }
+
+    /// The stamp of the latest read: on a stream, of the newest packet that delivered the message just taken.
+    pub fn last_rx_ns(&self) -> i64 {
+        self.last_rx_ns
     }
 }
 
@@ -63,6 +69,7 @@ impl Read for Stamped {
         if self.first_rx_ns == 0 && stamp >= self.sent_ns {
             self.first_rx_ns = stamp;
         }
+        self.last_rx_ns = stamp;
         Ok(n)
     }
 }
@@ -91,6 +98,7 @@ pub fn open(host: &str, timeout: Duration) -> Result<(Tls, IpAddr, f64), String>
         timeout_ms: i32::try_from(timeout.as_millis()).unwrap_or(i32::MAX),
         sent_ns: 0,
         first_rx_ns: 0,
+        last_rx_ns: 0,
     };
     Ok((rustls::StreamOwned::new(cc, sock), ip, rtt_ms))
 }
