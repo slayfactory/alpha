@@ -1,0 +1,101 @@
+
+## third of the way: went along / middle / stayed, then along over the rest
+both, as the page | marks 714 | A 76, 46.1 | 109, 45.0 | 114, 45.6 | 1.02 [0.73 .. 1.26] p 0.903 | B 238, 6.7 | 238, 26.9 | 238, 26.9 | 0.25 [0.12 .. 0.45] p 0.000 | 60 s all 238, 39.5 | 238, 49.2 | 238, 55.5 | 0.76 [0.60 .. 0.93] p 0.008
+okx, as the page | marks 601 | A 64, 53.1 | 97, 40.2 | 107, 44.9 | 1.25 [0.95 .. 1.58] p 0.088 | B 200, 6.0 | 177, 29.9 | 224, 26.8 | 0.21 [0.09 .. 0.40] p 0.000 | 60 s all 200, 41.5 | 177, 56.5 | 224, 54.0 | 0.75 [0.56 .. 0.93] p 0.008
+spot | marks 213 | A 20, 25.0 | 29, 48.3 | 18, 50.0 | 0.51 [0.13 .. 1.01] p 0.052 | B 71, 7.0 | 71, 26.8 | 71, 14.1 | 0.34 [0.07 .. 0.77] p 0.006 | 60 s all 71, 28.2 | 71, 50.7 | 71, 25.4 | 0.74 [0.43 .. 1.23] p 0.261
+both, ON and QNT out | marks 595 | A 59, 47.5 | 90, 46.7 | 88, 42.0 | 1.07 [0.73 .. 1.37] p 0.662 | B 198, 3.5 | 198, 26.8 | 199, 27.6 | 0.13 [0.05 .. 0.26] p 0.000 | 60 s all 198, 36.9 | 198, 53.0 | 199, 49.7 | 0.72 [0.56 .. 0.89] p 0.001
+both, out, borders by the source | marks 595 | A 58, 44.8 | 98, 44.9 | 81, 45.7 | 0.99 [0.65 .. 1.29] p 0.888 | B 198, 4.0 | 197, 28.9 | 200, 25.0 | 0.15 [0.06 .. 0.29] p 0.000 | 60 s all 198, 34.8 | 197, 58.4 | 200, 46.5 | 0.67 [0.52 .. 0.82] p 0.001
+okx, out | marks 480 | A 45, 55.6 | 88, 40.9 | 72, 43.1 | 1.33 [1.03 .. 1.69] p 0.034 | B 160, 1.9 | 159, 28.9 | 161, 29.2 | 0.06 [0.00 .. 0.13] p 0.000 | 60 s all 160, 36.9 | 159, 59.7 | 161, 52.2 | 0.66 [0.49 .. 0.81] p 0.000
+okx out, 30 ms | marks 480 | A 45, 55.6 | 87, 46.0 | 73, 37.0 | 1.33 [1.00 .. 1.76] p 0.054 | B 160, 2.5 | 159, 27.7 | 161, 29.8 | 0.09 [0.00 .. 0.21] p 0.000 | 60 s all 160, 38.1 | 159, 59.1 | 161, 51.6 | 0.69 [0.51 .. 0.84] p 0.000
+okx out, 0 ms | marks 480 | A 71, 43.7 | 61, 49.2 | 73, 42.5 | 0.96 [0.65 .. 1.38] p 0.757 | B 160, 15.0 | 159, 19.5 | 161, 25.5 | 0.67 [0.38 .. 1.15] p 0.139 | 60 s all 160, 48.1 | 159, 52.2 | 161, 48.4 | 0.96 [0.76 .. 1.26] p 0.710
+okx out, 100 ms | marks 480 | A 43, 48.8 | 86, 44.2 | 76, 43.4 | 1.11 [0.79 .. 1.41] p 0.449 | B 160, 1.9 | 159, 28.3 | 161, 29.8 | 0.06 [0.00 .. 0.13] p 0.000 | 60 s all 160, 37.5 | 159, 58.5 | 161, 52.8 | 0.67 [0.49 .. 0.83] p 0.000
+okx out, at its arrival | marks 480 | A 47, 51.1 | 80, 47.5 | 78, 38.5 | 1.19 [0.81 .. 1.68] p 0.359 | B 160, 5.6 | 159, 27.0 | 161, 27.3 | 0.21 [0.08 .. 0.34] p 0.000 | 60 s all 160, 40.0 | 159, 58.5 | 161, 50.3 | 0.74 [0.57 .. 0.88] p 0.001
+both, out, OKX at its arrival | marks 595 | A 60, 50.0 | 91, 45.1 | 86, 41.9 | 1.15 [0.78 .. 1.62] p 0.456 | B 198, 6.6 | 198, 25.3 | 199, 26.1 | 0.26 [0.11 .. 0.41] p 0.000 | 60 s all 198, 40.4 | 198, 51.5 | 199, 47.7 | 0.81 [0.65 .. 0.98] p 0.030
+both, out, a missing base filled | marks 817 | A 90, 46.7 | 110, 43.6 | 135, 42.2 | 1.09 [0.82 .. 1.35] p 0.521 | B 272, 8.5 | 237, 30.4 | 308, 26.0 | 0.30 [0.16 .. 0.52] p 0.000 | 60 s all 272, 39.7 | 237, 52.3 | 308, 61.7 | 0.69 [0.54 .. 0.87] p 0.003
+the larger of the two, out | marks 595 | A 57, 50.9 | 92, 44.6 | 88, 42.0 | 1.17 [0.85 .. 1.50] p 0.238 | B 198, 4.0 | 198, 25.3 | 199, 28.6 | 0.15 [0.06 .. 0.28] p 0.000 | 60 s all 198, 36.9 | 198, 53.0 | 199, 49.7 | 0.72 [0.56 .. 0.89] p 0.001
+
+## live's moments: went along / middle / stayed, then along over the rest
+both, as the page | marks 220 | A 17, 23.5 | 22, 36.4 | 29, 44.8 | 0.57 [0.23 .. 1.13] p 0.114 | B 73, 0.0 | 73, 9.6 | 74, 13.5 | 0.00 [0.00 .. 0.00] p 0.000 | 60 s all 73, 31.5 | 73, 42.5 | 74, 41.9 | 0.75 [0.44 .. 1.07] p 0.115
+okx, as the page | marks 203 | A 15, 20.0 | 21, 28.6 | 29, 48.3 | 0.50 [0.00 .. 0.94] p 0.033 | B 67, 0.0 | 67, 7.5 | 69, 13.0 | 0.00 [0.00 .. 0.00] p 0.000 | 60 s all 67, 29.9 | 67, 40.3 | 69, 44.9 | 0.70 [0.40 .. 0.93] p 0.018
+spot | marks 31 | A 5, 40.0 | 3, 66.7 | 1, 0.0 | 0.80 [0.00 .. inf] p 0.649 | B 10, 0.0 | 10, 20.0 | 11, 18.2 | 0.00 [0.00 .. 0.00] p 0.000 | 60 s all 10, 30.0 | 10, 40.0 | 11, 45.5 | 0.70 [0.00 .. 2.38] p 0.524
+both, ON and QNT out | marks 180 | A 17, 23.5 | 11, 36.4 | 23, 47.8 | 0.53 [0.22 .. 1.14] p 0.095 | B 60, 0.0 | 59, 1.7 | 61, 21.3 | 0.00 [0.00 .. 0.00] p 0.000 | 60 s all 60, 31.7 | 59, 30.5 | 61, 54.1 | 0.75 [0.45 .. 1.04] p 0.083
+both, out, borders by the source | marks 180 | A 18, 27.8 | 10, 40.0 | 23, 43.5 | 0.65 [0.33 .. 1.27] p 0.150 | B 59, 0.0 | 59, 3.4 | 62, 19.4 | 0.00 [0.00 .. 0.00] p 0.000 | 60 s all 59, 27.1 | 59, 33.9 | 62, 54.8 | 0.61 [0.36 .. 0.89] p 0.015
+okx, out | marks 163 | A 13, 23.1 | 10, 30.0 | 25, 44.0 | 0.58 [0.00 .. 1.06] p 0.073 | B 54, 0.0 | 54, 0.0 | 55, 20.0 | 0.00 [0.00 .. 0.00] p 0.000 | 60 s all 54, 27.8 | 54, 29.6 | 55, 58.2 | 0.63 [0.38 .. 0.89] p 0.014
+okx out, 30 ms | marks 163 | A 14, 21.4 | 10, 30.0 | 24, 45.8 | 0.52 [0.00 .. 0.91] p 0.021 | B 54, 0.0 | 54, 0.0 | 55, 20.0 | 0.00 [0.00 .. 0.00] p 0.000 | 60 s all 54, 31.5 | 54, 27.8 | 55, 56.4 | 0.75 [0.51 .. 1.00] p 0.052
+okx out, 0 ms | marks 163 | A 15, 33.3 | 13, 23.1 | 20, 45.0 | 0.92 [0.00 .. 1.54] p 0.714 | B 54, 1.9 | 54, 0.0 | 55, 18.2 | 0.20 [0.00 .. 0.48] p 0.000 | 60 s all 54, 31.5 | 54, 35.2 | 55, 49.1 | 0.75 [0.43 .. 1.09] p 0.125
+okx out, 100 ms | marks 163 | A 13, 23.1 | 11, 27.3 | 24, 45.8 | 0.58 [0.00 .. 1.06] p 0.073 | B 54, 0.0 | 54, 0.0 | 55, 20.0 | 0.00 [0.00 .. 0.00] p 0.000 | 60 s all 54, 25.9 | 54, 31.5 | 55, 58.2 | 0.58 [0.27 .. 0.81] p 0.001
+okx out, at its arrival | marks 163 | A 14, 28.6 | 12, 25.0 | 22, 45.5 | 0.75 [0.00 .. 1.44] p 0.401 | B 54, 1.9 | 54, 0.0 | 55, 18.2 | 0.20 [0.00 .. 0.48] p 0.000 | 60 s all 54, 31.5 | 54, 31.5 | 55, 52.7 | 0.75 [0.42 .. 1.07] p 0.105
+both, out, OKX at its arrival | marks 180 | A 17, 29.4 | 12, 33.3 | 22, 45.5 | 0.71 [0.21 .. 1.44] p 0.321 | B 60, 1.7 | 59, 0.0 | 61, 21.3 | 0.15 [0.00 .. 0.37] p 0.000 | 60 s all 60, 30.0 | 59, 33.9 | 61, 52.5 | 0.69 [0.39 .. 1.04] p 0.073
+both, out, a missing base filled | marks 289 | A 21, 23.8 | 23, 43.5 | 33, 45.5 | 0.53 [0.20 .. 1.02] p 0.055 | B 96, 0.0 | 73, 15.1 | 120, 8.3 | 0.00 [0.00 .. 0.00] p 0.000 | 60 s all 96, 29.2 | 73, 49.3 | 120, 38.3 | 0.69 [0.46 .. 0.99] p 0.043
+the larger of the two, out | marks 180 | A 17, 23.5 | 11, 36.4 | 23, 47.8 | 0.53 [0.22 .. 1.14] p 0.095 | B 60, 0.0 | 59, 1.7 | 61, 21.3 | 0.00 [0.00 .. 0.00] p 0.000 | 60 s all 60, 31.7 | 59, 30.5 | 61, 54.1 | 0.75 [0.51 .. 1.05] p 0.078
+
+## the coins of the high third on A: coin, fills high (flew), rest (flew), coin-days of the high
+page: AKEUSDT 44 (26) / 99 (42) in 8; ONEUSDT*spot 3 (0) / 3 (2) in 2; PARTIUSDT*spot 3 (1) / 1 (0) in 2; XPLUSDT*spot 3 (1) / 0 (0) in 2; CYBERUSDT*spot 2 (1) / 1 (1) in 2; HOTUSDT*spot 2 (0) / 1 (0) in 1; INITUSDT*spot 2 (0) / 8 (2) in 2; MEGAUSDT*spot 2 (1) / 0 (0) in 1; MERLUSDT 2 (1) / 0 (0) in 2; ACTUSDT*spot 1 (1) / 0 (0) in 1; BTWUSDT 1 (0) / 9 (3) in 1; CGPTUSDT*spot 1 (0) / 0 (0) in 1; DOSUSDT 1 (0) / 0 (0) in 1; FOGOUSDT*spot 1 (1) / 1 (1) in 1; FORMUSDT*spot 1 (0) / 0 (0) in 1; JELLYJELLYUSDT 1 (0) / 0 (0) in 1; NEIROUSDT*spot 1 (0) / 0 (0) in 1; PROMUSDT*spot 1 (1) / 2 (1) in 1; QTUMUSDT*spot 1 (0) / 0 (0) in 1; SOPHUSDT*spot 1 (0) / 0 (0) in 1; SYNUSDT*spot 1 (0) / 1 (1) in 1; TSTUSDT*spot 1 (1) / 0 (0) in 1
+ON and QNT out: AKEUSDT 37 (22) / 106 (46) in 8; ONEUSDT*spot 3 (0) / 3 (2) in 2; PARTIUSDT*spot 3 (1) / 1 (0) in 2; CYBERUSDT*spot 2 (1) / 1 (1) in 2; INITUSDT*spot 2 (0) / 8 (2) in 2; ACTUSDT*spot 1 (1) / 0 (0) in 1; BTWUSDT 1 (0) / 9 (3) in 1; CGPTUSDT*spot 1 (0) / 0 (0) in 1; DOSUSDT 1 (0) / 0 (0) in 1; HOTUSDT*spot 1 (0) / 2 (0) in 1; JELLYJELLYUSDT 1 (0) / 0 (0) in 1; MERLUSDT 1 (1) / 1 (0) in 1; NEIROUSDT*spot 1 (0) / 0 (0) in 1; PROMUSDT*spot 1 (1) / 2 (1) in 1; QTUMUSDT*spot 1 (0) / 0 (0) in 1; SYNUSDT*spot 1 (0) / 1 (1) in 1; TSTUSDT*spot 1 (1) / 0 (0) in 1
+
+## A by source and without a coin (ON and QNT out, borders pooled)
+all | 59, 47.5 | 90, 46.7 | 88, 42.0 | 1.07 [0.73 .. 1.37] p 0.662
+without AKE | 22, 27.3 | 44, 40.9 | 28, 53.6 | 0.60 [0.20 .. 1.11] p 0.115
+AKE alone | 37, 59.5 | 46, 52.2 | 60, 36.7 | 1.37 [1.07 .. 1.89] p 0.018
+from spot | 18, 27.8 | 36, 47.2 | 12, 50.0 | 0.58 [0.14 .. 1.12] p 0.111
+from OKX | 41, 56.1 | 54, 46.3 | 76, 40.8 | 1.30 [0.99 .. 1.75] p 0.056
+from OKX without AKE | 4, 25.0 | 8, 12.5 | 16, 56.2 | 0.60 [0.00 .. 2.58] p 0.513
+without INIT | 57, 49.1 | 84, 48.8 | 86, 41.9 | 1.08 [0.77 .. 1.40] p 0.569
+from spot without INIT | 16, 31.2 | 30, 53.3 | 10, 50.0 | 0.60 [0.17 .. 1.23] p 0.156
+okx row without AKE | 9, 33.3 | 31, 29.0 | 22, 54.5 | 0.84 [0.00 .. 1.82] p 0.683
+okx row, AKE alone | 36, 61.1 | 57, 47.4 | 50, 38.0 | 1.42 [1.15 .. 1.92] p 0.002
+leave one coin out, lowest [(0.5950413223140496, "AKEUSDT"), (1.0429943256219991, "MERLUSDT"), (1.048886948930598, "ACTUSDT")] highest [(1.0954907161803715, "SYNUSDT"), (1.1116786626422104, "APRUSDT"), (1.1363636363636365, "ONEUSDT")]
+inside the coin, along over the rest: 1.20 [0.86 .. 1.59] p 0.221, moments in strata with both sides 186 of 237 | inside the coin-day 1.11 [0.78 .. 1.60] p 0.500, moments in strata with both sides 167 of 237 | inside the source 1.07 [0.76 .. 1.36] p 0.636, moments in strata with both sides 237 of 237
+pairs, the one that flew has the larger along, A: one source 50.8 [42.8 .. 53.9] of 100 pairs, p 0.828 (2 strata, 237 moments) | one coin 53.8 [26.6 .. 58.8] of 100 pairs, p 0.375 (13 strata, 199 moments) | one coin without AKE 38.7 [22.8 .. 62.5] of 100 pairs, p 0.224 (12 strata, 56 moments)
+
+## B: the age of the stick, the push, along (ON and QNT out)
+age fifth 0: n 170, mean age 0 ms, B 34.1 of 100, 60 s 57.1, takers of 100 ms (geometric) 111155 $, went along 6 of 100
+age fifth 1: n 118, mean age 1 ms, B 26.3 of 100, 60 s 47.5, takers of 100 ms (geometric) 96532 $, went along 6 of 100
+age fifth 2: n 69, mean age 4 ms, B 29.0 of 100, 60 s 58.0, takers of 100 ms (geometric) 94403 $, went along 7 of 100
+age fifth 3: n 119, mean age 425 ms, B 5.0 of 100, 60 s 42.0, takers of 100 ms (geometric) 1614 $, went along 65 of 100
+age fifth 4: n 119, mean age 9451 ms, B 0.0 of 100, 60 s 28.6, takers of 100 ms (geometric) 133 $, went along 82 of 100
+B, along over the rest: raw 0.13 [0.04 .. 0.25] p 0.000, moments in strata with both sides 595 of 595 | in fifths of age 0.55 [0.13 .. 1.12] p 0.096, moments in strata with both sides 595 of 595 | in fifths of the push 0.39 [0.10 .. 0.74] p 0.002, moments in strata with both sides 595 of 595 | of the push over 24 h $ 0.37 [0.10 .. 0.74] p 0.003, moments in strata with both sides 595 of 595 | of reach 0.36 [0.10 .. 0.75] p 0.002, moments in strata with both sides 595 of 595 | of age and push 0.61 [0.15 .. 1.28] p 0.179, moments in strata with both sides 528 of 595 | of age, in the coin 0.58 [0.12 .. 1.19] p 0.144, moments in strata with both sides 363 of 595
+60 s, along over the rest: raw 0.72 [0.56 .. 0.89] p 0.002, moments in strata with both sides 595 of 595 | in fifths of age 1.01 [0.74 .. 1.37] p 0.939, moments in strata with both sides 595 of 595 | in fifths of the push 0.89 [0.65 .. 1.13] p 0.320, moments in strata with both sides 595 of 595 | of the push over 24 h $ 0.79 [0.59 .. 1.00] p 0.045, moments in strata with both sides 595 of 595 | of reach 0.90 [0.68 .. 1.16] p 0.444, moments in strata with both sides 595 of 595 | of age and push 1.03 [0.76 .. 1.41] p 0.736, moments in strata with both sides 528 of 595 | of age, in the coin 1.04 [0.71 .. 1.40] p 0.868, moments in strata with both sides 363 of 595
+pairs on B, the one that went on: younger 74.2 [74.2 .. 74.2] of 100 pairs, p 0.000 (1 strata, 595 moments) | younger inside the same fifth of push 59.6 [53.9 .. 72.9] of 100 pairs, p 0.001 (5 strata, 595 moments) | more push inside the same fifth of age 68.2 [64.8 .. 69.2] of 100 pairs, p 0.000 (4 strata, 476 moments) | less along inside the same fifth of age and push 48.6 [42.1 .. 54.7] of 100 pairs, p 0.678 (13 strata, 453 moments)
+age 0 ms | B 11, 18.2 | 77, 37.7 | 82, 32.9 | 0.52 [0.00 .. 1.14] p 0.128 | A 7, 42.9 | 41, 48.8 | 43, 44.2 | 0.92 [0.00 .. 1.72] p 0.824
+age 1 ms | B 7, 28.6 | 54, 29.6 | 57, 22.8 | 1.09 [0.00 .. 3.31] p 0.891 | A 3, 33.3 | 23, 52.2 | 16, 43.8 | 0.68 [0.00 .. 2.46] p 0.567
+age 2 .. 60 ms | B 11, 0.0 | 29, 24.1 | 47, 31.9 | 0.00 [0.00 .. 0.00] p 0.000 | A 4, 50.0 | 13, 46.2 | 27, 37.0 | 1.25 [0.00 .. 2.77] p 0.763
+age 61 .. 300 | B 30, 6.7 | 15, 6.7 | 0, NaN | 1.00 [0.00 .. inf] p 0.959 | A 14, 42.9 | 7, 14.3 | 0, NaN | 3.00 [0.17 .. inf] p 0.394
+age 301 .. 1000 | B 29, 0.0 | 10, 0.0 | 2, 0.0 | NaN [NaN .. NaN] p NaN | A 12, 50.0 | 5, 60.0 | 1, 0.0 | 1.00 [0.29 .. 4.42] p 0.885
+age over 1000 | B 110, 0.9 | 13, 0.0 | 11, 0.0 | inf [inf .. inf] p 0.000 | A 19, 52.6 | 1, 0.0 | 1, 100.0 | 1.05 [0.33 .. inf] p 0.999
+
+## A by age alone, all moments of the third of the way (no other market needed)
+0 .. 1 ms: moments 1170, B 34.6, 60 s 55.7, fills 486, in flight 44.7
+2 .. 60: moments 299, B 21.1, 60 s 51.5, fills 141, in flight 37.6
+61 .. 300: moments 118, B 6.8, 60 s 45.8, fills 60, in flight 33.3
+301 .. 1000: moments 143, B 2.8, 60 s 55.2, fills 67, in flight 50.7
+over 1000: moments 393, B 1.0, 60 s 32.8, fills 83, in flight 43.4
+
+## no mark against a mark, A and B
+neither market: moments 1306, B 23.7, fills 502, in flight 42.4
+a market but no base: moments 222, B 27.0, fills 98, in flight 40.8
+marked: moments 595, B 19.3, fills 237, in flight 45.1
+ON: moments 119, B 24.4, fills 62, in flight 46.8
+
+## power from the bands themselves: se of the ln ratio by coin-days, the smallest true ratio seen 80 of 100 (band above 1), and the chance of the bar (point 1.3 and more, band above 1) at a true 1.3 / 1.5
+both, as the page | fills 299 in 80 coin-days | se 0.138 | 80 of 100 at 1.47 | upper end 1.27 | the bar at 1.3: 48, at 1.5: 84 of 100 | draws at 1.3 and more 1.1 of 100
+okx, as the page | fills 268 in 55 coin-days | se 0.127 | 80 of 100 at 1.43 | upper end 1.59 | the bar at 1.3: 50, at 1.5: 87 of 100 | draws at 1.3 and more 34.7 of 100
+spot | fills 67 in 46 coin-days | se 0.476 | 80 of 100 at 3.80 | upper end 1.03 | the bar at 1.3: 8, at 1.5: 14 of 100 | draws at 1.3 and more 0.4 of 100
+both, ON and QNT out | fills 237 in 74 coin-days | se 0.152 | 80 of 100 at 1.53 | upper end 1.37 | the bar at 1.3: 41, at 1.5: 76 of 100 | draws at 1.3 and more 6.0 of 100
+both, out, borders by the source | fills 237 in 74 coin-days | se 0.166 | 80 of 100 at 1.59 | upper end 1.29 | the bar at 1.3: 35, at 1.5: 68 of 100 | draws at 1.3 and more 2.0 of 100
+okx, out | fills 205 in 48 coin-days | se 0.126 | 80 of 100 at 1.42 | upper end 1.69 | the bar at 1.3: 50, at 1.5: 87 of 100 | draws at 1.3 and more 55.1 of 100
+
+## AKE on the OKX row (ON and QNT out): by day, along fills (flew) / rest (flew)
+1 Nov 0 (0) / 1 (1); 2 Nov 4 (3) / 5 (5); 3 Nov 2 (1) / 7 (3); 4 Nov 1 (1) / 3 (1); 5 Nov 4 (3) / 15 (7); 6 Nov 12 (5) / 38 (14); 7 Nov 3 (2) / 13 (4); 8 Nov 0 (0) / 1 (0); 9 Nov 4 (3) / 16 (5); 10 Nov 6 (4) / 8 (6)
+AKE inside the day 1.27 [1.01 .. 1.80] p 0.041, moments in strata with both sides 141 of 143 | in fifths of age 1.98 [1.05 .. 5.71] p 0.030, moments in strata with both sides 109 of 143 | in fifths of the push 1.45 [0.65 .. 2.74] p 0.259, moments in strata with both sides 143 of 143 | side 1.43 [1.16 .. 1.91] p 0.005, moments in strata with both sides 143 of 143
+AKE pairs, larger along flew, inside the day 53.3 [44.5 .. 59.9] of 100 pairs, p 0.546 (8 strata, 141 moments)
+okx row in fifths of age 1.58 [0.95 .. 2.86] p 0.066, moments in strata with both sides 175 of 205 | inside the coin 1.39 [1.07 .. 1.83] p 0.017, moments in strata with both sides 177 of 205
+
+## OKX at its arrival (ON and QNT out)
+AKE | A 37, 56.8 | 50, 54.0 | 56, 35.7 | 1.28 [0.83 .. 2.02] p 0.251 | B 105, 7.6 | 93, 26.9 | 93, 30.1 | 0.27 [0.10 .. 0.45] p 0.000
+without AKE | A 10, 30.0 | 30, 36.7 | 22, 45.5 | 0.74 [0.00 .. 1.62] p 0.501 | B 55, 1.8 | 66, 27.3 | 68, 23.5 | 0.07 [0.00 .. 0.29] p 0.000
+in fifths of age: A 1.23 [0.64 .. 2.01] p 0.492, moments in strata with both sides 167 of 205 | B 1.01 [0.35 .. 1.70] p 0.939, moments in strata with both sides 480 of 480 | 60 s 1.13 [0.88 .. 1.47] p 0.284, moments in strata with both sides 480 of 480
+half of along, stick 0 .. 1 ms old: at 60 ms 0.07 of 218, at its arrival 0.20 of 218, spot 0.22 of 110
+half of along, stick 2 .. 60 ms old: at 60 ms 0.02 of 73, at its arrival 0.11 of 73, spot 0.38 of 30
+half of along, stick 61 .. 1000 ms old: at 60 ms 0.74 of 72, at its arrival 0.71 of 72, spot 0.64 of 35
+half of along, stick 1001 .. 1000000000 ms old: at 60 ms 0.72 of 117, at its arrival 0.70 of 117, spot 0.68 of 36

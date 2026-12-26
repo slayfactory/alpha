@@ -371,3 +371,100 @@ fn the_copies_of_one_stick_are_dealt_one_depth_inside_their_pool() {
     }
     assert!(moved);
 }
+
+#[test]
+fn the_other_markets_quotes_are_read_from_their_lines() {
+    use super::spot::{line_us, okx_quote, spot_quote};
+    let spot = r#"2026-11-01T04:33:00.0002181Z {"stream":"xplusdt@bookTicker","data":{"u":1,"s":"XPLUSDT","b":"0.07686000","B":"1.00","a":"0.07690000","A":"2.00"}}"#;
+    let minute = 1_793_507_580 / 60;
+    assert_eq!(line_us(spot, minute), Some(1_793_507_580_000_218));
+    // a line that arrived after its file's minute ended belongs to the next one
+    assert_eq!(line_us(spot, minute - 1), Some(1_793_507_580_000_218));
+    let q = spot_quote(spot, minute);
+    assert!(q.is_some_and(|q| (q.mid - 0.07688).abs() < 1e-12), "{q:?}");
+    let okx = r#"2026-11-07T16:41:00.0087714Z {"arg":{"channel":"bbo-tbt","instId":"ONE-USDT-SWAP"},"data":[{"asks":[["0.0022809","439","0","1"]],"bids":[["0.0022808","290","0","2"]],"ts":"1794069660001","seqId":7}]}"#;
+    let q = okx_quote(okx);
+    assert!(
+        q.is_some_and(|(ts, mid)| ts == 1_794_069_660_001 && (mid - 0.002_280_85).abs() < 1e-12),
+        "{q:?}"
+    );
+    assert!(spot_quote(okx, minute).is_none());
+}
+
+#[test]
+fn along_is_the_other_way_over_ours_and_the_high_third_went_along() {
+    use super::spot::{along, third};
+    // the futures fell 4 %, the other market 3 %
+    assert!((along(-1, 100_000_000, 96_000_000, 10.0, 9.7) - 0.75).abs() < 1e-9);
+    // it went against
+    assert!(along(-1, 100_000_000, 96_000_000, 10.0, 10.1) < 0.0);
+    assert!(along(1, 100_000_000, 99_000_000, 10.0, 10.1).is_nan());
+    assert_eq!(third(0.9, (0.2, 0.8)), Some(0));
+    assert_eq!(third(0.5, (0.2, 0.8)), Some(1));
+    assert_eq!(third(0.0, (0.2, 0.8)), Some(2));
+    assert_eq!(third(f64::NAN, (0.2, 0.8)), None);
+}
+
+#[test]
+fn a_taker_is_walked_through_the_levels() {
+    use super::book::Book;
+    use super::enter::{levels, walk_size, walk_usd};
+    let mut book = Book::default();
+    // asks at 10 x 2 and 11 x 10, a bid at 9 x 1
+    book.set(-1_000_000_000, 2.0);
+    book.set(-1_100_000_000, 10.0);
+    book.set(900_000_000, 1.0);
+    // 20 $ at 10, 11 $ at 11: 3 coins for 31 $
+    let p = walk_usd(levels(&book, true), 31.0);
+    assert!(p.is_some_and(|p| (p - 31.0 / 3.0).abs() < 1e-9), "{p:?}");
+    // past the last level the rest takes its price
+    let p = walk_size(levels(&book, false), 3.0);
+    assert!(p.is_some_and(|p| (p - 9.0).abs() < 1e-9), "{p:?}");
+    assert!(walk_usd(levels(&Book::default(), true), 1.0).is_none());
+}
+
+#[test]
+fn the_fall_and_the_deposit_go_by_time() {
+    use super::enter::{fall, on_deposit};
+    // closed in the order 1, 2, 3: +5, -7, +1
+    assert!((fall(vec![(3, 1.0), (1, 5.0), (2, -7.0)]) - 7.0).abs() < 1e-9);
+    // the second lot finds no room while the first is open, the third does after it closed
+    let lots = vec![
+        (0, 10, 400.0, 1.0),
+        (5, 8, 200.0, 2.0),
+        (11, 12, 200.0, 4.0),
+    ];
+    let (n, sum) = on_deposit(lots, 500.0);
+    assert_eq!(n, 2);
+    assert!((sum - 5.0).abs() < 1e-9);
+}
+
+#[test]
+fn only_the_takers_that_had_arrived_are_counted() {
+    use super::data::Arrival;
+    use super::enter::arrived_takers;
+    let arrival = |t, loc| Arrival {
+        t,
+        loc,
+        p: 100,
+        bm: true,
+    };
+    // a fall's takers are sales: two prints of ms 1000, one arrived by the send, one after; a buy does not count
+    let arrivals = [arrival(1_000, 1_003_000), arrival(1_000, 1_009_000)];
+    let tape = [
+        (1_000, 100, true, 50.0),
+        (1_000, 100, false, 70.0),
+        (880, 100, true, 9.0),
+    ];
+    let usd = arrived_takers(&tape, &arrivals, -1, 1_000, 1_005_000);
+    assert!((usd - 25.0).abs() < 1e-9, "{usd}");
+}
+
+#[test]
+fn a_pair_is_the_same_asset_by_its_price() {
+    use super::spot::same_asset;
+    assert!(same_asset("1000CATUSDT", "CAT-USDT-SWAP", 1.0, 0.001_01));
+    assert!(same_asset("1000CATUSDT", "1000catusdt", 1.0, 0.99));
+    // a share under the coin's name
+    assert!(!same_asset("ONUSDT", "ON-USDT-SWAP", 0.19, 71.7));
+}

@@ -6,6 +6,7 @@ mod book;
 mod cut;
 mod data;
 mod depth;
+mod enter;
 mod flight;
 mod fresh;
 mod late;
@@ -13,6 +14,7 @@ mod live;
 mod marks;
 mod raw;
 mod speed;
+mod spot;
 mod stats;
 mod thin;
 
@@ -73,6 +75,14 @@ pub enum Stage {
     DepthBlind,
     /// H-595: the reading
     DepthRead,
+    /// H-592: did spot or the OKX swap go along, at the send; no outcome
+    SpotMarks,
+    /// H-592: the reading
+    SpotRead,
+    /// H-593: going in at once; what is known before any money
+    EnterBlind,
+    /// H-593: the reading
+    EnterRead,
 }
 
 #[derive(clap::Args)]
@@ -118,6 +128,18 @@ pub struct Args {
     /// H-591: the directory of the cut books (`book-cut` writes, `fresh-marks` reads)
     #[arg(long)]
     book: Option<PathBuf>,
+    /// `book-cut`: the book is kept this long past the last moment of a stick, ms (H-593: 65000)
+    #[arg(long, default_value_t = fresh::AFTER)]
+    after: i64,
+    /// H-592: the other markets' minutes (Binance spot, OKX swaps)
+    #[arg(long, default_value = "/dev/shm/tk1125-tardis-x")]
+    spot: PathBuf,
+    /// H-592: coin, market, symbol
+    #[arg(long, default_value = "/data/tk1125/tardis/pairs.tsv")]
+    pairs: PathBuf,
+    /// H-593: the directory of the best quotes (`.q`) kept beside the longer books
+    #[arg(long)]
+    best: Option<PathBuf>,
     #[arg(long)]
     out: PathBuf,
     #[arg(long, default_value_t = 4)]
@@ -144,11 +166,11 @@ pub fn run(a: &Args) -> Result<()> {
         Stage::CutTrades => cut::trades(&ten(a)?, coin()?, day()?, &a.out, stdin()),
         Stage::BookCut => fresh::cut(
             &ten(a)?,
-            coin()?,
-            a.day.context("--day")?,
+            (coin()?, a.day.context("--day")?),
             a.ticks.as_deref(),
             &a.quotes,
             &a.out,
+            a.after,
             stdin(),
         ),
         Stage::FreshMarks => fresh::run_marks(
@@ -205,6 +227,38 @@ pub fn run(a: &Args) -> Result<()> {
         Stage::DepthRead => {
             depth::run_read(&a.out, &a.runs, &a.orders, a.ticks.as_deref(), a.threads)
         }
+        Stage::SpotMarks => spot::run_marks(
+            &data::sticks_in(&a.sticks, fresh::day_in)?,
+            &spot::Inputs {
+                dir: &a.spot,
+                pairs: &a.pairs,
+                trades: &a.quotes,
+                ticks: a.ticks.as_deref(),
+                orders: &a.orders,
+                runs: &a.runs,
+            },
+            &a.out,
+            a.threads,
+        ),
+        Stage::SpotRead => spot::run_read(
+            &a.out.join("spot.tsv"),
+            &a.out.join("spot-lots.tsv"),
+            a.ticks.as_deref(),
+            &a.out,
+        ),
+        Stage::EnterBlind | Stage::EnterRead => enter::run(
+            &data::sticks_in(&a.sticks, fresh::day_in)?,
+            &enter::Inputs {
+                marks: a.marks.as_deref().context("--marks")?,
+                book: a.book.as_deref().context("--book")?,
+                trades: &a.quotes,
+                quotes: a.best.as_deref().context("--best")?,
+                ticks: a.ticks.as_deref(),
+            },
+            &a.out,
+            a.threads,
+            a.stage == Stage::EnterRead,
+        ),
         Stage::CutRecording => cut::rec(
             &sticks,
             day()?,

@@ -25,7 +25,7 @@ pub const FIRST: i64 = 20_758;
 pub const LAST: i64 = 20_767;
 /// The book is kept from this before `t0` to this after the last moment, ms.
 const BEFORE: i64 = 5_000;
-const AFTER: i64 = 10_000;
+pub const AFTER: i64 = 10_000;
 /// A book older than this is no book, ms.
 const STALE: i64 = 2_000;
 
@@ -46,7 +46,7 @@ pub fn span(d: i64, ext: i64, stop: f64) -> (i64, i64) {
 }
 
 /// The sticks of one coin-day and their moments.
-fn moments_of(tape: &mut CoinTape, sticks: &[Stick]) -> Vec<(Stick, Vec<Moment>)> {
+pub(super) fn moments_of(tape: &mut CoinTape, sticks: &[Stick]) -> Vec<(Stick, Vec<Moment>)> {
     sticks
         .iter()
         .map(|s| {
@@ -56,15 +56,15 @@ fn moments_of(tape: &mut CoinTape, sticks: &[Stick]) -> Vec<(Stick, Vec<Moment>)
         .collect()
 }
 
-/// The windows of one coin-day (a stick with no moment needs none).
-pub fn windows(of: &[(Stick, Vec<Moment>)]) -> Vec<Window> {
+/// The windows of one coin-day (a stick with no moment needs none), kept `after` ms past its last moment.
+pub fn windows(of: &[(Stick, Vec<Moment>)], after: i64) -> Vec<Window> {
     let w = of
         .iter()
         .filter_map(|(s, m)| {
             let last = m.iter().map(|m| m.ts).max()?;
             Some(Window {
                 a: s.t0 - BEFORE,
-                b: last + AFTER,
+                b: last + after,
                 lo_ref: s.ref_p,
                 hi_ref: s.ref_p,
             })
@@ -76,11 +76,11 @@ pub fn windows(of: &[(Stick, Vec<Moment>)]) -> Vec<Window> {
 /// Rebuild one coin-day's book from the CSV on stdin; `quotes` = the cut of the same day's best quotes, for the gate.
 pub fn cut(
     sticks: &[Stick],
-    coin: &str,
-    day: i64,
+    (coin, day): (&str, i64),
     ticks: Option<&Path>,
     quotes: &Path,
     out: &Path,
+    after: i64,
     input: impl std::io::BufRead,
 ) -> Result<()> {
     anyhow::ensure!(day_in(day), "day {day} is not one of 1 .. 10 November");
@@ -92,7 +92,7 @@ pub fn cut(
         .collect();
     let ticks = ticks.map_or_else(|| ROOT.into(), Path::to_path_buf);
     let mut tape = CoinTape::new(&ticks, coin);
-    let windows = windows(&moments_of(&mut tape, &mine));
+    let windows = windows(&moments_of(&mut tape, &mine), after);
     let date = data::date_of(day)?;
     let q = data::read_quotes(&quotes.join(format!("{coin}-{date}.q")))?;
     let file = std::fs::File::create(out.join(format!("{coin}-{date}.bk")))?;
@@ -162,7 +162,7 @@ pub fn sweep(recs: &[Rec], queries: &[Query], tokyo: bool) -> Vec<Option<Seen>> 
 }
 
 /// The arrival in Tokyo of the print that called the moment (`marks::in_tokyo`'s definition), µs.
-fn arrival(arrivals: &[Arrival], d: i64, ts: i64, p: Option<i64>) -> Option<i64> {
+pub(super) fn arrival(arrivals: &[Arrival], d: i64, ts: i64, p: Option<i64>) -> Option<i64> {
     let ms = arrivals
         .iter()
         .skip(arrivals.partition_point(|a| a.t < ts))
