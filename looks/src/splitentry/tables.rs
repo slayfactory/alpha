@@ -36,7 +36,7 @@ enum Pick {
 }
 
 impl Pick {
-    fn of<'a>(self, l: &'a Lot) -> Option<&'a Res> {
+    fn of(self, l: &Lot) -> Option<&Res> {
         let i = match self {
             Pick::All(i) => i,
             Pick::Low(i) if l.low() => i,
