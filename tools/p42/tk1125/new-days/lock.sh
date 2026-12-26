@@ -22,7 +22,7 @@ newdays_lock() {
   [[ $from < $to ]] || { echo "REFUSED: $from is not before $to" >&2; return 1; }
   if [[ ! $from < $SEEN_FROM && ! $to > $SEEN_TO ]]; then return 0; fi
   case "$from $to" in
-    "2026-02-01 2026-07-31" | "2026-12-19 2027-04-05") ;;
+    "2026-02-01 2026-07-31" | "2026-12-26 2027-04-05") ;;
     *) echo "REFUSED: $from .. $to is not a stretch of § 1" >&2; return 1 ;;
   esac
   text=$(open_text || true)

@@ -2,34 +2,34 @@
 
 Owner words: «пока не надо делать форвард на другие месяцы. я еще почти не видел сделки мне надо провалидировать вообще то что у нас есть» · «у нас все быстро делается?» · «брат у нас конвенция скорости. все долэно быть на раст за исключением мелких скриптов который не влияют ни на что».
 
-The rule, the words and the borders are `new-days-freeze.md`; nothing in them is changed here. No day after 18 December and no day of February - July was read: archive and store FILE NAMES only.
+The rule, the words and the borders are `new-days-freeze.md` (its § 2a, the two struck rows of § 4 and stretch (b) from 26 December are of 26.12, before any new day is opened). By this work no day after 18 December and no day of February - July was read: archive and store FILE NAMES only. 19 - 25 December were opened on 26.12 by the owner's word «по вчера догрузи сделки глянем статку» (В-380), in another task.
 
 ## The command
 
 `bash tools/p42/tk1125/new-days/run.sh <from> <to>` (from the repository, any branch).
 
-1. The lock on dates (`lock.sh`): inside 1 October - 18 December it passes; any other date is refused unless `kb/task/TK-1125/new-days-open.md` on origin/master holds the owner's words («…») and the same two dates. Shown by `lock_test.sh`.
-2. Outside the seen days the gate of § 2 runs first (the same chain on the seen days); not 1 000.70 $ / 406 / 52.4 $ = stop.
-3. The chain and the counts of § 5, no $ joined; a count that stops leaves the days unread. The counts are committed and pushed.
-4. The words of § 3 in their order, the full set, the rows of § 4. Tables -> `kb/task/TK-1125/new-days-run/<from>_<to>/`.
+1. The lock on dates (`lock.sh`, shown by `lock_test.sh`): inside 1 October - 18 December it passes. Outside, only the two whole stretches of § 1 (`2026-02-01 2026-07-31`, `2026-12-26 2027-04-05`), and only when `kb/task/TK-1125/new-days-open.md` on origin/master holds the exact line `OPEN <from> <to>`. `srv.sh` and the reader refuse other days by themselves (`open.ok`, `--opened`).
+2. Outside the seen days the gate of § 2 runs first (the same chain on the seen days); not 1 000.70 $ / 406 / 52.4 $ = stop. Books there are the warm ones only.
+3. The chain and the counts of § 5, no $ joined; a count that stops, a NaN or a missing file leaves the days unread. The counts and the coin list are committed and pushed. Until then nobody opens `walk.summary`, `fills.tsv` or `walk.tsv` of a new range: they hold $.
+4. The words of § 3 in their order, once (a second run refuses), pushed at once; then the full set and the rows of § 4. Tables -> `kb/task/TK-1125/new-days-run/<from>_<to>/` (warm books on the seen days: `-warm`).
 
-Server side: `srv.sh` under `systemd-run`, `MemoryMax=20G`, the engine lock for the context lists and the engine pass. Once before the first run: `BIN_NAME=alpha-wickentry bash tools/p42/build-srv.sh /data/tk1125/newdays/alpha-wickentry`.
+`BOOK=warm` runs the seen days the new days' way. Server side: `srv.sh` under `systemd-run`, `MemoryMax=20G`, the engine lock for the context lists and the engine pass. Once before the first run: `BIN_NAME=alpha-wickentry bash tools/p42/build-srv.sh /data/tk1125/newdays/alpha-wickentry`. The frozen engine and walk make the lots; this binary makes the warm books, the counts, the words and the mended walks.
 
 ## Inventory: § 2, § 3, § 5
 
 | what | command that makes it | state before this task |
 |---|---|---|
-| coin lists, contexts, days | `alpha-wickentry blow-list` (frozen engine) | exists, any dates |
+| coin lists, contexts, days | `alpha-wickentry blow-list` (frozen engine) | exists, any dates; the coin list was a file of November 2026 → now made from the archive's names for the range (`list/symbols.txt`) |
 | price step of the day before | `thin-window/ctx_db.py` | seen blocks built in; `new-days/ctx_db.py` takes any |
 | § 2 rule, engine pass | `retune run --stage dump-site`, engine `1ac79503` | exists, any dates; `thin-window/run.sh` had the dates built in |
-| § 2 walk through the vendor's book | `book walk`, binary `4716ddab` | exists, any dates |
+| § 2 walk through the vendor's book | `book walk`, binary `4716ddab` | exists, any dates; books before 15 September 2026 have no snapshots → **missing** `book warm` (`src/wickentry/book/warm.rs`) |
 | § 2 deposit, fine step, full set | `book flight --all-days` (`flight-run-db/all-deposit.tsv`) | **seen days only**: 1 Oct / 18 Dec / oct-nov-dec built into `flight.rs`, `all_coins.rs`, and it needs the list's run |
 | § 3 word 1 | the same reader, column `usd`, `lo`, `hi` | **missing** for other dates |
 | § 3 word 2 | `blow-money` / `open-int` readers hold the mark (deep = 100 000 $) | **missing**: `whoblow::LAST_OPEN_DAY` = 18 Dec, blocks of 79 days |
 | § 3 word 3 | `book meta calm` holds the mark (`blew`) | **missing**: days built in |
 | § 3 order and shut doors | none | **missing** |
 | § 5 (1) gate | `flight --all-days` on the seen days | exists |
-| § 5 (2) archive against store | none | **missing** → `coverage.sh` (file names) |
+| § 5 (2) archive against the days the engine read | none | **missing** → `coverage.sh` + `read_share.py` |
 | § 5 (3) blows raw against engine | `blowlist::Detector`, no command for it | **missing** → `--stage counts` |
 | § 5 (4) lots without a walked exit | `walk.summary` | exists |
 | § 5 (5) prints outside the vendor's bid / ask | none, and no seen share was stored | **missing** → `--stage counts` |
@@ -45,33 +45,53 @@ Not in the launcher:
 
 | row | what it needs |
 |---|---|
-| the lot held to 5 % of the $ in the book | a reader that resizes lots by the stored book; none takes dates |
 | «Список» | the list's tables do not exist outside the seen days: the row is shut (§ 4 «if its tables exist») |
-| wall on the fine step (H-537) | `beforewall/run.sh` exists; mark rows and `exchangeInfo` of each new day fetched, its paths and dates (`--first/--last`) wired |
 | size by the money behind the extreme (H-540) | a new reader (the seen one is hard-wired to the seen days) |
 | the mark's state before the order (H-571) | mark rows of the new days fetched, `mark-gate` reader wired to dates |
 | against the mark's wave, and with the stop of 2 pushes (H-549, O1) | mark rows fetched, its own walk; `mark-fade-trade.sh` wired to dates |
 | the stick's end at a mark row (H-561) | `stick-end-turned/verifier-v*.rs` are one-off sources: a reader with dates |
 | the fast stick that still stands (H-568) | `fast-stick-critic/fast.rs` likewise |
 | a take of 2.5 % on live's clock (H-581) | `alpha-look exit-ahead` over raw-trade cuts of every order: days and paths wired, raw files fetched |
-| the order's life, the share of fills in the last third by both tips; the $ without live's largest fall | a reader over the orders (`life-flight.md`), dates wired |
+| the order's life, the share of fills in the last third by both tips; the $ without live's largest fall (§ 4 says what it is) | a reader over the orders (`life-flight.md`), dates wired |
 
-## Holes and contradictions found (the frozen page is not changed)
+Struck in § 4 for stretch (a): the lot held to 5 % of the $ (no depth and no seen number written) and the wall H-537 (it asks for that day's `exchangeInfo`, none that old is held).
+
+## Holes and contradictions found (answered in § 2a of the frozen page)
 
 1. § 2 «a contract without a day before is out that day» against the gate's own run: the step of 1 October (and of a coin's first day) is that day's own (`thin-window.md`, `ctx_db.py`). The launcher does what the gate did; on a new range the first day's step is its own.
 2. § 3 does not say which lots words 2 and 3 are read on. The seen numbers (0.55 and 0.41 R, the critic's `critic-recheck/n1.py`) are of every fine-step lot, before the deposit; the launcher reads them so. Word 1 is the deposit's.
 3. § 5 (5) names no sample and no seen share. The launcher's: at 1 s before every blow that filled, the last print of the second before against the book's best bid and ask; the seen share is the rehearsal's (`seen-outside.txt`). 36.66 % of prints outside the bid / ask on the seen days means the stop fires only above 73.3 %: the check is weak.
 4. § 5 (3) «the blows of the engine»: every order row of cell 1504, filled or not, one a coin, side and print.
-5. § 5 (2) is counted against the archive; the engine's coin list `symbols-crypto.txt` is of November 2026. A contract listed later stands in `missing.tsv` only if the store lacks its files; if the store has them and the list does not, it is silently out. Refresh the list before stretch (b).
+5. The engine's coin list `symbols-crypto.txt` is of November 2026: it lacks 44 contracts of February - July that died (TON, IP, DENT, COS, LRC among them), 3 190 contract-days; counted against it § 5 (2) reads 96.7 % and stops. Now the list is made from the archive's file names for the range, the dead ones included, with their rows in the listing table; § 5 (2) counts against the days the engine really read. On the seen days: 526 names, 41 075 contract-days, read share 1.00000, gate unmoved.
 6. § 4 «size by the money behind» and others are «read once, as written» and have no command: a yes on a stretch does not give them without new code.
 7. § 2's gate of 1 000.70 $ charges a lot without a walked exit by the worst quarter of model-minus-walk over cell 1504 AND the list's cell 504 (`book flight` pooled every lot of its two runs). Cell 504 needs the list, which exists on the seen days only. So the launcher pools the stored 504 lots on the seen range, and on any other days charges from cell 1504 alone: on the seen days that reads 1 000.45 $ (-0.25 $; `short-of-extreme.md` met the same).
 8. «Filled up to 1 s from the first print»: the clock starts at the print the engine sees the 5 % move at (`t_blow`), as the order's life does; not at the blow's first moving print (that reading gives +0.25 instead of +0.48).
 
 ## Rehearsal on the 79 seen days (measured)
 
-`run.sh 2026-10-01 2026-12-18`, one command, commit 025ffc9a4; tables in `new-days-run/2026-10-01_2026-12-18/`. Counts of § 5: coverage 1.00000; blows raw 3 641 against 3 639 (0.055 %); lots without a walked exit 1.003 %; lots without a book 0.871 %; prints outside bid / ask 0.36660. All pass.
+`run.sh 2026-10-01 2026-12-18`, one command, commit d144809eb; tables in `new-days-run/2026-10-01_2026-12-18/` and `-warm/`. Counts of § 5: read share 1.00000; blows raw 3 641 against 3 639 (0.055 %); lots without a walked exit 1.003 %; lots without a book 0.871 %; prints outside bid / ask 0.36660 (warm 0.37508, stop at 0.7332). All pass, both ways.
 
 **Gate of § 2: 1 000.7038 $, 406.25 trades, drawdown 52.41 $ - to the cent.**
+
+## The book without snapshots
+
+February - July has changes only. `book warm` fetches the hours from 90 minutes before each asked moment, builds the asked windows in one replay and keeps only them; raw hours stay in memory, none on a disk. Bars named before the run: word 1 within 20 $, words 2 / 3 within 0.05 R, under 5 of 100 lots change the side of 100 000 $, the shares of § 5 pass. All met, so no longer warm-up was tried.
+
+| the seen days | usual books | warm books |
+|---|---|---|
+| word 1, $ (band) | 1 000.70 (615 .. 1 444) | 1 002.02 (617 .. 1 445) |
+| word 2, R (band); lots in / out | +0.545 (0.28 .. 0.79); 199 / 210 | +0.575 (0.33 .. 0.80); 197 / 212 |
+| word 3, R (band) | +0.407 (0.07 .. 0.78) | +0.405 (0.07 .. 0.78) |
+| live at the mended price, $ | 1 009.34 | 1 010.66 |
+| 2 ms / P13 / order's life 1 s, $ | 1 519.36 / 998.97 / 936.62 | 1 531.37 / 1 000.29 / 937.93 |
+| one clock (3404), $ | 954.39 | 955.71 |
+| lots without a walked exit | 1.003 % | 1.003 % |
+
+Lot by lot, usual against warm (`warm-diff`): exit price apart, half / 90 / 99 of 100 / worst: 0 / 0 / 0.49 / 152 bps (fine step 0 / 0 / 1.0 / 25.7). $ of a lot apart, within 2 %: half 0, 90 of 100 0, 99 of 100 0.45 %, worst 98 % (fine step: 99 of 100 84 %). Lots that change the side of 100 000 $: 0.15 of 100 (fine 0.49). No lot lost its book.
+
+Against the vendor's full books (Tardis, from a snapshot), 1 - 10 November, 495 lots walked all three ways: exit price apart from the full book, half / 90 / 99 / worst: 0 / 0 / 2.2 / 4.4 bps for both ways; the side of 100 000 $ the same as the full book's on every lot for both; $ a grid 219.59 usual, 219.59 warm, 219.64 full. Neither is nearer: both equal the full book to that. Ten days of 54 coin-days: not a proof for every month.
+
+## Against the pages
 
 Fine step unless said. «Page» = the number its own page holds.
 
@@ -97,14 +117,13 @@ No stored number was found on a page for: the blocks of 13 days, without the bes
 
 ## What a yes costs
 
-Measured on the 79 days (second rehearsal, books already fetched), s: coverage 151, lists 101, engine 218 (four grids, four cells), walk 60, books 2, counts 84, read 26, mended 76, one clock 97 = 815 s (14 min). First fetch: walk 217 s, books 162 s for 700 coin-hours. Engine: 53 - 58 s a grid for 4 cells against the base 85 s for 12.
+Measured on the 79 days, s. Usual books (scratch emptied first): coverage 151, lists 107, engine 220 (four grids, four cells), walk 201, books 3, counts 87, read 25, mended 77, one clock 97 (16 min). Warm books (first build): coverage 289, lists 103, engine 222, warm books 420 (1 106 coin-hours, 2 450 raw hours, 32 GB down, 133 MB kept), walk 51, counts 94, read 26, mended 72, one clock 90 (23 min). Peak memory of the warm build 7.4 GB.
 
-| | 181 days, Feb - Jul (model) | 108 days, 19 Dec - 5 Apr (model) |
+| | 181 days, Feb - Jul (model) | 101 days, 26 Dec - 5 Apr (model) |
 |---|---|---|
-| wall, gate on the seen days included | about 1 h | about 40 min, after the store is extended |
-| books to fetch (stored; downloaded) | about 17 GB; 41 GB | about 10 GB; 25 GB |
-| contract-days missing in the tick store, by file name | 0 of 96 277 (measured) | 19 - 25 Dec: 3 605 of 3 605 (measured); later days do not exist yet |
+| wall, gate on the seen days included | about 1 h | about 45 min, after the store is extended |
+| download (streamed, nothing raw on a disk) | about 74 GB | about 41 GB |
+| books kept on `/data` | about 0.3 GB | about 0.2 GB |
+| contract-days missing in the tick store, by file name | 0 of 96 277 (measured), 3 190 of them of 44 dead contracts | those days do not exist yet |
 
-The 79 days asked for 1 099 coin-hours of books (6.9 MB stored each); the models scale by days and assume none of the new hours is in the book store. `/` has about 7 GB free and `/dev/shm` 1.9 GB (shared, 95 % full): neither holds 10 - 17 GB, so the run needs `SCRATCH=` on the Storage Box mount (`/box`, not tried with the book readers). Stretch (b) also needs the tick store filled from the archive (not part of this command) and a fresh `symbols-crypto.txt`, and cannot start before 6 April 2027.
-
-The rehearsal left its scratch `/dev/shm/tk1125-newdays` (2.4 GB of fetched books) in place.
+The models scale the measured warm run by days and assume none of the new hours is in the book store. `/` had 6.2 GB free. `/box` makes no links (the overlay of the usual way fails there); the warm way needs none. Stretch (b) also needs the tick store filled from the archive (not part of this command) and cannot start before 6 April 2027.

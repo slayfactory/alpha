@@ -1,0 +1,36 @@
+row	set	value	lo	hi	lots_a_grid_in	lots_a_grid_rest
+$ on one deposit, blocks of 13 days	fine	1002.0207	475.6372	1522.9980	406.2500	-
+$ at the model's price (the same lots)	fine	1296.5876	905.2856	1741.7793	406.2500	-
+$ at the worst of the three prices (the same lots)	fine	802.9593	424.8238	1230.0111	406.2500	-
+$ without BTWUSDT	fine	803.3872	454.4677	1209.4970	369.7500	-
+R, $ taken by the blow 413 000 and more less the rest	fine	0.5090	0.1673	0.8125	206.7500	206.2500
+R, 100 000 $ in the book less the rest	fine	0.5745	0.3300	0.7974	197.0000	212.2500
+R, 50 000 $ in the book less the rest	fine	0.4840	0.1083	0.7869	291.5000	117.7500
+R, 200 000 $ in the book less the rest	fine	0.5304	0.1856	0.8761	93.7500	315.5000
+R, first less repeated, rises alone	fine	0.5423	-0.0106	1.0301	171.2500	81.7500
+R, first less repeated	fine	0.4048	0.0697	0.7789	266.0000	147.0000
+R, the day before over 850 M$ less the rest	fine	-0.9177	-1.7631	-0.2705	27.0000	386.0000
+R, the day before under 70 M$ less the rest	fine	0.2174	-0.2059	0.6459	105.5000	307.5000
+$ with the day before over 850 M$	fine	-46.5383	-134.1233	41.3198	27.0000	-
+$ with the day before under 70 M$	fine	331.6892	145.6737	563.8161	101.7500	-
+$ with the day before 70 - 850 M$	fine	707.7397	399.9536	1065.2979	277.5000	-
+$ without the lots over 850 M$	fine	1033.7200	649.1281	1474.9133	377.2500	-
+R, filled up to 1 s from the first print less later, before the deposit	fine	0.4903	0.1908	0.8055	290.0000	123.0000
+$ on one deposit, blocks of 13 days	every	1331.4981	403.8685	2136.6878	1142.0000	-
+$ at the model's price (the same lots)	every	2003.7113	1381.1233	2636.6274	1142.0000	-
+$ at the worst of the three prices (the same lots)	every	801.8119	218.1319	1446.1486	1142.0000	-
+$ without BTWUSDT	every	1099.2696	546.3144	1677.4186	1105.5000	-
+R, $ taken by the blow 413 000 and more less the rest	every	0.4189	0.1830	0.6720	364.5000	956.2500
+R, 100 000 $ in the book less the rest	every	0.4481	0.2473	0.6698	348.2500	961.0000
+R, 50 000 $ in the book less the rest	every	0.3058	0.1319	0.5304	629.0000	680.2500
+R, 200 000 $ in the book less the rest	every	0.6129	0.3780	0.8579	138.7500	1170.5000
+R, first less repeated, rises alone	every	0.0784	-0.1961	0.3815	371.2500	286.5000
+R, first less repeated	every	0.0837	-0.1312	0.2516	762.5000	558.2500
+R, the day before over 850 M$ less the rest	every	-0.2790	-0.8597	0.1943	50.0000	1270.7500
+R, the day before under 70 M$ less the rest	every	-0.1576	-0.3641	0.0332	792.2500	528.5000
+$ with the day before over 850 M$	every	-12.6701	-104.6743	75.5448	50.0000	-
+$ with the day before under 70 M$	every	511.8283	95.1595	974.6408	622.5000	-
+$ with the day before 70 - 850 M$	every	795.7658	380.9950	1271.1661	475.5000	-
+$ without the lots over 850 M$	every	1340.1227	792.9249	1910.9432	1091.7500	-
+R, filled up to 1 s from the first print less later, before the deposit	every	0.3531	0.1347	0.5209	851.5000	469.2500
+R, filled up to 1 s from the first print less later, before the deposit	off the fine step	0.2534	-0.0482	0.4619	561.5000	346.2500
