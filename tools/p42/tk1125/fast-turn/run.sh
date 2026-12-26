@@ -9,4 +9,4 @@ case ${1:?new|seen} in
   seen) A="--dir $P/2026-10-01_2026-12-18-warm --from 2026-10-01 --to 2026-12-18 --store $R/2026-10-01_2026-12-18-warm/warm-store --gate 954.357 406.25 52.408 --charge-run $L/run/p0 $L/run/p500 $L/run/p250 $L/run/p750 --charge-walk $L/walk.tsv --charge-cell 504" ;;
   *) echo "new | seen"; exit 2 ;;
 esac
-ssh "${SSH_ID[@]}" root@5.231.25.224 "systemd-run --unit=tk1125-fastturn-$1 --collect -p MemoryMax=3G -p CPUQuota=150% -p EnvironmentFile=/root/.chft.env bash -c '/usr/bin/time -v $D/alpha-look fast-turn $A --tape /data/p42-tk599/tick-store --threads 2 --out $D/$1 > $D/$1.log 2>&1'"
+ssh "${SSH_ID[@]}" root@5.231.25.224 "systemd-run --unit=tk1125-fastturn-$1 --collect -p MemoryMax=3G -p CPUQuota=150% -p EnvironmentFile=/root/.chft.env bash -c '$D/alpha-look fast-turn $A --tape /data/p42-tk599/tick-store --threads 2 --out $D/$1 > $D/$1.log 2>&1'"

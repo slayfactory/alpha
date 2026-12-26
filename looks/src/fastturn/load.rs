@@ -272,6 +272,10 @@ fn tape_marks(
     for (i, l) in lots.iter().enumerate() {
         by.entry(l.coin.as_str()).or_default().push(i);
     }
+    // forward in time: the tape drops the days behind the one it reads, so it holds a few of them, not the range
+    for list in by.values_mut() {
+        list.sort_by_key(|&i| of.get(i).map_or(0, |o| o.0));
+    }
     let coins: Vec<_> = by.into_iter().collect();
     let threads = threads.max(1);
     let parts = std::thread::scope(|scope| {
