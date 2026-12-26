@@ -42,6 +42,10 @@ const BLOWS_APART: f64 = 0.01;
 const NO_WALK_STOP: f64 = 0.15;
 const NO_BOOK_SWITCH: f64 = 0.15;
 const KIND_FLOOR: f64 = 100.0;
+/// § 4, the volume ceiling: the day before's turnover, $; and the fills soon after the first moving print.
+const VOL_HIGH: f64 = 850e6;
+const VOL_LOW: f64 = 70e6;
+const EARLY_MS: i64 = 1_000;
 /// The blow of the live cell: 5 % within 1 s.
 const BLOW: f64 = 0.05;
 const BLOW_WIN: &[i64] = &[1_000];
@@ -100,6 +104,8 @@ type BlowKey = (String, i8, i64);
 #[derive(Clone, Copy, Debug, Default)]
 struct Mark {
     repeated: bool,
+    /// the first moving print of the blow, ms (`money`'s `t_first`)
+    first_print: i64,
     /// $ within 2 % on the eaten side; NaN = no book before the blow
     near: f64,
     /// $ taken by the blow's own side
@@ -166,10 +172,12 @@ fn coin_marks(
                 (at >= asked - BOOK_LAG_MS)
                     .then_some(p < b.bid * (1.0 - 1e-9) || p > b.ask * (1.0 + 1e-9))
             });
+            let m = money(&tp, sd, t0, i64_from_f64((ext * 1e8).round()));
             let mark = Mark {
+                first_print: m.t_first,
                 repeated: blew(&s.t, &s.pe8, t0 - REPEAT_FROM_MS, t0 - REPEAT_TO_MS, MOVE_4),
                 near: e.near_usd,
-                taken: money(&tp, sd, t0, i64_from_f64((ext * 1e8).round())).own_usd,
+                taken: m.own_usd,
                 outside,
             };
             (k.clone(), mark)
@@ -651,6 +659,56 @@ fn rows(span: &Span, every: &[&Item], fine: &[&Item]) -> String {
             &|x| x.lot.sd < 0,
         );
         split("R, first less repeated", &|x| !x.mark.repeated, &|_| true);
+        split(
+            "R, the day before over 850 M$ less the rest",
+            &|x| x.lot.vol.is_some_and(|v| v >= VOL_HIGH),
+            &|_| true,
+        );
+        split(
+            "R, the day before under 70 M$ less the rest",
+            &|x| x.lot.vol.is_some_and(|v| v < VOL_LOW),
+            &|_| true,
+        );
+        for (name, keep) in [
+            (
+                "$ with the day before over 850 M$",
+                (&|v: f64| v >= VOL_HIGH) as &dyn Fn(f64) -> bool,
+            ),
+            ("$ with the day before under 70 M$", &|v| v < VOL_LOW),
+            ("$ without the lots over 850 M$", &|v| v < VOL_HIGH),
+        ] {
+            let v: Vec<&Item> = lots
+                .iter()
+                .filter(|x| x.lot.vol.is_some_and(keep))
+                .copied()
+                .collect();
+            let book = deposit(&v);
+            let blocks = span.blocks(book.iter().copied(), 3, |x| x.lot.usd() / GRIDS);
+            let (lo, hi) = span.band(&blocks);
+            let _ = writeln!(
+                out,
+                "{name}\t{set}\t{}\t{}\t{}\t{}\t-",
+                num(blocks.iter().sum()),
+                num(lo),
+                num(hi),
+                num(float(book.len()) / GRIDS)
+            );
+        }
+        // § 4 «read first»: every lot before the deposit
+        let early =
+            |x: &Item| x.mark.first_print > 0 && x.lot.t_in - x.mark.first_print <= EARLY_MS;
+        let a: Vec<&Item> = lots.iter().filter(|x| early(x)).copied().collect();
+        let b: Vec<&Item> = lots.iter().filter(|x| !early(x)).copied().collect();
+        let (d, lo, hi) = span.diff(&a, &b);
+        let _ = writeln!(
+            out,
+            "R, filled up to 1 s from the first print less later, before the deposit\t{set}\t{}\t{}\t{}\t{}\t{}",
+            num(d),
+            num(lo),
+            num(hi),
+            num(float(a.len()) / GRIDS),
+            num(float(b.len()) / GRIDS)
+        );
     }
     out
 }
