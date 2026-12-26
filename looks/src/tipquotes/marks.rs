@@ -483,7 +483,7 @@ pub fn read_rows(path: &Path) -> Result<Vec<Row>> {
     let at = tsv::places(
         &head,
         [
-            "day", "coin", "d", "kind", "t0", "ts", "ref", "ext", "way", "step",
+            "day", "coin", "d", "kind", "ts", "ref", "ext", "way", "step",
         ],
     )?;
     let first = tsv::places(&head, ["both"])?[0];
@@ -493,7 +493,7 @@ pub fn read_rows(path: &Path) -> Result<Vec<Row>> {
         if line.is_empty() {
             continue;
         }
-        let [day, coin, d, kind, t0, ts, ref_p, ext, way, step] = tsv::fields(&line, &at)?;
+        let [day, coin, d, kind, ts, ref_p, ext, way, step] = tsv::fields(&line, &at)?;
         out.push(Row {
             day: day.parse()?,
             coin: coin.to_string(),

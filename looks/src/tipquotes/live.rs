@@ -206,23 +206,25 @@ pub fn run(
                 s.coin == o.coin && s.d == o.d && s.t0 <= o.t_send && o.t_send <= s.t0 + data::WING
             })
             .max_by_key(|s| s.t0);
-        if !files.contains_key(&(o.coin.clone(), day)) {
-            let date = data::date_of(day)?;
-            let qp = quotes.join(format!("{}-{date}.q", o.coin));
-            let ap = quotes.join(format!("{}-{date}.tr", o.coin));
-            let q = if qp.exists() {
-                data::read_quotes(&qp)?
-            } else {
-                Vec::new()
-            };
-            let a = if ap.exists() {
-                data::read_arrivals(&ap)?
-            } else {
-                Vec::new()
-            };
-            files.insert((o.coin.clone(), day), (q, a));
-        }
-        let (q, arrivals) = files.get(&(o.coin.clone(), day)).context("just read")?;
+        let (q, arrivals) = match files.entry((o.coin.clone(), day)) {
+            std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
+            std::collections::hash_map::Entry::Vacant(e) => {
+                let date = data::date_of(day)?;
+                let qp = quotes.join(format!("{}-{date}.q", o.coin));
+                let ap = quotes.join(format!("{}-{date}.tr", o.coin));
+                let q = if qp.exists() {
+                    data::read_quotes(&qp)?
+                } else {
+                    Vec::new()
+                };
+                let a = if ap.exists() {
+                    data::read_arrivals(&ap)?
+                } else {
+                    Vec::new()
+                };
+                e.insert((q, a))
+            }
+        };
         let tape = tapes
             .entry(o.coin.clone())
             .or_insert_with(|| CoinTape::new(&ticks, &o.coin));
