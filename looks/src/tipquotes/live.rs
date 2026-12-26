@@ -77,6 +77,8 @@ struct Got {
     fly: bool,
     r: f64,
     filled: bool,
+    /// ms from the last print at our price to the send
+    age: Option<i64>,
 }
 
 fn level(o: &Order) -> f64 {
@@ -110,6 +112,7 @@ fn one(o: &Order, s: Option<&Stick>, prints: &[Print], q: &[Quote], arrivals: &[
         g.dead100 = dead.is_some_and(|d| d <= 100);
         g.dead1s = dead.is_some();
     }
+    g.age = flight::age(prints, o.d, o.price, o.t_send);
     let Some(s) = s else { return g };
     g.matched = true;
     g.fly = fill.is_some() && flight::outcome(prints, o.d, s.ref_p, o.price, o.t_send).fly;
@@ -324,6 +327,37 @@ pub fn run(
             )?;
         }
     }
+    // is the 4 ms older mark only the age of the extreme?
+    writeln!(md, "\n## Filled lots by `both` 4 ms older and the age of the extreme at the send (four grids, lots; 9 Dec included)\n\n| `both` 4 ms older | extreme | lots | stopped <= 1 s | in flight | R |\n|---|---|---|---|---|---|")?;
+    for (low, low_name) in [(true, "under the border"), (false, "at or over")] {
+        for (young, young_name) in [(true, "<= 4 ms old"), (false, "older")] {
+            let lots: Vec<&Got> = got
+                .iter()
+                .filter(|g| {
+                    g.filled
+                        && g.older.is_some_and(|m| (m.both < flight::RULE_BOTH) == low)
+                        && g.age.is_some_and(|a| (a <= 4) == young)
+                })
+                .collect();
+            writeln!(
+                md,
+                "| {low_name} | {young_name} | {} | {} | {} | {:+.1} |",
+                lots.len(),
+                lots.iter().filter(|g| g.dead1s).count(),
+                lots.iter().filter(|g| g.fly).count(),
+                lots.iter().map(|g| g.r).sum::<f64>()
+            )?;
+        }
+    }
+    let mut events: Vec<(&str, i64)> = all
+        .iter()
+        .zip(&got)
+        .filter(|(_, g)| g.dead1s)
+        .map(|(o, _)| (o.coin.as_str(), o.t_send / 10_000))
+        .collect();
+    events.sort_unstable();
+    events.dedup();
+    writeln!(md, "\nLots stopped within 1 s: {} over four grids, from {} different coin-moments (10 s apart).", got.iter().filter(|g| g.dead1s).count(), events.len())?;
     std::fs::write(out.join("live.md"), md)?;
     Ok(())
 }

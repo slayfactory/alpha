@@ -6,6 +6,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use alpha::wickentry::tape::ROOT;
+use alpha::wickwalk::num::f64_from_i64;
 use alpha::wickwalk::tape::{extend_last_day_to_month, CoinTape};
 use anyhow::{ensure, Result};
 
@@ -48,6 +49,16 @@ pub fn outcome(prints: &[Print], d: i64, ref_p: i64, ext: i64, ts: i64) -> Outco
     }
 }
 
+/// How long before the send the price last stood at our price or beyond, ms: the control of the 4 ms older clock.
+pub fn age(prints: &[Print], d: i64, ext: i64, ts: i64) -> Option<i64> {
+    prints
+        .iter()
+        .take_while(|x| x.t <= ts)
+        .filter(|x| d * (x.p - ext) >= 0)
+        .last()
+        .map(|x| ts - x.t)
+}
+
 /// The strata of one row: all, our side, the price step, the way at the send, the day.
 fn strata(r: &Row) -> Result<[String; 5]> {
     Ok([
@@ -69,8 +80,9 @@ fn strata(r: &Row) -> Result<[String; 5]> {
     ])
 }
 
-const TABLE_MARKS: [&str; 11] = [
-    "rule", "both", "bothT", "mid_back", "back", "spread", "usd", "last", "air", "way", "step",
+const TABLE_MARKS: [&str; 14] = [
+    "rule", "rule4", "both4", "age", "both", "bothT", "mid_back", "back", "spread", "usd", "last",
+    "air", "way", "step",
 ];
 
 fn line(t: &Thirds) -> String {
@@ -114,12 +126,14 @@ pub fn run(marks_tsv: &Path, ticks: Option<&Path>, out: &Path, check: bool) -> R
     ensure!(!rows.is_empty(), "no rows of these days");
     let mut tapes: HashMap<&str, CoinTape> = HashMap::new();
     let mut outs = Vec::with_capacity(rows.len());
+    let mut ages = Vec::with_capacity(rows.len());
     let mut dump = "day\tcoin\td\tkind\tts\tway\tstep\tboth\tbothT\tfilled\tfly\n".to_string();
     for r in &rows {
         let tape = tapes
             .entry(r.coin.as_str())
             .or_insert_with(|| CoinTape::new(&ticks, &r.coin));
-        let prints = data::tape(tape, r.ts, r.ts + data::WING + 1);
+        let prints = data::tape(tape, r.ts - data::WING, r.ts + data::WING + 1);
+        ages.push(age(&prints, r.d, r.ext, r.ts).map_or(f64::NAN, f64_from_i64));
         let o = outcome(&prints, r.d, r.ref_p, r.ext, r.ts);
         writeln!(
             dump,
@@ -145,16 +159,26 @@ pub fn run(marks_tsv: &Path, ticks: Option<&Path>, out: &Path, check: bool) -> R
     for kind in [3_u8, 2] {
         for mark in TABLE_MARKS {
             // `rule` is two parts, not three: left out (first) and kept
-            let (lo, hi) = if mark == "rule" {
+            let (lo, hi) = if mark == "rule" || mark == "rule4" {
                 (0.5, f64::MAX)
+            } else if mark == "age" {
+                // fixed: within the order's 4 ms, up to 50 ms, older
+                (4.0, 50.0)
             } else {
                 marks::borders(&all, kind, mark.strip_suffix('T').unwrap_or(mark))
             };
             // cells[(filled only, stratum)][coin-day]
             let mut cells: BTreeMap<(bool, String), BTreeMap<String, Cell>> = BTreeMap::new();
-            for (r, o) in rows.iter().zip(&outs).filter(|(r, _)| r.kind == kind) {
-                let v = if mark == "rule" {
-                    let both = r.value("both");
+            for ((r, o), &age_ms) in rows
+                .iter()
+                .zip(&outs)
+                .zip(&ages)
+                .filter(|((r, _), _)| r.kind == kind)
+            {
+                let v = if mark == "age" {
+                    age_ms
+                } else if mark == "rule" || mark == "rule4" {
+                    let both = r.value(if mark == "rule" { "both" } else { "both4" });
                     if both.is_finite() {
                         f64::from(u8::from(both >= RULE_BOTH))
                     } else {
@@ -184,7 +208,7 @@ pub fn run(marks_tsv: &Path, ticks: Option<&Path>, out: &Path, check: bool) -> R
                     }
                 }
             }
-            let worst = matches!(mark, "rule" | "both" | "bothT").then_some(0);
+            let worst = matches!(mark, "rule" | "rule4" | "both" | "bothT" | "both4").then_some(0);
             for ((filled_only, stratum), clusters) in &cells {
                 let t = stats::thirds(clusters, worst);
                 writeln!(

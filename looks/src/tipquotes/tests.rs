@@ -156,3 +156,14 @@ fn flight_is_the_quarter_that_comes_first() {
     let late = super::flight::outcome(&[print(16_000, 94_000_000)], d, ref_p, ext, 10_000);
     assert!(!late.filled && late.fly);
 }
+
+#[test]
+fn the_age_of_the_extreme_is_from_its_last_print() {
+    let tape = [
+        print(9_000, 96_000_000),
+        print(9_995, 96_000_000),
+        print(9_999, 97_000_000),
+    ];
+    assert_eq!(super::flight::age(&tape, -1, 96_000_000, 10_000), Some(5));
+    assert_eq!(super::flight::age(&tape, -1, 95_000_000, 10_000), None);
+}
