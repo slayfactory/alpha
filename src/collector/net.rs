@@ -17,6 +17,11 @@ use tungstenite::{HandshakeError, WebSocket};
 
 use super::exchange::{Entrance, Family};
 
+// TK-1125 (`probe`): the same kernel stamps for a line of its own.
+pub(super) use sys::enable_rx_timestamps;
+#[cfg(target_os = "linux")]
+pub(super) use sys::recv_stamped;
+
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 pub const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 
@@ -598,7 +603,7 @@ impl Write for Conn {
     }
 }
 
-fn tls_config() -> Result<Arc<rustls::ClientConfig>, String> {
+pub(super) fn tls_config() -> Result<Arc<rustls::ClientConfig>, String> {
     static CFG: OnceLock<Result<Arc<rustls::ClientConfig>, String>> = OnceLock::new();
     CFG.get_or_init(|| {
         let mut roots =

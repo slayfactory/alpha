@@ -6,6 +6,7 @@ use super::bench::{run as bench_run, BenchArgs};
 use super::compare::{run as compare_run, stamp_err, CompareArgs, StampErrArgs};
 use super::gzbench::{run as gzbench_run, GzBenchArgs};
 use super::ladder::{run as ladder_run, LadderArgs};
+use super::probe::{read as probe_read, run as probe_run, ProbeArgs, ReadArgs as ProbeReadArgs};
 use super::replay::{run as replay_run, ReplayArgs};
 use super::runner::{run, RunArgs};
 use super::synth::{run as synth_run, SynthArgs};
@@ -28,6 +29,10 @@ pub enum CollectCommand {
     Compare(CompareArgs),
     /// Ошибка метки приёма по книге локального источника (`tlsws_replay.py`): rx − время отправки, процентили.
     Stamperr(StampErrArgs),
+    /// TK-1125: the way of a public request to Binance futures and back, no orders (`kb/task/TK-1125/tokyo-probe.md`).
+    Probe(ProbeArgs),
+    /// TK-1125: the tables of `probe` - the way, the recorder's lateness, the clock.
+    ProbeRead(ProbeReadArgs),
 }
 
 pub fn dispatch(cmd: CollectCommand) -> anyhow::Result<()> {
@@ -37,6 +42,8 @@ pub fn dispatch(cmd: CollectCommand) -> anyhow::Result<()> {
         CollectCommand::Ladder(a) => ladder_run(&a),
         CollectCommand::Replay(a) => replay_run(&a),
         CollectCommand::Gzbench(a) => gzbench_run(&a),
+        CollectCommand::Probe(a) => probe_run(&a),
+        CollectCommand::ProbeRead(a) => probe_read(&a),
         CollectCommand::Stamperr(a) => {
             stamp_err(&a);
             Ok(())

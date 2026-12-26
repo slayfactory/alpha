@@ -51,6 +51,7 @@ pub mod path;
 pub mod pausecheck;
 pub mod pkttap;
 pub mod pool;
+pub mod probe;
 pub mod reactor;
 pub mod replay;
 pub mod ring;
