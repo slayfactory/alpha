@@ -1,12 +1,12 @@
 # TK-1125 / H-586, part B: nine more days of quotes, 2 - 10 November 2026
 
-**Result (measured, nine new days): a low mark says the price will go on through ours after the send (1.96 [1.64 .. 2.34] times as often within 1 s, bar met). It does not say our fill is bad: among the sends that fill, the low mark flies less (32 against 46 of 100, 0.70 [0.52 .. 0.96]; the first bar not met, the sign reversed). Skipping live's orders by it would give up +17 R of +31 R a grid.** Freeze: 61e2419f1, before any outcome.
+**Result (measured, nine new days): a low mark says the price will go on through ours after the send (1.96 [1.64 .. 2.34] times as often within 1 s, bar met). It does not say our fill is bad: the first bar is not met. That among the fills the low mark flies less (32 against 46 of 100, 0.70 [0.52 .. 0.96]) holds by Tokyo's clock at live's moments only, not by the other clocks or moments.** Freeze: 61e2419f1, before any outcome.
 
 Owner: «тардис … го» · «ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «только если пробуешь не упарывайся жестко. сначала мвп собирай» · «проверь еще с ебаным шагом цены монеты».
 
 ## Data (measured)
 
-Tardis raw messages of each coin-minute round a stick (`bookTicker`, `trade`, `depth@0ms`), kept 10 s before to 61 s after `t0`; 388 coin-days, 3 752 minute files, 0 missing, 0 unreadable. 2 014 sticks of `marks25.tsv`, all covered. LYNUSDT out. Code `looks/src/tipquotes/raw.rs`; `tip-quotes-nine/cover.tsv`, `gate.tsv`; srv `/dev/shm/tk1125-quotes/` (in memory). The raw minutes: Storage Box `tk1125-tardis-2026-11/`.
+Tardis raw messages of each coin-minute round a stick (`bookTicker`, `trade`, `depth@0ms`), kept 10 s before to 61 s after `t0`; 388 coin-days, 3 752 minute files, 0 missing, 0 unreadable. 2 014 sticks of `marks25.tsv`, all covered. LYNUSDT out. Code `looks/src/tipquotes/raw.rs`; `tip-quotes-nine/cover.tsv`, `gate.tsv`; The cut quotes are removed from srv; only the raw minutes are kept: Storage Box `tk1125-tardis-2026-11/`.
 
 **Gate (passes, as in `tip-quotes.md` § 1):** first print of a side in a ms against the quote stamped up to the ms before: 72 - 76 of 100 at the best on each of the nine days (the five days: 64 - 77); against the quote of the print's own ms 31 - 39.
 
@@ -54,7 +54,9 @@ Tokyo's clock; low = `both` < 0.244.
 - Reading 2 by day: above 1 on all nine (1.06 .. 3.14), the band above 1.0 on six.
 - Beside (not named): live's moments, within 1 s, 22.3 vs 6.4 (3.47 [2.36 .. 5.48]; refused out 4.66). Third-of-way moments in flight as first defined: would fill 1.14 [0.98 .. 1.32], all 1.22 [1.06 .. 1.41].
 - **Why the two point apart:** a low mark fills far more often (133 of 206 against 143 of 466), so a low send goes into flight more often per send (21 against 14 of 100), but less often per fill. Money is made and lost on fills.
-- **Live's stored orders** (a grid, 105 filled, 2 - 10 Nov; a description): the rule leaves out 24 filled lots that earn **+17.2 R** with 6 stops within 1 s (25 of 100) and keeps 81 lots, +13.4 R, 27.5 stops (34 of 100).
+- **The turned sign hangs on one clock and one kind of moment** (the verifier): by the exchange's clock 0.95 [0.65 .. 1.44], 4 ms older 0.96, at third-of-way moments 1.14 [0.99 .. 1.32]; refused orders out 0.69 [0.47 .. 0.98].
+- **Live's stored orders** (a grid, 105 filled; a description, resting on few coin-days): the rule leaves out 24 filled lots, +17.2 R, 6 stops within 1 s, and keeps 81, +13.4 R, 27.5 stops. By the own blow start and the engine's fill (the verifier): 25 lots, +16 R [+3 .. +29], 14 coin-days, without the best five +1 R; on the fine step 3 lots, +1 R of +5.
+- **These days' orders were not unseen:** H-587 (`return-speed.md`, prints alone) had read live's orders of 2 - 10 Nov 15 minutes before this freeze. The quotes and the moments of all sticks had not been read.
 - **The five days' «4 ms older» split is gone on quotes too:** stopped within 1 s 32 of 100 on both sides (76 of 240 and 58 of 180 lots, four grids), against 37 and 0 stops before. (The last two headings of `live.md` name five days by the code's fixed text; their rows are 2 - 10 Nov.)
 - Predictions: reading 1 guessed 1.0 - 1.4, it came below 1; reading 2 guessed 1.8 - 2.3, it came 1.96.
 

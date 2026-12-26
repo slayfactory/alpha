@@ -123,7 +123,11 @@ fn one(order: Order, blow: Option<Blow>, prints: &[Print], read: bool) -> Lot {
         .is_some_and(|x| order.d * (x.p - order.price) > 0);
     let (mut dead100, mut dead1s, mut fill, mut hold) = (false, false, None, Held::No);
     if read {
-        (fill, dead100, dead1s) = live::fill_and_dead(&order, prints);
+        // the run's own fill ms: a print of the arrival's ms is before the order in the engine
+        fill = order.filled.then_some(order.t_gone);
+        if let Some(tf) = fill {
+            (dead100, dead1s) = live::dead_after(&order, prints, tf);
+        }
         if let (Some(b), Some(m)) = (blow, mark[0]) {
             if m < RULE_BOTH && !refused {
                 hold = held(prints, order.d, b.t0, order.t_send, order.price);
@@ -554,7 +558,8 @@ fn waiting(out: &mut String, lots: &[Lot]) -> Result<()> {
                     None
                 }
             };
-            if l.fill.is_some_and(|f| stands.is_none_or(|s| f < s)) {
+            // a fill in the ms the held order arrives is before it
+            if l.fill.is_some_and(|f| stands.is_none_or(|s| f <= s)) {
                 lost.add(l);
             }
         }

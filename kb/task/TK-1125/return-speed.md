@@ -1,6 +1,8 @@
 # TK-1125 / H-587: how fresh the return is, prints alone, all stored days
 
-**Result: the bar is not met. A send with a low mark is stopped within 1 s more often, but only 1.24 times (35 of 100 filled against 28, band 1.04 - 1.51; bar 1.5), and the left-out lots earn +235 R of the +412 R of all (a grid). Skipping by this mark loses money.** The 3.60 [1.19 .. 9.82] of the five days did not hold. Freeze: b488e199b (mark, borders, bar, item 3b) and 204f16792 (blind counts), both before the reading.
+**Result: on the fine step, the one live trades, the mark shows nothing here (stopped within 1 s 0.98 [0.73 .. 1.47] times as often; not shown, which is not «no effect»: the five days had 3.20). Over all rows 1.22 [1.03 .. 1.48] (34 of 100 filled against 28; bar 1.5, not met), and that is the coarse step's, mostly its shorts. The left-out lots earn +235 R of +412 R a grid: skipping by this mark loses money on both steps.** Freeze: b488e199b (mark, borders, bar, item 3b) and 204f16792 (blind counts), both before the reading.
+
+Mended after the verifier (`docs/research/reviews/tk1125-verifier-2026-12-26-tip-quotes.md`): the fill is the run's own (`t_gone`), not a print of the arrival's own ms, which in the engine is before the order (937 of 5 003 filled lots differed). It moved 1.24 to 1.22 and the item 3b lost fills; no conclusion changed.
 
 Owner: «тардис … го» · «ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «только если пробуешь не упарывайся жестко. сначала мвп собирай» · «проверь еще с ебаным шагом цены монеты».
 
@@ -33,19 +35,19 @@ Test days, a grid (sum of four grids / 4). 1 R = 5 $.
 
 | under 0.244 against the rest | filled, left out / kept | stopped <= 1 s of 100 | ratio [95 %] | money left out / kept, R |
 |---|---|---|---|---|
-| all | 775 / 454 | 35 / 28 | 1.24 [1.04 .. 1.51] | +235 / +172 |
-| long | 395 / 222 | 33 / 31 | 1.08 [0.85 .. 1.38] | +161 / +94 |
-| short | 380 / 232 | 36 / 25 | 1.44 [1.13 .. 1.93] | +74 / +78 |
-| fine step (< 0.01 %) | 226 / 146 | 29 / 29 | 0.99 [0.73 .. 1.49] | +87 / +71 |
-| coarse step | 549 / 308 | 37 / 27 | 1.35 [1.12 .. 1.69] | +149 / +101 |
-| without the two best coin-days | 759 / 423 | 35 / 27 | 1.29 [1.07 .. 1.56] | +222 / +146 |
-| border 0.01, all | 613 / 616 | 35 / 30 | 1.16 [0.98 .. 1.39] | +179 / +228 |
+| all | 775 / 454 | 34 / 28 | 1.22 [1.03 .. 1.48] | +235 / +172 |
+| long | 395 / 222 | 33 / 31 | 1.06 [0.84 .. 1.37] | +161 / +94 |
+| short | 380 / 232 | 36 / 26 | 1.41 [1.11 .. 1.88] | +74 / +78 |
+| fine step (< 0.01 %) | 226 / 146 | 28 / 29 | 0.98 [0.73 .. 1.47] | +87 / +71 |
+| coarse step | 549 / 308 | 37 / 28 | 1.32 [1.09 .. 1.65] | +149 / +101 |
+| without the two best coin-days | 759 / 423 | 34 / 27 | 1.26 [1.05 .. 1.53] | +222 / +146 |
+| border 0.01, all | 613 / 616 | 34 / 30 | 1.14 [0.96 .. 1.36] | +179 / +228 |
 
-- **Months** (all): 1.24, 1.37, 1.15; no month's left-out part loses money.
-- **Different sends** (the four grids repeat a send): 787 left out with 273 stopped, 467 kept with 129.
-- **Neighbours, not chosen from:** 2 / 6 / 8 / 16 ms give 1.21 / 1.21 / 1.15 / 1.09; borders 0.1 and 0.366 give 1.16 and 1.27. No cell of them leaves out money-losing lots. Thirds of the mark: stopped 35 / 34 / 25 of 100.
-- **Not only the age of the extreme:** age alone (young against older) 1.10 [0.93 .. 1.30]; inside each age the left-out part still dies more (34 / 29 and 36 / 27).
-- **What the rule loses:** of the left-out lots 381 won money (+3 232 $, 58 of them stopped later) and 394 lost it (-2 056 $, 211 stopped within 1 s, -1 166 $). The skip gives up 1.6 $ of gain for each 1 $ of loss saved.
+- **Months** (all): 1.22, 1.27, 1.16; no month's left-out part loses money.
+- **Different sends** (the four grids repeat a send): 787 left out with 270 stopped, 467 kept with 130.
+- **Neighbours, not chosen from:** 2 / 6 / 8 / 16 ms give 1.20 / 1.21 / 1.16 / 1.08; borders 0.1 and 0.366 give 1.13 and 1.25. No cell of them leaves out money-losing lots. Thirds of the mark: stopped 34 / 34 / 26 of 100.
+- **Not only the age of the extreme:** age alone (young against older) 1.09 [0.93 .. 1.29]; inside each age the left-out part still dies more (34 / 29 and 36 / 27).
+- **What the rule loses:** of the left-out lots 381 won money (+3 232 $, 54 of them stopped later) and 394 lost it (-2 056 $, 212 stopped within 1 s, -1 167 $). The skip gives up 1.6 $ of gain for each 1 $ of loss saved.
 
 ## Item 3b, wait instead of skip (counts from prints only)
 
@@ -53,9 +55,17 @@ Test days, a grid (sum of four grids / 4). 1 R = 5 $.
 |---|---|---|---|---|
 | 1 615 | 995 | 620 (0.51 / 2.83 %) | 0 | 4 / 106 |
 
-- **Lost fills:** 368 stored filled lots a grid fill before the held order stands; they earned **+384 $ (+77 R)**, 143 of them stopped within 1 s (of 403 stops in all).
+- **Lost fills** (a fill in the ms the held order arrives counts as lost): 353 stored filled lots a grid fill before the held order stands; they earned **+375 $ (+75 R)**, 139 of them stopped within 1 s (of 394 stops in all).
 - The median wait is 4 ms: with no new print the return is 4 ms old 4 ms later, so most held orders are only late, not filtered.
 - **What waiting earns is not counted:** the 620 orders at a better price and the later fills need their own exits. No replay of one order exists; the blow engine needs a key that holds the bounce send until the print-only return 4 ms older reaches 0.244.
+- **A robot cannot do all of these counts** (the verifier, a grid): 333 of the 1 615 held sends leave in silence (no print in that ms), 49 would be refused (counted here as sent), and half wait just 4 ms, which is only a slower robot.
+
+**What the replay fixes beforehand** (the verifier's five points; the definition for the next run):
+1. **Refusal.** The held order also flies 4 ms; beyond the price at the arrival, post-only refuses it, the robot learns it 4 ms later and goes on (the engine's `bx=2`; 49 cases, 22 on the fine step).
+2. **Silence.** A robot cannot tell silence from a late line (37 of 100 prints of our sends come later than 4 ms). Send only in a ms that has a print (the engine's `bn`), or pay the lateness. The verifier's counts for print-only sends: 919 same / 677 further / 19 never, wait 4 / 441 ms (half / 90 %), lost fills 399, +559 $.
+3. **A control.** The same low sends held a plain 4 ms without the mark, beside the wait: the stored delay curve has 200 % at 4 ms and 115 % at 8 (`delay-curve.md`), so the wait must not be blamed or praised for the delay.
+4. **The life.** The order ends by the wave's close, not 60 s after the last extreme (2 sends differ).
+5. **The fill** by the engine's rule (the run's `t_gone`), not a print of the arrival's own ms.
 - A filter over stored fills is not the engine: a send not made or made later changes which sends follow.
 
 Money in $ = `usd` x `net` of the stored fill (a grid, the 500 $ deposit: 1 R = 5 $ = 1 %). A filter over stored fills is not the engine: a send not made changes which sends follow (one try a stick after a fill).
