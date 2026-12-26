@@ -54,7 +54,7 @@ fn after_key<'a>(line: &'a str, key: &str) -> Option<&'a str> {
 
 fn mid(bid: &str, ask: &str) -> Option<f64> {
     let (b, a): (f64, f64) = (bid.parse().ok()?, ask.parse().ok()?);
-    (b > 0.0 && a > 0.0).then(|| 0.5 * (a + b))
+    (b > 0.0 && a > 0.0).then_some(0.5 * (a + b))
 }
 
 /// A spot best quote of one line (`bookTicker`), known at its arrival.
