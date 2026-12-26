@@ -1,0 +1,1 @@
+coins 466, lots 8027, live orders 1461, coin-hours 2943, absent or past the cap 0, fetched 22.1 GB, wall 379 s

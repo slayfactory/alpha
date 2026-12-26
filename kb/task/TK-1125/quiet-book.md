@@ -50,19 +50,38 @@ Fine / coarse; months; thirds of the 24 h $ (all coins' borders of H-597: 13 566
 ## Attack, named
 Refused and unfilled entries; the queue at the touch (a through-print is asked, so the queue ahead is spent); one coin or one evening; lots without a book; the count of rows read.
 
-## Result (26.12; seen days, one reading)
+## Result (26.12; seen days; measured unless marked)
 
-**No. The named row is below zero: -0.140 R a lot [-0.222 .. -0.055] on 1 534 lots.** The way is there (+0.165 R, the rises' +0.030) and the way out takes it all: exit cost 0.088, stop slip 0.170, fees 0.047. With the stop slip set to zero the same row is +0.030 R, not told from zero (arithmetic on the row's own parts). Tables: `quiet-book/quiet-book-read.md`; the check: `quiet-book/quiet-book-gate.md`; lots and books: srv `/data/tk1125/quiet-book/`.
+**No: the named row is not above zero, -0.083 R a lot [-0.167 .. +0.002] on 1 544 lots** (next book message). The way is there (+0.172 R, the rises' +0.027) and the way out takes it: exit cost 0.080, stop slip 0.128, fees 0.047.
+**Read first:** -0.140 R (last message, cut); the next-message price and the two new entries were named after it.
 
-- **The check of the reader (measured):** live's 1 461 orders, 861.7 $ against the stored 859.4 $ on the 1 443 with a book, +0.001 R a lot [-0.010 .. +0.016]; stops +0.017, colour exits -0.012; 93 of 100 lots within 0.1 R. By the rule frozen first: +0.631 (`quiet-book-gate-first.md`).
-- **The verdict hangs on the stop's price.** By the frozen rule (no cut) the named row is +0.588 [+0.516 .. +0.664]: it sells into bids the prints had already passed. The cut is the rule of live's own stored figures; a verifier of 22.12 found it strict (the next book agrees; own side's next prints pay more).
-- Rises, the same lot: -0.328 [-0.424 .. -0.234]. Months: October +0.013, November -0.057, December -0.318. Without the best 3 coins -0.172, without the best day -0.157. Flight 5 / 6 ms: -0.137 / -0.139.
-- Ways out on all quiet falls, whole size: limit after 10 s -0.091, after 60 s -0.113; take a quarter / half / the whole back -0.069 / -0.036 / -0.071. Half size, take half back, is the nearest to zero: -0.020 [-0.101 .. +0.064]. Limit at the touch, live's way out: -0.116 [-0.175 .. -0.053].
-- **Shares:** the lot is larger than the best level in 67 of 100, than the $ within 1 % of it in 4 of 100.
-- **One 500 $ deposit:** live alone +861.7 $ (172 %, fall 51, 361 trades, won 56); with the named falls +200.8 $ (40 %, fall 485, 1 530, 43); the named falls alone -672.5 $ (fall 715, won 39, worst lot -44.7).
+Tables: `quiet-book/quiet-book-read.md`; the check: `quiet-book/quiet-book-gate.md`; the earlier reading: `quiet-book/quiet-book-read-cut.md`; lots and books: srv `/data/tk1125/quiet-book/` (`lots.tsv`, `books2/`).
 
-**Attack.** Fills: 1 548 of 4 800 moments at the extreme, 1 948 at the touch; the rest were refused or not printed through (not split here). Queue: a fill asks a print strictly through. One coin or evening: largest coin-day 0.8 of 100 lots. Without a book: 14 named lots of 1 548 (12 of 1 320 rises), counted apart. 88 money rows and 7 deposit rows read.
+**The check on live's 1 461 orders** (stored 857.3 $): next message 927.4 $, +0.038 R a lot [-0.011 .. +0.092], stops +0.082, colour exits +0.002, no lot without a book. Last message cut: +0.001. As frozen first: +0.631. So on stops the named price is, if anything, kind.
 
-**What still stands, a candidate only.** Fine step, limit at the touch: a take a quarter back +0.219 [+0.009 .. +0.465] on 190 lots, limit after 10 s +0.129 [-0.044 .. +0.333]; rises -0.060 / -0.156; coarse -0.105 / -0.101. One of 88 rows: it has to be named before any other days.
+| named lot by the price of the way out | falls, R a lot | rises |
+|---|---|---|
+| next message (named) | -0.083 [-0.167 .. +0.002] | -0.325 [-0.419 .. -0.225] |
+| last message, cut by the prints | -0.140 [-0.222 .. -0.055] | -0.328 |
+| last message, as frozen (fails the check) | +0.588 [+0.516 .. +0.664] | +0.273 |
 
-**Deviations.** (1) Amendment 1, the print cut, written after the check failed and before the named row. (2) The hours were fetched coin by coin, not set by set; the cap was never reached. (3) Fetched twice, for the check's rerun: 22.1 + 22.1 = 44.2 GB of 45; the books are now on disk (29 MB). (4) The 24 h $ «thirds of all coins»: the third one is empty, a quiet coin is under 56 M $ by its definition.
+Beside (next message): October +0.128 [+0.012 .. +0.245], November -0.085, December -0.284; without the best 3 coins or the best day -0.107; fine step +0.035 [-0.177 .. +0.256]; flight 5 / 6 ms -0.084 / -0.086. Every way out of the extreme's lots is within 0.08 R of zero; half size, take half back, +0.053 [-0.017 .. +0.127] is the highest. The lot is larger than the best level in 84 of 100, than the $ within 1 % of it in 5.
+
+**Entries** (quiet falls; live's way out; way = book mid from + 8 ms to + 10 s, bps):
+
+| entry | filled, of 100 | way of the filled | of the not filled | R a lot |
+|---|---|---|---|---|
+| limit at the extreme | 32 | -36 | +56 | -0.083 [-0.167 .. +0.002] |
+| limit at the touch | 41 | -11 | +52 | -0.077 [-0.138 .. -0.016] |
+| post-only at the quote | 84 | +19 | +70 | -0.002 [-0.036 .. +0.030] |
+| market | 97 | +25 | +83 (107 moments) | -0.172 [-0.199 .. -0.144] (entry over the quote's mid 0.122) |
+
+The quote entry takes most of the way and pays nothing: zero. Rises by it: -0.121. Its price looks up to one message ahead (15 ms at the half), so it is an upper bound.
+
+**One 500 $ deposit, one price (next message):** live alone +927.4 $ (185 %, largest fall 46, 365 trades, won 58); with the named falls +530.0 $ (fall 379); with the quote falls +1 005.2 $ (201 %, fall 167, 3 790, 54); with market falls -1 247 $. The named falls alone -413.4 $ (fall 635, won 41, worst -33.6); the quote falls alone +176.9 $ (fall 359).
+
+**Attack.** Not filled: the two resting limits fill the falls that go on (table). Queue: a fill asks a print strictly through. One coin or evening: largest coin-day 0.8 of 100 lots. Without a book: 4 named lots of 1 548, counted apart. 196 rows and 11 deposit rows read.
+
+**A candidate only, not a word.** Post-only at the quote with a limit way back: half size, take half back +0.035 [+0.009 .. +0.064] on 4 049 falls (rises -0.036); fine step, limit after 10 s +0.082 [+0.003 .. +0.174] on 482 (rises -0.006). Each is one of 196 rows, as many as chance gives (model), and carries the quote's look-ahead: it needs a price taken from what we knew, named before other days.
+
+**Deviations.** (1) Amendment 1 after the check failed, amendment 2 after -0.140 and +0.588 were read. (2) Fetched three times, 22.1 + 22.1 + 30.6 = 74.8 GB against the 45 of the brief; the books are on disk (78 MB). (3) Hours were fetched coin by coin, not set by set; no run hit its cap. (4) The «24 h $ thirds of all coins»: the third one is empty, a quiet coin is under 56 M $.
