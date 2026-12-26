@@ -1,0 +1,17 @@
+groups 2
+我踏马来了USDT	1791904817752	-1	0.01284	0.013246745520000002	book	0.011416	12453.0945	0
+龙虾USDT	1790876707532	-1	0.10561	0.10722287591999999	book	0.10079	438836.4614	0
+290
+live fine: lots 1652 a grid 413.00 | without a walked exit 18 | no print from the fill to the exit 0 | a day of the tape missing or past the range 0 | exit on the day after the last 0
+live every: lots 5283 a grid 1320.75 | without a walked exit 53 | no print from the fill to the exit 0 | a day of the tape missing or past the range 0 | exit on the day after the last 0
+life fine: lots 1160 a grid 290.00 | without a walked exit 15 | no print from the fill to the exit 0 | a day of the tape missing or past the range 0 | exit on the day after the last 0
+life every: lots 3412 a grid 853.00 | without a walked exit 31 | no print from the fill to the exit 0 | a day of the tape missing or past the range 0 | exit on the day after the last 0
+size, fine lots: no file 0 | one side of the warm book empty 8 | stop past 10 % 128 | $ behind 0: 0 | under 1 % of the border 0 | cut 108 of 1160
+row | $ | lots a grid | fall | mean of five | plus | minus | plus/minus | times live's | 3-day 5 / 95 (2.5) | coin-days 5 / 95 (2.5) | 7-day 5 | $ of live's | yes by the page's rule | by the 2.5 % end | cut under 1 %
+live | 954.73 | 406.25 | 52.41 | 39.66 | 1956.1 | 1001.4 | 1.953 | 1.000 | 1.000 / 1.000 (1.000) | 1.000 / 1.000 (1.000) | 1.000 | 1.000 | false | false | 0.00
+take alone | 954.17 | 410.00 | 42.40 | 34.25 | 1767.9 | 813.7 | 2.173 | 1.112 | 1.042 / 1.202 (1.030) | 1.045 / 1.198 (1.033) | 1.042 | 0.999 | true | true | 0.00
+life alone | 889.73 | 286.00 | 41.91 | 30.07 | 1538.4 | 648.7 | 2.372 | 1.214 | 1.072 / 1.386 (1.046) | 1.087 / 1.365 (1.063) | 1.057 | 0.932 | true | true | 0.00
+LS | 922.97 | 288.00 | 31.97 | 26.27 | 1524.4 | 601.4 | 2.535 | 1.298 | 1.154 / 1.475 (1.127) | 1.153 / 1.470 (1.127) | 1.136 | 0.967 | true | true | 0.00
+LST | 911.67 | 288.00 | 31.97 | 20.54 | 1351.9 | 440.2 | 3.071 | 1.572 | 1.396 / 1.838 (1.368) | 1.358 / 1.859 (1.322) | 1.422 | 0.955 | true | true | 0.00
+LST, arrival ms does not pay | 894.51 | 288.00 | 31.97 | 20.56 | 1340.5 | 446.0 | 3.006 | 1.539 | 1.368 / 1.790 (1.340) | 1.330 / 1.818 (1.294) | 1.394 | 0.937 | true | true | 0.00
+LST, a lot first paid in that ms has no take | 870.93 | 288.00 | 31.97 | 22.76 | 1383.2 | 512.3 | 2.700 | 1.382 | 1.202 / 1.612 (1.169) | 1.205 / 1.599 (1.177) | 1.213 | 0.912 | true | true | 0.00

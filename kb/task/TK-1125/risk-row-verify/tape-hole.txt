@@ -1,0 +1,27 @@
+== whole: exit 0
+days	2026-10-29 .. 2026-10-31
+live	lots 108	coin_hours 25	fetched 0	absent 0	no_book 0	first_day 20755	last_day 20757
+life	lots 64	coin_hours 16	fetched 0	absent 0	no_book 0	first_day 20755	last_day 20757
+fine LS 55.555 $, fall 12.659 minus -15.856
+fine LST 42.855 $, fall 12.659 minus -14.389
+every LS 59.796 $, fall 12.659 minus -29.440
+every LST 47.846 $, fall 12.659 minus -26.150
+== no-tape-of-30-october: exit 0
+days	2026-10-29 .. 2026-10-31
+live	lots 108	coin_hours 25	fetched 0	absent 0	no_book 0	first_day 20755	last_day 20757
+life	lots 64	coin_hours 16	fetched 0	absent 0	no_book 0	first_day 20755	last_day 20757
+fine LS 55.555 $, fall 12.659 minus -15.856
+fine LST 43.847 $, fall 12.659 minus -14.389
+every LS 59.796 $, fall 12.659 minus -29.440
+every LST 48.496 $, fall 12.659 minus -26.150
+hour ACTUSDT 2026-10-30-02.bk
+== hour-gone: exit 1
+Error: ACTUSDT hour 498146: the stored books do not cover an asked moment
+== hour-marked-missing: exit 0
+days	2026-10-29 .. 2026-10-31
+live	lots 108	coin_hours 25	fetched 0	absent 1	no_book 4	first_day 20755	last_day 20757
+life	lots 64	coin_hours 16	fetched 0	absent 1	no_book 4	first_day 20755	last_day 20757
+fine LS 55.555 $, fall 12.659 minus -15.856
+fine LST 42.855 $, fall 12.659 minus -14.389
+every LS 57.058 $, fall 12.659 minus -32.178
+every LST 45.107 $, fall 12.659 minus -28.888

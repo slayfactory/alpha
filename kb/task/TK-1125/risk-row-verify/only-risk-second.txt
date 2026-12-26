@@ -1,0 +1,40 @@
+## 4. files of the look after the row
+63c63
+< 5ea1f08ac9b48b49bda31fc06804792e  ./wall.tsv
+---
+> 3b854da3a8fcaa978dbffb503ec587c0  ./wall.tsv
+wall risk-row 27 s
+wall risk-stop-news 1 s
+wall risk-warm-books 46 s
+wall risk-walk 2 s
+wall risk-row 5 s
+## 5. what was committed and pushed
+5d11d9e TK-1125: new days 2026-10-29 .. 2026-10-31 - the risk row of § 4
+ .../2026-10-29_2026-10-31/risk/row-gate.txt        |  3 +++
+ .../2026-10-29_2026-10-31/risk/row.tsv             | 25 ++++++++++++++++++++++
+ .../2026-10-29_2026-10-31/risk/warm.tsv            | 19 ++++++++++++++++
+ 3 files changed, 47 insertions(+)
+27b5cfc sandbox: half of the quota
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+## 6. a second start
+4bcfa61abf41ca0ed73b59b3f4058bf4 *kb/task/TK-1125/new-days-run/2026-10-29_2026-10-31/risk/row.tsv
+REFUSED: the risk row of 2026-10-29 .. 2026-10-31 was read once
+stage risk of 2026-10-29 .. 2026-10-31 failed: /data/tk1125/risk-row-verify/nd/2026-10-29_2026-10-31-risk.log on srv
+THE RISK ROW DIED; the words are not touched
+DONE, but the risk row of § 4 died: it needs hand work
+exit 1
+4bcfa61abf41ca0ed73b59b3f4058bf4 *kb/task/TK-1125/new-days-run/2026-10-29_2026-10-31/risk/row.tsv
+## 8. a second reading of a read range with RISK_OUT set
+wall risk-row 5 s
+DONE
+DONE
+exit 0
+4bcfa61abf41ca0ed73b59b3f4058bf4 *kb/task/TK-1125/new-days-run/2026-10-29_2026-10-31/risk/row.tsv
+48991cf TK-1125: new days 2026-10-29 .. 2026-10-31 - the risk row of § 4
+5d11d9e TK-1125: new days 2026-10-29 .. 2026-10-31 - the risk row of § 4
+## 7. the tape without 30 October under the whole stage (TICKS alone changed)
+Error: ACTUSDT at 1793327478681: no tape
+stage risk of 2026-10-29 .. 2026-10-31 failed: /data/tk1125/risk-row-verify/nd/2026-10-29_2026-10-31-risk.log on srv
+THE RISK ROW DIED; the words are not touched
+DONE, but the risk row of § 4 died: it needs hand work
+exit 1
