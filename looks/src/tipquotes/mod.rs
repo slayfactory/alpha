@@ -15,7 +15,7 @@ mod marks;
 mod raw;
 mod speed;
 mod spot;
-mod stats;
+pub(crate) mod stats;
 mod thin;
 
 #[cfg(test)]
