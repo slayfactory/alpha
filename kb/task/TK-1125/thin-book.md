@@ -36,3 +36,91 @@ Third of the way, 1 587 marks. On the split it was found on, the vendor's book k
 - Days to be read: third of the way 17 545 moments, 17 258 with a book, 11 799 with a mark, 3 780 in the low third, 5 635 under 1.0; live's 6 141 / 6 015 / 3 499 / 1 236 / 1 747.
 
 Code: `looks/src/tipquotes/thin.rs` (`alpha-look tip-quotes --stage thin-marks | thin-same | thin-borders | thin-read`).
+
+## Result (read once, after the freeze 23bf1f3b8; days 1 October - 18 December without 1 - 10 November; tables `thin-book/thin-read.md`)
+
+**The bar is met by the rule written above: third of the way, A, low third 48.5 of 100 (n 1 587) against 39.4 (n 3 034), ratio 1.23 [1.15 .. 1.32] by coin-days (881).** The guess (1.05) was wrong. The label is the rule's; the verdict is the critic's.
+
+| row | low / rest on A [95 %] |
+|---|---|
+| under 1.0 (neighbour) | 1.26 [1.17 .. 1.35] |
+| fine / coarse step | 1.31 [1.14 .. 1.50] / 1.18 [1.09 .. 1.28] |
+| long / short | 1.21 [1.10 .. 1.33] / 1.26 [1.14 .. 1.39] |
+| October / 11 - 30 November / December | 1.21 / 1.24 / 1.24, each band over 1.0 |
+| live's moments | 1.28 [1.10 .. 1.47] |
+| without the top coin / without the 23.10 evening | 1.23 / 1.23 |
+| book by the exchange's clock | 1.22 [1.13 .. 1.30] |
+| history 2+ / 5+ / 7 days | 1.23 / 1.27 / 1.24 |
+| history of only 3 - 4 moments | 1.01 [0.82 .. 1.25] |
+| way third 3 (cut across coins) | 1.09 [0.94 .. 1.25] |
+| **B (a quarter on within 1 s)** | **0.93 [0.85 .. 1.02]**; live's moments 0.72 [0.56 .. 0.89] (the other way) |
+
+- **What it says and does not:** a thin span goes with more stick after the fill over 60 s. It says nothing about the next second, and on live's moments the thin ones go on less within 1 s.
+- Fills (not refused), of moments with a mark: low third 42 of 100, rest 38.
+- Third of the way 17 545 moments: 5 746 without a mark (5 602 with fewer than 3 earlier, 2 804 with none), a third of the object.
+
+## Attack (after the reading; `thin-book/thin-attack.md`; no bar)
+
+| in the mark's place, low third | low / rest on A | the same with the threshold held at 1 % |
+|---|---|---|
+| the mark | 1.23 [1.14 .. 1.32] | 1.22 [1.12 .. 1.31] |
+| the way alone against the coin's usual, no book | 0.98 [0.91 .. 1.05] | 1.00 |
+| the coin's 24 h $ against its usual, no book | 1.06 [0.99 .. 1.14] | 1.05 |
+| $ per 1 % of the span against its usual | 1.25 [1.16 .. 1.34] | 1.26 |
+| the span's $ alone | 1.14 [1.07 .. 1.21] | |
+| the coin's usual span $ alone | 1.14 [1.05 .. 1.22] | |
+| the span's $ over the coin's 24 h $ | 1.07 [1.00 .. 1.14] | |
+
+- **The way's size is not it.** The span is a quarter of the way wide, but the way alone gives 0.98, the threshold held at 1 % gives 1.22, and inside way thirds against the coin's usual 1.28 / 1.30 / 1.12.
+- **The mark is the book's density against the coin's usual** (rank correlation 0.91 with $ per 1 %; 0.26 with the way, 0.22 with the day's $). Inside density thirds it has nothing left (1.01 - 1.03): one and the same quantity.
+- Clusters: by days (69) 1.23 [1.16 .. 1.32], by 3-day blocks (25) 1.23 [1.16 .. 1.34]. Hours of day 1.15 - 1.27. Inside one coin-day the flying one has the smaller mark in 57.2 of 100 pairs.
+- Not checked: queue and own impact; the refusals of a slower order; live's own lots with a fresh Tokyo book; days after 18 December (not opened).
+
+## Money beside, no bar (live's filled lots, cell 1504; a grid = four / 4; R = $ / 5; borders of live's moments)
+
+| fine step (live's filter) | lots a grid | R a lot | $ a grid | stopped <= 1 s of 100 |
+|---|---|---|---|---|
+| thin (low third) | 47.2 | -0.025 | -6 | 44 |
+| rest | 217.2 | +0.494 | +537 | 23 |
+| no mark | 100.8 | +0.648 | +326 | 29 |
+| thin (under 1.0) | 70.2 | -0.094 | -33 | 43 |
+| rest | 194.2 | +0.581 | +564 | 21 |
+
+Thin less rest, R a lot [95 % by coin-days]: low third **-0.52 [-1.10 .. -0.15]**, under 1.0 -0.67 [-1.12 .. -0.32]; every contract -0.22 [-0.52 .. +0.11] and -0.26 [-0.52 .. +0.01].
+
+| one 500 $ deposit, fine step | $ (% of 500) | fall $ (%) | without the 23.10 evening: $ / fall $ |
+|---|---|---|---|
+| live | +857 (171) | 52 (10.5) | +905 / 40 |
+| half on the thin side, low third | +860 (172) | 43 (8.6) | +898 / 41 |
+| skip the thin side, low third | +863 (173) | 45 (9.1) | +890 / 45 |
+| half on the thin side, under 1.0 | +874 (175) | 40 (8.0) | +909 / 37 |
+| skip the thin side, under 1.0 | +890 (178) | 37 (7.5) | +913 / 37 |
+
+Every contract: live +1 370 $ (274 %), fall 104 $; skip low third +1 352, 77; skip under 1.0 +1 376, 64; half +1 361 - 1 384, 83 - 85.
+
+- **The thin lots earn about nothing, so skipping them changes $ by little** (+6 to +33 $ a grid on the fine step).
+- **The smaller fall on the fine step is the 23.10 evening:** without it skipping gives no smaller fall on the low third (45 against 40 $).
+- **The lots' loss sits where the way is under the coin's usual** (fine, low third: -0.54 against +0.67 R, difference -1.21 [-1.70 .. -0.77]); where the way is at or over it, thin lots are not worse (+0.71 against +0.37, band over 0). The way alone does not part the lots (+0.39 against +0.41 R). Found after the reading, one of many cuts: a hint.
+
+## Algorithm
+
+At each moment: span = the prices from the extreme to live's stop (a quarter of the way, 0.3 - 5 %); $ of the side the stick eats in the last book known at the send; divided by the median of the same at the coin's moments of the same kind in the 24 h before (3 and more). Low = at or under the lower third border of 1 - 10 November (kind, step class).
+
+## Weak points
+
+- The named book is about 140 ms old (the vendor's received time); the 18 ms clock beside gives the same rows.
+- A third of the moments and 28 of 100 live lots have no mark; with only 3 - 4 earlier moments the mark tells nothing.
+- The days are seen for other levers; only this mark was not read on them before.
+- Money rows: no bar, four grids, lots of one coin-hour correlate; the fall rests on one evening.
+- The bar's 1.29 it came from was the split at the median; on the low third the seen days gave 1.10.
+
+## Development
+
+1. **The size by the mark, on live's lots:** half on the thin side keeps $ and takes some of the fall; price it in the engine with one deposit, not by dropping lots.
+2. **Thin and a smaller way than usual together** (the hint above): name it before reading, on days after 18 December.
+3. **Longer and surer history** (5+ moments 1.27, 10+ 1.30): a mark for more moments, from the coin's book at any time, not only at its sticks.
+4. It tells the 60 s, not the next second: a key for the exit and the size, not for the moment of the send.
+
+## Cost and drops
+
+Marks pass 1 459 s on 10 threads, 9 418 coin-hours, 103.0 GB; reading 29 s. **Drops: none.** Moments without a mark are counted apart and kept in every money row.
