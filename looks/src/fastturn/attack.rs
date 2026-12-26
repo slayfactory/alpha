@@ -40,7 +40,7 @@ fn lots_of(c: &Cases, set: Set) -> Vec<usize> {
 }
 
 /// The 3-day block of a lot's fill, from the first day, days from 20:00 UTC.
-fn block(c: &Cases, i: usize) -> usize {
+pub fn block(c: &Cases, i: usize) -> usize {
     let d = c.lots.get(i).map_or(0, |l| money::span(c).day(l.t_in));
     d / 3
 }
@@ -355,13 +355,12 @@ fn per_fall(s: &Stats) -> f64 {
 }
 
 /// The book of a cut on a part of the lots, the deposit dealt over that part alone.
-fn on_part(c: &Cases, part: &[usize], x: Option<i64>) -> Stats {
-    let pick = Pick { x, ..Pick::LIVE };
+pub fn on_part(c: &Cases, part: &[usize], pick: &Pick) -> Stats {
     let keep = part
         .iter()
         .copied()
         .filter(|&i| c.meta.get(i).is_some_and(|m| pick.keeps(m)));
-    money::stats(c, &money::deal(c, &pick, keep))
+    money::stats(c, &money::deal(c, pick, keep))
 }
 
 /// Item 4c: the cut chosen on the even (or odd) 3-day blocks, read on the other half.
@@ -375,12 +374,13 @@ pub fn halves(c: &Cases) -> String {
             let measures: [(&str, fn(&Stats) -> f64); 2] =
                 [("usd_over_fall", per_fall), ("usd", |s| s.usd)];
             for (by, f) in measures {
+                let cut = |x| Pick { x, ..Pick::LIVE };
                 let x = XS
                     .iter()
-                    .map(|&x| (x, f(&on_part(c, train, x))))
+                    .map(|&x| (x, f(&on_part(c, train, &cut(x)))))
                     .max_by(|a, b| a.1.total_cmp(&b.1))
                     .and_then(|(x, _)| x);
-                let (s, n) = (on_part(c, test, x), on_part(c, test, None));
+                let (s, n) = (on_part(c, test, &cut(x)), on_part(c, test, &Pick::LIVE));
                 let _ = writeln!(
                     out,
                     "{name}\t{by}\t{on}\t{}\t{:.1}\t{:.1}\t{:.1}\t{:.2}\t{:.3}\t{:.1}\t{:.1}\t{:.1}\t{:.3}",
@@ -409,7 +409,7 @@ fn judged(s: &Stats) -> [f64; 5] {
 const JUDGED: [&str; 5] = ["usd", "fall", "usd_over_fall", "minus", "r"];
 
 /// The lots a draw leaves: `drop` of them by chance, one by one or whole sticks.
-fn dropped(c: &Cases, lots: &[usize], drop: usize, sticks: bool, rng: &mut Rng) -> Vec<usize> {
+pub fn dropped(c: &Cases, lots: &[usize], drop: usize, sticks: bool, rng: &mut Rng) -> Vec<usize> {
     if sticks {
         let mut by: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
         for &i in lots {

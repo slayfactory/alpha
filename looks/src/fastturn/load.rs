@@ -11,11 +11,11 @@ use anyhow::{anyhow, ensure, Context, Result};
 use chrono::NaiveDate;
 
 use super::Args;
-use crate::riskset::lots::{Lot, DAY_MS, DROPPED, FLIGHT_MS};
+use crate::riskset::lots::{Lot, DAY_MS, DROPPED};
 use crate::riskset::{books, walk};
 
 /// The live rule on one clock, and the cell whose walked lots charge an exit without a book.
-const CELL: u32 = 3404;
+pub const CELL: u32 = 3404;
 const CHARGE: u32 = 1504;
 /// The share of the price under which a price step is fine.
 const FINE: f64 = 0.000_1;
@@ -25,6 +25,7 @@ const GRIDS: [u32; 4] = [0, 250, 500, 750];
 /// Half of the blow's 5 %: the move «before the 5 %» is timed from the last print under it.
 const HALF: f64 = 0.025;
 
+#[derive(Clone)]
 pub struct Meta {
     /// ms from the first 5 % print to the print that bounced 2 %
     pub delay: i64,
@@ -41,6 +42,8 @@ pub struct Meta {
     pub mae: f64,
     /// $ of the lot at the tape's exit price (the engine's), before the book's
     pub tape: f64,
+    /// the net at the worst of the three exit prices, a share of the size
+    pub worst: f64,
     /// ms from half of the blow to the 5 % print
     pub pre: i64,
     pub repeated: bool,
@@ -66,6 +69,39 @@ impl Cases {
     pub fn of(&self, l: &Lot) -> Option<usize> {
         self.place.get(&std::ptr::from_ref(l).addr()).copied()
     }
+
+    /// The same lots with each net at the worst of the three exit prices.
+    pub fn at_worst_price(&self) -> Cases {
+        let mut lots = self.lots.clone();
+        for (l, m) in lots.iter_mut().zip(&self.meta) {
+            l.net = m.worst;
+        }
+        Cases {
+            place: places(&lots),
+            lots,
+            meta: self.meta.clone(),
+            first: self.first,
+            days: self.days,
+            said: String::new(),
+        }
+    }
+}
+
+fn places(lots: &[Lot]) -> HashMap<usize, usize> {
+    lots.iter()
+        .enumerate()
+        .map(|(i, l)| (std::ptr::from_ref(l).addr(), i))
+        .collect()
+}
+
+/// Where a range's lots come from: the runs and walk of one cell at one flight; `books` = the store of the size rule's books
+/// (with it the prints are read too, for the take).
+pub struct Source<'a> {
+    pub runs: Vec<PathBuf>,
+    pub walk: PathBuf,
+    pub cell: u32,
+    pub flight: i64,
+    pub books: Option<&'a Path>,
 }
 
 pub fn day_of(d: NaiveDate) -> i64 {
@@ -85,7 +121,7 @@ fn side(s: &str) -> Result<i8> {
 }
 
 /// The filled orders of the cell by (grid, coin, side, arrival).
-fn orders(runs: &[PathBuf]) -> Result<HashMap<Key, Order>> {
+fn orders(cell_of: u32, runs: &[PathBuf]) -> Result<HashMap<Key, Order>> {
     let mut out = HashMap::new();
     for run in runs {
         let (head, lines) = tsv::open(&run.join("blow-orders.tsv"))?;
@@ -107,7 +143,7 @@ fn orders(runs: &[PathBuf]) -> Result<HashMap<Key, Order>> {
             let line = line?;
             let [cell, grid, coin, sd, t_blow, t_bounce, t_order, ref_price, gone] =
                 tsv::fields(&line, &at)?;
-            if gone != "filled" || tsv::parse::<u32>(cell)? != CELL {
+            if gone != "filled" || tsv::parse::<u32>(cell)? != cell_of {
                 continue;
             }
             out.insert(
@@ -130,6 +166,7 @@ fn orders(runs: &[PathBuf]) -> Result<HashMap<Key, Order>> {
 
 /// A column pair of a run's file by (grid, coin, side, fill), the cell's rows.
 fn by_fill<const N: usize>(
+    cell_of: u32,
     runs: &[PathBuf],
     file: &str,
     want: [&str; N],
@@ -142,7 +179,7 @@ fn by_fill<const N: usize>(
         for line in lines {
             let line = line?;
             let [cell, grid, coin, sd, t_in] = tsv::fields(&line, &at)?;
-            if tsv::parse::<u32>(cell)? != CELL {
+            if tsv::parse::<u32>(cell)? != cell_of {
                 continue;
             }
             let mut v = [0.0; N];
@@ -297,12 +334,14 @@ pub fn sticks(lots: &[(&str, i8, i64)]) -> Vec<usize> {
     out
 }
 
-pub fn read(a: &Args) -> Result<Cases> {
+/// The four grids' run directories of one clock under `dir`.
+pub fn runs_of(dir: &Path) -> Vec<PathBuf> {
+    GRIDS.iter().map(|g| dir.join(format!("sn/p{g}"))).collect()
+}
+
+pub fn read(a: &Args, src: &Source<'_>) -> Result<Cases> {
     let (first, last) = (day_of(a.from), day_of(a.to));
-    let runs: Vec<PathBuf> = GRIDS
-        .iter()
-        .map(|g| a.dir.join(format!("sn/p{g}")))
-        .collect();
+    let runs = &src.runs;
     let pool = match (&a.charge_walk, a.charge_cell) {
         (Some(walk), Some(cell)) => Some(Pool {
             runs: a.charge_run.clone(),
@@ -312,20 +351,20 @@ pub fn read(a: &Args) -> Result<Cases> {
         _ => None,
     };
     let mut all = load_charged(
-        &runs,
-        &a.dir.join("walk-news.tsv"),
+        runs,
+        &src.walk,
         &a.dir.join("list/days.tsv"),
         CHARGE,
         pool.as_ref(),
     )?;
     all.retain(|l| {
         let d = l.t_in.div_euclid(DAY_MS);
-        l.cell == CELL && l.coin != DROPPED && d >= first && d <= last
+        l.cell == src.cell && l.coin != DROPPED && d >= first && d <= last
     });
-    ensure!(!all.is_empty(), "no lot of cell {CELL} on the days");
-    let orders = orders(&runs)?;
-    let stops = by_fill(&runs, "rr-lots.tsv", ["r_pct"])?;
-    let exits = by_fill(&runs, "fills.tsv", ["how", "mfe_bps", "mae_bps"])?;
+    ensure!(!all.is_empty(), "no lot of cell {} on the days", src.cell);
+    let orders = orders(src.cell, runs)?;
+    let stops = by_fill(src.cell, runs, "rr-lots.tsv", ["r_pct"])?;
+    let exits = by_fill(src.cell, runs, "fills.tsv", ["how", "mfe_bps", "mae_bps"])?;
     let steps = ticks(&a.dir)?;
 
     let mut lots = Vec::with_capacity(all.len());
@@ -357,7 +396,7 @@ pub fn read(a: &Args) -> Result<Cases> {
             t_in: l.t_in,
             t_out: l.t_out,
             t_arrive: l.t_order,
-            flight: FLIGHT_MS,
+            flight: src.flight,
             p_in: l.p_in,
             p_out: f64::NAN,
             how: String::new(),
@@ -385,11 +424,12 @@ pub fn read(a: &Args) -> Result<Cases> {
             mfe: mfe / 100.0,
             mae: mae / 100.0,
             tape: l.size * l.model_bps * 1e-4,
+            worst: l.worst_bps * 1e-4,
             pre: 0,
             repeated: false,
             past1: false,
             past10: false,
-            broken: l.coin == BROKEN.0 && l.t_in == BROKEN.1,
+            broken: l.coin == BROKEN.0 && l.sd < 0 && (l.t_in - BROKEN.1).abs() < 1_500,
             stick: 0,
         });
         of.push((order.t_blow, order.ref_price));
@@ -403,13 +443,12 @@ pub fn read(a: &Args) -> Result<Cases> {
         (m.pre, m.repeated, m.past1, m.past10) = t;
         m.stick = stick;
     }
-    walk::prints(&mut lots, &a.tape, last + 1, a.threads)?;
-    let (hours, fetched, absent) = books::mark(&mut lots, &a.store, a.threads)?;
-    let place = lots
-        .iter()
-        .enumerate()
-        .map(|(i, l)| (std::ptr::from_ref(l).addr(), i))
-        .collect();
+    let (mut hours, mut fetched, mut absent) = (0, 0, 0);
+    if let Some(store) = src.books {
+        walk::prints(&mut lots, &a.tape, last + 1, a.threads)?;
+        (hours, fetched, absent) = books::mark(&mut lots, store, a.threads)?;
+    }
+    let place = places(&lots);
     let mut said = String::new();
     let _ = writeln!(
         said,
@@ -418,7 +457,11 @@ pub fn read(a: &Args) -> Result<Cases> {
         a.to,
         lots.len(),
         meta.iter().filter(|m| m.broken).count(),
-        lots.iter().filter(|l| !l.book).count(),
+        if src.books.is_some() {
+            lots.iter().filter(|l| !l.book).count()
+        } else {
+            0
+        },
     );
     Ok(Cases {
         lots,

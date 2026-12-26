@@ -12,6 +12,7 @@ mod march;
 mod money;
 #[cfg(test)]
 mod tests;
+mod z;
 
 use std::fmt::Write as _;
 use std::path::PathBuf;
@@ -61,6 +62,12 @@ pub struct Args {
     pub from: NaiveDate,
     #[arg(long)]
     pub to: NaiveDate,
+    /// the slower lines' own runs (`flight-feb-jul`): `sn/` and `walk.tsv` of cells 3405 / 3406 / 3408 at 5 / 6 / 8 ms
+    #[arg(long)]
+    pub flight_dir: Option<PathBuf>,
+    /// their live rows as stored: cell, $, lots a grid, fall, repeated
+    #[arg(long, num_args = 1..)]
+    pub flight_gate: Vec<String>,
     /// the warm books with the windows before the sends (the risk row's copy)
     #[arg(long)]
     pub store: PathBuf,
@@ -103,10 +110,19 @@ pub fn run(a: &Args) -> Result<()> {
     let save = |name: &str, text: &str| {
         std::fs::write(a.out.join(name), text).with_context(|| format!("write {name}"))
     };
-    let cases = load::read(a)?;
+    let cases = load::read(
+        a,
+        &load::Source {
+            runs: load::runs_of(&a.dir),
+            walk: a.dir.join("walk-news.tsv"),
+            cell: load::CELL,
+            flight: 4,
+            books: Some(&a.store),
+        },
+    )?;
     let mut gate = cases.said.clone();
 
-    let live = money::stats(&cases, &money::book(&cases, &Pick::LIVE, Set::Fine));
+    let live = z::gate(&cases);
     let [usd, lots, fall] = a.gate.as_slice() else {
         anyhow::bail!("--gate takes $, lots, fall");
     };
@@ -172,6 +188,17 @@ pub fn run(a: &Args) -> Result<()> {
     .collect();
     save("floor.tsv", &money::table(&cases, &floor, true))?;
 
+    save("z.tsv", &z::rows(&cases))?;
+    save("z-grid.tsv", &z::grid(&cases))?;
+    save("z-levers.tsv", &z::levers(&cases))?;
+    save("z-picks.tsv", &z::picks(&cases))?;
+    save("z-bands.tsv", &z::bands(&cases))?;
+    save("z-chance.tsv", &z::chance(&cases, a.draws, a.threads)?)?;
+    if let Some(dir) = &a.flight_dir {
+        let (slower, said) = flights(a, dir)?;
+        save("z-slower.tsv", &z::slower(&slower))?;
+        save("z-slower-gate.txt", &said)?;
+    }
     save("kinds.tsv", &march::kinds(&cases))?;
     save("month-traits.tsv", &march::month_traits(&cases))?;
     save("overlap.tsv", &march::overlap(&cases))?;
@@ -184,6 +211,50 @@ pub fn run(a: &Args) -> Result<()> {
     save("halves.tsv", &attack::halves(&cases))?;
     save("draws.tsv", &attack::draws(&cases, a.draws, a.threads)?)?;
     Ok(())
+}
+
+/// The slower lines' lots, each gated by its stored live row.
+fn flights(a: &Args, dir: &std::path::Path) -> Result<(Vec<(i64, load::Cases)>, String)> {
+    let (mut out, mut said) = (Vec::new(), String::new());
+    for (cell, flight) in [(load::CELL, 4), (3405, 5), (3406, 6), (3408, 8)] {
+        let c = load::read(
+            a,
+            &load::Source {
+                runs: load::runs_of(dir),
+                walk: dir.join("walk.tsv"),
+                cell,
+                flight,
+                books: None,
+            },
+        )?;
+        let s = z::gate(&c);
+        let want: Vec<f64> = a
+            .flight_gate
+            .iter()
+            .map(|g| g.split(':').collect::<Vec<_>>())
+            .find(|g| g.first().is_some_and(|x| *x == cell.to_string()))
+            .with_context(|| format!("no --flight-gate of cell {cell}"))?
+            .iter()
+            .skip(1)
+            .map(|x| x.parse::<f64>())
+            .collect::<Result<_, _>>()?;
+        let _ = writeln!(
+            said,
+            "{}gate\tcell {cell}\tusd {:.3}\tlots {:.2}\tfall {:.3}\texpected {want:?}",
+            c.said, s.usd, s.trades, s.fall
+        );
+        let [usd, lots, fall] = want.as_slice() else {
+            anyhow::bail!("--flight-gate takes cell:$:lots:fall");
+        };
+        ensure!(
+            (s.usd - usd).abs() < 0.06
+                && (s.trades - lots).abs() < 0.001
+                && (s.fall - fall).abs() < 0.06,
+            "the stored row of cell {cell} is not reproduced: {said}"
+        );
+        out.push((flight, c));
+    }
+    Ok((out, said))
 }
 
 pub fn label(x: Option<i64>) -> String {

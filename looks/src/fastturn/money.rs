@@ -24,6 +24,8 @@ pub struct Pick {
     pub y: Option<i64>,
     /// a lot filled earlier than this after the arrival is gone (a slower line)
     pub floor: i64,
+    /// rule Z (`z.rs`): (border, life) - a bounce later than the border and the order lives `life` ms after the send
+    pub z: Option<(i64, i64)>,
     pub size: bool,
     pub take: bool,
 }
@@ -33,6 +35,7 @@ impl Pick {
         x: None,
         y: None,
         floor: 0,
+        z: None,
         size: false,
         take: false,
     };
@@ -41,6 +44,9 @@ impl Pick {
         self.x.is_none_or(|x| m.delay <= x)
             && self.y.is_none_or(|y| m.wait <= y)
             && m.wait >= self.floor
+            && self
+                .z
+                .is_none_or(|(border, life)| m.delay <= border || m.wait <= life)
     }
 }
 
@@ -153,7 +159,7 @@ pub fn span(c: &Cases) -> Span {
     }
 }
 
-const HEAD: &str = "set\tside\trow\tusd\tpct\tfall\tminus\tpm\ttrades\twon\tr\tworst\tdiff\tdiff5\tdiff50\tdiff95\tlive_at_fall\tlive_minus_at_fall\tmonths\n";
+const HEAD: &str = "set\tside\trow\tusd\tpct\tfall\tminus\tpm\ttrades\twon\tr\tworst\tdiff\tdiff5\tdiff50\tdiff95\tlive_at_fall\tlive_minus_at_fall\tlive_at_minus\tmonths\n";
 
 /// The rows against the live rule of the same set and side; `sides` adds long and short (dealt with the whole book, then split).
 pub fn table(c: &Cases, rows: &[(String, Pick)], sides: bool) -> String {
@@ -199,6 +205,7 @@ pub fn table(c: &Cases, rows: &[(String, Pick)], sides: bool) -> String {
                     p95,
                     l.usd * s.fall / l.fall,
                     l.minus * s.fall / l.fall,
+                    l.usd * s.minus / l.minus,
                 ] {
                     let _ = write!(out, "\t{x:.3}");
                 }

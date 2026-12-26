@@ -14,6 +14,7 @@ fn meta(delay: i64, wait: i64) -> Meta {
         mfe: 0.0,
         mae: 0.0,
         tape: 0.0,
+        worst: 0.0,
         pre: 0,
         repeated: false,
         past1: false,
@@ -91,4 +92,14 @@ fn the_kind_of_a_minus_is_the_first_that_holds() {
     assert_eq!(kind(-0.5, -1.0, 1.9, 4), 2);
     assert_eq!(kind(-0.5, -1.0, 0.4, 30), 3);
     assert_eq!(kind(-0.5, -1.0, 0.4, 36), 4);
+}
+
+#[test]
+fn rule_z_cuts_the_life_of_the_late_turns_only() {
+    let z = Pick {
+        z: Some((10, 10)),
+        ..Pick::LIVE
+    };
+    assert!(z.keeps(&meta(10, 5_000)));
+    assert!(z.keeps(&meta(11, 10)) && !z.keeps(&meta(11, 11)));
 }
