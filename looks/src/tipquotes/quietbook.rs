@@ -1,7 +1,9 @@
-//! TK-1125 / H-598, `quiet-book.md`: the fills of H-597 with every way out priced through the coin's own book (the vendor's
-//! `orderbook` hour, known by the exchange's event time + 3.3 ms). Entries, triggers and through-prints are the tape's. `plan` counts
-//! the hours, `run` fetches them and prices every lot (and live's stored orders, the check of the reader), `read` makes the tables.
+//! TK-1125 / H-598, `quiet-book.md`: the falls on quiet coins with every way out priced through the coin's own book (the vendor's
+//! `orderbook` hour). Named price: the first message after the order's arrival (amendment 2); beside it the last message known there,
+//! cut by the prints that passed it (amendment 1) and uncut (the frozen rule). `plan` counts the hours, `run` fetches them, prices
+//! every lot (and live's stored orders, the check of the reader), `read` makes the tables.
 
+use std::collections::btree_map;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -22,14 +24,14 @@ use crate::clock::exit::{first_send, FLIGHT_MS, NEWS_MS};
 use super::data::{self, Stick, DAY_MS};
 use super::enter::{fall, walk_size};
 use super::quiet::{self, Dep, Entry, Live, Mom, Tape};
-use super::stats;
 
 const HOUR_MS: i64 = 3_600_000;
-/// A message is known this long after its event time, µs.
+/// The last message is known this long after its event time, µs.
 const LAG_US: i64 = 3_300;
-/// A book whose last message is older than this is no book, ms.
+/// A last message older than this is no book, ms.
 const STALE: i64 = 2_000;
-const BUDGET: usize = 45_000_000_000;
+/// Bytes one run may fetch.
+const BUDGET: usize = 60_000_000_000;
 /// Levels kept of a snapshot of the book: enough for twice the largest lot, $.
 const KEEP_USD: f64 = 1_000.0;
 /// Levels this far from the best are kept too: the prints of a run take the near ones away.
@@ -37,6 +39,12 @@ const KEEP_FAR: f64 = 0.05;
 /// Prints kept after a fill for the limits' through-prints, ms.
 const KEPT: i64 = 75_000;
 const TAKE_END: i64 = 60_000;
+/// The quote entry: moved after the quote once after `MOVE`, cancelled after `QUOTE_LIFE` (from the send), ms.
+const MOVE: i64 = 100;
+const QUOTE_LIFE: i64 = 1_000;
+/// The way of a moment: from the arrival of an order sent on the news to this much later, ms.
+const WAY_FROM: i64 = 8;
+const WAY_TO: i64 = 10_008;
 /// Borders of the thirds of the 24 h $ over all coins (H-597's).
 const VOL: (f64, f64) = (13_566_862.0, 145_891_879.0);
 
@@ -48,15 +56,65 @@ const EXITS: [&str; 6] = [
     "take half back",
     "take the whole way",
 ];
-const ENTRIES: [&str; 2] = ["limit at the extreme", "limit at the touch"];
+const ENTRIES: [&str; 4] = [
+    "limit at the extreme",
+    "limit at the touch",
+    "post-only at the quote",
+    "market",
+];
 const SIZES: [(&str, f64); 2] = [("whole", 1.0), ("half", 0.5)];
-/// Results of a lot: exits x sizes at 4 ms, then live's way out at 5 and 6 ms.
-/// Then the named way out by the rule frozen first, the book not cut by the prints.
-const SLOTS: usize = EXITS.len() * SIZES.len() + 3;
+/// Results of a lot: exits x sizes at 4 ms by the next message, live's way out at 5 and 6 ms, then live's way out at 4 ms by
+/// the last message cut by the prints and uncut.
+const SLOTS: usize = EXITS.len() * SIZES.len() + 4;
+const CUT: usize = SLOTS - 2;
 const UNCUT: usize = SLOTS - 1;
 const CELLS: usize = 8;
 
-/// An object lot, all of it from the tape.
+/// The book at a moment: its stamp (the last message's transaction time) and the levels, best first.
+#[derive(Clone, Default)]
+struct Snap {
+    tx: i64,
+    bids: Vec<(f64, f64)>,
+    asks: Vec<(f64, f64)>,
+}
+
+impl Snap {
+    fn best(&self) -> Option<(f64, f64)> {
+        Some((self.bids.first()?.0, self.asks.first()?.0))
+    }
+
+    fn mid(&self) -> Option<f64> {
+        self.best().map(|(b, a)| 0.5 * (a + b))
+    }
+}
+
+/// A book asked for: the moment (ms) and whether it is the first message after it (else the last one known at it).
+type Ask = (i64, bool);
+type Books = HashMap<Ask, Snap>;
+/// What the rules ask of the book.
+type BookAt<'a> = dyn FnMut(Ask) -> Option<Snap> + 'a;
+
+/// Which book a market order meets.
+#[derive(Clone, Copy, PartialEq)]
+enum Src {
+    Next,
+    Cut,
+    Last,
+}
+
+/// How a market order meets the book: ms to the exchange, and which book.
+#[derive(Clone, Copy)]
+struct Way {
+    flight: i64,
+    src: Src,
+}
+
+const LIVE: Way = Way {
+    flight: FLIGHT_MS,
+    src: Src::Next,
+};
+
+/// An object lot: its entry and the tape's part of its ways out.
 struct Plan {
     /// 0 a quiet fall, 1 a quiet rise on a falls' coin, 2 one of live's orders
     kind: u8,
@@ -68,6 +126,9 @@ struct Plan {
     /// live's grid and stored $
     live: Option<(usize, f64)>,
     e: Entry,
+    /// the entry's fee rate, and a market entry's price over the mid of the moment's quote, $
+    fee_in: f64,
+    cost_in: f64,
     tf: i64,
     stop: Option<i64>,
     /// when live's colour sends its order, by grid
@@ -75,36 +136,6 @@ struct Plan {
     extreme: f64,
     reference: f64,
     tape: Tape,
-}
-
-/// The book at a moment: its stamp (the last message's transaction time) and the levels, best first.
-#[derive(Clone, Default)]
-struct Snap {
-    tx: i64,
-    bids: Vec<(f64, f64)>,
-    asks: Vec<(f64, f64)>,
-}
-
-/// How a market order meets the book: ms to the exchange, and whether the prints since the book take levels away.
-#[derive(Clone, Copy)]
-struct Way {
-    flight: i64,
-    cut: bool,
-}
-
-const LIVE: Way = Way {
-    flight: FLIGHT_MS,
-    cut: true,
-};
-
-impl Snap {
-    fn best(&self) -> Option<(f64, f64)> {
-        Some((self.bids.first()?.0, self.asks.first()?.0))
-    }
-
-    fn mid(&self) -> Option<f64> {
-        self.best().map(|(b, a)| 0.5 * (a + b))
-    }
 }
 
 /// A lot's way out by one rule, $: `pnl = way - cost - slip - fee`.
@@ -121,9 +152,6 @@ struct Res {
     over_near: f64,
 }
 
-/// What the rules ask of the book: the state at a moment (ms).
-type BookAt<'a> = dyn FnMut(i64) -> Option<Snap> + 'a;
-
 /// The last print of the market order's own side newer than the book and at or before the arrival.
 fn passed(p: &Plan, stamp: i64, arrival: i64) -> Option<f64> {
     let long = p.e.sd > 0.0;
@@ -137,11 +165,12 @@ fn passed(p: &Plan, stamp: i64, arrival: i64) -> Option<f64> {
 
 /// The market order sent at `send`, decided as a stop or not.
 fn market(p: &Plan, size: f64, send: i64, stopped: bool, w: Way, at: &mut BookAt) -> Option<Res> {
-    let (now, there) = (at(send), at(send + w.flight));
+    let next = w.src == Src::Next;
+    let (now, there) = (at((send, next)), at((send + w.flight, next)));
     let (now, there) = (now?, there?);
     let long = p.e.sd > 0.0;
     let side = if long { &there.bids } else { &there.asks };
-    let last = if w.cut {
+    let last = if w.src == Src::Cut {
         passed(p, there.tx, send + w.flight)
     } else {
         None
@@ -172,7 +201,7 @@ fn market(p: &Plan, size: f64, send: i64, stopped: bool, w: Way, at: &mut BookAt
         let way = p.e.sd * (mid - p.e.price) * size;
         (way, p.e.sd * (mid - px) * size, 0.0)
     };
-    let fee = (quiet::MAKER * p.e.price + quiet::TAKER * px) * size;
+    let fee = (p.fee_in * p.e.price + quiet::TAKER * px) * size;
     Some(Res {
         pnl: way - cost - slip - fee,
         way,
@@ -195,7 +224,7 @@ fn by_clock(p: &Plan, size: f64, clock: i64, w: Way, at: &mut BookAt) -> Option<
 fn maker(p: &Plan, size: f64, px: f64, mid: f64, t_out: i64) -> Res {
     let way = p.e.sd * (mid - p.e.price) * size;
     let cost = p.e.sd * (mid - px) * size;
-    let fee = quiet::MAKER * (p.e.price + px) * size;
+    let fee = (p.fee_in * p.e.price + quiet::MAKER * px) * size;
     Res {
         pnl: way - cost - fee,
         way,
@@ -239,8 +268,8 @@ fn by_limit(p: &Plan, size: f64, hold: i64, at: &mut BookAt) -> Option<Res> {
     if let Some(s) = p.stop.filter(|&s| s <= placed) {
         return market(p, size, s, true, LIVE, at);
     }
-    // all three moments are asked before any is judged: `plan` sees them all
-    let (now, there) = (at(placed), at(placed + FLIGHT_MS));
+    // all three are asked before any is judged: `plan` sees them all
+    let (now, there) = (at((placed, true)), at((placed + FLIGHT_MS, true)));
     let fallback = by_clock(p, size, placed + quiet::LIMIT_WAIT, LIVE, at);
     let (now, there) = (now?, there?);
     let (bid, ask) = now.best()?;
@@ -257,7 +286,7 @@ fn by_limit(p: &Plan, size: f64, hold: i64, at: &mut BookAt) -> Option<Res> {
 fn by_take(p: &Plan, size: f64, part: f64, at: &mut BookAt) -> Option<Res> {
     let level = p.extreme + part * (p.reference - p.extreme);
     let stands = p.tf + NEWS_MS + FLIGHT_MS;
-    let there = at(stands);
+    let there = at((stands, true));
     let fallback = by_clock(p, size, p.tf + TAKE_END, LIVE, at);
     if !crosses(p, &there?, level)? {
         if let Some(t) = through(p, level, stands, p.tf + TAKE_END) {
@@ -293,12 +322,14 @@ fn by_colour(p: &Plan, size: f64, w: Way, at: &mut BookAt) -> Option<Res> {
 fn play(p: &Plan, at: &mut BookAt) -> [Option<Res>; SLOTS] {
     let mut out = [None; SLOTS];
     let base = p.e.usd / p.e.price;
-    let uncut = Way { cut: false, ..LIVE };
+    let beside = [Src::Cut, Src::Last].map(|src| Way { src, ..LIVE });
     if p.live.is_some() {
-        let [first, ..] = &mut out;
-        *first = by_colour(p, base, LIVE, at);
-        if let Some(slot) = out.get_mut(UNCUT) {
-            *slot = by_colour(p, base, uncut, at);
+        let [cut, uncut] = beside;
+        for (slot, w) in [(0, LIVE), (CUT, cut), (UNCUT, uncut)] {
+            let got = by_colour(p, base, w, at);
+            if let Some(x) = out.get_mut(slot) {
+                *x = got;
+            }
         }
         return out;
     }
@@ -319,7 +350,13 @@ fn play(p: &Plan, at: &mut BookAt) -> [Option<Res>; SLOTS] {
             }
         }
     }
-    for w in [Way { flight: 5, ..LIVE }, Way { flight: 6, ..LIVE }, uncut] {
+    let [cut, uncut] = beside;
+    for w in [
+        Way { flight: 5, ..LIVE },
+        Way { flight: 6, ..LIVE },
+        cut,
+        uncut,
+    ] {
         let got = by_colour(p, base, w, at);
         if let Some(slot) = slots.next() {
             *slot = got;
@@ -428,15 +465,66 @@ fn units(m: u64, dp: u8) -> f64 {
     f64_from_i64(i64::try_from(m).unwrap_or(i64::MAX)) / 10_f64.powi(i32::from(dp))
 }
 
-#[derive(Default)]
-struct Sides {
+/// The book being rebuilt, message by message.
+struct Sides<'a> {
+    table: &'a Table,
     bids: BTreeMap<u64, f64>,
     asks: BTreeMap<u64, f64>,
+    next: usize,
+    from: usize,
+    /// a snapshot was seen
+    whole: bool,
+    /// the last applied message's transaction time
+    stamp: i64,
 }
 
-impl Sides {
-    fn snap(&self, tx: i64) -> Snap {
-        fn side<'a>(it: impl Iterator<Item = (&'a u64, &'a f64)>) -> Vec<(f64, f64)> {
+impl<'a> Sides<'a> {
+    fn new(table: &'a Table) -> Sides<'a> {
+        Sides {
+            table,
+            bids: BTreeMap::new(),
+            asks: BTreeMap::new(),
+            next: 0,
+            from: 0,
+            whole: false,
+            stamp: i64::MIN,
+        }
+    }
+
+    fn peek(&self) -> Option<i64> {
+        self.table.messages.get(self.next).map(|m| m.tx)
+    }
+
+    fn apply(&mut self) {
+        let table = self.table;
+        let Some(m) = table.messages.get(self.next) else {
+            return;
+        };
+        if m.snap {
+            self.bids.clear();
+            self.asks.clear();
+            self.whole = true;
+        }
+        for l in table.levels.get(self.from..m.end).unwrap_or(&[]) {
+            let side = if l.bid {
+                &mut self.bids
+            } else {
+                &mut self.asks
+            };
+            let price = e8(l.price, l.price_dp);
+            if l.qty == 0 {
+                side.remove(&price);
+            } else {
+                side.insert(price, units(l.qty, l.qty_dp));
+            }
+        }
+        self.from = m.end;
+        self.stamp = m.tx;
+        self.next += 1;
+    }
+
+    fn snap(&self) -> Snap {
+        fn side<'b>(it: impl Iterator<Item = (&'b u64, &'b f64)>) -> Vec<(f64, f64)> {
             let (mut levels, mut kept, mut best) = (Vec::new(), 0.0, None);
             for (&p, &q) in it {
                 let price = f64_from_i64(i64::try_from(p).unwrap_or(i64::MAX)) * 1e-8;
@@ -450,65 +538,355 @@ impl Sides {
             levels
         }
         Snap {
-            tx,
+            tx: self.stamp,
             bids: side(self.bids.iter().rev()),
             asks: side(self.asks.iter()),
         }
     }
 }
 
-/// The book of an hour at each of `asks` (ms, ascending). `None`: before the hour's first snapshot, or the last message is old.
-fn replay(table: &Table, msgs: &[(i64, i64)], asks: &[i64]) -> Vec<Option<Snap>> {
+/// The last book known at each of `asks` (ms, ascending): the messages whose event time + 3.3 ms is at or before it.
+/// `None`: before the hour's first snapshot, or the last message is old.
+fn replay_last(table: &Table, msgs: &[(i64, i64)], asks: &[i64]) -> Vec<Option<Snap>> {
     let event = |tx: i64| {
         let i = msgs.partition_point(|m| m.0 < tx);
         msgs.get(i).map_or(tx, |m| m.1)
     };
-    let mut book = Sides::default();
-    let (mut next, mut from, mut whole, mut last, mut stamp) =
-        (0_usize, 0_usize, false, i64::MIN, i64::MIN);
+    let mut book = Sides::new(table);
+    let mut last = i64::MIN;
     let mut out = Vec::with_capacity(asks.len());
     for &t in asks {
-        while let Some(m) = table.messages.get(next) {
-            let e = event(m.tx);
+        while let Some(tx) = book.peek() {
+            let e = event(tx);
             if e.saturating_mul(1_000).saturating_add(LAG_US) > t.saturating_mul(1_000) {
                 break;
             }
-            if m.snap {
-                book = Sides::default();
-                whole = true;
-            }
-            for l in table.levels.get(from..m.end).unwrap_or(&[]) {
-                let side = if l.bid {
-                    &mut book.bids
-                } else {
-                    &mut book.asks
-                };
-                let price = e8(l.price, l.price_dp);
-                if l.qty == 0 {
-                    side.remove(&price);
-                } else {
-                    side.insert(price, units(l.qty, l.qty_dp));
-                }
-            }
-            from = m.end;
+            book.apply();
             last = e;
-            stamp = m.tx;
-            next += 1;
         }
-        out.push((whole && t - last <= STALE).then(|| book.snap(stamp)));
+        out.push((book.whole && t - last <= STALE).then(|| book.snap()));
     }
     out
 }
 
-/// The lots of one coin's moments, and the counts of moments `(quiet falls, their rises)`.
-fn coin_plans(
+/// The book of the first message after each of `asks` (ms, ascending), by the transaction time. `None`: before the first
+/// snapshot, or no later message in the hour.
+fn replay_next(table: &Table, asks: &[i64]) -> Vec<Option<Snap>> {
+    let mut book = Sides::new(table);
+    let mut out = Vec::with_capacity(asks.len());
+    for &t in asks {
+        while book.stamp <= t && book.peek().is_some() {
+            book.apply();
+        }
+        out.push((book.whole && book.stamp > t).then(|| book.snap()));
+    }
+    out
+}
+
+/// A coin's vendor hours and its books: the hours are kept in memory, the books on disk, so that a rule can be run again
+/// without a second fetch.
+struct Coin<'a> {
+    vendor: &'a Client,
+    coin: &'a str,
+    raws: BTreeMap<i64, Option<Vec<u8>>>,
+    books: Books,
+    seen: BTreeSet<Ask>,
+    bytes: &'a AtomicUsize,
+    missing: &'a AtomicUsize,
+}
+
+impl Coin<'_> {
+    /// Add the books at `asks` not asked before.
+    fn ask(&mut self, asks: &BTreeSet<Ask>) -> Result<()> {
+        let mut hours: BTreeMap<i64, [Vec<i64>; 2]> = BTreeMap::new();
+        for &(t, next) in asks.difference(&self.seen) {
+            let [last, after] = hours.entry(t.div_euclid(HOUR_MS)).or_default();
+            if next {
+                after.push(t);
+            } else {
+                last.push(t);
+            }
+        }
+        for (hour_no, [last, after]) in hours {
+            let raw = match self.raws.entry(hour_no) {
+                btree_map::Entry::Occupied(x) => x.into_mut(),
+                btree_map::Entry::Vacant(x) => {
+                    let got = if self.bytes.load(Ordering::Relaxed) >= BUDGET {
+                        None
+                    } else {
+                        match crate::behind::fetch_hour(self.vendor, self.coin, hour_no)? {
+                            Fetched::Missing => None,
+                            Fetched::File(raw) => {
+                                self.bytes.fetch_add(raw.len(), Ordering::Relaxed);
+                                Some(raw)
+                            }
+                        }
+                    };
+                    if got.is_none() {
+                        self.missing.fetch_add(1, Ordering::Relaxed);
+                    }
+                    x.insert(got)
+                }
+            };
+            let Some(raw) = raw else { continue };
+            let table = hour::rows(raw)?;
+            let msgs = times(raw)?;
+            for (t, snap) in last.iter().zip(replay_last(&table, &msgs, &last)) {
+                if let Some(s) = snap {
+                    self.books.insert((*t, false), s);
+                }
+            }
+            for (t, snap) in after.iter().zip(replay_next(&table, &after)) {
+                if let Some(s) = snap {
+                    self.books.insert((*t, true), s);
+                }
+            }
+        }
+        self.seen.extend(asks.iter().copied());
+        Ok(())
+    }
+}
+
+/// Per moment asked: `t`, the flag, the stamp (`i64::MIN` = no book), the counts of levels and the levels.
+fn keep_books(path: &Path, books: &Books, asks: &BTreeSet<Ask>) -> Result<()> {
+    let mut raw = Vec::new();
+    for &ask in asks {
+        raw.extend_from_slice(&ask.0.to_le_bytes());
+        raw.push(u8::from(ask.1));
+        let Some(s) = books.get(&ask) else {
+            raw.extend_from_slice(&i64::MIN.to_le_bytes());
+            continue;
+        };
+        raw.extend_from_slice(&s.tx.to_le_bytes());
+        for side in [&s.bids, &s.asks] {
+            raw.extend_from_slice(&u32::try_from(side.len())?.to_le_bytes());
+            for l in side {
+                raw.extend_from_slice(&l.0.to_le_bytes());
+                raw.extend_from_slice(&l.1.to_le_bytes());
+            }
+        }
+    }
+    let part = path.with_extension("part");
+    std::fs::write(&part, zstd::stream::encode_all(raw.as_slice(), 3)?)?;
+    std::fs::rename(part, path)?;
+    Ok(())
+}
+
+fn take<const N: usize>(raw: &mut &[u8]) -> Result<[u8; N]> {
+    let (head, rest) = raw.split_first_chunk::<N>().context("a short book file")?;
+    *raw = rest;
+    Ok(*head)
+}
+
+/// The books kept, and the moments already asked.
+fn kept_books(path: &Path) -> Result<(Books, BTreeSet<Ask>)> {
+    let (mut books, mut seen) = (HashMap::new(), BTreeSet::new());
+    if !path.exists() {
+        return Ok((books, seen));
+    }
+    let plain = zstd::stream::decode_all(std::fs::File::open(path)?)?;
+    let mut raw = plain.as_slice();
+    while !raw.is_empty() {
+        let t = i64::from_le_bytes(take(&mut raw)?);
+        let [flag] = take(&mut raw)?;
+        let ask = (t, flag == 1);
+        seen.insert(ask);
+        let tx = i64::from_le_bytes(take(&mut raw)?);
+        if tx == i64::MIN {
+            continue;
+        }
+        let mut sides = [Vec::new(), Vec::new()];
+        for side in &mut sides {
+            for _ in 0..u32::from_le_bytes(take(&mut raw)?) {
+                let price = f64::from_le_bytes(take(&mut raw)?);
+                side.push((price, f64::from_le_bytes(take(&mut raw)?)));
+            }
+        }
+        let [bids, asks] = sides;
+        books.insert(ask, Snap { tx, bids, asks });
+    }
+    Ok((books, seen))
+}
+
+/// A quiet moment with what its rows need.
+struct Moment {
+    kind: u8,
+    m: Mom,
+    full: Tape,
+    extreme: f64,
+    reference: f64,
+    /// the named stop: a quarter of the way beyond the extreme
+    stop: f64,
+    /// filled at the extreme, at the touch
+    filled: [bool; 2],
+}
+
+fn own_best(snap: &Snap, sd: f64) -> Option<f64> {
+    if sd > 0.0 {
+        snap.bids.first().map(|l| l.0)
+    } else {
+        snap.asks.first().map(|l| l.0)
+    }
+}
+
+/// A post-only order at `px` that the book crosses does not stand.
+fn crossed(snap: &Snap, sd: f64, px: f64) -> Option<bool> {
+    let (bid, ask) = snap.best()?;
+    Some(if sd > 0.0 {
+        ask <= px * (1.0 + 1e-12)
+    } else {
+        bid >= px * (1.0 - 1e-12)
+    })
+}
+
+/// The books the two new entries ask of a moment.
+fn entry_asks(ts: i64) -> [Ask; 4] {
+    [ts, ts + FLIGHT_MS, ts + MOVE, ts + MOVE + FLIGHT_MS].map(|t| (t, true))
+}
+
+/// The first print of our side strictly through `px` in `[from, to]`.
+fn filled_at(full: &Tape, sd: f64, px: f64, from: i64, to: i64) -> Option<usize> {
+    let long = sd > 0.0;
+    let start = full.t.partition_point(|&t| t < from);
+    (start..full.t.len())
+        .take_while(|&k| full.t.get(k).is_some_and(|&t| t <= to))
+        .find(|&k| {
+            full.bm.get(k) == Some(&long)
+                && full.p.get(k).is_some_and(|&x| sd * (px - x) > px * 1e-9)
+        })
+}
+
+/// The post-only entry at our side's best quote of the moment (the first message after it), moved after the quote once.
+fn quote_entry(x: &Moment, at: &mut BookAt) -> Option<Entry> {
+    let sd = -f64_from_i64(x.m.d);
+    let ts = x.m.ts;
+    let [a0, a1, a2, a3] = entry_asks(ts).map(at);
+    let first = own_best(&a0?, sd).filter(|&q| sd * (q - x.stop) > 0.0)?;
+    let dist = (first - x.stop).abs() / first;
+    let usd = (quiet::RISK / (dist + quiet::MAKER + quiet::TAKER)).min(quiet::CAP);
+    let entry = |i: usize, price: f64| Entry {
+        sd,
+        i,
+        price,
+        stop: x.stop,
+        usd,
+    };
+    let stands = !crossed(&a1?, sd, first)?;
+    let moved = own_best(&a2?, sd).filter(|&q| (q - first).abs() > q * 1e-9);
+    let gone = ts + FLIGHT_MS + QUOTE_LIFE;
+    let until = if moved.is_some() {
+        ts + MOVE + FLIGHT_MS
+    } else {
+        gone
+    };
+    if stands {
+        if let Some(i) = filled_at(&x.full, sd, first, ts + FLIGHT_MS, until) {
+            return Some(entry(i, first));
+        }
+    }
+    let second = moved.filter(|&q| sd * (q - x.stop) > 0.0)?;
+    if crossed(&a3?, sd, second)? {
+        return None;
+    }
+    let i = filled_at(&x.full, sd, second, ts + MOVE + FLIGHT_MS, gone)?;
+    Some(entry(i, second))
+}
+
+/// The market entry with the whole size, its price over the mid of the moment's quote ($), and its time: the arrival.
+fn market_entry(x: &Moment, at: &mut BookAt) -> Option<(Entry, f64, i64)> {
+    let sd = -f64_from_i64(x.m.d);
+    let ts = x.m.ts;
+    let [a0, a1, _, _] = entry_asks(ts).map(at);
+    let there = a1?;
+    let side = if sd > 0.0 { &there.asks } else { &there.bids };
+    let best = side.first()?.0;
+    let dist = (best - x.stop).abs() / best;
+    let usd = (quiet::RISK / (dist + 2.0 * quiet::TAKER)).min(quiet::CAP);
+    let size = usd / best;
+    let px = walk_size(side.iter().copied(), size)?;
+    if sd * (px - x.stop) <= 0.0 {
+        return None;
+    }
+    let tf = ts + FLIGHT_MS;
+    let i = x.full.t.partition_point(|&t| t < tf);
+    x.full.t.get(i)?;
+    let cost = sd * (px - a0?.mid()?) * size;
+    let e = Entry {
+        sd,
+        i,
+        price: px,
+        stop: x.stop,
+        usd: size * px,
+    };
+    Some((e, cost, tf))
+}
+
+/// The tape's part of a lot: its stop's send, live's colour sends, and the prints after the fill. `fees` = the entry's fee
+/// rate, its cost over the quote, and its time if it is not the fill print's.
+fn plan(
+    full: &Tape,
+    e: Entry,
+    (kind, entry): (u8, u8),
+    m: &Mom,
+    fees: (f64, f64, Option<i64>),
+    live: Option<(usize, f64)>,
+    (extreme, reference): (f64, f64),
+) -> Result<Plan> {
+    let (fee_in, cost_in, at_fill) = fees;
+    let tf = match at_fill {
+        Some(t) => t,
+        None => *full.t.get(e.i).context("the fill print")?,
+    };
+    let stop = quiet::stop_of(full, &e);
+    let grids: Vec<i64> = match live {
+        Some((g, _)) => vec![quiet::GRIDS.get(g).context("grid")?.1],
+        None => quiet::GRIDS.iter().map(|g| g.1).collect(),
+    };
+    let colour = grids
+        .into_iter()
+        .map(|off| {
+            let b = bars(&full.t, &full.p, off, LIVE_SET, tf, tf + quiet::COLOUR_CAP);
+            break_at(&b, off, e.sd, tf)
+                .filter(|&t| t <= tf + quiet::COLOUR_CAP)
+                .map_or(tf + quiet::COLOUR_CAP, |s| s.max(tf + NEWS_MS))
+        })
+        .collect();
+    let end = full.t.partition_point(|&t| t <= tf + KEPT);
+    let cut = |v: &[i64]| v.get(e.i..end).unwrap_or(&[]).to_vec();
+    Ok(Plan {
+        kind,
+        entry,
+        coin: m.coin.clone(),
+        ts: m.ts,
+        step: m.step,
+        dayvol: m.dayvol,
+        live,
+        e: Entry { i: 0, ..e },
+        fee_in,
+        cost_in,
+        tf,
+        stop,
+        colour,
+        extreme,
+        reference,
+        tape: Tape {
+            t: cut(&full.t),
+            p: full.p.get(e.i..end).unwrap_or(&[]).to_vec(),
+            bm: full.bm.get(e.i..end).unwrap_or(&[]).to_vec(),
+            prints: Vec::new(),
+        },
+    })
+}
+
+/// One coin's quiet moments (falls and their rises, only if the coin has a fall), the H-597 lots on them, and live's orders.
+fn coin_work(
     ticks: &Path,
     coin: &str,
     sticks: &[Stick],
     orders: &[&Live],
-) -> Result<(Vec<Plan>, [usize; 2])> {
+) -> Result<(Vec<Moment>, Vec<Plan>)> {
     let mut tape = CoinTape::with_last_day(ticks, coin, quiet::DEC18);
-    let mut moms: Vec<(i64, Mom)> = Vec::new();
+    let mut found_all: Vec<(i64, Mom)> = Vec::new();
     if !sticks.is_empty() {
         let listed = quiet::first_day(ticks, coin)?;
         for s in sticks {
@@ -517,29 +895,23 @@ fn coin_plans(
             };
             for m in found.into_iter().filter(|m| m.kind3 && m.quiet()) {
                 if m.ts <= (quiet::DEC18 + 1) * DAY_MS - quiet::TAIL {
-                    moms.push((s.t0, m));
+                    found_all.push((s.t0, m));
                 }
             }
         }
     }
-    moms.sort_by_key(|(_, m)| (m.ts, m.d));
-    moms.dedup_by(|a, b| (a.1.ts, a.1.d) == (b.1.ts, b.1.d));
-    let has_fall = moms.iter().any(|(_, m)| m.fall());
-    let mut plans = Vec::new();
-    let mut count = [0, 0];
-    for (t0, m) in &moms {
-        if !has_fall {
-            break;
-        }
+    found_all.sort_by_key(|(_, m)| (m.ts, m.d));
+    found_all.dedup_by(|a, b| (a.1.ts, a.1.d) == (b.1.ts, b.1.d));
+    if !found_all.iter().any(|(_, m)| m.fall()) {
+        found_all.clear();
+    }
+    let (mut moments, mut plans) = (Vec::new(), Vec::new());
+    for (t0, m) in found_all {
         let kind = u8::from(!m.fall());
-        if let Some(c) = count.get_mut(usize::from(kind)) {
-            *c += 1;
-        }
         let full = Tape::load(&mut tape, t0 - quiet::LEAD, m.ts + quiet::TAIL);
         let extreme = f64_from_i64(m.ext) * 1e-8;
         let reference = f64_from_i64(m.ref_p) * 1e-8;
-        let live_stop =
-            extreme * (1.0 + f64_from_i64(m.d) * super::fresh::stop_frac(m.ref_p, m.ext));
+        let stop = extreme * (1.0 + f64_from_i64(m.d) * super::fresh::stop_frac(m.ref_p, m.ext));
         let touch = full
             .prints
             .iter()
@@ -548,10 +920,14 @@ fn coin_plans(
             .last()
             .map(|x| x.p);
         let entries = [
-            quiet::enter(&full, m, m.ext, live_stop),
+            quiet::enter(&full, &m, m.ext, stop),
             touch.and_then(|level| {
-                quiet::enter(&full, m, level, extreme + 0.25 * (extreme - reference))
+                quiet::enter(&full, &m, level, extreme + 0.25 * (extreme - reference))
             }),
+        ];
+        let filled = [
+            entries.first().is_some_and(Option::is_some),
+            entries.last().is_some_and(Option::is_some),
         ];
         for (entry, e) in (0_u8..).zip(entries) {
             let Some(e) = e else { continue };
@@ -559,11 +935,21 @@ fn coin_plans(
                 &full,
                 e,
                 (kind, entry),
-                m,
+                &m,
+                (quiet::MAKER, 0.0, None),
                 None,
                 (extreme, reference),
             )?);
         }
+        moments.push(Moment {
+            kind,
+            m,
+            full,
+            extreme,
+            reference,
+            stop,
+            filled,
+        });
     }
     for o in orders {
         let full = Tape::load(&mut tape, o.t_fill - quiet::LEAD, o.t_fill + quiet::TAIL);
@@ -591,174 +977,23 @@ fn coin_plans(
             kind3: false,
             first: false,
         };
-        plans.push(plan(
-            &full,
-            e,
-            (2, 0),
-            &m,
-            Some((o.grid, o.usd * o.net)),
-            (0.0, 0.0),
-        )?);
+        let stored = Some((o.grid, o.usd * o.net));
+        let fees = (quiet::MAKER, 0.0, None);
+        plans.push(plan(&full, e, (2, 0), &m, fees, stored, (0.0, 0.0))?);
     }
-    Ok((plans, count))
-}
-
-/// The tape's part of a lot: its stop's send, live's colour sends, and the prints after the fill.
-fn plan(
-    full: &Tape,
-    e: Entry,
-    (kind, entry): (u8, u8),
-    m: &Mom,
-    live: Option<(usize, f64)>,
-    (extreme, reference): (f64, f64),
-) -> Result<Plan> {
-    let tf = *full.t.get(e.i).context("the fill print")?;
-    let stop = quiet::stop_of(full, &e);
-    let grids: Vec<i64> = match live {
-        Some((g, _)) => vec![quiet::GRIDS.get(g).context("grid")?.1],
-        None => quiet::GRIDS.iter().map(|g| g.1).collect(),
-    };
-    let colour = grids
-        .into_iter()
-        .map(|off| {
-            let b = bars(&full.t, &full.p, off, LIVE_SET, tf, tf + quiet::COLOUR_CAP);
-            break_at(&b, off, e.sd, tf)
-                .filter(|&t| t <= tf + quiet::COLOUR_CAP)
-                .map_or(tf + quiet::COLOUR_CAP, |s| s.max(tf + NEWS_MS))
-        })
-        .collect();
-    let end = full.t.partition_point(|&t| t <= tf + KEPT);
-    let cut = |v: &[i64]| v.get(e.i..end).unwrap_or(&[]).to_vec();
-    Ok(Plan {
-        kind,
-        entry,
-        coin: m.coin.clone(),
-        ts: m.ts,
-        step: m.step,
-        dayvol: m.dayvol,
-        live,
-        e: Entry { i: 0, ..e },
-        tf,
-        stop,
-        colour,
-        extreme,
-        reference,
-        tape: Tape {
-            t: cut(&full.t),
-            p: full.p.get(e.i..end).unwrap_or(&[]).to_vec(),
-            bm: full.bm.get(e.i..end).unwrap_or(&[]).to_vec(),
-            prints: Vec::new(),
-        },
-    })
+    Ok((moments, plans))
 }
 
 /// The moments the rules ask of the book for these lots.
-fn asked(plans: &[Plan]) -> BTreeSet<i64> {
+fn asked(plans: &[Plan]) -> BTreeSet<Ask> {
     let mut all = BTreeSet::new();
     for p in plans {
-        play(p, &mut |t| {
-            all.insert(t);
+        play(p, &mut |a| {
+            all.insert(a);
             None
         });
     }
     all
-}
-
-/// A coin's books as kept on disk, so that a rule can be run again without a second fetch: per moment asked, `t`, the
-/// stamp (`i64::MIN` = no book), the counts of levels and the levels.
-fn keep_books(path: &Path, books: &HashMap<i64, Snap>, asks: &BTreeSet<i64>) -> Result<()> {
-    let mut raw = Vec::new();
-    for &t in asks {
-        raw.extend_from_slice(&t.to_le_bytes());
-        let Some(s) = books.get(&t) else {
-            raw.extend_from_slice(&i64::MIN.to_le_bytes());
-            continue;
-        };
-        raw.extend_from_slice(&s.tx.to_le_bytes());
-        for side in [&s.bids, &s.asks] {
-            raw.extend_from_slice(&u32::try_from(side.len())?.to_le_bytes());
-            for l in side {
-                raw.extend_from_slice(&l.0.to_le_bytes());
-                raw.extend_from_slice(&l.1.to_le_bytes());
-            }
-        }
-    }
-    let part = path.with_extension("part");
-    std::fs::write(&part, zstd::stream::encode_all(raw.as_slice(), 3)?)?;
-    std::fs::rename(part, path)?;
-    Ok(())
-}
-
-fn take<const N: usize>(raw: &mut &[u8]) -> Result<[u8; N]> {
-    let (head, rest) = raw.split_first_chunk::<N>().context("a short book file")?;
-    *raw = rest;
-    Ok(*head)
-}
-
-/// The books kept, and the moments already asked.
-fn kept_books(path: &Path) -> Result<(HashMap<i64, Snap>, BTreeSet<i64>)> {
-    let (mut books, mut seen) = (HashMap::new(), BTreeSet::new());
-    if !path.exists() {
-        return Ok((books, seen));
-    }
-    let plain = zstd::stream::decode_all(std::fs::File::open(path)?)?;
-    let mut raw = plain.as_slice();
-    while !raw.is_empty() {
-        let t = i64::from_le_bytes(take(&mut raw)?);
-        seen.insert(t);
-        let tx = i64::from_le_bytes(take(&mut raw)?);
-        if tx == i64::MIN {
-            continue;
-        }
-        let mut sides = [Vec::new(), Vec::new()];
-        for side in &mut sides {
-            for _ in 0..u32::from_le_bytes(take(&mut raw)?) {
-                let price = f64::from_le_bytes(take(&mut raw)?);
-                side.push((price, f64::from_le_bytes(take(&mut raw)?)));
-            }
-        }
-        let [bids, asks] = sides;
-        books.insert(t, Snap { tx, bids, asks });
-    }
-    Ok((books, seen))
-}
-
-/// The books at `asks`, hour by hour; the bytes fetched are counted against the budget.
-fn books(
-    vendor: &Client,
-    coin: &str,
-    asks: &BTreeSet<i64>,
-    bytes_all: &AtomicUsize,
-    missing: &AtomicUsize,
-) -> Result<HashMap<i64, Snap>> {
-    let mut hours: BTreeMap<i64, Vec<i64>> = BTreeMap::new();
-    for &t in asks {
-        hours.entry(t.div_euclid(HOUR_MS)).or_default().push(t);
-    }
-    let mut out = HashMap::new();
-    for (hour_no, ts) in hours {
-        if bytes_all.load(Ordering::Relaxed) >= BUDGET {
-            missing.fetch_add(1, Ordering::Relaxed);
-            continue;
-        }
-        match crate::behind::fetch_hour(vendor, coin, hour_no)? {
-            Fetched::Missing => {
-                missing.fetch_add(1, Ordering::Relaxed);
-            }
-            Fetched::File(raw) => {
-                bytes_all.fetch_add(raw.len(), Ordering::Relaxed);
-                let msgs = times(&raw)?;
-                let table = hour::rows(&raw)?;
-                drop(raw);
-                for (t, snap) in ts.iter().zip(replay(&table, &msgs, &ts)) {
-                    if let Some(s) = snap {
-                        out.insert(*t, s);
-                    }
-                }
-            }
-        }
-    }
-    Ok(out)
 }
 
 fn put(t: &mut String, p: &Plan, got: &[Option<Res>; SLOTS]) -> Result<()> {
@@ -767,7 +1002,7 @@ fn put(t: &mut String, p: &Plan, got: &[Option<Res>; SLOTS]) -> Result<()> {
         .map_or((-1, f64::NAN), |(g, s)| (i64::try_from(g).unwrap_or(-1), s));
     write!(
         t,
-        "x\t{}\t{}\t{}\t{}\t{}\t{}\t{grid}\t{stored}\t{}\t{}\t{}",
+        "x\t{}\t{}\t{}\t{}\t{}\t{}\t{grid}\t{stored}\t{}\t{}\t{}\t{}",
         p.kind,
         p.entry,
         p.coin,
@@ -776,7 +1011,8 @@ fn put(t: &mut String, p: &Plan, got: &[Option<Res>; SLOTS]) -> Result<()> {
         p.dayvol,
         p.e.usd,
         p.tf,
-        u8::from(p.stop.is_some_and(|s| p.colour.iter().all(|&c| s <= c)))
+        u8::from(p.stop.is_some_and(|s| p.colour.iter().all(|&c| s <= c))),
+        p.cost_in
     )?;
     for r in got {
         match r {
@@ -789,6 +1025,32 @@ fn put(t: &mut String, p: &Plan, got: &[Option<Res>; SLOTS]) -> Result<()> {
         }
     }
     t.push('\n');
+    Ok(())
+}
+
+/// A moment's line: the way over 10 s by the book's mid and by the tape's, bps for our side, and who filled.
+fn put_moment(t: &mut String, x: &Moment, books: &Books, new: [bool; 2]) -> Result<()> {
+    let sd = -f64_from_i64(x.m.d);
+    let bps = |a: Option<f64>, z: Option<f64>| {
+        a.zip(z).map_or(f64::NAN, |(a, z)| sd * (z / a - 1.0) * 1e4)
+    };
+    let mid = |dt: i64| books.get(&(x.m.ts + dt, true)).and_then(Snap::mid);
+    let [extreme, touch] = x.filled;
+    let [quote, taker] = new;
+    writeln!(
+        t,
+        "m\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+        x.kind,
+        x.m.coin,
+        x.m.ts,
+        x.m.step,
+        bps(mid(WAY_FROM), mid(WAY_TO)),
+        bps(x.full.mid(x.m.ts + WAY_FROM), x.full.mid(x.m.ts + WAY_TO)),
+        u8::from(extreme),
+        u8::from(touch),
+        u8::from(quote),
+        u8::from(taker),
+    )?;
     Ok(())
 }
 
@@ -805,6 +1067,7 @@ struct Row {
     usd: f64,
     tf: i64,
     stopped: bool,
+    cost_in: f64,
     got: [Option<Res>; SLOTS],
 }
 
@@ -817,10 +1080,21 @@ impl Row {
     }
 }
 
+/// A moment as it is read back.
+struct MomentRow {
+    kind: u8,
+    day_key: String,
+    step: f64,
+    way_book: f64,
+    way_tape: f64,
+    filled: [bool; 4],
+}
+
 fn row_of(line: &str) -> Result<Row> {
     let c: Vec<&str> = line.split('\t').collect();
-    let (head, rest) = c.split_at_checked(12).context("a short row")?;
-    let [_, kind, entry, coin, ts, step, dayvol, grid, stored, usd, tf, stopped] = head else {
+    let (head, rest) = c.split_at_checked(13).context("a short row")?;
+    let [_, kind, entry, coin, ts, step, dayvol, grid, stored, usd, tf, stopped, cost_in] = head
+    else {
         anyhow::bail!("a short row");
     };
     anyhow::ensure!(rest.len() == SLOTS * CELLS, "a row of {} cells", rest.len());
@@ -854,16 +1128,40 @@ fn row_of(line: &str) -> Result<Row> {
         usd: usd.parse()?,
         tf: tf.parse()?,
         stopped: *stopped == "1",
+        cost_in: cost_in.parse()?,
         got,
     })
 }
 
-/// The rows of a rows file whose coin is whole (marked), the coins, the moments counted, and those lines.
-fn kept(path: &Path) -> Result<(Vec<Row>, BTreeSet<String>, [usize; 2], String)> {
-    let (mut rows, mut done, mut count, mut text) =
-        (Vec::new(), BTreeSet::new(), [0_usize; 2], String::new());
+fn moment_of(line: &str) -> Result<MomentRow> {
+    let c: Vec<&str> = line.split('\t').collect();
+    let [_, kind, coin, ts, step, way_book, way_tape, a, b, q, m] = c.as_slice() else {
+        anyhow::bail!("a moment of {} cells", c.len());
+    };
+    let ts: i64 = ts.parse()?;
+    Ok(MomentRow {
+        kind: kind.parse()?,
+        day_key: format!("{coin}|{}", ts.div_euclid(DAY_MS)),
+        step: step.parse()?,
+        way_book: way_book.parse()?,
+        way_tape: way_tape.parse()?,
+        filled: [*a == "1", *b == "1", *q == "1", *m == "1"],
+    })
+}
+
+/// What a rows file holds of its whole coins (those marked).
+#[derive(Default)]
+struct Kept {
+    rows: Vec<Row>,
+    moments: Vec<MomentRow>,
+    done: BTreeSet<String>,
+    text: String,
+}
+
+fn kept(path: &Path) -> Result<Kept> {
+    let mut k = Kept::default();
     if !path.exists() {
-        return Ok((rows, done, count, text));
+        return Ok(k);
     }
     let old = std::fs::read_to_string(path)?;
     let mut block: Vec<&str> = Vec::new();
@@ -875,22 +1173,92 @@ fn kept(path: &Path) -> Result<(Vec<Row>, BTreeSet<String>, [usize; 2], String)>
             block.push(line);
             continue;
         };
-        let c: Vec<&str> = mark.trim_end().split('\t').collect();
-        let [coin, falls, rises] = c.as_slice() else {
-            anyhow::bail!("a mark of {} cells", c.len());
-        };
         for row in &block {
-            rows.push(row_of(row.trim_end_matches('\n'))?);
-            text.push_str(row);
+            let bare = row.trim_end_matches('\n');
+            if bare.starts_with("m\t") {
+                k.moments.push(moment_of(bare)?);
+            } else {
+                k.rows.push(row_of(bare)?);
+            }
+            k.text.push_str(row);
         }
         block.clear();
-        text.push_str(line);
-        let [f, r] = &mut count;
-        *f += falls.parse::<usize>()?;
-        *r += rises.parse::<usize>()?;
-        done.insert((*coin).to_string());
+        k.text.push_str(line);
+        k.done.insert(mark.trim_end().to_string());
     }
-    Ok((rows, done, count, text))
+    Ok(k)
+}
+
+#[derive(Default)]
+struct Counts {
+    bytes: AtomicUsize,
+    missing: AtomicUsize,
+    hours: AtomicUsize,
+    lots: AtomicUsize,
+    moments: AtomicUsize,
+}
+
+/// One coin: the books, the two new entries, every lot priced, the block of rows.
+fn coin_block(
+    coin: &str,
+    moments: &[Moment],
+    mut plans: Vec<Plan>,
+    vendor: &Client,
+    out: &Path,
+    counts: &Counts,
+) -> Result<String> {
+    let file_of = out.join("books2").join(format!("{coin}.zst"));
+    let (books, seen) = kept_books(&file_of)?;
+    let had = seen.len();
+    let mut c = Coin {
+        vendor,
+        coin,
+        raws: BTreeMap::new(),
+        books,
+        seen,
+        bytes: &counts.bytes,
+        missing: &counts.missing,
+    };
+    let mut first = asked(&plans);
+    for x in moments {
+        first.extend(entry_asks(x.m.ts));
+        first.insert((x.m.ts + WAY_FROM, true));
+        first.insert((x.m.ts + WAY_TO, true));
+    }
+    c.ask(&first)?;
+    let mut new_fills = Vec::with_capacity(moments.len());
+    let old = plans.len();
+    for x in moments {
+        let books = &c.books;
+        let at = &mut |a: Ask| books.get(&a).cloned();
+        let quote = quote_entry(x, at);
+        let taker = market_entry(x, at);
+        new_fills.push([quote.is_some(), taker.is_some()]);
+        let level = (x.extreme, x.reference);
+        if let Some(e) = quote {
+            let fees = (quiet::MAKER, 0.0, None);
+            plans.push(plan(&x.full, e, (x.kind, 2), &x.m, fees, None, level)?);
+        }
+        if let Some((e, cost, tf)) = taker {
+            let fees = (quiet::TAKER, cost, Some(tf));
+            plans.push(plan(&x.full, e, (x.kind, 3), &x.m, fees, None, level)?);
+        }
+    }
+    c.ask(&asked(plans.get(old..).unwrap_or(&[])))?;
+    if c.seen.len() > had {
+        keep_books(&file_of, &c.books, &c.seen)?;
+    }
+    let mut block = String::new();
+    for p in &plans {
+        let got = play(p, &mut |a| c.books.get(&a).cloned());
+        put(&mut block, p, &got)?;
+    }
+    for (x, new) in moments.iter().zip(new_fills) {
+        put_moment(&mut block, x, &c.books, new)?;
+    }
+    writeln!(block, "=\t{coin}")?;
+    counts.lots.fetch_add(plans.len(), Ordering::Relaxed);
+    Ok(block)
 }
 
 pub fn run(
@@ -917,57 +1285,40 @@ pub fn run(
         jobs.entry(o.coin.clone()).or_default().1.push(o);
     }
     let path = out.join("lots.tsv");
-    let (_, done, _, text) = if plan_only {
-        (Vec::new(), BTreeSet::new(), [0; 2], String::new())
+    let (done, file, vendor) = if plan_only {
+        (BTreeSet::new(), None, None)
     } else {
-        kept(&path)?
-    };
-    let file = if plan_only {
-        None
-    } else {
-        std::fs::write(&path, text)?;
-        Some(std::fs::OpenOptions::new().append(true).open(&path)?)
+        let k = kept(&path)?;
+        std::fs::write(&path, k.text)?;
+        std::fs::create_dir_all(out.join("books2"))?;
+        let file = std::fs::OpenOptions::new().append(true).open(&path)?;
+        (k.done, Some(file), Some(Client::from_env()?))
     };
     let jobs: Vec<_> = jobs
         .into_iter()
         .filter(|(coin, _)| !done.contains(coin))
         .collect();
-    let vendor = if plan_only {
-        None
-    } else {
-        Some(Client::from_env()?)
-    };
-    let (bytes_all, missing, hours, lots) = (
-        AtomicUsize::new(0),
-        AtomicUsize::new(0),
-        AtomicUsize::new(0),
-        AtomicUsize::new(0),
-    );
+    let counts = Counts::default();
     let file = std::sync::Mutex::new(file);
-    std::fs::create_dir_all(out.join("books"))?;
     quiet::on_threads(&jobs, threads, |(coin, (sticks, orders))| {
-        let (plans, count) =
-            coin_plans(&ticks, coin, sticks, orders).with_context(|| coin.clone())?;
-        let asks = asked(&plans);
-        let mine: BTreeSet<i64> = asks.iter().map(|t| t.div_euclid(HOUR_MS)).collect();
-        hours.fetch_add(mine.len(), Ordering::Relaxed);
-        lots.fetch_add(plans.len(), Ordering::Relaxed);
+        let (moments, plans) =
+            coin_work(&ticks, coin, sticks, orders).with_context(|| coin.clone())?;
+        counts.moments.fetch_add(moments.len(), Ordering::Relaxed);
         let Some(vendor) = vendor.as_ref() else {
+            // the hours of the lots, of the moments, and of the new entries' ways out (at most 300 s after)
+            let mut hours: BTreeSet<i64> = asked(&plans)
+                .iter()
+                .map(|a| a.0.div_euclid(HOUR_MS))
+                .collect();
+            for x in &moments {
+                hours.insert(x.m.ts.div_euclid(HOUR_MS));
+                hours.insert((x.m.ts + quiet::COLOUR_CAP + 2_000).div_euclid(HOUR_MS));
+            }
+            counts.hours.fetch_add(hours.len(), Ordering::Relaxed);
+            counts.lots.fetch_add(plans.len(), Ordering::Relaxed);
             return Ok(());
         };
-        let file_of = out.join("books").join(format!("{coin}.zst"));
-        let (mut snaps, seen) = kept_books(&file_of)?;
-        let new: BTreeSet<i64> = asks.difference(&seen).copied().collect();
-        if !new.is_empty() {
-            snaps.extend(books(vendor, coin, &new, &bytes_all, &missing)?);
-            keep_books(&file_of, &snaps, &asks.union(&seen).copied().collect())?;
-        }
-        let mut block = String::new();
-        for p in &plans {
-            let got = play(p, &mut |t| snaps.get(&t).cloned());
-            put(&mut block, p, &got)?;
-        }
-        writeln!(block, "=\t{coin}\t{}\t{}", count[0], count[1])?;
+        let block = coin_block(coin, &moments, plans, vendor, out, &counts)?;
         let mut file = file.lock().ok().context("a thread died")?;
         if let Some(f) = file.as_mut() {
             std::io::Write::write_all(f, block.as_bytes())?;
@@ -975,13 +1326,14 @@ pub fn run(
         Ok(())
     })?;
     let said = format!(
-        "coins {}, lots {}, live orders {}, coin-hours {}, absent or past the cap {}, fetched {:.1} GB, wall {:.0} s\n",
+        "coins {}, quiet moments {}, lots {}, live orders {}, coin-hours {} (plan only), hours absent or past the cap {}, fetched {:.1} GB, wall {:.0} s\n",
         jobs.len(),
-        lots.into_inner(),
+        counts.moments.into_inner(),
+        counts.lots.into_inner(),
         fine.len(),
-        hours.into_inner(),
-        missing.into_inner(),
-        f64_from_usize(bytes_all.into_inner()) / 1e9,
+        counts.hours.into_inner(),
+        counts.missing.into_inner(),
+        f64_from_usize(counts.bytes.into_inner()) / 1e9,
         started.elapsed().as_secs_f64()
     );
     eprint!("{said}");
@@ -990,17 +1342,20 @@ pub fn run(
         said,
     )?;
     if !plan_only {
-        let (rows, ..) = kept(&path)?;
-        std::fs::write(out.join("quiet-book-gate.md"), gate(&rows)?)?;
+        std::fs::write(out.join("quiet-book-gate.md"), gate(&kept(&path)?.rows)?)?;
     }
     Ok(())
 }
 
-/// Live's stored orders by this price against the stored one.
+/// Live's stored orders by each price against the stored one.
 fn gate(rows: &[Row]) -> Result<String> {
-    let mut t = String::from("# H-598: the reader on live's own filled orders (fine step), four grids / 4\n\n| rule | orders | lots | without a book | stored $ on those with a book | this book price $ | the gap, R a lot [95 %] | within 0.1 R, of 100 |\n|---|---|---|---|---|---|---|---|\n");
+    let mut t = String::from("# H-598: the reader on live's own filled orders (fine step), four grids / 4\n\n| price | orders | lots | without a book | stored $ on those with a book | this book price $ | the gap, R a lot [95 %] | within 0.1 R, of 100 |\n|---|---|---|---|---|---|---|---|\n");
     let live: Vec<&Row> = rows.iter().filter(|r| r.kind == 2).collect();
-    let rules = [("cut by the prints", 0), ("as frozen first", UNCUT)];
+    let rules = [
+        ("the next message (named)", 0),
+        ("the last message, cut by the prints", CUT),
+        ("the last message, as frozen", UNCUT),
+    ];
     for ((rule, slot), (name, pick)) in rules.into_iter().flat_map(|r| {
         [
             ("all", None),
@@ -1083,6 +1438,8 @@ fn cells(v: &[&Row], slot: usize) -> String {
     )
 }
 
+const MONEY_HEAD: &str = "lots with a book | R a lot [95 %] | way | exit cost | stop slip | fees | won of 100 | $ | over the best level, of 100 | over the 1 % depth, of 100";
+
 type Pick<'a> = Box<dyn Fn(&Row) -> bool + 'a>;
 
 /// The rows beside: name and the lots it takes. The best coins and day are those of the named fills by `slot`.
@@ -1147,11 +1504,77 @@ fn of<'r>(rows: &'r [Row], kind: u8, entry: u8) -> Vec<&'r Row> {
         .collect()
 }
 
-fn money_table(t: &mut String, rows: &[Row], read: &mut usize) -> Result<()> {
-    let head = "lots with a book | R a lot [95 %] | way | exit cost | stop slip | fees | won of 100 | $ | over the best level, of 100 | over the 1 % depth, of 100";
+/// The way of the moments that filled (`want`) or did not, bps [95 % by coin-days] (count).
+fn way_of(moms: &[&MomentRow], entry: usize, want: bool, f: fn(&MomentRow) -> f64) -> String {
+    let v: Vec<(String, f64)> = moms
+        .iter()
+        .filter(|m| m.filled.get(entry) == Some(&want) && f(m).is_finite())
+        .map(|m| (m.day_key.clone(), f(m)))
+        .collect();
+    if v.is_empty() {
+        return "-".to_string();
+    }
+    let b = quiet::band(&v);
+    format!("{:+.1} [{:+.1} .. {:+.1}] ({})", b.1, b.2, b.3, b.0)
+}
+
+/// The entries side by side: share filled, the way of the filled and of the not filled apart, the money by live's way out.
+fn entry_table(t: &mut String, k: &Kept, read: &mut usize) -> Result<()> {
     writeln!(
         t,
-        "## Money, R a lot = way - exit cost - stop slip - fees\n\n| entry | way out | size | row | falls: {head} | rises: {head} |\n|{}|",
+        "## Entries: who fills, and where the price goes after\n\nThe way: the mid from 8 ms to 10 s after the moment, bps for our side [95 % by coin-days], by the book (first message after) and by the tape.\n\n| entry | set | row | moments | filled, of 100 | way of the filled, book | way of the not filled, book | way of the filled, tape | way of the not filled, tape | entry price over the quote's mid, R | money, live's way out: {MONEY_HEAD} |\n|{}|",
+        "---|".repeat(20)
+    )?;
+    let steps: [(&str, fn(f64) -> bool); 3] = [
+        ("all", |_| true),
+        ("fine step", |s| s < 0.01),
+        ("coarse step", |s| s >= 0.01),
+    ];
+    for (code, name) in (0_u8..).zip(ENTRIES) {
+        let entry = usize::from(code);
+        for (kind, set) in [(0_u8, "falls"), (1, "rises")] {
+            for (row, pick) in steps {
+                let moms: Vec<&MomentRow> = k
+                    .moments
+                    .iter()
+                    .filter(|m| m.kind == kind && pick(m.step))
+                    .collect();
+                let filled = moms
+                    .iter()
+                    .filter(|m| m.filled.get(entry) == Some(&true))
+                    .count();
+                let lots: Vec<&Row> = of(&k.rows, kind, code)
+                    .into_iter()
+                    .filter(|r| pick(r.step))
+                    .collect();
+                let cost = if code == 3 && !lots.is_empty() {
+                    let sum: f64 = lots.iter().map(|r| r.cost_in).sum();
+                    format!("{:.3}", sum / f64_from_usize(lots.len()) / quiet::RISK)
+                } else {
+                    "-".into()
+                };
+                writeln!(
+                    t,
+                    "| {name} | {set} | {row} | {} | {:.0} | {} | {} | {} | {} | {cost} | {} |",
+                    moms.len(),
+                    100.0 * f64_from_usize(filled) / f64_from_usize(moms.len()),
+                    way_of(&moms, entry, true, |m| m.way_book),
+                    way_of(&moms, entry, false, |m| m.way_book),
+                    way_of(&moms, entry, true, |m| m.way_tape),
+                    way_of(&moms, entry, false, |m| m.way_tape),
+                    cells(&lots, 0),
+                )?;
+                *read += 1;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn money_table(t: &mut String, rows: &[Row], read: &mut usize) -> Result<()> {
+    writeln!(
+        t,
+        "\n## Money, R a lot = way - exit cost - stop slip - fees\n\n| entry | way out | size | row | falls: {MONEY_HEAD} | rises: {MONEY_HEAD} |\n|{}|",
         "---|".repeat(24)
     )?;
     for (entry, en) in (0_u8..).zip(ENTRIES) {
@@ -1179,6 +1602,8 @@ fn money_table(t: &mut String, rows: &[Row], read: &mut usize) -> Result<()> {
         for (slot, name) in [
             (2 * EXITS.len(), "flight 5 ms"),
             (2 * EXITS.len() + 1, "flight 6 ms"),
+            (CUT, "price: the last message, cut by the prints"),
+            (UNCUT, "price: the last message, as frozen"),
         ] {
             writeln!(
                 t,
@@ -1196,7 +1621,7 @@ fn money_table(t: &mut String, rows: &[Row], read: &mut usize) -> Result<()> {
 fn deposit(t: &mut String, rows: &[Row]) -> Result<()> {
     writeln!(
         t,
-        "\n## One 500 $ deposit by the book price (mean of the four grids; our lots by their mean of the grids)\n\n| what | lots offered | trades | won of 100 | $ | % of 500 | largest fall, $ | worst lot, $ |\n|---|---|---|---|---|---|---|---|"
+        "\n## One 500 $ deposit by the next-message price (mean of the four grids; our lots by their mean of the grids)\n\n| what | lots offered | trades | won of 100 | $ | % of 500 | largest fall, $ | worst lot, $ |\n|---|---|---|---|---|---|---|---|"
     )?;
     // live's lots by grid at this price; our lot enters each grid's deposit with its mean result
     let live = |grid: i64| -> Vec<Dep> {
@@ -1214,22 +1639,23 @@ fn deposit(t: &mut String, rows: &[Row]) -> Result<()> {
             })
             .collect()
     };
-    let mixes: [(&str, bool, Option<(u8, usize)>); 7] = [
+    let half = EXITS.len();
+    let mixes: [(&str, bool, Option<(u8, usize)>); 11] = [
         ("live alone", true, None),
         ("live with the named falls", true, Some((0, 0))),
         (
             "live with the named falls, half size",
             true,
-            Some((0, EXITS.len())),
+            Some((0, half)),
         ),
         ("live with the touch falls", true, Some((1, 0))),
+        ("live with the quote falls", true, Some((2, 0))),
+        ("live with the market falls", true, Some((3, 0))),
         ("the named falls alone", false, Some((0, 0))),
+        ("the named falls alone, half size", false, Some((0, half))),
         ("the touch falls alone", false, Some((1, 0))),
-        (
-            "the named falls alone, half size",
-            false,
-            Some((0, EXITS.len())),
-        ),
+        ("the quote falls alone", false, Some((2, 0))),
+        ("the market falls alone", false, Some((3, 0))),
     ];
     for (name, with_live, add) in mixes {
         let (mut offered, mut n, mut won, mut sum, mut deep) = (0.0, 0.0, 0.0, 0.0, 0.0);
@@ -1258,22 +1684,25 @@ fn deposit(t: &mut String, rows: &[Row]) -> Result<()> {
 }
 
 pub fn read(out: &Path) -> Result<()> {
-    let (rows, _, count, _) = kept(&out.join("lots.tsv"))?;
-    let mut t = String::from("# H-598 reading\n\n## Counts\n\n| set | moments | fills at the extreme | of them without a book (named way out) | fills at the touch | of them without a book |\n|---|---|---|---|---|---|\n");
+    let k = kept(&out.join("lots.tsv"))?;
+    let mut t = String::from("# H-598 reading\n\n## Counts\n\n| set | moments | fills at the extreme | of them without a book (named) | fills at the touch | of them without a book | fills at the quote | market entries |\n|---|---|---|---|---|---|---|---|\n");
     for (kind, name) in [(0_u8, "quiet falls"), (1, "rises on the falls' coins")] {
-        let (a, b) = (of(&rows, kind, 0), of(&rows, kind, 1));
+        let by: [Vec<&Row>; 4] = [0, 1, 2, 3].map(|e| of(&k.rows, kind, e));
+        let [a, b, q, m] = &by;
         let none = |v: &[&Row]| v.iter().filter(|r| r.res(0).is_none()).count();
         writeln!(
             t,
-            "| {name} | {} | {} | {} | {} | {} |",
-            count.get(usize::from(kind)).copied().unwrap_or(0),
+            "| {name} | {} | {} | {} | {} | {} | {} | {} |",
+            k.moments.iter().filter(|x| x.kind == kind).count(),
             a.len(),
-            none(&a),
+            none(a),
             b.len(),
-            none(&b)
+            none(b),
+            q.len(),
+            m.len()
         )?;
     }
-    let named: Vec<(String, f64)> = of(&rows, 0, 0)
+    let named: Vec<(String, f64)> = of(&k.rows, 0, 0)
         .iter()
         .filter_map(|r| r.res(0).map(|x| (r.day_key(), x.pnl / quiet::RISK)))
         .collect();
@@ -1283,7 +1712,14 @@ pub fn read(out: &Path) -> Result<()> {
         *days.entry(&x.0).or_default() += 1;
     }
     let top = days.values().copied().max().unwrap_or(0);
-    let sd = stats::finite_sorted(named.iter().map(|x| x.1));
+    let mut sorted: Vec<f64> = named.iter().map(|x| x.1).collect();
+    sorted.sort_by(f64::total_cmp);
+    let at = |share: usize| {
+        sorted
+            .get(sorted.len().saturating_sub(1) * share / 100)
+            .copied()
+            .unwrap_or(f64::NAN)
+    };
     writeln!(
         t,
         "\nNAMED\t{}\t{:+.3}\t{:+.3}\t{:+.3}\n\nThe named row: {} lots, R {:+.3} [{:+.3} .. {:+.3}]; a lot at 10 / 50 / 90 of 100: {:+.2} / {:+.2} / {:+.2}; largest coin-day {:.1} of 100 lots.\n",
@@ -1295,22 +1731,16 @@ pub fn read(out: &Path) -> Result<()> {
         b.1,
         b.2,
         b.3,
-        stats::quantile(&sd, 0.1),
-        stats::quantile(&sd, 0.5),
-        stats::quantile(&sd, 0.9),
+        at(10),
+        at(50),
+        at(90),
         100.0 * f64_from_usize(top) / f64_from_usize(named.len()),
     )?;
-    for (kind, name) in [(0_u8, "falls"), (1, "rises")] {
-        writeln!(
-            t,
-            "The named lot by the rule frozen first (no cut), {name}: lots with a book | R a lot [95 %] | way | exit cost | stop slip | fees | won | $ | over best | over 1 %: {}\n",
-            cells(&of(&rows, kind, 0), UNCUT)
-        )?;
-    }
     let mut rows_read = 0;
-    money_table(&mut t, &rows, &mut rows_read)?;
-    deposit(&mut t, &rows)?;
-    writeln!(t, "\nMoney rows read: {rows_read}.")?;
+    entry_table(&mut t, &k, &mut rows_read)?;
+    money_table(&mut t, &k.rows, &mut rows_read)?;
+    deposit(&mut t, &k.rows)?;
+    writeln!(t, "\nRows read: {rows_read} and the deposit's 11.")?;
     std::fs::write(out.join("quiet-book-read.md"), t)?;
     Ok(())
 }
@@ -1330,9 +1760,8 @@ mod tests {
         }
     }
 
-    #[test]
-    fn a_book_is_known_after_its_lag_and_a_zero_level_leaves() {
-        let table = Table {
+    fn two_messages() -> Table {
+        Table {
             levels: vec![
                 level(999, 5, true),
                 level(1001, 7, false),
@@ -1355,27 +1784,42 @@ mod tests {
                     end: 4,
                 },
             ],
-        };
-        let got = replay(
-            &table,
-            &[(100, 100), (200, 200)],
-            &[103, 104, 203, 204, 9_000],
-        );
-        let bid = |i: usize| {
-            got.get(i)
-                .and_then(Option::as_ref)
-                .and_then(|s| s.bids.first().map(|x| x.0))
-        };
-        assert_eq!(bid(0), None);
-        assert!(bid(1).is_some_and(|b| (b - 99.9).abs() < 1e-9));
-        assert!(bid(2).is_some_and(|b| (b - 99.9).abs() < 1e-9));
-        assert!(bid(3).is_some_and(|b| (b - 99.8).abs() < 1e-9));
-        assert_eq!(bid(4), None);
+        }
+    }
+
+    fn bid(got: &[Option<Snap>], i: usize) -> Option<f64> {
+        got.get(i)
+            .and_then(Option::as_ref)
+            .and_then(|s| s.bids.first().map(|x| x.0))
+    }
+
+    fn is(got: Option<f64>, want: f64) -> bool {
+        got.is_some_and(|x| (x - want).abs() < 1e-9)
     }
 
     #[test]
-    fn a_stop_walks_the_bids_and_its_slip_is_kept_apart() {
-        let p = Plan {
+    fn a_book_is_known_after_its_lag_and_a_zero_level_leaves() {
+        let got = replay_last(
+            &two_messages(),
+            &[(100, 100), (200, 200)],
+            &[103, 104, 203, 204, 9_000],
+        );
+        assert_eq!(bid(&got, 0), None);
+        assert!(is(bid(&got, 1), 99.9) && is(bid(&got, 2), 99.9));
+        assert!(is(bid(&got, 3), 99.8));
+        assert_eq!(bid(&got, 4), None);
+    }
+
+    #[test]
+    fn the_next_book_is_the_first_message_after_the_moment() {
+        let got = replay_next(&two_messages(), &[50, 99, 100, 199, 200]);
+        assert!(is(bid(&got, 0), 99.9) && is(bid(&got, 1), 99.9));
+        assert!(is(bid(&got, 2), 99.8) && is(bid(&got, 3), 99.8));
+        assert_eq!(bid(&got, 4), None);
+    }
+
+    fn lot() -> Plan {
+        Plan {
             kind: 0,
             entry: 0,
             coin: "AUSDT".into(),
@@ -1390,6 +1834,8 @@ mod tests {
                 stop: 99.0,
                 usd: 100.0,
             },
+            fee_in: quiet::MAKER,
+            cost_in: 0.0,
             tf: 10,
             stop: Some(20),
             colour: vec![1_000],
@@ -1401,24 +1847,30 @@ mod tests {
                 bm: vec![true, true],
                 prints: Vec::new(),
             },
-        };
+        }
+    }
+
+    #[test]
+    fn a_stop_walks_the_bids_and_its_slip_is_kept_apart() {
+        let p = lot();
         let snap = Snap {
             tx: 22,
             bids: vec![(99.0, 0.5), (98.0, 10.0)],
             asks: vec![(99.2, 1.0)],
         };
         let got = by_colour(&p, 1.0, LIVE, &mut |_| Some(snap.clone())).unwrap_or_default();
-        // a print of our side at 98 since an older book: the level above it is gone
-        let older = Snap {
-            tx: 10,
-            ..snap.clone()
-        };
-        let cut = by_colour(&p, 1.0, LIVE, &mut |_| Some(older.clone())).unwrap_or_default();
-        assert!((cut.slip - 1.0).abs() < 1e-9);
         // half at 99, half at 98: the price got is 98.5
         assert!((got.slip - 0.5).abs() < 1e-9 && (got.way + 1.0).abs() < 1e-9);
         assert!((got.pnl - (got.way - got.cost - got.slip - got.fee)).abs() < 1e-12);
         assert!(got.over_best > 0.5 && got.over_near > 0.5);
-        assert!(asked(std::slice::from_ref(&p)).contains(&24));
+        assert!(asked(std::slice::from_ref(&p)).contains(&(24, true)));
+        // a print of our side at 98 since an older book: the level above it is gone
+        let older = Snap { tx: 10, ..snap };
+        let w = Way {
+            src: Src::Cut,
+            ..LIVE
+        };
+        let cut = by_colour(&p, 1.0, w, &mut |_| Some(older.clone())).unwrap_or_default();
+        assert!((cut.slip - 1.0).abs() < 1e-9);
     }
 }
