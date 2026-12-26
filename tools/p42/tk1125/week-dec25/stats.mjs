@@ -58,10 +58,11 @@ for (const [book, counts] of [["wk-step", ["f1", "r1", "f2", "r2"]], ["wk-line4"
     console.log(`\n== ${book} ${k} (grid 0: MPP/MPU from the page's index; "4g" = mean of four grids)`);
     for (const [name, a, b] of PERIODS) {
       for (const [side, keep] of SIDES) {
-        const s = stats(inside(E, a, b).filter(keep), utcDay(a), days(a, b), 500);
+        const acc = k[0] === "r" ? E : undefined;
+        const s = stats(inside(E, a, b).filter(keep), utcDay(a), days(a, b), 500, acc);
         console.log(`${name} ${side}: g0 ${line(s)}${mm(s)}`);
         if (four) {
-          const S = four.map((g) => stats(inside(g, a, b).filter(keep), utcDay(a), days(a, b), 500));
+          const S = four.map((g) => stats(inside(g, a, b).filter(keep), utcDay(a), days(a, b), 500, acc ? g : undefined));
           const m = Object.fromEntries(["net", "n", "winRate", "ratio", "dd", "sharpe", "worst"].map((c) => [c, mean(S.map((x) => x[c]))]));
           console.log(`${name} ${side}: 4g ${line(m)}`);
         }
