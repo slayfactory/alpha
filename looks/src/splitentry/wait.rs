@@ -17,11 +17,13 @@ const GIVE_UP: i64 = 60_000;
 /// Flight of an order and of the news of its refusal, and the life of an order from its arrival.
 const FLIGHT: i64 = 4;
 const LIFE: i64 = 5_000;
-/// The rows of `Lot::wait`: W, W-all, L4, all sends 4 ms later.
+/// The rows of `Lot::rows`: W, W-all, L4, all sends 4 ms later, and (after the reading) W sent only in a ms with a print.
 pub const W: usize = 0;
 const W_ALL: usize = 1;
 const L4: usize = 2;
 const ALL4: usize = 3;
+const W_PRINT: usize = 4;
+pub const ROWS: usize = 5;
 const DRAWS: usize = 200;
 /// 1 October, 1 November, 1 December, 8 and 9 December: the days H-587 did not read.
 const FIVE: [i64; 5] = [20_727, 20_758, 20_788, 20_795, 20_796];
@@ -82,8 +84,9 @@ pub struct Held {
 
 /// Item 3b: at every later ms the order goes if the price stands 2 % or more back from the running extreme and the return as of 4 ms
 /// earlier over the return now is at the border or more. `d` is the stick's direction, `ext` the send's price (x1e8). A send refused
-/// on arrival is held on once the news is back.
-pub fn hold(x: &[Print], d: i64, t0: i64, t_send: i64, ext: i64) -> Held {
+/// on arrival is held on once the news is back. `at_print`: it goes only in a ms that has a print (a silence is not told from a
+/// late line).
+pub fn hold(x: &[Print], d: i64, t0: i64, t_send: i64, ext: i64, at_print: bool) -> Held {
     let start = x.partition_point(|p| p.t < t0 - 1_000);
     let (mut now, mut older) = (start, start);
     let (mut far, mut t_far, mut last) = (d * ext, t_send, d * ext);
@@ -109,7 +112,13 @@ pub fn hold(x: &[Print], d: i64, t0: i64, t_send: i64, ext: i64) -> Held {
             older += 1;
         }
         let back = far - last;
+        let heard = !at_print
+            || now
+                .checked_sub(1)
+                .and_then(|i| x.get(i))
+                .is_some_and(|p| p.t == ms);
         if ms > t_send
+            && heard
             && ms >= free
             && f64_from_i64(back) >= 0.02 * f64_from_i64(far.abs())
             && far4 > i64::MIN
@@ -141,8 +150,11 @@ pub struct Info {
     /// the price of the stored send, x1e8
     pub ext: i64,
     pub held: Option<Held>,
-    /// the later send fell while the held one of the same stick was waiting or in the book: (W, W-all)
-    pub dropped: [bool; 2],
+    pub held_print: Option<Held>,
+    /// by row: the later send fell while the held one of the same stick was waiting or in the book
+    pub dropped: [bool; ROWS],
+    /// the print that fills live's own order, ms
+    pub live_fill: Option<i64>,
     /// for R: what this send does held for each of the coin-day's waits
     pub delayed: Vec<(Option<i64>, Got)>,
     /// the recomputed move at the stored send is the stored one
@@ -158,17 +170,23 @@ pub fn one(
     t0: Option<i64>,
     ext: i64,
     max1s_pct: f64,
-) -> ([Got; 4], Info) {
+) -> ([Got; ROWS], Info) {
     let low = mark.is_some_and(|m| m < BORDER);
     let hold_it = low || mark.is_none();
-    let held = t0
-        .filter(|_| hold_it)
-        .map(|t0| hold(x, if send.sd > 0.0 { -1 } else { 1 }, t0, send.ts, ext));
-    let waited = held.map_or(live, |h| {
-        h.sent.map_or(Got::NoFill, |(at, price)| {
-            single(x, &later(x, t0, send, at, f64_from_i64(price) / 1e8))
+    let d = if send.sd > 0.0 { -1 } else { 1 };
+    let held_by = |at_print: bool| {
+        t0.filter(|_| hold_it)
+            .map(|t0| hold(x, d, t0, send.ts, ext, at_print))
+    };
+    let (held, held_print) = (held_by(false), held_by(true));
+    let played = |held: Option<Held>| {
+        held.map_or(live, |h| {
+            h.sent.map_or(Got::NoFill, |(at, price)| {
+                single(x, &later(x, t0, send, at, f64_from_i64(price) / 1e8))
+            })
         })
-    });
+    };
+    let waited = played(held);
     let delayed_4 = single(
         x,
         &sim::Send {
@@ -181,6 +199,7 @@ pub fn one(
         waited,
         if low { delayed_4 } else { live },
         delayed_4,
+        if low { played(held_print) } else { live },
     ];
     let move_same = t0
         .and_then(|t0| max_1s(x, t0, send.ts, send.sd))
@@ -189,7 +208,11 @@ pub fn one(
         t0,
         ext,
         held,
-        dropped: [false; 2],
+        held_print,
+        dropped: [false; ROWS],
+        live_fill: sim::fill(x, send, send.e)
+            .and_then(|i| x.get(i))
+            .map(|p| p.t),
         delayed: Vec::new(),
         move_same,
     };
@@ -227,9 +250,18 @@ pub fn draws_of(group: &mut [(&[Print], &mut Lot)]) {
     }
 }
 
+/// The waiting a row puts on this send.
+fn held_of(l: &Lot, row: usize) -> Option<Held> {
+    match row {
+        W_PRINT => l.wait.held_print.filter(|_| l.low()),
+        W_ALL => l.wait.held,
+        _ => l.wait.held.filter(|_| l.low()),
+    }
+}
+
 /// One order a stick: a later send of the same coin, side and grid inside the time a held one is ours is dropped.
 pub fn once_a_stick(lots: &mut [Lot]) {
-    for row in [W, W_ALL] {
+    for row in [W, W_ALL, W_PRINT] {
         let mut busy: HashMap<(u8, String, bool), i64> = HashMap::new();
         for l in lots.iter_mut() {
             let key = (l.grid, l.coin.clone(), l.sd > 0.0);
@@ -242,8 +274,7 @@ pub fn once_a_stick(lots: &mut [Lot]) {
                 }
                 continue;
             }
-            let applies = row == W_ALL || l.low();
-            if let Some(h) = l.wait.held.filter(|_| applies) {
+            if let Some(h) = held_of(l, row) {
                 busy.insert(key, h.end);
             }
         }
@@ -251,12 +282,17 @@ pub fn once_a_stick(lots: &mut [Lot]) {
 }
 
 /// name, size, pick
-const LINES: [(&str, &str, Pick); 5] = [
+const LINES: [(&str, &str, Pick); 6] = [
     ("live", "live", Pick::All(0)),
     ("W (named)", "5 $", Pick::Wait(W)),
     ("W-all", "5 $", Pick::Wait(W_ALL)),
     ("L4: low sends 4 ms later", "5 $", Pick::Wait(L4)),
     ("all 4 ms later", "5 $", Pick::Wait(ALL4)),
+    (
+        "W at a print only (after the reading)",
+        "5 $",
+        Pick::Wait(W_PRINT),
+    ),
 ];
 
 struct Rng(u64);
@@ -366,8 +402,7 @@ fn kind(l: &Lot, row: usize) -> &'static str {
     if l.wait.dropped.get(row).copied().unwrap_or(false) {
         return "0 same stick: dropped";
     }
-    let held = l.wait.held.filter(|_| row == W_ALL || l.low());
-    let Some(h) = held else {
+    let Some(h) = held_of(l, row) else {
         return "7 not held";
     };
     let further = h.sent.is_some_and(|(_, p)| p != l.wait.ext);
@@ -383,7 +418,7 @@ fn kind(l: &Lot, row: usize) -> &'static str {
 
 fn split(lots: &[Lot]) -> Result<String> {
     let mut t = "# Where the difference to live comes from (a grid)\n".to_string();
-    for (row, name) in [(W, "W"), (W_ALL, "W-all")] {
+    for (row, name) in [(W, "W"), (W_ALL, "W-all"), (W_PRINT, "W at a print only")] {
         for (step, fine) in [("fine", true), ("coarse", false)] {
             writeln!(t, "\n## {name}, {step} step\n\n| what the send became | sends | live lots | live $ | {name} lots | {name} $ | {name} less live [95 % by coin-days] | live $ a lot | {name} $ a lot | live $ per $ of planned loss | {name} $ per $ |\n|---|---|---|---|---|---|---|---|---|---|---|")?;
             let mut parts: BTreeMap<&str, Vec<&Lot>> = BTreeMap::new();
