@@ -1,5 +1,17 @@
 # TK-1125, verifier: H-590, the wait as an engine key, and the mends of H-588 / H-589
 
+# Second reading: 6b5953236df2bc2822f62fb35f5206efaf9eb027 (the eight texts only)
+
+**LAND. All eight texts are in, each figure equals mine, and the reading of the coarse step is now «not told apart from live, the sum leans to the wait».** Only the diff 88c15390f..6b5953236 was read; it holds texts and my own record, no code of the project and no new run. No conflict with master. GC and Quality were still running when I wrote this; the landing waits for them.
+
+1 done (-145, 568 against 369, both bands) · 2 done (page and card) · 3 done (page and card) · 4 done (+653 against -483) · 5 done · 6 done (723 against 795) · 7 done · 8 done.
+
+- Not blocking, one line: `tip-quotes.md` line 133 still says «1.24», now 1.22; no reading hangs on it.
+- Scope vs owner words: «где купить в конце палки» - the page now says what the further extreme pays (+653 $) and what it costs (483 $); nothing beyond the list was added.
+- Speed first: n/a - texts only, no run.
+
+# First reading: 88c15390f902a095a2bb3727908652de66efc88a
+
 Head 88c15390f902a095a2bb3727908652de66efc88a, branch `t3/tk1125-wait-engine`. Page `kb/task/TK-1125/wait-engine.md`. GC and Quality are a success on this SHA. No conflict with master. No day after 18 Dec read; 24 Dec not opened.
 
 **RETURN: texts only, no rerun. Code, gates and every figure are right; «bar not met» stands. The reading of the coarse step does not: +49 $ is not «the wait gives nothing», it is about +190 $ less one evening's queue for the deposit.**
