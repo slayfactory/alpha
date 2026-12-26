@@ -59,7 +59,7 @@ nav{display:flex;gap:16px}nav a{text-decoration:none}
 #set input[type=range]::-webkit-slider-thumb{appearance:none;width:5px;height:15px;margin-top:-7px;background:var(--ink)}#set input[type=range]::-moz-range-thumb{border:0;border-radius:0;width:5px;height:15px;background:var(--ink)}
 #set p{grid-column:1/3;margin:0}#set button{grid-column:3;align-self:start;text-align:right}
 #foot{display:flex;flex-wrap:wrap;gap:4px 18px;padding:6px 12px;align-items:center;border-top:1px solid var(--line)}
-.seg{display:flex;gap:14px}.seg[hidden]{display:none}.seg [data-g="1"][aria-pressed=true]{color:var(--up)}.seg [data-g="2"][aria-pressed=true]{color:var(--mid)}.seg [data-g="3"][aria-pressed=true]{color:var(--dn)}
+.seg{display:flex;gap:14px}.seg[hidden]{display:none}.seg button:disabled{opacity:.35;cursor:default}.seg [data-g="1"][aria-pressed=true]{color:var(--up)}.seg [data-g="2"][aria-pressed=true]{color:var(--mid)}.seg [data-g="3"][aria-pressed=true]{color:var(--dn)}
 #note{flex:1 1 200px}
 #equity{flex:1;overflow:auto;padding:0 12px 16px;min-height:0}
 #opt{display:flex;gap:28px}#opt[hidden]{display:none}
@@ -81,6 +81,7 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
     <option value="wk-step">Мелкий шаг</option><option value="wk-risk">Меньше риска</option><option value="wk-line4">4 мс</option><option value="wk-macd-p">Текущая</option><option value="wk-macd-n">Новый импульс</option><option value="wk-macd-s">Плюс ведём</option>
   </select>
   <div id="opt" hidden>
+    <div class="seg" id="months" role="group" aria-label="Месяцы" hidden title="У каждого периода свои 500 $ в начале; август и сентябрь не открыты"><span class="dim">Месяцы</span><button data-v="">окт – дек</button><button data-v="1">фев – июл</button></div>
     <div class="seg" id="reinv" role="group" aria-label="Реинвест" title="Да: размер лимитки растёт вместе с депозитом"><span class="dim">Реинвест</span><button data-v="r">да</button><button data-v="f">нет</button></div>
     <div class="seg" id="lev" role="group" aria-label="Плечо" title="2: лимитка до двух депозитов, риск на сделку 2 % депозита"><span class="dim">Плечо</span><button data-v="1">1</button><button data-v="2">2</button></div>
     <div class="seg" id="take" role="group" aria-label="Тейк на половину" hidden title="Есть: половина снимается лимиткой на +2,5 %. На мелком шаге за 1.10 – 18.12 без реинвеста просадка та же, плюс к минусу 1,41 против 1,63 без тейка"><span class="dim">Тейк на половину</span><button data-v="1">есть</button><button data-v="0">нет</button></div>
@@ -187,7 +188,12 @@ let book=store.get('macd-book3',BOOKS[0][0]),breq=0,gearPaint=()=>{};if(!BOOKS.s
 const LIM=id=>id==='wk-line4'||id==='wk-step'||id==='wk-risk';
 /* «Меньше риска» has two runs: with the take on half and without; `src` is the run of the index on screen */
 let takeOn=store.get('macd-take',true),src=book;
-const dir=id=>id==='wk-risk'&&!takeOn?'wk-risk-ls':id;
+/* the books with the trades of February - July beside October - December (`<run>-fj`); a link to a trade opens its own period */
+const TWO=id=>id==='wk-step'||id==='wk-risk', linkMonths=()=>{const t=+hashPath()[2];return t?t<Date.UTC(2026,8,1):null};
+let fj=linkMonths()??store.get('macd-months',false);
+const dir=id=>(id==='wk-risk'&&!takeOn?'wk-risk-ls':id)+(fj&&TWO(id)?'-fj':'');
+/* February - July has the fixed deposit at leverage 1 alone: the kept choice stays for the other period */
+const shown=()=>idx?.pairs&&!idx.pairs.rows[pair]?'f1':pair;
 const bookPaint=()=>{$('#book').value=book;$('#book').title=BOOKS.find(b=>b[0]===book)[2]};
 const key=e=>book+'|'+e.sym+'|'+e.open_ms+'|'+e.lg, cache=new Map();
 function js(u){if(cache.has(u))return cache.get(u);const p=fetch(u,/(index|breaks)\.json$/.test(u)?{cache:'no-cache'}:{}).then(r=>{if(!r.ok)throw Error(u+': HTTP '+r.status);return r.json()});cache.set(u,p);p.catch(()=>cache.delete(u));if(cache.size>90)cache.delete(cache.keys().next().value);return p}
@@ -212,19 +218,21 @@ async function open_(id){
 }
 /* the rows of the book on screen, at the counting chosen: nothing is multiplied here, every $ is the index's own */
 function build(){
-  const j=idx,c=j.cols,P=j.pairs&&new Map(j.pairs.rows[pair].map(r=>[r[0],Object.fromEntries(j.pairs.cols.map((k,i)=>[k,r[i]]))]));
+  const j=idx,c=j.cols,at=shown(),P=j.pairs&&new Map(j.pairs.rows[at].map(r=>[r[0],Object.fromEntries(j.pairs.cols.map((k,i)=>[k,r[i]]))]));
   const lots=new Map(j.trades.filter(a=>!P||P.has(a[0])).map(a=>[a[0],Object.assign(Object.fromEntries(c.map((k,i)=>[k,a[i]])),P?.get(a[0]))]));
   eps=j.episodes.rows.map(a=>Object.fromEntries(j.episodes.cols.map((k,i)=>[k,a[i]]))).filter(e=>e.fills.every(i=>lots.has(i))).map(e=>{e.lots=e.fills.map(i=>lots.get(i));
     if(P){const l=e.lots[0];e.pnl=l.pnl;e.maxsz=l.size;e.avg_out=l.exit_px;e.dep=l.dep;e.model_usd=l.model_usd}return e}).sort((x,y)=>x.open_ms-y.open_ms);
   for(const e of eps){if(LIM(book))e.usd=e.maxsz;[e.v24,e.v1]=vols[e.ep]||[null,null];[e.brk,e.end,e.why]=breaks[e.ep]||[]}
   $('#vol').hidden=!eps.some(e=>e.v24!=null);if($('#vol').hidden)vol=[null,null,null,null];volPaint();
   $('#take').hidden=book!=='wk-risk';for(const b of $('#take').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.v==='1')===takeOn);
-  $('#opt').hidden=!P;for(const b of $('#reinv').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===pair[0]);for(const b of $('#lev').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===pair[1]);
+  $('#opt').hidden=!P;$('#months').hidden=!TWO(book);for(const b of $('#months').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.v==='1')===fj);
+  for(const[id,k,p]of[['#reinv',0,v=>v+at[1]],['#lev',1,v=>at[0]+v]])for(const b of $(id).querySelectorAll('button')){b.setAttribute('aria-pressed',b.dataset.v===at[k]);b.disabled=!!P&&!j.pairs.rows[p(b.dataset.v)];if(b.disabled)b.title='Для фев – июл не посчитано';else b.removeAttribute('title')}
   const last=new Map();
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
-  const d0=utcDay(j.lo),moving=!!P&&pair[0]==='r';per={d0,n:Math.round((utcDay(j.hi)-d0)/DAY)+1,lot:j.margin||500,moving,acc:moving?eps:null};
+  const d0=utcDay(j.lo),moving=!!P&&at[0]==='r';per={d0,n:Math.round((utcDay(j.hi)-d0)/DAY)+1,lot:j.margin||500,moving,acc:moving?eps:null};
   const a=new Date(d0),b=new Date(utcDay(j.hi)),y=a.getUTCFullYear()===b.getUTCFullYear();
   $('#period').textContent=`${a.getUTCDate()} ${MON[a.getUTCMonth()]}${y?'':' '+a.getUTCFullYear()} – ${b.getUTCDate()} ${MON[b.getUTCMonth()]}${y?'':' '+b.getUTCFullYear()}`;
+  if(moving&&eps.length)$('#period').textContent+=` · самая большая заявка ${num(Math.max(...eps.map(e=>e.maxsz)),0)} $`;
   $('#period').title=`${y?b.getUTCFullYear()+' год, ':''}${num(per.lot,0)} $ ${LIM(book)?moving?'депозит в начале':'депозит':'на лимитку'}, комиссии учтены`;
   $('#coins').replaceChildren(...[...new Set(eps.map(e=>e.sym.replace('USDT','')))].sort().map(s=>new Option(s)));
   filter();
@@ -237,6 +245,7 @@ function turn(p){
 }
 $('#reinv').onclick=e=>{const v=e.target.dataset.v;if(v)turn(v+pair[1])};
 $('#lev').onclick=e=>{const v=e.target.dataset.v;if(v)turn(pair[0]+v)};
+$('#months').onclick=e=>{const v=e.target.dataset.v;if(v==null||(v==='1')===fj)return;fj=v==='1';store.set('macd-months',fj);open_(book)};
 $('#take').onclick=e=>{const v=e.target.dataset.v;if(!v||(v==='1')===takeOn)return;takeOn=v==='1';store.set('macd-take',takeOn);open_(book)};
 /* the trade open before a switch of book: the same one, else the nearest in time of its coin */
 const same=o=>eps.find(e=>e.sym===o.sym&&e.open_ms===o.open_ms&&e.lg===o.lg)||eps.filter(e=>e.sym===o.sym).reduce((a,e)=>!a||Math.abs(e.open_ms-o.open_ms)<Math.abs(a.open_ms-o.open_ms)?e:a,null)||view[0];
@@ -579,6 +588,7 @@ function route(){
 addEventListener('hashchange',()=>{
   if(OLD.test(location.hash))return location.replace('old.html'+location.hash);
   const p=hashPair();if(p)turn(p);
+  const m=linkMonths();if(m!=null&&m!==fj&&TWO(book)){fj=m;store.set('macd-months',fj);route();return open_(book)}
   const h=hashPath(),w=h[0]==='deals'&&h[1]&&eps.find(e=>e.sym===h[1]&&e.open_ms===+h[2]);
   route();
   if(w&&w!==cur)pick(w,true);
