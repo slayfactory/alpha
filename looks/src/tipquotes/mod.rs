@@ -1,0 +1,88 @@
+//! TK-1125 / H-586 (`kb/task/TK-1125/tip-quotes.md`): best bid and ask by the millisecond at the tip of a stick. The sticks of five days,
+//! quotes kept 60 s each side (`cut-*`), the marks at the send blind to what follows (`marks`).
+
+mod cut;
+mod data;
+mod marks;
+mod stats;
+
+#[cfg(test)]
+mod tests;
+
+use std::io::BufReader;
+use std::path::PathBuf;
+
+use anyhow::{Context, Result};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, clap::ValueEnum)]
+pub enum Stage {
+    /// Tardis `book_ticker` CSV on stdin
+    CutQuotes,
+    /// Tardis `trades` CSV on stdin
+    CutTrades,
+    /// a day of our own recording
+    CutRecording,
+    /// the coin-days that hold a stick
+    List,
+    Marks,
+}
+
+#[derive(clap::Args)]
+pub struct Args {
+    #[arg(long)]
+    stage: Stage,
+    #[arg(long, default_value = "/data/tk1125/who-blow/marks25.tsv")]
+    sticks: PathBuf,
+    /// the kept quotes (`cut-*` write, `marks` reads)
+    #[arg(long, default_value = "/dev/shm/tk1125-quotes/q")]
+    quotes: PathBuf,
+    /// the store of the prints (the live one by default)
+    #[arg(long)]
+    ticks: Option<PathBuf>,
+    #[arg(long)]
+    coin: Option<String>,
+    /// an epoch day
+    #[arg(long)]
+    day: Option<i64>,
+    /// the day's directory of our recording
+    #[arg(long)]
+    recording: Option<PathBuf>,
+    #[arg(long)]
+    out: PathBuf,
+    #[arg(long, default_value_t = 4)]
+    threads: usize,
+}
+
+pub fn run(a: &Args) -> Result<()> {
+    std::fs::create_dir_all(&a.out)?;
+    let sticks = data::sticks(&a.sticks)?;
+    let coin = || a.coin.as_deref().context("--coin");
+    let day = || -> Result<i64> {
+        let d = a.day.context("--day")?;
+        // no day beyond the five is ever opened (В-358)
+        anyhow::ensure!(
+            data::DISCOVERY.contains(&d) || d == data::CHECK_DAY,
+            "day {d} is not one of the five"
+        );
+        Ok(d)
+    };
+    let stdin = || BufReader::with_capacity(1 << 20, std::io::stdin().lock());
+    match a.stage {
+        Stage::CutQuotes => cut::csv(&sticks, coin()?, day()?, &a.out, stdin()),
+        Stage::CutTrades => cut::trades(&sticks, coin()?, day()?, &a.out, stdin()),
+        Stage::CutRecording => cut::rec(
+            &sticks,
+            day()?,
+            a.recording.as_deref().context("--recording")?,
+            &a.out,
+            a.threads,
+        ),
+        Stage::List => {
+            for (day, coin) in data::by_coin_day(&sticks).keys() {
+                println!("{day}\t{}\t{coin}", data::date_of(*day)?);
+            }
+            Ok(())
+        }
+        Stage::Marks => marks::run(&sticks, &a.quotes, a.ticks.as_deref(), &a.out, a.threads),
+    }
+}

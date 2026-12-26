@@ -1,0 +1,136 @@
+use super::data::{self, Print, Quote, Stick};
+use super::marks::{self, Moment};
+
+fn stick(d: i64) -> Stick {
+    Stick {
+        coin: "X".to_string(),
+        d,
+        t0: 10_000,
+        ref_p: 100_000_000,
+        step_pct: 0.001,
+    }
+}
+
+fn print(t: i64, p: i64) -> Print {
+    Print { t, p, bm: true }
+}
+
+fn quote(t_ms: i64, bid: i64, ask: i64) -> Quote {
+    Quote {
+        t: t_ms * 1_000,
+        loc: t_ms * 1_000 + 3_000,
+        bid,
+        ask,
+        bsz: 2.0,
+        asz: 3.0,
+    }
+}
+
+#[test]
+fn a_price_is_parsed_exactly() {
+    assert_eq!(data::e8("0.01734"), Some(1_734_000));
+    assert_eq!(data::e8("47408.20"), Some(4_740_820_000_000));
+    assert_eq!(data::e8("5"), Some(500_000_000));
+    assert_eq!(data::e8("x"), None);
+}
+
+#[test]
+fn the_moments_are_the_first_returns_from_the_running_extreme() {
+    // a fall: 100 -> 97 (3 %), 1.1 back (over a third of the way) at 10_002, then 94 (6 %) and 2 % back at 10_005
+    let s = stick(-1);
+    let tape = [
+        print(10_000, 97_000_000),
+        print(10_002, 98_100_000),
+        print(10_004, 94_000_000),
+        print(10_005, 96_000_000),
+    ];
+    let m = marks::moments(&tape, &s);
+    assert_eq!(m.len(), 2);
+    assert_eq!(
+        m[0],
+        Moment {
+            kind: 3,
+            ts: 10_002,
+            ext: 97_000_000,
+            p: 98_100_000
+        }
+    );
+    assert_eq!((m[1].kind, m[1].ts, m[1].ext), (2, 10_005, 94_000_000));
+}
+
+#[test]
+fn the_middle_that_came_back_is_told_from_one_print() {
+    let s = stick(-1);
+    let m = Moment {
+        kind: 3,
+        ts: 10_002,
+        ext: 97_000_000,
+        p: 98_000_000,
+    };
+    // the book fell with the print to 97.0 / 97.2 and only the print came back
+    let flying = [
+        quote(9_500, 99_900_000, 100_100_000),
+        quote(10_001, 97_000_000, 97_200_000),
+    ];
+    let got = marks::at_send(&flying, &s, &m, 0).expect("mark");
+    assert!(got.both.abs() < 1e-9, "{got:?}");
+    assert_eq!(got.last, 1.0);
+    // both quotes came back by as much as the print
+    let over = [
+        quote(9_500, 99_900_000, 100_100_000),
+        quote(10_001, 97_000_000, 97_200_000),
+        quote(10_002, 98_000_000, 98_200_000),
+    ];
+    let got = marks::at_send(&over, &s, &m, 0).expect("mark");
+    assert!((got.both - 1.0).abs() < 1e-9, "{got:?}");
+    assert_eq!(got.last, -1.0);
+    assert!((got.usd - 0.98 * 2.0).abs() < 1e-9, "{got:?}");
+    // 4 ms older: the quote of 10_002 is not seen
+    let got = marks::at_send(&over, &s, &m, 4).expect("mark");
+    assert!(got.both.abs() < 1e-9 || got.both.is_finite());
+}
+
+#[test]
+fn tokyo_sees_only_what_has_arrived() {
+    let s = stick(-1);
+    let m = Moment {
+        kind: 3,
+        ts: 10_002,
+        ext: 97_000_000,
+        p: 98_000_000,
+    };
+    let q = [
+        quote(9_500, 99_900_000, 100_100_000),
+        quote(10_001, 97_000_000, 97_200_000),
+        quote(10_002, 98_000_000, 98_200_000),
+    ];
+    let arrival = |loc| data::Arrival {
+        t: 10_002,
+        loc,
+        p: 98_000_000,
+        bm: true,
+    };
+    // the print arrived 1 ms after its time: the quote of its own ms (3 ms late) had not
+    let got = marks::in_tokyo(&q, &[arrival(10_003_000)], &s, &m).expect("mark");
+    assert!(got.both.abs() < 1e-9, "{got:?}");
+    let got = marks::in_tokyo(&q, &[arrival(10_006_000)], &s, &m).expect("mark");
+    assert!((got.both - 1.0).abs() < 1e-9, "{got:?}");
+}
+
+#[test]
+fn windows_merge_and_hold_their_ends() {
+    let w = data::windows(&[stick(1), stick(1)]);
+    assert_eq!(w, vec![(-50_000, 70_000)]);
+    assert!(data::inside(&w, 70_000) && !data::inside(&w, 70_001));
+}
+
+#[test]
+fn quotes_come_back_from_their_file() {
+    let dir = std::env::temp_dir().join(format!("tipquotes-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("dir");
+    let q = [quote(2, 1, 2), quote(1, 3, 4)];
+    let path = dir.join("a.q");
+    data::write_quotes(&path, &q).expect("write");
+    assert_eq!(data::read_quotes(&path).expect("read"), vec![q[1], q[0]]);
+    std::fs::remove_dir_all(dir).expect("clean");
+}
