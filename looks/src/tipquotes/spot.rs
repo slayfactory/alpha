@@ -717,7 +717,14 @@ struct Read<'a> {
     b: &'a Borders,
     vol: (f64, f64),
     way: (f64, f64),
+    /// thirds of the stick's age at the send, ms
+    age: (f64, f64),
     top: (String, i64),
+}
+
+/// ms from the stick's start to the send.
+fn stick_age(r: &Row) -> f64 {
+    f64_from_i64(r.ts - r.t0)
 }
 
 fn pick(x: f64, (lo, hi): (f64, f64)) -> usize {
@@ -750,6 +757,7 @@ impl Read<'_> {
             .to_string(),
             format!("day $ third {}", pick(r.dayvol, self.vol)),
             format!("way third {}", pick(r.way, self.way)),
+            format!("stick age third {}", pick(stick_age(r), self.age)),
             if age <= 100.0 {
                 "last quote 100 ms old or less"
             } else {
@@ -774,6 +782,42 @@ impl Read<'_> {
             v.push("without the top hour".to_string());
         }
         v
+    }
+
+    /// Attack: how old the stick was at the send and how far it went, in each third of `both`.
+    fn ages(&self) -> String {
+        let mut t = format!(
+            "\n## Attack: the stick's age and way in each third of `both` (stick age thirds cut at {:.0} and {:.0} ms)\n\n| moments | third | n | age at the send, ms: half | way, %: half |\n|---|---|---|---|---|\n",
+            self.age.0, self.age.1
+        );
+        for (kind, name) in KINDS {
+            for (i, label) in ["went along", "middle", "stayed"].iter().enumerate() {
+                let of: Vec<&Row> = self
+                    .rows
+                    .iter()
+                    .filter(|r| {
+                        r.kind == kind
+                            && self
+                                .b
+                                .get(&(kind, fine(r), 0))
+                                .and_then(|&b| third(value(r, 0), b))
+                                == Some(i)
+                    })
+                    .collect();
+                let half = |f: &dyn Fn(&Row) -> f64| {
+                    stats::quantile(&stats::finite_sorted(of.iter().map(|r| f(r))), 0.5)
+                };
+                // writing to a String cannot fail
+                let _ = writeln!(
+                    t,
+                    "| {name} | {label} | {} | {:.0} | {:.2} |",
+                    of.len(),
+                    half(&stick_age),
+                    100.0 * half(&|r| r.way)
+                );
+            }
+        }
+        t
     }
 
     /// stratum -> coin-day -> its thirds of `mark`
@@ -873,6 +917,7 @@ pub fn run_read(rows_tsv: &Path, lots_tsv: &Path, ticks: Option<&Path>, out: &Pa
         b: &b,
         vol: halves3(rows.iter().map(|r| r.dayvol)),
         way: halves3(rows.iter().map(|r| r.way)),
+        age: halves3(rows.iter().map(stick_age)),
         top: (
             most(rows.iter().map(|r| r.coin.clone())).context("no rows")?,
             most(rows.iter().map(|r| r.ts.div_euclid(3_600_000))).context("no rows")?,
@@ -913,6 +958,7 @@ pub fn run_read(rows_tsv: &Path, lots_tsv: &Path, ticks: Option<&Path>, out: &Pa
         }
     }
     t.push_str(&bar);
+    t.push_str(&read.ages());
     t.push_str(&on_lots(lots_tsv, &b)?);
     std::fs::write(out.join("spot-read.md"), t)?;
     Ok(())
