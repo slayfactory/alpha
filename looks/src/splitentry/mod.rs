@@ -7,6 +7,7 @@ mod sim;
 mod tables;
 #[cfg(test)]
 mod tests;
+mod wait;
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -68,6 +69,9 @@ pub struct Lot {
     pub least_usd: f64,
     /// for the book counts: the extreme, the stop distance, the step
     pub send: sim::Send,
+    /// H-589: W, W-all, L4 and every send 4 ms later
+    pub rows: [Got; 4],
+    pub wait: wait::Info,
 }
 
 impl Lot {
@@ -212,7 +216,11 @@ fn one(o: &Order, blow: Option<&Blow>, x: &[Print]) -> Result<Lot> {
         d: (o.max1s / 4.0).clamp(0.3, 5.0) / 100.0,
         step: o.step,
     };
-    let mark = blow.and_then(|b| mark(x, -i64::from(o.sd), b.t0, b.ref_p, e8_price, o.ts));
+    // the mark is read over the same prints as H-587: from 62 s before the send
+    let near = x
+        .get(x.partition_point(|p| p.t < o.ts - 62_000)..)
+        .unwrap_or(x);
+    let mark = blow.and_then(|b| mark(near, -i64::from(o.sd), b.t0, b.ref_p, e8_price, o.ts));
     let mut got = [Got::NoFill; ROWS];
     let mut merged = [false; 2];
     let (mut beyond, mut least_usd) = (0, f64::MAX);
@@ -246,7 +254,18 @@ fn one(o: &Order, blow: Option<&Blow>, x: &[Print]) -> Result<Lot> {
             }
         }
     }
+    let (rows, info) = wait::one(
+        x,
+        &send,
+        got.first().copied().unwrap_or(Got::NoFill),
+        mark,
+        blow.map(|b| b.t0),
+        e8_price,
+        o.max1s,
+    );
     Ok(Lot {
+        rows,
+        wait: info,
         grid: o.grid,
         month: o.month.clone(),
         coin: o.coin.clone(),
@@ -263,9 +282,11 @@ fn one(o: &Order, blow: Option<&Blow>, x: &[Print]) -> Result<Lot> {
     })
 }
 
-fn prints(tape: &mut CoinTape, ts: i64) -> Vec<Print> {
+/// The prints around a send; `t0` (its blow) moves the start back for the move and the mark of a long wave.
+fn prints(tape: &mut CoinTape, ts: i64, t0: Option<i64>) -> Vec<Print> {
     let end = (ts.div_euclid(DAY_MS) + 1) * DAY_MS;
-    let (s, _, bm) = tape.slice_usd_bm(ts - 62_000, (ts + 600_000).min(end), ts);
+    let from = t0.map_or(ts - 62_000, |t0| (t0 - 30_000).min(ts - 62_000));
+    let (s, _, bm) = tape.slice_usd_bm(from, (ts + 600_000).min(end), ts);
     s.t.iter()
         .zip(&s.pe8)
         .zip(&bm)
@@ -297,14 +318,28 @@ fn lots(a: &Args) -> Result<Vec<Lot>> {
                     break;
                 };
                 let mut tape = CoinTape::with_last_day(&a.tape, coin, LAST_DAY);
-                let got: Vec<Result<Lot>> = orders
+                let mut tapes: Vec<Vec<Print>> = Vec::with_capacity(orders.len());
+                let mut got: Vec<Result<Lot>> = orders
                     .iter()
                     .map(|o| {
-                        let x = prints(&mut tape, o.ts);
                         let key = (o.grid, o.coin.clone(), o.sd, o.ts);
-                        one(o, blows.get(&key), &x)
+                        let blow = blows.get(&key);
+                        let x = prints(&mut tape, o.ts, blow.map(|b| b.t0));
+                        let lot = one(o, blow, &x);
+                        tapes.push(x);
+                        lot
                     })
                     .collect();
+                for grid in 0..4_u8 {
+                    let mut group: Vec<(&[Print], &mut Lot)> = tapes
+                        .iter()
+                        .zip(got.iter_mut())
+                        .filter_map(|(x, l)| l.as_mut().ok().map(|l| (x.as_slice(), l)))
+                        .filter(|(_, l)| l.grid == grid)
+                        .collect();
+                    group.sort_by_key(|(_, l)| l.ts);
+                    wait::draws_of(&mut group);
+                }
                 if let Ok(mut done) = done.lock() {
                     done.extend(got);
                 }
@@ -314,6 +349,7 @@ fn lots(a: &Args) -> Result<Vec<Lot>> {
     let done = done.into_inner().ok().context("a thread died")?;
     let mut out = done.into_iter().collect::<Result<Vec<_>>>()?;
     out.sort_by(|a, b| (a.ts, &a.coin, a.grid).cmp(&(b.ts, &b.coin, b.grid)));
+    wait::once_a_stick(&mut out);
     Ok(out)
 }
 
@@ -333,5 +369,6 @@ pub fn run(a: &Args) -> Result<()> {
     );
     tables::write(&lots, &a.out)?;
     book::write(&lots, &a.minutes, &a.out, a.threads)?;
+    wait::write(&lots, &a.out)?;
     Ok(())
 }

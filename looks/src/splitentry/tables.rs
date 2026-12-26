@@ -26,18 +26,21 @@ const GRIDS: f64 = 4.0;
 
 /// Which of a send's results a row takes.
 #[derive(Clone, Copy, PartialEq)]
-enum Pick {
+pub enum Pick {
     /// one column of `got` at every send
     All(usize),
     /// `got[i]` at low-mark sends, live at the others
     Low(usize),
     /// live at low-mark sends, `got[i]` at the others
     High(usize),
+    /// a row of H-589 (`Lot::rows`)
+    Wait(usize),
 }
 
 impl Pick {
-    fn of(self, l: &Lot) -> Option<&Res> {
+    pub fn of(self, l: &Lot) -> Option<&Res> {
         let i = match self {
+            Pick::Wait(i) => return l.rows.get(i).and_then(|g| g.res()),
             Pick::All(i) => i,
             Pick::Low(i) if l.low() => i,
             Pick::High(i) if !l.low() => i,
@@ -74,7 +77,7 @@ struct Stratum {
     day: fn(i64) -> bool,
 }
 
-fn any_day(_: i64) -> bool {
+pub fn any_day(_: i64) -> bool {
     true
 }
 
@@ -145,7 +148,7 @@ pub fn live(lots: &[Lot]) -> (f64, f64) {
 }
 
 /// The paired difference to live by coin-days: the sum and its 95 % band (`deeper-limit.md`).
-fn band<'a>(lots: impl Iterator<Item = &'a Lot>, pick: Pick) -> (f64, f64, f64) {
+pub fn band<'a>(lots: impl Iterator<Item = &'a Lot>, pick: Pick) -> (f64, f64, f64) {
     let mut cd: BTreeMap<(&str, i64), f64> = BTreeMap::new();
     for l in lots {
         let diff = pick.of(l).map_or(0.0, |r| r.pnl) - Pick::All(0).of(l).map_or(0.0, |r| r.pnl);
@@ -157,11 +160,11 @@ fn band<'a>(lots: impl Iterator<Item = &'a Lot>, pick: Pick) -> (f64, f64, f64) 
 }
 
 #[derive(Default)]
-struct Figures {
-    sends: f64,
-    lots: f64,
+pub struct Figures {
+    pub sends: f64,
+    pub lots: f64,
     by_parts: [f64; 5],
-    usd: f64,
+    pub usd: f64,
     minus: f64,
     won: f64,
     plus_minus: f64,
@@ -175,7 +178,7 @@ struct Figures {
     no_evening: f64,
 }
 
-fn figures(lots: &[&Lot], pick: Pick, day: fn(i64) -> bool) -> Figures {
+pub fn figures(lots: &[&Lot], pick: Pick, day: fn(i64) -> bool) -> Figures {
     let mut f = Figures {
         sends: f64_from_usize(lots.len()) / GRIDS,
         ..Figures::default()
@@ -244,11 +247,11 @@ fn figures(lots: &[&Lot], pick: Pick, day: fn(i64) -> bool) -> Figures {
 
 const HEAD: &str = "stratum\trow\tsize\tsends\tlots\tparts1\tparts2\tparts3\tparts4\tparts5\tusd\tpct_deposit\tminuses\twon_pct\tplus_minus\tworst\tfall\tsharpe\tstop_100ms\tstop_1s\tper_risk_usd\twithout_3_coins\twithout_23oct_evening\tdiff_to_live\tlo\thi\n";
 
-fn rows(lots: &[Lot]) -> Result<String> {
+pub fn rows(lots: &[Lot], lines: &[(&str, &str, Pick)]) -> Result<String> {
     let mut t = HEAD.to_string();
     for s in &STRATA {
         let chosen: Vec<&Lot> = lots.iter().filter(|l| (s.lot)(l)).collect();
-        for (name, size, pick) in LINES {
+        for &(name, size, pick) in lines {
             let f = figures(&chosen, pick, s.day);
             let (diff, lo, hi) = band(chosen.iter().copied(), pick);
             write!(
@@ -504,7 +507,7 @@ fn attack(lots: &[Lot]) -> Result<String> {
 }
 
 pub fn write(lots: &[Lot], out: &Path) -> Result<()> {
-    std::fs::write(out.join("rows.tsv"), rows(lots)?)?;
+    std::fs::write(out.join("rows.tsv"), rows(lots, &LINES)?)?;
     std::fs::write(out.join("draws.md"), draws(lots)?)?;
     std::fs::write(out.join("split.md"), split(lots)?)?;
     std::fs::write(out.join("attack.md"), attack(lots)?)?;

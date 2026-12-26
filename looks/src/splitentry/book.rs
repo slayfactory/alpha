@@ -214,7 +214,7 @@ pub fn write(lots: &[Lot], dir: &Path, out: &Path, threads: usize) -> Result<()>
                 };
                 let mut tape = CoinTape::with_last_day(tape_root, &l.coin, LAST_DAY);
                 debug_assert!(l.ts.div_euclid(DAY_MS) <= LAST_DAY);
-                let x = prints(&mut tape, l.ts);
+                let x = prints(&mut tape, l.ts, None);
                 let mut c = Count::default();
                 let r = one(l, &x, dir, &mut c);
                 if let Ok(mut t) = total.lock() {

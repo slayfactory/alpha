@@ -147,3 +147,21 @@ fn the_mark_is_the_return_four_ms_before_over_the_return_of_the_send() {
     assert!((got - 0.25).abs() < 1e-12, "{got}");
     assert!(super::mark(&x, 1, 0, 100, 106, 100).is_none());
 }
+
+#[test]
+fn a_held_send_goes_to_the_further_extreme_once_its_return_has_stood() {
+    let p = |t, p8: i64| Print {
+        t,
+        p: super::f64_from_i64(p8) / 1e8,
+        p8,
+        bm: false,
+    };
+    // a rise: our sale at 110, sent at 100 ms with the return made inside the last 4 ms; the price goes on to 120 and stays 3 % back
+    let x = [p(0, 100), p(50, 110), p(100, 107), p(102, 120), p(130, 116)];
+    let h = super::wait::hold(&x, 1, 0, 100, 110);
+    let (at, price) = h.sent.expect("sent");
+    assert_eq!(price, 120);
+    assert_eq!(at, 134, "the return of 4 ms earlier stands from 134");
+    let (first, _) = h.first.expect("first");
+    assert_eq!(first, 34);
+}
