@@ -87,7 +87,7 @@ const NO_BOOK: Money = Money {
 };
 
 /// Run `f` on each part of `jobs` on `threads` threads, results in job order.
-fn spread<J: Sync, R: Send>(
+pub(super) fn spread<J: Sync, R: Send>(
     jobs: &[J],
     threads: usize,
     f: impl Fn(&J) -> Result<R> + Sync,
@@ -201,7 +201,7 @@ fn column(
 }
 
 /// Per distinct message time `T`, ascending: (`T` ms, the running latest event time ms, the running latest received time µs).
-fn times(raw: &[u8]) -> Result<Vec<(i64, i64, i64)>> {
+pub(super) fn times(raw: &[u8]) -> Result<Vec<(i64, i64, i64)>> {
     let plain = if raw.starts_with(b"PAR1") {
         bytes::Bytes::copy_from_slice(raw)
     } else {
@@ -262,7 +262,7 @@ fn times(raw: &[u8]) -> Result<Vec<(i64, i64, i64)>> {
 }
 
 /// The stamp of the last message known at a send of `ts`, by clock `c`.
-fn known(msgs: &[(i64, i64, i64)], ts: i64, c: usize) -> Option<i64> {
+pub(super) fn known(msgs: &[(i64, i64, i64)], ts: i64, c: usize) -> Option<i64> {
     let at = ts * 1_000 + LATE_US;
     let n = if c == 0 {
         msgs.partition_point(|m| m.2 <= at)
@@ -573,7 +573,7 @@ fn median(mut v: Vec<f64>) -> f64 {
 }
 
 /// The coin's earlier moments of one kind, by time: (ts, the span's $).
-struct History(HashMap<(String, u8), Vec<(i64, f64)>>);
+pub(super) struct History(HashMap<(String, u8), Vec<(i64, f64)>>);
 
 impl History {
     fn new<'a>(it: impl Iterator<Item = (&'a str, u8, i64, f64)>) -> History {
@@ -591,7 +591,7 @@ impl History {
         History(by)
     }
 
-    fn of_rows(rows: &[Row], c: usize) -> History {
+    pub(super) fn of_rows(rows: &[Row], c: usize) -> History {
         History::new(rows.iter().map(|r| {
             (
                 r.coin.as_str(),
@@ -603,7 +603,7 @@ impl History {
     }
 
     /// The earlier moments of `[ts - window, ts)`: their count and their median.
-    fn before(&self, coin: &str, kind: u8, ts: i64, window: i64) -> (usize, f64) {
+    pub(super) fn before(&self, coin: &str, kind: u8, ts: i64, window: i64) -> (usize, f64) {
         let Some(v) = self.0.get(&(coin.to_string(), kind)) else {
             return (0, f64::NAN);
         };
@@ -628,6 +628,17 @@ const NAMED: Form = Form {
     least: 3,
 };
 
+/// The borders of the named mark from the seen days.
+pub(super) fn named_borders(rows: &[Row]) -> Borders {
+    let h = History::of_rows(rows, NAMED.clock);
+    borders(rows, &marks_of(rows, &h, NAMED))
+}
+
+/// Whether a mark is under its lower third border.
+pub(super) fn is_low(x: f64, fine: bool, b: &Borders) -> bool {
+    x.is_finite() && b.get(&(2, fine)).is_some_and(|&(lo, _)| x <= lo)
+}
+
 /// The mark of every row: span $ over the median of the coin's own; NaN = none.
 fn marks_of(rows: &[Row], h: &History, f: Form) -> Vec<f64> {
     rows.iter()
@@ -644,7 +655,7 @@ fn marks_of(rows: &[Row], h: &History, f: Form) -> Vec<f64> {
 }
 
 /// (kind, fine) -> the third borders of the mark over the seen days.
-type Borders = HashMap<(u8, bool), (f64, f64)>;
+pub(super) type Borders = HashMap<(u8, bool), (f64, f64)>;
 
 fn borders(rows: &[Row], x: &[f64]) -> Borders {
     let mut by: HashMap<(u8, bool), Vec<f64>> = HashMap::new();

@@ -5,6 +5,7 @@
 mod book;
 mod cut;
 mod data;
+mod depth;
 mod flight;
 mod fresh;
 mod late;
@@ -66,6 +67,12 @@ pub enum Stage {
     ThinBorders,
     /// H-594: the reading
     ThinRead,
+    /// H-595: the mark and the depth of every live order (`--marks` = `thin-rows.tsv`)
+    DepthMarks,
+    /// H-595: the spread of the depth and the count of fills, no $
+    DepthBlind,
+    /// H-595: the reading
+    DepthRead,
 }
 
 #[derive(clap::Args)]
@@ -185,6 +192,19 @@ pub fn run(a: &Args) -> Result<()> {
             &a.out,
             a.threads,
         ),
+        Stage::DepthMarks => depth::run_marks(
+            &a.orders,
+            &a.runs,
+            a.marks.as_deref().context("--marks")?,
+            &a.out,
+            a.threads,
+        ),
+        Stage::DepthBlind => {
+            depth::run_blind(&a.out, &a.runs, &a.orders, a.ticks.as_deref(), a.threads)
+        }
+        Stage::DepthRead => {
+            depth::run_read(&a.out, &a.runs, &a.orders, a.ticks.as_deref(), a.threads)
+        }
         Stage::CutRecording => cut::rec(
             &sticks,
             day()?,

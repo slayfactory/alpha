@@ -4,7 +4,7 @@
 
 mod book;
 mod engine;
-mod sim;
+pub(crate) mod sim;
 mod tables;
 #[cfg(test)]
 mod tests;
@@ -219,6 +219,7 @@ fn one(o: &Order, blow: Option<&Blow>, x: &[Print]) -> Result<Lot> {
         e: tsv::parse(&o.price)?,
         d: (o.max1s / 4.0).clamp(0.3, 5.0) / 100.0,
         step: o.step,
+        flight: 4,
     };
     // the mark is read over the same prints as H-587: from 62 s before the send
     let near = x
