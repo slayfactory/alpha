@@ -58,9 +58,10 @@ newdays() { # <runs dir> <walk> <books> <cell> <stage> <out> [more]
   "$NEW" book new-days --run $(runs "$dir") --walk "$walk" --days "$O/list/days.tsv" --ticks "$O"/ctx-db/*/ticks.tsv --books "$bk" \
     --from "$FROM" --to "$TO" --cell "$cell" --stage "$stage" --out "$out" "${charge[@]}" "${opened[@]}" "$@"
 }
-walk() { # <out> <summary> <fills ...> [--beyond-after]
-  local out=$1 sum=$2; shift 2
-  "$WALK" book walk --fills "$@" --store "$STORE" "${only[@]}" --threads 3 --out "$out" > "$sum" 2> "$out.err" || { tail -20 "$out.err"; exit 1; }
+walk() { # <binary> <out> <summary> <fills ...>: the frozen walk for § 2, this branch's (with --beyond-after) for the mended price
+  local bin=$1 out=$2 sum=$3 more=(); shift 3
+  [ "$bin" = "$WALK" ] || more=(--beyond-after)
+  "$bin" book walk "${more[@]}" --fills "$@" --store "$STORE" "${only[@]}" --threads 3 --out "$out" > "$sum" 2> "$out.err" || { tail -20 "$out.err"; exit 1; }
 }
 
 if [ "$STAGE" = build ]; then
@@ -126,7 +127,7 @@ if [ "$STAGE" = build ]; then
   fi
   s=$(date +%s)
   # walk.summary holds $ by cell: it waits in money/ until read
-  walk "$O/walk.tsv" "$O/money/walk.summary" $(fills "$O/run")
+  walk "$WALK" "$O/walk.tsv" "$O/money/walk.summary" $(fills "$O/run")
   wall walk
   s=$(date +%s)
   "$NEW" book quotes --list "$O/moments.tsv" --out "$O/books.tsv" --store "$STORE" "${only[@]}" --threads 3 > "$O/quotes.log" 2>&1 || { tail -5 "$O/quotes.log"; exit 1; }
@@ -143,12 +144,12 @@ elif [ "$STAGE" = read ]; then
   wall read
   # the rows of § 4 added on 24.12 take exits at the mended book price: the same lots of the four cells walked again
   s=$(date +%s)
-  walk "$O/walk-mended.tsv" "$O/money/walk-mended.summary" $(fills "$O/run") --beyond-after
+  walk "$NEW" "$O/walk-mended.tsv" "$O/money/walk-mended.summary" $(fills "$O/run")
   newdays "$O/run" "$O/walk-mended.tsv" "$O/books.tsv" 1504 read "$O/mended" --rows
   wall mended
   # the one-clock row: live and the copy walked at the mended price
   s=$(date +%s)
-  walk "$O/walk-news.tsv" "$O/money/walk-news.summary" $(fills "$O/sn") --beyond-after
+  walk "$NEW" "$O/walk-news.tsv" "$O/money/walk-news.summary" $(fills "$O/sn")
   newdays "$O/sn" "$O/walk-news.tsv" "$O/books.tsv" 1504 read "$O/one-clock-live" --rows
   newdays "$O/sn" "$O/walk-news.tsv" "$O/books.tsv" 3404 read "$O/one-clock" --rows
   wall one-clock
