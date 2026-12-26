@@ -1,0 +1,215 @@
+//! TK-1125 / H-586 (`kb/task/TK-1125/tip-quotes.md`): best bid and ask by the millisecond at the tip of a stick. The sticks of five days,
+//! quotes kept 60 s each side (`cut-*`), the marks at the send blind to what follows (`marks`), then flight by prices (`flight`, `check`)
+//! and live's own orders (`live`).
+
+mod cut;
+mod data;
+mod flight;
+mod late;
+mod live;
+mod marks;
+mod raw;
+mod speed;
+mod stats;
+
+#[cfg(test)]
+mod tests;
+
+use std::io::BufReader;
+use std::path::PathBuf;
+
+use anyhow::{Context, Result};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, clap::ValueEnum)]
+pub enum Stage {
+    /// Tardis `book_ticker` CSV on stdin
+    CutQuotes,
+    /// Tardis `trades` CSV on stdin
+    CutTrades,
+    /// a day of our own recording
+    CutRecording,
+    /// the coin-days that hold a stick
+    List,
+    Marks,
+    /// flight on the four days
+    Flight,
+    /// flight on 9 Dec, after the rule is committed
+    Check,
+    Live,
+    /// H-587: counts of the sides of the print-only mark, nothing after a send read
+    SpeedBlind,
+    /// H-587: the reading
+    SpeedRead,
+    /// part B: Tardis raw minutes into the quote store (days 2 - 10 Nov)
+    CutRaw,
+    /// part B: the marks of the nine days
+    NineMarks,
+    /// part B: the sides of the named rule, nothing after a send read
+    NineBlind,
+    Nine,
+    /// part B: lateness and ages, no outcome
+    Late,
+}
+
+#[derive(clap::Args)]
+pub struct Args {
+    #[arg(long)]
+    stage: Stage,
+    #[arg(long, default_value = "/data/tk1125/who-blow/marks25.tsv")]
+    sticks: PathBuf,
+    /// the kept quotes (`cut-*` write, `marks` reads)
+    #[arg(long, default_value = "/dev/shm/tk1125-quotes/q")]
+    quotes: PathBuf,
+    /// the store of the prints (the live one by default)
+    #[arg(long)]
+    ticks: Option<PathBuf>,
+    #[arg(long)]
+    coin: Option<String>,
+    /// an epoch day
+    #[arg(long)]
+    day: Option<i64>,
+    /// the day's directory of our recording
+    #[arg(long)]
+    recording: Option<PathBuf>,
+    /// `marks.tsv` (`flight`, `check`, `live`; part B: of the nine days)
+    #[arg(long)]
+    marks: Option<PathBuf>,
+    /// part B: `marks.tsv` of the four days, whose thirds' borders are used
+    #[arg(long)]
+    base: Option<PathBuf>,
+    /// the directory of the raw minutes (`cut-raw`)
+    #[arg(long)]
+    raw: Option<PathBuf>,
+    #[arg(long, default_value = "/data/tk1125/exit-ahead/out/orders.tsv")]
+    orders: PathBuf,
+    /// `speed-*`: the five days the mark was found on, to see its counts come back
+    #[arg(long)]
+    seen: bool,
+    /// `speed-*`: the run directories whose `blow-orders.tsv` name each order's own blow
+    #[arg(long, default_value = "/data/tk1125/exit-ahead/in/x1")]
+    runs: PathBuf,
+    #[arg(long)]
+    out: PathBuf,
+    #[arg(long, default_value_t = 4)]
+    threads: usize,
+}
+
+pub fn run(a: &Args) -> Result<()> {
+    std::fs::create_dir_all(&a.out)?;
+    // `speed-*` picks its own days
+    let sticks = data::sticks(&a.sticks)?;
+    let coin = || a.coin.as_deref().context("--coin");
+    let day = || -> Result<i64> {
+        let d = a.day.context("--day")?;
+        // no day beyond the five is ever opened (В-358)
+        anyhow::ensure!(
+            data::DISCOVERY.contains(&d) || d == data::CHECK_DAY,
+            "day {d} is not one of the five"
+        );
+        Ok(d)
+    };
+    let stdin = || BufReader::with_capacity(1 << 20, std::io::stdin().lock());
+    match a.stage {
+        Stage::CutQuotes => cut::csv(&sticks, coin()?, day()?, &a.out, stdin()),
+        Stage::CutTrades => cut::trades(&sticks, coin()?, day()?, &a.out, stdin()),
+        Stage::CutRecording => cut::rec(
+            &sticks,
+            day()?,
+            a.recording.as_deref().context("--recording")?,
+            &a.out,
+            a.threads,
+        ),
+        Stage::List => {
+            for (day, coin) in data::by_coin_day(&sticks).keys() {
+                println!("{day}\t{}\t{coin}", data::date_of(*day)?);
+            }
+            Ok(())
+        }
+        Stage::Marks => marks::run(
+            &sticks,
+            &a.quotes,
+            a.ticks.as_deref(),
+            &a.out,
+            a.threads,
+            true,
+        ),
+        Stage::Flight | Stage::Check => {
+            let marks = a.marks.as_deref().context("--marks")?;
+            let set = if a.stage == Stage::Check {
+                &flight::CHECK
+            } else {
+                &flight::FOUR
+            };
+            flight::run(marks, marks, a.ticks.as_deref(), &a.out, set)
+        }
+        Stage::SpeedBlind | Stage::SpeedRead => speed::run(
+            &a.runs,
+            &a.orders,
+            a.ticks.as_deref(),
+            &a.out,
+            a.threads,
+            a.stage == Stage::SpeedRead,
+            a.seen,
+        ),
+        Stage::Live => live::run(
+            &sticks,
+            &a.orders,
+            a.marks.as_deref().context("--marks")?,
+            &a.quotes,
+            a.ticks.as_deref(),
+            &a.out,
+            (&flight::FOUR, false),
+        ),
+        Stage::CutRaw => raw::run(
+            &nine(a)?,
+            a.raw.as_deref().context("--raw")?,
+            &a.out,
+            a.threads,
+        ),
+        Stage::NineMarks => marks::run(
+            &nine(a)?,
+            &a.quotes,
+            a.ticks.as_deref(),
+            &a.out,
+            a.threads,
+            false,
+        ),
+        Stage::NineBlind | Stage::Nine => {
+            let base = a.base.as_deref().context("--base")?;
+            let blind = a.stage == Stage::NineBlind;
+            if blind {
+                let marks = a.marks.as_deref().context("--marks")?;
+                flight::counts(marks, &a.out, &flight::NINE)?;
+            } else {
+                let marks = a.marks.as_deref().context("--marks")?;
+                flight::run(marks, base, a.ticks.as_deref(), &a.out, &flight::NINE)?;
+            }
+            live::run(
+                &nine(a)?,
+                &a.orders,
+                base,
+                &a.quotes,
+                a.ticks.as_deref(),
+                &a.out,
+                (&flight::NINE, blind),
+            )
+        }
+        Stage::Late => late::run(
+            a.marks.as_deref().context("--marks")?,
+            &a.orders,
+            &a.quotes,
+            a.ticks.as_deref(),
+            &a.out,
+            nine_day,
+        ),
+    }
+}
+
+fn nine_day(day: i64) -> bool {
+    flight::NINE.days.contains(&day)
+}
+
+/// The sticks of 2 - 10 November.
+fn nine(a: &Args) -> Result<Vec<data::Stick>> {
+    data::sticks_in(&a.sticks, nine_day)
+}

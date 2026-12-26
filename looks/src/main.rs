@@ -21,6 +21,7 @@ mod pulled;
 mod settle;
 mod spent;
 mod spotmarket;
+mod tipquotes;
 mod upbit;
 mod upbitpast;
 mod usdcpair;
@@ -444,6 +445,8 @@ enum Cmd {
     FundSecFiles(fundsec::FileArgs),
     /// TK-1125 H-543 T5 and H-551: can an order stand at the next wall (`nextwall.rs`)
     NextWall(nextwall::Args),
+    /// TK-1125 H-586: best bid and ask by the millisecond at the tip of a stick (`--stage cut-*|list|marks`, `tipquotes/`)
+    TipQuotes(tipquotes::Args),
     /// TK-1125 H-549 step 1: our own money against the mark's wave, by the books (`markevent/fade/book.rs`)
     MarkFadeBook(Box<FadeBookArgs>),
     /// TK-1125 H-548: against the mark's wave, once it has passed (`markevent/fade.rs`)
@@ -578,6 +581,7 @@ fn main() -> Result<()> {
             Ok(())
         }
         Cmd::Usdcpair(a) => usdcpair::run(&a),
+        Cmd::TipQuotes(a) => tipquotes::run(&a),
         Cmd::WallFive(a) => {
             println!("{}", wallfive::run(&a)?);
             Ok(())

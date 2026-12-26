@@ -32,8 +32,8 @@ First print within 2 / 3 / 4 / 6 / 8 / 12 ms: 7 / 60 / 83 / 90 / 95 / 100 of 100
 - **A quote is not sooner than a print** of the same ms (0.00 ms at the middle, first in 33 of 106).
 - The model: the order arrives 4 ms after the bounce print's ms, the news inside (`bf=4`); prints of the arrival's own ms count as before it, so 4.0 and 4.99 are the same to the engine. The stop's 8 ms (`book stop-news` 4 / 4): in the ms of the fill the first print is heard under 4 ms in 42 of 44 and under 5 in 44; the news of our own fill comes by the account's stream, which is in no file.
 
-## By the crowd (added after the LAND, not verified; `feed-lateness/crowd.rs`, `crowd.txt`)
-The question of H-582's verifier: does the crowd hold our news to 8 ms (then 4 ms elsewhere gives 120 %, not 191)? Crowd = the prints of the 24 ms with the moment, by the tick store; his crowded blows have 1 000 and more. Last print of the ms, ms late:
+## By the crowd (added after the LAND; rows recounted by the verifier; `feed-lateness/crowd.rs`, `crowd.txt`)
+The question of H-582's verifier: does the crowd hold our news to 8 ms (then 4 ms elsewhere gives 120 %, not 191)? Crowd = the prints of the 24 ms with the moment, by the tick store; his crowded blows have 1 000 and more. A print here is the store's joined print (at our sends it holds 2 - 4 raw trades at the middle: by raw trades 41 sends, not 23, have 1 000 and more), and the crowd is the coin's own, not the market's. Last print of the ms, ms late:
 
 | prints in the 24 ms | who | n | half | 75 % | 90 % | of 100 at 5 ms and later | at 8 |
 |---|---|---|---|---|---|---|---|
@@ -43,7 +43,7 @@ The question of H-582's verifier: does the crowd hold our news to 8 ms (then 4 m
 | 1 000 and more | our sends | 23 | 3.4 | 4.0 | 4.1 | 9 | 0 |
 | 1 000 and more | the most crowded ms of a second, the same 38 coin-days | 155 | 3.2 | 3.7 | 4.3 | 5 | 0 |
 
-The crowd by itself does not hold the news: none of the 178 crowded moments is 8 ms late. The late sends sit in the middle classes, and few seconds make them. The order's own way in a crowd is not in the files, and it is the other half of the question.
+The crowd by itself does not hold the news: none of the 178 crowded moments is 8 ms late. The late sends sit in the middle classes: 7 and 8 sends, in 5 and 8 different seconds. None of the 14 sends with 3 000 raw trades and more is 8 ms late. The order's own way in a crowd is not in the files, and it is the other half of the question.
 
 **How.** Tardis free first-of-month files `binance-futures/trades` of 1 October, 1 November and 1 December 2026, 38 coin-days, no key: `timestamp` = the trade time `T` (whole ms), `local_timestamp` = the arrival at their recorder in Tokyo (µs). `T` to `E`, the exchange's event time, is 0.2 ms; the rest after `E` (2.6 ms at the middle) holds the exchange's sending, the road between two clouds and their machine, not parted. Sends = all orders of cell 1504 on these days, four grids, each moment once (`/data/tk1125/exit-ahead/out/orders.tsv`).
 
@@ -55,3 +55,19 @@ The crowd by itself does not hold the news: none of the 178 crowded moments is 8
 Next: the way of the order from a machine in AWS Tokyo without an order (the time request) and the same lateness there, on the owner's word.
 
 Source `feed-lateness/late.rs` (plain `rustc`), output `feed-lateness/out.txt`, 1 min 10 s with the downloads; the verifier's reader `feed-lateness-verify/`. On srv `/data/tk1125/late/`.
+
+## 2 - 10 November 2026 (H-586 part B; rows recounted by the verifier; `tip-quotes-nine/late.md`)
+
+Nine more days of Tardis raw messages (`trade`, arrival at their recorder in Tokyo), the last print of the send's ms by the same definition. Code `looks/src/tipquotes/late.rs`.
+
+| who | prints in 24 ms | n | half | 75 % | 90 % | of 100 over 4 ms |
+|---|---|---|---|---|---|---|
+| live's sends | all | 297 | 3.6 | 4.5 | 6.4 | 37 |
+| live's sends | 1 - 9 | 16 | 3.0 | 3.3 | 4.1 | 12 |
+| live's sends | 10 - 99 | 60 | 3.3 | 3.7 | 4.2 | 13 |
+| live's sends | 100 - 999 | 193 | 3.9 | 5.1 | 7.0 | 47 |
+| live's sends | 1 000 and more | 28 | 3.7 | 4.2 | 4.8 | 32 |
+| all sticks' live moments | all | 672 | 3.5 | 4.2 | 5.5 | 32 |
+
+Against the three days (3.3 / 4.0 / 7.2): over 4 ms these days are slower (37 of 100 against about 25), at the engine's border they are the same: **at 5 ms and later 18 of 100** (three days: 17), at 8 ms and later 4 (the verifier; to the engine 4.0 and 4.99 are one). The 100 - 999 class is the late one (26 of 100 at 5 ms and later). The late sends lie in 109 different seconds, so it is no single burst.
+
