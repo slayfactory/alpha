@@ -6,7 +6,7 @@
 //! сломать если что»
 
 pub(super) mod attack;
-mod books;
+pub(crate) mod books;
 mod parts;
 mod tables;
 #[cfg(test)]
