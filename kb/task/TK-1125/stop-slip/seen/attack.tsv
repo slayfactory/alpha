@@ -1,0 +1,49 @@
+set	row	at	cut	diff_usd	block_lo	block_hi	coin_lo	coin_hi	diff_fall	coins_out
+fine	e_limit_stop_100ms	as_is	whole	83.2	40.9	124.2	30.2	141.5	0.9	
+fine	e_limit_stop_100ms	as_is	without_3_coins	42.3	13.0	74.4	8.2	80.8	0.9	FIGHTUSDT,POWERUSDT,QUSDT
+fine	e_limit_stop_100ms	as_is	without_2_episodes	70.0	30.8	109.6	23.6	124.9	-1.6	
+fine	e_limit_stop_100ms	live_fall	whole	76.7	35.3	119.0	21.7	137.6	-0.0	
+fine	e_limit_stop_100ms	live_fall	without_3_coins	37.3	-0.6	80.9	-0.7	78.1	-0.0	BTWUSDT,POWERUSDT,QUSDT
+fine	e_limit_stop_100ms	live_fall	without_2_episodes	57.8	22.5	94.9	12.2	111.1	-2.3	
+fine	e_spread_wide_limit_100ms	as_is	whole	18.4	-1.1	38.4	-19.0	55.7	0.0	
+fine	e_spread_wide_limit_100ms	as_is	without_3_coins	-5.1	-28.6	14.0	-33.7	18.6	0.0	BTWUSDT,EVAAUSDT,FIGHTUSDT
+fine	e_spread_wide_limit_100ms	as_is	without_2_episodes	12.0	-5.6	30.8	-24.3	46.9	3.4	
+fine	e_spread_wide_limit_100ms	live_fall	whole	18.4	-1.1	38.4	-19.0	55.7	0.0	
+fine	e_spread_wide_limit_100ms	live_fall	without_3_coins	-5.1	-28.6	14.0	-33.7	18.6	0.0	BTWUSDT,EVAAUSDT,FIGHTUSDT
+fine	e_spread_wide_limit_100ms	live_fall	without_2_episodes	12.0	-5.6	30.8	-24.3	46.9	3.4	
+fine	a_size_by_G_gap	as_is	whole	-27.6	-62.8	12.0	-57.9	9.3	-2.7	
+fine	a_size_by_G_gap	as_is	without_3_coins	-44.6	-71.0	-17.7	-65.0	-26.4	-2.7	EDENUSDT,NMRUSDT,QUSDT
+fine	a_size_by_G_gap	as_is	without_2_episodes	-30.0	-60.3	6.9	-64.5	7.5	-2.5	
+fine	a_size_by_G_gap	live_fall	whole	-1.8	-8.5	5.7	-7.8	3.8	0.0	
+fine	a_size_by_G_gap	live_fall	without_3_coins	-4.5	-10.5	2.2	-9.6	-0.1	0.3	AGTUSDT,FIGHTUSDT,IRYSUSDT
+fine	a_size_by_G_gap	live_fall	without_2_episodes	-1.8	-8.3	5.4	-7.4	3.8	0.0	
+fine	b_resting_stop_next_print	as_is	whole	129.4	34.5	232.2	49.3	216.8	-5.1	
+fine	b_resting_stop_next_print	as_is	without_3_coins	68.3	-9.7	151.4	16.9	122.0	5.4	BTWUSDT,IRYSUSDT,LUMIAUSDT
+fine	b_resting_stop_next_print	as_is	without_2_episodes	107.2	19.0	204.2	33.9	192.7	5.6	
+fine	b_resting_stop_next_print	live_fall	whole	246.0	119.4	384.2	121.6	385.9	-0.0	
+fine	b_resting_stop_next_print	live_fall	without_3_coins	148.8	45.9	255.9	72.7	232.6	11.0	BTWUSDT,IRYSUSDT,LUMIAUSDT
+fine	b_resting_stop_next_print	live_fall	without_2_episodes	211.1	94.9	337.8	97.0	352.0	10.6	
+every	e_limit_stop_100ms	as_is	whole	144.2	67.0	226.9	19.7	280.5	-26.5	
+every	e_limit_stop_100ms	as_is	without_3_coins	75.9	-9.5	161.5	-25.3	165.6	-12.3	BULLAUSDT,LIGHTUSDT,PUMPBTCUSDT
+every	e_limit_stop_100ms	as_is	without_2_episodes	117.0	50.2	188.2	7.5	229.8	-11.2	
+every	e_limit_stop_100ms	live_fall	whole	379.3	168.0	586.3	139.7	638.7	-0.0	
+every	e_limit_stop_100ms	live_fall	without_3_coins	243.7	65.9	411.9	53.4	449.1	6.3	AGTUSDT,BTWUSDT,IRYSUSDT
+every	e_limit_stop_100ms	live_fall	without_2_episodes	341.2	141.5	528.9	106.6	594.9	8.3	
+every	e_spread_wide_limit_100ms	as_is	whole	55.6	-8.7	131.1	-8.2	122.7	-14.6	
+every	e_spread_wide_limit_100ms	as_is	without_3_coins	18.8	-27.3	60.8	-33.9	67.5	-6.4	1000000BOBUSDT,BULLAUSDT,PUMPBTCUSDT
+every	e_spread_wide_limit_100ms	as_is	without_2_episodes	39.0	-18.5	106.2	-19.3	101.6	-6.3	
+every	e_spread_wide_limit_100ms	live_fall	whole	93.8	-43.1	210.6	-34.0	228.3	0.0	
+every	e_spread_wide_limit_100ms	live_fall	without_3_coins	24.7	-100.9	131.0	-84.0	131.0	2.0	AGTUSDT,AINUSDT,BTWUSDT
+every	e_spread_wide_limit_100ms	live_fall	without_2_episodes	86.9	-46.8	198.3	-39.6	219.7	5.5	
+every	a_size_by_G_gap	as_is	whole	-92.1	-145.9	-45.3	-173.5	-27.0	-5.8	
+every	a_size_by_G_gap	as_is	without_3_coins	-110.6	-191.5	-44.0	-183.9	-48.9	-4.6	EVAAUSDT,RAVEUSDT,SCRUSDT
+every	a_size_by_G_gap	as_is	without_2_episodes	-76.0	-128.2	-33.0	-144.2	-18.5	-4.6	
+every	a_size_by_G_gap	live_fall	whole	-47.2	-95.0	-13.4	-84.0	-17.8	0.0	
+every	a_size_by_G_gap	live_fall	without_3_coins	-49.8	-98.9	-14.4	-87.4	-21.8	0.0	4USDT,GUAUSDT,IRYSUSDT
+every	a_size_by_G_gap	live_fall	without_2_episodes	-39.1	-86.2	-9.0	-75.3	-12.7	-0.1	
+every	b_resting_stop_next_print	as_is	whole	286.8	138.4	450.6	149.9	435.1	-10.8	
+every	b_resting_stop_next_print	as_is	without_3_coins	203.4	81.1	339.7	93.9	321.2	-6.2	BTWUSDT,BULLAUSDT,IRYSUSDT
+every	b_resting_stop_next_print	as_is	without_2_episodes	245.5	102.2	403.7	126.8	376.5	-2.7	
+every	b_resting_stop_next_print	live_fall	whole	350.5	145.3	565.5	163.1	565.3	-0.0	
+every	b_resting_stop_next_print	live_fall	without_3_coins	239.2	75.6	400.3	85.1	393.6	3.3	AINUSDT,BTWUSDT,IRYSUSDT
+every	b_resting_stop_next_print	live_fall	without_2_episodes	298.4	101.6	501.4	123.0	483.5	6.2	

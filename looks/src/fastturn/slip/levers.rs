@@ -197,7 +197,8 @@ fn named_rows() -> Vec<(String, Row)> {
         ("live".to_string(), LIVE),
         ("e_x0_calibration".to_string(), exit(Exit::Resting(2))),
     ];
-    for (w, ms) in WAITS.iter().enumerate() {
+    // the longest wait has no row: the walk's books reach 2 s past the trigger for 592 of 2724 lots of October - December
+    for (w, ms) in WAITS.iter().enumerate().take(WAITS.len() - 1) {
         out.push((format!("e_limit_stop_{ms}ms"), exit(Exit::Limit(0, w))));
     }
     for (o, off) in OFFSETS.iter().enumerate().skip(1) {
