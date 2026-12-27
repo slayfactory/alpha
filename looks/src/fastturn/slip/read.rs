@@ -185,9 +185,10 @@ fn one(x: &Prints, l: &Lot, m: &Meta, w: Option<&Walked>) -> Read {
         Some(back),
         l.behind,
         None,
-        Some(f64::from(
-            turns_at(x, l.sd, m.t_blow, bounce)[MAIN.0][MAIN.1][MAIN.2],
-        )),
+        turns_at(x, l.sd, m.t_blow, bounce)
+            .get(MAIN.0)
+            .and_then(|v| v.get(MAIN.1)?.get(MAIN.2))
+            .map(|&n| f64::from(n)),
         Some(m.blow_pct),
         Some(stop_share * 100.0),
         None,
