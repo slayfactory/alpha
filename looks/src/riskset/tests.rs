@@ -1,7 +1,7 @@
 //! TK-1125 H-601: the take's walk and the 500 $ rule with a taken half.
 
 use super::lots::Lot;
-use super::{money, walk};
+use super::{late, money, row, walk};
 
 /// A long lot bought at 100 with the price step 0.1: the take is a sell at 102.5, one clock of 4 ms.
 fn lot(coin: &str, t_in: i64, size: f64) -> Lot {
@@ -74,4 +74,28 @@ fn a_taken_half_frees_its_dollars_at_the_take() {
     assert_eq!(held(false), ["A"]);
     // the half is out at 1 100 ms: 200 $ stand, the lot of 250 $ fits, the lot before the take still does not
     assert_eq!(held(true), ["A", "C"]);
+}
+
+#[test]
+fn a_lot_named_is_left_out_within_its_minute_and_of_its_coin() {
+    let named = row::drops(&["A:100000".to_string()]).unwrap_or_default();
+    assert!(row::is_dropped(&named, &lot("A", 159_999, 100.0)));
+    assert!(!row::is_dropped(&named, &lot("A", 160_000, 100.0)));
+    assert!(!row::is_dropped(&named, &lot("B", 100_000, 100.0)));
+    assert!(row::drops(&["A".to_string()]).is_err());
+}
+
+#[test]
+fn the_dollars_go_to_the_month_they_close_in_a_grid_a_quarter() {
+    // 31 January 2026 and 1 February, in the study day of GMT+4: 20:00 UTC starts the next
+    let jan = 1_769_817_600_000; // 2026-01-31 00:00 UTC
+    let a = lot("A", jan, 100.0);
+    let b = lot("B", jan + 20 * 3_600_000, 100.0);
+    let v: Vec<_> = [&a, &b]
+        .into_iter()
+        .filter_map(|l| money::trade(l, false, false, 0))
+        .collect();
+    let said = late::months(&v.iter().collect::<Vec<_>>());
+    let got: Vec<(&str, f64)> = said.iter().map(|(m, u)| (m.as_str(), *u)).collect();
+    assert_eq!(got, [("2026-01", 0.25), ("2026-02", 0.25)]);
 }
