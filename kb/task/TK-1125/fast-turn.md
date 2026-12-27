@@ -57,7 +57,7 @@ Every contract, seen: -0.02 [-0.18; +0.17], and -0.05 .. +0.06 inside each group
 | 300 | 2 131 | 83 | -2 067 | 936 | 0.46 | 886 | 53 | -832 | 347 | 0.51 |
 | none (live) | 2 141 | 68 | -2 613 | 1 120 | 0.38 | 954 | 52 | -1 002 | 406 | 0.47 |
 
-No X earns more than live on either range. % of 500 $, won, pluses over minuses, worst, months, long / short, every contract as rows, the band of the change: `*/curve.tsv`. X = 10, long / short: new 1 014 / 1 038 $ (live 945 / 1 196), seen 381 / 419 (525 / 429). Every contract, X = 10: new 5 149 $ / fall 87 (live 5 026 / 123), seen **773 / 157 (1 263 / 143)**. The BABYUSDT lot whose warm book exits at 0.9298 is out of every row (4 lots over the grids; not fine step).
+No X earns more than live on either range (fine step). % of 500 $, won, pluses over minuses, worst, months, long / short, every contract as rows, the band of the change: `*/curve.tsv`. X = 10, long / short: new 1 014 / 1 038 $ (live 945 / 1 196), seen 381 / 419 (525 / 429). Every contract, X = 10: new 5 149 $ / fall 87 (live 5 026 / 123), seen **773 / 157 (1 263 / 143)**. The BABYUSDT lot whose warm book exits at 0.9298 is out of every row (4 lots over the grids; not fine step).
 
 ## 2. The order's life after the send, and X with it
 
@@ -91,7 +91,7 @@ After the fill a slow-turn lot goes less our way (best excursion, median 2.57 % 
 
 ## 6. A slower line (8 ms)
 
-Floor, not the engine: lots filled in the first 4 ms after the arrival are gone. New: live 927 $ / fall 137 / -1 806; X = 10: 911 / 84 / -873. Seen: 248 / 59 / -623; X = 10: 174 / 44 / -291. The cut does not repair the floor, and takes no $ off it on the new days. The engine's own refill at 8 ms keeps far more (section 8e: 1 411 $).
+Floor, not the engine: lots filled in the first 4 ms after the arrival are gone. New: live 927 $ / fall 137 / -1 806; X = 10: 911 / 84 / -873. Seen: 248 / 59 / -623; X = 10: 174 / 44 / -291. The cut does not repair the floor; on the seen days it lowers the $ further. The engine's own refill at 8 ms keeps far more (section 8e: 1 411 $).
 
 ## 8. Rule Z, the rest
 
@@ -99,7 +99,7 @@ Floor, not the engine: lots filled in the first 4 ms after the arrival are gone.
 
 **b. Picks.** Seen picks (5, 20) -> on new: 2 171 $ / 49 (live 2 141 / 68). New picks (50, 10) by $ over fall, (20, 20) by $ -> on seen: 881 / 53, 908 / 47 (live 954 / 52). By halves of the 3-day blocks: less fall in all four, $ above live in one of four (`*/z-picks.tsv`).
 
-**c.** Bands above. Against chance (as many late lots dropped): new $ above all draws by lots, 97 by sticks; minuses smaller than all / 99; fall smaller than all / 99. Seen $ above 99.7 / 94, minuses 100 / 96, fall 12 / 18.
+**c.** Bands above. Against chance (as many late lots dropped, single lots / whole sticks): new $ above 100 / 97 of 100 draws, minuses smaller than 100 / 99, fall smaller than 100 / 99. Seen $ above 99.7 / 94, minuses smaller than 100 / 96, **fall smaller than only 12 / 18**.
 
 **Worst of the three exit prices:** new 1 517 -> 1 678 $, fall 90 -> 78; seen 790 -> 761, **fall 60 -> 70**.
 
@@ -136,7 +136,7 @@ Z holds on a slower line: +57 .. +69 $ over live and a smaller fall at 5, 6, 8 m
 | other | 1 / -4 | 1 | 26 / -50 | 2 |
 | all | 53 / -340 | | 645 / -3 274 | |
 
-March's kinds are the usual ones; what differs: more came back after 3 % (21 of 53 against 142 of 645) and a bigger minus a lot (6.4 $ against 5.1). The book takes 149 $ off the tape's price: 1.44 $ a lot against 0.44 - 0.99 in the other months.
+March's kinds are the usual ones; what differs: more minuses had first stood 3 % our way (21 of 53 against 142 of 645) and a bigger minus a lot (6.4 $ against 5.1). The book takes 149 $ off the tape's price: 1.44 $ a lot against 0.44 - 0.99 in the other months.
 
 **b. The parts overlap.** March $ with the lots of a part taken out (deposit dealt again): nothing 38 · late fill (over 10 ms after the arrival) 152 · slow turn 73 · SIRENUSDT + QUSDT 161 · thin exit book (50 bps and more worse than the tape) 171 · late + two coins 177 · late + thin 170 · all four 182. 81 of 104 lots carry at least one. So they are largely the same lots; no sum of the four effects.
 
