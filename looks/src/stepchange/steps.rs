@@ -225,6 +225,21 @@ impl Line<'_> {
     }
 }
 
+/// (the step K judges by, the step of the last known day) on the days before `day` alone: nothing later is looked at.
+pub fn evening(days: &BTreeMap<i64, i64>, day: i64) -> (i64, i64) {
+    let (mut before, mut now) = (None, 0);
+    for (_, &s) in days.range(..day).filter(|x| power_of_ten(*x.1)) {
+        if s == now {
+            continue;
+        }
+        if now > 0 {
+            before = (s > now).then(|| before.unwrap_or(now));
+        }
+        now = s;
+    }
+    (before.unwrap_or(now), now)
+}
+
 pub fn lines<'a>(own: &Own, changes: &'a [Change]) -> HashMap<String, Line<'a>> {
     own.iter()
         .map(|(coin, days)| {
@@ -276,6 +291,15 @@ mod tests {
             said(&[100, 100, 20, 100], 3),
             vec![],
             "a mixed day is skipped"
+        );
+    }
+
+    #[test]
+    fn the_evening_step_sees_no_later_day() {
+        let d = days(&[10, 10, 100, 1000, 10]);
+        assert_eq!(
+            [0, 2, 3, 4, 5].map(|x| evening(&d, x)),
+            [(0, 0), (10, 10), (10, 100), (10, 1000), (10, 10)]
         );
     }
 

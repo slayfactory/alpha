@@ -1,10 +1,10 @@
 //! TK-1125 H-606 (`kb/task/TK-1125/step-change.md`): the price step the exchange changed. Stored lots and stored ticks, no engine run.
 //! Owner: «проверь не менялся ли он внутри наших монет или у тех кого отсеяли».
 
-mod bars;
+pub(crate) mod bars;
 mod moment;
-mod stats;
-mod steps;
+pub(crate) mod stats;
+pub(crate) mod steps;
 mod tables;
 
 use std::collections::HashMap;
