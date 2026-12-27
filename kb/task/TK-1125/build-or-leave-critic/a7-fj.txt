@@ -1,0 +1,14 @@
+fj orders of the live cell, every contract: how many were refused by the last print
+   short sum24 -1e+09 .. -1:   1956 orders, filled 44.9 %, refused once or more 4.5 %, refusals an order 0.05, of the filled 6.4 % {'wave': 922, 'not sent': 155}
+   short sum24 -1 .. -0.3:    676 orders, filled 34.3 %, refused once or more 2.4 %, refusals an order 0.04, of the filled 6.9 % {'not sent': 83, 'wave': 361}
+   short sum24 -0.3 .. 0:   1364 orders, filled 39.4 %, refused once or more 3.8 %, refusals an order 0.04, of the filled 7.4 % {'wave': 691, 'not sent': 136}
+   short sum24 0 .. 0.1:   6288 orders, filled 31.7 %, refused once or more 2.3 %, refusals an order 0.02, of the filled 4.8 % {'wave': 3612, 'not sent': 680}
+   short sum24 0.1 .. 1:   4164 orders, filled 37.1 %, refused once or more 3.5 %, refusals an order 0.04, of the filled 4.4 % {'wave': 2235, 'not sent': 383}
+   short sum24 1 .. 1e+09:    728 orders, filled 22.0 %, refused once or more 1.1 %, refusals an order 0.01, of the filled 0.0 % {'wave': 513, 'not sent': 55}
+   long  sum24 -1e+09 .. -1:   2156 orders, filled 48.8 %, refused once or more 4.1 %, refusals an order 0.05, of the filled 5.3 % {'wave': 944, 'not sent': 160}
+   long  sum24 -1 .. -0.3:    656 orders, filled 38.4 %, refused once or more 3.7 %, refusals an order 0.04, of the filled 1.6 % {'not sent': 48, 'wave': 356}
+   long  sum24 -0.3 .. 0:   1332 orders, filled 39.3 %, refused once or more 5.4 %, refusals an order 0.06, of the filled 5.4 % {'wave': 654, 'not sent': 155}
+   long  sum24 0 .. 0.1:   6124 orders, filled 42.8 %, refused once or more 3.4 %, refusals an order 0.04, of the filled 3.4 % {'wave': 3111, 'not sent': 391}
+   long  sum24 0.1 .. 1:   5092 orders, filled 42.5 %, refused once or more 5.9 %, refusals an order 0.06, of the filled 6.4 % {'not sent': 327, 'wave': 2601}
+   long  sum24 1 .. 1e+09:    720 orders, filled 28.5 %, refused once or more 0.6 %, refusals an order 0.01, of the filled 2.0 % {'wave': 447, 'not sent': 68}
+lots over a funding stamp 8 payment $ a grid (+ ours) {'outside': -0.0} largest [(-0.04, 'AIOTUSDT', 0.01), (-0.04, 'AIOTUSDT', 0.01), (-0.04, 'AIOTUSDT', 0.01)] [(-0.0, 'BANKUSDT', 0.01), (-0.0, 'BANKUSDT', 0.01), (-0.0, 'BANKUSDT', 0.01)]

@@ -1,0 +1,24 @@
+fj lots 12283 list 4440 $ 5017 2105.8
+live                                              2102 /  68.1  $/fall  30.9  rr 1.57  won 53.7  lots   1102
+  long alone                                       924 /  80.2  $/fall  11.5  rr 1.56  won 53.0  lots    513
+  short alone                                     1161 /  57.2  $/fall  20.3  rr 1.56  won 54.0  lots    595
+live, first day in                                2141 /  68.1  $/fall  31.5  rr 1.57  won 53.6  lots   1120
+   list long 2053 R 0.360 [0.216, 0.526] coin-days 314
+   list short 2387 R 0.396 [0.271, 0.521] coin-days 352
+   outside long 4820 R 0.325 [0.233, 0.418] coin-days 812
+   outside short 3023 R 0.253 [0.137, 0.366] coin-days 465
+no short, sum fell 0.2 pp in a day (page row)     1836 /  86.0  $/fall  21.4  rr 1.57  won 53.8  lots    972
+top3 [('HUSDT', 171), ('AGTUSDT', 176), ('LABUSDT', 182)]
+without the best three                            1579 /  94.0  $/fall  16.8  rr 1.51  won 52.6  lots    959
+od lots 5231 list 1624 $ 1329 954.8
+live                                               895 /  52.4  $/fall  17.1  rr 1.53  won 55.3  lots    399
+  long alone                                       532 /  32.5  $/fall  16.4  rr 1.83  won 58.2  lots    156
+  short alone                                      409 /  67.8  $/fall   6.0  rr 1.39  won 53.8  lots    249
+live, first day in                                 954 /  52.4  $/fall  18.2  rr 1.53  won 56.1  lots    406
+   list long 624 R 0.682 [0.379, 1.015] coin-days 102
+   list short 1000 R 0.338 [0.123, 0.563] coin-days 125
+   outside long 1996 R 0.134 [-0.015, 0.276] coin-days 340
+   outside short 1611 R 0.020 [-0.158, 0.198] coin-days 244
+no short, sum fell 0.2 pp in a day (page row)      884 /  40.0  $/fall  22.1  rr 1.54  won 56.1  lots    368
+top3 [('BTWUSDT', 174), ('IRYSUSDT', 98), ('MAGMAUSDT', 116)]
+without the best three                             536 /  46.8  $/fall  11.4  rr 1.42  won 54.1  lots    314

@@ -1,0 +1,19 @@
+od sticks to the last day of the lots 11625 without funding 95
+  sum24 -1e+09 .. -5 rise   177 sticks  20 coins,     67 coin-days, a day 2.64, of 10 %+ a day 0.522; size med 6.9 p90 11.5, 10 %+ 19.8 %, 15 %+ 5.6 %; g60 1.32 past tip 76 %; breakouts 15 %, OI up over it 42 %
+  sum24 -1e+09 .. -5 fall   194 sticks  20 coins,     67 coin-days, a day 2.90, of 10 %+ a day 0.269; size med 6.9 p90 9.9, 10 %+ 9.3 %, 15 %+ 2.6 %; g60 0.00 past tip 86 %; breakouts 21 %, OI up over it 41 %
+  sum24 -5 .. -3 rise    65 sticks  18 coins,     82 coin-days, a day 0.79, of 10 %+ a day 0.220; size med 7.6 p90 14.9, 10 %+ 27.7 %, 15 %+ 9.2 %; g60 0.54 past tip 62 %; breakouts 29 %, OI up over it 29 %
+  sum24 -5 .. -3 fall    67 sticks  24 coins,     82 coin-days, a day 0.82, of 10 %+ a day 0.195; size med 7.2 p90 14.7, 10 %+ 23.9 %, 15 %+ 9.0 %; g60 0.38 past tip 76 %; breakouts 27 %, OI up over it 30 %
+  sum24 -3 .. -1 rise   212 sticks  43 coins,    312 coin-days, a day 0.68, of 10 %+ a day 0.138; size med 7.1 p90 12.3, 10 %+ 20.3 %, 15 %+ 3.3 %; g60 0.53 past tip 67 %; breakouts 28 %, OI up over it 31 %
+  sum24 -3 .. -1 fall   212 sticks  40 coins,    312 coin-days, a day 0.68, of 10 %+ a day 0.090; size med 7.1 p90 10.7, 10 %+ 13.2 %, 15 %+ 1.9 %; g60 0.58 past tip 65 %; breakouts 25 %, OI up over it 26 %
+  sum24 -1 .. -0.3 rise   223 sticks  40 coins,    511 coin-days, a day 0.44, of 10 %+ a day 0.088; size med 7.3 p90 14.0, 10 %+ 20.2 %, 15 %+ 8.1 %; g60 0.42 past tip 74 %; breakouts 30 %, OI up over it 40 %
+  sum24 -1 .. -0.3 fall   214 sticks  50 coins,    511 coin-days, a day 0.42, of 10 %+ a day 0.065; size med 7.1 p90 11.1, 10 %+ 15.4 %, 15 %+ 3.7 %; g60 0.45 past tip 76 %; breakouts 26 %, OI up over it 30 %
+  sum24 -0.3 .. 0 rise   571 sticks 161 coins,   6485 coin-days, a day 0.09, of 10 %+ a day 0.016; size med 7.2 p90 12.9, 10 %+ 18.2 %, 15 %+ 6.0 %; g60 0.53 past tip 61 %; breakouts 37 %, OI up over it 48 %
+  sum24 -0.3 .. 0 fall   580 sticks 166 coins,   6485 coin-days, a day 0.09, of 10 %+ a day 0.014; size med 6.7 p90 11.4, 10 %+ 15.3 %, 15 %+ 3.4 %; g60 0.45 past tip 68 %; breakouts 34 %, OI up over it 37 %
+  sum24 0 .. 0.1 rise  2743 sticks 362 coins,  28976 coin-days, a day 0.09, of 10 %+ a day 0.020; size med 7.1 p90 13.4, 10 %+ 21.7 %, 15 %+ 6.9 %; g60 0.48 past tip 57 %; breakouts 37 %, OI up over it 50 %
+  sum24 0 .. 0.1 fall  2655 sticks 363 coins,  28976 coin-days, a day 0.09, of 10 %+ a day 0.019; size med 7.1 p90 13.0, 10 %+ 20.9 %, 15 %+ 6.1 %; g60 0.49 past tip 58 %; breakouts 42 %, OI up over it 38 %
+  sum24 0.1 .. 1 rise  1625 sticks  93 coins,   1950 coin-days, a day 0.83, of 10 %+ a day 0.191; size med 7.3 p90 13.2, 10 %+ 22.9 %, 15 %+ 6.5 %; g60 0.47 past tip 68 %; breakouts 32 %, OI up over it 38 %
+  sum24 0.1 .. 1 fall  1565 sticks  94 coins,   1950 coin-days, a day 0.80, of 10 %+ a day 0.151; size med 7.0 p90 12.2, 10 %+ 18.8 %, 15 %+ 4.3 %; g60 0.53 past tip 67 %; breakouts 28 %, OI up over it 26 %
+  sum24 1 .. 1e+09 rise   220 sticks  10 coins,     23 coin-days, a day 9.57, of 10 %+ a day 2.696; size med 7.8 p90 17.4, 10 %+ 28.2 %, 15 %+ 12.7 %; g60 0.89 past tip 65 %; breakouts 20 %, OI up over it 40 %
+  sum24 1 .. 1e+09 fall   207 sticks  10 coins,     23 coin-days, a day 9.00, of 10 %+ a day 2.000; size med 7.0 p90 13.7, 10 %+ 22.2 %, 15 %+ 7.7 %; g60 0.03 past tip 80 %; breakouts 16 %, OI up over it 38 %
+   breakout rise n 2000 g60 0.612 g240 0.701 OI up 58 % fall n 1991 g60 0.596 g240 0.563 OI up 28 %
+   inside rise n 3883 g60 0.444 g240 0.529 OI up 37 % fall n 3749 g60 0.385 g240 0.233 OI up 37 %

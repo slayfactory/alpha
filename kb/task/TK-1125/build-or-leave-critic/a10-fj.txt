@@ -1,0 +1,20 @@
+fj 16 refused                                           2066 /  66.6  $/fall  31.0  rr 1.61  won 54.2  lots    996
+   without RAVEUSDT live                                              2168 /  68.1  $/fall  31.9  rr 1.58  won 54.9  lots   1040 | refused                                           2109 /  66.6  $/fall  31.6  rr 1.63  won 55.2  lots    945
+   without POWERUSDT live                                              2089 /  68.1  $/fall  30.7  rr 1.58  won 53.8  lots   1079 | refused                                           2034 /  66.6  $/fall  30.5  rr 1.62  won 54.3  lots    978
+   without BULLAUSDT live                                              2039 /  79.1  $/fall  25.8  rr 1.56  won 53.6  lots   1082 | refused                                           1987 /  79.1  $/fall  25.1  rr 1.60  won 54.0  lots    984
+fj 20 refused                                           2116 /  67.9  $/fall  31.2  rr 1.57  won 54.2  lots   1057
+   without RAVEUSDT live                                              2168 /  68.1  $/fall  31.9  rr 1.58  won 54.9  lots   1040 | refused                                           2148 /  67.9  $/fall  31.6  rr 1.58  won 55.2  lots   1004
+   without BULLAUSDT live                                              2039 /  79.1  $/fall  25.8  rr 1.56  won 53.6  lots   1082 | refused                                           2037 /  79.1  $/fall  25.7  rr 1.56  won 54.1  lots   1040
+   without BTWUSDT live                                              2133 /  68.1  $/fall  31.3  rr 1.57  won 54.1  lots   1082 | refused                                           2132 /  67.9  $/fall  31.4  rr 1.58  won 54.6  lots   1039
+   live grid 0 68.1 ('03-22', '03-26')
+   live grid 250 68.7 ('03-22', '03-26')
+   live grid 500 66.9 ('03-22', '03-26')
+   live grid 750 68.6 ('04-05', '04-08')
+   refused at 16 grid 0 66.4 ('03-24', '03-26')
+   refused at 16 grid 250 66.9 ('03-24', '03-26')
+   refused at 16 grid 500 65.4 ('03-24', '03-26')
+   refused at 16 grid 750 68.0 ('03-24', '03-26')
+list + longs outside on still coins (r4 < 10 %)    3313 /  64.6  $/fall  51.3  rr 1.58  won 56.6  lots   1424
+  no short at 16 h                                3278 /  63.2  $/fall  51.9  rr 1.62  won 57.3  lots   1318
+  shorts half at 16 h                             3297 /  63.2  $/fall  52.2  rr 1.62  won 56.6  lots   1425
+list + every contract's shorts beyond on still coins out    4043 / 117.9  $/fall  34.3  rr 1.52  won 53.1  lots   2278

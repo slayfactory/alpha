@@ -1,0 +1,32 @@
+fj list all oi4 long up 1158 +0.25 [+0.06,+0.45] | long dn  863 +0.51 [+0.37,+0.71] | short up 1296 +0.30 [+0.13,+0.46] | short dn 1058 +0.52 [+0.37,+0.75]
+fj list all oi24 long up 1216 +0.23 [+0.04,+0.41] | long dn  781 +0.55 [+0.35,+0.75] | short up 1297 +0.31 [+0.12,+0.51] | short dn 1041 +0.53 [+0.37,+0.73]
+fj list still<5% oi4 long up   40 +0.90 [+0.10,+1.75] | long dn   49 +1.06 [+0.41,+1.64] | short up  103 +0.42 [-0.19,+1.07] | short dn  121 +1.06 [+0.51,+1.49]
+fj list still<5% oi24 long up   44 +0.89 [+0.03,+1.68] | long dn   45 +1.09 [+0.54,+1.53] | short up  114 +0.51 [-0.09,+1.15] | short dn  110 +1.04 [+0.54,+1.53]
+fj list still<10% oi4 long up  192 +0.39 [+0.02,+0.82] | long dn  169 +0.80 [+0.37,+1.22] | short up  274 +0.36 [+0.05,+0.71] | short dn  285 +0.98 [+0.67,+1.22]
+fj list still<10% oi24 long up  181 +0.57 [+0.13,+0.96] | long dn  180 +0.60 [+0.23,+1.01] | short up  284 +0.56 [+0.29,+0.86] | short dn  275 +0.80 [+0.49,+1.09]
+fj list moving oi4 long up  930 +0.19 [-0.05,+0.42] | long dn  654 +0.43 [+0.22,+0.65] | short up  990 +0.25 [+0.05,+0.44] | short dn  721 +0.35 [+0.14,+0.59]
+fj list moving oi24 long up  995 +0.13 [-0.07,+0.34] | long dn  565 +0.55 [+0.22,+0.84] | short up  969 +0.24 [+0.00,+0.46] | short dn  726 +0.40 [+0.19,+0.62]
+   fj list sum fell, oi4 up   long  223 +137.6 $ R 0.49 [-0.02, 0.97] cd 35 rr 1.88
+   fj list sum fell, oi4 up   short 191 +70.3 $ R 0.29 [-0.17, 0.83] cd 29 rr 1.40
+   fj list sum fell, oi4 down long  278 +149.4 $ R 0.43 [0.01, 0.73] cd 29 rr 1.62
+   fj list sum fell, oi4 down short 348 +196.7 $ R 0.45 [0.12, 0.92] cd 35 rr 1.66
+   fj list sum fell, oi24 up   long  214 +32.7 $ R 0.12 [-0.37, 0.69] cd 30 rr 1.68
+   fj list sum fell, oi24 up   short 200 +24.4 $ R 0.10 [-0.35, 0.56] cd 27 rr 1.45
+   fj list sum fell, oi24 down long  287 +254.4 $ R 0.71 [0.37, 1.08] cd 32 rr 1.80
+   fj list sum fell, oi24 down short 339 +242.7 $ R 0.57 [0.19, 0.94] cd 39 rr 1.65
+fj outside all oi4 long up 3114 +0.23 [+0.09,+0.36] | long dn 1671 +0.48 [+0.31,+0.63] | short up 1976 +0.25 [+0.10,+0.42] | short dn 1011 +0.26 [+0.10,+0.44]
+fj outside all oi24 long up 3441 +0.30 [+0.19,+0.43] | long dn 1329 +0.36 [+0.18,+0.54] | short up 2079 +0.22 [+0.08,+0.38] | short dn  892 +0.33 [+0.15,+0.51]
+fj outside still<5% oi4 long up  323 +0.67 [+0.28,+0.97] | long dn  294 +1.08 [+0.77,+1.47] | short up  207 +0.13 [-0.24,+0.58] | short dn  194 +0.46 [+0.07,+0.80]
+fj outside still<5% oi24 long up  337 +0.79 [+0.41,+1.14] | long dn  280 +0.96 [+0.59,+1.36] | short up  175 +0.07 [-0.44,+0.66] | short dn  226 +0.47 [+0.11,+0.81]
+fj outside still<10% oi4 long up  719 +0.66 [+0.44,+0.87] | long dn  594 +0.82 [+0.56,+1.09] | short up  389 +0.12 [-0.20,+0.50] | short dn  338 +0.32 [+0.03,+0.60]
+fj outside still<10% oi24 long up  780 +0.70 [+0.49,+0.93] | long dn  529 +0.78 [+0.50,+1.04] | short up  374 +0.05 [-0.33,+0.39] | short dn  353 +0.39 [+0.09,+0.69]
+fj outside moving oi4 long up 1962 +0.09 [-0.03,+0.26] | long dn  841 +0.32 [+0.14,+0.53] | short up 1247 +0.36 [+0.14,+0.55] | short dn  491 +0.12 [-0.16,+0.40]
+fj outside moving oi24 long up 2114 +0.19 [+0.05,+0.33] | long dn  678 +0.07 [-0.10,+0.29] | short up 1291 +0.30 [+0.09,+0.48] | short dn  431 +0.26 [-0.06,+0.57]
+   fj outside sum fell, oi4 up   long  517 +100.0 $ R 0.15 [-0.11, 0.44] cd 70 rr 1.29
+   fj outside sum fell, oi4 up   short 346 +253.7 $ R 0.59 [0.16, 0.97] cd 46 rr 1.87
+   fj outside sum fell, oi4 down long  284 +140.1 $ R 0.39 [0.08, 0.75] cd 48 rr 1.53
+   fj outside sum fell, oi4 down short 180 +70.6 $ R 0.31 [-0.11, 0.81] cd 28 rr 0.93
+   fj outside sum fell, oi24 up   long  614 +164.5 $ R 0.21 [-0.02, 0.46] cd 78 rr 1.33
+   fj outside sum fell, oi24 up   short 386 +307.1 $ R 0.64 [0.28, 0.97] cd 49 rr 1.70
+   fj outside sum fell, oi24 down long  183 +71.9 $ R 0.31 [-0.09, 0.70] cd 33 rr 1.45
+   fj outside sum fell, oi24 down short 132 +24.7 $ R 0.15 [-0.38, 0.83] cd 20 rr 0.96

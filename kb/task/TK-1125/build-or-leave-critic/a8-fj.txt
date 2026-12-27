@@ -1,0 +1,36 @@
+fj long less short, R a lot
+   list beyond the 4 h extreme at the order's price +0.60 (668) less +0.38 (1222) = +0.22 [-0.06, +0.54]
+   list inside +0.22 (1305) less +0.40 (1067) = -0.18 [-0.44, +0.07]
+   list still 10 % +0.58 (361) less +0.68 (559) = -0.09 [-0.45, +0.28]
+   list still 5 % +0.99 (89) less +0.77 (224) = +0.22 [-0.47, +0.91]
+   list still 10 % and beyond +0.70 (300) less +0.69 (502) = +0.01 [-0.36, +0.43]
+   list still 10 % and inside -0.00 (61) less +0.54 (57) = -0.54 [-1.30, +0.28]
+   list moving and beyond +0.51 (368) less +0.16 (720) = +0.36 [-0.01, +0.74]
+   outside beyond the 4 h extreme at the order's price +0.46 (2124) less +0.27 (1059) = +0.19 [-0.02, +0.42]
+   outside inside +0.22 (2009) less +0.26 (1410) = -0.05 [-0.29, +0.20]
+   outside still 10 % +0.73 (1322) less +0.21 (731) = +0.53 [+0.23, +0.80]
+   outside still 5 % +0.86 (622) less +0.29 (401) = +0.57 [+0.16, +1.04]
+   outside still 10 % and beyond +0.76 (1170) less +0.22 (599) = +0.54 [+0.26, +0.83]
+   outside still 10 % and inside +0.54 (152) less +0.16 (132) = +0.38 [-0.43, +1.12]
+   outside moving and beyond +0.10 (954) less +0.34 (460) = -0.24 [-0.59, +0.13]
+   all beyond the 4 h extreme at the order's price +0.50 (2792) less +0.33 (2281) = +0.17 [+0.01, +0.35]
+   all inside +0.22 (3314) less +0.32 (2477) = -0.10 [-0.27, +0.07]
+   all still 10 % +0.70 (1683) less +0.41 (1290) = +0.29 [+0.08, +0.50]
+   all still 5 % +0.88 (711) less +0.46 (625) = +0.41 [+0.06, +0.76]
+   all still 10 % and beyond +0.75 (1470) less +0.43 (1101) = +0.31 [+0.08, +0.54]
+   all still 10 % and inside +0.38 (213) less +0.27 (189) = +0.11 [-0.45, +0.72]
+   all moving and beyond +0.22 (1322) less +0.23 (1180) = -0.01 [-0.25, +0.23]
+shorts of the list: renewed under 16 h less 16 and more: +0.46 (1851) less +0.07 (426) = +0.38 [+0.08, +0.70]
+  every contract: +0.34 (4078) less +0.25 (629) = +0.09 [-0.21, +0.35]
+shorts of the list: OI 4 h down less up: +0.52 (1058) less +0.30 (1296) = +0.23 [-0.04, +0.49]
+longs of the list: OI 4 h down less up: +0.51 (863) less +0.25 (1158) = +0.26 [+0.00, +0.54]
+sum fell and OI 24 h up, list, both sides; the rest less it: +0.41 (3921) less +0.11 (414) = +0.30 [-0.10, +0.75]
+rows of the live book ($ / largest fall):
+live                                              2102 /  68.1  $/fall  30.9  rr 1.57  won 53.7  lots   1102
+no lot at all where the sum fell and OI 24 h up    2032 /  75.3  $/fall  27.0  rr 1.57  won 54.7  lots   1001
+half size where OI 4 h up (both sides)            1668 /  55.3  $/fall  30.1  rr 1.67  won 53.6  lots   1106
+half size of shorts where the coin renewed its high in 16 h and more    2085 /  66.6  $/fall  31.3  rr 1.61  won 53.6  lots   1103
+no short at 16 h                                  2066 /  66.6  $/fall  31.0  rr 1.61  won 54.2  lots    996
+shorts at 16 h and more, $ by 30 days from the first day: [3, 5, 44, -14, -17, 8, 9]
+live: ten best trades 17 % of $, best 30 days 31 %, last quarter of the days 26 %
+SIRENUSDT $ a grid: {('list', 'short'): (224, 32), ('list', 'long'): (148, -27), ('outside', 'short'): (36, 25), ('outside', 'long'): (56, 17)}

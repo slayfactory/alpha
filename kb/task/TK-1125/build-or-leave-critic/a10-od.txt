@@ -1,0 +1,20 @@
+od 16 refused                                            899 /  39.8  $/fall  22.6  rr 1.62  won 56.6  lots    351
+   without IRYSUSDT live                                               822 /  41.0  $/fall  20.1  rr 1.46  won 57.1  lots    369 | refused                                            795 /  39.1  $/fall  20.4  rr 1.52  won 57.3  lots    338
+   without POWERUSDT live                                               859 /  52.4  $/fall  16.4  rr 1.60  won 55.5  lots    347 | refused                                            841 /  39.8  $/fall  21.1  rr 1.70  won 56.4  lots    306
+   without EDENUSDT live                                               913 /  52.4  $/fall  17.4  rr 1.54  won 55.6  lots    395 | refused                                            906 /  39.8  $/fall  22.7  rr 1.62  won 56.8  lots    348
+od 20 refused                                            932 /  40.2  $/fall  23.2  rr 1.57  won 56.7  lots    372
+   without IRYSUSDT live                                               822 /  41.0  $/fall  20.1  rr 1.46  won 57.1  lots    369 | refused                                            821 /  39.7  $/fall  20.7  rr 1.48  won 57.2  lots    358
+   without EDENUSDT live                                               913 /  52.4  $/fall  17.4  rr 1.54  won 55.6  lots    395 | refused                                            938 /  40.2  $/fall  23.3  rr 1.58  won 56.8  lots    369
+   without EVAAUSDT live                                               850 /  52.4  $/fall  16.2  rr 1.53  won 55.5  lots    374 | refused                                            882 /  40.2  $/fall  21.9  rr 1.57  won 56.9  lots    349
+   live grid 0 52.4 ('10-23', '10-24')
+   live grid 250 52.4 ('10-23', '10-24')
+   live grid 500 52.4 ('10-23', '10-24')
+   live grid 750 52.4 ('10-23', '10-24')
+   refused at 16 grid 0 39.6 ('10-23', '10-24')
+   refused at 16 grid 250 40.5 ('11-05', '11-09')
+   refused at 16 grid 500 39.6 ('10-23', '10-24')
+   refused at 16 grid 750 39.6 ('10-23', '10-24')
+list + longs outside on still coins (r4 < 10 %)    1182 /  53.7  $/fall  22.0  rr 1.57  won 56.0  lots    476
+  no short at 16 h                                1187 /  40.6  $/fall  29.3  rr 1.65  won 57.2  lots    428
+  shorts half at 16 h                             1185 /  46.0  $/fall  25.7  rr 1.65  won 56.0  lots    476
+list + every contract's shorts beyond on still coins out    1190 /  85.4  $/fall  13.9  rr 1.51  won 50.6  lots    818

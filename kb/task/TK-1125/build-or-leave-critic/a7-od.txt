@@ -1,0 +1,14 @@
+od orders of the live cell, every contract: how many were refused by the last print
+   short sum24 -1e+09 .. -1:    428 orders, filled 34.6 %, refused once or more 2.8 %, refusals an order 0.05, of the filled 5.4 % {'wave': 200, 'not sent': 80}
+   short sum24 -1 .. -0.3:    244 orders, filled 27.9 %, refused once or more 0.0 %, refusals an order 0.00, of the filled 0.0 % {'wave': 135, 'not sent': 41}
+   short sum24 -0.3 .. 0:    420 orders, filled 29.0 %, refused once or more 4.8 %, refusals an order 0.06, of the filled 9.8 % {'wave': 253, 'not sent': 45}
+   short sum24 0 .. 0.1:   3224 orders, filled 36.2 %, refused once or more 4.7 %, refusals an order 0.05, of the filled 8.2 % {'wave': 1750, 'not sent': 307}
+   short sum24 0.1 .. 1:   2180 orders, filled 42.8 %, refused once or more 11.6 %, refusals an order 0.13, of the filled 12.1 % {'wave': 1083, 'not sent': 165}
+   short sum24 1 .. 1e+09:    340 orders, filled 45.3 %, refused once or more 8.2 %, refusals an order 0.08, of the filled 7.8 % {'wave': 150, 'not sent': 36}
+   long  sum24 -1e+09 .. -1:    388 orders, filled 26.8 %, refused once or more 7.2 %, refusals an order 0.07, of the filled 11.5 % {'wave': 193, 'not sent': 91}
+   long  sum24 -1 .. -0.3:    228 orders, filled 32.0 %, refused once or more 5.3 %, refusals an order 0.07, of the filled 11.0 % {'wave': 118, 'not sent': 37}
+   long  sum24 -0.3 .. 0:    548 orders, filled 32.7 %, refused once or more 2.9 %, refusals an order 0.03, of the filled 4.5 % {'wave': 317, 'not sent': 52}
+   long  sum24 0 .. 0.1:   3952 orders, filled 33.9 %, refused once or more 4.8 %, refusals an order 0.05, of the filled 5.5 % {'wave': 2359, 'not sent': 255}
+   long  sum24 0.1 .. 1:   2052 orders, filled 38.3 %, refused once or more 8.8 %, refusals an order 0.10, of the filled 8.2 % {'wave': 1113, 'not sent': 154}
+   long  sum24 1 .. 1e+09:    348 orders, filled 37.1 %, refused once or more 3.4 %, refusals an order 0.03, of the filled 3.1 % {'wave': 182, 'not sent': 37}
+lots over a funding stamp 0 payment $ a grid (+ ours) {} largest [] []

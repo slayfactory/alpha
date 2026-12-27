@@ -1,0 +1,68 @@
+== fj list known 4391 of 4440
+  sum24  -inf ..   -5  short   242 lots   8 coins   19 cd   +150.4 $  R +0.50 [+0.15,+1.01] rr 1.85 won  50 mae   -137 mfe   353 | long    242 lots   6 coins   17 cd   +148.8 $  R +0.49 [-0.09,+0.96] rr 2.32 won  45 mae   -154 mfe   311
+  sum24    -5 ..   -3  short    76 lots   5 coins    6 cd    +15.0 $  R +0.16 [-0.22,+1.55] rr 1.40 won  47 mae   -148 mfe   325 | long     68 lots   6 coins   10 cd     -0.6 $  R -0.01 [-0.70,+0.71] rr 1.59 won  38 mae   -139 mfe   277
+  sum24    -3 ..   -2  short    48 lots   6 coins    9 cd     +2.7 $  R +0.04 [-0.59,+0.90] rr 0.76 won  58 mae   -130 mfe   289 | long     32 lots   5 coins    6 cd    -15.2 $  R -0.38 [-1.81,+0.75] rr 0.62 won  50 mae   -133 mfe   339
+  sum24    -2 ..   -1  short    64 lots   7 coins   12 cd    +24.5 $  R +0.31 [-0.63,+1.20] rr 1.95 won  44 mae   -178 mfe   318 | long     95 lots  10 coins   16 cd     +5.3 $  R +0.04 [-0.54,+0.76] rr 1.49 won  42 mae   -144 mfe   296
+  sum24    -1 .. -0.3  short   116 lots  13 coins   21 cd   +148.4 $  R +1.02 [+0.50,+1.78] rr 1.43 won  72 mae   -107 mfe   373 | long    124 lots  10 coins   16 cd    +59.8 $  R +0.39 [-0.04,+0.78] rr 1.49 won  54 mae   -157 mfe   277
+  sum24  -0.3 ..    0  short   248 lots  27 coins   39 cd   +120.4 $  R +0.39 [+0.07,+0.74] rr 1.85 won  50 mae   -147 mfe   285 | long    154 lots  20 coins   30 cd    +91.0 $  R +0.47 [+0.00,+0.94] rr 1.83 won  55 mae   -167 mfe   291
+  sum24     0 ..  0.1  short   674 lots  51 coins  124 cd   +277.6 $  R +0.33 [+0.09,+0.55] rr 1.46 won  54 mae   -144 mfe   274 | long    593 lots  50 coins  107 cd   +187.6 $  R +0.25 [-0.07,+0.59] rr 1.36 won  52 mae   -152 mfe   285
+  sum24   0.1 ..  0.3  short   526 lots  39 coins   95 cd   +286.9 $  R +0.44 [+0.19,+0.68] rr 1.52 won  58 mae   -115 mfe   285 | long    381 lots  35 coins   78 cd   +236.1 $  R +0.50 [+0.27,+0.75] rr 1.56 won  61 mae    -87 mfe   283
+  sum24   0.3 ..    1  short   316 lots  26 coins   51 cd   +171.3 $  R +0.43 [+0.09,+0.76] rr 1.83 won  52 mae   -131 mfe   258 | long    292 lots  21 coins   50 cd   +196.0 $  R +0.54 [+0.23,+0.85] rr 1.71 won  59 mae   -118 mfe   347
+  sum24     1 ..  inf  short    44 lots   5 coins    8 cd    -25.1 $  R -0.46 [-1.09,+0.19] rr 0.64 won  36 mae   -147 mfe   270 | long     56 lots   3 coins    6 cd     -3.9 $  R -0.06 [-0.30,+0.45] rr 1.22 won  43 mae   -148 mfe   252
+  rate in force -1000000000.0 .. -1 short 128 lots +63.2 $ R 0.39 [-0.24, 0.76] cd 11
+  rate in force -1000000000.0 .. -1 long 119 lots +103.6 $ R 0.70 [-0.10, 1.18] cd 14
+  rate in force -1.0 .. -0.5 short 54 lots +60.9 $ R 0.90 [-0.15, 1.99] cd 6
+  rate in force -1.0 .. -0.5 long 99 lots +97.4 $ R 0.79 [0.10, 1.47] cd 8
+  rate in force -0.5 .. -0.1 short 204 lots +152.3 $ R 0.60 [0.10, 1.14] cd 31
+  rate in force -0.5 .. -0.1 long 187 lots -27.0 $ R -0.12 [-0.52, 0.33] cd 28
+== fj all contracts known 12164 of 12283
+  sum24  -inf ..   -5  short   474 lots  15 coins   37 cd   +326.6 $  R +0.55 [+0.23,+0.91] rr 1.74 won  54 mae   -138 mfe   331 | long    552 lots  16 coins   40 cd   +257.6 $  R +0.37 [+0.08,+0.67] rr 1.83 won  49 mae   -145 mfe   276
+  sum24    -5 ..   -3  short   172 lots  11 coins   15 cd    +82.5 $  R +0.38 [+0.04,+1.04] rr 1.54 won  53 mae   -147 mfe   328 | long    172 lots  17 coins   24 cd    +67.9 $  R +0.32 [-0.06,+0.72] rr 1.70 won  50 mae   -134 mfe   277
+  sum24    -3 ..   -2  short    81 lots  12 coins   15 cd    +55.5 $  R +0.55 [-0.08,+1.33] rr 1.20 won  64 mae   -132 mfe   316 | long    104 lots  16 coins   19 cd     -8.2 $  R -0.06 [-0.75,+0.60] rr 1.08 won  46 mae   -167 mfe   295
+  sum24    -2 ..   -1  short   152 lots  18 coins   27 cd    +88.8 $  R +0.47 [+0.05,+0.95] rr 2.01 won  51 mae   -145 mfe   318 | long    224 lots  24 coins   36 cd    +49.7 $  R +0.18 [-0.23,+0.60] rr 1.55 won  46 mae   -151 mfe   297
+  sum24    -1 .. -0.3  short   232 lots  26 coins   41 cd    +99.5 $  R +0.34 [-0.11,+0.83] rr 1.31 won  55 mae   -149 mfe   296 | long    252 lots  28 coins   43 cd   +151.8 $  R +0.48 [+0.17,+0.82] rr 1.49 won  58 mae   -130 mfe   277
+  sum24  -0.3 ..    0  short   537 lots  72 coins  101 cd   +208.3 $  R +0.31 [+0.06,+0.57] rr 1.72 won  48 mae   -149 mfe   282 | long    523 lots  75 coins  106 cd   +360.1 $  R +0.55 [+0.30,+0.83] rr 1.83 won  56 mae   -140 mfe   279
+  sum24     0 ..  0.1  short  1992 lots 159 coins  335 cd   +583.3 $  R +0.23 [+0.09,+0.37] rr 1.38 won  51 mae   -150 mfe   257 | long   2622 lots 201 coins  490 cd   +917.9 $  R +0.28 [+0.14,+0.44] rr 1.43 won  51 mae   -142 mfe   269
+  sum24   0.1 ..  0.3  short   894 lots  68 coins  166 cd   +442.0 $  R +0.40 [+0.22,+0.58] rr 1.41 won  58 mae   -131 mfe   273 | long   1267 lots  75 coins  254 cd   +644.1 $  R +0.41 [+0.26,+0.56] rr 1.40 won  59 mae   -127 mfe   279
+  sum24   0.3 ..    1  short   652 lots  41 coins   94 cd   +353.3 $  R +0.43 [+0.21,+0.69] rr 1.61 won  54 mae   -129 mfe   264 | long    897 lots  46 coins  134 cd   +342.2 $  R +0.31 [+0.09,+0.54] rr 1.64 won  49 mae   -155 mfe   279
+  sum24     1 ..  inf  short   160 lots  12 coins   22 cd   -102.8 $  R -0.51 [-0.89,-0.12] rr 0.75 won  36 mae   -177 mfe   250 | long    205 lots  13 coins   26 cd    +34.3 $  R +0.13 [-0.30,+0.64] rr 1.36 won  47 mae   -132 mfe   276
+  rate in force -1000000000.0 .. -1 short 275 lots +221.2 $ R 0.64 [0.36, 0.99] cd 27
+  rate in force -1000000000.0 .. -1 long 286 lots +107.8 $ R 0.30 [-0.12, 0.70] cd 29
+  rate in force -1.0 .. -0.5 short 174 lots +147.2 $ R 0.68 [0.25, 1.41] cd 18
+  rate in force -1.0 .. -0.5 long 227 lots +67.4 $ R 0.24 [-0.35, 0.73] cd 24
+  rate in force -0.5 .. -0.1 short 373 lots +218.4 $ R 0.47 [0.10, 0.88] cd 59
+  rate in force -0.5 .. -0.1 long 462 lots +220.3 $ R 0.38 [0.10, 0.70] cd 75
+== od list known 1624 of 1624
+  sum24  -inf ..   -5  short    24 lots   3 coins    4 cd     +9.6 $  R +0.32 [-1.20,+1.84] rr 1.54 won  50 mae   -105 mfe   329 | long     20 lots   2 coins    3 cd    -18.4 $  R -0.74 [-1.11,+0.16] rr 0.16 won  20 mae   -133 mfe   210
+  sum24    -5 ..   -3  short    16 lots   1 coins    2 cd     +8.7 $  R +0.43 [+0.38,+0.58] rr 9.53 won  50 mae   -157 mfe   374 | long      8 lots   2 coins    2 cd    +22.3 $  R +2.23 [+2.03,+2.42] rr  nan won 100 mae     -9 mfe   599
+  sum24    -3 ..   -2  short     8 lots   2 coins    2 cd     -0.8 $  R -0.08 [-0.99,+0.83] rr 0.84 won  50 mae   -147 mfe   642 | long      0 lots   0 coins    0 cd     +0.0 $  R +nan [+nan,+nan] rr  nan won   0 mae      0 mfe     0
+  sum24    -2 ..   -1  short    20 lots   1 coins    3 cd     +4.6 $  R +0.18 [-0.65,+0.96] rr 2.10 won  40 mae   -181 mfe   261 | long     12 lots   2 coins    3 cd     -3.7 $  R -0.25 [-0.97,+0.23] rr 0.46 won  33 mae   -150 mfe   103
+  sum24    -1 .. -0.3  short    16 lots   2 coins    3 cd    +12.1 $  R +0.61 [+0.11,+1.92] rr 2.43 won  75 mae    -79 mfe   383 | long     28 lots   5 coins    6 cd    +12.7 $  R +0.36 [-0.59,+1.12] rr 0.83 won  71 mae   -105 mfe   246
+  sum24  -0.3 ..    0  short    61 lots   6 coins   12 cd    +13.1 $  R +0.17 [-0.62,+0.95] rr 1.40 won  48 mae   -147 mfe   255 | long     44 lots   7 coins    9 cd     -0.3 $  R -0.01 [-0.83,+1.23] rr 0.83 won  55 mae   -159 mfe   345
+  sum24     0 ..  0.1  short   330 lots  28 coins   47 cd    +87.1 $  R +0.21 [-0.15,+0.64] rr 1.11 won  55 mae   -158 mfe   327 | long    252 lots  24 coins   42 cd   +384.9 $  R +1.22 [+0.67,+1.61] rr 2.17 won  67 mae    -86 mfe   374
+  sum24   0.1 ..  0.3  short   331 lots  13 coins   38 cd   +230.8 $  R +0.56 [+0.20,+0.86] rr 1.64 won  58 mae   -130 mfe   351 | long    136 lots  13 coins   23 cd    +47.0 $  R +0.28 [-0.21,+0.77] rr 1.73 won  47 mae   -121 mfe   280
+  sum24   0.3 ..    1  short   188 lots  11 coins   24 cd    +48.2 $  R +0.21 [-0.27,+0.83] rr 1.45 won  47 mae   -160 mfe   298 | long    112 lots  12 coins   20 cd   +103.5 $  R +0.74 [-0.03,+1.41] rr 1.67 won  63 mae    -96 mfe   309
+  sum24     1 ..  inf  short     6 lots   1 coins    1 cd     +9.6 $  R +1.28 [+1.28,+1.28] rr 2.23 won  67 mae    -81 mfe   528 | long     12 lots   2 coins    2 cd    -16.0 $  R -1.07 [-1.14,-0.93] rr  nan won   0 mae   -188 mfe    36
+  rate in force -1000000000.0 .. -1 short 20 lots +19.8 $ R 0.79 [0.79, 0.79] cd 1
+  rate in force -1000000000.0 .. -1 long 4 lots +0.8 $ R 0.16 [0.16, 0.16] cd 1
+  rate in force -1.0 .. -0.5 short 12 lots +4.3 $ R 0.29 [-0.39, 0.63] cd 2
+  rate in force -1.0 .. -0.5 long 8 lots +7.9 $ R 0.79 [0.23, 1.36] cd 2
+  rate in force -0.5 .. -0.1 short 40 lots +5.9 $ R 0.12 [-0.62, 1.14] cd 6
+  rate in force -0.5 .. -0.1 long 20 lots +9.4 $ R 0.37 [-0.86, 2.23] cd 4
+== od all contracts known 5199 of 5231
+  sum24  -inf ..   -5  short    56 lots   3 coins    5 cd    +11.8 $  R +0.17 [-0.47,+1.21] rr 0.96 won  57 mae   -123 mfe   309 | long     40 lots   2 coins    3 cd     -9.9 $  R -0.20 [-0.80,-0.04] rr 0.60 won  50 mae   -118 mfe   277
+  sum24    -5 ..   -3  short    32 lots   2 coins    3 cd    -27.5 $  R -0.69 [-1.81,+0.58] rr 0.45 won  38 mae   -302 mfe   363 | long     20 lots   5 coins    5 cd    +13.4 $  R +0.54 [-0.73,+1.86] rr 3.01 won  45 mae   -122 mfe   401
+  sum24    -3 ..   -2  short    24 lots   4 coins    4 cd    +11.1 $  R +0.37 [-0.44,+0.96] rr 1.35 won  67 mae   -112 mfe   485 | long      0 lots   0 coins    0 cd     +0.0 $  R +nan [+nan,+nan] rr  nan won   0 mae      0 mfe     0
+  sum24    -2 ..   -1  short    36 lots   5 coins    7 cd    +25.8 $  R +0.57 [-0.20,+1.52] rr 2.11 won  56 mae   -181 mfe   304 | long     44 lots   8 coins    9 cd     +6.1 $  R +0.11 [-0.80,+1.12] rr 1.00 won  55 mae   -105 mfe   157
+  sum24    -1 .. -0.3  short    68 lots   6 coins    9 cd     -0.6 $  R -0.01 [-0.41,+0.53] rr 1.50 won  40 mae   -169 mfe   240 | long     73 lots  13 coins   14 cd     -8.7 $  R -0.10 [-0.79,+0.53] rr 1.08 won  44 mae   -138 mfe   239
+  sum24  -0.3 ..    0  short   122 lots  19 coins   27 cd     +5.2 $  R +0.03 [-0.42,+0.46] rr 1.06 won  50 mae   -157 mfe   231 | long    179 lots  27 coins   38 cd     -6.1 $  R -0.03 [-0.46,+0.45] rr 1.18 won  45 mae   -159 mfe   301
+  sum24     0 ..  0.1  short  1167 lots 125 coins  197 cd   +120.0 $  R +0.08 [-0.12,+0.29] rr 1.36 won  45 mae   -158 mfe   298 | long   1338 lots 142 coins  240 cd   +644.7 $  R +0.39 [+0.19,+0.60] rr 1.74 won  50 mae   -146 mfe   303
+  sum24   0.1 ..  0.3  short   689 lots  39 coins   81 cd   +285.1 $  R +0.33 [+0.06,+0.64] rr 1.82 won  47 mae   -145 mfe   310 | long    561 lots  48 coins   85 cd   +166.0 $  R +0.24 [-0.04,+0.52] rr 1.53 won  48 mae   -155 mfe   305
+  sum24   0.3 ..    1  short   243 lots  18 coins   35 cd    +72.8 $  R +0.24 [-0.16,+0.74] rr 1.43 won  49 mae   -160 mfe   325 | long    224 lots  24 coins   40 cd    +85.9 $  R +0.31 [-0.23,+0.75] rr 1.72 won  48 mae   -145 mfe   309
+  sum24     1 ..  inf  short   154 lots   8 coins   13 cd    -34.9 $  R -0.18 [-0.53,+0.33] rr 1.28 won  36 mae   -168 mfe   272 | long    129 lots   8 coins   15 cd     -5.5 $  R -0.03 [-0.68,+0.78] rr 1.21 won  44 mae   -161 mfe   240
+  rate in force -1000000000.0 .. -1 short 28 lots +27.3 $ R 0.78 [0.31, 1.20] cd 3
+  rate in force -1000000000.0 .. -1 long 8 lots +10.4 $ R 1.04 [0.16, 1.93] cd 2
+  rate in force -1.0 .. -0.5 short 32 lots -8.4 $ R -0.21 [-0.64, 0.50] cd 4
+  rate in force -1.0 .. -0.5 long 20 lots +6.7 $ R 0.27 [-0.07, 0.39] cd 3
+  rate in force -0.5 .. -0.1 short 64 lots -1.1 $ R -0.01 [-1.02, 1.13] cd 10
+  rate in force -0.5 .. -0.1 long 57 lots -4.3 $ R -0.06 [-0.85, 0.86] cd 13
