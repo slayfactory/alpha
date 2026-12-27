@@ -7,7 +7,7 @@
 
 mod load;
 mod near;
-mod quote;
+pub(crate) mod quote;
 pub(crate) mod rows;
 #[cfg(test)]
 mod tests;

@@ -141,9 +141,9 @@ pub(super) enum Rule2 {
 }
 
 /// (bid, ask, age) at the moments asked, by (coin, ms).
-type Pictures = HashMap<(String, i64), (f64, f64, i64)>;
+pub(crate) type Pictures = HashMap<(String, i64), (f64, f64, i64)>;
 
-fn pictures(books: &Path, asks: &BTreeMap<String, Vec<i64>>) -> Result<Pictures> {
+pub(crate) fn pictures(books: &Path, asks: &BTreeMap<String, Vec<i64>>) -> Result<Pictures> {
     let mut out = HashMap::new();
     for (coin, list) in asks {
         let mut list = list.clone();

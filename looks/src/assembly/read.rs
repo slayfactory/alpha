@@ -71,6 +71,8 @@ pub struct Range {
     pub name: String,
     pub cells: Vec<Cell>,
     pub gate: [f64; 3],
+    /// the pass's directory: its book store
+    pub work: std::path::PathBuf,
 }
 
 impl Range {
@@ -421,5 +423,6 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
         name: format!("{}_{}", s.from, s.to),
         cells,
         gate: s.gate,
+        work: s.work.clone(),
     })
 }
