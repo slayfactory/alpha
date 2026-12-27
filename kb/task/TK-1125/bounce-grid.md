@@ -59,3 +59,12 @@ Engine `alpha-wickentry.86e118ae` (PS-1515's build, commit 8cbdf80ab): the froze
 - Beyond the extreme (+) under live.
 - Long alone: G2 not above long live; its new blows add a little on every contract, about nothing on the fine step. Short alone: the same, with less added.
 - Long's flat stretch: fewer blows against us (rises) are sent in those weeks; the count of orders, not the misses, explains most of it.
+
+## Hand check before any $ (cell 6012: bounce 2 %, 0.5 % short of the extreme; prints of grid 0, October - December)
+
+| blow (1000000BOBUSDT short) | order | what the prints show |
+|---|---|---|
+| 1790828192222 | 0.015000, extreme 0.01507 (0.46 % short after the tick) | arrives 6 ms after the blow above the market (last 0.01488), rests; the high stays at 0.01499 or under for 181 ms; fills 622 ms later on a print of 0.01502. Live's order at 0.01507 was never filled (`wave`) |
+| 1791183848972 | 0.027860, extreme 0.028 (0.50 % short) | the first send was crossed in flight and refused; the second arrives 12 ms after the blow (last print of that ms 0.02597), rests, fills 1 ms later on the way to 0.02868 |
+
+So a `bo` under zero stands, is refused when the price is already past it, and fills only on a print a step beyond it.
