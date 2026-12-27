@@ -153,8 +153,8 @@ fn read(a: &Args, cell: u32, steps: &HashMap<(String, i64), f64>) -> Result<Read
                     .map(|((&t, &pe8), (&usd, &bm))| (t, f64_from_i64(pe8) / 1e8, usd, bm))
                     .collect();
             let after = prints.partition_point(|p| p.0 <= o.t_order);
-            let prior = at_price(&prints[..after], o.sd, o.price, step).takers;
-            prints.drain(..after);
+            let before: Vec<_> = prints.drain(..after).collect();
+            let prior = at_price(&before, o.sd, o.price, step).takers;
             let r = at_price(&prints, o.sd, o.price, step);
             let first = r.first.unwrap_or(o.t_gone);
             let touch = Touch {
@@ -194,7 +194,9 @@ fn survived(sure: &[Touch]) -> [Vec<f64>; 3] {
     let mut out: [Vec<f64>; 3] = Default::default();
     for t in sure {
         if let (Some(q), Some(pass)) = (t.ahead().filter(|&q| q > 0.0), t.pass) {
-            out[age(pass - t.o.t_order)].push((t.traded() / q).min(1.0));
+            if let Some(v) = out.get_mut(age(pass - t.o.t_order)) {
+                v.push((t.traded() / q).min(1.0));
+            }
         }
     }
     out
@@ -207,7 +209,7 @@ fn chance(t: &Touch, shares: &[Vec<f64>; 3], size: f64) -> Option<f64> {
     if q <= 0.0 {
         return Some(if traded > size { 1.0 } else { 0.0 });
     }
-    let v = &shares[age(t.first - t.o.t_order)];
+    let v = shares.get(age(t.first - t.o.t_order))?;
     let n = v.iter().filter(|&&r| traded > r * q + size).count();
     Some(count(n) / count(v.len().max(1)))
 }
