@@ -98,7 +98,7 @@ fn facts(cell: &Cell, prep: &[Prep]) -> Vec<Fact> {
                 grid: p.lot.grid,
                 coin: p.lot.coin.clone(),
                 sd: p.lot.sd,
-                send: p.lot.send(),
+                send: p.lot.t_arrive,
                 t_in: p.lot.t_in,
                 t_out: p.lot.t_out,
                 stopped: cell.study.cases.meta.get(p.at).is_some_and(|m| m.how == 4),

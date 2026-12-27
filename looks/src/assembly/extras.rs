@@ -160,7 +160,7 @@ pub fn read(study: &Study, runs: &[PathBuf], cell: u32, a: &Args, last: i64) -> 
                                 continue;
                             }
                             let stick = *moves
-                                .get(&(l.grid, l.coin.clone(), l.sd, l.send()))
+                                .get(&(l.grid, l.coin.clone(), l.sd, l.t_arrive))
                                 .with_context(|| format!("{coin} {}: no blow order", l.t_in))?;
                             let off = split::offset(l.grid)?.rem_euclid(BAR);
                             let from = l.t_in - (WARM_BARS + 2) * BAR;
