@@ -132,6 +132,21 @@ Nothing of this table changes after the first lot is seen. A pass that breaks fo
 - **The same lots are read twice:** as the engine gives them and by the reading «as in life» of section 2, whose marks follow by the same formula from its own seen numbers. The verdict of question 1 is taken on the engine's lots, the words to the owner about money on «as in life».
 - **After it** no lever, size or border is chosen on these 61 days; every later row on them is a re-choice and says so.
 
+### The marks, frozen on the repaired engine (27.12.2026, pushed while the pass was sealed)
+
+By the formula written above before the new lots stood, with H-621's table (`/tmp/tk1125-po/v-both/versions.tsv`, `t3/tk1125-post-only` @ b84abe823). Gain of version 4 over version 1: 2 292.58 + 430.21 = 2 722.79 $, factor 2 722.79 / 2 737 = 0.9948. $ of version 4: 4 395.54 + 1 339.41 = 5 734.95 $, factor 5 734.95 / 5 793 = 0.9900.
+
+| question | confirmed | refuted | in between |
+|---|---|---|---|
+| **1. version 4 less version 1, the same 61 days** | **+249 $ and more** | **under +75 $** | left open |
+| 2. the $ of version 4 | +643 $ and more | under +277 $ | left open |
+| 3. its largest fall | less than version 1's and at most 50 $ | not less than version 1's, or over 60 $ | left open |
+| 4. its risk / reward | 1.6 and more | under 1.4 | left open |
+
+- **Mark 3 still says what I meant.** It asks for a smaller fall than live's on the same days, and on the new lots version 4 has it: 51.4 against 69.4 $, and 47.5 against 71.0. The room under 50 $ is thinner than when the mark was written (it was 47.0 and 26.4 then), so «left open» between 50 and 60 $ is now the likely place of a quiet miss, not a sign against the rule. The mark is not moved for that.
+- The whole is read as before: confirmed = 1 and 3 confirmed and 2 not refuted; refuted = 1 or 2 refuted. The $ are the engine's, a third taken, closed $, the mean of four grids.
+- These numbers are final: a later change of the seen lots does not move them. Nobody has read a lot of August or September for them.
+
 ## 6. The one thing that would change the picture most
 
 **Our own order's way into the exchange inside a stick.** Everything else is either measured or small. News of a print reaches Tokyo in 3.3 ms at the middle, and in none of 178 crowded moments took 8 ms (`feed-lateness.md`); the rest of the 4 ms is an order nobody has timed. At 1 ms version 4 loses 417 and 123 $, at 3 ms 1 225 and 325; a constant 8 ms leaves 2 639 and 928. The second is the share of the prints (a tenth: -797 and -257), the third the book after the crowd (-654 and -99).
