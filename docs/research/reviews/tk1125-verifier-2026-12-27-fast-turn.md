@@ -73,3 +73,20 @@ The kind rule is in 28b21aeb7 (23:28:42 UTC); the first tables of the reader on 
 ## Not checked
 
 Sections 2, 3, 5, 6 and 8d of the page (the life alone, the levers, why, the floor), the other groupings of the thesis, the halves and the picks; March's (b) and (c) only against the page's own tables; the cancel in the exchange's queue.
+
+# Second look, the delta: `t3/tk1125-fast-turn` @ 6b69637a618a625bff8134e6c71f1f29f69fca43
+
+**Verdict: LAND.** Every item of the list above is done; the texts of both critics are in with their numbers. Rows not counted again.
+
+Scope vs owner words: «а как это убрать чтобы не заруинить стратежку?» and «надо изучить природы минусов в марте и сделать выводы»: the delta adds what the critics and I asked for, no new rule, nothing chosen for live.
+Speed first: the diff, one build of ten lines, one list of stored files; no run of the reader, no lock.
+
+1. **Merge.** Master 8b96d2bbb is inside the branch, a trial merge gives the branch's own tree. Against master the three Rust files differ only by wider visibility, `repeated`, `load_on_base` (master's `load_charged` is another function and stays) and the import lines; `locked`, `load_based`, `row`, `row_tests` are all there. The card loses no line: one is added, one is brought up to date.
+2. **`books::mark(.., true)`.** With it an hour the store does not hold stops the reading. The merged reader was not run on the ranges. The hours it asks for are all there: new 2 260 = 2 221 books + 39 marked missing, seen 915 = 915 books. The same counts as in the run that was read, which fetched nothing.
+3. **The test.** `times` over an order row read from a file. As written (7, 4); with `t_order` in the function, or with the arrival's column read as the bounce, (11, 4), and the test's equality is false (the function taken out and compiled both ways). It ran in GC on this head: ok.
+4. **My texts 3 - 7:** the sign at 6 / 8 ms with and without the BABYUSDT lot, which bounce, 40 rules, 123 -> 87 beside chance (52 by sticks, 93 by lots), the lot out of the every-contract rows with 4 526 and 4 767 $. In the page and the card.
+5. **H-602 critic, 5 texts:** the late fill (-0.22 / -0.08, both bands over zero) in the text and as a row, no forward check, 22 - 27 March, «past our stop more often» with +0.48 / +0.02 and -0.05 / +0.16, the 1 s life beside Z and Z + take. Numbers equal the record.
+6. **H-601 critic, 9 texts:** in `risk-set-feb-jul.md` (eight) and `risk-set.md` (one); the table of eight rows equals the record cell by cell. The two seen-days readings (949 and 954 $) are named as two.
+7. `kb.py check` 0 errors; GC and Quality success on this head.
+
+For the next commit, one line: «Gates and run» still says that after 41e8367df there are «lint and launcher only»; the merge and `times` came after it. The arithmetic is the same by reading.
