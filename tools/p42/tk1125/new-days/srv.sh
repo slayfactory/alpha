@@ -22,7 +22,7 @@ case $BOOK in usual) O=$P/${FROM}_$TO ;; warm) O=$P/${FROM}_$TO-warm$([ "${WARM_
 [ "$SEEN" = 1 ] || O=$P/${FROM}_$TO
 # the risk row of a new range is read by the verified reader into its own directory, once: the environment changes neither
 [ "$SEEN" = 1 ] || unset RISK_OUT RISK_BIN
-READER=8addbfbc6967810ca6bcffa0e9d5c6d25384a7f1e4ddbe646adf36b5cdf65640
+READER=9b7cc09894001c79eab02527ac2afec8d294ec66ce5056aaf216a340ddcb77ce
 # outside the seen days run.sh opens the range after the owner's page passed, the counts are pushed before $ is joined, and the words are
 # read once
 opened=()
