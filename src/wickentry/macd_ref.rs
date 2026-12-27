@@ -461,7 +461,9 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     // `Only`: the stop is the one rival of the signal (the take is replaced); the first print at or through it from the arrival of the exit order, once armed, sends the stop order; it fills at the first print `ml` after that print, `mt` ticks
     // worse (`TakerFill`, the same two costs the signal exits pay; `ml` -1 = no delay for the stop, the stored outputs); a signal exit that fills before the stop's fill print wins. `OrTake`: the base walk already holds the stop inside `x0`
     // the stop's order: `sl` ms later than `ml` alone
-    let tf = TakerFill::new(cfg.lat_ms, cfg.slip, tick).delayed(cfg.stop_lat_ms);
+    let tf = TakerFill::new(cfg.lat_ms, cfg.slip, tick)
+        .delayed(cfg.stop_lat_ms)
+        .standing(cfg.stop_standing);
     // (the trigger print, the fill print, the fill price); a trigger whose order finds no print before the tape's end is no stop (the end of the tape closes the lot)
     let stop_k: Option<(usize, usize, f64)> = if take.is_none() && stop > 0.0 {
         (j0..=last)

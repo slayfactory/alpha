@@ -7,6 +7,7 @@ Branch `t3/tk1125-blow-entry` (base `t3/tk1125-state-exit`, merged up to c0f2ed7
 | key | meaning |
 |---|---|
 | `sr=a` (with `ihs`, `sg`, `sp`) | stop level = size-weighted average entry of the open lots of the coin and side (weights = filled shares, `fc`) x (1 -/+ `ihs` %), read again at every fill; every lot whose exit order is not sent yet is walked again with it; refused with `hl=1` |
+| `sb=1` (with `ihs`; not with `rx`) | a stop armed (the exit order's arrival, or the end of the grace window) while the last print at or before that time already stands at or through it is sent then, not at the next print beyond it; it takes the last own-side print at or before its arrival (`ml` + `sl`), the first later one if there is none. The lot's exit time is that print's. 0 = every stored book (`stood-stop.md`) |
 | `be=X` | entry on a blow: a move of X % or more within `bw` ms; 0 = off. Needs no % stop |
 | `bw` `bd` `bl` `bo` | window (1000), delay (300), life (5000) ms; offset % beyond the extreme (0) |
 | `bl=w` | the order lives by the MACD wave, not a clock: taken away at the close of the bar where a position opened at the LAST extreme would leave by rule P on the cell's own bars |
