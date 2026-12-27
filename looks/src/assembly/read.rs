@@ -20,6 +20,8 @@ use crate::riskset::walk;
 /// The limit at the stop waits this long before the market order, ms.
 const WAIT: i64 = 100;
 const MAKER: f64 = crate::exit_ahead::orders::MAKER;
+/// The prints a waiting part is read up to, $: past any order of any counting.
+const WANT: f64 = 20_000.0;
 /// The share of the price a short lot's part waits at (row AM).
 const SPLIT_SHORT: f64 = 0.025;
 
@@ -49,6 +51,8 @@ pub struct Read {
     pub split: Option<Take>,
     /// the exit's time and net under the limit at the stop, where it differs from the stored one
     pub stop: Option<(i64, f64)>,
+    /// the prints that may fill the limit at the stop, where it was sent: more than any order of the site's
+    pub limit: Option<Vec<(i64, f64)>>,
     pub stopped: bool,
     /// the limit filled whole
     pub filled: bool,
@@ -187,11 +191,13 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, out: &mut Re
     if sd * (w.p_out - l.stop_px) >= 0.0 {
         return;
     }
-    let want = l.size.max(500.0) / l.p_in;
+    let want = WANT / l.p_in;
     let from = trigger + flight;
     let until = from + WAIT;
     let (need, mut got, mut last) = (l.size / l.p_in, 0.0, from);
-    for (t, coins) in quals(x, l.sd, l.stop_px, l.step, from, until, want) {
+    let may = quals(x, l.sd, l.stop_px, l.step, from, until, want);
+    out.limit = Some(may.clone());
+    for (t, coins) in may {
         got += coins;
         last = t;
         if got >= need {
@@ -240,7 +246,7 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta, flight: i64, w: Option<&Walked>) -> R
                     l.step,
                     l.t_in + 2 * flight,
                     l.t_out,
-                    500.0 / l.p_in,
+                    WANT / l.p_in,
                 ),
             });
     }
@@ -259,7 +265,7 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta, flight: i64, w: Option<&Walked>) -> R
             l.step,
             l.t_in + 2 * flight,
             l.t_out,
-            500.0 / l.p_in,
+            WANT / l.p_in,
         ),
     });
     if m.how == 4 {
@@ -370,14 +376,22 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some();
+    let short = a.only.is_some() || a.site.is_some();
     let asked = CELLS
         .iter()
-        .take(if short { 2 } else { CELLS.len() })
+        .take(match (a.site.is_some(), short) {
+            (true, _) => 1,
+            (false, true) => 2,
+            (false, false) => CELLS.len(),
+        })
         .map(|c| (c, false))
         .chain(TOUCH.iter().filter(|_| !short).map(|c| (c, true)));
     for (&(flight, live, near), touch) in asked {
-        for (id, near) in [(live, false), (near, true)] {
+        // the site's books are near-limit rows at 4 ms alone
+        for (id, near) in [(live, false), (near, true)]
+            .into_iter()
+            .filter(|&(_, near)| a.site.is_none() || near)
+        {
             let cases = load::read(
                 &loader,
                 &Source {

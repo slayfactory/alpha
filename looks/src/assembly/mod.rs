@@ -6,6 +6,7 @@
 mod gaps;
 mod read;
 mod rows;
+mod site;
 
 use std::path::PathBuf;
 
@@ -37,6 +38,12 @@ pub struct Args {
     /// only the rows whose names start so, beside live: at 4 and 8 ms, no touch cell loaded
     #[arg(long)]
     pub only: Option<String>,
+    /// write the site's countings of one book (`s2` or `a4`, `site.rs`) and stop
+    #[arg(long, requires = "quotes")]
+    pub site: Option<String>,
+    /// `book walk --quotes` of each range's lots, in the order of the ranges
+    #[arg(long, num_args = 1..)]
+    pub quotes: Vec<PathBuf>,
 }
 
 /// One range of the study.
@@ -87,5 +94,8 @@ pub fn run(a: &Args) -> Result<()> {
         let carry = i.checked_sub(1).and_then(|k| spans.get(k));
         read.push(read::range(a, s, carry)?);
     }
-    rows::write(a, &read)
+    match &a.site {
+        Some(book) => site::write(a, book, &spans, &read),
+        None => rows::write(a, &read),
+    }
 }
