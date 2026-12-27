@@ -181,10 +181,11 @@ fn race(t: &[i64], p: &[f64], standing: bool, tgt_pct: f64) -> [Out; 2] {
 
 #[test]
 fn the_signal_race_and_the_reference_read_the_arrival() {
-    let t = [1_000, 1_000, 2_370];
-    let p = [EP, STANDS, LATER];
+    // the signal race's stop is a taker with the order's 4 ms: key off it needs a print from 2 374 to fill at
+    let t = [1_000, 1_000, 2_370, 2_374];
+    let p = [EP, STANDS, LATER, LATER];
     for x in race(&t, &p, false, 50.0) {
-        assert_eq!((x.0, x.1, x.2, x.3), (2, HOW_STOP, LATER, Some(2_370)));
+        assert_eq!((x.0, x.1, x.2, x.3), (3, HOW_STOP, LATER, Some(2_374)));
     }
     for x in race(&t, &p, true, 50.0) {
         assert_eq!((x.0, x.1, x.2, x.3), (1, HOW_STOP, STANDS, Some(1_008)));
