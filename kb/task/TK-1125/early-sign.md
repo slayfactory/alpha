@@ -24,4 +24,9 @@ Lots: the live list (cell 3404, fine step, all four grids, no deposit rule for t
 
 **$ (only the passing ones).** The first part (a third, a half, two thirds) leaves at the sign, a market order as above, its price walked through the book, never better than our side's last print of that ms (the usual ruler); the rest on the colour. Against: no part, and the limit part of the exit split (long half at 1.5 R, short two thirds at 2.5 %). $ / fall / won / ratio of the mean plus to the mean minus / worst / months; long and short apart; the live list and the set. Bands by 3-day blocks; what is left without the three best coins; the number of rows read.
 
+## Added after the count, before any $
+
+- A control row, **at once**: no sign, the market order leaves at the fill (it stands at fill + 8 ms). A sign that fires in the fill's first milliseconds is worth only what it adds over this row.
+- The passing signs (by the rule above, both sides give the same list): turn on 100, 50 and 25 ms bars (both kinds of periods), zero on 50 and 25 ms bars with the periods in bars, turn and zero on 5 / 20 / 80 prints, the four give-back rows: 18.
+
 ## Results

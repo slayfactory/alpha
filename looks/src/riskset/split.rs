@@ -464,10 +464,12 @@ fn moves(runs: &[std::path::PathBuf], cell: u32) -> Result<Moves> {
     Ok(out)
 }
 
-/// A cell's lots at the engine's price (the raw prints'), with the stick's move of each.
+/// A cell's lots with the stick's move of each; `print` = at the engine's price (the raw prints'), else at the stored usual-ruler
+/// result.
 pub(super) fn load(
     a: &Args,
     life: bool,
+    print: bool,
     steps: &lots::Steps,
     said: &mut String,
 ) -> Result<(Vec<Lot>, Vec<f64>)> {
@@ -504,7 +506,9 @@ pub(super) fn load(
             left_out += 1;
             continue;
         }
-        l.net = r.model_bps * 1e-4;
+        if print {
+            l.net = r.model_bps * 1e-4;
+        }
         l.flight = a.flight_ms;
         let stick = *moves
             .get(&(r.phase, r.coin.clone(), r.sd, r.t_order))
@@ -951,7 +955,7 @@ pub fn run(a: &Args) -> Result<String> {
         "book\tcoin\tsd\tgrid\tt_in\tp_in\tstop_px\tstep\tstored_t_out\tstored_bps\tmine_t_out\tmine_bps\n",
     );
     for (book, life, ruled) in [("LS", true, true), ("live", false, false)] {
-        let (lots, sticks) = load(a, life, &steps, &mut said)?;
+        let (lots, sticks) = load(a, life, true, &steps, &mut said)?;
         let mut b = play_all(a, lots, &sticks, ruled, &plans)?;
         let none = plans
             .iter()

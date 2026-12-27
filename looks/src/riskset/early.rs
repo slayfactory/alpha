@@ -15,9 +15,10 @@ use alpha::wickwalk::num::f64_from_i64;
 use alpha::wickwalk::tape::CoinTape;
 use anyhow::{anyhow, ensure, Context, Result};
 
+use super::early_money;
 use super::lots::{self, Lot, DAY_MS};
 use super::money::{self, n};
-use super::split::{self, Path1};
+use super::split::{self, Path1, Place, Plan};
 use super::Args;
 
 /// The engine's periods, bars of 250 ms (3 s, 26 s, 10.5 s).
@@ -29,6 +30,8 @@ const EVENT_WARM: usize = 520;
 /// How far back an event series reads for its warm-up, ms: the tape's usual start, then further.
 const BACK: [i64; 2] = [8 * 1_040_000, DAY_MS];
 const LIMIT: f64 = 0.025;
+/// The control, no sign at all: the market order leaves at the fill.
+const AT_ONCE: &str = "at once (control)";
 
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Scale {
@@ -75,13 +78,14 @@ const GIVE_BACK: [(&str, f64, f64); 4] = [
 ];
 
 /// The names of the signs of one lot, in the order they are read.
-fn names() -> Vec<String> {
+pub(super) fn names() -> Vec<String> {
     let mut out = Vec::new();
     for s in SERIES {
         out.push(format!("turn {}", s.name));
         out.push(format!("zero {}", s.name));
     }
     out.extend(GIVE_BACK.iter().map(|g| format!("give back {}", g.0)));
+    out.push(AT_ONCE.into());
     out.push("limit +2.5 %".into());
     out
 }
@@ -211,10 +215,17 @@ pub(super) fn give_back(
     None
 }
 
+/// A sign's market order: the print it takes (ms, price) and our side's last print of that ms (the cap of the usual ruler).
+pub(super) type Sold = (i64, f64, f64);
+
 /// What became of one lot.
-struct Read {
+pub(super) struct Read {
     /// the stored stop took it, not the colour
     dying: bool,
+    /// per sign (the limit left out): its order, where the sign came while the lot was open
+    pub(super) sold: Vec<Option<Sold>>,
+    /// the pieces of the exit split's limit rows: (long half at 1.5 R with short two thirds at 2.5 %, half at 2.5 % on both)
+    pub(super) limits: [Vec<(i64, f64, f64)>; 2],
     /// per sign: (ms after the fill, the price the order meets, % from the entry our way), where the sign came while the lot was open
     seen: Vec<Option<(f64, f64)>>,
     /// an event series had fewer prints behind it than its warm-up
@@ -291,6 +302,7 @@ fn read_lot(source: &mut CoinTape, l: &Lot) -> Result<Option<Read>> {
             open,
         ));
     }
+    at.push(Some(l.t_in));
     let way = |px: f64| sd * (px / l.p_in - 1.0) * 100.0;
     let mut seen: Vec<Option<(f64, f64)>> = at
         .iter()
@@ -315,7 +327,52 @@ fn read_lot(source: &mut CoinTape, l: &Lot) -> Result<Option<Read>> {
         })
         .and_then(|k| x.t.get(k).copied());
     seen.push(filled.map(|t| (f64_from_i64(t - l.t_in), way(lim))));
-    Ok(Some(Read { dying, seen, short }))
+    let sold = at
+        .iter()
+        .map(|e| {
+            e.map(|e| {
+                let (t, px) = split::taker(&x, sd, e.max(l.t_in + d), d, 0.0);
+                let from = x.t.partition_point(|&q| q < t);
+                let cap = (from..x.t.len())
+                    .take_while(|&k| x.t.get(k) == Some(&t))
+                    .filter(|&k| x.bm.get(k).copied() == Some(sd > 0.0))
+                    .last()
+                    .and_then(|k| x.p.get(k).copied())
+                    .unwrap_or(px);
+                (t, px, cap)
+            })
+        })
+        .collect();
+    let limits = [
+        (if l.sd > 0 {
+            (0.5, Place::R(3))
+        } else {
+            (2.0 / 3.0, Place::Pct(250))
+        }),
+        (0.5, Place::Pct(250)),
+    ]
+    .map(|part| {
+        let plan = Plan {
+            name: String::new(),
+            parts: vec![part],
+            rest: Place::W,
+            moves: false,
+        };
+        let done = split::play(l, &x, &plan, l.size, 0.0);
+        // the rest at the stored exit and its usual-ruler result, the limit's sales as they filled
+        let mut pieces = done.pieces;
+        for p in pieces.iter_mut().skip(done.of_parts) {
+            *p = (l.t_out, p.1, p.1 * l.net);
+        }
+        pieces
+    });
+    Ok(Some(Read {
+        dying,
+        seen,
+        short,
+        sold,
+        limits,
+    }))
 }
 
 /// The quartiles of `v`.
@@ -339,7 +396,7 @@ fn table(lots: &[Lot], read: &[Option<Read>]) -> String {
                 let of: Vec<&Read> = lots
                     .iter()
                     .zip(read)
-                    .filter(|(l, _)| sd == 0 || l.sd == sd)
+                    .filter(|(l, _)| l.fine && (sd == 0 || l.sd == sd))
                     .filter_map(|(_, r)| r.as_ref())
                     .filter(|r| r.dying == dying)
                     .collect();
@@ -371,12 +428,22 @@ fn table(lots: &[Lot], read: &[Option<Read>]) -> String {
 }
 
 pub fn run(a: &Args) -> Result<String> {
+    let chosen = a
+        .signs
+        .iter()
+        .map(|s| {
+            names()
+                .iter()
+                .position(|n| n == s)
+                .with_context(|| format!("--sign {s}: no such sign"))
+        })
+        .collect::<Result<Vec<_>>>()?;
     locked(a.from, a.to, a.opened.as_deref())?;
     ensure!(!a.runs.is_empty(), "--runs, --walk, --days");
     let steps = lots::steps(&a.ticks)?;
     let mut said = format!("days\t{} .. {}\n", a.from, a.to);
-    let (mut lots, _) = split::load(a, false, &steps, &mut said)?;
-    lots.retain(|l| l.fine);
+    // every lot of the cell, at the stored usual-ruler result: the coarse ones are the set's line
+    let (mut lots, _) = split::load(a, false, false, &steps, &mut said)?;
     lots.sort_by_key(|l| (l.grid, l.t_in));
     let last = money::day_of(a.to);
     let mut by: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
@@ -421,14 +488,27 @@ pub fn run(a: &Args) -> Result<String> {
             *x = r;
         }
     }
-    let of = |f: &dyn Fn(&Read) -> bool| read.iter().flatten().filter(|r| f(r)).count();
+    if !chosen.is_empty() {
+        said.push_str(&early_money::run(a, &lots, &read, &chosen)?);
+    }
+    let of = |f: &dyn Fn(&Read) -> bool| {
+        lots.iter()
+            .zip(&read)
+            .filter(|(l, _)| l.fine)
+            .filter_map(|(_, r)| r.as_ref())
+            .filter(|r| f(r))
+            .count()
+    };
     let _ = writeln!(
         said,
         "fine lots (lot x grid)\t{}\tdying {}\tcolour {}\tneither {}\tshort_event_warm_up {}",
-        lots.len(),
+        lots.iter().filter(|l| l.fine).count(),
         of(&|r| r.dying),
         of(&|r| !r.dying),
-        read.iter().filter(|r| r.is_none()).count(),
+        lots.iter()
+            .zip(&read)
+            .filter(|(l, r)| l.fine && r.is_none())
+            .count(),
         of(&|r| r.short)
     );
     for (name, body) in [

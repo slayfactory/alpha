@@ -12,6 +12,7 @@
 
 pub(crate) mod books;
 mod early;
+mod early_money;
 #[cfg(test)]
 mod early_tests;
 mod exitwalk;
@@ -128,6 +129,9 @@ pub struct Args {
     /// `site`: the fixed 500 $ deposit at leverage 1 alone - a stretch with no run at `rd=1000` and no `fills-cap.tsv` (no `--life2`)
     #[arg(long)]
     pub only_f1: bool,
+    /// `early`: the signs that passed the count, by their names in `early-count.tsv`; with them the $ of their first parts
+    #[arg(long = "sign")]
+    pub signs: Vec<String>,
     #[arg(long)]
     pub out: PathBuf,
     #[arg(long, default_value_t = 4)]
