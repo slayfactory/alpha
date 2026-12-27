@@ -12,6 +12,8 @@ const MIN: usize = 1440;
 pub struct Day {
     /// (high - low) / low
     pub range: f64,
+    /// the highest minute close over the lowest, less 1
+    pub closes: f64,
     /// the last close, price x 1e8
     pub close: i64,
 }
@@ -21,12 +23,17 @@ fn word(b: &[u8], at: usize) -> Result<usize> {
     Ok(usize::try_from(u32::from_le_bytes(s.try_into()?))?)
 }
 
-/// The days `first ..= last` of a coin that the file holds; a coin without a file has none.
-pub fn days(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64, Day>> {
+/// Every stored day `first ..= last` of a coin as its five columns (o, h, l, c, qv); a coin without a file has none.
+fn each_day(
+    root: &Path,
+    sym: &str,
+    first: i64,
+    last: i64,
+    take: &mut dyn FnMut(i64, &[i64; 5 * MIN]),
+) -> Result<()> {
     let path = root.join(format!("{sym}.m42"));
-    let mut out = HashMap::new();
     if !path.exists() {
-        return Ok(out);
+        return Ok(());
     }
     let b = std::fs::read(&path).with_context(|| path.display().to_string())?;
     ensure!(
@@ -45,6 +52,15 @@ pub fn days(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64
         }
         let (off, len) = (word(&b, at + 4)?, word(&b, at + 8)?);
         decode_day(b.get(off..off + len).context("short chunk")?, &mut cols)?;
+        take(d, &cols);
+    }
+    Ok(())
+}
+
+/// The days `first ..= last` of a coin that the file holds.
+pub fn days(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64, Day>> {
+    let mut out = HashMap::new();
+    each_day(root, sym, first, last, &mut |d, cols| {
         let column = |k: usize| {
             cols.iter()
                 .skip(k * MIN)
@@ -55,7 +71,7 @@ pub fn days(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64
         let (Some(high), Some(low), Some(close)) =
             (column(1).max(), column(2).min(), column(3).next_back())
         else {
-            continue;
+            return;
         };
         let ratio = |a: i64, b: i64| {
             let millionths = i128::from(a - b) * 1_000_000 / i128::from(b);
@@ -65,9 +81,37 @@ pub fn days(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64
             d,
             Day {
                 range: ratio(high, low),
+                closes: column(3)
+                    .max()
+                    .zip(column(3).min())
+                    .map_or(0.0, |(h, l)| ratio(h, l)),
                 close,
             },
         );
-    }
+    })?;
+    Ok(out)
+}
+
+/// The return of every minute of a coin's days `first ..= last`, close over open less 1.
+pub fn minutes(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64, Vec<f64>>> {
+    let mut out = HashMap::new();
+    each_day(root, sym, first, last, &mut |d, cols| {
+        let open = cols.iter().take(MIN);
+        let close = cols.iter().skip(3 * MIN).take(MIN);
+        let each = open.zip(close).map(|(&o, &c)| {
+            let tenth = i128::from(c - o) * 10_000_000 / i128::from(o.max(1));
+            f64::from(i32::try_from(tenth).unwrap_or(0)) / 1e7
+        });
+        out.insert(d, each.collect());
+    })?;
+    Ok(out)
+}
+
+/// The minute closes of a coin's days `first ..= last`, price x 1e8 (0 = no print in the minute).
+pub fn closes(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64, Vec<i64>>> {
+    let mut out = HashMap::new();
+    each_day(root, sym, first, last, &mut |d, cols| {
+        out.insert(d, cols.iter().skip(3 * MIN).take(MIN).copied().collect());
+    })?;
     Ok(out)
 }

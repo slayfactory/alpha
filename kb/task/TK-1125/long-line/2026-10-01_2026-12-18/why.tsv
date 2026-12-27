@@ -1,0 +1,7 @@
+group	lots	usd	r	coins	blow_med	mfe_med	mae_med	delay_med	btc_down_lots	btc_down_r	btc_flat_lots	btc_flat_r	btc_up_lots	btc_up_r
+quiet long outside	245.75	188.1	0.153	141	6.09	3.01	-1.60	5	91.75	0.038	135.00	0.141	19.00	0.791
+loud long outside	257.25	139.8	0.109	71	6.46	2.88	-1.54	4	23.25	0.112	217.25	0.101	16.75	0.202
+quiet short outside	215.50	-37.5	-0.035	114	6.37	3.04	-1.68	17	61.50	0.329	140.00	-0.218	14.00	0.196
+loud short outside	189.25	76.9	0.081	47	6.46	2.48	-1.56	8	24.25	0.364	151.25	0.042	13.75	0.020
+list long	160.00	572.0	0.715	40	5.94	3.13	-1.21	4	7.00	1.215	148.00	0.725	5.00	-0.279
+list short	253.00	442.5	0.350	39	6.11	3.27	-1.46	4	5.00	-0.553	244.00	0.361	4.00	0.815

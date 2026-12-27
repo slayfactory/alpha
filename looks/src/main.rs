@@ -12,6 +12,7 @@ mod fastturn;
 mod fillcap_tables;
 mod forced;
 mod fundsec;
+mod longline;
 mod markevent;
 mod markmech;
 mod markspot;
@@ -433,6 +434,8 @@ enum Cmd {
     RiskSet(Box<riskset::Args>),
     /// TK-1125 H-606: the price step the exchange changed (`stepchange/`)
     StepChange(stepchange::Args),
+    /// TK-1125 H-610, H-611: long and short on their own coins, the assembly (`longline/`)
+    LongLine(longline::Args),
     /// TK-1125 H-600: the open lots taken together, marked every moment, and a cap a side (`openloss/`)
     OpenLoss(openloss::Args),
     /// TK-1125 H-572: the open lot and the mark - loss cuts and later exits (`openlot/`)
@@ -520,6 +523,7 @@ fn main() -> Result<()> {
         Cmd::RiskSet(a) => riskset::run(&a),
         Cmd::StepChange(a) => stepchange::run(&a),
         Cmd::December(a) => december::run(&a),
+        Cmd::LongLine(a) => longline::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
                 dir,

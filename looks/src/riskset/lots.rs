@@ -86,9 +86,9 @@ fn side(s: &str) -> Result<i8> {
 }
 
 /// (grid, coin, side, arrival) -> (blow's time, extreme)
-type Orders = HashMap<(u32, String, i8, i64), (i64, f64)>;
+pub(crate) type Orders = HashMap<(u32, String, i8, i64), (i64, f64)>;
 
-fn orders(dir: &Path) -> Result<Orders> {
+pub(crate) fn orders(dir: &Path) -> Result<Orders> {
     let mut out = Orders::new();
     for k in 0..4 {
         let path = dir.join(format!("runs/p{k}/blow-orders.tsv"));
