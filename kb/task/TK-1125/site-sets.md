@@ -11,6 +11,8 @@ Owner: «на сайт это выкладывай. делай каждый ме
 
 - **The fee** is a constant, his own tariff; the site names no other (В-391).
 
+- **The page is fed** (28.12): 1 February - 25 December on the final order rule, versions 1 - 4, the section «The eleven months on the page» below.
+
 ## The countings, all months in one 500 $ deposit (grid 0, as the page shows; $ / largest fall of closed $)
 
 | version | fixed, 1x | fixed, 2x | reinvest, 1x | reinvest, 2x | trades (fixed 1x) |
@@ -78,3 +80,26 @@ What the coordinator found in the stored sets (version 4, a third, grid 0): a re
 ## Disk
 
 `/data` has 277 MB free for non-root (27.12), `/dev/shm` 3.5 GB.
+
+## The eleven months on the page (28.12)
+
+Live: http://5.231.25.224:8090/, way back `/data/pages/ml/index.html.pre-final`. Feed: `site-sets/srv.sh walk | count | export` into a scratch page, then `site-sets/publish.py <scratch> /data/pages/ml <index.html>`.
+
+**Gate** (version 4, a third, fixed 500 $, 4 ms, four grids; $ / largest fall / risk - reward, trades a grid):
+
+| range | counter, page months (GMT+4) | engine, UTC days | difference |
+|---|---|---|---|
+| February - July | 4 393.97 / 50 $ / 1.78, 1 482.5 | 4 403.57 / 51 $ / 1.78, 1 483.5 | KOMAUSDT of 31.07 23:00 UTC is August on the page |
+| August - September | 1 336.21 / 35 $ / 1.73, 589.5 | 1 339.64 / 35 $ / 1.72, 589.5 | that lot in, BTWUSDT of 30.09 21:44 UTC out; 2.12 $ left unexplained |
+| October - 25 December | 1 381.01 / 48 $ / 1.88, 485.75 | 1 365.86 / 48 $ / 1.87, 484.75 | that BTWUSDT lot |
+
+Version 1: 599.02 on August - September = 603.03 by UTC days after the two boundary lots (fall 106 $, 1.47).
+
+**The page's own numbers (grid 0).** Fixed 500 $, market 100 %, version 4: all 7 201 $ (February - July 4 470, August - September 1 347, October - December 1 385); version 1: 3 658 $. The opening view («частичный компаунд», share 10 %): version 4 +13 544 $, largest fall 369 $ (28.08 - 12.09), risk / reward 1.42, 2 716 trades; version 1 +6 477 $.
+
+**ROBOUSDT long, 4 September 12:30:11.** With the fixed 500 $ another position held the deposit and it is not a trade of the book; the page has no place for a turned-away trade, so it is not shown there. With «частичный компаунд» it is taken: 1 000 $, -151 $, the worst trade.
+
+**The month differences up to 270 $** to the hand count of the first section: two rules of the counter (the market's share also cuts the take's prints; the 1 000 $ ceiling is applied before the fill-cap ledger). With both switched off March, April and June agree within 10 $; May (-139), October (+127) and November (+121) stay unexplained: the hand count's script is not kept. No bug found in the counter.
+
+**Disk.** The upload adds 555 MB; `/data` had 132 MB. 179 plain tick files of `data/book` were gzipped in place (lossless; the page reads `<name>.json.gz` when `<name>.json` is absent; `tk780_review.py` reads the plain name only). 433 MB free after.
+
