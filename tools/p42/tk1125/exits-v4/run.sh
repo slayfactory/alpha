@@ -12,7 +12,7 @@ case "${1:?make | start | fetch}" in
     git ls-files -z -- Cargo.toml Cargo.lock rust-toolchain.toml rust-toolchain build.rs .cargo src looks |
       tar --force-local --null -T - -czf - |
       ssh "${SSH_ID[@]}" "$H" "mkdir -p $W/src && tar -xzf - -C $W/src && { [ -d $W/tgt ] || cp -a /tmp/tk1125-po/tgt $W/tgt; }"
-    ssh "${SSH_ID[@]}" -o ServerAliveInterval=30 "$H" "systemd-run --unit=tk1125-exitsv4-make --collect --wait -p Nice=15 -p MemoryMax=16G \
+    ssh "${SSH_ID[@]}" -o ServerAliveInterval=30 "$H" "rm -f $W/make.log; systemd-run --unit=tk1125-exitsv4-make --collect --wait -p Nice=15 -p MemoryMax=16G \
       -E RUSTUP_HOME=$B/rustup -E CARGO_HOME=$B/cargo -E CARGO_INCREMENTAL=0 -p WorkingDirectory=$W/src/looks \
       -p StandardOutput=file:$W/make.log -p StandardError=file:$W/make.log \
       $B/cargo/bin/cargo build --release --bin alpha-look --target-dir $W/tgt -j 2; rc=\$?; grep -A14 -E '^(error|warning)' $W/make.log | head -60; tail -n 3 $W/make.log; exit \$rc" ;;
