@@ -25,7 +25,7 @@ pub const WINDOWS: [i64; 5] = [60, 120, 240, 480, 1440];
 pub const FOUR: usize = 2;
 const BORDERS: [f64; 4] = [0.05, 0.10, 0.15, 0.20];
 /// The line's border.
-const LINE: f64 = 0.10;
+pub const LINE: f64 = 0.10;
 const MINUTE: i64 = 60_000;
 const DAY_MIN: i64 = 1_440;
 const NAMED: [&str; 4] = ["SIRENUSDT", "RAVEUSDT", "POWERUSDT", "IRYSUSDT"];
@@ -45,7 +45,8 @@ pub fn floor() -> i64 {
 pub fn windows(
     lots: &[Lot],
     blows: &[i64],
-    a: &Args,
+    bars_root: &std::path::Path,
+    tape_root: &std::path::Path,
     floor: i64,
 ) -> Result<Vec<([Option<f64>; 5], bool)>> {
     let mut of: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
@@ -66,7 +67,7 @@ pub fn windows(
             minutes.iter().copied().max().unwrap_or(0),
         );
         let days = bars::closes(
-            &a.bars,
+            bars_root,
             coin,
             (lo - longest).div_euclid(DAY_MIN).max(floor),
             hi.div_euclid(DAY_MIN),
@@ -76,7 +77,7 @@ pub fn windows(
             let i = usize::try_from(i).ok()?;
             days.get(&d)?.get(i).copied().filter(|&c| c > 0)
         };
-        let mut tape = CoinTape::with_last_day(&a.tape, coin, hi.div_euclid(DAY_MIN) + 1);
+        let mut tape = CoinTape::with_last_day(tape_root, coin, hi.div_euclid(DAY_MIN) + 1);
         for (&k, &m) in at.iter().zip(&minutes) {
             let start = (m - longest).max(floor * DAY_MIN);
             let mut closes: Vec<(i64, i64)> = (start..m)
@@ -711,7 +712,7 @@ fn plain(mut lots: Vec<Lot>, dir: &Path, a: &Args, first: i64, last: i64) -> Res
             stick: 0,
         });
     }
-    let info = windows(&lots, &blows, a, floor().max(first - 1))?
+    let info = windows(&lots, &blows, &a.bars, &a.tape, floor().max(first - 1))?
         .into_iter()
         .zip(&meta)
         .map(|((still, ticked), m)| Info {
@@ -747,7 +748,7 @@ fn plain(mut lots: Vec<Lot>, dir: &Path, a: &Args, first: i64, last: i64) -> Res
 /// A study of another run of the same range: the lots' windows and step, what the rules of this file ask of them.
 fn other(cases: Cases, a: &Args, floor: i64) -> Result<Study> {
     let blows: Vec<i64> = cases.meta.iter().map(|m| m.t_blow).collect();
-    let info = windows(&cases.lots, &blows, a, floor)?
+    let info = windows(&cases.lots, &blows, &a.bars, &a.tape, floor)?
         .into_iter()
         .zip(&cases.meta)
         .map(|((still, ticked), m)| Info {
@@ -893,3 +894,6 @@ pub fn run(study: &Study, a: &Args, floor: i64) -> Result<()> {
     );
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

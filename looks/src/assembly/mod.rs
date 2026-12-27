@@ -1,0 +1,95 @@
+//! TK-1125 H-616 (`kb/task/TK-1125/assembly.md`): the levers in one deposit, one path of rows, then the set less one lever at a
+//! time. Lots of one engine pass (live's limit and the one 0.05 % short at 4, 8 and 16 ms), the walk with the later sales of a stop,
+//! the prints around each lot.
+//! Owner: «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
+
+mod gaps;
+mod read;
+mod rows;
+
+use std::path::PathBuf;
+
+use anyhow::{ensure, Context, Result};
+use chrono::NaiveDate;
+
+/// The flights of the run, ms: live's cell and the near limit's at each.
+const CELLS: [(i64, u32, u32); 3] = [(4, 3404, 7101), (8, 3408, 7108), (16, 3416, 7116)];
+/// The same two where an order standing at the extreme also fills on a print at its price (engine key `tc=1`).
+const TOUCH: [(i64, u32, u32); 2] = [(4, 7201, 7301), (8, 7208, 7308)];
+
+#[derive(clap::Args)]
+pub struct Args {
+    /// a range: `dir from to work usd lots fall` - the honest look's directory, the days, the pass's directory (`sn/`, `walk.tsv`,
+    /// `store/`) and live's gate on the fine step
+    #[arg(long, num_args = 7, required = true)]
+    pub range: Vec<String>,
+    /// write `work/in/p<grid>/` (fills and trigger gaps) for the walk of the later sales, and stop
+    #[arg(long)]
+    pub gaps: bool,
+    #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
+    pub tape: PathBuf,
+    #[arg(long, default_value = "/data/bars/m42")]
+    pub bars: PathBuf,
+    #[arg(long, default_value_t = 2)]
+    pub threads: usize,
+    #[arg(long)]
+    pub out: PathBuf,
+    /// only the rows whose names start so, beside live: at 4 and 8 ms, no touch cell loaded
+    #[arg(long)]
+    pub only: Option<String>,
+    /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
+    /// stored exit; without it either one stops
+    #[arg(long)]
+    pub no_crossing_ok: bool,
+}
+
+/// One range of the study.
+pub struct Span {
+    pub dir: PathBuf,
+    pub from: NaiveDate,
+    pub to: NaiveDate,
+    pub work: PathBuf,
+    /// `usd lots fall`
+    pub gate: [f64; 3],
+}
+
+fn spans(a: &Args) -> Result<Vec<Span>> {
+    a.range
+        .chunks(7)
+        .map(|c| {
+            let [dir, from, to, work, usd, lots, fall] = c else {
+                anyhow::bail!("--range takes seven words");
+            };
+            let span = Span {
+                dir: dir.into(),
+                from: from.parse().with_context(|| from.clone())?,
+                to: to.parse().with_context(|| to.clone())?,
+                work: work.into(),
+                gate: [usd.parse()?, lots.parse()?, fall.parse()?],
+            };
+            ensure!(
+                crate::fastturn::allowed(span.from, span.to) && span.from < span.to,
+                "days outside the study"
+            );
+            Ok(span)
+        })
+        .collect()
+}
+
+pub fn run(a: &Args) -> Result<()> {
+    let spans = spans(a)?;
+    if a.gaps {
+        for s in &spans {
+            print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok)?);
+        }
+        return Ok(());
+    }
+    std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
+    // each range after the first remembers the steps the one before it ended under
+    let mut read = Vec::new();
+    for (i, s) in spans.iter().enumerate() {
+        let carry = i.checked_sub(1).and_then(|k| spans.get(k));
+        read.push(read::range(a, s, carry)?);
+    }
+    rows::write(a, &read)
+}

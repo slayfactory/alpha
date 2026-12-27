@@ -188,3 +188,6 @@ pub fn spreads(root: &Path, asks: &[(String, i64)]) -> Result<Vec<Option<f64>>> 
     }
     Ok(out)
 }
+
+#[cfg(test)]
+mod tests;

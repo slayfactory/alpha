@@ -11,7 +11,7 @@ pub(crate) mod load;
 mod march;
 pub(crate) mod money;
 mod push;
-mod saw;
+pub(crate) mod saw;
 mod slip;
 mod stood;
 #[cfg(test)]
