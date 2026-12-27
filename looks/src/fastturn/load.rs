@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use alpha::wickentry::book::{load_charged, repeated, tsv, Pool};
+use alpha::wickentry::book::{load_on_base, repeated, tsv, Pool};
 use alpha::wickentry::tape::CoinTape;
 use alpha::wickwalk::num::f64_from_i64;
 use anyhow::{anyhow, ensure, Context, Result};
@@ -108,9 +108,9 @@ pub fn day_of(d: NaiveDate) -> i64 {
     d.signed_duration_since(NaiveDate::default()).num_days()
 }
 
-type Key = (u32, String, i8, i64);
+pub(super) type Key = (u32, String, i8, i64);
 
-struct Order {
+pub(super) struct Order {
     t_blow: i64,
     t_bounce: i64,
     ref_price: f64,
@@ -121,7 +121,7 @@ fn side(s: &str) -> Result<i8> {
 }
 
 /// The filled orders of the cell by (grid, coin, side, arrival).
-fn orders(cell_of: u32, runs: &[PathBuf]) -> Result<HashMap<Key, Order>> {
+pub(super) fn orders(cell_of: u32, runs: &[PathBuf]) -> Result<HashMap<Key, Order>> {
     let mut out = HashMap::new();
     for run in runs {
         let (head, lines) = tsv::open(&run.join("blow-orders.tsv"))?;
@@ -162,6 +162,12 @@ fn orders(cell_of: u32, runs: &[PathBuf]) -> Result<HashMap<Key, Order>> {
         }
     }
     Ok(out)
+}
+
+/// (delay, wait) of a lot, ms: the first 5 % print to the bounce that sent the filled order; the order's arrival
+/// (`t_order`) to the fill (`t_in`).
+pub(super) fn times(order: &Order, t_order: i64, t_in: i64) -> (i64, i64) {
+    (order.t_bounce - order.t_blow, t_in - t_order)
 }
 
 /// A column pair of a run's file by (grid, coin, side, fill), the cell's rows.
@@ -354,7 +360,7 @@ pub fn read(a: &Args, src: &Source<'_>) -> Result<Cases> {
         }),
         _ => None,
     };
-    let mut all = load_charged(
+    let mut all = load_on_base(
         runs,
         &src.walk,
         &a.dir.join("list/days.tsv"),
@@ -418,9 +424,10 @@ pub fn read(a: &Args, src: &Source<'_>) -> Result<Cases> {
             mfe_r: 0.0,
             mae_r: 0.0,
         });
+        let (delay, wait) = times(order, l.t_order, l.t_in);
         meta.push(Meta {
-            delay: order.t_bounce - order.t_blow,
-            wait: l.t_in - l.t_order,
+            delay,
+            wait,
             t_blow: order.t_blow,
             blow_pct: l.blow_pct,
             vol: l.vol,
@@ -450,7 +457,7 @@ pub fn read(a: &Args, src: &Source<'_>) -> Result<Cases> {
     let (mut hours, mut fetched, mut absent) = (0, 0, 0);
     if let Some(store) = src.books {
         walk::prints(&mut lots, &a.tape, last + 1, a.threads)?;
-        (hours, fetched, absent) = books::mark(&mut lots, store, a.threads)?;
+        (hours, fetched, absent) = books::mark(&mut lots, store, a.threads, true)?;
     }
     let place = places(&lots);
     let mut said = String::new();

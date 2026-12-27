@@ -1705,7 +1705,7 @@ pub fn load(
 }
 
 /// `load` with the base cell named: its walked lots say what a lot without a book is charged.
-fn load_based(
+pub fn load_based(
     runs: &[PathBuf],
     walk: &Path,
     days: &Path,
@@ -1729,6 +1729,32 @@ fn load_priced(
     read_runs(runs, &mut raw)?;
     let lots = merged(price(raw, &days, base, Vec::new()));
     Ok((names, days, lots))
+}
+
+/// The lots of `runs` with the charge of an exit without a book taken from the walked lots of `pool` alone, or with no charge (the
+/// model's price) without one.
+pub fn load_charged(
+    runs: &[PathBuf],
+    walk: &Path,
+    days: &Path,
+    pool: Option<&Pool>,
+) -> Result<Vec<Lot>> {
+    let days = read_days(days)?;
+    let first = runs.first().context("no run directory")?;
+    let names = read_names(&first.join("cells.tsv"))?;
+    let mut extra = Vec::new();
+    if let Some(pool) = pool {
+        let theirs = pool.runs.first().context("no pooled run directory")?;
+        let theirs = read_names(&theirs.join("cells.tsv"))?;
+        extra = read_walk(&pool.walk, &theirs)?;
+        extra.retain(|r| r.lot.cell == pool.cell);
+        ensure!(!extra.is_empty(), "no walked lot of cell {}", pool.cell);
+        read_runs(&pool.runs, &mut extra)?;
+    }
+    let mut raw = read_walk(walk, &names)?;
+    read_runs(runs, &mut raw)?;
+    // no lot is of the cell u32::MAX: the run's own lots join no charge
+    Ok(merged(price(raw, &days, u32::MAX, extra)))
 }
 
 /// Another run's cell whose walked lots join the base cell's in the charge of a lot without a book, as a stored reading pooled them.
@@ -1763,7 +1789,7 @@ fn load_pooled(
 
 /// The lots `book new-days` reads: every cell of the runs, an exit without a book charged from the walked lots of `base` (and
 /// of `pool`'s cell). For the study readers of `looks/`.
-pub fn load_charged(
+pub fn load_on_base(
     runs: &[PathBuf],
     walk: &Path,
     days: &Path,

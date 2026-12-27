@@ -14,10 +14,12 @@ Rule, words and borders: `new-days-freeze.md`. Launcher: `new-days-ready.md`, `r
 
 Seen days, same readers: 1 000.7 $ yes; +0.545 yes; +0.406 yes. One clock, as rows (`one-clock/words.tsv`): 2 008.8 $; -0.133; +0.276.
 
+By day this is the seen days again: 11.8 $ against 12.1 on the one clock (6.2 trades against 5.1, 0.38 R against 0.47). The 1 146 $ of the frozen page came from November - December alone.
+
 ## Read this before the tables
 
-- **One lot breaks the «every contract» rows of the one clock.** BABYUSDT, a short of 5 June 2026, fill 0.01369: the walk took its exit at 0.9298 in the warm book (68 times the fill), -9 372.8 $ on 140 $ of notional; the engine's own number for it is -2.42 $. At the usual clock the same lot is -230.9 $ (walked at 0.03625; engine -151.18 $). It is not a fine-step lot. Nothing was removed or repaired. Why the book stood there was not examined.
-- **Two one-clock readings.** The set below is `one-clock-live/` (cell 3404, an exit without a book charged from cell 1504's lots; the row the ready page calls «one clock»): 2 141.2 $ fine step. `one-clock/` charges from cell 3404's own lots, the BABYUSDT lot among them: 2 008.8 $ fine step, and its every-contract rows are lower still.
+- **One lot breaks the «every contract» rows of the one clock.** BABYUSDT, a short of 5 June 2026, fill 0.01369: the walk took its exit at 0.9298 in the warm book (68 times the fill), -9 372.8 $ on 140 $ of notional; the engine's own number for it is -2.42 $. At the usual clock the same lot is -230.9 $ (walked at 0.03625; engine -151.18 $). It is not a fine-step lot. Nothing was removed or repaired. The book was not broken: its ask side was empty for some 26 ms and buyers printed 0.9298 and 1.3 (raw prints). In the ms of our exit they paid from 0.0139 to 0.9298, so the loss is not known; the deposit bounds it at 500 $, and the row is then 4 526 $.
+- **Two one-clock readings.** The set below is `one-clock-live/` (cell 3404, an exit without a book charged from cell 1504's lots; the row the ready page calls «one clock»): 2 141.2 $ fine step. `one-clock/` charges from cell 3404's own lots, the BABYUSDT lot among them: 2 008.8 $ fine step, and its every-contract rows are lower still. By § 2a the charge is taken from cell 1504, so `one-clock-live/` is the reading. In `one-clock/` one lot, AGTUSDT long of 9 April, is charged -121.9 $ because BABYUSDT stands in the pool; by raw prints it made 14.9 $. The fall of 178.6 $ is that lot.
 
 ## Counts of § 5 (pushed before $ was joined, 4601a7066)
 
@@ -34,7 +36,7 @@ Books: 2 568 coin-hours built of 2 618 asked, 50 without a vendor file; 828 of 5
 
 ### The set, live cell, 1 February - 31 July (one 500 $ deposit a grid, sums of the four grids / 4)
 
-| clock | contracts | side | $ (95 % band) | % of 500 $ | largest fall $ (%) | trades | won % | plus / minus | Sharpe | worst trade $ | MPP / MPU % (median) | R a trade | months above 0 |
+| clock | contracts | side | $ (95 % band) | % of 500 $ | largest fall $ (%) | trades | won % | all plus / all minus | Sharpe | worst trade $ | MPP / MPU % (median) | R a trade | months above 0 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | one (3404) | fine step | all | 2 141 (1 494 .. 2 834) | 428 | 68 (14) | 1 119.75 | 53.6 | 1.82 | 9.68 | -23.7 | 2.91 / -1.38 | 0.382 | 6/6 |
 | one (3404) | fine step | long | 945 (537 .. 1 395) | 189 | 76 (15) | 514.50 | 53.1 | 1.78 | 6.42 | -23.7 | 2.97 / -1.41 | 0.367 | 5/6 |
@@ -48,6 +50,8 @@ Books: 2 568 coin-hours built of 2 618 asked, 50 without a vendor file; 828 of 5
 | usual (1504) | every | all | 4 974 (3 774 .. 6 254) | 995 | 231 (46) | 3 057.75 | 53.3 | 1.64 | 12.53 | -230.9 | 2.76 / -1.42 | 0.325 | 6/6 |
 | usual (1504) | every | long | 3 020 (2 221 .. 3 843) | 604 | 106 (21) | 1 696.25 | 53.5 | 1.73 | 10.92 | -33.3 | 2.77 / -1.40 | 0.356 | 6/6 |
 | usual (1504) | every | short | 1 954 (1 159 .. 2 767) | 391 | 231 (46) | 1 361.50 | 53.0 | 1.54 | 7.44 | -230.9 | 2.72 / -1.44 | 0.287 | 6/6 |
+
+«All plus / all minus» is the sum of the pluses over the sum of the minuses (1.82 on one clock, fine step). The spec's 1.53 is another measure, a mean win over a mean loss: by that February - July gives 1.57.
 
 ### By month: $ / trades a grid / R a trade
 
@@ -108,7 +112,11 @@ Books: 2 568 coin-hours built of 2 618 asked, 50 without a vendor file; 828 of 5
 | R, filled up to 1 s from the first print less later, before the deposit | 0.453 [0.270 .. 0.632]; 825 / 303 | 0.452 [0.344 .. 0.575]; 2 222 / 890 | 0.447 [0.282 .. 0.624]; 1 397 / 586 |
 | $ without ESPORTSUSDT | - | 4 678 [3 537 .. 5 911]; 2 915 | - |
 
+The 1 541 $ at the worst of the three prices is of the usual clock. On one clock with live's charge (cell 1504) the worst price gives 1 517 $; the 1 384 $ of the table below is charged from cell 3404's own lots.
+
 ### Rows of § 4, one clock (`one-clock/rows.tsv`; no-book charge from 3404's own lots, see above): value [95 % band]; lots a grid in / rest
+
+By § 2a the charge is taken from cell 1504, so `one-clock-live/` is the reading. In `one-clock/` one lot, AGTUSDT long of 9 April, is charged -121.9 $ because BABYUSDT stands in the pool; by raw prints it made 14.9 $. The fall of 178.6 $ is that lot.
 
 | row | fine step | every | off the fine step |
 |---|---|---|---|
@@ -131,7 +139,15 @@ Books: 2 568 coin-hours built of 2 618 asked, 50 without a vendor file; 828 of 5
 | R, filled up to 1 s from the first print less later, before the deposit | 0.462 [0.272 .. 0.656]; 825 / 303 | -0.393 [-2.222 .. 0.565]; 2 222 / 890 | -0.907 [-3.888 .. 0.625]; 1 397 / 586 |
 | $ without ESPORTSUSDT | - | -6 433 [-26 044 .. 4 244]; 2 913 | - |
 
-MPP / MPU: median of the engine's best and worst excursion of a lot, %. Month = the month of the exit, GMT+4. R = 5 $. Trades a month: `months.tsv`, `months-seen.tsv` (`tools/p42/tk1125/new-days/months.py`: counts only, the deposit's taking repeated; its totals equal the reader's for every side and set, its blows equal `counts.tsv`); R a trade of a month = the reader's month $ / those trades / 5.
+MPP / MPU: median of the engine's best and worst excursion of a lot, %. Month = the month of the exit, GMT+4. R = 5 $. Trades a month: `months.tsv`, `months-seen.tsv` (`tools/p42/tk1125/new-days/months.py`: counts only, the deposit's taking repeated; its totals equal the reader's for every side and set, its blows equal `counts.tsv`; it repeats the deposit's rule in Python, and В-367 asks Rust for a reading: its counts are right by the verifier's Rust, the next use goes into the reader); R a trade of a month = the reader's month $ / those trades / 5.
+
+## The sentence (critic, 27.12; the 8 ms figure now measured, `flight-feb-jul.md`)
+
+**May be told:**
+
+> «Нет, это не дед энд: за февраль – июль, по замороженным заранее правилам, бэктест даёт +428 % от депозита 500 $, плюс во всех шести месяцах. По худшей цене выхода остаётся 303 %, при задержке 8 мс вместо 4 — около 280 – 300 % (движок сам переставил заявки; по пропорции октября – декабря было бы около 235 %). Декабрь слабый, но не слом: 6 $ в день, в феврале было 4,5, в марте 1,2. Просадка 14 %, в плохом полугодии ждать 20 – 35 %. Живьём не проверено главное: успевает ли наша заявка в рывке.»
+
+**May not be said:** "six months nobody had looked at" (true: "the rule's numbers were not chosen on them"); "it earns" without "on a backtest"; 14 % as the fall to expect; "December is only noise"; "the queue eats it", "take all coins", "leverage is safe because the fall is 14 %"; 1 541 / 2 856 / 3 058 $ beside 2 141 $ (another clock).
 
 ## Not read, and why
 

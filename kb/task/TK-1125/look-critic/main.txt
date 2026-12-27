@@ -1,0 +1,37 @@
+
+== new: 2141 $ lots/grid 1119.8 episodes 1131 grids each [2223, 2091, 2084, 2167] falls [68.1, 66.9, 68.7, 68.6]
+without best 1% lots (11.2/grid): 1755; best 1% episodes (11): 1786; 5%: 1017; 10%: 285; top10 ep 334 (16%)
+day 168 top [('2026-05-20', 117), ('2026-04-02', 95), ('2026-07-02', 95), ('2026-06-03', 83), ('2026-06-04', 83)] without 1/3/5: 2024 1834 1669 neg 44
+coin 100 top [('LABUSDT', 182), ('AGTUSDT', 174), ('HUSDT', 166), ('BSBUSDT', 165), ('DUSDT', 134)] without 1/3/5: 1960 1620 1321 neg 23
+month 7 top [('2026-04', 653), ('2026-06', 520), ('2026-05', 461), ('2026-07', 328), ('2026-02', 127)] without 1/3/5: 1489 508 53 neg 0
+without all three at once: 990 of 2141 lots 892.75
+weeks 26.01:40/16 02.02:-2/32 09.02:22/13 16.02:24/8 23.02:43/27 02.03:-17/15 09.03:78/10 16.03:-30/43 23.03:-5/30 30.03:137/72 06.04:93/78 13.04:221/111 20.04:173/75 27.04:67/41 04.05:124/24 11.05:117/33 18.05:159/29 25.05:33/17 01.06:182/68 08.06:120/82 15.06:89/74 22.06:39/29 29.06:293/89 06.07:30/31 13.07:64/28 20.07:34/22 27.07:12/24
+weeks<0 4 of 27 weeks with <=2 trades 0 days without a trade 16
+no new high, days [(14.1, '2026-02-25'), (14.5, '2026-02-25'), (11.0, '2026-03-22'), (9.3, '2026-03-02')]
+rolling 30 d: <0 0 of 152 min 19 max 681 days +/0/- 125 16 40
+lot size $ median 320.861040572336 p90 376.41855939985464 hold s median 7.069
+no book: lots 36.5 $ 62 model $ 138 | rest $ 2079
+
+== seen: 954 $ lots/grid 406.2 episodes 409 grids each [949, 955, 942, 972] falls [52.4, 52.4, 52.4, 52.4]
+without best 1% lots (4.0/grid): 808; best 1% episodes (4): 808; 5%: 520; 10%: 225; top10 ep 272 (28%)
+day 70 top [('2026-10-23', 96), ('2026-11-30', 64), ('2026-11-01', 63), ('2026-10-01', 60), ('2026-10-26', 58)] without 1/3/5: 859 732 615 neg 19
+coin 53 top [('BTWUSDT', 193), ('MAGMAUSDT', 120), ('AINUSDT', 76), ('IRYSUSDT', 73), ('ESPORTSUSDT', 54)] without 1/3/5: 761 565 438 neg 15
+month 3 top [('2026-10', 569), ('2026-11', 271), ('2026-12', 114)] without 1/3/5: 385 0 0 neg 0
+without all three at once: 307 of 954 lots 266.0
+weeks 28.09:71/24 05.10:83/18 12.10:76/55 19.10:145/69 26.10:256/66 02.11:47/24 09.11:28/22 16.11:36/8 23.11:34/8 30.11:113/37 07.12:26/46 14.12:38/31
+weeks<0 0 of 12 weeks with <=2 trades 0 days without a trade 9
+no new high, days [(8.4, '2026-11-05'), (8.4, '2026-11-05'), (8.4, '2026-11-05'), (8.4, '2026-11-05')]
+rolling 30 d: <0 0 of 50 min 156 max 621 days +/0/- 50 9 20
+lot size $ median 317.2486952939784 p90 376.419412433653 hold s median 7.254
+no book: lots 4.5 $ 3 model $ 13 | rest $ 951
+
+== months: $, trades, episodes, R, won, mean win R, mean loss R, blow% median, MFE med %, size med, coins, long$, short$
+2026-02 127 95.75 97 R 0.27 ep 0.26+-0.16 won 0.51 win 1.55 loss -1.06 blow 6.1 mfe 2.79 size 315 coins 22 fall 53 L 38 S 89
+2026-03 38 103.5 103 R 0.07 ep 0.09+-0.16 won 0.49 win 1.50 loss -1.28 blow 5.9 mfe 3.18 size 330 coins 23 fall 68 L -48 S 86
+2026-04 653 355.5 358 R 0.37 ep 0.37+-0.09 won 0.52 win 1.60 loss -0.99 blow 6.0 mfe 2.91 size 320 coins 56 fall 67 L 275 S 378
+2026-05 461 118.75 121 R 0.78 ep 0.76+-0.15 won 0.66 win 1.67 loss -0.96 blow 5.9 mfe 2.85 size 326 coins 27 fall 19 L 264 S 197
+2026-06 520 267.5 272 R 0.39 ep 0.38+-0.09 won 0.55 win 1.46 loss -0.93 blow 6.0 mfe 2.88 size 319 coins 37 fall 35 L 312 S 207
+2026-07 343 178.75 180 R 0.38 ep 0.36+-0.13 won 0.50 win 1.73 loss -0.96 blow 6.1 mfe 2.89 size 316 coins 32 fall 53 L 103 S 240
+2026-10 569 220.25 221 R 0.52 ep 0.52+-0.13 won 0.54 win 1.92 loss -1.12 blow 6.2 mfe 3.46 size 310 coins 34 fall 52 L 393 S 176
+2026-11 271 84.0 85 R 0.65 ep 0.62+-0.18 won 0.62 win 1.73 loss -1.09 blow 5.9 mfe 3.01 size 330 coins 15 fall 39 L 48 S 223
+2026-12 114 102.0 103 R 0.22 ep 0.18+-0.14 won 0.56 win 1.29 loss -1.14 blow 6.2 mfe 2.87 size 314 coins 21 fall 34 L 84 S 30

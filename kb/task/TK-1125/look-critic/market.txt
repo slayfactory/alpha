@@ -1,0 +1,30 @@
+month days $ | a day: trades blows fine-blows fine-filled turnover bn$ | $/trade R
+2026-02 28 127 3.42 31.75 7.64 3.43 46.97 0.27 filled share 0.45
+2026-03 31 38 3.34 31.35 6.39 3.42 39.34 0.07 filled share 0.54
+2026-04 30 651 11.88 78.5 25.2 12.03 35.13 0.37 filled share 0.48
+2026-05 31 472 3.83 29.9 10.68 3.94 33.41 0.8 filled share 0.37
+2026-06 30 510 8.88 54.07 23.67 8.83 37.91 0.38 filled share 0.37
+2026-07 31 343 5.77 38.71 12.0 5.74 26.42 0.38 filled share 0.48
+2026-10 31 569 7.1 42.65 16.87 7.29 34.51 0.52 filled share 0.43
+2026-11 30 271 2.8 32.73 7.23 2.83 34.6 0.65 filled share 0.39
+2026-12 18 114 5.67 74.17 11.78 5.83 41.8 0.22 filled share 0.5
+over 9 months, $ a day against: trades 0.78 all blows 0.42 fine blows 0.85 turnover -0.48 R 0.53 | trades against R -0.09 | trades against turnover -0.19
+log variance of $ a day: trades 0.215 R 0.438 cov2 0.079
+1 day sums: $ against trades 0.51 fine blows 0.51 all blows 0.27 turnover 0.03 | next week $ against this week's $ 0.12 trades to next trades 0.29
+7 day sums: $ against trades 0.63 fine blows 0.62 all blows 0.29 turnover -0.08 | next week $ against this week's $ -0.04 trades to next trades 0.47
+R by month (error by days): {'2026-02': (0.26, 0.18), '2026-03': (0.07, 0.17), '2026-04': (0.37, 0.07), '2026-05': (0.76, 0.16), '2026-06': (0.38, 0.08), '2026-07': (0.36, 0.08), '2026-10': (0.52, 0.11), '2026-11': (0.62, 0.2), '2026-12': (0.18, 0.1)} common 0.373 chi2 16.4 on 8, sees 15.5
+Feb-Jul keep 1.00 of the $: a month below 0 0.1 of 100; month 5/50/95 %: [134. 342. 605.]; 180 d: fall 50/95 [58. 98.], days without a new high 50/95 [11. 22.], half-year below 0 0.0
+Feb-Jul keep 0.72 of the $: a month below 0 1.5 of 100; month 5/50/95 %: [ 53. 246. 485.]; 180 d: fall 50/95 [ 80. 137.], days without a new high 50/95 [17. 37.], half-year below 0 0.0
+Feb-Jul keep 0.55 of the $: a month below 0 5.2 of 100; month 5/50/95 %: [ -2. 188. 410.]; 180 d: fall 50/95 [101. 177.], days without a new high 50/95 [23. 53.], half-year below 0 0.0
+Feb-Jul keep 0.30 of the $: a month below 0 18.0 of 100; month 5/50/95 %: [-83. 104. 307.]; 180 d: fall 50/95 [148. 274.], days without a new high 50/95 [ 41. 105.], half-year below 0 1.1
+Feb-Jul keep 0.00 of the $: a month below 0 50.2 of 100; month 5/50/95 %: [-190.   -1.  191.]; 180 d: fall 50/95 [288. 597.], days without a new high 50/95 [111. 179.], half-year below 0 50.2
+all 260 d keep 1.00 of the $: a month below 0 0.1 of 100; month 5/50/95 %: [145. 348. 598.]; 180 d: fall 50/95 [55. 91.], days without a new high 50/95 [11. 21.], half-year below 0 0.0
+all 260 d keep 0.72 of the $: a month below 0 1.3 of 100; month 5/50/95 %: [ 65. 250. 475.]; 180 d: fall 50/95 [ 76. 129.], days without a new high 50/95 [16. 35.], half-year below 0 0.0
+all 260 d keep 0.55 of the $: a month below 0 4.1 of 100; month 5/50/95 %: [  8. 193. 403.]; 180 d: fall 50/95 [ 94. 163.], days without a new high 50/95 [22. 50.], half-year below 0 0.0
+all 260 d keep 0.30 of the $: a month below 0 16.8 of 100; month 5/50/95 %: [-75. 106. 297.]; 180 d: fall 50/95 [139. 264.], days without a new high 50/95 [ 40. 101.], half-year below 0 1.0
+all 260 d keep 0.00 of the $: a month below 0 49.9 of 100; month 5/50/95 %: [-181.    0.  184.]; 180 d: fall 50/95 [280. 581.], days without a new high 50/95 [113. 179.], half-year below 0 50.3
+Feb+Mar+Dec keep 1.00 of the $: a month below 0 6.7 of 100; month 5/50/95 %: [-10. 102. 201.]; 180 d: fall 50/95 [ 80. 143.], days without a new high 50/95 [25. 61.], half-year below 0 0.0
+Feb+Mar+Dec keep 0.72 of the $: a month below 0 14.3 of 100; month 5/50/95 %: [-44.  74. 172.]; 180 d: fall 50/95 [ 99. 182.], days without a new high 50/95 [37. 93.], half-year below 0 0.6
+Feb+Mar+Dec keep 0.55 of the $: a month below 0 21.8 of 100; month 5/50/95 %: [-66.  55. 158.]; 180 d: fall 50/95 [113. 223.], days without a new high 50/95 [ 48. 126.], half-year below 0 3.9
+Feb+Mar+Dec keep 0.30 of the $: a month below 0 33.9 of 100; month 5/50/95 %: [-96.  30. 135.]; 180 d: fall 50/95 [146. 297.], days without a new high 50/95 [ 70. 167.], half-year below 0 17.5
+Feb+Mar+Dec keep 0.00 of the $: a month below 0 50.6 of 100; month 5/50/95 %: [-137.   -1.  107.]; 180 d: fall 50/95 [212. 446.], days without a new high 50/95 [116. 179.], half-year below 0 56.8

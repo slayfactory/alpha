@@ -1,10 +1,14 @@
 #!/bin/bash
 # Glue: TK-1125, the server side of run.sh (`kb/task/TK-1125/new-days-ready.md`). Computes nothing: every number comes from
 # alpha-wickentry (the frozen engine and walk of new-days-freeze.md § 2, this branch's build for the readers).
-# usage (under systemd-run, MemoryMax=20G, EnvironmentFile=/root/.chft.env): srv.sh <from> <to> build|read
+# usage (under systemd-run, MemoryMax=20G, EnvironmentFile=/root/.chft.env): srv.sh <from> <to> build|read|risk
 #   build  coverage by file names, the coin list from the archive's names, lists and contexts, the engine pass, the one-clock copy of the
 #          runs, the books, the walk, the books before the blows, the counts of § 5 (no $)
 #   read   the three words, the full set, the rows of § 4 (mended price, one clock)
+#   risk   after the words: the row of § 4 «Three risk levers in one book» (live, LS, LST; alpha-look, warm books), no engine turn.
+#          Its own directory (RISK_OUT, /data/tk1125/risk-row/<the range's dir>): the life of 1 s on one clock, a copy of the warm
+#          books with the windows before the sends added. RISK_BIN = the reader (/data/tk1125/risk-row/pool/alpha-look). Starts alone on
+#          a range whose read stage has run.
 # BOOK=warm: the books are built from the vendor's changes alone (`book warm`, warm-up WARM_MIN, 90); BOOK=usual: the book store and the
 # vendor's hours with their snapshots. Outside the seen days the book is warm and nothing else is taken.
 set -euo pipefail
@@ -16,13 +20,21 @@ SEEN_FROM=2026-10-01; SEEN_TO=2026-12-18
 if [[ $FROM < $SEEN_FROM || $TO > $SEEN_TO ]]; then SEEN=0; BOOK=warm; else SEEN=1; BOOK=${BOOK:-usual}; fi
 case $BOOK in usual) O=$P/${FROM}_$TO ;; warm) O=$P/${FROM}_$TO-warm$([ "${WARM_MIN:-90}" = 90 ] || echo "${WARM_MIN}") ;; *) echo "BOOK: usual | warm"; exit 2 ;; esac
 [ "$SEEN" = 1 ] || O=$P/${FROM}_$TO
+# the risk row of a new range is read by the verified reader into its own directory, once: the environment changes neither
+[ "$SEEN" = 1 ] || unset RISK_OUT RISK_BIN
+READER=9b7cc09894001c79eab02527ac2afec8d294ec66ce5056aaf216a340ddcb77ce
 # outside the seen days run.sh opens the range after the owner's page passed, the counts are pushed before $ is joined, and the words are
 # read once
 opened=()
 if [ "$SEEN" = 0 ]; then
   [ "$(cat "$P/open.ok" 2>/dev/null)" = "$FROM $TO" ] || { echo "REFUSED: run.sh did not open $FROM .. $TO"; exit 1; }
   opened=(--opened "$P/open.ok")
-  [ ! -s "$O/read/words.tsv" ] || { echo "REFUSED: the words of $FROM .. $TO were read once"; exit 1; }
+  if [ "$STAGE" = risk ]; then
+    [ -s "$O/read/words.tsv" ] || { echo "REFUSED: the risk row is read after the words"; exit 1; }
+    [ ! -s "${RISK_OUT:-/data/tk1125/risk-row/${O##*/}}/row.tsv" ] || { echo "REFUSED: the risk row of $FROM .. $TO was read once"; exit 1; }
+  else
+    [ ! -s "$O/read/words.tsv" ] || { echo "REFUSED: the words of $FROM .. $TO were read once"; exit 1; }
+  fi
   if [ "$STAGE" = read ]; then [ -s "$O/counts.pushed" ] || { echo "REFUSED: the counts are not pushed"; exit 1; }; fi
 fi
 # a new range takes the frozen warm-up whatever the environment says; a warm book names the blows on a warm-up with a break
@@ -157,7 +169,62 @@ elif [ "$STAGE" = read ]; then
   newdays "$O/sn" "$O/walk-news.tsv" "$O/books.tsv" 1504 read "$O/one-clock-live" --rows
   newdays "$O/sn" "$O/walk-news.tsv" "$O/books.tsv" 3404 read "$O/one-clock" --rows
   wall one-clock
+elif [ "$STAGE" = risk ]; then
+  # § 4, «Three risk levers in one book»: live = cell 3404 (the one-clock runs and walk of the read stage), LS and LST = the order's
+  # life of 1 s (cell 9430 of the engine pass) on the same clock (3405), its size and take applied by the reader. The raw prints of
+  # the take and of the path are the tick store's, the ones the engine pass read ($TICKS): nothing of them is fetched here.
+  [ "$BOOK" = warm ] || { echo "the risk row reads warm books only (BOOK=warm)"; exit 1; }
+  R=${RISK_OUT:-/data/tk1125/risk-row/${O##*/}}; LOOK=${RISK_BIN:-/data/tk1125/risk-row/pool/alpha-look}
+  [ -x "$LOOK" ] || { echo "no reader binary $LOOK: BIN_NAME=alpha-look bash tools/p42/build-srv.sh /data/tk1125/risk-row/pool/alpha-look"; exit 1; }
+  [ "$SEEN" = 1 ] || [ "$(sha256sum "$LOOK" | cut -c1-64)" = "$READER" ] || { echo "STOP: $LOOK is not the verified reader"; exit 1; }
+  [ -s "$O/walk-news.tsv" ] && [ -d "$STORE" ] || { echo "the read stage of $FROM .. $TO has not run"; exit 1; }
+  need / 500
+  s=$(date +%s); mkdir -p "$R/money"
+  cell() { awk -F'\t' -v c="$1" 'NR==1{for(i=1;i<=NF;i++) if($i=="cell") at=i; if(!at) at=1; print; next} $at==c' "$2"; }
+  for p in $GRIDS; do
+    mkdir -p "$R/in/p$p" "$R/x/p$p"
+    for f in fills.tsv blow-orders.tsv rr-lots.tsv cells.tsv fills-parts.tsv macd-shape.tsv; do
+      [ ! -f "$O/run/p$p/$f" ] || cell 9430 "$O/run/p$p/$f" > "$R/in/p$p/$f"
+    done
+  done
+  "$NEW" book stop-news --run $(runs "$R/in") --cell 3405:9430:4:4 --ticks "$TICKS" --out "$R/sn" --threads 8 > "$R/money/stop-news.tsv"
+  for p in $GRIDS; do
+    for f in fills.tsv blow-orders.tsv rr-lots.tsv cells.tsv; do cell 3405 "$R/sn/p$p/$f" > "$R/x/p$p/$f"; done
+    cp "$R/sn/p$p/fills-parts.tsv" "$R/x/p$p/"
+    [ ! -f "$R/in/p$p/macd-shape.tsv" ] || awk -F'\t' 'BEGIN{OFS="\t"} NR==1{print; next} $1==9430{$1=3405; print}' "$R/in/p$p/macd-shape.tsv" > "$R/x/p$p/macd-shape.tsv"
+  done
+  wall risk-stop-news
+  # the size asks the book before each send (the arrival less the flight): windows the words' books lack. Added to a copy of them, so
+  # the books behind the words stay as they were; the exits of 3405 with them.
+  s=$(date +%s)
+  awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("t_order_ms" in h)) exit 1; next} $h["gone"]=="filled" && ($h["cell"]==3404 || $h["cell"]==3405) && $h["coin"]!="LYNUSDT"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' "$O"/sn/p*/blow-orders.tsv "$R"/x/p*/blow-orders.tsv > "$R/sends.tsv"
+  awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("coin" in h) || !("t_out_ms" in h)) exit 1; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' $(fills "$R/x") > "$R/exits.tsv"
+  rm -rf "$R/warm-store"; cp -a "$STORE" "$R/warm-store"; STORE=$R/warm-store
+  "$NEW" book warm --list "$R/sends.tsv" "$R/exits.tsv" --store "$STORE" --warm-min "${WARM_MIN:-90}" --threads 12 > "$R/warm.tsv" 2> "$R/warm.err" ||
+    { tail -20 "$R/warm.err"; exit 1; }
+  cat "$R/warm.tsv"; wall risk-warm-books
+  s=$(date +%s)
+  walk "$NEW" "$R/walk-life.tsv" "$R/money/walk-life.summary" $(fills "$R/x")
+  wall risk-walk
+  # a day the tape lacks would drop its takes and its path without a word: every day of every lot's life, up to $TO, has its tick file
+  awk -F'\t' -v to="$(( $(date -u -d "$TO" +%s) / 86400 ))" 'BEGIN{OFS="\t"} FNR==1{split("", h); for(i=1;i<=NF;i++) h[$i]=i; if(!("cell" in h) || !("coin" in h) || !("t_in_ms" in h) || !("t_out_ms" in h)) exit 1; next}
+    ($h["cell"]==3404 || $h["cell"]==3405) && $h["coin"]!="LYNUSDT"{a=int(($h["t_in_ms"]-1000)/86400000); b=int(($h["t_out_ms"]+1000)/86400000); if(b>to) b=to; print $h["coin"], a, b}' "$O/walk-news.tsv" "$R/walk-life.tsv" > "$R/lot-days.tsv"
+  lots=0; holes=0; declare -A day
+  while IFS=$'\t' read -r coin a b; do
+    lots=$((lots + 1))
+    for ((d = a; d <= b; d++)); do
+      [ -n "${day[$d]:-}" ] || day[$d]=$(date -u -d "@$((d * 86400))" +%F)
+      [ -f "$TICKS/$coin/$coin-${day[$d]}.tk" ] || { holes=$((holes + 1)); echo "no tick file: $coin ${day[$d]}"; break; }
+    done
+  done < "$R/lot-days.tsv"
+  printf 'walk_rows_checked\t%s\nlots_with_a_day_without_ticks\t%s\n' "$lots" "$holes" | tee "$R/ticks.tsv"
+  [ "$lots" -gt 0 ] && [ "$holes" = 0 ] || { echo "STOP: the tape lacks a day of a lot"; exit 1; }
+  s=$(date +%s)
+  "$LOOK" risk-set --stage row --runs $(runs "$O/sn") --walk "$O/walk-news.tsv" --life-runs $(runs "$R/x") --life-walk "$R/walk-life.tsv" \
+    --days "$O/list/days.tsv" --ticks "$O"/list/ctx/*/ticks.tsv --tape "$TICKS" --store "$STORE" --stored-only --from "$FROM" --to "$TO" \
+    "${opened[@]}" --threads 6 --out "$R"
+  wall risk-row
 else
-  echo "stage: build | read"; exit 2
+  echo "stage: build | read | risk"; exit 2
 fi
 echo DONE

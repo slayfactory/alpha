@@ -275,7 +275,7 @@ pub fn run(a: &Args) -> Result<String> {
         v.retain(|l| l.grid == 0);
         if marked {
             walk::prints(&mut v, &a.tape, last + 1, a.threads)?;
-            let (hours, fetched, absent) = books::mark(&mut v, &a.store, a.threads)?;
+            let (hours, fetched, absent) = books::mark(&mut v, &a.store, a.threads, false)?;
             let _ = writeln!(
                 said,
                 "{}\tlots {}\tcoin_hours {hours}\tfetched {fetched}\tabsent {absent}",
@@ -287,16 +287,26 @@ pub fn run(a: &Args) -> Result<String> {
         Ok(v)
     };
     let one = read(&a.life, true)?;
-    let two = read(a.life2.as_deref().context("--life2")?, true)?;
-    let base_raw = raw(&a.base)?;
-    let caps = caps(&base_raw, &a.base.join("runs/p0"))?;
-    let (raw_one, raw_two) = (raw(&a.life)?, raw(a.life2.as_deref().context("--life2")?)?);
+    // the fixed 1x counting needs neither the 2x run nor the base's matching $
+    let (two, caps) = if a.only_f1 {
+        (None, HashMap::new())
+    } else {
+        let dir = a.life2.as_deref().context("--life2")?;
+        let base_raw = raw(&a.base)?;
+        let caps = caps(&base_raw, &a.base.join("runs/p0"))?;
+        (Some((read(dir, true)?, raw(dir)?)), caps)
+    };
+    let raw_one = raw(&a.life)?;
     let mut take =
         String::from("coin\tsd\tt_in_ms\ttake_ms\ttake_px\ttake_usd\trest_px\tbehind_usd\tscale\n");
     let mut seen: HashMap<Key, ()> = HashMap::new();
     for (key, sub, lev, follows) in KEYS {
+        if a.only_f1 && key != "f1" {
+            continue;
+        }
         let (lots, raw) = if key == "f2" || key == "r2" {
-            (&two, &raw_two)
+            let (lots, raw) = two.as_ref().context("--life2")?;
+            (lots, raw)
         } else {
             (&one, &raw_one)
         };

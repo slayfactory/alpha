@@ -1,5 +1,5 @@
 use super::attack::within;
-use super::load::{marks, sticks, Meta};
+use super::load::{marks, orders, sticks, times, Meta};
 use super::march::kind;
 use super::money::Pick;
 
@@ -102,4 +102,17 @@ fn rule_z_cuts_the_life_of_the_late_turns_only() {
     };
     assert!(z.keeps(&meta(10, 5_000)));
     assert!(z.keeps(&meta(11, 10)) && !z.keeps(&meta(11, 11)));
+}
+
+#[test]
+fn the_delay_ends_at_the_bounce_and_the_wait_starts_at_the_arrival() {
+    let dir = std::env::temp_dir().join(format!("fastturn-orders-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let head = "cell\tphase\tcoin\tsd\tt_blow_ms\tt_bounce_ms\tt_order_ms\tref_price\tgone";
+    let row = "3404\t0\tAAAUSDT\t1\t1000\t1007\t1011\t2.5\tfilled";
+    std::fs::write(dir.join("blow-orders.tsv"), format!("{head}\n{row}\n")).unwrap();
+    let got = orders(3404, std::slice::from_ref(&dir)).unwrap();
+    std::fs::remove_dir_all(&dir).unwrap();
+    let order = &got[&(0, "AAAUSDT".to_string(), 1, 1011)];
+    assert_eq!(times(order, 1011, 1015), (7, 4));
 }
