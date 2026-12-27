@@ -4,6 +4,7 @@
 //! A new study: a module in this directory, one variant of `Cmd`, one arm of `main` (`docs/COMMANDS.md`).
 
 mod behind;
+mod bgrid;
 mod bouncelead;
 mod clock;
 mod exit_ahead;
@@ -425,6 +426,8 @@ enum Cmd {
     WallFive(wallfive::Args),
     /// TK-1125 H-602: the stick that turns at once (`fastturn/`)
     FastTurn(Box<fastturn::Args>),
+    /// TK-1125 H-607 / H-608: the bounce and a small grid of limits around the extreme (`bgrid/`)
+    BounceGrid(Box<bgrid::Args>),
     /// TK-1125 H-601: three risk levers in one book (`riskset/`)
     RiskSet(Box<riskset::Args>),
     /// TK-1125 H-600: the open lots taken together, marked every moment, and a cap a side (`openloss/`)
@@ -511,6 +514,7 @@ fn main() -> Result<()> {
         Cmd::MarkOpen(a) => openlot::run(&a),
         Cmd::OpenLoss(a) => openloss::run(&a),
         Cmd::FastTurn(a) => fastturn::run(&a),
+        Cmd::BounceGrid(a) => bgrid::run(&a),
         Cmd::RiskSet(a) => riskset::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
