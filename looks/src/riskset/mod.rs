@@ -2,6 +2,7 @@
 //! the $ behind the extreme (on size) and a reduce-only take of 2.5 % on half of the lot (after the fill). Descriptive: no verdict word.
 //! Owner: «я про новое. что снизит рисковую нагрузку».
 //!
+//! `--stage early` (TK-1125 H-617, `early-sign.md`): which sign is in time for the first part, counted per lot (`early.rs`).
 //! `--stage read`: the eight on / off rows from the stored lots of the two books (`data.sh`: every contract, no deposit limit), the
 //! books before the sends and the prints between each fill and its exit; the 500 $ rule is applied here. `--stage size-gate`: the size
 //! rule alone on the lots its own page read (`behind.md`). `--stage site`: the four countings of all three levers for the page
@@ -10,6 +11,9 @@
 //! passes - live, LS and LST from the stored lots, or straight from the runs and walks of the launcher (`--runs ...`).
 
 pub(crate) mod books;
+mod early;
+#[cfg(test)]
+mod early_tests;
 mod exitwalk;
 mod late;
 pub(crate) mod lots;
@@ -38,6 +42,7 @@ pub enum Stage {
     Late,
     Row,
     Split,
+    Early,
 }
 
 #[derive(clap::Args)]
@@ -138,6 +143,7 @@ pub fn run(a: &Args) -> Result<()> {
         Stage::Row => row::read(a)?,
         Stage::Late => late::run(a)?,
         Stage::Split => split::run(a)?,
+        Stage::Early => early::run(a)?,
     };
     print!("{said}");
     Ok(())

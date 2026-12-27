@@ -208,19 +208,26 @@ fn trigger(x: &Path1, sd: f64, from: i64, level: f64) -> Option<i64> {
         .and_then(|k| x.t.get(k).copied())
 }
 
-/// The trigger of the stored stop as `book stop-news` leaves it: looked for from the lot's fill print (the first print of the fill's
-/// ms strictly beyond its price on the side that fills it), its order not sent before the news of the fill.
-fn stored_stop(x: &Path1, l: &Lot) -> Option<i64> {
+/// The lot's fill print: the first print of the fill's ms strictly beyond its price on the side that fills it, else the first of
+/// that ms or later.
+pub(super) fn fill_print(x: &Path1, l: &Lot) -> usize {
     let sd = l.sign();
     let first = x.t.partition_point(|&t| t < l.t_in);
-    let fill = (first..x.t.len())
+    (first..x.t.len())
         .take_while(|&q| x.t.get(q) == Some(&l.t_in))
         .find(|&q| {
             x.p.get(q)
                 .is_some_and(|&p| sd * (l.p_in - p) > l.p_in * 1e-12)
                 && x.bm.get(q).copied() == Some(sd > 0.0)
         })
-        .unwrap_or(first);
+        .unwrap_or(first)
+}
+
+/// The trigger of the stored stop as `book stop-news` leaves it: looked for from the lot's fill print (the first print of the fill's
+/// ms strictly beyond its price on the side that fills it), its order not sent before the news of the fill.
+pub(super) fn stored_stop(x: &Path1, l: &Lot) -> Option<i64> {
+    let sd = l.sign();
+    let fill = fill_print(x, l);
     (fill..x.t.len())
         .find(|&k| x.p.get(k).is_some_and(|&p| stop_hit(sd, l.stop_px, p)))
         .and_then(|k| x.t.get(k).copied())
@@ -229,7 +236,7 @@ fn stored_stop(x: &Path1, l: &Lot) -> Option<i64> {
 
 /// A market order decided at `at`: the first print of its own side from `at` plus the flight, `slip` against; the tape's end
 /// takes what no print took.
-fn taker(x: &Path1, sd: f64, at: i64, d: i64, slip: f64) -> (i64, f64) {
+pub(super) fn taker(x: &Path1, sd: f64, at: i64, d: i64, slip: f64) -> (i64, f64) {
     let i = x.t.partition_point(|&t| t < at.saturating_add(d));
     let k = (i..x.t.len())
         .find(|&k| x.bm.get(k).copied() == Some(sd > 0.0))
@@ -241,7 +248,7 @@ fn taker(x: &Path1, sd: f64, at: i64, d: i64, slip: f64) -> (i64, f64) {
 }
 
 /// The limit a share `frac` of the price our way, rounded away from the entry to a whole step.
-fn limit_at(l: &Lot, frac: f64) -> f64 {
+pub(super) fn limit_at(l: &Lot, frac: f64) -> f64 {
     let steps = l.p_in * (1.0 + l.sign() * frac) / l.step;
     let whole = if l.sd > 0 {
         (steps - 1e-6).ceil()
@@ -392,7 +399,7 @@ pub(super) fn play(l: &Lot, x: &Path1, plan: &Plan, size: f64, max1s: f64) -> Do
 }
 
 /// The prints of one lot from its warm-up to past Z2, or to past the stored stop where that comes first.
-fn read_path(source: &mut CoinTape, l: &Lot, off: i64) -> Path1 {
+pub(super) fn read_path(source: &mut CoinTape, l: &Lot, off: i64) -> Path1 {
     let from = (bar_of(l.t_in, off, BAR_MS) - WARM_BARS) * BAR_MS + off;
     let mut reach = 600_000i64;
     loop {
@@ -458,7 +465,7 @@ fn moves(runs: &[std::path::PathBuf], cell: u32) -> Result<Moves> {
 }
 
 /// A cell's lots at the engine's price (the raw prints'), with the stick's move of each.
-fn load(
+pub(super) fn load(
     a: &Args,
     life: bool,
     steps: &lots::Steps,
