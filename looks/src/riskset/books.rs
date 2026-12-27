@@ -158,3 +158,33 @@ pub fn mark(
     }
     Ok((hours.len(), fetched, absent))
 }
+
+/// The book's spread (a share of the mid) at each asked moment of a coin, from the stored books only; a moment the store lacks
+/// has none.
+pub fn spreads(root: &Path, asks: &[(String, i64)]) -> Result<Vec<Option<f64>>> {
+    let mut by: BTreeMap<(&str, i64), Vec<usize>> = BTreeMap::new();
+    for (i, (coin, t)) in asks.iter().enumerate() {
+        by.entry((coin.as_str(), t.div_euclid(HOUR_MS)))
+            .or_default()
+            .push(i);
+    }
+    let mut out = vec![None; asks.len()];
+    for ((coin, hour_no), of) in by {
+        let path = store::path(root, coin, hour_no)?;
+        if !path.exists() {
+            continue;
+        }
+        let stored = Stored::open(&path)?;
+        for i in of {
+            let Some(&(_, t)) = asks.get(i) else { continue };
+            if !store::covered(&stored.cover, t) {
+                continue;
+            }
+            let book = stored.answer(&[t])?.first().and_then(|a| a.book);
+            if let (Some(slot), Some(b)) = (out.get_mut(i), book) {
+                *slot = Some((b.ask - b.bid) / (b.ask + b.bid) * 2.0);
+            }
+        }
+    }
+    Ok(out)
+}

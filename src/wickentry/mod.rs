@@ -95,6 +95,8 @@ mod marks_tests;
 #[cfg(test)]
 mod riskexit_tests;
 #[cfg(test)]
+mod standing_tests;
+#[cfg(test)]
 mod stopfill_tests;
 #[cfg(test)]
 mod stoplevel_tests;

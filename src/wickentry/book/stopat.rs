@@ -149,6 +149,7 @@ pub fn later(
         let tf = TakerFill {
             delay_ms,
             slip: 0.0,
+            standing: false,
         };
         taker_fill_at_bm(tape.t, tape.p, k, sd, &tf, Some(tape.bm)).map_or(last, |f| f.0)
     };

@@ -57,12 +57,15 @@ pub struct TakerFill {
     pub delay_ms: i64,
     /// price units against the position (`mt` ticks); 0 = none
     pub slip: f64,
+    /// `sb=1`: a stop armed with the price already standing at or through it fires at once (`standing_stop`), not at the next print
+    pub standing: bool,
 }
 
 impl TakerFill {
     pub const NONE: TakerFill = TakerFill {
         delay_ms: 0,
         slip: 0.0,
+        standing: false,
     };
 
     /// From the extras: `ml` (-1 = the stored zero delay of a stop, the engine's `lat` stays the signal exits' default) and `mt` ticks.
@@ -71,7 +74,15 @@ impl TakerFill {
         TakerFill {
             delay_ms: lat_ms.max(0),
             slip: f64::from(slip_ticks) * tick,
+            standing: false,
         }
+    }
+
+    /// `self` with the stop's `sb` switched as given.
+    #[inline]
+    #[must_use]
+    pub fn standing(self, standing: bool) -> TakerFill {
+        TakerFill { standing, ..self }
     }
 
     /// The stop's order: `ms` more on the wait (`sl`); 0 = `self`.
@@ -156,6 +167,48 @@ pub fn stop_hit(sd: f64, stop: f64, px: f64) -> bool {
     sd * px <= stop_edge(sd, stop)
 }
 
+/// `sb=1` (TK-1125, `kb/task/TK-1125/stood-stop.md`): the stop is armed at `arm_at` and the last print at or before it stands at or through the stop: the order is sent then, arrives `delay_ms` later and takes what stands - the price of the last print of its
+/// own side (`bm`) at or before the arrival and not before the entry print `ie`; with none, it fills at the first later one, at that print's time. `kx` is the last print at or before the sale, so that what looks past it looks past the arrival. `None` with the key
+/// off.
+#[must_use]
+#[allow(clippy::too_many_arguments)]
+pub fn standing_stop(
+    t: &[i64],
+    p: &[f64],
+    ie: usize,
+    sd: f64,
+    stop: f64,
+    arm_at: i64,
+    tf: &TakerFill,
+    bm: Option<&[bool]>,
+) -> Option<StandingFill> {
+    if !tf.standing || stop <= 0.0 {
+        return None;
+    }
+    let s = t.partition_point(|&v| v <= arm_at).checked_sub(1)?;
+    if s < ie || !stop_hit(sd, stop, *p.get(s)?) {
+        return None;
+    }
+    let arrives = arm_at.saturating_add(tf.delay_ms);
+    let n = t.partition_point(|&v| v <= arrives);
+    let (kx, m, arrives) = match (ie..n).rev().find(|&k| exit_side_ok(bm, k, sd)) {
+        Some(m) => (n.checked_sub(1)?, m, arrives),
+        None => {
+            let m = (n..t.len()).find(|&k| exit_side_ok(bm, k, sd))?;
+            (m, m, *t.get(m)?)
+        }
+    };
+    Some(StandingFill {
+        kt: s,
+        kx,
+        px: tf.price(*p.get(m)?, sd),
+        at: Standing {
+            sent: arm_at,
+            arrives,
+        },
+    })
+}
+
 /// `how`: 0 the live centre (maker), 1 the target was already through at the arrival of the order (taker), 3 the end of the tape (taker), 4 the impulse-extreme stop (taker; run K, `HOW_STOP`).
 #[derive(Clone, Copy, Debug)]
 pub struct Exit {
@@ -167,6 +220,44 @@ pub struct Exit {
     pub net: f64,
     pub mfe: f64,
     pub mae: f64,
+    /// `sb=1` alone: the stop sent with the price already beyond it is gone when its order arrives, not at a print's time
+    pub standing: Option<Standing>,
+}
+
+/// The order of a stop fired at its arming (`standing_stop`): when it was sent and when it arrives, ms.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Standing {
+    pub sent: i64,
+    pub arrives: i64,
+}
+
+impl Exit {
+    /// When the lot is gone: the arrival of a standing stop's order, else the time of the print `kx`.
+    #[inline]
+    #[must_use]
+    pub fn when(&self, t: &[i64]) -> Option<i64> {
+        self.standing
+            .map(|s| s.arrives)
+            .or_else(|| t.get(self.kx).copied())
+    }
+
+    /// When the exit order was sent: a standing stop's arming, else the time of the print `kt`.
+    #[inline]
+    #[must_use]
+    pub fn sent(&self, t: &[i64]) -> Option<i64> {
+        self.standing
+            .map(|s| s.sent)
+            .or_else(|| t.get(self.kt).copied())
+    }
+}
+
+/// What `standing_stop` sends: the print that showed the price beyond, the last print before the sale (the next order looks after it), the price, the two times.
+#[derive(Clone, Copy, Debug)]
+pub struct StandingFill {
+    pub kt: usize,
+    pub kx: usize,
+    pub px: f64,
+    pub at: Standing,
 }
 
 /// One position entered at print `ie` (maker at `entry_p`, side `sd`), under the zero rule. `lref` = the level, `tgt` = the target of the decision second, `gc` = the live centre per second.
@@ -531,7 +622,17 @@ fn walk_core(
     let fee;
     // the print a stop order was sent at (the print itself fills it unless `tf.delay_ms` > 0)
     let mut kt_stop = 0usize;
-    if j >= n {
+    // `sb=1`: an exit order that arrives (and arms its stop) with the price already beyond it; the rest of a part-filled exit has had its stop armed all along
+    let standing = start
+        .is_none()
+        .then(|| standing_stop(t, p, ie, sd, stop, ta.max(arm_t), &tf, bm))
+        .flatten();
+    if let Some(s) = standing {
+        (kx, xp, how, fee, kt_stop) = (s.kx, s.px, HOW_STOP, TK, s.kt);
+        let r = sd * (s.px - entry_p) / entry_p * 1e4;
+        mfe = mfe.max(r);
+        mae = mae.min(r);
+    } else if j >= n {
         kx = last;
         xp = p_last;
         how = 3;
@@ -684,5 +785,6 @@ fn walk_core(
         net,
         mfe,
         mae,
+        standing: standing.map(|s| s.at),
     })
 }

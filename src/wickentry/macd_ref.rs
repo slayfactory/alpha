@@ -6,7 +6,9 @@ use super::macd::{
     bar_end, bar_of, warm_start, ExitKind, MacdCfg, MacdMode, PosIn, Shape, HOW_LOW, HOW_MACD,
     HOW_TGT, HOW_TIMER, KIND_LOW, KIND_T, KIND_TGT, KIND_TIMER, RULE_G, RULE_P, RULE_R, RULE_T,
 };
-use super::walk::{exit_side_ok, stop_hit, taker_fill_at_bm, Exit, TakerFill, HOW_STOP, MK, TK};
+use super::walk::{
+    exit_side_ok, standing_stop, stop_hit, taker_fill_at_bm, Exit, TakerFill, HOW_STOP, MK, TK,
+};
 use crate::wickwalk::num::f64_from_i64;
 
 const HOW_END: u8 = 3;
@@ -457,13 +459,26 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     let te = *t.get(ie)?;
     let lat_x = if cfg.lat_ms >= 0 { cfg.lat_ms } else { lat } + cfg.sig_delay_ms;
     let j0 = ie + t.get(ie..)?.partition_point(|&v| v < te + lat);
-    let take = (cfg.mode == MacdMode::OrTake).then_some(x0.kx);
+    // the walk's own exit as the signal's rival: the print of it, or the first print after a standing stop's order arrived
+    let take = (cfg.mode == MacdMode::OrTake).then(|| {
+        x0.standing
+            .map_or(x0.kx, |s| t.partition_point(|&v| v < s.arrives))
+    });
     // `Only`: the stop is the one rival of the signal (the take is replaced); the first print at or through it from the arrival of the exit order, once armed, sends the stop order; it fills at the first print `ml` after that print, `mt` ticks
     // worse (`TakerFill`, the same two costs the signal exits pay; `ml` -1 = no delay for the stop, the stored outputs); a signal exit that fills before the stop's fill print wins. `OrTake`: the base walk already holds the stop inside `x0`
     // the stop's order: `sl` ms later than `ml` alone
-    let tf = TakerFill::new(cfg.lat_ms, cfg.slip, tick).delayed(cfg.stop_lat_ms);
+    let tf = TakerFill::new(cfg.lat_ms, cfg.slip, tick)
+        .delayed(cfg.stop_lat_ms)
+        .standing(cfg.stop_standing);
     // (the trigger print, the fill print, the fill price); a trigger whose order finds no print before the tape's end is no stop (the end of the tape closes the lot)
-    let stop_k: Option<(usize, usize, f64)> = if take.is_none() && stop > 0.0 {
+    let standing = if take.is_none() {
+        standing_stop(t, p, ie, sd, stop, (te + lat).max(arm_t), &tf, bm)
+    } else {
+        None
+    };
+    let stop_k: Option<(usize, usize, f64)> = if let Some(s) = standing {
+        Some((s.kt, t.partition_point(|&v| v < s.at.arrives), s.px))
+    } else if take.is_none() && stop > 0.0 {
         (j0..=last)
             .find(|&k| {
                 matches!((t.get(k), p.get(k)), (Some(&tk), Some(&pk)) if tk >= arm_t && stop_hit(sd, stop, pk))
@@ -557,14 +572,22 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     }
     let (kx, xp, how, fee, kind, t_ref) = match hit {
         Some((m, px, maker, tr, kind, how)) => (m, px, how, if maker { MK } else { TK }, kind, tr),
-        None if take.is_some() => (x0.kx, x0.xp, x0.how, 0.0, 0, *t.get(x0.kx)?),
+        None if take.is_some() => (x0.kx, x0.xp, x0.how, 0.0, 0, x0.when(t)?),
         None if stop_k.is_some() => {
             let (_, k, px) = stop_k.unwrap_or((last, last, f64::NAN));
-            (k, px, HOW_STOP, TK, 0, *t.get(k)?)
+            match standing {
+                Some(s) => (s.kx, px, HOW_STOP, TK, 0, s.at.arrives),
+                None => (k, px, HOW_STOP, TK, 0, *t.get(k)?),
+            }
         }
         None => (last, *p.get(last)?, HOW_END, TK, 0, *t.get(last)?),
     };
-    let (mfe, mae, k_fav, k_adv) = excursion_ix(p, sd, entry_p, j0, kx);
+    let (mut mfe, mut mae, k_fav, k_adv) = excursion_ix(p, sd, entry_p, j0, kx);
+    let stood = standing.filter(|_| hit.is_none());
+    if let Some(s) = stood {
+        let r = sd * (s.px - entry_p) / entry_p * 1e4;
+        (mfe, mae) = (mfe.max(r), mae.min(r));
+    }
     let exit = if hit.is_some() || take.is_none() {
         Exit {
             kx,
@@ -577,6 +600,7 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
             net: sd * (xp - entry_p) / entry_p * 1e4 - MK - fee,
             mfe,
             mae,
+            standing: stood.map(|s| s.at),
         }
     } else {
         x0
@@ -585,7 +609,7 @@ pub fn macd_exit(pos: &PosIn, cfg: &MacdCfg, walked: Option<Exit>) -> Option<(Ex
     let k_pb = first_pullback(t, p, ie, sd, entry_p);
     let at = At {
         te,
-        t_exit: *t.get(kx)?,
+        t_exit: exit.when(t)?,
         t_ref,
         k_fav,
         k_adv,

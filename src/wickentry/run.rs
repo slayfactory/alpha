@@ -421,6 +421,13 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
             "md" => ex.macd.sig_delay_ms = v.parse()?,
             "mt" => ex.macd.slip = v.parse()?,
             "sl" => ex.macd.stop_lat_ms = v.parse()?,
+            "sb" => {
+                ex.macd.stop_standing = match v {
+                    "0" => false,
+                    "1" => true,
+                    _ => bail!("extras sb: 0 the stop fires on a print, 1 at once when the price already stands beyond it"),
+                }
+            }
             "mi" => {
                 ex.macd.intrabar = match v {
                     "0" => false,
@@ -681,6 +688,12 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
     }
     if m.stop_lat_ms > 0 && ex.ihs == 0.0 && !m.rr.on() {
         bail!("extras sl: it delays the stop's order, there is no stop (ihs, or rx)");
+    }
+    if m.stop_standing && ex.ihs == 0.0 {
+        bail!("extras sb: it fires the stop sooner, there is no stop (ihs)");
+    }
+    if m.stop_standing && m.rr.on() {
+        bail!("extras sb: the risk exits (rx) walk their own stop, it is not built there");
     }
     // the other forms rest a target or move the stop, which the delayed order is not raced against
     if m.stop_lat_ms > 0 && m.rr.on() && m.rr.form != RrForm::Base {
@@ -1074,6 +1087,9 @@ fn extras_suffix(e: &Extras) -> String {
     }
     if m.stop_lat_ms != lm.stop_lat_ms {
         s.push_str(&format!(";sl={}", m.stop_lat_ms));
+    }
+    if m.stop_standing != lm.stop_standing {
+        s.push_str(&format!(";sb={}", u8::from(m.stop_standing)));
     }
     if m.intrabar != lm.intrabar {
         s.push_str(&format!(";mi={}", u8::from(m.intrabar)));

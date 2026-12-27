@@ -48,6 +48,7 @@ pub fn break_at(t: &[i64], p: &[f64], fill: i64, side: f64, off: i64) -> (Option
         net: 0.0,
         mfe: 0.0,
         mae: 0.0,
+        standing: None,
     };
     let cfg = MacdCfg {
         off_ms: off,

@@ -1,6 +1,6 @@
 # TK-1125 H-605: does the push still run when a late fill comes
 
-Owner: «ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «таймер мне совсем не нравится» · «оч сильно изучи… поверхностные выводы ложно положительные ложноотрицательные не нужны»
+Owner: «надо как то придумать чтобы не втыкаться посередине палки если она еще летит» · «как взять палку ближе к ее концу, иссяканию ее инерции» · «ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «таймер мне совсем не нравится» · «оч сильно изучи… поверхностные выводы ложно положительные ложноотрицательные не нужны»
 
 ## Written before any number
 
@@ -44,6 +44,8 @@ Nothing is dropped and nothing is chosen for live: a mark on stored lots. Backte
 **Plain words: what the late minuses are made of.** Before their fill they look like the late pluses. Median share of $ against us in the last 100 ms: minus lots 67 % against 71 % (seen), 67 % against 69 % (new). The speed of the return 9.9 against 8.7 %/s and 9.2 against 9.5. The $ since the bounce against the stick 0.51 against 0.50 and 0.38 against 0.35. The time since the last new extreme 131 against 77 ms, then 58 against 114: it turns round. These marks do not see which late fill will lose.
 
 **And the fast fills come into a full push.** Lots filled sooner than 50 ms: median share against us 93 % in minuses and pluses alike; 203 of 215 (seen) and 599 of 629 (new) stand in the high third, and they earn +0.68 and +0.63 R. A press against us at the fill is how the earning lot looks; it is no sign by itself that the stick runs on.
+
+**What pays, and what to try next** (the verifier's sentence and count, fine step, $ before the deposit). The money is the fill inside 50 ms of the blow, into a push of 93 %: 215 lots a grid at 0.74 R on the seen days and 629 at 0.62 R on February - July, 78 and 91 % of the $; the late lots hold the rest at 0.22 and 0.08 R. So the next step is not another filter on the late lots but more fills of the fast kind: read H-607 / H-608 (the bounce from 1 %, the small grid of limits around the extreme, `В-384`) first by how many new lots fill inside 50 ms and what those pay. Second, as its own rule written in advance and read on days not used here: the main mark as a cancel on the coarse contracts alone, where high less low is -0.35 [-0.68; +0.23] on the seen days and -0.31 [-0.53; -0.09] on February - July.
 
 Fine step, late lots (198 a grid seen, 499 new, 54 % of the minuses on both), fill less 4 ms, borders 0.55 and 0.79 of the seen days:
 

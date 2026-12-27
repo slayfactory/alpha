@@ -80,29 +80,41 @@ pub(crate) fn trade(l: &Lot, ruled: bool, take: bool, lead: i64) -> Option<Trade
     if size <= 0.0 {
         return None;
     }
+    let quals = l.quals.iter().copied().take_while(|&(t, _)| {
+        if lead == 0 {
+            t < l.t_out
+        } else {
+            t <= l.t_out - lead
+        }
+    });
+    let share = if take { 0.5 } else { 0.0 };
+    Some(taking(l, size, l.lim, share, quals))
+}
+
+/// A lot of `size` $ whose `share` waits at `lim`: `quals` = (ms, coins) that may fill it, in time; the rest leaves at the stored exit.
+pub(crate) fn taking(
+    l: &Lot,
+    size: f64,
+    lim: f64,
+    share: f64,
+    quals: impl Iterator<Item = (i64, f64)>,
+) -> Trade<'_> {
     let mut pieces = Vec::new();
     let mut taken = 0.0;
-    if take {
-        let mut left = size * 0.5 / l.p_in;
-        for &(t, coins) in &l.quals {
-            let late = if lead == 0 {
-                t >= l.t_out
-            } else {
-                t > l.t_out - lead
-            };
-            if late || left <= 0.0 {
-                break;
-            }
-            let got = coins.min(left);
-            left -= got;
-            taken += got;
-            pieces.push(Piece {
-                t,
-                freed: got * l.p_in,
-                pnl: got * l.sign() * (l.lim - l.p_in) - got * (l.lim + l.p_in) * MAKER,
-                take: true,
-            });
+    let mut left = size * share / l.p_in;
+    for (t, coins) in quals {
+        if left <= 0.0 {
+            break;
         }
+        let got = coins.min(left);
+        left -= got;
+        taken += got;
+        pieces.push(Piece {
+            t,
+            freed: got * l.p_in,
+            pnl: got * l.sign() * (lim - l.p_in) - got * (lim + l.p_in) * MAKER,
+            take: true,
+        });
     }
     let rest = (size - taken * l.p_in).max(0.0);
     pieces.push(Piece {
@@ -111,13 +123,59 @@ pub(crate) fn trade(l: &Lot, ruled: bool, take: bool, lead: i64) -> Option<Trade
         pnl: rest * l.net,
         take: false,
     });
-    Some(Trade {
+    Trade {
         l,
         size,
         pnl: pieces.iter().map(|p| p.pnl).sum(),
         pieces,
         taken,
-    })
+    }
+}
+
+/// A part that waits at its own price: (price, share of the lot, the prints (ms, coins) that may fill it).
+pub(crate) type Waiting<'q> = (f64, f64, &'q [(i64, f64)]);
+
+/// A lot of `size` $ whose parts wait each at its own price, filled each by its own prints: `takes` holds them; what is left leaves at `t_out` for `net`, a share of its size.
+pub(crate) fn parted<'a>(
+    l: &'a Lot,
+    size: f64,
+    takes: &[Waiting],
+    t_out: i64,
+    net: f64,
+) -> Trade<'a> {
+    let mut pieces = Vec::new();
+    let mut taken = 0.0;
+    for &(lim, share, quals) in takes {
+        let mut left = size * share / l.p_in;
+        for &(t, coins) in quals {
+            if left <= 0.0 {
+                break;
+            }
+            let got = coins.min(left);
+            left -= got;
+            taken += got;
+            pieces.push(Piece {
+                t,
+                freed: got * l.p_in,
+                pnl: got * l.sign() * (lim - l.p_in) - got * (lim + l.p_in) * MAKER,
+                take: true,
+            });
+        }
+    }
+    let rest = (size - taken * l.p_in).max(0.0);
+    pieces.push(Piece {
+        t: t_out,
+        freed: rest,
+        pnl: rest * net,
+        take: false,
+    });
+    Trade {
+        l,
+        size,
+        pnl: pieces.iter().map(|p| p.pnl).sum(),
+        pieces,
+        taken,
+    }
 }
 
 /// The 500 $ rule inside a grid, in the order of the fills: a lot is taken if it fits beside what still stands.
