@@ -10,6 +10,7 @@ mod attack;
 pub(crate) mod load;
 mod march;
 pub(crate) mod money;
+mod push;
 #[cfg(test)]
 mod tests;
 mod z;
@@ -89,6 +90,15 @@ pub struct Args {
     pub draws: usize,
     #[arg(long)]
     pub out: PathBuf,
+    /// H-605 alone: the marks of the prints before the fill (`push.rs`), in place of the H-602 tables
+    #[arg(long)]
+    pub push: bool,
+    /// its borders as the seen days' reading wrote them; without it they are cut from the lots read
+    #[arg(long, requires = "push")]
+    pub borders: Option<PathBuf>,
+    /// the page's cancel rule beside live: asked for only after the main mark split both ranges
+    #[arg(long, requires = "push")]
+    pub rule: bool,
 }
 
 /// A day the study may read: 1 February - 31 July and 1 October - 18 December 2026.
@@ -139,6 +149,20 @@ pub fn run(a: &Args) -> Result<()> {
         "the live row is not reproduced"
     );
     save("gate.txt", &gate)?;
+    if a.push {
+        let ask = push::Ask {
+            tape: &a.tape,
+            last: cases.first + i64::try_from(cases.days)?,
+            threads: a.threads,
+            borders: a.borders.as_deref(),
+            rule: a.rule,
+            draws: a.draws,
+        };
+        for (name, text) in push::run(&cases, &ask)? {
+            save(name, &text)?;
+        }
+        return Ok(());
+    }
 
     let none = Pick::LIVE;
     let curve: Vec<(String, Pick)> = XS.iter().map(|&x| (label(x), Pick { x, ..none })).collect();
