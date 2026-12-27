@@ -2,9 +2,22 @@
 
 Owner: «13% просадка мне не нравится» · «меня интересует всегда просадка и риск ревард» · «а если все вместе? с тейком наполовину. ты делал же тесты с тейками разными? наполовину на треть и так далее?» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии» · «таймер мне совсем не нравится».
 
-## Result (28.12, seen days, the new post-only rule of H-621, 4 ms; read once, no verifier, no critic)
+## Result (28.12, seen days, the new post-only rule of H-621, 4 and 8 ms; read once, no verifier, no critic)
 
-**Best working variant: version 4 with two thirds sold at 1.5 stop distances (1.5 R) instead of half at 2.5 %, the rest on the colour.** Picked on October - December, read on February - July.
+**Best working variant: version 4 with a third (not a half) sold at 1.5 stop distances (1.5 R), the rest on the colour.** It is the one row of the four beside it that is not worse in fall, risk / reward or $ on either range at either flight. It was seen after the pick, not chosen by the plan's rule.
+
+| 500 $ deposit | largest fall $, v4 -> third at 1.5 R | risk / reward | $ |
+|---|---|---|---|
+| 4 ms, February - July | 48.7 -> **47.1** | 1.57 -> **1.83** | 4 404 -> 4 429 |
+| 4 ms, October - 18 December | 48.4 -> **43.8** | 1.59 -> **1.89** | 1 370 -> 1 379 |
+| 8 ms, February - July | 89.3 -> 87.9 | 1.36 -> 1.54 | 2 620 -> 2 664 |
+| 8 ms, October - 18 December | 52.0 -> 52.0 | 1.57 -> 1.72 | 741 -> 756 |
+
+**No exit, lever or stop rule here undoes the flight:** at 8 ms version 4 itself falls 89.3 $ (from 48.7) and earns 2 620 $ (from 4 404) on February - July, 52.0 $ and 741 $ on October - December.
+
+### The plan's rule: the smallest fall at 4 ms
+
+**Picked by the rule: version 4 with two thirds sold at 1.5 stop distances (1.5 R) instead of half at 2.5 %, the rest on the colour.** Picked on October - December, read on February - July.
 
 | 500 $ deposit | largest fall | risk / reward | $ (% of deposit) | won | longest losing run | worst lot |
 |---|---|---|---|---|---|---|
@@ -15,7 +28,6 @@ Owner: «13% просадка мне не нравится» · «меня ин�
 
 - **Why it pays:** the nearer take is reached more often (won +2 points, losing run 8 -> 6 and 9 -> 6); income does not move. The mechanism (fewer lots walking back) is a reading of these counts, not measured.
 - **What it costs:** risk / reward 0.09 - 0.10 lower.
-- **If risk / reward matters more (seen after the pick, not picked by the rule):** a third at 1.5 R: fall 47.1 and 43.8 $, risk / reward **1.83 and 1.89** (from 1.57 and 1.59), $ 4 429 and 1 379.
 - **Neighbours:** half at 1.5 R gives 43.2 / 41.6 $ fall, 1.51 / 1.52, $ 4 445 / 1 375. Two thirds at 2 R: 44.4 and 48.7 $ - October does not improve, so the level is not flat on that side.
 - **Chance:** 149 rows were read and the exits have **no random control**. What holds it: a first part at 1.5 R lowers the fall on both ranges, and both ranges' picks take it there.
 
@@ -53,14 +65,22 @@ The best row's deepest falls (`falls-exit.tsv`): 43.4 and 38.2 $; the same coins
 February - July: 7.02 SIREN S 1.0->-1.1; 24.02 ESP S -5.0->-10.9; 26.02 POWER S 0.5->-1.8; 2.04 SIREN L -4.9->5.1; 8.04 AIA L -3.7->-7.6; 9.04 FIO L -20.6->-20.3; 18.04 我踏马来了 L -4.9->-9.4; 20.05 BSB S -7.6->-6.0; 24.05 AGT S -5.0->6.1; 17.06 STAR L -0.4->-1.0; 20.06 BTW S -4.9->-4.0; 24.06 BAS S -5.0->-9.6; 25.06 龙虾 L -5.0->-19.0; 1.07 ESPORTS L -15.2->-8.6; 1.07 NFP L -12.2->-11.8; 3.07 ALCH L -16.4->-15.1; 10.07 TAC L -15.2->-6.2; 25.07 MORPHO S -8.0->-6.7.
 October - December: 20.10 BTW S -5.0->2.7; 26.10 Q S -4.9->4.0; 1.12 EVAA S 1.4->4.0; 11.12 POWER S -4.9->-5.1; 11.12 AT S -4.9->-4.8.
 
-### 8 ms
+### 8 ms (lots `new8c`; live and version 4 equal H-621's 8 ms table)
 
-8MS_HERE
+| fall $ / risk-reward / $ | version 4 | third at 1.5 R | half at 1.5 R | two thirds at 1.5 R |
+|---|---|---|---|---|
+| February - July | 89.3 / 1.36 / 2 620 | 87.9 / 1.54 / 2 664 | 85.8 / 1.32 / 2 652 | 83.7 / 1.29 / 2 609 |
+| October - December | 52.0 / 1.57 / 741 | 52.0 / 1.72 / 756 | 52.0 / 1.51 / 729 | 52.0 / 1.48 / 710 |
+
+- The rule's pick **does not carry**: its fall gain is 5.6 $ on February - July and nothing on October - December, $ -12 and -31.
+- The H-622 rule (X = 1, book, send) **does not carry**: fall 89.3 -> 90.0 and 52.0 -> 54.6 $, $ -36 and -59, no better than random there.
+- The 8 ms picks are other rows (post-only rest; levers "after 2 stops none"): the picks are not stable between flights.
+- All together, 4 ms habit at 8 ms (each range's own 8 ms picks): February - July picks give 60.8 $ fall there but 54.8 $ and $ -195 on October - December.
 
 ### Checks and what is not checked
 
 - Gates held: live on the new lots equals H-621's table (2 117.61 $ / 1 144.25 lots / fall 69.37; 910.71 / 453.25 / 71.01), the reader's version 4 equals its row "4 + take half"; a second run gave a byte-equal `exits.tsv`.
-- Not checked: no verifier, no critic; no random control for the exits; the "book at the send" reading has no feed delay; August - September not opened; the week 19 - 25 December not read; the near limit's 0.05 % was not varied here (its neighbours: `bounce-grid.md`).
+- Not checked: no verifier, no critic; no random control for the exits; rows read: 149 exits, 1 joined, 36 levers, 16 stop rules a flight; the "book at the send" reading has no feed delay; August - September not opened; the week 19 - 25 December not read; the near limit's 0.05 % was not varied here (its neighbours: `bounce-grid.md`).
 
 Tables: `exits-v4/ms4/` (all), `exits-v4/ms4x/` (exit months and the picks' falls), `exits-v4/ms8/`. Run: `bash tools/p42/tk1125/exits-v4/run.sh make | start <ranges> <name> <flight> | fetch <name>`; ranges on srv `/data/tk1125/exits-v4/ranges-new.txt` and `ranges-new8.txt`.
 
