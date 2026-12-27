@@ -6,6 +6,7 @@
 mod behind;
 mod bouncelead;
 mod clock;
+mod december;
 mod exit_ahead;
 mod fillcap_tables;
 mod forced;
@@ -422,6 +423,8 @@ enum Cmd {
     ExitClock(ClockCmd),
     /// TK-1125 H-547 and H-552: the wall's own step and why 5 (`wallfive.rs`)
     WallFive(wallfive::Args),
+    /// TK-1125 H-604: what regime December is (`december/`)
+    December(december::Args),
     /// TK-1125 H-601: three risk levers in one book (`riskset/`)
     RiskSet(Box<riskset::Args>),
     /// TK-1125 H-600: the open lots taken together, marked every moment, and a cap a side (`openloss/`)
@@ -508,6 +511,7 @@ fn main() -> Result<()> {
         Cmd::MarkOpen(a) => openlot::run(&a),
         Cmd::OpenLoss(a) => openloss::run(&a),
         Cmd::RiskSet(a) => riskset::run(&a),
+        Cmd::December(a) => december::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
                 dir,
