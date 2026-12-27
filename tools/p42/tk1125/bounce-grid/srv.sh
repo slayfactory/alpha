@@ -89,8 +89,8 @@ elif [ "$STAGE" = walk ]; then
     { tail -20 walk.err; exit 1; }
   wall walk
   for c in 1504 3404; do
-    a=$(awk -F'\t' -v c=$c 'NR>1 && $2==c' walk.tsv | sort | md5sum | cut -c1-32); b=$(awk -F'\t' -v c=$c 'NR>1 && $2==c' $N/walk-news.tsv | sort | md5sum | cut -c1-32)
-    echo "walk rows of $c: $([ $a = $b ] && echo equal || echo DIFFER) to the look's ($(awk -F'\t' -v c=$c 'NR>1 && $2==c' walk.tsv | wc -l) / $(awk -F'\t' -v c=$c 'NR>1 && $2==c' $N/walk-news.tsv | wc -l))"
+    a=$(awk -F'\t' -v c=$c 'BEGIN{OFS="\t"} NR>1 && $2==c{$17=""; print}' walk.tsv | sort | md5sum | cut -c1-32); b=$(awk -F'\t' -v c=$c 'BEGIN{OFS="\t"} NR>1 && $2==c{$17=""; print}' $N/walk-news.tsv | sort | md5sum | cut -c1-32)
+    echo "walk rows of $c but the age of the book: $([ $a = $b ] && echo equal || echo DIFFER) to the look's ($(awk -F'\t' -v c=$c 'NR>1 && $2==c' walk.tsv | wc -l) / $(awk -F'\t' -v c=$c 'NR>1 && $2==c' $N/walk-news.tsv | wc -l))"
   done
   du -sh $S
 else
