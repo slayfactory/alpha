@@ -316,11 +316,12 @@ fn exit_rows(out: &std::path::Path, ranges: &[Range]) -> Result<()> {
     let mut said = String::new();
     let at4: Vec<&(i64, &Range, Read)> = reads.iter().filter(|x| x.0 == 4).collect();
     for (_, r, x) in at4 {
-        let col = |k: usize| x
-            .all
-            .iter()
-            .filter_map(|m| m.get(k).copied())
-            .collect::<Vec<M>>();
+        let col = |k: usize| {
+            x.all
+                .iter()
+                .filter_map(|m| m.get(k).copied())
+                .collect::<Vec<M>>()
+        };
         let best = pick(&x.own[0], &col(0));
         let long = pick(&x.own[1], &col(1));
         let short = pick(&x.own[2], &col(2));
