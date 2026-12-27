@@ -223,14 +223,14 @@ fn risk_list() -> Vec<Row> {
 }
 
 /// A take's price, its share of the lot and the prints that may fill it.
-type Part = (f64, f64, Vec<(i64, f64)>);
+pub(super) type Part = (f64, f64, Vec<(i64, f64)>);
 
 /// One lot as a row takes it.
-struct Prep {
-    lot: Lot,
-    size: f64,
+pub(super) struct Prep {
+    pub(super) lot: Lot,
+    pub(super) size: f64,
     /// the take's price, its share of the lot and the prints that may fill it
-    take: Option<Part>,
+    pub(super) take: Option<Part>,
 }
 
 fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
@@ -302,7 +302,7 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
 }
 
 /// The deposit dealt over the row's lots, every size times `k`.
-fn dealt<'a>(prep: &'a [Prep], k: f64) -> Vec<Trade<'a>> {
+pub(super) fn dealt<'a>(prep: &'a [Prep], k: f64) -> Vec<Trade<'a>> {
     let all = prep
         .iter()
         .map(|p| {

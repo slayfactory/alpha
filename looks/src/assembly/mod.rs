@@ -3,6 +3,7 @@
 //! the prints around each lot.
 //! Owner: «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
+mod forward;
 mod gaps;
 mod read;
 mod rows;
@@ -37,6 +38,9 @@ pub struct Args {
     /// only the rows whose names start so, beside live: at 4 and 8 ms, no touch cell loaded
     #[arg(long)]
     pub only: Option<String>,
+    /// H-619 (`kb/task/TK-1125/forward.md`): choose the levers on one range, read on the other
+    #[arg(long)]
+    pub forward: bool,
 }
 
 /// One range of the study.
@@ -86,6 +90,9 @@ pub fn run(a: &Args) -> Result<()> {
     for (i, s) in spans.iter().enumerate() {
         let carry = i.checked_sub(1).and_then(|k| spans.get(k));
         read.push(read::range(a, s, carry)?);
+    }
+    if a.forward {
+        return forward::write(a, &read);
     }
     rows::write(a, &read)
 }

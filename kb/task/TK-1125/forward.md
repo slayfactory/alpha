@@ -27,6 +27,8 @@ Owner (an order): «ну кстати чтобы это не было подго
 | part taken early, long | a limit standing from the fill + 2 flights: 1.5 / 2 / 2.5 / 3 %, 1 / 1.5 / 2 / 3 R, the stick's largest 1 s move x 1 / 1/2 / 1/3, each for 1/3, 1/2, 2/3 or all of the lot, the rest keeps its stop; the saw's edge (all / half way, `ms-saw.md`, all lots) |
 | part taken early, short | the same list for short lots |
 
+**Added before any number (the reader being written).** As in `assembly.md`, the line's lots stay whole: the order life, the size by the book and the parts apply to the list's own lots only. The near limit, the stop's sale and Ke apply to both. The reader must first give A3, AM on A4 and S2 of `assembly.md` on both ranges (its gate).
+
 **Dropping conditions.** Drops: none new. The order life (L) removes lots (the risk set's own lever, H-601 / H-619 "ours"); the page prints how many with and without. The book size labels nothing and removes nothing but lots of size 0.
 
 **Not computable from the stored lots** (their stored score on F is printed beside the path, linear rescale to live's fall): every near-limit / bounce cell but the 0.05 % one (the engine's lots of the other cells are deleted: the second limit 0.15 % short among them); the limit where the spread is wide; half of the stop on a jumping print; sizes by marks other than the book; parts whose rest goes to break-even or waits for the MACD histogram (Z1 / W / Z2), thirds plans, walked-book readings. A variant of that kind with a stored score above the step's best gain is named as "the next best taken".
