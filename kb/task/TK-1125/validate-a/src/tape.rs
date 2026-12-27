@@ -72,6 +72,25 @@ pub fn read(root: &str, coin: &str, date: &str, day0: i64, qty: bool) -> Option<
     Some(Day { tk, q, step })
 }
 
+/// The coarsest 1-2-5 step that holds 85 % of the day's prints: single prints off the grid do not make it finer.
+pub fn grid(d: &Day) -> i64 {
+    let mut best = d.step;
+    let mut dec = 1i64;
+    while dec <= 100_000_000_000 {
+        for k in [1, 2, 5] {
+            let g = dec * k;
+            // Every n-th print, 20 000 of them at least: the share asked for is far from the border on all but a few days.
+            let some = d.tk.iter().step_by((d.tk.len() / 20_000).max(1));
+            let n = some.clone().count();
+            if g > best && some.filter(|x| x.px % g != 0).count() * 100 <= n * 15 {
+                best = g;
+            }
+        }
+        dec *= 10;
+    }
+    best
+}
+
 /// Days since 1970 -> `YYYY-MM-DD`.
 pub fn date(d: i64) -> String {
     let z = d + 719_468;

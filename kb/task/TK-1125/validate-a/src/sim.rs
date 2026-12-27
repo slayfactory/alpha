@@ -13,8 +13,10 @@ pub struct Blow {
 pub struct Rule {
     /// The limit 0.05 % short of the extreme (version 4), else at the extreme (version 1).
     pub near: bool,
-    /// Life of 1 s from the blow (version 4), else until the MACD 6/52/21 breaks (version 1).
+    /// The order stands no longer than 1 s (version 4); in any case until the MACD 6/52/21 breaks.
     pub clock: bool,
+    /// Where the 0.25-s bars start inside the quarter second, ms (the four grids: 125, 187, 0, 62).
+    pub mo: i64,
     /// Mode P: a print beyond our price just before the arrival refuses the send. Mode Q: it rests.
     pub refuse: bool,
     /// Half taken at 2.5 %.
@@ -99,13 +101,13 @@ fn back(s: i64, px: i64, ext: i64) -> bool {
 
 /// Close of the first 0.25-s bar weaker than the one before it, after the histogram has crossed zero to our side.
 /// Bars that close before `from` cannot arm.
-pub fn colour(tk: &[Tk], from: i64, s: i64, (f, l, g): (f64, f64, f64)) -> Option<i64> {
+pub fn colour(tk: &[Tk], from: i64, s: i64, mo: i64, (f, l, g): (f64, f64, f64)) -> Option<i64> {
     let (af, al, ag) = (2.0 / (f + 1.0), 2.0 / (l + 1.0), 2.0 / (g + 1.0));
     let mut i = tk.partition_point(|x| x.t < from - 1_200_000);
     if i >= tk.len() {
         return None;
     }
-    let mut b = tk[i].t / 250 * 250 + 250;
+    let mut b = (tk[i].t - mo) / 250 * 250 + 250 + mo;
     let (mut ef, mut el, mut sg) = (0.0, 0.0, 0.0);
     let (mut h0, mut first, mut armed) = (0.0f64, true, false);
     let end = tk[tk.len() - 1].t;
@@ -140,13 +142,15 @@ pub fn colour(tk: &[Tk], from: i64, s: i64, (f, l, g): (f64, f64, f64)) -> Optio
 /// The resting order of one blow, or none.
 pub fn order(tk: &[Tk], b: &Blow, r: &Rule, step: i64, ev: &mut Vec<Ev>) -> Option<Order> {
     let s = b.s;
-    let end = if r.clock {
-        b.t0 + 1000
-    } else {
-        colour(tk, b.t0, s, (6.0, 52.0, 21.0)).unwrap_or(i64::MAX / 2)
-    };
+    let end = colour(tk, b.t0, s, r.mo, (6.0, 52.0, 21.0)).unwrap_or(i64::MAX / 2);
     let mut i = b.i0;
+    // The running extreme starts with the second of the blow itself, not with the print that opened it.
     let mut ext = tk[i].px;
+    for k in tk[..i].iter().rev().take_while(|k| k.t > b.t0 - 1000) {
+        if s * k.px > s * ext {
+            ext = k.px;
+        }
+    }
     let mut o = Order { off: end + r.fl, ..Order::default() };
     loop {
         if i >= tk.len() || tk[i].t > end {
@@ -171,7 +175,8 @@ pub fn order(tk: &[Tk], b: &Blow, r: &Rule, step: i64, ev: &mut Vec<Ev>) -> Opti
             o.ext = ext;
             o.px = ext - s * short;
             let p = o.px as f64;
-            o.dist = ((ext - b.refpx).abs() as f64 / 4.0).clamp(p * 0.003, p * 0.05);
+            // A quarter of the blow counted in % of the price it started from, put on our own price.
+            o.dist = p * ((ext - b.refpx).abs() as f64 / b.refpx as f64 / 4.0).clamp(0.003, 0.05);
             o.send = send;
             o.last = tk[i - 1].px;
             if o.first_send == 0 {
@@ -181,11 +186,15 @@ pub fn order(tk: &[Tk], b: &Blow, r: &Rule, step: i64, ev: &mut Vec<Ev>) -> Opti
             ev.push((send, b'D', o.dist as i64));
             let arr = send + r.fl;
             let mut e = i;
-            while e < tk.len() && tk[e].t < arr {
+            // The arrival's own ms is over before the order stands: it refuses, it does not fill.
+            while e < tk.len() && tk[e].t <= arr {
                 e += 1;
             }
             o.at = e;
             if !r.refuse || s * tk[e - 1].px <= s * o.px {
+                if r.clock {
+                    o.off = o.off.min(arr + 1001);
+                }
                 return Some(o);
             }
             o.refused += 1;
@@ -243,10 +252,11 @@ pub fn walk(
     let beyond = |k: &Tk| s as f64 * (k.px as f64 - stop) >= 0.0;
     // Our own side's taker on the way out: a buyer for a short.
     let own = |k: &Tk| k.sold == (s < 0);
-    let bar = colour(tk, tf + r.fl, s, (12.0, 104.0, 42.0));
-    let a = at(tf + r.fl);
+    let bar = colour(tk, tf + r.fl, s, r.mo, (12.0, 104.0, 42.0));
+    // Awake at once: the ms of the fill counts, but nothing is sent before the news of the fill.
+    let a = at(tf);
     let lim_t = bar.unwrap_or(i64::MAX);
-    let hit = tk[a..].iter().take_while(|k| k.t < lim_t).find(|k| beyond(k)).map(|k| k.t);
+    let hit = tk[a..].iter().take_while(|k| k.t < lim_t).find(|k| beyond(k)).map(|k| k.t.max(tf + r.fl));
     let last = tk.len() - 1;
     let market = |t: i64| (at(t)..tk.len()).find(|&k| own(&tk[k]));
     // The take: half, 2.5 % away rounded further to a whole step, standing from the fill + 2 flights.
@@ -344,7 +354,7 @@ pub fn walk(
     l
 }
 
-/// 5 $ at the stop, 500 $ at most, not over the $ that traded.
+/// 5 $ at the stop with both fees in it, 500 $ at most.
 pub fn size(px: i64, dist: f64) -> f64 {
-    (5.0 / (dist / px as f64)).min(500.0)
+    (5.0 / (dist / px as f64 + MAKER + TAKER)).min(500.0)
 }

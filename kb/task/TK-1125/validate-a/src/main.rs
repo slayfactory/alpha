@@ -1,18 +1,21 @@
 //! TK-1125, validation A: a second engine of the stick strategy, written from the rules alone.
 //! `second run <store> <out dir> <range> [threads]` | `second cut <store> <out dir> <range> [threads]`.
+//! The blows are kept in `<out dir>/blows-<range>.tsv`; when the file stands, only their coin-days are read again.
+mod cmp;
 mod sim;
 mod tape;
 
 use sim::{blows, fill, order, size, walk, Blow, Ev, Lot, Order, Rule};
 use std::fmt::Write as _;
+use std::io::Write as _;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::Mutex;
-use tape::{date, day_no, read, Tk, DAY};
+use tape::{date, day_no, grid, read, Tk, DAY};
 
 /// The four rows and the flight.
 const FL: i64 = 4;
-const V4: Rule = Rule { near: true, clock: true, refuse: true, take: true, lim: true, fl: FL };
-const V1: Rule = Rule { near: false, clock: false, refuse: true, take: false, lim: false, fl: FL };
+const V4: Rule = Rule { near: true, clock: true, refuse: true, take: true, lim: true, fl: FL, mo: 0 };
+const V1: Rule = Rule { near: false, clock: false, refuse: true, take: false, lim: false, fl: FL, mo: 0 };
 
 #[derive(Clone, Copy, PartialEq)]
 enum Class {
@@ -39,12 +42,13 @@ fn load(root: &str, coin: &str, day: i64, lo: i64, hi: i64) -> Option<Ctx> {
     let rd = |d: i64| if d < lo || d > hi { None } else { read(root, coin, &date(d), d * DAY, true) };
     let cur = rd(day)?;
     let mut c = Ctx {
-        coin: coin.into(), day, tk: vec![], q: vec![], d0: 0, d1: 0, step: cur.step, fine: false, own_step: true,
+        coin: coin.into(), day, tk: vec![], q: vec![], d0: 0, d1: 0, step: grid(&cur), fine: false, own_step: true,
     };
     let fine = |step: i64, px: i64| step * 10_000 < px;
-    c.fine = fine(cur.step, cur.tk[0].px);
+    c.fine = fine(c.step, cur.tk[0].px);
     if let Some(p) = rd(day - 1).filter(|p| !p.tk.is_empty()) {
-        c.fine = fine(p.step, p.tk[p.tk.len() - 1].px);
+        c.step = grid(&p);
+        c.fine = fine(c.step, p.tk[p.tk.len() - 1].px);
         c.own_step = false;
         c.tk = p.tk;
         c.q = p.q;
@@ -89,9 +93,11 @@ struct Row {
     b: Blow,
     o: Option<Order>,
     l: Option<Lot>,
+    step: i64,
 }
 
-const RULES: [(&str, Rule); 4] = [
+const RULES: [(&str, Rule); 5] = [
+    ("v4w", Rule { near: true, ..V1 }),
     ("v4p", V4),
     ("v4q", Rule { refuse: false, ..V4 }),
     ("v1p", V1),
@@ -108,11 +114,103 @@ fn trade(c: &Ctx, b: &Blow, r: &Rule, take: bool, ev: &mut Vec<Ev>) -> (Option<O
     (Some(o), Some(l))
 }
 
+/// Minutes of tape kept around a blow by `extract`: 5 before (the averages of the MACD), 4 after (the way out).
+const AROUND: (i64, i64) = (300_000, 240_000);
+
+/// The step of the day before and whether it is under 0.01 % of its last price, for each day of a coin that has a blow.
+fn steps(root: &str, coin: &str, lo: i64, days: &Blows, w: &mut Vec<u8>) {
+    for (d, _, _) in days {
+        let y = if *d > lo { read(root, coin, &date(d - 1), (d - 1) * DAY, false) } else { None };
+        let first = y.is_none();
+        let y = y.unwrap_or_else(|| read(root, coin, &date(*d), d * DAY, false).unwrap());
+        let p = if first { y.tk[0].px } else { y.tk[y.tk.len() - 1].px };
+        let g = grid(&y);
+        writeln!(w, "{coin}\t{d}\t{g}\t{}\t{}", u8::from(g * 10_000 < p), u8::from(first)).unwrap();
+    }
+}
+
+fn kept_steps(path: &str) -> std::collections::HashMap<(String, i64), (i64, bool)> {
+    let s = std::fs::read_to_string(path).unwrap();
+    s.lines()
+        .map(|l| {
+            let f: Vec<&str> = l.split('\t').collect();
+            ((f[0].into(), f[1].parse().unwrap()), (f[2].parse().unwrap(), f[3] == "1"))
+        })
+        .collect()
+}
+
+/// Everything a blow needs, cut out once: later passes read these and not the days.
+fn extract(root: &str, coin: &str, lo: i64, hi: i64, days: Blows, w: &mut Vec<u8>) {
+    for (d, v, _) in days {
+        let c = load(root, coin, d, lo, hi).unwrap();
+        for mut b in v {
+            seat(&c, &mut b);
+            let a = c.tk.partition_point(|k| k.t < b.t0 - AROUND.0);
+            let z = c.tk.partition_point(|k| k.t < b.t0 + AROUND.1);
+            w.push(coin.len() as u8);
+            w.extend(coin.as_bytes());
+            let calm = i64::from(b.s < 0 && still(&c.tk, b.t0).is_some_and(|r| r <= 0.10));
+            for x in [d, class_of(&c, &b) as i64, c.step, b.s, b.t0, b.refpx, (b.i0 - a) as i64, (z - a) as i64, calm] {
+                w.extend(x.to_le_bytes());
+            }
+            for k in a..z {
+                w.extend(c.tk[k].px.to_le_bytes());
+                w.extend(((c.tk[k].t - b.t0) as i32).to_le_bytes());
+                w.push(u8::from(c.tk[k].sold));
+                w.extend(c.q[k].to_le_bytes());
+            }
+        }
+    }
+}
+
+/// The kept slices of a range -> rows of every rule.
+fn from_slices(path: &str, mo: i64) -> Vec<Row> {
+    let steps = kept_steps(&path.replace("slices-", "steps-").replace(".zst", ".tsv"));
+    let f = std::fs::File::open(path).unwrap();
+    let mut r = std::io::BufReader::with_capacity(1 << 20, zstd::stream::read::Decoder::new(f).unwrap());
+    let mut out = Vec::new();
+    let mut one = [0u8; 1];
+    while std::io::Read::read(&mut r, &mut one).unwrap() == 1 {
+        let mut take = |n: usize| {
+            let mut v = vec![0u8; n];
+            std::io::Read::read_exact(&mut r, &mut v).unwrap();
+            v
+        };
+        let coin = String::from_utf8(take(one[0] as usize)).unwrap();
+        let h: Vec<i64> = take(72).chunks(8).map(|x| i64::from_le_bytes(x.try_into().unwrap())).collect();
+        let body = take(h[7] as usize * 21);
+        let (step, fine) = steps[&(coin.clone(), h[0])];
+        let class = if fine {
+            Class::Fine
+        } else if h[8] == 1 {
+            Class::Still
+        } else {
+            Class::Out
+        };
+        let (mut tk, mut q) = (Vec::with_capacity(h[7] as usize), Vec::with_capacity(h[7] as usize));
+        for x in body.chunks(21) {
+            tk.push(Tk {
+                px: i64::from_le_bytes(x[..8].try_into().unwrap()),
+                t: h[4] + i64::from(i32::from_le_bytes(x[8..12].try_into().unwrap())),
+                sold: x[12] == 1,
+            });
+            q.push(f64::from_le_bytes(x[13..21].try_into().unwrap()));
+        }
+        let b = Blow { s: h[3], t0: h[4], i0: h[6] as usize, refpx: h[5] };
+        let c = Ctx { coin, day: h[0], tk, q, d0: 0, d1: 0, step, fine: class == Class::Fine, own_step: false };
+        for (var, r) in RULES {
+            let (o, l) = trade(&c, &b, &Rule { mo, ..r }, class == Class::Fine, &mut vec![]);
+            out.push(Row { var, coin: c.coin.clone(), day: c.day, class, b, o, l, step: c.step });
+        }
+    }
+    out
+}
+
 /// The placebos of one version-4 blow: the side turned over at the fill, and orders at random moments.
 fn placebo(c: &Ctx, b: &Blow, o: &Order, l: Option<&Lot>, class: Class, rnd: &mut u64, out: &mut Vec<Row>) {
     let r = Rule { take: class == Class::Fine, ..V4 };
     let mut push = |var, l: Lot| {
-        out.push(Row { var, coin: c.coin.clone(), day: c.day, class, b: *b, o: Some(o.clone()), l: Some(l) });
+        out.push(Row { var, coin: c.coin.clone(), day: c.day, class, b: *b, o: Some(o.clone()), l: Some(l), step: c.step });
     };
     if let Some(l) = l {
         let mut x = walk(&c.tk, &c.q, c.step, -b.s, l.fill, o.px, o.dist, l.n, &r, sim::MAKER, &mut vec![]);
@@ -151,6 +249,15 @@ fn placebo(c: &Ctx, b: &Blow, o: &Order, l: Option<&Lot>, class: Class, rnd: &mu
     }
 }
 
+/// The print that opened the blow, on the tape of its own day.
+fn seat(c: &Ctx, b: &mut Blow) {
+    b.i0 = c.tk.partition_point(|k| k.t < b.t0);
+    while (b.s > 0 && c.tk[b.i0].px * 20 < b.refpx * 21) || (b.s < 0 && c.tk[b.i0].px * 20 > b.refpx * 19) {
+        b.i0 += 1;
+    }
+    assert_eq!(c.tk[b.i0].t, b.t0);
+}
+
 fn class_of(c: &Ctx, b: &Blow) -> Class {
     if c.fine {
         Class::Fine
@@ -161,8 +268,41 @@ fn class_of(c: &Ctx, b: &Blow) -> Class {
     }
 }
 
+/// A day of a coin: its number, its blows, and when the open minute of each side had begun before it.
+type Blows = Vec<(i64, Vec<Blow>, [i64; 2])>;
+type Kept = std::collections::HashMap<String, Blows>;
+
+fn keep_blows(path: &str, all: &Kept) {
+    let mut w = String::new();
+    let mut names: Vec<_> = all.keys().collect();
+    names.sort();
+    for c in names {
+        for (d, v, was) in &all[c] {
+            for b in v {
+                let _ = writeln!(w, "{c}\t{d}\t{}\t{}\t{}\t{}\t{}", b.s, b.t0, b.refpx, was[0], was[1]);
+            }
+        }
+    }
+    std::fs::write(path, w).unwrap();
+}
+
+fn kept_blows(path: &str) -> Option<Kept> {
+    let mut all = Kept::new();
+    for l in std::fs::read_to_string(path).ok()?.lines() {
+        let f: Vec<&str> = l.split('\t').collect();
+        let n: Vec<i64> = f[1..].iter().map(|x| x.parse().unwrap()).collect();
+        let b = Blow { s: n[1], t0: n[2], i0: 0, refpx: n[3] };
+        let days = all.entry(f[0].into()).or_default();
+        match days.last_mut() {
+            Some(x) if x.0 == n[0] => x.1.push(b),
+            _ => days.push((n[0], vec![b], [n[4], n[5]])),
+        }
+    }
+    Some(all)
+}
+
 /// Blows of a coin over the range, day by day, with prices only.
-fn scan(root: &str, coin: &str, lo: i64, hi: i64) -> (Vec<(i64, Vec<Blow>, [i64; 2])>, u64) {
+fn scan(root: &str, coin: &str, lo: i64, hi: i64) -> (Blows, u64) {
     let (mut carry, mut out, mut last, mut prints): (Vec<Tk>, _, _, _) = (vec![], vec![], [i64::MIN / 2; 2], 0u64);
     for d in lo..=hi {
         let Some(day) = read(root, coin, &date(d), d * DAY, false) else {
@@ -174,10 +314,7 @@ fn scan(root: &str, coin: &str, lo: i64, hi: i64) -> (Vec<(i64, Vec<Blow>, [i64;
         let mut tk = std::mem::take(&mut carry);
         tk.extend(day.tk);
         let was = last;
-        let mut v = blows(&tk, from, &mut last);
-        for b in &mut v {
-            b.i0 -= from;
-        }
+        let v = blows(&tk, from, &mut last);
         if !v.is_empty() {
             out.push((d, v, was));
         }
@@ -189,36 +326,36 @@ fn scan(root: &str, coin: &str, lo: i64, hi: i64) -> (Vec<(i64, Vec<Blow>, [i64;
     (out, prints)
 }
 
-fn coin_run(root: &str, coin: &str, lo: i64, hi: i64) -> (Vec<Row>, u64) {
-    let (days, prints) = scan(root, coin, lo, hi);
+fn coin_run(root: &str, coin: &str, lo: i64, hi: i64, days: Blows, mo: i64) -> Vec<Row> {
     let mut out = Vec::new();
     for (d, v, _) in days {
         let c = load(root, coin, d, lo, hi).unwrap();
         let mut rnd = coin.bytes().fold(d as u64 + 1, |a, x| a.wrapping_mul(1_000_003) ^ u64::from(x)) | 1;
         for mut b in v {
-            b.i0 += c.d0;
+            seat(&c, &mut b);
             let class = class_of(&c, &b);
             for (var, r) in RULES {
+                let r = Rule { mo, ..r };
                 let (o, l) = trade(&c, &b, &r, class == Class::Fine, &mut vec![]);
                 if var == "v4p" && class != Class::Out {
                     if let Some(o) = &o {
                         placebo(&c, &b, o, l.as_ref(), class, &mut rnd, &mut out);
                     }
                 }
-                out.push(Row { var, coin: coin.into(), day: d, class, b, o, l });
+                out.push(Row { var, coin: coin.into(), day: d, class, b, o, l, step: c.step });
             }
         }
     }
-    (out, prints)
+    out
 }
 
 /// The look-ahead test: every decision of a blow, against the same rules on a tape that ends (or turns to noise) there.
-fn coin_cut(root: &str, coin: &str, lo: i64, hi: i64) -> [u64; 6] {
+fn coin_cut(root: &str, coin: &str, lo: i64, hi: i64, days: Blows) -> [u64; 6] {
     let mut n = [0u64; 6]; // blows, decisions, cut runs, differ, noise runs, differ
-    for (d, v, was) in scan(root, coin, lo, hi).0 {
+    for (d, v, was) in days {
         let c = load(root, coin, d, lo, hi).unwrap();
         for (x, mut b) in v.into_iter().enumerate() {
-            b.i0 += c.d0;
+            seat(&c, &mut b);
             let class = class_of(&c, &b);
             if class == Class::Out {
                 continue;
@@ -237,7 +374,11 @@ fn coin_cut(root: &str, coin: &str, lo: i64, hi: i64) -> [u64; 6] {
                             coin: String::new(), day: d, tk: c.tk[..k].to_vec(), q: c.q[..k].to_vec(), d0: c.d0, d1: k,
                             step: c.step, fine: c.fine, own_step: c.own_step,
                         };
-                        if noise {
+                        if !noise {
+                            // The clock goes on without prints: a bar closes by itself.
+                            z.tk.push(Tk { t: t + 1, ..c.tk[k - 1] });
+                            z.q.push(0.0);
+                        } else {
                             let (mut g, mut px) = (t as u64 | 1, c.tk[k - 1].px);
                             for m in 1..20_000i64 {
                                 g ^= g << 13;
@@ -279,7 +420,7 @@ fn px(x: i64) -> f64 {
     x as f64 / 1e8
 }
 
-fn line(w: &mut String, r: &Row) {
+fn line(w: &mut String, r: &Row, dealt: bool) {
     let cl = ["fine", "still", "out"][r.class as usize];
     let _ = write!(
         w, "{}\t{}\t{}\t{cl}\t{}\t{}\t{}", r.var, r.coin, date(r.day), if r.b.s > 0 { "short" } else { "long" }, r.b.t0, px(r.b.refpx)
@@ -289,18 +430,19 @@ fn line(w: &mut String, r: &Row) {
     let l = r.l.clone().unwrap_or_default();
     let k = if r.l.is_some() { l.kind } else { '-' };
     let _ = writeln!(
-        w, "\t{}\t{:.4}\t{:.4}\t{:.4}\t{:.10}\t{}\t{k}\t{}\t{:.10}\t{}\t{:.4}\t{:.6}",
-        l.fill, l.plan, l.cap, l.n, l.stop, l.trig, l.out, l.out_px, l.take_t, l.take_part, l.pnl
+        w, "\t{}\t{:.4}\t{:.4}\t{:.4}\t{:.10}\t{}\t{k}\t{}\t{:.10}\t{}\t{:.4}\t{:.6}\t{}\t{}",
+        l.fill, l.plan, l.cap, l.n, l.stop, l.trig, l.out, l.out_px, l.take_t, l.take_part, l.pnl, px(r.step), u8::from(dealt)
     );
 }
 
-/// One deposit of 500 $: lots in the order of their fills, taken if they fit. -> $, fall, lots, won, plus / minus.
-fn deposit(rows: &[&Row]) -> (f64, f64, usize, f64, f64) {
-    let mut v: Vec<&Lot> = rows.iter().filter_map(|r| r.l.as_ref()).collect();
-    v.sort_by_key(|l| l.fill);
+/// Which lots one deposit of 500 $ takes: in the order of their fills, those that fit; a take frees its part at once.
+fn deal(v: &[&Lot]) -> Vec<bool> {
     let mut open: Vec<(i64, f64)> = vec![];
-    let mut got: Vec<(i64, f64)> = vec![];
-    for l in v {
+    let mut out = vec![false; v.len()];
+    let mut at: Vec<usize> = (0..v.len()).collect();
+    at.sort_by_key(|&i| v[i].fill);
+    for i in at {
+        let l = v[i];
         open.retain(|x| x.0 > l.fill);
         if l.n <= 0.0 || open.iter().map(|x| x.1).sum::<f64>() + l.n > 500.0 + 1e-6 {
             continue;
@@ -309,8 +451,15 @@ fn deposit(rows: &[&Row]) -> (f64, f64, usize, f64, f64) {
             open.push((l.take_t, l.n * l.take_part));
         }
         open.push((l.out, l.n * (1.0 - l.take_part)));
-        got.push((l.out, l.pnl));
+        out[i] = true;
     }
+    out
+}
+
+/// One deposit -> $, fall, lots, won, plus / minus.
+fn deposit(rows: &[&Row]) -> (f64, f64, usize, f64, f64) {
+    let v: Vec<&Lot> = rows.iter().filter_map(|r| r.l.as_ref()).collect();
+    let mut got: Vec<(i64, f64)> = v.iter().zip(deal(&v)).filter(|x| x.1).map(|x| (x.0.out, x.0.pnl)).collect();
     got.sort_by_key(|x| x.0);
     let (mut c, mut top, mut fall) = (0.0f64, 0.0f64, 0.0f64);
     let (mut pl, mut mi, mut np) = (0.0, 0.0, 0usize);
@@ -331,6 +480,20 @@ fn deposit(rows: &[&Row]) -> (f64, f64, usize, f64, f64) {
 
 fn main() {
     let a: Vec<String> = std::env::args().collect();
+    match a[1].as_str() {
+        "cmp" => return cmp::main(&a[2..]),
+        "site" => return cmp::site(&a[2..]),
+        "tape" => {
+            // second tape <store> <coin> <from ms> <to ms>: the prints themselves, one line a print.
+            let (t0, t1) = (a[4].parse::<i64>().unwrap(), a[5].parse::<i64>().unwrap());
+            let d = read(&a[2], &a[3], &date(t0 / DAY), t0 / DAY * DAY, true).unwrap();
+            for (k, q) in d.tk.iter().zip(&d.q).filter(|x| x.0.t >= t0 && x.0.t <= t1) {
+                println!("{} {} {} {:.1}$", k.t % 1_000_000, px(k.px), if k.sold { "sell" } else { "buy" }, px(k.px) * q);
+            }
+            return;
+        }
+        _ => {}
+    }
     let (cmd, root, dir, range) = (&a[1], a[2].clone(), &a[3], &a[4]);
     let th: usize = a.get(5).map_or(3, |x| x.parse().unwrap());
     let (lo, hi) = match range.as_str() {
@@ -341,40 +504,90 @@ fn main() {
     let mut coins: Vec<String> = std::fs::read_dir(&root).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
     coins.retain(|c| c != "LYNUSDT" && std::path::Path::new(&format!("{root}/{c}")).is_dir());
     coins.sort();
+    let mo: i64 = std::env::var("MO").map_or(0, |x| x.parse().unwrap());
     let t = std::time::Instant::now();
     let next = AtomicUsize::new(0);
+    let sl = format!("{dir}/slices-{range}.zst");
+    if cmd == "again" {
+        return report(from_slices(&sl, mo), dir, range, mo, lo);
+    }
+    let sink: Box<dyn std::io::Write + Send> =
+        if cmd == "extract" { Box::new(std::fs::File::create(&sl).unwrap()) } else { Box::new(std::io::sink()) };
+    let table = Mutex::new(Vec::<u8>::new());
+    let slices = Mutex::new(zstd::stream::write::Encoder::new(sink, 1).unwrap());
     let all = Mutex::new((Vec::<Row>::new(), 0u64, [0u64; 6]));
+    let path = format!("{dir}/blows-{range}.tsv");
+    std::fs::create_dir_all(dir).unwrap();
+    let old = kept_blows(&path);
+    let found = Mutex::new(Kept::new());
     std::thread::scope(|s| {
         for _ in 0..th {
             s.spawn(|| loop {
                 let Some(c) = coins.get(next.fetch_add(1, Relaxed)) else { break };
-                if cmd == "cut" {
-                    let n = coin_cut(&root, c, lo, hi);
+                let days = if let Some(k) = &old {
+                    k.get(c).cloned().unwrap_or_default()
+                } else {
+                    let (d, p) = scan(&root, c, lo, hi);
+                    all.lock().unwrap().1 += p;
+                    found.lock().unwrap().insert(c.clone(), d.clone());
+                    d
+                };
+                if cmd == "steps" {
+                    let mut w = Vec::new();
+                    steps(&root, c, lo, &days, &mut w);
+                    table.lock().unwrap().extend(w);
+                } else if cmd == "extract" {
+                    let mut w = Vec::new();
+                    extract(&root, c, lo, hi, days, &mut w);
+                    slices.lock().unwrap().write_all(&w).unwrap();
+                } else if cmd == "cut" {
+                    let n = coin_cut(&root, c, lo, hi, days);
                     let mut g = all.lock().unwrap();
                     (0..6).for_each(|i| g.2[i] += n[i]);
                 } else {
-                    let (r, p) = coin_run(&root, c, lo, hi);
-                    let mut g = all.lock().unwrap();
-                    g.0.extend(r);
-                    g.1 += p;
+                    let r = coin_run(&root, c, lo, hi, days, mo);
+                    all.lock().unwrap().0.extend(r);
                 }
             });
         }
     });
-    let (mut rows, prints, cut) = all.into_inner().unwrap();
+    let (rows, prints, cut) = all.into_inner().unwrap();
+    if old.is_none() {
+        keep_blows(&path, &found.into_inner().unwrap());
+    }
     if cmd == "cut" {
         println!("{range}: blows {}, decisions {}, cut runs {}, differ {}, noise runs {}, differ {}", cut[0], cut[1], cut[2], cut[3], cut[4], cut[5]);
         return;
     }
-    rows.sort_by(|x, y| (x.b.t0, &x.coin, x.var).cmp(&(y.b.t0, &y.coin, y.var)));
-    let mut w = String::from("var\tcoin\tday\tclass\tside\tt0\tref\text\tfirst_send\tsend\trefused\tord\tdist\tfill\tplan\tcap\tn\tstop\ttrig\tkind\tout\tout_px\ttake_t\ttake_part\tpnl\n");
-    rows.iter().for_each(|r| line(&mut w, r));
-    std::fs::create_dir_all(dir).unwrap();
-    std::fs::write(format!("{dir}/lots-{range}.tsv"), w).unwrap();
+    slices.into_inner().unwrap().finish().unwrap();
+    if cmd == "steps" {
+        std::fs::write(format!("{dir}/steps-{range}.tsv"), table.into_inner().unwrap()).unwrap();
+    }
+    if cmd == "extract" || cmd == "steps" {
+        return;
+    }
     println!("{range}: {} coins, {prints} prints, {:.0} s", coins.len(), t.elapsed().as_secs_f64());
+    report(rows, dir, range, mo, lo);
+}
+
+fn report(mut rows: Vec<Row>, dir: &str, range: &str, mo: i64, lo: i64) {
+    rows.sort_by(|x, y| (x.b.t0, &x.coin, x.var).cmp(&(y.b.t0, &y.coin, y.var)));
+    let mut w = String::from("var\tcoin\tday\tclass\tside\tt0\tref\text\tfirst_send\tsend\trefused\tord\tdist\tfill\tplan\tcap\tn\tstop\ttrig\tkind\tout\tout_px\ttake_t\ttake_part\tpnl\tstep\tdeal\n");
+    // The deposit of each row name over the list and the still line.
+    let mut dealt = vec![false; rows.len()];
     let mut names: Vec<&str> = rows.iter().map(|r| r.var).collect();
     names.sort_unstable();
     names.dedup();
+    for v in &names {
+        let at: Vec<usize> =
+            (0..rows.len()).filter(|&i| rows[i].var == *v && rows[i].class != Class::Out && rows[i].l.is_some()).collect();
+        let l: Vec<&Lot> = at.iter().map(|&i| rows[i].l.as_ref().unwrap()).collect();
+        for (i, d) in at.iter().zip(deal(&l)) {
+            dealt[*i] = d;
+        }
+    }
+    rows.iter().zip(&dealt).for_each(|(r, d)| line(&mut w, r, *d));
+    std::fs::write(format!("{dir}/lots-{range}-{mo}.tsv"), w).unwrap();
     println!("var\tset\t$\tfall\tlots\twon\tplus/minus");
     for v in names {
         for (set, f) in [("list", 0), ("list+still", 1), ("every", 2)] {
