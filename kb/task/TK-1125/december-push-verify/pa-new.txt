@@ -1,0 +1,46 @@
+lots 12445 ; theirs 12445 ; matched 12445, missing 0; largest gap of a mark A100 0.00005 A20 0.00005 A300 0.00005 A100@-10 0.00005 A100@0 0.00005; print / no print differ 0; largest gap of $ 0.0005
+== fine: sooner 629.00 lots R 0.619 $ 1947.1 minuses -1241.4; late 499.00 R 0.079 $ 198.0 minuses -1405.7
+fine fill-4 A100 late: borders 0.551 0.786; high less low -0.268 [-0.71 .. +0.14] | low / mid / high / none lots 154.75 165.75 171.25 7.25 | R +0.280 -0.032 +0.012 -0.056 | minuses -472 -461 -458 -14
+   pluses median share 0.693;   minuses median share 0.673;
+fine fill-4 A100 sooner: borders 0.551 0.786; high less low -0.533 [-2.23 .. +1.16] | low / mid / high / none lots 4.00 26.00 599.00 0.00 | R +1.158 +0.406 +0.625 NaN | minuses -4 -64 -1174 -0
+   pluses median share 0.941;   minuses median share 0.927;
+fine fill-4 A20 late: borders 0.589 0.916; high less low -0.083 [-0.53 .. +0.35] | low / mid / high / none lots 170.25 139.50 138.50 50.75 | R +0.119 +0.052 +0.036 +0.137 | minuses -530 -392 -382 -101
+fine fill-4 A20 sooner: borders 0.589 0.916; high less low -0.071 [-0.83 .. +0.67] | low / mid / high / none lots 16.00 254.00 359.00 0.00 | R +0.748 +0.528 +0.678 NaN | minuses -29 -527 -685 -0
+fine fill-4 A300 late: borders 0.585 0.746; high less low -0.120 [-0.44 .. +0.22] | low / mid / high / none lots 203.75 151.00 143.25 1.00 | R +0.206 -0.098 +0.086 +0.005 | minuses -571 -471 -364 -0
+fine fill-4 A300 sooner: borders 0.585 0.746; high less low -0.521 [-2.21 .. +1.17] | low / mid / high / none lots 4.00 17.00 608.00 0.00 | R +1.158 -0.150 +0.637 NaN | minuses -4 -65 -1173 -0
+fine fill-10 A100 late: borders 0.522 0.782; high less low -0.313 [-0.72 .. +0.06] | low / mid / high / none lots 149.00 184.00 156.75 9.25 | R +0.324 -0.067 +0.011 +0.211 | minuses -420 -544 -427 -14
+fine fill-10 A100 sooner: borders 0.522 0.782; high less low -0.324 [-1.25 .. +0.46] | low / mid / high / none lots 25.00 31.00 546.00 27.00 | R +0.932 +0.212 +0.608 +1.019 | minuses -38 -122 -1056 -25
+fine fill A100 late: borders 0.655 0.837; high less low -0.008 [-0.39 .. +0.34] | low / mid / high / none lots 168.50 147.75 178.00 4.75 | R +0.081 +0.092 +0.073 -0.105 | minuses -571 -391 -430 -14
+fine fill A100 sooner: borders 0.655 0.837; high less low -0.005 [-2.10 .. +1.24] | low / mid / high / none lots 6.00 90.00 533.00 0.00 | R +0.600 +0.761 +0.595 NaN | minuses -9 -171 -1061 -0
+fine leak: the prints of ms fill-4 read too A100 late: borders 0.573 0.802; high less low -0.255 [-0.69 .. +0.16] | low / mid / high / none lots 165.25 165.25 162.25 6.25 | R +0.235 +0.027 -0.020 -0.066 | minuses -520 -439 -432 -14
+fine leak: the prints of ms fill-4 read too A100 sooner: borders 0.573 0.802; high less low -0.555 [-2.25 .. +1.14] | low / mid / high / none lots 4.00 43.00 582.00 0.00 | R +1.158 +0.780 +0.604 NaN | minuses -4 -79 -1159 -0
+== every: sooner 1649.00 lots R 0.594 $ 4897.0 minuses -3394.2; late 1461.25 R 0.021 $ 154.1 minuses -4446.7
+every fill-4 A100 late: borders 0.572 0.832; high less low -0.255 [-0.45 .. -0.07] | low / mid / high / none lots 481.50 466.25 456.50 57.00 | R +0.174 -0.012 -0.080 -0.190 | minuses -1382 -1425 -1424 -216
+   pluses median share 0.691;   minuses median share 0.712;
+every fill-4 A100 sooner: borders 0.572 0.832; high less low +0.655 [-0.74 .. +1.93] | low / mid / high / none lots 14.00 146.00 1489.00 0.00 | R -0.048 +0.518 +0.607 NaN | minuses -63 -382 -2949 -0
+   pluses median share 0.948;   minuses median share 0.940;
+every fill-4 A20 late: borders 0.571 0.945; high less low -0.156 [-0.38 .. +0.07] | low / mid / high / none lots 418.50 409.75 382.50 250.50 | R +0.129 +0.031 -0.027 -0.101 | minuses -1282 -1200 -1174 -790
+every fill-4 A20 sooner: borders 0.571 0.945; high less low +0.088 [-0.54 .. +0.62] | low / mid / high / none lots 50.00 759.00 839.00 1.00 | R +0.544 +0.559 +0.631 -2.196 | minuses -137 -1583 -1663 -11
+every fill-4 A300 late: borders 0.578 0.787; high less low -0.103 [-0.29 .. +0.09] | low / mid / high / none lots 533.00 482.00 423.75 22.50 | R +0.156 -0.141 +0.054 -0.327 | minuses -1530 -1597 -1232 -88
+every fill-4 A300 sooner: borders 0.578 0.787; high less low +1.030 [-0.28 .. +2.23] | low / mid / high / none lots 18.00 83.00 1548.00 0.00 | R -0.433 +0.756 +0.597 NaN | minuses -99 -209 -3087 -0
+every fill-10 A100 late: borders 0.543 0.818; high less low -0.257 [-0.46 .. -0.06] | low / mid / high / none lots 486.25 463.00 454.00 58.00 | R +0.181 -0.032 -0.076 -0.135 | minuses -1415 -1421 -1394 -217
+every fill-10 A100 sooner: borders 0.543 0.818; high less low -0.056 [-0.37 .. +0.26] | low / mid / high / none lots 79.00 125.00 1325.00 120.00 | R +0.638 +0.391 +0.582 +0.914 | minuses -159 -401 -2669 -166
+every fill A100 late: borders 0.650 0.872; high less low -0.183 [-0.36 .. -0.01] | low / mid / high / none lots 485.00 446.00 483.25 47.00 | R +0.136 +0.002 -0.047 -0.283 | minuses -1431 -1294 -1525 -198
+every fill A100 sooner: borders 0.650 0.872; high less low +0.729 [-0.12 .. +1.48] | low / mid / high / none lots 25.00 347.00 1277.00 0.00 | R -0.161 +0.744 +0.568 NaN | minuses -102 -644 -2648 -0
+every leak: the prints of ms fill-4 read too A100 late: borders 0.577 0.837; high less low -0.240 [-0.44 .. -0.04] | low / mid / high / none lots 485.50 467.50 453.25 55.00 | R +0.169 -0.012 -0.071 -0.239 | minuses -1413 -1402 -1416 -216
+every leak: the prints of ms fill-4 read too A100 sooner: borders 0.577 0.837; high less low +0.993 [-0.36 .. +2.27] | low / mid / high / none lots 17.00 162.00 1470.00 0.00 | R -0.386 +0.580 +0.607 NaN | minuses -92 -390 -2912 -0
+== coarse: sooner 1020.00 lots R 0.578 $ 2949.9 minuses -2152.7; late 962.25 R -0.009 $ -43.9 minuses -3041.0
+coarse fill-4 A100 late: borders 0.576 0.856; high less low -0.314 [-0.53 .. -0.09] | low / mid / high / none lots 318.25 292.75 301.50 49.75 | R +0.115 +0.085 -0.199 -0.210 | minuses -887 -900 -1052 -202
+   pluses median share 0.688;   minuses median share 0.730;
+coarse fill-4 A100 sooner: borders 0.576 0.856; high less low +1.484 [-0.16 .. +2.80] | low / mid / high / none lots 12.00 111.00 897.00 0.00 | R -0.895 +0.652 +0.589 NaN | minuses -86 -248 -1819 -0
+   pluses median share 0.955;   minuses median share 0.943;
+coarse fill-4 A20 late: borders 0.544 0.958; high less low -0.188 [-0.46 .. +0.07] | low / mid / high / none lots 246.25 274.75 241.50 199.75 | R +0.164 -0.041 -0.024 -0.162 | minuses -726 -864 -762 -689
+coarse fill-4 A20 sooner: borders 0.544 0.958; high less low -0.018 [-1.00 .. +0.75] | low / mid / high / none lots 30.00 511.00 478.00 1.00 | R +0.617 +0.563 +0.599 -2.196 | minuses -81 -1080 -981 -11
+coarse fill-4 A300 late: borders 0.573 0.797; high less low -0.151 [-0.38 .. +0.08] | low / mid / high / none lots 335.25 323.00 282.50 21.50 | R +0.138 -0.136 -0.013 -0.342 | minuses -957 -1084 -913 -88
+coarse fill-4 A300 sooner: borders 0.573 0.797; high less low +1.169 [-0.24 .. +2.15] | low / mid / high / none lots 12.00 61.00 947.00 0.00 | R -0.582 +0.675 +0.587 NaN | minuses -67 -176 -1910 -0
+coarse fill-10 A100 late: borders 0.552 0.835; high less low -0.239 [-0.46 .. -0.02] | low / mid / high / none lots 330.75 274.50 308.25 48.75 | R +0.096 +0.049 -0.143 -0.201 | minuses -978 -845 -1015 -203
+coarse fill-10 A100 sooner: borders 0.552 0.835; high less low +0.085 [-0.31 .. +0.49] | low / mid / high / none lots 53.00 89.00 785.00 93.00 | R +0.485 +0.388 +0.570 +0.883 | minuses -121 -285 -1607 -140
+coarse fill A100 late: borders 0.642 0.882; high less low -0.247 [-0.46 .. -0.02] | low / mid / high / none lots 315.75 280.25 324.00 42.25 | R +0.136 -0.010 -0.111 -0.303 | minuses -879 -842 -1136 -184
+coarse fill A100 sooner: borders 0.642 0.882; high less low +0.929 [-0.10 .. +1.72] | low / mid / high / none lots 18.00 230.00 772.00 0.00 | R -0.359 +0.680 +0.570 NaN | minuses -87 -440 -1626 -0
+coarse leak: the prints of ms fill-4 read too A100 late: borders 0.580 0.860; high less low -0.262 [-0.48 .. -0.04] | low / mid / high / none lots 322.25 297.25 294.00 48.75 | R +0.115 +0.035 -0.147 -0.261 | minuses -908 -920 -1011 -202
+coarse leak: the prints of ms fill-4 read too A100 sooner: borders 0.580 0.860; high less low +1.471 [-0.17 .. +2.78] | low / mid / high / none lots 12.00 127.00 881.00 0.00 | R -0.895 +0.737 +0.576 NaN | minuses -86 -257 -1809 -0

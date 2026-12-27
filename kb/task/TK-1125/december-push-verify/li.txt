@@ -1,0 +1,20 @@
+day 20727: list 114
+4 December: [521.0, 42.0, 515.0, 490.0, 34.845890410958916, 36.0]
+day 20812: list 53
+a Feb-Jul: the median day has 125 coins of 10 %, 35 of 20 %, 61 in the list
+b Oct: the median day has 103 coins of 10 %, 29 of 20 %, 97 in the list
+c Nov: the median day has 103.5 coins of 10 %, 25.5 of 20 %, 62 in the list
+d Dec 1-2: the median day has 88 coins of 10 %, 30 of 20 %, 57.5 in the list
+e Dec 3-6: the median day has 462.5 coins of 10 %, 72.5 of 20 %, 44 in the list
+f Dec 7-18: the median day has 129 coins of 10 %, 36 of 20 %, 47.5 in the list
+g Dec 19-25: the median day has 95 coins of 10 %, 25 of 20 %, 49 in the list
+h Dec 1-18: the median day has 134.5 coins of 10 %, 37 of 20 %, 47.5 in the list
+period	days	coins	list	>=10%	>=20%	median range	>=10% in the list
+a Feb-Jul	181	516.5	64.1	144.6	41.3	7.03	26.8
+b Oct	31	536.2	97.5	147.2	32.5	7.08	30.7
+c Nov	30	527.9	64.8	146.5	32.6	7.42	22.4
+d Dec 1-2	2	521.0	57.5	88.0	30.0	5.36	12.5
+e Dec 3-6	4	521.0	46.5	433.8	174.5	17.91	34.2
+f Dec 7-18	12	521.0	47.7	126.3	37.0	6.81	15.6
+g Dec 19-25	7	515.0	48.7	110.0	25.6	6.42	16.7
+h Dec 1-18	18	521.0	48.5	190.4	66.8	9.12	19.4
