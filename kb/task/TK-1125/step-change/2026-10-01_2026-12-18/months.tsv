@@ -1,0 +1,46 @@
+book	month	side	usd	trades
+live, as stored	2026-10	all	568.9	220.25
+live, as stored	2026-11	all	271.4	84.00
+live, as stored	2026-12	all	113.9	102.00
+live, as stored	2026-10	long	393.3	96.75
+live, as stored	2026-11	long	48.0	27.00
+live, as stored	2026-12	long	84.2	30.50
+live, as stored	2026-10	short	175.6	123.50
+live, as stored	2026-11	short	223.4	57.00
+live, as stored	2026-12	short	29.7	71.50
+live, step in force	2026-10	all	628.9	212.25
+live, step in force	2026-11	all	271.4	84.00
+live, step in force	2026-12	all	113.9	102.00
+live, step in force	2026-10	long	441.7	91.75
+live, step in force	2026-11	long	48.0	27.00
+live, step in force	2026-12	long	84.2	30.50
+live, step in force	2026-10	short	187.2	120.50
+live, step in force	2026-11	short	223.4	57.00
+live, step in force	2026-12	short	29.7	71.50
+K	2026-10	all	577.5	227.25
+K	2026-11	all	371.1	116.50
+K	2026-12	all	125.1	128.00
+K	2026-10	long	401.9	103.75
+K	2026-11	long	127.7	38.25
+K	2026-12	long	76.1	39.50
+K	2026-10	short	175.6	123.50
+K	2026-11	short	243.4	78.25
+K	2026-12	short	49.0	88.50
+K less its top coin	2026-10	all	608.1	218.25
+K less its top coin	2026-11	all	295.2	86.00
+K less its top coin	2026-12	all	126.6	104.00
+K less its top coin	2026-10	long	422.0	96.75
+K less its top coin	2026-11	long	71.7	29.00
+K less its top coin	2026-12	long	83.2	31.50
+K less its top coin	2026-10	short	186.1	121.50
+K less its top coin	2026-11	short	223.4	57.00
+K less its top coin	2026-12	short	43.4	72.50
+every contract	2026-10	all	704.4	458.50
+every contract	2026-11	all	378.9	302.50
+every contract	2026-12	all	178.6	381.00
+every contract	2026-10	long	590.1	240.25
+every contract	2026-11	long	191.1	150.00
+every contract	2026-12	long	68.0	174.50
+every contract	2026-10	short	114.3	218.25
+every contract	2026-11	short	187.8	152.50
+every contract	2026-12	short	110.6	206.50

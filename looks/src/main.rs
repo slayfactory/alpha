@@ -24,6 +24,7 @@ mod settle;
 mod spent;
 mod splitentry;
 mod spotmarket;
+mod stepchange;
 mod tipquotes;
 mod upbit;
 mod upbitpast;
@@ -424,6 +425,8 @@ enum Cmd {
     WallFive(wallfive::Args),
     /// TK-1125 H-601: three risk levers in one book (`riskset/`)
     RiskSet(Box<riskset::Args>),
+    /// TK-1125 H-606: the price step the exchange changed (`stepchange/`)
+    StepChange(stepchange::Args),
     /// TK-1125 H-600: the open lots taken together, marked every moment, and a cap a side (`openloss/`)
     OpenLoss(openloss::Args),
     /// TK-1125 H-572: the open lot and the mark - loss cuts and later exits (`openlot/`)
@@ -508,6 +511,7 @@ fn main() -> Result<()> {
         Cmd::MarkOpen(a) => openlot::run(&a),
         Cmd::OpenLoss(a) => openloss::run(&a),
         Cmd::RiskSet(a) => riskset::run(&a),
+        Cmd::StepChange(a) => stepchange::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
                 dir,
