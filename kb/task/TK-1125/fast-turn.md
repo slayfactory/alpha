@@ -19,7 +19,9 @@ Which bounce: the one that sent the order that was filled; an order sent again a
 
 The «every contract» rows of the new days leave out one BABYUSDT lot (a short of 5 June, not fine step; the walk takes its exit at 0.9298 in an empty book, the engine has -2.42 $). X = 10 would take it away, Z keeps it (it fills within 10 ms). With it in and its loss bounded by the deposit (500 $): live 4 526, Z 4 767 $.
 
-- It takes away 27 of 100 trades, a third of the minuses and **as many $ of pluses as of minuses** (new 885 against 903, seen 369 against 315). What is left is about the same money with smaller minuses.
+The idea itself came from a cut of these same days; neither range is a forward check.
+
+- It takes away 27 of 100 trades, a third of the minuses and **as many $ of pluses as of minuses** (new 885 against 903, seen 369 against 315). What is left is about the same money with smaller minuses. On the new days the smaller fall is mostly one episode, 22 - 27 March (it holds live's largest fall in three grids of four).
 - Z less live, 3-day blocks, 2.5 .. 97.5 %: $ new +17 [-190; +223], seen -54 [-152; +42]; fall new -19 [-52; +2], seen -5 [-30; +5]; minuses new +903 [+630; +1 187] smaller, seen +315 [+146; +565].
 - **Every contract on the seen days it loses money: -260 $ [-490; -40].** There the slow turns earn as much per unit of risk as the fast ones.
 - Live made smaller to Z's fall earns 1 537 $ (new) and 865 $ (seen) against Z's 2 158 and 900; made smaller to Z's minuses - 1 402 and 655 $.
@@ -33,11 +35,14 @@ See: after 5 % within a second the price jumps 2 % back at once, or creeps back.
 
 **Fine step: the slow turns (bounce later than 10 ms) earn less per unit of risk on both ranges. Every contract: on the new days yes, on the seen days no.** The falsifier named in advance is met in the last cell.
 
+**Inside the same time from the blow to the fill the fine-step difference is -0.22 [-0.50 .. +0.04] new, -0.08 [-0.47 .. +0.21] seen: more than half of the sign is the late fill** (the critic's count; it puts the slow turn's whole difference at -0.50 / -0.33, the table below at -0.49 / -0.30 with nothing held).
+
 R a trade before the deposit, slow less fast, fine step [2.5 .. 97.5 %]:
 
 | inside the same | New | Seen |
 |---|---|---|
 | nothing | -0.49 [-0.67; -0.32] | -0.30 [-0.63; -0.04] |
+| time from the blow to the fill (the critic) | -0.22 [-0.50; **+0.04**] | -0.08 [-0.47; **+0.21**] |
 | coin | -0.50 [-0.75; -0.26] | -0.47 [-0.87; -0.13] |
 | day | -0.49 [-0.70; -0.28] | -0.37 [-0.79; -0.06] |
 | coin-day | -0.50 [-0.84; -0.16] | -0.47 [-0.92; -0.08] |
@@ -92,7 +97,7 @@ The size rule costs 130 - 190 $ on the new days; the take does not.
 
 ## 5. Why
 
-After the fill a slow-turn lot goes less our way (best excursion, median 2.57 % against 3.02; seen 2.80 / 3.40) and further against us (-1.55 / -1.30; seen -1.58 / -1.16). The stick is past our stop within 1 s as often (30 and 31 of 100), but within 10 s more often: **52 against 43** (seen 45 / 44). So on the new days the creeping turn is a stick that is not over; on the seen days the 10 s share does not show it.
+After the fill a slow-turn lot goes less our way (best excursion, median 2.57 % against 3.02; seen 2.80 / 3.40) and further against us (-1.55 / -1.30; seen -1.58 / -1.16). The stick is past our stop within 1 s as often (30 and 31 of 100), but within 10 s more often: **52 against 43** (seen 45 / 44). So on the new days, after a creeping turn the price is past our stop more often; on the seen days the 10 s share does not show it. On the seen days it is the fast lots of coarse contracts that stop earning (+0.48 R on the new days, +0.02 on the seen; the slow coarse ones -0.05 and +0.16).
 
 ## 6. A slower line (8 ms)
 
@@ -116,6 +121,16 @@ Floor, not the engine: lots filled in the first 4 ms after the arrival are gone.
 | Z + size | 1 973 / 48 / -1 580 | 80 | 940 / 41 / -641 |
 | Z + take | 2 175 / 51 / -1 349 | 137 | 908 / 41 / -526 |
 | Z + size + take | 2 013 / 49 / -1 241 | 145 | 916 / 38 / -486 |
+
+**The 1 s life of H-601 beside Z** (the critic's count; the life is the engine's own run; $ / fall / minuses):
+
+| | New | Seen |
+|---|---|---|
+| Z | 2 158 / 49 / -1 710 | 900 / 48 / -687 |
+| 1 s life | 2 047 / 74 / -1 808 | 891 / 41 / -648 (stored $: 884) |
+| Z less the 1 s life, $ [2.5 .. 97.5 %] | +108 [-101 .. +342] | +11 [-138 .. +145] |
+
+**Z + take is a sum in the minuses only**, not in the $ nor in the fall: Z + take less take is -68 $ [-260 .. +116] new, -41 [-133 .. +52] seen. The critic's own join gives Z + take 2 178 / 51 / -1 346 and 887 / 39 / -526; the table above has 2 175 / 51 / -1 349 and 908 / 41 / -526 (the critic's take is 27 $ under the page's on the seen days).
 
 **e. A slower line, the engine's own runs** (`flight-feb-jul`, one-clock cells 3405 / 3406 / 3408 = 2005 / 2006 / 1808; new days only; each stored live row reproduced, then the BABYUSDT lot out):
 
