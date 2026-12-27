@@ -1464,6 +1464,11 @@ pub(super) fn run_coin_job(jc: &JobCtx, ctx: &CoinCtx, coin: u16) -> (Vec<CoinCp
             led.marks = Some(Arc::clone(rows));
         }
     }
+    if let Some(list) = crate::wickentry::crossed::of(&ctx.sym) {
+        for led in &mut leds {
+            led.crossed = Some(Arc::clone(&list));
+        }
+    }
     let mut tape = match jc.last_day {
         Some(d) => CoinTape::with_last_day(jc.root, &ctx.sym, d),
         None => CoinTape::new(jc.root, &ctx.sym),

@@ -110,3 +110,12 @@ fn a_send_is_read_from_the_dropped_column_and_the_quote_crosses_on_what_the_prin
     assert!((short_of(100.0, -1, 0.01, 0.0005) - 99.95).abs() < 1e-9);
     assert!((short_of(100.0, 1, 0.01, 0.0005) - 100.05).abs() < 1e-9);
 }
+
+#[test]
+fn a_send_a_later_taker_saw_crossed_is_listed_though_the_picture_is_not_crossed() {
+    use super::quote::listed;
+    assert!(listed(Some(false), Some(true)));
+    assert!(listed(Some(true), Some(false)));
+    assert!(!listed(Some(false), Some(false)));
+    assert!(!listed(None, None));
+}

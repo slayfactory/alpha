@@ -899,6 +899,12 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
 /// How long after the arrival the second look at the book is, ms.
 const LATER: i64 = 20;
 
+/// Does the send go on the crossed list: the corrected picture crosses, or a later taker's print on the other side stood at or past our
+/// price (the critic's `seen`, `reviews/tk1125-critic-2026-12-27-true-to-life.md` A.1).
+pub(super) fn listed(quote: Option<bool>, seen: Option<bool>) -> bool {
+    quote == Some(true) || seen == Some(true)
+}
+
 /// Stage `crossed` (`post-only.md`): every send of the cells of `--cell` that the best quote crosses at its arrival, as the engine's
 /// `--crossed-file` reads it (`bx=4`). Without `--books` it writes the arrivals to warm and stops.
 pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
@@ -927,7 +933,7 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
     let pics = pictures(books, &asks)?;
     let last_day = day_of(a.to) + 1;
     let mut counts = String::from("cell\tsends\tprint_beyond\tpicture\tcrossed\tbeyond_no_picture\tbeyond_seen_crossed\tbeyond_later_crossed\tbeyond_old_picture\n");
-    let mut out: BTreeSet<(i64, i8, u64)> = BTreeSet::new();
+    let mut out: BTreeSet<(String, i64, i8, u64)> = BTreeSet::new();
     for (id, list) in &by_cell {
         let mut n = [0usize; 8];
         for coin in list.chunk_by(|x, y| x.o.coin == y.o.coin) {
@@ -953,9 +959,9 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
                     *sends += 1;
                     *print += usize::from(j.print);
                     *picture += usize::from(j.quote.is_some());
-                    if j.quote == Some(true) {
+                    if listed(j.quote, j.seen) {
                         *crossed += 1;
-                        out.insert((s.arrive, c.o.sd, s.price.to_bits()));
+                        out.insert((c.o.coin.clone(), s.arrive, c.o.sd, s.price.to_bits()));
                     }
                 }
             }
@@ -967,8 +973,8 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
         );
     }
     let mut text = String::new();
-    for (arrive, sd, price) in out {
-        let _ = writeln!(text, "{arrive}\t{sd}\t{}", f64::from_bits(price));
+    for (coin, arrive, sd, price) in out {
+        let _ = writeln!(text, "{coin}\t{arrive}\t{sd}\t{}", f64::from_bits(price));
     }
     std::fs::write(a.out.join("crossed.tsv"), text)?;
     std::fs::write(a.out.join("counts.tsv"), &counts)?;
