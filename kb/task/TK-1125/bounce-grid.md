@@ -379,6 +379,6 @@ Won, FJ 4 ms: live 53 %, near 57 %; OD 53 and 54. By the reading rule **the near
 
 **The same rule sits under other rows.** The print test of post-only is the engine's (`src/wickentry/blow.rs` `flight_fill`), so every П-42 reading made with it carries these false refusals.
 
-**Deviations.** The borrowed exit, the second correction and the age split were added to the plan's rows. OD was read by the build of `e30edf561`, FJ by the head's (`5c2130c3d`, the same rule, less memory after FJ ran out of 12 GB; OD asks a missing arrival at most twice).
+**Deviations.** The borrowed exit, the second correction and the age split were added to the plan's rows. OD was read by the build of `e30edf561`, FJ by `5c2130c3d` (the same rule, less memory after FJ ran out of 12 GB); OD asks a missing arrival at most twice).
 
 Tables: `bounce-grid/quote/quote{4,8}-{fj,oct}-{money,sends,age,near-quote,near-seen}.tsv`, `-said.txt`; reader `looks/src/bgrid/quote.rs`, run `tools/p42/tk1125/bounce-grid/quote.sh`.

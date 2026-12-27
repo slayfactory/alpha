@@ -448,6 +448,9 @@ fn left_lots(stored: &[Part], changed: &HashMap<Key, Option<Part>>, new: Vec<Par
         .collect()
 }
 
+/// What one rule of the picture did to the stored lots: the ones replaced (`None` = lost) and the borrowed ones.
+type Changed = (HashMap<Key, Option<Part>>, Vec<Part>);
+
 fn judged_cell<'a>(cases: &'a [Case], ask: &Ask<'_>, asked: &mut Vec<(String, i64)>) -> Both<'a> {
     let empty = || Cellq {
         cases,
@@ -459,7 +462,7 @@ fn judged_cell<'a>(cases: &'a [Case], ask: &Ask<'_>, asked: &mut Vec<(String, i6
         left: 0,
     };
     let mut worlds = [(Rule2::Quote, empty()), (Rule2::Seen, empty())];
-    let mut changed: [(HashMap<Key, Option<Part>>, Vec<Part>); 2] = Default::default();
+    let mut changed: [Changed; 2] = Default::default();
     let mut far = Vec::with_capacity(cases.len());
     for coin in cases.chunk_by(|a, b| a.o.coin == b.o.coin) {
         let Some(first) = coin.first() else {
