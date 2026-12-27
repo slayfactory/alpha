@@ -84,3 +84,54 @@ All done: 1 the take at + 8, the + 4 row beside · 2 October - December «not sh
 - Own code and outputs: `kb/task/TK-1125/ms-saw-verify/`.
 
 LAND t3/tk1125-ms-saw a9d16455257263e072ed929b4d87904cf6625b2d
+
+---
+
+# The repair, `t3/tk1125-stop-repair` @ ea786349aa988eefa19e776601267cb76b7a69ac
+
+**Verdict: RETURN, for the text alone. The code does what it says, but it is not the code the live row runs, and the page says it is.** The live cells are `rx=b`, `sb` refuses `rx`, and none of the 285 late exits comes out of the repaired walk. On the owner's own stick, A2ZUSDT, the late exit cost nothing. I missed this in section 4 above and let the wrong cause land.
+
+Scope vs owner words: «то есть почему вышли где то в очке вообще» asks for the cause; the page names the wrong one, and on that stick our code is not it. «не забывай проверять себя в спеке на хуйню»: the split into two causes is the line that fails.
+Speed first: reading, then runs of 9 s, 3 s, 50 s and 20 s on srv, 2 threads; no engine run on a range, no closed day.
+
+## 1. The cause (must be repaired)
+
+- **What the live row does.** Cell 3404 is 1504 (`rx=b;rq=1`) and then `book stop-news` 4 / 4. The stop is triggered by the first print at or through it from the fill's own ms on (`riskexit.rs`). The order leaves at that print or at fill + 4, whichever is later, and fills at the first own-side print 4 ms after that (`stopnews.rs`, `moved_exit`).
+- **The count.** Written from that rule alone, my walk gives the stored ms and price on **5 979 of 5 979** stopped grid lots February - July and **2 724 of 2 724** October - December, all 404 and 281 standing ones among them. `walk_core` with the key off gives 337 of 404 and 195 of 281.
+- **So the order was never late.** On every standing lot it leaves at fill + 4. What is late is the fill: the run waits for the next print of our side and takes its price. On 28 of the 129 moved grid lots and 54 of the 156 no print from the arming to the exit is beyond the stop at all.
+- **The key cannot help here.** `run.rs` stops with «extras sb: the risk exits (rx) walk their own stop, it is not built there». All six cells of the stored runs carry `rx=b`, on both ranges and all four grids. It fails loudly, so nothing wrong can come of it, but no live row can be run with the repair.
+- **The A2ZUSDT stick itself** (short at 0.00124, stop 0.001264087). In the fill's own ms the buyers went on from 0.00124 through the stop to **0.0012868**. That was the last price at the news of the fill. The next print, +1 371 ms at 0.0012765, is a seller's; the next buyer's, +1 420 ms, is again 0.0012868, and the lot left there at 0.001287. Sold at once it leaves at the same 0.001287: -9.64 $ a grid either way (`stood/new/walk.tsv`; no book is known, so this is the tape's price). The hole is the market's jump of 3.8 % inside one ms, 1.8 % of it past the stop. The late exit is real there and worth 0 $.
+- **The money stands.** The page prices the lots by an override on the stored exits, not by the key: every $ of my section 4 holds.
+
+Texts to change:
+
+1. `stood-stop.md`, «Two causes in one»: 32 and 39 of 32 and 39 a grid fired in time and filled at the next own-side print; the stop not fired at the arming: 0 (the page has 15 and 25). «`sb=1` answers both» goes out.
+2. `stood-stop.md`, «The repair»: say that the live cells are `rx=b`, so `sb=1` is refused on all of them and the live row is not repaired in the engine; the override is what prices it. The place for a live repair is the fill in `riskexit.rs` and `stopnews.rs`. «Has the same shape» is wrong too: that walk has no arming to wait for, only the wait for the print.
+3. `stop-slip.md`, the A2ZUSDT line: «IT IS OUR CODE» is not so for the price he asked about. The jump inside the fill's ms made the -3.8 %; our code only stamped the exit 1.4 s late, at the same price. Not `walk.rs`, `walk_core`, «fires it only on a later print» either: the order was sent at fill + 4 and filled by the next buyer's print. «Given a key» needs the same limit. The «A2ZUSDT shape» of `standing_tests.rs` (0.0012644 standing, 0.0012765 next) is a fair test but not that stick: 0.0012868 stood.
+4. The card: «the run's stop waited for a print» → the fill did; «Repair: key `sb=1`» → not for `rx` cells, the live ones.
+5. `stood-stop.md`, the order's life (point 3 below).
+
+No code change is needed; `looks/src/fastturn/stood.rs` line 1 («the run's walk waits for another print») is right as it stands.
+
+## 2. The code
+
+- **Key off = the code before the key, bit for bit:** 400 000 random walks, 50 934 of them stops, against 00d687f7d. The signal race with the key off, engine and reference, equals the reference of 4f305a6af on 30 000 random lots.
+- **Key on, random:** 27 661 walks with the price standing beyond at the arming: gone at the order's arrival on all but the 200 without an own-side print by then, which leave at the first later one, at its ms. `kx` is the last print by the arrival, no later print is read, the price is the last own-side one 0 - 2 steps worse. On the other 372 328 the key changes nothing.
+- **Key on, the real lots through the branch's `walk.rs`:** 404 of 404 and 281 of 281 standing lots are gone at fill + 8 exactly, sent at fill + 4; of the moved, 129 of 129 and 156 of 156. On 85 and 124 of those the last print is older than the arrival: the old stamp was early there, the new one is not. The 12 037 and 5 002 lots with nothing standing do not change.
+- **Who reads the time:** the lot's parts and with them the freed deposit, the end of the lot, the trigger's ms, the signal's race read `when` / `sent`; the next order starts at the first print after the arrival. By reading; the unit tests hold the part and the race.
+- **The reference honours the key:** 30 000 random lots, 13 276 stops fired at the arming, 2 637 signals that beat the arrival, 13 948 lots the key changes, 6 524 with the walk's own exit as the rival: engine, engine with the shared series and reference agree on every field. The branch's own test holds hand-made tapes only; mine is `standing_random_tests.rs`, free to take.
+- Time, two turns: a walk of 400 000 prints 2.02 -> 2.05 and 1.84 -> 2.08 ms, of 60 prints 290 -> 307 and 261 -> 274 ns.
+
+## 3. The four texts and the two neighbours
+
+- The four of section 4 above are in and right: 3 437 / 48; the critic's bands named 5 - 95 %; the live rows with the charge (2 133, 4 951 / 125, 1 211; 45 of 129, 7 of 156); the reference.
+- **The order's life: the count holds.** Fills 1 001 - 1 004 ms after the order's arrival: 2 lots a grid, -12.6 $ February - July (RAVEUSDT, ESPORTSUSDT); 3 lots, -20.9 $ October - December; fine step 1, -8.0 $, and none.
+- **The direction holds under one reading only.** The reader counts the second from the order's **arrival**. If the robot does too, the cancel lands 4 ms later, those lots fill and lose: the run is kinder, «for us» is right. If the robot counts from its **send**, as `fastturn/mod.rs` words it, a cancel sent at 1 000 ms lands exactly 1 000 ms after the arrival: the flight is already in the rule and there is no defect. The line must name the clock.
+- It is five moments, all losers, not a law: fills 1 001 - 1 100 ms after the arrival make +49 $ and -104 $ a grid.
+- **The take already crossed:** «not counted» is honest, the direction («against us» for the reader) is right by the rule.
+
+## 4. Gate and merge
+
+GC and Quality are green on ea786349a. Merge with master 4f305a6af is clean. `kb.py check`: 0 errors, 5 warnings about old plan dates. No Python in the diff.
+
+RETURN t3/tk1125-stop-repair ea786349aa988eefa19e776601267cb76b7a69ac

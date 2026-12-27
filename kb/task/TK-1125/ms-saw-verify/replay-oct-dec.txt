@@ -1,0 +1,27 @@
+fill 997 - 1 000 ms after the arrival: every contract (3.00, 2.50, 2.00, 3), fine (1.00, 2.00, 1.00, 1)   (lots a grid, $ a grid, won a grid, separate moments)
+fill 1 001 - 1 003 ms after the arrival: every contract (2.00, -15.36, 0.00, 2), fine (0.00, -0.00, 0.00, 0)   (lots a grid, $ a grid, won a grid, separate moments)
+fill 1 004 ms after the arrival: every contract (1.00, -5.54, 0.00, 1), fine (0.00, -0.00, 0.00, 0)   (lots a grid, $ a grid, won a grid, separate moments)
+fill 1 005 - 1 008 ms after the arrival: every contract (1.00, -6.14, 0.00, 1), fine (0.00, -0.00, 0.00, 0)   (lots a grid, $ a grid, won a grid, separate moments)
+fill 901 - 1 000 ms after the arrival: every contract (18.50, -21.96, 8.00, 19), fine (4.50, -23.13, 1.00, 5)   (lots a grid, $ a grid, won a grid, separate moments)
+fill 1 001 - 1 100 ms after the arrival: every contract (32.00, -104.34, 6.50, 32), fine (7.00, 1.68, 1.00, 7)   (lots a grid, $ a grid, won a grid, separate moments)
+fill over 1 000 ms after the arrival: every contract (378.25, -82.14, 161.25, 402), fine (99.50, 104.37, 48.50, 104)   (lots a grid, $ a grid, won a grid, separate moments)
+  哈基米USDT -1 1796424439382 g0 wait 1001 fine false usd 219.6 net -471.2 bps -10.3 $
+  BULLAUSDT 1 1796450371186 g0 wait 1001 fine false usd 326.4 net -153.6 bps -5.0 $
+  ARKUSDT 1 1797343712465 g0 wait 1004 fine false usd 383.2 net -144.7 bps -5.5 $
+  哈基米USDT -1 1796424439382 g1 wait 1001 fine false usd 219.6 net -471.2 bps -10.3 $
+  BULLAUSDT 1 1796450371186 g1 wait 1001 fine false usd 326.4 net -153.6 bps -5.0 $
+  ARKUSDT 1 1797343712465 g1 wait 1004 fine false usd 383.2 net -144.7 bps -5.5 $
+  哈基米USDT -1 1796424439382 g2 wait 1001 fine false usd 219.6 net -471.2 bps -10.3 $
+  BULLAUSDT 1 1796450371186 g2 wait 1001 fine false usd 326.4 net -153.6 bps -5.0 $
+  ARKUSDT 1 1797343712465 g2 wait 1004 fine false usd 383.2 net -144.7 bps -5.5 $
+  哈基米USDT -1 1796424439382 g3 wait 1001 fine false usd 219.6 net -471.2 bps -10.3 $
+  BULLAUSDT 1 1796450371186 g3 wait 1001 fine false usd 326.4 net -153.6 bps -5.0 $
+  ARKUSDT 1 1797343712465 g3 wait 1004 fine false usd 383.2 net -144.7 bps -5.5 $
+nothing stands at the arming: 5002 grid lots, key on = key off on 5002
+standing: 281, key off gives the stored exit (ms and price) on 195 at our own side's print, on 104 at a print of either side
+  own-side print by the arrival 281: gone at fill + 8, sent at fill + 4, `kx` the last print by then, the last own-side price 2 steps worse on 281
+  none by then 0: the first later one, at its ms, on 0
+  stored exit later than fill + 8 (the moved lots): 156, gone at fill + 8 on 156; the last print is older than that on 124
+  the same with prints of either side: gone at fill + 8 at the last price by then on 281, of the moved lots 156
+the live row's own rule (`rx=b`, then `stop-news`) gives the stored exit (ms and price) on 2724 of 2724 stopped lots, 281 of the standing, 156 of the moved; on 54 of the moved no print from the arming to the exit is beyond the stop
+not walked: 0
