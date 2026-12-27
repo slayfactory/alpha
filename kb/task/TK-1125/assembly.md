@@ -21,7 +21,7 @@ AM on A4 less live, as is: +2 545 [1 980 .. 3 153] and +500 [168 .. 857] $ by 3-
 
 **The one caveat:** all the levers were chosen after these days were read (near limit and line about 150 rows each, the limit at the stop 232, the risk set 8, plus this page's rows); only days nobody has read can say how much of it stays.
 
-**Next.** (1) Write A3 with its sizes before the numbers and read it once on unread days (the owner's word is needed for closed days). (2) A live order of the least size at the extreme: does the exchange fill it on a touch? (3) Rows S1 and S2 (live + the still line, alone), in a pass of their own.
+**Next.** (1) Write A3 with its sizes before the numbers and read it once on unread days (the owner's word is needed for closed days). (2) A live order of the least size at the extreme: does the exchange fill it on a touch? (3) Without the risk set: live + the still line makes 3 370 / 75 and 1 242 / 54, with the near limit 4 559 / 72 and 1 349 / 54 (rows S1, S2 below).
 
 **Facts that move the near limit's share.** `bounce-grid.md` (@ 36f3b7b20): the near limit less live is +910 [677 .. 1 164] on February - July when live's order fills on a touch behind the queue, +326 when every touch fills it. This page, every exact touch filled for live: row 1 less row 0 is +340 (February - July) and +49 $ (October - December), against +958 and +79 with the engine's strict fill. On the list's fine step no near order stands at the extreme, so row 1 itself does not move. And live's 2 141 / 68 is the floor of its price: by the order's arrival it is 2 281 / 67 (exit-split critic).
 
@@ -77,6 +77,22 @@ AM on A4 less live, as is: +2 545 [1 980 .. 3 153] and +500 [168 .. 857] $ by 3-
 | AM on A4 | 4647 / 47 | 1454 / 32 | 6829 / 2048 | 6450 / 1918 | 67, 67 | 1525, 465 | -23.9, -17.6 | 2726 / 63 | 920 / 31 |
 
 The split pays on each of the three rows at 4 ms (more at live's fall on both ranges), by 52 to 379 $ on February - July and 7 to 130 $ on October - December; on A3 it is nothing to speak of. Gate: AM on A2 with 1 February in is 3 490 / 47 and 1 300 / 30 against the critic's 3 360 / 46 and 1 300 / 30 - the February - July difference is the same +130 $ of the 37 coins as on A2.
+
+### Rows S1 and S2: live + the still line, alone and with the near limit
+
+| row, side | as is, $ / fall, Feb - Jul | Oct - Dec | at live's fall, $ | won % | trades | worst, $ | months in plus | 8 ms: Feb - Jul | Oct - Dec |
+|---|---|---|---|---|---|---|---|---|---|
+| live, all | 2102 / 68 | 954 / 52 | 2102 / 954 | 54, 56 | 1102, 406 | -23.7, -17.4 | 6 of 6, 3 of 3 | 1389 / 82 | 520 / 52 |
+| live, long | 936 / 76 | 525 / 32 | 936 / 525 | 53, 59 | 510, 154 | -23.7, -12.9 | 5 of 6, 3 of 3 | 532 / 72 | 305 / 46 |
+| live, short | 1166 / 57 | 429 / 68 | 1166 / 429 | 54, 54 | 591, 252 | -20.0, -17.4 | 6 of 6, 3 of 3 | 857 / 65 | 215 / 65 |
+| S1, all | 3370 / 75 | 1242 / 54 | 3079 / 1136 | 56, 57 | 1465, 483 | -31.2, -18.6 | 6 of 6, 3 of 3 | 1999 / 106 | 818 / 52 |
+| S1, long | 2204 / 62 | 818 / 36 | 2020 / 738 | 58, 59 | 874, 232 | -31.2, -18.6 | 6 of 6, 3 of 3 | 1142 / 86 | 608 / 36 |
+| S1, short | 1166 / 57 | 424 / 70 | 1059 / 398 | 54, 54 | 591, 251 | -20.0, -17.4 | 6 of 6, 3 of 3 | 857 / 65 | 211 / 65 |
+| S2, all | 4559 / 72 | 1349 / 54 | 4318 / 1275 | 59, 58 | 1612, 504 | -31.3, -18.7 | 6 of 6, 3 of 3 | 2631 / 106 | 951 / 50 |
+| S2, long | 2791 / 64 | 855 / 33 | 2643 / 800 | 60, 60 | 945, 241 | -31.3, -18.7 | 6 of 6, 3 of 3 | 1443 / 73 | 684 / 35 |
+| S2, short | 1768 / 59 | 494 / 58 | 1675 / 475 | 58, 55 | 667, 263 | -20.2, -17.6 | 6 of 6, 3 of 3 | 1188 / 72 | 267 / 64 |
+
+Less live, as is, 4 ms, by 3-day blocks: S1 +1 268 [924 .. 1 622] and +288 [87 .. 501] $; S2 +2 457 [1 940 .. 2 982] and +395 [178 .. 629] $; without the three best coins S1 +1 111 and +184, S2 +2 231 and +287. Both lines add $ and add fall with it: at live's fall S1 is 1.46 and 1.19 x live, S2 2.05 and 1.34 x, against AM on A4's 3.25 and 2.15 x. The risk set is what takes the fall off: the worst lot here is -31 $ (the line's lots at full size, stopped at market).
 
 ### Every exact touch filled for the order standing at the extreme
 
