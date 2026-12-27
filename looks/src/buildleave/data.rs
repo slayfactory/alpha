@@ -215,8 +215,10 @@ pub fn metrics_file(dirs: &[PathBuf], sym: &str, day: i64) -> Option<PathBuf> {
 }
 
 /// What the files said about their own stamp.
-#[derive(Default, Clone, Copy)]
+#[derive(Default, Clone)]
 pub struct Stamps {
+    /// month -> (files read, files whose own rows say early, rows voting at the stamp, rows voting 5 minutes on)
+    pub months: BTreeMap<String, [usize; 4]>,
     pub files: usize,
     pub early: usize,
     pub untold: usize,
@@ -225,6 +227,12 @@ pub struct Stamps {
 
 impl Stamps {
     pub fn add(&mut self, o: Self) {
+        for (m, v) in o.months {
+            let slot = self.months.entry(m).or_default();
+            for (a, b) in slot.iter_mut().zip(v) {
+                *a += b;
+            }
+        }
         self.files += o.files;
         self.early += o.early;
         self.untold += o.untold;
@@ -258,8 +266,18 @@ pub fn series(
             })
             .filter_map(|m| Some((m, bars.close(m - 1)?)))
             .collect();
-        let (lag, _, _) = openint::lag_of(&rows, &marks);
+        let (lag, at_stamp, later) = openint::lag_of(&rows, &marks);
         stamps.files += 1;
+        let slot = stamps
+            .months
+            .entry(date_str(day).chars().take(7).collect())
+            .or_default();
+        for (a, b) in
+            slot.iter_mut()
+                .zip([1, usize::from(lag.is_some_and(|l| l != 0)), at_stamp, later])
+        {
+            *a += b;
+        }
         let lag = match lag {
             Some(l) => {
                 stamps.early += usize::from(l != 0);

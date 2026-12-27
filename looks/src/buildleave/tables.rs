@@ -633,7 +633,13 @@ fn counts(study: &Study, all: &All<'_>) -> String {
     row("lots, 240-minute extreme unknown", &|r| {
         all.lots(|x| x.range == r && x.send_beyond.is_none()).len()
     });
-    let s = study.stamps;
+    let s = &study.stamps;
+    for (month, [files, early, at_stamp, later]) in &s.months {
+        let _ = writeln!(
+            out,
+            "metrics {month}: files {files}, stamped early {early}, rows voting at the stamp {at_stamp} / 5 minutes on {later}"
+        );
+    }
     let _ = writeln!(
         out,
         "metrics files read {}: stamped early {}, stamp untold {} (dropped in the early days {})",
