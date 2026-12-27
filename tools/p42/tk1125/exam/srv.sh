@@ -165,7 +165,9 @@ table() {
       awk -F'\t' -v cut=$CUT -v t=$t 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!(t in h)) exit 1; print; next} $h[t]>=cut' all/sn/p$p/$f.tsv > week/sn/p$p/$f.tsv
     done
   done
-  ln -sfn $S/all/walk.tsv week/walk.tsv; ln -sfn $S/all/store week/store
+  # the reader takes its lots from walk.tsv: the week's rows alone (a file, never a link onto the whole walk)
+  rm -f week/walk.tsv; awk -F'\t' -v cut=$CUT 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("t_in_ms" in h)) exit 1; print; next} $h["t_in_ms"]>=cut' all/walk.tsv > week/walk.tsv
+  ln -sfn $S/all/store week/store
   $LOOK assembly --versions --flights 4 --range $N 2026-10-01 $TO $S/all 0 0 0 --tape $TICKS --threads 3 --out $S/v-all > v-all.log 2>&1
   $LOOK assembly --versions --flights 4 --range $N 2026-12-19 $TO $S/week 0 0 0 --tape $TICKS --threads 3 --out $S/v-week > v-week.log 2>&1
   mkdir -p $L/A-table; cp v-all/versions.tsv $L/A-table/versions-oct01-dec25.tsv; cp v-all/months.tsv $L/A-table/months-oct01-dec25.tsv

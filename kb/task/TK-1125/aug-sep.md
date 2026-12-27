@@ -35,3 +35,22 @@ Wall of the pass, scaled by days from the measured February - July walls of `/da
 `ctx_db.py` had linked `rank.tsv`, `tk.tsv`, `windows.tsv` of `ctx-db/2026-08|09` into it: six dangling links. The engine stopped on
 reading `windows.tsv` (16:10 UTC, grid 0; no lot, no order written). Repair: the six links point at `list/ctx/<month>/`, where the
 files stand; `ticks.tsv` (the step of the day before) is a real file and is not touched. Script: `tools/p42/tk1125/exam/srv.sh`.
+
+**Sealed 27.12 16:57 UTC.** Hashes of the 66 lot and walk files: `kb/task/TK-1125/aug-sep-sealed.sha256` (the same file on srv
+`/data/tk1125/augsep/sealed.sha256`). Files: `/data/tk1125/augsep/sealed/` (47 MB: `run/`, `run2/` the engine; `crossed/`; `sn/` the
+lots after stop news; `in/` the gaps; `walk.tsv`; `exits.tsv`, `sends.tsv`). The book store of the walk (136 MB, vendor data) stays in
+`/tmp/tk1125-exam/B/new/store`; `book warm` over `exits.tsv` and `sends.tsv` rebuilds it. No price, lot, count of trades or $ of these
+days was read. Read after it, as counts only: every one of the walk's 17 330 rows carries a print of the tape at its exit (`tape_px`).
+
+**Commands:** `tools/p42/tk1125/exam/srv.sh build`, then `srv.sh chain B` (engine, crossed list, second engine pass with the list, stop
+news, books, walk, seal). Days opened in the reader by `build`: 1.08 - 30.09 and 19 - 25.12 (two date lists).
+
+| sha256 | binary |
+|---|---|
+| `89666e392ec120586b871df7150d080aec029ddb5697f363296b1900f760280c` | engine (`t3/tk1125-post-only`, gated on the seen ranges) |
+| `6691c6649469ba97795e275135341cbc8e6b8ccdf5ca910af7fdb9f4e72a356f` | `alpha-look` (the same source, the two date lists) |
+| `493146eca16e467727087a172b4774bb0de5c97a7d08efcad558866fe0b8fb5d` | `book stop-news / warm / walk` |
+
+Walls (s): engine 425, crossed list with its books 936, second engine pass 327, stop news 13, books of exits and sends 481, walk 424
+(43 min of stages; the plan's scaled 17 min did not hold: books are the long part). The walk's last-day guard (18.12,
+`t3/tk1125-tape-day`) does not reach these days.
