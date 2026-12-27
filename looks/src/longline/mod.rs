@@ -121,6 +121,11 @@ pub(crate) fn loader(a: &Args) -> crate::fastturn::Args {
         push: false,
         borders: None,
         rule: false,
+        saw: false,
+        saw_seen: None,
+        slip_gaps: None,
+        slip: None,
+        slip_borders: None,
     }
 }
 
