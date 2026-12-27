@@ -233,13 +233,12 @@ fn idents(work: &Path, cell: u32) -> Result<(HashMap<Key, Ident>, Refused)> {
     Ok((out, rejected))
 }
 
-/// The share of the market an order may take where it outgrows 500 $ (the deposit follows, or leverage above 1): at most this part
-/// of the $ printed strictly beyond its price within `NEAR_MS` of its fill, and of each print its take waits for. The letter of a
-/// set's name; `None` = the engine's fill cap alone (all that traded against it in its second), the upper edge. 500 $ at 1x is
-/// counted by the engine's rule.
+/// The share of the market an order may take: at most this part of the $ printed strictly beyond its price within `NEAR_MS` of its
+/// fill, and of each print its take waits for. The letter of a set's name ("" = the page's default, 10 %); `None` = the engine's fill
+/// cap alone (all that traded against it in its second), the upper edge. The upper edge comes first: the union's lots take their
+/// stored values from it.
 type Market = (&'static str, Option<f64>);
-const MARKET: [Market; 3] = [("", Some(0.10)), ("-25", Some(0.25)), ("-100", None)];
-const PLAIN: [Market; 1] = [("", None)];
+const MARKET: [Market; 3] = [("-100", None), ("-25", Some(0.25)), ("", Some(0.10))];
 const NEAR_MS: i64 = 100;
 
 /// The $ that traded against every lot's order: in its second, and strictly beyond its price within `NEAR_MS`.
@@ -849,7 +848,7 @@ fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
                 mean4(&grids, worst),
             );
             let capped = How {
-                market: MARKET[0].1,
+                market: Some(0.10),
                 ..how
             };
             let held: Vec<Counting> = GRIDS.iter().map(|&g| deal(all, row, &capped, g)).collect();
@@ -963,14 +962,9 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
     for &(letter, half, shown_on_page) in shares.iter().filter(|s| s.2) {
         for period in PERIODS {
             for (kind, follows) in [("f", false), ("r", true)] {
-                for (tenths, &(edge, market)) in (10..10 + STEPS).flat_map(|tenths| {
-                    let edges: &[Market] = if follows || tenths > 10 {
-                        &MARKET
-                    } else {
-                        &PLAIN
-                    };
-                    edges.iter().map(move |e| (tenths, e))
-                }) {
+                for (tenths, &(edge, market)) in
+                    (10..10 + STEPS).flat_map(|tenths| MARKET.iter().map(move |e| (tenths, e)))
+                {
                     let how = How {
                         period,
                         lev: f64::from(tenths) / 10.0,

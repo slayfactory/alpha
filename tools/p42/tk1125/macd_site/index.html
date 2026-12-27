@@ -203,9 +203,9 @@ const PARTS=[['n','нет',''],['t','треть','треть объёма'],['h'
 const hashPart=()=>location.hash.match(/~s\d+-[fr]\d\d([nth])(?:-25|-100)?$/)?.[1];
 let part=hashPart()??store.get('macd-part','t');if(!PARTS.some(x=>x[0]===part))part='t';
 const partOf=(id=book)=>id==='wk-v4'?part:'';
-/* the share of the market an order may take: a choice only where the order outgrows 500 $ (the deposit follows or leverage above 1); '' = 10 % */
+/* the share of the market an order may take, of the $ printed past its price within 100 ms of the fill; '' = 10 % */
 let mkt=location.hash.match(/~s\d+-[fr]\d\d[nth]?(-25|-100)$/)?.[1]??'';
-const mktOf=()=>kind==='r'||levx>10?mkt:'';
+const mktOf=()=>mkt;
 const hashSet=()=>location.hash.match(/~s(\d+)-([fr])(\d\d)[nth]?(-25|-100)?$/);
 let month=+(hashSet()?.[1]??store.get('macd-month',0))||0,kind=hashSet()?.[2]??'f',levx=+(hashSet()?.[3]??store.get('macd-levx',10)),SET=null,sreq=0;
 if(![0,2,3,4,5,6,7,10,11,12].includes(month))month=0;if(kind!=='r')kind='f';if(!(levx>=10&&levx<=20))levx=10;
@@ -262,7 +262,7 @@ function build(){
   for(const e of eps){const l=e.lots[0];e.late=l.lag_b>10&&l.lag_f>14;if(LIM(book))e.usd=e.maxsz;[e.v24,e.v1]=vols[e.ep]||[null,null];[e.brk,e.end,e.why]=breaks[e.ep]||[]}
   $('#vol').hidden=!eps.some(e=>e.v24!=null);if($('#vol').hidden)vol=[null,null,null,null];volPaint();
   $('#take').hidden=book!=='wk-risk';for(const b of $('#take').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.v==='1')===takeOn);
-  $('#opt').hidden=!P;$('#lev').hidden=sets;$('#levx').hidden=!sets;$('#levn').textContent=num(levx/10,1);$('#part').hidden=book!=='wk-v4';$('#mkt').hidden=!sets||!(kind==='r'||levx>10);for(const b of $('#mkt').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===mkt);for(const b of $('#part').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===part);monthPaint();$('#months').hidden=!TWO(book);for(const b of $('#months').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.v==='1')===fj);
+  $('#opt').hidden=!P;$('#lev').hidden=sets;$('#levx').hidden=!sets;$('#levn').textContent=num(levx/10,1);$('#part').hidden=book!=='wk-v4';$('#mkt').hidden=!sets;for(const b of $('#mkt').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===mkt);for(const b of $('#part').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===part);monthPaint();$('#months').hidden=!TWO(book);for(const b of $('#months').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.v==='1')===fj);
   for(const[id,k,p]of[['#reinv',0,v=>v+at[1]],['#lev',1,v=>at[0]+v]])for(const b of $(id).querySelectorAll('button')){b.setAttribute('aria-pressed',b.dataset.v===(sets?[kind,''][k]:at[k]));b.disabled=!sets&&!!P&&!j.pairs.rows[p(b.dataset.v)];if(b.disabled)b.title='Для фев – июл не посчитано';else b.removeAttribute('title')}
   const last=new Map();
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
