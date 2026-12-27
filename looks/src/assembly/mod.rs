@@ -45,6 +45,9 @@ pub struct Args {
     /// H-620: the exits on version 4, the falls of versions 1 and 4, the levers on them (4 and 8 ms)
     #[arg(long)]
     pub exits: bool,
+    /// H-620: `--exits` stops after the exits' tables (no falls of the versions, levers or stop rule)
+    #[arg(long)]
+    pub no_levers: bool,
     /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
     /// stored exit; without it either one stops
     #[arg(long)]

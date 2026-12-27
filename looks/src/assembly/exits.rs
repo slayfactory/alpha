@@ -281,6 +281,7 @@ fn exit_rows(a: &Args, ranges: &[Range]) -> Result<Vec<(Exit, Exit)>> {
     let version = base_row()?;
     let head = format!("range\tflight\trow\tside\t{MEASURES}\tsiren_usd\tsiren_fall_pct\n");
     let mut tsv = head;
+    let mut by_month = String::from("range\tflight\trow\tmonth\tusd\n");
     let mut reads = Vec::new();
     for &flight in &a.flights {
         for r in ranges {
@@ -312,6 +313,14 @@ fn exit_rows(a: &Args, ranges: &[Range]) -> Result<Vec<(Exit, Exit)>> {
                     &v,
                 );
                 all.push(three(cell, &v));
+                for (month, usd) in stats(&cell.study.cases, &v).months {
+                    let _ = writeln!(
+                        by_month,
+                        "{}\t{flight}\t{}\t{month}\t{usd:.2}",
+                        r.name,
+                        e.name()
+                    );
+                }
             }
             let own = *all.get(own_at).context("no own row")?;
             reads.push((flight, r, Read { all, own }));
@@ -322,6 +331,7 @@ fn exit_rows(a: &Args, ranges: &[Range]) -> Result<Vec<(Exit, Exit)>> {
     let first = a.flights.first().copied().unwrap_or(4);
     let at4: Vec<&(i64, &Range, Read)> = reads.iter().filter(|x| x.0 == first).collect();
     let mut picked = Vec::new();
+    let mut fallen = String::from(falls::HEAD);
     for (_, r, x) in at4 {
         let col = |k: usize| {
             x.all
@@ -362,11 +372,17 @@ fn exit_rows(a: &Args, ranges: &[Range]) -> Result<Vec<(Exit, Exit)>> {
                         cell,
                         &v,
                     );
+                    if tag == "best" && flight == first {
+                        let row = format!("best, picked on {}", r.name);
+                        falls::write(&mut fallen, &other.name, &row, &v);
+                    }
                 }
             }
         }
     }
     std::fs::write(out.join("exits.tsv"), tsv)?;
+    std::fs::write(out.join("exit-months.tsv"), by_month)?;
+    std::fs::write(out.join("falls-exit.tsv"), fallen)?;
     std::fs::write(out.join("exit-picks.txt"), said)?;
     Ok(picked)
 }
@@ -378,6 +394,9 @@ pub(super) fn write(a: &Args, ranges: &[Range]) -> Result<()> {
         rows::gate_at(r, first, false)?;
     }
     let exits = exit_rows(a, ranges)?;
+    if a.no_levers {
+        return Ok(());
+    }
     let version = base_row()?;
     let mut fallen = String::from(falls::HEAD);
     for r in ranges {
