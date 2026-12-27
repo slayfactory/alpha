@@ -10,7 +10,11 @@ Added before any number: «кстати для того чтобы это про
 
 Fine step, mean of four grids, one 500 $ deposit a grid. **FJ** = 1 February - 31 July, **OD** = 1 October - 18 December 2026. A difference is to live on the same side, with its 95 % band by coin-days.
 
-**Best variant at the same risk (5 $ a blow): one limit 0.05 % short of the extreme, bounce 2 %. The same setting for long and for short, so the mix row is the "both" row.**
+**Best variant at the same risk (5 $ a blow): one limit 0.05 % short of the extreme, bounce 2 %. With the fill an exchange would likely give (post-only judged by the quote, live filled on a touch behind the queue), February - July: 2 857 $ / fall 77 against live's 2 013 / 78, +844 [621; 1 079]** (long +310 [163; 462], short +528 [355; 721]; live filled strictly: +888 [657; 1 133]). October - December: 801 against 757, +44 [-28; 121], not told apart.
+
+**One caveat: the engine refuses post-only sends the exchange would take, so the levels of the rows below are not final.** Judged by the quote, both live and the near limit earn about 8 % less on FJ and 21 % less on OD, and about 100 - 120 orders a grid that the right rule fills have no stored exit and are left out (the quote's result below).
+
+**The rows below are the engine's print rule. The same setting for long and for short, so the mix row is the "both" row.**
 
 | side | range | $ | % of 500 | largest fall | won % | R a trade | less live [95 %] | live: $ / fall / won / R |
 |---|---|---|---|---|---|---|---|---|
@@ -45,7 +49,7 @@ Every contract, both sides: FJ 6 766 $ against 5 026 (+1 741 [1 393; 2 110], fal
 
 A new blow pays 8 $ on FJ against live's 2 $ a position; the worse price costs 169 $ on the shared ones.
 
-**One caveat: the gain leans on the fill rule.** The model fills live only when a print goes a step beyond its price; an exchange queue sometimes fills it on a touch. Counted from the tape and the stored book (the touch test below), near limit less live, both sides, fine step:
+**The fill rule of live.** The model fills live only when a print goes a step beyond its price; an exchange queue sometimes fills it on a touch. Counted from the tape and the stored book (the touch test below), near limit less live, both sides, fine step:
 
 | live's order fills | FJ, 4 ms [95 %] | OD, 4 ms | FJ, 8 ms | OD, 8 ms |
 |---|---|---|---|---|
@@ -56,7 +60,7 @@ A new blow pays 8 $ on FJ against live's 2 $ a position; the worse price costs 1
 
 **So February - July does not hang on the fill rule at 4 ms: the near limit stays ahead even if the exchange fills live on every touch**, and behind the queue it keeps 95 % of the gain. The two live rows bound the truth. The critic's model before the count: half of the touches +510 .. +640, all +65 .. +325. At 8 ms both rows lose a third or more (FJ live 1 411, near 1 950; OD 521, 602), and the every-touch band reaches zero. Also leaning on the model: a send refused as post-only is sent again; on OD, every contract, 0.1 % short, that is 637 refusals a grid against live's 252, and without the second send OD gives -6 $ (the critic's count).
 
-**Next:** a real post-only order of the least size at the extreme on real blows (the only true answer to a touch), then days not yet seen.
+**Next:** the engine judges post-only by the quote (an engine change and one pass, lots kept), then a real post-only order of the least size at the extreme on real blows (the only true answer to a touch and to a refusal), then days not yet seen.
 
 **The bar, as information:** at the same risk short passes on both ranges (band above live); both sides together miss it on OD by 4 $; long does not (OD is level with live).
 
@@ -320,3 +324,61 @@ Owner: «не забывай проверять себя в спеке на ху
 **Reading rule.** The number is **near less live, both judged by the quote**, February - July at 4 ms, behind the queue and strict. Above zero with half or more of the print rule's gain (+910 / +954) left: the near limit stands. Above zero with under half: it stands smaller. Band over zero: the gain was the print rule's. October - December and 8 ms are read beside it.
 
 **Prediction:** the quote refuses the near limit's sends about as often as the print does (between half and twice), since both need the price back at the order within a flight; near less live (queue) on February - July stays at +700 .. +950; taker fills under 5 % of the near limit's lots.
+
+## The quote at the arrival: result (27.12; reading rule above)
+
+**The print rule refuses sends the exchange would take.** Where the book has a picture, the quote overturns 92 - 100 % of the print's refusals. A print beyond our price before the arrival was almost always a taker on our own side (a buyer lifting offers at our sell's price or over it), which says nothing about the best bid. It is not the picture's age: with pictures 0 - 2 ms old, of live's sends the print refused the quote refuses 0 of 18 (FJ) and 1 of 21 (OD), every contract.
+
+**Sends, a grid, fine step, both sides.** "By the quote" counts sends with a picture; without one the print decides.
+
+| | sends | refused by the print | by the quote | by either | no picture |
+|---|---|---|---|---|---|
+| FJ live, 4 ms | 2 536 | 119 | 0 | 119 | 55 |
+| FJ near | 2 584 | 168 | 4 | 168 | 64 |
+| OD live | 999.5 | 120 | 1 | 120 | 4 |
+| OD near | 1 019.5 | 139 | 10 | 139 | 4 |
+| FJ live, 8 ms | 2 568 | 154 | 0 | 154 | 52 |
+| FJ near | 2 612 | 200 | 2 | 200 | 62 |
+| OD live | 978.5 | 100 | 3 | 102 | 4 |
+| OD near | 994.5 | 115 | 10 | 116 | 4 |
+
+Every contract, 4 ms, by print / by quote: FJ live 317 / 0, near 427 / 12; OD live 256 / 1, near 330 / 18. The 0.1 % limit (derived, no $): fine step FJ 173 / 4, OD 142 / 10.
+
+**Age of the pictures used** (all judged sends): half 23 ms and 90 % 229 ms on FJ, 17 and 74 on OD; 22 / 208 and 16 / 71 at 8 ms. Each is corrected by the prints since it.
+
+**Money, fine step, both sides, near limit less live [95 % by coin-days].**
+
+| | FJ, 4 ms | OD, 4 ms | FJ, 8 ms | OD, 8 ms |
+|---|---|---|---|---|
+| print rule, live strict | +954 [718; 1 214] | +79 [-4; 165] | +539 [310; 780] | +82 [12; 155] |
+| print rule, live behind the queue | +910 [677; 1 164] | +77 [-5; 162] | +515 [288; 756] | +82 [12; 155] |
+| quote, live strict | +888 [657; 1 133] | +45 [-27; 123] | +563 [371; 775] | +34 [-29; 97] |
+| **quote, live behind the queue** | **+844 [621; 1 079]** | **+44 [-28; 121]** | **+539 [349; 749]** | **+34 [-29; 97]** |
+| live $ / fall (quote, queue) | 2 013 / 78 | 757 / 53 | 1 196 / 104 | 367 / 74 |
+| near $ / fall (quote) | 2 857 / 77 | 801 / 54 | 1 735 / 110 | 401 / 66 |
+| live / near $ under the print rule, strict | 2 141 / 3 095 | 954 / 1 033 | 1 411 / 1 950 | 521 / 602 |
+| long: live → near, difference (quote, queue) | 868 → 1 178, +310 [163; 462] | 483 → 488, +5 [-27; 35] | 459 → 672, +213 [80; 354] | 283 → 298, +15 [-20; 47] |
+| short, the same | 1 126 → 1 654, +528 [355; 721] | 321 → 367, +46 [-21; 115] | 728 → 1 056, +327 [171; 500] | 131 → 157, +26 [-32; 86] |
+| every contract, both: live / near, difference | 4 664 / 6 177, +1 513 [1 192; 1 839] | 807 / 920, +113 [-47; 276] | 1 589 / 2 575, +986 [709; 1 273] | 354 / 506, +152 [15; 308] |
+
+Won, FJ 4 ms: live 53 %, near 57 %; OD 53 and 54. By the reading rule **the near limit stands**: above zero with 93 % of the print rule's gain left, both behind the queue and strict. October - December stays within noise.
+
+**Why the levels fall.** An earlier send the print had refused now rests, at an extreme no further than the stored one: its entry is no better, and its exit is the stored lot's. Fine near lots moved so: 82 of 1 254 (FJ), 58 of 431 (OD). It touches live the same way, so the difference holds far better than the levels.
+
+**New blows** (those live never fills): 133.5 a grid on FJ (+1 134 $), 20.75 on OD (+125 $); **none goes away** in any of the four readings.
+
+**Taker fills** (near's stored fills whose arrival the quote crosses): none at 4 ms on both ranges and none on FJ at 8 ms; OD at 8 ms one a grid, 9.6 $. No touch fill stands on a send the quote refuses.
+
+**What the rows cannot say.**
+- Orders with no stored lot that an earlier send now fills take the other limit's exit where it filled the same blow (a grid, every contract: live / near 10 / 19 on FJ 4 ms, 7 / 5 on OD); the rest have no exit and are left out: 115 / 120 (FJ 4), 98 / 99 (OD 4), 219 / 231 (FJ 8), 98 / 99 (OD 8).
+- No engine ran: a moved fill keeps the stored exit and stop, though the engine might have stopped a lower entry earlier.
+- The book's timestamps are the vendor's; a send without a picture is judged by the print.
+- A second correction of the picture (a level a later print's taker hit is there) barely moves the difference: +840 (FJ 4), +48 (OD 4), behind the queue.
+
+**Against the prediction:** the quote refuses 2 - 10 % of what the print does on the near limit, not half to twice as many (wrong); near less live behind the queue +844, inside +700 .. +950; taker fills 0, under 5 %.
+
+**The same rule sits under other rows.** The print test of post-only is the engine's (`src/wickentry/blow.rs` `flight_fill`), so every П-42 reading made with it carries these false refusals.
+
+**Deviations.** The borrowed exit, the second correction and the age split were added to the plan's rows. OD was read by the build of `e30edf561`, FJ by the head's (`5c2130c3d`, the same rule, less memory after FJ ran out of 12 GB; OD asks a missing arrival at most twice).
+
+Tables: `bounce-grid/quote/quote{4,8}-{fj,oct}-{money,sends,age,near-quote,near-seen}.tsv`, `-said.txt`; reader `looks/src/bgrid/quote.rs`, run `tools/p42/tk1125/bounce-grid/quote.sh`.
