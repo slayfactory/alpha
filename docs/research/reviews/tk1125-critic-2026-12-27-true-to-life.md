@@ -2,7 +2,57 @@
 
 Owner: «нужна максимальная правдоподобность движка» · «так досчитывай 4 вариант и делай валидацию всего что есть потому что это выглядит супер подозрительно» · «надо доебаться».
 
-State: item 5 (the exam) is written and pushed before the pass; items 1 - 4 and 6 follow in this file.
+State: item 5 (the exam) was pushed before the pass; items 1 and 2 stand on the lots of the old post-only rule; items 3, 4 and 6 follow in this file.
+
+## 2. As in life, and the worst sensible: every assumption at once
+
+Version 4 (a third), one 500 $ deposit, fees and lots as `assembly.md`; **lots of the old post-only rule** (the repair takes about 6 - 8 % more off the $, `bounce-grid.md`; to be counted again on its lots). $ and fall: the mean of four grids and of 24 draws of the flight.
+
+| | | $ | largest fall | risk / reward | won | months, $ |
+|---|---|---|---|---|---|---|
+| **as in life** | version 4, February - July | **3 776** | 56 $ (11 %) | 1.75 | 62 % | 247 · 379 · 1 011 · 681 · 910 · 536 |
+| | version 4, October - 18 December | **1 236** | 31 $ (6 %) | 1.84 | 61 % | 652 · 358 · 226 |
+| | version 1, February - July | 1 850 | 79 $ (16 %) | 1.54 | 53 % | 85 · 25 · 609 · 413 · 433 · 270 |
+| | version 1, October - 18 December | 859 | 52 $ (10 %) | 1.52 | 55 % | 528 · 235 · 96 |
+| **worst sensible** | version 4, February - July | **1 960** | 79 $ (16 %) | 1.29 | 58 % | 126 · 147 · 493 · 440 · 457 · 284 |
+| | version 4, October - 18 December | **780** | 49 $ (10 %) | 1.50 | 58 % | 426 · 242 · 112 |
+| | version 1, February - July | 822 | 114 $ (23 %) | 1.28 | 50 % | 34 · -65 · 261 · 297 · 177 · 103 |
+| | version 1, October - 18 December | 425 | 75 $ (15 %) | 1.22 | 53 % | 318 · 138 · -31 |
+| the engine | version 4 | 4 405 and 1 388 | 47 and 26 $ | 1.83 and 1.91 | 63 and 62 % | |
+| | version 1 | 2 102 and 954 | 68 and 52 $ | 1.57 and 1.53 | 54 and 56 % | |
+
+- **As in life version 4 keeps 87 % of the engine's $** (86 and 89 %), the worst sensible keeps 47 % (44 and 56 %). It has no losing month in either; version 1 has two in the worst one.
+- **Its lead over version 1 does not hang on the assumptions**: as in life +1 926 $ [1 496; 2 359] and +376 [121; 672], worst +1 138 [745; 1 533] and +355 [165; 565] (3-day blocks drawn again); above version 1 in all nine months of both readings. The same error hits both, and version 1 more.
+- What stood together, as in life / worst: news as measured in Tokyo (half 3.3 ms, one in ten over 7.2) plus the order's own way of 1.5 ms (one in ten over 3) / 3 ms (over 8), and 16 ms whenever 4 coins jump in one second · at most what printed beyond our price in 100 ms / a tenth of it, at the 2.5 % take too · the limit at the stop filled only by prints after its arrival / by ten times our $ · market exits by the book at our order's arrival / at the worst of three books, before, at and after it · our fee level / a new account's · the exchange's 5 $ and lot step in both · an exit past the exchange's price border loses twice in the worst one. The flight is drawn once a second, so sticks of one second are late together.
+- Between the draws: as in life 3 629 .. 3 903 and 1 152 .. 1 331 $, fall 43 .. 67 and 24 .. 38; worst 1 803 .. 2 090 and 703 .. 921, fall 62 .. 97 and 36 .. 69.
+- In the worst reading, one item put back to its lifelike value gives version 4: share of the prints +641 and +193 $, the exit book +501 and +88, the flight +350 and +86, the price border +139 and +33, the limit at the stop +130 and +26, fees +98 and +26.
+
+## 1. Every assumption between a stick and a $
+
+Each alone against the engine's 4 405 and 1 388 $ (version 4) and 2 102 and 954 (version 1); February - July | October - 18 December.
+
+| what | the engine | the exchange | version 4, $ | version 1, $ |
+|---|---|---|---|---|
+| **flight of the news and the order** | 4 ms, always | the news alone: half 3.3, one in ten over 7.2 ms; the order's way is **not measured** | way 1 ms: -390 \| -80; **1.5 ms: -556 \| -113**; 3 ms: -1 031 \| -243 | -156 \| -77; -230 \| -109; -418 \| -215 |
+| jitter instead of a constant | none | as measured | a constant of the same mean would give 3 725, the spread 3 849: no harm of its own | the same |
+| thousands of orders at once | not seen | slower | 15 \| 14 lots a grid with 4 and more coins in the second: **-14 \| +10 $** in all: nothing to lose there | +23 \| -7 |
+| **share of the prints we get** | all that printed beyond us in a second | who sells below us must hit us first, so at 300 $ all of it is the rule; a tenth if others stand with us | 100 % of 100 ms -73 \| -33; 25 %: -371 \| -165; **10 %: -797 \| -257** | -15 \| +19; -92 \| -65; -220 \| -117 |
+| the queue at our price | a print strictly beyond is needed | a touch may fill us | errs against us: +97 \| +40 | +619 \| +30 |
+| **the book we sell into** | the book at our order's arrival, 500 $ walked | the crowd eats it with us | worst of three books: **-654 \| -99**, fall 47 -> 74 and 26 -> 32 | -636 \| -168 |
+| no stored book | the last price less the usual cost | | 47 \| 4 lots, their whole $: 180 \| 20 | 62 \| 3 |
+| the market order's price border | none | 5 - 30 % off the mark price by contract | 18 \| 6 lots a grid pass it; loss twice: -80 \| -25 | -61 \| -32 |
+| the limit at the stop | by prints at once | by prints after its arrival; behind a queue | -3 \| -3; ten times our $: -82 \| -12 | has none |
+| the stop | our robot, on the last print, 4 ms | the same if the robot sends it; an order resting at the exchange starts without the news' flight but in its queue | in the flight row; the resting one **not counted**, needs own orders | the same |
+| fees | 0.014 / 0.035 % | a new account 0.02 / 0.05 % | -78 \| -23 | -70 \| -25 |
+| funding | none | at the hour marks | 4.75 \| 1 lots a grid stand over a mark, 1 099 \| 379 $: at 1 % of rate 11 \| 4 $ | less |
+| lot step, 5 $ least order | none | both | -7 \| -1 | -7 \| -1 |
+| order-count limits | none | 300 orders in 10 s, 200 resting a contract | all contracts with the cancels counted: 2 \| 1 windows over 300; our list alone none: 0 | 0 |
+| contracts taken off | in the store | | all 576 \| 529 coin contracts that lived are there; the 149 \| 248 missing are shares and goods, not his list; two coins of December are missing. Those taken off since gave 664 \| 40 $: no hidden dead ones | 311 \| 19 |
+| the last half hour of a contract | trades | no new positions (its notices; not checked by contract) | 3 lots, -47 \| 0 | +11 \| 0 |
+| prints inside our own ms | all before us | some after | errs against us; inside the touch row | the same |
+| two sticks at once | one deposit, a lot without room is not taken | the same | 23 \| 24 lots a grid refused: already in | the same |
+| **post-only by the last print** | refuses by the print | refuses by the quote | being repaired: about -6 .. -8 % | a like share |
+| another robot at our price | none | not visible in the tape | **not counted**; the 10 % row is its price | the same |
 
 ## 5. The exam: August and September 2026, once, on the repaired engine
 
@@ -17,7 +67,7 @@ Written before the pass. No price, lot or $ of these days was read; the marks co
 | both | at the stop's crossing a limit at the stop price for 100 ms, then market |
 | version 1, the ruler | live: the list, the limit at the extreme, market at the stop, 5 $ at the stop |
 | money | one 500 $ deposit a grid, never more than 500 $ out, no reinvestment, 1 x; the mean of the four grids |
-| engine | the repaired post-only rule of H-621, 4 ms, fees 0.014 / 0.035 % (В-269), exits by the stored books; first gated on a seen range |
+| engine | the repaired post-only rule of H-621, 4 ms, fees 0.014 / 0.035 % (`В-269`), exits by the stored books; first gated on a seen range |
 
 Nothing of this table changes after the first lot is seen. A pass that breaks for a technical reason may be run again; the reason is written before its $ are read. Versions 2 and 3 are printed beside and decide nothing.
 
