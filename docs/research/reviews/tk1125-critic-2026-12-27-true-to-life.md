@@ -2,7 +2,17 @@
 
 Owner: «нужна максимальная правдоподобность движка» · «так досчитывай 4 вариант и делай валидацию всего что есть потому что это выглядит супер подозрительно» · «надо доебаться».
 
-State: item 5 (the exam) was pushed before the pass; items 1 and 2 stand on the lots of the old post-only rule; items 3, 4 and 6 follow in this file.
+State: item 5 (the exam) was pushed before the pass; the numbers of items 1 - 4 stand on the lots of the old post-only rule.
+
+Scope vs owner words: «нужна максимальная правдоподобность движка» -> sections 1 and 2; «это выглядит супер подозрительно», «надо доебаться» -> sections 1, 2, 3 and 6; «не с 500 до 1000 а со старта до 1000», «со старта поза где то 300+» -> section 4; «и че за хуйня с августа по октябрь сделок нет?» -> section 5. Nothing beside these was counted.
+Speed first: every number is a sum over stored lots (seconds each); the only passes were two readings of stored tables for the 16 ms cell and the new order rule; no engine run.
+Drop basis: 0 conditions dropped, 0 checked as detectors, 0 only label.
+
+**The best working reading: version 4 with a third taken, as in life: 3 776 $ in February - July and 1 236 $ in October - 18 December on one 500 $ deposit, fall 56 and 31 $, risk / reward 1.75 and 1.84.** That is 87 % of what the engine shows. With every assumption at its hard value at once it still earns 1 960 and 780 $, about twice version 1 on the same terms.
+
+**Why it holds.** It is paid for being hit by a crowd that sells through the price, and our order is 1.5 % of what that crowd trades past our price in 100 ms (a trade in ten: over 21 - 33 %). A later order misses trades, it does not spoil those it keeps: at 8 ms instead of 4, February - July, 1 739 $ go with missed fills and 174 $ with worse prices. Its smaller size on thin sides and the third at +2.5 % cut the lots where a bad exit hurts, so the errors of the engine cost version 1 more.
+
+**What falls away.** The reinvested 52 - 70 thousand: it rests on taking all that printed in a second at 5 000 - 50 000 $ an order. The engine's fall of 47 and 26 $: count on 56 and 31, and up to 97 and 69 in a bad draw of the worst reading. Nothing else of the engine's advantage does.
 
 ## 2. As in life, and the worst sensible: every assumption at once
 
@@ -54,6 +64,28 @@ Each alone against the engine's 4 405 and 1 388 $ (version 4) and 2 102 and 954 
 | **post-only by the last print** | refuses by the print | refuses by the quote | being repaired: about -6 .. -8 % | a like share |
 | another robot at our price | none | not visible in the tape | **not counted**; the 10 % row is its price | the same |
 
+## 3. Luck and choice, one line
+
+With the lifelike engine under it and half of version 4's lead put down to choice (`tk1125-critic-2026-12-27-assembly.md`, section 6), **2 813 and 1 047 $ are left, 1.5 and 1.2 x version 1** (worst sensible: 1 391 and 603, 1.7 and 1.4 x); the luck of the days alone moves the lifelike $ between 3 010 and 4 623, and between 918 and 1 592.
+
+## 4. The money plan he chose
+
+Every order by the risk rule from the grown deposit from the first trade, no position over 1 000 $ (`В-390`). One deposit of 500 $ from 2 February through July, then October - 18 December; the mean of four grids; an order of 1 000 $ pays 5 bps more on its exit than one of 500 (the site's own walk at 2 x).
+
+| version 4 | $ | largest fall, $ | the same in % of the deposit then | risk / reward | worst trade | mean position | months: Feb - Jul, Oct - 18 Dec |
+|---|---|---|---|---|---|---|---|
+| **as in life** | **+15 750** | 234 | 7.8 (at most 8.9) | 1.70 | -77 $ | 886 $ | 342 · 829 · 3 121 · 2 454 · 3 048 · 1 933 · 2 106 · 1 048 · 823 |
+| as in life, a tenth of the prints (the page's default) | +9 534 | 203 | 13.3 | 1.42 | -77 $ | 681 $ | 229 · 374 · 1 652 · 1 960 · 1 999 · 918 · 1 443 · 577 · 325 |
+| **worst sensible** | **+5 774** | 299 | 13.2 (at most 14.6) | 1.20 | -145 $ | 632 $ | 139 · 178 · 891 · 1 077 · 1 093 · 385 · 1 290 · 508 · 155 |
+| version 1, as in life | +7 399 | 213 | 14.7 | 1.54 | -69 $ | 797 $ | 103 · 11 · 1 234 · 1 425 · 1 600 · 799 · 1 401 · 454 · 314 |
+| version 1, worst sensible | +2 044 | 274 | 18.2 | 1.19 | -122 $ | 568 $ | 29 · -50 · 363 · 568 · 431 · -50 · 696 · 160 · -155 |
+
+- The first position of 1 000 $ comes on 23 March as in life, 19 April in the worst reading. The largest fall in $ comes after that and is 23 % of one position (30 % in the worst reading).
+- **The coordinator's count stands**: engine, a tenth of the prints: +11 615 / 224 here against 11 817 / 220 there (four grids against one).
+- **The fixed 1 000 $ breaks the equal risk and costs nothing by it.** At its stop a flat 1 000 $ loses 13 .. 15 .. 24 $ (10, 50, 90 of 100 trades), at most 51; by the same stop in $ (stage of 1 800 $, mean position 959 $) it is 8 .. 18 .. 18. But the worst trades are not worse: one loss in a hundred is over 57 $ against 60, the worst -77 against -87, because the big losses are jumps past the stop and the equal-stop rule sends up to 1 386 $ into them. The money is the same: ramp and ceiling +15 750 / 234 against ramp and the same stop +15 351 / 216; worst reading 5 774 / 299 against 5 960 / 274. The quarter of trades with the widest stop earns the most at a flat 1 000 $ (6 294 $ of 16 288).
+- **So his plan is sound as he said it**; the choice between the two is a matter of taste, not of $.
+- What doubling the position buys: as in life 1 000 $ earns 3.2 x the fixed 500 $ rule (mean position 886 against 275); in the worst reading only 2.1 x, because a tenth of the prints does not fill it.
+
 ## 5. The exam: August and September 2026, once, on the repaired engine
 
 Written before the pass. No price, lot or $ of these days was read; the marks come from the seen days only (February - July and October - 18 December, stored lots of `assembly.md`).
@@ -95,3 +127,26 @@ Nothing of this table changes after the first lot is seen. A pass that breaks fo
 - **One formula for the repaired engine, fixed now.** When the seen days stand on the repaired engine, and before August is opened, the mark of question 1 is multiplied by (new gain of version 4 over version 1 on the seen days, both ranges added) / 2 737 $ (the old one: 2 303 + 434) and the marks of question 2 by (new $ of version 4 on the seen days) / 5 793. Marks 3 and 4 stay.
 - **The same lots are read twice:** as the engine gives them and by the reading «as in life» of section 2, whose marks follow by the same formula from its own seen numbers. The verdict of question 1 is taken on the engine's lots, the words to the owner about money on «as in life».
 - **After it** no lever, size or border is chosen on these 61 days; every later row on them is a re-choice and says so.
+
+## 6. The one thing that would change the picture most
+
+**Our own order's way into the exchange inside a stick.** Everything else is either measured or small. News of a print reaches Tokyo in 3.3 ms at the middle, and in none of 178 crowded moments took 8 ms (`feed-lateness.md`); the rest of the 4 ms is an order nobody has timed. At 1 ms version 4 loses 390 and 80 $, at 3 ms 1 031 and 243; a constant 8 ms leaves 2 639 and 928. The second is the share of the prints (a tenth: -797 and -257), the third the book after the crowd (-654 and -99).
+
+How to settle it without a live order, cheapest first:
+
+1. **Free, no machine:** the news' lateness for February - July from the same free first-of-month files (1 March .. 1 July) with the code that read the autumn. It tells whether 3.3 / 7.2 ms holds in the months that earn the most. About five days of sticks.
+2. **A small machine in the exchange's region for some days, without a key:** it writes the arrival of every print and quote and the round trip of an unsigned request on a warm connection each second and at once on every 5 % stick. Half the round trip is the lower edge of our way; its growth inside a stick is what no file has. Marks before it starts: half under 1.5 ms and one in ten under 3 -> the lifelike row stands; half over 3 ms or one in ten over 8 -> the worst flight row is the true one.
+3. **What it cannot tell:** the matching queue behind the gate. That needs an own order and stays closed (`В-383`).
+
+The share of the prints can be settled the same way without orders: on the same machine write the book's queue at our price at the arrival and after the stick. If the $ standing at the price 0.05 % short of the extreme are mostly gone before the prints go beyond, all of it is ours at 300 $.
+
+False positive: what could make version 4 look good and is not - the shares of its $ that hang on one assumption: flight up to 1 274 of 5 793 $ (22 %), prints up to 1 054 (18 %), the exit book 753 (13 %), fees and border 206 (4 %); all at once 3 053 (53 %).
+False negative: what the engine refuses and life may give - touches that fill +137 $, prints inside our own millisecond (inside the same row), an own maker level better than taken (not counted).
+Axes: time (nine months), side, his list and still coins, coins in the same second, contracts taken off, size of the position, flight.
+
+## Development
+
+- Print «as in life» beside the engine for every version on the page, by the same fixed values as section 2: one row, no new pass.
+- The crowded seconds earn nothing (29 lots, -4 $ over both ranges): a limit of three coins in one second frees the deposit and the order counter, and can be tried on stored lots.
+- The exit book is the third largest unknown and the only one a rule can improve: price the colour exits as limits at the best price for some ms before going to market (`t3/tk1125-exits-v4` has the lots).
+- Step 1 of section 6 is an hour's work for one executor and needs nobody's permission.
