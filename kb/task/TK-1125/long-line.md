@@ -18,7 +18,7 @@ Owner: «я думаю что можно попробовать развести
 3. Quiet lots open at once capped at 1 / 2 / 3 / 5.
 4. Is the money real: our size against the $ in the book within 1 % on the side we hit at the exit; the exit's cost (the engine's price less the walked one) beside live's; the line at 100 / 250 / 500 $ a lot at most; at twice the exit cost; lots filled in the first ms apart; the price step as a share of the stop; $ traded at our price or beyond within 100 ms of the fill against our size.
 5. Why: the stick's size, the best and worst price after the fill, long against short on the same quiet coins, BTC in the same minute.
-6. Assembly in one deposit: K (a coarsened coin kept by its step before, H-606), Z (H-602: a turn later than 10 ms, taken back 10 ms after the send), half out at 2.5 %, the quiet long line outside K's list, under each cap. All 16 combinations; long and short together and apart.
+6. Assembly in one deposit: K (a coarsened coin kept by its step before, H-606), Z (H-602: a turn later than 10 ms, taken back 10 ms after the send), half out at 2.5 %, the quiet long line outside the live list, under each cap. All combinations; long and short together and apart. Amended before the run, after the H-606 critic (`t3/tk1125-step-change-critic` @ 59c658dff): the assembly's K is **Ke**, the step known the evening before; **Kc**, the same with the February - July coarsenings carried into October - December, is the row beside; **Kb**, K at the blow as the step-change page has it, is shown alone.
 7. Bands of each row less live by 3-day blocks and by coins; without the three coins that add most; without 5 December; without 23.10 19:55 - 24.10 01:30 (UTC); months. The number of rows read.
 
 ## Prediction
