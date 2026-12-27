@@ -1,0 +1,75 @@
+live: lots 5283 fine 1652 | charged 53 fine 18 | no print in the hold 0 | a tape day out of range 0
+life: lots 3412 fine 1160 | charged 31 fine 15 | no print in the hold 0 | a tape day out of range 0
+size, fine lots of the life: no file 0 | not covered 0 | a side empty 8 | stop past 10 % 128 | $ 0 0 | cut 108 | age of the book ms 50 / 90 / 99 % [0.0, 0.0, 0.0]
+row | $ | lots a grid | fall | mean of five | plus | minus | times live's | 3-day 5 / 95 | coin-days 5 / 95 | $ of live's | live made smaller to this fall | to these five | worst lot | worst day
+live | 954.16 | 406.25 | 52.41 | 39.76 | 1956.1 | 1001.9 | 1.000 | 1.000 / 1.000 (1.000) | 1.000 / 1.000 (1.000) | 1.000 | 954 | 954 | -17.4 | -35.3
+LS | 924.45 | 288.00 | 31.97 | 26.12 | 1525.2 | 600.7 | 1.300 | 1.156 / 1.478 (1.129) | 1.155 / 1.474 (1.130) | 0.969 | 582 | 627 | -17.4 | -17.4
+LST | 912.41 | 288.00 | 31.97 | 20.54 | 1352.3 | 439.9 | 1.575 | 1.395 / 1.843 (1.368) | 1.360 / 1.863 (1.325) | 0.956 | 582 | 493 | -17.4 | -17.1
+take alone | 953.67 | 410.00 | 42.40 | 34.31 | 1767.8 | 814.1 | 1.112 | 1.041 / 1.203 (1.029) | 1.044 / 1.199 (1.033) | 0.999 | 772 | 823 | -17.4 | -28.3
+life alone | 891.20 | 286.00 | 41.17 | 29.92 | 1539.2 | 648.0 | 1.217 | 1.074 / 1.390 (1.049) | 1.091 / 1.370 (1.064) | 0.934 | 750 | 718 | -17.4 | -29.2
+life + take | 896.24 | 288.00 | 34.46 | 25.45 | 1383.3 | 487.1 | 1.455 | 1.287 / 1.713 (1.260) | 1.265 / 1.709 (1.233) | 0.939 | 627 | 611 | -17.4 | -28.9
+LST, first paid in the arrival ms = no take | 872.04 | 288.00 | 31.97 | 22.62 | 1383.6 | 511.6 | 1.385 | 1.203 / 1.618 (1.171) | 1.207 / 1.602 (1.179) | 0.914 | 582 | 543 | -17.4 | -17.1
+LS, stops past 10 % cut too | 929.40 | 289.00 | 31.97 | 25.59 | 1528.3 | 598.9 | 1.307 | 1.165 / 1.480 (1.139) | 1.156 / 1.481 (1.130) | 0.974 | 582 | 614 | -17.4 | -14.6
+LST, stops past 10 % cut too | 913.45 | 289.00 | 31.97 | 20.54 | 1353.3 | 439.8 | 1.576 | 1.397 / 1.844 (1.368) | 1.358 / 1.858 (1.322) | 0.957 | 582 | 493 | -17.4 | -10.2
+LST, the arrival ms does not pay | 895.25 | 288.00 | 31.97 | 20.56 | 1340.8 | 445.6 | 1.541 | 1.367 / 1.797 (1.340) | 1.333 / 1.823 (1.297) | 0.938 | 582 | 493 | -17.4 | -17.1
+LST, the take 12 ms after the fill | 866.00 | 288.00 | 31.97 | 20.56 | 1337.0 | 471.0 | 1.454 | 1.281 / 1.698 (1.256) | 1.258 / 1.708 (1.230) | 0.908 | 582 | 493 | -17.4 | -17.1
+LST, 20 ms | 837.85 | 288.00 | 31.97 | 22.51 | 1331.3 | 493.4 | 1.382 | 1.203 / 1.622 (1.174) | 1.204 / 1.607 (1.173) | 0.878 | 582 | 540 | -17.4 | -17.1
+LST, 50 ms | 832.72 | 288.00 | 31.97 | 23.26 | 1330.6 | 497.9 | 1.369 | 1.186 / 1.614 (1.155) | 1.193 / 1.590 (1.164) | 0.873 | 582 | 558 | -17.4 | -17.1
+LST, 100 ms | 828.94 | 288.00 | 31.97 | 23.54 | 1330.7 | 501.8 | 1.358 | 1.176 / 1.608 (1.145) | 1.184 / 1.577 (1.158) | 0.869 | 582 | 565 | -17.4 | -17.1
+LS, book 30 ms older | 924.45 | 288.00 | 31.97 | 26.12 | 1525.2 | 600.7 | 1.300 | 0.000 / 0.000 (0.000) | 0.000 / 0.000 (0.000) | 0.969 | 582 | 627 | -17.4 | -17.4
+LS, 90 ms older | 924.45 | 288.00 | 31.97 | 26.12 | 1525.2 | 600.7 | 1.300 | 0.000 / 0.000 (0.000) | 0.000 / 0.000 (0.000) | 0.969 | 582 | 627 | -17.4 | -17.4
+LS, at the arrival | 924.45 | 288.00 | 31.97 | 26.12 | 1525.2 | 600.7 | 1.300 | 0.000 / 0.000 (0.000) | 0.000 / 0.000 (0.000) | 0.969 | 582 | 627 | -17.4 | -17.4
+LS, 100 ms after it | 924.45 | 288.00 | 31.97 | 26.12 | 1525.2 | 600.7 | 1.300 | 0.000 / 0.000 (0.000) | 0.000 / 0.000 (0.000) | 0.969 | 582 | 627 | -17.4 | -17.4
+LST, 90 ms older | 912.41 | 288.00 | 31.97 | 20.54 | 1352.3 | 439.9 | 1.575 | 0.000 / 0.000 (0.000) | 0.000 / 0.000 (0.000) | 0.956 | 582 | 493 | -17.4 | -17.1
+live, no charge | 963.69 | 406.25 | 52.41 | 38.79 | 1958.9 | 995.2 | 1.008 | 0.000 / 0.000 (0.000) | 0.000 / 0.000 (0.000) | 1.010 | 954 | 931 | -17.4 | -35.3
+LS, no charge | 930.11 | 288.00 | 31.97 | 25.80 | 1528.0 | 597.9 | 1.309 | 0.000 / 0.000 (0.000) | 0.000 / 0.000 (0.000) | 0.975 | 582 | 619 | -17.4 | -17.4
+LST, no charge | 915.24 | 288.00 | 31.97 | 20.54 | 1354.8 | 439.5 | 1.579 | 0.000 / 0.000 (0.000) | 0.000 / 0.000 (0.000) | 0.959 | 582 | 493 | -17.4 | -17.1
+live, every contract | 1261.83 | 1142.00 | 143.18 | 82.36 | 4345.7 | 3083.9 | 0.722 | 0.000 / 0.000 (0.000) | 0.000 / 0.000 (0.000) | 1.322 | 2607 | 1977 | -26.2 | -90.2
+life, every contract | 1215.06 | 745.25 | 98.11 | 65.49 | 3201.5 | 1986.4 | 0.826 | 0.000 / 0.000 (0.000) | 0.000 / 0.000 (0.000) | 1.273 | 1786 | 1572 | -26.2 | -80.9
+grids: $ / fall live, LS, LST
+0 | 948 / 52.4 | 932 / 32.0 | 919 / 32.0
+1 | 942 / 52.4 | 912 / 32.0 | 906 / 32.0
+2 | 955 / 52.4 | 921 / 32.0 | 910 / 32.0
+3 | 971 / 52.4 | 933 / 32.0 | 915 / 32.0
+the three deepest falls of each grid: high - low, $; the two coins that lost most between them
+live 0 | 10-23 - 10-24 52.4 (IRYSUSDT -21.7, BIRBUSDT -20.4) | 10-12 - 10-17 41.1 (KOMAUSDT -16.8, AGTUSDT -11.9) | 11-05 - 11-07 38.6 (IDOLUSDT -19.3, AINUSDT -9.9)
+live 1 | 10-23 - 10-24 52.4 (IRYSUSDT -21.7, BIRBUSDT -20.4) | 11-05 - 11-09 40.5 (AINUSDT -24.9, IDOLUSDT -19.3) | 10-12 - 10-17 40.5 (KOMAUSDT -16.8, AGTUSDT -15.4)
+live 2 | 10-23 - 10-24 52.4 (IRYSUSDT -21.7, BIRBUSDT -20.4) | 11-05 - 11-07 38.5 (IDOLUSDT -19.3, AINUSDT -9.9) | 10-23 - 10-23 36.0 (IRYSUSDT -30.6, AGTUSDT -5.4)
+live 3 | 10-23 - 10-24 52.4 (IRYSUSDT -21.7, BIRBUSDT -20.4) | 12-06 - 12-11 43.7 (EDENUSDT -19.8, POWERUSDT -19.4) | 11-05 - 11-07 38.6 (IDOLUSDT -19.3, AINUSDT -9.9)
+LS 0 | 10-23 - 10-23 32.0 (IRYSUSDT -32.0) | 10-12 - 10-17 28.4 (AGTUSDT -15.4, ENAUSDT -8.5) | 12-17 - 12-18 25.6 (POWERUSDT -16.8, INITUSDT -8.8)
+LS 1 | 10-23 - 10-23 32.0 (IRYSUSDT -32.0) | 10-12 - 10-17 30.0 (AGTUSDT -16.2, ENAUSDT -8.5) | 12-17 - 12-18 25.6 (POWERUSDT -16.8, INITUSDT -8.8)
+LS 2 | 10-23 - 10-23 32.0 (IRYSUSDT -32.0) | 10-12 - 10-17 30.6 (AGTUSDT -16.8, ENAUSDT -8.5) | 12-17 - 12-18 25.6 (POWERUSDT -16.8, INITUSDT -8.8)
+LS 3 | 10-23 - 10-23 32.0 (IRYSUSDT -32.0) | 10-12 - 10-17 28.4 (AGTUSDT -15.4, ENAUSDT -8.5) | 12-17 - 12-18 25.6 (POWERUSDT -16.8, INITUSDT -8.8)
+LST 0 | 10-23 - 10-23 32.0 (IRYSUSDT -32.0) | 10-12 - 10-13 20.7 (BTWUSDT -9.4, KOMAUSDT -5.4) | 12-17 - 12-18 18.1 (POWERUSDT -16.8, INITUSDT -1.4)
+LST 1 | 10-23 - 10-23 32.0 (IRYSUSDT -32.0) | 10-12 - 10-13 20.7 (BTWUSDT -9.4, KOMAUSDT -5.4) | 12-17 - 12-18 18.1 (POWERUSDT -16.8, INITUSDT -1.4)
+LST 2 | 10-23 - 10-23 32.0 (IRYSUSDT -32.0) | 10-12 - 10-13 20.7 (BTWUSDT -9.4, KOMAUSDT -5.4) | 12-17 - 12-18 18.1 (POWERUSDT -16.8, INITUSDT -1.4)
+LST 3 | 10-23 - 10-23 32.0 (IRYSUSDT -32.0) | 10-12 - 10-13 20.7 (BTWUSDT -9.4, KOMAUSDT -5.4) | 12-17 - 12-18 18.1 (POWERUSDT -16.8, INITUSDT -1.4)
+left out | live $ / fall / five | LS | LST | ...
+nothing | 954 / 52.4 / 39.8 | 924 / 32.0 / 26.1 | 912 / 32.0 / 20.5 | LST - live fall -20.4, live smaller to LST's fall 582, to LS's 582 | x1.30 x1.57
+month -10- | 385 / 40.3 / 28.4 | 412 / 25.6 / 17.9 | 436 / 18.1 / 14.3 | LST - live fall -22.2, live smaller to LST's fall 173, to LS's 244 | x1.34 x1.69
+month -11- | 683 / 52.4 / 38.1 | 656 / 32.0 / 26.1 | 644 / 32.0 / 20.1 | LST - live fall -20.4, live smaller to LST's fall 417, to LS's 417 | x1.25 x1.46
+month -12- | 840 / 52.4 / 39.2 | 780 / 32.0 / 24.5 | 745 / 32.0 / 19.6 | LST - live fall -20.4, live smaller to LST's fall 513, to LS's 513 | x1.34 x1.66
+the worst five days of live (10-24 -35.3, 10-13 -28.6, 10-03 -25.5, 10-16 -18.9, 11-07 -18.5) | 1081 / 37.5 / 31.7 | 980 / 32.0 / 23.0 | 958 / 32.0 / 18.6 | LST - live fall -5.5, live smaller to LST's fall 921, to LS's 921 | x1.26 x1.55
+the worst five days of LST (10-13 -17.1, 10-03 -10.2, 10-24 -7.0, 11-06 -6.8, 10-16 -6.0) | 1072 / 37.5 / 32.3 | 982 / 32.0 / 23.0 | 960 / 32.0 / 18.6 | LST - live fall -5.5, live smaller to LST's fall 914, to LS's 914 | x1.27 x1.56
+2026-03-22 - 2026-03-27 | 954 / 52.4 / 39.8 | 924 / 32.0 / 26.1 | 912 / 32.0 / 20.5 | LST - live fall -20.4, live smaller to LST's fall 582, to LS's 582 | x1.30 x1.57
+2026-06-05 - 2026-06-05 | 954 / 52.4 / 39.8 | 924 / 32.0 / 26.1 | 912 / 32.0 / 20.5 | LST - live fall -20.4, live smaller to LST's fall 582, to LS's 582 | x1.30 x1.57
+both | 954 / 52.4 / 39.8 | 924 / 32.0 / 26.1 | 912 / 32.0 / 20.5 | LST - live fall -20.4, live smaller to LST's fall 582, to LS's 582 | x1.30 x1.57
+each month alone: $ / fall live | LS | LST | life alone | take alone
+-10- | 569 / 52.4 | 512 / 32.0 | 476 / 32.0 | 491 / 41.2 | 528 / 35.5
+-11- | 271 / 39.1 | 268 / 17.1 | 269 / 17.1 | 262 / 25.9 | 269 / 42.4
+-12- | 114 / 33.8 | 144 / 25.6 | 168 / 18.1 | 138 / 25.6 | 157 / 29.9
+falls over drawn blocks: row - live at live's $ share (live made smaller to the row's $), 5 / 50 / 95 %, share of draws under 0
+3-day LS: fall - live's [-49.0, -26.8, -12.2] (0.999) | fall - live's at equal $ [-51.0, -24.8, -8.5] (0.992) | $ per $ of fall, times live's [1.25, 1.75, 2.52]
+3-day LST: fall - live's [-56.8, -29.0, -17.3] (1.000) | fall - live's at equal $ [-56.0, -27.1, -12.9] (1.000) | $ per $ of fall, times live's [1.43, 1.94, 2.97]
+3-day take alone: fall - live's [-24.3, -8.6, 0.5] (0.869) | fall - live's at equal $ [-23.2, -9.3, 1.7] (0.899) | $ per $ of fall, times live's [0.97, 1.18, 1.47]
+3-day life alone: fall - live's [-43.9, -20.4, 0.0] (0.946) | fall - live's at equal $ [-41.8, -16.9, 6.6] (0.879) | $ per $ of fall, times live's [0.87, 1.45, 2.08]
+7-day LS: fall - live's [-35.3, -20.4, -7.9] (1.000) | fall - live's at equal $ [-41.7, -17.9, -3.5] (0.987) | $ per $ of fall, times live's [1.12, 1.56, 2.40]
+7-day LST: fall - live's [-42.3, -20.4, -14.4] (1.000) | fall - live's at equal $ [-48.2, -18.4, -11.6] (1.000) | $ per $ of fall, times live's [1.39, 1.63, 3.24]
+7-day take alone: fall - live's [-16.9, -9.9, 3.3] (0.831) | fall - live's at equal $ [-18.9, -8.7, 3.2] (0.870) | $ per $ of fall, times live's [0.93, 1.21, 1.52]
+7-day life alone: fall - live's [-31.5, -18.3, 0.4] (0.943) | fall - live's at equal $ [-32.4, -13.9, 5.7] (0.858) | $ per $ of fall, times live's [0.86, 1.42, 1.95]
+lots of a kind in each row: n over the four grids, $ a grid
+live: charged 18 +3.2 | no book for the size 1625 +954.2 | stop past 10 % 0 -0.0 | cut 0 -0.0 | cut under a tenth 0 -0.0
+LS: charged 15 +11.0 | no book for the size 8 +14.8 | stop past 10 % 128 +154.4 | cut 108 +8.6 | cut under a tenth 0 -0.0
+LST: charged 15 +21.3 | no book for the size 8 +16.3 | stop past 10 % 128 +140.8 | cut 108 +8.3 | cut under a tenth 0 -0.0
+take in LST: lots paid 715 of 1152, $ of the taken halves +613.8, first paid in the arrival ms 188
+worst lots of LST: IRYSUSDT 2026-10-23 -17.4, IRYSUSDT 2026-10-23 -17.4, IRYSUSDT 2026-10-23 -17.4, IRYSUSDT 2026-10-23 -17.4, FIGHTUSDT 2026-12-11 -14.9, FIGHTUSDT 2026-12-11 -14.9
