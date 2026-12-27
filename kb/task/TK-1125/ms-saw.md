@@ -86,6 +86,24 @@ Item 4 (the saw's anatomy) and the picture csv were dropped on the owner's word 
 
 **Rows read:** 3 444 a range and the 84 joined cells (`*/count.txt`). Gates reproduced before any table: new 2 141.19 $ / 1 119.75 / 68.06, seen 954.16 / 406.25 / 52.41. Reader `alpha-look fast-turn --saw` (`looks/src/fastturn/saw/`), binary 1b82dabc on srv built from ae2c76b83; `tools/p42/tk1125/ms-saw/run.sh seen`, then `new`. Tables `ms-saw/seen/`, `ms-saw/new/`; lots with their turns and edges: srv `/data/tk1125/ms-saw/*/lots.tsv`.
 
+## Written after the critic, before any number of these rows (27.12)
+
+**The stand of every take is fill + 8 ms** (live's own exit cannot act earlier on a 4 ms line); + 4 beside it as a faster line, + 9, + 10, + 16 after it.
+
+**Thesis.** The pull back is real only near the extreme (half way is touched 12 - 13 points oftener than a price without memory), so a small part taken near and the rest left to the colour keeps the high share of won and the large wins.
+
+**Rows** (parts of the lot, the rest by live's colour or stop):
+- **P1**: a third at half way.
+- **P2**: a third at half way and a third at the edge.
+- **P3**: a quarter at half way.
+- **P0**: no near part - the same book, the ruler of its base.
+
+**Bases.** (a) live's exit, on the order life as live's and on 1 s; (b) the risk set (life 1 s, size by the book, half at 2.5 %) with the limit at the stop (100 ms, then market): the near parts come out of the lot first, the 2.5 % take gets what is left up to a half.
+**Lots.** All; 20 turns and more (0.5 %, the last 100 ms) apart. A lot with no half way or edge known has no such part.
+**Fill of a part.** The other side's taker a price step beyond the part's price, for our coins, before the stored exit.
+**Control, a price without memory of the extreme.** Each lot's distance from the fill to its half way and edge is swapped for another lot's of the same lot set (one donor for both), 200 draws: mean and 5 - 95 %.
+**Reading.** A part row does better than its base when its $ at one size are not lower and its share of won is higher on both ranges; the extreme matters when the real share and $ lie above the control's 95 %. A trade is won if the sum of its parts is above 0.
+
 ## Written before any new number
 
 **Thesis.** See: inside a stick the prints jump between two edges. Do: (a) more size on the stick that flew without a step back (one turn); (b) on a sawed stick take the money at the saw's other edge. Why: a stick without a step back is one forced order that is finished; a sawed one is a chain of orders that may go on, but its price visits the other edge within ms. **False if** the one-turn sticks pay no more on 1 October - 18 December, and the other edge is not reached often enough to pay for the stops.
