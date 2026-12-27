@@ -157,7 +157,9 @@ fn ones<'a>(a: &Args, cell: &'a Cell, last: i64) -> Result<Vec<One<'a>>> {
         by.entry(l.coin.as_str()).or_default().push(i);
     }
     let mut out = Vec::with_capacity(c.lots.len());
-    for (coin, list) in by {
+    for (coin, mut list) in by {
+        // in time order: the tape keeps only the last days it has read
+        list.sort_by_key(|&i| c.lots.get(i).map_or(0, |l| l.t_in));
         let mut tape = CoinTape::with_last_day(&a.tape, coin, last);
         for i in list {
             let (l, m, r) = (
