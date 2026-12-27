@@ -132,12 +132,14 @@ pub(crate) fn taking(
     }
 }
 
-/// A lot of `size` $ whose parts wait each at its own price, filled each by its own prints: `takes` = (price, share of the lot,
-/// (ms, coins) that may fill it); what is left leaves at `t_out` for `net`, a share of its size.
+/// A part that waits at its own price: (price, share of the lot, the prints (ms, coins) that may fill it).
+pub(crate) type Waiting<'q> = (f64, f64, &'q [(i64, f64)]);
+
+/// A lot of `size` $ whose parts wait each at its own price, filled each by its own prints: `takes` holds them; what is left leaves at `t_out` for `net`, a share of its size.
 pub(crate) fn parted<'a>(
     l: &'a Lot,
     size: f64,
-    takes: &[(f64, f64, &[(i64, f64)])],
+    takes: &[Waiting],
     t_out: i64,
     net: f64,
 ) -> Trade<'a> {

@@ -15,7 +15,7 @@ use crate::fastturn::attack::Rng;
 use crate::fastturn::load::Cases;
 use crate::fastturn::money::{self, count, in_set, Set, Stats, SETS};
 use crate::riskset::lots::Lot;
-use crate::riskset::money::{granted, parted, scale, Trade};
+use crate::riskset::money::{granted, parted, scale, Trade, Waiting};
 
 const EDGE: usize = 0;
 const HALF: usize = 1;
@@ -174,7 +174,7 @@ impl<'c> Ctx<'c, '_> {
                 }
                 let (t_out, net) = sale.unwrap_or((l.t_out, l.net));
                 let before = |q: &'_ [(i64, f64)]| q.partition_point(|x| x.0 < t_out);
-                let mut takes: Vec<(f64, f64, &[(i64, f64)])> = Vec::new();
+                let mut takes: Vec<Waiting> = Vec::new();
                 let mut used = 0.0;
                 for &(level, share) in parts {
                     if let Some((price, q)) = near.get(i).and_then(|x| x.get(level)?.as_ref()) {
