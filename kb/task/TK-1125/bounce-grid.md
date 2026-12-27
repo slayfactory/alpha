@@ -292,7 +292,7 @@ Against our 300 $ the takers hit the tip for many times more, **and the queue ah
 
 **Long and short apart, near less live, 4 ms:** FJ long +352 / +340 / +128 [5; 255], short +593 / +561 / +197 [62; 342] (strict / queue / every touch); OD long +4 / +4 / +0.5, short +82 / +80 / +56 [-16; 133]. Every contract, both sides: FJ +1 741 / +1 555 / +384 [127; 641], OD +179 / +198 / +65 [-71; 220]. All rows with $ / fall / won: `bounce-grid/touch/*-three.tsv`.
 
-**The near limit under the same rule.** On the fine step its own price is merely touched once a grid (an empty level, no fill): nothing to add. Every contract, where the two limits are one price: 43 (FJ) and 9 (OD) of its touches a grid pass the queue; at the mean of its new fine-step lots that is about +360 and +50 $ (model).
+**The near limit under the same rule** (it can only gain). On the fine step its own price is merely touched once a grid (an empty level, no fill): nothing to add. Every contract: where the two limits are one price a touch is the same for both, and the rows leave it out of both, so the difference does not move; at a price of its own the near limit is touched 95 (FJ) and 32 (OD) times a grid, of which 31 and 6 pass the queue (planned rule) - at the mean of its new fine-step lots about +260 and +35 $ to the near side (model).
 
 **Checks of the method.**
 - The exit taken from the near lot: on the blows both fill, the two lots end within 1 ms in 93 %; live's own $ 4 966 against 4 767 by the near lot's exit on FJ, 1 359 against 1 358 on OD (four grids, every contract). The touch fills of the live rows are valued a few per cent low at most.
