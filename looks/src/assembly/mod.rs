@@ -37,6 +37,10 @@ pub struct Args {
     /// only the rows whose names start so, beside live: at 4 and 8 ms, no touch cell loaded
     #[arg(long)]
     pub only: Option<String>,
+    /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
+    /// stored exit; without it either one stops
+    #[arg(long)]
+    pub no_crossing_ok: bool,
 }
 
 /// One range of the study.
@@ -76,7 +80,7 @@ pub fn run(a: &Args) -> Result<()> {
     let spans = spans(a)?;
     if a.gaps {
         for s in &spans {
-            print!("{}", gaps::write(s, &a.tape)?);
+            print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok)?);
         }
         return Ok(());
     }
