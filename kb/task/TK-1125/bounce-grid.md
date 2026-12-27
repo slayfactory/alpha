@@ -68,3 +68,20 @@ Engine `alpha-wickentry.86e118ae` (PS-1515's build, commit 8cbdf80ab): the froze
 | 1791183848972 | 0.027860, extreme 0.028 (0.50 % short) | the first send was crossed in flight and refused; the second arrives 12 ms after the blow (last print of that ms 0.02597), rests, fills 1 ms later on the way to 0.02868 |
 
 So a `bo` under zero stands, is refused when the price is already past it, and fills only on a print a step beyond it.
+
+## Second step, written before its run (after the first step's $ were read, so picked on seen days)
+
+Best place of the first step: the limit 0.15 % short of the extreme at bounce 2 % (above live on both ranges, long and short). Eight further cells around it, one line each:
+
+| id | bounce | offset | why |
+|---|---|---|---|
+| 6101 | 2.0 | -0.05 | is the gain a slope from the extreme or a step |
+| 6102 | 2.0 | -0.10 | the same; PS-1515's own offset |
+| 6103 | 2.0 | -0.20 | between -0.15 and -0.3 |
+| 6104 | 1.0 | -0.15 | the far end of the bounce curve |
+| 6105 | 1.5 | -0.15 | an earlier send at the best offset |
+| 6106 | 1.6 | -0.15 | the bounce with the most $ at the extreme on October - December |
+| 6107 | 1.8 | -0.15 | between |
+| 6108 | 2.2 | -0.15 | a later send |
+
+And two grids of stored cells, no run of their own: G6 = half at the extreme, half 0.15 % short; G7 = the whole lot 0.15 % short; each with the takes of 0.5 / 1 / 1.5 / 2.5 % on the inner part. Control row of the first step: live plus a second lot at the extreme (`live+0:5$:beside`), what the added size alone does.

@@ -60,12 +60,14 @@ fn leg(cell: u32, w: f64) -> Leg {
 }
 
 /// The grids of the page: (name, offsets, bounces).
-const GRID_ROWS: [(&str, &[f64], &[f64]); 5] = [
+const GRID_ROWS: [(&str, &[f64], &[f64]); 7] = [
     ("G1", &[-0.3, -0.5, -0.7], &[1.0, 1.5, 2.0, 3.0]),
     ("G2", &[0.0, -0.3, -0.5, -0.7], &[1.0, 1.5, 2.0, 3.0]),
     ("G3", &[-0.3, 0.0, 0.3], &[1.0, 1.5, 2.0, 3.0]),
     ("G4", &[0.0, 0.15, 0.3, 0.5], &[2.0]),
     ("G5", &[0.0, -0.3], &[2.0]),
+    ("G6", &[0.0, -0.15], &[2.0]),
+    ("G7", &[-0.15], &[2.0]),
 ];
 /// The offsets an order beside live's stands at, and its size as a share of live's. 0 = a second lot at the extreme itself: the
 /// control, what the same added size does with no new price.
