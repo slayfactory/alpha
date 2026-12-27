@@ -7,6 +7,7 @@ mod assembly;
 mod behind;
 mod bgrid;
 mod bouncelead;
+mod buildleave;
 mod clock;
 mod december;
 mod exit_ahead;
@@ -442,6 +443,8 @@ enum Cmd {
     LongLine(longline::Args),
     /// TK-1125 H-616: the levers in one deposit (`assembly/`)
     Assembly(assembly::Args),
+    /// TK-1125 H-618: a stick that builds and a stick that leaves (`buildleave/`)
+    BuildLeave(buildleave::Args),
     /// TK-1125 H-600: the open lots taken together, marked every moment, and a cap a side (`openloss/`)
     OpenLoss(openloss::Args),
     /// TK-1125 H-572: the open lot and the mark - loss cuts and later exits (`openlot/`)
@@ -532,6 +535,7 @@ fn main() -> Result<()> {
         Cmd::December(a) => december::run(&a),
         Cmd::LongLine(a) => longline::run(&a),
         Cmd::Assembly(a) => assembly::run(&a),
+        Cmd::BuildLeave(a) => buildleave::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
                 dir,

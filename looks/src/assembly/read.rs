@@ -58,6 +58,8 @@ pub struct Read {
     pub filled: bool,
     /// the walk had no later sale
     pub unwalked: bool,
+    /// a stopped lot with no print at or past its stop: it keeps the stored exit
+    pub no_crossing: bool,
 }
 
 /// One cell at one flight.
@@ -173,13 +175,14 @@ fn refused(runs: &[PathBuf], cell: u32) -> Result<(f64, f64)> {
 fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, out: &mut Read) {
     let sd = f64::from(l.sd);
     let after = x.t.partition_point(|&t| t < l.t_in);
-    let Some(cross) = (after..x.t.len()).find(|&i| {
-        x.p.get(i)
-            .is_some_and(|&p| sd * (p - l.stop_px) <= l.stop_px * 1e-9)
-    }) else {
-        return;
-    };
-    let Some(&crossed_at) = x.t.get(cross) else {
+    let Some(&crossed_at) = (after..x.t.len())
+        .find(|&i| {
+            x.p.get(i)
+                .is_some_and(|&p| sd * (p - l.stop_px) <= l.stop_px * 1e-9)
+        })
+        .and_then(|i| x.t.get(i))
+    else {
+        out.no_crossing = true;
         return;
     };
     let trigger = crossed_at.max(l.t_in + flight);
@@ -432,3 +435,6 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
         gate: s.gate,
     })
 }
+
+#[cfg(test)]
+mod tests;

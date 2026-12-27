@@ -1,0 +1,86 @@
+== Feb-Jul
+-- on no part 2141/68
+sign turn 100ms sec, +2 %: 2434/72; every lot, $ a grid: dying +367, colour -69; filled 180 lots a grid, whole 96%, waits median 1.7 s
+   less the base +292 [+16 .. +578] | less fixed stick/2 all stays +30 [-234 .. +299] | less fixed 2R all stays +33 [-212 .. +273] | less fixed 3% all stays +117 [-150 .. +396] | less age 500, best >= 2 % +65 [-137 .. +258] | less age 2000, best >= 2 % +3 [-140 .. +152]
+   gain by month 02 +2 03 +111 04 -58 05 +16 06 +93 07 +127 08 +0 | without the best three coins +162 (TACUSDT, SIRENUSDT, ESPORTSUSDT) | ten best lots +129 of +292
+   long 1100/53 less the base +167 [+46 .. +310]
+   short 1323/57 less the base +131 [-85 .. +345]
+sign turn 50ms sec, +2 %: 2445/72; every lot, $ a grid: dying +416, colour -101; filled 212 lots a grid, whole 97%, waits median 1.6 s
+   less the base +303 [+8 .. +608] | less fixed stick/2 all stays +40 [-230 .. +320] | less fixed 2R all stays +44 [-213 .. +298] | less fixed 3% all stays +128 [-150 .. +418] | less age 500, best >= 2 % +76 [-119 .. +258] | less age 2000, best >= 2 % +14 [-130 .. +158]
+   gain by month 02 -1 03 +126 04 -74 05 +9 06 +104 07 +139 08 +0 | without the best three coins +161 (TACUSDT, SIRENUSDT, QUSDT) | ten best lots +126 of +303
+   long 1098/50 less the base +165 [+34 .. +319]
+   short 1342/57 less the base +150 [-74 .. +374]
+sign turn 25ms sec, +2 %: 2464/69; every lot, $ a grid: dying +438, colour -111; filled 242 lots a grid, whole 97%, waits median 1.4 s
+   less the base +323 [+10 .. +647] | less fixed stick/2 all stays +60 [-222 .. +351] | less fixed 2R all stays +63 [-204 .. +331] | less fixed 3% all stays +147 [-136 .. +449] | less age 500, best >= 2 % +95 [-116 .. +287] | less age 2000, best >= 2 % +33 [-134 .. +197]
+   gain by month 02 +5 03 +144 04 -73 05 +8 06 +102 07 +137 08 +0 | without the best three coins +172 (TACUSDT, SIRENUSDT, QUSDT) | ten best lots +122 of +323
+   long 1101/50 less the base +169 [+31 .. +328]
+   short 1361/54 less the base +169 [-69 .. +403]
+sign turn 100ms bars, +2 %: 2412/70; every lot, $ a grid: dying +365, colour -104; filled 326 lots a grid, whole 97%, waits median 1.3 s
+   less the base +271 [+13 .. +527] | less fixed stick/2 all stays +8 [-262 .. +278] | less fixed 2R all stays +12 [-236 .. +264] | less fixed 3% all stays +96 [-163 .. +367] | less age 500, best >= 2 % +44 [-134 .. +220] | less age 2000, best >= 2 % -18 [-109 .. +78]
+   gain by month 02 +19 03 +101 04 -63 05 +25 06 +123 07 +73 08 -6 | without the best three coins +125 (HUSDT, SIRENUSDT, RAVEUSDT) | ten best lots +125 of +271
+   long 1170/52 less the base +237 [+86 .. +399]
+   short 1237/57 less the base +45 [-145 .. +215]
+-- on limit part 2300/50
+sign turn 100ms sec, +2 %: 2443/50; every lot, $ a grid: dying +170, colour -33; filled 180 lots a grid, whole 96%, waits median 1.7 s
+   less the base +143 [+30 .. +271] | less fixed stick/2 all stays +6 [-108 .. +123] | less fixed 2R all stays +2 [-105 .. +110] | less fixed 3% all stays +54 [-65 .. +172] | less age 500, best >= 2 % +49 [-41 .. +142] | less age 2000, best >= 2 % +16 [-50 .. +82]
+   gain by month 02 +0 03 +59 04 -5 05 +9 06 +30 07 +51 08 +0 | without the best three coins +85 (BRUSDT, TACUSDT, SIRENUSDT) | ten best lots +54 of +143
+   long 1085/41 less the base +86 [+24 .. +158]
+   short 1358/45 less the base +51 [-28 .. +132]
+sign turn 50ms sec, +2 %: 2450/50; every lot, $ a grid: dying +191, colour -48; filled 212 lots a grid, whole 97%, waits median 1.6 s
+   less the base +150 [+29 .. +284] | less fixed stick/2 all stays +13 [-103 .. +132] | less fixed 2R all stays +9 [-99 .. +118] | less fixed 3% all stays +60 [-58 .. +180] | less age 500, best >= 2 % +56 [-30 .. +145] | less age 2000, best >= 2 % +22 [-44 .. +90]
+   gain by month 02 -2 03 +65 04 -9 05 +6 06 +33 07 +56 08 +0 | without the best three coins +90 (QUSDT, BRUSDT, TACUSDT) | ten best lots +52 of +150
+   long 1085/41 less the base +86 [+18 .. +162]
+   short 1364/45 less the base +58 [-25 .. +141]
+sign turn 25ms sec, +2 %: 2450/50; every lot, $ a grid: dying +201, colour -54; filled 242 lots a grid, whole 97%, waits median 1.4 s
+   less the base +150 [+26 .. +289] | less fixed stick/2 all stays +13 [-101 .. +130] | less fixed 2R all stays +10 [-97 .. +119] | less fixed 3% all stays +61 [-55 .. +177] | less age 500, best >= 2 % +56 [-31 .. +144] | less age 2000, best >= 2 % +23 [-52 .. +98]
+   gain by month 02 +1 03 +67 04 -8 05 +3 06 +32 07 +55 08 +0 | without the best three coins +87 (QUSDT, BRUSDT, SIRENUSDT) | ten best lots +51 of +150
+   long 1087/41 less the base +88 [+17 .. +169]
+   short 1365/45 less the base +59 [-26 .. +144]
+sign turn 100ms bars, +2 %: 2420/52; every lot, $ a grid: dying +159, colour -38; filled 326 lots a grid, whole 97%, waits median 1.3 s
+   less the base +120 [+26 .. +217] | less fixed stick/2 all stays -17 [-127 .. +90] | less fixed 2R all stays -20 [-118 .. +75] | less fixed 3% all stays +31 [-74 .. +136] | less age 500, best >= 2 % +26 [-38 .. +92] | less age 2000, best >= 2 % -7 [-53 .. +39]
+   gain by month 02 +9 03 +38 04 -6 05 +8 06 +49 07 +24 08 -2 | without the best three coins +51 (SIRENUSDT, LABUSDT, HUSDT) | ten best lots +53 of +120
+   long 1122/43 less the base +123 [+49 .. +202]
+   short 1304/45 less the base -2 [-62 .. +51]
+== Oct-Dec
+-- on no part 954/52
+sign turn 100ms sec, +2 %: 1007/40; every lot, $ a grid: dying +97, colour -67; filled 88 lots a grid, whole 99%, waits median 1.8 s
+   less the base +53 [-66 .. +191] | less fixed stick/2 all stays +28 [-94 .. +154] | less fixed 2R all stays +65 [-88 .. +253] | less fixed 3% all stays +70 [-48 .. +199] | less age 500, best >= 2 % +38 [-64 .. +135] | less age 2000, best >= 2 % +96 [+40 .. +158]
+   gain by month 10 +65 11 -32 12 +19 | without the best three coins -46 (IRYSUSDT, CTUSDT, QUSDT) | ten best lots +61 of +53
+   long 557/35 less the base -15 [-65 .. +36]
+   short 474/59 less the base +45 [-59 .. +176]
+sign turn 50ms sec, +2 %: 1003/40; every lot, $ a grid: dying +119, colour -97; filled 104 lots a grid, whole 99%, waits median 1.6 s
+   less the base +48 [-81 .. +200] | less fixed stick/2 all stays +23 [-102 .. +162] | less fixed 2R all stays +61 [-100 .. +261] | less fixed 3% all stays +66 [-57 .. +207] | less age 500, best >= 2 % +34 [-61 .. +124] | less age 2000, best >= 2 % +91 [+34 .. +161]
+   gain by month 10 +69 11 -35 12 +14 | without the best three coins -62 (IRYSUSDT, CTUSDT, QUSDT) | ten best lots +61 of +48
+   long 559/35 less the base -13 [-59 .. +38]
+   short 464/60 less the base +35 [-72 .. +162]
+sign turn 25ms sec, +2 %: 992/40; every lot, $ a grid: dying +124, colour -112; filled 115 lots a grid, whole 99%, waits median 1.4 s
+   less the base +38 [-87 .. +181] | less fixed stick/2 all stays +13 [-104 .. +143] | less fixed 2R all stays +50 [-103 .. +239] | less fixed 3% all stays +55 [-60 .. +185] | less age 500, best >= 2 % +23 [-65 .. +107] | less age 2000, best >= 2 % +81 [+27 .. +143]
+   gain by month 10 +57 11 -34 12 +15 | without the best three coins -70 (IRYSUSDT, CTUSDT, QUSDT) | ten best lots +61 of +38
+   long 553/35 less the base -19 [-70 .. +34]
+   short 460/61 less the base +31 [-74 .. +148]
+sign turn 100ms bars, +2 %: 1016/41; every lot, $ a grid: dying +118, colour -86; filled 143 lots a grid, whole 100%, waits median 1.4 s
+   less the base +62 [-85 .. +238] | less fixed stick/2 all stays +37 [-110 .. +199] | less fixed 2R all stays +75 [-107 .. +301] | less fixed 3% all stays +79 [-64 .. +246] | less age 500, best >= 2 % +47 [-39 .. +132] | less age 2000, best >= 2 % +105 [+27 .. +198]
+   gain by month 10 +77 11 -27 12 +12 | without the best three coins -60 (IRYSUSDT, CTUSDT, QUSDT) | ten best lots +59 of +62
+   long 556/35 less the base -16 [-70 .. +42]
+   short 478/50 less the base +49 [-75 .. +207]
+-- on limit part 962/40
+sign turn 100ms sec, +2 %: 998/38; every lot, $ a grid: dying +55, colour -28; filled 88 lots a grid, whole 99%, waits median 1.8 s
+   less the base +37 [-26 .. +122] | less fixed stick/2 all stays +25 [-30 .. +95] | less fixed 2R all stays +40 [-31 .. +143] | less fixed 3% all stays +51 [-17 .. +145] | less age 500, best >= 2 % +26 [-26 .. +75] | less age 2000, best >= 2 % +48 [+18 .. +82]
+   gain by month 10 +40 11 -6 12 +2 | without the best three coins -14 (IRYSUSDT, QUSDT, AGTUSDT) | ten best lots +39 of +37
+   long 469/30 less the base -9 [-34 .. +17]
+   short 536/38 less the base +35 [-18 .. +116]
+sign turn 50ms sec, +2 %: 995/38; every lot, $ a grid: dying +64, colour -42; filled 104 lots a grid, whole 99%, waits median 1.6 s
+   less the base +33 [-34 .. +124] | less fixed stick/2 all stays +21 [-36 .. +97] | less fixed 2R all stays +37 [-36 .. +145] | less fixed 3% all stays +48 [-23 .. +146] | less age 500, best >= 2 % +23 [-27 .. +69] | less age 2000, best >= 2 % +44 [+14 .. +80]
+   gain by month 10 +41 11 -8 12 -1 | without the best three coins -22 (IRYSUSDT, QUSDT, AGTUSDT) | ten best lots +40 of +33
+   long 470/30 less the base -8 [-31 .. +18]
+   short 531/38 less the base +30 [-24 .. +109]
+sign turn 25ms sec, +2 %: 989/38; every lot, $ a grid: dying +66, colour -49; filled 115 lots a grid, whole 99%, waits median 1.4 s
+   less the base +28 [-37 .. +116] | less fixed stick/2 all stays +16 [-39 .. +87] | less fixed 2R all stays +32 [-40 .. +137] | less fixed 3% all stays +43 [-26 .. +138] | less age 500, best >= 2 % +18 [-30 .. +62] | less age 2000, best >= 2 % +39 [+10 .. +73]
+   gain by month 10 +36 11 -7 12 -0 | without the best three coins -25 (IRYSUSDT, QUSDT, AGTUSDT) | ten best lots +40 of +28
+   long 467/30 less the base -11 [-37 .. +16]
+   short 529/39 less the base +28 [-25 .. +104]
+sign turn 100ms bars, +2 %: 995/38; every lot, $ a grid: dying +60, colour -36; filled 143 lots a grid, whole 100%, waits median 1.4 s
+   less the base +33 [-40 .. +130] | less fixed stick/2 all stays +21 [-46 .. +102] | less fixed 2R all stays +37 [-46 .. +150] | less fixed 3% all stays +48 [-34 .. +154] | less age 500, best >= 2 % +23 [-24 .. +69] | less age 2000, best >= 2 % +44 [+9 .. +85]
+   gain by month 10 +42 11 -6 12 -3 | without the best three coins -23 (IRYSUSDT, AGTUSDT, QUSDT) | ten best lots +38 of +33
+   long 470/30 less the base -8 [-37 .. +21]
+   short 533/38 less the base +32 [-27 .. +120]

@@ -1,0 +1,9 @@
+blows both limits fill 408.0 | near first 136.75 same ms 265.25 | size of both together over 500 $: 318.5 | ms between them, quarters [0, 0, 2, 97]
+  same exit 332.5 | near stopped and live not 11.0
+live + 0.1 short in 500 $, blows by what stands: {'live only': 214.5, 'near only': 129.0, 'both': 88.5}
+    both 432 $, near 232 live 200
+    near only 238 $, near 238 live 0
+    live only 686 $, near 0 live 686
+both sent only when 500 $ hold both, else the near one alone: near + live 1255 / 71, live + live 1203 / 71
+both sent only when 1000 $ hold both, else the near one alone: near + live 2126 / 105, live + live 2060 / 105
+the plain near limit 1062 53 | with 10 $ of risk a blow, size cut to 500 $: live 1587 / 89 near 1711 / 89

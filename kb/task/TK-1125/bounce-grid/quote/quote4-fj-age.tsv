@@ -1,0 +1,17 @@
+cell	age_ms	print	sends	quote_refuses	seen_refuses	last_print_hit_other_side
+live	0-2	refused	18.00	0.00	1.00	1.00
+live	0-2	passed	463.50	0.00	0.00	269.50
+live	3-5	refused	17.00	0.00	2.00	1.00
+live	3-5	passed	466.00	0.00	0.00	281.25
+live	6-20	refused	76.00	0.00	3.00	1.00
+live	6-20	passed	2255.50	0.00	1.00	1401.50
+live	21+	refused	195.25	0.00	13.00	8.00
+live	21+	passed	3940.75	0.00	8.00	2250.00
+near	0-2	refused	21.00	1.00	2.00	2.00
+near	0-2	passed	465.50	0.00	0.00	271.50
+near	3-5	refused	22.00	1.00	3.00	2.00
+near	3-5	passed	468.00	0.00	0.00	285.25
+near	6-20	refused	106.00	4.00	8.00	6.00
+near	6-20	passed	2248.50	0.00	0.00	1411.50
+near	21+	refused	258.25	6.00	26.00	20.00
+near	21+	passed	3941.75	0.00	1.00	2268.00

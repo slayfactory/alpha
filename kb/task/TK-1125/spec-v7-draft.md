@@ -1,3 +1,5 @@
+> **Old page. The spec is now `spec-v9.md` (27.12.2026), built from the code.**
+
 # TK-1125: the live spec, v7 (23.12.2026)
 
 Edits of `docs/research/reviews/tk1125-critic-2026-12-23-spec-v7-recheck.md` § 2 are in.
