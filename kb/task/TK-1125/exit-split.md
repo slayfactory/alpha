@@ -4,7 +4,7 @@ Owner: «попробуй потестить разные места / допу�
 
 ## Best working variant
 
-**The long sells half at 1.5 R and the short two thirds at 2.5 %, the rest on the colour: 2 300 / 50 against today's 2 141 / 68 (February - July) and 962 / 38 against 954 / 52 (October - December), $ / largest fall, 500 $ a grid.** In the set (1 s life, size by the book, limit at the stop, the still line whole): 3 360 / 46 and 1 300 / 30. These are the critic's count (`exit-split-critic/`, record `docs/research/reviews/tk1125-critic-2026-12-27-exit-split.md`), on stored lots, days already seen; the row is a pick among 93, the side (short) is the finding.
+**The long sells half at 1.5 R and the short two thirds at 2.5 %, the rest on the colour: 2 300 / 50 against today's 2 141 / 68 (February - July) and 962 / 40 against 954 / 52 (October - December), $ / largest fall, 500 $ a grid.** In the set (1 s life, size by the book, limit at the stop, the still line whole): 3 360 / 46 and 1 300 / 30. These are the critic's count (`exit-split-critic/`, record `docs/research/reviews/tk1125-critic-2026-12-27-exit-split.md`), on stored lots, days already seen; the row is a pick among 93, the side (short) is the finding.
 
 Why: one dying lot in five first gives 2.5 %, and what is sold there the stop no longer sells into a thin book. Caveat: the part must stand 8 ms after the fill (at 16 ms the half at 2.5 % makes 2 101 / 67 and 881 / 41). Next: a sign that is in time for the dying lot (`early-sign.md`, H-617).
 
@@ -59,9 +59,11 @@ Cells: $ / largest fall $, 500 $ a grid, live book, 4 ms. **Three prices of the 
 | third at 2.5 % | 2 207 / 61 | 950 / 41 | 2 325 / 59 | 986 / 39 | 2 729 / 42 | 1 181 / 36 | |
 | half at 2.5 % | 2 250 / 58 | 954 / 41 | 2 357 / 57 | 986 / 39 | 2 736 / 38 | 1 166 / 36 | |
 | two thirds at 2.5 % | 2 294 / 53 | 950 / 41 | 2 390 / 52 | 978 / 39 | 2 743 / 38 | 1 143 / 36 | |
-| **long half 1.5 R + short two thirds 2.5 %** | 2 300 / 50 | 962 / 38 | 2 399 / 49 | 991 / 36 | 2 766 / 37 | 1 159 / 34 | 1.29 / 1.19 |
+| **long half 1.5 R + short two thirds 2.5 %** | 2 300 / 50 | 962 / 40 | 2 399 / 49 | 991 / 36 | 2 766 / 37 | 1 159 / 34 | 1.29 / 1.19 |
 | all at 2 R | 2 551 / 49 | 915 / 54 | 2 640 / 48 | 952 / 53 | 2 957 / 39 | 1 111 / 36 | |
 | a third at the zero | 2 118 / 67 | 914 / 52 | 2 255 / 66 | 959 / 51 | 2 715 / 53 | 1 187 / 35 | |
+
+A part's $ counted at its own ms (critic's count): every October - December fall of a row with a part is 1 - 2 $ higher than the table shows (a third 42, a half 42, two thirds 42; the long/short row 40).
 
 (The page's walk here is its cap on the project's books; on the vendor's levels today reads 2 643 / 54 and 1 202 / 37, section «walked» below.) A third at 2 R keeps today's ratio (1.58 and 1.55) with a smaller fall: 2 268 / 60 and 940 / 45.
 
