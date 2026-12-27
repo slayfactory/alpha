@@ -13,9 +13,9 @@ Replaces v2 - v8. No rule moved and no engine line changed. Versions written: **
 ## The trade, in the order it lives
 
 ### 0. Data
-- 0.1 Days read: 1 February - 31 July and 1 October - 18 December 2026. `U1` **1 February is in no row**: the still window reaches back 1 440 min into a closed day (`L:assembly/rows.rs:prepare`, `L:longline/still.rs:floor`).
+- 0.1 Days read: 1 February - 31 July and 1 October - 18 December 2026. `U1` **1 February is in no row**: the still window reaches back 1 440 min into a closed day (`L:assembly/rows.rs:prepare`, `L:longline/still.rs:floor`). **30 September is read** for the lots of 1 October (`L:assembly/read.rs:374`, floor = first day - 1), as 31 January would be without its own floor. No lot of version 4 on grid 0 rests on it (no still long fills before 04:00 UTC that day); the August - September pass opens that day.
 - 0.2 `LYNUSDT` is in no list (`L:riskset/lots.rs:DROPPED`).
-- 0.3 **One fill is removed by hand**: BABYUSDT short of 5 June, fill ms within 1 500 of 1 780 651 800 842 (`L:fastturn/load.rs:BROKEN`, `L:longline/deal.rs:Rule::class`). No old page of the rules says it.
+- 0.3 **One fill is removed by hand**: BABYUSDT short of 5 June, fill ms within 1 500 of 1 780 651 800 842 (`L:fastturn/load.rs:BROKEN`, `L:longline/deal.rs:Rule::class`). No old page of the rules says it. At 4 ms it is not listed, so versions 1 and 4 do not feel it.
 - 0.4 Four bar grids are one sample: $ = sum of the four / 4. `H3` They are four starts of the 0.25-s bar: **125, 187, 0, 62 ms** past the quarter second for grids 0 / 250 / 500 / 750 (`srv.sh --grid-mo`, key `mo`). A robot has to be given one.
 
 ### 1. Coin list
@@ -64,8 +64,8 @@ Replaces v2 - v8. No rule moved and no engine line changed. Versions written: **
 - 9.1 `H1` s = **a quarter of the blow's per cent**: 0.25 x abs(extreme sent / reference - 1), reference = that of the first 5 % print; held in **[0.3 %, 5 %]** (`E:engine.rs`, `moved`; `E:riskexit.rs:risk_of`, `rs=0.25`).
 - 9.2 Level = **our fill price** x (1 - side x s), not rounded to the step.
 - 9.3 `H12` Fires on the first print **at or through** the level (either side's; tolerance 1e-12), from the fill's print on (`E:walk.rs:stop_hit`).
-- 9.4 `H12` Nothing is sent before the news of the fill (fill + 4 ms). Fired earlier: the market order leaves at fill + 4 and takes the first print of the exit's side from **fill + 8 ms**; fired later: from trigger + 4 ms (`E:book/stopnews.rs:moved_exit`).
-- 9.5 **Version 4 (list and still lots): a limit first.** Trigger = max(first print at or through the level, fill + 4). If the stored market sale is already at the level or better, it stands. Else a limit **at the level** arrives trigger + 4 and waits **100 ms**; it fills on the other side's takers **a whole step** past it, up to their coins; maker fee. The rest goes to market, priced by the walk's sale at trigger + 108 ms against its sale at trigger + 4 (`L:assembly/read.rs:stop_limit`, `L:fastturn/saw/turns.rs:quals`).
+- 9.4 `H12` Nothing is sent before the news of the fill (fill + 4 ms). Fired earlier: the market order leaves at fill + 4 and takes the first print of the exit's side from **fill + 8 ms**; fired later: from trigger + 4 ms (`E:book/stopnews.rs:moved_exit`). Its price: 11.4.
+- 9.5 **Version 4 (list and still lots): a limit first.** Trigger = max(first print at or through the level, fill + 4). If the print the stored market sale takes, made two price steps (1.5) worse, is at the level or better, the stored sale stands; the book's price is not asked (`L:assembly/read.rs:190`, `p_out`). Else a limit **at the level** arrives trigger + 4 and waits **100 ms**; it fills on the other side's takers **a whole step** past it, up to their coins; maker fee. The rest goes to market, priced by the walk's sale at trigger + 108 ms against its sale at trigger + 4 (`L:assembly/read.rs:stop_limit`, `L:fastturn/saw/turns.rs:quals`).
 
 ### 10. Take (version 4, list lots only)
 - 10.1 A **third** of the coins at fill price x (1 + side x **0.025**), rounded **away** from the entry to a whole step (`L:riskset/walk.rs:limit`).
@@ -76,11 +76,11 @@ Replaces v2 - v8. No rule moved and no engine line changed. Versions written: **
 - 11.1 MACD **12 / 104 / 42** on closed **0.25-s** bars (0.4), a bar without a print keeps the last price, warmed over 40 x 104 bars (1 040 s) (`E:macd.rs`, `WARM_MULT`, `RULE_P`).
 - 11.2 First the histogram must **cross into our favour** (previous <= 0, this > 0, in our direction) on the fill's bar or later; in our favour already at the fill does not count.
 - 11.3 Then the first **later** closed bar lower, in our favour, than the one before it (which was in favour). Lot in plus or minus alike; there is no other target.
-- 11.4 Sent when the first print of a later bar proves the close, **4 ms** of flight, taker. Price: the book walked for our size at the arrival, held to our own side's print; without a book: the print of our side, 2 steps worse, less the worst quarter of the run's model-to-walk gaps in the coin's volume band (`E:book/walk.rs`, `E:book/recheck.rs:price`, `mt=2`).
+- 11.4 Sent at the **bar's end by the clock**, not when a later print proves the close; **4 ms** of flight, taker. It takes the first print of the exit's side at or after bar end + 4 ms; that may be the very print that proves the bar over (`E:macd.rs:end_of`, `E:riskexit.rs:signal_at`). The order's life (12.1) also ends at the bar's end, + 4 ms. Price: the book as of the ms of the print taken, walked for our size (`E:book/walk.rs`), held to our own side's print. A book older than **2 000 ms** is none (`MAX_AGE_MS`). Without a book: the print of our side, 2 steps worse, less the worst quarter of the model-to-walk gaps in the coin's band of the day before's volume, borders **5 / 20 / 70 / 850 M$** (`E:book/recheck.rs:BANDS`, `price`, `mt=2`); the gaps are those of cell **1504**, every contract, whatever version is priced (`L:fastturn/load.rs:CHARGE`).
 
 ### 12. Order life
 - 12.1 `H2` The order lives until a position opened at the extreme's print would leave by rule 11.2 - 11.3 with **MACD 6 / 52 / 21** on the same bars, plus **4 ms** of cancel. A print exactly at that end still fills. Never ending on the tape = never taken away (`E:blow.rs:Life`, `E:engine.rs:wave_end`, `bl=w`).
-- 12.2 `H2` Before an order is in flight every **new extreme starts the life again**; an extreme during the flight or while it rests does not. After a refusal it starts at the latest extreme.
+- 12.2 `H2` The life starts at the **blow's print**, also where the extreme is older than the blow (3.1) (`E:blow.rs:flight_fill`, `anchor: i`). Until an order is in flight every **new extreme after the blow starts it again**; an extreme during the flight or while it rests does not. After a refusal it starts at the latest extreme's print.
 - 12.3 `H8` **Version 4, list lots:** the lot is dropped when fill ms - **arrival** ms of its (last) send is **over 1 000** (1 000 stays) (`L:assembly/rows.rs:prepare`, `LIFE`). This is a sieve of the lots, not a cancel in the engine. Still-coin lots keep 12.1.
 
 ### 13. One deposit
@@ -131,8 +131,9 @@ Replaces v2 - v8. No rule moved and no engine line changed. Versions written: **
 | 10 % in 240 min | 1.6 | numbers ours; the task his: «просто поищи как бороться с такими пидорасами как сирен» | 5 - 20 %, 60 - 1 440 min: `long-line.md` |
 | step under 0.01 % | 1.3 | us; stands in place of his list | 0.008 - 0.015 %: `spec-v8-draft.md` row 1 |
 | 80 % of prints on the step | 1.1 | us | neighbours not read |
-| 5 $ at the stop, fees in | 8.1 | his (В-364, В-368) | not a lever |
+| 5 $ at the stop, fees in | 8.1 | 1 or 2 % of the deposit his, as an example (В-368: «1 или 2%»); the 1 % and the fees in it ours | not a lever |
 | 500 $ deposit and lot | 8.1, 13.1 | his («почему депозит 8000 если депозит 500?», «500 одна лимитка», В-364) | not a lever |
+| `LYNUSDT` in no list | 0.2 | his (В-356) | not a lever |
 | fees 0.014 / 0.035 % | 8.1 | his (В-269) | 0.02 / 0.05 %: `spec-v7-draft.md` row 14 |
 | cap of prints 100 % | 8.2 | us | a tenth: `tk1125-critic-2026-12-27-true-to-life.md` §4 |
 | 10 % stop-from-best, no factor | 8.3 | us | neighbours not read |
@@ -148,7 +149,8 @@ Replaces v2 - v8. No rule moved and no engine line changed. Versions written: **
 | the book of the size rule is the last one stamped before the send, not the last one received | 8.3 | a fresher book than a robot has; sign unknown |
 | an exit without a book is charged the worst quarter of the gap over the whole run, later lots too | 11.4 | harsh side |
 | a coin's first day takes its own day's step | 1.2 | reads ahead; rounding and the list only, a few lots |
-| the BABYUSDT fill taken out after it was seen; its loss is not known | 0.3 | optimistic |
+| the BABYUSDT fill taken out after it was seen | 0.3 | no number at 4 ms (a coarse short); at 8 ms a listed lot of +95 $ is out: harsh |
+| `LYNUSDT` out of every list, decided after its trades were seen (thin volume, `В-356`) | 0.2 | not counted |
 
 Orders, refusals, fills and exits otherwise need only earlier prints (the second engine, 0 differences on cut tapes). **The stored engine itself was not run on a cut tape.**
 
