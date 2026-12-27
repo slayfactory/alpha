@@ -2,6 +2,116 @@
 
 Owner: «ну ты продолжай» · «пока продолжай покать перекапывать» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии» · «хотяб верхнюю/нижнюю треть четверть пятую хз на сколько хватит идеи» · «просто поищи как бороться с такими пидорасами как сирен» · «ну и если у нас 5% стоп у нас должна быть сниженная позиция при этом».
 
+## Result (27.12; the days are seen, every lever was picked on them: not a forecast)
+
+**Best working row: A3 - the risk set, a limit at the stop (100 ms, then market), the still-4-hours long beside, and the one limit 0.05 % short of the extreme in place of live's.** One 500 $ deposit, 4 ms:
+
+| $ / largest fall | February - July | October - 18 December |
+|---|---|---|
+| live | 2 102 / 68 | 954 / 52 |
+| A3, sizes as they are | **4 404 / 46** | **1 383 / 27** |
+| A3, every size x 1.5 (both ranges) | 6 435 / 68 | 1 949 / 40 |
+| A3 at live's fall (x 1.50) | 6 445 (3.07 x live) | 1 951 (2.04 x) |
+| A3 at 8 ms (live 1 389 / 82, 520 / 52) | 2 619 / 63 | 901 / 34 |
+
+A3 less live, as is: +2 302 [1 814 .. 2 794] and +429 [132 .. 751] $ by 3-day blocks, [1 709 .. 2 909] and [146 .. 712] by coins, +1 986 and +273 without the three best coins. Every month of both ranges is ahead of live. Won 66 and 66 % (live 54, 56). Worst lot -23.9 and -17.6 $ (live -23.7, -17.4). SIRENUSDT: +118 $ with its own fall 29 (live +6 / 79) on February - July.
+
+**Why it pays** (row less one lever, $ at live's fall, February - July / October - December): the line brings new lots (+2 355 / +508), the near limit fills where the price turns at the tip (+1 733 / +220), the limit at the stop does not sell into the hole its own stop made (+234 / +139), and the risk set takes size away where the fall comes from, so the same fall allows x 1.5.
+
+**The one caveat:** all four were chosen after these days were read (near limit and line about 150 rows each, the limit at the stop 232, the risk set 8, plus this page's 33 rows); only days nobody has read can say how much of it stays.
+
+**Next.** (1) Write A3 with its sizes before the numbers and read it once on unread days (the owner's word is needed for closed days). (2) A live order of the least size at the extreme: does the exchange fill it on a touch? (3) Row AM (the part split by side), counted in the next pass.
+
+**Facts that move the near limit's share.** `bounce-grid.md` (@ 36f3b7b20): the near limit less live is +910 [677 .. 1 164] on February - July when live's order fills on a touch behind the queue, +326 when every touch fills it. This page, every exact touch filled for live: row 1 less row 0 is +340 (February - July) and +49 $ (October - December), against +958 and +79 with the engine's strict fill. On the list's fine step no near order stands at the extreme, so row 1 itself does not move. And live's 2 141 / 68 is the floor of its price: by the order's arrival it is 2 281 / 67 (exit-split critic).
+
+**Reading by the rule written before.** Path B (rows 0 ... 6): in row 6 every lever pays (row 6 at live's fall 5 658 and 1 779 $, and less any one lever it makes less on both ranges; the near limit's share on October - December is only 16 $). Along the path the half-way take (2b) and the size by the book (row 4) do not pay. Path A: the limit, the line and the near limit pay; Ke does not (October - December 1 918 against 1 951). Row 6 earns more $ as is than A3 (4 573 / 55 and 1 471 / 30) but less at live's fall.
+
+**Refused near orders** (a grid, February - July / October - December): sends the exchange refused 603 / 600 against live's 317 / 256; orders with at least one 362 / 261 against 293 / 231. No lot is dropped: the engine sends again.
+
+### Path B, row by row (4 ms unless said)
+
+| row | as is, $ / fall, Feb - Jul | Oct - Dec | at live's fall, $ | won % | trades | worst, $ | 8 ms: Feb - Jul | Oct - Dec |
+|---|---|---|---|---|---|---|---|---|
+| 0 live | 2102 / 68 | 954 / 52 | 2102 / 954 | 54, 56 | 1102, 406 | -23.7, -17.4 | 1389 / 82 | 520 / 52 |
+| 1 near limit | 3060 / 68 | 1033 / 52 | 3084 / 1041 | 57, 57 | 1226, 422 | -23.9, -17.6 | 1930 / 91 | 602 / 49 |
+| 2 + take at the edge | 3357 / 51 | 993 / 44 | 4036 / 1185 | 61, 60 | 1232, 423 | -23.9, -16.9 | 2216 / 92 | 535 / 44 |
+| 2b half way (beside) | 3044 / 43 | 770 / 42 | 3774 / 945 | 75, 73 | 1234, 428 | -23.9, -16.9 | 1787 / 74 | 267 / 40 |
+| 3 + limit at the stop | 3421 / 55 | 1078 / 43 | 4195 / 1314 | 61, 60 | 1232, 423 | -23.9, -20.0 | 2325 / 77 | 593 / 44 |
+| 4 + size by the book | 3058 / 53 | 1112 / 39 | 3929 / 1422 | 61, 61 | 1233, 427 | -23.9, -16.7 | 2066 / 73 | 625 / 36 |
+| 5 + still line | 4384 / 55 | 1364 / 39 | 5424 / 1635 | 63, 61 | 1635, 521 | -23.9, -16.7 | 2870 / 66 | 888 / 42 |
+| 6 + Ke | 4573 / 55 | 1471 / 30 | 5658 / 1779 | 62, 60 | 1788, 600 | -23.9, -16.7 | 2908 / 66 | 988 / 42 |
+
+### Row 6 less one lever
+
+| row | as is, $ / fall, Feb - Jul | Oct - Dec | at live's fall, $ | won % | trades | worst, $ | 8 ms: Feb - Jul | Oct - Dec |
+|---|---|---|---|---|---|---|---|---|
+| 6, all six | 4573 / 55 | 1471 / 30 | 5658 / 1779 | 62, 60 | 1788, 600 | -23.9, -16.7 | 2908 / 66 | 988 / 42 |
+| 6 less near limit | 3602 / 53 | 1392 / 35 | 4618 / 1763 | 59, 59 | 1637, 576 | -23.7, -16.8 | 2383 / 75 | 868 / 47 |
+| 6 less take | 4466 / 57 | 1533 / 50 | 4690 / 1609 | 58, 56 | 1780, 595 | -23.9, -17.6 | 2736 / 75 | 1098 / 49 |
+| 6 less limit at the stop | 4479 / 57 | 1358 / 33 | 5305 / 1555 | 62, 60 | 1788, 600 | -31.3, -15.0 | 2683 / 93 | 916 / 50 |
+| 6 less size by the book | 5214 / 64 | 1469 / 37 | 5543 / 1571 | 62, 60 | 1771, 584 | -23.9, -20.0 | 3263 / 77 | 992 / 48 |
+| 6 less still line | 3333 / 53 | 1259 / 27 | 4281 / 1611 | 60, 60 | 1404, 516 | -23.9, -16.7 | 2163 / 75 | 761 / 40 |
+| 6 less Ke | 4384 / 55 | 1364 / 39 | 5424 / 1635 | 63, 61 | 1635, 521 | -23.9, -16.7 | 2870 / 66 | 888 / 42 |
+
+### Path A: the risk set, then the levers; the line stays outside the risk set, as in the gate
+
+| row | as is, $ / fall, Feb - Jul | Oct - Dec | at live's fall, $ | won % | trades | worst, $ | 8 ms: Feb - Jul | Oct - Dec |
+|---|---|---|---|---|---|---|---|---|
+| A0 risk set | 1983 / 53 | 905 / 25 | 2540 / 1156 | 63, 66 | 885, 312 | -23.7, -17.4 | 1158 / 85 | 435 / 35 |
+| A1 + limit at the stop | 2023 / 50 | 959 / 22 | 2747 / 1291 | 63, 66 | 885, 312 | -23.7, -17.4 | 1287 / 50 | 459 / 32 |
+| A2 + still line | 3407 / 48 | 1284 / 29 | 4712 / 1731 | 64, 65 | 1250, 391 | -23.7, -17.4 | 2044 / 63 | 778 / 36 |
+| **A3 + near limit** | 4404 / 46 | 1383 / 27 | 6445 / 1951 | 66, 66 | 1404, 416 | -23.9, -17.6 | 2619 / 63 | 901 / 34 |
+| A4 + Ke | 4637 / 49 | 1436 / 32 | 6450 / 1918 | 66, 65 | 1524, 464 | -23.9, -17.6 | 2727 / 69 | 932 / 34 |
+| A3 less the near limit, with Ke | 3651 / 51 | 1332 / 33 | 5054 / 1788 | 63, 64 | 1366, 438 | -23.7, -17.4 | 2145 / 68 | 810 / 37 |
+| A3 less the limit at the stop | 4275 / 47 | 1300 / 32 | 6211 / 1812 | 66, 66 | 1405, 416 | -31.3, -18.7 | 2354 / 67 | 856 / 30 |
+| A3 less the line | 2798 / 46 | 1002 / 23 | 4090 / 1443 | 66, 67 | 1015, 330 | -23.9, -17.6 | 1760 / 43 | 510 / 27 |
+| A3 less the near limit (= A2) | 3407 / 48 | 1284 / 29 | 4712 / 1731 | 64, 65 | 1250, 391 | -23.7, -17.4 | 2044 / 63 | 778 / 36 |
+
+### Every exact touch filled for the order standing at the extreme
+
+| row | as is, $ / fall, Feb - Jul | Oct - Dec | at live's fall, $ | won % | trades | worst, $ | 8 ms: Feb - Jul | Oct - Dec |
+|---|---|---|---|---|---|---|---|---|
+| 0 live | 2102 / 68 | 954 / 52 | 2102 / 954 | 54, 56 | 1102, 406 | -23.7, -17.4 | 1389 / 82 | 520 / 52 |
+| 0 live, every exact touch filled | 2721 / 62 | 984 / 52 | 2721 / 984 | 56, 57 | 1173, 412 | -23.7, -17.4 | 1799 / 86 | 560 / 52 |
+| 1 near limit | 3060 / 68 | 1033 / 52 | 3084 / 1041 | 57, 57 | 1226, 422 | -23.9, -17.6 | 1930 / 91 | 602 / 49 |
+| 1 near limit, touches filled | 3060 / 68 | 1033 / 52 | 3084 / 1041 | 57, 57 | 1226, 422 | -23.9, -17.6 | 1930 / 91 | 602 / 49 |
+
+### One size for both ranges
+
+| row, Feb - Jul then Oct - Dec ($ / fall / worst lot) | as is | x 1.5 | x 2 | lots at 500 $ a lot at x 2 (of the trades) |
+|---|---|---|---|---|
+| live, Feb - Jul | 2102 / 68 / -24 | 3077 / 101 / -36 | 3456 / 111 / -39 | 878 of 1102 |
+| live, Oct - Dec | 954 / 52 / -17 | 1356 / 76 / -25 | 1517 / 89 / -32 | 316 of 406 |
+| 6, Feb - Jul | 4573 / 55 / -24 | 6689 / 79 / -36 | 7789 / 80 / -39 | 1065 of 1788 |
+| 6, Oct - Dec | 1471 / 30 / -17 | 2046 / 43 / -25 | 2304 / 50 / -28 | 368 of 600 |
+| A3, Feb - Jul | 4404 / 46 / -24 | 6435 / 68 / -36 | 7255 / 77 / -38 | 954 of 1404 |
+| A3, Oct - Dec | 1383 / 27 / -18 | 1949 / 40 / -25 | 2180 / 48 / -28 | 292 of 416 |
+
+### Long and short apart
+
+| row, side | Feb - Jul: $ / fall / won % / trades / worst / losing run / months in plus | Oct - Dec |
+|---|---|---|
+| live, all | 2102 / 68 / 54 / 1102 / -23.7 / 10 / 6 of 6 | 954 / 52 / 56 / 406 / -17.4 / 9 / 3 of 3 |
+| live, long | 936 / 76 / 53 / 510 / -23.7 / 8 / 5 of 6 | 525 / 32 / 59 / 154 / -12.9 / 6 / 3 of 3 |
+| live, short | 1166 / 57 / 54 / 591 / -20.0 / 8 / 6 of 6 | 429 / 68 / 54 / 252 / -17.4 / 12 / 3 of 3 |
+| 6, all | 4573 / 55 / 62 / 1788 / -23.9 / 7 / 6 of 6 | 1471 / 30 / 60 / 600 / -16.7 / 6 / 3 of 3 |
+| 6, long | 2683 / 61 / 62 / 1052 / -23.9 / 9 / 6 of 6 | 832 / 23 / 62 / 283 / -16.7 / 5 / 3 of 3 |
+| 6, short | 1890 / 37 / 63 / 736 / -23.3 / 8 / 6 of 6 | 639 / 24 / 59 / 316 / -14.9 / 5 / 3 of 3 |
+| A3, all | 4404 / 46 / 66 / 1404 / -23.9 / 7 / 6 of 6 | 1383 / 27 / 66 / 416 / -17.6 / 5 / 3 of 3 |
+| A3, long | 2877 / 49 / 66 / 852 / -23.9 / 7 / 6 of 6 | 814 / 22 / 68 / 204 / -16.7 / 4 / 3 of 3 |
+| A3, short | 1526 / 37 / 67 / 552 / -11.8 / 8 / 6 of 6 | 569 / 39 / 65 / 212 / -17.6 / 4 / 3 of 3 |
+
+All rows (both paths, all sixteen sets of path A, 4 / 8 ms, sides, months, $ at live's fall, x 1.5 and x 2): `assembly/rows.tsv`; bands of every row: `assembly/bands.tsv`; lots, refused sends, unwalked: `assembly/counts.tsv`. 16 ms, rows 0 and 1 only: live 712 / 179 and 344 / 62, near limit 853 / 162 and 344 / 61.
+
+Months, $ (A3 | row 6 | live): February 259 | 249 | 88; March 472 | 439 | 38; April 1 142 | 1 222 | 653; May 788 | 887 | 461; June 1 058 | 1 074 | 520; July 685 | 702 | 343; October 706 | 769 | 569; November 401 | 478 | 271; December 276 | 224 | 114.
+
+### Gates and what differs
+
+- Engine: the bounce-grid engine (8cbdf80ab) with one key added (`assembly/engine-touch.patch`); cell 1504 equals the stored fills on all eight grid runs. Walk rows of cells 1504 and 3404 equal the honest look's, lot by lot (10 566 and 24 890 rows; the file's own numbering and the book's age aside).
+- Live with the lots of 1 February: 2 141.19 / 68.06 and 954.16 / 52.41.
+- The critic's rows, 1 February in: A0 2 012 / 53 and 905 / 25, A1 2 054 / 50 and 959 / 22 - equal; A2 1 284 / 29 on October - December - equal; **A2 on February - July is 3 437 / 48 here against his 3 307 / 46 (+130 $), not explained**: his per-lot files are gone from /dev/shm. A2 with the line under the risk set too: 3 055 / 46 and 1 214 / 28 (without 1 February).
+- The books were also warmed at the sends (the size rule asks them there); the honest look's own books were not written to.
+
 ## Written before any number of this page
 
 **Thesis.** Each lever repairs another place (the near limit catches the turn at the extreme, the edge take keeps the small win, the limit at the stop cuts the tooth, the size cuts the thin book, the still line adds other coins), so in one deposit they add.
