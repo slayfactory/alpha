@@ -7,11 +7,13 @@ if [ "$which" = feb ]; then
   # the lots and prices of the critic's gate 2 141 / 68; the store: `warm.sh` over a first run's `early-moments.tsv`
   N=/data/tk1125/newdays/2026-02-01_2026-07-31
   args=(--runs "$N/sn/p0" "$N/sn/p500" "$N/sn/p250" "$N/sn/p750" --walk "$N/walk-news.tsv" --from 2026-02-01 --to 2026-07-31 --opened /data/tk1125/newdays/open.ok
-    --store "${STORE:-/dev/shm/tk1125-early/store-feb}")
+    --store "${STORE:-/dev/shm/tk1125-early/store-feb}"
+    # an exit without a book is charged from the walked lots of cell 1504, as the critic's reading charges it
+    --pool-walk "$N/walk-news.tsv" --pool-run "$N/sn/p0" --pool-run "$N/sn/p500" --pool-run "$N/sn/p250" --pool-run "$N/sn/p750" --pool-cell 1504)
 else
   N=/data/tk1125/newdays/2026-10-01_2026-12-18-warm
   args=(--runs "$N/sn/p0" "$N/sn/p500" "$N/sn/p250" "$N/sn/p750" --walk "$N/walk-news.tsv" --from 2026-10-01 --to 2026-12-18 --store /data/tk1125/exit-split/store-seen
-    --pool-walk /data/tk1125/line-wait/walk.tsv --pool-run /data/tk1125/line-wait/run/p0 --pool-run /data/tk1125/line-wait/run/p500 --pool-run /data/tk1125/line-wait/run/p250 --pool-run /data/tk1125/line-wait/run/p750)
+    --pool-walk "$N/walk-news.tsv" --pool-run "$N/sn/p0" --pool-run "$N/sn/p500" --pool-run "$N/sn/p250" --pool-run "$N/sn/p750" --pool-cell 1504)
 fi
 signs=()
 for series in "100ms sec" "100ms bars" "50ms sec" "50ms bars" "25ms sec" "25ms bars"; do signs+=(--sign "turn $series"); done
