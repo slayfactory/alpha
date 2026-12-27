@@ -2,6 +2,20 @@
 
 Owner: «13% просадка мне не нравится» · «меня интересует всегда просадка и риск ревард» · «а если все вместе? с тейком наполовину. ты делал же тесты с тейками разными? наполовину на треть и так далее?» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии» · «таймер мне совсем не нравится».
 
+## State (27.12): no table, no number - old post-only rule, the pass was stopped
+
+Coordinator, the owner's order: «так досчитывай 4 вариант и делай валидацию всего что есть потому что это выглядит супер подозрительно». The engine's post-only rule is wrong (a print beyond our price is taken for a crossing), so version 4's lots are made again (`t3/tk1125-post-only`, H-621). The pass on the old lots was stopped after 3 of 8 cells: no row, fall or lever was computed. The reader is written; its rows, falls and levers have never run on data (the lots' extras ran on three cells).
+
+## Run on the new lots (one command, from the PC, this branch)
+
+`bash tools/p42/tk1125/exits-v4/run.sh /data/tk1125/exits-v4/ranges-new.txt post-only`
+
+- `ranges-new.txt` (on srv, to be written by whoever makes the lots): one line, for each range `--range <look dir> <from> <to> <pass dir> <live $> <live lots> <live fall>`; the old rule's line is `/data/tk1125/assembly/ranges.txt`. The three gate numbers are live's on the NEW lots.
+- A pass dir holds `sn/p{0,500,250,750}/` (cells 3404, 7101, 3408, 7108 in the fills and `blow-orders.tsv` with `max1s_pct`), `walk.tsv` (with the later sales of a stop) and `store/`; the assembly's are `/dev/shm/tk1125-assembly/{fj,oct}` (made by `tools/p42/tk1125/assembly/srv.sh`). `<look dir>` is the honest look's directory of the range.
+- Output: `/data/tk1125/exits-v4/post-only/` and `kb/task/TK-1125/exits-v4/post-only/` (`exits.tsv`, `exit-picks.txt`, `falls.tsv`, `levers.tsv`, `lever-picks.txt`).
+- Wall: about 40 min of the run (measured 4 min a cell, 8 cells; rows and draws not measured), plus the build (20 min the first time, when `src/` differs). 3 cores, 16 G.
+- Before it: merge the post-only branch into this one if it changes `looks/src/assembly/`. Rows read: 149 exits and the joined one, 38 levers.
+
 ## Plan (written and pushed before any number, 27.12)
 
 Thesis: the largest fall of the book is a row of losses on one coin and the walk back of lots that were ours; a part taken in the right place and the rest sold on the second touch cut it without touching income.

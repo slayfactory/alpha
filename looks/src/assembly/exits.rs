@@ -167,6 +167,9 @@ fn exits() -> Vec<Exit> {
     out
 }
 
+/// An order of a lot: its price, its share and the prints that fill it, (ms, coins).
+type Filled = (f64, f64, Vec<(i64, f64)>);
+
 /// The parts of one lot: the nearer order takes a print's coins first.
 fn taken<'a>(cell: &'a Cell, p: &'a Prep, e: &Exit) -> Trade<'a> {
     let size = p.size.min(CAP);
@@ -193,7 +196,7 @@ fn taken<'a>(cell: &'a Cell, p: &'a Prep, e: &Exit) -> Trade<'a> {
     }
     orders.sort_by(|a, b| (l.sign() * a.0 .0).total_cmp(&(l.sign() * b.0 .0)));
     let mut used: Vec<(i64, f64)> = Vec::new();
-    let mut got: Vec<(f64, f64, Vec<(i64, f64)>)> = Vec::with_capacity(orders.len());
+    let mut got: Vec<Filled> = Vec::with_capacity(orders.len());
     for (level, share) in orders {
         let mut want = size * share / l.p_in;
         let mut mine = Vec::new();
@@ -259,7 +262,7 @@ pub(super) fn base_row() -> Result<rows::Row> {
         .context("no A3")
 }
 
-fn cell_of<'a>(r: &'a Range, flight: i64, near: bool) -> Result<&'a Cell> {
+fn cell_of(r: &Range, flight: i64, near: bool) -> Result<&Cell> {
     r.cell(flight, near, false)
         .with_context(|| format!("{}: no cell at {flight} ms", r.name))
 }
@@ -313,7 +316,11 @@ fn exit_rows(out: &std::path::Path, ranges: &[Range]) -> Result<()> {
     let mut said = String::new();
     let at4: Vec<&(i64, &Range, Read)> = reads.iter().filter(|x| x.0 == 4).collect();
     for (_, r, x) in at4 {
-        let col = |k: usize| x.all.iter().map(|m| m[k]).collect::<Vec<M>>();
+        let col = |k: usize| x
+            .all
+            .iter()
+            .filter_map(|m| m.get(k).copied())
+            .collect::<Vec<M>>();
         let best = pick(&x.own[0], &col(0));
         let long = pick(&x.own[1], &col(1));
         let short = pick(&x.own[2], &col(2));
