@@ -18,7 +18,7 @@ Thesis: a stick up that leaves its range is somebody building a position (open i
 ### Marks
 - **B, the breakout:** the tip goes beyond the highest (rise) / lowest (fall) minute price of the 240 minutes before the stick's minute; B24 the same over 1 440 minutes. How far: % beyond and share of the stick. Otherwise inside.
 - **B at the send** (known to us, table 5): a lot's order price is already beyond the 240-minute extreme.
-- Open interest: daily `metrics` files; the stamp's meaning per file by the rule of `open-interest.md`, with the contract's minute close in place of the mark price (no mark files are fetched). Over the stick: last snapshot at or before it to the next; then the next 15 and 60 minutes; before: 4 and 24 hours up to that first snapshot. A missing row or file = unknown, counted.
+- Open interest: daily `metrics` files; the stamp's meaning per file by the rule of `open-interest.md`, with the contract's minute close in place of the mark price (no mark files are fetched); a file that does not tell keeps its stamp, except 28 October - 17 November, where it is dropped. Over the stick: last snapshot at or before it to the next; then the next 15 and 60 minutes; before: 4 and 24 hours up to that first snapshot. A missing row or file = unknown, counted.
 - Funding: the funding rows of the minute-bar store. In force = the last settled rate at or before the stick, unknown if older than 8 hours; sum = the rows of the 24 hours before.
 - Spot, by today's index constituents (24 December): **Binance spot** (binance or a cross pair); **elsewhere** (another exchange's spot); **none** (futures, Binance Alpha and DEX only); unknown (no file).
 
