@@ -89,7 +89,7 @@ Live: http://5.231.25.224:8090/, way back `/data/pages/ml/index.html.pre-final`.
 
 | range | counter, page months (GMT+4) | engine, UTC days | difference |
 |---|---|---|---|
-| February - July | 4 393.97 / 50 $ / 1.78, 1 482.5 | 4 403.57 / 51 $ / 1.78, 1 483.5 | KOMAUSDT of 31.07 23:00 UTC is August on the page |
+| February - July | 4 393.97 / 50 $ / 1.78, 1 482.5 | 4 403.57 / 51 $ / 1.78, 1 483.5 | KOMAUSDT of 31.07 22:56 UTC is August on the page |
 | August - September | 1 336.21 / 35 $ / 1.73, 589.5 | 1 339.64 / 35 $ / 1.72, 589.5 | that lot in, BTWUSDT of 30.09 21:44 UTC out; 2.12 $ left unexplained |
 | October - 25 December | 1 381.01 / 48 $ / 1.88, 485.75 | 1 365.86 / 48 $ / 1.87, 484.75 | that BTWUSDT lot |
 
