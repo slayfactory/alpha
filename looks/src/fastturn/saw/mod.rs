@@ -6,7 +6,8 @@
 //! сломать если что»
 
 pub(super) mod attack;
-mod books;
+pub(crate) mod books;
+mod parts;
 mod tables;
 #[cfg(test)]
 mod tests;
@@ -24,14 +25,17 @@ use self::turns::{edge, level, quals, turns_at, Prints, Turns};
 use super::load::{Cases, Meta};
 use crate::riskset::lots::{Lot, DAY_MS};
 
-/// The stands of a take after its fill, ms: the page's 4, and the news of the fill and the flight.
-const STANDS: [i64; 2] = [4, 8];
+/// The stands of a take after its fill, ms. The page's is + 8 (4 ms for the news of the fill, 4 ms for the order, as live's own
+/// exit on a 4 ms line); + 4 is a faster line, the rest a slower one.
+pub const STANDS: [i64; 5] = [4, 8, 9, 10, 16];
+/// The page's stand, its place in `STANDS`.
+pub const PAGE: usize = 1;
 /// The coins of the take are printed up to the most a lot may be, $.
 const WANT_USD: f64 = 500.0;
 /// A level of the take and the prints that may fill it, by stand.
 pub struct Level {
     pub price: f64,
-    pub quals: [Vec<(i64, f64)>; 2],
+    pub quals: [Vec<(i64, f64)>; 5],
 }
 
 /// What the tape says of one lot.
@@ -40,6 +44,72 @@ pub struct Read {
     pub turns: Turns,
     /// the edge and half way to it
     pub levels: [Option<Level>; 2],
+    /// the other side's takers in our profit from the page's stand to the stored exit, (ms, price, coins): what may fill a part at
+    /// a price drawn from another lot (`parts.rs`)
+    pub prints: Vec<(i64, f64, f64)>,
+    pub cross: Option<Cross>,
+}
+
+/// A stopped lot's crossing of its stop against its stored exit, all ms after the fill.
+#[derive(Clone, Copy)]
+pub struct Cross {
+    /// the first print at or beyond the stop, and its price
+    at: i64,
+    px: f64,
+    /// the first print at or after the news of the fill (4 ms), and its price
+    next: i64,
+    next_px: f64,
+}
+
+/// The news of a fill reaches us this long after it, ms (one clock).
+const NEWS: i64 = 4;
+
+fn cross_of(x: &Prints, l: &Lot) -> Option<Cross> {
+    let after = x.t.partition_point(|&t| t < l.t_in);
+    let i = (after..x.t.len()).find(|&i| {
+        x.p.get(i)
+            .is_some_and(|&p| l.sign() * (p - l.stop_px) <= l.stop_px * 1e-9)
+    })?;
+    let next = x.t.partition_point(|&t| t < l.t_in + NEWS).max(i);
+    Some(Cross {
+        at: x.t.get(i)? - l.t_in,
+        px: *x.p.get(i)?,
+        next: x.t.get(next)? - l.t_in,
+        next_px: *x.p.get(next)?,
+    })
+}
+
+/// The stopped lots whose stored exit comes this long after the stop could first be sent, ms.
+const LATE: i64 = 100;
+
+fn late_exits(c: &Cases, read: &[Read]) -> String {
+    let mut out = String::from(
+        "grid\tcoin\tsd\tt_in\tcross_ms\tcross_px\tnext_print_ms\tnext_px\texit_ms\tstop_px\tnet_usd\n",
+    );
+    for ((l, m), r) in c.lots.iter().zip(&c.meta).zip(read) {
+        let Some(x) = r.cross.filter(|_| m.how == 4) else {
+            continue;
+        };
+        if l.t_out - l.t_in - x.at.max(NEWS) <= LATE {
+            continue;
+        }
+        let _ = writeln!(
+            out,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}",
+            l.grid,
+            l.coin,
+            l.sd,
+            l.t_in,
+            x.at,
+            x.px,
+            x.next,
+            x.next_px,
+            l.t_out - l.t_in,
+            l.stop_px,
+            l.size * l.net
+        );
+    }
+    out
 }
 
 fn read_lot(x: &Prints, l: &Lot, m: &Meta) -> Read {
@@ -67,6 +137,9 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta) -> Read {
                 }),
             });
     }
+    let from = l.t_in + STANDS.get(PAGE).copied().unwrap_or(0);
+    out.prints = parts::favorable(x, l, from, WANT_USD / l.p_in);
+    out.cross = cross_of(x, l);
     out
 }
 
@@ -143,7 +216,7 @@ fn lot_rows(c: &Cases, read: &[Read]) -> String {
         };
         let first = r.levels[0]
             .as_ref()
-            .and_then(|x| x.quals[0].first())
+            .and_then(|x| x.quals.get(PAGE)?.first())
             .map_or(String::new(), |q| (q.0 - l.t_in).to_string());
         let _ = writeln!(
             out,
@@ -174,6 +247,8 @@ pub struct Ask<'a> {
     pub threads: usize,
     /// the seen days' cells, to join with this run's
     pub seen: Option<&'a Path>,
+    /// the walk of the later sales and its store: the near parts over the risk set with the limit at the stop
+    pub late: Option<super::slip::Ask<'a>>,
 }
 
 pub fn run(c: &Cases, ask: &Ask<'_>) -> Result<Vec<(&'static str, String)>> {
@@ -196,7 +271,14 @@ pub fn run(c: &Cases, ask: &Ask<'_>) -> Result<Vec<(&'static str, String)>> {
         ("cells.tsv", tables::cells_text(&cells)),
         ("marks.tsv", attack::marks(c, &read)),
         ("attack.tsv", attack::table(c, &read)),
+        ("late-exits.tsv", late_exits(c, &read)),
     ];
+    if let Some(walk) = &ask.late {
+        let late = super::slip::late(c, walk)?;
+        let (rows, control) = parts::tables(c, &read, &late, ask.threads)?;
+        out.push(("parts.tsv", rows));
+        out.push(("parts-control.tsv", control));
+    }
     if let Some(path) = ask.seen {
         let text =
             std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;

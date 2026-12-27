@@ -1,4 +1,6 @@
+use super::parts::{favorable, fills};
 use super::turns::{clean, edge, group_of, level, quals, sawed, turns_at, turns_of, Prints, MAIN};
+use crate::riskset::lots::Lot;
 
 fn path(p: &[f64]) -> impl Iterator<Item = (i64, f64)> + '_ {
     p.iter()
@@ -86,4 +88,42 @@ fn a_take_is_filled_only_by_the_other_side_strictly_beyond() {
     assert_eq!(q.len(), 2);
     let q = quals(&x, -1, 103.9, 0.1, 81, 115, 100.0);
     assert_eq!(q.len(), 1);
+}
+
+/// The kept prints fill a part exactly as all the prints do, at any price.
+#[test]
+fn the_kept_prints_fill_a_part_as_all_of_them_do() {
+    let x = saw();
+    let l = Lot {
+        grid: 0,
+        coin: String::new(),
+        sd: -1,
+        t_in: 81,
+        t_out: 200,
+        t_arrive: 0,
+        flight: 4,
+        p_in: 104.0,
+        p_out: 104.0,
+        how: String::new(),
+        stop_px: 110.0,
+        size: 100.0,
+        net: 0.0,
+        extreme: 107.0,
+        step: 0.1,
+        fine: true,
+        behind: None,
+        book: false,
+        quals: Vec::new(),
+        lim: 0.0,
+        path: Vec::new(),
+        mfe_r: 0.0,
+        mae_r: 0.0,
+    };
+    let kept = favorable(&x, &l, 81, 4.0);
+    for price in [103.9, 103.5, 103.0] {
+        assert_eq!(
+            fills(&kept, &l, price, 4.0),
+            quals(&x, -1, price, 0.1, 81, 200, 4.0)
+        );
+    }
 }

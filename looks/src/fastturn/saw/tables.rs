@@ -9,7 +9,7 @@ use super::books::{at_fall, book, side, Spec, Take, SIDES};
 use super::turns::{
     clean, group_of, sawed, GROUPS, MAIN, SIZES, SIZE_NAMES, VARIANTS, WINDOWS, WINDOW_NAMES,
 };
-use super::Read;
+use super::{Read, PAGE, STANDS};
 use crate::fastturn::load::Cases;
 use crate::fastturn::money::{self, count, in_set, Pick, Set, Stats, SETS};
 use crate::fastturn::z::Z;
@@ -282,7 +282,7 @@ pub fn takes(c: &Cases, read: &[Read]) -> Vec<(String, Spec)> {
     for (which, on_name) in ON.iter().enumerate() {
         for (level, level_name) in LEVEL_NAMES.iter().enumerate() {
             for share in [1.0, 0.5] {
-                for (stand, at) in [(0, 4), (1, 8)] {
+                for (stand, at) in STANDS.iter().enumerate() {
                     let take = Take {
                         level,
                         stand,
@@ -306,7 +306,7 @@ pub fn takes(c: &Cases, read: &[Read]) -> Vec<(String, Spec)> {
     fast(&mut floor);
     list.push(("floor8|live".to_string(), floor));
     for (level, level_name) in LEVEL_NAMES.iter().enumerate() {
-        for (stand, at) in [(0, 4), (1, 8)] {
+        for (stand, at) in [(0, 4), (PAGE, 8), (4, 16)] {
             let take = Take {
                 level,
                 stand,
@@ -426,20 +426,25 @@ pub fn cells(c: &Cases, read: &[Read]) -> Cells {
                                 && (!fast || delay(c, i) <= Z.0)
                         })
                         .collect();
-                    for (exit, take) in EXITS {
+                    // every take at the page's stand, and beside it on a faster line
+                    for ((exit, take), (stand, tag)) in EXITS
+                        .into_iter()
+                        .flat_map(|e| [(e, (PAGE, "")), (e, (0, "@4ms"))])
+                        .filter(|((_, t), (s, _))| t.is_some() || *s == PAGE)
+                    {
                         let mut spec = Spec::live(n);
                         spec.keep.clone_from(&keep);
                         spec.take = vec![
                             take.map(|(level, share)| Take {
                                 level,
-                                stand: 0,
+                                stand,
                                 share,
                             });
                             n
                         ];
                         let s: Stats = money::stats(c, &book(c, read, set, &spec, 1.0));
                         let key = format!(
-                            "{set_name}\t{group}\t{}\t{}\t{exit}",
+                            "{set_name}\t{group}\t{}\t{}\t{exit}{tag}",
                             life.map_or("none".to_string(), |v| v.to_string()),
                             if fast { "fast10" } else { "any" }
                         );

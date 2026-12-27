@@ -89,6 +89,16 @@ fn sale(l: &Lot, m: &Meta, r: &Read, b: &Borders, exit: Exit) -> Option<(i64, f6
     Some((t, filled * at_limit + (1.0 - filled) * market))
 }
 
+/// Every lot's sale by the limit at the stop, 100 ms: (ms, net); `None` = the stored one.
+pub fn late(c: &Cases, read: &[Read], b: &Borders) -> Vec<Option<(i64, f64)>> {
+    c.lots
+        .iter()
+        .zip(&c.meta)
+        .zip(read)
+        .map(|((l, m), r)| sale(l, m, r, b, Exit::Limit(0, 1)))
+        .collect()
+}
+
 /// What a row does: the exit, the mark whose third sets the size, the risk set on top.
 #[derive(Clone, Copy)]
 pub struct Row {

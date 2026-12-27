@@ -3,9 +3,12 @@ groups.tsv	1620
 broken.tsv	4
 levers.tsv	96
 lever-marks.tsv	546
-takes.tsv	180
+takes.tsv	408
 reach.tsv	72
-cells.tsv	840
+cells.tsv	1512
 marks.tsv	18
 attack.tsv	72
-won.tsv	84
+late-exits.tsv	166
+parts.tsv	360
+parts-control.tsv	36
+won.tsv	127

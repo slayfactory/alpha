@@ -365,6 +365,8 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
         slip_gaps: None,
         slip: None,
         slip_borders: None,
+        stood_fills: None,
+        stood: None,
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();

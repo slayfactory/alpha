@@ -132,6 +132,52 @@ pub(crate) fn taking(
     }
 }
 
+/// A part that waits at its own price: (price, share of the lot, the prints (ms, coins) that may fill it).
+pub(crate) type Waiting<'q> = (f64, f64, &'q [(i64, f64)]);
+
+/// A lot of `size` $ whose parts wait each at its own price, filled each by its own prints: `takes` holds them; what is left leaves at `t_out` for `net`, a share of its size.
+pub(crate) fn parted<'a>(
+    l: &'a Lot,
+    size: f64,
+    takes: &[Waiting],
+    t_out: i64,
+    net: f64,
+) -> Trade<'a> {
+    let mut pieces = Vec::new();
+    let mut taken = 0.0;
+    for &(lim, share, quals) in takes {
+        let mut left = size * share / l.p_in;
+        for &(t, coins) in quals {
+            if left <= 0.0 {
+                break;
+            }
+            let got = coins.min(left);
+            left -= got;
+            taken += got;
+            pieces.push(Piece {
+                t,
+                freed: got * l.p_in,
+                pnl: got * l.sign() * (lim - l.p_in) - got * (lim + l.p_in) * MAKER,
+                take: true,
+            });
+        }
+    }
+    let rest = (size - taken * l.p_in).max(0.0);
+    pieces.push(Piece {
+        t: t_out,
+        freed: rest,
+        pnl: rest * net,
+        take: false,
+    });
+    Trade {
+        l,
+        size,
+        pnl: pieces.iter().map(|p| p.pnl).sum(),
+        pieces,
+        taken,
+    }
+}
+
 /// The 500 $ rule inside a grid, in the order of the fills: a lot is taken if it fits beside what still stands.
 pub(crate) fn granted<'a>(all: Vec<Trade<'a>>) -> Vec<Trade<'a>> {
     granted_capped(all, &|_| false, usize::MAX)

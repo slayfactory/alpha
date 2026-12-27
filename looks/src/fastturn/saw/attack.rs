@@ -102,7 +102,7 @@ fn named(c: &Cases, read: &[Read], mark: Mark) -> Vec<(String, Spec)> {
     for (name, level) in [("take_sawed_edge", 0), ("take_sawed_half_way", 1)] {
         let take = Take {
             level,
-            stand: 0,
+            stand: super::PAGE,
             share: 1.0,
         };
         out.push((name.to_string(), take_spec(c, read, take, 0)));

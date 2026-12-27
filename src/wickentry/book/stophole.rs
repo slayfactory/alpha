@@ -107,6 +107,7 @@ fn fill_at(tape: &Tape<'_>, k: usize, sd: f64, lat: i64) -> Option<i64> {
     let tf = TakerFill {
         delay_ms: lat,
         slip: 0.0,
+        standing: false,
     };
     taker_fill_at_bm(tape.t, tape.p, k, sd, &tf, Some(tape.bm))
         .and_then(|f| tape.t.get(f.0).copied())

@@ -1,2 +1,2 @@
-days	2026-10-01 .. 2026-12-18	lots 5283	broken_out 0	no_step 0	coin_hours 0	fetched 0	absent 0	no_book 0
+days	2026-10-01 .. 2026-12-18	lots 5283	broken_out 0	no_step 0	coin_hours 915	fetched 0	absent 0	no_book 8
 gate	usd 954.162	lots 406.25	fall 52.408	expected 954.2 406.25 52.408

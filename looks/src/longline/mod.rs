@@ -220,6 +220,8 @@ pub(crate) fn loader(a: &Args) -> crate::fastturn::Args {
         slip_gaps: None,
         slip: None,
         slip_borders: None,
+        stood_fills: None,
+        stood: None,
     }
 }
 
