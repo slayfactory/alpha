@@ -9,6 +9,9 @@ use anyhow::Result;
 
 use super::{Args, Book, Books, Lot};
 
+/// The first book past each (coin, moment).
+type After = HashMap<(String, i64), (i64, Book)>;
+
 pub(super) fn head() -> String {
     let mut out = String::from(
         "kind\tcell\tphase\tjob\tcoin\tpos\tlot\tsd\tt_in_ms\tmoment\tage\ttop\tdepth\tcap\town\tafter_top\tafter_depth\n",
@@ -40,7 +43,7 @@ pub(super) fn write(
     books: &Books,
     caps: &[Option<f64>],
     own: &[Option<f64>],
-    after: Option<&HashMap<(String, i64), (i64, Book)>>,
+    after: Option<&After>,
     args: &Args,
 ) -> Result<()> {
     for (i, l) in lots.iter().enumerate() {
