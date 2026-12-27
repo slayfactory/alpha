@@ -7,10 +7,10 @@ Read: `kb/task/TK-1125/risk-set-feb-jul.md` @ 07a43b782 with its tables, `risk-s
 L = order life 1 s, S = size by the $ behind the extreme, T = take of 2.5 % on half. LS = without the take, LST = all three («Меньше риска» on the site).
 
 Scope vs owner words: «ну так она же лучше всех сейчас» and «хочу все знать о спеке вот этой "меньше риска"» - the page answers yes / yes by one ratio, he asks "best"; the $ he gives up and the part of each lever are missing (texts 1 - 4). «только если пробуешь не упарывайся жестко»: no new cell, no engine run asked here.
-Speed first: stored passes and walks only, no engine, no lock; 8 lot files and 6 readings in 24 min on 2 threads of a busy srv, then passes of 10 - 60 s.
+Speed first: stored passes and walks only, no engine, no lock; 8 lot files and 6 readings in about 25 min on 2 threads of a busy srv, then passes of 10 - 60 s.
 Drop basis: 7 conditions, 4 checked as detectors (fine step - the other critic of 27.12; 60 s of quiet, 1 s of life, size border - here), 0 only label; the rest are LYNUSDT and the 500 $ deposit (his) and the BABYUSDT lot of 5 June (its loss is not known). The size border does not detect: lots it cuts earn 0.33 R, lots it leaves 0.40 R, +0.07 [-0.11 .. +0.25].
 False positive: of LST's 1 990 $ the best month (April) holds 28 %, the last three months 58 %, the ten best lots 10 % (live 17 %); of its 323 $ over live at an equal fall about half is March (without March +162 $).
-False negative: the take alone on live makes 2 245 $ at a fall of 58 $, the only row above live by $ (+104, band -46 .. +254), and on the seen days 950 against 949 $ at 42 against 52 $; it was never put to him as a row of its own.
+False negative: the take alone on live makes 2 245 $ at a fall of 58 $, the only row above live by $ there (+104, band -46 .. +254), and on the seen days 950 against 949 $ at 42 against 52 $; it was never put to him as a row of its own.
 
 Axes: "less risk" = true plus, on both stretches. "Best of all" = true by risk, false by $. "The set of three" = two levers carry, one rides along. "The fall is halved" = a seen-days size.
 
@@ -36,7 +36,7 @@ Axes: "less risk" = true plus, on both stretches. "Best of all" = true by risk, 
 
 ## 2. Which lever does it
 
-February - July, 4 ms. L is the engine's own 1 s cell (gate: 2 047 $ / 74 / 820 trades, equal to `flight-feb-jul.md`); T, LT are the joined lots with the size cut undone.
+February - July, 4 ms. L is the engine's own 1 s cell (gate: 2 047 $ / 74 / 820 trades, equal to `flight-feb-jul.md`); T, LT are the joined lots with the size cut undone. The seen-days column is the warm reading of `risk-set.md` (live 949 $; the table of item 1 has the page's 954).
 
 | row | $ | to live, band | largest fall | five deepest | pluses over minuses, × live | $ for 1 $ of fall | seen days: $ / fall |
 |---|---|---|---|---|---|---|---|
@@ -63,7 +63,7 @@ February - July, 4 ms. L is the engine's own 1 s cell (gate: 2 047 $ / 74 / 820 
 | 6 ms | -65 [-199 .. +71] | 58 / 67 | 38 / 49 | 2.34 / 2.14 | -44 | 35 / 36 | 2.27 / 2.11 |
 | 8 ms | -22 [-158 .. +109] | 54 / 81 | 41 / 52 | 1.86 / 1.73 | -88 | 30 / 33 | 1.94 / 2.00 |
 
-- **By $ the choice turns between 4 and 5 ms,** on both stretches, and no difference is outside its band on the new days. **By risk it does not turn** up to 8 ms on the new days; on the seen days it turns at 8.
+- **By $ the choice turns between 4 and 5 ms on the new days;** on the seen days LS is ahead from 4 ms on. No difference on the new days is told apart from zero. **By risk it does not turn** up to 8 ms on the new days; on the seen days it turns at 8.
 - So for him: **LST, with LS as the switch he already has.** The seen-days rule "at 8 ms the set for a slower line is LS" is not repeated: at 8 ms LST gives up 22 $ of 1 193 and falls 54 against 81 $, ratio ×1.07 [1.01 .. 1.15]. At 8 ms the question is open, not closed for LS.
 
 ## 3. The two clocks («таймер мне совсем не нравится»)
@@ -101,13 +101,13 @@ February - July, 4 ms. L is the engine's own 1 s cell (gate: 2 047 $ / 74 / 820 
 4. **Empty book.** The BABYUSDT lot of 5 June, -9 373 $ by the walk, is in the set as in live. The size cut reads the book before the send, not at the exit. A 500 $ deposit could be gone with «Меньше риска» on.
 5. **March.** LST less live is +119 $ in March and -270 $ in the other five months together. Without March: 1 833 against 2 103 $, fall 53 / 67, at an equal fall +162 $. The fall is not larger than live's in any of the six months.
 6. **Not one coin, not one day in $:** without the three best coins 1 581 against 1 620 $ (at a fall 53 against 94), without the best five days 1 632 against 1 669.
-7. **Shorts pay for it:** LST less live -169 $ [-323 .. -12] on shorts, +18 on longs. On the seen days it was the other way (+87 / -130). No side to be chosen by it.
+7. **Shorts pay for it:** LST less live -169 $ [-323 .. -12] on shorts, +18 on longs. On the seen days it was the other way (shorts +87, longs -130). No side to be chosen by it.
 
 ## 5. What to say
 
-May be said: «По риску да, по деньгам нет. Февраль - июль, мелкий шаг, бэктест: «Меньше риска» 1 990 $ при провале 53 $, «Сейчас» 2 141 $ при 68 $. Если «Сейчас» торговать меньшим объёмом до того же провала - 1 667 $. Октябрь - декабрь: 912 против 582 $.»
+May be said: «По риску да, по деньгам нет. Февраль - июль, мелкий шаг, бэктест: "Меньше риска" 1 990 $ при провале 53 $, "Сейчас" 2 141 $ при 68 $. Если "Сейчас" торговать меньшим объёмом до того же провала - 1 667 $. Октябрь - декабрь: 912 против 582 $.»
 
-May not be said: «лучше всех» without «по риску»; «провал вдвое меньше» (seen days; on the new ones 53 against 68); «проверены все три рычага» (the size did not carry); «без тейка тоже прошло, провал меньше» (72 against 68).
+May not be said: «лучше всех» with no «по риску» beside it; «провал вдвое меньше» (seen days; on the new ones 53 against 68); «проверены все три рычага» (the size did not carry); «без тейка тоже прошло, провал меньше» (72 against 68).
 
 **Next, the cheapest:** the take's place in the queue. For the 430 takes a grid on the new days: the $ standing at the take's price at its arrival and the $ traded there before the price leaves, from the stored books and tape by the stored Rust reader; no engine, no new day. Bar before the count: LST stays above live made smaller if a take fills only after all that stood ahead of it.
 
