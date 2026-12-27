@@ -240,6 +240,8 @@ fn limit_at(l: &Lot, frac: f64) -> f64 {
 pub(super) struct Done {
     /// (ms, $ freed, $ result)
     pub(super) pieces: Vec<(i64, f64, f64)>,
+    /// how many of the pieces are the parts'; what follows is the rest
+    pub(super) of_parts: usize,
     /// which parts filled, in the plan's order
     pub(super) filled: Vec<bool>,
     /// ms the rest was held past W (a rest that waits for Z2)
@@ -326,6 +328,7 @@ pub(super) fn play(l: &Lot, x: &Path1, plan: &Plan, size: f64, max1s: f64) -> Do
     let (t_rest, p_rest) = exit(rest_event, st);
     let mut done = Done {
         pieces: Vec::new(),
+        of_parts: 0,
         filled: Vec::new(),
         waited: None,
     };
@@ -355,6 +358,7 @@ pub(super) fn play(l: &Lot, x: &Path1, plan: &Plan, size: f64, max1s: f64) -> Do
         }
         done.filled.push(got_any);
     }
+    done.of_parts = done.pieces.len();
     if left > 1e-9 {
         done.pieces.push((t_rest, left, taken(left, p_rest)));
         if plan.rest == Place::Z2 {
@@ -558,20 +562,29 @@ fn play_all(
     Ok(Played { lots, done, h_z1 })
 }
 
-/// The trades of one plan on the fine step, the 500 $ rule taken.
-fn trades_of(b: &Played, plan: usize, ruled: bool) -> Vec<Trade<'_>> {
+/// The trades of one deposit on the fine step, the 500 $ rule taken: `side` 0 = long and short in one deposit, else that side alone
+/// with a deposit of its own. `plan` = (a long's, a short's).
+fn trades_of(b: &Played, plan: (usize, usize), side: i8, ruled: bool) -> Vec<Trade<'_>> {
     granted(
         b.lots
             .iter()
             .zip(&b.done)
-            .filter(|(l, _)| l.fine)
+            .filter(|(l, _)| l.fine && (side == 0 || l.sd == side))
             .filter_map(|(l, d)| {
-                let d = d.get(plan)?;
+                let d = d.get(of_side(plan, l))?;
                 let size = l.size * if ruled { money::scale(l) } else { 1.0 };
                 Some(money::made(l, size, &d.pieces))
             })
             .collect(),
     )
+}
+
+fn of_side(plan: (usize, usize), l: &Lot) -> usize {
+    if l.sd > 0 {
+        plan.0
+    } else {
+        plan.1
+    }
 }
 
 /// The lots where the plan's own reading parts from the stored one by more than a cent: (lots, count, largest $, sum $).
@@ -635,7 +648,36 @@ fn quantile_of(mut v: Vec<f64>, q: usize) -> f64 {
         .unwrap_or(f64::NAN)
 }
 
-const HEAD: &str = "book\trow\tside\tusd\ttrades\tfall\tfall5\tminus\tpm\twin_loss\twon\tworst\tover10\tvs_none\tnone5\tnone50\tnone95\tvs_half\thalf5\thalf50\thalf95\tdfall_half\tdf5\tdf50\tdf95\tpart1\tpart2\tz1_share\th_z1_q25\th_z1_med\th_z1_q75\twait_med_ms\twait_p90_ms\tmonths\n";
+const HEAD: &str = "book\trow\tside\tusd\ttrades\tfall\tfall5\tminus\tpm\twin_loss\twon\tworst\tover10\tvs_none\tnone5\tnone50\tnone95\tvs_half\thalf5\thalf50\thalf95\tdfall_half\tdf5\tdf50\tdf95\tpart1\tpart2\tz1_share\th_z1_q25\th_z1_med\th_z1_q75\twait_med_ms\twait_p90_ms\tpart_usd\trest_usd\tpart_pct\trest_pct\tmonths\n";
+
+/// A row: its name, (a long's plan, a short's), the deposits it is read in.
+type Row = (String, (usize, usize), &'static [(i8, &'static str)]);
+
+const SIDES: &[(i8, &str)] = &[(0, "all"), (1, "long"), (-1, "short")];
+
+/// Every plan in the three deposits, then the mixes `long|short` in the one deposit.
+fn rows(plans: &[Plan], mix: &[String]) -> Result<Vec<Row>> {
+    let at = |name: &str| {
+        plans
+            .iter()
+            .position(|p| p.name == name)
+            .with_context(|| format!("no plan {name}"))
+    };
+    let mut out: Vec<Row> = plans
+        .iter()
+        .enumerate()
+        .map(|(k, p)| (p.name.clone(), (k, k), SIDES))
+        .collect();
+    for m in mix {
+        let (long, short) = m.split_once('|').context("--mix long|short")?;
+        out.push((
+            format!("long {long} + short {short}"),
+            (at(long)?, at(short)?),
+            &[(0, "all")],
+        ));
+    }
+    Ok(out)
+}
 
 fn table(
     span: &Span,
@@ -643,6 +685,7 @@ fn table(
     b: &Played,
     ruled: bool,
     plans: &[Plan],
+    rows: &[Row],
     out: &mut String,
 ) -> Result<()> {
     let at = |name: &str| {
@@ -651,8 +694,7 @@ fn table(
             .position(|p| p.name == name)
             .with_context(|| format!("no plan {name}"))
     };
-    let ls = trades_of(b, at("none")?, ruled);
-    let lst = trades_of(b, at("2.5% 1/2 stays")?, ruled);
+    let (none, half) = (at("none")?, at("2.5% 1/2 stays")?);
     let order = late::draws(span.days.div_ceil(3));
     let index: HashMap<usize, usize> = b
         .lots
@@ -660,22 +702,18 @@ fn table(
         .enumerate()
         .map(|(i, l)| (std::ptr::from_ref(l) as usize, i))
         .collect();
-    for (k, plan) in plans.iter().enumerate() {
-        let v = trades_of(b, k, ruled);
-        for (side, side_name) in [(0i8, "all"), (1, "long"), (-1, "short")] {
-            let pick = |t: &'_ [Trade]| -> Vec<usize> {
-                (0..t.len())
-                    .filter(|&i| side == 0 || t.get(i).is_some_and(|x| x.l.sd == side))
-                    .collect()
-            };
-            let of = |t: &[Trade]| pick(t);
-            let mine: Vec<&Trade> = of(&v).into_iter().filter_map(|i| v.get(i)).collect();
-            let base: Vec<&Trade> = of(&ls).into_iter().filter_map(|i| ls.get(i)).collect();
-            let half: Vec<&Trade> = of(&lst).into_iter().filter_map(|i| lst.get(i)).collect();
+    for (name, plan, sides) in rows {
+        for &(side, side_name) in *sides {
+            let v = trades_of(b, *plan, side, ruled);
+            let ls = trades_of(b, (none, none), side, ruled);
+            let lst = trades_of(b, (half, half), side, ruled);
+            let mine: Vec<&Trade> = v.iter().collect();
+            let base: Vec<&Trade> = ls.iter().collect();
+            let halves: Vec<&Trade> = lst.iter().collect();
             let s = money::sums(span, &mine);
             let [l5, l50, l95] = money::band(span, &mine, &base);
-            let [h5, h50, h95] = money::band(span, &mine, &half);
-            let (a, c) = (late::blocks(span, &mine), late::blocks(span, &half));
+            let [h5, h50, h95] = money::band(span, &mine, &halves);
+            let (a, c) = (late::blocks(span, &mine), late::blocks(span, &halves));
             let [f5, f50, f95] = late::quantiles(
                 order
                     .iter()
@@ -689,7 +727,10 @@ fn table(
                 .iter()
                 .filter_map(|t| index.get(&(std::ptr::from_ref(t.l) as usize)).copied())
                 .collect();
-            let done = |i: &usize| b.done.get(*i).and_then(|d| d.get(k));
+            let done = |i: &usize| {
+                let l = b.lots.get(*i)?;
+                b.done.get(*i).and_then(|d| d.get(of_side(*plan, l)))
+            };
             let part = |j: usize| {
                 let got = lots_of
                     .iter()
@@ -706,7 +747,25 @@ fn table(
                 .filter_map(|i| done(i).and_then(|d| d.waited))
                 .map(f64_from_i64)
                 .collect();
-            let _ = write!(out, "{book}\t{}\t{side_name}", plan.name);
+            // ($ freed, $ result) of the parts and of the rest, over the lots the deposit took
+            let mut sum = [(0.0, 0.0); 2];
+            for d in lots_of.iter().filter_map(done) {
+                for (k, p) in d.pieces.iter().enumerate() {
+                    if let Some(x) = sum.get_mut(usize::from(k >= d.of_parts)) {
+                        x.0 += p.1;
+                        x.1 += p.2;
+                    }
+                }
+            }
+            let [(part_in, part_usd), (rest_in, rest_usd)] = sum;
+            let pct = |usd: f64, put: f64| {
+                if put > 0.0 {
+                    100.0 * usd / put
+                } else {
+                    0.0
+                }
+            };
+            let _ = write!(out, "{book}\t{name}\t{side_name}");
             for x in [
                 s.usd,
                 s.trades,
@@ -722,11 +781,11 @@ fn table(
                 l5,
                 l50,
                 l95,
-                s.usd - money::sums(span, &half).usd,
+                s.usd - money::sums(span, &halves).usd,
                 h5,
                 h50,
                 h95,
-                fall - late::fall_of(&half),
+                fall - late::fall_of(&halves),
                 f5,
                 f50,
                 f95,
@@ -738,6 +797,10 @@ fn table(
                 quantile_of(z.clone(), 75),
                 quantile_of(waits.clone(), 50),
                 quantile_of(waits.clone(), 90),
+                part_usd / n(GRIDS.len()),
+                rest_usd / n(GRIDS.len()),
+                pct(part_usd, part_in),
+                pct(rest_usd, rest_in),
             ] {
                 let _ = write!(out, "\t{x:.3}");
             }
@@ -761,6 +824,7 @@ pub fn run(a: &Args) -> Result<String> {
         days: usize::try_from(last - first + 1).unwrap_or(1),
     };
     let plans = plans();
+    let rows = rows(&plans, &a.mix)?;
     let mut said = format!("days\t{} .. {}\tplans {}\n", a.from, a.to, plans.len());
     let mut out = String::from(HEAD);
     let mut apart = String::from(
@@ -785,7 +849,7 @@ pub fn run(a: &Args) -> Result<String> {
                 "gate\t{book}\t{name}\tlots {all}\tapart {off}\tlargest {most:.3}\tsum {sum:.3}"
             );
         }
-        table(&span, book, &b, ruled, &plans, &mut out)?;
+        table(&span, book, &b, ruled, &plans, &rows, &mut out)?;
     }
     for (name, body) in [
         ("split.tsv", &out),

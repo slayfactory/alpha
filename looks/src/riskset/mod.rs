@@ -100,6 +100,9 @@ pub struct Args {
     /// `row`: a lot left out of both books, `COIN:ms of its fill` (one minute each side), and counted
     #[arg(long)]
     pub drop: Vec<String>,
+    /// `split`: rows of one deposit where longs leave by one plan and shorts by another, `long|short`
+    #[arg(long)]
+    pub mix: Vec<String>,
     /// `row`: the books of `--store` alone (the warm ones); nothing is fetched, a moment not covered stops the reading
     #[arg(long)]
     pub stored_only: bool,
