@@ -618,6 +618,8 @@ struct Walked {
     /// the print's moment for every order, then the arrival's for every order
     prices: Vec<exitwalk::Price>,
     said: String,
+    /// `coin <tab> ms` of every order's two moments: the list `book warm` reads
+    moments: String,
 }
 
 fn walk_book(a: &Args, b: &Played, plans: &[usize]) -> Result<Walked> {
@@ -631,12 +633,17 @@ fn walk_book(a: &Args, b: &Played, plans: &[usize]) -> Result<Walked> {
                 let Some(p) = d.pieces.get(j) else {
                     continue;
                 };
+                // the print's price back out of the piece: its result, the fee and the 2 ticks
+                let fee = (MK + TK) * 1e-4;
+                let print =
+                    l.p_in * (1.0 + l.sign() * (p.2 / p.1 + fee)) + l.sign() * SLIP_STEPS * l.step;
                 let order = |at: i64| exitwalk::Order {
                     coin: l.coin.clone(),
                     at,
                     sell: l.sd > 0,
                     coins: p.1 / l.p_in,
                     step: l.step,
+                    print,
                 };
                 at_print.push(order(p.0));
                 at_arrival.push(order(arrival));
@@ -646,7 +653,11 @@ fn walk_book(a: &Args, b: &Played, plans: &[usize]) -> Result<Walked> {
     }
     let count = of.len();
     at_print.append(&mut at_arrival);
-    let (prices, hours, fetched, absent) = exitwalk::prices(&at_print, a.threads)?;
+    let mut moments = String::from("coin\tms\n");
+    for q in &at_print {
+        let _ = writeln!(moments, "{}\t{}", q.coin, q.at);
+    }
+    let (prices, hours, fetched, absent) = exitwalk::prices(&at_print, &a.store, a.threads)?;
     let none = |v: &[exitwalk::Price]| v.iter().filter(|p| p.is_none()).count();
     let past = |v: &[exitwalk::Price]| v.iter().filter(|p| p.is_some_and(|x| !x.1)).count();
     let (first, second) = prices.split_at(count.min(prices.len()));
@@ -657,7 +668,12 @@ fn walk_book(a: &Args, b: &Played, plans: &[usize]) -> Result<Walked> {
         none(second),
         past(second)
     );
-    Ok(Walked { of, prices, said })
+    Ok(Walked {
+        of,
+        prices,
+        said,
+        moments,
+    })
 }
 
 /// Every walked piece at the price of one of the two moments; a piece with no book keeps the print's.
@@ -962,6 +978,8 @@ pub fn run(a: &Args) -> Result<String> {
             used.dedup();
             let walked = walk_book(a, &b, &used)?;
             let _ = writeln!(said, "walked\t{book}\t{}", walked.said);
+            let list = a.out.join(format!("exit-moments-{book}.tsv"));
+            std::fs::write(&list, &walked.moments).context("write the moments")?;
             for (arrival, label) in [(false, "walked"), (true, "walked at arrival")] {
                 reprice(&mut b, &walked, arrival);
                 table(

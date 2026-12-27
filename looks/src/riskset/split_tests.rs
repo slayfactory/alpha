@@ -179,3 +179,14 @@ fn a_market_order_takes_the_levels_from_the_best_and_the_rest_at_the_last() {
     assert!(!all && (price - (1_000.0 + 1_980.0 + 990.0) / 40.0).abs() < 1e-9);
     assert_eq!(super::exitwalk::taken(&[], 1.0), None);
 }
+
+#[test]
+fn a_level_better_than_our_print_is_gone_and_no_order_beats_it() {
+    let levels = [(100.0, 1_000.0), (99.0, 2_980.0)];
+    // the tape sold at 99: the 100 bid is gone
+    let (price, all) = super::exitwalk::through(&levels, 10.0, true, 99.0).unwrap_or((0.0, false));
+    assert!(all && (price - 99.0).abs() < 1e-9);
+    // a print above the book leaves the book's own price
+    let (price, _) = super::exitwalk::through(&levels, 10.0, true, 101.0).unwrap_or((0.0, false));
+    assert!((price - 100.0).abs() < 1e-9);
+}
