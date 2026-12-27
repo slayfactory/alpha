@@ -75,9 +75,9 @@ Against the three days (3.3 / 4.0 / 7.2): over 4 ms these days are slower (37 of
 
 Owner: «нужна максимальная правдоподобность движка». Thesis H-621: if the news of a print is as late in February - July as in the autumn, the critic's «as in life» flight row stands; if later, the engine flatters those months.
 
-**For the critic: February - July support the lifelike news row (half 3.3 ms, one in ten over 7.2), not a slower one: the last print of the send's ms is heard at 3.7 ms at the middle and over 6.0 in one send of ten, so the middle is 0.3 ms later and the tail is not; the order's own way, by which his rows differ (1.5 against 3 ms), is not in these files.**
+**For the critic: on February - July the lifelike news row (half 3.3 ms, one in ten over 7.2) stands within 3 %, a little lower.** The last print of the send's ms is heard at 3.7 ms at the middle and over 6.0 in one send of ten: the middle is 0.3 ms later, the tail is not. The verifier put this lateness into the critic's flight model: version 4 «as in life» 3 755 -> 3 645 $ (-109), fall 54 -> 56 $, version 1 1 847 -> 1 808 $, sends under 5 ms 47 -> 39 of 100. The order's own way, by which his rows differ (1.5 against 3 ms), is not in these files.
 
-Sends first (unique coin and bounce ms of the cells 3404, version 1, and 7101, version 4; four grids; both cells have the same moments): 1 February 85, 1 March 13, 1 April 49, 1 May 17, 1 June 58, 1 July 138, together 360 on 109 coin-days; 2 of June's have no print in the file, 358 read. The autumn's 106 are read again in the same run and give the page's rows to the last digit.
+Sends first (unique coin and bounce ms of the cells 3404, version 1, and 7101, version 4; four grids; the two cells share almost all moments, each has 356 of the 360): 1 February 85, 1 March 13, 1 April 49, 1 May 17, 1 June 58, 1 July 138, together 360 on 109 coin-days; 2 of June's have no print in the file, 358 read. The autumn's 106 are read again in the same run and give the page's rows to the last digit.
 
 | what, ms late | when | n | 5 % | 25 % | half | 75 % | 90 % | 99 % | of 100 at 5 and later | at 8 |
 |---|---|---|---|---|---|---|---|---|---|---|
