@@ -117,3 +117,32 @@ These are the cells' raw lots at their own sizes, outside the deposit rules: the
 **New sends of the passes.** October - December: list 1 45 sends, pass 2 adds 2. February - July: list 1 53, pass 2 adds 6 (over a tenth), pass 3 adds 6 more, left unlisted. By `seen` the near limit loses 29 sends a grid (February - July) and 27 (October - December); with the quote alone 0 and 0.75.
 
 **Lots and command.** Final lots: srv `/tmp/tk1125-po/{fj,oct}/new4` (`sn/p*`, `walk.tsv`, `store/`; tmpfs), copy `/data/tk1125/post-only/lots/{fj,oct}/new4-final.tgz` with `list*.tsv`; first pass `new4-pass1.tgz`. All six versions: `bash /tmp/tk1125-po/versions.sh <out> both` (`alpha-look assembly --versions --flights 4 --range <newdays> <from> <to> <new4> 0 0 0`, `--stored-range` the same with `/dev/shm/tk1125-assembly/{fj,oct}`). Passes: `tools/p42/tk1125/post-only/srv.sh`, `final.sh`.
+
+## The flying stick: does anything known at the send tell those lots apart (version 4, a third; final list; `final/flying-money.tsv`, `final/marks.tsv`)
+
+Flying = the last print before the order's arrival is beyond its price (the old rule refused this send). One 500 $ deposit, the lots of each group as the deposit dealt them.
+
+| | lots a grid | $ | largest fall $ | risk / reward | won % |
+|---|---|---|---|---|---|
+| Feb - Jul, flying | 174 | 271 | 31 | 1.47 | 55.7 |
+| Feb - Jul, rest | 1 310 | 4 133 | 56 | 1.82 | 63.1 |
+| Oct - Dec, flying | 115 | 249 | 47 | 1.60 | 56.3 |
+| Oct - Dec, rest | 359 | 1 128 | 31 | 1.97 | 59.2 |
+
+Marks the robot has when it sends: median flying / rest, and the share of pairs where the flying lot's value is the larger (0.5 = tells nothing).
+
+| mark | Feb - Jul | Oct - Dec |
+|---|---|---|
+| ms since the extreme's last print | 0 / 1, **0.38** | 0 / 0, **0.38** |
+| $ printed in the 100 ms before the send | 273k / 168k, **0.62** | 494k / 293k, **0.60** |
+| $ between the extreme and the stop in the book | 90k / 61k, 0.59 | 138k / 108k, 0.58 |
+| speed over the last 100 ms, % | 2.25 / 1.71, 0.59 | 1.77 / 2.05, 0.50 |
+| bounce, ms from the 5 % print | 2 / 2, 0.48 | 2 / 3, 0.40 |
+| blow size, % | 5.8 / 6.0, 0.48 | 5.8 / 6.0, 0.46 |
+| distance to the other side's best, % | 5.4 / 5.1, 0.56 | 4.8 / 4.7, 0.53 |
+| age of the book's picture, ms | 27 / 22, 0.53 | 12 / 16, 0.45 |
+| print already beyond our price at the send | 0.3 % more, 0.50 | 0.4 % more, 0.50 |
+
+**Reading (description, no rule).** Three marks differ the same way on both ranges: the flying lot is sent sooner after the extreme, with more $ printed in the last 100 ms and a thicker book to the stop. Each separates weakly (0.38 - 0.62): no single mark picks them out. They are the weaker lots and still earn (+271 and +249 $).
+
+**A cancel in time.** On every contract of live's cell 89 % (February - July) and 93 % (October - December) of the flying lots fill within 4 ms of the arrival, the rest of the lots 37 % and 28 % (`final/flight.tsv`, `wait_le4`; that reader ran on the same lots). A cancel needs one flight: sent on seeing the print beyond, it is too late for nine in ten.
