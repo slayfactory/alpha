@@ -1,20 +1,27 @@
 //! The rows of the page: what each takes of a cell's lots, the deposit, the numbers, the factor at live's fall.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use anyhow::{ensure, Context, Result};
 
 use super::read::{Cell, Range};
 use super::Args;
+use crate::bgrid::rows::band;
 use crate::fastturn::money::{stats, Stats};
 use crate::longline::deal::{Extra, Memory, Rule};
 use crate::longline::still;
-use crate::riskset::lots::{Lot, DAY_MS};
+use crate::riskset::lots::{Lot, DAY_MS, HOUR_MS};
 use crate::riskset::money::{granted, scale, taking, Trade, GRIDS};
 
 const SIREN: &str = "SIRENUSDT";
 /// The most a lot may be, $.
 const CAP: f64 = 500.0;
+/// The risk set's order life, ms: a lot that filled later is not in it.
+const LIFE: i64 = 1_000;
+/// One size for both ranges, beside the row as it is.
+const TIMES: [f64; 2] = [1.5, 2.0];
+const DRAWS: usize = 4_000;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Take {
@@ -23,6 +30,8 @@ enum Take {
     Edge,
     /// half way to it, every lot
     Half,
+    /// half the lot at the risk set's 2.5 %
+    Risk,
 }
 
 #[derive(Clone, Copy)]
@@ -32,8 +41,8 @@ struct Row {
     /// an order standing at the extreme also fills on a touch
     touch: bool,
     take: Take,
-    /// the take stands from fill + 1 flight, not + 2
-    early: bool,
+    /// the risk set's lots: filled within 1 s of the order
+    risk: bool,
     stop: bool,
     size: bool,
     still: bool,
@@ -45,7 +54,7 @@ const LIVE: Row = Row {
     near: false,
     touch: false,
     take: Take::None,
-    early: false,
+    risk: false,
     stop: false,
     size: false,
     still: false,
@@ -118,24 +127,6 @@ fn list() -> Vec<Row> {
         ),
         less("6 less Ke", Row { ke: false, ..all }),
         less(
-            "beside: 6 with half way",
-            Row {
-                take: Take::Half,
-                ..all
-            },
-        ),
-        less(
-            "beside: 2, take from fill + 1 flight",
-            Row {
-                early: true,
-                ..edge
-            },
-        ),
-        less(
-            "beside: 6, take from fill + 1 flight",
-            Row { early: true, ..all },
-        ),
-        less(
             "beside: 0, touches filled",
             Row {
                 touch: true,
@@ -152,12 +143,48 @@ fn list() -> Vec<Row> {
     ]
 }
 
+/// The risk set's path (A0 ... A4) and every other set of its four levers: the limit at the stop, the line, the near limit, Ke.
+fn risk_list() -> Vec<Row> {
+    const NAMES: [(u8, &str); 16] = [
+        (0, "A0 risk set"),
+        (1, "A1 + limit at the stop"),
+        (3, "A2 + still line"),
+        (7, "A3 + near limit"),
+        (15, "A4 + Ke"),
+        (2, "A: line"),
+        (4, "A: near"),
+        (8, "A: Ke"),
+        (5, "A: stop, near"),
+        (9, "A: stop, Ke"),
+        (6, "A: line, near"),
+        (10, "A: line, Ke"),
+        (12, "A: near, Ke"),
+        (11, "A: stop, line, Ke"),
+        (13, "A: stop, near, Ke"),
+        (14, "A: line, near, Ke"),
+    ];
+    NAMES
+        .iter()
+        .map(|&(bits, name)| Row {
+            name,
+            take: Take::Risk,
+            risk: true,
+            size: true,
+            stop: bits & 1 > 0,
+            still: bits & 2 > 0,
+            near: bits & 4 > 0,
+            ke: bits & 8 > 0,
+            ..LIVE
+        })
+        .collect()
+}
+
 /// One lot as a row takes it.
 struct Prep {
     lot: Lot,
     size: f64,
-    /// the take's price and the prints that may fill it
-    take: Option<(f64, Vec<(i64, f64)>)>,
+    /// the take's price, its share of the lot and the prints that may fill it
+    take: Option<(f64, f64, Vec<(i64, f64)>)>,
 }
 
 fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
@@ -171,11 +198,11 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
         ..Rule::LIVE
     };
     let mut out = Vec::new();
-    for ((l, i), r) in cell
-        .study
-        .cases
+    let c = &cell.study.cases;
+    for (((l, m), i), r) in c
         .lots
         .iter()
+        .zip(&c.meta)
         .zip(&cell.study.info)
         .zip(&cell.reads)
     {
@@ -183,7 +210,7 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
         if !with_floor && l.t_in.div_euclid(DAY_MS) <= still::floor() {
             continue;
         }
-        if rule.class(l, i).is_none() {
+        if rule.class(l, i).is_none() || (row.risk && m.wait > LIFE) {
             continue;
         }
         let size = l.size * if row.size { scale(l) } else { 1.0 };
@@ -195,10 +222,12 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
             Take::Half => r.takes.get(1).and_then(Option::as_ref),
             _ => None,
         };
-        let take = level.and_then(|t| {
-            let quals = t.quals.get(usize::from(row.early))?;
-            Some((t.price, quals.clone()))
-        });
+        let take = if row.take == Take::Risk {
+            // the prints stop at the stored exit, whatever the limit at the stop makes of it
+            Some((l.lim, 0.5, l.quals.clone()))
+        } else {
+            level.map(|t| (t.price, 1.0, t.quals.clone()))
+        };
         let mut lot = l.clone();
         lot.path.clear();
         lot.quals.clear();
@@ -220,7 +249,9 @@ fn dealt<'a>(prep: &'a [Prep], k: f64) -> Vec<Trade<'a>> {
         .map(|p| {
             let size = (p.size * k).min(CAP);
             match &p.take {
-                Some((price, quals)) => taking(&p.lot, size, *price, 1.0, quals.iter().copied()),
+                Some((price, share, quals)) => {
+                    taking(&p.lot, size, *price, *share, quals.iter().copied())
+                }
                 None => taking(&p.lot, size, p.lot.p_in, 0.0, std::iter::empty()),
             }
         })
@@ -274,6 +305,25 @@ fn cell_of<'a>(r: &'a Range, flight: i64, row: &Row) -> Result<&'a Cell> {
         .with_context(|| format!("{}: no cell at {flight} ms", r.name))
 }
 
+/// The critic's numbers of A0, A1, A2 (4 ms, lots of 1 February in), printed beside ours: February - July, then October - December.
+fn path_gate(r: &Range, at: usize) -> Result<()> {
+    const ASKED: [[(f64, f64); 2]; 3] = [
+        [(2012.0, 53.0), (905.0, 25.0)],
+        [(2054.0, 50.0), (959.0, 22.0)],
+        [(3307.0, 46.0), (1284.0, 29.0)],
+    ];
+    for (row, asked) in risk_list().iter().zip(ASKED) {
+        let cell = cell_of(r, 4, row)?;
+        let s = stats(&cell.study.cases, &dealt(&prepare(cell, row, true), 1.0));
+        let &(usd, fall) = asked.get(at).context("two ranges")?;
+        println!(
+            "{}: {} is {:.1} $ / fall {:.1}, the critic has {usd} / {fall}",
+            r.name, row.name, s.usd, s.fall
+        );
+    }
+    Ok(())
+}
+
 fn gate(r: &Range) -> Result<()> {
     let cell = cell_of(r, 4, &LIVE)?;
     let prep = prepare(cell, &LIVE, true);
@@ -312,6 +362,33 @@ fn numbers(out: &mut String, cell: &Cell, v: &[Trade<'_>]) {
     );
 }
 
+/// Lots a grid at the 500 $ a lot may be at most.
+fn ceiling(v: &[Trade<'_>]) -> f64 {
+    let n = v.iter().filter(|t| t.size >= CAP - 1e-9).count();
+    f64::from(u32::try_from(n).unwrap_or(u32::MAX)) / 4.0
+}
+
+/// The row less live: the sum, its bands with 3-day blocks and with coins drawn again, and without the three coins that add most.
+fn band_row(out: &mut String, row: &[Trade<'_>], live: &[Trade<'_>]) {
+    let mut days: BTreeMap<i64, f64> = BTreeMap::new();
+    let mut coins: BTreeMap<&str, f64> = BTreeMap::new();
+    for (v, sign) in [(row, 1.0), (live, -1.0)] {
+        for t in v {
+            let day = (t.l.t_in + 4 * HOUR_MS).div_euclid(DAY_MS);
+            *days.entry(day.div_euclid(3)).or_default() += sign * t.pnl / 4.0;
+            *coins.entry(t.l.coin.as_str()).or_default() += sign * t.pnl / 4.0;
+        }
+    }
+    let days: Vec<f64> = days.into_values().collect();
+    let mut coins: Vec<f64> = coins.into_values().collect();
+    let all: f64 = coins.iter().sum();
+    let (a, b) = band(&days, DRAWS);
+    let (c, d) = band(&coins, DRAWS);
+    coins.sort_by(|x, y| y.total_cmp(x));
+    let rest = all - coins.iter().take(3).sum::<f64>();
+    let _ = writeln!(out, "\t{all:.2}\t{a:.2}\t{b:.2}\t{c:.2}\t{d:.2}\t{rest:.2}");
+}
+
 fn months(cell: &Cell, v: &[Trade<'_>]) -> String {
     stats(&cell.study.cases, v)
         .months
@@ -321,13 +398,17 @@ fn months(cell: &Cell, v: &[Trade<'_>]) -> String {
         .join(" ")
 }
 
-const HEAD: &str = "range\tflight\trow\tside\tusd\tfall\twon\ttrades\tworst\tlosing_run\tmonths_plus\tmonths\tk\tusd_at_k\tfall_at_k\tsiren_usd\tsiren_fall\tby_month\n";
+const HEAD: &str = "range\tflight\trow\tside\tusd\tfall\twon\ttrades\tworst\tlosing_run\tmonths_plus\tmonths\tk\tusd_at_k\tfall_at_k\tsiren_usd\tsiren_fall\tby_month\tat_cap\tusd_x15\tfall_x15\tworst_x15\tcap_x15\tusd_x2\tfall_x2\tworst_x2\tcap_x2\n";
 
 pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
-    for r in ranges {
+    for (at, r) in ranges.iter().enumerate() {
         gate(r)?;
+        path_gate(r, at)?;
     }
     let mut out = String::from(HEAD);
+    let mut bands = String::from(
+        "range\tflight\trow\tsize\tless_live\tdays3_low\tdays3_high\tcoins_low\tcoins_high\twithout_3_best\n",
+    );
     let mut counts = String::from(
         "range\tflight\tnear\ttouch\tlots\trefused_sends\torders_refused\tsawed\tstopped\tfilled_whole\tunwalked\tno_behind\n",
     );
@@ -359,7 +440,7 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
         }
     }
     for flight in [4, 8, 16] {
-        for (at, row) in list().iter().enumerate() {
+        for (at, row) in list().iter().chain(&risk_list()).enumerate() {
             // 16 ms: the first two rows alone, and no engine cell with touches there
             if flight == 16 && (at > 1 || row.touch) {
                 continue;
@@ -380,6 +461,12 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
             for (r, cell, prep) in &preps {
                 let all = dealt(prep, 1.0);
                 let sized = dealt(prep, k);
+                let live = prepare(cell_of(r, flight, &LIVE)?, &LIVE, false);
+                let live = dealt(&live, 1.0);
+                for (size, mine) in [("as_is", &all), ("live_fall", &sized)] {
+                    let _ = write!(bands, "{}\t{flight}\t{}\t{size}", r.name, row.name);
+                    band_row(&mut bands, mine, &live);
+                }
                 let siren: Vec<Trade<'_>> =
                     all.iter().filter(|t| t.l.coin == SIREN).cloned().collect();
                 let own = stats(&cell.study.cases, &siren);
@@ -394,20 +481,35 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
                     let mine = of(&all, sd);
                     numbers(&mut out, cell, &mine);
                     let big = stats(&cell.study.cases, &of(&sized, sd));
-                    let _ = writeln!(
+                    let _ = write!(
                         out,
-                        "\t{k:.4}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{}",
+                        "\t{k:.4}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{}\t{}",
                         big.usd,
                         big.fall,
                         own.usd,
                         own.fall,
-                        months(cell, &mine)
+                        months(cell, &mine),
+                        ceiling(&mine)
                     );
+                    for times in TIMES {
+                        let v = of(&dealt(prep, times), sd);
+                        let s = stats(&cell.study.cases, &v);
+                        let _ = write!(
+                            out,
+                            "\t{:.2}\t{:.2}\t{:.2}\t{}",
+                            s.usd,
+                            s.fall,
+                            s.worst,
+                            ceiling(&v)
+                        );
+                    }
+                    out.push('\n');
                 }
             }
         }
     }
     std::fs::write(a.out.join("rows.tsv"), out)?;
+    std::fs::write(a.out.join("bands.tsv"), bands)?;
     std::fs::write(a.out.join("counts.tsv"), counts)?;
     Ok(())
 }

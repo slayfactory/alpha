@@ -15,15 +15,16 @@ use crate::fastturn::saw::turns::{edge, level, quals, sawed, turns_at, Prints, M
 use crate::longline::{self, still, Study};
 use crate::riskset::lots::Lot;
 use crate::riskset::money::GRIDS;
+use crate::riskset::walk;
 
 /// The limit at the stop waits this long before the market order, ms.
 const WAIT: i64 = 100;
 const MAKER: f64 = crate::exit_ahead::orders::MAKER;
 
-/// A take's price and the prints that may fill it, standing from the fill + 2 flights and + 1.
+/// A take's price and the prints that may fill it, standing from the fill + 2 flights.
 pub struct Take {
     pub price: f64,
-    pub quals: [Vec<(i64, f64)>; 2],
+    pub quals: Vec<(i64, f64)>,
 }
 
 #[derive(Default)]
@@ -217,17 +218,15 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta, flight: i64, w: Option<&Walked>) -> R
             .and_then(|e| level(l.p_in, e, half == 1, l.sd, l.step))
             .map(|price| Take {
                 price,
-                quals: [2 * flight, flight].map(|stand| {
-                    quals(
-                        x,
-                        l.sd,
-                        price,
-                        l.step,
-                        l.t_in + stand,
-                        l.t_out,
-                        500.0 / l.p_in,
-                    )
-                }),
+                quals: quals(
+                    x,
+                    l.sd,
+                    price,
+                    l.step,
+                    l.t_in + 2 * flight,
+                    l.t_out,
+                    500.0 / l.p_in,
+                ),
             });
     }
     if m.how == 4 {
@@ -355,7 +354,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
             .with_context(|| format!("cell {id}"))?;
             ensure!(!cases.lots.is_empty(), "cell {id}: no lot");
             print!("cell\t{id}\t{}", cases.said);
-            let study = longline::study(
+            let mut study = longline::study(
                 cases,
                 &longline::Ctx {
                     dir: &s.dir,
@@ -367,6 +366,8 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
                 },
                 (floor, last),
             )?;
+            // the risk set's take: its price and the prints that may fill it
+            walk::prints(&mut study.cases.lots, &a.tape, last + 1, a.threads)?;
             let reads = reads(&study, id, flight, &walk, a, last)?;
             cells.push(Cell {
                 flight,
