@@ -1,5 +1,7 @@
 //! Ranks, a moving-block band and a seeded generator for `december`.
 
+use alpha::wickwalk::num::{f64_from_usize, usize_from_f64};
+
 /// splitmix64: the draws repeat from the seed.
 pub struct Rng(pub u64);
 
@@ -13,7 +15,8 @@ impl Rng {
     }
 
     pub fn below(&mut self, n: usize) -> usize {
-        (self.next() % n.max(1) as u64) as usize
+        let n = u64::try_from(n.max(1)).unwrap_or(u64::MAX);
+        usize::try_from(self.next() % n).unwrap_or(0)
     }
 
     pub fn shuffle<T>(&mut self, v: &mut [T]) {
@@ -25,7 +28,7 @@ impl Rng {
 }
 
 pub fn mean(v: &[f64]) -> f64 {
-    v.iter().sum::<f64>() / v.len() as f64
+    v.iter().sum::<f64>() / f64_from_usize(v.len())
 }
 
 /// Linear interpolation between the order statistics; NaN of an empty set.
@@ -35,8 +38,8 @@ pub fn quantile(v: &[f64], q: f64) -> f64 {
     let Some(last) = s.len().checked_sub(1) else {
         return f64::NAN;
     };
-    let at = q * last as f64;
-    let (a, b) = (s[at.floor() as usize], s[at.ceil() as usize]);
+    let at = q * f64_from_usize(last);
+    let (a, b) = (s[usize_from_f64(at.floor())], s[usize_from_f64(at.ceil())]);
     a + (b - a) * (at - at.floor())
 }
 
@@ -48,11 +51,11 @@ pub fn ranks(x: &[f64]) -> Vec<f64> {
     let mut i = 0;
     while i < order.len() {
         let mut j = i;
-        while j + 1 < order.len() && x[order[j + 1]] == x[order[i]] {
+        while j + 1 < order.len() && x[order[j + 1]].total_cmp(&x[order[i]]).is_eq() {
             j += 1;
         }
         for &k in &order[i..=j] {
-            out[k] = (i + j) as f64 / 2.0 + 1.0;
+            out[k] = f64_from_usize(i + j) / 2.0 + 1.0;
         }
         i = j + 1;
     }

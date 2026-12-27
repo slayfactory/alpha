@@ -1,5 +1,6 @@
 //! What `december` reads: the minute store on the allowed days only, the engine's day table and ticks, the stored orders and lots.
 
+use alpha::wickwalk::num::f64_from_i64;
 use anyhow::{bail, ensure, Context, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -11,6 +12,8 @@ const OUT: &str = "LYNUSDT";
 
 /// Days since 1970-01-01 of a UTC date of 2026.
 pub fn day_of(month: u32, day: u32) -> i64 {
+    // a literal date: a wrong one must stop the run
+    #[allow(clippy::expect_used)]
     let d = chrono::NaiveDate::from_ymd_opt(2026, month, day).expect("a date of 2026");
     d.signed_duration_since(chrono::NaiveDate::default())
         .num_days()
@@ -74,13 +77,13 @@ pub fn day_of_columns(c: &[i64; 5 * 1440]) -> Option<Day> {
         close = cl;
         high = high.max(h);
         low = low.min(l);
-        hours[i / 60] = cl as f64;
+        hours[i / 60] = f64_from_i64(cl);
     }
-    (close > 0).then(|| Day {
-        open: open as f64,
-        close: close as f64,
-        high: high as f64,
-        low: low as f64,
+    (close > 0).then_some(Day {
+        open: f64_from_i64(open),
+        close: f64_from_i64(close),
+        high: f64_from_i64(high),
+        low: f64_from_i64(low),
         hours,
     })
 }
@@ -125,7 +128,7 @@ pub fn read_coin(store: &Path, sym: &str, funding_to: i64) -> Result<Option<Coin
         let at = base + k * 24;
         let day = i64_at(&b, at)?.div_euclid(1440);
         if allowed(day) && day <= funding_to {
-            *coin.funding.entry(day).or_insert(0.0) += i64_at(&b, at + 8)? as f64 / 1e8;
+            *coin.funding.entry(day).or_insert(0.0) += f64_from_i64(i64_at(&b, at + 8)?) / 1e8;
         }
     }
     Ok(Some(coin))

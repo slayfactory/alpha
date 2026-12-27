@@ -2,11 +2,15 @@
 //! orders, fills, lots, $ a lot) beside the market's columns of the same days, the rank correlations, the likeness, the draws and what was
 //! known the evening before. Reads stored files only; a day outside 1.02 - 31.07 and 1.10 - 25.12 is never decoded.
 
+// rows and grids are indexed by positions built beside them, as in `markwho/`
+#![allow(clippy::indexing_slicing)]
+
 mod data;
 mod stats;
 #[cfg(test)]
 mod tests;
 
+use alpha::wickwalk::num::{f64_from_i64, f64_from_usize};
 use anyhow::{ensure, Context, Result};
 use data::{day_of, stretches, Coin, Lot, Stick, FINE};
 use stats::{block_band, mean, quantile, spearman, Rng};
@@ -47,11 +51,12 @@ pub struct Args {
 /// The week of an allowed day: 7 days from 1.02 in the first stretch, 7 days backwards from 25.12 in the second (1 - 2.10 join the first).
 fn week_of(day: i64) -> usize {
     let [(a, b), (_, d)] = stretches();
-    let first = ((b - a) / 7 + 1) as usize;
+    let index = |v: i64| usize::try_from(v).unwrap_or(0);
+    let first = index((b - a) / 7 + 1);
     if day <= b {
-        ((day - a) / 7) as usize
+        index((day - a) / 7)
     } else {
-        first + 11 - ((d - day) / 7).min(11) as usize
+        first + 11 - index(((d - day) / 7).min(11))
     }
 }
 
@@ -108,6 +113,8 @@ const COLS: [&str; 19] = [
     "funding_neg",
 ];
 
+// every name is a literal of `COLS`: a wrong one must stop the run, not fill another column
+#[allow(clippy::expect_used)]
 fn col(name: &str) -> usize {
     COLS.iter().position(|c| *c == name).expect("a column")
 }
@@ -207,8 +214,9 @@ impl Market {
         }
         if !funds.is_empty() {
             out[col("funding")] = median(&funds) * 100.0;
-            out[col("funding_neg")] =
-                funds.iter().filter(|f| **f < 0.0).count() as f64 / funds.len() as f64 * 100.0;
+            out[col("funding_neg")] = f64_from_usize(funds.iter().filter(|f| **f < 0.0).count())
+                / f64_from_usize(funds.len())
+                * 100.0;
         }
         out
     }
@@ -261,16 +269,18 @@ impl Market {
         }
         out[col("falling")] = fell / n * 100.0;
         out[col("btc_corr")] = median(&corr);
-        out[col("new")] = self
-            .coins
-            .values()
-            .filter(|c| (first..=last).contains(&c.first))
-            .count() as f64;
-        out[col("gone")] = self
-            .coins
-            .values()
-            .filter(|c| (first..=last).contains(&c.last) && c.last < day_of(12, 25))
-            .count() as f64;
+        out[col("new")] = f64_from_usize(
+            self.coins
+                .values()
+                .filter(|c| (first..=last).contains(&c.first))
+                .count(),
+        );
+        out[col("gone")] = f64_from_usize(
+            self.coins
+                .values()
+                .filter(|c| (first..=last).contains(&c.last) && c.last < day_of(12, 25))
+                .count(),
+        );
         out
     }
 }
@@ -350,7 +360,7 @@ fn factors(sticks: &[Stick], lots: &[Lot]) -> String {
         "period\tside\tdays\tsticks_all_7d\tsticks_fine_7d\tsent_share\tfill_share\ttaken_share\tlots_7d\tusd_lot\tr_lot\tret_bps\tnotional\tusd_7d\tusd\n",
     );
     for (name, a, b) in periods() {
-        let days = (b - a + 1) as f64;
+        let days = f64_from_i64(b - a + 1);
         for (side, sn) in [(None, "all"), (Some(true), "long"), (Some(false), "short")] {
             let c = chain(sticks, lots, |d| (a..=b).contains(&d), side);
             let k = 7.0 / days;
@@ -438,14 +448,14 @@ fn goes(wk: &[Week], weekly: &[[f64; COLS.len()]], per: &[Chain]) -> String {
             "sticks_fine",
             per.iter()
                 .zip(wk)
-                .map(|(c, w)| c.sticks * 7.0 / w.days.len() as f64)
+                .map(|(c, w)| c.sticks * 7.0 / f64_from_usize(w.days.len()))
                 .collect(),
         ),
         (
             "sticks_all",
             per.iter()
                 .zip(wk)
-                .map(|(c, w)| c.sticks_all * 7.0 / w.days.len() as f64)
+                .map(|(c, w)| c.sticks_all * 7.0 / f64_from_usize(w.days.len()))
                 .collect(),
         ),
         ("r_lot", per.iter().map(Chain::r).collect()),
@@ -539,7 +549,7 @@ fn like(
                 .filter(|x| x.is_finite())
                 .collect();
             let m = mean(&v);
-            (v.iter().map(|x| (x - m) * (x - m)).sum::<f64>() / (v.len() - 1) as f64).sqrt()
+            (v.iter().map(|x| (x - m) * (x - m)).sum::<f64>() / f64_from_usize(v.len() - 1)).sqrt()
         })
         .collect();
     let mut all: Vec<(f64, usize)> = (0..wk.len())
@@ -560,7 +570,7 @@ fn like(
     );
     for (rank, &(d, i)) in all.iter().enumerate() {
         let (w, c, r) = (&wk[i], &per[i], &weekly[i]);
-        let k = 7.0 / w.days.len() as f64;
+        let k = 7.0 / f64_from_usize(w.days.len());
         let _ = writeln!(
             out,
             "{}\t{}\t{}\t{d:.2}\t{:.1}\t{:.2}\t{:.1}\t{}\t{:.0}\t{:.1}\t{:.1}\t{}\t{:.1}",
@@ -632,8 +642,9 @@ fn chance(lots: &[Lot]) -> String {
                 draw(&pool[g], want[g], &mut rng)
             })
             .collect();
-        let under = v.iter().filter(|x| **x <= real).count() as f64 / v.len() as f64;
-        let side = |s: usize| want.iter().map(|w| w[s] as f64).sum::<f64>() / 4.0;
+        let under =
+            f64_from_usize(v.iter().filter(|x| **x <= real).count()) / f64_from_usize(v.len());
+        let side = |s: usize| want.iter().map(|w| f64_from_usize(w[s])).sum::<f64>() / 4.0;
         let _ = writeln!(
             out,
             "{name}\t{:.1}\t{:.1}\t{real:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{under:.4}",
@@ -663,7 +674,7 @@ fn evening(
         if !stretches().iter().any(|&(a, b)| d - 7 >= a && d <= b) {
             continue;
         }
-        let k = 7.0 / w.days.len() as f64;
+        let k = 7.0 / f64_from_usize(w.days.len());
         before7.push(chain(sticks, lots, |x| (d - 7..d).contains(&x), None).sticks);
         wide.push(daily.get(&(d - 1)).map_or(f64::NAN, |r| r[col("wide10")]));
         usd.push(c.usd * k);
