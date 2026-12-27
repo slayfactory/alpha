@@ -10,6 +10,7 @@
 //! passes - live, LS and LST from the stored lots, or straight from the runs and walks of the launcher (`--runs ...`).
 
 mod books;
+mod exitwalk;
 mod late;
 mod lots;
 mod money;
@@ -103,6 +104,10 @@ pub struct Args {
     /// `split`: rows of one deposit where longs leave by one plan and shorts by another, `long|short`
     #[arg(long)]
     pub mix: Vec<String>,
+    /// `split`: a row (by its name) whose market orders are also walked through the vendor's book; hours the store lacks are
+    /// fetched
+    #[arg(long)]
+    pub walked: Vec<String>,
     /// `row`: the books of `--store` alone (the warm ones); nothing is fetched, a moment not covered stops the reading
     #[arg(long)]
     pub stored_only: bool,

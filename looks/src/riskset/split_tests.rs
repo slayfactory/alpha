@@ -168,3 +168,14 @@ fn a_grid_has_the_offset_its_run_was_made_with() {
         .collect();
     assert_eq!(got, [125, 187, 0, 62]);
 }
+
+#[test]
+fn a_market_order_takes_the_levels_from_the_best_and_the_rest_at_the_last() {
+    // 10 coins rest at 100, 20 at 99
+    let levels = [(100.0, 1_000.0), (99.0, 2_980.0)];
+    let (price, all) = super::exitwalk::taken(&levels, 15.0).unwrap_or((0.0, false));
+    assert!(all && (price - (1_000.0 + 495.0) / 15.0).abs() < 1e-9);
+    let (price, all) = super::exitwalk::taken(&levels, 40.0).unwrap_or((0.0, true));
+    assert!(!all && (price - (1_000.0 + 1_980.0 + 990.0) / 40.0).abs() < 1e-9);
+    assert_eq!(super::exitwalk::taken(&[], 1.0), None);
+}

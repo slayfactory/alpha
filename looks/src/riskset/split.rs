@@ -19,7 +19,7 @@ use anyhow::{anyhow, ensure, Context, Result};
 
 use super::lots::{self, Lot, DAY_MS};
 use super::money::{self, granted, n, Span, Trade, GRIDS};
-use super::{books, late, row, walk, Args};
+use super::{books, exitwalk, late, row, walk, Args};
 
 const BAR_MS: i64 = 250;
 const PERIODS: (u32, u32, u32) = (12, 104, 42);
@@ -257,6 +257,8 @@ pub(super) struct Done {
     pub(super) pieces: Vec<(i64, f64, f64)>,
     /// how many of the pieces are the parts'; what follows is the rest
     pub(super) of_parts: usize,
+    /// (which piece, the ms its market order reaches the book)
+    pub(super) takers: Vec<(usize, i64)>,
     /// which parts filled, in the plan's order
     pub(super) filled: Vec<bool>,
     /// ms the rest was held past W (a rest that waits for Z2)
@@ -294,13 +296,16 @@ pub(super) fn play(l: &Lot, x: &Path1, plan: &Plan, size: f64, max1s: f64) -> Do
         }
     };
     // the order sent first wins: a stop triggered before the bar's end takes the lot
-    let exit = |sig: Option<i64>, st: Option<i64>| -> (i64, f64) {
-        match (st, sig) {
-            (Some(k), Some(e)) if k < e => taker(x, sd, k, d, slip),
-            (_, Some(e)) => taker(x, sd, e, d, slip),
-            (Some(k), None) => taker(x, sd, k, d, slip),
-            (None, None) => taker(x, sd, x.t.last().copied().unwrap_or(l.t_in), 0, slip),
-        }
+    // (the print's ms, its price, the order's arrival)
+    let exit = |sig: Option<i64>, st: Option<i64>| -> (i64, f64, i64) {
+        let (at, wait) = match (st, sig) {
+            (Some(k), Some(e)) if k < e => (k, d),
+            (_, Some(e)) => (e, d),
+            (Some(k), None) => (k, d),
+            (None, None) => (x.t.last().copied().unwrap_or(l.t_in), 0),
+        };
+        let (t, px) = taker(x, sd, at, wait, slip);
+        (t, px, at.saturating_add(wait))
     };
     let alive = |e: i64, st: Option<i64>| st.is_none_or(|k| k >= e);
     // the fills of a limit until `end`: (ms, coins)
@@ -340,10 +345,11 @@ pub(super) fn play(l: &Lot, x: &Path1, plan: &Plan, size: f64, max1s: f64) -> Do
     });
     let moved = first_fill.filter(|_| plan.moves).map(|t| t + 2 * d);
     let st = stopped(moved);
-    let (t_rest, p_rest) = exit(rest_event, st);
+    let (t_rest, p_rest, a_rest) = exit(rest_event, st);
     let mut done = Done {
         pieces: Vec::new(),
         of_parts: 0,
+        takers: Vec::new(),
         filled: Vec::new(),
         waited: None,
     };
@@ -368,6 +374,7 @@ pub(super) fn play(l: &Lot, x: &Path1, plan: &Plan, size: f64, max1s: f64) -> Do
                 let (t, px) = taker(x, sd, e, d, slip);
                 left -= usd;
                 got_any = true;
+                done.takers.push((done.pieces.len(), e + d));
                 done.pieces.push((t, usd, taken(usd, px)));
             }
         }
@@ -375,6 +382,7 @@ pub(super) fn play(l: &Lot, x: &Path1, plan: &Plan, size: f64, max1s: f64) -> Do
     }
     done.of_parts = done.pieces.len();
     if left > 1e-9 {
+        done.takers.push((done.pieces.len(), a_rest));
         done.pieces.push((t_rest, left, taken(left, p_rest)));
         if plan.rest == Place::Z2 {
             done.waited = x.w.filter(|&w| alive(w, st)).map(|w| (t_rest - w).max(0));
@@ -600,6 +608,58 @@ fn of_side(plan: (usize, usize), l: &Lot) -> usize {
     } else {
         plan.1
     }
+}
+
+/// The market orders of the pieces of `plans` walked through the vendor's book: each piece's result at the walked price (a piece with
+/// no book keeps the print's). Returns what was walked.
+fn walk_book(a: &Args, b: &mut Played, plans: &[usize]) -> Result<String> {
+    let fee = (MK + TK) * 1e-4;
+    let mut orders = Vec::new();
+    let mut of = Vec::new();
+    for (i, (l, done)) in b.lots.iter().zip(&b.done).enumerate() {
+        for &k in plans {
+            let Some(d) = done.get(k) else {
+                continue;
+            };
+            for &(j, at) in &d.takers {
+                let Some(p) = d.pieces.get(j) else {
+                    continue;
+                };
+                orders.push(exitwalk::Order {
+                    coin: l.coin.clone(),
+                    at,
+                    sell: l.sd > 0,
+                    coins: p.1 / l.p_in,
+                    step: l.step,
+                });
+                of.push((i, k, j));
+            }
+        }
+    }
+    let (got, hours, fetched, absent) = exitwalk::prices(&orders, &a.store, a.threads)?;
+    let (mut none, mut past) = (0usize, 0usize);
+    for ((i, k, j), price) in of.into_iter().zip(got) {
+        let Some((px, all)) = price else {
+            none += 1;
+            continue;
+        };
+        past += usize::from(!all);
+        let Some(l) = b.lots.get(i) else {
+            continue;
+        };
+        if let Some(p) = b
+            .done
+            .get_mut(i)
+            .and_then(|d| d.get_mut(k))
+            .and_then(|d| d.pieces.get_mut(j))
+        {
+            p.2 = p.1 * (l.sign() * (px / l.p_in - 1.0) - fee);
+        }
+    }
+    Ok(format!(
+        "orders {}\tcoin_hours {hours}\tfetched {fetched}\tabsent {absent}\tno_book {none}\tpast_500_steps {past}",
+        orders.len()
+    ))
 }
 
 /// The lots where the plan's own reading parts from the stored one by more than a cent: (lots, count, largest $, sum $).
@@ -847,7 +907,7 @@ pub fn run(a: &Args) -> Result<String> {
     );
     for (book, life, ruled) in [("LS", true, true), ("live", false, false)] {
         let (lots, sticks) = load(a, life, &steps, &mut said)?;
-        let b = play_all(a, lots, &sticks, ruled, &plans)?;
+        let mut b = play_all(a, lots, &sticks, ruled, &plans)?;
         let none = plans
             .iter()
             .position(|p| p.name == "none")
@@ -865,6 +925,35 @@ pub fn run(a: &Args) -> Result<String> {
             );
         }
         table(&span, book, &b, ruled, &plans, &rows, &mut out)?;
+        if !a.walked.is_empty() {
+            // the reference rows beside the asked ones, so each is read against its own walked base
+            let mut keep = vec!["none".to_string(), "2.5% 1/2 stays".to_string()];
+            keep.extend(a.walked.iter().cloned());
+            let mut asked: Vec<Row> = Vec::new();
+            for name in &keep {
+                let row = rows
+                    .iter()
+                    .find(|r| r.0 == *name)
+                    .with_context(|| format!("--walked {name}: no such row"))?;
+                if !asked.iter().any(|r| r.0 == *name) {
+                    asked.push(row.clone());
+                }
+            }
+            let mut used: Vec<usize> = asked.iter().flat_map(|r| [r.1 .0, r.1 .1]).collect();
+            used.sort_unstable();
+            used.dedup();
+            let line = walk_book(a, &mut b, &used)?;
+            let _ = writeln!(said, "walked\t{book}\t{line}");
+            table(
+                &span,
+                &format!("{book} walked"),
+                &b,
+                ruled,
+                &plans,
+                &asked,
+                &mut out,
+            )?;
+        }
     }
     for (name, body) in [
         ("split.tsv", &out),
