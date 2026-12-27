@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # TK-764 (audit B1, B2): the only upload of the П-42 page code on :8090 — from one git SHA, everything at once: the trades-app app (funnel.*, trades.*), the page sources
-# (template, tk593_page.py, the tk741_trades.js bridge, the schema), the server ml_page_server.py; rebuilds index.html (the data/ is not recomputed), restarts the unit,
+# (template, tk593_page.py, the tk741_trades.js bridge, the schema), the server ml_page_server.py; rebuilds old.html (the data/ is not recomputed; the root index.html is the stick page, never written: publish_guard.py), restarts the unit,
 # writes /data/pages/ml/VERSION (SHA, time, the page's engine, md5 of every uploaded file; the page footer shows the SHA and time) and checks the md5 served by :8090 against git / the build.
 #   bash tools/p42/publish.sh [--sha <SHA>] [--rebuild] [--rollback] [--no-restart]
 # --no-restart (TK-1125): everything is uploaded the same way but the page unit is NOT restarted (static files are served by mtime, the server code is unchanged: the check below compares the served md5 with git).
@@ -22,6 +22,13 @@ HOST=root@5.231.25.224
 ROOT=/data/pages/ml; SRCD=/data/pages/_src; PORT=8090; UNIT=ml-page-8090; PREV=/data/pages/_prev      # PREV — outside the served directory: a draft of the new build and the previous app (rollback), :8090 does not serve them
 LIVE=/data/p42-live/bin/alpha; LIVE_TARGET=/data/p42-tk747/bin/alpha-tk747      # first installation of the link: the binary of the «30 days» set (TK-760, md5 7587c7bd)
 SRC=(ml_features.schema.json position.py tk593_page.py tk593_template.html tk741_trades.js ml_page_server.py ctor_api.py ctor_run.sh eq_runs.py funnel_keys.py engine_keys.py engine_keys.json)      # TK-776b: the «Constructor» handlers and run; TK-804: the keys of «Recalculate with the engine» (funnel_keys → engine_keys.json)
+# TK-1125: before any upload — the builder writes old.html, not the root, and the live layout is the one it expects
+GUARD=$(mktemp -d)
+git cat-file blob "$SHA:tools/p42/tk593_page.py" > "$GUARD/builder"
+curl -sf "http://5.231.25.224:$PORT/index.html" -o "$GUARD/root" || { echo "PUBLISH REFUSED, nothing uploaded: the live root page is not readable"; exit 2; }
+: > "$GUARD/old"; OLDCODE=$(curl -s -o "$GUARD/old" -w '%{http_code}' "http://5.231.25.224:$PORT/old.html") || true
+python publish_guard.py "$GUARD/builder" "$GUARD/root" "$GUARD/old" "$OLDCODE" || exit 2
+rm -rf "$GUARD"
 TREE=$(git rev-parse "$SHA:tools/p42/trades-app")
 if [ "$REBUILD" = 1 ] || [ "$(cat trades-app/dist/BUILD_TREE 2>/dev/null)" != "$TREE" ]; then
   BUILD_SHA=$SHA bash trades-app/build.sh > /tmp/publish-app-build.log 2>&1 || { tail -25 /tmp/publish-app-build.log; exit 3; }
@@ -52,7 +59,7 @@ md5sum \$SRCD/ml_page_server.py | cut -d' ' -f1 > \$SRCD/.server.md5
   cat <<'EXP'
 $EXP
 EXP
-  echo "\$(md5sum < index.html | cut -d' ' -f1)  index.html"; } > VERSION.new && mv -f VERSION.new VERSION
+  echo "\$(md5sum < old.html | cut -d' ' -f1)  old.html"; } > VERSION.new && mv -f VERSION.new VERSION
 [ "\$NORESTART" = 1 ] || systemctl restart \$UNIT
 for i in 1 2 3 4 5 6 7 8 9 10; do curl -sf -o /dev/null http://127.0.0.1:\$PORT/VERSION && break; sleep 0.5; done
 REMOTE
@@ -66,4 +73,4 @@ while read -r m f; do
 done <<< "$(echo "$V" | grep -E '^[0-9a-f]{32}  ')"
 echo "$V" | head -4
 [ "$bad" = 0 ] && echo "md5: все $(echo "$V" | grep -cE '^[0-9a-f]{32}  ') файлов = $SHA" || exit 4
-echo "страница: http://5.231.25.224:$PORT/"
+echo "старая страница: http://5.231.25.224:$PORT/old.html"
