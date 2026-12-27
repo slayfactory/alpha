@@ -1,0 +1,2 @@
+ls: cannot access 'seen.txt': No such file or directory
+cell 3405: lots 3412, in the days 3412, step of the day before absent 36
