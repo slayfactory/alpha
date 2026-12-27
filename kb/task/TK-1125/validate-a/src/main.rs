@@ -14,8 +14,8 @@ use tape::{date, day_no, grid, read, Tk, DAY};
 
 /// The four rows and the flight.
 const FL: i64 = 4;
-const V4: Rule = Rule { near: true, clock: true, refuse: true, take: true, lim: true, fl: FL, mo: 0 };
-const V1: Rule = Rule { near: false, clock: false, refuse: true, take: false, lim: false, fl: FL, mo: 0 };
+const V4: Rule = Rule { near: true, clock: true, refuse: true, take: true, lim: true, fl: FL, mo: 0, peek: false };
+const V1: Rule = Rule { near: false, clock: false, refuse: true, take: false, lim: false, fl: FL, mo: 0, peek: false };
 
 #[derive(Clone, Copy, PartialEq)]
 enum Class {
@@ -359,15 +359,17 @@ fn coin_run(root: &str, coin: &str, lo: i64, hi: i64, days: Blows, mo: i64) -> V
 /// `part` = k of 3: three processes share the blows.
 fn cut(path: &str, mo: i64, part: usize) {
     let mut n = [0u64; 6]; // blows, decisions, tapes that end, differ, tapes that go on as noise, differ
-    let mut at = 0;
+    let (mut at, mut given) = (0, 0u64);
+    let peek = std::env::var("PEEK").is_ok();
     slices(path, |c, b, class| {
         at += 1;
         if at % 3 != part {
             return;
         }
         n[0] += 1;
+        given += u64::from(c.tk[0].t > b.t0 - 1000);
         for (_, r) in RULES {
-            let r = Rule { mo, ..r };
+            let r = Rule { mo, peek, ..r };
             let mut full = vec![(b.t0, b'B', b.refpx)];
             trade(&c, &b, &r, &mut class.clone(), &mut full);
             let mut when: Vec<i64> = full.iter().map(|e| e.0).collect();
@@ -397,7 +399,9 @@ fn cut(path: &str, mo: i64, part: usize) {
                         z.q.push(0.0);
                     }
                     let mut ev = Vec::new();
-                    if let Some(b2) = blows(&z.tk, b.i0, &mut [i64::MIN / 2; 2]).first().filter(|x| x.t0 == b.t0) {
+                    // A coin silent for the 5 minutes before: its price of 1 s ago is not in the slice, the blow is taken as given.
+                    let again = if c.tk[0].t > b.t0 - 1000 { vec![b] } else { blows(&z.tk, b.i0, &mut [i64::MIN / 2; 2]) };
+                    if let Some(b2) = again.first().filter(|x| x.t0 == b.t0) {
                         ev.push((b2.t0, b'B', b2.refpx));
                         trade(&z, b2, &r, &mut class.clone(), &mut ev);
                     }
@@ -415,7 +419,7 @@ fn cut(path: &str, mo: i64, part: usize) {
         }
     });
     println!(
-        "part {part}: blows {}, decisions {}, tapes that end there {}, differ {}, tapes of noise after {}, differ {}",
+        "part {part}: blows {} ({given} taken as given), decisions {}, tapes that end there {}, differ {}, tapes of noise after {}, differ {}",
         n[0], n[1], n[2], n[3], n[4], n[5]
     );
 }

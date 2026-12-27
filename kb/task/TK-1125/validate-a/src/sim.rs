@@ -24,6 +24,8 @@ pub struct Rule {
     /// At the stop a limit for 100 ms, then the market.
     pub lim: bool,
     pub fl: i64,
+    /// A planted look-ahead (the extreme of the 5 ms after the send): the test must see it. Never in a run.
+    pub peek: bool,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -143,7 +145,10 @@ pub fn colour(tk: &[Tk], from: i64, s: i64, mo: i64, (f, l, g): (f64, f64, f64))
 /// The resting order of one blow, or none.
 pub fn order(tk: &[Tk], b: &Blow, r: &Rule, step: i64, ev: &mut Vec<Ev>) -> Option<Order> {
     let s = b.s;
-    let end = colour(tk, b.t0, s, r.mo, (6.0, 52.0, 21.0)).unwrap_or(i64::MAX / 2);
+    // The life is that of the last new extreme before a send: an extreme starts it again, one in the flight of an
+    // order does not. Worked out only when a print has left the bar of that extreme.
+    let life = |from: i64| colour(tk, from, s, r.mo, (6.0, 52.0, 21.0)).unwrap_or(i64::MAX / 2);
+    let (mut from, mut end, mut flown) = (b.t0, None, 0);
     let mut i = b.i0;
     // The running extreme starts with the second of the blow itself, not with the print that opened it.
     let mut ext = tk[i].px;
@@ -152,7 +157,7 @@ pub fn order(tk: &[Tk], b: &Blow, r: &Rule, step: i64, ev: &mut Vec<Ev>) -> Opti
             ext = k.px;
         }
     }
-    let mut o = Order { off: end + r.fl, ..Order::default() };
+    let mut o = Order::default();
     // The bounce stands from the ms that ends 2 % back until a print beyond the extreme.
     let mut stands = false;
     let mut ready = 0;
@@ -160,10 +165,19 @@ pub fn order(tk: &[Tk], b: &Blow, r: &Rule, step: i64, ev: &mut Vec<Ev>) -> Opti
         while i < tk.len() && (!stands || tk[i].t <= ready) {
             let m = tk[i].t;
             let mut hit = false;
+            if end.is_none() && m > (from - r.mo).div_euclid(250) * 250 + 250 + r.mo {
+                end = Some(life(from));
+            }
+            if end.is_some_and(|x| m > x + r.fl) {
+                return None;
+            }
             while i < tk.len() && tk[i].t == m {
                 if s * tk[i].px > s * ext {
                     ext = tk[i].px;
                     (hit, stands) = (false, false);
+                    if i > b.i0 && m > flown {
+                        (from, end) = (m, None);
+                    }
                 } else if back(s, tk[i].px, ext) {
                     hit = true;
                 }
@@ -172,11 +186,20 @@ pub fn order(tk: &[Tk], b: &Blow, r: &Rule, step: i64, ev: &mut Vec<Ev>) -> Opti
             stands |= hit && back(s, tk[i - 1].px, ext);
         }
         let send = tk[i - 1].t.max(ready);
-        if !stands || send > end {
+        if !stands || send > tk[tk.len() - 1].t {
             return None;
         }
+        let over = *end.get_or_insert_with(|| life(from));
+        if send > over {
+            return None;
+        }
+        if r.peek {
+            for k in tk[i..].iter().take_while(|k| k.t <= send + 5) {
+                ext = if s * k.px > s * ext { k.px } else { ext };
+            }
+        }
         let short = if r.near { ext * 5 / 10_000 / step * step } else { 0 };
-        o.ext = ext;
+        (o.ext, o.off) = (ext, over + r.fl);
         o.px = ext - s * short;
         let p = o.px as f64;
         // A quarter of the blow counted in % of the price it started from, put on our own price.
@@ -202,6 +225,7 @@ pub fn order(tk: &[Tk], b: &Blow, r: &Rule, step: i64, ev: &mut Vec<Ev>) -> Opti
             return Some(o);
         }
         o.refused += 1;
+        flown = arr;
         // Learned one flight later: sent again at once if the bounce stands then, else at the next one.
         ready = arr + r.fl;
         ev.push((ready, b'R', 0));
@@ -209,12 +233,15 @@ pub fn order(tk: &[Tk], b: &Blow, r: &Rule, step: i64, ev: &mut Vec<Ev>) -> Opti
 }
 
 /// Index of the print that fills the order (a full step beyond it) and the $ traded at our price or beyond in the
-/// second from that print on.
+/// second from the ms of that print on, by the takers that would have met us.
 pub fn fill(tk: &[Tk], q: &[f64], s: i64, px: i64, step: i64, at: usize, off: i64) -> Option<(usize, f64)> {
-    let k = (at..tk.len()).take_while(|&k| tk[k].t < off).find(|&k| s * tk[k].px >= s * px + step)?;
-    let cap = (k..tk.len())
+    let k = (at..tk.len()).take_while(|&k| tk[k].t < off)
+        // The taker that would have met us: a buyer for our sell.
+        .find(|&k| s * tk[k].px >= s * px + step && tk[k].sold == (s < 0))?;
+    let ms = tk.partition_point(|x| x.t < tk[k].t);
+    let cap = (ms..tk.len())
         .take_while(|&x| tk[x].t <= tk[k].t + 1000)
-        .filter(|&x| s * tk[x].px >= s * px)
+        .filter(|&x| s * tk[x].px >= s * px && tk[x].sold == (s < 0))
         .map(|x| tk[x].px as f64 / 1e8 * q[x])
         .sum();
     Some((k, cap))

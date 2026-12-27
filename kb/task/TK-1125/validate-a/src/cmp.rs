@@ -199,6 +199,30 @@ pub fn main(a: &[String]) {
     println!("equal {eq} of {all} blows that fill in either = {:.1} %", 100.0 * eq as f64 / all as f64);
 }
 
+/// $, largest fall of closed $, lots, won, mean plus over mean minus.
+fn curve(name: &str, mut v: Vec<(i64, f64)>) {
+    v.sort_by_key(|x| x.0);
+    let (mut c, mut top, mut fall, mut pl, mut mi, mut np) = (0.0f64, 0.0f64, 0.0f64, 0.0, 0.0, 0usize);
+    for x in &v {
+        c += x.1;
+        top = top.max(c);
+        fall = fall.max(top - c);
+        if x.1 > 0.0 {
+            pl += x.1;
+            np += 1;
+        } else {
+            mi -= x.1;
+        }
+    }
+    let n = v.len();
+    println!(
+        "{name}\t$ {c:.0}\tfall {fall:.0} = {:.1} % of 500\tlots {n}\twon {:.3}\tplus/minus {:.2}",
+        fall / 5.0,
+        np as f64 / n as f64,
+        pl / np as f64 / (mi / (n - np) as f64)
+    );
+}
+
 /// My version 4 against the lots the site shows (grid 0). `second site <my lots.tsv> <site4.tsv> <row> [show]`.
 /// Whole trades by the first thing that differs; the $ of the sizes are ours and theirs as they stand.
 pub fn site(a: &[String]) {
@@ -209,10 +233,12 @@ pub fn site(a: &[String]) {
     for r in &t.rows {
         let f = t.i(r, "fill");
         if f >= lo && f < hi {
-            by.insert((t.s(r, "coin").into(), t.i(r, "sd"), t.f(r, "arr") as i64), r);
+            by.insert((t.s(r, "coin").into(), t.i(r, "sd"), f), r);
         }
     }
     let total = by.len();
+    let stored: Vec<(i64, f64)> = by.values().map(|q| (t.i(q, "out"), t.f(q, "usd"))).collect();
+    let (mut own, mut same_size, mut same_theirs) = (vec![], vec![], vec![]);
     let mut c: BTreeMap<String, (usize, f64, f64, f64)> = BTreeMap::new();
     let mut left = 10;
     let mut add = |v: &str, x: f64, y: f64, unit: f64, text: String| {
@@ -226,10 +252,14 @@ pub fn site(a: &[String]) {
             println!("{text}");
         }
     };
-    for r in m.rows.iter().filter(|r| r[0] == a[2] && m.s(r, "class") != "out" && m.f(r, "n") > 0.0) {
+    // 1 February is not in the stored sums (its day before is not read).
+    for r in m.rows.iter().filter(|r| r[0] == a[2] && m.s(r, "class") != "out" && m.f(r, "n") > 0.0 && m.s(r, "day") != "2026-02-01") {
         let sd = if m.s(r, "side") == "short" { -1 } else { 1 };
-        let k = (m.s(r, "coin").to_string(), sd, m.i(r, "send") + 4);
+        let k = (m.s(r, "coin").to_string(), sd, m.i(r, "fill"));
         let usd = m.f(r, "pnl");
+        if m.s(r, "deal") == "1" {
+            own.push((m.i(r, "out"), usd));
+        }
         let Some(q) = by.remove(&k) else {
             add(if m.s(r, "deal") == "1" { "only mine" } else { "only mine, no room in my deposit" }, usd, 0.0, 0.0, format!("mine {}", r.join(" ")));
             continue;
@@ -238,23 +268,24 @@ pub fn site(a: &[String]) {
         let kind = m.s(r, "kind").chars().next().unwrap();
         let v = if !near(m.f(r, "ord"), t.f(q, "ord"), 1e-9) {
             "price of the order"
-        } else if m.i(r, "fill") != t.i(q, "fill") {
-            "time of the fill"
         } else if !near(m.f(r, "stop"), t.f(q, "stop_px"), 1e-5) {
             "stop"
-        } else if m.i(r, "take_t") != t.i(q, "take_ms") {
-            "time of the take"
+        // My time of the take is its last piece, the stored one its first: only a take on one side alone counts.
+        } else if (m.i(r, "take_t") > 0) != (t.i(q, "take_ms") > 0) {
+            "a take in one of the two only"
         } else if (kind == 'c') != (t.i(q, "kind") == 0) {
             "kind of the exit"
         } else if (m.i(r, "out") - t.i(q, "out")).abs() > if kind == 'c' { 0 } else { 5 } {
             if kind == 'c' { "time of the colour exit" } else { "time of the stop exit" }
         } else if !near(m.f(r, "out_px"), t.f(q, "out_px"), 5e-4) {
-            if kind == 'c' { "colour exit priced apart by > 0.05 %" } else { "stop exit priced apart by > 0.05 %" }
+            if kind == 'c' { "same trade, colour exit priced apart by > 0.05 %" } else { "same trade, stop exit priced apart by > 0.05 %" }
         } else {
             "equal"
         };
         // The stored size is under ours where the book is thin: my $ at the stored size.
         let same = usd / m.f(r, "n") * t.f(q, "size");
+        same_size.push((m.i(r, "out"), same));
+        same_theirs.push((t.i(q, "out"), t.f(q, "usd")));
         add(v, usd, t.f(q, "usd"), same, format!("mine {}\nsite {}", r.join(" "), q.join(" ")));
     }
     for (k, q) in &by {
@@ -265,4 +296,8 @@ pub fn site(a: &[String]) {
         println!("{k}\t{}\t{:.0}\t{:.0}\t{:.0}", v.0, v.1, v.2, v.3);
     }
     println!("stored lots {total}");
+    curve("stored, version 4 of the site", stored);
+    curve("mine, my own deposit and sizes", own);
+    curve("the lots both have, stored $", same_theirs);
+    curve("the lots both have, my $ at the stored size", same_size);
 }
