@@ -78,7 +78,7 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
 <header>
   <nav><a id="n-deals" href="#deals">Сделки</a><a id="n-equity" href="#equity">Эквити</a></nav>
   <select id="book" aria-label="Какая книга сделок">
-    <optgroup label="По шагам"><option value="wk-step">1 · база</option><option value="wk-v4">4 · + меньше риска и лимитка на стопе</option></optgroup><optgroup label="Прежние"><option value="wk-risk">Меньше риска</option><option value="wk-line4">4 мс</option><option value="wk-macd-p">Текущая</option><option value="wk-macd-n">Новый импульс</option><option value="wk-macd-s">Плюс ведём</option></optgroup>
+    <optgroup label="По шагам"><option value="wk-step">1 · база</option><option value="wk-v3">3 · + лонг на стоячей</option><option value="wk-v4">4 · + меньше риска и лимитка на стопе</option></optgroup><optgroup label="Прежние"><option value="wk-risk">Меньше риска</option><option value="wk-line4">4 мс</option><option value="wk-macd-p">Текущая</option><option value="wk-macd-n">Новый импульс</option><option value="wk-macd-s">Плюс ведём</option></optgroup>
   </select>
   <div id="opt" hidden>
     <select id="month" aria-label="Месяц" hidden></select>
@@ -173,7 +173,7 @@ function niceStep(raw){const p=10**Math.floor(Math.log10(raw));return[1,2,5,10].
 <script>
 const OLD=/^#(trades|bot|funnel|features|config|ctor)|^#equity[^~]/;if(OLD.test(location.hash))location.replace('old.html'+location.hash);
 {
-const $=s=>document.querySelector(s), BOOKS=[['wk-step','1 · база','«1 · база»: вход лимиткой на краю выноса на всех монетах с мелким шагом цены, выход по слому цвета (MACD)'],['wk-v4','4 · + меньше риска и лимитка на стопе','4 · лонг и шорт на краю выноса (заявка на 0,05 % не доходя), все монеты с мелким шагом цены, лонг ещё и на стоявших 4 часа; заявка живёт 1 с, при тонком стакане размер меньше; на стопе сначала лимитка 100 мс; часть можно снимать по +2,5 %, остальное выходит по цвету'],['wk-risk','Меньше риска','«Мелкий шаг» + заявка живёт 1 с и меньший размер при тонком стакане за экстремумом; тейк на половину по +2,5 % — настройка справа, с ним цена выхода в строке — средняя двух частей'],['wk-line4','4 мс','Лимитка на краю выноса после отскока, в конце той же миллисекунды; выход по слому MACD 12 / 104 / 42'],['wk-macd-p','Текущая','Выход по слому тренда 6 / 52 / 21'],['wk-macd-n','Новый импульс','Тот же выход, повторный вход только на новом импульсе'],['wk-macd-s','Плюс ведём','Новый импульс; на сломе минус закрываем, плюс ведём до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль']];
+const $=s=>document.querySelector(s), BOOKS=[['wk-step','1 · база','«1 · база»: вход лимиткой на краю выноса на всех монетах с мелким шагом цены, выход по слому цвета (MACD)'],['wk-v3','3 · + лонг на стоячей','3 · «2 · + лимитка у края» (заявка на 0,05 % не доходя до края выноса) и ещё лонг на монетах вне списка, которые 4 часа стояли на месте; выход по цвету'],['wk-v4','4 · + меньше риска и лимитка на стопе','4 · лонг и шорт на краю выноса (заявка на 0,05 % не доходя), все монеты с мелким шагом цены, лонг ещё и на стоявших 4 часа; заявка живёт 1 с, при тонком стакане размер меньше; на стопе сначала лимитка 100 мс; часть можно снимать по +2,5 %, остальное выходит по цвету'],['wk-risk','Меньше риска','«Мелкий шаг» + заявка живёт 1 с и меньший размер при тонком стакане за экстремумом; тейк на половину по +2,5 % — настройка справа, с ним цена выхода в строке — средняя двух частей'],['wk-line4','4 мс','Лимитка на краю выноса после отскока, в конце той же миллисекунды; выход по слому MACD 12 / 104 / 42'],['wk-macd-p','Текущая','Выход по слому тренда 6 / 52 / 21'],['wk-macd-n','Новый импульс','Тот же выход, повторный вход только на новом импульсе'],['wk-macd-s','Плюс ведём','Новый импульс; на сломе минус закрываем, плюс ведём до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль']];
 const GMT=4*36e5, MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'], MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'], MONF=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const D=ms=>new Date(ms+GMT), p2=n=>String(n).padStart(2,'0'), p3=n=>String(n).padStart(3,'0');
 const day=ms=>{const d=D(ms);return d.getUTCDate()+' '+MON[d.getUTCMonth()]}, hms=ms=>{const d=D(ms);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())+':'+p2(d.getUTCSeconds())};
@@ -209,6 +209,8 @@ const tagH=()=>SETS(book)?`s${month}-${kind}${levx}${partOf()}`:pair;
 /* the month a book of the old kind shows: one of its period's, with the fixed deposit alone */
 const oldMonth=()=>!SETS(book)&&idx?.pairs&&shown()[0]==='f'&&(fj?month>=2&&month<=7:month>=10)&&TWO(book)?month:0;
 const monthAt=m=>Date.UTC(2026,m-1,1)-GMT;
+/* the last day of December a book holds */
+const decEnd=j=>new Date(utcDay(j.hi)).getUTCDate();
 /* «Меньше риска» has two runs: with the take on half and without; `src` is the run of the index on screen */
 let takeOn=store.get('macd-take',true),src=book;
 /* the books with the trades of February - July beside October - December (`<run>-fj`); a link to a trade opens its own period */
@@ -260,12 +262,12 @@ function build(){
   const last=new Map();
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
   const m=sets?month:oldMonth(),moving=!!P&&(sets?kind:at[0])==='r';
-  const d0=m?monthAt(m):sets?monthAt(2):utcDay(j.lo),end=m?Math.min(monthAt(m+1)+(sets&&m===7?DAY:0),monthAt(12)+18*DAY+(sets?0:DAY)):sets?monthAt(12)+18*DAY:utcDay(j.hi)+DAY;
+  const d0=m?monthAt(m):sets?monthAt(2):utcDay(j.lo),end=m?Math.min(monthAt(m+1)+(sets&&m===7?DAY:0),monthAt(12)+decEnd(j)*DAY+(sets?0:DAY)):sets?monthAt(12)+decEnd(j)*DAY:utcDay(j.hi)+DAY;
   per={d0,n:Math.round((end-d0)/DAY),lot:j.margin||500,moving,acc:moving?eps:null,skip:sets&&!m?[monthAt(8),monthAt(10)]:null};
   const a=new Date(d0),b=new Date(utcDay(j.hi)),y=a.getUTCFullYear()===b.getUTCFullYear();
   $('#period').textContent=`${a.getUTCDate()} ${MON[a.getUTCMonth()]}${y?'':' '+a.getUTCFullYear()} – ${b.getUTCDate()} ${MON[b.getUTCMonth()]}${y?'':' '+b.getUTCFullYear()}`;
-  if(m)$('#period').textContent=MONF[m-1]+' 2026';
-  if(sets&&!m)$('#period').textContent='1 фев – 18 дек, без августа и сентября';
+  if(m)$('#period').textContent=MONF[m-1]+' 2026'+(m===12?', по '+decEnd(j)+'-е':'');
+  if(sets&&!m)$('#period').textContent='1 фев – '+decEnd(j)+' дек, без августа и сентября';
   if((moving||sets)&&eps.length)$('#period').textContent+=` · самая большая заявка ${num(sets?SET.max_order:Math.max(...eps.map(e=>e.maxsz)),0)} $`;
   if(sets&&SET.beyond)$('#period').textContent+=` · выходов глубже стакана: ${SET.beyond}`;
   if(sets&&SET.dead)$('#period').textContent+=' · депозит потерян';
@@ -286,8 +288,8 @@ $('#part').onclick=e=>{const v=e.target.dataset.v;if(!v||v===part)return;part=v;
 $('#month').onchange=e=>{month=+e.target.value;e.target.blur();if(SETS(book))return setTurn();store.set('macd-month',month);const was=cur;build();pick(was?same(was):view[0],true);if(sheet==='equity')equity()};
 function monthPaint(){const q=$('#month'),sets=SETS(book);q.hidden=!(sets||(TWO(book)&&idx?.pairs));if(q.hidden)return;
   const list=sets?[0,2,3,4,5,6,7,10,11,12]:fj?[0,2,3,4,5,6,7]:[0,10,11,12];
-  q.replaceChildren(...list.map(m=>new Option(m?MONF[m-1].toLowerCase():'все месяцы',m)));q.value=sets?month:oldMonth();
-  q.disabled=!sets&&shown()[0]==='r';q.title=q.disabled?'С реинвестом отдельный месяц этой книги не посчитан':sets?'Отдельный месяц начинается со своих 500 $; «все» — один депозит с февраля по 18 декабря':'Сделки одного месяца, депозит 500 $'}
+  q.replaceChildren(...list.map(m=>new Option(m?MONF[m-1].toLowerCase()+(m===12?' по '+decEnd(idx)+'-е':''):'все месяцы',m)));q.value=sets?month:oldMonth();
+  q.disabled=!sets&&shown()[0]==='r';q.title=q.disabled?'С реинвестом отдельный месяц этой книги не посчитан':sets?'Отдельный месяц начинается со своих 500 $; «все» — один депозит с февраля по '+decEnd(idx)+' декабря':'Сделки одного месяца, депозит 500 $'}
 /* another counting of a book by setting: its file is fetched, then the same trade stays open if this counting took it */
 async function setTurn(){
   store.set('macd-month',month);store.set('macd-kind',kind);store.set('macd-levx',levx);store.set('macd-part',part);$('#levn').textContent=num(levx/10,1);
