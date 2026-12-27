@@ -28,3 +28,10 @@ The pass (one, on the repaired engine, after the rules are frozen and the readin
 4. The site: `site-sets/srv.sh feed` with these dirs beside the others.
 
 Wall of the pass, scaled by days from the measured February - July walls of `/data/tk1125/assembly/wall.tsv` (181 days; not measured on these): engine 265 s, books 440 s, walk 270 s, about 17 min, plus the site's feed about 26 min.
+
+## 27.12: the pass, sealed (В-389)
+
+**Technical break before the first engine grid (reason written before the rerun).** `prep.sh list` removed its `ctx-src` links after
+`ctx_db.py` had linked `rank.tsv`, `tk.tsv`, `windows.tsv` of `ctx-db/2026-08|09` into it: six dangling links. The engine stopped on
+reading `windows.tsv` (16:10 UTC, grid 0; no lot, no order written). Repair: the six links point at `list/ctx/<month>/`, where the
+files stand; `ticks.tsv` (the step of the day before) is a real file and is not touched. Script: `tools/p42/tk1125/exam/srv.sh`.
