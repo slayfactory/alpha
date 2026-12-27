@@ -4,6 +4,27 @@ Owner: «и че за хуйня с августа по октябрь сдел�
 
 The pass (one, on the repaired engine, after the rules are frozen and the reading marks are written) is ordered later. Here only its inputs: no engine pass, no lot, no $, no trade result read.
 
-## State
+## The inputs stand (27.12, srv `/data/tk1125/augsep/`, 11 MB)
 
-27.12: being prepared.
+- **Ticks:** 31 983 contract-days of Binance's archive (532 crypto names) in the range, 0 missing from the tick store; the engine's list read all of them (`engine_read_verdict pass`).
+- **The list and the step by day:** `list/` (the engine's `blow-list`, the frozen engine `1ac79503`); `ctx-db/` gives each day the step of the day before, 1 August takes 31 July's (rows of their own day: 2 in August, 3 in September, new coins' first days).
+- **The still line:** minute bars are already in `/data/bars/m42` (August 533 coins, September 536).
+- **Warm-up** before 1 August comes from the tick store's July days, read by the engine itself; nothing to prepare.
+- **Funding:** neither the counter nor the page reads it.
+- **The pass's live cell** as text: `run/p{0,500,250,750}/cells.in`; an empty `warm-store/`.
+- **Vendor books** (one byte of each file asked, hour 12 UTC; 40 coins every day and every coin on 15.08 and 15.09): August 1 730 of 1 762 present (mean 1.0 MB an hour), September 1 685 of 1 721 (1.5 MB). About 2 % of the hours have no file. Nothing was kept.
+
+| stage of `tools/p42/tk1125/aug-sep/prep.sh` | wall |
+|---|---|
+| `cover` | 142 s |
+| `list` (under the engine lock, then contexts) | 261 + 262 s |
+| `books` | 357 s |
+
+## The commands of the one pass, when ordered
+
+1. Before it: the rules frozen and the reading marks written and pushed; the counter's days (`looks/src/fastturn/mod.rs`, `allowed`) get 1.08 - 30.09; the page's month list gets 8 and 9 and drops «без августа и сентября», `holds()` stops mapping month 8 to July.
+2. Engine, four grids under the lock, then `book stop-news`: the form of `assembly/srv.sh engine` with `N=/data/tk1125/augsep`, blocks `2026-08:2026-08-01:2026-08-31,2026-09:2026-09-01:2026-09-30`, the repaired engine of `t3/tk1125-post-only`; no stored fills exist to gate cell 1504 on these days, so the engine is gated on a seen range first.
+3. Books: `book warm` for the exits and the sends (the key from `/root/.chft.env`), then `alpha-look assembly --range /data/tk1125/augsep 2026-08-01 2026-09-30 <work> 0 0 0 --gaps`, then `book walk` as in `assembly/srv.sh walk`.
+4. The site: `site-sets/srv.sh feed` with these dirs beside the others.
+
+Wall of the pass, scaled by days from the measured February - July walls of `/data/tk1125/assembly/wall.tsv` (181 days; not measured on these): engine 265 s, books 440 s, walk 270 s, about 17 min, plus the site's feed about 26 min.
