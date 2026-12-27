@@ -52,7 +52,7 @@ fn exit(x: &Prints) -> Read {
         sales: BTreeMap::from([(4, (1_204, -0.021)), (108, (1_312, -0.025))]),
     };
     let mut out = Read::default();
-    stop_limit(x, &lot(), 4, Some(&walked), &mut out);
+    stop_limit(x, &lot(), 4, Some(&walked), false, &mut out);
     out
 }
 
