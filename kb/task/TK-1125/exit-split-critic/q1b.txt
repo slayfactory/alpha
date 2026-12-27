@@ -1,0 +1,28 @@
+
+== Feb-Jul lots a grid 1119.75
+the bare print, no steps against                                                                         2992 /   52 | stops  -1718 others   4710
+engine: print and 2 steps                                                                                2958 /   52 | stops  -1733 others   4692
+old_px never better than the exit's print, no book = print (the page's method on the project's bands)    2737 /   53 | stops  -1870 others   4607
+own_px, never better than the exit's print                                                               2044 /   69 | stops  -2470 others   4513
+usual ruler                                                                                              2141 /   68 | stops  -2372 others   4513
+stops a grid 527.5 with the trigger's ms 527.5
+  order arrives in the print's own ms     334.2 lots | page's method  -1024 usual  -1422 gap   -397 | usual below the exit's print, bps q25/50/75/90 [1.1, 14.3, 55.6, 165.7]
+  arrives 1-4 ms before the print         139.2 lots | page's method   -622 usual   -702 gap    -80 | usual below the exit's print, bps q25/50/75/90 [1.2, 6.8, 28.9, 72.7]
+  5-50 ms before                           37.2 lots | page's method   -187 usual   -200 gap    -13 | usual below the exit's print, bps q25/50/75/90 [2.2, 17.3, 27.3, 33.7]
+  more                                      2.8 lots | page's method    -10 usual    -13 gap     -2 | usual below the exit's print, bps q25/50/75/90 [0.2, 36.4, 36.4, 89.4]
+  print earlier than + 4                   14.0 lots | page's method    -26 usual    -35 gap     -9 | usual below the exit's print, bps q25/50/75/90 [1.0, 9.6, 26.7, 95.4]
+  other exits                             592.25 | page's method 4607 usual 4513
+
+== Oct-Dec lots a grid 406.25
+the bare print, no steps against                                                                         1322 /   34 | stops   -621 others   1943
+engine: print and 2 steps                                                                                1310 /   34 | stops   -627 others   1937
+old_px never better than the exit's print, no book = print (the page's method on the project's bands)    1225 /   36 | stops   -689 others   1914
+own_px, never better than the exit's print                                                                938 /   52 | stops   -962 others   1900
+usual ruler                                                                                               954 /   52 | stops   -946 others   1900
+stops a grid 184.5 with the trigger's ms 184.5
+  order arrives in the print's own ms     128.5 lots | page's method   -459 usual   -677 gap   -218 | usual below the exit's print, bps q25/50/75/90 [1.5, 20.8, 79.5, 204.0]
+  arrives 1-4 ms before the print          37.5 lots | page's method   -163 usual   -198 gap    -35 | usual below the exit's print, bps q25/50/75/90 [1.1, 7.1, 11.1, 56.9]
+  5-50 ms before                           11.5 lots | page's method    -58 usual    -60 gap     -2 | usual below the exit's print, bps q25/50/75/90 [5.3, 14.8, 35.8, 43.8]
+  more                                      3.0 lots | page's method      4 usual      4 gap      0 | usual below the exit's print, bps q25/50/75/90 [2.6, 6.6, 6.6, 6.6]
+  print earlier than + 4                    4.0 lots | page's method    -13 usual    -15 gap     -2 | usual below the exit's print, bps q25/50/75/90 [12.3, 51.9, 52.8, 52.8]
+  other exits                             221.75 | page's method 1914 usual 1900

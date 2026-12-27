@@ -182,6 +182,8 @@ Fine step, committed row -> by cell 1504: live 954.7 -> 954.2 $, LS 923.0 -> 924
 
 ## Counts and how
 
+- LS keeps a lot whose stop is past 10 % at full size (the size rule has no book mark there): 308 of 3 300 lots, +286 $ a grid (verifier, `tk1125-verifier-2026-12-27-risk-feb-jul.md`).
+
 - Lots whose $ differ from the first reading's charge (charged lots, all four grids, before the deposit rule): Feb - Jul live 535 (fine step 149), the life's book 360 (112); seen 53 (18) and 31 (15). The site's books are not touched.
 - Reader: `alpha-look risk-set --stage row` with `--charge-cell 1504` (the default), sha256 `9b7cc098…`, **not yet read by a verifier**; rebuilt from the committed code, its Feb - Jul tables byte-equal; `--drop BABYUSDT:1780651800842` for the every-contract tables. Stored walks and books of the first reading; the seen days' warm books were built again (10 min). Tables `new-days-run/2026-02-01_2026-07-31/risk/pool-1504/` and `pool-1504-no-babyusdt/` (the fine step is the same in both).
 - Feb - Jul: 21 333 walk rows with a tick file for every day; lots without a book before the send 316 of 12 445 (live), 240 of 8 888 (life); warm-ups with a break 452 of 3 159 sends, 614 of 4 589 exits.

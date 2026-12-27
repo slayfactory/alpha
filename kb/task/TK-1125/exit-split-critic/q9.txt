@@ -1,0 +1,6 @@
+== Feb-Jul
+long   stopped 48 % of the lots, -5.1 $ at the median, book past the engine's price 42 bps (by arrival 37) | the 2.5 % part filled: stopped 18 %, colour 80 % | colour's lots mean 8.2 $, over 10 $ 34 %, their $ in the best tenth 23 % | best way of the stopped 2.0 %
+short  stopped 46 % of the lots, -5.1 $ at the median, book past the engine's price 36 bps (by arrival 30) | the 2.5 % part filled: stopped 21 %, colour 78 % | colour's lots mean 8.3 $, over 10 $ 31 %, their $ in the best tenth 26 % | best way of the stopped 2.1 %
+== Oct-Dec
+long   stopped 42 % of the lots, -5.1 $ at the median, book past the engine's price 39 bps (by arrival 36) | the 2.5 % part filled: stopped 22 %, colour 83 % | colour's lots mean 9.9 $, over 10 $ 39 %, their $ in the best tenth 27 % | best way of the stopped 2.1 %
+short  stopped 47 % of the lots, -5.1 $ at the median, book past the engine's price 65 bps (by arrival 57) | the 2.5 % part filled: stopped 21 %, colour 84 % | colour's lots mean 8.3 $, over 10 $ 37 %, their $ in the best tenth 22 % | best way of the stopped 2.3 %
