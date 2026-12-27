@@ -5,14 +5,15 @@ pub(super) mod versions;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use anyhow::{ensure, Context, Result};
+use anyhow::{bail, ensure, Context, Result};
 
 use super::read::{Cell, Range};
 use super::Args;
 use crate::bgrid::rows::band;
+use crate::fastturn::load::Meta;
 use crate::fastturn::money::{stats, Stats};
 use crate::longline::deal::{Extra, Memory, Rule};
-use crate::longline::still;
+use crate::longline::{still, Info};
 use crate::riskset::lots::{Lot, DAY_MS, HOUR_MS};
 use crate::riskset::money::{granted, scale, taking, Trade, GRIDS};
 
@@ -26,7 +27,7 @@ const TIMES: [f64; 2] = [1.5, 2.0];
 const DRAWS: usize = 4_000;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Take {
+pub(super) enum Take {
     None,
     /// the whole lot at the saw's edge on 4+ turns
     Edge,
@@ -39,7 +40,7 @@ enum Take {
 }
 
 #[derive(Clone, Copy)]
-struct Row {
+pub(super) struct Row {
     name: &'static str,
     near: bool,
     /// an order standing at the extreme also fills on a touch
@@ -49,7 +50,7 @@ struct Row {
     risk: bool,
     /// the line's lots under the risk set too (beside)
     line_risk: bool,
-    stop: bool,
+    pub(super) stop: bool,
     size: bool,
     still: bool,
     ke: bool,
@@ -227,6 +228,63 @@ fn risk_list() -> Vec<Row> {
     rows.into_iter().chain(with).collect()
 }
 
+impl Row {
+    pub(super) fn name(&self) -> &'static str {
+        self.name
+    }
+
+    pub(super) fn splits(&self) -> bool {
+        self.take == Take::Split
+    }
+
+    pub(super) fn sizes(&self) -> bool {
+        self.size
+    }
+
+    pub(super) fn takes_half(&self) -> bool {
+        self.take == Take::Risk
+    }
+
+    pub(super) fn near(&self) -> bool {
+        self.near
+    }
+}
+
+/// The row of either path by its name.
+pub(super) fn named(name: &str) -> Result<Row> {
+    list()
+        .into_iter()
+        .chain(risk_list())
+        .find(|x| x.name == name)
+        .with_context(|| format!("no row {name}"))
+}
+
+/// Every lot of the cell, in its order: `Some(the risk set's levers hold)` when the row takes it. Lots of 1 February are out.
+pub(super) fn members(cell: &Cell, row: &Row) -> Vec<Option<bool>> {
+    let (rule, list) = rules(row);
+    let c = &cell.study.cases;
+    c.lots
+        .iter()
+        .zip(&c.meta)
+        .zip(&cell.study.info)
+        .map(|((l, m), i)| {
+            member(row, &rule, &list, l, m, i)
+                .filter(|_| l.t_in.div_euclid(DAY_MS) > still::floor())
+        })
+        .collect()
+}
+
+/// Every lot of the cell, in its order: whether the list itself orders it (else the still line added it).
+pub(super) fn listed(cell: &Cell, row: &Row) -> Vec<bool> {
+    let (_, list) = rules(row);
+    let c = &cell.study.cases;
+    c.lots
+        .iter()
+        .zip(&cell.study.info)
+        .map(|(l, i)| list.class(l, i).is_some())
+        .collect()
+}
+
 /// A take's price, its share of the lot and the prints that may fill it.
 type Part = (f64, f64, Vec<(i64, f64)>);
 
@@ -238,7 +296,8 @@ struct Prep {
     take: Option<Part>,
 }
 
-fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
+/// The lots a row orders: the list's, with the line's beside, and the list's own (what the row keeps without the line).
+fn rules(row: &Row) -> (Rule, Rule) {
     let rule = Rule {
         kept: row.ke.then_some(Memory::EveningCarried),
         extra: if row.still {
@@ -248,13 +307,24 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
         },
         ..Rule::LIVE
     };
-    let mut out = Vec::new();
-    // the list's own lots: what the row keeps without the line
     let list = Rule {
         kept: row.ke.then_some(Memory::EveningCarried),
         extra: Extra::None,
         ..Rule::LIVE
     };
+    (rule, list)
+}
+
+/// `Some(the risk set's levers hold for it)` when the row takes the lot.
+fn member(row: &Row, rule: &Rule, list: &Rule, l: &Lot, m: &Meta, i: &Info) -> Option<bool> {
+    rule.class(l, i)?;
+    let ruled = row.line_risk || !row.risk || list.class(l, i).is_some();
+    (!(ruled && row.risk && m.wait > LIFE)).then_some(ruled)
+}
+
+fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
+    let (rule, list) = rules(row);
+    let mut out = Vec::new();
     let c = &cell.study.cases;
     for (((l, m), i), r) in c
         .lots
@@ -267,13 +337,9 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
         if !with_floor && l.t_in.div_euclid(DAY_MS) <= still::floor() {
             continue;
         }
-        if rule.class(l, i).is_none() {
+        let Some(ruled) = member(row, &rule, &list, l, m, i) else {
             continue;
-        }
-        let ruled = row.line_risk || !row.risk || list.class(l, i).is_some();
-        if ruled && row.risk && m.wait > LIFE {
-            continue;
-        }
+        };
         let size = l.size * if ruled && row.size { scale(l) } else { 1.0 };
         if size <= 0.0 {
             continue;
@@ -369,31 +435,34 @@ fn cell_of<'a>(r: &'a Range, flight: i64, row: &Row) -> Result<&'a Cell> {
         .with_context(|| format!("{}: no cell at {flight} ms", r.name))
 }
 
-/// The critic's numbers of A0, A1, A2 (4 ms, lots of 1 February in), printed beside ours: February - July, then October - December.
+/// The path's numbers as the page holds them (4 ms, lots of 1 February in), February - July then October - December: $, fall.
+/// A0 ... A2 are the critic's but A2 on February - July, where his 3 307 / 46 left out 37 coins without minute bars; AM on A2
+/// there is 3 360 / 46 by him, the same coins apart.
+const PATH: [(&str, [(f64, f64); 2]); 4] = [
+    ("A0 risk set", [(2011.8, 53.0), (904.9, 25.0)]),
+    ("A1 + limit at the stop", [(2053.6, 50.2), (958.9, 22.3)]),
+    ("A2 + still line", [(3436.9, 48.3), (1283.7, 29.2)]),
+    ("AM on A2", [(3489.5, 47.1), (1299.8, 30.0)]),
+];
+
+/// A difference from the path's numbers stops the run.
 fn path_gate(r: &Range, at: usize) -> Result<()> {
-    // the exit split's critic, section 5: the split part on A2
-    const SPLIT: [(f64, f64); 2] = [(3360.0, 46.0), (1300.0, 30.0)];
-    if let Some(row) = risk_list().iter().find(|x| x.name == "AM on A2") {
-        let cell = cell_of(r, 4, row)?;
-        let s = stats(&cell.study.cases, &dealt(&prepare(cell, row, true), 1.0));
-        let &(usd, fall) = SPLIT.get(at).context("two ranges")?;
-        println!(
-            "{}: {} is {:.1} $ / fall {:.1}, the critic has {usd} / {fall}",
-            r.name, row.name, s.usd, s.fall
-        );
-    }
-    const ASKED: [[(f64, f64); 2]; 3] = [
-        [(2012.0, 53.0), (905.0, 25.0)],
-        [(2054.0, 50.0), (959.0, 22.0)],
-        [(3307.0, 46.0), (1284.0, 29.0)],
-    ];
-    for (row, asked) in risk_list().iter().zip(ASKED) {
+    let rows = risk_list();
+    for (name, asked) in PATH {
+        let row = rows.iter().find(|x| x.name == name).context(name)?;
         let cell = cell_of(r, 4, row)?;
         let s = stats(&cell.study.cases, &dealt(&prepare(cell, row, true), 1.0));
         let &(usd, fall) = asked.get(at).context("two ranges")?;
+        ensure!(
+            (s.usd - usd).abs() < 0.06 && (s.fall - fall).abs() < 0.06,
+            "{}: {name} is {:.2} $ / fall {:.2}, the path's gate asks {usd} / {fall}",
+            r.name,
+            s.usd,
+            s.fall
+        );
         println!(
-            "{}: {} is {:.1} $ / fall {:.1}, the critic has {usd} / {fall}",
-            r.name, row.name, s.usd, s.fall
+            "{}: {name} is {:.1} $ / fall {:.1}, the path's gate holds",
+            r.name, s.usd, s.fall
         );
     }
     Ok(())
@@ -485,7 +554,7 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
         "range\tflight\trow\tsize\tless_live\tdays3_low\tdays3_high\tcoins_low\tcoins_high\twithout_3_best\n",
     );
     let mut counts = String::from(
-        "range\tflight\tnear\ttouch\tlots\trefused_sends\torders_refused\tsawed\tstopped\tfilled_whole\tunwalked\tno_behind\n",
+        "range\tflight\tnear\ttouch\tlots\trefused_sends\torders_refused\tsawed\tstopped\tfilled_whole\tunwalked\tno_behind\tno_crossing\n",
     );
     for r in ranges {
         for c in &r.cells {
@@ -493,7 +562,7 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
                 |f: &dyn Fn(&super::read::Read) -> bool| c.reads.iter().filter(|&x| f(x)).count();
             let _ = writeln!(
                 counts,
-                "{}\t{}\t{}\t{}\t{}\t{:.2}\t{:.2}\t{}\t{}\t{}\t{}\t{}",
+                "{}\t{}\t{}\t{}\t{}\t{:.2}\t{:.2}\t{}\t{}\t{}\t{}\t{}\t{}",
                 r.name,
                 c.flight,
                 u8::from(c.near),
@@ -510,9 +579,19 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
                     .lots
                     .iter()
                     .filter(|l| l.behind.is_none())
-                    .count()
+                    .count(),
+                n(&|x| x.no_crossing)
             );
         }
+    }
+    let lost: usize = ranges
+        .iter()
+        .flat_map(|r| &r.cells)
+        .map(|c| c.reads.iter().filter(|x| x.no_crossing).count())
+        .sum();
+    if lost > 0 && !a.no_crossing_ok {
+        std::fs::write(a.out.join("counts.tsv"), &counts)?;
+        bail!("{lost} stopped lots have no print at or past their stop (counts.tsv, `no_crossing`); --no-crossing-ok keeps their stored exits");
     }
     let flights: &[i64] = if a.only.is_some() {
         &[4, 8]
@@ -597,3 +676,6 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
     std::fs::write(a.out.join("counts.tsv"), counts)?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,10 @@
+Feb-Jul no part      $ 2141.2 fall when the lot closes 68.06, at the part's own ms 68.06
+Feb-Jul third 2.5 %  $ 2206.9 fall when the lot closes 61.09, at the part's own ms 61.09
+Feb-Jul half 2.5 %   $ 2250.2 fall when the lot closes 58.49, at the part's own ms 58.49
+Feb-Jul two thirds   $ 2294.0 fall when the lot closes 53.05, at the part's own ms 53.05
+Feb-Jul mix          $ 2299.8 fall when the lot closes 49.68, at the part's own ms 49.68
+Oct-Dec no part      $ 954.4 fall when the lot closes 52.41, at the part's own ms 52.41
+Oct-Dec third 2.5 %  $ 949.9 fall when the lot closes 40.52, at the part's own ms 41.52
+Oct-Dec half 2.5 %   $ 953.9 fall when the lot closes 40.74, at the part's own ms 42.40
+Oct-Dec two thirds   $ 950.4 fall when the lot closes 40.97, at the part's own ms 42.22
+Oct-Dec mix          $ 961.7 fall when the lot closes 38.02, at the part's own ms 40.08

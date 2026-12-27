@@ -1,0 +1,48 @@
+== Feb-Jul
+live list
+  both no part 2141.19/68.06 | limit part 2299.84/49.68 | with the sign 2443.02/49.75
+    on no part    first print 2404.11/58.79 less base +263 [+114 .. +425]
+    on no part    all fills   2531.07/49.50 less base +390 [+48 .. +726]
+    on limit part first print 2437.59/49.50 less base +138 [+50 .. +233] less the sign's row -5 [-123 .. +109]
+    on limit part all fills   2461.26/49.50 less base +161 [+28 .. +297] less the sign's row +18 [-107 .. +140]
+  long no part 932.67/80.23 | limit part 998.93/41.38 | with the sign 1085.08/41.30
+    on no part    first print 1040.14/52.97 less base +107 [-7 .. +228]
+    on no part    all fills   1105.20/40.23 less base +173 [-31 .. +393]
+    on limit part first print 1071.66/36.01 less base +73 [-2 .. +155] less the sign's row -13 [-91 .. +62]
+    on limit part all fills   1088.06/37.02 less base +89 [-13 .. +200] less the sign's row +3 [-83 .. +93]
+  short no part 1191.88/57.23 | limit part 1306.28/45.20 | with the sign 1357.54/45.20
+    on no part    first print 1354.98/45.20 less base +163 [+73 .. +261]
+    on no part    all fills   1433.06/45.35 less base +241 [-20 .. +487]
+    on limit part first print 1372.72/45.20 less base +66 [+20 .. +114] less the sign's row +15 [-60 .. +80]
+    on limit part all fills   1380.00/46.19 less base +74 [-12 .. +155] less the sign's row +22 [-68 .. +100]
+the set
+  both  on no part    base 3238.10/55.67 | first print 3435.82/48.55 +198 [+74 .. +332] | all fills 3477.72/48.61 +240 [-64 .. +531]
+  both  on limit part base 3360.14/45.89 | first print 3453.71/45.96 +94 [+21 .. +174] | all fills 3447.05/45.96 +87 [-32 .. +203]
+  long  on no part    base 2221.96/47.18 | first print 2300.62/42.97 +79 [-19 .. +182] | all fills 2290.31/41.93 +68 [-125 .. +267]
+  long  on limit part base 2260.08/43.45 | first print 2305.32/41.04 +45 [-18 .. +113] | all fills 2290.03/40.60 +30 [-65 .. +130]
+  short on no part    base 1001.42/47.30 | first print 1125.39/38.40 +124 [+53 .. +201] | all fills 1187.40/36.32 +186 [-41 .. +405]
+  short on limit part base 1099.74/36.32 | first print 1148.39/36.32 +49 [+8 .. +90] | all fills 1157.02/36.32 +57 [-16 .. +130]
+== Oct-Dec
+live list
+  both no part 954.36/52.41 | limit part 961.75/40.08 | with the sign 998.31/38.11
+    on no part    first print 979.30/50.66 less base +25 [-36 .. +84]
+    on no part    all fills   921.17/43.15 less base -33 [-205 .. +135]
+    on limit part first print 974.14/39.38 less base +12 [-25 .. +51] less the sign's row -24 [-94 .. +31]
+    on limit part all fills   938.20/38.02 less base -24 [-107 .. +55] less the sign's row -60 [-217 .. +52]
+  long no part 571.97/32.50 | limit part 477.94/28.74 | with the sign 469.20/30.43
+    on no part    first print 570.25/32.23 less base -2 [-39 .. +42]
+    on no part    all fills   463.05/33.00 less base -109 [-316 .. +57]
+    on limit part first print 474.79/28.20 less base -3 [-26 .. +24] less the sign's row +6 [-25 .. +39]
+    on limit part all fills   424.01/29.26 less base -54 [-158 .. +29] less the sign's row -45 [-133 .. +28]
+  short no part 428.89/67.72 | limit part 501.06/49.43 | with the sign 536.43/38.11
+    on no part    first print 444.01/65.41 less base +15 [-30 .. +56]
+    on no part    all fills   479.17/50.29 less base +50 [-56 .. +163]
+    on limit part first print 507.73/43.81 less base +7 [-14 .. +28] less the sign's row -29 [-109 .. +31]
+    on limit part all fills   522.57/44.63 less base +22 [-16 .. +60] less the sign's row -14 [-88 .. +53]
+the set
+  both  on no part    base 1294.88/34.93 | first print 1314.78/33.68 +20 [-29 .. +71] | all fills 1274.72/29.67 -20 [-183 .. +133]
+  both  on limit part base 1299.80/30.02 | first print 1310.65/30.53 +11 [-20 .. +44] | all fills 1288.19/30.53 -12 [-92 .. +59]
+  long  on no part    base 801.64/28.61 | first print 806.48/27.36 +5 [-29 .. +42] | all fills 733.62/21.42 -68 [-231 .. +63]
+  long  on limit part base 738.37/23.54 | first print 739.11/22.29 +1 [-22 .. +26] | all fills 704.79/20.79 -34 [-115 .. +32]
+  short on no part    base 486.26/51.45 | first print 507.39/47.31 +21 [-15 .. +57] | all fills 536.15/36.90 +50 [-46 .. +152]
+  short on limit part base 556.48/36.90 | first print 566.58/36.90 +10 [-10 .. +32] | all fills 578.45/36.90 +22 [-14 .. +60]

@@ -104,6 +104,7 @@ fn pos(x: &Tape, ie: usize, sd: f64) -> PosIn<'_> {
 fn walked(x: &Tape) -> Option<Exit> {
     let last = x.t.len() - 1;
     Some(Exit {
+        standing: None,
         kx: last,
         kt: last,
         xp: x.p[last],

@@ -354,7 +354,7 @@ pub struct LotPart {
 }
 
 /// The parts of one walked exit that carries the share `frac` of its lot: two when a share left at the take level (`Halves`), else the exit itself.
-fn push_exit(
+pub(crate) fn push_exit(
     parts: &mut Vec<LotPart>,
     t: &[i64],
     (ie, rung, long): (usize, usize, bool),
@@ -362,8 +362,8 @@ fn push_exit(
     x: &Exit,
     sh: &Shape,
 ) {
-    let mut part = |frac: f64, k: usize, p_out: f64, how: u8, net: f64| {
-        if let Some(&t_out) = t.get(k).filter(|_| frac > 0.0) {
+    let mut part = |frac: f64, at: Option<i64>, p_out: f64, how: u8, net: f64| {
+        if let Some(t_out) = at.filter(|_| frac > 0.0) {
             parts.push(LotPart {
                 ie,
                 rung,
@@ -378,10 +378,10 @@ fn push_exit(
     };
     match sh.halves {
         Some(h) => {
-            part(frac * h.w, h.k, h.px, h.how, h.net);
-            part(frac * (1.0 - h.w), x.kx, h.rest_px, x.how, h.rest_net);
+            part(frac * h.w, t.get(h.k).copied(), h.px, h.how, h.net);
+            part(frac * (1.0 - h.w), x.when(t), h.rest_px, x.how, h.rest_net);
         }
-        None => part(frac, x.kx, x.xp, x.how, x.net),
+        None => part(frac, x.when(t), x.xp, x.how, x.net),
     }
 }
 
@@ -567,6 +567,7 @@ fn exit_turn(
         bm: None,
     };
     let held = Exit {
+        standing: None,
         kx: last,
         kt: last,
         xp: *sc.p.get(last)?,
@@ -636,6 +637,7 @@ pub(crate) fn wave_end_on(
         bm: None,
     };
     let walked = Exit {
+        standing: None,
         kx: last,
         kt: last,
         xp,
@@ -934,6 +936,7 @@ fn walk_lot(
                 let net = sd * (px - entry_p) / entry_p * 1e4 - MK - TK;
                 return (
                     Some(Exit {
+                        standing: None,
                         kx: m,
                         kt: k,
                         xp: px,
@@ -948,8 +951,8 @@ fn walk_lot(
         }
     }
     // the stop's order gap: from the print that sent it to the print that filled it (NaN for any other exit)
-    let gap = |x: &Exit| match (x.how == HOW_STOP, sc.t.get(x.kt), sc.t.get(x.kx)) {
-        (true, Some(&a), Some(&b)) => f64_from_i64(b - a),
+    let gap = |x: &Exit| match (x.how == HOW_STOP, x.sent(sc.t), x.when(sc.t)) {
+        (true, Some(a), Some(b)) => f64_from_i64(b - a),
         _ => f64::NAN,
     };
     if !prm.macd.on() {
@@ -1911,6 +1914,7 @@ fn cap_exit(
                 // the tape ends: the rest is marked at the last print (a taker, as the stored end of the tape)
                 let pl = sc.p.get(last).copied().unwrap_or(entry_p);
                 cur = Exit {
+                    standing: None,
                     kx: last,
                     kt: last,
                     xp: pl,
@@ -1928,6 +1932,7 @@ fn cap_exit(
     }
     (
         Exit {
+            standing: cur.standing,
             kx: cur.kx,
             kt: cur.kt,
             xp,
@@ -2431,7 +2436,7 @@ fn gen_core(
                 (x, shape, 0)
             }
         };
-        let Some(&t_out) = sc.t.get(x.kx) else {
+        let Some(t_out) = x.when(sc.t) else {
             cnt.noexit += 1;
             slot.entry = None;
             tape_end(sides.as_deref_mut(), sdi, sc.t);
@@ -2567,7 +2572,7 @@ fn gen_core(
                         ),
                     }),
                 );
-                let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2))) else {
+                let Some((x2, t2)) = w.and_then(|x2| x2.when(sc.t).map(|t2| (x2, t2))) else {
                     continue;
                 };
                 if let Some(f) = out.get_mut(l.fi) {
@@ -2584,7 +2589,7 @@ fn gen_core(
                 led.move_exit(old_t, l.entry_p, l.sdi == 1, t2);
                 if let Some(h) = hs_lots.iter_mut().find(|h| h.fi == l.fi) {
                     h.t_out = t2;
-                    h.t_trig = sc.t.get(x2.kt).copied().unwrap_or(t2);
+                    h.t_trig = x2.sent(sc.t).unwrap_or(t2);
                     h.hs = sh.hs;
                 }
                 let after = |how: u8, kx: usize| {
@@ -2668,7 +2673,7 @@ fn gen_core(
                     }),
                     None,
                 );
-                let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2))) else {
+                let Some((x2, t2)) = w.and_then(|x2| x2.when(sc.t).map(|t2| (x2, t2))) else {
                     k += 1;
                     continue;
                 };
@@ -2686,12 +2691,12 @@ fn gen_core(
                 led.move_exit(l.t_out, l.entry_p, l.sdi == 1, t2);
                 if let Some(h) = hs_lots.iter_mut().find(|h| h.fi == l.fi) {
                     h.t_out = t2;
-                    h.t_trig = sc.t.get(x2.kt).copied().unwrap_or(t2);
+                    h.t_trig = x2.sent(sc.t).unwrap_or(t2);
                     h.hs = sh.hs;
                 }
                 if x2.how == HOW_STOP {
                     l.t_out = t2;
-                    l.t_trig = sc.t.get(x2.kt).copied().unwrap_or(t2);
+                    l.t_trig = x2.sent(sc.t).unwrap_or(t2);
                     k += 1;
                 } else {
                     if prm.reentry && (x2.how == 0 || is_signal_how(x2.how)) {
@@ -2892,8 +2897,7 @@ fn gen_core(
                         }),
                         None,
                     );
-                    let Some((x2, t2)) = w.and_then(|x2| sc.t.get(x2.kx).map(|&t2| (x2, t2)))
-                    else {
+                    let Some((x2, t2)) = w.and_then(|x2| x2.when(sc.t).map(|t2| (x2, t2))) else {
                         continue;
                     };
                     if let Some(f) = out.get_mut(l.fi) {
@@ -2909,7 +2913,7 @@ fn gen_core(
                     }
                     led.move_exit(l.t_out, l.entry_p, l.sdi == 1, t2);
                     l.t_out = t2;
-                    l.t_trig = sc.t.get(x2.kt).copied().unwrap_or(t2);
+                    l.t_trig = x2.sent(sc.t).unwrap_or(t2);
                     l.hs = sh.hs;
                     if (x2.how, x2.kx) == (old_how, old_kx) {
                         continue;

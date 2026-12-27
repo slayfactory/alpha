@@ -176,8 +176,30 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.wfile.write(b)
         return True
 
+    def _packed(self, path):
+        # TK-1125: a tick file gzipped to spare the disk answers to its plain name too (the older books' reader asks for `<name>.json`)
+        try:
+            b = open(path, "rb").read()
+        except OSError:
+            return False
+        gz = "gzip" in (self.headers.get("Accept-Encoding") or "")
+        if not gz:
+            b = gzip.decompress(b)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        if gz:
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+        return True
+
     def do_GET(self):
         u = urlsplit(self.path)
+        if u.path.startswith("/data/book/") and u.path.endswith(".json"):
+            p = self.translate_path(u.path)
+            if not os.path.exists(p) and self._packed(p + ".gz"):
+                return
         if u.path.startswith("/data/universe") and u.path.endswith(".json") and "/" not in u.path[len("/data/"):] and "gzip" in (self.headers.get("Accept-Encoding") or ""):
             if self._gz(self.translate_path(u.path) + ".gz"):
                 return

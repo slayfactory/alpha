@@ -6,6 +6,7 @@
 mod gaps;
 mod read;
 mod rows;
+mod site;
 
 use std::path::PathBuf;
 
@@ -45,6 +46,16 @@ pub struct Args {
     /// H-621: the same ranges under the stored rule, `--range`'s seven words, to say what changed by lots
     #[arg(long, num_args = 7)]
     pub stored_range: Vec<String>,
+    /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
+    #[arg(long, num_args = 1.., requires = "quotes")]
+    pub site: Vec<String>,
+    /// `book walk --quotes` of each range's lots, in the order of the ranges
+    #[arg(long, num_args = 1..)]
+    pub quotes: Vec<PathBuf>,
+    /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
+    /// stored exit; without it either one stops
+    #[arg(long)]
+    pub no_crossing_ok: bool,
 }
 
 /// One range of the study.
@@ -86,7 +97,7 @@ pub fn run(a: &Args) -> Result<()> {
     let spans = spans_of(&a.range)?;
     if a.gaps {
         for s in &spans {
-            print!("{}", gaps::write(s, &a.tape)?);
+            print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok)?);
         }
         return Ok(());
     }
@@ -105,5 +116,9 @@ pub fn run(a: &Args) -> Result<()> {
         }
         return rows::versions::write(a, &read, &stored);
     }
-    rows::write(a, &read)
+    if a.site.is_empty() {
+        rows::write(a, &read)
+    } else {
+        site::write(a, &spans, &read)
+    }
 }

@@ -1,0 +1,19 @@
+rule	range	flight	row	month	usd
+new	2026-10-01_2026-12-25	4	1 base	10	579.11
+new	2026-10-01_2026-12-25	4	1 base	11	250.36
+new	2026-10-01_2026-12-25	4	1 base	12	80.35
+new	2026-10-01_2026-12-25	4	2 near limit	10	627.54
+new	2026-10-01_2026-12-25	4	2 near limit	11	252.82
+new	2026-10-01_2026-12-25	4	2 near limit	12	77.41
+new	2026-10-01_2026-12-25	4	3 + still long	10	782.71
+new	2026-10-01_2026-12-25	4	3 + still long	11	371.63
+new	2026-10-01_2026-12-25	4	3 + still long	12	123.65
+new	2026-10-01_2026-12-25	4	4 + risk set, stop limit, take none	10	778.87
+new	2026-10-01_2026-12-25	4	4 + risk set, stop limit, take none	11	399.05
+new	2026-10-01_2026-12-25	4	4 + risk set, stop limit, take none	12	188.79
+new	2026-10-01_2026-12-25	4	4 + take a third	10	749.14
+new	2026-10-01_2026-12-25	4	4 + take a third	11	408.82
+new	2026-10-01_2026-12-25	4	4 + take a third	12	207.90
+new	2026-10-01_2026-12-25	4	4 + take half	10	728.40
+new	2026-10-01_2026-12-25	4	4 + take half	11	413.70
+new	2026-10-01_2026-12-25	4	4 + take half	12	216.50

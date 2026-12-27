@@ -4,6 +4,8 @@ Owner: «ну ты продолжай» · «пока продолжай пок�
 
 ## Result (27.12; the days are seen, every lever was picked on them: not a forecast)
 
+**All $ here stand on the engine's old post-only rule: it refuses a send by the last print, an exchange by the quote (H-621 repairs it). On the bounce-grid page live and the near limit each earn about 8 % less on February - July and 21 % less on October - December when judged by the quote; the assembly is not recounted.**
+
 **The set to freeze is A3, at its own size: the risk set, a limit at the stop (100 ms, then market), the still-4-hours long beside, the one limit 0.05 % short of the extreme in place of live's; his list by the step as it is.** AM on A4 (the take split by side, the coin judged by its step before coarsening) stands beside it, not in its place: against A3 as is +244 [10 .. 517] and +71 [-40 .. 213] $, brought to A3's own fall +189 and -176 $. One 500 $ deposit, 4 ms:
 
 | $ / largest fall of closed $ | February - July | October - 18 December |
@@ -16,6 +18,8 @@ Owner: «ну ты продолжай» · «пока продолжай пок�
 | AM on A4, every size x 1.5 (both ranges) | 6 819 / 68 | 2 045 / 48 |
 | AM on A4 at live's fall (x 1.50) | 6 829 (3.25 x live) | 2 048 (2.15 x) |
 | AM on A4 at 8 ms | 2 726 / 63 | 920 / 31 |
+
+A row at x 1.5, at x 2 or at live's fall keeps the limit's filled share and the market exit's price of the x 1 size (`looks/src/assembly/rows.rs`, `dealt`): the bigger size is not asked of the tape again.
 
 The fall above is of closed $. With every open lot marked at every print it is: live 74 and 53, A3 50 and 37, AM on A4 49 and 37 $ (February - July, October - December), so on October - December A3 is 39 % deeper than the table says and live 1 %. At x 1.5 A3 is 74 and 55 against live's 74 and 53: «the same fall allows x 1.5» holds, with nothing to spare.
 
@@ -31,7 +35,7 @@ AM on A4 less live, as is: +2 545 [1 980 .. 3 153] and +500 [168 .. 857] $ by 3-
 
 **Next.** (1) Write A3 with its sizes before the numbers and read it once on unread days (the owner's word is needed for closed days). (2) A live order of the least size at the extreme: does the exchange fill it on a touch? (3) Without the risk set: live + the still line makes 3 370 / 75 and 1 242 / 54, with the near limit 4 559 / 72 and 1 349 / 54 (rows S1, S2 below).
 
-**Facts that move the near limit's share.** `bounce-grid.md` (@ 36f3b7b20): the near limit less live is +910 [677 .. 1 164] on February - July when live's order fills on a touch behind the queue, +326 when every touch fills it. This page, every exact touch filled for live: row 1 less row 0 is +340 (February - July) and +49 $ (October - December), against +958 and +79 with the engine's strict fill. On the list's fine step no near order stands at the extreme, so row 1 itself does not move. And live's 2 141 / 68 is the floor of its price: by the order's arrival it is 2 281 / 67 (exit-split critic).
+**Facts that move the near limit's share.** `bounce-grid.md` (the touch test, by the old post-only rule): the near limit less live is +910 [677 .. 1 164] on February - July when live's order fills on a touch behind the queue, +326 when every touch fills it. This page, every exact touch filled for live: row 1 less row 0 is +340 (February - July) and +49 $ (October - December), against +958 and +79 with the engine's strict fill. On the list's fine step no near order stands at the extreme, so row 1 itself does not move. And live's 2 141 / 68 is the floor of its price: by the order's arrival it is 2 281 / 67 (exit-split critic).
 
 **Reading by the rule written before.** Path B (rows 0 ... 6): in row 6 every lever pays (row 6 at live's fall 5 658 and 1 779 $, and less any one lever it makes less on both ranges; the near limit's share on October - December is only 16 $). Along the path the half-way take (2b) and the size by the book (row 4) do not pay. Path A: the limit, the line and the near limit pay; Ke does not without the split (October - December 1 918 against 1 951) and does with it (AM on A4 above AM on A3 on both ranges). Row 6 earns more $ as is than A3 (4 573 / 55 and 1 471 / 30) but less at live's fall.
 
@@ -153,6 +157,7 @@ Months, $ (A3 | row 6 | live): February 259 | 249 | 88; March 472 | 439 | 38; Ap
 - The critic's rows, 1 February in: A0 2 012 / 53 and 905 / 25, A1 2 054 / 50 and 959 / 22 - equal; A2 1 284 / 29 on October - December - equal; **A2 on February - July is 3 437 / 48 here against his 3 307 / 46 (+130 $)** - explained by the verifier: the critic's 3 307 / 46 left out 37 coins without minute bars; with the landed line's coins it is 3 437 / 48. A2 with the line under the risk set too: 3 055 / 46 and 1 214 / 28 (without 1 February).
 - The lots without a book keep full size: 122 and 35 lots a grid of A3 (February - July, October - December), 455 and 162 $. At the mean size of the lots that have a book they would be at most some 45 and 6 $ less.
 - Fills are whole: 5 and 7 % of A3's lots (196 and 113 $) have less than our size printed beyond our price, by takers of the other side, within 10 ms of the fill; the page takes them whole.
+- Since the verifier's return the reader stops on a difference from the path's numbers above and AM on A2's (`looks/src/assembly/rows.rs`, `PATH`) and on a stopped lot with no print at or past its stop (`--no-crossing-ok` names it; the last column of `counts.tsv`, which the stored table predates).
 - The books were also warmed at the sends (the size rule asks them there); the honest look's own books were not written to.
 
 ## Written before any number of this page
@@ -191,7 +196,7 @@ Months, $ (A3 | row 6 | live): February 259 | 249 | 88; March 472 | 439 | 38; Ap
 
 All sixteen sets of {limit at the stop, line, near limit, Ke} over A0 are counted, so the best of A0 ... A4 less one lever at a time is among them. The gates are read with the lots of 1 February in.
 
-**Row AM, named by the coordinator while the first pass of path A ran, counted in the next one.** The best A row with the risk set's part split by side: a long sells half at 1.5 R (R = the lot's stop distance), a short two thirds at 2.5 %, standing from the fill + 2 flights, the rest on the colour; the still line's lots whole. It is written on A2, A3 and A4; its gate is A2: 3 360 / 46 and 1 300 / 30 (`reviews/tk1125-critic-2026-12-27-exit-split.md` § 5).
+**Row AM, named by the coordinator while the first pass of path A ran, counted in the next one.** The best A row with the risk set's part split by side: a long sells half at 1.5 R (R = the lot's stop distance), a short two thirds at 2.5 %, standing from the fill + 2 flights, the rest on the colour; the still line's lots whole. It is written on A2, A3 and A4; its gate is A2: 3 360 / 46 and 1 300 / 30 (`reviews/tk1125-critic-2026-12-27-exit-split.md` § 5, on branch `t3/tk1125-exit-split-critic` @ c273f4ed6, not on master).
 
 **Rows S1 and S2, asked by the owner and named before their numbers** («лимитка у края + лонг на стоячей есть данные?»): S1 = live + the still line, nothing else; S2 = live + the still line + the near limit in place of live's on both. No risk set, no limit at the stop, no size rule, no take. 4 and 8 ms, both ranges, counted in a pass of their own over the same stored lots (`--only S`).
 
@@ -202,7 +207,7 @@ All sixteen sets of {limit at the stop, line, near limit, Ke} over A0 are counte
 | order | filled when |
 |---|---|
 | the entry limit (live's and the near one) | the engine's rule: a print a full step beyond the price |
-| a send that would cross in flight (the last print before its arrival is beyond its price) | the exchange refuses it, the engine learns of it 4 ms later and sends again; no lot is dropped here, the refused sends are counted a cell |
+| a send that would cross in flight (the last print before its arrival is beyond its price) | the engine's old rule refuses it (an exchange judges by the quote), the engine learns of it 4 ms later and sends again; no lot is dropped here, the refused sends are counted a cell |
 | the take (the edge, half way, or 2.5 % on half) | standing from the fill + 2 flights; takers of the other side a full step beyond it, for no more coins than printed; cancelled at the exit |
 | the limit at the stop | at its arrival whatever stands at its price or better; then takers of the other side strictly beyond, for no more coins than printed, until 100 ms |
 | market (stop, exit, after the 100 ms) | the stored books walked with our size, f ms after the trigger |

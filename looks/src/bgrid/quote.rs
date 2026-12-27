@@ -10,7 +10,7 @@ use std::path::Path;
 use alpha::wickentry::book::store::{self, Stored};
 use alpha::wickwalk::num::f64_from_i64;
 use alpha::wickwalk::tape::CoinTape;
-use anyhow::{Context, Result};
+use anyhow::{anyhow, Context, Result};
 
 use super::load::{self, day_of, fine, ticks, Book, Cell, Part, DAY_MS};
 use super::near::{orders, Order};
@@ -27,10 +27,13 @@ const FAR_OFF: f64 = 0.001;
 /// Prints kept before an order's first send, ms.
 const BACK: i64 = 10_000;
 
+#[cfg(test)]
+mod tests;
+
 /// (grid, coin, side, blow).
 type Key = (u32, String, i8, i64);
-/// An order of the send table: fine step, side, its judged sends.
-type Of<'a> = (bool, i8, &'a Vec<Judged>);
+/// An order of the send table: fine step, side, its judged sends, its forgotten refusals.
+type Of<'a> = (bool, i8, &'a Vec<Judged>, u32);
 /// A row of the money table: the rule, live's lots, the near limit's.
 type Rule<'a> = (&'a str, &'a [Part], &'a [Part]);
 
@@ -43,19 +46,23 @@ pub(super) struct Send {
 }
 
 /// The stored sends of an order: the dropped ones (`n;r,sent,arrive,gone,price,ext;...`), then the one that stayed.
-pub(super) fn sends(o: &Order) -> Vec<Send> {
-    let mut out: Vec<Send> = o
+pub(super) fn sends(o: &Order) -> Result<Vec<Send>> {
+    let dropped = o
         .dropped
+        .as_deref()
+        .context("blow-orders.tsv has no `dropped` column: the refused sends are not known")?;
+    let piece = |d: &str| {
+        let mut f = d.split(',').skip(2);
+        let arrive = f.next()?.parse().ok()?;
+        let price = f.nth(1)?.parse().ok()?;
+        let ext = f.next()?.parse().ok()?;
+        Some(Send { arrive, price, ext })
+    };
+    let mut out = dropped
         .split(';')
         .skip(1)
-        .filter_map(|d| {
-            let mut f = d.split(',').skip(2);
-            let arrive = f.next()?.parse().ok()?;
-            let price = f.nth(1)?.parse().ok()?;
-            let ext = f.next()?.parse().ok()?;
-            Some(Send { arrive, price, ext })
-        })
-        .collect();
+        .map(|d| piece(d).ok_or_else(|| anyhow!("{}: a dropped send does not parse: {d}", o.coin)))
+        .collect::<Result<Vec<Send>>>()?;
     if o.gone != "not sent" && o.t_order > 0 && out.iter().all(|s| s.arrive != o.t_order) {
         out.push(Send {
             arrive: o.t_order,
@@ -63,7 +70,17 @@ pub(super) fn sends(o: &Order) -> Vec<Send> {
             ext: o.extreme,
         });
     }
-    out
+    Ok(out)
+}
+
+/// Refusals the engine counted and did not keep (it keeps an order's last `DROPS_KEPT`): no rule here judges them.
+fn forgotten(o: &Order) -> u32 {
+    let kept = o.dropped.as_deref().map_or(0, |d| {
+        d.split(';').skip(1).filter(|x| x.starts_with("r,")).count()
+    });
+    u32::try_from(o.rejected)
+        .unwrap_or(0)
+        .saturating_sub(u32::try_from(kept).unwrap_or(u32::MAX))
 }
 
 /// The price `off` short of the extreme on the tick of the extreme's side, as the engine rounds it; 0 = the extreme.
@@ -180,6 +197,8 @@ struct Case {
     step: f64,
     fine: bool,
     part: Option<Part>,
+    /// no price step for the coin's day or the one before: a millionth of the price stands for it
+    stepless: bool,
     /// the prints read while it is judged: from a little before the first send to the lot's exit (or the order's end)
     from: i64,
     to: i64,
@@ -213,7 +232,7 @@ fn cases(
 ) -> Result<Vec<Case>> {
     let mut by: BTreeMap<String, Vec<(Order, Vec<Send>)>> = BTreeMap::new();
     for o in orders(a, &[cell])? {
-        let s = sends(&o);
+        let s = sends(&o)?;
         if !s.is_empty() {
             by.entry(o.coin.clone()).or_default().push((o, s));
         }
@@ -223,11 +242,11 @@ fn cases(
         list.sort_by_key(|x| x.1.first().map(|s| s.arrive));
         for (o, sends) in list {
             let day = o.t_blow.div_euclid(DAY_MS);
-            let step = steps
+            let known = steps
                 .get(&(coin.clone(), day))
                 .or_else(|| steps.get(&(coin.clone(), day - 1)))
-                .copied()
-                .unwrap_or(o.price * 1e-6);
+                .copied();
+            let step = known.unwrap_or(o.price * 1e-6);
             let part = lots
                 .get(&(o.grid, o.coin.as_str(), o.sd, o.t_blow))
                 .map(|p| (*p).clone());
@@ -243,6 +262,7 @@ fn cases(
                 sends,
                 step,
                 part,
+                stepless: known.is_none(),
                 from,
                 to,
             });
@@ -548,7 +568,7 @@ fn percentile(mut v: Vec<f64>, q: usize) -> f64 {
 /// Sends and refusals a grid (the four grids / 4). `far` = the near orders' own sends at `FAR_OFF`, no lots.
 fn send_table(rows: &[(&str, &Cellq<'_>)], far: &[(bool, i8, Vec<Judged>)]) -> String {
     let mut out = String::from(
-        "cell\tset\tside\torders\tsends\tby_print\tby_quote\tby_either\tprint_only\tquote_only\tno_picture\tfinal_by_quote\tfinal_by_print\n",
+        "cell\tset\tside\torders\tsends\tby_print\tby_quote\tby_either\tprint_only\tquote_only\tno_picture\tfinal_by_quote\tfinal_by_print\tforgotten\torders_cut\n",
     );
     let mut all: Vec<(&str, Vec<Of<'_>>)> = rows
         .iter()
@@ -557,23 +577,27 @@ fn send_table(rows: &[(&str, &Cellq<'_>)], far: &[(bool, i8, Vec<Judged>)]) -> S
                 .cases
                 .iter()
                 .zip(&cell.judged)
-                .map(|(c, j)| (c.fine, c.o.sd, j))
+                .map(|(c, j)| (c.fine, c.o.sd, j, forgotten(&c.o)))
                 .collect();
             (*name, v)
         })
         .collect();
     all.push((
         "0.1 % (derived)",
-        far.iter().map(|(f, s, j)| (*f, *s, j)).collect(),
+        // the far rows are the near orders' own sends: their forgotten refusals are the near row's
+        far.iter().map(|(f, s, j)| (*f, *s, j, 0)).collect(),
     ));
     for (name, cases) in all {
         for (set, only_fine) in [("fine", true), ("every", false)] {
             for (sd, side) in SIDES {
-                let of: Vec<&Vec<Judged>> = cases
-                    .iter()
-                    .filter(|c| (!only_fine || c.0) && (sd == 0 || c.1 == sd))
-                    .map(|c| c.2)
-                    .collect();
+                let these = || {
+                    cases
+                        .iter()
+                        .filter(|c| (!only_fine || c.0) && (sd == 0 || c.1 == sd))
+                };
+                let of: Vec<&Vec<Judged>> = these().map(|c| c.2).collect();
+                let unkept: u32 = these().map(|c| c.3).sum();
+                let cut = these().filter(|c| c.3 > 0).count();
                 let each = || of.iter().flat_map(|v| v.iter());
                 let n = |f: &dyn Fn(&Judged) -> bool| count(each().filter(|j| f(j)).count()) / 4.0;
                 let last = |f: &dyn Fn(&Judged) -> bool| {
@@ -581,7 +605,7 @@ fn send_table(rows: &[(&str, &Cellq<'_>)], far: &[(bool, i8, Vec<Judged>)]) -> S
                 };
                 let _ = writeln!(
                     out,
-                    "{name}\t{set}\t{side}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}",
+                    "{name}\t{set}\t{side}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}",
                     count(of.len()) / 4.0,
                     n(&|_| true),
                     n(&|j| j.print),
@@ -592,6 +616,8 @@ fn send_table(rows: &[(&str, &Cellq<'_>)], far: &[(bool, i8, Vec<Judged>)]) -> S
                     n(&|j| j.quote.is_none()),
                     last(&|j| j.quote == Some(true)),
                     last(&|j| j.print),
+                    f64::from(unkept) / 4.0,
+                    count(cut) / 4.0,
                 );
             }
         }
@@ -873,6 +899,19 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
         off(near_id),
         n.judged.iter().map(Vec::len).sum::<usize>()
     );
+    for (name, cell) in [("live", l), ("near", n)] {
+        let counted: i64 = cell.cases.iter().map(|c| c.o.rejected).sum();
+        let unkept: u32 = cell.cases.iter().map(|c| forgotten(&c.o)).sum();
+        let orders = cell.cases.iter().filter(|c| forgotten(&c.o) > 0).count();
+        let _ = writeln!(
+            said,
+            "{name}: refusals the engine counted {:.2} a grid, not kept and judged by no rule {:.2}, on {:.2} orders; orders without a price step {}",
+            f64::from(u32::try_from(counted).unwrap_or(u32::MAX)) / 4.0,
+            f64::from(unkept) / 4.0,
+            count(orders) / 4.0,
+            cell.cases.iter().filter(|c| c.stepless).count()
+        );
+    }
     print!("{said}");
     save("said.txt", &said)?;
     let both = [("live", l), ("near", n)];

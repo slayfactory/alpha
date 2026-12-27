@@ -83,6 +83,7 @@ fn exit_with(t: &[i64], p: &[f64], ie: usize, sd: f64, cfg: &MacdCfg) -> (Exit, 
         bm: None,
     };
     let walked = Some(Exit {
+        standing: None,
         kx: last,
         kt: last,
         xp: p[last],

@@ -1,0 +1,151 @@
+sign	fate	side	lots	seen_pct	ms_q25	ms_med	ms_q75	px_q25	px_med	px_q75	above_fees_pct
+turn 250ms	dying	all	749	18.8	1121	2352	3775	-0.75	0.11	1.04	51.8
+turn 250ms	dying	long	269	16.7	1086	3499	5332	-0.60	0.64	1.31	60.0
+turn 250ms	dying	short	480	20.0	1144	2030	3304	-0.97	-0.08	0.80	47.9
+turn 250ms	colour	all	903	53.6	1730	2443	3942	0.26	1.51	2.49	80.8
+turn 250ms	colour	long	371	46.6	1487	2375	3629	0.03	1.41	2.99	74.6
+turn 250ms	colour	short	532	58.5	1818	2495	4529	0.44	1.53	2.34	84.2
+zero 250ms	dying	all	749	1.5	6072	6850	6975	0.76	1.31	1.92	100.0
+zero 250ms	dying	long	269	0.0	NaN	NaN	NaN	NaN	NaN	NaN	0.0
+zero 250ms	dying	short	480	2.3	6072	6850	6975	0.76	1.31	1.92	100.0
+zero 250ms	colour	all	903	100.0	5912	7553	8736	1.56	2.66	3.79	98.0
+zero 250ms	colour	long	371	100.0	5625	7598	8841	1.55	3.04	4.39	97.3
+zero 250ms	colour	short	532	100.0	6038	7467	8675	1.56	2.51	3.63	98.5
+turn 100ms sec	dying	all	749	26.8	930	1646	2839	-0.66	0.02	1.00	49.8
+turn 100ms sec	dying	long	269	26.0	761	1839	3077	-0.57	0.05	1.02	52.9
+turn 100ms sec	dying	short	480	27.3	975	1633	2768	-0.76	-0.05	0.89	48.1
+turn 100ms sec	colour	all	903	89.8	1725	2408	5874	0.65	1.92	3.04	86.6
+turn 100ms sec	colour	long	371	88.9	1916	2783	7032	0.38	2.00	3.45	81.8
+turn 100ms sec	colour	short	532	90.4	1630	2285	5491	0.77	1.86	2.92	89.8
+zero 100ms sec	dying	all	749	1.5	6035	6850	6888	0.77	1.31	1.31	100.0
+zero 100ms sec	dying	long	269	0.0	NaN	NaN	NaN	NaN	NaN	NaN	0.0
+zero 100ms sec	dying	short	480	2.3	6035	6850	6888	0.77	1.31	1.31	100.0
+zero 100ms sec	colour	all	903	99.2	5826	7550	8764	1.54	2.65	3.77	98.1
+zero 100ms sec	colour	long	371	99.7	5483	7595	8831	1.57	2.96	4.49	97.6
+zero 100ms sec	colour	short	532	98.9	5987	7513	8627	1.53	2.51	3.63	98.5
+turn 100ms bars	dying	all	749	35.5	708	1054	1821	-0.59	-0.14	1.00	42.5
+turn 100ms bars	dying	long	269	37.9	405	1036	1883	-0.59	-0.27	1.00	34.3
+turn 100ms bars	dying	short	480	34.2	825	1054	1761	-0.60	-0.07	1.04	47.6
+turn 100ms bars	colour	all	903	99.9	1239	2475	3856	0.53	1.64	2.75	86.0
+turn 100ms bars	colour	long	371	100.0	1158	2710	4015	0.48	1.60	3.24	84.6
+turn 100ms bars	colour	short	532	99.8	1274	2352	3718	0.60	1.64	2.51	87.0
+zero 100ms bars	dying	all	749	17.6	1936	3362	4182	0.04	0.76	1.70	75.0
+zero 100ms bars	dying	long	269	19.3	1630	3364	4218	-0.05	0.25	1.55	67.3
+zero 100ms bars	dying	short	480	16.7	2275	3253	4091	0.47	0.87	1.70	80.0
+zero 100ms bars	colour	all	903	99.3	2446	3171	3784	0.88	1.88	3.06	92.1
+zero 100ms bars	colour	long	371	98.4	2110	3131	3849	0.82	1.62	3.38	93.7
+zero 100ms bars	colour	short	532	100.0	2519	3208	3741	0.94	2.01	2.93	91.0
+turn 50ms sec	dying	all	749	29.2	827	1610	2381	-0.60	0.18	1.00	53.4
+turn 50ms sec	dying	long	269	27.9	596	1562	2387	-0.52	0.05	1.10	49.3
+turn 50ms sec	dying	short	480	30.0	885	1610	2254	-0.69	0.18	0.93	55.6
+turn 50ms sec	colour	all	903	95.3	1493	2091	4915	0.63	1.89	2.96	88.5
+turn 50ms sec	colour	long	371	94.9	1529	2210	5527	0.44	1.92	3.26	84.4
+turn 50ms sec	colour	short	532	95.7	1473	2053	3950	0.76	1.87	2.94	91.4
+zero 50ms sec	dying	all	749	1.5	6022	6888	6913	0.76	1.19	1.83	100.0
+zero 50ms sec	dying	long	269	0.0	NaN	NaN	NaN	NaN	NaN	NaN	0.0
+zero 50ms sec	dying	short	480	2.3	6022	6888	6913	0.76	1.19	1.83	100.0
+zero 50ms sec	colour	all	903	99.1	5875	7549	8708	1.55	2.66	3.77	98.1
+zero 50ms sec	colour	long	371	99.5	5500	7609	8831	1.55	2.96	4.55	97.6
+zero 50ms sec	colour	short	532	98.9	6010	7513	8621	1.56	2.51	3.58	98.5
+turn 50ms bars	dying	all	749	43.8	384	743	1143	-0.50	-0.04	1.02	47.0
+turn 50ms bars	dying	long	269	46.8	336	592	1336	-0.48	-0.23	0.52	37.3
+turn 50ms bars	dying	short	480	42.1	450	774	1052	-0.52	0.13	1.09	53.0
+turn 50ms bars	colour	all	903	100.0	600	1309	2050	0.50	1.43	2.67	84.8
+turn 50ms bars	colour	long	371	100.0	604	1363	2080	0.50	1.29	2.93	84.6
+turn 50ms bars	colour	short	532	100.0	595	1305	2016	0.51	1.49	2.43	85.0
+zero 50ms bars	dying	all	749	32.8	895	1537	1991	-0.29	0.68	1.44	67.5
+zero 50ms bars	dying	long	269	33.1	899	1499	1959	-0.06	0.73	1.44	68.5
+zero 50ms bars	dying	short	480	32.7	895	1591	2016	-0.30	0.68	1.30	66.9
+zero 50ms bars	colour	all	903	99.0	1071	1573	1877	0.77	1.73	2.81	90.5
+zero 50ms bars	colour	long	371	99.5	1041	1554	1920	0.66	1.53	2.92	90.8
+zero 50ms bars	colour	short	532	98.7	1111	1577	1847	0.89	1.84	2.78	90.3
+turn 25ms sec	dying	all	749	31.0	745	1535	2229	-0.50	0.42	1.15	65.5
+turn 25ms sec	dying	long	269	30.1	558	1292	2277	-0.47	0.52	1.25	63.0
+turn 25ms sec	dying	short	480	31.5	847	1547	2149	-0.64	0.42	1.08	66.9
+turn 25ms sec	colour	all	903	97.9	1244	1993	2822	0.75	1.92	2.95	89.4
+turn 25ms sec	colour	long	371	98.4	1332	2048	4457	0.56	1.94	3.23	85.2
+turn 25ms sec	colour	short	532	97.6	1216	1912	2430	0.80	1.90	2.86	92.3
+zero 25ms sec	dying	all	749	1.5	6010	6875	6888	0.76	1.19	1.32	100.0
+zero 25ms sec	dying	long	269	0.0	NaN	NaN	NaN	NaN	NaN	NaN	0.0
+zero 25ms sec	dying	short	480	2.3	6010	6875	6888	0.76	1.19	1.32	100.0
+zero 25ms sec	colour	all	903	98.7	5876	7547	8689	1.53	2.67	3.75	98.2
+zero 25ms sec	colour	long	371	99.5	5525	7634	8854	1.57	2.96	4.48	97.8
+zero 25ms sec	colour	short	532	98.1	5998	7516	8627	1.53	2.51	3.56	98.5
+turn 25ms bars	dying	all	749	48.2	182	428	790	-0.18	0.29	1.15	62.0
+turn 25ms bars	dying	long	269	52.4	167	352	807	-0.18	0.13	1.05	61.7
+turn 25ms bars	dying	short	480	45.8	210	526	777	-0.26	0.30	1.20	62.3
+turn 25ms bars	colour	all	903	100.0	319	755	1124	0.45	1.37	2.57	83.3
+turn 25ms bars	colour	long	371	100.0	320	715	1090	0.39	1.33	2.64	84.1
+turn 25ms bars	colour	short	532	100.0	309	797	1128	0.50	1.42	2.52	82.7
+zero 25ms bars	dying	all	749	41.1	440	671	951	-0.12	0.57	1.32	68.2
+zero 25ms bars	dying	long	269	41.3	411	567	924	-0.10	0.52	1.73	69.4
+zero 25ms bars	dying	short	480	41.0	480	699	959	-0.15	0.70	1.26	67.5
+zero 25ms bars	colour	all	903	100.0	501	780	952	0.63	1.52	2.45	89.8
+zero 25ms bars	colour	long	371	100.0	426	741	930	0.50	1.40	2.60	93.5
+zero 25ms bars	colour	short	532	100.0	575	807	965	0.70	1.58	2.42	87.2
+turn 5 prints	dying	all	749	97.1	0	1	6	-0.50	0.04	0.72	48.7
+turn 5 prints	dying	long	269	93.3	0	2	8	-0.22	0.05	0.55	49.4
+turn 5 prints	dying	short	480	99.2	0	1	5	-0.63	0.01	0.95	48.3
+turn 5 prints	colour	all	903	99.8	0	1	9	0.06	0.60	1.52	75.7
+turn 5 prints	colour	long	371	100.0	0	1	11	0.01	0.54	1.70	72.2
+turn 5 prints	colour	short	532	99.6	0	1	6	0.11	0.71	1.48	78.1
+zero 5 prints	dying	all	749	94.7	1	3	19	-0.62	0.08	0.88	52.0
+zero 5 prints	dying	long	269	93.7	1	4	37	-0.28	0.08	0.83	53.2
+zero 5 prints	dying	short	480	95.2	1	3	17	-0.67	0.10	1.06	51.4
+zero 5 prints	colour	all	903	99.7	1	3	30	0.15	0.71	1.53	81.1
+zero 5 prints	colour	long	371	100.0	1	7	51	0.09	0.54	1.73	80.6
+zero 5 prints	colour	short	532	99.4	1	2	11	0.18	0.74	1.48	81.5
+turn 20 prints	dying	all	749	93.7	1	4	44	-0.63	0.03	0.80	48.6
+turn 20 prints	dying	long	269	88.8	1	12	69	-0.33	0.07	0.66	51.5
+turn 20 prints	dying	short	480	96.5	1	3	30	-0.67	-0.01	0.87	47.1
+turn 20 prints	colour	all	903	99.0	2	6	70	0.11	0.72	1.62	78.4
+turn 20 prints	colour	long	371	99.7	2	13	124	0.08	0.60	2.01	76.8
+turn 20 prints	colour	short	532	98.5	2	4	55	0.16	0.82	1.57	79.6
+zero 20 prints	dying	all	749	70.2	2	17	169	-0.31	0.30	0.90	61.8
+zero 20 prints	dying	long	269	67.3	3	58	160	-0.16	0.35	0.83	65.7
+zero 20 prints	dying	short	480	71.9	2	8	181	-0.42	0.27	1.09	59.7
+zero 20 prints	colour	all	903	97.6	4	44	209	0.35	0.90	1.70	86.3
+zero 20 prints	colour	long	371	98.7	5	90	256	0.31	0.98	2.10	86.6
+zero 20 prints	colour	short	532	96.8	3	20	183	0.35	0.88	1.52	86.0
+turn 80 prints	dying	all	749	71.7	4	61	528	-0.74	0.06	0.86	50.3
+turn 80 prints	dying	long	269	67.3	8	160	630	-0.55	-0.09	0.59	47.0
+turn 80 prints	dying	short	480	74.2	3	16	499	-0.79	0.11	1.15	52.0
+turn 80 prints	colour	all	903	93.9	8	218	1186	0.21	1.18	2.17	81.8
+turn 80 prints	colour	long	371	94.3	13	300	1279	0.14	1.29	2.70	79.7
+turn 80 prints	colour	short	532	93.6	7	164	1132	0.27	1.09	1.78	83.3
+zero 80 prints	dying	all	749	31.6	170	483	1079	0.24	0.89	1.86	78.9
+zero 80 prints	dying	long	269	33.5	317	531	1099	0.14	0.65	2.15	77.8
+zero 80 prints	dying	short	480	30.6	137	358	941	0.29	1.00	1.66	79.6
+zero 80 prints	colour	all	903	91.3	133	342	1442	0.79	1.52	2.30	90.3
+zero 80 prints	colour	long	371	92.2	146	440	1452	0.79	1.64	2.83	92.4
+zero 80 prints	colour	short	532	90.6	129	285	1364	0.80	1.48	2.12	88.8
+give back a third after +1 %	dying	all	749	70.9	0	1	3	-0.50	0.59	1.19	67.8
+give back a third after +1 %	dying	long	269	60.6	0	1	3	-0.25	0.64	0.94	73.0
+give back a third after +1 %	dying	short	480	76.7	0	1	3	-0.50	0.59	1.40	65.5
+give back a third after +1 %	colour	all	903	97.5	0	1	221	0.68	1.03	1.70	93.8
+give back a third after +1 %	colour	long	371	97.8	0	1	369	0.70	1.01	1.82	95.6
+give back a third after +1 %	colour	short	532	97.2	0	1	113	0.65	1.03	1.62	92.5
+give back a third after +1.5 %	dying	all	749	61.4	0	1	3	-0.50	0.83	1.59	67.4
+give back a third after +1.5 %	dying	long	269	53.2	0	1	4	-0.72	0.80	1.36	69.2
+give back a third after +1.5 %	dying	short	480	66.0	0	1	2	-0.50	0.87	1.66	66.6
+give back a third after +1.5 %	colour	all	903	91.0	0	2	693	0.99	1.35	1.88	94.2
+give back a third after +1.5 %	colour	long	371	87.3	0	1	708	1.08	1.38	2.23	96.3
+give back a third after +1.5 %	colour	short	532	93.6	0	2	627	0.99	1.31	1.72	92.8
+give back a half after +1 %	dying	all	749	70.9	0	1	3	-0.61	0.52	1.15	66.3
+give back a half after +1 %	dying	long	269	60.6	0	1	3	-0.61	0.55	0.90	70.6
+give back a half after +1 %	dying	short	480	76.7	0	1	3	-0.50	0.51	1.24	64.4
+give back a half after +1 %	colour	all	903	93.0	0	1	219	0.55	0.99	1.59	93.0
+give back a half after +1 %	colour	long	371	94.6	0	1	677	0.59	0.99	1.82	95.4
+give back a half after +1 %	colour	short	532	91.9	0	1	64	0.53	0.99	1.52	91.2
+give back a half after +1.5 %	dying	all	749	61.4	0	1	3	-0.50	0.80	1.43	67.4
+give back a half after +1.5 %	dying	long	269	53.2	0	1	4	-0.72	0.80	1.25	69.2
+give back a half after +1.5 %	dying	short	480	66.0	0	1	3	-0.50	0.83	1.46	66.6
+give back a half after +1.5 %	colour	all	903	83.9	0	2	607	0.81	1.21	1.71	93.7
+give back a half after +1.5 %	colour	long	371	80.1	0	1	585	0.83	1.24	2.30	96.0
+give back a half after +1.5 %	colour	short	532	86.7	0	2	662	0.78	1.20	1.62	92.2
+limit +2.5 %	dying	all	749	21.6	8	64	331	2.50	2.50	2.50	100.0
+limit +2.5 %	dying	long	269	21.9	73	241	331	2.50	2.50	2.50	100.0
+limit +2.5 %	dying	short	480	21.5	8	8	276	2.50	2.50	2.50	100.0
+limit +2.5 %	colour	all	903	82.2	26	573	3062	2.50	2.50	2.50	100.0
+limit +2.5 %	colour	long	371	80.3	8	232	3356	2.50	2.50	2.50	100.0
+limit +2.5 %	colour	short	532	83.5	52	753	2914	2.50	2.50	2.50	100.0

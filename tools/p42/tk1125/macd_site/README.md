@@ -12,6 +12,14 @@ Chart: the wheel zooms time from the whole tape down to a 1 ms window (prints of
 
 Definitions (the `<script id="pure">` block): a trade = a position of the index's `episodes`; Sharpe = mean / sample sd of the daily net over all calendar days (UTC, as the period) × √365, a day without trades = 0; drawdown = realised, by close order, from zero; the largest / worst one is shown with the % of the same trade; МПП / МПУ of a position = sum of its lots' `mfe` / `mae` (after fees; the lots' extremes may be at different moments), % of the lots' $.
 
+## The numbered books (В-386, В-387)
+
+Owner: «на сайт это выкладывай. делай каждый месяц отдельно и все вместе. реинвест и без. выбор плеча от 1 до 2 с шагом 0.1» · «меня интересует всегда просадка и риск ревард».
+
+- Each version is the one before plus one change and keeps its number: «1 · база» (= «Мелкий шаг»), «2 · + лимитка у края», «3 · + лонг на стоячей», «4 · + меньше риска и лимитка на стопе». The line under the choice says what the version adds. The metrics start with the largest fall and risk/reward.
+- A numbered book (`data/runs/wk-v<n>`) is counted by setting in Rust: `alpha-look assembly --site <n>...` (`looks/src/assembly/site.rs`) writes `sets/<month>-<f|r><leverage x 10>[n|t|h].json` (month `0` = all, one deposit); the page only looks them up. Exits are priced through the stored book at their own size (`book walk --quotes`). Version 4 has the take setting «нет / треть / половина» and shows each trade's source and why it left.
+- srv: `../site-sets/srv.sh walk | count <n>... | export <n>` (`/data/tk1125/assembly/site/`); December to the 25th: `../site-sets/week.sh`. Page before the settings: `index.html.pre-sets`. The headless look: `../site-sets/shot.js` (Sofia).
+
 ## Five books
 
 Owner (22.12.2026): «выгрузи пока сделки на сайт и эквити» · «просадки нет. почему метрики не написал основные?». The fourth book «4 мс» is first and the default (`localStorage` `macd-book2`), a line under the header says what it is, the equity sheet has the period's numbers above the chart.

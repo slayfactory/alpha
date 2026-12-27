@@ -145,6 +145,7 @@ fn one_lot(tape: &mut CoinTape, l: &Stored, off: i64, c: &mut Count) -> Result<(
         net: 0.0,
         mfe: 0.0,
         mae: 0.0,
+        standing: None,
     };
     let cfg = MacdCfg {
         off_ms: off,

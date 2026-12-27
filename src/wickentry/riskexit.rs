@@ -853,6 +853,7 @@ pub fn walk(
     }
     Some((
         Exit {
+            standing: None,
             kx: end.kx,
             kt: end.kt,
             xp,

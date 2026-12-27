@@ -10,7 +10,7 @@
 //! lot as ONE blended row: the parts are taken from `fills-parts.tsv` beside `fills.tsv`; without it such a lot (seen by its fee, between two
 //! resting ends and a resting + a taker one) is `mixed` and has no real price.
 
-use anyhow::{Context, Result};
+use anyhow::{ensure, Context, Result};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
@@ -18,8 +18,11 @@ use std::path::{Path, PathBuf};
 use super::store::LevelAsk;
 use super::taker::{self, Entry};
 use super::{entry, pipeline, stopat, tsv, Book, BANDS_PCT, HOUR_MS};
-use crate::wickentry::tape::CoinTape;
+use crate::breakout::xgrid::xcols::date_of_day;
+use crate::wickentry::tape::{CoinTape, DAY_MS};
 use crate::wickwalk::num::f64_from_i64;
+
+mod quotes;
 
 pub const MAX_AGE_MS: i64 = 2000;
 pub const MAKER_BPS: f64 = 1.4;
@@ -57,6 +60,8 @@ pub struct Args {
     pub cap_own: bool,
     /// `--beyond-after`: an exit priced by `BEYOND` takes the first book after the moment (needs `cap_tape` and `store`)
     pub beyond_after: bool,
+    /// the file of `quotes`: for every exit and later sale, the book and the caps its price is made of
+    pub quotes: Option<PathBuf>,
     /// the column `spread_bps`
     pub spread: bool,
     /// stop exits priced again, sold later
@@ -71,8 +76,8 @@ pub struct Args {
     pub count_only: bool,
 }
 
-/// 18 Dec 2026, the last day whose tape may be opened
-const LAST_TAPE_DAY: i64 = 20_805;
+/// 25 Dec 2026, the last day whose tape may be opened (19 - 25.12 open by В-380)
+pub(super) const LAST_TAPE_DAY: i64 = 20_812;
 /// how far back the last print is looked for, ms, and the reaches after a moment for the first book after it
 const PRINT_BACK_MS: [i64; 2] = [60_000, 3_600_000];
 const AFTER_MS: [i64; 3] = [50, 250, 1000];
@@ -904,21 +909,21 @@ impl Later {
         })
     }
 
-    fn priced(mut self, books: &Books, args: &Args) -> Later {
+    fn priced(mut self, books: &Books, args: &Args) -> Result<Later> {
         self.walked = self
             .moved
             .iter()
             .map(|lots| {
-                walk_capped(
+                Ok(walk_capped(
                     lots,
                     books,
                     args.exit_add_ms,
                     args.max_age_ms,
-                    &headline_caps(lots, books, args),
-                )
+                    &headline_caps(lots, books, args)?,
+                ))
             })
-            .collect();
-        self
+            .collect::<Result<_>>()?;
+        Ok(self)
     }
 
     fn head(&self) -> String {
@@ -1072,13 +1077,14 @@ fn answer_from_store(
 /// The tape at a lot's exit moment: the last print at or before it, and the last one of our own side (a sale: a sell-aggressor print, a
 /// buy: a buy-aggressor one) within the first reach, with its time.
 #[derive(Clone, Copy, Debug, Default)]
-struct Printed {
+pub(super) struct Printed {
     last: Option<f64>,
     own: Option<(i64, f64)>,
 }
 
-/// The prints at each lot's exit moment (taker exits only), a coin's days read once.
-fn tape_at(lots: &[Lot], exit_add_ms: i64, root: &Path) -> Vec<Printed> {
+/// The prints at each lot's exit moment (taker exits only), a coin's days read once. An exit on a day the tape may not be opened,
+/// or without the day's tape file, stops the walk: a lot without its print would be sold from a book nothing holds to the tape.
+pub(super) fn tape_at(lots: &[Lot], exit_add_ms: i64, root: &Path) -> Result<Vec<Printed>> {
     let mut by: BTreeMap<&str, Vec<(i64, usize)>> = BTreeMap::new();
     for (i, l) in lots.iter().enumerate() {
         if !l.maker_exit() && !l.zero_leg() {
@@ -1095,7 +1101,20 @@ fn tape_at(lots: &[Lot], exit_add_ms: i64, root: &Path) -> Vec<Printed> {
         for (t, i) in at {
             let sale = lots.get(i).is_some_and(|l| l.sd > 0);
             let [near, far] = PRINT_BACK_MS;
+            let day = t.div_euclid(DAY_MS);
+            ensure!(
+                day <= LAST_TAPE_DAY,
+                "{coin}: an exit on {}, after {}, the last day whose tape may be opened",
+                date_of_day(day),
+                date_of_day(LAST_TAPE_DAY)
+            );
             let (slice, _, maker) = tape.slice_usd_bm(t - near, t + 1, t);
+            ensure!(
+                slice.ok,
+                "{coin}: no tape of {} for an exit, in {}",
+                date_of_day(day),
+                root.display()
+            );
             let own = slice
                 .t
                 .iter()
@@ -1115,7 +1134,7 @@ fn tape_at(lots: &[Lot], exit_add_ms: i64, root: &Path) -> Vec<Printed> {
             }
         }
     }
-    out
+    Ok(out)
 }
 
 /// The headline caps of lots from their prints: the last print, with `--cap-own` the second row's; empty without `--cap-tape`.
@@ -1128,12 +1147,12 @@ fn pick_caps(lots: &[Lot], books: &Books, args: &Args, printed: &[Printed]) -> V
 }
 
 /// `pick_caps` of lots whose prints are not read yet.
-fn headline_caps(lots: &[Lot], books: &Books, args: &Args) -> Vec<Option<f64>> {
-    let root = args.cap_tape.as_deref();
-    root.map_or_else(Vec::new, |root| {
-        let printed = tape_at(lots, args.exit_add_ms, root);
-        pick_caps(lots, books, args, &printed)
-    })
+fn headline_caps(lots: &[Lot], books: &Books, args: &Args) -> Result<Vec<Option<f64>>> {
+    let Some(root) = args.cap_tape.as_deref() else {
+        return Ok(Vec::new());
+    };
+    let printed = tape_at(lots, args.exit_add_ms, root)?;
+    Ok(pick_caps(lots, books, args, &printed))
 }
 
 /// The caps of the second row: the last print of our own side newer than the lot's book, without one the headline cap.
@@ -1292,10 +1311,10 @@ pub fn run(args: &Args) -> Result<()> {
             return Ok(());
         }
     }
-    let printed = args
-        .cap_tape
-        .as_deref()
-        .map_or_else(Vec::new, |root| tape_at(&lots, args.exit_add_ms, root));
+    let printed = match args.cap_tape.as_deref() {
+        Some(root) => tape_at(&lots, args.exit_add_ms, root)?,
+        None => Vec::new(),
+    };
     let caps = pick_caps(&lots, &books, args, &printed);
     let mut walked = walk_capped(&lots, &books, args.exit_add_ms, args.max_age_ms, &caps);
     // beside the capped walk: the walk as it was, the cap at our own side's print, the first book after the moment
@@ -1374,7 +1393,32 @@ pub fn run(args: &Args) -> Result<()> {
     if targets.is_some() {
         head.push_str("\ttgt_rest_bps\ttgt_take_bps");
     }
-    let later = later.map(|l| l.priced(&books, args));
+    let later = later.map(|l| l.priced(&books, args)).transpose()?;
+    if let Some(path) = &args.quotes {
+        let Some((_, _, after)) = &beside else {
+            anyhow::bail!("--quotes needs the tape's cap and --store");
+        };
+        let own = own_caps(&lots, &books, args.exit_add_ms, &printed);
+        let mut q = quotes::head();
+        quotes::write(
+            &mut q,
+            "exit",
+            &lots,
+            &books,
+            &caps,
+            &own,
+            Some(after),
+            args,
+        )?;
+        if let Some(l) = &later {
+            for (at, moved) in l.at.iter().zip(&l.moved) {
+                let last = headline_caps(moved, &books, args)?;
+                let kind = format!("s{at}");
+                quotes::write(&mut q, &kind, moved, &books, &last, &[], None, args)?;
+            }
+        }
+        std::fs::write(path, q).with_context(|| format!("write {}", path.display()))?;
+    }
     if let Some(l) = &later {
         head.push_str(&l.head());
     }
@@ -1390,7 +1434,7 @@ pub fn run(args: &Args) -> Result<()> {
             &books,
             args.exit_add_ms,
             args.max_age_ms,
-            &headline_caps(&only, &books, args),
+            &headline_caps(&only, &books, args)?,
         ))
         .collect();
     if args.later_ms.is_some() {
