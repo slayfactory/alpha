@@ -4,27 +4,28 @@ Owner: «ну ты продолжай» · «пока продолжай пок�
 
 ## Result (27.12; the days are seen, every lever was picked on them: not a forecast)
 
-**Best working row: A3 - the risk set, a limit at the stop (100 ms, then market), the still-4-hours long beside, and the one limit 0.05 % short of the extreme in place of live's.** One 500 $ deposit, 4 ms:
+**Best working row at live's fall: AM on A4 - the risk set, its take split by side, a limit at the stop (100 ms, then market), the still-4-hours long beside, the one limit 0.05 % short of the extreme in place of live's, the coin judged by its step before coarsening.** One 500 $ deposit, 4 ms:
 
 | $ / largest fall | February - July | October - 18 December |
 |---|---|---|
 | live | 2 102 / 68 | 954 / 52 |
-| A3, sizes as they are | **4 404 / 46** | **1 383 / 27** |
-| A3, every size x 1.5 (both ranges) | 6 435 / 68 | 1 949 / 40 |
-| A3 at live's fall (x 1.50) | 6 445 (3.07 x live) | 1 951 (2.04 x) |
-| A3 at 8 ms (live 1 389 / 82, 520 / 52) | 2 619 / 63 | 901 / 34 |
+| AM on A4, sizes as they are | **4 647 / 47** | **1 454 / 32** |
+| AM on A4, every size x 1.5 (both ranges) | 6 819 / 68 | 2 045 / 48 |
+| AM on A4 at live's fall (x 1.50) | 6 829 (3.25 x live) | 2 048 (2.15 x) |
+| AM on A4 at 8 ms (live 1 389 / 82, 520 / 52) | 2 726 / 63 | 920 / 31 |
+| A3 (no split, no coarsening rule), as is and at live's fall | 4 404 / 46; 6 445 | 1 383 / 27; 1 951 |
 
-A3 less live, as is: +2 302 [1 814 .. 2 794] and +429 [132 .. 751] $ by 3-day blocks, [1 709 .. 2 909] and [146 .. 712] by coins, +1 986 and +273 without the three best coins. Every month of both ranges is ahead of live. Won 66 and 66 % (live 54, 56). Worst lot -23.9 and -17.6 $ (live -23.7, -17.4). SIRENUSDT: +118 $ with its own fall 29 (live +6 / 79) on February - July.
+AM on A4 less live, as is: +2 545 [1 980 .. 3 153] and +500 [168 .. 857] $ by 3-day blocks, [1 863 .. 3 272] and [194 .. 826] by coins, +2 110 and +316 without the three best coins. Months in plus 6 of 6 and 3 of 3. Won 67 and 67 % (live 54, 56). Worst lot -23.9 and -17.6 $ (live -23.7, -17.4). SIRENUSDT: +186 $ with its own fall 29 (live +6 / 79) on February - July. A3 is within 5 - 6 % of it at live's fall with two choices fewer.
 
-**Why it pays** (row less one lever, $ at live's fall, February - July / October - December): the line brings new lots (+2 355 / +508), the near limit fills where the price turns at the tip (+1 733 / +220), the limit at the stop does not sell into the hole its own stop made (+234 / +139), and the risk set takes size away where the fall comes from, so the same fall allows x 1.5.
+**Why it pays** (A3 less one lever; AM and Ke add the last 6 % and 5 %, $ at live's fall, February - July / October - December): the line brings new lots (+2 355 / +508), the near limit fills where the price turns at the tip (+1 733 / +220), the limit at the stop does not sell into the hole its own stop made (+234 / +139), and the risk set takes size away where the fall comes from, so the same fall allows x 1.5.
 
-**The one caveat:** all four were chosen after these days were read (near limit and line about 150 rows each, the limit at the stop 232, the risk set 8, plus this page's 33 rows); only days nobody has read can say how much of it stays.
+**The one caveat:** all the levers were chosen after these days were read (near limit and line about 150 rows each, the limit at the stop 232, the risk set 8, plus this page's rows); only days nobody has read can say how much of it stays.
 
-**Next.** (1) Write A3 with its sizes before the numbers and read it once on unread days (the owner's word is needed for closed days). (2) A live order of the least size at the extreme: does the exchange fill it on a touch? (3) Row AM (the part split by side), counted in the next pass.
+**Next.** (1) Write A3 with its sizes before the numbers and read it once on unread days (the owner's word is needed for closed days). (2) A live order of the least size at the extreme: does the exchange fill it on a touch? (3) Rows S1 and S2 (live + the still line, alone), in a pass of their own.
 
 **Facts that move the near limit's share.** `bounce-grid.md` (@ 36f3b7b20): the near limit less live is +910 [677 .. 1 164] on February - July when live's order fills on a touch behind the queue, +326 when every touch fills it. This page, every exact touch filled for live: row 1 less row 0 is +340 (February - July) and +49 $ (October - December), against +958 and +79 with the engine's strict fill. On the list's fine step no near order stands at the extreme, so row 1 itself does not move. And live's 2 141 / 68 is the floor of its price: by the order's arrival it is 2 281 / 67 (exit-split critic).
 
-**Reading by the rule written before.** Path B (rows 0 ... 6): in row 6 every lever pays (row 6 at live's fall 5 658 and 1 779 $, and less any one lever it makes less on both ranges; the near limit's share on October - December is only 16 $). Along the path the half-way take (2b) and the size by the book (row 4) do not pay. Path A: the limit, the line and the near limit pay; Ke does not (October - December 1 918 against 1 951). Row 6 earns more $ as is than A3 (4 573 / 55 and 1 471 / 30) but less at live's fall.
+**Reading by the rule written before.** Path B (rows 0 ... 6): in row 6 every lever pays (row 6 at live's fall 5 658 and 1 779 $, and less any one lever it makes less on both ranges; the near limit's share on October - December is only 16 $). Along the path the half-way take (2b) and the size by the book (row 4) do not pay. Path A: the limit, the line and the near limit pay; Ke does not without the split (October - December 1 918 against 1 951) and does with it (AM on A4 above AM on A3 on both ranges). Row 6 earns more $ as is than A3 (4 573 / 55 and 1 471 / 30) but less at live's fall.
 
 **Refused near orders** (a grid, February - July / October - December): sends the exchange refused 603 / 600 against live's 317 / 256; orders with at least one 362 / 261 against 293 / 231. No lot is dropped: the engine sends again.
 
@@ -66,6 +67,16 @@ A3 less live, as is: +2 302 [1 814 .. 2 794] and +429 [132 .. 751] $ by 3-day bl
 | A3 less the limit at the stop | 4275 / 47 | 1300 / 32 | 6211 / 1812 | 66, 66 | 1405, 416 | -31.3, -18.7 | 2354 / 67 | 856 / 30 |
 | A3 less the line | 2798 / 46 | 1002 / 23 | 4090 / 1443 | 66, 67 | 1015, 330 | -23.9, -17.6 | 1760 / 43 | 510 / 27 |
 | A3 less the near limit (= A2) | 3407 / 48 | 1284 / 29 | 4712 / 1731 | 64, 65 | 1250, 391 | -23.7, -17.4 | 2044 / 63 | 778 / 36 |
+
+### Row AM: the risk set's part split by side (long half at 1.5 R, short two thirds at 2.5 %)
+
+| row | as is, $ / fall, Feb - Jul | Oct - Dec | at live's fall, $ | without the split, at live's fall | won % | trades | worst, $ | 8 ms: Feb - Jul | Oct - Dec |
+|---|---|---|---|---|---|---|---|---|---|
+| AM on A2 | 3458 / 47 | 1300 / 30 | 4925 / 1798 | 4712 / 1731 | 65, 68 | 1250, 392 | -23.7, -17.4 | 2064 / 65 | 762 / 36 |
+| AM on A3 | 4430 / 46 | 1391 / 27 | 6497 / 1958 | 6445 / 1951 | 68, 68 | 1405, 417 | -23.9, -17.6 | 2615 / 62 | 874 / 31 |
+| AM on A4 | 4647 / 47 | 1454 / 32 | 6829 / 2048 | 6450 / 1918 | 67, 67 | 1525, 465 | -23.9, -17.6 | 2726 / 63 | 920 / 31 |
+
+The split pays on each of the three rows at 4 ms (more at live's fall on both ranges), by 52 to 379 $ on February - July and 7 to 130 $ on October - December; on A3 it is nothing to speak of. Gate: AM on A2 with 1 February in is 3 490 / 47 and 1 300 / 30 against the critic's 3 360 / 46 and 1 300 / 30 - the February - July difference is the same +130 $ of the 37 coins as on A2.
 
 ### Every exact touch filled for the order standing at the extreme
 
