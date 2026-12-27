@@ -41,8 +41,10 @@ struct Row {
     /// an order standing at the extreme also fills on a touch
     touch: bool,
     take: Take,
-    /// the risk set's lots: filled within 1 s of the order
+    /// the risk set's lots: filled within 1 s of the order, size by the book, half at 2.5 %; the line's lots stay outside it
     risk: bool,
+    /// the line's lots under the risk set too (beside)
+    line_risk: bool,
     stop: bool,
     size: bool,
     still: bool,
@@ -55,6 +57,7 @@ const LIVE: Row = Row {
     touch: false,
     take: Take::None,
     risk: false,
+    line_risk: false,
     stop: false,
     size: false,
     still: false,
@@ -163,9 +166,16 @@ fn risk_list() -> Vec<Row> {
         (13, "A: stop, near, Ke"),
         (14, "A: line, near, Ke"),
     ];
+    const BESIDE: [(u8, &str); 2] = [
+        (3, "beside: A2, the line under the risk set"),
+        (15, "beside: A4, the line under the risk set"),
+    ];
     NAMES
         .iter()
-        .map(|&(bits, name)| Row {
+        .map(|&(bits, name)| (bits, name, false))
+        .chain(BESIDE.iter().map(|&(bits, name)| (bits, name, true)))
+        .map(|(bits, name, line_risk)| Row {
+            line_risk,
             name,
             take: Take::Risk,
             risk: true,
@@ -198,6 +208,12 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
         ..Rule::LIVE
     };
     let mut out = Vec::new();
+    // the list's own lots: what the row keeps without the line
+    let list = Rule {
+        kept: row.ke.then_some(Memory::EveningCarried),
+        extra: Extra::None,
+        ..Rule::LIVE
+    };
     let c = &cell.study.cases;
     for (((l, m), i), r) in c
         .lots
@@ -210,10 +226,14 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
         if !with_floor && l.t_in.div_euclid(DAY_MS) <= still::floor() {
             continue;
         }
-        if rule.class(l, i).is_none() || (row.risk && m.wait > LIFE) {
+        if rule.class(l, i).is_none() {
             continue;
         }
-        let size = l.size * if row.size { scale(l) } else { 1.0 };
+        let ruled = row.line_risk || !row.risk || list.class(l, i).is_some();
+        if ruled && row.risk && m.wait > LIFE {
+            continue;
+        }
+        let size = l.size * if ruled && row.size { scale(l) } else { 1.0 };
         if size <= 0.0 {
             continue;
         }
@@ -222,7 +242,7 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
             Take::Half => r.takes.get(1).and_then(Option::as_ref),
             _ => None,
         };
-        let take = if row.take == Take::Risk {
+        let take = if row.take == Take::Risk && ruled {
             // the prints stop at the stored exit, whatever the limit at the stop makes of it
             Some((l.lim, 0.5, l.quals.clone()))
         } else {

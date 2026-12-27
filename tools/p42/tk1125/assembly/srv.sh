@@ -75,6 +75,11 @@ if [ "$STAGE" = engine ]; then
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("coin" in h) || !("t_out_ms" in h)) exit 1; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/fills.tsv > exits.tsv
   $NEW book warm --list exits.tsv --store store --warm-min 90 --threads 6 > warm.tsv 2> warm.err || { tail -20 warm.err; exit 1; }
   cat warm.tsv; wall warm-books
+  # the size asks the book before each send: windows the exits do not cover
+  s=$(date +%s)
+  awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("t_order_ms" in h) || !("gone" in h)) exit 1; next} $h["gone"]=="filled"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/blow-orders.tsv > sends.tsv
+  $NEW book warm --list sends.tsv --store store --warm-min 90 --threads 6 > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
+  cat warm-sends.tsv; wall warm-sends
   du -sh $S
 elif [ "$STAGE" = walk ]; then
   need; s=$(date +%s)
@@ -85,9 +90,9 @@ elif [ "$STAGE" = walk ]; then
   wall walk
   cp walk.tsv $P/lots/$R/walk.tsv
   for c in 1504 3404; do
-    a=$(awk -F'\t' -v c=$c 'BEGIN{OFS="\t"} NR==1{for(i=1;i<=NF;i++) if($i=="beyond_after") n=i; next} $2==c{NF=n; $17=""; print}' walk.tsv | sort | md5sum | cut -c1-32)
-    b=$(awk -F'\t' -v c=$c 'BEGIN{OFS="\t"} NR==1{for(i=1;i<=NF;i++) if($i=="beyond_after") n=i; next} $2==c{NF=n; $17=""; print}' $N/walk-news.tsv | sort | md5sum | cut -c1-32)
-    echo "walk rows of $c but the age of the book: $([ $a = $b ] && echo equal || echo DIFFER) to the look's ($(awk -F'\t' -v c=$c 'NR>1 && $2==c' walk.tsv | wc -l) / $(awk -F'\t' -v c=$c 'NR>1 && $2==c' $N/walk-news.tsv | wc -l))"
+    a=$(awk -F'\t' -v c=$c 'BEGIN{OFS="\t"} NR==1{for(i=1;i<=NF;i++) if($i=="beyond_after") n=i; next} $2==c{NF=n; $6=""; $7=""; $17=""; print}' walk.tsv | sort | md5sum | cut -c1-32)
+    b=$(awk -F'\t' -v c=$c 'BEGIN{OFS="\t"} NR==1{for(i=1;i<=NF;i++) if($i=="beyond_after") n=i; next} $2==c{NF=n; $6=""; $7=""; $17=""; print}' $N/walk-news.tsv | sort | md5sum | cut -c1-32)
+    echo "walk rows of $c but pos, lot and the age of the book: $([ $a = $b ] && echo equal || echo DIFFER) to the look's ($(awk -F'\t' -v c=$c 'NR>1 && $2==c' walk.tsv | wc -l) / $(awk -F'\t' -v c=$c 'NR>1 && $2==c' $N/walk-news.tsv | wc -l))"
   done
   du -sh $S
 else
