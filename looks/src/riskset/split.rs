@@ -566,7 +566,11 @@ fn play_all(
                             ensure!(!x.t.is_empty(), "{coin} {}: no print", l.t_in);
                             let stick = sticks.get(i).copied().context("no stick")?;
                             let done = plans.iter().map(|p| play(l, &x, p, size, stick)).collect();
-                            let h = x.z1.map(|z| l.sign() * (z.1 / l.p_in - 1.0) * 100.0);
+                            // of the lots still open at the zero alone
+                            let open = stored_stop(&x, l);
+                            let h =
+                                x.z1.filter(|z| open.is_none_or(|k| k >= z.0))
+                                    .map(|z| l.sign() * (z.1 / l.p_in - 1.0) * 100.0);
                             out.push((i, done, h));
                         }
                     }
