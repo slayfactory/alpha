@@ -1,0 +1,5 @@
+known_the_evening_before	target	weeks	rho	lo	hi	low_third	mid_third	top_third	loo_min	loo_max
+fine_sticks_of_7_days	usd_7d	36	0.494	0.153	0.683	33.2	97.6	115.6	0.426	0.570
+fine_sticks_of_7_days	sticks_fine_7d	36	0.569	0.300	0.716	56.5	88.7	136.1	0.460	0.623
+wide10_yesterday	usd_7d	36	0.044	-0.245	0.289	59.1	120.6	66.7	-0.026	0.098
+wide10_yesterday	sticks_fine_7d	36	0.017	-0.272	0.318	81.8	111.2	88.3	-0.083	0.144
