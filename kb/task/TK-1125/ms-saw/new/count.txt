@@ -1,0 +1,11 @@
+lots.tsv	12445
+groups.tsv	1620
+broken.tsv	4
+levers.tsv	96
+lever-marks.tsv	546
+takes.tsv	180
+reach.tsv	72
+cells.tsv	840
+marks.tsv	18
+attack.tsv	72
+won.tsv	84

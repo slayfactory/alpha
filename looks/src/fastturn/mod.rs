@@ -11,6 +11,8 @@ pub(crate) mod load;
 mod march;
 pub(crate) mod money;
 mod push;
+mod saw;
+mod slip;
 #[cfg(test)]
 mod tests;
 mod z;
@@ -99,6 +101,21 @@ pub struct Args {
     /// the page's cancel rule beside live: asked for only after the main mark split both ranges
     #[arg(long, requires = "push")]
     pub rule: bool,
+    /// H-613 / H-612 alone: the turns of the prints inside the stick (`saw/`), in place of the H-602 tables
+    #[arg(long, conflicts_with = "push")]
+    pub saw: bool,
+    /// the seen days' `cells.tsv`: the run of the other days joins the cells of a high share of won with them
+    #[arg(long, requires = "saw")]
+    pub saw_seen: Option<PathBuf>,
+    /// H-609, the first step: write the stopped lots' fills and trigger gaps here for `book walk --stop-at` (`slip/gaps.rs`)
+    #[arg(long, conflicts_with_all = ["push", "saw"])]
+    pub slip_gaps: Option<PathBuf>,
+    /// H-609 alone: the loss beyond the stop and the exits that answer it, read from the walk of the later sales (`slip/`)
+    #[arg(long, conflicts_with_all = ["push", "saw", "slip_gaps"])]
+    pub slip: Option<PathBuf>,
+    /// the seen days' `slip-borders.tsv`, carried to this run
+    #[arg(long, requires = "slip")]
+    pub slip_borders: Option<PathBuf>,
 }
 
 /// A day the study may read: 1 February - 31 July and 1 October - 18 December 2026.
@@ -127,7 +144,7 @@ pub fn run(a: &Args) -> Result<()> {
             walk: a.dir.join("walk-news.tsv"),
             cell: load::CELL,
             flight: 4,
-            books: Some(&a.store),
+            books: (!a.saw && a.slip_gaps.is_none()).then_some(a.store.as_path()),
         },
     )?;
     let mut gate = cases.said.clone();
@@ -149,6 +166,37 @@ pub fn run(a: &Args) -> Result<()> {
         "the live row is not reproduced"
     );
     save("gate.txt", &gate)?;
+    if let Some(dir) = &a.slip_gaps {
+        let said = slip::gaps(&cases, a, dir)?;
+        print!("{said}");
+        return save("slip-gaps.txt", &said);
+    }
+    if let Some(walk) = &a.slip {
+        let ask = slip::Ask {
+            tape: &a.tape,
+            store: &a.store,
+            walk,
+            last: cases.first + i64::try_from(cases.days)? - 1,
+            threads: a.threads,
+            borders: a.slip_borders.as_deref(),
+        };
+        for (name, text) in slip::run(&cases, &ask)? {
+            save(name, &text)?;
+        }
+        return Ok(());
+    }
+    if a.saw {
+        let ask = saw::Ask {
+            tape: &a.tape,
+            last: cases.first + i64::try_from(cases.days)? - 1,
+            threads: a.threads,
+            seen: a.saw_seen.as_deref(),
+        };
+        for (name, text) in saw::run(&cases, &ask)? {
+            save(name, &text)?;
+        }
+        return Ok(());
+    }
     if a.push {
         let ask = push::Ask {
             tape: &a.tape,
