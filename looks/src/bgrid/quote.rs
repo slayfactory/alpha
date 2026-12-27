@@ -3,7 +3,7 @@
 //! limit's order is judged by the stored book (the prints since the picture clear the levels they went beyond), the engine's resend
 //! is replayed where none passes, and the rows are dealt again. A moved fill keeps the stored lot's exit: no engine runs.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -894,4 +894,66 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
     );
     print!("{money_text}");
     save("money.tsv", &money_text)
+}
+
+/// Stage `crossed` (`post-only.md`): every send of the cells of `--cell` that the best quote crosses at its arrival, as the engine's
+/// `--crossed-file` reads it (`bx=4`). Without `--books` it writes the arrivals to warm and stops.
+pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
+    let steps = ticks(&a.dir)?;
+    let none = Lots::new();
+    let ids: Vec<u32> = cells.iter().map(|c| c.id).collect();
+    let mut by_cell = Vec::with_capacity(ids.len());
+    let mut asks: BTreeMap<String, Vec<i64>> = BTreeMap::new();
+    let mut moments = String::from("coin\tms\n");
+    for &id in &ids {
+        let list = cases(a, id, &steps, &none)?;
+        for c in &list {
+            for s in &c.sends {
+                asks.entry(c.o.coin.clone()).or_default().push(s.arrive);
+                let _ = writeln!(moments, "{}\t{}", c.o.coin, s.arrive);
+            }
+        }
+        by_cell.push((id, list));
+    }
+    std::fs::write(a.out.join("moments.tsv"), moments)?;
+    let Some(books) = &a.books else {
+        return Ok(());
+    };
+    let pics = pictures(books, &asks)?;
+    let last_day = day_of(a.to) + 1;
+    let mut counts = String::from("cell\tsends\tprint_beyond\tpicture\tcrossed\n");
+    let mut out: BTreeSet<(i64, i8, u64)> = BTreeSet::new();
+    for (id, list) in &by_cell {
+        let mut n = [0usize; 4];
+        for coin in list.chunk_by(|x, y| x.o.coin == y.o.coin) {
+            let Some(first) = coin.first() else {
+                continue;
+            };
+            let mut tape = CoinTape::with_last_day(&a.tape, &first.o.coin, last_day);
+            for c in coin {
+                let pr = prints(&mut tape, c);
+                for &s in &c.sends {
+                    let j = judge(c, &pr, s, s.price, &pics);
+                    let [sends, print, picture, crossed] = &mut n;
+                    *sends += 1;
+                    *print += usize::from(j.print);
+                    *picture += usize::from(j.quote.is_some());
+                    if j.quote == Some(true) {
+                        *crossed += 1;
+                        out.insert((s.arrive, c.o.sd, s.price.to_bits()));
+                    }
+                }
+            }
+        }
+        let [sends, print, picture, crossed] = n;
+        let _ = writeln!(counts, "{id}\t{sends}\t{print}\t{picture}\t{crossed}");
+    }
+    let mut text = String::new();
+    for (arrive, sd, price) in out {
+        let _ = writeln!(text, "{arrive}\t{sd}\t{}", f64::from_bits(price));
+    }
+    std::fs::write(a.out.join("crossed.tsv"), text)?;
+    std::fs::write(a.out.join("counts.tsv"), &counts)?;
+    print!("{counts}");
+    Ok(())
 }

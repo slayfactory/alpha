@@ -64,7 +64,7 @@ pub struct Args {
     /// stage `quote`: the run's flight, ms (the same in and out)
     #[arg(long, default_value_t = 4)]
     pub flight: i64,
-    /// `tables`, `hand`, `touch` or `quote`
+    /// `tables`, `hand`, `touch`, `quote` or `crossed`
     #[arg(long, default_value = "tables")]
     pub stage: String,
     #[arg(long, default_value_t = 6)]
@@ -101,10 +101,16 @@ pub fn run(a: &Args) -> Result<()> {
     if a.stage == "touch" {
         return touch::run(a, &cells);
     }
+    if a.stage == "crossed" {
+        return quote::crossed_list(a, &cells);
+    }
     if a.stage == "quote" {
         return quote::run(a, &cells);
     }
-    ensure!(a.stage == "tables", "stage: tables | hand | touch | quote");
+    ensure!(
+        a.stage == "tables",
+        "stage: tables | hand | touch | quote | crossed"
+    );
     let book = load::read(a, &cells)?;
     let [usd, lots, fall] = a.gate.as_slice() else {
         anyhow::bail!("--gate takes $, lots, fall");
