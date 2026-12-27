@@ -275,7 +275,7 @@ pub fn run(a: &Args) -> Result<String> {
         v.retain(|l| l.grid == 0);
         if marked {
             walk::prints(&mut v, &a.tape, last + 1, a.threads)?;
-            let (hours, fetched, absent) = books::mark(&mut v, &a.store, a.threads)?;
+            let (hours, fetched, absent) = books::mark(&mut v, &a.store, a.threads, false)?;
             let _ = writeln!(
                 said,
                 "{}\tlots {}\tcoin_hours {hours}\tfetched {fetched}\tabsent {absent}",

@@ -118,8 +118,31 @@ Fine step unless said. «Page» = the number its own page holds.
 | over 850 M$ | 27 lots, -46.45 (-134 .. 41) | 27, -46 (-138 .. 43) | band: block origin |
 | under 70 M$ | 102 lots, +305.92 | 102, +306 | none |
 | 70 - 850 M$ alone | 278 lots, 686 | 278, 685 | +1 $ rounding |
+| «Three risk levers in one book» (stage `risk`, warm books): live / LS / LST $ at a fall | 955 at 52 / 923 at 32 / 912 at 32 | 949 / 915 / 905 (`risk-set.md`, stored books) | under 1 %; every contract apart, see below |
 
 No stored number was found on a page for: the blocks of 13 days, without the best coin, $ taken 413 000, 50 000 / 200 000 $ in the book, first / repeated on rises alone. The mark-based and other rows of the second table above are not in the launcher.
+
+## The risk row: «Three risk levers in one book» (stage `risk`, added 27.12 before any new day was fetched)
+
+Owner: «я про новое. что снизит рисковую нагрузку». The row is in § 4 of the frozen page; `run.sh` reads it by itself after the words are pushed (warm books only; its death prints the words and ends non-zero).
+
+**Alone, on a range whose read stage has run** (the look was run from master, without this stage), from a checkout of `t3/tk1125-risk-row`:
+
+`ONLY=risk bash tools/p42/tk1125/new-days/run.sh 2026-02-01 2026-07-31`
+
+It needs, on srv: the range's `run/`, `sn/`, `walk-news.tsv`, `warm-store/`, `list/` and `read/words.tsv` as the look leaves them; `/data/tk1125/newdays/alpha-wickentry`; the reader `/data/tk1125/risk-row/pool/alpha-look` (sha256 `9b7cc098…`: it charges an exit without a book from cell 1504, § 2a; the first February - July reading used `efe24df6…`, which charged from the cell's own lots; the new one is not yet read by a verifier; built by `BIN_NAME=alpha-look bash tools/p42/build-srv.sh <path>`); the tick store (the take's raw prints are the ones the engine pass read, nothing of them is fetched); the vendor's key. The lock on dates is the launcher's. It writes to `/data/tk1125/risk-row/<range>/`, touches no file of the look but `wall.tsv` (its wall times are appended), takes no engine lock, and commits `new-days-run/<range>/risk/` (`row.tsv`, `row-raw.tsv` = charged lots at the model's price, `falls.tsv`). LS is read before LST (`row.tsv`, column `answer`).
+
+**Added wall (measured, 79 seen days, two runs): 7 - 11 min** (678 and 434 s: one-clock copy of the 1 s life 16 / 13, warm books 538 / 336, its walk 45 / 42, the reader 43; the second run gave `row.tsv` byte-equal). The warm books are the slow step: the size asks the book before each send, and 568 of 915 coin-hours had to be built again with that window (19.8 GB down); 347 were reused. February - July (model, by days): about 16 - 25 min, 45 GB down, 0.4 GB on `/data`.
+
+**Seen days, warm against stored books** (the stored side equals `risk-set.md` to the cent: 949 / 915 / 905 $). Fine step: nothing apart by over 2 % ($, fall, mean of the five deepest, pluses over minuses, ratio to live's and its band ends). Every contract: the largest fall LS 68 -> 74 $ (+8 %), LST 80 -> 73 $ (-8 %), the mean of five 54 -> 55 and 47 -> 46. Cause: the $ behind the extreme as the warm books give it (a level not changed in the 90 min before is not in them), so other sizes on lots that lie on the fall. Shown by crossing the halves: stored lots with the warm size books give 74 / 73, the launcher's lots with the usual size books 68 / 80. Lot by lot not counted.
+
+«The sell's arrival ms dead» is read as the frozen row says: the prints of that ms do not pay, later ones do (888 $ on the stored books). The critic's 865 $ dropped the whole take of a lot whose first take fell in that ms.
+
+On a new range (the verifier's items, 27.12): `RISK_OUT` and `RISK_BIN` are ignored (one folder, so «read once» holds) and the reader's sha256 must be the one of the frozen page; before the reader every day of every lot's life up to `<to>` must have its tick file, the count is in `ticks.tsv`, not 0 = stop. Proven on 29 - 31 October taken as a new range: env ignored, second start refused, another reader stopped, a tape without 30 October stopped; LST 42.86 $ as the verifier's run.
+
+In the column `months` of a new range a month after the last one («2026-08» for February - July) is the evening of the last day after 20:00 UTC; § 2a counts it to the last month.
+
+Rehearsed on the seen days: the stage alone (tables `new-days-run/2026-10-01_2026-12-18-warm/risk/`), and a made-up failure (`RISK_BIN=/nonexistent`): the words printed, «the risk row of § 4 died», exit 1. The existing `risk-set --stage read` by the new binary: every table byte-equal.
 
 ## What a yes costs
 

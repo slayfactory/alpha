@@ -7,7 +7,7 @@ use std::path::Path;
 use alpha::wickentry::book::fetch::{Client, Fetched};
 use alpha::wickentry::book::hour;
 use alpha::wickentry::book::store::{self, LevelAsk, Stored};
-use anyhow::{anyhow, Result};
+use anyhow::{anyhow, ensure, Result};
 
 use super::lots::{Lot, HOUR_MS};
 use crate::behind::fetch_hour;
@@ -74,8 +74,14 @@ fn answer(stored: &Stored, q: &Ask) -> Result<Answer> {
     Ok((true, (!far).then(|| (to_s - to_e).max(0.0))))
 }
 
-/// Fills `behind` and `book` of every lot; returns (coin-hours asked, fetched, absent at the vendor).
-pub fn mark(lots: &mut [Lot], root: &Path, threads: usize) -> Result<(usize, usize, usize)> {
+/// Fills `behind` and `book` of every lot; returns (coin-hours asked, fetched, absent at the vendor). `stored_only` (the warm books):
+/// nothing is fetched, and a moment the store does not cover stops the reading.
+pub fn mark(
+    lots: &mut [Lot],
+    root: &Path,
+    threads: usize,
+    stored_only: bool,
+) -> Result<(usize, usize, usize)> {
     let mut by: BTreeMap<(String, i64), Vec<(String, Ask)>> = BTreeMap::new();
     let mut seen: HashMap<AskKey, ()> = HashMap::new();
     for l in lots.iter() {
@@ -87,12 +93,12 @@ pub fn mark(lots: &mut [Lot], root: &Path, threads: usize) -> Result<(usize, usi
         }
     }
     let hours: Vec<Hour> = by.into_iter().collect();
-    let vendor = Client::from_env()?;
+    let vendor = (!stored_only).then(Client::from_env).transpose()?;
     let threads = threads.max(1);
     let parts = std::thread::scope(|scope| {
         let running: Vec<_> = (0..threads)
             .map(|w| {
-                let (hours, vendor) = (&hours, &vendor);
+                let (hours, vendor) = (&hours, vendor.as_ref());
                 scope.spawn(move || -> Result<Part> {
                     let (mut got, mut fetched, mut absent) = (Vec::new(), 0, 0);
                     for ((coin, hour_no), asks) in hours.iter().skip(w).step_by(threads) {
@@ -103,7 +109,7 @@ pub fn mark(lots: &mut [Lot], root: &Path, threads: usize) -> Result<(usize, usi
                         let fresh;
                         let stored = if let Some(s) = kept.as_ref().filter(holds) {
                             s
-                        } else {
+                        } else if let Some(vendor) = vendor {
                             match fetch_hour(vendor, coin, *hour_no)? {
                                 Fetched::File(raw) => {
                                     fetched += 1;
@@ -117,6 +123,13 @@ pub fn mark(lots: &mut [Lot], root: &Path, threads: usize) -> Result<(usize, usi
                                     continue;
                                 }
                             }
+                        } else {
+                            ensure!(
+                                store::missing_path(&path).exists(),
+                                "{coin} hour {hour_no}: the stored books do not cover an asked moment"
+                            );
+                            absent += 1;
+                            continue;
                         };
                         for (c, q) in asks {
                             got.push((q.key(c), answer(stored, q)?));

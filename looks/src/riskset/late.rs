@@ -202,7 +202,7 @@ pub fn run(a: &Args) -> Result<String> {
     let mut read = |name: &str, dir: &std::path::Path| -> Result<Vec<Lot>> {
         let mut v = lots::read(dir, &steps, first, last, d)?;
         walk::prints(&mut v, &a.tape, last + 1, a.threads)?;
-        let (hours, fetched, absent) = books::mark(&mut v, &a.store, a.threads)?;
+        let (hours, fetched, absent) = books::mark(&mut v, &a.store, a.threads, false)?;
         let _ = writeln!(
             said,
             "flight {d}\t{name}\tlots {}\tcoin_hours {hours}\tfetched {fetched}\tabsent {absent}",

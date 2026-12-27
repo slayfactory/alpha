@@ -27,7 +27,7 @@ The step book's mean of four grids is 2 141.19 $ on 1 119.75 lots, the stored ro
 | «без них», mean of the four grids | $ | trades |
 |---|---|---|
 | February - July | 2 146.0 of 2 141.2 | 815.75 of 1 119.75 |
-| 1.10 - 18.12, the page's reader | 910.5 of 947.9 | 301 of 406.25 |
+| 1.10 - 18.12, the page's reader | 910.5 of 948.9 | 301 of 406.25 |
 
 The page shows grid 0 and does not deal the deposit again: February - July without them 2 201 $ on 817 of 1 120, only them +22 $ on 303. October - December was expected at about 906 of 954 (another reading of the same days, which charges an exit without a book differently).
 
