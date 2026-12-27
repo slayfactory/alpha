@@ -103,7 +103,7 @@ pub fn gap(prices: &[f64], sd: i8, price: f64) -> Option<f64> {
     Some((f64::from(sd) * (best - price) / price).max(0.0))
 }
 
-fn month(t: i64) -> u32 {
+pub fn month(t: i64) -> u32 {
     chrono::DateTime::from_timestamp_millis(t + 4 * 3_600_000).map_or(0, |d| {
         u32::try_from(d.year()).unwrap_or(0) * 100 + d.month()
     })

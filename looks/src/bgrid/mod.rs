@@ -10,6 +10,7 @@ mod near;
 mod rows;
 #[cfg(test)]
 mod tests;
+mod touch;
 
 use std::fmt::Write as _;
 use std::path::PathBuf;
@@ -33,7 +34,7 @@ pub struct Args {
     #[arg(long, required_if_eq("stage", "tables"))]
     pub walk: Option<PathBuf>,
     /// the cells: `id:bounce:offset`; the live one is 3404
-    #[arg(long, num_args = 1.., required = true)]
+    #[arg(long, num_args = 1.., required_if_eq("stage", "tables"))]
     pub cell: Vec<String>,
     /// the seen days only: the runs whose walked lots join the charge of an exit without a book
     #[arg(long, num_args = 1.., requires = "charge_walk")]
@@ -50,7 +51,16 @@ pub struct Args {
     /// a row of two settings, one for each side: `long=ROW,short=ROW`
     #[arg(long)]
     pub mix: Vec<String>,
-    /// `tables` or `hand`
+    /// stage `touch`: the cell of live's own orders in `blow-orders.tsv` (1504 in an engine's run, 3404 in a one-clock copy)
+    #[arg(long, default_value_t = 1504)]
+    pub order_cell: u32,
+    /// stage `touch`: a book store with the touched arrivals warmed; without it only the touches and their tape are listed
+    #[arg(long)]
+    pub books: Option<PathBuf>,
+    /// stage `touch`: the near limit's cell among `--cell` (its lots give a touch fill its exit; needs `--walk`)
+    #[arg(long, requires = "walk")]
+    pub near: Option<u32>,
+    /// `tables`, `hand` or `touch`
     #[arg(long, default_value = "tables")]
     pub stage: String,
     #[arg(long, default_value_t = 6)]
@@ -84,7 +94,10 @@ pub fn run(a: &Args) -> Result<()> {
     if a.stage == "hand" {
         return save("hand.txt", &near::hand(a, &cells)?);
     }
-    ensure!(a.stage == "tables", "stage: tables | hand");
+    if a.stage == "touch" {
+        return touch::run(a, &cells);
+    }
+    ensure!(a.stage == "tables", "stage: tables | hand | touch");
     let book = load::read(a, &cells)?;
     let [usd, lots, fall] = a.gate.as_slice() else {
         anyhow::bail!("--gate takes $, lots, fall");
