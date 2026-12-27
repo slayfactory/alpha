@@ -17,6 +17,9 @@ pub const WITHIN: [f64; 6] = [0.15, 0.3, 0.5, 0.7, 1.0, 1.5];
 /// A lot filled within this of the blow is a fast one, ms.
 const FAST: i64 = 50;
 
+/// A cell's lots by (grid, coin, side, blow).
+type Lots<'a> = HashMap<(u32, &'a str, i8, i64), &'a Part>;
+
 /// One order row of a cell.
 #[derive(Clone)]
 pub struct Order {
@@ -178,12 +181,12 @@ pub fn near(a: &Args, b: &Book) -> Result<String> {
     let last = b.first + i64::try_from(b.days).unwrap_or(0);
     let g = gaps(a, &unfilled, last)?;
     // cell at -X -> (grid, coin, side, blow) -> its lot
-    let at: Vec<HashMap<(u32, &str, i8, i64), &Part>> = WITHIN
+    let at: Vec<Lots<'_>> = WITHIN
         .iter()
         .map(|&x| {
             b.cells
                 .iter()
-                .find(|c| c.bounce == 2.0 && (c.off + x).abs() < 1e-9)
+                .find(|c| (c.bounce - 2.0).abs() < 1e-9 && (c.off + x).abs() < 1e-9)
                 .and_then(|c| b.lots.get(&c.id))
                 .into_iter()
                 .flatten()

@@ -113,7 +113,7 @@ pub fn rows_of(b: &Book, mix: &[String]) -> Result<Vec<Row>> {
             if let Some(legs) = grid(offs, bounce, None) {
                 out.push(row(format!("{name}@{}", pct(bounce)), legs));
             }
-            if bounce != 2.0 || !offs.iter().any(|&o| o < 0.0) {
+            if (bounce - 2.0).abs() > 1e-9 || !offs.iter().any(|&o| o < 0.0) {
                 continue;
             }
             for x in TAKES {
@@ -130,7 +130,7 @@ pub fn rows_of(b: &Book, mix: &[String]) -> Result<Vec<Row>> {
         for w in SIZES {
             for (new_only, tail) in [(false, "beside"), (true, "newonly")] {
                 // at the extreme there is no blow live never fills
-                if new_only && off == 0.0 {
+                if new_only && off.abs() < 1e-9 {
                     continue;
                 }
                 let part = Leg {
