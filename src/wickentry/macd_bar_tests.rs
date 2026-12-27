@@ -35,6 +35,7 @@ fn tape(seed: u64, n: usize, gap: u64) -> (Vec<i64>, Vec<f64>) {
 
 fn exit_at(p: &[f64], kx: usize) -> Option<Exit> {
     Some(Exit {
+        standing: None,
         kx,
         kt: kx,
         xp: p.get(kx).copied().unwrap_or(f64::NAN),
@@ -356,6 +357,7 @@ fn hundred_ms_bars_signal_at_the_end_of_the_bar_of_an_independent_histogram() {
     };
     let none = (
         Exit {
+            standing: None,
             kx: 0,
             kt: 0,
             xp: f64::NAN,
