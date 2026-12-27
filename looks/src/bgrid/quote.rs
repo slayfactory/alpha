@@ -113,16 +113,31 @@ fn between(prints: &[(i64, f64)], after: i64, upto: i64) -> &[(i64, f64)] {
 #[derive(Clone, Copy)]
 struct Judged {
     print: bool,
-    /// `None` = no picture of the book at the arrival
+    /// the picture with the levels the prints went beyond cleared; `None` = no picture of the book at the arrival
     quote: Option<bool>,
+    /// the same, a later print whose taker hit the other side setting its best (a level that was there after the picture)
+    seen: Option<bool>,
+    /// the last print before the arrival hit the other side
+    hit: bool,
     age: i64,
 }
 
 impl Judged {
-    /// The exchange's answer: the quote, the print where no picture says.
-    fn refused(self) -> bool {
-        self.quote.unwrap_or(self.print)
+    /// The exchange's answer by the rule `w`: the print where no picture says.
+    fn refused(self, w: Rule2) -> bool {
+        match w {
+            Rule2::Quote => self.quote,
+            Rule2::Seen => self.seen,
+        }
+        .unwrap_or(self.print)
     }
+}
+
+/// Which correction of the picture decides.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Rule2 {
+    Quote,
+    Seen,
 }
 
 /// (bid, ask, age) at the moments asked, by (coin, ms).
@@ -159,6 +174,7 @@ fn pictures(books: &Path, asks: &BTreeMap<String, Vec<i64>>) -> Result<Pictures>
 }
 
 /// An order with its stored sends and, where it filled, its stored lot.
+#[derive(Clone)]
 struct Case {
     o: Order,
     sends: Vec<Send>,
@@ -167,6 +183,8 @@ struct Case {
     part: Option<Part>,
     /// the prints from a little before the first send to the lot's exit (or the order's end)
     prints: Vec<(i64, f64)>,
+    /// for each print: its taker hit the side our order would cross (our sell: a taker sold into the bids)
+    hit: Vec<bool>,
 }
 
 fn cases(
@@ -203,12 +221,14 @@ fn cases(
                 .map_or(o.t_gone, |p| p.t_out)
                 .max(o.t_gone)
                 .max(sends.last().map_or(0, |s| s.arrive));
-            let s = tape.slice(from, to + 1, from - 1_000);
+            let (s, _, bm) = tape.slice_usd_bm(from, to + 1, from - 1_000);
             let prints =
                 s.t.iter()
                     .zip(&s.pe8)
                     .map(|(&t, &pe8)| (t, f64_from_i64(pe8) / 1e8))
                     .collect();
+            // the buyer was the maker = a taker sold
+            let hit = bm.iter().map(|&m| m == (o.sd < 0)).collect();
             out.push(Case {
                 fine: fine(steps, &coin, o.t_blow, o.price),
                 o,
@@ -216,6 +236,7 @@ fn cases(
                 step,
                 part,
                 prints,
+                hit,
             });
         }
     }
@@ -229,12 +250,24 @@ fn judge(c: &Case, s: Send, price: f64, pics: &Pictures) -> Judged {
         .and_then(|k| c.prints.get(k))
         .is_some_and(|p| beyond(price, p.1, c.o.sd, c.step));
     let picture = pics.get(&(c.o.coin.clone(), s.arrive)).copied();
+    let judged = picture.map(|pic| {
+        let after = s.arrive - pic.2;
+        let since = between(&c.prints, after, s.arrive);
+        let quote = crosses(pic, since, c.o.sd, price, c.step);
+        let from = c.prints.partition_point(|p| p.0 <= after);
+        let shown = (from..last).rev().find(|&k| c.hit.get(k) == Some(&true));
+        let seen = shown.and_then(|k| {
+            let best = c.prints.get(k)?.1;
+            let rest = c.prints.get(k + 1..last)?;
+            Some(crosses((best, best, pic.2), rest, c.o.sd, price, c.step))
+        });
+        (quote, seen.unwrap_or(quote))
+    });
     Judged {
         print,
-        quote: picture.map(|pic| {
-            let since = between(&c.prints, s.arrive - pic.2, s.arrive);
-            crosses(pic, since, c.o.sd, price, c.step)
-        }),
+        quote: judged.map(|j| j.0),
+        seen: judged.map(|j| j.1),
+        hit: last.checked_sub(1).and_then(|k| c.hit.get(k)) == Some(&true),
         age: picture.map_or(0, |p| p.2),
     }
 }
@@ -255,6 +288,7 @@ struct Replay<'a> {
     off: f64,
     flight: i64,
     pics: &'a Pictures,
+    rule: Rule2,
 }
 
 impl Replay<'_> {
@@ -283,7 +317,7 @@ impl Replay<'_> {
                     if j.quote.is_none() {
                         asked.push((c.o.coin.clone(), arrive));
                     }
-                    if j.refused() {
+                    if j.refused(self.rule) {
                         (out, known) = (None, arrive + self.flight);
                     } else {
                         out = Some((arrive, price, true));
@@ -327,7 +361,7 @@ fn fate(c: &Case, judged: &[Judged], replay: &Replay<'_>, asked: &mut Vec<(Strin
     let Some(part) = &c.part else {
         return Fate::Same;
     };
-    let accepted = judged.iter().position(|j| !j.refused());
+    let accepted = judged.iter().position(|j| !j.refused(replay.rule));
     if accepted.is_some_and(|i| i + 1 == judged.len()) {
         return Fate::Same;
     }
@@ -367,6 +401,7 @@ fn judged_cell(
     pics: &Pictures,
     off: f64,
     flight: i64,
+    rule: Rule2,
     asked: &mut Vec<(String, i64)>,
 ) -> Cellq {
     let mut out = Cellq {
@@ -393,6 +428,7 @@ fn judged_cell(
             off,
             flight,
             pics,
+            rule,
         };
         match fate(c, &judged, &replay, asked) {
             Fate::Same => {}
@@ -500,6 +536,41 @@ fn pick(parts: &[Part], sd: i8, only_fine: bool) -> Vec<(Lot, bool)> {
         .collect()
 }
 
+/// The judged sends by the picture's age: how many the print refuses and passes, and what each correction says of them.
+fn age_table(rows: &[(&str, &Cellq)]) -> String {
+    let mut out = String::from(
+        "cell\tage_ms\tprint\tsends\tquote_refuses\tseen_refuses\tlast_print_hit_other_side\n",
+    );
+    for (name, cell) in rows {
+        for (label, lo, hi) in [
+            ("0-2", 0, 2),
+            ("3-5", 3, 5),
+            ("6-20", 6, 20),
+            ("21+", 21, i64::MAX),
+        ] {
+            for (print, said) in [(true, "refused"), (false, "passed")] {
+                let of: Vec<&Judged> = cell
+                    .judged
+                    .iter()
+                    .flatten()
+                    .filter(|j| j.quote.is_some() && j.print == print && j.age >= lo && j.age <= hi)
+                    .collect();
+                let n =
+                    |f: &dyn Fn(&Judged) -> bool| count(of.iter().filter(|j| f(j)).count()) / 4.0;
+                let _ = writeln!(
+                    out,
+                    "{name}\t{label}\t{said}\t{:.2}\t{:.2}\t{:.2}\t{:.2}",
+                    count(of.len()) / 4.0,
+                    n(&|j| j.quote == Some(true)),
+                    n(&|j| j.seen == Some(true)),
+                    n(&|j| j.hit),
+                );
+            }
+        }
+    }
+    out
+}
+
 /// Live and the near limit under the print's rule and the quote's, strict and behind the queue.
 fn money(a: &Args, b: &Book, rows: &[Rule<'_>]) -> String {
     let mut out = String::from(
@@ -583,7 +654,7 @@ fn near_table(live: &[Part], stored: &[Part], near: &Cellq) -> String {
 }
 
 /// Orders with no stored lot that an earlier send the quote passes would have filled: their exit is unknown.
-fn unvalued(cell: &Cellq) -> f64 {
+fn unvalued(cell: &Cellq, rule: Rule2) -> f64 {
     let n = cell
         .cases
         .iter()
@@ -592,7 +663,7 @@ fn unvalued(cell: &Cellq) -> f64 {
             c.part.is_none()
                 && judged
                     .iter()
-                    .position(|j| !j.refused())
+                    .position(|j| !j.refused(rule))
                     .filter(|&i| i + 1 < judged.len())
                     .and_then(|i| c.sends.get(i))
                     .is_some_and(|s| filled(c, s.price, s.arrive, c.o.t_gone).is_some())
@@ -631,25 +702,27 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
         return Ok(());
     };
     // the replayed arrivals join the asked moments until a pass asks for nothing new
-    let mut pics = pictures(books, &asks)?;
-    let mut missing = Vec::new();
     let flight = a.flight;
+    let mut pics = pictures(books, &asks)?;
     for _ in 0..4 {
-        missing.clear();
+        let mut missing = Vec::new();
         for (cases, cell) in [(&live_cases, a.order_cell), (&near_cases, near_id)] {
             for c in cases {
-                let replay = Replay {
-                    case: c,
-                    off: off(cell),
-                    flight,
-                    pics: &pics,
-                };
                 let judged: Vec<Judged> = c
                     .sends
                     .iter()
                     .map(|&s| judge(c, s, s.price, &pics))
                     .collect();
-                let _ = fate(c, &judged, &replay, &mut missing);
+                for rule in [Rule2::Quote, Rule2::Seen] {
+                    let replay = Replay {
+                        case: c,
+                        off: off(cell),
+                        flight,
+                        pics: &pics,
+                        rule,
+                    };
+                    let _ = fate(c, &judged, &replay, &mut missing);
+                }
             }
         }
         for (coin, t) in &missing {
@@ -662,16 +735,64 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
             break;
         }
     }
+    // the touch fills of live's queue rule, where the rule lets the order stand
+    let touched = touch::queued(a, books, &steps, &by_blow(near))?;
+    let mut live_queue = live.clone();
+    live_queue.extend(touched.iter().cloned());
+
+    let mut said = String::new();
     let mut asked = Vec::new();
-    let l = judged_cell(
-        live_cases,
-        live,
-        &pics,
-        off(a.order_cell),
-        flight,
-        &mut asked,
-    );
-    let n = judged_cell(near_cases, near, &pics, off(near_id), flight, &mut asked);
+    let mut live_cases = live_cases;
+    let mut near_cases = near_cases;
+    let mut worlds: Vec<(Rule2, Cellq, Cellq, Vec<Part>)> = Vec::new();
+    for (rule, name) in [(Rule2::Quote, "quote"), (Rule2::Seen, "seen")] {
+        let l = judged_cell(
+            live_cases,
+            live,
+            &pics,
+            off(a.order_cell),
+            flight,
+            rule,
+            &mut asked,
+        );
+        let n = judged_cell(
+            near_cases,
+            near,
+            &pics,
+            off(near_id),
+            flight,
+            rule,
+            &mut asked,
+        );
+        let stood: HashSet<Key> = l
+            .cases
+            .iter()
+            .zip(&l.judged)
+            .filter(|(_, j)| j.last().is_some_and(|j| !j.refused(rule)))
+            .map(|(c, _)| key(&c.o))
+            .collect();
+        let mut queue = l.lots.clone();
+        let kept: Vec<Part> = touched
+            .iter()
+            .filter(|p| stood.contains(&(p.grid, p.coin.clone(), p.sd, p.t_blow)))
+            .cloned()
+            .collect();
+        let _ = writeln!(
+            said,
+            "{name}: touch fills behind the queue a grid {:.2}, of them on a send the rule refuses {:.2}; unfilled orders an earlier send would have filled (no exit, left out) a grid: live {:.2}, near {:.2}",
+            count(touched.len()) / 4.0,
+            count(touched.len() - kept.len()) / 4.0,
+            unvalued(&l, rule),
+            unvalued(&n, rule)
+        );
+        queue.extend(kept);
+        // the same cases go to the next world
+        (live_cases, near_cases) = (l.cases.clone(), n.cases.clone());
+        worlds.push((rule, l, n, queue));
+    }
+    let [(_, l, n, q), (_, ls, ns, qs)] = worlds.as_slice() else {
+        anyhow::bail!("two worlds");
+    };
     asked.sort();
     asked.dedup();
     let mut text = String::from("coin\tms\n");
@@ -687,44 +808,14 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
         .filter(|j| j.quote.is_some())
         .map(|j| f64::from(u32::try_from(j.age).unwrap_or(u32::MAX)))
         .collect();
-    let mut said = format!(
-        "pictures {} sends judged, age ms: half {:.0}, 90 % {:.0}; moments without one {}\n",
+    let _ = writeln!(
+        said,
+        "sends judged by a picture {}, its age ms: half {:.0}, 90 % {:.0}; moments without one {}",
         ages.len(),
         median(ages.clone()),
         percentile(ages, 90),
         asked.len()
     );
-    let _ = writeln!(
-        said,
-        "unfilled orders an earlier send would have filled (no exit, left out) a grid: live {:.2}, near {:.2}",
-        unvalued(&l),
-        unvalued(&n)
-    );
-
-    // the touch fills of live's queue rule, where the quote lets the order stand
-    let t = touch::queued(a, books, &steps, &by_blow(near))?;
-    let stood: HashSet<Key> = l
-        .cases
-        .iter()
-        .zip(&l.judged)
-        .filter(|(_, j)| j.last().is_some_and(|j| !j.refused()))
-        .map(|(c, _)| key(&c.o))
-        .collect();
-    let mut live_queue = live.clone();
-    live_queue.extend(t.iter().cloned());
-    let mut live_quote_queue = l.lots.clone();
-    let kept: Vec<Part> = t
-        .iter()
-        .filter(|p| stood.contains(&(p.grid, p.coin.clone(), p.sd, p.t_blow)))
-        .cloned()
-        .collect();
-    let _ = writeln!(
-        said,
-        "touch fills behind the queue a grid: {:.2}, of them on a send the quote refuses {:.2}",
-        count(t.len()) / 4.0,
-        count(t.len() - kept.len()) / 4.0
-    );
-    live_quote_queue.extend(kept);
     let elsewhere = n
         .cases
         .iter()
@@ -741,12 +832,11 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
     );
     print!("{said}");
     save("said.txt", &said)?;
-    let sends_text = send_table(&[("live", &l), ("near", &n)], &pics);
-    print!("{sends_text}");
-    save("sends.tsv", &sends_text)?;
-    let near_text = near_table(live, near, &n);
-    print!("{near_text}");
-    save("near-quote.tsv", &near_text)?;
+    let both = [("live", l), ("near", n)];
+    save("sends.tsv", &send_table(&both, &pics))?;
+    save("age.tsv", &age_table(&both))?;
+    save("near-quote.tsv", &near_table(live, near, n))?;
+    save("near-seen.tsv", &near_table(live, near, ns))?;
     let money_text = money(
         a,
         &book,
@@ -754,8 +844,9 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
             ("print strict", live, near),
             ("print queue", &live_queue, near),
             ("quote strict", &l.lots, &n.lots),
-            ("quote queue", &live_quote_queue, &n.lots),
-            ("quote near only", live, &n.lots),
+            ("quote queue", q, &n.lots),
+            ("seen strict", &ls.lots, &ns.lots),
+            ("seen queue", qs, &ns.lots),
         ],
     );
     print!("{money_text}");
