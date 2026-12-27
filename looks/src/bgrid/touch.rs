@@ -28,6 +28,8 @@ struct Touch {
     fine: bool,
     /// the other side's takers at exactly the price: (ms, $)
     prints: Vec<(i64, f64)>,
+    /// the same before our arrival, its own ms included, up to `BACK` ms back
+    prior: Vec<(i64, f64)>,
     /// the first print at the price after the arrival
     first: i64,
     /// the first print a step beyond the price after the arrival (on a touched order: the strict rule missed it)
@@ -41,9 +43,22 @@ impl Touch {
         self.prints.iter().map(|p| p.1).sum()
     }
 
-    /// The print at which the takers have eaten the queue and our size: the queue rule's fill.
-    fn eaten(&self, size: f64) -> Option<i64> {
-        let need = self.queue?.0 + size;
+    /// The $ ahead of us at the arrival: the picture's, less what traded there since it.
+    fn ahead(&self) -> Option<f64> {
+        let (usd, _, age) = self.queue?;
+        let since = self.o.t_order - age;
+        let gone: f64 = self.prior.iter().filter(|p| p.0 > since).map(|p| p.1).sum();
+        Some((usd - gone).max(0.0))
+    }
+
+    /// The print at which the takers have eaten the queue and our size: the queue rule's fill. `planned` = the picture's $ as they are.
+    fn eaten(&self, size: f64, planned: bool) -> Option<i64> {
+        let ahead = if planned {
+            self.queue?.0
+        } else {
+            self.ahead()?
+        };
+        let need = ahead + size;
         let mut sum = 0.0;
         self.prints.iter().find_map(|&(t, usd)| {
             sum += usd;
@@ -87,6 +102,9 @@ pub(super) fn at_price(prints: &[(i64, f64, f64, bool)], sd: i8, price: f64, ste
     out
 }
 
+/// How far before the arrival the takers at the price are kept, ms.
+const BACK: i64 = 5_000;
+
 /// The orders the touch test reads.
 struct Read {
     orders: usize,
@@ -126,19 +144,24 @@ fn read(a: &Args, cell: u32, steps: &HashMap<(String, i64), f64>) -> Result<Read
                 continue;
             }
             // a print of the arrival's own ms is before the arrival
-            let (s, usd, bm) = tape.slice_usd_bm(o.t_order + 1, o.t_gone + 1, o.t_order - 1_000);
-            let prints: Vec<(i64, f64, f64, bool)> =
+            let (s, usd, bm) =
+                tape.slice_usd_bm(o.t_order - BACK, o.t_gone + 1, o.t_order - BACK - 1_000);
+            let mut prints: Vec<(i64, f64, f64, bool)> =
                 s.t.iter()
                     .zip(&s.pe8)
                     .zip(usd.iter().zip(&bm))
                     .map(|((&t, &pe8), (&usd, &bm))| (t, f64_from_i64(pe8) / 1e8, usd, bm))
                     .collect();
+            let after = prints.partition_point(|p| p.0 <= o.t_order);
+            let prior = at_price(&prints[..after], o.sd, o.price, step).takers;
+            prints.drain(..after);
             let r = at_price(&prints, o.sd, o.price, step);
             let first = r.first.unwrap_or(o.t_gone);
             let touch = Touch {
                 step,
                 fine,
                 prints: r.takers,
+                prior,
                 first,
                 pass: r.pass,
                 queue: None,
@@ -170,8 +193,8 @@ fn age(ms: i64) -> usize {
 fn survived(sure: &[Touch]) -> [Vec<f64>; 3] {
     let mut out: [Vec<f64>; 3] = Default::default();
     for t in sure {
-        if let (Some(q), Some(pass)) = (t.queue.filter(|q| q.0 > 0.0), t.pass) {
-            out[age(pass - t.o.t_order)].push((t.traded() / q.0).min(1.0));
+        if let (Some(q), Some(pass)) = (t.ahead().filter(|&q| q > 0.0), t.pass) {
+            out[age(pass - t.o.t_order)].push((t.traded() / q).min(1.0));
         }
     }
     out
@@ -179,7 +202,7 @@ fn survived(sure: &[Touch]) -> [Vec<f64>; 3] {
 
 /// The share of the sure fills' queues that, scaled to this order's queue, its takers would have eaten: `None` = no book picture.
 fn chance(t: &Touch, shares: &[Vec<f64>; 3], size: f64) -> Option<f64> {
-    let q = t.queue?.0;
+    let q = t.ahead()?;
     let traded = t.traded();
     if q <= 0.0 {
         return Some(if traded > size { 1.0 } else { 0.0 });
@@ -200,7 +223,7 @@ fn sure_table(sure: &[Touch]) -> String {
         let judged: Vec<&&Touch> = t.iter().filter(|t| t.queue.is_some()).collect();
         let of_queue = judged
             .iter()
-            .filter_map(|t| t.queue.filter(|q| q.0 > 0.0).map(|q| t.traded() / q.0))
+            .filter_map(|t| t.ahead().filter(|&q| q > 0.0).map(|q| t.traded() / q))
             .collect();
         let _ = writeln!(
             out,
@@ -211,9 +234,12 @@ fn sure_table(sure: &[Touch]) -> String {
                 .iter()
                 .filter(|t| t.queue.is_some_and(|q| q.0 <= 0.0))
                 .count(),
-            judged.iter().filter(|t| t.eaten(SIZE).is_some()).count(),
+            judged
+                .iter()
+                .filter(|t| t.eaten(SIZE, false).is_some())
+                .count(),
             median(judged.iter().map(|t| t.traded()).collect()),
-            median(judged.iter().filter_map(|t| t.queue.map(|q| q.0)).collect()),
+            median(judged.iter().filter_map(|t| t.ahead()).collect()),
             median(of_queue),
         );
     }
@@ -298,7 +324,7 @@ fn counts(
     size: &dyn Fn(&Touch) -> f64,
 ) -> String {
     let mut out = format!(
-        "# orders {orders}\nset\tside\ttouched\tpassed\tjudged\tempty_level\tother_side\teaten\tmodel_eaten\tmedian_traded\tmedian_queue\tmedian_age_ms\n"
+        "# orders {orders}\nset\tside\ttouched\tpassed\tjudged\tempty_level\tother_side\teaten\teaten_as_planned\tmodel_eaten\tmedian_traded\tmedian_queue\tmedian_age_ms\n"
     );
     for (set, only_fine) in [("fine", true), ("every", false)] {
         for (sd, side) in SIDES {
@@ -309,7 +335,7 @@ fn counts(
             let judged: Vec<&&Touch> = t.iter().filter(|t| t.queue.is_some()).collect();
             let _ = writeln!(
                 out,
-                "{set}\t{side}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.0}\t{:.0}\t{:.0}",
+                "{set}\t{side}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.0}\t{:.0}\t{:.0}",
                 count(t.len()) / 4.0,
                 count(t.iter().filter(|t| t.pass.is_some()).count()) / 4.0,
                 count(judged.len()) / 4.0,
@@ -325,10 +351,11 @@ fn counts(
                         .filter(|t| t.queue.is_some_and(|q| q.1 > 0.0))
                         .count()
                 ) / 4.0,
-                count(judged.iter().filter(|t| t.eaten(size(t)).is_some()).count()) / 4.0,
+                count(judged.iter().filter(|t| t.eaten(size(t), false).is_some()).count()) / 4.0,
+                count(judged.iter().filter(|t| t.eaten(size(t), true).is_some()).count()) / 4.0,
                 judged.iter().filter_map(|t| chance(t, shares, size(t))).sum::<f64>() / 4.0,
                 median(t.iter().map(|t| t.traded()).collect()),
-                median(judged.iter().filter_map(|t| t.queue.map(|q| q.0)).collect()),
+                median(judged.iter().filter_map(|t| t.ahead()).collect()),
                 median(
                     judged
                         .iter()
@@ -408,6 +435,7 @@ fn three(
     let near_parts = b.lots.get(&near_id).context("the near limit's lots")?;
     let near = by_blow(near_parts);
     let mut queued = live.clone();
+    let mut planned = live.clone();
     let mut every = live.clone();
     let mut model = live.clone();
     let (mut judged_no, mut no_lot, mut late) = (0, 0, 0);
@@ -430,8 +458,13 @@ fn three(
         }
         if t.queue.is_none() {
             judged_no += 1;
-        } else if let Some(p) = t.eaten(n.size).and_then(|at| fill(t, &near, at)) {
-            queued.push(p);
+        } else {
+            if let Some(p) = t.eaten(n.size, false).and_then(|at| fill(t, &near, at)) {
+                queued.push(p);
+            }
+            if let Some(p) = t.eaten(n.size, true).and_then(|at| fill(t, &near, at)) {
+                planned.push(p);
+            }
         }
     }
     let mut out = format!(
@@ -444,6 +477,7 @@ fn three(
             let n: Dealt = deal(&pick(near_parts, sd, only_fine));
             for (name, parts) in [
                 ("live strict", live),
+                ("live queue as planned", &planned),
                 ("live queue", &queued),
                 ("live model", &model),
                 ("live every touch", &every),
