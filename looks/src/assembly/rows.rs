@@ -208,12 +208,15 @@ fn risk_list() -> Vec<Row> {
     rows.into_iter().chain(with).collect()
 }
 
+/// A take's price, its share of the lot and the prints that may fill it.
+type Part = (f64, f64, Vec<(i64, f64)>);
+
 /// One lot as a row takes it.
 struct Prep {
     lot: Lot,
     size: f64,
     /// the take's price, its share of the lot and the prints that may fill it
-    take: Option<(f64, f64, Vec<(i64, f64)>)>,
+    take: Option<Part>,
 }
 
 fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
