@@ -42,19 +42,30 @@ Owner: «погоди. в этой страте же тоже фильтр по 
 
 # What came out (27.12)
 
-**Not refuted on February - July, refuted on October - December by the rule above; the step is not shown to be the cause on either range.**
+**Best working variant: K, a coin the exchange made coarser keeps its old step.** February - July 2 563 $ at a fall of 71 against live's 2 141 at 68; October - December 1 074 at 47 against 954 at 52. At an equal fall K is above live on both ranges, by 326 $ and by 217 $ (the critic's count; the rounded row «live made larger to K's fall» below gives 324 and 218). Why it pays: the exchange coarsens a coin that has just run up, and that coin goes on being pushed; the unit changed, the coin did not.
+
+- October - December's +120 $ is two things: +60 $ from a stale step corrected (live took 9 lots by a step that no longer stood) and +59 $ [-82 .. 193] from the memory, on two coins.
+- With the February - July coarsenings carried over, K is 1 108 $ at a fall of 43 there (+153 $ to live).
+- The honest row against live is «all known the evening before»: +379 $ and +105 $.
+- The coin list is not changed; this is a measurement.
+
+By the rule above the thesis is not refuted on February - July and refuted on October - December, by R a lot; February - July had been partly seen before the rule was written. The step is not shown to be the cause on either range.
 
 | | February - July | October - December |
 |---|---|---|
 | K less live as stored, $ [95 % by 3-day blocks] [by coins] | **+422** [167 .. 722] [144 .. 779] | **+120** [26 .. 243] [-0 .. 339] |
-| K less live with the step in force, $ | +444 [183 .. 744] [165 .. 801] | +59 [-92 .. 214] [-63 .. 229] |
+| the same, all known the evening before (days before the lot's only), $ | +379 [98 .. 708] [95 .. 738] | +105 [10 .. 213] [-30 .. 339] |
+| K less live with the step in force, $ | +444 [183 .. 744] [165 .. 801] | +59 [-92 .. 214] [-63 .. 229]; the other +60 of the +120 is yesterday's step corrected, 9 lots |
 | K less its top coin, less live in force, $ | +323 [123 .. 556] (top: ARIAUSDT +121) | +16 [-31 .. 62] (top: AGTUSDT +71) |
-| R a lot: what K adds / live's lots | 0.466 / 0.380, +0.085 [-0.096 .. 0.270] | 0.233 / 0.509, **-0.276 [-0.450 .. -0.061]** |
+| K less its top two / three / four coins, less live as stored, $ | +237 [78 .. 426] / +180 [36 .. 357] / +137 [21 .. 279] | without both its coins 0 |
+| R a lot: what K adds / live's lots | 0.466 / 0.380, +0.085 [-0.096 .. 0.270] | 0.233 / 0.509, **-0.276 [-0.450 .. -0.061]**; the 0.233 is AGTUSDT for 64.5 of 74.5 lots, and the clause asks «as good as the list», not «pays» |
 | live made larger to K's fall: as stored / in force, against K, $ | 2 239 / 2 216 against 2 563 | 856 / 1 122 against 1 074 |
 | coins K adds lots of | 17 (15 in plus) | 2 (both in plus) |
 | R a lot: left out after the coarsening / fine lots of coins that never crossed | 0.378 / 0.458, -0.080 [-0.225 .. 0.114] | 0.233 / 0.551, -0.318 [-0.523 .. -0.077] |
 
-On October - December K adds money and pays less per lot than live; against the step-in-force live at K's fall it is short by 49 $. That range has two coins to judge by (AGTUSDT and QUSDT), so its bands are thin.
+K as written judges by the step in force at the blow: a robot must read the exchange's step at the send. The evening-before row needs only a memory of the days past.
+
+On October - December K adds money and pays less per lot than live; against the step-in-force live at K's fall it is short by 49 $. That 49 rests on 4.5 $ of fall, less than one stop, and with the coarsenings of February - July remembered K is 92 $ over. That range has two coins to judge by (AGTUSDT and QUSDT), so its bands are thin.
 
 ## Gate
 
@@ -99,6 +110,8 @@ By month of the exit, $ / trades:
 | every contract | all | 298 / 284 | 411 / 345 | 1 371 / 1 010 | 923 / 338 | 1 151 / 569 | 851 / 506 | 21 / 2 |
 | every contract | long | 148 / 123 | 265 / 158 | 733 / 586 | 624 / 201 | 715 / 329 | 393 / 296 | - |
 | every contract | short | 150 / 161 | 146 / 187 | 639 / 424 | 298 / 137 | 436 / 240 | 458 / 209 | 21 / 2 |
+
+April is 49 % of the gain (+206 $); without April's memory K is still +216 $ [81 .. 385] above live.
 
 ## The books, October - December (fine by each rule, one 500 $ a grid, BABYUSDT lot out)
 
@@ -149,6 +162,8 @@ By month of the exit, $ / trades:
 | took a coin out of the list / brought one in | 23 / 1 | 3 / 0 |
 | moment, UTC hour of the change | 06: 89, 07: 77, 03: 17 | 06: 49, 07: 5 |
 | share of prints off the coarser step, jump at the moment: least / middle | 0.74 / 0.87 | 0.67 / 0.85 |
+
+«Brought one in: 1» counts the moment of a change only. By lots, 247.8 of February - July (29 coins, R 0.35, 430 $) and 32 of October - December (4 coins, R 0.56, 90 $) are in the list because the step had become finer; they crossed later by price.
 
 - Every change has its moment in `step-change/<range>/changes.tsv`.
 - False, named: **GUAUSDT 17.12** 09:00 UTC, 0.00001 -> 0.0000001, settlement prints on the coin's last day.
@@ -219,9 +234,13 @@ R = $ / 5 a lot, every contract, no deposit; "fine side" = the step in force jud
 
 On both ranges the step list picks the coins that had just traded more and swung wider: 89 against 15 M$ a day and a range of 41 against 22 % on February - July, 141 against 8 M$ and 42 against 21 % on October - December; the stick itself is the same size.
 
+The step is not a stand-in for those three: R a lot does not grow with range, turnover or the 30-day run-up on either range, and at the same range and turnover the list is +0.02 [-0.16 .. 0.18] (February - July) and +0.40 [0.15 .. 0.76] (October - December) over coarse coins.
+
 ## The coins the exchange took out of the list, and when they came back
 
 "Back" = the first day whose last price makes the step in force fine again; a coin may leave again. Lots and $ are every contract, no deposit: before = taken up to the change, out = left out from the change to the day back (or to the range's end).
+
+«Out» below is not what K adds: it stops at the first return by price, K goes on. GUAUSDT 5 lots out against 41.5 that K adds, VELVETUSDT 2 / 14, SIRENUSDT 0 / 20, LABUSDT 0 / 6; the other way DEXEUSDT 24.5 / 5.5, ESPORTSUSDT 47.8 / 28. The 23 exits of February - July are 22 coins (GWEIUSDT twice).
 
 **February - July: 23 left, 8 came back**
 
@@ -263,4 +282,24 @@ On both ranges the step list picks the coins that had just traded more and swung
 
 - `alpha-look step-change` (`looks/src/stepchange/`, tests for the moment of a change, K and the false ones), build `alpha-look.22f04797` on srv, `/data/tk1125/step-change/run.sh`, tables `step-change/<range>/`. Wall 11 s (October - December) and 25 s (February - July), 2 threads; no engine run.
 - 19 - 25 December not added: the stored week holds no day-step list and no walk of its lots, so it would need a run.
-- K knows only changes inside its range: August and September are not read, a coin coarsened there is judged by the step it has in October.
+- K as computed knows only changes inside its range. Counted: nine coins coarsened in February - July still had the coarse step on 1 October; remembered, they add 23 lots at R 0.44, 51 $ (IRYSUSDT 16 lots), and K is 1 108 $ / fall 43: +153 [32 .. 311] [-14 .. 404] to live as stored, +93 [-3 .. 204] to the step in force, 92 $ over it at an equal fall; without IRYSUSDT +75 [-34 .. 194]. August and September are not read.
+
+## How long the memory lasts
+
+Lots of the memory alone, by days since the coarsening (the critic's count):
+
+| days since the coarsening | February - July: lots, R, $ | October - December |
+|---|---|---|
+| 0 - 1 | 3, 0.85, 13 | 4, -0.89, -18 |
+| 1 - 7 | 45, 0.35, 78 | 13, 0.11, 7 |
+| 7 - 30 | 57, 0.66, 188 | 31.5, 0.55, 86 |
+| 30 - 60 | 65.5, 0.34, 112 | 26, 0.09, 11 |
+| 60 - 90 | 23, 0.63, 72 | - |
+| over 90 | 2, -1.48, -15 | carried from February - July: 23, 0.44, 51 |
+
+| the memory ends after | 7 days | 30 | 60 | 90 | never |
+|---|---|---|---|---|---|
+| February - July, less live, $ | +56 | +236 | +365 | +437 | +422 |
+| October - December, less live, $ | +22 | +108 | +120 | +120 | +120 |
+
+No decay up to 90 days; «without an end» rests on 25 lots. An end at the first return by price would cost: 78.5 of the 195.8 memory lots of February - July (R 0.48, 187 $) come after such a return, and stopping there leaves +248 [35 .. 556] of +422.
