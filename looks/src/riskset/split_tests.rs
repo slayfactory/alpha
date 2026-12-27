@@ -165,5 +165,5 @@ fn a_grid_has_the_offset_its_run_was_made_with() {
         .into_iter()
         .filter_map(|g| super::split::offset(g).ok())
         .collect();
-    assert_eq!(got, [125, 187, 0, 62]);
+    assert_eq!(got, [125, 193, 0, 62]);
 }

@@ -24,3 +24,17 @@ No other rows. The limit is the existing take: sent at the news of the fill, fil
 **Reading.** A surface, not a winner. A row chosen on one stretch is read on the other, both ways, with paired 3-day bands against no first part and against half at 2.5 % of the same base; the number of rows looked at is said. «Better» = fall and minuses no worse than half at 2.5 %'s and $ above it, on the same base, on both stretches; else what each place buys and what it costs.
 
 **After the surface.** For the best place of each kind (per cent, share of the stick, R, zero) only: flights of 6 and 8 ms, and the exit walked through the vendor's book.
+
+## Added 27.12, after the first read of the 87 rows, before the numbers of these
+
+Owner: «напоминаю что мы ищем взлом а не опровержение предыдущей версии» · «я думаю что можно попробовать развести лонг и шорт».
+
+- Long alone and short alone are read each with a 500 $ deposit of its own; «all» is the two in one deposit.
+- Six rows one step beyond the edges where the surface was best (the first part; stop stays; rest at W):
+  - 3R, all the lot: past 2R, where short took the most $.
+  - 3R, a half: the same place with a rest.
+  - 1.5 %, all the lot: nearer than 2 %, where short had the most $ per $ of fall.
+  - 1.5 %, a half: the same place with a rest.
+  - The stick's whole largest 1 s move, all the lot: past a half of it.
+  - The stick's whole largest 1 s move, a half: the same place with a rest.
+- Mixed rows (longs by one plan, shorts by another, one deposit): long 1.5R 1/2 or 2/3 with short 2.5 % 2/3, 2R all, stick/3 2/3, 3R all, 1.5 % 1/2. The pick is a candidate on seen days; every row and mix read is counted.

@@ -121,6 +121,21 @@ pub(super) fn plans() -> Vec<Plan> {
             });
         }
     }
+    // one step beyond the edge of the surface (said after the first read, before these rows' numbers)
+    for (place, at) in [
+        ("3R", Place::R(6)),
+        ("1.5%", Place::Pct(150)),
+        ("stick/1", Place::Stick(1)),
+    ] {
+        for (share, x) in [("1/2", 0.5), ("all", 1.0)] {
+            out.push(Plan {
+                name: format!("{place} {share} stays"),
+                parts: vec![(x, at)],
+                rest: Place::W,
+                moves: false,
+            });
+        }
+    }
     out
 }
 
