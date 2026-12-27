@@ -8,7 +8,7 @@
 # December 25. W/<range> = the pass's directory (in/, sn/, store, walk.tsv). Outputs in W/site (tmpfs; the sets are moved to the page).
 set -euo pipefail
 export LC_ALL=C
-W=${W:-/tmp/tk1125-site}; RS=${RS:-fj augsep oct}; O=$W/site; PAGE=/data/pages/ml
+W=${W:-/tmp/tk1125-site}; RS=${RS:-fj augsep oct}; O=$W/site; PAGE=${PAGE:-/data/pages/ml}
 Q=$W/bin/alpha-wickentry; LOOK=$W/bin/alpha-look; TICKS=/data/p42-tk599/tick-store; CODE=$W/src/tools/p42/tk1125
 N=/data/tk1125/newdays; END=2026-12-25
 mkdir -p $O
