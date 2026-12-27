@@ -75,3 +75,17 @@ fn a_taken_half_frees_its_dollars_at_the_take() {
     // the half is out at 1 100 ms: 200 $ stand, the lot of 250 $ fits, the lot before the take still does not
     assert_eq!(held(true), ["A", "C"]);
 }
+
+#[test]
+fn the_size_is_the_share_of_the_side_s_border_behind_and_whole_without_a_book() {
+    let behind = |sd: i8, usd: Option<f64>| {
+        let mut l = lot("A", 0, 100.0);
+        (l.sd, l.behind) = (sd, usd);
+        money::scale(&l)
+    };
+    // the two borders: long 35 425 $, short 50 067 $
+    assert!((behind(1, Some(35_425.0 / 2.0)) - 0.5).abs() < 1e-12);
+    assert!((behind(-1, Some(50_067.0 / 2.0)) - 0.5).abs() < 1e-12);
+    assert!((behind(1, Some(1e9)) - 1.0).abs() < 1e-12);
+    assert!((behind(-1, None) - 1.0).abs() < 1e-12);
+}

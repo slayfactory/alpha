@@ -240,7 +240,7 @@ struct Stat {
 }
 
 /// The calendar month of a study day.
-fn month(t: i64) -> String {
+pub(super) fn month(t: i64) -> String {
     NaiveDate::default()
         .checked_add_days(Days::new(u64::try_from(study_day(t)).unwrap_or(0)))
         .map_or_else(String::new, |d| d.format("%Y-%m").to_string())
@@ -436,8 +436,15 @@ fn arrival_dead(life: &[Lot]) -> Vec<Lot> {
     dead
 }
 
+/// One of the lots to leave out: its coin, filled within a minute of the ms named.
+pub(super) fn is_dropped(dropped: &[(String, i64)], l: &Lot) -> bool {
+    dropped
+        .iter()
+        .any(|(coin, t)| *coin == l.coin && (l.t_in - t).abs() < 60_000)
+}
+
 /// `COIN:ms` of the lots to leave out.
-fn drops(said: &[String]) -> Result<Vec<(String, i64)>> {
+pub(super) fn drops(said: &[String]) -> Result<Vec<(String, i64)>> {
     said.iter()
         .map(|s| {
             let (coin, ms) = s.split_once(':').context("--drop COIN:ms")?;
@@ -470,13 +477,7 @@ pub fn read(a: &Args) -> Result<String> {
     );
     let mut books_of = |of_life: bool| -> Result<(Vec<Lot>, Vec<f64>)> {
         let kept = |v: Vec<Lot>| -> Vec<Lot> {
-            v.into_iter()
-                .filter(|l| {
-                    !dropped
-                        .iter()
-                        .any(|(coin, t)| *coin == l.coin && (l.t_in - t).abs() < 60_000)
-                })
-                .collect()
+            v.into_iter().filter(|l| !is_dropped(&dropped, l)).collect()
         };
         let all = lots_of(a, &steps, of_life, first, last, pool.as_ref())?;
         let had = all.len();

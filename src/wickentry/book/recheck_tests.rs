@@ -157,3 +157,67 @@ fn the_fresh_set_looks_back_only() {
     assert_eq!(coins(true), ["B", "C"]);
     assert_eq!(coins(false), ["C"]);
 }
+
+/// The charge of an exit without a book comes from the pool's walked lots, not from the run's own: cell 1504's gap is 10 bps, the
+/// run's own walked lot (cell 3404) lost 1 000 bps by the book against the model.
+#[test]
+fn an_exit_without_a_book_is_charged_from_the_pool_and_not_from_the_runs_own_lots() {
+    let dir = tempfile::tempdir().unwrap();
+    let say = |name: &str, head: &str, rows: &[&str]| {
+        let text: String = std::iter::once(head)
+            .chain(rows.iter().copied())
+            .map(|r| r.replace(' ', "\t") + "\n")
+            .collect();
+        std::fs::write(dir.path().join(name), text).unwrap();
+    };
+    // AAA of cell 1504 walked (gap 10); AAA and BBB of 3404, the first walked (gap 1 000), the second without a book
+    say(
+        "walk.tsv",
+        "cell phase job coin sd t_in_ms p_in t_out_ms notional_usd status pos real_px real_net_bps net_bps own_px after_px",
+        &[
+            "1504 0 j AAA 1 86400500 1.0 86401000 100 walked 1 1.0 90 100 - -",
+            "3404 0 j AAA 1 86400500 1.0 86401000 100 walked 1 1.0 -900 100 - -",
+            "3404 0 j BBB 1 86400600 1.0 86401000 100 no_book 1 - - 100 - -",
+        ],
+    );
+    say(
+        "blow-orders.tsv",
+        "cell phase job coin sd t_gone_ms gone t_blow_ms t_order_ms blow_pct ref_price extreme",
+        &[
+            "1504 0 j AAA 1 86400500 filled 86400400 86400450 5 1.0 0.95",
+            "3404 0 j AAA 1 86400500 filled 86400400 86400450 5 1.0 0.95",
+            "3404 0 j BBB 1 86400600 filled 86400400 86400450 5 1.0 0.95",
+        ],
+    );
+    say(
+        "rr-lots.tsv",
+        "cell phase job coin sd t_in_ms mfe_r mae_r pos",
+        &[
+            "1504 0 j AAA 1 86400500 1 1 1",
+            "3404 0 j AAA 1 86400500 1 1 1",
+            "3404 0 j BBB 1 86400600 1 1 1",
+        ],
+    );
+    say("cells.tsv", "cell name", &["1504 a", "3404 b"]);
+    say(
+        "days.tsv",
+        "sym day usd step_e8",
+        &["AAA 0 1000000 1", "BBB 0 1000000 1"],
+    );
+    let runs = [dir.path().to_path_buf()];
+    let (walk, days) = (dir.path().join("walk.tsv"), dir.path().join("days.tsv"));
+    let pool = Pool {
+        runs: runs.to_vec(),
+        walk: walk.clone(),
+        cell: 1504,
+    };
+    let bbb = |pool: Option<&Pool>| {
+        load_charged(&runs, &walk, &days, pool)
+            .unwrap()
+            .into_iter()
+            .find(|l| l.cell == 3404 && l.coin == "BBB")
+            .unwrap()
+    };
+    assert!((bbb(Some(&pool)).own_bps - 90.0).abs() < 1e-9);
+    assert!((bbb(None).own_bps - 100.0).abs() < 1e-9);
+}

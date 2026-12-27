@@ -1,0 +1,210 @@
+== Feb-Jul
+-- on no part: both 2141/68 | long 933/80 | short 1192/57   (gain $, fall; share of dying / colour lots it fills)
+sign turn 100ms sec, +0 %      |  +244   +7 |  +165  -22 |   +83   -2 |   6%  39% | level median 2.5 %
+sign turn 100ms sec, +1.5 %    |  +291   +7 |  +168  -24 |  +128   -1 |   4%  32% | level median 3.0 %
+sign turn 100ms sec, +2 %      |  +292   +4 |  +167  -28 |  +131   -0 |   4%  27% | level median 3.4 %
+sign turn 50ms sec, +0 %       |  +223   +7 |  +152  -25 |   +82   -2 |   8%  48% | level median 2.4 %
+sign turn 50ms sec, +1.5 %     |  +296   +6 |  +169  -26 |  +140   -2 |   5%  39% | level median 2.9 %
+sign turn 50ms sec, +2 %       |  +303   +4 |  +165  -30 |  +150   -0 |   4%  32% | level median 3.3 %
+sign turn 25ms sec, +0 %       |  +144   +7 |  +144  -22 |   +14   -5 |   9%  56% | level median 2.2 %
+sign turn 25ms sec, +1.5 %     |  +315   +3 |  +174  -29 |  +156   -5 |   6%  44% | level median 2.9 %
+sign turn 25ms sec, +2 %       |  +323   +1 |  +169  -30 |  +169   -3 |   5%  36% | level median 3.3 %
+sign turn 100ms bars, +0 %     |  +181   +3 |  +197  -25 |    -7   +2 |   7%  64% | level median 2.5 %
+sign turn 100ms bars, +1.5 %   |  +219   +5 |  +200  -25 |   +30   -3 |   5%  56% | level median 2.9 %
+sign turn 100ms bars, +2 %     |  +271   +2 |  +237  -28 |   +45   -1 |   4%  51% | level median 3.2 %
+sign zero 25ms bars, +0 %      |   +81   +3 |  +137  -32 |   -39   -7 |  16%  78% | level median 1.9 %
+sign zero 25ms bars, +1.5 %    |  +252   -1 |  +167  -32 |  +112  -12 |   8%  65% | level median 2.6 %
+sign zero 25ms bars, +2 %      |  +224   +2 |  +181  -31 |   +70  -10 |   5%  57% | level median 2.9 %
+sign turn 80 prints, +0 %      |  +196   +2 |  +121  -28 |   +94   -8 |  14%  60% | level median 2.1 %
+sign turn 80 prints, +1.5 %    |  +308   -2 |  +162  -32 |  +168  -11 |   9%  54% | level median 2.5 %
+sign turn 80 prints, +2 %      |  +367   +2 |  +223  -34 |  +165  -11 |   7%  49% | level median 2.9 %
+age 0, best >= 1.5 %           |   +29   +3 |   -25  -17 |   +83   -4 |   6%  32% | level median 2.4 %
+age 8, best >= 1.5 %           |    -5  +10 |   +12  -32 |   +12   -3 |   9%  42% | level median 2.3 %
+age 32, best >= 1.5 %          |   -24  +13 |   +13  -30 |   -10   -3 |   8%  44% | level median 2.3 %
+age 125, best >= 1.5 %         |   +94   +7 |   +29  -29 |   +91   -7 |   8%  46% | level median 2.4 %
+age 250, best >= 1.5 %         |  +227   -6 |   +59  -30 |  +195  -17 |   8%  49% | level median 2.5 %
+age 500, best >= 1.5 %         |  +282  +10 |  +135  -31 |  +165  -10 |   8%  52% | level median 2.6 %
+age 1000, best >= 1.5 %        |  +253   +2 |  +161  -33 |  +110  -12 |   8%  54% | level median 2.7 %
+age 2000, best >= 1.5 %        |  +291   -1 |  +208  -26 |  +104   -3 |   5%  55% | level median 3.0 %
+age 4000, best >= 1.5 %        |  +206   +2 |  +175  -29 |   +39   -1 |   2%  49% | level median 3.2 %
+age 8000, best >= 1.5 %        |  +101   +2 |   +96   +2 |    +2   -0 |   0%  25% | level median 3.3 %
+age 16000, best >= 1.5 %       |    -0   +0 |    +3   +0 |    -3   +0 |   0%   1% | level median 3.7 %
+age 0, best >= 2 %             |   +77   -2 |    +4  -27 |   +95  -11 |   4%  22% | level median 2.8 %
+age 8, best >= 2 %             |   +81  +10 |   +73  -32 |   +37   -3 |   5%  30% | level median 2.7 %
+age 32, best >= 2 %            |   +47  +13 |   +56  -30 |   +17   -3 |   5%  32% | level median 2.7 %
+age 125, best >= 2 %           |  +159   +7 |   +87  -29 |   +98   -7 |   5%  36% | level median 2.8 %
+age 250, best >= 2 %           |  +247   +3 |   +92  -30 |  +188  -10 |   6%  37% | level median 2.9 %
+age 500, best >= 2 %           |  +227   +3 |  +122  -31 |  +129  -11 |   5%  40% | level median 2.9 %
+age 1000, best >= 2 %          |  +216   -1 |  +162  -31 |   +73  -12 |   5%  43% | level median 3.1 %
+age 2000, best >= 2 %          |  +290   -1 |  +192  -31 |  +119   -0 |   4%  45% | level median 3.3 %
+age 4000, best >= 2 %          |  +200   +2 |  +162  -29 |   +46   -0 |   1%  42% | level median 3.4 %
+age 8000, best >= 2 %          |  +104   -0 |  +101   +2 |    -0   -0 |   0%  23% | level median 3.6 %
+age 16000, best >= 2 %         |    -0   +0 |    +3   +0 |    -3   +0 |   0%   1% | level median 3.7 %
+touch +0.5 %                   |  -147   +6 |   +20  -34 |  -149   -4 |  31%  87% | level median 1.3 %
+touch +1 %                     |   -41   -3 |   +55  -31 |   -77  -11 |  26%  84% | level median 1.5 %
+touch +1.5 %                   |  +102   +7 |  +116  -32 |    +8  -11 |  20%  80% | level median 1.8 %
+touch +2 %                     |  +155  +12 |   +91  -27 |   +88   -5 |  15%  73% | level median 2.1 %
+fixed 2.5% all stays           |   +49   -9 |   +35  -25 |   +30  -12 |  20%  75% | level median 2.5 %
+fixed 3% all stays             |  +175   -6 |   +53  -34 |  +126   -8 |  13%  64% | level median 3.0 %
+fixed 1.5R all stays           |  +193   -7 |   +91  -25 |  +104   -4 |  22%  75% | level median 2.2 %
+fixed 2R all stays             |  +259   -9 |  +108  -28 |  +160  -12 |  12%  59% | level median 2.9 %
+fixed 3R all stays             |  +133   +1 |   +69  -21 |   +66   -4 |   4%  25% | level median 4.4 %
+fixed stick/2 all stays        |  +263   -9 |  +107  -27 |  +163  -12 |  12%  61% | level median 2.9 %
+fixed stick/1 all stays        |   +25   -0 |   +52  -27 |   -25   +0 |   2%  10% | level median 5.9 %
+-- on limit part: both 2300/50 | long 999/41 | short 1306/45   (gain $, fall; share of dying / colour lots it fills)
+sign turn 100ms sec, +0 %      |  +124   +2 |   +90   +1 |   +27   +0 |   6%  39% | level median 2.5 %
+sign turn 100ms sec, +1.5 %    |  +150   +0 |   +92   +0 |   +52   -0 |   4%  32% | level median 3.0 %
+sign turn 100ms sec, +2 %      |  +143   +0 |   +86   -0 |   +51   -0 |   4%  27% | level median 3.4 %
+sign turn 50ms sec, +0 %       |   +96   +5 |   +79   +0 |    +9   +0 |   8%  48% | level median 2.4 %
+sign turn 50ms sec, +1.5 %     |  +147   +0 |   +93   -1 |   +48   +0 |   5%  39% | level median 2.9 %
+sign turn 50ms sec, +2 %       |  +150   +0 |   +86   -0 |   +58   -0 |   4%  32% | level median 3.3 %
+sign turn 25ms sec, +0 %       |   +35   +7 |   +68   +4 |   -40   -0 |   9%  56% | level median 2.2 %
+sign turn 25ms sec, +1.5 %     |  +147   +1 |   +96   -1 |   +47   +0 |   6%  44% | level median 2.9 %
+sign turn 25ms sec, +2 %       |  +150   -0 |   +88   -0 |   +59   -0 |   5%  36% | level median 3.3 %
+sign turn 100ms bars, +0 %     |   +70   +3 |  +103   +1 |   -37   -0 |   7%  64% | level median 2.5 %
+sign turn 100ms bars, +1.5 %   |   +89   +5 |  +104   +2 |   -15   -0 |   5%  56% | level median 2.9 %
+sign turn 100ms bars, +2 %     |  +120   +2 |  +123   +2 |    -2   +0 |   4%  51% | level median 3.2 %
+sign zero 25ms bars, +0 %      |   -26   +7 |   +65   -2 |   -96   +7 |  16%  78% | level median 1.9 %
+sign zero 25ms bars, +1.5 %    |  +125   +3 |   +87   -0 |   +38   +3 |   8%  65% | level median 2.6 %
+sign zero 25ms bars, +2 %      |  +104   +2 |   +95   -0 |    +8   -0 |   5%  57% | level median 2.9 %
+sign turn 80 prints, +0 %      |   +24   +3 |   +47   +0 |   -29   +2 |  14%  60% | level median 2.1 %
+sign turn 80 prints, +1.5 %    |  +103   +2 |   +70   +1 |   +32   +0 |   9%  54% | level median 2.5 %
+sign turn 80 prints, +2 %      |  +157   +2 |  +112   -1 |   +45   +0 |   7%  49% | level median 2.9 %
+age 0, best >= 1.5 %           |    -2   -0 |   -13   +2 |   +10   +4 |   6%  32% | level median 2.4 %
+age 8, best >= 1.5 %           |   -47   +2 |    -3   +0 |   -44   +4 |   9%  42% | level median 2.3 %
+age 32, best >= 1.5 %          |   -56   +3 |    +2   -1 |   -58   +4 |   8%  44% | level median 2.3 %
+age 125, best >= 1.5 %         |   -13   +2 |    +2   +2 |   -16   +2 |   8%  46% | level median 2.4 %
+age 250, best >= 1.5 %         |   +62   -2 |   +18   +2 |   +43   -8 |   8%  49% | level median 2.5 %
+age 500, best >= 1.5 %         |  +106   +4 |   +61   +1 |   +44   +3 |   8%  52% | level median 2.6 %
+age 1000, best >= 1.5 %        |  +116   +3 |   +90   -0 |   +26   +2 |   8%  54% | level median 2.7 %
+age 2000, best >= 1.5 %        |  +122   +2 |  +108   +3 |    +7   +1 |   5%  55% | level median 3.0 %
+age 4000, best >= 1.5 %        |   +93   +0 |   +89   +1 |    -2   -0 |   2%  49% | level median 3.2 %
+age 8000, best >= 1.5 %        |   +54   +0 |   +48   -0 |    +1   +0 |   0%  25% | level median 3.3 %
+age 16000, best >= 1.5 %       |    +0   -0 |    +1   +0 |    -1   +0 |   0%   1% | level median 3.7 %
+age 0, best >= 2 %             |   +48   +0 |    +2   -0 |   +40   -0 |   4%  22% | level median 2.8 %
+age 8, best >= 2 %             |   +38   -0 |   +32   -1 |    -0   +0 |   5%  30% | level median 2.7 %
+age 32, best >= 2 %            |   +25   +2 |   +25   -0 |    -6   +0 |   5%  32% | level median 2.7 %
+age 125, best >= 2 %           |   +63   +2 |   +39   +2 |   +17   -0 |   5%  36% | level median 2.8 %
+age 250, best >= 2 %           |  +102   +2 |   +44   +1 |   +58   -0 |   6%  37% | level median 2.9 %
+age 500, best >= 2 %           |   +94   +2 |   +58   +1 |   +36   +0 |   5%  40% | level median 2.9 %
+age 1000, best >= 2 %          |   +95   +1 |   +83   +1 |   +11   -0 |   5%  43% | level median 3.1 %
+age 2000, best >= 2 %          |  +128   -0 |  +100   +1 |   +21   -0 |   4%  45% | level median 3.3 %
+age 4000, best >= 2 %          |   +90   +0 |   +80   +1 |    +4   +0 |   1%  42% | level median 3.4 %
+age 8000, best >= 2 %          |   +56   -0 |   +53   -0 |    -2   -0 |   0%  23% | level median 3.6 %
+age 16000, best >= 2 %         |    +0   -0 |    +1   +0 |    -1   +0 |   0%   1% | level median 3.7 %
+touch +0.5 %                   |  -269  +10 |   -34   -2 |  -239   +2 |  31%  87% | level median 1.3 %
+touch +1 %                     |  -153   +1 |    +8   +2 |  -163   -1 |  26%  84% | level median 1.5 %
+touch +1.5 %                   |    -9   +2 |   +64   +2 |   -73   +1 |  20%  80% | level median 1.8 %
+touch +2 %                     |   +38   +8 |   +30   +3 |    +8   +7 |  15%  73% | level median 2.1 %
+fixed 2.5% all stays           |   +45   -0 |   +24   +1 |   +22   +0 |  20%  75% | level median 2.5 %
+fixed 3% all stays             |   +90   -0 |   +42   -2 |   +47   -0 |  13%  64% | level median 3.0 %
+fixed 1.5R all stays           |  +126   -0 |   +56   -2 |   +70   +2 |  22%  75% | level median 2.2 %
+fixed 2R all stays             |  +141   -0 |   +68   -5 |   +72   -0 |  12%  59% | level median 2.9 %
+fixed 3R all stays             |   +84   +0 |   +56   -0 |   +29   +0 |   4%  25% | level median 4.4 %
+fixed stick/2 all stays        |  +137   -0 |   +72   -5 |   +66   -0 |  12%  61% | level median 2.9 %
+fixed stick/1 all stays        |   +37   +0 |   +40   -0 |    -3   -0 |   2%  10% | level median 5.9 %
+== Oct-Dec
+-- on no part: both 954/52 | long 572/33 | short 429/68   (gain $, fall; share of dying / colour lots it fills)
+sign turn 100ms sec, +0 %      |    +1   -8 |   -37   -5 |   +14  -14 |   6%  48% | level median 2.6 %
+sign turn 100ms sec, +1.5 %    |   +27  -12 |   -39   +3 |   +41  -10 |   3%  41% | level median 3.0 %
+sign turn 100ms sec, +2 %      |   +53  -12 |   -15   +3 |   +45   -8 |   3%  37% | level median 3.2 %
+sign turn 50ms sec, +0 %       |   -17  -11 |   -51   -5 |    +6  -18 |   7%  56% | level median 2.5 %
+sign turn 50ms sec, +1.5 %     |   +18  -12 |   -40   +3 |   +30  -11 |   4%  48% | level median 2.9 %
+sign turn 50ms sec, +2 %       |   +48  -12 |   -13   +3 |   +35   -8 |   4%  43% | level median 3.2 %
+sign turn 25ms sec, +0 %       |   -46  -14 |   -75   -5 |    +1  -24 |   9%  62% | level median 2.4 %
+sign turn 25ms sec, +1.5 %     |    +6  -12 |   -45   +3 |   +23  -14 |   5%  52% | level median 2.9 %
+sign turn 25ms sec, +2 %       |   +38  -12 |   -19   +3 |   +31   -7 |   4%  48% | level median 3.2 %
+sign turn 100ms bars, +0 %     |   +14  -11 |   -45   -6 |   +29  -19 |   7%  69% | level median 2.6 %
+sign turn 100ms bars, +1.5 %   |   +37  -12 |   -34   +2 |   +41  -20 |   4%  64% | level median 2.9 %
+sign turn 100ms bars, +2 %     |   +62  -12 |   -16   +2 |   +49  -18 |   4%  60% | level median 3.0 %
+sign zero 25ms bars, +0 %      |  -144  -10 |  -170  -11 |   -12  -23 |  18%  77% | level median 1.9 %
+sign zero 25ms bars, +1.5 %    |   -49  -13 |  -111   -9 |   +27  -30 |   7%  66% | level median 2.6 %
+sign zero 25ms bars, +2 %      |   +24   -9 |   -61   -5 |   +52  -30 |   6%  62% | level median 2.8 %
+sign turn 80 prints, +0 %      |  -126  -12 |  -119   -7 |   -19  -27 |  16%  73% | level median 2.1 %
+sign turn 80 prints, +1.5 %    |   -55  -11 |   -81   +0 |   +14  -27 |   9%  64% | level median 2.6 %
+sign turn 80 prints, +2 %      |    +3   -9 |   -44   +1 |   +35  -23 |   7%  61% | level median 2.9 %
+age 0, best >= 1.5 %           |    +2   +0 |   -39   +0 |   +41  -12 |   5%  24% | level median 2.6 %
+age 8, best >= 1.5 %           |   -80   +0 |   -36   -0 |   -32  -12 |   6%  37% | level median 2.6 %
+age 32, best >= 1.5 %          |   -54   +0 |   -14   -5 |   -27  -12 |   7%  39% | level median 2.6 %
+age 125, best >= 1.5 %         |   -40  -13 |   -17   -9 |   -37  -21 |   8%  44% | level median 2.6 %
+age 250, best >= 1.5 %         |   -53  -13 |   -57   -9 |   -24  -23 |   8%  47% | level median 2.6 %
+age 500, best >= 1.5 %         |   -17  -13 |   -55   -9 |   +13  -26 |   8%  49% | level median 2.6 %
+age 1000, best >= 1.5 %        |  -141  -13 |  -140   +3 |   -25  -20 |   5%  54% | level median 2.7 %
+age 2000, best >= 1.5 %        |  -116  -11 |  -131   +3 |    -8  -13 |   3%  58% | level median 2.8 %
+age 4000, best >= 1.5 %        |   -37  +16 |   -58   +1 |   +13   +2 |   2%  53% | level median 3.2 %
+age 8000, best >= 1.5 %        |   +28   +0 |   +13   +0 |   +28   +2 |   1%  31% | level median 3.3 %
+age 16000, best >= 1.5 %       |    -2   +0 |    -4   +0 |    +1   +0 |   0%   1% | level median 10.5 %
+age 0, best >= 2 %             |   +32   +0 |   -37   +0 |   +69  -12 |   5%  19% | level median 2.9 %
+age 8, best >= 2 %             |   +12   +0 |   -23   +0 |   +39  -11 |   4%  28% | level median 3.0 %
+age 32, best >= 2 %            |    +3   +0 |    -4   -5 |   +11   -5 |   4%  30% | level median 2.9 %
+age 125, best >= 2 %           |    +7   +0 |   -10   -5 |    +5  -12 |   5%  35% | level median 2.8 %
+age 250, best >= 2 %           |    +2  -12 |   -53   -5 |   +18  -18 |   6%  38% | level median 2.8 %
+age 500, best >= 2 %           |   +14  -13 |   -41   -9 |   +21  -24 |   6%  41% | level median 2.8 %
+age 1000, best >= 2 %          |   -14  -12 |   -49   +3 |    +2  -20 |   5%  46% | level median 2.9 %
+age 2000, best >= 2 %          |   -43   -9 |   -77   +3 |   +11  -12 |   3%  50% | level median 3.1 %
+age 4000, best >= 2 %          |   -30  +17 |   -48   +1 |   +10   +2 |   1%  48% | level median 3.3 %
+age 8000, best >= 2 %          |   +24   +0 |   +11   +0 |   +25   +2 |   1%  28% | level median 3.5 %
+age 16000, best >= 2 %         |    -2   +0 |    -4   +0 |    +1   +0 |   0%   1% | level median 10.5 %
+touch +0.5 %                   |  -254   -9 |  -195  -17 |  -102  -24 |  32%  85% | level median 1.1 %
+touch +1 %                     |  -222  -13 |  -212   -4 |   -53  -29 |  23%  83% | level median 1.5 %
+touch +1.5 %                   |  -180  -12 |  -184   -5 |   -37  -29 |  17%  81% | level median 1.7 %
+touch +2 %                     |  -129  -14 |  -134   -7 |   -34  -29 |  13%  76% | level median 2.2 %
+fixed 2.5% all stays           |    +7  +13 |   -66   +0 |   +52   -2 |  22%  82% | level median 2.5 %
+fixed 3% all stays             |   -17   -1 |   -48   +0 |   +27   -1 |  13%  70% | level median 3.0 %
+fixed 1.5R all stays           |   -24   -8 |   -54   -0 |    +7   -8 |  21%  82% | level median 2.2 %
+fixed 2R all stays             |   -13   -1 |   -27   -0 |   +11   -1 |  10%  63% | level median 2.9 %
+fixed 3R all stays             |   -12  +15 |   -22   +0 |    +5   -0 |   2%  24% | level median 4.1 %
+fixed stick/2 all stays        |   +25   -2 |    -2   -0 |   +15   -2 |  11%  64% | level median 2.8 %
+fixed stick/1 all stays        |    +1   +0 |    -7   +0 |    +5   +0 |   1%  10% | level median 5.6 %
+-- on limit part: both 962/40 | long 478/29 | short 501/49   (gain $, fall; share of dying / colour lots it fills)
+sign turn 100ms sec, +0 %      |    +0   -2 |   -19   -7 |   +10  -11 |   6%  48% | level median 2.6 %
+sign turn 100ms sec, +1.5 %    |   +16   -2 |   -24   +2 |   +30  -11 |   3%  41% | level median 3.0 %
+sign turn 100ms sec, +2 %      |   +37   -2 |    -9   +2 |   +35  -11 |   3%  37% | level median 3.2 %
+sign turn 50ms sec, +0 %       |   -11   -2 |   -32   -7 |   +11  -11 |   7%  56% | level median 2.5 %
+sign turn 50ms sec, +1.5 %     |   +10   -2 |   -26   +2 |   +25  -11 |   4%  48% | level median 2.9 %
+sign turn 50ms sec, +2 %       |   +33   -2 |    -8   +2 |   +30  -11 |   4%  43% | level median 3.2 %
+sign turn 25ms sec, +0 %       |   -26   -2 |   -50   -7 |   +14  -11 |   9%  62% | level median 2.4 %
+sign turn 25ms sec, +1.5 %     |    +6   -2 |   -28   +2 |   +23  -11 |   5%  52% | level median 2.9 %
+sign turn 25ms sec, +2 %       |   +28   -2 |   -11   +2 |   +28  -11 |   4%  48% | level median 3.2 %
+sign turn 100ms bars, +0 %     |    -5   -2 |   -28   -8 |   +15  -12 |   7%  69% | level median 2.6 %
+sign turn 100ms bars, +1.5 %   |   +12   -2 |   -22   +1 |   +25  -11 |   4%  64% | level median 2.9 %
+sign turn 100ms bars, +2 %     |   +33   -2 |    -8   +1 |   +32  -11 |   4%  60% | level median 3.0 %
+sign zero 25ms bars, +0 %      |   -95   +1 |  -105  -10 |    -2  -11 |  18%  77% | level median 1.9 %
+sign zero 25ms bars, +1.5 %    |   -49   -2 |   -70   -5 |   +11  -11 |   7%  66% | level median 2.6 %
+sign zero 25ms bars, +2 %      |    +5   +0 |   -34   -5 |   +30  -11 |   6%  62% | level median 2.8 %
+sign turn 80 prints, +0 %      |   -72   -3 |   -77   -7 |    -5  -10 |  16%  73% | level median 2.1 %
+sign turn 80 prints, +1.5 %    |   -18   -1 |   -47   +0 |   +19  -11 |   9%  64% | level median 2.6 %
+sign turn 80 prints, +2 %      |   +17   +0 |   -23   +0 |   +29  -11 |   7%  61% | level median 2.9 %
+age 0, best >= 1.5 %           |   -17   +0 |   -24   +0 |    +7   -3 |   5%  24% | level median 2.6 %
+age 8, best >= 1.5 %           |   -36   -2 |   -23   +0 |   -12   -3 |   6%  37% | level median 2.6 %
+age 32, best >= 1.5 %          |   -26   -2 |   -11   -5 |   -14   -3 |   7%  39% | level median 2.6 %
+age 125, best >= 1.5 %         |   -40   -2 |   -16   -5 |   -24   -3 |   8%  44% | level median 2.6 %
+age 250, best >= 1.5 %         |   -41   -1 |   -38   -4 |   -14   -2 |   8%  47% | level median 2.6 %
+age 500, best >= 1.5 %         |    -9   -2 |   -37   -5 |   +20  -11 |   8%  49% | level median 2.6 %
+age 1000, best >= 1.5 %        |   -73   -2 |   -80   +2 |    -2  -11 |   5%  54% | level median 2.7 %
+age 2000, best >= 1.5 %        |   -57   -1 |   -72   +2 |    +6  -11 |   3%  58% | level median 2.8 %
+age 4000, best >= 1.5 %        |   -27   +6 |   -34   +1 |    +7   +2 |   2%  53% | level median 3.2 %
+age 8000, best >= 1.5 %        |   +23   -2 |    +7   +0 |   +16   +1 |   1%  31% | level median 3.3 %
+age 16000, best >= 1.5 %       |    -1   +0 |    -2   +0 |    +0   +0 |   0%   1% | level median 10.5 %
+age 0, best >= 2 %             |    +2   +0 |   -22   +0 |   +24   -3 |   5%  19% | level median 2.9 %
+age 8, best >= 2 %             |    +1   +0 |   -15   +0 |   +16   -3 |   4%  28% | level median 3.0 %
+age 32, best >= 2 %            |    +1   +0 |    -4   -5 |    +5   -3 |   4%  30% | level median 2.9 %
+age 125, best >= 2 %           |    -4   +0 |    -7   -5 |    +3   -3 |   5%  35% | level median 2.8 %
+age 250, best >= 2 %           |   -13   +0 |   -29   -4 |    +6   -4 |   6%  38% | level median 2.8 %
+age 500, best >= 2 %           |   +10   +0 |   -25   -5 |   +26  -11 |   6%  41% | level median 2.8 %
+age 1000, best >= 2 %          |    -2   +0 |   -28   +2 |   +17  -11 |   5%  46% | level median 2.9 %
+age 2000, best >= 2 %          |   -11   +0 |   -41   +2 |   +21  -11 |   3%  50% | level median 3.1 %
+age 4000, best >= 2 %          |   -20   +5 |   -25   +1 |    +5   +1 |   1%  48% | level median 3.3 %
+age 8000, best >= 2 %          |   +20   -2 |    +6   +0 |   +14   +1 |   1%  28% | level median 3.5 %
+age 16000, best >= 2 %         |    -1   +0 |    -2   +0 |    +0   +0 |   0%   1% | level median 10.5 %
+touch +0.5 %                   |  -206   +4 |  -134  -13 |   -86  -10 |  32%  85% | level median 1.1 %
+touch +1 %                     |  -177   +0 |  -150   +1 |   -41  -10 |  23%  83% | level median 1.5 %
+touch +1.5 %                   |  -139   +1 |  -124   -1 |   -27  -10 |  17%  81% | level median 1.7 %
+touch +2 %                     |   -89   -2 |   -82   -2 |   -17  -10 |  13%  76% | level median 2.2 %
+fixed 2.5% all stays           |   -11   +3 |   -46   +0 |   +25   -1 |  22%  82% | level median 2.5 %
+fixed 3% all stays             |   -15   +0 |   -31   +1 |   +15   -1 |  13%  70% | level median 3.0 %
+fixed 1.5R all stays           |   -23   -0 |   -37   +0 |    +4   -9 |  21%  82% | level median 2.2 %
+fixed 2R all stays             |    -4   -1 |   -16   -0 |    +4   -3 |  10%  63% | level median 2.9 %
+fixed 3R all stays             |    -1   +3 |    -4   +0 |    +3   -1 |   2%  24% | level median 4.1 %
+fixed stick/2 all stays        |   +11   -1 |    -4   -1 |    +7   -6 |  11%  64% | level median 2.8 %
+fixed stick/1 all stays        |    +6   +0 |    -1   +0 |    +3   +0 |   1%  10% | level median 5.6 %
