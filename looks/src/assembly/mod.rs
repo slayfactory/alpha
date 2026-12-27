@@ -48,6 +48,9 @@ pub struct Args {
     /// H-620: `--exits` stops after the exits' tables (no falls of the versions, levers or stop rule)
     #[arg(long)]
     pub no_levers: bool,
+    /// H-620: the levers without their random draws (2 in place of 2 000): for a re-reading of the stop rule's tables
+    #[arg(long)]
+    pub few_lever_draws: bool,
     /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
     /// stored exit; without it either one stops
     #[arg(long)]

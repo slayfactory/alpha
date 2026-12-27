@@ -288,13 +288,14 @@ fn draws(
     facts: &[Fact],
     own: &[f64],
     threads: usize,
+    count: usize,
 ) -> Result<Vec<M>> {
     let threads = threads.max(1);
     std::thread::scope(|scope| {
         let running: Vec<_> = (0..threads)
             .map(|w| {
                 scope.spawn(move || {
-                    (w..DRAWS)
+                    (w..count)
                         .step_by(threads)
                         .map(|d| {
                             let seed = u64::try_from(d).unwrap_or(0) + 1;
@@ -361,7 +362,11 @@ pub(super) fn write(a: &Args, ranges: &[Range], version: &Row) -> Result<Vec<(St
                         / 4.0;
                 // the draws are read at the first flight alone
                 let place = if flight == first {
-                    Some(among(&m, &draws(cell, &prep, &facts, &s, a.threads)?))
+                    let count = if a.few_lever_draws { 2 } else { DRAWS };
+                    Some(among(
+                        &m,
+                        &draws(cell, &prep, &facts, &s, a.threads, count)?,
+                    ))
                 } else {
                     None
                 };

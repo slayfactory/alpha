@@ -20,6 +20,7 @@ use crate::riskset::walk;
 /// The limit at the stop waits this long before the market order, ms.
 const WAIT: i64 = 100;
 const MAKER: f64 = crate::exit_ahead::orders::MAKER;
+const TAKER: f64 = crate::exit_ahead::orders::TAKER;
 /// The share of the price a short lot's part waits at (row AM).
 const SPLIT_SHORT: f64 = 0.025;
 
@@ -68,8 +69,8 @@ pub const GONE: [&str; 4] = [
     "book, arrival",
 ];
 
-/// How far beyond its stop the price stood, shares of the stop's distance: the last print and the book's price for our size, each
-/// when the stop order is sent and when it arrives. A market order sent at the send is the stored exit; one sent at the arrival
+/// How far beyond its stop the price stood, shares of the stop's distance: the last print and the book's price for our size (read
+/// back from the market sale's own net, the two fees added), each when the stop order is sent and when it arrives. A market order sent at the send is the stored exit; one sent at the arrival
 /// sells one flight later, `late` = (ms, net share).
 #[derive(Clone, Copy)]
 pub struct Gone {
@@ -85,6 +86,8 @@ fn gone(x: &Prints, l: &Lot, flight: i64, trigger: i64, w: &Walked) -> Option<Go
     let &(t_late, net_late) = w.sales.get(&(2 * flight))?;
     let &(_, net_send) = w.sales.get(&0)?;
     let past = |p: f64| sd * (l.stop_px - p) / dist;
+    // the price of a market sale of the walk, from its net: the walk's own book at that moment
+    let sold = |net: f64| l.p_in * (1.0 + sd * (net + MAKER + TAKER));
     let print = |at: i64| {
         x.t.partition_point(|&t| t <= at)
             .checked_sub(1)
@@ -95,8 +98,8 @@ fn gone(x: &Prints, l: &Lot, flight: i64, trigger: i64, w: &Walked) -> Option<Go
         past: [
             print(trigger),
             print(trigger + flight),
-            past(w.p_out + sd * l.p_in * (net_send - base)),
-            past(w.p_out),
+            past(sold(net_send)),
+            past(sold(base)),
         ],
         late: (t_late, l.net + net_late - base),
     })
