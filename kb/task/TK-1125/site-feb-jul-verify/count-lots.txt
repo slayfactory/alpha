@@ -1,0 +1,19 @@
+wk-step index, old against new: 21 keys, 414 trades, fields added ["lag_b", "lag_f"], anything else changed: []
+charge of 1504, bps by the day's $ (under 5 M, 20 M, 70 M, 850 M, over): [117.9, 76.4, 73.1, 77.4, 52.8], all 85.2
+  3404's own would be [3626.9, 85.9, 61.9, 74.0, 52.7]
+step: four grids 1119.75 lots 2141.19 $ | grid 0: 1120 lots 2222.83 $, fall 68.06, worst -23.72
+wk-step-fj: page 1120 trades 2222.8346 $ | mine 1120 2222.8346 $ | page's lots I do not have 0 | the largest gap: size 5.00e-5 $, result 1.42e-14 $, exit price 2.22e-12 bps, entry price 0.0e0, exit ms 0, deposit 0 | over half a cent 0 [] | stops 528 | no book at the exit 37 (61.54 $) | out of the days 0 | side long 516
+size: no book 84 | stop past 10 % 308 | read 2908
+LST: four grids 823.00 lots 1990.19 $ | grid 0: 823 lots 2026.81 $, fall 53.45, worst -23.72
+wk-risk-fj: page 823 trades 2026.8114 $ | mine 823 2026.8114 $ | page's lots I do not have 0 | the largest gap: size 5.00e-5 $, result 4.97e-14 $, exit price 4.44e-12 bps, entry price 0.0e0, exit ms 0, deposit 0 | over half a cent 0 [] | stops 384 | no book at the exit 28 (80.06 $) | out of the days 0 | side long 385
+LS: four grids 821.00 lots 1929.87 $ | grid 0: 821 lots 2005.01 $, fall 72.62, worst -23.72
+wk-risk-ls-fj: page 821 trades 2005.0086 $ | mine 821 2005.0086 $ | page's lots I do not have 0 | the largest gap: size 5.00e-5 $, result 5.33e-14 $, exit price 2.22e-12 bps, entry price 0.0e0, exit ms 0, deposit 0 | over half a cent 0 [] | stops 383 | no book at the exit 28 (84.27 $) | out of the days 0 | side long 384
+wk-step-fj: 1120 trades, delays other than mine 0, no order found 0, late 303, late by the send and not by the arrival 1
+  f1: all (1120, 2222.8345912572554), without the late (817, 2201.0709388580017), only the late (303, 21.76365239925393)
+February - July: all 1119.75 lots 2141.19 $ | without the late 815.75 lots 2145.96 $ | only the late 304.00 lots -4.77 $
+February - July, 14 ms counted from the send: all 1119.75 lots 2141.19 $ | without the late 814.75 lots 2158.44 $ | only the late 305.00 lots -17.25 $
+wk-step: 414 trades, delays other than mine 0, no order found 0, late 107, late by the send and not by the arrival 1
+  f1: all (411, 954.0143477737447), without the late (304, 916.7344506184035), only the late (107, 37.27989715534126)
+  f2: all (411, 1797.6100194113528), without the late (304, 1733.7437709661854), only the late (107, 63.86624844516756)
+  r1: all (412, 2263.976217800701), without the late (305, 2287.6330040512294), only the late (107, -23.65678625052861)
+  r2: all (414, 6012.72411016386), without the late (307, 6668.620837229295), only the late (107, -655.8967270654346)

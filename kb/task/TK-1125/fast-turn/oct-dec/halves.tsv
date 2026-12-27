@@ -1,0 +1,9 @@
+set	by	chosen_on	x	usd	fall	minus	trades	r	none_usd	none_fall	none_minus	none_r
+fine	usd_over_fall	even	50	438.8	43.1	-406.5	162.25	0.541	472.6	62.8	-589.2	0.435
+fine	usd	even	none	472.6	62.8	-589.2	217.25	0.435	472.6	62.8	-589.2	0.435
+fine	usd_over_fall	odd	20	415.8	38.7	-310.7	142.75	0.583	481.8	41.4	-412.5	0.510
+fine	usd	odd	none	481.8	41.4	-412.5	189.00	0.510	481.8	41.4	-412.5	0.510
+every	usd_over_fall	even	300	513.9	148.7	-1530.0	526.25	0.195	589.2	173.2	-1831.3	0.182
+every	usd	even	none	589.2	173.2	-1831.3	646.50	0.182	589.2	173.2	-1831.3	0.182
+every	usd_over_fall	odd	20	424.8	92.6	-960.1	373.00	0.228	674.2	97.8	-1251.3	0.272
+every	usd	odd	none	674.2	97.8	-1251.3	495.50	0.272	674.2	97.8	-1251.3	0.272

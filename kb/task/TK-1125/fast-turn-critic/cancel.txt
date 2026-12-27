@@ -1,0 +1,140 @@
+== cancel: turned later than 10 ms, kept if filled within w ms after the arrival (the page: w = 10, cancel sent 10 ms after the send)
+new fine  w    0   2052 $ fall   52 minus  -1596 n 752
+new fine  w    1   2077 $ fall   50 minus  -1642 n 776
+new fine  w    2   2088 $ fall   51 minus  -1655 n 783
+new fine  w    4   2125 $ fall   49 minus  -1680 n 800
+new fine  w    6   2158 $ fall   49 minus  -1692 n 809
+new fine  w    8   2156 $ fall   49 minus  -1710 n 814
+new fine  w   10   2158 $ fall   49 minus  -1710 n 815
+new fine  w   15   2151 $ fall   49 minus  -1723 n 817
+new fine  w   20   2174 $ fall   49 minus  -1727 n 821
+new fine  w   30   2157 $ fall   52 minus  -1763 n 831
+new fine  w   40   2149 $ fall   52 minus  -1782 n 837
+new fine  w   60   2131 $ fall   56 minus  -1835 n 851
+new fine  w  100   2094 $ fall   56 minus  -1879 n 862
+new fine  w  300   2147 $ fall   71 minus  -1995 n 903
+new every w    0   5149 $ fall   87 minus  -4483 n 2032
+new every w    1   5228 $ fall   87 minus  -4604 n 2082
+new every w    2   5211 $ fall   87 minus  -4678 n 2107
+new every w    4   5251 $ fall   87 minus  -4772 n 2152
+new every w    6   5258 $ fall   87 minus  -4814 n 2167
+new every w    8   5261 $ fall   87 minus  -4835 n 2174
+new every w   10   5267 $ fall   87 minus  -4849 n 2179
+new every w   15   5246 $ fall   87 minus  -4907 n 2189
+new every w   20   5268 $ fall   87 minus  -4935 n 2199
+new every w   30   5234 $ fall   87 minus  -5019 n 2220
+new every w   40   5232 $ fall   91 minus  -5061 n 2235
+new every w   60   5262 $ fall   91 minus  -5162 n 2268
+new every w  100   5195 $ fall   91 minus  -5255 n 2292
+new every w  300   5265 $ fall   96 minus  -5623 n 2409
+seen fine  w    0    800 $ fall   43 minus   -619 n 266
+seen fine  w    1    856 $ fall   43 minus   -635 n 277
+seen fine  w    2    866 $ fall   48 minus   -650 n 286
+seen fine  w    4    881 $ fall   48 minus   -670 n 294
+seen fine  w    6    910 $ fall   48 minus   -674 n 299
+seen fine  w    8    909 $ fall   48 minus   -687 n 301
+seen fine  w   10    900 $ fall   48 minus   -687 n 301
+seen fine  w   15    906 $ fall   48 minus   -687 n 302
+seen fine  w   20    917 $ fall   47 minus   -683 n 302
+seen fine  w   30    910 $ fall   47 minus   -690 n 303
+seen fine  w   40    910 $ fall   47 minus   -690 n 303
+seen fine  w   60    896 $ fall   47 minus   -704 n 306
+seen fine  w  100    879 $ fall   47 minus   -721 n 307
+seen fine  w  300    949 $ fall   47 minus   -731 n 321
+seen every w    0    773 $ fall  157 minus  -2128 n 738
+seen every w    1    880 $ fall  175 minus  -2168 n 761
+seen every w    2    952 $ fall  108 minus  -2130 n 767
+seen every w    4    984 $ fall  121 minus  -2142 n 779
+seen every w    6   1006 $ fall  121 minus  -2163 n 788
+seen every w    8    999 $ fall  121 minus  -2181 n 791
+seen every w   10   1004 $ fall  121 minus  -2181 n 792
+seen every w   15    996 $ fall  121 minus  -2181 n 793
+seen every w   20   1006 $ fall  121 minus  -2178 n 794
+seen every w   30   1016 $ fall  121 minus  -2185 n 799
+seen every w   40   1005 $ fall  122 minus  -2198 n 804
+seen every w   60    983 $ fall  122 minus  -2232 n 814
+seen every w  100    984 $ fall  129 minus  -2267 n 828
+seen every w  300   1119 $ fall  115 minus  -2385 n 878
+slow turns by the wait after the arrival, ms
+new fine  1-1: +0.21+-0.23 n24 +25$ | 2-5: +0.45+-0.21 n28 +62$ | 6-10: +0.36+-0.35 n11 +19$ | 11-15: -0.72+-1.26 n2 -7$ | 16-20: +1.13+-0.75 n4 +23$ | 21-30: -0.33+-0.36 n10 -17$ | 31-100: -0.40+-0.20 n30 -59$ | 101-1000000000: +0.03+-0.09 n259 +43$
+new every 1-1: +0.32+-0.21 n50 +80$ | 2-5: +0.04+-0.13 n80 +18$ | 6-10: +0.23+-0.30 n18 +21$ | 11-15: -0.41+-0.73 n10 -20$ | 16-20: +0.42+-0.54 n10 +21$ | 21-30: -0.32+-0.30 n21 -34$ | 31-100: -0.04+-0.17 n72 -14$ | 101-1000000000: -0.05+-0.05 n768 -175$
+seen fine  1-1: +1.03+-0.46 n11 +56$ | 2-5: +0.41+-0.29 n19 +39$ | 6-10: +1.14+-0.60 n7 +40$ | 11-15: - n1 | 16-20: - n1 | 21-30: - n1 | 31-100: -1.56+-0.28 n4 -31$ | 101-1000000000: +0.15+-0.15 n99 +76$
+seen every 1-1: +1.08+-0.30 n22 +119$ | 2-5: +0.12+-0.23 n27 +16$ | 6-10: +0.64+-0.54 n10 +31$ | 11-15: - n1 | 16-20: +0.58+-0.49 n2 +6$ | 21-30: +1.06+-0.69 n7 +36$ | 31-100: +0.20+-0.45 n30 +30$ | 101-1000000000: +0.15+-0.08 n327 +246$
+fast turns the same
+new fine  1-1: +0.43+-0.12 n146 +316$ | 2-5: +0.70+-0.10 n271 +948$ | 6-10: +0.84+-0.16 n104 +439$ | 11-30: +0.71+-0.27 n45 +160$ | 31-100: -0.25+-0.21 n25 -31$ | 101-1000000000: +0.27+-0.16 n162 +221$
+seen fine  1-1: +0.76+-0.16 n112 +428$ | 2-5: +0.88+-0.17 n49 +216$ | 6-10: +0.68+-0.34 n6 +21$ | 11-30: -0.67+-0.35 n10 -34$ | 31-100: +0.19+-0.39 n6 +6$ | 101-1000000000: +0.33+-0.20 n80 +134$
+cancel late at random: nothing extra in 60, +2 ms in 20, +5 in 12, +10 in 5, +30 in 3 of 100 (invented)
+new middle $ 2158 fall 49 minus -1710
+seen middle $ 900 fall 48 minus -687
+
+== chance: as many sticks dropped at random as Z drops: from all of live's lots / from those Z could drop by wait > 10; and the clock from the blow that drops as many
+new fine  any lot | Z 2158/49/-1710, random middle 1558/72/-1904; Z better in 100 99 100 of 100 ($, fall, minuses)
+new fine  a lot filled later than 10 ms | Z 2158/49/-1710, random middle 1966/66/-1759; Z better in 98 98 88 of 100 ($, fall, minuses)
+      a clock of 953 ms from the blow drops as many: 2014/74/-1802 (815 lots) same lots dropped 69 of 100
+new every any lot | Z 5249/87/-4839, random middle 3549/121/-5446; Z better in 100 96 100 of 100 ($, fall, minuses)
+new every a lot filled later than 10 ms | Z 5249/87/-4839, random middle 4727/98/-5024; Z better in 100 79 100 of 100 ($, fall, minuses)
+      a clock of 987 ms from the blow drops as many: 5047/95/-5061 (2175 lots) same lots dropped 69 of 100
+seen fine  any lot | Z 905/47/-683, random middle 711/49/-739; Z better in 100 56 98 of 100 ($, fall, minuses)
+seen fine  a lot filled later than 10 ms | Z 905/47/-683, random middle 874/48/-685; Z better in 68 52 52 of 100 ($, fall, minuses)
+      a clock of 1269 ms from the blow drops as many: 878/49/-707 (300 lots) same lots dropped 62 of 100
+seen every any lot | Z 944/115/-2100, random middle 853/115/-2091; Z better in 78 50 44 of 100 ($, fall, minuses)
+seen every a lot filled later than 10 ms | Z 944/115/-2100, random middle 1040/102/-2041; Z better in 13 26 8 of 100 ($, fall, minuses)
+      a clock of 1132 ms from the blow drops as many: 1193/89/-2100 (776 lots) same lots dropped 64 of 100
+
+== mechanism: R fast | slow by price step, day volume, month; every contract
+new step under 0.01 %            fast +0.54+-0.06 n758 +2051$ | slow +0.05+-0.07 n370 +94$ | fast share 0.67
+new step 0.01-0.02               fast +0.58+-0.08 n533 +1535$ | slow -0.02+-0.12 n197 -16$ | fast share 0.73
+new 0.02-0.05                    fast +0.38+-0.08 n533 +1009$ | slow -0.01+-0.10 n294 -19$ | fast share 0.64
+new 0.05 and up                  fast +0.47+-0.12 n233 +547$ | slow -0.16+-0.10 n192 -150$ | fast share 0.55
+new coarse, day before 0-5 M$    fast +0.44+-0.09 n428 +944$ | slow +0.11+-0.12 n198 +106$ | fast share 0.68
+new coarse, day before 5-20 M$   fast +0.55+-0.10 n298 +822$ | slow -0.23+-0.11 n155 -178$ | fast share 0.66
+new coarse, day before 20-70 M$  fast +0.50+-0.12 n237 +595$ | slow -0.30+-0.14 n126 -190$ | fast share 0.65
+new coarse, day before 70-1000000000.0 M$ fast +0.45+-0.09 n330 +736$ | slow +0.02+-0.11 n191 +17$ | fast share 0.63
+new fine, day before 0-20 M$     fast +0.48+-0.11 n254 +616$ | slow +0.02+-0.13 n108 +13$ | fast share 0.70
+new fine, day before 20-70 M$    fast +0.81+-0.14 n116 +472$ | slow +0.04+-0.17 n48 +10$ | fast share 0.71
+new fine, day before 70-1000000000.0 M$ fast +0.49+-0.09 n374 +919$ | slow +0.08+-0.10 n206 +79$ | fast share 0.64
+new coarse 2026-02 fast +0.52+-0.17 n90 +235$ | slow -0.11+-0.15 n100 -56$
+new coarse 2026-03 fast +0.53+-0.11 n160 +420$ | slow -0.12+-0.15 n85 -50$
+new coarse 2026-04 fast +0.36+-0.09 n468 +844$ | slow -0.12+-0.12 n200 -124$
+new coarse 2026-05 fast +0.62+-0.14 n150 +465$ | slow -0.10+-0.17 n82 -41$
+new coarse 2026-06 fast +0.62+-0.11 n213 +665$ | slow +0.05+-0.17 n102 +24$
+new coarse 2026-07 fast +0.42+-0.12 n218 +455$ | slow +0.11+-0.13 n114 +61$
+new coarse 2026-08 fast - n1 | slow - n0
+new coarse slow, best days [('2026-04-14', 39), ('2026-05-13', 38), ('2026-04-28', 35), ('2026-06-04', 35)] sum -185
+     without the slow lots' best day coarse fast +0.47+-0.05 n1267 +2985$ | slow -0.07+-0.06 n658 -225$
+     without 4 December coarse fast +0.48+-0.05 n1299 +3091$ | slow -0.05+-0.06 n683 -185$
+seen step under 0.01 %            fast +0.60+-0.10 n269 +803$ | slow +0.29+-0.12 n144 +212$ | fast share 0.65
+seen step 0.01-0.02               fast +0.23+-0.12 n171 +195$ | slow +0.04+-0.14 n104 +19$ | fast share 0.62
+seen 0.02-0.05                    fast +0.01+-0.13 n202 +10$ | slow +0.32+-0.11 n155 +246$ | fast share 0.57
+seen 0.05 and up                  fast -0.22+-0.10 n142 -154$ | slow +0.08+-0.17 n134 +52$ | fast share 0.51
+seen coarse, day before 0-5 M$    fast -0.09+-0.14 n191 -81$ | slow +0.10+-0.08 n189 +95$ | fast share 0.50
+seen coarse, day before 5-20 M$   fast -0.03+-0.15 n88 -13$ | slow +0.24+-0.21 n89 +106$ | fast share 0.50
+seen coarse, day before 20-70 M$  fast +0.27+-0.15 n85 +116$ | slow +0.07+-0.23 n45 +15$ | fast share 0.65
+seen coarse, day before 70-1000000000.0 M$ fast +0.04+-0.09 n151 +30$ | slow +0.29+-0.23 n70 +101$ | fast share 0.68
+seen fine, day before 0-20 M$     fast +0.70+-0.27 n43 +150$ | slow +0.44+-0.24 n24 +53$ | fast share 0.64
+seen fine, day before 20-70 M$    fast +0.69+-0.33 n29 +99$ | slow +0.62+-0.54 n10 +31$ | fast share 0.74
+seen fine, day before 70-1000000000.0 M$ fast +0.56+-0.12 n197 +553$ | slow +0.21+-0.14 n108 +114$ | fast share 0.65
+seen coarse 2026-10 fast -0.09+-0.14 n174 -74$ | slow +0.25+-0.14 n105 +130$
+seen coarse 2026-11 fast +0.07+-0.11 n142 +51$ | slow +0.21+-0.18 n78 +80$
+seen coarse 2026-12 fast +0.08+-0.12 n199 +75$ | slow +0.10+-0.10 n210 +107$
+seen coarse slow, best days [('2026-12-04', 122), ('2026-12-02', 44), ('2026-10-03', 37), ('2026-12-12', 37)] sum 317
+     without the slow lots' best day coarse fast -0.03+-0.07 n444 -64$ | slow +0.15+-0.11 n264 +195$
+     without 4 December coarse fast -0.03+-0.07 n444 -64$ | slow +0.15+-0.11 n264 +195$
+
+== with the take: whose lots it mends
+new Z keeps 814.75 lots, takes 418.0 | $ without / with the take 2158 2178 | minuses -1710 -1346 | best move over 2.5 % and a loss: 131.75
+new Z drops 305.0 lots, takes 130.25 | $ without / with the take -17 66 | minuses -903 -783 | best move over 2.5 % and a loss: 33.0
+     live + take   2245 $ fall   58 minus  -2130 n 1120
+     Z + take   2178 $ fall   51 minus  -1346 n 815
+     1 s + take   2108 $ fall   56 minus  -1406 n 820
+     Z + 1 s + take   2062 $ fall   46 minus  -1159 n 720
+     50 ms + take   1989 $ fall   43 minus   -928 n 626
+     Z + 50 ms + take   1985 $ fall   43 minus   -923 n 624
+seen Z keeps 300.0 lots, takes 174.75 | $ without / with the take 905 885 | minuses -683 -526 | best move over 2.5 % and a loss: 63.75
+seen Z drops 106.25 lots, takes 45.5 | $ without / with the take 50 42 | minuses -319 -288 | best move over 2.5 % and a loss: 6.0
+     live + take    927 $ fall   41 minus   -814 n 406
+     Z + take    887 $ fall   39 minus   -526 n 301
+     1 s + take    877 $ fall   34 minus   -487 n 286
+     Z + 1 s + take    817 $ fall   32 minus   -411 n 252
+     50 ms + take    795 $ fall   32 minus   -316 n 214
+     Z + 50 ms + take    789 $ fall   32 minus   -316 n 213

@@ -6,15 +6,20 @@
 //! books before the sends and the prints between each fill and its exit; the 500 $ rule is applied here. `--stage size-gate`: the size
 //! rule alone on the lots its own page read (`behind.md`). `--stage site`: the four countings of all three levers for the page
 //! (`--no-take`: of life and size alone). `--stage late`: live, LS and LST at another flight (`late.rs`).
+//! `--stage row`: the row of § 4 of the frozen page (`new-days-freeze.md`, «Three risk levers in one book») on any stretch the lock
+//! passes - live, LS and LST from the stored lots, or straight from the runs and walks of the launcher (`--runs ...`).
 
-mod books;
+pub(crate) mod books;
 mod late;
-mod lots;
-mod money;
+pub(crate) mod lots;
+pub(crate) mod money;
+mod row;
+#[cfg(test)]
+mod row_tests;
 mod site;
 #[cfg(test)]
 mod tests;
-mod walk;
+pub(crate) mod walk;
 
 use std::path::PathBuf;
 
@@ -27,6 +32,7 @@ pub enum Stage {
     SizeGate,
     Site,
     Late,
+    Row,
 }
 
 #[derive(clap::Args)]
@@ -66,13 +72,36 @@ pub struct Args {
     pub from: NaiveDate,
     #[arg(long, default_value = "2026-12-18")]
     pub to: NaiveDate,
-    /// `size-gate`: the four run dirs of the re-check map, its mended walk and the day file
+    /// `size-gate`: the four run dirs of the re-check map, its mended walk and the day file; `row`: the runs of the base cell
+    /// (with `--walk`, `--days`), in place of `--base`
     #[arg(long, num_args = 1..)]
     pub runs: Vec<PathBuf>,
     #[arg(long)]
     pub walk: Option<PathBuf>,
     #[arg(long)]
     pub days: Option<PathBuf>,
+    /// `row`: the runs of the 1 s life and their walk, beside `--runs`
+    #[arg(long, num_args = 1.., requires = "life_walk")]
+    pub life_runs: Vec<PathBuf>,
+    #[arg(long)]
+    pub life_walk: Option<PathBuf>,
+    /// `row`: the two cells on one clock
+    #[arg(long, default_value_t = 3404)]
+    pub base_cell: u32,
+    #[arg(long, default_value_t = 3405)]
+    pub life_cell: u32,
+    /// `row`: an exit without a walked price is charged from the walked lots of this cell of `--runs` (`new-days-freeze.md` § 2a)
+    #[arg(long, default_value_t = 1504)]
+    pub charge_cell: u32,
+    /// `row`: a lot left out of both books, `COIN:ms of its fill` (one minute each side), and counted
+    #[arg(long)]
+    pub drop: Vec<String>,
+    /// `row`: the books of `--store` alone (the warm ones); nothing is fetched, a moment not covered stops the reading
+    #[arg(long)]
+    pub stored_only: bool,
+    /// `row`: the file `run.sh` writes after the owner's page passed; needed outside the seen days
+    #[arg(long)]
+    pub opened: Option<PathBuf>,
     /// ms of the network of the runs read: the send is the arrival less it, the take stands twice it after the fill
     #[arg(long, default_value_t = lots::FLIGHT_MS)]
     pub flight_ms: i64,
@@ -94,6 +123,7 @@ pub fn run(a: &Args) -> Result<()> {
         Stage::Read => money::read(a)?,
         Stage::SizeGate => money::size_gate(a)?,
         Stage::Site => site::run(a)?,
+        Stage::Row => row::read(a)?,
         Stage::Late => late::run(a)?,
     };
     print!("{said}");

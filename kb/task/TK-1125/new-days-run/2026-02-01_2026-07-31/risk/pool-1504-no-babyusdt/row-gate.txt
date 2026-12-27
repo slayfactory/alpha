@@ -1,0 +1,8 @@
+days	2026-02-01 .. 2026-07-31
+charge_cell	1504
+live	dropped 4
+live	charged 535	charged_fine 149
+life	dropped 4
+life	charged 360	charged_fine 112
+live	lots 12441	coin_hours 2260	fetched 0	absent 39	no_book 316	first_day 20485	last_day 20665
+life	lots 8884	coin_hours 1801	fetched 0	absent 36	no_book 240	first_day 20485	last_day 20665

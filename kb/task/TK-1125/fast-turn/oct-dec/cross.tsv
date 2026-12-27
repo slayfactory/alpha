@@ -1,0 +1,17 @@
+set	move_before_5	bounce	lots	r
+fine	under 30 ms	fast	255.75	0.596
+fine	under 30 ms	slow	78.75	0.451
+fine	30-100 ms	fast	5.00	0.170
+fine	30-100 ms	slow	13.50	-0.447
+fine	100-300 ms	fast	6.00	1.297
+fine	100-300 ms	slow	21.00	-0.320
+fine	300 ms+	fast	2.00	-0.287
+fine	300 ms+	slow	31.00	0.634
+every	under 30 ms	fast	733.50	0.230
+every	under 30 ms	slow	275.25	0.302
+every	30-100 ms	fast	18.00	0.100
+every	30-100 ms	slow	51.75	-0.082
+every	100-300 ms	fast	18.00	0.202
+every	100-300 ms	slow	84.25	0.073
+every	300 ms+	fast	14.25	-0.255
+every	300 ms+	slow	125.75	0.164

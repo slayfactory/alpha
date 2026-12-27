@@ -1,0 +1,29 @@
+cell 3405: lots 12333, in my rebuild 12329, bounce delay equal 12045, arrival equal 12317; the filled order's bounce is not the blow's first in 581 (first within 10 ms, last later: 349); first by the plain print differs from first by the whole ms in 3188
+  differs: 我踏马来了USDT -1 blow 1769983954057 mine bounce +8 arr +16, stored +11 +16
+  differs: SIRENUSDT -1 blow 1770501345920 mine bounce +11 arr +17, stored +12 +17
+  differs: GWEIUSDT -1 blow 1772076543790 mine bounce +3 arr +17, stored +12 +17
+  differs: FHEUSDT 1 blow 1772772938189 mine bounce +10 arr +16, stored +11 +16
+  differs: AINUSDT 1 blow 1773128439233 mine bounce +9 arr +16, stored +11 +16
+  differs: GTCUSDT 1 blow 1773285836475 mine bounce +171 arr +176, stored +143 +148
+  differs: PIPPINUSDT 1 blow 1773680305765 mine bounce +17 arr +25, stored +20 +25
+  differs: 1000WHYUSDT 1 blow 1773735670587 mine bounce +7 arr +12, stored +463 +468
+  differs: LRCUSDT 1 blow 1773824410892 mine bounce +6 arr +19, stored +14 +19
+  differs: AINUSDT -1 blow 1773879225861 mine bounce +16 arr +22, stored +17 +22
+  differs: BLUAIUSDT 1 blow 1774206265757 mine bounce +9 arr +17, stored +12 +17
+  differs: SIRENUSDT 1 blow 1774660160770 mine bounce +8 arr +15, stored +10 +15
+  differs: PLAYUSDT -1 blow 1774732151633 mine bounce +8 arr +16, stored +11 +16
+  differs: SIRENUSDT -1 blow 1775008903190 mine bounce +10 arr +18, stored +13 +18
+fine	$	fall	minuses	pluses	trades	R	| worst price: $	fall
+  live	2091.8	84.8	-2649.4	4741.2	1111.00	0.377	| 1546.9	100.9
+  X10	1973.6	67.6	-1576.2	3549.9	732.50	0.539	| 1588.1	74.1
+  Z	2128.3	64.5	-1716.6	3844.9	804.00	0.529	| 1717.2	69.8
+  Z by the blow's first bounce	2137.4	64.5	-1743.7	3881.0	815.00	0.525	| 1725.5	72.8
+  Z by the first plain print 2 % back	2152.6	69.3	-1848.3	4000.9	855.75	0.503	| 1687.5	79.0
+  X10 by the blow's first bounce	2029.9	62.7	-1647.9	3677.8	767.50	0.529	| 1625.8	71.1
+every	$	fall	minuses	pluses	trades	R	| worst price: $	fall
+  live	4566.9	162.8	-7888.1	12455.0	3025.50	0.302	| 3009.1	265.5
+  X10	4649.8	105.8	-4683.3	9333.1	1988.00	0.468	| 3547.2	140.2
+  Z	4776.7	102.8	-5091.2	9867.9	2147.75	0.445	| 3588.6	162.4
+  Z by the blow's first bounce	4815.9	124.2	-5166.9	9982.8	2183.00	0.441	| 3611.4	175.1
+  Z by the first plain print 2 % back	4849.7	124.2	-5456.6	10306.3	2286.00	0.424	| 3572.2	198.4
+  X10 by the blow's first bounce	4810.3	119.4	-4846.9	9657.2	2072.25	0.464	| 3666.7	148.0

@@ -1,0 +1,13 @@
+set	mode	measure	real	p5	p50	p95	below_real_pct
+fine	lots	usd	2158.4	2027.6	2068.0	2107.3	100.0
+fine	lots	fall	48.9	55.2	60.6	67.2	0.0
+fine	lots	minus	-1710.4	-1785.6	-1767.8	-1751.2	100.0
+fine	sticks	usd	2158.4	1986.3	2067.2	2144.4	97.0
+fine	sticks	fall	48.9	50.7	60.0	72.7	1.1
+fine	sticks	minus	-1710.4	-1804.6	-1768.0	-1732.9	99.4
+every	lots	usd	5266.9	5061.7	5134.0	5212.0	100.0
+every	lots	fall	87.2	87.1	90.1	94.2	7.0
+every	lots	minus	-4849.4	-4967.7	-4932.3	-4898.7	100.0
+every	sticks	usd	5266.9	5001.7	5127.8	5269.2	94.6
+every	sticks	fall	87.2	87.1	87.6	98.5	48.2
+every	sticks	minus	-4849.4	-4997.9	-4936.5	-4873.9	98.9

@@ -1,0 +1,43 @@
+cell 3406: lots 12033, in my rebuild 12029, bounce delay equal 11641, arrival equal 12017; the filled order's bounce is not the blow's first in 661 (first within 10 ms, last later: 415); first by the plain print differs from first by the whole ms in 3119
+  differs: 我踏马来了USDT -1 blow 1769983954057 mine bounce +8 arr +19, stored +13 +19
+  differs: POWERUSDT 1 blow 1770780625738 mine bounce +13 arr +21, stored +15 +21
+  differs: BANANAS31USDT 1 blow 1771211050297 mine bounce +7 arr +18, stored +12 +18
+  differs: GWEIUSDT -1 blow 1772076543790 mine bounce +3 arr +20, stored +14 +20
+  differs: BARDUSDT 1 blow 1772639197720 mine bounce +7 arr +22, stored +16 +22
+  differs: AKEUSDT -1 blow 1772867928251 mine bounce +4 arr +21, stored +15 +21
+  differs: DEGOUSDT 1 blow 1772995062065 mine bounce +10 arr +18, stored +12 +18
+  differs: GTCUSDT 1 blow 1773285836475 mine bounce +171 arr +177, stored +143 +149
+  differs: CYSUSDT -1 blow 1773292947440 mine bounce +12 arr +20, stored +14 +20
+  differs: 1000WHYUSDT 1 blow 1773735670587 mine bounce +7 arr +13, stored +463 +469
+  differs: THEUSDT 1 blow 1774263969103 mine bounce +93 arr +101, stored +95 +101
+  differs: BSBUSDT 1 blow 1774459125426 mine bounce +9 arr +20, stored +14 +20
+  differs: SIRENUSDT 1 blow 1774660160770 mine bounce +8 arr +18, stored +12 +18
+  differs: SIRENUSDT -1 blow 1775008903190 mine bounce +10 arr +21, stored +15 +21
+fine	$	fall	minuses	pluses	trades	R	| worst price: $	fall
+  live	2037.9	76.1	-2634.6	4672.5	1093.50	0.373	| 1626.5	97.4
+  X10	1955.0	56.8	-1511.9	3466.9	716.00	0.546	| 1687.4	65.9
+  Z	2122.2	57.0	-1641.8	3764.0	782.50	0.542	| 1822.1	66.9
+  Z by the blow's first bounce	2104.3	57.0	-1693.4	3797.7	796.75	0.528	| 1798.8	66.9
+  Z by the first plain print 2 % back	2103.7	57.0	-1819.2	3922.9	837.50	0.502	| 1761.7	66.9
+  X10 by the blow's first bounce	2036.2	57.0	-1610.7	3646.8	756.25	0.538	| 1745.3	66.9
+every	$	fall	minuses	pluses	trades	R	| worst price: $	fall
+  live	4068.2	130.5	-7837.9	11906.1	2950.75	0.276	| 2747.0	194.3
+  X10	4237.1	91.1	-4531.5	8768.6	1907.25	0.444	| 3344.7	123.3
+  Z	4367.2	91.1	-4938.3	9305.5	2063.00	0.423	| 3384.4	100.5
+  Z by the blow's first bounce	4332.2	99.7	-5073.6	9405.9	2106.75	0.411	| 3330.0	110.1
+  Z by the first plain print 2 % back	4367.7	99.7	-5378.4	9746.1	2209.75	0.395	| 3308.5	129.4
+  X10 by the blow's first bounce	4321.9	99.7	-4794.1	9115.9	2009.00	0.430	| 3375.7	102.5
+fine, BABYUSDT in	$	fall	minuses	pluses	trades	R	| worst price: $	fall
+  live	2132.6	76.1	-2634.6	4767.2	1094.50	0.390	| 1720.9	97.4
+  X10	1955.0	56.8	-1511.9	3466.9	716.00	0.546	| 1687.4	65.9
+  Z	2122.2	57.0	-1641.8	3764.0	782.50	0.542	| 1822.1	66.9
+  Z by the blow's first bounce	2104.3	57.0	-1693.4	3797.7	796.75	0.528	| 1798.8	66.9
+  Z by the first plain print 2 % back	2103.7	57.0	-1819.2	3922.9	837.50	0.502	| 1761.7	66.9
+  X10 by the blow's first bounce	2036.2	57.0	-1610.7	3646.8	756.25	0.538	| 1745.3	66.9
+every, BABYUSDT in	$	fall	minuses	pluses	trades	R	| worst price: $	fall
+  live	4162.9	130.5	-7837.9	12000.8	2951.75	0.282	| 2841.4	194.3
+  X10	4237.1	91.1	-4531.5	8768.6	1907.25	0.444	| 3344.7	123.3
+  Z	4367.2	91.1	-4938.3	9305.5	2063.00	0.423	| 3384.4	100.5
+  Z by the blow's first bounce	4332.2	99.7	-5073.6	9405.9	2106.75	0.411	| 3330.0	110.1
+  Z by the first plain print 2 % back	4367.7	99.7	-5378.4	9746.1	2209.75	0.395	| 3308.5	129.4
+  X10 by the blow's first bounce	4321.9	99.7	-4794.1	9115.9	2009.00	0.430	| 3375.7	102.5

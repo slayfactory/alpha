@@ -16,7 +16,7 @@ use super::lots::{self, Lot, DAY_MS, HOUR_MS};
 use super::{books, walk, Args};
 use crate::exit_ahead::orders::{DEPOSIT, MAKER};
 
-pub(super) const GRIDS: [u32; 4] = [0, 250, 500, 750];
+pub(crate) const GRIDS: [u32; 4] = [0, 250, 500, 750];
 /// The border of the size rule, $ (`behind.md`, rule E): short, long.
 const BORDER: [f64; 2] = [50_067.0, 35_425.0];
 const GMT4: i64 = 4 * HOUR_MS;
@@ -37,7 +37,7 @@ const ROWS: [(&str, bool, bool, bool); 8] = [
     ("LST", true, true, true),
 ];
 
-fn n(x: usize) -> f64 {
+pub(super) fn n(x: usize) -> f64 {
     f64::from(u32::try_from(x).unwrap_or(u32::MAX))
 }
 
@@ -46,36 +46,36 @@ pub(super) fn day_of(d: NaiveDate) -> i64 {
 }
 
 /// The day of a moment as the study counts days: from 20:00 UTC.
-fn study_day(t: i64) -> i64 {
+pub(super) fn study_day(t: i64) -> i64 {
     (t + GMT4).div_euclid(DAY_MS)
 }
 
-pub(super) fn scale(l: &Lot) -> f64 {
+pub(crate) fn scale(l: &Lot) -> f64 {
     let border = BORDER.get(usize::from(l.sd > 0)).copied().unwrap_or(1.0);
     l.behind.map_or(1.0, |usd| (usd / border).min(1.0))
 }
 
 /// Money of a lot leaving the market: when, the $ of the lot's size it frees, the result.
 #[derive(Clone, Copy)]
-pub(super) struct Piece {
-    pub(super) t: i64,
+pub(crate) struct Piece {
+    pub(crate) t: i64,
     freed: f64,
-    pub(super) pnl: f64,
+    pub(crate) pnl: f64,
     take: bool,
 }
 
 #[derive(Clone)]
-pub(super) struct Trade<'a> {
-    pub(super) l: &'a Lot,
-    size: f64,
-    pnl: f64,
-    pub(super) pieces: Vec<Piece>,
+pub(crate) struct Trade<'a> {
+    pub(crate) l: &'a Lot,
+    pub(crate) size: f64,
+    pub(crate) pnl: f64,
+    pub(crate) pieces: Vec<Piece>,
     /// coins the take sold
     taken: f64,
 }
 
 /// `lead` = how long before the exit's fill the take stops: 0 = walked with the rest (the page), 4 = `exit-ahead`'s reading.
-pub(super) fn trade(l: &Lot, ruled: bool, take: bool, lead: i64) -> Option<Trade<'_>> {
+pub(crate) fn trade(l: &Lot, ruled: bool, take: bool, lead: i64) -> Option<Trade<'_>> {
     let size = l.size * if ruled { scale(l) } else { 1.0 };
     if size <= 0.0 {
         return None;
@@ -121,7 +121,7 @@ pub(super) fn trade(l: &Lot, ruled: bool, take: bool, lead: i64) -> Option<Trade
 }
 
 /// The 500 $ rule inside a grid, in the order of the fills: a lot is taken if it fits beside what still stands.
-pub(super) fn granted<'a>(mut all: Vec<Trade<'a>>) -> Vec<Trade<'a>> {
+pub(crate) fn granted<'a>(mut all: Vec<Trade<'a>>) -> Vec<Trade<'a>> {
     all.sort_by(|a, b| (a.l.grid, a.l.t_in, &a.l.coin).cmp(&(b.l.grid, b.l.t_in, &b.l.coin)));
     let mut out = Vec::new();
     let mut held: Vec<(i64, f64)> = Vec::new();
@@ -166,13 +166,13 @@ pub(super) fn book<'a>(
     }
 }
 
-pub(super) struct Span {
-    pub(super) first: i64,
-    pub(super) days: usize,
+pub(crate) struct Span {
+    pub(crate) first: i64,
+    pub(crate) days: usize,
 }
 
 impl Span {
-    pub(super) fn day(&self, t: i64) -> usize {
+    pub(crate) fn day(&self, t: i64) -> usize {
         usize::try_from(study_day(t) - self.first)
             .unwrap_or(0)
             .min(self.days - 1)
@@ -271,7 +271,7 @@ pub(super) fn sums(span: &Span, v: &[&Trade]) -> Sums {
 }
 
 /// The row less the base in 3-day blocks drawn again with replacement: (5 %, 50 %, 95 %).
-pub(super) fn band(span: &Span, row: &[&Trade], base: &[&Trade]) -> [f64; 3] {
+pub(crate) fn band(span: &Span, row: &[&Trade], base: &[&Trade]) -> [f64; 3] {
     let mut blocks = vec![0.0f64; span.days.div_ceil(3)];
     let mut add = |v: &[&Trade], sign: f64| {
         for t in v {
@@ -540,7 +540,7 @@ pub fn read(a: &Args) -> Result<String> {
     let mut said = String::new();
     for (name, v) in [("base", &mut base), ("life", &mut life)] {
         walk::prints(v, &a.tape, last + 1, a.threads)?;
-        let (hours, fetched, absent) = books::mark(v, &a.store, a.threads)?;
+        let (hours, fetched, absent) = books::mark(v, &a.store, a.threads, false)?;
         let _ = writeln!(
             said,
             "{name}\tlots {}\tcoin_hours {hours}\tfetched {fetched}\tabsent {absent}",
@@ -594,60 +594,17 @@ pub fn size_gate(a: &Args) -> Result<String> {
     let walk = a.walk.as_ref().context("--walk")?;
     let days = a.days.as_ref().context("--days")?;
     let (_, _, all) = load(&a.runs, walk, days)?;
-    let mut stops: HashMap<(u32, String, i8, i64), f64> = HashMap::new();
-    for run in &a.runs {
-        let (head, lines) = tsv::open(&run.join("rr-lots.tsv"))?;
-        let at = tsv::places(&head, ["cell", "phase", "coin", "sd", "t_in_ms", "r_pct"])?;
-        for line in lines {
-            let line = line?;
-            let [cell, phase, coin, sd, t_in, r] = tsv::fields(&line, &at)?;
-            if cell == "1700" {
-                let key = (
-                    tsv::parse(phase)?,
-                    coin.to_string(),
-                    tsv::parse::<i8>(sd)?.signum(),
-                    tsv::parse(t_in)?,
-                );
-                stops.insert(key, tsv::parse(r)?);
-            }
-        }
-    }
+    let stops = lots::stops(&a.runs, 1700)?;
     let live: Vec<&Recheck> = all.iter().filter(|l| l.cell == 1700).collect();
     ensure!(!live.is_empty(), "no lot of cell 1700");
     let mut marks: Vec<Lot> = live
         .iter()
         .map(|l| {
-            let r = *stops
-                .get(&(l.phase, l.coin.clone(), l.sd, l.t_in))
-                .with_context(|| format!("no stop for {} at {}", l.coin, l.t_in))?;
-            Ok(Lot {
-                grid: l.phase,
-                coin: l.coin.clone(),
-                sd: l.sd,
-                t_in: l.t_in,
-                t_out: l.t_out,
-                t_arrive: l.t_order,
-                flight: lots::FLIGHT_MS,
-                p_in: l.p_in,
-                p_out: f64::NAN,
-                how: String::new(),
-                stop_px: l.p_in * (1.0 - f64::from(l.sd) * r / 100.0),
-                size: l.size,
-                net: l.own_bps * 1e-4,
-                extreme: l.extreme,
-                step: l.step.unwrap_or(f64::NAN),
-                fine: l.step.is_some_and(|s| s < 0.0001),
-                behind: None,
-                book: false,
-                quals: Vec::new(),
-                lim: f64::NAN,
-                path: Vec::new(),
-                mfe_r: 0.0,
-                mae_r: 0.0,
-            })
+            let step = l.step.unwrap_or(f64::NAN);
+            lots::from_recheck(l, &stops, step, l.step.is_some_and(|s| s < 0.0001))
         })
         .collect::<Result<_>>()?;
-    let (hours, fetched, absent) = books::mark(&mut marks, &a.store, a.threads)?;
+    let (hours, fetched, absent) = books::mark(&mut marks, &a.store, a.threads, false)?;
     let mut out = format!(
         "lots {}\twith_the_mark {}\tcoin_hours {hours}\tfetched {fetched}\tabsent {absent}\nset\trow\tlots\tusd\tfall\n",
         n(marks.len()) / 4.0,

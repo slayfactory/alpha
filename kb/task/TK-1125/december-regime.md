@@ -53,7 +53,9 @@ $ a lot = R × 5 $ = (return on the notional) × (notional); both shown. A stick
 
 ## Results (измерено; seen days; tables `december-regime/*.tsv`)
 
-**In short.** December 1 - 25 earns less because a lot pays less: **R 0.24 against 0.51 in October and 0.65 in November** (February - July 0.27 - 0.80, March 0.07). No market column of the 19 goes with R a lot. His «нет монет волатильных» does not hold: December had more of them. What is scarce is wide-swinging coins **with a fine price step**, and BTC took a record share of the turnover.
+**In short.** Three markets in one month: a crash 3 - 6, one coin 7 - 18, silence 19 - 25. Trades 1 - 18 December 39.7 a week against 41.2 on the other days; from the 19th two. A trade pays less (R 0.24 for 1 - 25 against 0.42 on all other days), and that shortfall is not told apart from chance. The falling market thins the list of fine-step coins (97 a day in October, 49 in December); it does not stop the strategy. The first version of this line said December earns less because a lot pays less: it joined 102 trades at a normal pace with a week of two (critic, `docs/research/reviews/tk1125-critic-2026-12-27-december-regime.md`; the numbers marked «critic» below are the critic's own count from the same stored files).
+
+**Why few trades** (critic, plainly): the coins have got much cheaper since October, the price step became coarse for them, and the list holds 49 coins of 97. To the 18th one coin, POWERUSDT, filled the hole: half of all trades. From the 19th it went silent and the market went quiet: 19 sticks in the list in the week against 118 a week in October, 2 orders of 16 filled.
 
 ### 1. The money opened (fine step, per 7 days, all sides; mean of four grids)
 
@@ -71,9 +73,18 @@ $ a lot = R × 5 $ = (return on the notional) × (notional); both shown. A stick
 | Dec 19-25 | 176 | 19 | 11 % | 0.84 | 0.13 | 1.00 | 2.0 | 1.27 | 339 | 12.7 |
 | **Dec 1-25** | 423 | 65 | **15 %** | 0.92 | 0.50 | 0.98 | 29.1 | **0.24** | 297 | 35.5 |
 
-- **Shrinks:** R a lot (return on the notional 41 bps against 88 in October and 100 in November), not the size. Against November December has more fine sticks (×1.28) and fills (×1.17), so the whole gap is R (×0.38). Against October both: sticks ×0.55, R ×0.48.
+The row 1 - 25 describes none of its three pieces (critic):
+
+| December in pieces | coins ≥ 10 % / ≥ 20 % a day | median day range | alt turnover, $bn | listed sticks a week | the same without the top coin (POWERUSDT) | trades, R, $ |
+|---|---|---|---|---|---|---|
+| 3 - 6, the crash | 434 / 175 | 17.9 % | 22.3 | 89 | 87 | 20, 0.36, 36 |
+| 7 - 18 | 126 / 37 | 6.8 % | 11.2 | 85 | 24 | 76, 0.18, 68 |
+| 19 - 25 | 110 / 26 | 6.4 % | 11.0 | 19 | 14 | 2, 1.27, 13 |
+| October / November, mean | 147 / 33 | 7.1 / 7.4 % | 16.1 / 13.1 | 118 / 51 | - | 220 / 84 trades |
+
+- **R a lot:** ×0.48 of October, ×0.53 of all other days; -0.14 of the -0.20 R is three big lots a grid that are missing (2 where 4.8 are due; so few happen in 14 of 100, model); half of the trades are POWERUSDT (52 at 0.14 R, the other twenty coins 0.32 R) (critic). Not the size. «More fine sticks than November» (×1.28) is that one coin: without it 1 - 18 December has 42 listed sticks and 20 trades a week, November's level. **Not told apart from chance:** December less all other days, R a trade -0.20, drawn by coins [-0.51, +0.35], by coin-days [-0.46, +0.08], by days [-0.43, 0.00] (critic).
 - **Sent, filled, taken, notional** are ×0.90 - 1.23 of every earlier period: they do not make the gap.
-- **Long / short, R a lot:** December 0.55 / 0.12; October 0.81 / 0.28; November 0.36 / 0.78. The low R is in shorts (`factors.tsv`, both sides of every period).
+- **Long / short, R a lot:** December 0.55 / 0.12; October 0.81 / 0.28; November 0.36 / 0.78 (`factors.tsv`). Long less short is not told apart (by coins -0.55 .. +1.13; critic).
 - **19 - 25 December** is another state: 2 lots, 13 % of orders filled; its R of 1.27 is two trades.
 
 ### 2. The market (a day's mean; `market.tsv` has every period and column)
@@ -89,24 +100,28 @@ $ a lot = R × 5 $ = (return on the notional) × (notional); both shown. A stick
 | BTC share of turnover, % | 28 - 35 | 30 | 37 | **42** |
 | share of coins falling in a week, % | 35 - 66 | 75 | 73 | 46 |
 
-**Why so few fine-step coins: the price, not the exchange** (`finestep.tsv`). Fine in November and not in December: 19 coins, all 19 by the price alone, none by a coarser step; 26 coins got a finer step, none a coarser one. From October: 55 left, 52 by the price alone.
+**Why so few fine-step coins** (`finestep.tsv`). By coins the price: fine in November and not in December: 19 coins, all 19 by the price alone, none by a coarser step; 26 coins got a finer step, none a coarser one. From October: 55 left, 52 by the price alone. By sticks 42 - 44 % of what left are three coins whose step the exchange made coarser in October (AGTUSDT 23 - 24.10, BRUSDT 24.10, QUSDT 30.10; critic).
+
+**Does the list make the strategy die when the market falls?** It thins it, it does not stop it (critic). October - December: median coin -47 %, list 114 -> 53 coins; February - July: -35 %, 70 -> 54, and the trades did not fall (44 a week in the first three months, 43 in the last three, R 0.29 -> 0.47). Over 37 weeks the size of the list carries 7 % of the spread of the listed sticks, the sticks of a listed coin 93 %.
 
 Funding: median 0.024 % a day, 25 % of coins negative (October 15 %, November 20 %), to 18.12 only, none for February - July in the store. Open interest and liquidations: no day table found on srv, not used.
 
-### 3. His guesses, by the rule written before
+### 3. His guesses
+
+The rule written before gave «no / half / not shown»: it judged the mean of 1 - 25. The column «stands» below is the critic's reading of the pieces.
 
 19 columns × 3 targets = 57 tests; 9 pass, **all on the number of sticks, none on R a lot**; by chance about 3 of 57 would.
 
-| guess | December against the 34 other weeks | goes with | stands |
+| guess | December | goes with | stands |
 |---|---|---|---|
-| нет волатильных монет | **the opposite:** ≥ 10 %: 168 against a median of 134; ≥ 20 %: 55 against 34 | fine sticks 0.41 / 0.61 | **no** |
-| рынок тихий | alt turnover 13.1 against 14.5 (just under the middle half, 8 weeks lower); median range 8.4 % against 6.9 %, not quiet | turnover with fine sticks 0.37 [0.12, 0.57] | **half:** less money, larger swings |
-| биткоин в даунтренде | yes: 30 days -30 %, under all 26 weeks that have the number; 7 days -5.6 % | nothing (sticks -0.12 .. 0.14, R 0.07 - 0.17, bands over 0) | **December is so; not shown to matter** |
+| нет волатильных монет | the whole market, median day, coins ≥ 10 % / ≥ 20 %: 134 / 37 on 1 - 18 December, 95 / 25 on 19 - 25, October 103 / 29 (critic): the mean of 168 / 55 is one day, on 4 December 515 of 521 coins moved 10 % and more. In the list: **the fewest of all**, 19 and 17 a day against 26. In the whole market as usual on 7 - 18, fewer from the 19th | fine sticks 0.41 / 0.61 | **half yes** |
+| рынок тихий | by money, from 7 December: turnover under 91 - 92 % of the windows of the same length; by swings only the last week is a little quiet (30 % of windows); 3 - 6 December was the loudest of all days (critic) | turnover with fine sticks 0.37 [0.12, 0.57] | **yes from 7 December, by money** |
+| биткоин в даунтренде | 30 days -30 %, under all 26 weeks that have the number; 7 days -5.6 %. It reaches us through the list: the median coin lost 47 % since 1 October, cheaper coins, the step too coarse, the list halved (critic) | on the number of sticks over the weeks its part is small and not shown (sticks -0.12 .. 0.14, R 0.07 - 0.17) | **yes, through the list** |
 | или ещё чё | wide coins **with the fine step** 18.6 against 26.1 (1 week of 34 lower); BTC share 42 % against 32 % (above all 34) | fine sticks +0.55 and -0.43 | the candidates |
 
 - **(a) sticks** go with: coins ≥ 20 % (0.61), range p90 (0.60), wide and fine (0.55), BTC share (-0.43), coins ≥ 10 % (0.41), alt turnover (0.37). Part of this is one thing seen twice: a 5 % stick itself widens its coin's day range.
 - **(b) R a lot goes with nothing:** all 19 bands cover zero (the largest: funding 0.32 on 11 weeks, fine coins 0.23, falling -0.20, coins ≥ 20 % -0.20).
-- So the columns speak about how many sticks there are, not about what December lost, which is R.
+- So the columns speak about how many sticks there are, not about what a trade paid. 38 weeks show |rho| of about 0.32 and more only, and a week holds 8 - 110 trades: an empty (b) is not a «no».
 
 ### 4. Weeks of February - July most like December (`like.tsv`)
 
@@ -122,7 +137,7 @@ Mean of the five: 48 $ a week against December's 35.5. Likeness is loose. BTC ov
 
 ### 5. Is December low by chance (`chance.tsv`)
 
-With the same count of longs and shorts from the other months' weeks: 1 - 18.12, 114 $ against a middle of 216 $ (90 % of draws 64 - 356): **13 of 100 draws are as low**. 1 - 25.12, 127 $ against 220 $: **15 of 100**. A weak month of about one in seven; chance is not excluded.
+With the same count of longs and shorts from the other months' weeks: 1 - 18.12, 114 $ against a middle of 216 $ (90 % of draws 64 - 356): **13 of 100 draws are as low**. 1 - 25.12, 127 $ against 220 $: **15 of 100**. A weak month of about one in seven; chance is not excluded. Among the 208 windows of 18 days outside December 32 % made as few $, 16 % paid as little a trade (they overlap: about 13 separate ones; critic).
 
 ### 6. What was known the evening before (`evening.tsv`; a description, no filter)
 
