@@ -4,7 +4,7 @@ Owner: «попробуй потестить разные места / допу�
 
 ## Plan (written and pushed before any number, 27.12)
 
-**Names.** h = the histogram of MACD 12 / 104 / 42 on 250 ms bars of the lot's grid (the engine's `MacdState`, bars and warm-up of `src/wickentry/macd.rs`; the grid offsets of cell 1504: 125 / 187 / 0 / 62 ms for grids 0 / 500 / 250 / 750). Z1 = the first bar from the fill's bar on at which h crosses zero to our side; W = the first bar after it that is weaker than the bar before (today's exit); Z2 = the first bar after Z1 at which h is back at or over zero. A part that leaves at a bar leaves at the bar's close + 4 ms, taker, at our own side's print with the engine's 2 ticks against. No clock anywhere.
+**Names.** h = the histogram of MACD 12 / 104 / 42 on 250 ms bars of the lot's grid (the engine's `MacdState`, bars and warm-up of `src/wickentry/macd.rs`; the grid offsets of cell 1504: 125 / 187 / 0 / 62 ms for grids 0 / 250 / 500 / 750). Z1 = the first bar from the fill's bar on at which h crosses zero to our side; W = the first bar after it that is weaker than the bar before (today's exit); Z2 = the first bar after Z1 at which h is back at or over zero. A part that leaves at a bar leaves at the bar's close + 4 ms, taker, at our own side's print with the engine's 2 ticks against. No clock anywhere.
 
 **Thesis.** A lot that dies flashes back 1 - 3 % first, and a part sold there pays for the stop. The histogram's zero comes when the flash has become a wave, so a part sold there costs less of the big winners and saves fewer quick deaths than a fixed per cent.
 

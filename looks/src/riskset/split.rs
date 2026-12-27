@@ -28,11 +28,11 @@ const WARM_BARS: i64 = 40 * 104;
 /// The taker exit's slippage, price steps (cell 1504, `mt=2`).
 const SLIP_STEPS: f64 = 2.0;
 /// The bars' offset of a grid, ms (cell 1504, `mo`).
-fn offset(grid: u32) -> Result<i64> {
+pub(super) fn offset(grid: u32) -> Result<i64> {
     match grid {
         0 => Ok(125),
-        500 => Ok(187),
-        250 => Ok(0),
+        250 => Ok(187),
+        500 => Ok(0),
         750 => Ok(62),
         _ => Err(anyhow!("no grid {grid}")),
     }
