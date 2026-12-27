@@ -1,0 +1,84 @@
+FIRST OPENING | 1 окт – 25 дек · самая большая заявка 2 162 $ | {"src":"wk-step","fj":false,"pair":"r1","at":"r1","late":"","n":412,"pool":412,"view":412,"pool$":2263.98} | open: POWERUSDT 2026-12-19T15:07:36.704Z inList=true | hash #deals/POWERUSDT/1797692856704~r1 | msg ""
+months:окт – дек*/фев – июл | reinv:да*/нет | lev:1*/2 | take(hidden):есть*/нет | late:все*/без них/только они
+Все сделки Итог +2 264 $ Сделок, в плюс 412 56,6 % Sharpe 9,02 Просадка 201 $ 9,5 % Profit factor 1,73 Плюс / минус 1,33 Худшая сделка −73,25 $ Ср. прибыль, убыток +22,99
+months -> feb-jul, setting kept r1 | 1 фев – 31 июл | {"src":"wk-step-fj","fj":true,"pair":"r1","at":"f1","late":"","n":1120,"pool":1120,"view":1120,"pool$":2222.83} | open: POWERUSDT 2026-04-17T08:18:29.467Z inList=true | hash #deals/POWERUSDT/1776413909467~r1 | msg ""
+months:окт – дек/фев – июл* | reinv:да(off, Для фев – июл не посчитано)/нет* | lev:1*/2(off, Для фев – июл не посчитано) | take(hidden):есть*/нет | late:все*/без них/только они
+Все сделки Итог +2 223 $ Сделок, в плюс 1 120 53,4 % Sharpe 10,09 Просадка 68 $ 13,6 % Profit factor 1,85 Плюс / минус 1,62 Худшая сделка −23,72 $ Ср. прибыль, убыток +8,
+disabled click reinv r refused
+disabled click lev 2 refused
+back to oct-dec | 1 окт – 25 дек · самая большая заявка 2 162 $ | {"src":"wk-step","fj":false,"pair":"r1","at":"r1","late":"","n":412,"pool":412,"view":412,"pool$":2263.98} | open: POWERUSDT 2026-12-07T01:23:03.130Z inList=true | hash #deals/POWERUSDT/1796606583130~r1 | msg ""
+months:окт – дек*/фев – июл | reinv:да*/нет | lev:1*/2 | take(hidden):есть*/нет | late:все*/без них/только они
+from r2 to feb-jul | 1 фев – 31 июл | {"src":"wk-step-fj","fj":true,"pair":"r2","at":"f1","late":"","n":1120,"pool":1120,"view":1120,"pool$":2222.83} | open: POWERUSDT 2026-04-17T08:18:29.467Z inList=true | hash #deals/POWERUSDT/1776413909467~r2 | msg ""
+  «нет» pressed there | 1 фев – 31 июл | {"src":"wk-step-fj","fj":true,"pair":"f2","at":"f1","late":"","n":1120,"pool":1120,"view":1120,"pool$":2222.83} | open: POWERUSDT 2026-04-17T08:18:29.467Z inList=true | hash #deals/POWERUSDT/1776413909467~f2 | msg ""
+  and back | 1 окт – 25 дек | {"src":"wk-step","fj":false,"pair":"f2","at":"f2","late":"","n":411,"pool":411,"view":411,"pool$":1797.61} | open: POWERUSDT 2026-12-07T01:23:03.130Z inList=true | hash #deals/POWERUSDT/1796606583130~f2 | msg ""
+errs [] http ["404 data/book/POWERUSDT-1776413909467.json?v=1798328438","404 data/book/POWERUSDT-1776413874258.json?v=1798328438","404 data/book/SIRENUSDT-1776414270378.json?v=1798328438","404 data/book/POWERUSDT-1776413909467.json?v=1798328438","404 data/book/SIRENUSDT-1776414270378.json?v=1798328438","404 data/book/POWERUSDT-1776413874258.json?v=1798328438"] 9
+wk-step oct trade POWERUSDT -> feb-jul open POWERUSDT 2026-04-17 true -> back POWERUSDT 2026-12-07 true
+wk-step oct trade INITUSDT -> feb-jul open KOMAUSDT 2026-07-31 true -> back KOMAUSDT 2026-10-13 true
+wk-step oct trade BTWUSDT -> feb-jul open BTWUSDT 2026-06-25 true -> back BTWUSDT 2026-10-01 true
+wk-step oct trade IDOLUSDT -> feb-jul open KOMAUSDT 2026-07-31 true -> back KOMAUSDT 2026-10-13 true
+wk-risk oct trade POWERUSDT -> feb-jul open POWERUSDT 2026-04-17 true -> back POWERUSDT 2026-12-07 true
+wk-risk oct trade POWERUSDT -> feb-jul open POWERUSDT 2026-04-17 true -> back POWERUSDT 2026-12-07 true
+wk-risk oct trade POWERUSDT -> feb-jul open POWERUSDT 2026-04-17 true -> back POWERUSDT 2026-12-07 true
+wk-risk oct trade BTWUSDT -> feb-jul open BTWUSDT 2026-06-25 true -> back BTWUSDT 2026-10-01 true
+late no | 1 фев – 31 июл | {"src":"wk-step-fj","fj":true,"pair":"f1","at":"f1","late":"no","n":1120,"pool":817,"view":817,"pool$":2201.07} | open: BTWUSDT 2026-06-25T22:24:55.397Z inList=true | hash #deals/BTWUSDT/1782426295397~f1 | msg ""
+   +2 201 $ · 817 из 1 120, фильтр поздних Итог +2 201 $ Сделок, в плюс 817 57,8 % Sharpe 9,98 Просадка 49 $ 9,9 % Profit factor 2,28 Плюс / минус 1,66 Худшая сделка −23,72
+late only | 1 фев – 31 июл | {"src":"wk-step-fj","fj":true,"pair":"f1","at":"f1","late":"only","n":1120,"pool":303,"view":303,"pool$":21.76} | open: KOMAUSDT 2026-07-31T22:56:57.288Z inList=true | hash #deals/KOMAUSDT/1785538617288~f1 | msg ""
+   +22 $ · 303 из 1 120, фильтр поздних Итог +22 $ Сделок, в плюс 303 41,6 % Sharpe 0,25 Просадка 95 $ 19,1 % Profit factor 1,02 Плюс / минус 1,44 Худшая сделка −13,00 $ Ср.
+late all | 1 фев – 31 июл | {"src":"wk-step-fj","fj":true,"pair":"f1","at":"f1","late":"","n":1120,"pool":1120,"view":1120,"pool$":2222.83} | open: KOMAUSDT 2026-07-31T22:56:57.288Z inList=true | hash #deals/KOMAUSDT/1785538617288~f1 | msg ""
+   Все сделки Итог +2 223 $ Сделок, в плюс 1 120 53,4 % Sharpe 10,09 Просадка 68 $ 13,6 % Profit factor 1,85 Плюс / минус 1,62 Худшая сделка −23,72 $ Ср. прибыль, убыток +8,
+late no | 1 окт – 25 дек | {"src":"wk-step","fj":false,"pair":"f1","at":"f1","late":"no","n":411,"pool":304,"view":304,"pool$":916.73} | open: KOMAUSDT 2026-10-13T15:20:17.271Z inList=true | hash #deals/KOMAUSDT/1791904817271~f1 | msg ""
+   +917 $ · 304 из 411, фильтр поздних Итог +917 $ Сделок, в плюс 304 60,2 % Sharpe 10,15 Просадка 48 $ 9,5 % Profit factor 2,33 Плюс / минус 1,54 Худшая сделка −16,80 $ Ср.
+late only | 1 окт – 25 дек | {"src":"wk-step","fj":false,"pair":"f1","at":"f1","late":"only","n":411,"pool":107,"view":107,"pool$":37.28} | open: INITUSDT 2026-12-18T02:26:13.124Z inList=true | hash #deals/INITUSDT/1797560773124~f1 | msg ""
+   +37 $ · 107 из 411, фильтр поздних Итог +37 $ Сделок, в плюс 107 45,8 % Sharpe 1,20 Просадка 54 $ 10,8 % Profit factor 1,12 Плюс / минус 1,32 Худшая сделка −17,37 $ Ср. п
+late all | 1 окт – 25 дек | {"src":"wk-step","fj":false,"pair":"f1","at":"f1","late":"","n":411,"pool":411,"view":411,"pool$":954.01} | open: INITUSDT 2026-12-18T02:26:13.124Z inList=true | hash #deals/INITUSDT/1797560773124~f1 | msg ""
+   Все сделки Итог +954 $ Сделок, в плюс 411 56,4 % Sharpe 9,53 Просадка 52 $ 10,5 % Profit factor 1,94 Плюс / минус 1,50 Худшая сделка −17,37 $ Ср. прибыль, убыток +8,47 $
+only late, months changed | 1 окт – 25 дек | {"src":"wk-step","fj":false,"pair":"f1","at":"f1","late":"only","n":411,"pool":107,"view":107,"pool$":37.28} | open: KOMAUSDT 2026-10-13T15:20:17.271Z inList=false | hash #deals/KOMAUSDT/1791904817271~f1 | msg ""
+only late, changed again | 1 фев – 31 июл | {"src":"wk-step-fj","fj":true,"pair":"f1","at":"f1","late":"only","n":1120,"pool":303,"view":303,"pool$":21.76} | open: KOMAUSDT 2026-07-31T22:56:57.288Z inList=true | hash #deals/KOMAUSDT/1785538617288~f1 | msg ""
+equity feb-jul all |  | Итог К депозиту Сделок В плюс Плюс / минус Худшая Profit factor Sharpe Просадка Ср. прибыль Ср. убыток МПП, медиана МПУ, медиана Худший / лучший день Весь период все +2 223 $ +444,6 % 1 120 53,4 % 1,62 −23,72 $ 1,85 +10,09 68 $ +8,09 $ −5,01 $ +8,81 $ −4,62 $ −46 $ / +128 $ лонг +993 $ +198,6 % 516 52,9 % 1,62 −23,72 $ 1,82 +6,62 76 $ +8,09 $ −5,01 $ +8,97 $ −4,71 $ −28 $ / +93 $ шорт +1 230 $ +246,0 % 604 53,8 % 1,6
+equity feb-jul no | 817 из 1 120, фильтр поздних | Итог К депозиту Сделок В плюс Плюс / минус Худшая Profit factor Sharpe Просадка Ср. прибыль Ср. убыток МПП, медиана МПУ, медиана Худший / лучший день Весь период, фильтр поздних все +2 201 $ +440,2 % 817 57,8 % 1,66 −23,72 $ 2,28 +9,98 49 $ +8,32 $ −5,00 $ +9,59 $ −4,37 $ −32 $ / +149 $ лонг +1 071 $ +214,2 % 379 58,0 % 1,68 −23,72 $ 2,33 +7,33 56 $ +8,53 $ −5,06 $ +9,87 $ −4,27 $ −24 $ / +91 $ шорт +1 130 $ +226,0 %
+equity feb-jul only | 303 из 1 120, фильтр поздних | Итог К депозиту Сделок В плюс Плюс / минус Худшая Profit factor Sharpe Просадка Ср. прибыль Ср. убыток МПП, медиана МПУ, медиана Худший / лучший день Весь период, фильтр поздних все +22 $ +4,4 % 303 41,6 % 1,44 −13,00 $ 1,02 +0,25 95 $ +7,21 $ −5,01 $ +5,44 $ −5,05 $ −30 $ / +49 $ лонг −78 $ −15,6 % 137 38,7 % 1,28 −13,00 $ 0,81 −1,63 88 $ +6,29 $ −4,90 $ +4,80 $ −5,15 $ −21 $ / +26 $ шорт +100 $ +20,0 % 166 44,0 % 1
+equity oct-dec all |  | Итог К депозиту Сделок В плюс Плюс / минус Худшая Profit factor Sharpe Просадка Ср. прибыль Ср. убыток МПП, медиана МПУ, медиана Худший / лучший день Весь период все +954 $ +190,8 % 411 56,4 % 1,50 −17,37 $ 1,94 +9,53 52 $ +8,47 $ −5,65 $ +9,25 $ −4,11 $ −29 $ / +78 $ лонг +519 $ +103,8 % 156 59,0 % 1,76 −12,92 $ 2,52 +7,40 33 $ +9,35 $ −5,32 $ +9,25 $ −3,55 $ −15 $ / +100 $ шорт +435 $ +87,0 % 255 54,9 % 1,35 −17,37
+equity oct-dec no | 304 из 411, фильтр поздних | Итог К депозиту Сделок В плюс Плюс / минус Худшая Profit factor Sharpe Просадка Ср. прибыль Ср. убыток МПП, медиана МПУ, медиана Худший / лучший день Весь период, фильтр поздних все +917 $ +183,3 % 304 60,2 % 1,54 −16,80 $ 2,33 +10,15 48 $ +8,78 $ −5,71 $ +10,72 $ −3,75 $ −29 $ / +68 $ лонг +443 $ +88,7 % 109 65,1 % 1,67 −12,92 $ 3,12 +7,92 19 $ +9,18 $ −5,50 $ +10,85 $ −3,24 $ −15 $ / +64 $ шорт +473 $ +94,7 % 195 5
+equity oct-dec only | 107 из 411, фильтр поздних | Итог К депозиту Сделок В плюс Плюс / минус Худшая Profit factor Sharpe Просадка Ср. прибыль Ср. убыток МПП, медиана МПУ, медиана Худший / лучший день Весь период, фильтр поздних все +37 $ +7,5 % 107 45,8 % 1,32 −17,37 $ 1,12 +1,20 54 $ +7,31 $ −5,54 $ +5,78 $ −5,02 $ −20 $ / +33 $ лонг +76 $ +15,2 % 47 44,7 % 1,95 −11,30 $ 1,57 +2,79 40 $ +9,89 $ −5,07 $ +8,03 $ −5,02 $ −15 $ / +36 $ шорт −38 $ −7,7 % 60 46,7 % 0,91
+errs [] http [] plain tick files asked first and not there 37
+chart stepfj 0 KOMAUSDT 2026-07-31T22:56:57.288Z msg "" prints 98090, from 300 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 0.33,0.22
+   KOMA шорт 1 авг 02:56:57 +15,52 $ (+3,10 %) вход 0,03 выход 0,028092 стоп 0,030596 МПП +7,29 % МПУ −1,95 % отскок через 1 464 мс, налив через 224 мс после заявки выход по MACD ещё
+chart stepfj 111 MAGMAUSDT 2026-07-04T15:06:14.122Z msg "" prints 26599, from 300 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 0.36,3.69
+   MAGMA лонг 4 июл 19:06:14 +6,94 $ (+1,39 %) вход 0,55911 выход 0,57159 стоп 0,55059 МПП +3,54 % МПУ −0,13 % отскок через 3 мс, налив через 1 мс после заявки выход по MACD ещё
+chart stepfj 333 ESPORTSUSDT 2026-06-12T02:29:06.212Z msg "" prints 47124, from 300 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 0,0.37
+   ESPORTS лонг 12 июн 06:29:06 −3,87 $ (−0,77 %) вход 0,14842 выход 0,14652 стоп 0,14595 МПП +1,44 % МПУ −1,53 % отскок через 12 мс, налив через 4 мс после заявки выход по MACD ещё
+chart stepfj 555 LABUSDT 2026-05-02T18:51:02.351Z msg "" prints 135626, from 300 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 0,0.21
+   LAB лонг 2 мая 22:51:02 −5,29 $ (−1,06 %) вход 1,5804 выход 1,55937 стоп 1,56055 МПП +0,05 % МПУ −1,34 % отскок через 0 мс, налив через 790 мс после заявки жёсткий стоп ещё
+chart stepfj 777 BULLAUSDT 2026-04-12T18:12:12.317Z msg "" prints 23439, from 300 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 0,1.04
+   BULLA шорт 12 апр 22:12:12 −2,44 $ (−0,49 %) вход 0,011 выход 0,011073 стоп 0,011156 МПП +3,09 % МПУ −2,27 % отскок через 1 мс, налив через 1 мс после заявки жёсткий стоп ещё
+chart stepfj 1119 BULLAUSDT 2026-02-01T00:16:15.428Z msg "" prints 75341, from 300 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 0,0.03
+   BULLA шорт 1 фев 04:16:15 +5,34 $ (+1,07 %) вход 0,3165 выход 0,30986 стоп 0,32242 МПП +3,95 % МПУ −1,15 % отскок через 171 мс, налив через 5 мс после заявки выход по MACD ещё
+chart riskfj 3 KOMAUSDT 2026-07-30T10:51:13.724Z msg "" prints 18851, from 300 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 0,0.32
+   KOMA шорт 30 июл 14:51:13 −6,88 $ (−1,38 %) вход 0,011483 выход 0,011696 стоп 0,011637 МПП +2,93 % МПУ −2,09 % жёсткий стоп ещё
+chart riskfj 222 TAOUSDT 2026-06-15T08:40:28.311Z msg "" prints 85841, from 299 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 0,87.55
+   TAO шорт 15 июн 12:40:28 +1,69 $ (+0,34 %) вход 284,48 выход 282,91 стоп 288,57 МПП +2,04 % МПУ −1,99 % жёсткий стоп ещё
+chart riskfj 444 AGTUSDT 2026-04-27T01:30:47.931Z msg "" prints 60132, from 300 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 4.3,0.45
+   AGT лонг 27 апр 05:30:47 +2,63 $ (+0,53 %) вход 0,0256 выход 0,025902 стоп 0,025063 МПП +4,75 % МПУ −2,62 % жёсткий стоп ещё
+chart riskfj 700 BLUAIUSDT 2026-03-26T22:58:06.274Z msg "" prints 32828, from 300 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 60.21,0.54
+   BLUAI шорт 27 мар 02:58:06 −3,75 $ (−0,75 %) вход 0,01063 выход 0,010785 стоп 0,010797 МПП +3,67 % МПУ −3,53 % жёсткий стоп ещё
+chart nonlatin 189 龙虾USDT 2026-06-29T12:12:13.118Z msg "" prints 7231, from 300 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 0,1.13
+   龙虾 лонг 29 июн 16:12:13 +3,11 $ (+0,62 %) вход 0,012228 выход 0,012355 стоп 0,01204 МПП +3,13 % МПУ −3,25 % отскок через 1 мс, налив через 3 мс после заявки жёсткий стоп ещё
+link of it, fresh browser | 1 фев – 31 июл | {"src":"wk-step-fj","fj":true,"pair":"f1","at":"f1","late":"","n":1120,"pool":1120,"view":1120,"pool$":2222.83} | open: 龙虾USDT 2026-06-29T12:12:13.118Z inList=true | hash #deals/龙虾USDT/1782735133118~f1 | msg ""
+chart old 0 POWERUSDT 2026-12-19T15:07:36.704Z msg "" prints 64355, from 299 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 0,0.09
+   POWER шорт 19 дек 19:07:36 +8,01 $ (+1,60 %) вход 0,12279 выход 0,11946 стоп 0,12477 МПП +2,90 % МПУ −1,28 % отскок через 2 мс, налив через 70 мс после заявки выход по MACD ещё
+chart old 100 TRBUSDT 2026-12-02T04:33:43.780Z msg "" prints 7676, from 286 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 0,0.4
+   TRB шорт 2 дек 08:33:43 +7,67 $ (+1,53 %) вход 13,799 выход 13,445 стоп 14,019 МПП +2,82 % МПУ −0,61 % отскок через 2 мс, налив через 1 мс после заявки выход по MACD ещё
+chart old 300 IOSTUSDT 2026-10-21T03:31:45.221Z msg "" prints 58232, from 300 s before to 120 s after, macd bars 0, order lines 1, in / out off the nearest print (bps) 0,1.18
+   IOST лонг 21 окт 07:31:45 +14,11 $ (+2,82 %) вход 0,0011255 выход 0,0011843 стоп 0,0011054 МПП +6,71 % МПУ −0,15 % отскок через 645 мс, налив через 1 518 мс после заявки выход по MACD ещё
+errs [] http other than the plain name []
+link feb, r1, fresh | 1 фев – 31 июл | {"src":"wk-step-fj","fj":true,"pair":"r1","at":"f1","late":"","n":1120,"pool":1120,"view":1120,"pool$":2222.83} | open: BULLAUSDT 2026-02-01T00:16:15.428Z inList=true | hash #deals/BULLAUSDT/1769904975428~r1 | msg ""
+kept feb-jul, no trade in the link | 1 фев – 31 июл | {"src":"wk-step-fj","fj":true,"pair":"r1","at":"f1","late":"","n":1120,"pool":1120,"view":1120,"pool$":2222.83} | open: KOMAUSDT 2026-07-31T22:56:57.288Z inList=true | hash #deals/KOMAUSDT/1785538617288~r1 | msg ""
+hash equity r2 on feb-jul | 1 фев – 31 июл | {"src":"wk-step-fj","fj":true,"pair":"r2","at":"f1","late":"","n":1120,"pool":1120,"view":1120,"pool$":2222.83} | open: KOMAUSDT 2026-07-31T22:56:57.288Z inList=true | hash #deals/KOMAUSDT/1785538617288~r2 | msg ""
+
+another book, feb-jul kept | 1 окт – 25 дек | {"src":"wk-line4","fj":true,"pair":"r1","at":"r1","late":"","n":376,"pool":376,"view":376,"pool$":657.86} | open: ESPORTSUSDT 2026-12-25T09:24:53.166Z inList=true | hash #deals/ESPORTSUSDT/1798190693166 | msg ""
+months(hidden):окт – дек/фев – июл* | reinv(hidden):да*/нет | lev(hidden):1*/2 | take(hidden):есть*/нет | late(hidden):все*/без них/только они
+risk, no take | 1 фев – 31 июл | {"src":"wk-risk-ls-fj","fj":true,"pair":"r1","at":"f1","late":"","n":821,"pool":821,"view":821,"pool$":2005.01} | open: ESPORTSUSDT 2026-06-18T10:17:13.132Z inList=true | hash #deals/ESPORTSUSDT/1781777833132~r1 | msg ""
+months:окт – дек/фев – июл* | reinv:да(off, Для фев – июл не посчитано)/нет* | lev:1*/2(off, Для фев – июл не посчитано) | take:есть/нет* | late(hidden):все*/без них/только они
+Все сделки Итог +2 005 $ Сделок, в плюс 821 56,5 % Sharpe 10,03 Просадка 73 $ 14,5 % Profit factor 2,23 Плюс / минус 1,72 Худшая сделка −23,72 $ Ср. прибыль, убыток +7,83
+the other index does not load | 1 фев – 31 июл | {"src":"wk-step-fj","fj":false,"pair":"r1","at":"f1","late":"","n":1120,"pool":1120,"view":1120,"pool$":2222.83} | open: KOMAUSDT 2026-07-31T22:56:57.288Z inList=true | hash #deals/KOMAUSDT/1785538617288~r1 | msg "Эта книга не загрузилась. Failed to fetch"
+months:окт – дек/фев – июл* | reinv:да(off, Для фев – июл не посчитано)/нет* | lev:1*/2(off, Для фев – июл не посчитано) | take(hidden):есть*/нет | late:все*/без них/только они
