@@ -176,7 +176,6 @@ fn exit_of(t: &Trade, model: f64, walk: Option<f64>, gap: f64) -> Exit {
     let s = f64::from(t.sd);
     let exit_fee = s * (t.p_out / t.p_in - 1.0) - model - MAKER_BPS * 1e-4;
     let as_model = |penalty| Exit {
-        standing: None,
         px: t.p_out,
         fee: exit_fee,
         penalty,
@@ -187,7 +186,6 @@ fn exit_of(t: &Trade, model: f64, walk: Option<f64>, gap: f64) -> Exit {
     walk.map_or_else(
         || as_model(gap),
         |r| Exit {
-            standing: None,
             px: t.p_in * (1.0 + s * (r + (MAKER_BPS + TAKER_BPS) * 1e-4)),
             fee: TAKER_BPS * 1e-4,
             penalty: 0.0,

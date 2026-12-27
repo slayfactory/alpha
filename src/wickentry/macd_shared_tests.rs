@@ -47,6 +47,7 @@ fn exit_words(x: &Exit) -> [u64; 7] {
         net,
         mfe,
         mae,
+        standing: _,
     } = *x;
     [
         u64::try_from(kx).unwrap(),

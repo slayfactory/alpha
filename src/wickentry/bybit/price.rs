@@ -58,7 +58,6 @@ pub fn exit_at(t: &[i64], p: &[f64], sell: &[bool], sd: i8, arrive: i64) -> Exit
         .copied()
         .reduce(|a, b| if sd > 0 { a.min(b) } else { a.max(b) });
     Exit {
-        standing: None,
         own,
         sides: u8::try_from(found.len()).unwrap_or(0),
         any: n.checked_sub(1).and_then(|i| p.get(i).copied()),

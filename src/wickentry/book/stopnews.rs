@@ -324,7 +324,6 @@ fn exits(args: &Args, rows: &[Row], gaps: &HashMap<Key, i64>) -> Result<Vec<Exit
                 let (at, off) = moved_exit(&prints, stored, arm + c.news, c.lat)
                     .with_context(|| format!("{coin} at {}", r.t_in))?;
                 out.push(Exit {
-                    standing: None,
                     row: i,
                     id: c.id,
                     at,
