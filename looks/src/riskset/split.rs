@@ -610,56 +610,74 @@ fn of_side(plan: (usize, usize), l: &Lot) -> usize {
     }
 }
 
-/// The market orders of the pieces of `plans` walked through the vendor's book: each piece's result at the walked price (a piece with
-/// no book keeps the print's). Returns what was walked.
-fn walk_book(a: &Args, b: &mut Played, plans: &[usize]) -> Result<String> {
-    let fee = (MK + TK) * 1e-4;
-    let mut orders = Vec::new();
-    let mut of = Vec::new();
+/// Every market order of the pieces of some plans with what the vendor's book would have given it, at two moments: the ms of the print
+/// the reader took (the project's `book walk`: the same moment, another price) and the ms the order reaches the book.
+struct Walked {
+    /// (lot, plan, piece, the print's $ result)
+    of: Vec<(usize, usize, usize, f64)>,
+    /// the print's moment for every order, then the arrival's for every order
+    prices: Vec<exitwalk::Price>,
+    said: String,
+}
+
+fn walk_book(a: &Args, b: &Played, plans: &[usize]) -> Result<Walked> {
+    let (mut at_print, mut at_arrival, mut of) = (Vec::new(), Vec::new(), Vec::new());
     for (i, (l, done)) in b.lots.iter().zip(&b.done).enumerate() {
         for &k in plans {
             let Some(d) = done.get(k) else {
                 continue;
             };
-            for &(j, at) in &d.takers {
+            for &(j, arrival) in &d.takers {
                 let Some(p) = d.pieces.get(j) else {
                     continue;
                 };
-                orders.push(exitwalk::Order {
+                let order = |at: i64| exitwalk::Order {
                     coin: l.coin.clone(),
                     at,
                     sell: l.sd > 0,
                     coins: p.1 / l.p_in,
                     step: l.step,
-                });
-                of.push((i, k, j));
+                };
+                at_print.push(order(p.0));
+                at_arrival.push(order(arrival));
+                of.push((i, k, j, p.2));
             }
         }
     }
-    let (got, hours, fetched, absent) = exitwalk::prices(&orders, a.threads)?;
-    let (mut none, mut past) = (0usize, 0usize);
-    for ((i, k, j), price) in of.into_iter().zip(got) {
-        let Some((px, all)) = price else {
-            none += 1;
-            continue;
-        };
-        past += usize::from(!all);
+    let count = of.len();
+    at_print.append(&mut at_arrival);
+    let (prices, hours, fetched, absent) = exitwalk::prices(&at_print, a.threads)?;
+    let none = |v: &[exitwalk::Price]| v.iter().filter(|p| p.is_none()).count();
+    let past = |v: &[exitwalk::Price]| v.iter().filter(|p| p.is_some_and(|x| !x.1)).count();
+    let (first, second) = prices.split_at(count.min(prices.len()));
+    let said = format!(
+        "orders {count}\tcoin_hours {hours}\tfetched {fetched}\tabsent {absent}\tat_print: no_book {} past_500_steps {}\tat_arrival: no_book {} past_500_steps {}",
+        none(first),
+        past(first),
+        none(second),
+        past(second)
+    );
+    Ok(Walked { of, prices, said })
+}
+
+/// Every walked piece at the price of one of the two moments; a piece with no book keeps the print's.
+fn reprice(b: &mut Played, w: &Walked, arrival: bool) {
+    let fee = (MK + TK) * 1e-4;
+    let from = if arrival { w.of.len() } else { 0 };
+    for (&(i, k, j, print), price) in w.of.iter().zip(w.prices.iter().skip(from)) {
         let Some(l) = b.lots.get(i) else {
             continue;
         };
+        let (sd, p_in) = (l.sign(), l.p_in);
         if let Some(p) = b
             .done
             .get_mut(i)
             .and_then(|d| d.get_mut(k))
             .and_then(|d| d.pieces.get_mut(j))
         {
-            p.2 = p.1 * (l.sign() * (px / l.p_in - 1.0) - fee);
+            p.2 = price.map_or(print, |(px, _)| p.1 * (sd * (px / p_in - 1.0) - fee));
         }
     }
-    Ok(format!(
-        "orders {}\tcoin_hours {hours}\tfetched {fetched}\tabsent {absent}\tno_book {none}\tpast_500_steps {past}",
-        orders.len()
-    ))
 }
 
 /// The lots where the plan's own reading parts from the stored one by more than a cent: (lots, count, largest $, sum $).
@@ -942,17 +960,20 @@ pub fn run(a: &Args) -> Result<String> {
             let mut used: Vec<usize> = asked.iter().flat_map(|r| [r.1 .0, r.1 .1]).collect();
             used.sort_unstable();
             used.dedup();
-            let line = walk_book(a, &mut b, &used)?;
-            let _ = writeln!(said, "walked\t{book}\t{line}");
-            table(
-                &span,
-                &format!("{book} walked"),
-                &b,
-                ruled,
-                &plans,
-                &asked,
-                &mut out,
-            )?;
+            let walked = walk_book(a, &b, &used)?;
+            let _ = writeln!(said, "walked\t{book}\t{}", walked.said);
+            for (arrival, label) in [(false, "walked"), (true, "walked at arrival")] {
+                reprice(&mut b, &walked, arrival);
+                table(
+                    &span,
+                    &format!("{book} {label}"),
+                    &b,
+                    ruled,
+                    &plans,
+                    &asked,
+                    &mut out,
+                )?;
+            }
         }
     }
     for (name, body) in [
