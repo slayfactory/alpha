@@ -2,6 +2,8 @@
 
 Owner: «я про новое. что снизит рисковую нагрузку» · «поверхностные выводы ложно положительные ложноотрицательные не нужны»
 
+**By $ live stays first: 2 141 against 1 990 (LST, -151 [-398 .. +98]) and 1 930 (LS, -211 [-386 .. -35]).** «LS yes» is a yes of the ratio alone: live made to LS's fall (it is larger than live's) makes 326 $ more.
+
 **LS: yes, LST: yes. The largest fall goes down for LST (68 -> 53 $), not for LS (68 -> 72 $).** A yes is about pluses over minuses with the $ not more than 20 % under live's (`new-days-freeze.md` § 4, «Three risk levers in one book»); the fall is not part of it. LS was taken from the eight rows of `risk-set.md` after they were read (written 27.12, not in the frozen page); LS is read first. No say in the money.
 
 A lot without a walked exit is charged from the walked lots of cell 1504 (§ 2a), as `one-clock-live` does. Gate (measured): live 2 141.19 $ / 1 119.75 trades / fall 68.06 / worst -23.72. All $ are a backtest on warm books, mean of the four grids, one 500 $ deposit a grid.
@@ -26,6 +28,25 @@ A lot without a walked exit is charged from the walked lots of cell 1504 (§ 2a)
 | lots of 3 risks and more | 46 (24) | 37 (20) | 8 (4) | 8 (4) |
 | worst lot, $ | -23.7 (-17.4) | -23.7 (-17.4) | -23.7 (-17.4) | -23.7 (-17.4) |
 
+The price of the smaller fall is the big trade (February - July, live -> LST): lots over 10 $ 2 611 -> 896 $, the best lot 90 -> 49 $.
+
+## The eight rows, lever by lever (the critic's count, February - July, 4 ms)
+
+L = order life 1 s, S = size by the $ behind the extreme, T = take of 2.5 % on half. L is the engine's own 1 s cell; T and LT are joined lots with the size cut undone, not engine runs. Bands 5 .. 95 %.
+
+| row | $ | to live, band | largest fall $ | five deepest $ | pluses over minuses, times live's | $ for 1 $ of fall | seen days $ / fall |
+|---|---|---|---|---|---|---|---|
+| live | 2 141 | | 68 | 60 | 1.00 | 31.5 | 949 / 52 |
+| L | 2 047 | -94 [-248 .. +56] | 74 | 55 | 1.17 [1.11 .. 1.24] | 27.5 | 884 / 42 |
+| S | 2 011 | -130 [-230 .. -35] | 73 | 54 | 1.02 [1.00 .. 1.05] | 27.7 | 986 / 50 |
+| T | 2 245 | +104 [-46 .. +254] | 58 | 47 | 1.13 [1.08 .. 1.19] | 38.4 | 950 / 42 |
+| LS | 1 930 | -211 [-386 .. -35] | 72 | 53 | 1.20 [1.13 .. 1.28] | 26.9 | 915 / 32 |
+| LT | 2 110 | -31 [-249 .. +184] | 56 | 39 | 1.37 [1.28 .. 1.49] | 37.9 | 891 / 34 |
+| ST | 2 099 | -42 [-238 .. +162] | 56 | 46 | 1.15 [1.09 .. 1.23] | 37.6 | 960 / 37 |
+| LST | 1 990 | -151 [-398 .. +98] | 53 | 37 | 1.42 [1.31 .. 1.55] | 37.6 | 905 / 32 |
+
+**The take cuts the fall, the life the ratio, the size neither: -130 $ [-230 .. -35].** The seen-days column is the warm reading of `risk-set.md` and differs from the seen figures in brackets in the first table above (live 949 against 954, LS 915 against 924, LST 905 against 912 $): another reading's charge, both are kept.
+
 ## Does the fall go down (fine step, 3-day blocks drawn again, the same blocks for the row and live)
 
 | row less live | largest fall, $ | difference | band of the difference, 5 .. 50 .. 95 % | share of draws with a smaller fall |
@@ -35,7 +56,7 @@ A lot without a walked exit is charged from the walked lots of cell 1504 (§ 2a)
 | LST | 53 | -15 | -78 .. -37 .. -16 | 100 % |
 | LST_dead | 56 | -12 | -77 .. -37 .. -16 | 100 % |
 
-LST: every draw has a smaller fall; the difference seen (-15 $) is at the small end, just outside the band (the median draw is -37 $). LS: the band crosses zero and the seen difference is +4 $. Live traded smaller to LST's fall makes 1667 $ against LST's 1990 $; to LS's fall (larger than live's) 2256 $ against 1930 $.
+LST: every draw has a smaller fall; the difference seen (-15 $) is at the small end, just outside the band (the median draw is -37 $). The reason: live's 68 $ is under its middle draw (79 $), and 42 of LST's 53 $ are five KOMAUSDT stops of one evening, 5 April. What to tell the owner is the path's 0.78 (53 of 68), not the draws' 0.53. LS: the band crosses zero and the seen difference is +4 $. Live traded smaller to LST's fall makes 1667 $ against LST's 1990 $; to LS's fall (larger than live's) 2256 $ against 1930 $.
 
 ## Every charged lot at the raw print's price (the engine's), fine step
 
@@ -122,9 +143,11 @@ No yes changes. Tables `row-raw.tsv`.
 
 The month 2026-08 is the evening of 31 July after 20:00 UTC (§ 2a counts it to the last month).
 
+LST less live by month: March +119, the other five months -270 $. At an equal fall LST is +323 $ over live, without March +162 $.
+
 ## Every contract (a row beside), the BABYUSDT lot out (4 rows, one a grid, in live and in the life)
 
-The lot filled at 1780651800842 ms is left out because its true loss is not known: the asks were empty for 26 ms, the walk prices the exit at 0.9298 (-9 373 $), the first print of the ms gives -2.4 $. With it in, every row of this step falls by 9 373 $ and reads nothing. A 500 $ deposit could have been lost there.
+The lot filled at 1780651800842 ms is left out because its true loss is not known: the asks were empty for 26 ms, the walk prices the exit at 0.9298 (-9 373 $), the first print of the ms gives -2.4 $. With it in, every row of this step falls by 9 373 $ and reads nothing. A 500 $ deposit could have been lost there. The set does not remove this lot; no lever of it guards the exit from an empty book.
 
 | | live | LS | LST | LST, arrival ms dead |
 |---|---|---|---|---|
@@ -162,3 +185,7 @@ Fine step, committed row -> by cell 1504: live 954.7 -> 954.2 $, LS 923.0 -> 924
 - Lots whose $ differ from the first reading's charge (charged lots, all four grids, before the deposit rule): Feb - Jul live 535 (fine step 149), the life's book 360 (112); seen 53 (18) and 31 (15). The site's books are not touched.
 - Reader: `alpha-look risk-set --stage row` with `--charge-cell 1504` (the default), sha256 `9b7cc098…`, **not yet read by a verifier**; rebuilt from the committed code, its Feb - Jul tables byte-equal; `--drop BABYUSDT:1780651800842` for the every-contract tables. Stored walks and books of the first reading; the seen days' warm books were built again (10 min). Tables `new-days-run/2026-02-01_2026-07-31/risk/pool-1504/` and `pool-1504-no-babyusdt/` (the fine step is the same in both).
 - Feb - Jul: 21 333 walk rows with a tick file for every day; lots without a book before the send 316 of 12 445 (live), 240 of 8 888 (life); warm-ups with a break 452 of 3 159 sends, 614 of 4 589 exits.
+
+## The take's weak place (the critic)
+
+The model fills the take by a print one step beyond it, nobody ahead. If the price has to go 0.1 / 0.25 / 0.5 % further, 13 / 30 / 58 of 430 takes are lost and LST's $ for the fall against live's goes from 1.19 to 1.17 / 1.01 / 0.98: **0.25 % further and it equals live's (1.01).** The ratio holds (1.39 / 1.36 / 1.31). The advantage in the largest fall hangs on 30 fills.
