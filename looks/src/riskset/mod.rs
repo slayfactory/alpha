@@ -104,7 +104,7 @@ pub struct Args {
     /// `split`: rows of one deposit where longs leave by one plan and shorts by another, `long|short`
     #[arg(long)]
     pub mix: Vec<String>,
-    /// `split`: a row (by its name) whose market orders are also walked through the vendor's book; hours the store lacks are
+    /// `split`: a row (by its name) whose market orders are also walked through the vendor's book; the hours are
     /// fetched
     #[arg(long)]
     pub walked: Vec<String>,

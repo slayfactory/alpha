@@ -1,8 +1,7 @@
 //! A market order walked through the vendor's book at the ms it reaches it (TK-1125 H-603: the exit's price is the engine's print
-//! and 2 ticks; here it is what the levels would have given). A book hour the store lacks is fetched into memory and never written.
+//! and 2 ticks; here it is what the levels would have given). Every hour is fetched from the vendor into memory and never written.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use alpha::wickentry::book::fetch::{Client, Fetched};
 use alpha::wickentry::book::hour;
@@ -79,7 +78,6 @@ fn one(stored: &Stored, q: &Order) -> Result<Price> {
 /// The price of every order, a coin-hour after a coin-hour: (prices, coin-hours, fetched, absent at the vendor).
 pub(super) fn prices(
     orders: &[Order],
-    root: &Path,
     threads: usize,
 ) -> Result<(Vec<Price>, usize, usize, usize)> {
     let mut by: BTreeMap<(&str, i64), Vec<usize>> = BTreeMap::new();
@@ -99,36 +97,24 @@ pub(super) fn prices(
                 scope.spawn(move || -> Result<Part> {
                     let (mut got, mut fetched, mut absent) = (Vec::new(), 0, 0);
                     for ((coin, hour_no), list) in hours.iter().skip(w).step_by(threads) {
-                        let path = store::path(root, coin, *hour_no)?;
-                        let kept = path.exists().then(|| Stored::open(&path)).transpose()?;
-                        let holds = |s: &&Stored| {
-                            list.iter().all(|&i| {
-                                orders
-                                    .get(i)
-                                    .is_some_and(|q| store::covered(&s.cover, q.at))
-                            })
-                        };
-                        let fresh;
-                        let stored = if let Some(s) = kept.as_ref().filter(holds) {
-                            s
-                        } else {
-                            match fetch_hour(vendor, coin, *hour_no)? {
-                                Fetched::File(raw) => {
-                                    fetched += 1;
-                                    let bytes =
-                                        store::encode(&hour::rows(&raw)?, raw.len(), &store::ALL)?;
-                                    fresh = Stored::from_bytes(bytes)?;
-                                    &fresh
-                                }
-                                Fetched::Missing => {
-                                    absent += 1;
-                                    continue;
-                                }
+                        // the whole hour from the vendor: the store's windows stand round the sends, not the exits
+                        let stored = match fetch_hour(vendor, coin, *hour_no)? {
+                            Fetched::File(raw) => {
+                                fetched += 1;
+                                Stored::from_bytes(store::encode(
+                                    &hour::rows(&raw)?,
+                                    raw.len(),
+                                    &store::ALL,
+                                )?)?
+                            }
+                            Fetched::Missing => {
+                                absent += 1;
+                                continue;
                             }
                         };
                         for &i in list {
                             if let Some(q) = orders.get(i) {
-                                got.push((i, one(stored, q)?));
+                                got.push((i, one(&stored, q)?));
                             }
                         }
                     }

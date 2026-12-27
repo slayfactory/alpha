@@ -636,7 +636,7 @@ fn walk_book(a: &Args, b: &mut Played, plans: &[usize]) -> Result<String> {
             }
         }
     }
-    let (got, hours, fetched, absent) = exitwalk::prices(&orders, &a.store, a.threads)?;
+    let (got, hours, fetched, absent) = exitwalk::prices(&orders, a.threads)?;
     let (mut none, mut past) = (0usize, 0usize);
     for ((i, k, j), price) in of.into_iter().zip(got) {
         let Some((px, all)) = price else {
