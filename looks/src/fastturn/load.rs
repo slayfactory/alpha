@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use alpha::wickentry::book::{load_on_base, repeated, tsv, Pool};
+use alpha::wickentry::book::{load_charged, load_on_base, repeated, tsv, Pool};
 use alpha::wickentry::tape::CoinTape;
 use alpha::wickwalk::num::f64_from_i64;
 use anyhow::{anyhow, ensure, Context, Result};
@@ -360,13 +360,18 @@ pub fn read(a: &Args, src: &Source<'_>) -> Result<Cases> {
         }),
         _ => None,
     };
-    let mut all = load_on_base(
-        runs,
-        &src.walk,
-        &a.dir.join("list/days.tsv"),
-        CHARGE,
-        pool.as_ref(),
-    )?;
+    let days = a.dir.join("list/days.tsv");
+    // a run without the base cell (the 1 s life's own) is charged from the pooled walked lots alone, as the risk row does
+    let cells = runs.first().context("no run directory")?.join("cells.tsv");
+    let based = std::fs::read_to_string(&cells)
+        .with_context(|| cells.display().to_string())?
+        .lines()
+        .any(|l| l.split('\t').next().and_then(|c| c.parse::<u32>().ok()) == Some(CHARGE));
+    let mut all = if based || pool.is_none() {
+        load_on_base(runs, &src.walk, &days, CHARGE, pool.as_ref())?
+    } else {
+        load_charged(runs, &src.walk, &days, pool.as_ref())?
+    };
     all.retain(|l| {
         let d = l.t_in.div_euclid(DAY_MS);
         l.cell == src.cell && l.coin != DROPPED && d >= first && d <= last
