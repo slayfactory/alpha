@@ -129,6 +129,8 @@ pub fn read(a: &Args, cells: &[Cell]) -> Result<Book> {
     let steps = ticks(&a.dir)?;
     let mut lots: HashMap<u32, Vec<Part>> = cells.iter().map(|c| (c.id, Vec::new())).collect();
     let mut broken: BTreeMap<u32, usize> = BTreeMap::new();
+    // lots whose coin has no price step for the day or the one before: a millionth of the price stands for it
+    let mut stepless: BTreeMap<u32, usize> = BTreeMap::new();
     for l in all {
         let d = l.t_in.div_euclid(DAY_MS);
         let Some(list) = lots.get_mut(&l.cell) else {
@@ -146,7 +148,10 @@ pub fn read(a: &Args, cells: &[Cell]) -> Result<Book> {
             .get(&(l.coin.clone(), day))
             .or_else(|| steps.get(&(l.coin.clone(), day - 1)))
             .copied()
-            .unwrap_or(l.p_in * 1e-6);
+            .unwrap_or_else(|| {
+                *stepless.entry(l.cell).or_default() += 1;
+                l.p_in * 1e-6
+            });
         list.push(Part {
             grid: l.phase,
             fine: fine(&steps, &l.coin, l.t_blow, l.p_in),
@@ -168,11 +173,12 @@ pub fn read(a: &Args, cells: &[Cell]) -> Result<Book> {
         ensure!(n > 0, "no lot of cell {}", c.id);
         let _ = writeln!(
             said,
-            "cell\t{}\tbounce {}\toffset {}\tlots {n}\tbroken_out {}",
+            "cell\t{}\tbounce {}\toffset {}\tlots {n}\tbroken_out {}\tno_price_step {}",
             c.id,
             c.bounce,
             c.off,
-            broken.get(&c.id).copied().unwrap_or(0)
+            broken.get(&c.id).copied().unwrap_or(0),
+            stepless.get(&c.id).copied().unwrap_or(0)
         );
     }
     Ok(Book {

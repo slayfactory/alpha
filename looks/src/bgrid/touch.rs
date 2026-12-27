@@ -18,6 +18,9 @@ use super::Args;
 use crate::riskset::lots::Lot;
 
 const HOUR_MS: i64 = 3_600_000;
+#[cfg(test)]
+mod tests;
+
 /// Our size where no near lot gives it (the counts before the lots are there), $.
 const SIZE: f64 = 300.0;
 
@@ -128,6 +131,8 @@ fn read(a: &Args, cell: u32, steps: &HashMap<(String, i64), f64>) -> Result<Read
         }
     }
     let last = day_of(a.to) + 1;
+    // orders whose coin has no price step for the day or the one before: a millionth of the price stands for it
+    let mut stepless = 0usize;
     for (coin, mut list) in by {
         list.sort_by_key(|o| o.t_order);
         let mut tape = CoinTape::with_last_day(&a.tape, &coin, last);
@@ -137,7 +142,10 @@ fn read(a: &Args, cell: u32, steps: &HashMap<(String, i64), f64>) -> Result<Read
                 .get(&(coin.clone(), day))
                 .or_else(|| steps.get(&(coin.clone(), day - 1)))
                 .copied()
-                .unwrap_or(o.price * 1e-6);
+                .unwrap_or_else(|| {
+                    stepless += 1;
+                    o.price * 1e-6
+                });
             let fine = fine(steps, &coin, o.t_blow, o.price);
             let filled = o.gone == "filled";
             if filled && !fine {
@@ -174,6 +182,7 @@ fn read(a: &Args, cell: u32, steps: &HashMap<(String, i64), f64>) -> Result<Read
             }
         }
     }
+    println!("touch test, cell {cell}: orders without a price step {stepless}");
     Ok(out)
 }
 

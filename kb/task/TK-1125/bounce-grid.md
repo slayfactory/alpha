@@ -4,7 +4,7 @@ Owner: «поэкспериментируй с вот этими 2 процен�
 
 Added before any number: «кстати для того чтобы это протестить я думаю что можно попробовать развести лонг и шорт. глянь как по разному у них выглядят кривые, и возможно как раз вот эта штука - маленькая сетка поможет лонгу брать хотя бы микроприбыли» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии»
 
-**So live is the ruler here, not the thing on trial.** The report opens with the best working variant for long, for short and for both, then why it pays, then one caveat. A row that pays by blows live never fills is a find even when its own $ are smaller: it can stand beside live.
+**So live is the ruler here, not the thing on trial.** The report opens with the best working variant for long, for short and for both, then why it pays, then one caveat. A row that pays by blows live never fills is a find even when its own $ are smaller: it can stand beside live (as a second order; see the result).
 
 ## Result (27.12; every row on seen days, the second step picked after the first $: a candidate, nothing is chosen for live)
 
@@ -12,7 +12,9 @@ Fine step, mean of four grids, one 500 $ deposit a grid. **FJ** = 1 February - 3
 
 **Best variant at the same risk (5 $ a blow): one limit 0.05 % short of the extreme, bounce 2 %. With the fill an exchange would likely give (post-only judged by the quote, live filled on a touch behind the queue), February - July: 2 857 $ / fall 77 against live's 2 013 / 78, +844 [621; 1 079]** (long +310 [163; 462], short +528 [355; 721]; live filled strictly: +888 [657; 1 133]). October - December: 801 against 757, +44 [-28; 121], not told apart.
 
-**One caveat: the engine refuses post-only sends the exchange would take, so the levels of the rows below are not final.** Judged by the quote, both live and the near limit earn about 8 % less on FJ and 21 % less on OD, and about 100 - 120 orders a grid that the right rule fills have no stored exit and are left out (the quote's result below).
+**One caveat: the engine refuses post-only sends the exchange would take, so the levels of the rows below are not final.** Judged by the quote, live earns 6 % less on FJ and 21 % less on OD, the near limit 8 % and 22 %. About 115 - 120 orders a grid on FJ and 98 - 99 on OD (every contract, 4 ms; 219 / 231 on FJ at 8 ms) that the right rule fills have no stored exit and are left out (the quote's result below).
+
+**And the quote test itself judged only the refusals the engine kept, the last 8 of an order** (live / near: 2 013 / 78 and 2 857 / 77 on FJ, 757 / 53 and 801 / 54 on OD, +844 and +44). A grid, every contract, 4 ms: of the near limit's refusals 427 of 603 were judged on FJ and 330 of 600 on OD; the other 176 (29 %) and 270 (45 %) were judged by no rule, all on 3 orders each, all filled near lots. At 8 ms: 561 of 696 and 292 of 363. Live forgets none. A forgotten send is earlier than the kept ones, at an equal or a worse entry: the error, if there is one, favours the near limit, so +844 and +44 may be high; its $ are not counted. **H-621's numbers replace this test:** there the engine itself refuses by the quote (`t3/tk1125-post-only`), and its lots are the ones to read.
 
 **The rows below are the engine's print rule. The same setting for long and for short, so the mix row is the "both" row.**
 
@@ -344,6 +346,8 @@ Owner: «не забывай проверять себя в спеке на ху
 
 Every contract, 4 ms, by print / by quote: FJ live 317 / 0, near 427 / 12; OD live 256 / 1, near 330 / 18. The 0.1 % limit (derived, no $): fine step FJ 173 / 4, OD 142 / 10.
 
+**These rows count the kept refusals only.** The engine counted 603 (FJ) and 600 (OD) for the near limit against the 427 and 330 here; live's 317 and 256 are all kept (`blow.rs` `DROPS_KEPT` = 8). The fine-step rows of the table above are short by the same rule; by how much for them alone is not counted. The reader now prints the count (`forgotten`, `orders_cut` in `sends.tsv`, a line in `said.txt`); the stored tables are from before it.
+
 **Age of the pictures used** (all judged sends): half 23 ms and 90 % 229 ms on FJ, 17 and 74 on OD; 22 / 208 and 16 / 71 at 8 ms. Each is corrected by the prints since it.
 
 **Money, fine step, both sides, near limit less live [95 % by coin-days].**
@@ -370,6 +374,7 @@ Won, FJ 4 ms: live 53 %, near 57 %; OD 53 and 54. By the reading rule **the near
 **Taker fills** (near's stored fills whose arrival the quote crosses): none at 4 ms on both ranges and none on FJ at 8 ms; OD at 8 ms one a grid, 9.6 $. No touch fill stands on a send the quote refuses.
 
 **What the rows cannot say.**
+- The near rows judge kept refusals only (above): 3 orders a grid are judged from their ninth-last refusal on, not from their first.
 - Orders with no stored lot that an earlier send now fills take the other limit's exit where it filled the same blow (a grid, every contract: live / near 10 / 19 on FJ 4 ms, 7 / 5 on OD); the rest have no exit and are left out: 115 / 120 (FJ 4), 98 / 99 (OD 4), 219 / 231 (FJ 8), 98 / 99 (OD 8).
 - No engine ran: a moved fill keeps the stored exit and stop, though the engine might have stopped a lower entry earlier.
 - The book's timestamps are the vendor's; a send without a picture is judged by the print.
