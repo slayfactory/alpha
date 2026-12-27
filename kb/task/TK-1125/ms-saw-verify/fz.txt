@@ -1,0 +1,5 @@
+key off: 400000 walks equal to master bit for bit, 50691 of them stops
+key on: 372172 walks with nothing standing at the arming = key off; 27828 standing: fired at the arming, price and print by my own rule, no print after the arrival read; 0 took the first own-side print after it
+  of the 27828: exit stamped before the order arrives 26623; at the entry print itself 3788; at a price still inside the stop 5361
+a walk of 400 000 prints, best of 40, four builds and runs: master 1.77 - 2.14 ms, branch 1.87 - 2.67 ms (either is the faster one)
+a walk of 60 prints, the same: master 266 - 302 ns, branch 281 - 318 ns

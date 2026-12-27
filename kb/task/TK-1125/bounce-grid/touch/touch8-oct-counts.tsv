@@ -1,0 +1,8 @@
+# orders 14556
+set	side	touched	passed	judged	empty_level	other_side	eaten	eaten_as_planned	model_eaten	median_traded	median_queue	median_age_ms
+fine	both	6.00	0.00	5.00	0.00	0.00	0.00	0.00	2.15	1880	12954	10
+fine	long	1.00	0.00	0.00	0.00	0.00	0.00	0.00	-0.00	293	NaN	NaN
+fine	short	5.00	0.00	5.00	0.00	0.00	0.00	0.00	2.15	1880	12954	10
+every	both	77.00	0.00	76.00	13.50	3.25	8.50	7.50	25.09	343	920	21
+every	long	47.75	0.00	46.75	8.50	3.25	6.50	5.50	17.67	486	838	22
+every	short	29.25	0.00	29.25	5.00	0.00	2.00	2.00	7.41	224	1174	21

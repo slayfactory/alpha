@@ -75,3 +75,38 @@ fn a_band_of_nothing_drawn_is_that_nothing() {
     let (lo, hi) = band(&[1.0, 1.0, 1.0], 50);
     assert_eq!((lo, hi), (3.0, 3.0));
 }
+
+#[test]
+fn a_touch_counts_the_takers_at_the_price_only_and_the_near_exit_moves_by_the_price() {
+    use super::touch::{at_price, moved};
+    // a short's limit at 1.00: a buy under it, two prints at it (a buyer and a seller taking), then a print beyond
+    let prints = [
+        (1, 0.99, 10.0, false),
+        (2, 1.00, 20.0, false),
+        (3, 1.00, 5.0, true),
+        (4, 1.01, 7.0, false),
+    ];
+    let r = at_price(&prints, -1, 1.00, 0.01);
+    assert_eq!(
+        (r.first, r.pass, r.takers),
+        (Some(2), Some(4), vec![(2, 20.0)])
+    );
+    assert!(at_price(&prints[..1], -1, 1.00, 0.01).first.is_none());
+    // the short sells 0.05 % higher than the near limit did: better by that much
+    assert!((moved(0.01, -1, 1.0, 1.0005) - 0.0105).abs() < 1e-12);
+    assert!((moved(0.01, 1, 1.0, 0.9995) - 0.0105).abs() < 1e-12);
+}
+
+#[test]
+fn a_send_is_read_from_the_dropped_column_and_the_quote_crosses_on_what_the_prints_left() {
+    use super::quote::{crosses, short_of};
+    // a short's offer at 1.00: the picture's bid at 1.00 crosses it, a print under it since the picture has cleared that bid
+    assert!(crosses((1.00, 1.01, 5), &[], -1, 1.00, 0.01));
+    assert!(!crosses((1.00, 1.01, 5), &[(1, 0.98)], -1, 1.00, 0.01));
+    assert!(!crosses((0.99, 1.00, 5), &[], -1, 1.00, 0.01));
+    // a long's bid: the offer at it or under crosses
+    assert!(crosses((0.99, 1.00, 5), &[], 1, 1.00, 0.01));
+    assert!(!crosses((0.99, 1.00, 5), &[(1, 1.02)], 1, 1.00, 0.01));
+    assert!((short_of(100.0, -1, 0.01, 0.0005) - 99.95).abs() < 1e-9);
+    assert!((short_of(100.0, 1, 0.01, 0.0005) - 100.05).abs() < 1e-9);
+}

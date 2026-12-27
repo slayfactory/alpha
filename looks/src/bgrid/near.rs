@@ -37,6 +37,8 @@ pub struct Order {
     pub ref_price: f64,
     pub extreme: f64,
     pub rejected: i64,
+    /// the sends that came to nothing, as the engine wrote them; empty where the run has no such column
+    pub dropped: String,
 }
 
 /// The order rows of `cells` in the runs.
@@ -63,8 +65,13 @@ pub fn orders(a: &Args, cells: &[u32]) -> Result<Vec<Order>> {
                 "rejected",
             ],
         )?;
+        let dropped = tsv::places(&head, ["dropped"]).ok();
         for line in lines {
             let line = line?;
+            let drops = match &dropped {
+                Some(x) => tsv::fields(&line, x)?[0].to_string(),
+                None => String::new(),
+            };
             let [cell, grid, coin, sd, t_blow, t_bounce, t_order, t_gone, gone, price, ref_price, extreme, rejected] =
                 tsv::fields(&line, &at)?;
             let cell: u32 = tsv::parse(cell)?;
@@ -87,6 +94,7 @@ pub fn orders(a: &Args, cells: &[u32]) -> Result<Vec<Order>> {
                 ref_price: tsv::parse(ref_price)?,
                 extreme: tsv::parse(extreme)?,
                 rejected: tsv::parse(rejected)?,
+                dropped: drops,
             });
         }
     }
@@ -103,7 +111,7 @@ pub fn gap(prices: &[f64], sd: i8, price: f64) -> Option<f64> {
     Some((f64::from(sd) * (best - price) / price).max(0.0))
 }
 
-fn month(t: i64) -> u32 {
+pub fn month(t: i64) -> u32 {
     chrono::DateTime::from_timestamp_millis(t + 4 * 3_600_000).map_or(0, |d| {
         u32::try_from(d.year()).unwrap_or(0) * 100 + d.month()
     })

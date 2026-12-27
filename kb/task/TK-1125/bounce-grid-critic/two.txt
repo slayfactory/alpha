@@ -1,0 +1,30 @@
+0.1 short less live, both: +61 | 3-day blocks [-43 .. 164] | coin-days [-49 .. 179] | coins [-48 .. 192] | months {'2026-10': 88, '2026-11': -10, '2026-12': -17} | three best coins of the gain [('BTWUSDT', 45), ('AGTUSDT', 15), ('EVAAUSDT', 12)] without them -10 coins up / down 17 38
+0.1 short less live, long: +6 | 3-day blocks [-45 .. 63] | coin-days [-45 .. 59] | coins [-42 .. 57] | months {'2026-10': 21, '2026-11': -4, '2026-12': -11} | three best coins of the gain [('BTWUSDT', 12), ('IOSTUSDT', 12), ('BRUSDT', 8)] without them -26 coins up / down 11 30
+0.1 short less live, short: +61 | 3-day blocks [-33 .. 151] | coin-days [-44 .. 173] | coins [-36 .. 167] | months {'2026-10': 74, '2026-11': -7, '2026-12': -6} | three best coins of the gain [('BTWUSDT', 33), ('LUMIAUSDT', 18), ('AGTUSDT', 16)] without them -5 coins up / down 14 27
+
+the second limit, 5 $ each
+live alone                           1000 $ fall   52 | $ a $ of fall 19.1 | blows 406, with both 0 | worst blow -17.5 $ POWERUSDT | worst with both 0.0, blows under -10 $: 15.2 | longest run of minuses 9 blows, -52 $ | mean size a blow 298 $
+0.1 short alone                      1062 $ fall   53 | $ a $ of fall 20.1 | blows 430, with both 0 | worst blow -17.9 $ POWERUSDT | worst with both 0.0, blows under -10 $: 14.2 | longest run of minuses 9 blows, -53 $ | mean size a blow 297 $
+live + the same at the extreme       1203 $ fall   71 | $ a $ of fall 17.0 | blows 404, with both 86 | worst blow -17.9 $ BTWUSDT | worst with both -17.9, blows under -10 $: 34.2 | longest run of minuses 9 blows, -71 $ | mean size a blow 338 $
+live + 0.1 short                     1356 $ fall   70 | $ a $ of fall 19.4 | blows 432, with both 88 | worst blow -18.1 $ BTWUSDT | worst with both -18.1, blows under -10 $: 32.2 | longest run of minuses 9 blows, -70 $ | mean size a blow 336 $
+0.1 short twice                      1334 $ fall   70 | $ a $ of fall 19.1 | blows 429, with both 94 | worst blow -18.4 $ BTWUSDT | worst with both -18.4, blows under -10 $: 29.2 | longest run of minuses 9 blows, -70 $ | mean size a blow 337 $
+live + 0.3 short                     1416 $ fall   71 | $ a $ of fall 19.9 | blows 457, with both 88 | worst blow -18.5 $ IRYSUSDT | worst with both -17.7, blows under -10 $: 34.0 | longest run of minuses 10 blows, -71 $ | mean size a blow 334 $
+half live + half 0.1 short (5 $)     1064 $ fall   53 | $ a $ of fall 20.2 | blows 442, with both 400 | worst blow -17.7 $ POWERUSDT | worst with both -17.7, blows under -10 $: 15.2 | longest run of minuses 9 blows, -53 $ | mean size a blow 284 $
+live, deposit 1 000 $                1058 $ fall   52 | $ a $ of fall 20.2 | blows 413, with both 0 | worst blow -17.5 $ POWERUSDT | worst with both 0.0, blows under -10 $: 15.2 | longest run of minuses 9 blows, -52 $ | mean size a blow 299 $
+live + 0.1 short, 1 000 $            2128 $ fall  105 | $ a $ of fall 20.2 | blows 442, with both 400 | worst blow -35.4 $ POWERUSDT | worst with both -35.4, blows under -10 $: 101.8 | longest run of minuses 9 blows, -105 $ | mean size a blow 568 $
+live + live, 1 000 $                 2060 $ fall  105 | $ a $ of fall 19.6 | blows 412, with both 405 | worst blow -35.1 $ POWERUSDT | worst with both -35.1, blows under -10 $: 101.8 | longest run of minuses 9 blows, -105 $ | mean size a blow 592 $
+0.1 short twice, 1 000 $             2175 $ fall  106 | $ a $ of fall 20.5 | blows 436, with both 429 | worst blow -35.7 $ POWERUSDT | worst with both -35.7, blows under -10 $: 107.2 | longest run of minuses 9 blows, -106 $ | mean size a blow 590 $
+control asked 826.0 taken 490.75 | $ on blows live fills 1203 | on blows it never fills 0
+live + 0.1 asked 851.75 taken 520.5 | $ on blows live fills 1182 | on blows it never fills 174
+    live + 0.1 short less control 153 3-day blocks [74 .. 233] | less 0.1 short twice 22 [-67 .. 122]
+
+February - July live, fine 2141.2 68.05939446763588
+  $ of fills within 0/1/4/8/50 ms of the arrival [0, 342, 1206, 1646, 1979] of 2141 | after a refusal 60.0 lots 36 $
+  no second send after a refusal: 2105 fall 66
+  October - December live 954.4 within 1 ms 484
+new 0.05 % short: price steps between the limit and the extreme (6 = six and more), orders a grid: fine {5: 378.75, 6: 2038.5} | coarser {0: 1209.75, 1: 1461.5, 2: 953.75, 3: 734.75, 4: 520.75, 5: 2.0} no step 0.0
+new 0.10 % short: price steps between the limit and the extreme (6 = six and more), orders a grid: fine {6: 2417.25} | coarser {0: 477.0, 1: 737.25, 2: 766.0, 3: 691.0, 4: 498.25, 5: 455.5, 6: 1257.5} no step 0.0
+new 0.15 % short: price steps between the limit and the extreme (6 = six and more), orders a grid: fine {6: 2417.25} | coarser {0: 276.25, 1: 419.75, 2: 518.25, 3: 519.0, 4: 494.0, 5: 444.0, 6: 2211.25} no step 0.0
+seen 0.05 % short: price steps between the limit and the extreme (6 = six and more), orders a grid: fine {5: 132.75, 6: 746.75} | coarser {0: 722.75, 1: 688.75, 2: 490.0, 3: 326.75, 4: 202.25, 5: 2.0} no step 0.0
+seen 0.10 % short: price steps between the limit and the extreme (6 = six and more), orders a grid: fine {6: 879.5} | coarser {0: 254.25, 1: 472.5, 2: 394.0, 3: 290.75, 4: 262.25, 5: 227.75, 6: 531.0} no step 0.0
+seen 0.15 % short: price steps between the limit and the extreme (6 = six and more), orders a grid: fine {6: 879.5} | coarser {0: 79.0, 1: 312.5, 2: 335.25, 3: 277.75, 4: 219.25, 5: 187.75, 6: 1021.0} no step 0.0

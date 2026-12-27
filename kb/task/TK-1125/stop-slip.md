@@ -6,7 +6,7 @@ Stored lots of live (cell 3404, one clock, 4 ms), the tick store read only aroun
 
 ## What came out (27.12, backtest; candidates, the days are seen)
 
-**Best working variant: the limit at the stop (100 ms, then market) on the risk set.** One size, nothing scaled: **2 054 $ / fall 50** February - July and **959 / 22** October - December, against live's 2 141 / 68 and 954 / 52. With the long line of a coin still for 4 hours beside it in the same 500 $ deposit (its stops by the limit too): **3 307 / 46** and **1 284 / 29** (the critic's count; the assembly page recounts it), less live +1 166 [841; 1 497] and +330 [115; 571] by 3-day blocks.
+**Best working variant: the limit at the stop (100 ms, then market) on the risk set.** One size, nothing scaled: **2 054 $ / fall 50** February - July and **959 / 22** October - December, against live's 2 141 / 68 and 954 / 52. With the long line of a coin still for 4 hours beside it in the same 500 $ deposit (its stops by the limit too): **3 437 / 48** and **1 284 / 29** (the line as it landed, every coin; the verifier's count), less live +1 296 [906; 1 700] and +330 [63; 624], 95 % by 3-day blocks. The critic's 3 307 / 46 leaves out 37 coins without minute bars (`long-line.md` reads them from the tick store). Every band marked «critic» on this page is 5 - 95 %, a 90 % one; the page's own are 95 %.
 **Why it pays:** the line brings new trades, the risk set takes size away where the fall comes from, and the limit does not sell into the hole its own stop has made.
 **The caveat that changes the decision:** February - July the limit's $ are not told from zero, and the row was put together after the days were seen; backtest fills, not live.
 **Next:** pre-register this one row, sizes and all, and read it once on days nobody has read (the coordinator's word on which days open).
@@ -17,7 +17,7 @@ Stored lots of live (cell 3404, one clock, 4 ms), the tick store read only aroun
 | limit at stop 100 ms (the named lever) | 2 196 / 61 | 1 037 / 53 |
 | risk set | 2 012 / 53 | 905 / 25 |
 | risk set + limit at stop | 2 054 / 50 | 959 / 22 |
-| the same + the still line (critic) | **3 307 / 46** | **1 284 / 29** |
+| the same + the still line, every coin (verifier) | **3 437 / 48** | **1 284 / 29** |
 
 **«At live's fall» hides a size.** Scaled to live's fall, risk set + limit reads 2 789 and 1 650 $, but that is 1.36 times the size February - July and 3.54 times October - December, and nobody trades two sizes. At one size of 1.36: 2 784 / 68 and 1 289 / 30 (critic).
 
@@ -39,7 +39,7 @@ Stored lots of live (cell 3404, one clock, 4 ms), the tick store read only aroun
 - Worst lot unchanged on Feb - Jul (-23.7 $), -19.8 against -17.4 $ on Oct - Dec. Worst adverse excursion 7.93 against 7.73 % (Oct - Dec 7.03, unchanged).
 - Calibration: the walk's sale at 4 ms differs from the stored one on 37 of 5 979 stopped lots Feb - Jul (+46 $ over four grids) and 39 of 2 724 Oct - Dec (+25 $). The X = 0 row returns the stored $. It compares the price, not the moment: on 181 of 533 and 53 of 187 stopped lots a grid the reader's crossing is a ms or more before the stored exit's (mostly 1 - 2 ms); Oct - Dec that is worth 12 $, Feb - Jul one A2ZUSDT stick alone is 24 of the 55 $ (below).
 
-**The A2ZUSDT stick (short, 24 March 2026, filled 12:54:27 GMT+4): IT IS OUR CODE.** The price printed beyond the stop in the fill's own ms (0.0012644 against 0.001264087); the run's walk arms the stop at fill + 4 ms and fires it only on a later print (`src/wickentry/walk.rs`, `walk_core`), and the next print came 1.37 s later at 0.0012765, so the lot left at + 1 420 ms, -3.8 %. A live robot holding a price already beyond the stop at the news of the fill would send the market at once. It touches every stored stop result, not this page's levers alone: of the stopped lots whose exit comes 100 ms or more late, 57 and 57 (four grids) crossed in the first 4 ms, 29 and 26 of them with the next print over 100 ms later (`ms-saw/*/late-exits.tsv`). Since priced and given a key (`stood-stop.md`): live 2 141 -> 2 137 and 954 -> 955 on the fine step; `sb=1`, off by default.
+**The A2ZUSDT stick (short, 24 March 2026, filled 12:54:27 GMT+4): the market's jump, not our code.** Short at 0.00124, stop 0.001264087. In the fill's own ms buyers ran from 0.00124 through the stop to 0.0012868: the last price at the news of the fill, 1.8 % past the stop. The stop order left at fill + 4 ms and was filled by the next buyer's print, +1 420 ms, again 0.0012868: the lot left at 0.001287, -3.8 %. Sold at once it gets the same 0.001287, -9.64 $ a grid either way (tape price, no book). Our run stamps that exit 1.4 s late and loses nothing on it. The late FILL does touch other stored stops: of the stopped lots whose exit comes 100 ms or more late, 57 and 57 (four grids) crossed in the first 4 ms, 29 and 26 of them with the next print over 100 ms later (`ms-saw/*/late-exits.tsv`). Priced in `stood-stop.md`: live 2 141 -> 2 133 and 954 -> 955 on the fine step; live cells are `rx=b`, which the key `sb=1` refuses.
 
 **Waits and offsets** (at live's fall, Feb - Jul / Oct - Dec):
 - 20 ms 2 149 / 1 035; 100 ms 2 480 / 1 031; 500 ms 2 490 / 1 019. At 500 ms the worst lot on Oct - Dec is -34 $ and the excursion 9.7 %: that is holding a loser.

@@ -1,0 +1,79 @@
+stopped lots 5979 (no crossing found 0): the stop's price stood at the arrival 3521, the limit filled in 100 ms 1536, the rest sold later 922
+standing lots, four grids: mine 404, the page's list 408, in both 404
+standing 404 (fine 104); sold later than fill + 8: 129 (fine 12), of them no known book 45, stored profits 20; better 36.3 $, worse -86.3 $ a grid; the others return the stored net within 0.000 bps, 12 without a book
+sb=1 on the 129 moved lots: its exit print is before the arrival on 129, inside the stop on 32; its price (2 steps worse) less the book's own-side price at fill + 8: -39.5 $ a grid
+--- $ / largest fall / trades / won %, fine step, mean of four grids
+live: 2141.2 / 68.1 / 1119.75 / won 53.6   | every contract 5025.9 / 122.7 / 3054.75
+live, the market at the news: 2137.3 / 67.2 / 1119.75 / won 53.5   | every contract 4975.9 / 121.4 / 3054.75
+  the same, the charge on a lot without a book: 2133.2 / 68.1 / 1119.75 / won 53.5   | every contract 4951.0 / 125.1 / 3054.75
+risk set: 2011.8 / 53.0 / 898.00 / won 62.5   | every contract 4579.2 / 62.8 / 2405.50
+  the market at the news: 2007.9 / 53.0 / 898.00 / won 62.4   | every contract 4572.5 / 69.6 / 2405.50
+  the same, the charge on a lot without a book: 2003.8 / 53.0 / 898.00 / won 62.4   | every contract 4567.7 / 71.9 / 2405.50
+risk set + limit at the stop: 2053.6 / 50.2 / 898.00 / won 62.8   | every contract 4735.5 / 53.5 / 2405.50
+  the market at the news: 2025.8 / 50.2 / 898.00 / won 62.6   | every contract 4705.7 / 60.2 / 2405.50
+  the same, the charge on a lot without a book: 2021.7 / 50.2 / 898.00 / won 62.6   | every contract 4700.8 / 62.5 / 2405.50
+live + limit at the stop: 2196.2 / 60.6 / 1119.75 / won 53.4   | every contract 5298.0 / 117.4 / 3053.75
+risk set + limit, 1.36 times the size: 2787.1 / 67.9 / 895.00 / won 62.8   | every contract 6376.5 / 72.3 / 2390.25
+edge, 4+ turns, stands at + 4: 2664.0 / 53.2 / 1125.75 / won 58.1   | every contract 5783.8 / 105.4 / 3073.25
+half way, all, stands at + 4: 2923.3 / 30.5 / 1127.25 / won 75.0   | every contract 5997.7 / 100.0 / 3091.25
+edge, 4+ turns, stands at + 8: 2523.4 / 54.4 / 1125.75 / won 57.6   | every contract 5507.2 / 105.4 / 3072.25
+half way, all, stands at + 8: 2323.8 / 45.5 / 1127.25 / won 71.1   | every contract 4697.2 / 101.0 / 3091.25
+edge, 4+ turns, stands at + 9: 2514.3 / 63.1 / 1125.75 / won 57.5   | every contract 5487.4 / 105.4 / 3072.25
+half way, all, stands at + 9: 2258.9 / 45.5 / 1127.25 / won 70.8   | every contract 4591.2 / 101.0 / 3091.25
+edge, 4+ turns, stands at + 10: 2510.8 / 66.6 / 1125.75 / won 57.5   | every contract 5483.9 / 105.4 / 3072.25
+half way, all, stands at + 10: 2127.5 / 52.0 / 1127.25 / won 70.0   | every contract 4428.6 / 101.0 / 3091.25
+edge, 4+ turns, stands at + 16: 2420.9 / 66.6 / 1125.75 / won 57.2   | every contract 5384.9 / 114.0 / 3071.25
+half way, all, stands at + 16: 1997.8 / 52.0 / 1127.25 / won 69.0   | every contract 4158.2 / 110.3 / 3090.25
+edge at + 8 less live +382 [158; 614]
+limit less live +55 [-31; 145]
+live, P0: 2141 / 68 / won 53.6
+live, P1: 2203 / 53 / won 56.2
+live, P2: 2357 / 47 / won 60.6
+live, P3: 2190 / 57 / won 55.3
+order 1 s, P0: 2060 / 81 / won 55.6
+order 1 s, P1: 2117 / 58 / won 58.5
+order 1 s, P2: 2243 / 50 / won 62.8
+order 1 s, P3: 2105 / 62 / won 57.6
+risk set + limit, P0: 2054 / 50 / won 62.8
+risk set + limit, P1: 2091 / 46 / won 65.5
+risk set + limit, P2: 2163 / 46 / won 66.1
+risk set + limit, P3: 2082 / 46 / won 65.1
+SIRENUSDT, live: +6 / 79 / 93.00
+SIRENUSDT, live + limit: +24 / 64 / 93.00
+SIRENUSDT, risk set: +71 / 39 / 71.00
+SIRENUSDT, risk set + limit: +83 / 29 / 71.00
+half way, 20+ turns, order's life 10 ms, stands at + 4: 1296 / 11 / 316.75 / won 89.0, a win 5.1, a loss -4.3 $
+half way, 20+ turns, order's life 10 ms, stands at + 8: 922 / 38 / 316.75 / won 79.2, a win 5.0, a loss -5.0 $
+--- risk set + limit, the still line beside
+1 February in, coins with minute bars alone; the limit on both: 3321.4 / 46.3 / 1222.50, less live +1180 [783; 1576]; the line 324.50 lots, 1268 $; worst lot -23.7
+1 February in, coins with minute bars alone; no limit on the line: 3282.7 / 48.5 / 1222.50, less live +1141 [746; 1529]; the line 324.50 lots, 1229 $; worst lot -31.2
+1 February in, coins with minute bars alone; no limit at all: 3240.9 / 47.0 / 1222.50, less live +1100 [737; 1460]; the line 324.50 lots, 1229 $; worst lot -31.2
+1 February in, coins with minute bars alone; live + the line: 3344.8 / 64.6 / 1442.00, less live +1204 [887; 1529]; the line 322.25 lots, 1204 $; worst lot -31.2
+1 February in, every coin; the limit on both: 3436.9 / 48.3 / 1263.50, less live +1296 [906; 1700]; the line 365.50 lots, 1383 $; worst lot -23.7
+1 February in, every coin; no limit on the line: 3356.6 / 56.8 / 1264.50, less live +1215 [822; 1625]; the line 366.50 lots, 1303 $; worst lot -31.2
+1 February in, every coin; no limit at all: 3314.8 / 60.1 / 1264.50, less live +1174 [807; 1554]; the line 366.50 lots, 1303 $; worst lot -31.2
+1 February in, every coin; live + the line: 3409.2 / 74.9 / 1483.25, less live +1268 [924; 1626]; the line 363.50 lots, 1268 $; worst lot -31.2
+1 February out, every coin; the limit on both: 3406.6 / 48.3 / 1250.50, less live +1265 [859; 1676]; the line 365.50 lots, 1383 $; worst lot -23.7
+1 February out, every coin; no limit on the line: 3326.4 / 56.8 / 1251.50, less live +1185 [777; 1598]; the line 366.50 lots, 1303 $; worst lot -31.2
+1 February out, every coin; no limit at all: 3286.4 / 60.1 / 1251.50, less live +1145 [769; 1531]; the line 366.50 lots, 1303 $; worst lot -31.2
+1 February out, every coin; live + the line: 3370.0 / 74.9 / 1465.25, less live +1229 [873; 1600]; the line 363.50 lots, 1268 $; worst lot -31.2
+--- control, 200 draws, donors of every contract: 5 - 95 % of won, of $
+live, P1: real 56.2 / 2203 $; drawn 55.8 - 56.3 / 2027 - 2072
+live, P2: real 60.6 / 2357 $; drawn 60.6 - 61.3 / 2095 - 2169
+live, P3: real 55.3 / 2190 $; drawn 55.0 - 55.4 / 2059 - 2091
+order 1 s, P1: real 58.5 / 2117 $; drawn 58.0 - 58.5 / 1956 - 1999
+order 1 s, P2: real 62.8 / 2243 $; drawn 63.1 - 64.0 / 2002 - 2067
+order 1 s, P3: real 57.6 / 2105 $; drawn 57.1 - 57.6 / 1983 - 2015
+risk set + limit, P1: real 65.5 / 2091 $; drawn 65.9 - 66.3 / 1940 - 1980
+risk set + limit, P2: real 66.1 / 2163 $; drawn 66.0 - 66.7 / 1943 - 2006
+risk set + limit, P3: real 65.1 / 2082 $; drawn 65.4 - 65.8 / 1969 - 1998
+--- control, 200 draws, donors of the fine step: 5 - 95 % of won, of $
+live, P1: real 56.2 / 2203 $; drawn 55.8 - 56.3 / 2030 - 2071
+live, P2: real 60.6 / 2357 $; drawn 60.6 - 61.3 / 2099 - 2173
+live, P3: real 55.3 / 2190 $; drawn 55.0 - 55.4 / 2060 - 2091
+order 1 s, P1: real 58.5 / 2117 $; drawn 58.0 - 58.5 / 1958 - 2000
+order 1 s, P2: real 62.8 / 2243 $; drawn 63.1 - 63.9 / 2005 - 2071
+order 1 s, P3: real 57.6 / 2105 $; drawn 57.1 - 57.5 / 1984 - 2016
+risk set + limit, P1: real 65.5 / 2091 $; drawn 65.9 - 66.3 / 1943 - 1979
+risk set + limit, P2: real 66.1 / 2163 $; drawn 66.0 - 66.7 / 1947 - 2009
+risk set + limit, P3: real 65.1 / 2082 $; drawn 65.4 - 65.8 / 1971 - 1998
