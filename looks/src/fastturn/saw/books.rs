@@ -7,9 +7,9 @@ use crate::fastturn::money::{self, in_set, Set, Stats};
 use crate::riskset::money::{granted, taking, Trade};
 
 /// A lot is at most the deposit, $.
-const LOT_CAP: f64 = 500.0;
+pub const LOT_CAP: f64 = 500.0;
 
-/// The take of a lot: the level (0 the edge, 1 half way), the stand (0 = fill + 4 ms, 1 = + 8 ms), the lot's share.
+/// The take of a lot: the level (0 the edge, 1 half way), the stand (its place in `STANDS`), the lot's share.
 #[derive(Clone, Copy)]
 pub struct Take {
     pub level: usize,
@@ -87,19 +87,24 @@ pub const SIDES: [(i8, &str); 3] = [(0, "all"), (1, "long"), (-1, "short")];
 
 /// The row with every size times one factor, found so that its largest fall is `fall`: (the factor, the numbers).
 pub fn at_fall(c: &Cases, read: &[Read], set: Set, spec: &Spec, fall: f64) -> (f64, Stats) {
+    at_fall_of(c, fall, |by| book(c, read, set, spec, by))
+}
+
+/// `at_fall` of any book that can be dealt with every size times a factor.
+pub fn at_fall_of<'a>(c: &Cases, fall: f64, deal: impl Fn(f64) -> Vec<Trade<'a>>) -> (f64, Stats) {
     let mut scale = 1.0;
-    let mut stats = money::stats(c, &book(c, read, set, spec, scale));
+    let mut stats = money::stats(c, &deal(scale));
     let mut best = (scale, (stats.fall - fall).abs());
     for _ in 0..12 {
         if stats.fall <= 0.0 || (stats.fall - fall).abs() < 0.05 {
             break;
         }
         scale *= fall / stats.fall;
-        stats = money::stats(c, &book(c, read, set, spec, scale));
+        stats = money::stats(c, &deal(scale));
         if (stats.fall - fall).abs() < best.1 {
             best = (scale, (stats.fall - fall).abs());
         }
     }
-    let stats = money::stats(c, &book(c, read, set, spec, best.0));
+    let stats = money::stats(c, &deal(best.0));
     (best.0, stats)
 }

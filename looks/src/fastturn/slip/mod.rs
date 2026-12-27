@@ -27,6 +27,12 @@ pub struct Ask<'a> {
     pub borders: Option<&'a Path>,
 }
 
+/// A lot's sale by the limit at the stop (100 ms, then the market): (ms, net); `None` = the stored one.
+pub fn late(c: &Cases, ask: &Ask<'_>) -> Result<Vec<Option<(i64, f64)>>> {
+    let read = read::read(c, ask)?;
+    Ok(levers::late(c, &read, &tables::borders(c, &read)))
+}
+
 pub fn run(c: &Cases, ask: &Ask<'_>) -> Result<Vec<(&'static str, String)>> {
     let mut read = read::read(c, ask)?;
     let borders = match ask.borders {

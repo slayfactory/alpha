@@ -111,7 +111,7 @@ pub struct Args {
     #[arg(long, conflicts_with_all = ["push", "saw"])]
     pub slip_gaps: Option<PathBuf>,
     /// H-609 alone: the loss beyond the stop and the exits that answer it, read from the walk of the later sales (`slip/`)
-    #[arg(long, conflicts_with_all = ["push", "saw", "slip_gaps"])]
+    #[arg(long, conflicts_with_all = ["push", "slip_gaps"])]
     pub slip: Option<PathBuf>,
     /// the seen days' `slip-borders.tsv`, carried to this run
     #[arg(long, requires = "slip")]
@@ -144,7 +144,9 @@ pub fn run(a: &Args) -> Result<()> {
             walk: a.dir.join("walk-news.tsv"),
             cell: load::CELL,
             flight: 4,
-            books: (!a.saw && a.slip_gaps.is_none()).then_some(a.store.as_path()),
+            // the saw needs the books only for the risk set beside its near parts
+            books: ((!a.saw || a.slip.is_some()) && a.slip_gaps.is_none())
+                .then_some(a.store.as_path()),
         },
     )?;
     let mut gate = cases.said.clone();
@@ -171,7 +173,7 @@ pub fn run(a: &Args) -> Result<()> {
         print!("{said}");
         return save("slip-gaps.txt", &said);
     }
-    if let Some(walk) = &a.slip {
+    if let Some(walk) = a.slip.as_ref().filter(|_| !a.saw) {
         let ask = slip::Ask {
             tape: &a.tape,
             store: &a.store,
@@ -191,6 +193,14 @@ pub fn run(a: &Args) -> Result<()> {
             last: cases.first + i64::try_from(cases.days)? - 1,
             threads: a.threads,
             seen: a.saw_seen.as_deref(),
+            late: a.slip.as_deref().map(|walk| slip::Ask {
+                tape: &a.tape,
+                store: &a.store,
+                walk,
+                last: cases.first + i64::try_from(cases.days).unwrap_or(1) - 1,
+                threads: a.threads,
+                borders: None,
+            }),
         };
         for (name, text) in saw::run(&cases, &ask)? {
             save(name, &text)?;
