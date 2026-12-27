@@ -3,6 +3,7 @@
 //! Descriptive: no verdict word. Owner: «и еще попробуй сэмулировать задержку на сигнал уже сетевую. посмотреть как будет изменяться
 //! стратегия».
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
 use alpha::wickentry::book::read::drawdown_of;
@@ -10,7 +11,7 @@ use anyhow::{ensure, Context, Result};
 
 use super::lots::{self, Lot, DAY_MS};
 use super::money::{self, Book, Span, Trade, GRIDS};
-use super::{books, walk, Args};
+use super::{books, row, walk, Args};
 
 /// Of a block of days, one grid: (the $, its highest running sum, its lowest, the largest fall inside it).
 #[derive(Clone, Copy, Default)]
@@ -137,6 +138,15 @@ pub(super) fn fall_of(v: &[&Trade]) -> f64 {
             drawdown_of(&mut exits).0 / 4.0
         })
         .sum()
+}
+
+/// The closed $ by the calendar month of their study day, the mean of the grids.
+pub(super) fn months(v: &[&Trade]) -> BTreeMap<String, f64> {
+    let mut out = BTreeMap::new();
+    for p in v.iter().flat_map(|t| &t.pieces) {
+        *out.entry(row::month(p.t)).or_default() += p.pnl / 4.0;
+    }
+    out
 }
 
 fn table(span: &Span, flight: i64, rows: &[(&str, &Book)]) -> Result<String> {
