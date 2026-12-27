@@ -11,6 +11,7 @@ mod load;
 mod march;
 mod money;
 mod push;
+mod saw;
 #[cfg(test)]
 mod tests;
 mod z;
@@ -99,6 +100,12 @@ pub struct Args {
     /// the page's cancel rule beside live: asked for only after the main mark split both ranges
     #[arg(long, requires = "push")]
     pub rule: bool,
+    /// H-613 / H-612 alone: the turns of the prints inside the stick (`saw/`), in place of the H-602 tables
+    #[arg(long, conflicts_with = "push")]
+    pub saw: bool,
+    /// the seen days' `cells.tsv`: the run of the other days joins the cells of a high share of won with them
+    #[arg(long, requires = "saw")]
+    pub saw_seen: Option<PathBuf>,
 }
 
 /// A day the study may read: 1 February - 31 July and 1 October - 18 December 2026.
@@ -127,7 +134,7 @@ pub fn run(a: &Args) -> Result<()> {
             walk: a.dir.join("walk-news.tsv"),
             cell: load::CELL,
             flight: 4,
-            books: Some(&a.store),
+            books: (!a.saw).then_some(a.store.as_path()),
         },
     )?;
     let mut gate = cases.said.clone();
@@ -149,6 +156,18 @@ pub fn run(a: &Args) -> Result<()> {
         "the live row is not reproduced"
     );
     save("gate.txt", &gate)?;
+    if a.saw {
+        let ask = saw::Ask {
+            tape: &a.tape,
+            last: cases.first + i64::try_from(cases.days)? - 1,
+            threads: a.threads,
+            seen: a.saw_seen.as_deref(),
+        };
+        for (name, text) in saw::run(&cases, &ask)? {
+            save(name, &text)?;
+        }
+        return Ok(());
+    }
     if a.push {
         let ask = push::Ask {
             tape: &a.tape,
