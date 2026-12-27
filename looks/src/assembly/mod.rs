@@ -3,7 +3,11 @@
 //! the prints around each lot.
 //! Owner: «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
+mod exits;
+mod extras;
+mod falls;
 mod gaps;
+mod levers;
 mod read;
 mod rows;
 
@@ -37,6 +41,9 @@ pub struct Args {
     /// only the rows whose names start so, beside live: at 4 and 8 ms, no touch cell loaded
     #[arg(long)]
     pub only: Option<String>,
+    /// H-620: the exits on version 4, the falls of versions 1 and 4, the levers on them (4 and 8 ms)
+    #[arg(long)]
+    pub exits: bool,
 }
 
 /// One range of the study.
@@ -87,5 +94,9 @@ pub fn run(a: &Args) -> Result<()> {
         let carry = i.checked_sub(1).and_then(|k| spans.get(k));
         read.push(read::range(a, s, carry)?);
     }
-    rows::write(a, &read)
+    if a.exits {
+        exits::write(a, &read)
+    } else {
+        rows::write(a, &read)
+    }
 }

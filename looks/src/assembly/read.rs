@@ -63,6 +63,8 @@ pub struct Cell {
     pub touch: bool,
     pub study: Study,
     pub reads: Vec<Read>,
+    /// H-620: what the exits of a lot need; empty without `--exits`
+    pub extras: Vec<super::extras::Extra>,
     /// sends the exchange refused and the orders that had one, a grid
     pub refused: (f64, f64),
 }
@@ -370,7 +372,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some();
+    let short = a.only.is_some() || a.exits;
     let asked = CELLS
         .iter()
         .take(if short { 2 } else { CELLS.len() })
@@ -406,12 +408,18 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
             // the risk set's take: its price and the prints that may fill it
             walk::prints(&mut study.cases.lots, &a.tape, last + 1, a.threads)?;
             let reads = reads(&study, id, flight, &walk, a, last)?;
+            let extras = if a.exits {
+                super::extras::read(&study, &runs, id, a, last)?
+            } else {
+                Vec::new()
+            };
             cells.push(Cell {
                 flight,
                 near,
                 touch,
                 study,
                 reads,
+                extras,
                 refused: refused(&runs, id)?,
             });
         }

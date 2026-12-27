@@ -16,7 +16,7 @@ use crate::riskset::money::{granted, scale, taking, Trade, GRIDS};
 
 const SIREN: &str = "SIRENUSDT";
 /// The most a lot may be, $.
-const CAP: f64 = 500.0;
+pub(super) const CAP: f64 = 500.0;
 /// The risk set's order life, ms: a lot that filled later is not in it.
 const LIFE: i64 = 1_000;
 /// One size for both ranges, beside the row as it is.
@@ -37,9 +37,9 @@ enum Take {
 }
 
 #[derive(Clone, Copy)]
-struct Row {
-    name: &'static str,
-    near: bool,
+pub(super) struct Row {
+    pub(super) name: &'static str,
+    pub(super) near: bool,
     /// an order standing at the extreme also fills on a touch
     touch: bool,
     take: Take,
@@ -53,7 +53,7 @@ struct Row {
     ke: bool,
 }
 
-const LIVE: Row = Row {
+pub(super) const LIVE: Row = Row {
     name: "0 live",
     near: false,
     touch: false,
@@ -163,7 +163,7 @@ fn list() -> Vec<Row> {
 }
 
 /// The risk set's path (A0 ... A4) and every other set of its four levers: the limit at the stop, the line, the near limit, Ke.
-fn risk_list() -> Vec<Row> {
+pub(super) fn risk_list() -> Vec<Row> {
     const NAMES: [(u8, &str); 16] = [
         (0, "A0 risk set"),
         (1, "A1 + limit at the stop"),
@@ -226,14 +226,18 @@ fn risk_list() -> Vec<Row> {
 type Part = (f64, f64, Vec<(i64, f64)>);
 
 /// One lot as a row takes it.
-struct Prep {
-    lot: Lot,
-    size: f64,
+pub(super) struct Prep {
+    /// the lot's place among the cell's lots
+    pub(super) at: usize,
+    /// a lot of the line, outside the list
+    pub(super) line: bool,
+    pub(super) lot: Lot,
+    pub(super) size: f64,
     /// the take's price, its share of the lot and the prints that may fill it
-    take: Option<Part>,
+    pub(super) take: Option<Part>,
 }
 
-fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
+pub(super) fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
     let rule = Rule {
         kept: row.ke.then_some(Memory::EveningCarried),
         extra: if row.still {
@@ -251,12 +255,13 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
         ..Rule::LIVE
     };
     let c = &cell.study.cases;
-    for (((l, m), i), r) in c
+    for (at, (((l, m), i), r)) in c
         .lots
         .iter()
         .zip(&c.meta)
         .zip(&cell.study.info)
         .zip(&cell.reads)
+        .enumerate()
     {
         // lots of 1 February are out: their windows would reach a closed day
         if !with_floor && l.t_in.div_euclid(DAY_MS) <= still::floor() {
@@ -296,13 +301,20 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
                 lot.net = net;
             }
         }
-        out.push(Prep { lot, size, take });
+        let line = list.class(l, i).is_none();
+        out.push(Prep {
+            at,
+            line,
+            lot,
+            size,
+            take,
+        });
     }
     out
 }
 
 /// The deposit dealt over the row's lots, every size times `k`.
-fn dealt<'a>(prep: &'a [Prep], k: f64) -> Vec<Trade<'a>> {
+pub(super) fn dealt<'a>(prep: &'a [Prep], k: f64) -> Vec<Trade<'a>> {
     let all = prep
         .iter()
         .map(|p| {
@@ -319,7 +331,7 @@ fn dealt<'a>(prep: &'a [Prep], k: f64) -> Vec<Trade<'a>> {
 }
 
 /// The longest run of losing lots by the exits, the worst of the grids.
-fn losing_run(v: &[Trade<'_>]) -> u32 {
+pub(super) fn losing_run(v: &[Trade<'_>]) -> u32 {
     let mut longest = 0;
     for grid in GRIDS {
         let mut at: Vec<(i64, f64)> = v
@@ -394,7 +406,7 @@ fn path_gate(r: &Range, at: usize) -> Result<()> {
     Ok(())
 }
 
-fn gate(r: &Range) -> Result<()> {
+pub(super) fn gate(r: &Range) -> Result<()> {
     let cell = cell_of(r, 4, &LIVE)?;
     let prep = prepare(cell, &LIVE, true);
     let s: Stats = stats(&cell.study.cases, &dealt(&prep, 1.0));
