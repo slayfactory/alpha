@@ -1,0 +1,198 @@
+diff --git a/looks/src/riskset/split.rs b/looks/src/riskset/split.rs
+index 442e45c0a..d40c2b03a 100644
+--- a/looks/src/riskset/split.rs
++++ b/looks/src/riskset/split.rs
+@@ -47,6 +47,7 @@ pub(super) enum Place {
+     /// a limit at so many halves of the stop distance
+     R(u32),
+     Z1,
++    Z0,
+     /// Z1 only when the price there is in plus after fees
+     Z1Plus,
+     W,
+@@ -60,6 +61,7 @@ pub(super) struct Plan {
+     pub(super) parts: Vec<(f64, Place)>,
+     pub(super) rest: Place,
+     pub(super) moves: bool,
++    pub(super) stand: i64,
+ }
+ 
+ pub(super) fn plans() -> Vec<Plan> {
+@@ -68,6 +70,7 @@ pub(super) fn plans() -> Vec<Plan> {
+         parts: Vec::new(),
+         rest: Place::W,
+         moves: false,
++        stand: 0,
+     }];
+     let places = [
+         ("2%", Place::Pct(200)),
+@@ -97,6 +100,7 @@ pub(super) fn plans() -> Vec<Plan> {
+                     parts: vec![(x, at)],
+                     rest: Place::W,
+                     moves,
++                    stand: 0,
+                 });
+             }
+         }
+@@ -118,6 +122,7 @@ pub(super) fn plans() -> Vec<Plan> {
+                 parts,
+                 rest,
+                 moves,
++                stand: 0,
+             });
+         }
+     }
+@@ -133,9 +138,20 @@ pub(super) fn plans() -> Vec<Plan> {
+                 parts: vec![(x, at)],
+                 rest: Place::W,
+                 moves: false,
++                stand: 0,
+             });
+         }
+     }
++    if std::env::var("SPLIT_DUMP").is_ok() {
++        for (share, x) in [("1/3", 1.0 / 3.0), ("1/2", 0.5), ("2/3", 2.0 / 3.0), ("all", 1.0)] {
++            out.push(Plan { name: format!("Z0 {share} stays"), parts: vec![(x, Place::Z0)], rest: Place::W, moves: false, stand: 0 });
++        }
++        for stand in [4, 9, 12, 16, 24, 50, 100, 250, 1000] {
++            for (name, x, at) in [("2.5% 1/2", 0.5, Place::Pct(250)), ("2.5% 2/3", 2.0 / 3.0, Place::Pct(250)), ("1.5R 1/2", 0.5, Place::R(3))] {
++                out.push(Plan { name: format!("{name} @{stand}"), parts: vec![(x, at)], rest: Place::W, moves: false, stand });
++            }
++        }
++    }
+     out
+ }
+ 
+@@ -151,6 +167,8 @@ pub(super) struct Path1 {
+     pub(super) z1: Option<(i64, f64)>,
+     pub(super) w: Option<i64>,
+     pub(super) z2: Option<i64>,
++    pub(super) z0: Option<i64>,
++    pub(super) h: (f64, f64),
+ }
+ 
+ /// The events of the histogram of one lot over prints that start at its warm-up.
+@@ -200,6 +218,51 @@ pub(super) fn events(
+     (z1, w, z2)
+ }
+ 
++/// critic: (the end of the first bar from the fill's on with h on our side, h our way before the fill's bar and at it, bps of the price)
++fn first_side(t: &[i64], p: &[f64], sd: f64, t_in: i64, off: i64) -> (Option<i64>, (f64, f64)) {
++    let b0 = bar_of(t_in, off, BAR_MS);
++    let mut st = MacdState::new(PERIODS.0, PERIODS.1, PERIODS.2);
++    let (mut z0, mut h2, mut prev) = (None, (0.0, f64::NAN), 0.0);
++    each_bar(t, p, off, BAR_MS, 0, t.len().saturating_sub(1), |gb, close, _, _| {
++        let h = sd * st.push(close) / close * 1e4;
++        if gb >= b0 {
++            if h2.1.is_nan() {
++                h2 = (prev, h);
++            }
++            if h > 0.0 {
++                z0 = Some(bar_end(gb, off, BAR_MS));
++                return true;
++            }
++        }
++        prev = h;
++        false
++    });
++    (z0, h2)
++}
++
++static LINES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
++
++/// critic: one lot's own line and one per plan
++fn dump_lot(i: usize, l: &Lot, x: &Path1, size: f64, stick: f64, done: &[Done]) {
++    let o = |v: Option<i64>| v.map_or(String::from("-"), |t| (t - l.t_in).to_string());
++    let mut s = format!(
++        "L\t{i}\t{}\t{}\t{}\t{}\t{size}\t{}\t{}\t{}\t{stick}\t{:.4}\t{:.4}\t{}\t{}\t{}\t{}\t{}\t{}\n",
++        l.grid, l.coin, l.sd, l.t_in, l.p_in, l.stop_px, l.step, x.h.0, x.h.1, o(x.z0), o(x.z1.map(|z| z.0)),
++        x.z1.map_or(f64::NAN, |z| z.1), o(x.w), o(x.z2), o(stored_stop(x, l))
++    );
++    for (k, d) in done.iter().enumerate() {
++        let _ = write!(s, "P\t{i}\t{k}\t{}\t", d.of_parts);
++        for (j, p) in d.pieces.iter().enumerate() {
++            let arr = d.takers.iter().find(|q| q.0 == j).map_or(-1, |q| q.1 - l.t_in);
++            let _ = write!(s, "{}:{:.4}:{:.5}:{arr};", p.0 - l.t_in, p.1, p.2);
++        }
++        s.push('\n');
++    }
++    if let Ok(mut v) = LINES.lock() {
++        v.push(s);
++    }
++}
++
+ /// The first print from `from` at or through `level`.
+ fn trigger(x: &Path1, sd: f64, from: i64, level: f64) -> Option<i64> {
+     let i = x.t.partition_point(|&t| t < from);
+@@ -271,6 +334,7 @@ pub(super) fn play(l: &Lot, x: &Path1, plan: &Plan, size: f64, max1s: f64) -> Do
+     let fee = (MK + TK) * 1e-4;
+     let event = |p: Place| match p {
+         Place::Z1 => x.z1.map(|z| z.0),
++        Place::Z0 => x.z0,
+         Place::Z1Plus => {
+             x.z1.filter(|z| sd * (z.1 / l.p_in - 1.0) > fee)
+                 .map(|z| z.0)
+@@ -312,7 +376,7 @@ pub(super) fn play(l: &Lot, x: &Path1, plan: &Plan, size: f64, max1s: f64) -> Do
+     let limit_fills = |lim: f64, coins: f64, end: i64| -> Vec<(i64, f64)> {
+         let mut left = coins;
+         let mut out = Vec::new();
+-        let i = x.t.partition_point(|&t| t < l.t_in + 2 * d);
++        let i = x.t.partition_point(|&t| t < l.t_in + if plan.stand > 0 { plan.stand } else { 2 * d });
+         for k in i..x.t.len() {
+             let (Some(&t), Some(&p), Some(&bm)) = (x.t.get(k), x.p.get(k), x.bm.get(k)) else {
+                 break;
+@@ -399,6 +463,7 @@ fn read_path(source: &mut CoinTape, l: &Lot, off: i64) -> Path1 {
+         let (s, usd, bm) = source.slice_usd_bm(from, l.t_in + reach, from);
+         let p: Vec<f64> = s.pe8.iter().map(|&v| f64_from_i64(v) / 1e8).collect();
+         let (z1, w, z2) = events(&s.t, &p, l.sign(), l.t_in, off);
++        let (z0, h) = first_side(&s.t, &p, l.sign(), l.t_in, off);
+         let x = Path1 {
+             t: s.t.to_vec(),
+             p,
+@@ -407,6 +472,8 @@ fn read_path(source: &mut CoinTape, l: &Lot, off: i64) -> Path1 {
+             z1,
+             w,
+             z2,
++            z0,
++            h,
+         };
+         let end = x.z2.or_else(|| stored_stop(&x, l));
+         let seen = end.is_some_and(|e| x.t.last().is_some_and(|&t| t >= e + 120_000));
+@@ -558,7 +625,10 @@ fn play_all(
+                             let x = read_path(&mut source, l, offset(l.grid)?);
+                             ensure!(!x.t.is_empty(), "{coin} {}: no print", l.t_in);
+                             let stick = sticks.get(i).copied().context("no stick")?;
+-                            let done = plans.iter().map(|p| play(l, &x, p, size, stick)).collect();
++                            let done: Vec<Done> = plans.iter().map(|p| play(l, &x, p, size, stick)).collect();
++                            if (l.fine || l.sd > 0) && std::env::var("SPLIT_DUMP").is_ok() {
++                                dump_lot(i, l, &x, size, stick, &done);
++                            }
+                             let h = x.z1.map(|z| l.sign() * (z.1 / l.p_in - 1.0) * 100.0);
+                             out.push((i, done, h));
+                         }
+@@ -940,6 +1010,10 @@ pub fn run(a: &Args) -> Result<String> {
+         "book\tcoin\tsd\tgrid\tt_in\tp_in\tstop_px\tstep\tstored_t_out\tstored_bps\tmine_t_out\tmine_bps\n",
+     );
+     for (book, life, ruled) in [("LS", true, true), ("live", false, false)] {
++        let dump = std::env::var("SPLIT_DUMP").ok();
++        if dump.is_some() && life {
++            continue;
++        }
+         let (lots, sticks) = load(a, life, &steps, &mut said)?;
+         let mut b = play_all(a, lots, &sticks, ruled, &plans)?;
+         let none = plans
+@@ -958,6 +1032,14 @@ pub fn run(a: &Args) -> Result<String> {
+                 "gate\t{book}\t{name}\tlots {all}\tapart {off}\tlargest {most:.3}\tsum {sum:.3}"
+             );
+         }
++        if let Some(name) = dump {
++            let mut all: String = plans.iter().enumerate().map(|(k, p)| format!("N\t{k}\t{}\n", p.name)).collect();
++            for x in LINES.lock().map_err(|_| anyhow!("lines"))?.iter() {
++                all.push_str(x);
++            }
++            std::fs::write(name, all).context("dump")?;
++            return Ok(said);
++        }
+         table(&span, book, &b, ruled, &plans, &rows, &mut out)?;
+         if !a.walked.is_empty() {
+             // the reference rows beside the asked ones, so each is read against its own walked base
