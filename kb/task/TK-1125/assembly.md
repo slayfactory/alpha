@@ -38,6 +38,8 @@ Owner: «ну ты продолжай» · «пока продолжай пок�
 
 All sixteen sets of {limit at the stop, line, near limit, Ke} over A0 are counted, so the best of A0 ... A4 less one lever at a time is among them. The gates are read with the lots of 1 February in.
 
+**Row AM, named by the coordinator while the first pass of path A ran, counted in the next one.** The best A row with the risk set's part split by side: a long sells half at 1.5 R (R = the lot's stop distance), a short two thirds at 2.5 %, standing from the fill + 2 flights, the rest on the colour; the still line's lots whole. It is written on A2, A3 and A4; its gate is A2: 3 360 / 46 and 1 300 / 30 (`reviews/tk1125-critic-2026-12-27-exit-split.md` § 5).
+
 **Three rules for both paths.** (1) A take stands no earlier than fill + 2 flights (live never sells before fill + 8 ms at 4 ms): the rows with fill + 1 flight are dropped; half way to the edge stays as 2b only and is carried no further. (2) "At live's fall" hides the size, so every row is also printed at one size for both ranges: as is, x 1.5 and x 2 (at most 500 $ a lot, with the number of lots at that ceiling): $ / fall / worst lot. (3) Every row less live gets bands by 3-day blocks and by coins, and its total without the three best coins; every month stands beside live's.
 
 **How each order fills.**

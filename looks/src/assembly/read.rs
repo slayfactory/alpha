@@ -20,6 +20,19 @@ use crate::riskset::walk;
 /// The limit at the stop waits this long before the market order, ms.
 const WAIT: i64 = 100;
 const MAKER: f64 = crate::exit_ahead::orders::MAKER;
+/// The share of the price a short lot's part waits at (row AM).
+const SPLIT_SHORT: f64 = 0.025;
+
+/// A limit on the price step, never nearer than asked.
+fn on_step(price: f64, step: f64, sd: i8) -> f64 {
+    let steps = price / step;
+    let whole = if sd > 0 {
+        (steps - 1e-6).ceil()
+    } else {
+        (steps + 1e-6).floor()
+    };
+    whole * step
+}
 
 /// A take's price and the prints that may fill it, standing from the fill + 2 flights.
 pub struct Take {
@@ -32,6 +45,8 @@ pub struct Read {
     pub sawed: bool,
     /// at the saw's edge, and half way to it
     pub takes: [Option<Take>; 2],
+    /// the part split by side: a long at 1.5 of its stop's distance, a short at 2.5 %
+    pub split: Option<Take>,
     /// the exit's time and net under the limit at the stop, where it differs from the stored one
     pub stop: Option<(i64, f64)>,
     pub stopped: bool,
@@ -229,6 +244,24 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta, flight: i64, w: Option<&Walked>) -> R
                 ),
             });
     }
+    let share = if l.sd > 0 {
+        1.5 * l.stop_share()
+    } else {
+        SPLIT_SHORT
+    };
+    let price = on_step(l.p_in * (1.0 + f64::from(l.sd) * share), l.step, l.sd);
+    out.split = Some(Take {
+        price,
+        quals: quals(
+            x,
+            l.sd,
+            price,
+            l.step,
+            l.t_in + 2 * flight,
+            l.t_out,
+            500.0 / l.p_in,
+        ),
+    });
     if m.how == 4 {
         out.stopped = true;
         stop_limit(x, l, flight, w, &mut out);

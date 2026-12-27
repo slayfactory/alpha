@@ -32,6 +32,8 @@ enum Take {
     Half,
     /// half the lot at the risk set's 2.5 %
     Risk,
+    /// the risk set's part split by side: a long half at 1.5 R, a short two thirds at 2.5 %
+    Split,
 }
 
 #[derive(Clone, Copy)]
@@ -170,7 +172,7 @@ fn risk_list() -> Vec<Row> {
         (3, "beside: A2, the line under the risk set"),
         (15, "beside: A4, the line under the risk set"),
     ];
-    NAMES
+    let rows = NAMES
         .iter()
         .map(|&(bits, name)| (bits, name, false))
         .chain(BESIDE.iter().map(|&(bits, name)| (bits, name, true)))
@@ -186,7 +188,24 @@ fn risk_list() -> Vec<Row> {
             ke: bits & 8 > 0,
             ..LIVE
         })
-        .collect()
+        .collect::<Vec<_>>();
+    // row AM: A2 (the gate), A3 and A4 with the part split by side
+    let split = [(3, "AM on A2"), (7, "AM on A3"), (15, "AM on A4")];
+    let with: Vec<Row> = split
+        .iter()
+        .map(|&(bits, name): &(u8, &str)| Row {
+            name,
+            take: Take::Split,
+            risk: true,
+            size: true,
+            stop: bits & 1 > 0,
+            still: bits & 2 > 0,
+            near: bits & 4 > 0,
+            ke: bits & 8 > 0,
+            ..LIVE
+        })
+        .collect();
+    rows.into_iter().chain(with).collect()
 }
 
 /// One lot as a row takes it.
@@ -242,7 +261,10 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
             Take::Half => r.takes.get(1).and_then(Option::as_ref),
             _ => None,
         };
-        let take = if row.take == Take::Risk && ruled {
+        let take = if row.take == Take::Split && ruled {
+            let part = if l.sd > 0 { 0.5 } else { 2.0 / 3.0 };
+            r.split.as_ref().map(|t| (t.price, part, t.quals.clone()))
+        } else if row.take == Take::Risk && ruled {
             // the prints stop at the stored exit, whatever the limit at the stop makes of it
             Some((l.lim, 0.5, l.quals.clone()))
         } else {
@@ -327,6 +349,17 @@ fn cell_of<'a>(r: &'a Range, flight: i64, row: &Row) -> Result<&'a Cell> {
 
 /// The critic's numbers of A0, A1, A2 (4 ms, lots of 1 February in), printed beside ours: February - July, then October - December.
 fn path_gate(r: &Range, at: usize) -> Result<()> {
+    // the exit split's critic, section 5: the split part on A2
+    const SPLIT: [(f64, f64); 2] = [(3360.0, 46.0), (1300.0, 30.0)];
+    if let Some(row) = risk_list().iter().find(|x| x.name == "AM on A2") {
+        let cell = cell_of(r, 4, row)?;
+        let s = stats(&cell.study.cases, &dealt(&prepare(cell, row, true), 1.0));
+        let &(usd, fall) = SPLIT.get(at).context("two ranges")?;
+        println!(
+            "{}: {} is {:.1} $ / fall {:.1}, the critic has {usd} / {fall}",
+            r.name, row.name, s.usd, s.fall
+        );
+    }
     const ASKED: [[(f64, f64); 2]; 3] = [
         [(2012.0, 53.0), (905.0, 25.0)],
         [(2054.0, 50.0), (959.0, 22.0)],
