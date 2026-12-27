@@ -287,6 +287,26 @@ pub fn near(a: &Args, b: &Book) -> Result<String> {
     Ok(out)
 }
 
+/// The prints from the blow to the order's end, a line a millisecond: the first 40, those around the arrival and the last one.
+fn by_ms(t: &[i64], pe8: &[i64], o: &Order) -> String {
+    let mut rows: Vec<(i64, usize, f64, f64, f64)> = Vec::new();
+    for (&t, &p) in t.iter().zip(pe8) {
+        let p = f64_from_i64(p) / 1e8;
+        match rows.last_mut() {
+            Some(r) if r.0 == t => *r = (t, r.1 + 1, r.2.min(p), r.3.max(p), p),
+            _ => rows.push((t, 1, p, p, p)),
+        }
+    }
+    let mut out = String::from("  ms from arrival: prints, low, high, last\n");
+    for (i, &(t, n, low, high, last)) in rows.iter().enumerate() {
+        let ms = t - o.t_order;
+        if i < 40 || (-6..=6).contains(&ms) || i + 1 == rows.len() {
+            let _ = writeln!(out, "  {ms:+}: {n}, {low}, {high}, {last}");
+        }
+    }
+    out
+}
+
 /// Two blows of a short cell by the prints: one it fills and live does not, one whose order was refused while it flew.
 pub fn hand(a: &Args, cells: &[Cell]) -> Result<String> {
     let cell = cells
@@ -347,24 +367,8 @@ pub fn hand(a: &Args, cells: &[Cell]) -> Result<String> {
             pair(o).map_or_else(|| "none".to_string(), |l| format!("price {} {}", l.price, l.gone)),
         );
         let mut tape = CoinTape::with_last_day(&a.tape, &o.coin, o.t_gone.div_euclid(DAY_MS) + 1);
-        let s = tape.slice(o.t_bounce - 3, o.t_gone + 1, o.t_bounce - 1_000);
-        // the prints around the send, then the first one past our price after the arrival
-        let mut shown = 0;
-        let mut past = false;
-        for (&t, &p) in s.t.iter().zip(&s.pe8) {
-            let p = f64_from_i64(p) / 1e8;
-            let beyond = f64::from(o.sd) * (o.price - p) > 0.0 && t >= o.t_order && !past;
-            past |= beyond;
-            if shown < 25 || beyond {
-                let _ = writeln!(
-                    out,
-                    "  {}{:+} ms from arrival {p}",
-                    if beyond { "FIRST PAST " } else { "" },
-                    t - o.t_order
-                );
-                shown += 1;
-            }
-        }
+        let s = tape.slice(o.t_blow, o.t_gone + 1, o.t_blow - 1_000);
+        out.push_str(&by_ms(&s.t, &s.pe8, o));
     }
     Ok(out)
 }
