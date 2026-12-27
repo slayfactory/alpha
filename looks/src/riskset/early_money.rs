@@ -8,7 +8,7 @@ use std::fmt::Write as _;
 use alpha::wickentry::walk::{MK, TK};
 use anyhow::{Context, Result};
 
-use super::early::{names, Read};
+use super::early::{names, Read, Sold};
 use super::lots::Lot;
 use super::money::{self, n, Span, Trade, GRIDS};
 use super::{exitwalk, late, Args};
@@ -31,84 +31,103 @@ fn whole(l: &Lot) -> Pieces {
     vec![(l.t_out, l.size, l.size * l.net)]
 }
 
-/// The rows of one sign: a share after a share.
-fn of_sign(
-    a: &Args,
+/// One row's orders: its name, its share, the lots whose sign came and their orders' places in the one list.
+struct Asked {
+    name: String,
+    share: f64,
+    /// (lot, its order)
+    at: Vec<(usize, Sold)>,
+    from: usize,
+}
+
+/// The orders of every chosen sign and share, one list: the books are read once.
+fn orders(
     lots: &[Lot],
     read: &[Option<Read>],
-    j: usize,
-    said: &mut String,
-) -> Result<Vec<Row>> {
-    let name = names().get(j).cloned().context("no sign")?;
-    let fee = (MK + TK) * 1e-4;
-    let mut out = Vec::new();
-    for (share_name, share) in SHARES {
-        // the orders of the lots whose sign came: (lot, its order)
-        let mut at = Vec::new();
-        let mut orders = Vec::new();
-        for (i, (l, r)) in lots.iter().zip(read).enumerate() {
-            let Some(sold) = r
-                .as_ref()
-                .filter(|_| l.fine)
-                .and_then(|r| r.sold.get(j).copied().flatten())
-            else {
-                continue;
-            };
-            at.push((i, sold));
-            orders.push(exitwalk::Order {
-                coin: l.coin.clone(),
-                at: sold.0,
-                sell: l.sd > 0,
-                coins: share * l.size / l.p_in,
-                step: l.step,
-                print: sold.2,
+    chosen: &[usize],
+) -> Result<(Vec<Asked>, Vec<exitwalk::Order>)> {
+    let (mut asked, mut list) = (Vec::new(), Vec::new());
+    for &j in chosen {
+        let name = names().get(j).cloned().context("no sign")?;
+        for (share_name, share) in SHARES {
+            let from = list.len();
+            let mut at = Vec::new();
+            for (i, (l, r)) in lots.iter().zip(read).enumerate() {
+                let Some(sold) = r
+                    .as_ref()
+                    .filter(|_| l.fine)
+                    .and_then(|r| r.sold.get(j).copied().flatten())
+                else {
+                    continue;
+                };
+                at.push((i, sold));
+                list.push(exitwalk::Order {
+                    coin: l.coin.clone(),
+                    at: sold.0,
+                    sell: l.sd > 0,
+                    coins: share * l.size / l.p_in,
+                    step: l.step,
+                    print: sold.2,
+                });
+            }
+            asked.push(Asked {
+                name: format!("{name} {share_name}"),
+                share,
+                at,
+                from,
             });
         }
-        let (prices, _, fetched, absent) = exitwalk::prices(&orders, &a.store, a.threads)?;
-        // what the walk loses to the engine's print and 2 steps, the mean over the walked parts
-        let (mut gap, mut walked) = (0.0, 0usize);
-        for (&(i, (_, px, _)), price) in at.iter().zip(&prices) {
-            let (Some(l), Some((w, _))) = (lots.get(i), price) else {
-                continue;
-            };
-            gap += l.sign() * (px - l.sign() * SLIP_STEPS * l.step - w) / l.p_in;
-            walked += 1;
-        }
-        let gap = gap / n(walked.max(1));
-        let mut pieces: Vec<Pieces> = lots.iter().map(whole).collect();
-        let mut filled = vec![false; lots.len()];
-        for (&(i, (t, px, _)), price) in at.iter().zip(&prices) {
-            let Some(l) = lots.get(i) else {
-                continue;
-            };
-            let sd = l.sign();
-            let got = price.map_or(px - sd * SLIP_STEPS * l.step - sd * gap * l.p_in, |p| p.0);
-            let part = share * l.size;
-            let rest = l.size - part;
-            if let Some(x) = pieces.get_mut(i) {
-                *x = vec![
-                    (t, part, part * (sd * (got / l.p_in - 1.0) - fee)),
-                    (l.t_out, rest, rest * l.net),
-                ];
-            }
-            if let Some(x) = filled.get_mut(i) {
-                *x = true;
-            }
-        }
-        let _ = writeln!(
-            said,
-            "walk\t{name} {share_name}\torders {}\tno_book {}\tfetched {fetched}\tabsent {absent}\tmean_cost_bps {:.1}",
-            orders.len(),
-            orders.len() - walked,
-            gap * 1e4
-        );
-        out.push(Row {
-            name: format!("{name} {share_name}"),
-            pieces,
-            filled,
-        });
     }
-    Ok(out)
+    Ok((asked, list))
+}
+
+/// A row of walked first parts.
+fn of_asked(lots: &[Lot], q: &Asked, prices: &[exitwalk::Price], said: &mut String) -> Row {
+    let fee = (MK + TK) * 1e-4;
+    let prices = prices.get(q.from..q.from + q.at.len()).unwrap_or_default();
+    // what the walk loses to the engine's print and 2 steps, the mean over the walked parts
+    let (mut gap, mut walked) = (0.0, 0usize);
+    for (&(i, (_, px, _)), price) in q.at.iter().zip(prices) {
+        let (Some(l), Some((w, _))) = (lots.get(i), price) else {
+            continue;
+        };
+        gap += l.sign() * (px - l.sign() * SLIP_STEPS * l.step - w) / l.p_in;
+        walked += 1;
+    }
+    let gap = gap / n(walked.max(1));
+    let mut pieces: Vec<Pieces> = lots.iter().map(whole).collect();
+    let mut filled = vec![false; lots.len()];
+    for (&(i, (t, px, _)), price) in q.at.iter().zip(prices) {
+        let Some(l) = lots.get(i) else {
+            continue;
+        };
+        let sd = l.sign();
+        let got = price.map_or(px - sd * SLIP_STEPS * l.step - sd * gap * l.p_in, |p| p.0);
+        let part = q.share * l.size;
+        let rest = l.size - part;
+        if let Some(x) = pieces.get_mut(i) {
+            *x = vec![
+                (t, part, part * (sd * (got / l.p_in - 1.0) - fee)),
+                (l.t_out, rest, rest * l.net),
+            ];
+        }
+        if let Some(x) = filled.get_mut(i) {
+            *x = true;
+        }
+    }
+    let _ = writeln!(
+        said,
+        "walk\t{}\torders {}\tno_book {}\tmean_cost_bps {:.1}",
+        q.name,
+        q.at.len(),
+        q.at.len() - walked,
+        gap * 1e4
+    );
+    Row {
+        name: q.name.clone(),
+        pieces,
+        filled,
+    }
 }
 
 fn limit_row(name: &str, k: usize, lots: &[Lot], read: &[Option<Read>]) -> Row {
@@ -278,9 +297,14 @@ pub(super) fn run(
         limit_row("mix limit", 0, lots, read),
         limit_row("half limit", 1, lots, read),
     ];
-    for &j in chosen {
-        rows.extend(of_sign(a, lots, read, j, &mut said)?);
-    }
+    let (asked, list) = orders(lots, read, chosen)?;
+    let (prices, hours, fetched, absent) = exitwalk::prices(&list, &a.store, a.threads)?;
+    let _ = writeln!(
+        said,
+        "books\torders {}\tcoin_hours {hours}\tfetched {fetched}\tabsent {absent}",
+        list.len()
+    );
+    rows.extend(asked.iter().map(|q| of_asked(lots, q, &prices, &mut said)));
     let (first, last) = (money::day_of(a.from), money::day_of(a.to));
     let span = Span {
         first,

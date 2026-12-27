@@ -1,5 +1,5 @@
 #!/bin/bash
-# Glue, on srv: TK-1125 H-617, the $ of the passing signs (`early-sign.md`). usage: usd.sh feb|seen <out> (stored lots, tape, books; 3 threads)
+# Glue, on srv: TK-1125 H-617, the $ of the passing signs (`early-sign.md`). usage: usd.sh feb|seen <out> (stored lots, tape, books; 3 threads). Run with -p EnvironmentFile=/root/.chft.env (the book reader builds its vendor client)
 set -euo pipefail
 which=$1; out=$2
 D=/data/tk1125/early-sign; TICKS=/data/p42-tk599/tick-store; mkdir -p "$out"; s=$(date +%s)
