@@ -1,0 +1,42 @@
+1504 fine 1000.4 $ fall 52.4 lots 406.25 L 545 S 456
+1504 every 1332.9 $ fall 155.9 lots 1142.0 L 866 S 467
+1731 fine 1061.6 $ fall 52.9 lots 430.0 L 552 S 509
+1731 every 1596.3 $ fall 105.8 lots 1227.75 L 1038 S 558
+1732 fine 904.0 $ fall 55.9 lots 454.0 L 471 S 433
+1732 every 1466.5 $ fall 98.4 lots 1339.25 L 1024 S 443
+1733 fine 651.7 $ fall 79.0 lots 484.5 L 354 S 297
+1733 every 852.0 $ fall 138.6 lots 1436.75 L 617 S 235
+
+== 0.1 short, fine D 61.1
+  between                                        n   19.0 $   162.2 R +1.71 L/S 36/126 | filled within 1/4/8 ms of arrival: [14.8, 57.9, 65.1] n [3.0, 6.0, 7.0] | after a refusal n 4.0 $ 40.1
+  shared                                         n  400.2 $   876.3 R +0.44 L/S 521/355 | filled within 1/4/8 ms of arrival: [493.1, 644.8, 705.3] n [129.0, 182.0, 199.0] | after a refusal n 55.0 $ 205.3
+  touch                                          n    3.8 $    23.7 R +1.26 L/S 0/24 | filled within 1/4/8 ms of arrival: [10.4, 20.0, 20.0] n [1.0, 2.0, 2.0] | after a refusal n 1.0 $ 9.6
+  went beyond after live's order was gone        n    7.0 $    -0.5 R -0.02 L/S -5/5 | filled within 1/4/8 ms of arrival: [8.8, 9.8, 9.8] n [1.0, 2.0, 2.0] | after a refusal n 0.0 $ 0.0
+  live's $ on the shared 985.2 lost 6.0 15.2
+  a touch fills live: never D 61, half 49, always 37 (live then 1025 $ fall 52)
+  fills in the first 0 ms after the arrival gone from both: near 1062/53, live 1000/52, D +61
+  fills in the first 1 ms after the arrival gone from both: near 534/61, live 486/47, D +48
+  fills in the first 4 ms after the arrival gone from both: near 329/61, live 261/58, D +68
+  fills in the first 8 ms after the arrival gone from both: near 269/58, live 194/54, D +75
+  fills in the first 20 ms after the arrival gone from both: near 262/63, live 199/57, D +63
+  fills in the first 50 ms after the arrival gone from both: near 269/69, live 198/65, D +71
+  no second send after a refusal: near 814 live 820 D -6
+   1504 every contract, sends refused a grid 252.0 orders with one 227.0 of 3312.0
+   1731 every contract, sends refused a grid 637.0 orders with one 270.0 of 3311.0
+
+== 0.1 short, every D 263.4
+  between                                        n   43.8 $   393.0 R +1.80 L/S 148/245 | filled within 1/4/8 ms of arrival: [24.7, 117.0, 153.9] n [4.0, 12.0, 16.0] | after a refusal n 5.0 $ 47.6
+  shared                                         n 1128.2 $   962.1 R +0.17 L/S 749/213 | filled within 1/4/8 ms of arrival: [558.4, 677.7, 776.4] n [254.5, 360.25, 401.0] | after a refusal n 112.0 $ 274.0
+  touch                                          n   36.8 $   277.5 R +1.51 L/S 180/97 | filled within 1/4/8 ms of arrival: [55.2, 76.9, 109.2] n [5.25, 7.25, 9.5] | after a refusal n 9.75 $ 104.4
+  went beyond after live's order was gone        n   19.0 $   -36.3 R -0.38 L/S -39/2 | filled within 1/4/8 ms of arrival: [4.0, 3.1, -1.2] n [2.0, 4.0, 5.0] | after a refusal n 1.25 $ 3.9
+  live's $ on the shared 1160.3 lost 37.5 172.6
+  a touch fills live: never D 263, half 139, always 7 (live then 1590 $ fall 140)
+  fills in the first 0 ms after the arrival gone from both: near 1596/106, live 1333/156, D +263
+  fills in the first 1 ms after the arrival gone from both: near 957/122, live 727/161, D +230
+  fills in the first 4 ms after the arrival gone from both: near 731/125, live 537/165, D +194
+  fills in the first 8 ms after the arrival gone from both: near 623/136, live 428/158, D +196
+  fills in the first 20 ms after the arrival gone from both: near 489/149, live 371/165, D +118
+  fills in the first 50 ms after the arrival gone from both: near 521/149, live 306/165, D +215
+  no second send after a refusal: near 1174 live 1096 D 78
+   1504 every contract, sends refused a grid 252.0 orders with one 227.0 of 3312.0
+   1731 every contract, sends refused a grid 637.0 orders with one 270.0 of 3311.0
