@@ -1,6 +1,8 @@
 # TK-1125 / H-606: the price step the exchange changed
 
-Owner: «погоди. в этой страте же тоже фильтр по шагу цены? если да то проверь не менялся ли он внутри наших монет или у тех кого отсеяли».
+Owner: «погоди. в этой страте же тоже фильтр по шагу цены? если да то проверь не менялся ли он внутри наших монет или у тех кого отсеяли». Then: «в общем держим правило шага цены не двигаем верно?»
+
+Yes: the 0.01 % rule stays; K only says which day's step of a coin the rule reads. It is a measurement beside the rule.
 
 **Rules and reading, written before this task's numbers.** Not blind: the coordinator's small script was seen first (169 of 573 coins changed in February - July; after a coarsening 219.5 lots a grid / +391.7 $ left out; the same coin fine against coarse +0.11 $ a lot [-0.54 .. +0.77] there, +1.51 [+0.25 .. +3.04] in October - December).
 
@@ -42,10 +44,10 @@ Owner: «погоди. в этой страте же тоже фильтр по 
 
 # What came out (27.12)
 
-**Best working variant: K, a coin the exchange made coarser keeps its old step.** February - July 2 563 $ at a fall of 71 against live's 2 141 at 68; October - December 1 074 at 47 against 954 at 52. At an equal fall K is above live on both ranges, by 326 $ and by 217 $ (the critic's count; the rounded row «live made larger to K's fall» below gives 324 and 218). Why it pays: the exchange coarsens a coin that has just run up, and that coin goes on being pushed; the unit changed, the coin did not.
+**Best working variant: K, a coin the exchange made coarser keeps its old step.** February - July 2 563 $ at a fall of 71 against live's 2 141 at 68; October - December 1 074 at 47 against 954 at 52. At an equal fall K is above live on both ranges, by 324 $ and by 217 $ (live made larger to K's fall). Why it pays: the exchange coarsens a coin that has just run up, and that coin goes on being pushed; the unit changed, the coin did not.
 
-- October - December's +120 $ is two things: +60 $ from a stale step corrected (live took 9 lots by a step that no longer stood) and +59 $ [-82 .. 193] from the memory, on two coins.
-- With the February - July coarsenings carried over, K is 1 108 $ at a fall of 43 there (+153 $ to live).
+- October - December's +120 $ is two things: +60 $ from a stale step corrected (live took 9 lots by a step that no longer stood) and +59 $ [-92 .. 214] from the memory, on two coins.
+- With the February - July coarsenings carried over, K is 1 108 $ at a fall of 43 there (+153 $ to live). That rests on IRYSUSDT: without its memory 1 062 $ / 47, +108 to live, under K's own +120, and 60 $ under the step in force at an equal fall.
 - The honest row against live is «all known the evening before»: +379 $ and +105 $.
 - The coin list is not changed; this is a measurement.
 
@@ -65,7 +67,7 @@ By the rule above the thesis is not refuted on February - July and refuted on Oc
 
 K as written judges by the step in force at the blow: a robot must read the exchange's step at the send. The evening-before row needs only a memory of the days past.
 
-On October - December K adds money and pays less per lot than live; against the step-in-force live at K's fall it is short by 49 $. That 49 rests on 4.5 $ of fall, less than one stop, and with the coarsenings of February - July remembered K is 92 $ over. That range has two coins to judge by (AGTUSDT and QUSDT), so its bands are thin.
+On October - December K adds money and pays less per lot than live; against the step-in-force live at K's fall it is short by 49 $. That 49 rests on 4.5 $ of fall, less than one stop, and with the coarsenings of February - July remembered K is 92 $ over; those 92 $ are IRYSUSDT's 16 lots (without its memory K is 60 $ under). That range has two coins to judge by (AGTUSDT and QUSDT), so its bands are thin.
 
 ## Gate
 
@@ -240,7 +242,7 @@ The step is not a stand-in for those three: R a lot does not grow with range, tu
 
 "Back" = the first day whose last price makes the step in force fine again; a coin may leave again. Lots and $ are every contract, no deposit: before = taken up to the change, out = left out from the change to the day back (or to the range's end).
 
-«Out» below is not what K adds: it stops at the first return by price, K goes on. GUAUSDT 5 lots out against 41.5 that K adds, VELVETUSDT 2 / 14, SIRENUSDT 0 / 20, LABUSDT 0 / 6; the other way DEXEUSDT 24.5 / 5.5, ESPORTSUSDT 47.8 / 28. The 23 exits of February - July are 22 coins (GWEIUSDT twice).
+«Out» below is not what K adds: it stops at the first return by price, K goes on. GUAUSDT 5 lots out against 41.5 that K adds, VELVETUSDT 2 / 14, SIRENUSDT 0 / 20, LABUSDT 0 / 6; the other way DEXEUSDT 24.5 / 5.5, ESPORTSUSDT 47.8 / 28. The 23 exits of February - July are 22 coins (GWEIUSDT twice). «That K adds» here counts lots before the deposit: ESPORTSUSDT 28 and SIRENUSDT 20, on the deposit 25 and 19.
 
 **February - July: 23 left, 8 came back**
 
@@ -282,7 +284,7 @@ The step is not a stand-in for those three: R a lot does not grow with range, tu
 
 - `alpha-look step-change` (`looks/src/stepchange/`, tests for the moment of a change, K and the false ones), build `alpha-look.22f04797` on srv, `/data/tk1125/step-change/run.sh`, tables `step-change/<range>/`. Wall 11 s (October - December) and 25 s (February - July), 2 threads; no engine run.
 - 19 - 25 December not added: the stored week holds no day-step list and no walk of its lots, so it would need a run.
-- K as computed knows only changes inside its range. Counted: nine coins coarsened in February - July still had the coarse step on 1 October; remembered, they add 23 lots at R 0.44, 51 $ (IRYSUSDT 16 lots), and K is 1 108 $ / fall 43: +153 [32 .. 311] [-14 .. 404] to live as stored, +93 [-3 .. 204] to the step in force, 92 $ over it at an equal fall; without IRYSUSDT +75 [-34 .. 194]. August and September are not read.
+- K as computed knows only changes inside its range. Counted: nine coins coarsened in February - July still had the coarse step on 1 October; remembered, they add 23 lots at R 0.44, 51 $ (IRYSUSDT 16 lots), and K is 1 108 $ / fall 43: +153 [32 .. 311] [-14 .. 404] to live as stored, +93 [-3 .. 204] to the step in force, 92 $ over it at an equal fall. The carried memory rests on IRYSUSDT: without it K is 1 062 $ / 47 (+108 to live, under K's own +120; 60 $ under the step in force at an equal fall), and with the coin out of both books K is +75 [-34 .. 194] against the step in force. August and September are not read.
 
 ## How long the memory lasts
 
