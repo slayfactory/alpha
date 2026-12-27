@@ -1024,7 +1024,7 @@ pub fn refused_by_hand(a: &Args, cells: &[Cell]) -> Result<()> {
         }
         let mut tape = CoinTape::with_last_day(&a.tape, coin, last_day);
         let (t, _, bm) = tape.slice_usd_bm(s.arrive - 20, s.arrive + 21, s.arrive - 1_000);
-        for ((&at, &pe8), &maker) in t.t.iter().zip(&t.pe8).zip(bm) {
+        for ((&at, &pe8), maker) in t.t.iter().zip(&t.pe8).zip(bm) {
             let _ = writeln!(
                 out,
                 "  print {:+} ms: {} ({})",
