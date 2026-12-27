@@ -37,6 +37,14 @@ pub struct Args {
     /// only the rows whose names start so, beside live: at 4 and 8 ms, no touch cell loaded
     #[arg(long)]
     pub only: Option<String>,
+    /// H-621: the four versions of `rows/versions.rs` instead of the page's rows, at `--flights`
+    #[arg(long)]
+    pub versions: bool,
+    #[arg(long, value_delimiter = ',', default_value = "4")]
+    pub flights: Vec<i64>,
+    /// H-621: the same ranges under the stored rule, `--range`'s seven words, to say what changed by lots
+    #[arg(long, num_args = 7)]
+    pub stored_range: Vec<String>,
 }
 
 /// One range of the study.
@@ -49,8 +57,8 @@ pub struct Span {
     pub gate: [f64; 3],
 }
 
-fn spans(a: &Args) -> Result<Vec<Span>> {
-    a.range
+fn spans(words: &[String]) -> Result<Vec<Span>> {
+    words
         .chunks(7)
         .map(|c| {
             let [dir, from, to, work, usd, lots, fall] = c else {
@@ -73,7 +81,9 @@ fn spans(a: &Args) -> Result<Vec<Span>> {
 }
 
 pub fn run(a: &Args) -> Result<()> {
-    let spans = spans(a)?;
+    let spans_of = |words: &[String]| spans(words);
+    let old = spans_of(&a.stored_range)?;
+    let spans = spans_of(&a.range)?;
     if a.gaps {
         for s in &spans {
             print!("{}", gaps::write(s, &a.tape)?);
@@ -86,6 +96,14 @@ pub fn run(a: &Args) -> Result<()> {
     for (i, s) in spans.iter().enumerate() {
         let carry = i.checked_sub(1).and_then(|k| spans.get(k));
         read.push(read::range(a, s, carry)?);
+    }
+    if a.versions {
+        let mut stored = Vec::new();
+        for (i, s) in old.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| old.get(k));
+            stored.push(read::range(a, s, carry)?);
+        }
+        return rows::versions::write(a, &read, &stored);
     }
     rows::write(a, &read)
 }

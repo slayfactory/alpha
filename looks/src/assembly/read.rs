@@ -370,9 +370,10 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some();
+    let short = a.only.is_some() || a.versions;
     let asked = CELLS
         .iter()
+        .filter(|c| !a.versions || a.flights.contains(&c.0))
         .take(if short { 2 } else { CELLS.len() })
         .map(|c| (c, false))
         .chain(TOUCH.iter().filter(|_| !short).map(|c| (c, true)));
