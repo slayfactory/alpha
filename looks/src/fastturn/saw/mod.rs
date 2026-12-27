@@ -10,7 +10,7 @@ mod books;
 mod tables;
 #[cfg(test)]
 mod tests;
-pub(super) mod turns;
+pub(crate) mod turns;
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;

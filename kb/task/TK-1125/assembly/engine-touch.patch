@@ -1,0 +1,56 @@
+diff --git a/src/wickentry/blow.rs b/src/wickentry/blow.rs
+index 375944a9c..649043777 100644
+--- a/src/wickentry/blow.rs
++++ b/src/wickentry/blow.rs
+@@ -80,6 +80,8 @@ pub struct BlowCfg {
+     /// `bi=1`: the prints of the ms of the arrival stand after the order (they may fill it; the print before that ms says whether it
+     /// crosses); without it they stand before it
+     pub arrival_first: bool,
++    /// `tc=1`: an order of `flight_fill` standing at the extreme itself also fills on a print at its price (the upper bound of its queue)
++    pub touch: bool,
+     /// `wx`: which extreme of the wave gets the order; 1 = the first (the stored form), 2 = the next one, 12 = both in turn
+     pub wx: u8,
+ }
+@@ -116,6 +118,7 @@ impl BlowCfg {
+         whole: false,
+         wait_ms: 0,
+         arrival_first: false,
++        touch: false,
+         wx: 1,
+     };
+ 
+@@ -957,7 +960,8 @@ pub(crate) fn flight_fill(
+             if tk <= s.arrive - first {
+                 f.last = pk;
+             }
+-            if f.resting && beyond(s.price, pk, sd, tick) && (ctx.accept)(k, sd, s.price) {
++            let touched = cfg.touch && (s.price - s.ext).abs() <= 0.5 * tick && sd * (pk - s.price) <= 0.5 * tick;
++            if f.resting && (beyond(s.price, pk, sd, tick) || touched) && (ctx.accept)(k, sd, s.price) {
+                 (o.ext, o.price) = (s.ext, s.price);
+                 (o.t_bounce, o.t_order, o.t_gone) = (s.at, s.arrive, tk);
+                 o.max1s = max_1s(t, p, j, f.read_to, sd);
+diff --git a/src/wickentry/run.rs b/src/wickentry/run.rs
+index 98070913b..a708aeff9 100644
+--- a/src/wickentry/run.rs
++++ b/src/wickentry/run.rs
+@@ -552,6 +552,10 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
+             "bt" => ex.blow.take_ms = ms(k, v.parse()?, 1)?,
+             "bk" => ex.blow.break_ms = ms(k, v.parse()?, 0)?,
+             "bx" => ex.blow.bx = v.parse()?,
++            "tc" => {
++                ensure!(v == "1", "extras tc: 1, a touch fills an order at the extreme");
++                ex.blow.touch = true;
++            }
+             "br" => {
+                 ensure!(v == "w", "extras br: w, the whole ms of the bounce is read");
+                 ex.blow.whole = true;
+@@ -954,6 +958,9 @@ fn extras_suffix(e: &Extras) -> String {
+         if b.arrival_first {
+             s.push_str(";bi=1");
+         }
++        if b.touch {
++            s.push_str(";tc=1");
++        }
+         if b.alone {
+             s.push_str(";ba=1");
+         }

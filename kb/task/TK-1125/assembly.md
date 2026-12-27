@@ -31,10 +31,12 @@ Owner: «ну ты продолжай» · «пока продолжай пок�
 | order | filled when |
 |---|---|
 | the entry limit (live's and the near one) | the engine's rule: a print a full step beyond the price |
-| the near limit that would cross in flight (the last print at its arrival at or through its price) | refused, the lot is out, counted |
+| a send that would cross in flight (the last print before its arrival is beyond its price) | the exchange refuses it, the engine learns of it 4 ms later and sends again; no lot is dropped here, the refused sends are counted a cell |
 | the take | takers of the other side a full step beyond it, for no more coins than printed; cancelled at the exit's trigger |
 | the limit at the stop | at its arrival whatever stands at its price or better; then takers of the other side strictly beyond, for no more coins than printed, until 100 ms |
 | market (stop, exit, after the 100 ms) | the stored books walked with our size, f ms after the trigger |
+
+**Amended before the numbers (the near limit's critic, two notes).** (1) The refused order stays with the engine's second send, as above. (2) Live may lose lots to the strict fill at an exact touch, so rows 0 and 1 are also printed with every exact touch filled for the order standing **at the extreme**: all of live's orders, and of the near limit's only those whose 0.05 % rounds onto the extreme itself (coarse price steps). Row 1 less "0, touches filled" is the lower edge of what row 1 is worth. The engine is the bounce-grid one (8cbdf80ab) with that one key added (`assembly/engine-touch.patch`); cell 1504 must still give the stored fills. The lots and orders of every cell stay on srv under `/data/tk1125/assembly/lots/`.
 
 **For every row:** $ / fall / won % / trades / worst lot / longest losing run (the worst of the four grids) / months in plus, long and short apart (the dealt lots split by side), both ranges; **$ at live's fall with one factor for both ranges** (each size x k, at most 500 $ a lot, the deposit dealt again; k = the smaller of the two ranges' factors that bring the row's fall to live's); SIRENUSDT's own $ and fall.
 

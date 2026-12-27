@@ -2,13 +2,13 @@
 //! the day before, in one 500 $ deposit; the assembly with K, Z and the take of half. Stored lots, no engine run.
 //! Owner: «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
-mod deal;
+pub(crate) mod deal;
 mod real;
-mod still;
+pub(crate) mod still;
 mod tables;
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use alpha::wickentry::tape::DAY_MS;
 use anyhow::{ensure, Context, Result};
@@ -101,64 +101,31 @@ pub struct Study {
     pub info: Vec<Info>,
 }
 
-/// The loader of the fast turn's cases, asked for nothing but the lots.
-pub(crate) fn loader(a: &Args) -> crate::fastturn::Args {
-    crate::fastturn::Args {
-        dir: a.dir.clone(),
-        from: a.from,
-        to: a.to,
-        flight_dir: None,
-        flight_gate: Vec::new(),
-        store: a.store.clone(),
-        tape: a.tape.clone(),
-        charge_run: Vec::new(),
-        charge_walk: None,
-        charge_cell: None,
-        gate: Vec::new(),
-        threads: a.threads,
-        draws: 0,
-        out: a.out.clone(),
-        push: false,
-        borders: None,
-        rule: false,
-    }
+/// Where a study's classes come from beside the lots themselves.
+pub(crate) struct Ctx<'a> {
+    pub dir: &'a Path,
+    pub bars: &'a Path,
+    pub tape: &'a Path,
+    pub carry: Option<(&'a Path, NaiveDate)>,
+    pub from: NaiveDate,
+    pub threads: usize,
 }
 
-pub fn run(a: &Args) -> Result<()> {
-    ensure!(
-        crate::fastturn::allowed(a.from, a.to) && a.from < a.to,
-        "days outside the study"
-    );
-    std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
-    let (first, last) = (load::day_of(a.from), load::day_of(a.to));
-    let loader = loader(a);
-    let mut cases = load::read(
-        &loader,
-        &Source {
-            runs: load::runs_of(&a.dir),
-            walk: a.dir.join("walk-news.tsv"),
-            cell: load::CELL,
-            flight: 4,
-            books: None,
-        },
-    )?;
-    walk::prints(&mut cases.lots, &a.tape, last + 1, a.threads)?;
-
-    // nothing before 1 February 2026 is read: January is closed
-    let floor = (first - 1).max(still::floor());
+/// The classes of every lot: fine by each K, the day before, the windows before the stick. `floor` = the first day read.
+pub(crate) fn study(mut cases: Cases, a: &Ctx<'_>, (floor, last): (i64, i64)) -> Result<Study> {
     let mut own = steps::own_days(&a.dir.join("list/days.tsv"))?;
     for days in own.values_mut() {
         days.retain(|&d, _| d >= still::floor());
     }
-    let changes = steps::changes(&own, &a.tape, last, a.threads)?;
+    let changes = steps::changes(&own, a.tape, last, a.threads)?;
     let lines = steps::lines(&own, &changes);
     // coin -> the step it had before the coarsening the earlier range ended under
     let mut carried: HashMap<String, i64> = HashMap::new();
-    if let (Some(dir), Some(to)) = (&a.carry, a.carry_to) {
+    if let Some((dir, to)) = a.carry {
         ensure!(to < a.from, "the carried range ends before this one");
         let old = steps::own_days(&dir.join("list/days.tsv"))?;
         let end = to.signed_duration_since(NaiveDate::default()).num_days();
-        let changes = steps::changes(&old, &a.tape, end, a.threads)?;
+        let changes = steps::changes(&old, a.tape, end, a.threads)?;
         for (coin, line) in steps::lines(&old, &changes) {
             let (kept, now) = (line.kept(i64::MAX), line.at(i64::MAX));
             if kept != now && lines.get(&coin).is_some_and(|l| l.first == now) {
@@ -170,11 +137,11 @@ pub fn run(a: &Args) -> Result<()> {
     let mut days: HashMap<&str, HashMap<i64, bars::Day>> = HashMap::new();
     for lot in &cases.lots {
         if !days.contains_key(lot.coin.as_str()) {
-            let read = bars::days(&a.bars, &lot.coin, floor, last)?;
+            let read = bars::days(a.bars, &lot.coin, floor, last)?;
             days.insert(&lot.coin, read);
         }
     }
-    let btc = bars::minutes(&a.bars, "BTCUSDT", floor, last)?;
+    let btc = bars::minutes(a.bars, "BTCUSDT", floor, last)?;
     let mut info = Vec::with_capacity(cases.lots.len());
     for (lot, m) in cases.lots.iter().zip(&cases.meta) {
         let day = m.t_blow.div_euclid(DAY_MS);
@@ -212,15 +179,84 @@ pub fn run(a: &Args) -> Result<()> {
             ticked: false,
         });
     }
+    drop(days);
+    cases.said.clear();
     let mut study = Study { cases, info };
     let blows: Vec<i64> = study.cases.meta.iter().map(|m| m.t_blow).collect();
-    for (info, s) in study
-        .info
-        .iter_mut()
-        .zip(still::windows(&study.cases.lots, &blows, a, floor)?)
-    {
+    for (info, s) in study.info.iter_mut().zip(still::windows(
+        &study.cases.lots,
+        &blows,
+        a.bars,
+        a.tape,
+        floor,
+    )?) {
         (info.still, info.ticked) = s;
     }
+    Ok(study)
+}
+
+/// The loader of the fast turn's cases, asked for nothing but the lots.
+pub(crate) fn loader(a: &Args) -> crate::fastturn::Args {
+    crate::fastturn::Args {
+        dir: a.dir.clone(),
+        from: a.from,
+        to: a.to,
+        flight_dir: None,
+        flight_gate: Vec::new(),
+        store: a.store.clone(),
+        tape: a.tape.clone(),
+        charge_run: Vec::new(),
+        charge_walk: None,
+        charge_cell: None,
+        gate: Vec::new(),
+        threads: a.threads,
+        draws: 0,
+        out: a.out.clone(),
+        push: false,
+        borders: None,
+        rule: false,
+        saw: false,
+        saw_seen: None,
+        slip_gaps: None,
+        slip: None,
+        slip_borders: None,
+    }
+}
+
+pub fn run(a: &Args) -> Result<()> {
+    ensure!(
+        crate::fastturn::allowed(a.from, a.to) && a.from < a.to,
+        "days outside the study"
+    );
+    std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
+    let (first, last) = (load::day_of(a.from), load::day_of(a.to));
+    let loader = loader(a);
+    let mut cases = load::read(
+        &loader,
+        &Source {
+            runs: load::runs_of(&a.dir),
+            walk: a.dir.join("walk-news.tsv"),
+            cell: load::CELL,
+            flight: 4,
+            books: None,
+        },
+    )?;
+    walk::prints(&mut cases.lots, &a.tape, last + 1, a.threads)?;
+
+    // nothing before 1 February 2026 is read: January is closed
+    let floor = (first - 1).max(still::floor());
+    let study = study(
+        cases,
+        &Ctx {
+            dir: &a.dir,
+            bars: &a.bars,
+            tape: &a.tape,
+            carry: a.carry.as_deref().zip(a.carry_to),
+            from: a.from,
+            threads: a.threads,
+        },
+        (floor, last),
+    )?;
     if a.still {
         return still::run(&study, a, floor);
     }
