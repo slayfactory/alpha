@@ -233,8 +233,17 @@ fn idents(work: &Path, cell: u32) -> Result<(HashMap<Key, Ident>, Refused)> {
     Ok((out, rejected))
 }
 
-/// The $ that traded against every lot's order in its second.
-fn matching(lots: &[Lot], root: &Path, last: i64, threads: usize) -> Result<Vec<f64>> {
+/// The share of the market an order may take where it outgrows 500 $ (the deposit follows, or leverage above 1): at most this part
+/// of the $ printed strictly beyond its price within `NEAR_MS` of its fill, and of each print its take waits for. The letter of a
+/// set's name; `None` = the engine's fill cap alone (all that traded against it in its second), the upper edge. 500 $ at 1x is
+/// counted by the engine's rule.
+type Market = (&'static str, Option<f64>);
+const MARKET: [Market; 3] = [("", Some(0.10)), ("-25", Some(0.25)), ("-100", None)];
+const PLAIN: [Market; 1] = [("", None)];
+const NEAR_MS: i64 = 100;
+
+/// The $ that traded against every lot's order: in its second, and strictly beyond its price within `NEAR_MS`.
+fn matching(lots: &[Lot], root: &Path, last: i64, threads: usize) -> Result<Vec<(f64, f64)>> {
     let mut by: HashMap<&str, Vec<usize>> = HashMap::new();
     for (i, l) in lots.iter().enumerate() {
         by.entry(l.coin.as_str()).or_default().push(i);
@@ -277,7 +286,19 @@ fn matching(lots: &[Lot], root: &Path, last: i64, threads: usize) -> Result<Vec<
                                 true,
                                 l.p_in,
                             );
-                            got.push((i, usd));
+                            let at = e8(l.p_in);
+                            let past: f64 =
+                                s.t.iter()
+                                    .zip(&p)
+                                    .zip(v.iter().zip(&bm))
+                                    .filter(|((&t, &p), (_, &bm))| {
+                                        (l.t_in..l.t_in + NEAR_MS).contains(&t)
+                                            && bm == (l.sd > 0)
+                                            && if l.sd > 0 { e8(p) < at } else { e8(p) > at }
+                                    })
+                                    .map(|(_, (&v, _))| v)
+                                    .sum();
+                            got.push((i, (usd, past)));
                         }
                     }
                     got
@@ -289,7 +310,7 @@ fn matching(lots: &[Lot], root: &Path, last: i64, threads: usize) -> Result<Vec<
             .map(|j| j.join().map_err(|_| anyhow!("a tape reader failed")))
             .collect::<Result<Vec<_>>>()
     })?;
-    let mut out = vec![0.0; lots.len()];
+    let mut out = vec![(0.0, 0.0); lots.len()];
     for (i, usd) in parts.into_iter().flatten() {
         if let Some(x) = out.get_mut(i) {
             *x = usd;
@@ -310,6 +331,8 @@ struct Item<'a> {
     /// the list's own lot; else the still line's
     listed: bool,
     usd: f64,
+    /// the $ printed strictly beyond its price within `NEAR_MS` of the fill
+    past: f64,
     exit: Option<Quote>,
     early: Option<Quote>,
     late: Option<(i64, Quote)>,
@@ -323,7 +346,7 @@ fn items<'a>(
     row: &Row,
     path: &Path,
     id: u32,
-    usd: &[f64],
+    usd: &[(f64, f64)],
 ) -> Result<Vec<Item<'a>>> {
     let c = &cell.study.cases;
     let (ids, refused) = idents(&span.work, id)?;
@@ -331,7 +354,7 @@ fn items<'a>(
     let member = rows::members(cell, row);
     let listed = rows::listed(cell, row);
     let mut out = Vec::with_capacity(c.lots.len());
-    for (((((l, m), r), usd), member), listed) in c
+    for (((((l, m), r), (usd, past)), member), listed) in c
         .lots
         .iter()
         .zip(&c.meta)
@@ -357,6 +380,7 @@ fn items<'a>(
             member,
             listed,
             usd,
+            past,
             exit: q.exit.get(&key).copied(),
             early: q.early.get(&key).copied(),
             late: q.late.get(&key).copied(),
@@ -404,8 +428,16 @@ struct Taken {
 /// (when, $ freed, $ result)
 type Piece = (i64, f64, f64);
 
-/// How a lot of `size` $ leaves: its pieces and what the page shows of it. `half` is the share of the risk set's take.
-fn leave(x: &Item, row: &Row, ruled: bool, size: f64, half: f64, pieces: &mut Vec<Piece>) -> Taken {
+/// How a lot of `size` $ leaves: its pieces and what the page shows of it. `half` is the share of the risk set's take, `slice` the
+/// part of each print the take may have.
+fn leave(
+    x: &Item,
+    row: &Row,
+    ruled: bool,
+    size: f64,
+    (half, slice): (f64, f64),
+    pieces: &mut Vec<Piece>,
+) -> Taken {
     let l = x.l;
     let sd = l.sign();
     let coins = x.others + size.max(l.size) / l.p_in;
@@ -479,7 +511,7 @@ fn leave(x: &Item, row: &Row, ruled: bool, size: f64, half: f64, pieces: &mut Ve
             if left <= 0.0 {
                 break;
             }
-            let got = c.min(left);
+            let got = (c * slice).min(left);
             left -= got;
             taken += got;
             first.get_or_insert(at);
@@ -523,6 +555,7 @@ struct How {
     lev: f64,
     follows: bool,
     half: f64,
+    market: Option<f64>,
 }
 
 /// The two ranges as periods of their own, for the check against the rows' table.
@@ -554,6 +587,7 @@ fn deal(items: &[Item], row: &Row, how: &How, grid: u32) -> Counting {
         lev,
         follows,
         half,
+        market,
     } = how;
     let mut out = Counting {
         taken: Vec::new(),
@@ -584,12 +618,14 @@ fn deal(items: &[Item], row: &Row, how: &How, grid: u32) -> Counting {
             continue;
         }
         let size = got * if ruled && row.sizes() { scale(l) } else { 1.0 };
+        let size = market.map_or(size, |s| size.min(s * x.past));
         let held: f64 = open.iter().map(|h| h.1).sum();
         if size <= 1e-9 || held + size > lev * d + 1e-9 {
             continue;
         }
         let from = out.pieces.len();
-        let mut t = leave(x, row, ruled, size, half, &mut out.pieces);
+        let slice = market.unwrap_or(1.0);
+        let mut t = leave(x, row, ruled, size, (half, slice), &mut out.pieces);
         let mine = out.pieces.get(from..).unwrap_or_default();
         (t.at, t.dep, t.pnl) = (at, d, mine.iter().map(|p| p.2).sum());
         open.extend_from_slice(mine);
@@ -726,7 +762,7 @@ const BOOKS: [(&str, &str, &[Share]); 4] = [
 pub fn write(a: &Args, spans: &[Span], ranges: &[Range]) -> Result<()> {
     ensure!(a.quotes.len() == spans.len(), "a quotes file a range");
     // the $ against each lot's order, read once a range and cell
-    let mut against: HashMap<(usize, bool), Vec<f64>> = HashMap::new();
+    let mut against: HashMap<(usize, bool), Vec<(f64, f64)>> = HashMap::new();
     for name in &a.site {
         let &(_, row, shares) = BOOKS
             .iter()
@@ -800,6 +836,7 @@ fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
                 lev: 1.0,
                 follows: false,
                 half,
+                market: None,
             };
             let grids: Vec<Counting> = GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
             println!(
@@ -810,6 +847,16 @@ fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
                 mean4(&grids, lots_of),
                 mean4(&grids, won),
                 mean4(&grids, worst),
+            );
+            let capped = How {
+                market: MARKET[0].1,
+                ..how
+            };
+            let held: Vec<Counting> = GRIDS.iter().map(|&g| deal(all, row, &capped, g)).collect();
+            println!(
+                "share10 {name}{letter} {range}: fixed 500 $ 1x {:.0} $ against {:.0} $ by the engine's rule",
+                mean4(&held, earned),
+                mean4(&grids, earned),
             );
             if let Some(c) = grids.first() {
                 println!(
@@ -835,6 +882,7 @@ fn hand(out: &Path, a: &Args, all: &[Item], row: &Row, shares: &[Share]) -> Resu
         lev: 1.0,
         follows: false,
         half: shares.first().map_or(0.5, |s| s.1),
+        market: None,
     };
     let mut v = deal(all, row, &how, 0).taken;
     v.sort_by(|a, b| b.pnl.total_cmp(&a.pnl));
@@ -907,7 +955,7 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
     let dir = out.join("sets");
     std::fs::create_dir_all(&dir).with_context(|| dir.display().to_string())?;
     let mut summary = String::from(
-        "period\tkind\tlev\ttake\tusd\tfall\ttrades\twins\tmax_order\tbeyond\tdead\tusd_mean4\tfall_mean4\ttrades_mean4\trr\trr_mean4\n",
+        "period\tkind\tlev\ttake\tmarket\tusd\tfall\ttrades\twins\tmax_order\tbeyond\tdead\tusd_mean4\tfall_mean4\ttrades_mean4\trr\trr_mean4\n",
     );
     let mut used: BTreeSet<usize> = BTreeSet::new();
     let mut first: Vec<Taken> = Vec::new();
@@ -915,13 +963,20 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
     for &(letter, half, shown_on_page) in shares.iter().filter(|s| s.2) {
         for period in PERIODS {
             for (kind, follows) in [("f", false), ("r", true)] {
-                for step in 0..STEPS {
-                    let tenths = 10 + step;
+                for (tenths, &(edge, market)) in (10..10 + STEPS).flat_map(|tenths| {
+                    let edges: &[Market] = if follows || tenths > 10 {
+                        &MARKET
+                    } else {
+                        &PLAIN
+                    };
+                    edges.iter().map(move |e| (tenths, e))
+                }) {
                     let how = How {
                         period,
                         lev: f64::from(tenths) / 10.0,
                         follows,
                         half,
+                        market,
                     };
                     let grids: Vec<Counting> =
                         GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
@@ -936,7 +991,7 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
                     let beyond = shown.taken.iter().filter(|t| t.beyond).count();
                     let _ = writeln!(
                         summary,
-                        "{period}\t{kind}\t{:.1}\t{letter}\t{:.4}\t{:.4}\t{}\t{}\t{most:.2}\t{beyond}\t{}\t{:.4}\t{:.4}\t{:.2}\t{:.4}\t{:.4}",
+                        "{period}\t{kind}\t{:.1}\t{letter}\t{edge}\t{:.4}\t{:.4}\t{}\t{}\t{most:.2}\t{beyond}\t{}\t{:.4}\t{:.4}\t{:.2}\t{:.4}\t{:.4}",
                         how.lev,
                         earned(shown),
                         fallen(shown),
@@ -964,7 +1019,7 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
                         }
                     }
                     json.push_str("]}");
-                    let file = dir.join(format!("{period}-{kind}{tenths}{letter}.json"));
+                    let file = dir.join(format!("{period}-{kind}{tenths}{letter}{edge}.json"));
                     if shown_on_page {
                         std::fs::write(&file, json).with_context(|| file.display().to_string())?;
                         written += 1;

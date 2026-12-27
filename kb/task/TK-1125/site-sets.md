@@ -58,6 +58,18 @@ On srv, one command: `P=<assembly root> W=<range work dirs> bash /data/tk1125/as
 - Wall time about 26 min: walk 700 s, counting of four books 644 s, export of 4, 3, 2 232 s (measured apart; `feed` itself not run end to end).
 - After it, by hand: take the warning line `#warn` out of `tools/p42/tk1125/macd_site/index.html` and copy the page to `/data/pages/ml/`.
 
+## The next feed: the market's share and the sizes (plan, 27.12)
+
+Owner: «глянь цифры. если брать реинвест на 3 и 4 то добивает аж до 70к долларов. я не говорю что это неправда просто это выглядит подозрительно. надо доебаться».
+
+What the coordinator found in the stored sets (version 4, a third, grid 0): a reinvested order is granted up to 100 % of the $ that traded against it for a whole second; orders over 5 000 $ want at the median 57 % of what traded strictly beyond our price within 100 ms; the 371 orders over 20 000 $ lose 11 072 $ (won 42 %); with at most 10 % of that 100 ms volume the period gives about +18 800 $, not +52 857 (his count, not the counter's).
+
+- **Share of the market** (reinvestment or leverage above 1): the entry gets at most s x the $ printed strictly beyond our price within 100 ms of the fill, and each print its take waits for gives at most s of itself. s = 10 % (shown first), 25 %, 100 % («верхний край» = the old rule, the whole second, no 100 ms bound). The limit at the stop is not cut. Page setting «Доля рынка», only with «Реинвест: да» or leverage above 1.
+- **Fixed 500 $ at 1x** keeps the engine's size; the counter prints what 10 % would change there (`share10` lines). Not yet counted.
+- **Trades by order size** beside the reinvest table: up to 500, 1 000, 2 000, 5 000, 10 000, 20 000 $, over: $, trades, won %.
+- Code: `looks/src/assembly/site.rs` (`MARKET`; set names end in ``, `-25`, `-100`; a `market` column in `summary.tsv`), `macd_site/index.html`. Neither is run or uploaded: the page must go up with the new sets, never over the old ones (their `""` files are the 100 % rule).
+- Disk: sets are now 10, 12, 34 MB (versions 2, 3, 4); with three shares about 165 MB, +110 MB of 266 MB free on `/data`.
+
 ## Disk
 
 `/data` has 277 MB free for non-root (27.12), `/dev/shm` 3.5 GB.
