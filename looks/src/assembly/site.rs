@@ -528,13 +528,21 @@ struct How {
 /// The two ranges as periods of their own, for the check against the rows' table.
 const RANGES: [(u32, &str); 2] = [(100, "Feb-Jul"), (101, "Oct-18 Dec")];
 
-/// `m` = the month by the page's clock (GMT+4): the last hours of 31 July UTC are its 1 August, a month the study has not - July's.
-fn holds(period: u32, m: u32) -> bool {
+/// The December rows of the check: the whole month, and the days from 19.12 00:00 UTC (opened by В-380).
+const DECEMBER: [(u32, &str); 2] = [(12, "Dec"), (WEEK, "19-25 Dec")];
+const WEEK: u32 = 1219;
+const WEEK_FROM_MS: i64 = 1_797_638_400_000;
+
+/// Whether a period takes the lot entered at `t`. The month is by the page's clock (GMT+4): the last hours of 31 July UTC are its
+/// 1 August, a month the study has not - July's.
+fn holds(period: u32, t: i64) -> bool {
+    let m = month(t) % 100;
     let m = if m == 8 { 7 } else { m };
     match period {
         0 => true,
         100 => m <= 7,
         101 => m >= 10,
+        WEEK => m == 12 && t >= WEEK_FROM_MS,
         p => m == p,
     }
 }
@@ -572,7 +580,7 @@ fn deal(items: &[Item], row: &Row, how: &How, grid: u32) -> Counting {
         cap.prune(l.t_in);
         let got = cap.grant(l.t_in, e8(l.p_in), l.sd > 0, true, want, x.usd);
         let Some(ruled) = x.member else { continue };
-        if out.dead || !holds(period, month(l.t_in) % 100) {
+        if out.dead || !holds(period, l.t_in) {
             continue;
         }
         let size = got * if ruled && row.sizes() { scale(l) } else { 1.0 };
@@ -772,10 +780,21 @@ fn lots_of(c: &Counting) -> f64 {
     count(c.taken.len())
 }
 
-/// Each range alone at 1x with a fixed deposit, the mean of four grids.
+/// The share of winning lots, %.
+fn won(c: &Counting) -> f64 {
+    let wins = c.taken.iter().filter(|t| t.pnl > 0.0).count();
+    100.0 * count(wins) / count(c.taken.len().max(1))
+}
+
+/// The worst lot, $.
+fn worst(c: &Counting) -> f64 {
+    c.taken.iter().map(|t| t.pnl).fold(0.0, f64::min)
+}
+
+/// Each range and December alone at 1x with a fixed deposit, the mean of four grids and the grid the site shows (0).
 fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
     for &(letter, half, _) in shares {
-        for (period, range) in RANGES {
+        for (period, range) in RANGES.into_iter().chain(DECEMBER) {
             let how = How {
                 period,
                 lev: 1.0,
@@ -784,12 +803,25 @@ fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
             };
             let grids: Vec<Counting> = GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
             println!(
-                "check {name}{letter} {range}: risk/reward {:.2}, fall {:.1} %, {:.0} $, {:.2} lots",
+                "check {name}{letter} {range}: risk/reward {:.2}, fall {:.1} %, {:.0} $, {:.2} lots, won {:.0} %, worst {:.1} $",
                 mean4(&grids, reward),
                 mean4(&grids, fallen) / DEPOSIT * 100.0,
                 mean4(&grids, earned),
                 mean4(&grids, lots_of),
+                mean4(&grids, won),
+                mean4(&grids, worst),
             );
+            if let Some(c) = grids.first() {
+                println!(
+                    "grid0 {name}{letter} {range}: risk/reward {:.2}, fall {:.1} %, {:.0} $, {} lots, won {:.0} %, worst {:.1} $",
+                    reward(c),
+                    fallen(c) / DEPOSIT * 100.0,
+                    earned(c),
+                    c.taken.len(),
+                    won(c),
+                    worst(c),
+                );
+            }
         }
     }
 }
