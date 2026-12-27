@@ -234,6 +234,7 @@ pub fn bracket(
     let close = |sent: i64, how: &'static str| {
         let (i, price) = market(tape, sent + LAT_MS, s < 0);
         Exit {
+            standing: None,
             how,
             i,
             t: tape.time(i),
@@ -258,6 +259,7 @@ pub fn bracket(
                 arrived = true;
                 if s * (p - x) > 0 {
                     return Exit {
+                        standing: None,
                         how: "take",
                         i: k,
                         t,
@@ -270,6 +272,7 @@ pub fn bracket(
     }
     let last = tape.len().saturating_sub(1);
     Exit {
+        standing: None,
         how: "end",
         i: last,
         t: tape.time(last),

@@ -219,6 +219,7 @@ fn the_shared_series_give_the_exit_and_shape_of_the_print_by_print_copy() {
                 bm: (lcg(&mut s).is_multiple_of(2)).then_some(bm.as_slice()),
             };
             let walked = Some(Exit {
+                standing: None,
                 kx,
                 kt: kx,
                 xp: p[kx],
