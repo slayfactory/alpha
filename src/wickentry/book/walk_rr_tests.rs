@@ -5,7 +5,8 @@ use std::collections::HashMap;
 use super::moments;
 use super::taker::Entry;
 use super::walk::{
-    mixed_line, read_fills, sums, targets, walk, Books, Status, Sum, MAX_AGE_MS, PARTS_FILE,
+    mixed_line, read_fills, sums, tape_at, targets, walk, Books, Status, Sum, LAST_TAPE_DAY,
+    MAX_AGE_MS, PARTS_FILE,
 };
 use super::Book;
 
@@ -220,4 +221,35 @@ fn a_book_at_the_level_is_not_short_of_it() {
     let books = books(&[(10, 101.9, 102.0 - 1.5e-14)]);
     let t = targets(&lots, &books, MAX_AGE_MS)[0].unwrap();
     assert!(t.rest_bps < 0.0 && t.rest_bps > -1e-6);
+}
+
+/// The error of `tape_at` on a taker exit of coin X at `t_out`, over an empty tick store.
+fn no_print(t_out: i64) -> String {
+    let dir = tempfile::tempdir().unwrap();
+    let fills = file(
+        dir.path(),
+        "fills.tsv",
+        HEAD,
+        &[row("1", t_out, 99.0, 4, -100.0, -5.0)],
+    );
+    let lots = read_fills(&[fills], &[]).unwrap();
+    match tape_at(&lots, 0, dir.path()) {
+        Ok(_) => String::new(),
+        Err(e) => e.to_string(),
+    }
+}
+
+#[test]
+fn an_exit_after_the_last_tape_day_stops_the_walk_with_its_coin_and_day() {
+    let e = no_print((LAST_TAPE_DAY + 1) * 86_400_000 + 1);
+    assert!(
+        e.contains("X: an exit on 2026-12-26, after 2026-12-25"),
+        "{e}"
+    );
+}
+
+#[test]
+fn an_exit_without_its_days_tape_file_stops_the_walk_with_its_coin_and_day() {
+    let e = no_print(LAST_TAPE_DAY * 86_400_000 + 1);
+    assert!(e.contains("X: no tape of 2026-12-25"), "{e}");
 }
