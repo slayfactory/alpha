@@ -2,10 +2,12 @@
 # Glue: TK-1125, the site's books by setting (`kb/task/TK-1125/site-sets.md`), the server side. Computes nothing: `book walk --quotes`
 # (the assembly's walk again for live's two cells, with what prices an exit at any size), `alpha-look assembly --site` (every counting
 # of the books asked, one process), the site's exporter (the union of a book's lots, their tick files). No engine run.
-# usage: srv.sh walk | count <book>... | export <book>      books: 1 2 3 4
+# usage: srv.sh walk | count <book>... | export <book> | feed      books: 1 2 3 4
+# feed: walk, count 4 3 2 1, export 4 3 2 - the whole site from the lots under P (ranges.txt, binaries) and W ({fj,oct}/in, sn,
+# store, walk.tsv): P=... W=... srv.sh feed
 set -euo pipefail
 export LC_ALL=C
-P=/data/tk1125/assembly; W=/dev/shm/tk1125-assembly; O=$P/site; PAGE=/data/pages/ml
+P=${P:-/data/tk1125/assembly}; W=${W:-/dev/shm/tk1125-assembly}; O=$P/site; PAGE=/data/pages/ml
 Q=$P/alpha-wickentry-q; LOOK=$P/alpha-look-site; TICKS=/data/p42-tk599/tick-store; CODE=$O/code
 mkdir -p $O
 # DEC=1: October - December to the 25th (`week.sh`) in place of the range to the 18th
@@ -14,7 +16,9 @@ if [ "${DEC:-0}" = 1 ]; then
   OCT=$W/oct25; QOCT=$O/quotes-oct25.tsv; END=2026-12-25
   RANGES="$(awk '{print $1" "$2" "$3" "$4" "$5" "$6" "$7" "$8}' $P/ranges.txt) --range /data/tk1125/week1225 2026-10-01 2026-12-25 $OCT 0 0 0"
 fi
-case ${1:?walk|count|export} in
+case ${1:?walk|count|export|feed} in
+feed)
+  for stage in walk 'count 4 3 2 1' 'export 4' 'export 3' 'export 2'; do bash "$0" $stage || exit 1; done ;;
 walk)
   for R in fj oct; do
     cd $W/$R; s=$(date +%s)

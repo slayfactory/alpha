@@ -75,7 +75,7 @@ walk)
   # the books of the exits and sends of the new days, then the walk of every lot of October - December 25 with what prices it
   # at any size; the gate: the walked rows of the lots of 1.10 - 18.12 against the assembly's walk
   cd $S; s=$(date +%s)
-  [ -d store ] || { cp -as $W/bstore store; cp -asn $OLD/store/. store/ 2>/dev/null || true; }
+  [ -d store ] || { cp -as $OLD/store store; cp -asn $W/bstore/. store/ 2>/dev/null || true; }   # the assembly's books first
   $LOOK assembly --range $W 2026-10-01 2026-12-25 $S 0 0 0 --gaps --threads 6 --out $S/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/fills.tsv > exits.tsv
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $h["gone"]=="filled"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/blow-orders.tsv > sends.tsv

@@ -8,7 +8,7 @@ const U='http://5.231.25.224:8090/'+(process.argv[2]||'next.html');
   p.on('pageerror',e=>errors.push(e.message));
   p.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())});
   const wait=ms=>p.waitForTimeout(ms),txt=s=>p.textContent(s).then(t=>t.replace(/\s+/g,' ').trim());
-  const stats=()=>p.evaluate(()=>{const c=[...document.querySelector('#stats').children];return c.slice(0,13).map(e=>e.textContent.trim()).filter(Boolean).join(' | ')});
+  const stats=()=>p.evaluate(()=>{const c=[...document.querySelector('#stats').children];return c.slice(0,19).map(e=>e.textContent.trim()).filter(Boolean).join(' | ')});
   const press=async(id,v)=>{await p.click(`#${id} button[data-v="${v}"]`);await wait(1500)};
   const say=async k=>console.log(k,'|',await txt('#period'),'|',await stats(),'|',await p.evaluate(()=>location.hash.replace(/\/[^~]*/g,'')));
   await p.goto(U+'#deals',{waitUntil:'load'});await wait(5000);

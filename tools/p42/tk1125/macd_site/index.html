@@ -59,7 +59,7 @@ nav{display:flex;gap:16px}nav a{text-decoration:none}
 #set input[type=range]::-webkit-slider-thumb{appearance:none;width:5px;height:15px;margin-top:-7px;background:var(--ink)}#set input[type=range]::-moz-range-thumb{border:0;border-radius:0;width:5px;height:15px;background:var(--ink)}
 #set p{grid-column:1/3;margin:0}#set button{grid-column:3;align-self:start;text-align:right}
 #foot{display:flex;flex-wrap:wrap;gap:4px 18px;padding:6px 12px;align-items:center;border-top:1px solid var(--line)}
-.seg{display:flex;gap:14px}#levn{color:var(--ink);min-width:20px;text-align:center}#levx button{min-width:12px}#what{padding:3px 12px;border-bottom:1px solid var(--line)}#what:empty{display:none}.seg[hidden]{display:none}.seg button:disabled{opacity:.35;cursor:default}.seg [data-g="1"][aria-pressed=true]{color:var(--up)}.seg [data-g="2"][aria-pressed=true]{color:var(--mid)}.seg [data-g="3"][aria-pressed=true]{color:var(--dn)}
+.seg{display:flex;gap:14px}#levn{color:var(--ink);min-width:20px;text-align:center}#levx button{min-width:12px}#what{padding:3px 12px;border-bottom:1px solid var(--line)}#what:empty{display:none}#warn{padding:3px 12px;border-bottom:1px solid var(--line);color:var(--mid)}.seg[hidden]{display:none}.seg button:disabled{opacity:.35;cursor:default}.seg [data-g="1"][aria-pressed=true]{color:var(--up)}.seg [data-g="2"][aria-pressed=true]{color:var(--mid)}.seg [data-g="3"][aria-pressed=true]{color:var(--dn)}
 #note{flex:1 1 200px}
 #equity{flex:1;overflow:auto;padding:0 12px 16px;min-height:0}
 #opt{display:flex;gap:28px}#opt[hidden]{display:none}
@@ -75,6 +75,7 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
 </style>
 </head>
 <body>
+<div id="warn">Сделки посчитаны по старому правилу лимитки: биржа приняла бы часть заявок, которые мы считали отклонёнными. Идёт пересчёт.</div>
 <header>
   <nav><a id="n-deals" href="#deals">Сделки</a><a id="n-equity" href="#equity">Эквити</a></nav>
   <select id="book" aria-label="Какая книга сделок">
@@ -188,7 +189,7 @@ let idx, vols={}, breaks={}, eps=[], pool=[], vol=store.get('macd-vol',[null,nul
 const RH=22;
 /* the four countings of one book (`index.pairs`): r = the size follows the deposit, f = fixed; the digit = the leverage. Kept in the browser and in the hash (`~r1`) */
 const hashPair=()=>location.hash.match(/~([fr][12])$/)?.[1], hashPath=()=>location.hash.slice(1).split('~')[0].split('/').map(x=>{try{return decodeURIComponent(x)}catch{return x}});
-let pair=hashPair()||store.get('macd-pair','r1');if(!/^[fr][12]$/.test(pair))pair='r1';
+let pair=hashPair()||'f1';
 /* the book on screen: changes only when its index has arrived, so a grade never lands under another book's key */
 let book=store.get('macd-book5','wk-v4'),breq=0,gearPaint=()=>{};if(!BOOKS.some(b=>b[0]===book))book=BOOKS[0][0];
 /* the books of the limit at the extreme: one 500 $ deposit, their own MACD and words on top */
@@ -202,7 +203,7 @@ const hashPart=()=>location.hash.match(/~s\d+-[fr]\d\d([nth])$/)?.[1];
 let part=hashPart()??store.get('macd-part','t');if(!PARTS.some(x=>x[0]===part))part='t';
 const partOf=(id=book)=>id==='wk-v4'?part:'';
 const hashSet=()=>location.hash.match(/~s(\d+)-([fr])(\d\d)[nth]?$/);
-let month=+(hashSet()?.[1]??store.get('macd-month',0))||0,kind=hashSet()?.[2]??store.get('macd-kind','f'),levx=+(hashSet()?.[3]??store.get('macd-levx',10)),SET=null,sreq=0;
+let month=+(hashSet()?.[1]??store.get('macd-month',0))||0,kind=hashSet()?.[2]??'f',levx=+(hashSet()?.[3]??store.get('macd-levx',10)),SET=null,sreq=0;
 if(![0,2,3,4,5,6,7,10,11,12].includes(month))month=0;if(kind!=='r')kind='f';if(!(levx>=10&&levx<=20))levx=10;
 const setUrl=(run,v,id)=>`data/runs/${run}/sets/${month}-${kind}${levx}${partOf(id)}.json?v=${v}`;
 const tagH=()=>SETS(book)?`s${month}-${kind}${levx}${partOf()}`:pair;
@@ -277,7 +278,7 @@ function build(){
 }
 /* a switch of the counting: the same orders, the open one stays open (the nearest of its coin when this counting did not take it) */
 function turn(p){
-  if(p===pair)return;pair=p;store.set('macd-pair',p);if(!idx?.pairs)return;
+  if(p===pair)return;pair=p;if(!idx?.pairs)return;
   const was=cur;build();pick(was?same(was):view[0],true);
   if(sheet==='equity'){history.replaceState(null,'','#equity~'+pair);equity()}
 }
@@ -292,7 +293,7 @@ function monthPaint(){const q=$('#month'),sets=SETS(book);q.hidden=!(sets||(TWO(
   q.disabled=!sets&&shown()[0]==='r';q.title=q.disabled?'С реинвестом отдельный месяц этой книги не посчитан':sets?'Отдельный месяц начинается со своих 500 $; «все» — один депозит с февраля по '+decEnd(idx)+' декабря':'Сделки одного месяца, депозит 500 $'}
 /* another counting of a book by setting: its file is fetched, then the same trade stays open if this counting took it */
 async function setTurn(){
-  store.set('macd-month',month);store.set('macd-kind',kind);store.set('macd-levx',levx);store.set('macd-part',part);$('#levn').textContent=num(levx/10,1);
+  store.set('macd-month',month);store.set('macd-levx',levx);store.set('macd-part',part);$('#levn').textContent=num(levx/10,1);
   const my=++sreq,mine=++breq;let T;try{T=await js(setUrl(src,idx.v))}catch(e){if(my===sreq)$('#msg').textContent='Этот подсчёт не загрузился. '+e.message;return}
   if(my!==sreq||mine!==breq)return;SET=T;const was=cur;build();pick(was?same(was):view[0],true);
   if(sheet==='equity'){history.replaceState(null,'','#equity~'+tagH());equity()}
@@ -319,7 +320,7 @@ const exc=(a,p)=>a==null?'—':`${sgn(a)} $ (${sgn(p)} %)`;
 function strip(){
   const s=stats(view,per.d0,per.n,per.lot,per.acc,per.skip),f=view.length!==eps.length;
   const share=v=>v==null||!LIM(book)?'':sgn(v/per.lot*100,1)+' %';
-  const rows=[['Просадка',LIM(book)?num(s.ddp,1)+' %':num(s.dd,0)+' $',LIM(book)?num(s.dd,0)+' $':'','',DEF.dd],['Риск / ревард',na(s.ratio,x=>num(x)),'','',DEF.rr],['Итог',sgn(s.net,0)+' $',share(s.net),cls(s.net)],['Сделок, в плюс',num(s.n,0),na(s.winRate,x=>num(x,1)+' %')],['Sharpe',na(s.sharpe,x=>(x<0?'−':'')+num(x)),'','',DEF.sharpe],['Profit factor',na(s.pf,x=>num(x)),'','',DEF.pf],
+  const rows=[['Просадка',LIM(book)?num(s.ddp,1)+' %':num(s.dd,0)+' $',LIM(book)?num(s.dd,0)+' $':'','',DEF.dd],['Риск / ревард',na(s.ratio,x=>num(x)),'','',DEF.rr],['Итог',sgn(s.net,0)+' $',share(s.net),cls(s.net)],...(SETS(book)&&kind==='r'?[5000,10000].map(t=>{const v=view.reduce((a,e)=>a+(e.maxsz>t?e.pnl:0),0);return['Из них заявками > '+num(t,0)+' $',sgn(v,0)+' $',s.net>0?sgn(v/s.net*100,0)+' % итога':'',cls(v)]}):[]),['Сделок, в плюс',num(s.n,0),na(s.winRate,x=>num(x,1)+' %')],['Sharpe',na(s.sharpe,x=>(x<0?'−':'')+num(x)),'','',DEF.sharpe],['Profit factor',na(s.pf,x=>num(x)),'','',DEF.pf],
     ['Худшая сделка',money(s.worst),per.moving?'':share(s.worst)],['Подряд в минус',num(s.streak,0),'','','Самая длинная череда убыточных сделок подряд, по времени закрытия.'],
     ['Ср. прибыль, убыток',money(s.avgWin),money(s.avgLoss)],['МПП, медиана',money(s.mfeMed),na(s.mfePMed,x=>sgn(x)+' %'),'',DEF.mfe],['МПП, больше всех',money(s.mfeMax),na(s.mfePMax,x=>sgn(x)+' %'),'',DEF.mfe],['МПУ, медиана',money(s.maeMed),na(s.maePMed,x=>sgn(x)+' %'),'',DEF.mae],['МПУ, хуже всех',money(s.maeMin),na(s.maePMin,x=>sgn(x)+' %'),'',DEF.mae]];
   $('#stats').replaceChildren(el('div','all',cut()?sgn(s.net,0)+' $ · '+num(s.n,0)+' из '+num(eps.length,0)+', '+cut():f?`По отбору: ${num(s.n,0)} из ${num(eps.length,0)}`:'Все сделки'),...rows.flatMap(([a,b,c,k,tip])=>{const t=el('dt','',a);if(tip)t.title=tip;return[t,el('dd',k||'',b),el('dd','',c)]}));
