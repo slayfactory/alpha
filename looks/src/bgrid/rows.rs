@@ -522,7 +522,21 @@ fn arrivals(b: &Book) -> HashMap<(u32, String, i8, i64), i64> {
         .collect()
 }
 
-const HEAD: &str = "set\tside\trow\tusd\tpct\tfall\tminus\ttrades\twon\twin_loss\tr\tsharpe\tworst\tdiff\tdiff_lo\tdiff_hi\tnew_n\tnew_usd\tshared_n\tshared_usd\tshared_live_usd\tlost_n\tlost_usd\tusd_no_best3\tusd_no_evening\tdiff_no_evening\tfirst_ms_usd\tmonths\n";
+const HEAD: &str = "set\tside\trow\tusd\tpct\tfall\tminus\ttrades\twon\twin_loss\tr\tsharpe\tworst\tdiff\tdiff_lo\tdiff_hi\tnew_n\tnew_usd\tshared_n\tshared_usd\tshared_live_usd\tlost_n\tlost_usd\tusd_no_best3\tusd_no_evening\tdiff_no_evening\tfirst_ms_usd\tctl_diff\tctl_lo\tctl_hi\tmonths\n";
+
+/// The same added size at the extreme itself: the control of a row that is live plus one more order beside it.
+fn control(r: &Row) -> Option<Row> {
+    let [first, part] = r.long.as_slice() else {
+        return None;
+    };
+    let plain = !part.new_only && part.take.is_none() && part.cell != LIVE;
+    (first.cell == LIVE && plain && r.short.len() == 2).then(|| {
+        row(
+            "control".to_string(),
+            vec![leg(LIVE, 1.0), leg(LIVE, part.w)],
+        )
+    })
+}
 
 struct Out {
     line: String,
@@ -581,6 +595,11 @@ fn one(
     );
     let no_eve = stats(b, &de).usd;
     let diff_eve = no_eve - stats(b, &le).usd;
+    let (ctl, ctl_lo, ctl_hi) = control(r).map_or((f64::NAN, f64::NAN, f64::NAN), |c| {
+        let diffs = coin_days(&d, &deal(&lots(b, &c, q, side, fine, &live_keys), arrived));
+        let (lo, hi) = band(&diffs, draws);
+        (diffs.iter().sum(), lo, hi)
+    });
     let set = if fine { "fine" } else { "every" };
     let side_name = match side {
         1 => "long",
@@ -613,6 +632,9 @@ fn one(
         no_eve,
         diff_eve,
         s.first_ms,
+        ctl,
+        ctl_lo,
+        ctl_hi,
     ] {
         let _ = write!(line, "\t{x:.3}");
     }
