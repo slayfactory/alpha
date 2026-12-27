@@ -1,0 +1,3 @@
+cell	3404	bounce 2	offset 0	lots 12441	broken_out 4
+cell	7101	bounce 2	offset -0.05	lots 13461	broken_out 4
+gate	usd 2141.191	lots 1119.75	fall 68.059	expected 2141.191 1119.75 68.059

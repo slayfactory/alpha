@@ -21,9 +21,11 @@ Fine step, mean of four grids, one 500 $ deposit a grid. **FJ** = 1 February - 3
 | short | FJ | 1 785 | 357 | 59 | 58 | 0.52 | +593 [413; 792] | 1 192 / 57 / 54 / 0.39 |
 | short | OD | 511 | 102 | 55 | 56 | 0.39 | +82 [6; 160] | 429 / 68 / 54 / 0.34 |
 
-Every contract, both sides: FJ 6 766 $ against 5 026 (+1 741 [1 393; 2 110], fall 103 against 123); OD 1 442 against 1 263 (+179 [-16; 381], fall 123 against 143).
+Beside OD's +79: PS-1515 read the same days first (0.1 % short, +61 $ [-45; +165], not told apart, without the three best coins -10), so OD is not an independent second range.
 
-**With more risk: live stays and a second limit of its own 5 $ stands 0.15 % short of the extreme, one deposit.** 0.05 - 0.3 % are a plateau (FJ 3 782 - 3 823 $, OD 1 272 - 1 397 $). The control is the same added size at the extreme itself.
+Every contract, both sides: FJ 6 766 $ against 5 026 (+1 741 [1 393; 2 110], fall 103 against 123); OD 1 442 against 1 263 (+179 [-16; 381], fall 123 against 143). There 25 - 30 % of the coarser-step orders stand at the extreme itself at 0.05 %; at 0.1 % short the row is 7 069 / 93 (FJ) and 1 532 / 99 (OD) against live's 5 026 / 123 and 1 263 / 143, and on OD a touch that fills live leaves +7 of those +263 $ (the critic's count, `bounce-grid-critic/`).
+
+**With more risk: live stays and a second limit of its own 5 $ stands 0.15 % short of the extreme, one deposit.** **It is a way to take more risk, not a better entry:** the near limit twice makes the same (at 0.05 %: FJ 3 863 / 78 against 3 782 / 70, live + near less near twice -80 [-213; +46]; OD 1 293 / 68 against 1 272 / 69, -21 [-84; +37]; not run at 0.15 %, its lots are deleted). 0.05 - 0.3 % are a plateau (FJ 3 782 - 3 823 $, OD 1 272 - 1 397 $). The control below is the same added size at the extreme itself. 500 $ hold both lots in one blow of five (88 of 432 on OD, 220 of 1 114 two live lots on FJ); in the rest the model gives the room to the first fill and forgets the other resting order.
 
 | side | range | $ | % of 500 | fall | won % | R | more than the same size at the extreme [95 %] | the control: $ / fall |
 |---|---|---|---|---|---|---|---|---|
@@ -43,7 +45,18 @@ Every contract, both sides: FJ 6 766 $ against 5 026 (+1 741 [1 393; 2 110], fal
 
 A new blow pays 8 $ on FJ against live's 2 $ a position; the worse price costs 169 $ on the shared ones.
 
-**One caveat.** The gain leans on the fill rule and on a 4 ms flight. Of the 136 new blows on FJ up to 86 are exact touches (the price reached the extreme and stopped): the model never fills a live order there, an exchange queue sometimes would. And 856 of their 1 134 $ come from fills within 50 ms of the blow (`tables.md`, near misses); no slower flight was run here.
+**One caveat: the gain leans on the fill rule.** The model fills live only when a print goes a step beyond its price; an exchange queue sometimes fills it on a touch. Counted from the tape and the stored book (the touch test below), near limit less live, both sides, fine step:
+
+| live's order fills | FJ, 4 ms [95 %] | OD, 4 ms | FJ, 8 ms | OD, 8 ms |
+|---|---|---|---|---|
+| never on a touch (as above) | +954 [718; 1 214] | +79 [-4; 165] | +539 [310; 780] | +82 [12; 155] |
+| on a touch, behind the queue at its price | +910 [677; 1 164] | +77 [-5; 162] | +515 [288; 756] | +82 [12; 155] |
+| the same, the queue part that really had to trade (model) | +821 [604; 1 056] | +71 [-9; 155] | +417 [210; 639] | +64 [-1; 130] |
+| on every touch | +326 [151; 511] | +49 [-31; 133] | +137 [-51; 336] | +48 [-17; 112] |
+
+**So February - July does not hang on the fill rule at 4 ms: the near limit stays ahead even if the exchange fills live on every touch**, and behind the queue it keeps 95 % of the gain. The two live rows bound the truth. The critic's model before the count: half of the touches +510 .. +640, all +65 .. +325. At 8 ms both rows lose a third or more (FJ live 1 411, near 1 950; OD 521, 602), and the every-touch band reaches zero. Also leaning on the model: a send refused as post-only is sent again; on OD, every contract, 0.1 % short, that is 637 refusals a grid against live's 252, and without the second send OD gives -6 $ (the critic's count).
+
+**Next:** a real post-only order of the least size at the extreme on real blows (the only true answer to a touch), then days not yet seen.
 
 **The bar, as information:** at the same risk short passes on both ranges (band above live); both sides together miss it on OD by 4 $; long does not (OD is level with live).
 
@@ -63,7 +76,7 @@ Flat in $ from 1 to 2.2 %, lower from 2.5 %. Under 2 % the extra blows bring no 
 | FJ | -780 | 838 | 1 764 | 2 400 | 2 661 | 2 811 | 2 907 | 3 024 | 3 095 | 2 141 | 2 066 | 1 876 | 1 624 |
 | OD | -124 | 282 | 611 | 641 | 894 | 1 002 | 1 008 | 1 013 | 1 033 | 954 | 976 | 841 | 728 |
 
-From -0.05 outwards short of the extreme each further step loses; beyond the extreme it falls at every step on FJ and from 0.3 % on OD (0.15 beyond: 976 against 954). The jump is between 0 and -0.05: the exact touches.
+From -0.05 outwards short of the extreme each further step loses; beyond the extreme it falls at every step on FJ and from 0.3 % on OD (0.15 beyond: 976 against 954). The jump is between 0 and -0.05. On February - July most of it is the exact touches (live with every touch filled makes 2 769 of near's 3 095 $); on October - December touches are a small part (29 of 79 $ at 0.05 %, 28 of 193 $ on the new blows at 0.1 %).
 
 ### His grids against live, both sides ($ / fall; all parts together = 5 $)
 
@@ -89,7 +102,7 @@ His grid does what he asked (it takes the blows that leave without us: G1 FJ 437
 | OD, $ | - | 125 | 288 | 367 | 567 | 775 | 968 | 1 023 |
 | of it filled in 50 ms | - | 80 | 140 | 139 | 205 | 253 | 338 | 430 |
 
-The near ones are mostly fast (within 50 ms of the blow), the farther ones slower. By month and side: `tables.md`.
+The near ones are mostly fast (within 50 ms of the blow), the farther ones slower. By month and side: `tables.md`. These counts include the prints of the arrival's own ms, which the engine takes as before the arrival: **touched after the arrival is 73 on FJ (not 86) and 6 on OD (not 19)**, so of the 136 new blows of the 0.05 % limit on FJ 73 at most are exact touches.
 
 ### Long alone: why its curve is flat from November
 
@@ -121,7 +134,7 @@ A take of 0.5 - 1.5 % lowers the fall and gives up $. The one that works is the 
 |---|---|---|---|---|
 | without the three best coins | 2 490 | 1 620 | 630 | 565 |
 | without 23.10 19:55 - 24.10 01:30 and 5.06 BABYUSDT | 3 095 | 2 141 | 1 080 | 1 002 |
-| $ of fills in the first 1 ms after arrival | 539 | 336 | 534 | 484 |
+| $ of fills in the first 1 ms after arrival | 572 | 342 | 534 | 484 |
 
 - Months: above live in all six months of FJ and all three of OD.
 - Neighbours: 0.05, 0.1, 0.15 and 0.2 short are all above live on both ranges and both sides (long on OD by 4 - 14 $: level).
@@ -143,14 +156,17 @@ Right: beyond the extreme earns less; long is flat by the count of orders; from 
 
 ### Next
 
-1. The same 0.05 / 0.15 short against live with a flight of 8 and 16 ms (one engine pass): the gain is in fast fills.
-2. In the robot's own logs or a queue model: how often a limit at the extreme fills on a touch.
-3. The candidate on days not yet seen.
-4. A common stop for G2 / G5.
+1. Real orders: a post-only order of the least size at the extreme, marked filled / touched / left. It is the one true answer to the touch question.
+2. The 0.05 % limit on days not yet seen.
+3. Speed: 4 against 8 ms is a third of either row's $; the robot's own flight decides which column above is its own.
+4. Every contract at 0.1 % short (the page's largest $), with its own touch test.
+5. A common stop for G2 / G5.
 
 ### Files
 
-`bounce-grid/tables.md` (every row: fall, minuses, trades, win / loss, R, Sharpe, worst, new / shared / lost, months in the TSVs; surfaces; beside; takes; near misses) · `bounce-grid/{fj,oct,fj2,oct2}/*.tsv` · server side `tools/p42/tk1125/bounce-grid/{srv.sh,read.sh,second.txt,tables.py}` · reader `looks/src/bgrid/`.
+`bounce-grid/tables.md` (every row: fall, minuses, trades, win / loss, R, Sharpe, worst, new / shared / lost, months in the TSVs; surfaces; beside; takes; near misses) · `bounce-grid/{fj,oct,fj2,oct2}/*.tsv` · `bounce-grid/touch/` (rows from the assembly's lots, the touch counts, the three rules, every touched order at 4 ms) · server side `tools/p42/tk1125/bounce-grid/{srv.sh,read.sh,second.txt,tables.py,touch.sh,asm.sh}` · reader `looks/src/bgrid/`.
+
+The February - July lots of the two first passes are deleted (they were in `/dev/shm`): the 0.15 % rows cannot be recounted by lots. Kept, gzipped: live (1504, 3404, 3408) and 0.05 % short at 4 and 8 ms (7101, 7108), both ranges, `/data/tk1125/bounce-grid/lots/{fj,oct}` on the server (30 MB).
 
 ## Plan, written before any $ of these rows
 
@@ -253,3 +269,38 @@ The critic's first text (`docs/research/reviews/tk1125-critic-2026-12-27-bounce-
 **Reading rule.** The number is **near (strict) less live (queue)**, band by coin-days: the near limit gets no touch fills, live gets the queue's. Above zero on February - July with half or more of the strict gain left: the near limit stands. Above zero with under half left: it stands smaller. Band over zero: the February - July gain is the fill rule's. October - December is read beside it and confirms nothing (PS-1515 read it first). The share of touches not judged is given with both ends (none of them fills / all fill). The queue rule ignores cancellations ahead of us, so it leans against live: the truth lies between the queue row and the every-touch row.
 
 **Prediction** (before any of these numbers): 70 - 80 touches a grid on February - July and under 10 on October - December (the critic's count from the tape); the queue rule passes 40 - 70 % of them, since the tip of a blow trades far above our few hundred $; near less live (queue) on February - July about +500 (+300 .. +700), on October - December within noise.
+
+## The touch test: result (27.12; reading rule above)
+
+Lots of the assembly's engine pass (live 3404 / 3408, near 7101 / 7108), walked here; no engine run of this task. Gates: live 2 141.191 $ / 1 119.75 / 68.059 and 954.358 $ / 406.25 / 52.408; the walk rows of 1504 and 3404 equal the stored look's on both ranges (but the book's age column).
+
+**The touched orders, a grid (4 ms).**
+
+| | FJ fine | FJ every | OD fine | OD every |
+|---|---|---|---|---|
+| touched after the arrival | 72.75 | 295.75 | 6 | 85.5 |
+| with a book picture | 69.75 | 287 | 5 | 84.5 |
+| level empty at the arrival | 2.25 | 32.75 | 0 | 12.75 |
+| filled behind the queue | 5.25 | 49.25 | 1 | 12.75 |
+| the same, the planned rule | 3.25 | 39.25 | 1 | 9.75 |
+| model (survived queue) | 15.4 | 81.4 | 2.1 | 25.2 |
+| median $ traded at the tip by the other side | 2 058 | 880 | 1 880 | 374 |
+| median $ ahead of us | 6 872 | 3 599 | 16 191 | 1 141 |
+| median age of the picture, ms | 18 | 35 | 6 | 22 |
+
+Against our 300 $ the takers hit the tip for many times more, **and the queue ahead is larger still**: the price stops at the tip where something stands.
+
+**Long and short apart, near less live, 4 ms:** FJ long +352 / +340 / +128 [5; 255], short +593 / +561 / +197 [62; 342] (strict / queue / every touch); OD long +4 / +4 / +0.5, short +82 / +80 / +56 [-16; 133]. Every contract, both sides: FJ +1 741 / +1 555 / +384 [127; 641], OD +179 / +198 / +65 [-71; 220]. All rows with $ / fall / won: `bounce-grid/touch/*-three.tsv`.
+
+**The near limit under the same rule.** On the fine step its own price is merely touched once a grid (an empty level, no fill): nothing to add. Every contract, where the two limits are one price: 43 (FJ) and 9 (OD) of its touches a grid pass the queue; at the mean of its new fine-step lots that is about +360 and +50 $ (model).
+
+**Checks of the method.**
+- The exit taken from the near lot: on the blows both fill, the two lots end within 1 ms in 93 %; live's own $ 4 966 against 4 767 by the near lot's exit on FJ, 1 359 against 1 358 on OD (four grids, every contract). The touch fills of the live rows are valued a few per cent low at most.
+- The queue rule on sure fills (the price passed beyond the order; grid 0, fine step, FJ 1 099 with a picture): the median share of the queue that traded at the price before it passed is 1.00, so most of what stands there does not just leave. With our 300 $ on top the rule says «filled» for 178 only: a level the price jumps through holds no more than what rests on it, so this check cannot judge the last step.
+- The model row takes each touched order's queue times the shares of the sure fills of the same age (to 50 ms, to 1 s, later). The share is an upper bound of what had to trade before us, so the model leans against live.
+- Not judged (no book picture): 3 of 73 touches a grid on FJ, 1 of 6 on OD; the queue rows count them as not filled, the every-touch row as filled.
+- Both queue rows see no cancellation ahead of us and no order added between the picture and our arrival.
+
+**Against the prediction:** touched 73 and 6 (said 70 - 80 and under 10); the queue passes 8 %, not 40 - 70 %; near less live (queue) +910 on FJ, not +500 (+300 .. +700); OD within noise as said. By the reading rule the near limit stands (above zero, 95 % of the strict gain left).
+
+**Deviations from the plan.** The queue is less what traded at the price between the book picture and our arrival (the planned rule, the picture's $ as they are, is its own row: +937 on FJ). The model row and the check on sure fills were added after the first counts.
