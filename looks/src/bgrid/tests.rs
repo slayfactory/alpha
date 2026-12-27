@@ -1,6 +1,6 @@
 use super::load::{cells, fine, Part};
-use super::near::gap;
-use super::rows::{band, limit, quals, single};
+use super::near::{gap, near_cols};
+use super::rows::{band, limit, lot_of, quals, single};
 
 #[test]
 fn a_short_waits_above_and_a_long_below() {
@@ -54,6 +54,27 @@ fn the_take_stands_our_way_and_fills_a_step_past() {
 }
 
 #[test]
+fn a_distance_with_no_cell_prints_dashes_for_what_the_cell_made() {
+    let v = [3.0, 0.0, 0.0, 0.0, 0.0];
+    assert_eq!(near_cols(v, true), "\t3.00\t0.00\t0.00\t0.00\t0.00");
+    assert_eq!(near_cols(v, false), "\t3.00\t-\t-\t-\t-");
+}
+
+#[test]
+fn two_cells_on_one_blow_keep_their_own_first_ms_mark() {
+    // the same blow, the near limit's order arrived later than live's and filled in its own first ms
+    let live = part(1);
+    let mut near = part(1);
+    (near.t_order, near.t_in) = (99, 100);
+    assert_eq!(
+        (live.t_blow, live.coin.as_str()),
+        (near.t_blow, near.coin.as_str())
+    );
+    assert!(!lot_of(&live, 1.0).book);
+    assert!(lot_of(&near, 1.0).book);
+}
+
+#[test]
 fn a_step_is_fine_on_the_blow_own_day_only() {
     let mut steps = std::collections::HashMap::new();
     steps.insert(("AAAUSDT".to_string(), 0), 0.001);
@@ -98,7 +119,7 @@ fn a_touch_counts_the_takers_at_the_price_only_and_the_near_exit_moves_by_the_pr
 }
 
 #[test]
-fn a_send_is_read_from_the_dropped_column_and_the_quote_crosses_on_what_the_prints_left() {
+fn the_quote_crosses_on_what_the_prints_left() {
     use super::quote::{crosses, short_of};
     // a short's offer at 1.00: the picture's bid at 1.00 crosses it, a print under it since the picture has cleared that bid
     assert!(crosses((1.00, 1.01, 5), &[], -1, 1.00, 0.01));

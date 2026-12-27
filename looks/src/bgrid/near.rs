@@ -37,8 +37,8 @@ pub struct Order {
     pub ref_price: f64,
     pub extreme: f64,
     pub rejected: i64,
-    /// the sends that came to nothing, as the engine wrote them; empty where the run has no such column
-    pub dropped: String,
+    /// the sends that came to nothing, as the engine wrote them; `None` = the run has no `dropped` column
+    pub dropped: Option<String>,
 }
 
 /// The order rows of `cells` in the runs.
@@ -69,8 +69,8 @@ pub fn orders(a: &Args, cells: &[u32]) -> Result<Vec<Order>> {
         for line in lines {
             let line = line?;
             let drops = match &dropped {
-                Some(x) => tsv::fields(&line, x)?[0].to_string(),
-                None => String::new(),
+                Some(x) => Some(tsv::fields(&line, x)?[0].to_string()),
+                None => None,
             };
             let [cell, grid, coin, sd, t_blow, t_bounce, t_order, t_gone, gone, price, ref_price, extreme, rejected] =
                 tsv::fields(&line, &at)?;
@@ -99,6 +99,28 @@ pub fn orders(a: &Args, cells: &[u32]) -> Result<Vec<Order>> {
         }
     }
     Ok(out)
+}
+
+/// The cell that stands `x` % short of the extreme at the 2 % bounce.
+fn cell_at(cells: &[Cell], x: f64) -> Option<&Cell> {
+    cells
+        .iter()
+        .find(|c| (c.bounce - 2.0).abs() < 1e-9 && (c.off + x).abs() < 1e-9)
+}
+
+/// One distance's columns: the orders within it, then what its cell made (lots, $, fast lots, their $); `-` where no cell of the
+/// run stands there.
+pub(super) fn near_cols(v: [f64; 5], read: bool) -> String {
+    let [within, made @ ..] = v;
+    let mut out = format!("\t{within:.2}");
+    for x in made {
+        if read {
+            let _ = write!(out, "\t{x:.2}");
+        } else {
+            out.push_str("\t-");
+        }
+    }
+    out
 }
 
 /// The share of the order's price by which the best print while it stood stayed short of it (0 = reached it); `None` = no print.
@@ -193,9 +215,7 @@ pub fn near(a: &Args, b: &Book) -> Result<String> {
     let at: Vec<Lots<'_>> = WITHIN
         .iter()
         .map(|&x| {
-            b.cells
-                .iter()
-                .find(|c| (c.bounce - 2.0).abs() < 1e-9 && (c.off + x).abs() < 1e-9)
+            cell_at(&b.cells, x)
                 .and_then(|c| b.lots.get(&c.id))
                 .into_iter()
                 .flatten()
@@ -260,6 +280,10 @@ pub fn near(a: &Args, b: &Book) -> Result<String> {
             }
         }
     }
+    let read: Vec<bool> = WITHIN
+        .iter()
+        .map(|&x| cell_at(&b.cells, x).is_some())
+        .collect();
     let mut out = String::from("set\tmonth\tside\tsticks\tsent\tfilled\tunfilled");
     for x in WITHIN {
         let _ = write!(
@@ -282,10 +306,9 @@ pub fn near(a: &Args, b: &Book) -> Result<String> {
             t.filled,
             t.unfilled
         );
-        for i in 0..WITHIN.len() {
-            for v in [t.within, t.lots, t.usd, t.fast, t.fast_usd] {
-                let _ = write!(out, "\t{:.2}", v.get(i).copied().unwrap_or(0.0));
-            }
+        for (i, &read) in read.iter().enumerate() {
+            let of = [t.within, t.lots, t.usd, t.fast, t.fast_usd].map(|v| v.get(i).copied());
+            out.push_str(&near_cols(of.map(|v| v.unwrap_or(0.0)), read));
         }
         out.push('\n');
     }
