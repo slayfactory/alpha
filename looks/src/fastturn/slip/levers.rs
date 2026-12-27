@@ -310,11 +310,12 @@ pub fn rows(c: &Cases, read: &[Read], b: &Borders) -> String {
     out
 }
 
-const ATTACKED: [&str; 4] = [
+const ATTACKED: [&str; 5] = [
     "e_limit_stop_100ms",
     "e_spread_wide_limit_100ms",
     "a_size_by_G_gap",
     "b_resting_stop_next_print",
+    "d_risk_set_e100",
 ];
 
 pub fn attack(c: &Cases, read: &[Read], b: &Borders) -> String {
