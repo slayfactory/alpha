@@ -1,3 +1,5 @@
+> **Old page. The spec is now `spec-v9.md` (27.12.2026), built from the code.**
+
 # TK-1125 wick strategy — spec v5, DRAFT (22.12.2026)
 
 What is left once every rule of ours without a basis is removed. Not registered, not run, no new grid. Source of each number: `docs/research/reviews/tk1125-critic-2026-12-22-spec-teardown.md` (R-numbers).
