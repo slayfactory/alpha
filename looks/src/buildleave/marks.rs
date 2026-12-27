@@ -4,7 +4,8 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use alpha::wickentry::openint::STEP;
-use alpha::wickentry::tape::DAY_MS;
+use alpha::wickentry::tape::{CoinTape, DAY_MS};
+use alpha::wickwalk::num::f64_from_i64;
 use anyhow::{anyhow, Result};
 
 use super::data::{self, Bars, Blow, Stamps, DAY_MIN, MIN_MS};
@@ -48,6 +49,14 @@ pub struct Marks {
     pub oi_prev24: Option<f64>,
     pub fund: Option<f64>,
     pub fund24: Option<f64>,
+    /// the rate in force as a share of today's cap (negative rates: of the floor), signed
+    pub cap_share: Option<f64>,
+    /// the 24-hour sum less the sum 8 hours, 24 hours and 3 days before
+    pub d8: Option<f64>,
+    pub d24: Option<f64>,
+    pub d3d: Option<f64>,
+    /// the 24-hour sum changed sign against a day before: +1 from above 0 to below, -1 back
+    pub cross: Option<i8>,
     pub p24: Option<f64>,
     pub p3d: Option<f64>,
     pub s24: Option<f64>,
@@ -72,6 +81,57 @@ pub struct Stick {
     pub given: [Option<f64>; 5],
     /// the price went past the tip in minutes 2 - 60
     pub past_tip: Option<bool>,
+    pub run: Option<Run>,
+}
+
+/// The stick on the prints: from the first print 5 % from the reference to the furthest before a 2 % turn or 120 s.
+#[derive(Clone, Copy)]
+pub struct Run {
+    /// % reference to the extreme
+    pub size: f64,
+    /// % the 5 % price to the extreme
+    pub past: f64,
+    /// seconds from the list's mark to the extreme
+    pub len: f64,
+}
+
+/// A coin's day with minute bars: the funding state at its first minute and the sticks of the day.
+pub struct CoinDay {
+    pub range: usize,
+    pub day: usize,
+    pub marks: Marks,
+    pub rises: u32,
+    pub falls: u32,
+}
+
+/// The turn that ends a stick, and the longest it is followed.
+const TURN: f64 = 0.02;
+const FOLLOW_MS: i64 = 120_000;
+
+fn run_of(tape: &mut CoinTape, sd: i8, ref_price: f64, t: i64, stop: i64) -> Option<Run> {
+    let to = (t + FOLLOW_MS).min(stop);
+    let slice = tape.slice(t, to, t);
+    let sd = f64::from(sd);
+    let level = ref_price * (1.0 - sd * SIZE);
+    let mut prints = slice
+        .t
+        .iter()
+        .zip(&slice.pe8)
+        .skip_while(|x| *x.0 < t)
+        .map(|(&t, &p)| (t, f64_from_i64(p) / 1e8));
+    let (mut at, mut ext) = prints.find(|x| sd * (level - x.1) >= 0.0)?;
+    for (k, p) in prints {
+        if sd * (ext - p) > 0.0 {
+            (at, ext) = (k, p);
+        } else if sd * (p / ext - 1.0) >= TURN {
+            break;
+        }
+    }
+    Some(Run {
+        size: sd * (ref_price - ext) / ref_price * 100.0,
+        past: sd * (level - ext) / level * 100.0,
+        len: f64_from_i64(at - t) / 1e3,
+    })
 }
 
 pub struct Marked {
@@ -100,6 +160,7 @@ pub struct Counts {
 
 #[derive(Default)]
 pub struct Study {
+    pub days: Vec<CoinDay>,
     pub sticks: Vec<Stick>,
     pub lots: Vec<Marked>,
     pub need: BTreeSet<(String, i64)>,
@@ -109,6 +170,7 @@ pub struct Study {
 
 impl Study {
     pub fn add(&mut self, o: Self) {
+        self.days.extend(o.days);
         self.sticks.extend(o.sticks);
         self.lots.extend(o.lots);
         self.need.extend(o.need);
@@ -210,6 +272,7 @@ struct Held<'a> {
     /// the coin's sticks: side, minute, reference price, tip; by time
     sticks: &'a [(i8, i64, f64, f64)],
     span: &'a Span,
+    cap: Option<(f64, f64)>,
 }
 
 /// Still under a third given back at the close before minute `m`.
@@ -235,22 +298,50 @@ impl Held<'_> {
         marks.oi_prev24 = change(a - 288 * STEP, a);
     }
 
-    fn funding(&self, m: i64, marks: &mut Marks) {
+    /// The rate in force at minute `m` (a row of an earlier minute, not older than 8 hours).
+    fn rate(&self, m: i64) -> Option<f64> {
         let fund = &self.bars.fund;
-        let upto = fund.partition_point(|&(x, _)| x <= m);
-        let Some(&(at, rate)) = upto.checked_sub(1).and_then(|k| fund.get(k)) else {
+        let upto = fund.partition_point(|&(x, _)| x < m);
+        let &(at, rate) = fund.get(upto.checked_sub(1)?)?;
+        (m - at <= FUND_MIN).then_some(rate)
+    }
+
+    /// The sum of the 24 hours before minute `m`, %.
+    fn sum24(&self, m: i64) -> Option<f64> {
+        if m - DAY_MIN < self.span.floor * DAY_MIN {
+            return None;
+        }
+        self.rate(m)?;
+        let fund = &self.bars.fund;
+        let from = fund.partition_point(|&(x, _)| x < m - DAY_MIN);
+        let to = fund.partition_point(|&(x, _)| x < m);
+        Some(fund.get(from..to)?.iter().map(|x| x.1).sum::<f64>() * 100.0)
+    }
+
+    fn funding(&self, m: i64, marks: &mut Marks) {
+        let Some(rate) = self.rate(m) else {
             return;
         };
-        if m - at > FUND_MIN {
-            return;
-        }
         marks.fund = Some(rate * 100.0);
-        if m - DAY_MIN >= self.span.floor * DAY_MIN {
-            let from = fund.partition_point(|&(x, _)| x <= m - DAY_MIN);
-            marks.fund24 = fund
-                .get(from..upto)
-                .map(|r| r.iter().map(|x| x.1).sum::<f64>() * 100.0);
-        }
+        marks.cap_share = self.cap.map(|(cap, floor)| {
+            if rate < 0.0 {
+                -(rate / floor)
+            } else {
+                rate / cap
+            }
+        });
+        marks.fund24 = self.sum24(m);
+        let less = |back: i64| Some(marks.fund24? - self.sum24(m - back)?);
+        (marks.d8, marks.d24, marks.d3d) = (less(480), less(DAY_MIN), less(3 * DAY_MIN));
+        marks.cross = marks.fund24.zip(self.sum24(m - DAY_MIN)).map(|(now, was)| {
+            if was > 0.0 && now < 0.0 {
+                1
+            } else if was < 0.0 && now > 0.0 {
+                -1
+            } else {
+                0
+            }
+        });
     }
 
     fn marks(&self, sd: i8, t: i64, tip: f64, ref_price: Option<f64>) -> Marks {
@@ -324,11 +415,18 @@ struct Job<'a> {
     range: usize,
     ticks: &'a HashMap<(String, i64), f64>,
     spot: &'a HashMap<String, usize>,
+    caps: &'a HashMap<String, (f64, f64)>,
 }
 
 impl Job<'_> {
     fn coin(&self, sym: &str, mut coin: Coin, out: &mut Study) -> Result<()> {
-        let bars = data::bars(&self.a.bars, sym, self.span.floor, self.span.last)?;
+        let bars = data::bars(
+            &self.a.bars,
+            &self.a.funds,
+            sym,
+            self.span.floor,
+            self.span.last,
+        )?;
         let counts = out
             .counts
             .get_mut(self.range)
@@ -388,7 +486,10 @@ impl Job<'_> {
             oi: &oi,
             sticks: &known,
             span: self.span,
+            cap: self.caps.get(sym).copied(),
         };
+        let mut tape = CoinTape::with_last_day(&self.a.tape, sym, self.span.last);
+        let stop = (self.span.last + 1) * DAY_MS;
         let spot = self.spot.get(sym).copied().unwrap_or(3);
         for (b, tip) in &found {
             let day = b.t.div_euclid(DAY_MS);
@@ -415,6 +516,31 @@ impl Job<'_> {
                 marks: held.marks(b.sd, b.t, *tip, Some(b.ref_price)),
                 given,
                 past_tip,
+                run: (!self.a.need)
+                    .then(|| run_of(&mut tape, b.sd, b.ref_price, b.t, stop))
+                    .flatten(),
+            });
+        }
+        for d in self.span.first..=self.span.last {
+            let start = d * DAY_MIN;
+            if (start..start + DAY_MIN).all(|m| bars.close(m).is_none()) {
+                continue;
+            }
+            let mut marks = Marks::default();
+            held.funding(start, &mut marks);
+            let count = |sd: i8| {
+                let n = found
+                    .iter()
+                    .filter(|(b, _)| b.sd == sd && b.t.div_euclid(DAY_MS) == d)
+                    .count();
+                u32::try_from(n).unwrap_or(u32::MAX)
+            };
+            out.days.push(CoinDay {
+                range: self.range,
+                day: out.days.len(),
+                marks,
+                rises: count(-1),
+                falls: count(1),
             });
         }
         for lot in coin.lots {
@@ -447,6 +573,7 @@ pub fn read(
     coins: BTreeMap<String, Coin>,
     ticks: &HashMap<(String, i64), f64>,
     spot: &HashMap<String, usize>,
+    caps: &HashMap<String, (f64, f64)>,
 ) -> Result<Study> {
     let job = Job {
         a,
@@ -454,6 +581,7 @@ pub fn read(
         range,
         ticks,
         spot,
+        caps,
     };
     let threads = a.threads.max(1);
     let mut shares: Vec<Vec<(String, Coin)>> = (0..threads).map(|_| Vec::new()).collect();
@@ -486,6 +614,9 @@ pub fn read(
         out.add(p?);
     }
     // the order must not hang on which thread ran first
+    for (k, d) in out.days.iter_mut().enumerate() {
+        d.day = k;
+    }
     out.sticks
         .sort_by(|a, b| (&a.sym, a.t, a.sd).cmp(&(&b.sym, b.t, b.sd)));
     out.lots.sort_by(|a, b| {

@@ -9,18 +9,20 @@ use alpha::wickwalk::num::f64_from_usize;
 use anyhow::{Context, Result};
 
 use super::data::SPOT;
-use super::marks::{Marked, Marks, Stick, Study, AHEAD};
+use super::funding;
+use super::marks::{CoinDay, Marked, Marks, Stick, Study, AHEAD};
 use super::stats::{at, band, share, Band, Items, Of};
+use crate::fastturn::load::Cases;
 
 const R_USD: f64 = 5.0;
 const GRIDS: f64 = 4.0;
 const STILL: f64 = 0.10;
 const COINS: [&str; 4] = ["SIRENUSDT", "RAVEUSDT", "POWERUSDT", "IRYSUSDT"];
 
-const RANGES: [(&str, Option<usize>); 3] =
+pub const RANGES: [(&str, Option<usize>); 3] =
     [("feb-jul", Some(0)), ("oct-dec", Some(1)), ("both", None)];
-const SIDES: [(&str, i8); 2] = [("fall", 1), ("rise", -1)];
-const LISTS: [(&str, Option<bool>); 3] = [
+pub const SIDES: [(&str, i8); 2] = [("fall", 1), ("rise", -1)];
+pub const LISTS: [(&str, Option<bool>); 3] = [
     ("all", None),
     ("list", Some(true)),
     ("outside", Some(false)),
@@ -69,48 +71,49 @@ impl Ids {
     }
 }
 
-struct S<'a> {
+pub struct S<'a> {
     day: usize,
     x: &'a Stick,
 }
 
-struct L<'a> {
-    day: usize,
-    x: &'a Marked,
+pub struct L<'a> {
+    pub day: usize,
+    pub x: &'a Marked,
 }
 
-struct All<'a> {
+pub struct All<'a> {
     sticks: Vec<S<'a>>,
     lots: Vec<L<'a>>,
     cells: Cell<usize>,
+    pub days: &'a [CoinDay],
 }
 
 impl<'a> All<'a> {
-    fn sticks(&self, keep: impl Fn(&Stick) -> bool) -> Vec<&S<'a>> {
+    pub fn sticks(&self, keep: impl Fn(&Stick) -> bool) -> Vec<&S<'a>> {
         self.sticks.iter().filter(|s| keep(s.x)).collect()
     }
-    fn lots(&self, keep: impl Fn(&Marked) -> bool) -> Vec<&L<'a>> {
+    pub fn lots(&self, keep: impl Fn(&Marked) -> bool) -> Vec<&L<'a>> {
         self.lots.iter().filter(|l| keep(l.x)).collect()
     }
-    fn band(&self, a: &[(usize, f64)], b: Option<&[(usize, f64)]>, of: Of) -> Band {
+    pub fn band(&self, a: &[(usize, f64)], b: Option<&[(usize, f64)]>, of: Of) -> Band {
         self.cells.set(self.cells.get() + 1);
         band(a, b, of)
     }
 }
 
-fn of_stick(v: &[&S<'_>], f: impl Fn(&Stick) -> Option<f64>) -> Items {
+pub fn of_stick(v: &[&S<'_>], f: impl Fn(&Stick) -> Option<f64>) -> Items {
     v.iter().filter_map(|s| Some((s.day, f(s.x)?))).collect()
 }
 
-fn r_of(v: &[&L<'_>]) -> Items {
+pub fn r_of(v: &[&L<'_>]) -> Items {
     v.iter().map(|l| (l.day, l.x.lot.pnl / R_USD)).collect()
 }
 
-fn usd(v: &[&L<'_>]) -> f64 {
+pub fn usd(v: &[&L<'_>]) -> f64 {
     v.iter().map(|l| l.x.lot.pnl).sum::<f64>() / GRIDS
 }
 
-fn num(x: f64) -> String {
+pub fn num(x: f64) -> String {
     if x.is_finite() {
         format!("{x:.3}")
     } else {
@@ -118,7 +121,7 @@ fn num(x: f64) -> String {
     }
 }
 
-fn banded(b: Band) -> String {
+pub fn banded(b: Band) -> String {
     format!("{}\t{}\t{}", num(b.v), num(b.lo), num(b.hi))
 }
 
@@ -128,7 +131,7 @@ fn lots_cell(all: &All<'_>, v: &[&L<'_>]) -> String {
     format!("{}\t{}\t{:.1}", v.len(), banded(b), usd(v))
 }
 
-fn side_of_range(range: Option<usize>, sd: i8) -> impl Fn(usize, i8) -> bool {
+pub fn side_of_range(range: Option<usize>, sd: i8) -> impl Fn(usize, i8) -> bool {
     move |r, s| range.is_none_or(|x| x == r) && s == sd
 }
 
@@ -640,7 +643,7 @@ fn counts(study: &Study, all: &All<'_>) -> String {
     out
 }
 
-pub fn write(study: &Study, dir: &Path) -> Result<()> {
+pub fn write(study: &Study, cases: &[Cases], dir: &Path) -> Result<()> {
     let mut ids = Ids(HashMap::new());
     let all = All {
         sticks: study
@@ -660,6 +663,7 @@ pub fn write(study: &Study, dir: &Path) -> Result<()> {
             })
             .collect(),
         cells: Cell::new(0),
+        days: &study.days,
     };
     let put = |name: &str, text: &str| {
         std::fs::write(dir.join(name), text).with_context(|| name.to_string())
@@ -677,7 +681,10 @@ pub fn write(study: &Study, dir: &Path) -> Result<()> {
     put("t5_books.tsv", &books)?;
     put("t6_climbing.tsv", &climbing(&all))?;
     put("t6_refused.tsv", &refused(&all))?;
-    put("reading.tsv", &reading(&all))?;
+    let mut rules = reading(&all);
+    funding::reading(&all, &mut rules);
+    put("reading.tsv", &rules)?;
+    funding::write(&all, cases, dir)?;
     let c = counts(study, &all);
     put("counts.tsv", &c)?;
     println!("{c}");

@@ -4,6 +4,7 @@
 //! Owner: «когда лонг пробивает это с большей вероятностью набор» · «когда шорт пробивает с большей вероятностью выход».
 
 mod data;
+mod funding;
 mod lots;
 mod marks;
 mod stats;
@@ -38,6 +39,12 @@ pub struct Args {
     /// `<SYM>.json` of the index constituents
     #[arg(long)]
     pub spot: PathBuf,
+    /// directories of the monthly public funding files
+    #[arg(long, num_args = 1.., required = true)]
+    pub funds: Vec<PathBuf>,
+    /// today's `fundingInfo.json`
+    #[arg(long)]
+    pub caps: PathBuf,
     #[arg(long, default_value = "/data/bars/m42")]
     pub bars: PathBuf,
     #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
@@ -97,11 +104,14 @@ fn spans(a: &Args) -> Result<[Span; 2]> {
 pub fn run(a: &Args) -> Result<()> {
     std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
     let spot = data::spot(&a.spot)?;
+    let caps = data::caps(&a.caps)?;
+    let mut books = Vec::new();
     let mut all = marks::Study::default();
     let mut need: BTreeSet<(String, i64)> = BTreeSet::new();
     for (k, span) in spans(a)?.iter().enumerate() {
         let blows = data::blows(&span.list, span.first * DAY_MS, (span.last + 1) * DAY_MS)?;
-        let lots = lots::read(a, span)?;
+        let (lots, cases) = lots::read(a, span)?;
+        books.push(cases);
         let ticks = data::ticks(&span.ticks)?;
         let mut coins: BTreeMap<String, marks::Coin> = BTreeMap::new();
         for b in blows {
@@ -111,7 +121,12 @@ pub fn run(a: &Args) -> Result<()> {
             coins.entry(l.sym.clone()).or_default().lots.push(l);
         }
         coins.remove("LYNUSDT");
-        let part = marks::read(a, span, k, coins, &ticks, &spot)?;
+        let mut part = marks::read(a, span, k, coins, &ticks, &spot, &caps)?;
+        // coin-days are numbered over both ranges
+        let before = all.days.len();
+        for d in &mut part.days {
+            d.day += before;
+        }
         need.extend(part.need.iter().cloned());
         all.add(part);
         println!("{}: done", span.name);
@@ -133,5 +148,5 @@ pub fn run(a: &Args) -> Result<()> {
         );
         return Ok(());
     }
-    tables::write(&all, &a.out)
+    tables::write(&all, &books, &a.out)
 }

@@ -4,7 +4,7 @@ use alpha::wickentry::tape::DAY_MS;
 use anyhow::{ensure, Result};
 
 use super::{Args, Span};
-use crate::fastturn::load::{self, Source};
+use crate::fastturn::load::{self, Cases, Source};
 use crate::riskset::money::trade;
 
 #[derive(Clone)]
@@ -17,9 +17,12 @@ pub struct Lot {
     pub p_in: f64,
     /// the lot's $ (the four grids are four lots: a sum is divided by 4)
     pub pnl: f64,
+    pub stopped: bool,
+    /// its place in the range's cases
+    pub at: usize,
 }
 
-pub fn read(a: &Args, span: &Span) -> Result<Vec<Lot>> {
+pub fn read(a: &Args, span: &Span) -> Result<(Vec<Lot>, Cases)> {
     let loader = crate::fastturn::Args {
         dir: span.lots.clone(),
         from: date(span.floor)?,
@@ -57,7 +60,7 @@ pub fn read(a: &Args, span: &Span) -> Result<Vec<Lot>> {
         },
     )?;
     let mut out = Vec::new();
-    for (l, m) in cases.lots.iter().zip(&cases.meta) {
+    for (at, (l, m)) in cases.lots.iter().zip(&cases.meta).enumerate() {
         let d = m.t_blow.div_euclid(DAY_MS);
         if m.broken || d < span.first || d > span.lots_last {
             continue;
@@ -72,10 +75,12 @@ pub fn read(a: &Args, span: &Span) -> Result<Vec<Lot>> {
             listed: l.fine,
             p_in: l.p_in,
             pnl: t.pnl,
+            stopped: m.how == 4,
+            at,
         });
     }
     ensure!(!out.is_empty(), "{}: no lots", span.name);
-    Ok(out)
+    Ok((out, cases))
 }
 
 fn date(day: i64) -> Result<chrono::NaiveDate> {

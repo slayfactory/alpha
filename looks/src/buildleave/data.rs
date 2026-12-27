@@ -1,10 +1,10 @@
 //! What the study reads: the blow list, the ticks, a coin's minute bars with its funding rows, the metrics files, the constituents.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use alpha::breakout::bars42::{decode_day, MAGIC_STORE};
-use alpha::breakout::feat::pdcompat::date_str;
+use alpha::breakout::feat::pdcompat::{date_str, parse_f64};
 use alpha::breakout::feat::trades::Csv;
 use alpha::wickentry::book::tsv;
 use alpha::wickentry::openint;
@@ -113,8 +113,44 @@ impl Bars {
     }
 }
 
-/// The minutes and funding rows of `<root>/<SYM>.m42` over the days `first ..= last`; a coin without a file has none.
-pub fn bars(root: &Path, sym: &str, first: i64, last: i64) -> Result<Bars> {
+/// The monthly public funding files of a coin inside `first ..= last` (January is not opened): (minute, rate).
+fn monthly_funds(
+    dirs: &[PathBuf],
+    sym: &str,
+    first: i64,
+    last: i64,
+    out: &mut Vec<(i64, f64)>,
+) -> Result<()> {
+    let months: BTreeSet<String> = (first..=last)
+        .map(|d| date_str(d).chars().take(7).collect())
+        .collect();
+    for month in months.iter().filter(|m| !m.ends_with("-01")) {
+        let name = format!("{sym}-fundingRate-{month}");
+        let Some(path) = dirs
+            .iter()
+            .map(|d| d.join(format!("{name}.zip")))
+            .find(|p| p.is_file())
+        else {
+            continue;
+        };
+        let csv = Csv::from_zip(&path, &format!("{name}.csv"))?;
+        let c = csv.columns(&["calc_time", "last_funding_rate"])?;
+        let [t, r] = c.as_slice() else {
+            anyhow::bail!("two columns");
+        };
+        for (t, r) in t.iter().zip(r) {
+            let m = alpha::breakout::feat::pdcompat::parse_i64(t)?.div_euclid(MIN_MS);
+            if m >= first * DAY_MIN && m < (last + 1) * DAY_MIN {
+                out.push((m, parse_f64(r).with_context(|| path.display().to_string())?));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// The minutes of `<root>/<SYM>.m42` over the days `first ..= last` and the funding rows of the store and of the monthly files; a
+/// coin without a store file has no minutes.
+pub fn bars(root: &Path, funds_in: &[PathBuf], sym: &str, first: i64, last: i64) -> Result<Bars> {
     let n = usize::try_from(last - first + 1)? * DAY;
     let mut out = Bars {
         first: first * DAY_MIN,
@@ -123,6 +159,7 @@ pub fn bars(root: &Path, sym: &str, first: i64, last: i64) -> Result<Bars> {
         close: vec![0; n],
         fund: Vec::new(),
     };
+    monthly_funds(funds_in, sym, first, last, &mut out.fund)?;
     let path = root.join(format!("{sym}.m42"));
     if !path.exists() {
         return Ok(out);
@@ -159,6 +196,8 @@ pub fn bars(root: &Path, sym: &str, first: i64, last: i64) -> Result<Bars> {
             out.fund.push((m, f64_from_i64(long(&b, at + 8)?) / 1e8));
         }
     }
+    out.fund.sort_by_key(|r| r.0);
+    out.fund.dedup_by_key(|r| r.0);
     Ok(out)
 }
 
@@ -241,6 +280,26 @@ pub fn series(
             }
         }
     }
+    Ok(out)
+}
+
+/// Coin -> (cap, floor) of today's `fundingInfo.json`.
+pub fn caps(path: &Path) -> Result<HashMap<String, (f64, f64)>> {
+    let text = std::fs::read_to_string(path).with_context(|| path.display().to_string())?;
+    let json: serde_json::Value = serde_json::from_str(&text)?;
+    let num = |e: &serde_json::Value, k: &str| -> Option<f64> { e.get(k)?.as_str()?.parse().ok() };
+    let out: HashMap<_, _> = json
+        .as_array()
+        .context("not a list")?
+        .iter()
+        .filter_map(|e| {
+            let sym = e.get("symbol")?.as_str()?.to_string();
+            let cap = num(e, "adjustedFundingRateCap")?;
+            let floor = num(e, "adjustedFundingRateFloor")?;
+            Some((sym, (cap, floor)))
+        })
+        .collect();
+    ensure!(!out.is_empty(), "{}: no caps", path.display());
     Ok(out)
 }
 
