@@ -6,7 +6,9 @@ Stored lots only, cell 3404 (live, one clock), one 500 $ deposit a grid, mean of
 
 ## What rule Z costs and what it takes away
 
-Rule Z: the 2 % bounce came within 10 ms of the first 5 % print - the order lives as live's; later - taken back 10 ms after the send (a fill up to + 14 ms stays). **A find among 16 variants on these lots, not a proof.**
+Rule Z: the 2 % bounce came within 10 ms of the first 5 % print - the order lives as live's; later - taken back 10 ms after the send (a fill up to + 14 ms stays). **40 rules were read on these lots before and with it (8 X, 7 Y, 9 X x Y, 16 of Z): a find, not a proof.**
+
+Which bounce: the one that sent the order that was filled; an order sent again after a refusal carries the moment of the re-send, so in 598 of 12 445 new lots and 422 of 5 283 seen ones it is not the blow's first bounce. The $ barely hang on it (by the first bounce, the verifier's rebuild: new 2 150 $ / fall 56 / minuses -1 733, seen 899 / 48 / -702), but a live rule has to choose one.
 
 | | $ (live -> Z) | largest fall $ | sum of minuses $ | sum of pluses $ | trades |
 |---|---|---|---|---|---|
@@ -15,11 +17,14 @@ Rule Z: the 2 % bounce came within 10 ms of the first 5 % print - the order live
 | New, every contract | 5 026 -> 5 267 | 123 -> 87 | -7 641 -> -4 849 | 12 667 -> 10 116 | 3 055 -> 2 179 |
 | Seen, every contract | 1 263 -> **1 004** | 143 -> 121 | -3 083 -> -2 181 | 4 346 -> 3 185 | 1 142 -> 792 |
 
+The «every contract» rows of the new days leave out one BABYUSDT lot (a short of 5 June, not fine step; the walk takes its exit at 0.9298 in an empty book, the engine has -2.42 $). X = 10 would take it away, Z keeps it (it fills within 10 ms). With it in and its loss bounded by the deposit (500 $): live 4 526, Z 4 767 $.
+
 - It takes away 27 of 100 trades, a third of the minuses and **as many $ of pluses as of minuses** (new 885 against 903, seen 369 against 315). What is left is about the same money with smaller minuses.
 - Z less live, 3-day blocks, 2.5 .. 97.5 %: $ new +17 [-190; +223], seen -54 [-152; +42]; fall new -19 [-52; +2], seen -5 [-30; +5]; minuses new +903 [+630; +1 187] smaller, seen +315 [+146; +565].
 - **Every contract on the seen days it loses money: -260 $ [-490; -40].** There the slow turns earn as much per unit of risk as the fast ones.
 - Live made smaller to Z's fall earns 1 537 $ (new) and 865 $ (seen) against Z's 2 158 and 900; made smaller to Z's minuses - 1 402 and 655 $.
 - **On the seen days Z does not cut the fall better than chance:** its fall is larger than that of 88 of 100 draws that drop as many late lots at random (new: smaller than all 1 000).
+- **Every contract on the new days the fall 123 -> 87 is not told apart from chance by whole sticks either:** as many late sticks dropped at random give a median of 88 (Z's 87 is smaller than 52 of 100 draws; by single lots 93; `feb-jul/z-chance.tsv`).
 - The count drops stored lots. What the engine would do after taking an order back (arm again, take another blow) is not in it.
 
 ## The thesis
@@ -121,7 +126,7 @@ Floor, not the engine: lots filled in the first 4 ms after the arrival are gone.
 | 6 ms | 2 038 / 76 / -2 635 | 2 107 / 57 / -1 619 | 1 883 / 57 / -1 477 |
 | 8 ms | 1 411 / 82 / -2 655 | 1 477 / 53 / -1 597 | 1 423 / 48 / -1 462 |
 
-Z holds on a slower line: +57 .. +69 $ over live and a smaller fall at 5, 6, 8 ms.
+Without the BABYUSDT lot Z is +57 / +69 / +66 $ over live at 5 / 6 / 8 ms. **At 6 and 8 ms the sign hangs on that one lot** (fine step there, fill 0.32, +95 $ a grid; the stored live rows have it, Z takes it away): with it in, 6 ms live 2 133 against Z 2 107 (-26 $), 8 ms 1 505 against 1 477 (-29 $); at 5 ms the lot is not there. What holds either way: the smaller fall (6 ms 76 -> 57, 8 ms 82 -> 53) and the smaller minuses (-2 635 -> -1 619, -2 655 -> -1 597).
 
 ## March
 
