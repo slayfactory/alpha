@@ -104,6 +104,13 @@ pub struct Args {
     /// `row`: an exit without a walked price is charged from the walked lots of this cell of `--runs` (`new-days-freeze.md` § 2a)
     #[arg(long, default_value_t = 1504)]
     pub charge_cell: u32,
+    /// `early`: another run's walked lots that join the charge of an exit without a book, as a stored reading pooled them
+    #[arg(long, requires = "pool_runs")]
+    pub pool_walk: Option<PathBuf>,
+    #[arg(long = "pool-run")]
+    pub pool_runs: Vec<PathBuf>,
+    #[arg(long, default_value_t = 504)]
+    pub pool_cell: u32,
     /// `row`: a lot left out of both books, `COIN:ms of its fill` (one minute each side), and counted
     #[arg(long)]
     pub drop: Vec<String>,

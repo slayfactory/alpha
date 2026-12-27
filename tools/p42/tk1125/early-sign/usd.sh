@@ -4,12 +4,14 @@ set -euo pipefail
 which=$1; out=$2
 D=/data/tk1125/early-sign; TICKS=/data/p42-tk599/tick-store; mkdir -p "$out"; s=$(date +%s)
 if [ "$which" = feb ]; then
-  N=/data/tk1125/newdays/2026-02-01_2026-07-31; F=/data/tk1125/flight-feb-jul
-  args=(--runs "$F/sn/p0" "$F/sn/p500" "$F/sn/p250" "$F/sn/p750" --walk "$F/walk.tsv" --from 2026-02-01 --to 2026-07-31 --opened /data/tk1125/newdays/open.ok
-    --store /data/tk1125/risk-row/2026-02-01_2026-07-31/warm-store)
+  # the lots and prices of the critic's gate 2 141 / 68; the store: `warm.sh` over a first run's `early-moments.tsv`
+  N=/data/tk1125/newdays/2026-02-01_2026-07-31
+  args=(--runs "$N/sn/p0" "$N/sn/p500" "$N/sn/p250" "$N/sn/p750" --walk "$N/walk-news.tsv" --from 2026-02-01 --to 2026-07-31 --opened /data/tk1125/newdays/open.ok
+    --store "${STORE:-/dev/shm/tk1125-early/store-feb}")
 else
   N=/data/tk1125/newdays/2026-10-01_2026-12-18-warm
-  args=(--runs "$N/sn/p0" "$N/sn/p500" "$N/sn/p250" "$N/sn/p750" --walk "$N/walk-news.tsv" --from 2026-10-01 --to 2026-12-18 --store /data/tk1125/exit-split/store-seen)
+  args=(--runs "$N/sn/p0" "$N/sn/p500" "$N/sn/p250" "$N/sn/p750" --walk "$N/walk-news.tsv" --from 2026-10-01 --to 2026-12-18 --store /data/tk1125/exit-split/store-seen
+    --pool-walk /data/tk1125/line-wait/walk.tsv --pool-run /data/tk1125/line-wait/run/p0 --pool-run /data/tk1125/line-wait/run/p500 --pool-run /data/tk1125/line-wait/run/p250 --pool-run /data/tk1125/line-wait/run/p750)
 fi
 signs=()
 for series in "100ms sec" "100ms bars" "50ms sec" "50ms bars" "25ms sec" "25ms bars"; do signs+=(--sign "turn $series"); done

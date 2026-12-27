@@ -298,6 +298,12 @@ pub(super) fn run(
         limit_row("half limit", 1, lots, read),
     ];
     let (asked, list) = orders(lots, read, chosen)?;
+    // the moments `book warm` builds a store for: the days before 15.09 have no snapshot of their own
+    let mut moments = String::from("coin\tms\n");
+    for q in &list {
+        let _ = writeln!(moments, "{}\t{}", q.coin, q.at);
+    }
+    std::fs::write(a.out.join("early-moments.tsv"), moments).context("write the moments")?;
     let (prices, hours, fetched, absent) = exitwalk::prices(&list, &a.store, a.threads)?;
     let _ = writeln!(
         said,

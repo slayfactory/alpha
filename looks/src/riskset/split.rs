@@ -486,7 +486,15 @@ pub(super) fn load(
     let walk = walk.as_ref().context("the walk of the runs")?;
     let days = a.days.as_ref().context("--days")?;
     let (first, last) = (money::day_of(a.from), money::day_of(a.to));
-    let all = load_charged(runs, walk, days, None)?;
+    let pool = a
+        .pool_walk
+        .as_ref()
+        .map(|walk| alpha::wickentry::book::Pool {
+            runs: a.pool_runs.clone(),
+            walk: walk.clone(),
+            cell: a.pool_cell,
+        });
+    let all = load_charged(runs, walk, days, pool.as_ref())?;
     let stops = lots::stops(runs, cell)?;
     let moves = moves(runs, cell)?;
     let dropped = row::drops(&a.drop)?;
