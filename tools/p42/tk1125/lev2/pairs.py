@@ -4,11 +4,12 @@
 #   pairs.py check <index.json> <read dir>        each counting of the index against its reader's grid-0 row
 #   pairs.py loss <read dir>                      where the doubled $ of f1 go in f2 (all grids, a grid's mean)
 import json
+import os
 import sys
 
 import pandas as pd
 
-KEYS = ["f1", "f2", "r1", "r2"]
+KEYS = os.environ.get("PAIRS", "f1,f2,r1,r2").split(",")   # a stretch without a 2x run or fills-cap has f1 alone (PAIRS=f1)
 ID = ["phase", "job", "coin", "pos", "lot", "sd", "t_in_ms"]
 
 
