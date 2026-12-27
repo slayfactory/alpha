@@ -6,20 +6,24 @@ Owner (an order): «ну кстати чтобы это не было подго
 
 **The set chosen on October - December alone makes 3 618 $ (724 % of the 500 $ deposit) on February - July, largest fall 66 $ (13.2 %), risk / reward 1.50.** Live (version 1) on the same days: 2 118 $ (424 %), 69 $ (13.9 %), 1.52. Version 4: 4 404 $ (881 %), 51 $ (10.3 %), 1.78. At live's fall the chosen set makes 3 794 $, version 4 5 915 $.
 
-The set: long on a coin still 8 h under 15 %; limit at the stop 1 % better for us, 100 ms; short lot taken whole at 1.5 R. It beats live by 1 501 $ (95 % by 3-day blocks 1 058 ... 1 946; by coins 951 ... 2 032; without the 3 best coins 1 255).
+The set: long on a coin still 8 h under 15 %; limit at the stop 1 % better for us, 100 ms; short lot taken whole at 1.5 R. It beats live by 1 501 $ (95 % by 3-day blocks 1 058 ... 1 946; by coins 951 ... 2 032; without the 3 best coins 1 255). Four fifths of it is the still coin: alone over live +1 223 $ [888, 1 573], put in last +1 227 [887, 1 581]. The limit at the stop adds 175 [21, 333], the early sale of the short 29 [-256, 305]; that one is a brake: the short side's fall 54 -> 29 $.
 
-**Thesis: holds for the choice.** Gain over live a day at live's fall: 15.0 $ on October - December, 9.3 $ on February - July (62 % kept). Sizes as they are: 7.5 and 8.3 $ (112 %).
+**Thesis: holds for the $, not for the fall.** Sizes as they are the gain over live is 7.5 $ a day on October - December and 8.3 on February - July, up in 9 months of 9. The fall is 66 $ against live's 69, risk / reward 1.50 against 1.52. At live's fall the gain is 15.0 and 9.3 $ a day, but that score hangs on one second (below).
 
-**One caveat.** Only the choice is a forward. The list of 127 variants was written by people who had seen both ranges, and both ranges are seen days.
+**One caveat.** Only the choice is a forward. The still coin, 81 % of the gain, was found on 27.12 with both ranges open; so were the limit at the stop and the places in R. Their clean reading is August - September, read once on 27.12 for version 4 (`docs/research/reviews/tk1125-critic-2026-12-27-aug-sep-reading.md`): still coins +494 $, near limit +142, limit at the stop +120.
+
+### Where the choice hangs
+
+59 of live's 71 $ of fall on October - December are three shorts stopped at 13 October 15:20:17. Without that day the same rule takes the next print at the stop, still 8 h under 15 % and the short whole at 3 %. Seven other cuts of the autumn choose sets that make 3 462 - 4 467 $ on February - July, fall 45 - 87 $, risk / reward 1.38 - 1.68: a still coin and another sale at the stop in all eight, the short's early sale in five. The families hold, the exact cell does not.
 
 ### Which levers of version 4 the autumn alone chooses
 
 | version 4 lever | chosen on October - December |
 |---|---|
 | long on a still coin, 4 h under 10 % | yes, as 8 h under 15 % |
-| limit at the stop, at the stop's price | yes, but 1 % better than the stop |
+| limit at the stop, at the stop's price | yes, 1 % better than the stop. On February - July it brings +175 $ [21, 333] and raises the set's fall from 51 to 66 $ (TACUSDT, 7 July 15:09 - 15:12); 0.25 % better brings +220 [87, 358]. |
 | a third taken at 2.5 %, long and short | short only, the whole lot at 1.5 R |
-| near limit 0.05 % | only past the stop rule (step 6, +406 [114; 726]) |
+| near limit 0.05 % | only past the stop rule (step 6, +406 [114; 726]). On February - July it adds +1 079 $ [813, 1 362] to the chosen set. Its gain is the sticks that turn inside the last 0.05 %: 131 lots a grid there, 18 on October - December. If live's order fills on a touch, about a third of it stays (`assembly.md`). |
 | size by the book | only past the stop rule (step 5, +277 [178; 381]) |
 | order life 1 s | never (alone on October - December it loses) |
 
@@ -44,6 +48,8 @@ Each cell: $ / largest fall $ (% of 500 $) / risk-reward.
 | - long | 2 930 / 50 (9.9 %) / 1.77 | 818 / 46 (9.2 %) / 1.94 |
 | - short | 1 474 / 49 (9.8 %) / 1.78 | 559 / 42 (8.4 %) / 1.78 |
 
+Version 4 beats the autumn's choice on February - July by 785 $ [404, 1 191] with less fall and a better risk / reward; on October - December they are level.
+
 **Months, $ (all).**
 
 | set | Feb | Mar | Apr | May | Jun | Jul | Oct | Nov | Dec |
@@ -64,7 +70,7 @@ Set: near limit 0.05 %; still 1 h under 20 %; resting stop, the next print; long
 | - long | 1 010 / 57 (11.5 %) / 1.57 | 4 449 / 68 (13.6 %) / 1.56 |
 | - short | 517 / 107 (21.4 %) / 1.20 | 1 929 / 77 (15.3 %) / 1.48 |
 
-On October - December it beats live by 616 $ (95 % by days 312 ... 918) with a larger fall. At live's fall: 1 360 $ against 911. Kept a day: 19 % (5.7 of 29.3 $), sizes as they are 33 %. The mirror keeps less than the autumn's choice: its resting stop and 1 h still line are the summer's own.
+On October - December it beats live by 616 $ (95 % by days 312 ... 918) with a larger fall. At live's fall: 1 360 $ against 911. Kept a day: 19 % (5.7 of 29.3 $), sizes as they are 33 %. The mirror keeps less than the autumn's choice: its fall on October - December is 13 October: without that day 1 571 / 57 / 1.45. The resting stop is not the summer's own: without that day the autumn takes it too. It needs a trigger within a millisecond, which was not measured (`held-stop.md`); its worst lot in the autumn's set is -51.8 $ against -27.6.
 
 ### Each slot alone: its best variant on October - December, read on February - July
 
@@ -99,12 +105,29 @@ The autumn's calm set still cuts the fall by a third on February - July, but its
 
 March - July and October - December: 6 386 $ / fall 16.1 % / 1.39 against live's 2 913 / 14.6 % / 1.52; at live's fall 5 802 $. Month by month: `forward/rolling.tsv`.
 
+### Born when
+
+February - July was opened on 27.12 at 01:05.
+
+| lever | first written | on which days |
+|---|---|---|
+| limit short of the extreme | 23.12 (0.1 - 1 %) | October - December; the 0.05 % on 27.12, after both |
+| order life · size by the book | 23.12 · 24.12 | October - December: a true forward, and neither adds $ on February - July |
+| resting stop · part at 2.5 % | 26.12 | October - December |
+| limit at the stop | 27.12 06:47 | both open |
+| **still coin** | **27.12, the critic, `long-line.md`** | **both open** |
+| places in R, by the stick, better / worse limits | 27.12 15:59, this page | both open |
+
+### Drop basis
+
+Outside the list by the price step: 8 161 of 12 773 and 3 822 of 5 662 grid-lots (ours: the 0.01 % rule), of them taken back by the still line 392 and 115.5 a grid. 1 February and four broken lots: 174. Refused by the 500 $ deposit: 30.5 and 29.5 a grid, -8 and +105 $. The order life: version 4 and the calm sets alone.
+
 ### What was checked and what was not
 
 - Gate: live on each range (2 151.58 $ with 1 February, 910.71), and on the reader's own path A3, S2 (= version 3) and version 4 equal `post-only/final/versions.tsv` to the cent. The new walk equals the pass's own on the cells read.
 - Against the old rule's tables: the autumn again takes a long still-coin line of 8 h, a better-priced limit at the stop and an early sale of the whole short lot.
 - The stick's-move variants are computed for the first time (below); one of them, long whole lot, enters only the path without the stop.
-- Not read: 8 ms (no lots), August - September (closed for any choice, not opened).
+- Not read: 8 ms (no lots), August - September (closed for any choice; not opened by this page, read once on 27.12 for version 4).
 - Fees 0.014 / 0.035 %. No new trial beyond the listed variants.
 
 Tables: `forward/` (`sets.tsv` with bands, SIRENUSDT, months; `calm.tsv`; `path.tsv`; `slots.tsv`; `variants.tsv`).

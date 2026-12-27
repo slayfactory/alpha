@@ -1,0 +1,11 @@
+live fills on days 20727 20805 exits 20727 20805 ; lots filled on the first two / last two days 64 51 ; exits after the last day 0 ; fills not in time order inside a grid 0
+   fall: mean of the grids 71.0, each [71.0, 71.0, 71.0, 71.0], the four as one account 71.0
+   the most $ held at once 451.0
+chosen fills on days 20727 20805 exits 20727 20805 ; lots filled on the first two / last two days 76 71 ; exits after the last day 0 ; fills not in time order inside a grid 0
+   fall: mean of the grids 49.5, each [49.4, 49.8, 49.4, 49.4], the four as one account 49.4
+   the most $ held at once 496.4
+version 4 fills on days 20727 20805 exits 20727 20805 ; lots filled on the first two / last two days 64 74 ; exits after the last day 0 ; fills not in time order inside a grid 0
+   fall: mean of the grids 48.4, each [47.0, 48.6, 48.6, 49.2], the four as one account 48.2
+   the most $ held at once 475.3
+still value missing on listed-out longs 0 of 2116 ; line lots on coins without a minute bar 0 of 569
+stick move missing 0 of 5662 ; stopped lots with no sale read 0 of 3060
