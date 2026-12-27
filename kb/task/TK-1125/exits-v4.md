@@ -2,19 +2,67 @@
 
 Owner: «13% просадка мне не нравится» · «меня интересует всегда просадка и риск ревард» · «а если все вместе? с тейком наполовину. ты делал же тесты с тейками разными? наполовину на треть и так далее?» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии» · «таймер мне совсем не нравится».
 
-## State (27.12): no table, no number - old post-only rule, the pass was stopped
+## Result (28.12, seen days, the new post-only rule of H-621, 4 ms; read once, no verifier, no critic)
 
-Coordinator, the owner's order: «так досчитывай 4 вариант и делай валидацию всего что есть потому что это выглядит супер подозрительно». The engine's post-only rule is wrong (a print beyond our price is taken for a crossing), so version 4's lots are made again (`t3/tk1125-post-only`, H-621). The pass on the old lots was stopped after 3 of 8 cells: no row, fall or lever was computed. The reader is written; its rows, falls and levers have never run on data (the lots' extras ran on three cells).
+**Best working variant: version 4 with two thirds sold at 1.5 stop distances (1.5 R) instead of half at 2.5 %, the rest on the colour.** Picked on October - December, read on February - July.
 
-## Run on the new lots (one command, from the PC, this branch)
+| 500 $ deposit | largest fall | risk / reward | $ (% of deposit) | won | longest losing run | worst lot |
+|---|---|---|---|---|---|---|
+| February - July, version 4 | 48.7 $ (9.75 %) | 1.57 | 4 404 (881 %) | 65.8 | 8 | -23.85 |
+| February - July, best | **43.2 $ (8.63 %)** | 1.48 | 4 438 (888 %) | 67.8 | 6 | -23.85 |
+| October - 18 December, version 4 | 48.4 $ (9.68 %) | 1.59 | 1 370 (274 %) | 62.9 | 9 | -17.55 |
+| October - 18 December, best | **39.4 $ (7.88 %)** | 1.49 | 1 377 (275 %) | 65.1 | 6 | -16.71 |
 
-`bash tools/p42/tk1125/exits-v4/run.sh /data/tk1125/exits-v4/ranges-new.txt post-only`
+- **Why it pays:** the nearer take is reached more often (won +2 points, losing run 8 -> 6 and 9 -> 6); income does not move. The mechanism (fewer lots walking back) is a reading of these counts, not measured.
+- **What it costs:** risk / reward 0.09 - 0.10 lower.
+- **If risk / reward matters more (seen after the pick, not picked by the rule):** a third at 1.5 R: fall 47.1 and 43.8 $, risk / reward **1.83 and 1.89** (from 1.57 and 1.59), $ 4 429 and 1 379.
+- **Neighbours:** half at 1.5 R gives 43.2 / 41.6 $ fall, 1.51 / 1.52, $ 4 445 / 1 375. Two thirds at 2 R: 44.4 and 48.7 $ - October does not improve, so the level is not flat on that side.
+- **Chance:** 149 rows were read and the exits have **no random control**. What holds it: a first part at 1.5 R lowers the fall on both ranges, and both ranges' picks take it there.
 
-- `ranges-new.txt` (on srv, to be written by whoever makes the lots): one line, for each range `--range <look dir> <from> <to> <pass dir> <live $> <live lots> <live fall>`; the old rule's line is `/data/tk1125/assembly/ranges.txt`. The three gate numbers are live's on the NEW lots.
-- A pass dir holds `sn/p{0,500,250,750}/` (cells 3404, 7101, 3408, 7108 in the fills and `blow-orders.tsv` with `max1s_pct`), `walk.tsv` (with the later sales of a stop) and `store/`; the assembly's are `/dev/shm/tk1125-assembly/{fj,oct}` (made by `tools/p42/tk1125/assembly/srv.sh`). `<look dir>` is the honest look's directory of the range.
-- Output: `/data/tk1125/exits-v4/post-only/` and `kb/task/TK-1125/exits-v4/post-only/` (`exits.tsv`, `exit-picks.txt`, `falls.tsv`, `levers.tsv`, `lever-picks.txt`).
-- Wall: about 40 min of the run (measured 4 min a cell, 8 cells; rows and draws not measured), plus the build (20 min the first time, when `src/` differs). 3 cores, 16 G.
-- Before it: merge the post-only branch into this one if it changes `looks/src/assembly/`. Rows read: 149 exits and the joined one, 38 levers.
+| long / short | fall $ | risk / reward | $ |
+|---|---|---|---|
+| Feb - Jul long, v4 -> best | 48.7 -> 38.8 | 1.62 -> 1.56 | 2 932 -> 2 945 |
+| Feb - Jul short | 42.3 -> 35.3 | 1.48 -> 1.35 | 1 473 -> 1 493 |
+| Oct - Dec long | 44.7 -> 44.9 | 1.67 -> 1.51 | 800 -> 779 |
+| Oct - Dec short | 39.1 -> 30.2 | 1.50 -> 1.45 | 570 -> 598 |
+
+Months, $ (version 4 -> best): February 279 -> 279, March 505 -> 544, April 1 163 -> 1 112, May 776 -> 762, June 1 057 -> 1 091, July 625 -> 651; October 729 -> 712, November 414 -> 398, December (to the 18th) 228 -> 267.
+
+Version 1 (live), one line: $ 2 118, fall 69.4 $, 1.52; October - December $ 911, 71.0 $, 1.50.
+
+### The second touch, the stop that does not wait, the levers, all together
+
+- **Rest on a second limit at half the stick, or post-only at the best price:** the fall barely moves against the colour; $ up on February - July (half at 1.5 R: 4 445 -> 4 560 and 4 551), flat or down on October - December (1 375 -> 1 366 and 1 375).
+- **H-622, the stop that does not wait - one reading of sixteen works:** at the send the book's price for our size already stands a **whole stop distance** beyond the stop (X = 1) -> market at once. February - July fall 48.7 -> **43.0 $**, $ 4 404 -> 4 404; October - December fall unchanged 48.4 $, $ 1 370 -> 1 389; risk / reward unchanged. Against the same number of lots sent to the market at random: its fall is under every draw on February - July, its $ beat 97 % of the draws there and all of them on October - December. Every print reading and every "at arrival" reading loses $ (13 - 156 $), and the print readings make the worst lot worse (-23.85 -> -31.24, at arrival -27.69): the waiting limit earns on average.
+- Lots X = 1 (book, send) touches: 18.8 a grid on February - July (+4.14 $ a grid), 6 on October - December (+19.10 $); one by one below. X = 0.1 / 0.25 / 0.5 touch 82 / 56 / 32 and 33 / 20 / 16.
+- **Levers on the coin's history:** after 3 stops on a coin a half until a win or a bigger stick (picked on February - July): fall 48.7 -> 43.9 $ with $ -31 there, **no change in fall on October - December** and $ -50. 17 of 36 levers differ from random on February - July, **none** on October - December. Open risk a coin to 1 lot, dropped: fall 34.1 and 37.4 $ but income falls by 2 364 and 571 $ - it cuts the book, not the fall.
+- **All together** (each range's exit, lever and stop rule), read on the other range: October - December 39.8 $ with $ 1 285 (-85), February - July 46.0 $ with $ 4 347 (-57), risk / reward lower. **Not better than the one change of the take.** The best row with the H-622 rule alone on top was not computed.
+
+### What version 4's falls are made of
+
+The ten deepest of each grid, 40 a range: one coin is half the depth or more in **33** (February - July) and **24** (October - December); 3 or more losses in a row on one coin in **28** and **4**. Longs carry 905 $ of those falls and shorts 495 on February - July; 585 and 581 on October - December. Most often the top coin: RAVE 12 of 40; AGT and IRYS 8 each. Version 1 for comparison: 30 and 29, 40 and 26.
+
+Grid 0, February - July (fall $, from UTC, hours, lots, top coin and its share, longest row of losses):
+48.9 7.07 08:02, 109 h, 25, TAC 84 %, 6 | 44.0 22.05 08:00, 47 h, 13, HEI 49 %, 2 | 36.5 5.04 08:38, 1.5 h, 3, KOMA 100 %, 3 | 35.8 25.07 01:41, 23 h, 8, MORPHO 22 %, 2 | 35.1 1.07 17:45, 1 h, 8, NFP 57 %, 5 | 30.8 10.04 12:54, 14 h, 9, RAVE 58 %, 3 | 30.5 22.03 18:04, 1.5 h, 10, SIREN 73 %, 3 | 30.2 9.04 20:28, 2.7 h, 5, RAVE 79 %, 4 | 28.4 8.04 12:06, 19 h, 9, FIO 72 %, 1 | 28.4 18.04 15:32, 8 h, 7, RAVE 83 %, 4.
+Grid 0, October - December:
+47.0 12.10 07:28, 32 h, 9, BTW 33 %, 2 | 46.8 6.12 17:22, 96 h, 21, POWER 83 %, 3 | 30.1 20.10 03:18, 27 h, 4, AGT 66 %, 2 | 28.8 17.12 10:17, 29 h, 6, CVC 32 %, 1 | 28.3 28.10 12:23, 13 h, 5, IDOL 63 %, 2 | 27.0 18.10 02:33, 30 h, 8, AGT 33 %, 2 | 23.1 23.10 19:30, 7 min, 3, IRYS 100 %, 1 | 21.9 17.10 03:51, 12 h, 4, AGT 60 %, 2 | 19.8 5.12 03:02, 10 h, 4, BTW 38 %, 1 | 19.1 23.10 19:55, 6 h, 5, IRYS 59 %, 2.
+The best row's deepest falls (`falls-exit.tsv`): 43.4 and 38.2 $; the same coins (HEI, TAC, KOMA, NFP; POWER with 3 lots in 12 minutes).
+
+### The lots the H-622 rule (X = 1, book, send) touches, $ of version 4 -> $ of the rule (mean of the grids that hold the lot)
+
+February - July: 7.02 SIREN S 1.0->-1.1; 24.02 ESP S -5.0->-10.9; 26.02 POWER S 0.5->-1.8; 2.04 SIREN L -4.9->5.1; 8.04 AIA L -3.7->-7.6; 9.04 FIO L -20.6->-20.3; 18.04 我踏马来了 L -4.9->-9.4; 20.05 BSB S -7.6->-6.0; 24.05 AGT S -5.0->6.1; 17.06 STAR L -0.4->-1.0; 20.06 BTW S -4.9->-4.0; 24.06 BAS S -5.0->-9.6; 25.06 龙虾 L -5.0->-19.0; 1.07 ESPORTS L -15.2->-8.6; 1.07 NFP L -12.2->-11.8; 3.07 ALCH L -16.4->-15.1; 10.07 TAC L -15.2->-6.2; 25.07 MORPHO S -8.0->-6.7.
+October - December: 20.10 BTW S -5.0->2.7; 26.10 Q S -4.9->4.0; 1.12 EVAA S 1.4->4.0; 11.12 POWER S -4.9->-5.1; 11.12 AT S -4.9->-4.8.
+
+### 8 ms
+
+8MS_HERE
+
+### Checks and what is not checked
+
+- Gates held: live on the new lots equals H-621's table (2 117.61 $ / 1 144.25 lots / fall 69.37; 910.71 / 453.25 / 71.01), the reader's version 4 equals its row "4 + take half"; a second run gave a byte-equal `exits.tsv`.
+- Not checked: no verifier, no critic; no random control for the exits; the "book at the send" reading has no feed delay; August - September not opened; the week 19 - 25 December not read; the near limit's 0.05 % was not varied here (its neighbours: `bounce-grid.md`).
+
+Tables: `exits-v4/ms4/` (all), `exits-v4/ms4x/` (exit months and the picks' falls), `exits-v4/ms8/`. Run: `bash tools/p42/tk1125/exits-v4/run.sh make | start <ranges> <name> <flight> | fetch <name>`; ranges on srv `/data/tk1125/exits-v4/ranges-new.txt` and `ranges-new8.txt`.
 
 ## Plan (written and pushed before any number, 27.12)
 
@@ -45,4 +93,4 @@ Beside each row: the same number of lots cut the same way at random, 2 000 draws
 
 **Reading rule.** Pick on one range, read on the other, both ways, for the best row of 1 and of 3. The best row of a range = the smallest largest fall among rows whose $ is not under version 4's there; if none is under version 4's fall with that, the row with the most $ per $ of fall. A lever is said to differ from random on a range when its fall is under 95 % of the draws' falls and its $ not under their median. Every row stays in the tables; a result is a direction, not a closure.
 
-**Rows read:** counted on the page after the run.
+**Rows read:** 149 exits and 1 joined one, 36 levers, 16 stop rules, and each range's picks together.

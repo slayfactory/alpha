@@ -1,0 +1,1342 @@
+range	flight	row	month	usd
+2026-02-01_2026-07-31	4	none | colour	202602	290.28
+2026-02-01_2026-07-31	4	none | colour	202603	419.30
+2026-02-01_2026-07-31	4	none | colour	202604	1222.34
+2026-02-01_2026-07-31	4	none | colour	202605	836.91
+2026-02-01_2026-07-31	4	none | colour	202606	1051.72
+2026-02-01_2026-07-31	4	none | colour	202607	579.37
+2026-02-01_2026-07-31	4	third at 1.5% | colour	202602	271.87
+2026-02-01_2026-07-31	4	third at 1.5% | colour	202603	456.84
+2026-02-01_2026-07-31	4	third at 1.5% | colour	202604	1136.45
+2026-02-01_2026-07-31	4	third at 1.5% | colour	202605	772.11
+2026-02-01_2026-07-31	4	third at 1.5% | colour	202606	1014.99
+2026-02-01_2026-07-31	4	third at 1.5% | colour	202607	588.76
+2026-02-01_2026-07-31	4	third at 1.5% | colour, line too	202602	259.04
+2026-02-01_2026-07-31	4	third at 1.5% | colour, line too	202603	426.25
+2026-02-01_2026-07-31	4	third at 1.5% | colour, line too	202604	1086.37
+2026-02-01_2026-07-31	4	third at 1.5% | colour, line too	202605	712.54
+2026-02-01_2026-07-31	4	third at 1.5% | colour, line too	202606	980.74
+2026-02-01_2026-07-31	4	third at 1.5% | colour, line too	202607	535.35
+2026-02-01_2026-07-31	4	third at 2% | colour	202602	276.61
+2026-02-01_2026-07-31	4	third at 2% | colour	202603	480.71
+2026-02-01_2026-07-31	4	third at 2% | colour	202604	1163.05
+2026-02-01_2026-07-31	4	third at 2% | colour	202605	790.70
+2026-02-01_2026-07-31	4	third at 2% | colour	202606	1036.04
+2026-02-01_2026-07-31	4	third at 2% | colour	202607	610.06
+2026-02-01_2026-07-31	4	third at 2% | colour, line too	202602	268.82
+2026-02-01_2026-07-31	4	third at 2% | colour, line too	202603	453.79
+2026-02-01_2026-07-31	4	third at 2% | colour, line too	202604	1137.45
+2026-02-01_2026-07-31	4	third at 2% | colour, line too	202605	751.98
+2026-02-01_2026-07-31	4	third at 2% | colour, line too	202606	1016.38
+2026-02-01_2026-07-31	4	third at 2% | colour, line too	202607	564.62
+2026-02-01_2026-07-31	4	third at 2.5% | colour	202602	283.43
+2026-02-01_2026-07-31	4	third at 2.5% | colour	202603	482.38
+2026-02-01_2026-07-31	4	third at 2.5% | colour	202604	1182.68
+2026-02-01_2026-07-31	4	third at 2.5% | colour	202605	799.58
+2026-02-01_2026-07-31	4	third at 2.5% | colour	202606	1045.96
+2026-02-01_2026-07-31	4	third at 2.5% | colour	202607	609.53
+2026-02-01_2026-07-31	4	third at 2.5% | colour, line too	202602	279.55
+2026-02-01_2026-07-31	4	third at 2.5% | colour, line too	202603	469.64
+2026-02-01_2026-07-31	4	third at 2.5% | colour, line too	202604	1169.86
+2026-02-01_2026-07-31	4	third at 2.5% | colour, line too	202605	776.58
+2026-02-01_2026-07-31	4	third at 2.5% | colour, line too	202606	1038.16
+2026-02-01_2026-07-31	4	third at 2.5% | colour, line too	202607	573.77
+2026-02-01_2026-07-31	4	third at 1R | colour	202602	267.46
+2026-02-01_2026-07-31	4	third at 1R | colour	202603	463.06
+2026-02-01_2026-07-31	4	third at 1R | colour	202604	1139.56
+2026-02-01_2026-07-31	4	third at 1R | colour	202605	781.60
+2026-02-01_2026-07-31	4	third at 1R | colour	202606	1014.48
+2026-02-01_2026-07-31	4	third at 1R | colour	202607	592.98
+2026-02-01_2026-07-31	4	third at 1R | colour, line too	202602	256.14
+2026-02-01_2026-07-31	4	third at 1R | colour, line too	202603	432.75
+2026-02-01_2026-07-31	4	third at 1R | colour, line too	202604	1095.04
+2026-02-01_2026-07-31	4	third at 1R | colour, line too	202605	725.24
+2026-02-01_2026-07-31	4	third at 1R | colour, line too	202606	974.99
+2026-02-01_2026-07-31	4	third at 1R | colour, line too	202607	541.18
+2026-02-01_2026-07-31	4	third at 1.5R | colour	202602	284.76
+2026-02-01_2026-07-31	4	third at 1.5R | colour	202603	488.36
+2026-02-01_2026-07-31	4	third at 1.5R | colour	202604	1171.43
+2026-02-01_2026-07-31	4	third at 1.5R | colour	202605	804.27
+2026-02-01_2026-07-31	4	third at 1.5R | colour	202606	1064.69
+2026-02-01_2026-07-31	4	third at 1.5R | colour	202607	615.34
+2026-02-01_2026-07-31	4	third at 1.5R | colour, line too	202602	280.52
+2026-02-01_2026-07-31	4	third at 1.5R | colour, line too	202603	473.86
+2026-02-01_2026-07-31	4	third at 1.5R | colour, line too	202604	1156.12
+2026-02-01_2026-07-31	4	third at 1.5R | colour, line too	202605	784.64
+2026-02-01_2026-07-31	4	third at 1.5R | colour, line too	202606	1050.16
+2026-02-01_2026-07-31	4	third at 1.5R | colour, line too	202607	578.36
+2026-02-01_2026-07-31	4	third at 2R | colour	202602	302.33
+2026-02-01_2026-07-31	4	third at 2R | colour	202603	481.94
+2026-02-01_2026-07-31	4	third at 2R | colour	202604	1210.10
+2026-02-01_2026-07-31	4	third at 2R | colour	202605	815.65
+2026-02-01_2026-07-31	4	third at 2R | colour	202606	1078.09
+2026-02-01_2026-07-31	4	third at 2R | colour	202607	613.25
+2026-02-01_2026-07-31	4	third at 2R | colour, line too	202602	303.73
+2026-02-01_2026-07-31	4	third at 2R | colour, line too	202603	484.23
+2026-02-01_2026-07-31	4	third at 2R | colour, line too	202604	1205.65
+2026-02-01_2026-07-31	4	third at 2R | colour, line too	202605	797.03
+2026-02-01_2026-07-31	4	third at 2R | colour, line too	202606	1078.65
+2026-02-01_2026-07-31	4	third at 2R | colour, line too	202607	594.23
+2026-02-01_2026-07-31	4	third at stick/3 | colour	202602	282.72
+2026-02-01_2026-07-31	4	third at stick/3 | colour	202603	481.97
+2026-02-01_2026-07-31	4	third at stick/3 | colour	202604	1159.50
+2026-02-01_2026-07-31	4	third at stick/3 | colour	202605	803.10
+2026-02-01_2026-07-31	4	third at stick/3 | colour	202606	1049.49
+2026-02-01_2026-07-31	4	third at stick/3 | colour	202607	613.06
+2026-02-01_2026-07-31	4	third at stick/3 | colour, line too	202602	280.14
+2026-02-01_2026-07-31	4	third at stick/3 | colour, line too	202603	458.06
+2026-02-01_2026-07-31	4	third at stick/3 | colour, line too	202604	1131.36
+2026-02-01_2026-07-31	4	third at stick/3 | colour, line too	202605	773.78
+2026-02-01_2026-07-31	4	third at stick/3 | colour, line too	202606	1025.64
+2026-02-01_2026-07-31	4	third at stick/3 | colour, line too	202607	575.03
+2026-02-01_2026-07-31	4	third at stick/2 | colour	202602	293.68
+2026-02-01_2026-07-31	4	third at stick/2 | colour	202603	485.61
+2026-02-01_2026-07-31	4	third at stick/2 | colour	202604	1212.51
+2026-02-01_2026-07-31	4	third at stick/2 | colour	202605	819.54
+2026-02-01_2026-07-31	4	third at stick/2 | colour	202606	1075.18
+2026-02-01_2026-07-31	4	third at stick/2 | colour	202607	611.00
+2026-02-01_2026-07-31	4	third at stick/2 | colour, line too	202602	295.07
+2026-02-01_2026-07-31	4	third at stick/2 | colour, line too	202603	487.90
+2026-02-01_2026-07-31	4	third at stick/2 | colour, line too	202604	1207.91
+2026-02-01_2026-07-31	4	third at stick/2 | colour, line too	202605	799.38
+2026-02-01_2026-07-31	4	third at stick/2 | colour, line too	202606	1074.94
+2026-02-01_2026-07-31	4	third at stick/2 | colour, line too	202607	591.64
+2026-02-01_2026-07-31	4	half at 1.5% | colour	202602	262.57
+2026-02-01_2026-07-31	4	half at 1.5% | colour	202603	468.73
+2026-02-01_2026-07-31	4	half at 1.5% | colour	202604	1093.50
+2026-02-01_2026-07-31	4	half at 1.5% | colour	202605	739.39
+2026-02-01_2026-07-31	4	half at 1.5% | colour	202606	1008.87
+2026-02-01_2026-07-31	4	half at 1.5% | colour	202607	593.36
+2026-02-01_2026-07-31	4	half at 1.5% | colour, line too	202602	243.33
+2026-02-01_2026-07-31	4	half at 1.5% | colour, line too	202603	422.83
+2026-02-01_2026-07-31	4	half at 1.5% | colour, line too	202604	1021.25
+2026-02-01_2026-07-31	4	half at 1.5% | colour, line too	202605	649.96
+2026-02-01_2026-07-31	4	half at 1.5% | colour, line too	202606	961.37
+2026-02-01_2026-07-31	4	half at 1.5% | colour, line too	202607	515.98
+2026-02-01_2026-07-31	4	half at 2% | colour	202602	269.78
+2026-02-01_2026-07-31	4	half at 2% | colour	202603	504.52
+2026-02-01_2026-07-31	4	half at 2% | colour	202604	1132.16
+2026-02-01_2026-07-31	4	half at 2% | colour	202605	762.56
+2026-02-01_2026-07-31	4	half at 2% | colour	202606	1041.21
+2026-02-01_2026-07-31	4	half at 2% | colour	202607	625.41
+2026-02-01_2026-07-31	4	half at 2% | colour, line too	202602	257.97
+2026-02-01_2026-07-31	4	half at 2% | colour, line too	202603	463.45
+2026-02-01_2026-07-31	4	half at 2% | colour, line too	202604	1096.52
+2026-02-01_2026-07-31	4	half at 2% | colour, line too	202605	704.48
+2026-02-01_2026-07-31	4	half at 2% | colour, line too	202606	1015.02
+2026-02-01_2026-07-31	4	half at 2% | colour, line too	202607	560.10
+2026-02-01_2026-07-31	4	half at 2.5% | colour	202602	279.49
+2026-02-01_2026-07-31	4	half at 2.5% | colour	202603	505.08
+2026-02-01_2026-07-31	4	half at 2.5% | colour	202604	1162.74
+2026-02-01_2026-07-31	4	half at 2.5% | colour	202605	775.89
+2026-02-01_2026-07-31	4	half at 2.5% | colour	202606	1056.64
+2026-02-01_2026-07-31	4	half at 2.5% | colour	202607	624.62
+2026-02-01_2026-07-31	4	half at 2.5% | colour, line too	202602	273.66
+2026-02-01_2026-07-31	4	half at 2.5% | colour, line too	202603	485.96
+2026-02-01_2026-07-31	4	half at 2.5% | colour, line too	202604	1146.17
+2026-02-01_2026-07-31	4	half at 2.5% | colour, line too	202605	740.78
+2026-02-01_2026-07-31	4	half at 2.5% | colour, line too	202606	1050.61
+2026-02-01_2026-07-31	4	half at 2.5% | colour, line too	202607	573.83
+2026-02-01_2026-07-31	4	half at 1R | colour	202602	256.05
+2026-02-01_2026-07-31	4	half at 1R | colour	202603	478.04
+2026-02-01_2026-07-31	4	half at 1R | colour	202604	1096.71
+2026-02-01_2026-07-31	4	half at 1R | colour	202605	753.80
+2026-02-01_2026-07-31	4	half at 1R | colour	202606	1008.76
+2026-02-01_2026-07-31	4	half at 1R | colour	202607	599.69
+2026-02-01_2026-07-31	4	half at 1R | colour, line too	202602	239.06
+2026-02-01_2026-07-31	4	half at 1R | colour, line too	202603	432.58
+2026-02-01_2026-07-31	4	half at 1R | colour, line too	202604	1032.72
+2026-02-01_2026-07-31	4	half at 1R | colour, line too	202605	669.22
+2026-02-01_2026-07-31	4	half at 1R | colour, line too	202606	954.51
+2026-02-01_2026-07-31	4	half at 1R | colour, line too	202607	524.84
+2026-02-01_2026-07-31	4	half at 1.5R | colour	202602	282.01
+2026-02-01_2026-07-31	4	half at 1.5R | colour	202603	516.00
+2026-02-01_2026-07-31	4	half at 1.5R | colour	202604	1145.98
+2026-02-01_2026-07-31	4	half at 1.5R | colour	202605	782.92
+2026-02-01_2026-07-31	4	half at 1.5R | colour	202606	1084.65
+2026-02-01_2026-07-31	4	half at 1.5R | colour	202607	633.33
+2026-02-01_2026-07-31	4	half at 1.5R | colour, line too	202602	275.64
+2026-02-01_2026-07-31	4	half at 1.5R | colour, line too	202603	494.25
+2026-02-01_2026-07-31	4	half at 1.5R | colour, line too	202604	1125.35
+2026-02-01_2026-07-31	4	half at 1.5R | colour, line too	202605	753.41
+2026-02-01_2026-07-31	4	half at 1.5R | colour, line too	202606	1069.52
+2026-02-01_2026-07-31	4	half at 1.5R | colour, line too	202607	580.71
+2026-02-01_2026-07-31	4	half at 2R | colour	202602	308.36
+2026-02-01_2026-07-31	4	half at 2R | colour	202603	506.36
+2026-02-01_2026-07-31	4	half at 2R | colour	202604	1203.89
+2026-02-01_2026-07-31	4	half at 2R | colour	202605	799.99
+2026-02-01_2026-07-31	4	half at 2R | colour	202606	1104.17
+2026-02-01_2026-07-31	4	half at 2R | colour	202607	629.77
+2026-02-01_2026-07-31	4	half at 2R | colour, line too	202602	310.45
+2026-02-01_2026-07-31	4	half at 2R | colour, line too	202603	509.80
+2026-02-01_2026-07-31	4	half at 2R | colour, line too	202604	1197.21
+2026-02-01_2026-07-31	4	half at 2R | colour, line too	202605	772.06
+2026-02-01_2026-07-31	4	half at 2R | colour, line too	202606	1114.20
+2026-02-01_2026-07-31	4	half at 2R | colour, line too	202607	604.06
+2026-02-01_2026-07-31	4	half at stick/3 | colour	202602	278.95
+2026-02-01_2026-07-31	4	half at stick/3 | colour	202603	506.42
+2026-02-01_2026-07-31	4	half at stick/3 | colour	202604	1127.30
+2026-02-01_2026-07-31	4	half at stick/3 | colour	202605	781.17
+2026-02-01_2026-07-31	4	half at stick/3 | colour	202606	1061.34
+2026-02-01_2026-07-31	4	half at stick/3 | colour	202607	629.86
+2026-02-01_2026-07-31	4	half at stick/3 | colour, line too	202602	275.07
+2026-02-01_2026-07-31	4	half at stick/3 | colour, line too	202603	470.55
+2026-02-01_2026-07-31	4	half at stick/3 | colour, line too	202604	1087.74
+2026-02-01_2026-07-31	4	half at stick/3 | colour, line too	202605	737.04
+2026-02-01_2026-07-31	4	half at stick/3 | colour, line too	202606	1031.37
+2026-02-01_2026-07-31	4	half at stick/3 | colour, line too	202607	575.66
+2026-02-01_2026-07-31	4	half at stick/2 | colour	202602	295.37
+2026-02-01_2026-07-31	4	half at stick/2 | colour	202603	511.87
+2026-02-01_2026-07-31	4	half at stick/2 | colour	202604	1207.50
+2026-02-01_2026-07-31	4	half at stick/2 | colour	202605	805.83
+2026-02-01_2026-07-31	4	half at stick/2 | colour	202606	1099.82
+2026-02-01_2026-07-31	4	half at stick/2 | colour	202607	626.40
+2026-02-01_2026-07-31	4	half at stick/2 | colour, line too	202602	297.47
+2026-02-01_2026-07-31	4	half at stick/2 | colour, line too	202603	515.30
+2026-02-01_2026-07-31	4	half at stick/2 | colour, line too	202604	1200.61
+2026-02-01_2026-07-31	4	half at stick/2 | colour, line too	202605	775.59
+2026-02-01_2026-07-31	4	half at stick/2 | colour, line too	202606	1108.38
+2026-02-01_2026-07-31	4	half at stick/2 | colour, line too	202607	600.19
+2026-02-01_2026-07-31	4	two thirds at 1.5% | colour	202602	253.28
+2026-02-01_2026-07-31	4	two thirds at 1.5% | colour	202603	480.61
+2026-02-01_2026-07-31	4	two thirds at 1.5% | colour	202604	1038.64
+2026-02-01_2026-07-31	4	two thirds at 1.5% | colour	202605	709.96
+2026-02-01_2026-07-31	4	two thirds at 1.5% | colour	202606	988.41
+2026-02-01_2026-07-31	4	two thirds at 1.5% | colour	202607	597.95
+2026-02-01_2026-07-31	4	two thirds at 1.5% | colour, line too	202602	227.62
+2026-02-01_2026-07-31	4	two thirds at 1.5% | colour, line too	202603	419.41
+2026-02-01_2026-07-31	4	two thirds at 1.5% | colour, line too	202604	938.59
+2026-02-01_2026-07-31	4	two thirds at 1.5% | colour, line too	202605	590.66
+2026-02-01_2026-07-31	4	two thirds at 1.5% | colour, line too	202606	921.34
+2026-02-01_2026-07-31	4	two thirds at 1.5% | colour, line too	202607	494.74
+2026-02-01_2026-07-31	4	two thirds at 2% | colour	202602	262.95
+2026-02-01_2026-07-31	4	two thirds at 2% | colour	202603	528.34
+2026-02-01_2026-07-31	4	two thirds at 2% | colour	202604	1092.44
+2026-02-01_2026-07-31	4	two thirds at 2% | colour	202605	736.33
+2026-02-01_2026-07-31	4	two thirds at 2% | colour	202606	1032.23
+2026-02-01_2026-07-31	4	two thirds at 2% | colour	202607	640.76
+2026-02-01_2026-07-31	4	two thirds at 2% | colour, line too	202602	247.08
+2026-02-01_2026-07-31	4	two thirds at 2% | colour, line too	202603	473.11
+2026-02-01_2026-07-31	4	two thirds at 2% | colour, line too	202604	1040.65
+2026-02-01_2026-07-31	4	two thirds at 2% | colour, line too	202605	658.81
+2026-02-01_2026-07-31	4	two thirds at 2% | colour, line too	202606	992.29
+2026-02-01_2026-07-31	4	two thirds at 2% | colour, line too	202607	555.58
+2026-02-01_2026-07-31	4	two thirds at 2.5% | colour	202602	275.56
+2026-02-01_2026-07-31	4	two thirds at 2.5% | colour	202603	527.78
+2026-02-01_2026-07-31	4	two thirds at 2.5% | colour	202604	1135.33
+2026-02-01_2026-07-31	4	two thirds at 2.5% | colour	202605	752.30
+2026-02-01_2026-07-31	4	two thirds at 2.5% | colour	202606	1052.86
+2026-02-01_2026-07-31	4	two thirds at 2.5% | colour	202607	639.70
+2026-02-01_2026-07-31	4	two thirds at 2.5% | colour, line too	202602	267.78
+2026-02-01_2026-07-31	4	two thirds at 2.5% | colour, line too	202603	502.02
+2026-02-01_2026-07-31	4	two thirds at 2.5% | colour, line too	202604	1109.17
+2026-02-01_2026-07-31	4	two thirds at 2.5% | colour, line too	202605	705.07
+2026-02-01_2026-07-31	4	two thirds at 2.5% | colour, line too	202606	1040.17
+2026-02-01_2026-07-31	4	two thirds at 2.5% | colour, line too	202607	573.88
+2026-02-01_2026-07-31	4	two thirds at 1R | colour	202602	244.64
+2026-02-01_2026-07-31	4	two thirds at 1R | colour	202603	493.03
+2026-02-01_2026-07-31	4	two thirds at 1R | colour	202604	1041.46
+2026-02-01_2026-07-31	4	two thirds at 1R | colour	202605	729.31
+2026-02-01_2026-07-31	4	two thirds at 1R | colour	202606	988.39
+2026-02-01_2026-07-31	4	two thirds at 1R | colour	202607	606.41
+2026-02-01_2026-07-31	4	two thirds at 1R | colour, line too	202602	221.99
+2026-02-01_2026-07-31	4	two thirds at 1R | colour, line too	202603	432.41
+2026-02-01_2026-07-31	4	two thirds at 1R | colour, line too	202604	952.25
+2026-02-01_2026-07-31	4	two thirds at 1R | colour, line too	202605	616.51
+2026-02-01_2026-07-31	4	two thirds at 1R | colour, line too	202606	912.31
+2026-02-01_2026-07-31	4	two thirds at 1R | colour, line too	202607	508.50
+2026-02-01_2026-07-31	4	two thirds at 1.5R | colour	202602	279.25
+2026-02-01_2026-07-31	4	two thirds at 1.5R | colour	202603	543.63
+2026-02-01_2026-07-31	4	two thirds at 1.5R | colour	202604	1111.55
+2026-02-01_2026-07-31	4	two thirds at 1.5R | colour	202605	761.67
+2026-02-01_2026-07-31	4	two thirds at 1.5R | colour	202606	1090.53
+2026-02-01_2026-07-31	4	two thirds at 1.5R | colour	202607	651.32
+2026-02-01_2026-07-31	4	two thirds at 1.5R | colour, line too	202602	270.76
+2026-02-01_2026-07-31	4	two thirds at 1.5R | colour, line too	202603	514.53
+2026-02-01_2026-07-31	4	two thirds at 1.5R | colour, line too	202604	1078.24
+2026-02-01_2026-07-31	4	two thirds at 1.5R | colour, line too	202605	722.28
+2026-02-01_2026-07-31	4	two thirds at 1.5R | colour, line too	202606	1066.11
+2026-02-01_2026-07-31	4	two thirds at 1.5R | colour, line too	202607	583.05
+2026-02-01_2026-07-31	4	two thirds at 2R | colour	202602	314.38
+2026-02-01_2026-07-31	4	two thirds at 2R | colour	202603	530.79
+2026-02-01_2026-07-31	4	two thirds at 2R | colour	202604	1190.32
+2026-02-01_2026-07-31	4	two thirds at 2R | colour	202605	784.43
+2026-02-01_2026-07-31	4	two thirds at 2R | colour	202606	1114.86
+2026-02-01_2026-07-31	4	two thirds at 2R | colour	202607	646.29
+2026-02-01_2026-07-31	4	two thirds at 2R | colour, line too	202602	317.17
+2026-02-01_2026-07-31	4	two thirds at 2R | colour, line too	202603	535.37
+2026-02-01_2026-07-31	4	two thirds at 2R | colour, line too	202604	1175.32
+2026-02-01_2026-07-31	4	two thirds at 2R | colour, line too	202605	747.19
+2026-02-01_2026-07-31	4	two thirds at 2R | colour, line too	202606	1123.97
+2026-02-01_2026-07-31	4	two thirds at 2R | colour, line too	202607	613.90
+2026-02-01_2026-07-31	4	two thirds at stick/3 | colour	202602	275.17
+2026-02-01_2026-07-31	4	two thirds at stick/3 | colour	202603	530.87
+2026-02-01_2026-07-31	4	two thirds at stick/3 | colour	202604	1085.58
+2026-02-01_2026-07-31	4	two thirds at stick/3 | colour	202605	766.96
+2026-02-01_2026-07-31	4	two thirds at stick/3 | colour	202606	1059.11
+2026-02-01_2026-07-31	4	two thirds at stick/3 | colour	202607	646.66
+2026-02-01_2026-07-31	4	two thirds at stick/3 | colour, line too	202602	270.00
+2026-02-01_2026-07-31	4	two thirds at stick/3 | colour, line too	202603	483.04
+2026-02-01_2026-07-31	4	two thirds at stick/3 | colour, line too	202604	1028.76
+2026-02-01_2026-07-31	4	two thirds at stick/3 | colour, line too	202605	708.02
+2026-02-01_2026-07-31	4	two thirds at stick/3 | colour, line too	202606	1014.90
+2026-02-01_2026-07-31	4	two thirds at stick/3 | colour, line too	202607	575.63
+2026-02-01_2026-07-31	4	two thirds at stick/2 | colour	202602	297.07
+2026-02-01_2026-07-31	4	two thirds at stick/2 | colour	202603	538.13
+2026-02-01_2026-07-31	4	two thirds at stick/2 | colour	202604	1195.12
+2026-02-01_2026-07-31	4	two thirds at stick/2 | colour	202605	792.22
+2026-02-01_2026-07-31	4	two thirds at stick/2 | colour	202606	1109.05
+2026-02-01_2026-07-31	4	two thirds at stick/2 | colour	202607	641.79
+2026-02-01_2026-07-31	4	two thirds at stick/2 | colour, line too	202602	299.86
+2026-02-01_2026-07-31	4	two thirds at stick/2 | colour, line too	202603	542.71
+2026-02-01_2026-07-31	4	two thirds at stick/2 | colour, line too	202604	1179.85
+2026-02-01_2026-07-31	4	two thirds at stick/2 | colour, line too	202605	751.89
+2026-02-01_2026-07-31	4	two thirds at stick/2 | colour, line too	202606	1116.21
+2026-02-01_2026-07-31	4	two thirds at stick/2 | colour, line too	202607	608.73
+2026-02-01_2026-07-31	4	none | limit at stick/2	202602	300.47
+2026-02-01_2026-07-31	4	none | limit at stick/2	202603	590.64
+2026-02-01_2026-07-31	4	none | limit at stick/2	202604	1189.92
+2026-02-01_2026-07-31	4	none | limit at stick/2	202605	774.86
+2026-02-01_2026-07-31	4	none | limit at stick/2	202606	1127.50
+2026-02-01_2026-07-31	4	none | limit at stick/2	202607	671.91
+2026-02-01_2026-07-31	4	none | limit at stick/2, line too	202602	304.66
+2026-02-01_2026-07-31	4	none | limit at stick/2, line too	202603	597.51
+2026-02-01_2026-07-31	4	none | limit at stick/2, line too	202604	1170.06
+2026-02-01_2026-07-31	4	none | limit at stick/2, line too	202605	714.37
+2026-02-01_2026-07-31	4	none | limit at stick/2, line too	202606	1131.88
+2026-02-01_2026-07-31	4	none | limit at stick/2, line too	202607	625.14
+2026-02-01_2026-07-31	4	third at 1.5% | limit at stick/2	202602	278.67
+2026-02-01_2026-07-31	4	third at 1.5% | limit at stick/2	202603	561.89
+2026-02-01_2026-07-31	4	third at 1.5% | limit at stick/2	202604	1112.73
+2026-02-01_2026-07-31	4	third at 1.5% | limit at stick/2	202605	734.16
+2026-02-01_2026-07-31	4	third at 1.5% | limit at stick/2	202606	1072.32
+2026-02-01_2026-07-31	4	third at 1.5% | limit at stick/2	202607	650.35
+2026-02-01_2026-07-31	4	third at 1.5% | limit at stick/2, line too	202602	268.63
+2026-02-01_2026-07-31	4	third at 1.5% | limit at stick/2, line too	202603	535.87
+2026-02-01_2026-07-31	4	third at 1.5% | limit at stick/2, line too	202604	1047.38
+2026-02-01_2026-07-31	4	third at 1.5% | limit at stick/2, line too	202605	634.27
+2026-02-01_2026-07-31	4	third at 1.5% | limit at stick/2, line too	202606	1038.82
+2026-02-01_2026-07-31	4	third at 1.5% | limit at stick/2, line too	202607	569.57
+2026-02-01_2026-07-31	4	third at 2% | limit at stick/2	202602	283.41
+2026-02-01_2026-07-31	4	third at 2% | limit at stick/2	202603	585.76
+2026-02-01_2026-07-31	4	third at 2% | limit at stick/2	202604	1139.97
+2026-02-01_2026-07-31	4	third at 2% | limit at stick/2	202605	747.81
+2026-02-01_2026-07-31	4	third at 2% | limit at stick/2	202606	1093.37
+2026-02-01_2026-07-31	4	third at 2% | limit at stick/2	202607	671.65
+2026-02-01_2026-07-31	4	third at 2% | limit at stick/2, line too	202602	278.41
+2026-02-01_2026-07-31	4	third at 2% | limit at stick/2, line too	202603	563.41
+2026-02-01_2026-07-31	4	third at 2% | limit at stick/2, line too	202604	1099.10
+2026-02-01_2026-07-31	4	third at 2% | limit at stick/2, line too	202605	668.77
+2026-02-01_2026-07-31	4	third at 2% | limit at stick/2, line too	202606	1075.32
+2026-02-01_2026-07-31	4	third at 2% | limit at stick/2, line too	202607	598.84
+2026-02-01_2026-07-31	4	third at 2.5% | limit at stick/2	202602	290.22
+2026-02-01_2026-07-31	4	third at 2.5% | limit at stick/2	202603	587.43
+2026-02-01_2026-07-31	4	third at 2.5% | limit at stick/2	202604	1160.23
+2026-02-01_2026-07-31	4	third at 2.5% | limit at stick/2	202605	754.90
+2026-02-01_2026-07-31	4	third at 2.5% | limit at stick/2	202606	1103.29
+2026-02-01_2026-07-31	4	third at 2.5% | limit at stick/2	202607	670.44
+2026-02-01_2026-07-31	4	third at 2.5% | limit at stick/2, line too	202602	289.13
+2026-02-01_2026-07-31	4	third at 2.5% | limit at stick/2, line too	202603	579.27
+2026-02-01_2026-07-31	4	third at 2.5% | limit at stick/2, line too	202604	1132.14
+2026-02-01_2026-07-31	4	third at 2.5% | limit at stick/2, line too	202605	691.57
+2026-02-01_2026-07-31	4	third at 2.5% | limit at stick/2, line too	202606	1097.94
+2026-02-01_2026-07-31	4	third at 2.5% | limit at stick/2, line too	202607	607.32
+2026-02-01_2026-07-31	4	third at 1R | limit at stick/2	202602	274.26
+2026-02-01_2026-07-31	4	third at 1R | limit at stick/2	202603	568.10
+2026-02-01_2026-07-31	4	third at 1R | limit at stick/2	202604	1115.55
+2026-02-01_2026-07-31	4	third at 1R | limit at stick/2	202605	743.40
+2026-02-01_2026-07-31	4	third at 1R | limit at stick/2	202606	1071.81
+2026-02-01_2026-07-31	4	third at 1R | limit at stick/2	202607	654.56
+2026-02-01_2026-07-31	4	third at 1R | limit at stick/2, line too	202602	265.72
+2026-02-01_2026-07-31	4	third at 1R | limit at stick/2, line too	202603	542.37
+2026-02-01_2026-07-31	4	third at 1R | limit at stick/2, line too	202604	1055.76
+2026-02-01_2026-07-31	4	third at 1R | limit at stick/2, line too	202605	646.71
+2026-02-01_2026-07-31	4	third at 1R | limit at stick/2, line too	202606	1033.80
+2026-02-01_2026-07-31	4	third at 1R | limit at stick/2, line too	202607	575.40
+2026-02-01_2026-07-31	4	third at 1.5R | limit at stick/2	202602	291.56
+2026-02-01_2026-07-31	4	third at 1.5R | limit at stick/2	202603	593.40
+2026-02-01_2026-07-31	4	third at 1.5R | limit at stick/2	202604	1148.23
+2026-02-01_2026-07-31	4	third at 1.5R | limit at stick/2	202605	759.58
+2026-02-01_2026-07-31	4	third at 1.5R | limit at stick/2	202606	1122.02
+2026-02-01_2026-07-31	4	third at 1.5R | limit at stick/2	202607	676.93
+2026-02-01_2026-07-31	4	third at 1.5R | limit at stick/2, line too	202602	290.11
+2026-02-01_2026-07-31	4	third at 1.5R | limit at stick/2, line too	202603	583.49
+2026-02-01_2026-07-31	4	third at 1.5R | limit at stick/2, line too	202604	1117.65
+2026-02-01_2026-07-31	4	third at 1.5R | limit at stick/2, line too	202605	699.62
+2026-02-01_2026-07-31	4	third at 1.5R | limit at stick/2, line too	202606	1110.61
+2026-02-01_2026-07-31	4	third at 1.5R | limit at stick/2, line too	202607	612.58
+2026-02-01_2026-07-31	4	third at 2R | limit at stick/2	202602	309.13
+2026-02-01_2026-07-31	4	third at 2R | limit at stick/2	202603	586.97
+2026-02-01_2026-07-31	4	third at 2R | limit at stick/2	202604	1187.52
+2026-02-01_2026-07-31	4	third at 2R | limit at stick/2	202605	770.96
+2026-02-01_2026-07-31	4	third at 2R | limit at stick/2	202606	1130.41
+2026-02-01_2026-07-31	4	third at 2R | limit at stick/2	202607	674.16
+2026-02-01_2026-07-31	4	third at 2R | limit at stick/2, line too	202602	313.31
+2026-02-01_2026-07-31	4	third at 2R | limit at stick/2, line too	202603	593.84
+2026-02-01_2026-07-31	4	third at 2R | limit at stick/2, line too	202604	1167.79
+2026-02-01_2026-07-31	4	third at 2R | limit at stick/2, line too	202605	712.01
+2026-02-01_2026-07-31	4	third at 2R | limit at stick/2, line too	202606	1135.76
+2026-02-01_2026-07-31	4	third at 2R | limit at stick/2, line too	202607	627.72
+2026-02-01_2026-07-31	4	third at stick/3 | limit at stick/2	202602	289.52
+2026-02-01_2026-07-31	4	third at stick/3 | limit at stick/2	202603	587.02
+2026-02-01_2026-07-31	4	third at stick/3 | limit at stick/2	202604	1136.03
+2026-02-01_2026-07-31	4	third at stick/3 | limit at stick/2	202605	762.23
+2026-02-01_2026-07-31	4	third at stick/3 | limit at stick/2	202606	1106.82
+2026-02-01_2026-07-31	4	third at stick/3 | limit at stick/2	202607	674.64
+2026-02-01_2026-07-31	4	third at stick/3 | limit at stick/2, line too	202602	289.72
+2026-02-01_2026-07-31	4	third at stick/3 | limit at stick/2, line too	202603	567.69
+2026-02-01_2026-07-31	4	third at stick/3 | limit at stick/2, line too	202604	1092.62
+2026-02-01_2026-07-31	4	third at stick/3 | limit at stick/2, line too	202605	692.57
+2026-02-01_2026-07-31	4	third at stick/3 | limit at stick/2, line too	202606	1085.51
+2026-02-01_2026-07-31	4	third at stick/3 | limit at stick/2, line too	202607	609.25
+2026-02-01_2026-07-31	4	third at stick/2 | limit at stick/2	202602	300.47
+2026-02-01_2026-07-31	4	third at stick/2 | limit at stick/2	202603	590.64
+2026-02-01_2026-07-31	4	third at stick/2 | limit at stick/2	202604	1189.92
+2026-02-01_2026-07-31	4	third at stick/2 | limit at stick/2	202605	774.86
+2026-02-01_2026-07-31	4	third at stick/2 | limit at stick/2	202606	1127.50
+2026-02-01_2026-07-31	4	third at stick/2 | limit at stick/2	202607	671.91
+2026-02-01_2026-07-31	4	third at stick/2 | limit at stick/2, line too	202602	304.66
+2026-02-01_2026-07-31	4	third at stick/2 | limit at stick/2, line too	202603	597.51
+2026-02-01_2026-07-31	4	third at stick/2 | limit at stick/2, line too	202604	1170.06
+2026-02-01_2026-07-31	4	third at stick/2 | limit at stick/2, line too	202605	714.37
+2026-02-01_2026-07-31	4	third at stick/2 | limit at stick/2, line too	202606	1131.88
+2026-02-01_2026-07-31	4	third at stick/2 | limit at stick/2, line too	202607	625.14
+2026-02-01_2026-07-31	4	half at 1.5% | limit at stick/2	202602	267.67
+2026-02-01_2026-07-31	4	half at 1.5% | limit at stick/2	202603	547.52
+2026-02-01_2026-07-31	4	half at 1.5% | limit at stick/2	202604	1074.14
+2026-02-01_2026-07-31	4	half at 1.5% | limit at stick/2	202605	713.38
+2026-02-01_2026-07-31	4	half at 1.5% | limit at stick/2	202606	1042.89
+2026-02-01_2026-07-31	4	half at 1.5% | limit at stick/2	202607	639.54
+2026-02-01_2026-07-31	4	half at 1.5% | limit at stick/2, line too	202602	250.52
+2026-02-01_2026-07-31	4	half at 1.5% | limit at stick/2, line too	202603	505.05
+2026-02-01_2026-07-31	4	half at 1.5% | limit at stick/2, line too	202604	988.91
+2026-02-01_2026-07-31	4	half at 1.5% | limit at stick/2, line too	202605	593.70
+2026-02-01_2026-07-31	4	half at 1.5% | limit at stick/2, line too	202606	991.21
+2026-02-01_2026-07-31	4	half at 1.5% | limit at stick/2, line too	202607	541.66
+2026-02-01_2026-07-31	4	half at 2% | limit at stick/2	202602	274.88
+2026-02-01_2026-07-31	4	half at 2% | limit at stick/2	202603	583.31
+2026-02-01_2026-07-31	4	half at 2% | limit at stick/2	202604	1113.75
+2026-02-01_2026-07-31	4	half at 2% | limit at stick/2	202605	733.39
+2026-02-01_2026-07-31	4	half at 2% | limit at stick/2	202606	1075.22
+2026-02-01_2026-07-31	4	half at 2% | limit at stick/2	202607	671.60
+2026-02-01_2026-07-31	4	half at 2% | limit at stick/2, line too	202602	265.16
+2026-02-01_2026-07-31	4	half at 2% | limit at stick/2, line too	202603	545.67
+2026-02-01_2026-07-31	4	half at 2% | limit at stick/2, line too	202604	1065.14
+2026-02-01_2026-07-31	4	half at 2% | limit at stick/2, line too	202605	645.06
+2026-02-01_2026-07-31	4	half at 2% | limit at stick/2, line too	202606	1044.85
+2026-02-01_2026-07-31	4	half at 2% | limit at stick/2, line too	202607	585.78
+2026-02-01_2026-07-31	4	half at 2.5% | limit at stick/2	202602	284.59
+2026-02-01_2026-07-31	4	half at 2.5% | limit at stick/2	202603	583.87
+2026-02-01_2026-07-31	4	half at 2.5% | limit at stick/2	202604	1145.27
+2026-02-01_2026-07-31	4	half at 2.5% | limit at stick/2	202605	744.92
+2026-02-01_2026-07-31	4	half at 2.5% | limit at stick/2	202606	1090.65
+2026-02-01_2026-07-31	4	half at 2.5% | limit at stick/2	202607	670.13
+2026-02-01_2026-07-31	4	half at 2.5% | limit at stick/2, line too	202602	280.85
+2026-02-01_2026-07-31	4	half at 2.5% | limit at stick/2, line too	202603	568.19
+2026-02-01_2026-07-31	4	half at 2.5% | limit at stick/2, line too	202604	1115.73
+2026-02-01_2026-07-31	4	half at 2.5% | limit at stick/2, line too	202605	679.56
+2026-02-01_2026-07-31	4	half at 2.5% | limit at stick/2, line too	202606	1080.44
+2026-02-01_2026-07-31	4	half at 2.5% | limit at stick/2, line too	202607	598.83
+2026-02-01_2026-07-31	4	half at 1R | limit at stick/2	202602	261.15
+2026-02-01_2026-07-31	4	half at 1R | limit at stick/2	202603	556.83
+2026-02-01_2026-07-31	4	half at 1R | limit at stick/2	202604	1076.91
+2026-02-01_2026-07-31	4	half at 1R | limit at stick/2	202605	727.67
+2026-02-01_2026-07-31	4	half at 1R | limit at stick/2	202606	1042.78
+2026-02-01_2026-07-31	4	half at 1R | limit at stick/2	202607	645.88
+2026-02-01_2026-07-31	4	half at 1R | limit at stick/2, line too	202602	246.25
+2026-02-01_2026-07-31	4	half at 1R | limit at stick/2, line too	202603	514.80
+2026-02-01_2026-07-31	4	half at 1R | limit at stick/2, line too	202604	999.94
+2026-02-01_2026-07-31	4	half at 1R | limit at stick/2, line too	202605	612.85
+2026-02-01_2026-07-31	4	half at 1R | limit at stick/2, line too	202606	984.34
+2026-02-01_2026-07-31	4	half at 1R | limit at stick/2, line too	202607	550.51
+2026-02-01_2026-07-31	4	half at 1.5R | limit at stick/2	202602	287.11
+2026-02-01_2026-07-31	4	half at 1.5R | limit at stick/2	202603	594.78
+2026-02-01_2026-07-31	4	half at 1.5R | limit at stick/2	202604	1127.38
+2026-02-01_2026-07-31	4	half at 1.5R | limit at stick/2	202605	751.94
+2026-02-01_2026-07-31	4	half at 1.5R | limit at stick/2	202606	1118.67
+2026-02-01_2026-07-31	4	half at 1.5R | limit at stick/2	202607	679.52
+2026-02-01_2026-07-31	4	half at 1.5R | limit at stick/2, line too	202602	282.83
+2026-02-01_2026-07-31	4	half at 1.5R | limit at stick/2, line too	202603	576.48
+2026-02-01_2026-07-31	4	half at 1.5R | limit at stick/2, line too	202604	1093.78
+2026-02-01_2026-07-31	4	half at 1.5R | limit at stick/2, line too	202605	692.19
+2026-02-01_2026-07-31	4	half at 1.5R | limit at stick/2, line too	202606	1099.36
+2026-02-01_2026-07-31	4	half at 1.5R | limit at stick/2, line too	202607	606.38
+2026-02-01_2026-07-31	4	half at 2R | limit at stick/2	202602	313.46
+2026-02-01_2026-07-31	4	half at 2R | limit at stick/2	202603	585.14
+2026-02-01_2026-07-31	4	half at 2R | limit at stick/2	202604	1186.32
+2026-02-01_2026-07-31	4	half at 2R | limit at stick/2	202605	769.02
+2026-02-01_2026-07-31	4	half at 2R | limit at stick/2	202606	1131.86
+2026-02-01_2026-07-31	4	half at 2R | limit at stick/2	202607	675.28
+2026-02-01_2026-07-31	4	half at 2R | limit at stick/2, line too	202602	317.64
+2026-02-01_2026-07-31	4	half at 2R | limit at stick/2, line too	202603	592.01
+2026-02-01_2026-07-31	4	half at 2R | limit at stick/2, line too	202604	1166.66
+2026-02-01_2026-07-31	4	half at 2R | limit at stick/2, line too	202605	710.84
+2026-02-01_2026-07-31	4	half at 2R | limit at stick/2, line too	202606	1137.70
+2026-02-01_2026-07-31	4	half at 2R | limit at stick/2, line too	202607	629.02
+2026-02-01_2026-07-31	4	half at stick/3 | limit at stick/2	202602	284.05
+2026-02-01_2026-07-31	4	half at stick/3 | limit at stick/2	202603	585.21
+2026-02-01_2026-07-31	4	half at stick/3 | limit at stick/2	202604	1108.30
+2026-02-01_2026-07-31	4	half at stick/3 | limit at stick/2	202605	755.91
+2026-02-01_2026-07-31	4	half at stick/3 | limit at stick/2	202606	1095.36
+2026-02-01_2026-07-31	4	half at stick/3 | limit at stick/2	202607	676.05
+2026-02-01_2026-07-31	4	half at stick/3 | limit at stick/2, line too	202602	282.26
+2026-02-01_2026-07-31	4	half at stick/3 | limit at stick/2, line too	202603	552.77
+2026-02-01_2026-07-31	4	half at stick/3 | limit at stick/2, line too	202604	1055.77
+2026-02-01_2026-07-31	4	half at stick/3 | limit at stick/2, line too	202605	681.54
+2026-02-01_2026-07-31	4	half at stick/3 | limit at stick/2, line too	202606	1061.20
+2026-02-01_2026-07-31	4	half at stick/3 | limit at stick/2, line too	202607	601.34
+2026-02-01_2026-07-31	4	half at stick/2 | limit at stick/2	202602	300.47
+2026-02-01_2026-07-31	4	half at stick/2 | limit at stick/2	202603	590.64
+2026-02-01_2026-07-31	4	half at stick/2 | limit at stick/2	202604	1189.92
+2026-02-01_2026-07-31	4	half at stick/2 | limit at stick/2	202605	774.86
+2026-02-01_2026-07-31	4	half at stick/2 | limit at stick/2	202606	1127.50
+2026-02-01_2026-07-31	4	half at stick/2 | limit at stick/2	202607	671.91
+2026-02-01_2026-07-31	4	half at stick/2 | limit at stick/2, line too	202602	304.66
+2026-02-01_2026-07-31	4	half at stick/2 | limit at stick/2, line too	202603	597.51
+2026-02-01_2026-07-31	4	half at stick/2 | limit at stick/2, line too	202604	1170.06
+2026-02-01_2026-07-31	4	half at stick/2 | limit at stick/2, line too	202605	714.37
+2026-02-01_2026-07-31	4	half at stick/2 | limit at stick/2, line too	202606	1131.88
+2026-02-01_2026-07-31	4	half at stick/2 | limit at stick/2, line too	202607	625.14
+2026-02-01_2026-07-31	4	two thirds at 1.5% | limit at stick/2	202602	256.68
+2026-02-01_2026-07-31	4	two thirds at 1.5% | limit at stick/2	202603	533.14
+2026-02-01_2026-07-31	4	two thirds at 1.5% | limit at stick/2	202604	1033.62
+2026-02-01_2026-07-31	4	two thirds at 1.5% | limit at stick/2	202605	692.60
+2026-02-01_2026-07-31	4	two thirds at 1.5% | limit at stick/2	202606	1011.88
+2026-02-01_2026-07-31	4	two thirds at 1.5% | limit at stick/2	202607	628.74
+2026-02-01_2026-07-31	4	two thirds at 1.5% | limit at stick/2, line too	202602	232.41
+2026-02-01_2026-07-31	4	two thirds at 1.5% | limit at stick/2, line too	202603	474.23
+2026-02-01_2026-07-31	4	two thirds at 1.5% | limit at stick/2, line too	202604	928.98
+2026-02-01_2026-07-31	4	two thirds at 1.5% | limit at stick/2, line too	202605	553.14
+2026-02-01_2026-07-31	4	two thirds at 1.5% | limit at stick/2, line too	202606	942.02
+2026-02-01_2026-07-31	4	two thirds at 1.5% | limit at stick/2, line too	202607	511.87
+2026-02-01_2026-07-31	4	two thirds at 2% | limit at stick/2	202602	266.35
+2026-02-01_2026-07-31	4	two thirds at 2% | limit at stick/2	202603	580.87
+2026-02-01_2026-07-31	4	two thirds at 2% | limit at stick/2	202604	1087.43
+2026-02-01_2026-07-31	4	two thirds at 2% | limit at stick/2	202605	718.96
+2026-02-01_2026-07-31	4	two thirds at 2% | limit at stick/2	202606	1055.69
+2026-02-01_2026-07-31	4	two thirds at 2% | limit at stick/2	202607	671.55
+2026-02-01_2026-07-31	4	two thirds at 2% | limit at stick/2, line too	202602	251.87
+2026-02-01_2026-07-31	4	two thirds at 2% | limit at stick/2, line too	202603	527.93
+2026-02-01_2026-07-31	4	two thirds at 2% | limit at stick/2, line too	202604	1031.04
+2026-02-01_2026-07-31	4	two thirds at 2% | limit at stick/2, line too	202605	621.29
+2026-02-01_2026-07-31	4	two thirds at 2% | limit at stick/2, line too	202606	1012.96
+2026-02-01_2026-07-31	4	two thirds at 2% | limit at stick/2, line too	202607	572.71
+2026-02-01_2026-07-31	4	two thirds at 2.5% | limit at stick/2	202602	278.96
+2026-02-01_2026-07-31	4	two thirds at 2.5% | limit at stick/2	202603	580.31
+2026-02-01_2026-07-31	4	two thirds at 2.5% | limit at stick/2	202604	1130.31
+2026-02-01_2026-07-31	4	two thirds at 2.5% | limit at stick/2	202605	734.94
+2026-02-01_2026-07-31	4	two thirds at 2.5% | limit at stick/2	202606	1076.32
+2026-02-01_2026-07-31	4	two thirds at 2.5% | limit at stick/2	202607	669.82
+2026-02-01_2026-07-31	4	two thirds at 2.5% | limit at stick/2, line too	202602	272.57
+2026-02-01_2026-07-31	4	two thirds at 2.5% | limit at stick/2, line too	202603	556.84
+2026-02-01_2026-07-31	4	two thirds at 2.5% | limit at stick/2, line too	202604	1099.56
+2026-02-01_2026-07-31	4	two thirds at 2.5% | limit at stick/2, line too	202605	667.55
+2026-02-01_2026-07-31	4	two thirds at 2.5% | limit at stick/2, line too	202606	1060.84
+2026-02-01_2026-07-31	4	two thirds at 2.5% | limit at stick/2, line too	202607	590.34
+2026-02-01_2026-07-31	4	two thirds at 1R | limit at stick/2	202602	248.04
+2026-02-01_2026-07-31	4	two thirds at 1R | limit at stick/2	202603	545.56
+2026-02-01_2026-07-31	4	two thirds at 1R | limit at stick/2	202604	1036.45
+2026-02-01_2026-07-31	4	two thirds at 1R | limit at stick/2	202605	711.94
+2026-02-01_2026-07-31	4	two thirds at 1R | limit at stick/2	202606	1011.86
+2026-02-01_2026-07-31	4	two thirds at 1R | limit at stick/2	202607	637.20
+2026-02-01_2026-07-31	4	two thirds at 1R | limit at stick/2, line too	202602	226.79
+2026-02-01_2026-07-31	4	two thirds at 1R | limit at stick/2, line too	202603	487.23
+2026-02-01_2026-07-31	4	two thirds at 1R | limit at stick/2, line too	202604	942.64
+2026-02-01_2026-07-31	4	two thirds at 1R | limit at stick/2, line too	202605	578.98
+2026-02-01_2026-07-31	4	two thirds at 1R | limit at stick/2, line too	202606	932.98
+2026-02-01_2026-07-31	4	two thirds at 1R | limit at stick/2, line too	202607	525.63
+2026-02-01_2026-07-31	4	two thirds at 1.5R | limit at stick/2	202602	282.65
+2026-02-01_2026-07-31	4	two thirds at 1.5R | limit at stick/2	202603	596.16
+2026-02-01_2026-07-31	4	two thirds at 1.5R | limit at stick/2	202604	1106.54
+2026-02-01_2026-07-31	4	two thirds at 1.5R | limit at stick/2	202605	744.30
+2026-02-01_2026-07-31	4	two thirds at 1.5R | limit at stick/2	202606	1113.99
+2026-02-01_2026-07-31	4	two thirds at 1.5R | limit at stick/2	202607	682.11
+2026-02-01_2026-07-31	4	two thirds at 1.5R | limit at stick/2, line too	202602	275.55
+2026-02-01_2026-07-31	4	two thirds at 1.5R | limit at stick/2, line too	202603	569.35
+2026-02-01_2026-07-31	4	two thirds at 1.5R | limit at stick/2, line too	202604	1068.63
+2026-02-01_2026-07-31	4	two thirds at 1.5R | limit at stick/2, line too	202605	684.75
+2026-02-01_2026-07-31	4	two thirds at 1.5R | limit at stick/2, line too	202606	1086.78
+2026-02-01_2026-07-31	4	two thirds at 1.5R | limit at stick/2, line too	202607	600.19
+2026-02-01_2026-07-31	4	two thirds at 2R | limit at stick/2	202602	317.78
+2026-02-01_2026-07-31	4	two thirds at 2R | limit at stick/2	202603	583.30
+2026-02-01_2026-07-31	4	two thirds at 2R | limit at stick/2	202604	1185.11
+2026-02-01_2026-07-31	4	two thirds at 2R | limit at stick/2	202605	767.07
+2026-02-01_2026-07-31	4	two thirds at 2R | limit at stick/2	202606	1133.31
+2026-02-01_2026-07-31	4	two thirds at 2R | limit at stick/2	202607	676.40
+2026-02-01_2026-07-31	4	two thirds at 2R | limit at stick/2, line too	202602	321.97
+2026-02-01_2026-07-31	4	two thirds at 2R | limit at stick/2, line too	202603	590.17
+2026-02-01_2026-07-31	4	two thirds at 2R | limit at stick/2, line too	202604	1165.53
+2026-02-01_2026-07-31	4	two thirds at 2R | limit at stick/2, line too	202605	709.66
+2026-02-01_2026-07-31	4	two thirds at 2R | limit at stick/2, line too	202606	1139.64
+2026-02-01_2026-07-31	4	two thirds at 2R | limit at stick/2, line too	202607	630.31
+2026-02-01_2026-07-31	4	two thirds at stick/3 | limit at stick/2	202602	278.57
+2026-02-01_2026-07-31	4	two thirds at stick/3 | limit at stick/2	202603	583.40
+2026-02-01_2026-07-31	4	two thirds at stick/3 | limit at stick/2	202604	1080.56
+2026-02-01_2026-07-31	4	two thirds at stick/3 | limit at stick/2	202605	749.60
+2026-02-01_2026-07-31	4	two thirds at stick/3 | limit at stick/2	202606	1082.57
+2026-02-01_2026-07-31	4	two thirds at stick/3 | limit at stick/2	202607	677.45
+2026-02-01_2026-07-31	4	two thirds at stick/3 | limit at stick/2, line too	202602	274.79
+2026-02-01_2026-07-31	4	two thirds at stick/3 | limit at stick/2, line too	202603	537.86
+2026-02-01_2026-07-31	4	two thirds at stick/3 | limit at stick/2, line too	202604	1019.15
+2026-02-01_2026-07-31	4	two thirds at stick/3 | limit at stick/2, line too	202605	670.50
+2026-02-01_2026-07-31	4	two thirds at stick/3 | limit at stick/2, line too	202606	1035.57
+2026-02-01_2026-07-31	4	two thirds at stick/3 | limit at stick/2, line too	202607	592.77
+2026-02-01_2026-07-31	4	two thirds at stick/2 | limit at stick/2	202602	300.47
+2026-02-01_2026-07-31	4	two thirds at stick/2 | limit at stick/2	202603	590.64
+2026-02-01_2026-07-31	4	two thirds at stick/2 | limit at stick/2	202604	1189.92
+2026-02-01_2026-07-31	4	two thirds at stick/2 | limit at stick/2	202605	774.86
+2026-02-01_2026-07-31	4	two thirds at stick/2 | limit at stick/2	202606	1127.50
+2026-02-01_2026-07-31	4	two thirds at stick/2 | limit at stick/2	202607	671.91
+2026-02-01_2026-07-31	4	two thirds at stick/2 | limit at stick/2, line too	202602	304.66
+2026-02-01_2026-07-31	4	two thirds at stick/2 | limit at stick/2, line too	202603	597.51
+2026-02-01_2026-07-31	4	two thirds at stick/2 | limit at stick/2, line too	202604	1170.06
+2026-02-01_2026-07-31	4	two thirds at stick/2 | limit at stick/2, line too	202605	714.37
+2026-02-01_2026-07-31	4	two thirds at stick/2 | limit at stick/2, line too	202606	1131.88
+2026-02-01_2026-07-31	4	two thirds at stick/2 | limit at stick/2, line too	202607	625.14
+2026-02-01_2026-07-31	4	none | post-only at best	202602	313.04
+2026-02-01_2026-07-31	4	none | post-only at best	202603	486.70
+2026-02-01_2026-07-31	4	none | post-only at best	202604	1195.21
+2026-02-01_2026-07-31	4	none | post-only at best	202605	824.42
+2026-02-01_2026-07-31	4	none | post-only at best	202606	1164.20
+2026-02-01_2026-07-31	4	none | post-only at best	202607	625.19
+2026-02-01_2026-07-31	4	none | post-only at best, line too	202602	308.48
+2026-02-01_2026-07-31	4	none | post-only at best, line too	202603	477.63
+2026-02-01_2026-07-31	4	none | post-only at best, line too	202604	1205.82
+2026-02-01_2026-07-31	4	none | post-only at best, line too	202605	815.61
+2026-02-01_2026-07-31	4	none | post-only at best, line too	202606	1171.92
+2026-02-01_2026-07-31	4	none | post-only at best, line too	202607	624.03
+2026-02-01_2026-07-31	4	third at 1.5% | post-only at best	202602	287.04
+2026-02-01_2026-07-31	4	third at 1.5% | post-only at best	202603	493.66
+2026-02-01_2026-07-31	4	third at 1.5% | post-only at best	202604	1118.92
+2026-02-01_2026-07-31	4	third at 1.5% | post-only at best	202605	774.73
+2026-02-01_2026-07-31	4	third at 1.5% | post-only at best	202606	1090.55
+2026-02-01_2026-07-31	4	third at 1.5% | post-only at best	202607	619.38
+2026-02-01_2026-07-31	4	third at 1.5% | post-only at best, line too	202602	271.26
+2026-02-01_2026-07-31	4	third at 1.5% | post-only at best, line too	202603	457.01
+2026-02-01_2026-07-31	4	third at 1.5% | post-only at best, line too	202604	1076.60
+2026-02-01_2026-07-31	4	third at 1.5% | post-only at best, line too	202605	710.83
+2026-02-01_2026-07-31	4	third at 1.5% | post-only at best, line too	202606	1061.90
+2026-02-01_2026-07-31	4	third at 1.5% | post-only at best, line too	202607	565.26
+2026-02-01_2026-07-31	4	third at 2% | post-only at best	202602	291.79
+2026-02-01_2026-07-31	4	third at 2% | post-only at best	202603	517.52
+2026-02-01_2026-07-31	4	third at 2% | post-only at best	202604	1145.84
+2026-02-01_2026-07-31	4	third at 2% | post-only at best	202605	788.38
+2026-02-01_2026-07-31	4	third at 2% | post-only at best	202606	1111.60
+2026-02-01_2026-07-31	4	third at 2% | post-only at best	202607	640.68
+2026-02-01_2026-07-31	4	third at 2% | post-only at best, line too	202602	281.01
+2026-02-01_2026-07-31	4	third at 2% | post-only at best, line too	202603	484.56
+2026-02-01_2026-07-31	4	third at 2% | post-only at best, line too	202604	1128.00
+2026-02-01_2026-07-31	4	third at 2% | post-only at best, line too	202605	745.33
+2026-02-01_2026-07-31	4	third at 2% | post-only at best, line too	202606	1097.54
+2026-02-01_2026-07-31	4	third at 2% | post-only at best, line too	202607	594.54
+2026-02-01_2026-07-31	4	third at 2.5% | post-only at best	202602	298.60
+2026-02-01_2026-07-31	4	third at 2.5% | post-only at best	202603	519.20
+2026-02-01_2026-07-31	4	third at 2.5% | post-only at best	202604	1165.78
+2026-02-01_2026-07-31	4	third at 2.5% | post-only at best	202605	795.47
+2026-02-01_2026-07-31	4	third at 2.5% | post-only at best	202606	1121.52
+2026-02-01_2026-07-31	4	third at 2.5% | post-only at best	202607	640.15
+2026-02-01_2026-07-31	4	third at 2.5% | post-only at best, line too	202602	291.76
+2026-02-01_2026-07-31	4	third at 2.5% | post-only at best, line too	202603	500.41
+2026-02-01_2026-07-31	4	third at 2.5% | post-only at best, line too	202604	1160.72
+2026-02-01_2026-07-31	4	third at 2.5% | post-only at best, line too	202605	768.13
+2026-02-01_2026-07-31	4	third at 2.5% | post-only at best, line too	202606	1119.32
+2026-02-01_2026-07-31	4	third at 2.5% | post-only at best, line too	202607	603.69
+2026-02-01_2026-07-31	4	third at 1R | post-only at best	202602	282.63
+2026-02-01_2026-07-31	4	third at 1R | post-only at best	202603	499.87
+2026-02-01_2026-07-31	4	third at 1R | post-only at best	202604	1121.88
+2026-02-01_2026-07-31	4	third at 1R | post-only at best	202605	783.97
+2026-02-01_2026-07-31	4	third at 1R | post-only at best	202606	1090.03
+2026-02-01_2026-07-31	4	third at 1R | post-only at best	202607	623.60
+2026-02-01_2026-07-31	4	third at 1R | post-only at best, line too	202602	268.35
+2026-02-01_2026-07-31	4	third at 1R | post-only at best, line too	202603	463.51
+2026-02-01_2026-07-31	4	third at 1R | post-only at best, line too	202604	1085.12
+2026-02-01_2026-07-31	4	third at 1R | post-only at best, line too	202605	723.28
+2026-02-01_2026-07-31	4	third at 1R | post-only at best, line too	202606	1056.15
+2026-02-01_2026-07-31	4	third at 1R | post-only at best, line too	202607	571.09
+2026-02-01_2026-07-31	4	third at 1.5R | post-only at best	202602	299.94
+2026-02-01_2026-07-31	4	third at 1.5R | post-only at best	202603	525.17
+2026-02-01_2026-07-31	4	third at 1.5R | post-only at best	202604	1154.15
+2026-02-01_2026-07-31	4	third at 1.5R | post-only at best	202605	800.15
+2026-02-01_2026-07-31	4	third at 1.5R | post-only at best	202606	1140.25
+2026-02-01_2026-07-31	4	third at 1.5R | post-only at best	202607	645.96
+2026-02-01_2026-07-31	4	third at 1.5R | post-only at best, line too	202602	292.74
+2026-02-01_2026-07-31	4	third at 1.5R | post-only at best, line too	202603	504.63
+2026-02-01_2026-07-31	4	third at 1.5R | post-only at best, line too	202604	1146.61
+2026-02-01_2026-07-31	4	third at 1.5R | post-only at best, line too	202605	776.19
+2026-02-01_2026-07-31	4	third at 1.5R | post-only at best, line too	202606	1131.32
+2026-02-01_2026-07-31	4	third at 1.5R | post-only at best, line too	202607	608.28
+2026-02-01_2026-07-31	4	third at 2R | post-only at best	202602	317.50
+2026-02-01_2026-07-31	4	third at 2R | post-only at best	202603	518.75
+2026-02-01_2026-07-31	4	third at 2R | post-only at best	202604	1193.23
+2026-02-01_2026-07-31	4	third at 2R | post-only at best	202605	811.53
+2026-02-01_2026-07-31	4	third at 2R | post-only at best	202606	1153.64
+2026-02-01_2026-07-31	4	third at 2R | post-only at best	202607	643.87
+2026-02-01_2026-07-31	4	third at 2R | post-only at best, line too	202602	315.94
+2026-02-01_2026-07-31	4	third at 2R | post-only at best, line too	202603	515.00
+2026-02-01_2026-07-31	4	third at 2R | post-only at best, line too	202604	1196.54
+2026-02-01_2026-07-31	4	third at 2R | post-only at best, line too	202605	788.58
+2026-02-01_2026-07-31	4	third at 2R | post-only at best, line too	202606	1159.81
+2026-02-01_2026-07-31	4	third at 2R | post-only at best, line too	202607	624.14
+2026-02-01_2026-07-31	4	third at stick/3 | post-only at best	202602	297.90
+2026-02-01_2026-07-31	4	third at stick/3 | post-only at best	202603	518.79
+2026-02-01_2026-07-31	4	third at stick/3 | post-only at best	202604	1142.09
+2026-02-01_2026-07-31	4	third at stick/3 | post-only at best	202605	802.80
+2026-02-01_2026-07-31	4	third at stick/3 | post-only at best	202606	1125.04
+2026-02-01_2026-07-31	4	third at stick/3 | post-only at best	202607	643.68
+2026-02-01_2026-07-31	4	third at stick/3 | post-only at best, line too	202602	292.35
+2026-02-01_2026-07-31	4	third at stick/3 | post-only at best, line too	202603	488.83
+2026-02-01_2026-07-31	4	third at stick/3 | post-only at best, line too	202604	1121.71
+2026-02-01_2026-07-31	4	third at stick/3 | post-only at best, line too	202605	769.14
+2026-02-01_2026-07-31	4	third at stick/3 | post-only at best, line too	202606	1106.80
+2026-02-01_2026-07-31	4	third at stick/3 | post-only at best, line too	202607	604.95
+2026-02-01_2026-07-31	4	third at stick/2 | post-only at best	202602	308.85
+2026-02-01_2026-07-31	4	third at stick/2 | post-only at best	202603	522.42
+2026-02-01_2026-07-31	4	third at stick/2 | post-only at best	202604	1195.63
+2026-02-01_2026-07-31	4	third at stick/2 | post-only at best	202605	815.43
+2026-02-01_2026-07-31	4	third at stick/2 | post-only at best	202606	1150.74
+2026-02-01_2026-07-31	4	third at stick/2 | post-only at best	202607	641.62
+2026-02-01_2026-07-31	4	third at stick/2 | post-only at best, line too	202602	307.29
+2026-02-01_2026-07-31	4	third at stick/2 | post-only at best, line too	202603	518.67
+2026-02-01_2026-07-31	4	third at stick/2 | post-only at best, line too	202604	1198.80
+2026-02-01_2026-07-31	4	third at stick/2 | post-only at best, line too	202605	790.93
+2026-02-01_2026-07-31	4	third at stick/2 | post-only at best, line too	202606	1156.10
+2026-02-01_2026-07-31	4	third at stick/2 | post-only at best, line too	202607	621.56
+2026-02-01_2026-07-31	4	half at 1.5% | post-only at best	202602	273.95
+2026-02-01_2026-07-31	4	half at 1.5% | post-only at best	202603	496.80
+2026-02-01_2026-07-31	4	half at 1.5% | post-only at best	202604	1080.21
+2026-02-01_2026-07-31	4	half at 1.5% | post-only at best	202605	744.19
+2026-02-01_2026-07-31	4	half at 1.5% | post-only at best	202606	1065.96
+2026-02-01_2026-07-31	4	half at 1.5% | post-only at best	202607	616.38
+2026-02-01_2026-07-31	4	half at 1.5% | post-only at best, line too	202602	252.49
+2026-02-01_2026-07-31	4	half at 1.5% | post-only at best, line too	202603	446.36
+2026-02-01_2026-07-31	4	half at 1.5% | post-only at best, line too	202604	1013.85
+2026-02-01_2026-07-31	4	half at 1.5% | post-only at best, line too	202605	652.08
+2026-02-01_2026-07-31	4	half at 1.5% | post-only at best, line too	202606	1023.01
+2026-02-01_2026-07-31	4	half at 1.5% | post-only at best, line too	202607	538.53
+2026-02-01_2026-07-31	4	half at 2% | post-only at best	202602	281.16
+2026-02-01_2026-07-31	4	half at 2% | post-only at best	202603	532.59
+2026-02-01_2026-07-31	4	half at 2% | post-only at best	202604	1119.35
+2026-02-01_2026-07-31	4	half at 2% | post-only at best	202605	764.19
+2026-02-01_2026-07-31	4	half at 2% | post-only at best	202606	1098.30
+2026-02-01_2026-07-31	4	half at 2% | post-only at best	202607	648.43
+2026-02-01_2026-07-31	4	half at 2% | post-only at best, line too	202602	267.11
+2026-02-01_2026-07-31	4	half at 2% | post-only at best, line too	202603	486.98
+2026-02-01_2026-07-31	4	half at 2% | post-only at best, line too	202604	1089.60
+2026-02-01_2026-07-31	4	half at 2% | post-only at best, line too	202605	703.44
+2026-02-01_2026-07-31	4	half at 2% | post-only at best, line too	202606	1076.66
+2026-02-01_2026-07-31	4	half at 2% | post-only at best, line too	202607	582.65
+2026-02-01_2026-07-31	4	half at 2.5% | post-only at best	202602	290.87
+2026-02-01_2026-07-31	4	half at 2.5% | post-only at best	202603	533.15
+2026-02-01_2026-07-31	4	half at 2.5% | post-only at best	202604	1150.40
+2026-02-01_2026-07-31	4	half at 2.5% | post-only at best	202605	775.72
+2026-02-01_2026-07-31	4	half at 2.5% | post-only at best	202606	1113.73
+2026-02-01_2026-07-31	4	half at 2.5% | post-only at best	202607	647.64
+2026-02-01_2026-07-31	4	half at 2.5% | post-only at best, line too	202602	282.83
+2026-02-01_2026-07-31	4	half at 2.5% | post-only at best, line too	202603	509.50
+2026-02-01_2026-07-31	4	half at 2.5% | post-only at best, line too	202604	1139.72
+2026-02-01_2026-07-31	4	half at 2.5% | post-only at best, line too	202605	737.94
+2026-02-01_2026-07-31	4	half at 2.5% | post-only at best, line too	202606	1112.25
+2026-02-01_2026-07-31	4	half at 2.5% | post-only at best, line too	202607	596.38
+2026-02-01_2026-07-31	4	half at 1R | post-only at best	202602	267.43
+2026-02-01_2026-07-31	4	half at 1R | post-only at best	202603	506.11
+2026-02-01_2026-07-31	4	half at 1R | post-only at best	202604	1083.21
+2026-02-01_2026-07-31	4	half at 1R | post-only at best	202605	758.47
+2026-02-01_2026-07-31	4	half at 1R | post-only at best	202606	1065.85
+2026-02-01_2026-07-31	4	half at 1R | post-only at best	202607	622.71
+2026-02-01_2026-07-31	4	half at 1R | post-only at best, line too	202602	248.23
+2026-02-01_2026-07-31	4	half at 1R | post-only at best, line too	202603	456.11
+2026-02-01_2026-07-31	4	half at 1R | post-only at best, line too	202604	1025.10
+2026-02-01_2026-07-31	4	half at 1R | post-only at best, line too	202605	671.23
+2026-02-01_2026-07-31	4	half at 1R | post-only at best, line too	202606	1016.15
+2026-02-01_2026-07-31	4	half at 1R | post-only at best, line too	202607	547.39
+2026-02-01_2026-07-31	4	half at 1.5R | post-only at best	202602	293.39
+2026-02-01_2026-07-31	4	half at 1.5R | post-only at best	202603	544.06
+2026-02-01_2026-07-31	4	half at 1.5R | post-only at best	202604	1133.07
+2026-02-01_2026-07-31	4	half at 1.5R | post-only at best	202605	782.74
+2026-02-01_2026-07-31	4	half at 1.5R | post-only at best	202606	1141.74
+2026-02-01_2026-07-31	4	half at 1.5R | post-only at best	202607	656.35
+2026-02-01_2026-07-31	4	half at 1.5R | post-only at best, line too	202602	284.80
+2026-02-01_2026-07-31	4	half at 1.5R | post-only at best, line too	202603	517.79
+2026-02-01_2026-07-31	4	half at 1.5R | post-only at best, line too	202604	1118.33
+2026-02-01_2026-07-31	4	half at 1.5R | post-only at best, line too	202605	750.57
+2026-02-01_2026-07-31	4	half at 1.5R | post-only at best, line too	202606	1131.17
+2026-02-01_2026-07-31	4	half at 1.5R | post-only at best, line too	202607	603.25
+2026-02-01_2026-07-31	4	half at 2R | post-only at best	202602	319.74
+2026-02-01_2026-07-31	4	half at 2R | post-only at best	202603	534.43
+2026-02-01_2026-07-31	4	half at 2R | post-only at best	202604	1191.59
+2026-02-01_2026-07-31	4	half at 2R | post-only at best	202605	799.82
+2026-02-01_2026-07-31	4	half at 2R | post-only at best	202606	1161.26
+2026-02-01_2026-07-31	4	half at 2R | post-only at best	202607	652.79
+2026-02-01_2026-07-31	4	half at 2R | post-only at best, line too	202602	319.61
+2026-02-01_2026-07-31	4	half at 2R | post-only at best, line too	202603	533.33
+2026-02-01_2026-07-31	4	half at 2R | post-only at best, line too	202604	1190.80
+2026-02-01_2026-07-31	4	half at 2R | post-only at best, line too	202605	769.22
+2026-02-01_2026-07-31	4	half at 2R | post-only at best, line too	202606	1175.84
+2026-02-01_2026-07-31	4	half at 2R | post-only at best, line too	202607	626.61
+2026-02-01_2026-07-31	4	half at stick/3 | post-only at best	202602	290.33
+2026-02-01_2026-07-31	4	half at stick/3 | post-only at best	202603	534.49
+2026-02-01_2026-07-31	4	half at stick/3 | post-only at best	202604	1114.19
+2026-02-01_2026-07-31	4	half at stick/3 | post-only at best	202605	786.72
+2026-02-01_2026-07-31	4	half at stick/3 | post-only at best	202606	1118.43
+2026-02-01_2026-07-31	4	half at stick/3 | post-only at best	202607	652.88
+2026-02-01_2026-07-31	4	half at stick/3 | post-only at best, line too	202602	284.23
+2026-02-01_2026-07-31	4	half at stick/3 | post-only at best, line too	202603	494.09
+2026-02-01_2026-07-31	4	half at stick/3 | post-only at best, line too	202604	1080.52
+2026-02-01_2026-07-31	4	half at stick/3 | post-only at best, line too	202605	739.92
+2026-02-01_2026-07-31	4	half at stick/3 | post-only at best, line too	202606	1093.01
+2026-02-01_2026-07-31	4	half at stick/3 | post-only at best, line too	202607	598.21
+2026-02-01_2026-07-31	4	half at stick/2 | post-only at best	202602	306.76
+2026-02-01_2026-07-31	4	half at stick/2 | post-only at best	202603	539.94
+2026-02-01_2026-07-31	4	half at stick/2 | post-only at best	202604	1195.20
+2026-02-01_2026-07-31	4	half at stick/2 | post-only at best	202605	805.66
+2026-02-01_2026-07-31	4	half at stick/2 | post-only at best	202606	1156.91
+2026-02-01_2026-07-31	4	half at stick/2 | post-only at best	202607	649.42
+2026-02-01_2026-07-31	4	half at stick/2 | post-only at best, line too	202602	306.63
+2026-02-01_2026-07-31	4	half at stick/2 | post-only at best, line too	202603	538.84
+2026-02-01_2026-07-31	4	half at stick/2 | post-only at best, line too	202604	1194.19
+2026-02-01_2026-07-31	4	half at stick/2 | post-only at best, line too	202605	772.75
+2026-02-01_2026-07-31	4	half at stick/2 | post-only at best, line too	202606	1170.02
+2026-02-01_2026-07-31	4	half at stick/2 | post-only at best, line too	202607	622.73
+2026-02-01_2026-07-31	4	two thirds at 1.5% | post-only at best	202602	260.86
+2026-02-01_2026-07-31	4	two thirds at 1.5% | post-only at best	202603	499.40
+2026-02-01_2026-07-31	4	two thirds at 1.5% | post-only at best	202604	1033.16
+2026-02-01_2026-07-31	4	two thirds at 1.5% | post-only at best	202605	713.14
+2026-02-01_2026-07-31	4	two thirds at 1.5% | post-only at best	202606	1026.91
+2026-02-01_2026-07-31	4	two thirds at 1.5% | post-only at best	202607	613.37
+2026-02-01_2026-07-31	4	two thirds at 1.5% | post-only at best, line too	202602	233.73
+2026-02-01_2026-07-31	4	two thirds at 1.5% | post-only at best, line too	202603	435.18
+2026-02-01_2026-07-31	4	two thirds at 1.5% | post-only at best, line too	202604	937.04
+2026-02-01_2026-07-31	4	two thirds at 1.5% | post-only at best, line too	202605	592.11
+2026-02-01_2026-07-31	4	two thirds at 1.5% | post-only at best, line too	202606	963.32
+2026-02-01_2026-07-31	4	two thirds at 1.5% | post-only at best, line too	202607	509.92
+2026-02-01_2026-07-31	4	two thirds at 2% | post-only at best	202602	270.54
+2026-02-01_2026-07-31	4	two thirds at 2% | post-only at best	202603	547.12
+2026-02-01_2026-07-31	4	two thirds at 2% | post-only at best	202604	1086.96
+2026-02-01_2026-07-31	4	two thirds at 2% | post-only at best	202605	739.50
+2026-02-01_2026-07-31	4	two thirds at 2% | post-only at best	202606	1070.72
+2026-02-01_2026-07-31	4	two thirds at 2% | post-only at best	202607	656.18
+2026-02-01_2026-07-31	4	two thirds at 2% | post-only at best, line too	202602	253.16
+2026-02-01_2026-07-31	4	two thirds at 2% | post-only at best, line too	202603	488.87
+2026-02-01_2026-07-31	4	two thirds at 2% | post-only at best, line too	202604	1039.10
+2026-02-01_2026-07-31	4	two thirds at 2% | post-only at best, line too	202605	660.26
+2026-02-01_2026-07-31	4	two thirds at 2% | post-only at best, line too	202606	1034.27
+2026-02-01_2026-07-31	4	two thirds at 2% | post-only at best, line too	202607	570.76
+2026-02-01_2026-07-31	4	two thirds at 2.5% | post-only at best	202602	283.14
+2026-02-01_2026-07-31	4	two thirds at 2.5% | post-only at best	202603	546.57
+2026-02-01_2026-07-31	4	two thirds at 2.5% | post-only at best	202604	1129.85
+2026-02-01_2026-07-31	4	two thirds at 2.5% | post-only at best	202605	755.47
+2026-02-01_2026-07-31	4	two thirds at 2.5% | post-only at best	202606	1091.35
+2026-02-01_2026-07-31	4	two thirds at 2.5% | post-only at best	202607	655.12
+2026-02-01_2026-07-31	4	two thirds at 2.5% | post-only at best, line too	202602	273.89
+2026-02-01_2026-07-31	4	two thirds at 2.5% | post-only at best, line too	202603	517.79
+2026-02-01_2026-07-31	4	two thirds at 2.5% | post-only at best, line too	202604	1107.62
+2026-02-01_2026-07-31	4	two thirds at 2.5% | post-only at best, line too	202605	706.52
+2026-02-01_2026-07-31	4	two thirds at 2.5% | post-only at best, line too	202606	1082.15
+2026-02-01_2026-07-31	4	two thirds at 2.5% | post-only at best, line too	202607	589.06
+2026-02-01_2026-07-31	4	two thirds at 1R | post-only at best	202602	252.23
+2026-02-01_2026-07-31	4	two thirds at 1R | post-only at best	202603	511.82
+2026-02-01_2026-07-31	4	two thirds at 1R | post-only at best	202604	1035.98
+2026-02-01_2026-07-31	4	two thirds at 1R | post-only at best	202605	732.48
+2026-02-01_2026-07-31	4	two thirds at 1R | post-only at best	202606	1026.88
+2026-02-01_2026-07-31	4	two thirds at 1R | post-only at best	202607	621.83
+2026-02-01_2026-07-31	4	two thirds at 1R | post-only at best, line too	202602	228.10
+2026-02-01_2026-07-31	4	two thirds at 1R | post-only at best, line too	202603	448.18
+2026-02-01_2026-07-31	4	two thirds at 1R | post-only at best, line too	202604	950.70
+2026-02-01_2026-07-31	4	two thirds at 1R | post-only at best, line too	202605	617.95
+2026-02-01_2026-07-31	4	two thirds at 1R | post-only at best, line too	202606	954.29
+2026-02-01_2026-07-31	4	two thirds at 1R | post-only at best, line too	202607	523.68
+2026-02-01_2026-07-31	4	two thirds at 1.5R | post-only at best	202602	286.84
+2026-02-01_2026-07-31	4	two thirds at 1.5R | post-only at best	202603	562.42
+2026-02-01_2026-07-31	4	two thirds at 1.5R | post-only at best	202604	1106.07
+2026-02-01_2026-07-31	4	two thirds at 1.5R | post-only at best	202605	764.84
+2026-02-01_2026-07-31	4	two thirds at 1.5R | post-only at best	202606	1129.02
+2026-02-01_2026-07-31	4	two thirds at 1.5R | post-only at best	202607	666.74
+2026-02-01_2026-07-31	4	two thirds at 1.5R | post-only at best, line too	202602	276.87
+2026-02-01_2026-07-31	4	two thirds at 1.5R | post-only at best, line too	202603	530.29
+2026-02-01_2026-07-31	4	two thirds at 1.5R | post-only at best, line too	202604	1076.69
+2026-02-01_2026-07-31	4	two thirds at 1.5R | post-only at best, line too	202605	723.72
+2026-02-01_2026-07-31	4	two thirds at 1.5R | post-only at best, line too	202606	1108.09
+2026-02-01_2026-07-31	4	two thirds at 1.5R | post-only at best, line too	202607	598.23
+2026-02-01_2026-07-31	4	two thirds at 2R | post-only at best	202602	321.97
+2026-02-01_2026-07-31	4	two thirds at 2R | post-only at best	202603	549.57
+2026-02-01_2026-07-31	4	two thirds at 2R | post-only at best	202604	1184.83
+2026-02-01_2026-07-31	4	two thirds at 2R | post-only at best	202605	787.60
+2026-02-01_2026-07-31	4	two thirds at 2R | post-only at best	202606	1153.35
+2026-02-01_2026-07-31	4	two thirds at 2R | post-only at best	202607	661.71
+2026-02-01_2026-07-31	4	two thirds at 2R | post-only at best, line too	202602	323.28
+2026-02-01_2026-07-31	4	two thirds at 2R | post-only at best, line too	202603	551.13
+2026-02-01_2026-07-31	4	two thirds at 2R | post-only at best, line too	202604	1173.77
+2026-02-01_2026-07-31	4	two thirds at 2R | post-only at best, line too	202605	748.63
+2026-02-01_2026-07-31	4	two thirds at 2R | post-only at best, line too	202606	1165.95
+2026-02-01_2026-07-31	4	two thirds at 2R | post-only at best, line too	202607	629.07
+2026-02-01_2026-07-31	4	two thirds at stick/3 | post-only at best	202602	282.76
+2026-02-01_2026-07-31	4	two thirds at stick/3 | post-only at best	202603	549.65
+2026-02-01_2026-07-31	4	two thirds at stick/3 | post-only at best	202604	1080.09
+2026-02-01_2026-07-31	4	two thirds at stick/3 | post-only at best	202605	770.13
+2026-02-01_2026-07-31	4	two thirds at stick/3 | post-only at best	202606	1097.60
+2026-02-01_2026-07-31	4	two thirds at stick/3 | post-only at best	202607	662.08
+2026-02-01_2026-07-31	4	two thirds at stick/3 | post-only at best, line too	202602	276.10
+2026-02-01_2026-07-31	4	two thirds at stick/3 | post-only at best, line too	202603	498.80
+2026-02-01_2026-07-31	4	two thirds at stick/3 | post-only at best, line too	202604	1027.20
+2026-02-01_2026-07-31	4	two thirds at stick/3 | post-only at best, line too	202605	709.47
+2026-02-01_2026-07-31	4	two thirds at stick/3 | post-only at best, line too	202606	1056.88
+2026-02-01_2026-07-31	4	two thirds at stick/3 | post-only at best, line too	202607	590.81
+2026-02-01_2026-07-31	4	two thirds at stick/2 | post-only at best	202602	304.66
+2026-02-01_2026-07-31	4	two thirds at stick/2 | post-only at best	202603	556.91
+2026-02-01_2026-07-31	4	two thirds at stick/2 | post-only at best	202604	1189.64
+2026-02-01_2026-07-31	4	two thirds at stick/2 | post-only at best	202605	795.39
+2026-02-01_2026-07-31	4	two thirds at stick/2 | post-only at best	202606	1147.54
+2026-02-01_2026-07-31	4	two thirds at stick/2 | post-only at best	202607	657.21
+2026-02-01_2026-07-31	4	two thirds at stick/2 | post-only at best, line too	202602	305.97
+2026-02-01_2026-07-31	4	two thirds at stick/2 | post-only at best, line too	202603	558.47
+2026-02-01_2026-07-31	4	two thirds at stick/2 | post-only at best, line too	202604	1178.30
+2026-02-01_2026-07-31	4	two thirds at stick/2 | post-only at best, line too	202605	753.34
+2026-02-01_2026-07-31	4	two thirds at stick/2 | post-only at best, line too	202606	1158.20
+2026-02-01_2026-07-31	4	two thirds at stick/2 | post-only at best, line too	202607	623.91
+2026-10-01_2026-12-18	4	none | colour	202610	779.08
+2026-10-01_2026-12-18	4	none | colour	202611	399.05
+2026-10-01_2026-12-18	4	none | colour	202612	200.07
+2026-10-01_2026-12-18	4	third at 1.5% | colour	202610	696.63
+2026-10-01_2026-12-18	4	third at 1.5% | colour	202611	379.82
+2026-10-01_2026-12-18	4	third at 1.5% | colour	202612	206.91
+2026-10-01_2026-12-18	4	third at 1.5% | colour, line too	202610	653.28
+2026-10-01_2026-12-18	4	third at 1.5% | colour, line too	202611	354.84
+2026-10-01_2026-12-18	4	third at 1.5% | colour, line too	202612	206.62
+2026-10-01_2026-12-18	4	third at 2% | colour	202610	728.78
+2026-10-01_2026-12-18	4	third at 2% | colour	202611	397.65
+2026-10-01_2026-12-18	4	third at 2% | colour	202612	216.32
+2026-10-01_2026-12-18	4	third at 2% | colour, line too	202610	692.18
+2026-10-01_2026-12-18	4	third at 2% | colour, line too	202611	374.74
+2026-10-01_2026-12-18	4	third at 2% | colour, line too	202612	222.14
+2026-10-01_2026-12-18	4	third at 2.5% | colour	202610	749.28
+2026-10-01_2026-12-18	4	third at 2.5% | colour	202611	408.82
+2026-10-01_2026-12-18	4	third at 2.5% | colour	202612	219.25
+2026-10-01_2026-12-18	4	third at 2.5% | colour, line too	202610	718.68
+2026-10-01_2026-12-18	4	third at 2.5% | colour, line too	202611	391.81
+2026-10-01_2026-12-18	4	third at 2.5% | colour, line too	202612	225.46
+2026-10-01_2026-12-18	4	third at 1R | colour	202610	703.06
+2026-10-01_2026-12-18	4	third at 1R | colour	202611	384.26
+2026-10-01_2026-12-18	4	third at 1R | colour	202612	209.89
+2026-10-01_2026-12-18	4	third at 1R | colour, line too	202610	661.50
+2026-10-01_2026-12-18	4	third at 1R | colour, line too	202611	364.25
+2026-10-01_2026-12-18	4	third at 1R | colour, line too	202612	212.64
+2026-10-01_2026-12-18	4	third at 1.5R | colour	202610	748.61
+2026-10-01_2026-12-18	4	third at 1.5R | colour	202611	398.60
+2026-10-01_2026-12-18	4	third at 1.5R | colour	202612	232.12
+2026-10-01_2026-12-18	4	third at 1.5R | colour, line too	202610	723.06
+2026-10-01_2026-12-18	4	third at 1.5R | colour, line too	202611	383.46
+2026-10-01_2026-12-18	4	third at 1.5R | colour, line too	202612	237.72
+2026-10-01_2026-12-18	4	third at 2R | colour	202610	761.82
+2026-10-01_2026-12-18	4	third at 2R | colour	202611	412.70
+2026-10-01_2026-12-18	4	third at 2R | colour	202612	208.61
+2026-10-01_2026-12-18	4	third at 2R | colour, line too	202610	731.06
+2026-10-01_2026-12-18	4	third at 2R | colour, line too	202611	407.86
+2026-10-01_2026-12-18	4	third at 2R | colour, line too	202612	213.96
+2026-10-01_2026-12-18	4	third at stick/3 | colour	202610	730.36
+2026-10-01_2026-12-18	4	third at stick/3 | colour	202611	393.35
+2026-10-01_2026-12-18	4	third at stick/3 | colour	202612	223.40
+2026-10-01_2026-12-18	4	third at stick/3 | colour, line too	202610	698.81
+2026-10-01_2026-12-18	4	third at stick/3 | colour, line too	202611	374.39
+2026-10-01_2026-12-18	4	third at stick/3 | colour, line too	202612	226.28
+2026-10-01_2026-12-18	4	third at stick/2 | colour	202610	759.76
+2026-10-01_2026-12-18	4	third at stick/2 | colour	202611	412.61
+2026-10-01_2026-12-18	4	third at stick/2 | colour	202612	208.47
+2026-10-01_2026-12-18	4	third at stick/2 | colour, line too	202610	729.10
+2026-10-01_2026-12-18	4	third at stick/2 | colour, line too	202611	407.77
+2026-10-01_2026-12-18	4	third at stick/2 | colour, line too	202612	213.91
+2026-10-01_2026-12-18	4	half at 1.5% | colour	202610	650.45
+2026-10-01_2026-12-18	4	half at 1.5% | colour	202611	370.20
+2026-10-01_2026-12-18	4	half at 1.5% | colour	202612	210.33
+2026-10-01_2026-12-18	4	half at 1.5% | colour, line too	202610	597.74
+2026-10-01_2026-12-18	4	half at 1.5% | colour, line too	202611	332.74
+2026-10-01_2026-12-18	4	half at 1.5% | colour, line too	202612	203.52
+2026-10-01_2026-12-18	4	half at 2% | colour	202610	698.52
+2026-10-01_2026-12-18	4	half at 2% | colour	202611	396.94
+2026-10-01_2026-12-18	4	half at 2% | colour	202612	224.44
+2026-10-01_2026-12-18	4	half at 2% | colour, line too	202610	661.20
+2026-10-01_2026-12-18	4	half at 2% | colour, line too	202611	362.59
+2026-10-01_2026-12-18	4	half at 2% | colour, line too	202612	223.91
+2026-10-01_2026-12-18	4	half at 2.5% | colour	202610	728.50
+2026-10-01_2026-12-18	4	half at 2.5% | colour	202611	413.70
+2026-10-01_2026-12-18	4	half at 2.5% | colour	202612	227.90
+2026-10-01_2026-12-18	4	half at 2.5% | colour, line too	202610	700.37
+2026-10-01_2026-12-18	4	half at 2.5% | colour, line too	202611	388.19
+2026-10-01_2026-12-18	4	half at 2.5% | colour, line too	202612	228.51
+2026-10-01_2026-12-18	4	half at 1R | colour	202610	660.08
+2026-10-01_2026-12-18	4	half at 1R | colour	202611	376.87
+2026-10-01_2026-12-18	4	half at 1R | colour	202612	214.80
+2026-10-01_2026-12-18	4	half at 1R | colour, line too	202610	609.58
+2026-10-01_2026-12-18	4	half at 1R | colour, line too	202611	346.85
+2026-10-01_2026-12-18	4	half at 1R | colour, line too	202612	212.03
+2026-10-01_2026-12-18	4	half at 1.5R | colour	202610	728.24
+2026-10-01_2026-12-18	4	half at 1.5R | colour	202611	398.37
+2026-10-01_2026-12-18	4	half at 1.5R | colour	202612	248.15
+2026-10-01_2026-12-18	4	half at 1.5R | colour, line too	202610	706.81
+2026-10-01_2026-12-18	4	half at 1.5R | colour, line too	202611	375.66
+2026-10-01_2026-12-18	4	half at 1.5R | colour, line too	202612	247.87
+2026-10-01_2026-12-18	4	half at 2R | colour	202610	747.83
+2026-10-01_2026-12-18	4	half at 2R | colour	202611	419.52
+2026-10-01_2026-12-18	4	half at 2R | colour	202612	212.88
+2026-10-01_2026-12-18	4	half at 2R | colour, line too	202610	718.59
+2026-10-01_2026-12-18	4	half at 2R | colour, line too	202611	412.26
+2026-10-01_2026-12-18	4	half at 2R | colour, line too	202612	213.17
+2026-10-01_2026-12-18	4	half at stick/3 | colour	202610	700.94
+2026-10-01_2026-12-18	4	half at stick/3 | colour	202611	390.50
+2026-10-01_2026-12-18	4	half at stick/3 | colour	202612	235.07
+2026-10-01_2026-12-18	4	half at stick/3 | colour, line too	202610	670.51
+2026-10-01_2026-12-18	4	half at stick/3 | colour, line too	202611	362.06
+2026-10-01_2026-12-18	4	half at stick/3 | colour, line too	202612	230.39
+2026-10-01_2026-12-18	4	half at stick/2 | colour	202610	744.75
+2026-10-01_2026-12-18	4	half at stick/2 | colour	202611	419.39
+2026-10-01_2026-12-18	4	half at stick/2 | colour	202612	212.67
+2026-10-01_2026-12-18	4	half at stick/2 | colour, line too	202610	715.65
+2026-10-01_2026-12-18	4	half at stick/2 | colour, line too	202611	412.13
+2026-10-01_2026-12-18	4	half at stick/2 | colour, line too	202612	213.09
+2026-10-01_2026-12-18	4	two thirds at 1.5% | colour	202610	606.96
+2026-10-01_2026-12-18	4	two thirds at 1.5% | colour	202611	359.69
+2026-10-01_2026-12-18	4	two thirds at 1.5% | colour	202612	216.87
+2026-10-01_2026-12-18	4	two thirds at 1.5% | colour, line too	202610	558.86
+2026-10-01_2026-12-18	4	two thirds at 1.5% | colour, line too	202611	309.73
+2026-10-01_2026-12-18	4	two thirds at 1.5% | colour, line too	202612	203.24
+2026-10-01_2026-12-18	4	two thirds at 2% | colour	202610	672.11
+2026-10-01_2026-12-18	4	two thirds at 2% | colour	202611	396.24
+2026-10-01_2026-12-18	4	two thirds at 2% | colour	202612	235.68
+2026-10-01_2026-12-18	4	two thirds at 2% | colour, line too	202610	653.52
+2026-10-01_2026-12-18	4	two thirds at 2% | colour, line too	202611	350.43
+2026-10-01_2026-12-18	4	two thirds at 2% | colour, line too	202612	230.70
+2026-10-01_2026-12-18	4	two thirds at 2.5% | colour	202610	712.74
+2026-10-01_2026-12-18	4	two thirds at 2.5% | colour	202611	418.58
+2026-10-01_2026-12-18	4	two thirds at 2.5% | colour	202612	239.65
+2026-10-01_2026-12-18	4	two thirds at 2.5% | colour, line too	202610	703.97
+2026-10-01_2026-12-18	4	two thirds at 2.5% | colour, line too	202611	384.57
+2026-10-01_2026-12-18	4	two thirds at 2.5% | colour, line too	202612	236.25
+2026-10-01_2026-12-18	4	two thirds at 1R | colour	202610	619.52
+2026-10-01_2026-12-18	4	two thirds at 1R | colour	202611	369.47
+2026-10-01_2026-12-18	4	two thirds at 1R | colour	202612	222.83
+2026-10-01_2026-12-18	4	two thirds at 1R | colour, line too	202610	573.73
+2026-10-01_2026-12-18	4	two thirds at 1R | colour, line too	202611	329.45
+2026-10-01_2026-12-18	4	two thirds at 1R | colour, line too	202612	213.91
+2026-10-01_2026-12-18	4	two thirds at 1.5R | colour	202610	711.90
+2026-10-01_2026-12-18	4	two thirds at 1.5R | colour	202611	398.15
+2026-10-01_2026-12-18	4	two thirds at 1.5R | colour	202612	267.29
+2026-10-01_2026-12-18	4	two thirds at 1.5R | colour, line too	202610	715.92
+2026-10-01_2026-12-18	4	two thirds at 1.5R | colour, line too	202611	367.86
+2026-10-01_2026-12-18	4	two thirds at 1.5R | colour, line too	202612	262.37
+2026-10-01_2026-12-18	4	two thirds at 2R | colour	202610	739.47
+2026-10-01_2026-12-18	4	two thirds at 2R | colour	202611	426.34
+2026-10-01_2026-12-18	4	two thirds at 2R | colour	202612	217.15
+2026-10-01_2026-12-18	4	two thirds at 2R | colour, line too	202610	732.29
+2026-10-01_2026-12-18	4	two thirds at 2R | colour, line too	202611	416.66
+2026-10-01_2026-12-18	4	two thirds at 2R | colour, line too	202612	213.49
+2026-10-01_2026-12-18	4	two thirds at stick/3 | colour	202610	675.01
+2026-10-01_2026-12-18	4	two thirds at stick/3 | colour	202611	387.65
+2026-10-01_2026-12-18	4	two thirds at stick/3 | colour	202612	249.84
+2026-10-01_2026-12-18	4	two thirds at stick/3 | colour, line too	202610	660.16
+2026-10-01_2026-12-18	4	two thirds at stick/3 | colour, line too	202611	349.73
+2026-10-01_2026-12-18	4	two thirds at stick/3 | colour, line too	202612	239.06
+2026-10-01_2026-12-18	4	two thirds at stick/2 | colour	202610	735.36
+2026-10-01_2026-12-18	4	two thirds at stick/2 | colour	202611	426.16
+2026-10-01_2026-12-18	4	two thirds at stick/2 | colour	202612	216.87
+2026-10-01_2026-12-18	4	two thirds at stick/2 | colour, line too	202610	728.38
+2026-10-01_2026-12-18	4	two thirds at stick/2 | colour, line too	202611	416.49
+2026-10-01_2026-12-18	4	two thirds at stick/2 | colour, line too	202612	213.38
+2026-10-01_2026-12-18	4	none | limit at stick/2	202610	703.96
+2026-10-01_2026-12-18	4	none | limit at stick/2	202611	439.72
+2026-10-01_2026-12-18	4	none | limit at stick/2	202612	225.27
+2026-10-01_2026-12-18	4	none | limit at stick/2, line too	202610	693.39
+2026-10-01_2026-12-18	4	none | limit at stick/2, line too	202611	425.21
+2026-10-01_2026-12-18	4	none | limit at stick/2, line too	202612	213.95
+2026-10-01_2026-12-18	4	third at 1.5% | limit at stick/2	202610	639.60
+2026-10-01_2026-12-18	4	third at 1.5% | limit at stick/2	202611	406.93
+2026-10-01_2026-12-18	4	third at 1.5% | limit at stick/2	202612	223.71
+2026-10-01_2026-12-18	4	third at 1.5% | limit at stick/2, line too	202610	605.78
+2026-10-01_2026-12-18	4	third at 1.5% | limit at stick/2, line too	202611	372.28
+2026-10-01_2026-12-18	4	third at 1.5% | limit at stick/2, line too	202612	206.74
+2026-10-01_2026-12-18	4	third at 2% | limit at stick/2	202610	672.33
+2026-10-01_2026-12-18	4	third at 2% | limit at stick/2	202611	424.76
+2026-10-01_2026-12-18	4	third at 2% | limit at stick/2	202612	233.12
+2026-10-01_2026-12-18	4	third at 2% | limit at stick/2, line too	202610	651.42
+2026-10-01_2026-12-18	4	third at 2% | limit at stick/2, line too	202611	392.18
+2026-10-01_2026-12-18	4	third at 2% | limit at stick/2, line too	202612	220.92
+2026-10-01_2026-12-18	4	third at 2.5% | limit at stick/2	202610	693.42
+2026-10-01_2026-12-18	4	third at 2.5% | limit at stick/2	202611	435.93
+2026-10-01_2026-12-18	4	third at 2.5% | limit at stick/2	202612	236.05
+2026-10-01_2026-12-18	4	third at 2.5% | limit at stick/2, line too	202610	681.41
+2026-10-01_2026-12-18	4	third at 2.5% | limit at stick/2, line too	202611	409.25
+2026-10-01_2026-12-18	4	third at 2.5% | limit at stick/2, line too	202612	224.73
+2026-10-01_2026-12-18	4	third at 1R | limit at stick/2	202610	645.90
+2026-10-01_2026-12-18	4	third at 1R | limit at stick/2	202611	411.37
+2026-10-01_2026-12-18	4	third at 1R | limit at stick/2	202612	226.69
+2026-10-01_2026-12-18	4	third at 1R | limit at stick/2, line too	202610	613.53
+2026-10-01_2026-12-18	4	third at 1R | limit at stick/2, line too	202611	381.69
+2026-10-01_2026-12-18	4	third at 1R | limit at stick/2, line too	202612	212.90
+2026-10-01_2026-12-18	4	third at 1.5R | limit at stick/2	202610	692.25
+2026-10-01_2026-12-18	4	third at 1.5R | limit at stick/2	202611	425.71
+2026-10-01_2026-12-18	4	third at 1.5R | limit at stick/2	202612	248.92
+2026-10-01_2026-12-18	4	third at 1.5R | limit at stick/2, line too	202610	682.90
+2026-10-01_2026-12-18	4	third at 1.5R | limit at stick/2, line too	202611	400.90
+2026-10-01_2026-12-18	4	third at 1.5R | limit at stick/2, line too	202612	236.97
+2026-10-01_2026-12-18	4	third at 2R | limit at stick/2	202610	706.02
+2026-10-01_2026-12-18	4	third at 2R | limit at stick/2	202611	439.81
+2026-10-01_2026-12-18	4	third at 2R | limit at stick/2	202612	225.41
+2026-10-01_2026-12-18	4	third at 2R | limit at stick/2, line too	202610	695.35
+2026-10-01_2026-12-18	4	third at 2R | limit at stick/2, line too	202611	425.30
+2026-10-01_2026-12-18	4	third at 2R | limit at stick/2, line too	202612	214.00
+2026-10-01_2026-12-18	4	third at stick/3 | limit at stick/2	202610	673.73
+2026-10-01_2026-12-18	4	third at stick/3 | limit at stick/2	202611	420.46
+2026-10-01_2026-12-18	4	third at stick/3 | limit at stick/2	202612	240.20
+2026-10-01_2026-12-18	4	third at stick/3 | limit at stick/2, line too	202610	657.08
+2026-10-01_2026-12-18	4	third at stick/3 | limit at stick/2, line too	202611	391.83
+2026-10-01_2026-12-18	4	third at stick/3 | limit at stick/2, line too	202612	225.26
+2026-10-01_2026-12-18	4	third at stick/2 | limit at stick/2	202610	703.96
+2026-10-01_2026-12-18	4	third at stick/2 | limit at stick/2	202611	439.72
+2026-10-01_2026-12-18	4	third at stick/2 | limit at stick/2	202612	225.27
+2026-10-01_2026-12-18	4	third at stick/2 | limit at stick/2, line too	202610	693.39
+2026-10-01_2026-12-18	4	third at stick/2 | limit at stick/2, line too	202611	425.21
+2026-10-01_2026-12-18	4	third at stick/2 | limit at stick/2, line too	202612	213.95
+2026-10-01_2026-12-18	4	half at 1.5% | limit at stick/2	202610	607.81
+2026-10-01_2026-12-18	4	half at 1.5% | limit at stick/2	202611	390.54
+2026-10-01_2026-12-18	4	half at 1.5% | limit at stick/2	202612	222.93
+2026-10-01_2026-12-18	4	half at 1.5% | limit at stick/2, line too	202610	562.79
+2026-10-01_2026-12-18	4	half at 1.5% | limit at stick/2, line too	202611	345.82
+2026-10-01_2026-12-18	4	half at 1.5% | limit at stick/2, line too	202612	199.45
+2026-10-01_2026-12-18	4	half at 2% | limit at stick/2	202610	656.75
+2026-10-01_2026-12-18	4	half at 2% | limit at stick/2	202611	417.27
+2026-10-01_2026-12-18	4	half at 2% | limit at stick/2	202612	237.04
+2026-10-01_2026-12-18	4	half at 2% | limit at stick/2, line too	202610	630.93
+2026-10-01_2026-12-18	4	half at 2% | limit at stick/2, line too	202611	375.67
+2026-10-01_2026-12-18	4	half at 2% | limit at stick/2, line too	202612	224.77
+2026-10-01_2026-12-18	4	half at 2.5% | limit at stick/2	202610	687.60
+2026-10-01_2026-12-18	4	half at 2.5% | limit at stick/2	202611	434.03
+2026-10-01_2026-12-18	4	half at 2.5% | limit at stick/2	202612	240.49
+2026-10-01_2026-12-18	4	half at 2.5% | limit at stick/2, line too	202610	674.97
+2026-10-01_2026-12-18	4	half at 2.5% | limit at stick/2, line too	202611	401.27
+2026-10-01_2026-12-18	4	half at 2.5% | limit at stick/2, line too	202612	229.37
+2026-10-01_2026-12-18	4	half at 1R | limit at stick/2	202610	617.24
+2026-10-01_2026-12-18	4	half at 1R | limit at stick/2	202611	397.20
+2026-10-01_2026-12-18	4	half at 1R | limit at stick/2	202612	227.40
+2026-10-01_2026-12-18	4	half at 1R | limit at stick/2, line too	202610	574.20
+2026-10-01_2026-12-18	4	half at 1R | limit at stick/2, line too	202611	359.93
+2026-10-01_2026-12-18	4	half at 1R | limit at stick/2, line too	202612	207.96
+2026-10-01_2026-12-18	4	half at 1.5R | limit at stick/2	202610	686.60
+2026-10-01_2026-12-18	4	half at 1.5R | limit at stick/2	202611	418.71
+2026-10-01_2026-12-18	4	half at 1.5R | limit at stick/2	202612	260.75
+2026-10-01_2026-12-18	4	half at 1.5R | limit at stick/2, line too	202610	678.09
+2026-10-01_2026-12-18	4	half at 1.5R | limit at stick/2, line too	202611	388.74
+2026-10-01_2026-12-18	4	half at 1.5R | limit at stick/2, line too	202612	248.73
+2026-10-01_2026-12-18	4	half at 2R | limit at stick/2	202610	707.05
+2026-10-01_2026-12-18	4	half at 2R | limit at stick/2	202611	439.85
+2026-10-01_2026-12-18	4	half at 2R | limit at stick/2	202612	225.48
+2026-10-01_2026-12-18	4	half at 2R | limit at stick/2, line too	202610	696.33
+2026-10-01_2026-12-18	4	half at 2R | limit at stick/2, line too	202611	425.34
+2026-10-01_2026-12-18	4	half at 2R | limit at stick/2, line too	202612	214.03
+2026-10-01_2026-12-18	4	half at stick/3 | limit at stick/2	202610	658.90
+2026-10-01_2026-12-18	4	half at stick/3 | limit at stick/2	202611	410.83
+2026-10-01_2026-12-18	4	half at stick/3 | limit at stick/2	202612	247.66
+2026-10-01_2026-12-18	4	half at stick/3 | limit at stick/2, line too	202610	639.51
+2026-10-01_2026-12-18	4	half at stick/3 | limit at stick/2, line too	202611	375.14
+2026-10-01_2026-12-18	4	half at stick/3 | limit at stick/2, line too	202612	231.25
+2026-10-01_2026-12-18	4	half at stick/2 | limit at stick/2	202610	703.96
+2026-10-01_2026-12-18	4	half at stick/2 | limit at stick/2	202611	439.72
+2026-10-01_2026-12-18	4	half at stick/2 | limit at stick/2	202612	225.27
+2026-10-01_2026-12-18	4	half at stick/2 | limit at stick/2, line too	202610	693.39
+2026-10-01_2026-12-18	4	half at stick/2 | limit at stick/2, line too	202611	425.21
+2026-10-01_2026-12-18	4	half at stick/2 | limit at stick/2, line too	202612	213.95
+2026-10-01_2026-12-18	4	two thirds at 1.5% | limit at stick/2	202610	575.90
+2026-10-01_2026-12-18	4	two thirds at 1.5% | limit at stick/2	202611	373.24
+2026-10-01_2026-12-18	4	two thirds at 1.5% | limit at stick/2	202612	225.26
+2026-10-01_2026-12-18	4	two thirds at 1.5% | limit at stick/2, line too	202610	521.78
+2026-10-01_2026-12-18	4	two thirds at 1.5% | limit at stick/2, line too	202611	318.45
+2026-10-01_2026-12-18	4	two thirds at 1.5% | limit at stick/2, line too	202612	198.64
+2026-10-01_2026-12-18	4	two thirds at 2% | limit at stick/2	202610	641.05
+2026-10-01_2026-12-18	4	two thirds at 2% | limit at stick/2	202611	409.79
+2026-10-01_2026-12-18	4	two thirds at 2% | limit at stick/2	202612	244.08
+2026-10-01_2026-12-18	4	two thirds at 2% | limit at stick/2, line too	202610	618.49
+2026-10-01_2026-12-18	4	two thirds at 2% | limit at stick/2, line too	202611	359.15
+2026-10-01_2026-12-18	4	two thirds at 2% | limit at stick/2, line too	202612	231.03
+2026-10-01_2026-12-18	4	two thirds at 2.5% | limit at stick/2	202610	681.68
+2026-10-01_2026-12-18	4	two thirds at 2.5% | limit at stick/2	202611	432.14
+2026-10-01_2026-12-18	4	two thirds at 2.5% | limit at stick/2	202612	248.05
+2026-10-01_2026-12-18	4	two thirds at 2.5% | limit at stick/2, line too	202610	668.42
+2026-10-01_2026-12-18	4	two thirds at 2.5% | limit at stick/2, line too	202611	393.29
+2026-10-01_2026-12-18	4	two thirds at 2.5% | limit at stick/2, line too	202612	236.58
+2026-10-01_2026-12-18	4	two thirds at 1R | limit at stick/2	202610	588.47
+2026-10-01_2026-12-18	4	two thirds at 1R | limit at stick/2	202611	383.03
+2026-10-01_2026-12-18	4	two thirds at 1R | limit at stick/2	202612	231.22
+2026-10-01_2026-12-18	4	two thirds at 1R | limit at stick/2, line too	202610	536.16
+2026-10-01_2026-12-18	4	two thirds at 1R | limit at stick/2, line too	202611	338.17
+2026-10-01_2026-12-18	4	two thirds at 1R | limit at stick/2, line too	202612	209.30
+2026-10-01_2026-12-18	4	two thirds at 1.5R | limit at stick/2	202610	680.84
+2026-10-01_2026-12-18	4	two thirds at 1.5R | limit at stick/2	202611	411.70
+2026-10-01_2026-12-18	4	two thirds at 1.5R | limit at stick/2	202612	275.69
+2026-10-01_2026-12-18	4	two thirds at 1.5R | limit at stick/2, line too	202610	681.10
+2026-10-01_2026-12-18	4	two thirds at 1.5R | limit at stick/2, line too	202611	376.58
+2026-10-01_2026-12-18	4	two thirds at 1.5R | limit at stick/2, line too	202612	262.70
+2026-10-01_2026-12-18	4	two thirds at 2R | limit at stick/2	202610	708.08
+2026-10-01_2026-12-18	4	two thirds at 2R | limit at stick/2	202611	439.89
+2026-10-01_2026-12-18	4	two thirds at 2R | limit at stick/2	202612	225.55
+2026-10-01_2026-12-18	4	two thirds at 2R | limit at stick/2, line too	202610	697.30
+2026-10-01_2026-12-18	4	two thirds at 2R | limit at stick/2, line too	202611	425.38
+2026-10-01_2026-12-18	4	two thirds at 2R | limit at stick/2, line too	202612	214.06
+2026-10-01_2026-12-18	4	two thirds at stick/3 | limit at stick/2	202610	643.95
+2026-10-01_2026-12-18	4	two thirds at stick/3 | limit at stick/2	202611	401.20
+2026-10-01_2026-12-18	4	two thirds at stick/3 | limit at stick/2	202612	258.24
+2026-10-01_2026-12-18	4	two thirds at stick/3 | limit at stick/2, line too	202610	624.38
+2026-10-01_2026-12-18	4	two thirds at stick/3 | limit at stick/2, line too	202611	358.45
+2026-10-01_2026-12-18	4	two thirds at stick/3 | limit at stick/2, line too	202612	239.40
+2026-10-01_2026-12-18	4	two thirds at stick/2 | limit at stick/2	202610	703.96
+2026-10-01_2026-12-18	4	two thirds at stick/2 | limit at stick/2	202611	439.72
+2026-10-01_2026-12-18	4	two thirds at stick/2 | limit at stick/2	202612	225.27
+2026-10-01_2026-12-18	4	two thirds at stick/2 | limit at stick/2, line too	202610	693.39
+2026-10-01_2026-12-18	4	two thirds at stick/2 | limit at stick/2, line too	202611	425.21
+2026-10-01_2026-12-18	4	two thirds at stick/2 | limit at stick/2, line too	202612	213.95
+2026-10-01_2026-12-18	4	none | post-only at best	202610	810.46
+2026-10-01_2026-12-18	4	none | post-only at best	202611	367.33
+2026-10-01_2026-12-18	4	none | post-only at best	202612	195.37
+2026-10-01_2026-12-18	4	none | post-only at best, line too	202610	803.73
+2026-10-01_2026-12-18	4	none | post-only at best, line too	202611	368.37
+2026-10-01_2026-12-18	4	none | post-only at best, line too	202612	176.54
+2026-10-01_2026-12-18	4	third at 1.5% | post-only at best	202610	718.72
+2026-10-01_2026-12-18	4	third at 1.5% | post-only at best	202611	358.69
+2026-10-01_2026-12-18	4	third at 1.5% | post-only at best	202612	203.78
+2026-10-01_2026-12-18	4	third at 1.5% | post-only at best, line too	202610	684.55
+2026-10-01_2026-12-18	4	third at 1.5% | post-only at best, line too	202611	334.40
+2026-10-01_2026-12-18	4	third at 1.5% | post-only at best, line too	202612	190.93
+2026-10-01_2026-12-18	4	third at 2% | post-only at best	202610	751.45
+2026-10-01_2026-12-18	4	third at 2% | post-only at best	202611	376.51
+2026-10-01_2026-12-18	4	third at 2% | post-only at best	202612	213.18
+2026-10-01_2026-12-18	4	third at 2% | post-only at best, line too	202610	725.14
+2026-10-01_2026-12-18	4	third at 2% | post-only at best, line too	202611	354.30
+2026-10-01_2026-12-18	4	third at 2% | post-only at best, line too	202612	206.45
+2026-10-01_2026-12-18	4	third at 2.5% | post-only at best	202610	772.53
+2026-10-01_2026-12-18	4	third at 2.5% | post-only at best	202611	387.68
+2026-10-01_2026-12-18	4	third at 2.5% | post-only at best	202612	216.12
+2026-10-01_2026-12-18	4	third at 2.5% | post-only at best, line too	202610	753.32
+2026-10-01_2026-12-18	4	third at 2.5% | post-only at best, line too	202611	371.37
+2026-10-01_2026-12-18	4	third at 2.5% | post-only at best, line too	202612	209.77
+2026-10-01_2026-12-18	4	third at 1R | post-only at best	202610	725.01
+2026-10-01_2026-12-18	4	third at 1R | post-only at best	202611	363.13
+2026-10-01_2026-12-18	4	third at 1R | post-only at best	202612	206.76
+2026-10-01_2026-12-18	4	third at 1R | post-only at best, line too	202610	692.68
+2026-10-01_2026-12-18	4	third at 1R | post-only at best, line too	202611	343.81
+2026-10-01_2026-12-18	4	third at 1R | post-only at best, line too	202612	198.84
+2026-10-01_2026-12-18	4	third at 1.5R | post-only at best	202610	771.37
+2026-10-01_2026-12-18	4	third at 1.5R | post-only at best	202611	377.47
+2026-10-01_2026-12-18	4	third at 1.5R | post-only at best	202612	228.99
+2026-10-01_2026-12-18	4	third at 1.5R | post-only at best, line too	202610	756.70
+2026-10-01_2026-12-18	4	third at 1.5R | post-only at best, line too	202611	363.02
+2026-10-01_2026-12-18	4	third at 1.5R | post-only at best, line too	202612	222.03
+2026-10-01_2026-12-18	4	third at 2R | post-only at best	202610	785.38
+2026-10-01_2026-12-18	4	third at 2R | post-only at best	202611	391.56
+2026-10-01_2026-12-18	4	third at 2R | post-only at best	202612	205.48
+2026-10-01_2026-12-18	4	third at 2R | post-only at best, line too	202610	764.72
+2026-10-01_2026-12-18	4	third at 2R | post-only at best, line too	202611	387.42
+2026-10-01_2026-12-18	4	third at 2R | post-only at best, line too	202612	198.27
+2026-10-01_2026-12-18	4	third at stick/3 | post-only at best	202610	752.85
+2026-10-01_2026-12-18	4	third at stick/3 | post-only at best	202611	372.22
+2026-10-01_2026-12-18	4	third at stick/3 | post-only at best	202612	220.27
+2026-10-01_2026-12-18	4	third at stick/3 | post-only at best, line too	202610	731.62
+2026-10-01_2026-12-18	4	third at stick/3 | post-only at best, line too	202611	353.95
+2026-10-01_2026-12-18	4	third at stick/3 | post-only at best, line too	202612	210.59
+2026-10-01_2026-12-18	4	third at stick/2 | post-only at best	202610	783.32
+2026-10-01_2026-12-18	4	third at stick/2 | post-only at best	202611	391.48
+2026-10-01_2026-12-18	4	third at stick/2 | post-only at best	202612	205.34
+2026-10-01_2026-12-18	4	third at stick/2 | post-only at best, line too	202610	762.77
+2026-10-01_2026-12-18	4	third at stick/2 | post-only at best, line too	202611	387.33
+2026-10-01_2026-12-18	4	third at stick/2 | post-only at best, line too	202612	198.22
+2026-10-01_2026-12-18	4	half at 1.5% | post-only at best	202610	668.30
+2026-10-01_2026-12-18	4	half at 1.5% | post-only at best	202611	354.36
+2026-10-01_2026-12-18	4	half at 1.5% | post-only at best	202612	207.98
+2026-10-01_2026-12-18	4	half at 1.5% | post-only at best, line too	202610	614.00
+2026-10-01_2026-12-18	4	half at 1.5% | post-only at best, line too	202611	317.42
+2026-10-01_2026-12-18	4	half at 1.5% | post-only at best, line too	202612	191.76
+2026-10-01_2026-12-18	4	half at 2% | post-only at best	202610	717.24
+2026-10-01_2026-12-18	4	half at 2% | post-only at best	202611	381.10
+2026-10-01_2026-12-18	4	half at 2% | post-only at best	202612	222.09
+2026-10-01_2026-12-18	4	half at 2% | post-only at best, line too	202610	679.21
+2026-10-01_2026-12-18	4	half at 2% | post-only at best, line too	202611	347.27
+2026-10-01_2026-12-18	4	half at 2% | post-only at best, line too	202612	212.14
+2026-10-01_2026-12-18	4	half at 2.5% | post-only at best	202610	748.09
+2026-10-01_2026-12-18	4	half at 2.5% | post-only at best	202611	397.86
+2026-10-01_2026-12-18	4	half at 2.5% | post-only at best	202612	225.55
+2026-10-01_2026-12-18	4	half at 2.5% | post-only at best, line too	202610	721.78
+2026-10-01_2026-12-18	4	half at 2.5% | post-only at best, line too	202611	372.87
+2026-10-01_2026-12-18	4	half at 2.5% | post-only at best, line too	202612	216.74
+2026-10-01_2026-12-18	4	half at 1R | post-only at best	202610	677.73
+2026-10-01_2026-12-18	4	half at 1R | post-only at best	202611	361.03
+2026-10-01_2026-12-18	4	half at 1R | post-only at best	202612	212.45
+2026-10-01_2026-12-18	4	half at 1R | post-only at best, line too	202610	625.40
+2026-10-01_2026-12-18	4	half at 1R | post-only at best, line too	202611	331.53
+2026-10-01_2026-12-18	4	half at 1R | post-only at best, line too	202612	201.68
+2026-10-01_2026-12-18	4	half at 1.5R | post-only at best	202610	747.09
+2026-10-01_2026-12-18	4	half at 1.5R | post-only at best	202611	382.54
+2026-10-01_2026-12-18	4	half at 1.5R | post-only at best	202612	245.80
+2026-10-01_2026-12-18	4	half at 1.5R | post-only at best, line too	202610	724.93
+2026-10-01_2026-12-18	4	half at 1.5R | post-only at best, line too	202611	360.34
+2026-10-01_2026-12-18	4	half at 1.5R | post-only at best, line too	202612	236.10
+2026-10-01_2026-12-18	4	half at 2R | post-only at best	202610	767.90
+2026-10-01_2026-12-18	4	half at 2R | post-only at best	202611	403.68
+2026-10-01_2026-12-18	4	half at 2R | post-only at best	202612	210.53
+2026-10-01_2026-12-18	4	half at 2R | post-only at best, line too	202610	739.10
+2026-10-01_2026-12-18	4	half at 2R | post-only at best, line too	202611	396.94
+2026-10-01_2026-12-18	4	half at 2R | post-only at best, line too	202612	201.40
+2026-10-01_2026-12-18	4	half at stick/3 | post-only at best	202610	719.39
+2026-10-01_2026-12-18	4	half at stick/3 | post-only at best	202611	374.66
+2026-10-01_2026-12-18	4	half at stick/3 | post-only at best	202612	232.71
+2026-10-01_2026-12-18	4	half at stick/3 | post-only at best, line too	202610	687.84
+2026-10-01_2026-12-18	4	half at stick/3 | post-only at best, line too	202611	346.74
+2026-10-01_2026-12-18	4	half at stick/3 | post-only at best, line too	202612	218.62
+2026-10-01_2026-12-18	4	half at stick/2 | post-only at best	202610	764.81
+2026-10-01_2026-12-18	4	half at stick/2 | post-only at best	202611	403.55
+2026-10-01_2026-12-18	4	half at stick/2 | post-only at best	202612	210.32
+2026-10-01_2026-12-18	4	half at stick/2 | post-only at best, line too	202610	736.16
+2026-10-01_2026-12-18	4	half at stick/2 | post-only at best, line too	202611	396.81
+2026-10-01_2026-12-18	4	half at stick/2 | post-only at best, line too	202612	201.32
+2026-10-01_2026-12-18	4	two thirds at 1.5% | post-only at best	202610	617.88
+2026-10-01_2026-12-18	4	two thirds at 1.5% | post-only at best	202611	349.14
+2026-10-01_2026-12-18	4	two thirds at 1.5% | post-only at best	202612	215.30
+2026-10-01_2026-12-18	4	two thirds at 1.5% | post-only at best, line too	202610	574.58
+2026-10-01_2026-12-18	4	two thirds at 1.5% | post-only at best, line too	202611	299.53
+2026-10-01_2026-12-18	4	two thirds at 1.5% | post-only at best, line too	202612	195.40
+2026-10-01_2026-12-18	4	two thirds at 2% | post-only at best	202610	683.03
+2026-10-01_2026-12-18	4	two thirds at 2% | post-only at best	202611	385.69
+2026-10-01_2026-12-18	4	two thirds at 2% | post-only at best	202612	234.11
+2026-10-01_2026-12-18	4	two thirds at 2% | post-only at best, line too	202610	670.16
+2026-10-01_2026-12-18	4	two thirds at 2% | post-only at best, line too	202611	340.24
+2026-10-01_2026-12-18	4	two thirds at 2% | post-only at best, line too	202612	222.85
+2026-10-01_2026-12-18	4	two thirds at 2.5% | post-only at best	202610	723.66
+2026-10-01_2026-12-18	4	two thirds at 2.5% | post-only at best	202611	408.04
+2026-10-01_2026-12-18	4	two thirds at 2.5% | post-only at best	202612	238.08
+2026-10-01_2026-12-18	4	two thirds at 2.5% | post-only at best, line too	202610	715.91
+2026-10-01_2026-12-18	4	two thirds at 2.5% | post-only at best, line too	202611	374.37
+2026-10-01_2026-12-18	4	two thirds at 2.5% | post-only at best, line too	202612	228.40
+2026-10-01_2026-12-18	4	two thirds at 1R | post-only at best	202610	630.44
+2026-10-01_2026-12-18	4	two thirds at 1R | post-only at best	202611	358.93
+2026-10-01_2026-12-18	4	two thirds at 1R | post-only at best	202612	221.26
+2026-10-01_2026-12-18	4	two thirds at 1R | post-only at best, line too	202610	589.94
+2026-10-01_2026-12-18	4	two thirds at 1R | post-only at best, line too	202611	319.25
+2026-10-01_2026-12-18	4	two thirds at 1R | post-only at best, line too	202612	207.01
+2026-10-01_2026-12-18	4	two thirds at 1.5R | post-only at best	202610	722.82
+2026-10-01_2026-12-18	4	two thirds at 1.5R | post-only at best	202611	387.60
+2026-10-01_2026-12-18	4	two thirds at 1.5R | post-only at best	202612	265.72
+2026-10-01_2026-12-18	4	two thirds at 1.5R | post-only at best, line too	202610	733.75
+2026-10-01_2026-12-18	4	two thirds at 1.5R | post-only at best, line too	202611	357.66
+2026-10-01_2026-12-18	4	two thirds at 1.5R | post-only at best, line too	202612	254.52
+2026-10-01_2026-12-18	4	two thirds at 2R | post-only at best	202610	750.39
+2026-10-01_2026-12-18	4	two thirds at 2R | post-only at best	202611	415.79
+2026-10-01_2026-12-18	4	two thirds at 2R | post-only at best	202612	215.58
+2026-10-01_2026-12-18	4	two thirds at 2R | post-only at best, line too	202610	745.46
+2026-10-01_2026-12-18	4	two thirds at 2R | post-only at best, line too	202611	406.46
+2026-10-01_2026-12-18	4	two thirds at 2R | post-only at best, line too	202612	205.64
+2026-10-01_2026-12-18	4	two thirds at stick/3 | post-only at best	202610	685.93
+2026-10-01_2026-12-18	4	two thirds at stick/3 | post-only at best	202611	377.10
+2026-10-01_2026-12-18	4	two thirds at stick/3 | post-only at best	202612	248.28
+2026-10-01_2026-12-18	4	two thirds at stick/3 | post-only at best, line too	202610	677.47
+2026-10-01_2026-12-18	4	two thirds at stick/3 | post-only at best, line too	202611	339.53
+2026-10-01_2026-12-18	4	two thirds at stick/3 | post-only at best, line too	202612	231.22
+2026-10-01_2026-12-18	4	two thirds at stick/2 | post-only at best	202610	746.28
+2026-10-01_2026-12-18	4	two thirds at stick/2 | post-only at best	202611	415.62
+2026-10-01_2026-12-18	4	two thirds at stick/2 | post-only at best	202612	215.30
+2026-10-01_2026-12-18	4	two thirds at stick/2 | post-only at best, line too	202610	741.54
+2026-10-01_2026-12-18	4	two thirds at stick/2 | post-only at best, line too	202611	406.29
+2026-10-01_2026-12-18	4	two thirds at stick/2 | post-only at best, line too	202612	205.53
