@@ -29,7 +29,7 @@ free_mb() { df --output=avail -BM /dev/shm | tail -1 | tr -dc 0-9; }
 need() { [ "$(free_mb)" -ge 1500 ] || { echo "STOP: $(free_mb) MB free on /dev/shm, under 1500"; exit 1; }; }
 wall() { echo "wall $R $1 $(( $(date +%s) - s )) s" | tee -a $P/wall.tsv; }
 files="$(sha256sum $ENGINE | cut -c1-64) $(sha256sum $NEW | cut -c1-64)"
-[ "$files" = '8be917c72e6cca1b2341879d075d176c8fe5599f3aac3aafba6554c02b948227 493146eca16e467727087a172b4774bb0de5c97a7d08efcad558866fe0b8fb5d' ] ||
+[ "$files" = '2014f1025426da856b31629f4edfefb366a556d199e6c1faf3945002f6534dcd 493146eca16e467727087a172b4774bb0de5c97a7d08efcad558866fe0b8fb5d' ] ||
   { echo "not the bounce-grid engine or the look's reader"; exit 1; }
 mkdir -p $S $P
 cd $S
