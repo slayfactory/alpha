@@ -59,7 +59,7 @@ pub(crate) fn scale(l: &Lot) -> f64 {
 #[derive(Clone, Copy)]
 pub(crate) struct Piece {
     pub(crate) t: i64,
-    freed: f64,
+    pub(crate) freed: f64,
     pub(crate) pnl: f64,
     take: bool,
 }
@@ -133,7 +133,17 @@ pub(crate) fn taking(
 }
 
 /// The 500 $ rule inside a grid, in the order of the fills: a lot is taken if it fits beside what still stands.
-pub(crate) fn granted<'a>(mut all: Vec<Trade<'a>>) -> Vec<Trade<'a>> {
+pub(crate) fn granted<'a>(all: Vec<Trade<'a>>) -> Vec<Trade<'a>> {
+    granted_capped(all, &|_| false, usize::MAX)
+}
+
+/// `granted`, with no more than `cap` of the lots `counted` names open at once.
+pub(crate) fn granted_capped<'a>(
+    mut all: Vec<Trade<'a>>,
+    counted: &dyn Fn(&Lot) -> bool,
+    cap: usize,
+) -> Vec<Trade<'a>> {
+    let mut open: Vec<i64> = Vec::new();
     all.sort_by(|a, b| (a.l.grid, a.l.t_in, &a.l.coin).cmp(&(b.l.grid, b.l.t_in, &b.l.coin)));
     let mut out = Vec::new();
     let mut held: Vec<(i64, f64)> = Vec::new();
@@ -141,10 +151,19 @@ pub(crate) fn granted<'a>(mut all: Vec<Trade<'a>>) -> Vec<Trade<'a>> {
     for t in all {
         if grid != Some(t.l.grid) {
             held.clear();
+            open.clear();
             grid = Some(t.l.grid);
         }
         held.retain(|h| h.0 > t.l.t_in);
+        open.retain(|&end| end > t.l.t_in);
+        let one = counted(t.l);
+        if one && open.len() >= cap {
+            continue;
+        }
         if held.iter().map(|h| h.1).sum::<f64>() + t.size <= DEPOSIT + 1e-9 {
+            if one {
+                open.push(t.pieces.iter().map(|p| p.t).max().unwrap_or(t.l.t_out));
+            }
             held.extend(t.pieces.iter().map(|p| (p.t, p.freed)));
             out.push(t);
         }

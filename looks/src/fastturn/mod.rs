@@ -7,9 +7,9 @@
 //! «как взять палку ближе к ее концу, иссяканию ее инерции» · «что снизит рисковую нагрузку»
 
 mod attack;
-mod load;
+pub(crate) mod load;
 mod march;
-mod money;
+pub(crate) mod money;
 mod push;
 mod saw;
 mod slip;
@@ -119,7 +119,7 @@ pub struct Args {
 }
 
 /// A day the study may read: 1 February - 31 July and 1 October - 18 December 2026.
-fn allowed(from: NaiveDate, to: NaiveDate) -> bool {
+pub(crate) fn allowed(from: NaiveDate, to: NaiveDate) -> bool {
     let day = |m, d| NaiveDate::from_ymd_opt(2026, m, d);
     [((2, 1), (7, 31)), ((10, 1), (12, 18))]
         .iter()

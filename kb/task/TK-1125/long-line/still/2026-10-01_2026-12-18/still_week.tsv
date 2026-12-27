@@ -1,0 +1,10 @@
+row	side	usd	fall	at_live_fall	pays	trades	less_live	blocks_lo	blocks_hi	coins_lo	coins_hi	line_usd	line_lots	line_r	line_worst	coins_up	coins_down	line_less10	worst	months
+live	all	12.71	0.00	NaN	0	2.00	0.0	0	0	0	0	-0.0	0.00	NaN	0.0	0	0	-0.0	0.0	12:13
+live	long	0.00	0.00	NaN	0	0.00													0.0	
+live	short	12.71	0.00	NaN	0	2.00													0.0	12:13
+live + still	all	27.02	13.07	0.0	0	8.00	14.3	-32	75	-21	54	14.3	6.00	0.477	-5.3	2	4	-0.0	-5.3	12:27
+live + still	long	14.31	13.07	0.0	0	6.00													-5.3	12:14
+live + still	short	12.71	0.00	NaN	0	2.00													0.0	12:13
+still line alone	all	14.31	13.07	0.0	0	6.00	1.6	-32	37	-44	49	14.3	6.00	0.477	-5.3	2	4	-0.0	-5.3	12:14
+still line alone	long	14.31	13.07	0.0	0	6.00													-5.3	12:14
+still line alone	short	0.00	0.00	NaN	0	0.00													0.0	

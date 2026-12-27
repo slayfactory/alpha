@@ -1,0 +1,16 @@
+book	side	usd	fall	minuses	trades	won	worst
+live, as stored	all	2141.19	68.06	-2612.98	1119.75	53.6	-23.7
+live, as stored	long	944.73	76.40	-1211.47	514.50	53.1	-23.7
+live, as stored	short	1196.46	57.23	-1401.51	605.25	54.1	-20.0
+live, step in force	all	2118.70	68.06	-2602.79	1113.75	53.7	-23.7
+live, step in force	long	922.24	76.40	-1201.28	508.50	53.3	-23.7
+live, step in force	short	1196.46	57.23	-1401.51	605.25	54.1	-20.0
+K	all	2562.90	71.18	-3026.64	1304.50	53.2	-23.7
+K	long	1121.91	76.40	-1471.41	624.00	51.8	-23.7
+K	short	1440.99	46.73	-1555.23	680.50	54.4	-20.0
+K less its top coin	all	2441.52	71.18	-2893.08	1258.75	53.4	-23.7
+K less its top coin	long	1106.63	76.40	-1393.66	603.00	52.4	-23.7
+K less its top coin	short	1334.89	46.73	-1499.42	655.75	54.2	-20.0
+every contract	all	5025.90	122.68	-7641.14	3054.75	52.7	-33.3
+every contract	long	2878.53	137.46	-4222.75	1694.25	52.7	-33.3
+every contract	short	2147.37	74.27	-3418.39	1360.50	52.6	-31.2

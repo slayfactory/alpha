@@ -1,0 +1,8 @@
+row	usd	fall	at_live_fall	pays	siren_usd	siren_fall	siren_at_live_fall	months
+live	954.20	52.41	954.2	0	0.0	0.0	0.0	10:569 11:271 12:114
+size x min(1, 20 % / range)	663.90	42.29	822.7	0	0.0	0.0	0.0	10:368 11:225 12:70
+size x min(1, 20 % / range), long alone	800.61	69.13	606.9	0	0.0	0.0	0.0	10:440 11:278 12:83
+size x min(1, 10 % / range)	478.96	39.08	642.3	0	0.0	0.0	0.0	10:255 11:165 12:59
+size x min(1, 10 % / range), long alone	687.83	67.84	531.3	0	0.0	0.0	0.0	10:370 11:257 12:61
+size x min(1, 40 % / range)	811.31	36.08	1178.6	1	0.0	0.0	0.0	10:442 11:264 12:105
+size x min(1, 40 % / range), long alone	848.28	69.86	636.3	0	0.0	0.0	0.0	10:458 11:281 12:109
