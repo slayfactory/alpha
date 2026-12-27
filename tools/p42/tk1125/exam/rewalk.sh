@@ -39,7 +39,9 @@ list)
   D=$W/list; rm -rf $D; mkdir -p $D/w; cd $D/w
   ln -s $E/A/week/sn sn; ln -s $E/A/all/store store
   $E/bin/alpha-look assembly --range $WEEK 2026-12-19 2026-12-25 $PWD 0 0 0 --gaps --tape $TICKS --out $D/gaps > $D/gaps.log 2>&1
-  walk walk.tsv 4,108 --cells 3404,7101 --quotes $D/quotes.tsv
+  # the reader takes the week's rows of the whole walk; the quotes walk (live's two cells) gives what prices an exit at any size
+  awk -F'\t' -v cut=$CUT 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; print; next} $h["t_in_ms"]>=cut' $E/A/all/walk.tsv > walk.tsv
+  walk $D/walk.tsv 4,108 --cells 3404,7101 --quotes $D/quotes.tsv
   /data/tk1125/assembly/alpha-look-site assembly --range $WEEK 2026-12-19 2026-12-25 $PWD 0 0 0 --threads 6 --out $D/out --site 4 --quotes $D/quotes.tsv > $D/site.log 2>&1 || { tail -5 $D/site.log; exit 1; }
   wc -l $D/out/4/lots.tsv ;;
 b)
