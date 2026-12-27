@@ -22,6 +22,8 @@ use crate::breakout::xgrid::xcols::date_of_day;
 use crate::wickentry::tape::{CoinTape, DAY_MS};
 use crate::wickwalk::num::f64_from_i64;
 
+mod quotes;
+
 pub const MAX_AGE_MS: i64 = 2000;
 pub const MAKER_BPS: f64 = 1.4;
 pub const TAKER_BPS: f64 = 3.5;
@@ -58,6 +60,8 @@ pub struct Args {
     pub cap_own: bool,
     /// `--beyond-after`: an exit priced by `BEYOND` takes the first book after the moment (needs `cap_tape` and `store`)
     pub beyond_after: bool,
+    /// the file of `quotes`: for every exit and later sale, the book and the caps its price is made of
+    pub quotes: Option<PathBuf>,
     /// the column `spread_bps`
     pub spread: bool,
     /// stop exits priced again, sold later
@@ -1390,6 +1394,31 @@ pub fn run(args: &Args) -> Result<()> {
         head.push_str("\ttgt_rest_bps\ttgt_take_bps");
     }
     let later = later.map(|l| l.priced(&books, args)).transpose()?;
+    if let Some(path) = &args.quotes {
+        let Some((_, _, after)) = &beside else {
+            anyhow::bail!("--quotes needs the tape's cap and --store");
+        };
+        let own = own_caps(&lots, &books, args.exit_add_ms, &printed);
+        let mut q = quotes::head();
+        quotes::write(
+            &mut q,
+            "exit",
+            &lots,
+            &books,
+            &caps,
+            &own,
+            Some(after),
+            args,
+        )?;
+        if let Some(l) = &later {
+            for (at, moved) in l.at.iter().zip(&l.moved) {
+                let last = headline_caps(moved, &books, args)?;
+                let kind = format!("s{at}");
+                quotes::write(&mut q, &kind, moved, &books, &last, &[], None, args)?;
+            }
+        }
+        std::fs::write(path, q).with_context(|| format!("write {}", path.display()))?;
+    }
     if let Some(l) = &later {
         head.push_str(&l.head());
     }

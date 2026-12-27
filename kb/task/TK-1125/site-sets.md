@@ -1,0 +1,118 @@
+# TK-1125: the site's books by setting (В-386, В-387, В-388)
+
+Owner: «на сайт это выкладывай. делай каждый месяц отдельно и все вместе. реинвест и без. выбор плеча от 1 до 2 с шагом 0.1» · «так досчитывай 4 вариант и делай валидацию всего что есть потому что это выглядит супер подозрительно».
+
+## State (27.12)
+
+- **Every number below follows the old post-only rule** (`bounce-grid.md`, «The quote at the arrival»); the page says so on its top line. All versions are counted again on `t3/tk1125-post-only` (H-621).
+- Live on http://5.231.25.224:8090/: versions «2», «3», «4» and the older books; February - July, October, November, December to the 18th. The page opens without reinvestment. Way back: `/data/pages/ml/index.html.pre-sets`.
+- Held by order: the upload of 19 - 25 December and any further pass on the old rule. Version «1» as a counted book (`wk-v1`) is counted and not uploaded; the menu's «1 · база» is the older «Мелкий шаг» book.
+- With reinvestment on, the side table gives the $ of orders over 5 000 $ and over 10 000 $: version 4 at 1x, all months, +52 857 $, of it +34 696 (66 %) over 5 000 $ and +15 261 (29 %) over 10 000 $; the largest order is 54 041 $.
+
+- **The fee** is a constant, his own tariff; the site names no other (В-391).
+
+- **The page is fed** (28.12): 1 February - 25 December on the final order rule, versions 1 - 4, the section «The eleven months on the page» below.
+
+## The countings, all months in one 500 $ deposit (grid 0, as the page shows; $ / largest fall of closed $)
+
+| version | fixed, 1x | fixed, 2x | reinvest, 1x | reinvest, 2x | trades (fixed 1x) |
+|---|---|---|---|---|---|
+| 1 | 3 130 / 68 | 5 959 / 137 | 24 574 / 7 384 | 15 527 / 16 366 | 1 511 |
+| 2 | 4 177 / 69 | 7 913 / 151 | 32 270 / 11 287 | 16 112 / 16 350 | 1 650 |
+| 3 | 6 006 / 71 | 11 349 / 157 | 34 097 / 18 658 | 14 350 / 19 888 | 2 119 |
+| 4, take a third | 5 884 / 46 | 11 201 / 101 | 52 857 / 19 309 | 26 377 / 24 677 | 1 818 |
+
+Every month, leverage 1.0 to 2.0 by 0.1, take none / third / half: `sets/` of each book (summary: srv `/data/tk1125/assembly/site/<book>/summary.tsv`, mean of four grids beside).
+
+## What was checked
+
+- The walk that prices an exit at any size gives the assembly's own rows for cells 3404 and 7101 (48 694 and 21 733 quote rows).
+- At 1x with a fixed deposit every lot's size is the engine's within 0.01 $ and every exit's net is the walk's (0 differ).
+- Mean of four grids, fixed 500 $, February - July | October - 18 December, risk / reward and fall in % of the deposit: 1: 1.57, 13.6 | 1.53, 10.5; 2: 1.62, 13.5 | 1.56, 10.3; 3: 1.62, 14.4 | 1.58, 10.8 (4 559 and 1 349 $, equal to `assembly/rows.tsv`); 4 third: 1.83, 9.4 | 1.91, 5.3 (4 407 and 1 388 $).
+- A headless look at the staged page: each book, a trade's chart, both reinvest settings, leverage 2.0, December, the three take settings, the equity table; no page error (the only failed requests are the tick files asked plain before `.gz`).
+- Not checked: the order rule itself (wrong, see State); the fill against a queue.
+
+## Ten trades of version 4 (take a third) against the tape, old rule
+
+The first print strictly beyond the limit is in the fill's millisecond in all ten; no exit comes before the fill + 8 ms.
+
+| coin | side | limit | filled after arrival, ms | exit after fill, ms | $ | why it left |
+|---|---|---|---|---|---|---|
+| AKE | long | 0.0049639 | 105 | 9 576 | +62.33 | third at +2.5 %, colour |
+| SKYAI | short | 0.10763 | 402 | 35 124 | +51.08 | third, colour |
+| BOB (still coin) | long | 0.005618 | 4 | 12 005 | +36.45 | colour |
+| IRYS | long | 0.18159 | 259 | 7 193 | +35.65 | third, colour |
+| KOMA | long | 0.010984 | 1 | 8 | -23.85 | stop: price at the order (the tape jumped 2.3 % past the limit) |
+| HEI (still coin) | long | 0.07242 | 1 | 13 | -21.75 | stop at the order |
+| FIO (still coin) | long | 0.005892 | 65 | 113 | -20.56 | market 100 ms after the stop |
+| IRYS | short | 0.24229 | 43 | 4 163 | -17.55 | stop at the order |
+| MYX, March (still coin) | long | 0.39 | 1 | 12 471 | +10.42 | colour |
+| FHE, March (still coin) | long | 0.02632 | 2 | 14 650 | +10.93 | colour |
+
+## December to the 25th (held)
+
+`tools/p42/tk1125/site-sets/week.sh engine | merge | walk`. Engine and merge ran: on every grid the lots of 1 - 18 December equal the stored ones (the new run has 3 more unfilled orders, cut by the old end of data). The walk's first gate failed on 308 of 10 834 rows: my overlay let the week's books shadow the assembly's on seen days; the order is fixed in `week.sh`, the rerun was stopped by the hold. No number of 19 - 25 December was counted or read.
+
+## How the site is fed from new lots
+
+On srv, one command: `P=<assembly root> W=<range work dirs> bash /data/tk1125/assembly/site/srv.sh feed`.
+
+- In: `$P/ranges.txt`, `$P/alpha-wickentry-q`, `$P/alpha-look-site`; `$W/{fj,oct}/{in,sn,store,walk.tsv}` as the assembly's own stages leave them.
+- Out: `$P/site/<book>/`, `/data/pages/ml/data/runs/wk-v<book>/` (live at once; the other books' files are hashed before and after).
+- Wall time about 26 min: walk 700 s, counting of four books 644 s, export of 4, 3, 2 232 s (measured apart; `feed` itself not run end to end).
+- After it, by hand: take the warning line `#warn` out of `tools/p42/tk1125/macd_site/index.html` and copy the page to `/data/pages/ml/`.
+
+## The next feed: the market's share and the sizes (plan, 27.12)
+
+Owner: «глянь цифры. если брать реинвест на 3 и 4 то добивает аж до 70к долларов. я не говорю что это неправда просто это выглядит подозрительно. надо доебаться».
+
+What the coordinator found in the stored sets (version 4, a third, grid 0): a reinvested order is granted up to 100 % of the $ that traded against it for a whole second; orders over 5 000 $ want at the median 57 % of what traded strictly beyond our price within 100 ms; the 371 orders over 20 000 $ lose 11 072 $ (won 42 %); with at most 10 % of that 100 ms volume the period gives about +18 800 $, not +52 857 (his count, not the counter's).
+
+- **Share of the market** (every counting, fixed 500 $ at 1x too, item 11): the entry gets at most s x the $ printed strictly beyond our price within 100 ms of the fill, and each print its take waits for gives at most s of itself. s = 10 % (shown first), 25 %, 100 % («верхний край» = the old rule, the whole second, no 100 ms bound). The limit at the stop is not cut. Page setting «Доля рынка», always shown.
+- **Fixed 500 $ at 1x** is cut too: by the coordinator's rough count 10 % takes version 4 from 5 793 to about 4 750 $ (the thin sticks earn best). The counter prints both (`share10` lines). Not yet counted.
+- **The money setting** (items 11 - 13, В-390), three values: «фикса 500 $» · «частичный компаунд» (default; the page opens on it with share 10 %) · «полный компаунд». Частичный компаунд: every order is sized by the risk rule from the grown deposit from the first trade, none above 1 000 $; the start deposit (500 $ today) is a setting, not part of the rule. Owner: «наверн давай компаундить до косаря. дальше фикса кес» · «не с 500 до 1000 а со старта до 1000» · «со старта поза где то 300+» · «эту настройску с компаундом до косаря так и назовём частичный компаунд». The coordinator's count for the check (old rule, version 4, a third, share 10 %, grid 0): +11 817 $, largest fall 220 $, risk / reward 1.54, won 62 %, worst -76 $; months Feb 240, Mar 484, Apr 1 955, May 1 996, Jun 2 432, Jul 1 734, Oct 1 704, Nov 914, Dec to 18th 307; share 25 %: +14 978 $, fall 195 $, 1.66. Comparisons of the versions stay on the fixed 500 $.
+- **The counter's own check** (27.12, the same old lots, version 4, a third, grid 0, частичный компаунд; written to `/dev/shm`, then removed, nothing uploaded): share 10 %: +11 663 $, fall 211 $, risk / reward 1.51, won 62 % (1 151 of 1 863), worst -77 $; months Feb 247, Mar 460, Apr 1 862, May 1 733, Jun 2 371, Jul 1 734, Oct 1 879, Nov 1 041, Dec 335. Share 25 %: +14 851 $, fall 201, 1.67. The totals are within 1.3 % of the coordinator's rough count, some months differ by up to 270 $; the cause is not checked (the counter also cuts the take's prints).
+- The fixed 500 $ at 1x, version 4, a third, at 10 %: the `share10` line of take `t` was cut from the kept output; of takes `w` (check only) February - July 3 580 against 4 383 $ and October - 18 December 1 092 against 1 380 $.
+- **Trades by order size** beside the reinvest table: up to 500, 1 000, 2 000, 5 000, 10 000, 20 000 $, over: $, trades, won %.
+- Code: `looks/src/assembly/site.rs` (`MARKET`; set names end in ``, `-25`, `-100`; a `market` column in `summary.tsv`), `macd_site/index.html`. Sets are written gzipped (`.json.gz`) and moved into the page's data by `srv.sh export`. Not uploaded: the page must go up with the new sets, never over the old ones (their files without a suffix are the 100 % rule).
+- Disk: the live sets are 10, 12, 34 MB (versions 2, 3, 4). With the next feed version 4's sets are 134 MB gzipped (measured, the check run), versions 2 and 3 about 40 MB each (estimate); `/data` had 267 MB free on 27.12 after the old counter builds were removed; look at `df` before the export.
+
+## Disk
+
+`/data` has 277 MB free for non-root (27.12), `/dev/shm` 3.5 GB.
+
+## The eleven months on the page (28.12)
+
+Live: http://5.231.25.224:8090/, no way back to the page before the feed (its sets were replaced); `index.html.pre-final` is the page of this feed before its text mends, and reads the same data. Feed: `site-sets/srv.sh walk | count | export` into a scratch page, then `site-sets/publish.py <scratch> /data/pages/ml <index.html>`.
+
+**Gate** (version 4, a third, fixed 500 $, 4 ms, four grids; $ / largest fall / risk - reward, trades a grid):
+
+| range | counter, page months (GMT+4) | engine, UTC days | difference |
+|---|---|---|---|
+| February - July | 4 393.97 / 50 $ / 1.78, 1 482.5 | 4 403.57 / 51 $ / 1.78, 1 483.5 | KOMAUSDT of 31.07 22:56 UTC is August on the page |
+| August - September | 1 336.21 / 35 $ / 1.73, 589.5 | 1 339.64 / 35 $ / 1.72, 589.5 | that lot in, BTWUSDT of 30.09 21:44 UTC out; the limit at the stop (below) |
+| October - 25 December | 1 381.01 / 48 $ / 1.88, 485.75 | 1 365.86 / 48 $ / 1.87, 484.75 | that BTWUSDT lot |
+
+The 2.12 $ of August - September: with the two boundary lots as the engine has them (KOMAUSDT +11.85 $, BTWUSDT -15.13 $) its figure by the page's months is 1 336.36 $ against the counter's 1 336.21 $; the February - July difference (9.60 $) holds +2.25 $ of another thing: the counter fills the limit at the stop for the order's real, thinned size, the engine's table for the full size (TACUSDT, thinned to 0.281: share filled at the limit 0.206 in the table, 0.735 on the page). The counter's way is the right one (the verifier's count).
+
+Version 1: 599.02 on August - September = 603.03 by UTC days after the two boundary lots (fall 106 $, 1.47).
+
+**The page's own numbers (grid 0).** Fixed 500 $, market 100 %, version 4: all 7 201 $ (February - July 4 470, August - September 1 347, October - December 1 385); version 1: 3 658 $. The opening view («частичный компаунд», share 10 %): version 4 +13 544 $, largest fall 369 $ (28.08 - 12.09), risk / reward 1.42, 2 716 trades; version 1 +6 477 $.
+
+**ROBOUSDT long, 4 September 12:30:11 UTC (the page shows 16:30:11, GMT+4).** With the fixed 500 $ another position held the deposit and it is not a trade of the book; the page has no place for a turned-away trade, so it is not shown there. With «частичный компаунд» it is taken: 1 000 $, -151 $, the worst trade.
+
+**The month differences up to 270 $** to the hand count of the first section: two rules of the counter (the market's share also cuts the take's prints; the 1 000 $ ceiling is applied before the fill-cap ledger). With both switched off March, April and June agree within 10 $; May (-139), October (+127) and November (+121) stay unexplained: the hand count's script is not kept. No bug found in the counter. The verifier counted the old lots again in 24 ways: none gives the hand count's October 1 704 or November 914, so those three months are a difference to a lost hand count only.
+
+**Disk.** The upload adds 555 MB; `/data` had 132 MB. 179 plain tick files of `data/book` were gzipped in place (lossless; the page reads `<name>.json.gz` when `<name>.json` is absent; `tk780_review.py` reads the plain name only). 433 MB free after. The older books' page (`old.html`) asks for the plain name alone: the page server answers it from the `.json.gz` (`ml_page_server.py`).
+
+**Exits outside the tape** (version 4, a third; a lot whose exit price lies past every print within 500 ms before and after the exit, on the losing side; the price comes from the walk down the book; a stopped lot's price is the blend of its limit and market parts). $ against the nearest print:
+
+| counting | lots | worse than the tape | $ | by month Feb … Dec (lots / $) | largest |
+|---|---|---|---|---|---|
+| fixed 500 $, market 100 % | 2 564 | 348 (13.6 %) | -93 | 14/-2 · 24/-4 · 84/-38 · 44/-8 · 52/-5 · 23/-6 · 53/-19 · 22/-2 · 14/-4 · 5/-0 · 13/-4 | TAUSDT -5.3 $ |
+| the opening view, share 10 % | 2 716 | 443 (16.3 %) | -282 | 14/-2 · 26/-11 · 96/-88 · 50/-27 · 62/-19 · 32/-10 · 80/-39 · 36/-56 · 24/-20 · 7/-1 · 16/-9 | ROBOUSDT -48.6 $ |
+
+None lies past the tape on the winning side. The engine and the lots are unchanged; such a trade on the page says «выход по стакану, хуже ленты».
+
+**Older books after the gzip** (checked over HTTP, 28.12): 75 books, 78 240 trades, 19 832 tick file names: 76 051 trades open, 2 189 have no tick file at all (none was removed), 0 have a file and no answer.
+

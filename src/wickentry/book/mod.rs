@@ -240,6 +240,9 @@ pub enum BookCmd {
         /// the columns `entry_rest_usd` and `near_usd` of each lot (`blow-orders.tsv` beside its fills)
         #[arg(long)]
         entry_cols: bool,
+        /// write beside the walk what prices each exit at any size (`walk::Quote`): needs `--beyond-after`
+        #[arg(long)]
+        quotes: Option<PathBuf>,
         /// price every stopped lot again through the book this many ms after its exit (columns `later_*`)
         #[arg(long)]
         later_ms: Option<i64>,
@@ -1098,6 +1101,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             later_ms,
             only_how,
             count_only,
+            quotes,
         } => walk::run(&walk::Args {
             fills,
             books,
@@ -1106,6 +1110,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
             later_ms,
             only_how,
             count_only,
+            quotes,
             later: match (ticks, signal) {
                 (Some(ticks), Some(signal)) if !stop_at.is_empty() => Some(stopat::Req {
                     at: stop_at,
