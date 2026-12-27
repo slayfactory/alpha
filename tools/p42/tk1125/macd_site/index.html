@@ -88,7 +88,7 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
     <div class="seg" id="lev" role="group" aria-label="Плечо" title="2: лимитка до двух депозитов, риск на сделку 2 % депозита"><span class="dim">Плечо</span><button data-v="1">1</button><button data-v="2">2</button></div>
     <div class="seg" id="levx" role="group" aria-label="Плечо" hidden title="Заявка и риск на сделку × плечо: заявка до плечо × депозит, риск плечо × 1 %"><span class="dim">Плечо</span><button data-v="-1" aria-label="Меньше">−</button><b id="levn">1,0</b><button data-v="1" aria-label="Больше">+</button></div>
     <div class="seg" id="part" role="group" aria-label="Тейк" hidden title="Какую часть позиции снимает лимитка на +2,5 %; остаток выходит по слому цвета"><span class="dim">Тейк</span><button data-v="n">нет</button><button data-v="t">треть</button><button data-v="h">половина</button></div>
-    <div class="seg" id="limit" role="group" aria-label="Поза не больше" hidden title="Заявка по правилу риска от выросшего депозита с первой сделки, но не больше этой суммы"><span class="dim">Поза не больше</span><button data-v="-p500">500 $</button><button data-v="">1 000 $</button><button data-v="-p2000">2 000 $</button><button data-v="-p5000">5 000 $</button><button data-v="-pn">без предела</button></div>
+    <div class="seg" id="money" role="group" aria-label="Размер заявки" hidden title="Фикса: каждая заявка считается от 500 $. Частичный компаунд: по правилу риска от выросшего депозита с первой сделки, но не больше 1 000 $. Полный компаунд: без потолка"><button data-v="f">фикса 500 $</button><button data-v="r">частичный компаунд</button><button data-v="r-pn">полный компаунд</button></div>
     <div class="seg" id="mkt" role="group" aria-label="Доля рынка" hidden title="Вход и тейк берут не больше этой доли $, напечатанных строго за нашей ценой за 100 мс после налива; 100 % — прежнее правило (всё, что прошло за секунду), верхний край"><span class="dim">Доля рынка</span><button data-v="">10 %</button><button data-v="-25">25 %</button><button data-v="-100">100 %, верхний край</button></div>
     <div class="seg" id="take" role="group" aria-label="Тейк на половину" hidden title="Есть: половина снимается лимиткой на +2,5 %. На мелком шаге за 1.10 – 18.12 без реинвеста просадка та же, плюс к минусу 1,41 против 1,63 без тейка"><span class="dim">Тейк на половину</span><button data-v="1">есть</button><button data-v="0">нет</button></div>
     <div class="seg" id="late" role="group" aria-label="Поздние сделки" hidden title="Палка отскочила позже 10 мс, и налили позже 14 мс после заявки. Без реинвеста такие сделки в сумме почти ничего не дают. Размеры остальных сделок фильтр не пересчитывает"><span class="dim">Поздние</span><button data-v="">все</button><button data-v="no">без них</button><button data-v="only">только они</button></div>
@@ -207,10 +207,10 @@ const partOf=(id=book)=>id==='wk-v4'?part:'';
 /* the share of the market an order may take, of the $ printed past its price within 100 ms of the fill; '' = 10 % */
 let mkt=location.hash.match(/~s\d+-[fr]\d\d[nth]?(-25|-100)(?:-p\w+)?$/)?.[1]??'';
 const mktOf=()=>mkt;
-/* the most one order may be where the deposit follows; '' = 1 000 $ */
-let limit=location.hash.match(/(-p(?:500|2000|5000|n))$/)?.[1]??'';
+/* where the deposit follows: '' = частичный компаунд (no order above 1 000 $), '-pn' = полный */
+let limit=location.hash.match(/(-pn)$/)?.[1]??'';
 const limitOf=()=>kind==='r'?limit:'';
-const hashSet=()=>location.hash.match(/~s(\d+)-([fr])(\d\d)[nth]?(-25|-100)?(-p(?:500|2000|5000|n))?$/);
+const hashSet=()=>location.hash.match(/~s(\d+)-([fr])(\d\d)[nth]?(-25|-100)?(-pn)?$/);
 let month=+(hashSet()?.[1]??store.get('macd-month',0))||0,kind=hashSet()?.[2]??'r',levx=+(hashSet()?.[3]??store.get('macd-levx',10)),SET=null,sreq=0;
 if(![0,2,3,4,5,6,7,10,11,12].includes(month))month=0;if(kind!=='r')kind='f';if(!(levx>=10&&levx<=20))levx=10;
 const setUrl=(run,v,id)=>`data/runs/${run}/sets/${month}-${kind}${levx}${partOf(id)}${mktOf()}${limitOf()}.json.gz?v=${v}`;
@@ -266,7 +266,7 @@ function build(){
   for(const e of eps){const l=e.lots[0];e.late=l.lag_b>10&&l.lag_f>14;if(LIM(book))e.usd=e.maxsz;[e.v24,e.v1]=vols[e.ep]||[null,null];[e.brk,e.end,e.why]=breaks[e.ep]||[]}
   $('#vol').hidden=!eps.some(e=>e.v24!=null);if($('#vol').hidden)vol=[null,null,null,null];volPaint();
   $('#take').hidden=book!=='wk-risk';for(const b of $('#take').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.v==='1')===takeOn);
-  $('#opt').hidden=!P;$('#lev').hidden=sets;$('#levx').hidden=!sets;$('#levn').textContent=num(levx/10,1);$('#part').hidden=book!=='wk-v4';$('#limit').hidden=!sets||kind!=='r';for(const b of $('#limit').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===limit);$('#mkt').hidden=!sets;for(const b of $('#mkt').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===mkt);for(const b of $('#part').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===part);monthPaint();$('#months').hidden=!TWO(book);for(const b of $('#months').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.v==='1')===fj);
+  $('#opt').hidden=!P;$('#lev').hidden=sets;$('#levx').hidden=!sets;$('#levn').textContent=num(levx/10,1);$('#part').hidden=book!=='wk-v4';$('#reinv').hidden=sets;$('#money').hidden=!sets;for(const b of $('#money').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===kind+limitOf());$('#mkt').hidden=!sets;for(const b of $('#mkt').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===mkt);for(const b of $('#part').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===part);monthPaint();$('#months').hidden=!TWO(book);for(const b of $('#months').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.v==='1')===fj);
   for(const[id,k,p]of[['#reinv',0,v=>v+at[1]],['#lev',1,v=>at[0]+v]])for(const b of $(id).querySelectorAll('button')){b.setAttribute('aria-pressed',b.dataset.v===(sets?[kind,''][k]:at[k]));b.disabled=!sets&&!!P&&!j.pairs.rows[p(b.dataset.v)];if(b.disabled)b.title='Для фев – июл не посчитано';else b.removeAttribute('title')}
   const last=new Map();
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
@@ -294,7 +294,7 @@ $('#reinv').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(SETS(book)){i
 $('#lev').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==shown()[1])turn(pair[0]+v)};
 $('#levx').onclick=e=>{const v=+e.target.dataset.v;if(!v)return;const n=Math.max(10,Math.min(20,levx+v));if(n!==levx){levx=n;setTurn()}};
 $('#part').onclick=e=>{const v=e.target.dataset.v;if(!v||v===part)return;part=v;setTurn()};
-$('#limit').onclick=e=>{const v=e.target.dataset.v;if(v==null||v===limit)return;limit=v;setTurn()};
+$('#money').onclick=e=>{const v=e.target.dataset.v;if(!v||v===kind+limitOf())return;kind=v[0];limit=v.slice(1);setTurn()};
 $('#mkt').onclick=e=>{const v=e.target.dataset.v;if(v==null||v===mkt)return;mkt=v;setTurn()};
 $('#month').onchange=e=>{month=+e.target.value;e.target.blur();if(SETS(book))return setTurn();store.set('macd-month',month);const was=cur;build();pick(was?same(was):view[0],true);if(sheet==='equity')equity()};
 function monthPaint(){const q=$('#month'),sets=SETS(book);q.hidden=!(sets||(TWO(book)&&idx?.pairs));if(q.hidden)return;

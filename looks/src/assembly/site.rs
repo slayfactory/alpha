@@ -244,16 +244,11 @@ type Market = (&'static str, Option<f64>);
 const MARKET: [Market; 3] = [("-100", None), ("-25", Some(0.25)), ("", Some(0.10))];
 const NEAR_MS: i64 = 100;
 
-/// Where the deposit follows: every order is sized by the risk rule from the grown deposit from the first trade on, but none is above
-/// this many $ (В-390: 1 000 $, the page's default, no letter); `None` = no limit. Uncapped first, as with the market.
+/// Where the deposit follows: every order is sized by the risk rule from the grown deposit from the first trade on. «Частичный
+/// компаунд» (В-390, the page's default, no letter): no order above 1 000 $; «полный компаунд»: no limit. Uncapped first, as with
+/// the market.
 type Limit = (&'static str, Option<f64>);
-const LIMITS: [Limit; 5] = [
-    ("-pn", None),
-    ("-p500", Some(500.0)),
-    ("-p2000", Some(2000.0)),
-    ("-p5000", Some(5000.0)),
-    ("", Some(1000.0)),
-];
+const LIMITS: [Limit; 2] = [("-pn", None), ("", Some(1000.0))];
 const FIXED: [Limit; 1] = [("", None)];
 
 /// The $ that traded against every lot's order: in its second, and strictly beyond its price within `NEAR_MS`.
