@@ -1,0 +1,61 @@
+fj lots {0: 12773, 1: 13845}
+live       all    2117.6 /  69.4 / 1.52  won 53.9 %  lots 1144.2  score 2118 k 1.00  less live by days +0 [-0, 0] by coins +0 [-0, 0]
+           long    989.4 /  55.4 / 1.51  won 54.3 %  lots  532.5  less live by days -0 [-0, 0]
+           short  1128.2 /  63.0 / 1.52  won 53.7 %  lots  611.8  less live by days -0 [-0, 0]
+           on the line outside the list     0.0 /   0.0 / nan  won  0.0 %  lots    0.0   list  2117.6 /  69.4 / 1.52  won 53.9 %  lots 1144.2
+           months {'Feb': 100, 'Mar': 70, 'Apr': 649, 'May': 473, 'Jun': 505, 'Jul': 320}
+           top 10 lots 7.6%, top 10 events 16.2% of 1159; last quarter 22.6%; worst event -23.7
+chosen     all    3618.3 /  65.9 / 1.50  won 59.3 %  lots 1540.5  score 3794 k 1.05  less live by days +1501 [1051, 1973] by coins +1501 [958, 2040]
+           long   2250.1 /  51.3 / 1.58  won 57.3 %  lots  927.2  less live by days +1261 [897, 1646]
+           short  1368.2 /  29.2 / 1.41  won 62.3 %  lots  613.2  less live by days +240 [-35, 517]
+           on the line outside the list  1226.8 /  41.7 / 1.48  won 62.9 %  lots  392.0   list  2391.5 /  56.4 / 1.50  won 58.1 %  lots 1148.5
+           months {'Feb': 153, 'Mar': 438, 'Apr': 916, 'May': 709, 'Jun': 894, 'Jul': 510}
+           top 10 lots 2.6%, top 10 events 6.3% of 1561; last quarter 24.1%; worst event -27.5
+no stop    all    4809.9 /  59.2 / 1.57  won 61.6 %  lots 1859.5  score 5629 k 1.17  less live by days +2692 [2022, 3398] by coins +2692 [1915, 3525]
+           long   3010.0 /  63.2 / 1.68  won 58.6 %  lots 1102.5  less live by days +2021 [1491, 2555]
+           short  1799.9 /  30.1 / 1.48  won 66.1 %  lots  757.0  less live by days +672 [351, 1022]
+mirror     all    6377.1 /  59.8 / 1.53  won 62.5 %  lots 2191.8  score 7391 k 1.16  less live by days +4260 [3450, 5092] by coins +4260 [3414, 5156]
+           long   4448.5 /  68.1 / 1.56  won 62.3 %  lots 1499.5  less live by days +3459 [2764, 4194]
+           short  1928.6 /  76.5 / 1.48  won 63.0 %  lots  692.2  less live by days +800 [555, 1049]
+version 4  all    4403.6 /  51.3 / 1.78  won 62.3 %  lots 1483.5  score 5915 k 1.35  less live by days +2286 [1837, 2741] by coins +2286 [1715, 2884]
+           long   2929.7 /  49.5 / 1.77  won 63.2 %  lots  900.2  less live by days +1940 [1525, 2380]
+           short  1473.9 /  48.8 / 1.78  won 60.7 %  lots  583.2  less live by days +346 [106, 598]
+           on the line outside the list  1628.2 /  38.8 / 1.73  won 66.5 %  lots  411.5   list  2775.4 /  41.5 / 1.77  won 60.6 %  lots 1072.0
+           months {'Feb': 294, 'Mar': 476, 'Apr': 1178, 'May': 810, 'Jun': 1049, 'Jul': 597}
+           top 10 lots 2.5%, top 10 events 5.7% of 1486; last quarter 23.2%; worst event -23.9
+--- one lever at a time from live, and the chosen set less one
+live + still   3341.0 /  77.4 / 1.52  won 56.3 %  lots 1536.5  score 3004  less live +1223 [888, 1573]
+live + stop    2379.5 /  68.3 / 1.71  won 53.5 %  lots 1144.2  score 2416  less live +262 [129, 409]
+live + short   2203.1 /  46.8 / 1.35  won 58.5 %  lots 1148.5  score 3170  less live +85 [-193, 359]
+live + near    3002.1 /  75.5 / 1.57  won 56.8 %  lots 1273.5  score 2757  less live +884 [633, 1157]
+chosen less still   2391.5 /  56.4 / 1.50  won 58.1 %  lots 1148.5  score 2927  chosen less it +1227 [887, 1581]
+chosen less stop    3443.4 /  50.7 / 1.40  won 59.7 %  lots 1542.5  score 4675  chosen less it +175 [21, 333]
+chosen less short   3589.4 /  74.2 / 1.66  won 55.9 %  lots 1534.5  score 3365  chosen less it +29 [-256, 305]
+chosen + near       4697.7 /  59.7 / 1.52  won 62.4 %  lots 1698.2  score 5438  less chosen +1079 [813, 1362]
+both ways: still 4h<10, near    4542.4 /  70.0 / 1.58  won 59.1 %  lots 1683.5  score 4513
++ stop 0.5 % better             4857.0 /  73.2 / 1.74  won 59.0 %  lots 1682.5  score 4617
++ short 1.5R all                4839.8 /  72.4 / 1.57  won 62.7 %  lots 1689.0  score 4651
++ short 2R half                 4962.1 /  64.5 / 1.68  won 60.9 %  lots 1685.2  score 5331
++ short 2.5% third              4847.6 /  66.0 / 1.68  won 60.8 %  lots 1684.2  score 5092
+--- every still line inside the chosen set, and alone
+no line          2391.5 /  56.4 / 1.50  won 58.1 %  lots 1148.5
+ 1 h < 5%   3698.0 /  78.3 / 1.53  won 59.6 %  lots 1546.0  score  3289 | the line lots  1306.5 /  40.5 / 1.59  won 63.8 %  lots  397.5 | alone over live +1288
+ 1 h < 10%   4195.2 /  83.4 / 1.53  won 59.3 %  lots 1773.2  score  3470 | the line lots  1803.7 /  45.8 / 1.57  won 61.5 %  lots  624.8 | alone over live +1750
+ 1 h < 15%   4390.9 / 104.2 / 1.51  won 59.1 %  lots 1904.2  score  2907 | the line lots  1999.4 /  72.2 / 1.51  won 60.7 %  lots  755.8 | alone over live +1973
+ 1 h < 20%   4434.5 /  99.1 / 1.48  won 58.7 %  lots 2000.2  score  3101 | the line lots  2043.0 /  63.0 / 1.46  won 59.6 %  lots  851.8 | alone over live +2040
+ 2 h < 5%   3561.0 /  70.4 / 1.54  won 60.1 %  lots 1443.5  score  3521 | the line lots  1169.5 /  36.8 / 1.61  won 67.7 %  lots  295.0 | alone over live +1135
+ 2 h < 10%   3969.9 /  72.8 / 1.53  won 59.6 %  lots 1649.8  score  3794 | the line lots  1578.4 /  57.7 / 1.56  won 63.2 %  lots  501.2 | alone over live +1558
+ 2 h < 15%   4163.5 /  81.7 / 1.49  won 59.4 %  lots 1798.2  score  3518 | the line lots  1772.0 /  89.9 / 1.46  won 61.6 %  lots  649.8 | alone over live +1768
+ 2 h < 20%   4374.5 /  73.5 / 1.50  won 59.2 %  lots 1904.0  score  4140 | the line lots  1983.0 /  63.4 / 1.48  won 60.9 %  lots  755.5 | alone over live +1966
+ 4 h < 5%   3184.1 /  56.4 / 1.55  won 59.2 %  lots 1333.5  score  3905 | the line lots   792.6 /  38.1 / 1.75  won 66.4 %  lots  185.0 | alone over live +762
+ 4 h < 10%   3726.4 /  72.9 / 1.52  won 59.9 %  lots 1534.2  score  3556 | the line lots  1334.9 /  37.5 / 1.53  won 65.1 %  lots  385.8 | alone over live +1325
+ 4 h < 15%   3990.5 /  74.4 / 1.51  won 59.6 %  lots 1670.5  score  3735 | the line lots  1599.0 /  48.3 / 1.51  won 63.0 %  lots  522.0 | alone over live +1594
+ 4 h < 20%   4172.9 /  81.7 / 1.50  won 59.5 %  lots 1790.0  score  3527 | the line lots  1781.4 /  67.9 / 1.49  won 61.9 %  lots  641.5 | alone over live +1740
+ 8 h < 5%   2788.2 /  56.4 / 1.51  won 58.6 %  lots 1253.5  score  3417 | the line lots   396.7 /  46.0 / 1.53  won 63.8 %  lots  105.0 | alone over live +389
+ 8 h < 10%   3512.9 /  65.9 / 1.54  won 59.8 %  lots 1424.0  score  3691 | the line lots  1121.4 /  38.3 / 1.63  won 67.0 %  lots  275.5 | alone over live +1112
+ 8 h < 15%   3618.3 /  65.9 / 1.50  won 59.3 %  lots 1540.5  score  3794 | the line lots  1226.8 /  41.7 / 1.48  won 62.9 %  lots  392.0 | alone over live +1223
+ 8 h < 20%   3919.4 /  78.5 / 1.51  won 59.5 %  lots 1643.8  score  3472 | the line lots  1527.8 /  58.1 / 1.51  won 62.8 %  lots  495.2 | alone over live +1525
+24 h < 5%   2506.5 /  56.4 / 1.48  won 58.5 %  lots 1183.8  score  3084 | the line lots   115.0 /  29.2 / 0.95  won 70.9 %  lots   35.2 | alone over live +116
+24 h < 10%   3080.3 /  56.4 / 1.52  won 59.8 %  lots 1290.2  score  3777 | the line lots   688.8 /  25.4 / 1.44  won 73.2 %  lots  141.8 | alone over live +653
+24 h < 15%   3328.4 /  57.0 / 1.53  won 59.6 %  lots 1385.0  score  4033 | the line lots   936.9 /  36.1 / 1.57  won 66.7 %  lots  236.5 | alone over live +926
+24 h < 20%   3526.9 /  60.1 / 1.54  won 59.3 %  lots 1468.2  score  4050 | the line lots  1135.4 /  41.6 / 1.63  won 63.8 %  lots  319.8 | alone over live +1103

@@ -1,0 +1,96 @@
+--- a/looks/src/assembly/read.rs
++++ b/looks/src/assembly/read.rs
+@@ -97,6 +97,8 @@
+     pub places: Vec<Option<Take>>,
+     /// a stopped lot with no print at or past its stop: it keeps the stored exit
+     pub no_crossing: bool,
++    /// the critic's dump: the trigger, the engine's exit print, the best print of our side within 20 / 100 ms after the order's arrival
++    pub more: String,
+ }
+ 
+ /// One cell at one flight.
+@@ -139,7 +141,7 @@
+         ["cell", "phase", "coin", "sd", "t_in_ms", "how", "p_out"],
+     )?;
+     let asked: Vec<i64> = if forward {
+-        vec![0, 1, 4, 8, 16, 28, 36, 108, 116, 508, 516]
++        vec![0, 1, 4, 28, 108, 508]
+     } else {
+         CELLS
+             .iter()
+@@ -273,6 +275,21 @@
+         return;
+     };
+     let trigger = crossed_at.max(l.t_in + flight);
++    let mut best = [f64::NEG_INFINITY; 2];
++    for i in x.t.partition_point(|&t| t < trigger + flight)..x.t.len() {
++        let (Some(&t), Some(&p)) = (x.t.get(i), x.p.get(i)) else {
++            break;
++        };
++        if t >= trigger + flight + 100 {
++            break;
++        }
++        let r = sd * (p / l.stop_px - 1.0);
++        best[1] = best[1].max(r);
++        if t < trigger + flight + 20 {
++            best[0] = best[0].max(r);
++        }
++    }
++    out.more = format!("{trigger}\t{}\t{:.6}\t{:.6}", w.map_or(f64::NAN, |w| w.p_out), best[0], best[1]);
+     let Some(w) = w else {
+         out.unwalked = true;
+         return;
+--- a/looks/src/assembly/forward.rs
++++ b/looks/src/assembly/forward.rs
+@@ -890,6 +890,12 @@
+         rows::gate(r)?;
+     }
+     gate(g, f)?;
++    if std::env::var("FWD_DUMP").is_ok() {
++        for r in [g, f] {
++            std::fs::write(a.out.join(format!("lots-{}.tsv", r.name)), dump(r))?;
++        }
++        return Ok(());
++    }
+     let all = variants();
+     println!("variants\t{}", all.len());
+     let (wf, wg) = (Window::of(f, 4), Window::of(g, 4));
+@@ -930,3 +936,38 @@
+     )?;
+     Ok(())
+ }
++
++/// The critic's dump: a lot a line, with every stop's sale and every place's take.
++fn dump(r: &Range) -> String {
++    let mut out = String::from("near\tgrid\tcoin\tsd\tt_in\tt_out\tt_arrive\tt_blow\tfine\tke\tke_carried\tbroken\tticked\tstill\twait\tdelay\thow\tp_in\tp_out\tsize\tnet\tstop\tstep\tscale\tmfe\tmae\tsawed\tlim25\tq25\tstops\tplaces\tedge\thalf\ttrigger\tw_out\tbest20\tbest100\n");
++    // prints as ms from the fill : $ at the entry's price, until 520 $ are offered
++    let prints = |q: &[(i64, f64)], p_in: f64, t_in: i64| {
++        let mut v: Vec<(i64, f64)> = Vec::new();
++        let mut got = 0.0;
++        for &(t, coins) in q {
++            if got >= 520.0 {
++                break;
++            }
++            got += coins * p_in;
++            match v.last_mut() {
++                Some(z) if z.0 == t => z.1 += coins,
++                _ => v.push((t, coins)),
++            }
++        }
++        v.iter().map(|(t, n)| format!("{}:{:.3}", t - t_in, n * p_in)).collect::<Vec<_>>().join(",")
++    };
++    for c in &r.cells {
++        for (((l, m), i), x) in c.study.cases.lots.iter().zip(&c.study.cases.meta).zip(&c.study.info).zip(&c.reads) {
++            let take = |t: Option<&super::read::Take>| t.map_or(String::new(), |t| format!("{}@{}", t.price, prints(&t.quals, l.p_in, l.t_in)));
++            let still = i.still.iter().map(|s| s.map_or(String::new(), |v| format!("{v:.6}"))).collect::<Vec<_>>().join(",");
++            let stops = x.stops.iter().map(|s| s.map_or(String::new(), |(t, n)| format!("{}:{n:.8}", t - l.t_in))).collect::<Vec<_>>().join(",");
++            let places = x.places.iter().map(|p| take(p.as_ref())).collect::<Vec<_>>().join(";");
++            let more = if x.more.is_empty() { "\t\t\t" } else { x.more.as_str() };
++            let _ = writeln!(out, "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{still}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{stops}\t{places}\t{}\t{}\t{more}",
++                u8::from(c.near), l.grid, l.coin, l.sd, l.t_in, l.t_out, l.t_arrive, m.t_blow, u8::from(l.fine), u8::from(i.k[1]), u8::from(i.k[3]), u8::from(i.broken), u8::from(i.ticked),
++                m.wait, m.delay, m.how, l.p_in, l.p_out, l.size, l.net, l.stop_px, l.step, scale(l), i.mfe, i.mae, u8::from(x.sawed), l.lim, prints(&l.quals, l.p_in, l.t_in),
++                take(x.takes.first().and_then(Option::as_ref)), take(x.takes.get(1).and_then(Option::as_ref)));
++        }
++    }
++    out
++}

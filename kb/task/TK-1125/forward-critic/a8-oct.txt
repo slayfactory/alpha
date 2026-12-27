@@ -1,0 +1,14 @@
+live                             910.7 /  71.0 / 1.50  won 53.8 %  lots  453.2 | fall of redrawn blocks 43 .. 70 .. 107 | refused by the deposit 6.8 lots a grid, +47 $ at their stored or set exit
+                               without 13 October   962.1 /  60.3 / 1.54  won 54.3 %  lots  447.2
+the autumn's                    1499.7 /  49.5 / 1.66  won 58.6 %  lots  572.8 | fall of redrawn blocks 40 .. 49 .. 72 | refused by the deposit 29.5 lots a grid, +105 $ at their stored or set exit
+                               without 13 October  1528.3 /  49.0 / 1.70  won 58.9 %  lots  562.8
+the same, market at the stop    1296.8 /  64.3 / 1.37  won 59.1 %  lots  572.8 | fall of redrawn blocks 40 .. 64 .. 85 | refused by the deposit 29.5 lots a grid, +61 $ at their stored or set exit
+                               without 13 October  1340.9 /  55.8 / 1.41  won 59.4 %  lots  562.8
+the same, live's short          1394.8 /  65.8 / 1.87  won 52.9 %  lots  566.8 | fall of redrawn blocks 42 .. 61 .. 90 | refused by the deposit 35.5 lots a grid, +132 $ at their stored or set exit
+                               without 13 October  1428.2 /  61.8 / 1.90  won 53.3 %  lots  558.8
+version 4                       1377.4 /  48.4 / 1.87  won 58.5 %  lots  473.8 | fall of redrawn blocks 30 .. 41 .. 57 | refused by the deposit 23.0 lots a grid, +44 $ at their stored or set exit
+                               without 13 October  1385.4 /  47.3 / 1.89  won 59.0 %  lots  464.8
+v4, limit .25 % better          1404.6 /  46.9 / 1.83  won 59.7 %  lots  473.8 | fall of redrawn blocks 29 .. 40 .. 55 | refused by the deposit 23.0 lots a grid, +49 $ at their stored or set exit
+                               without 13 October  1409.0 /  46.9 / 1.84  won 60.2 %  lots  464.8
+mirror                          1526.5 /  80.6 / 1.41  won 57.4 %  lots  730.8 | fall of redrawn blocks 44 .. 70 .. 101 | refused by the deposit 84.2 lots a grid, +110 $ at their stored or set exit
+                               without 13 October  1570.5 /  57.3 / 1.45  won 57.6 %  lots  719.8
