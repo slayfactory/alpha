@@ -231,3 +231,25 @@ Best place of the first step: the limit 0.15 % short of the extreme at bounce 2 
 | 6108 | 2.2 | -0.15 | a later send |
 
 And two grids of stored cells, no run of their own: G6 = half at the extreme, half 0.15 % short; G7 = the whole lot 0.15 % short; each with the takes of 0.5 / 1 / 1.5 / 2.5 % on the inner part. Control row of the first step: live plus a second lot at the extreme (`live+0:5$:beside`), what the added size alone does.
+
+## The touch test: does an order at the extreme fill when the price only touches it (plan, written before any of its numbers)
+
+The critic's first text (`docs/research/reviews/tk1125-critic-2026-12-27-bounce-grid.md`, Development 1). Owner: «чтобы если уходило без нас но прям впритик к нам то забирало хотя бы одну лимитку или 2».
+
+**The touched order.** A live order (cell 1504 / 3404, stored `blow-orders.tsv`, four grids, both ranges) that the strict rule did not fill (`wave` / `clock`) although a print stood exactly at its price **after** its arrival: a print of the arrival's own ms is before the arrival, as the engine takes it; the order's end is included.
+
+**Per touched order.**
+1. $ traded at exactly that price by the other side's takers between the arrival and the order's end (a short's limit is lifted by buyers, a long's is hit by sellers).
+2. The queue: $ resting at that price on our side in the stored book after the last message at or before the arrival (the picture's age named). All of it is ahead of us; what comes later is behind. Level empty: we are first. No book picture at the arrival: not judged.
+
+**Three rules for live's row, one deposit.** strict (as now) · **queue**: a touch fills when the $ traded there after our arrival exceed the queue ahead + our size, at the print that exceeds it · every touch fills, at the first touch.
+
+**Exit, stop and size of a touch fill.** No engine runs: the lot is taken from the near limit's lot on the same blow (0.05 % short, the assembly's pass, stored), which the same stretch of prints has already filled; its exit, its stop and its size, the entry moved to live's price (so the result differs by the price only). The check of this shortcut, printed with the rows: on the blows both fill, how often the two lots end in the same ms, and how far the moved result is from live's own. A touched order with no near lot (a coarse step, where both limits stand at one price) is not judged.
+
+**The near limit under the same rule** (it can only gain fills): its own touched orders are counted the same way; no lot stored carries their exit, so they are priced at the mean of the near limit's new lots and marked as a model.
+
+**Rows.** $ / largest fall / won %, long and short apart, both ranges, fine step and every contract, 4 ms; 8 ms from the same pass (live 3408, near 7108, the orders of the 8 ms cell).
+
+**Reading rule.** The number is **near (strict) less live (queue)**, band by coin-days: the near limit gets no touch fills, live gets the queue's. Above zero on February - July with half or more of the strict gain left: the near limit stands. Above zero with under half left: it stands smaller. Band over zero: the February - July gain is the fill rule's. October - December is read beside it and confirms nothing (PS-1515 read it first). The share of touches not judged is given with both ends (none of them fills / all fill). The queue rule ignores cancellations ahead of us, so it leans against live: the truth lies between the queue row and the every-touch row.
+
+**Prediction** (before any of these numbers): 70 - 80 touches a grid on February - July and under 10 on October - December (the critic's count from the tape); the queue rule passes 40 - 70 % of them, since the tip of a blow trades far above our few hundred $; near less live (queue) on February - July about +500 (+300 .. +700), on October - December within noise.
