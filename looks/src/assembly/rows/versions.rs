@@ -257,11 +257,15 @@ fn changed(out: &mut String, head: &str, new: &Cell, old: &Cell) {
 
 pub fn write(a: &Args, ranges: &[Range], stored: &[Range]) -> Result<()> {
     let mut rows = String::from(
-        "range\tflight\trow\tside\tusd\tfall\tfall_pct\trisk_reward\twon\ttrades\tworst\n",
+        "rule\trange\tflight\trow\tside\tusd\tfall\tfall_pct\trisk_reward\twon\ttrades\tworst\n",
     );
-    let mut months = String::from("range\tflight\trow\tmonth\tusd\n");
-    let mut bands = String::from("range\tflight\trow\tless_base\tlow\thigh\n");
-    for r in ranges {
+    let mut months = String::from("rule\trange\tflight\trow\tmonth\tusd\n");
+    let mut bands = String::from("rule\trange\tflight\trow\tless_base\tlow\thigh\n");
+    for (rule, r) in stored
+        .iter()
+        .map(|r| ("stored", r))
+        .chain(ranges.iter().map(|r| ("new", r)))
+    {
         for &flight in &a.flights {
             let mut preps = Vec::new();
             for row in versions() {
@@ -282,7 +286,7 @@ pub fn write(a: &Args, ranges: &[Range], stored: &[Range]) -> Result<()> {
                     let s = stats(&cell.study.cases, &part);
                     let _ = writeln!(
                         rows,
-                        "{}\t{flight}\t{}\t{side}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.1}\t{:.2}\t{:.2}",
+                        "{rule}\t{}\t{flight}\t{}\t{side}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.1}\t{:.2}\t{:.2}",
                         r.name,
                         row.name,
                         s.usd,
@@ -297,7 +301,7 @@ pub fn write(a: &Args, ranges: &[Range], stored: &[Range]) -> Result<()> {
                         for (m, usd) in &s.months {
                             let _ = writeln!(
                                 months,
-                                "{}\t{flight}\t{}\t{}\t{usd:.2}",
+                                "{rule}\t{}\t{flight}\t{}\t{}\t{usd:.2}",
                                 r.name,
                                 row.name,
                                 m % 100
@@ -316,7 +320,7 @@ pub fn write(a: &Args, ranges: &[Range], stored: &[Range]) -> Result<()> {
                 let (lo, hi) = band(&days, DRAWS);
                 let _ = writeln!(
                     bands,
-                    "{}\t{flight}\t{}\t{:.2}\t{lo:.2}\t{hi:.2}",
+                    "{rule}\t{}\t{flight}\t{}\t{:.2}\t{lo:.2}\t{hi:.2}",
                     r.name,
                     row.name,
                     days.iter().sum::<f64>()
