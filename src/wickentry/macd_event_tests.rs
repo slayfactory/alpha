@@ -228,6 +228,7 @@ fn run_with(h: &EventHist, ie: usize, sd: f64, cfg: MacdCfg) -> (Exit, Shape) {
         bm: None,
     };
     let base = Exit {
+        standing: None,
         kx: h.t.len() - 1,
         kt: h.t.len() - 1,
         xp: h.p[h.p.len() - 1],

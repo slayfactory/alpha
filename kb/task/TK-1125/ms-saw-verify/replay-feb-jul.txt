@@ -1,0 +1,59 @@
+fill 997 - 1 000 ms after the arrival: every contract (1.00, -5.06, 0.00, 1), fine (1.00, -5.06, 0.00, 1)   (lots a grid, $ a grid, won a grid, separate moments)
+fill 1 001 - 1 003 ms after the arrival: every contract (1.00, -8.03, 0.00, 1), fine (1.00, -8.03, 0.00, 1)   (lots a grid, $ a grid, won a grid, separate moments)
+fill 1 004 ms after the arrival: every contract (1.00, -4.61, 0.00, 1), fine (0.00, -0.00, 0.00, 0)   (lots a grid, $ a grid, won a grid, separate moments)
+fill 1 005 - 1 008 ms after the arrival: every contract (3.00, -1.33, 1.00, 3), fine (1.00, 10.12, 1.00, 1)   (lots a grid, $ a grid, won a grid, separate moments)
+fill 901 - 1 000 ms after the arrival: every contract (30.50, -51.67, 9.25, 32), fine (12.00, -9.57, 4.00, 12)   (lots a grid, $ a grid, won a grid, separate moments)
+fill 1 001 - 1 100 ms after the arrival: every contract (45.75, 48.94, 22.50, 46), fine (14.75, 25.15, 8.00, 15)   (lots a grid, $ a grid, won a grid, separate moments)
+fill over 1 000 ms after the arrival: every contract (693.75, -178.31, 308.00, 738), fine (228.00, 82.74, 104.00, 243)   (lots a grid, $ a grid, won a grid, separate moments)
+  RAVEUSDT -1 1775775827785 g0 wait 1002 fine true usd 362.5 net -221.5 bps -8.0 $
+  ESPORTSUSDT 1 1779712022790 g0 wait 1004 fine false usd 271.8 net -169.8 bps -4.6 $
+  RAVEUSDT -1 1775775827785 g1 wait 1002 fine true usd 362.5 net -221.5 bps -8.0 $
+  ESPORTSUSDT 1 1779712022790 g1 wait 1004 fine false usd 271.8 net -169.8 bps -4.6 $
+  RAVEUSDT -1 1775775827785 g2 wait 1002 fine true usd 362.5 net -221.5 bps -8.0 $
+  ESPORTSUSDT 1 1779712022790 g2 wait 1004 fine false usd 271.8 net -169.8 bps -4.6 $
+  RAVEUSDT -1 1775775827785 g3 wait 1002 fine true usd 362.5 net -221.5 bps -8.0 $
+  ESPORTSUSDT 1 1779712022790 g3 wait 1004 fine false usd 271.8 net -169.8 bps -4.6 $
+nothing stands at the arming: 12037 grid lots, key on = key off on 12037
+standing: 404, key off gives the stored exit (ms and price) on 337 at our own side's print, on 197 at a print of either side
+  own-side print by the arrival 404: gone at fill + 8, sent at fill + 4, `kx` the last print by then, the last own-side price 2 steps worse on 404
+  none by then 0: the first later one, at its ms, on 0
+  stored exit later than fill + 8 (the moved lots): 129, gone at fill + 8 on 129; the last print is older than that on 85
+  the same with prints of either side: gone at fill + 8 at the last price by then on 404, of the moved lots 129
+the live row's own rule (`rx=b`, then `stop-news`) gives the stored exit (ms and price) on 5979 of 5979 stopped lots, 404 of the standing, 129 of the moved; on 28 of the moved no print from the arming to the exit is beyond the stop
+not walked: 0
+
+A2ZUSDT short, 24 March 2026, prints from the fill's ms to the stored exit (ms after the fill, price, aggressor); stop 0.001264087:
+0 0.0012218 buy
+0 0.0012266 buy
+0 0.0012277 buy
+0 0.0012278 buy
+0 0.0012281 buy
+0 0.0012337 buy
+0 0.0012338 buy
+0 0.0012364 buy
+0 0.0012396 buy
+0 0.0012398 buy
+0 0.00124 buy
+0 0.0012437 buy
+0 0.001245 buy
+0 0.0012455 buy
+0 0.0012463 buy
+0 0.0012511 buy
+0 0.0012514 buy
+0 0.001252 buy
+0 0.0012563 buy
+0 0.0012573 buy
+0 0.0012594 buy
+0 0.0012633 buy
+0 0.0012644 buy
+0 0.0012664 buy
+0 0.0012692 buy
+0 0.0012706 buy
+0 0.0012751 buy
+0 0.0012765 buy
+0 0.0012768 buy
+0 0.001281 buy
+0 0.001285 buy
+0 0.0012868 buy
+1371 0.0012765 sell
+1420 0.0012868 buy
