@@ -4,6 +4,7 @@
 
 mod deal;
 mod real;
+mod still;
 mod tables;
 
 use std::collections::HashMap;
@@ -45,9 +46,32 @@ pub struct Args {
     pub carry_to: Option<NaiveDate>,
     #[arg(long, default_value_t = 2)]
     pub threads: usize,
+    /// H-614, H-615 alone: the still line and the size by the 4-hour range, in place of the H-610 tables
+    #[arg(long)]
+    pub still: bool,
+    /// the order's life of 1 s: `x/` runs and `walk-life.tsv` of the risk row (cell 3405)
+    #[arg(long, requires = "life_store")]
+    pub life: Option<PathBuf>,
+    /// the books at the life's sends, for the size rule
+    #[arg(long)]
+    pub life_store: Option<PathBuf>,
+    /// 8 ms as runs: `sn/` and `walk.tsv` (cell 3408)
+    #[arg(long)]
+    pub eight_run: Option<PathBuf>,
+    /// 8 ms as stored lots (`lots.tsv`, `runs/`)
+    #[arg(long, requires = "eight_ticks")]
+    pub eight_lots: Option<PathBuf>,
+    #[arg(long, num_args = 1..)]
+    pub eight_ticks: Vec<PathBuf>,
+    /// 19 - 25 December apart: the week book's stored lots and its `ticks.tsv`
+    #[arg(long, requires = "week_ticks")]
+    pub week: Option<PathBuf>,
+    #[arg(long, num_args = 1..)]
+    pub week_ticks: Vec<PathBuf>,
 }
 
 /// What the rules ask of a lot beside the lot itself; the same order as `Cases::lots`.
+#[derive(Clone)]
 pub struct Info {
     /// fine by each K, in the order of `deal::Memory`: at the blow, the evening before, and both with the earlier range's coarsenings
     pub k: [bool; 4],
@@ -66,6 +90,8 @@ pub struct Info {
     pub model: f64,
     /// BTC's return in the minute of the blow
     pub btc: Option<f64>,
+    /// the range of the minute closes before the stick, by the windows of `still::WINDOWS`
+    pub still: [Option<f64>; 5],
 }
 
 pub struct Study {
@@ -73,14 +99,9 @@ pub struct Study {
     pub info: Vec<Info>,
 }
 
-pub fn run(a: &Args) -> Result<()> {
-    ensure!(
-        crate::fastturn::allowed(a.from, a.to) && a.from < a.to,
-        "days outside the study"
-    );
-    std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
-    let (first, last) = (load::day_of(a.from), load::day_of(a.to));
-    let loader = crate::fastturn::Args {
+/// The loader of the fast turn's cases, asked for nothing but the lots.
+pub(crate) fn loader(a: &Args) -> crate::fastturn::Args {
+    crate::fastturn::Args {
         dir: a.dir.clone(),
         from: a.from,
         to: a.to,
@@ -98,7 +119,17 @@ pub fn run(a: &Args) -> Result<()> {
         push: false,
         borders: None,
         rule: false,
-    };
+    }
+}
+
+pub fn run(a: &Args) -> Result<()> {
+    ensure!(
+        crate::fastturn::allowed(a.from, a.to) && a.from < a.to,
+        "days outside the study"
+    );
+    std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
+    let (first, last) = (load::day_of(a.from), load::day_of(a.to));
+    let loader = loader(a);
     let mut cases = load::read(
         &loader,
         &Source {
@@ -111,7 +142,12 @@ pub fn run(a: &Args) -> Result<()> {
     )?;
     walk::prints(&mut cases.lots, &a.tape, last + 1, a.threads)?;
 
-    let own = steps::own_days(&a.dir.join("list/days.tsv"))?;
+    // nothing before 1 February 2026 is read: January is closed
+    let floor = (first - 1).max(still::floor());
+    let mut own = steps::own_days(&a.dir.join("list/days.tsv"))?;
+    for days in own.values_mut() {
+        days.retain(|&d, _| d >= still::floor());
+    }
     let changes = steps::changes(&own, &a.tape, last, a.threads)?;
     let lines = steps::lines(&own, &changes);
     // coin -> the step it had before the coarsening the earlier range ended under
@@ -132,11 +168,11 @@ pub fn run(a: &Args) -> Result<()> {
     let mut days: HashMap<&str, HashMap<i64, bars::Day>> = HashMap::new();
     for lot in &cases.lots {
         if !days.contains_key(lot.coin.as_str()) {
-            let read = bars::days(&a.bars, &lot.coin, first - 2, last)?;
+            let read = bars::days(&a.bars, &lot.coin, floor, last)?;
             days.insert(&lot.coin, read);
         }
     }
-    let btc = bars::minutes(&a.bars, "BTCUSDT", first - 1, last)?;
+    let btc = bars::minutes(&a.bars, "BTCUSDT", floor, last)?;
     let mut info = Vec::with_capacity(cases.lots.len());
     for (lot, m) in cases.lots.iter().zip(&cases.meta) {
         let day = m.t_blow.div_euclid(DAY_MS);
@@ -170,8 +206,20 @@ pub fn run(a: &Args) -> Result<()> {
             mae: m.mae,
             model: m.tape / lot.size,
             btc: btc.get(&day).and_then(|d| d.get(minute)).copied(),
+            still: [None; 5],
         });
     }
-    let study = Study { cases, info };
+    let mut study = Study { cases, info };
+    let blows: Vec<i64> = study.cases.meta.iter().map(|m| m.t_blow).collect();
+    for (info, s) in study
+        .info
+        .iter_mut()
+        .zip(still::windows(&study.cases.lots, &blows, a, floor)?)
+    {
+        info.still = s;
+    }
+    if a.still {
+        return still::run(&study, a, floor);
+    }
     tables::write(&study, a)
 }

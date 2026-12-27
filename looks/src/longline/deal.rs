@@ -18,6 +18,8 @@ pub enum Extra {
     /// the day before's $ under this
     Vol(f64),
     All,
+    /// the minute closes of a window before the stick (its place in `still::WINDOWS`) within this
+    Still(usize, f64),
 }
 
 /// K: a coin the exchange coarsened keeps its old step, read at the blow or by the days before alone; `Carried` adds the coarsenings of
@@ -53,6 +55,11 @@ pub struct Rule {
     pub out: Vec<(i64, i64)>,
     /// the lots outside the list alone
     pub alone: bool,
+    /// the take of half on the list's lots alone
+    pub half_list: bool,
+    /// a list lot's size x min(1, this over its 4-hour range); `long_only` = a long's alone
+    pub shrink: Option<f64>,
+    pub long_only: bool,
 }
 
 impl Rule {
@@ -70,6 +77,9 @@ impl Rule {
         banned: Vec::new(),
         out: Vec::new(),
         alone: false,
+        half_list: false,
+        shrink: None,
+        long_only: false,
     };
 
     /// `Some(true)` = a lot outside the list, `Some(false)` = a lot of the list, `None` = not this rule's.
@@ -100,6 +110,7 @@ impl Rule {
                     Extra::Range(b) => i.range.is_some_and(|r| r < b),
                     Extra::Vol(b) => i.vol.is_some_and(|v| v < b),
                     Extra::All => true,
+                    Extra::Still(w, b) => i.still.get(w).copied().flatten().is_some_and(|r| r < b),
                 }
         } else {
             self.quiet_short
@@ -110,12 +121,21 @@ impl Rule {
 
     /// The lots this rule changes, in a copy: the size and the cost of those outside the list.
     pub fn lots(&self, s: &Study) -> Option<Vec<Lot>> {
-        if self.size.is_none() && !self.twice {
+        if self.size.is_none() && !self.twice && self.shrink.is_none() {
             return None;
         }
         let mut out = s.cases.lots.clone();
         for (l, i) in out.iter_mut().zip(&s.info) {
-            if self.class(l, i) != Some(true) {
+            let class = self.class(l, i);
+            let shrunk = class == Some(false) && !(self.long_only && l.sd < 0);
+            if let (true, Some(b), Some(r)) =
+                (shrunk, self.shrink, i.still.get(2).copied().flatten())
+            {
+                if r > b {
+                    l.size *= b / r;
+                }
+            }
+            if class != Some(true) {
                 continue;
             }
             if let Some(x) = self.size {

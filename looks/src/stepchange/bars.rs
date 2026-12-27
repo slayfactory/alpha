@@ -106,3 +106,12 @@ pub fn minutes(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<
     })?;
     Ok(out)
 }
+
+/// The minute closes of a coin's days `first ..= last`, price x 1e8 (0 = no print in the minute).
+pub fn closes(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64, Vec<i64>>> {
+    let mut out = HashMap::new();
+    each_day(root, sym, first, last, &mut |d, cols| {
+        out.insert(d, cols.iter().skip(3 * MIN).take(MIN).copied().collect());
+    })?;
+    Ok(out)
+}

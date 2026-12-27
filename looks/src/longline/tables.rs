@@ -67,7 +67,7 @@ impl<'a> Row<'a> {
     }
 }
 
-fn months(s: &Stats) -> String {
+pub(super) fn months(s: &Stats) -> String {
     let v: Vec<String> = s
         .months
         .iter()
