@@ -81,6 +81,20 @@ $ at one size as it is; score = $ at live's fall.
 | size by the book | 12.8 / 1.54 / 1 958 | 11.6 / 1.59 / 978 | 2 113 | -0.01 | 2 113 | 1 of 1 |
 | order life 1 s | 13.6 / 1.53 / 2 056 | 18.0 / 1.51 / 847 | 2 120 | not defined (loses on Oct - Dec) | 2 120 | 1 of 1 |
 
+### The second rule: smallest largest fall, income not under live's on the fit range
+
+113 143 sets of up to three levers, sizes as they are. Each cell: $ / largest fall $ (% of 500 $) / risk-reward.
+
+| set | February - July | October - December |
+|---|---|---|
+| live | 2 118 / 69 (13.9 %) / 1.52 | 911 / 71 (14.2 %) / 1.50 |
+| autumn's: life 1 s, size by the book, short two thirds at 1.5 R | **1 971 / 45 (9.0 %) / 1.40** | 990 / 34 (6.8 %) / 1.38, fitted |
+| - long / short | 1 012 / 41 · 959 / 33 | 434 / 64 · 556 / 24 |
+| summer's (mirror): life 1 s, long half at 1.5 R, short whole at 1.5 R | 2 152 / 33 (6.6 %) / 1.25, fitted | **912 / 65 (13.0 %) / 1.13** |
+| - long / short | 1 086 / 28 · 1 066 / 31 | 364 / 60 · 548 / 60 |
+
+The autumn's calm set still cuts the fall by a third on February - July, but its income there is under live's (-147 $). The summer's keeps live's income on October - December and little of the lower fall.
+
 ### Rolling: each month chosen on all months before it
 
 March - July and October - December: 6 386 $ / fall 16.1 % / 1.39 against live's 2 913 / 14.6 % / 1.52; at live's fall 5 802 $. Month by month: `forward/rolling.tsv`.
@@ -93,7 +107,7 @@ March - July and October - December: 6 386 $ / fall 16.1 % / 1.39 against live's
 - Not read: 8 ms (no lots), August - September (closed for any choice, not opened).
 - Fees 0.014 / 0.035 %. No new trial beyond the listed variants.
 
-Tables: `forward/` (`sets.tsv` with bands, SIRENUSDT, months; `path.tsv`; `slots.tsv`; `variants.tsv`).
+Tables: `forward/` (`sets.tsv` with bands, SIRENUSDT, months; `calm.tsv`; `path.tsv`; `slots.tsv`; `variants.tsv`).
 
 ## SUPERSEDED: old post-only rule (27.12; run stopped by order before the forward of the chosen set)
 
@@ -159,7 +173,7 @@ systemd-run --unit=tk1125-fwd --collect -p MemoryMax=24G bash all.sh <LOTS> <OUT
 - `all.sh` = `tools/p42/tk1125/forward/all.sh`: the walk with the extra stop times, then `alpha-look assembly --forward --flights 4`; no engine run.
 - `LOTS`: `fj/` and `oct/`, each with `in/p<grid>/fills.tsv`, `sn/`, `store/`; cells 3404, 7101. The live gate here counts 1 February: `"2151.579 1163.25 69.370" "910.71 453.25 71.01"`.
 - Build (from this branch): `BIN_NAME=alpha-look bash tools/p42/build-srv.sh <bin> build`; this run built in `/tmp` (srv's disk full), 19 min (measured).
-- Wall, measured: walks beside each other 9 and 18 min; reading to `rolling.tsv` 14 min; the second rule's search after it.
+- Wall, measured: walks beside each other 9 and 18 min; reading to `rolling.tsv` 14 min, the whole reading with the second rule's search 49 min (3 threads).
 
 **Written before the first number on the repaired lots (28.12).** (1) Lots: `/tmp/tk1125-po/{fj,oct}/new4` (H-621, final crossed list), 4 ms only (the 8 ms lots are not made): every 8 ms line of the rule is not read. (2) A reader fault found before the run: the "stick's largest 1 s move" places were joined to their order by the send, the order file is keyed by the arrival, so **no lot had them** (old run's log: "without the stick's move 12445 of 12445") and those 24 variants equalled live in `forward-old-rule/`. Repaired (the arrival); the run stops if no lot joins. The variants are the rule's own, none is added. (3) "Version 4" (take a third) joins the named sets beside A3 (the same set taking half); the reader's gate asks A3, S2 (= version 3) and version 4 of `post-only/final/versions.tsv`. (4) The second rule's search is written last, into `calm.tsv`.
 

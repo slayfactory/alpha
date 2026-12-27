@@ -1,0 +1,3 @@
+set	levers
+calm on Oct - Dec	life 1 s + size by the book + short part 1.5R 2/3
+calm on Feb - Jul	life 1 s + long part 1.5R 1/2 + short part 1.5R all
