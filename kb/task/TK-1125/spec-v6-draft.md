@@ -1,3 +1,5 @@
+> **Old page. The spec is now `spec-v9.md` (27.12.2026), built from the code.**
+
 # TK-1125 wick strategy: spec v6, DRAFT (22.12.2026)
 
 The bare spec: what is left when every rule without a reason is gone. Not registered, not run. Basis: `docs/research/reviews/tk1125-critic-2026-12-22-spec-synthetics.md` (row ids in brackets). $: 1 Oct – 18 Dec 2026, seen days, model price, sum of four bar grids / 4; […] = band of 3-day blocks; L / S = longs / shorts.

@@ -1,3 +1,5 @@
+> **Old page. The spec is now `spec-v9.md` (27.12.2026), built from the code.**
+
 # TK-1125: the live spec, v8 (23.12.2026, after the owner's «перепроверяй спеку»)
 
 The critic's 12 texts are in (`docs/research/reviews/tk1125-critic-2026-12-23-spec-v8.md`), and 7 more after the owner's POWERUSDT trade (`tk1125-critic-2026-12-23-call-off.md`).

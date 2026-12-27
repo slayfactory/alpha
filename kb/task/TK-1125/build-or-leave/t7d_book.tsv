@@ -1,0 +1,25 @@
+range	set	row	lots	usd	fall	removed	random_usd_med	share_of_random_at_or_above
+0	live	as_is	4407	2102.0	68.1			
+0	live	no_short_at_falling	3889	1835.8	86.0	539	1840.894	0.543
+0	live	and_long_twice_there	3469	1674.4	91.8			
+0	live	as_is_without_3_best	3837	1579.0	94.0			
+0	live	no_short_at_falling_without_3_best	3375	1362.1	110.9	481	1377.077	0.635
+0	live	and_long_twice_there_without_3_best	3039	1259.5	116.7			
+0	outside	as_is	7681	2911.6	136.1			
+0	outside	no_short_at_falling	7175	2591.8	128.9	518	2745.186	1.000
+0	outside	and_long_twice_there	6533	2556.9	180.4			
+0	outside	as_is_without_3_best	6767	2444.7	135.0			
+0	outside	no_short_at_falling_without_3_best	6407	2304.9	128.8	368	2353.984	0.909
+0	outside	and_long_twice_there_without_3_best	5951	2288.5	166.7			
+1	live	as_is	1597	894.6	52.4			
+1	live	no_short_at_falling	1473	883.8	40.0	124	851.671	0.065
+1	live	and_long_twice_there	1421	865.3	43.9			
+1	live	as_is_without_3_best	1254	535.7	46.8			
+1	live	no_short_at_falling_without_3_best	1158	578.2	37.1	96	510.799	0.000
+1	live	and_long_twice_there_without_3_best	1106	547.5	42.2			
+1	outside	as_is	2973	311.6	150.4			
+1	outside	no_short_at_falling	2851	347.1	154.4	133	304.837	0.044
+1	outside	and_long_twice_there	2761	344.2	132.2			
+1	outside	as_is_without_3_best	2530	-3.8	185.1			
+1	outside	no_short_at_falling_without_3_best	2420	36.7	179.5	120	-1.089	0.041
+1	outside	and_long_twice_there_without_3_best	2339	58.6	163.3			
