@@ -9,7 +9,7 @@
 #         BIN_NAME=alpha-look bash tools/p42/build-srv.sh /data/tk1125/forward/alpha-look build)
 # The old rule's run: all.sh /dev/shm/tk1125-assembly /data/tk1125/forward "2141.191 1119.75 68.059" "954.20 406.25 52.408"
 # The repaired rule's (H-621 lots, 4 ms; LOTS = links fj, oct -> /tmp/tk1125-po/{fj,oct}/new4):
-#   all.sh /tmp/tk1125-fwd/lots /tmp/tk1125-fwd/run "2117.61 1144.25 69.37" "910.71 453.25 71.01"
+#   all.sh /tmp/tk1125-fwd/lots /tmp/tk1125-fwd/run "2151.579 1163.25 69.370" "910.71 453.25 71.01"
 set -euo pipefail
 export LC_ALL=C
 A=$1; P=$2; GATE_FJ=$3; GATE_OCT=$4
