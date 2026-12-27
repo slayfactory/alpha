@@ -8,6 +8,7 @@ Level: 1 317.75 lots a grid, +0.22 R. Deep = 100 k$ and more within 2 % on the e
 ## The file's stamp is not one thing
 - value / open interest = the mark price of the snapshot. 591 of 633 coin-day files: at the stamp (the END of the interval).
 - **42 files, all of 30 Oct - 15 Nov, stamp 5 minutes early** (the START); on those dates some coins do and some do not. Read per file.
+- Added 27.12 (H-618, `build-or-leave.md`): June and July 2026 have early files too (830 of 2 163 and 774 of 1 494 read; checked against mark files). February - May and December: none.
 - In snapshot-stamped rows whose minute moved 0.5 % (2 071): nearer the minute's open than its close in 99.8 % (2 against 84 bps). Taken within seconds.
 - 5 rows (coin, day, stamp UTC: value/OI against mark at stamp / +5 min): BOB 1 Oct 13:15 0.016747: **0.016748** / 0.016050;
   BOB 1 Oct 04:10 0.013243: **0.013263** / 0.014191; ACT 30 Oct 01:15 0.008149: 0.007874 / **0.008149**;

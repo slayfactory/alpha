@@ -58,3 +58,100 @@ Owner: «кстати да. если у монеты предельный фан
 - **R7, extreme (claim 1):** against it if rises at a 24-hour sum at or under -1 % run neither further past the order's price nor longer (medians) than rises at 0 - +0.1 % on both ranges.
 - **R8, motion (claim 2):** holds on the sticks if rises with the 24-hour sum falling by 0.2 pp in a day run further past the order's price or longer than rises with a flat sum, band off 0, on both ranges.
 - **Book rows** (live, one 500 $ deposit; both ranges), read as the answer only if R8 holds: no short where the sum fell by 0.2 pp in a day; the same and the long there twice the size; beside each, as many short lots removed at random (2 000 draws), and the row without live's three best coins; coins outside the list as a check of the sign.
+
+## Numbers (after the rule; 2 343 cells read with a band)
+Tables: `build-or-leave/t1 … t7d.tsv`, the rule answers in `reading.tsv`. $ = stored lots; «both» = both ranges together. Two ranges are written Feb-Jul / Oct-Dec.
+
+**Sticks:** 23 694 / 12 228. **Lots:** 12 283 / 5 231.
+
+### 1. Price: the guess's direction is not there (R1)
+| median share given back, breakout of 4 h | 60 min | 240 min |
+|---|---|---|
+| falls | 0.50 / 0.59 | 0.53 / 0.56 |
+| rises | 0.58 / 0.62 | 0.66 / 0.71 |
+
+- D (falls less rises, 60 min) -0.082 [-0.114, -0.041] / -0.028 [-0.094, 0.035]: against the guess by R1. Up-breakouts come back MORE than down-breakouts.
+- Past the tip within the hour, breakout: falls 0.54 / 0.52, rises 0.58 / 0.60.
+- Inside the range: falls give back 0.33 / 0.38, rises 0.50 / 0.44. Falls of Feb-Jul are at R5's line (0.329 against 0.33).
+
+### 2. Position: it moves as he says (R2), breakouts only
+| breakout of 4 h | open interest, median | rises | falls |
+|---|---|---|---|
+| rise, both | +0.49 % | 59 % | 41 % |
+| fall, both | -0.93 % | 28 % | 72 % |
+
+Rises inside the range: open interest rises in only 36 %. So the up-breakout is a build and the down-stick a leave, but the price after them does not follow.
+
+### 3. Within a side (R3)
+| lots, R a lot, both | OI fell | OI rose | difference Feb-Jul / Oct-Dec |
+|---|---|---|---|
+| longs on falls | 0.37 (7 249) | 0.14 (2 218) | +0.32 [0.13, 0.50] / -0.03 [-0.38, 0.31] |
+| shorts on rises | 0.25 (4 743) | 0.27 (3 232) | -0.07 / +0.12, both bands over 0 |
+
+- Longs: the mark shows on Feb-Jul only. Shorts: nothing.
+- Falls with OI fell give back 0.45 against 0.36 with OI rose; rise breakouts with OI fell 0.66 against 0.55.
+
+### 4. Spot (R4)
+- D is under 0 in every class: Binance spot -0.16 / -0.04, elsewhere -0.05 / -0.02, none -0.08 / -0.33 (wide). The price asymmetry he names spot for is not in the sticks.
+- Found after the numbers, not in the rule: R of lots, long on falls against short on rises, both ranges: Binance spot 0.42 [0.24, 0.60] / 0.15 [-0.02, 0.32]; spot elsewhere 0.31 / 0.30; none 0.10 / 0.07. The long-short gap sits only on Binance-spot coins (0.25 / 0.37). One cell group of many, bands overlap.
+
+### 5. Breakout and marks known before the send
+| R a lot, all coins | longs Feb-Jul / Oct-Dec | shorts |
+|---|---|---|
+| order already beyond the 4 h extreme | 0.50 / 0.24 | 0.33 / 0.13 |
+| order inside | 0.22 / 0.28 | 0.32 / 0.15 |
+| coin still (range under 10 %) | 0.70 / 0.65 | 0.41 / -0.13 |
+| not still | 0.21 / 0.17 | 0.29 / 0.22 |
+| OI fell over the 4 h before | 0.48 / 0.33 | 0.38 / 0.11 |
+| OI rose | 0.24 / 0.21 | 0.28 / 0.17 |
+
+- Shorts only on sticks inside the range: live 2 106 → 1 453 $ and 955 → 609 $; assembly 3 316 → 2 663 and 1 282 → 937 $. Breakout shorts earn; refusing them costs.
+- Still × breakout: `t3b_still_break.tsv`.
+
+### 6. The coin that climbs: no mark is worth a row (R6)
+- Every row of `t6_refused.tsv` (15): the shorts it would refuse EARN on both ranges. Refused $ Feb-Jul / Oct-Dec, e.g. funding sum at -0.3 % or under 587 / 21; OI up with price up 549 / 435; last same-way stick kept 407 / 362; 3 or more kept in a row 222 / 171.
+- Coins apart (SIRENUSDT, RAVEUSDT, POWERUSDT, IRYSUSDT) and the rest without SIRENUSDT: `t6_climbing.tsv`.
+- Longs on a climbing coin pay more in one mark only: 2 kept sticks in a row, 0.76 / 0.66 against 0.32 / 0.24. 3 and more: 0.12 / 0.28. Not monotone.
+
+### 7. Funding
+**Claim 1, extreme → longer sticks: longer yes, further no (R7 not against).**
+
+| rises | 24 h sum ≤ -1 % | 0 … +0.1 % |
+|---|---|---|
+| length, median s, Feb-Jul / Oct-Dec | 23.8 / 26.4 | 14.0 / 17.7 |
+| past the order's price, median % | 1.15 / 1.10 | 1.11 / 1.09 |
+
+- Length: +9.8 s [6.3, 13.5] / +8.7 [2.8, 16.7]. Past: +0.04 / +0.00, bands over 0. Size the same (6.2 %).
+- Falls at cap ≤ -50 %: 25 / 32 s against 13 / 15 s at -10 … +10 %.
+- With or against the squeeze it is not the side: falls at a negative sum are longer too (20 / 29 s against 12 / 12 s).
+- Sticks a coin-day are far more often at an extreme rate: 0.98 / 0.84 rises a day at a sum ≤ -1 % against 0.08 / 0.11 at 0 … +0.1 %.
+
+**Claim 2, motion into negative: holds on length only (R8).**
+- Rises with the sum fallen 0.2 pp in a day against flat: +9.2 s [6.7, 12.0] / +5.0 [1.2, 10.2]; past +0.04 / +0.01 %, bands over 0.
+- Rising funding is longer than flat too on Feb-Jul (20 against 15 s), not on Oct-Dec (15 against 18). Open interest up or down beside the fall: no steady difference (23 against 25 s; 26 against 21).
+
+**Book rows (live, one 500 $ deposit), $:**
+| row | Feb-Jul | Oct-Dec |
+|---|---|---|
+| as is | 2 102 | 895 |
+| no short where the sum fell 0.2 pp | 1 836 (random removal median 1 841) | 884 (random 852; 6.5 % of draws at or above) |
+| and long there twice | 1 674 | 865 |
+| as is, without 3 best coins | 1 579 | 536 |
+| no short, without 3 best | 1 362 (random 1 377) | 578 (random 511) |
+
+- No row adds $ on either range with all coins. Outside the list: Feb-Jul worse than random, Oct-Dec slightly better.
+- Lots, R a lot: shorts at a sum ≤ -1 % 0.50 / 0.12 against all shorts 0.32 / 0.14: shorting negative funding is not worse.
+- One cell loses: shorts at a sum above +1 %, -0.35 [-0.61, -0.06] both (-0.51 / -0.18; 314 lots). It was in the coordinator's count seen before the rule.
+
+### What the thesis gets and does not
+- Gets: open interest moves as he says on breakouts; longs into a fall with OI fell pay more on Feb-Jul; a long-short gap in R on Binance-spot coins.
+- Does not: after the hour the up-breakout does not hold better than the down one; no mark refuses losing shorts.
+- To look at next: the Binance-spot long-short gap (pre-registered, a band on the gap itself).
+
+### Deviations and what was not checked
+- The stamp of a `metrics` file is told with the contract's minute close, not the mark price.
+- **June and July files are stamped 5 minutes early on many coin-days** (830 of 2 163 and 774 of 1 494 read), not only 30 Oct - 15 Nov (`open-interest.md`). Checked against mark-price files: June and July value/OI = mark at stamp + 5 min on about half of rows, April at the stamp. The reader reads each file's own stamp. 365 of 15 500 files do not tell and keep it.
+- The tick store was read (lot loader, table 7's past and length): the brief's lever said minute bars only.
+- «With the squeeze» has no row of its own; read from the sum bins.
+- Lots of 19 - 25 December are not in the stored lots. Cap is today's, not the day's. Spot is by 24 December's constituents.
+- Seen days only, no engine run. Code: `looks/src/buildleave/`, run `tools/p42/tk1125/build_or_leave.sh`, srv `/data/tk1125/build-or-leave/`.

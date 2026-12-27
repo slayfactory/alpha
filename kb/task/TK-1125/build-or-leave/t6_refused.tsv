@@ -1,0 +1,16 @@
+mark	feb_lots	feb_usd	oct_lots	oct_usd	worth_a_row
+a_funding_now	742	498.1	124	17.8	no
+a_funding_24h	947	586.6	216	20.7	no
+a_oi_up_price_up	1791	548.6	1158	435.0	no
+a_oi_up_price_down	1026	415.5	448	11.2	no
+b_day_up_20	1728	635.1	1034	337.9	no
+b_3d_up_50	1349	458.5	803	280.9	no
+b_day_straight	1625	607.5	968	352.7	no
+b_3d_straight	1175	440.2	640	235.2	no
+c_last_kept	1519	407.4	973	362.3	no
+c_kept_and_a	1040	295.4	718	257.2	no
+c_kept_and_b	1112	247.3	738	297.1	no
+d_streak_0	3442	1561.8	1550	131.7	no
+d_streak_1	503	200.0	231	156.5	no
+d_streak_2	237	94.7	149	43.4	no
+d_streak_3_up	968	221.9	665	170.7	no
