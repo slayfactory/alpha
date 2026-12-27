@@ -4,6 +4,7 @@
 //! A new study: a module in this directory, one variant of `Cmd`, one arm of `main` (`docs/COMMANDS.md`).
 
 mod behind;
+mod bgrid;
 mod bouncelead;
 mod buildleave;
 mod clock;
@@ -431,6 +432,8 @@ enum Cmd {
     December(december::Args),
     /// TK-1125 H-602: the stick that turns at once (`fastturn/`)
     FastTurn(Box<fastturn::Args>),
+    /// TK-1125 H-607 / H-608: the bounce and a small grid of limits around the extreme (`bgrid/`)
+    BounceGrid(Box<bgrid::Args>),
     /// TK-1125 H-601: three risk levers in one book (`riskset/`)
     RiskSet(Box<riskset::Args>),
     /// TK-1125 H-606: the price step the exchange changed (`stepchange/`)
@@ -523,6 +526,7 @@ fn main() -> Result<()> {
         Cmd::MarkOpen(a) => openlot::run(&a),
         Cmd::OpenLoss(a) => openloss::run(&a),
         Cmd::FastTurn(a) => fastturn::run(&a),
+        Cmd::BounceGrid(a) => bgrid::run(&a),
         Cmd::RiskSet(a) => riskset::run(&a),
         Cmd::StepChange(a) => stepchange::run(&a),
         Cmd::December(a) => december::run(&a),
