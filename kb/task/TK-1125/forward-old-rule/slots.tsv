@@ -1,0 +1,10 @@
+slot	f_fall_pct	f_rr	f_usd	g_fall_pct	g_rr	g_usd	variants	best_on_f	f_gain_a_day	g_gain_a_day	kept	g_score	g_median_score	g_median_gain_a_day	g_place
+entry: 0.05 % short	10.3	1.56	1032.7	13.5	1.62	3060.3	1	near limit 0.05 %	1.19	5.46	4.60	3084.3	3084.3	5.46	1
+long on a still coin	10.7	1.57	1241.9	15.0	1.56	3370.0	20	still 4 h under 10 %	3.40	5.43	1.60	3078.9	2748.8	3.59	3
+the stop's sale	9.5	1.49	1083.5	23.3	1.54	2308.3	11	resting stop, the next print	3.11	-2.64	-0.85	1627.1	2184.6	0.46	10
+order life 1 s	9.2	1.56	880.7	16.3	1.60	2041.2	1	life 1 s	0.56	-2.19	-3.87	1708.4	1708.4	-2.19	1
+size by the book	10.0	1.61	993.8	14.5	1.60	1972.6	1	size by the book	1.11	-1.42	-1.28	1846.2	1846.2	-1.42	1
+step before coarsening	8.6	1.59	1092.6	13.4	1.63	2480.6	1	Ke	5.14	2.28	0.44	2511.8	2511.8	2.28	1
+part taken early, long	8.4	1.41	876.8	11.7	1.45	2147.1	46	long part 2.5% 1/2	1.55	2.19	1.41	2496.2	2336.2	1.30	10
+part taken early, short	8.1	1.49	1010.2	13.6	1.53	2321.1	46	short part 2R all	4.51	1.27	0.28	2331.3	2102.0	0.00	3
+live	10.5	1.53	954.2	13.6	1.57	2102.0	score f=954.2 g=2102.0
