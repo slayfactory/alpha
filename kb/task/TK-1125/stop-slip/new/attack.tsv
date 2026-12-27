@@ -23,6 +23,12 @@ fine	b_resting_stop_next_print	as_is	without_2_episodes	201.2	64.2	338.4	45.7	35
 fine	b_resting_stop_next_print	live_fall	whole	-490.3	-718.9	-275.0	-788.5	-225.7	0.0	
 fine	b_resting_stop_next_print	live_fall	without_3_coins	-568.2	-791.0	-361.3	-835.0	-324.8	-0.0	BTWUSDT,QUSDT,RAVEUSDT
 fine	b_resting_stop_next_print	live_fall	without_2_episodes	-490.3	-718.9	-275.0	-788.5	-225.7	0.0	
+fine	d_risk_set_e100	as_is	whole	-87.6	-404.9	230.4	-470.5	313.3	-17.9	
+fine	d_risk_set_e100	as_is	without_3_coins	-287.6	-570.4	2.3	-603.5	0.2	-16.2	POWERUSDT,RAVEUSDT,SIRENUSDT
+fine	d_risk_set_e100	as_is	without_2_episodes	-87.6	-404.9	230.4	-470.5	313.3	-17.9	
+fine	d_risk_set_e100	live_fall	whole	647.3	343.2	967.3	273.9	1078.9	-0.0	
+fine	d_risk_set_e100	live_fall	without_3_coins	382.5	128.2	658.3	108.7	659.9	1.8	POWERUSDT,RAVEUSDT,SIRENUSDT
+fine	d_risk_set_e100	live_fall	without_2_episodes	647.3	343.2	967.3	273.9	1078.9	-0.0	
 every	e_limit_stop_100ms	as_is	whole	272.1	120.6	425.8	112.2	430.1	-5.3	
 every	e_limit_stop_100ms	as_is	without_3_coins	200.6	58.4	345.1	70.8	334.8	-5.3	A2ZUSDT,PRLUSDT,SYSUSDT
 every	e_limit_stop_100ms	as_is	without_2_episodes	272.1	120.6	425.8	112.2	430.1	-5.3	
@@ -47,3 +53,9 @@ every	b_resting_stop_next_print	as_is	without_2_episodes	798.2	533.7	1061.7	492.
 every	b_resting_stop_next_print	live_fall	whole	976.5	699.0	1252.4	654.1	1316.5	-0.0	
 every	b_resting_stop_next_print	live_fall	without_3_coins	779.5	529.6	1028.0	545.7	1026.1	5.8	AIOTUSDT,BULLAUSDT,ESPORTSUSDT
 every	b_resting_stop_next_print	live_fall	without_2_episodes	976.5	699.0	1252.4	654.1	1316.5	-0.0	
+every	d_risk_set_e100	as_is	whole	-290.4	-913.2	330.3	-975.2	365.3	-69.2	
+every	d_risk_set_e100	as_is	without_3_coins	-508.4	-1097.1	60.7	-1133.4	95.6	-91.1	POWERUSDT,SIRENUSDT,TRADOORUSDT
+every	d_risk_set_e100	as_is	without_2_episodes	-290.4	-913.2	330.3	-975.2	365.3	-69.2	
+every	d_risk_set_e100	live_fall	whole	3983.1	3197.2	4810.5	2945.1	5064.1	-0.1	
+every	d_risk_set_e100	live_fall	without_3_coins	3443.1	2666.0	4258.4	2556.0	4355.9	-14.8	AKEUSDT,BULLAUSDT,SIRENUSDT
+every	d_risk_set_e100	live_fall	without_2_episodes	3983.1	3197.2	4810.5	2945.1	5064.1	-0.1	

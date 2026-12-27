@@ -4,6 +4,73 @@ Owner: «поищи как  бороться с такими пидорасам�
 
 Stored lots of live (cell 3404, one clock, 4 ms), the tick store read only around our sends and fills, the warm books, no engine run. Backtest, not live fills. $ and %, hours GMT+4.
 
+## What came out (27.12, backtest; candidates, the days are seen)
+
+**Best working variant: the risk set plus a limit at the stop (100 ms, then market).** At live's largest fall:
+
+| row | Feb - Jul: $ / fall, at live's fall (68 $) | Oct - Dec: $ / fall, at live's fall (52 $) |
+|---|---|---|
+| live | 2 141 / 68 -> 2 141 | 954 / 52 -> 954 |
+| limit at stop 100 ms (the named lever) | 2 196 / 61 -> **2 480** | 1 037 / 53 -> **1 031** |
+| risk set | 2 012 / 53 -> 2 577 | 905 / 25 -> 1 543 |
+| risk set + limit at stop | 2 054 / 50 -> **2 789** | 959 / 22 -> **1 650** |
+
+The best row minus live, $ (bands by 3-day blocks; by coins):
+
+| | Feb - Jul | Oct - Dec |
+|---|---|---|
+| at live's fall | +647 [343; 967]; [274; 1 079] | +696 [455; 955]; [340; 1 109] |
+| the same without its 3 best coins | +383 [128; 658] | +395 [216; 585] |
+| as is | -88 [-405; 230], fall -18 $ | +5 [-145; 152], fall -30 $ |
+
+As is it does not earn more money than live: it earns the same with a smaller fall, and the gain is what that fall buys in size.
+
+**Why it pays.** At the crossing the price is mostly a one-sided tooth: a market sale walks an emptied book (-642 $ Feb - Jul, -319 $ Oct - Dec), while the 4 ms on the way give money back (+920 / +332 $). A limit at the stop takes what stands there and waits inside the empty spread for the other side's takers. The risk set cuts the fall by size and fewer trades; the limit adds +212 / +107 $ on top of it at the same fall.
+
+**The caveat that changes the decision.** As is (not at the fall) the named lever adds +55 $ Feb - Jul (band [-31; 144], not told apart) and +83 $ Oct - Dec ([41; 124]). On Feb - Jul the gain at live's fall comes mostly from the fall (68 -> 61), a path number. And these are backtest fills: the limit counts only takers strictly beyond it, for no more $ than printed.
+
+**The named lever by the reading rule: pays** (both ranges, all, long and short).
+- At live's fall, limit minus live: Feb - Jul +339 $ [219; 459] by 3-day blocks, [230; 463] by coins; without its 3 best coins +261 $. Oct - Dec +77 $ [35; 119]; without 3 coins +37 $ [-1; 81] (not told apart); without the 2 episodes +58 $.
+- Every contract: 5 026 -> 5 681 $ at live's fall Feb - Jul, 1 262 -> 1 641 $ Oct - Dec.
+- Worst lot unchanged on Feb - Jul (-23.7 $), -19.8 against -17.4 $ on Oct - Dec. Worst adverse excursion 7.93 against 7.73 % (Oct - Dec 7.03, unchanged).
+- Calibration: the walk's sale at 4 ms differs from the stored one on 37 of 5 979 stopped lots Feb - Jul (+46 $ over four grids) and 39 of 2 724 Oct - Dec (+25 $). The X = 0 row returns the stored $.
+
+**Waits and offsets** (at live's fall, Feb - Jul / Oct - Dec):
+- 20 ms 2 149 / 1 035; 100 ms 2 480 / 1 031; 500 ms 2 490 / 1 019. At 500 ms the worst lot on Oct - Dec is -34 $ and the excursion 9.7 %: that is holding a loser.
+- 2 s: **not counted**. The books reach 2 s past the trigger for 857 of 5 983 and 592 of 2 724 stopped lots only.
+- Limit nearer to us: 0.25 % 2 645 / 1 074 (best on Feb - Jul, picked after the numbers); 0.5 % 2 083 / 1 087 and 1 % 2 101 / 1 124 lose on Feb - Jul.
+- Limit farther from us: 0.25 - 1 % 2 225 - 2 453 / 983 - 1 005.
+- **By the spread at the crossing** (narrow - market at once, wide - limit; border 0.30 %): 2 226 / 973. It pays less than the clock: the narrow-spread lots gain from the limit too.
+
+**The other levers: none pays.**
+- **Size by a mark known at the send** (8 marks): at live's fall 2 087 - 2 166 against 2 141 on Feb - Jul, 952 - 988 against 954 on Oct - Dec. The named G: 2 131 / 952.
+- **Resting stop at the exchange** (no 4 ms): next print 1 651 / 1 200, ceiling 1 305 / 998. As is it makes 2 342 $ Feb - Jul, but the fall is 117 against 68 and the worst lot -52 $: it sells the bottom of the tooth.
+- **Leave at half the stop on a jumping print**: 2 061 / 932.
+
+**The slip itself** (stopped lots, four grids / 4, fine step; negative = lost beyond the stop):
+
+| | net | jump | 4 ms way | book walk | loss beyond 5 $ |
+|---|---|---|---|---|---|
+| Feb - Jul (533 lots) | +252 $ | -27 | +920 | -642 | -523 |
+| Oct - Dec (187 lots) | -12 $ | -25 | +332 | -319 | -240 |
+
+- On average the stop is not where money is lost beyond the plan; the loss beyond 5 $ is a tail.
+- Stops within 4 ms of the fill leave better than the stop (+276 $ Feb - Jul); stops 0.1 s and later leave worse (-150 $).
+- **The thesis is dead**: the jump is the smallest part (-0.02 % Feb - Jul). Book behind the stop orders it the same way on both ranges, but sizing by it does not beat live.
+- My predictions that failed: the jump the largest part, G ordering it, the resting stop paying.
+
+**SIRENUSDT** (Feb - Jul; no lot Oct - Dec), $ / its own fall:
+
+| live | limit 100 ms | limit 0.25 % nearer | risk set | risk set + limit |
+|---|---|---|---|---|
+| +6 / 79 | +24 / 64 | +45 / 52 | +71 / 39 | **+84 / 29** |
+
+Its slip: jump -1 $, way +74 $, book -103 $. Resting stop on it: -29 $ / 121.
+
+Not checked: the limit's fill against live's own orders; queue ahead of us inside the spread (takers strictly beyond only); a second reader.
+
+Tables: `stop-slip/{seen,new}/` (`slip.tsv`, `marks.tsv`, `levers.tsv`, `attack.tsv`, `calibration.tsv`).
+
 ## Written before any new number
 
 **Known before this page** (the coordinator's quick count, one grid of the site's book; not blind): loss beyond 5 $ in all 510 $ February - July, 310 $ October - December; 20 + 20 trades with 5 $ and more over make 190 + 202 $ of it. No minus over 5 $ (a ceiling, not a rule): 2 223 $ / fall 68 -> 2 733 / 42 and 976 / 109 -> 1 287 / 41; with the risk set 2 027 / 53 -> 2 247 / 28 and 919 / 32 -> 1 023 / 16. SIRENUSDT 93 trades +19 $, 12 of its 60 minuses over 7.5 $; with the risk set 63 trades +81 $, its own fall 78 -> 29. A cap of trades a coin, the coin's past money and past slips do not carry on both ranges and are not tried again; without SIRENUSDT the fall stays (67.6).
