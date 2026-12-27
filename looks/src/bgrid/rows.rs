@@ -67,8 +67,9 @@ const GRID_ROWS: [(&str, &[f64], &[f64]); 5] = [
     ("G4", &[0.0, 0.15, 0.3, 0.5], &[2.0]),
     ("G5", &[0.0, -0.3], &[2.0]),
 ];
-/// The offsets an order beside live's stands at, and its size as a share of live's.
-const BESIDE: [f64; 6] = [-0.15, -0.3, -0.5, -0.7, -1.0, -1.5];
+/// The offsets an order beside live's stands at, and its size as a share of live's. 0 = a second lot at the extreme itself: the
+/// control, what the same added size does with no new price.
+const BESIDE: [f64; 7] = [0.0, -0.15, -0.3, -0.5, -0.7, -1.0, -1.5];
 const SIZES: [f64; 2] = [0.5, 1.0];
 const TAKES: [f64; 4] = [0.005, 0.01, 0.015, 0.025];
 
@@ -128,6 +129,10 @@ pub fn rows_of(b: &Book, mix: &[String]) -> Result<Vec<Row>> {
         };
         for w in SIZES {
             for (new_only, tail) in [(false, "beside"), (true, "newonly")] {
+                // at the extreme there is no blow live never fills
+                if new_only && off == 0.0 {
+                    continue;
+                }
                 let part = Leg {
                     new_only,
                     ..leg(cell, w)
