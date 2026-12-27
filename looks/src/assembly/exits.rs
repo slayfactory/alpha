@@ -8,13 +8,12 @@ use anyhow::{ensure, Context, Result};
 use super::extras::{Level, HALF_STICK, LEVELS};
 use super::read::{Cell, Range};
 use super::rows::{self, dealt, losing_run, prepare, Prep, CAP, LIVE};
-use super::{falls, levers, Args};
+use super::{falls, gone, levers, Args};
 use crate::fastturn::money::stats;
 use crate::riskset::money::{granted, parted, taking, Trade, Waiting, GRIDS};
 
 pub(super) const DEPOSIT: f64 = 500.0;
 pub(super) const SIREN: &str = "SIRENUSDT";
-const FLIGHTS: [i64; 2] = [4, 8];
 
 /// What a row is read by.
 #[derive(Clone, Copy, Default)]
@@ -108,7 +107,7 @@ enum Rest {
 }
 
 #[derive(Clone, Copy)]
-struct Exit {
+pub(super) struct Exit {
     /// the first part: its level and share
     first: Option<(usize, f64)>,
     rest: Rest,
@@ -117,7 +116,7 @@ struct Exit {
 }
 
 impl Exit {
-    fn name(&self) -> String {
+    pub(super) fn name(&self) -> String {
         let first = self.first.map_or_else(
             || "none".to_string(),
             |(at, share)| {
@@ -142,7 +141,7 @@ impl Exit {
 }
 
 /// Version 4's own exit: half at 2.5 %, the rest on the colour, the line's lots with no part.
-const OWN: Exit = Exit {
+pub(super) const OWN: Exit = Exit {
     first: Some((2, 0.5)),
     rest: Rest::Colour,
     line: false,
@@ -224,7 +223,12 @@ fn taken<'a>(cell: &'a Cell, p: &'a Prep, e: &Exit) -> Trade<'a> {
 }
 
 /// The deposit dealt over the lots, each with its side's exit.
-fn played<'a>(cell: &'a Cell, prep: &'a [Prep], long: &Exit, short: &Exit) -> Vec<Trade<'a>> {
+pub(super) fn played<'a>(
+    cell: &'a Cell,
+    prep: &'a [Prep],
+    long: &Exit,
+    short: &Exit,
+) -> Vec<Trade<'a>> {
     granted(
         prep.iter()
             .map(|p| taken(cell, p, if p.lot.sd > 0 { long } else { short }))
@@ -248,7 +252,7 @@ fn siren(cell: &Cell, v: &[Trade<'_>]) -> (f64, f64) {
     (m.usd, m.fall)
 }
 
-fn row_lines(out: &mut String, head: &str, cell: &Cell, v: &[Trade<'_>]) {
+pub(super) fn row_lines(out: &mut String, head: &str, cell: &Cell, v: &[Trade<'_>]) {
     let (usd, fall) = siren(cell, v);
     for ((_, name), m) in SIDES.iter().zip(three(cell, v)) {
         let _ = writeln!(out, "{head}\t{name}\t{}\t{usd:.2}\t{fall:.2}", cells(&m));
@@ -267,7 +271,8 @@ fn cell_of(r: &Range, flight: i64, near: bool) -> Result<&Cell> {
         .with_context(|| format!("{}: no cell at {flight} ms", r.name))
 }
 
-fn exit_rows(out: &std::path::Path, ranges: &[Range]) -> Result<()> {
+fn exit_rows(a: &Args, ranges: &[Range]) -> Result<Vec<(Exit, Exit)>> {
+    let out = a.out.as_path();
     let list = exits();
     let own_at = list
         .iter()
@@ -277,7 +282,7 @@ fn exit_rows(out: &std::path::Path, ranges: &[Range]) -> Result<()> {
     let head = format!("range\tflight\trow\tside\t{MEASURES}\tsiren_usd\tsiren_fall_pct\n");
     let mut tsv = head;
     let mut reads = Vec::new();
-    for flight in FLIGHTS {
+    for &flight in &a.flights {
         for r in ranges {
             let cell = cell_of(r, flight, version.near)?;
             let prep = prepare(cell, &version, false);
@@ -314,7 +319,9 @@ fn exit_rows(out: &std::path::Path, ranges: &[Range]) -> Result<()> {
     }
     // the picks, at 4 ms: all, and a long's and a short's exit joined
     let mut said = String::new();
-    let at4: Vec<&(i64, &Range, Read)> = reads.iter().filter(|x| x.0 == 4).collect();
+    let first = a.flights.first().copied().unwrap_or(4);
+    let at4: Vec<&(i64, &Range, Read)> = reads.iter().filter(|x| x.0 == first).collect();
+    let mut picked = Vec::new();
     for (_, r, x) in at4 {
         let col = |k: usize| {
             x.all
@@ -338,7 +345,8 @@ fn exit_rows(out: &std::path::Path, ranges: &[Range]) -> Result<()> {
             long_e.name(),
             short_e.name()
         );
-        for flight in FLIGHTS {
+        picked.push((*long_e, *short_e));
+        for &flight in &a.flights {
             for other in ranges {
                 let cell = cell_of(other, flight, version.near)?;
                 let prep = prepare(cell, &version, false);
@@ -360,23 +368,26 @@ fn exit_rows(out: &std::path::Path, ranges: &[Range]) -> Result<()> {
     }
     std::fs::write(out.join("exits.tsv"), tsv)?;
     std::fs::write(out.join("exit-picks.txt"), said)?;
-    Ok(())
+    Ok(picked)
 }
 
 pub(super) fn write(a: &Args, ranges: &[Range]) -> Result<()> {
+    let first = a.flights.first().copied().context("--flights")?;
+    // live's numbers are asked without the lots of 1 February, as the H-621 table says them
     for r in ranges {
-        rows::gate(r)?;
+        rows::gate_at(r, first, false)?;
     }
-    exit_rows(&a.out, ranges)?;
+    let exits = exit_rows(a, ranges)?;
     let version = base_row()?;
     let mut fallen = String::from(falls::HEAD);
     for r in ranges {
         for (name, row) in [("version 1", LIVE), ("version 4", version)] {
-            let cell = cell_of(r, 4, row.near)?;
+            let cell = cell_of(r, first, row.near)?;
             let prep = prepare(cell, &row, false);
             falls::write(&mut fallen, &r.name, name, &dealt(&prep, 1.0));
         }
     }
     std::fs::write(a.out.join("falls.tsv"), fallen)?;
-    levers::write(a, ranges, &version)
+    let levers = levers::write(a, ranges, &version)?;
+    gone::write(a, ranges, &version, &exits, &levers)
 }

@@ -56,6 +56,50 @@ pub struct Read {
     pub unwalked: bool,
     /// a stopped lot with no print at or past its stop: it keeps the stored exit
     pub no_crossing: bool,
+    /// H-622: a stopped lot under the limit at the stop, and where the price already stood
+    pub gone: Option<Gone>,
+}
+
+/// H-622: the order of the four readings in [`Gone::past`].
+pub const GONE: [&str; 4] = [
+    "print, send",
+    "print, arrival",
+    "book, send",
+    "book, arrival",
+];
+
+/// How far beyond its stop the price stood, shares of the stop's distance: the last print and the book's price for our size, each
+/// when the stop order is sent and when it arrives. A market order sent at the send is the stored exit; one sent at the arrival
+/// sells one flight later, `late` = (ms, net share).
+#[derive(Clone, Copy)]
+pub struct Gone {
+    pub past: [f64; 4],
+    pub late: (i64, f64),
+}
+
+/// [`Gone`] of a lot whose stop order is sent at `trigger`.
+fn gone(x: &Prints, l: &Lot, flight: i64, trigger: i64, w: &Walked) -> Option<Gone> {
+    let sd = f64::from(l.sd);
+    let dist = (l.p_in - l.stop_px).abs();
+    let base = w.sales.get(&flight)?.1;
+    let &(t_late, net_late) = w.sales.get(&(2 * flight))?;
+    let &(_, net_send) = w.sales.get(&0)?;
+    let past = |p: f64| sd * (l.stop_px - p) / dist;
+    let print = |at: i64| {
+        x.t.partition_point(|&t| t <= at)
+            .checked_sub(1)
+            .and_then(|k| x.p.get(k))
+            .map_or(f64::NEG_INFINITY, |&p| past(p))
+    };
+    Some(Gone {
+        past: [
+            print(trigger),
+            print(trigger + flight),
+            past(w.p_out + sd * l.p_in * (net_send - base)),
+            past(w.p_out),
+        ],
+        late: (t_late, l.net + net_late - base),
+    })
 }
 
 /// One cell at one flight.
@@ -75,6 +119,8 @@ pub struct Range {
     pub name: String,
     pub cells: Vec<Cell>,
     pub gate: [f64; 3],
+    /// the pass's directory: its book store
+    pub work: std::path::PathBuf,
 }
 
 impl Range {
@@ -102,6 +148,8 @@ fn walk_rows(path: &Path) -> Result<HashMap<Key, Walked>> {
     let asked: Vec<i64> = CELLS
         .iter()
         .flat_map(|&(f, ..)| [f, WAIT + 2 * f])
+        // H-622's sale sent at the trigger itself, where the walk holds it
+        .chain(head.iter().any(|h| h == "s0_t_ms").then_some(0))
         .collect();
     let names: Vec<(i64, [usize; 3])> = asked
         .iter()
@@ -192,6 +240,7 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, out: &mut Re
     if sd * (w.p_out - l.stop_px) >= 0.0 {
         return;
     }
+    out.gone = gone(x, l, flight, trigger, w);
     let want = l.size.max(500.0) / l.p_in;
     let from = trigger + flight;
     let until = from + WAIT;
@@ -375,9 +424,10 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some() || a.exits;
+    let short = a.only.is_some() || a.exits || a.versions;
     let asked = CELLS
         .iter()
+        .filter(|c| !(a.versions || a.exits) || a.flights.contains(&c.0))
         .take(if short { 2 } else { CELLS.len() })
         .map(|c| (c, false))
         .chain(TOUCH.iter().filter(|_| !short).map(|c| (c, true)));
@@ -431,6 +481,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
         name: format!("{}_{}", s.from, s.to),
         cells,
         gate: s.gate,
+        work: s.work.clone(),
     })
 }
 

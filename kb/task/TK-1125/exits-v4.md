@@ -37,6 +37,12 @@ Thesis: the largest fall of the book is a row of losses on one coin and the walk
 
 Beside each row: the same number of lots cut the same way at random, 2 000 draws; the row's place among them in the fall, $ and risk / reward.
 
+**4. H-622, the stop that does not wait** (added 27.12 before any number). Cause seen: a price that jumped far beyond the stop, version 4 waiting 100 ms with its limit at the stop price (ROBOUSDT long, 4 September: 57.5 $ lost where the market at once lost 28.7; August - September is closed, the lot is not read here). Rule: a stopped lot whose price already stands beyond the stop by X of the stop's distance is sold at the market at once, else the 100 ms limit as now. X = 0.1, 0.25, 0.5, 1. Four readings of "the price stands": the last print, or the book's price for our size, each judged when the stop order is sent (the market sale is then the stored one, one flight) and when it arrives (the sale lands one flight later). Same table, same draws (the same number of lots a grid sent to the market at random among those under the limit, 2 000), same reading rule, both ways. The lots each X touches are counted and listed with their $ (`gone-lots.tsv`).
+
+**5. Together.** Each range's picks - exit (long and short), lever, stop rule - applied together and alone, read on both ranges.
+
+**Gate on the new lots.** Live's $, lots and fall without the lots of 1 February as H-621's `versions.tsv` says them (2 117.61 / 1 144.25 / 69.37 and 910.71 / 453.25 / 71.01 at 4 ms); the reader's version 4 must give its row "4 + take half" (4 404.46 / 48.74 and 1 370.10 / 48.42). Fees 0.014 / 0.035 % everywhere (В-391). 4 ms first; 8 ms when H-621's 8 ms lots exist. The week 19 - 25 December is not read here.
+
 **Reading rule.** Pick on one range, read on the other, both ways, for the best row of 1 and of 3. The best row of a range = the smallest largest fall among rows whose $ is not under version 4's there; if none is under version 4's fall with that, the row with the most $ per $ of fall. A lever is said to differ from random on a range when its fall is under 95 % of the draws' falls and its $ not under their median. Every row stays in the tables; a result is a direction, not a closure.
 
 **Rows read:** counted on the page after the run.

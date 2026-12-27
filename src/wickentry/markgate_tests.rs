@@ -39,6 +39,7 @@ fn run(prints: &[(i64, f64)], gate: Gate, marks: &[Row]) -> (Vec<BlowFill>, Vec<
         bars: (0, 250),
         slip: 0.0,
         marks,
+        crossed: &|_, _, _| false,
     };
     let (mut out, mut log) = ([Vec::new(), Vec::new()], Vec::new());
     let n = t.len();

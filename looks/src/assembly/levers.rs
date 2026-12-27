@@ -19,7 +19,7 @@ const DRAWS: usize = 2_000;
 const KEEPS: [(f64, &str); 3] = [(0.5, "half"), (0.25, "quarter"), (0.0, "none")];
 
 #[derive(Clone, Copy)]
-enum Lever {
+pub(super) enum Lever {
     /// after `n` stops with no win between, on the coin (and side), until a win (`bigger`: or a larger stick)
     Stops {
         n: u32,
@@ -74,7 +74,7 @@ fn levers() -> Vec<(String, Lever)> {
 }
 
 /// What the levers ask of one lot.
-struct Fact {
+pub(super) struct Fact {
     grid: u32,
     coin: String,
     sd: i8,
@@ -89,7 +89,7 @@ struct Fact {
     risk: f64,
 }
 
-fn facts(cell: &Cell, prep: &[Prep]) -> Vec<Fact> {
+pub(super) fn facts(cell: &Cell, prep: &[Prep]) -> Vec<Fact> {
     prep.iter()
         .map(|p| {
             let one = dealt(std::slice::from_ref(p), 1.0);
@@ -122,7 +122,7 @@ struct Past {
 }
 
 /// The share of its size each lot keeps.
-fn shares(facts: &[Fact], lever: Lever, median: f64) -> Vec<f64> {
+pub(super) fn shares(facts: &[Fact], lever: Lever, median: f64) -> Vec<f64> {
     let mut out = vec![1.0; facts.len()];
     for grid in GRIDS {
         let mut order: Vec<usize> = (0..facts.len())
@@ -208,7 +208,7 @@ fn shares(facts: &[Fact], lever: Lever, median: f64) -> Vec<f64> {
 }
 
 /// The version's lots at their shares, a lot of none left out.
-fn cut(prep: &[Prep], shares: &[f64]) -> Vec<Prep> {
+pub(super) fn cut(prep: &[Prep], shares: &[f64]) -> Vec<Prep> {
     prep.iter()
         .zip(shares)
         .filter(|(_, &s)| s > 0.0)
@@ -222,10 +222,10 @@ fn cut(prep: &[Prep], shares: &[f64]) -> Vec<Prep> {
         .collect()
 }
 
-struct Rng(u64);
+pub(super) struct Rng(pub(super) u64);
 
 impl Rng {
-    fn below(&mut self, n: usize) -> usize {
+    pub(super) fn below(&mut self, n: usize) -> usize {
         // xorshift64*
         self.0 ^= self.0 >> 12;
         self.0 ^= self.0 << 25;
@@ -253,16 +253,16 @@ fn mixed(facts: &[Fact], shares: &[f64], rng: &mut Rng) -> Vec<f64> {
 
 /// Where the row stands among the draws: the share of draws with a fall not above the row's, $ and risk/reward not under it,
 /// and the draws' medians.
-struct Among {
-    fall_under: f64,
-    usd_over: f64,
-    rr_over: f64,
-    fall_mid: f64,
-    usd_mid: f64,
-    rr_mid: f64,
+pub(super) struct Among {
+    pub(super) fall_under: f64,
+    pub(super) usd_over: f64,
+    pub(super) rr_over: f64,
+    pub(super) fall_mid: f64,
+    pub(super) usd_mid: f64,
+    pub(super) rr_mid: f64,
 }
 
-fn among(row: &M, draws: &[M]) -> Among {
+pub(super) fn among(row: &M, draws: &[M]) -> Among {
     let n = f64::from(u32::try_from(draws.len().max(1)).unwrap_or(1));
     let share = |f: &dyn Fn(&M) -> bool| {
         f64::from(u32::try_from(draws.iter().filter(|x| f(x)).count()).unwrap_or(0)) / n
@@ -314,13 +314,14 @@ fn draws(
     })
 }
 
-fn median_risk(facts: &[Fact]) -> f64 {
+pub(super) fn median_risk(facts: &[Fact]) -> f64 {
     let mut v: Vec<f64> = facts.iter().map(|f| f.risk).collect();
     v.sort_by(f64::total_cmp);
     v.get(v.len() / 2).copied().unwrap_or(f64::NAN)
 }
 
-pub(super) fn write(a: &Args, ranges: &[Range], version: &Row) -> Result<()> {
+/// The levers' tables; back: the lever picked on each range, with its name.
+pub(super) fn write(a: &Args, ranges: &[Range], version: &Row) -> Result<Vec<(String, Lever)>> {
     let list = levers();
     let mut tsv = format!(
         "range\tflight\trow\tside\t{MEASURES}\tsiren_usd\tsiren_fall_pct\tcut_lots\tdraw_fall_under\tdraw_usd_over\tdraw_rr_over\tdraw_fall_mid\tdraw_usd_mid\tdraw_rr_mid\n"
@@ -328,7 +329,8 @@ pub(super) fn write(a: &Args, ranges: &[Range], version: &Row) -> Result<()> {
     let mut said = String::new();
     // (range, the version's own, every lever's, its place among the draws)
     let mut reads: Vec<(M, Vec<M>, Vec<Among>)> = Vec::new();
-    for flight in [4, 8] {
+    let first = a.flights.first().copied().unwrap_or(4);
+    for &flight in &a.flights {
         for r in ranges {
             let cell = r
                 .cell(flight, version.near, false)
@@ -357,8 +359,8 @@ pub(super) fn write(a: &Args, ranges: &[Range], version: &Row) -> Result<()> {
                 let count =
                     f64::from(u32::try_from(s.iter().filter(|&&x| x < 1.0).count()).unwrap_or(0))
                         / 4.0;
-                // the draws are read at 4 ms alone
-                let place = if flight == 4 {
+                // the draws are read at the first flight alone
+                let place = if flight == first {
                     Some(among(&m, &draws(cell, &prep, &facts, &s, a.threads)?))
                 } else {
                     None
@@ -384,15 +386,17 @@ pub(super) fn write(a: &Args, ranges: &[Range], version: &Row) -> Result<()> {
                 rows_m.push(m);
                 places.extend(place);
             }
-            if flight == 4 {
+            if flight == first {
                 reads.push((own, rows_m, places));
             }
         }
     }
+    let mut picked = Vec::new();
     for (i, (r, (own, rows_m, _))) in ranges.iter().zip(&reads).enumerate() {
         let best = pick(own, rows_m);
         let name = list.get(best).map_or("", |x| x.0.as_str());
         let _ = writeln!(said, "picked on {}: `{name}`", r.name);
+        picked.extend(list.get(best).cloned());
         for (j, (other, (own, rows_m, places))) in ranges.iter().zip(&reads).enumerate() {
             let (m, p) = (
                 rows_m.get(best).context("row")?,
@@ -415,5 +419,5 @@ pub(super) fn write(a: &Args, ranges: &[Range], version: &Row) -> Result<()> {
     }
     std::fs::write(a.out.join("levers.tsv"), tsv)?;
     std::fs::write(a.out.join("lever-picks.txt"), said)?;
-    Ok(())
+    Ok(picked)
 }

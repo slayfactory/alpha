@@ -3,7 +3,7 @@
 //! limit's order is judged by the stored book (the prints since the picture clear the levels they went beyond), the engine's resend
 //! is replayed where none passes, and the rows are dealt again. A moved fill keeps the stored lot's exit: no engine runs.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -158,9 +158,9 @@ pub(super) enum Rule2 {
 }
 
 /// (bid, ask, age) at the moments asked, by (coin, ms).
-type Pictures = HashMap<(String, i64), (f64, f64, i64)>;
+pub(crate) type Pictures = HashMap<(String, i64), (f64, f64, i64)>;
 
-fn pictures(books: &Path, asks: &BTreeMap<String, Vec<i64>>) -> Result<Pictures> {
+pub(crate) fn pictures(books: &Path, asks: &BTreeMap<String, Vec<i64>>) -> Result<Pictures> {
     let mut out = HashMap::new();
     for (coin, list) in asks {
         let mut list = list.clone();
@@ -933,4 +933,175 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
     );
     print!("{money_text}");
     save("money.tsv", &money_text)
+}
+
+/// How long after the arrival the second look at the book is, ms.
+const LATER: i64 = 20;
+
+/// Does the send go on the crossed list: the corrected picture crosses, or a later taker's print on the other side stood at or past our
+/// price (the critic's `seen`, `reviews/tk1125-critic-2026-12-27-true-to-life.md` A.1).
+pub(super) fn listed(quote: Option<bool>, seen: Option<bool>) -> bool {
+    quote == Some(true) || seen == Some(true)
+}
+
+/// Stage `crossed` (`post-only.md`): every send of the cells of `--cell` that the best quote crosses at its arrival, as the engine's
+/// `--crossed-file` reads it (`bx=4`). Without `--books` it writes the arrivals to warm and stops.
+pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
+    let steps = ticks(&a.dir)?;
+    let none = Lots::new();
+    let ids: Vec<u32> = cells.iter().map(|c| c.id).collect();
+    let mut by_cell = Vec::with_capacity(ids.len());
+    let mut asks: BTreeMap<String, Vec<i64>> = BTreeMap::new();
+    let mut moments = String::from("coin\tms\n");
+    for &id in &ids {
+        let list = cases(a, id, &steps, &none)?;
+        for c in &list {
+            for s in &c.sends {
+                for at in [s.arrive, s.arrive + LATER] {
+                    asks.entry(c.o.coin.clone()).or_default().push(at);
+                    let _ = writeln!(moments, "{}\t{at}", c.o.coin);
+                }
+            }
+        }
+        by_cell.push((id, list));
+    }
+    std::fs::write(a.out.join("moments.tsv"), moments)?;
+    let Some(books) = &a.books else {
+        return Ok(());
+    };
+    let pics = pictures(books, &asks)?;
+    let last_day = day_of(a.to) + 1;
+    let mut counts = String::from("cell\tsends\tprint_beyond\tpicture\tcrossed\tbeyond_no_picture\tbeyond_seen_crossed\tbeyond_later_crossed\tbeyond_old_picture\n");
+    let mut out: BTreeSet<(String, i64, i8, u64)> = BTreeSet::new();
+    for (id, list) in &by_cell {
+        let mut n = [0usize; 8];
+        for coin in list.chunk_by(|x, y| x.o.coin == y.o.coin) {
+            let Some(first) = coin.first() else {
+                continue;
+            };
+            let mut tape = CoinTape::with_last_day(&a.tape, &first.o.coin, last_day);
+            for c in coin {
+                let pr = prints(&mut tape, c);
+                for &s in &c.sends {
+                    let j = judge(c, &pr, s, s.price, &pics);
+                    let [sends, print, picture, crossed, blind, seen, later, old] = &mut n;
+                    if j.print {
+                        *blind += usize::from(j.quote.is_none());
+                        *seen += usize::from(j.seen == Some(true));
+                        *old += usize::from(j.quote.is_some() && j.age > LATER);
+                        // the picture a little after the arrival, taken as it is: what the book showed once it caught up
+                        *later += usize::from(
+                            pics.get(&(c.o.coin.clone(), s.arrive + LATER))
+                                .is_some_and(|&pic| crosses(pic, &[], c.o.sd, s.price, c.step)),
+                        );
+                    }
+                    *sends += 1;
+                    *print += usize::from(j.print);
+                    *picture += usize::from(j.quote.is_some());
+                    if listed(j.quote, j.seen) {
+                        *crossed += 1;
+                        out.insert((c.o.coin.clone(), s.arrive, c.o.sd, s.price.to_bits()));
+                    }
+                }
+            }
+        }
+        let [sends, print, picture, crossed, blind, seen, later, old] = n;
+        let _ = writeln!(
+            counts,
+            "{id}\t{sends}\t{print}\t{picture}\t{crossed}\t{blind}\t{seen}\t{later}\t{old}"
+        );
+    }
+    let mut text = String::new();
+    for (coin, arrive, sd, price) in out {
+        let _ = writeln!(text, "{coin}\t{arrive}\t{sd}\t{}", f64::from_bits(price));
+    }
+    std::fs::write(a.out.join("crossed.tsv"), text)?;
+    std::fs::write(a.out.join("counts.tsv"), &counts)?;
+    print!("{counts}");
+    Ok(())
+}
+
+/// The moments of the book shown around an arrival, ms from it.
+const AROUND: [i64; 8] = [-100, -20, -4, -1, 0, 1, 4, 20];
+
+/// Stage `refused` (`post-only.md`, the check by hand): `HAND` of the sends the engine's print rule refused (the dropped ones of the
+/// first cell of `--cell`), evenly spread over the list, each with the best bid and offer around the arrival and the prints ms by ms.
+/// Without `--books` it writes the moments to warm and stops.
+pub fn refused_by_hand(a: &Args, cells: &[Cell]) -> Result<()> {
+    const HAND: usize = 5;
+    let id = cells.last().context("--cell")?.id;
+    let mut all = Vec::new();
+    for o in orders(a, &[id])? {
+        // a refused send is a dropped one: under `bx=2` nothing else drops
+        let kept = o.t_order;
+        for s in sends(&o) {
+            if s.arrive != kept {
+                all.push((o.coin.clone(), o.sd, o.grid, s));
+            }
+        }
+    }
+    all.sort_by_key(|x| (x.3.arrive, x.0.clone()));
+    all.dedup_by_key(|x| (x.3.arrive, x.0.clone()));
+    let step = (all.len() / HAND).max(1);
+    let picked: Vec<_> = all.iter().skip(step / 2).step_by(step).take(HAND).collect();
+    let mut asks: BTreeMap<String, Vec<i64>> = BTreeMap::new();
+    let mut moments = String::from("coin\tms\n");
+    for (coin, _, _, s) in &picked {
+        for d in AROUND {
+            asks.entry(coin.clone()).or_default().push(s.arrive + d);
+            let _ = writeln!(moments, "{coin}\t{}", s.arrive + d);
+        }
+    }
+    std::fs::write(a.out.join("moments.tsv"), moments)?;
+    let Some(books) = &a.books else {
+        return Ok(());
+    };
+    let pics = pictures(books, &asks)?;
+    let last_day = day_of(a.to) + 1;
+    let mut out = format!(
+        "refused sends of cell {id}: {} in all, {} shown\n",
+        all.len(),
+        picked.len()
+    );
+    for (coin, sd, grid, s) in &picked {
+        let side = if *sd > 0 { "our buy" } else { "our sell" };
+        let _ = writeln!(
+            out,
+            "\n{coin} grid {grid} {side} at {} | sent {} arrives {} (ms UTC)",
+            s.price,
+            s.arrive - a.flight,
+            s.arrive
+        );
+        for d in AROUND {
+            match pics.get(&(coin.clone(), s.arrive + d)) {
+                Some(&(bid, ask, age)) => {
+                    let _ = writeln!(
+                        out,
+                        "  book {d:+} ms: bid {bid} ask {ask} (picture {age} ms old)"
+                    );
+                }
+                None => {
+                    let _ = writeln!(out, "  book {d:+} ms: no picture");
+                }
+            }
+        }
+        let mut tape = CoinTape::with_last_day(&a.tape, coin, last_day);
+        let (t, _, bm) = tape.slice_usd_bm(s.arrive - 20, s.arrive + 21, s.arrive - 1_000);
+        for ((&at, &pe8), maker) in t.t.iter().zip(&t.pe8).zip(bm) {
+            let _ = writeln!(
+                out,
+                "  print {:+} ms: {} ({})",
+                at - s.arrive,
+                f64_from_i64(pe8) / 1e8,
+                if maker {
+                    "a seller hit a bid"
+                } else {
+                    "a buyer lifted an offer"
+                }
+            );
+        }
+    }
+    std::fs::write(a.out.join("hand.txt"), &out)?;
+    print!("{out}");
+    Ok(())
 }
