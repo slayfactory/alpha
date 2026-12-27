@@ -6,34 +6,40 @@ Stored lots of live (cell 3404, one clock, 4 ms), the tick store read only aroun
 
 ## What came out (27.12, backtest; candidates, the days are seen)
 
-**Best working variant: the risk set plus a limit at the stop (100 ms, then market).** At live's largest fall:
+**Best working variant: the limit at the stop (100 ms, then market) on the risk set.** One size, nothing scaled: **2 054 $ / fall 50** February - July and **959 / 22** October - December, against live's 2 141 / 68 and 954 / 52. With the long line of a coin still for 4 hours beside it in the same 500 $ deposit (its stops by the limit too): **3 307 / 46** and **1 284 / 29** (the critic's count; the assembly page recounts it), less live +1 166 [841; 1 497] and +330 [115; 571] by 3-day blocks.
+**Why it pays:** the line brings new trades, the risk set takes size away where the fall comes from, and the limit does not sell into the hole its own stop has made.
+**The caveat that changes the decision:** February - July the limit's $ are not told from zero, and the row was put together after the days were seen; backtest fills, not live.
+**Next:** pre-register this one row, sizes and all, and read it once on days nobody has read (the coordinator's word on which days open).
 
-| row | Feb - Jul: $ / fall, at live's fall (68 $) | Oct - Dec: $ / fall, at live's fall (52 $) |
+| $ / largest fall, one size | Feb - Jul | Oct - Dec |
 |---|---|---|
-| live | 2 141 / 68 -> 2 141 | 954 / 52 -> 954 |
-| limit at stop 100 ms (the named lever) | 2 196 / 61 -> **2 480** | 1 037 / 53 -> **1 031** |
-| risk set | 2 012 / 53 -> 2 577 | 905 / 25 -> 1 543 |
-| risk set + limit at stop | 2 054 / 50 -> **2 789** | 959 / 22 -> **1 650** |
+| live | 2 141 / 68 | 954 / 52 |
+| limit at stop 100 ms (the named lever) | 2 196 / 61 | 1 037 / 53 |
+| risk set | 2 012 / 53 | 905 / 25 |
+| risk set + limit at stop | 2 054 / 50 | 959 / 22 |
+| the same + the still line (critic) | **3 307 / 46** | **1 284 / 29** |
 
-The best row minus live, $ (bands by 3-day blocks; by coins):
+**«At live's fall» hides a size.** Scaled to live's fall, risk set + limit reads 2 789 and 1 650 $, but that is 1.36 times the size February - July and 3.54 times October - December, and nobody trades two sizes. At one size of 1.36: 2 784 / 68 and 1 289 / 30 (critic).
 
-| | Feb - Jul | Oct - Dec |
+| risk set + limit less live, $ (3-day blocks; coins) | Feb - Jul | Oct - Dec |
 |---|---|---|
-| at live's fall | +647 [343; 967]; [274; 1 079] | +696 [455; 955]; [340; 1 109] |
-| the same without its 3 best coins | +383 [128; 658] | +395 [216; 585] |
 | as is | -88 [-405; 230], fall -18 $ | +5 [-145; 152], fall -30 $ |
+| at live's fall, two sizes | +647 [343; 967]; [274; 1 079] | +696 [455; 955]; [340; 1 109] |
+| the same without its 3 best coins | +383 [128; 658] | +395 [216; 585] |
 
-As is it does not earn more money than live: it earns the same with a smaller fall, and the gain is what that fall buys in size.
+**What the limit adds on top of the risk set, $ per $ of fall**, the 3-day blocks drawn again (critic): 1.12 times [0.93; 1.70] February - July, not told apart; 1.17 [1.03; 1.39] October - December.
 
-**Why it pays.** At the crossing the price is mostly a one-sided tooth: a market sale walks an emptied book (-642 $ Feb - Jul, -319 $ Oct - Dec), while the 4 ms on the way give money back (+920 / +332 $). A limit at the stop takes what stands there and waits inside the empty spread for the other side's takers. The risk set cuts the fall by size and fewer trades; the limit adds +212 / +107 $ on top of it at the same fall.
+**Why the limit sells better than the market.** At the crossing the price is mostly a one-sided tooth: a market sale walks an emptied book (-642 $ Feb - Jul, -319 $ Oct - Dec), while the 4 ms on the way give money back (+920 / +332 $). A limit at the stop takes what stands there and waits inside the empty spread for the other side's takers.
 
-**The caveat that changes the decision.** As is (not at the fall) the named lever adds +55 $ Feb - Jul (band [-31; 144], not told apart) and +83 $ Oct - Dec ([41; 124]). On Feb - Jul the gain at live's fall comes mostly from the fall (68 -> 61), a path number. And these are backtest fills: the limit counts only takers strictly beyond it, for no more $ than printed.
+**The named lever alone:** as is +55 $ Feb - Jul (band [-31; 144], not told apart) and +83 $ Oct - Dec ([41; 124]). February - July pays only by the smaller fall: asked for ten times our $ at the price, it makes 2 112 $ at live's fall, under live (critic).
 
-**The named lever by the reading rule: pays** (both ranges, all, long and short).
+**The named lever by the rule written before** (at live's fall above live on both ranges, all, long and short): met; by $ at one size only October - December holds.
 - At live's fall, limit minus live: Feb - Jul +339 $ [219; 459] by 3-day blocks, [230; 463] by coins; without its 3 best coins +261 $. Oct - Dec +77 $ [35; 119]; without 3 coins +37 $ [-1; 81] (not told apart); without the 2 episodes +58 $.
 - Every contract: 5 026 -> 5 681 $ at live's fall Feb - Jul, 1 262 -> 1 641 $ Oct - Dec.
 - Worst lot unchanged on Feb - Jul (-23.7 $), -19.8 against -17.4 $ on Oct - Dec. Worst adverse excursion 7.93 against 7.73 % (Oct - Dec 7.03, unchanged).
-- Calibration: the walk's sale at 4 ms differs from the stored one on 37 of 5 979 stopped lots Feb - Jul (+46 $ over four grids) and 39 of 2 724 Oct - Dec (+25 $). The X = 0 row returns the stored $.
+- Calibration: the walk's sale at 4 ms differs from the stored one on 37 of 5 979 stopped lots Feb - Jul (+46 $ over four grids) and 39 of 2 724 Oct - Dec (+25 $). The X = 0 row returns the stored $. It compares the price, not the moment: on 181 of 533 and 53 of 187 stopped lots a grid the reader's crossing is a ms or more before the stored exit's (mostly 1 - 2 ms); Oct - Dec that is worth 12 $, Feb - Jul one A2ZUSDT stick alone is 24 of the 55 $ (below).
+
+**The A2ZUSDT stick (short, 24 March 2026, filled 12:54:27 GMT+4): IT IS OUR CODE.** The price printed beyond the stop in the fill's own ms (0.0012644 against 0.001264087); the run's walk arms the stop at fill + 4 ms and fires it only on a later print (`src/wickentry/walk.rs`, `walk_core`), and the next print came 1.37 s later at 0.0012765, so the lot left at + 1 420 ms, -3.8 %. A live robot holding a price already beyond the stop at the news of the fill would send the market at once. It touches every stored stop result, not this page's levers alone: of the stopped lots whose exit comes 100 ms or more late, 57 and 57 (four grids) crossed in the first 4 ms, 29 and 26 of them with the next print over 100 ms later (`ms-saw/*/late-exits.tsv`). Not fixed and not priced here: the coordinator's call.
 
 **Waits and offsets** (at live's fall, Feb - Jul / Oct - Dec):
 - 20 ms 2 149 / 1 035; 100 ms 2 480 / 1 031; 500 ms 2 490 / 1 019. At 500 ms the worst lot on Oct - Dec is -34 $ and the excursion 9.7 %: that is holding a loser.

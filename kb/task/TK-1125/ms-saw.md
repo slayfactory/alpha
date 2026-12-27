@@ -4,43 +4,96 @@ Owner: «причем здесь час? вот внутри наших сдел
 
 Inside a stick the prints jump between two edges: one side sweeps an emptied book and the quotes come back. Stored lots of live (cell 3404, one clock, 4 ms), the tick store read only around our sends, no engine run. Backtest, not live fills. $ and %, hours GMT+4.
 
-## What came out (27.12, read after the plan below was pushed)
+## What came out (27.12; repaired after the critic: every take stands at fill + 8 ms)
 
-**The best working variant: on a sawed stick (4+ turns) a limit for the whole lot at the saw's own edge - the lowest print back known at the send (a long: the highest) - standing 4 ms after the fill. At live's fall it makes 3 396 against 2 141 $ on February - July (+59 %) and 1 173 against 954 $ on 1 October - 18 December (+23 %). This row was named before the numbers.** Raw, fine step, mean of four grids:
+**The take at the saw's own edge pays on February - July; on October - December it is not shown.** On a sawed stick (4+ turns) a limit for the whole lot at the lowest print back known at the send (a long: the highest), standing from fill + 8 ms as live's own exit does: **2 523 $ / fall 54** against live's 2 141 / 68, and 909 / 45 against 954 / 52 on 1 October - 18 December. Scaled to live's fall: 3 045 and 1 051 $. The row was named before the numbers. The best variant of the whole study is not a take: the limit at the stop on the risk set, `stop-slip.md`.
 
-| fine step | $ | largest fall $ | trades | won % | $ at live's fall |
-|---|---|---|---|---|---|
-| Feb - Jul, live | 2 141 | 68 | 1 120 | 54 | 2 141 |
-| Feb - Jul, take at the edge | **2 664** | **53** | 1 126 | 58 | **3 396** |
-| Oct - Dec, live | 954 | 52 | 406 | 56 | 954 |
-| Oct - Dec, take at the edge | **1 014** | **45** | 406 | 61 | **1 173** |
+**Why.** After the fill the price comes back to the near edge of the saw; live leaves at the MACD colour, later, and often gives the move back.
 
-**Why it pays.** Inside the stick the price keeps visiting the other edge: after the fill it comes back to it before the exit in 39 % of sawed lots (half way: 75 %). Live leaves at the MACD colour, later, and often gives the move back; the limit takes it at the edge, 2.9 % away at the median.
+**The caveat:** how much the take earns depends on our ms. Raw, fine step, mean of four grids, $ / largest fall:
 
-**Held against it:**
-- 3-day-block band of the $ at live's fall less live: Feb - Jul +1 255 [930; 1 578], coins [808; 1 804]; Oct - Dec +219 [68; 384], coins [46; 424]. Raw $ (not scaled): +523 [275; 769] and **+60 [-71; 203], not told apart on the seen days**.
-- Without the three coins that carry it: +904 [632; 1 175] new, **+85 [-24; 191] seen**. Without 23-24.10 and 5 December: +199 [56; 356].
-- Standing at fill + 8 ms instead of 4: at live's fall 3 045 (+42 %) and 1 051 (+10 %). On an 8 ms line (turns known 4 ms earlier, lots filled within 4 ms gone): 1 306 against live's 927 $, fall 72 against 137 (new); 295 against 247, fall 59 and 59 (seen).
-- Months: ahead of live in all six of February - July; October +87, November -32, December +6 $.
-- Long and short both on the new days (long 1 118 / fall 45 against 945 / 76; short 1 546 / 45 against 1 197 / 57). Seen: long 526 / 37 against 525 / 33, short 488 / 37 against 429 / 68.
-- Every contract: new 5 784 / 105 against 5 026 / 123; seen 1 341 / 137 against 1 262 / 143 (at fill + 8 ms 1 134 / 148, below live).
-- A fill model: the limit is filled only by the other side's takers a full step beyond it, for no more coins than printed; no engine run, no queue, no post-only reject.
+| take stands at fill + | live | 4 ms (a faster line) | **8 ms** | 9 | 10 | 16 |
+|---|---|---|---|---|---|---|
+| edge, 4+ turns, Feb - Jul | 2 141 / 68 | 2 664 / 53 | **2 523 / 54** | 2 514 / 63 | 2 511 / 67 | 2 421 / 67 |
+| edge, Oct - Dec | 954 / 52 | 1 014 / 45 | **909 / 45** | 866 / 45 | 866 / 45 | 847 / 45 |
+| half way, all lots, Feb - Jul | 2 141 / 68 | 2 923 / 31 | **2 324 / 46** | 2 259 / 46 | 2 128 / 52 | 1 998 / 52 |
+| half way, all lots, Oct - Dec | 954 / 52 | 950 / 41 | **675 / 41** | 665 / 41 | 640 / 41 | 528 / 41 |
 
-**Half way to the edge** is bigger on February - July (2 824 $ / fall 37 / won 70 %; at live's fall 4 705), the same at fill + 4 ms on the seen days (1 018 / 45 / 72 %; +233 [-45; 525], not told apart) and **below live on the seen days at fill + 8 ms** (768 / 45, 892 at live's fall).
+**Edge at + 8 less live:**
 
-### The high share of won
-
-`*/cells.tsv` (840 cells a range), `new/won.tsv` (the 84 cells with 70 % and more on both ranges, 10+ trades a grid). All at fill + 4 ms.
-
-| turns, order's life, exit | Feb - Jul trades / won / $ | Oct - Dec trades / won / $ |
+| | Feb - Jul | Oct - Dec |
 |---|---|---|
-| all lots, half way, whole (no other rule) | 1 127 / 75 % / 2 923 | 411 / 75 % / 950 |
-| all, order lives 250 ms, half way | 758 / 81 % / 2 714 | 249 / 85 % / 934 |
-| all, 50 ms, half way | 674 / 83 % / 2 643 | 223 / 86 % / 879 |
-| 20+ turns, 50 ms, half way | 367 / 88 % / 1 427 | 184 / 89 % / 777 |
-| 20+ turns, 10 ms, half way | 317 / 89 % / 1 296 | 171 / **91 %** / 789 |
+| as is, 3-day blocks; coins | +382 [151; 613]; [85; 709] | **-45 [-171; 88]** |
+| at live's fall | +904 [605; 1 199]; [549; 1 315] | +97 [-40; 248] |
+| without its 3 best coins, as is | +169 [-18; 353] | -80 [-177; 11] |
 
-Cells picked from 840 on both ranges: candidates, not proofs. At fill + 8 ms the first row is 71 % / 2 324 $ and 70 % / 675 $ (below live on the seen days).
+- **3 045 at live's fall is one path**: at fill + 9 it is 2 700, at + 10 2 559 (the same $, a fall of 67).
+- Feb - Jul ahead of live in all six months; Oct +17, Nov -53, Dec -9 $. Long and short: new 1 057 / 55 against 945 / 76 and 1 467 / 45 against 1 197 / 57; seen 501 / 37 against 525 / 33 and 408 / 38 against 429 / 68.
+- Every contract: new 5 507 / 105 against 5 026 / 123; seen 1 134 / 148 against 1 262 / 143 (below).
+- **Does the price really come back?** At + 8 the edge is touched before the exit in 38 and 36 % of sawed lots, half way in 62 and 62 % of all lots. A price with no memory of the extreme would touch the edge before the stop in 34 and 33 %, half way in 49 and 50 % (critic).
+- **Half way** (all lots): 42 and 47 % of its touches after the fill are in ms 4 - 7 (critic); at + 8 it is -279 $ [-537; -33] below live on October - December.
+- **The 8 ms line, by live's own 8 ms lots** (critic's count, not recounted here; the take stands at fill + 16): edge, 4+ turns, 1 808 / 84 against live's 1 411 / 82 (Feb - Jul) and 487 / 54 against 528 / 52 (Oct - Dec).
+- A fill model: the other side's takers a full step beyond the price, no more coins than printed; no engine run, no queue, no post-only reject.
+
+### The high share of won, at fill + 8
+
+Half way, the whole lot; the rest of live's rules as they are. Feb - Jul, then Oct - Dec. «Needed» = the share of won at which wins and losses cancel.
+
+| lots, order's life | trades | won % | needed % | $ / fall | win / loss $ | worst $ | losing sticks in a row | $ without 3 best coins |
+|---|---|---|---|---|---|---|---|---|
+| all, live's | 1 127, 411 | 71, 70 | 50, 54 | 2 324 / 46, 675 / 41 | 4.9 / 5.0, 4.7 / 5.6 | -24, -17 | 7, 4 | 1 886, 401 |
+| all, 250 ms | 758, 249 | 76, 78 | 49, 53 | 2 132 / 46, 686 / 28 | 5.3 / 5.0, 5.1 / 5.8 | -24, -17 | 5, 3 | 1 752, 431 |
+| all, 50 ms | 674, 223 | 77, 78 | 47, 53 | 2 067 / 46, 637 / 28 | 5.5 / 4.8, 5.3 / 6.0 | -24, -17 | 5, 3 | 1 688, 403 |
+| 20+ turns, 50 ms | 367, 184 | 78, 80 | 49, 55 | 1 034 / 40, 546 / 28 | 4.9 / 4.8, 5.2 / 6.3 | -24, -15 | 4, 4 | 850, 352 |
+| 20+ turns, 10 ms | 317, 171 | 79, 83 | 50, 54 | 922 / 38, 559 / 31 | 5.0 / 5.0, 5.3 / 6.1 | -24, -15 | 4, 3 | 747, 365 |
+
+- **An honest high share:** a loss is 1.0 - 1.2 wins, not five.
+- **No cell of 840 holds 80 % on both ranges at + 8.** At + 4 eighteen do (the best 89 and 91 %); with turns, life and bounce drawn again between lots the best cell at + 4 still shows 77 % against 89 % real (critic).
+- Over the risk set with the limit at the stop: 74 and 74 %, 2 099 / 48 and 747 / 24.
+
+### The near parts (the rows written after the critic)
+
+A part of the lot taken near at + 8, the rest as its base leaves. P1 a third at half way; P2 a third half way + a third at the edge; P3 a quarter at half way. Fine step; $ / fall / won % / mean win : loss $.
+
+| all lots | Feb - Jul | Oct - Dec |
+|---|---|---|
+| live, P0 (no part) | 2 141 / 68 / 54 / 7.9 : 5.0 | 954 / 52 / 56 / 8.6 : 5.6 |
+| P1 | 2 203 / 53 / 56 / 6.7 : 4.1 | 865 / 43 / 58 / 7.1 : 4.7 |
+| P2 | 2 357 / 47 / 61 / 6.2 : 4.3 | 847 / 41 / 61 / 6.5 : 4.9 |
+| P3 | 2 190 / 57 / 55 / 7.0 : 4.3 | 891 / 45 / 58 / 7.5 : 5.0 |
+| order 1 s, P0 | 2 060 / 81 / 56 | 881 / 46 / 59 |
+| P1 | 2 117 / 58 / 59 | 820 / 35 / 60 |
+| P2 | 2 243 / 50 / 63 | 810 / 35 / 63 |
+| P3 | 2 105 / 62 / 58 | 836 / 36 / 60 |
+| risk set + limit, P0 | 2 054 / 50 / 63 | 959 / 22 / 67 |
+| P1 | 2 091 / 46 / 66 | 892 / 19 / 69 |
+| P2 | 2 163 / 46 / 66 | 879 / 19 / 69 |
+| P3 | 2 082 / 46 / 65 | 910 / 19 / 69 |
+
+| 20+ turns apart | Feb - Jul | Oct - Dec |
+|---|---|---|
+| live, P0 / P2 | 925 / 52 / 54 -> 1 088 / 40 / 63 | 784 / 55 / 59 -> 680 / 31 / 63 |
+| order 1 s, P0 / P2 | 942 / 45 / 55 -> 1 076 / 40 / 64 | 767 / 25 / 62 -> 685 / 21 / 67 |
+| risk set + limit, P0 / P2 | 1 006 / 41 / 63 -> 1 101 / 41 / 67 | 811 / 17 / 70 -> 729 / 18 / 74 |
+
+- **By the rule written before: no part row does better than its base.** Feb - Jul every one earns no less and wins oftener; Oct - Dec every one earns 45 - 108 $ less (it wins oftener and falls less).
+- P2 less live, as is: Feb - Jul +216 [23; 404] by blocks, [-22; 483] by coins; Oct - Dec -108 [-245; 25].
+- P2 long and short: new 1 033 / 40 and 1 324 / 42 (live 945 / 76, 1 197 / 57); seen 432 / 33 and 415 / 39 (live 525 / 33, 429 / 68). Months, P2 against live: new 155 / 147 / 673 / 450 / 569 / 363 against 127 / 38 / 653 / 461 / 520 / 343; seen 479 / 233 / 134 against 569 / 271 / 114.
+- Worst lot -24 $ (seen -17) in every row; losing sticks in a row 5 - 9 new, 3 - 10 seen, never longer than the base's.
+
+**Control: the same parts at another stick's distance** (200 draws, 5 - 95 %), live's order life:
+
+| | real won / $ | drawn won / $ |
+|---|---|---|
+| Feb - Jul, P1 | 56.2 / 2 203 | 55.7 - 56.2 / 2 029 - 2 073 |
+| Feb - Jul, P2 | 60.6 / 2 357 | 60.6 - 61.4 / 2 097 - 2 168 |
+| Feb - Jul, P3 | 55.3 / 2 190 | 55.0 - 55.4 / 2 059 - 2 092 |
+| Oct - Dec, P1 | 57.9 / 865 | 57.6 - 58.3 / 855 - 888 |
+| Oct - Dec, P2 | 61.0 / 847 | 61.9 - 63.2 / 835 - 882 |
+| Oct - Dec, P3 | 57.6 / 891 | 57.0 - 57.5 / 881 - 901 |
+
+- **The high share of won does not come from this stick's extreme**: a price at another stick's distance wins as often or oftener, and prints in 60 % of trades against 62 %. It comes from taking near. The thesis is not confirmed for the share.
+- **The $ do, on February - July only** (above the drawn 95 % in all three rows); October - December inside the band.
 
 ### The clean stick (H-613)
 
@@ -84,7 +137,7 @@ Cells picked from 840 on both ranges: candidates, not proofs. At fill + 8 ms the
 
 Item 4 (the saw's anatomy) and the picture csv were dropped on the owner's word (В-385). No engine run; no day outside 1.02 - 31.07 and 1.10 - 18.12; 1 October - 18 December has been read many times by other questions.
 
-**Rows read:** 3 444 a range and the 84 joined cells (`*/count.txt`). Gates reproduced before any table: new 2 141.19 $ / 1 119.75 / 68.06, seen 954.16 / 406.25 / 52.41. Reader `alpha-look fast-turn --saw` (`looks/src/fastturn/saw/`), binary 1b82dabc on srv built from ae2c76b83; `tools/p42/tk1125/ms-saw/run.sh seen`, then `new`. Tables `ms-saw/seen/`, `ms-saw/new/`; lots with their turns and edges: srv `/data/tk1125/ms-saw/*/lots.tsv`.
+**Rows read:** every table of `*/count.txt`, both ranges. Gates reproduced before any table: new 2 141.19 $ / 1 119.75 / 68.06, seen 954.16 / 406.25 / 52.41; the risk set with the limit 2 054 / 50 and 959 / 22 as on `stop-slip.md`. Reader `alpha-look fast-turn --saw` (`looks/src/fastturn/saw/`), binary ba33ebf3 on srv built from 0e1a08486; `tools/p42/tk1125/ms-saw/run.sh seen`, then `new` (needs the walk of `stop-slip/run.sh`). Tables `ms-saw/seen/`, `ms-saw/new/` (`parts.tsv`, `parts-control.tsv`, `takes.tsv`, `late-exits.tsv`).
 
 ## Written after the critic, before any number of these rows (27.12)
 

@@ -84,7 +84,7 @@ const LATE: i64 = 100;
 
 fn late_exits(c: &Cases, read: &[Read]) -> String {
     let mut out = String::from(
-        "grid\tcoin\tsd\tt_in\tcross_ms\tcross_px\tnext_print_ms\tnext_px\texit_ms\tstop_px\tp_out\tnet_usd\n",
+        "grid\tcoin\tsd\tt_in\tcross_ms\tcross_px\tnext_print_ms\tnext_px\texit_ms\tstop_px\tnet_usd\n",
     );
     for ((l, m), r) in c.lots.iter().zip(&c.meta).zip(read) {
         let Some(x) = r.cross.filter(|_| m.how == 4) else {
@@ -95,7 +95,7 @@ fn late_exits(c: &Cases, read: &[Read]) -> String {
         }
         let _ = writeln!(
             out,
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}",
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}",
             l.grid,
             l.coin,
             l.sd,
@@ -106,7 +106,6 @@ fn late_exits(c: &Cases, read: &[Read]) -> String {
             x.next_px,
             l.t_out - l.t_in,
             l.stop_px,
-            l.p_out,
             l.size * l.net
         );
     }
