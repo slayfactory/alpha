@@ -310,6 +310,10 @@ pub fn spot(dir: &Path) -> Result<HashMap<String, usize>> {
     let mut out = HashMap::new();
     for entry in std::fs::read_dir(dir).with_context(|| dir.display().to_string())? {
         let path = entry?.path();
+        // the fetch's own log sits beside the answers
+        if path.extension().and_then(|x| x.to_str()) != Some("json") {
+            continue;
+        }
         let Some(sym) = path.file_stem().and_then(|s| s.to_str()) else {
             continue;
         };
