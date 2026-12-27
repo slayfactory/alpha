@@ -152,10 +152,8 @@ pub fn run(a: &Args) -> Result<()> {
             cell: load::CELL,
             flight: 4,
             // the saw needs the books only for the risk set beside its near parts
-            books: ((!a.saw || a.slip.is_some())
-                && a.slip_gaps.is_none()
-                && a.stood_fills.is_none())
-            .then_some(a.store.as_path()),
+            books: ((!a.saw || a.slip.is_some()) && a.slip_gaps.is_none())
+                .then_some(a.store.as_path()),
         },
     )?;
     let mut gate = cases.said.clone();

@@ -140,7 +140,7 @@ pub fn fills(c: &Cases, a: &Args, dir: &Path) -> Result<String> {
                     l.stop_px,
                     u8::from(news),
                     l.t_out,
-                    l.how,
+                    c.of(l).and_then(|i| c.meta.get(i)).map_or(0, |m| m.how),
                     l.net,
                     u8::from(moved)
                 );
