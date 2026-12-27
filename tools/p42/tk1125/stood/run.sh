@@ -19,6 +19,6 @@ look="$D/alpha-look fast-turn $base --tape /data/p42-tk599/tick-store --threads 
 ssh "${SSH_ID[@]}" root@5.231.25.224 "mkdir -p $R && cat > $R/job.sh && systemd-run --unit=tk1125-stood-$1 --collect -p MemoryMax=6G -p CPUQuota=200% -p Nice=15 -p EnvironmentFile=/root/.chft.env bash $R/job.sh" <<JOB
 set -e
 $look --stood-fills $R > $R/fills.log 2>&1
-$P/alpha-wickentry.b48be59a book walk --fills $fills --store $O/warm-store --stored-only --threads 2 --out $R/walk.tsv > $R/walk.summary 2> $R/walk.err
+$P/alpha-wickentry.b48be59a book walk --beyond-after --fills $fills --store $O/warm-store --stored-only --threads 2 --out $R/walk.tsv > $R/walk.summary 2> $R/walk.err
 $look --stood $R --slip /data/tk1125/stop-slip/$1/walk.tsv > $R/stood.log 2>&1
 JOB

@@ -341,7 +341,7 @@ pub fn tables(
                 usd,
             );
             add(
-                if s.how == "stop" || s.how == "4" {
+                if s.how == "4" {
                     "5_was_stop"
                 } else {
                     "5_was_other_exit"
