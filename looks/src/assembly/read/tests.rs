@@ -1,0 +1,92 @@
+//! TK-1125 H-616: the limit at the stop, and a stopped lot without a crossing print.
+
+use std::collections::BTreeMap;
+
+use super::{stop_limit, Read, Walked, MAKER};
+use crate::fastturn::saw::turns::Prints;
+use crate::riskset::lots::Lot;
+
+/// A long lot of 100 $ bought at 100 at 1 000 ms, price step 0.1, stop 98, the stored exit a loss of 2 % at 1 500 ms.
+fn lot() -> Lot {
+    Lot {
+        grid: 0,
+        coin: "AAAUSDT".to_string(),
+        sd: 1,
+        t_in: 1_000,
+        t_out: 1_500,
+        t_arrive: 1_000,
+        flight: 4,
+        p_in: 100.0,
+        p_out: 97.0,
+        how: String::new(),
+        stop_px: 98.0,
+        size: 100.0,
+        net: -0.02,
+        extreme: 99.0,
+        step: 0.1,
+        fine: true,
+        behind: None,
+        book: false,
+        quals: Vec::new(),
+        lim: f64::NAN,
+        path: Vec::new(),
+        mfe_r: 0.0,
+        mae_r: 0.0,
+    }
+}
+
+/// The stop's print at 1 200 ms, then a taker's buy of 1 000 $ a step beyond the stop at `at`.
+fn tape(at: i64) -> Prints {
+    Prints {
+        t: vec![1_200, at],
+        p: vec![98.0, 98.1],
+        usd: vec![1_000.0, 1_000.0],
+        bm: vec![true, false],
+    }
+}
+
+/// The exit under the limit at the stop at 4 ms of flight; the walk sells at 4 ms for -2.1 % and at 108 ms for -2.5 %.
+fn exit(x: &Prints) -> Read {
+    let walked = Walked {
+        p_out: 97.0,
+        sales: BTreeMap::from([(4, (1_204, -0.021)), (108, (1_312, -0.025))]),
+    };
+    let mut out = Read::default();
+    stop_limit(x, &lot(), 4, Some(&walked), &mut out);
+    out
+}
+
+#[test]
+fn the_limit_stands_from_the_trigger_and_the_flight_for_100_ms() {
+    // the trigger is the stop's print at 1 200 ms: the limit stands from 1 204 up to 1 304
+    let at_limit = (0.98 - 1.0) - MAKER - MAKER * 0.98;
+    for inside in [1_204, 1_303] {
+        let out = exit(&tape(inside));
+        let (t, net) = out.stop.unwrap();
+        assert!(out.filled);
+        assert_eq!(t, inside);
+        assert!((net - at_limit).abs() < 1e-12);
+    }
+    // a print before it arrives or after the wait leaves the market order: the walk's sale at 100 + 2 x 4 ms
+    for outside in [1_203, 1_304] {
+        let out = exit(&tape(outside));
+        let (t, net) = out.stop.unwrap();
+        assert!(!out.filled);
+        assert_eq!(t, 1_312);
+        assert!((net - (-0.02 - 0.025 + 0.021)).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn a_stopped_lot_without_a_crossing_print_is_counted() {
+    let none = Prints {
+        t: vec![1_200],
+        p: vec![98.1],
+        usd: vec![1_000.0],
+        bm: vec![true],
+    };
+    let out = exit(&none);
+    assert!(out.no_crossing);
+    assert!(out.stop.is_none());
+    assert!(!exit(&tape(1_204)).no_crossing);
+}

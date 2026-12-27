@@ -158,6 +158,7 @@ fn signal_exit(sl: i64, early: Option<usize>) -> (usize, u8) {
         ..MacdCfg::OFF
     };
     let walked = Some(Exit {
+        standing: None,
         kx: t.len() - 1,
         kt: t.len() - 1,
         xp: 98.5,

@@ -17,7 +17,7 @@ def age(n, arm):
     def f(x):
         z = x["s"].get((f"age {n}", 0)); return post(x, z) if z and z[5] >= arm * 100 else None
     return f
-def fixed(r):
+def fixed(r):   # the first print of the limit's fill alone; all its fills: g8.py
     def f(x):
         n, P = x["P"][r]; return (P[0][0], P[0][1] / x["size"], P[0][2] / P[0][1] * 1e4) if n else None
     return f

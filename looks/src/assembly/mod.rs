@@ -44,6 +44,10 @@ pub struct Args {
     /// H-620: the exits on version 4, the falls of versions 1 and 4, the levers on them (4 and 8 ms)
     #[arg(long)]
     pub exits: bool,
+    /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
+    /// stored exit; without it either one stops
+    #[arg(long)]
+    pub no_crossing_ok: bool,
 }
 
 /// One range of the study.
@@ -83,7 +87,7 @@ pub fn run(a: &Args) -> Result<()> {
     let spans = spans(a)?;
     if a.gaps {
         for s in &spans {
-            print!("{}", gaps::write(s, &a.tape)?);
+            print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok)?);
         }
         return Ok(());
     }

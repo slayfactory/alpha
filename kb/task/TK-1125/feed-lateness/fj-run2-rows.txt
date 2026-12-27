@@ -1,0 +1,36 @@
+sends 2026-02-01:   85 moments, 18 coins,  41 filled,  84 in distinct seconds
+sends 2026-03-01:   13 moments, 10 coins,   1 filled,  12 in distinct seconds
+sends 2026-04-01:   49 moments, 18 coins,  21 filled,  48 in distinct seconds
+sends 2026-05-01:   17 moments, 12 coins,  11 filled,  17 in distinct seconds
+sends 2026-06-01:   58 moments, 27 coins,  21 filled,  51 in distinct seconds
+sends 2026-07-01:  138 moments, 24 coins,  72 filled, 134 in distinct seconds
+sends 2026-10-01:   31 moments, 13 coins,  13 filled,  28 in distinct seconds
+sends 2026-11-01:   36 moments,  9 coins,  18 filled,  36 in distinct seconds
+sends 2026-12-01:   39 moments, 16 coins,  13 filled,  39 in distinct seconds
+latest print of the 24 ms          n      358 | 5% 2.7 | 25% 3.5 | half 4.4 | 75% 5.6 | 90% 8.0 | 99% 30.2 | >=5: 37 | >=8: 10
+fine step, first print             n      158 | 5% 1.8 | 25% 2.1 | half 2.8 | 75% 3.7 | 90% 4.8 | 99% 17.1 | >=5: 10 | >=8: 6
+filled orders, first print         n      167 | 5% 1.8 | 25% 2.4 | half 3.1 | 75% 4.2 | 90% 5.9 | 99% 27.2 | >=5: 14 | >=8: 7
+no print of the send's ms in the file: 2
+latest print of the 24 ms          n      106 | 5% 2.9 | 25% 3.4 | half 4.2 | 75% 5.6 | 90% 8.1 | 99% 12.0 | >=5: 34 | >=8: 13
+fine step, first print             n       40 | 5% 2.1 | 25% 2.3 | half 2.6 | 75% 3.1 | 90% 3.8 | 99% 6.1 | >=5: 10 | >=8: 0
+filled orders, first print         n       44 | 5% 2.0 | 25% 2.4 | half 2.8 | 75% 3.3 | 90% 3.8 | 99% 6.1 | >=5: 11 | >=8: 2
+no print of the send's ms in the file: 0
+2026-02-01 first                   n       85 | 5% 2.9 | 25% 3.4 | half 4.0 | 75% 4.6 | 90% 5.9 | 99% 8.6 | >=5: 18 | >=8: 4
+2026-03-01 first                   n       13 | 5% 2.5 | 25% 2.6 | half 3.5 | 75% 3.8 | 90% 5.6 | 99% 7.1 | >=5: 23 | >=8: 8
+2026-04-01 first                   n       49 | 5% 2.5 | 25% 2.9 | half 3.5 | 75% 3.9 | 90% 4.6 | 99% 11.1 | >=5: 10 | >=8: 6
+2026-05-01 first                   n       17 | 5% 2.2 | 25% 2.6 | half 3.0 | 75% 3.5 | 90% 4.1 | 99% 5.4 | >=5: 12 | >=8: 0
+2026-06-01 first                   n       56 | 5% 1.9 | 25% 2.5 | half 3.0 | 75% 4.4 | 90% 10.2 | 99% 38.6 | >=5: 18 | >=8: 12
+2026-07-01 first                   n      138 | 5% 1.7 | 25% 2.0 | half 2.4 | 75% 3.1 | 90% 4.2 | 99% 11.7 | >=5: 8 | >=8: 4
+2026-10-01 first                   n       31 | 5% 2.0 | 25% 2.2 | half 2.9 | 75% 4.0 | 90% 6.3 | 99% 8.1 | >=5: 19 | >=8: 6
+2026-11-01 first                   n       36 | 5% 2.1 | 25% 2.5 | half 2.7 | 75% 3.3 | 90% 3.9 | 99% 6.0 | >=5: 8 | >=8: 0
+2026-12-01 first                   n       39 | 5% 1.8 | 25% 2.4 | half 2.8 | 75% 3.4 | 90% 6.0 | 99% 10.4 | >=5: 18 | >=8: 8
+## BTCUSDT at the same moments
+Feb-Jul, first print under 5 ms    n      149 | 5% 2.3 | 25% 2.8 | half 3.2 | 75% 3.5 | 90% 4.0 | 99% 4.7 | >=5: 1 | >=8: 0 | BTC heard together | 312 sends
+Feb-Jul, first print 5 ms and later n       27 | 5% 2.1 | 25% 2.7 | half 3.3 | 75% 3.6 | 90% 4.2 | 99% 4.5 | >=5: 4 | >=8: 4 | BTC heard together | 46 sends
+Feb-Jul, first print under 5 ms    n      151 | 5% 2.3 | 25% 2.8 | half 3.2 | 75% 3.5 | 90% 4.1 | 99% 4.7 | >=5: 1 | >=8: 0 | BTC same exchange ms | 312 sends
+Feb-Jul, first print 5 ms and later n       29 | 5% 2.1 | 25% 2.6 | half 3.2 | 75% 3.6 | 90% 4.2 | 99% 4.5 | >=5: 3 | >=8: 0 | BTC same exchange ms | 46 sends
+autumn, first print under 5 ms     n       41 | 5% 2.5 | 25% 2.9 | half 3.2 | 75% 3.6 | 90% 3.9 | 99% 4.1 | >=5: 0 | >=8: 0 | BTC heard together | 90 sends
+autumn, first print 5 ms and later n        7 | 5% 2.4 | 25% 2.7 | half 2.9 | 75% 3.0 | 90% 3.1 | 99% 3.1 | >=5: 0 | >=8: 0 | BTC heard together | 16 sends
+autumn, first print under 5 ms     n       41 | 5% 2.5 | 25% 2.9 | half 3.2 | 75% 3.6 | 90% 3.9 | 99% 4.1 | >=5: 0 | >=8: 0 | BTC same exchange ms | 90 sends
+autumn, first print 5 ms and later n        6 | 5% 2.4 | 25% 2.7 | half 2.8 | 75% 2.9 | 90% 3.0 | 99% 3.0 | >=5: 0 | >=8: 0 | BTC same exchange ms | 16 sends
+late sends of Feb-Jul (first print 8 ms and later): 20 in 16 seconds

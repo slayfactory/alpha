@@ -156,6 +156,15 @@ pub fn rows_of(b: &Book, mix: &[String]) -> Result<Vec<Row>> {
             }
         }
     }
+    for off in BESIDE {
+        let Some(cell) = cell_at(b, 2.0, off).filter(|&c| c != LIVE) else {
+            continue;
+        };
+        out.push(row(
+            format!("twice{}:5$", pct(off)),
+            vec![leg(cell, 1.0), leg(cell, 1.0)],
+        ));
+    }
     for m in mix {
         let (long, short) = m
             .split_once(',')
@@ -283,6 +292,36 @@ fn takes(b: &Book, rows: &[Row], a: &Args) -> Result<Quals> {
     Ok(out)
 }
 
+/// A lot of the deposit from a cell's part at the share `w` of its size.
+pub(super) fn lot_of(p: &Part, w: f64) -> Lot {
+    Lot {
+        grid: p.grid,
+        coin: p.coin.clone(),
+        sd: p.sd,
+        t_in: p.t_in,
+        t_out: p.t_out,
+        t_arrive: p.t_blow,
+        flight: FLIGHT,
+        p_in: p.p_in,
+        p_out: f64::NAN,
+        how: String::new(),
+        stop_px: p.p_in,
+        size: p.size * w,
+        net: p.net,
+        extreme: p.p_in,
+        step: p.step,
+        fine: p.fine,
+        behind: None,
+        // here: filled within 1 ms of its own order's arrival
+        book: p.t_in - p.t_order <= 1,
+        quals: Vec::new(),
+        lim: f64::NAN,
+        path: Vec::new(),
+        mfe_r: 0.0,
+        mae_r: 0.0,
+    }
+}
+
 /// The lots a row puts on the market: each part's size a share of its cell's; `t_arrive` carries the blow.
 fn lots(
     b: &Book,
@@ -307,34 +346,9 @@ fn lots(
                         .get(&(p.grid, p.coin.clone(), p.sd, p.t_in))
                 });
                 let (lim, quals) = taken.cloned().unwrap_or((f64::NAN, Vec::new()));
-                out.push((
-                    Lot {
-                        grid: p.grid,
-                        coin: p.coin.clone(),
-                        sd: p.sd,
-                        t_in: p.t_in,
-                        t_out: p.t_out,
-                        t_arrive: p.t_blow,
-                        flight: FLIGHT,
-                        p_in: p.p_in,
-                        p_out: f64::NAN,
-                        how: String::new(),
-                        stop_px: p.p_in,
-                        size: p.size * l.w,
-                        net: p.net,
-                        extreme: p.p_in,
-                        step: p.step,
-                        fine: p.fine,
-                        behind: None,
-                        book: false,
-                        quals,
-                        lim,
-                        path: Vec::new(),
-                        mfe_r: 0.0,
-                        mae_r: 0.0,
-                    },
-                    taken.is_some(),
-                ));
+                let mut x = lot_of(p, l.w);
+                (x.lim, x.quals) = (lim, quals);
+                out.push((x, taken.is_some()));
             }
         }
     }
@@ -351,12 +365,12 @@ pub struct Position {
 }
 
 /// The deposit dealt over a row's lots: the positions, and the pieces of money by grid.
-struct Dealt {
+pub(super) struct Dealt {
     positions: Vec<Position>,
     pieces: Vec<(u32, i64, f64)>,
 }
 
-fn deal(all: &[(Lot, bool)], arrived: &HashMap<(u32, String, i8, i64), i64>) -> Dealt {
+pub(super) fn deal(all: &[(Lot, bool)]) -> Dealt {
     let trades: Vec<Trade<'_>> = granted(
         all.iter()
             .filter_map(|(l, take)| trade(l, false, *take, 0))
@@ -366,9 +380,7 @@ fn deal(all: &[(Lot, bool)], arrived: &HashMap<(u32, String, i8, i64), i64>) -> 
     let mut pieces = Vec::new();
     for t in &trades {
         let k = (t.l.grid, t.l.coin.clone(), t.l.sd, t.l.t_arrive);
-        let first_ms = arrived
-            .get(&(t.l.grid, t.l.coin.clone(), t.l.sd, t.l.t_in))
-            .is_some_and(|&a| t.l.t_in - a <= 1);
+        let first_ms = t.l.book;
         let p = by.entry(k.clone()).or_insert(Position {
             key: k,
             usd: 0.0,
@@ -405,7 +417,7 @@ pub struct Stats {
     pub fall: f64,
     pub minus: f64,
     pub trades: f64,
-    won: f64,
+    pub won: f64,
     win_loss: f64,
     sharpe: f64,
     worst: f64,
@@ -414,7 +426,7 @@ pub struct Stats {
     first_ms: f64,
 }
 
-fn stats(b: &Book, d: &Dealt) -> Stats {
+pub(super) fn stats(b: &Book, d: &Dealt) -> Stats {
     let mut s = Stats::default();
     let end = (b.first + i64::try_from(b.days).unwrap_or(0)) * DAY_MS - GMT4 - 1;
     let mut daily = vec![0.0; b.days];
@@ -492,7 +504,7 @@ pub fn band(diffs: &[f64], draws: usize) -> (f64, f64) {
     (q(25), q(975))
 }
 
-fn coin_days(row: &Dealt, live: &Dealt) -> Vec<f64> {
+pub(super) fn coin_days(row: &Dealt, live: &Dealt) -> Vec<f64> {
     let mut by: BTreeMap<(&str, i64), f64> = BTreeMap::new();
     for (d, sign) in [(row, 1.0), (live, -1.0)] {
         for p in &d.positions {
@@ -510,31 +522,27 @@ fn keys(d: &Dealt) -> BTreeMap<&Key, f64> {
 pub fn live_fine(b: &Book) -> Stats {
     let r = row("live".to_string(), vec![leg(LIVE, 1.0)]);
     let all = lots(b, &r, &Quals::new(), 0, true, &BTreeSet::new());
-    stats(b, &deal(&all, &HashMap::new()))
+    stats(b, &deal(&all))
 }
 
-/// (grid, coin, side, fill) -> the order's arrival, of every lot.
-fn arrivals(b: &Book) -> HashMap<(u32, String, i8, i64), i64> {
-    b.lots
-        .values()
-        .flatten()
-        .map(|p| ((p.grid, p.coin.clone(), p.sd, p.t_in), p.t_order))
-        .collect()
-}
+const HEAD: &str = "set\tside\trow\tusd\tpct\tfall\tminus\ttrades\twon\twin_loss\tr\tsharpe\tworst\tdiff\tdiff_lo\tdiff_hi\tnew_n\tnew_usd\tshared_n\tshared_usd\tshared_live_usd\tlost_n\tlost_usd\tusd_no_best3\tusd_no_evening\tdiff_no_evening\tfirst_ms_usd\tctl_diff\tctl_lo\tctl_hi\ttwice_diff\ttwice_lo\ttwice_hi\tmonths\n";
 
-const HEAD: &str = "set\tside\trow\tusd\tpct\tfall\tminus\ttrades\twon\twin_loss\tr\tsharpe\tworst\tdiff\tdiff_lo\tdiff_hi\tnew_n\tnew_usd\tshared_n\tshared_usd\tshared_live_usd\tlost_n\tlost_usd\tusd_no_best3\tusd_no_evening\tdiff_no_evening\tfirst_ms_usd\tctl_diff\tctl_lo\tctl_hi\tmonths\n";
-
-/// The same added size at the extreme itself: the control of a row that is live plus one more order beside it.
-fn control(r: &Row) -> Option<Row> {
+/// The two controls of a row that is live plus one more order beside it: the same added size at the extreme itself, and the
+/// near limit twice (both orders at the near price).
+fn control(r: &Row) -> [Option<Row>; 2] {
     let [first, part] = r.long.as_slice() else {
-        return None;
+        return [None, None];
     };
     let plain = !part.new_only && part.take.is_none() && part.cell != LIVE;
-    (first.cell == LIVE && plain && r.short.len() == 2).then(|| {
-        row(
+    if first.cell != LIVE || !plain || r.short.len() != 2 {
+        return [None, None];
+    }
+    [LIVE, part.cell].map(|cell| {
+        let second = if cell == LIVE { LIVE } else { part.cell };
+        Some(row(
             "control".to_string(),
-            vec![leg(LIVE, 1.0), leg(LIVE, part.w)],
-        )
+            vec![leg(cell, 1.0), leg(second, part.w)],
+        ))
     })
 }
 
@@ -543,20 +551,12 @@ struct Out {
     surface: Option<String>,
 }
 
-fn one(
-    b: &Book,
-    r: &Row,
-    q: &Quals,
-    side: i8,
-    fine: bool,
-    arrived: &HashMap<(u32, String, i8, i64), i64>,
-    draws: usize,
-) -> Out {
+fn one(b: &Book, r: &Row, q: &Quals, side: i8, fine: bool, draws: usize) -> Out {
     let live_row = row("live".to_string(), vec![leg(LIVE, 1.0)]);
     let live_keys: BTreeSet<Key> = b.lots.get(&LIVE).into_iter().flatten().map(key).collect();
     let mine = lots(b, r, q, side, fine, &live_keys);
     let base = lots(b, &live_row, q, side, fine, &live_keys);
-    let (d, l) = (deal(&mine, arrived), deal(&base, arrived));
+    let (d, l) = (deal(&mine), deal(&base));
     let s = stats(b, &d);
     let diffs = coin_days(&d, &l);
     let diff: f64 = diffs.iter().sum();
@@ -589,16 +589,15 @@ fn one(
             .cloned()
             .collect()
     };
-    let (de, le) = (
-        deal(&without(&mine), arrived),
-        deal(&without(&base), arrived),
-    );
+    let (de, le) = (deal(&without(&mine)), deal(&without(&base)));
     let no_eve = stats(b, &de).usd;
     let diff_eve = no_eve - stats(b, &le).usd;
-    let (ctl, ctl_lo, ctl_hi) = control(r).map_or((f64::NAN, f64::NAN, f64::NAN), |c| {
-        let diffs = coin_days(&d, &deal(&lots(b, &c, q, side, fine, &live_keys), arrived));
-        let (lo, hi) = band(&diffs, draws);
-        (diffs.iter().sum(), lo, hi)
+    let [(ctl, ctl_lo, ctl_hi), (two, two_lo, two_hi)] = control(r).map(|c| {
+        c.map_or((f64::NAN, f64::NAN, f64::NAN), |c| {
+            let diffs = coin_days(&d, &deal(&lots(b, &c, q, side, fine, &live_keys)));
+            let (lo, hi) = band(&diffs, draws);
+            (diffs.iter().sum(), lo, hi)
+        })
     });
     let set = if fine { "fine" } else { "every" };
     let side_name = match side {
@@ -635,6 +634,9 @@ fn one(
         ctl,
         ctl_lo,
         ctl_hi,
+        two,
+        two_lo,
+        two_hi,
     ] {
         let _ = write!(line, "\t{x:.3}");
     }
@@ -664,7 +666,6 @@ fn one(
 pub fn tables(b: &Book, a: &Args) -> Result<(String, String)> {
     let rows = rows_of(b, &a.mix)?;
     let q = takes(b, &rows, a)?;
-    let arrived = arrivals(b);
     let mut jobs = Vec::new();
     for fine in [true, false] {
         for side in [0i8, 1, -1] {
@@ -677,15 +678,13 @@ pub fn tables(b: &Book, a: &Args) -> Result<(String, String)> {
     let done = std::thread::scope(|scope| {
         let running: Vec<_> = (0..threads)
             .map(|w| {
-                let (jobs, q, arrived) = (&jobs, &q, &arrived);
+                let (jobs, q) = (&jobs, &q);
                 scope.spawn(move || {
                     jobs.iter()
                         .enumerate()
                         .skip(w)
                         .step_by(threads)
-                        .map(|(i, &(r, side, fine))| {
-                            (i, one(b, r, q, side, fine, arrived, a.draws))
-                        })
+                        .map(|(i, &(r, side, fine))| (i, one(b, r, q, side, fine, a.draws)))
                         .collect::<Vec<_>>()
                 })
             })

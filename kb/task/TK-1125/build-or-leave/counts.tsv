@@ -1,0 +1,24 @@
+what	feb_jul	oct_dec
+list rows	94085	39134
+rows of a coin with no minute bars	7874	0
+rows under 5 %	53555	22021
+rows of the same stick	8962	4885
+sticks	23694	12228
+sticks, no tick of the day	0	0
+sticks, open interest over it unknown	55	25
+sticks, funding unknown	138	625
+lots	12283	5231
+lots, open interest over the blow unknown	72	0
+lots, funding unknown	119	32
+lots, 240-minute extreme unknown	1419	0
+metrics 2026-02: files 1361, stamped early 0, rows voting at the stamp 278382 / 5 minutes on 14109
+metrics 2026-03: files 1375, stamped early 0, rows voting at the stamp 264787 / 5 minutes on 11858
+metrics 2026-04: files 2104, stamped early 0, rows voting at the stamp 423256 / 5 minutes on 17413
+metrics 2026-05: files 1674, stamped early 0, rows voting at the stamp 340215 / 5 minutes on 11027
+metrics 2026-06: files 2163, stamped early 830, rows voting at the stamp 296401 / 5 minutes on 187980
+metrics 2026-07: files 1494, stamped early 774, rows voting at the stamp 151581 / 5 minutes on 168126
+metrics 2026-10: files 1787, stamped early 30, rows voting at the stamp 352147 / 5 minutes on 16794
+metrics 2026-11: files 1335, stamped early 118, rows voting at the stamp 252328 / 5 minutes on 36629
+metrics 2026-12: files 2207, stamped early 0, rows voting at the stamp 465489 / 5 minutes on 19422
+metrics files read 15500: stamped early 1752, stamp untold 365 (dropped in the early days 8)
+cells read with a band: 2343

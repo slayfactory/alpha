@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
-use anyhow::{ensure, Context, Result};
+use anyhow::{bail, ensure, Context, Result};
 
 use super::read::{Cell, Range};
 use super::Args;
@@ -376,31 +376,34 @@ fn cell_of<'a>(r: &'a Range, flight: i64, row: &Row) -> Result<&'a Cell> {
         .with_context(|| format!("{}: no cell at {flight} ms", r.name))
 }
 
-/// The critic's numbers of A0, A1, A2 (4 ms, lots of 1 February in), printed beside ours: February - July, then October - December.
+/// The path's numbers as the page holds them (4 ms, lots of 1 February in), February - July then October - December: $, fall.
+/// A0 ... A2 are the critic's but A2 on February - July, where his 3 307 / 46 left out 37 coins without minute bars; AM on A2
+/// there is 3 360 / 46 by him, the same coins apart.
+const PATH: [(&str, [(f64, f64); 2]); 4] = [
+    ("A0 risk set", [(2011.8, 53.0), (904.9, 25.0)]),
+    ("A1 + limit at the stop", [(2053.6, 50.2), (958.9, 22.3)]),
+    ("A2 + still line", [(3436.9, 48.3), (1283.7, 29.2)]),
+    ("AM on A2", [(3489.5, 47.1), (1299.8, 30.0)]),
+];
+
+/// A difference from the path's numbers stops the run.
 fn path_gate(r: &Range, at: usize) -> Result<()> {
-    // the exit split's critic, section 5: the split part on A2
-    const SPLIT: [(f64, f64); 2] = [(3360.0, 46.0), (1300.0, 30.0)];
-    if let Some(row) = risk_list().iter().find(|x| x.name == "AM on A2") {
-        let cell = cell_of(r, 4, row)?;
-        let s = stats(&cell.study.cases, &dealt(&prepare(cell, row, true), 1.0));
-        let &(usd, fall) = SPLIT.get(at).context("two ranges")?;
-        println!(
-            "{}: {} is {:.1} $ / fall {:.1}, the critic has {usd} / {fall}",
-            r.name, row.name, s.usd, s.fall
-        );
-    }
-    const ASKED: [[(f64, f64); 2]; 3] = [
-        [(2012.0, 53.0), (905.0, 25.0)],
-        [(2054.0, 50.0), (959.0, 22.0)],
-        [(3307.0, 46.0), (1284.0, 29.0)],
-    ];
-    for (row, asked) in risk_list().iter().zip(ASKED) {
+    let rows = risk_list();
+    for (name, asked) in PATH {
+        let row = rows.iter().find(|x| x.name == name).context(name)?;
         let cell = cell_of(r, 4, row)?;
         let s = stats(&cell.study.cases, &dealt(&prepare(cell, row, true), 1.0));
         let &(usd, fall) = asked.get(at).context("two ranges")?;
+        ensure!(
+            (s.usd - usd).abs() < 0.06 && (s.fall - fall).abs() < 0.06,
+            "{}: {name} is {:.2} $ / fall {:.2}, the path's gate asks {usd} / {fall}",
+            r.name,
+            s.usd,
+            s.fall
+        );
         println!(
-            "{}: {} is {:.1} $ / fall {:.1}, the critic has {usd} / {fall}",
-            r.name, row.name, s.usd, s.fall
+            "{}: {name} is {:.1} $ / fall {:.1}, the path's gate holds",
+            r.name, s.usd, s.fall
         );
     }
     Ok(())
@@ -492,7 +495,7 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
         "range\tflight\trow\tsize\tless_live\tdays3_low\tdays3_high\tcoins_low\tcoins_high\twithout_3_best\n",
     );
     let mut counts = String::from(
-        "range\tflight\tnear\ttouch\tlots\trefused_sends\torders_refused\tsawed\tstopped\tfilled_whole\tunwalked\tno_behind\n",
+        "range\tflight\tnear\ttouch\tlots\trefused_sends\torders_refused\tsawed\tstopped\tfilled_whole\tunwalked\tno_behind\tno_crossing\n",
     );
     for r in ranges {
         for c in &r.cells {
@@ -500,7 +503,7 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
                 |f: &dyn Fn(&super::read::Read) -> bool| c.reads.iter().filter(|&x| f(x)).count();
             let _ = writeln!(
                 counts,
-                "{}\t{}\t{}\t{}\t{}\t{:.2}\t{:.2}\t{}\t{}\t{}\t{}\t{}",
+                "{}\t{}\t{}\t{}\t{}\t{:.2}\t{:.2}\t{}\t{}\t{}\t{}\t{}\t{}",
                 r.name,
                 c.flight,
                 u8::from(c.near),
@@ -517,9 +520,19 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
                     .lots
                     .iter()
                     .filter(|l| l.behind.is_none())
-                    .count()
+                    .count(),
+                n(&|x| x.no_crossing)
             );
         }
+    }
+    let lost: usize = ranges
+        .iter()
+        .flat_map(|r| &r.cells)
+        .map(|c| c.reads.iter().filter(|x| x.no_crossing).count())
+        .sum();
+    if lost > 0 && !a.no_crossing_ok {
+        std::fs::write(a.out.join("counts.tsv"), &counts)?;
+        bail!("{lost} stopped lots have no print at or past their stop (counts.tsv, `no_crossing`); --no-crossing-ok keeps their stored exits");
     }
     let flights: &[i64] = if a.only.is_some() {
         &[4, 8]
@@ -604,3 +617,6 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
     std::fs::write(a.out.join("counts.tsv"), counts)?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;
