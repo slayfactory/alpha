@@ -47,6 +47,8 @@ Owner: «я думаю что можно попробовать развести
 
 T+Q less live: +1 227 [885 .. 1 571 by 3-day blocks; 813 .. 1 679 by coins] and +154 [-128 .. 439; -56 .. 373]. Kc+T+Q less live: +1 470 [1 049 .. 1 936; 963 .. 1 989] and +254 [14 .. 510; -8 .. 560]. So February - July holds; October - December is up, not told from zero. A pick from many rows on seen days: a candidate.
 
+Kc's October - December edge over Ke is IRYSUSDT's: without its carried memory Kc+T+Q is 1 149 $ / fall 50, not 1 208 (59 $ of the row, under Ke+T+Q's 1 153); Kc alone 1 047, not 1 093 (Ke 1 059); Kc+Z+T+Q cap 2 1 004, not 1 033 (`long-line/no-irys/compare.tsv`: the same reader, IRYSUSDT's rows left out of the carried range's `list/days.tsv`).
+
 Why it pays (measured beside, the cause is a guess): the line adds lots that live never takes, on coins that stood still the day before. On the same coins the fall that comes back pays and the rise does not: long R 0.43 against short 0.17 (91 coins, February - July), 0.18 against -0.02 (82 coins, October - December). The take of half then cuts the fall the added lots bring.
 
 ## Long and short apart
