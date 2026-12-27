@@ -116,3 +116,10 @@ None lies past the tape on the winning side. The engine and the lots are unchang
 
 **Older books after the gzip** (checked over HTTP, 28.12): 75 books, 78 240 trades, 19 832 tick file names: 76 051 trades open, 2 189 have no tick file at all (none was removed), 0 have a file and no answer.
 
+
+## One number for a month (28.12, В-392)
+
+- **Why the months differed.** With a compounding deposit a month chosen alone was counted anew from 500 $ (`sets/<month>-…`), while its rows under «все месяцы» go on from the grown deposit. Version 4, a third, partial compounding, share 10 %, December: +93 $ / fall 63 $ / 1.15 alone against +112 / 205 / 1.01 inside; 10 of 11 months differed (February is the start in both), 0 of 11 with the fixed 500 $.
+- **Now** the page reads `sets/0-…` only and cuts the month out by the close time (GMT+4); % is of the deposit at the month's start. The files `sets/2-…` to `sets/12-…` are not read any more.
+- **Check** `tools/p42/tk1125/site-sets/months.js` (Sofia, Chrome): each of 11 months chosen by hand against its rows under «все месяцы» and against the side panel, in the three deposit settings: versions 1 - 4, 33 comparisons each, 0 different, no page errors; the live page again on version 4.
+- Way back: `/data/pages/ml/index.html.pre-one-count`.
