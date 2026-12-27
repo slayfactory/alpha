@@ -1,11 +1,10 @@
 //! H-613 / H-612 (`kb/task/TK-1125/ms-saw.md`): the saw of the prints inside a stick. The turns known at the send split the live
-//! lots (`tables.rs`), size on the clean stick and the take at the saw's other edge (`books.rs`), the saw's anatomy
-//! (`anatomy.rs`), the attack (`attack.rs`). Stored lots; the tick store read only around our sends.
+//! lots (`tables.rs`), size on the clean stick and the take at the saw's other edge (`books.rs`), the attack (`attack.rs`). Stored
+//! lots; the tick store read only around our sends.
 //!
 //! Owner: «причем здесь час? вот внутри наших сделок как будто напил какой-то» · «где купить в конце палки так чтобы ебало себе не
 //! сломать если что»
 
-mod anatomy;
 mod attack;
 mod books;
 mod tables;
@@ -29,10 +28,6 @@ use crate::riskset::lots::{Lot, DAY_MS};
 const STANDS: [i64; 2] = [4, 8];
 /// The coins of the take are printed up to the most a lot may be, $.
 const WANT_USD: f64 = 500.0;
-/// The owner's trade: SIRENUSDT, 22 March 22:13:13.751 GMT+4, as UTC ms.
-const OWNERS: (&str, i64) = ("SIRENUSDT", 1_774_203_193_751);
-const NEAR: i64 = 2_000;
-
 /// A level of the take and the prints that may fill it, by stand.
 pub struct Level {
     pub price: f64,
@@ -45,7 +40,6 @@ pub struct Read {
     pub turns: Turns,
     /// the edge and half way to it
     pub levels: [Option<Level>; 2],
-    pub anat: Option<anatomy::Anat>,
 }
 
 fn read_lot(x: &Prints, l: &Lot, m: &Meta) -> Read {
@@ -53,7 +47,6 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta) -> Read {
     let back = edge(x, l.sd, m.t_blow, bounce);
     let mut out = Read {
         turns: turns_at(x, l.sd, m.t_blow, bounce),
-        anat: anatomy::of(x, l.sd, m.t_blow, l.send()),
         ..Read::default()
     };
     for (half, slot) in out.levels.iter_mut().enumerate() {
@@ -77,32 +70,7 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta) -> Read {
     out
 }
 
-/// The owner's trade: its moments and the prints around it.
-fn owners_trade(x: &Prints, l: &Lot, m: &Meta) -> Option<(String, String)> {
-    let (coin, at) = OWNERS;
-    (l.coin == coin && l.sd < 0 && (l.t_in - at).abs() < NEAR).then(|| {
-        let note = format!(
-            "grid {} first5 {} bounce {} send {} fill {} exit {} (ms from 22:13:13.751) p_in {}\n",
-            l.grid,
-            m.t_blow - at,
-            m.t_blow + m.delay - at,
-            l.send() - at,
-            l.t_in - at,
-            l.t_out - at,
-            l.p_in
-        );
-        (note, anatomy::csv(x, at))
-    })
-}
-
-type Found = (Vec<(usize, Read)>, BTreeMap<u32, (String, String)>);
-
-fn read_tape(
-    c: &Cases,
-    root: &Path,
-    last: i64,
-    threads: usize,
-) -> Result<(Vec<Read>, String, String)> {
+fn read_tape(c: &Cases, root: &Path, last: i64, threads: usize) -> Result<Vec<Read>> {
     let mut by: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (i, l) in c.lots.iter().enumerate() {
         by.entry(l.coin.as_str()).or_default().push(i);
@@ -120,7 +88,7 @@ fn read_tape(
             .map(|w| {
                 let coins = &coins;
                 scope.spawn(move || {
-                    let mut got: Found = (Vec::new(), BTreeMap::new());
+                    let mut got = Vec::new();
                     let mut x = Prints::default();
                     for (coin, list) in coins.iter().skip(w).step_by(threads) {
                         let mut tape = CoinTape::with_last_day(root, coin, last);
@@ -128,8 +96,9 @@ fn read_tape(
                             let (Some(l), Some(m)) = (c.lots.get(i), c.meta.get(i)) else {
                                 continue;
                             };
-                            let from = (m.t_blow - 1_000).min(m.t_blow + m.delay - 200);
-                            let to = (l.t_out.max(l.send() + anatomy::AFTER) + 1).min(end);
+                            let bounce = m.t_blow + m.delay;
+                            let from = (m.t_blow - 1_000).min(bounce - 200);
+                            let to = (l.t_out.max(bounce) + 1).min(end);
                             let (s, usd, bm) = tape.slice_usd_bm(from, to, from);
                             x.t.clear();
                             x.t.extend_from_slice(&s.t);
@@ -139,10 +108,7 @@ fn read_tape(
                             x.usd.extend_from_slice(&usd);
                             x.bm.clear();
                             x.bm.extend_from_slice(&bm);
-                            if let Some(found) = owners_trade(&x, l, m) {
-                                got.1.insert(l.grid, found);
-                            }
-                            got.0.push((i, read_lot(&x, l, m)));
+                            got.push((i, read_lot(&x, l, m)));
                         }
                     }
                     got
@@ -155,21 +121,12 @@ fn read_tape(
             .collect::<Result<Vec<_>>>()
     })?;
     let mut out: Vec<Read> = (0..c.lots.len()).map(|_| Read::default()).collect();
-    let mut owners = BTreeMap::new();
-    for (reads, found) in parts {
-        owners.extend(found);
-        for (i, r) in reads {
-            if let Some(x) = out.get_mut(i) {
-                *x = r;
-            }
+    for (i, r) in parts.into_iter().flatten() {
+        if let Some(x) = out.get_mut(i) {
+            *x = r;
         }
     }
-    let note: String = owners.values().map(|x| x.0.as_str()).collect();
-    let csv = owners
-        .into_values()
-        .next()
-        .map_or_else(String::new, |x| x.1);
-    Ok((out, note, csv))
+    Ok(out)
 }
 
 /// One row a lot: what the tables are made of.
@@ -220,7 +177,7 @@ pub struct Ask<'a> {
 }
 
 pub fn run(c: &Cases, ask: &Ask<'_>) -> Result<Vec<(&'static str, String)>> {
-    let (read, note, csv) = read_tape(c, ask.tape, ask.last, ask.threads)?;
+    let read = read_tape(c, ask.tape, ask.last, ask.threads)?;
     let cells = tables::cells(c, &read);
     let mut out = vec![
         ("lots.tsv", lot_rows(c, &read)),
@@ -237,7 +194,6 @@ pub fn run(c: &Cases, ask: &Ask<'_>) -> Result<Vec<(&'static str, String)>> {
         ),
         ("reach.tsv", tables::reach(c, &read)),
         ("cells.tsv", tables::cells_text(&cells)),
-        ("anatomy.tsv", anatomy::table(c, &read)),
         ("marks.tsv", attack::marks(c, &read)),
         ("attack.tsv", attack::table(c, &read)),
     ];
@@ -245,10 +201,6 @@ pub fn run(c: &Cases, ask: &Ask<'_>) -> Result<Vec<(&'static str, String)>> {
         let text =
             std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
         out.push(("won.tsv", tables::won(&tables::cells_read(&text)?, &cells)));
-    }
-    if !csv.is_empty() {
-        out.push(("owner-trade.csv", csv));
-        out.push(("owner-trade.txt", note));
     }
     let mut count = String::new();
     for (name, text) in &out {
