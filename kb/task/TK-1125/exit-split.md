@@ -8,7 +8,7 @@ Owner: «попробуй потестить разные места / допу�
 
 **Thesis.** A lot that dies flashes back 1 - 3 % first, and a part sold there pays for the stop. The histogram's zero comes when the flash has become a wave, so a part sold there costs less of the big winners and saves fewer quick deaths than a fixed per cent.
 
-**Lots and base.** The 1 s life with the size by the book (LS), one clock 4 / 4, fine step, 500 $ a grid, mean of the four grids, 1.02 - 31.07 and 1.10 - 18.12 apart. All exits at the raw print's price (the engine's). The live book is read for the best place only.
+**Lots and bases (added 27.12, before any number of this page).** The whole surface is read on two bases: the live book (cell 3404's lots, one clock 4 / 4, no size rule) and LS (the 1 s life with the size by the book). Fine step, 500 $ a grid, mean of the four grids (the same lots), 1.02 - 31.07 and 1.10 - 18.12 apart. All exits at the raw print's price (the engine's). One row of the live base was already seen: the verifier of the risk row read the take alone at 2.5 % on half (2 250 $, fall 58 $ against live's 2 141 / 68 on February - July; 954 $ and 42 against 954 / 52 on the seen days).
 
 **Rows.**
 1. The first part's place: a limit at 2 / 2.5 / 3 %; at a third and at a half of the stick's largest 1 s move; at 1 / 1.5 / 2 R (R = the lot's stop distance); Z1; Z1 only when the price there is in plus after fees. The rest leaves at W.
@@ -21,6 +21,6 @@ No other rows. The limit is the existing take: sent at the news of the fill, fil
 
 **Columns.** $, % of 500 $, largest fall, mean of the five deepest, minuses, pluses over minuses, mean win over mean loss, won %, worst lot, lots over 10 $, long / short, how often each part filled, h at Z1 as per cent from the entry.
 
-**Reading.** A surface, not a winner. A row chosen on one stretch is read on the other, both ways, with paired 3-day bands against LS and against LST; the number of rows looked at is said. «Better» = fall and minuses no worse than LST's and $ above LST's on both stretches; else what each place buys and what it costs.
+**Reading.** A surface, not a winner. A row chosen on one stretch is read on the other, both ways, with paired 3-day bands against no first part and against half at 2.5 % of the same base; the number of rows looked at is said. «Better» = fall and minuses no worse than half at 2.5 %'s and $ above it, on the same base, on both stretches; else what each place buys and what it costs.
 
 **After the surface.** For the best place of each kind (per cent, share of the stick, R, zero) only: flights of 6 and 8 ms, and the exit walked through the vendor's book.

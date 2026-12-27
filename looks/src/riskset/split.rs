@@ -579,7 +579,7 @@ fn quantile_of(mut v: Vec<f64>, q: usize) -> f64 {
         .unwrap_or(f64::NAN)
 }
 
-const HEAD: &str = "book\trow\tside\tusd\ttrades\tfall\tfall5\tminus\tpm\twin_loss\twon\tworst\tover10\tvs_ls\tls5\tls50\tls95\tvs_lst\tlst5\tlst50\tlst95\tdfall_lst\tdf5\tdf50\tdf95\tpart1\tpart2\tz1_share\th_z1_q25\th_z1_med\th_z1_q75\twait_med_ms\twait_p90_ms\tmonths\n";
+const HEAD: &str = "book\trow\tside\tusd\ttrades\tfall\tfall5\tminus\tpm\twin_loss\twon\tworst\tover10\tvs_none\tnone5\tnone50\tnone95\tvs_half\thalf5\thalf50\thalf95\tdfall_half\tdf5\tdf50\tdf95\tpart1\tpart2\tz1_share\th_z1_q25\th_z1_med\th_z1_q75\twait_med_ms\twait_p90_ms\tmonths\n";
 
 fn table(
     span: &Span,
