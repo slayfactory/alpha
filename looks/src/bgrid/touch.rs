@@ -56,45 +56,60 @@ impl Touch {
     }
 }
 
-/// What the prints after the arrival did at the order's price: `None` = never there.
-pub(super) fn at_price(
-    prints: &[(i64, f64, f64, bool)],
-    sd: i8,
-    price: f64,
-    step: f64,
-) -> Option<(i64, bool, Vec<(i64, f64)>)> {
-    let (mut first, mut passed, mut takers) = (None, false, Vec::new());
+/// What the prints after the arrival did at the order's price.
+pub(super) struct Reached {
+    /// the first print at the price
+    pub first: Option<i64>,
+    /// a print a step beyond the price
+    pub passed: bool,
+    /// the other side's takers at exactly the price, before the first print beyond it: (ms, $)
+    pub takers: Vec<(i64, f64)>,
+}
+
+pub(super) fn at_price(prints: &[(i64, f64, f64, bool)], sd: i8, price: f64, step: f64) -> Reached {
+    let mut out = Reached {
+        first: None,
+        passed: false,
+        takers: Vec::new(),
+    };
     for &(t, p, usd, buyer_maker) in prints {
         let past = f64::from(sd) * (price - p);
         if past > 0.5 * step {
-            passed = true;
+            out.passed = true;
         } else if past >= -0.5 * step {
-            first.get_or_insert(t);
+            out.first.get_or_insert(t);
             // our long's bid is hit by sellers (the buyer was the maker), our short's ask is lifted by buyers
-            if buyer_maker == (sd > 0) {
-                takers.push((t, usd));
+            if !out.passed && buyer_maker == (sd > 0) {
+                out.takers.push((t, usd));
             }
         }
     }
-    first.map(|f| (f, passed, takers))
+    out
 }
 
-/// The unfilled orders of `cell` that were touched, a coin after a coin.
-fn touched(
-    a: &Args,
-    cell: u32,
-    steps: &HashMap<(String, i64), f64>,
-) -> Result<(usize, Vec<Touch>)> {
+/// The orders the touch test reads.
+struct Read {
+    orders: usize,
+    /// unfilled, the price stood at them after the arrival
+    touched: Vec<Touch>,
+    /// filled, the price passed beyond them (grid 0, fine step): the queue rule's own check
+    sure: Vec<Touch>,
+}
+
+fn read(a: &Args, cell: u32, steps: &HashMap<(String, i64), f64>) -> Result<Read> {
     let all = orders(a, &[cell])?;
-    let n = all.len();
+    let mut out = Read {
+        orders: all.len(),
+        touched: Vec::new(),
+        sure: Vec::new(),
+    };
     let mut by: BTreeMap<String, Vec<Order>> = BTreeMap::new();
     for o in all {
-        if o.gone != "filled" && o.gone != "not sent" {
+        if o.gone != "not sent" && (o.gone != "filled" || o.grid == 0) {
             by.entry(o.coin.clone()).or_default().push(o);
         }
     }
     let last = day_of(a.to) + 1;
-    let mut out = Vec::new();
     for (coin, mut list) in by {
         list.sort_by_key(|o| o.t_order);
         let mut tape = CoinTape::with_last_day(&a.tape, &coin, last);
@@ -105,6 +120,11 @@ fn touched(
                 .or_else(|| steps.get(&(coin.clone(), day - 1)))
                 .copied()
                 .unwrap_or(o.price * 1e-6);
+            let fine = fine(steps, &coin, o.t_blow, o.price);
+            let filled = o.gone == "filled";
+            if filled && !fine {
+                continue;
+            }
             // a print of the arrival's own ms is before the arrival
             let (s, usd, bm) = tape.slice_usd_bm(o.t_order + 1, o.t_gone + 1, o.t_order - 1_000);
             let prints: Vec<(i64, f64, f64, bool)> =
@@ -113,20 +133,56 @@ fn touched(
                     .zip(usd.iter().zip(&bm))
                     .map(|((&t, &pe8), (&usd, &bm))| (t, f64_from_i64(pe8) / 1e8, usd, bm))
                     .collect();
-            if let Some((first, passed, takers)) = at_price(&prints, o.sd, o.price, step) {
-                out.push(Touch {
-                    fine: fine(steps, &coin, o.t_blow, o.price),
-                    step,
-                    prints: takers,
-                    first,
-                    passed,
-                    queue: None,
-                    o,
-                });
+            let r = at_price(&prints, o.sd, o.price, step);
+            let first = r.first.unwrap_or(o.t_gone);
+            let touch = Touch {
+                step,
+                fine,
+                prints: r.takers,
+                first,
+                passed: r.passed,
+                queue: None,
+                o,
+            };
+            if filled && r.passed {
+                out.sure.push(touch);
+            } else if !filled && r.first.is_some() {
+                out.touched.push(touch);
             }
         }
     }
-    Ok((n, out))
+    Ok(out)
+}
+
+/// The queue rule on fills that are sure (the price passed beyond the order): how much of the $ standing ahead at the arrival had
+/// traded at the price before it passed; the rest left without a trade.
+fn sure_table(sure: &[Touch]) -> String {
+    let mut out = String::from(
+        "side\torders\tjudged\tempty_level\tqueue_rule_fills\tmedian_traded\tmedian_queue\tmedian_traded_of_queue\n",
+    );
+    for (sd, side) in SIDES {
+        let t: Vec<&Touch> = sure.iter().filter(|t| sd == 0 || t.o.sd == sd).collect();
+        let judged: Vec<&&Touch> = t.iter().filter(|t| t.queue.is_some()).collect();
+        let of_queue = judged
+            .iter()
+            .filter_map(|t| t.queue.filter(|q| q.0 > 0.0).map(|q| t.traded() / q.0))
+            .collect();
+        let _ = writeln!(
+            out,
+            "{side}\t{}\t{}\t{}\t{}\t{:.0}\t{:.0}\t{:.3}",
+            t.len(),
+            judged.len(),
+            judged
+                .iter()
+                .filter(|t| t.queue.is_some_and(|q| q.0 <= 0.0))
+                .count(),
+            judged.iter().filter(|t| t.eaten(SIZE).is_some()).count(),
+            median(judged.iter().map(|t| t.traded()).collect()),
+            median(judged.iter().filter_map(|t| t.queue.map(|q| q.0)).collect()),
+            median(of_queue),
+        );
+    }
+    out
 }
 
 /// The book just before our arrival: the $ at our price on our side and on the other one, and the picture's age.
@@ -360,16 +416,23 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
         std::fs::write(a.out.join(name), text).with_context(|| format!("write {name}"))
     };
     let steps = ticks(&a.dir)?;
-    let (n, mut touches) = touched(a, a.order_cell, &steps)?;
+    let Read {
+        orders: n,
+        touched: mut touches,
+        mut sure,
+    } = read(a, a.order_cell, &steps)?;
     let mut moments = String::from("coin\tms\n");
-    for t in &touches {
+    for t in touches.iter().chain(&sure) {
         let _ = writeln!(moments, "{}\t{}", t.o.coin, t.o.t_order);
     }
     save("moments.tsv", &moments)?;
     if let Some(books) = &a.books {
-        for t in &mut touches {
+        for t in touches.iter_mut().chain(&mut sure) {
             t.queue = queue(books, t)?;
         }
+        let text = sure_table(&sure);
+        print!("{text}");
+        save("through.tsv", &text)?;
     }
     save("touches.tsv", &list(&touches))?;
     let Some(near_id) = a.near else {

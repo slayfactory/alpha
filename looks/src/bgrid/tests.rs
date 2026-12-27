@@ -86,9 +86,12 @@ fn a_touch_counts_the_takers_at_the_price_only_and_the_near_exit_moves_by_the_pr
         (3, 1.00, 5.0, true),
         (4, 1.01, 7.0, false),
     ];
-    let (first, passed, takers) = at_price(&prints, -1, 1.00, 0.01).unwrap();
-    assert_eq!((first, passed, takers), (2, true, vec![(2, 20.0)]));
-    assert!(at_price(&prints[..1], -1, 1.00, 0.01).is_none());
+    let r = at_price(&prints, -1, 1.00, 0.01);
+    assert_eq!(
+        (r.first, r.passed, r.takers),
+        (Some(2), true, vec![(2, 20.0)])
+    );
+    assert!(at_price(&prints[..1], -1, 1.00, 0.01).first.is_none());
     // the short sells 0.05 % higher than the near limit did: better by that much
     assert!((moved(0.01, -1, 1.0, 1.0005) - 0.0105).abs() < 1e-12);
     assert!((moved(0.01, 1, 1.0, 0.9995) - 0.0105).abs() < 1e-12);
