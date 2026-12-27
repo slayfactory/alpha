@@ -43,3 +43,18 @@ Bands: 95 %, coin-days drawn with return, 2 000 draws. The number of cells read 
 - **R4, spot:** if D (R1) on coins with no spot is as large as on coins with Binance spot, or larger, spot is not the cause.
 - **R5, inside the range:** «sticks inside come back on both sides» is against the data if a side's median given back at 60 minutes is under 0.33.
 - **R6, a mark of table 6 is worth a row** only if the shorts it would refuse LOSE $ on both ranges without SIRENUSDT.
+
+## Table 7: funding, extreme and moving (added 27.12, before this reader's numbers)
+
+Owner: «кстати да. если у монеты предельный фандос то скорее всего там будут продолжительные палки. или динамика в набор отрицательного фандоса».
+**Seen before this rule** (the coordinator's count, stored lots of cell 1504; $ a lot, Feb - Jul | Oct - Dec): short with the 24-hour sum under -1 %: +208 $ on 113 lots | +29 $ on 17; short with the sum still positive but fallen by over 0.2 pp in a day: -0.31 (15) | -1.31 (10), long there +5.67 (19) | +7.41 (3); sum negative and deeper by 0.2 pp: short +2.29 | +1.60, long +1.95 | +0.08; sum above +1 %: short -2.29 (11) | +6.39 (2), long -0.35 | -5.34.
+
+- Funding rows: monthly public files (February - July; no January file is read), the minute-bar store (October - 19 December); unknown after. A rate is read only from the minute after its stamp. Cap = today's `fundingInfo.json` (not the day's); a coin not in it has no share of cap.
+- **The stick on the prints** (every stick, both sides, every contract): the order's price is taken as 5 % from the reference; from the first print at or through it, the furthest print before a 2 % turn or 120 s after the stick's first mark. Size = reference to that extreme; past = the order's price to it; length = seconds from the list's mark to it. No such print: not counted.
+- Sticks a coin-day: every coin-day with minute bars, classed by the funding state at its first minute.
+- **With the squeeze:** a rise at a negative 24-hour sum, a fall at a positive one; against it, the two others.
+- State: rate as a share of cap (at or under -50 %, -50 - -10, -10 - +10, +10 - +50, +50 and more) and the 24-hour sum (at or under -1 %, -1 - -0.3, -0.3 - 0, 0 - +0.1, +0.1 - +1, over +1).
+- **Motion:** the 24-hour sum now less the 24-hour sum 8 hours, 24 hours, 3 days before: falling (by 0.2 pp or more), flat, rising; the crossing from a positive sum to a negative one and back (24 h) apart; open interest over the 24 hours up or down beside it.
+- **R7, extreme (claim 1):** against it if rises at a 24-hour sum at or under -1 % run neither further past the order's price nor longer (medians) than rises at 0 - +0.1 % on both ranges.
+- **R8, motion (claim 2):** holds on the sticks if rises with the 24-hour sum falling by 0.2 pp in a day run further past the order's price or longer than rises with a flat sum, band off 0, on both ranges.
+- **Book rows** (live, one 500 $ deposit; both ranges), read as the answer only if R8 holds: no short where the sum fell by 0.2 pp in a day; the same and the long there twice the size; beside each, as many short lots removed at random (2 000 draws), and the row without live's three best coins; coins outside the list as a check of the sign.
