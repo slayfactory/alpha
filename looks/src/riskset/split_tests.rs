@@ -155,8 +155,9 @@ fn z1_is_the_cross_after_the_fill_and_w_the_first_weaker_bar() {
 }
 
 #[test]
-fn the_rows_are_one_without_a_part_and_forty_places_and_three_more_under_each_stop() {
-    assert_eq!(plans().len(), 1 + 2 * (10 * 4 + 3));
+fn the_rows_are_one_without_a_part_and_forty_places_three_more_under_each_stop_and_six_past_the_edges(
+) {
+    assert_eq!(plans().len(), 1 + 2 * (10 * 4 + 3) + 3 * 2);
 }
 
 #[test]
@@ -165,5 +166,5 @@ fn a_grid_has_the_offset_its_run_was_made_with() {
         .into_iter()
         .filter_map(|g| super::split::offset(g).ok())
         .collect();
-    assert_eq!(got, [125, 193, 0, 62]);
+    assert_eq!(got, [125, 187, 0, 62]);
 }
