@@ -1,0 +1,5 @@
+lots of one address	0
+stood	grid 0	lots 1325	standing 71	take_through_at_arrival 69
+stood	grid 250	lots 1323	standing 69	take_through_at_arrival 67
+stood	grid 500	lots 1317	standing 71	take_through_at_arrival 65
+stood	grid 750	lots 1318	standing 70	take_through_at_arrival 68
