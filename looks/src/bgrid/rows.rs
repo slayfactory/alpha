@@ -71,7 +71,7 @@ const GRID_ROWS: [(&str, &[f64], &[f64]); 7] = [
 ];
 /// The offsets an order beside live's stands at, and its size as a share of live's. 0 = a second lot at the extreme itself: the
 /// control, what the same added size does with no new price.
-const BESIDE: [f64; 7] = [0.0, -0.15, -0.3, -0.5, -0.7, -1.0, -1.5];
+const BESIDE: [f64; 10] = [0.0, -0.05, -0.1, -0.15, -0.2, -0.3, -0.5, -0.7, -1.0, -1.5];
 const SIZES: [f64; 2] = [0.5, 1.0];
 const TAKES: [f64; 4] = [0.005, 0.01, 0.015, 0.025];
 
@@ -141,7 +141,7 @@ pub fn rows_of(b: &Book, mix: &[String]) -> Result<Vec<Row>> {
                 };
                 let name = format!("live+{}:{}$:{tail}", pct(off), pct(w * R_USD));
                 out.push(row(name.clone(), vec![leg(LIVE, 1.0), part]));
-                if new_only && w == 1.0 {
+                if new_only && (w - 1.0).abs() < 1e-9 {
                     for x in TAKES {
                         let taken = Leg {
                             take: Some(x),
