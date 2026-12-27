@@ -21,3 +21,24 @@ Owner: «не забывай проверять себя в спеке на ху
 **Prediction** (from `bounce-grid.md` § the quote: the print rule refuses about 5 % of sends and the replay lowered every level by 6 - 8 %): version 4 at half take makes 4 000 - 4 300 $ on February - July (stored 4 404) and 1 270 - 1 380 on October - December (stored 1 383); falls within 3 points of the stored; the flying lots win less and are stopped more than the rest.
 
 **Check of the claim itself** (item 6): ten refused-by-print sends by hand, five a range, with best bid / ask and prints around the arrival, and the exchange's public rule for a post-only order.
+
+## Is the claim itself right: ten refused sends by hand (live's order, stored rule, 4 ms; `bounce-grid --stage refused`)
+
+Five a range, evenly spread over the dropped sends the run keeps (the engine keeps an order's last 8 drops). The book at the arrival lags inside a stick, so the evidence is the first book or print after it, which is not the state at the arrival.
+
+| coin, range | our order | what the book / prints show around the arrival | verdict |
+|---|---|---|---|
+| DEGOUSDT, Feb - Jul | sell 0.6352 | a buyer lifted an offer at 0.633 1 ms after: offers under our price | rests |
+| AIOTUSDT | buy 0.03243 | picture 27 minutes old; a buyer lifted 0.03258 1 ms after | rests |
+| 龙虾USDT | buy 0.010701 | picture 1 ms old: bid 0.010682, ask 0.010823 | rests |
+| PORTALUSDT | buy 0.01119 | a buyer lifted 0.01149 1 ms after | rests |
+| NFPUSDT | buy 0.006097 | picture 475 ms old, only sellers after, under our price | unknown |
+| 龙虾USDT, Oct - Dec | buy 0.0444 | picture at + 20 ms: ask 0.04553 | rests |
+| MAGMAUSDT | sell 0.56366 | picture at + 4 ms: bid 0.55568 | rests |
+| ICNTUSDT | sell 0.2935 | picture at + 20 ms: bid 0.2873 | rests |
+| AKEUSDT | buy 0.000964 | picture at + 20 ms (6 ms old): ask 0.000946, under our buy | likely refused in life |
+| POWERUSDT | sell 0.12407 | picture at + 4 ms (0 ms old): bid 0.12262 | rests |
+
+**The exchange's rule.** Binance USDⓈ-M: `timeInForce = GTX` is post-only; the order is rejected (-5022) only when it could not be executed as maker, that is, when it would match the other side on arrival ([change log](https://developers.binance.com/docs/derivatives/usds-margined-futures/change-log), [definitions](https://developers.binance.com/docs/derivatives/portfolio-margin/common-definition); read through search, not the page's own text). A print at or beyond our price by a taker on **our own** side is not that.
+
+**A picture older than the last print beyond our price** is settled so: prints that went through a level clear it (the best can only move away from us), and a later print whose taker hit the **other** side at or past our price sets the best there and refuses the send (`seen`). With neither, the order rests. So a book that has not caught up with a stick errs towards "rests"; AKEUSDT above is such a case.
