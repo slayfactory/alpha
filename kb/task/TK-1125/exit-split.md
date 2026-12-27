@@ -1,0 +1,26 @@
+# TK-1125 H-603: where the first part leaves, and how much of it
+
+Owner: «попробуй потестить разные места / допустим первый выход там где 0 по гистограмме / также разные сплиты объёма где первый выход на треть, твой вариант и мой / еще какие нибудь варианты. посмори» · «середина это 0 да. смена цвета» · «таймер мне совсем не нравится» · «желатеьно соотношение 1к1.5 или 1к2 или даже 1к3».
+
+## Plan (written and pushed before any number, 27.12)
+
+**Names.** h = the histogram of MACD 12 / 104 / 42 on 250 ms bars of the lot's grid (the engine's `MacdState`, bars and warm-up of `src/wickentry/macd.rs`; the grid offsets of cell 1504: 125 / 187 / 0 / 62 ms for grids 0 / 500 / 250 / 750). Z1 = the first bar from the fill's bar on at which h crosses zero to our side; W = the first bar after it that is weaker than the bar before (today's exit); Z2 = the first bar after Z1 at which h is back at or over zero. A part that leaves at a bar leaves at the bar's close + 4 ms, taker, at our own side's print with the engine's 2 ticks against. No clock anywhere.
+
+**Thesis.** A lot that dies flashes back 1 - 3 % first, and a part sold there pays for the stop. The histogram's zero comes when the flash has become a wave, so a part sold there costs less of the big winners and saves fewer quick deaths than a fixed per cent.
+
+**Lots and base.** The 1 s life with the size by the book (LS), one clock 4 / 4, fine step, 500 $ a grid, mean of the four grids, 1.02 - 31.07 and 1.10 - 18.12 apart. All exits at the raw print's price (the engine's). The live book is read for the best place only.
+
+**Rows.**
+1. The first part's place: a limit at 2 / 2.5 / 3 %; at a third and at a half of the stick's largest 1 s move; at 1 / 1.5 / 2 R (R = the lot's stop distance); Z1; Z1 only when the price there is in plus after fees. The rest leaves at W.
+2. The first part's share: 1/3, 1/2, 2/3, all.
+3. After the first part: the stop stays, or goes to the entry price plus fees from two flights after the part's first fill.
+4. Half at W and the rest at Z2; thirds 2.5 % / Z1 / W; thirds Z1 / W / Z2. A rest that waits for Z2 keeps its stop; how long it waits is printed.
+No other rows. The limit is the existing take: sent at the news of the fill, filled only by a taker's print a whole price step past it, no more than the printed $, maker fee.
+
+**Gate.** No first part, and half at 2.5 % with the stop staying, equal the stored LS and LST at the raw print's price lot by lot on both stretches.
+
+**Columns.** $, % of 500 $, largest fall, mean of the five deepest, minuses, pluses over minuses, mean win over mean loss, won %, worst lot, lots over 10 $, long / short, how often each part filled, h at Z1 as per cent from the entry.
+
+**Reading.** A surface, not a winner. A row chosen on one stretch is read on the other, both ways, with paired 3-day bands against LS and against LST; the number of rows looked at is said. «Better» = fall and minuses no worse than LST's and $ above LST's on both stretches; else what each place buys and what it costs.
+
+**After the surface.** For the best place of each kind (per cent, share of the stick, R, zero) only: flights of 6 and 8 ms, and the exit walked through the vendor's book.
