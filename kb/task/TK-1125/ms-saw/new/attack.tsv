@@ -1,0 +1,73 @@
+set	row	at	cut	diff_usd	block_lo	block_hi	coin_lo	coin_hi	diff_fall	coins_out
+fine	clean_only	as_is	whole	-1538.8	-2111.9	-1021.5	-2233.1	-883.0	-45.9	
+fine	clean_only	as_is	without_3_coins	-1702.0	-2286.5	-1177.9	-2372.7	-1133.6	-46.8	KOMAUSDT,QUSDT,RAVEUSDT
+fine	clean_only	as_is	without_2_episodes	-1538.8	-2111.9	-1021.5	-2233.1	-883.0	-45.9	
+fine	clean_only	live_fall	whole	-1059.9	-1611.4	-550.6	-1732.8	-444.1	-30.9	
+fine	clean_only	live_fall	without_3_coins	-1244.2	-1789.4	-737.6	-1900.3	-693.0	-30.9	DEXEUSDT,QUSDT,RAVEUSDT
+fine	clean_only	live_fall	without_2_episodes	-1059.9	-1611.4	-550.6	-1732.8	-444.1	-30.9	
+fine	clean2x	as_is	whole	391.3	243.6	567.2	212.4	601.1	-0.8	
+fine	clean2x	as_is	without_3_coins	256.5	148.1	379.4	136.9	387.2	-2.9	BSBUSDT,LABUSDT,TACUSDT
+fine	clean2x	as_is	without_2_episodes	391.3	243.6	567.2	212.4	601.1	-0.8	
+fine	clean2x	live_fall	whole	411.8	261.1	587.9	228.2	624.3	-0.0	
+fine	clean2x	live_fall	without_3_coins	273.3	163.1	399.4	150.9	407.6	-2.2	BSBUSDT,LABUSDT,TACUSDT
+fine	clean2x	live_fall	without_2_episodes	411.8	261.1	587.9	228.2	624.3	-0.0	
+fine	saw0.5x	as_is	whole	-596.1	-818.8	-388.7	-895.2	-323.9	-15.1	
+fine	saw0.5x	as_is	without_3_coins	-662.0	-891.9	-444.2	-967.6	-408.5	-22.0	KOMAUSDT,RAVEUSDT,TSTUSDT
+fine	saw0.5x	as_is	without_2_episodes	-596.1	-818.8	-388.7	-895.2	-323.9	-15.1	
+fine	saw0.5x	live_fall	whole	-154.2	-294.2	-24.2	-358.6	33.8	0.0	
+fine	saw0.5x	live_fall	without_3_coins	-210.2	-358.8	-72.2	-409.1	-38.8	-6.8	KOMAUSDT,MAGMAUSDT,TACUSDT
+fine	saw0.5x	live_fall	without_2_episodes	-154.2	-294.2	-24.2	-358.6	33.8	0.0	
+fine	clean2x_saw0.5x	as_is	whole	-201.4	-429.0	16.8	-505.1	75.2	-16.8	
+fine	clean2x_saw0.5x	as_is	without_3_coins	-290.2	-502.6	-85.7	-579.1	-39.8	-18.3	DEXEUSDT,RAVEUSDT,TACUSDT
+fine	clean2x_saw0.5x	as_is	without_2_episodes	-201.4	-429.0	16.8	-505.1	75.2	-16.8	
+fine	clean2x_saw0.5x	live_fall	whole	278.8	79.1	505.8	-1.4	576.0	-0.0	
+fine	clean2x_saw0.5x	live_fall	without_3_coins	130.7	-23.7	296.4	-107.0	368.3	1.2	BSBUSDT,DEXEUSDT,LABUSDT
+fine	clean2x_saw0.5x	live_fall	without_2_episodes	278.8	79.1	505.8	-1.4	576.0	-0.0	
+fine	take_sawed_edge	as_is	whole	382.2	151.0	612.9	85.4	708.8	-13.6	
+fine	take_sawed_edge	as_is	without_3_coins	169.1	-17.6	353.2	-45.8	372.4	-16.1	LABUSDT,RAVEUSDT,SIRENUSDT
+fine	take_sawed_edge	as_is	without_2_episodes	382.2	151.0	612.9	85.4	708.8	-13.6	
+fine	take_sawed_edge	live_fall	whole	903.8	604.8	1199.3	548.6	1314.7	-0.0	
+fine	take_sawed_edge	live_fall	without_3_coins	629.1	397.3	851.0	364.2	897.0	-5.4	LABUSDT,RAVEUSDT,SIRENUSDT
+fine	take_sawed_edge	live_fall	without_2_episodes	903.8	604.8	1199.3	548.6	1314.7	-0.0	
+fine	take_sawed_half_way	as_is	whole	239.7	-57.4	544.0	-206.1	707.3	-19.8	
+fine	take_sawed_half_way	as_is	without_3_coins	-28.9	-309.6	260.7	-354.1	282.9	-21.4	BRUSDT,RAVEUSDT,SIRENUSDT
+fine	take_sawed_half_way	as_is	without_2_episodes	239.7	-57.4	544.0	-206.1	707.3	-19.8	
+fine	take_sawed_half_way	live_fall	whole	1247.0	923.0	1572.7	693.3	1888.3	-0.0	
+fine	take_sawed_half_way	live_fall	without_3_coins	875.8	565.0	1184.0	442.2	1334.7	-2.1	BRUSDT,RAVEUSDT,SIRENUSDT
+fine	take_sawed_half_way	live_fall	without_2_episodes	1247.0	923.0	1572.7	693.3	1888.3	-0.0	
+every	clean_only	as_is	whole	-3411.5	-4479.2	-2388.5	-4662.4	-2270.3	-76.4	
+every	clean_only	as_is	without_3_coins	-3627.3	-4670.8	-2638.6	-4805.2	-2516.7	-58.0	QUSDT,RAVEUSDT,RVVUSDT
+every	clean_only	as_is	without_2_episodes	-3411.5	-4479.2	-2388.5	-4662.4	-2270.3	-76.4	
+every	clean_only	live_fall	whole	-2053.8	-3145.1	-1015.2	-3190.6	-980.1	-32.7	
+every	clean_only	live_fall	without_3_coins	-2327.4	-3399.3	-1316.8	-3453.1	-1307.6	-11.6	QUSDT,RAVEUSDT,RVVUSDT
+every	clean_only	live_fall	without_2_episodes	-2053.8	-3145.1	-1015.2	-3190.6	-980.1	-32.7	
+every	clean2x	as_is	whole	1107.5	833.9	1405.0	769.6	1462.0	7.5	
+every	clean2x	as_is	without_3_coins	923.4	686.1	1173.2	650.6	1198.5	7.5	BSBUSDT,ESPORTSUSDT,TACUSDT
+every	clean2x	as_is	without_2_episodes	1107.5	833.9	1405.0	769.6	1462.0	7.5	
+every	clean2x	live_fall	whole	771.4	497.3	1073.9	475.2	1069.0	0.0	
+every	clean2x	live_fall	without_3_coins	621.2	385.3	864.7	375.9	865.8	0.0	BSBUSDT,ESPORTSUSDT,TACUSDT
+every	clean2x	live_fall	without_2_episodes	771.4	497.3	1073.9	475.2	1069.0	0.0	
+every	saw0.5x	as_is	whole	-1416.5	-1842.3	-1021.5	-1938.0	-925.1	-23.8	
+every	saw0.5x	as_is	without_3_coins	-1486.1	-1916.0	-1094.5	-2008.5	-1001.2	-23.2	KOMAUSDT,QUSDT,TSTUSDT
+every	saw0.5x	as_is	without_2_episodes	-1416.5	-1842.3	-1021.5	-1938.0	-925.1	-23.8	
+every	saw0.5x	live_fall	whole	-581.1	-888.9	-286.5	-971.8	-247.0	0.0	
+every	saw0.5x	live_fall	without_3_coins	-649.2	-947.4	-365.9	-1016.5	-311.7	-0.0	EVAAUSDT,KOMAUSDT,TSTUSDT
+every	saw0.5x	live_fall	without_2_episodes	-581.1	-888.9	-286.5	-971.8	-247.0	0.0	
+every	clean2x_saw0.5x	as_is	whole	-312.7	-786.9	148.3	-859.0	187.3	-10.2	
+every	clean2x_saw0.5x	as_is	without_3_coins	-444.3	-900.8	5.5	-957.0	32.1	-7.2	KOMAUSDT,QUSDT,TACUSDT
+every	clean2x_saw0.5x	as_is	without_2_episodes	-312.7	-786.9	148.3	-859.0	187.3	-10.2	
+every	clean2x_saw0.5x	live_fall	whole	37.9	-388.5	462.9	-456.5	501.0	-0.0	
+every	clean2x_saw0.5x	live_fall	without_3_coins	-118.8	-522.8	272.7	-584.5	326.8	-0.0	GUAUSDT,OPGUSDT,TACUSDT
+every	clean2x_saw0.5x	live_fall	without_2_episodes	37.9	-388.5	462.9	-456.5	501.0	-0.0	
+every	take_sawed_edge	as_is	whole	481.3	26.9	915.8	15.3	958.0	-17.3	
+every	take_sawed_edge	as_is	without_3_coins	239.0	-158.0	610.5	-149.0	610.8	-28.9	LABUSDT,SIRENUSDT,TAIKOUSDT
+every	take_sawed_edge	as_is	without_2_episodes	481.3	26.9	915.8	15.3	958.0	-17.3	
+every	take_sawed_edge	live_fall	whole	1320.3	820.9	1817.4	767.9	1900.8	-0.0	
+every	take_sawed_edge	live_fall	without_3_coins	1010.9	595.6	1400.0	567.4	1440.1	-10.2	LABUSDT,SIRENUSDT,TAIKOUSDT
+every	take_sawed_edge	live_fall	without_2_episodes	1320.3	820.9	1817.4	767.9	1900.8	-0.0	
+every	take_sawed_half_way	as_is	whole	-96.8	-606.5	375.3	-741.1	561.9	-32.3	
+every	take_sawed_half_way	as_is	without_3_coins	-413.9	-971.1	88.2	-1009.7	141.0	-28.0	QUSDT,RAVEUSDT,SIRENUSDT
+every	take_sawed_half_way	as_is	without_2_episodes	-96.8	-606.5	375.3	-741.1	561.9	-32.3	
+every	take_sawed_half_way	live_fall	whole	1595.5	1074.1	2123.1	835.5	2400.0	0.0	
+every	take_sawed_half_way	live_fall	without_3_coins	1183.7	666.4	1721.8	571.9	1823.4	0.8	AKEUSDT,RAVEUSDT,SIRENUSDT
+every	take_sawed_half_way	live_fall	without_2_episodes	1595.5	1074.1	2123.1	835.5	2400.0	0.0	
