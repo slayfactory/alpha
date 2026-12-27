@@ -60,6 +60,8 @@ pub struct Rule {
     /// a list lot's size x min(1, this over its 4-hour range); `long_only` = a long's alone
     pub shrink: Option<f64>,
     pub long_only: bool,
+    /// the still line without the coins that have no minute bar
+    pub bars_only: bool,
 }
 
 impl Rule {
@@ -80,6 +82,7 @@ impl Rule {
         half_list: false,
         shrink: None,
         long_only: false,
+        bars_only: false,
     };
 
     /// `Some(true)` = a lot outside the list, `Some(false)` = a lot of the list, `None` = not this rule's.
@@ -110,7 +113,10 @@ impl Rule {
                     Extra::Range(b) => i.range.is_some_and(|r| r < b),
                     Extra::Vol(b) => i.vol.is_some_and(|v| v < b),
                     Extra::All => true,
-                    Extra::Still(w, b) => i.still.get(w).copied().flatten().is_some_and(|r| r < b),
+                    Extra::Still(w, b) => {
+                        !(self.bars_only && i.ticked)
+                            && i.still.get(w).copied().flatten().is_some_and(|r| r < b)
+                    }
                 }
         } else {
             self.quiet_short

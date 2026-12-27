@@ -42,13 +42,18 @@ pub fn floor() -> i64 {
 
 /// The closes' range (highest over lowest, less 1) of each window of completed minutes before each lot's stick; a coin without a
 /// minute bar in the longest window is read from the tick store (the last print of each minute).
-pub fn windows(lots: &[Lot], blows: &[i64], a: &Args, floor: i64) -> Result<Vec<[Option<f64>; 5]>> {
+pub fn windows(
+    lots: &[Lot],
+    blows: &[i64],
+    a: &Args,
+    floor: i64,
+) -> Result<Vec<([Option<f64>; 5], bool)>> {
     let mut of: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (k, l) in lots.iter().enumerate() {
         of.entry(l.coin.as_str()).or_default().push(k);
     }
     let longest = WINDOWS.iter().copied().max().unwrap_or(DAY_MIN);
-    let mut out = vec![[None; 5]; lots.len()];
+    let mut out = vec![([None; 5], false); lots.len()];
     let mut from_ticks = 0_usize;
     for (coin, at) in of {
         let minutes: Vec<i64> = at
@@ -77,7 +82,8 @@ pub fn windows(lots: &[Lot], blows: &[i64], a: &Args, floor: i64) -> Result<Vec<
             let mut closes: Vec<(i64, i64)> = (start..m)
                 .filter_map(|x| bar(x).map(|c| (m - x, c)))
                 .collect();
-            if closes.is_empty() {
+            let barless = closes.is_empty();
+            if barless {
                 let slice = tape.slice(start * MINUTE, m * MINUTE, start * MINUTE);
                 let mut last: BTreeMap<i64, i64> = BTreeMap::new();
                 for (&t, &p) in slice.t.iter().zip(&slice.pe8) {
@@ -89,7 +95,8 @@ pub fn windows(lots: &[Lot], blows: &[i64], a: &Args, floor: i64) -> Result<Vec<
             let Some(o) = out.get_mut(k) else {
                 continue;
             };
-            for (w, x) in WINDOWS.iter().zip(o.iter_mut()) {
+            o.1 = barless;
+            for (w, x) in WINDOWS.iter().zip(o.0.iter_mut()) {
                 let inside = closes.iter().filter(|c| c.0 <= *w).map(|c| c.1);
                 *x = inside
                     .clone()
@@ -327,6 +334,17 @@ fn rows_table(sets: &Sets) -> String {
             "live + still (H-614)",
             Row::of(&[part(live, main.clone())]),
             true,
+        ),
+        (
+            "live + still, coins with minute bars alone",
+            Row::of(&[part(
+                live,
+                Rule {
+                    bars_only: true,
+                    ..main.clone()
+                },
+            )]),
+            false,
         ),
         (
             "still line alone",
@@ -696,7 +714,7 @@ fn plain(mut lots: Vec<Lot>, dir: &Path, a: &Args, first: i64, last: i64) -> Res
     let info = windows(&lots, &blows, a, floor().max(first - 1))?
         .into_iter()
         .zip(&meta)
-        .map(|(still, m)| Info {
+        .map(|((still, ticked), m)| Info {
             k: [false; 4],
             broken: m.broken,
             range: None,
@@ -709,6 +727,7 @@ fn plain(mut lots: Vec<Lot>, dir: &Path, a: &Args, first: i64, last: i64) -> Res
             model: m.worst,
             btc: None,
             still,
+            ticked,
         })
         .collect();
     let days = usize::try_from(last - first + 1)?;
@@ -731,7 +750,7 @@ fn other(cases: Cases, a: &Args, floor: i64) -> Result<Study> {
     let info = windows(&cases.lots, &blows, a, floor)?
         .into_iter()
         .zip(&cases.meta)
-        .map(|(still, m)| Info {
+        .map(|((still, ticked), m)| Info {
             k: [false; 4],
             broken: m.broken,
             range: None,
@@ -744,6 +763,7 @@ fn other(cases: Cases, a: &Args, floor: i64) -> Result<Study> {
             model: 0.0,
             btc: None,
             still,
+            ticked,
         })
         .collect();
     Ok(Study { cases, info })

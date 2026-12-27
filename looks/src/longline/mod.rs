@@ -92,6 +92,8 @@ pub struct Info {
     pub btc: Option<f64>,
     /// the range of the minute closes before the stick, by the windows of `still::WINDOWS`
     pub still: [Option<f64>; 5],
+    /// the coin has no minute bar in the windows: its closes are the tick store's
+    pub ticked: bool,
 }
 
 pub struct Study {
@@ -207,6 +209,7 @@ pub fn run(a: &Args) -> Result<()> {
             model: m.tape / lot.size,
             btc: btc.get(&day).and_then(|d| d.get(minute)).copied(),
             still: [None; 5],
+            ticked: false,
         });
     }
     let mut study = Study { cases, info };
@@ -216,7 +219,7 @@ pub fn run(a: &Args) -> Result<()> {
         .iter_mut()
         .zip(still::windows(&study.cases.lots, &blows, a, floor)?)
     {
-        info.still = s;
+        (info.still, info.ticked) = s;
     }
     if a.still {
         return still::run(&study, a, floor);
