@@ -1,0 +1,42 @@
+what	period	count
+sticks_any_grid	Feb	889
+fine_sticks_grid0	Feb	214
+sticks_any_grid	Mar	972
+fine_sticks_grid0	Mar	198
+sticks_any_grid	Apr	2355
+fine_sticks_grid0	Apr	756
+sticks_any_grid	May	927
+fine_sticks_grid0	May	331
+sticks_any_grid	Jun	1622
+fine_sticks_grid0	Jun	710
+sticks_any_grid	Jul	1200
+fine_sticks_grid0	Jul	372
+sticks_any_grid	Oct	1322
+fine_sticks_grid0	Oct	523
+sticks_any_grid	Nov	982
+fine_sticks_grid0	Nov	217
+sticks_any_grid	Dec 1-18	1336
+fine_sticks_grid0	Dec 1-18	212
+sticks_any_grid	Dec 19-25	176
+fine_sticks_grid0	Dec 19-25	19
+sticks_any_grid	Dec 1-25	1512
+fine_sticks_grid0	Dec 1-25	231
+lots	Feb-Jul	1119.75
+usd	Feb-Jul	2141.19
+coins	all	582
+coins_without_bars	all	0 
+coin_days_traded	all	141115
+coin_days_with_bars	all	137925
+btc_close	01.02	76931.5
+btc_close	25.12	49879.4
+coin_days_without_bars	Feb	1103 of 15089
+coin_days_without_bars	Mar	1063 of 16748
+coin_days_without_bars	Apr	667 of 16038
+coin_days_without_bars	May	262 of 16292
+coin_days_without_bars	Jun	95 of 15781
+coin_days_without_bars	Jul	0 of 16329
+coin_days_without_bars	Oct	0 of 16236
+coin_days_without_bars	Nov	0 of 15630
+coin_days_without_bars	Dec 1-18	0 of 9367
+coin_days_without_bars	Dec 19-25	0 of 3605
+coin_days_without_bars	Dec 1-25	0 of 12972
