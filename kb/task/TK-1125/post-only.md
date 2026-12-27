@@ -42,3 +42,78 @@ Five a range, evenly spread over the dropped sends the run keeps (the engine kee
 **The exchange's rule.** Binance USDⓈ-M: `timeInForce = GTX` is post-only; the order is rejected (-5022) only when it could not be executed as maker, that is, when it would match the other side on arrival ([change log](https://developers.binance.com/docs/derivatives/usds-margined-futures/change-log), [definitions](https://developers.binance.com/docs/derivatives/portfolio-margin/common-definition); read through search, not the page's own text). A print at or beyond our price by a taker on **our own** side is not that.
 
 **A picture older than the last print beyond our price** is settled so: prints that went through a level clear it (the best can only move away from us), and a later print whose taker hit the **other** side at or past our price sets the best there and refuses the send (`seen`). With neither, the order rests. So a book that has not caught up with a stick errs towards "rests"; AKEUSDT above is such a case.
+
+## Result at 4 ms (one 500 $ deposit; $ / largest fall of closed $, % of 500 $ / risk-reward)
+
+Old = the stored print rule; first = the quote alone (FJ 0, OD 3 sends refused); final = quote or `seen`, coin named. Old rows equal the assembly's own (2 102 / 68 $, 954 / 52, A3 4 404 / 46 and 1 383 / 27).
+
+### February - July
+
+| version | old | first pass | final | final: won %, trades a grid, worst lot $ |
+|---|---|---|---|---|
+| 1 base | 2102 / 13.6 % / 1.57 | 2103 / 13.9 % / 1.52 | 2118 / 13.9 % / 1.52 | 54, 1144, -23.7 |
+| 2 near limit | 3060 / 13.5 % / 1.62 | 2989 / 15.1 % / 1.57 | 3002 / 15.1 % / 1.57 | 57, 1274, -23.9 |
+| 3 + still long | 4559 / 14.4 % / 1.62 | 4527 / 14.0 % / 1.57 | 4542 / 14.0 % / 1.58 | 59, 1684, -31.2 |
+| 4 + risk set, stop limit, take none | 4406 / 11.1 % / 1.77 | 4393 / 11.4 % / 1.71 | 4400 / 11.4 % / 1.72 | 61, 1482, -23.9 |
+| 4 + take a third | 4405 / 9.4 % / 1.83 | 4396 / 10.3 % / 1.76 | 4404 / 10.3 % / 1.78 | 62, 1484, -23.9 |
+| 4 + take half | 4404 / 9.2 % / 1.62 | 4396 / 9.8 % / 1.55 | 4404 / 9.8 % / 1.57 | 66, 1486, -23.9 |
+
+| version, side | old | final |
+|---|---|---|
+| 1 base, long | 936 / 15.3 % / 1.56 | 989 / 11.1 % / 1.51 |
+| 1 base, short | 1166 / 11.4 % / 1.58 | 1128 / 12.6 % / 1.52 |
+| 4 + take half, long | 2877 / 9.7 % / 1.65 | 2932 / 9.7 % / 1.62 |
+| 4 + take half, short | 1526 / 7.3 % / 1.56 | 1473 / 8.5 % / 1.48 |
+
+### 1 October - 18 December
+
+| version | old | first pass | final | final: won %, trades a grid, worst lot $ |
+|---|---|---|---|---|
+| 1 base | 954 / 10.5 % / 1.53 | 909 / 14.2 % / 1.49 | 911 / 14.2 % / 1.50 | 54, 453, -32.6 |
+| 2 near limit | 1033 / 10.3 % / 1.56 | 924 / 14.4 % / 1.49 | 959 / 14.4 % / 1.51 | 54, 465, -32.8 |
+| 3 + still long | 1349 / 10.8 % / 1.58 | 1257 / 16.2 % / 1.52 | 1291 / 16.2 % / 1.55 | 55, 556, -32.8 |
+| 4 + risk set, stop limit, take none | 1395 / 6.2 % / 1.87 | 1339 / 9.7 % / 1.82 | 1378 / 9.8 % / 1.88 | 56, 472, -17.6 |
+| 4 + take a third | 1388 / 5.3 % / 1.91 | 1339 / 9.5 % / 1.80 | 1377 / 9.7 % / 1.87 | 58, 474, -17.6 |
+| 4 + take half | 1383 / 5.3 % / 1.62 | 1333 / 9.5 % / 1.54 | 1370 / 9.7 % / 1.59 | 63, 474, -17.6 |
+
+| version, side | old | final |
+|---|---|---|
+| 1 base, long | 525 / 6.5 % / 1.79 | 483 / 9.5 % / 1.65 |
+| 1 base, short | 429 / 13.6 % / 1.38 | 427 / 19.5 % / 1.40 |
+| 4 + take half, long | 814 / 4.5 % / 1.70 | 800 / 8.9 % / 1.67 |
+| 4 + take half, short | 569 / 7.8 % / 1.51 | 570 / 7.8 % / 1.50 |
+
+**Version 4 (half) by month, $:**
+
+| | Feb | Mar | Apr | May | Jun | Jul | Oct | Nov | Dec |
+|---|---|---|---|---|---|---|---|---|---|
+| old | 259 | 472 | 1142 | 788 | 1058 | 685 | 706 | 401 | 276 |
+| final | 279 | 505 | 1163 | 776 | 1057 | 625 | 728 | 414 | 228 |
+
+**Version 4 less version 1, $ [95 % by 3-day blocks]:**
+
+| | February - July | October - December |
+|---|---|---|
+| old, take half | +2302 [1814; 2794] | +429 [132; 751] |
+| old, take a third | +2303 [1830; 2793] | +434 [148; 750] |
+| final, take half | +2287 [1811; 2765] | +459 [132; 800] |
+| final, take a third | +2286 [1813; 2758] | +467 [159; 789] |
+
+**The lots the flying stick gives.** 4 ms, final list against the old rule, every contract of the cell, a grid (`final/diff.tsv`): 
+
+| | new lots, their $ | moved lots, $ old -> new | gone |
+|---|---|---|---|
+| Feb - Jul, live | 128, +617 | 142, +125 -> -474 | 2 |
+| Feb - Jul, near | 142, +615 | 176, +307 -> -375 | 0 |
+| Oct - Dec, live | 95, +336 | 102, +231 -> -402 | 0 |
+| Oct - Dec, near | 90, +372 | 122, +341 -> -410 | 0 |
+
+These are the cells' raw lots at their own sizes, outside the deposit rules: their level is not the book's, the difference is what changed.
+
+**Against the reading rule.** Version 4 (half) new less old: February - July 0 $ (4 404 and 4 404), October - December -13 $ (1 370 and 1 383). Not lower on one range, lower by 1 % on the other: by the rule it is noise-sized as a level and both tables stand. The claim holds for the fall, not for the $: the largest fall rises by 1 - 4 % of the deposit, and in autumn version 1's goes from 10.5 to 14.2 %.
+
+**Against the prediction:** $ said 4 000 - 4 300 and 1 270 - 1 380, measured 4 404 and 1 370 (above on February - July); falls said within 3 points: half take February - July +0.6, October - December +4.4 (wrong); the flying lots win less and stop more: yes (below).
+
+**New sends of the passes.** October - December: list 1 45 sends, pass 2 adds 2. February - July: list 1 53, pass 2 adds 6 (over a tenth), pass 3 adds 6 more, left unlisted. By `seen` the near limit loses 29 sends a grid (February - July) and 27 (October - December); with the quote alone 0 and 0.75.
+
+**Lots and command.** Final lots: srv `/tmp/tk1125-po/{fj,oct}/new4` (`sn/p*`, `walk.tsv`, `store/`; tmpfs), copy `/data/tk1125/post-only/lots/{fj,oct}/new4-final.tgz` with `list*.tsv`; first pass `new4-pass1.tgz`. All six versions: `bash /tmp/tk1125-po/versions.sh <out> both` (`alpha-look assembly --versions --flights 4 --range <newdays> <from> <to> <new4> 0 0 0`, `--stored-range` the same with `/dev/shm/tk1125-assembly/{fj,oct}`). Passes: `tools/p42/tk1125/post-only/srv.sh`, `final.sh`.
