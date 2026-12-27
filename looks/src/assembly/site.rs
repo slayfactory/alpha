@@ -244,17 +244,17 @@ type Market = (&'static str, Option<f64>);
 const MARKET: [Market; 3] = [("-100", None), ("-25", Some(0.25)), ("", Some(0.10))];
 const NEAR_MS: i64 = 100;
 
-/// Where the deposit follows: the size grows with it up to this many $, every order after that is sized from them and the rest of the
-/// profit is kept beside (В-390: 1 000 $, the page's default, no letter); `None` = no limit. Uncapped first, as with the market.
-type Stage = (&'static str, Option<f64>);
-const STAGES: [Stage; 5] = [
-    ("-kn", None),
-    ("-k2000", Some(2000.0)),
-    ("-k5000", Some(5000.0)),
-    ("-k10000", Some(10000.0)),
+/// Where the deposit follows: every order is sized by the risk rule from the grown deposit from the first trade on, but none is above
+/// this many $ (В-390: 1 000 $, the page's default, no letter); `None` = no limit. Uncapped first, as with the market.
+type Limit = (&'static str, Option<f64>);
+const LIMITS: [Limit; 5] = [
+    ("-pn", None),
+    ("-p500", Some(500.0)),
+    ("-p2000", Some(2000.0)),
+    ("-p5000", Some(5000.0)),
     ("", Some(1000.0)),
 ];
-const FIXED: [Stage; 1] = [("", None)];
+const FIXED: [Limit; 1] = [("", None)];
 
 /// The $ that traded against every lot's order: in its second, and strictly beyond its price within `NEAR_MS`.
 fn matching(lots: &[Lot], root: &Path, last: i64, threads: usize) -> Result<Vec<(f64, f64)>> {
@@ -561,8 +561,6 @@ struct Counting {
     /// every piece of every taken lot
     pieces: Vec<Piece>,
     dead: bool,
-    /// the entry of the first lot sized from the stage
-    reached: Option<i64>,
 }
 
 /// One counting: the period, the leverage, whether the deposit follows, the share of the take.
@@ -572,7 +570,7 @@ struct How {
     follows: bool,
     half: f64,
     market: Option<f64>,
-    stage: Option<f64>,
+    limit: Option<f64>,
 }
 
 /// The two ranges as periods of their own, for the check against the rows' table.
@@ -605,13 +603,12 @@ fn deal(items: &[Item], row: &Row, how: &How, grid: u32) -> Counting {
         follows,
         half,
         market,
-        stage,
+        limit,
     } = how;
     let mut out = Counting {
         taken: Vec::new(),
         pieces: Vec::new(),
         dead: false,
-        reached: None,
     };
     // the engine's fill-cap ledger, a coin
     let mut ledger: HashMap<&str, CapBook> = HashMap::new();
@@ -627,15 +624,9 @@ fn deal(items: &[Item], row: &Row, how: &How, grid: u32) -> Counting {
             !closed
         });
         out.dead |= dep <= 0.0;
-        let d = if follows {
-            stage.map_or(dep, |k| dep.min(k)).max(0.0)
-        } else {
-            DEPOSIT
-        };
-        if follows && out.reached.is_none() && stage.is_some_and(|k| dep >= k) {
-            out.reached = Some(l.t_in);
-        }
+        let d = if follows { dep.max(0.0) } else { DEPOSIT };
         let want = (lev * d * 0.01 / (l.stop_share() + MAKER + TAKER)).min(lev * d);
+        let want = limit.map_or(want, |k| want.min(k));
         let cap = ledger.entry(l.coin.as_str()).or_default();
         cap.prune(l.t_in);
         let got = cap.grant(l.t_in, e8(l.p_in), l.sd > 0, true, want, x.usd);
@@ -856,7 +847,7 @@ fn worst(c: &Counting) -> f64 {
 /// Each range and December alone at 1x with a fixed deposit, the mean of four grids and the grid the site shows (0).
 fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
     for &(letter, half, _) in shares {
-        staged(name, letter, all, row, half);
+        limited(name, letter, all, row, half);
         for (period, range) in RANGES.into_iter().chain(DECEMBER) {
             let how = How {
                 period,
@@ -864,7 +855,7 @@ fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
                 follows: false,
                 half,
                 market: None,
-                stage: None,
+                limit: None,
             };
             let grids: Vec<Counting> = GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
             println!(
@@ -901,38 +892,41 @@ fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
     }
 }
 
-/// The page's default counting (all months, the deposit followed up to 1 000 $, 10 % of the market, 1x), for a check by hand.
-fn staged(name: &str, letter: &str, all: &[Item], row: &Row, half: f64) {
-    let how = How {
-        period: 0,
-        lev: 1.0,
-        follows: true,
-        half,
-        market: Some(0.10),
-        stage: Some(1000.0),
-    };
-    let grids: Vec<Counting> = GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
-    let Some(c) = grids.first() else { return };
-    let mut months: BTreeMap<u32, f64> = BTreeMap::new();
-    for t in &c.taken {
-        if let Some(x) = all.get(t.at) {
-            *months.entry(month(x.l.t_in) % 100).or_default() += t.pnl;
+/// The page's default counting (all months, the deposit followed, no order above 1 000 $, 1x) at 10 and 25 % of the market, for a
+/// check by hand.
+fn limited(name: &str, letter: &str, all: &[Item], row: &Row, half: f64) {
+    for share in [0.10, 0.25] {
+        let how = How {
+            period: 0,
+            lev: 1.0,
+            follows: true,
+            half,
+            market: Some(share),
+            limit: Some(1000.0),
+        };
+        let grids: Vec<Counting> = GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
+        let Some(c) = grids.first() else { return };
+        let mut months: BTreeMap<u32, f64> = BTreeMap::new();
+        for t in &c.taken {
+            if let Some(x) = all.get(t.at) {
+                *months.entry(month(x.l.t_in) % 100).or_default() += t.pnl;
+            }
         }
+        println!(
+            "limit1000 {name}{letter} share {share}: grid 0 {:.0} $ (mean of four {:.0}), fall {:.0} $, risk/reward {:.2}, won {:.0} %, worst {:.0} $, months {}",
+            earned(c),
+            mean4(&grids, earned),
+            fallen(c),
+            reward(c),
+            won(c),
+            worst(c),
+            months
+                .iter()
+                .map(|(m, v)| format!("{m}:{v:.0}"))
+                .collect::<Vec<_>>()
+                .join(" "),
+        );
     }
-    println!(
-        "stage1000 {name}{letter}: grid 0 {:.0} $ (mean of four {:.0}), fall {:.0} $ = {:.1} % of the stage, risk/reward {:.2}, reached at {} ms, months {}",
-        earned(c),
-        mean4(&grids, earned),
-        fallen(c),
-        fallen(c) / 10.0,
-        reward(c),
-        c.reached.unwrap_or(0),
-        months
-            .iter()
-            .map(|(m, v)| format!("{m}:{v:.0}"))
-            .collect::<Vec<_>>()
-            .join(" "),
-    );
 }
 
 /// Ten trades to be checked by eye against the tape (`hand.tsv`): at 1x, all months, fixed, the first take setting - the four
@@ -945,7 +939,7 @@ fn hand(out: &Path, a: &Args, all: &[Item], row: &Row, shares: &[Share]) -> Resu
         follows: false,
         half: shares.first().map_or(0.5, |s| s.1),
         market: None,
-        stage: None,
+        limit: None,
     };
     let mut v = deal(all, row, &how, 0).taken;
     v.sort_by(|a, b| b.pnl.total_cmp(&a.pnl));
@@ -1025,7 +1019,7 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
     let dir = out.join("sets");
     std::fs::create_dir_all(&dir).with_context(|| dir.display().to_string())?;
     let mut summary = String::from(
-        "period\tkind\tlev\ttake\tmarket\tstage\tusd\tfall\ttrades\twins\tmax_order\tbeyond\tdead\tusd_mean4\tfall_mean4\ttrades_mean4\trr\trr_mean4\n",
+        "period\tkind\tlev\ttake\tmarket\tlimit\tusd\tfall\ttrades\twins\tmax_order\tbeyond\tdead\tusd_mean4\tfall_mean4\ttrades_mean4\trr\trr_mean4\n",
     );
     let mut used: BTreeSet<usize> = BTreeSet::new();
     let mut first: Vec<Taken> = Vec::new();
@@ -1033,10 +1027,10 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
     for &(letter, half, shown_on_page) in shares.iter().filter(|s| s.2) {
         for period in PERIODS {
             for (kind, follows) in [("f", false), ("r", true)] {
-                let stages: &[Stage] = if follows { &STAGES } else { &FIXED };
-                for ((tenths, &(edge, market)), &(tier, stage)) in (10..10 + STEPS)
+                let limits: &[Limit] = if follows { &LIMITS } else { &FIXED };
+                for ((tenths, &(edge, market)), &(tier, limit)) in (10..10 + STEPS)
                     .flat_map(|tenths| MARKET.iter().map(move |e| (tenths, e)))
-                    .flat_map(|x| stages.iter().map(move |k| (x, k)))
+                    .flat_map(|x| limits.iter().map(move |k| (x, k)))
                 {
                     let how = How {
                         period,
@@ -1044,7 +1038,7 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
                         follows,
                         half,
                         market,
-                        stage,
+                        limit,
                     };
                     let grids: Vec<Counting> =
                         GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
