@@ -1,0 +1,57 @@
+cell 3404: lots 5283, in my rebuild 5279, bounce delay equal 5113, arrival equal 5279; the filled order's bounce is not the blow's first in 422 (first within 10 ms, last later: 224); first by the plain print differs from first by the whole ms in 2102
+  differs: 龙虾USDT -1 blow 1790876707524 mine bounce +7 arr +13, stored +9 +13
+  differs: AINUSDT -1 blow 1791066640981 mine bounce +19 arr +24, stored +20 +24
+  differs: PONSUSDT -1 blow 1791427061779 mine bounce +8 arr +14, stored +10 +14
+  differs: GTCUSDT -1 blow 1791799201374 mine bounce +3669 arr +3679, stored +3675 +3679
+  differs: BTWUSDT -1 blow 1791822512270 mine bounce +8 arr +14, stored +10 +14
+  differs: GUAUSDT -1 blow 1791904817448 mine bounce +14 arr +22, stored +18 +22
+  differs: AINUSDT -1 blow 1791904817627 mine bounce +6 arr +13, stored +9 +13
+  differs: 龙虾USDT -1 blow 1791904817888 mine bounce +17 arr +22, stored +18 +22
+  differs: XNYUSDT -1 blow 1791904817852 mine bounce +8 arr +13, stored +9 +13
+  differs: AGTUSDT -1 blow 1792206003775 mine bounce +8 arr +13, stored +9 +13
+  differs: QUSDT -1 blow 1792283241723 mine bounce +17 arr +22, stored +18 +22
+  differs: QUSDT -1 blow 1792288885241 mine bounce +20 arr +27, stored +23 +27
+  differs: MAGMAUSDT 1 blow 1792676912139 mine bounce +26 arr +32, stored +28 +32
+  differs: BMTUSDT 1 blow 1792815531805 mine bounce +4 arr +13, stored +9 +13
+fine	$	fall	minuses	pluses	trades	R	| worst price: $	fall
+  live	954.4	52.4	-1001.7	1956.1	406.25	0.470	| 790.4	59.7
+  X10	799.6	43.1	-619.1	1418.7	265.75	0.602	| 680.4	54.1
+  Z	900.4	47.5	-687.0	1587.5	300.75	0.599	| 760.5	70.0
+  Z by the blow's first bounce	898.8	47.5	-701.6	1600.5	308.75	0.582	| 755.4	70.0
+  Z by the first plain print 2 % back	912.3	57.9	-749.3	1661.7	327.75	0.557	| 766.7	80.6
+  X10 by the blow's first bounce	881.0	43.2	-658.0	1539.0	293.75	0.600	| 752.5	54.6
+every	$	fall	minuses	pluses	trades	R	| worst price: $	fall
+  live	1263.5	143.2	-3082.6	4346.1	1142.00	0.221	| 816.9	192.2
+  X10	776.6	157.1	-2131.0	2907.6	740.00	0.210	| 439.0	225.1
+  Z	1007.4	121.4	-2184.5	3191.9	794.00	0.254	| 663.5	170.3
+  Z by the blow's first bounce	984.7	121.4	-2230.4	3215.2	816.75	0.241	| 638.8	170.3
+  Z by the first plain print 2 % back	1082.1	139.1	-2361.1	3443.2	877.00	0.247	| 726.3	188.0
+  X10 by the blow's first bounce	953.0	115.4	-2147.5	3100.6	786.75	0.242	| 624.3	164.3
+fine: Z less live, $: -54 [-153 .. +38]
+fine: Z less live, minuses: +315 [+147 .. +564]
+fine: R before the deposit fast 0.597 (1075 lots) slow 0.294 (577 lots), slow less fast -0.30 [-0.62 .. -0.05]
+fine: chance by whole sticks, 429 of 577 late lots in 147 sticks dropped: Z has more $ than 90.9 of 100 draws, a smaller fall than 16.4, smaller minuses than 94.7; draws' fall 39 / 44 / 52 (5 / 50 / 95 %)
+fine: chance by single lots, 429 of 577 late lots in 147 sticks dropped: Z has more $ than 100.0 of 100 draws, a smaller fall than 13.9, smaller minuses than 100.0; draws' fall 42 / 45 / 49 (5 / 50 / 95 %)
+fine: 16 pairs $ (875, 924) fall (47, 53) minuses (-744, -610); more $ than live in 0
+every: Z less live, $: -256 [-494 .. -32]
+every: Z less live, minuses: +898 [+613 .. +1250]
+every: R before the deposit fast 0.218 (3143 lots) slow 0.197 (2140 lots), slow less fast -0.02 [-0.18 .. +0.17]
+every: chance by whole sticks, 1856 of 2140 late lots in 553 sticks dropped: Z has more $ than 99.8 of 100 draws, a smaller fall than 79.2, smaller minuses than 96.6; draws' fall 100 / 148 / 176 (5 / 50 / 95 %)
+every: chance by single lots, 1856 of 2140 late lots in 553 sticks dropped: Z has more $ than 100.0 of 100 draws, a smaller fall than 95.7, smaller minuses than 100.0; draws' fall 123 / 144 / 162 (5 / 50 / 95 %)
+every: 16 pairs $ (916, 1026) fall (109, 135) minuses (-2391, -1997); more $ than live in 0
+month	lots	$	the book takes	a lot	minus lots	$	stood 3 %	charged
+10	220.25	569.1	217.5	0.99	101.50	-570.6	32.00	4.50
+11	84.00	271.4	36.6	0.44	32.25	-176.3	6.00	0.00
+12	102.00	113.9	101.3	0.99	44.75	-254.8	12.75	0.00
+kind	10	1 the book	10.25	-68.1
+kind	10	2 came back	40.00	-222.5
+kind	10	3 went on	49.75	-277.7
+kind	10	5 other	1.50	-2.3
+kind	11	1 the book	2.25	-5.6
+kind	11	2 came back	12.25	-73.7
+kind	11	3 went on	16.00	-95.0
+kind	11	4 colour	0.25	-0.1
+kind	11	5 other	1.50	-1.8
+kind	12	1 the book	6.00	-27.8
+kind	12	2 came back	19.75	-109.2
+kind	12	3 went on	19.00	-117.8

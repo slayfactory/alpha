@@ -1,0 +1,3 @@
+# Own code and output of the verifier, H-602 (record: `docs/research/reviews/tk1125-verifier-2026-12-27-fast-turn.md`)
+
+`fj.rs turns <dir> 1504 <cell:flight,..> <threads> <out>`: the lots rebuilt from raw prints with the times of the turn (the bounce that sent the filled order, the blow's first bounce, the first plain print 2 % back, the arrival) · `turn.rs`: own charge, deposit, fall, bands, chance, March on those times -> `r-new.txt`, `r-seen.txt` (4 ms), `r-3405.txt`, `r-3406.txt`, `r-3408.txt` (5, 6, 8 ms). An empty turns file makes `turn` use the stored times. Compiled by `rustc --edition 2021 -O` (`fj` with `-C link-arg=-l:libzstd.so.1`).
