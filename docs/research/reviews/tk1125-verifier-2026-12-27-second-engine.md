@@ -17,6 +17,7 @@ From the text alone, before I opened a stored lot, price and ms of the fill were
 
 ## 1 - 2. What was built and run
 
+**Removed 27.12 by the owner («другой движок убирай лишнее все тоже»): the code and `/data/tk1125/validate-a`; the code is last in git at 4c517aa86, the lots are gone.**
 `kb/task/TK-1125/validate-a/` (Rust, nothing of `src/` in it). Tick store, 592 coins, LYNUSDT out, 1 February - 31 July and 1 October - 18 December. No other day was read. Flight 4 ms.
 The blind lots were written and hashed before a stored lot was opened (`/data/tk1125/validate-a/blind/`, md5 of the unpacked lots 1ad88823…, ed868d1e…); how each hole was read then: `validate-a/readings.md`, not touched since. The numbers below are the last full run (`/data/tk1125/validate-a/final/`, md5 7755ad0e…, 408b2257…).
 **The 99 % are not blind.** To reach them I compared with the stored lots, and for the order's life I read `src/wickentry/blow.rs`. They show that the two codes do the same thing by the same rules, not that the text alone gives it.
