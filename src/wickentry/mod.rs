@@ -27,6 +27,7 @@ pub mod bybit;
 pub mod cell;
 pub mod coinban;
 pub mod coinban_tables;
+pub mod crossed;
 pub mod drops;
 pub mod engine;
 pub mod explosion;

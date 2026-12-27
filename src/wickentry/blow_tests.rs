@@ -41,6 +41,7 @@ fn orders(
         bars: (0, 250),
         slip: 2.0 * TICK,
         marks: &[],
+        crossed: &|_, _, _| false,
     };
     blow_fills(
         &t,
@@ -168,6 +169,7 @@ fn the_second_order_is_live_a_hundred_ms_after_the_first_fill_and_fills_strictly
             bars: (0, 250),
             slip: 2.0 * TICK,
             marks: &[],
+            crossed: &|_, _, _| false,
         };
         second_fill(&t, &p, TICK, 0, 94.0, 1.0, &c, &ctx)
             .expect("an order")
@@ -659,6 +661,7 @@ fn both_under(
         bars: (0, 250),
         slip: 2.0 * TICK,
         marks: &[],
+        crossed: &|_, _, _| false,
     };
     blow_fills(
         &t,
@@ -1785,6 +1788,7 @@ fn held_orders(prints: &[(i64, f64)], cfg: &BlowCfg) -> Vec<BlowOrder> {
         bars: (0, 250),
         slip: 2.0 * TICK,
         marks: &[],
+        crossed: &|_, _, _| false,
     };
     let mut log = Vec::new();
     for sd in [1.0, -1.0] {
@@ -1998,6 +2002,7 @@ fn held_a_wave_that_does_not_end_ends_with_its_window_and_the_state_is_carried()
             bars: (0, 250),
             slip: 2.0 * TICK,
             marks: &[],
+            crossed: &|_, _, _| false,
         };
         let (mut side, mut log) = (Side::NEW, Vec::new());
         // two windows: the prints 0..3 and 3..
@@ -2493,4 +2498,60 @@ fn bm_a_send_with_a_low_mark_is_held_until_the_way_back_has_stood() {
 fn bm_with_bn_releases_the_held_order_by_the_age_of_the_extreme() {
     let rest = [(2_002, 95.0), (2_003, 95.0), (2_004, 95.0), (2_006, 95.0)];
     assert_eq!(marked_send(4, &rest), (2_004, 94.0));
+}
+
+/// `flight_fill`'s bounce entry under `bx`, flight 100 ms, the send arriving at 2 200; `quote` = the arrivals the best quote crosses.
+fn flight_quote(bx: u8, quote: &[i64], rest: &[(i64, f64)]) -> (Vec<BlowFill>, Vec<BlowOrder>) {
+    let mut prints = vec![(0, 100.0), (2_000, 94.0), (2_100, 94.94)];
+    prints.extend_from_slice(rest);
+    let cfg = BlowCfg {
+        bounce: 0.01,
+        bx,
+        flight_ms: 100,
+        life_ms: 60_000,
+        ..cfg()
+    };
+    let t: Vec<i64> = prints.iter().map(|x| x.0).collect();
+    let p: Vec<f64> = prints.iter().map(|x| x.1).collect();
+    let mut out = [Vec::new(), Vec::new()];
+    let mut log = Vec::new();
+    let ctx = BlowCtx {
+        armed: &|_| true,
+        accept: &|_, _, _| true,
+        wave: &|_, _| i64::MAX,
+        bars: (0, 250),
+        slip: 2.0 * TICK,
+        marks: &[],
+        crossed: &|at, _, _| quote.contains(&at),
+    };
+    blow_fills(
+        &t,
+        &p,
+        TICK,
+        0,
+        t.len(),
+        &cfg,
+        &ctx,
+        &mut [None; 2],
+        &mut out,
+        &mut log,
+    );
+    let [buys, _] = out;
+    (buys, log)
+}
+
+#[test]
+fn a_post_only_send_the_print_refused_rests_and_fills_unless_the_quote_crosses() {
+    // the last print before the arrival, 93.9, is under the buy's 94.0
+    let rest = [(2_150, 93.9), (2_300, 93.8), (2_400, 94.9), (2_600, 93.7)];
+    let (fills, orders) = flight_quote(2, &[], &rest);
+    assert!(orders.iter().any(|o| o.rejected > 0));
+    assert!(fills.iter().all(|f| f.i != 4));
+    let (fills, orders) = flight_quote(4, &[], &rest);
+    assert_eq!(orders.first().map(|o| o.rejected), Some(0));
+    assert_eq!(fills.first().map(|f| (f.i, f.price)), Some((4, 94.0)));
+    // the quote crosses at the arrival: refused, and sent again at the extreme of then
+    let (fills, orders) = flight_quote(4, &[2_200], &rest);
+    assert_eq!(orders.first().map(|o| o.rejected), Some(1));
+    assert_eq!(fills.first().map(|f| f.price), Some(93.8));
 }

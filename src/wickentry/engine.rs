@@ -706,6 +706,7 @@ pub fn gen_blow(
     let marks = led.marks.clone();
     let ctx = BlowCtx {
         marks: marks.as_deref().unwrap_or(&[]),
+        crossed: &super::crossed::loaded,
         armed,
         accept: &accept,
         wave: &wave,
