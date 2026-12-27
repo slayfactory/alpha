@@ -82,7 +82,8 @@ pub fn blows(tk: &[Tk], from: usize, last: &mut [i64; 2]) -> Vec<Blow> {
             continue;
         };
         let k = usize::from(s < 0);
-        if t - last[k] < 60_000 {
+        // Strictly more than 60 s since the blow that opened the minute.
+        if t - last[k] <= 60_000 {
             continue;
         }
         last[k] = t;
@@ -152,91 +153,71 @@ pub fn order(tk: &[Tk], b: &Blow, r: &Rule, step: i64, ev: &mut Vec<Ev>) -> Opti
         }
     }
     let mut o = Order { off: end + r.fl, ..Order::default() };
+    // The bounce stands from the ms that ends 2 % back until a print beyond the extreme.
+    let mut stands = false;
+    let mut ready = 0;
     loop {
-        if i >= tk.len() || tk[i].t > end {
-            return None;
-        }
-        let m = tk[i].t;
-        let mut hit = false;
-        while i < tk.len() && tk[i].t == m {
-            if s * tk[i].px > s * ext {
-                ext = tk[i].px;
-            } else if back(s, tk[i].px, ext) {
-                hit = true;
-            }
-            i += 1;
-        }
-        if !hit || !back(s, tk[i - 1].px, ext) {
-            continue;
-        }
-        let mut send = m;
-        loop {
-            let short = if r.near { ext * 5 / 10_000 / step * step } else { 0 };
-            o.ext = ext;
-            o.px = ext - s * short;
-            let p = o.px as f64;
-            // A quarter of the blow counted in % of the price it started from, put on our own price.
-            o.dist = p * ((ext - b.refpx).abs() as f64 / b.refpx as f64 / 4.0).clamp(0.003, 0.05);
-            o.send = send;
-            o.last = tk[i - 1].px;
-            if o.first_send == 0 {
-                o.first_send = send;
-            }
-            ev.push((send, b'S', o.px));
-            ev.push((send, b'D', o.dist as i64));
-            let arr = send + r.fl;
-            let mut e = i;
-            // The arrival's own ms is over before the order stands: it refuses, it does not fill.
-            while e < tk.len() && tk[e].t <= arr {
-                e += 1;
-            }
-            o.at = e;
-            if !r.refuse || s * tk[e - 1].px <= s * o.px {
-                if r.clock {
-                    o.off = o.off.min(arr + 1001);
-                }
-                return Some(o);
-            }
-            o.refused += 1;
-            let learn = arr + r.fl;
-            while i < tk.len() && tk[i].t <= learn {
+        while i < tk.len() && (!stands || tk[i].t <= ready) {
+            let m = tk[i].t;
+            let mut hit = false;
+            while i < tk.len() && tk[i].t == m {
                 if s * tk[i].px > s * ext {
                     ext = tk[i].px;
+                    (hit, stands) = (false, false);
+                } else if back(s, tk[i].px, ext) {
+                    hit = true;
                 }
                 i += 1;
             }
-            if learn > end {
-                return None;
-            }
-            ev.push((learn, b'R', 0));
-            if !back(s, tk[i - 1].px, ext) {
-                break;
-            }
-            send = learn;
+            stands |= hit && back(s, tk[i - 1].px, ext);
         }
+        let send = tk[i - 1].t.max(ready);
+        if !stands || send > end {
+            return None;
+        }
+        let short = if r.near { ext * 5 / 10_000 / step * step } else { 0 };
+        o.ext = ext;
+        o.px = ext - s * short;
+        let p = o.px as f64;
+        // A quarter of the blow counted in % of the price it started from, put on our own price.
+        o.dist = p * ((ext - b.refpx).abs() as f64 / b.refpx as f64 / 4.0).clamp(0.003, 0.05);
+        o.send = send;
+        o.last = tk[i - 1].px;
+        if o.first_send == 0 {
+            o.first_send = send;
+        }
+        ev.push((send, b'S', o.px));
+        ev.push((send, b'D', o.dist as i64));
+        let arr = send + r.fl;
+        let mut e = i;
+        // The arrival's own ms is over before the order stands: it refuses, it does not fill.
+        while e < tk.len() && tk[e].t <= arr {
+            e += 1;
+        }
+        o.at = e;
+        if !r.refuse || s * tk[e - 1].px <= s * o.px {
+            if r.clock {
+                o.off = o.off.min(arr + 1001);
+            }
+            return Some(o);
+        }
+        o.refused += 1;
+        // Learned one flight later: sent again at once if the bounce stands then, else at the next one.
+        ready = arr + r.fl;
+        ev.push((ready, b'R', 0));
     }
 }
 
-/// Index of the print that fills the order, and the $ traded at our price or beyond in the second after the touch.
-pub fn fill(tk: &[Tk], q: &[f64], s: i64, px: i64, at: usize, off: i64) -> Option<(usize, f64)> {
-    let mut touch = None;
-    let mut k = at;
-    while k < tk.len() && tk[k].t < off {
-        if s * tk[k].px >= s * px && touch.is_none() {
-            touch = Some(k);
-        }
-        if s * tk[k].px > s * px {
-            let a = touch.unwrap_or(k);
-            let cap = (a..tk.len())
-                .take_while(|&x| tk[x].t <= tk[a].t + 1000)
-                .filter(|&x| s * tk[x].px >= s * px)
-                .map(|x| tk[x].px as f64 / 1e8 * q[x])
-                .sum();
-            return Some((k, cap));
-        }
-        k += 1;
-    }
-    None
+/// Index of the print that fills the order (a full step beyond it) and the $ traded at our price or beyond in the
+/// second from that print on.
+pub fn fill(tk: &[Tk], q: &[f64], s: i64, px: i64, step: i64, at: usize, off: i64) -> Option<(usize, f64)> {
+    let k = (at..tk.len()).take_while(|&k| tk[k].t < off).find(|&k| s * tk[k].px >= s * px + step)?;
+    let cap = (k..tk.len())
+        .take_while(|&x| tk[x].t <= tk[k].t + 1000)
+        .filter(|&x| s * tk[x].px >= s * px)
+        .map(|x| tk[x].px as f64 / 1e8 * q[x])
+        .sum();
+    Some((k, cap))
 }
 
 /// From the fill to the way out. `s` = +1 holds a short. `n` = $ of the lot, `fee_in` = the fee of the entry.

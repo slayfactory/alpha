@@ -24,6 +24,8 @@ impl Table {
     }
 }
 
+/// Every field is printed with a shown pair.
+#[allow(dead_code)]
 #[derive(Clone, Debug, Default)]
 struct One {
     class: String,
