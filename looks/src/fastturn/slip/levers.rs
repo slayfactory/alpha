@@ -254,6 +254,14 @@ fn live_fall(c: &Cases, read: &[Read], b: &Borders, set: Set) -> f64 {
     money::stats(c, &trades(&book, LIVE, 1.0)).fall
 }
 
+/// The trades of one side (0 = all).
+fn side<'a>(all: &[Trade<'a>], sd: i8) -> Vec<Trade<'a>> {
+    all.iter()
+        .filter(|t| sd == 0 || t.l.sd == sd)
+        .cloned()
+        .collect()
+}
+
 pub fn rows(c: &Cases, read: &[Read], b: &Borders) -> String {
     let mut out = String::from(
         "set\twho\trow\tusd\tfall\tminus\ttrades\twon\tworst_usd\tmae_mean_pct\tmae_worst_pct\tfall_factor\tusd_at_fall\tfall_got\n",
@@ -272,12 +280,6 @@ pub fn rows(c: &Cases, read: &[Read], b: &Borders) -> String {
                 let mean = lots.against.iter().sum::<f64>() / n;
                 let worst = lots.against.iter().copied().fold(0.0, f64::max);
                 (mean * 100.0, worst * 100.0)
-            };
-            let side = |all: &[Trade<'_>], sd: i8| -> Vec<Trade<'_>> {
-                all.iter()
-                    .filter(|t| sd == 0 || t.l.sd == sd)
-                    .cloned()
-                    .collect()
             };
             let mut line = |who: &str, s: &Stats, mae: (f64, f64), f: &Stats| {
                 let _ = writeln!(
