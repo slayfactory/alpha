@@ -16,7 +16,7 @@ use super::lots::{self, Lot, DAY_MS, HOUR_MS};
 use super::{books, walk, Args};
 use crate::exit_ahead::orders::{DEPOSIT, MAKER};
 
-pub(super) const GRIDS: [u32; 4] = [0, 250, 500, 750];
+pub(crate) const GRIDS: [u32; 4] = [0, 250, 500, 750];
 /// The border of the size rule, $ (`behind.md`, rule E): short, long.
 const BORDER: [f64; 2] = [50_067.0, 35_425.0];
 const GMT4: i64 = 4 * HOUR_MS;
@@ -50,32 +50,32 @@ pub(super) fn study_day(t: i64) -> i64 {
     (t + GMT4).div_euclid(DAY_MS)
 }
 
-pub(super) fn scale(l: &Lot) -> f64 {
+pub(crate) fn scale(l: &Lot) -> f64 {
     let border = BORDER.get(usize::from(l.sd > 0)).copied().unwrap_or(1.0);
     l.behind.map_or(1.0, |usd| (usd / border).min(1.0))
 }
 
 /// Money of a lot leaving the market: when, the $ of the lot's size it frees, the result.
 #[derive(Clone, Copy)]
-pub(super) struct Piece {
-    pub(super) t: i64,
+pub(crate) struct Piece {
+    pub(crate) t: i64,
     freed: f64,
-    pub(super) pnl: f64,
+    pub(crate) pnl: f64,
     take: bool,
 }
 
 #[derive(Clone)]
-pub(super) struct Trade<'a> {
-    pub(super) l: &'a Lot,
-    pub(super) size: f64,
-    pub(super) pnl: f64,
-    pub(super) pieces: Vec<Piece>,
+pub(crate) struct Trade<'a> {
+    pub(crate) l: &'a Lot,
+    pub(crate) size: f64,
+    pub(crate) pnl: f64,
+    pub(crate) pieces: Vec<Piece>,
     /// coins the take sold
     taken: f64,
 }
 
 /// `lead` = how long before the exit's fill the take stops: 0 = walked with the rest (the page), 4 = `exit-ahead`'s reading.
-pub(super) fn trade(l: &Lot, ruled: bool, take: bool, lead: i64) -> Option<Trade<'_>> {
+pub(crate) fn trade(l: &Lot, ruled: bool, take: bool, lead: i64) -> Option<Trade<'_>> {
     let size = l.size * if ruled { scale(l) } else { 1.0 };
     if size <= 0.0 {
         return None;
@@ -121,7 +121,7 @@ pub(super) fn trade(l: &Lot, ruled: bool, take: bool, lead: i64) -> Option<Trade
 }
 
 /// The 500 $ rule inside a grid, in the order of the fills: a lot is taken if it fits beside what still stands.
-pub(super) fn granted<'a>(mut all: Vec<Trade<'a>>) -> Vec<Trade<'a>> {
+pub(crate) fn granted<'a>(mut all: Vec<Trade<'a>>) -> Vec<Trade<'a>> {
     all.sort_by(|a, b| (a.l.grid, a.l.t_in, &a.l.coin).cmp(&(b.l.grid, b.l.t_in, &b.l.coin)));
     let mut out = Vec::new();
     let mut held: Vec<(i64, f64)> = Vec::new();
@@ -166,13 +166,13 @@ pub(super) fn book<'a>(
     }
 }
 
-pub(super) struct Span {
-    pub(super) first: i64,
-    pub(super) days: usize,
+pub(crate) struct Span {
+    pub(crate) first: i64,
+    pub(crate) days: usize,
 }
 
 impl Span {
-    pub(super) fn day(&self, t: i64) -> usize {
+    pub(crate) fn day(&self, t: i64) -> usize {
         usize::try_from(study_day(t) - self.first)
             .unwrap_or(0)
             .min(self.days - 1)
@@ -271,7 +271,7 @@ pub(super) fn sums(span: &Span, v: &[&Trade]) -> Sums {
 }
 
 /// The row less the base in 3-day blocks drawn again with replacement: (5 %, 50 %, 95 %).
-pub(super) fn band(span: &Span, row: &[&Trade], base: &[&Trade]) -> [f64; 3] {
+pub(crate) fn band(span: &Span, row: &[&Trade], base: &[&Trade]) -> [f64; 3] {
     let mut blocks = vec![0.0f64; span.days.div_ceil(3)];
     let mut add = |v: &[&Trade], sign: f64| {
         for t in v {

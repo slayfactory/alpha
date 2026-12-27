@@ -7,6 +7,7 @@ mod behind;
 mod bouncelead;
 mod clock;
 mod exit_ahead;
+mod fastturn;
 mod fillcap_tables;
 mod forced;
 mod fundsec;
@@ -423,6 +424,8 @@ enum Cmd {
     ExitClock(ClockCmd),
     /// TK-1125 H-547 and H-552: the wall's own step and why 5 (`wallfive.rs`)
     WallFive(wallfive::Args),
+    /// TK-1125 H-602: the stick that turns at once (`fastturn/`)
+    FastTurn(Box<fastturn::Args>),
     /// TK-1125 H-601: three risk levers in one book (`riskset/`)
     RiskSet(Box<riskset::Args>),
     /// TK-1125 H-606: the price step the exchange changed (`stepchange/`)
@@ -510,6 +513,7 @@ fn main() -> Result<()> {
         Cmd::MarkWho(a) => markwho::run(&a),
         Cmd::MarkOpen(a) => openlot::run(&a),
         Cmd::OpenLoss(a) => openloss::run(&a),
+        Cmd::FastTurn(a) => fastturn::run(&a),
         Cmd::RiskSet(a) => riskset::run(&a),
         Cmd::StepChange(a) => stepchange::run(&a),
         Cmd::FillCapTables { dir, out } => {

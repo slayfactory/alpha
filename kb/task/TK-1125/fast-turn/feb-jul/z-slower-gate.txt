@@ -1,0 +1,8 @@
+days	2026-02-01 .. 2026-07-31	lots 12445	broken_out 4	no_step 0	coin_hours 0	fetched 0	absent 0	no_book 0
+gate	cell 3404	usd 2141.191	lots 1119.75	fall 68.059	expected [2141.191, 1119.75, 68.059]
+days	2026-02-01 .. 2026-07-31	lots 12333	broken_out 0	no_step 0	coin_hours 0	fetched 0	absent 0	no_book 0
+gate	cell 3405	usd 2091.818	lots 1111.00	fall 84.799	expected [2091.818, 1111.0, 84.799]
+days	2026-02-01 .. 2026-07-31	lots 12033	broken_out 4	no_step 0	coin_hours 0	fetched 0	absent 0	no_book 0
+gate	cell 3406	usd 2132.619	lots 1094.50	fall 76.072	expected [2132.619, 1094.5, 76.072]
+days	2026-02-01 .. 2026-07-31	lots 11172	broken_out 4	no_step 0	coin_hours 0	fetched 0	absent 0	no_book 0
+gate	cell 3408	usd 1505.228	lots 1024.25	fall 82.391	expected [1505.228, 1024.25, 82.391]

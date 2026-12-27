@@ -1787,6 +1787,23 @@ fn load_pooled(
     Ok((names, days, lots))
 }
 
+/// The lots `book new-days` reads: every cell of the runs, an exit without a book charged from the walked lots of `base` (and
+/// of `pool`'s cell). For the study readers of `looks/`.
+pub fn load_on_base(
+    runs: &[PathBuf],
+    walk: &Path,
+    days: &Path,
+    base: u32,
+    pool: Option<&Pool>,
+) -> Result<Vec<Lot>> {
+    let days = read_days(days)?;
+    let (_, _, lots) = match pool {
+        Some(p) => load_pooled(runs, walk, days, base, p)?,
+        None => load_priced(runs, walk, days, base)?,
+    };
+    Ok(lots)
+}
+
 pub fn run(args: &Args) -> Result<()> {
     let (names, days, lots) = load(&args.runs, &args.walk, &args.days)?;
     let mut cells: BTreeMap<u32, Vec<&Lot>> = BTreeMap::new();

@@ -1,0 +1,13 @@
+set	by	chosen_on	pair	usd	fall	minus	trades	none_usd	none_fall	none_minus
+fine	usd_over_fall	all	border50_life10	2180.3	48.8	-1844.3	868.00	2141.2	68.1	-2613.0
+fine	usd	all	border20_life20	2190.7	50.0	-1764.5	840.75	2141.2	68.1	-2613.0
+fine	usd_over_fall	even	border5_life10	906.0	52.9	-685.6	350.25	995.4	68.8	-940.3
+fine	usd	even	border20_life20	930.6	52.9	-725.9	369.25	995.4	68.8	-940.3
+fine	usd_over_fall	odd	border50_life5	1230.5	47.5	-1104.4	488.00	1145.8	70.8	-1672.7
+fine	usd	odd	border20_life5	1224.2	47.5	-1026.1	464.75	1145.8	70.8	-1672.7
+every	usd_over_fall	all	border5_life20	5260.2	80.0	-4722.6	2124.25	5025.9	122.7	-7641.1
+every	usd	all	border50_life10	5294.5	87.1	-5308.3	2334.00	5025.9	122.7	-7641.1
+every	usd_over_fall	even	border50_life10	2634.2	62.1	-2297.6	1092.50	2512.1	110.3	-3237.1
+every	usd	even	border50_life20	2594.8	68.2	-2349.7	1099.50	2512.1	110.3	-3237.1
+every	usd_over_fall	odd	border5_life10	2541.6	96.9	-2643.0	1105.75	2513.8	137.2	-4404.0
+every	usd	odd	border10_life10	2578.5	98.8	-2779.7	1151.75	2513.8	137.2	-4404.0

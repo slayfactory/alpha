@@ -18,8 +18,10 @@ pub mod pipeline;
 pub mod quotes;
 pub mod read;
 mod recheck;
-pub use recheck::newdays::locked;
-pub use recheck::{grant, load, load_based, load_charged, slope, Days, Lot, Obs, Pool};
+pub use recheck::newdays::{locked, repeated};
+pub use recheck::{
+    grant, load, load_based, load_charged, load_on_base, slope, Days, Lot, Obs, Pool,
+};
 pub(crate) mod replay;
 pub mod risktables;
 pub mod stopat;
