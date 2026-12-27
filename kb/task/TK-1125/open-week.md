@@ -76,3 +76,22 @@ tape (the seen lots' total −5.0 $ in `f1`, −9.7 $ in `f2`). `r1` / `r2` size
 
 `tools/p42/tk1125/exam/srv.sh chain A` (engine, crossed list, stop news, gate: the December lots of 1 - 18.12 equal to H-621's, walk,
 tables), then `rewalk.sh a | list | b | v1`, `trades.py`. Work on srv in `/tmp/tk1125-exam`, `/tmp/tk1125-walk` (RAM).
+
+## The same on the final crossed list (quote or seen): the numbers to quote
+
+`srv.sh final A`: list 1 has 12 sends for December (the first list had none), the second pass adds none. Gate: the December lots of
+1 - 18.12 equal to H-621's final-list lots, the walked rows to 18.12 too (11 572, none gone, none extra).
+
+**The week 19 - 25.12 is unchanged in every version** (version 4 a third: −10.25 $, 5.60 %, 1.86, 11 trades). 1 October - 25 December,
+one deposit:
+
+| version | trades | $ | fall % | risk / reward | first list: trades, $, fall %, r/r |
+|---|---|---|---|---|---|
+| 1 base | 455.25 | 909.83 | 14.20 | 1.49 | 461.25, 908.31, 14.20, 1.49 |
+| 2 near limit | 467.00 | 957.78 | 14.40 | 1.51 | 477.00, 923.03, 14.40, 1.48 |
+| 3 + still long | 566.50 | 1 277.99 | 16.24 | 1.56 | 577.50, 1 243.81, 16.24, 1.53 |
+| 4 take none | 482.75 | 1 366.72 | 9.78 | 1.88 | 493.75, 1 327.26, 9.73, 1.82 |
+| 4 take a third | 484.75 | 1 365.86 | 9.67 | 1.87 | 495.75, 1 327.93, 9.50, 1.80 |
+| 4 take half | 484.75 | 1 358.60 | 9.68 | 1.59 | 495.75, 1 321.44, 9.54, 1.54 |
+
+Tables: `open-week/*-final-list.tsv`.

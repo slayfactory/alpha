@@ -54,3 +54,23 @@ news, books, walk, seal). Days opened in the reader by `build`: 1.08 - 30.09 and
 Walls (s): engine 425, crossed list with its books 936, second engine pass 327, stop news 13, books of exits and sends 481, walk 424
 (43 min of stages; the plan's scaled 17 min did not hold: books are the long part). The walk's last-day guard (18.12,
 `t3/tk1125-tape-day`) does not reach these days.
+
+## The second seal: the final crossed list (18:36 UTC). Read this one
+
+**Why.** The first seal's `alpha-look` held `b84abe823`'s list code (built 16:09 UTC, before `804eb8ba5` of 16:32 UTC): the best quote
+alone, no `seen` (a later taker's print on the other side at or past our price), no coin in the list. Confirmed by the source of the
+binary, not by its output.
+
+**Run.** `tools/p42/tk1125/exam/srv.sh final B`, H-621's `post-only/final.sh` rule: list 1 from the first engine pass (reused, with the
+stored books), a pass with it, its new sends judged; they were more than a tenth of list 1, so a third pass with both lists; then stop
+news, books, walk (the fixed walk of `t3/tk1125-tape-day`). Engine: the `tk1125-po-final` binary `9e097ddd`. Reader: rebuilt from the
+same source (`804eb8ba5`, what that unit's binaries were built from; later commits change only visibility for the list) with the two
+date lists, because its own `alpha-look` refuses these days.
+
+**Sends refused (counts):** first seal's list 2; final list 1 24, after the second pass's 3 new sends the list of the third pass 27;
+the third pass's own list shows 2 sends not in it (no further pass, by the rule). **Gate:** 17 270 walked rows, 17 270 with `tape_px`.
+Hashes: `aug-sep-sealed.sha256`, second block; files `/data/tk1125/augsep/sealed-final/` (60 MB), book store
+`/tmp/tk1125-exam2/B/new/store`.
+
+**One slip, to be known by the reader:** checking the first seal's list format, one line of its `crossed.tsv` was printed (a send's
+ms, side and price; the file held no coin). Nothing else of August - September was printed or read.

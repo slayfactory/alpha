@@ -9,9 +9,10 @@
 set -euo pipefail
 export LC_ALL=C
 STAGE=$1; R=${2:-}
-W=/tmp/tk1125-exam; PO=/tmp/tk1125-po; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store
-L=/data/tk1125/augsep/logs; SEAL=/data/tk1125/augsep/sealed
+W=${EXAM_W:-/tmp/tk1125-exam}; FIRST=/tmp/tk1125-exam; PO=/tmp/tk1125-po; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store
+L=/data/tk1125/augsep/logs${EXAM_TAG:-}; SEAL=/data/tk1125/augsep/sealed${EXAM_TAG:-}
 ENGINE=$W/bin/alpha-wickentry; LOOK=$W/bin/alpha-look; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
+WALK=${EXAM_WALK:-$NEW} # `book walk` alone
 OCTN=/data/tk1125/newdays/2026-10-01_2026-12-18-warm; WEEK=/data/tk1125/week1225; CUT=1797638400000
 GRIDS="0 500 250 750"
 mkdir -p $W $L
@@ -68,15 +69,15 @@ engine() { # <run dir name> [crossed file]
 }
 
 # the sends of the new cells that the best quote crosses, from the run's own orders
-list() {
-  local O=$S/crossed
+list() { # [<run dir name> <out dir name>]
+  local O=$S/${2:-crossed} D=$S/${1:-run}
   mkdir -p $O $S/store; s=$(date +%s)
   [ $R = B ] || cp -an $W/oct4/store/. $S/store/
-  look() { $LOOK bounce-grid --stage crossed --dir $N --from $FROM --to $TO --runs $S/run/p0 $S/run/p500 $S/run/p250 $S/run/p750 --cell 2504:2:0 9101:2:-0.05 --tape $TICKS --out $O "$@"; }
+  look() { $LOOK bounce-grid --stage crossed --dir $N --from $FROM --to $TO --runs $D/p0 $D/p500 $D/p250 $D/p750 --cell 2504:2:0 9101:2:-0.05 --tape $TICKS --out $O "$@"; }
   look
   $NEW book warm --list $O/moments.tsv --store $S/store --warm-min 90 --threads 6 > $O/warm.tsv 2> $O/warm.err
   look --books $S/store
-  wall crossed
+  wall ${2:-crossed}
 }
 
 news() { # <run dir name>: the rows 2504 as 1504 and 9101 as 6101, then `book stop-news` with the one-clock copies
@@ -142,7 +143,7 @@ walk() {
   wall warm
   s=$(date +%s)
   $LOOK assembly --range $N $WF $TO $PWD 0 0 0 --gaps --tape $TICKS --out $D/gaps > gaps.log 2>&1
-  $NEW book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --store store --stored-only \
+  $WALK book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --store store --stored-only \
     --stop-at 0,4,8,16,108,116,132 --ticks $TICKS --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
     --grid-mo 0:125,250:187,500:0,750:62 --threads 4 --out walk.tsv > walk.summary 2> walk.err
   wall walk
@@ -180,13 +181,14 @@ seal() {
   s=$(date +%s)
   local kb
   cd $S
-  kb=$(du -skc run new/sn new/in new/walk.tsv new/exits.tsv new/sends.tsv crossed | tail -1 | cut -f1)
+  local extra
+  extra=$(ls -d run2 run3 crossed2 crossed3 2>/dev/null || true)
+  kb=$(du -skc run $extra new/sn new/in new/walk.tsv new/exits.tsv new/sends.tsv crossed | tail -1 | cut -f1)
   [ "$(df --output=avail -k /data | tail -1 | tr -dc 0-9)" -ge $(( kb + 51200 )) ] || { echo "STOP: /data lacks room for $kb KB" >&3; exit 4; }
   mkdir -p $SEAL
-  cp -a run new/sn new/in new/walk.tsv new/exits.tsv new/sends.tsv crossed $SEAL/
-  [ ! -d run2 ] || cp -a run2 $SEAL/
+  cp -a run $extra new/sn new/in new/walk.tsv new/exits.tsv new/sends.tsv crossed $SEAL/
   (cd $SEAL && { echo "# sealed $(date -u +%FT%TZ), TK-1125 August - September 2026, unread"; find . -type f \( -name 'fills*.tsv' -o -name 'rr-lots.tsv' -o -name 'blow-orders.tsv' -o -name 'walk.tsv' -o -name 'macd-shape.tsv' -o -name 'crossed.tsv' \) | sort | xargs sha256sum; } > $W/sealed.sha256)
-  cp $W/sealed.sha256 /data/tk1125/augsep/sealed.sha256
+  cp $W/sealed.sha256 /data/tk1125/augsep/sealed${EXAM_TAG:-}.sha256
   echo "sealed $(grep -vc '^#' $W/sealed.sha256) files, $(du -sh $SEAL | cut -f1); books store $(du -sh $S/new/store | cut -f1) in $S/new/store" >&3
   wall seal
 }
@@ -211,11 +213,59 @@ chain() {
   echo "DONE $R" >&3
 }
 
+# until `tk1125-po-final` needs the engine no more: it is over, or its last range's second pass asked for no third
+po_first() {
+  local log=/data/tk1125/post-only/final4.log
+  while systemctl is-active -q tk1125-po-final; do
+    awk '/NEW-SENDS 4 ms fj: list/{gsub(",",""); if($(NF)*10<=$6) ok=1} /NEW-SENDS 4 ms fj: third pass/{ok=1} END{exit !ok}' $log && break
+    sleep 20
+  done
+}
+
+# the list made again by the final code (quote or seen, by coin): list 1 from the first pass, a pass with it, its own new sends judged;
+# a third pass with both lists only when they are more than a tenth of the first; then as `chain`
+final() {
+  step() { # <name> <command...>
+    local n=$1; shift
+    echo "$R $n start $(date -u +%T)" >&3
+    set +e; ( set -e; "$@" ) > $L/$R-$n.log 2>&1; local rc=$?; set -e
+    echo "$R $n exit $rc, error lines $(grep -ciE 'error|panic' $L/$R-$n.log)" >&3
+    [ $rc = 0 ] || exit $rc
+  }
+  mkdir -p $S/store
+  local old=$FIRST/$R/all/store
+  [ $R = B ] && old=$FIRST/B/new/store
+  cp -an $old/. $S/store/
+  [ -d $S/run ] || cp -a $FIRST/$R/run $S/run
+  step crossed list run crossed
+  cp $S/crossed/crossed.tsv $S/list1.tsv
+  po_first
+  step engine2 engine run2 $S/list1.tsv
+  step crossed2 list run2 crossed2
+  local n new last=run2
+  n=$(rows $S/list1.tsv); new=$(comm -13 <(sort $S/list1.tsv) <(sort $S/crossed2/crossed.tsv) | wc -l)
+  echo "$R sends refused: first seal's list $(rows $FIRST/$R/crossed/crossed.tsv), final list 1 $n, second pass new $new" | tee -a $L/sends.txt >&3
+  if [ $((new * 10)) -gt $n ]; then
+    sort -u $S/list1.tsv $S/crossed2/crossed.tsv > $S/list3.tsv
+    po_first
+    step engine3 engine run3 $S/list3.tsv
+    step crossed3 list run3 crossed3
+    last=run3
+    echo "$R third pass new $(comm -13 <(sort $S/list3.tsv) <(sort $S/crossed3/crossed.tsv) | wc -l)" | tee -a $L/sends.txt >&3
+  fi
+  step news news $last
+  if [ $R = A ]; then step gate gate; fi
+  step walk walk
+  if [ $R = A ]; then step table table; else step seal seal; fi
+  echo "DONE $R" >&3
+}
+
 exec 3>&1
 case $STAGE in
+  final) final ;;
   build) build ;;
   chain) chain ;;
   seal) seal ;;
   table) table ;;
-  *) echo "stage: build | chain <A|B> | table A | seal B"; exit 2 ;;
+  *) echo "stage: build | chain <A|B> | final <A|B> | table A | seal B"; exit 2 ;;
 esac
