@@ -6,6 +6,152 @@ Added before any number: «кстати для того чтобы это про
 
 **So live is the ruler here, not the thing on trial.** The report opens with the best working variant for long, for short and for both, then why it pays, then one caveat. A row that pays by blows live never fills is a find even when its own $ are smaller: it can stand beside live.
 
+## Result (27.12; every row on seen days, the second step picked after the first $: a candidate, nothing is chosen for live)
+
+Fine step, mean of four grids, one 500 $ deposit a grid. **FJ** = 1 February - 31 July, **OD** = 1 October - 18 December 2026. A difference is to live on the same side, with its 95 % band by coin-days.
+
+**Best variant at the same risk (5 $ a blow): one limit 0.05 % short of the extreme, bounce 2 %. The same setting for long and for short, so the mix row is the "both" row.**
+
+| side | range | $ | % of 500 | largest fall | won % | R a trade | less live [95 %] | live: $ / fall / won / R |
+|---|---|---|---|---|---|---|---|---|
+| both | FJ | 3 095 | 619 | 68 | 57 | 0.50 | +954 [718; 1 214] | 2 141 / 68 / 54 / 0.38 |
+| both | OD | 1 033 | 207 | 52 | 57 | 0.49 | +79 [-4; 165] | 954 / 52 / 56 / 0.47 |
+| long | FJ | 1 285 | 257 | 68 | 56 | 0.46 | +352 [193; 520] | 933 / 80 / 53 / 0.36 |
+| long | OD | 576 | 115 | 29 | 59 | 0.70 | +4 [-28; 33] | 572 / 33 / 59 / 0.71 |
+| short | FJ | 1 785 | 357 | 59 | 58 | 0.52 | +593 [413; 792] | 1 192 / 57 / 54 / 0.39 |
+| short | OD | 511 | 102 | 55 | 56 | 0.39 | +82 [6; 160] | 429 / 68 / 54 / 0.34 |
+
+Every contract, both sides: FJ 6 766 $ against 5 026 (+1 741 [1 393; 2 110], fall 103 against 123); OD 1 442 against 1 263 (+179 [-16; 381], fall 123 against 143).
+
+**With more risk: live stays and a second limit of its own 5 $ stands 0.15 % short of the extreme, one deposit.** 0.05 - 0.3 % are a plateau (FJ 3 782 - 3 823 $, OD 1 272 - 1 397 $). The control is the same added size at the extreme itself.
+
+| side | range | $ | % of 500 | fall | won % | R | more than the same size at the extreme [95 %] | the control: $ / fall |
+|---|---|---|---|---|---|---|---|---|
+| both | FJ | 3 823 | 765 | 71 | 58 | 0.59 | +1 140 [856; 1 430] | 2 684 / 77 |
+| both | OD | 1 384 | 277 | 70 | 58 | 0.63 | +230 [95; 376] | 1 154 / 71 |
+| long | FJ | 1 658 | 332 | 81 | 57 | 0.57 | +458 [289; 648] | 1 200 / 87 |
+| long | OD | 775 | 155 | 42 | 60 | 0.91 | +31 [-31; 94] | 744 / 39 |
+| short | FJ | 2 144 | 429 | 66 | 59 | 0.60 | +674 [463; 890] | 1 470 / 78 |
+| short | OD | 666 | 133 | 73 | 58 | 0.48 | +197 [73; 331] | 469 / 95 |
+
+**Why it pays.** The price often comes back exactly to the extreme, or a few hundredths short, and turns; live's order needs a print a step beyond it and is left behind.
+
+| 0.05 % short, a grid | blows live never fills: n / $ | shared blows: n / $ (live's $ on them) | live's blows lost: n / $ |
+|---|---|---|---|
+| FJ | 136 / +1 133 | 1 108 / 1 963 (2 132) | 12 / 10 |
+| OD | 20 / +117 | 402 / 916 (946) | 4 / 9 |
+
+A new blow pays 8 $ on FJ against live's 2 $ a position; the worse price costs 169 $ on the shared ones.
+
+**One caveat.** The gain leans on the fill rule and on a 4 ms flight. Of the 136 new blows on FJ up to 86 are exact touches (the price reached the extreme and stopped): the model never fills a live order there, an exchange queue sometimes would. And 856 of their 1 134 $ come from fills within 50 ms of the blow (`tables.md`, near misses); no slower flight was run here.
+
+**The bar, as information:** at the same risk short passes on both ranges (band above live); both sides together miss it on OD by 4 $; long does not (OD is level with live).
+
+### The bounce itself, one limit at the extreme ($ / fall)
+
+| bounce % | 1 | 1.2 | 1.4 | 1.6 | 1.8 | 2 (live) | 2.2 | 2.5 | 3 |
+|---|---|---|---|---|---|---|---|---|---|
+| FJ | 2 341 / 122 | 2 324 / 94 | 2 240 / 95 | 2 247 / 82 | 2 189 / 91 | 2 141 / 68 | 2 123 / 81 | 2 016 / 77 | 1 786 / 57 |
+| OD | 963 / 85 | 939 / 95 | 979 / 59 | 1 030 / 65 | 980 / 63 | 954 / 52 | 952 / 40 | 760 / 42 | 755 / 45 |
+
+Flat in $ from 1 to 2.2 %, lower from 2.5 %. Under 2 % the extra blows bring no sure $ and cost a larger fall and larger minuses (1 %: -3 861 against -2 613 on FJ): 2 % stays the point for an order at the extreme. With the limit short of the extreme an earlier send adds some $ on FJ (1 % / 0.15 short: 3 294, fall 103) and not on OD (991, fall 79).
+
+### The distance, bounce 2 % ($ of one limit, both sides)
+
+| offset % (under 0 = short) | -1.5 | -1 | -0.7 | -0.5 | -0.3 | -0.2 | -0.15 | -0.1 | -0.05 | 0 | +0.15 | +0.3 | +0.5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FJ | -780 | 838 | 1 764 | 2 400 | 2 661 | 2 811 | 2 907 | 3 024 | 3 095 | 2 141 | 2 066 | 1 876 | 1 624 |
+| OD | -124 | 282 | 611 | 641 | 894 | 1 002 | 1 008 | 1 013 | 1 033 | 954 | 976 | 841 | 728 |
+
+From -0.05 outwards short of the extreme each further step loses; beyond the extreme it falls at every step on FJ and from 0.3 % on OD (0.15 beyond: 976 against 954). The jump is between 0 and -0.05: the exact touches.
+
+### His grids against live, both sides ($ / fall; all parts together = 5 $)
+
+| grid, bounce 2 % | FJ | FJ less live | OD | OD less live |
+|---|---|---|---|---|
+| G1: 0.3 / 0.5 / 0.7 short | 2 281 / 75 | +140 [-319; 565] | 743 / 59 | -211 [-462; 28] |
+| G2: extreme + his three | 2 244 / 69 | +103 [-246; 423] | 807 / 50 | -147 [-331; 30] |
+| G3: 0.3 short / extreme / 0.3 beyond | 2 222 / 79 | +80 [-106; 263] | 939 / 49 | -15 [-138; 109] |
+| G5: half extreme, half 0.3 short | 2 403 / 74 | +262 [57; 467] | 961 / 54 | +7 [-105; 117] |
+| G6: half extreme, half 0.15 short | 2 522 / 75 | +381 [225; 535] | 1 016 / 53 | +61 [-33; 163] |
+| the whole lot 0.15 short | 2 907 / 84 | +766 [458; 1 071] | 1 008 / 53 | +53 [-110; 218] |
+
+His grid does what he asked (it takes the blows that leave without us: G1 FJ 437 new blows a grid, 2 108 $) but pays for it on the shared blows by the far price; the near limit keeps most of the price and most of the new money. Long apart: G1 1 159 / 409 and G2 1 102 / 451 against long live 933 / 572 (FJ / OD). Short: G1 1 100 / 349 and G2 1 123 / 372 against 1 192 / 429. Grids at bounce 1, 1.5 and 3 %: `tables.md`. Each part keeps its own stop and exit.
+
+### Live's unfilled orders that the price turned just before (a grid)
+
+| the price stayed within | 0 (touched) | 0.05 % | 0.15 % | 0.3 % | 0.5 % | 0.7 % | 1 % | 1.5 % |
+|---|---|---|---|---|---|---|---|---|
+| FJ, orders of 1 289 unfilled | 86 | 155 | 198 | 273 | 357 | 459 | 591 | 861 |
+| FJ, $ of the limit that far short on them | - | 1 134 | 1 404 | 1 737 | 2 167 | 2 373 | 2 531 | 2 229 |
+| of it filled in 50 ms | - | 856 | 987 | 1 112 | 1 317 | 1 404 | 1 463 | 1 127 |
+| OD, orders of 467 unfilled | 19 | 35 | 54 | 75 | 105 | 146 | 209 | 297 |
+| OD, $ | - | 125 | 288 | 367 | 567 | 775 | 968 | 1 023 |
+| of it filled in 50 ms | - | 80 | 140 | 139 | 205 | 253 | 338 | 430 |
+
+The near ones are mostly fast (within 50 ms of the blow), the farther ones slower. By month and side: `tables.md`.
+
+### Long alone: why its curve is flat from November
+
+| OD, long, a grid | October | November | 1 - 18 December |
+|---|---|---|---|
+| sticks / orders sent | 249 / 230 | 88 / 79 | 69 / 63 |
+| orders a day | 7.4 | 2.6 | 3.5 |
+| filled / unfilled | 100 / 130 | 28 / 51 | 33 / 30 |
+| unfilled within 0.15 % / 0.7 % | 13 / 39 | 2 / 15 | 2 / 4 |
+| live $ | 423 | 44 | 105 |
+| 0.05 short, $ | 423 | 46 | 107 |
+| live + second 0.15 short, $ | 602 | 53 | 119 |
+
+Flat mostly because hardly an order is sent, not because we miss by a little: the near limit adds 2 $ in November and 2 $ in December, the second order 9 $ and 14 $. No limit of this page repairs November.
+
+### «Микроприбыли»: a take on the inner parts (half of the part at the target, the rest by the live exit; from stored lots, no new walk)
+
+| the whole lot 0.15 short, $ / fall | live exit | take 0.5 % | 1 % | 1.5 % | 2.5 % |
+|---|---|---|---|---|---|
+| both, FJ | 2 907 / 84 | 1 832 / 70 | 2 284 / 60 | 2 651 / 58 | 2 929 / 77 |
+| long, FJ | 1 225 / 85 | 776 / 56 | 977 / 43 | 1 130 / 39 | 1 249 / 46 |
+| long, OD | 586 / 35 | 335 / 25 | 381 / 27 | 432 / 26 | 503 / 30 |
+
+A take of 0.5 - 1.5 % lowers the fall and gives up $. The one that works is the far one, for long on FJ: 2.5 % keeps the $ (1 249 against 1 225) and nearly halves the fall (46 against 85); on OD long loses 83 $ and the fall goes from 35 to 30, so it is one range's finding.
+
+### Attack
+
+| 0.05 short against live, both sides | FJ | FJ live | OD | OD live |
+|---|---|---|---|---|
+| without the three best coins | 2 490 | 1 620 | 630 | 565 |
+| without 23.10 19:55 - 24.10 01:30 and 5.06 BABYUSDT | 3 095 | 2 141 | 1 080 | 1 002 |
+| $ of fills in the first 1 ms after arrival | 539 | 336 | 534 | 484 |
+
+- Months: above live in all six months of FJ and all three of OD.
+- Neighbours: 0.05, 0.1, 0.15 and 0.2 short are all above live on both ranges and both sides (long on OD by 4 - 14 $: level).
+- Long on OD is level with live at the same risk: there the finding is February - July's only.
+- Rows read: about 150 named rows on each range for both, long and short, and the every-contract set. All days are seen. Nothing here was held out.
+- «blows live never fills» as a row of its own (live + only the new blows of an inner order) cannot be traded: the inner order fills first, before anybody knows whether live will. It is in `tables.md` as a split of the sum. Added by the inner order 0.15 short, 5 $, both sides: FJ +1 422 [1 161; 1 705], OD +261 [137; 393]; 2.5 $: +715, +143. 0.7 short: +2 387, +742.
+
+### Prediction against outcome
+
+Right: beyond the extreme earns less; long is flat by the count of orders; from 0.5 short outwards one limit is under live on OD. Wrong: 0.15 short was to be level with live (FJ +766); the flat part of the bounce curve was to start at 1.4 % (it starts at 1 %); G1 was to be under live on both (FJ +140, within noise); G2 was to make 0.9 - 1.0 of live (FJ 1.05, OD 0.85); long G2 was not to be above long live (FJ +169).
+
+### Deviations
+
+- Engine `alpha-wickentry.86e118ae`, not the frozen `1ac79503` (it refuses `bo` under zero); cell 1504 equal to the stored fills on every grid.
+- October - December short of the extreme is a second look (PS-1515 read 0.1 - 1 % there).
+- February - July, first step: with 29 cells the book warm-up is longer and 11 walked exits of 12 445 differ from the look's by 2.4 $ of the raw sum (live row 2 141.220 against 2 141.191); the second step's walk is equal to the cent.
+- Item 3's common stop for a grid was not run: the stop lives in the engine's cell, so it needs a new pass. Each part has its own stop.
+- After the first $ were read: the second step's 8 cells, grids G6 / G7, the control row (a second lot at the extreme), the exact-touch count.
+
+### Next
+
+1. The same 0.05 / 0.15 short against live with a flight of 8 and 16 ms (one engine pass): the gain is in fast fills.
+2. In the robot's own logs or a queue model: how often a limit at the extreme fills on a touch.
+3. The candidate on days not yet seen.
+4. A common stop for G2 / G5.
+
+### Files
+
+`bounce-grid/tables.md` (every row: fall, minuses, trades, win / loss, R, Sharpe, worst, new / shared / lost, months in the TSVs; surfaces; beside; takes; near misses) · `bounce-grid/{fj,oct,fj2,oct2}/*.tsv` · server side `tools/p42/tk1125/bounce-grid/{srv.sh,read.sh,second.txt,tables.py}` · reader `looks/src/bgrid/`.
+
 ## Plan, written before any $ of these rows
 
 **Thesis.** See: live waits exactly at the extreme, and a return that turns just before it leaves us with nothing. Do: send at a smaller or larger bounce, and stand a little short of the extreme (or a little beyond it) with a small grid. Why: the blows that turn early are the good ones (`deeper-limit.md`: the 188 blows a grid that turn before 1 % beyond earn 1 515 $, 7 of 100 stopped). **If false:** the new blows bring less than what the shared blows lose by the worse price and the farther stop.
