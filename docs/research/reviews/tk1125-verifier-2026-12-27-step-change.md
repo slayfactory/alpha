@@ -51,3 +51,17 @@ Its own files only: `looks/src/stepchange/`, four lines of `looks/src/main.rs`, 
 One thing to know: the bars of 31 January and 30 September are opened for the day-before range of the first day's lots; no lot and no result of a closed day is read.
 
 RETURN t3/tk1125-step-change c153d4fd9af0b61f7413bd841f933677abd46dc1
+
+## Second look, the delta @ 036c12104fcdf76a467c8c191071d27cbbcb4a5c
+
+**Verdict: LAND.** Only what changed since c153d4fd9 was read.
+
+Scope vs owner words: «в общем держим правило шага цены не двигаем верно?» is now in the owner line and answered in the next one: yes, the 0.01 % rule stays, K is a measurement beside it.
+Speed first: git and the page only, nothing run on srv.
+
+- **Merge:** master d8be84288 is inside the head, so it lands without a conflict. `looks/src/main.rs` differs from master by this branch's four lines alone; `Cmd::December` and `Cmd::StepChange` both stand. Against master no file is deleted and no line removed.
+- **The reader and its tables** are byte for byte those of c153d4fd9, so the numbers checked above hold. GC and Quality green on this head.
+- **The texts:** 324 and 217 $ on the page and in the card, with «live made larger to K's fall»; the carried-over K on IRYSUSDT (1 062 / 47, +108, 60 $ under the step in force) in all three places of the page and in the card; the base of +75 named; one band for +59; lots before the deposit against 25 and 19 on it.
+- `kb.py check`: 0 errors. The list is not changed, K into the spec is not decided: both said.
+
+LAND t3/tk1125-step-change 036c12104fcdf76a467c8c191071d27cbbcb4a5c
