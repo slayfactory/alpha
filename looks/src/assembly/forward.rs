@@ -7,7 +7,7 @@ use std::fmt::Write as _;
 use anyhow::{ensure, Context, Result};
 
 use super::read::{Cell, Range, PLACES, STOPS};
-use super::rows::{dealt, Part, Prep};
+use super::rows::{self, dealt, Part, Prep};
 use super::Args;
 use crate::bgrid::rows::band;
 use crate::fastturn::load::Cases;
@@ -727,8 +727,14 @@ fn sets_rows(ranges: [&Range; 2], sets: &[(String, Set)]) -> Result<String> {
     Ok(out)
 }
 
-/// The sets of the assembly page as a gate: $ and fall as is, 4 ms, February - July then October - December.
+/// The sets of the assembly page as a gate: $ and fall as is, 4 ms, February - July then October - December. The page's numbers
+/// are of the old post-only rule's lots: lots whose live differs from that are only printed.
 fn gate(g: &Range, f: &Range) -> Result<()> {
+    const PAGE_LIVE: [f64; 2] = [2141.191, 954.2];
+    let pinned = [g, f]
+        .iter()
+        .zip(PAGE_LIVE)
+        .all(|(r, usd)| (r.gate[0] - usd).abs() < 0.1);
     const WANT: [[(f64, f64); 2]; 3] = [
         [(4404.0, 46.0), (1383.0, 27.0)],
         [(4647.0, 47.0), (1454.0, 32.0)],
@@ -743,7 +749,7 @@ fn gate(g: &Range, f: &Range) -> Result<()> {
                 r.name, s.usd, s.fall
             );
             ensure!(
-                (s.usd - usd).abs() < 1.5 && (s.fall - fall).abs() < 1.0,
+                !pinned || (s.usd - usd).abs() < 1.5 && (s.fall - fall).abs() < 1.0,
                 "{}: {name} is not the assembly's row",
                 r.name
             );
@@ -846,6 +852,10 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
             .with_context(|| format!("no range from {p}"))
     };
     let (g, f) = (by("2026-02")?, by("2026-10")?);
+    // live's $ / lots / fall of `--range`, on either rule's lots
+    for r in [g, f] {
+        rows::gate(r)?;
+    }
     gate(g, f)?;
     let all = variants();
     println!("variants\t{}", all.len());

@@ -394,7 +394,7 @@ fn path_gate(r: &Range, at: usize) -> Result<()> {
     Ok(())
 }
 
-fn gate(r: &Range) -> Result<()> {
+pub(super) fn gate(r: &Range) -> Result<()> {
     let cell = cell_of(r, 4, &LIVE)?;
     let prep = prepare(cell, &LIVE, true);
     let s: Stats = stats(&cell.study.cases, &dealt(&prep, 1.0));
