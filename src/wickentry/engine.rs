@@ -854,7 +854,9 @@ fn walk_lot(
         };
     }
     // the stop's order and a target already through at the arrival are taker orders: they pay the delay `ml` and the slippage `mt` the signal exits pay (the defaults, `ml` -1 / `mt` 0, are the stored zero cost)
-    let tf = TakerFill::new(prm.macd.lat_ms, prm.macd.slip, sc.tick).delayed(prm.macd.stop_lat_ms);
+    let tf = TakerFill::new(prm.macd.lat_ms, prm.macd.slip, sc.tick)
+        .delayed(prm.macd.stop_lat_ms)
+        .standing(prm.macd.stop_standing);
     // the fill rules (`fillcap`): a taker exit fills at a print of its own aggressor side; `start` = the walk of the rest of a part-filled maker exit (never memoised)
     let bm = sc.fill.map(|f| f.bm);
     // `sr=a` with no window after the fill (`sg=0`): the print that filled the last lot may already be beyond the average's level, and the walks read only from the exit order's arrival
@@ -1028,7 +1030,7 @@ type FxMap<K, V> = HashMap<K, V, BuildHasherDefault<FxHasher>>;
 
 /// What `walk_centre_stop` reads: the entry print, the side, the entry price, the level, the target and the stop price (the floats as bit patterns; 0 = no stop). The other inputs (the tape, the live centre per second, the window start, the latency, the tick) are
 /// the scan's own, the same for every call on one scan.
-type WalkKey = (usize, u64, u64, u64, u64, u64, i64, i64, u64, bool);
+type WalkKey = (usize, u64, u64, u64, u64, u64, i64, i64, u64, bool, bool);
 
 /// The identity of the scan arrays a memo was filled on: the addresses and lengths of the tape and the centre grid, the window start, the latency and the tick.
 type ScanId = (usize, usize, usize, usize, usize, usize, i64, i64, u64);
@@ -1121,6 +1123,7 @@ impl WalkMemo {
             tf.delay_ms,
             tf.slip.to_bits(),
             sc.fill.is_some(),
+            tf.standing,
         );
         if let Some(&x) = self.map.get(&key) {
             self.hits += 1;

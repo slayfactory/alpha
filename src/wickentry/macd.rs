@@ -59,7 +59,8 @@ use super::filter::tick_round;
 use super::macd_events::{EvCfg, EvState, EventMemo};
 use super::riskexit::{RrCfg, RrForm, HOW_RR_TGT, HOW_RR_WEAK, TOUCHES};
 use super::walk::{
-    exit_side_ok, stop_hit, taker_fill_at_bm, Exit, StopCfg, TakerFill, HOW_STOP, MK, TK,
+    exit_side_ok, standing_stop, stop_hit, taker_fill_at_bm, Exit, StopCfg, TakerFill, HOW_STOP,
+    MK, TK,
 };
 use crate::wickwalk::num::f64_from_i64;
 
@@ -158,6 +159,8 @@ pub struct MacdCfg {
     pub sig_delay_ms: i64,
     /// `sl`: the stop's order waits this many ms on top of `lat_ms` (0 with `ml` -1); the trigger does not move, and a signal that fills first still wins; 0 = every stored book
     pub stop_lat_ms: i64,
+    /// `sb`: the stop armed with the price already beyond it fires at once (`walk::standing_stop`); false = at the next print beyond it (every stored book)
+    pub stop_standing: bool,
     pub slip: u32,
     /// `pa`: a lot that enters when the last closed bar is already in its favourable colour is armed at once (rule P then fires on the first later bar lower than the bar before it, instead of waiting for the next cross)
     pub armed_at_entry: bool,
@@ -206,6 +209,7 @@ impl MacdCfg {
         lat_ms: -1,
         sig_delay_ms: 0,
         stop_lat_ms: 0,
+        stop_standing: false,
         slip: 0,
         intrabar: false,
         second: None,
@@ -1591,16 +1595,25 @@ pub fn macd_exit_from(
     // `Only`: the stop is the one rival of the signal (the take is replaced); the first print at or through it from the arrival of the exit order, once armed, sends the stop order; it fills at the first print `ml` after that print, `mt` ticks
     // worse (`TakerFill`, the same two costs the signal exits pay; `ml` -1 = no delay for the stop, the stored outputs); a signal exit that fills before the stop's fill print wins. `OrTake`: the base walk already holds the stop inside `x0`
     // the stop's order: `sl` ms later than `ml` alone
-    let tf = TakerFill::new(cfg.lat_ms, cfg.slip, tick).delayed(cfg.stop_lat_ms);
+    let tf = TakerFill::new(cfg.lat_ms, cfg.slip, tick)
+        .delayed(cfg.stop_lat_ms)
+        .standing(cfg.stop_standing);
     // (the trigger print, the fill print, the fill price); a trigger whose order finds no print before the tape's end is no stop (the end of the tape closes the lot)
     let stop_k: Option<(usize, usize, f64)> = if take.is_none() && stop > 0.0 {
-        early
-            .or_else(|| {
-                (j0..=last).find(|&k| {
-                    matches!((t.get(k), p.get(k)), (Some(&tk), Some(&pk)) if tk >= arm_t && stop_hit(sd, stop, pk))
+        let standing = if early.is_none() {
+            standing_stop(t, p, ie, sd, stop, (te + lat).max(arm_t), &tf, bm)
+        } else {
+            None
+        };
+        standing.or_else(|| {
+            early
+                .or_else(|| {
+                    (j0..=last).find(|&k| {
+                        matches!((t.get(k), p.get(k)), (Some(&tk), Some(&pk)) if tk >= arm_t && stop_hit(sd, stop, pk))
+                    })
                 })
-            })
-            .and_then(|k| taker_fill_at_bm(t, p, k, sd, &tf, bm).map(|(m, px)| (k, m, px)))
+                .and_then(|k| taker_fill_at_bm(t, p, k, sd, &tf, bm).map(|(m, px)| (k, m, px)))
+        })
     } else {
         None
     };

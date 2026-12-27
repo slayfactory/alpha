@@ -93,6 +93,7 @@ pub fn moved_exit(
     let tf = TakerFill {
         delay_ms: lat,
         slip: 0.0,
+        standing: false,
     };
     let last = t.len() - 1;
     let own = taker_fill_at_bm(t, p, k, s.sd, &tf, Some(bm)).map_or(last, |f| f.0);
