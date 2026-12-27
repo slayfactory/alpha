@@ -1034,7 +1034,7 @@ pub fn refused_by_hand(a: &Args, cells: &[Cell]) -> Result<()> {
     for o in orders(a, &[id])? {
         // a refused send is a dropped one: under `bx=2` nothing else drops
         let kept = o.t_order;
-        for s in sends(&o) {
+        for s in sends(&o)? {
             if s.arrive != kept {
                 all.push((o.coin.clone(), o.sd, o.grid, s));
             }
