@@ -5,8 +5,9 @@
 //! fills by the engine's own fill cap (the ledger over the $ that traded against it in its second, `fillcap`). Its exit is priced by
 //! the walk's own functions on the book of that moment at its own size, never under the engine's size (`book walk --quotes`).
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
+use std::io::Write as _;
 use std::path::Path;
 
 use alpha::wickentry::book::walk::{
@@ -17,6 +18,8 @@ use alpha::wickentry::fillcap::{e8, matching_usd, CapBook, FillView, LIFE_MS};
 use alpha::wickentry::tape::CoinTape;
 use alpha::wickwalk::num::f64_from_i64;
 use anyhow::{anyhow, ensure, Context, Result};
+use flate2::write::GzEncoder;
+use flate2::Compression;
 
 use super::read::{Cell, Range, Read};
 use super::rows::{self, Row};
@@ -240,6 +243,18 @@ fn idents(work: &Path, cell: u32) -> Result<(HashMap<Key, Ident>, Refused)> {
 type Market = (&'static str, Option<f64>);
 const MARKET: [Market; 3] = [("-100", None), ("-25", Some(0.25)), ("", Some(0.10))];
 const NEAR_MS: i64 = 100;
+
+/// Where the deposit follows: the size grows with it up to this many $, every order after that is sized from them and the rest of the
+/// profit is kept beside (В-390: 1 000 $, the page's default, no letter); `None` = no limit. Uncapped first, as with the market.
+type Stage = (&'static str, Option<f64>);
+const STAGES: [Stage; 5] = [
+    ("-kn", None),
+    ("-k2000", Some(2000.0)),
+    ("-k5000", Some(5000.0)),
+    ("-k10000", Some(10000.0)),
+    ("", Some(1000.0)),
+];
+const FIXED: [Stage; 1] = [("", None)];
 
 /// The $ that traded against every lot's order: in its second, and strictly beyond its price within `NEAR_MS`.
 fn matching(lots: &[Lot], root: &Path, last: i64, threads: usize) -> Result<Vec<(f64, f64)>> {
@@ -546,6 +561,8 @@ struct Counting {
     /// every piece of every taken lot
     pieces: Vec<Piece>,
     dead: bool,
+    /// the entry of the first lot sized from the stage
+    reached: Option<i64>,
 }
 
 /// One counting: the period, the leverage, whether the deposit follows, the share of the take.
@@ -555,6 +572,7 @@ struct How {
     follows: bool,
     half: f64,
     market: Option<f64>,
+    stage: Option<f64>,
 }
 
 /// The two ranges as periods of their own, for the check against the rows' table.
@@ -587,11 +605,13 @@ fn deal(items: &[Item], row: &Row, how: &How, grid: u32) -> Counting {
         follows,
         half,
         market,
+        stage,
     } = how;
     let mut out = Counting {
         taken: Vec::new(),
         pieces: Vec::new(),
         dead: false,
+        reached: None,
     };
     // the engine's fill-cap ledger, a coin
     let mut ledger: HashMap<&str, CapBook> = HashMap::new();
@@ -607,7 +627,14 @@ fn deal(items: &[Item], row: &Row, how: &How, grid: u32) -> Counting {
             !closed
         });
         out.dead |= dep <= 0.0;
-        let d = if follows { dep.max(0.0) } else { DEPOSIT };
+        let d = if follows {
+            stage.map_or(dep, |k| dep.min(k)).max(0.0)
+        } else {
+            DEPOSIT
+        };
+        if follows && out.reached.is_none() && stage.is_some_and(|k| dep >= k) {
+            out.reached = Some(l.t_in);
+        }
         let want = (lev * d * 0.01 / (l.stop_share() + MAKER + TAKER)).min(lev * d);
         let cap = ledger.entry(l.coin.as_str()).or_default();
         cap.prune(l.t_in);
@@ -829,6 +856,7 @@ fn worst(c: &Counting) -> f64 {
 /// Each range and December alone at 1x with a fixed deposit, the mean of four grids and the grid the site shows (0).
 fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
     for &(letter, half, _) in shares {
+        staged(name, letter, all, row, half);
         for (period, range) in RANGES.into_iter().chain(DECEMBER) {
             let how = How {
                 period,
@@ -836,6 +864,7 @@ fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
                 follows: false,
                 half,
                 market: None,
+                stage: None,
             };
             let grids: Vec<Counting> = GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
             println!(
@@ -872,6 +901,40 @@ fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
     }
 }
 
+/// The page's default counting (all months, the deposit followed up to 1 000 $, 10 % of the market, 1x), for a check by hand.
+fn staged(name: &str, letter: &str, all: &[Item], row: &Row, half: f64) {
+    let how = How {
+        period: 0,
+        lev: 1.0,
+        follows: true,
+        half,
+        market: Some(0.10),
+        stage: Some(1000.0),
+    };
+    let grids: Vec<Counting> = GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
+    let Some(c) = grids.first() else { return };
+    let mut months: BTreeMap<u32, f64> = BTreeMap::new();
+    for t in &c.taken {
+        if let Some(x) = all.get(t.at) {
+            *months.entry(month(x.l.t_in) % 100).or_default() += t.pnl;
+        }
+    }
+    println!(
+        "stage1000 {name}{letter}: grid 0 {:.0} $ (mean of four {:.0}), fall {:.0} $ = {:.1} % of the stage, risk/reward {:.2}, reached at {} ms, months {}",
+        earned(c),
+        mean4(&grids, earned),
+        fallen(c),
+        fallen(c) / 10.0,
+        reward(c),
+        c.reached.unwrap_or(0),
+        months
+            .iter()
+            .map(|(m, v)| format!("{m}:{v:.0}"))
+            .collect::<Vec<_>>()
+            .join(" "),
+    );
+}
+
 /// Ten trades to be checked by eye against the tape (`hand.tsv`): at 1x, all months, fixed, the first take setting - the four
 /// largest wins, the four largest losses and the first two of March not among them. For each: the limit, the arrival, the fill, the
 /// first print strictly beyond the limit since the arrival, the prints of the fill's millisecond, the exit.
@@ -882,6 +945,7 @@ fn hand(out: &Path, a: &Args, all: &[Item], row: &Row, shares: &[Share]) -> Resu
         follows: false,
         half: shares.first().map_or(0.5, |s| s.1),
         market: None,
+        stage: None,
     };
     let mut v = deal(all, row, &how, 0).taken;
     v.sort_by(|a, b| b.pnl.total_cmp(&a.pnl));
@@ -949,12 +1013,19 @@ fn day_of_ms(t: i64) -> i64 {
     t.div_euclid(86_400_000)
 }
 
+/// A set on disk, gzipped: the page reads it as it reads the tick files.
+fn packed(file: &Path, text: &str) -> Result<()> {
+    let mut to = GzEncoder::new(Vec::new(), Compression::default());
+    to.write_all(text.as_bytes())?;
+    std::fs::write(file, to.finish()?).with_context(|| file.display().to_string())
+}
+
 /// Every counting of one book, its summary and the union of its lots.
 fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) -> Result<()> {
     let dir = out.join("sets");
     std::fs::create_dir_all(&dir).with_context(|| dir.display().to_string())?;
     let mut summary = String::from(
-        "period\tkind\tlev\ttake\tmarket\tusd\tfall\ttrades\twins\tmax_order\tbeyond\tdead\tusd_mean4\tfall_mean4\ttrades_mean4\trr\trr_mean4\n",
+        "period\tkind\tlev\ttake\tmarket\tstage\tusd\tfall\ttrades\twins\tmax_order\tbeyond\tdead\tusd_mean4\tfall_mean4\ttrades_mean4\trr\trr_mean4\n",
     );
     let mut used: BTreeSet<usize> = BTreeSet::new();
     let mut first: Vec<Taken> = Vec::new();
@@ -962,8 +1033,10 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
     for &(letter, half, shown_on_page) in shares.iter().filter(|s| s.2) {
         for period in PERIODS {
             for (kind, follows) in [("f", false), ("r", true)] {
-                for (tenths, &(edge, market)) in
-                    (10..10 + STEPS).flat_map(|tenths| MARKET.iter().map(move |e| (tenths, e)))
+                let stages: &[Stage] = if follows { &STAGES } else { &FIXED };
+                for ((tenths, &(edge, market)), &(tier, stage)) in (10..10 + STEPS)
+                    .flat_map(|tenths| MARKET.iter().map(move |e| (tenths, e)))
+                    .flat_map(|x| stages.iter().map(move |k| (x, k)))
                 {
                     let how = How {
                         period,
@@ -971,6 +1044,7 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
                         follows,
                         half,
                         market,
+                        stage,
                     };
                     let grids: Vec<Counting> =
                         GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
@@ -985,7 +1059,7 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
                     let beyond = shown.taken.iter().filter(|t| t.beyond).count();
                     let _ = writeln!(
                         summary,
-                        "{period}\t{kind}\t{:.1}\t{letter}\t{edge}\t{:.4}\t{:.4}\t{}\t{}\t{most:.2}\t{beyond}\t{}\t{:.4}\t{:.4}\t{:.2}\t{:.4}\t{:.4}",
+                        "{period}\t{kind}\t{:.1}\t{letter}\t{edge}\t{tier}\t{:.4}\t{:.4}\t{}\t{}\t{most:.2}\t{beyond}\t{}\t{:.4}\t{:.4}\t{:.2}\t{:.4}\t{:.4}",
                         how.lev,
                         earned(shown),
                         fallen(shown),
@@ -1013,9 +1087,11 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
                         }
                     }
                     json.push_str("]}");
-                    let file = dir.join(format!("{period}-{kind}{tenths}{letter}{edge}.json"));
+                    let file = dir.join(format!(
+                        "{period}-{kind}{tenths}{letter}{edge}{tier}.json.gz"
+                    ));
                     if shown_on_page {
-                        std::fs::write(&file, json).with_context(|| file.display().to_string())?;
+                        packed(&file, &json)?;
                         written += 1;
                     }
                 }

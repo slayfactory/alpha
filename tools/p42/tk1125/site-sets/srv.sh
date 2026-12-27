@@ -53,7 +53,8 @@ export)
     /data/tk592/venv/bin/python wick_trades_export.py --page $PAGE --layers $L --retune-root $R --stage $R/stage --procs 6 > $R/export.log 2>&1 || { tail -15 $R/export.log; exit 1; }
   grep -E "^$L:|^book:|^WALL|FAIL" $R/export.log | cut -c1-300
   /data/tk592/venv/bin/python macd_site/volumes.py $PAGE/data/runs/$BOOK/trades/index.json $PAGE/data/runs/$BOOK/volumes.json 6
-  mkdir -p $PAGE/data/runs/$BOOK/sets; cp $O/$B/sets/*.json $PAGE/data/runs/$BOOK/sets/
+  # the sets are moved, not copied (the disk); the old plain ones of this book go: the page that reads .json.gz goes up right after
+  mkdir -p $PAGE/data/runs/$BOOK/sets; mv $O/$B/sets/*.json.gz $PAGE/data/runs/$BOOK/sets/; rm -f $PAGE/data/runs/$BOOK/sets/*.json
   rm -rf $R/stage
   hash > $O/after.md5
   cmp $O/before.md5 $O/after.md5 && echo "byte-equal: $(wc -l < $O/after.md5) files of the other books and index.html"
