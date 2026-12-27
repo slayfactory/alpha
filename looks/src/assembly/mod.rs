@@ -34,6 +34,9 @@ pub struct Args {
     pub threads: usize,
     #[arg(long)]
     pub out: PathBuf,
+    /// only the rows whose names start so, beside live: at 4 and 8 ms, no touch cell loaded
+    #[arg(long)]
+    pub only: Option<String>,
 }
 
 /// One range of the study.

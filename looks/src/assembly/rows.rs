@@ -139,6 +139,20 @@ fn list() -> Vec<Row> {
             },
         ),
         less(
+            "S1 live + still line",
+            Row {
+                still: true,
+                ..LIVE
+            },
+        ),
+        less(
+            "S2 live + still line + near limit",
+            Row {
+                still: true,
+                ..near
+            },
+        ),
+        less(
             "beside: 1, touches filled",
             Row {
                 touch: true,
@@ -495,10 +509,19 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
             );
         }
     }
-    for flight in [4, 8, 16] {
+    let flights: &[i64] = if a.only.is_some() {
+        &[4, 8]
+    } else {
+        &[4, 8, 16]
+    };
+    for &flight in flights {
         for (at, row) in list().iter().chain(&risk_list()).enumerate() {
             // 16 ms: the first two rows alone, and no engine cell with touches there
             if flight == 16 && (at > 1 || row.touch) {
+                continue;
+            }
+            // live stands first and is kept beside the rows asked
+            if at > 0 && a.only.as_ref().is_some_and(|p| !row.name.starts_with(p)) {
                 continue;
             }
             let mut preps = Vec::new();

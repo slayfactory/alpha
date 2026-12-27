@@ -109,7 +109,7 @@ Months, $ (A3 | row 6 | live): February 259 | 249 | 88; March 472 | 439 | 38; Ap
 
 - Engine: the bounce-grid engine (8cbdf80ab) with one key added (`assembly/engine-touch.patch`); cell 1504 equals the stored fills on all eight grid runs. Walk rows of cells 1504 and 3404 equal the honest look's, lot by lot (10 566 and 24 890 rows; the file's own numbering and the book's age aside).
 - Live with the lots of 1 February: 2 141.19 / 68.06 and 954.16 / 52.41.
-- The critic's rows, 1 February in: A0 2 012 / 53 and 905 / 25, A1 2 054 / 50 and 959 / 22 - equal; A2 1 284 / 29 on October - December - equal; **A2 on February - July is 3 437 / 48 here against his 3 307 / 46 (+130 $), not explained**: his per-lot files are gone from /dev/shm. A2 with the line under the risk set too: 3 055 / 46 and 1 214 / 28 (without 1 February).
+- The critic's rows, 1 February in: A0 2 012 / 53 and 905 / 25, A1 2 054 / 50 and 959 / 22 - equal; A2 1 284 / 29 on October - December - equal; **A2 on February - July is 3 437 / 48 here against his 3 307 / 46 (+130 $)** - explained by the verifier: the critic's 3 307 / 46 left out 37 coins without minute bars; with the landed line's coins it is 3 437 / 48. A2 with the line under the risk set too: 3 055 / 46 and 1 214 / 28 (without 1 February).
 - The books were also warmed at the sends (the size rule asks them there); the honest look's own books were not written to.
 
 ## Written before any number of this page
@@ -149,6 +149,8 @@ Months, $ (A3 | row 6 | live): February 259 | 249 | 88; March 472 | 439 | 38; Ap
 All sixteen sets of {limit at the stop, line, near limit, Ke} over A0 are counted, so the best of A0 ... A4 less one lever at a time is among them. The gates are read with the lots of 1 February in.
 
 **Row AM, named by the coordinator while the first pass of path A ran, counted in the next one.** The best A row with the risk set's part split by side: a long sells half at 1.5 R (R = the lot's stop distance), a short two thirds at 2.5 %, standing from the fill + 2 flights, the rest on the colour; the still line's lots whole. It is written on A2, A3 and A4; its gate is A2: 3 360 / 46 and 1 300 / 30 (`reviews/tk1125-critic-2026-12-27-exit-split.md` § 5).
+
+**Rows S1 and S2, asked by the owner and named before their numbers** («лимитка у края + лонг на стоячей есть данные?»): S1 = live + the still line, nothing else; S2 = live + the still line + the near limit in place of live's on both. No risk set, no limit at the stop, no size rule, no take. 4 and 8 ms, both ranges, counted in a pass of their own over the same stored lots (`--only S`).
 
 **Three rules for both paths.** (1) A take stands no earlier than fill + 2 flights (live never sells before fill + 8 ms at 4 ms): the rows with fill + 1 flight are dropped; half way to the edge stays as 2b only and is carried no further. (2) "At live's fall" hides the size, so every row is also printed at one size for both ranges: as is, x 1.5 and x 2 (at most 500 $ a lot, with the number of lots at that ceiling): $ / fall / worst lot. (3) Every row less live gets bands by 3-day blocks and by coins, and its total without the three best coins; every month stands beside live's.
 

@@ -370,10 +370,12 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
+    let short = a.only.is_some();
     let asked = CELLS
         .iter()
+        .take(if short { 2 } else { CELLS.len() })
         .map(|c| (c, false))
-        .chain(TOUCH.iter().map(|c| (c, true)));
+        .chain(TOUCH.iter().filter(|_| !short).map(|c| (c, true)));
     for (&(flight, live, near), touch) in asked {
         for (id, near) in [(live, false), (near, true)] {
             let cases = load::read(
