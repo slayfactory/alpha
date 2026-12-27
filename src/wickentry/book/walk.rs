@@ -1077,7 +1077,7 @@ fn answer_from_store(
 /// The tape at a lot's exit moment: the last print at or before it, and the last one of our own side (a sale: a sell-aggressor print, a
 /// buy: a buy-aggressor one) within the first reach, with its time.
 #[derive(Clone, Copy, Debug, Default)]
-struct Printed {
+pub(super) struct Printed {
     last: Option<f64>,
     own: Option<(i64, f64)>,
 }
