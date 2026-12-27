@@ -200,11 +200,11 @@ const WHY={1:'лимиткой на стопе',2:'на стопе: лимитк
 const PARTS=[['n','нет',''],['t','треть','треть объёма'],['h','половина','половина объёма']];
 const hashPart=()=>location.hash.match(/~s\d+-[fr]\d\d([nth])$/)?.[1];
 let part=hashPart()??store.get('macd-part','t');if(!PARTS.some(x=>x[0]===part))part='t';
-const partOf=()=>book==='wk-v4'?part:'';
+const partOf=(id=book)=>id==='wk-v4'?part:'';
 const hashSet=()=>location.hash.match(/~s(\d+)-([fr])(\d\d)[nth]?$/);
 let month=+(hashSet()?.[1]??store.get('macd-month',0))||0,kind=hashSet()?.[2]??store.get('macd-kind','f'),levx=+(hashSet()?.[3]??store.get('macd-levx',10)),SET=null,sreq=0;
 if(![0,2,3,4,5,6,7,10,11,12].includes(month))month=0;if(kind!=='r')kind='f';if(!(levx>=10&&levx<=20))levx=10;
-const setUrl=(run,v)=>`data/runs/${run}/sets/${month}-${kind}${levx}${partOf()}.json?v=${v}`;
+const setUrl=(run,v,id)=>`data/runs/${run}/sets/${month}-${kind}${levx}${partOf(id)}.json?v=${v}`;
 const tagH=()=>SETS(book)?`s${month}-${kind}${levx}${partOf()}`:pair;
 /* the month a book of the old kind shows: one of its period's, with the fixed deposit alone */
 const oldMonth=()=>!SETS(book)&&idx?.pairs&&shown()[0]==='f'&&(fj?month>=2&&month<=7:month>=10)&&TWO(book)?month:0;
@@ -236,7 +236,7 @@ async function open_(id){
   try{V=await js(`data/runs/${run}/volumes.json?v=${j.v}`)}catch{}
   /* the third book only, {ep: [6 / 52 / 21 break ms, for a led position the ms of what closed it, why]} */
   let Bk={};if(id==='wk-macd-s')try{Bk=await js(`data/runs/${id}/breaks.json`)}catch{}
-  let T=null;if(SETS(id))try{T=await js(setUrl(run,j.v))}catch(e){if(my!==breq)return;$('#msg').textContent='Этот подсчёт не загрузился. '+e.message;return}
+  let T=null;if(SETS(id))try{T=await js(setUrl(run,j.v,id))}catch(e){if(my!==breq)return;$('#msg').textContent='Этот подсчёт не загрузился. '+e.message;return}
   if(my!==breq)return;SET=T;
   const was=cur;book=id;src=run;bookPaint();set=store.get(setKey(),null);gearPaint();idx=j;vols=V;breaks=Bk;
   build();
@@ -375,7 +375,7 @@ function facts(){
   if(SETS(book)){
     F.push(chip('монета',e.listed?'твой список':'стоячая монета','',e.listed?'Монета из обычного списка: мелкий шаг цены':'Монета вне списка: 4 часа стояла на месте, берётся только лонг'));
     if(L)F.push(chip('край выноса',price_(L.ext)),chip('заявка',price_(L.px)+', '+num(Math.abs(L.px/L.ext-1)*100,2)+' % не доходя','','Лимитка отправлена после отскока; налив только когда лента прошла дальше её цены'));
-    const rest=WHY[e.cause]||how[0];F.push(chip('вышли',e.tk?(part==='h'&&book==='wk-v4'?'половина':'треть')+' по +2,5 %, остальное '+rest:rest))}
+    const rest=e.cause===4&&book!=='wk-v4'?'по стопу':WHY[e.cause]||how[0];F.push(chip('вышли',e.tk?(part==='h'&&book==='wk-v4'?'половина':'треть')+' по +2,5 %, остальное '+rest:rest))}
   else F.push(chip('',how[0]));
   const b=el('button','',more?'скрыть':'ещё');b.id='t-more';b.setAttribute('aria-expanded',more);b.onclick=()=>{more=!more;facts()};F.push(b);
   if(more){const M=[chip('ход',sgn(mv)+' %'),chip('держали',dur(e.close_ms-e.open_ms))];
