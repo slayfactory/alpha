@@ -227,7 +227,7 @@ let fj=linkMonths()??store.get('macd-months',false);
 const dir=id=>(id==='wk-risk'&&!takeOn?'wk-risk-ls':id)+(fj&&TWO(id)?'-fj':'');
 /* February - July has the fixed deposit at leverage 1 alone: the kept choice stays for the other period */
 const shown=()=>idx?.pairs&&!idx.pairs.rows[pair]?'f1':pair;
-const bookPaint=()=>{$('#book').value=book;$('#book').title=BOOKS.find(b=>b[0]===book)[2];$('#what').textContent=SETS(book)||book==='wk-step'?BOOKS.find(b=>b[0]===book)[2]:''};
+const bookPaint=()=>{$('#book').value=book;$('#book').title=BOOKS.find(b=>b[0]===book)[2];$('#what').textContent=SETS(book)?'4 мс на вход и выход · '+BOOKS.find(b=>b[0]===book)[2]:book==='wk-step'?BOOKS.find(b=>b[0]===book)[2]:''};
 const key=e=>book+'|'+e.sym+'|'+e.open_ms+'|'+e.lg, cache=new Map();
 function js(u){if(cache.has(u))return cache.get(u);const p=fetch(u,/(index|breaks)\.json$/.test(u)?{cache:'no-cache'}:{}).then(r=>{if(!r.ok)throw Error(u+': HTTP '+r.status);return /\.gz\?/.test(u)?new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json():r.json()});cache.set(u,p);p.catch(()=>cache.delete(u));if(cache.size>90)cache.delete(cache.keys().next().value);return p}
 const bookUrl=l=>`data/book/${encodeURIComponent(l.sym)}-${l.entry_ms}.json?v=${idx.v}`, lotUrl=l=>`data/runs/${src}/trades/${l.i}.json?v=${idx.v}`;
@@ -377,6 +377,12 @@ function pick(e,scroll){
 /* the coin's price step as the tick files hold it; before they arrive, five figures */
 const dec_=()=>{if(!tr||tr.e!==cur)return null;const q=(+tr.step.toPrecision(6)).toFixed(12).replace(/0+$/,'');return q.length-q.indexOf('.')-1};
 const price_=v=>{const d=dec_();return(d==null?String(+v.toPrecision(5)):v.toFixed(d).replace(/(\.\d*?)0+$/,'$1').replace(/\.$/,'')).replace('.',',')};
+/* an exit the walk down the book put past every print of the second around it (half before, half after), on the losing side */
+function offTape(e){
+  if(tr?.e!==e||!tr.n)return false;const tk=tr.line[0]?.tk;
+  return e.lots.some(l=>{const p=tk?tk[3]:l.exit_px,r=l.exit_ms-tr.base;let lo=Infinity,hi=-Infinity;
+    for(let i=lb(tr.t,r-500,tr.n);i<tr.n&&tr.t[i]<=r+500;i++){lo=Math.min(lo,tr.p[i]);hi=Math.max(hi,tr.p[i])}
+    return lo<=hi&&(e.lg?p<lo*(1-1e-9):p>hi*(1+1e-9))})}
 /* one line: coin, time, result, entry, exit, stop, MFE and MAE, how it was closed; the rest is behind «ещё» */
 function facts(){
   const e=cur,mv=(e.lg?1:-1)*(e.avg_out/e.avg_in-1)*100,x=excursion(e,per.lot),L=tr?.e===e&&tr.line.length?tr.line[0]:null;
@@ -391,6 +397,7 @@ function facts(){
     if(L)F.push(chip('край выноса',price_(L.ext)),chip('заявка',price_(L.px)+', '+num(Math.abs(L.px/L.ext-1)*100,2)+' % не доходя','','Лимитка отправлена после отскока; налив только когда лента прошла дальше её цены'));
     const rest=e.cause===4&&book!=='wk-v4'?'по стопу':WHY[e.cause]||how[0];F.push(chip('вышли',e.tk?(part==='h'&&book==='wk-v4'?'половина':'треть')+' по +2,5 %, остальное '+rest:rest))}
   else F.push(chip('',how[0]));
+  if(SETS(book)&&offTape(e))F.push(chip('','выход по стакану, хуже ленты','dn','Цена выхода посчитана проходом по стакану и хуже всех принтов за секунду вокруг выхода'));
   const b=el('button','',more?'скрыть':'ещё');b.id='t-more';b.setAttribute('aria-expanded',more);b.onclick=()=>{more=!more;facts()};F.push(b);
   if(more){const M=[chip('ход',sgn(mv)+' %'),chip('держали',dur(e.close_ms-e.open_ms))];
     if(L)M.push(chip('вынос',num(L.blow)+' %'));

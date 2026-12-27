@@ -83,23 +83,36 @@ What the coordinator found in the stored sets (version 4, a third, grid 0): a re
 
 ## The eleven months on the page (28.12)
 
-Live: http://5.231.25.224:8090/, way back `/data/pages/ml/index.html.pre-final`. Feed: `site-sets/srv.sh walk | count | export` into a scratch page, then `site-sets/publish.py <scratch> /data/pages/ml <index.html>`.
+Live: http://5.231.25.224:8090/, no way back to the page before the feed (its sets were replaced); `index.html.pre-final` is the page of this feed before its text mends, and reads the same data. Feed: `site-sets/srv.sh walk | count | export` into a scratch page, then `site-sets/publish.py <scratch> /data/pages/ml <index.html>`.
 
 **Gate** (version 4, a third, fixed 500 $, 4 ms, four grids; $ / largest fall / risk - reward, trades a grid):
 
 | range | counter, page months (GMT+4) | engine, UTC days | difference |
 |---|---|---|---|
 | February - July | 4 393.97 / 50 $ / 1.78, 1 482.5 | 4 403.57 / 51 $ / 1.78, 1 483.5 | KOMAUSDT of 31.07 22:56 UTC is August on the page |
-| August - September | 1 336.21 / 35 $ / 1.73, 589.5 | 1 339.64 / 35 $ / 1.72, 589.5 | that lot in, BTWUSDT of 30.09 21:44 UTC out; 2.12 $ left unexplained |
+| August - September | 1 336.21 / 35 $ / 1.73, 589.5 | 1 339.64 / 35 $ / 1.72, 589.5 | that lot in, BTWUSDT of 30.09 21:44 UTC out; the limit at the stop (below) |
 | October - 25 December | 1 381.01 / 48 $ / 1.88, 485.75 | 1 365.86 / 48 $ / 1.87, 484.75 | that BTWUSDT lot |
+
+The 2.12 $ of August - September: with the two boundary lots as the engine has them (KOMAUSDT +11.85 $, BTWUSDT -15.13 $) its figure by the page's months is 1 336.36 $ against the counter's 1 336.21 $; the February - July difference (9.60 $) holds +2.25 $ of another thing: the counter fills the limit at the stop for the order's real, thinned size, the engine's table for the full size (TACUSDT, thinned to 0.281: share filled at the limit 0.206 in the table, 0.735 on the page). The counter's way is the right one (the verifier's count).
 
 Version 1: 599.02 on August - September = 603.03 by UTC days after the two boundary lots (fall 106 $, 1.47).
 
 **The page's own numbers (grid 0).** Fixed 500 $, market 100 %, version 4: all 7 201 $ (February - July 4 470, August - September 1 347, October - December 1 385); version 1: 3 658 $. The opening view («частичный компаунд», share 10 %): version 4 +13 544 $, largest fall 369 $ (28.08 - 12.09), risk / reward 1.42, 2 716 trades; version 1 +6 477 $.
 
-**ROBOUSDT long, 4 September 12:30:11.** With the fixed 500 $ another position held the deposit and it is not a trade of the book; the page has no place for a turned-away trade, so it is not shown there. With «частичный компаунд» it is taken: 1 000 $, -151 $, the worst trade.
+**ROBOUSDT long, 4 September 12:30:11 UTC (the page shows 16:30:11, GMT+4).** With the fixed 500 $ another position held the deposit and it is not a trade of the book; the page has no place for a turned-away trade, so it is not shown there. With «частичный компаунд» it is taken: 1 000 $, -151 $, the worst trade.
 
-**The month differences up to 270 $** to the hand count of the first section: two rules of the counter (the market's share also cuts the take's prints; the 1 000 $ ceiling is applied before the fill-cap ledger). With both switched off March, April and June agree within 10 $; May (-139), October (+127) and November (+121) stay unexplained: the hand count's script is not kept. No bug found in the counter.
+**The month differences up to 270 $** to the hand count of the first section: two rules of the counter (the market's share also cuts the take's prints; the 1 000 $ ceiling is applied before the fill-cap ledger). With both switched off March, April and June agree within 10 $; May (-139), October (+127) and November (+121) stay unexplained: the hand count's script is not kept. No bug found in the counter. The verifier counted the old lots again in 24 ways: none gives the hand count's October 1 704 or November 914, so those three months are a difference to a lost hand count only.
 
-**Disk.** The upload adds 555 MB; `/data` had 132 MB. 179 plain tick files of `data/book` were gzipped in place (lossless; the page reads `<name>.json.gz` when `<name>.json` is absent; `tk780_review.py` reads the plain name only). 433 MB free after.
+**Disk.** The upload adds 555 MB; `/data` had 132 MB. 179 plain tick files of `data/book` were gzipped in place (lossless; the page reads `<name>.json.gz` when `<name>.json` is absent; `tk780_review.py` reads the plain name only). 433 MB free after. The older books' page (`old.html`) asks for the plain name alone: the page server answers it from the `.json.gz` (`ml_page_server.py`).
+
+**Exits outside the tape** (version 4, a third; a lot whose exit price lies past every print within 500 ms before and after the exit, on the losing side; the price comes from the walk down the book; a stopped lot's price is the blend of its limit and market parts). $ against the nearest print:
+
+| counting | lots | worse than the tape | $ | by month Feb … Dec (lots / $) | largest |
+|---|---|---|---|---|---|
+| fixed 500 $, market 100 % | 2 564 | 348 (13.6 %) | -93 | 14/-2 · 24/-4 · 84/-38 · 44/-8 · 52/-5 · 23/-6 · 53/-19 · 22/-2 · 14/-4 · 5/-0 · 13/-4 | TAUSDT -5.3 $ |
+| the opening view, share 10 % | 2 716 | 443 (16.3 %) | -282 | 14/-2 · 26/-11 · 96/-88 · 50/-27 · 62/-19 · 32/-10 · 80/-39 · 36/-56 · 24/-20 · 7/-1 · 16/-9 | ROBOUSDT -48.6 $ |
+
+None lies past the tape on the winning side. The engine and the lots are unchanged; such a trade on the page says «выход по стакану, хуже ленты».
+
+**Older books after the gzip** (checked over HTTP, 28.12): 75 books, 78 240 trades, 19 832 tick file names: 76 051 trades open, 2 189 have no tick file at all (none was removed), 0 have a file and no answer.
 

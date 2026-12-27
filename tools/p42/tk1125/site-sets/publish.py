@@ -79,9 +79,6 @@ for n in fresh:
         else:
             kept += 1
 print(f"added {len(fresh)} tick files, {kept} stay behind a plain file of another window, free {free() >> 20} MB")
-back = os.path.join(DST, "index.html.pre-final")
-if not os.path.exists(back):
-    shutil.copyfile(os.path.join(DST, "index.html"), back)
 # the books that shrink or grow least first, so the freed room is there for the rest
 for r in sorted(RUNS, key=lambda r: books[r][0] - books[r][1]):
     s, d = os.path.join(SRC, "data", "runs", r), os.path.join(DST, "data", "runs", r)
@@ -91,4 +88,4 @@ for r in sorted(RUNS, key=lambda r: books[r][0] - books[r][1]):
     shutil.copyfile(os.path.join(s, "volumes.json"), os.path.join(d, "volumes.json"))
     print(f"{r} up, free {free() >> 20} MB")
 shutil.copyfile(INDEX, os.path.join(DST, "index.html"))
-print(f"page up, way back {back}, free {free() >> 20} MB")
+print(f"page up, free {free() >> 20} MB")

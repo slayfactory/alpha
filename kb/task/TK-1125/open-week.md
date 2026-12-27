@@ -32,6 +32,10 @@ The week alone, on a deposit of its own:
 One week, 11 trades: no conclusion about the regime from it. Tables: `open-week/versions-*.tsv`, `months-*.tsv` (`-old-walk` = before
 the fix); the 11 trades of version 4 (grid 0, times GMT+4) `open-week/trades-v4-week.tsv` (on grid 0: −10.18 $ against +28.35).
 
+TAKEUSDT of 20.12 had no stored book at its exit: the reading charges it the mean gap of the unknown exits over the lots read
+together. The table has it at −1.96 $ (100 bps); the site, which pools other lots, at −3.07 $ (142 bps), so the week on grid 0
+is −11.29 $ there.
+
 ## The cause
 
 `book walk` read no tape after 18.12 (`LAST_TAPE_DAY`, `src/wickentry/book/walk.rs`) and passed **silently**: 0 of 478 walked rows of

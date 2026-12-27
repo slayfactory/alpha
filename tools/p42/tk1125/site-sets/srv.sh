@@ -76,7 +76,6 @@ export)
   cmp $O/before.md5 $O/after.md5 && echo "byte-equal: $(wc -l < $O/after.md5) files of the other books and index.html"
   du -sh $PAGE/data/runs/$BOOK; df -h $PAGE | tail -1 ;;
 page)
-  [ -f $PAGE/index.html.pre-final ] || cp $PAGE/index.html $PAGE/index.html.pre-final
-  cp $CODE/macd_site/index.html $PAGE/index.html; echo "page up; the way back: $PAGE/index.html.pre-final" ;;
+  cp $CODE/macd_site/index.html $PAGE/index.html; echo "page up" ;;
 *) exit 2 ;;
 esac

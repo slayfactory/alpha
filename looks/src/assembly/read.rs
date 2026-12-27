@@ -20,7 +20,8 @@ use crate::riskset::walk;
 /// The limit at the stop waits this long before the market order, ms.
 const WAIT: i64 = 100;
 const MAKER: f64 = crate::exit_ahead::orders::MAKER;
-/// The prints a waiting part is read up to, $: past any order of any counting.
+/// The prints a waiting part is read up to, $: past any order of the fixed and the partly compounded countings. The fully
+/// compounded one at 100 % of the market has larger orders, whose waiting fill is then understated.
 const WANT: f64 = 20_000.0;
 /// The share of the price a short lot's part waits at (row AM).
 const SPLIT_SHORT: f64 = 0.025;
@@ -51,7 +52,7 @@ pub struct Read {
     pub split: Option<Take>,
     /// the exit's time and net under the limit at the stop, where it differs from the stored one
     pub stop: Option<(i64, f64)>,
-    /// the prints that may fill the limit at the stop, where it was sent: more than any order of the site's
+    /// the prints that may fill the limit at the stop, where it was sent: read up to `WANT`
     pub limit: Option<Vec<(i64, f64)>>,
     pub stopped: bool,
     /// the limit filled whole
