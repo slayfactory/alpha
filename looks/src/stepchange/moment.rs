@@ -2,6 +2,8 @@
 
 /// The off-grid share must differ by this much between the two sides, or the days are mixed and nothing changed.
 const JUMP: f64 = 0.5;
+/// A side of the split holds at least this many prints: a few prints at an end always look apart.
+const SIDE: usize = 50;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Moment {
@@ -39,7 +41,7 @@ pub fn moment(prints: &[(i64, i64)], old: i64, new: i64) -> Option<Moment> {
     let mut best: Option<(f64, usize, usize)> = None;
     let mut seen = 0;
     for (i, &x) in off.iter().enumerate() {
-        if i > 0 {
+        if i >= SIDE && n - i >= SIDE {
             let cost = loss(seen, i) + loss(all - seen, n - i);
             if best.is_none_or(|b| cost < b.0) {
                 best = Some((cost, i, seen));

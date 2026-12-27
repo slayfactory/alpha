@@ -53,7 +53,7 @@ pub fn days(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64
                 .filter(|&x| x > 0)
         };
         let (Some(high), Some(low), Some(close)) =
-            (column(1).max(), column(2).min(), column(3).last())
+            (column(1).max(), column(2).min(), column(3).next_back())
         else {
             continue;
         };
