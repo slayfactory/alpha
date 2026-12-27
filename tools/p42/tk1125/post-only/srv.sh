@@ -1,7 +1,7 @@
 #!/bin/bash
 # Glue: TK-1125 H-621 (`kb/task/TK-1125/post-only.md`), the server side. Computes nothing: the engine and the readers do. Work in
 # /tmp/tk1125-po (tmpfs), logs and the small results in /data/tk1125/post-only.
-# usage: srv.sh engine <fj|oct> <4|8> [crossed-file] | news <fj|oct> <4|8> <off|new> | walk <fj|oct> | list <fj|oct> <4|8>
+# usage: srv.sh engine <fj|oct> <4|8> [crossed-file] | news <fj|oct> <4|8> <off|new> | walk <fj|oct> <4|8> | list <fj|oct> <4|8>
 #   systemd-run --unit=tk1125-po-<x> --collect -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env bash .../srv.sh engine fj 4
 # Engine cells: 1504 live and 6101 the limit 0.05 % short under the stored rule (the gate), 2504 and 9101 the same with bx=4 (post-only
 # refused by the quote alone). 8 ms: 1808 / 6108, 2808 / 9108.
@@ -46,8 +46,7 @@ if [ "$STAGE" = engine ]; then
   PRIORITY=research P42_LOCKPY=$A/engine_lock.py p42_lock_acquire || exit 1
   echo "lock taken $(date -u +%T)"
   # a second pass with the list runs the new cells alone
-  spec="0:0:4 6101:-0.05:4"
-  for p in $GRIDS; do
+    for p in $GRIDS; do
     room; G=$S/run$F${CROSSED:+b}/p$p; mkdir -p $G; s=$(date +%s)
     awk -F'\t' -v offs="$OFFS" -v news="$NEWS" -v f="$F" -v gate="${CROSSED:+no}" 'BEGIN{OFS="\t"}
       function cell(id, bx, off,   k, q) { $0=row; k=$3; q=$4
