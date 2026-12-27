@@ -307,16 +307,16 @@ fn list(touches: &[Touch]) -> String {
     out
 }
 
-fn count(x: usize) -> f64 {
+pub(super) fn count(x: usize) -> f64 {
     f64::from(u32::try_from(x).unwrap_or(u32::MAX))
 }
 
-fn median(mut v: Vec<f64>) -> f64 {
+pub(super) fn median(mut v: Vec<f64>) -> f64 {
     v.sort_by(f64::total_cmp);
     v.get(v.len() / 2).copied().unwrap_or(f64::NAN)
 }
 
-const SIDES: [(i8, &str); 3] = [(0, "both"), (1, "long"), (-1, "short")];
+pub(super) const SIDES: [(i8, &str); 3] = [(0, "both"), (1, "long"), (-1, "short")];
 
 /// Counts a grid (the four grids / 4), by set and side.
 fn counts(
@@ -370,9 +370,9 @@ fn counts(
     out
 }
 
-type Lots<'a> = HashMap<(u32, &'a str, i8, i64), &'a Part>;
+pub(super) type Lots<'a> = HashMap<(u32, &'a str, i8, i64), &'a Part>;
 
-fn by_blow(parts: &[Part]) -> Lots<'_> {
+pub(super) fn by_blow(parts: &[Part]) -> Lots<'_> {
     parts
         .iter()
         .map(|p| ((p.grid, p.coin.as_str(), p.sd, p.t_blow), p))
@@ -517,6 +517,26 @@ fn three(
         new.iter().sum::<f64>() / count(new.len().max(1))
     );
     Ok(out)
+}
+
+/// The lots the queue rule's touch fills add to live's, as this stage deals them.
+pub(super) fn queued(
+    a: &Args,
+    books: &Path,
+    steps: &HashMap<(String, i64), f64>,
+    near: &Lots<'_>,
+) -> Result<Vec<Part>> {
+    let mut r = read(a, a.order_cell, steps)?;
+    for t in &mut r.touched {
+        t.queue = queue(books, t)?;
+    }
+    Ok(r.touched
+        .iter()
+        .filter_map(|t| {
+            let size = near.get(&t.key())?.size;
+            t.eaten(size, false).and_then(|at| fill(t, near, at))
+        })
+        .collect())
 }
 
 pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {

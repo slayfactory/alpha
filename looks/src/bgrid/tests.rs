@@ -96,3 +96,17 @@ fn a_touch_counts_the_takers_at_the_price_only_and_the_near_exit_moves_by_the_pr
     assert!((moved(0.01, -1, 1.0, 1.0005) - 0.0105).abs() < 1e-12);
     assert!((moved(0.01, 1, 1.0, 0.9995) - 0.0105).abs() < 1e-12);
 }
+
+#[test]
+fn a_send_is_read_from_the_dropped_column_and_the_quote_crosses_on_what_the_prints_left() {
+    use super::quote::{crosses, short_of};
+    // a short's offer at 1.00: the picture's bid at 1.00 crosses it, a print under it since the picture has cleared that bid
+    assert!(crosses((1.00, 1.01, 5), &[], -1, 1.00, 0.01));
+    assert!(!crosses((1.00, 1.01, 5), &[(1, 0.98)], -1, 1.00, 0.01));
+    assert!(!crosses((0.99, 1.00, 5), &[], -1, 1.00, 0.01));
+    // a long's bid: the offer at it or under crosses
+    assert!(crosses((0.99, 1.00, 5), &[], 1, 1.00, 0.01));
+    assert!(!crosses((0.99, 1.00, 5), &[(1, 1.02)], 1, 1.00, 0.01));
+    assert!((short_of(100.0, -1, 0.01, 0.0005) - 99.95).abs() < 1e-9);
+    assert!((short_of(100.0, 1, 0.01, 0.0005) - 100.05).abs() < 1e-9);
+}

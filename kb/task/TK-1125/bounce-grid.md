@@ -304,3 +304,19 @@ Against our 300 $ the takers hit the tip for many times more, **and the queue ah
 **Against the prediction:** touched 73 and 6 (said 70 - 80 and under 10); the queue passes 8 %, not 40 - 70 %; near less live (queue) +910 on FJ, not +500 (+300 .. +700); OD within noise as said. By the reading rule the near limit stands (above zero, 95 % of the strict gain left).
 
 **Deviations from the plan.** The queue is less what traded at the price between the book picture and our arrival (the planned rule, the picture's $ as they are, is its own row: +937 on FJ). The model row and the check on sure fills were added after the first counts.
+
+## The quote at the arrival: is a post-only send refused by what the print does not say (rule and reading, written before its numbers)
+
+Owner: «не забывай проверять себя в спеке на хуйню» · «чтобы если уходило без нас но прям впритик к нам то забирало хотя бы одну лимитку или 2». The model refuses a post-only send when the last print before its arrival is beyond the order's price; the exchange refuses it when the other side's **best quote** crosses or equals it. The near limit stands on the side the price has just left by 2 %; this asks whether its sends would really rest.
+
+**Sends judged.** Every send of live's order (3404 / 3408) and of the 0.05 % one (7101 / 7108) in the assembly's pass, 4 and 8 ms, both ranges, fine step and every contract: the final one and every refused one the engine stored. The 0.1 % limit has no stored run on these terms (the assembly's pass does not walk it): its refusals are counted on the 0.05 % order's own sends re-priced to 0.1 %, marked derived, with no $ rows.
+
+**The quote.** The stored book's best price of the other side after the last message at or before the arrival, then corrected by the prints since it, the arrival's own ms included: a print under a bid (over an offer) has cleared that level. Refused = the corrected best crosses or equals our price. No picture: the print decides, as now, and the send is counted as not judged. The picture's age is given (half, 90 %).
+
+**When the quote decides.** The first stored send the quote passes is the one that rests. The stored final one: nothing changes. An earlier one (the print had refused it): filled by the first print a step beyond it. None: the engine's resend is replayed on the prints - the robot learns of the refusal one flight later and sends again at once if the 2 % bounce still stands, at the next bounce if a new extreme came - and judged the same way. **No engine runs:** a moved fill keeps the stored lot's exit, stop and size, the entry moved to its price; no fill before that exit = the lot is lost. An order with no stored lot that would now fill has no exit: counted, left out.
+
+**Rows.** Live and the 0.05 % limit, each one 500 $ deposit dealt again: $ / fall / won, long and short apart, near less live with its band by coin-days: strict and behind the queue (the touch test's fills, only where the quote lets the order stand). The new blows (those live never fills) that go away. **Taker fills:** the near limit's stored fills whose arrival the quote crosses - their count and $.
+
+**Reading rule.** The number is **near less live, both judged by the quote**, February - July at 4 ms, behind the queue and strict. Above zero with half or more of the print rule's gain (+910 / +954) left: the near limit stands. Above zero with under half: it stands smaller. Band over zero: the gain was the print rule's. October - December and 8 ms are read beside it.
+
+**Prediction:** the quote refuses the near limit's sends about as often as the print does (between half and twice), since both need the price back at the order within a flight; near less live (queue) on February - July stays at +700 .. +950; taker fills under 5 % of the near limit's lots.
