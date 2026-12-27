@@ -95,6 +95,9 @@ pub fn run(a: &Args) -> Result<()> {
         threads: a.threads,
         draws: 0,
         out: a.out.clone(),
+        push: false,
+        borders: None,
+        rule: false,
     };
     let mut cases = load::read(
         &loader,
