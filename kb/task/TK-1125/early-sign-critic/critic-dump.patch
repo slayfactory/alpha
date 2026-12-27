@@ -1,0 +1,211 @@
+diff --git a/looks/src/riskset/early.rs b/looks/src/riskset/early.rs
+index 483e3f792..7b2df376f 100644
+--- a/looks/src/riskset/early.rs
++++ b/looks/src/riskset/early.rs
+@@ -218,6 +218,147 @@ pub(super) fn give_back(
+ /// A sign's market order: the print it takes (ms, price) and our side's last print of that ms (the cap of the usual ruler).
+ pub(super) type Sold = (i64, f64, f64);
+ 
++static LINES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
++const ARMS: [f64; 5] = [0.0, 0.005, 0.01, 0.015, 0.02];
++const AGES: [i64; 14] = [0, 8, 16, 32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000, 32000];
++
++/// critic: the bars of one series from the fill's on: (when known, h our way), the bar before the fill's first
++fn hist(x: &Path1, l: &Lot, s: &Series, ev: (&[i64], &[f64], usize), end: i64) -> Result<Vec<(i64, f64)>> {
++    let mut st = MacdState::new(s.periods.0, s.periods.1, s.periods.2);
++    let sd = l.sign();
++    let (mut out, mut prev) = (vec![(0i64, 0.0f64)], 0.0);
++    match s.scale {
++        Scale::Ms(w) => {
++            let off = split::offset(l.grid)?.rem_euclid(w);
++            let first_bar = bar_of(l.t_in, off, w);
++            let warm = WARM_MULT * i64::from(s.periods.1.max(s.periods.2));
++            let k0 = x.t.partition_point(|&t| t < (first_bar - warm) * w + off);
++            each_bar(&x.t, &x.p, off, w, k0, x.t.len().saturating_sub(1), |gb, close, _, _| {
++                let at = bar_end(gb, off, w);
++                if at > end {
++                    return true;
++                }
++                let h = sd * st.push(close);
++                if gb >= first_bar {
++                    if out.len() == 1 {
++                        out[0].1 = prev;
++                    }
++                    out.push((at, h));
++                }
++                prev = h;
++                false
++            });
++        }
++        Scale::Prints(per) => {
++            let (t, p, first) = ev;
++            let mut from = first.saturating_sub(event_reach(l.grid, per));
++            while let (Some(&at), Some(&close)) = (t.get(from + per - 1), p.get(from + per - 1)) {
++                if at > end {
++                    break;
++                }
++                let h = sd * st.push(close);
++                if from + per > first {
++                    if out.len() == 1 {
++                        out[0].1 = prev;
++                    }
++                    out.push((at, h));
++                }
++                prev = h;
++                from += per;
++            }
++        }
++    }
++    Ok(out)
++}
++
++/// critic: the turn and the zero among bars known at or after `arm`
++fn signs_of(h: &[(i64, f64)], arm: i64) -> [Option<i64>; 2] {
++    let (mut grown, mut turn, mut zero) = (false, None, None);
++    for w in h.windows(2) {
++        let (before, (at, now)) = (w[0].1, w[1]);
++        if zero.is_none() && at >= arm && now > 0.0 && before <= 0.0 {
++            zero = Some(at);
++        }
++        if turn.is_none() {
++            if grown && now < before && at >= arm {
++                turn = Some(at);
++            } else if now > before {
++                grown = true;
++            }
++        }
++    }
++    [turn, zero]
++}
++
++/// critic: everything a use of a sign at `e` needs, no book
++fn use_of(x: &Path1, l: &Lot, first: usize, open: i64, dying: bool, e: i64) -> String {
++    let (sd, d) = (l.sign(), l.flight);
++    let way = |px: f64| sd * (px / l.p_in - 1.0) * 1e4;
++    let sale = |k: i64| {
++        let (t, px) = split::taker(x, sd, k, d, 0.0);
++        let from = x.t.partition_point(|&q| q < t);
++        let cap = (from..x.t.len())
++            .take_while(|&k| x.t.get(k) == Some(&t))
++            .filter(|&k| x.bm.get(k).copied() == Some(sd > 0.0))
++            .last()
++            .and_then(|k| x.p.get(k).copied())
++            .unwrap_or(px);
++        (t - l.t_in, way(px), way(cap))
++    };
++    let at = e.max(l.t_in + d);
++    let now = x.t.partition_point(|&t| t <= e).max(first + 1);
++    let best = x.p[first..now].iter().map(|&p| way(p)).fold(f64::MIN, f64::max);
++    let last = x.p.get(now - 1).map_or(f64::NAN, |&p| way(p));
++    let (t, px, cap) = sale(at);
++    let mut s = format!("{}\t{t}\t{px:.1}\t{cap:.1}\t{last:.1}\t{best:.1}", e - l.t_in);
++    // the stop moved at the sign: the fees' level, the entry, a quarter and a half of the stop's distance
++    let r = l.stop_share();
++    for lev in [(MK + TK) * 1e-4, 0.0, -0.25 * r, -0.5 * r] {
++        let level = l.p_in * (1.0 + sd * lev);
++        let i = x.t.partition_point(|&t| t < at);
++        let k = if last / 1e4 <= lev {
++            Some(at)
++        } else {
++            (i..x.t.len())
++                .take_while(|&k| x.t.get(k).is_some_and(|&t| t <= open))
++                .find(|&k| x.p.get(k).is_some_and(|&p| sd * (p - level) <= 0.0))
++                .and_then(|k| x.t.get(k).copied())
++        };
++        match k {
++            Some(k) => {
++                let (t, px, cap) = sale(k);
++                let _ = write!(s, "\t{t}:{px:.1}:{cap:.1}");
++            }
++            None => s.push_str("\t-"),
++        }
++    }
++    // a post-only sale at the other side's last print, and at the best price so far: (its price, the first fill, the $ printed past it)
++    let ask = (0..now).rev().find(|&k| x.bm.get(k).copied() == Some(l.sd < 0)).and_then(|k| x.p.get(k).copied());
++    let rest = split::taker(x, sd, if dying { open } else { open + 1 }, d, 0.0).0;
++    for lim in [ask, Some(l.p_in * (1.0 + sd * best / 1e4))] {
++        let Some(lim) = lim else {
++            s.push_str("\t-");
++            continue;
++        };
++        let stand = (at + d).max(l.t_in + 2 * d);
++        let (mut hit, mut usd) = (None, 0.0);
++        for k in x.t.partition_point(|&t| t < stand)..x.t.len() {
++            if x.t[k] >= rest {
++                break;
++            }
++            if x.bm[k] == (l.sd < 0) && sd * (x.p[k] - lim) >= l.step * (1.0 - 1e-6) {
++                hit = hit.or(Some(x.t[k] - l.t_in));
++                usd += x.usd[k];
++                if usd > l.size {
++                    break;
++                }
++            }
++        }
++        let _ = write!(s, "\t{:.1}:{}:{:.0}", way(lim), hit.unwrap_or(-1), usd);
++    }
++    s
++}
++
+ /// What became of one lot.
+ pub(super) struct Read {
+     /// the stored stop took it, not the colour
+@@ -284,6 +425,47 @@ fn read_lot(source: &mut CoinTape, l: &Lot) -> Result<Option<Read>> {
+     };
+     let short = efirst < need;
+     first = split::fill_print(&x, l);
++    if l.fine && std::env::var("SIGN_DUMP").is_ok() {
++        let way = |p: f64| sd * (p / l.p_in - 1.0);
++        let arms = ARMS.map(|a| {
++            (first..x.t.len())
++                .take_while(|&k| x.t.get(k).is_some_and(|&t| t <= open))
++                .find(|&k| a <= 0.0 || x.t.get(k).is_some_and(|&t| t > l.t_in) && x.p.get(k).is_some_and(|&p| way(p) >= a - 1e-12))
++                .and_then(|k| x.t.get(k).copied())
++        });
++        let key = format!("{}\t{}\t{}\t{}", l.grid, l.coin, l.sd, l.t_in);
++        let mut out = format!(
++            "L\t{key}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.2}\n",
++            l.size, l.p_in, l.stop_px, l.step, u8::from(dying), open - l.t_in, l.t_out - l.t_in, l.net * 1e4
++        );
++        let mut say = |name: &str, arm: usize, e: Option<i64>| {
++            if let Some(e) = e.filter(|&e| e <= open) {
++                let _ = writeln!(out, "S\t{name}\t{arm}\t{}", use_of(&x, l, first, open, dying, e));
++            }
++        };
++        for s in &SERIES {
++            let h = hist(&x, l, s, (et, ep, efirst), open)?;
++            for (a, arm) in arms.iter().enumerate() {
++                if let Some(arm) = *arm {
++                    let [turn, zero] = signs_of(&h, if a == 0 { i64::MIN } else { arm });
++                    say(&format!("turn {}", s.name), a, turn);
++                    say(&format!("zero {}", s.name), a, zero);
++                }
++            }
++        }
++        for (name, share, arm) in GIVE_BACK {
++            say(&format!("give back {name}"), 0, give_back(&x.t, &x.p, first, (sd, l.p_in), (share, arm), open));
++        }
++        for (a, arm) in arms.iter().enumerate() {
++            say("touch", a, *arm);
++        }
++        for g in AGES {
++            say(&format!("age {g}"), 0, Some(l.t_in + g));
++        }
++        if let Ok(mut v) = LINES.lock() {
++            v.push(out);
++        }
++    }
+     for s in SERIES {
+         let turns = match s.scale {
+             Scale::Ms(w) => time_bars(&x, l, w, s.periods, open)?,
+@@ -482,6 +664,10 @@ pub fn run(a: &Args) -> Result<String> {
+             .map(|j| j.join().map_err(|_| anyhow!("a tape reader failed"))?)
+             .collect::<Result<Vec<_>>>()
+     })?;
++    if let Ok(name) = std::env::var("SIGN_DUMP") {
++        let v = LINES.lock().map_err(|_| anyhow!("lines"))?;
++        std::fs::write(name, v.concat()).context("dump")?;
++    }
+     let mut read: Vec<Option<Read>> = (0..lots.len()).map(|_| None).collect();
+     for (i, r) in parts.into_iter().flatten() {
+         if let Some(x) = read.get_mut(i) {
