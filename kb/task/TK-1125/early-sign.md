@@ -30,3 +30,7 @@ Lots: the live list (cell 3404, fine step, all four grids, no deposit rule for t
 - The passing signs (by the rule above, both sides give the same list): turn on 100, 50 and 25 ms bars (both kinds of periods), zero on 50 and 25 ms bars with the periods in bars, turn and zero on 5 / 20 / 80 prints, the four give-back rows: 18.
 
 ## Results
+
+## State (27.12, context 270k)
+
+A (the critic's 9 texts) is done (`exit-split.md`). B: the count is in `early-sign/count-{feb,seen}.tsv`. Next: the $ of the passing signs - srv `/data/tk1125/early-sign/usd.sh feb|seen <out>` (`tools/p42/tk1125/early-sign/usd.sh`), then the set `py/set.py py /dev/shm/tk1125-early fj|od` (pieces `early-pieces.tsv` as `fj.tsv` / `od.tsv`; the dumps of `saw.sh` are in /dev/shm/tk1125-early/{new,seen}); then Results here, CI on the head.
