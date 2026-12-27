@@ -174,17 +174,35 @@ fn pictures(books: &Path, asks: &BTreeMap<String, Vec<i64>>) -> Result<Pictures>
 }
 
 /// An order with its stored sends and, where it filled, its stored lot.
-#[derive(Clone)]
 struct Case {
     o: Order,
     sends: Vec<Send>,
     step: f64,
     fine: bool,
     part: Option<Part>,
-    /// the prints from a little before the first send to the lot's exit (or the order's end)
-    prints: Vec<(i64, f64)>,
+    /// the prints read while it is judged: from a little before the first send to the lot's exit (or the order's end)
+    from: i64,
+    to: i64,
+}
+
+/// One order's prints, held only while it is judged.
+struct Prints {
+    p: Vec<(i64, f64)>,
     /// for each print: its taker hit the side our order would cross (our sell: a taker sold into the bids)
     hit: Vec<bool>,
+}
+
+fn prints(tape: &mut CoinTape, c: &Case) -> Prints {
+    let (s, _, bm) = tape.slice_usd_bm(c.from, c.to + 1, c.from - 1_000);
+    Prints {
+        p: s.t
+            .iter()
+            .zip(&s.pe8)
+            .map(|(&t, &pe8)| (t, f64_from_i64(pe8) / 1e8))
+            .collect(),
+        // the buyer was the maker = a taker sold
+        hit: bm.iter().map(|&m| m == (c.o.sd < 0)).collect(),
+    }
 }
 
 fn cases(
@@ -200,11 +218,9 @@ fn cases(
             by.entry(o.coin.clone()).or_default().push((o, s));
         }
     }
-    let last = day_of(a.to) + 1;
     let mut out = Vec::new();
     for (coin, mut list) in by {
         list.sort_by_key(|x| x.1.first().map(|s| s.arrive));
-        let mut tape = CoinTape::with_last_day(&a.tape, &coin, last);
         for (o, sends) in list {
             let day = o.t_blow.div_euclid(DAY_MS);
             let step = steps
@@ -221,44 +237,36 @@ fn cases(
                 .map_or(o.t_gone, |p| p.t_out)
                 .max(o.t_gone)
                 .max(sends.last().map_or(0, |s| s.arrive));
-            let (s, _, bm) = tape.slice_usd_bm(from, to + 1, from - 1_000);
-            let prints =
-                s.t.iter()
-                    .zip(&s.pe8)
-                    .map(|(&t, &pe8)| (t, f64_from_i64(pe8) / 1e8))
-                    .collect();
-            // the buyer was the maker = a taker sold
-            let hit = bm.iter().map(|&m| m == (o.sd < 0)).collect();
             out.push(Case {
                 fine: fine(steps, &coin, o.t_blow, o.price),
                 o,
                 sends,
                 step,
                 part,
-                prints,
-                hit,
+                from,
+                to,
             });
         }
     }
     Ok(out)
 }
 
-fn judge(c: &Case, s: Send, price: f64, pics: &Pictures) -> Judged {
-    let last = c.prints.partition_point(|p| p.0 <= s.arrive);
+fn judge(c: &Case, pr: &Prints, s: Send, price: f64, pics: &Pictures) -> Judged {
+    let last = pr.p.partition_point(|p| p.0 <= s.arrive);
     let print = last
         .checked_sub(1)
-        .and_then(|k| c.prints.get(k))
+        .and_then(|k| pr.p.get(k))
         .is_some_and(|p| beyond(price, p.1, c.o.sd, c.step));
     let picture = pics.get(&(c.o.coin.clone(), s.arrive)).copied();
     let judged = picture.map(|pic| {
         let after = s.arrive - pic.2;
-        let since = between(&c.prints, after, s.arrive);
+        let since = between(&pr.p, after, s.arrive);
         let quote = crosses(pic, since, c.o.sd, price, c.step);
-        let from = c.prints.partition_point(|p| p.0 <= after);
-        let shown = (from..last).rev().find(|&k| c.hit.get(k) == Some(&true));
+        let from = pr.p.partition_point(|p| p.0 <= after);
+        let shown = (from..last).rev().find(|&k| pr.hit.get(k) == Some(&true));
         let seen = shown.and_then(|k| {
-            let best = c.prints.get(k)?.1;
-            let rest = c.prints.get(k + 1..last)?;
+            let best = pr.p.get(k)?.1;
+            let rest = pr.p.get(k + 1..last)?;
             Some(crosses((best, best, pic.2), rest, c.o.sd, price, c.step))
         });
         (quote, seen.unwrap_or(quote))
@@ -267,14 +275,14 @@ fn judge(c: &Case, s: Send, price: f64, pics: &Pictures) -> Judged {
         print,
         quote: judged.map(|j| j.0),
         seen: judged.map(|j| j.1),
-        hit: last.checked_sub(1).and_then(|k| c.hit.get(k)) == Some(&true),
+        hit: last.checked_sub(1).and_then(|k| pr.hit.get(k)) == Some(&true),
         age: picture.map_or(0, |p| p.2),
     }
 }
 
 /// The first print beyond `price` after `after` and before `until`.
-fn filled(c: &Case, price: f64, after: i64, until: i64) -> Option<i64> {
-    between(&c.prints, after, until - 1)
+fn filled(c: &Case, pr: &Prints, price: f64, after: i64, until: i64) -> Option<i64> {
+    between(&pr.p, after, until - 1)
         .iter()
         .find(|p| beyond(price, p.1, c.o.sd, c.step))
         .map(|p| p.0)
@@ -285,6 +293,7 @@ fn filled(c: &Case, price: f64, after: i64, until: i64) -> Option<i64> {
 /// price, fill) before `until`; the arrivals no picture answers are kept for the warm-up.
 struct Replay<'a> {
     case: &'a Case,
+    prints: &'a Prints,
     off: f64,
     flight: i64,
     pics: &'a Pictures,
@@ -293,17 +302,15 @@ struct Replay<'a> {
 
 impl Replay<'_> {
     fn run(&self, until: i64, asked: &mut Vec<(String, i64)>) -> Option<(i64, f64, i64)> {
-        let c = self.case;
+        let (c, pr) = (self.case, self.prints);
         let last = *c.sends.last()?;
         let (sd, step) = (c.o.sd, c.step);
         let (mut ext, mut bounced) = (last.ext, true);
         let mut known = last.arrive + self.flight;
         // the send in flight or resting: (arrival, price, judged and accepted)
         let mut out: Option<(i64, f64, bool)> = None;
-        let start = c
-            .prints
-            .partition_point(|p| p.0 <= last.arrive - self.flight);
-        for &(t, p) in c.prints.iter().skip(start) {
+        let start = pr.p.partition_point(|p| p.0 <= last.arrive - self.flight);
+        for &(t, p) in pr.p.iter().skip(start) {
             if t >= until {
                 return None;
             }
@@ -313,7 +320,7 @@ impl Replay<'_> {
             if let Some((arrive, price, false)) = out {
                 if t > arrive {
                     let s = Send { arrive, price, ext };
-                    let j = judge(c, s, price, self.pics);
+                    let j = judge(c, pr, s, price, self.pics);
                     if j.quote.is_none() {
                         asked.push((c.o.coin.clone(), arrive));
                     }
@@ -367,7 +374,8 @@ fn fate(c: &Case, judged: &[Judged], replay: &Replay<'_>, asked: &mut Vec<(Strin
     }
     let found = match accepted.and_then(|i| c.sends.get(i)) {
         // an earlier send rests: the print said it crossed, the quote says it did not
-        Some(s) => filled(c, s.price, s.arrive, part.t_out).map(|fill| (s.arrive, s.price, fill)),
+        Some(s) => filled(c, replay.prints, s.price, s.arrive, part.t_out)
+            .map(|fill| (s.arrive, s.price, fill)),
         None => replay.run(part.t_out, asked),
     };
     found.map_or(Fate::Lost, |(arrive, price, fill)| {
@@ -381,9 +389,9 @@ fn fate(c: &Case, judged: &[Judged], replay: &Replay<'_>, asked: &mut Vec<(Strin
     })
 }
 
-/// One cell judged: its cases, the judged sends, and the lots the quote leaves.
-struct Cellq {
-    cases: Vec<Case>,
+/// One cell under one correction: the judged sends and the lots the rule leaves.
+struct Cellq<'a> {
+    cases: &'a [Case],
     judged: Vec<Vec<Judged>>,
     lots: Vec<Part>,
     /// (grid, coin, side, blow) of the stored lots that are gone / moved
@@ -399,87 +407,36 @@ fn key(o: &Order) -> Key {
 }
 
 /// The first earlier send the rule passes and a print then fills, on an order with no stored lot: (arrival, price, fill).
-fn early(c: &Case, judged: &[Judged], rule: Rule2) -> Option<(i64, f64, i64)> {
+fn early(c: &Case, pr: &Prints, judged: &[Judged], rule: Rule2) -> Option<(i64, f64, i64)> {
     let i = judged.iter().position(|j| !j.refused(rule))?;
     if c.part.is_some() || i + 1 >= judged.len() {
         return None;
     }
     let s = c.sends.get(i)?;
-    filled(c, s.price, s.arrive, c.o.t_gone).map(|fill| (s.arrive, s.price, fill))
+    filled(c, pr, s.price, s.arrive, c.o.t_gone).map(|fill| (s.arrive, s.price, fill))
 }
 
-#[allow(clippy::too_many_arguments)]
-fn judged_cell(
-    cases: Vec<Case>,
-    other: &Lots<'_>,
-    stored: &[Part],
-    pics: &Pictures,
+/// What judging one cell takes.
+struct Ask<'a> {
+    tape: &'a Path,
+    last_day: i64,
+    other: Lots<'a>,
+    stored: &'a [Part],
+    pics: &'a Pictures,
     off: f64,
     flight: i64,
-    rule: Rule2,
-    asked: &mut Vec<(String, i64)>,
-) -> Cellq {
-    let mut out = Cellq {
-        judged: Vec::with_capacity(cases.len()),
-        lots: Vec::new(),
-        lost: HashSet::new(),
-        moved: HashSet::new(),
-        borrowed: 0,
-        left: 0,
-        cases: Vec::new(),
-    };
-    let mut changed: HashMap<Key, Option<Part>> = HashMap::new();
-    let mut new = Vec::new();
-    for c in &cases {
-        let judged: Vec<Judged> = c
-            .sends
-            .iter()
-            .map(|&s| judge(c, s, s.price, pics))
-            .collect();
-        for (s, j) in c.sends.iter().zip(&judged) {
-            if j.quote.is_none() {
-                asked.push((c.o.coin.clone(), s.arrive));
-            }
-        }
-        let replay = Replay {
-            case: c,
-            off,
-            flight,
-            pics,
-            rule,
-        };
-        match fate(c, &judged, &replay, asked) {
-            Fate::Same => {}
-            Fate::Moved(p) => {
-                out.moved.insert(key(&c.o));
-                changed.insert(key(&c.o), Some(p));
-            }
-            Fate::Lost => {
-                out.lost.insert(key(&c.o));
-                changed.insert(key(&c.o), None);
-            }
-        }
-        if let Some((arrive, price, fill)) = early(c, &judged, rule) {
-            let lot = other
-                .get(&(c.o.grid, c.o.coin.as_str(), c.o.sd, c.o.t_blow))
-                .filter(|x| fill < x.t_out);
-            match lot {
-                Some(x) => {
-                    out.borrowed += 1;
-                    new.push(Part {
-                        t_order: arrive,
-                        t_in: fill,
-                        p_in: price,
-                        net: moved(x.net, x.sd, x.p_in, price),
-                        ..(*x).clone()
-                    });
-                }
-                None => out.left += 1,
-            }
-        }
-        out.judged.push(judged);
-    }
-    out.lots = stored
+}
+
+/// A cell under both corrections, and its sends re-priced at `FAR_OFF` (fine step, side, judged).
+struct Both<'a> {
+    quote: Cellq<'a>,
+    seen: Cellq<'a>,
+    far: Vec<(bool, i8, Vec<Judged>)>,
+}
+
+/// The stored lots with the changed ones replaced or gone, and the new ones.
+fn left_lots(stored: &[Part], changed: &HashMap<Key, Option<Part>>, new: Vec<Part>) -> Vec<Part> {
+    stored
         .iter()
         .filter_map(
             |p| match changed.get(&(p.grid, p.coin.clone(), p.sd, p.t_blow)) {
@@ -488,9 +445,96 @@ fn judged_cell(
             },
         )
         .chain(new)
-        .collect();
-    out.cases = cases;
-    out
+        .collect()
+}
+
+fn judged_cell<'a>(cases: &'a [Case], ask: &Ask<'_>, asked: &mut Vec<(String, i64)>) -> Both<'a> {
+    let empty = || Cellq {
+        cases,
+        judged: Vec::with_capacity(cases.len()),
+        lots: Vec::new(),
+        lost: HashSet::new(),
+        moved: HashSet::new(),
+        borrowed: 0,
+        left: 0,
+    };
+    let mut worlds = [(Rule2::Quote, empty()), (Rule2::Seen, empty())];
+    let mut changed: [(HashMap<Key, Option<Part>>, Vec<Part>); 2] = Default::default();
+    let mut far = Vec::with_capacity(cases.len());
+    for coin in cases.chunk_by(|a, b| a.o.coin == b.o.coin) {
+        let Some(first) = coin.first() else {
+            continue;
+        };
+        let mut tape = CoinTape::with_last_day(ask.tape, &first.o.coin, ask.last_day);
+        for c in coin {
+            let pr = prints(&mut tape, c);
+            let judged: Vec<Judged> = c
+                .sends
+                .iter()
+                .map(|&s| judge(c, &pr, s, s.price, ask.pics))
+                .collect();
+            for (s, j) in c.sends.iter().zip(&judged) {
+                if j.quote.is_none() {
+                    asked.push((c.o.coin.clone(), s.arrive));
+                }
+            }
+            let at_far = c
+                .sends
+                .iter()
+                .map(|&s| {
+                    let price = short_of(s.ext, c.o.sd, c.step, FAR_OFF);
+                    judge(c, &pr, s, price, ask.pics)
+                })
+                .collect();
+            far.push((c.fine, c.o.sd, at_far));
+            for ((rule, out), (changed, new)) in worlds.iter_mut().zip(&mut changed) {
+                let replay = Replay {
+                    case: c,
+                    prints: &pr,
+                    off: ask.off,
+                    flight: ask.flight,
+                    pics: ask.pics,
+                    rule: *rule,
+                };
+                match fate(c, &judged, &replay, asked) {
+                    Fate::Same => {}
+                    Fate::Moved(p) => {
+                        out.moved.insert(key(&c.o));
+                        changed.insert(key(&c.o), Some(p));
+                    }
+                    Fate::Lost => {
+                        out.lost.insert(key(&c.o));
+                        changed.insert(key(&c.o), None);
+                    }
+                }
+                if let Some((arrive, price, fill)) = early(c, &pr, &judged, *rule) {
+                    let lot = ask
+                        .other
+                        .get(&(c.o.grid, c.o.coin.as_str(), c.o.sd, c.o.t_blow))
+                        .filter(|x| fill < x.t_out);
+                    match lot {
+                        Some(x) => {
+                            out.borrowed += 1;
+                            new.push(Part {
+                                t_order: arrive,
+                                t_in: fill,
+                                p_in: price,
+                                net: moved(x.net, x.sd, x.p_in, price),
+                                ..(*x).clone()
+                            });
+                        }
+                        None => out.left += 1,
+                    }
+                }
+                out.judged.push(judged.clone());
+            }
+        }
+    }
+    let [(_, mut quote), (_, mut seen)] = worlds;
+    let [(c1, n1), (c2, n2)] = changed;
+    quote.lots = left_lots(ask.stored, &c1, n1);
+    seen.lots = left_lots(ask.stored, &c2, n2);
+    Both { quote, seen, far }
 }
 
 fn percentile(mut v: Vec<f64>, q: usize) -> f64 {
@@ -499,23 +543,10 @@ fn percentile(mut v: Vec<f64>, q: usize) -> f64 {
 }
 
 /// Sends and refusals a grid (the four grids / 4). `far` = the near orders' own sends at `FAR_OFF`, no lots.
-fn send_table(rows: &[(&str, &Cellq)], pics: &Pictures) -> String {
+fn send_table(rows: &[(&str, &Cellq<'_>)], far: &[(bool, i8, Vec<Judged>)]) -> String {
     let mut out = String::from(
         "cell\tset\tside\torders\tsends\tby_print\tby_quote\tby_either\tprint_only\tquote_only\tno_picture\tfinal_by_quote\tfinal_by_print\n",
     );
-    let far: Vec<(bool, i8, Vec<Judged>)> = rows.last().map_or_else(Vec::new, |(_, near)| {
-        near.cases
-            .iter()
-            .map(|c| {
-                let judged = c
-                    .sends
-                    .iter()
-                    .map(|&s| judge(c, s, short_of(s.ext, c.o.sd, c.step, FAR_OFF), pics))
-                    .collect();
-                (c.fine, c.o.sd, judged)
-            })
-            .collect()
-    });
     let mut all: Vec<(&str, Vec<Of<'_>>)> = rows
         .iter()
         .map(|(name, cell)| {
@@ -574,7 +605,7 @@ fn pick(parts: &[Part], sd: i8, only_fine: bool) -> Vec<(Lot, bool)> {
 }
 
 /// The judged sends by the picture's age: how many the print refuses and passes, and what each correction says of them.
-fn age_table(rows: &[(&str, &Cellq)]) -> String {
+fn age_table(rows: &[(&str, &Cellq<'_>)]) -> String {
     let mut out = String::from(
         "cell\tage_ms\tprint\tsends\tquote_refuses\tseen_refuses\tlast_print_hit_other_side\n",
     );
@@ -641,7 +672,7 @@ fn money(a: &Args, b: &Book, rows: &[Rule<'_>]) -> String {
 }
 
 /// The near limit's new blows and its fills that would have been a taker's.
-fn near_table(live: &[Part], stored: &[Part], near: &Cellq) -> String {
+fn near_table(live: &[Part], stored: &[Part], near: &Cellq<'_>) -> String {
     let old: HashSet<(u32, &str, i8, i64)> = live
         .iter()
         .map(|p| (p.grid, p.coin.as_str(), p.sd, p.t_blow))
@@ -719,71 +750,59 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
     let Some(books) = &a.books else {
         return Ok(());
     };
-    // the replayed arrivals join the asked moments until a pass asks for nothing new
+    // a first pass finds the replayed arrivals no picture answers, the second deals with them
     let flight = a.flight;
     let mut pics = pictures(books, &asks)?;
-    for _ in 0..4 {
-        let mut missing = Vec::new();
-        for (cases, cell) in [(&live_cases, a.order_cell), (&near_cases, near_id)] {
-            for c in cases {
-                let judged: Vec<Judged> = c
-                    .sends
-                    .iter()
-                    .map(|&s| judge(c, s, s.price, &pics))
-                    .collect();
-                for rule in [Rule2::Quote, Rule2::Seen] {
-                    let replay = Replay {
-                        case: c,
-                        off: off(cell),
-                        flight,
-                        pics: &pics,
-                        rule,
-                    };
-                    let _ = fate(c, &judged, &replay, &mut missing);
-                }
-            }
-        }
-        for (coin, t) in &missing {
-            asks.entry(coin.clone()).or_default().push(*t);
-        }
-        let more = pictures(books, &asks)?;
-        let grew = more.len() > pics.len();
-        pics = more;
-        if !grew {
-            break;
-        }
+    let last_day = day_of(a.to) + 1;
+    let (by_live, by_near) = (by_blow(live), by_blow(near));
+    let pass = |pics: &Pictures, asked: &mut Vec<(String, i64)>| {
+        let l = judged_cell(
+            &live_cases,
+            &Ask {
+                tape: &a.tape,
+                last_day,
+                other: by_near.clone(),
+                stored: live,
+                pics,
+                off: off(a.order_cell),
+                flight,
+            },
+            asked,
+        );
+        let n = judged_cell(
+            &near_cases,
+            &Ask {
+                tape: &a.tape,
+                last_day,
+                other: by_live.clone(),
+                stored: near,
+                pics,
+                off: off(near_id),
+                flight,
+            },
+            asked,
+        );
+        (l, n)
+    };
+    let mut missing = Vec::new();
+    let _ = pass(&pics, &mut missing);
+    for (coin, t) in &missing {
+        asks.entry(coin.clone()).or_default().push(*t);
     }
+    pics = pictures(books, &asks)?;
+    let mut asked = Vec::new();
+    let (lb, nb) = pass(&pics, &mut asked);
     // the touch fills of live's queue rule, where the rule lets the order stand
     let touched = touch::queued(a, books, &steps, &by_blow(near))?;
     let mut live_queue = live.clone();
     live_queue.extend(touched.iter().cloned());
 
     let mut said = String::new();
-    let mut asked = Vec::new();
-    let mut live_cases = live_cases;
-    let mut near_cases = near_cases;
-    let mut worlds: Vec<(Rule2, Cellq, Cellq, Vec<Part>)> = Vec::new();
-    for (rule, name) in [(Rule2::Quote, "quote"), (Rule2::Seen, "seen")] {
-        let l = judged_cell(
-            live_cases,
-            &by_blow(near),
-            live,
-            &pics,
-            off(a.order_cell),
-            flight,
-            rule,
-            &mut asked,
-        );
-        let n = judged_cell(
-            near_cases,
-            &by_blow(live),
-            near,
-            &pics,
-            off(near_id),
-            flight,
-            rule,
-            &mut asked,
-        );
+    let mut queues = Vec::new();
+    for (rule, name, l, n) in [
+        (Rule2::Quote, "quote", &lb.quote, &nb.quote),
+        (Rule2::Seen, "seen", &lb.seen, &nb.seen),
+    ] {
         let stood: HashSet<Key> = l
             .cases
             .iter()
@@ -808,13 +827,12 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
             count(n.left) / 4.0
         );
         queue.extend(kept);
-        // the same cases go to the next world
-        (live_cases, near_cases) = (l.cases.clone(), n.cases.clone());
-        worlds.push((rule, l, n, queue));
+        queues.push(queue);
     }
-    let [(_, l, n, q), (_, ls, ns, qs)] = worlds.as_slice() else {
+    let [q, qs] = queues.as_slice() else {
         anyhow::bail!("two worlds");
     };
+    let (l, n, ls, ns) = (&lb.quote, &nb.quote, &lb.seen, &nb.seen);
     asked.sort();
     asked.dedup();
     let mut text = String::from("coin\tms\n");
@@ -855,7 +873,7 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
     print!("{said}");
     save("said.txt", &said)?;
     let both = [("live", l), ("near", n)];
-    save("sends.tsv", &send_table(&both, &pics))?;
+    save("sends.tsv", &send_table(&both, &nb.far))?;
     save("age.tsv", &age_table(&both))?;
     save("near-quote.tsv", &near_table(live, near, n))?;
     save("near-seen.tsv", &near_table(live, near, ns))?;
