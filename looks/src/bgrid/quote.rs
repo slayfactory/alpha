@@ -389,14 +389,29 @@ struct Cellq {
     /// (grid, coin, side, blow) of the stored lots that are gone / moved
     lost: HashSet<Key>,
     moved: HashSet<Key>,
+    /// orders with no stored lot that now fill: with the other limit's exit on the blow / with none anywhere (left out)
+    borrowed: usize,
+    left: usize,
 }
 
 fn key(o: &Order) -> Key {
     (o.grid, o.coin.clone(), o.sd, o.t_blow)
 }
 
+/// The first earlier send the rule passes and a print then fills, on an order with no stored lot: (arrival, price, fill).
+fn early(c: &Case, judged: &[Judged], rule: Rule2) -> Option<(i64, f64, i64)> {
+    let i = judged.iter().position(|j| !j.refused(rule))?;
+    if c.part.is_some() || i + 1 >= judged.len() {
+        return None;
+    }
+    let s = c.sends.get(i)?;
+    filled(c, s.price, s.arrive, c.o.t_gone).map(|fill| (s.arrive, s.price, fill))
+}
+
+#[allow(clippy::too_many_arguments)]
 fn judged_cell(
     cases: Vec<Case>,
+    other: &Lots<'_>,
     stored: &[Part],
     pics: &Pictures,
     off: f64,
@@ -409,9 +424,12 @@ fn judged_cell(
         lots: Vec::new(),
         lost: HashSet::new(),
         moved: HashSet::new(),
+        borrowed: 0,
+        left: 0,
         cases: Vec::new(),
     };
     let mut changed: HashMap<Key, Option<Part>> = HashMap::new();
+    let mut new = Vec::new();
     for c in &cases {
         let judged: Vec<Judged> = c
             .sends
@@ -441,6 +459,24 @@ fn judged_cell(
                 changed.insert(key(&c.o), None);
             }
         }
+        if let Some((arrive, price, fill)) = early(c, &judged, rule) {
+            let lot = other
+                .get(&(c.o.grid, c.o.coin.as_str(), c.o.sd, c.o.t_blow))
+                .filter(|x| fill < x.t_out);
+            match lot {
+                Some(x) => {
+                    out.borrowed += 1;
+                    new.push(Part {
+                        t_order: arrive,
+                        t_in: fill,
+                        p_in: price,
+                        net: moved(x.net, x.sd, x.p_in, price),
+                        ..(*x).clone()
+                    });
+                }
+                None => out.left += 1,
+            }
+        }
         out.judged.push(judged);
     }
     out.lots = stored
@@ -451,6 +487,7 @@ fn judged_cell(
                 None => Some(p.clone()),
             },
         )
+        .chain(new)
         .collect();
     out.cases = cases;
     out
@@ -653,25 +690,6 @@ fn near_table(live: &[Part], stored: &[Part], near: &Cellq) -> String {
     out
 }
 
-/// Orders with no stored lot that an earlier send the quote passes would have filled: their exit is unknown.
-fn unvalued(cell: &Cellq, rule: Rule2) -> f64 {
-    let n = cell
-        .cases
-        .iter()
-        .zip(&cell.judged)
-        .filter(|(c, judged)| {
-            c.part.is_none()
-                && judged
-                    .iter()
-                    .position(|j| !j.refused(rule))
-                    .filter(|&i| i + 1 < judged.len())
-                    .and_then(|i| c.sends.get(i))
-                    .is_some_and(|s| filled(c, s.price, s.arrive, c.o.t_gone).is_some())
-        })
-        .count();
-    count(n) / 4.0
-}
-
 pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
     let save = |name: &str, text: &str| {
         std::fs::write(a.out.join(name), text).with_context(|| format!("write {name}"))
@@ -748,6 +766,7 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
     for (rule, name) in [(Rule2::Quote, "quote"), (Rule2::Seen, "seen")] {
         let l = judged_cell(
             live_cases,
+            &by_blow(near),
             live,
             &pics,
             off(a.order_cell),
@@ -757,6 +776,7 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
         );
         let n = judged_cell(
             near_cases,
+            &by_blow(live),
             near,
             &pics,
             off(near_id),
@@ -779,11 +799,13 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
             .collect();
         let _ = writeln!(
             said,
-            "{name}: touch fills behind the queue a grid {:.2}, of them on a send the rule refuses {:.2}; unfilled orders an earlier send would have filled (no exit, left out) a grid: live {:.2}, near {:.2}",
+            "{name}: touch fills behind the queue a grid {:.2}, of them on a send the rule refuses {:.2}; orders with no stored lot that an earlier send now fills, a grid: live {:.2} with the other limit's exit and {:.2} left out, near {:.2} and {:.2}",
             count(touched.len()) / 4.0,
             count(touched.len() - kept.len()) / 4.0,
-            unvalued(&l, rule),
-            unvalued(&n, rule)
+            count(l.borrowed) / 4.0,
+            count(l.left) / 4.0,
+            count(n.borrowed) / 4.0,
+            count(n.left) / 4.0
         );
         queue.extend(kept);
         // the same cases go to the next world
