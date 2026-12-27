@@ -1,0 +1,45 @@
+# TK-1125 / H-618: a stick that builds and a stick that leaves
+
+Owner: «шорт на стоячих не выйдет скорее всего потому что когда лонг пробивает это с большей вероятностью набор» · «когда шорт пробивает с большей вероятностью выход» · «ну и я так понимаю это просто отличие рыночных механик наследуемых от спота» · «я про пробойные мувы говорил не подборные. у нас подборные» · «не, шортить палки внутри диапазона тоже неверно. глянь сирен ему диапазоны до пизды он просто вверх прет перехаями и все».
+
+Thesis: a stick up that leaves its range is somebody building a position (open interest rises, the price stays or goes on); a stick down that leaves it is somebody leaving (open interest falls, the price comes back). So the long into the fall pays and the short into the rise does not. The owner's guess of the cause: spot has buyers who build and holders who sell.
+
+## Rule, written before this reader's numbers
+
+**Not blind:** seen before: long-line's R (long 0.83 / 1.01, short 0.29 / -0.54 on coins under 5 %); the coordinator's count for table 6 (SIRENUSDT shorts after a kept up-stick -22 $ on 24 lots, but all list coins +338 $ on 218; cell 1504).
+
+### Days, sticks, lots
+- Seen days: sticks and lots of 2 February - 31 July and 2 October - 25 December 2026 (the first day of each range is left out: its 24 hours before are not read). No bar, file or tick before 1 February, none of 1 - 30 September for the second range, none after 25 December. A horizon that runs past the range is missing.
+- **Stick** = a row of the stored blow list (the engine's detector at 2.5 % within 5 s), its reference price and minute; the tip = the furthest minute low (fall) or high (rise) of that minute and the next; kept if the tip is 5 % or more from the reference. Rows of a coin and side within 5 minutes of a kept one are the same stick. LYNUSDT out. No minute bars, no stick (counted).
+- **Lots** = the stored lots of the live cell 3404, every contract (as long-line), 1 February - 31 July and 1 October - 18 December; the week 19 - 25 December is not in the lots. R = a lot's $ over 5; sums are over the four grids / 4; no deposit limit, no engine run.
+- **List** = the live rule's fine step (under 0.01 % of the price on the day); list and outside apart.
+- Range before = highest over lowest minute CLOSE of the 240 minutes before the stick's minute, less 1: under 5, 5 - 10, 10 - 20, over 20 %. Still = under 10 %.
+
+### Marks
+- **B, the breakout:** the tip goes beyond the highest (rise) / lowest (fall) minute price of the 240 minutes before the stick's minute; B24 the same over 1 440 minutes. How far: % beyond and share of the stick. Otherwise inside.
+- **B at the send** (known to us, table 5): a lot's order price is already beyond the 240-minute extreme.
+- Open interest: daily `metrics` files; the stamp's meaning per file by the rule of `open-interest.md`, with the contract's minute close in place of the mark price (no mark files are fetched). Over the stick: last snapshot at or before it to the next; then the next 15 and 60 minutes; before: 4 and 24 hours up to that first snapshot. A missing row or file = unknown, counted.
+- Funding: the funding rows of the minute-bar store. In force = the last settled rate at or before the stick, unknown if older than 8 hours; sum = the rows of the 24 hours before.
+- Spot, by today's index constituents (24 December): **Binance spot** (binance or a cross pair); **elsewhere** (another exchange's spot); **none** (futures, Binance Alpha and DEX only); unknown (no file).
+
+### Tables
+1. Price, breakout first: the share of the stick given back at the minute close 1, 5, 15, 60, 240 minutes after the stick's minute (0 = at the tip, 1 = back at the reference), median and quartiles; the share of sticks that go beyond the tip in minutes 2 - 60. By side, breakout / inside (B, B24), list / outside, range before, range of days.
+2. Position: open interest change % over the holding interval, the next 15 and 60 minutes: median, share rising and falling. Same cells.
+3. Within a side: falls where open interest FELL against ROSE, rises the same: share given back at 60 and 240 minutes and R of the filled longs (falls) / shorts (rises). And the 2 x 2: still / not x breakout / inside.
+4. Spot classes x side: table 1's share at 60 minutes and R.
+5. Known before the send: B at the send, the sign of the open interest drift over 4 and 24 hours, the sign of funding: R of longs and shorts. Live's lots (list) and the assembly's (list + longs outside on still coins) with the shorts beyond the range refused: R sum and R a lot.
+6. **The coin that climbs**, shorts and longs apart, list and outside:
+   - a. funding in force at or under -0.1 %; 24-hour sum at or under -0.3 %; open interest up over 24 h with the price up; open interest up with the price down (the contrast);
+   - b. price over 24 h above +20 %; over 3 days above +50 %; straight: change over the sum of absolute hourly changes at or above 0.3 with the price up 10 % (24 h) / 20 % (3 days);
+   - c. the last same-way stick of the coin in the 24 hours before (at least 5 minutes earlier) is **kept** (under a third given back at the minute close before this stick), and any of a (not the contrast); kept and any of b;
+   - d. kept sticks in a row, same way, back over 72 hours: 0, 1, 2, 3 and more.
+   For each: R a lot of shorts and longs marked and not; the $ of the marked shorts (what a refusal takes away) over all coins, without SIRENUSDT, and on SIRENUSDT, RAVEUSDT, POWERUSDT, IRYSUSDT.
+
+### Reading
+Bands: 95 %, coin-days drawn with return, 2 000 draws. The number of cells read is printed. No verdict word.
+- **R1, price (his guess):** D = median share given back at 60 minutes, falls beyond the range less rises beyond the range. The guess needs D above 0 with the band off 0 on both ranges. **Against it:** D at or under 0 on both ranges, or the band's upper edge under +0.10 on both. Anything else: not shown.
+- **R2, position:** against it if open interest rises over the holding interval in 50 % or less of rises beyond the range, or falls in 50 % or less of falls beyond it, on both ranges.
+- **R3, the mark against mere side:** longs on falls should earn more where open interest fell than where it rose, shorts on rises more where it fell. Against it for a side if the difference of R is at or under 0 on both ranges; a band over 0 = not shown.
+- **R4, spot:** if D (R1) on coins with no spot is as large as on coins with Binance spot, or larger, spot is not the cause.
+- **R5, inside the range:** «sticks inside come back on both sides» is against the data if a side's median given back at 60 minutes is under 0.33.
+- **R6, a mark of table 6 is worth a row** only if the shorts it would refuse LOSE $ on both ranges without SIRENUSDT.
