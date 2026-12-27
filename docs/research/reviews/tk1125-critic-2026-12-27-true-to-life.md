@@ -8,11 +8,11 @@ Scope vs owner words: «нужна максимальная правдоподо
 Speed first: every number is a sum over stored lots (seconds each); the only passes were two readings of stored tables for the 16 ms cell and the new order rule; no engine run.
 Drop basis: 0 conditions dropped, 0 checked as detectors, 0 only label.
 
-**The best working reading: version 4 with a third taken, as in life: 3 776 $ in February - July and 1 236 $ in October - 18 December on one 500 $ deposit, fall 56 and 31 $, risk / reward 1.75 and 1.84.** That is 87 % of what the engine shows. With every assumption at its hard value at once it still earns 1 960 and 780 $, about twice version 1 on the same terms.
+**The best working reading: version 4 with a third taken, as in life: 3 755 $ in February - July and 1 166 $ in October - 18 December on one 500 $ deposit, fall 54 and 32 $, risk / reward 1.75 and 1.81.** That is 85 % of what the engine shows. With every assumption at its hard value at once it still earns 1 852 and 727 $, about twice version 1 on the same terms.
 
 **Why it holds.** It is paid for being hit by a crowd that sells through the price, and our order is 1.5 % of what that crowd trades past our price in 100 ms (a trade in ten: over 21 - 33 %). A later order misses trades, it does not spoil those it keeps: at 8 ms instead of 4, February - July, 1 739 $ go with missed fills and 174 $ with worse prices. Its smaller size on thin sides and the third at +2.5 % cut the lots where a bad exit hurts, so the errors of the engine cost version 1 more.
 
-**What falls away.** The reinvested 52 - 70 thousand: it rests on taking all that printed in a second at 5 000 - 50 000 $ an order. The engine's fall of 47 and 26 $: count on 56 and 31, and up to 97 and 69 in a bad draw of the worst reading. Nothing else of the engine's advantage does.
+**What falls away.** The reinvested 52 - 70 thousand: it rests on taking all that printed in a second at 5 000 - 50 000 $ an order. The engine's fall of 47 and 26 $: count on 54 and 32, and up to 120 and 72 in a bad draw of the worst reading. Nothing else of the engine's advantage does.
 
 ## 2. As in life, and the worst sensible: every assumption at once
 
@@ -20,22 +20,22 @@ Version 4 (a third), one 500 $ deposit, fees and lots as `assembly.md`; **lots o
 
 | | | $ | largest fall | risk / reward | won | months, $ |
 |---|---|---|---|---|---|---|
-| **as in life** | version 4, February - July | **3 776** | 56 $ (11 %) | 1.75 | 62 % | 247 · 379 · 1 011 · 681 · 910 · 536 |
-| | version 4, October - 18 December | **1 236** | 31 $ (6 %) | 1.84 | 61 % | 652 · 358 · 226 |
-| | version 1, February - July | 1 850 | 79 $ (16 %) | 1.54 | 53 % | 85 · 25 · 609 · 413 · 433 · 270 |
-| | version 1, October - 18 December | 859 | 52 $ (10 %) | 1.52 | 55 % | 528 · 235 · 96 |
-| **worst sensible** | version 4, February - July | **1 960** | 79 $ (16 %) | 1.29 | 58 % | 126 · 147 · 493 · 440 · 457 · 284 |
-| | version 4, October - 18 December | **780** | 49 $ (10 %) | 1.50 | 58 % | 426 · 242 · 112 |
-| | version 1, February - July | 822 | 114 $ (23 %) | 1.28 | 50 % | 34 · -65 · 261 · 297 · 177 · 103 |
-| | version 1, October - 18 December | 425 | 75 $ (15 %) | 1.22 | 53 % | 318 · 138 · -31 |
+| **as in life** | version 4, February - July | **3 755** | 54 $ (11 %) | 1.75 | 62 % | 241 · 366 · 1 001 · 694 · 905 · 535 |
+| | version 4, October - 18 December | **1 166** | 32 $ (6 %) | 1.81 | 60 % | 619 · 335 · 212 |
+| | version 1, February - July | 1 847 | 79 $ (16 %) | 1.54 | 53 % | 78 · 24 · 602 · 406 · 450 · 271 |
+| | version 1, October - 18 December | 800 | 53 $ (11 %) | 1.51 | 54 % | 496 · 216 · 89 |
+| **worst sensible** | version 4, February - July | **1 852** | 84 $ (17 %) | 1.28 | 57 % | 104 · 162 · 479 · 421 · 418 · 255 |
+| | version 4, October - 18 December | **727** | 47 $ (9 %) | 1.50 | 57 % | 412 · 204 · 111 |
+| | version 1, February - July | 760 | 115 $ (23 %) | 1.27 | 50 % | 20 · -50 · 243 · 268 · 183 · 81 |
+| | version 1, October - 18 December | 383 | 73 $ (15 %) | 1.22 | 53 % | 299 · 109 · -25 |
 | the engine | version 4 | 4 405 and 1 388 | 47 and 26 $ | 1.83 and 1.91 | 63 and 62 % | |
 | | version 1 | 2 102 and 954 | 68 and 52 $ | 1.57 and 1.53 | 54 and 56 % | |
 
-- **As in life version 4 keeps 87 % of the engine's $** (86 and 89 %), the worst sensible keeps 47 % (44 and 56 %). It has no losing month in either; version 1 has two in the worst one.
-- **Its lead over version 1 does not hang on the assumptions**: as in life +1 926 $ [1 496; 2 359] and +376 [121; 672], worst +1 138 [745; 1 533] and +355 [165; 565] (3-day blocks drawn again); above version 1 in all nine months of both readings. The same error hits both, and version 1 more.
-- What stood together, as in life / worst: news as measured in Tokyo (half 3.3 ms, one in ten over 7.2) plus the order's own way of 1.5 ms (one in ten over 3) / 3 ms (over 8), and 16 ms whenever 4 coins jump in one second · at most what printed beyond our price in 100 ms / a tenth of it, at the 2.5 % take too · the limit at the stop filled only by prints after its arrival / by ten times our $ · market exits by the book at our order's arrival / at the worst of three books, before, at and after it · our fee level / a new account's · the exchange's 5 $ and lot step in both · an exit past the exchange's price border loses twice in the worst one. The flight is drawn once a second, so sticks of one second are late together.
-- Between the draws: as in life 3 629 .. 3 903 and 1 152 .. 1 331 $, fall 43 .. 67 and 24 .. 38; worst 1 803 .. 2 090 and 703 .. 921, fall 62 .. 97 and 36 .. 69.
-- In the worst reading, one item put back to its lifelike value gives version 4: share of the prints +641 and +193 $, the exit book +501 and +88, the flight +350 and +86, the price border +139 and +33, the limit at the stop +130 and +26, fees +98 and +26.
+- **As in life version 4 keeps 85 % of the engine's $** (85 and 84 %), the worst sensible keeps 45 % (42 and 52 %). It has no losing month in either; version 1 has two in the worst one.
+- **Its lead over version 1 does not hang on the assumptions**: as in life +1 908 $ [1 483; 2 333] and +366 [114; 653], worst +1 092 [700; 1 478] and +343 [150; 554] (3-day blocks drawn again); above version 1 in all nine months of both readings. The same error hits both, and version 1 more.
+- What stood together, as in life / worst: news as measured in Tokyo (half 3.3 ms, one in ten over 7.2) plus the order's own way of 1.5 ms (one in ten over 3) / 3 ms (over 8), and 16 ms whenever 4 coins jump in one second · at most what printed beyond our price in 100 ms / a tenth of it, at the 2.5 % take too · the limit at the stop filled only by prints after its arrival / by ten times our $ · market exits by the book at our order's arrival / at the worst of three books, before, at and after it · our fee level / a new account's · the exchange's 5 $ and lot step in both · an exit past the exchange's price border loses twice in the worst one. The flight is drawn once a second, so sticks of one second are late together; it takes the lots of the engine's own 4, 8 and 16 ms runs, between them by chance.
+- Between the draws: as in life 3 579 .. 3 924 and 1 021 .. 1 301 $, fall 46 .. 69 and 25 .. 46; worst 1 690 .. 1 960 and 619 .. 861, fall 68 .. 120 and 31 .. 72.
+- In the worst reading, one item put back to its lifelike value gives version 4: share of the prints +557 and +162 $, the flight +462 and +97, the exit book +446 and +78, the price border +111 and +31, the limit at the stop +88 and +19, fees +65 and +21.
 
 ## 1. Every assumption between a stick and a $
 
@@ -43,8 +43,8 @@ Each alone against the engine's 4 405 and 1 388 $ (version 4) and 2 102 and 954 
 
 | what | the engine | the exchange | version 4, $ | version 1, $ |
 |---|---|---|---|---|
-| **flight of the news and the order** | 4 ms, always | the news alone: half 3.3, one in ten over 7.2 ms; the order's way is **not measured** | way 1 ms: -390 \| -80; **1.5 ms: -556 \| -113**; 3 ms: -1 031 \| -243 | -156 \| -77; -230 \| -109; -418 \| -215 |
-| jitter instead of a constant | none | as measured | a constant of the same mean would give 3 725, the spread 3 849: no harm of its own | the same |
+| **flight of the news and the order** | 4 ms, always | the news alone: half 3.3, one in ten over 7.2 ms; the order's way is **not measured** | way 1 ms: -417 \| -123; **1.5 ms: -578 \| -183**; 3 ms: -1 225 \| -325 | -172 \| -123; -233 \| -168; -496 \| -273 |
+| jitter instead of a constant | none | as measured | a constant of the same mean would give 3 725 \| 1 211, the spread gives 3 827 \| 1 205: no harm of its own | the same |
 | thousands of orders at once | not seen | slower | 15 \| 14 lots a grid with 4 and more coins in the second: **-14 \| +10 $** in all: nothing to lose there | +23 \| -7 |
 | **share of the prints we get** | all that printed beyond us in a second | who sells below us must hit us first, so at 300 $ all of it is the rule; a tenth if others stand with us | 100 % of 100 ms -73 \| -33; 25 %: -371 \| -165; **10 %: -797 \| -257** | -15 \| +19; -92 \| -65; -220 \| -117 |
 | the queue at our price | a print strictly beyond is needed | a touch may fill us | errs against us: +97 \| +40 | +619 \| +30 |
@@ -64,27 +64,31 @@ Each alone against the engine's 4 405 and 1 388 $ (version 4) and 2 102 and 954 
 | **post-only by the last print** | refuses by the print | refuses by the quote | being repaired: about -6 .. -8 % | a like share |
 | another robot at our price | none | not visible in the tape | **not counted**; the 10 % row is its price | the same |
 
+**The coordinator's rough counts, checked on the same lots (version 4, both ranges):** 5 793 -> 5 687 at 100 % of what printed past our price in 100 ms, 5 264 at 25 %, 4 746 at 10 % (his 5 684, 5 280, 4 769). Lots with at most 10 000 $ printed there: 737 a grid, +3 590 $, won 76 and 74 %; with more: 1 099, +2 341 $, won 55 and 54 % (his 700 / +3 446 / 74 % and 1 087 / +2 349 / 54 %). They stand: the thin sticks pay the most, so a tenth of the prints hurts where the money is.
+
+**Not counted, and what it needs:** the order's own way and the matching queue in a stick, a stop resting at the exchange, another robot at our price (own orders or the machine of section 6); the mark price at each exit past the border (one minute marks only); the lateness of February - July (section 6, step 1).
+
 ## 3. Luck and choice, one line
 
-With the lifelike engine under it and half of version 4's lead put down to choice (`tk1125-critic-2026-12-27-assembly.md`, section 6), **2 813 and 1 047 $ are left, 1.5 and 1.2 x version 1** (worst sensible: 1 391 and 603, 1.7 and 1.4 x); the luck of the days alone moves the lifelike $ between 3 010 and 4 623, and between 918 and 1 592.
+With the lifelike engine under it and half of version 4's lead put down to choice (`tk1125-critic-2026-12-27-assembly.md`, section 6), **2 801 and 983 $ are left, 1.5 and 1.2 x version 1** (worst sensible: 1 306 and 555, 1.7 and 1.4 x); the luck of the days alone moves the lifelike $ between 2 996 and 4 593, and between 855 and 1 513.
 
 ## 4. The money plan he chose
 
-Every order by the risk rule from the grown deposit from the first trade, no position over 1 000 $ (`В-390`). One deposit of 500 $ from 2 February through July, then October - 18 December; the mean of four grids; an order of 1 000 $ pays 5 bps more on its exit than one of 500 (the site's own walk at 2 x).
+Every order by the risk rule from the grown deposit from the first trade, no position over 1 000 $ (`В-390`). One deposit of 500 $ from 2 February through July, then October - 18 December; the mean of four grids and two draws of the flight; an order of 1 000 $ pays 5 bps more on its exit than one of 500 (the site's own walk at 2 x).
 
 | version 4 | $ | largest fall, $ | the same in % of the deposit then | risk / reward | worst trade | mean position | months: Feb - Jul, Oct - 18 Dec |
 |---|---|---|---|---|---|---|---|
-| **as in life** | **+15 750** | 234 | 7.8 (at most 8.9) | 1.70 | -77 $ | 886 $ | 342 · 829 · 3 121 · 2 454 · 3 048 · 1 933 · 2 106 · 1 048 · 823 |
-| as in life, a tenth of the prints (the page's default) | +9 534 | 203 | 13.3 | 1.42 | -77 $ | 681 $ | 229 · 374 · 1 652 · 1 960 · 1 999 · 918 · 1 443 · 577 · 325 |
-| **worst sensible** | **+5 774** | 299 | 13.2 (at most 14.6) | 1.20 | -145 $ | 632 $ | 139 · 178 · 891 · 1 077 · 1 093 · 385 · 1 290 · 508 · 155 |
-| version 1, as in life | +7 399 | 213 | 14.7 | 1.54 | -69 $ | 797 $ | 103 · 11 · 1 234 · 1 425 · 1 600 · 799 · 1 401 · 454 · 314 |
-| version 1, worst sensible | +2 044 | 274 | 18.2 | 1.19 | -122 $ | 568 $ | 29 · -50 · 363 · 568 · 431 · -50 · 696 · 160 · -155 |
+| **as in life** | **+14 955** | 234 | 9.6 (at most 11.7) | 1.67 | -76 $ | 875 $ | 256 · 680 · 3 047 · 2 288 · 2 975 · 1 820 · 2 182 · 949 · 712 |
+| as in life, a tenth of the prints (the page's default) | +9 448 | 191 | 9.5 | 1.44 | -77 $ | 683 $ | 216 · 351 · 1 679 · 1 629 · 1 893 · 1 117 · 1 601 · 546 · 359 |
+| **worst sensible** | **+4 624** | 371 | 14.8 (at most 17.3) | 1.14 | -139 $ | 624 $ | 124 · 184 · 664 · 1 124 · 761 · 267 · 804 · 441 · 200 |
+| version 1, as in life | +7 108 | 243 | 14.8 | 1.53 | -69 $ | 787 $ | 58 · 3 · 1 114 · 1 272 · 1 544 · 748 · 1 458 · 598 · 253 |
+| version 1, worst sensible | +1 524 | 268 | 18.7 | 1.16 | -101 $ | 535 $ | 27 · -65 · 295 · 443 · 317 · -6 · 366 · 220 · -117 |
 
-- The first position of 1 000 $ comes on 23 March as in life, 19 April in the worst reading. The largest fall in $ comes after that and is 23 % of one position (30 % in the worst reading).
+- The first position of 1 000 $ comes on 1 April as in life, 23 April in the worst reading. The largest fall in $ comes after that and is 23 % of one position (37 % in the worst reading).
 - **The coordinator's count stands**: engine, a tenth of the prints: +11 615 / 224 here against 11 817 / 220 there (four grids against one).
-- **The fixed 1 000 $ breaks the equal risk and costs nothing by it.** At its stop a flat 1 000 $ loses 13 .. 15 .. 24 $ (10, 50, 90 of 100 trades), at most 51; by the same stop in $ (stage of 1 800 $, mean position 959 $) it is 8 .. 18 .. 18. But the worst trades are not worse: one loss in a hundred is over 57 $ against 60, the worst -77 against -87, because the big losses are jumps past the stop and the equal-stop rule sends up to 1 386 $ into them. The money is the same: ramp and ceiling +15 750 / 234 against ramp and the same stop +15 351 / 216; worst reading 5 774 / 299 against 5 960 / 274. The quarter of trades with the widest stop earns the most at a flat 1 000 $ (6 294 $ of 16 288).
+- **The fixed 1 000 $ breaks the equal risk and costs nothing by it.** At its stop a flat 1 000 $ loses 13 .. 15 .. 24 $ (10, 50, 90 of 100 trades), at most 51; by the same stop in $ (stage of 1 800 $, mean position 960 $) it is 8 .. 18 .. 18. But the worst trades are not worse: one loss in a hundred is over 55 $ against 59, the worst -77 against -79, because the big losses are jumps past the stop and the equal-stop rule sends up to 1 386 $ into them. The money is the same: ramp and ceiling +14 955 / 234 against ramp and the same stop +14 690 / 217; worst reading 4 624 / 371 against 4 877 / 311. The quarter of trades with the widest stop earns the most at a flat 1 000 $ (6 033 $ of 15 742).
 - **So his plan is sound as he said it**; the choice between the two is a matter of taste, not of $.
-- What doubling the position buys: as in life 1 000 $ earns 3.2 x the fixed 500 $ rule (mean position 886 against 275); in the worst reading only 2.1 x, because a tenth of the prints does not fill it.
+- What doubling the position buys: as in life 1 000 $ earns 3.1 x the fixed 500 $ rule (mean position 875 against 276); in the worst reading only 1.9 x, because a tenth of the prints does not fill it.
 
 ## 5. The exam: August and September 2026, once, on the repaired engine
 
@@ -130,7 +134,7 @@ Nothing of this table changes after the first lot is seen. A pass that breaks fo
 
 ## 6. The one thing that would change the picture most
 
-**Our own order's way into the exchange inside a stick.** Everything else is either measured or small. News of a print reaches Tokyo in 3.3 ms at the middle, and in none of 178 crowded moments took 8 ms (`feed-lateness.md`); the rest of the 4 ms is an order nobody has timed. At 1 ms version 4 loses 390 and 80 $, at 3 ms 1 031 and 243; a constant 8 ms leaves 2 639 and 928. The second is the share of the prints (a tenth: -797 and -257), the third the book after the crowd (-654 and -99).
+**Our own order's way into the exchange inside a stick.** Everything else is either measured or small. News of a print reaches Tokyo in 3.3 ms at the middle, and in none of 178 crowded moments took 8 ms (`feed-lateness.md`); the rest of the 4 ms is an order nobody has timed. At 1 ms version 4 loses 417 and 123 $, at 3 ms 1 225 and 325; a constant 8 ms leaves 2 639 and 928. The second is the share of the prints (a tenth: -797 and -257), the third the book after the crowd (-654 and -99).
 
 How to settle it without a live order, cheapest first:
 
@@ -140,7 +144,7 @@ How to settle it without a live order, cheapest first:
 
 The share of the prints can be settled the same way without orders: on the same machine write the book's queue at our price at the arrival and after the stick. If the $ standing at the price 0.05 % short of the extreme are mostly gone before the prints go beyond, all of it is ours at 300 $.
 
-False positive: what could make version 4 look good and is not - the shares of its $ that hang on one assumption: flight up to 1 274 of 5 793 $ (22 %), prints up to 1 054 (18 %), the exit book 753 (13 %), fees and border 206 (4 %); all at once 3 053 (53 %).
+False positive: what could make version 4 look good and is not - the shares of its $ that hang on one assumption: flight up to 1 550 of 5 793 $ (27 %), prints up to 1 054 (18 %), the exit book 753 (13 %), fees and border 206 (4 %); all at once 3 214 (55 %).
 False negative: what the engine refuses and life may give - touches that fill +137 $, prints inside our own millisecond (inside the same row), an own maker level better than taken (not counted).
 Axes: time (nine months), side, his list and still coins, coins in the same second, contracts taken off, size of the position, flight.
 
