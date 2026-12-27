@@ -1,5 +1,5 @@
-//! TK-1125, the site's countings of one book (`s2`, `a4`; `kb/task/TK-1125/site-sets.md`): all months in one 500 $ deposit and
-//! each month from its own, the deposit fixed or following, leverage 1.0 to 2.0 by 0.1.
+//! TK-1125, the site's countings of its numbered books (`1`, `2`, `3`, `4`; `kb/task/TK-1125/site-sets.md`): all months in one
+//! 500 $ deposit and each month from its own, the deposit fixed or following, leverage 1.0 to 2.0 by 0.1.
 //!
 //! An order of a counting: it risks 1 % of the deposit x the leverage at the stop and is at most the deposit x the leverage; it
 //! fills by the engine's own fill cap (the ledger over the $ that traded against it in its second, `fillcap`). Its exit is priced by
@@ -316,17 +316,16 @@ struct Item<'a> {
 }
 
 fn items<'a>(
-    a: &Args,
     span: &Span,
     cell: &'a Cell,
     row: &Row,
     path: &Path,
     id: u32,
+    usd: &[f64],
 ) -> Result<Vec<Item<'a>>> {
     let c = &cell.study.cases;
     let (ids, refused) = idents(&span.work, id)?;
     let q = quotes(path, id, cell.flight)?;
-    let usd = matching(&c.lots, &a.tape, day_of(span.to) + 1, a.threads)?;
     let member = rows::members(cell, row);
     let mut out = Vec::with_capacity(c.lots.len());
     for ((((l, m), r), usd), member) in c
@@ -334,7 +333,7 @@ fn items<'a>(
         .iter()
         .zip(&c.meta)
         .zip(&cell.reads)
-        .zip(usd)
+        .zip(usd.iter().copied())
         .zip(member)
     {
         let key = (l.grid, l.coin.clone(), l.sd, l.t_in);
@@ -397,8 +396,8 @@ struct Taken {
 /// (when, $ freed, $ result)
 type Piece = (i64, f64, f64);
 
-/// How a lot of `size` $ leaves: its pieces and what the page shows of it.
-fn leave(x: &Item, row: &Row, ruled: bool, size: f64, pieces: &mut Vec<Piece>) -> Taken {
+/// How a lot of `size` $ leaves: its pieces and what the page shows of it. `half` is the share of the risk set's take.
+fn leave(x: &Item, row: &Row, ruled: bool, size: f64, half: f64, pieces: &mut Vec<Piece>) -> Taken {
     let l = x.l;
     let sd = l.sign();
     let coins = x.others + size.max(l.size) / l.p_in;
@@ -446,11 +445,21 @@ fn leave(x: &Item, row: &Row, ruled: bool, size: f64, pieces: &mut Vec<Piece>) -
     }
     let mut taken = 0.0;
     let mut take = None;
-    if let (true, Some(t)) = (ruled && row.splits(), &x.r.split) {
-        let part = if l.sd > 0 { 0.5 } else { 2.0 / 3.0 };
-        let mut left = size * part / l.p_in;
+    let part = if !ruled {
+        None
+    } else if row.takes_half() {
+        // the risk set's: a share of the lot waits at 2.5 %, its prints stop at the engine's exit
+        (half > 0.0).then_some((l.lim, half, &l.quals))
+    } else if row.splits() {
+        let share = if l.sd > 0 { 0.5 } else { 2.0 / 3.0 };
+        x.r.split.as_ref().map(|t| (t.price, share, &t.quals))
+    } else {
+        None
+    };
+    if let Some((price, share, quals)) = part {
+        let mut left = size * share / l.p_in;
         let mut first = None;
-        for &(at, c) in &t.quals {
+        for &(at, c) in quals {
             if left <= 0.0 {
                 break;
             }
@@ -461,10 +470,10 @@ fn leave(x: &Item, row: &Row, ruled: bool, size: f64, pieces: &mut Vec<Piece>) -
             pieces.push((
                 at,
                 got * l.p_in,
-                got * sd * (t.price - l.p_in) - got * (t.price + l.p_in) * MAKER,
+                got * sd * (price - l.p_in) - got * (price + l.p_in) * MAKER,
             ));
         }
-        take = first.map(|at| (taken * l.p_in, at, t.price, px));
+        take = first.map(|at| (taken * l.p_in, at, price, px));
     }
     let rest = (size - taken * l.p_in).max(0.0);
     pieces.push((t_out, rest, rest * left_net));
@@ -491,8 +500,34 @@ struct Counting {
     dead: bool,
 }
 
+/// One counting: the period, the leverage, whether the deposit follows, the share of the take.
+struct How {
+    period: u32,
+    lev: f64,
+    follows: bool,
+    half: f64,
+}
+
+/// The two ranges as periods of their own, for the check against the rows' table.
+const RANGES: [(u32, &str); 2] = [(100, "Feb-Jul"), (101, "Oct-18 Dec")];
+
+fn holds(period: u32, m: u32) -> bool {
+    match period {
+        0 => true,
+        100 => m <= 7,
+        101 => m >= 10,
+        p => m == p,
+    }
+}
+
 /// One grid's deposit over the lots of a period.
-fn deal(items: &[Item], row: &Row, grid: u32, period: u32, lev: f64, follows: bool) -> Counting {
+fn deal(items: &[Item], row: &Row, how: &How, grid: u32) -> Counting {
+    let &How {
+        period,
+        lev,
+        follows,
+        half,
+    } = how;
     let mut out = Counting {
         taken: Vec::new(),
         pieces: Vec::new(),
@@ -518,7 +553,7 @@ fn deal(items: &[Item], row: &Row, grid: u32, period: u32, lev: f64, follows: bo
         cap.prune(l.t_in);
         let got = cap.grant(l.t_in, e8(l.p_in), l.sd > 0, true, want, x.usd);
         let Some(ruled) = x.member else { continue };
-        if out.dead || (period != 0 && month(l.t_in) % 100 != period) {
+        if out.dead || !holds(period, month(l.t_in) % 100) {
             continue;
         }
         let size = got * if ruled && row.sizes() { scale(l) } else { 1.0 };
@@ -527,7 +562,7 @@ fn deal(items: &[Item], row: &Row, grid: u32, period: u32, lev: f64, follows: bo
             continue;
         }
         let from = out.pieces.len();
-        let mut t = leave(x, row, ruled, size, &mut out.pieces);
+        let mut t = leave(x, row, ruled, size, half, &mut out.pieces);
         let mine = out.pieces.get(from..).unwrap_or_default();
         (t.at, t.dep, t.pnl) = (at, d, mine.iter().map(|p| p.2).sum());
         open.extend_from_slice(mine);
@@ -535,6 +570,24 @@ fn deal(items: &[Item], row: &Row, grid: u32, period: u32, lev: f64, follows: bo
     }
     out.dead |= dep + open.iter().map(|h| h.2).sum::<f64>() <= 0.0;
     out
+}
+
+/// Risk to reward: the mean $ of a winning lot over the mean $ of a losing one; 0 without both.
+fn reward(c: &Counting) -> f64 {
+    let (mut won, mut wins, mut lost, mut losses) = (0.0, 0, 0.0, 0);
+    for t in &c.taken {
+        if t.pnl > 0.0 {
+            won += t.pnl;
+            wins += 1;
+        } else {
+            lost -= t.pnl;
+            losses += 1;
+        }
+    }
+    if wins == 0 || losses == 0 || lost <= 0.0 {
+        return 0.0;
+    }
+    (won / count(wins)) / (lost / count(losses))
 }
 
 /// The largest fall of the closed $.
@@ -595,13 +648,13 @@ fn lot_line(out: &mut String, x: &Item, t: &Taken) -> Result<()> {
 }
 
 /// A row of a set's file: coin, entry ms, long, $ of the order, $ result, exit price, best and worst $, the deposit at the entry,
-/// the $ at the tape's price, the exit ms.
+/// the $ at the tape's price, the exit ms, and the take `[ms, price, $, the rest's price]` or null.
 fn set_row(out: &mut String, x: &Item, t: &Taken) -> Result<()> {
     let l = x.l;
     let fees = l.sign() * (t.px - l.p_in) / l.p_in * t.size - t.pnl;
     write!(
         out,
-        "[\"{}\",{},{},{:.4},{:.6},{},{:.4},{:.4},{:.2},{:.4},{}]",
+        "[\"{}\",{},{},{:.4},{:.6},{},{:.4},{:.4},{:.2},{:.4},{},",
         l.coin,
         l.t_in,
         u8::from(l.sd > 0),
@@ -614,82 +667,179 @@ fn set_row(out: &mut String, x: &Item, t: &Taken) -> Result<()> {
         t.size * x.m.tape / l.size,
         t.t_out,
     )?;
+    match t.take {
+        Some((usd, at, px, rest)) => write!(out, "[{at},{px},{usd:.4},{rest}]]")?,
+        None => out.push_str("null]"),
+    }
     Ok(())
 }
 
-pub fn write(a: &Args, name: &str, spans: &[Span], ranges: &[Range]) -> Result<()> {
-    let row = match name {
-        "s2" => rows::named("S2 live + still line + near limit")?,
-        "a4" => rows::named("AM on A4")?,
-        _ => anyhow::bail!("a book is s2 or a4"),
-    };
+/// A take setting of a book: its letter in a set's name, the share, whether the page has it (the others are the check's alone).
+type Share = (&'static str, f64, bool);
+
+const HALF: [Share; 1] = [("", 0.5, true)];
+// a third first: the page's default, and the one the union's lots take their stored values from
+const SHARES: [Share; 4] = [
+    ("t", 1.0 / 3.0, true),
+    ("n", 0.0, true),
+    ("h", 0.5, true),
+    ("w", 2.0 / 3.0, false),
+];
+
+/// The page's number of a book, its row and its take settings.
+const BOOKS: [(&str, &str, &[Share]); 4] = [
+    ("1", "0 live", &HALF),
+    ("2", "1 near limit", &HALF),
+    ("3", "S2 live + still line + near limit", &HALF),
+    ("4", "A3 + near limit", &SHARES),
+];
+
+pub fn write(a: &Args, spans: &[Span], ranges: &[Range]) -> Result<()> {
     ensure!(a.quotes.len() == spans.len(), "a quotes file a range");
-    let mut all: Vec<Item> = Vec::new();
-    for ((span, range), path) in spans.iter().zip(ranges).zip(&a.quotes) {
-        let cell = range
-            .cells
+    // the $ against each lot's order, read once a range and cell
+    let mut against: HashMap<(usize, bool), Vec<f64>> = HashMap::new();
+    for name in &a.site {
+        let &(_, row, shares) = BOOKS
             .iter()
-            .find(|c| c.near && c.flight == 4)
-            .context("no near cell at 4 ms")?;
-        all.extend(items(a, span, cell, &row, path, super::CELLS[0].2)?);
+            .find(|b| b.0 == name.as_str())
+            .with_context(|| format!("no book {name}"))?;
+        let row = rows::named(row)?;
+        let id = if row.near() {
+            super::CELLS[0].2
+        } else {
+            super::CELLS[0].1
+        };
+        let mut all: Vec<Item> = Vec::new();
+        for (at, ((span, range), path)) in spans.iter().zip(ranges).zip(&a.quotes).enumerate() {
+            let cell = range
+                .cell(4, row.near(), false)
+                .context("no cell at 4 ms")?;
+            let usd = match against.entry((at, row.near())) {
+                std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
+                std::collections::hash_map::Entry::Vacant(e) => e.insert(matching(
+                    &cell.study.cases.lots,
+                    &a.tape,
+                    day_of(span.to) + 1,
+                    a.threads,
+                )?),
+            };
+            all.extend(items(span, cell, &row, path, id, usd)?);
+        }
+        all.sort_by(|a, b| (a.l.grid, a.l.t_in, &a.l.coin).cmp(&(b.l.grid, b.l.t_in, &b.l.coin)));
+        gates(&all, &row);
+        check(name, &all, &row, shares);
+        book_of(&a.out.join(name), name, &all, &row, shares)?;
     }
-    all.sort_by(|a, b| (a.l.grid, a.l.t_in, &a.l.coin).cmp(&(b.l.grid, b.l.t_in, &b.l.coin)));
-    gates(&all, &row);
-    let dir = a.out.join("sets");
+    Ok(())
+}
+
+/// The mean of the four grids of a number.
+fn mean4(grids: &[Counting], of: fn(&Counting) -> f64) -> f64 {
+    grids.iter().map(of).sum::<f64>() / 4.0
+}
+
+fn earned(c: &Counting) -> f64 {
+    c.taken.iter().map(|t| t.pnl).sum()
+}
+
+fn fallen(c: &Counting) -> f64 {
+    fall(&c.pieces)
+}
+
+fn lots_of(c: &Counting) -> f64 {
+    count(c.taken.len())
+}
+
+/// Each range alone at 1x with a fixed deposit, the mean of four grids.
+fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
+    for &(letter, half, _) in shares {
+        for (period, range) in RANGES {
+            let how = How {
+                period,
+                lev: 1.0,
+                follows: false,
+                half,
+            };
+            let grids: Vec<Counting> = GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
+            println!(
+                "check {name}{letter} {range}: risk/reward {:.2}, fall {:.1} %, {:.0} $, {:.2} lots",
+                mean4(&grids, reward),
+                mean4(&grids, fallen) / DEPOSIT * 100.0,
+                mean4(&grids, earned),
+                mean4(&grids, lots_of),
+            );
+        }
+    }
+}
+
+/// Every counting of one book, its summary and the union of its lots.
+fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) -> Result<()> {
+    let dir = out.join("sets");
     std::fs::create_dir_all(&dir).with_context(|| dir.display().to_string())?;
     let mut summary = String::from(
-        "period\tkind\tlev\tusd\tfall\ttrades\twins\tmax_order\tbeyond\tdead\tusd_mean4\tfall_mean4\ttrades_mean4\n",
+        "period\tkind\tlev\ttake\tusd\tfall\ttrades\twins\tmax_order\tbeyond\tdead\tusd_mean4\tfall_mean4\ttrades_mean4\trr\trr_mean4\n",
     );
     let mut used: BTreeSet<usize> = BTreeSet::new();
     let mut first: Vec<Taken> = Vec::new();
-    for period in PERIODS {
-        for (kind, follows) in [("f", false), ("r", true)] {
-            for step in 0..STEPS {
-                let tenths = 10 + step;
-                let lev = f64::from(tenths) / 10.0;
-                let grids: Vec<Counting> = GRIDS
-                    .iter()
-                    .map(|&g| deal(&all, &row, g, period, lev, follows))
-                    .collect();
-                let Some(shown) = GRIDS
-                    .iter()
-                    .position(|&g| g == 0)
-                    .and_then(|k| grids.get(k))
-                else {
-                    anyhow::bail!("no grid 0");
-                };
-                let usd = |c: &Counting| c.taken.iter().map(|t| t.pnl).sum::<f64>();
-                let most = shown.taken.iter().map(|t| t.size).fold(0.0, f64::max);
-                let beyond = shown.taken.iter().filter(|t| t.beyond).count();
-                let _ = writeln!(
-                    summary,
-                    "{period}\t{kind}\t{lev:.1}\t{:.4}\t{:.4}\t{}\t{}\t{most:.2}\t{beyond}\t{}\t{:.4}\t{:.4}\t{:.2}",
-                    usd(shown),
-                    fall(&shown.pieces),
-                    shown.taken.len(),
-                    shown.taken.iter().filter(|t| t.pnl > 0.0).count(),
-                    u8::from(shown.dead),
-                    grids.iter().map(usd).sum::<f64>() / 4.0,
-                    grids.iter().map(|c| fall(&c.pieces)).sum::<f64>() / 4.0,
-                    grids.iter().map(|c| count(c.taken.len())).sum::<f64>() / 4.0,
-                );
-                let mut json = format!(
-                    "{{\"max_order\":{most:.2},\"beyond\":{beyond},\"dead\":{},\"rows\":[",
-                    shown.dead
-                );
-                for (n, t) in shown.taken.iter().enumerate() {
-                    let x = all.get(t.at).context("no lot")?;
-                    if n > 0 {
-                        json.push(',');
+    let mut written = 0;
+    for &(letter, half, shown_on_page) in shares.iter().filter(|s| s.2) {
+        for period in PERIODS {
+            for (kind, follows) in [("f", false), ("r", true)] {
+                for step in 0..STEPS {
+                    let tenths = 10 + step;
+                    let how = How {
+                        period,
+                        lev: f64::from(tenths) / 10.0,
+                        follows,
+                        half,
+                    };
+                    let grids: Vec<Counting> =
+                        GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
+                    let Some(shown) = GRIDS
+                        .iter()
+                        .position(|&g| g == 0)
+                        .and_then(|k| grids.get(k))
+                    else {
+                        anyhow::bail!("no grid 0");
+                    };
+                    let most = shown.taken.iter().map(|t| t.size).fold(0.0, f64::max);
+                    let beyond = shown.taken.iter().filter(|t| t.beyond).count();
+                    let _ = writeln!(
+                        summary,
+                        "{period}\t{kind}\t{:.1}\t{letter}\t{:.4}\t{:.4}\t{}\t{}\t{most:.2}\t{beyond}\t{}\t{:.4}\t{:.4}\t{:.2}\t{:.4}\t{:.4}",
+                        how.lev,
+                        earned(shown),
+                        fallen(shown),
+                        shown.taken.len(),
+                        shown.taken.iter().filter(|t| t.pnl > 0.0).count(),
+                        u8::from(shown.dead),
+                        mean4(&grids, earned),
+                        mean4(&grids, fallen),
+                        mean4(&grids, lots_of),
+                        reward(shown),
+                        mean4(&grids, reward),
+                    );
+                    let mut json = format!(
+                        "{{\"max_order\":{most:.2},\"beyond\":{beyond},\"dead\":{},\"rows\":[",
+                        shown.dead
+                    );
+                    for (n, t) in shown.taken.iter().enumerate() {
+                        let x = all.get(t.at).context("no lot")?;
+                        if n > 0 {
+                            json.push(',');
+                        }
+                        set_row(&mut json, x, t)?;
+                        if used.insert(t.at) {
+                            first.push(*t);
+                        }
                     }
-                    set_row(&mut json, x, t)?;
-                    if used.insert(t.at) {
-                        first.push(*t);
+                    json.push_str("]}");
+                    let file = dir.join(format!("{period}-{kind}{tenths}{letter}.json"));
+                    if shown_on_page {
+                        std::fs::write(&file, json).with_context(|| file.display().to_string())?;
+                        written += 1;
                     }
                 }
-                json.push_str("]}");
-                let file = dir.join(format!("{period}-{kind}{tenths}.json"));
-                std::fs::write(&file, json).with_context(|| file.display().to_string())?;
             }
         }
     }
@@ -713,13 +863,12 @@ pub fn write(a: &Args, name: &str, spans: &[Span], ranges: &[Range]) -> Result<(
             );
         }
     }
-    std::fs::write(a.out.join("summary.tsv"), summary)?;
-    std::fs::write(a.out.join("lots.tsv"), lots)?;
-    std::fs::write(a.out.join("take.tsv"), takes)?;
+    std::fs::write(out.join("summary.tsv"), summary)?;
+    std::fs::write(out.join("lots.tsv"), lots)?;
+    std::fs::write(out.join("take.tsv"), takes)?;
     println!(
-        "{name}: {} lots in the union of {} countings",
-        first.len(),
-        PERIODS.len() * 2 * 11
+        "{name}: {} lots in the union of {written} countings",
+        first.len()
     );
     Ok(())
 }

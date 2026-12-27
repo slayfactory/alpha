@@ -376,10 +376,10 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some() || a.site.is_some();
+    let short = a.only.is_some() || !a.site.is_empty();
     let asked = CELLS
         .iter()
-        .take(match (a.site.is_some(), short) {
+        .take(match (!a.site.is_empty(), short) {
             (true, _) => 1,
             (false, true) => 2,
             (false, false) => CELLS.len(),
@@ -387,11 +387,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
         .map(|c| (c, false))
         .chain(TOUCH.iter().filter(|_| !short).map(|c| (c, true)));
     for (&(flight, live, near), touch) in asked {
-        // the site's books are near-limit rows at 4 ms alone
-        for (id, near) in [(live, false), (near, true)]
-            .into_iter()
-            .filter(|&(_, near)| a.site.is_none() || near)
-        {
+        for (id, near) in [(live, false), (near, true)] {
             let cases = load::read(
                 &loader,
                 &Source {

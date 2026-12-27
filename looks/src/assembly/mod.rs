@@ -38,9 +38,9 @@ pub struct Args {
     /// only the rows whose names start so, beside live: at 4 and 8 ms, no touch cell loaded
     #[arg(long)]
     pub only: Option<String>,
-    /// write the site's countings of one book (`s2` or `a4`, `site.rs`) and stop
-    #[arg(long, requires = "quotes")]
-    pub site: Option<String>,
+    /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
+    #[arg(long, num_args = 1.., requires = "quotes")]
+    pub site: Vec<String>,
     /// `book walk --quotes` of each range's lots, in the order of the ranges
     #[arg(long, num_args = 1..)]
     pub quotes: Vec<PathBuf>,
@@ -94,8 +94,9 @@ pub fn run(a: &Args) -> Result<()> {
         let carry = i.checked_sub(1).and_then(|k| spans.get(k));
         read.push(read::range(a, s, carry)?);
     }
-    match &a.site {
-        Some(book) => site::write(a, book, &spans, &read),
-        None => rows::write(a, &read),
+    if a.site.is_empty() {
+        rows::write(a, &read)
+    } else {
+        site::write(a, &spans, &read)
     }
 }

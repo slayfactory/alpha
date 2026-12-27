@@ -235,6 +235,14 @@ impl Row {
     pub(super) fn sizes(&self) -> bool {
         self.size
     }
+
+    pub(super) fn takes_half(&self) -> bool {
+        self.take == Take::Risk
+    }
+
+    pub(super) fn near(&self) -> bool {
+        self.near
+    }
 }
 
 /// The row of either path by its name.
