@@ -155,3 +155,22 @@ Marks the robot has when it sends: median flying / rest, and the share of pairs 
 **Reading (description, no rule).** Three marks differ the same way on both ranges: the flying lot is sent sooner after the extreme, with more $ printed in the last 100 ms and a thicker book to the stop. Each separates weakly (0.38 - 0.62): no single mark picks them out. They are the weaker lots and still earn (+271 and +249 $).
 
 **A cancel in time.** On every contract of live's cell 89 % (February - July) and 93 % (October - December) of the flying lots fill within 4 ms of the arrival, the rest of the lots 37 % and 28 % (`final/flight.tsv`, `wait_le4`; that reader ran on the same lots). A cancel needs one flight: sent on seeing the print beyond, it is too late for nine in ten.
+
+## Result at 8 ms (final rule; `final8/`; one 500 $ deposit; $ / largest fall of closed $, % of 500 $ / risk-reward)
+
+| version | Feb - Jul, old rule | Feb - Jul, final list | Oct - Dec, old rule | Oct - Dec, final list |
+|---|---|---|---|---|
+| 1 base | 1 389 / 16.5 / 1.50 | 1 197 / 21.1 / 1.39 | 520 / 10.3 / 1.46 | 310 / 19.5 / 1.38 |
+| 2 near limit | 1 930 / 18.2 / 1.51 | 1 798 / 22.6 / 1.41 | 602 / 9.9 / 1.43 | 333 / 18.3 / 1.35 |
+| 3 + long on a still coin | 2 631 / 21.2 / 1.46 | 2 509 / 24.2 / 1.37 | 951 / 10.0 / 1.51 | 627 / 17.9 / 1.41 |
+| 4 risk set, take none | 2 694 / 13.1 / 1.64 | 2 694 / 18.5 / 1.54 | 974 / 7.5 / 1.77 | 799 / 10.4 / 1.78 |
+| 4, take a third | 2 639 / 12.8 / 1.64 | 2 645 / 18.1 / 1.53 | 928 / 7.0 / 1.75 | 764 / 10.4 / 1.73 |
+| 4, take half | 2 619 / 12.7 / 1.44 | 2 620 / 17.9 / 1.36 | 901 / 6.7 / 1.57 | 741 / 10.4 / 1.57 |
+
+- Gate: old rule, version 4 half gives the assembly's 8 ms 2 619 / 63 $ and 901 / 34 $.
+- Version 4, a third: February - July the same $ with the fall 64 -> 90 $; October - December -164 $ (928 -> 764) with the fall 35 -> 52 $.
+- Version 4 (a third) less version 1, band by 3-day blocks, final list: February - July +1 447 [1 064; 1 820], October - December +454 [140; 802].
+- New sends of the pass: February - July list 164, pass 2 adds 11; October - December 115, adds 2; both under a tenth, no third pass.
+- **The charge cell.** The reader charges an exit without a book from live's 4 ms lots (cell 1504); the 8 ms passes keep only 8 ms cells, so the same rule's 4 ms rows were appended (`new8c`), as the stored reading takes the stored 4 ms rows.
+- Flying lots at 8 ms (version 4, a third): February - July 219 lots 133 $ (fall 84, risk / reward 1.32, won 48 %) against 1 071 lots 2 511 $ (54, 1.60, 59 %); October - December 84 lots 9 $ (58, 1.75, 37 %) against 315 lots 755 $ (32, 1.73, 56 %). Marks at the send (`final8/marks.tsv`, AUC): $ in 100 ms 0.58 and 0.70, ms since the extreme 0.39 and 0.39; again no single mark picks them out.
+- Lots: srv `/tmp/tk1125-po/{fj,oct}/new8c`, copy `/data/tk1125/post-only/lots/{fj,oct}/new8-final.tgz`; command `bash /tmp/tk1125-po/versions8.sh <out> both 8`.
