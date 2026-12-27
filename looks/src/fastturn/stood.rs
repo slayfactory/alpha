@@ -102,6 +102,8 @@ pub fn fills(c: &Cases, a: &Args, dir: &Path) -> Result<String> {
         rows.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
         let mut fills = head.join("\t") + "\n";
         let (mut seen, mut stood) = (0, 0);
+        // a neighbour of the defect: the 2.5 % take already through when its order stands (fill + 8 ms)
+        let mut crossed = 0;
         for of in rows.chunk_by(|a, b| a.0 == b.0) {
             let Some(first) = of.first() else { continue };
             let mut tape = CoinTape::with_last_day(&a.tape, &first.0, last);
@@ -110,7 +112,16 @@ pub fn fills(c: &Cases, a: &Args, dir: &Path) -> Result<String> {
                     continue;
                 };
                 seen += 1;
-                let s = tape.slice(l.t_in - 1_000, l.t_in + ARRIVE, l.t_in);
+                let s = tape.slice(l.t_in - 1_000, l.t_in + ARRIVE + 1, l.t_in);
+                let at_take = s.t.partition_point(|&x| x <= l.t_in + ARRIVE);
+                crossed += usize::from(
+                    at_take
+                        .checked_sub(1)
+                        .and_then(|i| s.pe8.get(i))
+                        .is_some_and(|&x| {
+                            l.sign() * (f64_from_i64(x) / 1e8 - l.lim) >= l.step * (1.0 - 1e-6)
+                        }),
+                );
                 let Some((px, news)) = standing(&s.t, &s.pe8, l) else {
                     continue;
                 };
@@ -138,7 +149,10 @@ pub fn fills(c: &Cases, a: &Args, dir: &Path) -> Result<String> {
         let out = dir.join(format!("p{grid}"));
         std::fs::create_dir_all(&out)?;
         std::fs::write(out.join("fills.tsv"), fills).context("write fills")?;
-        let _ = writeln!(said, "stood\tgrid {grid}\tlots {seen}\tstanding {stood}");
+        let _ = writeln!(
+            said,
+            "stood\tgrid {grid}\tlots {seen}\tstanding {stood}\ttake_through_at_arrival {crossed}"
+        );
     }
     std::fs::write(dir.join("stood.tsv"), list).context("write the list")?;
     Ok(said)
@@ -297,6 +311,13 @@ pub fn tables(
                 e.1 += usd;
             };
             add("0_lots", 0.0);
+            // a neighbour: the risk set drops a fill that the cancel, still in flight, could not stop
+            if c.meta
+                .get(i)
+                .is_some_and(|m| m.wait > LIFE && m.wait <= LIFE + NEWS)
+            {
+                add("9_filled_in_the_cancels_flight_stored_usd", l.net * l.size);
+            }
             let Some(Some(s)) = of.get(i) else { continue };
             add("1_standing", 0.0);
             if !s.moved {
