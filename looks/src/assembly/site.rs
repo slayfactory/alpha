@@ -401,7 +401,7 @@ fn leave(x: &Item, row: &Row, ruled: bool, size: f64, half: f64, pieces: &mut Ve
     let l = x.l;
     let sd = l.sign();
     let coins = x.others + size.max(l.size) / l.p_in;
-    let (mut left_net, mut px, mut beyond) = match &x.exit {
+    let (mut left_net, mut px, beyond) = match &x.exit {
         Some(q) => {
             let (px, beyond) = q.own_px(l.sd, coins);
             (net(l.sd, l.p_in, px), px, beyond)
