@@ -20,7 +20,7 @@ Added before any number: «кстати для того чтобы это про
 | b | 2.0 | -1.5, -1.0, -0.7, -0.5, -0.3, -0.15, +0.15, +0.3, +0.5 |
 | c | 1.0, 1.5, 3.0 | -0.7, -0.5, -0.3, +0.3 |
 
-Frozen engine `alpha-wickentry.1ac79503`, one clock (`book stop-news` 4 / 4), warm books, the walk and charge of the honest look. 1 February - 31 July and 1 October - 18 December 2026, four grids. **Gates:** cell 1504 equal to the stored fills on every grid; one clock 2 141 $ / fall 68 and 954 $ / 52. Before any $: two blows of the prints by hand, that a negative `bo` stands, is refused and fills where it should.
+Engine `alpha-wickentry.86e118ae` (PS-1515's build, commit 8cbdf80ab): the frozen `1ac79503` refuses a `bo` under zero; cell 1504 of the used one is gated against the stored fills. One clock (`book stop-news` 4 / 4), warm books, the walk and charge of the honest look. 1 February - 31 July and 1 October - 18 December 2026, four grids. **Gates:** cell 1504 equal to the stored fills on every grid; one clock 2 141 $ / fall 68 and 954 $ / 52. Before any $: two blows of the prints by hand, that a negative `bo` stands, is refused and fills where it should.
 
 **Grids** = sums of single cells in one 500 $ deposit a grid of the mean of four; all parts filled and stopped = 5 $ with fees. Each part has its own stop and exit (that is what the cells give).
 
