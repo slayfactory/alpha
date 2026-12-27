@@ -41,6 +41,13 @@ pub struct Args {
     /// H-619 (`kb/task/TK-1125/forward.md`): choose the levers on one range, read on the other
     #[arg(long)]
     pub forward: bool,
+    /// the clocks read, ms (the lots of the repaired post-only rule are 4 ms only)
+    #[arg(long, value_delimiter = ',', default_value = "4")]
+    pub flights: Vec<i64>,
+    /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
+    /// stored exit; without it either one stops
+    #[arg(long)]
+    pub no_crossing_ok: bool,
 }
 
 /// One range of the study.
@@ -80,7 +87,7 @@ pub fn run(a: &Args) -> Result<()> {
     let spans = spans(a)?;
     if a.gaps {
         for s in &spans {
-            print!("{}", gaps::write(s, &a.tape)?);
+            print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok)?);
         }
         return Ok(());
     }

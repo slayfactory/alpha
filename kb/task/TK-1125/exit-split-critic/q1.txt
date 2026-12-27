@@ -1,0 +1,46 @@
+
+== Feb-Jul lots 4512 | the lot out of every page's row: []
+fee bps in the model 4.9 4.9 in the walk 4.9 4.9
+the engine's print and 2 steps (the page's «print»)                  2958 $ fall   52 | stops  -1733 colour   4692 | no book 36.5 lots 138
+the usual ruler (own side's print and the book)                      2141 $ fall   68 | stops  -2372 colour   4513 | no book 36.5 lots 62
+the worst of the three                                               1517 $ fall   90 | stops  -2943 colour   4460 | no book 36.5 lots 62
+p_out, an exit without a book: print                                 2958 $ fall   52 | stops  -1733 colour   4692 | no book 36.5 lots 138
+p_out, an exit without a book: charged                               2883 $ fall   52 | stops  -1767 colour   4650 | no book 36.5 lots 62
+tape_px, an exit without a book: print                               2792 $ fall   61 | stops  -1864 colour   4656 | no book 36.5 lots 138
+tape_px, an exit without a book: charged                             2716 $ fall   63 | stops  -1898 colour   4614 | no book 36.5 lots 62
+old_px, an exit without a book: print                                5036 $ fall   32 | stops    381 colour   4656 | no book 36.5 lots 138
+old_px, an exit without a book: charged                              4960 $ fall   48 | stops    347 colour   4614 | no book 36.5 lots 62
+real_px, an exit without a book: print                               2510 $ fall   61 | stops  -2048 colour   4559 | no book 36.5 lots 138
+real_px, an exit without a book: charged                             2434 $ fall   64 | stops  -2082 colour   4517 | no book 36.5 lots 62
+own_px, an exit without a book: print                                2217 $ fall   67 | stops  -2338 colour   4555 | no book 36.5 lots 138
+own_px, an exit without a book: charged                              2141 $ fall   68 | stops  -2372 colour   4513 | no book 36.5 lots 62
+after_px, an exit without a book: print                              2239 $ fall   70 | stops  -2347 colour   4586 | no book 36.5 lots 138
+after_px, an exit without a book: charged                            2163 $ fall   70 | stops  -2381 colour   4544 | no book 36.5 lots 62
+beyond the last band 2.0 lots, model -> usual 9 -16
+lots that lose most by the book, a grid $ [(-8.4, 'SIRENUSDT', '4', '2026-03-22', 267, 39.0), (-8.4, 'SIRENUSDT', '4', '2026-03-22', 267, 39.0), (-8.4, 'SIRENUSDT', '4', '2026-03-22', 267, 39.0), (-8.4, 'SIRENUSDT', '4', '2026-03-22', 267, 39.0), (-6.4, 'KOMAUSDT', '4', '2026-04-05', 317, 10.0), (-6.4, 'KOMAUSDT', '4', '2026-04-05', 317, 10.0)] | half of the gap sits in 45.5 lots a grid
+    age 0-20 ms 653.5 model 1730 usual 1196
+    age 21-100 450.0 model 1179 usual 908
+    older 16.25 model 49 usual 38
+
+== Oct-Dec lots 1652 | the lot out of every page's row: []
+fee bps in the model 4.9 4.9 in the walk 4.9 4.9
+the engine's print and 2 steps (the page's «print»)                  1310 $ fall   34 | stops   -627 colour   1937 | no book 4.5 lots 13
+the usual ruler (own side's print and the book)                       954 $ fall   52 | stops   -946 colour   1900 | no book 4.5 lots 3
+the worst of the three                                                790 $ fall   60 | stops  -1094 colour   1884 | no book 4.5 lots 3
+p_out, an exit without a book: print                                 1310 $ fall   34 | stops   -627 colour   1937 | no book 4.5 lots 13
+p_out, an exit without a book: charged                               1301 $ fall   35 | stops   -633 colour   1934 | no book 4.5 lots 3
+tape_px, an exit without a book: print                               1133 $ fall   50 | stops   -799 colour   1931 | no book 4.5 lots 13
+tape_px, an exit without a book: charged                             1123 $ fall   50 | stops   -805 colour   1928 | no book 4.5 lots 3
+old_px, an exit without a book: print                                2020 $ fall   20 | stops    101 colour   1919 | no book 4.5 lots 13
+old_px, an exit without a book: charged                              2011 $ fall   22 | stops     95 colour   1916 | no book 4.5 lots 3
+real_px, an exit without a book: print                               1044 $ fall   52 | stops   -859 colour   1904 | no book 4.5 lots 13
+real_px, an exit without a book: charged                             1035 $ fall   52 | stops   -866 colour   1901 | no book 4.5 lots 3
+own_px, an exit without a book: print                                 964 $ fall   52 | stops   -939 colour   1903 | no book 4.5 lots 13
+own_px, an exit without a book: charged                               954 $ fall   52 | stops   -946 colour   1900 | no book 4.5 lots 3
+after_px, an exit without a book: print                              1061 $ fall   46 | stops   -842 colour   1903 | no book 4.5 lots 13
+after_px, an exit without a book: charged                            1052 $ fall   46 | stops   -848 colour   1900 | no book 4.5 lots 3
+beyond the last band 1.0 lots, model -> usual -14 -15
+lots that lose most by the book, a grid $ [(-4.6, 'BTWUSDT', '4', '2026-10-13', 344, 29.0), (-4.6, 'BTWUSDT', '4', '2026-10-13', 344, 29.0), (-4.6, 'BTWUSDT', '4', '2026-10-13', 344, 29.0), (-4.6, 'BTWUSDT', '4', '2026-10-13', 344, 29.0), (-4.3, 'POWERUSDT', '4', '2026-12-16', 352, 19.0), (-4.3, 'POWERUSDT', '4', '2026-12-16', 352, 19.0)] | half of the gap sits in 13.25 lots a grid
+    age 0-20 ms 314.75 model 971 usual 738
+    age 21-100 86.75 model 345 usual 241
+    older 4.75 model -7 usual -25

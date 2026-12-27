@@ -26,6 +26,8 @@ def rows(first, second, side, uni):
 
 
 def n(r, k, d=0):
+    if r[k] == '-':
+        return '-'
     x = float(r[k])
     if x != x:
         return '-'

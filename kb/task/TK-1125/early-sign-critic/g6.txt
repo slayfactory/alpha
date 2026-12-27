@@ -1,0 +1,130 @@
+== Feb-Jul
+(a) the whole lot cut at the sign when the last print is more than 1 % behind
+  no part    turn 80 prints          2174/62  +33 [-77 .. +158] | 84 lots a grid, dying 80%
+  no part    turn 80 prints, 0.5 %   2096/76  -45 [-236 .. +155] | 190 lots a grid, dying 67%
+  no part    turn 80 prints, 1.5 %   2164/66  +23 [-40 .. +107] | 37 lots a grid, dying 86%
+  no part    age 16                  2153/68  +11 [-22 .. +45] | 20 lots a grid, dying 85%
+  no part    age 32                  2123/68  -18 [-51 .. +9] | 14 lots a grid, dying 71%
+  no part    age 64                  2134/68  -7 [-33 .. +16] | 13 lots a grid, dying 76%
+  no part    age 125                 2146/68  +5 [-19 .. +30] | 20 lots a grid, dying 90%
+  no part    age 250                 2111/69  -30 [-86 .. +17] | 38 lots a grid, dying 77%
+  no part    age 500                 2096/68  -45 [-118 .. +10] | 32 lots a grid, dying 70%
+  no part    age 1000                2090/72  -51 [-98 .. -13] | 24 lots a grid, dying 58%
+  no part    age 2000                2135/72  -6 [-30 .. +12] | 14 lots a grid, dying 77%
+  limit part turn 80 prints          2302/49  +2 [-58 .. +63] | 84 lots a grid, dying 80%
+  limit part turn 80 prints, 0.5 %   2195/51  -105 [-228 .. +20] | 190 lots a grid, dying 67%
+  limit part turn 80 prints, 1.5 %   2309/48  +9 [-33 .. +62] | 37 lots a grid, dying 86%
+  limit part age 16                  2294/50  -6 [-41 .. +31] | 20 lots a grid, dying 85%
+  limit part age 32                  2273/50  -27 [-63 .. +3] | 14 lots a grid, dying 71%
+  limit part age 64                  2293/50  -7 [-36 .. +16] | 13 lots a grid, dying 76%
+  limit part age 125                 2293/50  -7 [-35 .. +19] | 20 lots a grid, dying 90%
+  limit part age 250                 2266/50  -34 [-80 .. +9] | 38 lots a grid, dying 77%
+  limit part age 500                 2265/50  -35 [-88 .. +10] | 32 lots a grid, dying 70%
+  limit part age 1000                2252/53  -48 [-95 .. -11] | 24 lots a grid, dying 58%
+  limit part age 2000                2291/50  -9 [-35 .. +10] | 14 lots a grid, dying 77%
+(b) the set: 1 s life, size by the book, limit at the stop, the still line beside
+  both no part 3238/56 | limit part 3360/46
+    sign turn 100ms sec, +2 %    | on no part 3343/52 +105 [-126 .. +334] | on limit part 3421/46 +61 [-38 .. +174]
+    sign turn 50ms sec, +2 %     | on no part 3349/53 +111 [-140 .. +349] | on limit part 3427/46 +66 [-38 .. +181]
+    sign turn 25ms sec, +2 %     | on no part 3366/53 +128 [-135 .. +380] | on limit part 3428/46 +68 [-42 .. +186]
+    sign turn 100ms bars, +2 %   | on no part 3320/53 +82 [-158 .. +298] | on limit part 3395/46 +35 [-57 .. +121]
+    sign turn 80 prints, +2 %    | on no part 3488/49 +250 [-46 .. +534] | on limit part 3471/46 +111 [-15 .. +237]
+    age 500, best >= 2 %         | on no part 3357/52 +119 [-69 .. +306] | on limit part 3411/46 +51 [-32 .. +134]
+    age 2000, best >= 2 %        | on no part 3356/53 +118 [-138 .. +379] | on limit part 3407/46 +47 [-48 .. +145]
+    fixed stick/2 all stays      | on no part 3436/49 +198 [+74 .. +332] | on limit part 3453/46 +93 [+21 .. +173]
+    fixed 2R all stays           | on no part 3437/49 +199 [+83 .. +322] | on limit part 3460/46 +100 [+30 .. +177]
+  long no part 2222/47 | limit part 2260/43
+    sign turn 100ms sec, +2 %    | on no part 2301/47 +79 [-18 .. +198] | on limit part 2298/43 +38 [-11 .. +98]
+    sign turn 50ms sec, +2 %     | on no part 2295/47 +73 [-34 .. +199] | on limit part 2296/43 +36 [-19 .. +100]
+    sign turn 25ms sec, +2 %     | on no part 2297/47 +75 [-39 .. +209] | on limit part 2298/43 +38 [-22 .. +106]
+    sign turn 100ms bars, +2 %   | on no part 2335/47 +113 [-13 .. +250] | on limit part 2317/43 +57 [-7 .. +125]
+    sign turn 80 prints, +2 %    | on no part 2380/46 +158 [+4 .. +329] | on limit part 2336/43 +76 [-0 .. +163]
+    age 500, best >= 2 %         | on no part 2300/47 +78 [-63 .. +226] | on limit part 2296/43 +36 [-36 .. +111]
+    age 2000, best >= 2 %        | on no part 2309/47 +87 [-46 .. +238] | on limit part 2303/43 +43 [-26 .. +120]
+    fixed stick/2 all stays      | on no part 2301/43 +79 [-19 .. +182] | on limit part 2305/41 +45 [-18 .. +112]
+    fixed 2R all stays           | on no part 2306/43 +84 [-14 .. +187] | on limit part 2304/41 +44 [-16 .. +109]
+  short no part 1001/47 | limit part 1100/36
+    sign turn 100ms sec, +2 %    | on no part 1035/44 +33 [-140 .. +174] | on limit part 1120/36 +21 [-44 .. +82]
+    sign turn 50ms sec, +2 %     | on no part 1049/43 +48 [-132 .. +195] | on limit part 1126/36 +26 [-41 .. +88]
+    sign turn 25ms sec, +2 %     | on no part 1066/43 +64 [-128 .. +227] | on limit part 1128/36 +28 [-42 .. +93]
+    sign turn 100ms bars, +2 %   | on no part 983/45 -18 [-176 .. +109] | on limit part 1081/36 -19 [-71 .. +23]
+    sign turn 80 prints, +2 %    | on no part 1108/37 +107 [-104 .. +294] | on limit part 1134/36 +34 [-45 .. +106]
+    age 500, best >= 2 %         | on no part 1057/40 +56 [-64 .. +175] | on limit part 1115/36 +16 [-34 .. +68]
+    age 2000, best >= 2 %        | on no part 1041/43 +40 [-149 .. +213] | on limit part 1099/36 -1 [-61 .. +54]
+    fixed stick/2 all stays      | on no part 1125/38 +124 [+53 .. +201] | on limit part 1148/36 +49 [+8 .. +90]
+    fixed 2R all stays           | on no part 1121/39 +120 [+50 .. +194] | on limit part 1156/36 +56 [+15 .. +99]
+  one deposit, the post-only sale on shorts only
+    short part only 3322/47 less no part +84 [-86 .. +238] less limit part -38 [-171 .. +88]
+    sign turn 100ms sec, +2 %    on short part, long whole   3343/47 less no part +105 [-121 .. +299] less its base +21 [-44 .. +82]
+    sign turn 100ms sec, +2 %    on limit part (mix)         3381/46 less no part +143 [-107 .. +388] less its base +21 [-44 .. +82]
+    sign turn 100ms bars, +2 %   on short part, long whole   3303/47 less no part +65 [-148 .. +249] less its base -19 [-71 .. +23]
+    sign turn 100ms bars, +2 %   on limit part (mix)         3341/46 less no part +103 [-131 .. +327] less its base -19 [-71 .. +23]
+    age 500, best >= 2 %         on short part, long whole   3338/48 less no part +100 [-88 .. +277] less its base +16 [-34 .. +68]
+    age 500, best >= 2 %         on limit part (mix)         3376/46 less no part +138 [-84 .. +356] less its base +16 [-34 .. +68]
+    fixed stick/2 all stays      on short part, long whole   3370/47 less no part +132 [-69 .. +322] less its base +48 [+7 .. +89]
+    fixed stick/2 all stays      on limit part (mix)         3408/46 less no part +170 [-59 .. +399] less its base +48 [+7 .. +89]
+== Oct-Dec
+(a) the whole lot cut at the sign when the last print is more than 1 % behind
+  no part    turn 80 prints           991/51  +37 [-13 .. +91] | 39 lots a grid, dying 85%
+  no part    turn 80 prints, 0.5 %    912/52  -42 [-133 .. +52] | 76 lots a grid, dying 72%
+  no part    turn 80 prints, 1.5 %    997/51  +43 [+8 .. +86] | 20 lots a grid, dying 96%
+  no part    age 16                   962/52  +8 [+0 .. +17] | 6 lots a grid, dying 83%
+  no part    age 32                   954/52  -0 [-14 .. +11] | 3 lots a grid, dying 67%
+  no part    age 64                   962/52  +7 [-10 .. +22] | 9 lots a grid, dying 89%
+  no part    age 125                  970/52  +15 [+4 .. +27] | 7 lots a grid, dying 100%
+  no part    age 250                  965/52  +10 [-7 .. +26] | 10 lots a grid, dying 90%
+  no part    age 500                  948/52  -7 [-43 .. +23] | 11 lots a grid, dying 72%
+  no part    age 1000                 939/52  -15 [-55 .. +17] | 14 lots a grid, dying 79%
+  no part    age 2000                 946/52  -8 [-30 .. +10] | 9 lots a grid, dying 67%
+  limit part turn 80 prints           987/39  +26 [-23 .. +76] | 39 lots a grid, dying 85%
+  limit part turn 80 prints, 0.5 %    900/40  -61 [-148 .. +21] | 76 lots a grid, dying 72%
+  limit part turn 80 prints, 1.5 %   1000/40  +38 [+6 .. +80] | 20 lots a grid, dying 96%
+  limit part age 16                   969/40  +8 [-0 .. +16] | 6 lots a grid, dying 83%
+  limit part age 32                   965/40  +4 [-4 .. +14] | 3 lots a grid, dying 67%
+  limit part age 64                   969/40  +7 [-10 .. +22] | 9 lots a grid, dying 89%
+  limit part age 125                  977/40  +15 [+4 .. +27] | 7 lots a grid, dying 100%
+  limit part age 250                  976/40  +14 [+2 .. +27] | 10 lots a grid, dying 90%
+  limit part age 500                  970/40  +9 [-8 .. +26] | 11 lots a grid, dying 72%
+  limit part age 1000                 952/41  -10 [-43 .. +17] | 14 lots a grid, dying 79%
+  limit part age 2000                 954/40  -7 [-29 .. +9] | 9 lots a grid, dying 67%
+(b) the set: 1 s life, size by the book, limit at the stop, the still line beside
+  both no part 1295/35 | limit part 1300/30
+    sign turn 100ms sec, +2 %    | on no part 1296/35 +1 [-82 .. +77] | on limit part 1314/30 +14 [-28 .. +66]
+    sign turn 50ms sec, +2 %     | on no part 1291/35 -4 [-97 .. +84] | on limit part 1311/30 +11 [-35 .. +67]
+    sign turn 25ms sec, +2 %     | on no part 1285/35 -10 [-103 .. +77] | on limit part 1307/30 +7 [-38 .. +62]
+    sign turn 100ms bars, +2 %   | on no part 1325/35 +30 [-76 .. +149] | on limit part 1325/30 +26 [-25 .. +96]
+    sign turn 80 prints, +2 %    | on no part 1284/35 -11 [-162 .. +147] | on limit part 1312/30 +13 [-46 .. +81]
+    age 500, best >= 2 %         | on no part 1292/35 -3 [-130 .. +136] | on limit part 1313/31 +13 [-51 .. +91]
+    age 2000, best >= 2 %        | on no part 1260/35 -35 [-117 .. +42] | on limit part 1298/30 -2 [-42 .. +47]
+    fixed stick/2 all stays      | on no part 1315/34 +20 [-29 .. +71] | on limit part 1311/31 +11 [-20 .. +44]
+    fixed 2R all stays           | on no part 1279/34 -16 [-92 .. +49] | on limit part 1291/31 -9 [-47 .. +28]
+  long no part 802/29 | limit part 738/24
+    sign turn 100ms sec, +2 %    | on no part 761/29 -40 [-106 .. +4] | on limit part 717/24 -21 [-54 .. +2]
+    sign turn 50ms sec, +2 %     | on no part 763/29 -39 [-96 .. +3] | on limit part 718/24 -20 [-49 .. +1]
+    sign turn 25ms sec, +2 %     | on no part 758/29 -44 [-105 .. +2] | on limit part 715/24 -23 [-53 .. +0]
+    sign turn 100ms bars, +2 %   | on no part 783/29 -19 [-60 .. +14] | on limit part 729/24 -9 [-31 .. +10]
+    sign turn 80 prints, +2 %    | on no part 757/29 -45 [-223 .. +86] | on limit part 717/24 -21 [-110 .. +44]
+    age 500, best >= 2 %         | on no part 775/29 -27 [-71 .. +18] | on limit part 722/24 -17 [-42 .. +7]
+    age 2000, best >= 2 %        | on no part 755/29 -46 [-112 .. +1] | on limit part 714/24 -24 [-57 .. -0]
+    fixed stick/2 all stays      | on no part 806/27 +5 [-29 .. +42] | on limit part 739/22 +1 [-22 .. +26]
+    fixed 2R all stays           | on no part 774/27 -28 [-74 .. +15] | on limit part 722/22 -16 [-48 .. +13]
+  short no part 486/51 | limit part 556/37
+    sign turn 100ms sec, +2 %    | on no part 532/24 +46 [-59 .. +178] | on limit part 591/21 +35 [-18 .. +115]
+    sign turn 50ms sec, +2 %     | on no part 524/25 +37 [-70 .. +166] | on limit part 588/21 +31 [-23 .. +110]
+    sign turn 25ms sec, +2 %     | on no part 522/25 +36 [-73 .. +161] | on limit part 587/21 +30 [-24 .. +107]
+    sign turn 100ms bars, +2 %   | on no part 537/24 +51 [-73 .. +206] | on limit part 591/21 +34 [-25 .. +122]
+    sign turn 80 prints, +2 %    | on no part 529/21 +43 [-84 .. +185] | on limit part 590/21 +34 [-32 .. +118]
+    age 500, best >= 2 %         | on no part 512/27 +26 [-104 .. +180] | on limit part 586/21 +30 [-38 .. +117]
+    age 2000, best >= 2 %        | on no part 500/25 +14 [-85 .. +127] | on limit part 579/21 +22 [-29 .. +96]
+    fixed stick/2 all stays      | on no part 507/47 +21 [-15 .. +57] | on limit part 567/37 +10 [-10 .. +32]
+    fixed 2R all stays           | on no part 504/48 +17 [-20 .. +57] | on limit part 564/37 +8 [-12 .. +30]
+  one deposit, the post-only sale on shorts only
+    short part only 1363/35 less no part +68 [-19 .. +162] less limit part +63 [-4 .. +150]
+    sign turn 100ms sec, +2 %    on short part, long whole   1398/35 less no part +103 [-1 .. +219] less its base +35 [-18 .. +115]
+    sign turn 100ms sec, +2 %    on limit part (mix)         1335/30 less no part +40 [-64 .. +152] less its base +35 [-18 .. +115]
+    sign turn 100ms bars, +2 %   on short part, long whole   1397/35 less no part +103 [-8 .. +224] less its base +34 [-25 .. +122]
+    sign turn 100ms bars, +2 %   on limit part (mix)         1334/30 less no part +39 [-66 .. +153] less its base +34 [-25 .. +122]
+    age 500, best >= 2 %         on short part, long whole   1393/35 less no part +98 [-20 .. +226] less its base +30 [-38 .. +117]
+    age 500, best >= 2 %         on limit part (mix)         1329/31 less no part +35 [-86 .. +166] less its base +30 [-38 .. +117]
+    fixed stick/2 all stays      on short part, long whole   1373/35 less no part +78 [-22 .. +189] less its base +10 [-10 .. +32]
+    fixed stick/2 all stays      on limit part (mix)         1310/31 less no part +15 [-119 .. +149] less its base +10 [-10 .. +32]

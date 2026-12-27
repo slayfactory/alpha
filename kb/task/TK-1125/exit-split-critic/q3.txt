@@ -1,0 +1,182 @@
+== Feb-Jul
+lots a grid: stopped 532.75 colour 559.5 other 35.75
+  stopped        h on our side at the fill's bar 12 % | reach Z1 1.2 % | reach Z0 10.2 % | price at Z1, % our way q25/50/75 -0.7 -0.6 2.2, in minus 52 % | Z1 after s 11, life s 0
+      died/left before it: 526.5 lots a grid, life s 0.4, best price our way % 2.1
+  colour         h on our side at the fill's bar 3 % | reach Z1 100.0 % | reach Z0 100.0 % | price at Z1, % our way q25/50/75 1.6 2.7 3.8, in minus 1 % | Z1 after s 8, life s 11
+      died/left before it: 0.0 lots a grid, life s nan, best price our way % nan
+  stopped long   h on our side at the fill's bar 13 % | reach Z1 1.3 % | reach Z0 10.9 % | price at Z1, % our way q25/50/75 -1.3 1.4 1.9, in minus 38 % | Z1 after s 11, life s 0
+      died/left before it: 247.2 lots a grid, life s 0.4, best price our way % 2.0
+  stopped short  h on our side at the fill's bar 11 % | reach Z1 1.1 % | reach Z0 9.7 % | price at Z1, % our way q25/50/75 -0.6 -0.6 4.6, in minus 67 % | Z1 after s 8, life s 0
+      died/left before it: 279.2 lots a grid, life s 0.4, best price our way % 2.1
+stick terciles % [5.5, 6.5]
+all                        n 1120 today 2141 / 68
+     Z1 1/3 stays       2118 /  67 | less today   -23 [-78 .. 29]: on the stopped   +12, on the colour's   -32
+     Z1 1/2 stays       2114 /  66 | less today   -27 [-111 .. 51]: on the stopped   +19, on the colour's   -48
+     Z0 1/3 stays       2168 /  67 | less today   +27 [-53 .. 101]: on the stopped  +127, on the colour's   -97
+     Z0 1/2 stays       2189 /  67 | less today   +48 [-71 .. 158]: on the stopped  +191, on the colour's  -146
+     Z1+ 1/3 stays      2114 /  67 | less today   -27 [-82 .. 24]: on the stopped   +10, on the colour's   -34
+     Z1 1/3 be          2093 /  67 | less today   -48 [-109 .. 7]: on the stopped   +14, on the colour's   -59
+     Z1 all stays       2101 /  67 | less today   -40 [-218 .. 130]: on the stopped   +37, on the colour's   -95
+     2.5% 1/3 stays     2207 /  61 | less today   +66 [-62 .. 189]: on the stopped  +400, on the colour's  -331
+     2.5% 1/2 stays     2250 /  58 | less today  +109 [-85 .. 294]: on the stopped  +600, on the colour's  -496
+long                       n 517 today 933 / 80
+     Z1 1/3 stays        947 /  81 | less today   +15 [-15 .. 47]: on the stopped    +7, on the colour's    +7
+     Z1 1/2 stays        955 /  81 | less today   +22 [-22 .. 70]: on the stopped   +11, on the colour's   +11
+     Z0 1/3 stays        971 /  71 | less today   +38 [-6 .. 83]: on the stopped   +56, on the colour's   -18
+     Z0 1/2 stays        990 /  67 | less today   +58 [-9 .. 125]: on the stopped   +85, on the colour's   -27
+     Z1+ 1/3 stays       944 /  81 | less today   +12 [-17 .. 44]: on the stopped    +6, on the colour's    +5
+     Z1 1/3 be           940 /  81 | less today    +7 [-23 .. 39]: on the stopped    +8, on the colour's    -1
+     Z1 all stays        977 /  82 | less today   +44 [-44 .. 140]: on the stopped   +22, on the colour's   +22
+     2.5% 1/3 stays      963 /  48 | less today   +30 [-56 .. 120]: on the stopped  +177, on the colour's  -147
+     2.5% 1/2 stays      978 /  45 | less today   +45 [-84 .. 180]: on the stopped  +265, on the colour's  -220
+short                      n 609 today 1192 / 57
+     Z1 1/3 stays       1158 /  55 | less today   -34 [-79 .. 9]: on the stopped    +5, on the colour's   -39
+     Z1 1/2 stays       1142 /  55 | less today   -50 [-118 .. 13]: on the stopped    +8, on the colour's   -58
+     Z0 1/3 stays       1183 /  54 | less today    -9 [-84 .. 52]: on the stopped   +71, on the colour's   -79
+     Z0 1/2 stays       1179 /  52 | less today   -13 [-127 .. 79]: on the stopped  +106, on the colour's  -119
+     Z1+ 1/3 stays      1157 /  55 | less today   -35 [-80 .. 7]: on the stopped    +4, on the colour's   -39
+     Z1 1/3 be          1140 /  57 | less today   -52 [-102 .. -4]: on the stopped    +6, on the colour's   -58
+     Z1 all stays       1107 /  54 | less today   -85 [-230 .. 66]: on the stopped   +15, on the colour's  -116
+     2.5% 1/3 stays     1243 /  46 | less today   +51 [-41 .. 135]: on the stopped  +235, on the colour's  -184
+     2.5% 1/2 stays     1269 /  49 | less today   +77 [-61 .. 203]: on the stopped  +352, on the colour's  -275
+small stick                n 374 today 595 / 66
+     Z1 1/3 stays        606 /  61 | less today   +11 [-18 .. 40]: on the stopped    +6, on the colour's    +5
+     Z1 1/2 stays        612 /  59 | less today   +17 [-27 .. 60]: on the stopped   +10, on the colour's    +8
+     Z0 1/3 stays        643 /  60 | less today   +48 [6 .. 93]: on the stopped   +47, on the colour's    +0
+     Z0 1/2 stays        666 /  58 | less today   +72 [9 .. 139]: on the stopped   +71, on the colour's    +1
+     Z1+ 1/3 stays       606 /  61 | less today   +11 [-18 .. 40]: on the stopped    +6, on the colour's    +5
+     Z1 1/3 be           601 /  61 | less today    +6 [-22 .. 33]: on the stopped    +6, on the colour's    -1
+     Z1 all stays        624 /  56 | less today   +29 [-66 .. 118]: on the stopped   +19, on the colour's   +15
+     2.5% 1/3 stays      656 /  57 | less today   +61 [3 .. 125]: on the stopped  +120, on the colour's   -59
+     2.5% 1/2 stays      686 /  58 | less today   +91 [4 .. 187]: on the stopped  +180, on the colour's   -88
+middle                     n 374 today 773 / 55
+     Z1 1/3 stays        750 /  55 | less today   -23 [-64 .. 14]: on the stopped    +5, on the colour's   -28
+     Z1 1/2 stays        739 /  55 | less today   -34 [-96 .. 21]: on the stopped    +8, on the colour's   -42
+     Z0 1/3 stays        763 /  55 | less today   -10 [-62 .. 38]: on the stopped   +43, on the colour's   -53
+     Z0 1/2 stays        758 /  55 | less today   -16 [-93 .. 58]: on the stopped   +65, on the colour's   -80
+     Z1+ 1/3 stays       750 /  55 | less today   -23 [-64 .. 14]: on the stopped    +4, on the colour's   -27
+     Z1 1/3 be           736 /  55 | less today   -37 [-82 .. 6]: on the stopped    +6, on the colour's   -43
+     Z1 all stays        704 /  55 | less today   -69 [-191 .. 41]: on the stopped   +15, on the colour's   -84
+     2.5% 1/3 stays      800 /  51 | less today   +26 [-50 .. 97]: on the stopped  +132, on the colour's  -105
+     2.5% 1/2 stays      815 /  48 | less today   +41 [-74 .. 148]: on the stopped  +198, on the colour's  -158
+large stick                n 376 today 790 / 60
+     Z1 1/3 stays        779 /  60 | less today   -11 [-35 .. 11]: on the stopped    +1, on the colour's   -12
+     Z1 1/2 stays        774 /  59 | less today   -16 [-53 .. 17]: on the stopped    +2, on the colour's   -17
+     Z0 1/3 stays        779 /  50 | less today   -11 [-83 .. 42]: on the stopped   +37, on the colour's   -48
+     Z0 1/2 stays        774 /  50 | less today   -16 [-124 .. 63]: on the stopped   +56, on the colour's   -72
+     Z1+ 1/3 stays       775 /  60 | less today   -14 [-38 .. 6]: on the stopped    +0, on the colour's   -14
+     Z1 1/3 be           773 /  60 | less today   -17 [-45 .. 9]: on the stopped    +2, on the colour's   -18
+     Z1 all stays        758 /  59 | less today   -32 [-105 .. 34]: on the stopped    +3, on the colour's   -35
+     2.5% 1/3 stays      774 /  34 | less today   -16 [-116 .. 73]: on the stopped  +156, on the colour's  -172
+     2.5% 1/2 stays      767 /  26 | less today   -23 [-174 .. 109]: on the stopped  +234, on the colour's  -258
+h against us at the fill   n 1040 today 2224 / 86
+     Z1 1/3 stays       2202 /  83 | less today   -22 [-76 .. 27]: on the stopped   +11, on the colour's   -29
+     Z1 1/2 stays       2199 /  82 | less today   -25 [-107 .. 51]: on the stopped   +16, on the colour's   -43
+     Z0 1/3 stays       2202 /  83 | less today   -22 [-76 .. 27]: on the stopped   +11, on the colour's   -29
+     Z0 1/2 stays       2199 /  82 | less today   -25 [-107 .. 51]: on the stopped   +16, on the colour's   -43
+     Z1+ 1/3 stays      2198 /  83 | less today   -26 [-79 .. 23]: on the stopped    +9, on the colour's   -31
+     Z1 1/3 be          2177 /  83 | less today   -47 [-106 .. 7]: on the stopped   +13, on the colour's   -56
+     Z1 all stays       2187 /  77 | less today   -37 [-212 .. 127]: on the stopped   +32, on the colour's   -86
+     2.5% 1/3 stays     2239 /  77 | less today   +16 [-90 .. 119]: on the stopped  +305, on the colour's  -286
+     2.5% 1/2 stays     2255 /  73 | less today   +32 [-126 .. 186]: on the stopped  +457, on the colour's  -429
+h ours at the fill         n 81 today -87 / 127
+     Z1 1/3 stays        -88 / 123 | less today    -1 [-12 .. 9]: on the stopped    +2, on the colour's    -3
+     Z1 1/2 stays        -89 / 121 | less today    -2 [-18 .. 13]: on the stopped    +3, on the colour's    -5
+     Z0 1/3 stays        -39 /  77 | less today   +47 [-22 .. 117]: on the stopped  +117, on the colour's   -69
+     Z0 1/2 stays        -16 /  57 | less today   +71 [-32 .. 175]: on the stopped  +175, on the colour's  -104
+     Z1+ 1/3 stays       -88 / 123 | less today    -1 [-12 .. 8]: on the stopped    +2, on the colour's    -3
+     Z1 1/3 be           -88 / 123 | less today    -2 [-13 .. 8]: on the stopped    +2, on the colour's    -3
+     Z1 all stays        -91 / 120 | less today    -4 [-37 .. 26]: on the stopped    +5, on the colour's   -10
+     2.5% 1/3 stays      -37 /  82 | less today   +50 [-23 .. 113]: on the stopped   +95, on the colour's   -45
+     2.5% 1/2 stays      -12 /  66 | less today   +75 [-34 .. 170]: on the stopped  +142, on the colour's   -67
+== Oct-Dec
+lots a grid: stopped 187.25 colour 219.75 other 6.0
+  stopped        h on our side at the fill's bar 6 % | reach Z1 1.5 % | reach Z0 4.1 % | price at Z1, % our way q25/50/75 0.8 1.5 2.6, in minus 0 % | Z1 after s 7, life s 1
+      died/left before it: 184.5 lots a grid, life s 0.5, best price our way % 2.2
+  colour         h on our side at the fill's bar 2 % | reach Z1 100.0 % | reach Z0 100.0 % | price at Z1, % our way q25/50/75 1.7 2.8 3.9, in minus 2 % | Z1 after s 8, life s 10
+      died/left before it: 0.0 lots a grid, life s nan, best price our way % nan
+  stopped long   h on our side at the fill's bar 8 % | reach Z1 0.0 % | reach Z0 2.6 % | price at Z1, % our way q25/50/75 nan nan nan, in minus 0 % | Z1 after s nan, life s 1
+      died/left before it: 67.2 lots a grid, life s 0.6, best price our way % 2.1
+  stopped short  h on our side at the fill's bar 4 % | reach Z1 2.3 % | reach Z0 5.0 % | price at Z1, % our way q25/50/75 0.8 1.5 2.6, in minus 0 % | Z1 after s 7, life s 1
+      died/left before it: 117.2 lots a grid, life s 0.5, best price our way % 2.3
+stick terciles % [5.5, 6.5]
+all                        n 406 today 954 / 52
+     Z1 1/3 stays        914 /  52 | less today   -40 [-70 .. -14]: on the stopped    +6, on the colour's   -47
+     Z1 1/2 stays        897 /  52 | less today   -57 [-103 .. -17]: on the stopped   +10, on the colour's   -70
+     Z0 1/3 stays        912 /  52 | less today   -43 [-78 .. -10]: on the stopped   +11, on the colour's   -54
+     Z0 1/2 stays        894 /  52 | less today   -61 [-115 .. -13]: on the stopped   +17, on the colour's   -81
+     Z1+ 1/3 stays       918 /  52 | less today   -36 [-62 .. -12]: on the stopped    +6, on the colour's   -43
+     Z1 1/3 be           901 /  52 | less today   -54 [-96 .. -18]: on the stopped   +14, on the colour's   -68
+     Z1 all stays        835 /  52 | less today  -120 [-214 .. -38]: on the stopped   +19, on the colour's  -140
+     2.5% 1/3 stays      950 /  41 | less today    -4 [-76 .. 67]: on the stopped  +151, on the colour's  -166
+     2.5% 1/2 stays      954 /  41 | less today    -0 [-109 .. 111]: on the stopped  +226, on the colour's  -249
+long                       n 160 today 572 / 33
+     Z1 1/3 stays        545 /  31 | less today   -27 [-57 .. -3]: on the stopped    +0, on the colour's   -27
+     Z1 1/2 stays        531 /  31 | less today   -41 [-86 .. -5]: on the stopped    +0, on the colour's   -41
+     Z0 1/3 stays        542 /  31 | less today   -30 [-69 .. 0]: on the stopped    +2, on the colour's   -31
+     Z0 1/2 stays        528 /  31 | less today   -44 [-104 .. 0]: on the stopped    +3, on the colour's   -47
+     Z1+ 1/3 stays       546 /  31 | less today   -26 [-56 .. -2]: on the stopped    +0, on the colour's   -26
+     Z1 1/3 be           537 /  31 | less today   -34 [-66 .. -8]: on the stopped    +0, on the colour's   -34
+     Z1 all stays        490 /  31 | less today   -82 [-171 .. -10]: on the stopped    +0, on the colour's   -82
+     2.5% 1/3 stays      518 /  33 | less today   -53 [-111 .. -5]: on the stopped   +55, on the colour's  -108
+     2.5% 1/2 stays      492 /  34 | less today   -80 [-167 .. -7]: on the stopped   +82, on the colour's  -162
+short                      n 252 today 429 / 68
+     Z1 1/3 stays        411 /  67 | less today   -17 [-36 .. 1]: on the stopped    +6, on the colour's   -24
+     Z1 1/2 stays        403 /  67 | less today   -26 [-54 .. 1]: on the stopped   +10, on the colour's   -36
+     Z0 1/3 stays        414 /  65 | less today   -15 [-35 .. 5]: on the stopped   +12, on the colour's   -27
+     Z0 1/2 stays        406 /  63 | less today   -23 [-53 .. 7]: on the stopped   +18, on the colour's   -41
+     Z1+ 1/3 stays       414 /  67 | less today   -15 [-33 .. 2]: on the stopped    +6, on the colour's   -21
+     Z1 1/3 be           405 /  68 | less today   -24 [-54 .. 7]: on the stopped   +14, on the colour's   -38
+     Z1 all stays        377 /  67 | less today   -52 [-108 .. 2]: on the stopped   +19, on the colour's   -72
+     2.5% 1/3 stays      465 /  58 | less today   +36 [-9 .. 85]: on the stopped  +103, on the colour's   -67
+     2.5% 1/2 stays      483 /  54 | less today   +54 [-14 .. 128]: on the stopped  +154, on the colour's  -100
+small stick                n 136 today 335 / 42
+     Z1 1/3 stays        307 /  42 | less today   -28 [-52 .. -7]: on the stopped    +0, on the colour's   -28
+     Z1 1/2 stays        293 /  42 | less today   -42 [-78 .. -10]: on the stopped    +0, on the colour's   -42
+     Z0 1/3 stays        309 /  40 | less today   -26 [-58 .. 2]: on the stopped    +5, on the colour's   -31
+     Z0 1/2 stays        296 /  39 | less today   -39 [-87 .. 2]: on the stopped    +7, on the colour's   -47
+     Z1+ 1/3 stays       308 /  42 | less today   -27 [-51 .. -6]: on the stopped    +0, on the colour's   -27
+     Z1 1/3 be           302 /  42 | less today   -33 [-58 .. -10]: on the stopped    +0, on the colour's   -33
+     Z1 all stays        251 /  42 | less today   -84 [-156 .. -21]: on the stopped    +0, on the colour's   -84
+     2.5% 1/3 stays      325 /  37 | less today   -10 [-53 .. 28]: on the stopped   +47, on the colour's   -57
+     2.5% 1/2 stays      320 /  35 | less today   -15 [-80 .. 41]: on the stopped   +70, on the colour's   -85
+middle                     n 136 today 373 / 27
+     Z1 1/3 stays        366 /  27 | less today    -7 [-20 .. 5]: on the stopped    +3, on the colour's   -11
+     Z1 1/2 stays        365 /  27 | less today    -8 [-27 .. 11]: on the stopped    +5, on the colour's   -16
+     Z0 1/3 stays        367 /  27 | less today    -6 [-18 .. 5]: on the stopped    +4, on the colour's   -10
+     Z0 1/2 stays        367 /  27 | less today    -6 [-25 .. 11]: on the stopped    +6, on the colour's   -15
+     Z1+ 1/3 stays       366 /  27 | less today    -7 [-20 .. 5]: on the stopped    +3, on the colour's   -10
+     Z1 1/3 be           369 /  27 | less today    -5 [-22 .. 18]: on the stopped    +9, on the colour's   -13
+     Z1 all stays        354 /  27 | less today   -19 [-57 .. 18]: on the stopped   +10, on the colour's   -32
+     2.5% 1/3 stays      370 /  27 | less today    -3 [-36 .. 30]: on the stopped   +48, on the colour's   -58
+     2.5% 1/2 stays      375 /  27 | less today    +2 [-51 .. 57]: on the stopped   +72, on the colour's   -87
+large stick                n 138 today 285 / 72
+     Z1 1/3 stays        274 /  72 | less today   -11 [-26 .. 2]: on the stopped    +3, on the colour's   -14
+     Z1 1/2 stays        269 /  72 | less today   -16 [-38 .. 3]: on the stopped    +5, on the colour's   -21
+     Z0 1/3 stays        271 /  70 | less today   -13 [-27 .. -0]: on the stopped    +5, on the colour's   -19
+     Z0 1/2 stays        264 /  69 | less today   -20 [-40 .. -1]: on the stopped    +8, on the colour's   -28
+     Z1+ 1/3 stays       277 /  72 | less today    -8 [-19 .. 2]: on the stopped    +3, on the colour's   -11
+     Z1 1/3 be           262 /  72 | less today   -22 [-49 .. -1]: on the stopped    +5, on the colour's   -27
+     Z1 all stays        253 /  72 | less today   -32 [-77 .. 7]: on the stopped   +10, on the colour's   -42
+     2.5% 1/3 stays      289 /  58 | less today    +4 [-35 .. 45]: on the stopped   +63, on the colour's   -59
+     2.5% 1/2 stays      291 /  52 | less today    +6 [-52 .. 67]: on the stopped   +95, on the colour's   -89
+h against us at the fill   n 392 today 917 / 52
+     Z1 1/3 stays        877 /  52 | less today   -40 [-68 .. -14]: on the stopped    +5, on the colour's   -45
+     Z1 1/2 stays        861 /  52 | less today   -57 [-99 .. -18]: on the stopped    +8, on the colour's   -68
+     Z0 1/3 stays        877 /  52 | less today   -40 [-68 .. -14]: on the stopped    +5, on the colour's   -45
+     Z0 1/2 stays        861 /  52 | less today   -57 [-99 .. -18]: on the stopped    +8, on the colour's   -68
+     Z1+ 1/3 stays       881 /  52 | less today   -36 [-61 .. -12]: on the stopped    +5, on the colour's   -41
+     Z1 1/3 be           863 /  52 | less today   -55 [-94 .. -19]: on the stopped   +11, on the colour's   -65
+     Z1 all stays        799 /  52 | less today  -119 [-205 .. -41]: on the stopped   +16, on the colour's  -136
+     2.5% 1/3 stays      918 /  41 | less today    +1 [-58 .. 66]: on the stopped  +149, on the colour's  -155
+     2.5% 1/2 stays      926 /  41 | less today    +9 [-83 .. 109]: on the stopped  +224, on the colour's  -232
+h ours at the fill         n 16 today 37 / 16
+     Z1 1/3 stays         37 /  16 | less today    -0 [-8 .. 6]: on the stopped    +1, on the colour's    -1
+     Z1 1/2 stays         37 /  15 | less today    -0 [-12 .. 9]: on the stopped    +2, on the colour's    -2
+     Z0 1/3 stays         37 /  12 | less today    -0 [-12 .. 10]: on the stopped    +8, on the colour's    -9
+     Z0 1/2 stays         37 /  11 | less today    -0 [-18 .. 15]: on the stopped   +13, on the colour's   -13
+     Z1+ 1/3 stays        37 /  16 | less today    -0 [-8 .. 6]: on the stopped    +1, on the colour's    -1
+     Z1 1/3 be            38 /  15 | less today    +1 [-8 .. 12]: on the stopped    +3, on the colour's    -2
+     Z1 all stays         36 /  15 | less today    -1 [-24 .. 19]: on the stopped    +3, on the colour's    -4
+     2.5% 1/3 stays       31 /  14 | less today    -6 [-33 .. 11]: on the stopped    +5, on the colour's   -12
+     2.5% 1/2 stays       28 /  13 | less today    -9 [-49 .. 17]: on the stopped    +8, on the colour's   -17

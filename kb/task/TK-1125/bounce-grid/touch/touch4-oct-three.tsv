@@ -1,0 +1,40 @@
+# touches 342 (four grids): no near lot 162, the near lot ends before the touch 0, no book picture 4
+# shared blows 5259 (four grids): the two lots end within 1 ms 92.8 %, live's own $ 1359.1 against 1357.7 by the near lot's exit, mean |difference| a lot 0.163 $
+set	side	row	usd	fall	won	trades	near_less_row	lo	hi
+fine	both	live strict	954.358	52.408	56.06	406.25	78.518	-3.757	164.703
+fine	both	live queue as planned	955.624	52.408	56.17	407.25	77.252	-5.164	162.450
+fine	both	live queue	955.624	52.408	56.17	407.25	77.252	-5.164	162.450
+fine	both	live model	961.758	52.408	56.43	410.25	71.117	-8.919	154.919
+fine	both	live every touch	983.596	52.408	56.64	412.25	49.280	-30.608	133.467
+fine	both	near strict	1032.876	51.644	56.58	422.00	-0.000	-0.000	0.000
+fine	long	live strict	571.967	32.504	59.22	160.00	3.996	-28.421	33.223
+fine	long	live queue as planned	571.967	32.504	59.22	160.00	3.996	-28.421	33.223
+fine	long	live queue	571.967	32.504	59.22	160.00	3.996	-28.421	33.223
+fine	long	live model	571.967	32.504	59.22	160.00	3.996	-28.421	33.223
+fine	long	live every touch	575.451	32.504	59.47	161.00	0.512	-31.892	28.947
+fine	long	near strict	575.964	28.892	59.18	164.75	0.000	-0.000	0.000
+fine	short	live strict	428.885	67.718	54.37	252.00	81.686	5.706	160.045
+fine	short	live queue as planned	430.152	67.718	54.55	253.00	80.419	4.470	158.907
+fine	short	live queue	430.152	67.718	54.55	253.00	80.419	4.470	158.907
+fine	short	live model	436.286	67.490	54.98	256.00	74.285	1.337	150.934
+fine	short	live every touch	454.640	66.777	55.16	257.00	55.931	-16.235	133.416
+fine	short	near strict	510.571	55.075	55.57	265.00	-0.000	-0.000	0.000
+every	both	live strict	1263.470	143.177	48.75	1142.00	178.866	-15.732	380.864
+every	both	live queue as planned	1287.122	143.177	48.81	1146.25	155.214	-44.558	355.069
+every	both	live queue	1244.498	143.177	48.77	1146.75	197.838	30.891	376.270
+every	both	live model	1285.313	143.177	49.46	1163.00	157.023	5.138	319.086
+every	both	live every touch	1376.958	143.177	49.48	1171.25	65.378	-71.352	220.161
+every	both	near strict	1442.336	123.054	49.42	1186.75	0.000	-0.000	0.000
+every	long	live strict	872.011	86.904	49.74	583.00	166.470	38.420	302.839
+every	long	live queue as planned	870.766	86.904	49.68	585.25	167.715	39.359	304.085
+every	long	live queue	879.114	86.904	49.79	586.00	159.367	39.427	291.907
+every	long	live model	936.255	84.667	50.90	599.25	102.226	-13.617	228.961
+every	long	live every touch	1004.916	79.970	50.81	602.25	33.565	-61.733	133.140
+every	long	near strict	1038.481	72.678	51.11	608.00	0.000	-0.000	0.000
+every	short	live strict	394.677	128.757	47.52	590.25	85.530	-13.775	191.471
+every	short	live queue as planned	419.573	117.807	47.70	592.25	60.633	-29.791	158.708
+every	short	live queue	419.573	117.807	47.70	592.25	60.633	-29.791	158.708
+every	short	live model	431.972	117.807	48.14	596.75	48.235	-39.943	143.166
+every	short	live every touch	460.847	120.487	48.28	601.75	19.360	-72.458	113.454
+every	short	near strict	480.207	114.396	47.83	617.25	-0.000	-0.000	0.000
+# near lots on blows live does not fill, fine step: 20.75 a grid, mean 6.007 $

@@ -1,0 +1,4 @@
+side	orders	judged	empty_level	queue_rule_fills	median_traded	median_queue	median_traded_of_queue
+both	416	414	47	43	6	0	1.000
+long	162	161	19	15	20	4	0.974
+short	254	253	28	28	-0	0	1.000

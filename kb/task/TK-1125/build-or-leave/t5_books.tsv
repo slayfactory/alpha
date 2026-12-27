@@ -1,0 +1,13 @@
+range	book	shorts	lots	shorts_lots	sum_r_a_grid	r_a_lot	usd
+feb-jul	live	all	4440	2387	421.2	0.379	2105.8
+feb-jul	live	inside_at_send	3120	1067	290.5	0.372	1452.7
+feb-jul	assembly	all	5762	2387	663.3	0.460	3316.3
+feb-jul	assembly	inside_at_send	4442	1067	532.7	0.480	2663.3
+oct-dec	live	all	1624	1000	191.0	0.470	954.8
+oct-dec	live	inside_at_send	1031	407	121.9	0.473	609.4
+oct-dec	assembly	all	2029	1000	256.4	0.505	1281.9
+oct-dec	assembly	inside_at_send	1436	407	187.3	0.522	936.5
+both	live	all	6064	3387	612.1	0.404	3060.6
+both	live	inside_at_send	4151	1474	412.4	0.397	2062.1
+both	assembly	all	7791	3387	919.6	0.472	4598.2
+both	assembly	inside_at_send	5878	1474	719.9	0.490	3599.7

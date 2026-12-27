@@ -894,3 +894,6 @@ pub fn run(study: &Study, a: &Args, floor: i64) -> Result<()> {
     );
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,11 @@
+key off: 400000 walks equal to master bit for bit, 50934 of them stops
+key on: 372328 walks with nothing standing at the arming = key off; 27661 standing: fired at the arming, price and print by my own rule, no print after the arrival read; 200 took the first own-side print after it
+  of the 27661: exit stamped before the order arrives 0; at the entry print itself 3603; at a price still inside the stop 5261
+a walk of 400 000 prints, best of 40: master 1.843 ms, branch 2.077 ms (31240)
+a walk of 60 prints, best of 40: master 261.4 ns, branch 274.0 ns (715967240)
+test wickentry::macd_shared_tests::the_shared_series_give_the_exit_and_shape_of_the_print_by_print_copy ... ok
+test wickentry::standing_random_tests::the_race_with_a_standing_stop_is_the_reference_s_on_random_tapes ... lots, fired at the arming, signal before the arrival, changed by the key, OrTake [30000, 13276, 2637, 13948, 6524]
+test wickwalk::num::tests::f64_to_f32_is_the_as_cast ... ok
+test wickwalk::num::tests::float_to_int_is_the_as_cast ... ok
+test wickwalk::num::tests::int_to_f64_is_the_as_cast ... ok
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.35s

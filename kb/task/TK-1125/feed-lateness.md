@@ -71,3 +71,64 @@ Nine more days of Tardis raw messages (`trade`, arrival at their recorder in Tok
 
 Against the three days (3.3 / 4.0 / 7.2): over 4 ms these days are slower (37 of 100 against about 25), at the engine's border they are the same: **at 5 ms and later 18 of 100** (three days: 17), at 8 ms and later 4 (the verifier; to the engine 4.0 and 4.99 are one). The 100 - 999 class is the late one (26 of 100 at 5 ms and later). The late sends lie in 109 different seconds, so it is no single burst.
 
+## February - July 2026 (27.12; the same measurement on six more free days, `feed-lateness/late_fj.rs`)
+
+Owner: «нужна максимальная правдоподобность движка». Thesis H-621: if the news of a print is as late in February - July as in the autumn, the critic's «as in life» flight row stands; if later, the engine flatters those months.
+
+**For the critic: on February - July the lifelike news row (half 3.3 ms, one in ten over 7.2) stands within 3 %, a little lower.** The last print of the send's ms is heard at 3.7 ms at the middle and over 6.0 in one send of ten: the middle is 0.3 ms later, the tail is not. The verifier put this lateness into the critic's flight model: version 4 «as in life» 3 755 -> 3 645 $ (-109), fall 54 -> 56 $, version 1 1 847 -> 1 808 $, sends under 5 ms 47 -> 39 of 100. The order's own way, by which his rows differ (1.5 against 3 ms), is not in these files.
+
+Sends first (unique coin and bounce ms of the cells 3404, version 1, and 7101, version 4; four grids; the two cells share almost all moments, each has 356 of the 360): 1 February 85, 1 March 13, 1 April 49, 1 May 17, 1 June 58, 1 July 138, together 360 on 109 coin-days; 2 of June's have no print in the file, 358 read. The autumn's 106 are read again in the same run and give the page's rows to the last digit.
+
+| what, ms late | when | n | 5 % | 25 % | half | 75 % | 90 % | 99 % | of 100 at 5 and later | at 8 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| whole day, every 20th print | Feb - Jul | 11 901 279 | 2.2 | 2.7 | 3.1 | 3.5 | 4.0 | 9.1 | 2 | 1 |
+| | autumn | 4 456 000 | 2.0 | 2.4 | 2.8 | 3.2 | 3.7 | 4.6 | 1 | 0 |
+| last print of the send's ms | Feb - Jul | 358 | 2.4 | 2.9 | 3.7 | 4.6 | 6.0 | 27.2 | 18 | 6 |
+| | autumn | 106 | 2.4 | 3.0 | 3.3 | 4.0 | 7.2 | 11.0 | 17 | 8 |
+| first print of the send's ms | Feb - Jul | 358 | 1.8 | 2.5 | 3.1 | 4.0 | 5.6 | 27.2 | 13 | 6 |
+| | autumn | 106 | 2.0 | 2.4 | 2.7 | 3.6 | 5.5 | 10.4 | 15 | 5 |
+| latest print of the 24 ms | Feb - Jul | 358 | 2.7 | 3.5 | 4.4 | 5.6 | 8.0 | 30.2 | 37 | 10 |
+| | autumn | 106 | 2.9 | 3.4 | 4.2 | 5.6 | 8.1 | 12.0 | 34 | 13 |
+| fine step, first print | Feb - Jul | 158 | 1.8 | 2.1 | 2.8 | 3.7 | 4.8 | 17.1 | 10 | 6 |
+| | autumn | 40 | 2.1 | 2.3 | 2.6 | 3.1 | 3.8 | 6.1 | 10 | 0 |
+| filled orders, first print | Feb - Jul | 167 | 1.8 | 2.4 | 3.1 | 4.2 | 5.9 | 27.2 | 14 | 7 |
+| | autumn | 44 | 2.0 | 2.4 | 2.8 | 3.3 | 3.8 | 6.1 | 11 | 2 |
+
+First print within 2 / 3 / 4 / 6 / 8 / 12 ms: 10 / 44 / 74 / 91 / 94 / 97 of 100 (autumn 7 / 60 / 83 / 90 / 95 / 100).
+
+**Against the autumn, by the draw of the sends** (4 000 draws of whole seconds; last print, February - July less autumn): half +0.3 [+0.1 .. +0.6], 75 % +0.6 [-0.4 .. +1.0], 90 % -1.2 [-3.2 .. +1.7], at 5 and later +1.5 [-7.4 .. +10.7] of 100, at 8 and later -2.6 [-8.7 .. +3.6]. Only the middle differs by more than the draw (first print the same, +0.3 [+0.1 .. +0.6]). The draw holds no day-to-day spread: one day stands for a month, and the whole day's half alone runs 2.7 .. 3.4 over the six.
+
+| day | sends | half | 90 % | at 5 and later | at 8 | live's $ that whole month (`assembly.md`, old post-only rule, unmerged) |
+|---|---|---|---|---|---|---|
+| 1 February | 85 | 4.4 | 6.1 | 29 | 5 | 88 |
+| 1 March | 13 | 4.5 | 5.6 | 38 | 8 | 38 |
+| 1 April | 49 | 3.9 | 5.3 | 16 | 6 | 653 |
+| 1 May | 17 | 3.4 | 5.4 | 18 | 0 | 461 |
+| 1 June | 56 | 3.6 | 10.3 | 21 | 12 | 520 |
+| 1 July | 138 | 2.9 | 4.7 | 9 | 4 | 343 |
+| 1 October | 31 | 3.3 | 7.3 | 23 | 10 | 569 |
+| 1 November | 36 | 3.3 | 4.9 | 11 | 0 | 271 |
+| 1 December | 39 | 3.2 | 9.1 | 18 | 15 | 114 |
+
+The two slowest days at the middle are in the two months that earned the least; June's day has the heavy tail.
+
+**By the crowd** (last print; prints of the 24 ms by the tick store, as above):
+
+| prints in the 24 ms | who | n | half | 75 % | 90 % | of 100 at 5 and later | at 8 |
+|---|---|---|---|---|---|---|---|
+| 1 - 9 | our sends | 23 | 3.5 | 3.8 | 4.1 | 9 | 9 |
+| 10 - 99 | our sends | 130 | 3.2 | 4.1 | 4.6 | 7 | 2 |
+| 100 - 299 | our sends | 94 | 4.0 | 5.3 | 7.1 | 30 | 10 |
+| 300 - 999 | our sends | 100 | 3.9 | 5.2 | 7.2 | 27 | 8 |
+| 1 000 and more | our sends | 11 | 3.3 | 4.1 | 4.2 | 0 | 0 |
+| 1 000 and more | the most crowded ms of a second, the same coin-days | 162 | 3.6 | 4.3 | 5.0 | 10 | 6 |
+
+Our sends repeat the autumn's shape (the late ones in 100 - 999). One autumn sentence does not carry over: «none of the crowded moments is 8 ms late» (here 6 of 100 of the 162).
+
+**The road or the coin's line.** Of 46 sends whose first print is 5 ms late or more, BTCUSDT was heard within 50 ms of it in 27: its prints' median lateness is 3.3 ms at the middle and 5 ms or more in 1 of 27 (by exchange time within 50 ms: 29 sends, 3.2, 1 of 29); beside the 149 heard at on-time sends, 3.2. The late tail is the coin's own line, not the road (at the exchange's sending or the recorder's connection for that coin, not parted). Sends 8 ms late and more: 20, in 16 seconds.
+
+**Check.** The verifier's reader (`late_v.rs`, date and order list swapped) on 1 July: 138 sends, first print 2.42 / 3.07 / 4.16 at half / 75 / 90 and the whole day, every print, 2.72 / 3.21 / 3.76: this reader gives 2.4 / 3.1 / 4.2 and 2.7 / 3.2 / 3.8 (`fj-check-0701.txt`).
+
+**Not checked / not done.** The share of sends inside the engine's 4 ms with the order's 1 - 3 ms added (the autumn's first table) is not counted for February - July: the rerun that would print it met Tardis's HTTP 429, «This account has reached its data transfer limit», retry after 767 896 s (27.12 15:47 by srv's clock). **Free Tardis files are closed to srv for about nine days**; this task's repeated full reads are what preceded it. No file of 1 August, 1 September, 1 January or 1 December 2025 was asked for.
+
+Source `feed-lateness/late_fj.rs` (plain `rustc` on srv, streams the files, 2 min 20 s), outputs `fj-run1.txt` (all rows; its BTCUSDT rows use a 10 ms window, too sparse, not used) and `fj-run2-rows.txt` (the 50 ms window, first print by day); both copied from the session's record of the runs, the files on srv were overwritten by the failed run.

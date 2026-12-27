@@ -8,7 +8,7 @@ use std::path::Path;
 use alpha::wickentry::book::tsv;
 use alpha::wickentry::tape::CoinTape;
 use alpha::wickwalk::num::f64_from_i64;
-use anyhow::{Context, Result};
+use anyhow::{ensure, Context, Result};
 
 use super::{Span, CELLS, TOUCH};
 use crate::riskset::lots;
@@ -36,8 +36,9 @@ fn trigger(t: &[i64], p: &[i64], x: &Ask) -> Option<i64> {
     t.get(t.partition_point(|&s| s < at)).copied()
 }
 
-/// Writes `work/in/p<grid>/fills.tsv` (the study's cells) and `macd-shape.tsv`; returns the counts.
-pub fn write(s: &Span, tape: &Path) -> Result<String> {
+/// Writes `work/in/p<grid>/fills.tsv` (the study's cells) and `macd-shape.tsv`; returns the counts. A stopped lot with no
+/// crossing print stops it before the grid is written, unless `no_crossing_ok`.
+pub fn write(s: &Span, tape: &Path, no_crossing_ok: bool) -> Result<String> {
     let flight: HashMap<u32, i64> = CELLS
         .iter()
         .chain(&TOUCH)
@@ -119,6 +120,11 @@ pub fn write(s: &Span, tape: &Path) -> Result<String> {
                 let _ = writeln!(shape, "{}\t{}", x.head, gap.unwrap_or(0));
             }
         }
+        ensure!(
+            missed == 0 || no_crossing_ok,
+            "grid {grid}: {missed} of {} stopped lots have no crossing print; --no-crossing-ok writes each a gap of 0",
+            stopped + missed
+        );
         let out = s.work.join(format!("in/p{grid}"));
         std::fs::create_dir_all(&out)?;
         std::fs::write(out.join("fills.tsv"), fills).context("write fills")?;

@@ -1,6 +1,6 @@
 use super::load::{cells, fine, Part};
-use super::near::gap;
-use super::rows::{band, limit, quals, single};
+use super::near::{gap, near_cols};
+use super::rows::{band, limit, lot_of, quals, single};
 
 #[test]
 fn a_short_waits_above_and_a_long_below() {
@@ -54,6 +54,27 @@ fn the_take_stands_our_way_and_fills_a_step_past() {
 }
 
 #[test]
+fn a_distance_with_no_cell_prints_dashes_for_what_the_cell_made() {
+    let v = [3.0, 0.0, 0.0, 0.0, 0.0];
+    assert_eq!(near_cols(v, true), "\t3.00\t0.00\t0.00\t0.00\t0.00");
+    assert_eq!(near_cols(v, false), "\t3.00\t-\t-\t-\t-");
+}
+
+#[test]
+fn two_cells_on_one_blow_keep_their_own_first_ms_mark() {
+    // the same blow, the near limit's order arrived later than live's and filled in its own first ms
+    let live = part(1);
+    let mut near = part(1);
+    (near.t_order, near.t_in) = (99, 100);
+    assert_eq!(
+        (live.t_blow, live.coin.as_str()),
+        (near.t_blow, near.coin.as_str())
+    );
+    assert!(!lot_of(&live, 1.0).book);
+    assert!(lot_of(&near, 1.0).book);
+}
+
+#[test]
 fn a_step_is_fine_on_the_blow_own_day_only() {
     let mut steps = std::collections::HashMap::new();
     steps.insert(("AAAUSDT".to_string(), 0), 0.001);
@@ -74,4 +95,39 @@ fn the_cells_and_their_names() {
 fn a_band_of_nothing_drawn_is_that_nothing() {
     let (lo, hi) = band(&[1.0, 1.0, 1.0], 50);
     assert_eq!((lo, hi), (3.0, 3.0));
+}
+
+#[test]
+fn a_touch_counts_the_takers_at_the_price_only_and_the_near_exit_moves_by_the_price() {
+    use super::touch::{at_price, moved};
+    // a short's limit at 1.00: a buy under it, two prints at it (a buyer and a seller taking), then a print beyond
+    let prints = [
+        (1, 0.99, 10.0, false),
+        (2, 1.00, 20.0, false),
+        (3, 1.00, 5.0, true),
+        (4, 1.01, 7.0, false),
+    ];
+    let r = at_price(&prints, -1, 1.00, 0.01);
+    assert_eq!(
+        (r.first, r.pass, r.takers),
+        (Some(2), Some(4), vec![(2, 20.0)])
+    );
+    assert!(at_price(&prints[..1], -1, 1.00, 0.01).first.is_none());
+    // the short sells 0.05 % higher than the near limit did: better by that much
+    assert!((moved(0.01, -1, 1.0, 1.0005) - 0.0105).abs() < 1e-12);
+    assert!((moved(0.01, 1, 1.0, 0.9995) - 0.0105).abs() < 1e-12);
+}
+
+#[test]
+fn the_quote_crosses_on_what_the_prints_left() {
+    use super::quote::{crosses, short_of};
+    // a short's offer at 1.00: the picture's bid at 1.00 crosses it, a print under it since the picture has cleared that bid
+    assert!(crosses((1.00, 1.01, 5), &[], -1, 1.00, 0.01));
+    assert!(!crosses((1.00, 1.01, 5), &[(1, 0.98)], -1, 1.00, 0.01));
+    assert!(!crosses((0.99, 1.00, 5), &[], -1, 1.00, 0.01));
+    // a long's bid: the offer at it or under crosses
+    assert!(crosses((0.99, 1.00, 5), &[], 1, 1.00, 0.01));
+    assert!(!crosses((0.99, 1.00, 5), &[(1, 1.02)], 1, 1.00, 0.01));
+    assert!((short_of(100.0, -1, 0.01, 0.0005) - 99.95).abs() < 1e-9);
+    assert!((short_of(100.0, 1, 0.01, 0.0005) - 100.05).abs() < 1e-9);
 }

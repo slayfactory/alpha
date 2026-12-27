@@ -67,6 +67,8 @@ systemd-run --unit=tk1125-fwd --collect -p MemoryMax=24G bash all.sh <LOTS> <OUT
 - Wall time, measured on the old lots, 3 threads: walk 31 min (604 + 1 260 s); each variant alone 22 min; the two paths 2 min. The smallest-fall search ran 20 min and had not finished; it, the set tables and the rolling line: not measured. It comes before `sets.tsv`, so cut or speed it first (each set clones its lots) if the tables are urgent.
 - The page's gate (A3, AM, S2) is applied only when `--range`'s live equals the old rule's; on new lots it prints.
 
+**Written before the first number on the repaired lots (28.12).** (1) Lots: `/tmp/tk1125-po/{fj,oct}/new4` (H-621, final crossed list), 4 ms only (the 8 ms lots are not made): every 8 ms line of the rule is not read. (2) A reader fault found before the run: the "stick's largest 1 s move" places were joined to their order by the send, the order file is keyed by the arrival, so **no lot had them** (old run's log: "without the stick's move 12445 of 12445") and those 24 variants equalled live in `forward-old-rule/`. Repaired (the arrival); the run stops if no lot joins. The variants are the rule's own, none is added. (3) "Version 4" (take a third) joins the named sets beside A3 (the same set taking half); the reader's gate asks A3, S2 (= version 3) and version 4 of `post-only/final/versions.tsv`. (4) The second rule's search is written last, into `calm.tsv`.
+
 ## Written before any number of this page (27.12)
 
 **Thesis.** A lever that repairs a real leak is chosen again on October - December alone and still pays on February - July; one that fits noise is chosen and loses there.

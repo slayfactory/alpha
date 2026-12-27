@@ -95,6 +95,8 @@ pub struct Read {
     pub stops: Vec<Option<(i64, f64)>>,
     /// `--forward`: the take at each of `PLACES`
     pub places: Vec<Option<Take>>,
+    /// a stopped lot with no print at or past its stop: it keeps the stored exit
+    pub no_crossing: bool,
 }
 
 /// One cell at one flight.
@@ -260,13 +262,14 @@ fn limit_sale(
 fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, forward: bool, out: &mut Read) {
     let sd = f64::from(l.sd);
     let after = x.t.partition_point(|&t| t < l.t_in);
-    let Some(cross) = (after..x.t.len()).find(|&i| {
-        x.p.get(i)
-            .is_some_and(|&p| sd * (p - l.stop_px) <= l.stop_px * 1e-9)
-    }) else {
-        return;
-    };
-    let Some(&crossed_at) = x.t.get(cross) else {
+    let Some(&crossed_at) = (after..x.t.len())
+        .find(|&i| {
+            x.p.get(i)
+                .is_some_and(|&p| sd * (p - l.stop_px) <= l.stop_px * 1e-9)
+        })
+        .and_then(|i| x.t.get(i))
+    else {
+        out.no_crossing = true;
         return;
     };
     let trigger = crossed_at.max(l.t_in + flight);
@@ -465,7 +468,7 @@ fn reads(
                             x.bm.extend_from_slice(&bm);
                             let walked = walk.get(&(cell, l.grid, l.coin.clone(), l.sd, l.t_in));
                             let stick = sticks
-                                .get(&(l.grid, l.coin.clone(), l.sd.signum(), l.send()))
+                                .get(&(l.grid, l.coin.clone(), l.sd.signum(), l.t_arrive))
                                 .copied();
                             got.push((i, read_lot(&x, l, m, flight, walked, a.forward, stick)));
                         }
@@ -528,6 +531,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     let short = a.only.is_some() || a.forward;
     let asked = CELLS
         .iter()
+        .filter(|c| !a.forward || a.flights.contains(&c.0))
         .take(if short { 2 } else { CELLS.len() })
         .map(|c| (c, false))
         .chain(TOUCH.iter().filter(|_| !short).map(|c| (c, true)));
@@ -575,6 +579,14 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
                     "cell\t{id}\tlots without the stick's move {n} of {}",
                     reads.len()
                 );
+                ensure!(
+                    n < reads.len(),
+                    "cell {id}: no lot joins its order's `max1s_pct`"
+                );
+                // the path is not read by the forward's rows and every set clones its lots
+                for l in &mut study.cases.lots {
+                    l.path = Vec::new();
+                }
             }
             cells.push(Cell {
                 flight,
@@ -592,3 +604,6 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
         gate: s.gate,
     })
 }
+
+#[cfg(test)]
+mod tests;

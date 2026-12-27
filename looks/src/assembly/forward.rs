@@ -611,7 +611,7 @@ fn calm(w: &Window<'_>, all: &[Var]) -> Result<(Set, usize)> {
 }
 
 /// The named sets of the reading: by hand (`assembly.md`), and these paths'.
-fn by_eye() -> [(&'static str, Set); 3] {
+fn by_eye() -> [(&'static str, Set); 4] {
     let still = Some((2, 0.10));
     let long = |place, share| Some(Part1 { place, share });
     let a3 = Set {
@@ -635,7 +635,13 @@ fn by_eye() -> [(&'static str, Set); 3] {
         still,
         ..Set::default()
     };
-    [("A3", a3), ("AM on A4", am), ("S2", s2)]
+    // version 4 of H-621 takes a third; A3 is the same set taking half
+    let v4 = Set {
+        long: long(2, 1.0 / 3.0),
+        short: long(2, 1.0 / 3.0),
+        ..a3
+    };
+    [("A3", a3), ("AM on A4", am), ("S2", s2), ("version 4", v4)]
 }
 
 fn of<'a>(v: &[Trade<'a>], sd: i8) -> Vec<Trade<'a>> {
@@ -687,9 +693,9 @@ fn line(c: &Cases, v: &[Trade<'_>]) -> String {
 
 const SET_HEAD: &str = "set\trange\tflight\tside\tfall_pct\trr\tusd\tfall\twon\ttrades\tworst\tby_month\tk\tusd_at_fall\tsiren_usd\tsiren_fall\tless_live\tdays_low\tdays_high\tcoins_low\tcoins_high\twithout_3\tat_fall_less_live\tat_days_low\tat_days_high\tat_coins_low\tat_coins_high\tat_without_3\n";
 
-fn sets_rows(ranges: [&Range; 2], sets: &[(String, Set)]) -> Result<String> {
+fn sets_rows(ranges: [&Range; 2], sets: &[(String, Set)], flights: &[i64]) -> Result<String> {
     let mut out = String::from(SET_HEAD);
-    for flight in [4, 8] {
+    for &flight in flights {
         for r in ranges {
             let w = Window::of(r, flight);
             let c = w.cases()?;
@@ -727,32 +733,51 @@ fn sets_rows(ranges: [&Range; 2], sets: &[(String, Set)]) -> Result<String> {
     Ok(out)
 }
 
-/// The sets of the assembly page as a gate: $ and fall as is, 4 ms, February - July then October - December. The page's numbers
-/// are of the old post-only rule's lots: lots whose live differs from that are only printed.
+/// Stored rows as a gate, $ and fall as is, 4 ms, February - July then October - December: the assembly page's sets on the old
+/// post-only rule's lots, the rows of `post-only/final/versions.tsv` on the repaired one's. Other lots are only printed.
 fn gate(g: &Range, f: &Range) -> Result<()> {
-    const PAGE_LIVE: [f64; 2] = [2141.191, 954.2];
-    let pinned = [g, f]
-        .iter()
-        .zip(PAGE_LIVE)
-        .all(|(r, usd)| (r.gate[0] - usd).abs() < 0.1);
-    const WANT: [[(f64, f64); 2]; 3] = [
-        [(4404.0, 46.0), (1383.0, 27.0)],
-        [(4647.0, 47.0), (1454.0, 32.0)],
-        [(4559.0, 72.0), (1349.0, 54.0)],
+    // live's $ on each range, then the rows
+    type Pinned = ([f64; 2], &'static [(&'static str, [(f64, f64); 2])]);
+    const WANT: [Pinned; 2] = [
+        (
+            [2141.191, 954.2],
+            &[
+                ("A3", [(4404.0, 46.0), (1383.0, 27.0)]),
+                ("AM on A4", [(4647.0, 47.0), (1454.0, 32.0)]),
+                ("S2", [(4559.0, 72.0), (1349.0, 54.0)]),
+            ],
+        ),
+        (
+            [2117.61, 910.71],
+            &[
+                ("A3", [(4404.46, 48.74), (1370.10, 48.42)]),
+                ("S2", [(4542.44, 70.00), (1291.19, 81.22)]),
+                ("version 4", [(4403.57, 51.35), (1377.35, 48.37)]),
+            ],
+        ),
     ];
-    for ((name, set), want) in by_eye().iter().zip(WANT) {
-        for (r, (usd, fall)) in [g, f].into_iter().zip(want) {
+    let rows = WANT
+        .iter()
+        .find(|w| (g.gate[0] - w.0[0]).abs() < 0.1 && (f.gate[0] - w.0[1]).abs() < 0.1);
+    for (name, set) in by_eye() {
+        let want = rows.and_then(|w| w.1.iter().find(|x| x.0 == name));
+        for (at, r) in [g, f].into_iter().enumerate() {
             let w = Window::of(r, 4);
-            let s = stats(w.cases()?, &dealt(&w.preps(set)?, 1.0));
+            let s = stats(w.cases()?, &dealt(&w.preps(&set)?, 1.0));
             println!(
-                "{}: {name} {:.1} $ / fall {:.1}, the page {usd} / {fall}",
-                r.name, s.usd, s.fall
+                "{}: {name} {:.2} $ / fall {:.2}, stored {:?}",
+                r.name,
+                s.usd,
+                s.fall,
+                want.and_then(|x| x.1.get(at))
             );
-            ensure!(
-                !pinned || (s.usd - usd).abs() < 1.5 && (s.fall - fall).abs() < 1.0,
-                "{}: {name} is not the assembly's row",
-                r.name
-            );
+            if let Some(&(usd, fall)) = want.and_then(|x| x.1.get(at)) {
+                ensure!(
+                    (s.usd - usd).abs() < 1.5 && (s.fall - fall).abs() < 1.0,
+                    "{}: {name} is not the stored row",
+                    r.name
+                );
+            }
         }
     }
     Ok(())
@@ -844,6 +869,14 @@ fn label(s: &Set) -> String {
     v.into_iter().map(Var::name).collect::<Vec<_>>().join(" + ")
 }
 
+fn names(sets: &[(String, Set)]) -> String {
+    let mut out = String::from("set\tlevers\n");
+    for (n, s) in sets {
+        let _ = writeln!(out, "{n}\t{}", label(s));
+    }
+    out
+}
+
 pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
     let by = |p: &str| {
         ranges
@@ -877,17 +910,23 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
         ("chosen on Feb - Jul".into(), mirror.chosen()),
     ];
     sets.extend(by_eye().map(|(n, s)| (n.to_string(), s)));
+    std::fs::write(a.out.join("sets.txt"), names(&sets))?;
+    std::fs::write(
+        a.out.join("sets.tsv"),
+        sets_rows([g, f], &sets, &a.flights)?,
+    )?;
+    std::fs::write(a.out.join("rolling.tsv"), rolling(g, f, &all)?)?;
+    // the second rule's search is the slowest part: every other table is on disk before it
+    let mut calmest = Vec::new();
     for (name, w) in [("calm on Oct - Dec", &wf), ("calm on Feb - Jul", &wg)] {
         let (set, looked) = calm(w, &all)?;
         println!("{name}\t{looked} sets looked at\t{}", label(&set));
-        sets.push((name.to_string(), set));
+        calmest.push((name.to_string(), set));
     }
-    let mut names = String::from("set\tlevers\n");
-    for (n, s) in &sets {
-        let _ = writeln!(names, "{n}\t{}", label(s));
-    }
-    std::fs::write(a.out.join("sets.txt"), names)?;
-    std::fs::write(a.out.join("sets.tsv"), sets_rows([g, f], &sets)?)?;
-    std::fs::write(a.out.join("rolling.tsv"), rolling(g, f, &all)?)?;
+    std::fs::write(a.out.join("calm.txt"), names(&calmest))?;
+    std::fs::write(
+        a.out.join("calm.tsv"),
+        sets_rows([g, f], &calmest, &a.flights)?,
+    )?;
     Ok(())
 }

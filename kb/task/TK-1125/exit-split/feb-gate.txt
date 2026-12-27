@@ -1,0 +1,9 @@
+days	2026-02-01 .. 2026-07-31	plans 93
+cell 4404	lots 8888	dropped 0
+gate	LS	no first part	lots 8880	apart 0	largest 0.000	sum -0.000
+gate	LS	2.5% half	lots 8880	apart 0	largest 0.000	sum -0.000
+walked	LS	orders 72360	coin_hours 1804	fetched 0	absent 36	at_print: no_book 1939 past_500_steps 4664	at_arrival: no_book 1939 past_500_steps 4639
+cell 3404	lots 12445	dropped 0
+gate	live	no first part	lots 12445	apart 0	largest 0.000	sum -0.000
+gate	live	2.5% half	lots 12445	apart 0	largest 0.000	sum -0.000
+walked	live	orders 101930	coin_hours 2263	fetched 0	absent 39	at_print: no_book 2556 past_500_steps 6057	at_arrival: no_book 2556 past_500_steps 6101
