@@ -1,0 +1,5 @@
+set	bounce	lots	r	best_median	best_mean	worst_median	worst_mean	past_stop_1s	past_stop_10s
+fine	fast	757.50	0.542	3.024	3.432	-1.300	-1.382	30.7	43.0
+fine	slow	370.50	0.051	2.574	3.207	-1.550	-1.599	29.5	52.1
+every	fast	2056.75	0.500	2.975	3.348	-1.322	-1.458	30.4	43.8
+every	slow	1053.50	-0.017	2.255	3.031	-1.584	-1.708	29.9	53.9
