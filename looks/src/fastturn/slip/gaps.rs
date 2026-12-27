@@ -1,7 +1,7 @@
 //! The input of `book walk --stop-at`: the live cell's fills of each grid and, beside them, each stopped lot's ms from the print
 //! that set the stop off to the stored sale (`macd-shape.tsv`), as the walk asks for it.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -18,6 +18,16 @@ use crate::riskset::lots::DAY_MS;
 const NEWS: i64 = 4;
 
 type Key = (u32, String, i8, i64);
+
+/// A stopped lot to find the trigger of.
+struct Ask {
+    head: String,
+    coin: String,
+    sd: i8,
+    stop: f64,
+    t_in: i64,
+    t_out: i64,
+}
 
 /// The first print from the news of the fill or the crossing of the stop, whichever comes later.
 fn trigger(t: &[i64], p: &[i64], sd: i8, stop: f64, t_in: i64) -> Option<i64> {
@@ -37,7 +47,6 @@ pub fn gaps(c: &Cases, a: &Args, dir: &Path) -> Result<String> {
         stops.insert((l.grid, l.coin.clone(), l.sd, l.t_in), l.stop_px);
     }
     let last = c.first + i64::try_from(c.days)? - 1;
-    let mut tapes: BTreeMap<String, CoinTape> = BTreeMap::new();
     let mut said = String::new();
     for grid in crate::riskset::money::GRIDS {
         let (head, lines) = tsv::open(&a.dir.join(format!("sn/p{grid}/fills.tsv")))?;
@@ -50,6 +59,8 @@ pub fn gaps(c: &Cases, a: &Args, dir: &Path) -> Result<String> {
         let mut fills = head.join("\t") + "\n";
         let mut shape = String::from("cell\tphase\tjob\tcoin\tpos\tlot\tmx_stop_gap_ms\n");
         let (mut rows, mut stopped, mut missed) = (0, 0, 0);
+        // the stopped lots by coin: one tape at a time holds a few days, not every coin's
+        let mut asks: Vec<Ask> = Vec::new();
         for line in lines {
             let line = line?;
             let [cell, phase, job, coin, pos, lot, sd, t_in, t_out, how] = tsv::fields(&line, &at)?;
@@ -61,7 +72,7 @@ pub fn gaps(c: &Cases, a: &Args, dir: &Path) -> Result<String> {
             if day < c.first || day > last {
                 continue;
             }
-            let how = how == "4";
+            let how_stop = how == "4";
             let key = (grid, coin.to_string(), tsv::parse::<i8>(sd)?.signum(), t_in);
             let Some(&stop) = stops.get(&key) else {
                 continue;
@@ -69,27 +80,34 @@ pub fn gaps(c: &Cases, a: &Args, dir: &Path) -> Result<String> {
             fills.push_str(&line);
             fills.push('\n');
             rows += 1;
-            if !how {
-                continue;
+            if how_stop {
+                asks.push(Ask {
+                    head: format!("{cell}\t{phase}\t{job}\t{coin}\t{pos}\t{lot}"),
+                    coin: coin.to_string(),
+                    sd: key.2,
+                    stop,
+                    t_in,
+                    t_out: tsv::parse(t_out)?,
+                });
             }
-            let t_out: i64 = tsv::parse(t_out)?;
-            let tape = tapes
-                .entry(coin.to_string())
-                .or_insert_with(|| CoinTape::with_last_day(&a.tape, coin, last));
-            let s = tape.slice(t_in - 1_000, t_out + 1, t_in);
-            let Some(touch) = trigger(&s.t, &s.pe8, key.2, stop, t_in).filter(|&t| t <= t_out)
-            else {
-                missed += 1;
-                // the walk asks a print at trigger: the sale's own is the nearest one
-                let _ = writeln!(shape, "{cell}\t{phase}\t{job}\t{coin}\t{pos}\t{lot}\t0");
-                continue;
-            };
-            stopped += 1;
-            let _ = writeln!(
-                shape,
-                "{cell}\t{phase}\t{job}\t{coin}\t{pos}\t{lot}\t{}",
-                t_out - touch
-            );
+        }
+        asks.sort_by(|a, b| (&a.coin, a.t_in).cmp(&(&b.coin, b.t_in)));
+        for of in asks.chunk_by(|a, b| a.coin == b.coin) {
+            let Some(first) = of.first() else { continue };
+            let mut tape = CoinTape::with_last_day(&a.tape, &first.coin, last);
+            for x in of {
+                let s = tape.slice(x.t_in - 1_000, x.t_out + 1, x.t_in);
+                let gap = trigger(&s.t, &s.pe8, x.sd, x.stop, x.t_in)
+                    .filter(|&t| t <= x.t_out)
+                    .map(|t| x.t_out - t);
+                if gap.is_some() {
+                    stopped += 1;
+                } else {
+                    missed += 1;
+                }
+                // no crossing print: the walk asks a print at the trigger, the sale's own is the nearest one
+                let _ = writeln!(shape, "{}\t{}", x.head, gap.unwrap_or(0));
+            }
         }
         let out = dir.join(format!("p{grid}"));
         std::fs::create_dir_all(&out)?;
