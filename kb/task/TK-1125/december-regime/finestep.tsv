@@ -1,0 +1,9 @@
+from	coins_in_both	fine_then	fine_dec	left	left_by_price_alone	left_by_step_alone	left_needs_both_or_either	joined	median_price_change_pct	step_finer	step_coarser
+Feb	485	59	41	38	34	3	1	20	-49.6	139	8
+Mar	493	60	42	36	31	3	2	18	-45.7	121	9
+Apr	498	66	42	43	38	3	2	19	-47.8	114	7
+May	502	75	43	50	45	4	1	18	-50.6	105	6
+Jun	509	57	45	31	26	3	2	19	-36.2	82	6
+Jul	512	53	45	27	22	3	2	19	-32.4	71	6
+Oct	521	96	47	55	52	3	0	6	-43.3	34	3
+Nov	521	59	47	19	19	0	0	7	-20.8	26	0
