@@ -465,6 +465,9 @@ fn load(
     Ok((out, sticks))
 }
 
+/// What one thread made of a lot: its number, what every plan did, h at Z1.
+type Got = (usize, Vec<Done>, Option<f64>);
+
 /// Every plan over every lot, a coin after a coin.
 fn play_all(
     a: &Args,
@@ -492,11 +495,11 @@ fn play_all(
         }
     }
     let (lots_ref, tape): (&[Lot], &Path) = (&lots, &a.tape);
-    let parts: Vec<Vec<(usize, Vec<Done>, Option<f64>)>> = std::thread::scope(|scope| {
+    let parts: Vec<Vec<Got>> = std::thread::scope(|scope| {
         let running: Vec<_> = groups
             .into_iter()
             .map(|group| {
-                scope.spawn(move || -> Result<Vec<(usize, Vec<Done>, Option<f64>)>> {
+                scope.spawn(move || -> Result<Vec<Got>> {
                     let mut out = Vec::new();
                     for (coin, list) in group {
                         let mut source = CoinTape::with_last_day(tape, coin, last);
