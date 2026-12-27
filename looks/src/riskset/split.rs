@@ -193,6 +193,25 @@ fn trigger(x: &Path1, sd: f64, from: i64, level: f64) -> Option<i64> {
         .and_then(|k| x.t.get(k).copied())
 }
 
+/// The trigger of the stored stop as `book stop-news` leaves it: looked for from the lot's fill print (the first print of the fill's
+/// ms strictly beyond its price on the side that fills it), its order not sent before the news of the fill.
+fn stored_stop(x: &Path1, l: &Lot) -> Option<i64> {
+    let sd = l.sign();
+    let first = x.t.partition_point(|&t| t < l.t_in);
+    let fill = (first..x.t.len())
+        .take_while(|&q| x.t.get(q) == Some(&l.t_in))
+        .find(|&q| {
+            x.p.get(q)
+                .is_some_and(|&p| sd * (l.p_in - p) > l.p_in * 1e-12)
+                && x.bm.get(q).copied() == Some(sd > 0.0)
+        })
+        .unwrap_or(first);
+    (fill..x.t.len())
+        .find(|&k| x.p.get(k).is_some_and(|&p| stop_hit(sd, l.stop_px, p)))
+        .and_then(|k| x.t.get(k).copied())
+        .map(|t| t.max(l.t_in + l.flight))
+}
+
 /// A market order decided at `at`: the first print of its own side from `at` plus the flight, `slip` against; the tape's end
 /// takes what no print took.
 fn taker(x: &Path1, sd: f64, at: i64, d: i64, slip: f64) -> (i64, f64) {
@@ -247,7 +266,7 @@ pub(super) fn play(l: &Lot, x: &Path1, plan: &Plan, size: f64, max1s: f64) -> Do
         Place::R(halves) => Some(limit_at(l, l.stop_share() * f64::from(halves) / 2.0)),
         _ => None,
     };
-    let stop = trigger(x, sd, l.t_in + d, l.stop_px);
+    let stop = stored_stop(x, l);
     let be = l.p_in * (1.0 + sd * fee);
     // the trigger of whichever stop stands, the moved one from `moved` on
     let stopped = |moved: Option<i64>| -> Option<i64> {
