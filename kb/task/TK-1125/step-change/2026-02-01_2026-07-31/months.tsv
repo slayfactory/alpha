@@ -1,0 +1,101 @@
+book	month	side	usd	trades
+live, as stored	2026-02	all	127.2	95.75
+live, as stored	2026-03	all	37.9	103.50
+live, as stored	2026-04	all	652.6	355.50
+live, as stored	2026-05	all	460.7	118.75
+live, as stored	2026-06	all	519.8	267.50
+live, as stored	2026-07	all	328.2	177.75
+live, as stored	2026-08	all	14.8	1.00
+live, as stored	2026-02	long	38.4	33.00
+live, as stored	2026-03	long	-48.1	32.00
+live, as stored	2026-04	long	274.7	190.00
+live, as stored	2026-05	long	264.2	53.75
+live, as stored	2026-06	long	312.4	123.75
+live, as stored	2026-07	long	103.2	82.00
+live, as stored	2026-02	short	88.8	62.75
+live, as stored	2026-03	short	86.0	71.50
+live, as stored	2026-04	short	378.0	165.50
+live, as stored	2026-05	short	196.5	65.00
+live, as stored	2026-06	short	207.3	143.75
+live, as stored	2026-07	short	225.0	95.75
+live, as stored	2026-08	short	14.8	1.00
+live, step in force	2026-02	all	127.2	95.75
+live, step in force	2026-03	all	37.9	103.50
+live, step in force	2026-04	all	652.6	355.50
+live, step in force	2026-05	all	460.7	118.75
+live, step in force	2026-06	all	512.7	263.50
+live, step in force	2026-07	all	312.8	175.75
+live, step in force	2026-08	all	14.8	1.00
+live, step in force	2026-02	long	38.4	33.00
+live, step in force	2026-03	long	-48.1	32.00
+live, step in force	2026-04	long	274.7	190.00
+live, step in force	2026-05	long	264.2	53.75
+live, step in force	2026-06	long	305.3	119.75
+live, step in force	2026-07	long	87.8	80.00
+live, step in force	2026-02	short	88.8	62.75
+live, step in force	2026-03	short	86.0	71.50
+live, step in force	2026-04	short	378.0	165.50
+live, step in force	2026-05	short	196.5	65.00
+live, step in force	2026-06	short	207.3	143.75
+live, step in force	2026-07	short	225.0	95.75
+live, step in force	2026-08	short	14.8	1.00
+K	2026-02	all	127.2	95.75
+K	2026-03	all	34.6	105.50
+K	2026-04	all	858.5	426.25
+K	2026-05	all	497.9	166.25
+K	2026-06	all	596.1	301.50
+K	2026-07	all	433.8	208.25
+K	2026-08	all	14.8	1.00
+K	2026-02	long	38.4	33.00
+K	2026-03	long	-48.1	32.00
+K	2026-04	long	330.5	225.00
+K	2026-05	long	259.5	81.25
+K	2026-06	long	372.1	150.75
+K	2026-07	long	169.6	102.00
+K	2026-02	short	88.8	62.75
+K	2026-03	short	82.7	73.50
+K	2026-04	short	528.1	201.25
+K	2026-05	short	238.4	85.00
+K	2026-06	short	223.9	150.75
+K	2026-07	short	264.2	106.25
+K	2026-08	short	14.8	1.00
+K less its top coin	2026-02	all	127.2	95.75
+K less its top coin	2026-03	all	34.6	105.50
+K less its top coin	2026-04	all	737.1	380.50
+K less its top coin	2026-05	all	497.9	166.25
+K less its top coin	2026-06	all	596.1	301.50
+K less its top coin	2026-07	all	433.8	208.25
+K less its top coin	2026-08	all	14.8	1.00
+K less its top coin	2026-02	long	38.4	33.00
+K less its top coin	2026-03	long	-48.1	32.00
+K less its top coin	2026-04	long	315.2	204.00
+K less its top coin	2026-05	long	259.5	81.25
+K less its top coin	2026-06	long	372.1	150.75
+K less its top coin	2026-07	long	169.6	102.00
+K less its top coin	2026-02	short	88.8	62.75
+K less its top coin	2026-03	short	82.7	73.50
+K less its top coin	2026-04	short	422.0	176.50
+K less its top coin	2026-05	short	238.4	85.00
+K less its top coin	2026-06	short	223.9	150.75
+K less its top coin	2026-07	short	264.2	106.25
+K less its top coin	2026-08	short	14.8	1.00
+every contract	2026-02	all	297.5	284.50
+every contract	2026-03	all	411.1	345.25
+every contract	2026-04	all	1371.4	1010.25
+every contract	2026-05	all	922.6	337.75
+every contract	2026-06	all	1151.1	569.25
+every contract	2026-07	all	850.9	505.75
+every contract	2026-08	all	21.4	2.00
+every contract	2026-02	long	147.5	123.25
+every contract	2026-03	long	265.4	158.50
+every contract	2026-04	long	732.8	585.75
+every contract	2026-05	long	624.4	201.00
+every contract	2026-06	long	715.4	329.25
+every contract	2026-07	long	393.0	296.50
+every contract	2026-02	short	149.9	161.25
+every contract	2026-03	short	145.8	186.75
+every contract	2026-04	short	638.6	424.50
+every contract	2026-05	short	298.1	136.75
+every contract	2026-06	short	435.7	240.00
+every contract	2026-07	short	457.8	209.25
+every contract	2026-08	short	21.4	2.00
