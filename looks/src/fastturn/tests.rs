@@ -2,6 +2,7 @@ use super::attack::within;
 use super::load::{marks, orders, sticks, times, Meta};
 use super::march::kind;
 use super::money::Pick;
+use super::push::{cut, group, ladder, marks_at, thirds, Prints, MARKS};
 
 fn meta(delay: i64, wait: i64) -> Meta {
     Meta {
@@ -115,4 +116,96 @@ fn the_delay_ends_at_the_bounce_and_the_wait_starts_at_the_arrival() {
     std::fs::remove_dir_all(&dir).unwrap();
     let order = &got[&(0, "AAAUSDT".to_string(), 1, 1011)];
     assert_eq!(times(order, 1011, 1015), (7, 4));
+}
+
+/// A short (`sd` -1) after a blow up at 1 000 ms: the bounce down to 101, then the return up. (ms, price, $, a taker's sell)
+fn prints(rows: &[(i64, f64, f64, bool)]) -> Prints {
+    let mut x = Prints::default();
+    for &(t, p, usd, bm) in rows {
+        x.t.push(t);
+        x.p.push(p);
+        x.usd.push(usd);
+        x.bm.push(bm);
+    }
+    x
+}
+
+const RETURN: [(i64, f64, f64, bool); 6] = [
+    (900, 100.0, 500.0, false),
+    (1_000, 105.0, 500.0, false),
+    (1_010, 103.0, 100.0, true),
+    (1_050, 101.0, 100.0, true),
+    (1_150, 102.0, 300.0, false),
+    (1_190, 102.0, 100.0, true),
+];
+
+#[test]
+fn the_marks_of_a_return() {
+    let got = marks_at(&prints(&RETURN), -1, 1_000, 1_010, 1_200);
+    // [1100, 1200): 300 bought (against a short), 100 sold
+    assert_eq!(got[0], Some(0.75));
+    // [1180, 1200): the sell alone
+    assert_eq!(got[1], Some(0.0));
+    // [900, 1200): 1 300 of 1 600 bought
+    assert_eq!(got[2], Some(1_300.0 / 1_600.0));
+    // the new extreme of the return was at 1150; the equal price at 1190 is not one
+    assert_eq!(got[3], Some(50.0));
+    // 101 to 102 in 100 ms
+    let speed = (102.0_f64 / 101.0 - 1.0) * 100.0 / 0.1;
+    assert!(got[4].is_some_and(|v| (v - speed).abs() < 1e-9));
+    // since the bounce 600 $, the stick (from 0 ms to the bounce) 1 000 $
+    assert_eq!(got[5], Some(0.6));
+}
+
+#[test]
+fn no_mark_reads_a_print_at_or_after_its_moment() {
+    let before = marks_at(&prints(&RETURN), -1, 1_000, 1_010, 1_200);
+    for late in [1_200, 1_201, 1_250] {
+        let mut rows = RETURN.to_vec();
+        rows.push((late, 110.0, 1e9, false));
+        rows.push((late, 90.0, 1e9, true));
+        let after = marks_at(&prints(&rows), -1, 1_000, 1_010, 1_200);
+        for (k, (name, _)) in MARKS.iter().enumerate() {
+            assert_eq!(before[k], after[k], "{name} read the print at {late}");
+        }
+    }
+    // a print one ms before the moment is read by every mark
+    let mut rows = RETURN.to_vec();
+    rows.push((1_199, 104.0, 1e6, false));
+    let seen = marks_at(&prints(&rows), -1, 1_000, 1_010, 1_200);
+    for (k, (name, _)) in MARKS.iter().enumerate() {
+        assert_ne!(before[k], seen[k], "{name} did not read the print at 1199");
+    }
+}
+
+#[test]
+fn a_long_counts_the_sells_against_it() {
+    let got = marks_at(&prints(&RETURN), 1, 1_000, 1_010, 1_200);
+    assert_eq!(got[0], Some(0.25));
+    // nothing since the bounce, nothing to say
+    let none = marks_at(&prints(&RETURN), -1, 1_000, 1_300, 1_250);
+    assert_eq!((none[3], none[4], none[5]), (None, None, None));
+}
+
+#[test]
+fn the_cancel_is_taken_only_where_it_lands_before_the_fill() {
+    let x = prints(&[(1_060, 101.0, 100.0, true), (1_100, 102.0, 900.0, false)]);
+    // the fill 5 ms after the print that shows the push: the cancel lands 1 ms before it
+    let in_time = ladder(&x, -1, 1_000, 1_010, 1_105);
+    assert!(cut(&in_time, 0.9));
+    let late = ladder(&x, -1, 1_000, 1_010, 1_104);
+    assert!(!cut(&late, 0.9));
+    // under 50 ms after the blow nothing is judged
+    let early = prints(&[(1_049, 102.0, 900.0, false)]);
+    assert!(ladder(&early, -1, 1_000, 1_010, 1_300).is_empty());
+}
+
+#[test]
+fn the_thirds_and_their_ties() {
+    let edge = thirds(vec![0.2, 1.0, 1.0, 0.4, 0.6, 1.0]);
+    assert_eq!(edge, (0.6, 1.0));
+    assert_eq!(group(Some(1.0), edge), 2);
+    assert_eq!(group(Some(0.6), edge), 0);
+    assert_eq!(group(Some(0.8), edge), 1);
+    assert_eq!(group(None, edge), 3);
 }

@@ -106,7 +106,7 @@ pub fn within<'a>(cells: impl Iterator<Item = &'a Cell>) -> (f64, f64, f64, usiz
     )
 }
 
-fn size_bin(pct: f64) -> &'static str {
+pub(super) fn size_bin(pct: f64) -> &'static str {
     if pct < 5.5 {
         "5-5.5"
     } else if pct < 6.5 {
