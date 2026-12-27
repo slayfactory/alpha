@@ -1,29 +1,30 @@
 # TK-1125 / H-610 … H-615: a long outside the list on a coin that stood still, and long and short apart
 
-Owner: «просто поищи как бороться с такими пидорасами как сирен» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии» · «я думаю что можно попробовать развести лонг и шорт. глянь как по разному у них выглядят кривые».
+Owner: «просто поищи как бороться с такими пидорасами как сирен» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии» · «я думаю что можно попробовать развести лонг и шорт. глянь как по разному у них выглядят кривые» · «в общем держим правило шага цены не двигаем верно?».
 
 ## Result: a long outside the list on a coin that stood still for the last 4 hours (H-614)
 
-**Best working row: live + a long outside the list on a coin whose minute closes of the 4 hours before the stick stayed within 10 %.** At live's fall it is +46 % of live's $ on February - July and +27 % on October - 18 December. Found by the critic after seeing both ranges, among 60 rules: a candidate, only new days can say it. Nothing is chosen for live; the list and its 0.01 % rule stay.
+**Best working row: live + a long outside the list on a coin whose minute closes of the 4 hours before the stick stayed within 10 %.** At live's fall it is +46 % of live's $ on February - July and +27 % on October - 18 December with a factor a range; with one factor for both ranges, +46 % and +18 %. Found by the critic after seeing both ranges, among 60 rules: a candidate, only new days can say it. Nothing is chosen for live; the list and its 0.01 % rule stay.
 
-| $ / fall → $ at live's fall, one 500 $ deposit | February - July | October - 18 December |
-|---|---|---|
-| live | 2 102 / 68 | 954 / 52 |
-| **live + still 4 h** | **3 370 / 75 → 3 062** | **1 242 / 54 → 1 211** |
-| the same, coins with minute bars alone | 3 306 / 65 → 3 482 | 1 242 / 54 → 1 211 |
-| the same, half out at 2.5 % on the list | 3 494 / 57 → 4 152 | 1 248 / 44 → 1 483 |
-| the same, the order's life 1 s | 3 316 / 75 → 3 014 | 1 158 / 41 → 1 481 |
-| 1 s and the half on the list | 3 382 / 55 → 4 180 | 1 162 / 44 → 1 400 |
-| the site's risk set on the list, L (1 s) + the line | 3 321 / 79 → 2 867 | 1 187 / 41 → 1 518 |
-| LS (+ size by the book) + the line | 3 204 / 78 → 2 799 | 1 227 / 33 → 1 954 |
-| LST (+ half) + the line | 3 268 / 60 → 3 701 | 1 218 / 32 → 1 996 |
-| for comparison: live + quiet the day before (H-610) | 3 303 / 84 → 2 671 | 1 064 / 63 → 891 |
+| $ / fall → $ at live's fall, one 500 $ deposit | February - July | October - 18 December | one factor for both: Feb - Jul / Oct - Dec |
+|---|---|---|---|
+| live | 2 102 / 68 | 954 / 52 | 2 102 / 954 |
+| **live + still 4 h** | **3 370 / 75 → 3 062** | **1 242 / 54 → 1 211** | 3 063 / 1 129 |
+| the same, coins with minute bars alone | 3 306 / 65 → 3 482 | 1 242 / 54 → 1 211 | 3 224 / 1 211 |
+| the same, half out at 2.5 % on the list | 3 494 / 57 → 4 152 | 1 248 / 44 → 1 483 | 4 151 / 1 483 |
+| the same, the order's life 1 s | 3 316 / 75 → 3 014 | 1 158 / 41 → 1 481 | 3 014 / 1 053 |
+| 1 s and the half on the list | 3 382 / 55 → 4 180 | 1 162 / 44 → 1 400 | 4 074 / 1 400 |
+| the site's risk set on the list, L (1 s) + the line | 3 321 / 79 → 2 867 | 1 187 / 41 → 1 518 | 2 867 / 1 025 |
+| LS (+ size by the book) + the line | 3 204 / 78 → 2 799 | 1 227 / 33 → 1 954 | 2 800 / 1 072 |
+| LST (+ half) + the line | 3 268 / 60 → 3 701 | 1 218 / 32 → 1 996 | 3 701 / 1 379 |
+| for comparison: live + quiet the day before (H-610) | 3 303 / 84 → 2 671 | 1 064 / 63 → 891 | 2 671 / 860 |
 
 - Without the line the same changes read, at live's fall: half 2 561 and 1 179; 1 s 1 859 and 1 134; both 2 548 and 1 363; L / LS / LST 1 859 / 1 817 / 2 523 and 1 134 / 1 515 / 1 496.
-- Lots of 1 February are out of every row here (their 4 hours would reach 31 January, a closed day), so live reads 2 102, not 2 141. With them in, live reproduces 2 141.19 / 68.06 and 954.20 / 52.41.
+- Lots of 1 February are out of every row here (their 4 hours would reach 31 January, a closed day), so live reads 2 102, not 2 141. The 4-hour windows of 12 grid lots of 1 October begin on 30 September, an open day; none of them changes a row.
+- **One factor a range or one for both.** One size has to be set before the range is known: the last column takes the smaller of the two factors (live's fall / the row's) on both ranges. Every row there still beats live on both; size 40 % (below) reads 2 284 / 991 against 2 102 / 954. The other tables of this page take a factor a range. With them in, live reproduces 2 141.19 / 68.06 and 954.20 / 52.41.
 - **Why it pays.** Measured: the stiller the coin, the more a lot earns. R of the added lots at 4 h under 5 / 10 / 15 / 20 %: 0.83 / 0.70 / 0.61 / 0.53 (February - July), 1.01 / 0.74 / 0.33 / 0.25 (October - December). The cause is a guess: the coin has just left a standstill in one second, nobody has pushed it before, and the price comes back.
 - **The line itself:** 364 lots and +1 268 $ (R 0.70), 79 lots and +288 $ (R 0.74). Every month up beside live on both ranges. Coins up / down 108 / 48 and 32 / 20.
-- **What breaks it.** At 8 ms the line earns 609 $, not 1 268, on February - July (live 2 102 → 1 389); October - December unchanged (303 $). Without the line's ten best coins: 856 $ and **51 $** - October - December rests on a few coins. Twice the exit cost: 1 088 and 241 $. Worst lot -31.2 / -18.6 $ (list -23.7 / -17.4).
+- **What breaks it.** At 8 ms the line earns 609 $, not 1 268, on February - July (live 2 102 → 1 389); October - December unchanged (303 $). The fall grows too: live 1 389 $ / 82, with the line 1 999 / 106, 1 554 at live's fall - at 8 ms the line is worth +12 %, not +46 %, on February - July. Without the line's ten best coins: 856 $ and **51 $** - October - December rests on a few coins. Twice the exit cost: 1 088 and 241 $. Worst lot -31.2 / -18.6 $ (list -23.7 / -17.4).
 - The line's coins are the ones the step rule leaves out: it needs the owner's word before it trades.
 
 ### Border and window (no cell is picked)
@@ -40,7 +41,7 @@ Live + still, $ at live's fall, February - July / October - December:
 
 - February - July: all 20 cells are above live. October - December: 16 of 20.
 - The slope is in R per lot: tighter border or longer window, more per lot and fewer lots. At a 10 % border, 1 / 2 / 4 / 8 / 24 h: R 0.55 / 0.63 / 0.70 / 0.81 / 0.96 and 0.26 / 0.39 / 0.74 / 0.84 / 1.01. In $ at live's fall 1 - 8 h are close: 4 h is not a special number.
-- 167 lots of 37 coins have no minute bars: their 4-hour range is the last print of each minute in the tick store. They add 64 $ and take the fall from 65 to 75 on February - July.
+- 167 lots of 37 coins have no minute bars: their 4-hour range is the last print of each minute in the tick store. 41 of the 167 pass 10 %: they add 64 $ and take the fall from 65 to 75 on February - July.
 - 19 - 25 December, apart (the week's book, every contract): live +13 $ on 2 lots, live + still +27 $ on 8 (fall 13). Too few to say anything.
 
 ## H-615: stillness inside the list, and size by the 4-hour range
