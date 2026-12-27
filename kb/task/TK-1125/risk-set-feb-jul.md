@@ -4,7 +4,7 @@ Owner: «я про новое. что снизит рисковую нагруз
 
 **LS: yes, LST: yes. The largest fall goes down for LST (68 -> 53 $), not for LS (68 -> 72 $).** A yes is about pluses over minuses with the $ not more than 20 % under live's (`new-days-freeze.md` § 4, «Three risk levers in one book»); the fall is not part of it. LS was taken from the eight rows of `risk-set.md` after they were read (written 27.12, not in the frozen page); LS is read first. No say in the money.
 
-A lot without a walked exit is charged from the walked lots of cell 1504 (§ 2a), as `one-clock-live` does. Gate (measured): live 2 141.19 $ / 1 119.75 trades / fall 68.06 / worst -23.72. All $ are a model: a backtest on warm books, mean of the four grids, one 500 $ deposit a grid.
+A lot without a walked exit is charged from the walked lots of cell 1504 (§ 2a), as `one-clock-live` does. Gate (measured): live 2 141.19 $ / 1 119.75 trades / fall 68.06 / worst -23.72. All $ are a backtest on warm books, mean of the four grids, one 500 $ deposit a grid.
 
 ## Fine step, all lots; in brackets the seen days (1.10 - 18.12) by the same rule
 
