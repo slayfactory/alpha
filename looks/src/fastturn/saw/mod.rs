@@ -47,6 +47,70 @@ pub struct Read {
     /// the other side's takers in our profit from the page's stand to the stored exit, (ms, price, coins): what may fill a part at
     /// a price drawn from another lot (`parts.rs`)
     pub prints: Vec<(i64, f64, f64)>,
+    pub cross: Option<Cross>,
+}
+
+/// A stopped lot's crossing of its stop against its stored exit, all ms after the fill.
+#[derive(Clone, Copy)]
+pub struct Cross {
+    /// the first print at or beyond the stop, and its price
+    at: i64,
+    px: f64,
+    /// the first print at or after the news of the fill (4 ms), and its price
+    next: i64,
+    next_px: f64,
+}
+
+/// The news of a fill reaches us this long after it, ms (one clock).
+const NEWS: i64 = 4;
+
+fn cross_of(x: &Prints, l: &Lot) -> Option<Cross> {
+    let after = x.t.partition_point(|&t| t < l.t_in);
+    let i = (after..x.t.len()).find(|&i| {
+        x.p.get(i)
+            .is_some_and(|&p| l.sign() * (p - l.stop_px) <= l.stop_px * 1e-9)
+    })?;
+    let next = x.t.partition_point(|&t| t < l.t_in + NEWS).max(i);
+    Some(Cross {
+        at: x.t.get(i)? - l.t_in,
+        px: *x.p.get(i)?,
+        next: x.t.get(next)? - l.t_in,
+        next_px: *x.p.get(next)?,
+    })
+}
+
+/// The stopped lots whose stored exit comes this long after the stop could first be sent, ms.
+const LATE: i64 = 100;
+
+fn late_exits(c: &Cases, read: &[Read]) -> String {
+    let mut out = String::from(
+        "grid\tcoin\tsd\tt_in\tcross_ms\tcross_px\tnext_print_ms\tnext_px\texit_ms\tstop_px\tp_out\tnet_usd\n",
+    );
+    for ((l, m), r) in c.lots.iter().zip(&c.meta).zip(read) {
+        let Some(x) = r.cross.filter(|_| m.how == 4) else {
+            continue;
+        };
+        if l.t_out - l.t_in - x.at.max(NEWS) <= LATE {
+            continue;
+        }
+        let _ = writeln!(
+            out,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}",
+            l.grid,
+            l.coin,
+            l.sd,
+            l.t_in,
+            x.at,
+            x.px,
+            x.next,
+            x.next_px,
+            l.t_out - l.t_in,
+            l.stop_px,
+            l.p_out,
+            l.size * l.net
+        );
+    }
+    out
 }
 
 fn read_lot(x: &Prints, l: &Lot, m: &Meta) -> Read {
@@ -76,6 +140,7 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta) -> Read {
     }
     let from = l.t_in + STANDS.get(PAGE).copied().unwrap_or(0);
     out.prints = parts::favorable(x, l, from, WANT_USD / l.p_in);
+    out.cross = cross_of(x, l);
     out
 }
 
@@ -207,6 +272,7 @@ pub fn run(c: &Cases, ask: &Ask<'_>) -> Result<Vec<(&'static str, String)>> {
         ("cells.tsv", tables::cells_text(&cells)),
         ("marks.tsv", attack::marks(c, &read)),
         ("attack.tsv", attack::table(c, &read)),
+        ("late-exits.tsv", late_exits(c, &read)),
     ];
     if let Some(walk) = &ask.late {
         let late = super::slip::late(c, walk)?;
