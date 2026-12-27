@@ -2,11 +2,56 @@
 
 Owner: «нужна максимальная правдоподобность движка» · «так досчитывай 4 вариант и делай валидацию всего что есть потому что это выглядит супер подозрительно» · «надо доебаться».
 
-State: item 5 (the exam) was pushed before the pass; the numbers of items 1 - 4 stand on the lots of the old post-only rule.
+State: the marks of August - September are frozen (end of section 5, commit 923820c4f). Section A stands on the repaired post-only rule; the numbers of sections 1 - 4 and of the summary under A are **old rule**.
 
 Scope vs owner words: «нужна максимальная правдоподобность движка» -> sections 1 and 2; «это выглядит супер подозрительно», «надо доебаться» -> sections 1, 2, 3 and 6; «не с 500 до 1000 а со старта до 1000», «со старта поза где то 300+» -> section 4; «и че за хуйня с августа по октябрь сделок нет?» -> section 5. Nothing beside these was counted.
 Speed first: every number is a sum over stored lots (seconds each); the only passes were two readings of stored tables for the 16 ms cell and the new order rule; no engine run.
 Drop basis: 0 conditions dropped, 0 checked as detectors, 0 only label.
+
+## A. The repaired post-only rule (27.12, lots of H-621, `t3/tk1125-post-only` @ b84abe823). Everything below section A stands on the old rule unless it says so
+
+### A.1 The repair, attacked
+
+**It holds, and what is left of the error is against us.** The old rule refused a send whenever the last print stood beyond our price. The books say such a send almost always rests: the other side's best price is far away then, because the 2 % bounce we send on is itself a trade against that far side a few ms before.
+
+| a grid, every contract, 4 ms | February - July, live's / near limit | October - 18 December, live's / near limit |
+|---|---|---|
+| sends | 7 301 / 7 301 | 3 316 / 3 316 |
+| last print beyond our price at the arrival | 293 / 362 | 231 / 261 |
+| of them the quote test refuses (the crossed list) | 0 / 0 | 1 / 2 |
+| of them a taker had just traded with the other side at or under our price (the reader's `seen` test) | 19 / 28 | 19 / 25 |
+| distance to the other side's best in pictures 0 - 2 ms old, half (one in ten nearer than) | 1.9 % (0.9) / 1.8 % (0.8) | 2.7 % (1.2) / 2.4 % (1.1) |
+| the first book after the arrival crosses us, where it comes within 5 ms | 2 of 25 / 2 of 31 | 3 of 32 / 4 of 38 |
+| the same for sends with no print beyond | 5 of 1 210 / 6 of 1 202 | 4 of 568 / 3 of 562 |
+
+- **Is a list of 0 and 3 sends believable? As a direction yes, as a count no.** The older test's 12 and 18 refusals a grid for the near limit are not a contradiction: there the engine sent again and again after a wrong refusal (2 413 and 2 400 refusals on 1 449 and 1 044 orders); the new rule makes one send an order. But the list knows only half of the evidence. Between the picture and the arrival it lets the other side's best move **away** from us and never towards us, and it leaves out the `seen` test that the same reader already computes. Two independent looks say the same: 7 - 10 % of the sends with a print beyond are truly refused (28 and 25 a grid of the near limit by `seen`; 6 and 11 % by the next book within 5 ms).
+- **What it costs, version 4** (a refused stick takes the stored rule's lot, which is the engine's own second send):
+
+| refused | February - July: $ / fall / risk-reward | October - 18 December |
+|---|---|---|
+| as run | 4 396 / 51 / 1.76 | 1 339 / 48 / 1.80 |
+| the crossed list | the same | 1 344 / 48 / 1.80 |
+| **the list and `seen` (my best guess)** | **4 412 / 51 / 1.78** | **1 384 / 48 / 1.87** |
+| every send the next book crosses, however late it comes (too many) | 4 566 / 51 / 1.81 | 1 553 / 33 / 1.91 |
+| every print beyond (the old rule) | 4 404 / 47 / 1.83 | 1 388 / 26 / 1.91 |
+
+Version 1 moves the same way: 2 103 -> 2 118 and 909 -> 911 $. So no refusal test lowers version 4 by more than 4 $; the new rows are the careful side.
+
+- **No picture = the order rests:** 174 of 7 301 sends a grid in February - July (2.4 %), 4 of 3 316 in October - December. Only 13 a grid of them had a print beyond. Refusing all 13 changes 4 396 to 4 392 $.
+- **No fill from before the arrival.** In the code a print fills only when its ms is later than the arrival's; in the lots 0 of 38 748 fills come at or before it (four grids, both cells, both ranges). So prints of our own ms never fill us, which errs against us.
+- **The second pass is not in the tables.** `new4`, and with it `versions.tsv`, is the first run: BTWUSDT of 20 October still fills there although the list refuses it. It is worth +5 $ for version 4 and -8 $ for version 1. The second run's own new sends are not judged again (12 in all).
+- The list carries no coin name, only ms, side and price. With 3 sends that cannot hit a stranger; with a longer list it should carry the coin.
+- **To do before the rule is called final:** let the list take `quote or seen`. It is a change of one line in `crossed_list` and one more engine pass; the exam does not need it, since the difference is under 1 % on one range and 3 % on the other.
+
+### A.2 The autumn fall, 26 -> 47 $
+
+**It is the rule, not one event, and it shows in autumn only.** The sticks whose price was still flying at our arrival now fill at the first send. They are 129 lots a grid of version 4's 485 in autumn, +215 $ at a risk / reward of 1.40, and alone they fall 53 $; the other 356 make 1 124 $ at 1.98 and fall 31. In February - July they are 186 of 1 490, +240 $ at 1.39.
+
+- **Where it sits.** Grids 0 and 750: 6 - 10 December, 21 lots, of which POWERUSDT in one hour (10 December 17 h) is -32.5 $. One lot of it makes the difference: at 17:26:22 the long now fills 1 ms after the arrival at 0.11775 and loses 15.7 $; the old rule's second send took 0.11178 and lost 1.1. The next book, 10 ms later, has the offers 1.8 % under our price, so this very send may have been refused in life. Grids 250 and 500: 12 - 13 October, 9 lots, the minute of 13 October 15:20 UTC is -21 $ of 47.
+- **Not one event:** without its worst coin-hour version 4 still falls 47 $, without the two worst 47. Drawn again from 3-day blocks, the fall goes from 21 .. 30 .. 39 $ (old) to 34 .. 43 .. 57 (new), deeper in 95 % of the draws. In February - July it is no deeper: 38 .. 46 .. 54 against 37 .. 44 .. 58, deeper in 31 %.
+- **Version 1's 71 $** is the same minute of 13 October: a short that the old rule let in 10 ms later and higher (+3.2 $) now fills at once and loses 32.6 $.
+- **H-621's «215 lots, -62 $»** are live's cell on every contract. In the set version 1 really trades the flying lots earn +136 $ (autumn) and +36 $ (February - July) at a risk / reward of 1.18 and 1.04; in version 4 +215 and +240 at 1.40. They are the weakest lots of the book and still pay.
+- The range to carry: an autumn fall of 33 $ if every send the next book crosses was refused, 48 $ if none was.
 
 **The best working reading: version 4 with a third taken, as in life: 3 755 $ in February - July and 1 166 $ in October - 18 December on one 500 $ deposit, fall 54 and 32 $, risk / reward 1.75 and 1.81.** That is 85 % of what the engine shows. With every assumption at its hard value at once it still earns 1 852 and 727 $, about twice version 1 on the same terms.
 
