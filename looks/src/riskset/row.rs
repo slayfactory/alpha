@@ -423,7 +423,7 @@ fn lots_of(
     }
     let walk = walk.as_ref().context("the walk of the runs")?;
     let days = a.days.as_ref().context("--days")?;
-    lots::from_runs(runs, walk, days, cell, steps, first, last, pool)
+    lots::from_runs(runs, walk, days, cell, steps, (first, last), pool)
 }
 
 /// The life's lots without the prints of the ms in which the sell of the take arrives.

@@ -261,8 +261,7 @@ pub fn from_runs(
     days: &Path,
     cell: u32,
     steps: &Steps,
-    first: i64,
-    last: i64,
+    (first, last): (i64, i64),
     pool: Option<&Pool>,
 ) -> Result<Vec<Lot>> {
     let all = load_charged(runs, walk, days, pool)?;
