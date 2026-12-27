@@ -14,7 +14,7 @@ use super::{books, walk, Args};
 
 /// Of a block of days, one grid: (the $, its highest running sum, its lowest, the largest fall inside it).
 #[derive(Clone, Copy, Default)]
-struct Run {
+pub(super) struct Run {
     total: f64,
     high: f64,
     low: f64,
@@ -22,7 +22,7 @@ struct Run {
 }
 
 /// `[block][grid]`, the blocks by the day of the fill, three days each.
-fn blocks(span: &Span, v: &[&Trade]) -> Vec<[Run; 4]> {
+pub(super) fn blocks(span: &Span, v: &[&Trade]) -> Vec<[Run; 4]> {
     let count = span.days.div_ceil(3);
     let mut out = vec![[Run::default(); 4]; count];
     for (g, grid) in GRIDS.iter().enumerate() {
@@ -50,7 +50,7 @@ fn blocks(span: &Span, v: &[&Trade]) -> Vec<[Run; 4]> {
 }
 
 /// ($, fall) of the blocks in the order drawn, the mean of the grids.
-fn path(b: &[[Run; 4]], order: &[usize]) -> (f64, f64) {
+pub(super) fn path(b: &[[Run; 4]], order: &[usize]) -> (f64, f64) {
     let (mut usd, mut fall) = (0.0, 0.0);
     for g in 0..4 {
         let (mut total, mut high, mut deep) = (0.0f64, 0.0f64, 0.0f64);
@@ -67,7 +67,7 @@ fn path(b: &[[Run; 4]], order: &[usize]) -> (f64, f64) {
 }
 
 /// The draws of `money::band`: blocks drawn again with replacement.
-fn draws(len: usize) -> Vec<Vec<usize>> {
+pub(super) fn draws(len: usize) -> Vec<Vec<usize>> {
     let mut state = 1u64.wrapping_mul(0x9e37_79b9_7f4a_7c15);
     let n = u64::try_from(len.max(1)).unwrap_or(1);
     (0..money::DRAWS)
@@ -84,7 +84,7 @@ fn draws(len: usize) -> Vec<Vec<usize>> {
         .collect()
 }
 
-fn quantiles(mut x: Vec<f64>) -> [f64; 3] {
+pub(super) fn quantiles(mut x: Vec<f64>) -> [f64; 3] {
     x.sort_by(f64::total_cmp);
     [5, 50, 95].map(|q| {
         x.get(x.len().saturating_sub(1) * q / 100)
@@ -94,7 +94,7 @@ fn quantiles(mut x: Vec<f64>) -> [f64; 3] {
 }
 
 /// The mean of the five deepest falls (from a high of the closed $ to the next), the mean of the grids; a fall not there is zero.
-fn five_deepest(v: &[&Trade]) -> f64 {
+pub(super) fn five_deepest(v: &[&Trade]) -> f64 {
     let mut out = 0.0;
     for grid in GRIDS {
         let mut exits: Vec<(i64, f64)> = v
@@ -125,7 +125,7 @@ fn five_deepest(v: &[&Trade]) -> f64 {
     out
 }
 
-fn fall_of(v: &[&Trade]) -> f64 {
+pub(super) fn fall_of(v: &[&Trade]) -> f64 {
     GRIDS
         .iter()
         .map(|&grid| {

@@ -17,6 +17,9 @@ mod row;
 #[cfg(test)]
 mod row_tests;
 mod site;
+mod split;
+#[cfg(test)]
+mod split_tests;
 #[cfg(test)]
 mod tests;
 mod walk;
@@ -33,6 +36,7 @@ pub enum Stage {
     Site,
     Late,
     Row,
+    Split,
 }
 
 #[derive(clap::Args)]
@@ -125,6 +129,7 @@ pub fn run(a: &Args) -> Result<()> {
         Stage::Site => site::run(a)?,
         Stage::Row => row::read(a)?,
         Stage::Late => late::run(a)?,
+        Stage::Split => split::run(a)?,
     };
     print!("{said}");
     Ok(())

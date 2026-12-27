@@ -120,6 +120,26 @@ pub(super) fn trade(l: &Lot, ruled: bool, take: bool, lead: i64) -> Option<Trade
     })
 }
 
+/// A trade of the pieces (ms, $ freed, $ result) another reading made of a lot.
+pub(super) fn made<'a>(l: &'a Lot, size: f64, pieces: &[(i64, f64, f64)]) -> Trade<'a> {
+    let pieces: Vec<Piece> = pieces
+        .iter()
+        .map(|&(t, freed, pnl)| Piece {
+            t,
+            freed,
+            pnl,
+            take: false,
+        })
+        .collect();
+    Trade {
+        l,
+        size,
+        pnl: pieces.iter().map(|p| p.pnl).sum(),
+        pieces,
+        taken: 0.0,
+    }
+}
+
 /// The 500 $ rule inside a grid, in the order of the fills: a lot is taken if it fits beside what still stands.
 pub(super) fn granted<'a>(mut all: Vec<Trade<'a>>) -> Vec<Trade<'a>> {
     all.sort_by(|a, b| (a.l.grid, a.l.t_in, &a.l.coin).cmp(&(b.l.grid, b.l.t_in, &b.l.coin)));
