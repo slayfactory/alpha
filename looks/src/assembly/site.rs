@@ -1,25 +1,29 @@
 //! TK-1125, the site's countings of its numbered books (`1`, `2`, `3`, `4`; `kb/task/TK-1125/site-sets.md`): all months in one
 //! 500 $ deposit and each month from its own, the deposit fixed or following, leverage 1.0 to 2.0 by 0.1.
 //!
-//! An order of a counting: it risks 1 % of the deposit x the leverage at the stop and is at most the deposit x the leverage; it
-//! fills by the engine's own fill cap (the ledger over the $ that traded against it in its second, `fillcap`). Its exit is priced by
-//! the walk's own functions on the book of that moment at its own size, never under the engine's size (`book walk --quotes`).
+//! The counting itself is `sitecount::count::deal` (`looks/sitecount`, В-393): the page runs the same code as wasm on the feed this
+//! writes (`feed.tsv.gz`, a book's orders of grid 0) and counts any money setting there. Here: the orders of the books from the
+//! pass, the stored countings for the check and the union of the lots the exporter draws.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::Path;
 
-use alpha::wickentry::book::walk::{
-    price, priced_beyond, through_tape, MAKER_BPS, MAX_AGE_MS, TAKER_BPS,
-};
-use alpha::wickentry::book::{tsv, Book};
+use alpha::wickentry::book::tsv;
+use alpha::wickentry::book::walk::MAX_AGE_MS;
 use alpha::wickentry::fillcap::{e8, matching_usd, CapBook, FillView, LIFE_MS};
 use alpha::wickentry::tape::CoinTape;
 use alpha::wickwalk::num::f64_from_i64;
 use anyhow::{anyhow, ensure, Context, Result};
 use flate2::write::GzEncoder;
 use flate2::Compression;
+use sitecount::book::{MAKER_BPS, TAKER_BPS};
+use sitecount::count::{
+    count, deal, falls, largest, net, past_book, reward, Body, Counting, How, Lot as Order, Money,
+    Quote, Stop, Take, Taken, WEEK,
+};
+use sitecount::feed;
 
 use super::read::{Cell, Range, Read};
 use super::rows::{self, Row};
@@ -34,54 +38,6 @@ use crate::riskset::money::{scale, GRIDS};
 const STEPS: u32 = 11;
 /// The months of the study; `0` = all of them in one deposit.
 const PERIODS: [u32; 12] = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-
-#[derive(Clone, Copy)]
-struct Quote {
-    top: f64,
-    depth: [f64; 14],
-    age: i64,
-    /// the tape's last print, and our own side's
-    cap: Option<f64>,
-    own: Option<f64>,
-    after: Option<(f64, [f64; 14])>,
-}
-
-/// A book whose two sides are the one side the order walks.
-fn book(top: f64, depth: [f64; 14]) -> Book {
-    Book {
-        bid: top,
-        ask: top,
-        age: 0,
-        sgap: -1,
-        b: depth,
-        a: depth,
-    }
-}
-
-fn net(sd: i8, p_in: f64, px: f64) -> f64 {
-    f64::from(sd) * (px - p_in) / p_in - (MAKER_BPS + TAKER_BPS) * 1e-4
-}
-
-impl Quote {
-    /// The walk's price at our own side's cap for `coins`, and whether part of it lies past the last band.
-    fn own_px(&self, sd: i8, coins: f64) -> (f64, bool) {
-        let now = book(self.top, self.depth);
-        let mut px = through_tape(&now, sd, coins, self.own, 0.0);
-        let beyond = priced_beyond(&now, sd, coins, self.own);
-        if let (true, Some((top, depth))) = (beyond, self.after) {
-            px = price(&book(top, depth), sd, coins);
-            if let Some(t) = self.own {
-                px = if sd > 0 { px.min(t) } else { px.max(t) };
-            }
-        }
-        (px, beyond)
-    }
-
-    /// The walk's price at the last print's cap (a later sale's).
-    fn last_px(&self, sd: i8, coins: f64) -> f64 {
-        through_tape(&book(self.top, self.depth), sd, coins, self.cap, 0.0)
-    }
-}
 
 /// (grid, coin, side, fill ms)
 type Key = (u32, String, i8, i64);
@@ -145,19 +101,18 @@ fn quotes(path: &Path, cell: u32, flight: i64) -> Result<Quotes> {
             tsv::parse::<i8>(sd)?.signum(),
             tsv::parse(t_in)?,
         );
+        if tsv::parse::<i64>(age)? > MAX_AGE_MS {
+            continue;
+        }
         let q = Quote {
             top: tsv::parse(top)?,
             depth: bands(depth)?,
-            age: tsv::parse(age)?,
             cap: maybe(cap)?,
             own: maybe(own)?,
             after: maybe(after_top)?
                 .map(|t| bands(after_depth).map(|d| (t, d)))
                 .transpose()?,
         };
-        if q.age > MAX_AGE_MS {
-            continue;
-        }
         if kind == "exit" {
             out.exit.insert(key, q);
         } else if kind == early {
@@ -417,155 +372,82 @@ fn items<'a>(
     Ok(out)
 }
 
-/// One lot as a counting took it.
-#[derive(Clone, Copy)]
-struct Taken {
-    at: usize,
-    size: f64,
-    pnl: f64,
-    px: f64,
-    t_out: i64,
-    dep: f64,
-    /// the $ the take sold, its time, price and the rest's price
-    take: Option<(f64, i64, f64, f64)>,
-    beyond: bool,
-    /// why the rest left: 0 the engine's exit, 1 the limit at the stop, 2 the limit in part and the market, 3 the market after the
-    /// limit's wait, 4 a stop with no limit of ours resting
-    why: u8,
-}
-
-/// (when, $ freed, $ result)
-type Piece = (i64, f64, f64);
-
-/// How a lot of `size` $ leaves: its pieces and what the page shows of it. `half` is the share of the risk set's take, `slice` the
-/// part of each print the take may have.
-fn leave(
-    x: &Item,
-    row: &Row,
-    ruled: bool,
-    size: f64,
-    (half, slice): (f64, f64),
-    pieces: &mut Vec<Piece>,
-) -> Taken {
-    let l = x.l;
-    let sd = l.sign();
-    let coins = x.others + size.max(l.size) / l.p_in;
-    let (mut left_net, mut px, beyond) = match &x.exit {
-        Some(q) => {
-            let (px, beyond) = q.own_px(l.sd, coins);
-            (net(l.sd, l.p_in, px), px, beyond)
-        }
-        None => (
-            l.net,
-            l.p_in * (1.0 + sd * (l.net + (MAKER_BPS + TAKER_BPS) * 1e-4)),
-            false,
-        ),
-    };
-    let mut t_out = l.t_out;
-    let mut why = if x.m.how == 4 { 4 } else { 0 };
-    if let (true, Some(may), Some((t, stored))) = (row.stop, &x.r.limit, x.r.stop) {
-        let need = size / l.p_in;
-        let (mut got, mut last) = (0.0, t);
-        for &(at, c) in may {
-            got += c;
-            last = at;
-            if got >= need {
-                break;
+/// The orders as the counter reads them, and the coins' names.
+fn orders(all: &[Item], row: &Row) -> Result<(Vec<String>, Vec<Order>)> {
+    let mut ids: HashMap<&str, u32> = HashMap::new();
+    let mut coins = Vec::new();
+    let mut out = Vec::with_capacity(all.len());
+    for x in all {
+        let l = x.l;
+        let coin = match ids.get(l.coin.as_str()) {
+            Some(&i) => i,
+            None => {
+                let i = u32::try_from(coins.len())?;
+                ids.insert(l.coin.as_str(), i);
+                coins.push(l.coin.clone());
+                i
             }
-        }
-        let filled = (got / need).min(1.0);
-        why = if filled >= 1.0 {
-            1
-        } else if filled > 0.0 {
-            2
-        } else {
-            3
         };
-        let at_limit = sd * (l.stop_px / l.p_in - 1.0) - MAKER - MAKER * l.stop_px / l.p_in;
-        let (mut all, mut when, mut shown) = (at_limit, last, l.stop_px);
-        if filled < 1.0 {
-            // the rest by the market order, sent after the wait; its walk at the whole lot's size
-            let (market, at) = match (&x.early, &x.late) {
-                (Some(e), Some((at, q))) => (
-                    left_net + net(l.sd, l.p_in, q.last_px(l.sd, coins))
-                        - net(l.sd, l.p_in, e.last_px(l.sd, coins)),
-                    *at,
-                ),
-                _ => (stored, t),
+        let body = x.member.map(|ruled| {
+            let take = if !ruled {
+                None
+            } else if row.takes_half() {
+                // the risk set's: a share of the lot waits at 2.5 %, its prints stop at the engine's exit
+                Some(Take {
+                    price: l.lim,
+                    share: None,
+                    quals: l.quals.clone(),
+                })
+            } else if row.splits() {
+                x.r.split.as_ref().map(|t| Take {
+                    price: t.price,
+                    share: Some(if l.sd > 0 { 0.5 } else { 2.0 / 3.0 }),
+                    quals: t.quals.clone(),
+                })
+            } else {
+                None
             };
-            all = filled * at_limit + (1.0 - filled) * market;
-            when = at;
-            shown = filled * l.stop_px
-                + (1.0 - filled) * l.p_in * (1.0 + sd * (market + (MAKER_BPS + TAKER_BPS) * 1e-4));
-        }
-        (left_net, px, t_out) = (all, shown, when);
+            let stop = match (row.stop, &x.r.limit, x.r.stop) {
+                (true, Some(may), Some((t, net))) => Some(Stop {
+                    t,
+                    net,
+                    may: may.clone(),
+                }),
+                _ => None,
+            };
+            Box::new(Body {
+                month: month(l.t_in) % 100,
+                ruled,
+                listed: x.listed,
+                how4: x.m.how == 4,
+                scale: if ruled && row.sizes() { scale(l) } else { 1.0 },
+                others: x.others,
+                mfe: x.m.mfe,
+                mae: x.m.mae,
+                tape: x.m.tape,
+                exit: x.exit,
+                early: x.early,
+                late: x.late,
+                stop,
+                take,
+            })
+        });
+        out.push(Order {
+            grid: l.grid,
+            coin,
+            sd: l.sd,
+            t_in: l.t_in,
+            t_out: l.t_out,
+            p_in: l.p_in,
+            stop_px: l.stop_px,
+            net: l.net,
+            size: l.size,
+            usd: x.usd,
+            past: x.past,
+            body,
+        });
     }
-    let mut taken = 0.0;
-    let mut take = None;
-    let part = if !ruled {
-        None
-    } else if row.takes_half() {
-        // the risk set's: a share of the lot waits at 2.5 %, its prints stop at the engine's exit
-        (half > 0.0).then_some((l.lim, half, &l.quals))
-    } else if row.splits() {
-        let share = if l.sd > 0 { 0.5 } else { 2.0 / 3.0 };
-        x.r.split.as_ref().map(|t| (t.price, share, &t.quals))
-    } else {
-        None
-    };
-    if let Some((price, share, quals)) = part {
-        let mut left = size * share / l.p_in;
-        let mut first = None;
-        for &(at, c) in quals {
-            if left <= 0.0 {
-                break;
-            }
-            let got = (c * slice).min(left);
-            left -= got;
-            taken += got;
-            first.get_or_insert(at);
-            pieces.push((
-                at,
-                got * l.p_in,
-                got * sd * (price - l.p_in) - got * (price + l.p_in) * MAKER,
-            ));
-        }
-        take = first.map(|at| (taken * l.p_in, at, price, px));
-    }
-    let rest = (size - taken * l.p_in).max(0.0);
-    pieces.push((t_out, rest, rest * left_net));
-    if let Some((_, _, lim, rest_px)) = take {
-        let qty = size / l.p_in;
-        px = (taken * lim + (qty - taken) * rest_px) / qty;
-    }
-    Taken {
-        at: 0,
-        size,
-        pnl: 0.0,
-        px,
-        t_out,
-        dep: 0.0,
-        take,
-        beyond,
-        why,
-    }
-}
-
-struct Counting {
-    taken: Vec<Taken>,
-    /// every piece of every taken lot
-    pieces: Vec<Piece>,
-    dead: bool,
-}
-
-/// One counting: the period, the leverage, whether the deposit follows, the share of the take.
-struct How {
-    period: u32,
-    lev: f64,
-    follows: bool,
-    half: f64,
-    market: Option<f64>,
-    limit: Option<f64>,
+    Ok((coins, out))
 }
 
 /// The three ranges as periods of their own, for the check against the rows' table.
@@ -573,113 +455,6 @@ const RANGES: [(u32, &str); 3] = [(100, "Feb-Jul"), (102, "Aug-Sep"), (101, "Oct
 
 /// The December rows of the check: the whole month, and the days from 19.12 00:00 UTC (opened by В-380).
 const DECEMBER: [(u32, &str); 2] = [(12, "Dec"), (WEEK, "19-25 Dec")];
-const WEEK: u32 = 1219;
-const WEEK_FROM_MS: i64 = 1_797_638_400_000;
-
-/// Whether a period takes the lot entered at `t`; the month is by the page's clock (GMT+4).
-fn holds(period: u32, t: i64) -> bool {
-    let m = month(t) % 100;
-    match period {
-        0 => true,
-        100 => m <= 7,
-        101 => m >= 10,
-        102 => m == 8 || m == 9,
-        WEEK => m == 12 && t >= WEEK_FROM_MS,
-        p => m == p,
-    }
-}
-
-/// One grid's deposit over the lots of a period.
-fn deal(items: &[Item], row: &Row, how: &How, grid: u32) -> Counting {
-    let &How {
-        period,
-        lev,
-        follows,
-        half,
-        market,
-        limit,
-    } = how;
-    let mut out = Counting {
-        taken: Vec::new(),
-        pieces: Vec::new(),
-        dead: false,
-    };
-    // the engine's fill-cap ledger, a coin
-    let mut ledger: HashMap<&str, CapBook> = HashMap::new();
-    let mut open: Vec<Piece> = Vec::new();
-    let mut dep = DEPOSIT;
-    for (at, x) in items.iter().enumerate().filter(|(_, x)| x.l.grid == grid) {
-        let l = x.l;
-        open.retain(|h| {
-            let closed = h.0 <= l.t_in;
-            if closed {
-                dep += h.2;
-            }
-            !closed
-        });
-        out.dead |= dep <= 0.0;
-        let d = if follows { dep.max(0.0) } else { DEPOSIT };
-        let want = (lev * d * 0.01 / (l.stop_share() + MAKER + TAKER)).min(lev * d);
-        let want = limit.map_or(want, |k| want.min(k));
-        let cap = ledger.entry(l.coin.as_str()).or_default();
-        cap.prune(l.t_in);
-        let got = cap.grant(l.t_in, e8(l.p_in), l.sd > 0, true, want, x.usd);
-        let Some(ruled) = x.member else { continue };
-        if out.dead || !holds(period, l.t_in) {
-            continue;
-        }
-        let size = got * if ruled && row.sizes() { scale(l) } else { 1.0 };
-        let size = market.map_or(size, |s| size.min(s * x.past));
-        let held: f64 = open.iter().map(|h| h.1).sum();
-        if size <= 1e-9 || held + size > lev * d + 1e-9 {
-            continue;
-        }
-        let from = out.pieces.len();
-        let slice = market.unwrap_or(1.0);
-        let mut t = leave(x, row, ruled, size, (half, slice), &mut out.pieces);
-        let mine = out.pieces.get(from..).unwrap_or_default();
-        (t.at, t.dep, t.pnl) = (at, d, mine.iter().map(|p| p.2).sum());
-        open.extend_from_slice(mine);
-        out.taken.push(t);
-    }
-    out.dead |= dep + open.iter().map(|h| h.2).sum::<f64>() <= 0.0;
-    out
-}
-
-/// Risk to reward: the mean $ of a winning lot over the mean $ of a losing one; 0 without both.
-fn reward(c: &Counting) -> f64 {
-    let (mut won, mut wins, mut lost, mut losses) = (0.0, 0, 0.0, 0);
-    for t in &c.taken {
-        if t.pnl > 0.0 {
-            won += t.pnl;
-            wins += 1;
-        } else {
-            lost -= t.pnl;
-            losses += 1;
-        }
-    }
-    if wins == 0 || losses == 0 || lost <= 0.0 {
-        return 0.0;
-    }
-    (won / count(wins)) / (lost / count(losses))
-}
-
-/// The largest fall of the closed $.
-fn fall(pieces: &[Piece]) -> f64 {
-    let mut v: Vec<(i64, f64)> = pieces.iter().map(|p| (p.0, p.2)).collect();
-    v.sort_by_key(|x| x.0);
-    let (mut cum, mut top, mut dd) = (0.0_f64, 0.0_f64, 0.0_f64);
-    for (_, pnl) in v {
-        cum += pnl;
-        top = top.max(cum);
-        dd = dd.max(top - cum);
-    }
-    dd
-}
-
-fn count(n: usize) -> f64 {
-    f64::from(u32::try_from(n).unwrap_or(u32::MAX))
-}
 
 /// The lots of one book in the columns the site's exporter reads.
 const LOTS: &str = "cell\tphase\tjob\tcoin\tpos\tlot\tsd\tt_in_ms\tt_out_ms\thow\tp_in\tp_out_model\tp_out\texit_known\tsize_usd\tnet_model\tnet_real\tusd_model\tusd_real\tmfe_bps\tmae_bps\tstop_px\tt_arrive_ms\torder_px\trejected\told_ext\tmax1s_pct\tplanned_usd\tdep_usd\n";
@@ -718,35 +493,6 @@ fn lot_line(out: &mut String, x: &Item, t: &Taken) -> Result<()> {
         x.rejected,
         t.size,
     )?;
-    Ok(())
-}
-
-/// A row of a set's file: coin, entry ms, long, $ of the order, $ result, exit price, best and worst $, the deposit at the entry,
-/// the $ at the tape's price, the exit ms, the take `[ms, price, $, the rest's price]` or null, the list's own (1) or the still
-/// line's (0), and why the rest left (`Taken::why`).
-fn set_row(out: &mut String, x: &Item, t: &Taken) -> Result<()> {
-    let l = x.l;
-    let fees = l.sign() * (t.px - l.p_in) / l.p_in * t.size - t.pnl;
-    write!(
-        out,
-        "[\"{}\",{},{},{:.4},{:.6},{},{:.4},{:.4},{:.2},{:.4},{},",
-        l.coin,
-        l.t_in,
-        u8::from(l.sd > 0),
-        t.size,
-        t.pnl,
-        t.px,
-        x.m.mfe / 100.0 * t.size - fees,
-        x.m.mae / 100.0 * t.size - fees,
-        t.dep,
-        t.size * x.m.tape / l.size,
-        t.t_out,
-    )?;
-    match t.take {
-        Some((usd, at, px, rest)) => write!(out, "[{at},{px},{usd:.4},{rest}]")?,
-        None => out.push_str("null"),
-    }
-    write!(out, ",{},{}]", u8::from(x.listed), t.why)?;
     Ok(())
 }
 
@@ -802,10 +548,11 @@ pub fn write(a: &Args, spans: &[Span], ranges: &[Range]) -> Result<()> {
             all.extend(items(span, cell, &row, path, id, usd)?);
         }
         all.sort_by(|a, b| (a.l.grid, a.l.t_in, &a.l.coin).cmp(&(b.l.grid, b.l.t_in, &b.l.coin)));
+        let (coins, lots) = orders(&all, &row)?;
         gates(&all, &row);
-        check(name, &all, &row, shares);
-        hand(&a.out.join(name), a, &all, &row, shares)?;
-        book_of(&a.out.join(name), name, &all, &row, shares)?;
+        check(name, &lots, shares);
+        hand(&a.out.join(name), a, &all, &lots, shares)?;
+        book_of(&a.out.join(name), name, &all, (&coins, &lots), shares)?;
     }
     Ok(())
 }
@@ -820,7 +567,7 @@ fn earned(c: &Counting) -> f64 {
 }
 
 fn fallen(c: &Counting) -> f64 {
-    fall(&c.pieces)
+    falls(&c.pieces, DEPOSIT, false).0
 }
 
 fn lots_of(c: &Counting) -> f64 {
@@ -839,19 +586,19 @@ fn worst(c: &Counting) -> f64 {
 }
 
 /// Each range and December alone at 1x with a fixed deposit, the mean of four grids and the grid the site shows (0).
-fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
+fn check(name: &str, lots: &[Order], shares: &[Share]) {
     for &(letter, half, _) in shares {
-        limited(name, letter, all, row, half);
+        limited(name, letter, lots, half);
         for (period, range) in RANGES.into_iter().chain(DECEMBER) {
             let how = How {
                 period,
                 lev: 1.0,
-                follows: false,
+                money: Money::Fixed,
+                start: DEPOSIT,
                 half,
                 market: None,
-                limit: None,
             };
-            let grids: Vec<Counting> = GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
+            let grids: Vec<Counting> = GRIDS.iter().map(|&g| deal(lots, &how, g)).collect();
             println!(
                 "check {name}{letter} {range}: risk/reward {:.2}, fall {:.1} %, {:.0} $, {:.2} lots, won {:.0} %, worst {:.1} $",
                 mean4(&grids, reward),
@@ -865,7 +612,7 @@ fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
                 market: Some(0.10),
                 ..how
             };
-            let held: Vec<Counting> = GRIDS.iter().map(|&g| deal(all, row, &capped, g)).collect();
+            let held: Vec<Counting> = GRIDS.iter().map(|&g| deal(lots, &capped, g)).collect();
             println!(
                 "share10 {name}{letter} {range}: fixed 500 $ 1x {:.0} $ against {:.0} $ by the engine's rule",
                 mean4(&held, earned),
@@ -888,22 +635,22 @@ fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
 
 /// The page's default counting (all months, the deposit followed, no order above 1 000 $, 1x) at 10 and 25 % of the market, for a
 /// check by hand.
-fn limited(name: &str, letter: &str, all: &[Item], row: &Row, half: f64) {
+fn limited(name: &str, letter: &str, lots: &[Order], half: f64) {
     for share in [0.10, 0.25] {
         let how = How {
             period: 0,
             lev: 1.0,
-            follows: true,
+            money: Money::Partial { cap: 1000.0 },
+            start: DEPOSIT,
             half,
             market: Some(share),
-            limit: Some(1000.0),
         };
-        let grids: Vec<Counting> = GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
+        let grids: Vec<Counting> = GRIDS.iter().map(|&g| deal(lots, &how, g)).collect();
         let Some(c) = grids.first() else { return };
         let mut months: BTreeMap<u32, f64> = BTreeMap::new();
         for t in &c.taken {
-            if let Some(x) = all.get(t.at) {
-                *months.entry(month(x.l.t_in) % 100).or_default() += t.pnl;
+            if let Some(x) = lots.get(t.at) {
+                *months.entry(month(x.t_in) % 100).or_default() += t.pnl;
             }
         }
         println!(
@@ -926,16 +673,16 @@ fn limited(name: &str, letter: &str, all: &[Item], row: &Row, half: f64) {
 /// Ten trades to be checked by eye against the tape (`hand.tsv`): at 1x, all months, fixed, the first take setting - the four
 /// largest wins, the four largest losses and the first two of March not among them. For each: the limit, the arrival, the fill, the
 /// first print strictly beyond the limit since the arrival, the prints of the fill's millisecond, the exit.
-fn hand(out: &Path, a: &Args, all: &[Item], row: &Row, shares: &[Share]) -> Result<()> {
+fn hand(out: &Path, a: &Args, all: &[Item], lots: &[Order], shares: &[Share]) -> Result<()> {
     let how = How {
         period: 0,
         lev: 1.0,
-        follows: false,
+        money: Money::Fixed,
+        start: DEPOSIT,
         half: shares.first().map_or(0.5, |s| s.1),
         market: None,
-        limit: None,
     };
-    let mut v = deal(all, row, &how, 0).taken;
+    let mut v = deal(lots, &how, 0).taken;
     v.sort_by(|a, b| b.pnl.total_cmp(&a.pnl));
     let mut ten: Vec<Taken> = v.iter().take(4).copied().collect();
     ten.extend(v.iter().rev().take(4).copied());
@@ -1001,24 +748,30 @@ fn day_of_ms(t: i64) -> i64 {
     t.div_euclid(86_400_000)
 }
 
-/// A set on disk, gzipped: the page reads it as it reads the tick files.
+/// The feed on disk, gzipped: the page reads it as it reads the tick files.
 fn packed(file: &Path, text: &str) -> Result<()> {
     let mut to = GzEncoder::new(Vec::new(), Compression::default());
     to.write_all(text.as_bytes())?;
     std::fs::write(file, to.finish()?).with_context(|| file.display().to_string())
 }
 
-/// Every counting of one book, its summary and the union of its lots.
-fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) -> Result<()> {
-    let dir = out.join("sets");
-    std::fs::create_dir_all(&dir).with_context(|| dir.display().to_string())?;
+/// A book's feed for the page, the summary of its stored countings and the union of its lots.
+fn book_of(
+    out: &Path,
+    name: &str,
+    all: &[Item],
+    (coins, orders): (&[String], &[Order]),
+    shares: &[Share],
+) -> Result<()> {
+    std::fs::create_dir_all(out).with_context(|| out.display().to_string())?;
+    packed(&out.join("feed.tsv.gz"), &feed::write(coins, orders, 0))?;
     let mut summary = String::from(
         "period\tkind\tlev\ttake\tmarket\tlimit\tusd\tfall\ttrades\twins\tmax_order\tbeyond\tdead\tusd_mean4\tfall_mean4\ttrades_mean4\trr\trr_mean4\n",
     );
     let mut used: BTreeSet<usize> = BTreeSet::new();
     let mut first: Vec<Taken> = Vec::new();
-    let mut written = 0;
-    for &(letter, half, shown_on_page) in shares.iter().filter(|s| s.2) {
+    let mut counted = 0;
+    for &(letter, half, _) in shares.iter().filter(|s| s.2) {
         for period in PERIODS {
             for (kind, follows) in [("f", false), ("r", true)] {
                 let limits: &[Limit] = if follows { &LIMITS } else { &FIXED };
@@ -1029,13 +782,17 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
                     let how = How {
                         period,
                         lev: f64::from(tenths) / 10.0,
-                        follows,
+                        money: match (follows, limit) {
+                            (false, _) => Money::Fixed,
+                            (true, Some(cap)) => Money::Partial { cap },
+                            (true, None) => Money::Full { reinvest: 1.0 },
+                        },
+                        start: DEPOSIT,
                         half,
                         market,
-                        limit,
                     };
                     let grids: Vec<Counting> =
-                        GRIDS.iter().map(|&g| deal(all, row, &how, g)).collect();
+                        GRIDS.iter().map(|&g| deal(orders, &how, g)).collect();
                     let Some(shown) = GRIDS
                         .iter()
                         .position(|&g| g == 0)
@@ -1043,8 +800,8 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
                     else {
                         anyhow::bail!("no grid 0");
                     };
-                    let most = shown.taken.iter().map(|t| t.size).fold(0.0, f64::max);
-                    let beyond = shown.taken.iter().filter(|t| t.beyond).count();
+                    let most = largest(shown);
+                    let beyond = past_book(shown);
                     let _ = writeln!(
                         summary,
                         "{period}\t{kind}\t{:.1}\t{letter}\t{edge}\t{tier}\t{:.4}\t{:.4}\t{}\t{}\t{most:.2}\t{beyond}\t{}\t{:.4}\t{:.4}\t{:.2}\t{:.4}\t{:.4}",
@@ -1053,36 +810,36 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
                         fallen(shown),
                         shown.taken.len(),
                         shown.taken.iter().filter(|t| t.pnl > 0.0).count(),
-                        u8::from(shown.dead),
+                        u8::from(shown.dead.is_some()),
                         mean4(&grids, earned),
                         mean4(&grids, fallen),
                         mean4(&grids, lots_of),
                         reward(shown),
                         mean4(&grids, reward),
                     );
-                    let mut json = format!(
-                        "{{\"max_order\":{most:.2},\"beyond\":{beyond},\"dead\":{},\"rows\":[",
-                        shown.dead
-                    );
-                    for (n, t) in shown.taken.iter().enumerate() {
-                        let x = all.get(t.at).context("no lot")?;
-                        if n > 0 {
-                            json.push(',');
-                        }
-                        set_row(&mut json, x, t)?;
+                    counted += 1;
+                    for t in &shown.taken {
                         if used.insert(t.at) {
                             first.push(*t);
                         }
                     }
-                    json.push_str("]}");
-                    let file = dir.join(format!(
-                        "{period}-{kind}{tenths}{letter}{edge}{tier}.json.gz"
-                    ));
-                    if shown_on_page {
-                        packed(&file, &json)?;
-                        written += 1;
-                    }
                 }
+            }
+        }
+    }
+    // the page counts any setting: every lot some deposit could take is drawn, so one counting that turns none away
+    for &(_, half, _) in shares.iter().filter(|s| s.2) {
+        let how = How {
+            period: 0,
+            lev: 1.0,
+            money: Money::Fixed,
+            start: 1e12,
+            half,
+            market: None,
+        };
+        for t in deal(orders, &how, 0).taken {
+            if used.insert(t.at) {
+                first.push(t);
             }
         }
     }
@@ -1110,7 +867,7 @@ fn book_of(out: &Path, name: &str, all: &[Item], row: &Row, shares: &[Share]) ->
     std::fs::write(out.join("lots.tsv"), lots)?;
     std::fs::write(out.join("take.tsv"), takes)?;
     println!(
-        "{name}: {} lots in the union of {written} countings",
+        "{name}: {} lots in the union of {counted} countings",
         first.len()
     );
     Ok(())

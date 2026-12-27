@@ -1,0 +1,14 @@
+[package]
+name = "sitecount"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91.1"
+
+# TK-1125 (В-393): the site's counting of a book at any money setting. No file, no thread, no clock and no dependency in the library:
+# `alpha-look assembly --site` and the page (wasm32) run the same code. The wasm: `cargo rustc -p sitecount --lib --release
+# --target wasm32-unknown-unknown --crate-type cdylib` (`tools/p42/tk1125/site-sets/wasm.sh`).
+[dependencies]
+
+[[bin]]
+name = "sitecount-cli"
+path = "src/bin/sitecount-cli.rs"

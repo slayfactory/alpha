@@ -59,7 +59,7 @@ nav{display:flex;gap:16px}nav a{text-decoration:none}
 #set input[type=range]::-webkit-slider-thumb{appearance:none;width:5px;height:15px;margin-top:-7px;background:var(--ink)}#set input[type=range]::-moz-range-thumb{border:0;border-radius:0;width:5px;height:15px;background:var(--ink)}
 #set p{grid-column:1/3;margin:0}#set button{grid-column:3;align-self:start;text-align:right}
 #foot{display:flex;flex-wrap:wrap;gap:4px 18px;padding:6px 12px;align-items:center;border-top:1px solid var(--line)}
-.seg{display:flex;gap:14px}#levn{color:var(--ink);min-width:20px;text-align:center}#levx button{min-width:12px}.seg[hidden]{display:none}.seg button:disabled{opacity:.35;cursor:default}.seg [data-g="1"][aria-pressed=true]{color:var(--up)}.seg [data-g="2"][aria-pressed=true]{color:var(--mid)}.seg [data-g="3"][aria-pressed=true]{color:var(--dn)}
+.seg{display:flex;gap:14px}label.seg{gap:6px}#levn,#dep0,#capn{color:var(--ink);border-bottom:1px solid var(--line);text-align:right;width:40px}#levn{width:34px;text-align:center}#levx button{min-width:12px}.seg[hidden]{display:none}.seg button:disabled{opacity:.35;cursor:default}.seg [data-g="1"][aria-pressed=true]{color:var(--up)}.seg [data-g="2"][aria-pressed=true]{color:var(--mid)}.seg [data-g="3"][aria-pressed=true]{color:var(--dn)}
 #note{flex:1 1 200px}
 #equity{flex:1;overflow:auto;padding:0 12px 16px;min-height:0}
 #opt{display:flex;gap:28px}#opt[hidden]{display:none}
@@ -85,10 +85,14 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
     <div class="seg" id="months" role="group" aria-label="Месяцы" hidden title="У каждого периода свои 500 $ в начале"><span class="dim">Месяцы</span><button data-v="">окт – дек</button><button data-v="1">фев – июл</button></div>
     <div class="seg" id="reinv" role="group" aria-label="Реинвест" title="Да: размер лимитки растёт вместе с депозитом"><span class="dim">Реинвест</span><button data-v="r">да</button><button data-v="f">нет</button></div>
     <div class="seg" id="lev" role="group" aria-label="Плечо" title="2: лимитка до двух депозитов, риск на сделку 2 % депозита"><span class="dim">Плечо</span><button data-v="1">1</button><button data-v="2">2</button></div>
-    <div class="seg" id="levx" role="group" aria-label="Плечо" hidden title="Заявка и риск на сделку × плечо: заявка до плечо × депозит, риск плечо × 1 %"><span class="dim">Плечо</span><button data-v="-1" aria-label="Меньше">−</button><b id="levn">1,0</b><button data-v="1" aria-label="Больше">+</button></div>
+    <div class="seg" id="levx" role="group" aria-label="Плечо" hidden title="Заявка и риск на сделку × плечо: заявка до плечо × депозит, риск плечо × 1 %. Любое число от 0,1 до 125"><span class="dim">Плечо</span><button data-v="-1" aria-label="Меньше">−</button><input id="levn" inputmode="decimal" aria-label="Плечо, число"><button data-v="1" aria-label="Больше">+</button></div>
     <div class="seg" id="part" role="group" aria-label="Тейк" hidden title="Какую часть позиции снимает лимитка на +2,5 %; остаток выходит по слому цвета"><span class="dim">Тейк</span><button data-v="n">нет</button><button data-v="t">треть</button><button data-v="h">половина</button></div>
-    <div class="seg" id="money" role="group" aria-label="Размер заявки" hidden title="Фикса: каждая заявка считается от 500 $. Частичный компаунд: по правилу риска от выросшего депозита с первой сделки, но не больше 1 000 $. Полный компаунд: без потолка"><button data-v="f">фикса 500 $</button><button data-v="r">частичный компаунд</button><button data-v="r-pn">полный компаунд</button></div>
-    <div class="seg" id="mkt" role="group" aria-label="Доля рынка" hidden title="Вход и тейк берут не больше этой доли $, напечатанных строго за нашей ценой за 100 мс после налива; 100 % — прежнее правило (всё, что прошло за секунду), верхний край"><span class="dim">Доля рынка</span><button data-v="">10 %</button><button data-v="-25">25 %</button><button data-v="-100">100 %, верхний край</button></div>
+    <div class="seg" id="money" role="group" aria-label="Размер заявки" hidden title="Фикса: каждая заявка считается от депозита на старте. Частичный компаунд: по правилу риска от выросшего депозита, своих денег в позиции не больше потолка. Полный компаунд: от старта и доли накопленной прибыли"><button data-v="f">фикса</button><button data-v="p">частичный компаунд</button><button data-v="c">полный компаунд</button></div>
+    <label class="seg" id="f-dep" hidden title="Депозит на старте"><span class="dim">Депозит $</span><input id="dep0" inputmode="decimal"></label>
+    <label class="seg" id="f-cap" hidden title="Потолок своих денег в позиции; на рынке позиция до потолок × плечо"><span class="dim">Потолок $</span><input id="capn" inputmode="decimal"></label>
+    <label class="seg" id="f-re" hidden title="Какая часть накопленной прибыли идёт в рабочий депозит; остальное отложено: в итоге есть, в размере заявки нет. Убыток ниже старта берётся целиком"><span class="dim">Реинвест</span><select id="re"></select></label>
+    <div class="seg" id="mkt" role="group" aria-label="Доля рынка" hidden title="Вход и тейк берут не больше этой доли $, напечатанных строго за нашей ценой за 100 мс после налива; 100 % — всё, что прошло за секунду, верхний край"><span class="dim">Доля рынка</span><button data-v="10">10 %</button><button data-v="25">25 %</button><button data-v="100">100 %, верхний край</button></div>
+    <div class="seg" id="mode" role="group" aria-label="Месяцы" hidden title="Каждый месяц считается отдельно с депозита на старте, или это часть одного счёта с 1 февраля"><span class="dim">Месяцы</span><button data-v="m">каждый с 500 $</button><button data-v="a">общий счёт</button></div>
     <div class="seg" id="take" role="group" aria-label="Тейк на половину" hidden title="Есть: половина снимается лимиткой на +2,5 %. На мелком шаге за 1.10 – 18.12 без реинвеста просадка та же, плюс к минусу 1,41 против 1,63 без тейка"><span class="dim">Тейк на половину</span><button data-v="1">есть</button><button data-v="0">нет</button></div>
     <div class="seg" id="late" role="group" aria-label="Поздние сделки" hidden title="Палка отскочила позже 10 мс, и налили позже 14 мс после заявки. Без реинвеста такие сделки в сумме почти ничего не дают. Размеры остальных сделок фильтр не пересчитывает"><span class="dim">Поздние</span><button data-v="">все</button><button data-v="no">без них</button><button data-v="only">только они</button></div>
   </div>
@@ -193,27 +197,50 @@ let pair=hashPair()||'f1';
 let book=store.get('macd-book5','wk-v4'),breq=0,gearPaint=()=>{};if(!BOOKS.some(b=>b[0]===book))book=BOOKS[0][0];
 /* the books of the limit at the extreme: one 500 $ deposit, their own MACD and words on top */
 const LIM=id=>id==='wk-line4'||id==='wk-step'||id==='wk-risk'||SETS(id);
-/* the books counted by setting: the deposit fixed or following, leverage 1,0 to 2,0; each counting is a file of its own (`sets/0-<f|r><leverage x 10>.json`), nothing is counted here. A month on screen is a cut of that one account, so its numbers are the month's row of all months; the files `sets/<month>-…` (a month from its own 500 $) are not read */
+/* the books counted by setting (В-393): the page counts them itself, by the study's counter compiled to wasm (`sitecount.wasm`, `looks/sitecount`) on the book's feed of orders (`feed.tsv.gz`); no set of numbers is stored */
 const SETS=id=>/^wk-v\d$/.test(id);
 /* version 4 alone: the share of a lot a limit takes at +2,5 %, the rest leaves on the colour */
 const WHY={1:'лимиткой на стопе',2:'на стопе: лимитка частью, остаток по рынку через 100 мс',3:'по рынку через 100 мс после стопа',4:'по стопу: цена у заявки, взята сразу'};
 const PARTS=[['n','нет',''],['t','треть','треть объёма'],['h','половина','половина объёма']];
-const hashPart=()=>location.hash.match(/~s\d+-[fr]\d\d([nth])(?:-25|-100)?(?:-p\w+)?$/)?.[1];
-let part=hashPart()??store.get('macd-part','t');if(!PARTS.some(x=>x[0]===part))part='t';
-const partOf=(id=book)=>id==='wk-v4'?part:'';
-/* the share of the market an order may take, of the $ printed past its price within 100 ms of the fill; '' = 10 % */
-let mkt=location.hash.match(/~s\d+-[fr]\d\d[nth]?(-25|-100)(?:-p\w+)?$/)?.[1]??'';
-const mktOf=()=>mkt;
-/* where the deposit follows: '' = частичный компаунд (no order above 1 000 $), '-pn' = полный */
-let limit=location.hash.match(/(-pn)$/)?.[1]??'';
-const limitOf=()=>kind==='r'?limit:'';
-const hashSet=()=>location.hash.match(/~s(\d+)-([fr])(\d\d)[nth]?(-25|-100)?(-pn)?$/);
-let month=+(hashSet()?.[1]??store.get('macd-month',0))||0,kind=hashSet()?.[2]??'r',levx=+(hashSet()?.[3]??store.get('macd-levx',10)),SET=null,sreq=0;
-if(![0,2,3,4,5,6,7,8,9,10,11,12].includes(month))month=0;if(kind!=='r')kind='f';if(!(levx>=10&&levx<=20))levx=10;
-const setUrl=(run,v,id)=>`data/runs/${run}/sets/0-${kind}${levx}${partOf(id)}${mktOf()}${limitOf()}.json.gz?v=${v}`;
-const tagH=()=>SETS(book)?`s${month}-${kind}${levx}${partOf()}${mktOf()}${limitOf()}`:pair;
+/* the settings of a counting: the month (0 all), the money (f fixed, p partial, c full compounding), leverage, the take's part, the share of the market %, the deposit at the start, the ceiling, the reinvested share %, the months (m each from the start, a the one account). A link carries them all (`~k…`); an older one (`~s…`) the few it had */
+const hashSet=()=>{const h=location.hash;let m=h.match(/~k(\d+)_([fpc])_([\d.]+)_([nth-])_(10|25|100)_([\d.]+)_([\d.]+)_(\d+)_([ma])$/);
+  if(m)return{month:+m[1],money:m[2],lev:+m[3],part:m[4]==='-'?cnt.part:m[4],mkt:+m[5],dep:+m[6],cap:+m[7],re:+m[8],mode:m[9]};
+  m=h.match(/~s(\d+)-([fr])(\d\d)([nth])?(-25|-100)?(-pn)?$/);
+  return m?{month:+m[1],money:m[2]==='f'?'f':m[6]?'c':'p',lev:+m[3]/10,part:m[4]??cnt.part,mkt:m[5]?+m[5].slice(1):10}:null};
+const COUNT={month:0,money:'p',lev:1,part:'t',mkt:10,dep:500,cap:1000,re:100,mode:'m'};
+const cnt={...COUNT,month:+store.get('macd-month',0)||0,part:store.get('macd-part','t'),...store.get('macd-count',{})};
+function fix(){
+  if(![0,2,3,4,5,6,7,8,9,10,11,12].includes(cnt.month))cnt.month=0;if(!'fpc'.includes(cnt.money)||!cnt.money)cnt.money='p';
+  const clamp=(k,lo,hi)=>{const v=+cnt[k];cnt[k]=v>=lo?Math.min(hi,Math.round(v*1e4)/1e4):v>0?lo:COUNT[k]};
+  clamp('lev',.1,125);clamp('dep',1,1e9);clamp('cap',1,1e9);clamp('re',10,100);
+  if(!PARTS.some(x=>x[0]===cnt.part))cnt.part='t';if(![10,25,100].includes(cnt.mkt))cnt.mkt=10;if(cnt.mode!=='a')cnt.mode='m';
+}
+Object.assign(cnt,hashSet());fix();
+const partOf=(id=book)=>id==='wk-v4'?cnt.part:'';
+const tagH=()=>SETS(book)?`k${cnt.month}_${cnt.money}_${cnt.lev}_${partOf()||'-'}_${cnt.mkt}_${cnt.dep}_${cnt.cap}_${cnt.re}_${cnt.mode}`:pair;
+let SET=null,FD=null;
+/* the counter and a book's feed, each loaded once */
+let wasm=null;const feeds=new Map();
+const loaded=async u=>{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw Error(u+': HTTP '+r.status);return r};
+function feed(run){
+  let p=feeds.get(run);
+  if(!p){wasm??=loaded('sitecount.wasm').then(r=>r.arrayBuffer()).then(b=>WebAssembly.instantiate(b)).then(m=>m.instance.exports);wasm.catch(()=>wasm=null);
+    p=Promise.all([wasm,loaded(`data/runs/${run}/feed.tsv.gz`).then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())]).then(([x,text])=>{
+      const bytes=new Uint8Array(text),at=x.sc_alloc(bytes.length);new Uint8Array(x.memory.buffer,at,bytes.length).set(bytes);
+      const h=x.sc_load(at,bytes.length);if(h<0)throw Error(run+': подсчёт не читается');return{x,h,four:run==='wk-v4',seen:new Map()}});
+    feeds.set(run,p);p.catch(()=>feeds.delete(run))}
+  return p;
+}
+/* one counting of the book: `period` 0 = the one account from 1 February, a month = that month alone from the deposit at the start */
+function count(F,period){
+  const k=[period,cnt.lev,cnt.money,cnt.cap,cnt.re,cnt.dep,cnt.mkt,cnt.part].join();let T=F.seen.get(k);
+  if(!T){const half=F.four?{n:0,t:1/3,h:.5}[cnt.part]:.5,at=F.x.sc_count(F.h,period,cnt.lev,'fpc'.indexOf(cnt.money),cnt.cap,cnt.re/100,cnt.dep,cnt.mkt<100?cnt.mkt/100:0,half);
+    T=JSON.parse(new TextDecoder().decode(new Uint8Array(F.x.memory.buffer,at,F.x.sc_len())));if(F.seen.size>100)F.seen.clear();F.seen.set(k,T)}
+  return T;
+}
+const gone=t=>'депозит кончился '+day(t);
 /* the month a book of the old kind shows: one of its period's, with the fixed deposit alone */
-const oldMonth=()=>!SETS(book)&&idx?.pairs&&shown()[0]==='f'&&(fj?month>=2&&month<=7:month>=10)&&TWO(book)?month:0;
+const oldMonth=()=>!SETS(book)&&idx?.pairs&&shown()[0]==='f'&&(fj?cnt.month>=2&&cnt.month<=7:cnt.month>=10)&&TWO(book)?cnt.month:0;
 const monthAt=m=>Date.UTC(2026,m-1,1)-GMT;
 /* the last day of December a book holds */
 const decEnd=j=>new Date(utcDay(j.hi)).getUTCDate();
@@ -242,42 +269,53 @@ async function open_(id){
   try{V=await js(`data/runs/${run}/volumes.json?v=${j.v}`)}catch{}
   /* the third book only, {ep: [6 / 52 / 21 break ms, for a led position the ms of what closed it, why]} */
   let Bk={};if(id==='wk-macd-s')try{Bk=await js(`data/runs/${id}/breaks.json`)}catch{}
-  let T=null;if(SETS(id))try{T=await js(setUrl(run,j.v,id))}catch(e){if(my!==breq)return;$('#msg').textContent='Этот подсчёт не загрузился. '+e.message;return}
-  if(my!==breq)return;SET=T;
+  let F=null;if(SETS(id))try{F=await feed(run)}catch(e){if(my!==breq)return;$('#msg').textContent='Подсчёт не загрузился. '+e.message;$('#period').textContent='Подсчёт не загрузился';return}
+  if(my!==breq)return;FD=F;
   const was=cur;book=id;src=run;bookPaint();set=store.get(setKey(),null);gearPaint();idx=j;vols=V;breaks=Bk;
   build();
   const h=hashPath(),w=(h[0]==='deals'||h[0]===book)&&h[1]&&eps.find(e=>e.sym===h[1]&&e.open_ms===+h[2]);
   pick(was?same(was):w||view[0],true);
   if(sheet==='equity')equity();
 }
-/* the rows of the book on screen, at the counting chosen: nothing is multiplied here, every $ is the index's own */
-function build(){
-  const j=idx,c=j.cols,at=shown(),sets=SETS(book);
-  let P=j.pairs&&new Map(j.pairs.rows[at].map(r=>[r[0],Object.fromEntries(j.pairs.cols.map((k,i)=>[k,r[i]]))]));
-  if(sets){const S_=c.indexOf('sym'),T_=c.indexOf('entry_ms'),L_=c.indexOf('lg'),I_=c.indexOf('i'),by=new Map(j.trades.map(a=>[a[S_]+'|'+a[T_]+'|'+a[L_],a[I_]]));
-    P=new Map(SET.rows.map(r=>[by.get(r[0]+'|'+r[1]+'|'+r[2]),{size:r[3],pnl:r[4],exit_px:r[5],mfe:r[6],mae:r[7],dep:r[8],model_usd:r[9],exit_ms:r[10],tk:r[11],listed:r[12],why:r[13]}]))}
+/* the positions of the book: at a counting `T` of a book by setting, else at the index's pair on screen; nothing is multiplied here, every $ is the index's or the counter's own */
+function positions(T){
+  const j=idx,c=j.cols,sets=SETS(book);
+  let P=j.pairs&&new Map(j.pairs.rows[shown()].map(r=>[r[0],Object.fromEntries(j.pairs.cols.map((k,i)=>[k,r[i]]))]));
+  if(sets){const S_=c.indexOf('sym'),T_=c.indexOf('entry_ms'),L_=c.indexOf('lg'),I_=c.indexOf('i'),by=j.by??=new Map(j.trades.map(a=>[a[S_]+'|'+a[T_]+'|'+a[L_],a[I_]]));
+    P=new Map(T.rows.map(r=>[by.get(r[0]+'|'+r[1]+'|'+r[2]),{size:r[3],pnl:r[4],exit_px:r[5],mfe:r[6],mae:r[7],dep:r[8],model_usd:r[9],exit_ms:r[10],tk:r[11],listed:r[12],why:r[13]}]))}
   const lots=new Map(j.trades.filter(a=>!P||P.has(a[0])).map(a=>[a[0],Object.assign(Object.fromEntries(c.map((k,i)=>[k,a[i]])),P?.get(a[0]))]));
-  eps=j.episodes.rows.map(a=>Object.fromEntries(j.episodes.cols.map((k,i)=>[k,a[i]]))).filter(e=>e.fills.every(i=>lots.has(i))).map(e=>{e.lots=e.fills.map(i=>lots.get(i));
+  const list=j.episodes.rows.map(a=>Object.fromEntries(j.episodes.cols.map((k,i)=>[k,a[i]]))).filter(e=>e.fills.every(i=>lots.has(i))).map(e=>{e.lots=e.fills.map(i=>lots.get(i));
     if(P){const l=e.lots[0];e.pnl=l.pnl;e.maxsz=l.size;e.avg_out=l.exit_px;e.dep=l.dep;e.model_usd=l.model_usd;if(sets){e.close_ms=l.exit_ms;e.listed=l.listed;e.cause=l.why;e.tk=l.tk}}return e}).sort((x,y)=>x.open_ms-y.open_ms);
+  for(const e of list){const l=e.lots[0];e.late=l.lag_b>10&&l.lag_f>14;if(LIM(book))e.usd=e.maxsz;[e.v24,e.v1]=vols[e.ep]||[null,null];[e.brk,e.end,e.why]=breaks[e.ep]||[]}
+  return{list,paired:!!P};
+}
+/* the rows of the book on screen, at the counting chosen. A chosen month is that month alone from the deposit at the start, or its part of the one account (the switch); all months are the one account */
+function build(){
+  const j=idx,at=shown(),sets=SETS(book),own=sets&&!!cnt.month&&cnt.mode==='m';
+  if(sets)SET=count(FD,own?cnt.month:0);
+  const{list,paired}=positions(SET);eps=list;
   $('#late').hidden=book!=='wk-step'||!j.cols.includes('lag_b');for(const b of $('#late').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===late);
-  for(const e of eps){const l=e.lots[0];e.late=l.lag_b>10&&l.lag_f>14;if(LIM(book))e.usd=e.maxsz;[e.v24,e.v1]=vols[e.ep]||[null,null];[e.brk,e.end,e.why]=breaks[e.ep]||[]}
   $('#vol').hidden=!eps.some(e=>e.v24!=null);if($('#vol').hidden)vol=[null,null,null,null];volPaint();
   $('#take').hidden=book!=='wk-risk';for(const b of $('#take').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.v==='1')===takeOn);
-  $('#opt').hidden=!P;$('#lev').hidden=sets;$('#levx').hidden=!sets;$('#levn').textContent=num(levx/10,1);$('#part').hidden=book!=='wk-v4';$('#reinv').hidden=sets;$('#money').hidden=!sets;for(const b of $('#money').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===kind+limitOf());$('#mkt').hidden=!sets;for(const b of $('#mkt').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===mkt);for(const b of $('#part').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===part);monthPaint();$('#months').hidden=!TWO(book);for(const b of $('#months').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.v==='1')===fj);
-  for(const[id,k,p]of[['#reinv',0,v=>v+at[1]],['#lev',1,v=>at[0]+v]])for(const b of $(id).querySelectorAll('button')){b.setAttribute('aria-pressed',b.dataset.v===(sets?[kind,''][k]:at[k]));b.disabled=!sets&&!!P&&!j.pairs.rows[p(b.dataset.v)];if(b.disabled)b.title='Для фев – июл не посчитано';else b.removeAttribute('title')}
+  $('#opt').hidden=!paired;$('#lev').hidden=sets;$('#levx').hidden=!sets;$('#part').hidden=book!=='wk-v4';$('#reinv').hidden=sets;$('#money').hidden=$('#mkt').hidden=$('#f-dep').hidden=$('#mode').hidden=!sets;$('#f-cap').hidden=!sets||cnt.money!=='p';$('#f-re').hidden=!sets||cnt.money!=='c';
+  for(const[id,v]of[['#money',cnt.money],['#mkt',String(cnt.mkt)],['#part',cnt.part],['#mode',cnt.mode]])for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===v);
+  $('#mode button').textContent='каждый с '+num(cnt.dep,0)+' $';
+  for(const[id,v]of[['#levn',num(cnt.lev,Math.round(cnt.lev*10)/10===cnt.lev?1:2)],['#dep0',cnt.dep],['#capn',cnt.cap]])$(id).value=String(v).replace('.',',');$('#re').value=cnt.re;
+  monthPaint();$('#months').hidden=!TWO(book);for(const b of $('#months').querySelectorAll('button'))b.setAttribute('aria-pressed',(b.dataset.v==='1')===fj);
+  for(const[id,k,p]of[['#reinv',0,v=>v+at[1]],['#lev',1,v=>at[0]+v]])for(const b of $(id).querySelectorAll('button')){b.setAttribute('aria-pressed',b.dataset.v===at[k]);b.disabled=!sets&&paired&&!j.pairs.rows[p(b.dataset.v)];if(b.disabled)b.title='Для фев – июл не посчитано';else b.removeAttribute('title')}
   const last=new Map();
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
-  const m=sets?month:oldMonth(),moving=!!P&&(sets?kind:at[0])==='r';
+  const m=sets?cnt.month:oldMonth(),moving=paired&&(sets?cnt.money!=='f':at[0]==='r');
   const d0=m?monthAt(m):sets?monthAt(2):utcDay(j.lo),end=m?Math.min(monthAt(m+1),monthAt(12)+decEnd(j)*DAY+(sets?0:DAY)):sets?monthAt(12)+decEnd(j)*DAY:utcDay(j.hi)+DAY;
-  per={d0,n:Math.round((end-d0)/DAY),lot:j.margin||500,moving,acc:moving?eps:null,skip:null};per.base=per.lot;
-  if(sets&&m){if(moving)per.base+=eps.reduce((v,e)=>v+(e.close_ms<d0?e.pnl:0),0);eps=eps.filter(e=>e.close_ms>=d0&&e.close_ms<end)}
+  per={d0,n:Math.round((end-d0)/DAY),lot:sets?cnt.dep:j.margin||500,moving,acc:moving?eps:null,skip:null,own,end,dead:sets&&SET.dead_at<end?SET.dead_at:null};per.base=per.lot;
+  if(sets&&m&&!own){if(moving)per.base+=eps.reduce((v,e)=>v+(e.close_ms<d0?e.pnl:0),0);eps=eps.filter(e=>e.close_ms>=d0&&e.close_ms<end)}
   const a=new Date(d0),b=new Date(utcDay(j.hi)),y=a.getUTCFullYear()===b.getUTCFullYear();
   $('#period').textContent=`${a.getUTCDate()} ${MON[a.getUTCMonth()]}${y?'':' '+a.getUTCFullYear()} – ${b.getUTCDate()} ${MON[b.getUTCMonth()]}${y?'':' '+b.getUTCFullYear()}`;
   if(m)$('#period').textContent=MONF[m-1]+' 2026'+(m===12?', по '+decEnd(j)+'-е':'');
   if(sets&&!m)$('#period').textContent='1 фев – '+decEnd(j)+' дек';
   if((moving||sets)&&eps.length)$('#period').textContent+=` · самая большая заявка ${num(sets&&!m?SET.max_order:Math.max(...eps.map(e=>e.maxsz)),0)} $`;
   if(sets&&!m&&SET.beyond)$('#period').textContent+=` · выходов глубже стакана: ${SET.beyond}`;
-  if(sets&&SET.dead)$('#period').textContent+=' · депозит потерян';
+  if(per.dead!=null)$('#period').textContent+=' · '+gone(per.dead);
   $('#period').title=`${y?b.getUTCFullYear()+' год, ':''}${num(per.base,0)} $ ${LIM(book)?moving?'депозит в начале':'депозит':'на лимитку'}, комиссии учтены`;
   $('#coins').replaceChildren(...[...new Set(eps.map(e=>e.sym.replace('USDT','')))].sort().map(s=>new Option(s)));
   filter();
@@ -288,24 +326,27 @@ function turn(p){
   const was=cur;build();pick(was?same(was):view[0],true);
   if(sheet==='equity'){history.replaceState(null,'','#equity~'+pair);equity()}
 }
-$('#reinv').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(SETS(book)){if(v!==kind){kind=v;setTurn()}return}if(v!==shown()[0])turn(v+pair[1])};
+$('#reinv').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==shown()[0])turn(v+pair[1])};
 $('#lev').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==shown()[1])turn(pair[0]+v)};
-$('#levx').onclick=e=>{const v=+e.target.dataset.v;if(!v)return;const n=Math.max(10,Math.min(20,levx+v));if(n!==levx){levx=n;setTurn()}};
-$('#part').onclick=e=>{const v=e.target.dataset.v;if(!v||v===part)return;part=v;setTurn()};
-$('#money').onclick=e=>{const v=e.target.dataset.v;if(!v||v===kind+limitOf())return;kind=v[0];limit=v.slice(1);setTurn()};
-$('#mkt').onclick=e=>{const v=e.target.dataset.v;if(v==null||v===mkt)return;mkt=v;setTurn()};
-$('#month').onchange=e=>{month=+e.target.value;e.target.blur();if(SETS(book))return setTurn();store.set('macd-month',month);const was=cur;build();pick(was?same(was):view[0],true);if(sheet==='equity')equity()};
+/* a setting of the counting: kept, counted again, the same trade stays open if this counting took it */
+function setSet(patch){Object.assign(cnt,patch);fix();setTurn()}
+function setTurn(){
+  store.set('macd-count',cnt);if(!SETS(book)||!FD||!idx)return;
+  const was=cur;build();pick(was?same(was):view[0],true);
+  if(sheet==='equity'){history.replaceState(null,'','#equity~'+tagH());equity()}else if(cur)history.replaceState(null,'',dealHash());
+}
+$('#levx').onclick=e=>{const v=+e.target.dataset.v;if(v)setSet({lev:Math.max(.1,Math.round((cnt.lev+v/10)*1e4)/1e4)})};
+for(const[id,k]of[['#levn','lev'],['#dep0','dep'],['#capn','cap']])$(id).onchange=e=>{const v=parseFloat(e.target.value.replace(/\s/g,'').replace(',','.'));setSet({[k]:v>0?v:cnt[k]})};
+for(let r=10;r<=100;r+=10)$('#re').append(new Option(r+' %',r));
+$('#re').onchange=e=>{setSet({re:+e.target.value});e.target.blur()};
+$('#money').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==cnt.money)setSet({money:v})};
+$('#mkt').onclick=e=>{const v=+e.target.dataset.v;if(v&&v!==cnt.mkt)setSet({mkt:v})};
+$('#mode').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==cnt.mode)setSet({mode:v})};
+$('#month').onchange=e=>{const v=+e.target.value;e.target.blur();if(SETS(book))return setSet({month:v});cnt.month=v;store.set('macd-month',v);store.set('macd-count',cnt);const was=cur;build();pick(was?same(was):view[0],true);if(sheet==='equity')equity()};
 function monthPaint(){const q=$('#month'),sets=SETS(book);q.hidden=!(sets||(TWO(book)&&idx?.pairs));if(q.hidden)return;
   const list=sets?[0,2,3,4,5,6,7,8,9,10,11,12]:fj?[0,2,3,4,5,6,7]:[0,10,11,12];
-  q.replaceChildren(...list.map(m=>new Option(m?MONF[m-1].toLowerCase()+(m===12?' по '+decEnd(idx)+'-е':''):'все месяцы',m)));q.value=sets?month:oldMonth();
-  q.disabled=!sets&&shown()[0]==='r';q.title=q.disabled?'С реинвестом отдельный месяц этой книги не посчитан':sets?'Один счёт с 1 февраля по '+decEnd(idx)+' декабря; месяц — его часть, депозит продолжается с прошлых месяцев':'Сделки одного месяца, депозит 500 $'}
-/* another counting of a book by setting: its file is fetched, then the same trade stays open if this counting took it */
-async function setTurn(){
-  store.set('macd-month',month);store.set('macd-levx',levx);store.set('macd-part',part);$('#levn').textContent=num(levx/10,1);
-  const my=++sreq,mine=++breq;let T;try{T=await js(setUrl(src,idx.v))}catch(e){if(my===sreq)$('#msg').textContent='Этот подсчёт не загрузился. '+e.message;return}
-  if(my!==sreq||mine!==breq)return;SET=T;const was=cur;build();pick(was?same(was):view[0],true);
-  if(sheet==='equity'){history.replaceState(null,'','#equity~'+tagH());equity()}
-}
+  q.replaceChildren(...list.map(m=>new Option(m?MONF[m-1].toLowerCase()+(m===12?' по '+decEnd(idx)+'-е':''):'все месяцы',m)));q.value=sets?cnt.month:oldMonth();
+  q.disabled=!sets&&shown()[0]==='r';q.title=q.disabled?'С реинвестом отдельный месяц этой книги не посчитан':sets?'Все месяцы или один из них':'Сделки одного месяца, депозит 500 $'}
 $('#months').onclick=e=>{const v=e.target.dataset.v;if(v==null||(v==='1')===fj)return;fj=v==='1';store.set('macd-months',fj);open_(book)};
 $('#late').onclick=e=>{const v=e.target.dataset.v;if(v==null||v===late)return;late=v;store.set('macd-late',v);for(const b of $('#late').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===late);
   filter();$('#list').scrollTop=0;rows();if(!view.includes(cur))pick(view[0]);if(sheet==='equity')equity()};
@@ -332,7 +373,7 @@ const bySize=list=>SIZES.map((hi,i)=>{const lo=i?SIZES[i-1]:0,v=list.filter(e=>e
 function strip(){
   const s=stats(view,per.d0,per.n,per.lot,per.acc,per.skip),f=view.length!==eps.length;
   const share=v=>v==null||!LIM(book)?'':sgn(v/s.base*100,1)+' %';
-  const rows=[['Просадка',LIM(book)?num(s.ddp,1)+' %':num(s.dd,0)+' $',LIM(book)?num(s.dd,0)+' $':'','',DEF.dd],['Риск / ревард',na(s.ratio,x=>num(x)),'','',DEF.rr],['Итог',sgn(s.net,0)+' $',share(s.net),cls(s.net)],...(SETS(book)&&kind==='r'?[5000,10000].filter(t=>view.some(e=>e.maxsz>t)).map(t=>{const v=view.reduce((a,e)=>a+(e.maxsz>t?e.pnl:0),0);return['Из них заявками > '+num(t,0)+' $',sgn(v,0)+' $',s.net>0?sgn(v/s.net*100,0)+' % итога':'',cls(v)]}):[]),...(SETS(book)&&kind==='r'?bySize(view).filter(q=>q[2]!=='0'):[]),['Сделок, в плюс',num(s.n,0),na(s.winRate,x=>num(x,1)+' %')],['Sharpe',na(s.sharpe,x=>(x<0?'−':'')+num(x)),'','',DEF.sharpe],['Profit factor',na(s.pf,x=>num(x)),'','',DEF.pf],
+  const rows=[['Просадка',LIM(book)?num(s.ddp,1)+' %':num(s.dd,0)+' $',LIM(book)?num(s.dd,0)+' $':'','',DEF.dd],['Риск / ревард',na(s.ratio,x=>num(x)),'','',DEF.rr],per.dead!=null?['Итог',gone(per.dead),'','dn']:['Итог',sgn(s.net,0)+' $',share(s.net),cls(s.net)],...(SETS(book)&&cnt.money==='c'&&cnt.re<100&&!(cnt.month&&!per.own)?[['Из них отложено',sgn((1-cnt.re/100)*Math.max(0,s.net),0)+' $','','','Доля накопленной прибыли, не идущая в размер заявки']]:[]),...(SETS(book)&&cnt.money!=='f'?[5000,10000].filter(t=>view.some(e=>e.maxsz>t)).map(t=>{const v=view.reduce((a,e)=>a+(e.maxsz>t?e.pnl:0),0);return['Из них заявками > '+num(t,0)+' $',sgn(v,0)+' $',s.net>0?sgn(v/s.net*100,0)+' % итога':'',cls(v)]}):[]),...(SETS(book)&&cnt.money!=='f'?bySize(view).filter(q=>q[2]!=='0'):[]),['Сделок, в плюс',num(s.n,0),na(s.winRate,x=>num(x,1)+' %')],['Sharpe',na(s.sharpe,x=>(x<0?'−':'')+num(x)),'','',DEF.sharpe],['Profit factor',na(s.pf,x=>num(x)),'','',DEF.pf],
     ['Худшая сделка',money(s.worst),per.moving?'':share(s.worst)],['Подряд в минус',num(s.streak,0),'','','Самая длинная череда убыточных сделок подряд, по времени закрытия.'],
     ['Ср. прибыль, убыток',money(s.avgWin),money(s.avgLoss)],['МПП, медиана',money(s.mfeMed),na(s.mfePMed,x=>sgn(x)+' %'),'',DEF.mfe],['МПП, больше всех',money(s.mfeMax),na(s.mfePMax,x=>sgn(x)+' %'),'',DEF.mfe],['МПУ, медиана',money(s.maeMed),na(s.maePMed,x=>sgn(x)+' %'),'',DEF.mae],['МПУ, хуже всех',money(s.maeMin),na(s.maePMin,x=>sgn(x)+' %'),'',DEF.mae]];
   $('#stats').replaceChildren(el('div','all',cut()?sgn(s.net,0)+' $ · '+num(s.n,0)+' из '+num(eps.length,0)+', '+cut():f?`По отбору: ${num(s.n,0)} из ${num(eps.length,0)}`:'Все сделки'),...rows.flatMap(([a,b,c,k,tip])=>{const t=el('dt','',a);if(tip)t.title=tip;return[t,el('dd',k||'',b),el('dd','',c)]}));
@@ -388,13 +429,13 @@ function facts(){
   const dep=e.dep||(LIM(book)?per.lot:null),how=(idx.kinds[e.kind]||e.kind).split(', тейкер'),stop=L?.stop;
   const F=[chip('',e.sym.replace('USDT','')+(e.lg?' лонг':' шорт')),chip('',day(e.open_ms)+' '+hms(e.open_ms)),chip('',sgn(e.pnl)+' $'+(dep?' ('+sgn(e.pnl/dep*100)+' %)':''),cls(e.pnl),dep?'В скобках % депозита при открытии сделки, '+num(dep,0)+' $':''),chip('вход',price_(e.avg_in)),chip('выход',price_(e.avg_out))];
   if(stop!=null)F.push(chip('стоп',price_(stop)));
-  if(L?.tk)F.push(chip('часть по +2,5 %',price_(L.tk[1]),'','Лимитка на '+(partOf()?PARTS.find(x=>x[0]===part)[2]:'половину объёма')+', изредка исполняется не вся; остаток вышел по '+price_(L.tk[3])+'; «выход» — средняя двух частей'));
+  if(L?.tk)F.push(chip('часть по +2,5 %',price_(L.tk[1]),'','Лимитка на '+(partOf()?PARTS.find(x=>x[0]===cnt.part)[2]:'половину объёма')+', изредка исполняется не вся; остаток вышел по '+price_(L.tk[3])+'; «выход» — средняя двух частей'));
   if(x){const c=el('span','');c.title=DEF.mfe+' '+DEF.mae;c.append('МПП ',el('b','',sgn(x.mfeP)+' %'),' МПУ ',el('b','',sgn(x.maeP)+' %'));F.push(c)}
   if(e.lots[0].lag_b!=null)F.push(chip('',`отскок через ${num(e.lots[0].lag_b,0)} мс, налив через ${num(e.lots[0].lag_f,0)} мс после заявки`));
   if(SETS(book)){
     F.push(chip('монета',e.listed?'твой список':'стоячая монета','',e.listed?'Монета из обычного списка: мелкий шаг цены':'Монета вне списка: 4 часа стояла на месте, берётся только лонг'));
     if(L)F.push(chip('край выноса',price_(L.ext)),chip('заявка',price_(L.px)+', '+num(Math.abs(L.px/L.ext-1)*100,2)+' % не доходя','','Лимитка отправлена после отскока; налив только когда лента прошла дальше её цены'));
-    const rest=e.cause===4&&book!=='wk-v4'?'по стопу':WHY[e.cause]||how[0];F.push(chip('вышли',e.tk?(part==='h'&&book==='wk-v4'?'половина':'треть')+' по +2,5 %, остальное '+rest:rest))}
+    const rest=e.cause===4&&book!=='wk-v4'?'по стопу':WHY[e.cause]||how[0];F.push(chip('вышли',e.tk?(cnt.part==='h'&&book==='wk-v4'?'половина':'треть')+' по +2,5 %, остальное '+rest:rest))}
   else F.push(chip('',how[0]));
   if(SETS(book)&&offTape(e))F.push(chip('','выход по стакану, хуже ленты','dn','Цена выхода посчитана проходом по стакану и хуже всех принтов за секунду вокруг выхода'));
   const b=el('button','',more?'скрыть':'ещё');b.id='t-more';b.setAttribute('aria-expanded',more);b.onclick=()=>{more=!more;facts()};F.push(b);
@@ -564,15 +605,21 @@ function table(id,head,rows){
 const pct=s=>sgn(s.net/s.base*100,1)+' %';
 /* 500 $ is the deposit of the limit books only; in the three others it is one limit, so they have no % of it */
 const dep=()=>LIM(book);
-const cols=s=>[...(dep()?[num(s.ddp,1)+' %']:[]),num(s.dd,0)+' $',na(s.ratio,x=>num(x)),[money(s.net,0),cls(s.net)],...(dep()?[[pct(s),cls(s.net)]]:[]),num(s.n,0),num(s.streak,0),na(s.winRate,x=>num(x,1)+' %'),money(s.worst),na(s.pf,x=>num(x)),na(s.sharpe,x=>sgn(x))];
+const cols=(s,over)=>[...(dep()?[num(s.ddp,1)+' %']:[]),num(s.dd,0)+' $',na(s.ratio,x=>num(x)),over!=null?[gone(over),'dn']:[money(s.net,0),cls(s.net)],...(dep()?[over!=null?'—':[pct(s),cls(s.net)]]:[]),num(s.n,0),num(s.streak,0),na(s.winRate,x=>num(x,1)+' %'),money(s.worst),na(s.pf,x=>num(x)),na(s.sharpe,x=>sgn(x))];
 const HEAD=()=>[...(dep()?[['Просадка',DEF.dd]]:[]),['Просадка, $',DEF.dd],['Риск / ревард',DEF.rr],['Итог'],...(dep()?[['К депозиту','Процент от депозита на начало этого периода']]:[]),['Сделок'],['Подряд в минус'],['В плюс'],['Худшая'],['Profit factor',DEF.pf],['Sharpe',DEF.sharpe]];
 function equity(){
   if(!per)return;
   const end=per.d0+per.n*DAY,P=[],z_=SETS(book)?GMT:0;
   for(let a=per.d0;a<end;){const q=new Date(a+z_),nx=Math.min(end,Date.UTC(q.getUTCFullYear(),q.getUTCMonth()+1,1)-z_+(per.skip&&q.getUTCMonth()===6?DAY:0));if(!per.skip||a<per.skip[0]||a>=per.skip[1])P.push([MONF[q.getUTCMonth()],a,nx]);a=nx}
   if(P.length>1)P.push(['Весь период',per.d0,end]);
-  const head=[[''],[''],...HEAD(),['Ср. прибыль'],['Ср. убыток'],['МПП, медиана',DEF.mfe],['МПУ, медиана',DEF.mae],['Худший / лучший день']],rows=P.flatMap(([name,a,z])=>{const m=pool.filter(e=>e.close_ms>=a&&e.close_ms<z),t_=cut()&&name==='Весь период'?name+', '+cut():name;
-    return[['все',m],['лонг',m.filter(e=>e.lg)],['шорт',m.filter(e=>!e.lg)]].map(([k,l],i)=>{const s=stats(l,a,Math.round((z-a)/DAY),per.lot,per.acc,per.skip);return[i?'':t_,k,...cols(s),money(s.avgWin),money(s.avgLoss),money(s.mfeMed),money(s.maeMed),money(s.worstDay,0)+' / '+money(s.bestDay,0)]})});
+  const head=[[''],[''],...HEAD(),['Ср. прибыль'],['Ср. убыток'],['МПП, медиана',DEF.mfe],['МПУ, медиана',DEF.mae],['Худший / лучший день']],rows=P.flatMap(([name,a,z])=>{
+    /* a month's rows are that month's own counting when the switch says so, else its part of what is on screen */
+    const whole=name==='Весь период',alone=SETS(book)&&!cnt.month&&!whole&&cnt.mode==='m';
+    let m,acc=per.acc,over=null;
+    if(alone){const T=count(FD,new Date(a+GMT).getUTCMonth()+1),all=positions(T).list;m=all.filter(e=>volOk(e)&&lateOk(e));acc=per.moving?all:null;over=T.dead_at<z?T.dead_at:null}
+    else{m=pool.filter(e=>per.own||e.close_ms>=a&&e.close_ms<z);over=SETS(book)&&SET.dead_at<z?SET.dead_at:null}
+    const t_=cut()&&whole?name+', '+cut():name;
+    return[['все',m],['лонг',m.filter(e=>e.lg)],['шорт',m.filter(e=>!e.lg)]].map(([k,l],i)=>{const s=stats(l,a,Math.round((z-a)/DAY),per.lot,acc,per.skip);return[i?'':t_,k,...cols(s,i?null:over),money(s.avgWin),money(s.avgLoss),money(s.mfeMed),money(s.maeMed),money(s.worstDay,0)+' / '+money(s.bestDay,0)]})});
   table('#mt',head,rows);
   $('#eqsum').textContent=cut()?num(pool.length,0)+' из '+num(eps.length,0)+', '+cut():'';
   drawEq();
@@ -676,7 +723,7 @@ function route(){
 addEventListener('hashchange',()=>{
   if(OLD.test(location.hash))return location.replace('old.html'+location.hash);
   const p=hashPair();if(p)turn(p);
-  const q=hashSet(),qp=hashPart();if(q&&SETS(book)&&(+q[1]!==month||q[2]!==kind||+q[3]!==levx||qp&&qp!==part||(q[4]??'')!==mktOf()||(q[5]??'')!==limitOf())){month=+q[1];kind=q[2];levx=+q[3];part=qp??part;mkt=q[4]??'';limit=q[5]??'';route();return setTurn()}
+  const q=hashSet();if(q&&SETS(book)){const was=tagH();Object.assign(cnt,q);fix();if(tagH()!==was){route();return setTurn()}}
   const m=linkMonths();if(m!=null&&m!==fj&&TWO(book)){fj=m;store.set('macd-months',fj);cur=null;route();return open_(book)}
   const h=hashPath(),w=h[0]==='deals'&&h[1]&&eps.find(e=>e.sym===h[1]&&e.open_ms===+h[2]);
   route();
