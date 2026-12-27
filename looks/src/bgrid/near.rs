@@ -12,8 +12,9 @@ use chrono::Datelike;
 use super::load::{day_of, fine, ticks, Book, Cell, Part, DAY_MS, LIVE};
 use super::Args;
 
-/// How short of the order's price the best print stood, % (the cells that stand that far short of the extreme).
-pub const WITHIN: [f64; 6] = [0.15, 0.3, 0.5, 0.7, 1.0, 1.5];
+/// How short of the order's price the best print stood, % (the cells that stand that far short of the extreme); 0 = the price came
+/// exactly to the order and no further: unfilled by the "a step beyond" rule.
+pub const WITHIN: [f64; 8] = [0.0, 0.05, 0.15, 0.3, 0.5, 0.7, 1.0, 1.5];
 /// A lot filled within this of the blow is a fast one, ms.
 const FAST: i64 = 50;
 
@@ -159,11 +160,11 @@ struct Tally {
     sent: f64,
     filled: f64,
     unfilled: f64,
-    within: [f64; 6],
-    lots: [f64; 6],
-    usd: [f64; 6],
-    fast: [f64; 6],
-    fast_usd: [f64; 6],
+    within: [f64; 8],
+    lots: [f64; 8],
+    usd: [f64; 8],
+    fast: [f64; 8],
+    fast_usd: [f64; 8],
 }
 
 fn count(x: usize) -> f64 {
@@ -226,7 +227,7 @@ pub fn near(a: &Args, b: &Book) -> Result<String> {
             let t = by.entry(k).or_default();
             t.unfilled += 0.25;
             for (i, &x) in WITHIN.iter().enumerate() {
-                if !gap.is_some_and(|g| g <= x / 100.0) {
+                if !gap.is_some_and(|g| g <= x / 100.0 + 1e-12) {
                     continue;
                 }
                 let lot = at
