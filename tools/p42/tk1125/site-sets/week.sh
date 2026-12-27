@@ -2,13 +2,13 @@
 # Glue: TK-1125, the site's December to the 25th for the books on the near limit (owner «и почему декабрь по 18-ое»; 19 - 25.12 open
 # by В-380, `kb/task/TK-1125/site-sets.md`). Computes nothing: the assembly's engine and readers on December as one block 1 - 25, the
 # gate (every lot of 1 - 18.12 equal to the stored one) before any new day is read, then the new December beside the stored October
-# and November. usage: week.sh engine | merge
+# and November. usage: week.sh engine | merge | walk
 #   systemd-run --unit=tk1125-site-week --collect -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env bash .../week.sh engine
 set -euo pipefail
 export LC_ALL=C
 P=/data/tk1125/assembly; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store; W=/data/tk1125/week1225
 N=/data/tk1125/newdays/2026-10-01_2026-12-18-warm
-ENGINE=$P/alpha-wickentry.touch; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a; Q=$P/alpha-wickentry-q
+ENGINE=$P/alpha-wickentry.touch; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a; Q=$P/alpha-wickentry-q; LOOK=$P/alpha-look-site
 OLD=/dev/shm/tk1125-assembly/oct; S=/dev/shm/tk1125-assembly/oct25; D=$P/site/dec
 BLOCKS=2026-12:2026-12-01:2026-12-25; CUT=1797638400000
 GRIDS="0 500 250 750"
@@ -71,5 +71,22 @@ merge)
   done
   rm -rf run
   du -sh $S; echo MERGE-DONE ;;
+walk)
+  # the books of the exits and sends of the new days, then the walk of every lot of October - December 25 with what prices it
+  # at any size; the gate: the walked rows of the lots of 1.10 - 18.12 against the assembly's walk
+  cd $S; s=$(date +%s)
+  [ -d store ] || { cp -as $W/bstore store; cp -asn $OLD/store/. store/ 2>/dev/null || true; }
+  $LOOK assembly --range $W 2026-10-01 2026-12-25 $S 0 0 0 --gaps --threads 6 --out $S/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
+  awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/fills.tsv > exits.tsv
+  awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $h["gone"]=="filled"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/blow-orders.tsv > sends.tsv
+  for f in exits sends; do $NEW book warm --list $f.tsv --store store --warm-min 90 --threads 6 > warm-$f.tsv 2> warm-$f.err || { tail -20 warm-$f.err; exit 1; }; cat warm-$f.tsv; done
+  $Q book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --store store --stored-only \
+    --stop-at 4,108 --ticks $TICKS --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
+    --grid-mo 0:125,250:187,500:0,750:62 --threads 4 --out walk.tsv --quotes $P/site/quotes-oct25.tsv > walk.summary 2> walk.err || { tail -20 walk.err; exit 1; }
+  pick() { awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; next} ($2==3404||$2==7101) && $h["t_in_ms"]<1797638400000{print $2, $3, $5, $8, $10, $h["real_px"], $h["own_px"], $h["beyond_after"]}' $1 | sort; }
+  pick $OLD/walk.tsv > g.a; pick walk.tsv > g.b
+  echo "walk gate: $(wc -l < g.a) stored rows, gone $(comm -23 g.a g.b | wc -l), extra $(comm -13 g.a g.b | wc -l)"
+  comm -23 g.a g.b | head -3; rm -f g.a g.b
+  du -sh $S; echo "walk $(( $(date +%s) - s )) s" ;;
 *) exit 2 ;;
 esac

@@ -8,6 +8,12 @@ export LC_ALL=C
 P=/data/tk1125/assembly; W=/dev/shm/tk1125-assembly; O=$P/site; PAGE=/data/pages/ml
 Q=$P/alpha-wickentry-q; LOOK=$P/alpha-look-site; TICKS=/data/p42-tk599/tick-store; CODE=$O/code
 mkdir -p $O
+# DEC=1: October - December to the 25th (`week.sh`) in place of the range to the 18th
+OCT=$W/oct; RANGES="$(cat $P/ranges.txt)"; QOCT=$O/quotes-oct.tsv; END=2026-12-18
+if [ "${DEC:-0}" = 1 ]; then
+  OCT=$W/oct25; QOCT=$O/quotes-oct25.tsv; END=2026-12-25
+  RANGES="$(awk '{print $1" "$2" "$3" "$4" "$5" "$6" "$7" "$8}' $P/ranges.txt) --range /data/tk1125/week1225 2026-10-01 2026-12-25 $OCT 0 0 0"
+fi
 case ${1:?walk|count|export} in
 walk)
   for R in fj oct; do
@@ -23,7 +29,7 @@ walk)
 count)
   shift; cd $P; s=$(date +%s)
   for B in "$@"; do rm -rf $O/$B/sets; done
-  $LOOK assembly $(cat ranges.txt) --threads 6 --out $O --site "$@" --quotes $O/quotes-fj.tsv $O/quotes-oct.tsv
+  $LOOK assembly $RANGES --threads 6 --out $O --site "$@" --quotes $O/quotes-fj.tsv $QOCT
   echo "count $*: $(( $(date +%s) - s )) s" ;;
 export)
   B=${2:?book}; case $B in 3) L=w8;; 4) L=w9;; 2) L=w11;; 1) L=w12;; *) exit 2;; esac
@@ -32,14 +38,14 @@ export)
   case $B in 1) C=3404;; *) C=7101;; esac
   for f in fills blow-orders; do
     awk -F'\t' -v c=$C 'BEGIN{OFS="\t"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(NR==1) print; next} $h["cell"]==c{$h["cell"]=3404; print}' \
-      $W/fj/sn/p0/$f.tsv $W/oct/sn/p0/$f.tsv > $R/dump/$f.tsv
+      $W/fj/sn/p0/$f.tsv $OCT/sn/p0/$f.tsv > $R/dump/$f.tsv
   done
   cp $O/$B/lots.tsv $O/$B/take.tsv $R/
   hash() { (cd $PAGE; md5sum index.html; find data/runs -type f ! -path 'data/runs/wk-v*' -print0 | sort -z | xargs -0 md5sum); }
   hash > $O/before.md5
   [ "$(df --output=avail -BG $PAGE | tail -1 | tr -dc 0-9)" -ge 1 ] || { echo 'refused: disk under 1 GB'; exit 4; }
   cd $CODE/tk1125
-  PYTHONPATH=$CODE/tk1125 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 WICK_START=2026-02-01 WICK_END=2026-12-18 WICK_GZ=1 \
+  PYTHONPATH=$CODE/tk1125 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 WICK_START=2026-02-01 WICK_END=$END WICK_GZ=1 \
     /data/tk592/venv/bin/python wick_trades_export.py --page $PAGE --layers $L --retune-root $R --stage $R/stage --procs 6 > $R/export.log 2>&1 || { tail -15 $R/export.log; exit 1; }
   grep -E "^$L:|^book:|^WALL|FAIL" $R/export.log | cut -c1-300
   /data/tk592/venv/bin/python macd_site/volumes.py $PAGE/data/runs/$BOOK/trades/index.json $PAGE/data/runs/$BOOK/volumes.json 6
