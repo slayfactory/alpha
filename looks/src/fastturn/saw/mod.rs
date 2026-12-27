@@ -5,12 +5,12 @@
 //! Owner: «причем здесь час? вот внутри наших сделок как будто напил какой-то» · «где купить в конце палки так чтобы ебало себе не
 //! сломать если что»
 
-mod attack;
+pub(super) mod attack;
 mod books;
 mod tables;
 #[cfg(test)]
 mod tests;
-mod turns;
+pub(super) mod turns;
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;

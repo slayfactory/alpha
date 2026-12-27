@@ -18,7 +18,7 @@ const HOUR: i64 = 3_600_000;
 const DAY: i64 = 24 * HOUR;
 
 /// The sticks of 23.10 19:55 - 24.10 01:30 and of 5 December, GMT+4, as UTC ms.
-fn episodes(t: i64) -> bool {
+pub fn episodes(t: i64) -> bool {
     // days since 1970: 23.10.2026 = 20 749, 4.12.2026 = 20 791
     let at = |day: i64, ms: i64| day * DAY + ms;
     let evening = at(20_749, 15 * HOUR + 55 * 60_000)..at(20_749, 21 * HOUR + 30 * 60_000);
@@ -31,7 +31,7 @@ fn span(c: &Cases) -> Span {
 }
 
 /// (2.5 %, 97.5 %) of `f` over the keys drawn again with replacement.
-fn drawn<const N: usize>(sums: &[[f64; N]], f: impl Fn(&[f64; N]) -> f64) -> (f64, f64) {
+pub fn drawn<const N: usize>(sums: &[[f64; N]], f: impl Fn(&[f64; N]) -> f64) -> (f64, f64) {
     let mut rng = Rng::new(7);
     let mut v: Vec<f64> = (0..DRAWS)
         .map(|_| {
@@ -65,7 +65,7 @@ fn key_of(c: &Cases, t: &Trade<'_>, by_coin: bool) -> String {
 }
 
 /// $ of the row less the base by block or coin.
-fn diffs(c: &Cases, row: &[Trade<'_>], base: &[Trade<'_>], by_coin: bool) -> Vec<[f64; 1]> {
+pub fn diffs(c: &Cases, row: &[Trade<'_>], base: &[Trade<'_>], by_coin: bool) -> Vec<[f64; 1]> {
     let mut out: BTreeMap<String, [f64; 1]> = BTreeMap::new();
     for (v, sign) in [(row, 1.0), (base, -1.0)] {
         for t in v {
@@ -76,7 +76,7 @@ fn diffs(c: &Cases, row: &[Trade<'_>], base: &[Trade<'_>], by_coin: bool) -> Vec
 }
 
 /// The three coins that carry the most of (row - base).
-fn carriers(row: &[Trade<'_>], base: &[Trade<'_>]) -> BTreeSet<String> {
+pub fn carriers(row: &[Trade<'_>], base: &[Trade<'_>]) -> BTreeSet<String> {
     let mut by: BTreeMap<String, f64> = BTreeMap::new();
     for (v, sign) in [(row, 1.0), (base, -1.0)] {
         for t in v {
