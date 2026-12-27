@@ -415,16 +415,26 @@ fn moves(runs: &[std::path::PathBuf], cell: u32) -> Result<Moves> {
 /// A cell's lots at the engine's price (the raw prints'), with the stick's move of each.
 fn load(
     a: &Args,
-    cell: u32,
+    life: bool,
     steps: &lots::Steps,
     said: &mut String,
 ) -> Result<(Vec<Lot>, Vec<f64>)> {
-    let walk = a.walk.as_ref().context("--walk")?;
+    // the 1 s life may stand in its own runs and walk (`--life-runs`, `--life-walk`), else in the live ones
+    let (runs, walk, cell) = if life && !a.life_runs.is_empty() {
+        (&a.life_runs, &a.life_walk, a.life_cell)
+    } else {
+        (
+            &a.runs,
+            &a.walk,
+            if life { a.life_cell } else { a.base_cell },
+        )
+    };
+    let walk = walk.as_ref().context("the walk of the runs")?;
     let days = a.days.as_ref().context("--days")?;
     let (first, last) = (money::day_of(a.from), money::day_of(a.to));
-    let all = load_charged(&a.runs, walk, days, None)?;
-    let stops = lots::stops(&a.runs, cell)?;
-    let moves = moves(&a.runs, cell)?;
+    let all = load_charged(runs, walk, days, None)?;
+    let stops = lots::stops(runs, cell)?;
+    let moves = moves(runs, cell)?;
     let dropped = row::drops(&a.drop)?;
     let (mut out, mut sticks, mut left_out) = (Vec::new(), Vec::new(), 0usize);
     for r in all.iter().filter(|r| r.cell == cell) {
@@ -697,8 +707,8 @@ pub fn run(a: &Args) -> Result<String> {
     let plans = plans();
     let mut said = format!("days\t{} .. {}\tplans {}\n", a.from, a.to, plans.len());
     let mut out = String::from(HEAD);
-    for (book, cell, ruled) in [("LS", a.life_cell, true), ("live", a.base_cell, false)] {
-        let (lots, sticks) = load(a, cell, &steps, &mut said)?;
+    for (book, life, ruled) in [("LS", true, true), ("live", false, false)] {
+        let (lots, sticks) = load(a, life, &steps, &mut said)?;
         let b = play_all(a, lots, &sticks, ruled, &plans)?;
         let none = plans
             .iter()
