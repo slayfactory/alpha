@@ -1,0 +1,87 @@
+== touch: lots whose price never went X beyond our price while held are dropped (X=0 is the reader's own rule, one step beyond)
+new 0 bps kept 1119.75 $ 2141 dropped R 0 months [127, 38, 653, 461, 520, 328, 15]
+new 2 bps kept 1104.5 $ 2002 dropped R 1.82 months [127, 4, 602, 451, 474, 328, 15]
+new 5 bps kept 1087.75 $ 1889 dropped R 1.57 months [102, -9, 578, 450, 449, 304, 15]
+new 10 bps kept 1064.25 $ 1692 dropped R 1.62 months [73, -27, 534, 401, 425, 271, 15]
+new 20 bps kept 1009.0 $ 1211 dropped R 1.68 months [54, -44, 399, 331, 314, 142, 15]
+new 30 bps kept 958.0 $ 765 dropped R 1.7 months [11, -94, 273, 280, 223, 57, 15]
+new 50 bps kept 873.0 $ 47 dropped R 1.7 months [-37, -171, 84, 122, 58, -24, 15]
+new 100 bps kept 696.75 $ -1345 dropped R 1.65 months [-135, -267, -452, -57, -244, -206, 15]
+seen 0 bps kept 406.25 $ 954 dropped R 0 months [569, 271, 114]
+seen 2 bps kept 400.25 $ 886 dropped R 2.27 months [516, 271, 99]
+seen 5 bps kept 392.25 $ 804 dropped R 2.15 months [495, 224, 85]
+seen 10 bps kept 380.25 $ 662 dropped R 2.25 months [392, 197, 73]
+seen 20 bps kept 366.0 $ 528 dropped R 2.12 months [314, 148, 66]
+seen 30 bps kept 349.5 $ 383 dropped R 2.01 months [207, 136, 39]
+seen 50 bps kept 304.25 $ 1 dropped R 1.87 months [31, -1, -29]
+seen 100 bps kept 238.5 $ -630 dropped R 1.89 months [-350, -109, -171]
+
+== late order: lots filled less than k ms after the order stood are lost; the rest unchanged
+new +0 ms 1119.75 2141 100% of 4 ms fall 68
+new +1 ms 1119.75 2141 100% of 4 ms fall 68
+new +2 ms 952.0 1818 85% of 4 ms fall 76
+new +4 ms 781.25 1253 59% of 4 ms fall 117
+new +8 ms 577.5 551 26% of 4 ms fall 145
+new +16 ms 509.5 259 12% of 4 ms fall 161
+  fill 0 - 1 ms after the order stood: 0.0 lots 0 $ R 0
+  fill 1 - 2 ms after the order stood: 169.5 lots 342 $ R 0.4
+  fill 2 - 3 ms after the order stood: 83.0 lots 217 $ R 0.52
+  fill 3 - 5 ms after the order stood: 165.75 lots 647 $ R 0.78
+  fill 5 - 10 ms after the order stood: 156.75 lots 556 $ R 0.71
+  fill 10 - 100 ms after the order stood: 124.0 lots 116 $ R 0.19
+  fill 100 - 1000 ms after the order stood: 195.5 lots 186 $ R 0.19
+  fill 1000 - 1000000000 ms after the order stood: 225.25 lots 78 $ R 0.07
+seen +0 ms 406.25 954 100% of 4 ms fall 52
+seen +1 ms 406.25 954 100% of 4 ms fall 52
+seen +2 ms 283.25 470 49% of 4 ms fall 48
+seen +4 ms 232.25 308 32% of 4 ms fall 53
+seen +8 ms 209.25 184 19% of 4 ms fall 59
+seen +16 ms 201.25 200 21% of 4 ms fall 55
+  fill 0 - 1 ms after the order stood: 0.0 lots 0 $ R 0
+  fill 1 - 2 ms after the order stood: 123.0 lots 484 $ R 0.79
+  fill 2 - 3 ms after the order stood: 36.0 lots 106 $ R 0.59
+  fill 3 - 5 ms after the order stood: 24.0 lots 116 $ R 0.97
+  fill 5 - 10 ms after the order stood: 19.0 lots 77 $ R 0.81
+  fill 10 - 100 ms after the order stood: 25.0 lots -39 $ R -0.31
+  fill 100 - 1000 ms after the order stood: 81.5 lots 109 $ R 0.27
+  fill 1000 - 1000000000 ms after the order stood: 97.75 lots 101 $ R 0.21
+
+== open mark: closed sum before each fill, less the worst open mark of every lot open then (each at its own worst: a bound)
+new fine fall by marks / worst open mark / most lots open (n, long, short) / most $ standing [(74.3, -23.7, (2, 1, 1), 491), (73.1, -23.7, (2, 1, 1), 491), (74.9, -23.7, (2, 1, 1), 491), (74.2, -23.7, (2, 1, 1), 491)]
+new every fall by marks / worst open mark / most lots open (n, long, short) / most $ standing [(9374.5, -9372.8, (3, 3, 0), 491), (9377.5, -9372.8, (3, 3, 0), 491), (9374.4, -9372.8, (3, 3, 0), 491), (9374.4, -9372.8, (3, 3, 0), 491)]
+seen fine fall by marks / worst open mark / most lots open (n, long, short) / most $ standing [(52.9, -19.7, (2, 1, 1), 437), (52.9, -19.7, (2, 1, 1), 437), (52.9, -19.7, (2, 1, 1), 437), (52.9, -19.7, (2, 1, 1), 437)]
+seen every fall by marks / worst open mark / most lots open (n, long, short) / most $ standing [(144.5, -32.9, (6, 2, 4), 499), (145.2, -32.9, (6, 2, 4), 499), (139.3, -32.9, (6, 2, 4), 499), (145.5, -32.9, (6, 2, 4), 499)]
+
+== worst lots, R of 5 $, and price past the stop
+new fine 1128.0 lots; worse than -1.5/-2/-3/-5/-10 R, episodes: [61, 22, 8, 0, 0]
+    [-4.7, 'KOMAUSDT', '2026-04-05 13:58', 1, 317, -7.4, 6.1, False, 0.0091, 2.1]
+    [-4.2, 'SIRENUSDT', '2026-03-22 10:52', 1, 267, -7.7, 7.3, False, 0.0006, 13.0]
+    [-4.0, 'POWERUSDT', '2026-02-26 12:22', -1, 342, -5.8, 5.7, False, 0.0005, -20.0]
+    [-3.7, 'POWERUSDT', '2026-03-03 00:04', 1, 379, -4.8, 5.1, False, 0.0005, -18.4]
+    [-3.6, 'SIRENUSDT', '2026-02-08 01:54', -1, 371, -4.4, 5.2, False, 0.0039, -16.6]
+    [-3.5, 'SKYAIUSDT', '2026-05-04 08:00', -1, 377, -4.6, 5.1, False, 0.0015, -0.9]
+    MAE worst % [-7.7, -7.7, -7.7, -7.7, -7.4, -7.4, -7.4, -7.4] largest blow % [19.2, 19.2, 19.2, 19.2, 18.6, 18.6, 18.6, 17.7]
+new off the fine step 1983.25 lots; worse than -1.5/-2/-3/-5/-10 R, episodes: [146, 63, 23, 7, 1]
+    [-1874.6, 'BABYUSDT', '2026-06-05 13:30', -1, 140, -2237.5, 14.1, False, 0.073, -2.4]
+    [-6.7, 'DAMUSDT', '2026-04-29 12:37', 1, 375, -8.6, 5.1, True, 0.0356, -30.4]
+    [-6.2, 'AZTECUSDT', '2026-02-11 08:30', 1, 344, -8.5, 5.6, True, 0.0397, -29.4]
+    [-6.2, '1000WHYUSDT', '2026-03-17 12:35', -1, 310, -2.9, 6.2, True, 2.9412, -27.5]
+    [-5.5, 'MBOXUSDT', '2026-06-04 06:05', 1, 361, -3.7, 5.3, False, 0.0956, 1.2]
+    [-5.4, 'TRADOORUSDT', '2026-04-24 22:34', -1, 257, -10.1, 7.6, False, 0.0211, -26.2]
+    MAE worst % [-2237.5, -2237.5, -2237.5, -2237.5, -29.8, -29.8, -29.8, -29.8] largest blow % [49.3, 49.3, 49.3, 49.3, 26.0, 26.0, 26.0, 26.0]
+seen fine 413.0 lots; worse than -1.5/-2/-3/-5/-10 R, episodes: [35, 21, 2, 0, 0]
+    [-3.5, 'IRYSUSDT', '2026-10-23 23:37', -1, 354, -4.7, 5.5, False, 0.0041, -4.5]
+    [-3.4, 'KOMAUSDT', '2026-10-13 19:20', -1, 261, -7.0, 7.5, False, 0.0047, -4.7]
+    [-3.0, 'FIGHTUSDT', '2026-12-11 10:36', -1, 283, -4.7, 6.9, False, 0.0027, -13.6]
+    [-2.6, 'QUSDT', '2026-10-28 10:18', 1, 315, -3.6, 6.2, False, 0.0015, -6.5]
+    [-2.6, 'IRYSUSDT', '2026-10-23 23:55', -1, 363, -3.4, 5.3, False, 0.0064, 2.6]
+    [-2.5, 'IDOLUSDT', '2026-10-29 05:46', 1, 367, -3.3, 5.3, False, 0.0069, 1.9]
+    MAE worst % [-7.0, -7.0, -7.0, -7.0, -6.1, -6.1, -6.1, -6.1] largest blow % [21.0, 21.0, 21.0, 21.0, 20.7, 20.7, 20.7, 20.7]
+seen off the fine step 907.75 lots; worse than -1.5/-2/-3/-5/-10 R, episodes: [75, 40, 10, 3, 0]
+    [-7.2, 'SIRENUSDT', '2026-10-13 19:20', -1, 293, -12.5, 6.6, False, 0.0417, -36.2]
+    [-5.2, 'GUAUSDT', '2026-12-16 18:47', -1, 279, -3.9, 7.0, False, 0.4348, -13.5]
+    [-5.1, 'STARUSDT', '2026-12-05 03:10', 1, 341, -7.4, 5.7, False, 0.0613, -19.8]
+    [-4.0, 'LIGHTUSDT', '2026-10-13 19:20', -1, 141, -14.0, 14.0, False, 0.0447, -6.0]
+    [-3.7, 'AIOTUSDT', '2026-10-13 19:20', -1, 360, -9.1, 5.4, False, 0.0181, -16.6]
+    [-3.7, 'BULLAUSDT', '2026-11-15 05:22', 1, 363, -7.7, 5.3, False, 0.0392, -15.3]
+    MAE worst % [-14.0, -14.0, -14.0, -14.0, -12.5, -12.5, -12.5, -12.5] largest blow % [38.9, 38.9, 38.9, 38.9, 33.4, 33.4, 33.4, 33.4]

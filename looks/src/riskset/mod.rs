@@ -108,6 +108,9 @@ pub struct Args {
     /// `site`: life and size alone (LS)
     #[arg(long)]
     pub no_take: bool,
+    /// `site`: the fixed 500 $ deposit at leverage 1 alone - a stretch with no run at `rd=1000` and no `fills-cap.tsv` (no `--life2`)
+    #[arg(long)]
+    pub only_f1: bool,
     #[arg(long)]
     pub out: PathBuf,
     #[arg(long, default_value_t = 4)]

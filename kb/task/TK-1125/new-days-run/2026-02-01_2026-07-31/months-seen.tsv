@@ -1,0 +1,52 @@
+blows	2026-10	1321
+blows	2026-11	981
+blows	2026-12	1337
+blows	total	3639
+trades	usual	1504	fine	all	2026-10	220.25
+trades	usual	1504	fine	all	2026-11	84.0
+trades	usual	1504	fine	all	2026-12	102.0
+trades	usual	1504	fine	all	total	406.25
+trades	usual	1504	fine	long	2026-10	96.75
+trades	usual	1504	fine	long	2026-11	27.0
+trades	usual	1504	fine	long	2026-12	30.5
+trades	usual	1504	fine	long	total	154.25
+trades	usual	1504	fine	short	2026-10	123.5
+trades	usual	1504	fine	short	2026-11	57.0
+trades	usual	1504	fine	short	2026-12	71.5
+trades	usual	1504	fine	short	total	252.0
+trades	usual	1504	every	all	2026-10	458.5
+trades	usual	1504	every	all	2026-11	302.5
+trades	usual	1504	every	all	2026-12	381.0
+trades	usual	1504	every	all	total	1142.0
+trades	usual	1504	every	long	2026-10	240.25
+trades	usual	1504	every	long	2026-11	150.0
+trades	usual	1504	every	long	2026-12	174.5
+trades	usual	1504	every	long	total	564.75
+trades	usual	1504	every	short	2026-10	218.25
+trades	usual	1504	every	short	2026-11	152.5
+trades	usual	1504	every	short	2026-12	206.5
+trades	usual	1504	every	short	total	577.25
+trades	one	3404	fine	all	2026-10	220.25
+trades	one	3404	fine	all	2026-11	84.0
+trades	one	3404	fine	all	2026-12	102.0
+trades	one	3404	fine	all	total	406.25
+trades	one	3404	fine	long	2026-10	96.75
+trades	one	3404	fine	long	2026-11	27.0
+trades	one	3404	fine	long	2026-12	30.5
+trades	one	3404	fine	long	total	154.25
+trades	one	3404	fine	short	2026-10	123.5
+trades	one	3404	fine	short	2026-11	57.0
+trades	one	3404	fine	short	2026-12	71.5
+trades	one	3404	fine	short	total	252.0
+trades	one	3404	every	all	2026-10	458.5
+trades	one	3404	every	all	2026-11	302.5
+trades	one	3404	every	all	2026-12	381.0
+trades	one	3404	every	all	total	1142.0
+trades	one	3404	every	long	2026-10	240.25
+trades	one	3404	every	long	2026-11	150.0
+trades	one	3404	every	long	2026-12	174.5
+trades	one	3404	every	long	total	564.75
+trades	one	3404	every	short	2026-10	218.25
+trades	one	3404	every	short	2026-11	152.5
+trades	one	3404	every	short	2026-12	206.5
+trades	one	3404	every	short	total	577.25

@@ -1,0 +1,36 @@
+== fills by month: share of lots / $ whose fill print stands w ms after the order's own ms (w=1: the first ms that can fill)
+2026-02 95.75 share w=1/2/3-4/5-9/10-99/100+: 0.09 0.08 0.07 0.15 0.13 0.48 | $ 38 0 10 28 16 36 | bounce-blow ms median 3
+2026-03 103.5 share w=1/2/3-4/5-9/10-99/100+: 0.2 0.07 0.14 0.06 0.12 0.42 | $ 86 21 48 -3 -34 -80 | bounce-blow ms median 5.0
+2026-04 355.5 share w=1/2/3-4/5-9/10-99/100+: 0.23 0.1 0.14 0.1 0.06 0.38 | $ 124 84 157 169 4 115 | bounce-blow ms median 3.0
+2026-05 118.75 share w=1/2/3-4/5-9/10-99/100+: 0.08 0.08 0.18 0.19 0.12 0.34 | $ 16 67 109 163 61 44 | bounce-blow ms median 2
+2026-06 267.5 share w=1/2/3-4/5-9/10-99/100+: 0.11 0.06 0.17 0.18 0.15 0.33 | $ 58 29 154 115 52 112 | bounce-blow ms median 3.0
+2026-07 177.75 share w=1/2/3-4/5-9/10-99/100+: 0.11 0.05 0.16 0.17 0.12 0.38 | $ 20 15 169 84 17 23 | bounce-blow ms median 3
+2026-08 1.0 share w=1/2/3-4/5-9/10-99/100+: 0.0 0.0 0.0 0.0 0.0 1.0 | $ 0 0 0 0 0 15 | bounce-blow ms median 1464.0
+2026-10 220.25 share w=1/2/3-4/5-9/10-99/100+: 0.27 0.1 0.05 0.04 0.07 0.46 | $ 266 51 53 46 -39 192 | bounce-blow ms median 7
+2026-11 84.0 share w=1/2/3-4/5-9/10-99/100+: 0.39 0.07 0.05 0.06 0.04 0.39 | $ 159 55 30 14 20 -7 | bounce-blow ms median 4.0
+2026-12 102.0 share w=1/2/3-4/5-9/10-99/100+: 0.29 0.07 0.08 0.05 0.07 0.44 | $ 58 0 34 17 -20 25 | bounce-blow ms median 2.5
+== an order d ms later (5/6/8/12 ms = the first 1/2/4/8 ms of fills gone, nothing refilled): floor
+new 4 ms 1119.75 2141 100% [1483, 2840] fall 68 months [127, 38, 653, 461, 520, 328, 15]
+new 5 ms 952.0 1818 85% [1222, 2453] fall 76 months [89, -26, 526, 444, 462, 308, 15]
+new 6 ms 868.0 1579 74% [997, 2197] fall 98 months [89, -70, 442, 378, 433, 293, 15]
+new 8 ms 703.25 927 43% [460, 1414] fall 137 months [79, -118, 284, 263, 279, 124, 15]
+new 12 ms 565.5 487 23% [106, 884] fall 145 months [69, -108, 164, 114, 203, 29, 15]
+new 20 ms 507.5 236 11% [-91, 570] fall 164 months [32, -113, 95, 83, 103, 21, 15]
+seen 4 ms 406.25 954 100% [577, 1338] fall 52 months [569, 271, 114]
+seen 5 ms 283.25 470 49% [202, 758] fall 48 months [303, 112, 55]
+seen 6 ms 247.25 377 40% [173, 587] fall 53 months [265, 57, 55]
+seen 8 ms 223.25 248 26% [43, 458] fall 59 months [199, 27, 21]
+seen 12 ms 206.25 182 19% [-8, 378] fall 55 months [164, 13, 5]
+seen 20 ms 201.25 200 21% [3, 401] fall 55 months [156, 5, 38]
+== model price less walked price, fine step, $ a lot (plus = the book is worse)
+new fine book better on 172.75 lots -101 $; worse on 910.5 843 $; book better by over 50 bps: 15.0 lots -80 $; worse by over 100 bps: 64.25 lots 477 $
+   best for us [('AGTUSDT', '2026-05-24 11:12', -1, -729, -10.7, 6.2), ('SIRENUSDT', '2026-04-02 12:40', 1, -359, -8.3, 5.3), ('AGTUSDT', '2026-04-27 05:30', 1, -353, -5.6, 2.6)] worst [('SIRENUSDT', '2026-03-25 11:59', 1, 619, 6.7, -10.1), ('KOMAUSDT', '2026-04-05 13:58', 1, 815, 2.1, -23.7), ('SIRENUSDT', '2026-03-22 10:52', 1, 1265, 13.0, -20.8)]
+new off book better on 835.25 lots -326 $; worse on 1007.25 10543 $; book better by over 50 bps: 38.25 lots -162 $; worse by over 100 bps: 88.75 lots 10024 $
+   best for us [('1000WHYUSDT', '2026-03-17 11:08', -1, -540, -27.6, -9.3), ('1000WHYUSDT', '2026-03-17 12:21', 1, -524, -14.1, -0.2), ('1000WHYUSDT', '2026-03-17 12:00', -1, -484, -18.2, -6.2)] worst [('MBOXUSDT', '2026-06-04 06:05', 1, 793, 1.2, -27.5), ('SOONUSDT', '2026-04-17 09:00', -1, 3816, 13.5, -24.2), ('BABYUSDT', '2026-06-05 13:30', -1, 669014, -2.4, -9372.8)]
+seen fine book better on 72.25 lots -18 $; worse on 329.5 364 $; book better by over 50 bps: 3.0 lots -11 $; worse by over 100 bps: 28.75 lots 255 $
+   best for us [('ATUSDT', '2026-12-11 17:23', -1, -172, -10.8, -4.6), ('AGTUSDT', '2026-10-01 05:49', 1, -116, -0.8, 2.3), ('POWERUSDT', '2026-12-08 07:44', -1, -61, -9.6, -7.5)] worst [('BTWUSDT', '2026-10-14 08:40', 1, 445, 10.2, -6.0), ('POWERUSDT', '2026-12-16 16:19', -1, 490, 10.0, -7.3), ('BTWUSDT', '2026-10-13 19:20', -1, 533, 8.9, -9.4)]
+seen off book better on 342.25 lots -90 $; worse on 393.5 435 $; book better by over 50 bps: 15.0 lots -26 $; worse by over 100 bps: 39.0 lots 255 $
+   best for us [('EVAAUSDT', '2026-12-05 06:36', -1, -296, -8.2, 0.0), ('AGTUSDT', '2026-12-03 06:09', 1, -128, -6.3, -2.9), ('GUAUSDT', '2026-12-16 13:21', -1, -83, -7.9, -5.9)] worst [('BROCCOLIF3BUSDT', '2026-12-05 02:51', -1, 397, -2.2, -17.0), ('2ZUSDT', '2026-10-05 18:33', 1, 456, 7.2, -9.9), ('GTCUSDT', '2026-12-05 03:09', 1, 659, 25.3, 3.8)]
+== no change of clock: lots whose stop waited for the news (3404 differs from 1504)
+new moved lots 88.0 $ -90 worse -190 better 100
+seen moved lots 37.0 $ -55 worse -81 better 26
