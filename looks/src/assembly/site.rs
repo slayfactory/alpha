@@ -307,6 +307,8 @@ struct Item<'a> {
     rejected: String,
     /// `Some(the risk set's levers hold)` when the row takes it
     member: Option<bool>,
+    /// the list's own lot; else the still line's
+    listed: bool,
     usd: f64,
     exit: Option<Quote>,
     early: Option<Quote>,
@@ -327,14 +329,16 @@ fn items<'a>(
     let (ids, refused) = idents(&span.work, id)?;
     let q = quotes(path, id, cell.flight)?;
     let member = rows::members(cell, row);
+    let listed = rows::listed(cell, row);
     let mut out = Vec::with_capacity(c.lots.len());
-    for ((((l, m), r), usd), member) in c
+    for (((((l, m), r), usd), member), listed) in c
         .lots
         .iter()
         .zip(&c.meta)
         .zip(&cell.reads)
         .zip(usd.iter().copied())
         .zip(member)
+        .zip(listed)
     {
         let key = (l.grid, l.coin.clone(), l.sd, l.t_in);
         let ident = ids
@@ -351,6 +355,7 @@ fn items<'a>(
             ident,
             rejected,
             member,
+            listed,
             usd,
             exit: q.exit.get(&key).copied(),
             early: q.early.get(&key).copied(),
@@ -391,6 +396,9 @@ struct Taken {
     /// the $ the take sold, its time, price and the rest's price
     take: Option<(f64, i64, f64, f64)>,
     beyond: bool,
+    /// why the rest left: 0 the engine's exit, 1 the limit at the stop, 2 the limit in part and the market, 3 the market after the
+    /// limit's wait, 4 a stop with no limit of ours resting
+    why: u8,
 }
 
 /// (when, $ freed, $ result)
@@ -413,6 +421,7 @@ fn leave(x: &Item, row: &Row, ruled: bool, size: f64, half: f64, pieces: &mut Ve
         ),
     };
     let mut t_out = l.t_out;
+    let mut why = if x.m.how == 4 { 4 } else { 0 };
     if let (true, Some(may), Some((t, stored))) = (row.stop, &x.r.limit, x.r.stop) {
         let need = size / l.p_in;
         let (mut got, mut last) = (0.0, t);
@@ -424,6 +433,13 @@ fn leave(x: &Item, row: &Row, ruled: bool, size: f64, half: f64, pieces: &mut Ve
             }
         }
         let filled = (got / need).min(1.0);
+        why = if filled >= 1.0 {
+            1
+        } else if filled > 0.0 {
+            2
+        } else {
+            3
+        };
         let at_limit = sd * (l.stop_px / l.p_in - 1.0) - MAKER - MAKER * l.stop_px / l.p_in;
         let (mut all, mut when, mut shown) = (at_limit, last, l.stop_px);
         if filled < 1.0 {
@@ -490,6 +506,7 @@ fn leave(x: &Item, row: &Row, ruled: bool, size: f64, half: f64, pieces: &mut Ve
         dep: 0.0,
         take,
         beyond,
+        why,
     }
 }
 
@@ -511,7 +528,9 @@ struct How {
 /// The two ranges as periods of their own, for the check against the rows' table.
 const RANGES: [(u32, &str); 2] = [(100, "Feb-Jul"), (101, "Oct-18 Dec")];
 
+/// `m` = the month by the page's clock (GMT+4): the last hours of 31 July UTC are its 1 August, a month the study has not - July's.
 fn holds(period: u32, m: u32) -> bool {
+    let m = if m == 8 { 7 } else { m };
     match period {
         0 => true,
         100 => m <= 7,
@@ -648,7 +667,8 @@ fn lot_line(out: &mut String, x: &Item, t: &Taken) -> Result<()> {
 }
 
 /// A row of a set's file: coin, entry ms, long, $ of the order, $ result, exit price, best and worst $, the deposit at the entry,
-/// the $ at the tape's price, the exit ms, and the take `[ms, price, $, the rest's price]` or null.
+/// the $ at the tape's price, the exit ms, the take `[ms, price, $, the rest's price]` or null, the list's own (1) or the still
+/// line's (0), and why the rest left (`Taken::why`).
 fn set_row(out: &mut String, x: &Item, t: &Taken) -> Result<()> {
     let l = x.l;
     let fees = l.sign() * (t.px - l.p_in) / l.p_in * t.size - t.pnl;
@@ -668,9 +688,10 @@ fn set_row(out: &mut String, x: &Item, t: &Taken) -> Result<()> {
         t.t_out,
     )?;
     match t.take {
-        Some((usd, at, px, rest)) => write!(out, "[{at},{px},{usd:.4},{rest}]]")?,
-        None => out.push_str("null]"),
+        Some((usd, at, px, rest)) => write!(out, "[{at},{px},{usd:.4},{rest}]")?,
+        None => out.push_str("null"),
     }
+    write!(out, ",{},{}]", u8::from(x.listed), t.why)?;
     Ok(())
 }
 
@@ -728,6 +749,7 @@ pub fn write(a: &Args, spans: &[Span], ranges: &[Range]) -> Result<()> {
         all.sort_by(|a, b| (a.l.grid, a.l.t_in, &a.l.coin).cmp(&(b.l.grid, b.l.t_in, &b.l.coin)));
         gates(&all, &row);
         check(name, &all, &row, shares);
+        hand(&a.out.join(name), a, &all, &row, shares)?;
         book_of(&a.out.join(name), name, &all, &row, shares)?;
     }
     Ok(())
@@ -770,6 +792,82 @@ fn check(name: &str, all: &[Item], row: &Row, shares: &[Share]) {
             );
         }
     }
+}
+
+/// Ten trades to be checked by eye against the tape (`hand.tsv`): at 1x, all months, fixed, the first take setting - the four
+/// largest wins, the four largest losses and the first two of March not among them. For each: the limit, the arrival, the fill, the
+/// first print strictly beyond the limit since the arrival, the prints of the fill's millisecond, the exit.
+fn hand(out: &Path, a: &Args, all: &[Item], row: &Row, shares: &[Share]) -> Result<()> {
+    let how = How {
+        period: 0,
+        lev: 1.0,
+        follows: false,
+        half: shares.first().map_or(0.5, |s| s.1),
+    };
+    let mut v = deal(all, row, &how, 0).taken;
+    v.sort_by(|a, b| b.pnl.total_cmp(&a.pnl));
+    let mut ten: Vec<Taken> = v.iter().take(4).copied().collect();
+    ten.extend(v.iter().rev().take(4).copied());
+    let mut march: Vec<Taken> = v
+        .iter()
+        .filter(|t| all.get(t.at).is_some_and(|x| month(x.l.t_in) % 100 == 3))
+        .filter(|t| !ten.iter().any(|y| y.at == t.at))
+        .copied()
+        .collect();
+    march.sort_by_key(|t| all.get(t.at).map_or(0, |x| x.l.t_in));
+    ten.extend(march.into_iter().take(2));
+    let mut text = String::from(
+        "coin\tsd\tlimit\tt_arrive_ms\tt_fill_ms\tbeyond_ms\tbeyond_px\tprints_at_fill\tt_out_ms\tafter_fill_ms\texit_px\ttake_ms\ttake_px\tpnl\tsize\tlisted\twhy\n",
+    );
+    for t in &ten {
+        let x = all.get(t.at).context("no lot")?;
+        let l = x.l;
+        let mut tape = CoinTape::with_last_day(&a.tape, &l.coin, day_of_ms(l.t_in) + 1);
+        let (s, _, _) = tape.slice_usd_bm(l.t_arrive, l.t_in + 1, l.t_arrive);
+        let prints: Vec<(i64, f64)> =
+            s.t.iter()
+                .zip(&s.pe8)
+                .map(|(&t, &p)| (t, f64_from_i64(p) / 1e8))
+                .collect();
+        let past = prints
+            .iter()
+            .find(|p| l.sign() * (l.p_in - p.1) > l.p_in * 1e-9);
+        let at_fill: Vec<String> = prints
+            .iter()
+            .filter(|p| p.0 == l.t_in)
+            .take(6)
+            .map(|p| p.1.to_string())
+            .collect();
+        let _ = writeln!(
+            text,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.4}\t{:.2}\t{}\t{}",
+            l.coin,
+            l.sd,
+            l.p_in,
+            l.t_arrive,
+            l.t_in,
+            past.map_or(-1, |p| p.0),
+            past.map_or(f64::NAN, |p| p.1),
+            at_fill.join(","),
+            t.t_out,
+            t.t_out - l.t_in,
+            t.px,
+            t.take.map_or(-1, |k| k.1),
+            t.take.map_or(f64::NAN, |k| k.2),
+            t.pnl,
+            t.size,
+            u8::from(x.listed),
+            t.why,
+        );
+    }
+    std::fs::create_dir_all(out).with_context(|| out.display().to_string())?;
+    std::fs::write(out.join("hand.tsv"), text)?;
+    Ok(())
+}
+
+/// The day of a ms since 1970.
+fn day_of_ms(t: i64) -> i64 {
+    t.div_euclid(86_400_000)
 }
 
 /// Every counting of one book, its summary and the union of its lots.

@@ -78,7 +78,7 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
 <header>
   <nav><a id="n-deals" href="#deals">Сделки</a><a id="n-equity" href="#equity">Эквити</a></nav>
   <select id="book" aria-label="Какая книга сделок">
-    <optgroup label="По шагам"><option value="wk-step">1 · база</option><option value="wk-v3">3 · + лонг на стоячей</option></optgroup><optgroup label="Прежние"><option value="wk-risk">Меньше риска</option><option value="wk-line4">4 мс</option><option value="wk-macd-p">Текущая</option><option value="wk-macd-n">Новый импульс</option><option value="wk-macd-s">Плюс ведём</option></optgroup>
+    <optgroup label="По шагам"><option value="wk-step">1 · база</option><option value="wk-v4">4 · + меньше риска и лимитка на стопе</option></optgroup><optgroup label="Прежние"><option value="wk-risk">Меньше риска</option><option value="wk-line4">4 мс</option><option value="wk-macd-p">Текущая</option><option value="wk-macd-n">Новый импульс</option><option value="wk-macd-s">Плюс ведём</option></optgroup>
   </select>
   <div id="opt" hidden>
     <select id="month" aria-label="Месяц" hidden></select>
@@ -173,7 +173,7 @@ function niceStep(raw){const p=10**Math.floor(Math.log10(raw));return[1,2,5,10].
 <script>
 const OLD=/^#(trades|bot|funnel|features|config|ctor)|^#equity[^~]/;if(OLD.test(location.hash))location.replace('old.html'+location.hash);
 {
-const $=s=>document.querySelector(s), BOOKS=[['wk-step','1 · база','«1 · база»: вход лимиткой на краю выноса на всех монетах с мелким шагом цены, выход по слому цвета (MACD)'],['wk-v3','3 · + лонг на стоячей','Прибавлено к 2: лонг ещё и на монетах, которые 4 часа стояли на месте'],['wk-risk','Меньше риска','«Мелкий шаг» + заявка живёт 1 с и меньший размер при тонком стакане за экстремумом; тейк на половину по +2,5 % — настройка справа, с ним цена выхода в строке — средняя двух частей'],['wk-line4','4 мс','Лимитка на краю выноса после отскока, в конце той же миллисекунды; выход по слому MACD 12 / 104 / 42'],['wk-macd-p','Текущая','Выход по слому тренда 6 / 52 / 21'],['wk-macd-n','Новый импульс','Тот же выход, повторный вход только на новом импульсе'],['wk-macd-s','Плюс ведём','Новый импульс; на сломе минус закрываем, плюс ведём до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль']];
+const $=s=>document.querySelector(s), BOOKS=[['wk-step','1 · база','«1 · база»: вход лимиткой на краю выноса на всех монетах с мелким шагом цены, выход по слому цвета (MACD)'],['wk-v4','4 · + меньше риска и лимитка на стопе','4 · лонг и шорт на краю выноса (заявка на 0,05 % не доходя), все монеты с мелким шагом цены, лонг ещё и на стоявших 4 часа; заявка живёт 1 с, при тонком стакане размер меньше; на стопе сначала лимитка 100 мс; часть можно снимать по +2,5 %, остальное выходит по цвету'],['wk-risk','Меньше риска','«Мелкий шаг» + заявка живёт 1 с и меньший размер при тонком стакане за экстремумом; тейк на половину по +2,5 % — настройка справа, с ним цена выхода в строке — средняя двух частей'],['wk-line4','4 мс','Лимитка на краю выноса после отскока, в конце той же миллисекунды; выход по слому MACD 12 / 104 / 42'],['wk-macd-p','Текущая','Выход по слому тренда 6 / 52 / 21'],['wk-macd-n','Новый импульс','Тот же выход, повторный вход только на новом импульсе'],['wk-macd-s','Плюс ведём','Новый импульс; на сломе минус закрываем, плюс ведём до слома MACD потока заявок 16 / 64 / 21 или до возврата в ноль']];
 const GMT=4*36e5, MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'], MONG=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'], MONF=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
 const D=ms=>new Date(ms+GMT), p2=n=>String(n).padStart(2,'0'), p3=n=>String(n).padStart(3,'0');
 const day=ms=>{const d=D(ms);return d.getUTCDate()+' '+MON[d.getUTCMonth()]}, hms=ms=>{const d=D(ms);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())+':'+p2(d.getUTCSeconds())};
@@ -190,12 +190,13 @@ const RH=22;
 const hashPair=()=>location.hash.match(/~([fr][12])$/)?.[1], hashPath=()=>location.hash.slice(1).split('~')[0].split('/').map(x=>{try{return decodeURIComponent(x)}catch{return x}});
 let pair=hashPair()||store.get('macd-pair','r1');if(!/^[fr][12]$/.test(pair))pair='r1';
 /* the book on screen: changes only when its index has arrived, so a grade never lands under another book's key */
-let book=store.get('macd-book5','wk-v3'),breq=0,gearPaint=()=>{};if(!BOOKS.some(b=>b[0]===book))book=BOOKS[0][0];
+let book=store.get('macd-book5','wk-v4'),breq=0,gearPaint=()=>{};if(!BOOKS.some(b=>b[0]===book))book=BOOKS[0][0];
 /* the books of the limit at the extreme: one 500 $ deposit, their own MACD and words on top */
 const LIM=id=>id==='wk-line4'||id==='wk-step'||id==='wk-risk'||SETS(id);
 /* the books counted by setting: every month alone and all of them, the deposit fixed or following, leverage 1,0 to 2,0; each counting is a file of its own (`sets/<month>-<f|r><leverage x 10>.json`), nothing is counted here */
 const SETS=id=>/^wk-v\d$/.test(id);
 /* version 4 alone: the share of a lot a limit takes at +2,5 %, the rest leaves on the colour */
+const WHY={1:'лимиткой на стопе',2:'на стопе: лимитка частью, остаток по рынку через 100 мс',3:'по рынку через 100 мс после стопа',4:'по стопу: цена у заявки, взята сразу'};
 const PARTS=[['n','нет',''],['t','треть','треть объёма'],['h','половина','половина объёма']];
 const hashPart=()=>location.hash.match(/~s\d+-[fr]\d\d([nth])$/)?.[1];
 let part=hashPart()??store.get('macd-part','t');if(!PARTS.some(x=>x[0]===part))part='t';
@@ -246,10 +247,10 @@ function build(){
   const j=idx,c=j.cols,at=shown(),sets=SETS(book);
   let P=j.pairs&&new Map(j.pairs.rows[at].map(r=>[r[0],Object.fromEntries(j.pairs.cols.map((k,i)=>[k,r[i]]))]));
   if(sets){const S_=c.indexOf('sym'),T_=c.indexOf('entry_ms'),L_=c.indexOf('lg'),I_=c.indexOf('i'),by=new Map(j.trades.map(a=>[a[S_]+'|'+a[T_]+'|'+a[L_],a[I_]]));
-    P=new Map(SET.rows.map(r=>[by.get(r[0]+'|'+r[1]+'|'+r[2]),{size:r[3],pnl:r[4],exit_px:r[5],mfe:r[6],mae:r[7],dep:r[8],model_usd:r[9],exit_ms:r[10],tk:r[11]}]))}
+    P=new Map(SET.rows.map(r=>[by.get(r[0]+'|'+r[1]+'|'+r[2]),{size:r[3],pnl:r[4],exit_px:r[5],mfe:r[6],mae:r[7],dep:r[8],model_usd:r[9],exit_ms:r[10],tk:r[11],listed:r[12],why:r[13]}]))}
   const lots=new Map(j.trades.filter(a=>!P||P.has(a[0])).map(a=>[a[0],Object.assign(Object.fromEntries(c.map((k,i)=>[k,a[i]])),P?.get(a[0]))]));
   eps=j.episodes.rows.map(a=>Object.fromEntries(j.episodes.cols.map((k,i)=>[k,a[i]]))).filter(e=>e.fills.every(i=>lots.has(i))).map(e=>{e.lots=e.fills.map(i=>lots.get(i));
-    if(P){const l=e.lots[0];e.pnl=l.pnl;e.maxsz=l.size;e.avg_out=l.exit_px;e.dep=l.dep;e.model_usd=l.model_usd;if(sets)e.close_ms=l.exit_ms}return e}).sort((x,y)=>x.open_ms-y.open_ms);
+    if(P){const l=e.lots[0];e.pnl=l.pnl;e.maxsz=l.size;e.avg_out=l.exit_px;e.dep=l.dep;e.model_usd=l.model_usd;if(sets){e.close_ms=l.exit_ms;e.listed=l.listed;e.cause=l.why;e.tk=l.tk}}return e}).sort((x,y)=>x.open_ms-y.open_ms);
   $('#late').hidden=book!=='wk-step'||!j.cols.includes('lag_b');for(const b of $('#late').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===late);
   for(const e of eps){const l=e.lots[0];e.late=l.lag_b>10&&l.lag_f>14;if(LIM(book))e.usd=e.maxsz;[e.v24,e.v1]=vols[e.ep]||[null,null];[e.brk,e.end,e.why]=breaks[e.ep]||[]}
   $('#vol').hidden=!eps.some(e=>e.v24!=null);if($('#vol').hidden)vol=[null,null,null,null];volPaint();
@@ -259,7 +260,7 @@ function build(){
   const last=new Map();
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
   const m=sets?month:oldMonth(),moving=!!P&&(sets?kind:at[0])==='r';
-  const d0=m?monthAt(m):sets?monthAt(2):utcDay(j.lo),end=m?Math.min(monthAt(m+1),monthAt(12)+18*DAY+(sets?0:DAY)):sets?monthAt(12)+18*DAY:utcDay(j.hi)+DAY;
+  const d0=m?monthAt(m):sets?monthAt(2):utcDay(j.lo),end=m?Math.min(monthAt(m+1)+(sets&&m===7?DAY:0),monthAt(12)+18*DAY+(sets?0:DAY)):sets?monthAt(12)+18*DAY:utcDay(j.hi)+DAY;
   per={d0,n:Math.round((end-d0)/DAY),lot:j.margin||500,moving,acc:moving?eps:null,skip:sets&&!m?[monthAt(8),monthAt(10)]:null};
   const a=new Date(d0),b=new Date(utcDay(j.hi)),y=a.getUTCFullYear()===b.getUTCFullYear();
   $('#period').textContent=`${a.getUTCDate()} ${MON[a.getUTCMonth()]}${y?'':' '+a.getUTCFullYear()} – ${b.getUTCDate()} ${MON[b.getUTCMonth()]}${y?'':' '+b.getUTCFullYear()}`;
@@ -369,7 +370,11 @@ function facts(){
   if(L?.tk)F.push(chip('часть по +2,5 %',price_(L.tk[1]),'','Лимитка на '+(partOf()?PARTS.find(x=>x[0]===part)[2]:'половину объёма')+', изредка исполняется не вся; остаток вышел по '+price_(L.tk[3])+'; «выход» — средняя двух частей'));
   if(x){const c=el('span','');c.title=DEF.mfe+' '+DEF.mae;c.append('МПП ',el('b','',sgn(x.mfeP)+' %'),' МПУ ',el('b','',sgn(x.maeP)+' %'));F.push(c)}
   if(e.lots[0].lag_b!=null)F.push(chip('',`отскок через ${num(e.lots[0].lag_b,0)} мс, налив через ${num(e.lots[0].lag_f,0)} мс после заявки`));
-  F.push(chip('',how[0]));
+  if(SETS(book)){
+    F.push(chip('монета',e.listed?'твой список':'стоячая монета','',e.listed?'Монета из обычного списка: мелкий шаг цены':'Монета вне списка: 4 часа стояла на месте, берётся только лонг'));
+    if(L)F.push(chip('край выноса',price_(L.ext)),chip('заявка',price_(L.px)+', '+num(Math.abs(L.px/L.ext-1)*100,2)+' % не доходя','','Лимитка отправлена после отскока; налив только когда лента прошла дальше её цены'));
+    const rest=WHY[e.cause]||how[0];F.push(chip('вышли',e.tk?(part==='h'&&book==='wk-v4'?'половина':'треть')+' по +2,5 %, остальное '+rest:rest))}
+  else F.push(chip('',how[0]));
   const b=el('button','',more?'скрыть':'ещё');b.id='t-more';b.setAttribute('aria-expanded',more);b.onclick=()=>{more=!more;facts()};F.push(b);
   if(more){const M=[chip('ход',sgn(mv)+' %'),chip('держали',dur(e.close_ms-e.open_ms))];
     if(L)M.push(chip('вынос',num(L.blow)+' %'));
@@ -542,7 +547,7 @@ const HEAD=()=>[...(dep()?[['Просадка',DEF.dd]]:[]),['Просадка, 
 function equity(){
   if(!per)return;
   const end=per.d0+per.n*DAY,P=[['Весь период',per.d0,end]],z_=SETS(book)?GMT:0;
-  for(let a=per.d0;a<end;){const q=new Date(a+z_),nx=Math.min(end,Date.UTC(q.getUTCFullYear(),q.getUTCMonth()+1,1)-z_);if(!per.skip||a<per.skip[0]||a>=per.skip[1])P.push([MONF[q.getUTCMonth()],a,nx]);a=nx}
+  for(let a=per.d0;a<end;){const q=new Date(a+z_),nx=Math.min(end,Date.UTC(q.getUTCFullYear(),q.getUTCMonth()+1,1)-z_+(per.skip&&q.getUTCMonth()===6?DAY:0));if(!per.skip||a<per.skip[0]||a>=per.skip[1])P.push([MONF[q.getUTCMonth()],a,nx]);a=nx}
   const head=[[''],[''],...HEAD(),['Ср. прибыль'],['Ср. убыток'],['МПП, медиана',DEF.mfe],['МПУ, медиана',DEF.mae],['Худший / лучший день']],rows=P.flatMap(([name,a,z])=>{const m=pool.filter(e=>e.close_ms>=a&&e.close_ms<z),t_=cut()&&name==='Весь период'?name+', '+cut():name;
     return[['все',m],['лонг',m.filter(e=>e.lg)],['шорт',m.filter(e=>!e.lg)]].map(([k,l],i)=>{const s=stats(l,a,Math.round((z-a)/DAY),per.lot,per.acc,per.skip);return[i?'':t_,k,...cols(s),money(s.avgWin),money(s.avgLoss),money(s.mfeMed),money(s.maeMed),money(s.worstDay,0)+' / '+money(s.bestDay,0)]})});
   /* both tables hold every row, so their columns line up; the whole period shows above the chart, the months below */

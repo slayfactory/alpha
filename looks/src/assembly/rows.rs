@@ -269,6 +269,17 @@ pub(super) fn members(cell: &Cell, row: &Row) -> Vec<Option<bool>> {
         .collect()
 }
 
+/// Every lot of the cell, in its order: whether the list itself orders it (else the still line added it).
+pub(super) fn listed(cell: &Cell, row: &Row) -> Vec<bool> {
+    let (_, list) = rules(row);
+    let c = &cell.study.cases;
+    c.lots
+        .iter()
+        .zip(&cell.study.info)
+        .map(|(l, i)| list.class(l, i).is_some())
+        .collect()
+}
+
 /// A take's price, its share of the lot and the prints that may fill it.
 type Part = (f64, f64, Vec<(i64, f64)>);
 
