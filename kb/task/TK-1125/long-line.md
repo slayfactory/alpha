@@ -158,3 +158,17 @@ Alone on live: Ke +379 / +105, Kc (October - December) +138, Z +17 / -54, T +109
 - The stored book of the exit is the vendor's snapshot, not our own capture.
 
 Tables: `long-line/<range>/{counts,rows,borders,caps,compare,assembly,why,sides,real,size,evenings}.tsv`. Reader: `alpha-look long-line` (`looks/src/longline/`), 387 s for both ranges on 2 threads of srv; live reproduced first on both. Ke, Kbc and Kb as measured here match the H-606 critic's within 2 $.
+
+## H-614, H-615: the plan, pushed before the numbers
+
+Owner: «просто поищи как бороться с такими пидорасами как сирен». **Not blind:** the critic's counts were seen first (4 hours under 10 %: 3 341 / 64 and 1 242 / 54 against live 2 141 / 68 and 954 / 52, found among 60 rules on both ranges). Stored lots, no engine run; one 500 $ deposit a grid; the 0.01 % rule stays; nothing is chosen for live.
+
+- **Reading rule:** a row pays when its $ at live's fall ($ x live's fall / the row's) are above live's on both ranges. Every row read is counted.
+- **The 31 January hole.** Lots of 1 February are left out of every new book (a window before them reaches a closed day), and no bar or tick before 1 February is read. The gate (live 2 141.19 / 68.06) is checked with them first.
+- **H-614:** beside live, a long outside the list on a coin whose minute closes of the 240 minutes completed before the stick's minute stayed within 10 % (max / min - 1). A coin with no minute bars in 2026: the closes are the last print of each minute in the tick store. No window at all: not in the line, counted.
+  - borders 5 / 10 / 15 / 20 % x windows 1 / 2 / 4 / 8 / 24 h: a slope is wanted, no cell is picked;
+  - months; coins up and down and without the ten best; the line's exit cost twice; 4 and 8 ms (live and the line on the same clock); the worst lot;
+  - the row with: the order's life 1 s (the engine's own 1 s run, every lot); the half at 2.5 % on the list alone; both; the site's risk set on the list (L, LS, LST) with the line as it is beside.
+  - 19 - 25 December apart, from the stored lots of the week's book, if they hold every contract.
+- **H-615:** the same 4-hour range inside the list, long and short apart, classes 0-5 / 5-10 / 10-20 / 20-40 / over 40 %: lots, R, $, minuses, the loss over the plan (the $ past 5 of the lots that lost more than 5, and their count). SIRENUSDT, RAVEUSDT, POWERUSDT, IRYSUSDT lot by lot. Size rows, every list lot: size x min(1, B / range), B = 20 % (named), 10 % and 40 % beside; all sides and long alone; raw and at live's fall; SIRENUSDT's own fall in each.
+- **Assembly:** live + H-614 (10 %, 4 h) + the H-615 size row that pays on both ranges, if one does, + Ke + Z, lever by lever, one deposit, raw and at live's fall.
