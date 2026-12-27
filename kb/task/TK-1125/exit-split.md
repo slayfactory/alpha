@@ -4,6 +4,8 @@ Owner: «попробуй потестить разные места / допу�
 
 ## Best working variant
 
+**Every $ on this page stands on the engine's old post-only rule: it refuses a send by the last print, an exchange by the quote (H-621 repairs it, `kb/task/TK-1125/post-only.md`, branch `t3/tk1125-post-only`). The $ of every row will move; the order of the rows is not recounted.**
+
 **The long sells half at 1.5 R and the short two thirds at 2.5 %, the rest on the colour: 2 300 / 50 against today's 2 141 / 68 (February - July) and 962 / 40 against 954 / 52 (October - December), $ / largest fall, 500 $ a grid.** In the set (1 s life, size by the book, limit at the stop, the still line whole): 3 360 / 46 and 1 300 / 30. These are the critic's count (`exit-split-critic/`, record `docs/research/reviews/tk1125-critic-2026-12-27-exit-split.md`), on stored lots, days already seen; the row is a pick among 93, the side (short) is the finding.
 
 Why: one dying lot in five first gives 2.5 %, and what is sold there the stop no longer sells into a thin book. Caveat: the part must stand 8 ms after the fill (at 16 ms the half at 2.5 % makes 2 101 / 67 and 881 / 41). Next: a sign that is in time for the dying lot (`early-sign.md`, H-617).
@@ -49,16 +51,16 @@ Owner: «напоминаю что мы ищем взлом а не опрове
 
 Gate: no first part, and half at 2.5 %, equal the stored LS and live lot by lot on both stretches (0 lots apart; also at 6 and 8 ms). The first build had the bar offsets of grids 250 and 500 swapped; the gate caught it.
 
-93 rows and 6 long/short mixes read, each on 2 books, 2 stretches, and (rows) 3 deposits. Picks are candidates on seen days. Tables: `exit-split/` (`feb-jul-4ms.tsv`, `oct-dec-4ms.tsv`, `feb-jul-6ms.tsv`, `feb-jul-8ms.tsv`).
+93 rows and 3 long/short mixes read (those of the tables: long 1.5 R half with short 2.5 % two thirds, long 1.5 R half or two thirds with short all at 2 R; the plan's mixes with short stick/3 two thirds, 3 R all and 1.5 % half were not computed), each on 2 books, 2 stretches, and (rows) 3 deposits. Picks are candidates on seen days. Tables: `exit-split/` (`feb-jul-4ms.tsv`, `oct-dec-4ms.tsv`, `feb-jul-6ms.tsv`, `feb-jul-8ms.tsv`).
 
 Cells: $ / largest fall $, 500 $ a grid, live book, 4 ms. **Three prices of the same exit** (the critic's count, `exit-split-critic/r2.txt`): the **usual ruler** (never better than the last print of our side in that ms: the floor, the base every other page reads on); **by the order's arrival** (the fair reading: our order was there before the print's ms or came inside it); the **page's walk** (never better than the exit's own print: the ceiling). The «print» tables of `exit-split/` are the engine's price and 2 ticks, higher still.
 
 | both sides | usual Feb - Jul | usual Oct - Dec | by arrival F - J | by arrival O - D | page's walk F - J | page's walk O - D | ratio mean plus / mean minus, usual |
 |---|---|---|---|---|---|---|---|
 | today | 2 141 / 68 | 954 / 52 | 2 281 / 67 | 998 / 51 | 2 737 / 53 | 1 225 / 36 | 1.57 / 1.53 |
-| third at 2.5 % | 2 207 / 61 | 950 / 41 | 2 325 / 59 | 986 / 39 | 2 729 / 42 | 1 181 / 36 | |
-| half at 2.5 % | 2 250 / 58 | 954 / 41 | 2 357 / 57 | 986 / 39 | 2 736 / 38 | 1 166 / 36 | |
-| two thirds at 2.5 % | 2 294 / 53 | 950 / 41 | 2 390 / 52 | 978 / 39 | 2 743 / 38 | 1 143 / 36 | |
+| third at 2.5 % | 2 207 / 61 | 950 / 42 | 2 325 / 59 | 986 / 39 | 2 729 / 42 | 1 181 / 36 | |
+| half at 2.5 % | 2 250 / 58 | 954 / 42 | 2 357 / 57 | 986 / 39 | 2 736 / 38 | 1 166 / 36 | |
+| two thirds at 2.5 % | 2 294 / 53 | 950 / 42 | 2 390 / 52 | 978 / 39 | 2 743 / 38 | 1 143 / 36 | |
 | **long half 1.5 R + short two thirds 2.5 %** | 2 300 / 50 | 962 / 40 | 2 399 / 49 | 991 / 36 | 2 766 / 37 | 1 159 / 34 | 1.29 / 1.19 |
 | all at 2 R | 2 551 / 49 | 915 / 54 | 2 640 / 48 | 952 / 53 | 2 957 / 39 | 1 111 / 36 | |
 | a third at the zero | 2 118 / 67 | 914 / 52 | 2 255 / 66 | 959 / 51 | 2 715 / 53 | 1 187 / 35 | |
@@ -77,7 +79,7 @@ A part's $ counted at its own ms (critic's count): every October - December fall
 
 - **Short:** 41 of 91 rows are better than today in $ and in fall on both ranges; long alone and both together none. The row itself is by chance in 11 and 7 % of redraws, the best of all rows in 48 and 54 %: the side is the finding, the exact row a pick. Short keeps its cut at any delay (a part standing at + 16 ms or at + 1 s).
 - **Long** pays for its part in October - December: -94 $ (-192 .. -13), the fall 33 to 29; in February - July it halves the fall (80 to 41).
-- **The mix over the half at 2.5 %** (usual ruler): +50 $ (-16 .. +116) and +8 (-22 .. +38), fall -8 and -3 $; beside the set +53 (+1 .. +105) and +16 (-11 .. +44). Its cost: the ratio falls from 1.57 and 1.53 to 1.29 and 1.19.
+- **The mix over the half at 2.5 %** (usual ruler): +50 $ (-16 .. +116) and +8 (-22 .. +38), fall -9 and -2 $; beside the set +53 (+1 .. +105) and +16 (-11 .. +44). Its cost: the ratio falls from 1.57 and 1.53 to 1.29 and 1.19.
 - **Why it pays** (print price, mix, Feb - Jul): the first part fills on 50 % of lots and takes +2.4 % of the move (2 365 $ of 2 917); the rest on the colour catches +0.23 % on what is left (552 $). Oct - Dec: 954 $ at +2.45 %, 274 $ at +0.33 %. Today's exit catches +0.87 % / +1.08 % on the whole lot.
 - **Third against half** (2.5 %, print): a third 2 912 / 42 and 1 257 / 32; a half 2 900 / 38 and 1 237 / 32.
 - **Zero (Z1)** is too late for the lots that die: 1.2 and 1.5 % of the stopped lots live to see it (they live 0.4 - 0.5 s at the median, the zero comes after 8 s). The +1.7 % median price at the zero of the tables counts lots stopped before it; of the lots still open it is +2.6 and +2.7 %. The `z1_share` (1.000) and `h_z1_*` columns of `exit-split/` count every lot for the same reason; the reader now counts open lots only. Half W and rest Z2 the same (median wait 12 - 17 s).
@@ -131,8 +133,8 @@ The book at the print's ms, never better than the exit's own print (a stale leve
 | mix, print | 2 917 / 37 / 33 | 1 228 / 30 / 26 |
 | mix, walked | 2 696 / 54 / 39 | 1 146 / 36 / 29 |
 
-**The walked caveat.** Walked, the $ are 6 - 11 % lower, and on the live book in February - July the largest fall no longer differs between the rows (53 - 57). That rests on one short of -30.8 $ whose first part never filled, in each row. The lot is not named: the page keeps no lots and its warmed books are gone from the server; on the project's books no short of these rows loses more than 20 $ (POWERUSDT, 26.02 12:22, a 342 $ lot, -20.0 $). On the usual ruler the mix cuts the fall from 68 to 50 and from 52 to 38. Partial exits still make the five deepest falls smaller (39 against 48, 29 against 32), and by less than at the print's price. LS walked keeps the cut of the largest fall on February - July (30 against 45), not on October - December (19 against 20).
+**The walked caveat.** Walked, the $ are 6 - 11 % lower, and on the live book in February - July the largest fall no longer differs between the rows (53 - 57). That rests on one short of -30.8 $ whose first part never filled, in each row. The lot is not named: the page keeps no lots and its warmed books are gone from the server; on the project's books no short of these rows loses more than 20 $ (POWERUSDT, 26.02 12:22, a 342 $ lot, -20.0 $). On the usual ruler the mix cuts the fall from 68 to 50 and from 52 to 40. Partial exits still make the five deepest falls smaller (39 against 48, 29 against 32), and by less than at the print's price. LS walked keeps the cut of the largest fall on February - July (30 against 45), not on October - December (19 against 20).
 
 ## Counts and how
 
-Reader `alpha-look risk-set --stage split` (`looks/src/riskset/split.rs`, `exitwalk.rs`); the engine's histogram and bars (`macd.rs`). Stored runs of the one-clock cells, no engine turn. Walk past 500 price steps: 5 % of orders, the rest at the last level. Server glue `/data/tk1125/exit-split/` (`run.sh`, `run-6.sh`, `run-8.sh`, `run-w.sh`). Read by a critic (27.12, FIX, 9 texts, applied above); not by a verifier.
+Reader `alpha-look risk-set --stage split` (`looks/src/riskset/split.rs`, `exitwalk.rs`); the engine's histogram and bars (`macd.rs`). Stored runs of the one-clock cells, no engine turn. Walk past 500 price steps: 5 % of orders, the rest at the last level. Server glue `/data/tk1125/exit-split/` (`run.sh`, `run-6.sh`, `run-8.sh`, `run-w.sh`). Read by a critic (27.12, FIX, 9 texts, applied above); and by a verifier (RETURN for texts, repaired: `docs/research/reviews/tk1125-verifier-2026-12-27-exit-split.md`).
