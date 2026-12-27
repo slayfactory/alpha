@@ -381,8 +381,7 @@ fn read_path(source: &mut CoinTape, l: &Lot, off: i64) -> Path1 {
             w,
             z2,
         };
-        let end =
-            x.z2.or_else(|| trigger(&x, l.sign(), l.t_in + l.flight, l.stop_px));
+        let end = x.z2.or_else(|| stored_stop(&x, l));
         let seen = end.is_some_and(|e| x.t.last().is_some_and(|&t| t >= e + 120_000));
         if seen || reach >= 3 * DAY_MS {
             return x;
@@ -594,6 +593,41 @@ fn gate(b: &Played, plan: usize, ruled: bool, take: bool) -> (usize, usize, f64,
     (all, off, most, sum)
 }
 
+/// The first 400 lots of a book whose own exit is not the stored one.
+fn apart_of(book: &str, b: &Played, plan: usize, ruled: bool) -> String {
+    let mut out = String::new();
+    let mut count = 0;
+    for (l, d) in b.lots.iter().zip(&b.done) {
+        let (Some(d), Some(stored)) = (d.get(plan), money::trade(l, ruled, false, 0)) else {
+            continue;
+        };
+        let mine: f64 = d.pieces.iter().map(|p| p.2).sum();
+        let Some(last) = d.pieces.last() else {
+            continue;
+        };
+        if (mine - stored.pnl).abs() <= 0.01 || count >= 400 {
+            continue;
+        }
+        count += 1;
+        let _ = writeln!(
+            out,
+            "{book}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.3}\t{}\t{:.3}",
+            l.coin,
+            l.sd,
+            l.grid,
+            l.t_in,
+            l.p_in,
+            l.stop_px,
+            l.step,
+            l.t_out,
+            l.net * 1e4,
+            last.0,
+            mine / stored.size * 1e4
+        );
+    }
+    out
+}
+
 fn quantile_of(mut v: Vec<f64>, q: usize) -> f64 {
     v.sort_by(f64::total_cmp);
     v.get(v.len().saturating_sub(1) * q / 100)
@@ -729,6 +763,9 @@ pub fn run(a: &Args) -> Result<String> {
     let plans = plans();
     let mut said = format!("days\t{} .. {}\tplans {}\n", a.from, a.to, plans.len());
     let mut out = String::from(HEAD);
+    let mut apart = String::from(
+        "book\tcoin\tsd\tgrid\tt_in\tp_in\tstop_px\tstep\tstored_t_out\tstored_bps\tmine_t_out\tmine_bps\n",
+    );
     for (book, life, ruled) in [("LS", true, true), ("live", false, false)] {
         let (lots, sticks) = load(a, life, &steps, &mut said)?;
         let b = play_all(a, lots, &sticks, ruled, &plans)?;
@@ -740,6 +777,7 @@ pub fn run(a: &Args) -> Result<String> {
             .iter()
             .position(|p| p.name == "2.5% 1/2 stays")
             .context("half")?;
+        apart.push_str(&apart_of(book, &b, none, ruled));
         for (name, plan, take) in [("no first part", none, false), ("2.5% half", half, true)] {
             let (all, off, most, sum) = gate(&b, plan, ruled, take);
             let _ = writeln!(
@@ -749,7 +787,11 @@ pub fn run(a: &Args) -> Result<String> {
         }
         table(&span, book, &b, ruled, &plans, &mut out)?;
     }
-    for (name, body) in [("split.tsv", &out), ("split-gate.txt", &said)] {
+    for (name, body) in [
+        ("split.tsv", &out),
+        ("split-gate.txt", &said),
+        ("split-apart.tsv", &apart),
+    ] {
         std::fs::write(a.out.join(name), body).with_context(|| format!("write {name}"))?;
     }
     Ok(said)
