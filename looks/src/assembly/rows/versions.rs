@@ -170,7 +170,7 @@ fn ones<'a>(a: &Args, cell: &'a Cell, last: i64) -> Result<Vec<One<'a>>> {
             let p: Vec<f64> = s.pe8.iter().map(|&x| f64_from_i64(x) / 1e8).collect();
             out.push(One {
                 l,
-                seen: seen(l, s.t, &p),
+                seen: seen(l, &s.t, &p),
                 stopped: r.stopped,
                 delay: m.delay,
                 wait: m.wait,
@@ -263,12 +263,16 @@ pub fn write(a: &Args, ranges: &[Range], stored: &[Range]) -> Result<()> {
     let mut bands = String::from("range\tflight\trow\tless_base\tlow\thigh\n");
     for r in ranges {
         for &flight in &a.flights {
-            let mut base: Vec<Trade<'_>> = Vec::new();
+            let mut preps = Vec::new();
             for row in versions() {
                 let cell = r
                     .cell(flight, row.near, false)
                     .with_context(|| format!("{}: no cell at {flight} ms", r.name))?;
-                let v = dealt(&prepare(cell, &row, false), 1.0);
+                preps.push((row, cell, prepare(cell, &row, false)));
+            }
+            let mut base: Vec<Trade<'_>> = Vec::new();
+            for (row, cell, prep) in &preps {
+                let v = dealt(prep, 1.0);
                 for (sd, side) in SIDES {
                     let part: Vec<Trade<'_>> = v
                         .iter()
