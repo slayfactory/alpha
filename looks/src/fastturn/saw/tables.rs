@@ -296,6 +296,33 @@ pub fn takes(c: &Cases, read: &[Read]) -> Vec<(String, Spec)> {
             }
         }
     }
+    // an 8 ms line: the lots filled within 4 ms of the arrival are gone, sawed by the turns known 4 ms earlier
+    let fast = |spec: &mut Spec| {
+        spec.keep = (0..c.lots.len())
+            .map(|i| c.meta.get(i).is_some_and(|m| m.wait >= FLOOR))
+            .collect();
+    };
+    let mut floor = Spec::live(c.lots.len());
+    fast(&mut floor);
+    list.push(("floor8|live".to_string(), floor));
+    for (level, level_name) in LEVEL_NAMES.iter().enumerate() {
+        for (stand, at) in [(0, 4), (1, 8)] {
+            let take = Take {
+                level,
+                stand,
+                share: 1.0,
+            };
+            let mut spec = Spec::live(c.lots.len());
+            spec.take = (0..c.lots.len())
+                .map(|i| sawed(turns(read, i, (1, MAIN.1, MAIN.2))).then_some(take))
+                .collect();
+            fast(&mut spec);
+            list.push((
+                format!("floor8|take|sawed|{level_name}|share1|fill+{at}ms"),
+                spec,
+            ));
+        }
+    }
     list
 }
 

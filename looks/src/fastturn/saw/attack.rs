@@ -89,6 +89,9 @@ fn carriers(row: &[Trade<'_>], base: &[Trade<'_>]) -> BTreeSet<String> {
 }
 
 /// The named rows: the two levers and the two takes.
+/// A test of a lot or a trade that takes it out of a row.
+type Gone<'a, T> = Box<dyn Fn(T) -> bool + 'a>;
+
 fn named(c: &Cases, read: &[Read], mark: Mark) -> Vec<(String, Spec)> {
     let mut out: Vec<(String, Spec)> = levers(c, read, mark)
         .into_iter()
@@ -135,7 +138,7 @@ pub fn table(c: &Cases, read: &[Read]) -> String {
                 let live = book(c, read, set, &live_spec, 1.0);
                 let row = book(c, read, set, &spec, factor);
                 let three = carriers(&row, &live);
-                let cuts: [(&str, Box<dyn Fn(usize) -> bool + '_>); 3] = [
+                let cuts: [(&str, Gone<'_, usize>); 3] = [
                     ("whole", Box::new(|_| false)),
                     ("without_3_coins", Box::new(|i| three.contains(&coin(i)))),
                     (
@@ -189,7 +192,7 @@ pub fn marks(c: &Cases, read: &[Read]) -> String {
             let mut best: Vec<(&str, f64)> = best.into_iter().collect();
             best.sort_by(|a, b| b.1.total_cmp(&a.1));
             let three: BTreeSet<&str> = best.iter().take(3).map(|x| x.0).collect();
-            let cuts: [(&str, Box<dyn Fn(&Trade<'_>) -> bool + '_>); 3] = [
+            let cuts: [(&str, Gone<'_, &Trade<'_>>); 3] = [
                 ("whole", Box::new(|_| false)),
                 (
                     "without_3_coins",
@@ -204,8 +207,12 @@ pub fn marks(c: &Cases, read: &[Read]) -> String {
                     for t in &kept {
                         let at = if is_clean(t) { 0 } else { 2 };
                         let cell = by.entry(key_of(c, t, by_coin)).or_default();
-                        cell[at] += t.pnl;
-                        cell[at + 1] += 1.0;
+                        if let Some(x) = cell.get_mut(at) {
+                            *x += t.pnl;
+                        }
+                        if let Some(x) = cell.get_mut(at + 1) {
+                            *x += 1.0;
+                        }
                     }
                     by.into_values().collect()
                 };

@@ -35,77 +35,51 @@ impl Prints {
     }
 }
 
-/// An end of a leg the price has turned from.
-#[derive(Clone, Copy, Debug)]
-pub struct Point {
-    pub t: i64,
-    pub p: f64,
-    pub top: bool,
-    /// when the turn was seen
-    pub seen: i64,
-}
-
 /// A turn = the price goes back by `th` or more from the zigzag's last extreme.
-pub struct Zig {
+struct Zig {
     th: f64,
     way: i8,
-    hi: (f64, i64),
-    lo: (f64, i64),
-    pub turns: u32,
+    hi: f64,
+    lo: f64,
+    turns: u32,
 }
 
 impl Zig {
-    pub fn new(th: f64) -> Self {
+    fn new(th: f64) -> Self {
         Zig {
             th,
             way: 0,
-            hi: (f64::NEG_INFINITY, 0),
-            lo: (f64::INFINITY, 0),
+            hi: f64::NEG_INFINITY,
+            lo: f64::INFINITY,
             turns: 0,
         }
     }
 
-    /// The next print; the leg's end it has just turned from, the first leg's included (not counted as a turn).
-    pub fn push(&mut self, t: i64, v: f64) -> Option<Point> {
-        if self.way >= 0 && v > self.hi.0 {
-            self.hi = (v, t);
+    /// The next price; a turn after the first leg is counted.
+    fn push(&mut self, v: f64) {
+        if self.way >= 0 && v > self.hi {
+            self.hi = v;
         }
-        if self.way <= 0 && v < self.lo.0 {
-            self.lo = (v, t);
+        if self.way <= 0 && v < self.lo {
+            self.lo = v;
         }
-        if self.way >= 0 && v < self.hi.0 * (1.0 - self.th) {
-            let end = Point {
-                t: self.hi.1,
-                p: self.hi.0,
-                top: true,
-                seen: t,
-            };
+        if self.way >= 0 && v < self.hi * (1.0 - self.th) {
             self.turns += u32::from(self.way != 0);
             self.way = -1;
-            self.lo = (v, t);
-            return Some(end);
-        }
-        if self.way <= 0 && v > self.lo.0 * (1.0 + self.th) {
-            let end = Point {
-                t: self.lo.1,
-                p: self.lo.0,
-                top: false,
-                seen: t,
-            };
+            self.lo = v;
+        } else if self.way <= 0 && v > self.lo * (1.0 + self.th) {
             self.turns += u32::from(self.way != 0);
             self.way = 1;
-            self.hi = (v, t);
-            return Some(end);
+            self.hi = v;
         }
-        None
     }
 }
 
 /// The turns of `(time, price)` in order.
 pub fn turns_of(prints: impl Iterator<Item = (i64, f64)>, th: f64) -> u32 {
     let mut z = Zig::new(th);
-    for (t, p) in prints {
-        z.push(t, p);
+    for (_, p) in prints {
+        z.push(p);
     }
     z.turns
 }
