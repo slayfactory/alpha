@@ -896,6 +896,9 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
     save("money.tsv", &money_text)
 }
 
+/// How long after the arrival the second look at the book is, ms.
+const LATER: i64 = 20;
+
 /// Stage `crossed` (`post-only.md`): every send of the cells of `--cell` that the best quote crosses at its arrival, as the engine's
 /// `--crossed-file` reads it (`bx=4`). Without `--books` it writes the arrivals to warm and stops.
 pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
@@ -909,8 +912,10 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
         let list = cases(a, id, &steps, &none)?;
         for c in &list {
             for s in &c.sends {
-                asks.entry(c.o.coin.clone()).or_default().push(s.arrive);
-                let _ = writeln!(moments, "{}\t{}", c.o.coin, s.arrive);
+                for at in [s.arrive, s.arrive + LATER] {
+                    asks.entry(c.o.coin.clone()).or_default().push(at);
+                    let _ = writeln!(moments, "{}\t{at}", c.o.coin);
+                }
             }
         }
         by_cell.push((id, list));
@@ -921,10 +926,10 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
     };
     let pics = pictures(books, &asks)?;
     let last_day = day_of(a.to) + 1;
-    let mut counts = String::from("cell\tsends\tprint_beyond\tpicture\tcrossed\n");
+    let mut counts = String::from("cell\tsends\tprint_beyond\tpicture\tcrossed\tbeyond_no_picture\tbeyond_seen_crossed\tbeyond_later_crossed\tbeyond_old_picture\n");
     let mut out: BTreeSet<(i64, i8, u64)> = BTreeSet::new();
     for (id, list) in &by_cell {
-        let mut n = [0usize; 4];
+        let mut n = [0usize; 8];
         for coin in list.chunk_by(|x, y| x.o.coin == y.o.coin) {
             let Some(first) = coin.first() else {
                 continue;
@@ -934,7 +939,17 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
                 let pr = prints(&mut tape, c);
                 for &s in &c.sends {
                     let j = judge(c, &pr, s, s.price, &pics);
-                    let [sends, print, picture, crossed] = &mut n;
+                    let [sends, print, picture, crossed, blind, seen, later, old] = &mut n;
+                    if j.print {
+                        *blind += usize::from(j.quote.is_none());
+                        *seen += usize::from(j.seen == Some(true));
+                        *old += usize::from(j.quote.is_some() && j.age > LATER);
+                        // the picture a little after the arrival, taken as it is: what the book showed once it caught up
+                        *later += usize::from(
+                            pics.get(&(c.o.coin.clone(), s.arrive + LATER))
+                                .is_some_and(|&pic| crosses(pic, &[], c.o.sd, s.price, c.step)),
+                        );
+                    }
                     *sends += 1;
                     *print += usize::from(j.print);
                     *picture += usize::from(j.quote.is_some());
@@ -945,8 +960,11 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
                 }
             }
         }
-        let [sends, print, picture, crossed] = n;
-        let _ = writeln!(counts, "{id}\t{sends}\t{print}\t{picture}\t{crossed}");
+        let [sends, print, picture, crossed, blind, seen, later, old] = n;
+        let _ = writeln!(
+            counts,
+            "{id}\t{sends}\t{print}\t{picture}\t{crossed}\t{blind}\t{seen}\t{later}\t{old}"
+        );
     }
     let mut text = String::new();
     for (arrive, sd, price) in out {
