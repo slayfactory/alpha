@@ -170,24 +170,28 @@ struct Stood {
 
 fn read(dir: &Path) -> Result<HashMap<Key, Stood>> {
     let (head, lines) = tsv::open(&dir.join("walk.tsv"))?;
-    let at = tsv::places(
-        &head,
-        ["phase", "coin", "sd", "t_in_ms", "net_bps", "real_net_bps"],
-    )?;
+    let at = tsv::places(&head, ["phase", "coin", "sd", "t_in_ms", "p_in", "net_bps"])?;
+    let priced = tsv::places(&head, ["real_px", "real_net_bps", "own_px"])?;
     let mut nets: HashMap<Key, (f64, bool)> = HashMap::new();
     for line in lines {
         let line = line?;
-        let [phase, coin, sd, t_in, model, real] = tsv::fields(&line, &at)?;
+        let [phase, coin, sd, t_in, p_in, model] = tsv::fields(&line, &at)?;
+        let [real_px, real, own_px] = tsv::fields(&line, &priced)?;
+        let sd = tsv::parse::<i8>(sd)?.signum();
+        // as every stored net (`load_priced`): the book's, at the price capped at our own side's last print
         let (net, book) = match real.parse::<f64>() {
-            Ok(x) => (x, true),
+            Ok(net) => {
+                let shift = match (real_px.parse::<f64>(), own_px.parse::<f64>()) {
+                    (Ok(used), Ok(own)) => {
+                        f64::from(sd) * (own - used) / tsv::parse::<f64>(p_in)? * 1e4
+                    }
+                    _ => 0.0,
+                };
+                (net + shift, true)
+            }
             Err(_) => (tsv::parse(model)?, false),
         };
-        let key = (
-            tsv::parse(phase)?,
-            coin.to_string(),
-            tsv::parse::<i8>(sd)?.signum(),
-            tsv::parse(t_in)?,
-        );
+        let key = (tsv::parse(phase)?, coin.to_string(), sd, tsv::parse(t_in)?);
         nets.insert(key, (net * 1e-4, book));
     }
     let (head, lines) = tsv::open(&dir.join("stood.tsv"))?;
