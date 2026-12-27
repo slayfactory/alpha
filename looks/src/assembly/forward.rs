@@ -438,9 +438,10 @@ const PATH_HEAD: &str = "window\tstep\tadded\tscore\tgain\tband_low\tband_high\t
 /// Each variant alone on each range: its score, its $ and fall.
 fn alone(f: &Window<'_>, g: &Window<'_>, all: &[Var]) -> Result<(String, String)> {
     let mut out = String::from(
-        "slot\tvariant\tf_usd\tf_fall\tf_score\tf_lots\tg_usd\tg_fall\tg_score\tg_lots\n",
+        "slot\tvariant\tf_fall_pct\tf_rr\tf_usd\tf_fall\tf_score\tf_lots\tg_fall_pct\tg_rr\tg_usd\tg_fall\tg_score\tg_lots\n",
     );
     let mut scores: Vec<(usize, Var, f64, f64)> = Vec::new();
+    let mut shape: Vec<[f64; 6]> = Vec::new();
     let falls = [live_fall(f)?, live_fall(g)?];
     let mut lives = [0.0; 2];
     for (at, (w, &fall)) in [f, g].iter().zip(&falls).enumerate() {
@@ -459,23 +460,33 @@ fn alone(f: &Window<'_>, g: &Window<'_>, all: &[Var]) -> Result<(String, String)
             v.name()
         );
         let mut both = [0.0; 2];
+        let mut mine = [0.0; 6];
         for (at, (w, &fall)) in [f, g].iter().zip(&falls).enumerate() {
             let e = Eval::new(w, &set, fall)?;
             let s = stats(w.cases()?, &dealt(&e.prep, 1.0));
             let _ = write!(
                 out,
-                "\t{:.1}\t{:.1}\t{:.1}\t{:.2}",
-                s.usd, s.fall, e.score, s.trades
+                "\t{:.1}\t{:.2}\t{:.1}\t{:.1}\t{:.1}\t{:.2}",
+                fall_pct(&s),
+                risk_reward(&s),
+                s.usd,
+                s.fall,
+                e.score,
+                s.trades
             );
             if let Some(x) = both.get_mut(at) {
                 *x = e.score;
             }
+            if let Some(x) = mine.get_mut(at * 3..at * 3 + 3) {
+                x.copy_from_slice(&[fall_pct(&s), risk_reward(&s), s.usd]);
+            }
         }
         out.push('\n');
         scores.push((v.slot(), v, both[0], both[1]));
+        shape.push(mine);
     }
     let mut slots = String::from(
-        "slot\tvariants\tbest_on_f\tf_gain_a_day\tg_gain_a_day\tkept\tg_score\tg_median_score\tg_median_gain_a_day\tg_place\n",
+        "slot\tf_fall_pct\tf_rr\tf_usd\tg_fall_pct\tg_rr\tg_usd\tvariants\tbest_on_f\tf_gain_a_day\tg_gain_a_day\tkept\tg_score\tg_median_score\tg_median_gain_a_day\tg_place\n",
     );
     let [live_f, live_g] = lives;
     for (i, name) in SLOTS.iter().enumerate() {
@@ -483,6 +494,11 @@ fn alone(f: &Window<'_>, g: &Window<'_>, all: &[Var]) -> Result<(String, String)
         let Some(best) = mine.iter().max_by(|a, b| a.2.total_cmp(&b.2)) else {
             continue;
         };
+        let at = scores
+            .iter()
+            .position(|x| std::ptr::eq(x, *best))
+            .context("the best variant's place")?;
+        let [ff, fr, fu, gf, gr, gu] = shape.get(at).copied().context("its numbers")?;
         let mut g_all: Vec<f64> = mine.iter().map(|x| x.3).collect();
         g_all.sort_by(f64::total_cmp);
         let n = g_all.len();
@@ -494,15 +510,104 @@ fn alone(f: &Window<'_>, g: &Window<'_>, all: &[Var]) -> Result<(String, String)
         let g_day = (best.3 - live_g) / DAYS_G;
         let _ = writeln!(
             slots,
-            "{name}\t{n}\t{}\t{f_day:.2}\t{g_day:.2}\t{:.2}\t{:.1}\t{median:.1}\t{:.2}\t{place}",
+            "{name}\t{ff:.1}\t{fr:.2}\t{fu:.1}\t{gf:.1}\t{gr:.2}\t{gu:.1}\t{n}\t{}\t{f_day:.2}\t{g_day:.2}\t{:.2}\t{:.1}\t{median:.1}\t{:.2}\t{place}",
             best.1.name(),
             if f_day > 0.0 { g_day / f_day } else { f64::NAN },
             best.3,
             (median - live_g) / DAYS_G,
         );
     }
-    let _ = writeln!(slots, "live\t\t\t\t\t\t{live_g:.1}\t\t\t\tf={live_f:.1}");
+    let mut lives_row = String::from("live");
+    for w in [f, g] {
+        let s = stats(w.cases()?, &dealt(&w.preps(&Set::default())?, 1.0));
+        let _ = write!(
+            lives_row,
+            "\t{:.1}\t{:.2}\t{:.1}",
+            fall_pct(&s),
+            risk_reward(&s),
+            s.usd
+        );
+    }
+    let _ = writeln!(slots, "{lives_row}\tscore f={live_f:.1} g={live_g:.1}");
     Ok((out, slots))
+}
+
+/// The deposit of a grid, $: the fall is given in % of it.
+const DEPOSIT_USD: f64 = 500.0;
+
+/// The mean winning lot over the mean losing lot, $.
+fn risk_reward(s: &Stats) -> f64 {
+    let wins = s.won / 100.0 * s.trades;
+    let losses = s.trades - wins;
+    if wins > 0.0 && losses > 0.0 && s.minus < 0.0 {
+        (s.plus / wins) / (-s.minus / losses)
+    } else {
+        f64::NAN
+    }
+}
+
+fn fall_pct(s: &Stats) -> f64 {
+    100.0 * s.fall / DEPOSIT_USD
+}
+
+/// The second rule: among all sets of up to three levers, sizes as they are, with income not under live's, the smallest largest
+/// fall (a tie: the larger income). Returns the set and how many sets were looked at.
+fn calm(w: &Window<'_>, all: &[Var]) -> Result<(Set, usize)> {
+    let c = w.cases()?;
+    let live = stats(c, &dealt(&w.preps(&Set::default())?, 1.0));
+    let mut sets = Vec::new();
+    for (i, a) in all.iter().enumerate() {
+        let Some(one) = a.add(Set::default()) else {
+            continue;
+        };
+        sets.push(one);
+        for (j, b) in all.iter().enumerate().skip(i + 1) {
+            let Some(two) = b.add(one) else { continue };
+            sets.push(two);
+            for d in all.iter().skip(j + 1) {
+                sets.extend(d.add(two));
+            }
+        }
+    }
+    let threads = 3;
+    let parts = std::thread::scope(|scope| {
+        let running: Vec<_> = (0..threads)
+            .map(|t| {
+                let sets = &sets;
+                scope.spawn(move || -> Result<Option<(f64, f64, usize)>> {
+                    let mut best: Option<(f64, f64, usize)> = None;
+                    for (at, set) in sets.iter().enumerate().skip(t).step_by(threads) {
+                        let v = stats(c, &dealt(&w.preps(set)?, 1.0));
+                        if v.usd + 1e-9 < live.usd {
+                            continue;
+                        }
+                        if best.is_none_or(|b| {
+                            v.fall < b.0 - 1e-9 || (v.fall < b.0 + 1e-9 && v.usd > b.1)
+                        }) {
+                            best = Some((v.fall, v.usd, at));
+                        }
+                    }
+                    Ok(best)
+                })
+            })
+            .collect();
+        running
+            .into_iter()
+            .map(|j| {
+                j.join()
+                    .map_err(|_| anyhow::anyhow!("a search thread failed"))?
+            })
+            .collect::<Result<Vec<_>>>()
+    })?;
+    let best = parts.into_iter().flatten().min_by(|a, b| {
+        a.0.total_cmp(&b.0)
+            .then(b.1.total_cmp(&a.1))
+            .then(a.2.cmp(&b.2))
+    });
+    let set = best
+        .and_then(|b| sets.get(b.2).copied())
+        .unwrap_or_default();
+    Ok((set, sets.len()))
 }
 
 /// The named sets of the reading: by hand (`assembly.md`), and these paths'.
@@ -569,12 +674,18 @@ fn line(c: &Cases, v: &[Trade<'_>]) -> String {
         .collect::<Vec<_>>()
         .join(" ");
     format!(
-        "\t{:.1}\t{:.1}\t{:.1}\t{:.2}\t{:.1}\t{months}",
-        s.usd, s.fall, s.won, s.trades, s.worst
+        "\t{:.1}\t{:.2}\t{:.1}\t{:.1}\t{:.1}\t{:.2}\t{:.1}\t{months}",
+        fall_pct(&s),
+        risk_reward(&s),
+        s.usd,
+        s.fall,
+        s.won,
+        s.trades,
+        s.worst
     )
 }
 
-const SET_HEAD: &str = "set\trange\tflight\tside\tusd\tfall\twon\ttrades\tworst\tby_month\tk\tusd_at_fall\tsiren_usd\tsiren_fall\tless_live\tdays_low\tdays_high\tcoins_low\tcoins_high\twithout_3\tat_fall_less_live\tat_days_low\tat_days_high\tat_coins_low\tat_coins_high\tat_without_3\n";
+const SET_HEAD: &str = "set\trange\tflight\tside\tfall_pct\trr\tusd\tfall\twon\ttrades\tworst\tby_month\tk\tusd_at_fall\tsiren_usd\tsiren_fall\tless_live\tdays_low\tdays_high\tcoins_low\tcoins_high\twithout_3\tat_fall_less_live\tat_days_low\tat_days_high\tat_coins_low\tat_coins_high\tat_without_3\n";
 
 fn sets_rows(ranges: [&Range; 2], sets: &[(String, Set)]) -> Result<String> {
     let mut out = String::from(SET_HEAD);
@@ -645,7 +756,8 @@ fn rolling(g: &Range, f: &Range, all: &[Var]) -> Result<String> {
     let months = [
         202_602, 202_603, 202_604, 202_605, 202_606, 202_607, 202_610, 202_611, 202_612,
     ];
-    let mut out = String::from("month\tchosen\tscore_usd\tlive_usd\tusd\tfall\tlive_fall\n");
+    let mut out =
+        String::from("month\tchosen\tfall_pct\trr\tusd\tlive_fall_pct\tlive_rr\tlive_usd\n");
     let mut picked: Vec<Prep> = Vec::new();
     let mut live_all: Vec<Prep> = Vec::new();
     for (i, &m) in months.iter().enumerate().skip(1) {
@@ -667,15 +779,7 @@ fn rolling(g: &Range, f: &Range, all: &[Var]) -> Result<String> {
         let c = now.cases()?;
         let a = stats(c, &dealt(&mine, 1.0));
         let b = stats(c, &dealt(&live, 1.0));
-        let _ = writeln!(
-            out,
-            "{m}\t{}\t\t{:.1}\t{:.1}\t{:.1}\t{:.1}",
-            label(&set),
-            b.usd,
-            a.usd,
-            a.fall,
-            b.fall
-        );
+        let _ = writeln!(out, "{m}\t{}{}", label(&set), rolled(&a, &b));
         picked.extend(mine);
         live_all.extend(live);
     }
@@ -685,17 +789,21 @@ fn rolling(g: &Range, f: &Range, all: &[Var]) -> Result<String> {
     let b = stats(c, &dealt(&live_all, 1.0));
     let k = factor(c, &picked, b.fall);
     let at = stats(c, &dealt(&picked, k));
-    let _ = writeln!(
-        out,
-        "all 8\tsize as is\t\t{:.1}\t{:.1}\t{:.1}\t{:.1}",
-        b.usd, a.usd, a.fall, b.fall
-    );
-    let _ = writeln!(
-        out,
-        "all 8\tat live's fall, x {k:.2}\t\t{:.1}\t{:.1}\t{:.1}\t{:.1}",
-        b.usd, at.usd, at.fall, b.fall
-    );
+    let _ = writeln!(out, "all 8, size as is\t{}", rolled(&a, &b));
+    let _ = writeln!(out, "all 8, at live's fall x {k:.2}\t{}", rolled(&at, &b));
     Ok(out)
+}
+
+fn rolled(mine: &Stats, live: &Stats) -> String {
+    format!(
+        "\t{:.1}\t{:.2}\t{:.1}\t{:.1}\t{:.2}\t{:.1}",
+        fall_pct(mine),
+        risk_reward(mine),
+        mine.usd,
+        fall_pct(live),
+        risk_reward(live),
+        live.usd
+    )
 }
 
 fn label(s: &Set) -> String {
@@ -759,6 +867,11 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
         ("chosen on Feb - Jul".into(), mirror.chosen()),
     ];
     sets.extend(by_eye().map(|(n, s)| (n.to_string(), s)));
+    for (name, w) in [("calm on Oct - Dec", &wf), ("calm on Feb - Jul", &wg)] {
+        let (set, looked) = calm(w, &all)?;
+        println!("{name}\t{looked} sets looked at\t{}", label(&set));
+        sets.push((name.to_string(), set));
+    }
     let mut names = String::from("set\tlevers\n");
     for (n, s) in &sets {
         let _ = writeln!(names, "{n}\t{}", label(s));
