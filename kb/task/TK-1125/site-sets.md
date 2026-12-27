@@ -9,6 +9,8 @@ Owner: «на сайт это выкладывай. делай каждый ме
 - Held by order: the upload of 19 - 25 December and any further pass on the old rule. Version «1» as a counted book (`wk-v1`) is counted and not uploaded; the menu's «1 · база» is the older «Мелкий шаг» book.
 - With reinvestment on, the side table gives the $ of orders over 5 000 $ and over 10 000 $: version 4 at 1x, all months, +52 857 $, of it +34 696 (66 %) over 5 000 $ and +15 261 (29 %) over 10 000 $; the largest order is 54 041 $.
 
+- **The fee** is a constant, his own tariff; the site names no other (В-391).
+
 ## The countings, all months in one 500 $ deposit (grid 0, as the page shows; $ / largest fall of closed $)
 
 | version | fixed, 1x | fixed, 2x | reinvest, 1x | reinvest, 2x | trades (fixed 1x) |
