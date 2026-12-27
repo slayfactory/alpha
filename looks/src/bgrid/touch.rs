@@ -11,7 +11,7 @@ use alpha::wickwalk::num::f64_from_i64;
 use alpha::wickwalk::tape::CoinTape;
 use anyhow::{anyhow, Context, Result};
 
-use super::load::{self, day_of, fine, ticks, Book, Cell, Part, DAY_MS, LIVE};
+use super::load::{self, day_of, fine, ticks, Book, Cell, Part, DAY_MS};
 use super::near::{month, orders, Order};
 use super::rows::{band, coin_days, deal, lot_of, stats, Dealt};
 use super::Args;
@@ -30,8 +30,8 @@ struct Touch {
     prints: Vec<(i64, f64)>,
     /// the first print at the price after the arrival
     first: i64,
-    /// a print a step beyond the price after the arrival (the strict rule should have filled it)
-    passed: bool,
+    /// the first print a step beyond the price after the arrival (on a touched order: the strict rule missed it)
+    pass: Option<i64>,
     /// ($ resting at the price on our side, $ there on the other side, the picture's age ms)
     queue: Option<(f64, f64, i64)>,
 }
@@ -60,8 +60,8 @@ impl Touch {
 pub(super) struct Reached {
     /// the first print at the price
     pub first: Option<i64>,
-    /// a print a step beyond the price
-    pub passed: bool,
+    /// the first print a step beyond the price
+    pub pass: Option<i64>,
     /// the other side's takers at exactly the price, before the first print beyond it: (ms, $)
     pub takers: Vec<(i64, f64)>,
 }
@@ -69,17 +69,17 @@ pub(super) struct Reached {
 pub(super) fn at_price(prints: &[(i64, f64, f64, bool)], sd: i8, price: f64, step: f64) -> Reached {
     let mut out = Reached {
         first: None,
-        passed: false,
+        pass: None,
         takers: Vec::new(),
     };
     for &(t, p, usd, buyer_maker) in prints {
         let past = f64::from(sd) * (price - p);
         if past > 0.5 * step {
-            out.passed = true;
+            out.pass.get_or_insert(t);
         } else if past >= -0.5 * step {
             out.first.get_or_insert(t);
             // our long's bid is hit by sellers (the buyer was the maker), our short's ask is lifted by buyers
-            if !out.passed && buyer_maker == (sd > 0) {
+            if out.pass.is_none() && buyer_maker == (sd > 0) {
                 out.takers.push((t, usd));
             }
         }
@@ -140,11 +140,11 @@ fn read(a: &Args, cell: u32, steps: &HashMap<(String, i64), f64>) -> Result<Read
                 fine,
                 prints: r.takers,
                 first,
-                passed: r.passed,
+                pass: r.pass,
                 queue: None,
                 o,
             };
-            if filled && r.passed {
+            if filled && r.pass.is_some() {
                 out.sure.push(touch);
             } else if !filled && r.first.is_some() {
                 out.touched.push(touch);
@@ -152,6 +152,41 @@ fn read(a: &Args, cell: u32, steps: &HashMap<(String, i64), f64>) -> Result<Read
         }
     }
     Ok(out)
+}
+
+/// Time from the arrival: up to 50 ms, up to 1 s, later.
+const AGES: [&str; 3] = ["to 50 ms", "to 1 s", "later"];
+
+fn age(ms: i64) -> usize {
+    match ms {
+        i64::MIN..=50 => 0,
+        51..=1000 => 1,
+        _ => 2,
+    }
+}
+
+/// On the sure fills: the share of the $ ahead at the arrival that traded before the price passed (at most 1: the rest left without a
+/// trade), by the age of the order at the pass. An upper bound on the share that had to trade before us.
+fn survived(sure: &[Touch]) -> [Vec<f64>; 3] {
+    let mut out: [Vec<f64>; 3] = Default::default();
+    for t in sure {
+        if let (Some(q), Some(pass)) = (t.queue.filter(|q| q.0 > 0.0), t.pass) {
+            out[age(pass - t.o.t_order)].push((t.traded() / q.0).min(1.0));
+        }
+    }
+    out
+}
+
+/// The share of the sure fills' queues that, scaled to this order's queue, its takers would have eaten: `None` = no book picture.
+fn chance(t: &Touch, shares: &[Vec<f64>; 3], size: f64) -> Option<f64> {
+    let q = t.queue?.0;
+    let traded = t.traded();
+    if q <= 0.0 {
+        return Some(if traded > size { 1.0 } else { 0.0 });
+    }
+    let v = &shares[age(t.first - t.o.t_order)];
+    let n = v.iter().filter(|&&r| traded > r * q + size).count();
+    Some(count(n) / count(v.len().max(1)))
 }
 
 /// The queue rule on fills that are sure (the price passed beyond the order): how much of the $ standing ahead at the arrival had
@@ -232,7 +267,7 @@ fn list(touches: &[Touch]) -> String {
             t.o.price,
             t.step,
             t.o.rejected,
-            u8::from(t.passed),
+            u8::from(t.pass.is_some()),
             t.first - t.o.t_order,
             t.traded()
         );
@@ -256,9 +291,14 @@ fn median(mut v: Vec<f64>) -> f64 {
 const SIDES: [(i8, &str); 3] = [(0, "both"), (1, "long"), (-1, "short")];
 
 /// Counts a grid (the four grids / 4), by set and side.
-fn counts(orders: usize, touches: &[Touch], size: &dyn Fn(&Touch) -> f64) -> String {
+fn counts(
+    orders: usize,
+    touches: &[Touch],
+    shares: &[Vec<f64>; 3],
+    size: &dyn Fn(&Touch) -> f64,
+) -> String {
     let mut out = format!(
-        "# orders {orders}\nset\tside\ttouched\tpassed\tjudged\tempty_level\tother_side\teaten\tmedian_traded\tmedian_queue\tmedian_age_ms\n"
+        "# orders {orders}\nset\tside\ttouched\tpassed\tjudged\tempty_level\tother_side\teaten\tmodel_eaten\tmedian_traded\tmedian_queue\tmedian_age_ms\n"
     );
     for (set, only_fine) in [("fine", true), ("every", false)] {
         for (sd, side) in SIDES {
@@ -269,9 +309,9 @@ fn counts(orders: usize, touches: &[Touch], size: &dyn Fn(&Touch) -> f64) -> Str
             let judged: Vec<&&Touch> = t.iter().filter(|t| t.queue.is_some()).collect();
             let _ = writeln!(
                 out,
-                "{set}\t{side}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.0}\t{:.0}\t{:.0}",
+                "{set}\t{side}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.0}\t{:.0}\t{:.0}",
                 count(t.len()) / 4.0,
-                count(t.iter().filter(|t| t.passed).count()) / 4.0,
+                count(t.iter().filter(|t| t.pass.is_some()).count()) / 4.0,
                 count(judged.len()) / 4.0,
                 count(
                     judged
@@ -286,6 +326,7 @@ fn counts(orders: usize, touches: &[Touch], size: &dyn Fn(&Touch) -> f64) -> Str
                         .count()
                 ) / 4.0,
                 count(judged.iter().filter(|t| t.eaten(size(t)).is_some()).count()) / 4.0,
+                judged.iter().filter_map(|t| chance(t, shares, size(t))).sum::<f64>() / 4.0,
                 median(t.iter().map(|t| t.traded()).collect()),
                 median(judged.iter().filter_map(|t| t.queue.map(|q| q.0)).collect()),
                 median(
@@ -356,12 +397,19 @@ fn pick(parts: &[Part], sd: i8, only_fine: bool) -> Vec<(Lot, bool)> {
 }
 
 /// Live under the three rules and the near limit: $, the largest fall, won %, and the near limit less each live row by coin-days.
-fn three(a: &Args, b: &Book, near_id: u32, touches: &[Touch]) -> Result<String> {
-    let live = b.lots.get(&LIVE).context("live's lots")?;
+fn three(
+    a: &Args,
+    b: &Book,
+    near_id: u32,
+    touches: &[Touch],
+    shares: &[Vec<f64>; 3],
+) -> Result<String> {
+    let live = b.lots.get(&a.order_cell).context("live's lots")?;
     let near_parts = b.lots.get(&near_id).context("the near limit's lots")?;
     let near = by_blow(near_parts);
     let mut queued = live.clone();
     let mut every = live.clone();
+    let mut model = live.clone();
     let (mut judged_no, mut no_lot, mut late) = (0, 0, 0);
     for t in touches {
         let Some(n) = near.get(&t.key()) else {
@@ -369,7 +417,15 @@ fn three(a: &Args, b: &Book, near_id: u32, touches: &[Touch]) -> Result<String> 
             continue;
         };
         match fill(t, &near, t.first) {
-            Some(p) => every.push(p),
+            Some(p) => {
+                if let Some(w) = chance(t, shares, n.size).filter(|&w| w > 0.0) {
+                    model.push(Part {
+                        size: p.size * w,
+                        ..p.clone()
+                    });
+                }
+                every.push(p);
+            }
             None => late += 1,
         }
         if t.queue.is_none() {
@@ -389,6 +445,7 @@ fn three(a: &Args, b: &Book, near_id: u32, touches: &[Touch]) -> Result<String> 
             for (name, parts) in [
                 ("live strict", live),
                 ("live queue", &queued),
+                ("live model", &model),
                 ("live every touch", &every),
                 ("near strict", near_parts),
             ] {
@@ -408,6 +465,21 @@ fn three(a: &Args, b: &Book, near_id: u32, touches: &[Touch]) -> Result<String> 
             }
         }
     }
+    let old: std::collections::HashSet<_> = live
+        .iter()
+        .map(|p| (p.grid, p.coin.as_str(), p.sd, p.t_blow))
+        .collect();
+    let new: Vec<f64> = near_parts
+        .iter()
+        .filter(|p| p.fine && !old.contains(&(p.grid, p.coin.as_str(), p.sd, p.t_blow)))
+        .map(|p| p.size * p.net)
+        .collect();
+    let _ = writeln!(
+        out,
+        "# near lots on blows live does not fill, fine step: {:.2} a grid, mean {:.3} $",
+        count(new.len()) / 4.0,
+        new.iter().sum::<f64>() / count(new.len().max(1))
+    );
     Ok(out)
 }
 
@@ -435,8 +507,16 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
         save("through.tsv", &text)?;
     }
     save("touches.tsv", &list(&touches))?;
+    let shares = survived(&sure);
+    for (v, name) in shares.iter().zip(AGES) {
+        println!(
+            "survived {name}: sure fills {}, median share {:.3}",
+            v.len(),
+            median(v.clone())
+        );
+    }
     let Some(near_id) = a.near else {
-        let text = counts(n, &touches, &|_| SIZE);
+        let text = counts(n, &touches, &shares, &|_| SIZE);
         print!("{text}");
         return save("counts.tsv", &text);
     };
@@ -446,10 +526,10 @@ pub fn run(a: &Args, cells: &[Cell]) -> Result<()> {
             .get(&near_id)
             .ok_or_else(|| anyhow!("no cell {near_id}"))?,
     );
-    let text = counts(n, &touches, &|t| {
+    let text = counts(n, &touches, &shares, &|t| {
         near.get(&t.key()).map_or(SIZE, |p| p.size)
     });
     print!("{text}");
     save("counts.tsv", &text)?;
-    save("three.tsv", &three(a, &book, near_id, &touches)?)
+    save("three.tsv", &three(a, &book, near_id, &touches, &shares)?)
 }
