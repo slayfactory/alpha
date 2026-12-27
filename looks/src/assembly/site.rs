@@ -33,7 +33,7 @@ use crate::riskset::money::{scale, GRIDS};
 /// The leverages: 1.0 to 2.0 by 0.1.
 const STEPS: u32 = 11;
 /// The months of the study; `0` = all of them in one deposit.
-const PERIODS: [u32; 10] = [0, 2, 3, 4, 5, 6, 7, 10, 11, 12];
+const PERIODS: [u32; 12] = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 #[derive(Clone, Copy)]
 struct Quote {
@@ -568,23 +568,22 @@ struct How {
     limit: Option<f64>,
 }
 
-/// The two ranges as periods of their own, for the check against the rows' table.
-const RANGES: [(u32, &str); 2] = [(100, "Feb-Jul"), (101, "Oct-18 Dec")];
+/// The three ranges as periods of their own, for the check against the rows' table.
+const RANGES: [(u32, &str); 3] = [(100, "Feb-Jul"), (102, "Aug-Sep"), (101, "Oct-25 Dec")];
 
 /// The December rows of the check: the whole month, and the days from 19.12 00:00 UTC (opened by В-380).
 const DECEMBER: [(u32, &str); 2] = [(12, "Dec"), (WEEK, "19-25 Dec")];
 const WEEK: u32 = 1219;
 const WEEK_FROM_MS: i64 = 1_797_638_400_000;
 
-/// Whether a period takes the lot entered at `t`. The month is by the page's clock (GMT+4): the last hours of 31 July UTC are its
-/// 1 August, a month the study has not - July's.
+/// Whether a period takes the lot entered at `t`; the month is by the page's clock (GMT+4).
 fn holds(period: u32, t: i64) -> bool {
     let m = month(t) % 100;
-    let m = if m == 8 { 7 } else { m };
     match period {
         0 => true,
         100 => m <= 7,
         101 => m >= 10,
+        102 => m == 8 || m == 9,
         WEEK => m == 12 && t >= WEEK_FROM_MS,
         p => m == p,
     }
