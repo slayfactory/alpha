@@ -1,0 +1,5 @@
+set	bounce	lots	stop	macd	other	stop_held_median_ms	stop_10ms	stop_100ms	stop_1s	stop_10s	r_stopped	r_not
+fine	fast	268.75	44.9	54.0	1.1	379	15.0	21.3	27.6	43.3	-0.953	1.862
+fine	slow	144.25	46.1	51.8	2.1	735	7.1	14.4	25.3	45.4	-1.120	1.503
+every	fast	783.75	52.5	44.4	3.0	338	14.4	22.6	33.2	51.4	-1.038	1.608
+every	slow	537.00	50.1	45.0	4.8	929	4.9	10.7	26.2	47.9	-1.042	1.443

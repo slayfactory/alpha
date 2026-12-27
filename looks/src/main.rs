@@ -6,10 +6,13 @@
 mod behind;
 mod bouncelead;
 mod clock;
+mod december;
 mod exit_ahead;
+mod fastturn;
 mod fillcap_tables;
 mod forced;
 mod fundsec;
+mod longline;
 mod markevent;
 mod markmech;
 mod markspot;
@@ -24,6 +27,7 @@ mod settle;
 mod spent;
 mod splitentry;
 mod spotmarket;
+mod stepchange;
 mod tipquotes;
 mod upbit;
 mod upbitpast;
@@ -422,8 +426,16 @@ enum Cmd {
     ExitClock(ClockCmd),
     /// TK-1125 H-547 and H-552: the wall's own step and why 5 (`wallfive.rs`)
     WallFive(wallfive::Args),
+    /// TK-1125 H-604: what regime December is (`december/`)
+    December(december::Args),
+    /// TK-1125 H-602: the stick that turns at once (`fastturn/`)
+    FastTurn(Box<fastturn::Args>),
     /// TK-1125 H-601: three risk levers in one book (`riskset/`)
     RiskSet(Box<riskset::Args>),
+    /// TK-1125 H-606: the price step the exchange changed (`stepchange/`)
+    StepChange(stepchange::Args),
+    /// TK-1125 H-610, H-611: long and short on their own coins, the assembly (`longline/`)
+    LongLine(longline::Args),
     /// TK-1125 H-600: the open lots taken together, marked every moment, and a cap a side (`openloss/`)
     OpenLoss(openloss::Args),
     /// TK-1125 H-572: the open lot and the mark - loss cuts and later exits (`openlot/`)
@@ -507,7 +519,11 @@ fn main() -> Result<()> {
         Cmd::MarkWho(a) => markwho::run(&a),
         Cmd::MarkOpen(a) => openlot::run(&a),
         Cmd::OpenLoss(a) => openloss::run(&a),
+        Cmd::FastTurn(a) => fastturn::run(&a),
         Cmd::RiskSet(a) => riskset::run(&a),
+        Cmd::StepChange(a) => stepchange::run(&a),
+        Cmd::December(a) => december::run(&a),
+        Cmd::LongLine(a) => longline::run(&a),
         Cmd::FillCapTables { dir, out } => {
             let n = fillcap_tables::cmd_tables(&fillcap_tables::TablesArgs {
                 dir,

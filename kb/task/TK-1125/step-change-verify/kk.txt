@@ -1,0 +1,61 @@
+== February - July
+coins 573, changed 169, changes 183: finer 159, coarser 24; out of the list 23 (coins 22), into it 1; not counted, on a coin's last day: []; a change dated on or before a day outside the range: 0
+out: IRYSUSDT 2026-02-09 07:02:17, JSTUSDT 2026-03-18 06:31:57, ARIAUSDT 2026-04-06 06:31:07, GWEIUSDT 2026-04-06 06:30:27, STABLEUSDT 2026-04-06 06:30:25, GUAUSDT 2026-04-15 06:30:14, SIRENUSDT 2026-04-15 06:30:31, ESPORTSUSDT 2026-04-21 06:30:17, LABUSDT 2026-04-21 06:30:20, RAVEUSDT 2026-04-27 06:31:22, HOMEUSDT 2026-06-06 03:00:53, BTWUSDT 2026-06-10 06:31:12, 币安人生USDT 2026-06-10 06:31:38, APRUSDT 2026-06-13 06:34:01, ATUSDT 2026-06-13 06:32:22, DEXEUSDT 2026-06-13 06:33:45, KGENUSDT 2026-06-13 06:32:49, TAGUSDT 2026-06-13 06:32:18, VELVETUSDT 2026-06-13 06:32:58, BEATUSDT 2026-06-17 06:32:00, GWEIUSDT 2026-06-17 06:31:46, SYNUSDT 2026-07-07 06:30:29, TSTUSDT 2026-07-30 06:30:39
+live as stored: 2141.2 $ / fall 68.1 / 1119.75 trades; less live +0.0 [-0 .. +0] by coins [-0 .. +0]; over live at that fall +0.0; less the step in force +22.5 [-15 .. +76], over it at that fall +22.5
+live, step in force: 2118.7 $ / fall 68.1 / 1113.75 trades; less live -22.5 [-76 .. +15] by coins [-77 .. +16]; over live at that fall -22.5; less the step in force +0.0 [-0 .. +0], over it at that fall +0.0
+K: 2562.9 $ / fall 71.2 / 1304.50 trades; less live +421.7 [+175 .. +713] by coins [+137 .. +786]; over live at that fall +323.6; less the step in force +444.2 [+200 .. +738], over it at that fall +347.1
+K, all known the evening before: 2519.8 $ / fall 67.2 / 1286.25 trades; less live +378.6 [+113 .. +685] by coins [+90 .. +750]; over live at that fall +405.3; less the step in force +401.1 [+149 .. +701], over it at that fall +427.5
+live as stored + the memory known the evening before: 2556.5 $ / fall 71.2 / 1306.50 trades; less live +415.4 [+167 .. +708] by coins [+131 .. +779]; over live at that fall +317.2; less the step in force +437.8 [+194 .. +732], over it at that fall +340.8
+K adds 190.75 lots, R 0.466; live's R 0.382; 17 coins: ARIAUSDT 45.8 lots +121 $, GUAUSDT 41.5 lots +63 $, VELVETUSDT 14.0 lots +57 $, ESPORTSUSDT 25.0 lots +51 $, SIRENUSDT 19.0 lots +43 $, 币安人生USDT 4.0 lots +28 $, TAGUSDT 3.0 lots +16 $, RAVEUSDT 3.0 lots +15 $, SYNUSDT 3.0 lots +14 $, BEATUSDT 2.0 lots +13 $, DEXEUSDT 5.5 lots +10 $, LABUSDT 6.0 lots +8 $, IRYSUSDT 5.0 lots +8 $, BTWUSDT 9.0 lots +7 $, APRUSDT 1.0 lots +0 $, TSTUSDT 1.0 lots -1 $, GWEIUSDT 3.0 lots -10 $
+K without the memory of ARIAUSDT: 2441.5 $ / fall 71.2 / 1258.75 trades; less live +300.3 [+113 .. +522] by coins [+95 .. +551]; over live at that fall +202.2; less the step in force +322.8 [+133 .. +547], over it at that fall +225.7
+K without the memory of ARIAUSDT, GUAUSDT: 2378.2 $ / fall 71.2 / 1217.25 trades; less live +237.0 [+82 .. +420] by coins [+65 .. +451]; over live at that fall +138.9; less the step in force +259.5 [+104 .. +445], over it at that fall +162.4
+K without the memory of ARIAUSDT, GUAUSDT, VELVETUSDT: 2321.6 $ / fall 71.2 / 1203.25 trades; less live +180.4 [+45 .. +342] by coins [+46 .. +353]; over live at that fall +82.3; less the step in force +202.9 [+67 .. +366], over it at that fall +105.8
+K without the memory of ARIAUSDT, GUAUSDT, VELVETUSDT, SIRENUSDT: 2278.6 $ / fall 71.2 / 1184.25 trades; less live +137.4 [+29 .. +262] by coins [+24 .. +286]; over live at that fall +39.3; less the step in force +159.9 [+50 .. +287], over it at that fall +62.8
+K, the memory ends after 7 days: 2196.7 $ / fall 68.1 / 1160.75 trades; less live +55.5 [-40 .. +195] by coins [-30 .. +166]; over live at that fall +55.5; less the step in force +78.0 [-13 .. +222], over it at that fall +78.0
+K, the memory ends after 30 days: 2377.5 $ / fall 68.1 / 1217.00 trades; less live +236.3 [+45 .. +491] by coins [+32 .. +543]; over live at that fall +236.3; less the step in force +258.8 [+70 .. +515], over it at that fall +258.8
+K, the memory ends after 60 days: 2505.6 $ / fall 71.2 / 1279.50 trades; less live +364.4 [+145 .. +640] by coins [+107 .. +712]; over live at that fall +266.3; less the step in force +386.9 [+162 .. +662], over it at that fall +289.8
+K, the memory ends after 90 days: 2577.7 $ / fall 71.2 / 1302.50 trades; less live +436.5 [+191 .. +728] by coins [+151 .. +800]; over live at that fall +338.4; less the step in force +459.0 [+216 .. +750], over it at that fall +361.9
+K without April's memory: 2357.0 $ / fall 71.2 / 1233.75 trades; less live +215.8 [+70 .. +384] by coins [+48 .. +429]; over live at that fall +117.7; less the step in force +238.3 [+90 .. +405], over it at that fall +141.2
+live took by a step not in force: 6.00 lots, 22.5 $; left out by one: 0.00
+in the list only by a finer step: 224.50 lots, 28 coins, R 0.37, 421 $
+in the list by the last change, a finer one: 246.75 lots, 29 coins, R 0.35, 435 $
+the memory's lots before the deposit 195.75: {"APRUSDT": 1.0, "ARIAUSDT": 46.75, "BEATUSDT": 2.0, "BTWUSDT": 9.0, "DEXEUSDT": 5.5, "ESPORTSUSDT": 28.0, "GUAUSDT": 41.5, "GWEIUSDT": 3.0, "IRYSUSDT": 5.0, "LABUSDT": 6.0, "RAVEUSDT": 3.0, "SIRENUSDT": 20.0, "SYNUSDT": 3.0, "TAGUSDT": 3.0, "TSTUSDT": 1.0, "VELVETUSDT": 14.0, "币安人生USDT": 4.0}
+  0 - 1 days: 3.00 lots, R 0.85, 13 $
+  1 - 7 days: 45.00 lots, R 0.35, 78 $
+  7 - 30 days: 57.25 lots, R 0.66, 188 $
+  30 - 60 days: 65.50 lots, R 0.34, 112 $
+  60 - 90 days: 23.00 lots, R 0.63, 72 $
+  90 - 999 days: 2.00 lots, R -1.48, -15 $
+  after a first return by price: 81.50 lots, R 0.43, 177 $
+K, the memory ends at the first return by price: 2399.3 $ / fall 71.2 / 1224.00 trades; less live +258.1 [+66 .. +508] by coins [+38 .. +568]; over live at that fall +160.0; less the step in force +280.6 [+88 .. +531], over it at that fall +183.5
+== October - December
+coins 526, changed 54, changes 54: finer 51, coarser 3; out of the list 3 (coins 3), into it 0; not counted, on a coin's last day: ["GUAUSDT"]; a change dated on or before a day outside the range: 0
+out: AGTUSDT 2026-10-22 06:35:33, BRUSDT 2026-10-22 06:35:21, QUSDT 2026-10-28 06:31:13
+carried over: 9 coins ["APRUSDT", "ATUSDT", "IRYSUSDT", "JSTUSDT", "KGENUSDT", "RAVEUSDT", "STABLEUSDT", "TSTUSDT", "币安人生USDT"]
+live as stored: 954.2 $ / fall 52.4 / 406.25 trades; less live +0.0 [-0 .. +0] by coins [-0 .. +0]; over live at that fall +0.0; less the step in force -60.0 [-176 .. +0], over it at that fall -296.4
+live, step in force: 1014.2 $ / fall 42.5 / 398.25 trades; less live +60.0 [+0 .. +176] by coins [-0 .. +147]; over live at that fall +240.4; less the step in force +0.0 [+0 .. +0], over it at that fall +0.0
+K: 1073.7 $ / fall 47.0 / 471.75 trades; less live +119.5 [+35 .. +220] by coins [-0 .. +339]; over live at that fall +217.4; less the step in force +59.5 [-89 .. +192], over it at that fall -48.6
+K, all known the evening before: 1058.9 $ / fall 47.0 / 469.75 trades; less live +104.7 [+13 .. +210] by coins [-30 .. +339]; over live at that fall +202.5; less the step in force +44.6 [-107 .. +181], over it at that fall -63.5
+live as stored + the memory known the evening before: 1073.7 $ / fall 47.0 / 471.75 trades; less live +119.5 [+35 .. +220] by coins [-0 .. +339]; over live at that fall +217.4; less the step in force +59.5 [-89 .. +192], over it at that fall -48.6
+K, the first range's coarsenings carried over: 1107.5 $ / fall 42.9 / 493.75 trades; less live +153.3 [+28 .. +307] by coins [-16 .. +412]; over live at that fall +326.8; less the step in force +93.2 [-3 .. +204], over it at that fall +84.4
+  lots it adds before the deposit 23.00, R 0.44, $ 51
+K adds 74.50 lots, R 0.233; live's R 0.470; 2 coins: AGTUSDT 64.5 lots +71 $, QUSDT 10.0 lots +16 $
+K without the memory of AGTUSDT: 1029.9 $ / fall 42.5 / 408.25 trades; less live +75.7 [-11 .. +211] by coins [-0 .. +172]; over live at that fall +256.0; less the step in force +15.6 [-31 .. +62], over it at that fall +15.6
+K without the memory of AGTUSDT, QUSDT: 1014.2 $ / fall 42.5 / 398.25 trades; less live +60.0 [+0 .. +176] by coins [-0 .. +147]; over live at that fall +240.4; less the step in force +0.0 [+0 .. +0], over it at that fall +0.0
+K, the memory ends after 7 days: 976.2 $ / fall 45.5 / 414.25 trades; less live +22.0 [-1 .. +49] by coins [-9 .. +75]; over live at that fall +147.5; less the step in force -38.0 [-152 .. +32], over it at that fall -109.9
+K, the memory ends after 30 days: 1062.5 $ / fall 45.5 / 445.75 trades; less live +108.3 [+34 .. +203] by coins [-0 .. +318]; over live at that fall +233.8; less the step in force +48.3 [-94 .. +174], over it at that fall -23.6
+K, the memory ends after 60 days: 1073.7 $ / fall 47.0 / 471.75 trades; less live +119.5 [+35 .. +220] by coins [-0 .. +339]; over live at that fall +217.4; less the step in force +59.5 [-89 .. +192], over it at that fall -48.6
+K, the memory ends after 90 days: 1073.7 $ / fall 47.0 / 471.75 trades; less live +119.5 [+35 .. +220] by coins [-0 .. +339]; over live at that fall +217.4; less the step in force +59.5 [-89 .. +192], over it at that fall -48.6
+live took by a step not in force: 9.00 lots, -32.7 $; left out by one: 0.00
+in the list only by a finer step: 32.00 lots, 4 coins, R 0.56, 90 $
+in the list by the last change, a finer one: 32.00 lots, 4 coins, R 0.56, 90 $
+the memory's lots before the deposit 74.50: {"AGTUSDT": 64.5, "QUSDT": 10.0}
+  0 - 1 days: 4.00 lots, R -0.89, -18 $
+  1 - 7 days: 13.00 lots, R 0.11, 7 $
+  7 - 30 days: 31.50 lots, R 0.55, 86 $
+  30 - 60 days: 26.00 lots, R 0.09, 11 $
+  60 - 90 days: 0.00 lots, R NaN, -0 $
+  90 - 999 days: 0.00 lots, R NaN, -0 $
+  after a first return by price: 0.00 lots, R -0.00, -0 $
+K, the memory ends at the first return by price: 1073.7 $ / fall 47.0 / 471.75 trades; less live +119.5 [+35 .. +220] by coins [-0 .. +339]; over live at that fall +217.4; less the step in force +59.5 [-89 .. +192], over it at that fall -48.6
+K carried over, without IRYSUSDT: 1062.0 $ / fall 47.0 / 477.75 trades; less live +107.8 [+13 .. +216] by coins [-28 .. +342]; over live at that fall +205.6; less the step in force +47.7 [-104 .. +186], over it at that fall -60.4

@@ -1,0 +1,11 @@
+row	lots	usd
+K takes, live in force does not	190.75	444.20
+live in force takes, K does not (the 500 $ were busy)	0.00	-0.00
+live as stored took by a step not in force	6.00	22.49
+left out by a step not in force	0.00	-0.00
+on a coin's listing day, live as stored	20.25	36.72
+on a coin's listing day, live in force	20.25	36.72
+on a coin's listing day, K	20.25	36.72
+the BABYUSDT lot, apart	1.00	-9372.80
+BABYUSDT: live stored leaves it, in force leaves it, K leaves it	-	-
+R of the lots K adds less R of live's: 0.466 less 0.380 = 0.085 [-0.096 .. 0.270]	-	-

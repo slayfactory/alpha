@@ -302,6 +302,8 @@ Owner: «и еще попробуй сэмулировать задержку н
 -532 $) but its $ are fewer (447 against 534), so the condition «no fewer $» fails; every contract the same way (647 against 756 $,
 -1 481 against -1 651). At 4 ms both stay.
 
+**February - July (the critic, 27.12):** at 8 ms LST less LS is -22 $, largest fall 54 against 81, ratio 1.07 [1.01 .. 1.15] times LS's. The rule is not repeated; the choice at 8 ms is open.
+
 **The thesis.** The take loses its worth as the flight grows: LST less LS, fine step, -10 / -39 / -44 / -88 $ at 4 / 5 / 6 / 8 ms,
 and the minuses it takes off LS go 161 / 104 / 112 / 56 $. Life and size keep their share of the fall: LS's fall over live's is
 0.61 / 0.68 / 0.68 / 0.64 on the fine step and 0.47 / 0.52 / 0.53 / 0.56 on every contract. Live itself loses the income with the

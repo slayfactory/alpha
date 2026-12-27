@@ -9,11 +9,11 @@
 //! `--stage row`: the row of § 4 of the frozen page (`new-days-freeze.md`, «Three risk levers in one book») on any stretch the lock
 //! passes - live, LS and LST from the stored lots, or straight from the runs and walks of the launcher (`--runs ...`).
 
-mod books;
+pub(crate) mod books;
 mod exitwalk;
 mod late;
-mod lots;
-mod money;
+pub(crate) mod lots;
+pub(crate) mod money;
 mod row;
 #[cfg(test)]
 mod row_tests;
@@ -23,7 +23,7 @@ mod split;
 mod split_tests;
 #[cfg(test)]
 mod tests;
-mod walk;
+pub(crate) mod walk;
 
 use std::path::PathBuf;
 
