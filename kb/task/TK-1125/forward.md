@@ -2,7 +2,102 @@
 
 Owner (an order): «ну кстати чтобы это не было подгоном признаков ты можешь подогнать на октябрь декабрь и форвард сделать на февраль июль. сравним данные». Older: «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
-## Result so far: OLD POST-ONLY RULE (27.12; run stopped by order before the forward of the chosen set)
+## Result: repaired post-only rule, 4 ms (28.12)
+
+**The set chosen on October - December alone makes 3 618 $ (724 % of the 500 $ deposit) on February - July, largest fall 66 $ (13.2 %), risk / reward 1.50.** Live (version 1) on the same days: 2 118 $ (424 %), 69 $ (13.9 %), 1.52. Version 4: 4 404 $ (881 %), 51 $ (10.3 %), 1.78. At live's fall the chosen set makes 3 794 $, version 4 5 915 $.
+
+The set: long on a coin still 8 h under 15 %; limit at the stop 1 % better for us, 100 ms; short lot taken whole at 1.5 R. It beats live by 1 501 $ (95 % by 3-day blocks 1 058 ... 1 946; by coins 951 ... 2 032; without the 3 best coins 1 255).
+
+**Thesis: holds for the choice.** Gain over live a day at live's fall: 15.0 $ on October - December, 9.3 $ on February - July (62 % kept). Sizes as they are: 7.5 and 8.3 $ (112 %).
+
+**One caveat.** Only the choice is a forward. The list of 127 variants was written by people who had seen both ranges, and both ranges are seen days.
+
+### Which levers of version 4 the autumn alone chooses
+
+| version 4 lever | chosen on October - December |
+|---|---|
+| long on a still coin, 4 h under 10 % | yes, as 8 h under 15 % |
+| limit at the stop, at the stop's price | yes, but 1 % better than the stop |
+| a third taken at 2.5 %, long and short | short only, the whole lot at 1.5 R |
+| near limit 0.05 % | only past the stop rule (step 6, +406 [114; 726]) |
+| size by the book | only past the stop rule (step 5, +277 [178; 381]) |
+| order life 1 s | never (alone on October - December it loses) |
+
+The path (score = $ at live's fall on October - December; live 911): limit 1 % better 1 249 (+339 [178; 512]), short 1.5 R all 1 654 (+405 [144; 698]), still 8 h under 15 % 2 099 (+445 [183; 719]); **stop** at Ke (+215 [-1; 472]). Past it: book size 2 591, near limit 2 997, long whole lot at the stick's largest 1 s move 3 020.
+
+### Sets, sizes as they are
+
+Each cell: $ / largest fall $ (% of 500 $) / risk-reward.
+
+| set | February - July | October - December |
+|---|---|---|
+| live (version 1), all | 2 118 / 69 (13.9 %) / 1.52 | 911 / 71 (14.2 %) / 1.50 |
+| - long | 989 / 55 (11.1 %) / 1.51 | 483 / 47 (9.5 %) / 1.65 |
+| - short | 1 128 / 63 (12.6 %) / 1.52 | 427 / 98 (19.5 %) / 1.40 |
+| chosen on Oct - Dec, all | **3 618 / 66 (13.2 %) / 1.50** | 1 500 / 50 (9.9 %) / 1.66, fitted |
+| - long | 2 250 / 51 (10.3 %) / 1.58 | 842 / 41 (8.1 %) / 1.88 |
+| - short | 1 368 / 29 (5.8 %) / 1.41 | 657 / 47 (9.4 %) / 1.46 |
+| the same, path without the stop, all | 4 810 / 59 (11.8 %) / 1.57 | 1 797 / 39 (7.7 %) / 1.83, fitted |
+| - long | 3 010 / 63 (12.6 %) / 1.68 | 982 / 41 (8.2 %) / 2.00 |
+| - short | 1 800 / 30 (6.0 %) / 1.48 | 815 / 27 (5.5 %) / 1.71 |
+| version 4, all | 4 404 / 51 (10.3 %) / 1.78 | 1 377 / 48 (9.7 %) / 1.87 |
+| - long | 2 930 / 50 (9.9 %) / 1.77 | 818 / 46 (9.2 %) / 1.94 |
+| - short | 1 474 / 49 (9.8 %) / 1.78 | 559 / 42 (8.4 %) / 1.78 |
+
+**Months, $ (all).**
+
+| set | Feb | Mar | Apr | May | Jun | Jul | Oct | Nov | Dec |
+|---|---|---|---|---|---|---|---|---|---|
+| live | 100 | 70 | 651 | 462 | 515 | 320 | 579 | 250 | 81 |
+| chosen on Oct - Dec | 142 | 451 | 915 | 700 | 888 | 522 | 812 | 352 | 335 |
+| without the stop | 243 | 520 | 1256 | 866 | 1215 | 711 | 910 | 520 | 367 |
+| version 4 | 283 | 482 | 1183 | 800 | 1046 | 610 | 749 | 409 | 219 |
+| chosen on Feb - Jul | 434 | 667 | 1554 | 1183 | 1550 | 990 | 920 | 454 | 152 |
+
+### The mirror: chosen on February - July, read on October - December
+
+Set: near limit 0.05 %; still 1 h under 20 %; resting stop, the next print; long whole lot at 3 R; short half at 2 R.
+
+| set | October - December | February - July |
+|---|---|---|
+| chosen on Feb - Jul, all | **1 527 / 81 (16.1 %) / 1.41** | 6 377 / 60 (12.0 %) / 1.53, fitted |
+| - long | 1 010 / 57 (11.5 %) / 1.57 | 4 449 / 68 (13.6 %) / 1.56 |
+| - short | 517 / 107 (21.4 %) / 1.20 | 1 929 / 77 (15.3 %) / 1.48 |
+
+On October - December it beats live by 616 $ (95 % by days 312 ... 918) with a larger fall. At live's fall: 1 360 $ against 911. Kept a day: 19 % (5.7 of 29.3 $), sizes as they are 33 %. The mirror keeps less than the autumn's choice: its resting stop and 1 h still line are the summer's own.
+
+### Each slot alone: its best variant on October - December, read on February - July
+
+$ at one size as it is; score = $ at live's fall.
+
+| slot: variant chosen on Oct - Dec | Feb - Jul: fall % / R:R / $ | Oct - Dec: fall % / R:R / $ | score on Feb - Jul (live 2 118) | gain a day kept | median variant's score | place on Feb - Jul |
+|---|---|---|---|---|---|---|
+| near limit 0.05 % | 15.1 / 1.57 / 3 002 | 14.4 / 1.51 / 959 | 2 757 | 8.04 | 2 757 | 1 of 1 |
+| still 2 h under 20 % | 16.2 / 1.49 / 4 083 | 14.8 / 1.48 / 1 196 | 3 500 | 2.69 | 3 206 | 3 of 20 |
+| limit 1 % better 100 ms | 13.7 / 1.71 / 2 380 | 12.4 / 1.80 / 1 086 | 2 416 | 0.39 | 2 166 | 3 of 11 |
+| Ke | 13.1 / 1.58 / 2 442 | 14.2 / 1.50 / 995 | 2 612 | 2.57 | 2 612 | 1 of 1 |
+| short whole lot at 1.5 R | 9.4 / 1.35 / 2 203 | 12.3 / 1.28 / 1 033 | 3 170 | 1.62 | 2 606 | 3 of 46 |
+| long third at the stick's 1 s move | 12.6 / 1.52 / 2 182 | 14.2 / 1.48 / 902 | 2 435 | not defined (loses on Oct - Dec) | 2 441 | 24 of 46 |
+| size by the book | 12.8 / 1.54 / 1 958 | 11.6 / 1.59 / 978 | 2 113 | -0.01 | 2 113 | 1 of 1 |
+| order life 1 s | 13.6 / 1.53 / 2 056 | 18.0 / 1.51 / 847 | 2 120 | not defined (loses on Oct - Dec) | 2 120 | 1 of 1 |
+
+### Rolling: each month chosen on all months before it
+
+March - July and October - December: 6 386 $ / fall 16.1 % / 1.39 against live's 2 913 / 14.6 % / 1.52; at live's fall 5 802 $. Month by month: `forward/rolling.tsv`.
+
+### What was checked and what was not
+
+- Gate: live on each range (2 151.58 $ with 1 February, 910.71), and on the reader's own path A3, S2 (= version 3) and version 4 equal `post-only/final/versions.tsv` to the cent. The new walk equals the pass's own on the cells read.
+- Against the old rule's tables: the autumn again takes a long still-coin line of 8 h, a better-priced limit at the stop and an early sale of the whole short lot.
+- The stick's-move variants are computed for the first time (below); one of them, long whole lot, enters only the path without the stop.
+- Not read: 8 ms (no lots), August - September (closed for any choice, not opened).
+- Fees 0.014 / 0.035 %. No new trial beyond the listed variants.
+
+Tables: `forward/` (`sets.tsv` with bands, SIRENUSDT, months; `path.tsv`; `slots.tsv`; `variants.tsv`).
+
+## SUPERSEDED: old post-only rule (27.12; run stopped by order before the forward of the chosen set)
+
+The lots below are of the wrong post-only rule, and the 24 "stick's 1 s move" variants were not computed there (they equalled live).
 
 **What the set chosen on October - December makes on February - July: not computed.** The run was stopped by the coordinator's order (the server goes to the engine's validation; «нужна максимальная правдоподобность движка»). Every number below is on lots made under the old post-only rule, which is wrong (`bounce-grid.md` @ 66ade9ccc, «The quote at the arrival»): none of it is a result about live.
 
@@ -55,17 +150,16 @@ The near limit 0.1 % and the risk set are stored numbers (`bounce-grid/fj2/rows.
 
 **Not done** (the run stopped): the chosen sets on the other range against live, A3, AM on A4, S2 (months, long / short, SIRENUSDT, 8 ms, bands); the owner's smallest-fall row and its mirror; the rolling line. The reader's gate passed: A3, AM on A4, S2 equal `assembly.md` on both ranges. Variants not computed are listed in the rule; the largest stored one is a part at the histogram's zero (Z1+ 2/3, linear score 2 025 on Oct - Dec, not comparable with the re-dealt score).
 
-## The same reading on new lots: one command
+## The same reading on lots: one command
 
 ```
 systemd-run --unit=tk1125-fwd --collect -p MemoryMax=24G bash all.sh <LOTS> <OUT> "<fj live: usd lots fall>" "<oct live: usd lots fall>"
 ```
 
-- `all.sh` = `tools/p42/tk1125/forward/all.sh`. It walks the new lots with the extra stop times and runs `alpha-look assembly --forward`; no engine run.
-- `LOTS`: the new assembly pass's work directory, `fj/` and `oct/`, each with `in/p<grid>/fills.tsv` (`assembly --gaps`), `sn/`, `store/` warmed at exits and sends; cells 3404, 3408, 7101, 7108 with the same ids. `OUT`: a new directory; tables in `OUT/out`.
-- Build first (the binary on srv is older than the branch head): `BIN_NAME=alpha-look bash tools/p42/build-srv.sh /data/tk1125/forward/alpha-look build`, from this branch (about 20 min when the library recompiles, measured).
-- Wall time, measured on the old lots, 3 threads: walk 31 min (604 + 1 260 s); each variant alone 22 min; the two paths 2 min. The smallest-fall search ran 20 min and had not finished; it, the set tables and the rolling line: not measured. It comes before `sets.tsv`, so cut or speed it first (each set clones its lots) if the tables are urgent.
-- The page's gate (A3, AM, S2) is applied only when `--range`'s live equals the old rule's; on new lots it prints.
+- `all.sh` = `tools/p42/tk1125/forward/all.sh`: the walk with the extra stop times, then `alpha-look assembly --forward --flights 4`; no engine run.
+- `LOTS`: `fj/` and `oct/`, each with `in/p<grid>/fills.tsv`, `sn/`, `store/`; cells 3404, 7101. The live gate here counts 1 February: `"2151.579 1163.25 69.370" "910.71 453.25 71.01"`.
+- Build (from this branch): `BIN_NAME=alpha-look bash tools/p42/build-srv.sh <bin> build`; this run built in `/tmp` (srv's disk full), 19 min (measured).
+- Wall, measured: walks beside each other 9 and 18 min; reading to `rolling.tsv` 14 min; the second rule's search after it.
 
 **Written before the first number on the repaired lots (28.12).** (1) Lots: `/tmp/tk1125-po/{fj,oct}/new4` (H-621, final crossed list), 4 ms only (the 8 ms lots are not made): every 8 ms line of the rule is not read. (2) A reader fault found before the run: the "stick's largest 1 s move" places were joined to their order by the send, the order file is keyed by the arrival, so **no lot had them** (old run's log: "without the stick's move 12445 of 12445") and those 24 variants equalled live in `forward-old-rule/`. Repaired (the arrival); the run stops if no lot joins. The variants are the rule's own, none is added. (3) "Version 4" (take a third) joins the named sets beside A3 (the same set taking half); the reader's gate asks A3, S2 (= version 3) and version 4 of `post-only/final/versions.tsv`. (4) The second rule's search is written last, into `calm.tsv`.
 

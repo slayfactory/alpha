@@ -1,0 +1,128 @@
+slot	variant	f_fall_pct	f_rr	f_usd	f_fall	f_score	f_lots	g_fall_pct	g_rr	g_usd	g_fall	g_score	g_lots
+entry: 0.05 % short	near limit 0.05 %	14.4	1.51	959.0	72.0	945.6	465.00	15.1	1.57	3002.1	75.5	2756.5	1273.50
+long on a still coin	still 1 h under 5 %	15.0	1.54	1195.3	75.0	1129.3	545.00	14.5	1.53	3406.0	72.3	3278.8	1543.00
+long on a still coin	still 1 h under 10 %	16.8	1.50	1142.6	83.8	918.1	612.00	16.6	1.51	3867.6	83.1	3224.1	1769.25
+long on a still coin	still 1 h under 15 %	17.1	1.46	1082.7	85.4	920.6	673.00	17.7	1.50	4091.0	88.5	3187.2	1899.50
+long on a still coin	still 1 h under 20 %	14.8	1.48	1183.8	73.8	1123.3	707.50	16.2	1.49	4157.7	81.1	3564.7	1995.25
+long on a still coin	still 2 h under 5 %	15.0	1.52	1153.6	75.0	1089.8	515.25	15.5	1.52	3252.5	77.6	2918.2	1440.25
+long on a still coin	still 2 h under 10 %	16.8	1.51	1157.5	83.8	949.2	573.75	15.0	1.52	3676.1	75.1	3404.9	1645.75
+long on a still coin	still 2 h under 15 %	17.1	1.47	1146.2	85.7	970.5	637.75	16.6	1.49	3886.1	83.1	3239.6	1793.50
+long on a still coin	still 2 h under 20 %	14.8	1.48	1196.3	73.8	1135.9	670.50	16.2	1.49	4083.3	81.1	3499.7	1899.25
+long on a still coin	still 4 h under 5 %	14.2	1.53	1093.0	71.0	1093.0	493.25	14.2	1.54	2880.0	71.2	2819.2	1330.25
+long on a still coin	still 4 h under 10 %	16.0	1.55	1204.1	80.1	1065.8	537.25	14.5	1.53	3442.4	72.6	3300.9	1530.25
+long on a still coin	still 4 h under 15 %	16.8	1.52	1181.4	83.8	949.1	603.50	14.8	1.52	3711.4	74.0	3491.1	1666.25
+long on a still coin	still 4 h under 20 %	16.9	1.49	1138.7	84.4	874.4	635.25	15.2	1.49	3857.7	75.9	3535.0	1785.25
+long on a still coin	still 8 h under 5 %	14.2	1.51	993.9	71.0	993.9	467.25	15.5	1.52	2506.5	77.7	2249.8	1250.25
+long on a still coin	still 8 h under 10 %	14.2	1.54	1132.8	71.0	1132.8	507.25	14.8	1.55	3229.7	74.1	3035.2	1420.00
+long on a still coin	still 8 h under 15 %	16.0	1.55	1168.4	79.8	1050.3	566.75	15.5	1.52	3341.0	77.4	3004.4	1536.50
+long on a still coin	still 8 h under 20 %	16.8	1.52	1190.7	83.8	947.3	604.25	14.8	1.52	3642.2	74.0	3426.5	1639.00
+long on a still coin	still 24 h under 5 %	14.2	1.51	939.9	71.0	939.9	456.25	13.6	1.50	2233.9	67.8	2296.0	1179.50
+long on a still coin	still 24 h under 10 %	14.2	1.53	1030.9	71.0	1030.9	476.00	14.4	1.51	2770.9	72.1	2682.5	1286.25
+long on a still coin	still 24 h under 15 %	15.0	1.53	1065.6	74.8	1010.0	496.25	14.8	1.54	3043.6	74.2	2856.6	1381.00
+long on a still coin	still 24 h under 20 %	16.0	1.54	1058.3	79.8	926.6	521.25	15.0	1.54	3220.7	75.0	2989.9	1463.50
+the stop's sale	limit at the stop 20 ms	14.2	1.65	1005.5	71.0	1005.5	453.25	14.3	1.57	2169.6	71.6	2102.4	1144.25
+the stop's sale	limit at the stop 100 ms	14.2	1.65	1001.9	71.0	1001.9	453.25	13.2	1.59	2204.9	65.8	2331.5	1144.25
+the stop's sale	limit at the stop 500 ms	14.5	1.61	976.0	72.4	969.6	453.25	14.6	1.59	2202.7	73.0	2093.0	1144.25
+the stop's sale	limit 0.25 % better 100 ms	12.5	1.72	1048.3	62.6	1191.7	453.25	11.9	1.66	2317.6	59.4	2694.8	1144.25
+the stop's sale	limit 0.5 % better 100 ms	12.3	1.72	1046.3	61.5	1210.9	453.25	12.6	1.67	2333.4	63.0	2632.1	1144.25
+the stop's sale	limit 1 % better 100 ms	12.4	1.80	1085.7	61.8	1249.3	453.25	13.7	1.71	2379.5	68.3	2416.1	1144.25
+the stop's sale	limit 0.25 % worse 100 ms	14.2	1.60	969.8	71.0	969.8	453.25	13.8	1.58	2195.6	69.1	2203.2	1144.25
+the stop's sale	limit 0.5 % worse 100 ms	14.2	1.57	954.3	71.0	954.3	453.25	14.0	1.56	2185.0	70.0	2166.1	1144.25
+the stop's sale	limit 1 % worse 100 ms	14.2	1.54	932.0	71.0	932.0	453.25	14.3	1.55	2171.5	71.7	2102.0	1144.25
+the stop's sale	resting stop, the crossing print	14.7	1.49	962.0	73.4	940.1	453.25	14.1	1.41	2079.1	70.4	2047.7	1144.25
+the stop's sale	resting stop, the next print	15.3	1.43	1110.1	76.3	1042.1	453.25	16.4	1.50	2379.9	82.1	2008.2	1144.25
+order life 1 s	life 1 s	18.0	1.51	846.7	90.1	670.4	362.50	13.6	1.53	2056.3	67.8	2120.2	932.50
+size by the book	size by the book	11.6	1.59	978.3	57.9	1197.1	457.00	12.8	1.54	1957.6	64.2	2113.4	1146.50
+step before coarsening	Ke	14.2	1.50	995.0	71.0	995.0	549.50	13.1	1.58	2441.5	65.3	2611.9	1312.25
+part taken early, long	long part 1.5% 1/3	14.2	1.42	797.8	71.0	797.8	453.25	12.2	1.49	2063.1	61.2	2338.3	1144.25
+part taken early, long	long part 1.5% 1/2	14.4	1.35	741.9	71.8	738.9	453.25	11.5	1.41	2042.8	57.6	2447.1	1145.00
+part taken early, long	long part 1.5% 2/3	15.4	1.20	685.9	76.8	642.5	453.25	11.2	1.20	1993.0	55.9	2477.9	1148.00
+part taken early, long	long part 1.5% all	17.3	1.10	574.1	86.7	484.0	453.25	11.3	1.14	1923.1	56.7	2347.4	1148.00
+part taken early, long	long part 2% 1/3	14.2	1.44	832.5	71.0	832.5	453.25	12.1	1.52	2107.6	60.6	2412.0	1144.25
+part taken early, long	long part 2% 1/2	14.2	1.33	793.7	71.0	793.7	453.25	11.7	1.40	2110.5	58.7	2484.8	1145.00
+part taken early, long	long part 2% 2/3	15.1	1.24	754.9	75.3	721.2	453.25	12.0	1.30	2088.0	60.2	2427.4	1148.00
+part taken early, long	long part 2% all	16.9	1.19	677.4	84.4	587.0	453.25	12.6	1.28	2077.2	63.2	2281.4	1148.00
+part taken early, long	long part 2.5% 1/3	14.2	1.46	861.6	71.0	861.6	453.25	12.4	1.51	2140.9	62.0	2393.7	1144.25
+part taken early, long	long part 2.5% 1/2	14.2	1.39	837.2	71.0	837.2	453.25	12.0	1.41	2160.5	59.8	2498.5	1145.00
+part taken early, long	long part 2.5% 2/3	14.9	1.31	811.4	74.4	784.5	453.25	11.6	1.37	2154.7	58.2	2582.9	1148.00
+part taken early, long	long part 2.5% all	16.6	1.27	759.1	83.1	664.2	453.25	12.2	1.38	2175.3	60.9	2433.5	1148.00
+part taken early, long	long part 3% 1/3	14.2	1.47	857.6	71.0	857.6	453.25	12.2	1.51	2141.6	61.2	2429.4	1144.25
+part taken early, long	long part 3% 1/2	14.2	1.42	830.8	71.0	830.8	453.25	12.3	1.45	2161.7	61.7	2422.9	1145.00
+part taken early, long	long part 3% 2/3	14.7	1.37	803.9	73.4	787.9	453.25	12.8	1.43	2155.3	64.0	2346.3	1148.00
+part taken early, long	long part 3% all	16.3	1.34	750.2	81.7	669.6	453.25	13.8	1.43	2174.4	68.8	2193.4	1148.00
+part taken early, long	long part 1R 1/3	14.2	1.43	802.4	71.0	802.4	453.25	11.8	1.49	2069.6	58.9	2504.6	1144.25
+part taken early, long	long part 1R 1/2	14.2	1.39	748.4	71.2	746.9	453.25	11.1	1.45	2052.1	55.3	2559.9	1145.00
+part taken early, long	long part 1R 2/3	15.2	1.21	693.0	75.9	658.4	453.25	10.9	1.23	2006.8	54.7	2559.5	1148.00
+part taken early, long	long part 1R all	17.1	1.13	582.3	85.4	500.1	453.25	11.0	1.18	1945.8	54.9	2457.6	1148.00
+part taken early, long	long part 1.5R 1/3	14.2	1.45	847.9	71.0	847.9	453.25	11.8	1.53	2144.1	59.0	2574.7	1144.25
+part taken early, long	long part 1.5R 1/2	14.2	1.33	816.8	71.0	816.8	453.25	11.4	1.38	2165.0	56.8	2635.5	1145.00
+part taken early, long	long part 1.5R 2/3	14.9	1.30	785.7	74.3	762.7	453.25	11.5	1.36	2160.7	57.5	2620.2	1148.00
+part taken early, long	long part 1.5R all	16.6	1.26	723.6	82.9	635.6	453.25	11.9	1.36	2186.2	59.4	2552.9	1148.00
+part taken early, long	long part 2R 1/3	14.2	1.46	878.0	71.0	878.0	453.25	13.3	1.53	2152.2	66.3	2250.8	1144.25
+part taken early, long	long part 2R 1/2	14.2	1.39	861.6	71.0	861.6	453.25	13.0	1.47	2177.3	64.8	2324.5	1145.00
+part taken early, long	long part 2R 2/3	14.5	1.38	845.0	72.6	839.3	453.25	12.7	1.47	2176.6	63.3	2396.9	1148.00
+part taken early, long	long part 2R all	16.2	1.36	811.6	81.0	737.0	453.25	13.1	1.47	2205.6	65.5	2335.8	1148.00
+part taken early, long	long part 3R 1/3	14.2	1.46	889.5	71.0	889.5	453.25	12.9	1.52	2200.7	64.6	2403.0	1144.25
+part taken early, long	long part 3R 1/2	14.2	1.45	878.8	71.0	878.8	453.25	12.4	1.53	2244.8	62.1	2548.2	1144.50
+part taken early, long	long part 3R 2/3	14.2	1.45	868.2	71.0	868.2	453.25	11.9	1.54	2283.8	59.7	2708.4	1146.50
+part taken early, long	long part 3R all	15.2	1.43	846.9	75.8	811.3	453.25	11.4	1.56	2365.4	56.9	3048.3	1146.50
+part taken early, long	long part stick/1 1/3	14.2	1.48	901.5	71.0	901.5	453.25	12.6	1.52	2181.8	62.8	2434.9	1144.25
+part taken early, long	long part stick/1 1/2	14.2	1.48	896.8	71.0	896.8	453.25	11.9	1.52	2216.5	59.6	2603.6	1144.50
+part taken early, long	long part stick/1 2/3	14.2	1.47	892.2	71.0	892.2	453.25	11.3	1.53	2248.6	56.3	2798.7	1144.50
+part taken early, long	long part stick/1 all	14.2	1.47	882.9	71.1	882.2	453.25	10.8	1.55	2312.8	53.8	3008.9	1144.50
+part taken early, long	long part stick/2 1/3	14.2	1.46	876.1	71.0	876.1	453.25	13.3	1.52	2153.6	66.3	2253.7	1144.25
+part taken early, long	long part stick/2 1/2	14.2	1.38	858.8	71.0	858.8	453.25	12.9	1.47	2179.4	64.7	2329.0	1145.00
+part taken early, long	long part stick/2 2/3	14.5	1.37	841.2	72.6	833.0	453.25	12.7	1.46	2179.5	63.7	2383.0	1148.00
+part taken early, long	long part stick/2 all	16.1	1.34	805.8	80.5	728.4	453.25	13.7	1.47	2209.9	68.3	2244.3	1148.00
+part taken early, long	long part stick/3 1/3	14.2	1.44	833.0	71.0	833.0	453.25	11.8	1.53	2127.3	59.2	2488.2	1144.25
+part taken early, long	long part stick/3 1/2	14.2	1.32	794.5	71.0	794.5	453.25	11.7	1.38	2139.2	58.6	2522.7	1145.00
+part taken early, long	long part stick/3 2/3	15.0	1.26	756.0	74.8	726.8	453.25	12.0	1.31	2125.8	60.0	2476.2	1148.00
+part taken early, long	long part stick/3 all	16.7	1.21	679.0	83.7	592.1	453.25	12.6	1.30	2133.2	62.9	2352.6	1148.00
+part taken early, long	long part saw's edge	14.2	1.41	875.9	71.0	875.9	453.25	11.8	1.49	2204.5	58.8	2599.3	1147.50
+part taken early, long	long part half way to the edge	16.9	1.14	616.6	84.6	534.7	453.25	14.0	1.25	2215.5	70.0	2196.9	1148.00
+part taken early, short	short part 1.5% 1/3	13.2	1.45	905.8	65.8	971.9	456.25	10.1	1.53	2058.4	50.6	2830.9	1145.00
+part taken early, short	short part 1.5% 1/2	12.6	1.39	906.1	63.2	1007.5	458.00	9.5	1.37	2025.4	47.7	2958.5	1146.00
+part taken early, short	short part 1.5% 2/3	12.4	1.10	894.9	61.8	1019.5	459.00	9.6	1.16	2000.7	47.9	2892.9	1148.50
+part taken early, short	short part 1.5% all	13.3	1.02	875.8	66.3	938.3	459.00	10.3	1.09	1933.5	51.6	2586.0	1148.50
+part taken early, short	short part 2% 1/3	13.1	1.47	943.8	65.3	1021.3	456.25	10.2	1.55	2128.4	51.1	2892.8	1145.00
+part taken early, short	short part 2% 1/2	12.5	1.30	963.2	62.6	1076.7	458.00	9.5	1.36	2130.0	47.5	3122.9	1146.00
+part taken early, short	short part 2% 2/3	12.4	1.17	971.2	61.8	1107.6	459.00	9.5	1.28	2140.8	47.6	3101.2	1148.50
+part taken early, short	short part 2% all	12.2	1.17	989.0	61.2	1145.1	459.00	10.0	1.25	2143.8	49.8	2957.4	1148.50
+part taken early, short	short part 2.5% 1/3	14.2	1.47	958.8	71.0	958.8	456.25	12.2	1.53	2147.6	60.9	2444.0	1145.00
+part taken early, short	short part 2.5% 1/2	14.2	1.36	985.6	71.0	985.6	458.00	11.4	1.41	2160.4	57.0	2626.2	1146.00
+part taken early, short	short part 2.5% 2/3	14.2	1.27	1001.2	71.0	1001.2	459.00	10.9	1.36	2184.4	54.3	2773.2	1148.50
+part taken early, short	short part 2.5% all	14.2	1.30	1036.4	71.0	1036.4	459.00	10.0	1.36	2208.4	50.0	3040.1	1148.50
+part taken early, short	short part 3% 1/3	14.2	1.51	948.9	71.0	948.9	455.25	13.7	1.50	2138.0	68.7	2158.2	1145.00
+part taken early, short	short part 3% 1/2	14.2	1.39	974.4	71.0	974.4	457.00	13.7	1.44	2145.8	68.6	2171.2	1146.00
+part taken early, short	short part 3% 2/3	14.2	1.36	988.1	71.0	988.1	458.00	13.7	1.42	2166.1	68.4	2196.8	1148.50
+part taken early, short	short part 3% all	14.2	1.38	1013.4	71.0	1013.4	458.00	13.9	1.42	2179.3	69.6	2172.6	1148.50
+part taken early, short	short part 1R 1/3	13.2	1.46	919.4	65.8	986.7	456.25	10.0	1.52	2078.8	49.9	2895.9	1145.00
+part taken early, short	short part 1R 1/2	12.6	1.42	926.4	63.2	1030.4	458.00	9.4	1.39	2056.7	46.9	3042.1	1146.00
+part taken early, short	short part 1R 2/3	12.5	1.10	922.1	62.5	1035.7	459.00	9.4	1.15	2042.4	46.9	3021.7	1148.50
+part taken early, short	short part 1R all	13.5	1.04	917.7	67.5	965.2	459.00	9.5	1.12	1996.1	47.6	2886.0	1148.50
+part taken early, short	short part 1.5R 1/3	13.0	1.50	957.6	65.0	1040.8	456.25	11.5	1.55	2145.8	57.5	2584.2	1145.00
+part taken early, short	short part 1.5R 1/2	12.5	1.34	983.9	62.6	1100.2	458.00	10.5	1.38	2157.7	52.7	2840.3	1146.00
+part taken early, short	short part 1.5R 2/3	12.4	1.27	999.0	61.8	1139.5	459.00	9.9	1.36	2179.3	49.5	3071.2	1148.50
+part taken early, short	short part 1.5R all	12.3	1.28	1033.2	61.3	1196.0	459.00	9.4	1.35	2203.1	46.8	3169.6	1148.50
+part taken early, short	short part 2R 1/3	14.2	1.51	937.2	71.0	937.2	454.25	13.7	1.53	2203.5	68.7	2226.4	1145.00
+part taken early, short	short part 2R 1/2	14.2	1.42	960.0	71.0	960.0	455.25	13.7	1.47	2244.3	68.5	2273.9	1146.00
+part taken early, short	short part 2R 2/3	14.2	1.40	966.5	71.0	966.5	456.25	13.7	1.47	2296.2	68.3	2333.1	1148.50
+part taken early, short	short part 2R all	14.2	1.41	983.2	71.0	983.2	456.25	13.6	1.49	2381.0	67.9	2421.4	1148.50
+part taken early, short	short part 3R 1/3	14.2	1.49	919.0	71.0	919.0	454.25	13.7	1.51	2158.9	68.5	2186.6	1145.00
+part taken early, short	short part 3R 1/2	14.2	1.48	935.4	71.0	935.4	455.25	13.6	1.51	2176.9	68.2	2213.7	1146.00
+part taken early, short	short part 3R 2/3	14.2	1.49	938.6	71.0	938.6	455.25	13.6	1.52	2193.2	67.9	2232.7	1147.00
+part taken early, short	short part 3R all	14.2	1.49	944.8	71.0	944.8	455.25	13.5	1.53	2234.4	67.4	2284.8	1147.00
+part taken early, short	short part stick/1 1/3	14.2	1.48	919.3	71.0	919.3	454.25	13.9	1.51	2119.2	69.4	2119.2	1144.25
+part taken early, short	short part stick/1 1/2	14.2	1.49	936.5	71.0	936.5	455.25	13.9	1.51	2119.3	69.4	2119.3	1144.25
+part taken early, short	short part stick/1 2/3	14.2	1.49	940.5	71.0	940.5	455.25	13.9	1.51	2114.6	69.4	2114.6	1145.25
+part taken early, short	short part stick/1 all	14.2	1.50	948.4	71.0	948.4	455.25	13.9	1.51	2115.0	69.4	2115.0	1145.25
+part taken early, short	short part stick/2 1/3	14.2	1.52	946.6	71.0	946.6	455.25	13.8	1.53	2198.2	68.9	2211.9	1145.00
+part taken early, short	short part stick/2 1/2	14.2	1.41	970.2	71.0	970.2	456.25	13.8	1.47	2236.2	68.9	2251.9	1146.00
+part taken early, short	short part stick/2 2/3	14.2	1.40	977.5	71.0	977.5	457.25	13.8	1.46	2285.5	68.8	2303.2	1148.50
+part taken early, short	short part stick/2 all	14.2	1.41	995.8	71.0	995.8	457.25	13.7	1.48	2364.9	68.7	2386.8	1148.50
+part taken early, short	short part stick/3 1/3	13.1	1.47	951.1	65.3	1029.3	456.25	10.8	1.54	2132.2	53.9	2743.6	1145.00
+part taken early, short	short part stick/3 1/2	12.5	1.31	973.3	62.6	1087.9	458.00	9.6	1.35	2136.2	47.9	3104.5	1146.00
+part taken early, short	short part stick/3 2/3	12.4	1.21	984.2	61.8	1122.2	459.00	9.3	1.27	2149.0	46.3	3223.2	1148.50
+part taken early, short	short part stick/3 all	12.7	1.19	1009.9	63.4	1131.4	459.00	9.3	1.27	2158.9	46.4	3201.2	1148.50
+part taken early, short	short part saw's edge	14.2	1.35	834.7	71.0	834.7	454.25	12.2	1.50	2408.7	60.9	2711.3	1147.00
+part taken early, short	short part half way to the edge	13.3	1.06	900.5	66.6	958.4	459.00	10.4	1.16	2116.6	52.0	2794.7	1148.50
