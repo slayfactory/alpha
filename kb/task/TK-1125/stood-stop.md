@@ -50,9 +50,12 @@ moved grid lots Feb - Jul, 7 of 156 Oct - Dec); the risk rows do not and are kin
   later than fill + 8 ms 32 / 3 and 39 / 3. All of those were stops.
 - **By sign, every contract, at the live size:** Feb - Jul 15 better +36 $, 14 worse -86 $; Oct - Dec 12 better +12 $,
   22 worse -107 $. Fine step: Feb - Jul +3 / -7 $, Oct - Dec +1 / -0 $.
-- **Two causes in one:** 17 of 32 (Feb - Jul) and 14 of 39 (Oct - Dec) had a print beyond the stop at fill + 4 itself: the
-  run fired in time and filled at its next own-side print. The other 15 and 25 are the stop not fired at the arming.
-  `sb=1` answers both.
+- **One cause, the fill, not the order** (verifier, 27.12): every late standing lot, 32 and 39 of 32 and 39 a grid, had its
+  order out at fill + 4 ms and was filled at the next print of our side; a stop not fired at the arming: 0. The live rule
+  fires at the first print at or through the stop from the fill's own ms on (`riskexit.rs`), sends then or at fill + 4, and
+  fills at the first own-side print 4 ms later (`stopnews.rs`, `moved_exit`); that rule alone gives the stored ms and price
+  on 5 979 of 5 979 and 2 724 of 2 724 stopped grid lots. On 28 of 129 and 54 of 156 moved grid lots no print from the
+  arming to the exit is beyond the stop at all.
 - **False wins** (standing, closed in profit by the run): every 5 and 5.5 a grid, -48 and -63 $; fine 1 (-7 $) and 0.
 - **Prediction failed:** most $ of the difference are negative, not positive.
 - **The limit row:** for a standing lot this rule sends the market; keeping the limit's 100 ms did better on those lots
@@ -78,11 +81,15 @@ Ten largest, every contract, $ a grid (all four grids unless said), GMT+4, net s
 
 ## The repair
 
-Key `sb=1` (`blow-entry-keys.md`), off by default: `walk::standing_stop`, used by `walk_core`, the MACD walk's stop race
-and its print-by-print copy `macd_ref.rs`; tests `src/wickentry/standing_tests.rs` (the A2ZUSDT shape). The exit is stamped
-when its order **arrives** (fill + 8 ms on the 4 ms line), and the freed deposit, the next order and the signal's race read
-that time; the price is the last own-side print by then. No stored range was run with it. The risk exits' own stop walk
-(`riskexit.rs`, `rx`) has the same shape and is not repaired; `sb` is refused with `rx`.
+**The live row is not repaired in the engine.** Every cell of the stored runs is `rx=b`, on both ranges and all four grids,
+and `sb=1` is refused with `rx` («extras sb: the risk exits (rx) walk their own stop»). The prices above are an override on
+the stored exits, not a run with the key. A live repair belongs in the FILL of the risk exits (`riskexit.rs`,
+`stopnews.rs`): that walk has no arming to wait for, only the wait for the print.
+
+Key `sb=1` (`blow-entry-keys.md`), off by default, is for a cell without `rx` (`walk_core`, the MACD walk's stop race and
+its print-by-print copy `macd_ref.rs`): **no stored or planned cell uses it today.** There the exit is stamped when its order
+arrives (fill + 8 ms on the 4 ms line) and the freed deposit, the next order and the signal's race read that time; the
+price is the last own-side print by then. Tests `src/wickentry/standing_tests.rs`. No stored range was run with it.
 
 ## The neighbours
 
@@ -90,7 +97,7 @@ that time; the price is the last own-side print by then. No stored range was run
 |---|---|---|---|---|
 | exit by the colour whose signal bar closed before the fill | reads bars from the fill's own bar; earlier bars only warm up (`src/wickentry/macd.rs`, `gb = b0`) | the same | **no defect** | - |
 | take already crossed at its arrival | the engine sees it at once and fills at the next print (`walk.rs`, `how` 1); the reader's 2.5 % take waits for a later print beyond and fills at the limit (`looks/src/riskset/walk.rs`) | executes at once as a taker, at the limit or better | engine: the next print's price, either way; reader: **against us** (fills missed, price no better than the limit), less the taker fee. Price through at fill + 8 on 179 lots a grid Feb - Jul, 67 Oct - Dec | not counted |
-| the order's life ends while the cancel is in flight | the reader drops a fill after 1 000 ms, as if the cancel were instant (`looks/src/fastturn/saw/parts.rs`) | fills until the cancel arrives, 4 ms later | **for us** in the risk set: the dropped lots lost money | 2 and 3 lots a grid, -13 and -21 $ Feb - Jul / Oct - Dec at the live size (fine 1, -8 $, Feb - Jul); no deposit dealt again |
+| the order's life ends while the cancel is in flight | the reader drops a fill after 1 000 ms, as if the cancel were instant (`looks/src/fastturn/saw/parts.rs`) | fills until the cancel arrives, 4 ms later | **for us** in the risk set: the dropped lots lost money | fills 1 001 - 1 004 ms after the order's **arrival**: 2 and 3 lots a grid, -12.6 and -20.9 $ Feb - Jul / Oct - Dec at the live size (fine 1, -8.0 $, Feb - Jul; none Oct - Dec); no deposit dealt again. «For us» holds only if the robot also counts its second from the arrival; counted from its send, the flight is already in the rule and there is no defect |
 
 ## How
 
