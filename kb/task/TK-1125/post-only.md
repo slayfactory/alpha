@@ -110,6 +110,15 @@ Old = the stored print rule; first = the quote alone (FJ 0, OD 3 sends refused);
 
 These are the cells' raw lots at their own sizes, outside the deposit rules: their level is not the book's, the difference is what changed.
 
+**Flying lots against the rest, every contract of the cell** (final list, 4 ms; `final/flight.tsv`; "on" = how far the price goes on past the fill within 1 s):
+
+| | lots a grid, flying / rest | won % | stopped % | on, % |
+|---|---|---|---|---|
+| Feb - Jul, live | 267 / 2 970 | 50 / 53 | 59 / 48 | 1.64 / 0.92 |
+| Feb - Jul, near | 323 / 3 185 | 52 / 55 | 56 / 46 | 1.40 / 0.80 |
+| Oct - Dec, live | 197 / 1 218 | 49 / 47 | 63 / 53 | 1.73 / 0.94 |
+| Oct - Dec, near | 218 / 1 259 | 50 / 48 | 62 / 51 | 1.74 / 0.84 |
+
 **Against the reading rule.** Version 4 (half) new less old: February - July 0 $ (4 404 and 4 404), October - December -13 $ (1 370 and 1 383). Not lower on one range, lower by 1 % on the other: by the rule it is noise-sized as a level and both tables stand. The claim holds for the fall, not for the $: the largest fall rises by 1 - 4 % of the deposit, and in autumn version 1's goes from 10.5 to 14.2 %.
 
 **Against the prediction:** $ said 4 000 - 4 300 and 1 270 - 1 380, measured 4 404 and 1 370 (above on February - July); falls said within 3 points: half take February - July +0.6, October - December +4.4 (wrong); the flying lots win less and stop more: yes (below).
