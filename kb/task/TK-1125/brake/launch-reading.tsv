@@ -1,0 +1,13 @@
+range	row	paired_over_pct	halved	quartered
+2026-02-01_2026-07-31 4 ms	a1 as the page counted it	99.7	157.50	0.00
+2026-02-01_2026-07-31 4 ms	a1, size at the send	99.7	157.50	0.00
+2026-02-01_2026-07-31 4 ms	launch form	99.7	144.25	20.50
+2026-10-01_2026-12-18 4 ms	a1 as the page counted it	86.8	50.00	0.00
+2026-10-01_2026-12-18 4 ms	a1, size at the send	86.8	50.00	0.00
+2026-10-01_2026-12-18 4 ms	launch form	86.8	44.50	22.00
+2026-02-01_2026-07-31 8 ms	a1 as the page counted it	99.2	355.75	0.00
+2026-02-01_2026-07-31 8 ms	a1, size at the send	99.2	355.75	0.00
+2026-02-01_2026-07-31 8 ms	launch form	98.6	212.25	243.25
+2026-10-01_2026-12-18 8 ms	a1 as the page counted it	53.5	112.25	0.00
+2026-10-01_2026-12-18 8 ms	a1, size at the send	53.5	112.25	0.00
+2026-10-01_2026-12-18 8 ms	launch form	51.6	112.25	0.00

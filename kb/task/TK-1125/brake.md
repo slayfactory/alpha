@@ -6,11 +6,56 @@ Thesis: H-634 showed that no third of the sticks loses, so choosing sticks canno
 
 Base (the ruler): version 4 with a third, repaired stop charge, 4 ms: 10.1 % / 1.96 / 4 608 $ (February - July), 9.5 % / 2.12 / 1 477 $ (1 October - 18 December). Stored lots (`/tmp/tk1125-po/{fj,oct}/new4`; 8 ms: `new8c`); no engine pass, no signs. Days February - July and 1 October - 18 December 2026 (seen); no other day. LYNUSDT out. Fees 0.014 / 0.035 %. **Gate:** the new dealing with no brake gives 4 608 and 1 477 $. **Fall here is % of 500 $; H-624's is % of the deposit's peak, where version 4 reads 4.6 | 4.7 % (critic's count). Live: a running sum of closed result / the working deposit the order was sized from.**
 
+## The form for the launch (chosen on seen days)
+
+**For a programmer (the critic's definition):** «Keep a running sum I. When a piece closes, add its result with fees divided by W, where W is the working deposit from which that order's size was computed (500 $ while the deposit is fixed). Fall = the highest I so far less I now. The size of the next order: full; half from a fall of 4 % until it is under 2 %; a quarter from 7 % until it is under 3.5 %. I, its highest and the two marks are written to disk and survive a restart. No clock; open lots are not counted.» In code: `sitecount::brake` (`Brake`, `LAUNCH`; state = `sum`, `peak`, `half`, `quarter`), the same function in the replay and in the size plan's counter.
+
+**Switch off** (two steps on, looked at after every lot): when, from the 20th lot on, won lots are fewer than 0.575 x lots - 13.6, or the fall is over 7.2 % (the critic's count). **The won line goes on being counted while orders are at a quarter:** it needs no size. **As written, the quarter lives between 7.0 and 7.2 % alone when the switch-off is obeyed** (our reading of the two numbers).
+
+The form and both lines are chosen on seen days.
+
+My count (the shared function; fall % of 500 $ / R / $, then the bad case %; a1 = half from 4 % alone):
+
+| row | 4 ms, Feb - Jul | 4 ms, Oct - Dec | 8 ms, Feb - Jul | 8 ms, Oct - Dec |
+|---|---|---|---|---|
+| version 4 | 10.1 / 1.96 / 4 608 (10.6) | 9.5 / 2.12 / 1 477 (10.7) | 17.6 / 1.63 / 2 802 (24.6) | 8.1 / 1.86 / 830 (11.8) |
+| a1 | 7.1 / 1.98 / 4 404 (7.4) | 7.1 / 2.15 / 1 412 (7.5) | 12.3 / 1.73 / 2 572 (15.2) | 6.4 / 1.85 / 694 (8.3) |
+| **launch form** | **7.1 / 1.98 / 4 366 (7.3)** | **7.1 / 2.15 / 1 372 (7.5)** | **10.1 / 1.75 / 2 348 (11.4)** | **6.4 / 1.85 / 694 (7.8)** |
+| the critic's count of it | 7.1 / 1.97 / 4 385 (7.4) | 7.1 / 2.15 / 1 370 (7.6) | 10.2 / 1.75 / 2 330 (11.6) | 6.4 / 1.84 / 692 (7.8) |
+| long: version 4 -> form | 9.9 / 1.95 / 3 059 -> 7.0 / 1.97 / 2 898 | 7.3 / 2.14 / 857 -> 6.4 / 2.19 / 808 | 13.1 / 1.64 / 1 738 -> 9.8 / 1.79 / 1 509 | 8.8 / 1.94 / 571 -> 7.2 / 1.94 / 473 |
+| short: version 4 -> form | 8.3 / 1.96 / 1 549 -> 6.6 / 1.98 / 1 468 | 5.2 / 2.07 / 619 -> 5.2 / 2.08 / 564 | 10.3 / 1.62 / 1 064 -> 7.5 / 1.69 / 839 | 9.3 / 1.73 / 259 -> 7.7 / 1.72 / 221 |
+| $ per $ of bad case: version 4 -> form | 87 -> 119 | 28 -> 36 | 23 -> 41 | 14 -> 18 |
+| paired redraws over version 4, % | 99.7 | 86.8 | 98.6 | 51.6 |
+| lots at half / a quarter, a grid | 144 / 20 | 44 / 22 | 212 / 243 | 112 / 0 |
+
+- **At 8 ms in October - December the form's $ per $ of bad case beats version 4 in half of the redraws only** (51.6 %): there it buys the smaller fall with 16 % of the $.
+- **Where mine differs from the critic's** (at most 19 $): their lots are their own repair of the stop's charge (version 4 4 614 / 1 475 against 4 608 / 1 477), and the brake's state sits on its thresholds. It is not the order of the replay: with each lot's size set by what had closed at its own send, a1 gives the page's a1 to the cent.
+
+## The form inside H-624's money plan
+
+H-624's counter (fill share 10 %, the walk through the book), the stop's charge repaired (the landed reader), all profit back, an order at most 0.5 % of the book. **Fall and bad case here are % of the deposit's peak**, not of 500 $. Largest fall / bad case / R / $; the deposit goes 500 -> 500 + $. Gate: 0.7x on the old lots gives 4 475 / 4.6 and 1 473 / 6.1.
+
+| row | 4 ms, Feb - Jul | 4 ms, Oct - Dec | 8 ms, Feb - Jul | 8 ms, Oct - Dec |
+|---|---|---|---|---|
+| 0.7x | 4.6 / 6.0 / 1.67 / 4 725 | 4.9 / 6.7 / 1.99 / 1 642 | 8.0 / 11.4 / 1.52 / 2 798 | 6.3 / 9.5 / 1.58 / 541 |
+| 0.7x, brake | 4.4 / 5.0 / 1.67 / 4 694 | 4.6 / 5.5 / 1.99 / 1 569 | 6.2 / 7.5 / 1.57 / 2 649 | 5.2 / 6.8 / 1.61 / 492 |
+| 0.6x | 4.0 / 5.4 / 1.68 / 4 459 | 4.9 / 6.1 / 1.96 / 1 369 | 7.8 / 10.5 / 1.52 / 2 575 | 5.5 / 8.3 / 1.58 / 454 |
+| 1x | 5.7 / 7.6 / 1.67 / 5 337 | 5.7 / 8.4 / 2.03 / 2 319 | 8.9 / 13.5 / 1.51 / 3 220 | 7.9 / 12.6 / 1.63 / 837 |
+| **1x, brake** | **5.4 / 5.9 / 1.67 / 5 299** | **5.0 / 6.3 / 2.03 / 2 224** | **7.0 / 8.1 / 1.58 / 2 975** | **5.9 / 7.7 / 1.66 / 743** |
+| fixed 500 $, 1x | 5.6 / 6.9 / 1.71 / 3 708 | 4.4 / 9.7 / 1.93 / 1 187 | 10.5 / 14.8 / 1.41 / 2 014 | 6.2 / 12.1 / 1.57 / 530 |
+| fixed 500 $, 1x, brake | 5.1 / 5.5 / 1.72 / 3 498 | 4.0 / 7.0 / 1.98 / 1 091 | 5.6 / 8.4 / 1.50 / 1 644 | 5.0 / 7.5 / 1.59 / 426 |
+
+- **1x with the brake against 0.7x without: more $ at a bad case no larger in all four cells** (+574 $ at 5.9 against 6.0; +582 at 6.3 against 6.7; +177 at 8.1 against 11.4; +202 at 7.7 against 9.5).
+- The path's own largest fall is not smaller everywhere: 5.4 against 4.6 and 5.0 against 4.9 at 4 ms. February - July at 4 ms wins the bad case by 0.1 only.
+- Against 0.7x **with** the brake, 1x with it earns more at a larger bad case (5.9 / 6.3 / 8.1 / 7.7 against 5.0 / 5.5 / 7.5 / 6.8).
+- Long and short apart: `brake/plan.tsv`.
+- **The same on the site's reader** (the unlanded `t3/tk1125-site-stop` merged in a scratch tree: the limit at the stop judged at the lot's own size): every $ within 11 $, fall and bad case within 0.2, the same answer in four cells (`brake/plan-sitefeed3.tsv`).
+
 ## Result (28.12, executor; seen days; critic FIX 9 texts applied, not verified)
 
 **Best working row: a1, version 4 with a third and the next orders halved from a 4 % fall until it is under 2 %. Largest fall 10.1 → 7.1 % and 9.5 → 7.1 %, for 4.4 % of the income: 4 404 $ / 1.98 (February - July) and 1 412 $ / 2.15 (October - December).** The one-in-twenty bad case goes 10.6 → 7.4 % and 10.7 → 7.5 %. Kept by the rule written before (paired redraws 99.7 / 86.8 % against 80).
 
-**For the launch (the critic's form, chosen on seen days): two steps, half from 4 % until under 2 %, a quarter from 7 % until under 3.5 %.** Its rows from the shared function are in «The form for the launch» below: fall 7.1 / 7.1 % at 4 ms (4 366 / 1 372 $), 10.1 / 6.4 % at 8 ms. With the edge at zero the one-in-20 fall of the first 300 lots is 19 %, a1 31, version 4 52 (critic's count, not counted again).
+**For the launch (the critic's form, chosen on seen days): two steps, half from 4 % until under 2 %, a quarter from 7 % until under 3.5 %.** Its rows from the shared function are in «The form for the launch» above: fall 7.1 / 7.1 % at 4 ms (4 366 / 1 372 $), 10.1 / 6.4 % at 8 ms. With the edge at zero the one-in-20 fall of the first 300 lots is 19 %, a1 31, version 4 52 (critic's count, not counted again).
 
 **The one caveat that changes the decision.** One of the four rows passes. a2 (from 6 %) passes February - July only (84.9 / 21.9 %), and on October - December a1 is not far above the line (86.8). a1 is an insurance, not a forecast: the halved lots still earn.
 
@@ -79,7 +124,7 @@ Each range apart and long / short: `brake/lines.tsv` (also the lines of the fast
 ### What is weak (checked by the writer, not by a critic)
 
 - Closed $ is enough for the brake: at most 4 lots are open, 3 % of the deposit to their stops; counting them changes 2 lots of 1 484 (critic's count). Not seen: a stop sold far past its price with several open.
-- At 8 ms a1 costs 8 | 16 % of $ (the form's rows below: 2 572 of 2 802, 694 of 830) and passes the 80 % rule in October - December on one block start of three (critic's count). Not run on new days.
+- At 8 ms a1 costs 8 | 16 % of $ (the form's rows above: 2 572 of 2 802, 694 of 830) and passes the 80 % rule in October - December on one block start of three (critic's count). Not run on new days.
 - A line is for **one look** at its count. A robot watched after every lot crosses a one-in-20 line in 33 % (won), 26 % ($), 20 % (fall) of the draws within 300 lots (critic's count).
 - The queue robot is a drastic one (57 % of the winning fills never happen: won % about 62 → 41, arithmetic); with 85 % of the fills one look needs 165 lots for half and 360 for 80 % by won %, 165 and 382 by $ (critic's count).
 - The lines take 3-day blocks as independent, and their blocks are the same seen days the version was built on: a new season can be outside them with the robot sound.
@@ -87,13 +132,13 @@ Each range apart and long / short: `brake/lines.tsv` (also the lines of the fast
 
 ### Next, one line each
 
-- a1 at 8 ms and on the queue robot, with the same rows; then the brake with the open lots' loss counted.
-- With the bad case at 7.5 %, a bigger order under the brake is the income side: not computed (orders stand at the 500 $ ceiling).
-- The launch page: won % and $ after 30, 60, 100 lots against the lines above; the delay read from the robot's timestamps.
+- The launch page: the definition and the switch-off above; the won line also while orders are at a quarter; the delay read from the robot's timestamps.
+- Decide the quarter against the 7.2 % line: one of the two moves (not counted).
+- The brake beside version 4 in the one reading of 2025; then new days.
 
 **Algorithm.** A grid's lots are dealt again in time under the 500 $ rule; after every closed piece the brake's state moves, and an order's size is set when it is sent; the redraws deal the drawn blocks the same way.
 
-Run: `tools/p42/tk1125/brake/run.sh [--brake-lines]` (srv, stored lots; 1 597 s, the lines alone 571 s), reader `alpha-look assembly --brake` (`looks/src/assembly/rows/brake/`). Tables: `brake/`.
+Run of the form: `tools/p42/tk1125/brake/build.sh`, `launch.sh <bin> <out> replay gate feeds plan` (`alpha-look assembly --brake --brake-launch`, `sizeplan ... brake`); the gate reads the old feeds with their header renamed `sitefeed 1` -> `2`. Run of A and B: `tools/p42/tk1125/brake/run.sh [--brake-lines]` (srv, stored lots; 1 597 s, the lines alone 571 s), reader `alpha-look assembly --brake` (`looks/src/assembly/rows/brake/`). Tables: `brake/`.
 
 ## A. The brake (four rows, fixed and pushed before any $; no clock)
 
