@@ -68,6 +68,7 @@ fn sticks_are_won_lost_and_priced_from_the_side_of_the_lot() {
 
 #[test]
 fn a_second_holds_the_sends_less_than_1000_ms_apart() {
-    assert_eq!(most_in_a_second(&mut [2_000, 0, 999, 1_000]), 3);
+    assert_eq!(most_in_a_second(&mut [2_000, 0, 999, 1_000]), 2);
+    assert_eq!(most_in_a_second(&mut [2_000, 0, 999, 500]), 3);
     assert_eq!(most_in_a_second(&mut []), 0);
 }
