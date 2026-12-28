@@ -166,3 +166,15 @@ Cell: largest fall % of the deposit · risk / reward · $. «all» = one account
 - `months.js` now clicks every control of the counting (27 clicks, each row against `sitecount-cli`): 0 wrong; with the take handler removed all 3 take clicks fail. A book switch now rewrites the link too.
 - The minus sign of a negative month start, «Из них отложено» hidden under a filter, the hint that «отложено» is not untouchable.
 - Leverage table: the 11 risk / reward cells are rounded once.
+
+## The `sitefeed 2` publish: stopped before the live page (28.12, executor)
+
+**Nothing is published.** The page at :8090 still runs `sitefeed 1` and its wasm. Master 0cec9871e, stored walk, quotes and marks, no engine run.
+
+- **Fixed 500 $, 100 % share:** old and new feeds count the same, 96 settings (1x / 2x, fixed / ceiling / reinvest, all months and each) in each of versions 1 - 4, 0 different. Versions 1 - 3: the new feed is the old one but for the header (no limit at the stop); version 4: 15 lines longer.
+- **Version 4, a third, grid 0, 1x against `size-weight/page-before-after.txt`:** 30 of 36 equal (all fixed and ceiling ones); **the opening view 13 064 $ / largest fall 411 $ / risk - reward 1.36** (live 13 544 / 369 / 1.42), fixed 500 $ 5 701 $ (live 5 785).
+- **6 differ, all full reinvestment**, February - July and all months ($ / fall $ / r-r, page feed | the file): 10 % 10 811 / 4 462 / 0.83 | 11 086 / 4 721 / 0.84; 10 % Feb - Jul 9 646 / 1 784 | 9 546 / 1 759; 25 % 20 818 / 9 312 | 21 845 / 9 703; 25 % Feb - Jul 18 581 / 3 438 | 18 418 / 3 391; 100 % 36 680 / 22 244 | 37 005 / 21 456; 100 % Feb - Jul 33 822 / 7 300 | 33 841 / 7 310.
+- **Why:** the page's path (`assembly --site`) reads a waiting part's prints up to 20 000 $ (`looks/src/assembly/read.rs:25`); the file was counted on the size plan's deeper reading (`--size`: longer lists in 394 and 114 lots), and that feed with the page's size rule gives the file's 36 rows exactly. The live page has the same limit today: its 100 % rows are 36 680 / 33 822, not 37 005 / 33 841.
+- **Also:** version 4's new `lots.tsv` differs from the old one (the limit at the stop's price, about 13 rows); the trades' charts are drawn from the old export and a feed-only publish leaves them.
+- **Ready to publish:** srv `/tmp/tk1125-site2/` (`site/<b>/feed.tsv.gz`, `sitecount.wasm` built on Sofia; tmpfs, gone on reboot). Way back after a publish: `/box/offload-srv-2026-12-28/tk1125-site-feed1.tar` (index, wasm, `data/runs/wk-v1` ... `wk-v4`, made today). The new wasm itself was not run; the click check was not run.
+
