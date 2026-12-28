@@ -1,5 +1,5 @@
 use super::{fate, further, parse_rows, Fate, Kind, Lot, Stored, Tape};
-use crate::wickentry::blow::{BlowOrder, Drops, Gone, BLOW_RUNG};
+use crate::wickentry::blow::{BlowOrder, Dropped, Drops, Gone, BLOW_RUNG};
 use crate::wickentry::walk::HOW_STOP;
 
 /// A long's order sent at the extreme 94 of a blow from 100, over `t` / `p`.
@@ -136,4 +136,32 @@ fn rows_are_read_by_their_letter() {
     let rows = parse_rows(&["9201:a".into(), "9202:b".into()]).unwrap();
     assert_eq!(rows, vec![(9201, Kind::Stop), (9202, Kind::Impulse)]);
     assert!(parse_rows(&["9203:z".into()]).is_err());
+}
+
+#[test]
+fn after_a_refusal_the_first_extreme_is_the_first_sends() {
+    // refused at the extreme 95 and sent again at 92: the stop's distance 2 % is measured from 95, after the first send's arrival
+    let mut first = order(Gone::Filled, 1_100, 2_000);
+    first.ext = 92.0;
+    first.drops.push(Dropped {
+        sent: 1_000,
+        arrive: 1_004,
+        ext: 95.0,
+        ..Dropped::default()
+    });
+    let x = tape(&[(0, 100.0), (1_002, 95.0), (1_050, 93.0), (1_100, 92.0)]);
+    let (at, e1) = further(&x, Kind::Stop, &first, 0, 0).unwrap();
+    assert_eq!((at, e1.to_bits()), (2, 95.0_f64.to_bits()));
+}
+
+#[test]
+fn a_new_impulse_is_five_per_cent() {
+    // against 93 a second earlier: 4.9 % is none, 5.1 % is one
+    let first = order(Gone::Wave, 1_104, 2_000);
+    let at = |p: f64| {
+        let x = tape(&[(0, 100.0), (1_000, 94.0), (3_000, 93.0), (4_500, p)]);
+        further(&x, Kind::Impulse, &first, 0, 2_004).map(|f| f.0)
+    };
+    assert_eq!(at(93.0 * 0.951), None);
+    assert_eq!(at(93.0 * 0.949), Some(3));
 }

@@ -61,6 +61,8 @@ export)
   cp $O/$B/lots.tsv $O/$B/take.tsv $X/
   hash() { (cd $PAGE; md5sum index.html; find data/runs -type f ! -path 'data/runs/wk-v*' -print0 | sort -z | xargs -0 md5sum); }
   hash > $O/before.md5
+  # the exporter's three helpers, from the same source tree
+  cp $W/src/tools/p42/{bars42.py,tk727_lib.py,tk986/ev_tape.py} $CODE/
   [ "$(df --output=avail -k $PAGE | tail -1 | tr -dc 0-9)" -ge 20480 ] || { echo "refused: /data is full for $BOOK"; exit 4; }
   cd $CODE
   PYTHONPATH=$CODE PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 WICK_START=2026-02-01 WICK_END=$END WICK_GZ=1 \

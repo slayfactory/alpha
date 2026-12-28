@@ -4,7 +4,6 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use alpha::wickentry::book::tsv;
 use alpha::wickentry::tape::{CoinTape, DAY_MS};
@@ -24,17 +23,6 @@ const FAR: feed::Reach = feed::Reach {
     stop: 50.0,
     take: 50.0,
 };
-
-static DEEP: AtomicBool = AtomicBool::new(false);
-
-/// Are the prints read for the size plan (`--size`)?
-pub(in crate::assembly) fn deep() -> bool {
-    DEEP.load(Ordering::Relaxed)
-}
-
-pub(in crate::assembly) fn read_deep() {
-    DEEP.store(true, Ordering::Relaxed);
-}
 
 /// The second mark of every item, without the 10 % limit on the stop's distance (the robot sees that book): asked again of the
 /// stored books of the item's range. Version 4's own mark is not touched.

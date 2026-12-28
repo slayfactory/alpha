@@ -20,19 +20,7 @@ use crate::riskset::walk;
 /// The limit at the stop waits this long before the market order, ms.
 const WAIT: i64 = 100;
 const MAKER: f64 = crate::exit_ahead::orders::MAKER;
-/// The prints a waiting part is read up to, $: past any order of the fixed and the partly compounded countings. The fully
-/// compounded one at 100 % of the market has larger orders, whose waiting fill is then understated.
-const WANT: f64 = 20_000.0;
-
-/// The $ of prints a lot's lists are read up to: all of them for the size plan's feeds, whose orders grow with the deposit and
-/// whose share of each print goes down to 2 %.
-fn want_usd() -> f64 {
-    if super::site::deep() {
-        f64::INFINITY
-    } else {
-        WANT
-    }
-}
+const TAKER: f64 = crate::exit_ahead::orders::TAKER;
 /// The share of the price a short lot's part waits at (row AM).
 const SPLIT_SHORT: f64 = 0.025;
 
@@ -46,6 +34,43 @@ fn on_step(price: f64, step: f64, sd: i8) -> f64 {
     };
     whole * step
 }
+
+/// The limit at the stop as `--forward` varies it: (price's place from the stop, a share: positive = better for us; wait, ms).
+pub const STOPS: [(f64, i64); 9] = [
+    (0.0, 20),
+    (0.0, 100),
+    (0.0, 500),
+    (0.0025, 100),
+    (0.005, 100),
+    (0.01, 100),
+    (-0.0025, 100),
+    (-0.005, 100),
+    (-0.01, 100),
+];
+/// The resting stop's two sales, ms after the trigger: the print of the crossing, the next.
+pub const RESTING: [i64; 2] = [0, 1];
+
+/// A place a part may leave early (`--forward`): a share of the price, halves of R, a part of the stick's largest 1 s move.
+#[derive(Clone, Copy)]
+pub enum Place {
+    Pct(f64),
+    R(u32),
+    Stick(u32),
+}
+
+pub const PLACES: [(&str, Place); 11] = [
+    ("1.5%", Place::Pct(0.015)),
+    ("2%", Place::Pct(0.02)),
+    ("2.5%", Place::Pct(0.025)),
+    ("3%", Place::Pct(0.03)),
+    ("1R", Place::R(2)),
+    ("1.5R", Place::R(3)),
+    ("2R", Place::R(4)),
+    ("3R", Place::R(6)),
+    ("stick/1", Place::Stick(1)),
+    ("stick/2", Place::Stick(2)),
+    ("stick/3", Place::Stick(3)),
+];
 
 /// A take's price and the prints that may fill it, standing from the fill + 2 flights.
 pub struct Take {
@@ -62,15 +87,65 @@ pub struct Read {
     pub split: Option<Take>,
     /// the exit's time and net under the limit at the stop, where it differs from the stored one
     pub stop: Option<(i64, f64)>,
-    /// the prints that may fill the limit at the stop, where it was sent: read up to `WANT`
+    /// the prints that may fill the limit at the stop, where it was sent: every print of the wait
     pub limit: Option<Vec<(i64, f64)>>,
     pub stopped: bool,
     /// the limit filled whole
     pub filled: bool,
     /// the walk had no later sale
     pub unwalked: bool,
+    /// `--forward`: the exit under each of `STOPS`, then each of `RESTING`; `None` = the stored one
+    pub stops: Vec<Option<(i64, f64)>>,
+    /// `--forward`: the take at each of `PLACES`
+    pub places: Vec<Option<Take>>,
     /// a stopped lot with no print at or past its stop: it keeps the stored exit
     pub no_crossing: bool,
+    /// H-622: a stopped lot under the limit at the stop, and where the price already stood
+    pub gone: Option<Gone>,
+}
+
+/// H-622: the order of the four readings in [`Gone::past`].
+pub const GONE: [&str; 4] = [
+    "print, send",
+    "print, arrival",
+    "book, send",
+    "book, arrival",
+];
+
+/// How far beyond its stop the price stood, shares of the stop's distance: the last print and the book's price for our size (read
+/// back from the market sale's own net, the two fees added), each when the stop order is sent and when it arrives. A market order sent at the send is the stored exit; one sent at the arrival
+/// sells one flight later, `late` = (ms, net share).
+#[derive(Clone, Copy)]
+pub struct Gone {
+    pub past: [f64; 4],
+    pub late: (i64, f64),
+}
+
+/// [`Gone`] of a lot whose stop order is sent at `trigger`.
+fn gone(x: &Prints, l: &Lot, flight: i64, trigger: i64, w: &Walked) -> Option<Gone> {
+    let sd = f64::from(l.sd);
+    let dist = (l.p_in - l.stop_px).abs();
+    let base = w.sales.get(&flight)?.1;
+    let &(t_late, net_late) = w.sales.get(&(2 * flight))?;
+    let &(_, net_send) = w.sales.get(&0)?;
+    let past = |p: f64| sd * (l.stop_px - p) / dist;
+    // the price of a market sale of the walk, from its net: the walk's own book at that moment
+    let sold = |net: f64| l.p_in * (1.0 + sd * (net + MAKER + TAKER));
+    let print = |at: i64| {
+        x.t.partition_point(|&t| t <= at)
+            .checked_sub(1)
+            .and_then(|k| x.p.get(k))
+            .map_or(f64::NEG_INFINITY, |&p| past(p))
+    };
+    Some(Gone {
+        past: [
+            print(trigger),
+            print(trigger + flight),
+            past(sold(net_send)),
+            past(sold(base)),
+        ],
+        late: (t_late, l.net + net_late - base),
+    })
 }
 
 /// One cell at one flight.
@@ -81,6 +156,8 @@ pub struct Cell {
     pub touch: bool,
     pub study: Study,
     pub reads: Vec<Read>,
+    /// H-620: what the exits of a lot need; empty without `--exits`
+    pub extras: Vec<super::extras::Extra>,
     /// sends the exchange refused and the orders that had one, a grid
     pub refused: (f64, f64),
 }
@@ -91,6 +168,8 @@ pub struct Range {
     pub gate: [f64; 3],
     /// the pass's directory: its book store
     pub work: std::path::PathBuf,
+    /// the last day of the range
+    pub last: i64,
 }
 
 impl Range {
@@ -109,16 +188,25 @@ struct Walked {
 
 type Key = (u32, u32, String, i8, i64);
 
-fn walk_rows(path: &Path) -> Result<HashMap<Key, Walked>> {
+fn walk_rows(path: &Path, flights: &[i64], forward: bool) -> Result<HashMap<Key, Walked>> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
         &head,
         ["cell", "phase", "coin", "sd", "t_in_ms", "how", "p_out"],
     )?;
-    let asked: Vec<i64> = CELLS
-        .iter()
-        .flat_map(|&(f, ..)| [f, WAIT + 2 * f])
-        .collect();
+    let asked: Vec<i64> = if forward {
+        vec![0, 1, 4, 8, 16, 28, 36, 108, 116, 508, 516]
+    } else {
+        // beside each flight's two sales H-622's, at the trigger and two flights after it, where the walk holds them
+        let held = |n: &i64| head.iter().any(|h| *h == format!("s{n}_t_ms"));
+        flights
+            .iter()
+            .flat_map(|&f| [f, WAIT + 2 * f])
+            .chain(flights.iter().map(|&f| 2 * f).chain([0]).filter(held))
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect()
+    };
     let names: Vec<(i64, [usize; 3])> = asked
         .iter()
         .map(|&n| {
@@ -186,7 +274,66 @@ fn refused(runs: &[PathBuf], cell: u32) -> Result<(f64, f64)> {
     Ok((f64::from(sends) / grids, f64::from(orders) / grids))
 }
 
-fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, out: &mut Read) {
+/// What a limit at the stop gives: the exit's (ms, net), `None` = the stored one; the market's sale missing; the limit
+/// filled whole; the prints that may fill it, where it was sent (every print of the wait).
+#[derive(Default)]
+struct LimitSale {
+    stop: Option<(i64, f64)>,
+    unwalked: bool,
+    filled: bool,
+    may: Option<Vec<(i64, f64)>>,
+}
+
+/// The limit `off` from the stop, waiting `wait` ms, then the market order.
+fn limit_sale(
+    x: &Prints,
+    l: &Lot,
+    flight: i64,
+    trigger: i64,
+    w: &Walked,
+    (off, wait): (f64, i64),
+) -> LimitSale {
+    let sd = f64::from(l.sd);
+    let limit = l.stop_px * (1.0 + sd * off);
+    // the order takes at its arrival whatever stands at its price or better, as the stored exit does
+    if sd * (w.p_out - limit) >= 0.0 {
+        return LimitSale::default();
+    }
+    let from = trigger + flight;
+    let until = from + wait;
+    let (need, mut got, mut last) = (l.size / l.p_in, 0.0, from);
+    // every print of the wait: a compounded order is past any fixed limit on the list
+    let may = quals(x, l.sd, limit, l.step, from, until, f64::INFINITY);
+    for &(t, coins) in &may {
+        got += coins;
+        last = t;
+        if got >= need {
+            break;
+        }
+    }
+    let filled = (got / need).min(1.0);
+    let at_limit = sd * (limit / l.p_in - 1.0) - MAKER - MAKER * limit / l.p_in;
+    let mut out = LimitSale {
+        may: Some(may),
+        ..LimitSale::default()
+    };
+    if filled >= 1.0 {
+        out.stop = Some((last, at_limit));
+        out.filled = true;
+        return out;
+    }
+    // the rest by the market order, sent after the wait; the walk's sale then against its own at the stored moment
+    match (w.sales.get(&(wait + 2 * flight)), w.sales.get(&flight)) {
+        (Some(&(t, net)), Some(&(_, base))) => {
+            let market = l.net + net - base;
+            out.stop = Some((t, filled * at_limit + (1.0 - filled) * market));
+        }
+        _ => out.unwalked = true,
+    }
+    out
+}
+
+fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, forward: bool, out: &mut Read) {
     let sd = f64::from(l.sd);
     let after = x.t.partition_point(|&t| t < l.t_in);
     let Some(&crossed_at) = (after..x.t.len())
@@ -204,41 +351,48 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, out: &mut Re
         out.unwalked = true;
         return;
     };
-    // the order takes at its arrival whatever stands at its price or better, as the stored exit does
-    if sd * (w.p_out - l.stop_px) >= 0.0 {
+    let sale = limit_sale(x, l, flight, trigger, w, (0.0, WAIT));
+    out.stop = sale.stop;
+    out.unwalked = sale.unwalked;
+    out.filled = sale.filled;
+    out.limit = sale.may;
+    // where the limit was sent (it did not take at its arrival)
+    if out.limit.is_some() {
+        out.gone = gone(x, l, flight, trigger, w);
+    }
+    if !forward {
         return;
     }
-    let want = want_usd() / l.p_in;
-    let from = trigger + flight;
-    let until = from + WAIT;
-    let (need, mut got, mut last) = (l.size / l.p_in, 0.0, from);
-    let may = quals(x, l.sd, l.stop_px, l.step, from, until, want);
-    out.limit = Some(may.clone());
-    for (t, coins) in may {
-        got += coins;
-        last = t;
-        if got >= need {
-            break;
-        }
-    }
-    let filled = (got / need).min(1.0);
-    let at_limit = sd * (l.stop_px / l.p_in - 1.0) - MAKER - MAKER * l.stop_px / l.p_in;
-    if filled >= 1.0 {
-        out.stop = Some((last, at_limit));
-        out.filled = true;
-        return;
-    }
-    // the rest by the market order, sent after the wait; the walk's sale then against its own at the stored moment
-    match (w.sales.get(&(WAIT + 2 * flight)), w.sales.get(&flight)) {
-        (Some(&(t, net)), Some(&(_, base))) => {
-            let market = l.net + net - base;
-            out.stop = Some((t, filled * at_limit + (1.0 - filled) * market));
-        }
-        _ => out.unwalked = true,
+    out.stops = STOPS
+        .iter()
+        .map(|&v| {
+            let got = limit_sale(x, l, flight, trigger, w, v);
+            out.unwalked |= got.unwalked;
+            got.stop
+        })
+        .collect();
+    // the resting stop: the walk's sale at the print against its own at the stored moment
+    for k in RESTING {
+        let sale = match (w.sales.get(&k), w.sales.get(&flight)) {
+            (Some(&(t, net)), Some(&(_, base))) => Some((t, l.net + net - base)),
+            _ => {
+                out.unwalked = true;
+                None
+            }
+        };
+        out.stops.push(sale);
     }
 }
 
-fn read_lot(x: &Prints, l: &Lot, m: &Meta, flight: i64, w: Option<&Walked>) -> Read {
+fn read_lot(
+    x: &Prints,
+    l: &Lot,
+    m: &Meta,
+    flight: i64,
+    w: Option<&Walked>,
+    forward: bool,
+    stick: Option<f64>,
+) -> Read {
     let bounce = m.t_blow + m.delay;
     let turns = turns_at(x, l.sd, m.t_blow, bounce);
     let n = turns
@@ -263,7 +417,7 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta, flight: i64, w: Option<&Walked>) -> R
                     l.step,
                     l.t_in + 2 * flight,
                     l.t_out,
-                    want_usd() / l.p_in,
+                    f64::INFINITY,
                 ),
             });
     }
@@ -282,14 +436,70 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta, flight: i64, w: Option<&Walked>) -> R
             l.step,
             l.t_in + 2 * flight,
             l.t_out,
-            want_usd() / l.p_in,
+            f64::INFINITY,
         ),
     });
+    if forward {
+        out.places = PLACES
+            .iter()
+            .map(|&(_, place)| {
+                let share = match place {
+                    Place::Pct(s) => Some(s),
+                    Place::R(halves) => Some(l.stop_share() * f64::from(halves) / 2.0),
+                    Place::Stick(k) => stick.map(|pct| pct / 100.0 / f64::from(k)),
+                }?;
+                let price = on_step(l.p_in * (1.0 + f64::from(l.sd) * share), l.step, l.sd);
+                Some(Take {
+                    price,
+                    quals: quals(
+                        x,
+                        l.sd,
+                        price,
+                        l.step,
+                        l.t_in + 2 * flight,
+                        l.t_out,
+                        500.0 / l.p_in,
+                    ),
+                })
+            })
+            .collect();
+    }
     if m.how == 4 {
         out.stopped = true;
-        stop_limit(x, l, flight, w, &mut out);
+        stop_limit(x, l, flight, w, forward, &mut out);
     }
     out
+}
+
+/// (grid, coin, side, the entry order's arrival) -> the stick's largest 1 s move, %
+type Moves = HashMap<(u32, String, i8, i64), f64>;
+
+fn moves(runs: &[PathBuf], cell: u32) -> Result<Moves> {
+    let mut out = Moves::new();
+    for run in runs {
+        let (head, lines) = tsv::open(&run.join("blow-orders.tsv"))?;
+        let at = tsv::places(
+            &head,
+            ["cell", "phase", "coin", "sd", "t_order_ms", "max1s_pct"],
+        )?;
+        for line in lines {
+            let line = line?;
+            let [c, grid, coin, sd, t, pct] = tsv::fields(&line, &at)?;
+            if tsv::parse::<u32>(c)? != cell {
+                continue;
+            }
+            out.insert(
+                (
+                    tsv::parse(grid)?,
+                    coin.to_string(),
+                    tsv::parse::<i8>(sd)?.signum(),
+                    tsv::parse(t)?,
+                ),
+                tsv::parse(pct)?,
+            );
+        }
+    }
+    Ok(out)
 }
 
 fn reads(
@@ -297,6 +507,7 @@ fn reads(
     cell: u32,
     flight: i64,
     walk: &HashMap<Key, Walked>,
+    sticks: &Moves,
     a: &Args,
     last: i64,
 ) -> Result<Vec<Read>> {
@@ -335,7 +546,10 @@ fn reads(
                             x.bm.clear();
                             x.bm.extend_from_slice(&bm);
                             let walked = walk.get(&(cell, l.grid, l.coin.clone(), l.sd, l.t_in));
-                            got.push((i, read_lot(&x, l, m, flight, walked)));
+                            let stick = sticks
+                                .get(&(l.grid, l.coin.clone(), l.sd.signum(), l.t_arrive))
+                                .copied();
+                            got.push((i, read_lot(&x, l, m, flight, walked, a.forward, stick)));
                         }
                     }
                     got
@@ -356,11 +570,15 @@ fn reads(
     Ok(out)
 }
 
-/// `own` = these cells alone, at `--flights`, read as the near limit's (the second orders, `--second-cells`).
-pub fn range(a: &Args, s: &Span, carry: Option<&Span>, own: Option<&[u32]>) -> Result<Range> {
+/// `own` = these `(flight, cell)` alone, read as the near limit's (`--variants`, `--second-cells`).
+pub fn range(
+    a: &Args,
+    s: &Span,
+    carry: Option<&Span>,
+    own: Option<&[(i64, u32)]>,
+) -> Result<Range> {
     let (first, last) = (load::day_of(s.from), load::day_of(s.to));
     let walk_path = s.work.join("walk.tsv");
-    let walk = walk_rows(&walk_path)?;
     let store = s.work.join("store");
     let runs: Vec<_> = GRIDS
         .iter()
@@ -394,11 +612,20 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>, own: Option<&[u32]>) -> R
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some() || a.versions || !a.site.is_empty() || !a.second_cells.is_empty();
+    let short = a.only.is_some()
+        || a.exits
+        || a.forward
+        || a.versions
+        || !a.site.is_empty()
+        || !a.second_cells.is_empty()
+        || own.is_some();
     let asked = CELLS
         .iter()
         .filter(|c| !a.size || c.0 == a.size_flight)
-        .filter(|c| a.flights.contains(&c.0) || !a.versions && a.second_cells.is_empty())
+        .filter(|c| {
+            a.flights.contains(&c.0)
+                || !a.versions && !a.exits && !a.forward && a.second_cells.is_empty()
+        })
         .take(match (!a.site.is_empty(), short) {
             (true, _) => 1,
             (false, true) => 2,
@@ -407,15 +634,13 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>, own: Option<&[u32]>) -> R
         .map(|c| (c, false))
         .chain(TOUCH.iter().filter(|_| !short).map(|c| (c, true)));
     let asked: Vec<(i64, u32, bool, bool)> = match own {
-        Some(ids) => a
-            .flights
-            .iter()
-            .flat_map(|&f| ids.iter().map(move |&id| (f, id, true, false)))
-            .collect(),
+        Some(cells) => cells.iter().map(|&(f, id)| (f, id, true, false)).collect(),
         None => asked
             .flat_map(|(&(f, live, near), touch)| [(f, live, false, touch), (f, near, true, touch)])
             .collect(),
     };
+    let flights: Vec<i64> = asked.iter().map(|x| x.0).collect();
+    let walk = walk_rows(&walk_path, &flights, a.forward)?;
     for (flight, id, near, touch) in asked {
         let cases = load::read(
             &loader,
@@ -444,7 +669,35 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>, own: Option<&[u32]>) -> R
         )?;
         // the risk set's take: its price and the prints that may fill it
         walk::prints(&mut study.cases.lots, &a.tape, last + 1, a.threads)?;
-        let reads = reads(&study, id, flight, &walk, a, last)?;
+        let sticks = if a.forward {
+            moves(&runs, id)?
+        } else {
+            Moves::new()
+        };
+        let reads = reads(&study, id, flight, &walk, &sticks, a, last)?;
+        let extras = if a.exits {
+            super::extras::read(&study, &runs, id, a, last)?
+        } else {
+            Vec::new()
+        };
+        if a.forward {
+            let n = reads
+                .iter()
+                .filter(|r| r.places.get(8).is_some_and(Option::is_none))
+                .count();
+            println!(
+                "cell\t{id}\tlots without the stick's move {n} of {}",
+                reads.len()
+            );
+            ensure!(
+                n < reads.len(),
+                "cell {id}: no lot joins its order's `max1s_pct`"
+            );
+            // the path is not read by the forward's rows and every set clones its lots
+            for l in &mut study.cases.lots {
+                l.path = Vec::new();
+            }
+        }
         cells.push(Cell {
             id,
             flight,
@@ -452,6 +705,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>, own: Option<&[u32]>) -> R
             touch,
             study,
             reads,
+            extras,
             refused: refused(&runs, id)?,
         });
     }
@@ -460,6 +714,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>, own: Option<&[u32]>) -> R
         cells,
         gate: s.gate,
         work: s.work.clone(),
+        last,
     })
 }
 

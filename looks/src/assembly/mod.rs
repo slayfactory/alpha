@@ -3,10 +3,18 @@
 //! the prints around each lot.
 //! Owner: «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
+mod exits;
+mod extras;
+mod falls;
+mod forward;
 mod gaps;
+mod gone;
+mod levers;
 mod read;
 mod rows;
 mod site;
+#[cfg(test)]
+mod tests;
 
 use std::path::PathBuf;
 
@@ -38,16 +46,32 @@ pub struct Args {
     /// only the rows whose names start so, beside live: at 4 and 8 ms, no touch cell loaded
     #[arg(long)]
     pub only: Option<String>,
+    /// H-620: the exits on version 4, the falls of versions 1 and 4, the levers on them (4 and 8 ms)
+    #[arg(long)]
+    pub exits: bool,
+    /// H-620: `--exits` stops after the exits' tables (no falls of the versions, levers or stop rule)
+    #[arg(long)]
+    pub no_levers: bool,
+    /// H-620: the levers without their random draws (2 in place of 2 000): for a re-reading of the stop rule's tables
+    #[arg(long)]
+    pub few_lever_draws: bool,
+    /// H-619 (`kb/task/TK-1125/forward.md`): choose the levers on one range, read on the other
+    #[arg(long)]
+    pub forward: bool,
+    /// `--forward`: February - July's blocks redrawn for the marks of `clean-2025.md`, and stop
+    #[arg(long, requires = "forward")]
+    pub widths: bool,
     /// H-621: the four versions of `rows/versions.rs` instead of the page's rows, at `--flights`
     #[arg(long)]
     pub versions: bool,
+    /// the clocks `--forward` and `--versions` read, ms
     #[arg(long, value_delimiter = ',', default_value = "4")]
     pub flights: Vec<i64>,
     /// H-621: the same ranges under the stored rule, `--range`'s seven words, to say what changed by lots
     #[arg(long, num_args = 7)]
     pub stored_range: Vec<String>,
     /// H-632: the second orders' cells of each range, `news_id:row_id:label`; the tables of `rows/second.rs`
-    #[arg(long, num_args = 1.., requires = "second_range", conflicts_with_all = ["versions", "site", "only"])]
+    #[arg(long, num_args = 1.., requires = "second_range", conflicts_with_all = ["versions", "site", "only", "variants", "exits", "forward", "widths"])]
     pub second_cells: Vec<String>,
     /// H-632: the second orders' pass of each range, `--range`'s seven words
     #[arg(long, num_args = 7)]
@@ -55,6 +79,9 @@ pub struct Args {
     /// H-632: the directory of each range's second orders as `book second-orders` wrote them (`p*/second.tsv`)
     #[arg(long, num_args = 1..)]
     pub second_fates: Vec<PathBuf>,
+    /// H-623: one `cell:flight:bounce` to each `--range`, that range's near-limit cell of the run; the tables of `rows/earlier.rs`
+    #[arg(long, num_args = 1.., conflicts_with_all = ["versions", "site", "only"])]
+    pub variants: Vec<String>,
     /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
     #[arg(long, num_args = 1.., requires = "quotes")]
     pub site: Vec<String>,
@@ -106,45 +133,93 @@ fn spans(words: &[String]) -> Result<Vec<Span>> {
         .collect()
 }
 
+/// The range whose steps range `i` starts under: the one before it. Ranges of variants stand side by side on the same days, so
+/// theirs is the latest one that ends before `i` starts.
+fn carry_of(spans: &[Span], i: usize, variants: bool) -> Option<&Span> {
+    let before = spans.get(..i)?;
+    if !variants {
+        return before.last();
+    }
+    let from = spans.get(i)?.from;
+    before.iter().rev().find(|c| c.to < from)
+}
+
 pub fn run(a: &Args) -> Result<()> {
     let spans_of = |words: &[String]| spans(words);
     let old = spans_of(&a.stored_range)?;
     let spans = spans_of(&a.range)?;
     let cells = rows::second::cells(&a.second_cells)?;
     let second = spans_of(&a.second_range)?;
+    let variants = a
+        .variants
+        .iter()
+        .map(|v| rows::earlier::Variant::parse(v))
+        .collect::<Result<Vec<_>>>()?;
+    // every variant against every range for `--gaps`, else one to each range: before anything long is read
+    for (i, v) in variants.iter().enumerate() {
+        for (k, s) in spans.iter().enumerate() {
+            if a.gaps || i == k {
+                v.check(&s.work)?;
+            }
+        }
+    }
     if a.gaps {
-        // under `--second-cells` the walk of the later sales is the second orders' alone
-        let extra: Vec<(u32, i64)> = cells
-            .iter()
-            .flat_map(|c| a.flights.iter().map(move |&f| (c.news, f)))
-            .collect();
-        for s in if extra.is_empty() { &spans } else { &second } {
+        // under `--second-cells` the walk of the later sales is the second orders' alone, else the variants' beside the rows'
+        let extra: Vec<(u32, i64)> = if cells.is_empty() {
+            variants.iter().map(|v| (v.cell, v.flight)).collect()
+        } else {
+            cells
+                .iter()
+                .flat_map(|c| a.flights.iter().map(move |&f| (c.news, f)))
+                .collect()
+        };
+        for s in if cells.is_empty() { &spans } else { &second } {
             print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok, &extra)?);
         }
         return Ok(());
     }
     std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
-    if a.size {
-        site::read_deep();
-    }
     // each range after the first remembers the steps the one before it ended under
     let mut read = Vec::new();
     for (i, s) in spans.iter().enumerate() {
-        let carry = i.checked_sub(1).and_then(|k| spans.get(k));
-        read.push(read::range(a, s, carry, None)?);
+        let carry = carry_of(&spans, i, !variants.is_empty());
+        let one = variants.get(i).map(|v| (v.flight, v.cell));
+        read.push(read::range(
+            a,
+            s,
+            carry,
+            one.as_ref().map(std::slice::from_ref),
+        )?);
     }
     if !cells.is_empty() {
         ensure!(
             second.len() == read.len() && a.second_fates.len() == read.len(),
             "--second-range and --second-fates: one to each --range"
         );
-        let ids: Vec<u32> = cells.iter().map(|c| c.news).collect();
+        let asked: Vec<(i64, u32)> = a
+            .flights
+            .iter()
+            .flat_map(|&f| cells.iter().map(move |c| (f, c.news)))
+            .collect();
         let mut after = Vec::new();
         for (i, s) in second.iter().enumerate() {
             let carry = i.checked_sub(1).and_then(|k| second.get(k));
-            after.push(read::range(a, s, carry, Some(&ids))?);
+            after.push(read::range(a, s, carry, Some(&asked))?);
         }
         return rows::second::write(a, &cells, &read, &after);
+    }
+    if !variants.is_empty() {
+        ensure!(
+            variants.len() == read.len(),
+            "--variants: one to each --range"
+        );
+        return rows::earlier::write(a, &variants, &read);
+    }
+    if a.widths {
+        return forward::write_widths(a, &read);
+    }
+    if a.forward {
+        return forward::write(a, &read);
     }
     if a.versions {
         let mut stored = Vec::new();
@@ -154,7 +229,9 @@ pub fn run(a: &Args) -> Result<()> {
         }
         return rows::versions::write(a, &read, &stored);
     }
-    if a.site.is_empty() {
+    if a.exits {
+        exits::write(a, &read)
+    } else if a.site.is_empty() {
         rows::write(a, &read)
     } else {
         site::write(a, &spans, &read)

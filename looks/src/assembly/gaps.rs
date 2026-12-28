@@ -45,7 +45,7 @@ pub fn write(s: &Span, tape: &Path, no_crossing_ok: bool, extra: &[(u32, i64)]) 
         .flat_map(|&(f, live, near)| [(live, f), (near, f)])
         // the lots whose walked exits charge an exit without a book
         .chain([(1504, 4)])
-        // H-632: the second orders' cells, each at its flight
+        // H-623 and H-632: the cells of `--variants` or of the second orders, each at its own flight
         .chain(extra.iter().copied())
         .collect();
     let runs: Vec<_> = GRIDS

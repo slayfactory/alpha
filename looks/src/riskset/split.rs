@@ -28,7 +28,7 @@ const WARM_BARS: i64 = 40 * 104;
 /// The taker exit's slippage, price steps (cell 1504, `mt=2`).
 const SLIP_STEPS: f64 = 2.0;
 /// The bars' offset of a grid, ms (cell 1504, `mo`).
-pub(super) fn offset(grid: u32) -> Result<i64> {
+pub(crate) fn offset(grid: u32) -> Result<i64> {
     match grid {
         0 => Ok(125),
         250 => Ok(187),
@@ -434,9 +434,9 @@ struct Played {
 }
 
 /// (grid, coin, side, the entry order's arrival) -> the stick's largest 1 s move, %
-type Moves = HashMap<(u32, String, i8, i64), f64>;
+pub(crate) type Moves = HashMap<(u32, String, i8, i64), f64>;
 
-fn moves(runs: &[std::path::PathBuf], cell: u32) -> Result<Moves> {
+pub(crate) fn moves(runs: &[std::path::PathBuf], cell: u32) -> Result<Moves> {
     let mut out = Moves::new();
     for run in runs {
         let (head, lines) = tsv::open(&run.join("blow-orders.tsv"))?;

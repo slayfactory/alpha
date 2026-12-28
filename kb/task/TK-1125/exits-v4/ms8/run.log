@@ -1,0 +1,16 @@
+cell	3408	days	2026-02-01 .. 2026-07-31	lots 11974	broken_out 4	no_step 0	coin_hours 2157	fetched 0	absent 42	no_book 332
+windows from the tick store: 1315 lots
+cell	7108	days	2026-02-01 .. 2026-07-31	lots 12774	broken_out 4	no_step 0	coin_hours 2297	fetched 0	absent 43	no_book 361
+windows from the tick store: 1407 lots
+cell	3408	days	2026-10-01 .. 2026-12-18	lots 5288	broken_out 0	no_step 0	coin_hours 917	fetched 0	absent 0	no_book 8
+carried: 9 coins
+windows from the tick store: 0 lots
+cell	7108	days	2026-10-01 .. 2026-12-18	lots 5535	broken_out 0	no_step 0	coin_hours 944	fetched 0	absent 0	no_book 12
+carried: 9 coins
+windows from the tick store: 0 lots
+2026-02-01_2026-07-31: live 1197.07 $ / 1077.75 lots / fall 105.28, the gate holds
+2026-10-01_2026-12-18: live 310.46 $ / 401.50 lots / fall 97.48, the gate holds
+2026-02-01_2026-07-31 8 ms: A3 2620.2 $ / fall 17.9 % / rr 1.357, the reader's exit gives 2620.2 / 17.9
+2026-10-01_2026-12-18 8 ms: A3 741.0 $ / fall 10.4 % / rr 1.567, the reader's exit gives 741.0 / 10.4
+2026-02-01_2026-07-31 8 ms: 5274 lots of the version, median risk 4.84 $
+2026-10-01_2026-12-18 8 ms: 1687 lots of the version, median risk 4.84 $

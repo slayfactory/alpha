@@ -23,7 +23,7 @@ use crate::riskset::money::Trade;
 const DEPOSIT: f64 = 500.0;
 const SIDES: [(i8, &str); 3] = [(0, "both"), (1, "long"), (-1, "short")];
 
-fn versions() -> [Row; 6] {
+pub(super) fn versions() -> [Row; 6] {
     let near = Row {
         name: "2 near limit",
         near: true,
@@ -70,7 +70,7 @@ pub(super) fn third() -> Row {
 }
 
 /// The mean winning lot over the mean losing one, $.
-fn reward(v: &[&Trade<'_>]) -> f64 {
+pub(super) fn reward(v: &[&Trade<'_>]) -> f64 {
     let mean = |x: Vec<f64>| {
         x.iter().sum::<f64>() / f64_from_i64(i64::try_from(x.len()).unwrap_or(0).max(1))
     };
@@ -79,7 +79,7 @@ fn reward(v: &[&Trade<'_>]) -> f64 {
     win / loss
 }
 
-fn daily(v: &[Trade<'_>], sign: f64, days: &mut BTreeMap<i64, f64>) {
+pub(super) fn daily(v: &[Trade<'_>], sign: f64, days: &mut BTreeMap<i64, f64>) {
     for t in v {
         let day = (t.l.t_in + 4 * HOUR_MS).div_euclid(DAY_MS);
         *days.entry(day.div_euclid(3)).or_default() += sign * t.pnl / 4.0;
@@ -87,9 +87,9 @@ fn daily(v: &[Trade<'_>], sign: f64, days: &mut BTreeMap<i64, f64>) {
 }
 
 /// What a lot and the prints say of its entry.
-struct Seen {
+pub(super) struct Seen {
     /// the last print before the arrival was beyond the price: the print rule refused this send
-    flight: bool,
+    pub(super) flight: bool,
     /// the same at the send: the robot knows it before it sends
     at_send: bool,
     /// the furthest the price went against the lot within 1 s of the fill and over its life, % of the entry
@@ -159,16 +159,16 @@ fn median(mut v: Vec<f64>) -> f64 {
 }
 
 /// One lot of a cell with what the page says of it.
-struct One<'a> {
-    l: &'a Lot,
-    seen: Seen,
+pub(super) struct One<'a> {
+    pub(super) l: &'a Lot,
+    pub(super) seen: Seen,
     stopped: bool,
     delay: i64,
     wait: i64,
     blow: f64,
 }
 
-fn ones<'a>(a: &Args, cell: &'a Cell, books: &Path, last: i64) -> Result<Vec<One<'a>>> {
+pub(super) fn ones<'a>(a: &Args, cell: &'a Cell, books: &Path, last: i64) -> Result<Vec<One<'a>>> {
     let c = &cell.study.cases;
     let mut by: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (i, l) in c.lots.iter().enumerate() {
