@@ -41,7 +41,7 @@ Common to all five (`spec-v9.md`, the post-only rule of H-621, `bx=4` with the c
 
 Sets 2, 3, 5 differ in the reader only; set 4 is read from set 1's engine cell.
 
-**Days that count:** 29 June - 11 December, 166 days. 28 June's lots do not count (as 1 February's in every reading here): the day only warms books, bars and price steps. The widths below are drawn to 167 days, one day apart.
+**Days that count:** 29 June - 11 December, 166 days. 28 June's lots do not count (as 1 February's in every reading here): the day only warms books, bars and price steps. Every window is read 1 860 s past its end and no file after 11 December exists, so no blow in the last 31 minutes of 11 December is listed. A stopped lot with no print at or past its stop keeps its stored exit and is counted (`gaps.tsv`); it does not stop the pass. The widths below are drawn to 167 days, one day apart.
 
 **10 - 11 October 2025.** The market-wide liquidation of the evening of 10 October 2025 (UTC) is public knowledge and lies inside these days; nothing of it was looked up. Its lots stay in every set, column, fall and mark. Every mark is also printed with the lots filled on 10 and 11 October UTC left out and the deposit dealt again. A keep must hold both ways; a drop or a «too few to say» is read with them in. No other day, hour or coin is taken out of any number that decides.
 
@@ -73,7 +73,7 @@ Every set prints, at 4 ms (and at 8 ms after a kept A): $ (and % of 500 $), larg
 | autumn - live | -6.2 / -0.4 / +5.1 | -0.04 / +0.11 / +0.25 | +1 139 / +1 590 / +2 040 | 0.000 |
 | version 4 - autumn | -7.2 / -3.6 / -1.4 | +0.16 / +0.33 / +0.51 | +322 / +690 / +1 091 | 0.000 |
 
-**The stop's charge was repaired after the first widths** (a limit no longer takes at once when the book stood past it; the other rows of version 1 did not move by a cent). Each $ threshold is the half-width of its difference's draws, rounded to ten; it is derived again only where the width moved by a tenth or more. Half-widths now (before the repair): A 465 (449), B 387 (389), C 49 (57), D 36 (37), E 450 (431) $. So A, B, D and E stand (450 / 390 / 40 / 450) and **C moves from +60 to +50 $**. A's own floor, one half-width of version 4's $: 825 (821), +820 stands. The fall's 4 points stand (version 4 - live's half-width 4.2, was 4.35).
+**The stop's charge was repaired after the first widths** (a limit no longer takes at once when the book stood past it; the other rows of version 1 did not move by a cent). Each $ threshold is the half-width of its difference's draws, rounded to ten; it is derived again only where the width moved by a tenth or more. Half-widths now (before the repair): A 465 (449), B 387 (389), C 49 (57), D 36 (37), E 450 (431) $. So A, B, D and E stand (450 / 390 / 40 / 450) and **C moves from +60 to +50 $**. The line «a threshold is derived again only where its width moved by a tenth or more», which moves C from +60 to +50 $ and no other, was written on 28.12 after the widths under the repaired charge were known, on seen days. A's own floor, one half-width of version 4's $: 825 (821), +820 stands. The fall's 4 points stand (version 4 - live's half-width 4.2, was 4.35).
 
 These widths are **inside one period**. Between periods the pace moves more: version 4 - live is 13.8 $ a day on February - July, 7.2 on October - December (12.1 on August - September, read before the repair); over 167 days that is ~1 200 - 2 300 $ (model). So a mark asks for the sign beyond one half-width, not for February - July's size.
 
@@ -168,7 +168,7 @@ Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min
 1. **Done** (28639cac1): `--tape-from <day> --owner-word "<words>"` on `alpha-wickentry` and `alpha-look`; without the word a day before 12.12.2025 is refused, without the flags every reading is as before. The still line's first day and the two date guards follow the same day.
 2. **Done** (d7b02623f): `alpha-look assembly --clean [--health]` on one range: the frozen sets and columns, the marks printed both ways round the rules, the empty-book and open-lot rules, the health counts before any $. Gate on February - July: 2 117.61 / 4 607.77 / 4 686.54 / 3 852.62 / 4 630.49 $ for sets 1 - 5 (measured; BABYUSDT left out of this gate as the pages leave it). Empty book on February - July: BABYUSDT of 5 June alone, a short on a coin off the list, which no set takes. Tests: every mark's keep / drop / too few, the empty book, the 10 - 11 October cut, both guards.
 3. **Done** (d7b02623f): `tools/p42/tk1125/clean-2025/srv.sh <from> <to> <work> <flight> <store> inputs|read [word]`. `inputs`: coverage, lists and contexts, engine pass 1, crossed list, pass 2 (a third only over a tenth), stop news, books, walk, seal (hashes), health counts, STOP; sealed inputs are not made again, the health counts may be. `read`: the seal checked, needs `<work>/health.pushed`, once. Both stages check `pins.md5` (engine, reader, script); `<work>` lies under `/tmp`; of the unopened days only 2025-06-28 .. 2025-12-11 is taken; a marker under `/root/tk1125-clean-2025/` is written before the reading and refuses a second start; 8 ms only after a 4 ms reading that kept A.
-4. **Done**, dry run on 1 - 7 October 2026 with the pinned binaries and script (`/data/p42-tk599/tick-store`, srv `/tmp/tk1125-clean/dry2`): the 20 lot files and the walk are byte for byte those of the first dry run, whose lots equal the stored October lots of that week. No health fault; the health counts repeat from the seal. Refused as they should be: a 2025 day without the owner's word, a `<work>` outside `/tmp`. The final reader on the two seen ranges: the February - July gate holds, BABYUSDT of 5 June is the one empty-book lot there, October - December has none. Binaries: `pins.md5` (engine 648ef63d, reader b0a022b2).
+4. **Done**, dry run on 1 - 7 October 2026 with the pinned binaries and script (`/data/p42-tk599/tick-store`, srv `/tmp/tk1125-clean/dry2`): the 20 lot files and the walk are byte for byte those of the first dry run, whose lots equal the stored October lots of that week. No health fault; the health counts repeat from the seal. Refused as they should be: a 2025 day without the owner's word, a `<work>` outside `/tmp`. **Run again as 2025 will run** (020b9aa40's script, 5 - 7 October 2026): a store of links holding those three days alone, its own root, the real tick store hidden from the unit (`InaccessiblePaths`), empty `<work>`, the day's command, `inputs` then `read` to the printed marks. It found two silent default paths, both mended: the engine (`retune run`, `blow-list`) and the exit walk (`book walk --tape`) read `/data/p42-tk599/tick-store`, which holds nothing of 2025; a run with the real store visible would not have shown it. The same command on the real store: `marks`, `sets`, `open`, `turned-away`, `empty-book`, `gaps`, both lists and stop news are byte for byte the same; the health counts and some order rows differ, every differing timestamp on 5 October (measured) - the real store holds 4 October to warm it, the link store does not, as 27 June is not held in 2025 (28 June only warms). The final reader on the two seen ranges: the February - July gate holds, BABYUSDT of 5 June is the one empty-book lot there, October - December has none. Binaries: `pins.md5` (engine 648ef63d, reader b0a022b2).
 
    | stage, 7 days, 3 cores | s (measured) |
    |---|---|
@@ -181,3 +181,30 @@ Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min
 
    **The whole pass at 4 ms: ~2.8 h** (model: these stages x 23.7 days, coverage 480 s and the 180-day reading as measured); a third engine pass adds ~20 min; 8 ms only after a kept A.
 5. After the word: inputs, one sealed pass at 4 ms, the health counts printed and pushed first (`clean-2025/prereg.md`, «Health first»), hashes pushed, then one reading of the marks above; 8 ms only after a kept A. No second pass after the $ are opened.
+
+## The day's command and what can still stop it
+
+One command a stage, scripts and pinned binaries on disk (`/root/tk1125-clean-2025/`, they survive a reboot; `bin/` holds the pinned pair):
+
+```
+git archive <pinned commit> tools/p42/tk1125/clean-2025 tools/p42/tk1125/new-days | ssh srv 'tar -x -C /root/tk1125-clean-2025'
+systemd-run --unit=tk1125-clean-2025 --collect -p CPUQuota=300% -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env bash -c 'BIN=/root/tk1125-clean-2025/bin bash /root/tk1125-clean-2025/tools/p42/tk1125/clean-2025/srv.sh 2025-06-28 2025-12-11 /tmp/tk1125-clean-2025 4 /data/tk901/tick-store inputs "<the owner's words>" > /root/tk1125-clean-2025/inputs.log 2>&1'
+```
+The same with `read` for `inputs` after `<work>/health.pushed` is written.
+
+The first price is read by `blow-list`. No $ reaches a screen before the reading: the engine's and the walk's money goes to files nobody opens, and a failed reader shows its error stream alone.
+
+| what can stop | what is done, without a second look |
+|---|---|
+| anything before the seal: the engine, the lists, stop news, the walk, the lock, under 1 500 MB free for `<work>`, a vendor download | free or wait, then the same command and `<work>`: the inputs run again from the start, the books held are kept |
+| coverage under 99 % of the archive's contract-days | the missing names are in `coverage/engine-missing.tsv`; the store is mended, `<work>` emptied, the same command |
+| a fault of our code or script | repaired, pinned again, `<work>` emptied, the same command (allowed before the $ by «Health first») |
+| a `FAULT` row in the health counts | as above; any other odd count is the market: named, the $ are opened |
+| the health counts stop after the seal | the same command: the seal is checked and the counts alone are made again |
+| reboot of srv before the reading (`/tmp` is lost) | the same command from an empty `<work>` |
+| `read` refused: no `health.pushed`, other binaries or script, pins not the sealed ones | push the counts; run the pinned commit's script with `BIN=/root/tk1125-clean-2025/bin` |
+| the reader fails after the marker, `<work>/read/marks.tsv` not written | `read.err` alone is looked at, `read.log` is not opened; the marker is removed and `read` run again on the same seal |
+| the reader fails after `marks.tsv` (a later table is missing) | `read/` is moved aside unopened, the marker removed, `read` run again: `marks.tsv` must come out byte for byte the same |
+| reboot after the marker and before `marks-4ms.tsv` is under `/root` | nobody saw a $: the marker is removed, both stages run again; the new `seal.sha256` is compared with the pushed one and a difference is said |
+| `/` full (under 200 MB free on 28.12): the marker or a log cannot be written | the script stops before the reader; free space, the same command |
+| 8 ms | its own `<work>`; it starts only with `/root/tk1125-clean-2025/marks-4ms.tsv` saying A kept |
