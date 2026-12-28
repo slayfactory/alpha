@@ -35,6 +35,7 @@ A grid is one 500 $ deposit. The fall is from the last peak of its closed $, % o
 - Redraws of version 4's own lots by the 3-day blocks, 4 000 a grid: after 20, 50, 100, 200, 300 lots and after 7, 14, 30 days. February - July, October - December, and both together (a block from a range in proportion to its days).
 - **Lines** (only one draw in 20 and one in 100 is worse): $; largest fall from the peak, % of 500 $; longest losing run; mean slip beyond the stop of the stopped lots, % of price; won %; share of lots stopped within 13 ms of the fill; share of sent orders that filled.
 - **Slip beyond the stop** = the loss of a stopped lot above its stop's distance and the two fees, at least 0. **Stopped within 13 ms** = the stop's sale of the stored run at most 13 ms after the fill. **Fill share** = orders filled / orders sent by the cell (every order of the engine).
+- **The bad side of a figure:** $ and won % and fill share low; fall, losing run, slip high; the share stopped within 13 ms either side (one draw in 40 at each end).
 - **The eye of it**, two robots that are not the backtest: (1) version 4 at 8 ms (stored lots); (2) limits fill at 70 % of the backtest's fills, the missing ones all taken at random among winning lots (the losing ones always fill).
 - For each figure: the fewest lots (step 10, to 1 000) after which the one-in-20 line of the 4 ms backtest calls the robot in half of the draws, and in 80 %. The figure that needs the fewest goes first on the page of the launch.
 
