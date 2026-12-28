@@ -99,13 +99,25 @@ impl<'a> Deposits<'a> {
                 at
             })
             .collect();
+        // H-633: only a deposit with the sticks' lots in it holds a coin and side apart
+        let mixed = prep.iter().any(|p| p.stick);
+        let mut keys: BTreeMap<(&str, i8), u32> = BTreeMap::new();
         let grids = at
             .iter()
             .map(|v| {
                 Grid::new(
                     v.iter()
                         .filter_map(|&i| prep.get(i))
-                        .map(|p| lot1(p, &SIZES))
+                        .map(|p| {
+                            let mut lot = lot1(p, &SIZES);
+                            if mixed {
+                                let next = u32::try_from(keys.len() + 1).unwrap_or(u32::MAX);
+                                let coin = (p.lot.coin.as_str(), p.lot.sd);
+                                lot.key = *keys.entry(coin).or_insert(next);
+                                lot.stick = p.stick;
+                            }
+                            lot
+                        })
                         .collect(),
                 )
             })
@@ -268,6 +280,8 @@ fn moved(lot: &Lot1, by: i64) -> Lot1 {
         send: lot.send + by,
         t_in: lot.t_in + by,
         long: lot.long,
+        key: lot.key,
+        stick: lot.stick,
         size: lot.size,
         at: lot
             .at
@@ -386,6 +400,91 @@ fn quantiles(mut v: Vec<f64>) -> String {
         .join("\t")
 }
 
+/// H-633's deposits of a paired history: the name, the lots, with the brake.
+pub(super) type Beside<'a> = (&'static str, &'a [Prep], bool);
+
+/// The rows against each other in [`set_widths`]: (the set asked about, the one it is against).
+const AGAINST: [(&str, &str); 6] = [
+    ("SET", "2"),
+    ("SET", "G"),
+    ("SET-half", "2"),
+    ("SET-half", "G"),
+    ("SET G", "G"),
+    ("SET-half G", "G"),
+];
+
+/// H-633: the paired redraws of a seen range - histories of 2025's length made of its 3-day blocks, the same blocks for every
+/// row, each history's bad case by drawing its own blocks again. The ratios of $, the largest fall, the bad case and $ per $ of
+/// bad case (`set-widths.tsv`), and every history's numbers.
+pub(super) fn set_widths(
+    name: &str,
+    rows: &[Beside<'_>],
+    (first_day, last_day): (i64, i64),
+    threads: usize,
+) -> Result<(String, String)> {
+    let seen: Vec<Deposits<'_>> = rows.iter().map(|r| Deposits::new(r.1)).collect();
+    let keys: Vec<i64> = (first_day.div_euclid(BLOCK)..=last_day.div_euclid(BLOCK)).collect();
+    let first = keys.first().copied().unwrap_or(0);
+    let places = (DAYS_2025 + BLOCK - 1) / BLOCK;
+    let n = usize::try_from(places).unwrap_or(0);
+    let histories = on_threads(threads, HISTORIES, |h| {
+        let mut r = rng(h + HISTORIES);
+        let picks: Vec<Vec<i64>> = (0..HISTORY_DRAWS)
+            .map(|_| {
+                (0..n)
+                    .map(|_| first + i64::try_from(r.below(n.max(1))).unwrap_or(0))
+                    .collect()
+            })
+            .collect();
+        seen.iter()
+            .zip(rows)
+            .map(|(d, row)| {
+                let grids: Vec<Grid> = d.grids.iter().map(|g| by_blocks(g, &keys, h)).collect();
+                read(&grids, row.2, &picks)
+            })
+            .collect::<Result<Vec<Num>>>()
+    })?
+    .into_iter()
+    .collect::<Result<Vec<_>>>()?;
+    let (mut out, mut each) = (String::new(), String::new());
+    for (h, sets) in histories.iter().enumerate() {
+        for (row, x) in rows.iter().zip(sets) {
+            let _ = writeln!(
+                each,
+                "{name}\t{h}\t{}\t{:.4}\t{:.4}\t{:.4}\t{:.4}",
+                row.0, x.usd, x.fall, x.rr, x.bad
+            );
+        }
+    }
+    let place = |what: &str| rows.iter().position(|r| r.0 == what);
+    for (set, base) in AGAINST {
+        let (Some(i), Some(j)) = (place(set), place(base)) else {
+            continue;
+        };
+        let of = |f: fn(Num) -> f64| -> Vec<f64> {
+            histories
+                .iter()
+                .filter_map(|h| Some(f(*h.get(i)?) / f(*h.get(j)?)))
+                .collect()
+        };
+        for (what, v) in [
+            ("$", of(|x| x.usd)),
+            ("largest fall", of(|x| x.fall)),
+            ("bad case", of(|x| x.bad)),
+            ("$ per $ of bad case", of(|x| x.usd / x.bad.max(1e-9))),
+        ] {
+            let above =
+                100.0 * count(v.iter().filter(|&&x| x > 1.0).count()) / count(v.len().max(1));
+            let _ = writeln!(
+                out,
+                "{name}\t{set} / {base}\t{what}\t{}\t{above:.1}",
+                quantiles(v)
+            );
+        }
+    }
+    Ok((out, each))
+}
+
 /// G's mark over histories of 2025's length made of a seen range's set 2: the ratios G / set 2 and the verdicts they give, and
 /// every history's numbers (a threshold other than the written one is counted from them).
 pub(super) fn widths(
@@ -481,9 +580,34 @@ mod tests {
             send: t,
             t_in: t + 1,
             long: true,
+            key: 0,
+            stick: false,
             size: 100.0,
             at,
         }
+    }
+
+    /// H-633: between version 4 and the sticks one lot a coin and side at a time; version 4 against itself as before.
+    #[test]
+    fn a_coin_and_side_hold_one_stream_at_a_time() {
+        let of = |t: i64, key: u32, stick: bool| Lot1 {
+            key,
+            stick,
+            ..lot(t, 1.0)
+        };
+        let taken = |lots: Vec<Lot1>| {
+            let g = Grid::new(lots);
+            let d = g.whole(false);
+            d.took.iter().map(|x| x.0).collect::<Vec<_>>()
+        };
+        // every lot is open from t + 1 to t + 10
+        assert_eq!(taken(vec![of(0, 1, false), of(2, 1, true)]), [0]);
+        assert_eq!(taken(vec![of(0, 1, true), of(2, 1, false)]), [0]);
+        assert_eq!(taken(vec![of(0, 1, true), of(2, 1, true)]), [0]);
+        assert_eq!(taken(vec![of(0, 1, false), of(2, 1, false)]), [0, 1]);
+        assert_eq!(taken(vec![of(0, 1, false), of(2, 2, true)]), [0, 1]);
+        // the first is closed
+        assert_eq!(taken(vec![of(0, 1, false), of(20, 1, true)]), [0, 1]);
     }
 
     #[test]

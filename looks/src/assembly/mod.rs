@@ -120,6 +120,10 @@ pub struct Args {
     /// H-633: `flight:version4_cell:sticks_cell`, the first of `--range`, the second of `--second-range`
     #[arg(long, num_args = 1.., requires = "sticks")]
     pub stick_cells: Vec<String>,
+    /// H-633 beside set 2 in `--clean`, `--gaps` and `--widths`: `flight:cell` of the 3 - 5 % sticks, read in `--second-range`'s
+    /// work of each range (without it, in `--range`'s own)
+    #[arg(long, conflicts_with_all = ["versions", "site", "only", "variants", "exits", "after_fill", "second_cells", "sticks"])]
+    pub set_cell: Option<String>,
     /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
     #[arg(long, num_args = 1.., requires = "quotes")]
     pub site: Vec<String>,
@@ -182,6 +186,17 @@ fn carry_of(spans: &[Span], i: usize, variants: bool) -> Option<&Span> {
     before.iter().rev().find(|c| c.to < from)
 }
 
+/// `--set-cell flight:cell`.
+fn set_cell(word: &str) -> Result<(i64, u32)> {
+    let (flight, cell) = word
+        .split_once(':')
+        .with_context(|| format!("--set-cell {word}: flight:cell"))?;
+    Ok((
+        flight.parse().with_context(|| word.to_owned())?,
+        cell.parse().with_context(|| word.to_owned())?,
+    ))
+}
+
 pub fn run(a: &Args) -> Result<()> {
     let spans_of = |words: &[String]| spans(words);
     let old = spans_of(&a.stored_range)?;
@@ -193,6 +208,7 @@ pub fn run(a: &Args) -> Result<()> {
         .iter()
         .map(|v| rows::earlier::Variant::parse(v))
         .collect::<Result<Vec<_>>>()?;
+    let small = a.set_cell.as_deref().map(set_cell).transpose()?;
     // every variant against every range for `--gaps`, else one to each range: before anything long is read
     for (i, v) in variants.iter().enumerate() {
         for (k, s) in spans.iter().enumerate() {
@@ -203,7 +219,9 @@ pub fn run(a: &Args) -> Result<()> {
     }
     if a.gaps {
         // under `--second-cells` the walk of the later sales is the second orders' alone, else the variants' beside the rows'
-        let extra: Vec<(u32, i64)> = if cells.is_empty() {
+        let extra: Vec<(u32, i64)> = if let Some((flight, cell)) = small {
+            vec![(cell, flight)]
+        } else if cells.is_empty() {
             variants.iter().map(|v| (v.cell, v.flight)).collect()
         } else {
             cells
@@ -300,11 +318,26 @@ pub fn run(a: &Args) -> Result<()> {
         );
         return rows::earlier::write(a, &variants, &read);
     }
+    let mut beside = Vec::new();
+    if let Some(cell) = small {
+        let of = if second.is_empty() { &spans } else { &second };
+        ensure!(
+            of.len() == spans.len(),
+            "--second-range: one to each --range"
+        );
+        for (i, s) in of.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| of.get(k));
+            beside.push(read::range(a, s, carry, Some(&[cell]))?);
+        }
+    }
     if a.widths {
-        return forward::write_widths(a, &read);
+        return match small {
+            Some(_) => forward::write_set_widths(a, &read, &beside),
+            None => forward::write_widths(a, &read),
+        };
     }
     if a.clean {
-        return forward::write_clean(a, &read);
+        return forward::write_clean(a, &read, &beside);
     }
     if a.forward {
         return forward::write(a, &read);

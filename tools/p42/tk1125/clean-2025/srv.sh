@@ -21,6 +21,9 @@ W=$(realpath -m "$W"); [[ $W == /tmp/* ]] || { echo "REFUSED: <work> is not unde
 L=$W/range; S=$W/pass; GRIDS="0 500 250 750"
 KEEP=/root/tk1125-clean-2025; MARK=$KEEP/read.started; [ "$F" = 4 ] || MARK=$KEEP/read-${F}ms.started
 new=
+# H-633 (`small-sticks.md`): the 3 - 5 % sticks of an order that lives 20 ms, beside set 2. 1 = read, its cell at the flight of the
+# call; 0 = not read: no cell, no column
+SET=1
 
 open=()
 if [[ $FROM < 2025-12-12 ]]; then
@@ -35,10 +38,17 @@ if [[ $FROM < 2025-12-12 ]]; then
   fi
 fi
 case $F in
-  4) NEWS="2504:1504 9101:6101"; COPIES="3404:1504:4:4 7101:6101:4:4"; KEPT="1504 3404 7101"; CROSS="2504:2:0 9101:2:-0.05" ;;
-  8) NEWS="2504:1504 2808:1808 9108:6108"; COPIES="3408:1808:8:8 7108:6108:8:8"; KEPT="1504 3408 7108"; CROSS="2808:2:0 9108:2:-0.05" ;;
+  4) NEWS="2504:1504 9101:6101"; COPIES="3404:1504:4:4 7101:6101:4:4"; KEPT="1504 3404 7101"; CROSS="2504:2:0 9101:2:-0.05"; small=9301 ;;
+  8) NEWS="2504:1504 2808:1808 9108:6108"; COPIES="3408:1808:8:8 7108:6108:8:8"; KEPT="1504 3408 7108"; CROSS="2808:2:0 9108:2:-0.05"; small=9308 ;;
   *) echo "flight: 4 | 8"; exit 2 ;;
 esac
+# the sticks' cell: 93xx in the engine (version 4's with `be=3`), 73xx after the news; the judge takes of it the sends a print goes
+# beyond within its 20 ms
+within=(); beside=()
+if [ "$SET" = 1 ]; then
+  NEWS+=" $small:$((small - 3000))"; COPIES+=" $((small - 2000)):$((small - 3000)):$F:$F"; KEPT+=" $((small - 2000))"; CROSS+=" $small:2:-0.05"
+  within=(--sends-within "$small:20"); beside=(--set-cell "$F:$((small - 2000))")
+fi
 # the pinned files, checked at both stages
 pinned() {
   [ "$(grep -c . "$HERE/pins.md5")" -eq 4 ] || { echo "REFUSED: pins.md5 does not name four files"; exit 1; }
@@ -77,6 +87,7 @@ engine() {
         if (off) { if (sub(/;bb=/, ";bo=-0.05;bb=", k)+sub(/;bb=/, ";bo=-0.05;bb=", q)!=2) exit 1 }
         if (ms!=4) { if (sub(/;bf=4;/, ";bf=" ms ";", k)+sub(/;ml=4;/, ";ml=" ms ";", k)+sub(/;bf=4;/, ";bf=" ms ";", q)+sub(/;ml=4;/, ";ml=" ms ";", q)!=4) exit 1 }
         if (sub(/;bx=2;/, ";bx=4;", k)+sub(/;bx=2;/, ";bx=4;", q)!=2) exit 1
+        if (id>9300 && id<9400) { if (sub(/;be=5;/, ";be=3;", k)+sub(/;be=5;/, ";be=3;", q)!=2) exit 1 }
         $1=id; $3=k; $4=q; $7="po-" id; print }
       NR==1{print} $1==1504{row=$0; n=split(news,x," ")
         for(i=1;i<=n;i++){split(x[i],c,":"); cell(c[1], (c[1]%100==8 ? 8 : 4), c[1]>9000)} }' \
@@ -95,7 +106,7 @@ engine() {
 # `crossed <run dir> <name>`: the run's sends the best quote crosses at the arrival
 crossed() {
   local run=$1 O=$W/$2; mkdir -p "$O"; s=$(date +%s)
-  judge() { look bounce-grid --stage crossed --dir "$L" --from "$FROM" --to "$TO" --runs "$run/p0" "$run/p500" "$run/p250" "$run/p750" --cell $CROSS --tape "$STORE" --out "$O" "$@"; }
+  judge() { look bounce-grid --stage crossed --dir "$L" --from "$FROM" --to "$TO" --runs "$run/p0" "$run/p500" "$run/p250" "$run/p750" --cell $CROSS --tape "$STORE" --out "$O" "${within[@]}" "$@"; }
   judge > "$O/moments.log"
   # warmed a month at a time: the share of the vendor's hours that have no file, month by month, stands beside the sends with no book
   local m a b
@@ -170,7 +181,7 @@ inputs() {
   cat "$S/warm.tsv"; wall books
   s=$(date +%s)
   rm -rf "$S/store"; ln -s "$W/books" "$S/store"
-  look assembly --range "${range[@]}" --gaps --no-crossing-ok --tape "$STORE" --out "$S/gaps" > "$S/gaps.log" 2>&1 || { tail -5 "$S/gaps.log"; exit 1; }
+  look assembly --range "${range[@]}" --gaps --no-crossing-ok "${beside[@]}" --tape "$STORE" --out "$S/gaps" > "$S/gaps.log" 2>&1 || { tail -5 "$S/gaps.log"; exit 1; }
   grep '^gaps' "$S/gaps.log" | tee "$W/gaps.tsv"
   eng book walk --beyond-after --fills "$S"/in/p0/fills.tsv "$S"/in/p500/fills.tsv "$S"/in/p250/fills.tsv "$S"/in/p750/fills.tsv --store "$S/store" --stored-only \
     --stop-at 0,1,4,8,16,28,36,108,116,132,508,516 --tape "$STORE" --ticks "$STORE" --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
@@ -192,7 +203,7 @@ if [ "$STAGE" = inputs ]; then
   # sealed inputs are not made again; the health counts may be, after a crash
   if [ -e "$W/seal.sha256" ]; then (cd "$W" && sha256sum --quiet -c seal.sha256); echo "sealed: the health counts again"; else inputs; fi
   s=$(date +%s)
-  look assembly --range "${range[@]}" --clean --health --flights "$F" --tape "$STORE" --threads 3 --out "$W/health" > "$W/health.log" 2> "$W/health.err" || { tail -5 "$W/health.err"; exit 1; }
+  look assembly --range "${range[@]}" --clean --health --flights "$F" "${beside[@]}" --tape "$STORE" --threads 3 --out "$W/health" > "$W/health.log" 2> "$W/health.err" || { tail -5 "$W/health.err"; exit 1; }
   grep '^cell' "$W/health.log"; cat "$W/health/health.tsv"
   # The sends with no picture of the book though the vendor holds their hour: a fault over 5 in 100 of those sends, month by month.
   # An hour the vendor has no file of is its gap, not ours: the store's `.missing` marker names it, so the check does not move with
@@ -211,6 +222,7 @@ if [ "$STAGE" = inputs ]; then
   awk -F'\t' '{split($4,s," "); split($5,n," "); printf "%s stops without a print\t%s\t%d of %d stopped\n", (n[2]*100>s[2] ? "FAULT" : "ok"), $2, n[2], s[2]; seen=1}
     END{if(!seen) print "FAULT stops without a print\tno line in gaps.tsv"}' "$W/gaps.tsv" >> "$W/health-sends.tsv"
   { echo "== crossed and new sends"; cat "$W/new-sends.txt"; } >> "$W/health-sends.tsv"
+  { echo "== crossed by cell, the first pass"; cat "$W/crossed1/counts.tsv"; } >> "$W/health-sends.tsv"
   cat "$W/health-sends.tsv"
   wall health
   du -sh "$W"
@@ -221,7 +233,7 @@ elif [ "$STAGE" = read ]; then
   (cd "$W" && sha256sum --quiet -c seal.sha256)
   if [ -n "$new" ]; then mkdir -p "$KEEP"; date -u +%FT%TZ > "$MARK"; sync; fi
   s=$(date +%s)
-  look assembly --range "${range[@]}" --clean --flights "$F" --tape "$STORE" --threads 3 --out "$W/read" > "$W/read.log" 2> "$W/read.err" || { tail -5 "$W/read.err"; exit 1; }
+  look assembly --range "${range[@]}" --clean --flights "$F" "${beside[@]}" --tape "$STORE" --threads 3 --out "$W/read" > "$W/read.log" 2> "$W/read.err" || { tail -5 "$W/read.err"; exit 1; }
   [ -z "$new" ] || [ "$F" != 4 ] || cp "$W/read/marks.tsv" "$KEEP/marks-4ms.tsv"
   cat "$W/read/marks.tsv"
   # the launch plans on the sealed feeds; study days (GMT+4) from the first to the day past the last

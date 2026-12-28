@@ -97,6 +97,8 @@ pub(in crate::assembly) fn lot1(p: &Prep, factors: &[f64]) -> Lot1 {
         send: p.lot.send(),
         t_in: p.lot.t_in,
         long: p.lot.sd > 0,
+        key: 0,
+        stick: false,
         size: p.size.min(CAP),
         at: factors
             .iter()

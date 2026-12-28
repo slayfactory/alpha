@@ -1,5 +1,5 @@
 //! TK-1125 `clean-2025/prereg.md`: one range, the frozen sets, the columns beside them, G (set 2 under the
-//! brake, `clean/brake.rs`) and the marks; no search. `--health` prints
+//! brake, `clean/brake.rs`), under `--set-cell` the sticks of H-633 beside set 2, and the marks; no search. `--health` prints
 //! the counts alone, before any $. The rules of the reading (empty book, open lot, 10 - 11 October, sends with no book) are
 //! applied here to every set alike.
 
@@ -16,7 +16,7 @@ mod brake;
 use super::widths::{blocks, drawn, sets};
 use super::{prepare, risk_reward, Part1, Set, DEPOSIT_USD};
 use crate::assembly::read::{Cell, Range};
-use crate::assembly::rows::{dealt, losing_run, trades, Prep};
+use crate::assembly::rows::{dealt, losing_run, sticks, trades, Prep, CAP};
 use crate::assembly::{Args, CELLS};
 use crate::fastturn::money::{count, month, stats, Stats};
 use crate::riskset::lots::{Lot, DAY_MS, HOUR_MS};
@@ -109,6 +109,14 @@ impl Version {
     }
 }
 
+/// H-633 (`small-sticks.md`): the sticks of 3 - 5 % (S) alone, beside set 2 in its 500 $, and beside it at half size.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Small {
+    Alone,
+    Set,
+    Half,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Column {
     Live,
@@ -116,6 +124,8 @@ enum Column {
     V(Version),
     /// G: set 2 under the launch brake on the fixed 500 $
     Braked,
+    /// H-633's columns, under `--set-cell` alone; `true` = under the same brake
+    Small(Small, bool),
 }
 
 impl Column {
@@ -125,11 +135,23 @@ impl Column {
             Column::Autumn => "4 autumn".to_string(),
             Column::V(v) => v.name(),
             Column::Braked => "G".to_string(),
+            Column::Small(kind, braked) => {
+                let name = match kind {
+                    Small::Alone => "S",
+                    Small::Set => "SET",
+                    Small::Half => "SET-half",
+                };
+                format!("{name}{}", if braked { " G" } else { "" })
+            }
         }
     }
 
-    /// Sets 1 - 5, the five columns beside them and F, F's border on each other version, then G.
-    fn all() -> Vec<Column> {
+    fn braked(self) -> bool {
+        matches!(self, Column::Braked | Column::Small(_, true))
+    }
+
+    /// Sets 1 - 5, the five columns beside them and F, F's border on each other version, then G; with the sticks, H-633's six.
+    fn all(small: bool) -> Vec<Column> {
         let v = |still, limit, third, wide| Column::V(version(still, limit, third, wide));
         let mut out = vec![
             Column::Live,
@@ -158,6 +180,13 @@ impl Column {
             out.push(v(still, limit, third, true));
         }
         out.push(Column::Braked);
+        if small {
+            for braked in [false, true] {
+                out.extend(
+                    [Small::Alone, Small::Set, Small::Half].map(|k| Column::Small(k, braked)),
+                );
+            }
+        }
         out
     }
 }
@@ -209,10 +238,17 @@ struct Reading<'a> {
     /// the draws of the range's 3-day blocks, one for every set
     picks: Vec<Vec<i64>>,
     threads: usize,
+    /// H-633: the range as the sticks' cell has it
+    small: Option<&'a Range>,
 }
 
 impl<'a> Reading<'a> {
-    fn new(range: &'a Range, flight: i64, threads: usize) -> Result<Reading<'a>> {
+    fn new(
+        range: &'a Range,
+        small: Option<&'a Range>,
+        flight: i64,
+        threads: usize,
+    ) -> Result<Reading<'a>> {
         let named = sets();
         let get = |name: &str| {
             named
@@ -229,6 +265,7 @@ impl<'a> Reading<'a> {
             // 28 June only warms: no lot of the first day is read
             picks: picks(range.first + 1, range.last),
             threads,
+            small,
         })
     }
 
@@ -237,7 +274,7 @@ impl<'a> Reading<'a> {
             Column::Live => (Set::default(), false),
             Column::Autumn => (self.autumn, false),
             Column::V(v) => (v.set(self.v4), v.wide),
-            Column::Braked => (self.v4, false),
+            Column::Braked | Column::Small(..) => (self.v4, false),
         }
     }
 
@@ -248,10 +285,53 @@ impl<'a> Reading<'a> {
             .with_context(|| format!("no cell at {} ms", self.flight))
     }
 
+    fn small_cell(&self) -> Result<&'a Cell> {
+        let range: &'a Range = self.small.context("no --set-cell")?;
+        range
+            .cell(self.flight, true, false)
+            .with_context(|| format!("no sticks' cell at {} ms", self.flight))
+    }
+
     fn preps(&self, column: Column, cut: Cut) -> Result<Vec<Prep>> {
-        let (set, wide) = self.set(column);
-        let cell = self.cell(set.near)?;
-        let mut out = prepare(cell, &set, None);
+        let Column::Small(kind, _) = column else {
+            let (set, wide) = self.set(column);
+            return Ok(Self::preps_of(self.cell(set.near)?, &set, wide, cut));
+        };
+        // version 4's lots first: at one ms on one coin they are taken before the stick's
+        let mut out = if kind == Small::Alone {
+            Vec::new()
+        } else {
+            self.preps(Column::V(V4), cut)?
+        };
+        let mut small = self.sticks(cut)?;
+        if kind == Small::Half {
+            for p in &mut small {
+                p.size = (p.size * 0.5).min(CAP);
+            }
+        }
+        out.extend(small);
+        Ok(out)
+    }
+
+    /// S's lots: version 4's order for list coins on the sticks' cell, sieved (`rows/sticks.rs`), under the same rules.
+    fn sticks(&self, cut: Cut) -> Result<Vec<Prep>> {
+        let cell = self.small_cell()?;
+        let set = Set {
+            still: None,
+            ..self.v4
+        };
+        let mut out = Vec::new();
+        for mut p in Self::preps_of(cell, &set, false, cut) {
+            if sticks::sieved(cell, p.at)? {
+                p.stick = true;
+                out.push(p);
+            }
+        }
+        Ok(out)
+    }
+
+    fn preps_of(cell: &Cell, set: &Set, wide: bool, cut: Cut) -> Vec<Prep> {
+        let mut out = prepare(cell, set, None);
         for p in &mut out {
             if let Some(read) = cell.reads.get(p.at) {
                 if let Some(net) = read.open {
@@ -271,24 +351,24 @@ impl<'a> Reading<'a> {
             }
         }
         out.retain(|p| p.size > 0.0 && cut.keeps(p.lot.t_in, p.lot.book));
-        Ok(out)
+        out
     }
 
-    /// A column's trades on its deposit: G under the brake, every other as the deposit takes them.
+    /// A column's trades on its deposit: under the brake, with the sticks held apart, or as the deposit takes them.
     fn dealing<'p>(column: Column, prep: &'p [Prep]) -> Vec<Trade<'p>> {
-        if column == Column::Braked {
-            brake::Deposits::new(prep).trades(true).0
+        if column.braked() || matches!(column, Column::Small(..)) {
+            brake::Deposits::new(prep).trades(column.braked()).0
         } else {
             dealt(prep, 1.0)
         }
     }
 
     fn num(&self, column: Column, cut: Cut) -> Result<Num> {
-        if column == Column::Braked {
+        if column.braked() {
             return self.redealt(column, cut);
         }
         let prep = self.preps(column, cut)?;
-        let book = dealt(&prep, 1.0);
+        let book = Self::dealing(column, &prep);
         let s = stats(&self.cell(false)?.study.cases, &book);
         let by_block = blocks(&book);
         let mut falls: Vec<f64> = self.picks.iter().map(|p| drawn(&by_block, p)[1]).collect();
@@ -309,7 +389,7 @@ impl<'a> Reading<'a> {
     /// The numbers of G and of the set it is against: the bad case with the deposit dealt again inside every draw, G's under the
     /// brake. The same draws for both.
     fn redealt(&self, column: Column, cut: Cut) -> Result<Num> {
-        let braked = column == Column::Braked;
+        let braked = column.braked();
         let prep = self.preps(column, cut)?;
         let deposits = brake::Deposits::new(&prep);
         let (book, smaller) = deposits.trades(braked);
@@ -588,6 +668,9 @@ fn marks(r: &Reading<'_>) -> Result<String> {
         losing_run(&dealt(&r.preps(v(V4), AS_IS)?, 1.0)) > 12
     );
     braked(r, a, &mut out)?;
+    if r.small.is_some() {
+        out.push_str("SET\tmark\t-\tthe critic of H-633 names the row and the mark\n");
+    }
     Ok(out)
 }
 
@@ -643,7 +726,7 @@ fn columns(r: &Reading<'_>) -> Result<String> {
         "set\tpart\tusd\tpct_of_500\tfall_usd\tfall_pct\trr\tlosing_run\tlots\tlots_without_book\tbad_fall_pct\tby_month\n",
     );
     let cases = &r.cell(false)?.study.cases;
-    for column in Column::all() {
+    for column in Column::all(r.small.is_some()) {
         let prep = r.preps(column, AS_IS)?;
         let line: BTreeSet<Fill> = prep
             .iter()
@@ -698,16 +781,23 @@ fn utc(ms: i64) -> String {
 /// The empty-book lots, their $ by set as charged; the lots with no exit.
 fn listed_lots(r: &Reading<'_>) -> Result<(String, String)> {
     let mut books = Vec::new();
-    for column in Column::all() {
+    for column in Column::all(r.small.is_some()) {
         books.push((column, r.preps(column, AS_IS)?));
     }
     let mut empty = String::from(
         "grid\tcoin\tside\tfilled_utc\tsale\tsale_utc\tcharged_price\texit_print\tagainst_us\tusd_by_set\n",
     );
     let mut open = String::from("grid\tcoin\tside\tfilled_utc\tsold_utc\tnet_pct\n");
-    for near in [false, true] {
-        let cell = r.cell(near)?;
-        for (l, read) in cell.study.cases.lots.iter().zip(&cell.reads) {
+    let mut cells = vec![(r.cell(false)?, false), (r.cell(true)?, false)];
+    if r.small.is_some() {
+        cells.push((r.small_cell()?, true));
+    }
+    for (cell, small) in cells {
+        for (at, (l, read)) in cell.study.cases.lots.iter().zip(&cell.reads).enumerate() {
+            // of the sticks' cell, S's lots alone
+            if small && !sticks::sieved(cell, at)? {
+                continue;
+            }
             if let Some(x) = read.open {
                 let _ = writeln!(
                     open,
@@ -859,8 +949,16 @@ fn health(a: &Args, r: &Reading<'_>) -> Result<String> {
             .or_default()
             .insert(d);
     }
-    for (name, id, near) in [("live", cells.1, false), ("near", cells.2, true)] {
-        let by = blows(&r.range.work, id)?;
+    let mut rows = vec![
+        ("live", r.range, cells.1, false),
+        ("near", r.range, cells.2, true),
+    ];
+    if let Some(small) = r.small {
+        rows.push(("sticks 3-5", small, r.small_cell()?.id, true));
+    }
+    for (name, range, id, near) in rows {
+        let small = name == "sticks 3-5";
+        let by = blows(&range.work, id)?;
         for (m, all) in &days {
             let (rows, filled, with) = by.get(m).cloned().unwrap_or_default();
             let _ = writeln!(
@@ -871,22 +969,41 @@ fn health(a: &Args, r: &Reading<'_>) -> Result<String> {
                 all.difference(&with).count()
             );
         }
-        let cell = r.cell(near)?;
+        let cell = if small {
+            r.small_cell()?
+        } else {
+            r.cell(near)?
+        };
+        let column = match (small, near) {
+            (true, _) => Column::Small(Small::Alone, false),
+            (false, true) => Column::V(V4),
+            (false, false) => Column::Live,
+        };
         let c = &cell.study.cases;
+        let mut sieve = vec![true; c.lots.len()];
+        if small {
+            for (at, x) in sieve.iter_mut().enumerate() {
+                *x = sticks::sieved(cell, at)?;
+            }
+        }
         let coins: BTreeSet<&str> = c.lots.iter().map(|l| l.coin.as_str()).collect();
         let listed_from = first_days(&a.tape, &coins)?;
-        let set = r.set(if near { Column::V(V4) } else { Column::Live }).0;
-        let prep = r.preps(if near { Column::V(V4) } else { Column::Live }, AS_IS)?;
-        let taken: BTreeSet<Fill> = dealt(&prep, 1.0).iter().map(|t| fill(t.l)).collect();
+        let set = r.set(column).0;
+        let prep = r.preps(column, AS_IS)?;
+        let taken: BTreeSet<Fill> = Reading::dealing(column, &prep)
+            .iter()
+            .map(|t| fill(t.l))
+            .collect();
         for m in days.keys() {
             let at: Vec<usize> = (0..c.lots.len())
                 .filter(|&i| {
-                    c.lots.get(i).is_some_and(|l| {
-                        month(l.t_in).clamp(
-                            days.keys().next().copied().unwrap_or(0),
-                            days.keys().next_back().copied().unwrap_or(0),
-                        ) == *m
-                    })
+                    sieve.get(i) == Some(&true)
+                        && c.lots.get(i).is_some_and(|l| {
+                            month(l.t_in).clamp(
+                                days.keys().next().copied().unwrap_or(0),
+                                days.keys().next_back().copied().unwrap_or(0),
+                            ) == *m
+                        })
                 })
                 .collect();
             let lots = || at.iter().filter_map(|&i| c.lots.get(i));
@@ -995,6 +1112,15 @@ fn health(a: &Args, r: &Reading<'_>) -> Result<String> {
             ] {
                 let _ = writeln!(out, "{what}\t{name}\t{m}\t{value}");
             }
+            if small {
+                // the sieve's lots of all the orders of the 3 % cell: those that reach 5 % at the send are version 4's
+                let orders = by.get(m).map_or(0, |x| x.0);
+                let _ = writeln!(
+                    out,
+                    "orders filled within 20 ms under 5 % %\t{name}\t{m}\t{:.1}",
+                    pct(n, orders)
+                );
+            }
         }
     }
     Ok(out)
@@ -1040,12 +1166,12 @@ fn gate(r: &Reading<'_>) -> Result<()> {
     Ok(())
 }
 
-pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
+pub fn write(a: &Args, ranges: &[Range], small: &[Range]) -> Result<()> {
     let [range] = ranges else {
         anyhow::bail!("--clean reads one range");
     };
     let flight = a.flights.first().copied().context("--flights")?;
-    let r = Reading::new(range, flight, a.threads)?;
+    let r = Reading::new(range, small.first(), flight, a.threads)?;
     let counts = health(a, &r)?;
     print!("{counts}");
     std::fs::write(a.out.join("health.tsv"), counts)?;
@@ -1073,7 +1199,7 @@ pub(super) fn brake_widths(a: &Args, ranges: &[Range]) -> Result<()> {
     let mut each =
         String::from("range\thistories\th\tset\tusd\tfall_pct\trr\tbad_pct\tlots_smaller\n");
     for range in ranges {
-        let r = Reading::new(range, 4, a.threads)?;
+        let r = Reading::new(range, None, 4, a.threads)?;
         let prep = r.preps(Column::V(V4), AS_IS)?;
         let (said, rows) = brake::widths(&range.name, &prep, (range.first, range.last), a.threads)?;
         out.push_str(&said);
@@ -1081,6 +1207,38 @@ pub(super) fn brake_widths(a: &Args, ranges: &[Range]) -> Result<()> {
     }
     print!("{out}");
     for (file, body) in [("g-widths.tsv", out), ("g-histories.tsv", each)] {
+        let path = a.out.join(file);
+        std::fs::write(&path, body).with_context(|| path.display().to_string())?;
+    }
+    Ok(())
+}
+
+/// `--widths --set-cell`: the paired redraws of H-633's sets against set 2 and G on each seen range (`set-widths.tsv`).
+pub fn set_widths(a: &Args, ranges: &[Range], small: &[Range]) -> Result<()> {
+    let mut out = String::from(
+        "range\trows\twhat\t5 %\t10 %\t20 %\t50 %\t80 %\t90 %\t95 %\thistories above 1, %\n",
+    );
+    let mut each = String::from("range\th\tset\tusd\tfall_pct\trr\tbad_pct\n");
+    for (range, s) in ranges.iter().zip(small) {
+        let r = Reading::new(range, Some(s), 4, a.threads)?;
+        let two = r.preps(Column::V(V4), AS_IS)?;
+        let set = r.preps(Column::Small(Small::Set, false), AS_IS)?;
+        let half = r.preps(Column::Small(Small::Half, false), AS_IS)?;
+        let rows: [brake::Beside<'_>; 6] = [
+            ("2", &two, false),
+            ("G", &two, true),
+            ("SET", &set, false),
+            ("SET G", &set, true),
+            ("SET-half", &half, false),
+            ("SET-half G", &half, true),
+        ];
+        let (said, lines) =
+            brake::set_widths(&range.name, &rows, (range.first, range.last), a.threads)?;
+        out.push_str(&said);
+        each.push_str(&lines);
+    }
+    print!("{out}");
+    for (file, body) in [("set-widths.tsv", out), ("set-histories.tsv", each)] {
         let path = a.out.join(file);
         std::fs::write(&path, body).with_context(|| path.display().to_string())?;
     }

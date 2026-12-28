@@ -64,6 +64,10 @@ pub struct Args {
     /// stage `quote`: the run's flight, ms (the same in and out)
     #[arg(long, default_value_t = 4)]
     pub flight: i64,
+    /// stage `crossed`, `cell:ms`: of that cell only the sends a print goes beyond within so many ms of the arrival are judged
+    /// (H-633's order lives 20 ms: no other send of it can give a lot), and only their books are warmed
+    #[arg(long, num_args = 1..)]
+    pub sends_within: Vec<String>,
     /// `tables`, `hand`, `touch`, `quote`, `crossed` or `refused`
     #[arg(long, default_value = "tables")]
     pub stage: String,

@@ -113,7 +113,14 @@ fn the_steps_lead_to_a_version_and_the_names_are_the_plans() {
     assert_eq!(led_to(Drop, Keep, Keep), version(false, true, true, false));
     assert_eq!(led_to(Drop, Few, Few).name(), "2n");
     assert_eq!(led_to(Keep, Keep, Keep).name(), "6");
-    let names: Vec<String> = Column::all().into_iter().map(Column::name).collect();
+    let names: Vec<String> = Column::all(false).into_iter().map(Column::name).collect();
+    // with the sticks of H-633 their six columns stand after every other
+    let with: Vec<String> = Column::all(true).into_iter().map(Column::name).collect();
+    let small = ["S", "SET", "SET-half", "S G", "SET G", "SET-half G"];
+    assert_eq!(
+        (&with[..names.len()], &with[names.len()..]),
+        (&names[..], &small.map(String::from)[..])
+    );
     assert_eq!(
         names,
         [

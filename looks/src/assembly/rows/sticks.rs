@@ -320,12 +320,17 @@ fn s_row() -> Row {
 fn s_lots(cell: &Cell) -> Result<Vec<Prep>> {
     let mut out = Vec::new();
     for p in prepare(cell, &s_row(), false) {
-        let (blow, wait) = marks(cell, &p)?;
-        if blow < UNDER && wait <= LIFE {
+        if sieved(cell, p.at)? {
             out.push(p);
         }
     }
     Ok(out)
+}
+
+/// The sieve of S on a lot of the cell: the blow at the send under 5 %, filled within 20 ms of the arrival.
+pub(in crate::assembly) fn sieved(cell: &Cell, at: usize) -> Result<bool> {
+    let m = cell.study.cases.meta.get(at).context("meta")?;
+    Ok(m.blow_pct < UNDER && m.wait <= LIFE)
 }
 
 struct Pair<'a> {
@@ -497,6 +502,7 @@ fn moved(prep: &[Prep], shift: usize, first: i64, days: usize) -> Vec<Prep> {
             Prep {
                 at: p.at,
                 line: p.line,
+                stick: p.stick,
                 lot,
                 size: p.size,
                 take,
