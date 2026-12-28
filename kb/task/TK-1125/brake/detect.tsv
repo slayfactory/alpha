@@ -1,0 +1,43 @@
+range	robot	figure	lots_for_half	lots_for_80	called_at_100_pct	called_at_300_pct
+2026-02-01_2026-07-31	8 ms	usd	170	410	38.4	68.5
+2026-02-01_2026-07-31	8 ms	fall_pct	130	290	43.0	81.6
+2026-02-01_2026-07-31	8 ms	losing_run	490	> 1000	12.9	35.1
+2026-02-01_2026-07-31	8 ms	slip_pct	240	600	32.5	57.0
+2026-02-01_2026-07-31	8 ms	won_pct	440	930	18.6	40.1
+2026-02-01_2026-07-31	8 ms	stopped_13ms_pct	30	30	100.0	100.0
+2026-02-01_2026-07-31	8 ms	filled_pct	> 1000	> 1000	7.1	15.1
+2026-02-01_2026-07-31	70 % of the fills, winners missing	usd	40	80	90.0	100.0
+2026-02-01_2026-07-31	70 % of the fills, winners missing	fall_pct	100	210	53.1	91.2
+2026-02-01_2026-07-31	70 % of the fills, winners missing	losing_run	180	400	31.0	69.5
+2026-02-01_2026-07-31	70 % of the fills, winners missing	slip_pct	> 1000	> 1000	4.7	5.2
+2026-02-01_2026-07-31	70 % of the fills, winners missing	won_pct	40	70	93.0	100.0
+2026-02-01_2026-07-31	70 % of the fills, winners missing	stopped_13ms_pct	530	> 1000	9.7	34.2
+2026-02-01_2026-07-31	70 % of the fills, winners missing	filled_pct	310	540	11.1	47.7
+2026-10-01_2026-12-18	8 ms	usd	110	320	48.6	77.8
+2026-10-01_2026-12-18	8 ms	fall_pct	> 1000	> 1000	6.1	9.3
+2026-10-01_2026-12-18	8 ms	losing_run	> 1000	> 1000	9.4	17.6
+2026-10-01_2026-12-18	8 ms	slip_pct	180	450	35.3	66.6
+2026-10-01_2026-12-18	8 ms	won_pct	190	440	35.3	64.7
+2026-10-01_2026-12-18	8 ms	stopped_13ms_pct	20	20	100.0	100.0
+2026-10-01_2026-12-18	8 ms	filled_pct	> 1000	> 1000	8.0	10.6
+2026-10-01_2026-12-18	70 % of the fills, winners missing	usd	30	40	98.7	100.0
+2026-10-01_2026-12-18	70 % of the fills, winners missing	fall_pct	50	150	67.0	93.7
+2026-10-01_2026-12-18	70 % of the fills, winners missing	losing_run	50	360	67.2	89.1
+2026-10-01_2026-12-18	70 % of the fills, winners missing	slip_pct	> 1000	> 1000	4.1	5.4
+2026-10-01_2026-12-18	70 % of the fills, winners missing	won_pct	20	40	99.7	100.0
+2026-10-01_2026-12-18	70 % of the fills, winners missing	stopped_13ms_pct	270	520	23.0	54.0
+2026-10-01_2026-12-18	70 % of the fills, winners missing	filled_pct	150	270	29.6	91.2
+both	8 ms	usd	160	390	40.9	71.8
+both	8 ms	fall_pct	160	640	36.4	69.0
+both	8 ms	losing_run	550	> 1000	11.6	31.6
+both	8 ms	slip_pct	220	560	32.3	59.3
+both	8 ms	won_pct	360	810	20.9	45.4
+both	8 ms	stopped_13ms_pct	30	30	100.0	100.0
+both	8 ms	filled_pct	> 1000	> 1000	6.5	10.9
+both	70 % of the fills, winners missing	usd	30	70	93.5	100.0
+both	70 % of the fills, winners missing	fall_pct	70	190	57.5	92.2
+both	70 % of the fills, winners missing	losing_run	160	360	35.0	74.4
+both	70 % of the fills, winners missing	slip_pct	> 1000	> 1000	4.5	5.7
+both	70 % of the fills, winners missing	won_pct	30	60	95.5	100.0
+both	70 % of the fills, winners missing	stopped_13ms_pct	480	890	12.0	33.5
+both	70 % of the fills, winners missing	filled_pct	270	420	14.9	59.4

@@ -1,5 +1,6 @@
 //! A plan and what it changes of the counting of one deposit.
 
+use sitecount::brake::{Replay, LAUNCH};
 use sitecount::count::{Body, How, Money, Piece, Rule};
 use sitecount::{MAKER, TAKER};
 
@@ -41,6 +42,8 @@ pub struct Plan {
     pub lever: Lever,
     /// of the $ traded beyond our price, and of each print an exit waits for, the part an order may have
     pub share: f64,
+    /// the launch brake on the next order after losses
+    pub brake: bool,
 }
 
 /// The page's: version 4 at a fixed 500 $, 1x.
@@ -50,6 +53,7 @@ pub const PAGE: Plan = Plan {
     reinvest: None,
     lever: Lever::Always(1.0),
     share: 0.10,
+    brake: false,
 };
 
 impl Plan {
@@ -110,6 +114,10 @@ pub struct Run<'a> {
     /// of the lot in hand: fill time, order / the order at 500 $ 1x
     t_in: i64,
     k: f64,
+    /// the launch brake, and of the lot in hand: its size by it, the working deposit its order was sized from
+    brake: Option<Replay>,
+    cut: f64,
+    work: f64,
     /// pieces not yet counted into `closed` (the leverage switch), and the closed $
     pending: Vec<(i64, f64)>,
     closed: f64,
@@ -129,6 +137,9 @@ impl<'a> Run<'a> {
             deep,
             t_in: 0,
             k: 1.0,
+            brake: plan.brake.then(|| Replay::new(LAUNCH)),
+            cut: 1.0,
+            work: START,
             pending: Vec::new(),
             closed: 0.0,
             switched: false,
@@ -166,6 +177,11 @@ impl Rule for Run<'_> {
         }
     }
 
+    fn deposit(&mut self, d: f64) -> f64 {
+        self.work = d;
+        d
+    }
+
     fn order(&mut self, at: usize, t_in: i64, want: f64) -> f64 {
         let (Some(l), Some(s)) = (self.grid.lots.get(at), self.grid.sticks.get(at)) else {
             return want;
@@ -179,7 +195,9 @@ impl Rule for Run<'_> {
             _ => want,
         };
         (self.t_in, self.k) = (t_in, want / at_start);
-        want
+        // the brake acts on the order as it would have gone: the book's weight keeps the border of the full one
+        self.cut = self.brake.as_mut().map_or(1.0, |b| b.size(t_in - s.ahead));
+        want * self.cut
     }
 
     fn size(&mut self, at: usize, _b: &Body, got: f64) -> f64 {
@@ -200,7 +218,7 @@ impl Rule for Run<'_> {
     }
 
     fn others(&mut self, _at: usize, b: &Body) -> f64 {
-        b.others * self.k
+        b.others * self.k * self.cut
     }
 
     fn took(&mut self, at: usize, worst: f64, mine: &[Piece]) {
@@ -210,6 +228,11 @@ impl Rule for Run<'_> {
             self.pending.extend(mine.iter().map(|p| (p.0, p.2)));
         }
         self.lots.push((long, mine.iter().map(|p| p.2).sum()));
+        if let Some(b) = &mut self.brake {
+            for p in mine {
+                b.piece(p.0, p.2, self.work);
+            }
+        }
         if !self.deep {
             return;
         }

@@ -362,3 +362,41 @@ pub fn against_shuffles(
     }
     (real, count(under) / count(draws).max(1.0))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample(first: Option<f64>, r: f64) -> Sample {
+        let mut x: Signs = [None; N];
+        x[0] = first;
+        Sample { x, r, month: 2 }
+    }
+
+    /// Four values of one column: their places are -3/8, -1/8, 1/8, 3/8, a blank is in the middle.
+    #[test]
+    fn ranks_are_places_among_the_training_values() {
+        let set = [3.0, 1.0, 4.0, 2.0].map(|v| sample(Some(v), 0.0));
+        let ranks = Ranks::fit(&set.iter().collect::<Vec<_>>());
+        for (v, place) in [
+            (1.0, -0.375),
+            (2.0, -0.125),
+            (4.0, 0.375),
+            (9.0, 0.5),
+            (0.0, -0.5),
+        ] {
+            assert!((ranks.of(&sample(Some(v), 0.0).x)[0] - place).abs() < 1e-12);
+        }
+        assert!(ranks.of(&sample(None, 0.0).x)[0].abs() < 1e-12);
+    }
+
+    /// One column, R = 1, 2, 3, 4: sum x (R - 2.5) = 1.25, sum x x = 0.3125, so the weight at a penalty of 1 is 1.25 / 1.3125.
+    #[test]
+    fn ridge_of_one_column_by_hand() {
+        let set = [1.0, 2.0, 3.0, 4.0].map(|v| sample(Some(v), v));
+        let (_, mean, w) = ridge(&set.iter().collect::<Vec<_>>(), 1.0, None);
+        assert!((mean - 2.5).abs() < 1e-12);
+        assert!((w[0] - 1.25 / 1.3125).abs() < 1e-12);
+        assert!(w.iter().skip(1).all(|v| v.abs() < 1e-12));
+    }
+}

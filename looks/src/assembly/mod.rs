@@ -25,6 +25,8 @@ use chrono::NaiveDate;
 const CELLS: [(i64, u32, u32); 3] = [(4, 3404, 7101), (8, 3408, 7108), (16, 3416, 7116)];
 /// H-634 reads version 4's near-limit cell at 4 ms.
 pub const SCORE_CELL: u32 = 7101;
+/// The same cell at 8 ms (H-635's slow robot).
+pub const SLOW_CELL: u32 = 7108;
 /// The same two where an order standing at the extreme also fills on a print at its price (engine key `tc=1`).
 const TOUCH: [(i64, u32, u32); 2] = [(4, 7201, 7301), (8, 7208, 7308)];
 
@@ -97,6 +99,18 @@ pub struct Args {
     /// H-634: the file of the signs, written by `--score signs` and read by the other two
     #[arg(long)]
     pub signs_file: Option<PathBuf>,
+    /// H-635: the brake's rows and the switch-off lines on version 4 with a third (`rows/brake/`)
+    #[arg(long, requires = "slow_range", conflicts_with_all = ["score", "versions", "site", "only", "variants", "exits", "forward", "after_fill", "second_cells"])]
+    pub brake: bool,
+    /// H-635: the switch-off lines alone, the brake's rows left as they are
+    #[arg(long, requires = "brake")]
+    pub brake_lines: bool,
+    /// H-635: the brake's form for the launch as a row, at 4 and 8 ms
+    #[arg(long, requires = "brake", conflicts_with = "brake_lines")]
+    pub brake_launch: bool,
+    /// H-635: the same ranges' 8 ms lots, `--range`'s seven words
+    #[arg(long, num_args = 7)]
+    pub slow_range: Vec<String>,
     /// H-631: the first 100 ms after the fill on version 4 (`rows/after/`), at `--flights`
     #[arg(long, conflicts_with_all = ["versions", "site", "only", "exits", "forward"])]
     pub after_fill: bool,
@@ -197,6 +211,20 @@ pub fn run(a: &Args) -> Result<()> {
         return Ok(());
     }
     std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
+    if a.brake {
+        let slow_spans = spans_of(&a.slow_range)?;
+        let (mut read, mut slow) = (Vec::new(), Vec::new());
+        for (spans, cell, out) in [
+            (&spans, (4, SCORE_CELL), &mut read),
+            (&slow_spans, (8, SLOW_CELL), &mut slow),
+        ] {
+            for (i, s) in spans.iter().enumerate() {
+                let carry = i.checked_sub(1).and_then(|k| spans.get(k));
+                out.push(read::range(a, s, carry, Some(&[cell]))?);
+            }
+        }
+        return rows::brake::run(a, &spans, &read, &slow_spans, &slow);
+    }
     if let Some(stage) = &a.score {
         let mut read = Vec::new();
         for (i, s) in spans.iter().enumerate() {
