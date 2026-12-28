@@ -2,7 +2,74 @@
 
 Owner: «а сам как ты считаешь какой лучший расклад … короче покрути поищи взлом» · «меня интересует всегда просадка и риск ревард» · «13% просадка мне не нравится» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
-Thesis: a big order on a thin book is what costs the money, for every lot alike, the still coins' longs included; one weight by the book behind the stick with a stricter border cuts the fall and leaves the income.
+## Result (28.12, executor; every row on seen days, not verified)
+
+**Best working plan: all profit back in, leverage 0.7, an order never above 1 % of the book $ behind the stick (version 4's weight, grown with the order).** From 500 $, 4 ms: February - July 5 841 $ (the page's fixed 500 $: 3 535), largest fall 4.7 % (5.6), one-in-twenty bad case 7.4 % (7.6), risk / reward 1.50 (1.58). October - 18 December, read after the choice: 1 502 $ (1 096), fall 6.5 (6.5), bad 9.2 (10.2), 1.68 (1.71). August - September: 1 271 $ (1 020), fall 8.8 (8.3), bad 12.8 (18.2).
+
+**Why it pays.** The money is the profit going back in. The small fall is 0.7x and the 1 % ceiling, which holds the still coins' longs that version 4's weight does not: with no ceiling February - July earns the same (5 864 $) with fall 7.1 and bad 9.0. On October - December the ceiling changes almost nothing (1 531 against 1 502 $, bad 9.2 both).
+
+**The one caveat that changes the decision.** At 8 ms its bad case is 14.5 / 13.4 % (Feb-Jul / Oct-Dec), over 13 %, and October - December earns 423 $ against the page's 465. Until the robot's delay is known the same plan with 0.5 % of the book holds: 4 475 / 1 473 $ at 4 ms (bad 6.7 / 7.8), 12.4 / 11.8 % at 8 ms.
+
+**What carries on both ranges**
+- growth at 0.7x with a 0.5 - 1 % book ceiling over a fixed 500 $: more income, bad case not above the page's (4 ms);
+- **a stricter border (H-628):** fall and bad case down, risk / reward up, at 4 and 8 ms. Three times today's border passes the reading rule in all four settings (it is the last step tried). At a fixed 500 $: bad 6.5 / 6.9 (7.6 / 10.2), risk / reward 1.65 / 1.99 (1.58 / 1.71). Under 100 % / 0.7x: bad 6.0 / 6.2, fall 3.8 / 4.9;
+- the best plan's edge over the page (more income, bad case not above it) at every fill share from 2 to 100 % (4 ms).
+
+**What does not**
+- **The thesis' second half: a stricter border does not leave the income.** Three times today's border, February - July: 2 378 against 3 535 $ at 500 $ (-33 %), 2 813 against 5 864 $ at 100 % / 0.7x (-52 %). October - December: -7 % and -19 %. Twice the border: -19 % and -36 % on February - July.
+- One weight at today's border in place of the ceiling gives about the 1 % ceiling's numbers (February - July 5 662 $, fall 4.7, bad 7.5), but fails the rule by 0.1 point of fall on October - December.
+- **H-629, leverage by the deposit: no gain.** 0.5x -> 1x at twice the start earns 2 796 / 1 072 $ with bad 6.5 / 5.9; constant 0.7x earns 2 819 / 1 245 $ with 6.0 / 6.2. Counted under the three-times border only (the plan's rule), not under the best plan's weight. The 0.5 % and 1 % ceilings never bind there.
+- The mirror: the plan chosen on October - December (no ceiling) has fall 7.1 % on February - July, over the page's 5.6.
+- Risk / reward of the best plan is a little under the page's on both ranges.
+
+**Fill share (item 2).** 10 % of the $ printed beyond our price is a guess. By price priority every print strictly beyond our limit would have hit our order first, up to its size: the mechanical edge is 100 %, less what our own order changes in the tape (not measured). The best plan, 4 ms, at 2 / 10 / 100 %: February - July 2 592 / 5 841 / 8 189 $, October - December 816 / 1 502 / 2 099 $. So the income depends on it three times over. The bad case much less: 10.1 / 7.4 / 6.4 and 10.0 / 9.2 / 7.9 %; above 10 % it moves 1 - 1.5 points, below 10 % it gets worse faster, most at 8 ms (20.4 % at 2 % against 14.5). At 2 % the plan still earns more than the page on February - July and about the same on October - December (816 against 772 $).
+
+## The plans, all / long / short
+
+A side's % is of 500 $ + its own peak. "+-" = the error of the bad case of all, from the draws alone (not of the choice of days).
+
+| plan | ms | range | fall % | with open lots % | bad % (+- of all) | risk/reward | $ |
+|---|---|---|---|---|---|---|---|
+| best: 1 % of the book | 4 | Feb-Jul | 4.7 / 6.0 / 9.3 | 5.4 / 6.2 / 10.0 | 7.4 / 8.7 / 11.4 (+- 0.0) | 1.50 / 1.51 / 1.46 | 5841 / 3908 / 1933 |
+| best: 1 % of the book | 4 | Oct-18Dec | 6.5 / 7.2 / 8.2 | 7.0 / 8.1 / 8.9 | 9.2 / 10.6 / 11.9 (+- 0.1) | 1.68 / 1.60 / 1.78 | 1502 / 711 / 792 |
+| best: 1 % of the book | 8 | Feb-Jul | 10.4 / 10.5 / 12.8 | 11.8 / 10.7 / 14.0 | 14.5 / 18.3 / 15.5 (+- 0.1) | 1.32 / 1.32 / 1.32 | 2788 / 1650 / 1138 |
+| best: 1 % of the book | 8 | Oct-18Dec | 8.6 / 7.2 / 11.9 | 9.7 / 8.2 / 12.7 | 13.4 / 13.4 / 19.7 (+- 0.2) | 1.41 / 1.37 / 1.48 | 423 / 254 / 169 |
+| 0.5 % of the book | 4 | Feb-Jul | 4.6 / 5.3 / 8.5 | 5.4 / 6.2 / 9.1 | 6.7 / 7.1 / 10.1 (+- 0.0) | 1.56 / 1.62 / 1.49 | 4475 / 2785 / 1690 |
+| 0.5 % of the book | 4 | Oct-18Dec | 6.1 / 6.7 / 7.7 | 6.7 / 7.6 / 8.5 | 7.8 / 8.8 / 11.2 (+- 0.1) | 1.78 / 1.73 / 1.86 | 1473 / 671 / 803 |
+| 0.5 % of the book | 8 | Feb-Jul | 8.5 / 7.6 / 12.0 | 9.8 / 8.3 / 12.9 | 12.4 / 13.1 / 14.4 (+- 0.1) | 1.42 / 1.49 / 1.33 | 2533 / 1498 / 1035 |
+| 0.5 % of the book | 8 | Oct-18Dec | 8.3 / 7.4 / 11.4 | 9.4 / 8.4 / 12.2 | 11.8 / 12.0 / 18.2 (+- 0.1) | 1.47 / 1.44 / 1.54 | 463 / 273 / 190 |
+| the page | 4 | Feb-Jul | 5.6 / 3.2 / 4.6 | 6.4 / 4.2 / 5.9 | 7.6 / 7.4 / 6.8 (+- 0.0) | 1.58 / 1.52 / 1.68 | 3535 / 2257 / 1279 |
+| the page | 4 | Oct-18Dec | 6.5 / 6.7 / 8.5 | 7.2 / 7.6 / 9.4 | 10.2 / 10.1 / 10.2 (+- 0.1) | 1.71 / 1.66 / 1.75 | 1096 / 588 / 509 |
+| the page | 8 | Feb-Jul | 11.2 / 9.6 / 9.2 | 12.6 / 10.1 / 10.4 | 15.9 / 16.0 / 11.6 (+- 0.2) | 1.32 / 1.27 / 1.41 | 1859 / 1031 / 828 |
+| the page | 8 | Oct-18Dec | 9.4 / 8.3 / 14.2 | 10.6 / 9.3 / 15.4 | 15.5 / 14.9 / 19.9 (+- 0.2) | 1.45 / 1.45 / 1.46 | 465 / 305 / 160 |
+| one weight x3, 500 $, 1x | 4 | Feb-Jul | 5.1 / 4.1 / 3.3 | 5.7 / 4.6 / 5.8 | 6.5 / 6.3 / 5.8 (+- 0.0) | 1.65 / 1.65 / 1.66 | 2378 / 1517 / 861 |
+| one weight x3, 500 $, 1x | 4 | Oct-18Dec | 5.1 / 5.3 / 7.5 | 5.7 / 6.2 / 8.3 | 6.9 / 6.8 / 7.3 (+- 0.0) | 1.99 / 2.00 / 1.99 | 1024 / 540 / 484 |
+| one weight x3, 500 $, 1x | 8 | Feb-Jul | 7.8 / 6.0 / 8.9 | 9.3 / 6.5 / 9.9 | 11.8 / 10.5 / 10.9 (+- 0.1) | 1.47 / 1.51 / 1.41 | 1490 / 901 / 589 |
+| one weight x3, 500 $, 1x | 8 | Oct-18Dec | 7.1 / 8.1 / 11.9 | 8.4 / 9.1 / 13.1 | 11.1 / 12.5 / 13.1 (+- 0.2) | 1.64 / 1.57 / 1.73 | 489 / 282 / 207 |
+| one weight x3, 100 % back, 0.7x | 4 | Feb-Jul | 3.8 / 4.9 / 5.9 | 4.8 / 5.8 / 6.6 | 6.0 / 6.1 / 7.7 (+- 0.0) | 1.60 / 1.68 / 1.50 | 2813 / 1856 / 957 |
+| one weight x3, 100 % back, 0.7x | 4 | Oct-18Dec | 4.9 / 5.6 / 6.7 | 5.5 / 6.5 / 7.5 | 6.2 / 7.0 / 7.9 (+- 0.1) | 2.01 / 1.88 / 2.15 | 1245 / 584 / 661 |
+| one weight x3, 100 % back, 0.7x | 8 | Feb-Jul | 8.4 / 6.8 / 9.4 | 9.9 / 7.4 / 10.1 | 10.5 / 10.4 / 11.8 (+- 0.1) | 1.45 / 1.55 / 1.31 | 1700 / 1084 / 616 |
+| one weight x3, 100 % back, 0.7x | 8 | Oct-18Dec | 6.1 / 7.1 / 9.9 | 7.2 / 8.1 / 10.8 | 9.8 / 11.5 / 13.1 (+- 0.1) | 1.62 / 1.48 / 1.80 | 495 / 262 / 233 |
+
+August - September, the last table (days never used for a choice, 4 ms):
+
+| plan | ms | range | fall % | with open lots % | bad % (+- of all) | risk/reward | $ |
+|---|---|---|---|---|---|---|---|
+| best: 1 % of the book | 4 | Aug-Sep | 8.8 / 9.1 / 5.7 | 9.8 / 10.4 / 7.1 | 12.8 / 14.1 / 7.7 (+- 0.1) | 1.51 / 1.47 / 1.59 | 1271 / 853 / 418 |
+| 0.5 % of the book | 4 | Aug-Sep | 6.4 / 6.3 / 5.7 | 7.0 / 7.0 / 7.0 | 9.2 / 9.0 / 7.4 (+- 0.1) | 1.68 / 1.72 / 1.63 | 1265 / 850 / 414 |
+| the page | 4 | Aug-Sep | 8.3 / 9.9 / 3.3 | 8.7 / 10.8 / 3.9 | 18.2 / 18.1 / 5.3 (+- 0.1) | 1.48 / 1.41 / 1.66 | 1020 / 673 / 347 |
+| mirror: no ceiling | 4 | Aug-Sep | 13.2 / 14.9 / 5.5 | 13.7 / 16.5 / 7.0 | 16.4 / 20.2 / 8.0 (+- 0.2) | 1.43 / 1.37 / 1.58 | 1267 / 853 / 414 |
+
+All rows: `size-weight/shares.md` (item 2), `size-weight/weight.md` (H-628), `size-weight/lever.md` (H-629); the same with open lots and errors in the tsv files beside them; which border passes where: `size-weight/weight-read.tsv`.
+
+## What was counted and checked
+
+- **64 plans** (the shares of fill included), 260 counts of plan x delay x range, 4 000 different draws a count.
+- **Gate:** 500 $ fixed, market 100 %, today's border: 4 393.97 / 1 392.36 (to 18 December) / 1 336.21 $, four grids, the page's.
+- **The critic's figures:** with the new marks and a lot without any book held to the page's order, the counter gives his own rows of that case to the dollar (75 % / 1.5x / 2 %: 7 828 / 3 249; 100 % / 0.7x / 0.5 %: 4 554 / 1 487). His quoted 7 895 / 4 590 are the rows without that hold. With the stop's tenth: 4 475 / 1 473 and the page's 3 535 / 1 096, as he had them.
+- **The stop's tenth changes the page's own numbers:** February - July 3 597 -> 3 535 $, October - 18 December 1 104 -> 1 096. The page is not rebuilt here.
+- **Lots:** 4 ms, 10 855 orders with a row (four grids, three ranges): 1 114 without version 4's mark, 168 without any book.
+- **Not checked:** the fill against a queue; our order's effect on the tape; the exit's walk at a large size is the book's bands; 19 - 25 December; August - September at 8 ms. A bad case read on one season is not a bound for another.
 
 ## The plan, written before any $ of this round (28.12, executor)
 
