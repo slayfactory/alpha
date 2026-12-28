@@ -390,7 +390,7 @@ pub(super) fn dealt<'a>(prep: &'a [Prep], k: f64) -> Vec<Trade<'a>> {
 }
 
 /// The longest run of losing lots by the exits, the worst of the grids.
-fn losing_run(v: &[Trade<'_>]) -> u32 {
+pub(super) fn losing_run(v: &[Trade<'_>]) -> u32 {
     let mut longest = 0;
     for grid in GRIDS {
         let mut at: Vec<(i64, f64)> = v
