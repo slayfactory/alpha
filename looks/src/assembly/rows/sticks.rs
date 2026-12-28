@@ -533,10 +533,13 @@ fn bar(pairs: &[Pair<'_>], threads: usize) -> Result<String> {
                 }
             }
         }
-        let v = trades(&orders(&own, 1.0, false), None);
-        let mean = v.iter().map(|t| t.pnl).sum::<f64>() / v.iter().map(|t| t.size).sum::<f64>();
-        let alone = trades(&deal(orders(&own, 1.0, false), Vec::new()), None);
-        base.push((own, n, mean, Blocks::new(&alone, p.first, p.days)));
+        let (mean, blocks) = {
+            let v = trades(&orders(&own, 1.0, false), None);
+            let mean = v.iter().map(|t| t.pnl).sum::<f64>() / v.iter().map(|t| t.size).sum::<f64>();
+            let alone = trades(&deal(orders(&own, 1.0, false), Vec::new()), None);
+            (mean, Blocks::new(&alone, p.first, p.days))
+        };
+        base.push((own, n, mean, blocks));
     }
     let mut out = String::from("edge_kept\tpassed_of_100\tfj_part\tod_part\n");
     for keep in [1.0, 0.5, 0.0] {
