@@ -1013,10 +1013,11 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
         );
     }
     // the engine takes the list only with the days and the flights it was judged at
-    let mut flights = BTreeSet::new();
-    for &id in &ids {
-        flights.insert(flight_of(a.runs.first().context("--runs")?, id)?);
-    }
+    let sent: Vec<(u32, bool)> = by_cell
+        .iter()
+        .map(|(id, list)| (*id, list.iter().any(|c| !c.sends.is_empty())))
+        .collect();
+    let flights = flights_of(a.runs.first().context("--runs")?, &sent)?;
     let mut text = header(&a.from.to_string(), &a.to.to_string(), &flights);
     for (coin, arrive, sd, price) in out {
         let _ = writeln!(text, "{coin}\t{arrive}\t{sd}\t{}", f64::from_bits(price));
@@ -1034,6 +1035,15 @@ pub(super) fn header(from: &str, to: &str, flights: &BTreeSet<i64>) -> String {
         let _ = writeln!(text, "#\t{from}\t{to}\t{f}");
     }
     text
+}
+
+/// The flights of the cells that have sends (`(cell, has sends)`): `--cell` also carries live's 3404, which a run need not hold.
+pub(super) fn flights_of(run: &Path, cells: &[(u32, bool)]) -> Result<BTreeSet<i64>> {
+    cells
+        .iter()
+        .filter(|c| c.1)
+        .map(|c| flight_of(run, c.0))
+        .collect()
 }
 
 /// The flight of a cell of a run, ms: the key `bf` of its row of `cells.tsv`.

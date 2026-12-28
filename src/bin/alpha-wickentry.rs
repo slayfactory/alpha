@@ -133,8 +133,9 @@ enum RetuneCmd {
         /// with `--dump-fills`: no `overlay-*.tsv` (≈ 50 MB a cell: a grid pass of hundreds of cells would fill the disk); the lots and positions stay
         #[arg(long)]
         no_overlays: bool,
-        /// TK-1125 H-621 (`wickentry/crossed.rs`): the sends the best quote crosses at their arrival (`arrive_ms sd price`), refused by a
-        /// cell of `bx=4`; without it no send of such a cell is refused
+        /// TK-1125 H-621 (`wickentry/crossed.rs`): the sends a cell of `bx=4` has refused, those the best quote crosses at their
+        /// arrival: lines `coin arrive_ms sd price` under headers `# from to flight_ms` (tabs); a `bx=4` run needs it or
+        /// `--crossed-first-pass`
         #[arg(long)]
         crossed_file: Option<PathBuf>,
         /// TK-1125: a `bx=4` run that has no list of its own yet (pass 1); without it a missing list, another flight or 0 sends in
