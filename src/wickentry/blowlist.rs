@@ -9,7 +9,7 @@ use super::blow::{ref_print, short_of, take_quiet, BlowCfg};
 use super::retune::driver::parse_blocks;
 use crate::wickwalk::month::Month;
 use crate::wickwalk::num::f64_from_i64;
-use crate::wickwalk::tape::{last_day_for, CoinTape, DAY0, DAY_MS};
+use crate::wickwalk::tape::{first_readable_day, last_day_for, CoinTape, DAY_MS};
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
@@ -274,7 +274,7 @@ fn scan_coin(root: &Path, sym: &str, lo: i64, hi: i64, listed: Option<i64>) -> C
     }
     // a listing: the store's first file is on the contract's onboard day (not the store's own first day)
     if let Some(first) = first_file_day(root, sym)
-        .filter(|&f| f > DAY0 && listed.is_some_and(|on| (f - on).abs() <= 1))
+        .filter(|&f| f > first_readable_day() && listed.is_some_and(|on| (f - on).abs() <= 1))
     {
         let sl = CoinTape::with_last_day(root, sym, hi).slice(
             first * DAY_MS,

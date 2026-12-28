@@ -36,6 +36,12 @@ const MONTH_DEFAULT: &str = "2026-10-14:2026-11-13";
 #[derive(Parser)]
 #[command(name = "alpha-wickentry", about = "TK-1125: the wick entry engines")]
 struct Cli {
+    /// the first day the tape is read from (default 2025-12-12); an earlier one needs `--owner-word`
+    #[arg(long, global = true)]
+    tape_from: Option<chrono::NaiveDate>,
+    /// the owner's word that opens the days before 12.12.2025, as he said it
+    #[arg(long, global = true)]
+    owner_word: Option<String>,
     #[command(subcommand)]
     cmd: Cmd,
 }
@@ -727,7 +733,9 @@ fn load_crossed(path: Option<&std::path::Path>) -> anyhow::Result<()> {
 }
 
 fn main() -> Result<ExitCode> {
-    let done: Result<()> = match Cli::parse().cmd {
+    let cli = Cli::parse();
+    alpha::wickentry::tape::open_from(cli.tape_from, cli.owner_word.as_deref())?;
+    let done: Result<()> = match cli.cmd {
         Cmd::Book { cmd } => alpha::wickentry::book::run(cmd),
         Cmd::BlowList(a) => blowlist::run(&a),
         Cmd::Bybit { cmd } => alpha::wickentry::bybit::run(cmd),
