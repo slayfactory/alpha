@@ -170,7 +170,7 @@ inputs() {
   look assembly --range "${range[@]}" --gaps --no-crossing-ok --tape "$STORE" --out "$S/gaps" > "$S/gaps.log" 2>&1 || { tail -5 "$S/gaps.log"; exit 1; }
   grep '^gaps' "$S/gaps.log" | tee "$W/gaps.tsv"
   eng book walk --beyond-after --fills "$S"/in/p0/fills.tsv "$S"/in/p500/fills.tsv "$S"/in/p250/fills.tsv "$S"/in/p750/fills.tsv --store "$S/store" --stored-only \
-    --stop-at 0,1,4,8,16,28,36,108,116,132,508,516 --ticks "$STORE" --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
+    --stop-at 0,1,4,8,16,28,36,108,116,132,508,516 --tape "$STORE" --ticks "$STORE" --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
     --grid-mo 0:125,250:187,500:0,750:62 --threads 3 --out "$S/walk.tsv" > "$W/money/walk.summary" 2> "$S/walk.err" || { tail -20 "$S/walk.err"; exit 1; }
   wall walk
   # hashes before any read
