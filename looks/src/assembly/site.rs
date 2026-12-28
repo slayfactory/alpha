@@ -18,7 +18,6 @@ use alpha::wickwalk::num::f64_from_i64;
 use anyhow::{anyhow, ensure, Context, Result};
 use flate2::write::GzEncoder;
 use flate2::Compression;
-use sitecount::book::{MAKER_BPS, TAKER_BPS};
 use sitecount::count::{
     count, deal, falls, largest, net, past_book, reward, Body, Counting, How, Lot as Order, Money,
     Quote, Stop, Take, Taken, WEEK,
