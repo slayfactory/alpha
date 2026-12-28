@@ -68,7 +68,7 @@ Owner: «глянь цифры. если брать реинвест на 3 и 4
 
 What the coordinator found in the stored sets (version 4, a third, grid 0): a reinvested order is granted up to 100 % of the $ that traded against it for a whole second; orders over 5 000 $ want at the median 57 % of what traded strictly beyond our price within 100 ms; the 371 orders over 20 000 $ lose 11 072 $ (won 42 %); with at most 10 % of that 100 ms volume the period gives about +18 800 $, not +52 857 (his count, not the counter's).
 
-- **Share of the market** (every counting, fixed 500 $ at 1x too, item 11): the entry gets at most s x the $ printed strictly beyond our price within 100 ms of the fill, and each print its take waits for gives at most s of itself. s = 10 % (shown first), 25 %, 100 % («верхний край» = the old rule, the whole second, no 100 ms bound). The limit at the stop is not cut. Page setting «Доля рынка», always shown.
+- **Share of the market** (every counting, fixed 500 $ at 1x too, item 11): the entry gets at most s x the $ printed strictly beyond our price within 100 ms of the fill, and each print its take waits for gives at most s of itself. s = 10 % (shown first), 25 %, 100 % («верхний край» = the old rule, the whole second, no 100 ms bound). Each print the limit at the stop waits for gives at most s of itself too (TK-1125 H-624; a feed of the version before is refused). Page setting «Доля рынка», always shown.
 - **Fixed 500 $ at 1x** is cut too: by the coordinator's rough count 10 % takes version 4 from 5 793 to about 4 750 $ (the thin sticks earn best). The counter prints both (`share10` lines). Not yet counted.
 - **The money setting** (items 11 - 13, В-390), three values: «фикса 500 $» · «частичный компаунд» (default; the page opens on it with share 10 %) · «полный компаунд». Частичный компаунд: every order is sized by the risk rule from the grown deposit from the first trade, none above 1 000 $; the start deposit (500 $ today) is a setting, not part of the rule. Owner: «наверн давай компаундить до косаря. дальше фикса кес» · «не с 500 до 1000 а со старта до 1000» · «со старта поза где то 300+» · «эту настройску с компаундом до косаря так и назовём частичный компаунд». The coordinator's count for the check (old rule, version 4, a third, share 10 %, grid 0): +11 817 $, largest fall 220 $, risk / reward 1.54, won 62 %, worst -76 $; months Feb 240, Mar 484, Apr 1 955, May 1 996, Jun 2 432, Jul 1 734, Oct 1 704, Nov 914, Dec to 18th 307; share 25 %: +14 978 $, fall 195 $, 1.66. Comparisons of the versions stay on the fixed 500 $.
 - **The counter's own check** (27.12, the same old lots, version 4, a third, grid 0, частичный компаунд; written to `/dev/shm`, then removed, nothing uploaded): share 10 %: +11 663 $, fall 211 $, risk / reward 1.51, won 62 % (1 151 of 1 863), worst -77 $; months Feb 247, Mar 460, Apr 1 862, May 1 733, Jun 2 371, Jul 1 734, Oct 1 879, Nov 1 041, Dec 335. Share 25 %: +14 851 $, fall 201, 1.67. The totals are within 1.3 % of the coordinator's rough count, some months differ by up to 270 $; the cause is not checked (the counter also cuts the take's prints).
@@ -166,3 +166,25 @@ Cell: largest fall % of the deposit · risk / reward · $. «all» = one account
 - `months.js` now clicks every control of the counting (27 clicks, each row against `sitecount-cli`): 0 wrong; with the take handler removed all 3 take clicks fail. A book switch now rewrites the link too.
 - The minus sign of a negative month start, «Из них отложено» hidden under a filter, the hint that «отложено» is not untouchable.
 - Leverage table: the 11 risk / reward cells are rounded once.
+
+## Live since 28.12: `sitefeed 2`, one reading of the prints
+
+The page at http://5.231.25.224:8090/ has the four feeds in `sitefeed 2`, the new `sitecount.wasm` and version 4's eight changed trades. The page file is unchanged. Stored walk, quotes and marks of master 0cec9871e; no engine run.
+
+- **Reading (code, e24e410e1):** a waiting part's prints are no longer cut at 20 000 $ (`looks/src/assembly/read.rs`); the page and the size plan read the same way (test `the_prints_are_read_past_20_000_dollars`). The first try stopped on it: 6 of 36 full-reinvest settings differed from the size plan's table.
+- **Opening view** (version 4, a third, one 500 $ deposit, share 10 %, 1x, ceiling 1 000 $): **13 064 $, largest fall 411 $, risk - reward 1.36** (before 13 544 / 369 / 1.42: the limit at the stop now takes the page's share of each print). Fixed 500 $: 5 701 $ (before 5 785).
+- **All 36 settings** of `size-weight/page-before-after.txt` equal. Versions 1 - 3: 96 settings at 100 % share unchanged, the feeds differ by the header alone. Version 4 at fixed 500 $ / 100 %: unchanged.
+- **Full reinvestment, version 4, what moved** ($ / fall $, before -> now; all months | February - July):
+
+| share, lever | all months | February - July |
+|---|---|---|
+| 10 %, 1x | 12 931 / 4 860 -> 11 086 / 4 721 | 10 612 / 1 502 -> 9 546 / 1 759 |
+| 25 %, 1x | 24 408 / 9 810 -> 21 845 / 9 703 | 19 777 / 3 075 -> 18 418 / 3 391 |
+| 100 %, 1x | 36 680 / 22 244 -> 37 005 / 21 456 | 33 822 / 7 300 -> 33 841 / 7 310 |
+| 100 %, 2x | 15 430 / 24 997 -> 15 767 / 24 208 | 17 147 / 13 957 -> 17 180 / 14 028 |
+
+  At 10 and 25 % most of the move is the stop's tenth; at 100 % it is the reading alone (100 %, 2x, October - December: 8 543 / 6 365 -> 8 541 / 6 361).
+- **Trades:** 8 lots of version 4 have another price of the limit at the stop (no. 711, 1770, 1805, 1929, 2121, 2264, 2269, 2296); their files, `index.json` and `check.json` are the new export's, so a chart shows what the table counts. The tick files cover every window and are unchanged. The export needs `ev_tape.py`, `bars42.py`, `tk727_lib.py` beside the exporter, which are not in git (taken from the last export's scratch).
+- **Size and time:** version 4's feed 4 008 760 -> 4 124 148 bytes (+2.9 %); the native count of 36 settings 0.37 -> 0.39 s; the page's slowest recount 417 ms.
+- **Checked:** md5 of the wasm, the feeds and the page file = the built files, also as served; `months.js` from Sofia on the live page, four books: months 264 / 0 different, clicks 27 / 0 wrong, mixed settings 160 / 0 different, no page error.
+- **Way back:** `/box/offload-srv-2026-12-28/tk1125-site-feed1.tar` (index, wasm, `data/runs/wk-v1` ... `wk-v4`), unpack in `/data/pages/ml`.

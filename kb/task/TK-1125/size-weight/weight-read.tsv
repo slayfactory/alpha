@@ -1,0 +1,17 @@
+setting	border	passes Feb-Jul	passes Oct-18Dec	chosen on
+500 $, 1x	every lot, border x 1	none	fixed 500 $	1	10	false	false	
+500 $, 1x	every lot, border x 1.5	none	fixed 500 $	1	10	false	true	
+500 $, 1x	every lot, border x 2	none	fixed 500 $	1	10	true	true	
+500 $, 1x	every lot, border x 3	none	fixed 500 $	1	10	true	true	Feb-Jul + Oct-18Dec
+100 % back, 0.7x	every lot, border x 1	none	reinvest 100 %	0.7	10	true	false	
+100 % back, 0.7x	every lot, border x 1.5	none	reinvest 100 %	0.7	10	true	true	
+100 % back, 0.7x	every lot, border x 2	none	reinvest 100 %	0.7	10	true	true	
+100 % back, 0.7x	every lot, border x 3	none	reinvest 100 %	0.7	10	true	true	Feb-Jul + Oct-18Dec
+100 % back, 0.7x, 0.5 %	every lot, border x 1	0.5 % of the book	reinvest 100 %	0.7	10	false	true	
+100 % back, 0.7x, 0.5 %	every lot, border x 1.5	0.5 % of the book	reinvest 100 %	0.7	10	true	true	
+100 % back, 0.7x, 0.5 %	every lot, border x 2	0.5 % of the book	reinvest 100 %	0.7	10	true	true	
+100 % back, 0.7x, 0.5 %	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7	10	true	true	Feb-Jul + Oct-18Dec
+100 % back, 0.7x, 1 %	every lot, border x 1	1 % of the book	reinvest 100 %	0.7	10	false	true	
+100 % back, 0.7x, 1 %	every lot, border x 1.5	1 % of the book	reinvest 100 %	0.7	10	true	true	
+100 % back, 0.7x, 1 %	every lot, border x 2	1 % of the book	reinvest 100 %	0.7	10	true	true	
+100 % back, 0.7x, 1 %	every lot, border x 3	1 % of the book	reinvest 100 %	0.7	10	true	true	Feb-Jul + Oct-18Dec

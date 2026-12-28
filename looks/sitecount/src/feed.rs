@@ -1,13 +1,15 @@
-//! A book's feed as text: a line `sitefeed 1`, then a lot a line, tab-separated. A lot the row does not take has the first eleven
+//! A book's feed as text: a line `sitefeed 2`, then a lot a line, tab-separated. A lot the row does not take has the first eleven
 //! fields alone. A print is `dt:coins`, `dt` from the fill. The prints are cut where no order of the book can reach them: an order
-//! is at most the $ that traded against it (`usd`) x the size rule, and a take has at least a tenth of a print.
+//! is at most the $ that traded against it (`usd`) x the size rule, and an exit's limit has at least a tenth of a print.
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use crate::count::{Body, Lot, Prints, Quote, Stop, Take};
 
-const HEAD: &str = "sitefeed 1";
+/// 2: the prints of the limit at the stop are kept to ten orders. A feed of 1 keeps one order's and would be counted short, so it is
+/// refused.
+const HEAD: &str = "sitefeed 2";
 
 /// A book: its lots in the order (grid, fill time, coin) and the coins' names.
 #[derive(Debug, Default, PartialEq)]
@@ -57,9 +59,29 @@ fn prints(out: &mut String, list: &Prints, t_in: i64, need: f64) {
     }
 }
 
+/// How far the prints of the limit at the stop and of the take are kept, in orders: enough for a share of each print of 1 over
+/// that many.
+#[derive(Clone, Copy)]
+pub struct Reach {
+    pub stop: f64,
+    pub take: f64,
+}
+
+/// The page's: an exit's limit has at least a tenth of a print.
+pub const PAGE: Reach = Reach {
+    stop: 10.0,
+    take: 10.0,
+};
+
 /// The text of the lots of one grid.
 #[must_use]
 pub fn write(coins: &[String], lots: &[Lot], grid: u32) -> String {
+    write_to(coins, lots, grid, PAGE)
+}
+
+/// `write` with its own reach of the prints.
+#[must_use]
+pub fn write_to(coins: &[String], lots: &[Lot], grid: u32, far: Reach) -> String {
     let mut out = format!("{HEAD}\n");
     for l in lots.iter().filter(|l| l.grid == grid) {
         let name = usize::try_from(l.coin)
@@ -98,7 +120,7 @@ pub fn write(coins: &[String], lots: &[Lot], grid: u32) -> String {
             let reach = l.usd.max(0.0) * b.scale / l.p_in;
             if let Some(s) = &b.stop {
                 let _ = write!(out, "{}\t{}\t", s.t, s.net);
-                prints(&mut out, &s.may, l.t_in, reach);
+                prints(&mut out, &s.may, l.t_in, reach * far.stop);
             } else {
                 out.push_str("\t\t");
             }
@@ -107,7 +129,7 @@ pub fn write(coins: &[String], lots: &[Lot], grid: u32) -> String {
                 let _ = write!(out, "{}\t", t.price);
                 opt(&mut out, t.share);
                 out.push('\t');
-                prints(&mut out, &t.quals, l.t_in, reach * 10.0);
+                prints(&mut out, &t.quals, l.t_in, reach * far.take);
             } else {
                 out.push_str("\t\t");
             }
@@ -262,7 +284,7 @@ fn lot(line: &str, ids: &mut HashMap<String, u32>, coins: &mut Vec<String>) -> R
 pub fn read(text: &str) -> Result<Feed, String> {
     let mut lines = text.lines();
     if lines.next() != Some(HEAD) {
-        return Err("not a feed of this version".to_string());
+        return Err(format!("not a feed of this version: `{HEAD}` is read"));
     }
     let (mut ids, mut out) = (HashMap::new(), Feed::default());
     for line in lines {

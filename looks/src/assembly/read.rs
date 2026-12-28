@@ -21,9 +21,6 @@ use crate::riskset::walk;
 const WAIT: i64 = 100;
 const MAKER: f64 = crate::exit_ahead::orders::MAKER;
 const TAKER: f64 = crate::exit_ahead::orders::TAKER;
-/// The prints a waiting part is read up to, $: past any order of the fixed and the partly compounded countings. The fully
-/// compounded one at 100 % of the market has larger orders, whose waiting fill is then understated.
-const WANT: f64 = 20_000.0;
 /// The share of the price a short lot's part waits at (row AM).
 const SPLIT_SHORT: f64 = 0.025;
 
@@ -90,7 +87,7 @@ pub struct Read {
     pub split: Option<Take>,
     /// the exit's time and net under the limit at the stop, where it differs from the stored one
     pub stop: Option<(i64, f64)>,
-    /// the prints that may fill the limit at the stop, where it was sent: read up to `WANT`
+    /// the prints that may fill the limit at the stop, where it was sent: every print of the wait
     pub limit: Option<Vec<(i64, f64)>>,
     pub stopped: bool,
     /// the limit filled whole
@@ -170,6 +167,8 @@ pub struct Range {
     pub gate: [f64; 3],
     /// the pass's directory: its book store
     pub work: std::path::PathBuf,
+    /// the last day of the range
+    pub last: i64,
 }
 
 impl Range {
@@ -188,7 +187,7 @@ struct Walked {
 
 type Key = (u32, u32, String, i8, i64);
 
-fn walk_rows(path: &Path, forward: bool) -> Result<HashMap<Key, Walked>> {
+fn walk_rows(path: &Path, flights: &[i64], forward: bool) -> Result<HashMap<Key, Walked>> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
         &head,
@@ -197,11 +196,14 @@ fn walk_rows(path: &Path, forward: bool) -> Result<HashMap<Key, Walked>> {
     let asked: Vec<i64> = if forward {
         vec![0, 1, 4, 8, 16, 28, 36, 108, 116, 508, 516]
     } else {
-        CELLS
+        // beside each flight's two sales H-622's, at the trigger and two flights after it, where the walk holds them
+        let held = |n: &i64| head.iter().any(|h| *h == format!("s{n}_t_ms"));
+        flights
             .iter()
-            .flat_map(|&(f, ..)| [f, WAIT + 2 * f])
-            // H-622's sale sent at the trigger itself, where the walk holds it
-            .chain(head.iter().any(|h| h == "s0_t_ms").then_some(0))
+            .flat_map(|&f| [f, WAIT + 2 * f])
+            .chain(flights.iter().map(|&f| 2 * f).chain([0]).filter(held))
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
             .collect()
     };
     let names: Vec<(i64, [usize; 3])> = asked
@@ -272,7 +274,7 @@ fn refused(runs: &[PathBuf], cell: u32) -> Result<(f64, f64)> {
 }
 
 /// What a limit at the stop gives: the exit's (ms, net), `None` = the stored one; the market's sale missing; the limit
-/// filled whole; the prints that may fill it, where it was sent (read up to `WANT`).
+/// filled whole; the prints that may fill it, where it was sent (every print of the wait).
 #[derive(Default)]
 struct LimitSale {
     stop: Option<(i64, f64)>,
@@ -296,11 +298,11 @@ fn limit_sale(
     if sd * (w.p_out - limit) >= 0.0 {
         return LimitSale::default();
     }
-    let want = WANT / l.p_in;
     let from = trigger + flight;
     let until = from + wait;
     let (need, mut got, mut last) = (l.size / l.p_in, 0.0, from);
-    let may = quals(x, l.sd, limit, l.step, from, until, want);
+    // every print of the wait: a compounded order is past any fixed limit on the list
+    let may = quals(x, l.sd, limit, l.step, from, until, f64::INFINITY);
     for &(t, coins) in &may {
         got += coins;
         last = t;
@@ -414,7 +416,7 @@ fn read_lot(
                     l.step,
                     l.t_in + 2 * flight,
                     l.t_out,
-                    WANT / l.p_in,
+                    f64::INFINITY,
                 ),
             });
     }
@@ -433,7 +435,7 @@ fn read_lot(
             l.step,
             l.t_in + 2 * flight,
             l.t_out,
-            WANT / l.p_in,
+            f64::INFINITY,
         ),
     });
     if forward {
@@ -567,10 +569,10 @@ fn reads(
     Ok(out)
 }
 
-pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
+/// `one` = `(flight, cell)`: that cell alone, read as the near limit's (`--variants`).
+pub fn range(a: &Args, s: &Span, carry: Option<&Span>, one: Option<(i64, u32)>) -> Result<Range> {
     let (first, last) = (load::day_of(s.from), load::day_of(s.to));
     let walk_path = s.work.join("walk.tsv");
-    let walk = walk_rows(&walk_path, a.forward)?;
     let store = s.work.join("store");
     let runs: Vec<_> = GRIDS
         .iter()
@@ -604,9 +606,15 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some() || a.exits || a.forward || a.versions || !a.site.is_empty();
+    let short = a.only.is_some()
+        || a.exits
+        || a.forward
+        || a.versions
+        || !a.site.is_empty()
+        || one.is_some();
     let asked = CELLS
         .iter()
+        .filter(|c| !a.size || c.0 == a.size_flight)
         .filter(|c| !(a.versions || a.exits || a.forward) || a.flights.contains(&c.0))
         .take(match (!a.site.is_empty(), short) {
             (true, _) => 1,
@@ -615,80 +623,87 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
         })
         .map(|c| (c, false))
         .chain(TOUCH.iter().filter(|_| !short).map(|c| (c, true)));
-    for (&(flight, live, near), touch) in asked {
-        for (id, near) in [(live, false), (near, true)] {
-            let cases = load::read(
-                &loader,
-                &Source {
-                    runs: runs.clone(),
-                    walk: walk_path.clone(),
-                    cell: id,
-                    flight,
-                    books: Some(&store),
-                },
-            )
-            .with_context(|| format!("cell {id}"))?;
-            ensure!(!cases.lots.is_empty(), "cell {id}: no lot");
-            print!("cell\t{id}\t{}", cases.said);
-            let mut study = longline::study(
-                cases,
-                &longline::Ctx {
-                    dir: &s.dir,
-                    bars: &a.bars,
-                    tape: &a.tape,
-                    carry: carry.map(|c| (c.dir.as_path(), c.to)),
-                    from: s.from,
-                    threads: a.threads,
-                },
-                (floor, last),
-            )?;
-            // the risk set's take: its price and the prints that may fill it
-            walk::prints(&mut study.cases.lots, &a.tape, last + 1, a.threads)?;
-            let sticks = if a.forward {
-                moves(&runs, id)?
-            } else {
-                Moves::new()
-            };
-            let reads = reads(&study, id, flight, &walk, &sticks, a, last)?;
-            let extras = if a.exits {
-                super::extras::read(&study, &runs, id, a, last)?
-            } else {
-                Vec::new()
-            };
-            if a.forward {
-                let n = reads
-                    .iter()
-                    .filter(|r| r.places.get(8).is_some_and(Option::is_none))
-                    .count();
-                println!(
-                    "cell\t{id}\tlots without the stick's move {n} of {}",
-                    reads.len()
-                );
-                ensure!(
-                    n < reads.len(),
-                    "cell {id}: no lot joins its order's `max1s_pct`"
-                );
-                // the path is not read by the forward's rows and every set clones its lots
-                for l in &mut study.cases.lots {
-                    l.path = Vec::new();
-                }
-            }
-            cells.push(Cell {
+    let asked: Vec<(i64, u32, bool, bool)> = match one {
+        Some((flight, cell)) => vec![(flight, cell, true, false)],
+        None => asked
+            .flat_map(|(&(f, live, near), touch)| [(f, live, false, touch), (f, near, true, touch)])
+            .collect(),
+    };
+    let flights: Vec<i64> = asked.iter().map(|x| x.0).collect();
+    let walk = walk_rows(&walk_path, &flights, a.forward)?;
+    for (flight, id, near, touch) in asked {
+        let cases = load::read(
+            &loader,
+            &Source {
+                runs: runs.clone(),
+                walk: walk_path.clone(),
+                cell: id,
                 flight,
-                near,
-                touch,
-                study,
-                reads,
-                extras,
-                refused: refused(&runs, id)?,
-            });
+                books: Some(&store),
+            },
+        )
+        .with_context(|| format!("cell {id}"))?;
+        ensure!(!cases.lots.is_empty(), "cell {id}: no lot");
+        print!("cell\t{id}\t{}", cases.said);
+        let mut study = longline::study(
+            cases,
+            &longline::Ctx {
+                dir: &s.dir,
+                bars: &a.bars,
+                tape: &a.tape,
+                carry: carry.map(|c| (c.dir.as_path(), c.to)),
+                from: s.from,
+                threads: a.threads,
+            },
+            (floor, last),
+        )?;
+        // the risk set's take: its price and the prints that may fill it
+        walk::prints(&mut study.cases.lots, &a.tape, last + 1, a.threads)?;
+        let sticks = if a.forward {
+            moves(&runs, id)?
+        } else {
+            Moves::new()
+        };
+        let reads = reads(&study, id, flight, &walk, &sticks, a, last)?;
+        let extras = if a.exits {
+            super::extras::read(&study, &runs, id, a, last)?
+        } else {
+            Vec::new()
+        };
+        if a.forward {
+            let n = reads
+                .iter()
+                .filter(|r| r.places.get(8).is_some_and(Option::is_none))
+                .count();
+            println!(
+                "cell\t{id}\tlots without the stick's move {n} of {}",
+                reads.len()
+            );
+            ensure!(
+                n < reads.len(),
+                "cell {id}: no lot joins its order's `max1s_pct`"
+            );
+            // the path is not read by the forward's rows and every set clones its lots
+            for l in &mut study.cases.lots {
+                l.path = Vec::new();
+            }
         }
+        cells.push(Cell {
+            flight,
+            near,
+            touch,
+            study,
+            reads,
+            extras,
+            refused: refused(&runs, id)?,
+        });
     }
     Ok(Range {
         name: format!("{}_{}", s.from, s.to),
         cells,
         gate: s.gate,
         work: s.work.clone(),
+        last,
     })
 }
 

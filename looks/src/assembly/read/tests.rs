@@ -114,3 +114,26 @@ fn how_far_the_book_stood_is_read_from_the_sales_own_net_not_the_last_trade() {
     assert_eq!(g.late.0, 1_208);
     assert!((g.late.1 - (-0.02 + net(97.0) - net(97.5))).abs() < 1e-12);
 }
+
+/// The one reading of the page and of the size plan: a waiting part's prints are not cut at any $.
+#[test]
+fn the_prints_are_read_past_20_000_dollars() {
+    let big = Lot {
+        size: 50_000.0,
+        ..lot()
+    };
+    // four taker's buys of 15 000 $ each beyond the stop, all inside the wait
+    let x = Prints {
+        t: vec![1_200, 1_210, 1_211, 1_212, 1_213],
+        p: vec![98.0, 98.1, 98.1, 98.1, 98.1],
+        usd: vec![1_000.0, 15_000.0, 15_000.0, 15_000.0, 15_000.0],
+        bm: vec![true, false, false, false, false],
+    };
+    let walked = Walked {
+        p_out: 97.0,
+        sales: BTreeMap::from([(4, (1_204, -0.021)), (108, (1_312, -0.025))]),
+    };
+    let mut out = Read::default();
+    stop_limit(&x, &big, 4, Some(&walked), false, &mut out);
+    assert_eq!((out.limit.map(|m| m.len()), out.filled), (Some(4), true));
+}
