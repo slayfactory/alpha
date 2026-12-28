@@ -352,6 +352,9 @@ fn label(point: usize) -> String {
     )
 }
 
+/// One checkpoint: a side's two lines of every figure.
+type SideLines = Vec<Vec<[(f64, f64); 2]>>;
+
 /// The robots: the backtest, its 8 ms, and the queue that drops winners.
 const ROBOTS: [&str; 3] = [
     "4 ms backtest",
@@ -391,8 +394,7 @@ pub(super) fn run(
     for (name, of) in &pools {
         // per robot and grid: the checkpoints of every draw
         let mut lines = vec![vec![vec![[0.0_f64; 3]; F]; 3]; POINTS];
-        let mut shown_lines: Vec<Vec<Vec<[(f64, f64); 2]>>> =
-            vec![vec![vec![[(0.0, 0.0); 2]; F]; 3]; POINTS];
+        let mut shown_lines: Vec<SideLines> = vec![vec![vec![[(0.0, 0.0); 2]; F]; 3]; POINTS];
         // rate[robot - 1][point][figure], the mean of the grids
         let mut rate = vec![vec![[0.0_f64; F]; POINTS]; 2];
         for (g, _) in GRIDS.iter().enumerate() {

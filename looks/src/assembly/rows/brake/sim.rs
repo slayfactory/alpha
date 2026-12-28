@@ -9,6 +9,9 @@ use crate::exit_ahead::orders::DEPOSIT;
 pub const FULL: usize = 0;
 pub const HALF: usize = 1;
 
+/// Closed pieces: (ms, $ freed, $ result).
+pub type Pieces = Vec<(i64, f64, f64)>;
+
 /// One lot as the replay takes it: at each size its closed pieces (ms, $ freed, $ result).
 #[derive(Clone)]
 pub struct Lot1 {
@@ -18,7 +21,7 @@ pub struct Lot1 {
     /// $ at full size
     pub size: f64,
     /// the size's factor and the pieces
-    pub at: Vec<(f64, Vec<(i64, f64, f64)>)>,
+    pub at: Vec<(f64, Pieces)>,
 }
 
 /// What the deposit does with its next order.
