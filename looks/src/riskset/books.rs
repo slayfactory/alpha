@@ -12,7 +12,7 @@ use anyhow::{anyhow, ensure, Result};
 use super::lots::{Lot, HOUR_MS};
 use crate::behind::fetch_hour;
 
-/// A stop past this share of the best price has no mark.
+/// A stop past this share of the best price has no mark of version 4's.
 const FAR_STOP: f64 = 0.10;
 
 /// One question of the book, the same for every lot that shares it.
@@ -53,7 +53,7 @@ type Hour = ((String, i64), Vec<(String, Ask)>);
 /// One thread's answers, hours fetched and hours the vendor lacks.
 type Part = (Vec<(AskKey, Answer)>, usize, usize);
 
-fn answer(stored: &Stored, q: &Ask) -> Result<Answer> {
+fn answer(stored: &Stored, q: &Ask, cut: f64) -> Result<Answer> {
     let Some(book) = stored.answer(&[q.at])?.first().and_then(|a| a.book) else {
         return Ok((false, None));
     };
@@ -70,7 +70,7 @@ fn answer(stored: &Stored, q: &Ask) -> Result<Answer> {
     let (Some(Some(to_e)), Some(Some(to_s))) = (a.first().copied(), b.first().copied()) else {
         return Ok((true, None));
     };
-    let far = (q.stop / best - 1.0).abs() > FAR_STOP;
+    let far = (q.stop / best - 1.0).abs() > cut;
     Ok((true, (!far).then(|| (to_s - to_e).max(0.0))))
 }
 
@@ -81,6 +81,17 @@ pub fn mark(
     root: &Path,
     threads: usize,
     stored_only: bool,
+) -> Result<(usize, usize, usize)> {
+    mark_cut(lots, root, threads, stored_only, FAR_STOP)
+}
+
+/// `mark` with its own limit on the stop's distance from the best price (`INFINITY`: every lot with a book has a mark).
+pub fn mark_cut(
+    lots: &mut [Lot],
+    root: &Path,
+    threads: usize,
+    stored_only: bool,
+    cut: f64,
 ) -> Result<(usize, usize, usize)> {
     let mut by: BTreeMap<(String, i64), Vec<(String, Ask)>> = BTreeMap::new();
     let mut seen: HashMap<AskKey, ()> = HashMap::new();
@@ -132,7 +143,7 @@ pub fn mark(
                             continue;
                         };
                         for (c, q) in asks {
-                            got.push((q.key(c), answer(stored, q)?));
+                            got.push((q.key(c), answer(stored, q, cut)?));
                         }
                     }
                     Ok((got, fetched, absent))

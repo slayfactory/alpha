@@ -1,0 +1,433 @@
+what	ms	range	weight	ceiling	growth	lev	share %	side	fall %	with open %	bad %	+-	rr	$	grids dead
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	2	all	6.0	6.5	8.5	0.1	1.26	2514	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	2	long	6.0	6.9	9.1	0.1	1.27	1556	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	2	short	10.4	11.3	11.3	0.1	1.26	958	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	2	all	6.7	7.7	8.3	0.1	1.45	839	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	2	long	7.5	7.9	10.1	0.1	1.46	414	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	2	short	7.6	8.3	12.6	0.1	1.47	426	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	2	all	12.4	13.0	16.5	0.1	1.13	1022	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	2	long	16.0	16.2	21.9	0.2	1.10	519	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	2	short	10.5	11.4	13.4	0.2	1.17	503	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	2	all	9.6	10.1	16.5	0.2	1.26	220	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	2	long	7.4	7.9	14.1	0.1	1.28	161	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	2	short	11.5	12.5	22.1	0.2	1.29	60	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	5	all	4.6	5.4	7.2	0.1	1.44	3732	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	5	long	5.3	6.2	7.6	0.1	1.48	2287	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	5	short	9.5	10.1	10.6	0.1	1.42	1445	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	5	all	6.0	6.6	7.8	0.1	1.66	1243	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	5	long	7.4	7.6	9.1	0.1	1.61	579	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	5	short	8.0	8.8	11.8	0.1	1.73	664	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	5	all	9.6	11.2	13.4	0.1	1.31	1928	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	5	long	10.3	10.8	15.5	0.2	1.32	1062	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	5	short	11.5	12.6	13.6	0.1	1.30	866	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	5	all	9.3	10.0	13.4	0.2	1.40	380	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	5	long	7.6	8.2	13.0	0.1	1.37	225	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	5	short	11.6	12.7	19.1	0.2	1.48	155	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	10	all	4.6	5.4	6.7	0.0	1.56	4475	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	10	long	5.3	6.2	7.1	0.1	1.62	2785	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	10	short	8.5	9.1	10.1	0.1	1.49	1690	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	10	all	6.1	6.7	7.8	0.1	1.78	1473	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	10	long	6.7	7.6	8.8	0.0	1.73	671	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	10	short	7.7	8.5	11.2	0.1	1.86	803	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	10	all	8.5	9.8	12.4	0.1	1.42	2533	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	10	long	7.6	8.3	13.1	0.1	1.49	1498	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	10	short	12.0	12.9	14.4	0.1	1.33	1035	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	10	all	8.3	9.4	11.8	0.1	1.47	463	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	10	long	7.4	8.4	12.0	0.1	1.44	273	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	10	short	11.4	12.2	18.2	0.2	1.54	190	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	25	all	4.1	5.0	6.2	0.0	1.66	5194	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	25	long	4.9	5.9	6.6	0.0	1.74	3251	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	25	short	7.7	8.2	9.6	0.1	1.58	1944	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	25	all	6.4	7.0	7.5	0.1	1.87	1685	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	25	long	6.7	7.6	8.6	0.0	1.81	767	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	25	short	7.8	8.6	10.7	0.1	1.95	918	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	25	all	8.3	9.5	11.2	0.1	1.52	3108	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	25	long	6.7	7.5	11.8	0.1	1.64	1904	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	25	short	11.9	12.7	15.0	0.2	1.37	1204	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	25	all	6.9	7.5	10.8	0.1	1.55	568	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	25	long	7.7	8.8	11.6	0.1	1.53	339	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	25	short	11.1	11.8	18.0	0.2	1.60	229	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	50	all	4.0	5.0	6.0	0.0	1.72	5578	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	50	long	4.8	5.8	6.5	0.1	1.79	3463	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	50	short	6.9	7.5	9.3	0.1	1.64	2115	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	50	all	6.4	7.0	7.1	0.0	1.89	1799	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	50	long	6.5	7.5	8.4	0.0	1.83	827	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	50	short	7.8	8.6	10.6	0.1	1.98	972	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	50	all	8.3	9.5	11.0	0.1	1.57	3382	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	50	long	6.6	7.3	11.5	0.1	1.69	2051	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	50	short	10.9	11.9	14.7	0.1	1.42	1330	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	50	all	6.9	7.5	10.2	0.1	1.59	630	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	50	long	7.6	8.7	11.3	0.1	1.56	371	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	50	short	11.0	11.8	17.6	0.2	1.65	259	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	100	all	3.9	4.9	6.0	0.0	1.75	5772	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	100	long	4.7	5.8	6.4	0.0	1.82	3571	0
+1: 100 % back, 0.7x, 0.5 %	4	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	100	short	6.7	7.5	9.2	0.1	1.67	2201	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	100	all	6.4	6.9	6.9	0.0	1.92	1872	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	100	long	6.3	7.3	8.2	0.1	1.88	880	0
+1: 100 % back, 0.7x, 0.5 %	4	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	100	short	7.9	8.7	10.7	0.1	1.98	992	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	100	all	8.2	9.5	10.9	0.1	1.59	3506	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	100	long	6.3	7.9	11.2	0.1	1.72	2130	0
+1: 100 % back, 0.7x, 0.5 %	8	Feb-Jul	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	100	short	10.8	11.9	14.5	0.1	1.43	1376	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	100	all	6.9	7.5	9.9	0.1	1.63	687	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	100	long	7.0	8.2	10.8	0.1	1.63	410	0
+1: 100 % back, 0.7x, 0.5 %	8	Oct-18Dec	version 4, border grown	0.5 % of the book	reinvest 100 %	0.7	100	short	11.1	11.8	17.6	0.2	1.67	277	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	2	all	8.2	8.7	10.1	0.1	1.14	2592	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	2	long	9.1	10.0	12.7	0.1	1.10	1613	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	2	short	11.3	12.4	12.3	0.1	1.22	980	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	2	all	7.6	8.6	10.0	0.1	1.38	816	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	2	long	9.0	9.0	12.2	0.2	1.35	403	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	2	short	8.0	8.8	13.6	0.1	1.43	413	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	2	all	14.4	14.9	20.4	0.2	1.03	857	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	2	long	19.7	19.9	32.5	0.3	0.96	359	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	2	short	9.9	10.4	14.5	0.2	1.15	498	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	2	all	10.4	11.2	19.5	0.1	1.20	188	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	2	long	7.6	8.0	16.7	0.2	1.18	140	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	2	short	12.2	13.2	23.8	0.2	1.25	48	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	5	all	5.2	5.7	7.9	0.1	1.37	4575	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	5	long	6.7	6.9	9.6	0.1	1.35	2977	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	5	short	10.6	11.4	11.8	0.1	1.39	1598	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	5	all	6.3	6.9	9.3	0.1	1.57	1238	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	5	long	8.6	8.8	11.0	0.1	1.49	586	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	5	short	8.4	9.1	12.7	0.1	1.66	653	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	5	all	11.8	13.4	16.1	0.1	1.22	1954	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	5	long	14.6	14.8	22.3	0.3	1.18	1044	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	5	short	11.9	12.9	14.6	0.2	1.29	910	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	5	all	9.5	10.2	15.4	0.1	1.34	335	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	5	long	7.3	8.0	15.0	0.2	1.29	200	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	5	short	12.3	13.3	20.9	0.2	1.42	135	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	10	all	4.7	5.4	7.4	0.0	1.50	5841	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	10	long	6.0	6.2	8.7	0.1	1.51	3908	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	10	short	9.3	10.0	11.4	0.1	1.46	1933	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	10	all	6.5	7.0	9.2	0.1	1.68	1502	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	10	long	7.2	8.1	10.6	0.1	1.60	711	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	10	short	8.2	8.9	11.9	0.1	1.78	792	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	10	all	10.4	11.8	14.5	0.1	1.32	2788	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	10	long	10.5	10.7	18.3	0.2	1.32	1650	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	10	short	12.8	14.0	15.5	0.1	1.32	1138	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	10	all	8.6	9.7	13.4	0.2	1.41	423	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	10	long	7.2	8.2	13.4	0.2	1.37	254	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	10	short	11.9	12.7	19.7	0.2	1.48	169	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	25	all	4.1	5.0	6.8	0.0	1.62	7076	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	25	long	4.7	5.4	7.9	0.1	1.65	4819	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	25	short	8.5	9.1	11.1	0.1	1.54	2257	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	25	all	6.7	7.2	8.6	0.1	1.77	1844	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	25	long	7.3	8.3	10.1	0.1	1.71	895	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	25	short	8.2	9.0	11.3	0.1	1.85	949	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	25	all	9.6	10.9	12.9	0.1	1.46	3863	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	25	long	8.0	8.7	15.7	0.2	1.53	2487	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	25	short	13.3	14.3	17.1	0.1	1.36	1376	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	25	all	7.3	7.9	11.5	0.1	1.52	597	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	25	long	7.1	8.2	12.6	0.2	1.51	375	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	25	short	11.6	12.4	19.6	0.2	1.55	222	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	50	all	4.1	5.0	6.5	0.0	1.69	7820	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	50	long	4.6	5.3	7.5	0.1	1.73	5342	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	50	short	7.7	8.3	10.6	0.1	1.60	2478	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	50	all	6.6	7.2	8.3	0.1	1.81	1980	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	50	long	7.3	8.3	9.8	0.1	1.76	974	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	50	short	8.3	9.1	11.3	0.1	1.87	1006	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	50	all	8.8	10.1	12.5	0.1	1.54	4451	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	50	long	7.8	8.5	14.8	0.2	1.63	2893	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	50	short	12.3	13.2	16.9	0.1	1.42	1558	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	50	all	7.3	7.9	11.0	0.1	1.58	675	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	50	long	7.2	8.3	12.4	0.1	1.58	422	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	50	short	11.6	12.4	19.5	0.2	1.59	252	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	100	all	4.1	4.9	6.4	0.0	1.72	8189	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	100	long	4.6	5.3	7.3	0.1	1.77	5608	0
+2: 100 % back, 0.7x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	100	short	7.5	8.1	10.5	0.1	1.62	2581	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	100	all	6.6	7.2	7.9	0.1	1.83	2099	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	100	long	7.1	8.1	9.7	0.1	1.80	1054	0
+2: 100 % back, 0.7x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	100	short	8.4	9.2	11.4	0.1	1.88	1045	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	100	all	8.6	9.8	12.3	0.1	1.57	4678	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	100	long	7.5	8.5	14.3	0.2	1.66	3065	0
+2: 100 % back, 0.7x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.7	100	short	12.0	12.9	17.1	0.1	1.44	1612	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	100	all	7.3	7.9	10.5	0.1	1.61	742	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	100	long	6.8	7.9	11.9	0.1	1.62	471	0
+2: 100 % back, 0.7x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.7	100	short	11.7	12.5	19.5	0.2	1.62	272	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	2	all	5.6	6.0	7.4	0.1	1.21	2348	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	2	long	6.1	6.8	9.7	0.1	1.16	1464	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	2	short	8.4	9.1	9.0	0.1	1.28	884	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	2	all	5.5	5.8	8.0	0.1	1.44	625	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	2	long	7.7	7.8	8.9	0.2	1.37	313	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	2	short	6.5	7.0	10.5	0.1	1.52	312	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	2	all	9.1	10.4	15.0	0.1	1.09	819	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	2	long	13.0	13.1	22.5	0.1	1.00	353	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	2	short	7.3	7.5	10.7	0.1	1.24	465	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	2	all	7.9	8.3	14.2	0.1	1.23	157	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	2	long	6.2	6.2	12.0	0.1	1.19	103	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	2	short	9.2	10.0	16.9	0.2	1.30	54	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	5	all	4.3	4.7	6.0	0.0	1.41	3914	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	5	long	4.6	5.3	7.5	0.1	1.37	2523	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	5	short	8.5	9.4	8.9	0.1	1.47	1391	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	5	all	5.3	5.7	7.7	0.1	1.60	833	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	5	long	5.8	5.9	8.4	0.1	1.53	409	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	5	short	6.5	7.0	9.8	0.1	1.68	424	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	5	all	8.5	9.8	12.8	0.1	1.23	1518	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	5	long	8.9	9.0	16.9	0.2	1.16	780	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	5	short	8.4	8.9	11.3	0.1	1.34	738	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	5	all	6.8	7.4	11.5	0.1	1.35	240	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	5	long	5.5	5.7	10.2	0.1	1.29	148	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	5	short	9.1	9.7	15.5	0.2	1.42	93	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	10	all	3.9	4.4	5.6	0.0	1.51	4893	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	10	long	4.2	4.6	7.0	0.1	1.50	3243	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	10	short	8.1	8.9	8.8	0.1	1.52	1650	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	10	all	5.3	5.8	7.5	0.1	1.66	976	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	10	long	5.1	5.7	8.2	0.1	1.58	481	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	10	short	6.3	6.8	9.1	0.1	1.74	495	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	10	all	9.0	10.3	11.8	0.1	1.34	2142	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	10	long	7.5	7.9	14.4	0.2	1.33	1251	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	10	short	9.2	10.0	12.0	0.1	1.35	891	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	10	all	6.4	6.7	9.9	0.1	1.42	310	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	10	long	4.9	5.7	9.3	0.1	1.38	198	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	10	short	8.8	9.3	14.6	0.2	1.46	113	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	25	all	3.8	4.4	5.2	0.0	1.64	5976	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	25	long	3.9	4.1	6.3	0.1	1.65	4055	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	25	short	7.7	8.5	8.6	0.1	1.61	1921	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	25	all	5.4	5.8	7.0	0.1	1.77	1171	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	25	long	5.1	5.7	7.8	0.0	1.74	602	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	25	short	6.5	7.1	8.9	0.1	1.81	569	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	25	all	8.9	10.1	10.4	0.1	1.47	2967	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	25	long	6.8	7.2	12.8	0.1	1.50	1847	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	25	short	9.4	10.4	12.9	0.1	1.43	1120	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	25	all	5.8	6.2	8.8	0.0	1.53	401	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	25	long	5.2	6.0	8.7	0.1	1.54	262	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	25	short	8.9	9.4	14.3	0.2	1.53	139	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	50	all	3.7	4.3	5.0	0.0	1.71	6596	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	50	long	3.7	4.1	6.0	0.1	1.72	4454	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	50	short	7.0	7.6	8.4	0.1	1.68	2142	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	50	all	5.4	5.8	6.7	0.1	1.80	1236	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	50	long	5.0	5.7	7.6	0.0	1.80	651	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	50	short	6.6	7.1	9.0	0.1	1.81	586	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	50	all	8.3	9.5	10.1	0.1	1.52	3318	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	50	long	6.5	6.9	12.3	0.1	1.56	2101	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	50	short	9.3	10.3	13.0	0.1	1.45	1217	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	50	all	5.8	6.2	8.6	0.1	1.57	435	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	50	long	5.2	6.0	8.6	0.1	1.58	284	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	50	short	8.9	9.4	14.3	0.2	1.57	152	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	100	all	3.6	4.3	5.0	0.0	1.73	6869	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	100	long	3.6	4.0	5.9	0.1	1.74	4655	0
+3: 100 % back, 0.5x, 1 %	4	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	100	short	6.9	7.5	8.4	0.1	1.70	2214	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	100	all	5.4	5.8	6.5	0.1	1.83	1293	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	100	long	4.5	5.2	7.5	0.0	1.83	689	0
+3: 100 % back, 0.5x, 1 %	4	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	100	short	6.6	7.1	9.2	0.1	1.83	604	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	100	all	8.1	9.4	10.0	0.1	1.55	3516	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	100	long	6.4	6.8	12.0	0.1	1.61	2258	0
+3: 100 % back, 0.5x, 1 %	8	Feb-Jul	version 4, border grown	1 % of the book	reinvest 100 %	0.5	100	short	9.5	10.5	13.2	0.1	1.46	1259	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	100	all	5.8	6.2	8.2	0.1	1.61	474	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	100	long	4.7	5.5	8.2	0.1	1.66	318	0
+3: 100 % back, 0.5x, 1 %	8	Oct-18Dec	version 4, border grown	1 % of the book	reinvest 100 %	0.5	100	short	8.9	9.5	14.5	0.2	1.57	156	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	2	all	7.5	8.0	11.6	0.1	1.10	2537	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	2	long	10.5	11.5	14.6	0.1	1.01	1496	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	2	short	9.1	10.0	11.6	0.1	1.26	1041	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	2	all	7.6	8.6	12.0	0.1	1.37	910	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	2	long	9.0	10.1	14.5	0.1	1.33	459	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	2	short	9.7	10.8	14.8	0.2	1.42	451	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	2	all	19.3	20.1	26.0	0.2	0.99	811	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	2	long	26.8	27.0	42.8	0.4	0.90	279	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	2	short	9.2	9.6	16.0	0.2	1.15	532	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	2	all	12.9	13.8	26.2	0.1	1.14	193	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	2	long	9.8	10.4	22.0	0.2	1.14	165	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	2	short	15.8	17.1	30.8	0.2	1.18	28	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	5	all	5.1	6.0	8.8	0.1	1.29	4552	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	5	long	7.8	8.7	10.3	0.1	1.21	2897	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	5	short	8.8	9.6	11.1	0.1	1.44	1655	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	5	all	7.2	8.0	10.6	0.1	1.57	1399	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	5	long	8.4	9.5	12.5	0.1	1.50	690	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	5	short	10.4	11.4	13.5	0.1	1.65	708	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	5	all	12.4	13.9	18.9	0.2	1.16	1899	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	5	long	18.0	18.2	25.8	0.4	1.08	924	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	5	short	9.8	10.6	15.1	0.2	1.32	976	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	5	all	11.8	12.6	19.6	0.2	1.34	416	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	5	long	9.9	10.6	19.6	0.2	1.28	252	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	5	short	16.2	17.5	25.2	0.2	1.42	164	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	10	all	5.8	6.6	8.1	0.0	1.43	6123	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	10	long	5.9	6.1	9.0	0.1	1.38	4149	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	10	short	8.5	9.2	10.9	0.1	1.49	1975	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	10	all	7.3	8.0	10.6	0.1	1.69	1691	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	10	long	8.5	9.6	11.8	0.1	1.60	835	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	10	short	10.2	11.2	12.5	0.1	1.78	856	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	10	all	10.0	11.2	16.8	0.1	1.26	2723	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	10	long	12.8	13.0	20.3	0.2	1.21	1516	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	10	short	11.0	12.4	15.6	0.2	1.35	1207	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	10	all	10.3	11.5	16.4	0.2	1.42	540	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	10	long	8.9	10.0	16.9	0.2	1.35	320	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	10	short	15.8	17.0	23.1	0.2	1.50	220	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	25	all	5.7	6.5	7.6	0.0	1.57	7787	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	25	long	4.4	4.9	8.3	0.0	1.55	5487	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	25	short	7.8	8.4	10.5	0.1	1.57	2300	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	25	all	7.4	8.1	10.1	0.1	1.76	2020	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	25	long	8.4	9.5	11.4	0.1	1.67	1011	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	25	short	10.0	11.1	11.7	0.1	1.86	1009	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	25	all	9.2	10.2	14.6	0.1	1.40	3943	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	25	long	8.5	9.2	16.8	0.1	1.41	2511	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	25	short	12.0	13.5	16.6	0.1	1.39	1432	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	25	all	8.6	9.3	13.9	0.2	1.52	708	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	25	long	8.7	10.1	15.0	0.2	1.48	440	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	25	short	15.5	16.5	22.3	0.2	1.56	267	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	50	all	4.9	5.8	7.4	0.0	1.67	8907	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	50	long	4.2	4.7	8.0	0.0	1.67	6382	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	50	short	7.1	7.8	10.3	0.1	1.62	2526	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	50	all	7.3	8.0	9.6	0.1	1.84	2260	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	50	long	8.2	9.2	10.8	0.1	1.79	1172	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	50	short	10.3	11.4	11.6	0.1	1.89	1088	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	50	all	9.0	9.9	14.0	0.1	1.49	4694	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	50	long	7.9	8.7	15.8	0.2	1.53	3100	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	50	short	12.1	13.7	16.6	0.2	1.43	1594	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	50	all	8.5	9.2	12.8	0.2	1.61	856	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	50	long	8.9	10.3	14.4	0.2	1.61	546	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	50	short	15.2	16.2	22.1	0.2	1.61	310	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	100	all	4.9	5.8	7.3	0.0	1.72	9509	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	100	long	4.2	4.7	7.9	0.0	1.74	6887	0
+4: 50 % back, 1x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	100	short	6.9	7.9	10.3	0.1	1.64	2622	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	100	all	7.3	8.0	9.4	0.0	1.86	2351	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	100	long	8.0	9.1	10.6	0.1	1.83	1237	0
+4: 50 % back, 1x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	100	short	10.3	11.4	11.8	0.1	1.90	1114	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	100	all	9.4	10.7	13.7	0.1	1.52	5023	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	100	long	7.9	9.5	15.1	0.2	1.57	3367	0
+4: 50 % back, 1x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 50 %	1	100	short	12.2	13.7	16.9	0.2	1.45	1656	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	100	all	8.5	9.2	12.3	0.1	1.64	916	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	100	long	9.0	10.3	13.8	0.1	1.64	584	0
+4: 50 % back, 1x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 50 %	1	100	short	15.3	16.3	21.8	0.2	1.64	332	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	2	all	12.8	13.2	19.0	0.1	1.01	2778	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	2	long	14.4	16.3	24.3	0.2	0.93	1614	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	2	short	13.6	14.6	19.9	0.2	1.15	1164	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	2	all	11.7	13.0	17.6	0.2	1.20	1130	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	2	long	13.6	15.2	22.3	0.2	1.15	541	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	2	short	15.0	16.8	23.2	0.2	1.26	589	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	2	all	27.5	28.9	38.8	0.2	0.93	767	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	2	long	38.1	39.4	67.9	0.7	0.85	218	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	2	short	14.9	16.0	23.1	0.3	1.06	549	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	2	all	22.4	23.6	40.4	0.4	1.03	129	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	2	long	13.9	14.7	31.4	0.3	1.02	158	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	2	short	22.5	24.2	48.9	0.5	1.07	-29	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	5	all	7.8	9.3	14.0	0.1	1.24	5559	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	5	long	12.4	14.1	16.5	0.1	1.18	3629	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	5	short	11.1	11.8	17.7	0.2	1.33	1929	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	5	all	9.5	10.7	13.8	0.1	1.53	2350	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	5	long	13.2	14.9	20.0	0.2	1.36	1055	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	5	short	16.3	18.1	20.0	0.2	1.72	1296	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	5	all	17.7	18.7	27.5	0.2	1.12	2303	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	5	long	24.9	25.3	42.3	0.5	1.07	1222	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	5	short	17.0	18.1	22.1	0.2	1.20	1082	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	5	all	16.5	17.5	27.7	0.3	1.29	578	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	5	long	14.3	15.1	29.6	0.3	1.23	369	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	5	short	23.7	25.9	37.6	0.4	1.37	209	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	10	all	8.5	9.8	11.9	0.1	1.36	7413	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	10	long	10.6	11.5	13.9	0.1	1.33	5080	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	10	short	9.8	10.5	17.1	0.2	1.39	2332	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	10	all	9.8	10.9	13.4	0.1	1.73	3171	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	10	long	13.2	14.3	18.3	0.2	1.50	1442	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	10	short	16.5	18.3	18.7	0.1	1.99	1729	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	10	all	13.9	15.1	23.5	0.1	1.25	3686	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	10	long	21.0	21.3	30.7	0.3	1.24	2283	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	10	short	16.7	17.6	22.8	0.2	1.26	1403	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	10	all	16.0	17.3	23.4	0.3	1.42	885	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	10	long	14.2	15.3	28.5	0.3	1.29	472	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	10	short	23.8	25.9	33.1	0.4	1.57	413	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	25	all	8.8	10.0	11.2	0.1	1.51	9625	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	25	long	8.5	9.1	12.4	0.1	1.52	6896	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	25	short	9.3	11.0	16.5	0.2	1.46	2729	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	25	all	9.9	11.1	13.2	0.1	1.84	3781	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	25	long	12.9	14.9	16.9	0.2	1.59	1766	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	25	short	16.2	18.0	17.5	0.1	2.14	2015	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	25	all	14.9	15.7	20.4	0.1	1.38	5361	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	25	long	14.3	14.6	23.4	0.2	1.43	3689	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	25	short	20.7	22.7	25.0	0.3	1.28	1672	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	25	all	14.1	16.3	20.0	0.2	1.54	1217	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	25	long	14.0	16.0	25.2	0.4	1.38	634	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	25	short	23.6	25.6	32.2	0.4	1.72	584	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	50	all	7.6	8.8	10.8	0.0	1.63	11301	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	50	long	7.1	8.0	11.6	0.0	1.68	8357	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	50	short	9.6	11.2	15.9	0.2	1.50	2944	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	50	all	10.0	11.1	12.8	0.0	1.93	4263	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	50	long	12.5	14.5	16.2	0.2	1.71	2084	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	50	short	16.9	18.9	17.3	0.2	2.18	2179	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	50	all	15.1	15.7	19.6	0.1	1.48	6471	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	50	long	12.0	12.7	21.2	0.2	1.59	4645	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	50	short	21.0	23.0	24.6	0.3	1.30	1826	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	50	all	11.8	12.9	18.1	0.2	1.64	1595	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	50	long	13.9	15.9	24.0	0.3	1.49	874	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	50	short	23.6	25.3	32.0	0.4	1.81	721	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	100	all	6.9	8.2	10.7	0.0	1.68	12017	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	100	long	6.8	7.8	11.4	0.0	1.76	9015	0
+5: 75 % back, 1.5x, 2 %	4	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	100	short	9.6	11.2	16.0	0.2	1.50	3002	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	100	all	10.1	11.2	12.6	0.0	1.96	4466	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	100	long	12.1	14.2	15.9	0.2	1.74	2215	0
+5: 75 % back, 1.5x, 2 %	4	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	100	short	17.3	19.3	17.1	0.2	2.22	2251	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	100	all	14.9	15.5	19.2	0.1	1.52	6957	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	100	long	11.7	13.2	20.5	0.2	1.65	5091	0
+5: 75 % back, 1.5x, 2 %	8	Feb-Jul	version 4, border grown	2 % of the book	reinvest 75 %	1.5	100	short	21.0	23.1	24.8	0.3	1.30	1865	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	100	all	11.8	12.9	17.3	0.1	1.69	1749	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	100	long	14.0	16.1	23.3	0.2	1.53	961	0
+5: 75 % back, 1.5x, 2 %	8	Oct-18Dec	version 4, border grown	2 % of the book	reinvest 75 %	1.5	100	short	23.8	25.5	31.7	0.4	1.86	788	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	2	all	6.3	7.2	10.1	0.1	1.24	2046	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	2	long	8.2	8.8	10.6	0.1	1.11	1138	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	2	short	4.0	6.7	8.0	0.1	1.47	908	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	2	all	6.4	7.1	11.2	0.1	1.46	772	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	2	long	7.5	8.4	12.5	0.1	1.45	420	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	2	short	8.4	9.3	12.5	0.1	1.48	352	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	2	all	20.3	21.1	25.6	0.3	1.03	777	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	2	long	27.5	27.7	36.0	0.4	0.91	260	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	2	short	6.9	7.6	13.7	0.2	1.24	517	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	2	all	12.4	13.2	26.3	0.4	1.19	210	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	2	long	9.5	10.1	22.1	0.2	1.19	168	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	2	short	14.7	16.0	28.2	0.3	1.22	42	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	5	all	4.9	5.7	8.0	0.0	1.46	2985	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	5	long	4.2	4.8	7.6	0.1	1.36	1804	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	5	short	4.3	6.1	7.2	0.1	1.65	1181	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	5	all	6.5	7.1	10.3	0.1	1.63	979	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	5	long	6.8	7.7	10.7	0.1	1.61	532	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	5	short	8.7	9.6	11.0	0.1	1.65	448	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	5	all	12.5	14.1	17.7	0.2	1.21	1445	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	5	long	14.9	15.3	19.9	0.3	1.11	697	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	5	short	8.5	9.2	12.1	0.2	1.39	748	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	5	all	11.1	11.8	18.8	0.3	1.38	384	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	5	long	9.3	10.0	17.9	0.2	1.35	248	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	5	short	14.7	16.1	21.8	0.2	1.42	136	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	10	all	5.6	6.4	7.6	0.0	1.58	3535	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	10	long	3.2	4.2	7.4	0.1	1.52	2257	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	10	short	4.6	5.9	6.8	0.1	1.68	1279	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	10	all	6.5	7.2	10.2	0.1	1.71	1096	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	10	long	6.7	7.6	10.1	0.1	1.66	588	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	10	short	8.5	9.4	10.2	0.1	1.75	509	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	10	all	11.2	12.6	15.9	0.2	1.32	1859	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	10	long	9.6	10.1	16.0	0.2	1.27	1031	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	10	short	9.2	10.4	11.6	0.2	1.41	828	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	10	all	9.4	10.6	15.5	0.2	1.45	465	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	10	long	8.3	9.3	14.9	0.2	1.45	305	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	10	short	14.2	15.4	19.9	0.2	1.46	160	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	25	all	5.3	6.1	7.2	0.0	1.69	3996	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	25	long	2.7	3.5	7.1	0.1	1.65	2612	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	25	short	4.6	5.8	6.8	0.1	1.74	1383	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	25	all	6.6	7.2	9.6	0.1	1.78	1228	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	25	long	6.5	7.3	9.3	0.1	1.76	672	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	25	short	8.1	9.0	9.6	0.1	1.80	556	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	25	all	9.9	11.2	14.4	0.1	1.44	2287	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	25	long	6.8	8.2	13.7	0.1	1.41	1364	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	25	short	9.2	10.4	11.0	0.1	1.48	923	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	25	all	7.9	8.6	13.1	0.2	1.56	581	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	25	long	8.4	9.7	12.9	0.1	1.59	391	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	25	short	13.6	14.5	18.5	0.1	1.53	190	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	50	all	4.6	5.4	7.1	0.0	1.74	4214	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	50	long	2.6	3.4	6.9	0.1	1.72	2776	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	50	short	4.5	5.7	6.6	0.1	1.77	1438	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	50	all	6.3	6.9	9.4	0.1	1.84	1314	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	50	long	6.1	6.9	9.0	0.1	1.86	755	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	50	short	8.1	9.0	9.7	0.1	1.80	559	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	50	all	9.1	10.2	13.8	0.1	1.49	2473	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	50	long	6.8	7.8	13.0	0.1	1.48	1501	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	50	short	9.1	10.3	11.0	0.1	1.50	971	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	50	all	7.6	8.3	11.8	0.1	1.66	679	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	50	long	7.4	8.6	11.6	0.1	1.71	462	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	50	short	13.3	14.2	17.9	0.2	1.59	217	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	100	all	4.6	5.4	7.0	0.0	1.78	4349	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	100	long	2.5	3.4	6.8	0.1	1.76	2884	0
+page: version 4, 500 $, 1x	4	Feb-Jul	version 4	none	fixed 500 $	1	100	short	4.5	5.7	6.4	0.1	1.79	1464	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	100	all	6.3	6.8	9.2	0.0	1.86	1359	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	100	long	5.7	6.5	8.8	0.1	1.89	796	0
+page: version 4, 500 $, 1x	4	Oct-18Dec	version 4	none	fixed 500 $	1	100	short	8.1	9.0	9.7	0.1	1.80	564	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	100	all	9.0	10.4	13.4	0.1	1.52	2594	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	100	long	7.5	8.8	12.7	0.1	1.52	1598	0
+page: version 4, 500 $, 1x	8	Feb-Jul	version 4	none	fixed 500 $	1	100	short	9.1	10.3	10.8	0.1	1.52	995	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	100	all	7.6	8.2	11.2	0.1	1.69	724	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	100	long	7.0	8.2	11.0	0.1	1.75	502	0
+page: version 4, 500 $, 1x	8	Oct-18Dec	version 4	none	fixed 500 $	1	100	short	13.3	14.2	17.7	0.2	1.60	223	0
