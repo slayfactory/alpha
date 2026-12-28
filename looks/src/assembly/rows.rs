@@ -3,6 +3,7 @@
 pub(super) mod after;
 pub(super) mod earlier;
 pub(super) mod second;
+pub(super) mod sticks;
 pub(super) mod versions;
 
 use std::collections::BTreeMap;
