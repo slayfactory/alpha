@@ -352,6 +352,7 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, forward: boo
     out.stop = sale.stop;
     out.unwalked = sale.unwalked;
     out.filled = sale.filled;
+    out.limit = sale.may;
     // where the limit was sent (it did not take at its arrival)
     if out.limit.is_some() {
         out.gone = gone(x, l, flight, trigger, w);
