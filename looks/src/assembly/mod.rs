@@ -46,6 +46,15 @@ pub struct Args {
     /// H-621: the same ranges under the stored rule, `--range`'s seven words, to say what changed by lots
     #[arg(long, num_args = 7)]
     pub stored_range: Vec<String>,
+    /// H-632: the second orders' cells of each range, `news_id:row_id:label`; the tables of `rows/second.rs`
+    #[arg(long, num_args = 1.., requires = "second_range", conflicts_with_all = ["versions", "site", "only"])]
+    pub second_cells: Vec<String>,
+    /// H-632: the second orders' pass of each range, `--range`'s seven words
+    #[arg(long, num_args = 7)]
+    pub second_range: Vec<String>,
+    /// H-632: the directory of each range's second orders as `book second-orders` wrote them (`p*/second.tsv`)
+    #[arg(long, num_args = 1..)]
+    pub second_fates: Vec<PathBuf>,
     /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
     #[arg(long, num_args = 1.., requires = "quotes")]
     pub site: Vec<String>,
@@ -101,9 +110,16 @@ pub fn run(a: &Args) -> Result<()> {
     let spans_of = |words: &[String]| spans(words);
     let old = spans_of(&a.stored_range)?;
     let spans = spans_of(&a.range)?;
+    let cells = rows::second::cells(&a.second_cells)?;
+    let second = spans_of(&a.second_range)?;
     if a.gaps {
-        for s in &spans {
-            print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok)?);
+        // under `--second-cells` the walk of the later sales is the second orders' alone
+        let extra: Vec<(u32, i64)> = cells
+            .iter()
+            .flat_map(|c| a.flights.iter().map(move |&f| (c.news, f)))
+            .collect();
+        for s in if extra.is_empty() { &spans } else { &second } {
+            print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok, &extra)?);
         }
         return Ok(());
     }
@@ -115,13 +131,26 @@ pub fn run(a: &Args) -> Result<()> {
     let mut read = Vec::new();
     for (i, s) in spans.iter().enumerate() {
         let carry = i.checked_sub(1).and_then(|k| spans.get(k));
-        read.push(read::range(a, s, carry)?);
+        read.push(read::range(a, s, carry, None)?);
+    }
+    if !cells.is_empty() {
+        ensure!(
+            second.len() == read.len() && a.second_fates.len() == read.len(),
+            "--second-range and --second-fates: one to each --range"
+        );
+        let ids: Vec<u32> = cells.iter().map(|c| c.news).collect();
+        let mut after = Vec::new();
+        for (i, s) in second.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| second.get(k));
+            after.push(read::range(a, s, carry, Some(&ids))?);
+        }
+        return rows::second::write(a, &cells, &read, &after);
     }
     if a.versions {
         let mut stored = Vec::new();
         for (i, s) in old.iter().enumerate() {
             let carry = i.checked_sub(1).and_then(|k| old.get(k));
-            stored.push(read::range(a, s, carry)?);
+            stored.push(read::range(a, s, carry, None)?);
         }
         return rows::versions::write(a, &read, &stored);
     }

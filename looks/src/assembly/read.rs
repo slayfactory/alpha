@@ -75,6 +75,7 @@ pub struct Read {
 
 /// One cell at one flight.
 pub struct Cell {
+    pub id: u32,
     pub flight: i64,
     pub near: bool,
     pub touch: bool,
@@ -355,7 +356,8 @@ fn reads(
     Ok(out)
 }
 
-pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
+/// `own` = these cells alone, at `--flights`, read as the near limit's (the second orders, `--second-cells`).
+pub fn range(a: &Args, s: &Span, carry: Option<&Span>, own: Option<&[u32]>) -> Result<Range> {
     let (first, last) = (load::day_of(s.from), load::day_of(s.to));
     let walk_path = s.work.join("walk.tsv");
     let walk = walk_rows(&walk_path)?;
@@ -392,11 +394,11 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some() || a.versions || !a.site.is_empty();
+    let short = a.only.is_some() || a.versions || !a.site.is_empty() || !a.second_cells.is_empty();
     let asked = CELLS
         .iter()
         .filter(|c| !a.size || c.0 == a.size_flight)
-        .filter(|c| !a.versions || a.flights.contains(&c.0))
+        .filter(|c| !(a.versions || !a.second_cells.is_empty()) || a.flights.contains(&c.0))
         .take(match (!a.site.is_empty(), short) {
             (true, _) => 1,
             (false, true) => 2,
@@ -404,8 +406,18 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
         })
         .map(|c| (c, false))
         .chain(TOUCH.iter().filter(|_| !short).map(|c| (c, true)));
-    for (&(flight, live, near), touch) in asked {
-        for (id, near) in [(live, false), (near, true)] {
+    let asked: Vec<(i64, u32, bool, bool)> = match own {
+        Some(ids) => a
+            .flights
+            .iter()
+            .flat_map(|&f| ids.iter().map(move |&id| (f, id, true, false)))
+            .collect(),
+        None => asked
+            .flat_map(|(&(f, live, near), touch)| [(f, live, false, touch), (f, near, true, touch)])
+            .collect(),
+    };
+    for (flight, id, near, touch) in asked {
+        {
             let cases = load::read(
                 &loader,
                 &Source {
@@ -435,6 +447,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
             walk::prints(&mut study.cases.lots, &a.tape, last + 1, a.threads)?;
             let reads = reads(&study, id, flight, &walk, a, last)?;
             cells.push(Cell {
+                id,
                 flight,
                 near,
                 touch,

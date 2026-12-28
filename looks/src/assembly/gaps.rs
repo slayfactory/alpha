@@ -38,13 +38,15 @@ fn trigger(t: &[i64], p: &[i64], x: &Ask) -> Option<i64> {
 
 /// Writes `work/in/p<grid>/fills.tsv` (the study's cells) and `macd-shape.tsv`; returns the counts. A stopped lot with no
 /// crossing print stops it before the grid is written, unless `no_crossing_ok`.
-pub fn write(s: &Span, tape: &Path, no_crossing_ok: bool) -> Result<String> {
+pub fn write(s: &Span, tape: &Path, no_crossing_ok: bool, extra: &[(u32, i64)]) -> Result<String> {
     let flight: HashMap<u32, i64> = CELLS
         .iter()
         .chain(&TOUCH)
         .flat_map(|&(f, live, near)| [(live, f), (near, f)])
         // the lots whose walked exits charge an exit without a book
         .chain([(1504, 4)])
+        // H-632: the second orders' cells, each at its flight
+        .chain(extra.iter().copied())
         .collect();
     let runs: Vec<_> = GRIDS
         .iter()

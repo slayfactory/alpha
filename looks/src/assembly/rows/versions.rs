@@ -64,6 +64,11 @@ fn versions() -> [Row; 6] {
     ]
 }
 
+/// Version 4 with a third off, the base of the second orders' rows.
+pub(super) fn third() -> Row {
+    versions()[4]
+}
+
 /// The mean winning lot over the mean losing one, $.
 fn reward(v: &[&Trade<'_>]) -> f64 {
     let mean = |x: Vec<f64>| {
