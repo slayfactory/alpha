@@ -38,6 +38,14 @@ pub struct Args {
     /// only the rows whose names start so, beside live: at 4 and 8 ms, no touch cell loaded
     #[arg(long)]
     pub only: Option<String>,
+    /// H-621: the four versions of `rows/versions.rs` instead of the page's rows, at `--flights`
+    #[arg(long)]
+    pub versions: bool,
+    #[arg(long, value_delimiter = ',', default_value = "4")]
+    pub flights: Vec<i64>,
+    /// H-621: the same ranges under the stored rule, `--range`'s seven words, to say what changed by lots
+    #[arg(long, num_args = 7)]
+    pub stored_range: Vec<String>,
     /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
     #[arg(long, num_args = 1.., requires = "quotes")]
     pub site: Vec<String>,
@@ -66,8 +74,8 @@ pub struct Span {
     pub gate: [f64; 3],
 }
 
-fn spans(a: &Args) -> Result<Vec<Span>> {
-    a.range
+fn spans(words: &[String]) -> Result<Vec<Span>> {
+    words
         .chunks(7)
         .map(|c| {
             let [dir, from, to, work, usd, lots, fall] = c else {
@@ -90,7 +98,9 @@ fn spans(a: &Args) -> Result<Vec<Span>> {
 }
 
 pub fn run(a: &Args) -> Result<()> {
-    let spans = spans(a)?;
+    let spans_of = |words: &[String]| spans(words);
+    let old = spans_of(&a.stored_range)?;
+    let spans = spans_of(&a.range)?;
     if a.gaps {
         for s in &spans {
             print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok)?);
@@ -98,11 +108,22 @@ pub fn run(a: &Args) -> Result<()> {
         return Ok(());
     }
     std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
+    if a.size {
+        site::read_deep();
+    }
     // each range after the first remembers the steps the one before it ended under
     let mut read = Vec::new();
     for (i, s) in spans.iter().enumerate() {
         let carry = i.checked_sub(1).and_then(|k| spans.get(k));
         read.push(read::range(a, s, carry)?);
+    }
+    if a.versions {
+        let mut stored = Vec::new();
+        for (i, s) in old.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| old.get(k));
+            stored.push(read::range(a, s, carry)?);
+        }
+        return rows::versions::write(a, &read, &stored);
     }
     if a.site.is_empty() {
         rows::write(a, &read)

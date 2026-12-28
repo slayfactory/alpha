@@ -23,6 +23,16 @@ const MAKER: f64 = crate::exit_ahead::orders::MAKER;
 /// The prints a waiting part is read up to, $: past any order of the fixed and the partly compounded countings. The fully
 /// compounded one at 100 % of the market has larger orders, whose waiting fill is then understated.
 const WANT: f64 = 20_000.0;
+
+/// The $ of prints a lot's lists are read up to: all of them for the size plan's feeds, whose orders grow with the deposit and
+/// whose share of each print goes down to 2 %.
+fn want_usd() -> f64 {
+    if super::site::deep() {
+        f64::INFINITY
+    } else {
+        WANT
+    }
+}
 /// The share of the price a short lot's part waits at (row AM).
 const SPLIT_SHORT: f64 = 0.025;
 
@@ -78,6 +88,8 @@ pub struct Range {
     pub name: String,
     pub cells: Vec<Cell>,
     pub gate: [f64; 3],
+    /// the pass's directory: its book store
+    pub work: std::path::PathBuf,
 }
 
 impl Range {
@@ -195,7 +207,7 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, out: &mut Re
     if sd * (w.p_out - l.stop_px) >= 0.0 {
         return;
     }
-    let want = WANT / l.p_in;
+    let want = want_usd() / l.p_in;
     let from = trigger + flight;
     let until = from + WAIT;
     let (need, mut got, mut last) = (l.size / l.p_in, 0.0, from);
@@ -250,7 +262,7 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta, flight: i64, w: Option<&Walked>) -> R
                     l.step,
                     l.t_in + 2 * flight,
                     l.t_out,
-                    WANT / l.p_in,
+                    want_usd() / l.p_in,
                 ),
             });
     }
@@ -269,7 +281,7 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta, flight: i64, w: Option<&Walked>) -> R
             l.step,
             l.t_in + 2 * flight,
             l.t_out,
-            WANT / l.p_in,
+            want_usd() / l.p_in,
         ),
     });
     if m.how == 4 {
@@ -380,10 +392,11 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some() || !a.site.is_empty();
+    let short = a.only.is_some() || a.versions || !a.site.is_empty();
     let asked = CELLS
         .iter()
         .filter(|c| !a.size || c.0 == a.size_flight)
+        .filter(|c| !a.versions || a.flights.contains(&c.0))
         .take(match (!a.site.is_empty(), short) {
             (true, _) => 1,
             (false, true) => 2,
@@ -435,6 +448,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
         name: format!("{}_{}", s.from, s.to),
         cells,
         gate: s.gate,
+        work: s.work.clone(),
     })
 }
 

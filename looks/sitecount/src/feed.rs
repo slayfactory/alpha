@@ -57,9 +57,29 @@ fn prints(out: &mut String, list: &Prints, t_in: i64, need: f64) {
     }
 }
 
+/// How far the prints of the limit at the stop and of the take are kept, in orders: enough for a share of each print of 1 over
+/// that many.
+#[derive(Clone, Copy)]
+pub struct Reach {
+    pub stop: f64,
+    pub take: f64,
+}
+
+/// The page's: the take has at least a tenth of a print.
+pub const PAGE: Reach = Reach {
+    stop: 1.0,
+    take: 10.0,
+};
+
 /// The text of the lots of one grid.
 #[must_use]
 pub fn write(coins: &[String], lots: &[Lot], grid: u32) -> String {
+    write_to(coins, lots, grid, PAGE)
+}
+
+/// `write` with its own reach of the prints.
+#[must_use]
+pub fn write_to(coins: &[String], lots: &[Lot], grid: u32, far: Reach) -> String {
     let mut out = format!("{HEAD}\n");
     for l in lots.iter().filter(|l| l.grid == grid) {
         let name = usize::try_from(l.coin)
@@ -98,7 +118,7 @@ pub fn write(coins: &[String], lots: &[Lot], grid: u32) -> String {
             let reach = l.usd.max(0.0) * b.scale / l.p_in;
             if let Some(s) = &b.stop {
                 let _ = write!(out, "{}\t{}\t", s.t, s.net);
-                prints(&mut out, &s.may, l.t_in, reach);
+                prints(&mut out, &s.may, l.t_in, reach * far.stop);
             } else {
                 out.push_str("\t\t");
             }
@@ -107,7 +127,7 @@ pub fn write(coins: &[String], lots: &[Lot], grid: u32) -> String {
                 let _ = write!(out, "{}\t", t.price);
                 opt(&mut out, t.share);
                 out.push('\t');
-                prints(&mut out, &t.quals, l.t_in, reach * 10.0);
+                prints(&mut out, &t.quals, l.t_in, reach * far.take);
             } else {
                 out.push_str("\t\t");
             }

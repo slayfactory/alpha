@@ -342,6 +342,7 @@ fn write_dump_writes_a_stretch_under_the_ep_of_its_position() {
         dump_bars: true,
         lot_drop: None,
         mark_rows: Vec::new(),
+        crossed_first_pass: false,
     };
     let t0 = args.blocks[0].t_lo() + 1_000;
     let mut g = CpData::default();

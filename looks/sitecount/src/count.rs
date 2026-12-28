@@ -331,6 +331,10 @@ struct Open {
 /// What a money rule beyond `How` may change of one order (the size plan, `kb/task/TK-1125/size-plan.md`); `AsSet` changes nothing.
 /// `at` is the lot's place in the list.
 pub trait Rule {
+    /// the leverage of the order of `t_in`, the setting's being `lev`
+    fn lev(&mut self, _at: usize, _t_in: i64, lev: f64) -> f64 {
+        lev
+    }
     /// the working deposit the order is sized from
     fn deposit(&mut self, d: f64) -> f64 {
         d
@@ -347,8 +351,8 @@ pub trait Rule {
     fn others(&mut self, _at: usize, b: &Body) -> f64 {
         b.others
     }
-    /// a lot was taken; `mine` = its pieces
-    fn took(&mut self, _at: usize, _mine: &[Piece]) {}
+    /// a lot was taken; `worst` = its worst $ while open (0 or less), `mine` = its pieces
+    fn took(&mut self, _at: usize, _worst: f64, _mine: &[Piece]) {}
     /// a lot was turned away for want of deposit
     fn turned_away(&mut self, _at: usize) {}
 }
@@ -379,7 +383,7 @@ pub fn deal_ruled<R: Rule>(
 ) -> Counting {
     let &How {
         period,
-        lev,
+        lev: _,
         money,
         start,
         half,
@@ -424,6 +428,7 @@ pub fn deal_ruled<R: Rule>(
             }
         };
         let d = rule.deposit(d);
+        let lev = rule.lev(at, t_in, how.lev);
         let want = (lev * d * 0.01 / (l.stop_share() + MAKER + TAKER)).min(lev * d);
         let want = match money {
             Money::Partial { cap } => want.min(cap * lev),
@@ -464,7 +469,7 @@ pub fn deal_ruled<R: Rule>(
             piece,
             worst: worst * piece.1 / t.size,
         }));
-        rule.took(at, mine);
+        rule.took(at, worst, mine);
         out.taken.push(t);
         if dep + open.iter().map(|h| h.worst).sum::<f64>() <= 0.0 {
             out.dead = Some(t_in);

@@ -4,18 +4,81 @@
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use alpha::wickentry::book::tsv;
 use alpha::wickentry::tape::{CoinTape, DAY_MS};
 use alpha::wickwalk::num::f64_from_i64;
-use anyhow::{Context, Result};
+use anyhow::{ensure, Context, Result};
 use sitecount::count::Lot as Order;
 use sitecount::feed;
 
-use super::{Item, Span};
+use super::{day_of, Item, Span};
+use crate::riskset::books::mark_cut;
+use crate::riskset::lots::Lot;
 use crate::riskset::money::{scale, GRIDS};
 
 const MIN_MS: i64 = 60_000;
+/// The plan's smallest share of a print is 2 %: the prints are kept to 50 orders.
+const FAR: feed::Reach = feed::Reach {
+    stop: 50.0,
+    take: 50.0,
+};
+/// A range's days are the study's, GMT+4.
+const GMT4_MS: i64 = 4 * 3_600_000;
+
+static DEEP: AtomicBool = AtomicBool::new(false);
+
+/// Are the prints read for the size plan (`--size`)?
+pub(in crate::assembly) fn deep() -> bool {
+    DEEP.load(Ordering::Relaxed)
+}
+
+pub(in crate::assembly) fn read_deep() {
+    DEEP.store(true, Ordering::Relaxed);
+}
+
+/// The second mark of every item, without the 10 % limit on the stop's distance (the robot sees that book): asked again of the
+/// stored books of the item's range. Version 4's own mark is not touched.
+fn whole_marks(all: &[Item], spans: &[Span], threads: usize) -> Result<Vec<Option<f64>>> {
+    let mut out = vec![None; all.len()];
+    for (s, span) in spans.iter().enumerate() {
+        let (from, to) = (day_of(span.from), day_of(span.to));
+        let of: Vec<usize> = (0..all.len())
+            .filter(|&i| {
+                all.get(i).is_some_and(|x| {
+                    let day = (x.l.t_in + GMT4_MS).div_euclid(DAY_MS);
+                    (day >= from || s == 0) && (day <= to || s + 1 == spans.len())
+                })
+            })
+            .collect();
+        let mut lots: Vec<Lot> = of
+            .iter()
+            .filter_map(|&i| all.get(i))
+            .map(|x| x.l.clone())
+            .collect();
+        mark_cut(
+            &mut lots,
+            &span.work.join("store"),
+            threads,
+            true,
+            f64::INFINITY,
+        )?;
+        for (&i, l) in of.iter().zip(&lots) {
+            let cut = all.get(i).and_then(|x| x.l.behind);
+            ensure!(
+                cut.is_none() || cut == l.behind,
+                "{} {}: the second mark is not version 4's where both are",
+                l.coin,
+                l.t_in
+            );
+            if let Some(x) = out.get_mut(i) {
+                *x = l.behind;
+            }
+        }
+    }
+    Ok(out)
+}
 
 /// One stick the engine sent an order at, of one grid.
 #[derive(Clone, Copy)]
@@ -231,6 +294,7 @@ pub(super) fn write(
         .map(|&g| sticks(spans, cell, g))
         .collect::<Result<Vec<_>>>()?;
     let seen = seen(all, &by, root, last, threads)?;
+    let whole_behind = whole_marks(all, spans, threads)?;
     let whole: Vec<Order> = orders
         .iter()
         .cloned()
@@ -244,7 +308,8 @@ pub(super) fn write(
     for g in GRIDS {
         let mut side =
             String::from("coin\tt_in\tt_send\tbehind\tscale\tsizes\tvol24\tunreturned\n");
-        for (x, s) in all.iter().zip(&seen).filter(|(x, _)| x.l.grid == g) {
+        let lots = all.iter().zip(&seen).zip(&whole_behind);
+        for ((x, s), behind) in lots.filter(|((x, _), _)| x.l.grid == g) {
             let l = x.l;
             let ruled = x.member == Some(true) && sizes;
             let _ = writeln!(
@@ -253,7 +318,7 @@ pub(super) fn write(
                 l.coin,
                 l.t_in,
                 l.t_arrive - l.flight,
-                opt(l.behind),
+                opt(*behind),
                 if ruled { scale(l) } else { 1.0 },
                 u8::from(ruled),
                 opt(s.0),
@@ -262,10 +327,21 @@ pub(super) fn write(
         }
         std::fs::write(
             out.join(format!("feed-{g}.tsv")),
-            feed::write(coins, &whole, g),
+            feed::write_to(coins, &whole, g, FAR),
         )?;
         std::fs::write(out.join(format!("stick-{g}.tsv")), side)?;
     }
+    let lack = |of: fn(&Item, Option<f64>) -> bool| {
+        all.iter()
+            .zip(&whole_behind)
+            .filter(|(x, &b)| x.member.is_some() && of(x, b))
+            .count()
+    };
+    println!(
+        "size: of the orders with a row {} have no mark of version 4's, {} none without the 10 % limit",
+        lack(|x, _| x.l.behind.is_none()),
+        lack(|_, b| b.is_none())
+    );
     println!(
         "size: {} orders, {} with a row, {} of them without a 24 h volume",
         all.len(),
