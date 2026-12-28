@@ -122,6 +122,14 @@ pub fn run(a: &Args) -> Result<()> {
         .iter()
         .map(|v| rows::earlier::Variant::parse(v))
         .collect::<Result<Vec<_>>>()?;
+    // every variant against every range for `--gaps`, else one to each range: before anything long is read
+    for (i, v) in variants.iter().enumerate() {
+        for (k, s) in spans.iter().enumerate() {
+            if a.gaps || i == k {
+                v.check(&s.work)?;
+            }
+        }
+    }
     if a.gaps {
         for s in &spans {
             let extra: Vec<(u32, i64)> = variants.iter().map(|v| (v.cell, v.flight)).collect();

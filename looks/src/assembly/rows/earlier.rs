@@ -4,6 +4,7 @@
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
+use std::path::Path;
 
 use anyhow::{ensure, Context, Result};
 
@@ -43,6 +44,44 @@ impl Variant {
             flight: flight.parse().with_context(|| s.to_string())?,
             bounce: bounce.parse().with_context(|| s.to_string())?,
         })
+    }
+
+    /// The bounce and the flight of `--variants` are what the cell of this number was run with: its keys `bb` and `bf` in
+    /// `sn/p<grid>/cells.tsv` of the range's work directory, every grid.
+    pub fn check(&self, work: &Path) -> Result<()> {
+        for grid in GRIDS {
+            self.check_cells(&work.join(format!("sn/p{grid}/cells.tsv")))?;
+        }
+        Ok(())
+    }
+
+    fn check_cells(&self, path: &Path) -> Result<()> {
+        let (head, lines) = tsv::open(path)?;
+        let at = tsv::places(&head, ["cell", "base"])?;
+        for line in lines {
+            let line = line?;
+            let [cell, keys] = tsv::fields(&line, &at)?;
+            if tsv::parse::<u32>(cell)? != self.cell {
+                continue;
+            }
+            let key = |name: &str| -> Result<&str> {
+                keys.split(';')
+                    .find_map(|k| k.strip_prefix(name)?.strip_prefix('='))
+                    .with_context(|| format!("cell {}: no key {name}", self.cell))
+            };
+            let bounce: f64 = tsv::parse(key("bb")?)?;
+            let flight: i64 = tsv::parse(key("bf")?)?;
+            ensure!(
+                bounce == self.bounce && flight == self.flight,
+                "--variants says cell {} is bounce {} % at {} ms, {} says bb={bounce} bf={flight}",
+                self.cell,
+                self.bounce,
+                self.flight,
+                path.display()
+            );
+            return Ok(());
+        }
+        anyhow::bail!("{}: no cell {}", path.display(), self.cell)
     }
 }
 

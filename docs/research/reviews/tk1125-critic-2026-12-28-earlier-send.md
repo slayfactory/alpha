@@ -1,5 +1,7 @@
 # TK-1125 critic: H-623, a smaller bounce sent earlier, and what a millisecond is worth
 
+> **Note added 2026-12-28 after the verifier; the record's text below is unchanged.** The long pair's risk / reward in «The best working variant first» (1.89 / 1.95 / 1.64 / 1.75) comes from mixing whole and half lots. Per order it is 1.70 / 1.81 / 1.51 / 1.70, below the 2 % order (1.76 / 1.92 / 1.53 / 1.81) in all four rows: the pair wins in the fall and in $ at an equal bad case, not in risk / reward.
+
 Reviewed: `t3/tk1125-earlier-send` @ 19e76e76f (page and tables as at 424bc510b), `kb/task/TK-1125/earlier-send.md`. Verdict: **FIX, 7 texts**. The count stands; the page's "no" is right for its thesis and too wide for longs.
 
 Owner: «поэкспериментируй с вот этими 2 процентами. попробуй поменять размер от 1 с небольшим шагом» · «сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «Целиком слишком амбициозно, но хотяб верхнюю/нижнюю треть четверть» · «можно подумать над снижением до 2 мс если это чето даст» · «мы ищем взлом а не опровержение предыдущей версии» · «меня интересует всегда просадка и риск ревард».

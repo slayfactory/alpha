@@ -1,11 +1,14 @@
 #!/bin/bash
 # Glue: TK-1125 H-623 (`kb/task/TK-1125/earlier-send.md`), the engine passes on srv. Computes nothing: the engine and the reader do.
-# The H-621 binaries; all outputs on tmpfs (/data is full). A cell 3<b><ff>: bounce b (1..5 = 0.5 0.75 1 1.5 2 %), flight ff ms,
-# one limit 0.05 % short, post-only by the crossed list (bx=4). usage: engine.sh   (runs the chain; a systemd-run unit)
+# <bin> = a directory with alpha-wickentry and alpha-look of the engine with the H-621 guard (master, H-621 @ dc98a94cd or later);
+# H-623's own lots were made by the build before the guard. All outputs on tmpfs (/data is full). A cell 3<b><ff>: bounce b (1..5 = 0.5 0.75 1 1.5 2 %), flight ff ms,
+# one limit 0.05 % short, post-only by the crossed list (bx=4). usage: engine.sh <bin>   (runs the chain; a systemd-run unit;
+# needs /tmp/tk1125-po of H-621 with its lists, and the book store /dev/shm/tk1125-assembly/<range>/store)
 set -euo pipefail
 export LC_ALL=C
 W=/tmp/tk1125-es; H=/tmp/tk1125-po; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store
-ENGINE=$H/bin/alpha-wickentry; LOOK=$H/bin/alpha-look; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
+BIN=${1:?usage: engine.sh <dir with alpha-wickentry and alpha-look>}
+ENGINE=$BIN/alpha-wickentry; LOOK=$BIN/alpha-look; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
 GRIDS="0 500 250 750"
 CELLS="3104 3108 3204 3208 3304 3306 3308 3404 3408 3502 3503 3504 3506 3508"
 GATE="3504 3508"
@@ -22,9 +25,11 @@ range() {
 }
 room() { [ "$(df --output=avail -BM /tmp | tail -1 | tr -dc 0-9)" -ge 4000 ] || { echo "STOP: under 4000 MB on /tmp"; exit 1; }; }
 wall() { echo "wall $R $1 $(( $(date +%s) - s )) s"; }
-# `pass <range> <k> <list>`: every cell, four grids, into $S/pass<k>
+# `pass <range> <k> <list>`: every cell, four grids, into $S/pass<k>. Pass 1 has H-621's lists, judged at 4 and 8 ms, and cells
+# that fly 2, 3 and 6: the engine takes that only as a first pass.
 pass() {
   range $1
+  local first=; [ $2 != 1 ] || first=--crossed-first-pass
   for p in $GRIDS; do
     room; G=$S/pass$2/p$p; mkdir -p $G; s=$(date +%s)
     awk -F'\t' -v ids="$CELLS" 'BEGIN{OFS="\t"; split("0.5 0.75 1 1.5 2", bb, " ")}
@@ -35,7 +40,7 @@ pass() {
         $1=id; $3=k; $4=q; $7="es-" id; print }
       NR==1{print} $1==1504{row=$0; n=split(ids, c, " "); for(i=1;i<=n;i++) cell(c[i])}' $N/run/p$p/cells.in > $G/cells.in
     [ $(wc -l < $G/cells.in) = 15 ] || { echo "cells.in: $(wc -l < $G/cells.in) lines"; exit 1; }
-    $ENGINE retune run --stage dump-site --cells $G/cells.in --ctx-root $N/ctx-db --blocks $BLOCKS --phases $p --threads 8 --d0 10000 --marks --dump-fills --no-overlays --crossed-file $3 --timeout-s 3600 --out $G > $G/stdout.json 2> $G/stderr.log ||
+    $ENGINE retune run --stage dump-site --cells $G/cells.in --ctx-root $N/ctx-db --blocks $BLOCKS --phases $p --threads 8 --d0 10000 --marks --dump-fills --no-overlays --crossed-file $3 $first --timeout-s 3600 --out $G > $G/stdout.json 2> $G/stderr.log ||
       { tail -5 $G/stderr.log; exit 1; }
     find $G -maxdepth 1 -type f ! -name fills.tsv ! -name fills-parts.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name macd-shape.tsv ! -name run.json ! -name cells.tsv ! -name cells.in ! -name stderr.log -delete
     wall pass$2-p$p
@@ -62,10 +67,10 @@ locked() {
   p42_lock_release; exec 9>&-
   echo "lock released $(date -u +%T)"
 }
-# list 0 = H-621's final lists (the last pass each range and flight was run with)
+# list 0 = H-621's final lists (the last pass each range and flight was run with), the copies with the `#` header lines
 P=$H
-sort -u $P/oct/list1-4.tsv $P/oct/list1-8.tsv > $W/oct-L0.tsv
-sort -u $P/fj/list3-4.tsv $P/fj/list1-8.tsv > $W/fj-L0.tsv
+sort -u $P/oct/list1-4.h.tsv $P/oct/list1-8.h.tsv > $W/oct-L0.tsv
+sort -u $P/fj/list3-4.h.tsv $P/fj/list1-8.h.tsv > $W/fj-L0.tsv
 both() { pass oct $1 $W/oct-L$2.tsv; pass fj $1 $W/fj-L$2.tsv; }
 locked both 1 0
 for R in oct fj; do
