@@ -1,6 +1,7 @@
 #!/bin/bash
 # Glue: TK-1125 H-632 (`kb/task/TK-1125/second-order.md`), the passes on srv. Computes nothing: the binaries do. All outputs in
 # /tmp/tk1125-so (tmpfs); the first orders' runs and lots are H-621's in /tmp/tk1125-po (read only).
+# The LIST files are the ones H-621's stored raw runs were made with: a third pass ran for February - July at 4 ms alone.
 # usage: run.sh <4|8> <gen|judge|news|walk|tables> [fj oct]   ; GRIDS="0" = one grid (the first reading)
 # Second cells: 92<f><k> as built, 93<f><k> after the exit news (f = 0 at 4 ms, 8 at 8 ms; k = 1 row A, 2 row B, 3 control (b)).
 set -euo pipefail
@@ -11,8 +12,8 @@ W=/tmp/tk1125-so; H=/tmp/tk1125-po; TICKS=/data/p42-tk599/tick-store
 GEN=$W/bin/alpha-wickentry; LOOK=$W/bin/alpha-look; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
 ROWS="a b c"; [ -n "${ONLY:-}" ] && ROWS=$ONLY
 case $F in
-  4) B=0; RAW=9101; FIRST=7101; LIST_fj=list3-4.h.tsv; LIST_oct=list2-4.h.tsv; RUN=run4b; NEWS=new4 ;;
-  8) B=8; RAW=9108; FIRST=7108; LIST_fj=list2-8.h.tsv; LIST_oct=list2-8.h.tsv; RUN=run8b; NEWS=new8c ;;
+  4) B=0; RAW=9101; FIRST=7101; LIST_fj=list3-4.h.tsv; LIST_oct=list1-4.h.tsv; RUN=run4b; NEWS=new4 ;;
+  8) B=8; RAW=9108; FIRST=7108; LIST_fj=list1-8.h.tsv; LIST_oct=list1-8.h.tsv; RUN=run8b; NEWS=new8c ;;
   *) echo "flight: 4 | 8"; exit 2 ;;
 esac
 num() { case $1 in a) echo 1 ;; b) echo 2 ;; c) echo 3 ;; esac; }

@@ -628,11 +628,17 @@ impl Grid<'_> {
                     .push(format!("{coin}\t{}\tno price step", s.t_blow));
                 continue;
             };
-            let from = (s.t_blow - BEFORE_MS).max(self.first_day * DAY_MS);
+            let mut from = (s.t_blow - BEFORE_MS).max(self.first_day * DAY_MS);
             let mut to = (s.t_blow + AFTER_MS).min(end);
             let mut x = read_tape(&mut tape, from, to);
             let (first, built, i, j) = loop {
                 let Some((i, j)) = blow_print(&x, s.sd, s.t_blow, &self.cfg.blow) else {
+                    // a gap in the prints longer than the lead-in: the blow's reference stands before it
+                    if from > self.first_day * DAY_MS {
+                        from = (from - DAY_MS).max(self.first_day * DAY_MS);
+                        x = read_tape(&mut tape, from, to);
+                        continue;
+                    }
                     break (None, None, 0, 0);
                 };
                 let o = order(&x, &self.cfg, coin, tick, i, j, s.sd);
