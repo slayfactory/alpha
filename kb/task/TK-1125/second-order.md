@@ -4,15 +4,19 @@
 
 **Best working variant stays version 4 with a third off, no second order:** largest fall 10.3 % / risk-reward 1.78 / 4 404 $ on 1 February - 31 July, 9.7 % / 1.87 / 1 377 $ on 1 October - 18 December 2026. **No row of the second order is kept by the rule.**
 
-**Why.** The second lots earn (+359 / +34 $ row A, +239 / +62 $ row B), but on October - December the first order simply made larger earns more at the same bad case in all three rows. Their risk-reward there is 1.00 - 1.11 against version 4's 1.87.
+**Why.** The second lots earn (+359 / +34 $ row A, +239 / +62 $ row B), but on October - December the first order simply made larger earns more at the same bad case in all three rows. Their risk-reward there is 1.00 - 1.11 against version 4's 1.87. The autumn miss of row B rests on three days (9, 10, 18 December; 6 lots a grid, -15 $): without them the set earns 1 443 against 1 389 $. With the second lots' days moved against the first lots' the rule passes row B on both ranges in about 43 of 100: it cannot see a lever of this size, so 'not kept' means not shown.
 
 **The deposit.** On October - December the second lots push first lots worth 56 / 12 / 60 $ (A / B / C) out of the one deposit, so set A ends 22 $ under version 4 though its second lots earn 34 $. On February - July nothing is pushed out.
 
 **The one caveat.** Three rows on days already seen: row B's pass on February - July is a candidate at most.
 
-**What works: row B (the 5 % against a print 1 s back, the print after the first order is over).** On February - July the set passes: 4 642 $ against 4 473 $ for the bigger first order, largest fall 9.4 % against version 4's 10.3 %, bad case 12.0 % against 11.8 %. Its second lots are above zero in all nine months, but by little on October - December (+62 $ on 70 lots, below zero without its ten best events). Not tried: the second order at a smaller size than the risk rule gives.
+**What works: row B (the 5 % against a print 1 s back, the print after the first order is over).** On February - July the set passes: 4 642 $ against 4 473 $ for the bigger first order, largest fall 9.4 % against version 4's 10.3 %, bad case 12.0 % against 11.8 %. Its second lots are above zero in all nine months, but by little on October - December (+62 $ on 70 lots, below zero without its ten best events). At half size: 4 523 $ / 9.1 % and 1 407 / 10.3 %, +60 and -90 $ against the bigger first order: still no pass. $ over their daily swing for the nine months: version 4 13.6, with row B 13.6, at half 13.7.
+
+Row B is 158 events on 79 days and 64 coins in February - July; its best event is 18 $.
 
 **Row B is mostly not a new impulse** (the verifier): 117 of its 177 February - July lots are row A's own, and in 64 the first order left within 1 s of the blow, so their 5 % is measured from before it. **What is left when the 5 % must be made after the first order's fill, or its end, alone (the reference print and the move after it): not counted.** The stored lots do not carry the impulse's print or its reference print. It needs one more row in `book second-orders` with the reference print held to the first fill (or end) and one pass of that row on both ranges at 4 ms; not run.
+
+Row B's lots that are not row A's: 60 and 28, +45 and +34 $, both bands hold zero.
 
 One 500 $ deposit, sum of four grids / 4. Fall = largest fall of closed $, % of 500 $; bad = the bad case of the reading rule; R = mean winning lot / mean losing lot. "Bigger first" = control (a) at the row's own bad case.
 
@@ -48,7 +52,11 @@ A share above 1 means the other lots together lose. Row C (the further extreme o
 
 **Long / short** (set, $): A 3 090 / 1 673 · 781 / 575; B 3 056 / 1 586 · 813 / 614; version 4 2 930 / 1 474 · 818 / 559. **Months** of row B's second lots: 38, 38, 7, 44, 60, 52 (February - July), 36, 11, 15 (October - December). All sides, months and losing rows: `second-order/rows-4ms.tsv`.
 
+The control is fair: with the takers of the fill's second as a ceiling x1.18 makes 5 156 instead of 5 182 and x1.25 makes 1 647 instead of 1 667 $; no lot reaches 500 $.
+
 **Gate.** Version 4's stored first orders and lots are reproduced exactly on both ranges and all four grids: 31 860 and 14 556 orders, 14 031 and 5 910 filled, 0 differ.
+
+**Found after the look** (critic): row B's second lot taken whole at +2.5 % makes +311 and +109 $ instead of +239 and +62, won 74 and 75 %; the set passes February - July by 424 $ and misses October - December by 160 $. A candidate.
 
 ## Ten largest second lots against the raw tape (five won, five lost)
 
@@ -68,7 +76,7 @@ A share above 1 means the other lots together lose. Row C (the further extreme o
 | C | IDOL long, Oct | -9.95 | 1.26 % | 752 ms | stopped |
 
 - The largest win is luck: the price went 0.0050 -> 0.0047 -> 0.0057 within 8 ms. It is on all four grids, so it is 28 $ of row A's 359 $.
-- EDEN: the limit at the stop is judged by the last print (0.12106, better than the stop) while the exit is charged by the book (0.128, worse than the limit). It errs against the result, and version 4's first lots are charged by the same code.
+- EDEN: the exit's own print (0.12106) is better than the stop, so the reader takes the limit as filled at once, yet charges the book's price (0.128), which a limit at 0.1247 cannot pay (`looks/src/assembly/read.rs:298`). Version 4's own lots: 112 and 53 a grid at 4 ms, 94 and 40 at 8 ms, always against us. Charged at the limit version 4 reads 4 614 $ / 10.1 % / 1.96 and 1 475 / 9.5 / 2.12 at 4 ms, 2 794 / 18.1 / 1.63 and 827 / 8.1 / 1.86 at 8 ms (critic's count, the reader not yet repaired). No row's verdict turns: B +192 and -108 $.
 - In the two lots whose first order filled and yet counts as "not filled" (SIREN long, IDOL), it filled over 1 s after arrival, so the life rule drops it.
 
 ## Deviations
