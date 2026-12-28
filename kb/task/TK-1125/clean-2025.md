@@ -28,7 +28,7 @@ Common to all five (`spec-v9.md`, the post-only rule of H-621, `bx=4` with the c
 | fees | maker 0.014 %, taker 0.035 %; funding not read |
 | flight | **4 ms headline**, 8 ms beside (all legs) |
 
-| set | 1 live (version 1) | 2 version 4 | 3 v4, limit 0.25 % better | 4 the autumn's choice | 5 v4, third at 1.5 R (**if it passes**: H-620, a critic is reading it) |
+| set | 1 live (version 1) | 2 version 4 | 3 v4, limit 0.25 % better | 4 the autumn's choice | 5 v4, third at 1.5 R (H-620: the critic read it, FIX applied: a hair better than 2.5 %, inside the noise; a row of the reading, mark D) |
 |---|---|---|---|---|---|
 | limit | at the extreme | 0.05 % short of it, rounded toward the extreme | as 2 | at the extreme | as 2 |
 | long on a coin off the list | no | minute-close range of the 240 minutes before the stick's minute, (high - low) / low < 10 % | as 2 | the same over 480 minutes, < 15 % | as 2 |
@@ -45,25 +45,27 @@ Sets 2, 3, 5 differ in the reader only; set 4 is read from set 1's engine cell.
 
 Every set prints, at 4 ms and at 8 ms: $ (and % of 500 $), largest fall $ (% of 500 $), risk / reward, longest losing run, lots, lots without a book; then by month, long / short, list / still.
 
-**Expected widths** (February - July's stored lots redrawn by 3-day blocks to 167 days, 4 000 draws, `clean-2025/widths.py`; model, not a forecast of 2025: the draws are of one seen period):
+**Expected widths** (February - July's stored lots redrawn by 3-day blocks to 167 days, 4 000 draws; `alpha-look assembly --forward --widths`, its output `clean-2025/widths.txt`; model, not a forecast of 2025: the draws are of one seen period):
 
-| set, 167 days, 2.5 / 50 / 97.5 % of draws | $ | largest fall, % of 500 $ | risk / reward | longest losing run |
+| set, 167 days, 2.5 / 50 / 97.5 % of draws | largest fall, % of 500 $ | risk / reward | $ | longest losing run |
 |---|---|---|---|---|
-| 1 live | 1 332 / 1 932 / 2 633 | 9.9 / 11.9 / 17.0 | 1.40 / 1.52 / 1.64 | 7 / 9 / 12 |
-| 2 version 4 | 3 258 / 4 025 / 4 889 | 7.3 / 8.8 / 11.9 | 1.65 / 1.78 / 1.93 | 6 / 8 / 10 |
-| 3 v4, limit 0.25 % better | 3 324 / 4 106 / 4 986 | 7.1 / 8.4 / 11.1 | 1.64 / 1.78 / 1.95 | 6 / 8 / 9 |
-| 4 autumn | 2 529 / 3 297 / 4 223 | 8.3 / 13.2 / 17.9 | 1.39 / 1.50 / 1.61 | 7 / 9 / 12 |
-| 5 v4, third at 1.5 R | 3 274 / 4 046 / 4 917 | 7.3 / 8.6 / 11.6 | 1.68 / 1.83 / 1.99 | 6 / 8 / 10 |
-| (v4 without the still coin, for mark B) | 1 930 / 2 535 / 3 220 | 6.3 / 7.3 / 11.3 | 1.60 / 1.77 / 1.97 | 6 / 8 / 9 |
+| 1 live | 9.9 / 12.0 / 17.0 | 1.39 / 1.52 / 1.64 | 1 312 / 1 936 / 2 609 | 7 / 9 / 12 |
+| 2 version 4 | 7.4 / 8.8 / 11.9 | 1.64 / 1.78 / 1.93 | 3 222 / 4 033 / 4 864 | 6 / 8 / 10 |
+| 3 v4, limit 0.25 % better | 7.1 / 8.4 / 11.1 | 1.64 / 1.79 / 1.94 | 3 304 / 4 118 / 4 958 | 6 / 8 / 9 |
+| 4 autumn | 8.3 / 13.2 / 17.9 | 1.39 / 1.50 / 1.61 | 2 516 / 3 305 / 4 186 | 7 / 9 / 12 |
+| 5 v4, third at 1.5 R | 7.3 / 8.6 / 11.6 | 1.68 / 1.82 / 1.98 | 3 252 / 4 057 / 4 888 | 6 / 8 / 10 |
+| (v4 without the still coin, for mark B) | 6.3 / 7.3 / 11.4 | 1.60 / 1.77 / 1.97 | 1 922 / 2 540 / 3 205 | 6 / 8 / 9 |
 
-| difference | $ | fall, points of 500 $ | risk / reward | draws with $ <= 0 |
+| difference | fall, points of 500 $ | risk / reward | $ | draws with $ <= 0 |
 |---|---|---|---|---|
-| version 4 - live | +1 665 / +2 096 / +2 547 | -8.1 / -3.1 / +0.6 | +0.13 / +0.26 / +0.41 | 0.000 |
-| limit 0.25 % - version 4 | +26 / +82 / +142 | -1.2 / -0.3 / +0.7 | -0.07 / 0.00 / +0.07 | 0.003 |
-| third at 1.5 R - version 4 | -13 / +23 / +60 | -1.6 / -0.2 / +0.1 | 0.00 / +0.04 / +0.09 | 0.106 |
-| version 4 - version 4 without the still coin | +1 118 / +1 493 / +1 891 | -2.5 / +1.4 / +3.8 | -0.10 / +0.01 / +0.10 | 0.000 |
-| autumn - live | +945 / +1 370 / +1 824 | -5.8 / +0.3 / +5.2 | -0.13 / -0.02 / +0.09 | 0.000 |
-| version 4 - autumn | +357 / +719 / +1 107 | -6.6 / -4.3 / +0.4 | +0.14 / +0.28 / +0.43 | 0.000 |
+| version 4 - live | -8.2 / -3.2 / +0.5 | +0.13 / +0.26 / +0.41 | +1 665 / +2 094 / +2 563 | 0.000 |
+| limit 0.25 % - version 4 | -1.1 / -0.3 / +0.8 | -0.07 / 0.00 / +0.07 | +28 / +83 / +142 | 0.002 |
+| third at 1.5 R - version 4 | -1.6 / -0.2 / +0.1 | 0.00 / +0.04 / +0.09 | -14 / +23 / +59 | 0.104 |
+| version 4 - version 4 without the still coin | -2.5 / +1.4 / +3.7 | -0.10 / +0.01 / +0.10 | +1 111 / +1 492 / +1 889 | 0.000 |
+| autumn - live | -5.9 / +0.2 / +5.3 | -0.13 / -0.02 / +0.09 | +952 / +1 373 / +1 814 | 0.000 |
+| version 4 - autumn | -6.2 / -4.3 / +0.4 | +0.14 / +0.28 / +0.43 | +364 / +717 / +1 104 | 0.000 |
+
+The $ thresholds of marks A - E (450 / 390 / 60 / 40 / 450) stand: the half-widths of the draws are 449 / 389 / 57 / 37 / 431 $ (marks A, B, C, D, E).
 
 These widths are **inside one period**. Between periods the pace moves more: version 4 - live is 12.6 $ a day on February - July, 12.1 on August - September, 5.8 on October - December; over 167 days that is ~970 - 2 100 $ (model). So a mark asks for the sign beyond one half-width, not for February - July's size.
 
@@ -76,7 +78,7 @@ Each is read once. **Between keep and drop = too few to say:** nothing changes, 
 | **A. version 4** against live | $ difference >= +450, fall not above live's, risk / reward not below | $ difference <= 0, or fall above live's by > 4 points with risk / reward below | the robot is written to version 4 / version 4 is a hypothesis again, live stays the ruler |
 | **B. long on a still coin** (v4 with - without) | >= +390 $ and fall not larger by > 4 points | <= 0 $ | stays in version 4 / it is dropped: version 4 = the column without it |
 | **C. limit 0.25 % better** - version 4 | >= +60 $ and fall not larger | <= 0 $ | the offset goes into version 4 / the limit stays at the stop's price |
-| **D. third at 1.5 R** - version 4 (only if H-620 passes its critic) | risk / reward higher, fall not larger, $ not lower by > 40 | risk / reward lower and fall larger | it replaces 2.5 % / 2.5 % stays |
+| **D. third at 1.5 R** - version 4 (H-620, read by the critic) | risk / reward higher, fall not larger, $ not lower by > 40 | risk / reward lower and fall larger | it replaces 2.5 % / 2.5 % stays |
 | **E. the autumn's choice** | >= +450 $ over live | <= 0 $ over live | choosing on one season carries to unseen days / it does not; if it also beats version 4 with no larger fall, its 8 h, 1 % and whole short become candidates for version 4 (not adopted on this reading) |
 
 On each set, no keep or drop, only what is said:

@@ -4,13 +4,26 @@ Owner (an order): «ну кстати чтобы это не было подго
 
 ## Result: repaired post-only rule, 4 ms (28.12)
 
-**The set chosen on October - December alone makes 3 618 $ (724 % of the 500 $ deposit) on February - July, largest fall 66 $ (13.2 %), risk / reward 1.50.** Live (version 1) on the same days: 2 118 $ (424 %), 69 $ (13.9 %), 1.52. Version 4: 4 404 $ (881 %), 51 $ (10.3 %), 1.78. At live's fall the chosen set makes 3 794 $, version 4 5 915 $.
+Every cell below: largest fall $ (% of 500 $) / risk-reward / $.
+
+**Best variant: version 4 with the limit at the stop 0.25 % better for us. February - July: largest fall 49 $ (9.7 %), risk / reward 1.79, 4 494 $; October - December: 47 $ (9.4 %), 1.83, 1 405 $** (`clean-2025/widths.txt`; the offset was tried with both ranges open, not a forward).
+
+| set, sizes as they are | February - July | October - December |
+|---|---|---|
+| version 4, limit 0.25 % better | 49 (9.7 %) / 1.79 / 4 494 | 47 (9.4 %) / 1.83 / 1 405 |
+| version 4 | 51 (10.3 %) / 1.78 / 4 404 | 48 (9.7 %) / 1.87 / 1 377 |
+| chosen on October - December alone (the forward of this page) | 66 (13.2 %) / 1.50 / 3 618 | 50 (9.9 %) / 1.66 / 1 500, fitted |
+| live (version 1), the ruler | 69 (13.9 %) / 1.52 / 2 118 | 71 (14.2 %) / 1.50 / 911 |
+
+At live's fall the chosen set makes 3 794 $ on February - July, version 4 5 915 $.
 
 The set: long on a coin still 8 h under 15 %; limit at the stop 1 % better for us, 100 ms; short lot taken whole at 1.5 R. It beats live by 1 501 $ (95 % by 3-day blocks 1 058 ... 1 946; by coins 951 ... 2 032; without the 3 best coins 1 255). Four fifths of it is the still coin: alone over live +1 223 $ [888, 1 573], put in last +1 227 [887, 1 581]. The limit at the stop adds 175 [21, 333], the early sale of the short 29 [-256, 305]; that one is a brake: the short side's fall 54 -> 29 $.
 
-**Thesis: holds for the $, not for the fall.** Sizes as they are the gain over live is 7.5 $ a day on October - December and 8.3 on February - July, up in 9 months of 9. The fall is 66 $ against live's 69, risk / reward 1.50 against 1.52. At live's fall the gain is 15.0 and 9.3 $ a day, but that score hangs on one second (below).
+**Thesis: holds for the $, not for the fall.** The fall is 66 $ against live's 69, risk / reward 1.50 against 1.52. Sizes as they are the gain over live is 7.5 $ a day on October - December and 8.3 on February - July, up in 9 months of 9. At live's fall the gain is 15.0 and 9.3 $ a day, but that score hangs on one second (below).
 
 **One caveat.** Only the choice is a forward. The still coin, 81 % of the gain, was found on 27.12 with both ranges open; so were the limit at the stop and the places in R. Their clean reading is August - September, read once on 27.12 for version 4 (`docs/research/reviews/tk1125-critic-2026-12-27-aug-sep-reading.md`): still coins +494 $, near limit +142, limit at the stop +120.
+
+**The path without the stop** (4 810 $ on February - July) holds Ke, and Ke on October - December carries February - July's price steps (a coin's step before the exchange coarsened it comes from the earlier range), so its October - December fit is not made of that range's data alone.
 
 ### Where the choice hangs
 
@@ -31,24 +44,24 @@ The path (score = $ at live's fall on October - December; live 911): limit 1 % b
 
 ### Sets, sizes as they are
 
-Each cell: $ / largest fall $ (% of 500 $) / risk-reward.
+Each cell: largest fall $ (% of 500 $) / risk-reward / $.
 
 | set | February - July | October - December |
 |---|---|---|
-| live (version 1), all | 2 118 / 69 (13.9 %) / 1.52 | 911 / 71 (14.2 %) / 1.50 |
-| - long | 989 / 55 (11.1 %) / 1.51 | 483 / 47 (9.5 %) / 1.65 |
-| - short | 1 128 / 63 (12.6 %) / 1.52 | 427 / 98 (19.5 %) / 1.40 |
-| chosen on Oct - Dec, all | **3 618 / 66 (13.2 %) / 1.50** | 1 500 / 50 (9.9 %) / 1.66, fitted |
-| - long | 2 250 / 51 (10.3 %) / 1.58 | 842 / 41 (8.1 %) / 1.88 |
-| - short | 1 368 / 29 (5.8 %) / 1.41 | 657 / 47 (9.4 %) / 1.46 |
-| the same, path without the stop, all | 4 810 / 59 (11.8 %) / 1.57 | 1 797 / 39 (7.7 %) / 1.83, fitted |
-| - long | 3 010 / 63 (12.6 %) / 1.68 | 982 / 41 (8.2 %) / 2.00 |
-| - short | 1 800 / 30 (6.0 %) / 1.48 | 815 / 27 (5.5 %) / 1.71 |
-| version 4, all | 4 404 / 51 (10.3 %) / 1.78 | 1 377 / 48 (9.7 %) / 1.87 |
-| - long | 2 930 / 50 (9.9 %) / 1.77 | 818 / 46 (9.2 %) / 1.94 |
-| - short | 1 474 / 49 (9.8 %) / 1.78 | 559 / 42 (8.4 %) / 1.78 |
+| live (version 1), all | 69 (13.9 %) / 1.52 / 2 118 | 71 (14.2 %) / 1.50 / 911 |
+| - long | 55 (11.1 %) / 1.51 / 989 | 47 (9.5 %) / 1.65 / 483 |
+| - short | 63 (12.6 %) / 1.52 / 1 128 | 98 (19.5 %) / 1.40 / 427 |
+| chosen on Oct - Dec, all | **66 (13.2 %) / 1.50 / 3 618** | 50 (9.9 %) / 1.66 / 1 500, fitted |
+| - long | 51 (10.3 %) / 1.58 / 2 250 | 41 (8.1 %) / 1.88 / 842 |
+| - short | 29 (5.8 %) / 1.41 / 1 368 | 47 (9.4 %) / 1.46 / 657 |
+| the same, path without the stop, all | 59 (11.8 %) / 1.57 / 4 810 | 39 (7.7 %) / 1.83 / 1 797, fitted |
+| - long | 63 (12.6 %) / 1.68 / 3 010 | 41 (8.2 %) / 2.00 / 982 |
+| - short | 30 (6.0 %) / 1.48 / 1 800 | 27 (5.5 %) / 1.71 / 815 |
+| version 4, all | 51 (10.3 %) / 1.78 / 4 404 | 48 (9.7 %) / 1.87 / 1 377 |
+| - long | 50 (9.9 %) / 1.77 / 2 930 | 46 (9.2 %) / 1.94 / 818 |
+| - short | 49 (9.8 %) / 1.78 / 1 474 | 42 (8.4 %) / 1.78 / 559 |
 
-Version 4 beats the autumn's choice on February - July by 785 $ [404, 1 191] with less fall and a better risk / reward; on October - December they are level.
+Against the autumn's choice on February - July version 4 has less fall, a better risk / reward and 785 $ [404, 1 191] more; on October - December they are level.
 
 **Months, $ (all).**
 
@@ -66,11 +79,11 @@ Set: near limit 0.05 %; still 1 h under 20 %; resting stop, the next print; long
 
 | set | October - December | February - July |
 |---|---|---|
-| chosen on Feb - Jul, all | **1 527 / 81 (16.1 %) / 1.41** | 6 377 / 60 (12.0 %) / 1.53, fitted |
-| - long | 1 010 / 57 (11.5 %) / 1.57 | 4 449 / 68 (13.6 %) / 1.56 |
-| - short | 517 / 107 (21.4 %) / 1.20 | 1 929 / 77 (15.3 %) / 1.48 |
+| chosen on Feb - Jul, all | **81 (16.1 %) / 1.41 / 1 527** | 60 (12.0 %) / 1.53 / 6 377, fitted |
+| - long | 57 (11.5 %) / 1.57 / 1 010 | 68 (13.6 %) / 1.56 / 4 449 |
+| - short | 107 (21.4 %) / 1.20 / 517 | 77 (15.3 %) / 1.48 / 1 929 |
 
-On October - December it beats live by 616 $ (95 % by days 312 ... 918) with a larger fall. At live's fall: 1 360 $ against 911. Kept a day: 19 % (5.7 of 29.3 $), sizes as they are 33 %. The mirror keeps less than the autumn's choice: its fall on October - December is 13 October: without that day 1 571 / 57 / 1.45. The resting stop is not the summer's own: without that day the autumn takes it too. It needs a trigger within a millisecond, which was not measured (`held-stop.md`); its worst lot in the autumn's set is -51.8 $ against -27.6.
+On October - December its fall is larger than live's and its risk / reward lower; its $ are 616 above (95 % by days 312 ... 918). At live's fall: 1 360 $ against 911. Kept a day: 19 % (5.7 of 29.3 $), sizes as they are 33 %. The mirror keeps less than the autumn's choice: its fall on October - December is 13 October: without that day 1 571 / 57 / 1.45. The resting stop is not the summer's own: without that day the autumn takes it too. It needs a trigger within a millisecond, which was not measured (`held-stop.md`); its worst lot in the autumn's set is -51.8 $ against -27.6.
 
 ### Each slot alone: its best variant on October - December, read on February - July
 
@@ -89,21 +102,23 @@ $ at one size as it is; score = $ at live's fall.
 
 ### The second rule: smallest largest fall, income not under live's on the fit range
 
-113 143 sets of up to three levers, sizes as they are. Each cell: $ / largest fall $ (% of 500 $) / risk-reward.
+113 143 sets of up to three levers, sizes as they are. Each cell: largest fall $ (% of 500 $) / risk-reward / $.
 
 | set | February - July | October - December |
 |---|---|---|
-| live | 2 118 / 69 (13.9 %) / 1.52 | 911 / 71 (14.2 %) / 1.50 |
-| autumn's: life 1 s, size by the book, short two thirds at 1.5 R | **1 971 / 45 (9.0 %) / 1.40** | 990 / 34 (6.8 %) / 1.38, fitted |
-| - long / short | 1 012 / 41 · 959 / 33 | 434 / 64 · 556 / 24 |
-| summer's (mirror): life 1 s, long half at 1.5 R, short whole at 1.5 R | 2 152 / 33 (6.6 %) / 1.25, fitted | **912 / 65 (13.0 %) / 1.13** |
-| - long / short | 1 086 / 28 · 1 066 / 31 | 364 / 60 · 548 / 60 |
+| live | 69 (13.9 %) / 1.52 / 2 118 | 71 (14.2 %) / 1.50 / 911 |
+| autumn's: life 1 s, size by the book, short two thirds at 1.5 R | **45 (9.0 %) / 1.40 / 1 971** | 34 (6.8 %) / 1.38 / 990, fitted |
+| - long / short, fall / $ | 41 / 1 012 · 33 / 959 | 64 / 434 · 24 / 556 |
+| summer's (mirror): life 1 s, long half at 1.5 R, short whole at 1.5 R | 33 (6.6 %) / 1.25 / 2 152, fitted | **65 (13.0 %) / 1.13 / 912** |
+| - long / short, fall / $ | 28 / 1 086 · 31 / 1 066 | 60 / 364 · 60 / 548 |
 
 The autumn's calm set still cuts the fall by a third on February - July, but its income there is under live's (-147 $). The summer's keeps live's income on October - December and little of the lower fall.
 
 ### Rolling: each month chosen on all months before it
 
-March - July and October - December: 6 386 $ / fall 16.1 % / 1.39 against live's 2 913 / 14.6 % / 1.52; at live's fall 5 802 $. Month by month: `forward/rolling.tsv`.
+March - July and October - December: largest fall 16.1 % / risk / reward 1.39 / 6 395 $ against live's 14.6 % / 1.52 / 2 928 $; at live's fall 5 810 $. Month by month: `forward/rolling.tsv`.
+
+Repaired 28.12 (the verifier): the month filter took a fill's month without the range's end, so the fills after 20:00 UTC on 31 July were out (KOMAUSDT). Old -> new: chosen, all 8 months 6 386 -> 6 395 $; at live's fall 5 802 -> 5 810 $; live 2 913 -> 2 928 $; July chosen 760 -> 770, July live 305 -> 320 $. No other table moved.
 
 ### Born when
 
@@ -196,7 +211,7 @@ The near limit 0.1 % and the risk set are stored numbers (`bounce-grid/fj2/rows.
 | `forward/calm.tsv` | `9ace06b91c2fdeef3eeda38710ee39c7` |
 | `forward/calm.txt` | `ffec034afd8238535bc87b073a7ddafe` |
 | `forward/path.tsv` | `6bb66da7fb1700295997674a096b94bd` |
-| `forward/rolling.tsv` | `3f71533da5258a4f86bc5a0df9bdae4f` |
+| `forward/rolling.tsv` (re-made after the repair below; was `3f71533da525`) | `405425ee85360e2d26f6db1e5632319b` |
 | `forward/sets.tsv` | `3097469b98451ab947fa2b11d55c8723` |
 | `forward/sets.txt` | `8582f05cd32157baa7c9b98f15dd3adb` |
 | `forward/slots.tsv` | `5e44b998caaf8e2a7be800e6f1b89687` |
@@ -208,6 +223,8 @@ The near limit 0.1 % and the risk set are stored numbers (`bounce-grid/fj2/rows.
 | `post-only/final/marks.tsv` | `d633c8a5e988bed310e9fc3be3cac037` |
 | `post-only/final/months.tsv` | `574755befaeff41130ea9d3f5cb41db6` |
 | `post-only/final/versions.tsv` | `f71c6430fc0a3e378035d46aa1722b58` |
+
+**After the verifier's repairs (28.12).** `alpha-look` built from `745db4321` (`t3/tk1125-exits-v4` with this branch merged in), binary md5 `19e3f7df9cf3bb960fdc3115dd969276`, walks made again on the same lots: the other seven tables of this page and post-only's seven are byte-equal to the committed ones; `rolling.tsv` moved as said above; `clean-2025/widths.txt` (`a3fcbabe5a29c3654c26578489a90b75`) is its `--widths` run. The gate now refuses lots it holds no stored row for (the two ranges in each other's place among them).
 
 ## The same reading on lots: one command
 
