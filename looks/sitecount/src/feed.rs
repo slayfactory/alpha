@@ -1,4 +1,4 @@
-//! A book's feed as text: a line `sitefeed 2`, then a lot a line, tab-separated. A lot the row does not take has the first eleven
+//! A book's feed as text: a line `sitefeed 3`, then a lot a line, tab-separated. A lot the row does not take has the first eleven
 //! fields alone. A print is `dt:coins`, `dt` from the fill. The prints are cut where no order of the book can reach them: an order
 //! is at most the $ that traded against it (`usd`) x the size rule, and an exit's limit has at least a tenth of a print.
 
@@ -7,9 +7,11 @@ use std::fmt::Write as _;
 
 use crate::count::{Body, Lot, Prints, Quote, Stop, Take};
 
-/// 2: the prints of the limit at the stop are kept to ten orders. A feed of 1 keeps one order's and would be counted short, so it is
-/// refused.
-const HEAD: &str = "sitefeed 2";
+/// 2: the prints of the limit at the stop are kept to ten orders. 3: a lot whose exit took at once at the engine's size carries
+/// them too, its time marked `*`. A feed before would be counted short or past the limit, so it is refused.
+const HEAD: &str = "sitefeed 3";
+/// before the time of a limit at the stop: at the engine's size the exit took at once
+const AT_ONCE: char = '*';
 
 /// A book: its lots in the order (grid, fill time, coin) and the coins' names.
 #[derive(Debug, Default, PartialEq)]
@@ -119,6 +121,9 @@ pub fn write_to(coins: &[String], lots: &[Lot], grid: u32, far: Reach) -> String
             out.push('\t');
             let reach = l.usd.max(0.0) * b.scale / l.p_in;
             if let Some(s) = &b.stop {
+                if s.at_once {
+                    out.push(AT_ONCE);
+                }
                 let _ = write!(out, "{}\t{}\t", s.t, s.net);
                 prints(&mut out, &s.may, l.t_in, reach * far.stop);
             } else {
@@ -244,10 +249,15 @@ fn lot(line: &str, ids: &mut HashMap<String, u32>, coins: &mut Vec<String>) -> R
     let stop = if t.is_empty() {
         None
     } else {
+        let (at_once, t) = match t.strip_prefix(AT_ONCE) {
+            Some(rest) => (true, rest),
+            None => (false, t),
+        };
         Some(Stop {
             t: num(t)?,
             net: num(net)?,
             may: read_prints(may, l.t_in)?,
+            at_once,
         })
     };
     let (price, share, quals) = (next()?, next()?, next()?);

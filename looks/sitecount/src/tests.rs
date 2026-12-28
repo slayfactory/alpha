@@ -131,6 +131,7 @@ fn a_feed_reads_back_and_its_cut_prints_count_the_same() {
             t: 20,
             net: -0.012,
             may: prints.clone(),
+            at_once: true,
         });
         b.take = Some(Take {
             price: 1.025,
@@ -167,6 +168,7 @@ fn the_limit_at_the_stop_has_the_share_of_each_print_that_the_take_has() {
             t: 20,
             net: -0.02,
             may: vec![(21, 1_000.0)],
+            at_once: false,
         });
     }
     let lots = [l];
@@ -184,7 +186,7 @@ fn the_limit_at_the_stop_has_the_share_of_each_print_that_the_take_has() {
 #[test]
 fn a_feed_of_the_version_before_is_refused_aloud() {
     let written = feed::write(&["AAAUSDT".to_string()], &[lot(0, 0.0)], 0);
-    let old = written.replacen("sitefeed 2", "sitefeed 1", 1);
+    let old = written.replacen("sitefeed 3", "sitefeed 2", 1);
     assert_ne!(old, written);
     assert!(feed::read(&written).is_ok());
     assert!(feed::read(&old).is_err_and(|e| e.contains("version")));
@@ -195,4 +197,69 @@ fn a_feed_of_the_version_before_is_refused_aloud() {
         wasm::sc_load(ptr, old.len())
     };
     assert_eq!(load, -1);
+}
+
+/// A lot that took at once at the engine's size: at a size priced past its stop the limit rests instead.
+#[test]
+fn a_size_priced_past_the_stop_rests_at_the_limit() {
+    let mut l = lot(0, -0.01);
+    if let Some(b) = &mut l.body {
+        // a thin book under the stop: the engine's 100 $ leave at it, a large order walks far past it
+        let mut depth = [1_000.0; 14];
+        depth[0] = 150.0;
+        b.exit = Some(Quote {
+            top: 0.991,
+            depth,
+            cap: None,
+            own: None,
+            after: None,
+        });
+        b.stop = Some(Stop {
+            t: 20,
+            net: -0.011,
+            may: vec![(21, 1_000_000.0)],
+            at_once: true,
+        });
+    }
+    let lots = [l];
+    let taken = |lev: f64| {
+        let v = deal(&lots, &how(lev, Money::Full { reinvest: 1.0 }), 0);
+        (v.taken[0].why, v.taken[0].px)
+    };
+    assert_eq!(taken(0.2).0, 0);
+    let (why, px) = taken(50.0);
+    assert_eq!(why, 1);
+    assert!(near(px, 0.99), "{px}");
+}
+
+/// With the later book stored and no earlier one, the unfilled part takes the worse of that book and the walk's sale.
+#[test]
+fn a_rest_with_one_later_book_takes_the_worse() {
+    let sold = |top: f64| {
+        let mut l = lot(0, -0.01);
+        if let Some(b) = &mut l.body {
+            let q = Quote {
+                top,
+                depth: [1e9; 14],
+                cap: None,
+                own: None,
+                after: None,
+            };
+            b.late = Some((40, q));
+            b.stop = Some(Stop {
+                t: 30,
+                net: -0.05,
+                may: Vec::new(),
+                at_once: false,
+            });
+        }
+        deal(&[l], &how(1.0, Money::Fixed), 0).taken[0].px
+    };
+    // a book under the sale's price is charged; a kinder one is not
+    assert!(sold(0.90) < 0.91);
+    assert!(
+        (sold(0.99) - (1.0 - 0.05 + 4.9e-4)).abs() < 1e-9,
+        "{}",
+        sold(0.99)
+    );
 }

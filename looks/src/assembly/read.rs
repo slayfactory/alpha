@@ -78,6 +78,19 @@ pub struct Take {
     pub quals: Vec<(i64, f64)>,
 }
 
+/// The limit at the stop as the page's counter reads it, whose order's size and share of each print are its own.
+pub struct Rested {
+    /// the market order sent after the wait: the walk's sale, its time and net
+    pub t: i64,
+    pub net: f64,
+    /// the prints of the wait
+    pub may: Vec<(i64, f64)>,
+    /// at the engine's size the exit took at its arrival
+    pub at_once: bool,
+    /// the walk had that sale; else `net` is the worse of the stored exit and its print
+    pub walked: bool,
+}
+
 #[derive(Default)]
 pub struct Read {
     pub sawed: bool,
@@ -89,6 +102,8 @@ pub struct Read {
     pub stop: Option<(i64, f64)>,
     /// the prints that may fill the limit at the stop, where it was sent: every print of the wait
     pub limit: Option<Vec<(i64, f64)>>,
+    /// the limit for the page: of every stopped lot it was or could have been sent for
+    pub rested: Option<Rested>,
     pub stopped: bool,
     /// the limit filled whole
     pub filled: bool,
@@ -391,12 +406,14 @@ fn refused(runs: &[PathBuf], cell: u32) -> Result<(f64, f64)> {
 
 /// What a limit at the stop gives: the exit's (ms, net), `None` = the stored one; the market's sale missing; the limit
 /// filled whole; the prints that may fill it, where it was sent (every print of the wait).
-#[derive(Default)]
+#[derive(Clone, Default)]
 struct LimitSale {
     stop: Option<(i64, f64)>,
     unwalked: bool,
     filled: bool,
     may: Option<Vec<(i64, f64)>>,
+    /// the market order after the wait: (ms, net), and whether the walk had it
+    after: Option<(i64, f64, bool)>,
 }
 
 /// The limit `off` from the stop, waiting `wait` ms, then the market order.
@@ -416,6 +433,20 @@ fn limit_sale(
     if sd * (w.p_out - limit) >= 0.0 && sd * (charged - limit) >= -limit * 1e-9 {
         return LimitSale::default();
     }
+    resting_sale(x, l, flight, trigger, w, (off, wait))
+}
+
+/// `limit_sale` of a limit that did not take at its arrival.
+fn resting_sale(
+    x: &Prints,
+    l: &Lot,
+    flight: i64,
+    trigger: i64,
+    w: &Walked,
+    (off, wait): (f64, i64),
+) -> LimitSale {
+    let sd = f64::from(l.sd);
+    let limit = l.stop_px * (1.0 + sd * off);
     let from = trigger + flight;
     let until = from + wait;
     let (need, mut got, mut last) = (l.size / l.p_in, 0.0, from);
@@ -430,8 +461,19 @@ fn limit_sale(
     }
     let filled = (got / need).min(1.0);
     let at_limit = sd * (limit / l.p_in - 1.0) - MAKER - MAKER * limit / l.p_in;
+    // the market order sent after the wait; the walk's sale then against its own at the stored moment
+    let sold = match (w.sales.get(&(wait + 2 * flight)), w.sales.get(&flight)) {
+        (Some(&(t, net)), Some(&(_, base))) => Some((t, l.net + net - base)),
+        _ => None,
+    };
+    // without it, the worse of what is known of the exit, never the limit's own price
+    let printed = sd * (w.p_out / l.p_in - 1.0) - MAKER - TAKER;
+    let after = sold.map_or((until + flight, l.net.min(printed), false), |(t, net)| {
+        (t, net, true)
+    });
     let mut out = LimitSale {
         may: Some(may),
+        after: Some(after),
         ..LimitSale::default()
     };
     if filled >= 1.0 {
@@ -439,13 +481,9 @@ fn limit_sale(
         out.filled = true;
         return out;
     }
-    // the rest by the market order, sent after the wait; the walk's sale then against its own at the stored moment
-    match (w.sales.get(&(wait + 2 * flight)), w.sales.get(&flight)) {
-        (Some(&(t, net)), Some(&(_, base))) => {
-            let market = l.net + net - base;
-            out.stop = Some((t, filled * at_limit + (1.0 - filled) * market));
-        }
-        _ => out.unwalked = true,
+    match sold {
+        Some((t, market)) => out.stop = Some((t, filled * at_limit + (1.0 - filled) * market)),
+        None => out.unwalked = true,
     }
     out
 }
@@ -469,6 +507,22 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, forward: boo
         return;
     };
     let sale = limit_sale(x, l, flight, trigger, w, (0.0, WAIT));
+    let at_once = sale.may.is_none();
+    let paged = if at_once {
+        resting_sale(x, l, flight, trigger, w, (0.0, WAIT))
+    } else {
+        sale.clone()
+    };
+    out.rested = paged
+        .after
+        .zip(paged.may)
+        .map(|((t, net, walked), may)| Rested {
+            t,
+            net,
+            may,
+            at_once,
+            walked,
+        });
     out.stop = sale.stop;
     out.unwalked = sale.unwalked;
     out.filled = sale.filled;
