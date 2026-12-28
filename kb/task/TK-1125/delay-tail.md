@@ -38,3 +38,17 @@ Item 4's condition is met on February - July with that range's own news: lots la
 **The draw on the road** (written before its numbers): cells 4 / 7 / 8 / 12 ms of the repaired rule and 16 ms of the old one; a drawn lateness under 5 ms takes the 4 ms lot, 7 to 8 the 7 ms lot, 8 to 9 the 8 ms lot; between two cells (5 to 7, 9 to 12, 13 to 15) one of the two by chance in proportion; 16 ms and more, and a second with 4 or more coins sending, the 16 ms lot. 24 draws; the $ by month of the order's 3 and 4 ms rows. The silent robot is read again on the 7 ms lots.
 
 **The rule's lines on the main row** are the same lines, named as read after his words of 29.12; each ms of the road is priced by the draws with the order at 4, 3, 2, 1, 0 ms flat.
+
+## The order's way, measured (29.12, 03:35 - 03:40 GMT+4)
+
+The coordinator measured it with the owner's own test key (`В-397`): a t3.micro in AWS Tokyo (zone apne1-az4, clock on Amazon's time server, offset under 0.1 ms), Python, `order.place` / `order.cancel` over ws-fapi, 60 post-only limits of about 6 $ on six coins 3 % under the price, taken off after 1 s, none filled; quiet minutes. Ms:
+
+| what | n | 10 % | half | 90 % | 99 % |
+|---|---|---|---|---|---|
+| place: send to the answer's `updateTime` (whole ms, the true value 0 - 1 ms more) | 60 | -0.35 | 0.12 | 0.56 | 5.00 |
+| place: send to answer heard | 60 | 1.24 | 1.32 | 1.51 | 6.04 |
+| cancel: send to `updateTime` | 60 | -0.17 | 0.11 | 0.64 | 4.10 |
+| cancel: send to answer heard | 60 | 1.30 | 1.39 | 1.52 | 5.68 |
+| news of `@trade` on six coins in the same minute, exchange time to heard (45 s, 7 980 prints) | | 1.6 | 2.4 | 6.9 | 13.1 |
+
+So one way is about **0.6 ms at the middle**, never over the round trip of 1.3; the whole road in quiet minutes is about 3 ms, with the news at our sends (3.3 | 3.7 ms, heard in Google Tokyo) about 4 - 4.5. **Not shown:** a rush, an order at the touch, the engine's queue in a burst. The owner's 3 ms stays his chosen number until he says otherwise; measured, it is the hard side of the middle and covers part of the tail. In the as-in-life table the row «order's way as measured» draws half 0.6, one in ten 1.1, one in a hundred 5.5 (straight between them, flat below the middle and above 99).

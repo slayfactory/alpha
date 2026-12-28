@@ -15,13 +15,15 @@ for R in fj oct; do
 done
 s=$(date +%s)
 # one range per process (the two together were killed for memory); the files are then joined, one header
-for R in fj oct; do
-  if [ $R = fj ]; then D="$NF 2026-02-01 2026-07-31"; else D="$NO 2026-10-01 2026-12-18"; fi
-  mkdir -p $O/$R
-  nice -n 10 $B assembly --brake --delay-tail --flights 4 \
-    --range $D $W/$R/four7 0 0 0 --mid-range $D $W/$R/new7 0 0 0 --slow-range $D $H/$R/new8c 0 0 0 --old-range $D $O/old/$R 0 0 0 \
-    --tape $TICKS --threads 4 --out $O/$R > $O/$R/run.log 2>&1 || { tail -20 $O/$R/run.log; exit 1; }
+for V in four one; do
+  for R in fj oct; do
+    if [ $R = fj ]; then D="$NF 2026-02-01 2026-07-31"; else D="$NO 2026-10-01 2026-12-18"; fi
+    mkdir -p $O/$V/$R
+    nice -n 10 $B assembly --brake --delay-tail --flights 4 $([ $V = one ] && echo --road-one) \
+      --range $D $W/$R/four7 0 0 0 --mid-range $D $W/$R/new7 0 0 0 --slow-range $D $H/$R/new8c 0 0 0 --old-range $D $O/old/$R 0 0 0 \
+      --tape $TICKS --threads 4 --out $O/$V/$R > $O/$V/$R/run.log 2>&1 || { tail -20 $O/$V/$R/run.log; exit 1; }
+  done
 done
-for f in rows months; do { cat $O/fj/road-$f.tsv; tail -n +2 $O/oct/road-$f.tsv; } > $O/road-$f.tsv; done
-for f in said robot; do cat $O/fj/road-$f.txt $O/oct/road-$f.txt > $O/road-$f.txt; done
+for f in rows months; do { cat $O/four/fj/road-$f.tsv; for d in four/oct one/fj one/oct; do tail -n +2 $O/$d/road-$f.tsv; done; } > $O/road-$f.tsv; done
+for f in said robot; do cat $O/four/fj/road-$f.txt $O/four/oct/road-$f.txt $O/one/fj/road-$f.txt $O/one/oct/road-$f.txt > $O/road-$f.txt; done
 echo "wall road $(( $(date +%s) - s )) s"

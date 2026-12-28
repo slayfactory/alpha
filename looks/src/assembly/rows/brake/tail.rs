@@ -74,7 +74,12 @@ fn word(x: i64) -> u64 {
 }
 
 fn lateness(table: &[f64; 8], u: f64) -> f64 {
-    for (s, v) in SHARES.windows(2).zip(table.windows(2)) {
+    along(&SHARES, table, u)
+}
+
+/// The value at share `u`, straight between the table's own points.
+fn along(shares: &[f64], table: &[f64], u: f64) -> f64 {
+    for (s, v) in shares.windows(2).zip(table.windows(2)) {
         if let ([a, b], [x, y]) = (s, v) {
             if u <= *b {
                 return x + (y - x) * (u - a) / (b - a);
@@ -348,17 +353,24 @@ fn cell_at_road(ms: f64, u: f64) -> usize {
     }
 }
 
-/// The order's own way: `Flat` ms for every order, or about `Spread` ms at the middle, one in ten over twice that.
+/// The order's one way as measured from Tokyo in quiet minutes (29.12, 60 post-only limits): half 0.6 ms, one in ten
+/// over 1.1, one in a hundred over 5.5; flat below the middle and above 99.
+const ORDER_SHARES: [f64; 5] = [0.0, 0.5, 0.9, 0.99, 1.0];
+const ORDER_MS: [f64; 5] = [0.6, 0.6, 1.1, 5.5, 5.5];
+
+/// The order's own way: `Flat` ms for every order, `Measured`, or about `Spread` ms at the middle, one in ten over twice that.
 #[derive(Clone, Copy)]
 enum Order {
     Flat(f64),
     Spread(f64),
+    Measured,
 }
 
 /// The draws of a road: the news' measured lateness and the order's way. The first is the owner's (`В-396`).
-const ROAD: [(&str, Order); 7] = [
+const ROAD: [(&str, Order); 8] = [
     ("order 3 ms flat", Order::Flat(3.0)),
     ("order 4 ms flat", Order::Flat(4.0)),
+    ("order's way as measured", Order::Measured),
     ("order 2 ms flat", Order::Flat(2.0)),
     ("order 1 ms flat", Order::Flat(1.0)),
     ("news alone", Order::Flat(0.0)),
@@ -382,6 +394,7 @@ fn flights(
                 let own = match order {
                     Order::Flat(ms) => ms,
                     Order::Spread(middle) => way(middle, part(2), part(3)),
+                    Order::Measured => along(&ORDER_SHARES, &ORDER_MS, part(2)),
                 };
                 let cell = if late.contains(&sec) {
                     last
@@ -416,9 +429,8 @@ struct Road {
     robot: String,
 }
 
-/// Version 4 and version 1 on one range's road.
+/// Version 4 on one range's road.
 fn road_of(a: &Args, span: &Span, [r, slow, old, mid]: [&Range; 4], out: &mut Road) -> Result<()> {
-    let base_row = versions()[0];
     let four = source_of(r, 7101, &third())?;
     let seven = source_of(mid, 7107, &third())?;
     let eight = source_of(slow, 7108, &third())?;
@@ -479,38 +491,51 @@ fn road_of(a: &Args, span: &Span, [r, slow, old, mid]: [&Range; 4], out: &mut Ro
         for (k, &(way_name, order)) in ROAD.iter().enumerate() {
             let draws = flights(&ladder, (table, order), cell_at_road, 4);
             let name = format!("as in life, {sample}, {way_name}");
-            if k < 2 {
+            if k < 3 {
                 g.main_row(&mut out.rows, &mut out.months, &name, &draws)?;
             } else {
                 g.row(&mut out.rows, &name, &draws)?;
             }
         }
     }
-    // version 1 at the same road
+    silent(&g, &seven, &mut out.rows, &mut out.robot)
+}
+
+/// Version 1 on one range's road: the fixed cells and the two flat rows.
+fn road_one(a: &Args, span: &Span, [r, slow, old, mid]: [&Range; 4], out: &mut Road) -> Result<()> {
+    let row = versions()[0];
     let ones = [
-        source_of(r, 3404, &base_row)?,
-        source_of(mid, 3407, &base_row)?,
-        source_of(slow, 3408, &base_row)?,
-        source_of(mid, 3412, &base_row)?,
-        source_of(old, 3416, &base_row)?,
+        source_of(r, 3404, &row)?,
+        source_of(mid, 3407, &row)?,
+        source_of(slow, 3408, &row)?,
+        source_of(mid, 3412, &row)?,
+        source_of(old, 3416, &row)?,
     ];
-    let [one4, one7, one8, _, _] = &ones;
+    let [four, seven, eight, _, _] = &ones;
+    let g = Ground {
+        a,
+        span,
+        cell: four.cell,
+        name: r.name.clone(),
+    };
+    gate(&mut out.said, &g.name, four, seven);
+    gate(&mut out.said, &g.name, seven, four);
     for (name, s) in [
-        ("version 1, whole road 4 ms", one4),
-        ("version 1, whole road 7 ms", one7),
-        ("version 1, whole road 8 ms", one8),
+        ("version 1, whole road 4 ms", four),
+        ("version 1, whole road 7 ms", seven),
+        ("version 1, whole road 8 ms", eight),
     ] {
         g.row(&mut out.rows, name, std::slice::from_ref(&s.prep))?;
     }
     let ladder: Vec<&Source<'_>> = ones.iter().collect();
     for (sample, table) in &NEWS {
-        for &(way_name, order) in ROAD.iter().take(2) {
+        for &(way_name, order) in ROAD.iter().take(3) {
             let draws = flights(&ladder, (table, order), cell_at_road, 4);
             let name = format!("version 1, as in life, {sample}, {way_name}");
             g.main_row(&mut out.rows, &mut out.months, &name, &draws)?;
         }
     }
-    silent(&g, &seven, &mut out.rows, &mut out.robot)
+    Ok(())
 }
 
 /// The road of 7 ms (`В-396`). `ranges` are the 4 ms lots walked at 7 and 12 ms too, `mid` the 7 and 12 ms cells.
@@ -528,7 +553,11 @@ pub(in crate::assembly) fn run_road(
         ..Road::default()
     };
     for ((((span, r), slow), old), mid) in spans.iter().zip(ranges).zip(slow).zip(old).zip(mid) {
-        road_of(a, span, [r, slow, old, mid], &mut out)?;
+        if a.road_one {
+            road_one(a, span, [r, slow, old, mid], &mut out)?;
+        } else {
+            road_of(a, span, [r, slow, old, mid], &mut out)?;
+        }
     }
     for (file, body) in [
         ("road-rows.tsv", &out.rows),
@@ -990,6 +1019,13 @@ mod tests {
         assert!(near(lateness(t, 0.9), 7.2));
         assert!(near(lateness(t, 1.0), 14.0));
         assert!(near(lateness(t, 0.825), 5.6));
+    }
+
+    #[test]
+    fn the_measured_way_is_its_table() {
+        assert!(near(along(&ORDER_SHARES, &ORDER_MS, 0.2), 0.6));
+        assert!(near(along(&ORDER_SHARES, &ORDER_MS, 0.9), 1.1));
+        assert!(near(along(&ORDER_SHARES, &ORDER_MS, 0.995), 5.5));
     }
 
     #[test]
