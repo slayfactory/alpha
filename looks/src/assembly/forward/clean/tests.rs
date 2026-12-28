@@ -109,9 +109,8 @@ fn a_keep_must_hold_every_way_and_a_mark_that_moves_with_the_rule_is_too_few() {
 #[test]
 fn mark_h_the_sticks() {
     let of = |usd: f64, bad: f64, rr: f64| Num {
-        rr,
         bad,
-        ..num(usd, 7.0)
+        ..num(usd, 7.0, rr)
     };
     let g = of(1_000.0, 10.0, 2.0);
     // keep: $ 1 670, $ per bad case 110 against 100
