@@ -47,7 +47,9 @@ fn a_window_ends_before_the_sticks_minute() {
     // the bars hold the coin, so the tape is not read
     let got = windows(&[l], &[blow], &dir, &dir, day).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
-    let (ranges, ticked) = got[0];
+    let (ranges, ticked, minutes) = got[0];
+    // 539, 540 and 599 of the day, the hour before and the minute 61 back; its own is past the window
+    assert_eq!(minutes, 3);
     assert!(!ticked);
     assert!((ranges[0].unwrap() - 0.01).abs() < 1e-12);
     assert!((ranges[FOUR].unwrap() - 11.0 / 90.0).abs() < 1e-12);

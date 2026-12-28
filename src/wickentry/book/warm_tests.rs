@@ -129,3 +129,11 @@ fn read_marks_of(marks: &[Mark]) -> Result<Vec<Mark>> {
     std::fs::remove_file(&path)?;
     got
 }
+
+#[test]
+fn an_hour_of_a_closed_day_is_refused() {
+    let at =
+        |hour: i64| BTreeMap::from([("AAAUSDT".to_string(), BTreeMap::from([(hour, vec![])]))]);
+    assert!(closed(&at(20_434 * 24), 20_434).is_ok());
+    assert!(closed(&at(20_434 * 24 - 1), 20_434).is_err());
+}

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{stop_limit, Read, Walked, MAKER, TAKER};
+use super::{empty_book, faults, stop_limit, Read, Walked, MAKER, TAKER};
 use crate::fastturn::saw::turns::Prints;
 use crate::riskset::lots::Lot;
 
@@ -50,6 +50,7 @@ fn exit(x: &Prints) -> Read {
     let walked = Walked {
         p_out: 97.0,
         sales: BTreeMap::from([(4, (1_204, -0.021)), (108, (1_312, -0.025))]),
+        ..Walked::default()
     };
     let mut out = Read::default();
     stop_limit(x, &lot(), 4, Some(&walked), false, &mut out);
@@ -103,6 +104,7 @@ fn how_far_the_book_stood_is_read_from_the_sales_own_net_not_the_last_trade() {
             (8, (1_208, net(97.0))),
             (108, (1_312, -0.025)),
         ]),
+        ..Walked::default()
     };
     let mut out = Read::default();
     stop_limit(&tape(1_204), &lot(), 4, Some(&walked), false, &mut out);
@@ -132,10 +134,72 @@ fn the_prints_are_read_past_20_000_dollars() {
     let walked = Walked {
         p_out: 97.0,
         sales: BTreeMap::from([(4, (1_204, -0.021)), (108, (1_312, -0.025))]),
+        ..Walked::default()
     };
     let mut out = Read::default();
     stop_limit(&x, &big, 4, Some(&walked), false, &mut out);
     assert_eq!((out.limit.map(|m| m.len()), out.filled), (Some(4), true));
+}
+
+/// `clean-2025` «Empty book»: more than twice, or less than half, the exit's print; dearer is against a short, cheaper a long.
+#[test]
+fn a_sale_far_from_the_exits_print_is_into_an_empty_book() {
+    let long = lot();
+    let short = Lot { sd: -1, ..lot() };
+    let net = |l: &Lot, price: f64| f64::from(l.sd) * (price / l.p_in - 1.0) - MAKER - TAKER;
+    for l in [&long, &short] {
+        for near in [199.9, 50.1] {
+            assert!(empty_book(l, 0, net(l, near), 100.0).is_none());
+        }
+        for (far, against) in [(200.1, l.sd < 0), (49.9, l.sd > 0)] {
+            let e = empty_book(l, 0, net(l, far), 100.0).unwrap();
+            assert_eq!(e.against, against);
+            assert!((e.price - far).abs() < 1e-9 && (e.at_print - net(l, 100.0)).abs() < 1e-12);
+        }
+    }
+}
+
+/// The later sale of a resting limit is held against the last print before its ms; a filled limit sells into no book.
+#[test]
+fn the_sale_a_set_takes_carries_its_own_empty_book() {
+    let l = lot();
+    let walked = Walked {
+        p_out: 100.0 * (1.0 + l.net + MAKER + TAKER),
+        sales: BTreeMap::from([(4, (1_204, -0.021)), (108, (1_312, -0.7))]),
+        status: "no_book".to_string(),
+    };
+    let mut out = Read {
+        rest: 1 << 1,
+        stops: vec![None, Some((1_312, -0.7)), Some((1_250, -0.02))],
+        ..Read::default()
+    };
+    faults(&tape(1_204), &l, 4, 4, Some(&walked), &mut out);
+    let later = out.empty(Some(1)).unwrap();
+    assert!(later.at == 1_312 && later.against && out.exit_no_book);
+    // the stored sale is at its print; a set with the stored exit and a filled limit see no empty book
+    assert!(
+        out.empty(None).is_none() && out.empty(Some(0)).is_none() && out.empty(Some(2)).is_none()
+    );
+    // no set's limit left a rest: the later sale is nobody's
+    let mut out = Read::default();
+    faults(&tape(1_204), &l, 4, 4, Some(&walked), &mut out);
+    assert!(out.empty_rest.is_none() && out.open.is_none());
+}
+
+#[test]
+fn a_lot_with_no_exit_is_sold_at_the_last_print_with_the_takers_fee() {
+    let l = lot();
+    let mut out = Read::default();
+    let x = tape(1_204);
+    faults(&x, &l, 3, 4, None, &mut out);
+    let p =
+        *x.p.iter()
+            .zip(&x.t)
+            .rfind(|(_, &t)| t <= l.t_out)
+            .unwrap()
+            .0;
+    let want = f64::from(l.sd) * (p / l.p_in - 1.0) - MAKER - TAKER * p / l.p_in;
+    assert!((out.open.unwrap() - want).abs() < 1e-12);
 }
 
 /// The long lot charged at `book` while the engine's last trade said `print`; the walk's later sales as in `exit`.
@@ -147,6 +211,7 @@ fn charged(print: f64, book: f64, x: &Prints) -> Read {
     let walked = Walked {
         p_out: print,
         sales: BTreeMap::from([(4, (1_204, -0.021)), (108, (1_312, -0.025))]),
+        ..Walked::default()
     };
     let mut out = Read::default();
     stop_limit(x, &lot, 4, Some(&walked), false, &mut out);
@@ -183,4 +248,33 @@ fn a_print_short_of_the_lot_fills_its_share_and_the_market_the_rest() {
     assert!(!out.filled);
     assert_eq!(t, 1_312);
     assert!((net - 0.5 * (at_limit + market)).abs() < 1e-12);
+}
+
+/// The page's counter may fill less of the limit than the engine's size did: what it then sells at market is the walk's sale after
+/// the wait, not the limit's own price, even where the engine's order filled whole.
+#[test]
+fn the_page_gets_the_walks_later_sale_and_never_the_limits_price() {
+    let out = exit(&tape(1_204));
+    assert!(out.filled);
+    let r = out.rested.expect("a limit");
+    assert_eq!((r.t, r.walked, r.at_once), (1_312, true, false));
+    assert!((r.net - (-0.02 - 0.025 + 0.021)).abs() < 1e-12, "{}", r.net);
+    // no later sale: the worse of the stored exit (-2 %) and its print at 97
+    let walked = Walked {
+        p_out: 97.0,
+        sales: BTreeMap::new(),
+        ..Walked::default()
+    };
+    let mut none = Read::default();
+    stop_limit(&tape(1_204), &lot(), 4, Some(&walked), false, &mut none);
+    let r = none.rested.expect("a limit");
+    assert!(!r.walked);
+    assert!(
+        (r.net - (-0.03 - 0.000_14 - 0.000_35)).abs() < 1e-12,
+        "{}",
+        r.net
+    );
+    // both at the stop: nothing rests for the engine, the page still has the limit for a larger order
+    let at_once = charged(98.5, 98.5, &tape(1_204));
+    assert!(at_once.rested.is_some_and(|r| r.at_once));
 }

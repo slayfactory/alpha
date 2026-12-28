@@ -69,10 +69,14 @@ pub type Prints = Vec<(i64, f64)>;
 /// The limit at the stop, where it was sent.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Stop {
-    /// the exit's time and net under it at the engine's size
+    /// the market order sent after the wait, at the engine's size: the walk's sale, its time and net. It is what the part no
+    /// print filled gets where no later book is stored; never the limit's own price
     pub t: i64,
     pub net: f64,
     pub may: Prints,
+    /// at the engine's size the exit's own order took at its arrival: the limit rests only for a lot whose own size is priced
+    /// past the stop
+    pub at_once: bool,
 }
 
 /// The limit that takes a part of the lot.
@@ -228,7 +232,9 @@ fn leave(
     };
     let mut t_out = l.t_out;
     let mut why = if b.how4 { 4 } else { 0 };
-    if let Some(s) = &b.stop {
+    // the exit takes at its arrival only if the price this lot is charged, at its own size, is at the stop or better
+    let past = sd * (px - l.stop_px) < -l.stop_px * 1e-9;
+    if let Some(s) = b.stop.as_ref().filter(|s| !s.at_once || past) {
         let need = size / l.p_in;
         let (mut got, mut last) = (0.0, s.t);
         for &(at, c) in &s.may {
@@ -257,6 +263,10 @@ fn leave(
                         - net(l.sd, l.p_in, e.last_px(l.sd, coins)),
                     *at,
                 ),
+                // the later book alone: the worse of it and the walk's sale
+                (None, Some((at, q))) => {
+                    (s.net.min(net(l.sd, l.p_in, q.last_px(l.sd, coins))), *at)
+                }
                 _ => (s.net, s.t),
             };
             all = filled * at_limit + (1.0 - filled) * market;

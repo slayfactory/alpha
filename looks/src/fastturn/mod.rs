@@ -127,12 +127,23 @@ pub struct Args {
 
 /// A day the study may read: 1 February - 25 December 2026 (19 - 25.12 open by В-380, August and September by В-389).
 pub(crate) fn allowed(from: NaiveDate, to: NaiveDate) -> bool {
+    if opened(from, to, alpha::wickentry::tape::first_readable_day()) {
+        return true;
+    }
     let day = |m, d| NaiveDate::from_ymd_opt(2026, m, d);
     [((2, 1), (7, 31)), ((8, 1), (9, 30)), ((10, 1), (12, 25))]
         .iter()
         .any(|&((m0, d0), (m1, d1))| {
             day(m0, d0).is_some_and(|a| from >= a) && day(m1, d1).is_some_and(|b| to <= b)
         })
+}
+
+/// The days of the one reading of 2025 (TK-1125 `clean-2025.md`): inside 28 June - 11 December 2025, and only where the tape
+/// was opened from before 12.12.2025, which takes the owner's word (`--tape-from`, `--owner-word`).
+pub(crate) fn opened(from: NaiveDate, to: NaiveDate, first: i64) -> bool {
+    let end = NaiveDate::from_ymd_opt(2025, 12, 11);
+    let start = from.signed_duration_since(NaiveDate::default()).num_days();
+    first < alpha::wickentry::tape::DAY0 && start >= first && end.is_some_and(|b| to <= b)
 }
 
 pub fn run(a: &Args) -> Result<()> {
