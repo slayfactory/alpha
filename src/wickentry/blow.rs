@@ -280,7 +280,7 @@ pub struct Drops {
 }
 
 impl Drops {
-    fn push(&mut self, d: Dropped) {
+    pub(crate) fn push(&mut self, d: Dropped) {
         if let Some(x) = self.last.get_mut(self.n % DROPS_KEPT) {
             *x = d;
         }

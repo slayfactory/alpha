@@ -88,6 +88,7 @@ fn cell() -> Cell {
     ];
     let waits = [1_000, 1_001, 5_000];
     Cell {
+        id: 0,
         flight: 4,
         near: false,
         touch: false,

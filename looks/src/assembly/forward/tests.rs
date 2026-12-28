@@ -94,6 +94,7 @@ fn range(name: &str, first: i64, lots: Vec<(Lot, Meta, Info)>) -> Range {
     Range {
         name: name.to_string(),
         cells: vec![Cell {
+            id: 0,
             flight: 4,
             near: false,
             touch: false,
