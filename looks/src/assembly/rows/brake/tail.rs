@@ -365,7 +365,11 @@ pub(in crate::assembly) fn run_mid(
         };
         gate(&mut said, &g.name, &four, &twelve);
         gate(&mut said, &g.name, &twelve, &four);
-        g.row(&mut rows, "all 4 ms (the engine)", &[four.prep.clone()])?;
+        g.row(
+            &mut rows,
+            "all 4 ms (the engine)",
+            std::slice::from_ref(&four.prep),
+        )?;
         let parted: [(&str, &Source<'_>, i64); 4] = [
             ("entry 12, exits 4", &twelve, 4),
             ("entry 4, exits 12", &four, 12),
@@ -573,13 +577,11 @@ fn fall_of(g: &Ground<'_>, prep: Vec<Prep>) -> Result<[(f64, f64); 2]> {
     Ok(out)
 }
 
+/// (the falls and $ under each rule, lots caught and stopped ones among them, the moment's ms)
+type Worst = ([(f64, f64); 2], [usize; 2], i64);
+
 /// The moment a silence of `d` costs most: every lot whose exit falls in it waits for the robot.
-fn worst_moment(
-    g: &Ground<'_>,
-    s: &Source<'_>,
-    d: usize,
-    k: Option<usize>,
-) -> Result<([(f64, f64); 2], [usize; 2], i64)> {
+fn worst_moment(g: &Ground<'_>, s: &Source<'_>, d: usize, k: Option<usize>) -> Result<Worst> {
     let length = SILENT.get(d).copied().unwrap_or(0);
     let mut moments: Vec<i64> = s.prep.iter().map(|p| p.lot.t_out).collect();
     moments.sort_unstable();
@@ -773,10 +775,10 @@ pub(in crate::assembly) fn run(
             name: r.name.clone(),
         };
         let month = span.from.month();
-        for (s, usd4) in [(&four, [4_607.77, 1_476.59]), (&eight, [2_802.0, 830.0])] {
+        for (s, usd4) in [(&four, (4_607.77, 1_476.59)), (&eight, (2_802.0, 830.0))] {
             let b = g.book(s.prep.clone())?;
             let dealt: Vec<Dealt> = b.grids.iter().map(|x| real(x, &Rule::Flat(FULL))).collect();
-            let want = usd4[usize::from(month == 10)];
+            let want = if month == 10 { usd4.1 } else { usd4.0 };
             let near = if s.cell.flight == 4 { 0.02 } else { 1.0 };
             ensure!(
                 (total(&dealt) - want).abs() < near,
@@ -788,7 +790,11 @@ pub(in crate::assembly) fn run(
         }
         gate(&mut said, &g.name, &four, &eight);
         gate(&mut said, &g.name, &eight, &four);
-        let engine = g.row(&mut rows, "all 4 ms (the engine)", &[four.prep.clone()])?;
+        let engine = g.row(
+            &mut rows,
+            "all 4 ms (the engine)",
+            std::slice::from_ref(&four.prep),
+        )?;
         // item 2: which leg
         let parted: [(&str, &Source<'_>, i64, i64); 7] = [
             ("entry 8, exits 4", &eight, 4, 4),
