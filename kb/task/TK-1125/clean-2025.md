@@ -26,7 +26,7 @@ Common to all five (`spec-v9.md`, the post-only rule of H-621, `bx=4` with the c
 | order life | MACD 6/52/21 on the same bars, + flight |
 | deposit | 500 $ a grid, 4 grids (bars start 125 / 187 / 0 / 62 ms past the quarter second), $ and fall = mean of four; 10 lots a side, one a price; no reinvestment |
 | fees | maker 0.014 %, taker 0.035 %; funding not read |
-| flight | **4 ms headline**; 8 ms only after a kept mark A (all legs) |
+| delay, the whole road (all legs) | **7 ms** (news + the order's 3 ms, В-396); 4 and 8 ms only if the critic's text asks, after a kept mark A («The delay and row H») |
 
 | set | 1 live (version 1) | 2 version 4 | 3 v4, limit 0.25 % better | 4 the autumn's choice | 5 v4, third at 1.5 R (H-620: the critic read it, FIX applied: a hair better than 2.5 %, inside the noise; a row of the reading, mark D) |
 |---|---|---|---|---|---|
@@ -37,7 +37,7 @@ Common to all five (`spec-v9.md`, the post-only rule of H-621, `bx=4` with the c
 | stop's sale | market | limit at the stop, 100 ms, then market | limit 0.25 % better for us than the stop, 100 ms | limit 1 % better, 100 ms | as 2 |
 | early take, long, list lots | none | a third at 2.5 % | as 2 | none | a third at 1.5 R |
 | early take, short, list lots | none | a third at 2.5 % | as 2 | the whole lot at 1.5 R | a third at 1.5 R |
-| engine cell (4 ms) | 3404 | 7101 | 7101 | 3404 | 7101 |
+| engine cell (7 ms; at 4 ms the last two digits are 04, 01) | 3407 | 7107 | 7107 | 3407 | 7107 |
 
 Sets 2, 3, 5 differ in the reader only; set 4 is read from set 1's engine cell.
 
@@ -167,6 +167,24 @@ On each set, no keep or drop, only what is said:
 - **8 ms:** a lever kept at 4 ms whose $ difference is <= 0 at 8 ms is kept only "at 4 ms": the real flight is measured before it goes into the robot.
 - **No book at the send.** Such an order is not refused and, in version 4 only, is not shrunk, so absent books favour version 4 over live. Mark A is also printed with every lot whose send had no picture of the book left out of both sets; a keep must hold both ways. A - E are also printed for 1 October - 11 December alone, with no mark of their own.
 
+### The delay and row H (added 29.12, before the word; H-633, H-636)
+
+Owner: «нет задержку 4 мс не e2e. 4 мс только на постановку лимитки» · «ну давай сдеаем задержку 3 мс, что в целом тоже более менее реально» (В-396) · «ключевая задача — это убрать фиксированные 5%».
+
+**The delay.** The main reading is one cell, 7 ms for the whole road: one setting, `MAIN=7` in `srv.sh`, `--main-flight 7` in the reader. «4 ms» and «8 ms» in the sections above and in the marks' table mean «the main delay» and «another delay»; the marks' numbers were written for 4 ms and **are not re-set yet: the critic's text comes before the run**. Another delay is a second pass, only after a kept A, off by default.
+
+**Row H, word for word from the critic** (`docs/research/reviews/tk1125-critic-2026-12-29-small-sticks.md` @ 6a2247062, section 7):
+
+> H = G with the 3 - 5 % sticks (H-633: set 2 and S in one 500 $ deposit, one lot a coin and side, S's order lives 20 ms, the launch brake on both; 4 ms). Keep: $ >= G's + 670, $ per $ of bad case >= 1.10 of G's, risk / reward >= 1.8. Drop: $ not above G's, or $ per $ of bad case below G's. Between: too few to say. Read last, only if A and G are kept; it changes no other mark. A keep puts S into the robot's log as a confirmed row, not into the robot; a drop leaves S a count in the log. The 6 ms row of H is printed without a mark.
+
+By В-396 its «4 ms» is the main delay, 7 ms; the 6 ms row is not in the default pass (the reader prints it if a slower cell is given, `--set-cells 7:8707 <delay>:<version 4>:<S>`). The code says keep / drop / between itself (`G + 670` and `1.10` are named constants; a test for each word). No mark on S alone (a count of lots), no half size, no row without the brake.
+
+**S** = the 3 % blow, order 0.05 % short, bounce 2 %, `bx=4`, one order a stick, version 4's cell otherwise (engine `9307 → 6307 → 7307` at 7 ms); its order is withdrawn 20 ms after arrival, so only its sends within 20 ms are judged against the book. Health counts add the `sticks 3-5` rows.
+
+**The first milliseconds (said, decides nothing).** For A, G and H: the share of $ filled within 1 and 4 ms of the order's arrival, and the row with those fills missing (not dealt again into the places they free). The owner doubts such fills; **the 2025 tape cannot answer it**.
+
+**Seen days, row H** (measured, 4 ms, October - December | February - July): H 8.0 / 2.01 / 1 865 $ | 8.7 / 1.93 / 7 778 $ (fall % / risk-reward / $). 7 ms: waits for the 7 ms lots of the seen days (H-636's pass).
+
 ## What must be there
 
 | what | state | source |
@@ -202,6 +220,15 @@ Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min
 
 **Disk:** `/data` had 292 MB free at the critic's look on 28.12 (550 MB earlier that day, measured): free the space before the run; `/tmp` 20 GB free. The work of both flights fits `/tmp` (under 4 GB, model: post-only work of 181 days 1.3 GB a flight). `/tmp` is lost on reboot: the sealed lots and walk (~0.2 GB a flight, model) go to `/data` once space is freed (~45 GB may be). The 89 GB of vendor hours are read in memory, not stored.
 
+**With S at 7 ms (29.12).** The whole pass is ~4.5 h (model): ~2.8 h as above plus 1.5 - 2 h for S (the critic's figure; the dry week with S took 944 s without coverage against 401 s without it, on a machine at load 20; measured). One flight only: a second delay costs about as much again without the list and contexts.
+
+| stage | under the engine lock |
+|---|---|
+| coin list (`blow-list`), engine passes 1 and 2 | yes, one at a time |
+| coverage, crossed judge with its books, stop news, books, exit walk, health counts, reading | no: they run beside another run (3 cores, `CPUQuota=300%`) |
+
+**Room in `/tmp` at the peak: ~2.5 GB (model):** the dry week's work is 51 MB (measured), x 23.7 = 1.2 GB, and S's books on 167 days up to ~1 GB more (H-633's February - July). With 6.1 GB free on 29.12 and the floor of 4 GB, `/tmp/tk1125-clean/set-seen` (1.2 GB, the seen-days S pass, remade by `set-seen.sh`) goes first; nothing else needs to. The delays 4 and 8 ms are dropped first if room is short (they are off by default).
+
 ## Prepared before the word (no 2025 day is opened by any of it)
 
 0. Before the owner's word: a critic PASS on this page, then the immutable Chronicle pre-registration (`chron.py psec add P-42 --heading "… H-619 one reading of 29.06 - 11.12.2025 - written before the run" --body-file kb/task/TK-1125/clean-2025/prereg.md --prereg`; the coordinator adds it after the critic).
@@ -232,7 +259,7 @@ One command a stage, scripts and pinned binaries on disk (`/root/tk1125-clean-20
 
 ```
 git archive <pinned commit> tools/p42/tk1125/clean-2025 tools/p42/tk1125/new-days | ssh srv 'tar -x -C /root/tk1125-clean-2025'
-systemd-run --unit=tk1125-clean-2025 --collect -p CPUQuota=300% -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env bash -c 'BIN=/root/tk1125-clean-2025/bin bash /root/tk1125-clean-2025/tools/p42/tk1125/clean-2025/srv.sh 2025-06-28 2025-12-11 /tmp/tk1125-clean-2025 4 /data/tk901/tick-store inputs "<the owner's words>" > /root/tk1125-clean-2025/inputs.log 2>&1'
+systemd-run --unit=tk1125-clean-2025 --collect -p CPUQuota=300% -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env bash -c 'BIN=/root/tk1125-clean-2025/bin bash /root/tk1125-clean-2025/tools/p42/tk1125/clean-2025/srv.sh 2025-06-28 2025-12-11 /tmp/tk1125-clean-2025 7 /data/tk901/tick-store inputs "<the owner's words>" > /root/tk1125-clean-2025/inputs.log 2>&1'
 ```
 The same with `read` for `inputs` after `<work>/health.pushed` is written.
 
@@ -249,7 +276,7 @@ The first price is read by `blow-list`. No $ reaches a screen before the reading
 | `read` refused: no `health.pushed`, other binaries or script, pins not the sealed ones | push the counts; run the pinned commit's script with `BIN=/root/tk1125-clean-2025/bin` |
 | the reader fails after the marker, `<work>/read/marks.tsv` not written | `read.err` alone is looked at, `read.log` is not opened; the marker is removed and `read` run again on the same seal |
 | the reader fails after `marks.tsv` (a later table is missing) | `read/` is moved aside unopened, the marker removed, `read` run again: `marks.tsv` must come out byte for byte the same |
-| reboot after the marker and before `marks-4ms.tsv` is under `/root` | nobody saw a $: the marker is removed, both stages run again; the new `seal.sha256` is compared with the pushed one and a difference is said |
-| `/` full (under 200 MB free on 28.12): the marker or a log cannot be written | the script stops before the reader, but can leave an EMPTY marker that refuses the next start: free space, remove `/root/tk1125-clean-2025/read.started` (`read-8ms.started` at 8 ms) by hand only if `<work>/read/marks.tsv` is not there, the same command |
+| reboot after the marker and before `marks-main.tsv` is under `/root` | nobody saw a $: the marker is removed, both stages run again; the new `seal.sha256` is compared with the pushed one and a difference is said |
+| `/` full (under 200 MB free on 28.12): the marker or a log cannot be written | the script stops before the reader, but can leave an EMPTY marker that refuses the next start: free space, remove `/root/tk1125-clean-2025/read-7ms.started` by hand only if `<work>/read/marks.tsv` is not there, the same command |
 | the plan counter (`sizeplan`) fails after `marks.tsv` | `plan.err` is looked at; `sizeplan one` alone is run again on the sealed `feeds/4` (the last line of the `read` stage); nothing else is repeated |
-| 8 ms | its own `<work>`; it starts only with `/root/tk1125-clean-2025/marks-4ms.tsv` saying A kept |
+| another delay (4 or 8 ms) | its own `<work>`; it starts only with `/root/tk1125-clean-2025/marks-main.tsv` saying A kept |

@@ -45,7 +45,7 @@ case $F in
   4) NEWS="2504:1504 9101:6101"; COPIES="3404:1504:4:4 7101:6101:4:4"; KEPT="1504 3404 7101"; CROSS="2504:2:0 9101:2:-0.05" ;;
   # at another flight the 4 ms live cell runs beside: the charge is its gaps
   6|7|8) NEWS="2504:1504 280$F:180$F 910$F:610$F"; COPIES="340$F:180$F:$F:$F 710$F:610$F:$F:$F"; KEPT="1504 340$F 710$F"
-    CROSS="280$F:2:0 910$F:2:-0.05" ;;
+    CROSS="2504:2:0 280$F:2:0 910$F:2:-0.05" ;;
   *) echo "flight: 4 | 6 | 7 | 8"; exit 2 ;;
 esac
 # the sticks' cell (`SET`): 930x = version 4's with `be=3` at the flight (730x after the news); of it the judge takes the sends a
