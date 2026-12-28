@@ -118,6 +118,46 @@ By the widths a zero effect passes C in about 1 of 80 draws and D in 1 of 3 - 4,
 
 By a straight line F's $ at version 4's bad case are 3 050 / 1 430 (model): on February - July that fails the fourth condition, on October - December it passes.
 
+### G and the launch plans (added 29.12, before the word; H-635, `brake.md`)
+
+Owner: «ну давай ещзе поищешь взлом для сокращения риска и наверно все будем думать над запуском в прод» · «меня интересует всегда просадка и риск ревард».
+
+**G = set 2 with the brake** (half from a 4 % fall until under 2 %, a quarter from 7 % until under 3.5 %, `sitecount::brake::LAUNCH`), the same fixed 500 $: a second dealing of set 2's lots, no other pass. A column of `sets.tsv` with every number the others have; its bad case replays the brake inside every draw. **P0 = 0.7x without the brake, P1 = 1x with it**, and P0 with the brake, in the size plan's counter (`sizeplan one`, `read/plans-P.tsv`).
+
+| mark | keep | drop |
+|---|---|---|
+| **G. the brake** - set 2 | largest fall and bad case <= 0.9 of set 2's, $ >= 0.90 of its, risk / reward not below by more than 0.05 | fall not smaller, or $ < 0.85 of set 2's |
+
+No lot sent smaller = «too few to say». G and the line P are read beside A alone and adopt nothing when A is not kept. **P:** P1 stays the launch plan if its $ is larger than P0's and its bad case not larger by more than 1 point of the peak; else P0 with the brake.
+
+Seen days (measured; fall and bad case % of 500 $ for G and set 2, % of the deposit's peak for P0 / P1):
+
+| | February - July | 1 October - 18 December |
+|---|---|---|
+| set 2: fall / risk-reward / $ (bad case) | 10.1 / 1.96 / 4 608 (10.0) | 9.5 / 2.12 / 1 477 (10.7) |
+| **G** | **7.1 / 1.98 / 4 366 (7.2)** | **7.1 / 2.15 / 1 372 (7.5)** |
+| lots sent smaller, a grid | 165 of 1 484 | 67 of 475 |
+| P0 | 4.6 / 1.67 / 4 724 (6.0) | 4.9 / 2.00 / 1 644 (6.7) |
+| P1 | 5.4 / 1.67 / 5 298 (5.9) | 5.0 / 2.03 / 2 223 (6.3) |
+| P0 with the brake | 4.4 / 1.67 / 4 693 (5.0) | 4.6 / 1.99 / 1 571 (5.5) |
+| switch-off line on G | not called | not called |
+
+**Where the bars come from** (`alpha-look assembly --forward --widths`, `clean-2025/g-widths.tsv`; model): 200 histories of 166 days a range, each lot drawn alone from the range's set 2 (no memory), the same draw for the four grids, each history's bad case from 200 redraws of its own blocks.
+
+| G / set 2, 5 / 50 / 90 % of histories | February - July | October - December |
+|---|---|---|
+| largest fall | 0.72 / 0.82 / 0.90 | 0.67 / 0.81 / 0.90 |
+| bad case | 0.68 / 0.79 / 0.85 | 0.62 / 0.75 / 0.81 |
+| $ | 0.94 / 0.96 / 0.97 | 0.92 / 0.95 / 0.97 |
+| risk / reward, difference | -0.02 / 0.00 / +0.02 | -0.03 / 0.00 / +0.03 |
+| keep / drop, of 100 | 92 / 0 | 89 / 2 |
+
+With 3-day blocks in place of single lots (the seen memory kept inside a block): keep 100 / 94, drop 0 / 1. **A keep says the brake did its arithmetic on 2025, not that losses come together there**; the bars proposed for $ (0.85 / 0.75) never bit, so they were raised to 0.90 / 0.85.
+
+**Trials of the brake:** five forms (a1 half from 4 %, a2 half from 6 %, a3 none from 4 %, a4 none from 6 %, the launch form a1 + a quarter from 7 %) and seven rows in the size plan's counter (0.7x, 0.7x braked, 0.6x, 1x, 1x braked, fixed 500 $ 1x plain and braked), all on seen days.
+
+**Said of G, not a mark:** the lot at which the switch-off line would have called it, a grid (`read/switch-off.tsv`): from the 20th lot, won < 0.575 x lots - 13.6, or a fall over 7.5 % of 500 $; counted from the first lot and begun again every 300 lots.
+
 On each set, no keep or drop, only what is said:
 - **$ below the 2.5 % column:** 2025 is a weaker market for this rule than February - July; marks A - E still stand (they are differences).
 - **Version 4's fall over 20 % of 500 $ (100 $):** outside every draw of February - July; the 5 $ at the stop is re-sized before money.
@@ -180,11 +220,13 @@ Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min
    | the reading on February - July (180 days, health + marks) | 485 |
 
    **The whole pass at 4 ms: ~2.8 h** (model: these stages x 23.7 days, coverage 480 s and the 180-day reading as measured); a third engine pass adds ~20 min; 8 ms only after a kept A.
+**Health counts beside `health.tsv`** (`health-sends.tsv`): a FAULT where more than 1 in 100 of a grid's stops have no print at or past the stop (`gaps.tsv`), and where every vendor hour of a month is absent (nothing to check: never «ok»); `new-sends.txt` (the list, the second pass's new sends, the crossed share of sends; seen 0.5 - 0.7 %) is pushed with them. Sends before 01:30 UTC on 28 June warm their books 90 minutes back, into the vendor's hours of 27 June (`book warm --warm-min 90`); no file of the tick store of 27 June is held or read, and 28 June only warms.
+
 5. After the word: inputs, one sealed pass at 4 ms, the health counts printed and pushed first (`clean-2025/prereg.md`, «Health first»), hashes pushed, then one reading of the marks above; 8 ms only after a kept A. No second pass after the $ are opened.
 
 ## The day's command and what can still stop it
 
-One command a stage, scripts and pinned binaries on disk (`/root/tk1125-clean-2025/`, they survive a reboot; `bin/` holds the pinned pair):
+One command a stage, scripts and pinned binaries on disk (`/root/tk1125-clean-2025/`, they survive a reboot; `bin/` holds the three pinned binaries - engine, reader, `sizeplan`; a copy of them lies on Sofia in `/opt/alpha-compute/tk1125-clean-bin/`, copied into `bin/` over the old ones before the run, `pins.md5` refuses any other):
 
 ```
 git archive <pinned commit> tools/p42/tk1125/clean-2025 tools/p42/tk1125/new-days | ssh srv 'tar -x -C /root/tk1125-clean-2025'
@@ -206,5 +248,6 @@ The first price is read by `blow-list`. No $ reaches a screen before the reading
 | the reader fails after the marker, `<work>/read/marks.tsv` not written | `read.err` alone is looked at, `read.log` is not opened; the marker is removed and `read` run again on the same seal |
 | the reader fails after `marks.tsv` (a later table is missing) | `read/` is moved aside unopened, the marker removed, `read` run again: `marks.tsv` must come out byte for byte the same |
 | reboot after the marker and before `marks-4ms.tsv` is under `/root` | nobody saw a $: the marker is removed, both stages run again; the new `seal.sha256` is compared with the pushed one and a difference is said |
-| `/` full (under 200 MB free on 28.12): the marker or a log cannot be written | the script stops before the reader; free space, the same command |
+| `/` full (under 200 MB free on 28.12): the marker or a log cannot be written | the script stops before the reader, but can leave an EMPTY marker that refuses the next start: free space, remove `/root/tk1125-clean-2025/read.started` (`read-8ms.started` at 8 ms) by hand only if `<work>/read/marks.tsv` is not there, the same command |
+| the plan counter (`sizeplan`) fails after `marks.tsv` | `plan.err` is looked at; `sizeplan one` alone is run again on the sealed `feeds/4` (the last line of the `read` stage); nothing else is repeated |
 | 8 ms | its own `<work>`; it starts only with `/root/tk1125-clean-2025/marks-4ms.tsv` saying A kept |
