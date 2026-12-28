@@ -411,19 +411,12 @@ fn orders(all: &[Item], row: &Row) -> Result<(Vec<String>, Vec<Order>)> {
             } else {
                 None
             };
-            let resting = match (&x.r.limit, x.r.stop, &x.r.at_once) {
-                (Some(may), Some((t, net)), _) => Some((t, net, may, false)),
-                (None, _, Some((t, net, may))) => Some((*t, *net, may, true)),
-                _ => None,
-            };
-            let stop = resting
-                .filter(|_| row.stop)
-                .map(|(t, net, may, at_once)| Stop {
-                    t,
-                    net,
-                    may: may.clone(),
-                    at_once,
-                });
+            let stop = x.r.rest.as_ref().filter(|_| row.stop).map(|r| Stop {
+                t: r.t,
+                net: r.net,
+                may: r.may.clone(),
+                at_once: r.at_once,
+            });
             Box::new(Body {
                 month: month(l.t_in) % 100,
                 ruled,
@@ -455,6 +448,14 @@ fn orders(all: &[Item], row: &Row) -> Result<(Vec<String>, Vec<Order>)> {
             past: x.past,
             body,
         });
+    }
+    let unsold = all
+        .iter()
+        .filter(|x| row.stop && x.member.is_some())
+        .filter(|x| x.r.rest.as_ref().is_some_and(|r| !r.walked))
+        .count();
+    if unsold > 0 {
+        println!("rest: {unsold} lots with a limit and no later sale of the walk, sold at the worse of the stored exit and its print");
     }
     Ok((coins, out))
 }

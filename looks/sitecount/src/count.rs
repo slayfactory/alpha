@@ -69,7 +69,8 @@ pub type Prints = Vec<(i64, f64)>;
 /// The limit at the stop, where it was sent.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Stop {
-    /// the exit's time and net under it at the engine's size
+    /// the market order sent after the wait, at the engine's size: the walk's sale, its time and net. It is what the part no
+    /// print filled gets where no later book is stored; never the limit's own price
     pub t: i64,
     pub net: f64,
     pub may: Prints,
@@ -262,6 +263,10 @@ fn leave(
                         - net(l.sd, l.p_in, e.last_px(l.sd, coins)),
                     *at,
                 ),
+                // the later book alone: the worse of it and the walk's sale
+                (None, Some((at, q))) => {
+                    (s.net.min(net(l.sd, l.p_in, q.last_px(l.sd, coins))), *at)
+                }
                 _ => (s.net, s.t),
             };
             all = filled * at_limit + (1.0 - filled) * market;

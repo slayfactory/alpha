@@ -184,3 +184,31 @@ fn a_print_short_of_the_lot_fills_its_share_and_the_market_the_rest() {
     assert_eq!(t, 1_312);
     assert!((net - 0.5 * (at_limit + market)).abs() < 1e-12);
 }
+
+/// The page's counter may fill less of the limit than the engine's size did: what it then sells at market is the walk's sale after
+/// the wait, not the limit's own price, even where the engine's order filled whole.
+#[test]
+fn the_page_gets_the_walks_later_sale_and_never_the_limits_price() {
+    let out = exit(&tape(1_204));
+    assert!(out.filled);
+    let r = out.rest.expect("a limit");
+    assert_eq!((r.t, r.walked, r.at_once), (1_312, true, false));
+    assert!((r.net - (-0.02 - 0.025 + 0.021)).abs() < 1e-12, "{}", r.net);
+    // no later sale: the worse of the stored exit (-2 %) and its print at 97
+    let walked = Walked {
+        p_out: 97.0,
+        sales: BTreeMap::new(),
+    };
+    let mut none = Read::default();
+    stop_limit(&tape(1_204), &lot(), 4, Some(&walked), false, &mut none);
+    let r = none.rest.expect("a limit");
+    assert!(!r.walked);
+    assert!(
+        (r.net - (-0.03 - 0.000_14 - 0.000_35)).abs() < 1e-12,
+        "{}",
+        r.net
+    );
+    // both at the stop: nothing rests for the engine, the page still has the limit for a larger order
+    let at_once = charged(98.5, 98.5, &tape(1_204));
+    assert!(at_once.rest.is_some_and(|r| r.at_once));
+}

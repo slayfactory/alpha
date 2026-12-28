@@ -231,3 +231,35 @@ fn a_size_priced_past_the_stop_rests_at_the_limit() {
     assert_eq!(why, 1);
     assert!(near(px, 0.99), "{px}");
 }
+
+/// With the later book stored and no earlier one, the unfilled part takes the worse of that book and the walk's sale.
+#[test]
+fn a_rest_with_one_later_book_takes_the_worse() {
+    let sold = |top: f64| {
+        let mut l = lot(0, -0.01);
+        if let Some(b) = &mut l.body {
+            let q = Quote {
+                top,
+                depth: [1e9; 14],
+                cap: None,
+                own: None,
+                after: None,
+            };
+            b.late = Some((40, q));
+            b.stop = Some(Stop {
+                t: 30,
+                net: -0.05,
+                may: Vec::new(),
+                at_once: false,
+            });
+        }
+        deal(&[l], &how(1.0, Money::Fixed), 0).taken[0].px
+    };
+    // a book under the sale's price is charged; a kinder one is not
+    assert!(sold(0.90) < 0.91);
+    assert!(
+        (sold(0.99) - (1.0 - 0.05 + 4.9e-4)).abs() < 1e-9,
+        "{}",
+        sold(0.99)
+    );
+}
