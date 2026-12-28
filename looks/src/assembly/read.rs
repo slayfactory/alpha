@@ -78,6 +78,9 @@ pub struct Take {
     pub quals: Vec<(i64, f64)>,
 }
 
+/// A limit at the stop that rested: the exit's time and net under it, and the prints of its wait.
+pub type Rested = (i64, f64, Vec<(i64, f64)>);
+
 #[derive(Default)]
 pub struct Read {
     pub sawed: bool,
@@ -91,7 +94,7 @@ pub struct Read {
     pub limit: Option<Vec<(i64, f64)>>,
     /// where the exit took at once at the engine's size: the limit as if it had rested (its time, net and prints), for the page,
     /// whose larger orders are priced past the stop
-    pub at_once: Option<(i64, f64, Vec<(i64, f64)>)>,
+    pub at_once: Option<Rested>,
     pub stopped: bool,
     /// the limit filled whole
     pub filled: bool,
