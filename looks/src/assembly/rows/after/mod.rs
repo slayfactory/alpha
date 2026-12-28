@@ -25,7 +25,7 @@ pub(super) const EXITS: [&str; 2] = ["at the fill", "half way back"];
 /// How the new order fills: by prints strictly beyond it (all of a print, or the site's share of it), and beside them a plain limit
 /// that takes at once, at its own price and the taker's fee, when the best already stands beyond it at the arrival.
 #[derive(Clone, Copy)]
-pub(super) struct Fill {
+struct Fill {
     name: &'static str,
     share: f64,
     takes: bool,
@@ -109,7 +109,7 @@ fn stored<'a>(p: &'a Prep) -> Trade<'a> {
 }
 
 /// The deposit dealt with the lots `marked` names under the new limit, the rest as stored.
-pub(super) fn treated<'a>(
+fn treated<'a>(
     preps: &'a [Prep],
     ms: &[Measure],
     marked: &dyn Fn(usize, &Measure) -> bool,
