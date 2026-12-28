@@ -11,10 +11,12 @@ use sitecount::brake::LAUNCH;
 use super::super::super::read::tail::{count, second, Exit, Tail, FAR, FLIGHTS, SILENT, STOPPED};
 use super::super::super::read::{Cell, Range};
 use super::super::super::{Args, Span};
+use super::super::versions::{third, versions};
+use super::super::Row;
 use super::sim::{Dealt, Rule, FULL};
 use super::{
-    bad, blocks_of, book_of, on_threads, real, replay, reward, total, traded, trades, version4,
-    Book, Draw, Prep, DEPOSIT, DRAWS, SIDES,
+    bad, blocks_of, book_of, on_threads, prepare, real, replay, reward, total, traded, trades,
+    version4, Book, Draw, Prep, DEPOSIT, DRAWS, SIDES,
 };
 use crate::fastturn::money::stats;
 use crate::riskset::money::Trade;
@@ -185,6 +187,9 @@ fn legs(s: &Source<'_>, stop: i64, colour: i64) -> (Vec<Prep>, usize) {
     (prep, missing)
 }
 
+/// Month -> $, the mean of the draws.
+type Months = BTreeMap<u32, f64>;
+
 /// A side's measures, the mean of the draws' own.
 #[derive(Clone, Copy, Default)]
 struct Line {
@@ -208,7 +213,8 @@ impl<'a> Ground<'a> {
     }
 
     /// The row of these draws under one rule: each measure the mean of the draws, the bad case over all their redraws together.
-    fn measure(&self, draws: &[Vec<Prep>], rule: Rule<'_>) -> Result<[Line; 3]> {
+    fn measure(&self, draws: &[Vec<Prep>], rule: Rule<'_>) -> Result<([Line; 3], Months)> {
+        let mut months = Months::new();
         let mut out = [Line::default(); 3];
         let mut redrawn: Vec<Draw> = Vec::new();
         let each = DRAWS / draws.len().max(1);
@@ -228,6 +234,11 @@ impl<'a> Ground<'a> {
                 line.rr += reward(&part.iter().collect::<Vec<_>>()) / n;
                 line.usd += s.usd / n;
                 line.trades += s.trades / n;
+                if sd == 0 {
+                    for (m, usd) in &s.months {
+                        *months.entry(*m).or_default() += usd / n;
+                    }
+                }
             }
             redrawn.extend(on_threads(self.a.threads, each, |d| {
                 replay(&b.grids, &blocks_of(&b, k * each + d), &[rule; 4])
@@ -236,7 +247,28 @@ impl<'a> Ground<'a> {
         for (i, line) in out.iter_mut().enumerate() {
             line.bad = 100.0 * bad(&redrawn, i) / DEPOSIT;
         }
-        Ok(out)
+        Ok((out, months))
+    }
+
+    /// [`Ground::row`] with its months written beside.
+    fn main_row(
+        &self,
+        out: &mut String,
+        by_month: &mut String,
+        name: &str,
+        draws: &[Vec<Prep>],
+    ) -> Result<[f64; 2]> {
+        let made = self.row(out, name, draws)?;
+        for (rule_name, rule) in RULES {
+            for (m, usd) in &self.measure(draws, rule)?.1 {
+                let _ = writeln!(
+                    by_month,
+                    "{}\t{name}\t{rule_name}\t{m}\t{usd:.1}",
+                    self.name
+                );
+            }
+        }
+        Ok(made)
     }
 
     /// Writes the row with and without the brake; gives its $ under each.
@@ -244,7 +276,7 @@ impl<'a> Ground<'a> {
         let mut made = [0.0; 2];
         eprintln!("row\t{}\t{name}", self.name);
         for ((rule_name, rule), made) in RULES.into_iter().zip(&mut made) {
-            let lines = self.measure(draws, rule)?;
+            let (lines, _) = self.measure(draws, rule)?;
             for (l, (_, side)) in lines.iter().zip(SIDES) {
                 let _ = writeln!(
                     out,
@@ -288,11 +320,12 @@ fn crowded(sources: &[&Source<'_>]) -> BTreeSet<i64> {
         .collect()
 }
 
-/// The ladder with the 12 ms cell: places 0 = 4 ms, 1 = 8, 2 = 12, 3 = 16; between two cells one by chance.
-fn cell_at_mid(ms: f64, u: f64) -> usize {
+/// The ladder with the 7 and 12 ms cells: places 0 = 4 ms, 1 = 7, 2 = 8, 3 = 12, 4 = 16 (the old rule's); between two
+/// cells one of them by chance, in proportion.
+fn cell_at_road(ms: f64, u: f64) -> usize {
     let ms = ms.floor();
-    let between = |low: usize, from: f64| {
-        if u < (ms - from) / 4.0 {
+    let between = |low: usize, from: f64, wide: f64| {
+        if u < (ms - from) / wide {
             low + 1
         } else {
             low
@@ -300,21 +333,43 @@ fn cell_at_mid(ms: f64, u: f64) -> usize {
     };
     if ms < 5.0 {
         0
+    } else if ms < 7.0 {
+        between(0, 4.0, 3.0)
     } else if ms < 8.0 {
-        between(0, 4.0)
+        1
+    } else if ms < 9.0 {
+        2
     } else if ms < 12.0 {
-        between(1, 8.0)
+        between(2, 8.0, 4.0)
     } else if ms < 16.0 {
-        between(2, 12.0)
+        between(3, 12.0, 4.0)
     } else {
-        3
+        4
     }
 }
+
+/// The order's own way: `Flat` ms for every order, or about `Spread` ms at the middle, one in ten over twice that.
+#[derive(Clone, Copy)]
+enum Order {
+    Flat(f64),
+    Spread(f64),
+}
+
+/// The draws of a road: the news' measured lateness and the order's way. The first is the owner's (`В-396`).
+const ROAD: [(&str, Order); 7] = [
+    ("order 3 ms flat", Order::Flat(3.0)),
+    ("order 4 ms flat", Order::Flat(4.0)),
+    ("order 2 ms flat", Order::Flat(2.0)),
+    ("order 1 ms flat", Order::Flat(1.0)),
+    ("news alone", Order::Flat(0.0)),
+    ("way 1.5", Order::Spread(1.5)),
+    ("way 3", Order::Spread(3.0)),
+];
 
 /// [`FLIGHT_DRAWS`] flights drawn once a second of send; `place` = the cell a flight takes, a crowded second the last.
 fn flights(
     sources: &[&Source<'_>],
-    (table, middle): (&[f64; 8], f64),
+    (table, order): (&[f64; 8], Order),
     place: impl Fn(f64, f64) -> usize,
     cap: usize,
 ) -> Vec<Vec<Prep>> {
@@ -324,11 +379,14 @@ fn flights(
         .map(|k| {
             drawn(sources, |(sec, _)| {
                 let part = |salt: u64| uniform(&[u64::try_from(k).unwrap_or(0), word(sec), salt]);
-                let ms = lateness(table, part(1)) + way(middle, part(2), part(3));
+                let own = match order {
+                    Order::Flat(ms) => ms,
+                    Order::Spread(middle) => way(middle, part(2), part(3)),
+                };
                 let cell = if late.contains(&sec) {
                     last
                 } else {
-                    place(ms, part(4))
+                    place(lateness(table, part(1)) + own, part(4))
                 };
                 cell.min(cap)
             })
@@ -336,8 +394,127 @@ fn flights(
         .collect()
 }
 
-/// Item 4: the rows of the 12 ms cell. `ranges` are the 4 ms lots walked at 12 ms too.
-pub(in crate::assembly) fn run_mid(
+/// A cell's lots under a version's row.
+fn source_of<'a>(r: &'a Range, id: u32, row: &Row) -> Result<Source<'a>> {
+    let cell = r
+        .cells
+        .iter()
+        .find(|c| c.id == id)
+        .with_context(|| format!("{}: no cell {id}", r.name))?;
+    Ok(Source {
+        cell,
+        prep: prepare(cell, row, false),
+    })
+}
+
+/// What the road's run writes.
+#[derive(Default)]
+struct Road {
+    rows: String,
+    said: String,
+    months: String,
+    robot: String,
+}
+
+/// Version 4 and version 1 on one range's road.
+fn road_of(a: &Args, span: &Span, [r, slow, old, mid]: [&Range; 4], out: &mut Road) -> Result<()> {
+    let base_row = versions()[0];
+    let four = source_of(r, 7101, &third())?;
+    let seven = source_of(mid, 7107, &third())?;
+    let eight = source_of(slow, 7108, &third())?;
+    let twelve = source_of(mid, 7112, &third())?;
+    let sixteen = source_of(old, 7116, &third())?;
+    let g = Ground {
+        a,
+        span,
+        cell: four.cell,
+        name: r.name.clone(),
+    };
+    let dealt: Vec<Dealt> = g
+        .book(four.prep.clone())?
+        .grids
+        .iter()
+        .map(|x| real(x, &Rule::Flat(FULL)))
+        .collect();
+    let want = if span.from.month() == 10 {
+        1_476.59
+    } else {
+        4_607.77
+    };
+    ensure!(
+        (total(&dealt) - want).abs() < 0.02,
+        "{}: version 4 makes {:.2} $, the page's {want}",
+        g.name,
+        total(&dealt)
+    );
+    gate(&mut out.said, &g.name, &four, &seven);
+    gate(&mut out.said, &g.name, &seven, &four);
+    gate(&mut out.said, &g.name, &four, &twelve);
+    gate(&mut out.said, &g.name, &twelve, &four);
+    let fixed: [(&str, &Source<'_>); 5] = [
+        ("whole road 4 ms", &four),
+        ("whole road 7 ms", &seven),
+        ("whole road 8 ms", &eight),
+        ("whole road 12 ms", &twelve),
+        ("whole road 16 ms (old rule)", &sixteen),
+    ];
+    for (name, s) in fixed {
+        g.row(&mut out.rows, name, std::slice::from_ref(&s.prep))?;
+    }
+    let parted: [(&str, &Source<'_>, i64, i64); 6] = [
+        ("entry 7, exits 4", &seven, 4, 4),
+        ("entry 4, exits 7", &four, 7, 7),
+        ("entry 4, stop 7, colour 4", &four, 7, 4),
+        ("entry 4, stop 4, colour 7", &four, 4, 7),
+        ("entry 12, exits 4", &twelve, 4, 4),
+        ("entry 4, exits 12", &four, 12, 12),
+    ];
+    for (name, s, stop, colour) in parted {
+        let (prep, missing) = legs(s, stop, colour);
+        let _ = writeln!(out.said, "unwalked\t{}\t{name}\t{missing}", g.name);
+        g.row(&mut out.rows, name, &[prep])?;
+    }
+    let ladder = [&four, &seven, &eight, &twelve, &sixteen];
+    for (sample, table) in &NEWS {
+        for (k, &(way_name, order)) in ROAD.iter().enumerate() {
+            let draws = flights(&ladder, (table, order), cell_at_road, 4);
+            let name = format!("as in life, {sample}, {way_name}");
+            if k < 2 {
+                g.main_row(&mut out.rows, &mut out.months, &name, &draws)?;
+            } else {
+                g.row(&mut out.rows, &name, &draws)?;
+            }
+        }
+    }
+    // version 1 at the same road
+    let ones = [
+        source_of(r, 3404, &base_row)?,
+        source_of(mid, 3407, &base_row)?,
+        source_of(slow, 3408, &base_row)?,
+        source_of(mid, 3412, &base_row)?,
+        source_of(old, 3416, &base_row)?,
+    ];
+    let [one4, one7, one8, _, _] = &ones;
+    for (name, s) in [
+        ("version 1, whole road 4 ms", one4),
+        ("version 1, whole road 7 ms", one7),
+        ("version 1, whole road 8 ms", one8),
+    ] {
+        g.row(&mut out.rows, name, std::slice::from_ref(&s.prep))?;
+    }
+    let ladder: Vec<&Source<'_>> = ones.iter().collect();
+    for (sample, table) in &NEWS {
+        for &(way_name, order) in ROAD.iter().take(2) {
+            let draws = flights(&ladder, (table, order), cell_at_road, 4);
+            let name = format!("version 1, as in life, {sample}, {way_name}");
+            g.main_row(&mut out.rows, &mut out.months, &name, &draws)?;
+        }
+    }
+    silent(&g, &seven, &mut out.rows, &mut out.robot)
+}
+
+/// The road of 7 ms (`В-396`). `ranges` are the 4 ms lots walked at 7 and 12 ms too, `mid` the 7 and 12 ms cells.
+pub(in crate::assembly) fn run_road(
     a: &Args,
     spans: &[Span],
     ranges: &[Range],
@@ -345,59 +522,24 @@ pub(in crate::assembly) fn run_mid(
     old: &[Range],
     mid: &[Range],
 ) -> Result<()> {
-    ensure!(
-        ranges.len() == 2 && slow.len() == 2 && old.len() == 2 && mid.len() == 2,
-        "--mid-range: two ranges of each"
-    );
-    let mut rows =
-        String::from("range\trow\tbrake\tside\tfall_pct\trr\tusd\tbad_fall_pct\ttrades\n");
-    let mut said = String::new();
+    let mut out = Road {
+        rows: String::from("range\trow\tbrake\tside\tfall_pct\trr\tusd\tbad_fall_pct\ttrades\n"),
+        months: String::from("range\trow\tbrake\tmonth\tusd\n"),
+        ..Road::default()
+    };
     for ((((span, r), slow), old), mid) in spans.iter().zip(ranges).zip(slow).zip(old).zip(mid) {
-        let four = source(r, 4)?;
-        let eight = source(slow, 8)?;
-        let twelve = source(mid, 12)?;
-        let old16 = source(old, 16)?;
-        let g = Ground {
-            a,
-            span,
-            cell: four.cell,
-            name: r.name.clone(),
-        };
-        gate(&mut said, &g.name, &four, &twelve);
-        gate(&mut said, &g.name, &twelve, &four);
-        g.row(
-            &mut rows,
-            "all 4 ms (the engine)",
-            std::slice::from_ref(&four.prep),
-        )?;
-        let parted: [(&str, &Source<'_>, i64); 4] = [
-            ("entry 12, exits 4", &twelve, 4),
-            ("entry 4, exits 12", &four, 12),
-            ("all 12 ms", &twelve, 12),
-            ("all 8 ms", &eight, 8),
-        ];
-        for (name, s, exits) in parted {
-            let (prep, missing) = legs(s, exits, exits);
-            let _ = writeln!(said, "unwalked\t{}\t{name}\t{missing}", g.name);
-            g.row(&mut rows, name, &[prep])?;
-        }
-        let ladder = [&four, &eight, &twelve, &old16];
-        for (sample, table) in &NEWS {
-            for &(way_name, middle) in &WAYS {
-                let draws = flights(&ladder, (table, middle), cell_at_mid, 3);
-                let name = format!("as in life with 12, {sample}, {way_name}");
-                g.row(&mut rows, &name, &draws)?;
-            }
-            let draws = flights(&ladder, (table, WAYS[0].1), cell_at_mid, 2);
-            let name = format!("as in life with 12, {sample}, way 1.5, nothing later than 12 ms");
-            g.row(&mut rows, &name, &draws)?;
-        }
+        road_of(a, span, [r, slow, old, mid], &mut out)?;
     }
-    for (file, body) in [("mid-rows.tsv", &rows), ("mid-said.txt", &said)] {
+    for (file, body) in [
+        ("road-rows.tsv", &out.rows),
+        ("road-said.txt", &out.said),
+        ("road-months.tsv", &out.months),
+        ("road-robot.txt", &out.robot),
+    ] {
         let path = a.out.join(file);
         std::fs::write(&path, body).with_context(|| path.display().to_string())?;
     }
-    print!("{said}");
+    print!("{}", out.said);
     Ok(())
 }
 
@@ -411,7 +553,7 @@ fn as_in_life(
 ) -> Result<()> {
     for (sample, table) in &NEWS {
         for (w, &(way_name, middle)) in WAYS.iter().enumerate() {
-            let draws = |cap: usize| flights(sources, (table, middle), cell_at, cap);
+            let draws = |cap: usize| flights(sources, (table, Order::Spread(middle)), cell_at, cap);
             let name = format!("as in life, {sample}, {way_name}");
             let life = g.row(out, &name, &draws(AT_16))?;
             if w > 0 {
@@ -756,8 +898,8 @@ pub(in crate::assembly) fn run(
     old: &[Range],
 ) -> Result<()> {
     ensure!(
-        ranges.len() == 2 && slow.len() == 2 && old.len() == 2,
-        "--delay-tail: two ranges, their 8 ms and their old rule's 4 and 16 ms"
+        ranges.len() == slow.len() && ranges.len() == old.len(),
+        "--delay-tail: each range with its 8 ms and its old rule's 4 and 16 ms"
     );
     let mut rows =
         String::from("range\trow\tbrake\tside\tfall_pct\trr\tusd\tbad_fall_pct\ttrades\n");
@@ -868,11 +1010,13 @@ mod tests {
         assert_eq!(cell_at(12.0, 0.49), AT_16);
         assert_eq!(cell_at(12.0, 0.51), AT_8);
         assert_eq!(cell_at(40.0, 0.99), AT_16);
-        assert_eq!(cell_at_mid(9.0, 0.24), 2);
-        assert_eq!(cell_at_mid(9.0, 0.26), 1);
-        assert_eq!(cell_at_mid(12.0, 0.01), 2);
-        assert_eq!(cell_at_mid(14.0, 0.49), 3);
-        assert_eq!(cell_at_mid(5.0, 0.24), 1);
+        assert_eq!(cell_at_road(6.0, 0.66), 1);
+        assert_eq!(cell_at_road(6.0, 0.67), 0);
+        assert_eq!(cell_at_road(7.9, 0.0), 1);
+        assert_eq!(cell_at_road(9.0, 0.24), 3);
+        assert_eq!(cell_at_road(9.0, 0.26), 2);
+        assert_eq!(cell_at_road(14.0, 0.49), 4);
+        assert_eq!(cell_at_road(14.0, 0.51), 3);
     }
 
     #[test]

@@ -29,8 +29,8 @@ pub const SCORE_CELL: u32 = 7101;
 pub const SLOW_CELL: u32 = 7108;
 /// The assembly's 16 ms near limit, under the old post-only rule.
 const OLD_SLOWEST: u32 = 7116;
-/// H-636's own cell: the near limit at 12 ms, the repaired rule.
-const MID_CELL: u32 = 7112;
+/// H-636's own cells: versions 1 and 4 at 7 and 12 ms, the repaired rule.
+const MID_CELLS: [(i64, u32); 4] = [(7, 3407), (7, 7107), (12, 3412), (12, 7112)];
 /// The same two where an order standing at the extreme also fills on a print at its price (engine key `tc=1`).
 const TOUCH: [(i64, u32, u32); 2] = [(4, 7201, 7301), (8, 7208, 7308)];
 
@@ -118,7 +118,7 @@ pub struct Args {
     pub delay_tail: bool,
     #[arg(long, num_args = 7)]
     pub old_range: Vec<String>,
-    /// H-636: the same ranges' 12 ms lots; then the rows of the 12 ms cell alone, `--range` walked at 12 ms too
+    /// H-636: the same ranges' 7 and 12 ms lots; then the rows of the road of 7 ms, `--range` walked at 7 and 12 ms too
     #[arg(long, num_args = 7, requires = "delay_tail")]
     pub mid_range: Vec<String>,
     /// H-635: the same ranges' 8 ms lots, `--range`'s seven words
@@ -224,6 +224,24 @@ pub fn run(a: &Args) -> Result<()> {
         return Ok(());
     }
     std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
+    if a.delay_tail && !a.mid_range.is_empty() {
+        let each = |words: &[String], cells: &[(i64, u32)]| -> Result<Vec<read::Range>> {
+            let spans = spans_of(words)?;
+            spans
+                .iter()
+                .enumerate()
+                .map(|(i, s)| {
+                    let carry = i.checked_sub(1).and_then(|k| spans.get(k));
+                    read::range(a, s, carry, Some(cells))
+                })
+                .collect()
+        };
+        let four = each(&a.range, &[(4, 3404), (4, SCORE_CELL)])?;
+        let slow = each(&a.slow_range, &[(8, 3408), (8, SLOW_CELL)])?;
+        let old = each(&a.old_range, &[(16, 3416), (16, OLD_SLOWEST)])?;
+        let mid = each(&a.mid_range, &MID_CELLS)?;
+        return rows::brake::tail::run_road(a, &spans, &four, &slow, &old, &mid);
+    }
     if a.brake {
         let slow_spans = spans_of(&a.slow_range)?;
         let (mut read, mut slow) = (Vec::new(), Vec::new());
@@ -248,16 +266,7 @@ pub fn run(a: &Args) -> Result<()> {
                     Some(&[(4, SCORE_CELL), (16, OLD_SLOWEST)]),
                 )?);
             }
-            if a.mid_range.is_empty() {
-                return rows::brake::tail::run(a, &spans, &read, &slow, &old);
-            }
-            let mid_spans = spans_of(&a.mid_range)?;
-            let mut mid = Vec::new();
-            for (i, s) in mid_spans.iter().enumerate() {
-                let carry = i.checked_sub(1).and_then(|k| mid_spans.get(k));
-                mid.push(read::range(a, s, carry, Some(&[(12, MID_CELL)]))?);
-            }
-            return rows::brake::tail::run_mid(a, &spans, &read, &slow, &old, &mid);
+            return rows::brake::tail::run(a, &spans, &read, &slow, &old);
         }
         return rows::brake::run(a, &spans, &read, &slow_spans, &slow);
     }

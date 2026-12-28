@@ -6,7 +6,7 @@ set -euo pipefail
 export LC_ALL=C
 STAGE=$1; R=$2; F=${3:-4}
 PO=/tmp/tk1125-po; W=/tmp/tk1125-dt7; P=$W/log; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store
-ENGINE=$PO/bin/alpha-wickentry; LOOK=/tmp/tk1125-br/bin-dt/alpha-look; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
+ENGINE=/tmp/tk1125-br/bin-engine/alpha-wickentry; LOOK=/tmp/tk1125-br/bin-dt/alpha-look; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
 case $R in
   fj) N=/data/tk1125/newdays/2026-02-01_2026-07-31; FROM=2026-02-01; TO=2026-07-31
     BLOCKS=2026-02:2026-02-01:2026-02-28,2026-03:2026-03-01:2026-03-31,2026-04:2026-04-01:2026-04-30,2026-05:2026-05-01:2026-05-31,2026-06:2026-06-01:2026-06-30,2026-07:2026-07-01:2026-07-31 ;;

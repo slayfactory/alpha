@@ -10,7 +10,7 @@ use crate::fastturn::saw::turns::{quals, Prints};
 use crate::riskset::lots::Lot;
 
 /// The delays an exit is re-read at, ms.
-pub const FLIGHTS: [i64; 4] = [4, 8, 12, 16];
+pub const FLIGHTS: [i64; 5] = [4, 7, 8, 12, 16];
 /// How long the robot stays silent, ms.
 pub const SILENT: [i64; 3] = [1_000, 10_000, 60_000];
 /// The resting stop's distance, in our stop's distances.
@@ -33,7 +33,7 @@ pub struct Exit {
 #[derive(Default)]
 pub struct Tail {
     /// the exit at each of [`FLIGHTS`]; `None` = the walk has no sale of it
-    pub flights: [Option<Exit>; 4],
+    pub flights: [Option<Exit>; 5],
     /// the exit of a robot silent for each of [`SILENT`]
     pub silent: [Option<Exit>; 3],
     /// where a stop resting at each of [`FAR`] would have sold, if the price ever got there
