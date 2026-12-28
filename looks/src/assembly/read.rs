@@ -89,6 +89,9 @@ pub struct Read {
     pub stop: Option<(i64, f64)>,
     /// the prints that may fill the limit at the stop, where it was sent: every print of the wait
     pub limit: Option<Vec<(i64, f64)>>,
+    /// where the exit took at once at the engine's size: the limit as if it had rested (its time, net and prints), for the page,
+    /// whose larger orders are priced past the stop
+    pub at_once: Option<(i64, f64, Vec<(i64, f64)>)>,
     pub stopped: bool,
     /// the limit filled whole
     pub filled: bool,
@@ -303,6 +306,20 @@ fn limit_sale(
     if sd * (w.p_out - limit) >= 0.0 && sd * (charged - limit) >= -limit * 1e-9 {
         return LimitSale::default();
     }
+    resting_sale(x, l, flight, trigger, w, (off, wait))
+}
+
+/// `limit_sale` of a limit that did not take at its arrival.
+fn resting_sale(
+    x: &Prints,
+    l: &Lot,
+    flight: i64,
+    trigger: i64,
+    w: &Walked,
+    (off, wait): (f64, i64),
+) -> LimitSale {
+    let sd = f64::from(l.sd);
+    let limit = l.stop_px * (1.0 + sd * off);
     let from = trigger + flight;
     let until = from + wait;
     let (need, mut got, mut last) = (l.size / l.p_in, 0.0, from);
@@ -361,6 +378,13 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, forward: boo
     out.filled = sale.filled;
     out.limit = sale.may;
     out.book_worse = out.limit.is_some() && sd * (w.p_out - l.stop_px) >= 0.0;
+    if out.limit.is_none() {
+        let rested = resting_sale(x, l, flight, trigger, w, (0.0, WAIT));
+        out.at_once = rested
+            .stop
+            .zip(rested.may)
+            .map(|((t, net), may)| (t, net, may));
+    }
     // where the limit was sent (it did not take at its arrival)
     if out.limit.is_some() {
         out.gone = gone(x, l, flight, trigger, w);

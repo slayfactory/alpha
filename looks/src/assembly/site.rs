@@ -411,14 +411,19 @@ fn orders(all: &[Item], row: &Row) -> Result<(Vec<String>, Vec<Order>)> {
             } else {
                 None
             };
-            let stop = match (row.stop, &x.r.limit, x.r.stop) {
-                (true, Some(may), Some((t, net))) => Some(Stop {
+            let resting = match (&x.r.limit, x.r.stop, &x.r.at_once) {
+                (Some(may), Some((t, net)), _) => Some((t, net, may, false)),
+                (None, _, Some((t, net, may))) => Some((*t, *net, may, true)),
+                _ => None,
+            };
+            let stop = resting
+                .filter(|_| row.stop)
+                .map(|(t, net, may, at_once)| Stop {
                     t,
                     net,
                     may: may.clone(),
-                }),
-                _ => None,
-            };
+                    at_once,
+                });
             Box::new(Body {
                 month: month(l.t_in) % 100,
                 ruled,

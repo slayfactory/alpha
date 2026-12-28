@@ -73,6 +73,9 @@ pub struct Stop {
     pub t: i64,
     pub net: f64,
     pub may: Prints,
+    /// at the engine's size the exit's own order took at its arrival: the limit rests only for a lot whose own size is priced
+    /// past the stop
+    pub at_once: bool,
 }
 
 /// The limit that takes a part of the lot.
@@ -228,7 +231,9 @@ fn leave(
     };
     let mut t_out = l.t_out;
     let mut why = if b.how4 { 4 } else { 0 };
-    if let Some(s) = &b.stop {
+    // the exit takes at its arrival only if the price this lot is charged, at its own size, is at the stop or better
+    let past = sd * (px - l.stop_px) < -l.stop_px * 1e-9;
+    if let Some(s) = b.stop.as_ref().filter(|s| !s.at_once || past) {
         let need = size / l.p_in;
         let (mut got, mut last) = (0.0, s.t);
         for &(at, c) in &s.may {
