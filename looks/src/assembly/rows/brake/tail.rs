@@ -888,7 +888,7 @@ mod tests {
 
     #[test]
     fn the_worst_first() {
-        let [half, tenth, hundredth, worst] = spread((0..200).map(|x| count(x)).collect());
+        let [half, tenth, hundredth, worst] = spread((0..200).map(count).collect());
         assert!(near(half, 99.0) && near(tenth, 179.0));
         assert!(near(hundredth, 197.0) && near(worst, 199.0));
     }
