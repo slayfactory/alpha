@@ -2,6 +2,7 @@
 
 pub(super) mod after;
 pub(super) mod earlier;
+pub(super) mod score;
 pub(super) mod second;
 pub(super) mod versions;
 

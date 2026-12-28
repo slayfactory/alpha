@@ -23,6 +23,8 @@ use chrono::NaiveDate;
 
 /// The flights of the run, ms: live's cell and the near limit's at each.
 const CELLS: [(i64, u32, u32); 3] = [(4, 3404, 7101), (8, 3408, 7108), (16, 3416, 7116)];
+/// H-634 reads version 4's near-limit cell at 4 ms.
+pub const SCORE_CELL: u32 = 7101;
 /// The same two where an order standing at the extreme also fills on a print at its price (engine key `tc=1`).
 const TOUCH: [(i64, u32, u32); 2] = [(4, 7201, 7301), (8, 7208, 7308)];
 
@@ -82,6 +84,13 @@ pub struct Args {
     /// H-623: one `cell:flight:bounce` to each `--range`, that range's near-limit cell of the run; the tables of `rows/earlier.rs`
     #[arg(long, num_args = 1.., conflicts_with_all = ["versions", "site", "only"])]
     pub variants: Vec<String>,
+    /// H-634: one score of all signs on version 4 with a third (`rows/score/`): `signs` writes the signs and the count,
+    /// `eye` the planted check, `read` the score both ways and the rows
+    #[arg(long, value_parser = ["signs", "eye", "read"], requires = "signs_file", conflicts_with_all = ["versions", "site", "only", "variants", "exits", "forward", "after_fill", "second_cells"])]
+    pub score: Option<String>,
+    /// H-634: the file of the signs, written by `--score signs` and read by the other two
+    #[arg(long)]
+    pub signs_file: Option<PathBuf>,
     /// H-631: the first 100 ms after the fill on version 4 (`rows/after/`), at `--flights`
     #[arg(long, conflicts_with_all = ["versions", "site", "only", "exits", "forward"])]
     pub after_fill: bool,
@@ -182,6 +191,14 @@ pub fn run(a: &Args) -> Result<()> {
         return Ok(());
     }
     std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
+    if let Some(stage) = &a.score {
+        let mut read = Vec::new();
+        for (i, s) in spans.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| spans.get(k));
+            read.push(read::range(a, s, carry, Some(&[(4, SCORE_CELL)]))?);
+        }
+        return rows::score::run(a, stage, &spans, &read);
+    }
     // each range after the first remembers the steps the one before it ended under
     let mut read = Vec::new();
     for (i, s) in spans.iter().enumerate() {
