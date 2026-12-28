@@ -7,6 +7,8 @@ mod gaps;
 mod read;
 mod rows;
 mod site;
+#[cfg(test)]
+mod tests;
 
 use std::path::PathBuf;
 
@@ -94,6 +96,17 @@ fn spans(words: &[String]) -> Result<Vec<Span>> {
         .collect()
 }
 
+/// The range whose steps range `i` starts under: the one before it. Ranges of variants stand side by side on the same days, so
+/// theirs is the latest one that ends before `i` starts.
+fn carry_of(spans: &[Span], i: usize, variants: bool) -> Option<&Span> {
+    let before = spans.get(..i)?;
+    if !variants {
+        return before.last();
+    }
+    let from = spans.get(i)?.from;
+    before.iter().rev().find(|c| c.to < from)
+}
+
 pub fn run(a: &Args) -> Result<()> {
     let spans_of = |words: &[String]| spans(words);
     let old = spans_of(&a.stored_range)?;
@@ -114,7 +127,7 @@ pub fn run(a: &Args) -> Result<()> {
     // each range after the first remembers the steps the one before it ended under
     let mut read = Vec::new();
     for (i, s) in spans.iter().enumerate() {
-        let carry = i.checked_sub(1).and_then(|k| spans.get(k));
+        let carry = carry_of(&spans, i, !variants.is_empty());
         let one = variants.get(i).map(|v| (v.flight, v.cell));
         read.push(read::range(a, s, carry, one)?);
     }

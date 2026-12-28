@@ -96,7 +96,7 @@ for STAGE in "$@"; do
       $LOOK assembly $ranges --variants $variants --tape $TICKS --threads 2 --out $W/t$f > $W/t$f/run.log 2>&1 &
       pids="$pids $!"
     done
-    for x in $pids; do wait $x || { tail -3 $W/t*/run.log; exit 1; }; done
+    for x in $pids; do wait $x || { for l in $W/t*/run.log; do echo "== $l"; tail -n 3 $l; done; exit 1; }; done
     wall tables
   fi
 done
