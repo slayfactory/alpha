@@ -33,7 +33,7 @@ My count (the shared function; fall % of 500 $ / R / $, then the bad case %; a1 
 
 ## The form inside H-624's money plan
 
-H-624's counter (fill share 10 %, the walk through the book), the stop's charge repaired (the landed reader), all profit back, an order at most 0.5 % of the book. **Fall and bad case here are % of the deposit's peak**, not of 500 $. Largest fall / bad case / R / $; the deposit goes 500 -> 500 + $. Gate: 0.7x on the old lots gives 4 475 / 4.6 and 1 473 / 6.1.
+H-624's counter (fill share 10 %, the walk through the book), the stop's charge repaired (the reader of 28.12 before `sitefeed 3`), all profit back, an order at most 0.5 % of the book. **Fall and bad case here are % of the deposit's peak**, not of 500 $. Largest fall / bad case / R / $; the deposit goes 500 -> 500 + $. Gate: 0.7x on the old lots gives 4 475 / 4.6 and 1 473 / 6.1.
 
 | row | 4 ms, Feb - Jul | 4 ms, Oct - Dec | 8 ms, Feb - Jul | 8 ms, Oct - Dec |
 |---|---|---|---|---|
@@ -49,7 +49,7 @@ H-624's counter (fill share 10 %, the walk through the book), the stop's charge 
 - The path's own largest fall is not smaller everywhere: 5.4 against 4.6 and 5.0 against 4.9 at 4 ms. February - July at 4 ms wins the bad case by 0.1 only.
 - Against 0.7x **with** the brake, 1x with it earns more at a larger bad case (5.9 / 6.3 / 8.1 / 7.7 against 5.0 / 5.5 / 7.5 / 6.8).
 - Long and short apart: `brake/plan.tsv`.
-- **The same on the site's reader** (the unlanded `t3/tk1125-site-stop` merged in a scratch tree: the limit at the stop judged at the lot's own size): every $ within 11 $, fall and bad case within 0.2, the same answer in four cells (`brake/plan-sitefeed3.tsv`).
+- **The same on the reader now in master** (`sitefeed 3`, landed while this ran: the limit at the stop judged at the lot's own size; counted in a scratch tree with its branch merged in): every $ within 11 $, fall and bad case within 0.2, the same answer in four cells (`brake/plan-sitefeed3.tsv`).
 
 ## Result (28.12, executor; seen days; critic FIX 9 texts applied, not verified)
 
@@ -138,7 +138,7 @@ Each range apart and long / short: `brake/lines.tsv` (also the lines of the fast
 
 **Algorithm.** A grid's lots are dealt again in time under the 500 $ rule; after every closed piece the brake's state moves, and an order's size is set when it is sent; the redraws deal the drawn blocks the same way.
 
-Run of the form: `tools/p42/tk1125/brake/build.sh`, `launch.sh <bin> <out> replay gate feeds plan` (`alpha-look assembly --brake --brake-launch`, `sizeplan ... brake`); the gate reads the old feeds with their header renamed `sitefeed 1` -> `2`. Run of A and B: `tools/p42/tk1125/brake/run.sh [--brake-lines]` (srv, stored lots; 1 597 s, the lines alone 571 s), reader `alpha-look assembly --brake` (`looks/src/assembly/rows/brake/`). Tables: `brake/`.
+Run of the form: `tools/p42/tk1125/brake/build.sh`, `launch.sh <bin> <out> replay gate feeds plan` (`alpha-look assembly --brake --brake-launch`, `sizeplan ... brake`); the gate (run before `sitefeed 3` was merged) reads the old feeds with their header renamed `sitefeed 1` -> `2`. Run of A and B: `tools/p42/tk1125/brake/run.sh [--brake-lines]` (srv, stored lots; 1 597 s, the lines alone 571 s), reader `alpha-look assembly --brake` (`looks/src/assembly/rows/brake/`). Tables: `brake/`.
 
 ## A. The brake (four rows, fixed and pushed before any $; no clock)
 
