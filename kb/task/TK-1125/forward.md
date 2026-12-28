@@ -6,7 +6,9 @@ Owner (an order): «ну кстати чтобы это не было подго
 
 Every cell below: largest fall $ (% of 500 $) / risk-reward / $.
 
-**Best variant: version 4 with the limit at the stop 0.25 % better for us. February - July: largest fall 49 $ (9.7 %), risk / reward 1.79, 4 494 $; October - December: 47 $ (9.4 %), 1.83, 1 405 $** (`clean-2025/widths.txt`; the offset was tried with both ranges open, not a forward).
+**Best variant: version 4 with the limit at the stop 0.25 % better for us. February - July: largest fall 49 $ (9.7 %), risk / reward 1.79, 4 494 $; October - December: 47 $ (9.4 %), 1.83, 1 405 $** (`clean-2025/widths.txt`; the offset was tried with both ranges open, not a forward). `exits-v4.md` names another best (version 4 with a third at 1.5 R, inside the noise): the two together are not computed.
+
+Lands with `exits-v4.md` as one branch (`t3/tk1125-exits-v4`): one reader serves both pages.
 
 | set, sizes as they are | February - July | October - December |
 |---|---|---|
@@ -142,7 +144,7 @@ Outside the list by the price step: 8 161 of 12 773 and 3 822 of 5 662 grid-lots
 - Gate: live on each range (2 151.58 $ with 1 February, 910.71), and on the reader's own path A3, S2 (= version 3) and version 4 equal `post-only/final/versions.tsv` to the cent. The new walk equals the pass's own on the cells read.
 - Against the old rule's tables: the autumn again takes a long still-coin line of 8 h, a better-priced limit at the stop and an early sale of the whole short lot.
 - The stick's-move variants are computed for the first time (below); one of them, long whole lot, enters only the path without the stop.
-- Not read: 8 ms (no lots), August - September (closed for any choice; not opened by this page, read once on 27.12 for version 4).
+- Not read: 8 ms for this page's sets, the best row included (the 8 ms lots `new8c` exist, but their stored walks lack stop times this reader asks: a new walk, not a count), August - September (closed for any choice; not opened by this page, read once on 27.12 for version 4).
 - Fees 0.014 / 0.035 %. No new trial beyond the listed variants.
 
 Tables: `forward/` (`sets.tsv` with bands, SIRENUSDT, months; `calm.tsv`; `path.tsv`; `slots.tsv`; `variants.tsv`).

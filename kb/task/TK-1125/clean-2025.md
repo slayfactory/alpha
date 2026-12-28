@@ -20,7 +20,7 @@ Common to all five (`spec-v9.md`, the post-only rule of H-621, `bx=4` with the c
 | fill | a print beyond by more than half a step, with the taker against us in that ms |
 | size | min(500, 5 / (s + 0.00049)) $; not over the takers' $ at our price or past it in [fill, fill + 1 000 ms) |
 | stop | s = a quarter of the blow's %, held in [0.3 %, 5 %], level = fill x (1 - side x s); sent no earlier than the fill's news |
-| exit | MACD 12/104/42 on 0.25 s bars, warmed 1 040 s: cross into favour from the fill's bar on, then the first worse bar; sent at the bar's end, book walk for our size at end + flight (book at most 2 000 ms old); no book = our side's print, 2 steps worse, less the worst quarter of the walk's gap in the coin's volume band (5 / 20 / 70 / 850 M$, the day before) |
+| exit | MACD 12/104/42 on 0.25 s bars, warmed 1 040 s: cross into favour from the fill's bar on, then the first worse bar; sent at the bar's end, book walk for our size at end + flight (book at most 2 000 ms old); no book = our side's print, 2 steps worse, less the worst quarter of the walk's gap in the coin's volume band (5 / 20 / 70 / 850 M$, the day before; the gap's source is cell 1504, H-621's post-only live cell at 4 ms) |
 | the stop's limit (sets 2-5) | level = the stop's price moved by the set's offset; arrives trigger + flight (trigger = first print through the stop, not before fill + flight); waits 100 ms; fills a whole step past, takers' coins, maker fee; the rest to market. If the stored market sale's price is already at the limit or better for us, that sale stands |
 | early take (sets 2-5) | limit at fill x (1 +- the set's distance), rounded away to the step, standing from fill + 2 flights; filled by the other side's takers a whole step past, at most their coins, strictly before the stored exit; 1.5 R = 1.5 x s |
 | order life | MACD 6/52/21 on the same bars, + flight |
@@ -40,6 +40,12 @@ Common to all five (`spec-v9.md`, the post-only rule of H-621, `bx=4` with the c
 | engine cell (4 ms) | 3404 | 7101 | 7101 | 3404 | 7101 |
 
 Sets 2, 3, 5 differ in the reader only; set 4 is read from set 1's engine cell.
+
+**Days that count:** 29 June - 11 December, 166 days. 28 June's lots do not count (as 1 February's in every reading here): the day only warms books, bars and price steps. The widths below are drawn to 167 days, one day apart.
+
+**Lots still open after 11 December:** a lot with no exit before 11 December 24:00 UTC is sold at its contract's last print before that time (taker fee, no book walk); such lots are listed with their $.
+
+**A price that is absurd** (one BABYUSDT lot was taken out by hand on the seen days). A lot is absurd if any of its sales, under any set, is priced more than **10 %** away, either way, from the median price of its contract's prints in the 1 000 ms before the sale's arrival (none there: the last print before). The reader applies it by code to every set and row alike: the lot leaves all of them, each such lot is listed (coin, time, side, the two prices, $ by set), and **every mark is also printed with the rule off**. A mark that changes with the rule off is said so and counts as too few to say.
 
 ## Marks, written before the word
 
@@ -71,7 +77,22 @@ These widths are **inside one period**. Between periods the pace moves more: ver
 
 ### The marks (4 ms)
 
-Each is read once. **Between keep and drop = too few to say:** nothing changes, it is written so, and these days are not read again for it.
+Each is read once. **Between keep and drop = too few to say:** nothing changes, it is written so, and these days are not read again for it. All thresholds are compared with unrounded numbers.
+
+**Order, fixed: A, B, C, D, then F, E.** A and F are read against version 4 as frozen (set 2). B, C and D are steps: M0 = version 4; B reads M0 against M0 without the still coin, M1 = the one kept (M0 on «too few»); C reads M1 with the limit 0.25 % better against M1, M2 = the one kept; D reads M2 with the third at 1.5 R against M2, and the one kept is the version they lead to. Every version they can lead to is a column, printed at 4 and 8 ms:
+
+| column | still coin | limit at the stop | long's early third |
+|---|---|---|---|
+| set 2 | in | stop's price | 2.5 % |
+| set 3 | in | 0.25 % better | 2.5 % |
+| set 5 | in | stop's price | 1.5 R |
+| 2n | out | stop's price | 2.5 % |
+| 6 | in | 0.25 % better | 1.5 R |
+| 7 | out | 0.25 % better | 2.5 % |
+| 8 | out | stop's price | 1.5 R |
+| 9 | out | 0.25 % better | 1.5 R |
+
+(The short's third follows the long's: 2.5 % or 1.5 R.)
 
 | mark | keep | drop | next step on keep / on drop |
 |---|---|---|---|
@@ -80,11 +101,21 @@ Each is read once. **Between keep and drop = too few to say:** nothing changes, 
 | **C. limit 0.25 % better** - version 4 | >= +60 $ and fall not larger | <= 0 $ | the offset goes into version 4 / the limit stays at the stop's price |
 | **D. third at 1.5 R** - version 4 (H-620, read by the critic) | risk / reward higher, fall not larger, $ not lower by > 40 | risk / reward lower and fall larger | it replaces 2.5 % / 2.5 % stays |
 | **E. the autumn's choice** | >= +450 $ over live | <= 0 $ over live | choosing on one season carries to unseen days / it does not; if it also beats version 4 with no larger fall, its 8 h, 1 % and whole short become candidates for version 4 (not adopted on this reading) |
+| **F. twice the thin-book border for every lot (H-628)** - version 4 | largest fall and one-in-twenty bad case not above version 4's, risk / reward not below, and $ at version 4's bad case ($ x version 4's bad case / F's) not below version 4's $ | any one of the four fails | the border goes into version 4 / today's border stays |
+
+**Mark F's row:** version 4 with the thin-book border doubled (2 x 35 425 $ long, 2 x 50 067 $ short) for **every** lot, the still coin's longs included; fixed 500 $, nothing else changed. Bad case = the largest fall one draw in twenty exceeds, of 4 000 draws of 3-day blocks. F has no «too few»: it is kept or dropped. Its seen-day numbers (February - July / October - December), measured under the page's rule with share 10 %, not under this page's size rule (`size-weight.md`):
+
+| | one-in-twenty bad case, % | risk / reward | $ |
+|---|---|---|---|
+| F | 7.1 / 7.7 | 1.64 / 1.86 | 2 851 / 1 077 |
+| version 4 | 7.6 / 10.2 | 1.58 / 1.71 | 3 535 / 1 096 |
+
+By a straight line F's $ at version 4's bad case are 3 050 / 1 430 (model): on February - July that fails the fourth condition, on October - December it passes.
 
 On each set, no keep or drop, only what is said:
 - **$ below the 2.5 % column:** 2025 is a weaker market for this rule than February - July; marks A - E still stand (they are differences).
 - **Version 4's fall over 20 % of 500 $ (100 $):** outside every draw of February - July; the 5 $ at the stop is re-sized before money.
-- **Version 4's risk / reward under 1.6** (all draws are above): said first in the report.
+- **Version 4's risk / reward under 1.6** (99 % of draws are above): said first in the report.
 - **Longest losing run over 12:** outside February - July's 97.5 %; any stop-after-N rule of the robot is re-counted.
 - **8 ms:** a lever kept at 4 ms whose $ difference is <= 0 at 8 ms is kept only "at 4 ms": the real flight is measured before it goes into the robot.
 - **Missing books:** A - E are also printed for 1 October - 11 December alone (books >= 93 %); no mark of its own.
@@ -126,8 +157,9 @@ Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min
 
 ## Prepared before the word (no 2025 day is opened by any of it)
 
+0. Before the owner's word: a critic PASS on this page, then the immutable Chronicle pre-registration (`chron.py psec add P-42 --heading "… H-619 one reading of 28.06 - 11.12.2025 - written before the run" --body-file kb/task/TK-1125/clean-2025/prereg.md --prereg`; the coordinator adds it after the critic).
 1. Code: the tape's first day and store root as arguments (`src/wickwalk/tape.rs`: `DAY0` = 12.12.2025 and the tk599 root are fixed; `src/wickentry/run.rs:default_root`); the still line's first day (`looks/src/longline/still.rs:floor` = 1.02.2026 would drop every 2025 lot); the two date guards (`looks/src/fastturn/mod.rs:allowed`, `looks/src/bgrid/mod.rs:allowed`) still refuse 2025 until the word is in the script's call.
-2. Reader: a mode that deals the five frozen sets on one range, no search (`assembly/forward.rs` expects the 2026 range names). Gate: February - July gives 2 118 / 4 404 / 4 494 / 3 618 / 4 429 $.
+2. Reader: a mode that deals the frozen sets and columns (mark F's row, the absurd-price rule, the open-lot rule, the bad case among them) on one range, no search (`assembly/forward.rs` expects the 2026 range names). Gate: February - July gives 2 118 / 4 404 / 4 494 / 3 618 / 4 429 $.
 3. `tools/p42/tk1125/clean-2025/srv.sh <from> <to> <work> <flight> <store>`, stages in order (hashes before any read): build; list (`blow-list`, contexts); **engine pass 1 with `--crossed-first-pass`**; crossed list (`alpha-look bounce-grid --stage crossed`, writes the header `# from to flight_ms`); **engine pass 2 with `--crossed-file <list 1>`**; its new sends judged, a third pass with both lists only if they are over a tenth of list 1 (`post-only/final.sh`); stop news; books; walk; seal. A `bx=4` run with neither flag, or with a list of another range or flight, or one none of whose sends it makes, stops with an error.
 4. Dry run on one seen week, 1 - 7 October 2026 (`/data/p42-tk599/tick-store`): its lots must equal the stored October lots of that week. The two stores share no day, so the 2025 store's files are first opened after the word.
 5. After the word: inputs, one sealed pass at 4 and 8 ms, hashes pushed, then one reading of the marks above. No second pass except for a technical fault written before the rerun.

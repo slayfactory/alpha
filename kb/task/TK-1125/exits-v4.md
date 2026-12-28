@@ -2,9 +2,11 @@
 
 Owner: «13% просадка мне не нравится» · «меня интересует всегда просадка и риск ревард» · «а если все вместе? с тейком наполовину. ты делал же тесты с тейками разными? наполовину на треть и так далее?» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии» · «таймер мне совсем не нравится».
 
-## Result (28.12, seen days, the new post-only rule of H-621, 4 and 8 ms; read once; critic FIX, 8 texts applied; no verifier)
+## Result (28.12, seen days, the new post-only rule of H-621, 4 and 8 ms; read once; critic FIX, 8 texts applied; the verifier's recount holds)
 
-**Best working variant: version 4 with a third (not a half) sold at 1.5 stop distances (1.5 R), the rest on the colour.** It is the one row of the four beside it that is not worse in fall, risk / reward or $ on either range at either flight. It was seen after the pick, not chosen by the plan's rule. Against the site it is worse in one cell of the all-side four: $ -8 at 8 ms on October - December. A third at a third of the stick has the fall not higher in 12 of 12 cells, for $ -14 and -30.
+Lands with `forward.md` as one branch (`t3/tk1125-exits-v4`): one reader serves both pages.
+
+**Best working variant, inside the noise: version 4 with a third (not a half) sold at 1.5 stop distances (1.5 R), the rest on the colour.** It is the one row of the four beside it that is not worse in fall, risk / reward or $ on either range at either flight. It was seen after the pick, not chosen by the plan's rule. Inside the noise: against the site (a third at 2.5 %) February - July's draws span zero (largest fall -1.6 / -0.2 / +0.1 points of 500 $, $ -14 / +23 / +59 over 167 days, `clean-2025.md`). `forward.md` names another best, the limit at the stop 0.25 % better: the two together are not computed. Against the site it is worse in one cell of the all-side four: $ -8 at 8 ms on October - December. A third at a third of the stick has the fall not higher in 12 of 12 cells, for $ -14 and -30.
 
 | 500 $ deposit: fall $ / risk-reward / $ | version 4 (half at 2.5 %) | site: a third at 2.5 % | third at 1.5 R |
 |---|---|---|---|
@@ -22,6 +24,8 @@ At 8 ms on October - December 138 of 149 exits give the same 52.0 $: that fall (
 ### The plan's rule: the smallest fall at 4 ms
 
 **Picked by the rule: version 4 with two thirds sold at 1.5 stop distances (1.5 R) instead of half at 2.5 %, the rest on the colour.** Picked on October - December, read on February - July.
+
+**The other direction (the reading rule reads both ways):** picked on February - July, half at 1.5 R with the rest post-only, the still line's lots too: 36.6 $ / 1.41 / 4 406 $ there, then 41.6 $ / 1.39 / 1 321 $ on October - December.
 
 | 500 $ deposit | largest fall | risk / reward | $ (% of deposit) | won | longest losing run | worst lot |
 |---|---|---|---|---|---|---|
@@ -104,7 +108,8 @@ At 8 ms all 32 rows of the two ranges cost $ (-273 .. -44).
 ### Checks and what is not checked
 
 - Gates held: live on the new lots equals H-621's table (2 117.61 $ / 1 144.25 lots / fall 69.37; 910.71 / 453.25 / 71.01), the reader's version 4 equals its row "4 + take half"; a second run gave a byte-equal `exits.tsv`.
-- Not checked: no verifier, no critic; no random control for the exits; rows read: 149 exits, 1 joined, 36 levers, 16 stop rules a flight; the "book at the send" reading (the book's price from the sale's own net since the critic's find) has no feed delay; August - September not opened; the week 19 - 25 December not read; the near limit's 0.05 % was not varied here (its neighbours: `bounce-grid.md`).
+- Checked: critic FIX, 8 texts applied; the verifier of eb108e319: every recounted number holds (their own Rust count equals the tables to the cent on both ranges).
+- Not checked: no random control for the exits; rows read: 149 exits, 1 joined, 36 levers, 16 stop rules a flight; the "book at the send" reading (the book's price from the sale's own net since the critic's find) has no feed delay; August - September not opened; the week 19 - 25 December not read; the near limit's 0.05 % was not varied here (its neighbours: `bounce-grid.md`).
 
 Tables: `exits-v4/ms4/` (all), `exits-v4/ms4x/` (exit months and the picks' falls), `exits-v4/ms8/`. Run: `bash tools/p42/tk1125/exits-v4/run.sh make | start <ranges> <name> <flight> | fetch <name>`; ranges on srv `/data/tk1125/exits-v4/ranges-new.txt` and `ranges-new8.txt`.
 
