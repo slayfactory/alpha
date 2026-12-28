@@ -11,9 +11,7 @@ use std::sync::{Arc, OnceLock};
 
 use anyhow::{bail, ensure, Context, Result};
 
-use crate::wickwalk::month::Month;
-
-const DAY_MS: i64 = 86_400_000;
+use crate::wickwalk::month::epoch_day;
 
 /// One refused send of a coin.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -44,8 +42,8 @@ fn head_line(line: &str, head: &mut Option<Head>) -> Result<()> {
     else {
         bail!("crossed list: a header is `#<tab>from<tab>to<tab>flight_ms`, got {line:?}");
     };
-    let days = Month::parse(&format!("{from}:{to}"))?;
-    let (lo, hi) = (days.ms0 / DAY_MS, days.ms1 / DAY_MS);
+    // a range of the study is months long: not a `Month`, which refuses more than a month
+    let (lo, hi) = (epoch_day(from)?, epoch_day(to)? + 1);
     let flight: i64 = flight.parse().with_context(|| line.to_owned())?;
     let h = head.get_or_insert(Head {
         lo,
