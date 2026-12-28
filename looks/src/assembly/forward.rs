@@ -6,8 +6,10 @@ use std::fmt::Write as _;
 
 use anyhow::{ensure, Context, Result};
 
+mod clean;
 mod widths;
 
+pub(super) use clean::write as write_clean;
 pub(super) use widths::write as write_widths;
 
 use super::read::{Cell, Range, PLACES, STOPS};
@@ -770,9 +772,9 @@ fn stored_rows(live_g: f64, live_f: f64) -> Result<&'static [Stored]> {
         (
             [2151.579, 910.71],
             &[
-                ("A3", [(4404.46, 48.74), (1370.10, 48.42)]),
+                ("A3", [(4601.72, 48.18), (1466.29, 47.66)]),
                 ("S2", [(4542.44, 70.00), (1291.19, 81.22)]),
-                ("version 4", [(4403.57, 51.35), (1377.35, 48.37)]),
+                ("version 4", [(4607.77, 50.59), (1476.59, 47.35)]),
             ],
         ),
     ];

@@ -23,6 +23,37 @@ pub fn last_day_for(month_ms1: i64) -> i64 {
     DAY1.max((month_ms1 - 1).div_euclid(DAY_MS))
 }
 
+/// The first readable day of this process: `DAY0`, or an earlier one the run names (`--tape-from`, TK-1125's reading of 2025).
+static FIRST_DAY: AtomicI64 = AtomicI64::new(DAY0);
+
+/// The first readable day of this process now (an epoch day).
+pub fn first_readable_day() -> i64 {
+    FIRST_DAY.load(Ordering::Relaxed)
+}
+
+/// `--tape-from` with `--owner-word`: once, before any tape is read. A day before `DAY0` lies in days nobody has opened, and the
+/// owner's word alone opens them; without `--tape-from` nothing changes.
+pub fn open_from(first: Option<chrono::NaiveDate>, word: Option<&str>) -> anyhow::Result<()> {
+    let Some(first) = first else {
+        return Ok(());
+    };
+    let day = first
+        .signed_duration_since(chrono::NaiveDate::default())
+        .num_days();
+    if day < DAY0 {
+        anyhow::ensure!(
+            word.is_some_and(|w| !w.trim().is_empty()),
+            "days before 12.12.2025 are opened by the owner's word alone (--owner-word)"
+        );
+        println!(
+            "tape from {first}, the owner's word: {}",
+            word.unwrap_or_default()
+        );
+        FIRST_DAY.fetch_min(day, Ordering::Relaxed);
+    }
+    Ok(())
+}
+
 /// The last readable day of this process now (an epoch day): `DAY1` or the lifted one; the retune driver's tape guard reads it.
 pub fn last_readable_day() -> i64 {
     LAST_DAY.load(Ordering::Relaxed)
@@ -79,7 +110,7 @@ impl CoinTape {
         let last = self
             .last_day
             .unwrap_or_else(|| LAST_DAY.load(Ordering::Relaxed));
-        if d < DAY0 || d > last {
+        if d < first_readable_day() || d > last {
             return None;
         }
         match self.days.iter().position(|(x, _)| *x == d) {

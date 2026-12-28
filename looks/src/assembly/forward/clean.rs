@@ -1,0 +1,966 @@
+//! TK-1125 `clean-2025/prereg.md`: one range, the frozen sets, the columns beside them and the marks; no search. `--health` prints
+//! the counts alone, before any $. The rules of the reading (empty book, open lot, 10 - 11 October, sends with no book) are
+//! applied here to every set alike.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+use std::path::Path;
+
+use alpha::wickentry::book::tsv;
+use anyhow::{ensure, Context, Result};
+use chrono::NaiveDate;
+
+use super::widths::{blocks, drawn, sets};
+use super::{prepare, risk_reward, Part1, Set, DEPOSIT_USD};
+use crate::assembly::read::{Cell, Range};
+use crate::assembly::rows::{dealt, losing_run, trades, Prep};
+use crate::assembly::{Args, CELLS};
+use crate::fastturn::money::{count, month, stats, Stats};
+use crate::riskset::lots::{Lot, DAY_MS, HOUR_MS};
+use crate::riskset::money::{granted_in, scale, scale_by, Trade, GRIDS};
+
+const DRAWS: usize = 4_000;
+/// The draw in twenty of the bad case, per mille.
+const BAD: usize = 950;
+/// The third taken early at 1.5 R: the place in `read::PLACES`.
+const THIRD: Part1 = Part1 {
+    place: 5,
+    share: 1.0 / 3.0,
+};
+/// The limit 0.25 % better, 100 ms: the sale in `read::STOPS`.
+const LIMIT: usize = 3;
+/// February - July as the pages hold sets 1 - 5, $: other lots stop the run.
+const GATE: (&str, [(&str, f64); 5]) = (
+    "2026-02-01_2026-07-31",
+    [
+        ("live", 2_118.0),
+        ("v4", 4_608.0),
+        ("v4 limit 0.25", 4_687.0),
+        ("autumn", 3_853.0),
+        ("v4 third 1.5R", 4_630.0),
+    ],
+);
+
+fn day_of(year: i32, month: u32, day: u32) -> i64 {
+    NaiveDate::from_ymd_opt(year, month, day).map_or(0, crate::fastturn::load::day_of)
+}
+
+/// A lot of version 4's family: what it keeps of version 4 and what the steps add.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) struct Version {
+    pub still: bool,
+    pub limit: bool,
+    pub third: bool,
+    /// both borders doubled, for every lot (mark F)
+    pub wide: bool,
+}
+
+const fn version(still: bool, limit: bool, third: bool, wide: bool) -> Version {
+    Version {
+        still,
+        limit,
+        third,
+        wide,
+    }
+}
+
+/// Set 2 as frozen.
+const V4: Version = version(true, false, false, false);
+
+impl Version {
+    /// The plan's name of the set or column.
+    fn name(self) -> String {
+        let n = match (self.still, self.limit, self.third) {
+            (true, false, false) => "2",
+            (false, false, false) => "2n",
+            (true, true, false) => "3",
+            (false, true, false) => "7",
+            (true, false, true) => "5",
+            (false, false, true) => "8",
+            (true, true, true) => "6",
+            (false, true, true) => "9",
+        };
+        match (self.wide, n) {
+            (false, _) => n.to_string(),
+            (true, "2") => "F".to_string(),
+            (true, _) => format!("{n}F"),
+        }
+    }
+
+    fn set(self, v4: Set) -> Set {
+        let part = |own| if self.third { Some(THIRD) } else { own };
+        Set {
+            still: v4.still.filter(|_| self.still),
+            stop: if self.limit { Some(LIMIT) } else { v4.stop },
+            long: part(v4.long),
+            short: part(v4.short),
+            ..v4
+        }
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Column {
+    Live,
+    Autumn,
+    V(Version),
+}
+
+impl Column {
+    fn name(self) -> String {
+        match self {
+            Column::Live => "1 live".to_string(),
+            Column::Autumn => "4 autumn".to_string(),
+            Column::V(v) => v.name(),
+        }
+    }
+
+    /// Sets 1 - 5, the five columns beside them and F, then F's border on each other version.
+    fn all() -> Vec<Column> {
+        let v = |still, limit, third, wide| Column::V(version(still, limit, third, wide));
+        let mut out = vec![
+            Column::Live,
+            v(true, false, false, false),
+            v(true, true, false, false),
+            Column::Autumn,
+            v(true, false, true, false),
+        ];
+        out.extend([
+            v(false, false, false, false),
+            v(true, true, true, false),
+            v(false, true, false, false),
+            v(false, false, true, false),
+            v(false, true, true, false),
+            v(true, false, false, true),
+        ]);
+        for (still, limit, third) in [
+            (false, false, false),
+            (true, true, false),
+            (false, true, false),
+            (true, false, true),
+            (false, false, true),
+            (true, true, true),
+            (false, true, true),
+        ] {
+            out.push(v(still, limit, third, true));
+        }
+        out
+    }
+}
+
+/// What a reading leaves out.
+#[derive(Clone, Copy, Default)]
+struct Cut {
+    /// an empty-book sale against us costs the lot's whole size; off: it is charged at the exit's print
+    worst: bool,
+    /// the lots filled on 10 and 11 October 2025 UTC
+    liquidation: bool,
+    /// the lots whose send had no picture of the book
+    no_book: bool,
+    /// every lot filled before 1 October 2025
+    from_october: bool,
+}
+
+impl Cut {
+    /// Whether a lot filled at `t_in`, its send with a picture of the book or none, stays.
+    fn keeps(self, t_in: i64, book: bool) -> bool {
+        let day = t_in.div_euclid(DAY_MS);
+        let out = self.liquidation && (day_of(2025, 10, 10)..=day_of(2025, 10, 11)).contains(&day)
+            || self.no_book && !book
+            || self.from_october && day < day_of(2025, 10, 1);
+        !out
+    }
+}
+
+const AS_IS: Cut = Cut {
+    worst: true,
+    liquidation: false,
+    no_book: false,
+    from_october: false,
+};
+
+/// One lot's place in a book.
+type Fill = (u32, String, i8, i64);
+
+fn fill(l: &Lot) -> Fill {
+    (l.grid, l.coin.clone(), l.sd, l.t_in)
+}
+
+struct Reading<'a> {
+    range: &'a Range,
+    flight: i64,
+    /// version 4
+    v4: Set,
+    autumn: Set,
+    /// the draws of the range's 3-day blocks, one for every set
+    picks: Vec<Vec<i64>>,
+}
+
+impl<'a> Reading<'a> {
+    fn new(range: &'a Range, flight: i64) -> Result<Reading<'a>> {
+        let named = sets();
+        let get = |name: &str| {
+            named
+                .iter()
+                .find(|s| s.0 == name)
+                .map(|s| s.1)
+                .with_context(|| format!("no set {name}"))
+        };
+        Ok(Reading {
+            v4: get("v4")?,
+            autumn: get("autumn")?,
+            range,
+            flight,
+            // 28 June only warms: no lot of the first day is read
+            picks: picks(range.first + 1, range.last),
+        })
+    }
+
+    fn set(&self, c: Column) -> (Set, bool) {
+        match c {
+            Column::Live => (Set::default(), false),
+            Column::Autumn => (self.autumn, false),
+            Column::V(v) => (v.set(self.v4), v.wide),
+        }
+    }
+
+    fn cell(&self, near: bool) -> Result<&'a Cell> {
+        let range: &'a Range = self.range;
+        range
+            .cell(self.flight, near, false)
+            .with_context(|| format!("no cell at {} ms", self.flight))
+    }
+
+    fn preps(&self, column: Column, cut: Cut) -> Result<Vec<Prep>> {
+        let (set, wide) = self.set(column);
+        let cell = self.cell(set.near)?;
+        let mut out = prepare(cell, &set, None);
+        for p in &mut out {
+            if let Some(read) = cell.reads.get(p.at) {
+                if let Some(net) = read.open {
+                    p.lot.net = net;
+                }
+                if let Some(e) = read.empty(set.stop) {
+                    if cut.worst && e.against {
+                        // isolated margin at 1x: the whole lot and nothing more
+                        (p.lot.net, p.take) = (-1.0, None);
+                    } else {
+                        p.lot.net = e.at_print;
+                    }
+                }
+            }
+            if wide {
+                p.size = p.lot.size * scale_by(&p.lot, 2.0);
+            }
+        }
+        out.retain(|p| p.size > 0.0 && cut.keeps(p.lot.t_in, p.lot.book));
+        Ok(out)
+    }
+
+    fn num(&self, column: Column, cut: Cut) -> Result<Num> {
+        let prep = self.preps(column, cut)?;
+        let book = dealt(&prep, 1.0);
+        let s = stats(&self.cell(false)?.study.cases, &book);
+        let by_block = blocks(&book);
+        let mut falls: Vec<f64> = self.picks.iter().map(|p| drawn(&by_block, p)[1]).collect();
+        falls.sort_by(f64::total_cmp);
+        let bad = falls
+            .get((falls.len() * BAD / 1_000).min(falls.len().saturating_sub(1)))
+            .copied()
+            .unwrap_or(f64::NAN);
+        Ok(Num {
+            usd: s.usd,
+            fall: 100.0 * s.fall / DEPOSIT_USD,
+            rr: risk_reward(&s),
+            bad,
+        })
+    }
+}
+
+/// The 3-day blocks of the range's days, drawn again as many times as there are, [`DRAWS`] times.
+fn picks(first: i64, last: i64) -> Vec<Vec<i64>> {
+    let keys: Vec<i64> = (first..=last)
+        .map(|d| d.div_euclid(3))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let n = u64::try_from(keys.len().max(1)).unwrap_or(1);
+    let mut x: u64 = 0x9e37_79b9_7f4a_7c15;
+    (0..DRAWS)
+        .map(|_| {
+            (0..keys.len())
+                .filter_map(|_| {
+                    x ^= x << 13;
+                    x ^= x >> 7;
+                    x ^= x << 17;
+                    keys.get(usize::try_from(x % n).unwrap_or(0)).copied()
+                })
+                .collect()
+        })
+        .collect()
+}
+
+/// What a mark compares: $, the largest fall and the bad case in % of 500 $, risk / reward.
+#[derive(Clone, Copy)]
+pub(super) struct Num {
+    usd: f64,
+    fall: f64,
+    rr: f64,
+    bad: f64,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Mark {
+    A,
+    B,
+    C,
+    D,
+    F,
+    E,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Verdict {
+    Keep,
+    Drop,
+    /// too few to say
+    Few,
+}
+
+/// The table of `prereg.md`, thresholds unrounded: `x` = the set the mark asks about, `y` = the one it is against.
+pub(super) fn judge(mark: Mark, x: Num, y: Num) -> Verdict {
+    let d = x.usd - y.usd;
+    let (keep, drop) = match mark {
+        Mark::A => (
+            x.usd >= 820.0 && d >= 450.0 && x.fall <= y.fall && x.rr >= y.rr,
+            x.usd <= 0.0 || d <= 0.0 || (x.fall - y.fall > 4.0 && x.rr < y.rr),
+        ),
+        Mark::B => (d >= 390.0 && x.fall - y.fall <= 4.0, d <= 0.0),
+        Mark::C => (d >= 50.0 && x.fall <= y.fall, d <= 0.0),
+        Mark::D => (
+            x.rr > y.rr && x.fall <= y.fall && d >= -40.0,
+            x.rr < y.rr && x.fall > y.fall,
+        ),
+        // no «too few»: any one of the four fails and it is dropped
+        Mark::F => {
+            let keep = x.fall <= y.fall
+                && x.bad <= y.bad
+                && x.rr >= y.rr
+                && x.usd * y.bad / x.bad >= y.usd;
+            (keep, !keep)
+        }
+        Mark::E => (d >= 450.0, d <= 0.0),
+    };
+    if keep {
+        Verdict::Keep
+    } else if drop {
+        Verdict::Drop
+    } else {
+        Verdict::Few
+    }
+}
+
+/// A keep must hold in every one of `also` too; a drop or «too few» is read as it is.
+pub(super) fn held(on: Verdict, also: &[Verdict]) -> Verdict {
+    if on == Verdict::Keep && also.iter().any(|&v| v != Verdict::Keep) {
+        Verdict::Few
+    } else {
+        on
+    }
+}
+
+/// A mark that changes with the empty-book lots at their exit print is «too few to say».
+pub(super) fn both_ways(on: Verdict, off: Verdict) -> Verdict {
+    if on == off {
+        on
+    } else {
+        Verdict::Few
+    }
+}
+
+/// The version the steps B, C, D lead to: the still coin stays unless B drops it, C and D add only on a keep.
+pub(super) fn led_to(b: Verdict, c: Verdict, d: Verdict) -> Version {
+    version(
+        b != Verdict::Drop,
+        c == Verdict::Keep,
+        d == Verdict::Keep,
+        false,
+    )
+}
+
+/// The mark's verdict by all its rules, and the lines that say how it came.
+fn read_mark(
+    r: &Reading<'_>,
+    mark: Mark,
+    x: Column,
+    y: Column,
+    out: &mut String,
+) -> Result<Verdict> {
+    let mut by_rule = [Verdict::Few; 2];
+    for (worst, slot) in [true, false].into_iter().zip(&mut by_rule) {
+        let mut said = Vec::new();
+        let mut cuts = vec![
+            ("as is", Cut { worst, ..AS_IS }),
+            (
+                "without 10 - 11 October",
+                Cut {
+                    worst,
+                    liquidation: true,
+                    ..AS_IS
+                },
+            ),
+        ];
+        if mark == Mark::A {
+            cuts.push((
+                "without sends with no book",
+                Cut {
+                    worst,
+                    no_book: true,
+                    ..AS_IS
+                },
+            ));
+        }
+        for (name, cut) in cuts {
+            let (a, b) = (r.num(x, cut)?, r.num(y, cut)?);
+            let v = judge(mark, a, b);
+            said.push(v);
+            let _ = writeln!(
+                out,
+                "{mark:?}\t{} - {}\tempty book {}\t{name}\t$ {:.2} / {:.2} ({:+.2})\tfall % {:.3} / {:.3}\trr {:.4} / {:.4}\tbad % {:.3} / {:.3}\t{v:?}",
+                x.name(),
+                y.name(),
+                if worst { "at its worst" } else { "at the print" },
+                a.usd,
+                b.usd,
+                a.usd - b.usd,
+                a.fall,
+                b.fall,
+                a.rr,
+                b.rr,
+                a.bad,
+                b.bad
+            );
+        }
+        let (first, rest) = said.split_first().context("a mark with no reading")?;
+        *slot = held(*first, rest);
+    }
+    let [on, off] = by_rule;
+    let v = both_ways(on, off);
+    let _ = writeln!(out, "{mark:?}\tmark\t{v:?}");
+    Ok(v)
+}
+
+fn marks(r: &Reading<'_>) -> Result<String> {
+    let mut out = String::new();
+    let v = Column::V;
+    let a = read_mark(r, Mark::A, v(V4), Column::Live, &mut out)?;
+    let without = version(false, false, false, false);
+    let b = read_mark(r, Mark::B, v(V4), v(without), &mut out)?;
+    let m1 = led_to(b, Verdict::Few, Verdict::Few);
+    let with_limit = Version { limit: true, ..m1 };
+    let c = read_mark(r, Mark::C, v(with_limit), v(m1), &mut out)?;
+    let m2 = led_to(b, c, Verdict::Few);
+    let with_third = Version { third: true, ..m2 };
+    let d = read_mark(r, Mark::D, v(with_third), v(m2), &mut out)?;
+    let wide = Version { wide: true, ..V4 };
+    let f = read_mark(r, Mark::F, v(wide), v(V4), &mut out)?;
+    let e = read_mark(r, Mark::E, Column::Autumn, Column::Live, &mut out)?;
+    let _ = writeln!(
+        out,
+        "marks\tA {a:?}\tB {b:?}\tC {c:?}\tD {d:?}\tF {f:?}\tE {e:?} (decides nothing)"
+    );
+    if a == Verdict::Keep {
+        let led = Version {
+            wide: f == Verdict::Keep,
+            ..led_to(b, c, d)
+        };
+        let again = read_mark(r, Mark::A, v(led), Column::Live, &mut out)?;
+        let _ = writeln!(
+            out,
+            "steps lead to {}, A of it against live: {again:?}",
+            led.name()
+        );
+        // the 8 ms pass writes no robot: it reads a lever kept at 4 ms again
+        if r.flight != 8 {
+            let robot = if again == Verdict::Keep { led } else { V4 };
+            let _ = writeln!(out, "the robot is written to {}", robot.name());
+        }
+    } else {
+        let _ = writeln!(out, "A not kept: B, C, D, F change nothing");
+    }
+    // 1 October - 11 December alone: printed, no mark of its own
+    for (mark, x, y) in [
+        (Mark::A, v(V4), Column::Live),
+        (Mark::B, v(V4), v(without)),
+        (Mark::C, v(with_limit), v(m1)),
+        (Mark::D, v(with_third), v(m2)),
+        (Mark::E, Column::Autumn, Column::Live),
+    ] {
+        let cut = Cut {
+            from_october: true,
+            ..AS_IS
+        };
+        let (a, b) = (r.num(x, cut)?, r.num(y, cut)?);
+        let _ = writeln!(
+            out,
+            "from 1 October\t{mark:?}\t{} - {}\t$ {:.2} / {:.2} ({:+.2})\tfall % {:.3} / {:.3}\trr {:.4} / {:.4}",
+            x.name(),
+            y.name(),
+            a.usd,
+            b.usd,
+            a.usd - b.usd,
+            a.fall,
+            b.fall,
+            a.rr,
+            b.rr
+        );
+    }
+    let (four, one) = (r.num(v(V4), AS_IS)?, r.num(Column::Live, AS_IS)?);
+    let _ = writeln!(
+        out,
+        "said\tversion 4 $ {:.2}\tversion 4 - live $ {:+.2}\tfall over 20 % of 500: {}\trr under 1.6: {}\tlosing run over 12: {}",
+        four.usd,
+        four.usd - one.usd,
+        four.fall > 20.0,
+        four.rr < 1.6,
+        losing_run(&dealt(&r.preps(v(V4), AS_IS)?, 1.0)) > 12
+    );
+    Ok(out)
+}
+
+fn by_month(s: &Stats) -> String {
+    s.months
+        .iter()
+        .map(|(m, usd)| format!("{m}:{usd:.1}"))
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+fn columns(r: &Reading<'_>) -> Result<String> {
+    let mut out = String::from(
+        "set\tpart\tusd\tpct_of_500\tfall_usd\tfall_pct\trr\tlosing_run\tlots\tlots_without_book\tbad_fall_pct\tby_month\n",
+    );
+    let cases = &r.cell(false)?.study.cases;
+    for column in Column::all() {
+        let prep = r.preps(column, AS_IS)?;
+        let line: BTreeSet<Fill> = prep
+            .iter()
+            .filter(|p| p.line)
+            .map(|p| fill(&p.lot))
+            .collect();
+        let book = dealt(&prep, 1.0);
+        let bad = r.num(column, AS_IS)?.bad;
+        for part in ["all", "long", "short", "list", "still"] {
+            let mine: Vec<Trade<'_>> = book
+                .iter()
+                .filter(|t| match part {
+                    "long" => t.l.sd > 0,
+                    "short" => t.l.sd < 0,
+                    "list" => !line.contains(&fill(t.l)),
+                    "still" => line.contains(&fill(t.l)),
+                    _ => true,
+                })
+                .cloned()
+                .collect();
+            let s = stats(cases, &mine);
+            let _ = writeln!(
+                out,
+                "{}\t{part}\t{:.1}\t{:.1}\t{:.1}\t{:.2}\t{:.3}\t{}\t{:.1}\t{:.1}\t{}\t{}",
+                column.name(),
+                s.usd,
+                100.0 * s.usd / DEPOSIT_USD,
+                s.fall,
+                100.0 * s.fall / DEPOSIT_USD,
+                risk_reward(&s),
+                losing_run(&mine),
+                s.trades,
+                count(mine.iter().filter(|t| !t.l.book).count()) / 4.0,
+                if part == "all" {
+                    format!("{bad:.2}")
+                } else {
+                    String::new()
+                },
+                by_month(&s)
+            );
+        }
+    }
+    Ok(out)
+}
+
+fn utc(ms: i64) -> String {
+    chrono::DateTime::from_timestamp_millis(ms).map_or_else(String::new, |d| {
+        d.format("%Y-%m-%d %H:%M:%S%.3f").to_string()
+    })
+}
+
+/// The empty-book lots, their $ by set as charged; the lots with no exit.
+fn listed_lots(r: &Reading<'_>) -> Result<(String, String)> {
+    let mut books = Vec::new();
+    for column in Column::all() {
+        books.push((column.name(), r.preps(column, AS_IS)?));
+    }
+    let mut empty = String::from(
+        "grid\tcoin\tside\tfilled_utc\tsale\tsale_utc\tcharged_price\texit_print\tagainst_us\tusd_by_set\n",
+    );
+    let mut open = String::from("grid\tcoin\tside\tfilled_utc\tsold_utc\tnet_pct\n");
+    for near in [false, true] {
+        let cell = r.cell(near)?;
+        for (l, read) in cell.study.cases.lots.iter().zip(&cell.reads) {
+            if let Some(x) = read.open {
+                let _ = writeln!(
+                    open,
+                    "{}\t{}\t{}\t{}\t{}\t{:.3}",
+                    l.grid,
+                    l.coin,
+                    l.sd,
+                    utc(l.t_in),
+                    utc(l.t_out),
+                    100.0 * x
+                );
+            }
+            let sales = [
+                ("stored", read.empty_stored),
+                ("after the limit", read.empty_rest),
+            ];
+            for (sale, e) in sales.into_iter().filter_map(|(k, e)| Some((k, e?))) {
+                let mine = fill(l);
+                let usd = books
+                    .iter()
+                    .filter_map(|(name, prep)| {
+                        dealt(prep, 1.0)
+                            .iter()
+                            .find(|t| fill(t.l) == mine && t.l.t_arrive == l.t_arrive)
+                            .map(|t| format!("{name}:{:.2}", t.pnl))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let _ = writeln!(
+                    empty,
+                    "{}\t{}\t{}\t{}\t{sale}\t{}\t{}\t{}\t{}\t{usd}",
+                    l.grid,
+                    l.coin,
+                    l.sd,
+                    utc(l.t_in),
+                    utc(e.at),
+                    e.price,
+                    e.print,
+                    e.against
+                );
+            }
+        }
+    }
+    Ok((empty, open))
+}
+
+/// The ten worst lots version 4's full deposit turned away, and its fall in a deposit of 1 000 $ at the same sizes.
+fn turned_away(r: &Reading<'_>) -> Result<String> {
+    let prep = r.preps(Column::V(V4), AS_IS)?;
+    let taken: BTreeSet<Fill> = dealt(&prep, 1.0).iter().map(|t| fill(t.l)).collect();
+    let mut out: Vec<Trade<'_>> = trades(&prep, 1.0)
+        .into_iter()
+        .filter(|t| !taken.contains(&fill(t.l)))
+        .collect();
+    out.sort_by(|a, b| a.pnl.total_cmp(&b.pnl));
+    let mut text = String::from("grid\tcoin\tside\tfilled_utc\tsize\tusd\n");
+    for t in out.iter().take(10) {
+        let _ = writeln!(
+            text,
+            "{}\t{}\t{}\t{}\t{:.1}\t{:.2}",
+            t.l.grid,
+            t.l.coin,
+            t.l.sd,
+            utc(t.l.t_in),
+            t.size,
+            t.pnl
+        );
+    }
+    let cases = &r.cell(false)?.study.cases;
+    for deposit in [500.0, 1_000.0] {
+        let s = stats(cases, &granted_in(trades(&prep, 1.0), deposit));
+        let _ = writeln!(
+            text,
+            "deposit {deposit:.0}\t$ {:.1}\tfall {:.1} $\tlots {:.1}",
+            s.usd, s.fall, s.trades
+        );
+    }
+    Ok(text)
+}
+
+/// A part of a whole, %.
+fn pct(part: usize, whole: usize) -> f64 {
+    100.0 * count(part) / count(whole.max(1))
+}
+
+/// The first day of each coin's files in the store: names only.
+fn first_days(tape: &Path, coins: &BTreeSet<&str>) -> Result<BTreeMap<String, i64>> {
+    let mut out = BTreeMap::new();
+    for &coin in coins {
+        let dir = tape.join(coin);
+        let mut first = None::<NaiveDate>;
+        for file in std::fs::read_dir(&dir).with_context(|| dir.display().to_string())? {
+            let name = file?.file_name().to_string_lossy().into_owned();
+            let day = name
+                .strip_prefix(coin)
+                .and_then(|x| x.strip_prefix('-'))
+                .and_then(|x| x.strip_suffix(".tk"))
+                .and_then(|x| x.parse::<NaiveDate>().ok());
+            first = match (first, day) {
+                (Some(a), Some(b)) => Some(a.min(b)),
+                (a, b) => a.or(b),
+            };
+        }
+        if let Some(d) = first {
+            out.insert(coin.to_string(), crate::fastturn::load::day_of(d));
+        }
+    }
+    Ok(out)
+}
+
+/// Month -> (blows, filled, days with a blow).
+type Blows = BTreeMap<u32, (usize, usize, BTreeSet<i64>)>;
+
+/// The blows of one cell by month of the blow: rows of `blow-orders.tsv`, those filled, and the days with a row.
+fn blows(work: &Path, cell: u32) -> Result<Blows> {
+    let mut out = Blows::new();
+    for grid in GRIDS {
+        let path = work.join(format!("sn/p{grid}/blow-orders.tsv"));
+        let (head, lines) = tsv::open(&path)?;
+        let at = tsv::places(&head, ["cell", "t_blow_ms", "gone"])?;
+        for line in lines {
+            let line = line?;
+            let [c, t, gone] = tsv::fields(&line, &at)?;
+            if tsv::parse::<u32>(c)? != cell {
+                continue;
+            }
+            let t: i64 = tsv::parse(t)?;
+            let m = out.entry(month(t)).or_default();
+            m.0 += 1;
+            m.1 += usize::from(gone == "filled");
+            m.2.insert(t.div_euclid(DAY_MS));
+        }
+    }
+    Ok(out)
+}
+
+/// The counts of `prereg.md` «Health first», by month: no $.
+fn health(a: &Args, r: &Reading<'_>) -> Result<String> {
+    let mut out = String::from(
+        "# seen: February - July / August - September / October - December 2026\n# sticks a grid a day 44.0 / 53.9 / 46.1; filled live, near % 40.6, 44.0 / 42.1, 47.1 / 38.9, 40.6; list share % 36-37 / 38-39 / 32-33\n# no book at the send % 2.4 / 0.13 / 0.12 (of sends: counts.tsv of the crossed stage); exits without a book % 0.5-0.6 / 0-0.06 / 0.12\ncount\tcell\tmonth\tvalue\n",
+    );
+    let cells = CELLS
+        .iter()
+        .find(|c| c.0 == r.flight)
+        .context("no cells at this flight")?;
+    let mut days: BTreeMap<u32, BTreeSet<i64>> = BTreeMap::new();
+    for d in r.range.first..=r.range.last {
+        days.entry(month(d * DAY_MS + 12 * HOUR_MS))
+            .or_default()
+            .insert(d);
+    }
+    for (name, id, near) in [("live", cells.1, false), ("near", cells.2, true)] {
+        let by = blows(&r.range.work, id)?;
+        for (m, all) in &days {
+            let (rows, filled, with) = by.get(m).cloned().unwrap_or_default();
+            let _ = writeln!(
+                out,
+                "sticks a grid a day\t{name}\t{m}\t{:.1}\norders filled %\t{name}\t{m}\t{:.1}\ndays without a stick\t{name}\t{m}\t{}",
+                count(rows) / 4.0 / count(all.len().max(1)),
+                pct(filled, rows),
+                all.difference(&with).count()
+            );
+        }
+        let cell = r.cell(near)?;
+        let c = &cell.study.cases;
+        let coins: BTreeSet<&str> = c.lots.iter().map(|l| l.coin.as_str()).collect();
+        let listed_from = first_days(&a.tape, &coins)?;
+        let set = r.set(if near { Column::V(V4) } else { Column::Live }).0;
+        let prep = r.preps(if near { Column::V(V4) } else { Column::Live }, AS_IS)?;
+        let taken: BTreeSet<Fill> = dealt(&prep, 1.0).iter().map(|t| fill(t.l)).collect();
+        for m in days.keys() {
+            let at: Vec<usize> = (0..c.lots.len())
+                .filter(|&i| {
+                    c.lots.get(i).is_some_and(|l| {
+                        month(l.t_in).clamp(
+                            days.keys().next().copied().unwrap_or(0),
+                            days.keys().next_back().copied().unwrap_or(0),
+                        ) == *m
+                    })
+                })
+                .collect();
+            let lots = || at.iter().filter_map(|&i| c.lots.get(i));
+            let reads = || at.iter().filter_map(|&i| cell.reads.get(i));
+            let mine: Vec<&Prep> = prep
+                .iter()
+                .filter(|p| at.binary_search(&p.at).is_ok())
+                .collect();
+            let listed: Vec<&&Prep> = mine.iter().filter(|p| !p.line).collect();
+            let fine = lots().filter(|l| l.fine).count();
+            let factors: Vec<f64> = listed.iter().map(|p| scale(&p.lot)).collect();
+            let under = factors.iter().filter(|&&x| x < 1.0).count();
+            // the still line is read of a long lot on a coin off the list
+            let still_short = at
+                .iter()
+                .filter(|&&i| {
+                    c.lots.get(i).is_some_and(|l| l.sd > 0 && !l.fine)
+                        && cell.study.info.get(i).is_some_and(|x| x.minutes < 240)
+                })
+                .count();
+            let new = lots()
+                .filter(|l| {
+                    listed_from
+                        .get(&l.coin)
+                        .is_some_and(|&d| l.t_in.div_euclid(DAY_MS) < d + 7)
+                })
+                .count();
+            let n = at.len();
+            for (what, value) in [
+                ("lots, four grids", format!("{n}")),
+                (
+                    "lots on a coin of the list (step under 0.01 %) %",
+                    format!("{:.1}", pct(fine, n)),
+                ),
+                (
+                    "list lots under the border %",
+                    if set.size {
+                        format!("{:.1}", pct(under, listed.len()))
+                    } else {
+                        "-".into()
+                    },
+                ),
+                (
+                    "mean size factor of the list lots",
+                    if set.size {
+                        format!(
+                            "{:.3}",
+                            factors.iter().sum::<f64>() / count(factors.len().max(1))
+                        )
+                    } else {
+                        "-".into()
+                    },
+                ),
+                (
+                    "lots whose send had no book %",
+                    format!("{:.2}", pct(lots().filter(|l| !l.book).count(), n)),
+                ),
+                (
+                    "exits without a book %",
+                    format!("{:.2}", pct(reads().filter(|x| x.exit_no_book).count(), n)),
+                ),
+                (
+                    "exits at a frozen book %",
+                    format!("{:.2}", pct(reads().filter(|x| x.exit_frozen).count(), n)),
+                ),
+                (
+                    "still-coin lots with fewer than 240 minute closes, a grid",
+                    format!("{:.1}", count(still_short) / 4.0),
+                ),
+                (
+                    "lots on a contract's first 7 days of the store, a grid",
+                    format!("{:.1}", count(new) / 4.0),
+                ),
+                (
+                    "lots the full deposit refuses, a grid",
+                    format!(
+                        "{:.1}",
+                        count(
+                            mine.iter()
+                                .filter(|p| !taken.contains(&fill(&p.lot)))
+                                .count()
+                        ) / 4.0
+                    ),
+                ),
+                (
+                    "lots with no exit",
+                    format!("{}", reads().filter(|x| x.open.is_some()).count()),
+                ),
+                (
+                    "lots sold into an empty book",
+                    format!(
+                        "{}",
+                        reads()
+                            .filter(|x| x.empty_stored.is_some() || x.empty_rest.is_some())
+                            .count()
+                    ),
+                ),
+                (
+                    "FAULT fills at or before the order's arrival",
+                    format!("{}", lots().filter(|l| l.t_in <= l.t_arrive).count()),
+                ),
+                (
+                    "FAULT exits without a print",
+                    format!("{}", reads().filter(|x| x.no_print).count()),
+                ),
+            ] {
+                let _ = writeln!(out, "{what}\t{name}\t{m}\t{value}");
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The range's empty-book sales by name; then February - July's sets 1 - 5 as the pages hold them, before this reading's own
+/// rules, so without the one lot the older readings leave out by hand.
+fn gate(r: &Reading<'_>) -> Result<()> {
+    for near in [false, true] {
+        let cell = r.cell(near)?;
+        for (l, read) in cell.study.cases.lots.iter().zip(&cell.reads) {
+            for e in [read.empty_stored, read.empty_rest].into_iter().flatten() {
+                println!(
+                    "gate\tempty book\t{}\t{}\t{}\t{}\tcharged {} print {}",
+                    l.grid,
+                    l.coin,
+                    l.sd,
+                    utc(e.at),
+                    e.price,
+                    e.print
+                );
+            }
+        }
+    }
+    if r.range.name != GATE.0 {
+        return Ok(());
+    }
+    let cases = &r.cell(false)?.study.cases;
+    let named = sets();
+    for (name, usd) in GATE.1 {
+        let set = named
+            .iter()
+            .find(|s| s.0 == name)
+            .with_context(|| format!("no set {name}"))?
+            .1;
+        let cell = r.cell(set.near)?;
+        let mut prep = prepare(cell, &set, None);
+        prep.retain(|p| cell.study.cases.meta.get(p.at).is_some_and(|m| !m.broken));
+        let got = stats(cases, &dealt(&prep, 1.0)).usd;
+        println!("gate\t{name}\t{got:.2} $, the page {usd}");
+        ensure!((got - usd).abs() < 1.5, "{name}: not the page's row");
+    }
+    Ok(())
+}
+
+pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
+    let [range] = ranges else {
+        anyhow::bail!("--clean reads one range");
+    };
+    let flight = a.flights.first().copied().context("--flights")?;
+    let r = Reading::new(range, flight)?;
+    let counts = health(a, &r)?;
+    print!("{counts}");
+    std::fs::write(a.out.join("health.tsv"), counts)?;
+    if a.health {
+        return Ok(());
+    }
+    gate(&r)?;
+    let marks = marks(&r)?;
+    print!("{marks}");
+    std::fs::write(a.out.join("marks.tsv"), marks)?;
+    std::fs::write(a.out.join("sets.tsv"), columns(&r)?)?;
+    let (empty, open) = listed_lots(&r)?;
+    std::fs::write(a.out.join("empty-book.tsv"), empty)?;
+    std::fs::write(a.out.join("open.tsv"), open)?;
+    std::fs::write(a.out.join("turned-away.tsv"), turned_away(&r)?)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests;

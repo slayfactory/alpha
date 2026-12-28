@@ -71,6 +71,7 @@ fn lot(coin: &str, t_in: i64, net: f64, wait: i64) -> (Lot, Meta, Info) {
         btc: None,
         still: [None; 5],
         ticked: false,
+        minutes: 0,
     };
     (lot, meta, info)
 }
@@ -104,6 +105,7 @@ fn range(name: &str, first: i64, lots: Vec<(Lot, Meta, Info)>) -> Range {
             refused: (0.0, 0.0),
         }],
         gate: [0.0; 3],
+        first,
         work: std::path::PathBuf::new(),
         last: 0,
     }

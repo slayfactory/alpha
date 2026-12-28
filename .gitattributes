@@ -22,3 +22,5 @@ docs/archive/chronicle-2026-11-20/** -text
 *.rs text eol=lf
 *.toml text eol=lf
 *.lock text eol=lf
+# pins.md5 is read by `md5sum -c` on srv: CRLF would become part of the file name
+*.md5 text eol=lf

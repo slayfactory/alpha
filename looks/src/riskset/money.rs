@@ -51,7 +51,12 @@ pub(super) fn study_day(t: i64) -> i64 {
 }
 
 pub(crate) fn scale(l: &Lot) -> f64 {
-    let border = BORDER.get(usize::from(l.sd > 0)).copied().unwrap_or(1.0);
+    scale_by(l, 1.0)
+}
+
+/// [`scale`] with both borders `times` as far.
+pub(crate) fn scale_by(l: &Lot, times: f64) -> f64 {
+    let border = BORDER.get(usize::from(l.sd > 0)).copied().unwrap_or(1.0) * times;
     l.behind.map_or(1.0, |usd| (usd / border).min(1.0))
 }
 
@@ -205,9 +210,23 @@ pub(crate) fn granted<'a>(all: Vec<Trade<'a>>) -> Vec<Trade<'a>> {
 
 /// `granted`, with no more than `cap` of the lots `counted` names open at once.
 pub(crate) fn granted_capped<'a>(
+    all: Vec<Trade<'a>>,
+    counted: &dyn Fn(&Lot) -> bool,
+    cap: usize,
+) -> Vec<Trade<'a>> {
+    within(all, counted, cap, DEPOSIT)
+}
+
+/// [`granted`] in a deposit of `deposit` $.
+pub(crate) fn granted_in(all: Vec<Trade<'_>>, deposit: f64) -> Vec<Trade<'_>> {
+    within(all, &|_| false, usize::MAX, deposit)
+}
+
+fn within<'a>(
     mut all: Vec<Trade<'a>>,
     counted: &dyn Fn(&Lot) -> bool,
     cap: usize,
+    deposit: f64,
 ) -> Vec<Trade<'a>> {
     let mut open: Vec<i64> = Vec::new();
     all.sort_by(|a, b| (a.l.grid, a.l.t_in, &a.l.coin).cmp(&(b.l.grid, b.l.t_in, &b.l.coin)));
@@ -226,7 +245,7 @@ pub(crate) fn granted_capped<'a>(
         if one && open.len() >= cap {
             continue;
         }
-        if held.iter().map(|h| h.1).sum::<f64>() + t.size <= DEPOSIT + 1e-9 {
+        if held.iter().map(|h| h.1).sum::<f64>() + t.size <= deposit + 1e-9 {
             if one {
                 open.push(t.pieces.iter().map(|p| p.t).max().unwrap_or(t.l.t_out));
             }
