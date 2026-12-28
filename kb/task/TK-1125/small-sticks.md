@@ -43,7 +43,7 @@ Largest fall % / risk-reward / $ first, then bad case, won, worst lot, longest l
 - Version 4's lots are H-623's stored ones (cells 8504 / 8506 / 8508, srv `/tmp/tk1125-es`); S's cells are new. Crossed list: H-623's last list, then the new cells' own sends judged, up to three passes (a third one if the second finds over 10 % new).
 - Days: 1 February - 31 July and 1 October - 18 December 2026, four grids. No other day is read (August - September not read for this lever). LYNUSDT out. Fees 0.014 / 0.035 %. Seen days: a candidate at most.
 
-## Result (28.12; seen days; not verified, not read by a critic: a candidate at most)
+## Result (28.12; seen days; verified, not read by a critic: a candidate at most)
 
 **Best working variant: version 4 + S (SET) on a line of 4 ms.** At 6 and 8 ms it is worse than version 4 alone on October - December, so SET and SET-half are both marked **«only on a line of 4 ms or less»**.
 
@@ -63,20 +63,21 @@ Largest fall % of 500 $ / risk-reward / $ / $ per 1 $ of bad case:
 
 **The rule at 4 ms** (share of paired draws with more $ per bad case than version 4; need 80 % / over 50 %, risk-reward 1.8 on both): SET 99.6 % / 87.0 %, 1.90 / 1.99 - **kept**; SET-half 97.1 % / 59.6 %, 1.86 / 2.05 - kept. At 6 ms SET 99.9 % / 20.9 %, at 8 ms 97.6 % / 1.1 %.
 
-**The bar** (`small-sticks/bar.tsv`): planted lots of version 4's own quality passed the whole rule 100 times of 100; with half their edge 0 times (the October - December condition alone 54); with none 0.
+**The bar** (`small-sticks/bar.tsv`): planted lots of version 4's own quality passed the whole rule in 100 % of 200 plantings; with half their edge in 0 % (the October - December condition alone 54 %); with none in 0 %. Each planting is read by 300 paired draws of 100 redraws a grid, not the rule's 2 000 of 250.
 
 **What works.**
-- S is mostly other minutes: 1 434 lots a grid against version 4's 1 511 on February - July (18 % on a coin and minute of version 4), 423 against 497 on October - December (29 %). It pushes out 107 / 57 version-4 lots worth 358 / 267 $.
+- S is mostly other minutes: 1 434 lots a grid against version 4's 1 511 on February - July (18 % on a coin and minute of version 4), 423 against 497 on October - December (29 %). It pushes out 107 / 57 version-4 lots worth 358 / 267 $ (on October - December 55 by the open S lot, 2 by the 500 $).
 - At 4 ms the set earns +77 % and +38 % in $ at a slightly higher fall (+0.6 and +0.8 points) and slightly lower risk-reward. Arithmetic, not a run: scaled to version 4's $, the largest fall would be 6.0 % instead of 10.1 and 7.4 % instead of 9.5.
 - Without the ten best sticks: 7 922 against 4 362 $ and 1 816 against 1 237 $.
 - Short and long both add (`rows-4ms.tsv`, with months: every month of SET is above version 4's).
 
 **What does not.**
 - «Same income on a smaller largest fall» is not shown as run: at full size the fall is not smaller. SET-half is smaller only on February - July.
+- Many S orders rest although the last print at their arrival was already past our price: 174 of 418 S lots a grid on October - December and 170 of 1 417 on February - July, 0.23 and 0.27 R a lot against 0.63 and 0.88 for the rest (verifier). Without them SET is still above version 4: 10.7 / 1.90 / 8 037 and 10.5 / 2.09 / 1 944 $ (paired share 99.5 and 98.4 %). A check, not a rule: at the send nobody knows whether the print will be past.
 - «Lots of the same quality»: February - July yes (0.81 R a lot against 0.68), October - December no (0.47 against 0.65).
 - The fixed 5 % does not go: S stands beside version 4 with its own 20 ms life.
 - The speed: the S lots alone on October - December earn 831 $ at 4 ms, 419 at 6, 249 at 8 (in SET). 74 % (February - July) and 92 % (October - December) of them fill within 4 ms of arrival.
-- Risk: the worst lot is -42 $, twice version 4's. A small stop gives a large size, and a gap goes through it: PIEVERSE, February, stop 1.2 %, price +9 % in 0.23 s. SET-half's worst is -21 $.
+- Risk: the worst lot is -42 $, twice version 4's. A small stop gives a large size, and a gap goes through it: PIEVERSEUSDT, 20 April 05:00 UTC, stop 1.2 %, the sale about 10 % above the entry (net -10.4 %) 0.23 s after the fill. SET-half's worst is -21 $.
 
 **By blow size (a label, chosen after seeing, not a row), R a lot at 4 / 6 / 8 ms:** blows of 3 - 4 %: February - July 0.82 / 0.72 / 0.53, October - December 0.42 / 0.15 / 0.05; blows of 4 - 5 %: 0.80 / 0.73 / 0.62 and 0.55 / 0.42 / 0.40. What dies with the line on October - December is mostly the 3 - 4 % part.
 
@@ -99,9 +100,11 @@ The count was taken at 4 ms only. Over the floor of 100 lots.
 - Engine gate: the 5 % cell of this pass equals H-621's lots on both ranges and four grids, before and after the exit news (12 «equal» lines a range, no difference).
 - Reader gate: version 4 4 608 | 1 477 $ at 4 ms; at 8 ms 2 802 | 830 $, as `post-only.md`.
 - Ten S lots of SET by hand against the raw tape (`tools/p42/tk1125/small-sticks/hand.py`; five largest wins, five largest losses): each blow 3 - 5 %, the fill on the first print through our price within 20 ms, the exit print as booked.
-- Not checked: the queue at our price (a print through it is the fill, as in version 4); no critic, no verifier.
+- February - July has 28 S lots a grid whose exit no book priced (86 $) and 18 whose send had no picture of the book (57 $) (verifier).
+- Verifier: LAND (`docs/research/reviews/tk1125-verifier-2026-12-29-small-sticks.md`): its own deal and its own fills from the prints agree.
+- Not checked: the queue at our price (a print through it is the fill, as in version 4); the critic's record is not in yet.
 
 ## How it was run
 
-- srv, `tools/p42/tk1125/small-sticks/engine.sh` then `reader.sh`; cells 3504 (gate), 3704 / 3706 / 3708 (S at 4 / 6 / 8 ms). Lots: srv `/tmp/tk1125-ss` (`out-tables-4|6|8/lots.tsv`, not in git).
+- srv, `tools/p42/tk1125/small-sticks/engine.sh` then `reader.sh`; cells 3504 (gate), 3704 / 3706 / 3708 (S at 4 / 6 / 8 ms). Lots: srv `/tmp/tk1125-ss` (`out-tables-4|6|8/lots.tsv`, not in git; the dealt lots of 4 ms are 4.5 MB). The raw files there are 3.87 GB and `/tmp` on srv is memory: a restart of the machine takes them, and version 4's own in `/tmp/tk1125-es`.
 - Deviations: the judge was restarted once (the data key was missing from the unit); the crossed list was seeded from H-623's last list, two passes (3 and 6 new refusals in the second); February - July judge books were seeded from H-623's; version 4's lots at 6 and 8 ms are H-623's stored ones; the reader ran one flight at a time (the three together ran out of memory).
