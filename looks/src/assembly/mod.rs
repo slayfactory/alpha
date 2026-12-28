@@ -7,6 +7,8 @@ mod gaps;
 mod read;
 mod rows;
 mod site;
+#[cfg(test)]
+mod tests;
 
 use std::path::PathBuf;
 
@@ -46,6 +48,9 @@ pub struct Args {
     /// H-621: the same ranges under the stored rule, `--range`'s seven words, to say what changed by lots
     #[arg(long, num_args = 7)]
     pub stored_range: Vec<String>,
+    /// H-623: one `cell:flight:bounce` to each `--range`, that range's near-limit cell of the run; the tables of `rows/earlier.rs`
+    #[arg(long, num_args = 1.., conflicts_with_all = ["versions", "site", "only"])]
+    pub variants: Vec<String>,
     /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
     #[arg(long, num_args = 1.., requires = "quotes")]
     pub site: Vec<String>,
@@ -97,13 +102,38 @@ fn spans(words: &[String]) -> Result<Vec<Span>> {
         .collect()
 }
 
+/// The range whose steps range `i` starts under: the one before it. Ranges of variants stand side by side on the same days, so
+/// theirs is the latest one that ends before `i` starts.
+fn carry_of(spans: &[Span], i: usize, variants: bool) -> Option<&Span> {
+    let before = spans.get(..i)?;
+    if !variants {
+        return before.last();
+    }
+    let from = spans.get(i)?.from;
+    before.iter().rev().find(|c| c.to < from)
+}
+
 pub fn run(a: &Args) -> Result<()> {
     let spans_of = |words: &[String]| spans(words);
     let old = spans_of(&a.stored_range)?;
     let spans = spans_of(&a.range)?;
+    let variants = a
+        .variants
+        .iter()
+        .map(|v| rows::earlier::Variant::parse(v))
+        .collect::<Result<Vec<_>>>()?;
+    // every variant against every range for `--gaps`, else one to each range: before anything long is read
+    for (i, v) in variants.iter().enumerate() {
+        for (k, s) in spans.iter().enumerate() {
+            if a.gaps || i == k {
+                v.check(&s.work)?;
+            }
+        }
+    }
     if a.gaps {
         for s in &spans {
-            print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok)?);
+            let extra: Vec<(u32, i64)> = variants.iter().map(|v| (v.cell, v.flight)).collect();
+            print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok, &extra)?);
         }
         return Ok(());
     }
@@ -111,14 +141,22 @@ pub fn run(a: &Args) -> Result<()> {
     // each range after the first remembers the steps the one before it ended under
     let mut read = Vec::new();
     for (i, s) in spans.iter().enumerate() {
-        let carry = i.checked_sub(1).and_then(|k| spans.get(k));
-        read.push(read::range(a, s, carry)?);
+        let carry = carry_of(&spans, i, !variants.is_empty());
+        let one = variants.get(i).map(|v| (v.flight, v.cell));
+        read.push(read::range(a, s, carry, one)?);
+    }
+    if !variants.is_empty() {
+        ensure!(
+            variants.len() == read.len(),
+            "--variants: one to each --range"
+        );
+        return rows::earlier::write(a, &variants, &read);
     }
     if a.versions {
         let mut stored = Vec::new();
         for (i, s) in old.iter().enumerate() {
             let carry = i.checked_sub(1).and_then(|k| old.get(k));
-            stored.push(read::range(a, s, carry)?);
+            stored.push(read::range(a, s, carry, None)?);
         }
         return rows::versions::write(a, &read, &stored);
     }
