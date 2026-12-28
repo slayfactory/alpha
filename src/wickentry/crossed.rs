@@ -71,7 +71,7 @@ fn parse(text: &str) -> Result<(List, Head)> {
         else {
             anyhow::bail!("crossed list: four tab fields, got {line:?}");
         };
-        by.entry(coin.to_owned()).or_default().push(Send {
+        by.entry(String::new()).or_default().push(Send {
             arrive: t.parse().with_context(|| line.to_owned())?,
             sell: sd.parse::<f64>().with_context(|| line.to_owned())? < 0.0,
             price: price.parse().with_context(|| line.to_owned())?,
