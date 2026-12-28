@@ -2,6 +2,41 @@
 
 Owner: «не забывай проверять себя в спеке на хуйню» · «какие то невероятные цифры. заливай сделки будем изучать их» · «меня интересует всегда просадка и риск ревард» · «убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит».
 
+## The stop's charge, repaired (28.12, seen days; not verified)
+
+**The fault.** The limit at the stop was judged taken at its arrival by the exit's own print alone, while the lot was charged the book's price. A book worse than the stop is a price a limit cannot pay (the critic of H-632, `docs/research/reviews/tk1125-critic-2026-12-28-second-order.md` section 3).
+
+**The rule now** (fixed before any $; `looks/src/assembly/read.rs`, `limit_sale`; the same for a limit at an offset): the limit takes at its arrival only if both the exit's print and the price the lot is charged are at the limit or better. Otherwise it rests and fills as before (prints a step beyond it, our share), the rest to the market after the wait. Nothing else changed. The charged price is read back from the lot's net.
+
+**Version 4 with a third off**, one 500 $ deposit, a grid. Largest fall of closed $, % of 500 $ / risk-reward / $:
+
+| range, delay | before | after |
+|---|---|---|
+| February - July, 4 ms | 10.3 / 1.78 / 4 404 | **10.1 / 1.96 / 4 608** |
+| October - December, 4 ms | 9.7 / 1.87 / 1 377 | **9.5 / 2.12 / 1 477** |
+| February - July, 8 ms | 18.1 / 1.53 / 2 645 | **17.6 / 1.63 / 2 802** |
+| October - December, 8 ms | 10.4 / 1.73 / 764 | **8.1 / 1.86 / 830** |
+
+| after | side | fall % / R / $ | worst lot $ | longest losing run |
+|---|---|---|---|---|
+| Feb - Jul, 4 ms | all · long · short | 10.1 / 1.96 / 4 608 · 9.9 / 1.95 / 3 059 · 8.3 / 1.95 / 1 549 | -20.6 · -20.6 · -12.5 | 8 · 7 · 6 |
+| Oct - Dec, 4 ms | all · long · short | 9.5 / 2.12 / 1 477 · 7.3 / 2.14 / 857 · 5.2 / 2.07 / 619 | -16.7 · -16.7 · -10.3 | 9 · 4 · 7 |
+| Feb - Jul, 8 ms | all · long · short | 17.6 / 1.63 / 2 802 · 13.1 / 1.64 / 1 738 · 10.3 / 1.62 / 1 064 | -32.1 · -29.8 · -32.1 | 12 · 11 · 8 |
+| Oct - Dec, 8 ms | all · long · short | 8.1 / 1.86 / 830 · 8.8 / 1.94 / 571 · 9.3 / 1.73 / 259 | -25.3 · -25.3 · -18.4 | 9 · 6 · 9 |
+
+Months, $, before → after:
+
+| delay | 2 | 3 | 4 | 5 | 6 | 7 | 10 | 11 | 12 |
+|---|---|---|---|---|---|---|---|---|---|
+| 4 ms | 283 → 285 | 482 → 516 | 1 183 → 1 265 | 800 → 839 | 1 046 → 1 073 | 610 → 630 | 749 → 828 | 409 → 417 | 219 → 231 |
+| 8 ms | 164 → 182 | 235 → 258 | 729 → 756 | 554 → 565 | 637 → 685 | 326 → 356 | 406 → 456 | 238 → 249 | 120 → 124 |
+
+**Changed lots** (dealt lots whose print was at the stop or better and whose charged price was not), a grid: 4 ms 120 and 53, 8 ms 102 and 40 (February - July, October - December). Version 4's $ move by +204 and +99 at 4 ms, +157 and +66 at 8 ms. The critic counted 112 / 53 and 94 / 40 lots and 4 596 / 1 477 $ with the tape's shares; the difference on February - July (8 lots) is not traced.
+
+**Version 1 did not move by a cent** (versions, months and bands, both delays). Every version's rows: `post-only/repaired/`, `post-only/repaired8/` (the old `final/`, `final8/` stay). The other tables of this page and of the later pages stand on the reader before the repair.
+
+**H-632's three rows against the bigger first order, 4 ms** (set / bigger first, $): February - July A 4 974 / 5 600, **B 4 851 / 4 515**, C 4 949 / 5 526; October - December A 1 477 / 1 636, B 1 538 / 1 659, C 1 436 / 1 647. No row passes on both ranges, as before (`second-order.md`).
+
 ## Plan and reading rule (pushed before any $)
 
 **Claim.** The engine refuses a post-only send when the last print before its arrival is beyond its price; an exchange refuses it only when the other side's best quote crosses or equals it. So the engine drops orders that would rest while the stick still flies, and the stored $ of every version stand too high.

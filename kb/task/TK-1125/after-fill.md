@@ -1,5 +1,7 @@
 # TK-1125 H-631: the first 100 ms after our fill (plan and reading rule, pushed before any $)
 
+**Read before the repair of the stop's charge: version 4's $ here are too low, its fall and risk / reward slightly too bad; see `post-only.md`.** Its numbers stand on the reader before that repair; not rerun.
+
 Owner: «В общем-то, ключевой запрос, ключевая задача — это убрать фиксированные 5% и сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит.» · «где купить в конце палки так чтобы ебало себе не сломать если что» · «только если пробуешь не упарывайся жестко. сначала мвп собирай» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии» · «меня интересует всегда просадка и риск ревард» · «таймер мне совсем не нравится»
 
 **Thesis.** 21 - 27 % of version 4's lots go on against us by over a quarter of the stick within 1 s and hold 50 - 57 % of all minuses. What the tape does right after our fill (who trades beyond us, how much, does anybody buy back) shows it before the stop, and a limit on the first bounce back sells dearer than the stop. False if the ceiling of step 1 is small, or if no sign beats the price itself.

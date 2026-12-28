@@ -1,5 +1,17 @@
 # TK-1125 H-632: one more order at the further extreme
 
+## After the repair of the stop's charge (28.12; the tables below this section are the reading before it)
+
+Same lots, same rule (`post-only.md`, «The stop's charge, repaired»). **No row is kept, as before.** Version 4: 10.1 % / 1.96 / 4 608 $ and 9.5 % / 2.12 / 1 477 $.
+
+| row (set / bigger first at its bad case) | February - July: fall % / R / $ | October - December: fall % / R / $ |
+|---|---|---|
+| A | 11.9 / 1.93 / 4 974 · bigger 12.3 / 1.96 / 5 600 | 11.2 / 1.94 / 1 477 · bigger 10.8 / 2.12 / 1 636 |
+| B | 8.8 / 1.94 / 4 851 · bigger 9.9 / 1.96 / 4 515 | 10.2 / 2.01 / 1 538 · bigger 11.0 / 2.12 / 1 659 |
+| C | 11.7 / 1.92 / 4 949 · bigger 12.2 / 1.96 / 5 526 | 11.2 / 1.95 / 1 436 · bigger 10.9 / 2.12 / 1 647 |
+
+Second lots, $ (February - July, October - December): A +366 / +53, B +243 / +74, C +341 / +17. They push 53 / 12 / 57 $ of first lots out of the deposit in October - December. Tables: `second-order/rows-4ms-repaired.tsv`, `verdict-4ms-repaired.tsv`, `lots-4ms-repaired.tsv`.
+
 ## Result (28.12, seen days, 4 ms; not read by a critic, not verified)
 
 **Best working variant stays version 4 with a third off, no second order:** largest fall 10.3 % / risk-reward 1.78 / 4 404 $ on 1 February - 31 July, 9.7 % / 1.87 / 1 377 $ on 1 October - 18 December 2026. **No row of the second order is kept by the rule.**
@@ -76,7 +88,7 @@ The control is fair: with the takers of the fill's second as a ceiling x1.18 mak
 | C | IDOL long, Oct | -9.95 | 1.26 % | 752 ms | stopped |
 
 - The largest win is luck: the price went 0.0050 -> 0.0047 -> 0.0057 within 8 ms. It is on all four grids, so it is 28 $ of row A's 359 $.
-- EDEN: the exit's own print (0.12106) is better than the stop, so the reader takes the limit as filled at once, yet charges the book's price (0.128), which a limit at 0.1247 cannot pay (`looks/src/assembly/read.rs:298`). Version 4's own lots: 112 and 53 a grid at 4 ms, 94 and 40 at 8 ms, always against us. Charged at the limit version 4 reads 4 614 $ / 10.1 % / 1.96 and 1 475 / 9.5 / 2.12 at 4 ms, 2 794 / 18.1 / 1.63 and 827 / 8.1 / 1.86 at 8 ms (critic's count, the reader not yet repaired). No row's verdict turns: B +192 and -108 $.
+- EDEN: the exit's own print (0.12106) is better than the stop, so the reader takes the limit as filled at once, yet charges the book's price (0.128), which a limit at 0.1247 cannot pay (`looks/src/assembly/read.rs:298`). Version 4's own lots: 112 and 53 a grid at 4 ms, 94 and 40 at 8 ms, always against us. Charged at the limit version 4 reads 4 614 $ / 10.1 % / 1.96 and 1 475 / 9.5 / 2.12 at 4 ms, 2 794 / 18.1 / 1.63 and 827 / 8.1 / 1.86 at 8 ms (critic's count; the reader is repaired since, its figures are in the section on top). No row's verdict turns: B +192 and -108 $.
 - In the two lots whose first order filled and yet counts as "not filled" (SIREN long, IDOL), it filled over 1 s after arrival, so the life rule drops it.
 
 ## Deviations

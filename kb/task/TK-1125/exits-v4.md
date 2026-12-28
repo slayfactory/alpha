@@ -1,5 +1,7 @@
 # TK-1125 H-620: exits on version 4, what its falls are made of, levers on them
 
+**Read before the repair of the stop's charge: version 4's $ here are too low, its fall and risk / reward slightly too bad; see `post-only.md`.**
+
 Owner: «13% просадка мне не нравится» · «меня интересует всегда просадка и риск ревард» · «а если все вместе? с тейком наполовину. ты делал же тесты с тейками разными? наполовину на треть и так далее?» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии» · «таймер мне совсем не нравится».
 
 ## Result (28.12, seen days, the new post-only rule of H-621, 4 and 8 ms; read once; critic FIX, 8 texts applied; the verifier's recount holds)
