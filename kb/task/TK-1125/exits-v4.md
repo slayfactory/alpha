@@ -108,6 +108,56 @@ At 8 ms all 32 rows of the two ranges cost $ (-273 .. -44).
 
 Tables: `exits-v4/ms4/` (all), `exits-v4/ms4x/` (exit months and the picks' falls), `exits-v4/ms8/`. Run: `bash tools/p42/tk1125/exits-v4/run.sh make | start <ranges> <name> <flight> | fetch <name>`; ranges on srv `/data/tk1125/exits-v4/ranges-new.txt` and `ranges-new8.txt`.
 
+## The reader merged with master and the forward branch (28.12)
+
+`alpha-look` built from `745db4321` (this branch with `t3/tk1125-forward`, which holds master `178d9d1db`), binary md5 `19e3f7df9cf3bb960fdc3115dd969276`; no engine run; the lots, ranges and flags of the committed runs (`--exits --flights 4` and `8`), the forward's walks made again by `forward/all.sh`. **Every table below, from the new run, is byte-equal to the committed one**, but for `forward/rolling.tsv`, re-made by the forward's month repair (`forward.md`; the row is the new file). `ms4x/` is a subset of the one 4 ms run.
+
+| table under `TK-1125/` | md5 |
+|---|---|
+| `exits-v4/ms4/exit-picks.txt` | `f6502588271c3adca3dcfdabf6a087da` |
+| `exits-v4/ms4/exits.tsv` | `fe2efe950412ff6e2c9d66ed15fc3315` |
+| `exits-v4/ms4/falls-together.tsv` | `c11030d83f03e74fd70d7a0196e3f050` |
+| `exits-v4/ms4/falls.tsv` | `c714501497267cdb56c95a8f8d39cdd6` |
+| `exits-v4/ms4/gone-lots.tsv` | `89a31f5a6209035868d45c1a8ecf5430` |
+| `exits-v4/ms4/gone-picks.txt` | `77929866edf84f674478f8d2ead53d29` |
+| `exits-v4/ms4/gone.tsv` | `b23d78f45306921001d82253d793495f` |
+| `exits-v4/ms4/lever-picks.txt` | `f927eee920592c383d9cee6250f3570b` |
+| `exits-v4/ms4/levers.tsv` | `97e1d61f051ce1e23aaee4697bc735df` |
+| `exits-v4/ms4/months.tsv` | `9bbef6a8abb3846d7ceda715ce06c84f` |
+| `exits-v4/ms4/together.tsv` | `10c673ce5795cd491bf37f81df2759ac` |
+| `exits-v4/ms4x/exit-months.tsv` | `f2d5e09044c1fb8fd0f43d6b545e7866` |
+| `exits-v4/ms4x/exit-picks.txt` | `f6502588271c3adca3dcfdabf6a087da` |
+| `exits-v4/ms4x/exits.tsv` | `fe2efe950412ff6e2c9d66ed15fc3315` |
+| `exits-v4/ms4x/falls-exit.tsv` | `11b6a3e3d4fd05d9ae72dd8e587345be` |
+| `exits-v4/ms8/exit-months.tsv` | `bd07ff9e90513efcc2a114f747acb421` |
+| `exits-v4/ms8/exit-picks.txt` | `85e251671b7c3ab75b94a6b9c67b27b9` |
+| `exits-v4/ms8/exits.tsv` | `1f69822f9d8cafe65936e9f913cde822` |
+| `exits-v4/ms8/falls-exit.tsv` | `2ddd47a71b4768eafce95109a0042f9b` |
+| `exits-v4/ms8/falls-together.tsv` | `7c0569342a172640992885665b154f99` |
+| `exits-v4/ms8/falls.tsv` | `1356ec62bdb19d797b3b64b9c39f066a` |
+| `exits-v4/ms8/gone-lots.tsv` | `cb418e8e8f678f6a41bbe46cc12ce812` |
+| `exits-v4/ms8/gone-picks.txt` | `2d6a76b7df58dc76ba8879800ceaf1e7` |
+| `exits-v4/ms8/gone.tsv` | `8ef07961daf9d17094e8d06517cb20e5` |
+| `exits-v4/ms8/lever-picks.txt` | `bbf2405f16e26baa279b82c423fd9bc1` |
+| `exits-v4/ms8/levers.tsv` | `0370c588b80921d62d46efb40697836a` |
+| `exits-v4/ms8/months.tsv` | `527c54325e9e70681e6f2feb655808ce` |
+| `exits-v4/ms8/together.tsv` | `18850d3220158391e9c73780e4c6bfc1` |
+| `forward/calm.tsv` | `9ace06b91c2fdeef3eeda38710ee39c7` |
+| `forward/calm.txt` | `ffec034afd8238535bc87b073a7ddafe` |
+| `forward/path.tsv` | `6bb66da7fb1700295997674a096b94bd` |
+| `forward/rolling.tsv` | `405425ee85360e2d26f6db1e5632319b` |
+| `forward/sets.tsv` | `3097469b98451ab947fa2b11d55c8723` |
+| `forward/sets.txt` | `8582f05cd32157baa7c9b98f15dd3adb` |
+| `forward/slots.tsv` | `5e44b998caaf8e2a7be800e6f1b89687` |
+| `forward/variants.tsv` | `532549c81f28dd4529f212bb3b086a46` |
+| `post-only/final/bands.tsv` | `618591308f2003bc47e7d2156aad069a` |
+| `post-only/final/diff.tsv` | `0496773cdc9a5f3b27ef9336b142d221` |
+| `post-only/final/flight.tsv` | `9d3169c6525d787fdc174d794f62b616` |
+| `post-only/final/flying-money.tsv` | `8e22d5bd0d6f3a34a0587c7e08191749` |
+| `post-only/final/marks.tsv` | `d633c8a5e988bed310e9fc3be3cac037` |
+| `post-only/final/months.tsv` | `574755befaeff41130ea9d3f5cb41db6` |
+| `post-only/final/versions.tsv` | `f71c6430fc0a3e378035d46aa1722b58` |
+
 ## Plan (written and pushed before any number, 27.12)
 
 Thesis: the largest fall of the book is a row of losses on one coin and the walk back of lots that were ours; a part taken in the right place and the rest sold on the second touch cut it without touching income.
