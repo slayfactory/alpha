@@ -6,6 +6,93 @@ Thesis: H-634 showed that no third of the sticks loses, so choosing sticks canno
 
 Base (the ruler): version 4 with a third, repaired stop charge, 4 ms: 10.1 % / 1.96 / 4 608 $ (February - July), 9.5 % / 2.12 / 1 477 $ (1 October - 18 December). Stored lots (`/tmp/tk1125-po/{fj,oct}/new4`; 8 ms: `new8c`); no engine pass, no signs. Days February - July and 1 October - 18 December 2026 (seen); no other day. LYNUSDT out. Fees 0.014 / 0.035 %. **Gate:** the new dealing with no brake gives 4 608 and 1 477 $.
 
+## Result (28.12, executor; seen days, 4 ms, no critic, not verified)
+
+**Best working row: a1, version 4 with a third and the next orders halved from a 4 % fall until it is under 2 %. Largest fall 10.1 → 7.1 % and 9.5 → 7.1 %, for 4.4 % of the income: 4 404 $ / 1.98 (February - July) and 1 412 $ / 2.15 (October - December).** The one-in-twenty bad case goes 10.6 → 7.4 % and 10.7 → 7.5 %. Kept by the rule written before (paired redraws 99.7 / 86.8 % against 80).
+
+**The one caveat that changes the decision.** One of the four rows passes. a2 (from 6 %) passes February - July only (84.9 / 21.9 %), and on October - December a1 is not far above the line (86.8). a1 is an insurance, not a forecast: the halved lots still earn.
+
+### A. The brake (4 ms; fall = largest fall of closed $, % of 500 $; bad case with the brake replayed in every redraw)
+
+| range, row | fall % / R / $ | bad case % | $ per $ bad | paired over v4, % | random cut under, % | won % | worst lot $ | losing run |
+|---|---|---|---|---|---|---|---|---|
+| Feb - Jul, version 4 | 10.1 / 1.96 / 4 608 | 10.6 | 87.2 | - | - | 62.3 | -20.6 | 8 |
+| Feb - Jul, **a1 half from 4 %** | **7.1 / 1.98 / 4 404** | **7.4** | **118.3** | 99.7 | 100 | 62.3 | -20.6 | 8 |
+| Feb - Jul, a2 half from 6 % | 8.5 / 1.97 / 4 530 | 8.8 | 103.4 | 84.9 | 100 | 62.3 | -20.6 | 8 |
+| Feb - Jul, a3 none from 4 % | 8.0 / 1.97 / 4 419 | 11.7 | 75.6 | 42.1 | 0.2 | 62.6 | -20.6 | 9 |
+| Feb - Jul, a4 none from 6 % | 10.0 / 1.96 / 4 532 | 11.3 | 80.1 | 29.5 | 0.8 | 62.4 | -20.6 | 12 |
+| Oct - Dec, version 4 | 9.5 / 2.12 / 1 477 | 10.7 | 27.5 | - | - | 58.5 | -16.7 | 9 |
+| Oct - Dec, **a1 half from 4 %** | **7.1 / 2.15 / 1 412** | **7.5** | **37.5** | 86.8 | 100 | 58.3 | -15.7 | 10 |
+| Oct - Dec, a2 half from 6 % | 8.2 / 2.11 / 1 429 | 9.2 | 31.2 | 21.9 | 100 | 58.3 | -16.7 | 10 |
+| Oct - Dec, a3 none from 4 % | 6.7 / 2.17 / 1 437 | 8.0 | 36.0 | 72.7 | 100 | 58.7 | -15.7 | 5 |
+| Oct - Dec, a4 none from 6 % | 7.5 / 2.15 / 1 439 | 9.8 | 29.5 | 20.0 | 94.4 | 58.2 | -16.7 | 8 |
+
+- **More than a smaller size:** version 4 at the flat share that earns a1's $ (0.950 / 0.966 of every order) falls 9.6 / 9.1 %, bad case 10.0 / 10.4 % ($ per $ bad 87.7 / 27.2).
+- **Lots cut, a grid:** a1 halves 158 of 1 484 (February - July) and 50 of 474; a3 does not send 83 and 23, a4 40 and 11 (with them = version 4's row).
+
+| a1 by side: fall % / R / $ | Feb - Jul | Oct - Dec |
+|---|---|---|
+| long | 7.0 / 1.97 / 2 927 | 6.4 / 2.23 / 834 |
+| short | 6.6 / 1.98 / 1 477 | 5.2 / 2.04 / 578 |
+
+Months, $, version 4 → a1: Feb 285 → 272 · Mar 516 → 486 · Apr 1 265 → 1 190 · May 839 → 825 · Jun 1 073 → 1 058 · Jul 630 → 573 · Oct 828 → 781 · Nov 417 → 417 · Dec 231 → 214.
+
+**What it costs in the best stretches** ($ left out after version 4's three largest falls, a grid): a1 29 / 24 / 18 (February - July) and 26 / 20 / 10; a3 32 / 30 / 21 and 28 / 23 / 16.
+
+**Why it pays (my reading, not measured).** The brake acts only inside a deep fall, so it takes size off the very stretch the largest fall is made of, and costs only what the lots of those stretches would have earned. Stopping altogether (a3, a4) is worse on February - July: the deposit stays in its hole while the recovery goes by.
+
+### B. The switch-off line (version 4 at 4 ms; one grid = one 500 $ deposit; a stick = a lot; both ranges together)
+
+A live robot is worse than the backtest in only one draw of 20 / of 100 if:
+
+| after | $ under | fall from the peak over, % of 500 $ | losing run over | mean slip past the stop over, % | won under, % |
+|---|---|---|---|---|---|
+| 20 lots | 3 / -16 | 6.6 / 8.3 | 6 / 8 | 0.47 / 0.70 | 40 / 31 |
+| 50 lots | 72 / 42 | 7.5 / 8.7 | 8 / 8 | 0.35 / 0.46 | 48 / 43 |
+| 100 lots | 193 / 155 | 8.7 / 9.3 | 8 / 8 | 0.28 / 0.36 | 51 / 48 |
+| 200 lots | 451 / 387 | 8.7 / 10.5 | 8 / 8 | 0.24 / 0.29 | 54 / 52 |
+| 300 lots | 730 / 645 | 8.9 / 10.8 | 8 / 8 | 0.22 / 0.26 | 56 / 53 |
+| 7 days | 46 / 21 | 7.5 / 8.7 | 8 / 8 | 0.35 / 0.46 | 47 / 42 |
+| 14 days | 151 / 103 | 8.7 / 9.4 | 8 / 8 | 0.29 / 0.38 | 52 / 48 |
+| 30 days | 431 / 339 | 8.7 / 10.5 | 8 / 8 | 0.23 / 0.28 | 55 / 52 |
+
+Each range apart and long / short: `brake/lines.tsv` (also the lines of the fast stops and of the fill share). The ranges apart differ little, except the $ after 14 / 30 days (169 / 479 February - July, 110 / 322 October - December: fewer sticks a day).
+
+**How soon the line calls a robot that is not the backtest** (one look after N lots; N from which on half / 80 % of the draws are over the one-in-20 line; both ranges):
+
+| figure | queue robot: 70 % of the fills, the missing ones winners | version 4 at 8 ms |
+|---|---|---|
+| **won %** | **30 / 60** | 360 / 810 |
+| **$** | **30 / 70** | **160 / 390** |
+| largest fall | 70 / 190 | 160 / 640 |
+| losing run | 160 / 360 | 550 / over 1 000 |
+| share of sent orders that fill | 270 / 420 | over 1 000 |
+| share stopped within 13 ms | 480 / 890 | 30 / 30 (mechanical, below) |
+| mean slip past the stop | over 1 000 | 220 / 560 |
+
+- **First on the launch page: won %, with $ beside it.** A queue that drops winners is seen in 30 lots half the time and in 60 lots four times of five (a grid sends 6 - 8 sticks a day: 4 - 10 days).
+- **A slower line is not found soon by results** ($: 160 / 390 lots). The 13 ms share sees 8 ms at once only because a stop's market sale at 8 ms cannot happen within 13 ms: it is the delay itself, which the robot measures from its own timestamps.
+- The fill share tells late: it swings widely from block to block in the backtest itself.
+
+### What is weak (checked by the writer, not by a critic)
+
+- The fall is closed $ only: a crash with many lots open at once is not braked until they close.
+- The brake was not run at 8 ms, on the queue robot, or on new days; four thresholds were tried, one passes both ranges.
+- A line is for **one look** at its count. A robot watched after every lot crosses a one-in-20 line far more often than once in 20 (not measured).
+- The queue robot is a drastic one (57 % of the winning fills never happen: won % about 62 → 41, arithmetic); a milder queue takes more lots to see (not measured).
+- The lines take 3-day blocks as independent, and their blocks are the same seen days the version was built on: a new season can be outside them with the robot sound.
+- Changed after the first run: «the fewest lots» is counted from there on (the first crossing was a spike of the fill share at 10 lots).
+
+### Next, one line each
+
+- a1 at 8 ms and on the queue robot, with the same rows; then the brake with the open lots' loss counted.
+- With the bad case at 7.5 %, a bigger order under the brake is the income side: not computed (orders stand at the 500 $ ceiling).
+- The launch page: won % and $ after 30, 60, 100 lots against the lines above; the delay read from the robot's timestamps.
+
+**Algorithm.** A grid's lots are dealt again in time under the 500 $ rule; after every closed piece the brake's state moves, and an order's size is set when it is sent; the redraws deal the drawn blocks the same way.
+
+Run: `tools/p42/tk1125/brake/run.sh [--brake-lines]` (srv, stored lots; 1 597 s, the lines alone 571 s), reader `alpha-look assembly --brake` (`looks/src/assembly/rows/brake/`). Tables: `brake/`.
+
 ## A. The brake (four rows, fixed and pushed before any $; no clock)
 
 A grid is one 500 $ deposit. The fall is from the last peak of its closed $, % of 500 $, looked at after every closed piece. An order's size is set when it is sent. Open lots are not counted.
@@ -37,6 +124,6 @@ A grid is one 500 $ deposit. The fall is from the last peak of its closed $, % o
 - **Slip beyond the stop** = the loss of a stopped lot above its stop's distance and the two fees, at least 0. **Stopped within 13 ms** = the stop's sale of the stored run at most 13 ms after the fill. **Fill share** = orders filled / orders sent by the cell (every order of the engine).
 - **The bad side of a figure:** $ and won % and fill share low; fall, losing run, slip high; the share stopped within 13 ms either side (one draw in 40 at each end).
 - **The eye of it**, two robots that are not the backtest: (1) version 4 at 8 ms (stored lots); (2) limits fill at 70 % of the backtest's fills, the missing ones all taken at random among winning lots (the losing ones always fill).
-- For each figure: the fewest lots (step 10, to 1 000) after which the one-in-20 line of the 4 ms backtest calls the robot in half of the draws, and in 80 %. The figure that needs the fewest goes first on the page of the launch.
+- For each figure: the fewest lots (step 10, to 1 000) from which on the one-in-20 line of the 4 ms backtest calls the robot in half of the draws, and in 80 %. The figure that needs the fewest goes first on the page of the launch.
 
 **Drop basis.** a3 / a4 do not send orders while off: those lots are counted and the result with and without them stands side by side (the row and version 4).
