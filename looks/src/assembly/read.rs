@@ -90,6 +90,8 @@ pub struct Range {
     pub gate: [f64; 3],
     /// the pass's directory: its book store
     pub work: std::path::PathBuf,
+    /// the last day of the range
+    pub last: i64,
 }
 
 impl Range {
@@ -108,16 +110,13 @@ struct Walked {
 
 type Key = (u32, u32, String, i8, i64);
 
-fn walk_rows(path: &Path) -> Result<HashMap<Key, Walked>> {
+fn walk_rows(path: &Path, flights: &[i64]) -> Result<HashMap<Key, Walked>> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
         &head,
         ["cell", "phase", "coin", "sd", "t_in_ms", "how", "p_out"],
     )?;
-    let asked: Vec<i64> = CELLS
-        .iter()
-        .flat_map(|&(f, ..)| [f, WAIT + 2 * f])
-        .collect();
+    let asked: Vec<i64> = flights.iter().flat_map(|&f| [f, WAIT + 2 * f]).collect();
     let names: Vec<(i64, [usize; 3])> = asked
         .iter()
         .map(|&n| {
@@ -355,10 +354,10 @@ fn reads(
     Ok(out)
 }
 
-pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
+/// `one` = `(flight, cell)`: that cell alone, read as the near limit's (`--variants`).
+pub fn range(a: &Args, s: &Span, carry: Option<&Span>, one: Option<(i64, u32)>) -> Result<Range> {
     let (first, last) = (load::day_of(s.from), load::day_of(s.to));
     let walk_path = s.work.join("walk.tsv");
-    let walk = walk_rows(&walk_path)?;
     let store = s.work.join("store");
     let runs: Vec<_> = GRIDS
         .iter()
@@ -392,7 +391,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some() || a.versions || !a.site.is_empty();
+    let short = a.only.is_some() || a.versions || !a.site.is_empty() || one.is_some();
     let asked = CELLS
         .iter()
         .filter(|c| !a.size || c.0 == a.size_flight)
@@ -404,51 +403,58 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
         })
         .map(|c| (c, false))
         .chain(TOUCH.iter().filter(|_| !short).map(|c| (c, true)));
-    for (&(flight, live, near), touch) in asked {
-        for (id, near) in [(live, false), (near, true)] {
-            let cases = load::read(
-                &loader,
-                &Source {
-                    runs: runs.clone(),
-                    walk: walk_path.clone(),
-                    cell: id,
-                    flight,
-                    books: Some(&store),
-                },
-            )
-            .with_context(|| format!("cell {id}"))?;
-            ensure!(!cases.lots.is_empty(), "cell {id}: no lot");
-            print!("cell\t{id}\t{}", cases.said);
-            let mut study = longline::study(
-                cases,
-                &longline::Ctx {
-                    dir: &s.dir,
-                    bars: &a.bars,
-                    tape: &a.tape,
-                    carry: carry.map(|c| (c.dir.as_path(), c.to)),
-                    from: s.from,
-                    threads: a.threads,
-                },
-                (floor, last),
-            )?;
-            // the risk set's take: its price and the prints that may fill it
-            walk::prints(&mut study.cases.lots, &a.tape, last + 1, a.threads)?;
-            let reads = reads(&study, id, flight, &walk, a, last)?;
-            cells.push(Cell {
+    let asked: Vec<(i64, u32, bool, bool)> = match one {
+        Some((flight, cell)) => vec![(flight, cell, true, false)],
+        None => asked
+            .flat_map(|(&(f, live, near), touch)| [(f, live, false, touch), (f, near, true, touch)])
+            .collect(),
+    };
+    let flights: Vec<i64> = asked.iter().map(|x| x.0).collect();
+    let walk = walk_rows(&walk_path, &flights)?;
+    for (flight, id, near, touch) in asked {
+        let cases = load::read(
+            &loader,
+            &Source {
+                runs: runs.clone(),
+                walk: walk_path.clone(),
+                cell: id,
                 flight,
-                near,
-                touch,
-                study,
-                reads,
-                refused: refused(&runs, id)?,
-            });
-        }
+                books: Some(&store),
+            },
+        )
+        .with_context(|| format!("cell {id}"))?;
+        ensure!(!cases.lots.is_empty(), "cell {id}: no lot");
+        print!("cell\t{id}\t{}", cases.said);
+        let mut study = longline::study(
+            cases,
+            &longline::Ctx {
+                dir: &s.dir,
+                bars: &a.bars,
+                tape: &a.tape,
+                carry: carry.map(|c| (c.dir.as_path(), c.to)),
+                from: s.from,
+                threads: a.threads,
+            },
+            (floor, last),
+        )?;
+        // the risk set's take: its price and the prints that may fill it
+        walk::prints(&mut study.cases.lots, &a.tape, last + 1, a.threads)?;
+        let reads = reads(&study, id, flight, &walk, a, last)?;
+        cells.push(Cell {
+            flight,
+            near,
+            touch,
+            study,
+            reads,
+            refused: refused(&runs, id)?,
+        });
     }
     Ok(Range {
         name: format!("{}_{}", s.from, s.to),
         cells,
         gate: s.gate,
         work: s.work.clone(),
+        last,
     })
 }
 
