@@ -116,3 +116,53 @@ None lies past the tape on the winning side. The engine and the lots are unchang
 
 **Older books after the gzip** (checked over HTTP, 28.12): 75 books, 78 240 trades, 19 832 tick file names: 76 051 trades open, 2 189 have no tick file at all (none was removed), 0 have a file and no answer.
 
+
+## One number for a month (28.12, В-392)
+
+- **Why the months differed.** With a compounding deposit a month chosen alone was counted anew from 500 $ (`sets/<month>-…`), while its rows under «все месяцы» go on from the grown deposit. Version 4, a third, partial compounding, share 10 %, December: +93 $ / fall 63 $ / 1.15 alone against +112 / 205 / 1.01 inside; 10 of 11 months differed (February is the start in both), 0 of 11 with the fixed 500 $.
+- **Now** the page reads `sets/0-…` only and cuts the month out by the close time (GMT+4); % is of the deposit at the month's start. The files `sets/2-…` to `sets/12-…` are not read any more.
+- **Check** `tools/p42/tk1125/site-sets/months.js` (Sofia, Chrome): each of 11 months chosen by hand against its rows under «все месяцы» and against the side panel, in the three deposit settings: versions 1 - 4, 33 comparisons each, 0 different, no page errors; the live page again on version 4.
+- Way back: `/data/pages/ml/index.html.pre-one-count`.
+
+## The page counts any setting itself (28.12, В-393)
+
+- **Why.** With «частичный компаунд» leverage 1.0 and 2.0 gave the same $ in every month from May to December (version 4, a third, share 10 %: 13 544 against 13 941 in all): the 1 000 $ ceiling was on the whole position and was reached by April.
+- **One code.** The counting is `looks/sitecount` (no file, thread, clock or dependency): the walk of an exit, the fill cap's ledger (both moved there from `alpha`), the share of the market, the take, the limit at the stop, the money settings. `alpha-look assembly --site` calls it and writes a book's feed (`feed.tsv.gz`: every order of grid 0 with what prices its fill, take and exit at any size); the page loads the same crate as wasm (`site-sets/wasm.sh`, on Sofia) and counts on demand. No stored sets.
+- **The rules that changed:** the ceiling of «частичный» is ceiling x leverage (at 1x as before); the deposit at the start, the ceiling and the reinvested share are settings; the account ends (`dead_at`) when the closed result and the open lots' worst losses eat the deposit (all open worsts at one moment - the pessimistic reading).
+- **State (28.12, executor, branch `t3/tk1125-site-money`):** crate, `alpha-look`, page, scripts written; 5 crate tests pass; wasm built on Sofia (`/root/tk1125-money/`: `on.sh` = push the tree and run there). Next: `alpha-look` binary -> `count` on srv (`/tmp/tk1125-site`, the old outputs kept in `site-pre-money`) -> `gate.js` (594 stored sets; tar of all sets on `/box/offload-srv-2026-12-28/`) -> union vs trade index -> publish (`index.html.pre-money`) -> `months.js` -> the leverage table -> CI.
+- **Gate (a)** (`site-sets/gate.js`, the wasm in node against the stored month-0 sets, saved first): 594 countings, 576 byte equal, 18 equal but for the last bit of a price (partial at 1.9x, where 1000 / 1.9 x 1.9 is not 1000); 0 differ. «Partial» above 1x was compared with the ceiling 1000 / leverage, i.e. the old rule.
+- **Hand count, the only changed rule** (version 4, a third, share 10 %, partial, 2x): BANANAS31 short of 13.03, working deposit 1 432.78 $, stop 1.261 % away. Risk size 2 x 1 432.78 x 0.01 / (0.01261 + 0.00049) = 2 187 $, leverage x deposit 2 866 $, 10 % of the tape 10 671 $. Old: ceiling 1 000 $ on the position -> 1 000 $, +21.67 $. New: ceiling 1 000 $ x 2 -> 2 000 $ (our own money 1 000 $), +43.15 $.
+
+### Leverage by month (version 4, a third, share 10 %, deposit 500 $, ceiling 1 000 $, reinvest 100 %)
+
+Cell: largest fall % of the deposit · risk / reward · $. «all» = one account from 1 February; a month = that month alone from 500 $. «ends dd.mm» = the closed result and the open lots' worst losses ate the deposit. Counted by `sitecount-cli` on the feed (the fall is by the pieces' own times, the page's table by the position's close: a take can differ by a little).
+
+| money | lev | all | Feb | Mar | Apr | May | Jun | Jul | Aug | Sep | Oct | Nov | Dec |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| partial | 1 | 8 % · 1.42 · 13 544 | 6 % · 1.75 · 282 | 6 % · 1.47 · 434 | 8 % · 1.31 · 1 455 | 10 % · 1.17 · 1 045 | 8 % · 1.65 · 1 737 | 9 % · 1.87 · 912 | 6 % · 1.44 · 1 030 | 21 % · 1.37 · 393 | 9 % · 1.92 · 1 081 | 4 % · 2.06 · 475 | 12 % · 1.15 · 93 |
+| partial | 1.5 | 11 % · 1.29 · 16 459 | 8 % · 1.71 · 409 | 10 % · 1.34 · 556 | 13 % · 1.19 · 1 836 | 16 % · 1.07 · 1 517 | 12 % · 1.55 · 2 565 | 14 % · 1.63 · 1 243 | 9 % · 1.43 · 1 553 | 26 % · 1.38 · 660 | 13 % · 1.81 · 1 637 | 5 % · 1.95 · 763 | 17 % · 1.10 · 100 |
+| partial | 2 | 15 % · 1.21 · 18 101 | 10 % · 1.63 · 519 | 14 % · 1.21 · 645 | 20 % · 1.11 · 1 987 | 17 % · 1.02 · 1 942 | 16 % · 1.49 · 3 169 | 18 % · 1.49 · 1 400 | 11 % · 1.35 · 1 861 | 34 % · 1.32 · 796 | 16 % · 1.68 · 2 072 | 7 % · 1.86 · 1 076 | 21 % · 1.06 · 98 |
+| partial | 3 | 25 % · 1.08 · 19 331 | 13 % · 1.44 · 649 | 21 % · 1.01 · 615 | 33 % · 0.98 · 1 942 | 23 % · 0.90 · 2 318 | 28 % · 1.35 · 3 860 | 25 % · 1.32 · 1 616 | 18 % · 1.22 · 2 274 | 52 % · 1.19 · 853 | 24 % · 1.50 · 2 497 | 13 % · 1.63 · 1 594 | 29 % · 0.98 · 66 |
+| partial | 5 | 52 % · 0.93 · 17 398 | 21 % · 1.31 · 821 | 35 % · 0.83 · 448 | 56 % · 0.88 · 1 644 | 37 % · 0.69 · 2 127 | 42 % · 1.17 · 4 317 | 33 % · 1.10 · 1 622 | 28 % · 1.07 · 2 557 | 76 % · 1.05 · 681 | 48 % · 1.25 · 2 622 | 24 % · 1.41 · 2 113 | 45 % · 0.88 · -41 |
+| full 100 % | 1 | 34 % · 0.87 · 12 931 | 6 % · 1.75 · 282 | 6 % · 1.47 · 434 | 8 % · 1.29 · 1 462 | 10 % · 1.17 · 1 049 | 8 % · 1.67 · 1 856 | 9 % · 1.87 · 912 | 6 % · 1.43 · 1 029 | 21 % · 1.37 · 393 | 9 % · 1.91 · 1 083 | 4 % · 2.06 · 475 | 12 % · 1.15 · 93 |
+| full 100 % | 1.5 | 48 % · 0.80 · 9 271 | 8 % · 1.71 · 409 | 10 % · 1.34 · 556 | 13 % · 1.15 · 1 794 | 18 % · 1.01 · 1 530 | 12 % · 1.54 · 2 866 | 14 % · 1.63 · 1 258 | 9 % · 1.33 · 1 516 | 26 % · 1.38 · 660 | 13 % · 1.78 · 1 692 | 5 % · 1.95 · 763 | 17 % · 1.10 · 100 |
+| full 100 % | 2 | 59 % · 0.78 · 6 765 | 10 % · 1.63 · 519 | 14 % · 1.21 · 645 | 20 % · 1.05 · 1 886 | 24 % · 0.87 · 1 847 | 16 % · 1.41 · 3 610 | 18 % · 1.46 · 1 405 | 11 % · 1.21 · 1 786 | 34 % · 1.32 · 796 | 16 % · 1.65 · 2 168 | 7 % · 1.85 · 1 077 | 21 % · 1.06 · 98 |
+| full 100 % | 3 | 76 % · 0.75 · 4 030 | 13 % · 1.44 · 649 | 21 % · 1.01 · 615 | 33 % · 0.94 · 1 808 | 34 % · 0.73 · 2 100 | 28 % · 1.25 · 4 246 | 25 % · 1.24 · 1 550 | 19 % · 1.05 · 1 990 | 52 % · 1.19 · 853 | 24 % · 1.44 · 2 658 | 13 % · 1.59 · 1 643 | 29 % · 0.98 · 66 |
+| full 100 % | 5 | 91 % · 0.73 · 1 734 | 21 % · 1.31 · 821 | 35 % · 0.83 · 448 | 56 % · 0.85 · 1 463 | 54 % · 0.58 · 1 603 | 43 % · 1.04 · 3 860 | 44 % · 1.02 · 1 264 | 31 % · 0.92 · 2 043 | 76 % · 1.05 · 681 | 50 % · 1.19 · 2 640 | 27 % · 1.28 · 2 120 | 45 % · 0.88 · -41 |
+| fixed | 1 | 19 % · 1.63 · 5 785 | 6 % · 1.69 · 233 | 6 % · 1.67 · 366 | 8 % · 1.45 · 872 | 9 % · 1.44 · 682 | 8 % · 1.82 · 916 | 10 % · 2.05 · 600 | 6 % · 1.70 · 695 | 19 % · 1.29 · 330 | 9 % · 1.95 · 644 | 4 % · 2.17 · 355 | 12 % · 1.17 · 92 |
+| fixed | 1.5 | 28 % · 1.56 · 7 910 | 9 % · 1.65 · 316 | 9 % · 1.56 · 477 | 13 % · 1.36 · 1 162 | 14 % · 1.37 · 935 | 12 % · 1.73 · 1 283 | 15 % · 1.97 · 833 | 9 % · 1.60 · 924 | 28 % · 1.27 · 461 | 13 % · 1.90 · 912 | 5 % · 2.08 · 502 | 18 % · 1.13 · 104 |
+| fixed | 2 | 37 % · 1.52 · 9 820 | 11 % · 1.62 · 398 | 13 % · 1.53 · 567 | 18 % · 1.32 · 1 395 | 19 % · 1.29 · 1 149 | 16 % · 1.68 · 1 611 | 20 % · 1.90 · 1 033 | 12 % · 1.58 · 1 160 | 37 % · 1.27 · 609 | 18 % · 1.85 · 1 148 | 7 % · 2.00 · 639 | 23 % · 1.09 · 110 |
+| fixed | 3 | 58 % · 1.42 · 12 789 | 14 % · 1.52 · 527 | 20 % · 1.39 · 687 | 30 % · 1.22 · 1 745 | 31 % · 1.19 · 1 525 | 25 % · 1.62 · 2 162 | 29 % · 1.80 · 1 378 | 17 % · 1.42 · 1 449 | 58 % · 1.21 · 747 | 27 % · 1.77 · 1 581 | 11 % · 1.91 · 900 | 32 % · 1.01 · 89 |
+| fixed | 5 | 135 % · 1.29 · 16 641 | 23 % · 1.33 · 666 | 37 % · 1.19 · 801 | 61 % · 1.09 · 2 042 | 62 % · 1.05 · 2 009 | 48 % · 1.46 · 2 951 | 48 % · 1.55 · 1 694 | 31 % · 1.32 · 2 009 | ends 10.09 | 42 % · 1.71 · 2 249 | 18 % · 1.81 · 1 380 | 55 % · 0.88 · -38 |
+
+- **Where leverage works:** fixed money: $ grows with leverage in most months, the fall grows faster (all: 19 % 1x -> 58 % 3x -> 135 % 5x) and risk / reward only drops (1.63 -> 1.42 -> 1.29); the account dies at 5x in September alone, on 10.09. Full compounding: the whole period earns LESS with leverage (12 931 $ at 1x, 4 030 $ at 3x, fall 34 -> 76 %). Partial: $ rises to 3x (13 544 -> 19 331) and falls at 5x, risk / reward 1.42 -> 1.08.
+
+- **Gate (b)** (`site-sets/months.js` on the staged page): 132 month comparisons in both positions of «месяцы», 0 differ; 80 random settings, the page's counting = `sitecount-cli`'s row by row, 0 differ; the slowest recount 388 ms in Chrome on Sofia.
+- **Live** 28.12: `index.html` + `sitecount.wasm` + `data/runs/wk-v*/feed.tsv.gz`; way back `index.html.pre-money` (it reads `sets/0-*`, kept). Version 1's trades re-exported (3 more lots some setting takes). The month sets 2 ... 12 are removed from the page's disk; all sets are in `/box/offload-srv-2026-12-28/tk1125-site-sets-all.tar` (7 128 files, md5 64c7f151af5b8e36af39c894fef45aea). Sharp edges: at 5x the fixed money account ends on 10.09 (the month alone), and the fall column of the table above is by the pieces' times.
+
+## RETURN of 28.12 (verifier, `docs/research/reviews/tk1125-verifier-2026-12-28-site-money.md`): fixed, live
+
+- The take buttons «нет / треть / половина» had lost their handler on the page; restored. No other handler of master's page is lost (compared by list).
+- `months.js` now clicks every control of the counting (27 clicks, each row against `sitecount-cli`): 0 wrong; with the take handler removed all 3 take clicks fail. A book switch now rewrites the link too.
+- The minus sign of a negative month start, «Из них отложено» hidden under a filter, the hint that «отложено» is not untouchable.
+- Leverage table: the 11 risk / reward cells are rounded once.

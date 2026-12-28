@@ -1,7 +1,7 @@
 # Glue: TK-1125, the books exported into a scratch page (`srv.sh export` with PAGE=<scratch>) moved onto the live page where the
 # disk is small. Computes nothing. Plain tick files are gzipped in place (lossless, `gzip`; every page reads `<name>.json.gz` when
-# `<name>.json` is absent): those of the new books' trades and those over 8 MB. Then the new tick files, the books' sets and
-# trades, and the page. usage: python3 publish.py <scratch page> <live page> <new index.html> [--dry]
+# `<name>.json` is absent): those of the new books' trades and those over 8 MB. Then the new tick files, the books' feeds
+# and trades, the counter (`sitecount.wasm`) and the page. usage: python3 publish.py <scratch page> <live page> <new index.html> [--dry]
 import gzip
 import os
 import re
@@ -82,10 +82,11 @@ print(f"added {len(fresh)} tick files, {kept} stay behind a plain file of anothe
 # the books that shrink or grow least first, so the freed room is there for the rest
 for r in sorted(RUNS, key=lambda r: books[r][0] - books[r][1]):
     s, d = os.path.join(SRC, "data", "runs", r), os.path.join(DST, "data", "runs", r)
-    for part in ("sets", "trades"):
-        shutil.rmtree(os.path.join(d, part), ignore_errors=True)
-        shutil.copytree(os.path.join(s, part), os.path.join(d, part))
-    shutil.copyfile(os.path.join(s, "volumes.json"), os.path.join(d, "volumes.json"))
+    shutil.rmtree(os.path.join(d, "trades"), ignore_errors=True)
+    shutil.copytree(os.path.join(s, "trades"), os.path.join(d, "trades"))
+    for part in ("volumes.json", "feed.tsv.gz"):
+        shutil.copyfile(os.path.join(s, part), os.path.join(d, part))
     print(f"{r} up, free {free() >> 20} MB")
+shutil.copyfile(os.path.join(SRC, "sitecount.wasm"), os.path.join(DST, "sitecount.wasm"))
 shutil.copyfile(INDEX, os.path.join(DST, "index.html"))
 print(f"page up, free {free() >> 20} MB")

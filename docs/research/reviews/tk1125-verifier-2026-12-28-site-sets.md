@@ -91,3 +91,27 @@ Speed first: walks 488 + 208 + 216 s, the count of four books 1 348 s on 6 threa
 
 Not checked: how the page looks in a browser (none allowed); takes «нет» and «половина» beyond their files; the four grids of the final list for
 February - July and October - December lot by lot.
+
+# Second look, 28.12.2026: the mends (e87084597 to 5edbfbd78)
+
+LAND t3/tk1125-site-sets 5edbfbd784d79a7c0094370a2fc975ccd74a0e2c
+
+- **Older books:** all 68 gzipped files (475 trades) answer to their plain name, bytes equal to the file on disk; a client without gzip gets
+  the text (7 of 7). A missing file and `sets/0-f10t.json` stay 404. The running server and the live page are byte-equal to the head.
+- **Way back:** the card now says there is none to the page before the feed; `index.html.pre-final` is the page of e87084597, as said.
+- **Delay:** «4 мс на вход и выход» stands before the line of versions 1 - 4.
+- **Exits past the tape**, my own reader over the stored sets and tick files, four months of eleven. Fixed 500 $ | opening view:
+  September 22 / -2.35 | 36 / -56.35 (ROBOUSDT -48.65), February 14 / -1.68 | 14 / -1.62, November 5 / -0.14 | 7 / -1.05, December
+  13 / -4.42 | 16 / -9.17. All equal the card; none on the winning side. The page's own function on 134 trades marks the same 17 as my count.
+- **One text left, not blocking:** `open-week.md:35` says that TAKEUSDT is charged «the mean gap of the unknown exits». By `flight.rs:709` it is the
+  worst quarter of the gaps of the exits that have a book. The page says it right.
+- **`publish.sh`:** the branch does not change it. It rebuilds `index.html` from the old template (`tk593_page.py:63`), so it has been able to
+  overwrite the stick page since that page took the root address (after the last publish, 21.12 10:15 UTC). The page is in git, one copy brings
+  it back. No guard is needed before landing; one line in `publish.sh` that refuses when the root page is the stick page is worth a task of its own.
+  Landing helps: until then a publish from master would also put the old server back and close the 475 trades again.
+- GC and Quality: success on 5edbfbd78. `kb.py check`: 0 errors. Merge with master 7035ca6a5: clean.
+
+Scope vs owner words: only the mends asked and one mark on the page for exits past the tape.
+Speed first: n/a - no run; sums over stored files, seconds each.
+
+Not checked: the other seven months of the new count; the page in a browser.

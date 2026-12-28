@@ -46,15 +46,22 @@ def test_guard_no_build_script_or_cargo_config_surprise():
     """Every workspace member is a build input of the key (tools/rbuild-cache.sh) and of the archive the clients send; no path dependency leaves them."""
     toml = (REPO / "Cargo.toml").read_text(encoding="utf-8")
     members = re.findall(r'"([^"]+)"', re.search(r"^members = \[([^\]]*)\]", toml, re.M).group(1))
-    assert members == ["looks"]
+    assert members == ["looks", "looks/sitecount"]
     helper = (REPO / "tools" / "rbuild-cache.sh").read_text(encoding="utf-8")
     inputs = re.search(r"RB_CACHE_INPUTS:-([^}]*)\}", helper).group(1).split()
     for m in members:
-        assert m in inputs
+        top = m.split("/")[0]  # a member under looks/ is hashed and sent with looks/
+        assert top in inputs
         for client in ("tools/p42/build-srv.sh", "tools/vps-check.sh"):
-            assert re.search(r"ARCLIST=\(Cargo\.toml [^)]*\b%s\)" % m, (REPO / client).read_text(encoding="utf-8")), client
-        deps = re.findall(r'path\s*=\s*"(\.\.[^"]*)"', (REPO / m / "Cargo.toml").read_text(encoding="utf-8"))
-        assert deps == [".."], deps
+            assert re.search(r"ARCLIST=\(Cargo\.toml [^)]*\b%s\)" % top, (REPO / client).read_text(encoding="utf-8")), client
+    # Every path dependency of the root and of the members is the root itself or a member.
+    for m in [".", *members]:
+        for dep in re.findall(r'path\s*=\s*"([^"]*)"', re.sub(r"(?ms)^\[\[(?:bin|test|bench|example)\]\].*?(?=^\[|\Z)", "", (REPO / m / "Cargo.toml").read_text(encoding="utf-8"))):
+            home = (REPO / m / dep).resolve()
+            if (home / "Cargo.toml").is_file():
+                assert home in [REPO.resolve(), *((REPO / x).resolve() for x in members)], (m, dep)
+            else:
+                assert dep.startswith("src/"), (m, dep)
 
 
 if __name__ == "__main__":

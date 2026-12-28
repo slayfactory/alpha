@@ -123,7 +123,7 @@ These are the cells' raw lots at their own sizes, outside the deposit rules: the
 
 **Against the prediction:** $ said 4 000 - 4 300 and 1 270 - 1 380, measured 4 404 and 1 370 (above on February - July); falls said within 3 points: half take February - July +0.6, October - December +4.4 (wrong); the flying lots win less and stop more: yes (below).
 
-**New sends of the passes.** October - December: list 1 45 sends, pass 2 adds 2. February - July: list 1 53, pass 2 adds 6 (over a tenth), pass 3 adds 6 more, left unlisted. By `seen` the near limit loses 29 sends a grid (February - July) and 27 (October - December); with the quote alone 0 and 0.75.
+**New sends of the passes.** October - December: list 1 45 sends, pass 2 adds 2. February - July: list 1 53, pass 2 adds 6 (over a tenth), pass 3 adds 6 more, left unlisted. By `seen` the near limit loses 35 sends a grid (February - July, the last pass; 29 in pass 1) and 27 (October - December); with the quote alone 0 and 0.75.
 
 **State not known.** Near limit, a grid: no picture of the book 174 of 7 332 sends (February - July) and 4 of 3 338 (October - December). A print beyond our price with no picture, or one older than 20 ms, and no trade with the other side last: at most 223 and 85 sends at 4 ms, 251 and 69 at 8 ms. They rest by the rule. Refused instead, version 4 (a third) reads 4 369 / 47 $ and 1 362 / 46 $ at 4 ms, 2 725 / 72 $ and 847 / 35 $ at 8 ms: the doubt errs against us in the fall.
 
@@ -177,3 +177,9 @@ Marks the robot has when it sends: median flying / rest, and the share of pairs 
 - Flying lots at 8 ms (version 4, a third): February - July 219 lots 133 $ (fall 84, risk / reward 1.32, won 48 %) against 1 071 lots 2 511 $ (54, 1.60, 59 %); October - December 84 lots 9 $ (58, 1.75, 37 %) against 315 lots 755 $ (32, 1.73, 56 %). Marks at the send (`final8/marks.tsv`, AUC): $ in 100 ms 0.58 and 0.70, ms since the extreme 0.39 and 0.39; again no single mark picks them out.
 - Lots: srv `/tmp/tk1125-po/{fj,oct}/new8c`, copy `/data/tk1125/post-only/lots/{fj,oct}/new8-final.tgz`; command `bash /tmp/tk1125-po/versions8.sh <out> both 8`.
 - **From 4 to 8 ms** version 4 (a third) loses 1 759 and 613 $. 80 and 88 % of it are orders that fill at 4 ms and never at 8 (197 and 77 lots a grid, 7 $ each): the stick has ended and the price does not come back. Refused and never filled: 7 and 83 $. The flying lots carry the fall, not the loss: without them 2 501 / 54 $ and 754 / 33 $.
+
+## The list stage and the engine's guard, run once on the stored orders (after the verifier's RETURN)
+
+- **List stage** (`bounce-grid --stage crossed`, October - December, 4 ms, books of the pass, srv `/tmp/tk1125-poc/{new4,run4b}`): on the stored lots' orders (`oct/new4`, cells 1504 and 7101) and on the pass's own run (`oct/run4b`, 2504 and 9101, no 3404 in `cells.tsv`) the new `crossed.tsv` is its header line `#  2026-10-01  2026-12-18  4` and exactly the 47 sends of the stored `list2-4.tsv` (the sends of these orders). The list the pass ran with, `list1-4.tsv`, is 45 of them (the 2 new sends of the second pass).
+- **Engine** (4 coins with sends, one grid, no lock, `/tmp/tk1125-poc/e-*`): with the new list 764 orders, 23 refused sends, exit 0; without a list, with a headerless list, or with the 8 ms list: exit 1 with the reason; `--crossed-first-pass` runs and refuses nothing.
+- **Stored lists with the header**, written beside the old ones (the old files are unchanged; the engine now takes only these): srv `/tmp/tk1125-po/oct/list{1,2}-{4,8}.h.tsv`, `/tmp/tk1125-po/fj/list{1,2}-{4,8}.h.tsv` and `list3-4.h.tsv`; the exam's `/tmp/tk1125-exam2/A/list1.h.tsv`, `B/list{1,3}.h.tsv`. The forward keeps no list of its own. All on tmpfs.

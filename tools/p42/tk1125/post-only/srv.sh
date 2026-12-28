@@ -57,7 +57,7 @@ if [ "$STAGE" = engine ]; then
       NR==1{print} $1==1504{row=$0; split(offs,o," "); split(news,n," ")
         if (gate=="") { if (o[1]==1504) print row; else cell(o[1],0,0); cell(o[2],0,1) }
         split(n[1],a,":"); cell(a[1],1,0); split(n[2],b,":"); cell(b[1],1,1) }' $N/run/p$p/cells.in > $G/cells.in
-    $ENGINE retune run --stage dump-site --cells $G/cells.in --ctx-root $N/ctx-db --blocks $BLOCKS --phases $p --threads 8 --d0 10000 --marks --dump-fills --no-overlays ${CROSSED:+--crossed-file $CROSSED} --timeout-s 1800 --out $G > $G/stdout.json 2> $G/stderr.log ||
+    $ENGINE retune run --stage dump-site --cells $G/cells.in --ctx-root $N/ctx-db --blocks $BLOCKS --phases $p --threads 8 --d0 10000 --marks --dump-fills --no-overlays $([ -n "$CROSSED" ] && echo "--crossed-file $CROSSED" || echo --crossed-first-pass) --timeout-s 1800 --out $G > $G/stdout.json 2> $G/stderr.log ||
       { tail -5 $G/stderr.log; p42_lock_release; exit 1; }
     find $G -maxdepth 1 -type f ! -name fills.tsv ! -name fills-parts.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name macd-shape.tsv ! -name run.json ! -name cells.tsv ! -name cells.in ! -name stderr.log -delete
     wall engine-p$p

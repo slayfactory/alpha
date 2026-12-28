@@ -133,10 +133,15 @@ enum RetuneCmd {
         /// with `--dump-fills`: no `overlay-*.tsv` (≈ 50 MB a cell: a grid pass of hundreds of cells would fill the disk); the lots and positions stay
         #[arg(long)]
         no_overlays: bool,
-        /// TK-1125 H-621 (`wickentry/crossed.rs`): the sends the best quote crosses at their arrival (`arrive_ms sd price`), refused by a
-        /// cell of `bx=4`; without it no send of such a cell is refused
+        /// TK-1125 H-621 (`wickentry/crossed.rs`): the sends a cell of `bx=4` has refused, those the best quote crosses at their
+        /// arrival: lines `coin arrive_ms sd price` under headers `# from to flight_ms` (tabs); a `bx=4` run needs it or
+        /// `--crossed-first-pass`
         #[arg(long)]
         crossed_file: Option<PathBuf>,
+        /// TK-1125: a `bx=4` run that has no list of its own yet (pass 1); without it a missing list, another flight or 0 sends in
+        /// common with the list is an error
+        #[arg(long)]
+        crossed_first_pass: bool,
         /// TK-1125 liquidity ban (В-352): the `ban.tsv` of `retune coin-ban`; required by a cell with the key `cb` = k (the k-th rule of the table), ignored (never read) otherwise
         #[arg(long)]
         coin_ban_file: Option<PathBuf>,
@@ -796,6 +801,7 @@ fn main() -> Result<ExitCode> {
                 dump_fills,
                 no_overlays,
                 crossed_file,
+                crossed_first_pass,
                 coin_ban_file,
                 dump_bars,
                 lot_drop_file,
@@ -822,6 +828,7 @@ fn main() -> Result<ExitCode> {
                     dump_bars,
                     lot_drop: lot_drop_file,
                     mark_rows,
+                    crossed_first_pass,
                 })
             }),
             RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),

@@ -45,24 +45,8 @@ use anyhow::Result;
 use clap::Subcommand;
 use std::path::PathBuf;
 
-/// The distances from the best price at which the standing money is summed, %.
-pub const BANDS_PCT: [f64; 14] = [
-    0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0,
-];
+pub use sitecount::book::{Book, BANDS_PCT};
 pub const HOUR_MS: i64 = 3_600_000;
-
-/// The book at one moment. `b` / `a`: the $ standing within each of `BANDS_PCT` of the best bid / ask.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Book {
-    pub bid: f64,
-    pub ask: f64,
-    /// ms since the last message
-    pub age: i64,
-    /// ms since the last chain break of the hour, -1 = none before the moment
-    pub sgap: i64,
-    pub b: [f64; 14],
-    pub a: [f64; 14],
-}
 
 /// One answered moment; `book` `None` = unknown (no snapshot yet, or an empty side).
 #[derive(Clone, Copy, Debug, PartialEq)]
