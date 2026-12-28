@@ -108,8 +108,9 @@ pub struct Read {
     pub absurd: Option<Absurd>,
     /// `--clean`: a lot with no exit, its net sold at the last print
     pub open: Option<f64>,
-    /// `--clean`: the stored exit had no book
+    /// `--clean`: the walk's state of the stored exit is `no_book`; `frozen`
     pub exit_no_book: bool,
+    pub exit_frozen: bool,
     /// `--clean`: no print at or before the exit
     pub no_print: bool,
 }
@@ -147,7 +148,8 @@ fn faults(x: &Prints, l: &Lot, how: u8, flight: i64, w: Option<&Walked>, out: &m
         out.open = last.map(|p| sd * (p / l.p_in - 1.0) - MAKER - TAKER * p / l.p_in);
         return;
     }
-    out.exit_no_book = w.is_some_and(|w| w.bookless.contains(&flight));
+    out.exit_no_book = w.is_some_and(|w| w.status == "no_book");
+    out.exit_frozen = w.is_some_and(|w| w.status == "frozen");
     let mut sales = vec![(l.t_out, l.net)];
     if out.market {
         sales.extend(w.and_then(|w| w.sales.get(&(WAIT + 2 * flight))).copied());
@@ -246,8 +248,8 @@ struct Walked {
     p_out: f64,
     /// ms after the trigger -> (ms, net share)
     sales: BTreeMap<i64, (i64, f64)>,
-    /// the sales the walk priced without a book
-    bookless: Vec<i64>,
+    /// the walk's state of the row's own exit; read for `--clean` alone
+    status: String,
 }
 
 type Key = (u32, u32, String, i8, i64);
@@ -290,21 +292,26 @@ fn walk_rows(
             Ok((n, places))
         })
         .collect::<Result<_>>()?;
+    let state = every.then(|| tsv::places(&head, ["status"])).transpose()?;
     let mut out = HashMap::new();
     for line in lines {
         let line = line?;
+        let status = match &state {
+            Some(at) => {
+                let [x] = tsv::fields(&line, at)?;
+                x.to_string()
+            }
+            None => String::new(),
+        };
         let [cell, phase, coin, sd, t_in, how, p_out] = tsv::fields(&line, &at)?;
         // the stops' rows; `every` also the other exits', for their books
         if how != "4" && !every {
             continue;
         }
         let mut sales = BTreeMap::new();
-        let mut bookless = Vec::new();
+
         for (n, places) in &names {
             let [t, model, book] = tsv::fields(&line, places)?;
-            if book.parse::<f64>().is_err() {
-                bookless.push(*n);
-            }
             let net = book.parse::<f64>().or_else(|_| model.parse::<f64>());
             if let (Ok(t), Ok(net)) = (t.parse::<i64>(), net) {
                 sales.insert(*n, (t, net * 1e-4));
@@ -321,7 +328,7 @@ fn walk_rows(
             Walked {
                 p_out: tsv::parse(p_out)?,
                 sales,
-                bookless,
+                status,
             },
         );
     }

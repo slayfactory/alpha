@@ -153,7 +153,7 @@ fn a_book_price_twice_or_half_the_last_print_is_named() {
     };
     let walked = Walked {
         sales: BTreeMap::from([(108, (1_312, -0.7))]),
-        bookless: vec![4],
+        status: "no_book".to_string(),
         ..Walked::default()
     };
     faults(&tape(1_204), &l, 4, 4, Some(&walked), &mut out);

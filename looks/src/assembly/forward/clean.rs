@@ -798,6 +798,7 @@ fn health(a: &Args, r: &Reading<'_>) -> Result<String> {
                 .filter(|p| at.binary_search(&p.at).is_ok())
                 .collect();
             let listed: Vec<&&Prep> = mine.iter().filter(|p| !p.line).collect();
+            let fine = lots().filter(|l| l.fine).count();
             let factors: Vec<f64> = listed.iter().map(|p| scale(&p.lot)).collect();
             let under = factors.iter().filter(|&&x| x < 1.0).count();
             let still_short = at
@@ -815,8 +816,8 @@ fn health(a: &Args, r: &Reading<'_>) -> Result<String> {
             for (what, value) in [
                 ("lots, four grids", format!("{n}")),
                 (
-                    "lots of the set on the list %",
-                    format!("{:.1}", pct(listed.len(), mine.len())),
+                    "lots on a coin of the list (step under 0.01 %) %",
+                    format!("{:.1}", pct(fine, n)),
                 ),
                 (
                     "list lots under the border %",
@@ -844,6 +845,10 @@ fn health(a: &Args, r: &Reading<'_>) -> Result<String> {
                 (
                     "exits without a book %",
                     format!("{:.2}", pct(reads().filter(|x| x.exit_no_book).count(), n)),
+                ),
+                (
+                    "exits at a frozen book %",
+                    format!("{:.2}", pct(reads().filter(|x| x.exit_frozen).count(), n)),
                 ),
                 (
                     "lots with no 240 min of closes, a grid",
