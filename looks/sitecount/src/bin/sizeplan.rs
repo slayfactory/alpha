@@ -32,11 +32,36 @@ struct Range {
 
 /// 19 December 00:00 UTC.
 const LATE_MS: i64 = 1_797_638_400_000;
-const FJ: Range = Range { name: "Feb-Jul", from: 20_485, to: 20_666, before: i64::MAX };
-const OD: Range = Range { name: "Oct-18Dec", from: 20_727, to: 20_806, before: LATE_MS };
-const AS: Range = Range { name: "Aug-Sep", from: 20_666, to: 20_727, before: i64::MAX };
-const LATE: Range = Range { name: "19-25Dec", from: 20_806, to: 20_813, before: i64::MAX };
-const O25: Range = Range { name: "Oct-25Dec", from: 20_727, to: 20_813, before: i64::MAX };
+const FJ: Range = Range {
+    name: "Feb-Jul",
+    from: 20_485,
+    to: 20_666,
+    before: i64::MAX,
+};
+const OD: Range = Range {
+    name: "Oct-18Dec",
+    from: 20_727,
+    to: 20_806,
+    before: LATE_MS,
+};
+const AS: Range = Range {
+    name: "Aug-Sep",
+    from: 20_666,
+    to: 20_727,
+    before: i64::MAX,
+};
+const LATE: Range = Range {
+    name: "19-25Dec",
+    from: 20_806,
+    to: 20_813,
+    before: i64::MAX,
+};
+const O25: Range = Range {
+    name: "Oct-25Dec",
+    from: 20_727,
+    to: 20_813,
+    before: i64::MAX,
+};
 
 /// What was known of one lot's stick at the send.
 struct Stick {
@@ -87,9 +112,16 @@ fn load(dir: &str) -> Result<Data, String> {
                 });
             }
             if sticks.len() != book.lots.len() {
-                return Err(format!("grid {g}: {} sticks, {} lots", sticks.len(), book.lots.len()));
+                return Err(format!(
+                    "grid {g}: {} sticks, {} lots",
+                    sticks.len(),
+                    book.lots.len()
+                ));
             }
-            Ok(Grid { lots: book.lots, sticks })
+            Ok(Grid {
+                lots: book.lots,
+                sticks,
+            })
         })
         .collect()
 }
@@ -360,7 +392,8 @@ impl Out {
     }
 
     fn all(&self) -> Side {
-        self.side[0]
+        let [all, _, _] = self.side;
+        all
     }
 }
 
@@ -466,7 +499,10 @@ fn counted(data: &Data, r: Range, plan: Plan, draws: u64) -> Out {
     }
     for (side, v) in out.side.iter_mut().zip(&mut bad) {
         v.sort_by(f64::total_cmp);
-        side.bad = v.get(v.len().saturating_sub(1) * 95 / 100).copied().unwrap_or(0.0);
+        side.bad = v
+            .get(v.len().saturating_sub(1) * 95 / 100)
+            .copied()
+            .unwrap_or(0.0);
     }
     out
 }
@@ -492,7 +528,8 @@ fn rows(out: &mut String, head: &str, o: &Out) {
     }
 }
 
-const COLS: &str = "side\tfall %\tbad %\trr\t$\t%\t%/bad\ttrades\twon %\tturned away\tlargest order $\tgrids dead";
+const COLS: &str =
+    "side\tfall %\tbad %\trr\t$\t%\t%/bad\ttrades\twon %\tturned away\tlargest order $\tgrids dead";
 
 fn many(data: &Data, jobs: &[(Range, Plan)], threads: usize) -> Vec<Out> {
     let parts: Vec<Vec<(usize, Out)>> = std::thread::scope(|scope| {
@@ -630,15 +667,32 @@ fn run(args: &[String]) -> Result<(), String> {
         let mut jobs = Vec::new();
         for r in [FJ, OD] {
             for thin in [Thin::Grown, Thin::Today] {
-                for w in [500.0, 1000.0, 2000.0, 3000.0, 4000.0, 5000.0, 7000.0, 10000.0] {
+                for w in [
+                    500.0, 1000.0, 2000.0, 3000.0, 4000.0, 5000.0, 7000.0, 10000.0,
+                ] {
                     let growth = Growth::Fixed(w);
-                    jobs.push((r, Plan { thin, growth, ..BASE }));
+                    jobs.push((
+                        r,
+                        Plan {
+                            thin,
+                            growth,
+                            ..BASE
+                        },
+                    ));
                 }
             }
         }
         for (&(r, p), o) in jobs.iter().zip(many(data, &jobs, threads)) {
-            let thin = if p.thin == Thin::Today { "today" } else { "grown" };
-            rows(&mut curve, &format!("{flight}\t{}\t{thin}\t{}", r.name, o.start), &o);
+            let thin = if p.thin == Thin::Today {
+                "today"
+            } else {
+                "grown"
+            };
+            rows(
+                &mut curve,
+                &format!("{flight}\t{}\t{thin}\t{}", r.name, o.start),
+                &o,
+            );
         }
     }
     put(out, "curve.tsv", &curve)?;
@@ -649,7 +703,11 @@ fn run(args: &[String]) -> Result<(), String> {
     let mut table = format!("range\tthinning\tceiling\tgrowth\tlev\t{COLS}\n");
     for r in [FJ, OD] {
         let jobs: Vec<_> = all.iter().map(|&p| (r, p)).collect();
-        let got: Vec<(Plan, Out)> = all.iter().copied().zip(many(&four, &jobs, threads)).collect();
+        let got: Vec<(Plan, Out)> = all
+            .iter()
+            .copied()
+            .zip(many(&four, &jobs, threads))
+            .collect();
         for (p, o) in &got {
             rows(&mut table, &format!("{}\t{}", r.name, p.names()), o);
         }
@@ -668,25 +726,54 @@ fn run(args: &[String]) -> Result<(), String> {
         ("chosen on Oct-18Dec", chosen(od)),
         ("best %/bad on Feb-Jul", best_ratio(fj)),
         ("best %/bad on Oct-18Dec", best_ratio(od)),
-        ("the page's: fixed 500 $ 1x", Some(Plan { thin: Thin::Today, ..BASE })),
+        (
+            "the page's: fixed 500 $ 1x",
+            Some(Plan {
+                thin: Thin::Today,
+                ..BASE
+            }),
+        ),
     ];
     for (what, pick) in picks {
         let Some(p) = pick else { continue };
         for (data, flight) in [(&four, 4), (&eight, 8)] {
             for r in [FJ, OD] {
                 let o = counted(data, r, p, DRAWS);
-                rows(&mut read, &format!("{what}, {flight} ms\t{}\t{}", r.name, p.names()), &o);
-                let beside = Plan { thin: Thin::Today, ..p };
+                rows(
+                    &mut read,
+                    &format!("{what}, {flight} ms\t{}\t{}", r.name, p.names()),
+                    &o,
+                );
+                let beside = Plan {
+                    thin: Thin::Today,
+                    ..p
+                };
                 if flight == 4 && beside != p {
                     let o = counted(data, r, beside, DRAWS);
-                    rows(&mut read, &format!("{what}, today's border beside\t{}\t{}", r.name, beside.names()), &o);
+                    rows(
+                        &mut read,
+                        &format!(
+                            "{what}, today's border beside\t{}\t{}",
+                            r.name,
+                            beside.names()
+                        ),
+                        &o,
+                    );
                 }
             }
         }
         for (unreturned, crowd) in [(false, false), (true, false), (false, true), (true, true)] {
-            let q = Plan { unreturned, crowd, ..p };
+            let q = Plan {
+                unreturned,
+                crowd,
+                ..p
+            };
             for r in [FJ, OD] {
-                rows(&mut four_b, &format!("{what}\t{}\t{}", r.name, q.names()), &counted(&four, r, q, DRAWS));
+                rows(
+                    &mut four_b,
+                    &format!("{what}\t{}\t{}", r.name, q.names()),
+                    &counted(&four, r, q, DRAWS),
+                );
             }
         }
     }
@@ -694,23 +781,37 @@ fn run(args: &[String]) -> Result<(), String> {
     put(out, "item4.tsv", &four_b)?;
 
     // the last table: the plan chosen on February - July, and the mirror's, on the days never used for a choice
-    for (what, pick) in [picks[0], picks[1], picks[4]] {
+    let [fj_pick, od_pick, _, _, page] = picks;
+    for (what, pick) in [fj_pick, od_pick, page] {
         let Some(p) = pick else { continue };
         for r in [AS, LATE] {
-            rows(&mut last, &format!("{what}\t{}\t{}", r.name, p.names()), &counted(&four, r, p, DRAWS));
+            rows(
+                &mut last,
+                &format!("{what}\t{}\t{}", r.name, p.names()),
+                &counted(&four, r, p, DRAWS),
+            );
         }
     }
     put(out, "last.tsv", &last)?;
 
     let sticks: HashMap<&str, usize> = [
         ("plans of items 2 and 3, each on two ranges", all.len()),
-        ("of them the choice is among", all.iter().filter(|p| p.thin == Thin::Grown).count()),
-        ("points of the capacity curve, each on two ranges and two flights", 16),
+        (
+            "of them the choice is among",
+            all.iter().filter(|p| p.thin == Thin::Grown).count(),
+        ),
+        (
+            "points of the capacity curve, each on two ranges and two flights",
+            16,
+        ),
         ("rules of item 4 on each of the picked plans", 3),
     ]
     .into_iter()
     .collect();
-    let mut said: Vec<_> = sticks.into_iter().map(|(k, v)| format!("{k}\t{v}\n")).collect();
+    let mut said: Vec<_> = sticks
+        .into_iter()
+        .map(|(k, v)| format!("{k}\t{v}\n"))
+        .collect();
     said.sort();
     put(out, "count.tsv", &said.concat())
 }
