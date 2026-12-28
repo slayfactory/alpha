@@ -209,12 +209,12 @@ pub struct Taken {
 fn leave(
     l: &Lot,
     b: &Body,
-    size: f64,
+    (size, others): (f64, f64),
     (half, slice): (f64, f64),
     pieces: &mut Vec<Piece>,
 ) -> Taken {
     let sd = l.sign();
-    let coins = b.others + size.max(l.size) / l.p_in;
+    let coins = others + size.max(l.size) / l.p_in;
     let (mut left_net, mut px, beyond) = match &b.exit {
         Some(q) => {
             let (px, beyond) = q.own_px(l.sd, coins);
@@ -328,9 +328,55 @@ struct Open {
     worst: f64,
 }
 
+/// What a money rule beyond `How` may change of one order (the size plan, `kb/task/TK-1125/size-plan.md`); `AsSet` changes nothing.
+/// `at` is the lot's place in the list.
+pub trait Rule {
+    /// the working deposit the order is sized from
+    fn deposit(&mut self, d: f64) -> f64 {
+        d
+    }
+    /// the order as it goes to the market, $
+    fn order(&mut self, _at: usize, _t_in: i64, want: f64) -> f64 {
+        want
+    }
+    /// the $ of the order that stay after the size rules, of the `got` $ the tape could fill
+    fn size(&mut self, _at: usize, b: &Body, got: f64) -> f64 {
+        got * b.scale
+    }
+    /// the coins of the other lots of its position leaving at its moment
+    fn others(&mut self, _at: usize, b: &Body) -> f64 {
+        b.others
+    }
+    /// a lot was taken; `mine` = its pieces
+    fn took(&mut self, _at: usize, _mine: &[Piece]) {}
+    /// a lot was turned away for want of deposit
+    fn turned_away(&mut self, _at: usize) {}
+}
+
+/// The setting alone, as the page counts it.
+pub struct AsSet;
+
+impl Rule for AsSet {}
+
 /// One grid's deposit over the lots of a period. `lots` in the order (grid, fill time, coin).
 #[must_use]
 pub fn deal(lots: &[Lot], how: &How, grid: u32) -> Counting {
+    let order = lots
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| l.grid == grid)
+        .map(|(at, _)| (at, 0));
+    deal_ruled(lots, order, how, &mut AsSet)
+}
+
+/// One deposit over the lots `order` names, in its order, each moved in time by its ms (days drawn again in a new order).
+#[must_use]
+pub fn deal_ruled<R: Rule>(
+    lots: &[Lot],
+    order: impl Iterator<Item = (usize, i64)>,
+    how: &How,
+    rule: &mut R,
+) -> Counting {
     let &How {
         period,
         lev,
@@ -348,10 +394,12 @@ pub fn deal(lots: &[Lot], how: &How, grid: u32) -> Counting {
     let mut ledger: HashMap<u32, CapBook> = HashMap::new();
     let mut open: Vec<Open> = Vec::new();
     let mut dep = start;
-    for (at, l) in lots.iter().enumerate().filter(|(_, l)| l.grid == grid) {
+    for (at, moved) in order {
+        let Some(l) = lots.get(at) else { continue };
+        let t_in = l.t_in + moved;
         let mut broke = None;
         open.retain(|h| {
-            let closed = h.piece.0 <= l.t_in;
+            let closed = h.piece.0 <= t_in;
             if closed {
                 dep += h.piece.2;
                 if dep <= 0.0 && broke.is_none() {
@@ -361,7 +409,7 @@ pub fn deal(lots: &[Lot], how: &How, grid: u32) -> Counting {
             !closed
         });
         if dep <= 0.0 {
-            out.dead = out.dead.or(broke).or(Some(l.t_in));
+            out.dead = out.dead.or(broke).or(Some(t_in));
         }
         let d = match money {
             Money::Fixed => start,
@@ -375,27 +423,40 @@ pub fn deal(lots: &[Lot], how: &How, grid: u32) -> Counting {
                 }
             }
         };
+        let d = rule.deposit(d);
         let want = (lev * d * 0.01 / (l.stop_share() + MAKER + TAKER)).min(lev * d);
         let want = match money {
             Money::Partial { cap } => want.min(cap * lev),
             _ => want,
         };
+        let want = rule.order(at, t_in, want);
         let cap = ledger.entry(l.coin).or_default();
-        cap.prune(l.t_in);
-        let got = cap.grant(l.t_in, e8(l.p_in), l.sd > 0, true, want, l.usd);
+        cap.prune(t_in);
+        let got = cap.grant(t_in, e8(l.p_in), l.sd > 0, true, want, l.usd);
         let Some(b) = &l.body else { continue };
         if out.dead.is_some() || !holds(period, b.month, l.t_in) {
             continue;
         }
-        let size = got * b.scale;
+        let size = rule.size(at, b, got);
         let size = market.map_or(size, |s| size.min(s * l.past));
         let held: f64 = open.iter().map(|h| h.piece.1).sum();
-        if size <= 1e-9 || held + size > lev * d + 1e-9 {
+        if size <= 1e-9 {
+            continue;
+        }
+        if held + size > lev * d + 1e-9 {
+            rule.turned_away(at);
             continue;
         }
         let from = out.pieces.len();
         let slice = market.unwrap_or(1.0);
-        let mut t = leave(l, b, size, (half, slice), &mut out.pieces);
+        let others = rule.others(at, b);
+        let mut t = leave(l, b, (size, others), (half, slice), &mut out.pieces);
+        if moved != 0 {
+            t.t_out += moved;
+            for p in out.pieces.iter_mut().skip(from) {
+                p.0 += moved;
+            }
+        }
         let mine = out.pieces.get(from..).unwrap_or_default();
         (t.at, t.dep, t.pnl) = (at, d, mine.iter().map(|p| p.2).sum());
         let worst = (b.mae / 100.0 * t.size - fees(l, &t)).min(t.pnl).min(0.0);
@@ -403,9 +464,10 @@ pub fn deal(lots: &[Lot], how: &How, grid: u32) -> Counting {
             piece,
             worst: worst * piece.1 / t.size,
         }));
+        rule.took(at, mine);
         out.taken.push(t);
         if dep + open.iter().map(|h| h.worst).sum::<f64>() <= 0.0 {
-            out.dead = Some(l.t_in);
+            out.dead = Some(t_in);
         }
     }
     if out.dead.is_none() && dep + open.iter().map(|h| h.piece.2).sum::<f64>() <= 0.0 {

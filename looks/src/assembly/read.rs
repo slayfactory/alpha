@@ -383,6 +383,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     let short = a.only.is_some() || !a.site.is_empty();
     let asked = CELLS
         .iter()
+        .filter(|c| !a.size || c.0 == a.size_flight)
         .take(match (!a.site.is_empty(), short) {
             (true, _) => 1,
             (false, true) => 2,

@@ -44,6 +44,12 @@ pub struct Args {
     /// `book walk --quotes` of each range's lots, in the order of the ranges
     #[arg(long, num_args = 1..)]
     pub quotes: Vec<PathBuf>,
+    /// with `--site`: write what the size plan reads (`site/size.rs`) in place of the countings
+    #[arg(long, requires = "site")]
+    pub size: bool,
+    /// the flight of `--size`'s lots and quotes, ms
+    #[arg(long, default_value_t = 4)]
+    pub size_flight: i64,
     /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
     /// stored exit; without it either one stops
     #[arg(long)]

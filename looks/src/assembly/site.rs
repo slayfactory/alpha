@@ -5,6 +5,8 @@
 //! writes (`feed.tsv.gz`, a book's orders of grid 0) and counts any money setting there. Here: the orders of the books from the
 //! pass, the stored countings for the check and the union of the lots the exporter draws.
 
+mod size;
+
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::io::Write as _;
@@ -526,16 +528,17 @@ pub fn write(a: &Args, spans: &[Span], ranges: &[Range]) -> Result<()> {
             .find(|b| b.0 == name.as_str())
             .with_context(|| format!("no book {name}"))?;
         let row = rows::named(row)?;
-        let id = if row.near() {
-            super::CELLS[0].2
-        } else {
-            super::CELLS[0].1
-        };
+        let flight = if a.size { a.size_flight } else { 4 };
+        let &(_, live, near) = super::CELLS
+            .iter()
+            .find(|c| c.0 == flight)
+            .context("no cells of the flight")?;
+        let id = if row.near() { near } else { live };
         let mut all: Vec<Item> = Vec::new();
         for (at, ((span, range), path)) in spans.iter().zip(ranges).zip(&a.quotes).enumerate() {
             let cell = range
-                .cell(4, row.near(), false)
-                .context("no cell at 4 ms")?;
+                .cell(flight, row.near(), false)
+                .with_context(|| format!("no cell at {flight} ms"))?;
             let usd = match against.entry((at, row.near())) {
                 std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
                 std::collections::hash_map::Entry::Vacant(e) => e.insert(matching(
@@ -549,6 +552,26 @@ pub fn write(a: &Args, spans: &[Span], ranges: &[Range]) -> Result<()> {
         }
         all.sort_by(|a, b| (a.l.grid, a.l.t_in, &a.l.coin).cmp(&(b.l.grid, b.l.t_in, &b.l.coin)));
         let (coins, lots) = orders(&all, &row)?;
+        if a.size {
+            let last = spans
+                .iter()
+                .map(|s| day_of(s.to))
+                .max()
+                .context("no range")?
+                + 1;
+            size::write(
+                &a.out.join(name),
+                spans,
+                id,
+                &all,
+                (&coins, &lots),
+                row.sizes(),
+                &a.tape,
+                last,
+                a.threads,
+            )?;
+            continue;
+        }
         gates(&all, &row);
         check(name, &lots, shares);
         hand(&a.out.join(name), a, &all, &lots, shares)?;
