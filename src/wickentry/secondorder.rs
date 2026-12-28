@@ -385,7 +385,6 @@ fn lot(x: &Tape, cfg: &Cfg, tick: f64, o: &BlowOrder) -> Option<Built> {
         .macd
         .rr
         .risk_of(cfg.macd.stop.x, ((o.ext - o.ref_p) / o.ref_p).abs());
-    let stop = entry * (1.0 - sd * r);
     let fv = FillView {
         v: &x.v,
         bm: &x.bm,
@@ -400,6 +399,10 @@ fn lot(x: &Tape, cfg: &Cfg, tick: f64, o: &BlowOrder) -> Option<Built> {
     if size <= 0.0 {
         return None;
     }
+    // the engine's average of a position of one lot, `w / (w / price)` (`Ledger::average`): it may differ from the price by one
+    // float step, which decides a bar closing exactly at the entry
+    let w = size / LOT;
+    let stop = w / (w / entry) * (1.0 - sd * r);
     let sc = Scan {
         t: &x.t,
         p: &x.p,
