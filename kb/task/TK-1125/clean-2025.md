@@ -158,15 +158,26 @@ August - September's stages (61 days, 532 coins, one flight; measured), scaled b
 | **4 ms** | | **~2.4 h** |
 | **8 ms** (all but list and contexts; only after a kept A) | | **~2 h** |
 
-Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min on February - July and October - December). **All: ~5 h (model)**, more if the crossed list needs a third pass (+ ~15 min engine a flight). One engine at a time under the lock.
+Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min on February - July and October - December). **All: ~5 h (model, before the dry run; its 4 ms figure: «Prepared before the word», 4)**, more if the crossed list needs a third pass (+ ~15 min engine a flight). One engine at a time under the lock.
 
 **Disk:** `/data` had 292 MB free at the critic's look on 28.12 (550 MB earlier that day, measured): free the space before the run; `/tmp` 20 GB free. The work of both flights fits `/tmp` (under 4 GB, model: post-only work of 181 days 1.3 GB a flight). `/tmp` is lost on reboot: the sealed lots and walk (~0.2 GB a flight, model) go to `/data` once space is freed (~45 GB may be). The 89 GB of vendor hours are read in memory, not stored.
 
 ## Prepared before the word (no 2025 day is opened by any of it)
 
 0. Before the owner's word: a critic PASS on this page, then the immutable Chronicle pre-registration (`chron.py psec add P-42 --heading "… H-619 one reading of 29.06 - 11.12.2025 - written before the run" --body-file kb/task/TK-1125/clean-2025/prereg.md --prereg`; the coordinator adds it after the critic).
-1. Code: the tape's first day and store root as arguments (`src/wickwalk/tape.rs`: `DAY0` = 12.12.2025 and the tk599 root are fixed; `src/wickentry/run.rs:default_root`); the still line's first day (`looks/src/longline/still.rs:floor` = 1.02.2026 would drop every 2025 lot); the two date guards (`looks/src/fastturn/mod.rs:allowed`, `looks/src/bgrid/mod.rs:allowed`) still refuse 2025 until the word is in the script's call.
-2. Reader: a mode that deals the frozen sets and columns (mark F's row, the absurd-price rule, the open-lot rule, the bad case among them) on one range, no search (`assembly/forward.rs` expects the 2026 range names). Gate: February - July gives 2 118 / 4 404 / 4 494 / 3 618 / 4 429 $.
-3. `tools/p42/tk1125/clean-2025/srv.sh <from> <to> <work> <flight> <store>`, stages in order (hashes before any read): build; list (`blow-list`, contexts); **engine pass 1 with `--crossed-first-pass`**; crossed list (`alpha-look bounce-grid --stage crossed`, writes the header `# from to flight_ms`); **engine pass 2 with `--crossed-file <list 1>`**; its new sends judged, a third pass with both lists only if they are over a tenth of list 1 (`post-only/final.sh`); stop news; books; walk; seal. A `bx=4` run with neither flag, or with a list of another range or flight, or one none of whose sends it makes, stops with an error.
-4. Dry run on one seen week, 1 - 7 October 2026 (`/data/p42-tk599/tick-store`): its lots must equal the stored October lots of that week. The two stores share no day, so the 2025 store's files are first opened after the word.
+1. **Done** (28639cac1): `--tape-from <day> --owner-word "<words>"` on `alpha-wickentry` and `alpha-look`; without the word a day before 12.12.2025 is refused, without the flags every reading is as before. The still line's first day and the two date guards follow the same day.
+2. **Done** (28639cac1): `alpha-look assembly --clean [--health]` on one range: the frozen sets and columns, the marks printed both ways round the rules, the absurd-price and open-lot rules, the health counts before any $. Gate on February - July: 2 117.61 / 4 403.57 / 4 494.10 / 3 618.30 / 4 428.85 $ (measured) against the page's 2 118 / 4 404 / 4 494 / 3 618 / 4 429. Its health counts there equal the critic's seen ones (44.0 sticks a grid a day, filled 40.6 / 44.0 %, 17 / 20.5 lots a grid with no 240-minute window). Tests: every mark's keep / drop / too few, both guards.
+3. **Done** (13c1d7b98): `tools/p42/tk1125/clean-2025/srv.sh <from> <to> <work> <flight> <store> inputs|read [word]`. `inputs`: coverage, lists and contexts, engine pass 1, crossed list, pass 2 (a third only over a tenth), stop news, books, walk, seal (hashes), health counts, STOP. `read`: the seal checked, needs `<work>/health.pushed`, once.
+4. **Done**, dry run on 1 - 7 October 2026 (`/data/p42-tk599/tick-store`, srv `/tmp/tk1125-clean/dry`): the lots equal the stored October lots of that week, byte for byte, in all 8 cell-and-grid files (553 live / 586 near). No health fault. Binaries: engine md5 37f4387a, reader md5 690c5cbb.
+
+   | stage, 7 days, 3 cores | s (measured) |
+   |---|---|
+   | coverage / list + contexts | 69 / 40 |
+   | engine pass 1 / crossed list with its books | 39 / 118 |
+   | engine pass 2 / crossed again | 44 / 12 |
+   | stop news / books / walk | 2 / 69 / 39 |
+   | health counts / reading | 14 / 33 |
+   | the reading on February - July (180 days, health + marks) | 612 |
+
+   **The whole pass at 4 ms: ~2.7 h** (model: these stages x 23.7 days, coverage 480 s and the 180-day reading as measured); a third engine pass adds ~20 min; 8 ms only after a kept A.
 5. After the word: inputs, one sealed pass at 4 ms, the health counts printed and pushed first (`clean-2025/prereg.md`, «Health first»), hashes pushed, then one reading of the marks above; 8 ms only after a kept A. No second pass after the $ are opened.
