@@ -1,6 +1,7 @@
 //! H-634: the signs of a lot, all from what stands at its send: prints up to the bounce print, closed minute bars, the book the
 //! size rule stored. A window that would start before the range's first day is blank.
 
+use std::collections::hash_map::Entry;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::Path;
@@ -70,28 +71,44 @@ struct Blow {
     sd: i8,
     t: i64,
     reference: f64,
+    /// the arrival of its first order (the flight is the same for all)
+    arrive: i64,
 }
 
 fn blows(work: &Path) -> Result<Vec<Blow>> {
     let mut out = Vec::new();
-    let mut seen = HashSet::new();
+    let mut seen: HashMap<(String, i8, i64), usize> = HashMap::new();
     for g in GRIDS {
         let (head, lines) = tsv::open(&work.join(format!("sn/p{g}/blow-orders.tsv")))?;
-        let at = tsv::places(&head, ["cell", "coin", "sd", "t_blow_ms", "ref_price"])?;
+        let at = tsv::places(
+            &head,
+            ["cell", "coin", "sd", "t_blow_ms", "ref_price", "t_order_ms"],
+        )?;
         for line in lines {
             let line = line?;
-            let [cell, coin, sd, t, reference] = tsv::fields(&line, &at)?;
+            let [cell, coin, sd, t, reference, order] = tsv::fields(&line, &at)?;
             if tsv::parse::<u32>(cell)? != SCORE_CELL {
                 continue;
             }
             let (sd, t) = (tsv::parse::<i8>(sd)?.signum(), tsv::parse::<i64>(t)?);
-            if seen.insert((coin.to_string(), sd, t)) {
-                out.push(Blow {
-                    coin: coin.to_string(),
-                    sd,
-                    t,
-                    reference: tsv::parse(reference)?,
-                });
+            let arrive = tsv::parse::<i64>(order)?;
+            match seen.entry((coin.to_string(), sd, t)) {
+                Entry::Occupied(e) => {
+                    if let Some(b) = out.get_mut(*e.get()) {
+                        let b: &mut Blow = b;
+                        b.arrive = b.arrive.min(arrive);
+                    }
+                }
+                Entry::Vacant(e) => {
+                    e.insert(out.len());
+                    out.push(Blow {
+                        coin: coin.to_string(),
+                        sd,
+                        t,
+                        reference: tsv::parse(reference)?,
+                        arrive,
+                    });
+                }
             }
         }
     }
@@ -330,6 +347,8 @@ pub fn compute(
                                         && b.coin != l.coin
                                         && b.t < m.t_blow
                                         && b.t >= m.t_blow - OTHERS_MS
+                                        // only an order already sent is known at our send
+                                        && b.arrive <= l.t_arrive
                                 })
                                 .count();
                             let move1 = (minute - 2 >= start_min)

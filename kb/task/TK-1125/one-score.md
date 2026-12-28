@@ -13,7 +13,7 @@ Thesis: each sign known at the send was read alone and most came out as «not sh
 
 Base (the ruler): version 4 with a third at +2.5 %, repaired stop charge, 4 ms, 500 $ a grid; largest fall / risk-reward / $: February - July 10.1 % / 1.96 / 4 608, 1 October - 18 December 9.5 % / 2.12 / 1 477 (`post-only.md`). Lots: `/tmp/tk1125-po/{fj,oct}/new4` on srv, stored; no engine pass. Days: February - July and 1 October - 18 December 2026 (seen); no other day is read by the signs. LYNUSDT out. Fees 0.014 / 0.035 %.
 
-## Result (28.12, executor; seen days, 4 ms; critic in, not verified)
+## Result (28.12, executor; seen days, 4 ms; critic in, verifier LAND)
 
 **Best working row is still version 4 with a third, unchanged: fall 10.1 / 9.5 %, risk / reward 1.96 / 2.12, 4 608 / 1 477 $ (February - July / October - December). The score does rank the sticks, but sizing the poor thirds smaller does not beat it: income falls by about a third (31 / 34 %) while the fall falls by 23 / 37 %.** By the rule written before it does not pass (paired redraws 16 / 75 % against 80, random deal 81 / 69 % against 95). **Undecided**: worlds with a true edge of 0.4 R give this result or less in 14 / 32 % of draws, worlds without one in 70 / 66 % (critic's count).
 
@@ -57,9 +57,9 @@ Rank correlation of the score with R on the unread range: October - December (tr
 
 **What the low third is** (medians, October - December, against the top third; February - July goes the same way): the coin is already running. Its 4-hour swing 33 % against 7 %; 81 prints a second in the hour before against 2.7; its previous stick 2 hours ago against 49; 37 steps back of 0.5 % inside the stick against 6; the stick spent 3.6 times the book behind its extreme against 1.0.
 
-**Which signs carry it** (`loo.tsv`, one left out, rank correlation on the unread range): only «the stick's $ over the book behind it» moves it much (0.115 → 0.075, 0.092 → 0.079). Without any other one it stays 0.105 - 0.128 and 0.087 - 0.097. It is also the one sign with a large weight of the same sign in both trainings (`weights.tsv`). The February - July short model took the largest penalty (3 000): there the shorts' order among themselves rests on very little. Alone and without a model it ranks 0.117 / 0.134 (October - December / February - July), as well as the whole score or better; the other fourteen columns add nothing to it. Version 4's weight does not hold it already (rank correlation 0.09 / 0.07) (critic's count).
+**Which signs carry it** (`loo.tsv`, one left out, rank correlation on the unread range): only «the stick's $ over the book behind it» moves it much (0.115 → 0.075, 0.092 → 0.079). Without any other one it stays 0.105 - 0.128 and 0.087 - 0.097. It is also the one sign with a large weight of the same sign in both trainings for the longs (-0.41, -0.14, `weights.tsv`); the short model taught on October - December has -0.003 for it, under three other signs (verifier's reading). The February - July short model took the largest penalty (3 000): there the shorts' order among themselves rests on very little. Alone and without a model it ranks 0.117 / 0.134 (October - December / February - July), as well as the whole score or better; the other fourteen columns add nothing to it. Version 4's weight does not hold it already (rank correlation 0.09 / 0.07) (critic's count).
 
-### What is weak (checked by the writer, not by a critic)
+### What is weak (the first item is the critic's count, the rest the writer's)
 
 - Shuffles move sticks one at a time; the critic's draws of whole coin-days, days and coins keep the ranking (zero or less in at most 0.3 % of them).
 - The size rule is nearly blind (check of the eye): an edge of 0.4 R between the thirds passes it on both ranges in 12 of 200 draws.
@@ -78,7 +78,7 @@ Run: `tools/p42/tk1125/one-score/run.sh signs|eye|read` (srv, stored lots; signs
 
 ## Signs, model and rule (fixed and pushed before any result is joined)
 
-All at the send, from prints up to the bounce print, closed minute bars, the book stored for the size rule. No new download: the futures' distance from the index is **left out** (the stored rows do not hold it before the send). A window that would start before its range's first day is blank. 13 signs in 15 columns:
+All at the send, from prints up to the bounce print, closed minute bars, the book stored for the size rule. No new download: the futures' distance from the index is **left out** (the stored rows do not hold it before the send). A window that would start before its range's first day is blank (`since_stick` is not: it is 168 h there, 7 and 26 sticks of the first week; blank, the row is 3 194 / 972 $, verifier's count). One sign looked past the send in the run behind these tables: `others10m` also counted other coins' sticks whose order left after ours (12 of 1 515 and 7 of 498 sticks); counted by what was sent by then, the row is 3 185 / 973 $, rank correlation 0.092 / 0.115 (verifier's count). The reader now counts sent orders only, so the sign is fit to be a label in the live log; the tables were not made again, nor run at the head after master was merged in. 13 signs in 15 columns:
 
 | # | column | what it is |
 |---|---|---|
