@@ -1,4 +1,5 @@
-//! TK-1125 `clean-2025/prereg.md`: one range, the frozen sets, the columns beside them and the marks; no search. `--health` prints
+//! TK-1125 `clean-2025/prereg.md`: one range, the frozen sets, the columns beside them, G (set 2 under the
+//! brake, `clean/brake.rs`) and the marks; no search. `--health` prints
 //! the counts alone, before any $. The rules of the reading (empty book, open lot, 10 - 11 October, sends with no book) are
 //! applied here to every set alike.
 
@@ -9,6 +10,8 @@ use std::path::Path;
 use alpha::wickentry::book::tsv;
 use anyhow::{ensure, Context, Result};
 use chrono::NaiveDate;
+
+mod brake;
 
 use super::widths::{blocks, drawn, sets};
 use super::{prepare, risk_reward, Part1, Set, DEPOSIT_USD};
@@ -29,6 +32,13 @@ const THIRD: Part1 = Part1 {
 };
 /// The limit 0.25 % better, 100 ms: the sale in `read::STOPS`.
 const LIMIT: usize = 3;
+/// G's mark against set 2 (`clean-2025.md`, read from `g-widths.tsv` of the seen days): keep = largest fall and bad case at most
+/// these parts of set 2's, $ at least this part, risk / reward not below by more; drop = fall not smaller, or $ under the part.
+const G_FALL: f64 = 0.9;
+const G_BAD: f64 = 0.9;
+const G_USD: f64 = 0.85;
+const G_RR: f64 = 0.05;
+const G_USD_DROP: f64 = 0.75;
 /// February - July as the pages hold sets 1 - 5, $: other lots stop the run.
 const GATE: (&str, [(&str, f64); 5]) = (
     "2026-02-01_2026-07-31",
@@ -104,6 +114,8 @@ enum Column {
     Live,
     Autumn,
     V(Version),
+    /// G: set 2 under the launch brake on the fixed 500 $
+    Braked,
 }
 
 impl Column {
@@ -112,10 +124,11 @@ impl Column {
             Column::Live => "1 live".to_string(),
             Column::Autumn => "4 autumn".to_string(),
             Column::V(v) => v.name(),
+            Column::Braked => "G".to_string(),
         }
     }
 
-    /// Sets 1 - 5, the five columns beside them and F, then F's border on each other version.
+    /// Sets 1 - 5, the five columns beside them and F, F's border on each other version, then G.
     fn all() -> Vec<Column> {
         let v = |still, limit, third, wide| Column::V(version(still, limit, third, wide));
         let mut out = vec![
@@ -144,6 +157,7 @@ impl Column {
         ] {
             out.push(v(still, limit, third, true));
         }
+        out.push(Column::Braked);
         out
     }
 }
@@ -194,10 +208,11 @@ struct Reading<'a> {
     autumn: Set,
     /// the draws of the range's 3-day blocks, one for every set
     picks: Vec<Vec<i64>>,
+    threads: usize,
 }
 
 impl<'a> Reading<'a> {
-    fn new(range: &'a Range, flight: i64) -> Result<Reading<'a>> {
+    fn new(range: &'a Range, flight: i64, threads: usize) -> Result<Reading<'a>> {
         let named = sets();
         let get = |name: &str| {
             named
@@ -213,6 +228,7 @@ impl<'a> Reading<'a> {
             flight,
             // 28 June only warms: no lot of the first day is read
             picks: picks(range.first + 1, range.last),
+            threads,
         })
     }
 
@@ -221,6 +237,7 @@ impl<'a> Reading<'a> {
             Column::Live => (Set::default(), false),
             Column::Autumn => (self.autumn, false),
             Column::V(v) => (v.set(self.v4), v.wide),
+            Column::Braked => (self.v4, false),
         }
     }
 
@@ -257,7 +274,19 @@ impl<'a> Reading<'a> {
         Ok(out)
     }
 
+    /// A column's trades on its deposit: G under the brake, every other as the deposit takes them.
+    fn dealing<'p>(column: Column, prep: &'p [Prep]) -> Vec<Trade<'p>> {
+        if column == Column::Braked {
+            brake::Deposits::new(prep).trades(true).0
+        } else {
+            dealt(prep, 1.0)
+        }
+    }
+
     fn num(&self, column: Column, cut: Cut) -> Result<Num> {
+        if column == Column::Braked {
+            return self.redealt(column, cut);
+        }
         let prep = self.preps(column, cut)?;
         let book = dealt(&prep, 1.0);
         let s = stats(&self.cell(false)?.study.cases, &book);
@@ -273,6 +302,24 @@ impl<'a> Reading<'a> {
             fall: 100.0 * s.fall / DEPOSIT_USD,
             rr: risk_reward(&s),
             bad,
+            cut: 0,
+        })
+    }
+
+    /// The numbers of G and of the set it is against: the bad case with the deposit dealt again inside every draw, G's under the
+    /// brake. The same draws for both.
+    fn redealt(&self, column: Column, cut: Cut) -> Result<Num> {
+        let braked = column == Column::Braked;
+        let prep = self.preps(column, cut)?;
+        let deposits = brake::Deposits::new(&prep);
+        let (book, smaller) = deposits.trades(braked);
+        let s = stats(&self.cell(false)?.study.cases, &book);
+        Ok(Num {
+            usd: s.usd,
+            fall: 100.0 * s.fall / DEPOSIT_USD,
+            rr: risk_reward(&s),
+            bad: deposits.bad(braked, self.range.first + 1, &self.picks, self.threads)?,
+            cut: smaller,
         })
     }
 }
@@ -300,13 +347,14 @@ fn picks(first: i64, last: i64) -> Vec<Vec<i64>> {
         .collect()
 }
 
-/// What a mark compares: $, the largest fall and the bad case in % of 500 $, risk / reward.
+/// What a mark compares: $, the largest fall and the bad case in % of 500 $, risk / reward; of G, the lots it sent smaller.
 #[derive(Clone, Copy)]
 pub(super) struct Num {
     usd: f64,
     fall: f64,
     rr: f64,
     bad: f64,
+    cut: usize,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -317,6 +365,7 @@ pub(super) enum Mark {
     D,
     F,
     E,
+    G,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -350,6 +399,15 @@ pub(super) fn judge(mark: Mark, x: Num, y: Num) -> Verdict {
             (keep, !keep)
         }
         Mark::E => (d >= 450.0, d <= 0.0),
+        // a brake that never cut a lot has not been seen at work
+        Mark::G if x.cut == 0 => (false, false),
+        Mark::G => (
+            x.fall <= G_FALL * y.fall
+                && x.bad <= G_BAD * y.bad
+                && x.usd >= G_USD * y.usd
+                && x.rr >= y.rr - G_RR,
+            x.fall >= y.fall || x.usd < G_USD_DROP * y.usd,
+        ),
     };
     if keep {
         Verdict::Keep
@@ -421,7 +479,11 @@ fn read_mark(
             ));
         }
         for (name, cut) in cuts {
-            let (a, b) = (r.num(x, cut)?, r.num(y, cut)?);
+            let (a, b) = if mark == Mark::G {
+                (r.redealt(x, cut)?, r.redealt(y, cut)?)
+            } else {
+                (r.num(x, cut)?, r.num(y, cut)?)
+            };
             let v = judge(mark, a, b);
             said.push(v);
             let _ = writeln!(
@@ -525,7 +587,47 @@ fn marks(r: &Reading<'_>) -> Result<String> {
         four.rr < 1.6,
         losing_run(&dealt(&r.preps(v(V4), AS_IS)?, 1.0)) > 12
     );
+    braked(r, a, &mut out)?;
     Ok(out)
+}
+
+/// G's lines, after every other: its mark against set 2, read beside A alone, 1 October - 11 December, the switch-off line.
+fn braked(r: &Reading<'_>, a: Verdict, out: &mut String) -> Result<()> {
+    let two = Column::V(V4);
+    let g = read_mark(r, Mark::G, Column::Braked, two, out)?;
+    let prep = r.preps(Column::Braked, AS_IS)?;
+    let (book, smaller) = brake::Deposits::new(&prep).trades(true);
+    let beside = if a != Verdict::Keep {
+        "A not kept: G adopts nothing"
+    } else if g == Verdict::Keep {
+        "the robot is written with the brake"
+    } else {
+        "the robot is written without the brake"
+    };
+    let _ = writeln!(
+        out,
+        "G\tbeside A {a:?}\t{g:?}\t{beside}\tlots sent smaller {:.1} of {:.1} a grid",
+        count(smaller) / 4.0,
+        count(book.len()) / 4.0
+    );
+    let cut = Cut {
+        from_october: true,
+        ..AS_IS
+    };
+    let (x, y) = (r.redealt(Column::Braked, cut)?, r.redealt(two, cut)?);
+    let _ = writeln!(
+        out,
+        "from 1 October\tG\tG - 2\t$ {:.2} / {:.2} ({:+.2})\tfall % {:.3} / {:.3}\trr {:.4} / {:.4}",
+        x.usd,
+        y.usd,
+        x.usd - y.usd,
+        x.fall,
+        y.fall,
+        x.rr,
+        y.rr
+    );
+    out.push_str(&brake::switch_off(&book).1);
+    Ok(())
 }
 
 fn by_month(s: &Stats) -> String {
@@ -548,7 +650,7 @@ fn columns(r: &Reading<'_>) -> Result<String> {
             .filter(|p| p.line)
             .map(|p| fill(&p.lot))
             .collect();
-        let book = dealt(&prep, 1.0);
+        let book = Reading::dealing(column, &prep);
         let bad = r.num(column, AS_IS)?.bad;
         for part in ["all", "long", "short", "list", "still"] {
             let mine: Vec<Trade<'_>> = book
@@ -597,7 +699,7 @@ fn utc(ms: i64) -> String {
 fn listed_lots(r: &Reading<'_>) -> Result<(String, String)> {
     let mut books = Vec::new();
     for column in Column::all() {
-        books.push((column.name(), r.preps(column, AS_IS)?));
+        books.push((column, r.preps(column, AS_IS)?));
     }
     let mut empty = String::from(
         "grid\tcoin\tside\tfilled_utc\tsale\tsale_utc\tcharged_price\texit_print\tagainst_us\tusd_by_set\n",
@@ -626,11 +728,11 @@ fn listed_lots(r: &Reading<'_>) -> Result<(String, String)> {
                 let mine = fill(l);
                 let usd = books
                     .iter()
-                    .filter_map(|(name, prep)| {
-                        dealt(prep, 1.0)
+                    .filter_map(|(column, prep)| {
+                        Reading::dealing(*column, prep)
                             .iter()
                             .find(|t| fill(t.l) == mine && t.l.t_arrive == l.t_arrive)
-                            .map(|t| format!("{name}:{:.2}", t.pnl))
+                            .map(|t| format!("{}:{:.2}", column.name(), t.pnl))
                     })
                     .collect::<Vec<_>>()
                     .join(" ");
@@ -943,7 +1045,7 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
         anyhow::bail!("--clean reads one range");
     };
     let flight = a.flights.first().copied().context("--flights")?;
-    let r = Reading::new(range, flight)?;
+    let r = Reading::new(range, flight, a.threads)?;
     let counts = health(a, &r)?;
     print!("{counts}");
     std::fs::write(a.out.join("health.tsv"), counts)?;
@@ -959,7 +1061,28 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
     std::fs::write(a.out.join("empty-book.tsv"), empty)?;
     std::fs::write(a.out.join("open.tsv"), open)?;
     std::fs::write(a.out.join("turned-away.tsv"), turned_away(&r)?)?;
+    let prep = r.preps(Column::Braked, AS_IS)?;
+    let book = brake::Deposits::new(&prep).trades(true).0;
+    std::fs::write(a.out.join("switch-off.tsv"), brake::switch_off(&book).0)?;
     Ok(())
+}
+
+/// `--widths`: G's mark over histories of 2025's length made of each seen range's set 2 (`g-widths.tsv`).
+pub(super) fn brake_widths(a: &Args, ranges: &[Range]) -> Result<()> {
+    let mut out = String::from("range\thistories\twhat\t5 %\t10 %\t20 %\t50 %\t80 %\t90 %\t95 %\n");
+    for range in ranges {
+        let r = Reading::new(range, 4, a.threads)?;
+        let prep = r.preps(Column::V(V4), AS_IS)?;
+        out.push_str(&brake::widths(
+            &range.name,
+            &prep,
+            (range.first, range.last),
+            a.threads,
+        )?);
+    }
+    print!("{out}");
+    let path = a.out.join("g-widths.tsv");
+    std::fs::write(&path, out).with_context(|| path.display().to_string())
 }
 
 #[cfg(test)]

@@ -9,6 +9,7 @@ fn num(usd: f64, fall: f64, rr: f64) -> Num {
         fall,
         rr,
         bad: fall * 1.5,
+        cut: 1,
     }
 }
 
@@ -148,4 +149,20 @@ fn the_cut_of_10_and_11_october_takes_those_two_days_alone() {
         assert_eq!(cut.keeps(at(day, ms), true), stays, "day {day}");
         assert!(AS_IS.keeps(at(day, ms), false));
     }
+}
+
+#[test]
+fn mark_g_the_brake() {
+    let two = num(1_000.0, 10.0, 1.90);
+    assert_eq!(judge(Mark::G, num(850.0, 9.0, 1.85), two), Keep);
+    // the $, the fall and the ratio each hold the keep back
+    assert_eq!(judge(Mark::G, num(849.9, 9.0, 1.9), two), Few);
+    assert_eq!(judge(Mark::G, num(900.0, 9.1, 1.9), two), Few);
+    assert_eq!(judge(Mark::G, num(900.0, 8.0, 1.8499), two), Few);
+    assert_eq!(judge(Mark::G, num(900.0, 10.0, 1.9), two), Drop);
+    assert_eq!(judge(Mark::G, num(749.9, 7.0, 1.9), two), Drop);
+    // no lot sent smaller: nothing to judge
+    let mut idle = num(1_000.0, 10.0, 1.90);
+    idle.cut = 0;
+    assert_eq!(judge(Mark::G, idle, two), Few);
 }

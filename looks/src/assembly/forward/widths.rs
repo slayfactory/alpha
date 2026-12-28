@@ -277,5 +277,6 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
     }
     print!("{out}");
     std::fs::write(a.out.join("widths.txt"), out)?;
-    Ok(())
+    // G's mark: the brake beside version 4 (`clean.rs`)
+    super::clean::brake_widths(a, ranges)
 }
