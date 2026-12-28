@@ -73,15 +73,15 @@ fn events(span: &Span, r: &Range, flight: i64, grid: u32) -> Result<Blocks> {
     let first = load::day_of(span.from);
     let days = usize::try_from(load::day_of(span.to) - first + 1)?;
     // every filled lot of the cell: did it win
-    let mut won: HashMap<(&str, i8, i64), bool> = c
+    let mut won: HashMap<(String, i8, i64), bool> = c
         .lots
         .iter()
         .filter(|l| l.grid == grid)
-        .map(|l| ((l.coin.as_str(), l.sd.signum(), l.t_arrive), l.net > 0.0))
+        .map(|l| ((l.coin.clone(), l.sd.signum(), l.t_arrive), l.net > 0.0))
         .collect();
     // version 4's lots, dealt
     let dealt = super::super::dealt(&prep, 1.0);
-    let mut mine: HashMap<(&str, i8, i64), Closed> = HashMap::new();
+    let mut mine: HashMap<(String, i8, i64), Closed> = HashMap::new();
     let by_lot: HashMap<(u32, &str, i8, i64), usize> = prep
         .iter()
         .map(|p| {
@@ -102,8 +102,8 @@ fn events(span: &Span, r: &Range, flight: i64, grid: u32) -> Result<Blocks> {
         );
         let stopped = meta.how == 4;
         let slip = 100.0 * (-t.l.net - t.l.stop_share() - FEES).max(0.0);
-        let key = (orig.coin.as_str(), orig.sd.signum(), orig.t_arrive);
-        won.insert(key, t.pnl > 0.0);
+        let key = (orig.coin.clone(), orig.sd.signum(), orig.t_arrive);
+        won.insert(key.clone(), t.pnl > 0.0);
         mine.insert(
             key,
             Closed {
@@ -136,7 +136,8 @@ fn events(span: &Span, r: &Range, flight: i64, grid: u32) -> Result<Blocks> {
         }
         let (sd, t) = (tsv::parse::<i8>(sd)?.signum(), tsv::parse::<i64>(t)?);
         let filled = gone == "filled";
-        let lot = filled.then(|| mine.remove(&(coin, sd, t))).flatten();
+        let key = (coin.to_string(), sd, t);
+        let lot = filled.then(|| mine.remove(&key)).flatten();
         push(
             t,
             Event {
@@ -144,7 +145,7 @@ fn events(span: &Span, r: &Range, flight: i64, grid: u32) -> Result<Blocks> {
                 send: t,
                 long: sd > 0,
                 filled,
-                winner: filled && won.get(&(coin, sd, t)).copied().unwrap_or(false),
+                winner: filled && won.get(&key).copied().unwrap_or(false),
                 lot,
             },
         );
