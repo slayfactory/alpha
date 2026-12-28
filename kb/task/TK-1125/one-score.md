@@ -6,6 +6,67 @@ Thesis: each sign known at the send was read alone and most came out as «not sh
 
 Base (the ruler): version 4 with a third at +2.5 %, repaired stop charge, 4 ms, 500 $ a grid; largest fall / risk-reward / $: February - July 10.1 % / 1.96 / 4 608, 1 October - 18 December 9.5 % / 2.12 / 1 477 (`post-only.md`). Lots: `/tmp/tk1125-po/{fj,oct}/new4` on srv, stored; no engine pass. Days: February - July and 1 October - 18 December 2026 (seen); no other day is read by the signs. LYNUSDT out. Fees 0.014 / 0.035 %.
 
+## Result (28.12, executor; seen days, 4 ms, no critic, not verified)
+
+**Best working row is still version 4 with a third, unchanged: fall 10.1 / 9.5 %, risk / reward 1.96 / 2.12, 4 608 / 1 477 $ (February - July / October - December). The score does rank the sticks, but sizing the poor thirds smaller does not beat it: income falls by about a third (31 / 34 %) while the fall falls by 23 / 37 %.** By the rule written before: **not kept** (paired redraws 16 / 75 % against 80, random deal 81 / 69 % against 95). The rule is nearly blind (below), so this is «not shown», not «no edge».
+
+**The one caveat that changes the decision.** The smaller fall is the smaller order, not the pick: version 4 with every order at the same mean share (0.65 / 0.63) falls even less (6.6 / 5.8 % against the score's 7.8 / 6.0) and earns 2 998 / 942 $ against 3 185 / 971.
+
+### Rows (4 ms, one 500 $ deposit; fall = largest fall of closed $, % of 500 $; bad case = one in twenty of 4 000 redraws)
+
+| range, row | fall % / R / $ | bad case $ | $ per $ bad | won % | worst lot $ | losing run |
+|---|---|---|---|---|---|---|
+| Feb - Jul, version 4 | 10.1 / 1.96 / 4 608 | 52.8 | 87.2 | 62.3 | -20.6 | 8 |
+| Feb - Jul, **score (ridge)** | 7.8 / 2.12 / 3 185 | 37.8 | 84.3 | 61.9 | -15.2 | 8 |
+| Feb - Jul, flat mean share | 6.6 / 1.95 / 2 998 | 34.5 | 86.8 | 61.7 | -13.4 | 8 |
+| Feb - Jul, score (trees) | 5.7 / 2.12 / 3 049 | 32.9 | 92.6 | 61.9 | -20.6 | 8 |
+| Feb - Jul, random deal, median | 7.1 / 1.96 / 2 916 | 38.9 | 74.9 | 61.8 | -16.4 | 8 |
+| Oct - Dec, version 4 | 9.5 / 2.12 / 1 477 | 53.7 | 27.5 | 58.5 | -16.7 | 9 |
+| Oct - Dec, **score (ridge)** | 6.0 / 2.28 / 971 | 32.7 | 29.7 | 58.5 | -11.1 | 9 |
+| Oct - Dec, flat mean share | 5.8 / 2.11 / 942 | 33.7 | 28.0 | 58.5 | -10.5 | 10 |
+| Oct - Dec, score (trees) | 6.5 / 2.24 / 982 | 39.0 | 25.2 | 58.6 | -11.1 | 9 |
+| Oct - Dec, random deal, median | 6.1 / 2.11 / 933 | 34.7 | 26.9 | 58.5 | -11.1 | 10 |
+
+| side | Feb - Jul: version 4 / score, fall % / R / $ | Oct - Dec: version 4 / score |
+|---|---|---|
+| long | 9.9 / 1.95 / 3 059 · 7.8 / 2.12 / 2 297 | 7.3 / 2.14 / 857 · 4.0 / 2.25 / 561 |
+| short | 8.3 / 1.96 / 1 549 · 4.3 / 2.08 / 888 | 5.2 / 2.07 / 619 · 3.8 / 2.26 / 411 |
+
+Months, $, version 4 / score: Feb 285 / 183 · Mar 516 / 395 · Apr 1 265 / 877 · May 839 / 591 · Jun 1 073 / 712 · Jul 630 / 429 · Oct 828 / 544 · Nov 417 / 269 · Dec 231 / 159. Every month is positive in every row.
+
+### Does the score see anything (the stop rule: it goes on)
+
+Rank correlation of the score with R on the unread range: October - December (trained February - July) **0.115** (above 98.9 of 100 shuffles), February - July (trained October - December) **0.092** (above 100). Long 0.108 / 0.138, short 0.098 / 0.070. The boosted trees 0.089 / 0.086.
+
+| third of the score (by the training borders) | Oct - Dec: sticks, mean R, lost % | Feb - Jul |
+|---|---|---|
+| low (1/3 of the order) | 178, 0.49, 45.5 | 584, 0.49, 43.3 |
+| mid | 204, 0.55, 44.6 | 527, 0.68, 36.6 |
+| top (full) | 116, 0.88, 30.2 | 404, 0.88, 32.2 |
+
+**Why the income goes with the fall.** The low third is not a losing third: it still makes +0.49 R a stick. Its order made smaller takes income and risk in the same step; the score has a better third, not a bad one.
+
+**What the low third is** (medians, October - December, against the top third; February - July goes the same way): the coin is already running. Its 4-hour swing 33 % against 7 %; 81 prints a second in the hour before against 2.7; its previous stick 2 hours ago against 49; 37 steps back of 0.5 % inside the stick against 6; the stick spent 3.6 times the book behind its extreme against 1.0.
+
+**Which signs carry it** (`loo.tsv`, one left out, rank correlation on the unread range): only «the stick's $ over the book behind it» moves it much (0.115 → 0.075, 0.092 → 0.079). Without any other one it stays 0.105 - 0.128 and 0.087 - 0.097. It is also the one sign with a large weight of the same sign in both trainings (`weights.tsv`). The February - July short model took the largest penalty (3 000): there the shorts' order among themselves rests on very little.
+
+### What is weak (checked by the writer, not by a critic)
+
+- Shuffles move sticks one at a time; sticks of one coin and one day are not independent, so «above 98.9 of 100» is too strong. No block or coin shuffle was run.
+- The size rule is nearly blind (check of the eye): an edge of 0.4 R between the thirds passes it on both ranges in 12 of 200 draws.
+- One form of size only (nothing made larger); the thirds' borders come from the training range's own fitted scores, so the thirds are not equal on the reading range.
+- Both ranges are seen days; the signs were chosen by people who had read the single levers on them. The stored lots carry their own limits (the queue, our order in the tape).
+- The futures' distance from the index is not a sign here (the stored rows do not hold it before the send).
+
+### What works, and what to try next
+
+- Works: a score of all signs ranks unread sticks both ways and risk / reward rises on both ranges and both sides (2.12 → 2.28, 1.96 → 2.12).
+- Next, one line each: (1) use the top third to **add** (a larger order or the second order only there, the book allowing), not to cut; (2) the size row of «stick $ over the book behind it» beside version 4's own book weight; (3) the same score on new days, weights frozen as in `weights.tsv`.
+
+**Algorithm.** The signs at the send (table below) as ranks, ridge per side fitted on one range's sticks, the score's thirds by that range's borders sized 1/3, 2/3, 1 of version 4's order, read on the other range.
+
+Run: `tools/p42/tk1125/one-score/run.sh signs|eye|read` (srv, stored lots; signs 590 s), reader `alpha-look assembly --score` (`looks/src/assembly/rows/score/`). Tables: `one-score/`.
+
 ## Signs, model and rule (fixed and pushed before any result is joined)
 
 All at the send, from prints up to the bounce print, closed minute bars, the book stored for the size rule. No new download: the futures' distance from the index is **left out** (the stored rows do not hold it before the send). A window that would start before its range's first day is blank. 13 signs in 15 columns:
