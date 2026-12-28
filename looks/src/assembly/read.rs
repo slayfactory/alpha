@@ -20,19 +20,6 @@ use crate::riskset::walk;
 /// The limit at the stop waits this long before the market order, ms.
 const WAIT: i64 = 100;
 const MAKER: f64 = crate::exit_ahead::orders::MAKER;
-/// The prints a waiting part is read up to, $: past any order of the fixed and the partly compounded countings. The fully
-/// compounded one at 100 % of the market has larger orders, whose waiting fill is then understated.
-const WANT: f64 = 20_000.0;
-
-/// The $ of prints a lot's lists are read up to: all of them for the size plan's feeds, whose orders grow with the deposit and
-/// whose share of each print goes down to 2 %.
-fn want_usd() -> f64 {
-    if super::site::deep() {
-        f64::INFINITY
-    } else {
-        WANT
-    }
-}
 /// The share of the price a short lot's part waits at (row AM).
 const SPLIT_SHORT: f64 = 0.025;
 
@@ -207,11 +194,11 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, out: &mut Re
     if sd * (w.p_out - l.stop_px) >= 0.0 {
         return;
     }
-    let want = want_usd() / l.p_in;
     let from = trigger + flight;
     let until = from + WAIT;
     let (need, mut got, mut last) = (l.size / l.p_in, 0.0, from);
-    let may = quals(x, l.sd, l.stop_px, l.step, from, until, want);
+    // every print of the wait: a compounded order is past any fixed limit on the list
+    let may = quals(x, l.sd, l.stop_px, l.step, from, until, f64::INFINITY);
     out.limit = Some(may.clone());
     for (t, coins) in may {
         got += coins;
@@ -262,7 +249,7 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta, flight: i64, w: Option<&Walked>) -> R
                     l.step,
                     l.t_in + 2 * flight,
                     l.t_out,
-                    want_usd() / l.p_in,
+                    f64::INFINITY,
                 ),
             });
     }
@@ -281,7 +268,7 @@ fn read_lot(x: &Prints, l: &Lot, m: &Meta, flight: i64, w: Option<&Walked>) -> R
             l.step,
             l.t_in + 2 * flight,
             l.t_out,
-            want_usd() / l.p_in,
+            f64::INFINITY,
         ),
     });
     if m.how == 4 {
