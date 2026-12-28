@@ -253,9 +253,17 @@ fn settings() -> Vec<(&'static str, Plan)> {
     out
 }
 
-/// Item 3: the weight's table, the choice of each setting both ways, and the border kept in each (the February - July choice that
-/// also passes October - December).
-fn weight(book: &mut Book) -> (String, String, Vec<(Plan, Option<Plan>)>, Vec<Plan>) {
+/// What item 3 leaves: its table and reading, the border kept under each base (the February - July choice that also passes
+/// October - December), and the bases with the kept ones.
+struct Weighed {
+    table: String,
+    read: String,
+    kept: Vec<(Plan, Option<Plan>)>,
+    live: Vec<Plan>,
+}
+
+/// Item 3: the weight's table and the choice of each setting both ways.
+fn weight(book: &mut Book) -> Weighed {
     let mut plans = Vec::new();
     for (what, base) in settings() {
         plans.push((format!("{what}: base"), base));
@@ -309,7 +317,12 @@ fn weight(book: &mut Book) -> (String, String, Vec<(Plan, Option<Plan>)>, Vec<Pl
         live.push(base);
         live.extend(held);
     }
-    (text, said, kept, live)
+    Weighed {
+        table: text,
+        read: said,
+        kept,
+        live,
+    }
 }
 
 /// Item 4: leverage by the deposit under each ceiling's weight.
@@ -360,15 +373,15 @@ fn run(args: &[String]) -> Result<(), String> {
     }
 
     put(out, "shares.tsv", &shares(&mut book))?;
-    let (text, said, kept, live) = weight(&mut book);
-    put(out, "weight.tsv", &text)?;
-    put(out, "weight-read.tsv", &said)?;
-    let (text, levers) = lever(&mut book, &kept);
+    let weighed = weight(&mut book);
+    put(out, "weight.tsv", &weighed.table)?;
+    put(out, "weight-read.tsv", &weighed.read)?;
+    let (text, levers) = lever(&mut book, &weighed.kept);
     put(out, "lever.tsv", &text)?;
 
     // the best working plan: the owner's table, the bases and kept borders of item 3, the leverages of item 4
     let mut pool: Vec<Plan> = TABLE.iter().map(|x| x.1).collect();
-    pool.extend(live);
+    pool.extend(weighed.live);
     pool.extend(levers);
     let picks = [
         ("best, chosen on Feb-Jul", best(&book, FJ, &pool)),
