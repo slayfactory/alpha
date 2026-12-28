@@ -775,15 +775,17 @@ fn write_grid(
             for (n, (job, coin, s)) in c.lots.get(at).into_iter().flatten().enumerate() {
                 let b = &s.built;
                 let (sd, usd) = (b.o.sd, b.size * b.net_bps * 1e-4);
+                // a lot is its own position: the later readers find its stop's gap by cell, job, coin, pos and lot
+                let pos = n + 1;
                 let _ = writeln!(
                     fills,
-                    "{cell}\t{phase}\t{job}\t{n}\t{coin}\t1\t1\t{sd}\t{BLOW_RUNG}\t0\t0\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{usd}\t{}\t{}",
+                    "{cell}\t{phase}\t{job}\t{n}\t{coin}\t{pos}\t1\t{sd}\t{BLOW_RUNG}\t0\t0\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{usd}\t{}\t{}",
                     b.t_in, b.o.price, b.o.price, b.o.price, b.t_out, b.p_out, b.how, b.net_bps, b.mfe, b.mae
                 );
                 let end = if b.how == HOW_STOP { "stop" } else { "signal" };
                 let _ = writeln!(
                     rr,
-                    "{cell}\t{phase}\t{job}\t{coin}\t1\t{sd}\t{BLOW_RUNG}\t{}\t{}\t{end}\t{:.4}\t{:.2}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{usd:.4}",
+                    "{cell}\t{phase}\t{job}\t{coin}\t{pos}\t{sd}\t{BLOW_RUNG}\t{}\t{}\t{end}\t{:.4}\t{:.2}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{usd:.4}",
                     b.t_in,
                     b.t_out,
                     100.0 * b.r,
@@ -800,7 +802,7 @@ fn write_grid(
                 };
                 let _ = writeln!(
                     shape,
-                    "{cell}\t{phase}\t{job}\t{coin}\t1\t1\t{sd}\t{BLOW_RUNG}\t{}\t{gap}",
+                    "{cell}\t{phase}\t{job}\t{coin}\t{pos}\t1\t{sd}\t{BLOW_RUNG}\t{}\t{gap}",
                     b.t_in
                 );
                 let _ = writeln!(
