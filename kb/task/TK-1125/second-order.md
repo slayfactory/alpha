@@ -6,9 +6,13 @@
 
 **Why.** The second lots earn (+359 / +34 $ row A, +239 / +62 $ row B), but on October - December the first order simply made larger earns more at the same bad case in all three rows. Their risk-reward there is 1.00 - 1.11 against version 4's 1.87.
 
+**The deposit.** On October - December the second lots push first lots worth 56 / 12 / 60 $ (A / B / C) out of the one deposit, so set A ends 22 $ under version 4 though its second lots earn 34 $. On February - July nothing is pushed out.
+
 **The one caveat.** Three rows on days already seen: row B's pass on February - July is a candidate at most.
 
-**What works: row B (a new impulse of 5 % after the first order is over).** On February - July the set passes: 4 642 $ against 4 473 $ for the bigger first order, largest fall 9.4 % against version 4's 10.3 %, bad case 12.0 % against 11.8 %. Its second lots are above zero in all nine months, but by little on October - December (+62 $ on 70 lots, below zero without its ten best events). Not tried: the second order at a smaller size than the risk rule gives.
+**What works: row B (the 5 % against a print 1 s back, the print after the first order is over).** On February - July the set passes: 4 642 $ against 4 473 $ for the bigger first order, largest fall 9.4 % against version 4's 10.3 %, bad case 12.0 % against 11.8 %. Its second lots are above zero in all nine months, but by little on October - December (+62 $ on 70 lots, below zero without its ten best events). Not tried: the second order at a smaller size than the risk rule gives.
+
+**Row B is mostly not a new impulse** (the verifier): 117 of its 177 February - July lots are row A's own, and in 64 the first order left within 1 s of the blow, so their 5 % is measured from before it. **What is left when the 5 % must be made after the first order's fill, or its end, alone (the reference print and the move after it): not counted.** The stored lots do not carry the impulse's print or its reference print. It needs one more row in `book second-orders` with the reference print held to the first fill (or end) and one pass of that row on both ranges at 4 ms; not run.
 
 One 500 $ deposit, sum of four grids / 4. Fall = largest fall of closed $, % of 500 $; bad = the bad case of the reading rule; R = mean winning lot / mean losing lot. "Bigger first" = control (a) at the row's own bad case.
 
@@ -99,7 +103,7 @@ Owner: «где купить в конце палки так чтобы ебал
   - **row B** (a new impulse): a print after the first order is over, 5 % or more against the last print at least 1 s back, itself within 60 s of the blow and beyond E1 (any distance);
   - **control (b)**: X = 0.05 %.
 - **The send**: the first 2 % bounce off the furthest extreme that stands after both the first order is over and the further extreme is printed; 0.05 % short of that extreme; the engine's own order rules (whole ms of the bounce, the wave's life, post-only refused by the quote or a later taker with the H-621 crossed list, resend after a refusal).
-- **Life**: version 4's own: the wave, and a lot filled over 1 000 ms after its arrival is dropped (here also on still coins).
+- **Life**: version 4's own: the wave, and a lot filled over 1 000 ms after its arrival is dropped (here also on still coins). The wave's life starts at the print the order is built from: the later of the further extreme's print and the last print before the first order is known to be over, not at the extreme (said after the run).
 - **Stop**: a quarter (0.3 - 5 %) of the whole way from the blow's reference print to the further extreme; size 5 $ at the stop, at most 500 $, capped by the takers of the second after the fill, times the book to the stop (list coins).
 - **Exits**: as version 4: a third at +2.5 % (list coins), the rest on the colour, a limit at the stop 100 ms, then market.
 - **Deposit**: first and second lots in one 500 $ deposit a grid, dealt in the order of the fills.
