@@ -15,9 +15,7 @@ pub const GRIDS: [u32; 4] = [0, 250, 500, 750];
 const FINE: f64 = 0.000_1;
 /// $ of risk of one order, the deposit, the fees of a stopped order (maker in, taker out).
 const RISK: f64 = 5.0;
-pub const DEPOSIT: f64 = 500.0;
-pub const MAKER: f64 = 1.4e-4;
-pub const TAKER: f64 = 3.5e-4;
+pub use sitecount::{DEPOSIT, MAKER, TAKER};
 
 #[derive(Clone, Debug)]
 pub struct Order {

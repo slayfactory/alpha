@@ -1,7 +1,8 @@
 #!/bin/bash
 # Glue: TK-1125, the site's books by setting (`kb/task/TK-1125/site-sets.md`), the server side. Computes nothing: `book walk --quotes`
-# (the walk again for live's two cells, with what prices an exit at any size), `alpha-look assembly --site` (every counting of the
-# books asked, one process), the site's exporter (the union of a book's lots, their tick files). No engine run.
+# (the walk again for live's two cells, with what prices an exit at any size), `alpha-look assembly --site` (the feeds of the books
+# asked for the page's own counter, their stored countings and unions, one process), the site's exporter (the union of a book's lots,
+# their tick files). No engine run. The page counts any setting itself: `W/bin/sitecount.wasm` (`wasm.sh`) goes up with it.
 # usage: srv.sh walk | count <book>... | room | export <book> | page | feed      books: 1 2 3 4
 #   feed: walk, count 4 3 2 1, the room check, export 4 3 2 1, the page - the whole site from the lots under W
 # Ranges (`RS`, in order): fj = February - July, augsep = August - September (only after its one reading), oct = October 1 -
@@ -23,11 +24,11 @@ span() { # <range>: the days and the directory of its study
 case ${1:?walk|count|room|export|page|feed} in
 feed)
   for stage in walk 'count 4 3 2 1' room 'export 4' 'export 3' 'export 2' 'export 1' page; do bash "$0" $stage || exit 1; done ;;
-room) # all four books' sets must fit before one is replaced, or the page would be left half new
+room) # all four books' feeds must fit before one is replaced, or the page would be left half new
   need=40960
-  for B in 1 2 3 4; do need=$(( need + $(du -sk $O/$B/sets | cut -f1) - $(du -sk $PAGE/data/runs/wk-v$B/sets 2>/dev/null | cut -f1 || echo 0) )); done
+  for B in 1 2 3 4; do need=$(( need + $(du -sk $O/$B/feed.tsv.gz | cut -f1) )); done
   free=$(df --output=avail -k $PAGE | tail -1 | tr -dc 0-9)
-  echo "room: the new sets need $need KB more, /data has $free KB"
+  echo "room: the new feeds need $need KB, /data has $free KB"
   [ $free -ge $need ] || { echo "refused: free $(( need - free )) KB on /data, then: the export stages and page"; exit 4; } ;;
 walk)
   for R in $RS; do
@@ -45,7 +46,7 @@ count)
   shift; s=$(date +%s)
   ranges=; quotes=
   for R in $RS; do ranges="$ranges --range $(span $R) $W/$R 0 0 0"; quotes="$quotes $O/quotes-$R.tsv"; done
-  for B in "$@"; do rm -rf $O/$B/sets; done
+  for B in "$@"; do rm -f $O/$B/feed.tsv.gz; done
   $LOOK assembly $ranges --threads 6 --out $O --site "$@" --quotes $quotes > $O/count.log 2>&1 || { tail -5 $O/count.log; exit 1; }
   echo "count $* over $RS: $(( $(date +%s) - s )) s" ;;
 export)
@@ -60,22 +61,18 @@ export)
   cp $O/$B/lots.tsv $O/$B/take.tsv $X/
   hash() { (cd $PAGE; md5sum index.html; find data/runs -type f ! -path 'data/runs/wk-v*' -print0 | sort -z | xargs -0 md5sum); }
   hash > $O/before.md5
-  # the sets replace the book's live ones: the room they need beyond those
-  need=$(( $(du -sk $O/$B/sets | cut -f1) - $(du -sk $PAGE/data/runs/$BOOK/sets 2>/dev/null | cut -f1 || echo 0) + 20480 ))
-  [ "$(df --output=avail -k $PAGE | tail -1 | tr -dc 0-9)" -ge $need ] || { echo "refused: /data lacks $need KB for $BOOK"; exit 4; }
+  [ "$(df --output=avail -k $PAGE | tail -1 | tr -dc 0-9)" -ge 20480 ] || { echo "refused: /data is full for $BOOK"; exit 4; }
   cd $CODE
   PYTHONPATH=$CODE PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 WICK_START=2026-02-01 WICK_END=$END WICK_GZ=1 \
     /data/tk592/venv/bin/python wick_trades_export.py --page $PAGE --layers $L --retune-root $X --stage $X/stage --procs 6 > $X/export.log 2>&1 || { tail -15 $X/export.log; exit 1; }
   grep -E "^$L:|^book:|^WALL|FAIL" $X/export.log | cut -c1-300
   /data/tk592/venv/bin/python macd_site/volumes.py $PAGE/data/runs/$BOOK/trades/index.json $PAGE/data/runs/$BOOK/volumes.json 6
-  # the sets are moved, not copied (the disk); the old ones of this book go: the page that reads them goes up right after
-  mkdir -p $PAGE/data/runs/$BOOK/sets; rm -f $PAGE/data/runs/$BOOK/sets/*.json $PAGE/data/runs/$BOOK/sets/*.json.gz
-  mv $O/$B/sets/*.json.gz $PAGE/data/runs/$BOOK/sets/
+  cp $O/$B/feed.tsv.gz $PAGE/data/runs/$BOOK/feed.tsv.gz
   rm -rf $X/stage
   hash > $O/after.md5
   cmp $O/before.md5 $O/after.md5 && echo "byte-equal: $(wc -l < $O/after.md5) files of the other books and index.html"
   du -sh $PAGE/data/runs/$BOOK; df -h $PAGE | tail -1 ;;
 page)
-  cp $CODE/macd_site/index.html $PAGE/index.html; echo "page up" ;;
+  cp $W/bin/sitecount.wasm $PAGE/sitecount.wasm; cp $CODE/macd_site/index.html $PAGE/index.html; echo "page up" ;;
 *) exit 2 ;;
 esac

@@ -1,7 +1,7 @@
 # TK-1057: `looks/` holds the study readers (`alpha-look`), a crate of its own, so that a new study does not recompile this library. `default-members`: fmt, clippy, tests and `cargo build --bin alpha-look` cover it from the root.
 [workspace]
-members = ["looks"]
-default-members = [".", "looks"]
+members = ["looks", "looks/sitecount"]
+default-members = [".", "looks", "looks/sitecount"]
 
 [package]
 name = "alpha"
@@ -10,6 +10,8 @@ edition = "2021"
 rust-version = "1.91.1"
 
 [dependencies]
+# TK-1125 (В-393): the walk of an order and the fill cap, shared with the site's wasm counter.
+sitecount = { path = "looks/sitecount" }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "signal"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1", features = ["derive"] }

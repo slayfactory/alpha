@@ -17,7 +17,7 @@ Definitions (the `<script id="pure">` block): a trade = a position of the index'
 Owner: «на сайт это выкладывай. делай каждый месяц отдельно и все вместе. реинвест и без. выбор плеча от 1 до 2 с шагом 0.1» · «меня интересует всегда просадка и риск ревард».
 
 - Each version is the one before plus one change and keeps its number: «1 · база» (= «Мелкий шаг»), «2 · + лимитка у края», «3 · + лонг на стоячей», «4 · + меньше риска и лимитка на стопе». The line under the choice says what the version adds. The metrics start with the largest fall and risk/reward.
-- A numbered book (`data/runs/wk-v<n>`) is counted by setting in Rust: `alpha-look assembly --site <n>...` (`looks/src/assembly/site.rs`) writes `sets/<month>-<f|r><leverage x 10>[n|t|h].json` (month `0` = all, one deposit); the page only looks them up. Exits are priced through the stored book at their own size (`book walk --quotes`). Version 4 has the take setting «нет / треть / половина» and shows each trade's source and why it left.
+- A numbered book (`data/runs/wk-v<n>`) is counted by setting in Rust, in the page itself (В-393): `looks/sitecount` built to wasm (`sitecount.wasm`, `../site-sets/wasm.sh`) on the book's feed `data/runs/wk-v<n>/feed.tsv.gz`, which `alpha-look assembly --site <n>...` writes; no stored sets. Exits are priced through the stored book at any size.
 - srv: `../site-sets/srv.sh walk | count <n>... | export <n>` (`/data/tk1125/assembly/site/`); December to the 25th: `../site-sets/week.sh`. Page before the settings: `index.html.pre-sets`. The headless look: `../site-sets/shot.js` (Sofia).
 
 ## Five books
