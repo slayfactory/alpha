@@ -616,6 +616,7 @@ pub fn range(
         || a.exits
         || a.forward
         || a.versions
+        || a.after_fill
         || !a.site.is_empty()
         || !a.second_cells.is_empty()
         || own.is_some();
@@ -624,7 +625,11 @@ pub fn range(
         .filter(|c| !a.size || c.0 == a.size_flight)
         .filter(|c| {
             a.flights.contains(&c.0)
-                || !a.versions && !a.exits && !a.forward && a.second_cells.is_empty()
+                || !a.versions
+                    && !a.exits
+                    && !a.forward
+                    && !a.after_fill
+                    && a.second_cells.is_empty()
         })
         .take(match (!a.site.is_empty(), short) {
             (true, _) => 1,

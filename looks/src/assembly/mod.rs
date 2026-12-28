@@ -71,7 +71,7 @@ pub struct Args {
     #[arg(long, num_args = 7)]
     pub stored_range: Vec<String>,
     /// H-632: the second orders' cells of each range, `news_id:row_id:label`; the tables of `rows/second.rs`
-    #[arg(long, num_args = 1.., requires = "second_range", conflicts_with_all = ["versions", "site", "only", "variants", "exits", "forward", "widths"])]
+    #[arg(long, num_args = 1.., requires = "second_range", conflicts_with_all = ["versions", "site", "only", "variants", "exits", "forward", "widths", "after_fill"])]
     pub second_cells: Vec<String>,
     /// H-632: the second orders' pass of each range, `--range`'s seven words
     #[arg(long, num_args = 7)]
@@ -82,6 +82,9 @@ pub struct Args {
     /// H-623: one `cell:flight:bounce` to each `--range`, that range's near-limit cell of the run; the tables of `rows/earlier.rs`
     #[arg(long, num_args = 1.., conflicts_with_all = ["versions", "site", "only"])]
     pub variants: Vec<String>,
+    /// H-631: the first 100 ms after the fill on version 4 (`rows/after/`), at `--flights`
+    #[arg(long, conflicts_with_all = ["versions", "site", "only", "exits", "forward"])]
+    pub after_fill: bool,
     /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
     #[arg(long, num_args = 1.., requires = "quotes")]
     pub site: Vec<String>,
@@ -220,6 +223,9 @@ pub fn run(a: &Args) -> Result<()> {
     }
     if a.forward {
         return forward::write(a, &read);
+    }
+    if a.after_fill {
+        return rows::after::write(a, &read);
     }
     if a.versions {
         let mut stored = Vec::new();
