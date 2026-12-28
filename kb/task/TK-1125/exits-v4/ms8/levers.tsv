@@ -1,0 +1,217 @@
+range	flight	row	side	fall_pct	rr	usd	won	worst	losing_run	trades	siren_usd	siren_fall_pct	cut_lots	draw_fall_under	draw_usd_over	draw_rr_over	draw_fall_mid	draw_usd_mid	draw_rr_mid
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: half until win or bigger stick	all	18.64	1.373	2565.64	60.4	-32.08	12	1291.50	14.76	11.51	90.5	0.984	0.011	0.011	17.38	2528.34	1.358
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: half until win or bigger stick	long	12.14	1.434	1592.31	59.1	-29.78	11	767.25	14.76	11.51	90.5
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: half until win or bigger stick	short	10.08	1.289	973.33	62.2	-32.08	7	524.25	14.76	11.51	90.5
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: quarter until win or bigger stick	all	19.04	1.382	2537.24	60.4	-32.08	12	1291.50	18.83	10.14	90.5	0.985	0.009	0.010	17.24	2482.73	1.358
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: quarter until win or bigger stick	long	12.01	1.443	1575.73	59.1	-29.78	11	767.25	18.83	10.14	90.5
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: quarter until win or bigger stick	short	10.50	1.298	961.51	62.2	-32.08	7	524.25	18.83	10.14	90.5
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: none until win or bigger stick	all	19.44	1.352	2508.85	61.1	-32.08	8	1201.00	22.90	9.46	90.5	0.984	0.010	0.741	17.12	2437.59	1.357
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: none until win or bigger stick	long	11.99	1.407	1559.15	59.9	-29.78	7	714.00	22.90	9.46	90.5
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: none until win or bigger stick	short	10.93	1.277	949.70	62.8	-32.08	5	487.00	22.90	9.46	90.5
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: half until win or bigger stick	all	17.85	1.374	2624.38	60.3	-32.08	12	1290.50	15.11	12.67	36.8	0.677	0.000	0.001	17.69	2582.77	1.357
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: half until win or bigger stick	long	12.40	1.433	1626.76	59.1	-29.78	11	767.25	15.11	12.67	36.8
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: half until win or bigger stick	short	9.55	1.294	997.62	62.2	-32.08	7	523.25	15.11	12.67	36.8
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: quarter until win or bigger stick	all	17.85	1.383	2626.48	60.3	-32.08	12	1290.50	19.37	11.88	36.8	0.672	0.000	0.001	17.61	2564.12	1.358
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: quarter until win or bigger stick	long	12.20	1.441	1627.41	59.1	-29.78	11	767.25	19.37	11.88	36.8
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: quarter until win or bigger stick	short	9.29	1.304	999.07	62.2	-32.08	7	523.25	19.37	11.88	36.8
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: none until win or bigger stick	all	17.85	1.364	2628.57	60.8	-32.08	9	1253.75	23.62	11.09	36.8	0.670	0.000	0.091	17.55	2545.73	1.357
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: none until win or bigger stick	long	12.09	1.426	1628.06	59.5	-29.78	8	745.50	23.62	11.09	36.8
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: none until win or bigger stick	short	9.28	1.278	1000.51	62.8	-32.08	5	508.25	23.62	11.09	36.8
+2026-02-01_2026-07-31	8	after 2 stops on coin: half until win or bigger stick	all	14.49	1.376	2581.77	60.4	-32.08	12	1290.50	18.04	11.82	82.5	0.000	0.002	0.004	17.43	2535.75	1.358
+2026-02-01_2026-07-31	8	after 2 stops on coin: half until win or bigger stick	long	12.14	1.447	1613.54	59.1	-29.78	11	767.25	18.04	11.82	82.5
+2026-02-01_2026-07-31	8	after 2 stops on coin: half until win or bigger stick	short	10.04	1.278	968.23	62.4	-32.08	7	523.25	18.04	11.82	82.5
+2026-02-01_2026-07-31	8	after 2 stops on coin: quarter until win or bigger stick	all	13.47	1.388	2561.37	60.4	-32.08	12	1290.50	22.58	10.81	82.5	0.000	0.002	0.002	17.30	2493.67	1.358
+2026-02-01_2026-07-31	8	after 2 stops on coin: quarter until win or bigger stick	long	12.02	1.462	1607.58	59.1	-29.78	11	767.25	22.58	10.81	82.5
+2026-02-01_2026-07-31	8	after 2 stops on coin: quarter until win or bigger stick	short	9.86	1.285	953.80	62.4	-32.08	7	523.25	22.58	10.81	82.5
+2026-02-01_2026-07-31	8	after 2 stops on coin: none until win or bigger stick	all	13.20	1.363	2540.98	61.1	-32.08	9	1208.00	27.11	9.82	82.5	0.000	0.003	0.218	17.18	2452.22	1.357
+2026-02-01_2026-07-31	8	after 2 stops on coin: none until win or bigger stick	long	12.01	1.434	1601.61	59.8	-29.78	8	722.25	27.11	9.82	82.5
+2026-02-01_2026-07-31	8	after 2 stops on coin: none until win or bigger stick	short	9.67	1.262	939.36	62.9	-32.08	6	485.75	27.11	9.82	82.5
+2026-02-01_2026-07-31	8	after 3 stops on coin: half until win or bigger stick	all	17.80	1.360	2602.45	60.4	-32.08	12	1290.50	8.94	13.99	34.0	0.601	0.047	0.243	17.72	2585.63	1.357
+2026-02-01_2026-07-31	8	after 3 stops on coin: half until win or bigger stick	long	12.40	1.427	1616.55	59.1	-29.78	11	767.25	8.94	13.99	34.0
+2026-02-01_2026-07-31	8	after 3 stops on coin: half until win or bigger stick	short	11.40	1.269	985.89	62.4	-32.08	7	523.25	8.94	13.99	34.0
+2026-02-01_2026-07-31	8	after 3 stops on coin: quarter until win or bigger stick	all	17.78	1.364	2592.39	60.4	-32.08	12	1290.50	8.91	13.96	34.0	0.593	0.057	0.145	17.66	2568.30	1.357
+2026-02-01_2026-07-31	8	after 3 stops on coin: quarter until win or bigger stick	long	12.20	1.432	1612.10	59.1	-29.78	11	767.25	8.91	13.96	34.0
+2026-02-01_2026-07-31	8	after 3 stops on coin: quarter until win or bigger stick	short	11.29	1.270	980.29	62.4	-32.08	7	523.25	8.91	13.96	34.0
+2026-02-01_2026-07-31	8	after 3 stops on coin: none until win or bigger stick	all	17.75	1.357	2582.33	60.6	-32.08	9	1256.50	8.89	13.93	34.0	0.590	0.062	0.532	17.60	2551.21	1.357
+2026-02-01_2026-07-31	8	after 3 stops on coin: none until win or bigger stick	long	12.09	1.423	1607.64	59.3	-29.78	8	749.00	8.89	13.93	34.0
+2026-02-01_2026-07-31	8	after 3 stops on coin: none until win or bigger stick	short	11.18	1.265	974.69	62.5	-32.08	6	507.50	8.89	13.93	34.0
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: half until win	all	18.41	1.353	2410.19	60.4	-32.08	12	1292.50	9.17	12.46	217.0	0.971	0.344	0.718	16.70	2400.96	1.359
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: half until win	long	13.54	1.437	1527.74	59.0	-29.78	11	768.25	9.17	12.46	217.0
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: half until win	short	10.43	1.237	882.45	62.4	-32.08	7	524.25	9.17	12.46	217.0
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: quarter until win	all	18.69	1.355	2297.78	60.3	-32.08	12	1294.50	9.27	11.80	217.0	0.970	0.441	0.646	16.42	2292.45	1.361
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: quarter until win	long	14.00	1.449	1473.77	58.9	-29.78	11	770.25	9.27	11.80	217.0
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: quarter until win	short	11.39	1.223	824.01	62.4	-32.08	7	524.25	9.27	11.80	217.0
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: none until win	all	18.97	1.333	2192.14	60.7	-32.08	7	1077.50	9.36	11.14	217.0	0.967	0.428	0.976	16.26	2183.68	1.358
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: none until win	long	14.57	1.396	1426.57	60.0	-29.78	10	647.50	9.36	11.14	217.0
+2026-02-01_2026-07-31	8	after 2 stops on coin+side: none until win	short	13.16	1.239	765.58	61.8	-32.08	4	430.00	9.36	11.14	217.0
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: half until win	all	17.76	1.368	2552.14	60.3	-32.08	12	1290.50	20.51	12.12	99.2	0.747	0.032	0.077	17.34	2519.36	1.358
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: half until win	long	13.56	1.443	1604.62	59.1	-29.78	11	767.25	20.51	12.12	99.2
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: half until win	short	10.23	1.264	947.53	62.2	-32.08	7	523.25	20.51	12.12	99.2
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: quarter until win	all	17.72	1.376	2517.06	60.3	-32.08	12	1291.50	27.46	11.05	99.2	0.730	0.035	0.054	17.18	2469.21	1.359
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: quarter until win	long	13.94	1.460	1593.14	59.0	-29.78	11	768.25	27.46	11.05	99.2
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: quarter until win	short	9.63	1.259	923.93	62.2	-32.08	7	523.25	27.46	11.05	99.2
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: none until win	all	17.80	1.367	2484.09	60.6	-32.08	8	1192.25	34.41	10.67	99.2	0.755	0.030	0.132	17.06	2420.16	1.357
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: none until win	long	14.42	1.433	1583.77	59.7	-29.78	8	707.75	34.41	10.67	99.2
+2026-02-01_2026-07-31	8	after 3 stops on coin+side: none until win	short	10.14	1.271	900.33	61.8	-32.08	4	484.50	34.41	10.67	99.2
+2026-02-01_2026-07-31	8	after 2 stops on coin: half until win	all	15.63	1.384	2449.71	60.4	-32.08	12	1291.50	17.36	10.74	234.8	0.151	0.004	0.009	16.61	2383.04	1.360
+2026-02-01_2026-07-31	8	after 2 stops on coin: half until win	long	11.68	1.456	1545.96	59.0	-29.78	11	768.25	17.36	10.74	234.8
+2026-02-01_2026-07-31	8	after 2 stops on coin: half until win	short	9.36	1.285	903.75	62.4	-32.08	7	523.25	17.36	10.74	234.8
+2026-02-01_2026-07-31	8	after 2 stops on coin: quarter until win	all	15.31	1.402	2358.18	60.3	-32.08	12	1293.50	21.55	9.71	234.8	0.218	0.004	0.007	16.26	2265.04	1.361
+2026-02-01_2026-07-31	8	after 2 stops on coin: quarter until win	long	11.21	1.479	1501.10	58.9	-29.78	11	770.25	21.55	9.71	234.8
+2026-02-01_2026-07-31	8	after 2 stops on coin: quarter until win	short	9.54	1.296	857.07	62.4	-32.08	7	523.25	21.55	9.71	234.8
+2026-02-01_2026-07-31	8	after 2 stops on coin: none until win	all	16.16	1.338	2273.42	61.7	-32.08	9	1058.75	25.74	8.72	234.8	0.512	0.004	0.940	16.10	2147.27	1.358
+2026-02-01_2026-07-31	8	after 2 stops on coin: none until win	long	10.84	1.394	1463.02	60.7	-29.78	8	644.00	25.74	8.72	234.8
+2026-02-01_2026-07-31	8	after 2 stops on coin: none until win	short	10.16	1.254	810.40	63.4	-32.08	5	414.75	25.74	8.72	234.8
+2026-02-01_2026-07-31	8	after 3 stops on coin: half until win	all	18.45	1.375	2560.64	60.4	-32.08	12	1290.50	14.65	11.63	116.5	0.968	0.002	0.014	17.24	2503.00	1.359
+2026-02-01_2026-07-31	8	after 3 stops on coin: half until win	long	11.76	1.449	1607.18	59.1	-29.78	11	767.25	14.65	11.63	116.5
+2026-02-01_2026-07-31	8	after 3 stops on coin: half until win	short	9.75	1.273	953.46	62.4	-32.08	7	523.25	14.65	11.63	116.5
+2026-02-01_2026-07-31	8	after 3 stops on coin: quarter until win	all	18.74	1.389	2528.62	60.4	-32.08	12	1291.50	17.49	10.55	116.5	0.965	0.002	0.006	17.07	2444.91	1.360
+2026-02-01_2026-07-31	8	after 3 stops on coin: quarter until win	long	11.23	1.469	1596.98	59.0	-29.78	11	768.25	17.49	10.55	116.5
+2026-02-01_2026-07-31	8	after 3 stops on coin: quarter until win	short	10.04	1.277	931.64	62.4	-32.08	7	523.25	17.49	10.55	116.5
+2026-02-01_2026-07-31	8	after 3 stops on coin: none until win	all	19.20	1.353	2498.71	61.2	-32.08	7	1175.00	20.33	9.54	116.5	0.973	0.001	0.690	16.91	2386.94	1.357
+2026-02-01_2026-07-31	8	after 3 stops on coin: none until win	long	10.99	1.405	1588.89	60.4	-29.78	6	705.00	20.33	9.54	116.5
+2026-02-01_2026-07-31	8	after 3 stops on coin: none until win	short	10.76	1.278	909.82	62.4	-32.08	6	470.00	20.33	9.54	116.5
+2026-02-01_2026-07-31	8	coin's last 5 below zero: half	all	14.28	1.396	2475.93	60.5	-32.08	12	1292.50	25.48	10.30	245.2	0.006	0.000	0.000	16.56	2373.05	1.360
+2026-02-01_2026-07-31	8	coin's last 5 below zero: half	long	12.39	1.474	1568.12	59.2	-29.78	11	768.25	25.48	10.30	245.2
+2026-02-01_2026-07-31	8	coin's last 5 below zero: half	short	9.17	1.287	907.81	62.4	-32.08	7	524.25	25.48	10.30	245.2
+2026-02-01_2026-07-31	8	coin's last 5 below zero: quarter	all	14.67	1.422	2394.10	60.4	-32.08	12	1293.50	34.03	8.66	245.2	0.096	0.000	0.000	16.24	2250.53	1.361
+2026-02-01_2026-07-31	8	coin's last 5 below zero: quarter	long	12.39	1.510	1532.02	59.1	-29.78	11	769.25	34.03	8.66	245.2
+2026-02-01_2026-07-31	8	coin's last 5 below zero: quarter	short	8.52	1.300	862.08	62.4	-32.08	7	524.25	34.03	8.66	245.2
+2026-02-01_2026-07-31	8	coin's last 5 below zero: none	all	15.24	1.368	2314.38	61.8	-32.08	8	1048.25	42.58	7.01	245.2	0.284	0.000	0.223	16.06	2127.73	1.357
+2026-02-01_2026-07-31	8	coin's last 5 below zero: none	long	12.49	1.415	1498.03	61.2	-29.78	6	636.75	42.58	7.01	245.2
+2026-02-01_2026-07-31	8	coin's last 5 below zero: none	short	8.92	1.296	816.34	62.7	-32.08	5	411.50	42.58	7.01	245.2
+2026-02-01_2026-07-31	8	coin's last 10 below zero: half	all	15.07	1.382	2474.84	60.4	-32.08	12	1291.50	12.27	11.69	211.8	0.033	0.001	0.009	16.77	2406.00	1.359
+2026-02-01_2026-07-31	8	coin's last 10 below zero: half	long	12.11	1.464	1580.14	59.2	-29.78	11	768.25	12.27	11.69	211.8
+2026-02-01_2026-07-31	8	coin's last 10 below zero: half	short	10.57	1.268	894.70	62.2	-32.08	7	523.25	12.27	11.69	211.8
+2026-02-01_2026-07-31	8	coin's last 10 below zero: quarter	all	13.91	1.398	2394.74	60.3	-32.08	12	1292.50	15.09	11.27	211.8	0.011	0.001	0.007	16.48	2299.21	1.360
+2026-02-01_2026-07-31	8	coin's last 10 below zero: quarter	long	11.97	1.492	1550.04	59.1	-29.78	11	769.25	15.09	11.27	211.8
+2026-02-01_2026-07-31	8	coin's last 10 below zero: quarter	short	10.04	1.264	844.69	62.2	-32.08	7	523.25	15.09	11.27	211.8
+2026-02-01_2026-07-31	8	coin's last 10 below zero: none	all	13.26	1.372	2316.74	61.0	-32.08	9	1080.75	17.92	10.94	211.8	0.007	0.002	0.130	16.35	2193.78	1.357
+2026-02-01_2026-07-31	8	coin's last 10 below zero: none	long	11.94	1.425	1522.06	60.7	-29.78	5	654.50	17.92	10.94	211.8
+2026-02-01_2026-07-31	8	coin's last 10 below zero: none	short	9.55	1.288	794.68	61.6	-32.08	6	426.25	17.92	10.94	211.8
+2026-02-01_2026-07-31	8	open risk a coin to 1 lots: drop	all	14.86	1.267	1107.64	59.6	-32.08	9	654.50	-43.53	16.67	661.0	0.855	0.999	1.000	13.13	1294.98	1.360
+2026-02-01_2026-07-31	8	open risk a coin to 1 lots: drop	long	10.11	1.299	633.13	58.9	-28.94	9	356.75	-43.53	16.67	661.0
+2026-02-01_2026-07-31	8	open risk a coin to 1 lots: drop	short	9.33	1.231	474.51	60.5	-32.08	6	297.75	-43.53	16.67	661.0
+2026-02-01_2026-07-31	8	open risk a coin to 1 lots: cut to fit	all	17.80	1.359	2598.57	60.2	-32.08	12	1289.50	5.19	14.56	663.0	0.623	0.539	0.346	17.78	2599.54	1.358
+2026-02-01_2026-07-31	8	open risk a coin to 1 lots: cut to fit	long	12.92	1.421	1628.09	59.1	-29.72	11	769.25	5.19	14.56	663.0
+2026-02-01_2026-07-31	8	open risk a coin to 1 lots: cut to fit	short	11.60	1.272	970.48	61.9	-32.08	7	520.25	5.19	14.56	663.0
+2026-02-01_2026-07-31	8	open risk a coin to 2 lots: drop	all	17.85	1.356	2601.59	60.3	-32.08	12	1288.50	6.61	14.39	2.0	0.905	0.996	0.934	17.85	2616.29	1.357
+2026-02-01_2026-07-31	8	open risk a coin to 2 lots: drop	long	12.96	1.417	1625.47	59.1	-29.78	11	767.25	6.61	14.39	2.0
+2026-02-01_2026-07-31	8	open risk a coin to 2 lots: drop	short	11.62	1.270	976.12	62.0	-32.08	7	521.25	6.61	14.39	2.0
+2026-02-01_2026-07-31	8	open risk a coin to 2 lots: cut to fit	all	17.85	1.357	2619.84	60.3	-32.08	12	1290.50	6.61	14.39	2.0	0.904	0.983	0.998	17.85	2620.12	1.357
+2026-02-01_2026-07-31	8	open risk a coin to 2 lots: cut to fit	long	12.96	1.417	1625.47	59.1	-29.78	11	767.25	6.61	14.39	2.0
+2026-02-01_2026-07-31	8	open risk a coin to 2 lots: cut to fit	short	11.62	1.274	994.37	62.2	-32.08	7	523.25	6.61	14.39	2.0
+2026-02-01_2026-07-31	8	open risk a coin to 3 lots: drop	all	17.85	1.357	2620.19	60.3	-32.08	12	1290.50	6.61	14.39	0.0	1.000	1.000	1.000	17.85	2620.19	1.357
+2026-02-01_2026-07-31	8	open risk a coin to 3 lots: drop	long	12.96	1.417	1625.47	59.1	-29.78	11	767.25	6.61	14.39	0.0
+2026-02-01_2026-07-31	8	open risk a coin to 3 lots: drop	short	11.62	1.274	994.73	62.2	-32.08	7	523.25	6.61	14.39	0.0
+2026-02-01_2026-07-31	8	open risk a coin to 3 lots: cut to fit	all	17.85	1.357	2620.19	60.3	-32.08	12	1290.50	6.61	14.39	0.0	1.000	1.000	1.000	17.85	2620.19	1.357
+2026-02-01_2026-07-31	8	open risk a coin to 3 lots: cut to fit	long	12.96	1.417	1625.47	59.1	-29.78	11	767.25	6.61	14.39	0.0
+2026-02-01_2026-07-31	8	open risk a coin to 3 lots: cut to fit	short	11.62	1.274	994.73	62.2	-32.08	7	523.25	6.61	14.39	0.0
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: half until win or bigger stick	all	9.93	1.615	755.98	54.0	-15.19	9	398.75	2.92	0.99	19.0	0.131	0.000	0.000	10.20	720.15	1.562
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: half until win or bigger stick	long	9.82	1.691	533.56	58.5	-15.19	6	193.75	2.92	0.99	19.0
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: half until win or bigger stick	short	11.83	1.499	222.42	49.8	-14.11	9	205.00	2.92	0.99	19.0
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: quarter until win or bigger stick	all	9.70	1.640	763.46	54.0	-15.19	9	398.75	2.92	0.99	19.0	0.102	0.000	0.000	10.16	711.44	1.562
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: quarter until win or bigger stick	long	9.61	1.718	533.84	58.5	-15.19	6	193.75	2.92	0.99	19.0
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: quarter until win or bigger stick	short	11.32	1.526	229.62	49.8	-14.11	9	205.00	2.92	0.99	19.0
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: none until win or bigger stick	all	9.46	1.593	770.94	55.1	-15.19	8	379.75	2.92	0.99	19.0	0.060	0.000	0.014	10.12	708.00	1.566
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: none until win or bigger stick	long	9.40	1.698	534.12	59.1	-15.19	5	184.75	2.92	0.99	19.0
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: none until win or bigger stick	short	10.81	1.461	236.82	51.3	-14.11	6	195.00	2.92	0.99	19.0
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: half until win or bigger stick	all	10.40	1.587	748.57	54.0	-25.31	9	398.75	2.92	0.99	5.8	0.976	0.000	0.000	10.40	734.44	1.565
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: half until win or bigger stick	long	10.23	1.641	533.00	58.5	-25.31	6	193.75	2.92	0.99	5.8
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: half until win or bigger stick	short	12.47	1.481	215.57	49.8	-14.11	9	205.00	2.92	0.99	5.8
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: quarter until win or bigger stick	all	10.40	1.597	752.35	54.0	-25.31	9	398.75	2.92	0.99	5.8	0.863	0.001	0.001	10.40	731.76	1.565
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: quarter until win or bigger stick	long	10.23	1.641	533.00	58.5	-25.31	6	193.75	2.92	0.99	5.8
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: quarter until win or bigger stick	short	12.28	1.497	219.35	49.8	-14.11	9	205.00	2.92	0.99	5.8
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: none until win or bigger stick	all	10.40	1.585	756.13	54.3	-25.31	9	393.00	2.92	0.99	5.8	0.838	0.001	0.004	10.40	731.00	1.567
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: none until win or bigger stick	long	10.23	1.641	533.00	58.5	-25.31	6	193.75	2.92	0.99	5.8
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: none until win or bigger stick	short	12.09	1.481	223.13	50.3	-14.11	8	199.25	2.92	0.99	5.8
+2026-10-01_2026-12-18	8	after 2 stops on coin: half until win or bigger stick	all	10.40	1.527	689.38	54.0	-25.31	9	398.75	2.92	0.99	21.2	0.957	1.000	1.000	10.17	717.74	1.561
+2026-10-01_2026-12-18	8	after 2 stops on coin: half until win or bigger stick	long	9.72	1.598	499.72	58.5	-25.31	6	193.75	2.92	0.99	21.2
+2026-10-01_2026-12-18	8	after 2 stops on coin: half until win or bigger stick	short	12.30	1.416	189.66	49.8	-18.35	9	205.00	2.92	0.99	21.2
+2026-10-01_2026-12-18	8	after 2 stops on coin: quarter until win or bigger stick	all	10.40	1.507	663.57	54.0	-25.31	9	398.75	2.92	0.99	21.2	0.865	1.000	1.000	10.11	708.17	1.562
+2026-10-01_2026-12-18	8	after 2 stops on coin: quarter until win or bigger stick	long	9.46	1.576	483.08	58.5	-25.31	6	193.75	2.92	0.99	21.2
+2026-10-01_2026-12-18	8	after 2 stops on coin: quarter until win or bigger stick	short	12.03	1.399	180.49	49.8	-18.35	9	205.00	2.92	0.99	21.2
+2026-10-01_2026-12-18	8	after 2 stops on coin: none until win or bigger stick	all	10.40	1.494	637.75	53.8	-25.31	9	377.50	2.92	0.99	21.2	0.833	1.000	1.000	10.10	704.73	1.567
+2026-10-01_2026-12-18	8	after 2 stops on coin: none until win or bigger stick	long	9.20	1.589	466.44	57.9	-25.31	6	181.75	2.92	0.99	21.2
+2026-10-01_2026-12-18	8	after 2 stops on coin: none until win or bigger stick	short	11.75	1.365	171.31	50.1	-18.35	7	195.75	2.92	0.99	21.2
+2026-10-01_2026-12-18	8	after 3 stops on coin: half until win or bigger stick	all	10.40	1.541	709.11	54.0	-25.31	9	398.75	2.92	0.99	8.8	0.960	0.999	0.999	10.33	731.26	1.564
+2026-10-01_2026-12-18	8	after 3 stops on coin: half until win or bigger stick	long	9.93	1.592	502.88	58.5	-25.31	6	193.75	2.92	0.99	8.8
+2026-10-01_2026-12-18	8	after 3 stops on coin: half until win or bigger stick	short	12.47	1.451	206.23	49.8	-18.35	9	205.00	2.92	0.99	8.8
+2026-10-01_2026-12-18	8	after 3 stops on coin: quarter until win or bigger stick	all	10.40	1.528	693.16	54.0	-25.31	9	398.75	2.92	0.99	8.8	0.838	0.999	1.000	10.29	727.18	1.565
+2026-10-01_2026-12-18	8	after 3 stops on coin: quarter until win or bigger stick	long	9.77	1.567	487.82	58.5	-25.31	6	193.75	2.92	0.99	8.8
+2026-10-01_2026-12-18	8	after 3 stops on coin: quarter until win or bigger stick	short	12.28	1.451	205.33	49.8	-18.35	9	205.00	2.92	0.99	8.8
+2026-10-01_2026-12-18	8	after 3 stops on coin: none until win or bigger stick	all	10.40	1.519	677.20	53.9	-25.31	9	390.00	2.92	0.99	8.8	0.811	1.000	1.000	10.30	726.09	1.566
+2026-10-01_2026-12-18	8	after 3 stops on coin: none until win or bigger stick	long	9.62	1.579	472.77	57.9	-25.31	5	188.75	2.92	0.99	8.8
+2026-10-01_2026-12-18	8	after 3 stops on coin: none until win or bigger stick	short	12.09	1.426	204.44	50.2	-18.35	8	201.25	2.92	0.99	8.8
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: half until win	all	9.93	1.625	712.33	54.0	-15.19	9	398.75	2.92	0.99	72.5	0.849	0.001	0.000	9.59	668.56	1.552
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: half until win	long	8.31	1.694	513.09	58.5	-15.19	6	193.75	2.92	0.99	72.5
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: half until win	short	13.73	1.494	199.24	49.8	-14.11	9	205.00	2.92	0.99	72.5
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: quarter until win	all	9.70	1.660	697.98	54.0	-15.19	9	398.75	2.92	0.99	72.5	0.649	0.002	0.000	9.50	637.98	1.555
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: quarter until win	long	7.35	1.725	503.13	58.5	-15.19	6	193.75	2.92	0.99	72.5
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: quarter until win	short	14.17	1.521	194.85	49.8	-14.11	9	205.00	2.92	0.99	72.5
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: none until win	all	9.58	1.615	683.63	55.2	-15.19	8	326.25	2.92	0.99	72.5	0.455	0.008	0.020	9.67	615.59	1.565
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: none until win	long	7.56	1.674	493.18	59.6	-15.19	5	169.75	2.92	0.99	72.5
+2026-10-01_2026-12-18	8	after 2 stops on coin+side: none until win	short	14.77	1.509	190.46	50.5	-14.11	7	156.50	2.92	0.99	72.5
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: half until win	all	10.40	1.574	709.98	54.0	-25.31	9	398.75	2.92	0.99	38.5	0.973	0.194	0.136	9.97	699.99	1.557
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: half until win	long	8.73	1.623	512.96	58.5	-25.31	6	193.75	2.92	0.99	38.5
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: half until win	short	14.37	1.462	197.02	49.8	-14.11	9	205.00	2.92	0.99	38.5
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: quarter until win	all	10.40	1.577	694.47	54.0	-25.31	9	398.75	2.92	0.99	38.5	0.916	0.252	0.216	9.90	683.36	1.559
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: quarter until win	long	7.97	1.614	502.94	58.5	-25.31	6	193.75	2.92	0.99	38.5
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: quarter until win	short	15.13	1.469	191.53	49.8	-14.11	9	205.00	2.92	0.99	38.5
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: none until win	all	10.40	1.603	678.95	53.6	-25.31	9	360.25	2.92	0.99	38.5	0.853	0.424	0.017	9.91	674.86	1.565
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: none until win	long	7.65	1.610	492.92	58.4	-25.31	6	183.75	2.92	0.99	38.5
+2026-10-01_2026-12-18	8	after 3 stops on coin+side: none until win	short	15.88	1.539	186.03	48.7	-14.11	9	176.50	2.92	0.99	38.5
+2026-10-01_2026-12-18	8	after 2 stops on coin: half until win	all	8.99	1.534	636.30	54.0	-25.31	9	398.75	2.92	0.99	78.8	0.098	0.962	0.823	9.53	663.16	1.552
+2026-10-01_2026-12-18	8	after 2 stops on coin: half until win	long	8.92	1.555	453.19	58.5	-25.31	6	193.75	2.92	0.99	78.8
+2026-10-01_2026-12-18	8	after 2 stops on coin: half until win	short	12.79	1.456	183.11	49.8	-12.57	9	205.00	2.92	0.99	78.8
+2026-10-01_2026-12-18	8	after 2 stops on coin: quarter until win	all	8.30	1.514	583.95	54.0	-25.31	9	398.75	2.92	0.99	78.8	0.021	0.983	0.910	9.44	630.78	1.556
+2026-10-01_2026-12-18	8	after 2 stops on coin: quarter until win	long	8.26	1.507	413.29	58.5	-25.31	6	193.75	2.92	0.99	78.8
+2026-10-01_2026-12-18	8	after 2 stops on coin: quarter until win	short	12.76	1.459	170.66	49.8	-12.57	9	205.00	2.92	0.99	78.8
+2026-10-01_2026-12-18	8	after 2 stops on coin: none until win	all	9.32	1.520	531.59	53.5	-25.31	8	320.00	2.92	0.99	78.8	0.316	0.993	0.969	9.65	605.74	1.566
+2026-10-01_2026-12-18	8	after 2 stops on coin: none until win	long	10.29	1.543	373.38	57.0	-25.31	5	161.75	2.92	0.99	78.8
+2026-10-01_2026-12-18	8	after 2 stops on coin: none until win	short	12.90	1.453	158.20	49.9	-12.57	7	158.25	2.92	0.99	78.8
+2026-10-01_2026-12-18	8	after 3 stops on coin: half until win	all	10.40	1.506	654.00	54.0	-25.31	9	398.75	2.92	0.99	39.8	0.985	1.000	1.000	9.96	698.72	1.557
+2026-10-01_2026-12-18	8	after 3 stops on coin: half until win	long	9.93	1.555	474.74	58.5	-25.31	6	193.75	2.92	0.99	39.8
+2026-10-01_2026-12-18	8	after 3 stops on coin: half until win	short	14.37	1.409	179.25	49.8	-18.35	9	205.00	2.92	0.99	39.8
+2026-10-01_2026-12-18	8	after 3 stops on coin: quarter until win	all	10.40	1.473	610.49	54.0	-25.31	9	398.75	2.92	0.99	39.8	0.932	1.000	1.000	9.87	681.41	1.559
+2026-10-01_2026-12-18	8	after 3 stops on coin: quarter until win	long	9.77	1.510	445.62	58.5	-25.31	6	193.75	2.92	0.99	39.8
+2026-10-01_2026-12-18	8	after 3 stops on coin: quarter until win	short	15.22	1.386	164.87	49.8	-18.35	9	205.00	2.92	0.99	39.8
+2026-10-01_2026-12-18	8	after 3 stops on coin: none until win	all	10.40	1.532	566.98	52.4	-25.31	9	359.00	2.92	0.99	39.8	0.858	1.000	0.978	9.89	671.94	1.566
+2026-10-01_2026-12-18	8	after 3 stops on coin: none until win	long	9.67	1.578	416.49	56.6	-25.31	5	178.75	2.92	0.99	39.8
+2026-10-01_2026-12-18	8	after 3 stops on coin: none until win	short	17.04	1.446	150.49	48.3	-18.35	9	180.25	2.92	0.99	39.8
+2026-10-01_2026-12-18	8	coin's last 5 below zero: half	all	10.40	1.560	673.77	54.0	-25.31	9	399.00	2.92	0.99	75.5	0.998	0.291	0.332	9.56	665.90	1.552
+2026-10-01_2026-12-18	8	coin's last 5 below zero: half	long	8.91	1.616	484.29	58.5	-25.31	6	194.00	2.92	0.99	75.5
+2026-10-01_2026-12-18	8	coin's last 5 below zero: half	short	14.61	1.454	189.48	49.8	-18.35	9	205.00	2.92	0.99	75.5
+2026-10-01_2026-12-18	8	coin's last 5 below zero: quarter	all	10.40	1.556	638.58	54.0	-25.31	9	399.00	2.92	0.99	75.5	0.960	0.412	0.483	9.48	633.88	1.555
+2026-10-01_2026-12-18	8	coin's last 5 below zero: quarter	long	8.26	1.601	458.38	58.5	-25.31	6	194.00	2.92	0.99	75.5
+2026-10-01_2026-12-18	8	coin's last 5 below zero: quarter	short	15.49	1.456	180.21	49.8	-18.35	9	205.00	2.92	0.99	75.5
+2026-10-01_2026-12-18	8	coin's last 5 below zero: none	all	10.42	1.629	603.40	52.8	-25.31	9	323.50	2.92	0.99	75.5	0.845	0.594	0.006	9.65	610.00	1.566
+2026-10-01_2026-12-18	8	coin's last 5 below zero: none	long	7.60	1.656	432.46	57.5	-25.31	5	161.00	2.92	0.99	75.5
+2026-10-01_2026-12-18	8	coin's last 5 below zero: none	short	16.36	1.555	170.94	48.2	-18.35	9	162.50	2.92	0.99	75.5
+2026-10-01_2026-12-18	8	coin's last 10 below zero: half	all	10.40	1.560	689.88	54.0	-18.35	9	399.00	2.92	0.99	53.2	0.990	0.381	0.387	9.81	685.90	1.555
+2026-10-01_2026-12-18	8	coin's last 10 below zero: half	long	10.23	1.630	495.49	58.5	-13.03	6	194.00	2.92	0.99	53.2
+2026-10-01_2026-12-18	8	coin's last 10 below zero: half	short	12.90	1.448	194.40	49.8	-18.35	9	205.00	2.92	0.99	53.2
+2026-10-01_2026-12-18	8	coin's last 10 below zero: quarter	all	10.40	1.555	662.76	54.0	-18.35	9	399.00	2.92	0.99	53.2	0.946	0.512	0.519	9.72	663.51	1.557
+2026-10-01_2026-12-18	8	coin's last 10 below zero: quarter	long	10.31	1.623	475.17	58.5	-13.03	6	194.00	2.92	0.99	53.2
+2026-10-01_2026-12-18	8	coin's last 10 below zero: quarter	short	12.92	1.447	187.59	49.8	-18.35	9	205.00	2.92	0.99	53.2
+2026-10-01_2026-12-18	8	coin's last 10 below zero: none	all	10.42	1.681	635.63	52.0	-18.35	9	345.75	2.92	0.99	53.2	0.851	0.704	0.000	9.82	649.84	1.566
+2026-10-01_2026-12-18	8	coin's last 10 below zero: none	long	10.77	1.787	454.86	56.0	-13.03	6	169.50	2.92	0.99	53.2
+2026-10-01_2026-12-18	8	coin's last 10 below zero: none	short	12.94	1.546	180.78	48.1	-18.35	8	176.25	2.92	0.99	53.2
+2026-10-01_2026-12-18	8	open risk a coin to 1 lots: drop	all	6.34	1.707	423.64	53.3	-25.31	5	201.25	0.00	0.00	210.5	0.002	0.088	0.004	8.97	375.47	1.565
+2026-10-01_2026-12-18	8	open risk a coin to 1 lots: drop	long	6.12	1.459	244.46	61.3	-25.31	5	85.25	0.00	0.00	210.5
+2026-10-01_2026-12-18	8	open risk a coin to 1 lots: drop	short	10.92	1.872	179.18	47.4	-18.35	8	116.00	0.00	0.00	210.5
+2026-10-01_2026-12-18	8	open risk a coin to 1 lots: cut to fit	all	10.35	1.564	728.70	53.9	-25.31	9	397.75	2.84	0.98	211.5	0.246	0.885	0.681	10.37	735.08	1.567
+2026-10-01_2026-12-18	8	open risk a coin to 1 lots: cut to fit	long	10.17	1.648	526.96	58.2	-25.31	6	192.75	2.84	0.98	211.5
+2026-10-01_2026-12-18	8	open risk a coin to 1 lots: cut to fit	short	12.83	1.438	201.74	49.8	-18.35	9	205.00	2.84	0.98	211.5
+2026-10-01_2026-12-18	8	open risk a coin to 2 lots: drop	all	10.40	1.569	735.39	53.9	-25.31	9	397.75	2.92	0.99	1.0	0.959	0.859	0.192	10.40	739.48	1.567
+2026-10-01_2026-12-18	8	open risk a coin to 2 lots: drop	long	10.23	1.641	533.00	58.5	-25.31	6	193.75	2.92	0.99	1.0
+2026-10-01_2026-12-18	8	open risk a coin to 2 lots: drop	short	12.86	1.453	202.39	49.5	-18.35	9	204.00	2.92	0.99	1.0
+2026-10-01_2026-12-18	8	open risk a coin to 2 lots: cut to fit	all	10.40	1.567	740.94	54.0	-25.31	9	398.75	2.92	0.99	1.0	1.000	0.858	0.882	10.40	741.00	1.567
+2026-10-01_2026-12-18	8	open risk a coin to 2 lots: cut to fit	long	10.23	1.641	533.00	58.5	-25.31	6	193.75	2.92	0.99	1.0
+2026-10-01_2026-12-18	8	open risk a coin to 2 lots: cut to fit	short	12.86	1.450	207.94	49.8	-18.35	9	205.00	2.92	0.99	1.0
+2026-10-01_2026-12-18	8	open risk a coin to 3 lots: drop	all	10.40	1.567	741.02	54.0	-25.31	9	398.75	2.92	0.99	0.0	1.000	1.000	1.000	10.40	741.02	1.567
+2026-10-01_2026-12-18	8	open risk a coin to 3 lots: drop	long	10.23	1.641	533.00	58.5	-25.31	6	193.75	2.92	0.99	0.0
+2026-10-01_2026-12-18	8	open risk a coin to 3 lots: drop	short	12.86	1.450	208.02	49.8	-18.35	9	205.00	2.92	0.99	0.0
+2026-10-01_2026-12-18	8	open risk a coin to 3 lots: cut to fit	all	10.40	1.567	741.02	54.0	-25.31	9	398.75	2.92	0.99	0.0	1.000	1.000	1.000	10.40	741.02	1.567
+2026-10-01_2026-12-18	8	open risk a coin to 3 lots: cut to fit	long	10.23	1.641	533.00	58.5	-25.31	6	193.75	2.92	0.99	0.0
+2026-10-01_2026-12-18	8	open risk a coin to 3 lots: cut to fit	short	12.86	1.450	208.02	49.8	-18.35	9	205.00	2.92	0.99	0.0

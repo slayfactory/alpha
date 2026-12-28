@@ -1,0 +1,14 @@
+picked on 2026-02-01_2026-07-31: `after 2 stops on coin: none until win or bigger stick`
+  2026-02-01_2026-07-31 (picked here): version 4 17.85	1.357	2620.19	60.3	-32.08	12	1290.50
+    the lever 13.20	1.363	2540.98	61.1	-32.08	9	1208.00
+    draws: fall not above the row's 0.000, $ over it 0.003; medians fall 17.18 $ 2452.22 rr 1.357
+  2026-10-01_2026-12-18 (read): version 4 10.40	1.567	741.02	54.0	-25.31	9	398.75
+    the lever 10.40	1.494	637.75	53.8	-25.31	9	377.50
+    draws: fall not above the row's 0.833, $ over it 1.000; medians fall 10.10 $ 704.73 rr 1.567
+picked on 2026-10-01_2026-12-18: `after 2 stops on coin+side: none until win or bigger stick`
+  2026-02-01_2026-07-31 (read): version 4 17.85	1.357	2620.19	60.3	-32.08	12	1290.50
+    the lever 19.44	1.352	2508.85	61.1	-32.08	8	1201.00
+    draws: fall not above the row's 0.984, $ over it 0.010; medians fall 17.12 $ 2437.59 rr 1.357
+  2026-10-01_2026-12-18 (picked here): version 4 10.40	1.567	741.02	54.0	-25.31	9	398.75
+    the lever 9.46	1.593	770.94	55.1	-15.19	8	379.75
+    draws: fall not above the row's 0.060, $ over it 0.000; medians fall 10.12 $ 708.00 rr 1.566

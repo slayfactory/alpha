@@ -3,7 +3,13 @@
 //! the prints around each lot.
 //! Owner: «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
+mod exits;
+mod extras;
+mod falls;
+mod forward;
 mod gaps;
+mod gone;
+mod levers;
 mod read;
 mod rows;
 mod site;
@@ -40,9 +46,25 @@ pub struct Args {
     /// only the rows whose names start so, beside live: at 4 and 8 ms, no touch cell loaded
     #[arg(long)]
     pub only: Option<String>,
+    /// H-620: the exits on version 4, the falls of versions 1 and 4, the levers on them (4 and 8 ms)
+    #[arg(long)]
+    pub exits: bool,
+    /// H-620: `--exits` stops after the exits' tables (no falls of the versions, levers or stop rule)
+    #[arg(long)]
+    pub no_levers: bool,
+    /// H-620: the levers without their random draws (2 in place of 2 000): for a re-reading of the stop rule's tables
+    #[arg(long)]
+    pub few_lever_draws: bool,
+    /// H-619 (`kb/task/TK-1125/forward.md`): choose the levers on one range, read on the other
+    #[arg(long)]
+    pub forward: bool,
+    /// `--forward`: February - July's blocks redrawn for the marks of `clean-2025.md`, and stop
+    #[arg(long, requires = "forward")]
+    pub widths: bool,
     /// H-621: the four versions of `rows/versions.rs` instead of the page's rows, at `--flights`
     #[arg(long)]
     pub versions: bool,
+    /// the clocks `--forward` and `--versions` read, ms
     #[arg(long, value_delimiter = ',', default_value = "4")]
     pub flights: Vec<i64>,
     /// H-621: the same ranges under the stored rule, `--range`'s seven words, to say what changed by lots
@@ -152,6 +174,12 @@ pub fn run(a: &Args) -> Result<()> {
         );
         return rows::earlier::write(a, &variants, &read);
     }
+    if a.widths {
+        return forward::write_widths(a, &read);
+    }
+    if a.forward {
+        return forward::write(a, &read);
+    }
     if a.versions {
         let mut stored = Vec::new();
         for (i, s) in old.iter().enumerate() {
@@ -160,7 +188,9 @@ pub fn run(a: &Args) -> Result<()> {
         }
         return rows::versions::write(a, &read, &stored);
     }
-    if a.site.is_empty() {
+    if a.exits {
+        exits::write(a, &read)
+    } else if a.site.is_empty() {
         rows::write(a, &read)
     } else {
         site::write(a, &spans, &read)

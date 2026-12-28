@@ -23,7 +23,7 @@ mod row;
 #[cfg(test)]
 mod row_tests;
 mod site;
-mod split;
+pub(crate) mod split;
 #[cfg(test)]
 mod split_tests;
 #[cfg(test)]

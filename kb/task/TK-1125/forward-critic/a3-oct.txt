@@ -1,0 +1,64 @@
+oct --- the sale at the stop, listed and still lots of the chosen set, one a lot, bps of the size
+long stopped lots 625 net as stored -163.6
+   0/20      less the stored sale: mean  +14.4, by $   +70.9 $; better 30% worse 9%; stored kept 60%
+   0/100     less the stored sale: mean  +16.2, by $   +78.8 $; better 32% worse 8%; stored kept 60%
+   0/500     less the stored sale: mean   +4.1, by $   +22.8 $; better 30% worse 10%; stored kept 60%
+   +.25/100  less the stored sale: mean  +20.3, by $   +94.4 $; better 44% worse 13%; stored kept 44%
+   +.5/100   less the stored sale: mean  +21.1, by $   +97.8 $; better 44% worse 19%; stored kept 36%
+   +1/100    less the stored sale: mean  +24.2, by $  +114.8 $; better 50% worse 21%; stored kept 29%
+   -.25/100  less the stored sale: mean  +12.5, by $   +59.7 $; better 18% worse 4%; stored kept 78%
+   -.5/100   less the stored sale: mean   +8.4, by $   +41.2 $; better 12% worse 3%; stored kept 85%
+   -1/100    less the stored sale: mean   +6.7, by $   +32.6 $; better 5% worse 2%; stored kept 93%
+   cross     less the stored sale: mean   +3.2, by $    +3.0 $; better 54% worse 46%; stored kept 0%
+   next      less the stored sale: mean  +40.2, by $  +177.8 $; better 57% worse 43%; stored kept 0%
+   the stored sale from the stop: mean 59.4 bps; best print of the next 100 ms at least: the stop 95 %, +0.5 % 73 %, +1 % 55 %
+   of the 1 % limits: filled whole 21 %, the rest goes to the market after 108 ms
+short stopped lots 588 net as stored -173.1
+   0/20      less the stored sale: mean  +11.6, by $   +58.7 $; better 23% worse 13%; stored kept 63%
+   0/100     less the stored sale: mean  +11.9, by $   +61.0 $; better 27% worse 10%; stored kept 63%
+   0/500     less the stored sale: mean  +14.9, by $   +75.8 $; better 29% worse 7%; stored kept 63%
+   +.25/100  less the stored sale: mean  +21.4, by $  +105.7 $; better 37% worse 17%; stored kept 46%
+   +.5/100   less the stored sale: mean  +23.1, by $  +115.3 $; better 34% worse 21%; stored kept 45%
+   +1/100    less the stored sale: mean  +31.2, by $  +155.9 $; better 39% worse 27%; stored kept 34%
+   -.25/100  less the stored sale: mean   +7.1, by $   +39.0 $; better 14% worse 6%; stored kept 80%
+   -.5/100   less the stored sale: mean   +7.1, by $   +35.4 $; better 12% worse 3%; stored kept 85%
+   -1/100    less the stored sale: mean   +3.4, by $   +17.7 $; better 7% worse 2%; stored kept 91%
+   cross     less the stored sale: mean   +4.1, by $   +31.0 $; better 54% worse 46%; stored kept 0%
+   next      less the stored sale: mean  +19.4, by $   +84.6 $; better 69% worse 31%; stored kept 0%
+   the stored sale from the stop: mean 70.2 bps; best print of the next 100 ms at least: the stop 93 %, +0.5 % 71 %, +1 % 61 %
+   of the 1 % limits: filled whole 27 %, the rest goes to the market after 108 ms
+both stopped lots 1213 net as stored -168.2
+   0/20      less the stored sale: mean  +13.0, by $  +129.6 $; better 27% worse 11%; stored kept 62%
+   0/100     less the stored sale: mean  +14.1, by $  +139.9 $; better 29% worse 9%; stored kept 62%
+   0/500     less the stored sale: mean   +9.3, by $   +98.6 $; better 30% worse 9%; stored kept 62%
+   +.25/100  less the stored sale: mean  +20.9, by $  +200.1 $; better 40% worse 15%; stored kept 45%
+   +.5/100   less the stored sale: mean  +22.1, by $  +213.1 $; better 39% worse 20%; stored kept 40%
+   +1/100    less the stored sale: mean  +27.6, by $  +270.7 $; better 45% worse 24%; stored kept 31%
+   -.25/100  less the stored sale: mean   +9.9, by $   +98.6 $; better 16% worse 5%; stored kept 79%
+   -.5/100   less the stored sale: mean   +7.8, by $   +76.5 $; better 12% worse 3%; stored kept 85%
+   -1/100    less the stored sale: mean   +5.1, by $   +50.4 $; better 6% worse 2%; stored kept 92%
+   cross     less the stored sale: mean   +3.6, by $   +34.0 $; better 54% worse 46%; stored kept 0%
+   next      less the stored sale: mean  +30.1, by $  +262.4 $; better 63% worse 37%; stored kept 0%
+   the stored sale from the stop: mean 64.7 bps; best print of the next 100 ms at least: the stop 94 %, +0.5 % 72 %, +1 % 58 %
+   of the 1 % limits: filled whole 24 %, the rest goes to the market after 108 ms
+--- the simple wait: every stopped lot sold at the market 28 / 108 / 508 ms after the trigger is not a listed lever; read from the unfilled limits above
+--- the early take, by side: how far a lot goes for us and what is left of it
+near 0 long  reaches 1 R: 76% of 716; end of those +1.12 R (price 1), all lots +0.642 R
+near 0 long  reaches 1.5 R: 69% of 716; end of those +1.27 R (price 1.5), all lots +0.642 R
+near 0 long  reaches 2 R: 57% of 716; end of those +1.53 R (price 2), all lots +0.642 R
+near 0 long  reaches 3 R: 30% of 716; end of those +1.88 R (price 3), all lots +0.642 R
+near 0 short reaches 1 R: 84% of 1124; end of those +0.58 R (price 1), all lots +0.325 R
+near 0 short reaches 1.5 R: 73% of 1124; end of those +0.78 R (price 1.5), all lots +0.325 R
+near 0 short reaches 2 R: 56% of 1124; end of those +1.00 R (price 2), all lots +0.325 R
+near 0 short reaches 3 R: 19% of 1124; end of those +1.69 R (price 3), all lots +0.325 R
+near 1 long  reaches 1 R: 78% of 727; end of those +1.06 R (price 1), all lots +0.650 R
+near 1 long  reaches 1.5 R: 70% of 727; end of those +1.20 R (price 1.5), all lots +0.650 R
+near 1 long  reaches 2 R: 57% of 727; end of those +1.48 R (price 2), all lots +0.650 R
+near 1 long  reaches 3 R: 30% of 727; end of those +1.90 R (price 3), all lots +0.650 R
+near 1 short reaches 1 R: 86% of 1168; end of those +0.57 R (price 1), all lots +0.348 R
+near 1 short reaches 1.5 R: 71% of 1168; end of those +0.78 R (price 1.5), all lots +0.348 R
+near 1 short reaches 2 R: 54% of 1168; end of those +1.01 R (price 2), all lots +0.348 R
+near 1 short reaches 3 R: 17% of 1168; end of those +1.93 R (price 3), all lots +0.348 R
+--- the entry 0.05 % nearer: lots of both cells by blow
+long  | both cells, far: 176 lots a grid, +543 $, +0.668 R | near: 176 lots a grid, +530 $, +0.639 R | only near: 6 lots a grid, +16 $, +1.011 R | only far: 3 lots a grid, -13 $, -0.878 R
+short | both cells, far: 280 lots a grid, +432 $, +0.330 R | near: 280 lots a grid, +391 $, +0.294 R | only near: 12 lots a grid, +82 $, +1.618 R | only far: 1 lots a grid, -5 $, -1.045 R
