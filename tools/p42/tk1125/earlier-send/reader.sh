@@ -33,8 +33,8 @@ for STAGE in "$@"; do
     if [ $STAGE = gate ]; then
       # the engine's lots at 2 % against H-621's last pass with the same list
       for p in $GRIDS; do
-        same "engine $R p$p 4ms" $S/pass$K/p$p/fills.tsv 3504 $H/$R/run4b/p$p/fills.tsv 2504
-        same "engine $R p$p 8ms" $S/pass$K/p$p/fills.tsv 3508 $H/$R/run8b/p$p/fills.tsv 2808
+        same "engine $R p$p 4ms" $S/pass$K/p$p/fills.tsv 3504 $H/$R/run4b/p$p/fills.tsv 9101
+        same "engine $R p$p 8ms" $S/pass$K/p$p/fills.tsv 3508 $H/$R/run8b/p$p/fills.tsv 9108
       done
     elif [ $STAGE = news ]; then
       s=$(date +%s); rm -rf $V; mkdir -p $V
