@@ -20,10 +20,10 @@ const DRAWS: usize = 4_000;
 /// February - July as the pages hold each set, $ / fall $ / risk-reward: other lots stop the run.
 const PAGES: [(&str, [f64; 3]); 5] = [
     ("live", [2_118.0, 69.4, 1.52]),
-    ("v4", [4_404.0, 51.3, 1.78]),
-    ("v4 limit 0.25", [4_494.0, 49.0, 1.79]),
-    ("autumn", [3_618.0, 65.9, 1.50]),
-    ("v4 third 1.5R", [4_429.0, 47.1, 1.83]),
+    ("v4", [4_608.0, 50.6, 1.96]),
+    ("v4 limit 0.25", [4_687.0, 47.7, 1.91]),
+    ("autumn", [3_853.0, 61.5, 1.63]),
+    ("v4 third 1.5R", [4_630.0, 46.3, 2.01]),
 ];
 const DIFFS: [(&str, &str); 6] = [
     ("v4", "live"),
