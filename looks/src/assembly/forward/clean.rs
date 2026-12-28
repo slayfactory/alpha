@@ -165,9 +165,10 @@ impl Cut {
     /// Whether a lot filled at `t_in`, its send with a picture of the book or none, stays.
     fn keeps(self, t_in: i64, book: bool) -> bool {
         let day = t_in.div_euclid(DAY_MS);
-        !(self.liquidation && (day_of(2025, 10, 10)..=day_of(2025, 10, 11)).contains(&day))
-            && (!self.no_book || book)
-            && !(self.from_october && day < day_of(2025, 10, 1))
+        let out = self.liquidation && (day_of(2025, 10, 10)..=day_of(2025, 10, 11)).contains(&day)
+            || self.no_book && !book
+            || self.from_october && day < day_of(2025, 10, 1);
+        !out
     }
 }
 

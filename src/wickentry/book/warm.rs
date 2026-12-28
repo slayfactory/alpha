@@ -616,8 +616,11 @@ fn each(threads: usize, n: usize, f: impl Fn(usize) -> Result<()> + Sync) -> Res
     }
 }
 
+/// Per coin, per hour: the spans of it that are asked.
+type Wanted = BTreeMap<String, BTreeMap<i64, Vec<(i64, i64)>>>;
+
 /// A book's hour is prices: an hour of a day nobody has opened is refused, as the tape's is (`--tape-from`, `--owner-word`).
-fn closed(wanted: &BTreeMap<String, BTreeMap<i64, Vec<(i64, i64)>>>, first: i64) -> Result<()> {
+fn closed(wanted: &Wanted, first: i64) -> Result<()> {
     let early = wanted
         .values()
         .filter_map(|hours| hours.keys().next())

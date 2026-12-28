@@ -50,6 +50,9 @@ pub(crate) fn floor_from(first: i64) -> i64 {
     }
 }
 
+/// A lot's ranges by `WINDOWS`, whether the tick store gave them, the minutes with a close in the line's window.
+pub type Seen = ([Option<f64>; 5], bool, u32);
+
 /// The closes' range (highest over lowest, less 1) of each window of completed minutes before each lot's stick; a coin without a
 /// minute bar in the longest window is read from the tick store (the last print of each minute).
 pub fn windows(
@@ -58,7 +61,7 @@ pub fn windows(
     bars_root: &std::path::Path,
     tape_root: &std::path::Path,
     floor: i64,
-) -> Result<Vec<([Option<f64>; 5], bool, u32)>> {
+) -> Result<Vec<Seen>> {
     let mut of: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (k, l) in lots.iter().enumerate() {
         of.entry(l.coin.as_str()).or_default().push(k);

@@ -20,13 +20,13 @@ One reading of 29 June - 11 December 2025, TK-1125: frozen sets and marks. Full 
 | early take, long, list lots | none | a third at 2.5 % | as 2 | none | a third at 1.5 R |
 | early take, short, list lots | none | a third at 2.5 % | as 2 | the whole lot at 1.5 R | a third at 1.5 R |
 
-The stop's limit: level = the stop's price moved by the set's offset, arrives trigger + flight, waits 100 ms, fills a whole step past on takers' coins at the maker fee, the rest to market; if the stored market sale is already at the limit or better for us, that sale stands. The early take: limit rounded away to the step, standing from fill + 2 flights, filled a whole step past by the other side's takers, strictly before the stored exit; R = s.
+The stop's limit: level = the stop's price moved by the set's offset, arrives trigger + flight, waits 100 ms, fills a whole step past on takers' coins at the maker fee, the rest to market; the limit takes at its arrival only if both the exit's own print and the price the stored sale is charged at (the book's) are at the limit or better for us, and then the stored sale stands; otherwise it rests by this fill rule. The early take: limit rounded away to the step, standing from fill + 2 flights, filled a whole step past by the other side's takers, strictly before the stored exit; R = s.
 
 **Columns beside the sets:** 2n (set 2 without the still coin), 6 (limit 0.25 % better and third at 1.5 R), 7 (2n with the limit 0.25 % better), 8 (2n with the third at 1.5 R), 9 (2n with both), and F = set 2 with both borders doubled, for every lot, the still coin's longs included.
 
 **Print for every set and column:** $ and % of 500 $, largest fall $ and %, risk / reward, longest losing run, lots, lots without a book, the one-in-twenty bad case (the largest fall one draw in twenty exceeds, 4 000 draws of 3-day blocks); by month, long / short, list / still.
 
-**Absurd price, applied by code to all alike.** A lot any of whose sales, under any set, is priced by the book at more than twice, or at less than half, the contract's last print at or before that sale's ms is a fault of the data: it leaves every set and column and is listed (coin, time, side, the two prices, $ by set). No other lot leaves for its price, however large its loss. Every mark is also printed with the rule off, and a mark that changes with it off is «too few to say».
+**Empty book, applied by code to all alike.** A sale charged at more than twice or less than half the lot's own exit print (`p_out`; for the sale 100 ms later the last print of an earlier ms) is a sale into an empty book: the price is real, ours is not known. The lot STAYS in every set and column and is charged its worst: the whole lot's size (isolated margin at 1x: a lot cannot lose more than itself); a sale that would be better than the exit print by that much is charged at the exit print. Each such lot is listed. Every mark is also printed with these lots at their exit print; a mark that changes between the two is «too few to say».
 
 **Open lots:** a lot with no exit is sold at its contract's last print before 12 December 00:00 UTC, taker fee, and frees its $ at that print's ms (a contract taken off the exchange does not hold the deposit); listed.
 
@@ -51,8 +51,8 @@ Fall points are % of 500 $. At 8 ms: a lever kept at 4 ms whose $ difference is 
 
 **Said, not a mark:** $ under set 2's column; version 4's fall over 20 % of 500 $; its risk / reward under 1.6; longest losing run over 12; the ten worst lots the full deposit turned away, and version 4's fall with a deposit of 1 000 $ at the same sizes.
 
-**Trials.** The sets and marks were chosen on February - July and October - 18 December 2026. This is their first reading on other days; the absurd-price threshold and the order of marks were fixed before it.
+**Trials.** The sets and marks were chosen on February - July and October - 18 December 2026. This is their first reading on other days; the empty-book threshold and the order of marks were fixed before it.
 
 ## Drop basis
 
-Left out: the store's 4 names outside the 557 crypto names (`LYNUSDT` among them); contracts with price step / our price >= 0.0001 from the list (their lots are read only as the still line's where the set has it); 28 June's lots; lots the 500 $ deposit refuses; absurd-price lots by the rule above (listed). Kept and charged: lots without a book. Their counts are not known before the run and are printed by the pass.
+Left out: the store's 4 names outside the 557 crypto names (`LYNUSDT` among them); contracts with price step / our price >= 0.0001 from the list (their lots are read only as the still line's where the set has it); 28 June's lots; lots the 500 $ deposit refuses. Kept and charged: lots without a book and sales into an empty book (listed). Their counts are not known before the run and are printed by the pass.
