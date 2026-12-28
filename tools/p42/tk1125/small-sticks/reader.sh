@@ -2,7 +2,7 @@
 # Glue: TK-1125 H-633, after the engine passes: the gates, the exit news, the walk of the later sales, the count, the bar, the
 # tables. Computes nothing. Cells 3<x> of the engine become 8<x> after the exit news. Version 4's lots are H-623's stored ones
 # (`/tmp/tk1125-es/<range>/v`, cells 8504 / 8506 / 8508); 1504 (the exit-without-a-book charge) is H-621's.
-# RANGES="oct" reads one range alone (gate, news, walk); FLIGHTS="4 6 8" for count, bar, tables (4 alone without it). <look> = the alpha-look of this branch. usage: reader.sh <look> <k: the last engine pass> <gate|news|walk|count|bar|tables>...
+# RANGES="oct" reads one range alone (gate, news, walk); FLIGHTS="4 6 8" for count, bar, tables, fast (4 alone without it). <look> = the alpha-look of this branch. usage: reader.sh <look> <k: the last engine pass> <gate|news|walk|count|bar|tables|fast>...
 set -euo pipefail
 export LC_ALL=C
 LOOK=$1; K=$2; shift 2
@@ -29,7 +29,7 @@ same() { # <label> <file a> <cell a> <file b> <cell b>
 }
 
 for STAGE in "$@"; do
-  if [ $STAGE = count ] || [ $STAGE = bar ] || [ $STAGE = tables ]; then
+  if [ $STAGE = count ] || [ $STAGE = bar ] || [ $STAGE = tables ] || [ $STAGE = fast ]; then
     s=$(date +%s); R=both
     A=; B=
     for r in fj oct; do range $r; A="$A --range $N $FROM $TO $ES/$R/v 0 0 0"; B="$B --second-range $N $FROM $TO $V 0 0 0"; done

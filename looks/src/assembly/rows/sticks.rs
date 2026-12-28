@@ -15,6 +15,8 @@ use crate::fastturn::money::{stats, Stats};
 use crate::riskset::lots::{DAY_MS, HOUR_MS};
 use crate::riskset::money::{taking, Trade, GRIDS};
 
+mod fast;
+
 const DEPOSIT: f64 = 500.0;
 /// The order of S lives this long after its arrival, ms.
 const LIFE: i64 = 20;
@@ -806,7 +808,14 @@ pub fn write(a: &Args, stage: &str, clocks: &[Clock], v4: &[Range], s: &[Range])
             save("rule.tsv", &rule)?;
             std::fs::write(a.out.join("lots.tsv"), lots).context("lots.tsv")
         }
-        other => anyhow::bail!("--sticks count|bar|tables, got {other}"),
+        "fast" => {
+            let [rows, even, shares, curves] = fast::run(&pairs, a.threads)?;
+            save("fast.tsv", &rows)?;
+            save("fast-even.tsv", &even)?;
+            save("fast-share.tsv", &shares)?;
+            std::fs::write(a.out.join("fast-curve.tsv"), curves).context("fast-curve.tsv")
+        }
+        other => anyhow::bail!("--sticks count|bar|tables|fast, got {other}"),
     }
 }
 
