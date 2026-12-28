@@ -7,8 +7,6 @@
 
 mod size;
 
-pub(super) use size::{deep, read_deep};
-
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::io::Write as _;

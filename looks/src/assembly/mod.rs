@@ -138,9 +138,6 @@ pub fn run(a: &Args) -> Result<()> {
         return Ok(());
     }
     std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
-    if a.size {
-        site::read_deep();
-    }
     // each range after the first remembers the steps the one before it ended under
     let mut read = Vec::new();
     for (i, s) in spans.iter().enumerate() {
