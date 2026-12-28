@@ -258,7 +258,7 @@ impl<'a> Reading<'a> {
             p.size > 0.0
                 && !(cut.rule && self.absurd.contains(&order(&p.lot)))
                 && !(cut.liquidation && liquidation.contains(&day))
-                && !(cut.no_book && !p.lot.book)
+                && (!cut.no_book || p.lot.book)
                 && !(cut.from_october && day < october)
         });
         Ok(out)
@@ -522,7 +522,8 @@ fn marks(r: &Reading<'_>) -> Result<String> {
     let (four, one) = (r.num(v(V4), AS_IS)?, r.num(Column::Live, AS_IS)?);
     let _ = writeln!(
         out,
-        "said\tversion 4 - live $ {:+.2}\tfall over 20 % of 500: {}\trr under 1.6: {}\tlosing run over 12: {}",
+        "said\tversion 4 $ {:.2}\tversion 4 - live $ {:+.2}\tfall over 20 % of 500: {}\trr under 1.6: {}\tlosing run over 12: {}",
+        four.usd,
         four.usd - one.usd,
         four.fall > 20.0,
         four.rr < 1.6,
@@ -719,9 +720,12 @@ fn first_days(tape: &Path, coins: &BTreeSet<&str>) -> Result<BTreeMap<String, i6
     Ok(out)
 }
 
+/// Month -> (blows, filled, days with a blow).
+type Blows = BTreeMap<u32, (usize, usize, BTreeSet<i64>)>;
+
 /// The blows of one cell by month of the blow: rows of `blow-orders.tsv`, those filled, and the days with a row.
-fn blows(work: &Path, cell: u32) -> Result<BTreeMap<u32, (usize, usize, BTreeSet<i64>)>> {
-    let mut out: BTreeMap<u32, (usize, usize, BTreeSet<i64>)> = BTreeMap::new();
+fn blows(work: &Path, cell: u32) -> Result<Blows> {
+    let mut out = Blows::new();
     for grid in GRIDS {
         let path = work.join(format!("sn/p{grid}/blow-orders.tsv"));
         let (head, lines) = tsv::open(&path)?;
