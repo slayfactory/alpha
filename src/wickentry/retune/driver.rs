@@ -118,6 +118,8 @@ pub struct RunArgs {
     pub lot_drop: Option<PathBuf>,
     /// `--mark-rows` (TK-1125 `ma=a` / `ma=b`): the directories of the coins' mark rows (`<SYM>.mk`)
     pub mark_rows: Vec<PathBuf>,
+    /// TK-1125 `bx=4`: this pass has no list of its own yet (`crossed.rs`)
+    pub crossed_first_pass: bool,
 }
 
 /// The mark rows by coin name.
@@ -3299,6 +3301,22 @@ pub fn run(args: &RunArgs) -> Result<()> {
     if plan.cells.iter().any(|c| c.ex.cb != 0) && args.coin_ban.is_none() {
         bail!("a cell has the liquidity-ban key `cb` != 0: --coin-ban-file <ban.tsv> (from `retune coin-ban`) is required");
     }
+    let crossed_flights: Vec<i64> = plan
+        .cells
+        .iter()
+        .filter(|c| c.ex.blow.bx == 4)
+        .map(|c| c.ex.blow.flight_ms)
+        .collect();
+    let days = (
+        args.blocks.first().map_or(0, |b| b.lo),
+        args.blocks.last().map_or(0, |b| b.hi),
+    );
+    crate::wickentry::crossed::check(
+        &crossed_flights,
+        crate::wickentry::crossed::head(),
+        days,
+        args.crossed_first_pass,
+    )?;
     let nph = args.phases.len();
     let ncp = plan.cells.len() * nph;
     let root = args.root.clone().unwrap_or_else(default_root);
@@ -3590,6 +3608,11 @@ pub fn run(args: &RunArgs) -> Result<()> {
         }
         std::fs::write(args.out.join("windows-nat.tsv"), wtxt)?;
     }
+    crate::wickentry::crossed::check_hits(
+        &crossed_flights,
+        crate::wickentry::crossed::hits(),
+        args.crossed_first_pass,
+    )?;
     std::fs::copy(&args.cells, args.out.join("cells.tsv"))?;
     let wall = t_all.elapsed().as_secs_f64();
     if let Some(o) = json.as_object_mut() {

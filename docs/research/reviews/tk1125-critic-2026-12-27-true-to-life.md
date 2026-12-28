@@ -2,7 +2,7 @@
 
 Owner: «нужна максимальная правдоподобность движка» · «так досчитывай 4 вариант и делай валидацию всего что есть потому что это выглядит супер подозрительно» · «надо доебаться».
 
-State: the marks of August - September are frozen (end of section 5, commit 923820c4f). Section A stands on the repaired post-only rule; the numbers of sections 1 - 4 and of the summary under A are **old rule**.
+State: the marks of August - September are frozen (end of section 5, commit 923820c4f). Section A stands on the repaired post-only rule; the numbers of sections 1 - 4 and of the summary under A are **old rule**. **The fee is a constant, 0.014 / 0.035 % (`В-391`, 27.12):** the worst sensible rows of A.3 are restated with it; the old-rule worst rows below (sections 2 - 4, the summary) still hold a new account's fee, which was worth +65 and +21 $ there (section 2).
 
 Scope vs owner words: «меня интересует всегда просадка и риск ревард» -> the fall and risk / reward stand first in A.3; «нужна максимальная правдоподобность движка» -> sections 1 and 2; «это выглядит супер подозрительно», «надо доебаться» -> sections 1, 2, 3 and 6; «не с 500 до 1000 а со старта до 1000», «со старта поза где то 300+» -> section 4; «и че за хуйня с августа по октябрь сделок нет?» -> section 5. Nothing beside these was counted.
 Speed first: every number is a sum over stored lots (seconds each); the only passes were two readings of stored tables for the 16 ms cell and the new order rule; no engine run.
@@ -63,16 +63,18 @@ The same fixed values as section 2. Fixed 500 $, mean of four grids and of 24 dr
 | | version 4, October - 18 December | **58 $ (12 %)** | **1.72** | **1 162** | 58 % | 647 · 331 · 184 |
 | | version 1, February - July | 67 $ (13 %) | 1.50 | 1 847 | 53 % | 100 · 54 · 572 · 405 · 441 · 260 |
 | | version 1, October - 18 December | 69 $ (14 %) | 1.45 | 795 | 53 % | 537 · 186 · 73 |
-| **worst sensible** | version 4, February - July | **73 $ (15 %)** | **1.25** | **1 791** | 57 % | 105 · 179 · 419 · 423 · 429 · 223 |
-| | version 4, October - 18 December | **90 $ (18 %)** | **1.39** | **605** | 54 % | 380 · 197 · 27 |
-| | version 1, February - July | 109 $ (22 %) | 1.24 | 672 | 50 % | 19 · -37 · 146 · 281 · 173 · 75 |
-| | version 1, October - 18 December | 128 $ (26 %) | 1.15 | 238 | 51 % | 260 · 75 · -96 |
+| **worst sensible** | version 4, February - July | **72 $ (14 %)** | **1.28** | **1 857** | 57 % | 109 · 186 · 439 · 431 · 445 · 233 |
+| | version 4, October - 18 December | **89 $ (18 %)** | **1.41** | **627** | 54 % | 392 · 202 · 33 |
+| | version 1, February - July | 103 $ (21 %) | 1.25 | 733 | 50 % | 24 · -31 · 167 · 287 · 187 · 85 |
+| | version 1, October - 18 December | 123 $ (25 %) | 1.17 | 263 | 51 % | 273 · 80 · -90 |
 | the engine, new rule | version 4 | 51 and 48 $ | 1.76 and 1.80 | 4 396 and 1 339 | 62 and 58 % | |
 | | version 1 | 69 and 71 $ | 1.52 and 1.49 | 2 103 and 909 | 54 % | |
 
-- **Version 4 over version 1:** as in life +1 935 $ [1 518; 2 356] and +366 [73; 694]; worst +1 118 [762; 1 471] and +367 [132; 621]. Ahead in all nine months of both readings, and without a losing month in either. Its fall is the smaller one in 88 and 83 % of the draws as in life, in 100 and 96 % in the worst reading.
-- **What the new rule changed against the old rows:** the $ hardly (3 755 -> 3 781 and 1 166 -> 1 162; worst 1 852 -> 1 791 and 727 -> 605), the autumn fall much (32 -> 58, worst 47 -> 90), risk / reward a little (1.75 -> 1.71 and 1.81 -> 1.72).
-- **The range of the fall between the draws:** as in life 42 .. 66 and 45 .. 76 $; worst 55 .. 90 and 71 .. 114. For words to the owner: about 60 $ on 500 (12 %), up to 114 (23 %) in a bad draw of the worst reading.
+Superseded worst rows, with a new account's fee ($ / fall / risk-reward, before `В-391`): version 4 1 791 / 73 / 1.25 and 605 / 90 / 1.39, version 1 672 / 109 / 1.24 and 238 / 128 / 1.15; the money plan below +4 029 / 448 / 1.12.
+
+- **Version 4 over version 1:** as in life +1 935 $ [1 518; 2 356] and +366 [73; 694]; worst +1 123 [767; 1 477] and +364 [130; 619]. Ahead in all nine months of both readings, and without a losing month in either. Its fall is the smaller one in 88 and 83 % of the draws as in life, in 100 and 96 % in the worst reading.
+- **What the new rule changed against the old rows:** the $ hardly (3 755 -> 3 781 and 1 166 -> 1 162; worst 1 852 -> 1 791 and 727 -> 605, both with a new account's fee), the autumn fall much (32 -> 58, worst 47 -> 90), risk / reward a little (1.75 -> 1.71 and 1.81 -> 1.72).
+- **The range of the fall between the draws:** as in life 42 .. 66 and 45 .. 76 $; worst 53 .. 90 and 69 .. 113. For words to the owner: about 60 $ on 500 (12 %), up to 113 (23 %) in a bad draw of the worst reading.
 - **Filled within 4 ms of the arrival:** 59 % of version 4's $ in February - July (846 of 1 490 lots) and 66 % in autumn (306 of 485); on the old rule 58 and 64 %, the second engine's own numbers. Version 1: 57 and 77 %. So more than half of the money is made in the first 4 ms of an order's life, which is why the order's own way (section 6) stays the largest unknown.
 - **The as-in-life marks of the exam**, by the formula of section 5 from these rows (gain 2 301 $, version 4 4 943 $): question 1: +210 and more / under +63; question 2: +555 and more / under +239. They are for the words about money; the verdict is taken on the engine's lots.
 
@@ -82,10 +84,10 @@ The same fixed values as section 2. Fixed 500 $, mean of four grids and of 24 dr
 |---|---|---|---|---|---|---|---|
 | the engine, a tenth of the prints | 348 | 8.1 (at most 8.5) | 1.39 | +10 818 | -95 $ | 713 $ | 278 · 545 · 1 871 · 1 832 · 2 480 · 1 240 · 1 436 · 931 · 156 |
 | **as in life** | **299** | **6.2 (at most 6.3)** | **1.61** | **+14 776** | -95 $ | 891 $ | 353 · 847 · 2 917 · 2 345 · 3 021 · 1 750 · 1 969 · 945 · 582 |
-| **worst sensible** | **448** | **12.7 (at most 14.4)** | **1.12** | **+4 029** | -115 $ | 621 $ | 81 · 188 · 553 · 922 · 797 · 267 · 886 · 408 · -127 |
+| **worst sensible** | **451** | **12.3 (at most 14.0)** | **1.13** | **+4 237** | -117 $ | 627 $ | 86 · 199 · 607 · 942 · 848 · 288 · 901 · 421 · -109 |
 
 - The worst reading has one losing month here, December. The fall comes late, on a grown deposit: 30 % of one position as in life, 45 % in the worst reading.
-- The same stop in $ (deposit counted to 1 800 $) now has the smaller fall: 255 against 299 $ as in life, 302 against 448 in the worst reading, for the same money (+14 733 and +4 334). On the old rule the two were close (234 against 217). **It is the better form if he wants a smaller fall**; his own form stays sound.
+- The same stop in $ (deposit counted to 1 800 $) now has the smaller fall: 255 against 299 $ as in life, 295 against 451 in the worst reading, for the same money (+14 733 and +4 605). On the old rule the two were close (234 against 217). **It is the better form if he wants a smaller fall**; his own form stays sound.
 
 ## Summary on the old rule (order 8)
 
@@ -114,7 +116,7 @@ Version 4 (a third), one 500 $ deposit, fees and lots as `assembly.md`; **lots o
 
 - **As in life version 4 keeps 85 % of the engine's $** (85 and 84 %), the worst sensible keeps 45 % (42 and 52 %). It has no losing month in either; version 1 has two in the worst one.
 - **Its lead over version 1 does not hang on the assumptions**: as in life +1 908 $ [1 483; 2 333] and +366 [114; 653], worst +1 092 [700; 1 478] and +343 [150; 554] (3-day blocks drawn again); above version 1 in all nine months of both readings. The same error hits both, and version 1 more.
-- What stood together, as in life / worst: news as measured in Tokyo (half 3.3 ms, one in ten over 7.2) plus the order's own way of 1.5 ms (one in ten over 3) / 3 ms (over 8), and 16 ms whenever 4 coins jump in one second · at most what printed beyond our price in 100 ms / a tenth of it, at the 2.5 % take too · the limit at the stop filled only by prints after its arrival / by ten times our $ · market exits by the book at our order's arrival / at the worst of three books, before, at and after it · our fee level / a new account's · the exchange's 5 $ and lot step in both · an exit past the exchange's price border loses twice in the worst one. The flight is drawn once a second, so sticks of one second are late together; it takes the lots of the engine's own 4, 8 and 16 ms runs, between them by chance.
+- What stood together, as in life / worst: news as measured in Tokyo (half 3.3 ms, one in ten over 7.2) plus the order's own way of 1.5 ms (one in ten over 3) / 3 ms (over 8), and 16 ms whenever 4 coins jump in one second · at most what printed beyond our price in 100 ms / a tenth of it, at the 2.5 % take too · the limit at the stop filled only by prints after its arrival / by ten times our $ · market exits by the book at our order's arrival / at the worst of three books, before, at and after it · our fee level / a new account's (out of the worst reading since `В-391`) · the exchange's 5 $ and lot step in both · an exit past the exchange's price border loses twice in the worst one. The flight is drawn once a second, so sticks of one second are late together; it takes the lots of the engine's own 4, 8 and 16 ms runs, between them by chance.
 - Between the draws: as in life 3 579 .. 3 924 and 1 021 .. 1 301 $, fall 46 .. 69 and 25 .. 46; worst 1 690 .. 1 960 and 619 .. 861, fall 68 .. 120 and 31 .. 72.
 - In the worst reading, one item put back to its lifelike value gives version 4: share of the prints +557 and +162 $, the flight +462 and +97, the exit book +446 and +78, the price border +111 and +31, the limit at the stop +88 and +19, fees +65 and +21.
 
@@ -240,7 +242,7 @@ How to settle it without a live order, cheapest first:
 
 The share of the prints can be settled the same way without orders: on the same machine write the book's queue at our price at the arrival and after the stick. If the $ standing at the price 0.05 % short of the extreme are mostly gone before the prints go beyond, all of it is ours at 300 $.
 
-False positive: on the repaired rule all hard values at once take 3 339 of version 4's 5 735 $ (58 %) and lift its autumn fall from 48 to 90 $. On the old rule, what could make version 4 look good and is not - the shares of its $ that hang on one assumption: flight up to 1 550 of 5 793 $ (27 %), prints up to 1 054 (18 %), the exit book 753 (13 %), fees and border 206 (4 %); all at once 3 214 (55 %).
+False positive: on the repaired rule all hard values at once, his fee kept, take 3 251 of version 4's 5 735 $ (57 %) and lift its autumn fall from 48 to 89 $. On the old rule, what could make version 4 look good and is not - the shares of its $ that hang on one assumption: flight up to 1 550 of 5 793 $ (27 %), prints up to 1 054 (18 %), the exit book 753 (13 %), fees and border 206 (4 %); all at once 3 214 (55 %).
 False negative: on the repaired rule the truly refused sends the list misses are worth +16 and +45 $ to version 4 (up to +170 and +214). On the old rule, what the engine refuses and life may give - touches that fill +137 $, prints inside our own millisecond (inside the same row), an own maker level better than taken (not counted).
 Axes: time (nine months), side, his list and still coins, coins in the same second, contracts taken off, size of the position, flight.
 

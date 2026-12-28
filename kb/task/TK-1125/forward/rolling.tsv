@@ -1,0 +1,11 @@
+month	chosen	fall_pct	rr	usd	live_fall_pct	live_rr	live_usd
+202603	near limit 0.05 % + still 1 h under 15 % + resting stop, the next print + short part 2R all	11.4	1.16	619.1	11.1	1.13	70.5
+202604	near limit 0.05 % + still 1 h under 15 % + limit 0.25 % better 100 ms + long part stick/3 all + short part 2% all	11.9	1.31	1253.2	10.0	1.55	650.6
+202605	near limit 0.05 % + still 8 h under 20 % + limit 0.25 % better 100 ms + life 1 s + short part 2R all	6.0	1.67	1015.9	4.4	1.76	462.0
+202606	near limit 0.05 % + still 8 h under 20 % + life 1 s + long part half way to the edge + short part half way to the edge	6.0	1.21	1172.4	7.0	1.51	514.6
+202607	near limit 0.05 % + still 8 h under 20 % + limit 0.25 % better 100 ms + long part half way to the edge + short part 2R all	8.6	1.59	760.3	13.4	1.73	305.0
+202610	near limit 0.05 % + still 1 h under 20 % + resting stop, the next print + long part 3R all + short part 2R 1/2	16.1	1.47	919.8	14.2	1.67	579.4
+202611	near limit 0.05 % + still 1 h under 20 % + limit 0.25 % worse 100 ms + long part 3R all + short part 2% 1/2	5.6	1.55	407.9	7.0	1.57	250.4
+202612	near limit 0.05 % + still 1 h under 20 % + limit 0.25 % worse 100 ms + long part 3R all + short part 2% 1/2	8.6	1.38	236.9	9.4	1.10	81.0
+all 8, size as is		16.1	1.39	6385.5	14.6	1.52	2913.4
+all 8, at live's fall x 0.91		14.6	1.39	5801.7	14.6	1.52	2913.4

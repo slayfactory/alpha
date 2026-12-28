@@ -22,17 +22,17 @@ use crate::breakout::xgrid::xcols::date_of_day;
 use crate::wickentry::tape::{CoinTape, DAY_MS};
 use crate::wickwalk::num::f64_from_i64;
 
+mod quotes;
+
 pub const MAX_AGE_MS: i64 = 2000;
-pub const MAKER_BPS: f64 = 1.4;
-pub const TAKER_BPS: f64 = 3.5;
+/// The walk of an order through the bands (`looks/sitecount`: the site's page runs the same code).
+pub use sitecount::book::{price, price_behind, priced_beyond, through_tape, MAKER_BPS, TAKER_BPS};
 /// `how` of the resting target (`riskexit::HOW_RR_TGT`).
 pub const HOW_TARGET: u8 = 34;
 /// The codes only the exits tied to the risk write: a cell with one of them is a risk cell.
 const RISK_HOWS: std::ops::RangeInclusive<u8> = HOW_TARGET..=39;
 /// The rows of the parts of the lots that left in more than one, beside `fills.tsv`: its columns and `size_usd`.
 pub const PARTS_FILE: &str = "fills-parts.tsv";
-/// The order's money beyond the 10 % band is priced this far from the best, a fraction.
-const BEYOND: f64 = 0.12;
 /// The notional of a lot whose net is 0 (no way to read its size from the file), $.
 const LOT_USD: f64 = 500.0;
 
@@ -58,6 +58,8 @@ pub struct Args {
     pub cap_own: bool,
     /// `--beyond-after`: an exit priced by `BEYOND` takes the first book after the moment (needs `cap_tape` and `store`)
     pub beyond_after: bool,
+    /// the file of `quotes`: for every exit and later sale, the book and the caps its price is made of
+    pub quotes: Option<PathBuf>,
     /// the column `spread_bps`
     pub spread: bool,
     /// stop exits priced again, sold later
@@ -341,74 +343,6 @@ fn whole(s: &str) -> Result<i64> {
     tsv::parse(s.strip_suffix(".0").unwrap_or(s))
 }
 
-/// The mean price of an order of `coins` coins: a long (`sd` 1) sells into the bids, a short buys from the asks. The money standing between two
-/// bands is taken as spread evenly over them.
-pub fn price(book: &Book, sd: i8, coins: f64) -> f64 {
-    price_behind(book, sd, coins, 0.0)
-}
-
-/// The same for an order that stands behind `ahead` $ of the side: somebody took that much first.
-pub fn price_behind(book: &Book, sd: i8, coins: f64, ahead: f64) -> f64 {
-    let (top, depth, s) = if sd > 0 {
-        (book.bid, &book.b, 1.0)
-    } else {
-        (book.ask, &book.a, -1.0)
-    };
-    let usd = coins * top;
-    let before = if ahead > 0.0 { cost(depth, ahead) } else { 0.0 };
-    top * (1.0 - s * (cost(depth, ahead + usd) - before) / usd.max(1e-9))
-}
-
-/// The $ of one side standing within the fraction `d` of its best price (the inverse of the walk's own spread of a band's $).
-fn within_dist(depth: &[f64; 14], d: f64) -> f64 {
-    let (mut below, mut near) = (0.0, 0.0);
-    for (&usd, pct) in depth.iter().zip(BANDS_PCT) {
-        let far = pct / 100.0;
-        if d <= far {
-            return below + (usd - below) * (d - near).max(0.0) / (far - near);
-        }
-        below = usd;
-        near = far;
-    }
-    below
-}
-
-/// `price_behind` of a book whose levels better than the tape's last print `tape` are gone (bids above it for a sale, asks below it for a
-/// buy): a stale book cannot pay what the tape no longer does. Never better than `tape`; without a print the book as it is.
-pub fn through_tape(book: &Book, sd: i8, coins: f64, tape: Option<f64>, behind: f64) -> f64 {
-    let Some(tape) = tape else {
-        return price_behind(book, sd, coins, behind);
-    };
-    let (top, depth, s) = if sd > 0 {
-        (book.bid, &book.b, 1.0)
-    } else {
-        (book.ask, &book.a, -1.0)
-    };
-    let d = s * (top - tape) / top;
-    let gone = if d > 0.0 { within_dist(depth, d) } else { 0.0 };
-    let px = price_behind(book, sd, coins, gone + behind);
-    if sd > 0 {
-        px.min(tape)
-    } else {
-        px.max(tape)
-    }
-}
-
-/// Is the price `through_tape` gives this order made of `BEYOND`: some of its $ lie past the last band and the tape's print did not
-/// take the place of the book's price.
-pub fn priced_beyond(book: &Book, sd: i8, coins: f64, tape: Option<f64>) -> bool {
-    let (top, depth, s) = if sd > 0 {
-        (book.bid, &book.b, 1.0)
-    } else {
-        (book.ask, &book.a, -1.0)
-    };
-    let d = tape.map_or(0.0, |t| s * (top - t) / top);
-    let gone = if d > 0.0 { within_dist(depth, d) } else { 0.0 };
-    let last = depth.last().copied().unwrap_or(0.0);
-    gone + coins * top > last
-        && tape.is_none_or(|t| s * (price_behind(book, sd, coins, gone) - t) < 0.0)
-}
-
 /// `--beyond-after`: an exit priced by `BEYOND` (`caps`: the cap `walked` was priced with) takes the price of the first book after the
 /// moment (`after`) for its order, never better than our own side's print (`own`); without such a book it keeps its price. Returns, per
 /// lot, whether the order's price was replaced.
@@ -456,21 +390,6 @@ pub fn beyond_after(
         }
     }
     marks
-}
-
-/// $ lost against the best price by the first `usd` $ of one side.
-fn cost(depth: &[f64; 14], usd: f64) -> f64 {
-    let (mut below, mut near, mut cost) = (0.0, 0.0, 0.0);
-    for (&d, pct) in depth.iter().zip(BANDS_PCT) {
-        let far = pct / 100.0;
-        let w = d - below;
-        let g = (usd - below).max(0.0).min(w);
-        let part = if w > 0.0 { g / w.max(1e-9) } else { 0.0 };
-        cost += g * (near + (far - near) * part / 2.0);
-        below = d;
-        near = far;
-    }
-    cost + (usd - below).max(0.0) * BEYOND
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1390,6 +1309,31 @@ pub fn run(args: &Args) -> Result<()> {
         head.push_str("\ttgt_rest_bps\ttgt_take_bps");
     }
     let later = later.map(|l| l.priced(&books, args)).transpose()?;
+    if let Some(path) = &args.quotes {
+        let Some((_, _, after)) = &beside else {
+            anyhow::bail!("--quotes needs the tape's cap and --store");
+        };
+        let own = own_caps(&lots, &books, args.exit_add_ms, &printed);
+        let mut q = quotes::head();
+        quotes::write(
+            &mut q,
+            "exit",
+            &lots,
+            &books,
+            &caps,
+            &own,
+            Some(after),
+            args,
+        )?;
+        if let Some(l) = &later {
+            for (at, moved) in l.at.iter().zip(&l.moved) {
+                let last = headline_caps(moved, &books, args)?;
+                let kind = format!("s{at}");
+                quotes::write(&mut q, &kind, moved, &books, &last, &[], None, args)?;
+            }
+        }
+        std::fs::write(path, q).with_context(|| format!("write {}", path.display()))?;
+    }
     if let Some(l) = &later {
         head.push_str(&l.head());
     }

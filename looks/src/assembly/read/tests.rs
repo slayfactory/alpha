@@ -52,7 +52,7 @@ fn exit(x: &Prints) -> Read {
         sales: BTreeMap::from([(4, (1_204, -0.021)), (108, (1_312, -0.025))]),
     };
     let mut out = Read::default();
-    stop_limit(x, &lot(), 4, Some(&walked), &mut out);
+    stop_limit(x, &lot(), 4, Some(&walked), false, &mut out);
     out
 }
 
@@ -105,7 +105,7 @@ fn how_far_the_book_stood_is_read_from_the_sales_own_net_not_the_last_trade() {
         ]),
     };
     let mut out = Read::default();
-    stop_limit(&tape(1_204), &lot(), 4, Some(&walked), &mut out);
+    stop_limit(&tape(1_204), &lot(), 4, Some(&walked), false, &mut out);
     let g = out.gone.unwrap();
     // the stop is 2 below the entry: 98.0 and 98.1 printed, the book 97 and 97.5
     for (got, want) in g.past.iter().zip([0.0, -0.05, 0.5, 0.25]) {

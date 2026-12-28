@@ -6,11 +6,13 @@
 mod exits;
 mod extras;
 mod falls;
+mod forward;
 mod gaps;
 mod gone;
 mod levers;
 mod read;
 mod rows;
+mod site;
 
 use std::path::PathBuf;
 
@@ -51,18 +53,28 @@ pub struct Args {
     /// H-620: the levers without their random draws (2 in place of 2 000): for a re-reading of the stop rule's tables
     #[arg(long)]
     pub few_lever_draws: bool,
-    /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
-    /// stored exit; without it either one stops
+    /// H-619 (`kb/task/TK-1125/forward.md`): choose the levers on one range, read on the other
     #[arg(long)]
-    pub no_crossing_ok: bool,
+    pub forward: bool,
     /// H-621: the four versions of `rows/versions.rs` instead of the page's rows, at `--flights`
     #[arg(long)]
     pub versions: bool,
+    /// the clocks `--forward` and `--versions` read, ms
     #[arg(long, value_delimiter = ',', default_value = "4")]
     pub flights: Vec<i64>,
     /// H-621: the same ranges under the stored rule, `--range`'s seven words, to say what changed by lots
     #[arg(long, num_args = 7)]
     pub stored_range: Vec<String>,
+    /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
+    #[arg(long, num_args = 1.., requires = "quotes")]
+    pub site: Vec<String>,
+    /// `book walk --quotes` of each range's lots, in the order of the ranges
+    #[arg(long, num_args = 1..)]
+    pub quotes: Vec<PathBuf>,
+    /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
+    /// stored exit; without it either one stops
+    #[arg(long)]
+    pub no_crossing_ok: bool,
 }
 
 /// One range of the study.
@@ -115,6 +127,9 @@ pub fn run(a: &Args) -> Result<()> {
         let carry = i.checked_sub(1).and_then(|k| spans.get(k));
         read.push(read::range(a, s, carry)?);
     }
+    if a.forward {
+        return forward::write(a, &read);
+    }
     if a.versions {
         let mut stored = Vec::new();
         for (i, s) in old.iter().enumerate() {
@@ -125,7 +140,9 @@ pub fn run(a: &Args) -> Result<()> {
     }
     if a.exits {
         exits::write(a, &read)
-    } else {
+    } else if a.site.is_empty() {
         rows::write(a, &read)
+    } else {
+        site::write(a, &spans, &read)
     }
 }

@@ -1,0 +1,24 @@
+all | live fall 71.0 | stop +1/100 +339 [186, 510] -> short ('1.5R', 1.0) +405 [143, 683] -> still (8, 0.15) +445 [183, 740] -> STOP before ke 1 +215 [-4, 483]
+   on February - July:  3618.3 /  65.9 / 1.50  won 59.3 %  lots 1540.5  less live +1501 [1051, 1973]  score 3794;  long  2250.1 /  51.3 / 1.58  won 57.3 %  lots  927.2;  short  1368.2 /  29.2 / 1.41  won 62.3 %  lots  613.2
+   on October - December whole:  1499.7 /  49.5 / 1.66  won 58.6 %  lots  572.8
+days:20739-20739 | live fall 60.3 | stop next +492 [271, 760] -> still (8, 0.15) +398 [174, 646] -> short ('3%', 1.0) +201 [14, 384] -> STOP before size 1 +62 [-11, 133]
+   on February - July:  3733.6 /  75.6 / 1.44  won 59.9 %  lots 1543.5  less live +1616 [1184, 2078]  score 3429;  long  2426.5 /  68.1 / 1.50  won 59.7 %  lots  930.2;  short  1307.1 /  69.8 / 1.35  won 60.2 %  lots  613.2
+   on October - December whole:  1476.4 /  85.1 / 1.43  won 59.8 %  lots  571.5
+no:Oct | live fall 46.8 | stop 0/20 +214 [112, 322] -> still (1, 0.05) +168 [19, 317] -> short ('3%', 1.0) +401 [219, 596] -> STOP before life 1 +50 [-48, 158]
+   on February - July:  3528.8 /  74.4 / 1.51  won 58.1 %  lots 1548.0  less live +1411 [1005, 1840]  score 3302;  long  2296.0 /  61.6 / 1.58  won 57.8 %  lots  934.8;  short  1232.8 /  70.5 / 1.40  won 58.6 %  lots  613.2
+   on October - December whole:  1405.0 /  75.0 / 1.60  won 57.3 %  lots  550.8
+no:Nov | live fall 71.0 | stop +1/100 +298 [169, 440] -> short ('1.5R', 1.0) +363 [114, 623] -> still (8, 0.15) +270 [24, 540] -> size 1 +156 [86, 234] -> long ('edge', 1.0) +202 [10, 433] -> STOP before near 1 +91 [-91, 296]
+   on February - July:  3509.9 /  45.4 / 1.50  won 60.2 %  lots 1544.5  less live +1392 [956, 1844]  score 5517;  long  2257.2 /  45.6 / 1.55  won 58.7 %  lots  927.5;  short  1252.7 /  28.1 / 1.44  won 62.4 %  lots  617.0
+   on October - December whole:  1522.2 /  39.8 / 1.69  won 59.9 %  lots  574.5
+no:Dec | live fall 71.0 | size 1 +251 [152, 369] -> still (1, 0.2) +721 [379, 1054] -> stop next +495 [198, 828] -> STOP before ke 1 +235 [-2, 535]
+   on February - July:  4466.8 /  86.6 / 1.50  won 58.6 %  lots 2001.5  less live +2349 [1839, 2901]  score 3521;  long  3319.4 /  80.0 / 1.48  won 59.8 %  lots 1387.5;  short  1147.4 /  62.4 / 1.52  won 55.9 %  lots  614.0
+   on October - December whole:  1570.9 /  65.5 / 1.54  won 56.0 %  lots  711.0
+coin:我踏马来了USDT | live fall 60.3 | stop next +476 [250, 744] -> still (1, 0.05) +294 [88, 513] -> short ('2%', 0.6666666666666666) +268 [128, 409] -> size 1 +111 [56, 175] -> STOP before near 1 +55 [-68, 175]
+   on February - July:  3519.1 /  58.7 / 1.38  won 62.5 %  lots 1550.0  less live +1401 [1014, 1798]  score 4151;  long  2397.4 /  82.2 / 1.56  won 59.7 %  lots  935.0;  short  1121.6 /  42.8 / 1.12  won 66.7 %  lots  615.0
+   on October - December whole:  1491.7 /  42.1 / 1.33  won 64.4 %  lots  551.8
+days:20748-20750 | live fall 71.0 | size 1 +436 [264, 646] -> still (1, 0.05) +342 [116, 583] -> stop +.5/100 +402 [204, 602] -> STOP before short ('2.5%', 1.0) +278 [-1, 554]
+   on February - July:  3462.3 /  64.7 / 1.68  won 56.3 %  lots 1545.2  less live +1345 [1009, 1682]  score 3710;  long  2298.2 /  59.4 / 1.64  won 58.0 %  lots  931.2;  short  1164.2 /  50.5 / 1.74  won 53.7 %  lots  614.0
+   on October - December whole:  1444.5 /  63.0 / 1.90  won 54.2 %  lots  549.8
+usd | live fall 71.0 | still (4, 0.1) +293 [101, 514] -> stop next +223 [89, 379] -> STOP before ke 1 +99 [-25, 244]
+   on February - July:  3795.4 /  72.2 / 1.52  won 58.7 %  lots 1530.2  less live +1678 [1274, 2130]  score 3795;  long  2502.5 /  65.7 / 1.52  won 60.5 %  lots  918.5;  short  1292.9 /  67.1 / 1.52  won 55.9 %  lots  611.8
+   on October - December whole:  1426.9 /  85.2 / 1.50  won 58.3 %  lots  537.2

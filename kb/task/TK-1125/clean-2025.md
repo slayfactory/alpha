@@ -1,0 +1,131 @@
+# TK-1125: one frozen reading of 28 June - 11 December 2025 - the plan (28.12)
+
+Owner: «чистый форвард это любой ансин разве нет? хоть в прошлое хоть в будущее» · «меня интересует всегда просадка и риск ревард».
+
+**Not ordered. The owner has not given his word.** No print, book, bar or price of these days was read for this page: names, dates and sizes of files only.
+
+167 days, backward in time from everything TK-1125 has used; no TK-1125 file names them. The tick store is TK-901's; whether another task's choice used these days was not checked.
+
+## The five frozen sets
+
+Common to all five (`spec-v9.md`, the post-only rule of H-621, `bx=4` with the crossed list):
+
+| what | value |
+|---|---|
+| contracts | every contract of the store; `LYNUSDT` out |
+| list | price step / our price < 0.0001; step = the day before's (28.06 takes its own: 27.06 is not held); step = coarsest {1,2,5}x10^k, at most a tenth of the day's first print, with >= 80 % of prints on it |
+| blow | 5 % against the last print >= 1 000 ms old; one a coin and side in 60 s |
+| extreme, bounce | furthest print from the reference on; 2 % back, the whole ms |
+| order | one post-only limit; arrives send + flight; refused only if the other side's best quote crosses or equals; sent again at once if the bounce was already seen |
+| fill | a print beyond by more than half a step, with the taker against us in that ms |
+| size | min(500, 5 / (s + 0.00049)) $; not over the takers' $ at our price or past it in [fill, fill + 1 000 ms) |
+| stop | s = a quarter of the blow's %, held in [0.3 %, 5 %], level = fill x (1 - side x s); sent no earlier than the fill's news |
+| exit | MACD 12/104/42 on 0.25 s bars, warmed 1 040 s: cross into favour from the fill's bar on, then the first worse bar; sent at the bar's end, book walk for our size at end + flight (book at most 2 000 ms old); no book = our side's print, 2 steps worse, less the worst quarter of the walk's gap in the coin's volume band (5 / 20 / 70 / 850 M$, the day before) |
+| the stop's limit (sets 2-5) | level = the stop's price moved by the set's offset; arrives trigger + flight (trigger = first print through the stop, not before fill + flight); waits 100 ms; fills a whole step past, takers' coins, maker fee; the rest to market. If the stored market sale's price is already at the limit or better for us, that sale stands |
+| early take (sets 2-5) | limit at fill x (1 +- the set's distance), rounded away to the step, standing from fill + 2 flights; filled by the other side's takers a whole step past, at most their coins, strictly before the stored exit; 1.5 R = 1.5 x s |
+| order life | MACD 6/52/21 on the same bars, + flight |
+| deposit | 500 $ a grid, 4 grids (bars start 125 / 187 / 0 / 62 ms past the quarter second), $ and fall = mean of four; 10 lots a side, one a price; no reinvestment |
+| fees | maker 0.014 %, taker 0.035 %; funding not read |
+| flight | **4 ms headline**, 8 ms beside (all legs) |
+
+| set | 1 live (version 1) | 2 version 4 | 3 v4, limit 0.25 % better | 4 the autumn's choice | 5 v4, third at 1.5 R (**if it passes**: H-620, a critic is reading it) |
+|---|---|---|---|---|---|
+| limit | at the extreme | 0.05 % short of it, rounded toward the extreme | as 2 | at the extreme | as 2 |
+| long on a coin off the list | no | minute-close range of the 240 minutes before the stick's minute, (high - low) / low < 10 % | as 2 | the same over 480 minutes, < 15 % | as 2 |
+| 1 s of life (list lots; fill - arrival) | no | yes | yes | no | yes |
+| size x min(1, book $ extreme..stop / border), list lots; borders 35 425 $ long, 50 067 $ short | no | yes | yes | no | yes |
+| stop's sale | market | limit at the stop, 100 ms, then market | limit 0.25 % better for us than the stop, 100 ms | limit 1 % better, 100 ms | as 2 |
+| early take, long, list lots | none | a third at 2.5 % | as 2 | none | a third at 1.5 R |
+| early take, short, list lots | none | a third at 2.5 % | as 2 | the whole lot at 1.5 R | a third at 1.5 R |
+| engine cell (4 ms) | 3404 | 7101 | 7101 | 3404 | 7101 |
+
+Sets 2, 3, 5 differ in the reader only; set 4 is read from set 1's engine cell.
+
+## Marks, written before the word
+
+Every set prints, at 4 ms and at 8 ms: $ (and % of 500 $), largest fall $ (% of 500 $), risk / reward, longest losing run, lots, lots without a book; then by month, long / short, list / still.
+
+**Expected widths** (February - July's stored lots redrawn by 3-day blocks to 167 days, 4 000 draws, `clean-2025/widths.py`; model, not a forecast of 2025: the draws are of one seen period):
+
+| set, 167 days, 2.5 / 50 / 97.5 % of draws | $ | largest fall, % of 500 $ | risk / reward | longest losing run |
+|---|---|---|---|---|
+| 1 live | 1 332 / 1 932 / 2 633 | 9.9 / 11.9 / 17.0 | 1.40 / 1.52 / 1.64 | 7 / 9 / 12 |
+| 2 version 4 | 3 258 / 4 025 / 4 889 | 7.3 / 8.8 / 11.9 | 1.65 / 1.78 / 1.93 | 6 / 8 / 10 |
+| 3 v4, limit 0.25 % better | 3 324 / 4 106 / 4 986 | 7.1 / 8.4 / 11.1 | 1.64 / 1.78 / 1.95 | 6 / 8 / 9 |
+| 4 autumn | 2 529 / 3 297 / 4 223 | 8.3 / 13.2 / 17.9 | 1.39 / 1.50 / 1.61 | 7 / 9 / 12 |
+| 5 v4, third at 1.5 R | 3 274 / 4 046 / 4 917 | 7.3 / 8.6 / 11.6 | 1.68 / 1.83 / 1.99 | 6 / 8 / 10 |
+| (v4 without the still coin, for mark B) | 1 930 / 2 535 / 3 220 | 6.3 / 7.3 / 11.3 | 1.60 / 1.77 / 1.97 | 6 / 8 / 9 |
+
+| difference | $ | fall, points of 500 $ | risk / reward | draws with $ <= 0 |
+|---|---|---|---|---|
+| version 4 - live | +1 665 / +2 096 / +2 547 | -8.1 / -3.1 / +0.6 | +0.13 / +0.26 / +0.41 | 0.000 |
+| limit 0.25 % - version 4 | +26 / +82 / +142 | -1.2 / -0.3 / +0.7 | -0.07 / 0.00 / +0.07 | 0.003 |
+| third at 1.5 R - version 4 | -13 / +23 / +60 | -1.6 / -0.2 / +0.1 | 0.00 / +0.04 / +0.09 | 0.106 |
+| version 4 - version 4 without the still coin | +1 118 / +1 493 / +1 891 | -2.5 / +1.4 / +3.8 | -0.10 / +0.01 / +0.10 | 0.000 |
+| autumn - live | +945 / +1 370 / +1 824 | -5.8 / +0.3 / +5.2 | -0.13 / -0.02 / +0.09 | 0.000 |
+| version 4 - autumn | +357 / +719 / +1 107 | -6.6 / -4.3 / +0.4 | +0.14 / +0.28 / +0.43 | 0.000 |
+
+These widths are **inside one period**. Between periods the pace moves more: version 4 - live is 12.6 $ a day on February - July, 12.1 on August - September, 5.8 on October - December; over 167 days that is ~970 - 2 100 $ (model). So a mark asks for the sign beyond one half-width, not for February - July's size.
+
+### The marks (4 ms)
+
+Each is read once. **Between keep and drop = too few to say:** nothing changes, it is written so, and these days are not read again for it.
+
+| mark | keep | drop | next step on keep / on drop |
+|---|---|---|---|
+| **A. version 4** against live | $ difference >= +450, fall not above live's, risk / reward not below | $ difference <= 0, or fall above live's by > 4 points with risk / reward below | the robot is written to version 4 / version 4 is a hypothesis again, live stays the ruler |
+| **B. long on a still coin** (v4 with - without) | >= +390 $ and fall not larger by > 4 points | <= 0 $ | stays in version 4 / it is dropped: version 4 = the column without it |
+| **C. limit 0.25 % better** - version 4 | >= +60 $ and fall not larger | <= 0 $ | the offset goes into version 4 / the limit stays at the stop's price |
+| **D. third at 1.5 R** - version 4 (only if H-620 passes its critic) | risk / reward higher, fall not larger, $ not lower by > 40 | risk / reward lower and fall larger | it replaces 2.5 % / 2.5 % stays |
+| **E. the autumn's choice** | >= +450 $ over live | <= 0 $ over live | choosing on one season carries to unseen days / it does not; if it also beats version 4 with no larger fall, its 8 h, 1 % and whole short become candidates for version 4 (not adopted on this reading) |
+
+On each set, no keep or drop, only what is said:
+- **$ below the 2.5 % column:** 2025 is a weaker market for this rule than February - July; marks A - E still stand (they are differences).
+- **Version 4's fall over 20 % of 500 $ (100 $):** outside every draw of February - July; the 5 $ at the stop is re-sized before money.
+- **Version 4's risk / reward under 1.6** (all draws are above): said first in the report.
+- **Longest losing run over 12:** outside February - July's 97.5 %; any stop-after-N rule of the robot is re-counted.
+- **8 ms:** a lever kept at 4 ms whose $ difference is <= 0 at 8 ms is kept only "at 4 ms": the real flight is measured before it goes into the robot.
+- **Missing books:** A - E are also printed for 1 October - 11 December alone (books >= 93 %); no mark of its own.
+
+## What must be there
+
+| what | state | source |
+|---|---|---|
+| ticks | held: 561 contracts, 28.06 - 11.12.2025, ~31 GB; 82 258 archive contract-days of 557 crypto names, 0 missing | `/data/tk901/tick-store`; `new-days/coverage.sh`, 479 s (measured) |
+| names outside the contract table | 83 of the 557 (delisted or renamed: not checked); the engine takes them all | `/data/p42-tk621/universe/contracts.csv` |
+| coin list by day | not built (needs prints). First stage after the word: `blow-list`, then contexts by `new-days/ctx_db.py` | the list rule above |
+| minute bars (still line) | held: a file for all 557 names; the merged store starts 12.12.2024 (each coin's first day not checked) | `/data/bars/m42`, TK-899's card |
+| vendor books | 7 199 of 8 209 asked hours present (87.7 %); by month 06 74 %, 07 79, 08 81, 09 86, 10 93, 11 98, 12 99.6; mean 1.53 MB an hour file | cryptohftdata, one-byte size requests: every 13th coin every day + every coin on 15.07 and 15.10; 935 s (measured) |
+| old contracts' price filters | **missing:** no dated exchangeInfo of 2025 held. Not needed by the rule: the step is read from the prints | - |
+
+**Missing books bias the result upward.** Without a book picture the order is not refused, the size is not shrunk, and the exit is charged by the fixed worst quarter instead of the walk. The pass prints the share of sends and lots with no book by month.
+
+**Books to download (model):** August - September asked 1 823 coin-hours, fetched 4 198 raw hours, 32 446 MB, kept 125 MB, 777 s (measured). Scaled by days (x 2.74): ~11 500 hours, ~89 GB, ~35 min for the refusal books at one flight. The books of exits and sends come on top: their MB was not recorded, their stage took 481 s (~22 min scaled).
+
+## Wall and disk
+
+August - September's stages (61 days, 532 coins, one flight; measured), scaled by 2.74 (model):
+
+| stage | measured, s | 167 days, s |
+|---|---|---|
+| list + contexts | 523 | 1 430 |
+| engine | 425 | 1 160 |
+| crossed list with its books | 936 | 2 560 |
+| engine, second pass | 327 | 900 |
+| stop news | 13 | 40 |
+| books of exits and sends | 481 | 1 320 |
+| walk | 424 | 1 160 |
+| **4 ms** | | **~2.4 h** |
+| **8 ms** (all but list and contexts) | | **~2 h** |
+
+Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min on February - July and October - December). **All: ~5 h (model)**, more if the crossed list needs a third pass (+ ~15 min engine a flight). One engine at a time under the lock.
+
+**Disk:** `/data` has 550 MB free (28.12, measured); `/tmp` 20 GB free. The work of both flights fits `/tmp` (under 4 GB, model: post-only work of 181 days 1.3 GB a flight). `/tmp` is lost on reboot: the sealed lots and walk (~0.2 GB a flight, model) go to `/data` once space is freed (~45 GB may be). The 89 GB of vendor hours are read in memory, not stored.
+
+## Prepared before the word (no 2025 day is opened by any of it)
+
+1. Code: the tape's first day and store root as arguments (`src/wickwalk/tape.rs`: `DAY0` = 12.12.2025 and the tk599 root are fixed; `src/wickentry/run.rs:default_root`); the still line's first day (`looks/src/longline/still.rs:floor` = 1.02.2026 would drop every 2025 lot); the two date guards (`looks/src/fastturn/mod.rs:allowed`, `looks/src/bgrid/mod.rs:allowed`) still refuse 2025 until the word is in the script's call.
+2. Reader: a mode that deals the five frozen sets on one range, no search (`assembly/forward.rs` expects the 2026 range names). Gate: February - July gives 2 118 / 4 404 / 4 494 / 3 618 / 4 429 $.
+3. `tools/p42/tk1125/clean-2025/srv.sh <from> <to> <work> <flight> <store>`, stages in order (hashes before any read): build; list (`blow-list`, contexts); **engine pass 1 with `--crossed-first-pass`**; crossed list (`alpha-look bounce-grid --stage crossed`, writes the header `# from to flight_ms`); **engine pass 2 with `--crossed-file <list 1>`**; its new sends judged, a third pass with both lists only if they are over a tenth of list 1 (`post-only/final.sh`); stop news; books; walk; seal. A `bx=4` run with neither flag, or with a list of another range or flight, or one none of whose sends it makes, stops with an error.
+4. Dry run on one seen week, 1 - 7 October 2026 (`/data/p42-tk599/tick-store`): its lots must equal the stored October lots of that week. The two stores share no day, so the 2025 store's files are first opened after the word.
+5. After the word: inputs, one sealed pass at 4 and 8 ms, hashes pushed, then one reading of the marks above. No second pass except for a technical fault written before the rerun.

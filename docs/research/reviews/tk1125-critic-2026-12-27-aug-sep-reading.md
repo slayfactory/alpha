@@ -2,11 +2,11 @@
 
 Owner: «а ты просто месяцы не грузил эти. догрузи» · «нужна максимальная правдоподобность движка» · «меня интересует всегда просадка и риск ревард» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии» · «и делай валидацию всего что есть потому что это выглядит супер подозрительно».
 
-State: read once, 27.12.2026. Sections 0 and 0.1 were pushed before any $ of these days was opened (commit 472018b15). Marks: commit 923820c4f, not moved.
+State: read once, 27.12.2026. Sections 0 and 0.1 were pushed before any $ of these days was opened (commit 472018b15). Marks: commit 923820c4f, not moved. Amended the same day, no new look at the lots: the fee is a constant (`В-391`), so the worst sensible rows stand with his own 0.014 / 0.035 %; three texts repaired after the verifier (`tk1125-verifier-2026-12-27-aug-sep.md`, LAND).
 
 **Version 4 with a third taken made +1 340 $ on a 500 $ deposit in the 61 unseen days, with a largest fall of 35 $ (7 %) and a risk / reward of 1.72. Live (version 1) made +603 $ on the same days with a fall of 106 $ (21 %) and 1.47. All four frozen marks are confirmed.** As in life: +1 182 / 34 / 1.67 against +481 / 110 / 1.46.
 
-**The one caveat that changes a decision: the fall to plan with is about 100 $ (20 %), not 35.** One long on a still coin, ROBOUSDT on 4 September 12:30:11, loses 57.5 $ in 0.25 s. The engine did not take it only because another position held 366 of the 500 $ at that moment. With it version 4 reads 1 242 / 100 / 1.62: still twice live's $ and under live's fall, but over the 60 $ of mark 3.
+**The one caveat that changes a decision: the fall to plan with is about 107 $ (21 %), not 35.** One long on a still coin, ROBOUSDT on 4 September 12:30:11, loses 57.5 $ in 0.25 s, about 64 $ by the book's own levels. The engine did not take it only because another position held 366 of the 500 $ at that moment. With it version 4 reads 1 242 / 100 / 1.62, with the 64 $ a fall of about 107: still twice live's $, but the fall is then live's own (106), and over the 60 $ of mark 3.
 
 Scope vs owner words: «догрузи» -> both months are in, all 61 days; «просадка и риск ревард» -> they stand in every row; «максимальная правдоподобность» -> section 3; «ищем взлом» -> what works and what to try on other days, section 6; «супер подозрительно» -> section 4.
 Speed first: the stored reader ran once over the sealed lots (4.5 min), my own dump once (3 min); two builds of my reader (13 and 4 min); everything else is a sum over stored lots, seconds each; no engine run.
@@ -23,7 +23,7 @@ Drop basis: 0 conditions dropped, 0 checked as detectors, 0 only label.
 
 The whole: **confirmed** (1 and 3 confirmed, 2 not refuted). The market was not quiet: 590 lots a grid, 148 of them on still coins. As in life the marks (+210 / +63 and +555 / +239 for questions 1 and 2) give the same four words: +701 $, 1 182 $, 34 against 110 $, 1.67.
 
-The forecast written with the marks was 945 .. 1 300 .. 1 740 $ for version 4 and 395 .. 685 .. 1 060 $ for version 1. Both came in near the middle. Version 1's fall (106 $) is worse than its forecast (39 .. 58 .. 88).
+The forecast written with the marks was 945 .. 1 300 .. 1 740 $ for version 4 and 395 .. 685 .. 1 060 $ for version 1. The $ of both came in near the middle, the lots did not: 590 against 260 .. 365 .. 565 for version 4, 514 against 235 .. 325 .. 460 for version 1, and 148 on still coins against 65 - 130. The $ are in the middle because more lots earned about a fifth less each (section 4.5). Version 1's fall (106 $) is worse than its forecast (39 .. 58 .. 88).
 
 ## 2. The versions
 
@@ -57,17 +57,20 @@ The fixed values of the true-to-life record, the stand-in of section 0.1 for slo
 |---|---|---|---|
 | engine | 1 340 / 35 / 1.72 | 603 / 106 / 1.47 | +737 (369 .. 1 121) |
 | **as in life** | **1 182 / 34 / 1.67**, won 59 % | **481 / 110 / 1.46**, won 48 % | **+701 (365 .. 1 061)** |
-| the worst sensible, everything at once | 462 / 178 / 1.25 | -67 / 207 / 1.19 | +529 (104 .. 950) |
+| the worst sensible, everything at once, his own fee | 487 / 174 / 1.26 | -40 / 194 / 1.20 | +527 (104 .. 947) |
+
+Superseded, with a new account's fee (before `В-391`): 462 / 178 / 1.25, -67 / 207 / 1.19, +529 (104 .. 950); in section 5 +4 770 / 679 / 1.08 and +598 / 633 / 1.12. The worst rows of section 0.1 hold that fee on both sides of the comparison and stay as pushed.
 
 - As in life: August 657 and September about 525 $ for version 4. The fall is over 50 $ in 3.5 % of 200 draws and over 60 in 0.5 %; the stand-in reads the fall 9 - 14 % too small on the seen days, so read 34 as about 38.
-- In the worst sensible reading live loses money on these days and version 4 does not. Of its 178 $ of fall the ROBOUSDT lot alone makes 86: without it 547 / 92 / 1.35.
-- One assumption at a time, version 4's 1 340 $ becomes: 1 179 with flight as measured, 978 with a slow order; 1 223 with a quarter of the prints, 1 022 with a tenth (fall 95, the ROBOUSDT lot gets in); 1 139 with every exit at the worst of three books; 1 305 - 1 339 with fees, least order, border and the limit at the stop. The full list is in the table file.
+- In the worst sensible reading live loses money on these days and version 4 does not. Of its 174 $ of fall the ROBOUSDT lot alone makes 84: without it 572 / 90 / 1.37.
+- One assumption at a time, version 4's 1 340 $ becomes: 1 179 with flight as measured, 978 with a slow order; 1 223 with a quarter of the prints, 1 022 with a tenth (fall 95, the ROBOUSDT lot gets in); 1 139 with every exit at the worst of three books; 1 305 - 1 339 with the least order, the border and the limit at the stop. The full list is in the table file.
 
 ## 4. The attack
 
 ### 4.1 The small fall is partly luck
 
-- **The lot.** 4 September, 12:30:11 UTC, the first Friday's 8:30 in New York, when the US jobs report is due. ROBOUSDT, long on a still coin, 380 $ at 0.01088. On the tape the price trades at 0.01087 and 10 - 20 ms later at 0.01007. Sold at market at once it loses 28.7 $; the limit at the stop waits its 100 ms, the price falls on, and the loss is 57.5 $ (15 % of the lot, 11.5 % of the deposit).
+- **The lot.** 4 September, 12:30:11 UTC, the first Friday's 8:30 in New York, when the US jobs report is due. ROBOUSDT, long on a still coin, 380 $ at 0.01088. On the tape the price trades at 0.01087 and 10 - 20 ms later at 0.01007. Sold at market at once it loses 28.7 $. The limit at the stop waits its 100 ms instead, and then **the bids are gone, not the price**: 0.1 s after the stop's order the book holds 5 $ at 0.00935 and the rest at 0.009, while buyers trade again at 0.0105 - 0.0109 from +210 ms, above the stop. The model sells into that empty book for -57.5 $ (15 % of the lot, 11.5 % of the deposit); at the last prints of that ms the lot would lose 14 $.
+- **The loss by the book's own levels is about 64 $, not 57.5.** The walk prices everything more than 10 % under the best bid at a flat 12 % (0.00924); the levels themselves give 0.00905. So the fall to plan with is about 107 $ (21 %), 7 $ more than the row below. Both this and the book's timing are the verifier's reading of tape and book (its section 4).
 - **Why it is not in the rows.** CFGUSDT, filled 4 s earlier, held 366 of the 500 $ on every grid. If CFGUSDT is missed, version 4 reads 1 242 / 100 / 1.62 (nothing taken 1 169 / 103 / 1.63, half 1 276 / 99 / 1.33). If one stick in ten is missed by chance, this happens in 8 % of the draws. With a deposit of 1 000 $ and the same sizes it always happens: 1 361 / 95 / 1.61.
 - **The seen days have nothing like it:** the worst lot turned away there is -9.8 and -8.3 $, and a doubled deposit leaves the fall at 51 and 49 $. A full deposit turned away 104 lots a grid here (+116 $ in all), 29 and 23 on the seen ranges.
 - So marks 1, 2 and 4 hold with this lot in, and mark 3 does not. By the frozen words the whole would then read «left open», not refuted.
@@ -92,7 +95,7 @@ The fixed values of the true-to-life record, the stand-in of section 0.1 for slo
 
 ### 4.4 The speed
 
-- 53 % of version 4's lots fill within 4 ms of the arrival and bring 62 % of its $ (seen: 57 / 59 % and 63 / 66 %). The lots that fill later make 506 $ alone, fall 25, risk / reward 1.50. So more than half of the $ belongs to whoever arrives in 4 - 5 ms, as on the seen days.
+- 53 % of version 4's lots fill within 4 ms of the arrival and bring 62 % of its $ (seen: 57 / 59 % and 63 / 66 %). The lots that fill later make 506 $ alone, fall 25, risk / reward 1.50. So more than half of the $ belongs to whoever arrives in 4 - 5 ms, as on the seen days. Section 0's «depend less on the speed of the order» is about the fills of every contract (30 % within 4 ms); for version 4's own lots it does not hold.
 
 ### 4.5 Beside the seen months
 
@@ -115,9 +118,9 @@ The fixed values of the true-to-life record, the stand-in of section 0.1 for slo
 |---|---|---|
 | engine, a tenth of the prints | +13 006 / 372 (8.1 % of the equity, most 8.5) / 1.35 | +6 368 / 393 (9.7 %) / 1.34 |
 | **as in life** | **+18 791 / 308 (6.9 %, most 7.7) / 1.59** | +8 205 / 418 (11.5 %) / 1.44 |
-| the worst sensible | +4 770 / 679 (16.0 %, most 20.0) / 1.08 | +598 / 633 (43.2 %) / 1.12 |
+| the worst sensible, his own fee | +5 063 / 664 (14.9 %, most 18.5) / 1.09 | +746 / 666 (41.8 %) / 1.13 |
 
-- As in life August gives +2 654 and September +1 301 of it. A grown deposit has room, so the ROBOUSDT lot is taken here: -152 $ in one trade.
+- As in life August gives +2 654 and September +1 301 of it. A grown deposit has room, so the ROBOUSDT lot is taken here: -152 $ in one trade, by the book's own levels somewhat more.
 - With the 500 $ fixed the same eleven months give, as in life, +6 101 / 61 / 1.71 for version 4 and +3 122 / 120 / 1.48 for version 1.
 - February - July and October - 18 December stand on the lots of the first crossed list, 19 - 25 December on the final one; on the final list version 4 has 4 404 / 51 / 1.78 in February - July and 1 366 / 48 / 1.87 for October - 25 December.
 
@@ -125,14 +128,14 @@ The fixed values of the true-to-life record, the stand-in of section 0.1 for slo
 
 What works on unseen days: the near limit, still coins, and the risk set as the brake of the fall. Nothing below was chosen here; each is to be judged on February - July and October - December, not on these 61 days.
 
-1. **The wait at the stop when the price is already far past it.** On all three ranges the 100 ms limit earns (+170, +120, +76 $ over the market stop), and it doubled the worst lot. Ask of the seen days: at the arrival, is the price more than some distance beyond the stop -> market at once.
+1. **The wait at the stop when the price is already far past it.** On all three ranges the 100 ms limit earns (+170, +120, +76 $ over the market stop), and it doubled the worst lot. Ask of the seen days: at the arrival, is the price more than some distance beyond the stop -> market at once. **Its twin, of equal standing:** leave the limit standing until the bids are back; ROBOUSDT's buyers traded past the stop again from +210 ms.
 2. **What to do in the minute of a scheduled US number** with still-coin longs: size, or none.
 3. **Which lot gets the deposit when many come at once.** 22 August brought 63 lots in three minutes; today the first in time gets it.
 4. **The later half:** what separates the lots filled after 4 ms that pay (506 $ here).
 
 ## Development
 
-False positive: a set with no gain passes mark 1 in 5 % of the draws, and here a blind flip of the days gives +737 $ in 0.03 %; mark 3 is the weak one, 8 % of the draws with one stick in ten missed turn its «confirmed» into «refuted» (fall 100 $); hard values all at once take 66 % of version 4's $ (1 340 -> 462).
+False positive: a set with no gain passes mark 1 in 5 % of the draws, and here a blind flip of the days gives +737 $ in 0.03 %; mark 3 is the weak one, 8 % of the draws with one stick in ten missed turn its «confirmed» into «refuted» (fall 100 $, about 107 by the book's own levels); hard values all at once, his fee kept, take 64 % of version 4's $ (1 340 -> 487).
 False negative: a full deposit turned away 104 lots a grid worth +116 $; the sends the quote test refuses are 60 of 12 490; prints inside our own ms never fill us.
 Axes: time (61 days, 9 weeks, 2 months), side, his list and still coins, coins, flight, share of the prints, exit book, room in the deposit.
 

@@ -11,6 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 alpha = { path = ".." }
+sitecount = { path = "sitecount" }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 # TK-1125 `mark-spot`: the venues' public files (already in the workspace's lock through `alpha`).

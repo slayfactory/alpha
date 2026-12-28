@@ -28,9 +28,12 @@ readings, 24 draws	v4 less v1	after ENGINE							v4 less v1 (737, 380, 1115) fal
 readings, 24 draws	v4	LIFE	1182	34	1.67	59	559	-19	[1133..1257 / 29..54] by month 657 512 13
 readings, 24 draws	v1	LIFE	481	110	1.46	48	492	-35	[422..559 / 84..139] by month 296 171 15
 readings, 24 draws	v4 less v1	after LIFE							v4 less v1 (701, 365, 1061) fall less in 1.0 v4 band (1182, 747, 1618)
-readings, 24 draws	v4	HARD	462	178	1.25	54	537	-93	[378..535 / 157..203] by month 382 77 2
-readings, 24 draws	v1	HARD	-67	207	1.19	44	483	-68	[-146..55 / 154..278] by month 52 -121 3
-readings, 24 draws	v4 less v1	after HARD							v4 less v1 (529, 104, 950) fall less in 0.75 v4 band (462, 45, 868)
+readings, 24 draws	v4	HARD, his own fee	487	174	1.26	54	537	-93	[403..561 / 152..198] by month 396 89 2
+readings, 24 draws	v4	HARD, a new account's fee: superseded, В-391	462	178	1.25	54	537	-93	[378..535 / 157..203] by month 382 77 2
+readings, 24 draws	v1	HARD, his own fee	-40	194	1.20	45	483	-68	[-120..82 / 147..258] by month 65 -108 3
+readings, 24 draws	v1	HARD, a new account's fee: superseded, В-391	-67	207	1.19	44	483	-68	[-146..55 / 154..278] by month 52 -121 3
+readings, 24 draws	v4 less v1	after HARD, his own fee							v4 less v1 (527, 104, 947) fall less in 0.75
+readings, 24 draws	v4 less v1	after HARD, a new account's fee: superseded, В-391							v4 less v1 (529, 104, 950) fall less in 0.75 v4 band (462, 45, 868)
 one assumption at a time	v4	the engine as it stands	1340	35	1.72	58	590	-17	
 one assumption at a time	v4	flight: news as measured + the order 1.5 ms (90 %: 3)	1179	36	1.71	58	554	-22	[1139..1237 / 30..51]
 one assumption at a time	v4	flight: the order 1 ms (90 %: 2)	1220	36	1.71	58	563	-22	[1188..1262 / 32..51]
@@ -42,7 +45,7 @@ one assumption at a time	v4	share 10 % of 10 ms	1071	54	1.68	58	649	-17
 one assumption at a time	v4	stop limit: the $ printed after the arrival	1329	35	1.71	58	590	-17	
 one assumption at a time	v4	stop limit: 10 x the $ asked	1318	35	1.68	59	590	-17	
 one assumption at a time	v4	least order 5 $, lot step	1339	35	1.73	58	584	-17	
-one assumption at a time	v4	fees of a new account	1308	36	1.70	58	590	-17	
+one assumption at a time	v4	fees of a new account: not a stress any more, В-391	1308	36	1.70	58	590	-17	
 one assumption at a time	v4	market exits at the worst of three books: before, at, after	1139	47	1.64	56	590	-17	
 one assumption at a time	v4	exit past the exchange bound: loss twice	1305	36	1.66	58	590	-34	
 one assumption at a time	v1	the engine as it stands	603	106	1.47	49	514	-35	
@@ -56,18 +59,22 @@ one assumption at a time	v1	share 10 % of 10 ms	424	90	1.41	49	539	-35
 one assumption at a time	v1	stop limit: the $ printed after the arrival	603	106	1.47	49	514	-35	
 one assumption at a time	v1	stop limit: 10 x the $ asked	603	106	1.47	49	514	-35	
 one assumption at a time	v1	least order 5 $, lot step	603	106	1.48	49	513	-35	
-one assumption at a time	v1	fees of a new account	570	110	1.47	49	514	-35	
+one assumption at a time	v1	fees of a new account: not a stress any more, В-391	570	110	1.47	49	514	-35	
 one assumption at a time	v1	market exits at the worst of three books: before, at, after	378	140	1.40	47	514	-35	
 one assumption at a time	v1	exit past the exchange bound: loss twice	541	120	1.41	49	514	-71	
 one deposit, February - July, August - September, October - 25 December: fixed 500 $	v4	ENGINE, share 10 %	5667	95	1.59	60	2645	-57	fall 5.6 % of the equity (most 6.0 %, 99 $), mean size 250 $; by month 2:230 3:366 4:870 5:674 6:907 7:542 8:696 9:335 10:607 11:337 12:102
 one deposit, February - July, August - September, October - 25 December: risk rule from the grown deposit, no position over 1 000 $	v4	ENGINE, share 10 %	13006	372	1.35	59	2729	-152	fall 8.1 % of the equity (most 8.5 %, 385 $), mean size 694 $; by month 2:278 3:545 4:1871 5:1832 6:2480 7:1240 8:1620 9:666 10:1439 11:931 12:103
 one deposit, February - July, August - September, October - 25 December: fixed 500 $	v4	LIFE	6101	61	1.71	60	2418	-28	fall 4.5 % of the equity (most 4.8 %, 68 $), mean size 278 $; by month 2:271 3:413 4:1002 5:671 6:917 7:506 8:674 9:498 10:643 11:335 12:172
 one deposit, February - July, August - September, October - 25 December: risk rule from the grown deposit, no position over 1 000 $	v4	LIFE	18791	308	1.59	59	2560	-152	fall 6.9 % of the equity (most 7.7 %, 378 $), mean size 882 $; by month 2:352 3:880 4:3013 5:2301 6:3053 7:1706 8:2654 9:1301 10:1945 11:1038 12:546
-one deposit, February - July, August - September, October - 25 December: fixed 500 $	v4	HARD	2876	184	1.28	56	2260	-93	fall 9.3 % of the equity (most 9.9 %, 212 $), mean size 249 $; by month 2:90 3:169 4:453 5:418 6:397 7:244 8:403 9:92 10:402 11:194 12:15
-one deposit, February - July, August - September, October - 25 December: risk rule from the grown deposit, no position over 1 000 $	v4	HARD	4770	679	1.08	55	2324	-244	fall 16.0 % of the equity (most 20.0 %, 778 $), mean size 633 $; by month 2:93 3:188 4:656 5:975 6:786 7:325 8:731 9:-85 10:809 11:476 12:-183
+one deposit, February - July, August - September, October - 25 December: fixed 500 $	v4	HARD, his own fee	2989	179	1.30	56	2260	-93	fall 9.0 % of the equity (most 9.7 %, 207 $), mean size 249 $; by month 2:94 3:176 4:473 5:426 6:413 7:254 8:416 9:103 10:413 11:199 12:21
+one deposit, February - July, August - September, October - 25 December: fixed 500 $	v4	HARD, a new account's fee: superseded, В-391	2876	184	1.28	56	2260	-93	fall 9.3 % of the equity (most 9.9 %, 212 $), mean size 249 $; by month 2:90 3:169 4:453 5:418 6:397 7:244 8:403 9:92 10:402 11:194 12:15
+one deposit, February - July, August - September, October - 25 December: risk rule from the grown deposit, no position over 1 000 $	v4	HARD, his own fee	5063	664	1.09	55	2326	-244	fall 14.9 % of the equity (most 18.5 %, 759 $), mean size 636 $; by month 2:98 3:199 4:708 5:997 6:836 7:348 8:769 9:-68 10:850 11:490 12:-163
+one deposit, February - July, August - September, October - 25 December: risk rule from the grown deposit, no position over 1 000 $	v4	HARD, a new account's fee: superseded, В-391	4770	679	1.08	55	2324	-244	fall 16.0 % of the equity (most 20.0 %, 778 $), mean size 633 $; by month 2:93 3:188 4:656 5:975 6:786 7:325 8:731 9:-85 10:809 11:476 12:-183
 one deposit, February - July, August - September, October - 25 December: fixed 500 $	v1	ENGINE, share 10 %	3041	90	1.44	53	2150	-35	fall 8.6 % of the equity (most 8.8 %, 93 $), mean size 274 $; by month 2:89 3:60 4:538 5:413 6:440 7:303 8:319 9:97 10:530 11:210 12:41
 one deposit, February - July, August - September, October - 25 December: risk rule from the grown deposit, no position over 1 000 $	v1	ENGINE, share 10 %	6368	393	1.34	52	2161	-104	fall 9.7 % of the equity (most 9.7 %, 403 $), mean size 679 $; by month 2:92 3:62 4:869 5:1102 6:1215 7:584 8:820 9:-37 10:1208 11:494 12:-43
 one deposit, February - July, August - September, October - 25 December: fixed 500 $	v1	LIFE	3122	120	1.48	52	2039	-35	fall 10.2 % of the equity (most 11.0 %, 155 $), mean size 301 $; by month 2:105 3:43 4:543 5:406 6:443 7:271 8:329 9:160 10:561 11:182 12:79
 one deposit, February - July, August - September, October - 25 December: risk rule from the grown deposit, no position over 1 000 $	v1	LIFE	8205	418	1.44	51	2069	-104	fall 11.5 % of the equity (most 13.0 %, 524 $), mean size 831 $; by month 2:111 3:45 4:1063 5:1274 6:1504 7:725 8:1051 9:194 10:1557 11:497 12:183
-one deposit, February - July, August - September, October - 25 December: fixed 500 $	v1	HARD	824	200	1.21	49	1953	-68	fall 19.3 % of the equity (most 22.5 %, 290 $), mean size 271 $; by month 2:4 3:-42 4:167 5:274 6:141 7:74 8:51 9:-106 10:297 11:68 12:-104
-one deposit, February - July, August - September, October - 25 December: risk rule from the grown deposit, no position over 1 000 $	v1	HARD	598	633	1.12	49	1957	-147	fall 43.2 % of the equity (most 55.0 %, 932 $), mean size 474 $; by month 2:-1 3:-45 4:148 5:396 6:178 7:44 8:5 9:-335 10:483 11:78 12:-355
+one deposit, February - July, August - September, October - 25 December: fixed 500 $	v1	HARD, his own fee	935	186	1.22	49	1953	-68	fall 17.3 % of the equity (most 19.8 %, 259 $), mean size 271 $; by month 2:8 3:-36 4:187 5:280 6:155 7:84 8:64 9:-93 10:310 11:74 12:-97
+one deposit, February - July, August - September, October - 25 December: fixed 500 $	v1	HARD, a new account's fee: superseded, В-391	824	200	1.21	49	1953	-68	fall 19.3 % of the equity (most 22.5 %, 290 $), mean size 271 $; by month 2:4 3:-42 4:167 5:274 6:141 7:74 8:51 9:-106 10:297 11:68 12:-104
+one deposit, February - July, August - September, October - 25 December: risk rule from the grown deposit, no position over 1 000 $	v1	HARD, his own fee	746	666	1.13	49	1957	-164	fall 41.8 % of the equity (most 53.0 %, 987 $), mean size 504 $; by month 2:4 3:-40 4:174 5:428 6:208 7:54 8:30 9:-361 10:533 11:96 12:-379
+one deposit, February - July, August - September, October - 25 December: risk rule from the grown deposit, no position over 1 000 $	v1	HARD, a new account's fee: superseded, В-391	598	633	1.12	49	1957	-147	fall 43.2 % of the equity (most 55.0 %, 932 $), mean size 474 $; by month 2:-1 3:-45 4:148 5:396 6:178 7:44 8:5 9:-335 10:483 11:78 12:-355
