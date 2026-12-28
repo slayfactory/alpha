@@ -72,7 +72,7 @@ impl Variant {
             let bounce: f64 = tsv::parse(key("bb")?)?;
             let flight: i64 = tsv::parse(key("bf")?)?;
             ensure!(
-                bounce == self.bounce && flight == self.flight,
+                (bounce - self.bounce).abs() < 1e-9 && flight == self.flight,
                 "--variants says cell {} is bounce {} % at {} ms, {} says bb={bounce} bf={flight}",
                 self.cell,
                 self.bounce,
