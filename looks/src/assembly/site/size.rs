@@ -13,7 +13,7 @@ use anyhow::{ensure, Context, Result};
 use sitecount::count::Lot as Order;
 use sitecount::feed;
 
-use super::{day_of, Item, Span};
+use super::{Item, Span};
 use crate::riskset::books::mark_cut;
 use crate::riskset::lots::Lot;
 use crate::riskset::money::{scale, GRIDS};
@@ -24,8 +24,6 @@ const FAR: feed::Reach = feed::Reach {
     stop: 50.0,
     take: 50.0,
 };
-/// A range's days are the study's, GMT+4.
-const GMT4_MS: i64 = 4 * 3_600_000;
 
 static DEEP: AtomicBool = AtomicBool::new(false);
 
@@ -40,30 +38,19 @@ pub(in crate::assembly) fn read_deep() {
 
 /// The second mark of every item, without the 10 % limit on the stop's distance (the robot sees that book): asked again of the
 /// stored books of the item's range. Version 4's own mark is not touched.
-fn whole_marks(all: &[Item], spans: &[Span], threads: usize) -> Result<Vec<Option<f64>>> {
+fn whole_marks(all: &[Item], threads: usize) -> Result<Vec<Option<f64>>> {
+    let mut stores: BTreeMap<&Path, Vec<usize>> = BTreeMap::new();
+    for (i, x) in all.iter().enumerate() {
+        stores.entry(x.work.as_path()).or_default().push(i);
+    }
     let mut out = vec![None; all.len()];
-    for (s, span) in spans.iter().enumerate() {
-        let (from, to) = (day_of(span.from), day_of(span.to));
-        let of: Vec<usize> = (0..all.len())
-            .filter(|&i| {
-                all.get(i).is_some_and(|x| {
-                    let day = (x.l.t_in + GMT4_MS).div_euclid(DAY_MS);
-                    (day >= from || s == 0) && (day <= to || s + 1 == spans.len())
-                })
-            })
-            .collect();
+    for (work, of) in stores {
         let mut lots: Vec<Lot> = of
             .iter()
             .filter_map(|&i| all.get(i))
             .map(|x| x.l.clone())
             .collect();
-        mark_cut(
-            &mut lots,
-            &span.work.join("store"),
-            threads,
-            true,
-            f64::INFINITY,
-        )?;
+        mark_cut(&mut lots, &work.join("store"), threads, true, f64::INFINITY)?;
         for (&i, l) in of.iter().zip(&lots) {
             let cut = all.get(i).and_then(|x| x.l.behind);
             ensure!(
@@ -294,7 +281,7 @@ pub(super) fn write(
         .map(|&g| sticks(spans, cell, g))
         .collect::<Result<Vec<_>>>()?;
     let seen = seen(all, &by, root, last, threads)?;
-    let whole_behind = whole_marks(all, spans, threads)?;
+    let whole_behind = whole_marks(all, threads)?;
     let whole: Vec<Order> = orders
         .iter()
         .cloned()

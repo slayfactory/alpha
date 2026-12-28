@@ -305,6 +305,8 @@ struct Item<'a> {
     late: Option<(i64, Quote)>,
     /// the coins of the other lots of its position leaving at its moment: one order with it
     others: f64,
+    /// the directory of its range's pass: its book store
+    work: std::path::PathBuf,
 }
 
 fn items<'a>(
@@ -352,6 +354,7 @@ fn items<'a>(
             early: q.early.get(&key).copied(),
             late: q.late.get(&key).copied(),
             others: 0.0,
+            work: span.work.clone(),
         });
     }
     let mut groups: HashMap<(u32, String, String, String, i64), f64> = HashMap::new();
