@@ -187,6 +187,28 @@ The near limit 0.1 % and the risk set are stored numbers (`bounce-grid/fj2/rows.
 
 **Not done** (the run stopped): the chosen sets on the other range against live, A3, AM on A4, S2 (months, long / short, SIRENUSDT, 8 ms, bands); the owner's smallest-fall row and its mirror; the rolling line. The reader's gate passed: A3, AM on A4, S2 equal `assembly.md` on both ranges. Variants not computed are listed in the rule; the largest stored one is a part at the histogram's zero (Z1+ 2/3, linear score 2 025 on Oct - Dec, not comparable with the re-dealt score).
 
+## The reader merged with master (28.12)
+
+`alpha-look` built from `106f51848` (this branch with master `178d9d1db`: post-only and site-money in), binary md5 `d7d75e7f4c03aacdb59a1446a49e459e`, run again on the same lots (`/tmp/tk1125-po/{fj,oct}/new4`, 4 ms; the walks by the pass's engine binary as before). **All 15 tables are byte-equal to the committed ones:** the 8 of this page (February - July -> October - December, the mirror, the 0.25 % limit among them) and post-only's 7 final 4 ms tables (`all.sh`; `alpha-look assembly --versions --flights 4`). Post-only's three tables of the first list (`post-only/*.tsv`) were not re-made: their lots are superseded.
+
+| table | md5 of the new run = of the committed blob |
+|---|---|
+| `forward/calm.tsv` | `9ace06b91c2fdeef3eeda38710ee39c7` |
+| `forward/calm.txt` | `ffec034afd8238535bc87b073a7ddafe` |
+| `forward/path.tsv` | `6bb66da7fb1700295997674a096b94bd` |
+| `forward/rolling.tsv` | `3f71533da5258a4f86bc5a0df9bdae4f` |
+| `forward/sets.tsv` | `3097469b98451ab947fa2b11d55c8723` |
+| `forward/sets.txt` | `8582f05cd32157baa7c9b98f15dd3adb` |
+| `forward/slots.tsv` | `5e44b998caaf8e2a7be800e6f1b89687` |
+| `forward/variants.tsv` | `532549c81f28dd4529f212bb3b086a46` |
+| `post-only/final/bands.tsv` | `618591308f2003bc47e7d2156aad069a` |
+| `post-only/final/diff.tsv` | `0496773cdc9a5f3b27ef9336b142d221` |
+| `post-only/final/flight.tsv` | `9d3169c6525d787fdc174d794f62b616` |
+| `post-only/final/flying-money.tsv` | `8e22d5bd0d6f3a34a0587c7e08191749` |
+| `post-only/final/marks.tsv` | `d633c8a5e988bed310e9fc3be3cac037` |
+| `post-only/final/months.tsv` | `574755befaeff41130ea9d3f5cb41db6` |
+| `post-only/final/versions.tsv` | `f71c6430fc0a3e378035d46aa1722b58` |
+
 ## The same reading on lots: one command
 
 ```
