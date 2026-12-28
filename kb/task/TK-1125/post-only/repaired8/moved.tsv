@@ -1,0 +1,13 @@
+rule	range	flight	row	book_worse
+stored	2026-02-01_2026-07-31	8	4 + risk set, stop limit, take none	84.75
+stored	2026-02-01_2026-07-31	8	4 + take a third	84.75
+stored	2026-02-01_2026-07-31	8	4 + take half	84.75
+stored	2026-10-01_2026-12-18	8	4 + risk set, stop limit, take none	30.00
+stored	2026-10-01_2026-12-18	8	4 + take a third	30.00
+stored	2026-10-01_2026-12-18	8	4 + take half	30.00
+new	2026-02-01_2026-07-31	8	4 + risk set, stop limit, take none	102.50
+new	2026-02-01_2026-07-31	8	4 + take a third	102.50
+new	2026-02-01_2026-07-31	8	4 + take half	102.50
+new	2026-10-01_2026-12-18	8	4 + risk set, stop limit, take none	40.00
+new	2026-10-01_2026-12-18	8	4 + take a third	40.00
+new	2026-10-01_2026-12-18	8	4 + take half	40.00
