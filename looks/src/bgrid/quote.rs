@@ -117,7 +117,7 @@ pub(super) fn crosses(
     } else {
         since.iter().map(|p| p.1).fold(ask, f64::max)
     };
-    f64::from(sd) * (price - best) > -0.5 * step
+    f64::from(sd) * (price - best) > 0.5 * step
 }
 
 /// The prints in `(after, upto]` of a sorted slice.
