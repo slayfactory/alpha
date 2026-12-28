@@ -616,6 +616,22 @@ fn each(threads: usize, n: usize, f: impl Fn(usize) -> Result<()> + Sync) -> Res
     }
 }
 
+/// Per coin, per hour: the spans of it that are asked.
+type Wanted = BTreeMap<String, BTreeMap<i64, Vec<(i64, i64)>>>;
+
+/// A book's hour is prices: an hour of a day nobody has opened is refused, as the tape's is (`--tape-from`, `--owner-word`).
+fn closed(wanted: &Wanted, first: i64) -> Result<()> {
+    let early = wanted
+        .values()
+        .filter_map(|hours| hours.keys().next())
+        .any(|&h| h.div_euclid(24) < first);
+    ensure!(
+        !early,
+        "books of days before the first readable one: the owner's word opens them"
+    );
+    Ok(())
+}
+
 pub fn run(a: &Args) -> Result<()> {
     ensure!(a.before_ms >= 0 && a.after_ms >= 0, "a window of no length");
     let start = std::time::Instant::now();
@@ -629,6 +645,7 @@ pub fn run(a: &Args) -> Result<()> {
         .iter()
         .map(|(c, m)| (c.clone(), windows(m, a.before_ms, a.after_ms)))
         .collect();
+    closed(&wanted, crate::wickentry::tape::first_readable_day())?;
     let sum = Totals::default();
     if a.tardis.is_empty() {
         let client = Client::from_env()?;

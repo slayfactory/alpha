@@ -35,10 +35,23 @@ const LIFE_CELL: u32 = 3405;
 const EIGHT_CELL: u32 = 3408;
 const BROKEN: (&str, i64) = ("BABYUSDT", 1_780_651_800_842);
 
-/// 1 February 2026, days since 1970: nothing before it is read.
+/// 1 February 2026, days since 1970: nothing before it is read. Where the owner's word opened the days before 12.12.2025, the
+/// first of them: the closes start there and its own lots are out, as 1 February's.
 pub fn floor() -> i64 {
-    20_485
+    floor_from(alpha::wickentry::tape::first_readable_day())
 }
+
+/// [`floor`] under a first readable day.
+pub(crate) fn floor_from(first: i64) -> i64 {
+    if first < alpha::wickentry::tape::DAY0 {
+        first
+    } else {
+        20_485
+    }
+}
+
+/// A lot's ranges by `WINDOWS`, whether the tick store gave them, the minutes with a close in the line's window.
+pub type Seen = ([Option<f64>; 5], bool, u32);
 
 /// The closes' range (highest over lowest, less 1) of each window of completed minutes before each lot's stick; a coin without a
 /// minute bar in the longest window is read from the tick store (the last print of each minute).
@@ -48,13 +61,13 @@ pub fn windows(
     bars_root: &std::path::Path,
     tape_root: &std::path::Path,
     floor: i64,
-) -> Result<Vec<([Option<f64>; 5], bool)>> {
+) -> Result<Vec<Seen>> {
     let mut of: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (k, l) in lots.iter().enumerate() {
         of.entry(l.coin.as_str()).or_default().push(k);
     }
     let longest = WINDOWS.iter().copied().max().unwrap_or(DAY_MIN);
-    let mut out = vec![([None; 5], false); lots.len()];
+    let mut out = vec![([None; 5], false, 0); lots.len()];
     let mut from_ticks = 0_usize;
     for (coin, at) in of {
         let minutes: Vec<i64> = at
@@ -97,6 +110,8 @@ pub fn windows(
                 continue;
             };
             o.1 = barless;
+            let four = WINDOWS.get(FOUR).copied().unwrap_or(0);
+            o.2 = u32::try_from(closes.iter().filter(|c| c.0 <= four).count())?;
             for (w, x) in WINDOWS.iter().zip(o.0.iter_mut()) {
                 let inside = closes.iter().filter(|c| c.0 <= *w).map(|c| c.1);
                 *x = inside
@@ -715,7 +730,7 @@ fn plain(mut lots: Vec<Lot>, dir: &Path, a: &Args, first: i64, last: i64) -> Res
     let info = windows(&lots, &blows, &a.bars, &a.tape, floor().max(first - 1))?
         .into_iter()
         .zip(&meta)
-        .map(|((still, ticked), m)| Info {
+        .map(|((still, ticked, minutes), m)| Info {
             k: [false; 4],
             broken: m.broken,
             range: None,
@@ -729,6 +744,7 @@ fn plain(mut lots: Vec<Lot>, dir: &Path, a: &Args, first: i64, last: i64) -> Res
             btc: None,
             still,
             ticked,
+            minutes,
         })
         .collect();
     let days = usize::try_from(last - first + 1)?;
@@ -751,7 +767,7 @@ fn other(cases: Cases, a: &Args, floor: i64) -> Result<Study> {
     let info = windows(&cases.lots, &blows, &a.bars, &a.tape, floor)?
         .into_iter()
         .zip(&cases.meta)
-        .map(|((still, ticked), m)| Info {
+        .map(|((still, ticked, minutes), m)| Info {
             k: [false; 4],
             broken: m.broken,
             range: None,
@@ -765,6 +781,7 @@ fn other(cases: Cases, a: &Args, floor: i64) -> Result<Study> {
             btc: None,
             still,
             ticked,
+            minutes,
         })
         .collect();
     Ok(Study { cases, info })
