@@ -123,7 +123,7 @@ These are the cells' raw lots at their own sizes, outside the deposit rules: the
 
 **Against the prediction:** $ said 4 000 - 4 300 and 1 270 - 1 380, measured 4 404 and 1 370 (above on February - July); falls said within 3 points: half take February - July +0.6, October - December +4.4 (wrong); the flying lots win less and stop more: yes (below).
 
-**New sends of the passes.** October - December: list 1 45 sends, pass 2 adds 2. February - July: list 1 53, pass 2 adds 6 (over a tenth), pass 3 adds 6 more, left unlisted. By `seen` the near limit loses 29 sends a grid (February - July) and 27 (October - December); with the quote alone 0 and 0.75.
+**New sends of the passes.** October - December: list 1 45 sends, pass 2 adds 2. February - July: list 1 53, pass 2 adds 6 (over a tenth), pass 3 adds 6 more, left unlisted. By `seen` the near limit loses 35 sends a grid (February - July, the last pass; 29 in pass 1) and 27 (October - December); with the quote alone 0 and 0.75.
 
 **State not known.** Near limit, a grid: no picture of the book 174 of 7 332 sends (February - July) and 4 of 3 338 (October - December). A print beyond our price with no picture, or one older than 20 ms, and no trade with the other side last: at most 223 and 85 sends at 4 ms, 251 and 69 at 8 ms. They rest by the rule. Refused instead, version 4 (a third) reads 4 369 / 47 $ and 1 362 / 46 $ at 4 ms, 2 725 / 72 $ and 847 / 35 $ at 8 ms: the doubt errs against us in the fall.
 

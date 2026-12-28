@@ -8,6 +8,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 use alpha::wickentry::book::store::{self, Stored};
+use alpha::wickentry::book::tsv;
 use alpha::wickwalk::num::f64_from_i64;
 use alpha::wickwalk::tape::CoinTape;
 use anyhow::{anyhow, Context, Result};
@@ -1011,7 +1012,12 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
             "{id}\t{sends}\t{print}\t{picture}\t{crossed}\t{blind}\t{seen}\t{later}\t{old}"
         );
     }
-    let mut text = String::new();
+    // the engine takes the list only with the days and the flights it was judged at
+    let mut flights = BTreeSet::new();
+    for &id in &ids {
+        flights.insert(flight_of(a.runs.first().context("--runs")?, id)?);
+    }
+    let mut text = header(&a.from.to_string(), &a.to.to_string(), &flights);
     for (coin, arrive, sd, price) in out {
         let _ = writeln!(text, "{coin}\t{arrive}\t{sd}\t{}", f64::from_bits(price));
     }
@@ -1019,6 +1025,33 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
     std::fs::write(a.out.join("counts.tsv"), &counts)?;
     print!("{counts}");
     Ok(())
+}
+
+/// The header lines of a crossed list (`src/wickentry/crossed.rs`).
+pub(super) fn header(from: &str, to: &str, flights: &BTreeSet<i64>) -> String {
+    let mut text = String::new();
+    for f in flights {
+        let _ = writeln!(text, "#\t{from}\t{to}\t{f}");
+    }
+    text
+}
+
+/// The flight of a cell of a run, ms: the key `bf` of its row of `cells.tsv`.
+fn flight_of(run: &Path, id: u32) -> Result<i64> {
+    let (head, lines) = tsv::open(&run.join("cells.tsv"))?;
+    let at = tsv::places(&head, ["cell", "base"])?;
+    for line in lines {
+        let line = line?;
+        let [c, key] = tsv::fields(&line, &at)?;
+        if tsv::parse::<u32>(c)? == id {
+            let bf = key
+                .split(';')
+                .find_map(|x| x.strip_prefix("bf="))
+                .with_context(|| format!("cell {id}: no `bf` in its key"))?;
+            return tsv::parse(bf);
+        }
+    }
+    anyhow::bail!("{}: no cell {id}", run.join("cells.tsv").display())
 }
 
 /// The moments of the book shown around an arrival, ms from it.
