@@ -1,0 +1,26 @@
+# TK-1125 / H-636: the tail of the delay
+
+Owner words (`В-395`): «хорошая тема для тестов» · «типа отработка p99» · «ну да у нас очевидно считается не avg p99 а терминальный хвост» · «меня интересует всегда просадка и риск ревард» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
+
+**Thesis.** In life most orders are fast and a few are very late, and the late ones sit in the rush. If the money dies in the tail of one leg (entry, stop or colour exit), that leg is what the robot must be built for and what a guard must cover.
+
+Seen days only: February - July and 1 October - 18 December 2026; LYNUSDT out. Version 4 with a third off; every row with and without the launch brake (`sitecount::brake`): largest fall / risk-reward / $ / bad case, both ranges, long / short / all. No lever of version 4 is chosen here. 4 ms stays the headline, 8 ms the hard case.
+
+## The rule, written before any number
+
+| what is read | what it would change in the robot | «nothing changes» means |
+|---|---|---|
+| As in life (item 1), with the brake | largest fall over 7.5 % (the switch-off line) or $ under 80 % of the engine's 4 ms in either range: the launch plan is sized by the as-in-life row, not by the 4 ms row | fall at most 7.5 % and $ at least 80 % in both ranges: the 4 ms row stays the plan |
+| One leg late alone (item 2): entry, stop, colour exit | the leg that loses the most $, if it loses at least half of what all legs late lose, is the path to speed up first: entry = news to order; stop = the stop's own loop; colour = the second's colour and its sale | every leg alone at 8 ms loses under 5 % of the $ and adds under 1 point of fall in both ranges: no leg is a build target |
+| Lateness in the rush (item 3) | lates on the 100 - 999-print sends lose 1.2 times the random ones or more: the robot is load-tested at that print rate before launch, and the tail is measured in the rush, not over the day | under 1.2 times: a day's p99 is enough |
+| Silent robot (item 5) | guard **yes** if one silence of 60 s or less at its worst moment takes the deposit's largest fall over 7.5 %; its distance = the nearest of 1.5 / 2 / 3 stop distances that costs at most 2 % of the $ with a sound robot in both ranges | the worst silence of 60 s stays at most 7.5 %: no guard for this |
+| New engine cell (item 4) | one cell (12, 20 or 50 ms, both ranges, named here and pushed before the run) only if lots later than 8 ms carry over 10 % of the $ between the engine and as in life | 10 % or less: no engine |
+
+## How each is counted
+
+- **Lots.** 4 and 8 ms: the repaired rule (`new4`, `new8c`), the repaired stop charge. 16 ms: the only stored cell is the assembly's `7116` under the **old post-only rule**; rows that use it say so.
+- **One leg late.** Each stored lot's walk holds the sale at 0, 4, 8, 16 ms and after the limit's wait, so a lot entered at one delay can be sold at another, no engine: entry late = the 8 ms cell's lots with exits read at 4; exits late = the 4 ms cell's lots with exits read at 8 (and 16); stop or colour alone the same way. Gate: on lots entered identically in both cells, the re-read exit must give the other cell's $ (count of differing lots printed).
+- **As in life.** The critic's draw (`reviews/tk1125-critic-2026-12-27-true-to-life.md`, A.3, section 2) has no stored script; it is written again: once a second of send, the news' lateness from the measured quantiles (both samples: autumn and February - July, `feed-lateness.md`) plus **the order's own way, an assumption, NOT measured**: half 1.5 ms, one in ten over 3; two rows beside it: twice as long, and zero. Under 5 ms the 4 ms lot; between 4 and 8, and 8 and 16, one of the two by chance in proportion; 16 and more the 16 ms lot. 4 or more coins sending in one second: 16 ms. 24 draws.
+- **The rush.** 18 of 100 lots late, 14 at 8 ms and 4 at 16: (a) at random; (b) only on sends with 100 - 999 prints in 24 ms; (c) on the lots that lose most by it: a bound, chosen with hindsight.
+- **Silent robot.** Stop and colour exits of the 4 ms lots sold 1, 10, 60 s later at the print of that moment, less the lot's own book cost; the resting third stays as filled. Loss by lot: middle, one in ten, one in a hundred, worst. Deposit: once at the worst moment (every exit inside that window late); once in every 100 lots at random.
+- **Far stop at the exchange** at 1.5, 2, 3 times our stop's distance: fires on the last price, sold at that print less the lot's book cost. Cost with a sound robot; saving with a silent one.
