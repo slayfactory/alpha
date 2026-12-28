@@ -6,8 +6,10 @@ use std::fmt::Write as _;
 
 use anyhow::{ensure, Context, Result};
 
+mod clean;
 mod widths;
 
+pub(super) use clean::write as write_clean;
 pub(super) use widths::write as write_widths;
 
 use super::read::{Cell, Range, PLACES, STOPS};

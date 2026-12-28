@@ -387,8 +387,12 @@ pub(super) fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
 
 /// The deposit dealt over the row's lots, every size times `k`.
 pub(super) fn dealt<'a>(prep: &'a [Prep], k: f64) -> Vec<Trade<'a>> {
-    let all = prep
-        .iter()
+    granted(trades(prep, k))
+}
+
+/// Every lot of `prep` at `k` times its size, before the deposit is dealt.
+pub(super) fn trades<'a>(prep: &'a [Prep], k: f64) -> Vec<Trade<'a>> {
+    prep.iter()
         .map(|p| {
             let size = (p.size * k).min(CAP);
             match &p.take {
@@ -398,8 +402,7 @@ pub(super) fn dealt<'a>(prep: &'a [Prep], k: f64) -> Vec<Trade<'a>> {
                 None => taking(&p.lot, size, p.lot.p_in, 0.0, std::iter::empty()),
             }
         })
-        .collect();
-    granted(all)
+        .collect()
 }
 
 /// The longest run of losing lots by the exits, the worst of the grids.

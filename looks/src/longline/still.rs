@@ -35,9 +35,19 @@ const LIFE_CELL: u32 = 3405;
 const EIGHT_CELL: u32 = 3408;
 const BROKEN: (&str, i64) = ("BABYUSDT", 1_780_651_800_842);
 
-/// 1 February 2026, days since 1970: nothing before it is read.
+/// 1 February 2026, days since 1970: nothing before it is read. Where the owner's word opened the days before 12.12.2025, the
+/// first of them: the closes start there and its own lots are out, as 1 February's.
 pub fn floor() -> i64 {
-    20_485
+    floor_from(alpha::wickentry::tape::first_readable_day())
+}
+
+/// [`floor`] under a first readable day.
+pub(crate) fn floor_from(first: i64) -> i64 {
+    if first < alpha::wickentry::tape::DAY0 {
+        first
+    } else {
+        20_485
+    }
 }
 
 /// The closes' range (highest over lowest, less 1) of each window of completed minutes before each lot's stick; a coin without a

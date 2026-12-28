@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{stop_limit, Read, Walked, MAKER, TAKER};
+use super::{absurd_price, faults, stop_limit, Read, Walked, MAKER, TAKER};
 use crate::fastturn::saw::turns::Prints;
 use crate::riskset::lots::Lot;
 
@@ -50,6 +50,7 @@ fn exit(x: &Prints) -> Read {
     let walked = Walked {
         p_out: 97.0,
         sales: BTreeMap::from([(4, (1_204, -0.021)), (108, (1_312, -0.025))]),
+        ..Walked::default()
     };
     let mut out = Read::default();
     stop_limit(x, &lot(), 4, Some(&walked), false, &mut out);
@@ -103,6 +104,7 @@ fn how_far_the_book_stood_is_read_from_the_sales_own_net_not_the_last_trade() {
             (8, (1_208, net(97.0))),
             (108, (1_312, -0.025)),
         ]),
+        ..Walked::default()
     };
     let mut out = Read::default();
     stop_limit(&tape(1_204), &lot(), 4, Some(&walked), false, &mut out);
@@ -132,8 +134,51 @@ fn the_prints_are_read_past_20_000_dollars() {
     let walked = Walked {
         p_out: 97.0,
         sales: BTreeMap::from([(4, (1_204, -0.021)), (108, (1_312, -0.025))]),
+        ..Walked::default()
     };
     let mut out = Read::default();
     stop_limit(&x, &big, 4, Some(&walked), false, &mut out);
     assert_eq!((out.limit.map(|m| m.len()), out.filled), (Some(4), true));
+}
+
+/// `clean-2025`: the walk's sale at 108 ms prints near 96: a book that says 30 or 200 is a fault of the data.
+#[test]
+fn a_book_price_twice_or_half_the_last_print_is_named() {
+    assert!(absurd_price(200.1, 100.0) && absurd_price(49.9, 100.0));
+    assert!(!absurd_price(199.9, 100.0) && !absurd_price(50.1, 100.0));
+    let l = lot();
+    let mut out = Read {
+        market: true,
+        ..Read::default()
+    };
+    let walked = Walked {
+        sales: BTreeMap::from([(108, (1_312, -0.7))]),
+        bookless: vec![4],
+        ..Walked::default()
+    };
+    faults(&tape(1_204), &l, 4, 4, Some(&walked), &mut out);
+    let bad = out.absurd.unwrap();
+    assert_eq!(bad.at, 1_312);
+    assert!(bad.book < 0.5 * bad.print);
+    assert!(out.exit_no_book);
+    // the same book where no set's limit left a rest to the market
+    let mut out = Read::default();
+    faults(&tape(1_204), &l, 4, 4, Some(&walked), &mut out);
+    assert!(out.absurd.is_none() && out.open.is_none());
+}
+
+#[test]
+fn a_lot_with_no_exit_is_sold_at_the_last_print_with_the_takers_fee() {
+    let l = lot();
+    let mut out = Read::default();
+    let x = tape(1_204);
+    faults(&x, &l, 3, 4, None, &mut out);
+    let p =
+        *x.p.iter()
+            .zip(&x.t)
+            .rfind(|(_, &t)| t <= l.t_out)
+            .unwrap()
+            .0;
+    let want = f64::from(l.sd) * (p / l.p_in - 1.0) - MAKER - TAKER * p / l.p_in;
+    assert!((out.open.unwrap() - want).abs() < 1e-12);
 }

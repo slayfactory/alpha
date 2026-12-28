@@ -103,6 +103,7 @@ fn range(name: &str, first: i64, lots: Vec<(Lot, Meta, Info)>) -> Range {
             refused: (0.0, 0.0),
         }],
         gate: [0.0; 3],
+        first,
         work: std::path::PathBuf::new(),
         last: 0,
     }

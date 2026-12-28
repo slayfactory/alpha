@@ -35,7 +35,7 @@ const DIFFS: [(&str, &str); 6] = [
 ];
 
 /// The five frozen sets of the plan, and version 4 without the still coin (mark B).
-fn sets() -> Vec<(&'static str, Set)> {
+pub(super) fn sets() -> Vec<(&'static str, Set)> {
     let v4 = by_eye()[3].1;
     let part = |place, share| Some(Part1 { place, share });
     vec![
@@ -73,7 +73,7 @@ fn sets() -> Vec<(&'static str, Set)> {
 
 /// One 3-day block of a set's book, a grid each: the exits by time and the lots' signs by their last exit.
 #[derive(Default)]
-struct Block {
+pub(super) struct Block {
     exits: [Vec<(i64, f64)>; 4],
     lots: [Vec<(i64, bool)>; 4],
     usd: f64,
@@ -83,7 +83,7 @@ struct Block {
     lost: u32,
 }
 
-fn blocks(v: &[Trade<'_>]) -> BTreeMap<i64, Block> {
+pub(super) fn blocks(v: &[Trade<'_>]) -> BTreeMap<i64, Block> {
     let mut out: BTreeMap<i64, Block> = BTreeMap::new();
     for t in v {
         let day = (t.l.t_in + 4 * HOUR_MS).div_euclid(DAY_MS);
@@ -119,7 +119,7 @@ fn blocks(v: &[Trade<'_>]) -> BTreeMap<i64, Block> {
 }
 
 /// $, the fall in % of the deposit, risk / reward and the longest losing run of the drawn blocks one after another.
-fn drawn(book: &BTreeMap<i64, Block>, pick: &[i64]) -> [f64; 4] {
+pub(super) fn drawn(book: &BTreeMap<i64, Block>, pick: &[i64]) -> [f64; 4] {
     let (mut usd, mut plus, mut minus, mut fall) = (0.0, 0.0, 0.0, 0.0);
     let (mut won, mut lost, mut longest) = (0_u32, 0_u32, 0_u32);
     let picked: Vec<&Block> = pick.iter().filter_map(|k| book.get(k)).collect();

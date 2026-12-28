@@ -61,6 +61,12 @@ pub struct Args {
     /// `--forward`: February - July's blocks redrawn for the marks of `clean-2025.md`, and stop
     #[arg(long, requires = "forward")]
     pub widths: bool,
+    /// `clean-2025/prereg.md`: one range, the frozen sets and columns, the marks
+    #[arg(long, conflicts_with_all = ["forward", "versions", "exits", "site", "only", "variants", "gaps"])]
+    pub clean: bool,
+    /// `--clean`: the health counts alone, no $, and stop
+    #[arg(long, requires = "clean")]
+    pub health: bool,
     /// H-621: the four versions of `rows/versions.rs` instead of the page's rows, at `--flights`
     #[arg(long)]
     pub versions: bool,
@@ -176,6 +182,9 @@ pub fn run(a: &Args) -> Result<()> {
     }
     if a.widths {
         return forward::write_widths(a, &read);
+    }
+    if a.clean {
+        return forward::write_clean(a, &read);
     }
     if a.forward {
         return forward::write(a, &read);

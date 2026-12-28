@@ -974,6 +974,8 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
     let last_day = day_of(a.to) + 1;
     let mut counts = String::from("cell\tsends\tprint_beyond\tpicture\tcrossed\tbeyond_no_picture\tbeyond_seen_crossed\tbeyond_later_crossed\tbeyond_old_picture\n");
     let mut out: BTreeSet<(String, i64, i8, u64)> = BTreeSet::new();
+    // (month of the arrival, cell) -> sends and those with a picture of the book
+    let mut by_month: BTreeMap<(u32, u32), (usize, usize)> = BTreeMap::new();
     for (id, list) in &by_cell {
         let mut n = [0usize; 8];
         for coin in list.chunk_by(|x, y| x.o.coin == y.o.coin) {
@@ -999,6 +1001,11 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
                     *sends += 1;
                     *print += usize::from(j.print);
                     *picture += usize::from(j.quote.is_some());
+                    let m = by_month
+                        .entry((crate::fastturn::money::month(s.arrive), *id))
+                        .or_default();
+                    m.0 += 1;
+                    m.1 += usize::from(j.quote.is_some());
                     if listed(j.quote, j.seen) {
                         *crossed += 1;
                         out.insert((c.o.coin.clone(), s.arrive, c.o.sd, s.price.to_bits()));
@@ -1024,7 +1031,12 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
     }
     std::fs::write(a.out.join("crossed.tsv"), text)?;
     std::fs::write(a.out.join("counts.tsv"), &counts)?;
-    print!("{counts}");
+    let mut months = String::from("month\tcell\tsends\tpicture\n");
+    for ((month, cell), (sends, picture)) in by_month {
+        let _ = writeln!(months, "{month}\t{cell}\t{sends}\t{picture}");
+    }
+    std::fs::write(a.out.join("counts-month.tsv"), &months)?;
+    print!("{counts}{months}");
     Ok(())
 }
 
