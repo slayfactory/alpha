@@ -90,7 +90,7 @@ th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}th:first-child,td:first-ch
     <div class="seg" id="money" role="group" aria-label="Размер заявки" hidden title="Фикса: каждая заявка считается от депозита на старте. Частичный компаунд: по правилу риска от выросшего депозита, своих денег в позиции не больше потолка. Полный компаунд: от старта и доли накопленной прибыли"><button data-v="f">фикса</button><button data-v="p">частичный компаунд</button><button data-v="c">полный компаунд</button></div>
     <label class="seg" id="f-dep" hidden title="Депозит на старте"><span class="dim">Депозит $</span><input id="dep0" inputmode="decimal"></label>
     <label class="seg" id="f-cap" hidden title="Потолок своих денег в позиции; на рынке позиция до потолок × плечо"><span class="dim">Потолок $</span><input id="capn" inputmode="decimal"></label>
-    <label class="seg" id="f-re" hidden title="Какая часть накопленной прибыли идёт в рабочий депозит; остальное отложено: в итоге есть, в размере заявки нет. Убыток ниже старта берётся целиком"><span class="dim">Реинвест</span><select id="re"></select></label>
+    <label class="seg" id="f-re" hidden title="Какая часть накопленной прибыли идёт в рабочий депозит; остальное отложено: в итоге есть, в размере заявки нет. Убыток ниже старта берётся целиком. Отложенное не неприкосновенно: при реинвесте 10 % из убытка 100 $ рабочий депозит теряет 10 $, отложенное — 90 $"><span class="dim">Реинвест</span><select id="re"></select></label>
     <div class="seg" id="mkt" role="group" aria-label="Доля рынка" hidden title="Вход и тейк берут не больше этой доли $, напечатанных строго за нашей ценой за 100 мс после налива; 100 % — всё, что прошло за секунду, верхний край"><span class="dim">Доля рынка</span><button data-v="10">10 %</button><button data-v="25">25 %</button><button data-v="100">100 %, верхний край</button></div>
     <div class="seg" id="mode" role="group" aria-label="Месяцы" hidden title="Каждый месяц считается отдельно с депозита на старте, или это часть одного счёта с 1 февраля"><span class="dim">Месяцы</span><button data-v="m">каждый с 500 $</button><button data-v="a">общий счёт</button></div>
     <div class="seg" id="take" role="group" aria-label="Тейк на половину" hidden title="Есть: половина снимается лимиткой на +2,5 %. На мелком шаге за 1.10 – 18.12 без реинвеста просадка та же, плюс к минусу 1,41 против 1,63 без тейка"><span class="dim">Тейк на половину</span><button data-v="1">есть</button><button data-v="0">нет</button></div>
@@ -277,7 +277,7 @@ async function open_(id){
   build();
   const h=hashPath(),w=(h[0]==='deals'||h[0]===book)&&h[1]&&eps.find(e=>e.sym===h[1]&&e.open_ms===+h[2]);
   pick(was?same(was):w||view[0],true);
-  if(sheet==='equity')equity();
+  if(sheet==='equity'){if(SETS(book)||idx?.pairs)history.replaceState(null,'','#equity~'+tagH());equity()}
 }
 /* the positions of the book: at a counting `T` of a book by setting, else at the index's pair on screen; nothing is multiplied here, every $ is the index's or the counter's own */
 function positions(T){
@@ -318,7 +318,7 @@ function build(){
   if((moving||sets)&&eps.length)$('#period').textContent+=` · самая большая заявка ${num(sets&&!m?SET.max_order:Math.max(...eps.map(e=>e.maxsz)),0)} $`;
   if(sets&&!m&&SET.beyond)$('#period').textContent+=` · выходов глубже стакана: ${SET.beyond}`;
   if(per.dead!=null)$('#period').textContent+=' · '+gone(per.dead);
-  $('#period').title=`${y?b.getUTCFullYear()+' год, ':''}${num(per.base,0)} $ ${LIM(book)?moving?'депозит в начале':'депозит':'на лимитку'}, комиссии учтены`;
+  $('#period').title=`${y?b.getUTCFullYear()+' год, ':''}${per.base<0?'−':''}${num(Math.abs(per.base),0)} $ ${LIM(book)?moving?'депозит в начале':'депозит':'на лимитку'}, комиссии учтены`;
   $('#coins').replaceChildren(...[...new Set(eps.map(e=>e.sym.replace('USDT','')))].sort().map(s=>new Option(s)));
   filter();
 }
@@ -343,6 +343,7 @@ for(let r=10;r<=100;r+=10)$('#re').append(new Option(r+' %',r));
 $('#re').onchange=e=>{setSet({re:+e.target.value});e.target.blur()};
 $('#money').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==cnt.money)setSet({money:v})};
 $('#mkt').onclick=e=>{const v=+e.target.dataset.v;if(v&&v!==cnt.mkt)setSet({mkt:v})};
+$('#part').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==cnt.part)setSet({part:v})};
 $('#mode').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==cnt.mode)setSet({mode:v})};
 $('#month').onchange=e=>{const v=+e.target.value;e.target.blur();if(SETS(book))return setSet({month:v});cnt.month=v;store.set('macd-month',v);store.set('macd-count',cnt);const was=cur;build();pick(was?same(was):view[0],true);if(sheet==='equity')equity()};
 function monthPaint(){const q=$('#month'),sets=SETS(book);q.hidden=!(sets||(TWO(book)&&idx?.pairs));if(q.hidden)return;
@@ -375,7 +376,7 @@ const bySize=list=>SIZES.map((hi,i)=>{const lo=i?SIZES[i-1]:0,v=list.filter(e=>e
 function strip(){
   const s=stats(view,per.d0,per.n,per.lot,per.acc,per.skip),f=view.length!==eps.length;
   const share=v=>v==null||!LIM(book)?'':sgn(v/s.base*100,1)+' %';
-  const rows=[['Просадка',LIM(book)?num(s.ddp,1)+' %':num(s.dd,0)+' $',LIM(book)?num(s.dd,0)+' $':'','',DEF.dd],['Риск / ревард',na(s.ratio,x=>num(x)),'','',DEF.rr],per.dead!=null?['Итог',gone(per.dead),'','dn']:['Итог',sgn(s.net,0)+' $',share(s.net),cls(s.net)],...(SETS(book)&&cnt.money==='c'&&cnt.re<100&&!(cnt.month&&!per.own)?[['Из них отложено',sgn((1-cnt.re/100)*Math.max(0,s.net),0)+' $','','','Доля накопленной прибыли, не идущая в размер заявки']]:[]),...(SETS(book)&&cnt.money!=='f'?[5000,10000].filter(t=>view.some(e=>e.maxsz>t)).map(t=>{const v=view.reduce((a,e)=>a+(e.maxsz>t?e.pnl:0),0);return['Из них заявками > '+num(t,0)+' $',sgn(v,0)+' $',s.net>0?sgn(v/s.net*100,0)+' % итога':'',cls(v)]}):[]),...(SETS(book)&&cnt.money!=='f'?bySize(view).filter(q=>q[2]!=='0'):[]),['Сделок, в плюс',num(s.n,0),na(s.winRate,x=>num(x,1)+' %')],['Sharpe',na(s.sharpe,x=>(x<0?'−':'')+num(x)),'','',DEF.sharpe],['Profit factor',na(s.pf,x=>num(x)),'','',DEF.pf],
+  const rows=[['Просадка',LIM(book)?num(s.ddp,1)+' %':num(s.dd,0)+' $',LIM(book)?num(s.dd,0)+' $':'','',DEF.dd],['Риск / ревард',na(s.ratio,x=>num(x)),'','',DEF.rr],per.dead!=null?['Итог',gone(per.dead),'','dn']:['Итог',sgn(s.net,0)+' $',share(s.net),cls(s.net)],...(SETS(book)&&cnt.money==='c'&&cnt.re<100&&!(cnt.month&&!per.own)&&!f&&!cut()?[['Из них отложено',sgn((1-cnt.re/100)*Math.max(0,s.net),0)+' $','','','Доля накопленной прибыли, не идущая в размер заявки']]:[]),...(SETS(book)&&cnt.money!=='f'?[5000,10000].filter(t=>view.some(e=>e.maxsz>t)).map(t=>{const v=view.reduce((a,e)=>a+(e.maxsz>t?e.pnl:0),0);return['Из них заявками > '+num(t,0)+' $',sgn(v,0)+' $',s.net>0?sgn(v/s.net*100,0)+' % итога':'',cls(v)]}):[]),...(SETS(book)&&cnt.money!=='f'?bySize(view).filter(q=>q[2]!=='0'):[]),['Сделок, в плюс',num(s.n,0),na(s.winRate,x=>num(x,1)+' %')],['Sharpe',na(s.sharpe,x=>(x<0?'−':'')+num(x)),'','',DEF.sharpe],['Profit factor',na(s.pf,x=>num(x)),'','',DEF.pf],
     ['Худшая сделка',money(s.worst),per.moving?'':share(s.worst)],['Подряд в минус',num(s.streak,0),'','','Самая длинная череда убыточных сделок подряд, по времени закрытия.'],
     ['Ср. прибыль, убыток',money(s.avgWin),money(s.avgLoss)],['МПП, медиана',money(s.mfeMed),na(s.mfePMed,x=>sgn(x)+' %'),'',DEF.mfe],['МПП, больше всех',money(s.mfeMax),na(s.mfePMax,x=>sgn(x)+' %'),'',DEF.mfe],['МПУ, медиана',money(s.maeMed),na(s.maePMed,x=>sgn(x)+' %'),'',DEF.mae],['МПУ, хуже всех',money(s.maeMin),na(s.maePMin,x=>sgn(x)+' %'),'',DEF.mae]];
   $('#stats').replaceChildren(el('div','all',cut()?sgn(s.net,0)+' $ · '+num(s.n,0)+' из '+num(eps.length,0)+', '+cut():f?`По отбору: ${num(s.n,0)} из ${num(eps.length,0)}`:'Все сделки'),...rows.flatMap(([a,b,c,k,tip])=>{const t=el('dt','',a);if(tip)t.title=tip;return[t,el('dd',k||'',b),el('dd','',c)]}));

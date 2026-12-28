@@ -39,7 +39,7 @@ fn run(args: &[String]) -> Result<(), String> {
         let (dd, share) = falls(&c.pieces, how.start, how.money != Money::Fixed);
         let wins = c.taken.iter().filter(|t| t.pnl > 0.0).count();
         println!(
-            "{name}\t{:.2}\t{dd:.2}\t{share:.2}\t{:.3}\t{}\t{:.1}\t{}",
+            "{name}\t{}\t{dd}\t{share}\t{}\t{}\t{:.1}\t{}",
             c.taken.iter().map(|t| t.pnl).sum::<f64>(),
             reward(&c),
             c.taken.len(),
