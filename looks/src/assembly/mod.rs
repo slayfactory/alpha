@@ -7,6 +7,7 @@ mod forward;
 mod gaps;
 mod read;
 mod rows;
+mod site;
 
 use std::path::PathBuf;
 
@@ -41,9 +42,21 @@ pub struct Args {
     /// H-619 (`kb/task/TK-1125/forward.md`): choose the levers on one range, read on the other
     #[arg(long)]
     pub forward: bool,
-    /// the clocks read, ms (the lots of the repaired post-only rule are 4 ms only)
+    /// H-621: the four versions of `rows/versions.rs` instead of the page's rows, at `--flights`
+    #[arg(long)]
+    pub versions: bool,
+    /// the clocks `--forward` and `--versions` read, ms
     #[arg(long, value_delimiter = ',', default_value = "4")]
     pub flights: Vec<i64>,
+    /// H-621: the same ranges under the stored rule, `--range`'s seven words, to say what changed by lots
+    #[arg(long, num_args = 7)]
+    pub stored_range: Vec<String>,
+    /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
+    #[arg(long, num_args = 1.., requires = "quotes")]
+    pub site: Vec<String>,
+    /// `book walk --quotes` of each range's lots, in the order of the ranges
+    #[arg(long, num_args = 1..)]
+    pub quotes: Vec<PathBuf>,
     /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
     /// stored exit; without it either one stops
     #[arg(long)]
@@ -60,8 +73,8 @@ pub struct Span {
     pub gate: [f64; 3],
 }
 
-fn spans(a: &Args) -> Result<Vec<Span>> {
-    a.range
+fn spans(words: &[String]) -> Result<Vec<Span>> {
+    words
         .chunks(7)
         .map(|c| {
             let [dir, from, to, work, usd, lots, fall] = c else {
@@ -84,7 +97,9 @@ fn spans(a: &Args) -> Result<Vec<Span>> {
 }
 
 pub fn run(a: &Args) -> Result<()> {
-    let spans = spans(a)?;
+    let spans_of = |words: &[String]| spans(words);
+    let old = spans_of(&a.stored_range)?;
+    let spans = spans_of(&a.range)?;
     if a.gaps {
         for s in &spans {
             print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok)?);
@@ -101,5 +116,17 @@ pub fn run(a: &Args) -> Result<()> {
     if a.forward {
         return forward::write(a, &read);
     }
-    rows::write(a, &read)
+    if a.versions {
+        let mut stored = Vec::new();
+        for (i, s) in old.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| old.get(k));
+            stored.push(read::range(a, s, carry)?);
+        }
+        return rows::versions::write(a, &read, &stored);
+    }
+    if a.site.is_empty() {
+        rows::write(a, &read)
+    } else {
+        site::write(a, &spans, &read)
+    }
 }

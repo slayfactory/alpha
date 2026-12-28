@@ -2,7 +2,7 @@
 
 Использование: <venv>/bin/python tk593_page.py <template.html> <выход: каталог страницы> [features.json]
 TK-770 (29.11): «Эквити» — только прогоны review_loop из data/equity/runs.json (tools/p42/eq_runs.py) и блоки; варианты, веер и их данные со страницы убраны (код и данные — в git и на srv).
-Пишет <каталог>/index.html (страница статическая: после правки JSON — запустить сборку ещё раз).
+Пишет <каталог>/old.html (TK-1125: корень :8090 — страница палок, tk1125/macd_site; страница статическая: после правки JSON — запустить сборку ещё раз).
 В-238: деньги страницы — position.py (позиция 1 500 $, маржа 500 $), вшиваются как window.P42_POS (метка /*__POS__*/ шаблона).
 TK-696: вкладка «Цели TK-598» убрана (владелец 23.11: «удаляй»); данные целей и схема — docs/archive/page-8090-removed-tabs-2026-11-22/.
 TK-606: вкладка «Признаки» — features.json (по умолчанию <каталог>/data/features.json; источник — tools/p42/ml_features.json, схема ml_features.schema.json,
@@ -60,8 +60,8 @@ def main():
     for k, v in parts.items():
         html = html.replace(k, v)
     os.makedirs(f"{out_dir}/data", exist_ok=True)
-    open(f"{out_dir}/index.html", "w", encoding="utf-8").write(html)
-    print("index.html", len(html.encode("utf-8")), "байт; признаки", features["updated"], f"({len(features['sets'])} наборов)", flush=True)
+    open(f"{out_dir}/old.html", "w", encoding="utf-8").write(html)
+    print("old.html", len(html.encode("utf-8")), "байт; признаки", features["updated"], f"({len(features['sets'])} наборов)", flush=True)
 
 
 if __name__ == "__main__":

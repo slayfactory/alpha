@@ -1,5 +1,7 @@
 //! The rows of the page: what each takes of a cell's lots, the deposit, the numbers, the factor at live's fall.
 
+pub(super) mod versions;
+
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
@@ -8,9 +10,10 @@ use anyhow::{bail, ensure, Context, Result};
 use super::read::{Cell, Range};
 use super::Args;
 use crate::bgrid::rows::band;
+use crate::fastturn::load::Meta;
 use crate::fastturn::money::{stats, Stats};
 use crate::longline::deal::{Extra, Memory, Rule};
-use crate::longline::still;
+use crate::longline::{still, Info};
 use crate::riskset::lots::{Lot, DAY_MS, HOUR_MS};
 use crate::riskset::money::{granted, scale, taking, Trade, GRIDS};
 
@@ -24,7 +27,7 @@ const TIMES: [f64; 2] = [1.5, 2.0];
 const DRAWS: usize = 4_000;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum Take {
+pub(super) enum Take {
     None,
     /// the whole lot at the saw's edge on 4+ turns
     Edge,
@@ -37,7 +40,7 @@ enum Take {
 }
 
 #[derive(Clone, Copy)]
-struct Row {
+pub(super) struct Row {
     name: &'static str,
     near: bool,
     /// an order standing at the extreme also fills on a touch
@@ -47,10 +50,12 @@ struct Row {
     risk: bool,
     /// the line's lots under the risk set too (beside)
     line_risk: bool,
-    stop: bool,
+    pub(super) stop: bool,
     size: bool,
     still: bool,
     ke: bool,
+    /// the share of a lot the risk set's take sells
+    part: f64,
 }
 
 const LIVE: Row = Row {
@@ -64,6 +69,7 @@ const LIVE: Row = Row {
     size: false,
     still: false,
     ke: false,
+    part: 0.5,
 };
 
 /// The path, then the whole set less one lever at a time, then the second readings beside.
@@ -222,6 +228,63 @@ fn risk_list() -> Vec<Row> {
     rows.into_iter().chain(with).collect()
 }
 
+impl Row {
+    pub(super) fn name(&self) -> &'static str {
+        self.name
+    }
+
+    pub(super) fn splits(&self) -> bool {
+        self.take == Take::Split
+    }
+
+    pub(super) fn sizes(&self) -> bool {
+        self.size
+    }
+
+    pub(super) fn takes_half(&self) -> bool {
+        self.take == Take::Risk
+    }
+
+    pub(super) fn near(&self) -> bool {
+        self.near
+    }
+}
+
+/// The row of either path by its name.
+pub(super) fn named(name: &str) -> Result<Row> {
+    list()
+        .into_iter()
+        .chain(risk_list())
+        .find(|x| x.name == name)
+        .with_context(|| format!("no row {name}"))
+}
+
+/// Every lot of the cell, in its order: `Some(the risk set's levers hold)` when the row takes it. Lots of 1 February are out.
+pub(super) fn members(cell: &Cell, row: &Row) -> Vec<Option<bool>> {
+    let (rule, list) = rules(row);
+    let c = &cell.study.cases;
+    c.lots
+        .iter()
+        .zip(&c.meta)
+        .zip(&cell.study.info)
+        .map(|((l, m), i)| {
+            member(row, &rule, &list, l, m, i)
+                .filter(|_| l.t_in.div_euclid(DAY_MS) > still::floor())
+        })
+        .collect()
+}
+
+/// Every lot of the cell, in its order: whether the list itself orders it (else the still line added it).
+pub(super) fn listed(cell: &Cell, row: &Row) -> Vec<bool> {
+    let (_, list) = rules(row);
+    let c = &cell.study.cases;
+    c.lots
+        .iter()
+        .zip(&cell.study.info)
+        .map(|(l, i)| list.class(l, i).is_some())
+        .collect()
+}
+
 /// A take's price, its share of the lot and the prints that may fill it.
 pub(super) type Part = (f64, f64, Vec<(i64, f64)>);
 
@@ -233,7 +296,8 @@ pub(super) struct Prep {
     pub(super) take: Option<Part>,
 }
 
-fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
+/// The lots a row orders: the list's, with the line's beside, and the list's own (what the row keeps without the line).
+fn rules(row: &Row) -> (Rule, Rule) {
     let rule = Rule {
         kept: row.ke.then_some(Memory::EveningCarried),
         extra: if row.still {
@@ -243,13 +307,24 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
         },
         ..Rule::LIVE
     };
-    let mut out = Vec::new();
-    // the list's own lots: what the row keeps without the line
     let list = Rule {
         kept: row.ke.then_some(Memory::EveningCarried),
         extra: Extra::None,
         ..Rule::LIVE
     };
+    (rule, list)
+}
+
+/// `Some(the risk set's levers hold for it)` when the row takes the lot.
+fn member(row: &Row, rule: &Rule, list: &Rule, l: &Lot, m: &Meta, i: &Info) -> Option<bool> {
+    rule.class(l, i)?;
+    let ruled = row.line_risk || !row.risk || list.class(l, i).is_some();
+    (!(ruled && row.risk && m.wait > LIFE)).then_some(ruled)
+}
+
+fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
+    let (rule, list) = rules(row);
+    let mut out = Vec::new();
     let c = &cell.study.cases;
     for (((l, m), i), r) in c
         .lots
@@ -262,13 +337,9 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
         if !with_floor && l.t_in.div_euclid(DAY_MS) <= still::floor() {
             continue;
         }
-        if rule.class(l, i).is_none() {
+        let Some(ruled) = member(row, &rule, &list, l, m, i) else {
             continue;
-        }
-        let ruled = row.line_risk || !row.risk || list.class(l, i).is_some();
-        if ruled && row.risk && m.wait > LIFE {
-            continue;
-        }
+        };
         let size = l.size * if ruled && row.size { scale(l) } else { 1.0 };
         if size <= 0.0 {
             continue;
@@ -283,7 +354,7 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
             r.split.as_ref().map(|t| (t.price, part, t.quals.clone()))
         } else if row.take == Take::Risk && ruled {
             // the prints stop at the stored exit, whatever the limit at the stop makes of it
-            Some((l.lim, 0.5, l.quals.clone()))
+            Some((l.lim, row.part, l.quals.clone()))
         } else {
             level.map(|t| (t.price, 1.0, t.quals.clone()))
         };

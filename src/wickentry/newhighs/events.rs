@@ -159,6 +159,7 @@ pub fn e0_orders(
         bars: cfg.wave_bars(BARS),
         slip: 0.0,
         marks: &[],
+        crossed: &|_, _, _| false,
     };
     let mut fills: [Vec<BlowFill>; 2] = [Vec::new(), Vec::new()];
     let mut log = Vec::new();

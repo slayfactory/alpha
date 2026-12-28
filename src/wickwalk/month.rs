@@ -57,7 +57,7 @@ impl Month {
 }
 
 /// The epoch day of `YYYY-MM-DD` (the proleptic Gregorian calendar; a date that is not one is refused).
-fn epoch_day(s: &str) -> Result<i64> {
+pub(crate) fn epoch_day(s: &str) -> Result<i64> {
     let mut it = s.split('-');
     let (Some(y), Some(m), Some(d), None) = (it.next(), it.next(), it.next(), it.next()) else {
         bail!("date {s:?}: `YYYY-MM-DD`");

@@ -1,0 +1,14 @@
+gate grid 0 fills: 1646 stored, gone 0, extra 0
+gate grid 0 rr-lots: 1646 stored, gone 0, extra 0
+gate grid 0 blow-orders: 4005 stored, gone 0, extra 3
+gate grid 500 fills: 1631 stored, gone 0, extra 0
+gate grid 500 rr-lots: 1631 stored, gone 0, extra 0
+gate grid 500 blow-orders: 4005 stored, gone 0, extra 3
+gate grid 250 fills: 1637 stored, gone 0, extra 0
+gate grid 250 rr-lots: 1637 stored, gone 0, extra 0
+gate grid 250 blow-orders: 4005 stored, gone 0, extra 3
+gate grid 750 fills: 1629 stored, gone 0, extra 0
+gate grid 750 rr-lots: 1629 stored, gone 0, extra 0
+gate grid 750 blow-orders: 4005 stored, gone 0, extra 3
+walk gate: 11708 stored rows, gone 0, extra 0
+walk gate: 11708 stored rows, gone 0, extra 0

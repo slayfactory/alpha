@@ -20,6 +20,9 @@ use crate::riskset::walk;
 /// The limit at the stop waits this long before the market order, ms.
 const WAIT: i64 = 100;
 const MAKER: f64 = crate::exit_ahead::orders::MAKER;
+/// The prints a waiting part is read up to, $: past any order of the fixed and the partly compounded countings. The fully
+/// compounded one at 100 % of the market has larger orders, whose waiting fill is then understated.
+const WANT: f64 = 20_000.0;
 /// The share of the price a short lot's part waits at (row AM).
 const SPLIT_SHORT: f64 = 0.025;
 
@@ -86,6 +89,8 @@ pub struct Read {
     pub split: Option<Take>,
     /// the exit's time and net under the limit at the stop, where it differs from the stored one
     pub stop: Option<(i64, f64)>,
+    /// the prints that may fill the limit at the stop, where it was sent: read up to `WANT`
+    pub limit: Option<Vec<(i64, f64)>>,
     pub stopped: bool,
     /// the limit filled whole
     pub filled: bool,
@@ -114,6 +119,8 @@ pub struct Range {
     pub name: String,
     pub cells: Vec<Cell>,
     pub gate: [f64; 3],
+    /// the pass's directory: its book store
+    pub work: std::path::PathBuf,
 }
 
 impl Range {
@@ -213,8 +220,17 @@ fn refused(runs: &[PathBuf], cell: u32) -> Result<(f64, f64)> {
     Ok((f64::from(sends) / grids, f64::from(orders) / grids))
 }
 
-/// The limit at `limit`, waiting `wait` ms, then the market order: the exit's (ms, net), `None` = the stored one; `unwalked`
-/// and `filled` tell of the market's sale missing and of a limit filled whole.
+/// What a limit at the stop gives: the exit's (ms, net), `None` = the stored one; the market's sale missing; the limit
+/// filled whole; the prints that may fill it, where it was sent (read up to `WANT`).
+#[derive(Default)]
+struct LimitSale {
+    stop: Option<(i64, f64)>,
+    unwalked: bool,
+    filled: bool,
+    may: Option<Vec<(i64, f64)>>,
+}
+
+/// The limit `off` from the stop, waiting `wait` ms, then the market order.
 fn limit_sale(
     x: &Prints,
     l: &Lot,
@@ -222,18 +238,19 @@ fn limit_sale(
     trigger: i64,
     w: &Walked,
     (off, wait): (f64, i64),
-) -> (Option<(i64, f64)>, bool, bool) {
+) -> LimitSale {
     let sd = f64::from(l.sd);
     let limit = l.stop_px * (1.0 + sd * off);
     // the order takes at its arrival whatever stands at its price or better, as the stored exit does
     if sd * (w.p_out - limit) >= 0.0 {
-        return (None, false, false);
+        return LimitSale::default();
     }
-    let want = l.size.max(500.0) / l.p_in;
+    let want = WANT / l.p_in;
     let from = trigger + flight;
     let until = from + wait;
     let (need, mut got, mut last) = (l.size / l.p_in, 0.0, from);
-    for (t, coins) in quals(x, l.sd, limit, l.step, from, until, want) {
+    let may = quals(x, l.sd, limit, l.step, from, until, want);
+    for &(t, coins) in &may {
         got += coins;
         last = t;
         if got >= need {
@@ -242,21 +259,24 @@ fn limit_sale(
     }
     let filled = (got / need).min(1.0);
     let at_limit = sd * (limit / l.p_in - 1.0) - MAKER - MAKER * limit / l.p_in;
+    let mut out = LimitSale {
+        may: Some(may),
+        ..LimitSale::default()
+    };
     if filled >= 1.0 {
-        return (Some((last, at_limit)), false, true);
+        out.stop = Some((last, at_limit));
+        out.filled = true;
+        return out;
     }
     // the rest by the market order, sent after the wait; the walk's sale then against its own at the stored moment
     match (w.sales.get(&(wait + 2 * flight)), w.sales.get(&flight)) {
         (Some(&(t, net)), Some(&(_, base))) => {
             let market = l.net + net - base;
-            (
-                Some((t, filled * at_limit + (1.0 - filled) * market)),
-                false,
-                false,
-            )
+            out.stop = Some((t, filled * at_limit + (1.0 - filled) * market));
         }
-        _ => (None, true, false),
+        _ => out.unwalked = true,
     }
+    out
 }
 
 fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, forward: bool, out: &mut Read) {
@@ -277,19 +297,20 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, forward: boo
         out.unwalked = true;
         return;
     };
-    let (stop, unwalked, filled) = limit_sale(x, l, flight, trigger, w, (0.0, WAIT));
-    out.stop = stop;
-    out.unwalked = unwalked;
-    out.filled = filled;
+    let sale = limit_sale(x, l, flight, trigger, w, (0.0, WAIT));
+    out.stop = sale.stop;
+    out.unwalked = sale.unwalked;
+    out.filled = sale.filled;
+    out.limit = sale.may;
     if !forward {
         return;
     }
     out.stops = STOPS
         .iter()
         .map(|&v| {
-            let (sale, miss, _) = limit_sale(x, l, flight, trigger, w, v);
-            out.unwalked |= miss;
-            sale
+            let got = limit_sale(x, l, flight, trigger, w, v);
+            out.unwalked |= got.unwalked;
+            got.stop
         })
         .collect();
     // the resting stop: the walk's sale at the print against its own at the stored moment
@@ -338,7 +359,7 @@ fn read_lot(
                     l.step,
                     l.t_in + 2 * flight,
                     l.t_out,
-                    500.0 / l.p_in,
+                    WANT / l.p_in,
                 ),
             });
     }
@@ -357,7 +378,7 @@ fn read_lot(
             l.step,
             l.t_in + 2 * flight,
             l.t_out,
-            500.0 / l.p_in,
+            WANT / l.p_in,
         ),
     });
     if forward {
@@ -528,11 +549,15 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some() || a.forward;
+    let short = a.only.is_some() || a.forward || a.versions || !a.site.is_empty();
     let asked = CELLS
         .iter()
-        .filter(|c| !a.forward || a.flights.contains(&c.0))
-        .take(if short { 2 } else { CELLS.len() })
+        .filter(|c| !(a.forward || a.versions) || a.flights.contains(&c.0))
+        .take(match (!a.site.is_empty(), short) {
+            (true, _) => 1,
+            (false, true) => 2,
+            (false, false) => CELLS.len(),
+        })
         .map(|c| (c, false))
         .chain(TOUCH.iter().filter(|_| !short).map(|c| (c, true)));
     for (&(flight, live, near), touch) in asked {
@@ -602,6 +627,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
         name: format!("{}_{}", s.from, s.to),
         cells,
         gate: s.gate,
+        work: s.work.clone(),
     })
 }
 

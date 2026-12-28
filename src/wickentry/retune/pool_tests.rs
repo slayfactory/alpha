@@ -41,6 +41,7 @@ fn args(
         dump_bars: false,
         lot_drop: None,
         mark_rows: Vec::new(),
+        crossed_first_pass: false,
     }
 }
 

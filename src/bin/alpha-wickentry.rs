@@ -133,6 +133,15 @@ enum RetuneCmd {
         /// with `--dump-fills`: no `overlay-*.tsv` (≈ 50 MB a cell: a grid pass of hundreds of cells would fill the disk); the lots and positions stay
         #[arg(long)]
         no_overlays: bool,
+        /// TK-1125 H-621 (`wickentry/crossed.rs`): the sends a cell of `bx=4` has refused, those the best quote crosses at their
+        /// arrival: lines `coin arrive_ms sd price` under headers `# from to flight_ms` (tabs); a `bx=4` run needs it or
+        /// `--crossed-first-pass`
+        #[arg(long)]
+        crossed_file: Option<PathBuf>,
+        /// TK-1125: a `bx=4` run that has no list of its own yet (pass 1); without it a missing list, another flight or 0 sends in
+        /// common with the list is an error
+        #[arg(long)]
+        crossed_first_pass: bool,
         /// TK-1125 liquidity ban (В-352): the `ban.tsv` of `retune coin-ban`; required by a cell with the key `cb` = k (the k-th rule of the table), ignored (never read) otherwise
         #[arg(long)]
         coin_ban_file: Option<PathBuf>,
@@ -707,6 +716,16 @@ enum Cmd {
     },
 }
 
+/// The list of `--crossed-file`, read before the run.
+fn load_crossed(path: Option<&std::path::Path>) -> anyhow::Result<()> {
+    let Some(path) = path else {
+        return Ok(());
+    };
+    let n = alpha::wickentry::crossed::load(path)?;
+    eprintln!("crossed list: {n} sends");
+    Ok(())
+}
+
 fn main() -> Result<ExitCode> {
     let done: Result<()> = match Cli::parse().cmd {
         Cmd::Book { cmd } => alpha::wickentry::book::run(cmd),
@@ -781,31 +800,36 @@ fn main() -> Result<ExitCode> {
                 timeout_s,
                 dump_fills,
                 no_overlays,
+                crossed_file,
+                crossed_first_pass,
                 coin_ban_file,
                 dump_bars,
                 lot_drop_file,
                 mark_rows,
-            } => driver::run(&driver::RunArgs {
-                stage,
-                cells,
-                ctx_root,
-                blocks: driver::parse_blocks(&blocks)?,
-                phases,
-                threads,
-                d0,
-                out,
-                root,
-                only,
-                pilot,
-                dump_pos,
-                marks,
-                timeout_s,
-                dump_fills,
-                no_overlays,
-                coin_ban: coin_ban_file,
-                dump_bars,
-                lot_drop: lot_drop_file,
-                mark_rows,
+            } => load_crossed(crossed_file.as_deref()).and_then(|()| {
+                driver::run(&driver::RunArgs {
+                    stage,
+                    cells,
+                    ctx_root,
+                    blocks: driver::parse_blocks(&blocks)?,
+                    phases,
+                    threads,
+                    d0,
+                    out,
+                    root,
+                    only,
+                    pilot,
+                    dump_pos,
+                    marks,
+                    timeout_s,
+                    dump_fills,
+                    no_overlays,
+                    coin_ban: coin_ban_file,
+                    dump_bars,
+                    lot_drop: lot_drop_file,
+                    mark_rows,
+                    crossed_first_pass,
+                })
             }),
             RetuneCmd::NatrCells { label_cells, out } => natr::cmd_cells(&label_cells, &out),
             RetuneCmd::NatrGuard {

@@ -82,7 +82,7 @@ pub struct BlowCfg {
     pub wave_off: Option<i64>,
     /// `bs` / `bg`: the side and the trigger of the order
     pub with: With,
-    /// `bx`: how the bounce entry's order behaves in flight (`flight_fill`); 0 = the stored form (a new extreme before it is live takes it back), 1 = a limit that crosses as a taker, 2 = post-only, rejected, 3 = post-only with the robot's own cancel on a new extreme
+    /// `bx`: how the bounce entry's order behaves in flight (`flight_fill`); 0 = the stored form (a new extreme before it is live takes it back), 1 = a limit that crosses as a taker, 2 = post-only, rejected, 3 = post-only with the robot's own cancel on a new extreme, 4 = post-only refused by the quote alone (`BlowCtx::crossed`), never by a print
     pub bx: u8,
     /// `br=w`: the robot of `bx` reads the whole ms of a bounce before it sends
     pub whole: bool,
@@ -322,6 +322,8 @@ pub struct BlowCtx<'a> {
     pub slip: f64,
     /// the coin's mark rows (`ma=a` / `ma=b`), empty = none
     pub marks: &'a [markgate::Row],
+    /// `bx=4`: does the other side's best quote cross a send of side `sd` at `price` arriving at this ms
+    pub crossed: &'a dyn Fn(i64, f64, f64) -> bool,
 }
 
 /// When an order is taken away (the flight of the cancel included).
@@ -1061,7 +1063,7 @@ fn last_of_ms(t: &[i64], p: &[f64], k: usize) -> Option<f64> {
 /// The bounce entry as an order at an exchange (`bx`): it cannot be taken back in flight. Sent on a bounce print (`br=w`: after the whole ms of it) at the extreme known then, it arrives `bf` later; prints of the very ms of an
 /// arrival are before it. If the last print before the arrival is strictly beyond its price it crosses: `bx=1` fills it at the arrival at its own limit as a taker; `bx=2` (post-only) is rejected, the robot learns that `bf`
 /// later, and sends again at once if a print `bb` back from the running extreme is already there, else at the next one. Else it rests at the extreme it was sent at, never moved, its wave counted from that extreme, and is filled
-/// by the first print strictly beyond it. `bx=3` = `bx=2`, and the robot sends a cancel on seeing a new extreme: it arrives `bf` later (a fill before stands), the robot learns it `bf` after that and sends again as after a
+/// by the first print strictly beyond it. `bx=4` = `bx=2`, but the refusal is the exchange's own: the best quote of the other side crosses at the arrival (`crossed`), never the last print. `bx=3` = `bx=2`, and the robot sends a cancel on seeing a new extreme: it arrives `bf` later (a fill before stands), the robot learns it `bf` after that and sends again as after a
 /// rejection. `bn` above 0: a send is made at a print only, the first one with the bounce seen since the last new extreme and `bn` ms
 /// passed since it (after a rejection: not before the robot knows of it). `bm` above 0: a send with a low mark is held (`Mark`,
 /// `marked`), over rejections too. `bi=1` moves the arrival before the prints of its ms.
@@ -1126,7 +1128,12 @@ pub(crate) fn flight_fill(
                     if s.arrive > f.life.end() {
                         break 'prints;
                     }
-                    if !beyond(s.price, f.last, sd, tick) {
+                    let rests = if cfg.bx == 4 {
+                        !(ctx.crossed)(s.arrive, sd, s.price)
+                    } else {
+                        !beyond(s.price, f.last, sd, tick)
+                    };
+                    if rests {
                         f.resting = true;
                         o.old_ext = beyond(s.ext, f.ext, sd, tick);
                     } else if cfg.bx == 1 {
