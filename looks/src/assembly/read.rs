@@ -398,7 +398,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>, own: Option<&[u32]>) -> R
     let asked = CELLS
         .iter()
         .filter(|c| !a.size || c.0 == a.size_flight)
-        .filter(|c| !(a.versions || !a.second_cells.is_empty()) || a.flights.contains(&c.0))
+        .filter(|c| a.flights.contains(&c.0) || !a.versions && a.second_cells.is_empty())
         .take(match (!a.site.is_empty(), short) {
             (true, _) => 1,
             (false, true) => 2,
@@ -417,45 +417,43 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>, own: Option<&[u32]>) -> R
             .collect(),
     };
     for (flight, id, near, touch) in asked {
-        {
-            let cases = load::read(
-                &loader,
-                &Source {
-                    runs: runs.clone(),
-                    walk: walk_path.clone(),
-                    cell: id,
-                    flight,
-                    books: Some(&store),
-                },
-            )
-            .with_context(|| format!("cell {id}"))?;
-            ensure!(!cases.lots.is_empty(), "cell {id}: no lot");
-            print!("cell\t{id}\t{}", cases.said);
-            let mut study = longline::study(
-                cases,
-                &longline::Ctx {
-                    dir: &s.dir,
-                    bars: &a.bars,
-                    tape: &a.tape,
-                    carry: carry.map(|c| (c.dir.as_path(), c.to)),
-                    from: s.from,
-                    threads: a.threads,
-                },
-                (floor, last),
-            )?;
-            // the risk set's take: its price and the prints that may fill it
-            walk::prints(&mut study.cases.lots, &a.tape, last + 1, a.threads)?;
-            let reads = reads(&study, id, flight, &walk, a, last)?;
-            cells.push(Cell {
-                id,
+        let cases = load::read(
+            &loader,
+            &Source {
+                runs: runs.clone(),
+                walk: walk_path.clone(),
+                cell: id,
                 flight,
-                near,
-                touch,
-                study,
-                reads,
-                refused: refused(&runs, id)?,
-            });
-        }
+                books: Some(&store),
+            },
+        )
+        .with_context(|| format!("cell {id}"))?;
+        ensure!(!cases.lots.is_empty(), "cell {id}: no lot");
+        print!("cell\t{id}\t{}", cases.said);
+        let mut study = longline::study(
+            cases,
+            &longline::Ctx {
+                dir: &s.dir,
+                bars: &a.bars,
+                tape: &a.tape,
+                carry: carry.map(|c| (c.dir.as_path(), c.to)),
+                from: s.from,
+                threads: a.threads,
+            },
+            (floor, last),
+        )?;
+        // the risk set's take: its price and the prints that may fill it
+        walk::prints(&mut study.cases.lots, &a.tape, last + 1, a.threads)?;
+        let reads = reads(&study, id, flight, &walk, a, last)?;
+        cells.push(Cell {
+            id,
+            flight,
+            near,
+            touch,
+            study,
+            reads,
+            refused: refused(&runs, id)?,
+        });
     }
     Ok(Range {
         name: format!("{}_{}", s.from, s.to),
