@@ -167,14 +167,24 @@ Cell: largest fall % of the deposit · risk / reward · $. «all» = one account
 - The minus sign of a negative month start, «Из них отложено» hidden under a filter, the hint that «отложено» is not untouchable.
 - Leverage table: the 11 risk / reward cells are rounded once.
 
-## The `sitefeed 2` publish: stopped before the live page (28.12, executor)
+## Live since 28.12: `sitefeed 2`, one reading of the prints
 
-**Nothing is published.** The page at :8090 still runs `sitefeed 1` and its wasm. Master 0cec9871e, stored walk, quotes and marks, no engine run.
+The page at http://5.231.25.224:8090/ has the four feeds in `sitefeed 2`, the new `sitecount.wasm` and version 4's eight changed trades. The page file is unchanged. Stored walk, quotes and marks of master 0cec9871e; no engine run.
 
-- **Fixed 500 $, 100 % share:** old and new feeds count the same, 96 settings (1x / 2x, fixed / ceiling / reinvest, all months and each) in each of versions 1 - 4, 0 different. Versions 1 - 3: the new feed is the old one but for the header (no limit at the stop); version 4: 15 lines longer.
-- **Version 4, a third, grid 0, 1x against `size-weight/page-before-after.txt`:** 30 of 36 equal (all fixed and ceiling ones); **the opening view 13 064 $ / largest fall 411 $ / risk - reward 1.36** (live 13 544 / 369 / 1.42), fixed 500 $ 5 701 $ (live 5 785).
-- **6 differ, all full reinvestment**, February - July and all months ($ / fall $ / r-r, page feed | the file): 10 % 10 811 / 4 462 / 0.83 | 11 086 / 4 721 / 0.84; 10 % Feb - Jul 9 646 / 1 784 | 9 546 / 1 759; 25 % 20 818 / 9 312 | 21 845 / 9 703; 25 % Feb - Jul 18 581 / 3 438 | 18 418 / 3 391; 100 % 36 680 / 22 244 | 37 005 / 21 456; 100 % Feb - Jul 33 822 / 7 300 | 33 841 / 7 310.
-- **Why:** the page's path (`assembly --site`) reads a waiting part's prints up to 20 000 $ (`looks/src/assembly/read.rs:25`); the file was counted on the size plan's deeper reading (`--size`: longer lists in 394 and 114 lots), and that feed with the page's size rule gives the file's 36 rows exactly. The live page has the same limit today: its 100 % rows are 36 680 / 33 822, not 37 005 / 33 841.
-- **Also:** version 4's new `lots.tsv` differs from the old one (the limit at the stop's price, about 13 rows); the trades' charts are drawn from the old export and a feed-only publish leaves them.
-- **Ready to publish:** srv `/tmp/tk1125-site2/` (`site/<b>/feed.tsv.gz`, `sitecount.wasm` built on Sofia; tmpfs, gone on reboot). Way back after a publish: `/box/offload-srv-2026-12-28/tk1125-site-feed1.tar` (index, wasm, `data/runs/wk-v1` ... `wk-v4`, made today). The new wasm itself was not run; the click check was not run.
+- **Reading (code, e24e410e1):** a waiting part's prints are no longer cut at 20 000 $ (`looks/src/assembly/read.rs`); the page and the size plan read the same way (test `the_prints_are_read_past_20_000_dollars`). The first try stopped on it: 6 of 36 full-reinvest settings differed from the size plan's table.
+- **Opening view** (version 4, a third, one 500 $ deposit, share 10 %, 1x, ceiling 1 000 $): **13 064 $, largest fall 411 $, risk - reward 1.36** (before 13 544 / 369 / 1.42: the limit at the stop now takes the page's share of each print). Fixed 500 $: 5 701 $ (before 5 785).
+- **All 36 settings** of `size-weight/page-before-after.txt` equal. Versions 1 - 3: 96 settings at 100 % share unchanged, the feeds differ by the header alone. Version 4 at fixed 500 $ / 100 %: unchanged.
+- **Full reinvestment, version 4, what moved** ($ / fall $, before -> now; all months | February - July):
 
+| share, lever | all months | February - July |
+|---|---|---|
+| 10 %, 1x | 12 931 / 4 860 -> 11 086 / 4 721 | 10 612 / 1 502 -> 9 546 / 1 759 |
+| 25 %, 1x | 24 408 / 9 810 -> 21 845 / 9 703 | 19 777 / 3 075 -> 18 418 / 3 391 |
+| 100 %, 1x | 36 680 / 22 244 -> 37 005 / 21 456 | 33 822 / 7 300 -> 33 841 / 7 310 |
+| 100 %, 2x | 15 430 / 24 997 -> 15 767 / 24 208 | 17 147 / 13 957 -> 17 180 / 14 028 |
+
+  At 10 and 25 % most of the move is the stop's tenth; at 100 % it is the reading alone (100 %, 2x, October - December: 8 543 / 6 365 -> 8 541 / 6 361).
+- **Trades:** 8 lots of version 4 have another price of the limit at the stop (no. 711, 1770, 1805, 1929, 2121, 2264, 2269, 2296); their files, `index.json` and `check.json` are the new export's, so a chart shows what the table counts. The tick files cover every window and are unchanged. The export needs `ev_tape.py`, `bars42.py`, `tk727_lib.py` beside the exporter, which are not in git (taken from the last export's scratch).
+- **Size and time:** version 4's feed 4 008 760 -> 4 124 148 bytes (+2.9 %); the native count of 36 settings 0.37 -> 0.39 s; the page's slowest recount 417 ms.
+- **Checked:** md5 of the wasm, the feeds and the page file = the built files, also as served; `months.js` from Sofia on the live page, four books: months 264 / 0 different, clicks 27 / 0 wrong, mixed settings 160 / 0 different, no page error.
+- **Way back:** `/box/offload-srv-2026-12-28/tk1125-site-feed1.tar` (index, wasm, `data/runs/wk-v1` ... `wk-v4`), unpack in `/data/pages/ml`.
