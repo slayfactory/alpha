@@ -157,3 +157,26 @@ fn a_feed_reads_back_and_its_cut_prints_count_the_same() {
         }
     }
 }
+
+#[test]
+fn the_limit_at_the_stop_has_the_share_of_each_print_that_the_take_has() {
+    let mut l = lot(0, -0.01);
+    if let Some(b) = &mut l.body {
+        // coins enough for the whole order twice over
+        b.stop = Some(Stop {
+            t: 20,
+            net: -0.02,
+            may: vec![(21, 1_000.0)],
+        });
+    }
+    let lots = [l];
+    let why = |market: Option<f64>| {
+        let h = How {
+            market,
+            ..how(1.0, Money::Fixed)
+        };
+        deal(&lots, &h, 0).taken[0].why
+    };
+    // about 490 coins to sell: all of the print fills it, a tenth of it does not
+    assert_eq!((why(None), why(Some(0.1))), (1, 2));
+}

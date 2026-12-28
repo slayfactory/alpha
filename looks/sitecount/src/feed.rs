@@ -1,6 +1,6 @@
 //! A book's feed as text: a line `sitefeed 1`, then a lot a line, tab-separated. A lot the row does not take has the first eleven
 //! fields alone. A print is `dt:coins`, `dt` from the fill. The prints are cut where no order of the book can reach them: an order
-//! is at most the $ that traded against it (`usd`) x the size rule, and a take has at least a tenth of a print.
+//! is at most the $ that traded against it (`usd`) x the size rule, and an exit's limit has at least a tenth of a print.
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -65,9 +65,9 @@ pub struct Reach {
     pub take: f64,
 }
 
-/// The page's: the take has at least a tenth of a print.
+/// The page's: an exit's limit has at least a tenth of a print.
 pub const PAGE: Reach = Reach {
-    stop: 1.0,
+    stop: 10.0,
     take: 10.0,
 };
 

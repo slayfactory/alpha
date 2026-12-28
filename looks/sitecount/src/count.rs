@@ -205,7 +205,7 @@ pub struct Taken {
 }
 
 /// How a lot of `size` $ leaves: its pieces and what the page shows of it. `half` is the share of the setting's take, `slice` the
-/// part of each print the take may have.
+/// part of each print the take and the limit at the stop may have.
 fn leave(
     l: &Lot,
     b: &Body,
@@ -232,7 +232,8 @@ fn leave(
         let need = size / l.p_in;
         let (mut got, mut last) = (0.0, s.t);
         for &(at, c) in &s.may {
-            got += c;
+            // the same share of each print as the take has
+            got += c * slice;
             last = at;
             if got >= need {
                 break;
