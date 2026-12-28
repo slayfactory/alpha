@@ -18,9 +18,26 @@ Owner: «поэкспериментируй с вот этими 2 процен�
 
 ## Result (engine pass 2, reader dc5ced1f0; one 500 $ deposit, four grids, version 4 with a third)
 
+**The best working variant: on longs, two half orders, half on a 1 % bounce and half on 2 %.** It pays by a lower fall, not by more $ (at equal sizes +192, -12, +150, +11 $). The smaller bounce is another trade: its order already rests at an earlier extreme and needs no race, and it pays for that by standing too early on the good sticks, so it helps beside 2 % and not instead of it. The table is **the critic's count from two stored books, found after the look, not run by the engine** (`docs/research/reviews/tk1125-critic-2026-12-28-earlier-send.md`; about 40 looks: weights, bounces, sides). Longs on their own deposit, $ / largest fall (% of 500 $) / risk-reward; **bad case** = the largest fall that one in twenty of 4 000 redraws of whole 3-day blocks exceeds:
+
+| longs only | 2 % whole | half 1 % + half 2 % | redrawn fall lower in | $ at the same bad case |
+|---|---|---|---|---|
+| Feb - Jul, 4 ms | 2 915 / 9.9 / 1.76, bad case 11.2 | **3 107 / 8.0 / 1.89, bad case 9.2** | 73 % | +863 [618; 1 118] |
+| Oct - Dec, 4 ms | 815 / 9.2 / 1.92, bad case 11.6 | **802 / 7.2 / 1.95, bad case 9.7** | 91 % | +149 [66; 234] |
+| Feb - Jul, 8 ms | 1 625 / 13.1 / 1.53, bad case 18.0 | **1 775 / 11.9 / 1.64, bad case 15.5** | 77 % | +435 [242; 620] |
+| Oct - Dec, 8 ms | 543 / 10.1 / 1.81, bad case 14.3 | **554 / 6.5 / 1.75, bad case 11.5** | 80 % | +149 [55; 244] |
+
+The bands take the two bad cases as known, so they are too narrow; risk-reward of a book with mixed sizes is not comparable to the letter; the $ gain at 4 ms, February - July, is 54 % its ten best sticks. It is not mere halving: 2 % halved on the same sticks gives $ per bad case x1.09, 0.82, 1.13, 0.82 against x1.30, 1.18, 1.27, 1.27 (rows in the table's order).
+
+**The caveat that changes the decision:** in one deposit with the shorts at 2 % little is left, $ per bad case x1.07, 0.98, 1.11, 1.00 (rows in the table's order).
+
+**The base: version 4 at 2 %**, both sides, one deposit, 4 ms: 4 404 / 10.3 / 1.78 (February - July), 1 377 / 9.7 / 1.87 (October - December).
+
+### One bounce in place of 2 %
+
 **Gates.** Bounce 2 % at 4 and 8 ms equals H-621's near-limit lots (cells 9101 / 9108) exactly: engine 16 of 16, after the exit news 16 of 16. Its $ and falls equal H-621's tables (4 ms 4 404 / 10.3 % and 1 377 / 9.7 %; 8 ms 2 645 / 18.1 % and 764 / 10.4 %).
 
-**By the reading rule no smaller bounce beats 2 %.** At 8 ms each one either raises the largest fall or lowers the October - December $; every $ difference at 8 ms is inside the noise band. At 4 ms 0.75 and 1 % give February - July +511 and +430 $ (above the noise band) with October - December -100 and -43 $ (inside it).
+**By the reading rule no smaller bounce beats 2 %.** The rule could hardly pass any bounce: over redrawn 3-day blocks part (a) holds on both ranges in 1 - 2 of 100 for 0.5 - 1 % and in 8 of 100 for 1.5 %. At the bad case of 2 % (one in twenty of the redrawn falls) 1 % makes -515 and -186 $ at 4 ms, +183 and -163 $ at 8 ms. At 8 ms each one either raises the largest fall or lowers the October - December $; every $ difference at 8 ms is inside the noise band. At 4 ms 0.75 and 1 % give February - July +511 and +430 $ (above the noise band), paid by a larger bad case: at 1 % 13.5 against 11.1 %, with October - December -100 and -43 $ (inside it).
 
 $ / largest fall (% of 500 $) / risk-reward; both sides:
 
@@ -50,6 +67,8 @@ Long / short ($ / fall %):
 | 1.5, 8 ms | 1 733 / 13.4; 1 010 / 19.0 | 614 / 7.6; 201 / 13.7 |
 | 2, 8 ms | 1 638 / 13.1; 1 006 / 11.5 | 547 / 10.1; 218 / 13.3 |
 
+At the bad case of 2 % on a deposit of its own: shorts at 1 % -521 / -199 / -380 / -82 $ (4 ms, 8 ms; February - July, October - December in each); longs at 1.5 % +195 / +131 / +98 / +16 $, every band holding zero; in one deposit with shorts at 2 % -292 / +205 / -28 / -1 $.
+
 **(a) Delay curve** ($ / fall %):
 
 | flight, ms | 2 | 3 | 4 | 6 | 8 |
@@ -59,7 +78,7 @@ Long / short ($ / fall %):
 | bounce 1, Feb - Jul | - | - | 4 833 / 10.0 | 4 017 / 13.7 | 2 892 / 18.0 |
 | bounce 1, Oct - Dec | - | - | 1 335 / 11.2 | 935 / 14.6 | 735 / 12.4 |
 
-From 4 to 2 ms at bounce 2 %: +1 199 $ and +630 $ (600 and 315 $ a ms), more than any bounce gave at 4 ms.
+From 4 to 2 ms at bounce 2 %: +1 199 $ and +630 $ (600 and 315 $ a ms), more than any bounce gave at 4 ms. Of it 711 and 464 $ are orders that never fill at 4 ms, 277 and 117 $ the same price filled later, 208 and 13 $ the later exit. Without fills in the first ms after the arrival 2 ms adds 553 and 133 $. 2 ms is not in reach of the feed as measured: the last print of the send's ms is heard after 3.7 and 3.3 ms at the median (`feed-lateness.md`).
 
 **(b) Stick by stick against 2 % at 8 ms** (sticks a grid; $):
 
@@ -72,10 +91,12 @@ From 4 to 2 ms at bounce 2 %: +1 199 $ and +630 $ (600 and 315 $ a ms), more tha
 | 1 | Oct - Dec | 145, +295 | 60, -327 | 94, -16 | 93, 10 |
 | 1.5 | Oct - Dec | 72, +219 | 40, -171 | 93, -28 | 78, 7 |
 
-The smaller bounce takes lots that 2 % does not have at 8 ms, and it stands at a worse price on sticks both take: that takes back about three quarters of the gain in February - July (and at 1.5 % in October - December) and more than all of it at 0.5 - 1 % in October - December. «Won back» also holds sticks where no 2 % bounce came (sticks sent 7 929 against 7 302 at 0.5 %, February - July); the two are not split, so the thesis' share of orders that fill at 4 ms and never at 8 is not measured by this table. What a refusal saved against a filled order is not computed here. All classes, 4 ms included: `earlier-send/stick.tsv`.
+The smaller bounce takes lots that 2 % does not have at 8 ms, and it stands at a worse price on sticks both take: that takes back about three quarters of the gain in February - July (and at 1.5 % in October - December) and more than all of it at 0.5 - 1 % in October - December. «Won back» at 1 %, 8 ms split: 59 and 32 lots where a 2 % bounce never came (+18 and -7 $); 16 and 5 lots that the flight took from 2 % (+72 and +32 $), about 5 % of the 1 377 and 513 $ the flight takes; 396 and 84 lots filled at an earlier extreme where 2 % sent and never filled (+1 049 and +263 $). The thesis does not hold: 69 - 78 % of sends at the same extreme leave in the same ms at any bounce. What a refusal saved at 2 %, 4 ms: +8 and +38 $ (`post-only.md`, first pass against final); at 8 ms not computed. All classes, 4 ms included: `earlier-send/stick.tsv`.
+
+Filled in the last quarter / last third of the stick (60 s): 2 % at 4 ms 53 / 63 and 44 / 57 % of the lots, 1 % 50 / 61 and 42 / 55 %; at 2 ms 55 / 65 and 47 / 59 %. The lots with over a quarter to go hold about 90 % of the minuses.
 
 **(c) Sends** (February - July / October - December, 8 ms; 4 ms is lower): sends a stick 1.031 / 1.033 at 0.5 %, 1.019 / 1.026 at 1 %, 1.012 / 1.017 at 2 %; sticks sent 7 929 / 3 600 at 0.5 % against 7 302 / 3 316 at 2 %; the most sends for one stick 3; the most in one second 9 / 35. `earlier-send/sends.tsv`.
 
 **How an order is taken away.** As in «A stick that goes on» above: the engine does not move a resting limit; a new extreme fills it (it is short of the extreme). It leaves only by a fill, a post-only refusal at the arrival, or the end of its 1 s life; after a refusal the next send goes to the latest extreme at the next bounce of the cell's size.
 
-**Limits.** Seen days; nine rows were looked at against the base. The crossed lists were judged in two passes (second pass: 9 and 40 new sends against 293 and 571). The lots are on srv `/tmp/tk1125-es` (tmpfs, `/data` is full): a reboot loses them. All rows with long / short, trades, win rate, worst trade and months: `earlier-send/rows.tsv`.
+**Limits.** Seen days; nine rows were looked at against the base. The crossed lists were judged in two passes (second pass: 9 and 40 new sends against 293 and 571); without their lots every row rises by 0 - 30 $, the falls stay. The lots are on srv `/tmp/tk1125-es` (tmpfs, `/data` is full, 2.0 GB, not copied): a reboot loses them. To make them again: `tools/p42/tk1125/earlier-send/engine.sh`, then `reader.sh 2 gate news walk tables` (both as systemd units; reader binary of dc5ced1f0 in `/tmp/tk1125-es/bin`). Wall on srv: engine chain about 3 h 45 min, reader about 2 h 10 min (exit news 2, book warm 14, gaps 8, walk 38, tables 64 min). They need the H-621 outputs and binaries in `/tmp/tk1125-po` (also tmpfs: after a reboot H-621 is run first). The critic's long pair is counted by its own scripts in srv `/tmp/tk1125-crit4` (tmpfs too). All rows with long / short, trades, win rate, worst trade and months: `earlier-send/rows.tsv`.
