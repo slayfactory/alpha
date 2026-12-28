@@ -1,11 +1,11 @@
 #!/bin/bash
-# Glue: TK-1125 H-636 (`kb/task/TK-1125/delay-tail.md`), on srv: H-621's `post-only/srv.sh` at one more delay, 12 ms; its own work
-# directory, the stored pass's binaries and book stores read and copied only. Computes nothing: the engine and the readers do.
-# usage: srv12.sh engine <fj|oct> 12 [crossed-file] | news <fj|oct> 12 new [b] | walk <fj|oct> 12 | list <fj|oct> 12
+# Glue: TK-1125 H-636 (`kb/task/TK-1125/delay-tail.md`), on srv: the 7 and 12 ms cells of one engine pass, the repaired post-only
+# rule of H-621, lists, news, walk. The stored pass's binaries and book stores are read and copied only. Computes nothing.
+# usage: srv7.sh engine <fj|oct> 7 [crossed-file] | news <fj|oct> 7 | walk <fj|oct> 7 | list <fj|oct> 7 [b]
 set -euo pipefail
 export LC_ALL=C
 STAGE=$1; R=$2; F=${3:-4}
-PO=/tmp/tk1125-po; W=/tmp/tk1125-dt12; P=$W/log; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store
+PO=/tmp/tk1125-po; W=/tmp/tk1125-dt7; P=$W/log; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store
 ENGINE=$PO/bin/alpha-wickentry; LOOK=/tmp/tk1125-br/bin-dt/alpha-look; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
 case $R in
   fj) N=/data/tk1125/newdays/2026-02-01_2026-07-31; FROM=2026-02-01; TO=2026-07-31
@@ -15,10 +15,15 @@ case $R in
   *) echo "range: fj | oct"; exit 2 ;;
 esac
 case $F in
-  4) OFFS="1504 6101"; NEWS="2504:1504 9101:6101"; COPIES="3404:1504:4:4 7101:6101:4:4"; KEPT="1504 3404 7101" ;;
-  12) OFFS="1512 6112"; NEWS="2512:1512 9112:6112"; COPIES="3412:1512:12:12 7112:6112:12:12"; KEPT="3412 7112" ;;
-  *) echo "flight: 12"; exit 2 ;;
+  7) ;;
+  *) echo "the delay argument is 7 (it runs the 7 and the 12 ms cells together)"; exit 2 ;;
 esac
+# engine cells, repaired post-only rule: 2507 version 1's order, 9107 version 4's, 9707 the same on a 3 % blow (7 ms);
+# 2512 / 9112 the 12 ms twins. `cell(id, near, blow 3 %, delay)` from the stored cell 1504's row.
+CELLS="2507 9107 9707 2512 9112"
+CROSSED_CELLS="2507:2:0 9107:2:-0.05 9707:2:-0.05 2512:2:0 9112:2:-0.05"
+COPIES="3407:2507:7:7 7107:9107:7:7 3707:9707:7:7 3412:2512:12:12 7112:9112:12:12"
+KEPT="3407 7107 3707 3412 7112"
 D="--from $FROM --to $TO"
 S=$W/$R; GRIDS="0 500 250 750"
 mkdir -p $S $P
@@ -42,23 +47,23 @@ if [ "$STAGE" = engine ]; then
   . $A/engine-lock.sh
   PRIORITY=research P42_LOCKPY=$A/engine_lock.py p42_lock_acquire || exit 1
   echo "lock taken $(date -u +%T)"
-  # a second pass with the list runs the new cells alone
-    for p in $GRIDS; do
+  for p in $GRIDS; do
     room; G=$S/run$F${CROSSED:+b}/p$p; mkdir -p $G; s=$(date +%s)
-    awk -F'\t' -v offs="$OFFS" -v news="$NEWS" -v f="$F" -v gate="${CROSSED:+no}" 'BEGIN{OFS="\t"}
-      function cell(id, bx, off,   k, q) { $0=row; k=$3; q=$4
-        if (off) { if (sub(/;bb=/, ";bo=-0.05;bb=", k)+sub(/;bb=/, ";bo=-0.05;bb=", q)!=2) exit 1 }
-        if (f!=4) { if (sub(/;bf=4;/, ";bf=" f ";", k)+sub(/;ml=4;/, ";ml=" f ";", k)+sub(/;bf=4;/, ";bf=" f ";", q)+sub(/;ml=4;/, ";ml=" f ";", q)!=4) exit 1 }
-        if (bx) { if (sub(/;bx=2;/, ";bx=4;", k)+sub(/;bx=2;/, ";bx=4;", q)!=2) exit 1 }
-        $1=id; $3=k; $4=q; $7="po-" id; print }
-      NR==1{print} $1==1504{row=$0; split(offs,o," "); split(news,n," ")
-        if (gate=="") { if (o[1]==1504) print row; else cell(o[1],0,0); cell(o[2],0,1) }
-        split(n[1],a,":"); cell(a[1],1,0); split(n[2],b,":"); cell(b[1],1,1) }' $N/run/p$p/cells.in > $G/cells.in
-    $ENGINE retune run --stage dump-site --cells $G/cells.in --ctx-root $N/ctx-db --blocks $BLOCKS --phases $p --threads 8 --d0 10000 --marks --dump-fills --no-overlays $([ -n "$CROSSED" ] && echo "--crossed-file $CROSSED" || echo --crossed-first-pass) --timeout-s 1800 --out $G > $G/stdout.json 2> $G/stderr.log ||
+    awk -F'\t' -v ids="$CELLS" -v gate="${CROSSED:+no}" 'BEGIN{OFS="\t"}
+      function cell(id,   near, small, f, k, q) { $0=row; k=$3; q=$4
+        near = substr(id,1,1)=="9"; small = substr(id,2,1)=="7"; f = substr(id,3,2)+0
+        if (near && sub(/;bb=2;/, ";bo=-0.05;bb=2;", k)+sub(/;bb=2;/, ";bo=-0.05;bb=2;", q)!=2) exit 1
+        if (small && sub(/;be=5;/, ";be=3;", k)+sub(/;be=5;/, ";be=3;", q)!=2) exit 1
+        if (sub(/;bf=4;/, ";bf=" f ";", k)+sub(/;ml=4;/, ";ml=" f ";", k)+sub(/;bf=4;/, ";bf=" f ";", q)+sub(/;ml=4;/, ";ml=" f ";", q)!=4) exit 1
+        if (sub(/;bx=2;/, ";bx=4;", k)+sub(/;bx=2;/, ";bx=4;", q)!=2) exit 1
+        $1=id; $3=k; $4=q; $7="dt-" id; print }
+      NR==1{print} $1==1504{row=$0; if (gate=="") print row; n=split(ids, c, " "); for(i=1;i<=n;i++) cell(c[i])}' $N/run/p$p/cells.in > $G/cells.in
+    [ $(wc -l < $G/cells.in) = $([ -z "$CROSSED" ] && echo 7 || echo 6) ] || { echo "cells.in: $(wc -l < $G/cells.in) lines"; p42_lock_release; exit 1; }
+    $ENGINE retune run --stage dump-site --cells $G/cells.in --ctx-root $N/ctx-db --blocks $BLOCKS --phases $p --threads 8 --d0 10000 --marks --dump-fills --no-overlays $([ -n "$CROSSED" ] && echo "--crossed-file $CROSSED" || echo --crossed-first-pass) --timeout-s 3600 --out $G > $G/stdout.json 2> $G/stderr.log ||
       { tail -5 $G/stderr.log; p42_lock_release; exit 1; }
     find $G -maxdepth 1 -type f ! -name fills.tsv ! -name fills-parts.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name macd-shape.tsv ! -name run.json ! -name cells.tsv ! -name cells.in ! -name stderr.log -delete
     wall engine-p$p
-    if [ -z "$CROSSED" ] && [ $F = 4 ]; then
+    if [ -z "$CROSSED" ]; then
       a=$(awk -F'\t' 'NR==1||$1==1504' $G/fills.tsv | md5sum | cut -c1-32); b=$(awk -F'\t' 'NR==1||$1==1504' $N/run/p$p/fills.tsv | md5sum | cut -c1-32)
       echo "grid $p gate1504 $([ $a = $b ] && echo equal || echo DIFFER)"
       [ $a = $b ] || { p42_lock_release; exit 1; }
@@ -67,13 +72,8 @@ if [ "$STAGE" = engine ]; then
   done
   p42_lock_release
 elif [ "$STAGE" = news ]; then
-  # `off`: the stored rule's cells, copied and compared with the assembly's stored lots. `new`: bx=4 under the stored ids.
-  KIND=$4; cd $S; room; s=$(date +%s)
-  if [ $KIND = off ]; then
-    split_run run$F off$F/run $OFFS
-  else
-    split_run run$F${5:+b} new$F/run $NEWS
-  fi
+  KIND=new; cd $S; room; s=$(date +%s)
+  split_run run${F}b new$F/run $CELLS
   cells=; for c in $COPIES; do cells="$cells --cell $c"; done
   cd $KIND$F
   $NEW book stop-news --run run/p0 run/p500 run/p250 run/p750 $cells --ticks $TICKS --out sn --threads 6 > stop-news.tsv
@@ -83,14 +83,6 @@ elif [ "$STAGE" = news ]; then
       awk -F'\t' -v c=$at -v k="$KEPT" 'BEGIN{n=split(k,x," "); for(i=1;i<=n;i++) keep[x[i]]=1} NR==1 || ($c in keep)' $f > $f.part; mv $f.part $f
     done
   done
-  if [ $KIND = off ]; then
-    for p in $GRIDS; do
-      for c in $COPIES; do c=${c%%:*}
-        a=$(awk -F'\t' -v c=$c 'NR>1 && $1==c' sn/p$p/fills.tsv | md5sum | cut -c1-32); b=$(awk -F'\t' -v c=$c 'NR>1 && $1==c' /data/tk1125/assembly/lots/$R/p$p/fills.tsv | md5sum | cut -c1-32)
-        echo "gate $R grid $p cell $c: $([ $a = $b ] && echo equal || echo DIFFER) ($(awk -F'\t' -v c=$c 'NR>1 && $1==c' sn/p$p/fills.tsv | wc -l) / $(awk -F'\t' -v c=$c 'NR>1 && $1==c' /data/tk1125/assembly/lots/$R/p$p/fills.tsv | wc -l)) lots"
-      done
-    done
-  fi
   wall stop-news-$KIND
 elif [ "$STAGE" = walk ]; then
   # the new rule's lots walked through the books: the assembly's warm store, copied, plus the new exits and sends
@@ -103,14 +95,14 @@ elif [ "$STAGE" = walk ]; then
   $NEW book warm --list sends.tsv --store store --warm-min 90 --threads 6 > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
   cat warm-sends.tsv; wall warm
   s=$(date +%s)
-  $LOOK assembly --range $N $FROM $TO $PWD 0 0 0 --gaps --variants 7112:12:2 3412:12:2 --tape $TICKS --out $D4/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
+  $LOOK assembly --range $N $FROM $TO $PWD 0 0 0 --gaps --variants 3407:7:2 7107:7:2 3707:7:2 3412:12:2 7112:12:2 --tape $TICKS --out $D4/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
   $NEW book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --store store --stored-only \
-    --stop-at 0,4,8,12,16,24,108,116,124,132 --ticks $TICKS --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
+    --stop-at 0,4,7,8,12,14,16,24,108,114,116,124,132 --ticks $TICKS --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
     --grid-mo 0:125,250:187,500:0,750:62 --threads 4 --out walk.tsv > walk.summary 2> walk.err || { tail -20 walk.err; exit 1; }
   wall walk
 elif [ "$STAGE" = list ]; then
   # the sends of the new cells the best quote crosses (`--stage crossed`), from the run's own orders
-  cells="2512:2:0 9112:2:-0.05"
+  cells="$CROSSED_CELLS"
   O=$S/crossed$F; B=$S/books; mkdir -p $O; s=$(date +%s); RUNDIR=$S/run$F${4:+b}
   [ -d $B ] || cp -a $PO/$R/books $B
   look() { $LOOK bounce-grid --stage crossed --dir $N $D --runs $RUNDIR/p0 $RUNDIR/p500 $RUNDIR/p250 $RUNDIR/p750 --cell $cells --tape $TICKS --out $O "$@"; }

@@ -1,0 +1,36 @@
+gate	2026-02-01_2026-07-31	exits of 4 ms lots re-read at 8 ms	entered alike 2647	same $ 2195	sum of differences 2.07 $	sum of sizes 91.19 $	unwalked 3443
+gate	2026-02-01_2026-07-31	exits of 8 ms lots re-read at 4 ms	entered alike 2647	same $ 2188	sum of differences -9.17 $	sum of sizes 94.62 $	unwalked 2841
+unwalked	2026-02-01_2026-07-31	entry 8, exits 4	2841
+unwalked	2026-02-01_2026-07-31	entry 4, exits 8	3443
+unwalked	2026-02-01_2026-07-31	entry 4, stop 8, colour 4	0
+unwalked	2026-02-01_2026-07-31	entry 4, stop 4, colour 8	3443
+unwalked	2026-02-01_2026-07-31	all 8 ms	0
+unwalked	2026-02-01_2026-07-31	entry 4, exits 16	3443
+unwalked	2026-02-01_2026-07-31	entry 4, stop 16, colour 4	0
+unwalked	2026-02-01_2026-07-31	old rule: all 4 ms	0
+unwalked	2026-02-01_2026-07-31	old rule: entry 16, exits 4	1942
+unwalked	2026-02-01_2026-07-31	old rule: entry 4, exits 16	3315
+unwalked	2026-02-01_2026-07-31	old rule: all 16 ms	0
+later than 8	2026-02-01_2026-07-31	news autumn	no brake	engine 4607.8	life 4016.8	capped 4053.5	share_pct 6.2
+later than 8	2026-02-01_2026-07-31	news autumn	brake	engine 4365.9	life 3697.2	capped 3734.6	share_pct 5.6
+later than 8	2026-02-01_2026-07-31	news Feb-Jul	no brake	engine 4607.8	life 3902.6	capped 4016.6	share_pct 16.2
+later than 8	2026-02-01_2026-07-31	news Feb-Jul	brake	engine 4365.9	life 3576.7	capped 3691.9	share_pct 14.6
+rush	2026-02-01_2026-07-31	lots with 100 - 999 prints in 24 ms of 100	74.3	late inside of 100	24.2
+gate	2026-10-01_2026-12-18	exits of 4 ms lots re-read at 8 ms	entered alike 787	same $ 670	sum of differences 9.60 $	sum of sizes 21.02 $	unwalked 1003
+gate	2026-10-01_2026-12-18	exits of 8 ms lots re-read at 4 ms	entered alike 787	same $ 670	sum of differences 2.86 $	sum of sizes 10.08 $	unwalked 795
+unwalked	2026-10-01_2026-12-18	entry 8, exits 4	795
+unwalked	2026-10-01_2026-12-18	entry 4, exits 8	1003
+unwalked	2026-10-01_2026-12-18	entry 4, stop 8, colour 4	0
+unwalked	2026-10-01_2026-12-18	entry 4, stop 4, colour 8	1003
+unwalked	2026-10-01_2026-12-18	all 8 ms	0
+unwalked	2026-10-01_2026-12-18	entry 4, exits 16	1003
+unwalked	2026-10-01_2026-12-18	entry 4, stop 16, colour 4	0
+unwalked	2026-10-01_2026-12-18	old rule: all 4 ms	0
+unwalked	2026-10-01_2026-12-18	old rule: entry 16, exits 4	635
+unwalked	2026-10-01_2026-12-18	old rule: entry 4, exits 16	987
+unwalked	2026-10-01_2026-12-18	old rule: all 16 ms	0
+later than 8	2026-10-01_2026-12-18	news autumn	no brake	engine 1476.6	life 1265.8	capped 1277.0	share_pct 5.3
+later than 8	2026-10-01_2026-12-18	news autumn	brake	engine 1372.1	life 1186.3	capped 1189.3	share_pct 1.6
+later than 8	2026-10-01_2026-12-18	news Feb-Jul	no brake	engine 1476.6	life 1222.5	capped 1258.6	share_pct 14.2
+later than 8	2026-10-01_2026-12-18	news Feb-Jul	brake	engine 1372.1	life 1136.1	capped 1174.6	share_pct 16.3
+rush	2026-10-01_2026-12-18	lots with 100 - 999 prints in 24 ms of 100	49.0	late inside of 100	36.7

@@ -28,3 +28,11 @@ Seen days only: February - July and 1 October - 18 December 2026; LYNUSDT out. V
 ## The one engine cell, named before its run (29.12)
 
 Item 4's condition is met on February - July with that range's own news: lots later than 8 ms carry 15 % of the $ between the engine and as in life (2 - 6 % with the autumn's news; October - 18 December with its own news: under 2 %). So one cell runs: **12 ms**, the limit 0.05 % short, the repaired post-only rule, both ranges (engine cell 6112 -> lots `7112`, its live twin `3412`). Why 12: most lots later than 8 are between 8 and 16, today priced by chance from the 8 ms cell and the **old rule's** 16 ms cell. With it the draw reads 8 / 12 and 12 / 16; rows: entry late, exits late and all at 12 ms, and as in life with the 12 ms cell. «Nothing changes»: as in life moves by under 3 % of the $ and under 0.5 point of fall in both ranges.
+
+## The owner's words of 29.12 change the main row (`В-396`): the order's way is 3 ms, the news on top
+
+**Thesis.** The whole road = the measured news + 3 ms for the order, 6.3 | 6.7 ms at the middle; one engine cell of 7 ms is that road in whole ms, a hair on the hard side. **Main row from here: as in life with the order at 3 ms flat** (entry, stop and colour exit alike); beside it the order at 4 ms flat, the older draws (middle 1.5, 3, zero) and the fixed cells; the old 4 ms row is «the whole road in 4 ms».
+
+**Engine cells, named before the run** (one pass with the 12 ms cell, both ranges, repaired post-only rule, entry and exits at the same delay): `3407` version 1's order, `7107` version 4's order, `3707` the 3 % blow (twin of `3704`, for the sticks page), `3412` / `7112` the 12 ms twins. The first pass carries cell 1504 as the gate. A 6 ms cell of version 4 is not stored (6 ms exists only for the 3 % blow), so the gate of the 7 ms cell reads it against 4 and 8 ms.
+
+**The rule's lines on the main row** are the same lines, named as read after his words of 29.12; each ms of the road is priced by the draws with the order at 4, 3, 2, 1, 0 ms flat.
