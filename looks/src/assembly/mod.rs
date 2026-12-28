@@ -120,10 +120,11 @@ pub struct Args {
     /// H-633: `flight:version4_cell:sticks_cell`, the first of `--range`, the second of `--second-range`
     #[arg(long, num_args = 1.., requires = "sticks")]
     pub stick_cells: Vec<String>,
-    /// H-633 beside set 2 in `--clean`, `--gaps` and `--widths`: `flight:cell` of the 3 - 5 % sticks, read in `--second-range`'s
-    /// work of each range (without it, in `--range`'s own)
-    #[arg(long, conflicts_with_all = ["versions", "site", "only", "variants", "exits", "after_fill", "second_cells", "sticks"])]
-    pub set_cell: Option<String>,
+    /// H-633 beside set 2 in `--clean`, `--gaps` and `--widths`: `flight:cell` of the 3 - 5 % sticks and, after it,
+    /// `flight:version4_cell:sticks_cell` of the slower flight of row H; read in `--second-range`'s work of each range (without it,
+    /// in `--range`'s own)
+    #[arg(long, num_args = 1..=2, conflicts_with_all = ["versions", "site", "only", "variants", "exits", "after_fill", "second_cells", "sticks"])]
+    pub set_cells: Vec<String>,
     /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
     #[arg(long, num_args = 1.., requires = "quotes")]
     pub site: Vec<String>,
@@ -140,6 +141,54 @@ pub struct Args {
     /// stored exit; without it either one stops
     #[arg(long)]
     pub no_crossing_ok: bool,
+}
+
+/// `--set-cells`: S's cell at the reading's flight; set 2's and S's cells at the slower one.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Beside {
+    pub s: (i64, u32),
+    /// (flight, set 2's cell, S's cell)
+    pub slow: Option<(i64, u32, u32)>,
+}
+
+impl Beside {
+    /// The cells to read, each with its flight.
+    pub fn asked(self) -> Vec<(i64, u32)> {
+        let mut out = vec![self.s];
+        if let Some((flight, v4, s)) = self.slow {
+            out.extend([(flight, v4), (flight, s)]);
+        }
+        out
+    }
+}
+
+impl Args {
+    pub fn set_cells(&self) -> Result<Option<Beside>> {
+        let Some(first) = self.set_cells.first() else {
+            return Ok(None);
+        };
+        let numbers = |word: &str| -> Result<Vec<i64>> {
+            word.split(':')
+                .map(|x| x.parse().with_context(|| format!("--set-cells {word}")))
+                .collect()
+        };
+        let [flight, cell] = numbers(first)?[..] else {
+            anyhow::bail!("--set-cells {first}: flight:cell first");
+        };
+        let slow = match self.set_cells.get(1) {
+            None => None,
+            Some(word) => {
+                let [flight, v4, s] = numbers(word)?[..] else {
+                    anyhow::bail!("--set-cells {word}: flight:version4_cell:sticks_cell second");
+                };
+                Some((flight, u32::try_from(v4)?, u32::try_from(s)?))
+            }
+        };
+        Ok(Some(Beside {
+            s: (flight, u32::try_from(cell)?),
+            slow,
+        }))
+    }
 }
 
 /// One range of the study.
@@ -186,17 +235,6 @@ fn carry_of(spans: &[Span], i: usize, variants: bool) -> Option<&Span> {
     before.iter().rev().find(|c| c.to < from)
 }
 
-/// `--set-cell flight:cell`.
-fn set_cell(word: &str) -> Result<(i64, u32)> {
-    let (flight, cell) = word
-        .split_once(':')
-        .with_context(|| format!("--set-cell {word}: flight:cell"))?;
-    Ok((
-        flight.parse().with_context(|| word.to_owned())?,
-        cell.parse().with_context(|| word.to_owned())?,
-    ))
-}
-
 pub fn run(a: &Args) -> Result<()> {
     let spans_of = |words: &[String]| spans(words);
     let old = spans_of(&a.stored_range)?;
@@ -208,7 +246,7 @@ pub fn run(a: &Args) -> Result<()> {
         .iter()
         .map(|v| rows::earlier::Variant::parse(v))
         .collect::<Result<Vec<_>>>()?;
-    let small = a.set_cell.as_deref().map(set_cell).transpose()?;
+    let small = a.set_cells()?;
     // every variant against every range for `--gaps`, else one to each range: before anything long is read
     for (i, v) in variants.iter().enumerate() {
         for (k, s) in spans.iter().enumerate() {
@@ -219,8 +257,8 @@ pub fn run(a: &Args) -> Result<()> {
     }
     if a.gaps {
         // under `--second-cells` the walk of the later sales is the second orders' alone, else the variants' beside the rows'
-        let extra: Vec<(u32, i64)> = if let Some((flight, cell)) = small {
-            vec![(cell, flight)]
+        let extra: Vec<(u32, i64)> = if let Some(cells) = small {
+            cells.asked().into_iter().map(|(f, c)| (c, f)).collect()
         } else if cells.is_empty() {
             variants.iter().map(|v| (v.cell, v.flight)).collect()
         } else {
@@ -319,7 +357,7 @@ pub fn run(a: &Args) -> Result<()> {
         return rows::earlier::write(a, &variants, &read);
     }
     let mut beside = Vec::new();
-    if let Some(cell) = small {
+    if let Some(cells) = small {
         let of = if second.is_empty() { &spans } else { &second };
         ensure!(
             of.len() == spans.len(),
@@ -327,7 +365,7 @@ pub fn run(a: &Args) -> Result<()> {
         );
         for (i, s) in of.iter().enumerate() {
             let carry = i.checked_sub(1).and_then(|k| of.get(k));
-            beside.push(read::range(a, s, carry, Some(&[cell]))?);
+            beside.push(read::range(a, s, carry, Some(&cells.asked()))?);
         }
     }
     if a.widths {

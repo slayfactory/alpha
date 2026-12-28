@@ -404,14 +404,7 @@ fn quantiles(mut v: Vec<f64>) -> String {
 pub(super) type Beside<'a> = (&'static str, &'a [Prep], bool);
 
 /// The rows against each other in [`set_widths`]: (the set asked about, the one it is against).
-const AGAINST: [(&str, &str); 6] = [
-    ("SET", "2"),
-    ("SET", "G"),
-    ("SET-half", "2"),
-    ("SET-half", "G"),
-    ("SET G", "G"),
-    ("SET-half G", "G"),
-];
+const AGAINST: [(&str, &str); 3] = [("SET", "2"), ("SET", "G"), ("H", "G")];
 
 /// H-633: the paired redraws of a seen range - histories of 2025's length made of its 3-day blocks, the same blocks for every
 /// row, each history's bad case by drawing its own blocks again. The ratios of $, the largest fall, the bad case and $ per $ of

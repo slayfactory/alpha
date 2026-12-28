@@ -105,6 +105,29 @@ fn a_keep_must_hold_every_way_and_a_mark_that_moves_with_the_rule_is_too_few() {
     assert_eq!(both_ways(Drop, Drop), Drop);
 }
 
+/// Row H against G, the critic's numbers: G + 670 $, 1.10 of G's $ per $ of bad case, risk / reward 1.8.
+#[test]
+fn mark_h_the_sticks() {
+    let of = |usd: f64, bad: f64, rr: f64| Num {
+        rr,
+        bad,
+        ..num(usd, 7.0)
+    };
+    let g = of(1_000.0, 10.0, 2.0);
+    // keep: $ 1 670, $ per bad case 110 against 100
+    assert_eq!(
+        judge(Mark::H, of(1_670.0, 1_670.0 / 110.0 - 1e-6, 1.8), g),
+        Keep
+    );
+    // one short of each: too few to say
+    assert_eq!(judge(Mark::H, of(1_669.0, 10.0, 2.0), g), Few);
+    assert_eq!(judge(Mark::H, of(1_700.0, 1_700.0 / 109.0, 2.0), g), Few);
+    assert_eq!(judge(Mark::H, of(1_700.0, 10.0, 1.79), g), Few);
+    // drop: $ not above G's, or $ per bad case below G's
+    assert_eq!(judge(Mark::H, of(1_000.0, 5.0, 2.0), g), Drop);
+    assert_eq!(judge(Mark::H, of(3_000.0, 31.0, 2.0), g), Drop);
+}
+
 #[test]
 fn the_steps_lead_to_a_version_and_the_names_are_the_plans() {
     // too few in every step: set 2 as frozen
@@ -114,12 +137,11 @@ fn the_steps_lead_to_a_version_and_the_names_are_the_plans() {
     assert_eq!(led_to(Drop, Few, Few).name(), "2n");
     assert_eq!(led_to(Keep, Keep, Keep).name(), "6");
     let names: Vec<String> = Column::all(false).into_iter().map(Column::name).collect();
-    // with the sticks of H-633 their six columns stand after every other
+    // with the sticks of H-633, SET and H stand after every other
     let with: Vec<String> = Column::all(true).into_iter().map(Column::name).collect();
-    let small = ["S", "SET", "SET-half", "S G", "SET G", "SET-half G"];
     assert_eq!(
         (&with[..names.len()], &with[names.len()..]),
-        (&names[..], &small.map(String::from)[..])
+        (&names[..], &["SET", "H"].map(String::from)[..])
     );
     assert_eq!(
         names,

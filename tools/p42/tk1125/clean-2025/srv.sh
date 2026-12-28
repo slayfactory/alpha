@@ -21,8 +21,8 @@ W=$(realpath -m "$W"); [[ $W == /tmp/* ]] || { echo "REFUSED: <work> is not unde
 L=$W/range; S=$W/pass; GRIDS="0 500 250 750"
 KEEP=/root/tk1125-clean-2025; MARK=$KEEP/read.started; [ "$F" = 4 ] || MARK=$KEEP/read-${F}ms.started
 new=
-# H-633 (`small-sticks.md`): the 3 - 5 % sticks of an order that lives 20 ms, beside set 2. 1 = read, its cell at the flight of the
-# call; 0 = not read: no cell, no column
+# H-633 (`small-sticks.md`): the 3 - 5 % sticks of an order that lives 20 ms, beside set 2 (rows SET and H). 1 = read, in the 4 ms
+# pass alone: S's cells at 4 and 6 ms, and set 2's at 6 ms for row H's second flight. 0 = not read: no cell, no row
 SET=1
 
 open=()
@@ -38,16 +38,17 @@ if [[ $FROM < 2025-12-12 ]]; then
   fi
 fi
 case $F in
-  4) NEWS="2504:1504 9101:6101"; COPIES="3404:1504:4:4 7101:6101:4:4"; KEPT="1504 3404 7101"; CROSS="2504:2:0 9101:2:-0.05"; small=9301 ;;
-  8) NEWS="2504:1504 2808:1808 9108:6108"; COPIES="3408:1808:8:8 7108:6108:8:8"; KEPT="1504 3408 7108"; CROSS="2808:2:0 9108:2:-0.05"; small=9308 ;;
+  4) NEWS="2504:1504 9101:6101"; COPIES="3404:1504:4:4 7101:6101:4:4"; KEPT="1504 3404 7101"; CROSS="2504:2:0 9101:2:-0.05" ;;
+  8) NEWS="2504:1504 2808:1808 9108:6108"; COPIES="3408:1808:8:8 7108:6108:8:8"; KEPT="1504 3408 7108"; CROSS="2808:2:0 9108:2:-0.05" ;;
   *) echo "flight: 4 | 8"; exit 2 ;;
 esac
-# the sticks' cell: 93xx in the engine (version 4's with `be=3`), 73xx after the news; the judge takes of it the sends a print goes
-# beyond within its 20 ms
-within=(); beside=()
-if [ "$SET" = 1 ]; then
-  NEWS+=" $small:$((small - 3000))"; COPIES+=" $((small - 2000)):$((small - 3000)):$F:$F"; KEPT+=" $((small - 2000))"; CROSS+=" $small:2:-0.05"
-  within=(--sends-within "$small:20"); beside=(--set-cell "$F:$((small - 2000))")
+# 9301 / 9306 = version 4's cell with `be=3` at 4 / 6 ms (7301 / 7306 after the news), 9106 = version 4's at 6 ms (7106); of S's
+# cells the judge takes the sends a print goes beyond within their 20 ms. STOPS = the walk's sales, at 6 ms with its own two
+within=(); beside=(); STOPS=0,1,4,8,16,28,36,108,116,132,508,516
+if [ "$SET" = 1 ] && [ "$F" = 4 ]; then
+  NEWS+=" 9301:6301 9106:6106 9306:6306"; COPIES+=" 7301:6301:4:4 7106:6106:6:6 7306:6306:6:6"; KEPT+=" 7301 7106 7306"
+  CROSS+=" 9301:2:-0.05 9106:2:-0.05 9306:2:-0.05"
+  within=(--sends-within 9301:20 9306:20); beside=(--set-cells 4:7301 6:7106:7306); STOPS=0,1,4,6,8,12,16,28,36,108,112,116,132,508,516
 fi
 # the pinned files, checked at both stages
 pinned() {
@@ -90,7 +91,7 @@ engine() {
         if (id>9300 && id<9400) { if (sub(/;be=5;/, ";be=3;", k)+sub(/;be=5;/, ";be=3;", q)!=2) exit 1 }
         $1=id; $3=k; $4=q; $7="po-" id; print }
       NR==1{print} $1==1504{row=$0; n=split(news,x," ")
-        for(i=1;i<=n;i++){split(x[i],c,":"); cell(c[1], (c[1]%100==8 ? 8 : 4), c[1]>9000)} }' \
+        for(i=1;i<=n;i++){split(x[i],c,":"); cell(c[1], (c[1]%100==8 ? 8 : c[1]%100==6 ? 6 : 4), c[1]>9000)} }' \
       "$A/run/p$p/cells.in" > "$G/cells.in"
     [ "$(wc -l < "$G/cells.in")" -eq "$(( $(wc -w <<< "$NEWS") + 1 ))" ]
     eng retune run --root "$STORE" --stage dump-site --cells "$G/cells.in" --ctx-root "$L/ctx-db" --blocks "$blocks" --phases $p --threads 3 --d0 10000 \
@@ -184,7 +185,7 @@ inputs() {
   look assembly --range "${range[@]}" --gaps --no-crossing-ok "${beside[@]}" --tape "$STORE" --out "$S/gaps" > "$S/gaps.log" 2>&1 || { tail -5 "$S/gaps.log"; exit 1; }
   grep '^gaps' "$S/gaps.log" | tee "$W/gaps.tsv"
   eng book walk --beyond-after --fills "$S"/in/p0/fills.tsv "$S"/in/p500/fills.tsv "$S"/in/p250/fills.tsv "$S"/in/p750/fills.tsv --store "$S/store" --stored-only \
-    --stop-at 0,1,4,8,16,28,36,108,116,132,508,516 --tape "$STORE" --ticks "$STORE" --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
+    --stop-at "$STOPS" --tape "$STORE" --ticks "$STORE" --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
     --grid-mo 0:125,250:187,500:0,750:62 --threads 3 --out "$S/walk.tsv" --quotes "$S/quotes.tsv" > "$W/money/walk.summary" 2> "$S/walk.err" || { tail -20 "$S/walk.err"; exit 1; }
   wall walk
   # what the launch plans' counter reads: set 2's orders (the site's book 4) with what was known of each stick; no $ is counted
