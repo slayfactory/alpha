@@ -25,8 +25,8 @@ const FROM_LOT: usize = 20;
 const AGAIN: usize = 300;
 /// The widths: histories of 2025's length, and the redraws of each for its bad case.
 const DAYS_2025: i64 = 166;
-const HISTORIES: usize = 400;
-const HISTORY_DRAWS: usize = 500;
+const HISTORIES: usize = 200;
+const HISTORY_DRAWS: usize = 200;
 const SEED: u64 = 0x9E37_79B9_7F4A_7C15;
 
 fn rule(braked: bool) -> Rule<'static> {
@@ -386,16 +386,17 @@ fn quantiles(mut v: Vec<f64>) -> String {
         .join("\t")
 }
 
-/// G's mark over histories of 2025's length made of a seen range's set 2: the ratios G / set 2 and the verdicts they give.
+/// G's mark over histories of 2025's length made of a seen range's set 2: the ratios G / set 2 and the verdicts they give, and
+/// every history's numbers (a threshold other than the written one is counted from them).
 pub(super) fn widths(
     name: &str,
     prep: &[Prep],
     (first_day, last_day): (i64, i64),
     threads: usize,
-) -> Result<String> {
+) -> Result<(String, String)> {
     let seen = Deposits::new(prep);
     let keys: Vec<i64> = (first_day.div_euclid(BLOCK)..=last_day.div_euclid(BLOCK)).collect();
-    let mut out = String::new();
+    let (mut out, mut each) = (String::new(), String::new());
     for memory in [false, true] {
         let pairs = on_threads(threads, HISTORIES, |h| {
             let grids: Vec<Grid> = seen
@@ -414,6 +415,15 @@ pub(super) fn widths(
         .into_iter()
         .collect::<Result<Vec<_>>>()?;
         let kind = if memory { "3-day blocks" } else { "no memory" };
+        for (h, (two, g)) in pairs.iter().enumerate() {
+            for (what, x) in [("2", two), ("G", g)] {
+                let _ = writeln!(
+                    each,
+                    "{name}\t{kind}\t{h}\t{what}\t{:.4}\t{:.4}\t{:.4}\t{:.4}\t{}",
+                    x.usd, x.fall, x.rr, x.bad, x.cut
+                );
+            }
+        }
         let of = |f: fn(&(Num, Num)) -> f64| quantiles(pairs.iter().map(f).collect());
         for (what, row) in [
             ("fall G / set 2", of(|(two, g)| g.fall / two.fall)),
@@ -439,7 +449,7 @@ pub(super) fn widths(
             share(Verdict::Few)
         );
     }
-    Ok(out)
+    Ok((out, each))
 }
 
 #[cfg(test)]

@@ -1070,19 +1070,21 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
 /// `--widths`: G's mark over histories of 2025's length made of each seen range's set 2 (`g-widths.tsv`).
 pub(super) fn brake_widths(a: &Args, ranges: &[Range]) -> Result<()> {
     let mut out = String::from("range\thistories\twhat\t5 %\t10 %\t20 %\t50 %\t80 %\t90 %\t95 %\n");
+    let mut each =
+        String::from("range\thistories\th\tset\tusd\tfall_pct\trr\tbad_pct\tlots_smaller\n");
     for range in ranges {
         let r = Reading::new(range, 4, a.threads)?;
         let prep = r.preps(Column::V(V4), AS_IS)?;
-        out.push_str(&brake::widths(
-            &range.name,
-            &prep,
-            (range.first, range.last),
-            a.threads,
-        )?);
+        let (said, rows) = brake::widths(&range.name, &prep, (range.first, range.last), a.threads)?;
+        out.push_str(&said);
+        each.push_str(&rows);
     }
     print!("{out}");
-    let path = a.out.join("g-widths.tsv");
-    std::fs::write(&path, out).with_context(|| path.display().to_string())
+    for (file, body) in [("g-widths.tsv", out), ("g-histories.tsv", each)] {
+        let path = a.out.join(file);
+        std::fs::write(&path, body).with_context(|| path.display().to_string())?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
