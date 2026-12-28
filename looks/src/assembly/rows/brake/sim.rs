@@ -3,11 +3,15 @@
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
+use sitecount::brake::{Form, Replay};
+
 use crate::exit_ahead::orders::DEPOSIT;
 
 /// Sizes a lot may be sent at: full, half, then the flat shares of the brake rows.
 pub const FULL: usize = 0;
 pub const HALF: usize = 1;
+/// the launch form's third size; other rows put their flat share here
+pub const QUARTER: usize = 2;
 
 /// Closed pieces: (ms, $ freed, $ result).
 pub type Pieces = Vec<(i64, f64, f64)>;
@@ -35,6 +39,8 @@ pub enum Rule<'a> {
     Stop { on: f64 },
     /// each lot's size chosen ahead: `None` = not sent
     Chosen(&'a [Option<usize>]),
+    /// the launch brake (`sitecount::brake`): the size by what had closed at the lot's own send
+    At(Form),
 }
 
 /// A side's $ and largest fall of the closed path: all, long, short.
@@ -104,7 +110,7 @@ impl State {
                     self.paper_low = self.paper;
                 }
             }
-            Rule::Flat(_) | Rule::Chosen(_) => {}
+            Rule::Flat(_) | Rule::Chosen(_) | Rule::At(_) => {}
         }
     }
 
@@ -131,6 +137,7 @@ pub struct Dealt {
     /// lots not sent, lots sent at half
     pub skipped: usize,
     pub halved: usize,
+    pub quartered: usize,
     /// the closed pieces in time order, where asked
     pub closed: Vec<(i64, f64)>,
 }
@@ -148,6 +155,10 @@ pub fn deal(
     let mut state = State::default();
     let mut open: BinaryHeap<Reverse<At>> = BinaryHeap::new();
     let mut held: Vec<(i64, f64)> = Vec::new();
+    let mut brake = match *rule {
+        Rule::At(form) => Some(Replay::new(form)),
+        _ => None,
+    };
     let mut seen = 0;
     let mut close =
         |upto: i64, state: &mut State, open: &mut BinaryHeap<Reverse<At>>, out: &mut Dealt| loop {
@@ -185,12 +196,23 @@ pub fn deal(
             Rule::Half { .. } => Some(if state.on { HALF } else { FULL }),
             Rule::Stop { .. } => (!state.on).then_some(FULL),
             Rule::Chosen(c) => c.get(i).copied().flatten(),
+            Rule::At(_) => brake.as_mut().map(|b| {
+                let share = b.size(l.send + shift);
+                if share < 0.3 {
+                    QUARTER
+                } else if share < 0.6 {
+                    HALF
+                } else {
+                    FULL
+                }
+            }),
         };
         let Some(size) = size else {
             out.skipped += 1;
             continue;
         };
         out.halved += usize::from(size == HALF);
+        out.quartered += usize::from(brake.is_some() && size == QUARTER);
         let Some((factor, pieces)) = l.at.get(size) else {
             continue;
         };
@@ -206,6 +228,9 @@ pub fn deal(
                 pnl,
                 long: l.long,
             }));
+            if let Some(b) = &mut brake {
+                b.piece(t + shift, pnl, DEPOSIT);
+            }
         }
         if record {
             out.took.push((i, size));

@@ -105,6 +105,9 @@ pub struct Args {
     /// H-635: the switch-off lines alone, the brake's rows left as they are
     #[arg(long, requires = "brake")]
     pub brake_lines: bool,
+    /// H-635: the brake's form for the launch as a row, at 4 and 8 ms
+    #[arg(long, requires = "brake", conflicts_with = "brake_lines")]
+    pub brake_launch: bool,
     /// H-635: the same ranges' 8 ms lots, `--range`'s seven words
     #[arg(long, num_args = 7)]
     pub slow_range: Vec<String>,

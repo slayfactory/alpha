@@ -1,6 +1,6 @@
 //! TK-1125, the size plan's second round (`kb/task/TK-1125/size-weight.md`): the fill share both ways, one weight for every lot
 //! (H-628), leverage by the deposit (H-629), over the lots of `alpha-look assembly --site 4 --size`. usage:
-//! sizeplan <dir 4 ms> <dir 8 ms> <out dir> <check|all> [threads]
+//! sizeplan <dir 4 ms> <dir 8 ms> <out dir> <check|all|brake> [threads]
 
 mod data;
 mod measure;
@@ -26,7 +26,25 @@ const fn grown(reinvest: f64, lever: f64, book: f64) -> Plan {
         reinvest: Some(reinvest),
         lever: Lever::Always(lever),
         share: 0.10,
+        brake: false,
     }
+}
+
+/// H-635: the launch brake inside this counter - all profit back, an order at most 0.5 % of the book, and the fixed 500 $.
+fn braked() -> Vec<(String, Plan)> {
+    let with = |p: Plan| Plan { brake: true, ..p };
+    let back = |lever: f64| grown(1.0, lever, CEILINGS[0]);
+    [
+        ("0.7x", back(0.7)),
+        ("0.7x with the brake", with(back(0.7))),
+        ("0.6x", back(0.6)),
+        ("1x", back(1.0)),
+        ("1x with the brake", with(back(1.0))),
+        ("fixed 500 $, 1x", PAGE),
+        ("fixed 500 $, 1x with the brake", with(PAGE)),
+    ]
+    .map(|(what, p)| (what.to_string(), p))
+    .to_vec()
 }
 
 const TABLE: [(&str, Plan); 6] = [
@@ -45,6 +63,11 @@ const CEILINGS: [f64; 2] = [0.005, 0.01];
 /// A flight and a range.
 type At = (i64, &'static str);
 
+/// What tells one plan from another: its columns and whether the brake is on.
+fn key(p: Plan) -> String {
+    format!("{}{}", p.names(), if p.brake { "\tbrake" } else { "" })
+}
+
 /// What has been counted, so that no plan is counted twice.
 struct Book {
     four: Data,
@@ -58,7 +81,7 @@ impl Book {
     fn count(&mut self, jobs: &[(i64, Range, Plan)]) {
         let mut todo: Vec<(i64, Range, Plan)> = Vec::new();
         for &(flight, r, p) in jobs {
-            let known = self.got.contains_key(&((flight, r.name), p.names()));
+            let known = self.got.contains_key(&((flight, r.name), key(p)));
             if !known
                 && !todo
                     .iter()
@@ -93,14 +116,14 @@ impl Book {
         });
         for (i, o) in parts {
             if let Some(&(flight, r, p)) = todo.get(i) {
-                self.got.insert(((flight, r.name), p.names()), o);
+                self.got.insert(((flight, r.name), key(p)), o);
             }
         }
     }
 
     fn of(&self, flight: i64, r: Range, p: Plan) -> Out {
         self.got
-            .get(&((flight, r.name), p.names()))
+            .get(&((flight, r.name), key(p)))
             .copied()
             .unwrap_or_default()
     }
@@ -357,7 +380,8 @@ fn lever(book: &mut Book, kept: &[(Plan, Option<Plan>)]) -> (String, Vec<Plan>) 
 fn run(args: &[String]) -> Result<(), String> {
     let [four, eight, out, stage, rest @ ..] = args else {
         return Err(
-            "usage: sizeplan <dir 4 ms> <dir 8 ms> <out dir> <check|all> [threads]".to_string(),
+            "usage: sizeplan <dir 4 ms> <dir 8 ms> <out dir> <check|all|brake> [threads]"
+                .to_string(),
         );
     };
     let threads = rest.first().and_then(|t| t.parse().ok()).unwrap_or(2);
@@ -368,6 +392,9 @@ fn run(args: &[String]) -> Result<(), String> {
         got: HashMap::new(),
     };
     put(out, "gate.tsv", &gate(&book.four))?;
+    if stage == "brake" {
+        return put(out, "brake.tsv", &table(&mut book, &braked()));
+    }
     let owner: Vec<(String, Plan)> = TABLE.map(|(what, p)| (what.to_string(), p)).to_vec();
     put(out, "plans.tsv", &table(&mut book, &owner))?;
     if stage == "check" {

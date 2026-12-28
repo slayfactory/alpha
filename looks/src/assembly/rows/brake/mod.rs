@@ -1,6 +1,7 @@
 //! H-635 (`kb/task/TK-1125/brake.md`): the brake on version 4's size after losses, and the line at which the robot is switched off.
 //! Owner: «13% просадка мне не нравится» · «меня интересует всегда просадка и риск ревард».
 
+mod launch;
 mod lines;
 mod sim;
 
@@ -107,8 +108,8 @@ fn lot1(p: &Prep, factors: &[f64]) -> Lot1 {
     }
 }
 
-fn book<'a>(span: &Span, r: &'a Range) -> Result<Book<'a>> {
-    let (cell, prep) = version4(r, 4)?;
+fn book<'a>(span: &Span, r: &'a Range, flight: i64, factors: &[f64]) -> Result<Book<'a>> {
+    let (cell, prep) = version4(r, flight)?;
     let first = load::day_of(span.from);
     let days = usize::try_from(load::day_of(span.to) - first + 1)?;
     let blocks = days.div_ceil(3).max(1);
@@ -125,7 +126,7 @@ fn book<'a>(span: &Span, r: &'a Range) -> Result<Book<'a>> {
             let lots: Vec<Lot1> = at
                 .iter()
                 .filter_map(|&i| prep.get(i))
-                .map(|p| lot1(p, &[1.0, 0.5]))
+                .map(|p| lot1(p, factors))
                 .collect();
             let mut by = vec![Vec::new(); blocks];
             for (k, l) in lots.iter().enumerate() {
@@ -505,10 +506,13 @@ pub(in crate::assembly) fn run(
         ranges.len() == 2 && slow.len() == 2,
         "--brake: two ranges and their 8 ms"
     );
+    if a.brake_launch {
+        return launch::run(a, spans, ranges, slow_spans, slow);
+    }
     let books = spans
         .iter()
         .zip(ranges)
-        .map(|(s, r)| book(s, r))
+        .map(|(s, r)| book(s, r, 4, &[1.0, 0.5]))
         .collect::<Result<Vec<_>>>()?;
     for (span, b) in spans.iter().zip(&books) {
         let dealt: Vec<Dealt> = b.grids.iter().map(|g| real(g, &Rule::Flat(FULL))).collect();

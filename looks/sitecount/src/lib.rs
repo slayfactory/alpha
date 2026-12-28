@@ -3,6 +3,7 @@
 //! as wasm ([`wasm`]). No file, thread or clock here.
 
 pub mod book;
+pub mod brake;
 pub mod cap;
 pub mod count;
 pub mod feed;
