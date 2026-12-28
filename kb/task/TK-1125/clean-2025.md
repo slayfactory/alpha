@@ -168,16 +168,16 @@ Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min
 1. **Done** (28639cac1): `--tape-from <day> --owner-word "<words>"` on `alpha-wickentry` and `alpha-look`; without the word a day before 12.12.2025 is refused, without the flags every reading is as before. The still line's first day and the two date guards follow the same day.
 2. **Done** (d7b02623f): `alpha-look assembly --clean [--health]` on one range: the frozen sets and columns, the marks printed both ways round the rules, the empty-book and open-lot rules, the health counts before any $. Gate on February - July: 2 117.61 / 4 607.77 / 4 686.54 / 3 852.62 / 4 630.49 $ for sets 1 - 5 (measured; BABYUSDT left out of this gate as the pages leave it). Empty book on February - July: BABYUSDT of 5 June alone, a short on a coin off the list, which no set takes. Tests: every mark's keep / drop / too few, the empty book, the 10 - 11 October cut, both guards.
 3. **Done** (d7b02623f): `tools/p42/tk1125/clean-2025/srv.sh <from> <to> <work> <flight> <store> inputs|read [word]`. `inputs`: coverage, lists and contexts, engine pass 1, crossed list, pass 2 (a third only over a tenth), stop news, books, walk, seal (hashes), health counts, STOP; sealed inputs are not made again, the health counts may be. `read`: the seal checked, needs `<work>/health.pushed`, once. Both stages check `pins.md5` (engine, reader, script); `<work>` lies under `/tmp`; of the unopened days only 2025-06-28 .. 2025-12-11 is taken; a marker under `/root/tk1125-clean-2025/` is written before the reading and refuses a second start; 8 ms only after a 4 ms reading that kept A.
-4. **Done**, dry run on 1 - 7 October 2026 (`/data/p42-tk599/tick-store`, srv `/tmp/tk1125-clean/dry`): the lots equal the stored October lots of that week, byte for byte, in all 8 cell-and-grid files (553 live / 586 near). No health fault. Binaries: engine md5 37f4387a, reader md5 690c5cbb.
+4. **Done**, dry run on 1 - 7 October 2026 with the pinned binaries and script (`/data/p42-tk599/tick-store`, srv `/tmp/tk1125-clean/dry2`): the 20 lot files and the walk are byte for byte those of the first dry run, whose lots equal the stored October lots of that week. No health fault; the health counts repeat from the seal. Refused as they should be: a 2025 day without the owner's word, a `<work>` outside `/tmp`. The final reader on the two seen ranges: the February - July gate holds, BABYUSDT of 5 June is the one empty-book lot there, October - December has none. Binaries: `pins.md5` (engine 648ef63d, reader b0a022b2).
 
    | stage, 7 days, 3 cores | s (measured) |
    |---|---|
-   | coverage / list + contexts | 69 / 40 |
-   | engine pass 1 / crossed list with its books | 39 / 118 |
-   | engine pass 2 / crossed again | 44 / 12 |
-   | stop news / books / walk | 2 / 69 / 39 |
-   | health counts / reading | 14 / 33 |
-   | the reading on February - July (180 days, health + marks) | 612 |
+   | coverage / list + contexts | 90 / 37 |
+   | engine pass 1 / crossed list with its books | 42 / 132 |
+   | engine pass 2 / crossed again | 38 / 11 |
+   | stop news / books / walk | 2 / 68 / 36 |
+   | health counts / reading | 13 / 15 |
+   | the reading on February - July (180 days, health + marks) | 485 |
 
-   **The whole pass at 4 ms: ~2.7 h** (model: these stages x 23.7 days, coverage 480 s and the 180-day reading as measured); a third engine pass adds ~20 min; 8 ms only after a kept A.
+   **The whole pass at 4 ms: ~2.8 h** (model: these stages x 23.7 days, coverage 480 s and the 180-day reading as measured); a third engine pass adds ~20 min; 8 ms only after a kept A.
 5. After the word: inputs, one sealed pass at 4 ms, the health counts printed and pushed first (`clean-2025/prereg.md`, «Health first»), hashes pushed, then one reading of the marks above; 8 ms only after a kept A. No second pass after the $ are opened.
