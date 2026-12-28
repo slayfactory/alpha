@@ -94,6 +94,8 @@ pub struct Info {
     pub still: [Option<f64>; 5],
     /// the coin has no minute bar in the windows: its closes are the tick store's
     pub ticked: bool,
+    /// the minutes with a close in the 240 before the stick's
+    pub minutes: u32,
 }
 
 pub struct Study {
@@ -177,6 +179,7 @@ pub(crate) fn study(mut cases: Cases, a: &Ctx<'_>, (floor, last): (i64, i64)) ->
             btc: btc.get(&day).and_then(|d| d.get(minute)).copied(),
             still: [None; 5],
             ticked: false,
+            minutes: 0,
         });
     }
     drop(days);
@@ -190,7 +193,7 @@ pub(crate) fn study(mut cases: Cases, a: &Ctx<'_>, (floor, last): (i64, i64)) ->
         a.tape,
         floor,
     )?) {
-        (info.still, info.ticked) = s;
+        (info.still, info.ticked, info.minutes) = s;
     }
     Ok(study)
 }

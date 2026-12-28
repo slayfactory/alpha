@@ -209,3 +209,29 @@ fn the_thirds_and_their_ties() {
     assert_eq!(group(Some(0.8), edge), 1);
     assert_eq!(group(None, edge), 3);
 }
+
+#[test]
+fn the_days_of_2025_are_refused_until_the_tape_was_opened_from_before_the_stores_first_day() {
+    use super::{allowed, opened};
+    use alpha::wickentry::tape::DAY0;
+    let day = |y, m, d| chrono::NaiveDate::from_ymd_opt(y, m, d).unwrap_or_default();
+    let (from, to) = (day(2025, 6, 28), day(2025, 12, 11));
+    // nobody opened anything: the guard of the run refuses the days
+    assert!(!allowed(from, to));
+    assert!(!opened(from, to, DAY0));
+    // 28 June 2025 = day 20 267: opened from it, the range stands and nothing around it
+    assert!(opened(from, to, 20_267));
+    assert!(!opened(day(2025, 6, 27), to, 20_267));
+    assert!(!opened(from, day(2025, 12, 12), 20_267));
+}
+
+#[test]
+fn a_day_before_the_stores_first_opens_only_with_the_owners_word() {
+    use alpha::wickentry::tape::open_from;
+    let early = chrono::NaiveDate::from_ymd_opt(2025, 6, 28);
+    assert!(open_from(early, None).is_err());
+    assert!(open_from(early, Some("  ")).is_err());
+    // no date and a date of the open days ask for no word
+    assert!(open_from(None, None).is_ok());
+    assert!(open_from(chrono::NaiveDate::from_ymd_opt(2026, 2, 1), None).is_ok());
+}

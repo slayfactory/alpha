@@ -411,7 +411,7 @@ fn orders(all: &[Item], row: &Row) -> Result<(Vec<String>, Vec<Order>)> {
             } else {
                 None
             };
-            let stop = x.r.rest.as_ref().filter(|_| row.stop).map(|r| Stop {
+            let stop = x.r.rested.as_ref().filter(|_| row.stop).map(|r| Stop {
                 t: r.t,
                 net: r.net,
                 may: r.may.clone(),
@@ -452,7 +452,7 @@ fn orders(all: &[Item], row: &Row) -> Result<(Vec<String>, Vec<Order>)> {
     let unsold = all
         .iter()
         .filter(|x| row.stop && x.member.is_some())
-        .filter(|x| x.r.rest.as_ref().is_some_and(|r| !r.walked))
+        .filter(|x| x.r.rested.as_ref().is_some_and(|r| !r.walked))
         .count();
     if unsold > 0 {
         println!("rest: {unsold} lots with a limit and no later sale of the walk, sold at the worse of the stored exit and its print");

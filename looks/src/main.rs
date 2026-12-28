@@ -44,6 +44,12 @@ use std::path::PathBuf;
 #[derive(Parser)]
 #[command(name = "alpha-look", about = "the study readers")]
 struct Cli {
+    /// the first day the tape is read from (default 2025-12-12); an earlier one needs `--owner-word`
+    #[arg(long, global = true)]
+    tape_from: Option<chrono::NaiveDate>,
+    /// the owner's word that opens the days before 12.12.2025, as he said it
+    #[arg(long, global = true)]
+    owner_word: Option<String>,
     #[command(subcommand)]
     cmd: Cmd,
 }
@@ -517,7 +523,9 @@ enum Cmd {
 }
 
 fn main() -> Result<()> {
-    match Cli::parse().cmd {
+    let cli = Cli::parse();
+    alpha::wickentry::tape::open_from(cli.tape_from, cli.owner_word.as_deref())?;
+    match cli.cmd {
         Cmd::ExitAhead(a) => exit_ahead::run(&a),
         Cmd::Forced(a) => forced::run(&a),
         Cmd::BounceLead(a) => bouncelead::run(&a),

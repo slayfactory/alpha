@@ -1,0 +1,151 @@
+use super::{
+    both_ways, held, judge, led_to, picks, version, Column, Cut, Mark, Num, Verdict, AS_IS, V4,
+};
+use Verdict::{Drop, Few, Keep};
+
+fn num(usd: f64, fall: f64, rr: f64) -> Num {
+    Num {
+        usd,
+        fall,
+        rr,
+        bad: fall * 1.5,
+    }
+}
+
+#[test]
+fn mark_a_keeps_drops_and_says_too_few() {
+    let live = num(300.0, 14.0, 1.50);
+    assert_eq!(judge(Mark::A, num(820.0, 14.0, 1.50), live), Keep);
+    // its own floor, the difference, the fall and the ratio each hold the keep back
+    assert_eq!(judge(Mark::A, num(819.9, 10.0, 1.7), live), Few);
+    assert_eq!(
+        judge(Mark::A, num(820.0, 10.0, 1.7), num(371.0, 14.0, 1.5)),
+        Few
+    );
+    assert_eq!(judge(Mark::A, num(900.0, 14.1, 1.7), live), Few);
+    assert_eq!(judge(Mark::A, num(900.0, 13.0, 1.49), live), Few);
+    assert_eq!(
+        judge(Mark::A, num(0.0, 10.0, 1.7), num(-900.0, 14.0, 1.5)),
+        Drop
+    );
+    assert_eq!(judge(Mark::A, num(300.0, 10.0, 1.7), live), Drop);
+    assert_eq!(judge(Mark::A, num(900.0, 18.1, 1.49), live), Drop);
+    // over 4 points alone, the ratio not below: not a drop
+    assert_eq!(judge(Mark::A, num(900.0, 18.1, 1.50), live), Few);
+}
+
+#[test]
+fn mark_b_the_still_coin() {
+    let without = num(1_000.0, 10.0, 1.5);
+    assert_eq!(judge(Mark::B, num(1_390.0, 14.0, 1.0), without), Keep);
+    assert_eq!(judge(Mark::B, num(1_390.0, 14.1, 1.0), without), Few);
+    assert_eq!(judge(Mark::B, num(1_389.9, 10.0, 1.5), without), Few);
+    assert_eq!(judge(Mark::B, num(1_000.0, 9.0, 2.0), without), Drop);
+}
+
+#[test]
+fn mark_c_the_better_limit() {
+    let without = num(1_000.0, 10.0, 1.5);
+    assert_eq!(judge(Mark::C, num(1_050.0, 10.0, 1.0), without), Keep);
+    assert_eq!(judge(Mark::C, num(1_050.0, 10.1, 2.0), without), Few);
+    assert_eq!(judge(Mark::C, num(1_049.9, 9.0, 2.0), without), Few);
+    assert_eq!(judge(Mark::C, num(1_000.0, 9.0, 2.0), without), Drop);
+}
+
+#[test]
+fn mark_d_the_third_at_one_and_a_half() {
+    let without = num(1_000.0, 10.0, 1.5);
+    assert_eq!(judge(Mark::D, num(960.0, 10.0, 1.51), without), Keep);
+    assert_eq!(judge(Mark::D, num(959.9, 10.0, 1.51), without), Few);
+    assert_eq!(judge(Mark::D, num(1_100.0, 10.0, 1.50), without), Few);
+    assert_eq!(judge(Mark::D, num(1_100.0, 10.1, 1.49), without), Drop);
+    assert_eq!(judge(Mark::D, num(1_100.0, 10.0, 1.49), without), Few);
+}
+
+#[test]
+fn mark_f_keeps_or_drops_and_never_says_too_few() {
+    let v4 = num(1_000.0, 10.0, 1.5);
+    assert_eq!(judge(Mark::F, num(800.0, 8.0, 1.5), v4), Keep);
+    // 799 x 15 / 12 is under 1 000
+    assert_eq!(judge(Mark::F, num(799.0, 8.0, 1.5), v4), Drop);
+    assert_eq!(judge(Mark::F, num(1_200.0, 10.1, 1.6), v4), Drop);
+    assert_eq!(judge(Mark::F, num(1_200.0, 9.0, 1.49), v4), Drop);
+    let worse_tail = Num {
+        bad: 15.1,
+        ..num(1_200.0, 9.0, 1.6)
+    };
+    assert_eq!(judge(Mark::F, worse_tail, v4), Drop);
+    // the largest fall alone: the tail and the ratio are inside
+    let deeper = Num {
+        bad: 14.0,
+        ..num(1_200.0, 10.1, 1.6)
+    };
+    assert_eq!(judge(Mark::F, deeper, v4), Drop);
+}
+
+#[test]
+fn mark_e_autumns_choice() {
+    let live = num(300.0, 14.0, 1.5);
+    assert_eq!(judge(Mark::E, num(750.0, 30.0, 1.0), live), Keep);
+    assert_eq!(judge(Mark::E, num(749.9, 10.0, 2.0), live), Few);
+    assert_eq!(judge(Mark::E, num(300.0, 10.0, 2.0), live), Drop);
+}
+
+#[test]
+fn a_keep_must_hold_every_way_and_a_mark_that_moves_with_the_rule_is_too_few() {
+    assert_eq!(held(Keep, &[Keep, Keep]), Keep);
+    assert_eq!(held(Keep, &[Keep, Few]), Few);
+    assert_eq!(held(Keep, &[Drop]), Few);
+    assert_eq!(held(Drop, &[Keep]), Drop);
+    assert_eq!(held(Few, &[Keep]), Few);
+    assert_eq!(both_ways(Keep, Keep), Keep);
+    assert_eq!(both_ways(Keep, Few), Few);
+    assert_eq!(both_ways(Drop, Keep), Few);
+    assert_eq!(both_ways(Drop, Drop), Drop);
+}
+
+#[test]
+fn the_steps_lead_to_a_version_and_the_names_are_the_plans() {
+    // too few in every step: set 2 as frozen
+    assert_eq!(led_to(Few, Few, Few), V4);
+    assert_eq!(led_to(Keep, Drop, Drop), V4);
+    assert_eq!(led_to(Drop, Keep, Keep), version(false, true, true, false));
+    assert_eq!(led_to(Drop, Few, Few).name(), "2n");
+    assert_eq!(led_to(Keep, Keep, Keep).name(), "6");
+    let names: Vec<String> = Column::all().into_iter().map(Column::name).collect();
+    assert_eq!(
+        names,
+        [
+            "1 live", "2", "3", "4 autumn", "5", "2n", "6", "7", "8", "9", "F", "2nF", "3F", "7F",
+            "5F", "8F", "6F", "9F"
+        ]
+    );
+}
+
+#[test]
+fn the_draws_take_as_many_blocks_as_the_range_has() {
+    // 29 June - 11 December 2025: 166 days from day 20 268
+    let got = picks(20_268, 20_433);
+    assert_eq!(got.len(), 4_000);
+    assert!(got.iter().all(|p| p.len() == 56));
+    assert_eq!(got, picks(20_268, 20_433));
+}
+
+#[test]
+fn the_cut_of_10_and_11_october_takes_those_two_days_alone() {
+    let cut = Cut {
+        liquidation: true,
+        ..AS_IS
+    };
+    let at = |day: i64, ms: i64| (20_268 + day) * 86_400_000 + ms;
+    // 29 June 2025 is day 20 268; 10 October is 103 days later
+    for (day, ms, stays) in [
+        (102, 86_399_999, true),
+        (103, 0, false),
+        (104, 86_399_999, false),
+        (105, 0, true),
+    ] {
+        assert_eq!(cut.keeps(at(day, ms), true), stays, "day {day}");
+        assert!(AS_IS.keeps(at(day, ms), false));
+    }
+}
