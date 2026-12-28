@@ -60,7 +60,7 @@ engine() { # <run dir name> [crossed file]
         $1=id; $3=k; $4=q; $7="po-" id; print }
       NR==1{print} $1==1504{row=$0; cell(2504,0); cell(9101,1)}' $CELLS/p$p/cells.in > $G/cells.in
     [ "$(rows $G/cells.in)" -eq 3 ]
-    $ENGINE retune run --stage dump-site --cells $G/cells.in --ctx-root $N/ctx-db --blocks $BLOCKS --phases $p --threads 8 --d0 10000 --marks --dump-fills --no-overlays ${crossed:+--crossed-file $crossed} --timeout-s 1800 --out $G > $G/stdout.json 2> $G/stderr.log ||
+    $ENGINE retune run --stage dump-site --cells $G/cells.in --ctx-root $N/ctx-db --blocks $BLOCKS --phases $p --threads 8 --d0 10000 --marks --dump-fills --no-overlays $([ -n "$crossed" ] && echo "--crossed-file $crossed" || echo --crossed-first-pass) --timeout-s 1800 --out $G > $G/stdout.json 2> $G/stderr.log ||
       { p42_lock_release; echo "engine grid $p failed, see $G/stderr.log"; exit 1; }
     find $G -maxdepth 1 -type f ! -name fills.tsv ! -name fills-parts.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name macd-shape.tsv ! -name run.json ! -name cells.tsv ! -name cells.in ! -name stderr.log -delete
     wall $1-p$p

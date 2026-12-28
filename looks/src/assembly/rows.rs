@@ -1,5 +1,7 @@
 //! The rows of the page: what each takes of a cell's lots, the deposit, the numbers, the factor at live's fall.
 
+pub(super) mod versions;
+
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 
@@ -52,6 +54,8 @@ pub(super) struct Row {
     size: bool,
     still: bool,
     ke: bool,
+    /// the share of a lot the risk set's take sells
+    part: f64,
 }
 
 const LIVE: Row = Row {
@@ -65,6 +69,7 @@ const LIVE: Row = Row {
     size: false,
     still: false,
     ke: false,
+    part: 0.5,
 };
 
 /// The path, then the whole set less one lever at a time, then the second readings beside.
@@ -349,7 +354,7 @@ fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
             r.split.as_ref().map(|t| (t.price, part, t.quals.clone()))
         } else if row.take == Take::Risk && ruled {
             // the prints stop at the stored exit, whatever the limit at the stop makes of it
-            Some((l.lim, 0.5, l.quals.clone()))
+            Some((l.lim, row.part, l.quals.clone()))
         } else {
             level.map(|t| (t.price, 1.0, t.quals.clone()))
         };

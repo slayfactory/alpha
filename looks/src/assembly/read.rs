@@ -78,6 +78,8 @@ pub struct Range {
     pub name: String,
     pub cells: Vec<Cell>,
     pub gate: [f64; 3],
+    /// the pass's directory: its book store
+    pub work: std::path::PathBuf,
 }
 
 impl Range {
@@ -380,9 +382,10 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some() || !a.site.is_empty();
+    let short = a.only.is_some() || a.versions || !a.site.is_empty();
     let asked = CELLS
         .iter()
+        .filter(|c| !a.versions || a.flights.contains(&c.0))
         .take(match (!a.site.is_empty(), short) {
             (true, _) => 1,
             (false, true) => 2,
@@ -434,6 +437,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>) -> Result<Range> {
         name: format!("{}_{}", s.from, s.to),
         cells,
         gate: s.gate,
+        work: s.work.clone(),
     })
 }
 

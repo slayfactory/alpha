@@ -748,10 +748,10 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
             bail!("extras bs=f / ihs: the % stop of an entry with the move is from the average entry (sr=a)");
         }
     }
-    if b.bx > 3
+    if b.bx > 4
         || (b.bx > 0 && (b.follows() || b.bounce <= 0.0 || b.second > 0.0 || b.flight_ms <= 0))
     {
-        bail!("extras bx: 1, 2 or 3, the order in flight of the bounce entry (bb, bf above 0, against the move, no second order)");
+        bail!("extras bx: 1 to 4, the order in flight of the bounce entry (bb, bf above 0, against the move, no second order)");
     }
     if b.whole && b.bx == 0 {
         bail!("extras br: the reading of the robot of bx");
