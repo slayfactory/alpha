@@ -36,9 +36,9 @@ const LIMIT: usize = 3;
 /// these parts of set 2's, $ at least this part, risk / reward not below by more; drop = fall not smaller, or $ under the part.
 const G_FALL: f64 = 0.9;
 const G_BAD: f64 = 0.9;
-const G_USD: f64 = 0.85;
+const G_USD: f64 = 0.90;
 const G_RR: f64 = 0.05;
-const G_USD_DROP: f64 = 0.75;
+const G_USD_DROP: f64 = 0.85;
 /// February - July as the pages hold sets 1 - 5, $: other lots stop the run.
 const GATE: (&str, [(&str, f64); 5]) = (
     "2026-02-01_2026-07-31",
