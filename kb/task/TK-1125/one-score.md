@@ -47,3 +47,13 @@ The list of sticks for 12 - 14 is every stick the cell had an order for (filled 
 **Gate before any score:** the reader gives 4 608 | 1 477 $.
 
 **Drop basis.** No lot is removed: the score only changes the size. A blank sign is 0 in ranks (the middle).
+
+## Count before any result (no $, `one-score/count.tsv`)
+
+| range | lots (four grids) long / short | sticks long / short |
+|---|---|---|
+| February - July | 3 701 / 2 345 | 929 / 586 |
+| 1 October - 18 December | 1 011 / 976 | 254 / 244 |
+
+- Coverage of sticks: every sign 85 % and more, but `behind_usual` 65 / 70 % (a coin's first stick of the week has no usual) and `gave_back` 86 / 85 % (a coin's first stick of the range has none).
+- Four signs are nearly one: the coin's 4-hour swing, its 1 h and 24 h turnover and its prints a second (rank correlation 0.67 - 0.98); the price step (-0.47 … -0.75) and hours since its last stick (-0.54 … -0.75) lean on them. So the ridge has about eight separate signs, not fifteen.
