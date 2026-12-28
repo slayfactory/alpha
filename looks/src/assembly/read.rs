@@ -92,6 +92,8 @@ pub struct Read {
     pub stopped: bool,
     /// the limit filled whole
     pub filled: bool,
+    /// the exit's print was at the stop or better and the price the lot is charged was not: the limit rests
+    pub book_worse: bool,
     /// the walk had no later sale
     pub unwalked: bool,
     /// `--forward`: the exit under each of `STOPS`, then each of `RESTING`; `None` = the stored one
@@ -295,8 +297,10 @@ fn limit_sale(
 ) -> LimitSale {
     let sd = f64::from(l.sd);
     let limit = l.stop_px * (1.0 + sd * off);
-    // the order takes at its arrival whatever stands at its price or better, as the stored exit does
-    if sd * (w.p_out - limit) >= 0.0 {
+    // The order takes at its arrival only if both the exit's own print and the price the stored exit is charged (the book's) are at
+    // the limit or better; else it rests. The charged price is read back from the lot's net: the walk's fees are flat.
+    let charged = l.p_in * (1.0 + sd * (l.net + MAKER + TAKER));
+    if sd * (w.p_out - limit) >= 0.0 && sd * (charged - limit) >= -limit * 1e-9 {
         return LimitSale::default();
     }
     let from = trigger + flight;
@@ -356,6 +360,7 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, forward: boo
     out.unwalked = sale.unwalked;
     out.filled = sale.filled;
     out.limit = sale.may;
+    out.book_worse = out.limit.is_some() && sd * (w.p_out - l.stop_px) >= 0.0;
     // where the limit was sent (it did not take at its arrival)
     if out.limit.is_some() {
         out.gone = gone(x, l, flight, trigger, w);

@@ -137,3 +137,50 @@ fn the_prints_are_read_past_20_000_dollars() {
     stop_limit(&x, &big, 4, Some(&walked), false, &mut out);
     assert_eq!((out.limit.map(|m| m.len()), out.filled), (Some(4), true));
 }
+
+/// The long lot charged at `book` while the engine's last trade said `print`; the walk's later sales as in `exit`.
+fn charged(print: f64, book: f64, x: &Prints) -> Read {
+    let lot = Lot {
+        net: book / 100.0 - 1.0 - MAKER - TAKER,
+        ..lot()
+    };
+    let walked = Walked {
+        p_out: print,
+        sales: BTreeMap::from([(4, (1_204, -0.021)), (108, (1_312, -0.025))]),
+    };
+    let mut out = Read::default();
+    stop_limit(x, &lot, 4, Some(&walked), false, &mut out);
+    out
+}
+
+#[test]
+fn the_limit_takes_at_its_arrival_only_if_the_print_and_the_book_are_both_at_it() {
+    // both at the stop of 98 or better: the stored exit stands, nothing rests
+    for (print, book) in [(98.5, 98.5), (98.0, 98.0)] {
+        let out = charged(print, book, &tape(1_204));
+        assert!(out.stop.is_none() && out.limit.is_none(), "{print} {book}");
+    }
+    // the print better and the book worse, the print worse and the book better, both worse: it rests and fills at the limit
+    let at_limit = (0.98 - 1.0) - MAKER - MAKER * 0.98;
+    for (print, book) in [(98.5, 97.0), (97.0, 98.5), (97.0, 97.0)] {
+        let out = charged(print, book, &tape(1_204));
+        assert!(out.filled, "{print} {book}");
+        assert!((out.stop.unwrap().1 - at_limit).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn a_print_short_of_the_lot_fills_its_share_and_the_market_the_rest() {
+    // the lot is one coin; a taker's buy of 49.05 $ at 98.1 is half a coin
+    let x = Prints {
+        usd: vec![1_000.0, 49.05],
+        ..tape(1_204)
+    };
+    let out = charged(98.5, 97.0, &x);
+    let at_limit = (0.98 - 1.0) - MAKER - MAKER * 0.98;
+    let market = (0.97 - 1.0 - MAKER - TAKER) - 0.025 + 0.021;
+    let (t, net) = out.stop.unwrap();
+    assert!(!out.filled);
+    assert_eq!(t, 1_312);
+    assert!((net - 0.5 * (at_limit + market)).abs() < 1e-12);
+}

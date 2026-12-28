@@ -2,7 +2,7 @@
 //! stored rule, and the lots now filled in the flight.
 //! Owner: «меня интересует всегда просадка и риск ревард» · «либо не входили с лимитками там, где палка ещё летит».
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -12,7 +12,7 @@ use anyhow::{Context, Result};
 
 use super::super::read::{Cell, Range};
 use super::super::Args;
-use super::{dealt, prepare, Row, Take, DRAWS, LIVE};
+use super::{dealt, losing_run, prepare, Row, Take, DRAWS, LIVE};
 use crate::bgrid::quote::pictures;
 use crate::bgrid::rows::band;
 use crate::fastturn::money::stats;
@@ -283,8 +283,10 @@ fn changed(out: &mut String, head: &str, new: &Cell, old: &Cell) {
 
 pub fn write(a: &Args, ranges: &[Range], stored: &[Range]) -> Result<()> {
     let mut rows = String::from(
-        "rule\trange\tflight\trow\tside\tusd\tfall\tfall_pct\trisk_reward\twon\ttrades\tworst\n",
+        "rule\trange\tflight\trow\tside\tusd\tfall\tfall_pct\trisk_reward\twon\ttrades\tworst\tlosing_run\n",
     );
+    // the lots a row takes whose limit at the stop rests because the book stood past it, a grid
+    let mut moved = String::from("rule\trange\tflight\trow\tbook_worse\n");
     let mut months = String::from("rule\trange\tflight\trow\tmonth\tusd\n");
     let mut bands = String::from("rule\trange\tflight\trow\tless_base\tlow\thigh\n");
     for (rule, r) in stored
@@ -312,7 +314,7 @@ pub fn write(a: &Args, ranges: &[Range], stored: &[Range]) -> Result<()> {
                     let s = stats(&cell.study.cases, &part);
                     let _ = writeln!(
                         rows,
-                        "{rule}\t{}\t{flight}\t{}\t{side}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.1}\t{:.2}\t{:.2}",
+                        "{rule}\t{}\t{flight}\t{}\t{side}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.1}\t{:.2}\t{:.2}\t{}",
                         r.name,
                         row.name,
                         s.usd,
@@ -321,7 +323,8 @@ pub fn write(a: &Args, ranges: &[Range], stored: &[Range]) -> Result<()> {
                         reward(&part.iter().collect::<Vec<_>>()),
                         s.won,
                         s.trades,
-                        s.worst
+                        s.worst,
+                        losing_run(&part)
                     );
                     if sd == 0 {
                         for (m, usd) in &s.months {
@@ -334,6 +337,30 @@ pub fn write(a: &Args, ranges: &[Range], stored: &[Range]) -> Result<()> {
                             );
                         }
                     }
+                }
+                if row.stop {
+                    let worse: HashSet<_> = cell
+                        .study
+                        .cases
+                        .lots
+                        .iter()
+                        .zip(&cell.reads)
+                        .filter(|(_, x)| x.book_worse)
+                        .map(|(l, _)| (l.grid, l.coin.as_str(), l.sd, l.t_in))
+                        .collect();
+                    let n = v
+                        .iter()
+                        .filter(|t| {
+                            worse.contains(&(t.l.grid, t.l.coin.as_str(), t.l.sd, t.l.t_in))
+                        })
+                        .count();
+                    let _ = writeln!(
+                        moved,
+                        "{rule}\t{}\t{flight}\t{}\t{:.2}",
+                        r.name,
+                        row.name,
+                        f64_from_i64(i64::try_from(n).unwrap_or(0)) / 4.0
+                    );
                 }
                 if base.is_empty() {
                     base = v;
@@ -358,6 +385,7 @@ pub fn write(a: &Args, ranges: &[Range], stored: &[Range]) -> Result<()> {
         ("versions.tsv", &rows),
         ("months.tsv", &months),
         ("bands.tsv", &bands),
+        ("moved.tsv", &moved),
     ] {
         std::fs::write(a.out.join(name), text).with_context(|| name)?;
         print!("== {name}\n{text}");
