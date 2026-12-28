@@ -27,6 +27,8 @@ const CELLS: [(i64, u32, u32); 3] = [(4, 3404, 7101), (8, 3408, 7108), (16, 3416
 pub const SCORE_CELL: u32 = 7101;
 /// The same cell at 8 ms (H-635's slow robot).
 pub const SLOW_CELL: u32 = 7108;
+/// The assembly's 16 ms near limit, under the old post-only rule.
+const OLD_SLOWEST: u32 = 7116;
 /// The same two where an order standing at the extreme also fills on a print at its price (engine key `tc=1`).
 const TOUCH: [(i64, u32, u32); 2] = [(4, 7201, 7301), (8, 7208, 7308)];
 
@@ -108,6 +110,12 @@ pub struct Args {
     /// H-635: the brake's form for the launch as a row, at 4 and 8 ms
     #[arg(long, requires = "brake", conflicts_with = "brake_lines")]
     pub brake_launch: bool,
+    /// H-636: the tail of the delay on version 4 with a third (`rows/brake/tail.rs`); `--range` the 4 ms lots, `--slow-range` the
+    /// 8 ms lots, `--old-range` the 4 and 16 ms lots of the old post-only rule
+    #[arg(long, requires_all = ["brake", "old_range"], conflicts_with_all = ["brake_lines", "brake_launch"])]
+    pub delay_tail: bool,
+    #[arg(long, num_args = 7)]
+    pub old_range: Vec<String>,
     /// H-635: the same ranges' 8 ms lots, `--range`'s seven words
     #[arg(long, num_args = 7)]
     pub slow_range: Vec<String>,
@@ -222,6 +230,20 @@ pub fn run(a: &Args) -> Result<()> {
                 let carry = i.checked_sub(1).and_then(|k| spans.get(k));
                 out.push(read::range(a, s, carry, Some(&[cell]))?);
             }
+        }
+        if a.delay_tail {
+            let old_spans = spans_of(&a.old_range)?;
+            let mut old = Vec::new();
+            for (i, s) in old_spans.iter().enumerate() {
+                let carry = i.checked_sub(1).and_then(|k| old_spans.get(k));
+                old.push(read::range(
+                    a,
+                    s,
+                    carry,
+                    Some(&[(4, SCORE_CELL), (16, OLD_SLOWEST)]),
+                )?);
+            }
+            return rows::brake::tail::run(a, &spans, &read, &slow, &old);
         }
         return rows::brake::run(a, &spans, &read, &slow_spans, &slow);
     }

@@ -278,3 +278,16 @@ fn the_page_gets_the_walks_later_sale_and_never_the_limits_price() {
     let at_once = charged(98.5, 98.5, &tape(1_204));
     assert!(at_once.rested.is_some_and(|r| r.at_once));
 }
+
+#[test]
+fn a_colour_exit_read_at_a_later_delay_sells_at_that_moments_print() {
+    let l = lot();
+    let x = tape(l.t_out);
+    let read = Read::default();
+    let got = |g: i64| super::tail::test_exit(&x, &l, 30, 4, &read, g);
+    let same = got(4).unwrap();
+    assert_eq!(same.t, l.t_out);
+    assert!((same.net - l.net).abs() < 1e-12);
+    let later = got(8).unwrap();
+    assert_eq!(later.t, l.t_out + 4);
+}

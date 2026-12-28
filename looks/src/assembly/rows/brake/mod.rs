@@ -4,6 +4,7 @@
 mod launch;
 mod lines;
 mod sim;
+pub(in crate::assembly) mod tail;
 
 use std::fmt::Write as _;
 
@@ -110,6 +111,17 @@ fn lot1(p: &Prep, factors: &[f64]) -> Lot1 {
 
 fn book<'a>(span: &Span, r: &'a Range, flight: i64, factors: &[f64]) -> Result<Book<'a>> {
     let (cell, prep) = version4(r, flight)?;
+    book_of(span, r.name.clone(), cell, prep, factors)
+}
+
+/// The book of any list of version-4 lots on a range's days.
+fn book_of<'a>(
+    span: &Span,
+    name: String,
+    cell: &'a Cell,
+    prep: Vec<Prep>,
+    factors: &[f64],
+) -> Result<Book<'a>> {
     let first = load::day_of(span.from);
     let days = usize::try_from(load::day_of(span.to) - first + 1)?;
     let blocks = days.div_ceil(3).max(1);
@@ -146,7 +158,7 @@ fn book<'a>(span: &Span, r: &'a Range, flight: i64, factors: &[f64]) -> Result<B
         })
         .collect();
     Ok(Book {
-        name: r.name.clone(),
+        name,
         cell,
         prep,
         grids,

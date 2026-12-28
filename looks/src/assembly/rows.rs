@@ -294,6 +294,7 @@ pub(super) fn listed(cell: &Cell, row: &Row) -> Vec<bool> {
 pub(super) type Part = (f64, f64, Vec<(i64, f64)>);
 
 /// One lot as a row takes it.
+#[derive(Clone)]
 pub(super) struct Prep {
     /// the lot's place among the cell's lots
     pub(super) at: usize,
