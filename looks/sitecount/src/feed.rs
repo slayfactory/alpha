@@ -1,4 +1,4 @@
-//! A book's feed as text: a line `sitefeed 1`, then a lot a line, tab-separated. A lot the row does not take has the first eleven
+//! A book's feed as text: a line `sitefeed 2`, then a lot a line, tab-separated. A lot the row does not take has the first eleven
 //! fields alone. A print is `dt:coins`, `dt` from the fill. The prints are cut where no order of the book can reach them: an order
 //! is at most the $ that traded against it (`usd`) x the size rule, and an exit's limit has at least a tenth of a print.
 
@@ -7,7 +7,9 @@ use std::fmt::Write as _;
 
 use crate::count::{Body, Lot, Prints, Quote, Stop, Take};
 
-const HEAD: &str = "sitefeed 1";
+/// 2: the prints of the limit at the stop are kept to ten orders. A feed of 1 keeps one order's and would be counted short, so it is
+/// refused.
+const HEAD: &str = "sitefeed 2";
 
 /// A book: its lots in the order (grid, fill time, coin) and the coins' names.
 #[derive(Debug, Default, PartialEq)]
@@ -282,7 +284,7 @@ fn lot(line: &str, ids: &mut HashMap<String, u32>, coins: &mut Vec<String>) -> R
 pub fn read(text: &str) -> Result<Feed, String> {
     let mut lines = text.lines();
     if lines.next() != Some(HEAD) {
-        return Err("not a feed of this version".to_string());
+        return Err(format!("not a feed of this version: `{HEAD}` is read"));
     }
     let (mut ids, mut out) = (HashMap::new(), Feed::default());
     for line in lines {

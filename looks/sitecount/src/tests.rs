@@ -1,5 +1,5 @@
 use super::count::{deal, falls, Body, How, Lot, Money, Prints, Quote, Stop, Take};
-use super::feed;
+use super::{feed, wasm};
 
 /// A long at 1.0 with its stop 1 % under it, filled from a deep market, leaving at `net` of its size.
 fn lot(t: i64, net: f64) -> Lot {
@@ -179,4 +179,20 @@ fn the_limit_at_the_stop_has_the_share_of_each_print_that_the_take_has() {
     };
     // about 490 coins to sell: all of the print fills it, a tenth of it does not
     assert_eq!((why(None), why(Some(0.1))), (1, 2));
+}
+
+#[test]
+fn a_feed_of_the_version_before_is_refused_aloud() {
+    let written = feed::write(&["AAAUSDT".to_string()], &[lot(0, 0.0)], 0);
+    let old = written.replacen("sitefeed 2", "sitefeed 1", 1);
+    assert_ne!(old, written);
+    assert!(feed::read(&written).is_ok());
+    assert!(feed::read(&old).is_err_and(|e| e.contains("version")));
+    // what the page calls: -1, and the page says the book is not read
+    let ptr = wasm::sc_alloc(old.len());
+    let load = unsafe {
+        std::ptr::copy_nonoverlapping(old.as_ptr(), ptr, old.len());
+        wasm::sc_load(ptr, old.len())
+    };
+    assert_eq!(load, -1);
 }

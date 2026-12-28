@@ -5,6 +5,8 @@
 mod data;
 mod measure;
 mod rule;
+#[cfg(test)]
+mod tests;
 
 use std::collections::HashMap;
 use std::fmt::Write as _;

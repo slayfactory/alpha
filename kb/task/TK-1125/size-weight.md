@@ -20,7 +20,7 @@ Thesis: a big order on a thin book is what costs the money, for every lot alike,
 **What does not**
 - **The thesis' second half: a stricter border does not leave the income.** Three times today's border, February - July: 2 378 against 3 535 $ at 500 $ (-33 %), 2 813 against 5 864 $ at 100 % / 0.7x (-52 %). October - December: -7 % and -19 %. Twice the border: -19 % and -36 % on February - July.
 - One weight at today's border in place of the ceiling gives about the 1 % ceiling's numbers (February - July 5 662 $, fall 4.7, bad 7.5), but fails the rule by 0.1 point of fall on October - December.
-- **H-629, leverage by the deposit: no gain.** Under the three-times border 0.5x -> 1x at twice the start earns 2 796 / 1 072 $ with bad 6.5 / 5.9; constant 0.7x earns 2 819 / 1 245 $ with 6.0 / 6.2. Under the best plan's own weight the same (the critic): 0.5x -> 1x at twice the start 5 813 / 1 338 $ with bad 8.6 / 8.8, where a constant leverage with that bad case earns 6 221 / 1 391. The 0.5 % and 1 % ceilings never bind under that border.
+- **H-629, leverage by the deposit: no gain.** Under the three-times border 0.5x -> 1x at twice the start earns 2 796 / 1 072 $ with bad 6.5 / 5.9; constant 0.7x earns 2 819 / 1 245 $ with 6.0 / 6.2. Under the 1 % plan's own weight the same (the critic): 0.5x -> 1x at twice the start 5 813 / 1 338 $ with bad 8.6 / 8.8, where a constant leverage with that bad case earns 6 221 / 1 391. The 0.5 % and 1 % ceilings never bind under that border.
 - The mirror: the plan chosen on October - December (no ceiling) has fall 7.1 % on February - July, over the page's 5.6.
 - Risk / reward of the 1 % plan is a little under the page's on both ranges; of the 0.5 % plan under it on February - July (1.56 against 1.58), over it on October - December and at 8 ms.
 
@@ -81,6 +81,7 @@ All rows: `size-weight/shares.md` (item 2), `size-weight/weight.md` (H-628), `si
 - **Gate:** 500 $ fixed, market 100 %, today's border: 4 393.97 / 1 392.36 (to 18 December) / 1 336.21 $, four grids, the page's.
 - **The critic's figures:** with the new marks and a lot without any book held to the page's order, the counter gives his own rows of that case to the dollar (75 % / 1.5x / 2 %: 7 828 / 3 249; 100 % / 0.7x / 0.5 %: 4 554 / 1 487). His quoted 7 895 / 4 590 are the rows without that hold. With the stop's tenth: 4 475 / 1 473 and the page's 3 535 / 1 096, as he had them.
 - **The stop's tenth changes the page's own numbers:** February - July 3 597 -> 3 535 $, October - 18 December 1 104 -> 1 096. The page is not rebuilt here.
+- **What the page will show after the rebuild** (grid 0, version 4, a third, 10 %, 1x): fixed 500 $ 5 785 -> 5 701 $; the opening view 13 544 / 369 / 1.42 -> 13 064 / 411 / 1.36 ($ / largest fall $ / risk-reward; the verifier's count, all 36 settings: `size-weight/page-before-after.txt`).
 - **Lots:** 4 ms, 10 855 orders with a row (four grids, three ranges): 1 114 without version 4's mark, 168 without any book.
 - **Not checked:** the fill against a queue; our order's effect on the tape; the exit's walk at a large size is the book's bands; 19 - 25 December; August - September at 8 ms. A bad case read on one season is not a bound for another.
 

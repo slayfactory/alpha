@@ -75,7 +75,7 @@ Each range starts anew from 500 $.
 
 ### 1. Capacity: a constant working deposit, 1x
 
-**How bigger orders are read today:** the engine's size rule is size x min(1, book $ / 35 425 long, 50 067 short) whatever the order is, so an order of 7 000 $ against a 40 000 $ book passes whole. «grown» moves the border with the order. With it the curve tops at 5 000 $ on February - July (8 393 $) and 7 000 $ on October - December (4 608), then falls. The rough count's growth (5 785 at 500 to 19 634 at 5 000 $) is on today's border and February - 25 December together; its shape, a top near 5 000 $, is here on each range.
+**How bigger orders are read today:** the engine's size rule is size x min(1, book $ / 35 425 long, 50 067 short) whatever the order is, so an order of 7 000 $ against a 40 000 $ book passes whole. «grown» moves the border with the order. With it the curve tops at 5 000 $ on February - July (8 393 $) and 7 000 $ on October - December (4 608), then falls.
 
 **4 ms** (the last two columns: lots turned away for want of deposit, a grid):
 
@@ -283,7 +283,7 @@ The chosen plan at each leverage:
 
 - **Gate, to the cent:** 500 $ fixed, market 100 %, today's border: grid 0 4 470.10 / 1 346.53 / 1 384.61 $, four grids 4 393.97 / 1 336.21 / 1 381.01 (the page's numbers).
 - **Plans:** 1 690 on each of two ranges, 845 of them in the choice (the grown thinning); 32 points of the curve on each of two delays; 3 rules of item 4 on each picked plan; one rule added after the first reading (the page's bad case).
-- **Code:** `looks/src/assembly/site/size.rs` (`alpha-look assembly --size`: the feed of each grid and what was known of each stick at the send), `looks/sitecount/src/bin/sizeplan.rs` over the site's `deal` with a `Rule` hook; server glue `tools/p42/tk1125/size-plan/`. No engine run. The 8 ms quotes are walked anew (cells 3408, 7108: equal to the pass's walk).
+- **Code:** `looks/src/assembly/site/size.rs` (`alpha-look assembly --size`: the feed of each grid and what was known of each stick at the send), `looks/sitecount/src/bin/sizeplan.rs` (the first round's code, at commit 3158583c2; now `bin/sizeplan/`) over the site's `deal` with a `Rule` hook; server glue `tools/p42/tk1125/size-plan/`. No engine run. The 8 ms quotes are walked anew (cells 3408, 7108: equal to the pass's walk).
 - **Not checked:** the fill against a queue. 100 different draws (the four grids share them): the bad case is +- 0.5 - 0.8 points, and 11.6 - 13.7 on October - December by the block's start and length. The largest fall leaves out open lots: with them up to 14.3 % on February - July. The income rests on a guessed fill share of 10 %: at 5 % 6 585 / 2 506 $, at 2 % 3 450 / 1 311 $. A lot with no book mark (193 of 1 916 ruled lots of one grid) kept no book ceiling; the exit's walk at a large size is the book's bands, not the tape; the claim about the top fifth of coins by 24 h volume.
 
 ## Plan, written before any dollar of these rows
