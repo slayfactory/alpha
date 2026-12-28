@@ -4,7 +4,10 @@
 #   inputs  coverage, blow list and contexts, engine pass 1 (`--crossed-first-pass`), crossed list, pass 2 (a third only over a tenth),
 #           stop news, books, walk, seal, the health counts (no $), then STOP
 #   read    the seal again, then the sets and marks, once; needs <work>/health.pushed (written after the counts are pushed)
-# A first day before 12.12.2025 is refused without the owner's word. At 8 ms the 4 ms live cell runs beside: the charge is its gaps.
+# A first day before 12.12.2025 is refused without the owner's word, and only 2025-06-28 .. 2025-12-11 is taken then. At 8 ms the
+# 4 ms live cell runs beside (the charge is its gaps), and on 2025 it runs only after a 4 ms reading that kept mark A.
+# <work> lies under /tmp; the engine, the reader and this file are those of pins.md5 beside it. One reading of the 2025 days: the
+# marker under KEEP is written before the reader starts and refuses any second start at that flight.
 #   systemd-run --unit=tk1125-clean-<x> --collect -p CPUQuota=300% -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env bash .../srv.sh ...
 #   BIN = the directory of this branch's alpha-wickentry and alpha-look (default /tmp/tk1125-clean/bin)
 set -euo pipefail
@@ -14,18 +17,35 @@ FROM=$1; TO=$2; W=$3; F=$4; STORE=$5; STAGE=$6; WORD=${7:-}
 HERE=$(cd "$(dirname "$0")" && pwd); ND=$HERE/../new-days
 BIN=${BIN:-/tmp/tk1125-clean/bin}; ENGINE=$BIN/alpha-wickentry; LOOK=$BIN/alpha-look
 A=/data/tk1125/all-coins; OCTX=/data/tk1125/retune-v3/ctx/one
+W=$(realpath -m "$W"); [[ $W == /tmp/* ]] || { echo "REFUSED: <work> is not under /tmp: $W"; exit 1; }
 L=$W/range; S=$W/pass; GRIDS="0 500 250 750"
+KEEP=/root/tk1125-clean-2025; MARK=$KEEP/read.started; [ "$F" = 4 ] || MARK=$KEEP/read-${F}ms.started
+new=
 
 open=()
 if [[ $FROM < 2025-12-12 ]]; then
   [ -n "${WORD// /}" ] || { echo "REFUSED: $FROM lies in days nobody has opened; the owner's word is not in the call"; exit 1; }
   open=(--tape-from "$FROM" --owner-word "$WORD")
+  [ "$FROM $TO" = "2025-06-28 2025-12-11" ] || { echo "REFUSED: of the unopened days only 2025-06-28 .. 2025-12-11 is read, in one piece"; exit 1; }
+  new=1
+  [ ! -e "$MARK" ] || { echo "REFUSED: these days were read once at $F ms ($MARK)"; exit 1; }
+  if [ "$F" = 8 ]; then
+    [ "$(awk -F'\t' '$1=="A" && $2=="mark"{print $3; exit}' "$KEEP/marks-4ms.tsv" 2>/dev/null)" = Keep ] ||
+      { echo "REFUSED: 8 ms runs only after a 4 ms reading that kept A ($KEEP/marks-4ms.tsv)"; exit 1; }
+  fi
 fi
 case $F in
   4) NEWS="2504:1504 9101:6101"; COPIES="3404:1504:4:4 7101:6101:4:4"; KEPT="1504 3404 7101"; CROSS="2504:2:0 9101:2:-0.05" ;;
   8) NEWS="2504:1504 2808:1808 9108:6108"; COPIES="3408:1808:8:8 7108:6108:8:8"; KEPT="1504 3408 7108"; CROSS="2808:2:0 9108:2:-0.05" ;;
   *) echo "flight: 4 | 8"; exit 2 ;;
 esac
+# the pinned files, checked at both stages
+pinned() {
+  [ "$(grep -c . "$HERE/pins.md5")" -eq 3 ] || { echo "REFUSED: pins.md5 does not name three files"; exit 1; }
+  (cd "$BIN" && grep -E ' alpha-(wickentry|look)$' "$HERE/pins.md5" | md5sum -c --quiet) || { echo "REFUSED: not the pinned binaries"; exit 1; }
+  (cd "$HERE" && grep ' srv.sh$' pins.md5 | md5sum -c --quiet) || { echo "REFUSED: not the pinned script"; exit 1; }
+}
+pinned
 mkdir -p "$L/list" "$S" "$W/money"
 eng() { "$ENGINE" "${open[@]}" "$@"; }
 look() { "$LOOK" "${open[@]}" "$@"; }
@@ -88,12 +108,14 @@ crossed() {
   wall "$2"
 }
 
-if [ "$STAGE" = inputs ]; then
-  [ ! -e "$W/seal.sha256" ] || { echo "REFUSED: $W is sealed; the inputs are made once"; exit 1; }
+# the inputs and their seal, once a <work>
+inputs() {
   : > "$W/wall.tsv"; room
   s=$(date +%s); STORE=$STORE bash "$ND/coverage.sh" "$FROM" "$TO" "$W/coverage"; wall coverage
   s=$(date +%s)
   cp "$W/coverage/symbols-list.txt" "$L/list/symbols.txt"
+  n=$(grep -c . "$L/list/symbols.txt")
+  [ -z "$new" ] || [ "$n" -eq 557 ] || { echo "STOP: $n contracts, the page says 557"; exit 1; }
   . "$A/engine-lock.sh"
   PRIORITY=research P42_LOCKPY=$A/engine_lock.py p42_lock_acquire || exit 1
   eng blow-list --root "$STORE" --symbols "$L/list/symbols.txt" --blocks "$blocks" "${ids[@]}" --contracts "$W/coverage/contracts.csv" --out "$L/list" --threads 3 > "$L/list.log"
@@ -147,13 +169,27 @@ if [ "$STAGE" = inputs ]; then
     --grid-mo 0:125,250:187,500:0,750:62 --threads 3 --out "$S/walk.tsv" > "$W/money/walk.summary" 2> "$S/walk.err" || { tail -20 "$S/walk.err"; exit 1; }
   wall walk
   # hashes before any read
-  (cd "$W" && find list*.tsv range/list/days.tsv range/ctx-db pass/sn pass/walk.tsv -type f ! -name '*.log' -print0 | sort -z | xargs -0 sha256sum) > "$W/seal.sha256"
+  cp "$HERE/pins.md5" "$W/pins.md5"
+  (cd "$W" && find pins.md5 list*.tsv range/list/days.tsv range/ctx-db pass/sn pass/walk.tsv -type f ! -name '*.log' -print0 | sort -z | xargs -0 sha256sum) > "$W/seal.sha256.part"
+  mv "$W/seal.sha256.part" "$W/seal.sha256"
   echo "sealed $(wc -l < "$W/seal.sha256") files, $(sha256sum "$W/seal.sha256" | cut -c1-16)"
+}
+
+if [ "$STAGE" = inputs ]; then
+  # sealed inputs are not made again; the health counts may be, after a crash
+  if [ -e "$W/seal.sha256" ]; then (cd "$W" && sha256sum --quiet -c seal.sha256); echo "sealed: the health counts again"; else inputs; fi
   s=$(date +%s)
   look assembly --range "${range[@]}" --clean --health --flights "$F" --tape "$STORE" --threads 3 --out "$W/health" > "$W/health.log" 2>&1 || { tail -5 "$W/health.log"; exit 1; }
   grep '^cell' "$W/health.log"; cat "$W/health/health.tsv"
   # the sends with no picture of the book against the vendor's absent hours, month by month (a fault: over by more than 5 points)
-  { echo "== sends and pictures"; cat "$W/crossed1/counts-month.tsv"; echo "== vendor hours"; cat "$W/crossed1/absent.tsv"; } | tee "$W/health-sends.tsv"
+  { echo "== sends and pictures"; cat "$W/crossed1/counts-month.tsv"; echo "== vendor hours"; cat "$W/crossed1/absent.tsv"; } > "$W/health-sends.tsv"
+  awk -F'\t' 'NR==FNR{m=$1; gsub(/-/,"",m); if($2=="coin_hours_asked")a[m]=$3; if($2=="without_a_vendor_file")w[m]=$3; next}
+    FNR>1{ sends=$3; none=100*(sends-$4)/(sends?sends:1)
+      if(!a[$1]){print "FAULT sends without a book\t" $1 "\t" $2 "\tno count of the vendor hours"; next}
+      gone=100*w[$1]/a[$1]
+      printf "%s sends without a book\t%s\t%s\t%.2f %%, absent vendor hours %.2f %%\n", (none>gone+5?"FAULT":"ok"), $1, $2, none, gone }' \
+    "$W/crossed1/absent.tsv" "$W/crossed1/counts-month.tsv" >> "$W/health-sends.tsv"
+  cat "$W/health-sends.tsv"
   wall health
   du -sh "$W"
   echo "STOP: push $W/health/health.tsv, health-sends.tsv, coverage.tsv, ctx-db.log, seal.sha256; then write $W/health.pushed and run read"
@@ -161,8 +197,10 @@ elif [ "$STAGE" = read ]; then
   [ -s "$W/health.pushed" ] || { echo "REFUSED: the health counts are not pushed"; exit 1; }
   [ ! -e "$W/read/marks.tsv" ] || { echo "REFUSED: $W was read once"; exit 1; }
   (cd "$W" && sha256sum --quiet -c seal.sha256)
+  if [ -n "$new" ]; then mkdir -p "$KEEP"; date -u +%FT%TZ > "$MARK"; sync; fi
   s=$(date +%s)
   look assembly --range "${range[@]}" --clean --flights "$F" --tape "$STORE" --threads 3 --out "$W/read" > "$W/read.log" 2>&1 || { tail -5 "$W/read.log"; exit 1; }
+  [ -z "$new" ] || [ "$F" != 4 ] || cp "$W/read/marks.tsv" "$KEEP/marks-4ms.tsv"
   cat "$W/read/marks.tsv"; wall read
 else
   echo "stage: inputs | read"; exit 2

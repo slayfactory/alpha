@@ -71,6 +71,7 @@ fn lot(coin: &str, t_in: i64, net: f64, wait: i64) -> (Lot, Meta, Info) {
         btc: None,
         still: [None; 5],
         ticked: false,
+        minutes: 0,
     };
     (lot, meta, info)
 }

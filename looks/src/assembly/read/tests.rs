@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{absurd_price, faults, stop_limit, Read, Walked, MAKER, TAKER};
+use super::{empty_book, faults, stop_limit, Read, Walked, MAKER, TAKER};
 use crate::fastturn::saw::turns::Prints;
 use crate::riskset::lots::Lot;
 
@@ -141,30 +141,49 @@ fn the_prints_are_read_past_20_000_dollars() {
     assert_eq!((out.limit.map(|m| m.len()), out.filled), (Some(4), true));
 }
 
-/// `clean-2025`: the walk's sale at 108 ms prints near 96: a book that says 30 or 200 is a fault of the data.
+/// `clean-2025` «Empty book»: more than twice, or less than half, the exit's print; dearer is against a short, cheaper a long.
 #[test]
-fn a_book_price_twice_or_half_the_last_print_is_named() {
-    assert!(absurd_price(200.1, 100.0) && absurd_price(49.9, 100.0));
-    assert!(!absurd_price(199.9, 100.0) && !absurd_price(50.1, 100.0));
+fn a_sale_far_from_the_exits_print_is_into_an_empty_book() {
+    let long = lot();
+    let short = Lot { sd: -1, ..lot() };
+    let net = |l: &Lot, price: f64| f64::from(l.sd) * (price / l.p_in - 1.0) - MAKER - TAKER;
+    for l in [&long, &short] {
+        for near in [199.9, 50.1] {
+            assert!(empty_book(l, 0, net(l, near), 100.0).is_none());
+        }
+        for (far, against) in [(200.1, l.sd < 0), (49.9, l.sd > 0)] {
+            let e = empty_book(l, 0, net(l, far), 100.0).unwrap();
+            assert_eq!(e.against, against);
+            assert!((e.price - far).abs() < 1e-9 && (e.at_print - net(l, 100.0)).abs() < 1e-12);
+        }
+    }
+}
+
+/// The later sale of a resting limit is held against the last print before its ms; a filled limit sells into no book.
+#[test]
+fn the_sale_a_set_takes_carries_its_own_empty_book() {
     let l = lot();
+    let walked = Walked {
+        p_out: 100.0 * (1.0 + l.net + MAKER + TAKER),
+        sales: BTreeMap::from([(4, (1_204, -0.021)), (108, (1_312, -0.7))]),
+        status: "no_book".to_string(),
+    };
     let mut out = Read {
-        market: true,
+        rest: 1 << 1,
+        stops: vec![None, Some((1_312, -0.7)), Some((1_250, -0.02))],
         ..Read::default()
     };
-    let walked = Walked {
-        sales: BTreeMap::from([(108, (1_312, -0.7))]),
-        status: "no_book".to_string(),
-        ..Walked::default()
-    };
     faults(&tape(1_204), &l, 4, 4, Some(&walked), &mut out);
-    let bad = out.absurd.unwrap();
-    assert_eq!(bad.at, 1_312);
-    assert!(bad.book < 0.5 * bad.print);
-    assert!(out.exit_no_book);
-    // the same book where no set's limit left a rest to the market
+    let later = out.empty(Some(1)).unwrap();
+    assert!(later.at == 1_312 && later.against && out.exit_no_book);
+    // the stored sale is at its print; a set with the stored exit and a filled limit see no empty book
+    assert!(
+        out.empty(None).is_none() && out.empty(Some(0)).is_none() && out.empty(Some(2)).is_none()
+    );
+    // no set's limit left a rest: the later sale is nobody's
     let mut out = Read::default();
     faults(&tape(1_204), &l, 4, 4, Some(&walked), &mut out);
-    assert!(out.absurd.is_none() && out.open.is_none());
+    assert!(out.empty_rest.is_none() && out.open.is_none());
 }
 
 #[test]

@@ -104,10 +104,11 @@ pub struct Read {
     pub no_crossing: bool,
     /// H-622: a stopped lot under the limit at the stop, and where the price already stood
     pub gone: Option<Gone>,
-    /// `--clean`: a limit of `clean-2025`'s sets left a rest to the market's sale
-    pub market: bool,
-    /// `--clean`: a sale priced by the book away from the tape ([`absurd_price`])
-    pub absurd: Option<Absurd>,
+    /// the stops (bit = its place in `STOPS`) whose limit left a rest to the market's later sale
+    pub rest: u32,
+    /// `--clean`: the stored sale, or that later one, went into an empty book
+    pub empty_stored: Option<Empty>,
+    pub empty_rest: Option<Empty>,
     /// `--clean`: a lot with no exit, its net sold at the last print
     pub open: Option<f64>,
     /// `--clean`: the walk's state of the stored exit is `no_book`; `frozen`
@@ -117,17 +118,44 @@ pub struct Read {
     pub no_print: bool,
 }
 
-/// A sale of a lot: its moment, the price the book gave, the last print at or before it.
+/// A sale into an empty book (`clean-2025/prereg.md`, «Empty book»): the price is real, ours is not known.
 #[derive(Clone, Copy)]
-pub struct Absurd {
+pub struct Empty {
     pub at: i64,
-    pub book: f64,
+    /// the price the lot is charged, and the exit's print it is held against
+    pub price: f64,
     pub print: f64,
+    /// the lot's net share at that print
+    pub at_print: f64,
+    /// the charged price is worse for us than the print: the lot's whole size is lost
+    pub against: bool,
 }
 
-/// `clean-2025/prereg.md`: a price more than twice, or less than half, the last print.
-fn absurd_price(price: f64, print: f64) -> bool {
-    price > 2.0 * print || price < 0.5 * print
+/// The stops of `clean-2025`'s sets: the limit at the stop, 0.25 % and 1 % better, 100 ms.
+const FROZEN: u32 = 1 << 1 | 1 << 3 | 1 << 5;
+
+/// A sale charged at more than twice, or less than half, the exit's print.
+fn empty_book(l: &Lot, at: i64, net: f64, print: f64) -> Option<Empty> {
+    let sd = f64::from(l.sd);
+    let price = l.p_in * (1.0 + sd * (net + MAKER + TAKER));
+    (price > 2.0 * print || price < 0.5 * print).then(|| Empty {
+        at,
+        price,
+        print,
+        at_print: sd * (print / l.p_in - 1.0) - MAKER - TAKER,
+        against: sd * (price - print) < 0.0,
+    })
+}
+
+impl Read {
+    /// The empty book of the sale that `stop`, a place in `STOPS`, takes; a filled limit is none.
+    pub fn empty(&self, stop: Option<usize>) -> Option<Empty> {
+        match stop.filter(|&k| self.stops.get(k).is_some_and(Option::is_some)) {
+            None => self.empty_stored,
+            Some(k) if self.rest >> k & 1 == 1 => self.empty_rest,
+            Some(_) => None,
+        }
+    }
 }
 
 fn last_print(x: &Prints, at: i64) -> Option<f64> {
@@ -152,19 +180,21 @@ fn faults(x: &Prints, l: &Lot, how: u8, flight: i64, w: Option<&Walked>, out: &m
     }
     out.exit_no_book = w.is_some_and(|w| w.status == "no_book");
     out.exit_frozen = w.is_some_and(|w| w.status == "frozen");
-    let mut sales = vec![(l.t_out, l.net)];
-    if out.market {
-        sales.extend(w.and_then(|w| w.sales.get(&(WAIT + 2 * flight))).copied());
+    // the exit's own print; a lot the walk has no row of: the last print at its exit
+    if let Some(print) = w.map(|w| w.p_out).or(last) {
+        out.empty_stored = empty_book(l, l.t_out, l.net, print);
     }
-    for (at, net) in sales {
-        let price = l.p_in * (1.0 + sd * (net + MAKER + TAKER));
-        if let Some(print) = last_print(x, at).filter(|&p| absurd_price(price, p)) {
-            out.absurd = Some(Absurd {
-                at,
-                book: price,
-                print,
-            });
-        }
+    if out.rest & FROZEN == 0 {
+        return;
+    }
+    let Some(w) = w else {
+        return;
+    };
+    let later = w.sales.get(&(WAIT + 2 * flight));
+    if let (Some(&(at, net)), Some(&(_, base))) = (later, w.sales.get(&flight)) {
+        // the last print of an earlier ms: that ms' own prints are what the empty book gave
+        out.empty_rest =
+            last_print(x, at - 1).and_then(|print| empty_book(l, at, l.net + net - base, print));
     }
 }
 
@@ -457,8 +487,9 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, forward: boo
         .map(|(k, &v)| {
             let got = limit_sale(x, l, flight, trigger, w, v);
             out.unwalked |= got.unwalked;
-            // the frozen sets' limits: at the stop, 0.25 % and 1 % better, 100 ms
-            out.market |= matches!(k, 1 | 3 | 5) && got.stop.is_some() && !got.filled;
+            if got.stop.is_some() && !got.filled {
+                out.rest |= 1 << k;
+            }
             got.stop
         })
         .collect();
@@ -770,6 +801,12 @@ pub fn range(
             },
             (floor, last),
         )?;
+        // the hand-made list of broken lots is for the older readings: here the empty-book rule judges every lot alike
+        if a.clean {
+            for i in &mut study.info {
+                i.broken = false;
+            }
+        }
         // the risk set's take: its price and the prints that may fill it
         walk::prints(&mut study.cases.lots, &a.tape, last + 1, a.threads)?;
         let sticks = if forward {

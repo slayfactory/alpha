@@ -58,13 +58,13 @@ pub fn windows(
     bars_root: &std::path::Path,
     tape_root: &std::path::Path,
     floor: i64,
-) -> Result<Vec<([Option<f64>; 5], bool)>> {
+) -> Result<Vec<([Option<f64>; 5], bool, u32)>> {
     let mut of: BTreeMap<&str, Vec<usize>> = BTreeMap::new();
     for (k, l) in lots.iter().enumerate() {
         of.entry(l.coin.as_str()).or_default().push(k);
     }
     let longest = WINDOWS.iter().copied().max().unwrap_or(DAY_MIN);
-    let mut out = vec![([None; 5], false); lots.len()];
+    let mut out = vec![([None; 5], false, 0); lots.len()];
     let mut from_ticks = 0_usize;
     for (coin, at) in of {
         let minutes: Vec<i64> = at
@@ -107,6 +107,8 @@ pub fn windows(
                 continue;
             };
             o.1 = barless;
+            let four = WINDOWS.get(FOUR).copied().unwrap_or(0);
+            o.2 = u32::try_from(closes.iter().filter(|c| c.0 <= four).count())?;
             for (w, x) in WINDOWS.iter().zip(o.0.iter_mut()) {
                 let inside = closes.iter().filter(|c| c.0 <= *w).map(|c| c.1);
                 *x = inside
@@ -725,7 +727,7 @@ fn plain(mut lots: Vec<Lot>, dir: &Path, a: &Args, first: i64, last: i64) -> Res
     let info = windows(&lots, &blows, &a.bars, &a.tape, floor().max(first - 1))?
         .into_iter()
         .zip(&meta)
-        .map(|((still, ticked), m)| Info {
+        .map(|((still, ticked, minutes), m)| Info {
             k: [false; 4],
             broken: m.broken,
             range: None,
@@ -739,6 +741,7 @@ fn plain(mut lots: Vec<Lot>, dir: &Path, a: &Args, first: i64, last: i64) -> Res
             btc: None,
             still,
             ticked,
+            minutes,
         })
         .collect();
     let days = usize::try_from(last - first + 1)?;
@@ -761,7 +764,7 @@ fn other(cases: Cases, a: &Args, floor: i64) -> Result<Study> {
     let info = windows(&cases.lots, &blows, &a.bars, &a.tape, floor)?
         .into_iter()
         .zip(&cases.meta)
-        .map(|((still, ticked), m)| Info {
+        .map(|((still, ticked, minutes), m)| Info {
             k: [false; 4],
             broken: m.broken,
             range: None,
@@ -775,6 +778,7 @@ fn other(cases: Cases, a: &Args, floor: i64) -> Result<Study> {
             btc: None,
             still,
             ticked,
+            minutes,
         })
         .collect();
     Ok(Study { cases, info })

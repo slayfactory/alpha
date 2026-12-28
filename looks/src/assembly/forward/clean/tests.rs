@@ -1,4 +1,6 @@
-use super::{both_ways, held, judge, led_to, picks, version, Column, Mark, Num, Verdict, V4};
+use super::{
+    both_ways, held, judge, led_to, picks, version, Column, Cut, Mark, Num, Verdict, AS_IS, V4,
+};
 use Verdict::{Drop, Few, Keep};
 
 fn num(usd: f64, fall: f64, rr: f64) -> Num {
@@ -73,6 +75,12 @@ fn mark_f_keeps_or_drops_and_never_says_too_few() {
         ..num(1_200.0, 9.0, 1.6)
     };
     assert_eq!(judge(Mark::F, worse_tail, v4), Drop);
+    // the largest fall alone: the tail and the ratio are inside
+    let deeper = Num {
+        bad: 14.0,
+        ..num(1_200.0, 10.1, 1.6)
+    };
+    assert_eq!(judge(Mark::F, deeper, v4), Drop);
 }
 
 #[test]
@@ -121,4 +129,23 @@ fn the_draws_take_as_many_blocks_as_the_range_has() {
     assert_eq!(got.len(), 4_000);
     assert!(got.iter().all(|p| p.len() == 56));
     assert_eq!(got, picks(20_268, 20_433));
+}
+
+#[test]
+fn the_cut_of_10_and_11_october_takes_those_two_days_alone() {
+    let cut = Cut {
+        liquidation: true,
+        ..AS_IS
+    };
+    let at = |day: i64, ms: i64| (20_268 + day) * 86_400_000 + ms;
+    // 29 June 2025 is day 20 268; 10 October is 103 days later
+    for (day, ms, stays) in [
+        (102, 86_399_999, true),
+        (103, 0, false),
+        (104, 86_399_999, false),
+        (105, 0, true),
+    ] {
+        assert_eq!(cut.keeps(at(day, ms), true), stays, "day {day}");
+        assert!(AS_IS.keeps(at(day, ms), false));
+    }
 }

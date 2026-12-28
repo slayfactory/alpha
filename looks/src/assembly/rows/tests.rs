@@ -76,6 +76,7 @@ fn info(wait: i64, calm: f64) -> Info {
         btc: None,
         still,
         ticked: false,
+        minutes: 0,
     }
 }
 

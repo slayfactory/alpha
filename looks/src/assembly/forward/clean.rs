@@ -1,5 +1,5 @@
 //! TK-1125 `clean-2025/prereg.md`: one range, the frozen sets, the columns beside them and the marks; no search. `--health` prints
-//! the counts alone, before any $. The rules of the reading (absurd price, open lot, 10 - 11 October, sends with no book) are
+//! the counts alone, before any $. The rules of the reading (empty book, open lot, 10 - 11 October, sends with no book) are
 //! applied here to every set alike.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -151,8 +151,8 @@ impl Column {
 /// What a reading leaves out.
 #[derive(Clone, Copy, Default)]
 struct Cut {
-    /// the absurd-price rule
-    rule: bool,
+    /// an empty-book sale against us costs the lot's whole size; off: it is charged at the exit's print
+    worst: bool,
     /// the lots filled on 10 and 11 October 2025 UTC
     liquidation: bool,
     /// the lots whose send had no picture of the book
@@ -161,19 +161,22 @@ struct Cut {
     from_october: bool,
 }
 
+impl Cut {
+    /// Whether a lot filled at `t_in`, its send with a picture of the book or none, stays.
+    fn keeps(self, t_in: i64, book: bool) -> bool {
+        let day = t_in.div_euclid(DAY_MS);
+        !(self.liquidation && (day_of(2025, 10, 10)..=day_of(2025, 10, 11)).contains(&day))
+            && (!self.no_book || book)
+            && !(self.from_october && day < day_of(2025, 10, 1))
+    }
+}
+
 const AS_IS: Cut = Cut {
-    rule: true,
+    worst: true,
     liquidation: false,
     no_book: false,
     from_october: false,
 };
-
-/// The order a lot is of: its grid, coin, side and arrival.
-type Order = (u32, String, i8, i64);
-
-fn order(l: &Lot) -> Order {
-    (l.grid, l.coin.clone(), l.sd, l.t_arrive)
-}
 
 /// One lot's place in a book.
 type Fill = (u32, String, i8, i64);
@@ -188,7 +191,6 @@ struct Reading<'a> {
     /// version 4
     v4: Set,
     autumn: Set,
-    absurd: BTreeSet<Order>,
     /// the draws of the range's 3-day blocks, one for every set
     picks: Vec<Vec<i64>>,
 }
@@ -203,24 +205,13 @@ impl<'a> Reading<'a> {
                 .map(|s| s.1)
                 .with_context(|| format!("no set {name}"))
         };
-        let mut absurd = BTreeSet::new();
-        for near in [false, true] {
-            let c = range
-                .cell(flight, near, false)
-                .with_context(|| format!("no cell at {flight} ms"))?;
-            for (l, r) in c.study.cases.lots.iter().zip(&c.reads) {
-                if r.absurd.is_some() {
-                    absurd.insert(order(l));
-                }
-            }
-        }
         Ok(Reading {
             v4: get("v4")?,
             autumn: get("autumn")?,
             range,
             flight,
-            absurd,
-            picks: picks(range.first, range.last),
+            // 28 June only warms: no lot of the first day is read
+            picks: picks(range.first + 1, range.last),
         })
     }
 
@@ -244,23 +235,24 @@ impl<'a> Reading<'a> {
         let cell = self.cell(set.near)?;
         let mut out = prepare(cell, &set, None);
         for p in &mut out {
-            if let Some(net) = cell.reads.get(p.at).and_then(|r| r.open) {
-                p.lot.net = net;
+            if let Some(read) = cell.reads.get(p.at) {
+                if let Some(net) = read.open {
+                    p.lot.net = net;
+                }
+                if let Some(e) = read.empty(set.stop) {
+                    if cut.worst && e.against {
+                        // isolated margin at 1x: the whole lot and nothing more
+                        (p.lot.net, p.take) = (-1.0, None);
+                    } else {
+                        p.lot.net = e.at_print;
+                    }
+                }
             }
             if wide {
                 p.size = p.lot.size * scale_by(&p.lot, 2.0);
             }
         }
-        let liquidation = [day_of(2025, 10, 10), day_of(2025, 10, 11)];
-        let october = day_of(2025, 10, 1);
-        out.retain(|p| {
-            let day = p.lot.t_in.div_euclid(DAY_MS);
-            p.size > 0.0
-                && !(cut.rule && self.absurd.contains(&order(&p.lot)))
-                && !(cut.liquidation && liquidation.contains(&day))
-                && (!cut.no_book || p.lot.book)
-                && !(cut.from_october && day < october)
-        });
+        out.retain(|p| p.size > 0.0 && cut.keeps(p.lot.t_in, p.lot.book));
         Ok(out)
     }
 
@@ -376,7 +368,7 @@ pub(super) fn held(on: Verdict, also: &[Verdict]) -> Verdict {
     }
 }
 
-/// A mark that changes with the absurd-price rule off is «too few to say».
+/// A mark that changes with the empty-book lots at their exit print is «too few to say».
 pub(super) fn both_ways(on: Verdict, off: Verdict) -> Verdict {
     if on == off {
         on
@@ -404,14 +396,14 @@ fn read_mark(
     out: &mut String,
 ) -> Result<Verdict> {
     let mut by_rule = [Verdict::Few; 2];
-    for (rule, slot) in [true, false].into_iter().zip(&mut by_rule) {
+    for (worst, slot) in [true, false].into_iter().zip(&mut by_rule) {
         let mut said = Vec::new();
         let mut cuts = vec![
-            ("as is", Cut { rule, ..AS_IS }),
+            ("as is", Cut { worst, ..AS_IS }),
             (
                 "without 10 - 11 October",
                 Cut {
-                    rule,
+                    worst,
                     liquidation: true,
                     ..AS_IS
                 },
@@ -421,7 +413,7 @@ fn read_mark(
             cuts.push((
                 "without sends with no book",
                 Cut {
-                    rule,
+                    worst,
                     no_book: true,
                     ..AS_IS
                 },
@@ -433,10 +425,10 @@ fn read_mark(
             said.push(v);
             let _ = writeln!(
                 out,
-                "{mark:?}\t{} - {}\trule {}\t{name}\t$ {:.2} / {:.2} ({:+.2})\tfall % {:.3} / {:.3}\trr {:.4} / {:.4}\tbad % {:.3} / {:.3}\t{v:?}",
+                "{mark:?}\t{} - {}\tempty book {}\t{name}\t$ {:.2} / {:.2} ({:+.2})\tfall % {:.3} / {:.3}\trr {:.4} / {:.4}\tbad % {:.3} / {:.3}\t{v:?}",
                 x.name(),
                 y.name(),
-                if rule { "on" } else { "off" },
+                if worst { "at its worst" } else { "at the print" },
                 a.usd,
                 b.usd,
                 a.usd - b.usd,
@@ -482,13 +474,16 @@ fn marks(r: &Reading<'_>) -> Result<String> {
             ..led_to(b, c, d)
         };
         let again = read_mark(r, Mark::A, v(led), Column::Live, &mut out)?;
-        let robot = if again == Verdict::Keep { led } else { V4 };
         let _ = writeln!(
             out,
-            "steps lead to {}, A of it against live: {again:?}\nthe robot is written to {}",
-            led.name(),
-            robot.name()
+            "steps lead to {}, A of it against live: {again:?}",
+            led.name()
         );
+        // the 8 ms pass writes no robot: it reads a lever kept at 4 ms again
+        if r.flight != 8 {
+            let robot = if again == Verdict::Keep { led } else { V4 };
+            let _ = writeln!(out, "the robot is written to {}", robot.name());
+        }
     } else {
         let _ = writeln!(out, "A not kept: B, C, D, F change nothing");
     }
@@ -597,18 +592,14 @@ fn utc(ms: i64) -> String {
     })
 }
 
-/// The absurd lots, their $ by set with the rule off; the lots with no exit.
+/// The empty-book lots, their $ by set as charged; the lots with no exit.
 fn listed_lots(r: &Reading<'_>) -> Result<(String, String)> {
-    let off = Cut {
-        rule: false,
-        ..AS_IS
-    };
     let mut books = Vec::new();
     for column in Column::all() {
-        books.push((column.name(), r.preps(column, off)?));
+        books.push((column.name(), r.preps(column, AS_IS)?));
     }
-    let mut absurd = String::from(
-        "grid\tcoin\tside\tfilled_utc\tsale_utc\tbook_price\tlast_print\tusd_by_set\n",
+    let mut empty = String::from(
+        "grid\tcoin\tside\tfilled_utc\tsale\tsale_utc\tcharged_price\texit_print\tagainst_us\tusd_by_set\n",
     );
     let mut open = String::from("grid\tcoin\tside\tfilled_utc\tsold_utc\tnet_pct\n");
     for near in [false, true] {
@@ -626,34 +617,38 @@ fn listed_lots(r: &Reading<'_>) -> Result<(String, String)> {
                     100.0 * x
                 );
             }
-            let Some(bad) = read.absurd else {
-                continue;
-            };
-            let mine = fill(l);
-            let usd = books
-                .iter()
-                .filter_map(|(name, prep)| {
-                    dealt(prep, 1.0)
-                        .iter()
-                        .find(|t| fill(t.l) == mine && t.l.t_arrive == l.t_arrive)
-                        .map(|t| format!("{name}:{:.2}", t.pnl))
-                })
-                .collect::<Vec<_>>()
-                .join(" ");
-            let _ = writeln!(
-                absurd,
-                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{usd}",
-                l.grid,
-                l.coin,
-                l.sd,
-                utc(l.t_in),
-                utc(bad.at),
-                bad.book,
-                bad.print
-            );
+            let sales = [
+                ("stored", read.empty_stored),
+                ("after the limit", read.empty_rest),
+            ];
+            for (sale, e) in sales.into_iter().filter_map(|(k, e)| Some((k, e?))) {
+                let mine = fill(l);
+                let usd = books
+                    .iter()
+                    .filter_map(|(name, prep)| {
+                        dealt(prep, 1.0)
+                            .iter()
+                            .find(|t| fill(t.l) == mine && t.l.t_arrive == l.t_arrive)
+                            .map(|t| format!("{name}:{:.2}", t.pnl))
+                    })
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let _ = writeln!(
+                    empty,
+                    "{}\t{}\t{}\t{}\t{sale}\t{}\t{}\t{}\t{}\t{usd}",
+                    l.grid,
+                    l.coin,
+                    l.sd,
+                    utc(l.t_in),
+                    utc(e.at),
+                    e.price,
+                    e.print,
+                    e.against
+                );
+            }
         }
     }
-    Ok((absurd, open))
+    Ok((empty, open))
 }
 
 /// The ten worst lots version 4's full deposit turned away, and its fall in a deposit of 1 000 $ at the same sizes.
@@ -801,9 +796,13 @@ fn health(a: &Args, r: &Reading<'_>) -> Result<String> {
             let fine = lots().filter(|l| l.fine).count();
             let factors: Vec<f64> = listed.iter().map(|p| scale(&p.lot)).collect();
             let under = factors.iter().filter(|&&x| x < 1.0).count();
+            // the still line is read of a long lot on a coin off the list
             let still_short = at
                 .iter()
-                .filter(|&&i| cell.study.info.get(i).is_some_and(|x| x.still[2].is_none()))
+                .filter(|&&i| {
+                    c.lots.get(i).is_some_and(|l| l.sd > 0 && !l.fine)
+                        && cell.study.info.get(i).is_some_and(|x| x.minutes < 240)
+                })
                 .count();
             let new = lots()
                 .filter(|l| {
@@ -851,7 +850,7 @@ fn health(a: &Args, r: &Reading<'_>) -> Result<String> {
                     format!("{:.2}", pct(reads().filter(|x| x.exit_frozen).count(), n)),
                 ),
                 (
-                    "lots with no 240 min of closes, a grid",
+                    "still-coin lots with fewer than 240 minute closes, a grid",
                     format!("{:.1}", count(still_short) / 4.0),
                 ),
                 (
@@ -874,8 +873,13 @@ fn health(a: &Args, r: &Reading<'_>) -> Result<String> {
                     format!("{}", reads().filter(|x| x.open.is_some()).count()),
                 ),
                 (
-                    "lots with an absurd price",
-                    format!("{}", reads().filter(|x| x.absurd.is_some()).count()),
+                    "lots sold into an empty book",
+                    format!(
+                        "{}",
+                        reads()
+                            .filter(|x| x.empty_stored.is_some() || x.empty_rest.is_some())
+                            .count()
+                    ),
                 ),
                 (
                     "FAULT fills at or before the order's arrival",
@@ -893,8 +897,25 @@ fn health(a: &Args, r: &Reading<'_>) -> Result<String> {
     Ok(out)
 }
 
-/// February - July's sets 1 - 5 as the pages hold them, before this reading's own rules.
+/// The range's empty-book sales by name; then February - July's sets 1 - 5 as the pages hold them, before this reading's own
+/// rules, so without the one lot the older readings leave out by hand.
 fn gate(r: &Reading<'_>) -> Result<()> {
+    for near in [false, true] {
+        let cell = r.cell(near)?;
+        for (l, read) in cell.study.cases.lots.iter().zip(&cell.reads) {
+            for e in [read.empty_stored, read.empty_rest].into_iter().flatten() {
+                println!(
+                    "gate\tempty book\t{}\t{}\t{}\t{}\tcharged {} print {}",
+                    l.grid,
+                    l.coin,
+                    l.sd,
+                    utc(e.at),
+                    e.price,
+                    e.print
+                );
+            }
+        }
+    }
     if r.range.name != GATE.0 {
         return Ok(());
     }
@@ -906,7 +927,9 @@ fn gate(r: &Reading<'_>) -> Result<()> {
             .find(|s| s.0 == name)
             .with_context(|| format!("no set {name}"))?
             .1;
-        let prep = prepare(r.cell(set.near)?, &set, None);
+        let cell = r.cell(set.near)?;
+        let mut prep = prepare(cell, &set, None);
+        prep.retain(|p| cell.study.cases.meta.get(p.at).is_some_and(|m| !m.broken));
         let got = stats(cases, &dealt(&prep, 1.0)).usd;
         println!("gate\t{name}\t{got:.2} $, the page {usd}");
         ensure!((got - usd).abs() < 1.5, "{name}: not the page's row");
@@ -931,8 +954,8 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
     print!("{marks}");
     std::fs::write(a.out.join("marks.tsv"), marks)?;
     std::fs::write(a.out.join("sets.tsv"), columns(&r)?)?;
-    let (absurd, open) = listed_lots(&r)?;
-    std::fs::write(a.out.join("absurd.tsv"), absurd)?;
+    let (empty, open) = listed_lots(&r)?;
+    std::fs::write(a.out.join("empty-book.tsv"), empty)?;
     std::fs::write(a.out.join("open.tsv"), open)?;
     std::fs::write(a.out.join("turned-away.tsv"), turned_away(&r)?)?;
     Ok(())
