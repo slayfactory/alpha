@@ -2,7 +2,8 @@
 # Glue: TK-1125 H-633 (`kb/task/TK-1125/small-sticks.md`), the engine passes on srv. Computes nothing: the engine and the judge do.
 # Cells: 3504 = version 4's cell at 4 ms (the gate, H-623's), 3704 / 3706 / 3708 = the same with `be=3` at 4, 6, 8 ms (S). The crossed
 # list = H-623's last one (with its header lines written again) + the sends of the S cells judged here, up to three passes.
-# <bin> = a directory with alpha-wickentry of master and alpha-look (H-623's). usage: engine.sh <bin>  (a systemd-run unit)
+# <bin> = a directory with alpha-wickentry of master and alpha-look (H-623's). usage: engine.sh <bin>  (a systemd-run unit with
+# -p EnvironmentFile=/root/.chft.env: `book warm` reads the data key)
 set -euo pipefail
 export LC_ALL=C
 W=/tmp/tk1125-ss; ES=/tmp/tk1125-es; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store
@@ -74,7 +75,8 @@ both() { pass oct $1; pass fj $1; }
 for R in oct fj; do sort -u $ES/$R-L2.tsv > $W/$R-L0.tsv; done
 third=
 for k in 1 2 3; do
-  locked both $k
+  # a pass already made is not made again (a restart after a stopped judge)
+  [ -f $W/pass$k.done ] || { locked both $k; touch $W/pass$k.done; }
   for R in oct fj; do
     judge $R $k
     range $R

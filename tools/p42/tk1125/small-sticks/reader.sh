@@ -2,7 +2,7 @@
 # Glue: TK-1125 H-633, after the engine passes: the gates, the exit news, the walk of the later sales, the count, the bar, the
 # tables. Computes nothing. Cells 3<x> of the engine become 8<x> after the exit news. Version 4's lots are H-623's stored ones
 # (`/tmp/tk1125-es/<range>/v`, cells 8504 / 8506 / 8508); 1504 (the exit-without-a-book charge) is H-621's.
-# <look> = the alpha-look of this branch. usage: reader.sh <look> <k: the last engine pass> <gate|news|walk|count|bar|tables>...
+# RANGES="oct" reads one range alone (gate, news, walk). <look> = the alpha-look of this branch. usage: reader.sh <look> <k: the last engine pass> <gate|news|walk|count|bar|tables>...
 set -euo pipefail
 export LC_ALL=C
 LOOK=$1; K=$2; shift 2
@@ -38,7 +38,7 @@ for STAGE in "$@"; do
     wall $STAGE
     continue
   fi
-  for R in oct fj; do
+  for R in ${RANGES:-oct fj}; do
     range $R
     if [ $STAGE = gate ]; then
       for p in $GRIDS; do same "engine $R p$p 4ms" $S/pass$K/p$p/fills.tsv 3504 $H/$R/run4b/p$p/fills.tsv 9101; done
@@ -60,12 +60,13 @@ for STAGE in "$@"; do
       wall news
     elif [ $STAGE = walk ]; then
       s=$(date +%s); room; cd $V
-      [ -d $S/books ] || cp -a /dev/shm/tk1125-assembly/$R/store $S/books
-      ln -sfn $S/books store
+      # its own store (the judge of a later pass may be writing $S/books): a copy of it, the range's store without one
+      [ -d $S/books-read ] || cp -a $([ -d $S/books ] && echo $S/books || echo /dev/shm/tk1125-assembly/$R/store) $S/books-read
+      ln -sfn $S/books-read store
       awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("coin" in h) || !("t_out_ms" in h)) exit 1; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/fills.tsv > exits.tsv
-      $NEW book warm --list exits.tsv --store $S/books --warm-min 90 --threads 6 > warm.tsv 2> warm.err || { tail -20 warm.err; exit 1; }
+      $NEW book warm --list exits.tsv --store $S/books-read --warm-min 90 --threads 6 > warm.tsv 2> warm.err || { tail -20 warm.err; exit 1; }
       awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("t_order_ms" in h) || !("gone" in h)) exit 1; next} $h["gone"]=="filled"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/blow-orders.tsv > sends.tsv
-      $NEW book warm --list sends.tsv --store $S/books --warm-min 90 --threads 6 > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
+      $NEW book warm --list sends.tsv --store $S/books-read --warm-min 90 --threads 6 > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
       wall warm; s=$(date +%s); room
       variants=; for c in $CELLS; do variants="$variants 8${c:1}:$(flight $c):2"; done
       $LOOK assembly --range $N $FROM $TO $V 0 0 0 --variants $variants --gaps --no-crossing-ok --tape $TICKS --out $V/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
