@@ -2,42 +2,55 @@
 
 Owner: «а сам как ты считаешь какой лучший расклад … короче покрути поищи взлом» · «меня интересует всегда просадка и риск ревард» · «13% просадка мне не нравится» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
+Thesis: a big order on a thin book is what costs the money, for every lot alike, the still coins' longs included; one weight by the book behind the stick with a stricter border cuts the fall and leaves the income.
+
 ## Result (28.12, executor; every row on seen days, not verified)
 
-**Best working plan: all profit back in, leverage 0.7, an order never above 1 % of the book $ behind the stick (version 4's weight, grown with the order).** From 500 $, 4 ms: February - July 5 841 $ (the page's fixed 500 $: 3 535), largest fall 4.7 % (5.6), one-in-twenty bad case 7.4 % (7.6), risk / reward 1.50 (1.58). October - 18 December, read after the choice: 1 502 $ (1 096), fall 6.5 (6.5), bad 9.2 (10.2), 1.68 (1.71). August - September: 1 271 $ (1 020), fall 8.8 (8.3), bad 12.8 (18.2).
+**First for a small fall and a high risk / reward: all profit back in, leverage 0.7, an order never above 0.5 % of the book $ behind the stick (version 4's weight, grown with the order).** From 500 $, 4 ms: February - July 4 475 $ (the page's fixed 500 $: 3 535), largest fall 4.6 % (5.6), one-in-twenty bad case 6.7 % (7.6), risk / reward 1.56 (1.58); October - 18 December 1 473 $ (1 096), 6.1 (6.5), 7.8 (10.2), 1.78 (1.71). At 8 ms bad 12.4 / 11.8 % (15.9 / 15.5). It is first by the owner's words and by the critic's first record, not by this round's rule. **The rule's pick, the most income at no more than the page's risk: 1 % of the book.** 5 841 / 1 502 $, fall 4.7 / 6.5, bad 7.4 / 9.2, risk / reward 1.50 / 1.68; at 8 ms bad 14.5 / 13.4 %. August - September, not used for the choice: 1 265 $, 6.4, 9.2, 1.68 for 0.5 %; 1 271 $, 8.8, 12.8, 1.51 for 1 %.
 
 **Why it pays.** The money is the profit going back in. The small fall is 0.7x and the 1 % ceiling, which holds the still coins' longs that version 4's weight does not: with no ceiling February - July earns the same (5 864 $) with fall 7.1 and bad 9.0. On October - December the ceiling changes almost nothing (1 531 against 1 502 $, bad 9.2 both).
 
-**The one caveat that changes the decision.** At 8 ms its bad case is 14.5 / 13.4 % (Feb-Jul / Oct-Dec), over 13 %, and October - December earns 423 $ against the page's 465. Until the robot's delay is known the same plan with 0.5 % of the book holds: 4 475 / 1 473 $ at 4 ms (bad 6.7 / 7.8), 12.4 / 11.8 % at 8 ms.
+**The one caveat that changes the decision.** The delay. At 8 ms on October - December neither plan earns more than the page (463 and 423 against 465 $); 0.5 % keeps the bad case under 13 % on both ranges, 1 % does not; and not firmly: with the weeks drawn again 29 / 36 of 100 ranges reach 13 % (1 %: 72 / 51).
 
 **What carries on both ranges**
 - growth at 0.7x with a 0.5 - 1 % book ceiling over a fixed 500 $: more income, bad case not above the page's (4 ms);
-- **a stricter border (H-628):** fall and bad case down, risk / reward up, at 4 and 8 ms. Three times today's border passes the reading rule in all four settings (it is the last step tried). At a fixed 500 $: bad 6.5 / 6.9 (7.6 / 10.2), risk / reward 1.65 / 1.99 (1.58 / 1.71). Under 100 % / 0.7x: bad 6.0 / 6.2, fall 3.8 / 4.9;
-- the best plan's edge over the page (more income, bad case not above it) at every fill share from 2 to 100 % (4 ms).
+- **a stricter border (H-628):** fall and bad case down, risk / reward up, at 4 and 8 ms. Three times today's border passes the reading rule in all four settings (it is the last step tried). At a fixed 500 $: bad 6.5 / 6.9 (7.6 / 10.2), risk / reward 1.65 / 1.99 (1.58 / 1.71). Under 100 % / 0.7x: bad 6.0 / 6.2, fall 3.8 / 4.9. It is the last step tried because the rule has no floor: 4, 6 and 10 times pass as well. Against the page at a smaller leverage with the same bad case, three times earns 23 % less on February - July and 37 % more on October - December (8 ms: +1 and +34 %); twice: -14, +29, +9, +24 %. So on October - December it picks better lots, on February - July it is a smaller stake.
+- the 1 % plan's edge over the page (more income, bad case not above it) at every fill share from 2 to 100 % (4 ms).
 
 **What does not**
 - **The thesis' second half: a stricter border does not leave the income.** Three times today's border, February - July: 2 378 against 3 535 $ at 500 $ (-33 %), 2 813 against 5 864 $ at 100 % / 0.7x (-52 %). October - December: -7 % and -19 %. Twice the border: -19 % and -36 % on February - July.
 - One weight at today's border in place of the ceiling gives about the 1 % ceiling's numbers (February - July 5 662 $, fall 4.7, bad 7.5), but fails the rule by 0.1 point of fall on October - December.
-- **H-629, leverage by the deposit: no gain.** 0.5x -> 1x at twice the start earns 2 796 / 1 072 $ with bad 6.5 / 5.9; constant 0.7x earns 2 819 / 1 245 $ with 6.0 / 6.2. Counted under the three-times border only (the plan's rule), not under the best plan's weight. The 0.5 % and 1 % ceilings never bind there.
+- **H-629, leverage by the deposit: no gain.** Under the three-times border 0.5x -> 1x at twice the start earns 2 796 / 1 072 $ with bad 6.5 / 5.9; constant 0.7x earns 2 819 / 1 245 $ with 6.0 / 6.2. Under the best plan's own weight the same (the critic): 0.5x -> 1x at twice the start 5 813 / 1 338 $ with bad 8.6 / 8.8, where a constant leverage with that bad case earns 6 221 / 1 391. The 0.5 % and 1 % ceilings never bind under that border.
 - The mirror: the plan chosen on October - December (no ceiling) has fall 7.1 % on February - July, over the page's 5.6.
-- Risk / reward of the best plan is a little under the page's on both ranges.
+- Risk / reward of the 1 % plan is a little under the page's on both ranges; of the 0.5 % plan under it on February - July (1.56 against 1.58), over it on October - December and at 8 ms.
 
-**Fill share (item 2).** 10 % of the $ printed beyond our price is a guess. By price priority every print strictly beyond our limit would have hit our order first, up to its size: the mechanical edge is 100 %, less what our own order changes in the tape (not measured). The best plan, 4 ms, at 2 / 10 / 100 %: February - July 2 592 / 5 841 / 8 189 $, October - December 816 / 1 502 / 2 099 $. So the income depends on it three times over. The bad case much less: 10.1 / 7.4 / 6.4 and 10.0 / 9.2 / 7.9 %; above 10 % it moves 1 - 1.5 points, below 10 % it gets worse faster, most at 8 ms (20.4 % at 2 % against 14.5). At 2 % the plan still earns more than the page on February - July and about the same on October - December (816 against 772 $).
+**Fill share (item 2).** 10 % of the $ printed beyond our price is a strict guess on February - July and a fair one on October - December: the $ of the first millisecond alone, which no answer of the market can change, fill nine orders in ten whole and give 7 529 / 1 529 $ (the critic). By price priority every print strictly beyond our limit would have hit our order first, up to its size: the mechanical edge is 100 %, less what our own order changes in the tape (not measured). The 1 % plan, 4 ms, at 2 / 10 / 100 %: February - July 2 592 / 5 841 / 8 189 $, October - December 816 / 1 502 / 2 099 $. So the income depends on it three times over. The bad case much less: 10.1 / 7.4 / 6.4 and 10.0 / 9.2 / 7.9 %; above 10 % it moves 1 - 1.5 points, below 10 % it gets worse faster, most at 8 ms (20.4 % at 2 % against 14.5). At 2 % the plan still earns more than the page on February - July and about the same on October - December (816 against 772 $).
+
+## The dial: the book share (the critic's count, not re-run here)
+
+All profit back in, 0.7x, version 4's weight grown with the order; each cell fall % / bad % / risk-reward / $ from 500 $; FJ = February - July, OD = October - 18 December; 4 ms unless said. `docs/research/reviews/tk1125-critic-2026-12-28-size-weight.md`, section 2.
+
+| share of the book | FJ | OD | 8 ms FJ | 8 ms OD |
+|---|---|---|---|---|
+| 0.25 % | 3.6 / 5.8 / 1.64 / 2 907 | 5.4 / 6.6 / 2.00 / 1 247 | 8.3 / 10.0 / 1.49 / 1 795 | 6.8 / 10.2 / 1.61 / 494 |
+| **0.5 %** | 4.6 / 6.7 / 1.56 / 4 475 | 6.1 / 7.8 / 1.78 / 1 473 | 8.5 / 12.4 / 1.42 / 2 533 | 8.3 / 11.8 / 1.47 / 463 |
+| 0.75 % | 4.7 / 7.2 / 1.51 / 5 402 | 6.4 / 8.7 / 1.68 / 1 488 | 9.3 / 13.8 / 1.36 / 2 799 | 8.8 / 13.0 / 1.42 / 433 |
+| 1 % | 4.7 / 7.4 / 1.50 / 5 841 | 6.5 / 9.2 / 1.68 / 1 502 | 10.4 / 14.5 / 1.32 / 2 788 | 8.6 / 13.4 / 1.41 / 423 |
 
 ## The plans, all / long / short
 
-A side's % is of 500 $ + its own peak. "+-" = the error of the bad case of all, from the draws alone (not of the choice of days).
+A side's % is of 500 $ + its own peak. "+-" = the error of the bad case from the number of draws alone; 0.0 = under 0.05. The days weigh more: with the range's weeks drawn again the bad case moves by 0.5 - 2.5 (4 ms) and 1.6 - 5.1 (8 ms) points (one standard deviation). Compare two plans only on the same draws.
 
 | plan | ms | range | fall % | with open lots % | bad % (+- of all) | risk/reward | $ |
 |---|---|---|---|---|---|---|---|
-| best: 1 % of the book | 4 | Feb-Jul | 4.7 / 6.0 / 9.3 | 5.4 / 6.2 / 10.0 | 7.4 / 8.7 / 11.4 (+- 0.0) | 1.50 / 1.51 / 1.46 | 5841 / 3908 / 1933 |
-| best: 1 % of the book | 4 | Oct-18Dec | 6.5 / 7.2 / 8.2 | 7.0 / 8.1 / 8.9 | 9.2 / 10.6 / 11.9 (+- 0.1) | 1.68 / 1.60 / 1.78 | 1502 / 711 / 792 |
-| best: 1 % of the book | 8 | Feb-Jul | 10.4 / 10.5 / 12.8 | 11.8 / 10.7 / 14.0 | 14.5 / 18.3 / 15.5 (+- 0.1) | 1.32 / 1.32 / 1.32 | 2788 / 1650 / 1138 |
-| best: 1 % of the book | 8 | Oct-18Dec | 8.6 / 7.2 / 11.9 | 9.7 / 8.2 / 12.7 | 13.4 / 13.4 / 19.7 (+- 0.2) | 1.41 / 1.37 / 1.48 | 423 / 254 / 169 |
 | 0.5 % of the book | 4 | Feb-Jul | 4.6 / 5.3 / 8.5 | 5.4 / 6.2 / 9.1 | 6.7 / 7.1 / 10.1 (+- 0.0) | 1.56 / 1.62 / 1.49 | 4475 / 2785 / 1690 |
 | 0.5 % of the book | 4 | Oct-18Dec | 6.1 / 6.7 / 7.7 | 6.7 / 7.6 / 8.5 | 7.8 / 8.8 / 11.2 (+- 0.1) | 1.78 / 1.73 / 1.86 | 1473 / 671 / 803 |
 | 0.5 % of the book | 8 | Feb-Jul | 8.5 / 7.6 / 12.0 | 9.8 / 8.3 / 12.9 | 12.4 / 13.1 / 14.4 (+- 0.1) | 1.42 / 1.49 / 1.33 | 2533 / 1498 / 1035 |
 | 0.5 % of the book | 8 | Oct-18Dec | 8.3 / 7.4 / 11.4 | 9.4 / 8.4 / 12.2 | 11.8 / 12.0 / 18.2 (+- 0.1) | 1.47 / 1.44 / 1.54 | 463 / 273 / 190 |
+| rule's pick: 1 % of the book | 4 | Feb-Jul | 4.7 / 6.0 / 9.3 | 5.4 / 6.2 / 10.0 | 7.4 / 8.7 / 11.4 (+- 0.0) | 1.50 / 1.51 / 1.46 | 5841 / 3908 / 1933 |
+| rule's pick: 1 % of the book | 4 | Oct-18Dec | 6.5 / 7.2 / 8.2 | 7.0 / 8.1 / 8.9 | 9.2 / 10.6 / 11.9 (+- 0.1) | 1.68 / 1.60 / 1.78 | 1502 / 711 / 792 |
+| rule's pick: 1 % of the book | 8 | Feb-Jul | 10.4 / 10.5 / 12.8 | 11.8 / 10.7 / 14.0 | 14.5 / 18.3 / 15.5 (+- 0.1) | 1.32 / 1.32 / 1.32 | 2788 / 1650 / 1138 |
+| rule's pick: 1 % of the book | 8 | Oct-18Dec | 8.6 / 7.2 / 11.9 | 9.7 / 8.2 / 12.7 | 13.4 / 13.4 / 19.7 (+- 0.2) | 1.41 / 1.37 / 1.48 | 423 / 254 / 169 |
 | the page | 4 | Feb-Jul | 5.6 / 3.2 / 4.6 | 6.4 / 4.2 / 5.9 | 7.6 / 7.4 / 6.8 (+- 0.0) | 1.58 / 1.52 / 1.68 | 3535 / 2257 / 1279 |
 | the page | 4 | Oct-18Dec | 6.5 / 6.7 / 8.5 | 7.2 / 7.6 / 9.4 | 10.2 / 10.1 / 10.2 (+- 0.1) | 1.71 / 1.66 / 1.75 | 1096 / 588 / 509 |
 | the page | 8 | Feb-Jul | 11.2 / 9.6 / 9.2 | 12.6 / 10.1 / 10.4 | 15.9 / 16.0 / 11.6 (+- 0.2) | 1.32 / 1.27 / 1.41 | 1859 / 1031 / 828 |
@@ -55,8 +68,8 @@ August - September, the last table (days never used for a choice, 4 ms):
 
 | plan | ms | range | fall % | with open lots % | bad % (+- of all) | risk/reward | $ |
 |---|---|---|---|---|---|---|---|
-| best: 1 % of the book | 4 | Aug-Sep | 8.8 / 9.1 / 5.7 | 9.8 / 10.4 / 7.1 | 12.8 / 14.1 / 7.7 (+- 0.1) | 1.51 / 1.47 / 1.59 | 1271 / 853 / 418 |
 | 0.5 % of the book | 4 | Aug-Sep | 6.4 / 6.3 / 5.7 | 7.0 / 7.0 / 7.0 | 9.2 / 9.0 / 7.4 (+- 0.1) | 1.68 / 1.72 / 1.63 | 1265 / 850 / 414 |
+| rule's pick: 1 % of the book | 4 | Aug-Sep | 8.8 / 9.1 / 5.7 | 9.8 / 10.4 / 7.1 | 12.8 / 14.1 / 7.7 (+- 0.1) | 1.51 / 1.47 / 1.59 | 1271 / 853 / 418 |
 | the page | 4 | Aug-Sep | 8.3 / 9.9 / 3.3 | 8.7 / 10.8 / 3.9 | 18.2 / 18.1 / 5.3 (+- 0.1) | 1.48 / 1.41 / 1.66 | 1020 / 673 / 347 |
 | mirror: no ceiling | 4 | Aug-Sep | 13.2 / 14.9 / 5.5 | 13.7 / 16.5 / 7.0 | 16.4 / 20.2 / 8.0 (+- 0.2) | 1.43 / 1.37 / 1.58 | 1267 / 853 / 414 |
 
