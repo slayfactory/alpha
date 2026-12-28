@@ -49,8 +49,6 @@ struct Book<'a> {
     name: String,
     cell: &'a Cell,
     prep: Vec<Prep>,
-    /// R of every lot, clipped
-    r: Vec<f64>,
     sticks: Vec<Stick>,
 }
 
@@ -58,7 +56,7 @@ fn month(t: i64) -> u32 {
     DateTime::from_timestamp_millis(t).map_or(0, |d| d.month())
 }
 
-fn version4<'a>(r: &'a Range) -> Result<(&'a Cell, Vec<Prep>)> {
+fn version4(r: &Range) -> Result<(&Cell, Vec<Prep>)> {
     let row = third();
     let cell = r
         .cell(4, row.near, false)
@@ -139,7 +137,6 @@ fn book<'a>(r: &'a Range, stored: &signs::Stored) -> Result<Book<'a>> {
         name: r.name.clone(),
         cell,
         prep,
-        r: lot_r,
         sticks,
     })
 }
@@ -800,13 +797,7 @@ fn read_score(a: &Args, books: &[Book<'_>]) -> Result<()> {
     let mut ridge = Vec::new();
     for (train, test) in ways {
         let head = format!("ridge\ttrain {}\t{}", train.name, test.name);
-        let s = scored(
-            train,
-            test,
-            &Kind::Ridge(None),
-            &mut weights,
-            &format!("{}", test.name),
-        );
+        let s = scored(train, test, &Kind::Ridge(None), &mut weights, &test.name);
         pct.push(correlation(&mut corr, &head, test, &s));
         ridge.push(s);
     }
