@@ -1,4 +1,82 @@
-# TK-1125 H-632: one more order at the further extreme (plan and reading rule, pushed before any $)
+# TK-1125 H-632: one more order at the further extreme
+
+## Result (28.12, seen days, 4 ms; not read by a critic, not verified)
+
+**Best working variant stays version 4 with a third off, no second order:** largest fall 10.3 % / risk-reward 1.78 / 4 404 $ on 1 February - 31 July, 9.7 % / 1.87 / 1 377 $ on 1 October - 18 December 2026. **No row of the second order is kept by the rule.**
+
+**Why.** The second lots earn (+359 / +34 $ row A, +239 / +62 $ row B), but on October - December the first order simply made larger earns more at the same bad case in all three rows. Their risk-reward there is 1.00 - 1.11 against version 4's 1.87.
+
+**The one caveat.** Three rows on days already seen: row B's pass on February - July is a candidate at most.
+
+**What works: row B (a new impulse of 5 % after the first order is over).** On February - July the set passes: 4 642 $ against 4 473 $ for the bigger first order, largest fall 9.4 % against version 4's 10.3 %, bad case 12.0 % against 11.8 %. Its second lots are above zero in all nine months, but by little on October - December (+62 $ on 70 lots, below zero without its ten best events). Not tried: the second order at a smaller size than the risk rule gives.
+
+One 500 $ deposit, sum of four grids / 4. Fall = largest fall of closed $, % of 500 $; bad = the bad case of the reading rule; R = mean winning lot / mean losing lot. "Bigger first" = control (a) at the row's own bad case.
+
+| 1 February - 31 July | fall % | bad % | R | $ | longest losing row |
+|---|---|---|---|---|---|
+| version 4 | 10.3 | 11.8 | 1.78 | 4 404 | 8 |
+| A: set | 12.1 | 14.0 | 1.78 | 4 763 | 13 |
+| A: bigger first, x1.18 | 12.1 | 14.0 | 1.78 | **5 183** | 8 |
+| **B: set** | 9.4 | 12.0 | 1.78 | **4 642** | 10 |
+| B: bigger first, x1.02 | 10.4 | 12.0 | 1.78 | 4 473 | 8 |
+| C (control b): set | 11.9 | 13.8 | 1.77 | 4 740 | 13 |
+| C: bigger first, x1.17 | 12.0 | 13.8 | 1.78 | **5 119** | 8 |
+
+| 1 October - 18 December | fall % | bad % | R | $ | longest losing row |
+|---|---|---|---|---|---|
+| version 4 | 9.7 | 11.4 | 1.87 | 1 377 | 9 |
+| A: set | 12.6 | 14.3 | 1.71 | 1 356 | 8 |
+| A: bigger first, x1.25 | 12.1 | 14.3 | 1.87 | **1 665** | 9 |
+| B: set | 11.0 | 13.9 | 1.78 | 1 427 | 11 |
+| B: bigger first, x1.22 | 11.8 | 13.9 | 1.87 | **1 630** | 9 |
+| C: set | 12.6 | 14.3 | 1.72 | 1 311 | 8 |
+| C: bigger first, x1.25 | 12.1 | 14.3 | 1.87 | **1 665** | 9 |
+
+**The second lots alone, and by what became of the first order** ($ / lots / risk-reward; February - July, then October - December):
+
+| row | all | first stopped | first not filled | fall % of them alone | ten best lots' share |
+|---|---|---|---|---|---|
+| A | 359 / 210 / 1.67 · 34 / 92 / 1.00 | 251 / 120 / 1.83 · 35 / 54 / 1.09 | 108 / 91 / 1.46 · -1 / 38 / 0.91 | 6.6 · 5.4 | 0.42 · 2.61 |
+| B | 239 / 177 / 1.63 · 62 / 70 / 1.11 | 156 / 122 / 1.78 · 24 / 45 / 1.03 | 83 / 55 / 1.40 · 38 / 25 / 1.29 | 5.2 · 4.3 | 0.51 · 1.34 |
+| C | 337 / 218 / 1.60 · -5 / 94 / 1.02 | 234 / 120 / 1.84 · 6 / 55 / 1.01 | 103 / 98 / 1.32 · -12 / 39 / 1.04 | 7.9 · 7.0 | 0.41 · the row loses |
+
+A share above 1 means the other lots together lose. Row C (the further extreme only 0.05 % beyond) is close to row A: asking the first stop's distance adds little.
+
+**Long / short** (set, $): A 3 090 / 1 673 · 781 / 575; B 3 056 / 1 586 · 813 / 614; version 4 2 930 / 1 474 · 818 / 559. **Months** of row B's second lots: 38, 38, 7, 44, 60, 52 (February - July), 36, 11, 15 (October - December). All sides, months and losing rows: `second-order/rows-4ms.tsv`.
+
+**Gate.** Version 4's stored first orders and lots are reproduced exactly on both ranges and all four grids: 31 860 and 14 556 orders, 14 031 and 5 910 filled, 0 differ.
+
+## Ten largest second lots against the raw tape (five won, five lost)
+
+`tools/p42/tk1125/second-order/hand.py` prints the prints, read by eye. In all ten: the further extreme is beyond the first send's extreme, the order follows a bounce of 2.0 - 2.8 % by 0.04 - 0.05 % short of the extreme, arrives 4 ms later, a later print goes through its price, the stop is a quarter of the whole way (1.4 - 2.8 %). Row and grid: the first that holds the lot.
+
+| row | coin, side, range | $ | beyond E1 | fill after arrival | how it ended |
+|---|---|---|---|---|---|
+| A | RDNT long, Feb | +28.13 | 3.65 % | 1 ms | the stop printed in the fill's own ms; sold 8 ms later at 0.005748 on the rebound |
+| A | HUSDT long, Feb | +20.21 | 2.48 % | 318 ms | a third at 2.5 %, the rest at +11.9 % on the colour |
+| A | SIREN short, Feb | +16.93 | 2.33 % | 160 ms | a third at 2.5 %, the rest at +10.8 % |
+| A | LAB long, Feb | +15.29 | 5.81 % | 556 ms | a third at 2.5 %, the rest at +11.6 % |
+| C | SIREN long, Feb | +13.38 | 0.20 % | 418 ms | a third at 2.5 %, the rest at +4.6 % |
+| A | EDEN short, Oct | -11.81 | 2.21 % | 1 ms | stopped in 6 ms; the thin book sold at 0.128, beyond the stop 0.1247 |
+| A | RAVE long, Feb | -11.07 | 4.51 % | 637 ms | stopped |
+| A | DAM long, Feb | -10.09 | 1.75 % | 730 ms | stopped |
+| A | POWER short, Oct | -10.09 | 3.20 % | 156 ms | stopped |
+| C | IDOL long, Oct | -9.95 | 1.26 % | 752 ms | stopped |
+
+- The largest win is luck: the price went 0.0050 -> 0.0047 -> 0.0057 within 8 ms. It is on all four grids, so it is 28 $ of row A's 359 $.
+- EDEN: the limit at the stop is judged by the last print (0.12106, better than the stop) while the exit is charged by the book (0.128, worse than the limit). It errs against the result, and version 4's first lots are charged by the same code.
+- In the two lots whose first order filled and yet counts as "not filled" (SIREN long, IDOL), it filled over 1 s after arrival, so the life rule drops it.
+
+## Deviations
+
+- **8 ms not run:** the rule is a conjunction and 4 ms already fails. Set against the bigger first order, $: February - July A -420, **B +169**, C -379; October - December A -310, B -203, C -354. No row passes on both ranges.
+- The first reading was to be one grid: the reader needs all four, so row A ran on four.
+- The first lots' send lists are the ones their stored runs used: the third list for February - July at 4 ms, the first for October - December (`run.sh`).
+- The second send was judged crossed once; the sends of the pass built with that list were not judged again.
+- Binaries built in tmpfs by `second-order/build.sh` (the system disk on srv is full), not by the repository's build script.
+- No Chronicle entry and no critic yet.
+
+# Plan and reading rule (pushed before any $)
 
 Owner: «где купить в конце палки так чтобы ебало себе не сломать если что» · «сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «да если был новый импульс мы пока такое рассматриваем» · «2 раза не попали в сделку, на третий идеально попали» · «только если пробуешь не упарывайся жестко. сначала мвп собирай» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии» · «меня интересует всегда просадка и риск ревард».
 
