@@ -6,7 +6,8 @@ const fs=require('fs'),zlib=require('zlib'),path=require('path');
 const[wasm,feeds,stored]=process.argv.slice(2);
 (async()=>{
   const x=(await WebAssembly.instantiate(fs.readFileSync(wasm))).instance.exports;
-  let seen=0,equal=0;const bad=[];
+  let seen=0,equal=0,near=0;const bad=[];
+  const same=(a,b)=>typeof a==='number'&&typeof b==='number'?Math.abs(a-b)<=1e-12*Math.max(1,Math.abs(a)):Array.isArray(a)?Array.isArray(b)&&a.length===b.length&&a.every((v,i)=>same(v,b[i])):a===b;
   for(const book of['wk-v1','wk-v2','wk-v3','wk-v4']){
     const bytes=zlib.gunzipSync(fs.readFileSync(path.join(feeds,book+'.tsv.gz'))),at=x.sc_alloc(bytes.length);
     new Uint8Array(x.memory.buffer,at,bytes.length).set(bytes);const h=x.sc_load(at,bytes.length);if(h<0)throw Error(book+': no feed');
@@ -18,10 +19,12 @@ const[wasm,feeds,stored]=process.argv.slice(2);
       const want=zlib.gunzipSync(fs.readFileSync(path.join(dir,file))).toString();
       seen++;
       if(got.replace(/"dead_at":\d+,/,'')===want){equal++;continue}
-      const g=JSON.parse(got),w=JSON.parse(want),n=g.rows.findIndex((r,i)=>JSON.stringify(r)!==JSON.stringify(w.rows[i]));
+      /* 1000 / lev x lev is not 1000 in the last bit: such a row may differ by it alone */
+      const g=JSON.parse(got),w=JSON.parse(want),n=g.rows.findIndex((r,i)=>!same(r,w.rows[i]));
+      if(n<0&&g.rows.length===w.rows.length&&g.dead===w.dead&&money===1&&lev>1){near++;continue}
       bad.push(`${book}/${file}: rows ${g.rows.length} / ${w.rows.length}, dead ${g.dead} / ${w.dead}, max ${g.max_order} / ${w.max_order}, first differing row ${n}: ${JSON.stringify(g.rows[n])} / ${JSON.stringify(w.rows[n])}`);
     }
   }
-  console.log(`stored countings ${seen}, equal ${equal}, different ${bad.length}`);
+  console.log(`stored countings ${seen}, byte equal ${equal}, equal but the last bit of the ceiling ${near}, different ${bad.length}`);
   for(const b of bad.slice(0,12))console.log(b.slice(0,600));
 })();

@@ -41,7 +41,7 @@ const MF=['','','Февраль','Март','Апрель','Май','Июнь','
         const period=c.month&&c.mode==='m'?c.month:0,half=book==='wk-v4'?{n:0,t:1/3,h:.5}[c.part]:.5;
         fs.writeFileSync(path.join(dir,'spec'),`one ${period} ${c.lev} ${c.money} ${c.cap} ${c.re} ${c.dep} ${c.mkt} ${half}\n`);
         execFileSync(CLI,[feed,path.join(dir,'spec'),dir]);
-        const want=JSON.parse(fs.readFileSync(path.join(dir,'one.json'))),got=await p.evaluate(()=>SET),t=await rows(),name=Object.keys(t).at(-1),cell=t[name][0].split(' | ');
+        const want=JSON.parse(fs.readFileSync(path.join(dir,'one.json'))),got=await p.evaluate(()=>counting()),t=await rows(),name=Object.keys(t).at(-1),cell=t[name][0].split(' | ');
         /* the table: all months = every row of the account; a chosen month of the one account = its rows by the close time */
         const at=Date.UTC(2026,c.month-1,1)-4*36e5,next=Date.UTC(2026,c.month,1)-4*36e5;
         const mine=c.month&&c.mode==='a'?want.rows.filter(r=>r[10]>=at&&r[10]<next):want.rows,usd=mine.reduce((a,r)=>a+r[4],0);
