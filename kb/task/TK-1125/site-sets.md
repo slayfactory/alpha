@@ -188,3 +188,15 @@ The page at http://5.231.25.224:8090/ has the four feeds in `sitefeed 2`, the ne
 - **Size and time:** version 4's feed 4 008 760 -> 4 124 148 bytes (+2.9 %); the native count of 36 settings 0.37 -> 0.39 s; the page's slowest recount 417 ms.
 - **Checked:** md5 of the wasm, the feeds and the page file = the built files, also as served; `months.js` from Sofia on the live page, four books: months 264 / 0 different, clicks 27 / 0 wrong, mixed settings 160 / 0 different, no page error.
 - **Way back:** `/box/offload-srv-2026-12-28/tk1125-site-feed1.tar` (index, wasm, `data/runs/wk-v1` ... `wk-v4`), unpack in `/data/pages/ml`.
+
+## The repaired stop charge on the site: staged, NOT published (28.12, executor)
+
+**The live page is unchanged.** Staged beside it: http://5.231.25.224:8090/stage3/ (symlinks to srv `/tmp/tk1125-site3/`, tmpfs, gone on reboot). Same stored walk, quotes and marks; no engine run.
+
+- **Code, not verified** (the verifier's LAND is for the reader at ea3772b93): a lot whose exit took at once at the engine's size is priced past its stop by a larger order (leverage, compounding). The feed now carries the limit for such lots and the page rests it at the lot's own size (`sitefeed 3`, `looks/sitecount`; 580 of version 4's lots of grid 0 carry it). The page file is unchanged.
+- **Opening view** (version 4, a third, share 10 %, 1x, ceiling 1 000 $), live -> staged: **13 064 $ / largest fall 411 $ / 1.36 -> 13 934 $ / 343 $ / 1.45**. Fixed 500 $, share 10 %: 5 701 / 100 / 1.59 -> 6 028 / 85 / 1.72; share 100 %: 7 201 / 50 / 1.81 -> 7 574 / 49 / 1.99. Full reinvestment, share 100 %: 37 005 / 21 456 -> 42 822 / 23 904 (41 953 without the lots resting by their own size).
+- **Gate:** the page's counter = `alpha-look assembly --site` on all 7 128 rows of the four books; versions 1 - 3: 0 rows moved, feeds equal but for the header; clicks from Sofia on the staged page: months 264 / 0, clicks 27 / 0, mixed 160 / 0, slowest recount 289 ms; the only failed requests are tick files asked plain before `.gz`.
+- **Fixed 500 $, share 100 %, four grids** (page months): February - July 4 598 $ / 9.8 % / 1.96 (tables 4 608 / 10.1 / 1.96: KOMAUSDT of 31.07 is August on the page); 1 October - 25 December 1 480 $ / 9.5 % / 2.12 (with the two boundary lots it is the tables' 1 477 to 18.12).
+- **Not equal - why nothing is published.** The stop's limit alone at a tenth of each print ($, February - July | October - December): the verifier's 4 484 | 1 465; the version tables' reader with that one change 4 494 | 1 459 (10.3 % / 1.84 | 9.5 % / 2.07); the page's counter 4 505 | 1 467 (4 502 | 1 461 with the fill of the unthinned size; boundary lots as above: 4 514 | 1 459). October - December agrees with the tables' reader; February - July is 20 $ above it, not traced.
+- **Trades:** version 4's export is made (240 trade files and the index differ; tick files cover every window). **Size:** version 4's feed 4 124 148 -> 4 728 376 bytes (+14.6 %), no limit of the page is near.
+
