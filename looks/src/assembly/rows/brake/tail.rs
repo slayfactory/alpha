@@ -259,7 +259,7 @@ impl<'a> Ground<'a> {
 }
 
 /// The lots of one draw: every source gives the lots of the sticks that drew its cell.
-fn drawn(sources: &[&Source<'_>; 3], cell_of: impl Fn(Key) -> usize) -> Vec<Prep> {
+fn drawn(sources: &[&Source<'_>], cell_of: impl Fn(Key) -> usize) -> Vec<Prep> {
     sources
         .iter()
         .enumerate()
@@ -274,7 +274,7 @@ fn drawn(sources: &[&Source<'_>; 3], cell_of: impl Fn(Key) -> usize) -> Vec<Prep
 }
 
 /// Seconds in which [`CROWD`] coins or more sent.
-fn crowded(sources: &[&Source<'_>; 3]) -> BTreeSet<i64> {
+fn crowded(sources: &[&Source<'_>]) -> BTreeSet<i64> {
     let mut by: BTreeMap<i64, BTreeSet<u64>> = BTreeMap::new();
     for s in sources {
         for p in &s.prep {
@@ -288,6 +288,115 @@ fn crowded(sources: &[&Source<'_>; 3]) -> BTreeSet<i64> {
         .collect()
 }
 
+/// The ladder with the 12 ms cell: places 0 = 4 ms, 1 = 8, 2 = 12, 3 = 16; between two cells one by chance.
+fn cell_at_mid(ms: f64, u: f64) -> usize {
+    let ms = ms.floor();
+    let between = |low: usize, from: f64| {
+        if u < (ms - from) / 4.0 {
+            low + 1
+        } else {
+            low
+        }
+    };
+    if ms < 5.0 {
+        0
+    } else if ms < 8.0 {
+        between(0, 4.0)
+    } else if ms < 12.0 {
+        between(1, 8.0)
+    } else if ms < 16.0 {
+        between(2, 12.0)
+    } else {
+        3
+    }
+}
+
+/// [`FLIGHT_DRAWS`] flights drawn once a second of send; `place` = the cell a flight takes, a crowded second the last.
+fn flights(
+    sources: &[&Source<'_>],
+    (table, middle): (&[f64; 8], f64),
+    place: impl Fn(f64, f64) -> usize,
+    cap: usize,
+) -> Vec<Vec<Prep>> {
+    let late = crowded(sources);
+    let last = sources.len().saturating_sub(1);
+    (0..FLIGHT_DRAWS)
+        .map(|k| {
+            drawn(sources, |(sec, _)| {
+                let part = |salt: u64| uniform(&[u64::try_from(k).unwrap_or(0), word(sec), salt]);
+                let ms = lateness(table, part(1)) + way(middle, part(2), part(3));
+                let cell = if late.contains(&sec) {
+                    last
+                } else {
+                    place(ms, part(4))
+                };
+                cell.min(cap)
+            })
+        })
+        .collect()
+}
+
+/// Item 4: the rows of the 12 ms cell. `ranges` are the 4 ms lots walked at 12 ms too.
+pub(in crate::assembly) fn run_mid(
+    a: &Args,
+    spans: &[Span],
+    ranges: &[Range],
+    slow: &[Range],
+    old: &[Range],
+    mid: &[Range],
+) -> Result<()> {
+    ensure!(
+        ranges.len() == 2 && slow.len() == 2 && old.len() == 2 && mid.len() == 2,
+        "--mid-range: two ranges of each"
+    );
+    let mut rows =
+        String::from("range\trow\tbrake\tside\tfall_pct\trr\tusd\tbad_fall_pct\ttrades\n");
+    let mut said = String::new();
+    for ((((span, r), slow), old), mid) in spans.iter().zip(ranges).zip(slow).zip(old).zip(mid) {
+        let four = source(r, 4)?;
+        let eight = source(slow, 8)?;
+        let twelve = source(mid, 12)?;
+        let old16 = source(old, 16)?;
+        let g = Ground {
+            a,
+            span,
+            cell: four.cell,
+            name: r.name.clone(),
+        };
+        gate(&mut said, &g.name, &four, &twelve);
+        gate(&mut said, &g.name, &twelve, &four);
+        g.row(&mut rows, "all 4 ms (the engine)", &[four.prep.clone()])?;
+        let parted: [(&str, &Source<'_>, i64); 4] = [
+            ("entry 12, exits 4", &twelve, 4),
+            ("entry 4, exits 12", &four, 12),
+            ("all 12 ms", &twelve, 12),
+            ("all 8 ms", &eight, 8),
+        ];
+        for (name, s, exits) in parted {
+            let (prep, missing) = legs(s, exits, exits);
+            let _ = writeln!(said, "unwalked\t{}\t{name}\t{missing}", g.name);
+            g.row(&mut rows, name, &[prep])?;
+        }
+        let ladder = [&four, &eight, &twelve, &old16];
+        for (sample, table) in &NEWS {
+            for &(way_name, middle) in &WAYS {
+                let draws = flights(&ladder, (table, middle), cell_at_mid, 3);
+                let name = format!("as in life with 12, {sample}, {way_name}");
+                g.row(&mut rows, &name, &draws)?;
+            }
+            let draws = flights(&ladder, (table, WAYS[0].1), cell_at_mid, 2);
+            let name = format!("as in life with 12, {sample}, way 1.5, nothing later than 12 ms");
+            g.row(&mut rows, &name, &draws)?;
+        }
+    }
+    for (file, body) in [("mid-rows.tsv", &rows), ("mid-said.txt", &said)] {
+        let path = a.out.join(file);
+        std::fs::write(&path, body).with_context(|| path.display().to_string())?;
+    }
+    print!("{said}");
+    Ok(())
+}
+
 /// Item 1: the flight drawn once a second.
 fn as_in_life(
     g: &Ground<'_>,
@@ -296,27 +405,9 @@ fn as_in_life(
     sources: &[&Source<'_>; 3],
     engine: [f64; 2],
 ) -> Result<()> {
-    let late = crowded(sources);
     for (sample, table) in &NEWS {
         for (w, &(way_name, middle)) in WAYS.iter().enumerate() {
-            let draws = |cap: usize| -> Vec<Vec<Prep>> {
-                (0..FLIGHT_DRAWS)
-                    .map(|k| {
-                        drawn(sources, |(sec, _)| {
-                            let part = |salt: u64| {
-                                uniform(&[u64::try_from(k).unwrap_or(0), word(sec), salt])
-                            };
-                            let ms = lateness(table, part(1)) + way(middle, part(2), part(3));
-                            let cell = if late.contains(&sec) {
-                                AT_16
-                            } else {
-                                cell_at(ms, part(4))
-                            };
-                            cell.min(cap)
-                        })
-                    })
-                    .collect()
-            };
+            let draws = |cap: usize| flights(sources, (table, middle), cell_at, cap);
             let name = format!("as in life, {sample}, {way_name}");
             let life = g.row(out, &name, &draws(AT_16))?;
             if w > 0 {
@@ -771,6 +862,11 @@ mod tests {
         assert_eq!(cell_at(12.0, 0.49), AT_16);
         assert_eq!(cell_at(12.0, 0.51), AT_8);
         assert_eq!(cell_at(40.0, 0.99), AT_16);
+        assert_eq!(cell_at_mid(9.0, 0.24), 2);
+        assert_eq!(cell_at_mid(9.0, 0.26), 1);
+        assert_eq!(cell_at_mid(12.0, 0.01), 2);
+        assert_eq!(cell_at_mid(14.0, 0.49), 3);
+        assert_eq!(cell_at_mid(5.0, 0.24), 1);
     }
 
     #[test]

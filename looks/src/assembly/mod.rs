@@ -29,6 +29,8 @@ pub const SCORE_CELL: u32 = 7101;
 pub const SLOW_CELL: u32 = 7108;
 /// The assembly's 16 ms near limit, under the old post-only rule.
 const OLD_SLOWEST: u32 = 7116;
+/// H-636's own cell: the near limit at 12 ms, the repaired rule.
+const MID_CELL: u32 = 7112;
 /// The same two where an order standing at the extreme also fills on a print at its price (engine key `tc=1`).
 const TOUCH: [(i64, u32, u32); 2] = [(4, 7201, 7301), (8, 7208, 7308)];
 
@@ -116,6 +118,9 @@ pub struct Args {
     pub delay_tail: bool,
     #[arg(long, num_args = 7)]
     pub old_range: Vec<String>,
+    /// H-636: the same ranges' 12 ms lots; then the rows of the 12 ms cell alone, `--range` walked at 12 ms too
+    #[arg(long, num_args = 7, requires = "delay_tail")]
+    pub mid_range: Vec<String>,
     /// H-635: the same ranges' 8 ms lots, `--range`'s seven words
     #[arg(long, num_args = 7)]
     pub slow_range: Vec<String>,
@@ -243,7 +248,16 @@ pub fn run(a: &Args) -> Result<()> {
                     Some(&[(4, SCORE_CELL), (16, OLD_SLOWEST)]),
                 )?);
             }
-            return rows::brake::tail::run(a, &spans, &read, &slow, &old);
+            if a.mid_range.is_empty() {
+                return rows::brake::tail::run(a, &spans, &read, &slow, &old);
+            }
+            let mid_spans = spans_of(&a.mid_range)?;
+            let mut mid = Vec::new();
+            for (i, s) in mid_spans.iter().enumerate() {
+                let carry = i.checked_sub(1).and_then(|k| mid_spans.get(k));
+                mid.push(read::range(a, s, carry, Some(&[(12, MID_CELL)]))?);
+            }
+            return rows::brake::tail::run_mid(a, &spans, &read, &slow, &old, &mid);
         }
         return rows::brake::run(a, &spans, &read, &slow_spans, &slow);
     }

@@ -309,6 +309,8 @@ fn walk_rows(
     flights: &[i64],
     forward: bool,
     every: bool,
+    // H-636: a pass walked at fewer delays keeps the sales it has
+    held_only: bool,
 ) -> Result<HashMap<Key, Walked>> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
@@ -330,6 +332,7 @@ fn walk_rows(
     };
     let names: Vec<(i64, [usize; 3])> = asked
         .iter()
+        .filter(|&&n| !held_only || head.iter().any(|h| *h == format!("s{n}_t_ms")))
         .map(|&n| {
             let places = tsv::places(
                 &head,
@@ -840,7 +843,13 @@ pub fn range(
     if a.delay_tail {
         sold.extend(tail::FLIGHTS);
     }
-    let walk = walk_rows(&walk_path, &sold, forward, a.clean)?;
+    let walk = walk_rows(
+        &walk_path,
+        &sold,
+        forward,
+        a.clean || a.delay_tail,
+        a.delay_tail,
+    )?;
     for (flight, id, near, touch) in asked {
         let cases = load::read(
             &loader,
