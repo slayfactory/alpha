@@ -108,12 +108,12 @@ pub fn day_of(d: NaiveDate) -> i64 {
     d.signed_duration_since(NaiveDate::default()).num_days()
 }
 
-pub(super) type Key = (u32, String, i8, i64);
+pub(crate) type Key = (u32, String, i8, i64);
 
-pub(super) struct Order {
+pub(crate) struct Order {
     t_blow: i64,
     t_bounce: i64,
-    ref_price: f64,
+    pub(crate) ref_price: f64,
 }
 
 fn side(s: &str) -> Result<i8> {
@@ -121,7 +121,7 @@ fn side(s: &str) -> Result<i8> {
 }
 
 /// The filled orders of the cell by (grid, coin, side, arrival).
-pub(super) fn orders(cell_of: u32, runs: &[PathBuf]) -> Result<HashMap<Key, Order>> {
+pub(crate) fn orders(cell_of: u32, runs: &[PathBuf]) -> Result<HashMap<Key, Order>> {
     let mut out = HashMap::new();
     for run in runs {
         let (head, lines) = tsv::open(&run.join("blow-orders.tsv"))?;

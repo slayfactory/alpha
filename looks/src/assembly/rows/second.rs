@@ -105,7 +105,14 @@ impl Run {
 
 /// The largest fall that one in twenty of the redraws of whole 3-day blocks exceeds, $ (the mean of the four grids). `first` = the
 /// range's first day, `days` = how many it has.
-fn bad_case(v: &[Trade<'_>], first: i64, days: usize) -> f64 {
+pub(super) fn bad_case(v: &[Trade<'_>], first: i64, days: usize) -> f64 {
+    let mut falls: Vec<f64> = draws(v, first, days).into_iter().map(|d| d.1).collect();
+    falls.sort_by(f64::total_cmp);
+    falls.get(DRAWS * 95 / 100).copied().unwrap_or(f64::NAN)
+}
+
+/// The redraws of `bad_case`, each `($, largest fall)`, the means of the four grids; the same blocks for any `v` of one range.
+pub(super) fn draws(v: &[Trade<'_>], first: i64, days: usize) -> Vec<(f64, f64)> {
     let blocks = days.div_ceil(3).max(1);
     let mut money = vec![[Run::default(); 4]; blocks];
     let mut pieces: Vec<(usize, i64, f64)> = v
@@ -125,7 +132,7 @@ fn bad_case(v: &[Trade<'_>], first: i64, days: usize) -> f64 {
     }
     let mut x: u64 = 0x9e37_79b9_7f4a_7c15;
     let n = u64::try_from(blocks).unwrap_or(1);
-    let mut falls: Vec<f64> = (0..DRAWS)
+    (0..DRAWS)
         .map(|_| {
             let mut runs = [Run::default(); 4];
             for _ in 0..blocks {
@@ -138,11 +145,12 @@ fn bad_case(v: &[Trade<'_>], first: i64, days: usize) -> f64 {
                     }
                 }
             }
-            runs.iter().map(|r| r.fall).sum::<f64>() / 4.0
+            (
+                runs.iter().map(|r| r.sum).sum::<f64>() / 4.0,
+                runs.iter().map(|r| r.fall).sum::<f64>() / 4.0,
+            )
         })
-        .collect();
-    falls.sort_by(f64::total_cmp);
-    falls.get(DRAWS * 95 / 100).copied().unwrap_or(f64::NAN)
+        .collect()
 }
 
 /// The mean winning lot over the mean losing one, $.
