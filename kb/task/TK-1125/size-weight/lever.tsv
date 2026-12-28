@@ -1,0 +1,145 @@
+what	ms	range	weight	ceiling	growth	lev	share %	side	fall %	with open %	bad %	+-	rr	$	grids dead
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5	10	all	3.3	4.3	4.7	0.0	1.62	2572	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5	10	long	4.5	5.1	5.1	0.0	1.65	1684	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5	10	short	5.2	5.7	6.1	0.1	1.56	888	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5	10	all	4.0	4.4	5.1	0.1	1.89	915	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5	10	long	4.7	5.4	5.8	0.1	1.79	441	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5	10	short	4.9	5.5	6.2	0.0	2.01	474	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5	10	all	7.1	8.3	8.4	0.1	1.47	1511	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5	10	long	5.0	5.4	9.0	0.1	1.54	947	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5	10	short	7.9	8.6	9.9	0.1	1.37	564	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5	10	all	5.1	5.6	7.5	0.1	1.57	346	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5	10	long	5.6	6.4	8.4	0.1	1.52	204	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5	10	short	7.4	7.9	10.3	0.1	1.65	142	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7	10	all	3.8	4.8	6.0	0.0	1.61	2819	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7	10	long	4.9	5.8	6.1	0.0	1.68	1860	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7	10	short	5.9	6.6	7.7	0.1	1.50	960	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7	10	all	4.9	5.5	6.2	0.1	2.01	1245	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7	10	long	5.6	6.5	7.0	0.1	1.88	584	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7	10	short	6.7	7.5	7.9	0.1	2.15	661	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7	10	all	8.4	9.9	10.5	0.1	1.45	1703	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7	10	long	6.8	7.4	10.4	0.1	1.55	1086	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7	10	short	9.4	10.1	11.8	0.1	1.32	617	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7	10	all	6.1	7.2	9.8	0.1	1.62	496	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7	10	long	7.1	8.1	11.5	0.1	1.48	262	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7	10	short	9.9	10.8	13.1	0.1	1.80	234	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	1	10	all	5.1	5.8	7.5	0.0	1.61	3035	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	1	10	long	4.8	6.2	7.1	0.1	1.72	2014	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	1	10	short	5.9	7.6	9.4	0.1	1.47	1021	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	1	10	all	6.2	6.8	7.4	0.1	2.02	1501	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	1	10	long	6.1	7.2	8.4	0.1	1.91	716	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	1	10	short	9.1	9.9	10.1	0.1	2.15	785	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	1	10	all	8.2	9.3	12.4	0.1	1.45	1884	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	1	10	long	7.8	8.7	11.8	0.1	1.59	1225	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	1	10	short	10.7	11.3	14.1	0.1	1.28	659	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	1	10	all	8.9	10.3	12.5	0.2	1.71	679	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	1	10	long	9.1	10.2	14.7	0.1	1.50	325	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	1	10	short	13.4	15.3	16.4	0.2	1.96	354	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	all	4.2	4.7	6.5	0.1	1.60	2796	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	long	5.4	6.7	5.8	0.1	1.69	1876	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	short	6.3	6.7	9.0	0.1	1.47	920	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	all	4.3	4.4	5.9	0.1	1.90	1072	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	long	7.1	7.3	7.0	0.1	1.65	453	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	short	4.9	5.5	8.6	0.1	2.17	619	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	all	7.1	8.3	9.4	0.1	1.50	1709	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	long	5.0	5.4	10.1	0.1	1.65	1138	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	short	11.4	11.9	12.3	0.1	1.30	571	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	all	5.1	5.6	7.6	0.1	1.57	346	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	long	5.6	6.4	8.5	0.1	1.52	204	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	short	7.4	7.9	10.5	0.1	1.65	142	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	all	3.5	4.3	5.6	0.0	1.64	2745	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	long	4.5	5.1	5.3	0.0	1.74	1868	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	short	6.5	6.9	8.2	0.1	1.49	877	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	all	4.0	4.4	5.2	0.1	1.89	915	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	long	4.7	5.4	5.8	0.1	1.79	441	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	short	4.9	5.5	6.5	0.0	2.01	474	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	all	7.1	8.3	8.6	0.1	1.42	1498	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	long	5.0	5.4	9.2	0.1	1.55	989	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	short	11.6	12.3	10.7	0.1	1.26	509	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	all	5.1	5.6	7.5	0.1	1.57	346	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	long	5.6	6.4	8.4	0.1	1.52	204	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	short	7.4	7.9	10.3	0.1	1.65	142	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	all	3.9	4.8	6.8	0.0	1.61	2927	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	long	5.1	6.4	6.2	0.0	1.71	1955	0
+leverage	4	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	short	6.1	6.6	9.1	0.1	1.47	971	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	all	4.9	5.5	6.5	0.1	2.00	1334	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	long	6.8	7.0	7.7	0.1	1.81	597	0
+leverage	4	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	short	6.7	7.5	9.3	0.1	2.21	737	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	all	8.4	9.9	10.8	0.1	1.47	1792	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	long	6.8	7.4	10.9	0.1	1.61	1180	0
+leverage	8	Feb-Jul	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	short	11.0	11.6	13.1	0.1	1.28	612	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	all	6.2	7.2	9.9	0.1	1.61	495	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	long	7.1	8.1	11.6	0.1	1.47	260	0
+leverage	8	Oct-18Dec	every lot, border x 3	0.5 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	short	9.9	10.8	13.4	0.2	1.79	234	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5	10	all	3.3	4.3	4.7	0.0	1.62	2572	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5	10	long	4.5	5.1	5.1	0.0	1.65	1684	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5	10	short	5.2	5.7	6.1	0.1	1.56	888	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5	10	all	4.0	4.4	5.1	0.1	1.89	915	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5	10	long	4.7	5.4	5.8	0.1	1.79	441	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5	10	short	4.9	5.5	6.2	0.0	2.01	474	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5	10	all	7.1	8.3	8.4	0.1	1.47	1511	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5	10	long	5.0	5.4	9.0	0.1	1.54	947	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5	10	short	7.9	8.6	9.9	0.1	1.37	564	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5	10	all	5.1	5.6	7.5	0.1	1.57	346	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5	10	long	5.6	6.4	8.4	0.1	1.52	204	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5	10	short	7.4	7.9	10.3	0.1	1.65	142	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.7	10	all	3.8	4.8	6.0	0.0	1.61	2819	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.7	10	long	4.9	5.8	6.1	0.0	1.68	1860	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.7	10	short	5.9	6.6	7.7	0.1	1.50	960	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.7	10	all	4.9	5.5	6.2	0.1	2.01	1245	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.7	10	long	5.6	6.5	7.0	0.1	1.88	584	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.7	10	short	6.7	7.5	7.9	0.1	2.15	661	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.7	10	all	8.4	9.9	10.5	0.1	1.45	1703	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.7	10	long	6.8	7.4	10.4	0.1	1.55	1086	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.7	10	short	9.4	10.1	11.8	0.1	1.32	617	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.7	10	all	6.1	7.2	9.8	0.1	1.62	496	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.7	10	long	7.1	8.1	11.5	0.1	1.48	262	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.7	10	short	9.9	10.8	13.1	0.1	1.80	234	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	1	10	all	5.1	5.8	7.5	0.0	1.61	3035	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	1	10	long	4.8	6.2	7.1	0.1	1.72	2014	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	1	10	short	5.9	7.6	9.4	0.1	1.47	1021	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	1	10	all	6.2	6.8	7.4	0.1	2.02	1501	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	1	10	long	6.1	7.2	8.4	0.1	1.91	716	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	1	10	short	9.1	9.9	10.1	0.1	2.15	785	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	1	10	all	8.2	9.3	12.4	0.1	1.45	1884	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	1	10	long	7.8	8.7	11.8	0.1	1.59	1225	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	1	10	short	10.7	11.3	14.1	0.1	1.28	659	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	1	10	all	8.9	10.3	12.5	0.2	1.71	679	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	1	10	long	9.1	10.2	14.7	0.1	1.50	325	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	1	10	short	13.4	15.3	16.4	0.2	1.96	354	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	all	4.2	4.7	6.5	0.1	1.60	2796	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	long	5.4	6.7	5.8	0.1	1.69	1876	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	short	6.3	6.7	9.0	0.1	1.47	920	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	all	4.3	4.4	5.9	0.1	1.90	1072	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	long	7.1	7.3	7.0	0.1	1.65	453	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	short	4.9	5.5	8.6	0.1	2.17	619	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	all	7.1	8.3	9.4	0.1	1.50	1709	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	long	5.0	5.4	10.1	0.1	1.65	1138	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	short	11.4	11.9	12.3	0.1	1.30	571	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	all	5.1	5.6	7.6	0.1	1.57	346	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	long	5.6	6.4	8.5	0.1	1.52	204	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x2	10	short	7.4	7.9	10.5	0.1	1.65	142	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	all	3.5	4.3	5.6	0.0	1.64	2745	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	long	4.5	5.1	5.3	0.0	1.74	1868	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	short	6.5	6.9	8.2	0.1	1.49	877	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	all	4.0	4.4	5.2	0.1	1.89	915	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	long	4.7	5.4	5.8	0.1	1.79	441	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	short	4.9	5.5	6.5	0.0	2.01	474	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	all	7.1	8.3	8.6	0.1	1.42	1498	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	long	5.0	5.4	9.2	0.1	1.55	989	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	short	11.6	12.3	10.7	0.1	1.26	509	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	all	5.1	5.6	7.5	0.1	1.57	346	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	long	5.6	6.4	8.4	0.1	1.52	204	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.5 -> 1 at x3	10	short	7.4	7.9	10.3	0.1	1.65	142	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	all	3.9	4.8	6.8	0.0	1.61	2927	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	long	5.1	6.4	6.2	0.0	1.71	1955	0
+leverage	4	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	short	6.1	6.6	9.1	0.1	1.47	971	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	all	4.9	5.5	6.5	0.1	2.00	1334	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	long	6.8	7.0	7.7	0.1	1.81	597	0
+leverage	4	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	short	6.7	7.5	9.3	0.1	2.21	737	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	all	8.4	9.9	10.8	0.1	1.47	1792	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	long	6.8	7.4	10.9	0.1	1.61	1180	0
+leverage	8	Feb-Jul	every lot, border x 3	1 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	short	11.0	11.6	13.1	0.1	1.28	612	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	all	6.2	7.2	9.9	0.1	1.61	495	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	long	7.1	8.1	11.6	0.1	1.47	260	0
+leverage	8	Oct-18Dec	every lot, border x 3	1 % of the book	reinvest 100 %	0.7 -> 1 at x2	10	short	9.9	10.8	13.4	0.2	1.79	234	0
