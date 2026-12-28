@@ -41,6 +41,8 @@ pub(super) struct Order {
     pub quals: Vec<(i64, f64)>,
     /// the last print at the arrival was already beyond the price
     pub crossing: bool,
+    /// the last print of a taker against us at the arrival stood beyond the price: the best there, a plain limit takes it at once
+    pub takes: bool,
 }
 
 #[derive(Default, Clone)]
@@ -153,13 +155,16 @@ fn one(x: &Prints, p: &Prep, reference: f64) -> Measure {
         let arrival = l.t_in + mark + 2 * l.flight;
         let worst = l.p_in * (1.0 - sd * d);
         let prices = [l.p_in, on_step((l.p_in + worst) / 2.0, l.step, l.sd)];
-        let now = x.span(i64::MIN, arrival).1.checked_sub(1).map(at);
+        let upto = x.span(i64::MIN, arrival).1;
+        let now = upto.checked_sub(1).map(at);
+        let best = (0..upto).rev().find(|&i| against(i)).map(at);
         if let Some(orders) = out.orders.get_mut(w) {
             for (o, price) in orders.iter_mut().zip(prices) {
                 *o = Order {
                     price,
                     quals: quals(x, l.sd, price, l.step, arrival, l.t_out, ENOUGH_USD / price),
                     crossing: now.is_some_and(|q| sd * (q - price) > half),
+                    takes: best.is_some_and(|q| sd * (q - price) > half),
                 };
             }
         }

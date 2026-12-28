@@ -13,6 +13,7 @@ use super::super::read::{Cell, Range};
 use super::super::Args;
 use super::versions::{reward, versions};
 use super::{dealt, prepare, Prep, CAP};
+use crate::exit_ahead::orders::{MAKER, TAKER};
 use crate::fastturn::money::{stats, Stats};
 use crate::riskset::money::{granted, parted, taking, Trade};
 use measure::{measures, Measure};
@@ -21,14 +22,37 @@ use measure::{measures, Measure};
 pub(super) const MARKS: [i64; 4] = [5, 20, 50, 100];
 /// The two exits: a limit at our fill price, and one half way from the furthest print back to it.
 pub(super) const EXITS: [&str; 2] = ["at the fill", "half way back"];
-/// What a print gives our order: all of itself, and the site's share.
-const SHARES: [(&str, f64); 2] = [("all", 1.0), ("10%", 0.1)];
+/// How the new order fills: by prints strictly beyond it (all of a print, or the site's share of it), and beside them a plain limit
+/// that takes at once, at its own price and the taker's fee, when the best already stands beyond it at the arrival.
+#[derive(Clone, Copy)]
+pub(super) struct Fill {
+    name: &'static str,
+    share: f64,
+    takes: bool,
+}
+const FILLS: [Fill; 3] = [
+    Fill {
+        name: "all",
+        share: 1.0,
+        takes: false,
+    },
+    Fill {
+        name: "10%",
+        share: 0.1,
+        takes: false,
+    },
+    Fill {
+        name: "takes at arrival",
+        share: 1.0,
+        takes: true,
+    },
+];
 const DEPOSIT: f64 = 500.0;
 /// Version 4's $ and fall %, by the first day of the range: a reading that does not give them stops.
 const GATE: [(&str, f64, f64); 2] = [("2026-02-01", 4_404.0, 10.3), ("2026-10-01", 1_377.0, 9.7)];
 
 /// One lot dealt with the new limit of mark `w`, exit `x`, on what is left of it; `None` = closed before the limit arrives.
-fn replaced<'a>(p: &'a Prep, m: &Measure, w: usize, x: usize, share: f64) -> Option<Trade<'a>> {
+fn replaced<'a>(p: &'a Prep, m: &Measure, w: usize, x: usize, fill: Fill) -> Option<Trade<'a>> {
     let l = &p.lot;
     let at = l.t_in + *MARKS.get(w)? + 2 * l.flight;
     if l.t_out <= at {
@@ -50,14 +74,30 @@ fn replaced<'a>(p: &'a Prep, m: &Measure, w: usize, x: usize, share: f64) -> Opt
         .sum::<f64>()
         .min(size * part / l.p_in);
     let rest = 1.0 - sold * l.p_in / size;
-    let new: Vec<(i64, f64)> = order.quals.iter().map(|&(t, c)| (t, c * share)).collect();
-    Some(parted(
+    let now = fill.takes && order.takes;
+    let new: Vec<(i64, f64)> = if now {
+        vec![(at, size / l.p_in)]
+    } else {
+        order
+            .quals
+            .iter()
+            .map(|&(t, c)| (t, c * fill.share))
+            .collect()
+    };
+    let mut out = parted(
         l,
         size,
         &[(price, part, &before), (order.price, rest, &new)],
         l.t_out,
         l.net,
-    ))
+    );
+    if now {
+        for piece in out.pieces.iter_mut().filter(|q| q.t == at) {
+            piece.pnl -= piece.freed / l.p_in * order.price * (TAKER - MAKER);
+        }
+        out.pnl = out.pieces.iter().map(|q| q.pnl).sum();
+    }
+    Some(out)
 }
 
 fn stored<'a>(p: &'a Prep) -> Trade<'a> {
@@ -73,7 +113,7 @@ pub(super) fn treated<'a>(
     preps: &'a [Prep],
     ms: &[Measure],
     marked: &dyn Fn(usize, &Measure) -> bool,
-    (w, x, share): (usize, usize, f64),
+    (w, x, fill): (usize, usize, Fill),
 ) -> Vec<Trade<'a>> {
     let all = preps
         .iter()
@@ -81,7 +121,7 @@ pub(super) fn treated<'a>(
         .enumerate()
         .map(|(i, (p, m))| {
             marked(i, m)
-                .then(|| replaced(p, m, w, x, share))
+                .then(|| replaced(p, m, w, x, fill))
                 .flatten()
                 .unwrap_or_else(|| stored(p))
         })
@@ -119,6 +159,50 @@ fn flying_shares(preps: &[Prep], ms: &[Measure], v: &[Trade<'_>]) -> (f64, f64) 
     (100.0 * n, 100.0 * minus(true) / minus(false).min(-1e-9))
 }
 
+/// Why the ceiling is what it is: of the dealt flying lots, how many still hold coins when the new order arrives, how much of
+/// their minuses those are, and how long after the fill the stored exit comes.
+fn reach(
+    out: &mut String,
+    r: &Range,
+    flight: i64,
+    preps: &[Prep],
+    ms: &[Measure],
+    dealt: &[Trade<'_>],
+) {
+    let flying: std::collections::HashSet<usize> = preps
+        .iter()
+        .zip(ms)
+        .filter(|(_, m)| m.flying)
+        .map(|(p, _)| std::ptr::from_ref(&p.lot).addr())
+        .collect();
+    let fly: Vec<&Trade<'_>> = dealt
+        .iter()
+        .filter(|t| flying.contains(&std::ptr::from_ref(t.l).addr()))
+        .collect();
+    let mut wait: Vec<i64> = fly.iter().map(|t| t.l.t_out - t.l.t_in).collect();
+    wait.sort_unstable();
+    let q = |k: usize| wait.get(wait.len() * k / 4).copied().unwrap_or(0);
+    let minus = |v: &mut dyn Iterator<Item = &&Trade<'_>>| -> f64 {
+        v.filter(|t| t.pnl < 0.0).map(|t| t.pnl).sum()
+    };
+    let all = minus(&mut fly.iter()).min(-1e-9);
+    for mark in MARKS {
+        let open = |t: &&&Trade<'_>| t.l.t_out > t.l.t_in + mark + 2 * t.l.flight;
+        let held = minus(&mut fly.iter().filter(open));
+        let _ = writeln!(
+            out,
+            "{}\t{flight}\t{mark}\t{:.2}\t{:.2}\t{:.1}\t{}\t{}\t{}",
+            r.name,
+            count(fly.len()) / 4.0,
+            count(fly.iter().filter(open).count()) / 4.0,
+            100.0 * held / all,
+            q(1),
+            q(2),
+            q(3)
+        );
+    }
+}
+
 pub(in super::super) fn write(a: &Args, ranges: &[Range]) -> Result<()> {
     let row = versions()[4];
     let mut ceiling = String::from(
@@ -127,6 +211,9 @@ pub(in super::super) fn write(a: &Args, ranges: &[Range]) -> Result<()> {
     let mut counts =
         String::from("range\tflight\tdealt_lots\tflying_pct\tflying_share_of_minuses_pct\n");
     let mut table = signs::Table::default();
+    let mut gone = String::from(
+        "range\tflight\tw_ms\tflying_dealt\topen_at_arrival\topen_share_of_flying_minuses_pct\tms_fill_to_exit_p25\tp50\tp75\n",
+    );
     for r in ranges {
         for &flight in &a.flights {
             let cell = r.cell(flight, row.near, false).context("cell")?;
@@ -169,8 +256,9 @@ pub(in super::super) fn write(a: &Args, ranges: &[Range]) -> Result<()> {
             );
             for (w, &mark) in MARKS.iter().enumerate() {
                 for (x, exit) in EXITS.iter().enumerate() {
-                    for (label, part) in SHARES {
-                        let v = treated(&preps, &ms, &|_, m| m.flying, (w, x, part));
+                    for fill in FILLS {
+                        let label = fill.name;
+                        let v = treated(&preps, &ms, &|_, m| m.flying, (w, x, fill));
                         let (s, rr) = numbers(cell, &v);
                         let marked = preps.iter().zip(&ms).filter(|(_, m)| m.flying);
                         let open = marked
@@ -203,6 +291,7 @@ pub(in super::super) fn write(a: &Args, ranges: &[Range]) -> Result<()> {
                     }
                 }
             }
+            reach(&mut gone, r, flight, &preps, &ms, &base);
             table.add(&r.name, flight, &preps, &ms, &base);
         }
     }
@@ -210,6 +299,7 @@ pub(in super::super) fn write(a: &Args, ranges: &[Range]) -> Result<()> {
     for (name, text) in [
         ("ceiling.tsv", &ceiling),
         ("counts.tsv", &counts),
+        ("reach.tsv", &gone),
         ("signs.tsv", &signs),
         ("picks.tsv", &picks),
     ] {
