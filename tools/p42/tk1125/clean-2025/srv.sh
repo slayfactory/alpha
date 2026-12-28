@@ -4,8 +4,9 @@
 #   inputs  coverage, blow list and contexts, engine pass 1 (`--crossed-first-pass`), crossed list, pass 2 (a third only over a tenth),
 #           stop news, books, walk, the plans' feeds, seal, the health counts (no $), then STOP
 #   read    the seal again, then the sets, G and the marks and the launch plans P0 / P1, once; needs <work>/health.pushed (written after the counts are pushed)
-# A first day before 12.12.2025 is refused without the owner's word, and only 2025-06-28 .. 2025-12-11 is taken then. At 8 ms the
-# 4 ms live cell runs beside (the charge is its gaps), and on 2025 it runs only after a 4 ms reading that kept mark A.
+# A first day before 12.12.2025 is refused without the owner's word, and only 2025-06-28 .. 2025-12-11 is taken then. <flight> =
+# the whole road from the print to our standing order, ms; MAIN carries the marks. At another flight than 4 the 4 ms live cell runs
+# beside (the charge is its gaps), and on 2025 a flight other than MAIN runs only after a MAIN reading that kept mark A.
 # <work> lies under /tmp; the engine, the reader, the plan counter and this file are those of pins.md5 beside it. One reading of the 2025 days: the
 # marker under KEEP is written before the reader starts and refuses any second start at that flight.
 #   systemd-run --unit=tk1125-clean-<x> --collect -p CPUQuota=300% -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env bash .../srv.sh ...
@@ -19,11 +20,14 @@ BIN=${BIN:-/tmp/tk1125-clean/bin}; ENGINE=$BIN/alpha-wickentry; LOOK=$BIN/alpha-
 A=/data/tk1125/all-coins; OCTX=/data/tk1125/retune-v3/ctx/one
 W=$(realpath -m "$W"); [[ $W == /tmp/* ]] || { echo "REFUSED: <work> is not under /tmp: $W"; exit 1; }
 L=$W/range; S=$W/pass; GRIDS="0 500 250 750"
-KEEP=/root/tk1125-clean-2025; MARK=$KEEP/read.started; [ "$F" = 4 ] || MARK=$KEEP/read-${F}ms.started
+KEEP=/root/tk1125-clean-2025; MARK=$KEEP/read-${F}ms.started
 new=
-# H-633 (`small-sticks.md`): the 3 - 5 % sticks of an order that lives 20 ms, beside set 2 (rows SET and H). 1 = read, in the 4 ms
-# pass alone: S's cells at 4 and 6 ms, and set 2's at 6 ms for row H's second flight. 0 = not read: no cell, no row
+# H-633 (`small-sticks.md`): the 3 - 5 % sticks of an order that lives 20 ms, beside set 2 (rows SET and H), its cell at the
+# flight of the call. 0 = not read: no cell, no row
 SET=1
+# The delay that carries the marks, ms: the whole road from the print to the standing order (the news and an order 3 ms on its
+# way). Another flight (4 6 8) is read only when the plan asks for it, and on 2025 only after the main reading kept mark A.
+MAIN=7
 
 open=()
 if [[ $FROM < 2025-12-12 ]]; then
@@ -32,24 +36,26 @@ if [[ $FROM < 2025-12-12 ]]; then
   [ "$FROM $TO" = "2025-06-28 2025-12-11" ] || { echo "REFUSED: of the unopened days only 2025-06-28 .. 2025-12-11 is read, in one piece"; exit 1; }
   new=1
   [ ! -e "$MARK" ] || { echo "REFUSED: these days were read once at $F ms ($MARK)"; exit 1; }
-  if [ "$F" = 8 ]; then
-    [ "$(awk -F'\t' '$1=="A" && $2=="mark"{print $3; exit}' "$KEEP/marks-4ms.tsv" 2>/dev/null)" = Keep ] ||
-      { echo "REFUSED: 8 ms runs only after a 4 ms reading that kept A ($KEEP/marks-4ms.tsv)"; exit 1; }
+  if [ "$F" != "$MAIN" ]; then
+    [ "$(awk -F'\t' '$1=="A" && $2=="mark"{print $3; exit}' "$KEEP/marks-main.tsv" 2>/dev/null)" = Keep ] ||
+      { echo "REFUSED: $F ms runs only after a $MAIN ms reading that kept A ($KEEP/marks-main.tsv)"; exit 1; }
   fi
 fi
 case $F in
   4) NEWS="2504:1504 9101:6101"; COPIES="3404:1504:4:4 7101:6101:4:4"; KEPT="1504 3404 7101"; CROSS="2504:2:0 9101:2:-0.05" ;;
-  8) NEWS="2504:1504 2808:1808 9108:6108"; COPIES="3408:1808:8:8 7108:6108:8:8"; KEPT="1504 3408 7108"; CROSS="2808:2:0 9108:2:-0.05" ;;
-  *) echo "flight: 4 | 8"; exit 2 ;;
+  # at another flight the 4 ms live cell runs beside: the charge is its gaps
+  6|7|8) NEWS="2504:1504 280$F:180$F 910$F:610$F"; COPIES="340$F:180$F:$F:$F 710$F:610$F:$F:$F"; KEPT="1504 340$F 710$F"
+    CROSS="280$F:2:0 910$F:2:-0.05" ;;
+  *) echo "flight: 4 | 6 | 7 | 8"; exit 2 ;;
 esac
-# 9301 / 9306 = version 4's cell with `be=3` at 4 / 6 ms (7301 / 7306 after the news), 9106 = version 4's at 6 ms (7106); of S's
-# cells the judge takes the sends a print goes beyond within their 20 ms. STOPS = the walk's sales, at 6 ms with its own two
-within=(); beside=(); STOPS=0,1,4,8,16,28,36,108,116,132,508,516
-if [ "$SET" = 1 ] && [ "$F" = 4 ]; then
-  NEWS+=" 9301:6301 9106:6106 9306:6306"; COPIES+=" 7301:6301:4:4 7106:6106:6:6 7306:6306:6:6"; KEPT+=" 7301 7106 7306"
-  CROSS+=" 9301:2:-0.05 9106:2:-0.05 9306:2:-0.05"
-  within=(--sends-within 9301:20 9306:20); beside=(--set-cells 4:7301 6:7106:7306); STOPS=0,1,4,6,8,12,16,28,36,108,112,116,132,508,516
+# the sticks' cell (`SET`): 930x = version 4's with `be=3` at the flight (730x after the news); of it the judge takes the sends a
+# print goes beyond within their 20 ms. STOPS = the walk's sales, with the flight's own three
+within=(); beside=()
+if [ "$SET" = 1 ]; then
+  NEWS+=" 930$F:630$F"; COPIES+=" 730$F:630$F:$F:$F"; KEPT+=" 730$F"; CROSS+=" 930$F:2:-0.05"
+  within=(--sends-within "930$F:20"); beside=(--set-cells "$F:730$F")
 fi
+STOPS=$(printf '%s\n' 0 1 4 8 16 28 36 108 116 132 508 516 "$F" $((2 * F)) $((100 + 2 * F)) | sort -nu | paste -sd,)
 # the pinned files, checked at both stages
 pinned() {
   [ "$(grep -c . "$HERE/pins.md5")" -eq 4 ] || { echo "REFUSED: pins.md5 does not name four files"; exit 1; }
@@ -91,7 +97,7 @@ engine() {
         if (id>9300 && id<9400) { if (sub(/;be=5;/, ";be=3;", k)+sub(/;be=5;/, ";be=3;", q)!=2) exit 1 }
         $1=id; $3=k; $4=q; $7="po-" id; print }
       NR==1{print} $1==1504{row=$0; n=split(news,x," ")
-        for(i=1;i<=n;i++){split(x[i],c,":"); cell(c[1], (c[1]%100==8 ? 8 : c[1]%100==6 ? 6 : 4), c[1]>9000)} }' \
+        for(i=1;i<=n;i++){split(x[i],c,":"); ms=c[1]%100; cell(c[1], (ms>=6 && ms<=8 ? ms : 4), c[1]>9000)} }' \
       "$A/run/p$p/cells.in" > "$G/cells.in"
     [ "$(wc -l < "$G/cells.in")" -eq "$(( $(wc -w <<< "$NEWS") + 1 ))" ]
     eng retune run --root "$STORE" --stage dump-site --cells "$G/cells.in" --ctx-root "$L/ctx-db" --blocks "$blocks" --phases $p --threads 3 --d0 10000 \
@@ -182,7 +188,7 @@ inputs() {
   cat "$S/warm.tsv"; wall books
   s=$(date +%s)
   rm -rf "$S/store"; ln -s "$W/books" "$S/store"
-  look assembly --range "${range[@]}" --gaps --no-crossing-ok "${beside[@]}" --tape "$STORE" --out "$S/gaps" > "$S/gaps.log" 2>&1 || { tail -5 "$S/gaps.log"; exit 1; }
+  look assembly --range "${range[@]}" --gaps --no-crossing-ok --flights "$F" "${beside[@]}" --tape "$STORE" --out "$S/gaps" > "$S/gaps.log" 2>&1 || { tail -5 "$S/gaps.log"; exit 1; }
   grep '^gaps' "$S/gaps.log" | tee "$W/gaps.tsv"
   eng book walk --beyond-after --fills "$S"/in/p0/fills.tsv "$S"/in/p500/fills.tsv "$S"/in/p250/fills.tsv "$S"/in/p750/fills.tsv --store "$S/store" --stored-only \
     --stop-at "$STOPS" --tape "$STORE" --ticks "$STORE" --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
@@ -234,8 +240,8 @@ elif [ "$STAGE" = read ]; then
   (cd "$W" && sha256sum --quiet -c seal.sha256)
   if [ -n "$new" ]; then mkdir -p "$KEEP"; date -u +%FT%TZ > "$MARK"; sync; fi
   s=$(date +%s)
-  look assembly --range "${range[@]}" --clean --flights "$F" "${beside[@]}" --tape "$STORE" --threads 3 --out "$W/read" > "$W/read.log" 2> "$W/read.err" || { tail -5 "$W/read.err"; exit 1; }
-  [ -z "$new" ] || [ "$F" != 4 ] || cp "$W/read/marks.tsv" "$KEEP/marks-4ms.tsv"
+  look assembly --range "${range[@]}" --clean --flights "$F" --main-flight "$MAIN" "${beside[@]}" --tape "$STORE" --threads 3 --out "$W/read" > "$W/read.log" 2> "$W/read.err" || { tail -5 "$W/read.err"; exit 1; }
+  [ -z "$new" ] || [ "$F" != "$MAIN" ] || cp "$W/read/marks.tsv" "$KEEP/marks-main.tsv"
   cat "$W/read/marks.tsv"
   # the launch plans on the sealed feeds; study days (GMT+4) from the first to the day past the last
   "$PLAN" one "$W/feeds/4" "$W/read" "$F" $(( $(date -u -d "$FROM" +%s) / 86400 )) $(( $(date -u -d "$TO" +%s) / 86400 + 2 )) > "$W/plan.log" 2> "$W/plan.err" || { tail -5 "$W/plan.err"; exit 1; }

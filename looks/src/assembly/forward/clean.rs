@@ -17,7 +17,7 @@ use super::widths::{blocks, drawn, sets};
 use super::{prepare, risk_reward, Part1, Set, DEPOSIT_USD};
 use crate::assembly::read::{Cell, Range};
 use crate::assembly::rows::{dealt, losing_run, sticks, trades, Prep};
-use crate::assembly::{Args, Beside, CELLS};
+use crate::assembly::{cells_at, Args, Beside};
 use crate::fastturn::money::{count, month, stats, Stats};
 use crate::riskset::lots::{Lot, DAY_MS, HOUR_MS};
 use crate::riskset::money::{granted_in, scale, scale_by, Trade, GRIDS};
@@ -226,6 +226,8 @@ struct Reading<'a> {
     /// the draws of the range's 3-day blocks, one for every set
     picks: Vec<Vec<i64>>,
     threads: usize,
+    /// the flight that carries the marks
+    main: i64,
     /// H-633: the sticks' cells, as `--set-cells` read them
     beside: Option<(&'a Range, Beside)>,
 }
@@ -234,7 +236,7 @@ impl<'a> Reading<'a> {
     fn new(
         range: &'a Range,
         beside: Option<(&'a Range, Beside)>,
-        flight: i64,
+        (flight, main): (i64, i64),
         threads: usize,
     ) -> Result<Reading<'a>> {
         let named = sets();
@@ -250,6 +252,7 @@ impl<'a> Reading<'a> {
             autumn: get("autumn")?,
             range,
             flight,
+            main,
             // 28 June only warms: no lot of the first day is read
             picks: picks(range.first + 1, range.last),
             threads,
@@ -628,8 +631,8 @@ fn marks(r: &Reading<'_>) -> Result<String> {
             "steps lead to {}, A of it against live: {again:?}",
             led.name()
         );
-        // the 8 ms pass writes no robot: it reads a lever kept at 4 ms again
-        if r.flight != 8 {
+        // another flight writes no robot: it reads a lever kept at the main one again
+        if r.flight == r.main {
             let robot = if again == Verdict::Keep { led } else { V4 };
             let _ = writeln!(out, "the robot is written to {}", robot.name());
         }
@@ -755,7 +758,7 @@ fn row_h(r: &Reading<'_>, a: Verdict, g: Verdict, out: &mut String) -> Result<()
     let x = r.redealt(h, AS_IS)?;
     said_beside(
         out,
-        "H - G, 4 ms, no mark",
+        &format!("H - G, {} ms, no mark", r.flight),
         x,
         r.redealt(Column::Braked, AS_IS)?,
     );
@@ -771,7 +774,7 @@ fn row_h(r: &Reading<'_>, a: Verdict, g: Verdict, out: &mut String) -> Result<()
         let both = r.together(v4, s, AS_IS)?;
         let alone = Reading::preps_of(v4, &r.v4, false, AS_IS);
         let (x, y) = (r.replayed(&both, true)?, r.replayed(&alone, true)?);
-        said_beside(out, "H - G, 6 ms, no mark", x, y);
+        said_beside(out, "H - G, the slower flight, no mark", x, y);
     }
     let s = r.sticks(r.small_cell()?, AS_IS)?;
     let _ = writeln!(out, "S\tlots a grid, no mark\t{:.1}", count(s.len()) / 4.0);
@@ -1035,10 +1038,7 @@ fn health(a: &Args, r: &Reading<'_>) -> Result<String> {
     let mut out = String::from(
         "# seen: February - July / August - September / October - December 2026\n# sticks a grid a day 44.0 / 53.9 / 46.1; filled live, near % 40.6, 44.0 / 42.1, 47.1 / 38.9, 40.6; list share % 36-37 / 38-39 / 32-33\n# no book at the send % 2.4 / 0.13 / 0.12 (of sends: counts.tsv of the crossed stage); exits without a book % 0.5-0.6 / 0-0.06 / 0.12\ncount\tcell\tmonth\tvalue\n",
     );
-    let cells = CELLS
-        .iter()
-        .find(|c| c.0 == r.flight)
-        .context("no cells at this flight")?;
+    let cells = cells_at(r.flight);
     let mut days: BTreeMap<u32, BTreeSet<i64>> = BTreeMap::new();
     for d in r.range.first..=r.range.last {
         days.entry(month(d * DAY_MS + 12 * HOUR_MS))
@@ -1265,7 +1265,7 @@ pub fn write(a: &Args, ranges: &[Range], others: &[Range]) -> Result<()> {
     };
     let flight = a.flights.first().copied().context("--flights")?;
     let beside = others.first().zip(a.set_cells()?);
-    let r = Reading::new(range, beside, flight, a.threads)?;
+    let r = Reading::new(range, beside, (flight, a.main_flight), a.threads)?;
     let counts = health(a, &r)?;
     print!("{counts}");
     std::fs::write(a.out.join("health.tsv"), counts)?;
@@ -1293,7 +1293,8 @@ pub(super) fn brake_widths(a: &Args, ranges: &[Range]) -> Result<()> {
     let mut each =
         String::from("range\thistories\th\tset\tusd\tfall_pct\trr\tbad_pct\tlots_smaller\n");
     for range in ranges {
-        let r = Reading::new(range, None, 4, a.threads)?;
+        let flight = a.flights.first().copied().context("--flights")?;
+        let r = Reading::new(range, None, (flight, a.main_flight), a.threads)?;
         let prep = r.preps(Column::V(V4), AS_IS)?;
         let (said, rows) = brake::widths(&range.name, &prep, (range.first, range.last), a.threads)?;
         out.push_str(&said);
@@ -1315,7 +1316,13 @@ pub fn set_widths(a: &Args, ranges: &[Range], others: &[Range]) -> Result<()> {
     let mut each = String::from("range\th\tset\tusd\tfall_pct\trr\tbad_pct\n");
     let cells = a.set_cells()?.context("--set-cells")?;
     for (range, other) in ranges.iter().zip(others) {
-        let r = Reading::new(range, Some((other, cells)), 4, a.threads)?;
+        let flight = a.flights.first().copied().context("--flights")?;
+        let r = Reading::new(
+            range,
+            Some((other, cells)),
+            (flight, a.main_flight),
+            a.threads,
+        )?;
         let two = r.preps(Column::V(V4), AS_IS)?;
         let set = r.preps(Column::Beside(false), AS_IS)?;
         let rows: [brake::Beside<'_>; 4] = [

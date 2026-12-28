@@ -9,7 +9,7 @@ use alpha::wickentry::tape::{CoinTape, DAY_MS};
 use alpha::wickwalk::num::f64_from_i64;
 use anyhow::{anyhow, ensure, Context, Result};
 
-use super::{Args, Span, CELLS, TOUCH};
+use super::{cells_at, Args, Span, CELLS, TOUCH};
 use crate::fastturn::load::{self, Meta, Source};
 use crate::fastturn::saw::turns::{edge, level, quals, sawed, turns_at, Prints, MAIN};
 use crate::longline::{self, still, Study};
@@ -801,7 +801,14 @@ pub fn range(
         || !a.site.is_empty()
         || !a.second_cells.is_empty()
         || own.is_some();
-    let asked = CELLS
+    let pairs: Vec<(i64, u32, u32)> = if a.size {
+        vec![cells_at(a.size_flight)]
+    } else if a.clean || a.widths {
+        a.flights.iter().map(|&f| cells_at(f)).collect()
+    } else {
+        CELLS.to_vec()
+    };
+    let asked = pairs
         .iter()
         .filter(|c| !a.size || c.0 == a.size_flight)
         .filter(|c| {
