@@ -6,15 +6,21 @@ Thesis: the book is limited by the sticks' thickness, not by the deposit; an ord
 
 ## Result (28.12, executor; every row on seen days, checked by nobody)
 
-**Best working plan: reinvest 75 % of the profit, leverage 1.5, an order never above 2 % of the book $ behind the stick, the engine's thinning growing with the order.** February - July 9 120 $ from 500 $ (the page's fixed 500 $: 3 597), largest fall 8.7 %, one-in-twenty bad case 12.8 %, risk / reward 1.44. Read on October - 18 December: 3 333 $ (1 104), fall 9.7, bad 12.0, 1.80.
+**Best working plan for a small fall: all profit back in, 0.7x, an order <= 0.5 % of the book:** February - July 4 590 $ (5.2, 7.0, 1.58), October - 18 December 1 487 $ (6.1, 7.5, 1.80); at 8 ms bad 12.6 / 11.7. (The critic, `docs/research/reviews/tk1125-critic-2026-12-28-size-plan.md`; the tables below are the first count, lots without a mark let through whole. Second round: `size-weight.md`.)
+
+**On the edge of the 13 % limit: 75 %, 1.5x, <= 2 % of the book.** With every lot marked: February - July 7 895 $ (fall 8.7, bad 11.8 +- 0.8, 1.42), October - 18 December 3 263 $ (9.7, 12 - 13.7 by the block, 1.80).
 
 **Why it pays.** Growth is the money: at this growth with no ceiling 7 769 / 3 263 $. The book ceiling is what keeps a grown deposit from over-filling thin sticks: on February - July 9 120 against 7 769 $ and bad 12.8 against 16.2 %; on October - December the deposit stays small and it adds 70 $, bad 12.0 both ways. So the thesis holds where the deposit grew and is silent where it did not.
 
-**One caveat that changes the decision.** At 8 ms the same plan gives 4 196 / 945 $ with bad case 26.3 / 23.1 % (the page's: 1 931 / 479, 17.4 / 16.7). Which delay the robot has decides more than any sizing.
+**Which lots the ceiling works on.** The ceiling works on the still coins' longs, which version 4's thinning does not hold; on every other lot the grown thinning is already a tighter ceiling (0.5 - 0.7 % of the book).
 
-**At the page's own fall (a rule added after the first reading, picked by a row filter over `plans.tsv`, not by the counter).** Most income among the February - July plans whose bad case is not above the page's: order <= 4 % of the book, full growth with own money <= 4 000 $ a position, leverage 0.7 - 7 416 $ against 3 597 (bad 7.6 both), read on October - December 1 538 against 1 104 (bad 8.9 against 9.4). 75 of the 845 plans earn more than the page with no worse bad case on both ranges.
+**One caveat that changes the decision.** At 8 ms the same plan gives 4 196 / 945 $ with bad case 26.3 / 23.1 % (the page's: 1 931 / 479, 17.4 / 16.7). Which delay the robot has decides more than any sizing. The low-leverage plan with 0.5 % of the book keeps the bad case under 13 % at 8 ms too.
+
+**At the page's own fall (a rule added after the first reading, picked by a row filter over `plans.tsv`, not by the counter).** Most income among the February - July plans whose bad case is not above the page's: order <= 4 % of the book, full growth with own money <= 4 000 $ a position, leverage 0.7 - 7 416 $ against 3 597 (bad 7.6 both), read on October - December 1 538 against 1 104 (bad 8.9 against 9.4). 75 of the 845 plans earn more than the page with no worse bad case on both ranges. With every lot marked: 6 812 / 1 539 $; risk / reward 1.41 / 1.66, under the page's on both ranges; at 8 ms its bad case is 15.0 / 13.2.
 
 **What carries on both ranges:** growth over a fixed 500 $; a book share of 1 - 4 % over no ceiling, one ceiling for every coin, or a 24 h volume share (on February - July; on October - December they are close); leverage buys income with fall (0.5 to 2: February - July 5 018 to 9 877 $, bad 4.8 to 17.5); at the chosen plan the grown thinning has the lower bad case than today's (12.8 against 14.7, 12.0 against 15.8).
+
+**The order of the plans by risk / reward does not carry from one range to the other** (rank correlation -0.05 over 845); by $ and by the bad case it does.
 
 **What does not:** the mirror - the plan chosen on October - December (<= 1 % of the book, 75 %, leverage 2) has a bad case of 16.8 % on February - July, over the 13 % limit. A share of the coin's 24 h volume is worse than the book share on February - July. H-625 fires on 4 of 1 916 lots of one grid and H-626 moves a total by under 20 $: neither can be read, neither stays. August - September is rough for every plan shown (bad case 25.4 % for the chosen one, 17.5 % for the page's).
 
@@ -278,7 +284,7 @@ The chosen plan at each leverage:
 - **Gate, to the cent:** 500 $ fixed, market 100 %, today's border: grid 0 4 470.10 / 1 346.53 / 1 384.61 $, four grids 4 393.97 / 1 336.21 / 1 381.01 (the page's numbers).
 - **Plans:** 1 690 on each of two ranges, 845 of them in the choice (the grown thinning); 32 points of the curve on each of two delays; 3 rules of item 4 on each picked plan; one rule added after the first reading (the page's bad case).
 - **Code:** `looks/src/assembly/site/size.rs` (`alpha-look assembly --size`: the feed of each grid and what was known of each stick at the send), `looks/sitecount/src/bin/sizeplan.rs` over the site's `deal` with a `Rule` hook; server glue `tools/p42/tk1125/size-plan/`. No engine run. The 8 ms quotes are walked anew (cells 3408, 7108: equal to the pass's walk).
-- **Not checked:** the fill against a queue; the bad case rests on 400 redraws of 3-day blocks; a lot with no book mark (193 of 1 916 ruled lots of one grid) keeps no book ceiling; the exit's walk at a large size is the book's bands, not the tape; the claim about the top fifth of coins by 24 h volume.
+- **Not checked:** the fill against a queue. 100 different draws (the four grids share them): the bad case is +- 0.5 - 0.8 points, and 11.6 - 13.7 on October - December by the block's start and length. The largest fall leaves out open lots: with them up to 14.3 % on February - July. The income rests on a guessed fill share of 10 %: at 5 % 6 585 / 2 506 $, at 2 % 3 450 / 1 311 $. A lot with no book mark (193 of 1 916 ruled lots of one grid) kept no book ceiling; the exit's walk at a large size is the book's bands, not the tape; the claim about the top fifth of coins by 24 h volume.
 
 ## Plan, written before any dollar of these rows
 
