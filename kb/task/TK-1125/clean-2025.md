@@ -58,24 +58,24 @@ Every set prints, at 4 ms (and at 8 ms after a kept A): $ (and % of 500 $), larg
 | set, 167 days, 2.5 / 50 / 97.5 % of draws | largest fall, % of 500 $ | risk / reward | $ | longest losing run |
 |---|---|---|---|---|
 | 1 live | 9.9 / 12.0 / 17.0 | 1.39 / 1.52 / 1.64 | 1 312 / 1 936 / 2 609 | 7 / 9 / 12 |
-| 2 version 4 | 7.4 / 8.8 / 11.9 | 1.64 / 1.78 / 1.93 | 3 222 / 4 033 / 4 864 | 6 / 8 / 10 |
-| 3 v4, limit 0.25 % better | 7.1 / 8.4 / 11.1 | 1.64 / 1.79 / 1.94 | 3 304 / 4 118 / 4 958 | 6 / 8 / 9 |
-| 4 autumn | 8.3 / 13.2 / 17.9 | 1.39 / 1.50 / 1.61 | 2 516 / 3 305 / 4 186 | 7 / 9 / 12 |
-| 5 v4, third at 1.5 R | 7.3 / 8.6 / 11.6 | 1.68 / 1.82 / 1.98 | 3 252 / 4 057 / 4 888 | 6 / 8 / 10 |
-| (v4 without the still coin, for mark B) | 6.3 / 7.3 / 11.4 | 1.60 / 1.77 / 1.97 | 1 922 / 2 540 / 3 205 | 6 / 8 / 9 |
+| 2 version 4 | 6.1 / 8.7 / 10.3 | 1.82 / 1.96 / 2.11 | 3 408 / 4 222 / 5 057 | 6 / 8 / 10 |
+| 3 v4, limit 0.25 % better | 5.9 / 8.2 / 9.9 | 1.76 / 1.91 / 2.07 | 3 474 / 4 297 / 5 159 | 6 / 8 / 8 |
+| 4 autumn | 8.3 / 12.3 / 17.0 | 1.49 / 1.63 / 1.78 | 2 706 / 3 523 / 4 436 | 7 / 9 / 12 |
+| 5 v4, third at 1.5 R | 5.7 / 7.6 / 10.0 | 1.86 / 2.01 / 2.18 | 3 427 / 4 242 / 5 082 | 6 / 8 / 10 |
+| (v4 without the still coin, for mark B) | 5.3 / 6.5 / 10.7 | 1.79 / 1.96 / 2.16 | 2 056 / 2 684 / 3 363 | 6 / 8 / 9 |
 
 | difference | fall, points of 500 $ | risk / reward | $ | draws with $ <= 0 |
 |---|---|---|---|---|
-| version 4 - live | -8.2 / -3.2 / +0.5 | +0.13 / +0.26 / +0.41 | +1 665 / +2 094 / +2 563 | 0.000 |
-| limit 0.25 % - version 4 | -1.1 / -0.3 / +0.8 | -0.07 / 0.00 / +0.07 | +28 / +83 / +142 | 0.002 |
-| third at 1.5 R - version 4 | -1.6 / -0.2 / +0.1 | 0.00 / +0.04 / +0.09 | -14 / +23 / +59 | 0.104 |
-| version 4 - version 4 without the still coin | -2.5 / +1.4 / +3.7 | -0.10 / +0.01 / +0.10 | +1 111 / +1 492 / +1 889 | 0.000 |
-| autumn - live | -5.9 / +0.2 / +5.3 | -0.13 / -0.02 / +0.09 | +952 / +1 373 / +1 814 | 0.000 |
-| version 4 - autumn | -6.2 / -4.3 / +0.4 | +0.14 / +0.28 / +0.43 | +364 / +717 / +1 104 | 0.000 |
+| version 4 - live | -9.3 / -4.1 / -0.9 | +0.30 / +0.44 / +0.60 | +1 836 / +2 283 / +2 766 | 0.000 |
+| limit 0.25 % - version 4 | -0.9 / -0.4 / +0.6 | -0.13 / -0.05 / +0.02 | +21 / +74 / +120 | 0.004 |
+| third at 1.5 R - version 4 | -1.5 / -1.1 / +0.1 | 0.00 / +0.05 / +0.10 | -16 / +20 / +56 | 0.126 |
+| version 4 - version 4 without the still coin | -2.1 / +1.3 / +2.8 | -0.12 / 0.00 / +0.10 | +1 160 / +1 539 / +1 935 | 0.000 |
+| autumn - live | -6.2 / -0.4 / +5.1 | -0.04 / +0.11 / +0.25 | +1 139 / +1 590 / +2 040 | 0.000 |
+| version 4 - autumn | -7.2 / -3.6 / -1.4 | +0.16 / +0.33 / +0.51 | +322 / +690 / +1 091 | 0.000 |
 
-The $ thresholds of marks A - E (450 / 390 / 60 / 40 / 450) stand: the half-widths of the draws are 449 / 389 / 57 / 37 / 431 $ (marks A, B, C, D, E).
+**The stop's charge was repaired after the first widths** (a limit no longer takes at once when the book stood past it; the other rows of version 1 did not move by a cent). Each $ threshold is the half-width of its difference's draws, rounded to ten; it is derived again only where the width moved by a tenth or more. Half-widths now (before the repair): A 465 (449), B 387 (389), C 49 (57), D 36 (37), E 450 (431) $. So A, B, D and E stand (450 / 390 / 40 / 450) and **C moves from +60 to +50 $**. A's own floor, one half-width of version 4's $: 825 (821), +820 stands. The fall's 4 points stand (version 4 - live's half-width 4.2, was 4.35).
 
-These widths are **inside one period**. Between periods the pace moves more: version 4 - live is 12.6 $ a day on February - July, 12.1 on August - September, 5.8 on October - December; over 167 days that is ~970 - 2 100 $ (model). So a mark asks for the sign beyond one half-width, not for February - July's size.
+These widths are **inside one period**. Between periods the pace moves more: version 4 - live is 13.8 $ a day on February - July, 7.2 on October - December (12.1 on August - September, read before the repair); over 167 days that is ~1 200 - 2 300 $ (model). So a mark asks for the sign beyond one half-width, not for February - July's size.
 
 ### The marks (4 ms)
 
@@ -100,14 +100,14 @@ Each is read once. **Between keep and drop = too few to say:** nothing changes, 
 |---|---|---|---|
 | **A. version 4** against live | version 4's own $ >= +820, $ difference >= +450, fall not above live's, risk / reward not below | version 4's own $ <= 0, or $ difference <= 0, or fall above live's by > 4 points with risk / reward below | the robot is written to version 4 / version 4 is a hypothesis again, live stays the ruler |
 | **B. long on a still coin** (v4 with - without) | >= +390 $ and fall not larger by > 4 points | <= 0 $ | stays in version 4 / it is dropped: version 4 = the column without it |
-| **C. limit 0.25 % better** - version 4 | >= +60 $ and fall not larger | <= 0 $ | the offset goes into version 4 / the limit stays at the stop's price |
+| **C. limit 0.25 % better** - version 4 | >= +50 $ and fall not larger | <= 0 $ | the offset goes into version 4 / the limit stays at the stop's price |
 | **D. third at 1.5 R** - version 4 (H-620, read by the critic) | risk / reward higher, fall not larger, $ not lower by > 40 | risk / reward lower and fall larger | it replaces 2.5 % / 2.5 % stays |
 | **E. the autumn's choice** | >= +450 $ over live | <= 0 $ over live | choosing on one season carries to unseen days / it does not; E adopts nothing |
 | **F. twice the thin-book border for every lot (H-628)** - version 4 | largest fall and one-in-twenty bad case not above version 4's, risk / reward not below, and $ at version 4's bad case ($ x version 4's bad case / F's) not below version 4's $ | any one of the four fails | the border goes into version 4 / today's border stays |
 
-(+820 $ = one half-width of version 4's own $ in the draws, 821.) **What follows.** A kept: the robot is written to version 4. A dropped: version 4 is a hypothesis again, live stays the ruler. A too few: nothing is built on this reading, both stay as they are. If A is not kept, B, C, D and F are printed and change nothing. If A is kept, the version the steps B, C, D lead to, with both borders doubled if F is kept, is printed as a column too (seven more: each of the other versions with F's border) and must itself meet A's four conditions against live; if it does not, the robot is written to set 2 as frozen. E adopts nothing. No set, column, month, side or part of a set is adopted by any other route.
+(+820 $ = one half-width of version 4's own $ in the draws, 825.) **What follows.** A kept: the robot is written to version 4. A dropped: version 4 is a hypothesis again, live stays the ruler. A too few: nothing is built on this reading, both stay as they are. If A is not kept, B, C, D and F are printed and change nothing. If A is kept, the version the steps B, C, D lead to, with both borders doubled if F is kept, is printed as a column too (seven more: each of the other versions with F's border) and must itself meet A's four conditions against live; if it does not, the robot is written to set 2 as frozen. E adopts nothing. No set, column, month, side or part of a set is adopted by any other route.
 
-By the widths a zero effect passes C in about 1 of 80 draws and D in 1 of 3 - 4, and a true C is missed in 4 of 10; a kept D is said as "not worse", not as "better". F has no width: a kept F is said as "two ranges of three".
+By the widths a zero effect passes C in about 1 of 80 draws and D in 1 of 3 - 4, and a true C of the seen size misses C's $ bar in about 1 of 6 (model); a kept D is said as "not worse", not as "better". F has no width: a kept F is said as "two ranges of three".
 
 **Mark F's row:** version 4 with the thin-book border doubled (2 x 35 425 $ long, 2 x 50 067 $ short) for **every** lot, the still coin's longs included; fixed 500 $, nothing else changed. Bad case = the largest fall one draw in twenty exceeds, of 4 000 draws of 3-day blocks. F has no «too few»: it is kept or dropped. Its seen-day numbers (February - July / October - December), measured under the page's rule with share 10 %, not under this page's size rule (`size-weight.md`):
 
@@ -121,7 +121,7 @@ By a straight line F's $ at version 4's bad case are 3 050 / 1 430 (model): on F
 On each set, no keep or drop, only what is said:
 - **$ below the 2.5 % column:** 2025 is a weaker market for this rule than February - July; marks A - E still stand (they are differences).
 - **Version 4's fall over 20 % of 500 $ (100 $):** outside every draw of February - July; the 5 $ at the stop is re-sized before money.
-- **Version 4's risk / reward under 1.6** (99 % of draws are above): said first in the report.
+- **Version 4's risk / reward under 1.6** (every draw of February - July is above): said first in the report.
 - **Said too:** the ten worst lots the full deposit turned away, and version 4's fall with a deposit of 1 000 $ at the same sizes.
 - **Longest losing run over 12:** outside February - July's 97.5 %; any stop-after-N rule of the robot is re-counted.
 - **8 ms:** a lever kept at 4 ms whose $ difference is <= 0 at 8 ms is kept only "at 4 ms": the real flight is measured before it goes into the robot.
@@ -166,8 +166,8 @@ Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min
 
 0. Before the owner's word: a critic PASS on this page, then the immutable Chronicle pre-registration (`chron.py psec add P-42 --heading "… H-619 one reading of 29.06 - 11.12.2025 - written before the run" --body-file kb/task/TK-1125/clean-2025/prereg.md --prereg`; the coordinator adds it after the critic).
 1. **Done** (28639cac1): `--tape-from <day> --owner-word "<words>"` on `alpha-wickentry` and `alpha-look`; without the word a day before 12.12.2025 is refused, without the flags every reading is as before. The still line's first day and the two date guards follow the same day.
-2. **Done** (28639cac1): `alpha-look assembly --clean [--health]` on one range: the frozen sets and columns, the marks printed both ways round the rules, the absurd-price and open-lot rules, the health counts before any $. Gate on February - July: 2 117.61 / 4 403.57 / 4 494.10 / 3 618.30 / 4 428.85 $ (measured) against the page's 2 118 / 4 404 / 4 494 / 3 618 / 4 429. Its health counts there equal the critic's seen ones (44.0 sticks a grid a day, filled 40.6 / 44.0 %, 17 / 20.5 lots a grid with no 240-minute window). Tests: every mark's keep / drop / too few, both guards.
-3. **Done** (13c1d7b98): `tools/p42/tk1125/clean-2025/srv.sh <from> <to> <work> <flight> <store> inputs|read [word]`. `inputs`: coverage, lists and contexts, engine pass 1, crossed list, pass 2 (a third only over a tenth), stop news, books, walk, seal (hashes), health counts, STOP. `read`: the seal checked, needs `<work>/health.pushed`, once.
+2. **Done** (d7b02623f): `alpha-look assembly --clean [--health]` on one range: the frozen sets and columns, the marks printed both ways round the rules, the empty-book and open-lot rules, the health counts before any $. Gate on February - July: 2 117.61 / 4 607.77 / 4 686.54 / 3 852.62 / 4 630.49 $ for sets 1 - 5 (measured; BABYUSDT left out of this gate as the pages leave it). Empty book on February - July: BABYUSDT of 5 June alone, a short on a coin off the list, which no set takes. Tests: every mark's keep / drop / too few, the empty book, the 10 - 11 October cut, both guards.
+3. **Done** (d7b02623f): `tools/p42/tk1125/clean-2025/srv.sh <from> <to> <work> <flight> <store> inputs|read [word]`. `inputs`: coverage, lists and contexts, engine pass 1, crossed list, pass 2 (a third only over a tenth), stop news, books, walk, seal (hashes), health counts, STOP; sealed inputs are not made again, the health counts may be. `read`: the seal checked, needs `<work>/health.pushed`, once. Both stages check `pins.md5` (engine, reader, script); `<work>` lies under `/tmp`; of the unopened days only 2025-06-28 .. 2025-12-11 is taken; a marker under `/root/tk1125-clean-2025/` is written before the reading and refuses a second start; 8 ms only after a 4 ms reading that kept A.
 4. **Done**, dry run on 1 - 7 October 2026 (`/data/p42-tk599/tick-store`, srv `/tmp/tk1125-clean/dry`): the lots equal the stored October lots of that week, byte for byte, in all 8 cell-and-grid files (553 live / 586 near). No health fault. Binaries: engine md5 37f4387a, reader md5 690c5cbb.
 
    | stage, 7 days, 3 cores | s (measured) |

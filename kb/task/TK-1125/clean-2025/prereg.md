@@ -1,4 +1,4 @@
-One reading of 29 June - 11 December 2025, TK-1125: frozen sets and marks. Full page: `kb/task/TK-1125/clean-2025.md` @ 7f7aa25f2; `spec-v9.md` and `post-only.md` @ the same commit. The commits and md5 of the engine and the reader, the gate (February - July 2 118 / 4 404 / 4 494 / 3 618 / 4 429 $ for sets 1 - 5) and the dry run of 1 - 7 October 2026 are pushed before the first file of the 2025 store is opened. No print, book, bar or price of these days was read before this section.
+One reading of 29 June - 11 December 2025, TK-1125: frozen sets and marks. Full page: `kb/task/TK-1125/clean-2025.md` @ 7f7aa25f2; `spec-v9.md` and `post-only.md` @ the same commit. The commits and md5 of the engine and the reader, the gate (February - July 2 118 / 4 608 / 4 687 / 3 853 / 4 630 $ for sets 1 - 5) and the dry run of 1 - 7 October 2026 are pushed before the first file of the 2025 store is opened. No print, book, bar or price of these days was read before this section.
 
 **Days.** 29 June - 11 December 2025 count (166 days); 28 June only warms books, bars and price steps. One pass at 4 ms, sealed, pushed and read; the pass at 8 ms runs only if A is kept, with nothing changed.
 
@@ -38,12 +38,12 @@ The stop's limit: level = the stop's price moved by the set's offset, arrives tr
 |---|---|---|
 | A: version 4 - live | version 4's own $ >= +820, $ difference >= +450, fall not above live's, risk / reward not below | version 4's own $ <= 0, or $ difference <= 0, or fall above live's by > 4 points with risk / reward below |
 | B: still coin, with - without | $ >= +390 and fall not larger by > 4 points | $ <= 0 |
-| C: limit 0.25 % better | $ >= +60 and fall not larger | $ <= 0 |
+| C: limit 0.25 % better | $ >= +50 and fall not larger | $ <= 0 |
 | D: third at 1.5 R | risk / reward higher, fall not larger, $ not lower by > 40 | risk / reward lower and fall larger |
 | F: border x 2 | largest fall and bad case not above set 2's, risk / reward not below, $ x (set 2's bad case / F's) not below set 2's $ | any one fails |
 | E: autumn's choice - live | $ >= +450 | $ <= 0 |
 
-(+820 $ = one half-width of version 4's own $ in the draws, 821.) **What follows.** A kept: the robot is written to version 4. A dropped: version 4 is a hypothesis again, live stays the ruler. A too few: nothing is built on this reading, both stay as they are. If A is not kept, B, C, D and F are printed and change nothing. If A is kept, the version the steps B, C, D lead to, with both borders doubled if F is kept, is printed as a column too (seven more: each of the other versions with F's border) and must itself meet A's four conditions against live; if it does not, the robot is written to set 2 as frozen. E adopts nothing. No set, column, month, side or part of a set is adopted by any other route.
+(+820 $ = one half-width of version 4's own $ in the draws, 825.) **What follows.** A kept: the robot is written to version 4. A dropped: version 4 is a hypothesis again, live stays the ruler. A too few: nothing is built on this reading, both stay as they are. If A is not kept, B, C, D and F are printed and change nothing. If A is kept, the version the steps B, C, D lead to, with both borders doubled if F is kept, is printed as a column too (seven more: each of the other versions with F's border) and must itself meet A's four conditions against live; if it does not, the robot is written to set 2 as frozen. E adopts nothing. No set, column, month, side or part of a set is adopted by any other route.
 
 By the widths a zero effect passes C in about 1 of 80 draws and D in 1 of 3 - 4, and a true C is missed in 4 of 10; a kept D is said as "not worse", not as "better". F has no width: a kept F is said as "two ranges of three".
 
