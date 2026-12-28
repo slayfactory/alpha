@@ -46,9 +46,9 @@ fn mark_b_the_still_coin() {
 #[test]
 fn mark_c_the_better_limit() {
     let without = num(1_000.0, 10.0, 1.5);
-    assert_eq!(judge(Mark::C, num(1_060.0, 10.0, 1.0), without), Keep);
-    assert_eq!(judge(Mark::C, num(1_060.0, 10.1, 2.0), without), Few);
-    assert_eq!(judge(Mark::C, num(1_059.9, 9.0, 2.0), without), Few);
+    assert_eq!(judge(Mark::C, num(1_050.0, 10.0, 1.0), without), Keep);
+    assert_eq!(judge(Mark::C, num(1_050.0, 10.1, 2.0), without), Few);
+    assert_eq!(judge(Mark::C, num(1_049.9, 9.0, 2.0), without), Few);
     assert_eq!(judge(Mark::C, num(1_000.0, 9.0, 2.0), without), Drop);
 }
 

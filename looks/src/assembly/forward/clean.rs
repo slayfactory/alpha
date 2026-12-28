@@ -336,7 +336,7 @@ pub(super) fn judge(mark: Mark, x: Num, y: Num) -> Verdict {
             x.usd <= 0.0 || d <= 0.0 || (x.fall - y.fall > 4.0 && x.rr < y.rr),
         ),
         Mark::B => (d >= 390.0 && x.fall - y.fall <= 4.0, d <= 0.0),
-        Mark::C => (d >= 60.0 && x.fall <= y.fall, d <= 0.0),
+        Mark::C => (d >= 50.0 && x.fall <= y.fall, d <= 0.0),
         Mark::D => (
             x.rr > y.rr && x.fall <= y.fall && d >= -40.0,
             x.rr < y.rr && x.fall > y.fall,
