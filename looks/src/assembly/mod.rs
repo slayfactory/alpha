@@ -73,6 +73,9 @@ pub struct Args {
     /// H-623: one `cell:flight:bounce` to each `--range`, that range's near-limit cell of the run; the tables of `rows/earlier.rs`
     #[arg(long, num_args = 1.., conflicts_with_all = ["versions", "site", "only"])]
     pub variants: Vec<String>,
+    /// H-631: the first 100 ms after the fill on version 4 (`rows/after/`), at `--flights`
+    #[arg(long, conflicts_with_all = ["versions", "site", "only", "exits", "forward"])]
+    pub after_fill: bool,
     /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
     #[arg(long, num_args = 1.., requires = "quotes")]
     pub site: Vec<String>,
@@ -179,6 +182,9 @@ pub fn run(a: &Args) -> Result<()> {
     }
     if a.forward {
         return forward::write(a, &read);
+    }
+    if a.after_fill {
+        return rows::after::write(a, &read);
     }
     if a.versions {
         let mut stored = Vec::new();

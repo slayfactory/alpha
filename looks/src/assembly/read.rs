@@ -610,12 +610,15 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>, one: Option<(i64, u32)>) 
         || a.exits
         || a.forward
         || a.versions
+        || a.after_fill
         || !a.site.is_empty()
         || one.is_some();
     let asked = CELLS
         .iter()
         .filter(|c| !a.size || c.0 == a.size_flight)
-        .filter(|c| !(a.versions || a.exits || a.forward) || a.flights.contains(&c.0))
+        .filter(|c| {
+            !(a.versions || a.exits || a.forward || a.after_fill) || a.flights.contains(&c.0)
+        })
         .take(match (!a.site.is_empty(), short) {
             (true, _) => 1,
             (false, true) => 2,
