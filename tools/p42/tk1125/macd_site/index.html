@@ -219,6 +219,8 @@ Object.assign(cnt,hashSet());fix();
 const partOf=(id=book)=>id==='wk-v4'?cnt.part:'';
 const tagH=()=>SETS(book)?`k${cnt.month}_${cnt.money}_${cnt.lev}_${partOf()||'-'}_${cnt.mkt}_${cnt.dep}_${cnt.cap}_${cnt.re}_${cnt.mode}`:pair;
 let SET=null,FD=null;
+/* the counting on screen, for the check against the native counter (`site-sets/months.js`) */
+globalThis.counting=()=>SET;
 /* the counter and a book's feed, each loaded once */
 let wasm=null;const feeds=new Map();
 const loaded=async u=>{const r=await fetch(u,{cache:'no-cache'});if(!r.ok)throw Error(u+': HTTP '+r.status);return r};
