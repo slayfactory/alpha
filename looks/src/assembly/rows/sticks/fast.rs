@@ -86,11 +86,14 @@ fn dealt<'a>(cands: &[Cand<'a>], missed: &[bool], brake: bool) -> Vec<Trade<'a>>
             grid = Some(l.grid);
         }
         let share = if brake { replay.size(l.send()) } else { 1.0 };
-        let trade = &c.at[if share < 0.3 {
-            2
+        let [full, half, quarter] = &c.at;
+        let trade = if share < 0.3 {
+            quarter
+        } else if share < 0.6 {
+            half
         } else {
-            usize::from(share < 0.6)
-        }];
+            full
+        };
         held.retain(|h| h.0 > l.t_in);
         let (s_end, v_end) = open
             .get(&(l.coin.as_str(), l.sd))

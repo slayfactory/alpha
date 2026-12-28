@@ -30,14 +30,19 @@ same() { # <label> <file a> <cell a> <file b> <cell b>
 
 for STAGE in "$@"; do
   if [ $STAGE = count ] || [ $STAGE = bar ] || [ $STAGE = tables ] || [ $STAGE = fast ]; then
-    s=$(date +%s); R=both
-    A=; B=
-    for r in fj oct; do range $r; A="$A --range $N $FROM $TO $ES/$R/v 0 0 0"; B="$B --second-range $N $FROM $TO $V 0 0 0"; done
-    # one flight a run: every cell is held in memory with its lots' prints (about 3 GB a cell of S on February - July)
-    for F in ${FLIGHTS:-4}; do
-      O=$W/out-$STAGE-$F; mkdir -p $O
-      $LOOK assembly $A $B --sticks $STAGE --stick-cells $F:850$F:870$F --tape $TICKS --threads 4 --out $O > $O/run.log 2>&1 || { tail -20 $O/run.log; exit 1; }
-      wall $STAGE-$F
+    # the ranges of one run: both together (the bar needs the two); `fast` one range at a time (it also holds each lot at three sizes)
+    sets="fj,oct"; [ $STAGE = fast ] && sets="fj oct"
+    for set in $sets; do
+      s=$(date +%s); R=$set
+      A=; B=
+      for r in ${set/,/ }; do range $r; A="$A --range $N $FROM $TO $ES/$R/v 0 0 0"; B="$B --second-range $N $FROM $TO $V 0 0 0"; done
+      R=$set
+      # one flight a run: every cell is held in memory with its lots' prints (about 3 GB a cell of S on February - July)
+      for F in ${FLIGHTS:-4}; do
+        O=$W/out-$STAGE-$F; [ $STAGE = fast ] && O=$O-$set; mkdir -p $O
+        $LOOK assembly $A $B --sticks $STAGE --stick-cells $F:850$F:870$F --tape $TICKS --threads 4 --out $O > $O/run.log 2>&1 || { tail -20 $O/run.log; exit 1; }
+        wall $STAGE-$F
+      done
     done
     continue
   fi
