@@ -180,7 +180,6 @@ fn stored_orders(run: &Path, cell: u32) -> Result<Vec<Stored>> {
             "sd",
             "t_blow_ms",
             "t_order_ms",
-            "t_gone_ms",
             "gone",
             "price",
             "rejected",
