@@ -44,6 +44,8 @@ pinned() {
   [ "$(grep -c . "$HERE/pins.md5")" -eq 3 ] || { echo "REFUSED: pins.md5 does not name three files"; exit 1; }
   (cd "$BIN" && grep -E ' alpha-(wickentry|look)$' "$HERE/pins.md5" | md5sum -c --quiet) || { echo "REFUSED: not the pinned binaries"; exit 1; }
   (cd "$HERE" && grep ' srv.sh$' pins.md5 | md5sum -c --quiet) || { echo "REFUSED: not the pinned script"; exit 1; }
+  # once sealed, the pins beside this file are the sealed ones
+  [ ! -e "$W/seal.sha256" ] || cmp -s "$HERE/pins.md5" "$W/pins.md5" || { echo "REFUSED: pins.md5 is not the one sealed in $W"; exit 1; }
 }
 pinned
 mkdir -p "$L/list" "$S" "$W/money"
@@ -80,7 +82,7 @@ engine() {
         for(i=1;i<=n;i++){split(x[i],c,":"); cell(c[1], (c[1]%100==8 ? 8 : 4), c[1]>9000)} }' \
       "$A/run/p$p/cells.in" > "$G/cells.in"
     [ "$(wc -l < "$G/cells.in")" -eq "$(( $(wc -w <<< "$NEWS") + 1 ))" ]
-    eng retune run --stage dump-site --cells "$G/cells.in" --ctx-root "$L/ctx-db" --blocks "$blocks" --phases $p --threads 3 --d0 10000 \
+    eng retune run --root "$STORE" --stage dump-site --cells "$G/cells.in" --ctx-root "$L/ctx-db" --blocks "$blocks" --phases $p --threads 3 --d0 10000 \
       --marks --dump-fills --no-overlays "${mode[@]}" --timeout-s 1800 --out "$G" > "$G/stdout.json" 2> "$G/stderr.log" ||
       { tail -5 "$G/stderr.log"; p42_lock_release; exit 1; }
     find "$G" -maxdepth 1 -type f ! -name fills.tsv ! -name fills-parts.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name macd-shape.tsv ! -name run.json ! -name cells.tsv ! -name cells.in ! -name stderr.log -delete
@@ -114,11 +116,13 @@ inputs() {
   s=$(date +%s); STORE=$STORE bash "$ND/coverage.sh" "$FROM" "$TO" "$W/coverage"; wall coverage
   s=$(date +%s)
   cp "$W/coverage/symbols-list.txt" "$L/list/symbols.txt"
-  n=$(grep -c . "$L/list/symbols.txt")
+  # (symbols.txt is one line with commas)
+  n=$(grep -c . "$W/coverage/names.txt")
   [ -z "$new" ] || [ "$n" -eq 557 ] || { echo "STOP: $n contracts, the page says 557"; exit 1; }
   . "$A/engine-lock.sh"
   PRIORITY=research P42_LOCKPY=$A/engine_lock.py p42_lock_acquire || exit 1
-  eng blow-list --root "$STORE" --symbols "$L/list/symbols.txt" --blocks "$blocks" "${ids[@]}" --contracts "$W/coverage/contracts.csv" --out "$L/list" --threads 3 > "$L/list.log"
+  # a window is read 1 860 s past its end (`--timeout-s 1800` and a minute): no window whose tail leaves the range
+  eng blow-list --tail-s 1860 --root "$STORE" --symbols "$L/list/symbols.txt" --blocks "$blocks" "${ids[@]}" --contracts "$W/coverage/contracts.csv" --out "$L/list" --threads 3 > "$L/list.log"
   p42_lock_release
   python3 -I "$ND/ctx_db.py" "$L/list/ctx" "$L/ctx-db" | tee "$W/ctx-db.log"; wall list
   python3 -I "$ND/read_share.py" "$W/coverage/archive.tsv" "$L/list/days.tsv" "$W/coverage/engine-missing.tsv" | tee -a "$W/coverage/coverage.tsv"
@@ -163,7 +167,8 @@ inputs() {
   cat "$S/warm.tsv"; wall books
   s=$(date +%s)
   rm -rf "$S/store"; ln -s "$W/books" "$S/store"
-  look assembly --range "${range[@]}" --gaps --tape "$STORE" --out "$S/gaps" > "$S/gaps.log" 2>&1 || { tail -5 "$S/gaps.log"; exit 1; }
+  look assembly --range "${range[@]}" --gaps --no-crossing-ok --tape "$STORE" --out "$S/gaps" > "$S/gaps.log" 2>&1 || { tail -5 "$S/gaps.log"; exit 1; }
+  grep '^gaps' "$S/gaps.log" | tee "$W/gaps.tsv"
   eng book walk --beyond-after --fills "$S"/in/p0/fills.tsv "$S"/in/p500/fills.tsv "$S"/in/p250/fills.tsv "$S"/in/p750/fills.tsv --store "$S/store" --stored-only \
     --stop-at 0,1,4,8,16,28,36,108,116,132,508,516 --ticks "$STORE" --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
     --grid-mo 0:125,250:187,500:0,750:62 --threads 3 --out "$S/walk.tsv" > "$W/money/walk.summary" 2> "$S/walk.err" || { tail -20 "$S/walk.err"; exit 1; }
@@ -179,27 +184,31 @@ if [ "$STAGE" = inputs ]; then
   # sealed inputs are not made again; the health counts may be, after a crash
   if [ -e "$W/seal.sha256" ]; then (cd "$W" && sha256sum --quiet -c seal.sha256); echo "sealed: the health counts again"; else inputs; fi
   s=$(date +%s)
-  look assembly --range "${range[@]}" --clean --health --flights "$F" --tape "$STORE" --threads 3 --out "$W/health" > "$W/health.log" 2>&1 || { tail -5 "$W/health.log"; exit 1; }
+  look assembly --range "${range[@]}" --clean --health --flights "$F" --tape "$STORE" --threads 3 --out "$W/health" > "$W/health.log" 2> "$W/health.err" || { tail -5 "$W/health.err"; exit 1; }
   grep '^cell' "$W/health.log"; cat "$W/health/health.tsv"
-  # the sends with no picture of the book against the vendor's absent hours, month by month (a fault: over by more than 5 points)
+  # The sends with no picture of the book though the vendor holds their hour: a fault over 5 in 100 of those sends, month by month.
+  # An hour the vendor has no file of is its gap, not ours: the store's `.missing` marker names it, so the check does not move with
+  # the share of absent hours. A send is counted once (moments.tsv holds its arrival and 20 ms after), the month by GMT+4.
   { echo "== sends and pictures"; cat "$W/crossed1/counts-month.tsv"; echo "== vendor hours"; cat "$W/crossed1/absent.tsv"; } > "$W/health-sends.tsv"
-  awk -F'\t' 'NR==FNR{m=$1; gsub(/-/,"",m); if($2=="coin_hours_asked")a[m]=$3; if($2=="without_a_vendor_file")w[m]=$3; next}
-    FNR>1{ sends=$3; none=100*(sends-$4)/(sends?sends:1)
-      if(!a[$1]){print "FAULT sends without a book\t" $1 "\t" $2 "\tno count of the vendor hours"; next}
-      gone=100*w[$1]/a[$1]
-      printf "%s sends without a book\t%s\t%s\t%.2f %%, absent vendor hours %.2f %%\n", (none>gone+5?"FAULT":"ok"), $1, $2, none, gone }' \
-    "$W/crossed1/absent.tsv" "$W/crossed1/counts-month.tsv" >> "$W/health-sends.tsv"
+  awk -F'\t' -v B="$W/books" 'FNR==1{n++; next}
+    n==1{ if(FNR%2==0){ t=int($2/1000); m=strftime("%Y%m", t+14400, 1); f=B "/" $1 "/" strftime("%Y-%m-%d-%H", t, 1) ".missing"
+            if(!(f in gone)){gone[f]=((getline x < f)>=0); close(f)}; all[m]++; away[m]+=gone[f] } next }
+    { if(!all[$1]){print "FAULT sends without a book\t" $1 "\t" $2 "\tno send of the month among the moments"; next}
+      sends=$3; absent=sends*away[$1]/all[$1]; held=sends-absent; lost=held>0 ? 100*(sends-$4-absent)/held : 0
+      printf "%s sends without a book\t%s\t%s\t%.2f %% of the sends; %.2f %% of those whose hour the vendor holds; its hours absent for %.2f %%\n",
+        (lost>5?"FAULT":"ok"), $1, $2, 100*(sends-$4)/(sends?sends:1), lost, 100*away[$1]/all[$1] }' \
+    "$W/crossed1/moments.tsv" "$W/crossed1/counts-month.tsv" >> "$W/health-sends.tsv"
   cat "$W/health-sends.tsv"
   wall health
   du -sh "$W"
-  echo "STOP: push $W/health/health.tsv, health-sends.tsv, coverage.tsv, ctx-db.log, seal.sha256; then write $W/health.pushed and run read"
+  echo "STOP: push $W/health/health.tsv, health-sends.tsv, gaps.tsv, coverage.tsv, ctx-db.log, seal.sha256; then write $W/health.pushed and run read"
 elif [ "$STAGE" = read ]; then
   [ -s "$W/health.pushed" ] || { echo "REFUSED: the health counts are not pushed"; exit 1; }
   [ ! -e "$W/read/marks.tsv" ] || { echo "REFUSED: $W was read once"; exit 1; }
   (cd "$W" && sha256sum --quiet -c seal.sha256)
   if [ -n "$new" ]; then mkdir -p "$KEEP"; date -u +%FT%TZ > "$MARK"; sync; fi
   s=$(date +%s)
-  look assembly --range "${range[@]}" --clean --flights "$F" --tape "$STORE" --threads 3 --out "$W/read" > "$W/read.log" 2>&1 || { tail -5 "$W/read.log"; exit 1; }
+  look assembly --range "${range[@]}" --clean --flights "$F" --tape "$STORE" --threads 3 --out "$W/read" > "$W/read.log" 2> "$W/read.err" || { tail -5 "$W/read.err"; exit 1; }
   [ -z "$new" ] || [ "$F" != 4 ] || cp "$W/read/marks.tsv" "$KEEP/marks-4ms.tsv"
   cat "$W/read/marks.tsv"; wall read
 else
