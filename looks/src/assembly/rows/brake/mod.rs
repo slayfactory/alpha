@@ -535,6 +535,9 @@ pub(in crate::assembly) fn run(
         stretch: String::from("range\trow\tafter_fall1_usd\tafter_fall2_usd\tafter_fall3_usd\n"),
         months: String::from("range\trow\tmonth\tusd\n"),
     };
+    if a.brake_lines {
+        return lines::run(a, spans, ranges, slow_spans, slow);
+    }
     for b in &books {
         brake(a, &mut t, b)?;
         println!("brake\t{}\tdone", b.name);

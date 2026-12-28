@@ -503,10 +503,17 @@ pub(super) fn run(
                         .copied()
                         .unwrap_or(0.0)
                 };
+                // the fewest lots from which the share of draws called stays at or above `share` up to `MOST`
                 let first = |share: f64| {
-                    (0..MOST / STEP)
-                        .find(|&p| get(p) >= share)
-                        .map_or_else(|| format!("> {MOST}"), |p| format!("{}", (p + 1) * STEP))
+                    let from = (0..MOST / STEP)
+                        .rev()
+                        .find(|&p| get(p) < share)
+                        .map_or(0, |p| p + 1);
+                    if from >= MOST / STEP {
+                        format!("> {MOST}")
+                    } else {
+                        format!("{}", (from + 1) * STEP)
+                    }
                 };
                 let _ = writeln!(
                     detect,
