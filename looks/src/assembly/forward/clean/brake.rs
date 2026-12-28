@@ -172,9 +172,18 @@ fn mean(grids: &[Grid], of: impl Fn(&Grid) -> f64) -> f64 {
     grids.iter().map(of).sum::<f64>() / count(grids.len().max(1))
 }
 
-/// The switch-off line over one grid's lots by their closes: (lot from the first, which line) of the first call of each run of
-/// [`AGAIN`] lots, and the won share and largest fall of that run.
-fn called(closes: &[f64]) -> Vec<(Option<(usize, &'static str)>, usize, usize, f64)> {
+/// One run of [`AGAIN`] lots under the switch-off line.
+struct Watched {
+    /// (lot from the first, which line) of the first call
+    call: Option<(usize, &'static str)>,
+    lots: usize,
+    won: usize,
+    /// largest fall, % of 500 $
+    fall: f64,
+}
+
+/// The switch-off line over one grid's lots by their closes, a run of [`AGAIN`] lots at a time.
+fn called(closes: &[f64]) -> Vec<Watched> {
     closes
         .chunks(AGAIN)
         .enumerate()
@@ -198,7 +207,12 @@ fn called(closes: &[f64]) -> Vec<(Option<(usize, &'static str)>, usize, usize, f
                     call = Some((at, "fall"));
                 }
             }
-            (call, lots.len(), won, 100.0 * deepest)
+            Watched {
+                call,
+                lots: lots.len(),
+                won,
+                fall: 100.0 * deepest,
+            }
         })
         .collect()
 }
@@ -218,15 +232,20 @@ pub(super) fn switch_off(v: &[Trade<'_>]) -> (String, String) {
             .collect();
         closes.sort_by_key(|x| x.0);
         let runs = called(&closes.iter().map(|x| x.1).collect::<Vec<_>>());
-        for (run, (call, lots, won, fall)) in runs.iter().enumerate() {
-            let (at, line) = call.map_or((String::new(), ""), |(n, l)| (n.to_string(), l));
+        for (run, w) in runs.iter().enumerate() {
+            let (at, line) = w
+                .call
+                .map_or((String::new(), ""), |(n, l)| (n.to_string(), l));
+            let Watched {
+                lots, won, fall, ..
+            } = w;
             let _ = writeln!(
                 table,
                 "{grid}\t{}\t{lots}\t{won}\t{fall:.2}\t{at}\t{line}",
                 run + 1
             );
         }
-        let first = runs.iter().find_map(|r| r.0);
+        let first = runs.iter().find_map(|r| r.call);
         let _ = writeln!(
             said,
             "switch-off\tG\tgrid {grid}\tlots {}\t{}",
@@ -431,16 +450,16 @@ mod tests {
     fn the_line_calls_by_won_and_by_fall_and_begins_again() {
         // 20 lots lost: won 0 < 0.575 x 20 - 13.6 is false (-2.1), the 24th: 0 < 0.2 calls it
         let lost = vec![-0.1; 30];
-        assert_eq!(called(&lost)[0].0, Some((24, "won")));
+        assert_eq!(called(&lost)[0].call, Some((24, "won")));
         // a fall of 8 % of 500 $ inside the first 20 lots is read at the 20th
         let mut fall = vec![1.0; 19];
         fall.push(-40.0);
-        assert_eq!(called(&fall)[0].0, Some((20, "fall")));
+        assert_eq!(called(&fall)[0].call, Some((20, "fall")));
         // a second run of 300 counts its own lots and its own fall
         let mut two = vec![1.0; 300];
         two.extend(vec![-2.0; 25]);
         let runs = called(&two);
-        assert_eq!((runs[0].0, runs[1].0), (None, Some((320, "fall"))));
+        assert_eq!((runs[0].call, runs[1].call), (None, Some((320, "fall"))));
     }
 
     fn lot(t: i64, pnl: f64) -> Lot1 {

@@ -118,7 +118,7 @@ fn the_steps_lead_to_a_version_and_the_names_are_the_plans() {
         names,
         [
             "1 live", "2", "3", "4 autumn", "5", "2n", "6", "7", "8", "9", "F", "2nF", "3F", "7F",
-            "5F", "8F", "6F", "9F"
+            "5F", "8F", "6F", "9F", "G"
         ]
     );
 }

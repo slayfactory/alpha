@@ -225,7 +225,7 @@ elif [ "$STAGE" = read ]; then
   [ -z "$new" ] || [ "$F" != 4 ] || cp "$W/read/marks.tsv" "$KEEP/marks-4ms.tsv"
   cat "$W/read/marks.tsv"
   # the launch plans on the sealed feeds; study days (GMT+4) from the first to the day past the last
-  "$PLAN" one "$W/feeds/4" "$W/read" $(( $(date -u -d "$FROM" +%s) / 86400 )) $(( $(date -u -d "$TO" +%s) / 86400 + 2 )) > "$W/plan.log" 2> "$W/plan.err" || { tail -5 "$W/plan.err"; exit 1; }
+  "$PLAN" one "$W/feeds/4" "$W/read" "$F" $(( $(date -u -d "$FROM" +%s) / 86400 )) $(( $(date -u -d "$TO" +%s) / 86400 + 2 )) > "$W/plan.log" 2> "$W/plan.err" || { tail -5 "$W/plan.err"; exit 1; }
   cat "$W/read/plans-P.tsv"; wall read
 else
   echo "stage: inputs | read"; exit 2

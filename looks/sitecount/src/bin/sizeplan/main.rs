@@ -1,7 +1,7 @@
 //! TK-1125, the size plan's second round (`kb/task/TK-1125/size-weight.md`): the fill share both ways, one weight for every lot
 //! (H-628), leverage by the deposit (H-629), over the lots of `alpha-look assembly --site 4 --size`. usage:
 //! sizeplan <dir 4 ms> <dir 8 ms> <out dir> <check|all|brake> [threads]
-//! sizeplan one <dir> <out dir> <first study day> <day past the last> [threads]   (days since 1970; `clean-2025.md`'s P0 / P1)
+//! sizeplan one <dir> <out dir> <flight ms> <first study day> <day past the last>   (days since 1970; `clean-2025.md`'s P0 / P1)
 
 mod data;
 mod measure;
@@ -396,12 +396,12 @@ fn p1_stays(p0: &measure::Side, p1: &measure::Side) -> bool {
 }
 
 /// The launch plans' table over one range of one flight's feeds, and the line between P0 and P1.
-fn one(data: &Data, r: Range) -> String {
+fn one(data: &Data, flight: i64, r: Range) -> String {
     let mut out = String::from(HEAD);
     let mut got = Vec::new();
     for (what, p) in launch_plans() {
         let o = counted(data, r, p);
-        rows(&mut out, what, 0, r, p, &o);
+        rows(&mut out, what, flight, r, p, &o);
         got.push(o.all());
     }
     if let [p0, p1, _] = got.as_slice() {
@@ -421,14 +421,15 @@ fn one(data: &Data, r: Range) -> String {
 }
 
 fn run_one(args: &[String]) -> Result<(), String> {
-    let [dir, out, from, to, ..] = args else {
+    let [dir, out, flight, from, to] = args else {
         return Err(
-            "usage: sizeplan one <dir> <out dir> <first study day> <day past the last>".to_string(),
+            "usage: sizeplan one <dir> <out dir> <flight ms> <first study day> <day past the last>"
+                .to_string(),
         );
     };
-    let day = |s: &str| s.parse::<i64>().map_err(|_| format!("not a day: {s}"));
-    let r = Range::between("range", day(from)?, day(to)?);
-    let text = one(&load(dir)?, r);
+    let number = |s: &str| s.parse::<i64>().map_err(|_| format!("not a number: {s}"));
+    let r = Range::between("range", number(from)?, number(to)?);
+    let text = one(&load(dir)?, number(flight)?, r);
     print!("{text}");
     put(out, "plans-P.tsv", &text)
 }
