@@ -414,6 +414,8 @@ pub enum BookCmd {
     NewDays(Box<recheck::newdays::Args>),
     /// TK-1125: store files built from the vendor's changes alone, windows around asked moments (`warm.rs`)
     Warm(warm::Args),
+    /// TK-1125 H-632: one more order at the further extreme of the stored first orders (`secondorder.rs`)
+    SecondOrders(Box<crate::wickentry::secondorder::Args>),
     /// TK-1125: two readings of the same lots side by side, lot by lot (`warm.rs`)
     WarmDiff(warm::DiffArgs),
     /// TK-1125, PS-1508: the tables of the re-check map (`recheck.rs`)
@@ -1202,6 +1204,7 @@ pub fn run(cmd: BookCmd) -> Result<()> {
         }),
         BookCmd::NewDays(a) => recheck::newdays::run(&a),
         BookCmd::Warm(a) => warm::run(&a),
+        BookCmd::SecondOrders(a) => crate::wickentry::secondorder::run(&a),
         BookCmd::WarmDiff(a) => warm::diff(&a),
         BookCmd::Recheck {
             runs,

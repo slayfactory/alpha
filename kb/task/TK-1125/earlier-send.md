@@ -1,5 +1,7 @@
 # TK-1125 H-623: send earlier to win milliseconds (plan and reading rule, pushed before any $)
 
+**Read before the repair of the stop's charge: version 4's $ here are too low, its fall and risk / reward slightly too bad; see `post-only.md`.**
+
 Owner: «поэкспериментируй с вот этими 2 процентами. попробуй поменять размер от 1 с небольшим шагом» · «у нас же задержка 4мс расширенная и можно подумать над снижением до 2 мс если это чето даст» · «сделать так, чтобы палки брались либо целиком, либо не брались, ну то есть, либо не входили с лимитками там, где палка ещё летит» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии» · «меня интересует всегда просадка и риск ревард».
 
 **Thesis.** From 4 to 8 ms most of the lost money is orders that fill at 4 ms and never at 8 (H-621 critic, section 3): the price touches the extreme in the first ms after the arrival. An order sent on a smaller bounce is there earlier. A stick that still flies crosses it at the arrival and the post-only rule throws that order out for nothing. The old bounce table (`bounce-grid.md`) was made with the print rule and at the extreme, so it cannot say this.

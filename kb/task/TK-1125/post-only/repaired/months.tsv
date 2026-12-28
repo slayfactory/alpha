@@ -1,0 +1,109 @@
+rule	range	flight	row	month	usd
+stored	2026-02-01_2026-07-31	4	1 base	2	87.94
+stored	2026-02-01_2026-07-31	4	1 base	3	37.88
+stored	2026-02-01_2026-07-31	4	1 base	4	652.62
+stored	2026-02-01_2026-07-31	4	1 base	5	460.69
+stored	2026-02-01_2026-07-31	4	1 base	6	519.78
+stored	2026-02-01_2026-07-31	4	1 base	7	343.05
+stored	2026-02-01_2026-07-31	4	2 near limit	2	196.05
+stored	2026-02-01_2026-07-31	4	2 near limit	3	106.67
+stored	2026-02-01_2026-07-31	4	2 near limit	4	923.11
+stored	2026-02-01_2026-07-31	4	2 near limit	5	618.98
+stored	2026-02-01_2026-07-31	4	2 near limit	6	820.85
+stored	2026-02-01_2026-07-31	4	2 near limit	7	394.59
+stored	2026-02-01_2026-07-31	4	3 + still long	2	264.48
+stored	2026-02-01_2026-07-31	4	3 + still long	3	329.59
+stored	2026-02-01_2026-07-31	4	3 + still long	4	1230.95
+stored	2026-02-01_2026-07-31	4	3 + still long	5	947.59
+stored	2026-02-01_2026-07-31	4	3 + still long	6	1094.06
+stored	2026-02-01_2026-07-31	4	3 + still long	7	692.57
+stored	2026-02-01_2026-07-31	4	4 + risk set, stop limit, take none	2	270.43
+stored	2026-02-01_2026-07-31	4	4 + risk set, stop limit, take none	3	425.41
+stored	2026-02-01_2026-07-31	4	4 + risk set, stop limit, take none	4	1282.44
+stored	2026-02-01_2026-07-31	4	4 + risk set, stop limit, take none	5	881.93
+stored	2026-02-01_2026-07-31	4	4 + risk set, stop limit, take none	6	1063.70
+stored	2026-02-01_2026-07-31	4	4 + risk set, stop limit, take none	7	668.32
+stored	2026-02-01_2026-07-31	4	4 + take a third	2	264.82
+stored	2026-02-01_2026-07-31	4	4 + take a third	3	482.16
+stored	2026-02-01_2026-07-31	4	4 + take a third	4	1233.92
+stored	2026-02-01_2026-07-31	4	4 + take a third	5	842.31
+stored	2026-02-01_2026-07-31	4	4 + take a third	6	1060.68
+stored	2026-02-01_2026-07-31	4	4 + take a third	7	691.35
+stored	2026-02-01_2026-07-31	4	4 + take half	2	262.01
+stored	2026-02-01_2026-07-31	4	4 + take half	3	501.25
+stored	2026-02-01_2026-07-31	4	4 + take half	4	1209.66
+stored	2026-02-01_2026-07-31	4	4 + take half	5	817.58
+stored	2026-02-01_2026-07-31	4	4 + take half	6	1072.72
+stored	2026-02-01_2026-07-31	4	4 + take half	7	702.86
+stored	2026-10-01_2026-12-18	4	1 base	10	568.86
+stored	2026-10-01_2026-12-18	4	1 base	11	271.40
+stored	2026-10-01_2026-12-18	4	1 base	12	113.90
+stored	2026-10-01_2026-12-18	4	2 near limit	10	609.13
+stored	2026-10-01_2026-12-18	4	2 near limit	11	287.59
+stored	2026-10-01_2026-12-18	4	2 near limit	12	135.96
+stored	2026-10-01_2026-12-18	4	3 + still long	10	741.84
+stored	2026-10-01_2026-12-18	4	3 + still long	11	403.39
+stored	2026-10-01_2026-12-18	4	3 + still long	12	203.62
+stored	2026-10-01_2026-12-18	4	4 + risk set, stop limit, take none	10	792.34
+stored	2026-10-01_2026-12-18	4	4 + risk set, stop limit, take none	11	413.45
+stored	2026-10-01_2026-12-18	4	4 + risk set, stop limit, take none	12	271.10
+stored	2026-10-01_2026-12-18	4	4 + take a third	10	775.94
+stored	2026-10-01_2026-12-18	4	4 + take a third	11	407.78
+stored	2026-10-01_2026-12-18	4	4 + take a third	12	280.59
+stored	2026-10-01_2026-12-18	4	4 + take half	10	763.53
+stored	2026-10-01_2026-12-18	4	4 + take half	11	404.94
+stored	2026-10-01_2026-12-18	4	4 + take half	12	287.67
+new	2026-02-01_2026-07-31	4	1 base	2	100.08
+new	2026-02-01_2026-07-31	4	1 base	3	70.47
+new	2026-02-01_2026-07-31	4	1 base	4	650.59
+new	2026-02-01_2026-07-31	4	1 base	5	462.01
+new	2026-02-01_2026-07-31	4	1 base	6	514.63
+new	2026-02-01_2026-07-31	4	1 base	7	319.82
+new	2026-02-01_2026-07-31	4	2 near limit	2	197.20
+new	2026-02-01_2026-07-31	4	2 near limit	3	115.55
+new	2026-02-01_2026-07-31	4	2 near limit	4	909.83
+new	2026-02-01_2026-07-31	4	2 near limit	5	605.50
+new	2026-02-01_2026-07-31	4	2 near limit	6	818.84
+new	2026-02-01_2026-07-31	4	2 near limit	7	355.14
+new	2026-02-01_2026-07-31	4	3 + still long	2	279.10
+new	2026-02-01_2026-07-31	4	3 + still long	3	355.27
+new	2026-02-01_2026-07-31	4	3 + still long	4	1228.32
+new	2026-02-01_2026-07-31	4	3 + still long	5	950.16
+new	2026-02-01_2026-07-31	4	3 + still long	6	1104.43
+new	2026-02-01_2026-07-31	4	3 + still long	7	625.16
+new	2026-02-01_2026-07-31	4	4 + risk set, stop limit, take none	2	292.22
+new	2026-02-01_2026-07-31	4	4 + risk set, stop limit, take none	3	458.87
+new	2026-02-01_2026-07-31	4	4 + risk set, stop limit, take none	4	1307.00
+new	2026-02-01_2026-07-31	4	4 + risk set, stop limit, take none	5	877.02
+new	2026-02-01_2026-07-31	4	4 + risk set, stop limit, take none	6	1080.54
+new	2026-02-01_2026-07-31	4	4 + risk set, stop limit, take none	7	602.52
+new	2026-02-01_2026-07-31	4	4 + take a third	2	285.19
+new	2026-02-01_2026-07-31	4	4 + take a third	3	516.18
+new	2026-02-01_2026-07-31	4	4 + take a third	4	1264.50
+new	2026-02-01_2026-07-31	4	4 + take a third	5	839.11
+new	2026-02-01_2026-07-31	4	4 + take a third	6	1073.23
+new	2026-02-01_2026-07-31	4	4 + take a third	7	629.55
+new	2026-02-01_2026-07-31	4	4 + take half	2	281.16
+new	2026-02-01_2026-07-31	4	4 + take half	3	535.99
+new	2026-02-01_2026-07-31	4	4 + take half	4	1243.14
+new	2026-02-01_2026-07-31	4	4 + take half	5	815.24
+new	2026-02-01_2026-07-31	4	4 + take half	6	1083.12
+new	2026-02-01_2026-07-31	4	4 + take half	7	643.07
+new	2026-10-01_2026-12-18	4	1 base	10	579.38
+new	2026-10-01_2026-12-18	4	1 base	11	250.36
+new	2026-10-01_2026-12-18	4	1 base	12	80.97
+new	2026-10-01_2026-12-18	4	2 near limit	10	627.81
+new	2026-10-01_2026-12-18	4	2 near limit	11	252.82
+new	2026-10-01_2026-12-18	4	2 near limit	12	78.34
+new	2026-10-01_2026-12-18	4	3 + still long	10	782.98
+new	2026-10-01_2026-12-18	4	3 + still long	11	371.63
+new	2026-10-01_2026-12-18	4	3 + still long	12	136.59
+new	2026-10-01_2026-12-18	4	4 + risk set, stop limit, take none	10	862.49
+new	2026-10-01_2026-12-18	4	4 + risk set, stop limit, take none	11	407.39
+new	2026-10-01_2026-12-18	4	4 + risk set, stop limit, take none	12	213.65
+new	2026-10-01_2026-12-18	4	4 + take a third	10	828.06
+new	2026-10-01_2026-12-18	4	4 + take a third	11	417.15
+new	2026-10-01_2026-12-18	4	4 + take a third	12	231.38
+new	2026-10-01_2026-12-18	4	4 + take half	10	804.97
+new	2026-10-01_2026-12-18	4	4 + take half	11	422.03
+new	2026-10-01_2026-12-18	4	4 + take half	12	239.29

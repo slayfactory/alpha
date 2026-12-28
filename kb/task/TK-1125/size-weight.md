@@ -1,5 +1,7 @@
 # TK-1125: the size plan, second round (fill share, H-628 one weight, H-629 leverage by the deposit)
 
+**Read before the repair of the stop's charge: version 4's $ here are too low, its fall and risk / reward slightly too bad; see `post-only.md`.**
+
 Owner: «а сам как ты считаешь какой лучший расклад … короче покрути поищи взлом» · «меня интересует всегда просадка и риск ревард» · «13% просадка мне не нравится» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
 Thesis: a big order on a thin book is what costs the money, for every lot alike, the still coins' longs included; one weight by the book behind the stick with a stricter border cuts the fall and leaves the income.

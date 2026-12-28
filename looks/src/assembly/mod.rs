@@ -70,9 +70,21 @@ pub struct Args {
     /// H-621: the same ranges under the stored rule, `--range`'s seven words, to say what changed by lots
     #[arg(long, num_args = 7)]
     pub stored_range: Vec<String>,
+    /// H-632: the second orders' cells of each range, `news_id:row_id:label`; the tables of `rows/second.rs`
+    #[arg(long, num_args = 1.., requires = "second_range", conflicts_with_all = ["versions", "site", "only", "variants", "exits", "forward", "widths", "after_fill"])]
+    pub second_cells: Vec<String>,
+    /// H-632: the second orders' pass of each range, `--range`'s seven words
+    #[arg(long, num_args = 7)]
+    pub second_range: Vec<String>,
+    /// H-632: the directory of each range's second orders as `book second-orders` wrote them (`p*/second.tsv`)
+    #[arg(long, num_args = 1..)]
+    pub second_fates: Vec<PathBuf>,
     /// H-623: one `cell:flight:bounce` to each `--range`, that range's near-limit cell of the run; the tables of `rows/earlier.rs`
     #[arg(long, num_args = 1.., conflicts_with_all = ["versions", "site", "only"])]
     pub variants: Vec<String>,
+    /// H-631: the first 100 ms after the fill on version 4 (`rows/after/`), at `--flights`
+    #[arg(long, conflicts_with_all = ["versions", "site", "only", "exits", "forward"])]
+    pub after_fill: bool,
     /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
     #[arg(long, num_args = 1.., requires = "quotes")]
     pub site: Vec<String>,
@@ -139,6 +151,8 @@ pub fn run(a: &Args) -> Result<()> {
     let spans_of = |words: &[String]| spans(words);
     let old = spans_of(&a.stored_range)?;
     let spans = spans_of(&a.range)?;
+    let cells = rows::second::cells(&a.second_cells)?;
+    let second = spans_of(&a.second_range)?;
     let variants = a
         .variants
         .iter()
@@ -153,8 +167,16 @@ pub fn run(a: &Args) -> Result<()> {
         }
     }
     if a.gaps {
-        for s in &spans {
-            let extra: Vec<(u32, i64)> = variants.iter().map(|v| (v.cell, v.flight)).collect();
+        // under `--second-cells` the walk of the later sales is the second orders' alone, else the variants' beside the rows'
+        let extra: Vec<(u32, i64)> = if cells.is_empty() {
+            variants.iter().map(|v| (v.cell, v.flight)).collect()
+        } else {
+            cells
+                .iter()
+                .flat_map(|c| a.flights.iter().map(move |&f| (c.news, f)))
+                .collect()
+        };
+        for s in if cells.is_empty() { &spans } else { &second } {
             print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok, &extra)?);
         }
         return Ok(());
@@ -165,7 +187,29 @@ pub fn run(a: &Args) -> Result<()> {
     for (i, s) in spans.iter().enumerate() {
         let carry = carry_of(&spans, i, !variants.is_empty());
         let one = variants.get(i).map(|v| (v.flight, v.cell));
-        read.push(read::range(a, s, carry, one)?);
+        read.push(read::range(
+            a,
+            s,
+            carry,
+            one.as_ref().map(std::slice::from_ref),
+        )?);
+    }
+    if !cells.is_empty() {
+        ensure!(
+            second.len() == read.len() && a.second_fates.len() == read.len(),
+            "--second-range and --second-fates: one to each --range"
+        );
+        let asked: Vec<(i64, u32)> = a
+            .flights
+            .iter()
+            .flat_map(|&f| cells.iter().map(move |c| (f, c.news)))
+            .collect();
+        let mut after = Vec::new();
+        for (i, s) in second.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| second.get(k));
+            after.push(read::range(a, s, carry, Some(&asked))?);
+        }
+        return rows::second::write(a, &cells, &read, &after);
     }
     if !variants.is_empty() {
         ensure!(
@@ -179,6 +223,9 @@ pub fn run(a: &Args) -> Result<()> {
     }
     if a.forward {
         return forward::write(a, &read);
+    }
+    if a.after_fill {
+        return rows::after::write(a, &read);
     }
     if a.versions {
         let mut stored = Vec::new();

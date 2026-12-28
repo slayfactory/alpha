@@ -92,6 +92,8 @@ pub struct Read {
     pub stopped: bool,
     /// the limit filled whole
     pub filled: bool,
+    /// the exit's print was at the stop or better and the price the lot is charged was not: the limit rests
+    pub book_worse: bool,
     /// the walk had no later sale
     pub unwalked: bool,
     /// `--forward`: the exit under each of `STOPS`, then each of `RESTING`; `None` = the stored one
@@ -150,6 +152,7 @@ fn gone(x: &Prints, l: &Lot, flight: i64, trigger: i64, w: &Walked) -> Option<Go
 
 /// One cell at one flight.
 pub struct Cell {
+    pub id: u32,
     pub flight: i64,
     pub near: bool,
     pub touch: bool,
@@ -294,8 +297,10 @@ fn limit_sale(
 ) -> LimitSale {
     let sd = f64::from(l.sd);
     let limit = l.stop_px * (1.0 + sd * off);
-    // the order takes at its arrival whatever stands at its price or better, as the stored exit does
-    if sd * (w.p_out - limit) >= 0.0 {
+    // The order takes at its arrival only if both the exit's own print and the price the stored exit is charged (the book's) are at
+    // the limit or better; else it rests. The charged price is read back from the lot's net: the walk's fees are flat.
+    let charged = l.p_in * (1.0 + sd * (l.net + MAKER + TAKER));
+    if sd * (w.p_out - limit) >= 0.0 && sd * (charged - limit) >= -limit * 1e-9 {
         return LimitSale::default();
     }
     let from = trigger + flight;
@@ -355,6 +360,7 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, forward: boo
     out.unwalked = sale.unwalked;
     out.filled = sale.filled;
     out.limit = sale.may;
+    out.book_worse = out.limit.is_some() && sd * (w.p_out - l.stop_px) >= 0.0;
     // where the limit was sent (it did not take at its arrival)
     if out.limit.is_some() {
         out.gone = gone(x, l, flight, trigger, w);
@@ -569,8 +575,13 @@ fn reads(
     Ok(out)
 }
 
-/// `one` = `(flight, cell)`: that cell alone, read as the near limit's (`--variants`).
-pub fn range(a: &Args, s: &Span, carry: Option<&Span>, one: Option<(i64, u32)>) -> Result<Range> {
+/// `own` = these `(flight, cell)` alone, read as the near limit's (`--variants`, `--second-cells`).
+pub fn range(
+    a: &Args,
+    s: &Span,
+    carry: Option<&Span>,
+    own: Option<&[(i64, u32)]>,
+) -> Result<Range> {
     let (first, last) = (load::day_of(s.from), load::day_of(s.to));
     let walk_path = s.work.join("walk.tsv");
     let store = s.work.join("store");
@@ -610,12 +621,21 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>, one: Option<(i64, u32)>) 
         || a.exits
         || a.forward
         || a.versions
+        || a.after_fill
         || !a.site.is_empty()
-        || one.is_some();
+        || !a.second_cells.is_empty()
+        || own.is_some();
     let asked = CELLS
         .iter()
         .filter(|c| !a.size || c.0 == a.size_flight)
-        .filter(|c| !(a.versions || a.exits || a.forward) || a.flights.contains(&c.0))
+        .filter(|c| {
+            a.flights.contains(&c.0)
+                || !a.versions
+                    && !a.exits
+                    && !a.forward
+                    && !a.after_fill
+                    && a.second_cells.is_empty()
+        })
         .take(match (!a.site.is_empty(), short) {
             (true, _) => 1,
             (false, true) => 2,
@@ -623,8 +643,8 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>, one: Option<(i64, u32)>) 
         })
         .map(|c| (c, false))
         .chain(TOUCH.iter().filter(|_| !short).map(|c| (c, true)));
-    let asked: Vec<(i64, u32, bool, bool)> = match one {
-        Some((flight, cell)) => vec![(flight, cell, true, false)],
+    let asked: Vec<(i64, u32, bool, bool)> = match own {
+        Some(cells) => cells.iter().map(|&(f, id)| (f, id, true, false)).collect(),
         None => asked
             .flat_map(|(&(f, live, near), touch)| [(f, live, false, touch), (f, near, true, touch)])
             .collect(),
@@ -689,6 +709,7 @@ pub fn range(a: &Args, s: &Span, carry: Option<&Span>, one: Option<(i64, u32)>) 
             }
         }
         cells.push(Cell {
+            id,
             flight,
             near,
             touch,

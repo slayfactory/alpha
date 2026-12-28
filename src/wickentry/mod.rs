@@ -53,6 +53,7 @@ pub mod retune;
 pub mod riskexit;
 pub mod run;
 pub mod scan;
+pub mod secondorder;
 pub mod stickend;
 pub mod tape;
 pub mod walk;

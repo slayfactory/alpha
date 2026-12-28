@@ -1,5 +1,7 @@
 # TK-1125 H-619: the forward of the levers - chosen on October - December, read on February - July
 
+**Read before the repair of the stop's charge: version 4's $ here are too low, its fall and risk / reward slightly too bad; see `post-only.md`.**
+
 Owner (an order): «ну кстати чтобы это не было подгоном признаков ты можешь подогнать на октябрь декабрь и форвард сделать на февраль июль. сравним данные». Older: «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
 ## Result: repaired post-only rule, 4 ms (28.12)
