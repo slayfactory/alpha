@@ -42,6 +42,9 @@ pub struct Args {
     /// H-619 (`kb/task/TK-1125/forward.md`): choose the levers on one range, read on the other
     #[arg(long)]
     pub forward: bool,
+    /// `--forward`: February - July's blocks redrawn for the marks of `clean-2025.md`, and stop
+    #[arg(long, requires = "forward")]
+    pub widths: bool,
     /// H-621: the four versions of `rows/versions.rs` instead of the page's rows, at `--flights`
     #[arg(long)]
     pub versions: bool,
@@ -112,6 +115,9 @@ pub fn run(a: &Args) -> Result<()> {
     for (i, s) in spans.iter().enumerate() {
         let carry = i.checked_sub(1).and_then(|k| spans.get(k));
         read.push(read::range(a, s, carry)?);
+    }
+    if a.widths {
+        return forward::write_widths(a, &read);
     }
     if a.forward {
         return forward::write(a, &read);

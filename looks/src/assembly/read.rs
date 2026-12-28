@@ -413,7 +413,7 @@ fn read_lot(
     out
 }
 
-/// (grid, coin, side, the entry order's send) -> the stick's largest 1 s move, %
+/// (grid, coin, side, the entry order's arrival) -> the stick's largest 1 s move, %
 type Moves = HashMap<(u32, String, i8, i64), f64>;
 
 fn moves(runs: &[PathBuf], cell: u32) -> Result<Moves> {

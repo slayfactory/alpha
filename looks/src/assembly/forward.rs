@@ -6,12 +6,16 @@ use std::fmt::Write as _;
 
 use anyhow::{ensure, Context, Result};
 
+mod widths;
+
+pub(super) use widths::write as write_widths;
+
 use super::read::{Cell, Range, PLACES, STOPS};
 use super::rows::{self, dealt, Part, Prep};
 use super::Args;
 use crate::bgrid::rows::band;
 use crate::fastturn::load::Cases;
-use crate::fastturn::money::{month, stats, Stats};
+use crate::fastturn::money::{end, month, stats, Stats};
 use crate::longline::deal::{Extra, Memory, Rule};
 use crate::longline::still;
 use crate::riskset::lots::{DAY_MS, HOUR_MS};
@@ -187,6 +191,12 @@ fn variants() -> Vec<Var> {
     out
 }
 
+/// The month a lot belongs to, by the months' clock (GMT+4): the evening after 20:00 UTC of the range's last day stays in the
+/// last month, as the stats count it.
+fn month_of(c: &Cases, t_in: i64) -> u32 {
+    month(t_in.min(end(c)))
+}
+
 /// The lots of a cell as a set takes them: the line's lots stay whole and outside the risk set's levers and the parts.
 fn prepare(cell: &Cell, set: &Set, months: Option<&BTreeSet<u32>>) -> Vec<Prep> {
     let kept = set.ke.then_some(Memory::EveningCarried);
@@ -211,7 +221,7 @@ fn prepare(cell: &Cell, set: &Set, months: Option<&BTreeSet<u32>>) -> Vec<Prep> 
     {
         // lots of 1 February are out: their windows would reach a closed day
         if l.t_in.div_euclid(DAY_MS) <= still::floor()
-            || months.is_some_and(|x| !x.contains(&month(l.t_in)))
+            || months.is_some_and(|x| !x.contains(&month_of(c, l.t_in)))
             || rule.class(l, i).is_none()
         {
             continue;
@@ -733,11 +743,14 @@ fn sets_rows(ranges: [&Range; 2], sets: &[(String, Set)], flights: &[i64]) -> Re
     Ok(out)
 }
 
-/// Stored rows as a gate, $ and fall as is, 4 ms, February - July then October - December: the assembly page's sets on the old
-/// post-only rule's lots, the rows of `post-only/final/versions.tsv` on the repaired one's. Other lots are only printed.
-fn gate(g: &Range, f: &Range) -> Result<()> {
-    // live's $ on each range, then the rows
-    type Pinned = ([f64; 2], &'static [(&'static str, [(f64, f64); 2])]);
+/// A set's stored $ and fall, February - July then October - December.
+type Stored = (&'static str, [(f64, f64); 2]);
+
+/// The stored rows of the lots whose live $ are these, February - July's then October - December's: the assembly page's sets on
+/// the old post-only rule's lots, the rows of `post-only/final/versions.tsv` on the repaired one's. Other lots, or the two ranges
+/// in each other's place, are an error.
+fn stored_rows(live_g: f64, live_f: f64) -> Result<&'static [Stored]> {
+    type Pinned = ([f64; 2], &'static [Stored]);
     const WANT: [Pinned; 2] = [
         (
             [2141.191, 954.2],
@@ -756,11 +769,19 @@ fn gate(g: &Range, f: &Range) -> Result<()> {
             ],
         ),
     ];
-    let rows = WANT
-        .iter()
-        .find(|w| (g.gate[0] - w.0[0]).abs() < 0.1 && (f.gate[0] - w.0[1]).abs() < 0.1);
+    WANT.iter()
+        .find(|w| (live_g - w.0[0]).abs() < 0.1 && (live_f - w.0[1]).abs() < 0.1)
+        .map(|w| w.1)
+        .with_context(|| {
+            format!("no stored rows for live {live_g} $ on February - July and {live_f} $ on October - December")
+        })
+}
+
+/// The reader's own sets against the stored rows, $ and fall as is, 4 ms.
+fn gate(g: &Range, f: &Range) -> Result<()> {
+    let rows = stored_rows(g.gate[0], f.gate[0])?;
     for (name, set) in by_eye() {
-        let want = rows.and_then(|w| w.1.iter().find(|x| x.0 == name));
+        let want = rows.iter().find(|x| x.0 == name);
         for (at, r) in [g, f].into_iter().enumerate() {
             let w = Window::of(r, 4);
             let s = stats(w.cases()?, &dealt(&w.preps(&set)?, 1.0));
@@ -877,14 +898,29 @@ fn names(sets: &[(String, Set)]) -> String {
     out
 }
 
+/// The range that starts in this month (`2026-02`), wherever it stands among the ranges read.
+fn range_from<'a>(ranges: &'a [Range], month: &str) -> Result<&'a Range> {
+    ranges
+        .iter()
+        .find(|r| r.name.starts_with(month))
+        .with_context(|| format!("no range from {month}"))
+}
+
+/// G = February - July, the forward; F = October - December, the fit.
+fn forward_and_fit(ranges: &[Range]) -> Result<(&Range, &Range)> {
+    Ok((
+        range_from(ranges, "2026-02")?,
+        range_from(ranges, "2026-10")?,
+    ))
+}
+
+/// The choice on F and the mirror on G, each over a window of its own range alone: no forward number is in either.
+fn choices(g: &Range, f: &Range, all: &[Var]) -> Result<(Path, Path)> {
+    Ok((path(&Window::of(f, 4), all)?, path(&Window::of(g, 4), all)?))
+}
+
 pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
-    let by = |p: &str| {
-        ranges
-            .iter()
-            .find(|r| r.name.starts_with(p))
-            .with_context(|| format!("no range from {p}"))
-    };
-    let (g, f) = (by("2026-02")?, by("2026-10")?);
+    let (g, f) = forward_and_fit(ranges)?;
     // live's $ / lots / fall of `--range`, on either rule's lots
     for r in [g, f] {
         rows::gate(r)?;
@@ -896,9 +932,7 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
     let (table, slots) = alone(&wf, &wg, &all)?;
     std::fs::write(a.out.join("variants.tsv"), table)?;
     std::fs::write(a.out.join("slots.tsv"), slots)?;
-    // the fit range's choice reads no forward number: the path sees its window alone
-    let fit = path(&wf, &all)?;
-    let mirror = path(&wg, &all)?;
+    let (fit, mirror) = choices(g, f, &all)?;
     let mut out = String::from(PATH_HEAD);
     path_rows(&mut out, "fit Oct - Dec", &fit);
     path_rows(&mut out, "mirror Feb - Jul", &mirror);
@@ -930,3 +964,6 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
     )?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;
