@@ -163,6 +163,20 @@ Tables: `exits-v4/ms4/` (all), `exits-v4/ms4x/` (exit months and the picks' fall
 | `post-only/final/months.tsv` | `574755befaeff41130ea9d3f5cb41db6` |
 | `post-only/final/versions.tsv` | `f71c6430fc0a3e378035d46aa1722b58` |
 
+## Merged with `sitefeed 2` (no cut of prints at 20 000 $), 28.12
+
+The reader of this branch after `t3/tk1125-site-feed2` and master 8f9233b68 (built from 0e00796b1, binary md5 prefix `799d5181`), no engine run, the stored lots; the forward's walks made again. **The removed cut moves no row checked.**
+
+| checked | against | result |
+|---|---|---|
+| 4 ms, both ranges: version 1, version 4, the autumn's choice, limit 0.25 % better, a third at 1.5 R, version 4 without the still coin, their draws | `clean-2025/widths.txt` | byte-equal |
+| 4 ms, the forward tables | `forward/{sets,path,slots,variants,rolling}.tsv`, `sets.txt` | byte-equal (`calm` not run again) |
+| 4 ms, every version, stored and new rule | `post-only/final/versions.tsv` | byte-equal |
+| 8 ms, versions 1 - 4 | `post-only/final8/versions.tsv` | byte-equal |
+| H-623, 1 % and 2 % at 8 ms, both ranges | `earlier-send/{rows,sends,stick}.tsv` | every line equal |
+
+Not run again: the exit, lever and stop-rule tables of this page.
+
 ## Plan (written and pushed before any number, 27.12)
 
 Thesis: the largest fall of the book is a row of losses on one coin and the walk back of lots that were ours; a part taken in the right place and the rest sold on the second touch cut it without touching income.
