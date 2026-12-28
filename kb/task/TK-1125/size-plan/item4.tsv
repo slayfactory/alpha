@@ -1,0 +1,121 @@
+what	range	thinning	ceiling	growth	lev	side	fall %	bad %	rr	$	%	%/bad	trades	won %	turned away	largest order $	grids dead
+chosen on Feb-Jul	Feb-Jul	grown	order <= 2 % of the book	reinvest 75 %	1.5	all	8.7	12.8	1.44	9120	1824	142.4	1506	61.3	2	7061	0
+chosen on Feb-Jul	Feb-Jul	grown	order <= 2 % of the book	reinvest 75 %	1.5	long	12.0	18.7	1.40	6110	1222	65.4	921	62.2	2	7061	0
+chosen on Feb-Jul	Feb-Jul	grown	order <= 2 % of the book	reinvest 75 %	1.5	short	10.0	14.7	1.48	3011	602	40.9	585	59.8	0	5515	0
+chosen on Feb-Jul	Oct-18Dec	grown	order <= 2 % of the book	reinvest 75 %	1.5	all	9.7	12.0	1.80	3333	667	55.5	489	57.9	9	3333	0
+chosen on Feb-Jul	Oct-18Dec	grown	order <= 2 % of the book	reinvest 75 %	1.5	long	12.5	20.2	1.65	1581	316	15.7	245	60.0	9	2944	0
+chosen on Feb-Jul	Oct-18Dec	grown	order <= 2 % of the book	reinvest 75 %	1.5	short	14.9	15.4	1.97	1752	350	22.8	244	55.7	0	3333	0
+chosen on Feb-Jul	Feb-Jul	grown	order <= 2 % of the book	reinvest 75 % + H-625	1.5	all	8.7	12.8	1.43	9090	1818	141.9	1506	61.3	2	7038	0
+chosen on Feb-Jul	Feb-Jul	grown	order <= 2 % of the book	reinvest 75 % + H-625	1.5	long	12.0	18.7	1.40	6080	1216	64.9	921	62.2	2	7038	0
+chosen on Feb-Jul	Feb-Jul	grown	order <= 2 % of the book	reinvest 75 % + H-625	1.5	short	10.0	14.7	1.48	3009	602	40.9	585	59.8	0	5515	0
+chosen on Feb-Jul	Oct-18Dec	grown	order <= 2 % of the book	reinvest 75 % + H-625	1.5	all	9.7	12.0	1.80	3335	667	55.5	489	57.9	9	3335	0
+chosen on Feb-Jul	Oct-18Dec	grown	order <= 2 % of the book	reinvest 75 % + H-625	1.5	long	12.5	20.2	1.65	1582	316	15.7	245	60.0	9	2945	0
+chosen on Feb-Jul	Oct-18Dec	grown	order <= 2 % of the book	reinvest 75 % + H-625	1.5	short	14.8	15.4	1.97	1753	351	22.8	244	55.7	0	3335	0
+chosen on Feb-Jul	Feb-Jul	grown	order <= 2 % of the book	reinvest 75 % + H-626	1.5	all	8.7	12.8	1.44	9114	1823	142.3	1506	61.3	2	7056	0
+chosen on Feb-Jul	Feb-Jul	grown	order <= 2 % of the book	reinvest 75 % + H-626	1.5	long	12.0	18.7	1.40	6103	1221	65.3	921	62.2	2	7056	0
+chosen on Feb-Jul	Feb-Jul	grown	order <= 2 % of the book	reinvest 75 % + H-626	1.5	short	10.0	14.7	1.48	3011	602	40.9	585	59.8	0	5515	0
+chosen on Feb-Jul	Oct-18Dec	grown	order <= 2 % of the book	reinvest 75 % + H-626	1.5	all	9.6	12.0	1.81	3352	670	55.8	490	57.8	7	3355	0
+chosen on Feb-Jul	Oct-18Dec	grown	order <= 2 % of the book	reinvest 75 % + H-626	1.5	long	12.5	20.1	1.66	1596	319	15.9	246	59.8	7	2964	0
+chosen on Feb-Jul	Oct-18Dec	grown	order <= 2 % of the book	reinvest 75 % + H-626	1.5	short	15.0	15.4	1.97	1756	351	22.8	244	55.7	0	3355	0
+chosen on Feb-Jul	Feb-Jul	grown	order <= 2 % of the book	reinvest 75 % + H-625 + H-626	1.5	all	8.7	12.8	1.43	9083	1817	141.8	1506	61.3	2	7034	0
+chosen on Feb-Jul	Feb-Jul	grown	order <= 2 % of the book	reinvest 75 % + H-625 + H-626	1.5	long	12.0	18.8	1.40	6074	1215	64.8	921	62.2	2	7034	0
+chosen on Feb-Jul	Feb-Jul	grown	order <= 2 % of the book	reinvest 75 % + H-625 + H-626	1.5	short	10.0	14.7	1.48	3009	602	40.9	585	59.8	0	5515	0
+chosen on Feb-Jul	Oct-18Dec	grown	order <= 2 % of the book	reinvest 75 % + H-625 + H-626	1.5	all	9.6	12.0	1.81	3354	671	55.8	490	57.8	7	3357	0
+chosen on Feb-Jul	Oct-18Dec	grown	order <= 2 % of the book	reinvest 75 % + H-625 + H-626	1.5	long	12.5	20.1	1.66	1596	319	15.9	246	59.8	7	2966	0
+chosen on Feb-Jul	Oct-18Dec	grown	order <= 2 % of the book	reinvest 75 % + H-625 + H-626	1.5	short	14.9	15.4	1.97	1758	352	22.9	244	55.7	0	3357	0
+chosen on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	reinvest 75 %	2	all	11.0	16.8	1.46	9250	1850	110.2	1508	61.3	1	6090	0
+chosen on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	reinvest 75 %	2	long	15.4	27.9	1.47	5993	1199	43.0	922	62.2	1	6090	0
+chosen on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	reinvest 75 %	2	short	10.8	18.0	1.45	3257	651	36.3	585	59.8	0	5515	0
+chosen on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	reinvest 75 %	2	all	11.3	12.9	1.82	3775	755	58.6	490	58.0	8	4259	0
+chosen on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	reinvest 75 %	2	long	12.6	20.4	1.73	1780	356	17.5	246	60.2	8	3543	0
+chosen on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	reinvest 75 %	2	short	20.1	18.9	1.93	1995	399	21.1	244	55.7	0	4259	0
+chosen on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	reinvest 75 % + H-625	2	all	11.0	16.8	1.46	9231	1846	110.0	1508	61.3	1	6090	0
+chosen on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	reinvest 75 % + H-625	2	long	15.4	27.9	1.47	5973	1195	42.9	922	62.2	1	6090	0
+chosen on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	reinvest 75 % + H-625	2	short	10.8	18.0	1.45	3257	651	36.3	585	59.8	0	5515	0
+chosen on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	reinvest 75 % + H-625	2	all	11.3	12.9	1.82	3776	755	58.6	490	58.0	8	4260	0
+chosen on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	reinvest 75 % + H-625	2	long	12.6	20.4	1.73	1780	356	17.5	246	60.2	8	3543	0
+chosen on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	reinvest 75 % + H-625	2	short	20.0	18.9	1.93	1996	399	21.1	244	55.7	0	4260	0
+chosen on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	reinvest 75 % + H-626	2	all	11.0	16.8	1.46	9248	1850	110.3	1508	61.3	1	6090	0
+chosen on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	reinvest 75 % + H-626	2	long	15.4	27.8	1.47	5991	1198	43.0	922	62.2	1	6090	0
+chosen on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	reinvest 75 % + H-626	2	short	10.8	18.0	1.45	3257	651	36.3	585	59.8	0	5515	0
+chosen on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	reinvest 75 % + H-626	2	all	11.3	12.9	1.83	3767	753	58.4	494	57.9	4	4253	0
+chosen on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	reinvest 75 % + H-626	2	long	12.7	20.3	1.75	1773	355	17.4	250	60.0	4	3543	0
+chosen on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	reinvest 75 % + H-626	2	short	20.0	18.9	1.93	1994	399	21.0	244	55.7	0	4253	0
+chosen on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	reinvest 75 % + H-625 + H-626	2	all	11.0	16.8	1.46	9228	1846	110.0	1508	61.3	1	6090	0
+chosen on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	reinvest 75 % + H-625 + H-626	2	long	15.4	27.8	1.47	5971	1194	42.9	922	62.2	1	6090	0
+chosen on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	reinvest 75 % + H-625 + H-626	2	short	10.8	18.0	1.45	3257	651	36.3	585	59.8	0	5515	0
+chosen on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	reinvest 75 % + H-625 + H-626	2	all	11.3	12.9	1.83	3768	754	58.5	494	57.9	4	4254	0
+chosen on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	reinvest 75 % + H-625 + H-626	2	long	12.7	20.3	1.75	1773	355	17.4	250	60.0	4	3543	0
+chosen on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	reinvest 75 % + H-625 + H-626	2	short	19.9	18.9	1.93	1995	399	21.1	244	55.7	0	4254	0
+best %/bad on Feb-Jul	Feb-Jul	grown	order <= 4 % of the book	full, own money <= 2000 $ a position	0.5	all	3.8	5.2	1.57	5725	1145	220.5	1494	61.6	14	1000	0
+best %/bad on Feb-Jul	Feb-Jul	grown	order <= 4 % of the book	full, own money <= 2000 $ a position	0.5	long	4.4	6.3	1.51	3867	773	122.9	911	62.6	12	1000	0
+best %/bad on Feb-Jul	Feb-Jul	grown	order <= 4 % of the book	full, own money <= 2000 $ a position	0.5	short	5.0	7.8	1.66	1858	372	47.9	583	60.0	2	1000	0
+best %/bad on Feb-Jul	Oct-18Dec	grown	order <= 4 % of the book	full, own money <= 2000 $ a position	0.5	all	5.3	6.6	1.65	995	199	30.3	485	58.2	13	583	0
+best %/bad on Feb-Jul	Oct-18Dec	grown	order <= 4 % of the book	full, own money <= 2000 $ a position	0.5	long	5.7	7.5	1.55	493	99	13.2	241	60.2	13	522	0
+best %/bad on Feb-Jul	Oct-18Dec	grown	order <= 4 % of the book	full, own money <= 2000 $ a position	0.5	short	5.9	7.8	1.75	503	101	12.9	244	56.1	0	583	0
+best %/bad on Feb-Jul	Feb-Jul	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-625	0.5	all	3.8	5.2	1.56	5701	1140	219.3	1494	61.6	14	1000	0
+best %/bad on Feb-Jul	Feb-Jul	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-625	0.5	long	4.4	6.3	1.50	3845	769	121.9	911	62.6	12	1000	0
+best %/bad on Feb-Jul	Feb-Jul	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-625	0.5	short	5.0	7.8	1.66	1856	371	47.9	583	60.0	2	1000	0
+best %/bad on Feb-Jul	Oct-18Dec	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-625	0.5	all	5.3	6.6	1.65	997	199	30.3	485	58.2	13	584	0
+best %/bad on Feb-Jul	Oct-18Dec	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-625	0.5	long	5.7	7.5	1.55	493	99	13.2	241	60.2	13	522	0
+best %/bad on Feb-Jul	Oct-18Dec	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-625	0.5	short	5.7	7.7	1.76	504	101	13.0	244	56.1	0	584	0
+best %/bad on Feb-Jul	Feb-Jul	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-626	0.5	all	3.8	5.2	1.57	5724	1145	220.2	1494	61.6	14	1000	0
+best %/bad on Feb-Jul	Feb-Jul	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-626	0.5	long	4.4	6.3	1.51	3866	773	122.7	911	62.6	12	1000	0
+best %/bad on Feb-Jul	Feb-Jul	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-626	0.5	short	5.0	7.7	1.66	1858	372	48.0	583	60.0	2	1000	0
+best %/bad on Feb-Jul	Oct-18Dec	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-626	0.5	all	5.3	6.6	1.65	993	199	30.2	485	58.2	13	582	0
+best %/bad on Feb-Jul	Oct-18Dec	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-626	0.5	long	5.5	7.3	1.56	492	98	13.5	241	60.2	13	520	0
+best %/bad on Feb-Jul	Oct-18Dec	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-626	0.5	short	5.9	7.8	1.75	501	100	12.9	244	56.1	0	582	0
+best %/bad on Feb-Jul	Feb-Jul	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-625 + H-626	0.5	all	3.8	5.2	1.56	5700	1140	219.0	1494	61.6	14	1000	0
+best %/bad on Feb-Jul	Feb-Jul	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-625 + H-626	0.5	long	4.4	6.3	1.50	3843	769	121.8	911	62.6	12	1000	0
+best %/bad on Feb-Jul	Feb-Jul	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-625 + H-626	0.5	short	5.0	7.7	1.66	1856	371	47.9	583	60.0	2	1000	0
+best %/bad on Feb-Jul	Oct-18Dec	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-625 + H-626	0.5	all	5.3	6.6	1.66	995	199	30.3	485	58.2	13	583	0
+best %/bad on Feb-Jul	Oct-18Dec	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-625 + H-626	0.5	long	5.5	7.3	1.56	493	99	13.5	241	60.2	13	521	0
+best %/bad on Feb-Jul	Oct-18Dec	grown	order <= 4 % of the book	full, own money <= 2000 $ a position + H-625 + H-626	0.5	short	5.7	7.7	1.76	502	100	13.0	244	56.1	0	583	0
+best %/bad on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	full to 4000 $, then fixed	2	all	12.5	18.0	1.44	9227	1845	102.4	1508	61.3	0	5568	0
+best %/bad on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	full to 4000 $, then fixed	2	long	19.4	27.4	1.41	5784	1157	42.3	923	62.2	0	5568	0
+best %/bad on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	full to 4000 $, then fixed	2	short	10.6	18.2	1.50	3443	689	37.8	585	59.8	0	5379	0
+best %/bad on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	full to 4000 $, then fixed	2	all	12.3	13.3	1.79	3921	784	58.8	491	58.0	7	5278	0
+best %/bad on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	full to 4000 $, then fixed	2	long	13.6	23.2	1.72	1881	376	16.2	247	60.3	7	3543	0
+best %/bad on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	full to 4000 $, then fixed	2	short	22.2	20.4	1.89	2040	408	20.0	244	55.7	0	5278	0
+best %/bad on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-625	2	all	12.5	18.0	1.44	9207	1841	102.2	1508	61.3	0	5568	0
+best %/bad on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-625	2	long	19.4	27.4	1.41	5764	1153	42.0	923	62.2	0	5568	0
+best %/bad on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-625	2	short	10.6	18.2	1.50	3443	689	37.8	585	59.8	0	5379	0
+best %/bad on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-625	2	all	12.3	13.3	1.79	3922	784	58.9	491	58.0	7	5278	0
+best %/bad on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-625	2	long	13.6	23.2	1.72	1881	376	16.2	247	60.3	7	3543	0
+best %/bad on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-625	2	short	22.1	20.3	1.89	2041	408	20.1	244	55.7	0	5278	0
+best %/bad on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-626	2	all	12.5	18.0	1.45	9225	1845	102.4	1508	61.3	0	5568	0
+best %/bad on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-626	2	long	19.4	27.4	1.41	5781	1156	42.3	923	62.2	0	5568	0
+best %/bad on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-626	2	short	10.6	18.2	1.50	3443	689	37.8	585	59.8	0	5379	0
+best %/bad on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-626	2	all	12.3	13.3	1.80	3912	782	58.7	494	57.9	4	5278	0
+best %/bad on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-626	2	long	13.6	23.2	1.74	1873	375	16.2	250	60.0	4	3543	0
+best %/bad on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-626	2	short	22.1	20.4	1.89	2038	408	20.0	244	55.7	0	5278	0
+best %/bad on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-625 + H-626	2	all	12.5	18.0	1.44	9205	1841	102.2	1508	61.3	0	5568	0
+best %/bad on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-625 + H-626	2	long	19.4	27.4	1.41	5762	1152	42.0	923	62.2	0	5568	0
+best %/bad on Oct-18Dec	Feb-Jul	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-625 + H-626	2	short	10.6	18.2	1.50	3443	689	37.8	585	59.8	0	5379	0
+best %/bad on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-625 + H-626	2	all	12.3	13.3	1.80	3913	783	58.7	494	57.9	4	5278	0
+best %/bad on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-625 + H-626	2	long	13.6	23.2	1.74	1873	375	16.2	250	60.0	4	3543	0
+best %/bad on Oct-18Dec	Oct-18Dec	grown	order <= 1 % of the book	full to 4000 $, then fixed + H-625 + H-626	2	short	22.0	20.4	1.89	2039	408	20.0	244	55.7	0	5278	0
+the page's: fixed 500 $ 1x	Feb-Jul	today	none	fixed 500 $	1	all	5.6	7.6	1.63	3597	719	94.4	1490	61.9	21	385	0
+the page's: fixed 500 $ 1x	Feb-Jul	today	none	fixed 500 $	1	long	3.2	7.5	1.59	2315	463	61.4	905	63.0	20	385	0
+the page's: fixed 500 $ 1x	Feb-Jul	today	none	fixed 500 $	1	short	4.6	7.2	1.68	1283	257	35.4	584	60.3	1	385	0
+the page's: fixed 500 $ 1x	Oct-18Dec	today	none	fixed 500 $	1	all	6.5	9.4	1.72	1104	221	23.5	486	57.8	12	385	0
+the page's: fixed 500 $ 1x	Oct-18Dec	today	none	fixed 500 $	1	long	6.7	9.6	1.68	593	119	12.4	242	60.0	12	384	0
+the page's: fixed 500 $ 1x	Oct-18Dec	today	none	fixed 500 $	1	short	8.3	8.2	1.76	511	102	12.5	244	55.7	0	385	0
+the page's: fixed 500 $ 1x	Feb-Jul	today	none	fixed 500 $ + H-625	1	all	5.6	7.6	1.62	3587	717	94.2	1490	61.9	21	385	0
+the page's: fixed 500 $ 1x	Feb-Jul	today	none	fixed 500 $ + H-625	1	long	3.2	7.5	1.58	2304	461	61.1	905	63.0	20	385	0
+the page's: fixed 500 $ 1x	Feb-Jul	today	none	fixed 500 $ + H-625	1	short	4.6	7.2	1.68	1283	257	35.4	584	60.3	1	385	0
+the page's: fixed 500 $ 1x	Oct-18Dec	today	none	fixed 500 $ + H-625	1	all	6.5	9.4	1.72	1105	221	23.6	486	57.8	12	385	0
+the page's: fixed 500 $ 1x	Oct-18Dec	today	none	fixed 500 $ + H-625	1	long	6.7	9.6	1.68	593	119	12.4	242	60.0	12	384	0
+the page's: fixed 500 $ 1x	Oct-18Dec	today	none	fixed 500 $ + H-625	1	short	8.1	8.1	1.76	512	102	12.6	244	55.7	0	385	0
+the page's: fixed 500 $ 1x	Feb-Jul	today	none	fixed 500 $ + H-626	1	all	5.6	7.6	1.62	3591	718	94.3	1490	61.9	21	385	0
+the page's: fixed 500 $ 1x	Feb-Jul	today	none	fixed 500 $ + H-626	1	long	3.2	7.5	1.58	2308	462	61.2	905	63.0	20	385	0
+the page's: fixed 500 $ 1x	Feb-Jul	today	none	fixed 500 $ + H-626	1	short	4.6	7.2	1.68	1283	257	35.4	584	60.3	1	385	0
+the page's: fixed 500 $ 1x	Oct-18Dec	today	none	fixed 500 $ + H-626	1	all	6.5	9.4	1.73	1105	221	23.6	486	57.8	12	385	0
+the page's: fixed 500 $ 1x	Oct-18Dec	today	none	fixed 500 $ + H-626	1	long	6.7	9.4	1.69	595	119	12.7	242	60.0	12	384	0
+the page's: fixed 500 $ 1x	Oct-18Dec	today	none	fixed 500 $ + H-626	1	short	8.3	8.2	1.76	510	102	12.5	244	55.7	0	385	0
+the page's: fixed 500 $ 1x	Feb-Jul	today	none	fixed 500 $ + H-625 + H-626	1	all	5.6	7.6	1.62	3580	716	94.0	1490	61.9	21	385	0
+the page's: fixed 500 $ 1x	Feb-Jul	today	none	fixed 500 $ + H-625 + H-626	1	long	3.2	7.5	1.58	2298	460	60.9	905	63.0	20	385	0
+the page's: fixed 500 $ 1x	Feb-Jul	today	none	fixed 500 $ + H-625 + H-626	1	short	4.6	7.2	1.68	1283	257	35.4	584	60.3	1	385	0
+the page's: fixed 500 $ 1x	Oct-18Dec	today	none	fixed 500 $ + H-625 + H-626	1	all	6.5	9.4	1.73	1106	221	23.6	486	57.8	12	385	0
+the page's: fixed 500 $ 1x	Oct-18Dec	today	none	fixed 500 $ + H-625 + H-626	1	long	6.7	9.4	1.69	595	119	12.7	242	60.0	12	384	0
+the page's: fixed 500 $ 1x	Oct-18Dec	today	none	fixed 500 $ + H-625 + H-626	1	short	8.1	8.1	1.76	511	102	12.6	244	55.7	0	385	0

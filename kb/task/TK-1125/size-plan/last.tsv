@@ -1,0 +1,19 @@
+what	range	thinning	ceiling	growth	lev	side	fall %	bad %	rr	$	%	%/bad	trades	won %	turned away	largest order $	grids dead
+chosen on Feb-Jul	Aug-Sep	grown	order <= 2 % of the book	reinvest 75 %	1.5	all	12.6	25.4	1.57	2760	552	21.7	683	57.1	10	2603	0
+chosen on Feb-Jul	Aug-Sep	grown	order <= 2 % of the book	reinvest 75 %	1.5	long	13.4	23.8	1.52	1815	363	15.2	475	57.4	10	2483	0
+chosen on Feb-Jul	Aug-Sep	grown	order <= 2 % of the book	reinvest 75 %	1.5	short	11.8	16.4	1.70	945	189	11.5	208	56.6	0	2603	0
+chosen on Feb-Jul	19-25Dec	grown	order <= 2 % of the book	reinvest 75 %	1.5	all	7.5	13.4	0.90	-25	-5	-0.4	12	33.3	0	480	0
+chosen on Feb-Jul	19-25Dec	grown	order <= 2 % of the book	reinvest 75 %	1.5	long	7.7	13.6	0.51	-34	-7	-0.5	10	30.0	0	480	0
+chosen on Feb-Jul	19-25Dec	grown	order <= 2 % of the book	reinvest 75 %	1.5	short	0.6	0.6	3.95	8	2	2.9	2	50.0	0	448	0
+chosen on Oct-18Dec	Aug-Sep	grown	order <= 1 % of the book	reinvest 75 %	2	all	12.4	20.7	1.57	3079	616	29.8	692	57.2	1	3440	0
+chosen on Oct-18Dec	Aug-Sep	grown	order <= 1 % of the book	reinvest 75 %	2	long	10.5	18.5	1.52	1973	395	21.3	484	57.5	1	2413	0
+chosen on Oct-18Dec	Aug-Sep	grown	order <= 1 % of the book	reinvest 75 %	2	short	13.1	20.7	1.67	1105	221	10.7	208	56.6	0	3440	0
+chosen on Oct-18Dec	19-25Dec	grown	order <= 1 % of the book	reinvest 75 %	2	all	5.9	10.2	1.22	-14	-3	-0.3	12	33.3	0	660	0
+chosen on Oct-18Dec	19-25Dec	grown	order <= 1 % of the book	reinvest 75 %	2	long	6.0	10.5	0.49	-26	-5	-0.5	10	30.0	0	660	0
+chosen on Oct-18Dec	19-25Dec	grown	order <= 1 % of the book	reinvest 75 %	2	short	0.6	0.6	5.25	12	2	4.3	2	50.0	0	598	0
+the page's: fixed 500 $ 1x	Aug-Sep	today	none	fixed 500 $	1	all	7.8	17.5	1.51	1032	206	11.8	641	58.0	53	385	0
+the page's: fixed 500 $ 1x	Aug-Sep	today	none	fixed 500 $	1	long	9.2	16.5	1.45	685	137	8.3	435	58.4	51	385	0
+the page's: fixed 500 $ 1x	Aug-Sep	today	none	fixed 500 $	1	short	3.3	4.8	1.66	347	69	14.4	206	57.2	2	385	0
+the page's: fixed 500 $ 1x	19-25Dec	today	none	fixed 500 $	1	all	5.7	10.4	1.07	-21	-4	-0.4	11	27.3	1	375	0
+the page's: fixed 500 $ 1x	19-25Dec	today	none	fixed 500 $	1	long	5.8	10.5	0.70	-26	-5	-0.5	9	22.2	1	375	0
+the page's: fixed 500 $ 1x	19-25Dec	today	none	fixed 500 $	1	short	0.6	0.6	2.65	5	1	1.7	2	50.0	0	301	0
