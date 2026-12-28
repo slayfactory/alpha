@@ -108,14 +108,14 @@ Base 4 404 \| 1 377 $ (`earlier-send.md`, before the stop-charge repair); critic
 
 ## 5. Ladder
 
-About 6 - 8 sticks a day a grid, so ten days are 60 - 80 lots. Won % line and brake: the critic of H-635 (`docs/research/reviews/tk1125-critic-2026-12-28-brake.md` §3, §5, branch `t3/tk1125-brake-critic`): with two steps on (half from a 4 % fall until under 2 %, a quarter from 7 % until under 3.5 %), **switch off when, from the 20th lot, won < 0.575 × lots − 13.6, or the fall > 7.2 %** (50 lots: under 16 won; 100: under 44). One sound robot in 20 is called within 300 lots. It calls a 70 % queue at a median of 67 lots, 85 % at 212, 8 ms at 166. The unseen days' one lot (57.5 $, 64 by the book) is 11 - 13 % of 500 $: **at full size it alone crosses the 7.2 % line of a sound robot.**
+About 6 - 8 sticks a day a grid, so ten days are 60 - 80 lots. Won % line and brake: the critic of H-635 (`docs/research/reviews/tk1125-critic-2026-12-28-brake.md` §3, §5, branch `t3/tk1125-brake-critic`): with two steps on (half from a 4 % fall until under 2 %, a quarter from 7 % until under 3.5 %), **switch off when, from the 20th lot, won < 0.575 × lots − 13.6, or the fall > 7.5 %** (50 lots: under 16 won; 100: under 44). One sound robot in 20 is called within 300 lots on the counter's lots now in master (at 7.2 % it is 13.6 %, on the critic's lots 4.5 %; verifier of H-635). After lot 300 the line has no count (`brake.md`). With the fall line at 7.2 % it calls a 70 % queue at a median of 67 lots, 85 % at 212, 8 ms at 166 (not counted again at 7.5 %). The unseen days' one lot (57.5 $, 64 by the book) is 11 - 13 % of 500 $: **at full size it alone crosses the 7.5 % line of a sound robot.**
 
 | step, its question | goes on | stops |
 |---|---|---|
 | (a) no orders: does the robot decide what the engine decides on the same day's archive? | match of sends, prices, sizes, cancels: **not counted** (no threshold on our pages). Order's way = **half** of an unsigned round trip (a lower edge): the median under 1.5 ms and one in ten over 3 at most (`true-to-life.md` §6) | the median over 3 ms or one in ten over 8 |
 | (b) smallest orders: does a real order get in and fill as the engine says? | the won line not crossed; ten days see a 70 % queue about half the time, **not** an 85 % one | won line; the fall line is **not counted** at this size. Delay is read from the robot's stamps, marks of (a) |
 | (c) half: do the $ per lot hold as the orders grow? | won line not crossed; a $ mark: **not counted** | won line; fall line at half size: **not counted** |
-| (d) the plan («частичный компаунд», В-390) | runs while neither line is crossed | won < 0.575 × lots − 13.6, or fall > 7.2 % of the working deposit; the line with positions up to 1 000 $: **not counted** |
+| (d) the plan («частичный компаунд», В-390) | runs while neither line is crossed | won < 0.575 × lots − 13.6, or fall > 7.5 % of the working deposit; the line with positions up to 1 000 $: **not counted** |
 
 The share of the prints (row 2) is **not** decided by (b): it appears only when our $ are large against what prints past our price.
 
