@@ -56,7 +56,9 @@ fn the_bars_follow_the_road() {
     let live = num(200.0, 14.0, 1.50);
     let at = |usd| super::judge(Mark::A, num(usd, 10.0, 1.7), live, &BARS_4);
     assert_eq!((at(820.0), at(819.9)), (Keep, Few));
-    assert_eq!(super::judge(Mark::A, x, live, &BARS_7), Keep);
+    let between = num(700.0, 10.0, 1.7);
+    assert_eq!(super::judge(Mark::A, between, live, &BARS_7), Keep);
+    assert_eq!(super::judge(Mark::A, between, live, &BARS_4), Few);
 }
 
 #[test]
