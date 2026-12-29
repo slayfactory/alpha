@@ -84,3 +84,31 @@ Scope vs owner words: one row, one rule, fall and risk / reward first; the page 
 Speed first: no engine run; the prints were rebuilt only for coin-days with an S fill and a twelfth of the rest (3 567 coin-days, 7 minutes on 2 threads).
 
 LAND t3/tk1125-small-sticks 833741257efafc6b405786a4e0bbc9eb02f23126
+
+## Delta: 833741257 -> e175c985832ae173583321cfdcc90085e4f11fae (29.12)
+
+**LAND, two texts to change.** Best working variant unchanged: version 4 with the 3 - 5 % sticks and the launch brake, 4 ms.
+
+1. **My six texts are in**, and this record in the branch (b0ff16cab) equals mine.
+2. **The fast stage deals as the page says.** `fast.rs` marks the missed orders before the deal, so money, coin and side are free; the brake is replayed on the new deal, read at the send. The half is a uniform draw from each grid's fast winners, 1 000 seeds, nothing read from the result. My own deal and my own brake from the stored candidate lots (240 draws on February - July, 600 on October - December), 4 ms with the brake:
+
+| | mine | page |
+|---|---|---|
+| all fills, SET | 8.68 / 1.93 / 7 778 ; 8.01 / 2.01 / 1 859 | the same |
+| all fills, version 4 | 7.11 / 1.98 / 4 366 ; 7.14 / 2.15 / 1 372 | the same |
+| half missed, SET | 9.13 / 1.98 / 4 028 ; 8.56 / 2.06 / 553 | 9.12 / 1.98 / 4 036 ; 8.52 / 2.06 / 551 |
+| half missed, version 4 | 7.82 / 1.98 / 2 339 ; 8.19 / 2.23 / 667 | 7.81 / 1.98 / 2 332 ; 8.20 / 2.23 / 663 |
+
+   Reading note: each grid draws its own half, so the «bad 1 in 20» is narrower than one line of real orders would give (not counted).
+3. **Page against tables:** 480 of 480 figures of the two fast tables and the break-even rows equal the tsv files; the road rows equal the two critics' records; «$ per 1 $ of bad case» is the right label ($ over five times the bad case %). Two texts:
+   - «Best working variant and its place», second bullet. «Nobody has measured» and «about 1.5 ms is needed» are no longer true: 1.5 ms was an assumed middle, not a limit, and the way was timed on 29.12. Write: «S stands on two numbers not known at the moment of a blow: the order's own way to Binance (29.12, 60 orders in quiet minutes: 1.3 ms there and back measured, about 0.6 ms one way taken as half; with 3 ms the October - December gain per $ of bad case is gone, -2 to +8 %) and the truth of the fills inside 4 ms (87 % of its October - December $).»
+   - Under the table «With the launch brake» (the critic's): two counts of the same rows stand on the page. Add: «The reader's own count of these rows is in "Are the fast fills real?", a. all fills: October - December 1 372 and 1 859 $ at 4 ms (repeated by the verifier), 846 and 919 $ at 6 ms; the critic's differs by up to 43 $ and no sign turns.»
+4. **Merge of master** (90c7c229f): a clean re-merge differs only by the three conflict marks in `kb/task/TK-1125.md`; no line of either side lost. Trunk is still f82214dd4. GC and Quality are green on the head. Both records are in the branch.
+5. **Days and thresholds:** the fast stage reads 1 February - 31 July and 1 October - 18 December 2026 only (`reader.sh`, `range`). 1 ms and 4 ms are the owner's question; no life, coin or limit is taken from the block. Its code was committed (03:02) before its results (04:19). The live mark «22 of 30» is written before any live fill.
+
+Not checked: the critics' own redraws (bad case with the brake inside each redraw, the road draws), held only against their records; 6 and 8 ms of the fast stage, only against the tables.
+
+Scope vs owner words: «кажется что входы внутри этих 4мс это фейки» - answered as a stress, not a refusal: with half of the fast winners missing both rows still earn, SET ahead on February - July, behind on October - December.
+Speed first: nothing re-run on srv; the re-count is local, under two minutes.
+
+LAND t3/tk1125-small-sticks e175c985832ae173583321cfdcc90085e4f11fae
