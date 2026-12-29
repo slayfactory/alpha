@@ -1,14 +1,14 @@
 # TK-1125 critic: the road of the order - which one cell carries 2025, and the marks for it
 
-Reviewed: `kb/task/TK-1125/clean-2025.md`, `clean-2025/prereg.md`, `looks/src/assembly/forward/clean.rs`, `tools/p42/tk1125/clean-2025/srv.sh` @ 0f5b477ed (`t3/tk1125-clean-2025-b`). Verdict: **FIX before the run: the marks were written for 4 ms, and two of them (G, H) turn over at 7 ms.** Nothing of 2025 was opened.
+Reviewed: `kb/task/TK-1125/clean-2025.md`, `clean-2025/prereg.md`, `looks/src/assembly/forward/clean.rs`, `tools/p42/tk1125/clean-2025/srv.sh` @ 0f5b477ed (`t3/tk1125-clean-2025-b`). Verdict: **FIX before the run: the marks were written for 4 ms; at 7 ms B, C and D move, and G and H turn over.** Nothing of 2025 was opened.
 
 Owner (29.12): «что такое новость. и как заявка идет 1.5 если у меня 4 мс задержка» · «нет задержку 4 мс не e2e. 4 мс только на постановку лимитки» · «ну давай сдеаем задержку 3 мс, что в целом тоже более менее реально» · «меня интересует всегда просадка и риск ревард» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии»
 
 Row = largest fall % of 500 $ / risk-reward / $ (bad case % = one in twenty redraws of 3-day blocks is worse, the brake replayed). February - July | 1 October - 18 December 2026, seen days, LYNUSDT out, mean of four grids. «7 ms» = every second of sending takes its 6 or its 8 ms lots by the same coin toss in every set (model on measured lots). Brake = `sitecount::brake::LAUNCH`.
 
 Scope vs owner words: «задержку 3 мс» -> the main cell stays 7 ms, and section 2 says how hard that is; «просадка и риск ревард» -> G is judged by $ per $ of bad case, not by $ alone; «ищем взлом» -> the 3 - 5 % sticks are kept unopened for the road the robot really has, not judged on a road where they cannot pass.
-Speed first: stored lots only, no engine run; the replay takes 10 - 25 s a count on 3 threads; the dump of one cell of one range 164 - 209 s.
-Drop basis: 7 conditions (marks A, B, C, D, F, G, H), 7 checked as detectors (keep and drop shares on histories of 168 days; C and D of February - July at 8 ms, A's $ over live on October - December only), 0 only label.
+Speed first: stored lots only, no engine run; the replay takes 10 - 25 s a count on 3 threads; the dump of one cell of one range 164 - 502 s.
+Drop basis: 7 conditions (marks A, B, C, D, F, G, H), 7 checked as detectors (keep and drop shares on histories of 168 days; A's $ over live and E at 8 ms), 0 only label.
 False positive: a kept G says the brake did better on 2025 than sending a smaller size, not that losses come together there.
 False negative: a reading at 7 ms alone can call version 4 weak where the real road (about 5 ms) pays. The 4 ms row of the text below catches that case and nothing else.
 Axes: "one cell of 7 ms is the road" = false plus (harder than the measured road and harder than his own 3 ms). "Version 4 stands at 7 ms" = true plus on both ranges. "The sticks are worse than version 4" = true minus at 7 ms on October - December only, false plus at the measured road. "The brake costs too much at 7 ms" = false minus.
@@ -60,16 +60,16 @@ Unknown: no day of 2025 was measured; the recorder's machine is not ours; 13 - 1
 
 ## 5. The marks at 7 ms
 
-Half-width = half of the 5 - 95 % span over histories of 56 three-day blocks (168 days). «Keeps / drops» = of 100 such histories of the seen size.
+Bars by the plan's own rule (`clean-2025.md:76`): a $ bar is the half-width of its difference on February - July, rounded to ten, and is set again only where that moved by a tenth or more. Half-width = half of the 2.5 - 97.5 % span over histories of 56 three-day blocks (168 days); 7 ms from 2 000 histories. «Keeps / drops» = of 100 such histories of the seen size, February - July and October - December.
 
-| mark | 4 ms bar | half-width at 7 ms | 7 ms bar | keeps / drops |
+| mark | 4 ms bar | half-width at 4 ms -> 7 ms | 7 ms bar | keeps / drops |
 |---|---|---|---|---|
-| A own $ | +820 | 744 (6 ms 748, 8 ms 694) | **+740** | own $ alone 100 / 0 and 100 / 0 |
-| A $ over live | +450 | 405 at 8 ms, October - December; about 370 on February - July (scaled from the 4 ms bands) | **+390** | all of A at 8 ms, October - December 100 / 0 |
-| B | +390 | 310 (330, 280) | **+310** | 90 / 0 and 100 / 0 |
-| C | +50 | 55 at 8 ms, 60 at 7 ms | **+50, as it was** | 24 / 10 at 8 ms, 4 / 32 |
-| D | -40 | 53 at 8 ms, 46 at 7 ms | **-40, as it was** | 73 / 3 at 8 ms, 51 / 9 |
-| E | +450 | 403 at 8 ms, October - December | **+390** | at 8 ms October - December 100 / 0 |
+| A own $ | +820 | 825 -> 744 (moved 9.8 %) | **+820, stands** | own $ alone 100 / 0 and 100 / 0 |
+| A $ over live | +450 | 465 -> 452 at 8 ms (no 6 ms lots of live) | **+450, stands** | all of A at 8 ms 95 / 0 and 100 / 0 |
+| B | +390 | 387 -> 310 | **+310** | 90 / 0 and 100 / 0 |
+| C | +50 | 49 -> 70 | **+70** | 6 / 17 and 1 / 32 |
+| D | -40 | 36 -> 49 | **-50** | 70 / 4 and 52 / 9 |
+| E | +450 | 450 -> 449 at 8 ms | **+450, stands** | at 8 ms 98 / 0 and 100 / 0 |
 | F | four conditions | - | **as they were** | 19 / 81 and 65 / 35 |
 | G, old text | 0.90 / 0.85 $ | - | out | 25 / 26 and 5 / 65 |
 | **G, new text** | - | - | **1.10 $ per $ of bad case** | **99 / 0 and 91 / 1** |
@@ -80,7 +80,7 @@ G / set 2 at 7 ms, 5 / 50 / 95 %: fall 0.53 / 0.68 / 0.85 | 0.62 / 0.73 / 0.88; 
 
 **How far the middle of 6 and 8 can be off.** Test: 6 ms guessed from the 4 and 8 ms lots, against the real 6 ms lots. Half-widths 764 against 748 (own $) and 333 against 330 (B): good to 2 %. $ 3 705 against 3 789 | 1 154 against 1 011; fall 13.9 against 12.4 | 8.8 against 11.4. The step from 6 to 8 is half as wide, so about a quarter of that error (model): $ up to 1 | 4 %, fall 1 - 3 points. The bars are safe; a printed fall at 7 ms is not, until the real lots stand there.
 
-**C and D are near blind here** and are left as they were. Seen size of C: +44 $ on February - July (8 ms), +4 on October - December (7 ms), against a half-width of 55 - 60; of D: +18 and -3. So «too few to say» is their likely answer, and a kept one is «not worse», for C too.
+**C is near blind here, D is weak.** Seen size of C at 7 ms: +41 $ on February - July, +4 on October - December, against a bar of 70; it is kept on 6 | 1 of 100 histories, so «too few to say» or a drop is its likely answer and the limit stays at the stop's price. D: +23 and -3; a kept D means «not worse», as the plan already says.
 
 ## 6. H (the 3 - 5 % sticks) goes out of this reading
 
@@ -114,23 +114,24 @@ A stop's print counts only from fill + one road, and the sale leaves one road la
 
 **T1. `clean-2025.md:80`** - the heading: «### The marks (7 ms, the main delay; re-set 29.12 before the run, `tk1125-critic-2026-12-29-road-of-the-order.md`)». In the paragraph under it, instead of «printed at 4 ms (8 ms after a kept A)»: «printed at 7 ms (4 ms only after a dropped A)».
 
-**T2. `clean-2025.md:101, 102, 105` and the same rows of `prereg.md:41`:**
-- A, keep: «version 4's own $ >= +740, $ difference >= +390, fall not above live's, risk / reward not below». Drop: as it is.
+**T2. `clean-2025.md:102 - 104` and the same rows of `prereg.md:41`:**
+- A and E: not a letter changes (+820, +450; +450).
 - B, keep: «>= +310 $ and fall not larger by > 4 points». Drop: as it is.
-- E, keep: «>= +390 $ over live». Drop: as it is.
-- C, D, F: not a letter changes.
+- C, keep: «>= +70 $ and fall not larger». Drop: as it is.
+- D, keep: «risk / reward higher, fall not larger, $ not lower by > 50». Drop: as it is.
+- F: not a letter changes.
 
-**T3. `clean-2025.md:108` and `prereg.md`, «(+820 $ = ...)»:** «(+740 $ = one half-width of version 4's own $ at 7 ms, 744, from the seen 6 and 8 ms lots.)»
+**T3. `clean-2025.md:76`, a new sentence at its end, and the same after the marks' table of `prereg.md`:** «For the main delay of 7 ms (29.12, before the run, from the seen 6 and 8 ms lots) the half-widths are: A 452 (8 ms), B 310, C 70, D 49, E 449 (8 ms), version 4's own $ 744. By the same rule A, E and the +820 $ stand; B moves to +310, C to +70, D to -50.» In `clean-2025.md:110` and its twin in `prereg.md`, first: «At 4 ms:»; after it: «At 7 ms a true C of the seen size (+41 | +4 $) is kept on 6 | 1 of 100 histories.»
 
 **T4. G, `clean-2025.md:129` and `prereg.md:51`:** keep: «largest fall and bad case <= 0.9 of set 2's, $ per $ of bad case >= 1.10 of set 2's, risk / reward not below by more than 0.10»; drop: «fall not smaller, or $ per $ of bad case below set 2's». In `prereg.md`, instead of the sentence with the 4 ms shares («G / set 2 at 5 / 50 / 90 % ... drops it in 0 | 2»): «G / set 2 at 7 ms, 5 / 50 / 95 % of histories of 56 three-day blocks, February - July | October - December: fall 0.53 / 0.68 / 0.85 | 0.62 / 0.73 / 0.88, bad case 0.49 / 0.57 / 0.73 | 0.52 / 0.64 / 0.74, $ 0.81 / 0.87 / 0.93 | 0.74 / 0.83 / 0.90, $ per $ of bad case 1.22 / 1.52 / 1.79 | 1.14 / 1.30 / 1.56. Such a history keeps G in 99 | 91 of 100 and drops it in 0 | 1. A plain smaller size would stand at 1.00.»
 
-**T5. The road, instead of «their numbers ... are not re-set yet: the critic's text comes before the run» (`clean-2025.md`, «The delay») and as a new line of `prereg.md`:** «One reading at 7 ms for the whole road carries every mark: the news as measured in 2026 (3.3 | 3.7 ms at the middle, 4.4 on the oldest day) and his 3 ms for the order. It is the hard side: by $ the road measured in quiet minutes on 29.12 (order about 0.6 ms) is a cell of about 5 ms, and his 3 ms one of about 6. So a keep holds on every faster road, and the $ of 2025 are said as a floor. The news of 2025 was not measured. After a fill the engine counts the news twice; this too is on the hard side and the same in every set.»
+**T5. The road, instead of «their numbers ... are not re-set yet: the critic's text comes before the run» (`clean-2025.md`, «The delay») and as a new line of `prereg.md`:** «One reading at 7 ms for the whole road carries every mark: the news as measured in 2026 (3.3 | 3.7 ms at the middle, 4.4 - 4.5 on the two oldest days) and his 3 ms for the order. It is the hard side: by $ the road measured in quiet minutes on 29.12 (order about 0.6 ms) is a cell of about 5 ms, and his 3 ms one of about 6. So a keep holds on every faster road, and the $ of 2025 are said as a floor. The news of 2025 was not measured. After a fill the engine counts the news twice; this too is on the hard side and the same in every set.»
 
 **T6. The second pass, instead of «Another delay is a second pass, only after a kept A, off by default» and of `prereg.md:3` «a pass at 4 or 8 ms runs only if ... A is kept»:** «A pass at 4 ms runs only if the 7 ms reading drops A. If A's four conditions hold at 4 ms, A is «too few to say: the road decides» and nothing is adopted; if not, the drop stands. No other mark is read at 4 ms. No 8 ms pass.» The lines on 8 ms (`clean-2025.md:167`, `prereg.md:65`) go out.
 
 **T7. H, instead of the text of `clean-2025.md:178` and `prereg.md:53`:** «Row H and the sticks S are not read here and no number of S on these days is opened. At 7 ms the seen days split (February - July keeps H, October - December drops it), so the mark would answer the length of the road. They are read once, on these same days, when the robot's own road has been timed at the moment of a blow: one cell of that road, marks written from its seen lots before.» The seen-days line of H stays in `small-sticks.md` only.
 
-**T8. `clean.rs`:** `judge`: A `820.0` -> `740.0`, `450.0` -> `390.0`; B `390.0` -> `310.0`; E `450.0` -> `390.0`. Constants: `G_USD` and `G_USD_DROP` go; `G_PER_BAD: f64 = 1.10` and `G_RR: f64 = 0.10` stand. G's keep: `x.fall <= G_FALL * y.fall && x.bad <= G_BAD * y.bad && x.usd / x.bad >= G_PER_BAD * (y.usd / y.bad) && x.rr >= y.rr - G_RR`; drop: `x.fall >= y.fall || x.usd / x.bad < y.usd / y.bad`. If set 2's $ is not above zero, G is «too few to say» (a ratio of losses says nothing). A test for each word.
+**T8. `clean.rs`:** `judge`: B `390.0` -> `310.0`; C `50.0` -> `70.0`; D `-40.0` -> `-50.0`; A, E, F stand. Constants: `G_USD` and `G_USD_DROP` go; `G_PER_BAD: f64 = 1.10` and `G_RR: f64 = 0.10` stand. G's keep: `x.fall <= G_FALL * y.fall && x.bad <= G_BAD * y.bad && x.usd / x.bad >= G_PER_BAD * (y.usd / y.bad) && x.rr >= y.rr - G_RR`; drop: `x.fall >= y.fall || x.usd / x.bad < y.usd / y.bad`. If set 2's $ is not above zero, G is «too few to say» (a ratio of losses says nothing). A test for each word.
 
 **T9. `srv.sh`:** `SET=0` (:27). The check at :39 - 41: the second flight is 4 only and needs a written verdict `Drop` for A, not `Keep`; a missing file still refuses.
 
@@ -138,11 +139,11 @@ A stop's print counts only from fill + one road, and the sale leaves one road la
 
 ## 10. What must be checked when the 7 ms lots exist
 
-One line for the plan: «On the seen 7 ms lots, before the word: `--widths --flights 7`; a bar of A, B, C, D or E is re-derived only where its half-width differs by a tenth or more from 744 / 390 / 310 / 60 / 46 / 390; G / set 2 must lie inside the 5 - 95 % spans above; live's row at 7 ms must exist (mine stands on 8 ms).»
+One line for the plan: «On the seen 7 ms lots, before the word: `--widths --flights 7`; a bar of A, B, C, D or E is re-derived only where its half-width on February - July differs by a tenth or more from A 452, B 310, C 70, D 49, E 449, own $ 744; G / set 2 must lie inside the 5 - 95 % spans above; live's and the autumn's rows at 7 ms must be there (mine stand on 8 ms).»
 
 ## 11. Not checked
 
-- Live's row of February - July at 7 or 8 ms: srv's memory gave no room for it, so A's $ over live rests on October - December and a scaled width there.
+- Live and the autumn's choice at 7 ms: no 6 ms lots of them are stored, so A's $ over live and E rest on 8 ms (live 21.1 / 1.39 / 1 197 | 19.5 / 1.38 / 310, version 4 17.6 / 1.63 / 2 802 | 8.1 / 1.86 / 830).
 - A real 7 ms lot: all 7 ms rows are the mix.
 - Whether the news and the order's time are slow in the same second. If they are, the measured road is worse than 5 ms in a rush.
 - The news of any day of 2025.
