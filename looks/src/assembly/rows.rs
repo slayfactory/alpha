@@ -5,6 +5,7 @@ pub(super) mod brake;
 pub(super) mod earlier;
 pub(super) mod score;
 pub(super) mod second;
+pub(super) mod sticks;
 pub(super) mod versions;
 
 use std::collections::BTreeMap;

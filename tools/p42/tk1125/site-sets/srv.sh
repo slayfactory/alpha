@@ -3,6 +3,7 @@
 # (the walk again for live's two cells, with what prices an exit at any size), `alpha-look assembly --site` (the feeds of the books
 # asked for the page's own counter, their stored countings and unions, one process), the site's exporter (the union of a book's lots,
 # their tick files). No engine run. The page counts any setting itself: `W/bin/sitecount.wasm` (`wasm.sh`) goes up with it.
+# LIVE_CELL / NEAR_CELL: the cells of the two orders in the pass's tables, when the lots are of another road (`site-6ms/`).
 # usage: srv.sh walk | count <book>... | room | export <book> | page | feed      books: 1 2 3 4
 #   feed: walk, count 4 3 2 1, the room check, export 4 3 2 1, the page - the whole site from the lots under W
 # Ranges (`RS`, in order): fj = February - July, augsep = August - September (only after its one reading), oct = October 1 -
@@ -53,7 +54,7 @@ export)
   B=${2:?book}; case $B in 3) L=w8;; 4) L=w9;; 2) L=w11;; 1) L=w12;; *) exit 2;; esac
   X=$O/$B/root; BOOK=wk-v$B; mkdir -p $X/dump
   # the dump of the book's cell, which the exporter draws an order's life from: every range, grid 0, under the number its layer knows
-  case $B in 1) C=3404;; *) C=7101;; esac
+  case $B in 1) C=${LIVE_CELL:-3404};; *) C=${NEAR_CELL:-7101};; esac
   for f in fills blow-orders; do
     awk -F'\t' -v c=$C 'BEGIN{OFS="\t"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(NR==1) print; next} $h["cell"]==c{$h["cell"]=3404; print}' \
       $(for R in $RS; do echo $W/$R/sn/p0/$f.tsv; done) > $X/dump/$f.tsv

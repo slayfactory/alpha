@@ -4,7 +4,7 @@ Owner words (`В-395`): «хорошая тема для тестов» · «т�
 
 **Thesis.** In life most orders are fast and a few are very late, and the late ones sit in the rush. If the money dies in the tail of one leg (entry, stop or colour exit), that leg is what the robot must be built for and what a guard must cover.
 
-Seen days only: February - July and 1 October - 18 December 2026; LYNUSDT out. Version 4 with a third off; every row with and without the launch brake (`sitecount::brake`): largest fall / risk-reward / $ / bad case, both ranges, long / short / all. No lever of version 4 is chosen here. 4 ms stays the headline, 8 ms the hard case.
+Seen days only: February - July and 1 October - 18 December 2026; LYNUSDT out. Version 4 with a third off; every row with and without the launch brake (`sitecount::brake`): largest fall / risk-reward / $ / bad case, both ranges, long / short / all. No lever of version 4 is chosen here. The main row is as in life with the order at 3 ms (`В-396`, below).
 
 ## The rule, written before any number
 
@@ -60,6 +60,93 @@ So one way is about **0.6 ms at the middle**, never over the round trip of 1.3; 
 **The news counted twice after a fill: yes.** `src/wickentry/book/stopnews.rs:324` takes `known` = the position's last fill + `news`, `:105` sends the new exit from `known + lat`; the engine passes use `news = lat = road` (`post-only/srv.sh:21-22` at 4 and 8 ms, `delay-tail/srv7.sh` COPIES at 7). So a stop crossed right after the fill leaves at fill + two roads; in life the print that fills us is itself the news, so one road is enough. It is on the hard side and the same in every row and stored cell; nothing of the frozen version is changed. The row «news counted once after the fill» is cell `7117` (the same engine lots of `9107`, `news` 0, `lat` 7), walked beside `7107`; the early third is not moved in it.
 
 **The stream the robot hears:** raw `@trade` on `/public`, never `@aggTrade` on `/market` (130 - 150 ms late there; outside measure, `launch.md`).
+
+## The road of 7 ms: the main rows (measured on the 7 / 12 ms cells)
+
+Every row: largest fall % / risk-reward / $ (bad case %), F-J | O-D as above. All rows, sides and no-brake: `delay-tail/road-rows.tsv`; months `road-months.tsv`; gates `road-said.txt`; silent robot and far stop `road-robot.txt`.
+
+**Main row: as in life, autumn news, order 3 ms flat (`В-396`), 24 draws.**
+
+| version 4 with a third | F-J | O-D |
+|---|---|---|
+| **main row, brake** | **8.2 / 1.80 / 3 135 (9.1)** | **6.8 / 1.93 / 941 (8.9)** |
+| main row, no brake | 13.2 / 1.75 / 3 495 (15.5) | 8.2 / 1.93 / 1 062 (11.5) |
+| same, February - July news, brake | 8.2 / 1.78 / 3 065 (9.2) | 6.6 / 1.94 / 944 (8.7) |
+| order 4 ms flat, brake | 9.1 / 1.73 / 2 708 (9.8) | 6.5 / 1.87 / 778 (8.7) |
+| order's way as measured, brake | 7.6 / 1.89 / 3 878 (8.3) | 7.3 / 2.06 / 1 202 (9.3) |
+
+| the whole road fixed, brake | F-J | O-D |
+|---|---|---|
+| 4 ms | 7.1 / 1.98 / 4 366 (7.3) | 7.1 / 2.15 / 1 372 (7.5) |
+| 7 ms | 9.0 / 1.76 / 2 922 (9.4) | 6.4 / 1.93 / 832 (7.5) |
+| 8 ms | 10.1 / 1.75 / 2 348 (11.4) | 6.4 / 1.85 / 694 (7.8) |
+| 12 ms | 11.5 / 1.53 / 1 092 (12.9) | 9.2 / 1.46 / 245 (11.1) |
+| 16 ms (old rule) | 9.2 / 1.44 / 781 (13.0) | 7.0 / 1.60 / 461 (9.3) |
+
+**Gate:** the 7 ms cell lies between the stored 4 and 8 ms rows in $ and fall, both ranges (no 6 ms cell of version 4 is stored). O-D's fall drops with delay up to 8 ms: fewer trades.
+
+**By $** (straight line between the 4 and 7 ms cells, brake): the measured-way row is about a 5 ms road (3 878 | 1 202), the main row about 6.5 (3 135 | 941); the fixed 7 ms cell is the hard side (2 922 | 832). The critic's mix for 7 ms (2 924 | 774) against the real lots: 2 922 | 832.
+
+**Each ms of the road** (brake, autumn news; the road at the middle is news about 3.5 ms + the order):
+
+| order ms (road about) | F-J fall / RR / $ | O-D fall / RR / $ | $ gained by this ms, F-J \| O-D |
+|---|---|---|---|
+| 4 (7.5) | 9.1 / 1.73 / 2 708 | 6.5 / 1.87 / 778 | |
+| 3 (6.5) | 8.2 / 1.80 / 3 135 | 6.8 / 1.93 / 941 | +427 \| +163 |
+| 2 (5.5) | 7.8 / 1.87 / 3 613 | 7.4 / 2.01 / 1 112 | +478 \| +171 |
+| 1 (4.5) | 7.4 / 1.91 / 3 967 | 7.3 / 2.06 / 1 238 | +354 \| +126 |
+| 0 (3.5) | 7.4 / 1.92 / 4 081 | 7.3 / 2.08 / 1 275 | +114 \| +37 |
+
+**Which leg** (one leg at 7 ms, the others at 4, brake; $ lost against all 4): entry 993 | 293 of 1 444 | 540 (69 | 54 %); stop 303 | 73; colour 11 | -8. At 12 ms the entry is 2 634 | 803 of 3 274 | 1 127. **The entry (news to order) costs the most.**
+
+**Version 1 on the same road** (brake):
+
+| | F-J | O-D |
+|---|---|---|
+| main row (order 3 ms) | 9.5 / 1.45 / 931 (13.0) | 7.8 / 1.33 / 325 (10.2) |
+| whole road 4 / 7 ms, $ | 1 484 / 813 | 595 / 226 |
+
+**The early third at 7 ms** (critic, section 7; brake, without → with the third): F-J 9.3 / 1.76 / 2 919 → 9.0 / 1.76 / 2 922; O-D 6.7 / 1.98 / 868 → 6.4 / 1.93 / 832. It no longer pays in $ (+3 | -36), it still takes 0.3 off the fall. No new version is chosen here.
+
+**News counted once after the fill** (critic, section 8; 7 ms, brake): F-J 8.5 / 1.79 / 3 082 (9.1), O-D 6.2 / 1.92 / 900 (7.3): +160 | +68 $ and -0.5 | -0.2 point of fall against the 7 ms cell.
+
+### Silent robot on the 7 ms lots
+
+| | F-J 1 / 10 / 60 s | O-D 1 / 10 / 60 s |
+|---|---|---|
+| loss by lot, one in a hundred, stopped, $ | 20 / 45 / 61 | 18 / 29 / 55 |
+| same, colour exit | 5 / 14 / 29 | 5 / 18 / 39 |
+| deposit fall, one silence at its worst moment, brake, % | 11.4 / 21.0 / 37.8 | 7.2 / 10.7 / 16.0 |
+
+| far stop at the exchange, 1.5 / 2 / 3 stop distances, brake | F-J | O-D |
+|---|---|---|
+| fires, of 100 lots, sound robot | 17.9 / 9.9 / 4.1 | 22.2 / 12.8 / 3.9 |
+| $ it costs a sound robot, % | 47 / 39 / 27 | 59 / 43 / 15 |
+| largest fall, sound robot, % (no stop 9.0 \| 6.4) | 11.2 / 10.8 / 10.4 | 8.8 / 8.4 / 6.9 |
+| largest fall, worst 60 s silence, % (no stop 37.8 \| 16.0) | 11.8 / 11.7 / 11.8 | 10.4 / 11.6 / 8.4 |
+
+### The rule's lines on the main row (read after his words of 29.12)
+
+| line | gives |
+|---|---|
+| as in life | F-J fall 8.2 over 7.5 %, $ 72 \| 69 % of the 4 ms row (under 80 % in both): the launch plan is sized by the as-in-life row |
+| one leg late | the entry, over half: news to order is the first path to speed up |
+| lateness in the rush | not re-read at 7 ms; on the old rows under 1.2 times: the day's p99 is enough |
+| silent robot | **guard yes** (60 s at the worst moment takes the fall to 37.8 \| 16.0); no distance of 1.5 / 2 / 3 costs under 2 %: the far stop as tried is not that guard |
+| 12 ms cell | the 7 and 12 ms cells together move the old «order 3 ms drawn» row by -3 \| -8 % of $ and +0.1 \| +0.5 point of fall; the 12 ms cell's own share is not separated |
+
+**One caution.** An exit of a late lot re-read at a shorter delay takes the print before the stored one: on lots entered alike the re-read colour exits of 7 ms lots at 4 give up to +108 | +33 $ against the 4 ms cell's own (`road-said.txt`).
+
+## Where the real 7 ms lots lie (for the 2025 plan)
+
+On srv, `/tmp` is a tmpfs: **gone at a reboot** (`/` and `/data` are full). Rebuild: `tools/p42/tk1125/delay-tail/srv7.sh`, then `base1504.sh`.
+
+| range | lots `sn/p{0,250,500,750}/`, walk `walk.tsv`, books `store/` | lots 7107 (version 4) | 3407 (version 1) | 3707 (3 % blow) | 7117 (news once) | 7112 / 3412 (12 ms) | walk rows |
+|---|---|---|---|---|---|---|---|
+| February - July | `/tmp/tk1125-dt7/fj/new7` | 13 161 | 12 285 | 32 152 | 13 161 | 11 402 / 10 887 | 105 995 |
+| 1 October - 18 December | `/tmp/tk1125-dt7/oct/new7` | 5 599 | 5 356 | 11 823 | 5 599 | 5 230 / 5 008 | 44 277 |
+
+Walk rows include the appended rows of base cell 1504. The 4 ms lots walked at 7 ms: `fj/four7/walk.tsv` (39 925 rows); the O-D one was overwritten empty after its rows were read (a later rerun I stopped), so O-D's one-leg rows need that walk again.
 
 ## Old rows: the engine's 4 ms is the whole road (measured on stored lots)
 

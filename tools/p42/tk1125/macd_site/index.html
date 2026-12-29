@@ -254,7 +254,7 @@ let fj=linkMonths()??store.get('macd-months',false);
 const dir=id=>(id==='wk-risk'&&!takeOn?'wk-risk-ls':id)+(fj&&TWO(id)?'-fj':'');
 /* February - July has the fixed deposit at leverage 1 alone: the kept choice stays for the other period */
 const shown=()=>idx?.pairs&&!idx.pairs.rows[pair]?'f1':pair;
-const bookPaint=()=>{$('#book').value=book;$('#book').title=(SETS(book)?'4 мс на вход и выход · ':'')+BOOKS.find(b=>b[0]===book)[2]};
+const bookPaint=()=>{$('#book').value=book;$('#book').title=(SETS(book)?'дорога 6 мс: новость о принте ~3,3 + заявка 3 · ':'')+BOOKS.find(b=>b[0]===book)[2]};
 const key=e=>book+'|'+e.sym+'|'+e.open_ms+'|'+e.lg, cache=new Map();
 function js(u){if(cache.has(u))return cache.get(u);const p=fetch(u,/(index|breaks)\.json$/.test(u)?{cache:'no-cache'}:{}).then(r=>{if(!r.ok)throw Error(u+': HTTP '+r.status);return /\.gz\?/.test(u)?new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json():r.json()});cache.set(u,p);p.catch(()=>cache.delete(u));if(cache.size>90)cache.delete(cache.keys().next().value);return p}
 const bookUrl=l=>`data/book/${encodeURIComponent(l.sym)}-${l.entry_ms}.json?v=${idx.v}`, lotUrl=l=>`data/runs/${src}/trades/${l.i}.json?v=${idx.v}`;

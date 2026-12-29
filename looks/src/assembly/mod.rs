@@ -23,6 +23,8 @@ use chrono::NaiveDate;
 
 /// The flights of the run, ms: live's cell and the near limit's at each.
 const CELLS: [(i64, u32, u32); 3] = [(4, 3404, 7101), (8, 3408, 7108), (16, 3416, 7116)];
+/// The roads the site's books are read at: 4 ms (the engine's pass) and 6 ms (`site-sets.md`, the road of 6 ms).
+const SITE_CELLS: [(i64, u32, u32); 2] = [(4, 3404, 7101), (6, 3406, 7106)];
 /// H-634 reads version 4's near-limit cell at 4 ms.
 pub const SCORE_CELL: u32 = 7101;
 /// The same cell at 8 ms (H-635's slow robot).
@@ -127,12 +129,21 @@ pub struct Args {
     /// H-636: version 4's one row of 7 ms with the news counted once after the fill (cell 7117 of `--mid-range`)
     #[arg(long, requires = "mid_range", conflicts_with = "road_one")]
     pub road_once: bool,
+    /// H-635: the switch-off line at the road of an order, on version 4's stored 4, 6 and 8 ms lots (`rows/brake/road.rs`)
+    #[arg(long, conflicts_with_all = ["brake", "score", "versions", "site", "only", "variants", "exits", "forward", "after_fill", "second_cells"])]
+    pub brake_road: bool,
     /// H-635: the same ranges' 8 ms lots, `--range`'s seven words
     #[arg(long, num_args = 7)]
     pub slow_range: Vec<String>,
     /// H-631: the first 100 ms after the fill on version 4 (`rows/after/`), at `--flights`
     #[arg(long, conflicts_with_all = ["versions", "site", "only", "exits", "forward"])]
     pub after_fill: bool,
+    /// H-633: `count`, `bar` or `tables` of the 3 - 5 % sticks beside version 4 (`rows/sticks.rs`)
+    #[arg(long, requires_all = ["stick_cells", "second_range"], conflicts_with_all = ["versions", "site", "only", "variants", "exits", "forward", "widths", "after_fill", "second_cells"])]
+    pub sticks: Option<String>,
+    /// H-633: `flight:version4_cell:sticks_cell`, the first of `--range`, the second of `--second-range`
+    #[arg(long, num_args = 1.., requires = "sticks")]
+    pub stick_cells: Vec<String>,
     /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
     #[arg(long, num_args = 1.., requires = "quotes")]
     pub site: Vec<String>,
@@ -145,6 +156,9 @@ pub struct Args {
     /// the flight of `--size`'s lots and quotes, ms
     #[arg(long, default_value_t = 4)]
     pub size_flight: i64,
+    /// the road of `--site`'s lots and quotes, ms (4 or 6), and with `--gaps` of the lots whose stops it prices
+    #[arg(long, default_value_t = 4)]
+    pub site_flight: i64,
     /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
     /// stored exit; without it either one stops
     #[arg(long)]
@@ -216,7 +230,7 @@ pub fn run(a: &Args) -> Result<()> {
     }
     if a.gaps {
         // under `--second-cells` the walk of the later sales is the second orders' alone, else the variants' beside the rows'
-        let extra: Vec<(u32, i64)> = if cells.is_empty() {
+        let mut extra: Vec<(u32, i64)> = if cells.is_empty() {
             variants.iter().map(|v| (v.cell, v.flight)).collect()
         } else {
             cells
@@ -224,6 +238,14 @@ pub fn run(a: &Args) -> Result<()> {
                 .flat_map(|c| a.flights.iter().map(move |&f| (c.news, f)))
                 .collect()
         };
+        if a.site_flight != 4 {
+            // the road's two cells, and cell 1504 (it charges an exit without a book) at the same road
+            let &(f, live, near) = SITE_CELLS
+                .iter()
+                .find(|c| c.0 == a.site_flight)
+                .context("--site-flight: 4 or 6")?;
+            extra.extend([(live, f), (near, f), (1504, f)]);
+        }
         for s in if cells.is_empty() { &spans } else { &second } {
             print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok, &extra)?);
         }
@@ -253,6 +275,14 @@ pub fn run(a: &Args) -> Result<()> {
         let cells = [(7, one(3407, 7107)), (12, one(3412, 7112))];
         let mid = each(&a.mid_range, &cells)?;
         return rows::brake::tail::run_road(a, &spans, &four, &slow, &old, &mid);
+    }
+    if a.brake_road {
+        let mut read = Vec::new();
+        for (i, s) in spans.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| spans.get(k));
+            read.push(read::range(a, s, carry, Some(&rows::brake::road::CELLS))?);
+        }
+        return rows::brake::road::run(a, &spans, &read);
     }
     if a.brake {
         let slow_spans = spans_of(&a.slow_range)?;
@@ -294,13 +324,38 @@ pub fn run(a: &Args) -> Result<()> {
     let mut read = Vec::new();
     for (i, s) in spans.iter().enumerate() {
         let carry = carry_of(&spans, i, !variants.is_empty());
-        let one = variants.get(i).map(|v| (v.flight, v.cell));
+        let one: Vec<(i64, u32)> = match variants.get(i) {
+            Some(v) => vec![(v.flight, v.cell)],
+            None => a
+                .stick_cells
+                .iter()
+                .map(|w| rows::sticks::Clock::parse(w).map(|c| (c.flight, c.v4)))
+                .collect::<Result<_>>()?,
+        };
         read.push(read::range(
             a,
             s,
             carry,
-            one.as_ref().map(std::slice::from_ref),
+            (!one.is_empty()).then_some(one.as_slice()),
         )?);
+    }
+    if let Some(stage) = &a.sticks {
+        ensure!(
+            second.len() == read.len(),
+            "--second-range: one to each --range"
+        );
+        let clocks = a
+            .stick_cells
+            .iter()
+            .map(|w| rows::sticks::Clock::parse(w))
+            .collect::<Result<Vec<_>>>()?;
+        let mut sticks = Vec::new();
+        for (i, s) in second.iter().enumerate() {
+            let asked: Vec<(i64, u32)> = clocks.iter().map(|c| (c.flight, c.s)).collect();
+            let carry = i.checked_sub(1).and_then(|k| second.get(k));
+            sticks.push(read::range(a, s, carry, Some(&asked))?);
+        }
+        return rows::sticks::write(a, stage, &clocks, &read, &sticks);
     }
     if !cells.is_empty() {
         ensure!(

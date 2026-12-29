@@ -201,3 +201,27 @@ Same stored walk, quotes and marks; no engine run. The page file is unchanged.
 - **The stop's limit alone at a tenth** of each print: the counter 4 485 $ by the page's months, 4 497 $ on the tables' dates, against the verifier's 4 484 $. The verifier's trace of the first staging's 4 514 $: 4 484 + 13.7 (the deposit dealt again) - 2.9 (the engine's size) + 18.9 (the lenient line, now gone).
 - **Missing quote or print, `count.rs` / `feed.rs`.** Mended, lenient to us: (1) no early and no late book quote - was the stop's price, now the walk's later sale (23 lots of version 4's grid 0); (2) a late quote only - now the worse of the two (1 lot, 1000WHYUSDT). A lot with a limit and no later sale takes the worse of the stored exit and its print, never the stop's price: 0 lots. Left: an exit with no book at all keeps the walk's stored sale price, with no added impact for a larger order (59 lots of version 4's grid 0; the impact of larger orders missing on those exits is about 11 $ of 13 894, 32 $ at 2x, 700 $ of 42 822 at full reinvestment and 100 % share - the verifier's estimate); takes fill on prints only; cut prints only lessen a fill; a quote without a tape cap is taken as is; beyond the last band the price is 12 % away; a lot with no walk row or no crossing print keeps its stored exit.
 - **Way back:** `tar -xf /box/offload-srv-2026-12-28/tk1125-site-feed2.tar -C /data/pages/ml` (index, wasm, `data/runs/wk-v1..v4` as they were). `sitecount.wasm` md5 7b6c25c61ed0b0c8c84d547d1df8adf6.
+
+## Live since 29.12: the 6 ms road (executor)
+
+Owner: «Да под реальнуб задержку». The page at http://5.231.25.224:8090/ counts versions 1 - 4 with a road of 6 ms (the exchange's message of the print about 3.3 ms + the order's own 3 ms), sending and exits, in place of 4 ms; months 1 February - 25 December. The page says it in the book's hint: «дорога 6 мс: новость о принте ~3,3 + заявка 3» (the only place that named 4 ms). Page file otherwise unchanged; `sitecount.wasm` unchanged (md5 7b6c25c61ed0b0c8c84d547d1df8adf6). Scripts: `tools/p42/tk1125/site-6ms/`, `alpha-look assembly --site-flight 6`.
+
+Version 4, a third (all months | March | December | fixed 500 $, all months), share 10 %, 1x, ceiling 1 000 $ — **$ / largest fall $ / risk-reward**:
+
+| version 4 | opening view | March | December | fixed 500 $ |
+|---|---|---|---|---|
+| 4 ms (before) | 13 894 / 343 / 1.44 | 473 / 43 / 1.64 | 104 / 62 / 1.18 | 6 017 / 85 / 1.72 |
+| 6 ms (now) | **8 954 / 612 / 1.33** | 238 / 42 / 1.43 | 35 / 74 / 1.15 | **4 267 / 164 / 1.55** |
+
+Fixed 500 $ at share 100 %: 7 574 / 49 / 1.99 -> 5 782 / 60 / 1.83. Trades of the opening view 2 713 -> 2 531; its largest fall is 26.08 - 14.09; `ROBOUSDT` of 4 September is 151 $ of it, sold into an empty book at 12 % under the best bid (our rule); at the print of that ms the fall is 498 $.
+
+Versions 1 - 3, a half, opening view; fixed 500 $ (before -> now, $ / fall $ / risk-reward):
+
+- **1:** 6 477 / 400 / 1.36 -> 3 045 / 970 / 1.27; fixed 3 078 / 93 / 1.45 -> 1 923 / 215 / 1.39.
+- **2:** 8 848 / 417 / 1.37 -> 4 819 / 817 / 1.28; fixed 3 932 / 99 / 1.48 -> 2 564 / 205 / 1.40.
+- **3:** 12 416 / 561 / 1.29 -> 6 919 / 940 / 1.18; fixed 5 647 / 116 / 1.45 -> 3 720 / 250 / 1.33.
+
+- **Gates:** the 4 ms cell of the same pass = the live site's lots on all four ranges, 0 different; the 6 ms version 4 of grid 0 = the stored 6 ms lots (February - July 3 382, 1 October - 18 December 1 424), 0 different; the page's counter = `alpha-look assembly --site` on 7 128 rows, 0 different; the staged page from Sofia: months 264 / 0, clicks 27 / 0, mixed 160 / 0.
+- **Deviations.** (1) The pool of exits without a book is grid 0's alone (the page shows only it): at 4 ms this reads 13 885 $ against the four-grid 13 894 $. (2) `BABYUSDT`'s broken-book lot is out of the rows at 6 ms too (`fastturn/load.rs` takes 1.5 s either side). It poisoned the charge pool, which `price()` in `src/wickentry/book/recheck.rs` builds without a filter: at 6 ms cell 1504 leaves 11 ms after the fill, at the broken 0.9298 (at 4 ms after 5 ms, at 0.03625); fall 257 $ against 60 at share 100 %. Its row is dropped from the walk (`site-6ms/srv.sh`); the Rust is not changed. (3) Crossed sends the last pass did not know: February - July 6, August - September 4, October - 18 December 2, December 0. (4) With the complete crossed list the final February - July lots differ from the stored 6 ms ones by 1. (5) Decision В-396 puts the road at 7 ms; this page is at 6 ms, as ordered.
+- **Disk:** `/` had 147 MB free for a 392 MB publish; 376 plain tick files of `data/book` (the oldest, over 1 MB) were gzipped in place, lossless (the page server answers the plain name from the `.gz`; list: srv `/tmp/tk1125-6ms/gzipped.txt`). 40 of the 376 have a newer plain copy beside the `.gz` (69 MB). Old staging dirs `/tmp/tk1125-site3` and `site4/{page,tgt,chk}` removed.
+- **Way back:** `tar -xf /box/offload-srv-2026-12-28/tk1125-site-4ms.tar -C /data/pages/ml` (index, wasm, `data/runs/wk-v1..v4`).
