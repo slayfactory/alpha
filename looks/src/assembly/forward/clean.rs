@@ -462,13 +462,13 @@ pub(super) fn judge(mark: Mark, x: Num, y: Num) -> Verdict {
     let d = x.usd - y.usd;
     let (keep, drop) = match mark {
         Mark::A => (
-            x.usd >= 740.0 && d >= 390.0 && x.fall <= y.fall && x.rr >= y.rr,
+            x.usd >= 820.0 && d >= 450.0 && x.fall <= y.fall && x.rr >= y.rr,
             x.usd <= 0.0 || d <= 0.0 || (x.fall - y.fall > 4.0 && x.rr < y.rr),
         ),
         Mark::B => (d >= 310.0 && x.fall - y.fall <= 4.0, d <= 0.0),
-        Mark::C => (d >= 50.0 && x.fall <= y.fall, d <= 0.0),
+        Mark::C => (d >= 70.0 && x.fall <= y.fall, d <= 0.0),
         Mark::D => (
-            x.rr > y.rr && x.fall <= y.fall && d >= -40.0,
+            x.rr > y.rr && x.fall <= y.fall && d >= -50.0,
             x.rr < y.rr && x.fall > y.fall,
         ),
         // no «too few»: any one of the four fails and it is dropped
@@ -479,7 +479,7 @@ pub(super) fn judge(mark: Mark, x: Num, y: Num) -> Verdict {
                 && x.usd * y.bad / x.bad >= y.usd;
             (keep, !keep)
         }
-        Mark::E => (d >= 390.0, d <= 0.0),
+        Mark::E => (d >= 450.0, d <= 0.0),
         // a brake that never cut a lot has not been seen at work, and a ratio of losses says nothing
         Mark::G if x.cut == 0 || y.usd <= 0.0 => (false, false),
         Mark::G => (

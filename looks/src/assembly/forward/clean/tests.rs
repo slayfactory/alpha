@@ -16,11 +16,11 @@ fn num(usd: f64, fall: f64, rr: f64) -> Num {
 #[test]
 fn mark_a_keeps_drops_and_says_too_few() {
     let live = num(300.0, 14.0, 1.50);
-    assert_eq!(judge(Mark::A, num(740.0, 14.0, 1.50), live), Keep);
+    assert_eq!(judge(Mark::A, num(820.0, 14.0, 1.50), live), Keep);
     // its own floor, the difference, the fall and the ratio each hold the keep back
-    assert_eq!(judge(Mark::A, num(739.9, 10.0, 1.7), live), Few);
+    assert_eq!(judge(Mark::A, num(819.9, 10.0, 1.7), live), Few);
     assert_eq!(
-        judge(Mark::A, num(740.0, 10.0, 1.7), num(351.0, 14.0, 1.5)),
+        judge(Mark::A, num(820.0, 10.0, 1.7), num(371.0, 14.0, 1.5)),
         Few
     );
     assert_eq!(judge(Mark::A, num(900.0, 14.1, 1.7), live), Few);
@@ -47,9 +47,9 @@ fn mark_b_the_still_coin() {
 #[test]
 fn mark_c_the_better_limit() {
     let without = num(1_000.0, 10.0, 1.5);
-    assert_eq!(judge(Mark::C, num(1_050.0, 10.0, 1.0), without), Keep);
-    assert_eq!(judge(Mark::C, num(1_050.0, 10.1, 2.0), without), Few);
-    assert_eq!(judge(Mark::C, num(1_049.9, 9.0, 2.0), without), Few);
+    assert_eq!(judge(Mark::C, num(1_070.0, 10.0, 1.0), without), Keep);
+    assert_eq!(judge(Mark::C, num(1_070.0, 10.1, 2.0), without), Few);
+    assert_eq!(judge(Mark::C, num(1_069.9, 9.0, 2.0), without), Few);
     assert_eq!(judge(Mark::C, num(1_000.0, 9.0, 2.0), without), Drop);
 }
 
@@ -87,8 +87,8 @@ fn mark_f_keeps_or_drops_and_never_says_too_few() {
 #[test]
 fn mark_e_autumns_choice() {
     let live = num(300.0, 14.0, 1.5);
-    assert_eq!(judge(Mark::E, num(690.0, 30.0, 1.0), live), Keep);
-    assert_eq!(judge(Mark::E, num(689.9, 10.0, 2.0), live), Few);
+    assert_eq!(judge(Mark::E, num(750.0, 30.0, 1.0), live), Keep);
+    assert_eq!(judge(Mark::E, num(749.9, 10.0, 2.0), live), Few);
     assert_eq!(judge(Mark::E, num(300.0, 10.0, 2.0), live), Drop);
 }
 

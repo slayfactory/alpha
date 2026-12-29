@@ -36,25 +36,27 @@ The stop's limit: level = the stop's price moved by the set's offset, arrives tr
 
 **No book at the send.** Such an order is not refused and, in version 4 only, is not shrunk, so absent books favour version 4 over live. Mark A is also printed with every lot whose send had no picture of the book left out of both sets; a keep must hold both ways. A - E are also printed for 1 October - 11 December alone, with no mark of their own.
 
-**The road.** «One reading at 7 ms for the whole road carries every mark: the news as measured in 2026 (3.3 | 3.7 ms at the middle, 4.4 on the oldest day) and his 3 ms for the order. It is the hard side: by $ the road measured in quiet minutes on 29.12 (order about 0.6 ms) is a cell of about 5 ms, and his 3 ms one of about 6. So a keep holds on every faster road, and the $ of 2025 are said as a floor. The news of 2025 was not measured. After a fill the engine counts the news twice; this too is on the hard side and the same in every set.»
+**The road.** «One reading at 7 ms for the whole road carries every mark: the news as measured in 2026 (3.3 | 3.7 ms at the middle, 4.4 - 4.5 on the two oldest days) and his 3 ms for the order. It is the hard side: by $ the road measured in quiet minutes on 29.12 (order about 0.6 ms) is a cell of about 5 ms, and his 3 ms one of about 6. So a keep holds on every faster road, and the $ of 2025 are said as a floor. The news of 2025 was not measured. After a fill the engine counts the news twice; this too is on the hard side and the same in every set.»
 
 **Marks** (7 ms, the main delay; re-set 29.12 before the run, `tk1125-critic-2026-12-29-road-of-the-order.md`; thresholds compared unrounded; order A, B, C, D, F, E; between keep and drop = too few to say: nothing changes and these days are not read again for it). A and F against set 2 as frozen. B, C, D are steps: M0 = set 2; B: M0 against M0 without the still coin, M1 = the kept one (M0 on too few); C: M1 with the limit 0.25 % better against M1, M2 = the kept one; D: M2 with the third at 1.5 R against M2.
 
 | mark | keep | drop |
 |---|---|---|
-| A: version 4 - live | version 4's own $ >= +740, $ difference >= +390, fall not above live's, risk / reward not below | version 4's own $ <= 0, or $ difference <= 0, or fall above live's by > 4 points with risk / reward below |
+| A: version 4 - live | version 4's own $ >= +820, $ difference >= +450, fall not above live's, risk / reward not below | version 4's own $ <= 0, or $ difference <= 0, or fall above live's by > 4 points with risk / reward below |
 | B: still coin, with - without | $ >= +310 and fall not larger by > 4 points | $ <= 0 |
-| C: limit 0.25 % better | $ >= +50 and fall not larger | $ <= 0 |
-| D: third at 1.5 R | risk / reward higher, fall not larger, $ not lower by > 40 | risk / reward lower and fall larger |
+| C: limit 0.25 % better | $ >= +70 and fall not larger | $ <= 0 |
+| D: third at 1.5 R | risk / reward higher, fall not larger, $ not lower by > 50 | risk / reward lower and fall larger |
 | F: border x 2 | largest fall and bad case not above set 2's, risk / reward not below, $ x (set 2's bad case / F's) not below set 2's $ | any one fails |
-| E: autumn's choice - live | $ >= +390 | $ <= 0 |
+| E: autumn's choice - live | $ >= +450 | $ <= 0 |
 | G: the brake, G - set 2 | largest fall and bad case <= 0.9 of set 2's, $ per $ of bad case >= 1.10 of set 2's, risk / reward not below by more than 0.10 | fall not smaller, or $ per $ of bad case below set 2's |
+
+For the main delay of 7 ms (29.12, before the run, from the seen 6 and 8 ms lots) the half-widths are: A 452 (8 ms), B 310, C 70, D 49, E 449 (8 ms), version 4's own $ 744. By the same rule A, E and the +820 $ stand; B moves to +310, C to +70, D to -50.
 
 **G** is read as B - D are (also without 10 - 11 October; the empty book both ways), its bad case and set 2's both with the deposit dealt again inside every draw, the same draws; a G that sent no lot smaller is «too few to say». **It is read only beside A and adopts nothing when A is not kept;** kept with A, the robot is written with the brake. **The bars come from the seen days' redraws:** G / set 2 at 7 ms, 5 / 50 / 95 % of histories of 56 three-day blocks, February - July | October - December: fall 0.53 / 0.68 / 0.85 | 0.62 / 0.73 / 0.88, bad case 0.49 / 0.57 / 0.73 | 0.52 / 0.64 / 0.74, $ 0.81 / 0.87 / 0.93 | 0.74 / 0.83 / 0.90, $ per $ of bad case 1.22 / 1.52 / 1.79 | 1.14 / 1.30 / 1.56. Such a history keeps G in 99 | 91 of 100 and drops it in 0 | 1. A plain smaller size would stand at 1.00. If set 2's $ is not above zero, G is «too few to say». **So a keep says the brake did its arithmetic on 2025, not that losses come together there.**
 
 **Row H.** Row H and the sticks S are not read here and no number of S on these days is opened. At 7 ms the seen days split (February - July keeps H, October - December drops it), so the mark would answer the length of the road. They are read once, on these same days, when the robot's own road has been timed at the moment of a blow: one cell of that road, marks written from its seen lots before.
 
-On the seen 7 ms lots, before the word: `--widths --flights 7`; a bar of A, B, C, D or E is re-derived only where its half-width differs by a tenth or more from 744 / 390 / 310 / 60 / 46 / 390; G / set 2 must lie inside the 5 - 95 % spans above; live's row at 7 ms must exist.
+On the seen 7 ms lots, before the word: `--widths --flights 7`; a bar of A, B, C, D or E is re-derived only where its half-width on February - July differs by a tenth or more from A 452, B 310, C 70, D 49, E 449, own $ 744; G / set 2 must lie inside the 5 - 95 % spans above; live's and the autumn's rows at 7 ms must be there.
 
 **Said first in the report, no mark:** «7 ms is the hard side: on the seen days the road measured on 29.12 earned 1.3 - 1.4 | 1.5 - 1.6 times the 7 ms row. 2025 was not read there.»
 
@@ -64,9 +66,9 @@ On the seen 7 ms lots, before the word: `--widths --flights 7`; a bar of A, B, C
 
 **Said of G, not a mark:** at which lot, if any, the switch-off line (from the 20th lot: won < 0.575 x lots - 13.6, or a fall over 7.5 % of 500 $) would have called it, a grid; counted from the first lot and begun again every 300 lots (lots, won and the fall afresh). Seen days: not called (largest fall of a run 7.2 %).
 
-(+740 $ = one half-width of version 4's own $ at 7 ms, 744, from the seen 6 and 8 ms lots.) **What follows.** A kept: the robot is written to version 4. A dropped: version 4 is a hypothesis again, live stays the ruler. A too few: nothing is built on this reading, both stay as they are. If A is not kept, B, C, D and F are printed and change nothing. If A is kept, the version the steps B, C, D lead to, with both borders doubled if F is kept, is printed as a column too (seven more: each of the other versions with F's border) and must itself meet A's four conditions against live; if it does not, the robot is written to set 2 as frozen. E adopts nothing. No set, column, month, side or part of a set is adopted by any other route.
+(+820 $ = one half-width of version 4's own $ in the draws, 825.) **What follows.** A kept: the robot is written to version 4. A dropped: version 4 is a hypothesis again, live stays the ruler. A too few: nothing is built on this reading, both stay as they are. If A is not kept, B, C, D and F are printed and change nothing. If A is kept, the version the steps B, C, D lead to, with both borders doubled if F is kept, is printed as a column too (seven more: each of the other versions with F's border) and must itself meet A's four conditions against live; if it does not, the robot is written to set 2 as frozen. E adopts nothing. No set, column, month, side or part of a set is adopted by any other route.
 
-By the widths a zero effect passes C in about 1 of 80 draws and D in 1 of 3 - 4, and a true C is missed in 4 of 10; a kept D is said as "not worse", not as "better". F has no width: a kept F is said as "two ranges of three".
+At 4 ms: by the widths a zero effect passes C in about 1 of 80 draws and D in 1 of 3 - 4, and a true C is missed in 4 of 10; a kept D is said as "not worse", not as "better". F has no width: a kept F is said as "two ranges of three". At 7 ms a true C of the seen size (+41 | +4 $) is kept on 6 | 1 of 100 histories.
 
 Fall points are % of 500 $.
 
