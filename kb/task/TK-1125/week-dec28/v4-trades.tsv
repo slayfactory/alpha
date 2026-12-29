@@ -1,0 +1,31 @@
+time_gmt4	coin	side	size_usd	usd	brake_share	usd_brake	take	exit	engine_how
+19.12 19:05:25	POWERUSDT	short	376	-5.87	0.5	-2.93	no	stop, limit not filled, market	4
+19.12 19:07:36	POWERUSDT	short	301	7.68	0.5	3.84	yes	engine exit	30
+20.12 07:03:55	SIRENUSDT	long	350	13.04	0.5	6.52	no	engine exit	30
+20.12 14:08:23	OUSDT	long	221	-0.81	0.5	-0.41	no	stop at market	4
+20.12 18:00:37	SHELLUSDT	long	364	-1.32	0.5	-0.66	no	stop at market	4
+20.12 19:58:34	TAKEUSDT	long	262	-3.07	0.5	-1.53	no	engine exit	30
+23.12 10:50:36	DIAUSDT	long	282	-4.94	0.5	-2.47	no	stop, limit in part, rest at market	4
+23.12 11:57:55	PARTIUSDT	long	238	-0.94	0.5	-0.47	no	engine exit	36
+24.12 01:54:26	PORTALUSDT	long	375	-14.72	0.5	-6.57	no	stop, limit in part, rest at market	4
+24.12 08:00:10	MANTRAUSDT	long	249	2.95	0.5	1.48	no	stop at market	4
+24.12 08:00:10	RVNUSDT	long	331	-6.31	0.5	-3.15	no	stop, limit not filled, market	4
+26.12 05:40:49	RONINUSDT	long	330	2.44	0.5	1.22	no	engine exit	30
+27.12 09:01:13	MAGMAUSDT	short	287	7.97	0.5	3.99	yes	engine exit	30
+27.12 10:48:43	MAGMAUSDT	short	330	7.09	0.5	3.55	yes	engine exit	30
+27.12 13:39:07	MAGMAUSDT	short	339	-0.49	0.5	-0.25	yes	stop, limit filled	4
+27.12 13:55:20	MAGMAUSDT	short	377	9.44	0.5	4.72	yes	engine exit	30
+27.12 15:12:07	MAVIAUSDT	long	384	-4.92	0.5	-2.46	no	stop, limit filled	4
+27.12 17:16:03	MAGMAUSDT	short	383	8.63	0.5	4.31	yes	engine exit	30
+27.12 18:28:08	MAGMAUSDT	short	322	8.58	0.5	4.29	yes	engine exit	30
+28.12 07:17:05	BTWUSDT	long	376	14.63	1	14.63	no	engine exit	30
+28.12 07:32:58	TAKEUSDT	long	232	0.70	1	0.70	no	stop at market	4
+28.12 10:59:45	MAGMAUSDT	short	348	2.64	1	2.64	yes	stop at market	4
+28.12 11:10:11	SIRENUSDT	long	216	7.35	1	7.35	no	engine exit	30
+28.12 12:26:26	MAGMAUSDT	short	348	9.26	1	9.26	yes	engine exit	30
+28.12 19:24:09	MAGMAUSDT	short	366	-4.92	1	-4.92	no	stop, limit filled	4
+28.12 21:42:53	MAGMAUSDT	short	377	19.11	1	19.11	yes	engine exit	30
+28.12 21:44:53	MAGMAUSDT	long	327	-4.93	1	-4.93	no	stop, limit filled	4
+28.12 21:48:03	MAGMAUSDT	short	258	-4.95	1	-4.95	no	stop, limit filled	4
+28.12 21:55:05	MAGMAUSDT	long	289	0.40	1	0.40	no	stop at market	4
+29.12 00:22:54	MAGMAUSDT	long	323	3.53	1	3.53	yes	engine exit	30

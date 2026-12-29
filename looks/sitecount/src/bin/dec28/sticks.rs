@@ -94,6 +94,8 @@ fn days(ctx: &str, daily: &str) -> Result<HashMap<(String, i64), Day>, String> {
 struct Tally {
     blows: BTreeSet<(String, String, i64)>,
     orders: BTreeMap<String, usize>,
+    /// coin -> (its orders, filled)
+    coins: BTreeMap<String, (usize, usize)>,
 }
 
 pub fn run(
@@ -142,11 +144,14 @@ pub fn run(
             if (*from..*end).contains(&day) {
                 tally.blows.insert((coin.clone(), sd.clone(), t));
                 *tally.orders.entry(gone.clone()).or_default() += 1;
+                let of_coin = tally.coins.entry(coin.clone()).or_default();
+                of_coin.0 += 1;
+                of_coin.1 += usize::from(gone == "filled");
             }
         }
     }
     let mut out = String::from(
-        "period\tdays\tlisted_coins_a_day\tblows_5pct\tblows_a_listed_coin_a_week\torders\tsent\tfilled\ttaken_away\tnot_sent\twide_coin_days\twide_with_stick\twide_listed\twide_listed_with_stick\n",
+        "period\tdays\tlisted_coins_a_day\tblows_5pct\tblows_a_listed_coin_a_week\torders\tsent\tfilled\ttaken_away\tnot_sent\twide_coin_days\twide_with_stick\twide_listed\twide_listed_with_stick\tcoins_with_orders\ttop_coin\ttop_orders\ttop_filled\n",
     );
     for ((name, from, end), tally) in PERIODS.iter().zip(&all) {
         let span = (*from..*end).count();
@@ -167,9 +172,15 @@ pub fn run(
         let of = |k: &str| tally.orders.get(k).copied().unwrap_or(0);
         let rows: usize = tally.orders.values().sum();
         let blows = tally.blows.len();
+        let (top, (top_orders, top_filled)) = tally
+            .coins
+            .iter()
+            .max_by_key(|(_, v)| v.0)
+            .map_or(("-", (0, 0)), |(c, v)| (c.as_str(), *v));
+        let coins = tally.coins.len();
         let _ = writeln!(
             out,
-            "{name}\t{span}\t{:.1}\t{blows}\t{:.3}\t{rows}\t{}\t{}\t{}\t{}\t{wide}\t{wide_stick}\t{fine}\t{fine_stick}",
+            "{name}\t{span}\t{:.1}\t{blows}\t{:.3}\t{rows}\t{}\t{}\t{}\t{}\t{wide}\t{wide_stick}\t{fine}\t{fine_stick}\t{coins}\t{top}\t{top_orders}\t{top_filled}",
             count(listed) / count(span.max(1)),
             count(blows) * 7.0 / count(listed.max(1)),
             of("filled") + of("wave"),
