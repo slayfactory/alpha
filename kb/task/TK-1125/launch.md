@@ -1,235 +1,227 @@
-# TK-1125: what a live robot of version 4 needs (28.12, brought to 29.12.2026; no order sent by this page)
+# TK-1125: what a live robot of version 4 needs (28.12, brought to the measured road 29.12.2026; no order sent by this page)
 
-Owner: «ну давай ещзе поищешь взлом для сокращения риска и наверно все будем думать над запуском в прод» · «ну давай сдеаем задержку 3 мс, что в целом тоже более менее реально» · «Да под реальнуб задержку» · «меня интересует всегда просадка и риск ревард» · «зачем тебе 50 нужны были? рассчет на то что после тестов я встану в колокацию. и 4мс даже длинная задержка для колокации»
+Owner: «ну давай ещзе поищешь взлом для сокращения риска и наверно все будем думать над запуском в прод» · «ну давай сдеаем задержку 3 мс, что в целом тоже более менее реально» · «Ну вот видишь в любом случае быстрее чем ты планировал» · «меня интересует всегда просадка и риск ревард»
 
 **In five lines.**
-1. The variant to launch: version 4 with a third at +2.5 % and the brake, 1x. At a 6 ms road, 500 $: fall 7.8 % / risk-reward 1.86 / 3 469 $ (February - July) | 8.0 % / 2.01 / 848 $ (1 October - 18 December); seen days, backtest. In 30 days: 322 $ in October - December, the poorer and later range, 575 $ in February - July. The unseen August - September at 4 ms, no brake: +1 340 $. **Fall to plan with: 107 $ (21 %)**, not 7.8 %: one lot on a still coin can lose 57 - 64 $ at once.
-2. **At a fall over 8.6 % the orders go to 20 $ and the count goes on.** The brake's sum is kept on paper as if its quarter had been sent; back to the quarter when that fall is under 7 %; after 100 such small lots in all, off. A sound robot meets it in 7 | 5 % of half-years and loses about nothing by it; a robot with no edge costs 45 - 60 $ one time in twenty. The won share is a message, not a switch: as a switch it stops a sound robot in 66 % of half-years like October - December and saves no $ that the fall does not.
-3. A robot that gets half of the fast fills still earns (1 448 | 766 $ in 180 days against 3 439 | 1 955): it is repaired, not switched off. It is seen by the live count, 30 promised fast won lots, not by won %. The count is step (b), at 20 $ an order and up to 100 $ on a sub-account, and it goes on at every later size (§5 (b)).
-4. The exchange's ratio bans are not reached: at most 15 orders of one symbol in 10 minutes against 156 and more: N = 16 entries + 4 takes at most (§3). The nearer limit is 300 new orders in 10 s, 129 at most so far. Both belong to the account: the robot has a sub-account of its own.
-5. Missing altogether: sending and cancelling orders, the account's own stream, the state after a restart, the position check, a live book (§2). First step, no key: a robot core fed from the stored tape and compared with the engine send by send (§5 (a)).
+1. To launch: version 4, a third taken at +2.5 %, the brake, 1x, 500 $ fixed. Whole road 4 ms: fall 7.1 % / risk-reward 1.98 / 4 362 $ (February - July) | 7.1 % / 2.15 / 1 366 $ (1 October - 18 December), seen days, backtest.
+2. **Plan by the row «as in life»** (the measured tail in it, a model): 7.4 / 1.91 / 3 997 | 7.2 / 2.04 / 1 165 $; in 30 days 662 $ | 442 $, the poorer and later range; with the far stop of steps (c) and (d) about 620 | 430; October - December not yet cut for the choice made on it (about 0.86, model). **Fall to plan with: 107 $ (21 %)**, not 7 %: one lot on a still coin can lose 57 - 64 $ at once.
+3. A silent robot is the new risk: at the worst 60 s the fall is 36 | 14 %. A watcher after 1 s of silence holds it at 8.7 | 9.8 % (§ Guard).
+4. The first real order (20 $) needs the core's M1 - M4 and M9, the market exits of M6, the fills of M7 and M8, the live `@trade` feed, signed orders, the account stream, close-all at a restart, the position check, filters, hedge mode and the daily replay; none is written (§2, §5).
+5. Step (b) asks two counts: 14 of 20 promised in the first ms filled, and 20 of 30 promised within 4 ms. Open with the owner: four things (§6).
 
-## The road this page stands on: 6 ms
+## The road: 4 ms is the main road of this page
 
-**6 ms = the news (3.7 | 3.3 ms at the middle) + 3 ms for the order, read by $** (critic of the road, §2, `docs/research/reviews/tk1125-critic-2026-12-29-road-of-the-order.md` on `t3/tk1125-road-critic`). `В-396` (on `t3/tk1125-delay-tail`) reads the same words as 7 ms of the whole road; by $ the news' own spread makes it a 6 ms cell. 7 ms, a model mix of the 6 and 8 ms lots, one toss: 8.5 / 1.79 / 2 915 | 7.1 / 1.93 / 768.
+Measured in AWS Tokyo on 29.12 (`delay-tail.md`, `spec-v10.md` §16). Ms from the exchange's stamp of a print:
 
-Version 4 with a third, **with the brake**, 1x, 500 $; largest fall % / risk-reward / $ (bad case %: one in twenty redraws is worse); February - July | 1 October - 18 December 2026, seen days:
-
-| road | February - July | October - December |
-|---|---|---|
-| 4 ms, the fast case | 7.1 / 1.98 / 4 366 (7.4) | 7.1 / 2.15 / 1 372 (7.5) |
-| **6 ms, the road** | **7.8 / 1.86 / 3 469 (8.5)** | **8.0 / 2.01 / 848 (8.4)** |
-| 8 ms, the hard case | 9.7 / 1.74 / 2 369 (10.2) | 6.2 / 1.84 / 699 (7.7) |
-| 6 ms without the brake | 12.4 / 1.83 / 3 789 | 11.4 / 1.98 / 1 011 |
-
-| measured on 29.12 | ms at the middle / 9 of 10 / 99 of 100 |
+| leg | at 50 / 75 / 90 of 100 |
 |---|---|
-| order: send to the answer heard, AWS Tokyo, 60 post-only of ~6 $ (`delay-tail.md` on `t3/tk1125-delay-tail`) | 1.32 / 1.51 / 6.0; one way about 0.6 |
-| news: raw `@trade`, exchange time to heard, the same minute, six coins | 2.4 / 6.9 / 13.1 |
+| news, raw `@trade`, one line, all prints | 1.65 / 1.91 / 2.22 |
+| news in a crowd (300 prints and more in 24 ms of the coin) | 2.1 / 4.6 / 15 |
+| order, one way (60 post-only orders, quiet minutes) | about 0.6 |
+| the whole road | about 2.2 at the middle, 2.7 in a crowd |
 
-**Not measured:** the order in a rush; an order at the touch; the robot's own work between the print and the send; the news of our own fill. The timed order that would answer the first ([timed-order.md](timed-order.md)) is **not run** (`В-398`): the robot's own log shows it at step (b).
+4 ms is the middle with something to spare. **Not measured:** an order in a rush or at the touch, the robot's own work between the print and the send, the news of our own fill. The timed order ([timed-order.md](timed-order.md)) is **not run** (`В-398`): the robot's own log shows it at step (b). **The plan is the as-in-life row; 7 ms is the hard side.**
 
-Version 4 = `spec-v10.md`. `$` = one 500 $ deposit, February - July | 1 October - 18 December 2026 (seen days), backtest. Code is under [src/wickentry](../../../src/wickentry) (**not** `breakout::tick`, which `docs/ARCHITECTURE.md` calls the only strategy) and [looks/src](../../../looks/src). `docs/ARCHITECTURE.md` does not describe it.
+**One table: version 4 with a third, with the brake**; largest fall % / risk-reward / $ (500 $), seen days, backtest. 30 days = $ x 30 / 181 | x 30 / 79 (arithmetic).
+
+| whole road | February - July | 1 October - 18 December | $ in 30 days | source |
+|---|---|---|---|---|
+| 2 ms | 6.5 / 2.16 / 5 639 | 4.8 / 2.45 / 2 092 | 935 \| 794 | `neighbours.md` |
+| 3 ms | 6.0 / 2.01 / 4 944 | 5.0 / 2.32 / 1 685 | 819 \| 640 | `neighbours.md` |
+| **4 ms, the main road** | **7.1 / 1.98 / 4 362** | **7.1 / 2.15 / 1 366** | **723 \| 519** | `spec-v10.md` (after R5) |
+| **as in life: the plan** (critic's model) | **7.4 / 1.91 / 3 997** | **7.2 / 2.04 / 1 165** | **662 \| 442** | `delay-tail.md`, `spec-v10.md` §16 |
+| 6 ms (the page before; the fall of 8.6 % was drawn on it) | 7.8 / 1.86 / 3 469 | 8.0 / 2.01 / 848 | 575 \| 322 | `small-sticks.md` |
+| 7 ms, the hard side | 9.0 / 1.76 / 2 922 | 6.4 / 1.93 / 832 | 484 \| 316 | `delay-tail.md` |
+
+Rows other than 4 ms were counted before the R5 charge repair (4 ms then: 4 366 | 1 372 $).
+
+- October - December is the range where the stop's share, the exit and the window were picked (on version 1); `neighbours.md` reads its $ as about 0.86 of the base (model: 1 372 $ as about 1 190), the count for version 4 runs on `t3/tk1125-tops-oct`, and the plan row of that range follows it.
+- The 2 and 3 ms rows passed the verifier's recount (`tk1125-verifier-2026-12-29-three-tops.md`); new lots filled in the first ms are 51 | 45 % of the $ gained from 4 to 3 ms and 58 | 85 % from 3 to 2, so the plan does not stand on them.
+
+**1 - 28 December** (4 ms, `week-dec28.md`, counted before R5): brake 7.1 % / 1.54 / +231.3 $ / 164 trades; no brake 9.5 % / 1.56 / +297.3 $ / 164. 26 - 28.12 alone is one coin (MAGMAUSDT: 61.4 of 77.4 $).
+
+**Unseen days** (August - September, 4 ms, no brake, read once; critic `tk1125-critic-2026-12-27-aug-sep-reading.md`): +1 340 $, fall 35 $ (7 %), risk / reward 1.72; as in life +1 182 / 34 / 1.67. **The fall to plan with is about 107 $ (21 %):** one still-coin long (ROBOUSDT, 4 September) loses 57.5 $, 64 by the book, and was left out only because the deposit was busy. Before the stop's repair.
+
+## Guard of a silent robot (`delay-tail.md`, 4 ms lots)
+
+A robot that stops sending leaves lots with no stop (`countdownCancelAll` cancels orders, **not positions**). Exits sold late, brake, fall % of 500 $, February - July | October - December:
+
+| guard | fall at the worst silence, % | sound robot: $ lost (brake) | sound robot: fall % / risk-reward |
+|---|---|---|---|
+| none; silence of 1 / 10 / 60 s | 8.7 / 20.1 / 36.2 \| 9.8 / 13.5 / 14.4 | 0 | 7.1 / 1.98 \| 7.1 / 2.15 |
+| **watcher**: a second process with its own connection and a heartbeat, sells after 1 s of silence (the row of 1 s above; its own road and a false alarm are not counted) | 8.7 \| 9.8 | 0 | unchanged |
+| far stop at the exchange, 1.5 stop distances | 8.4 \| 9.9 | 14 \| 10 % | 7.5 / 1.72 \| 7.6 / 1.88 |
+| far stop, 2 distances | 8.7 \| 11.0 | 7 \| 3 % | 7.5 / 1.78 \| 6.1 / 1.99 |
+| far stop, 3 distances | 10.6 \| 8.4 | 7 \| 3 % | 7.5 / 1.79 \| 7.1 / 2.08 |
+
+- One lot, one in a hundred stopped lots, silence of 60 s, full size: 61 | 44 $; the worst 155 | 60 $. On 7 ms lots the worst 60 s takes the fall to 37.8 | 16.0 %.
+- How often a silence happens: **not known**. The far stop fired by the mark price: **not counted** (a walk of stored lots).
+- **By step:** (a) none, no orders. (a2) none for money; the watcher is tried in the drill's kill case (before (c), §5). (b) none required: at 20 $ the worst lot above is 8 $ or more (155 $ on a lot of at most 385 $; arithmetic), and the sub-account holds 100 $. **(c) and (d): both** - the watcher for a dead or deaf robot, a far stop for every open lot in case the watcher dies too. No distance of 1.5 / 2 / 3 costs under 2 % of the $ in both ranges (the rule of `delay-tail.md`), and none is chosen here. **The plan's $ do not hold the far stop:** 7 | 3 % of the $ at 3 distances, about 3 720 | 1 130 $, and risk / reward about 0.2 | 0.1 lower (arithmetic).
 
 ## 1. What the robot does
 
-Coins: every USDT-M coin contract at once except `LYNUSDT` (`В-356`: «лин не может быть в выборке. это неторгуемо») (still coins are any contract off the list; 576 | 529 coin contracts lived in the two ranges, `docs/research/reviews/tk1125-critic-2026-12-27-true-to-life.md:143`). List coins were 64 live ones on 26.12 (`tokyo-probe.md:59` on `t3/tk1125-brake`). Orders resting at once, at most: 8 | 16 over every contract, 7 | 11 on version 4's own coins (§3). The bar grid: the $ are the mean of four starts of the 0.25-s bar (125, 187, 0, 62 ms past the quarter second, spec 0.4); the robot is given one.
+Coins: every USDT-M coin contract except `LYNUSDT` (`В-356`: «лин не может быть в выборке. это неторгуемо»); still coins are any contract off the list. Orders resting at once, at most: 8 | 16 over every contract, 7 | 11 on version 4's own coins. The $ are the mean of four starts of the 0.25-s bar (125, 187, 0, 62 ms past the quarter second, spec 0.4); the robot is given one. Code of the backtest is [src/wickentry](../../../src/wickentry) (**not** `breakout::tick`) and [looks/src](../../../looks/src); `docs/ARCHITECTURE.md` does not describe it.
 
 | step | reads | sends / cancels | must be known before the send | spec |
 |---|---|---|---|---|
 | 0 day start | all prints of D-1 | - | price step per coin (80 % rule) → the list (step / price < 0.0001) | 1.1 - 1.3 |
-| 1 every print | trades: raw `@trade` on `/public`, several connections, the first heard wins (below) | - | 1 040 s of 0.25-s bars per coin (both MACDs); the print 1 s back; 60 s quiet per coin and side. After a start, 1 040 s of prints and 240 closed minutes a coin come from the exchange's history, or the coin waits 17 minutes (still coins 4 hours) | 2, 11.1 |
+| 1 every print | raw `@trade` on `/public`, several connections, first heard wins | - | 1 040 s of 0.25-s bars per coin (both MACDs); the print 1 s back; 60 s quiet per coin and side. After a start, 1 040 s of prints and 240 closed minutes a coin come from the exchange's history, or the coin waits 17 minutes (still coins 4 hours) | 2, 11.1 |
 | 2 blow ≥ 5 % | trades, 240 closed minutes | - | still coin or not (long, range < 10 %) | 1.6, 2.2 |
-| 3 bounce ≥ 2 %, the whole ms | trades | **GTX limit**, 0.05 % short of the extreme | extreme; size = min(500, 5 / (s + 0.00049)); list coins × min(1, book $ from extreme to stop / 35 425 long, 50 067 short); deposit free; ≤ 10 open a side, one a price (the backtest judges both at the **fill**, not before the send: 7.2, 13.1). No book, or a stop over 10 % from the best price: **full size**, so a lost depth feed sends full orders; what the robot does then: not decided | 4, 5.2, 8.1, 8.3, 7.2, 13.1 |
-| 4 refused (-5022) | answer to the send | **a new order** at the latest extreme: at once if a bounce was seen since it, else at the next ms that shows one; only while the order's life lasts | latest extreme | 6.3 - 6.5 |
+| 3 bounce ≥ 2 %, the whole ms | trades | **GTX limit**, 0.05 % short of the extreme | size = min(500, 5 / (s + 0.00049)); list coins × min(1, book $ extreme to stop / 35 425 long, 50 067 short); deposit free; ≤ 10 open a side, one a price (the backtest judges both at the **fill**). No book, or a stop over 10 % from the best price: **full size**, so a lost depth feed sends full orders; what the robot does then: not decided | 4, 5.2, 7.2, 8, 13.1 |
+| 4 refused (-5022) | answer | **a new order** at the latest extreme: at once if a bounce was seen since it, else at the next ms that shows one; only while the order's life lasts | latest extreme | 6.3 - 6.5 |
 | 5 not filled | trades | **cancel**: 1 s after arrival (list coins) or at the MACD 6/52/21 turn | arrival time | 12 |
 | 6 fill (also partial) | own account stream | **reduce limit**, a third at +2.5 % (list coins) | fill price, filled quantity | 10 |
-| 7 stop crossed | trades | limit at the stop, 100 ms → **cancel** → market; cancel the take | stop = fill × (1 ∓ s); robot-side, nothing rests at the exchange. **Armed by the print that fills us** (below), not by the exchange's fill message | 9, 9A |
-| 8 colour turns | 0.25-s bar ends **by the clock** | market for the rest; cancel the take | MACD 12/104/42: first the histogram must cross into our favour after the fill, then its first weaker bar | 11 |
-| 9 closed | account stream | - | deposit freed; result for the brake | 13 |
+| 7 stop crossed | trades | limit at the stop, 100 ms → **cancel** → market; cancel the take | stop = fill × (1 ∓ s), robot-side. **Armed by the print that fills us** (a print past our price after the order's answer), set right from the fill message | 9, 9A |
+| 8 colour turns | 0.25-s bar ends **by the clock** | market for the rest; cancel the take | MACD 12/104/42: the histogram crosses into our favour after the fill, then its first weaker bar | 11 |
+| 9 closed | account stream | - | deposit freed; result for the brake | 13, 14 |
 
-**Three additions of 29.12.**
-1. **Hear `@trade` on `/public`, not `@aggTrade` on `/market`:** the latter comes 130 - 150 ms late, `@trade` 3.8 ms at the middle (outside, not ours: nautilus_trader [issue 5629](https://github.com/nautechsystems/nautilus_trader/issues/5629), 9 - 10.11.2026, Google Tokyo).
-2. **Arm the stop by the print that fills us** (a print past our price after the order's answer), and set it right from the fill message when that comes. The engine lets a stop's print count one road after the fill and sells one road later; in life the fill's print is itself the news. Re-read on the stored walks (model, critic §8), 8 ms with the brake: **2 369 → 2 654 $ (+285) | 699 → 831 $ (+132)**, risk / reward 1.74 → 1.79 | 1.84 → 1.93, bad case 10.2 → 9.6 | 7.7 → 7.6 %; 7 ms, October - December: 768 → 862 $. Not counted at 6 ms. In no $ of the tables here.
-3. **Several connections racing for the news,** each print taken from the one that brings it first (by trade id). It aims at the tail (2.4 ms at the middle, 13.1 at 99 of 100, one line). The gain: **not counted**, the 29.12 reading heard one line.
+Two points: (1) the engine sells one road after a stop's print; in life the fill's print is itself the news, so arming by it gains, at 7 ms, +160 | +68 $ and -0.5 | -0.2 point of fall (`delay-tail.md`, walk of stored lots; at 4 ms **not counted**). (2) Racing three connections takes 17 - 26 % off the 90th of 100 in a crowd and nothing off the middle (`delay-tail.md`); the $ gain is **not counted**.
 
-## 2. What exists, what does not
+## 2. What exists, what does not (tree of 29.12, master 0176f08ef)
 
 | part | code | verdict |
 |---|---|---|
-| price step | `blowlist.rs:198` | once a day over D-1 (it takes a whole day's prints; on a coin's first day the backtest uses that same day, a look at later data, spec: «a few lots»): a coin with no D-1 is not traded, or gets a rule |
-| MACD state, bar clock, quiet time, blow test, order price, lot size, stop test | `macd.rs:310-379`, `blow.rs:398-410`, `blow.rs:736`, `riskexit.rs:247`, `walk.rs:166` | take as is (one value at a time), but `f64`: `mod.rs` calls it a research pass, the hot-path rule bans `f64` for price and size |
-| brake (half / quarter) | `looks/sitecount/src/brake.rs`, 220 lines, in master | take as is |
-| entry, resend, order life | `blow.rs:1072-1345` (`flight_fill`), `Life` at `blow.rs:330`, `whole_ms` `blow.rs:957` | **rewrite**: walks a slice of a stored file (not look-ahead, see under the table) |
+| price step | `src/wickentry/blowlist.rs:198` | once a day over D-1. A coin with no D-1: the backtest takes that same day, a look at later data; the robot does not trade it that day, or gets a rule (not decided) |
+| MACD state, bar clock, blow test, quiet time, order price, lot size, stop test | `macd.rs:310-379`, `blow.rs:398-410`, `blow.rs:736`, `riskexit.rs:247`, `walk.rs:166` | take as is (one value at a time), but `f64`: a research pass, the hot-path rule bans `f64` for price and size |
+| brake | `looks/sitecount/src/brake.rs` (220 lines) | take as is (`LAUNCH`, `Replay::size`) |
+| entry, resend, order life | `blow.rs:1072-1345` (`flight_fill`), `Life` `blow.rs:330`, `whole_ms` `blow.rs:957` | **rewrite**: walks a slice of a stored file (not look-ahead, below) |
 | lots, caps, exits | `engine.rs` 2 961 lines, `macd.rs` 2 031, `walk.rs` 790 | **rewrite** as a per-event state machine |
-| 1 s of life, still coin, take, size by book, stop limit, deposit | `looks/src/assembly/{rows,read}.rs` 1 568, `longline/still.rs` 916, `riskset/{books,money,walk}.rs` 1 072 | **rewrite**: a second pass over finished lots, minute-bar and book files |
-| websocket transport, kept-alive request line | `src/collector/{net,reactor,session,shard,binance}.rs` 3 670 lines, `probe/lines.rs` 476 (Linux) | reuse the transport |
-| live trades | `src/collector/binance.rs:3` takes `aggTrade` | **wrong stream** (take raw `@trade` on `/public`, §1): documented at 100 ms batches ([connector](https://github.com/binance/binance-connector-python/blob/master/clients/derivatives_trading_usds_futures/src/binance_sdk_derivatives_trading_usds_futures/websocket_streams/streams/market_api.py), `aggregate_trade_streams`); 30 s of measurement on BTC and ETH: event time behind the trade 61 ms at 75 of 100, 150 at 90, raw `@trade` 1 ms (between the exchange's own two stamps, so not the road to srv) (`tokyo-probe.md` on `t3/tk1125-brake`), but no futures documentation for raw `@trade` was found |
-| live book behind the price | none (the collector keeps no depth, В-115) | **missing**: diff depth is 100 / 250 / 500 ms ([connector](https://github.com/binance/binance-connector-python/blob/master/clients/derivatives_trading_usds_futures/src/binance_sdk_derivatives_trading_usds_futures/websocket_streams/streams/public_api.py)); the backtest reads a vendor's book stamped before send - 1 ms |
-| signed order path (send, cancel, errors, rate counters) | 0 lines | **missing** |
+| 1 s of life, still coin, take, size by book, stop limit, deposit | `looks/src/assembly/{rows,read}.rs`, `longline/still.rs`, `riskset/{books,money,walk}.rs` | **rewrite**: a second pass over finished lots, minute bars and book files |
+| websocket transport | `src/collector/{net,reactor,session,shard}.rs`, `probe/lines.rs` (476 lines, Linux) | reuse |
+| live trades | raw `@trade` on `/public`: only `probe/lines.rs:399-460` (the recorder); the collector `binance.rs:282` takes `aggTrade` on `/market` | **wrong stream in the collector** (`@aggTrade` comes 130 - 150 ms late): take the probe's. No futures documentation of raw `@trade` was found |
+| live book behind the price | none (the collector keeps no depth, В-115) | **missing**: diff depth is 100 / 250 / 500 ms; the backtest reads a vendor's book stamped before send - 1 ms |
+| signed orders (send, cancel, errors, rate counters) | 0 lines | **missing** |
 | own account stream (fills, listen key or WS session) | 0 lines | **missing** |
-| state on disk after a restart (open lots, stops, takes, deposit, brake sum); 1 040 s of prints and 240 closed minutes a coin refetched from the exchange's history, or a wait (17 minutes; still coins 4 hours) | 0 lines | **missing** |
+| state on disk after a restart (open lots, stops, takes, deposit, brake sum) and the history refetch | 0 lines | **missing** |
 | robot's lots against the exchange's position and open orders | 0 lines | **missing** |
-| exchange filters (tick, quantity step, min notional, price band), leverage, position mode | 0 lines | **missing** |
-| silent-robot guard (countdown cancel, a far stop at the exchange) | 0 lines | **missing** |
+| exchange filters (tick, quantity step, min notional, price band), leverage, hedge mode | 0 lines | **missing** |
+| silent-robot guard (watcher, countdown cancel, far stop) | 0 lines | **missing** |
 
-**Not look-ahead: a way of walking the file.** The code computes the end of the wave from later bars, but uses it only once the print in hand is past that end (`blow.rs`, `Life::over`). A second engine without that shortcut makes the same trades on 99 % of the sticks and decides the same on cut tapes (134 023 and 62 876 decisions, 0 differ); the stored engine itself was not run on a cut tape. What the $ do use afterwards: the size is cut to what printed in the second after the fill, the 1 s is judged at the fill, the deposit is dealt in the order of fills (`spec-v10.md`, «Known only afterwards»).
+**Not look-ahead:** the code computes the end of the wave from later bars but uses it only once the print in hand is past it (`blow.rs`, `Life::over`). A second engine without the shortcut agrees on 99 % of the sticks and on cut tapes (134 023 and 62 876 decisions, 0 differ). What the $ do use afterwards: the size cut by the second after the fill, the 1 s judged at the fill, the deposit dealt in fill order (`spec-v10.md`, «Known only afterwards»).
 
 ## 3. What the exchange allows
 
-Binance's documentation pages answered this machine with HTTP 202 and no text. Used instead: Binance's own connector on GitHub and search extracts. No live endpoint was called. Filters: public `exchangeInfo` of 28.12.2026 09:39 UTC: smallest order 5 $ on every contract of our lots, 200 orders a contract, price band 10 - 40 %. Today's `tickSize` differs from the engine's step in 31 | 23 % of the lots: round prices by `tickSize`, take the list from the 80 % rule only. The file: `/box/offload-srv-2026-12-28/tk1125-exinfo.json` on the Storage Box.
+Binance's documentation pages answered this machine with HTTP 202; used instead: Binance's own connector on GitHub and search extracts. No live endpoint was called. Filters: public `exchangeInfo` of 28.12.2026 09:39 UTC (`box:offload-srv-2026-12-28/tk1125-exinfo.json`): smallest order 5 $ on every contract of our lots, 200 resting orders a contract, price band 10 - 40 %. Today's `tickSize` differs from the engine's step in 31 | 23 % of the lots: round prices by `tickSize`, take the list from the 80 % rule only.
 
-| what | allows | source |
-|---|---|---|
-| new orders | 300 in 10 s, 1 200 a minute per account; 200 resting a contract | [FAQ](https://www.binance.com/en/support/faq/281596e222414cdd9051664ea621cdc3) (dated 12.2024), critic `true-to-life.md:142` |
-| cancels against that count | by the connector's text a cancel does not count against the orders (IP weight 1); the header of one cancel confirms | [connector](https://github.com/binance/binance-connector-python/blob/master/clients/derivatives_trading_usds_futures/src/binance_sdk_derivatives_trading_usds_futures/rest_api/api/trade_api.py): `new_order` «1 on 10s order rate limit», `cancel_order` only «Weight(IP): 1» |
-| post-only | `timeInForce = GTX`; refused -5022 if it would take; a refused order appears in no history and no stream, only in the answer | [change log](https://developers.binance.com/docs/derivatives/usds-margined-futures/change-log) via search |
-| order over WebSocket | `ws-fapi` `order.place`; IP weight 0; shares the order count with REST (search extract of the ws general info, **not shown** in the linked file) | [connector](https://github.com/binance/binance-connector-python/blob/master/clients/derivatives_trading_usds_futures/src/binance_sdk_derivatives_trading_usds_futures/websocket_api/api/trade_api.py) |
-| which is faster from Tokyo | not known: the probe of `tokyo-probe.md` has not run (В-383) | |
-| position mode | one-way nets a long and a short of one coin; version 4 holds both at once (on every contract 31 - 36 of 3 505 fills, 21 - 24 of 1 478 a grid; on version 4's list 19 - 21 of 1 708 and 4 - 5 of 674) → **hedge mode**; `reduceOnly` cannot be sent in hedge mode, the close goes by `positionSide` | [connector](https://github.com/binance/binance-connector-python/blob/master/clients/derivatives_trading_usds_futures/src/binance_sdk_derivatives_trading_usds_futures/rest_api/api/trade_api.py), `new_order` |
-| smallest order | 5 $ on every contract of our lots (`exchangeInfo`, above); **reduce-only** closing orders exempt, and reduce-only cannot be sent in hedge mode, so for the take: **not known in hedge mode**. It decides step (b): the take is a third, so an entry under 15 $ gives a take under 5 $ (fills under 15 $ on every contract today: 8 \| 13 a grid). Fills under 5 $: 4 of 3 505, 2 of 1 478; lot step and 5 $ cost -7 \| -1 $ | [search](https://dev.binance.vision/t/code-4164-msg-orders-notional-must-be-no-smaller-than-100-unless-you-choose-reduce-only/17535), `true-to-life.md:141` |
-| price step on our coins | `tickSize` of the filters above differs from the engine's step in 31 \| 23 % of the lots: round prices by `tickSize`, take the list from the 80 % rule only | `/box/offload-srv-2026-12-28/tk1125-exinfo.json` on the Storage Box |
-| leverage and margin | ≤ 20x in an account's first 30 days; resting orders hold margin. 16 × 500 $ + 500 $ open = 8 500 $ → 425 $ at 20x, **850 $ at 10x, more than the deposit** (arithmetic); the top leverage of our small coins is not known (brackets by contract). On version 4's own coins at most 7 \| 11 orders rest at once, not 8 \| 16. At 1 000 $ positions twice that | [FAQ](https://www.binance.com/en/support/faq/360033162192) via search |
-| silent robot | `countdownCancelAll`, per contract, weight 10, heartbeat (their example 30 s / 120 s), checked every ~10 ms. It cancels orders, **not positions**: a dead robot leaves lots with no stop. Only on contracts with a resting order: 16 x 10 x 2 = 320 weight a minute of 2 400; on every contract it would be 11 220 | [connector](https://github.com/binance/binance-connector-python/blob/master/clients/derivatives_trading_usds_futures/src/binance_sdk_derivatives_trading_usds_futures/rest_api/api/trade_api.py), `auto_cancel_all_open_orders` |
+| what | allows |
+|---|---|
+| new orders | 300 in 10 s, 1 200 a minute per account ([FAQ](https://www.binance.com/en/support/faq/281596e222414cdd9051664ea621cdc3), dated 12.2024); cancels do not count against it (connector, `cancel_order` «Weight(IP): 1») |
+| post-only | `timeInForce = GTX`; refused -5022 if it would take; a refused order appears only in the answer ([change log](https://developers.binance.com/docs/derivatives/usds-margined-futures/change-log)) |
+| order over WebSocket | `ws-fapi` `order.place`; shares the order count with REST (search extract, not shown in the connector) |
+| position mode | **hedge mode is needed**: a long and a short of one coin stand together **3 times a grid** (one-way nets them); `reduceOnly` cannot be sent, the close goes by `positionSide` |
+| smallest order | 5 $; a closing order is exempt only when reduce-only, which hedge mode forbids, so for the take **not known**. A take is a third, so an entry under 15 $ gives a take under 5 $: step (b) uses 20 $ |
+| leverage and margin | ≤ 20x in an account's first 30 days. **Resting orders hold margin** (the engine holds none): counted from the send, **-51 \| -25 $ at the worst** (`spec-v10.md` 13.1). Arithmetic: 16 × 500 $ + 500 $ open = 8 500 $ → 425 $ at 20x, 850 $ at 10x, more than the deposit; at 1 000 $ positions twice that. The top leverage of our small coins is not known (brackets by contract) |
+| silent robot | `countdownCancelAll`, per contract, weight 10, heartbeat (30 s / 120 s in the example); on contracts with a resting order: 320 weight a minute of 2 400 |
 
-**What version 4 sends** (entry orders, cell 6101, every contract before the list, so an upper edge; srv `/tmp/tk1125-po/{fj,oct}/new4/run/p*/blow-orders.tsv`, `/tmp` can be wiped):
+**What version 4 sends** (entry orders, every contract before the list; 4 ms stored lots; srv `/tmp/tk1125-po/{fj,oct}/new4`, `/tmp` can be wiped), a grid, February - July | October - December: 7 291 - 7 307 | 3 306 - 3 315 sends; most in any 10 s / 1 min 16 / 30 | 63 / 155; with cancels 43 / 82 | 178 / 446. All new orders (refused ones, takes, exits), 10 s / 1 min, of the 300 / 1 200 allowed (the verifier's count): every contract 32 / 58 | **129 / 336**; version 4's own coins at most 27 / 41 | **78 / 195**.
 
-| a grid | Feb - Jul | Oct - Dec |
-|---|---|---|
-| sends | 7 291 - 7 307 | 3 306 - 3 315 |
-| most in any 10 s / 1 min | 16 / 30 | 63 / 155 |
-| resting at once, most | 8 | 16 |
-| all new orders, counted: every contract / version 4's own coins at most | 32 / 58 · 27 / 41 | **129 / 336** of 300 / 1 200 · **78 / 195** |
-| with cancels, every contract | 43 / 82 | 178 / 446 |
-
-New orders = a send and its refused ones, a take for a filled list lot, a market order at each exit, a limit before it at each stop (the verifier's count, grid 0; busiest 10 s 4 December 22:47 UTC; «list» there is by the decimals of prices, near, not the 80 % rule). If every send had four: 64 / 120 | 252 / 620. The critic's «2 | 1 windows over 300» with cancels on every contract (`true-to-life.md:142`) is not reproduced: at most 282 with a limit and a market order at every exit.
-
-### The quantitative rules (ratio bans): version 4 is far under them
-
-Read 29.12.2026 on the exchange's page [Binance Futures Trading Quantitative Rules](https://www.binance.com/en/support/faq/4f462ebe6ff445d4a170be7d9e897272) (last updated 31.08.2026), regular and VIP 1 - 3 accounts. Checked **per symbol**, fixed 10-minute windows (00:00 - 00:10, ...). Rejected orders do not count, reduce-only orders do.
-
-| ratio | recorded from, orders of the symbol in the window | restricted at |
-|---|---|---|
-| unfilled: 1 − executed quantity / quantity of all orders placed in the window | 10 000 / 1.2^(N−1) | ≥ 0.99 |
-| invalid cancel: GTC, GTX, GTD, RPI cancelled within 5 s / all of them | 5 000 / 1.2^(N−1) | ≥ 0.99 |
-| expired IOC / FOK (we send none) | 5 000 / 1.2^(N−1) | ≥ 0.99 |
-| dust, orders under 50 $ | 10 000 / 1.2^(N−1) | ≥ 0.9 |
-| bans counted over 24 h | - | ≥ 10 |
-
-N = symbols with open orders, long and short counted twice; an order filled or cancelled inside the window does not count in N (the page's answer 3). A violation: no opening or adding on that symbol for 5 minutes (error -4400); 10 in 24 h: 2 hours; 10 symbols restricted at once: the whole account, 2 hours, reduce-only. `GET /fapi/v1/apiTradingStatus` shows it. Also: with open orders or positions on 50 contracts the exchange may set the account reduce-only.
-
-**Version 4's own numbers** (stored sends at 6 ms, cell 8506, every contract before the list, entry limits; a take and the exits come only with a fill and lower the ratios; a grid):
-
-| | February - July | October - December |
-|---|---|---|
-| orders / fills / cancels | 7 290 - 7 306 / 3 382 - 3 389 / 3 901 - 3 917 | 3 306 - 3 315 / 1 414 - 1 424 / 1 890 - 1 895 |
-| most in one window: orders of one symbol / of all | 15 / 37 | 15 / 263 |
-| symbol-windows with no fill (their cancel ratio is taken as 1.0, the upper edge: under 5 s are 1 767 - 1 792 of about 3 900 stored cancels in February - July) | 2 950 - 2 958 | 1 355 - 1 359 |
-| over a threshold, N = what rests | 0 | 0 |
-| over, if N were every side with an order in the window (against answer 3) | 0 | 54 - 55 |
-
-- **With N as the page defines it we are never recorded:** 15 orders of one symbol at most in 10 minutes, against 156 and more: N = 16 entries + 4 takes at most (5 000 / 1.2^19). The nearer limit is 300 new orders in 10 s, 129 at most so far. Both belong to the account: the robot has a sub-account of its own.
-- The robot still reads `apiTradingStatus` and takes -4400 as «this coin is closed for 5 minutes».
-
-## Unseen days (August - September, 4 ms, read once; `docs/research/reviews/tk1125-critic-2026-12-27-aug-sep-reading.md`)
-
-Version 4 with a third +1 340 $, fall 35 $ (7 %), risk / reward 1.72; version 1 +603 / 106 $ / 1.47. As in life +1 182 / 34 / 1.67. **The fall to plan with is about 107 $ (21 %):** one still-coin long (ROBOUSDT, 4 September) loses 57.5 $, 64 by the book, and was left out only because the deposit was busy. Before the stop's repair.
+**Ratio bans are far off** ([Quantitative Rules](https://www.binance.com/en/support/faq/4f462ebe6ff445d4a170be7d9e897272), 31.08.2026; per symbol, fixed 10-minute windows, rejected orders not counted): at most 15 orders of one symbol in a window against 156 and more (N = 16 entries + 4 takes at most; counted on the 6 ms stored sends, **not re-counted at 4 ms**). The nearer limit is 300 new orders in 10 s, 129 at most. Both belong to the account: the robot has a sub-account of its own, reads `apiTradingStatus`, and takes -4400 as «this coin is closed for 5 minutes».
 
 ## 4. Where backtest and live can differ, by $ at stake
 
-Rows 1 - 14 were counted on the 4 ms lots and are not re-counted at 6 ms.
+Rows are counted on the 4 ms lots (now the main road), before the stop-charge repair: base 4 404 | 1 377 $. Rows do not add up. **All at once** (refusal rule H-621; `true-to-life.md` §A.3): as in life 3 781 | 1 162 $ (fall 11 | 12 %), worst sensible 1 857 | 627 $ (14 | 18 %), of the engine's 4 396 | 1 339.
 
-Base 4 404 \| 1 377 $ (`earlier-send.md`, before the stop-charge repair); critic rows against 4 405 \| 1 388 $ on the old post-only rule. Rows do not add up.
-
-**All at once** (the refusal rule of H-621, before the stop's repair; `true-to-life.md` §A.3): as in life **3 781 \| 1 162 $** (fall 11 \| 12 % of 500 $), worst sensible **1 857 \| 627 $** (14 \| 18 %), of the engine's 4 396 \| 1 339. 59 \| 66 % of version 4's $ is filled in the first 4 ms after the arrival.
-
-| # | difference | $ F-J \| O-D | the robot writes, per lot or send |
+| # | difference | $ Feb-Jul \| Oct-Dec | the robot writes |
 |---|---|---|---|
-| 1 | delay: 2 / 3 / 4 / 6 / 8 ms give 5 603 / 4 958 / 4 404 / 3 616 / 2 645 \| 2 007 / 1 617 / 1 377 / 911 / 764 (fall % of 500: 9.7 / 8.1 / 10.3 / 14.0 / 18.1 \| 6.4 / 7.3 / 9.7 / 13.6 / 10.4) | at 8 ms **-1 759 \| -613**; after the stop's repair 4 ms 4 608 \| 1 477, 8 ms 2 802 \| 830: **-1 806 \| -647** (fall 10.1 → 17.6 \| 9.5 → 8.1 %, `post-only.md`). 2, 3, 6 ms: old ruler only | exchange T of the bounce print, its arrival, send, answer, `transactTime` |
-| 1a | **the road is 6 ms, not 4** (with the brake, rows of the road above): 4 → 6 ms **-897 \| -524**; 6 → 8 ms -1 100 \| -149 | in the headline | the same |
-| 2 | share of the prints past our price: others stand with us (queue) | a tenth: **-797 \| -257**; a quarter: -371 \| -165 (`true-to-life.md:132`) | $ at our price at send and fill; prints past it in 100 ms and 1 s; filled / ordered |
-| 3 | exit book eaten by the crowd (worst of three books) | **-654 \| -99** | book at send of the exit, fill price against the walk |
-| 4 | feed lateness in Tokyo (inside row 1): the news alone is at 5 ms and later in 17 of 100 sends; over 4 ms about 25 of 100 in the three autumn days, 37 in the nine days of November; order way 1.5 / 3 ms on top | -578 \| -183 / -1 225 \| -325 (`true-to-life.md:128`) | arrival − T of every print |
-| 5 | market order past the exchange's price band | -80 \| -25 | rejects, partial fills of the market order |
-| 6 | stop's limit of 100 ms filled only by later prints, behind a queue | -3 \| -3; ten times our $: -82 \| -12 | limit's filled quantity, market's price |
-| 7 | 1 s of life at 1 s: the queue ahead; the backtest drops late fills afterwards, a robot's cancel flies | not known: fills between 1 000 ms and the cancel's arrival | cancel send, answer, fill T − arrival |
+| 1 | the road: 4 → 7 ms (brake, the table above; R5 not in it) | -1 444 \| -540 | T of the bounce print, its arrival, send, answer, `transactTime` |
+| 2 | share of the prints past our price (queue) | a tenth: -797 \| -257; a quarter: -371 \| -165 | $ at our price at send and fill; prints past it in 100 ms and 1 s; filled / ordered |
+| 2a | the first ms after the arrival goes to others | the order still stands: -364 \| -164 (brake); the order is lost: -923 \| -664 | fill ms - arrival ms, promised first-ms lots filled |
+| 3 | exit book eaten by the crowd (worst of three books) | -654 \| -99 | book at the exit's send, fill price against the walk |
+| 4 | lateness in the rush (inside row 1: the plan row holds its share) | see the table of roads | arrival − T of every print |
+| 5 | market order past the price band | -80 \| -25 | rejects, partial fills |
+| 6 | stop's 100 ms limit filled only by later prints behind a queue | -3 \| -3; ten times our $: -82 \| -12 | limit's filled quantity, market's price |
+| 7 | 1 s of life: the queue ahead; a robot's cancel flies | not known | cancel send, answer, fill T − arrival |
 | 8 | a touch may fill live | errs against the backtest, +97 \| +40 | fills with no print past our price |
-| 9 | «the whole ms» of the bounce: live does not know the ms is over until a later print or a wait | not known: ms from the last print of that ms to the decision | decision stamp − arrival of that print |
-| 10 | book for the size is up to 100 ms old live | not known: lots whose factor changes on a 100 ms old book (stored books can count it, no orders) | book age at send, factor |
-| 11 | live tape is raw or aggregated, the backtest's is the `aggTrade` archive | not known: sends that differ between the two on one day | record both |
-| 12 | resting orders hold nothing in the model; several can fill before the others are cancelled | not known: moments where resting + open > deposit × leverage (lots refused in the model: 23 \| 24 a grid) | margin in use at every send |
-| 13 | tick: the engine's step comes from prints, the exchange's `tickSize` may be finer | they differ today in 31 \| 23 % of the lots (the filters of §3) | both, per coin and day |
-| 14 | funding: none in the backtest; 4.75 \| 1 lots a grid stand over a mark (`true-to-life.md:140`) | 11 \| 4 $ at a rate of 1 % | funding paid, per lot |
+| 9 | «the whole ms» of the bounce: live knows it is over only from a later print or a wait | not known | decision stamp − arrival of that print |
+| 9a | the clock ends a bar before its last prints are heard | not known; exits 3 - 4 ms later about 0 | last print's arrival - bar end |
+| 10 | book for the size up to 100 ms old | not known | book age at send, factor |
+| 11 | live tape raw, the backtest's is the `aggTrade` archive | not known | record both |
+| 12 | resting orders hold nothing in the model | §3, margin | margin in use at every send |
+| 13 | tick: engine's step vs `tickSize` | differ in 31 \| 23 % of the lots | both, per coin and day |
+| 14 | funding: none in the backtest | 11 \| 4 $ at a rate of 1 % | funding paid, per lot |
 
 ## 5. Ladder
 
-About 8 | 5 lots a day a grid (6 ms, February - July | October - December).
+About 8 | 6 lots a day a grid (4 ms: 1 484 | 475 lots in 181 | 79 days).
 
-### The switch-off line at the road
+### The switch-off line (drawn at 6 ms, read again at 4 ms: it stands)
 
-**The line: a fall over 8.6 %, looked at after every closed piece, from the 20th lot, brake on. Action: 20 $ an order, count on; back to the quarter under 7 % on paper; after 100 small lots in all, off.** The won line 0.540 x lots - 13.6 is written to the log only. It replaces 0.575 / 7.5 %, which was drawn at 4 ms. The form stays, the slope and the fall move. The rule of the two numbers, written before the count: at 6 ms each line alone calls the same share of sound histories, the two together at most 1 in 20 (`looks/src/assembly/rows/brake/road.rs`, stored lots of 4 / 6 / 8 ms, 4 000 histories a grid of 3-day blocks; `tools/p42/tk1125/brake/road.sh`; tables `brake/road-*.tsv`).
+**A fall over 8.6 %, looked at after every closed piece, from the 20th lot, brake on. Action: 20 $ an order, count on; back to the quarter under 7 % on paper; after 100 small lots in all, off.** The won line 0.540 x lots - 13.6 is written to the log only (form: `looks/src/assembly/rows/brake/road.rs`; calls: `brake/road-called.tsv`).
 
-The tables and the caveat below were counted for the two-part form (won or fall). The adopted fall line alone calls within 300 lots at 6 ms a sound robot in 2.4 % of histories of both ranges and a half-filled one in 20.3 % (`brake/road-called.tsv`).
+Calls within 300 lots, % of histories (both ranges mixed; mean of four grids):
 
-**Calls within 300 lots, % of histories** (both ranges together; mean of four grids):
-
-| robot | road | 0.575 / 7.5 (old) | **0.540 / 8.6** | 0.495 / 7.9 (drawn on October - December alone) |
-|---|---|---|---|---|
-| sound | 4 ms | 3.7 | **0.2** | 0.2 |
-| sound | **6 ms** | 25.1 | **4.9** (grids 4.8 - 5.0) | 8.2 |
-| sound | 8 ms | 63.8 | **31.4** | 39.5 |
-| half of the fast fills | 4 ms | 67.6 | **29.8** | 12.4 |
-| half of the fast fills | **6 ms** | 93.8 | **70.7** | 48.6 |
-| half of the fast fills | 8 ms | 97.7 | **83.9** | 71.9 |
-
-**The 4.9 % is of histories that mix both ranges. A season lived whole: 3.0 or 25.3 %, 9.8 % by days; over 180 days 7.4 | 66.3 %, the fall alone 6.8 | 5.0 %** (critic, `tk1125-critic-2026-12-29-launch-page.md` §1, with the $ of each action).
-
-**Half of the fast fills missing** (each fill ≤ 4 ms after the arrival that won is gone with chance 1/2, losers kept, the deposit dealt again), 6 ms:
-
-| line | called within 50 / 100 / 300 / 600 lots, % | half are called by lot | 8 in 10 by lot |
+| robot | road | won or fall (as counted) | fall alone (as used) |
 |---|---|---|---|
-| 0.575 / 7.5 | 10 / 36 / 94 / 100 | 126 | 207 |
-| **0.540 / 8.6** | 2 / 14 / 71 / 95 | **205** | 366 |
-| 0.495 / 7.9 | 6 / 15 / 49 / 75 | 311 | 707 |
+| sound | **4 ms** | 0.2 | **0.0** |
+| sound | 6 ms | 4.9 | 2.4 |
+| half of the fast fills | **4 ms** | 29.8 | **2.6** (by range 2.6 \| 1.9) |
+| half of the fast fills | 6 ms | 70.7 | 20.3 |
 
-**The one caveat that changes the decision: the line is 1 in 20 over both ranges, not in each.** By range at 6 ms a sound robot is called within 300 lots: **3.0 % in February - July, 25.3 % in October - December** (the old line: 18.0 and 64.0 %). October - December won 52.7 % at 6 ms against 59.4 % in February - July, under the line's slope: **its own stored path is called by 0.540 / 8.6 at lot 163 on all four grids** (the old line: lot 122). A line drawn by the same rule on October - December alone is 0.495 / 7.9 %: it calls 4.3 % there and 8.5 % in February - July, but it is slow on the fakes (half of the histories only by lot 311, past the 300 the line has a count for).
-
-- The fall line has a count for 180 days: 6.8 | 5.0 %. The unseen days' one lot (57.5 $, 64 by the book) is 11 - 13 % of 500 $: **at full size it alone crosses the 8.6 % line of a sound robot.**
-- At 8 ms the line calls a sound robot in 31 % of histories: a road that slow is stopped by the delay the robot reads from its own stamps (step (a)), not by this line.
-- The fall line now stands above the brake's quarter (7 %): the quarter lives from 7 to 8.6 %.
-- The lines are drawn on the same seen days the version was built on.
+- **At 4 ms the fall line almost never calls a half-filled robot: missing fills are for the live count (b), counted at 4 ms by the critic (below).** In the log the won line sees them at 4 ms in 28.9 % of histories within 300 lots (19.7 | 67.3 by range), a sound robot in 0.2 %. On the stored 4 ms path neither part calls a grid (`brake/road-path.tsv`). At 6 ms October - December the won part calls at lot 163, the fall alone never (8.1 % at most); within 300 lots a sound robot is called in 3.0 | 25.3 % by both parts, 2.4 | 0.4 % by the fall alone.
+- **At 4 ms over 180 days** (critic, `tk1125-critic-2026-12-29-launch-road.md` §2): a sound robot crosses 8.6 % in 0.0 | 1.1 % of histories, as in life 1.2 | 0.4; with half of the fast won lots gone in 6.6 | 13.3 %, and it still earns 2 371 | 1 499 $ against 4 387 | 3 213; with no edge always, at lot 109 | 98, and it loses 50 | 55 $ one time in twenty (122 | 114 without the line).
+- One still-coin lot (57.5 $, 64 by the book, 11 - 13 % of 500 $) alone crosses the line of a sound robot at full size. It does not end a sound robot: back after 33 - 46 small lots, 15 - 26 $ lost by the line.
+- Not redrawn: at 4 ms one sound half-year in twenty falls over 7.4 | 8.2 %; a line anywhere from 7.5 to 10 % moves the one-in-twenty loss of a robot with no edge by 7 $.
 
 ### The steps
 
-| step, its question | size, the most it loses | goes on | stops |
+| step, its question | size, most it loses | goes on | stops |
 |---|---|---|---|
-| (a) no orders: does the robot decide what the engine decides on the same day's archive? | 0 $ | the first 100 sends, none unexplained (coin, side, ms, price; ours) | any send unexplained |
-| **(a2) the drill, one coin, 20 $:** a send and its cancel; a refused post-only; a partial fill; a long and a short at once; the robot killed with a lot open and started again; own lots = the exchange's position after each | cents | all six as written | any difference |
-| **(b) the live count of the fast fills: is what the tape promises in the first 4 ms really filled?** | **20 $ an order**, flat (at 15 $ the take is under 5 $ in 70 \| 75 % of the list lots); **100 $ on a sub-account of its own, the most that can be lost**; stored 6 ms lots at 20 $: worst lot -1.47 $, mean 14 days +22 \| +13 $ | **30 promised fast won lots, at least 19 of them filled.** Promised = the 6 ms replay of the same day's tape; filled = the robot has a fill of the same coin and side within 2 s. Of 100 sound robots 2 - 4 fail even with the hardest queue, of 100 with half fakes 4 pass. One to five weeks. Here the road by $ is read from the robot's own log (`В-398`): up to 7.5 ms | under 19: no larger size until the cause is found; the road by $ over 7.5 ms (beyond 8 ms no $ were counted) |
-| (c) half: do the $ per lot hold as the orders grow? | 250 $ working deposit | the line not crossed; a $ mark: **not counted**; the last 30 promised fast won lots at 19 or more; a far stop at the exchange for every open lot | the switch-off line |
-| (d) the plan («частичный компаунд», В-390) | 500 $ | runs while the line is not crossed | the switch-off line; the line with positions up to 1 000 $: **not counted** |
+| (a) no orders: does the robot decide what the engine decides on the same day? | 0 $ | the first 100 sends, none unexplained (coin, side, price, and the exchange's stamp of the bounce print, not the ms of our send; ours) | any send unexplained |
+| **(a2) the drill, one quiet coin, 20 $:** a send and its cancel; a refused post-only; a long and a short at once; a close under 5 $ in hedge mode; the robot killed with a lot open and started again, close-all closes it; own lots = the exchange's position after each. A partial fill cannot be ordered: made-up messages to the core. **Before (c), the same drill:** a far stop set, moved and cancelled; the robot killed again, the watcher closes the lot | cents; 8 $ or more if a lot is left on a running coin | all as written | any difference |
+| **(b) the live count: is what the tape promises in the first 4 ms really filled?** | **20 $ an order**, flat; 10x for the margin only (16 resting + 5 open orders = 420 $, 42 $ of margin); **100 $ on a sub-account of its own, the most that can be lost**; stored 4 ms lots at 20 $ (with the take and the 100 ms limit; by market alone not counted): worst lot -1.35 $, largest fall 4.2 $, mean 14 days +28 \| +18 $ | **Two counts, won and lost lots alike: of 20 promised in the first ms after the arrival at least 14 filled, and of 30 promised within 4 ms at least 20.** Promised = the **4 ms** replay of the same day's tape; filled = the robot has a fill of the same coin and side within 2 s. Of 100 sound robots 0 are stopped, 8 \| 4 behind 5 000 $ at our price; 1 \| 2 pass with half of the fast fills refused, 5 \| 3 with half of the first ms, 0 with all of it (seen days). 11 \| 8 days at the middle, 21 \| 18 nine times in ten, 32 \| 21 at most. The road by $ from the robot's log: up to about 5 ms the plan row stands, from 5 to 7.5 the plan is that road's row | either count short: no larger size until the cause is found; the road over 7.5 ms (beyond 7 ms: only the 8 and 12 ms rows, `delay-tail.md`) |
+| (c) half: are larger orders filled as the small ones, do the exits cost what the replay says? | 250 $ working deposit; no edge: 25 - 28 $ one time in twenty; one still-coin lot 29 - 32 $ at once | **40 promised fast won lots since the first day of (b), at least 25 filled** (of 100, started at every lot, while (b) is started on every day: 9 \| 1 stopped behind 5 000 $, 5 \| 5 pass with half missing; 13 \| 18 days at the middle, 37 \| 33 at most); filled $ against ordered $ and exit price against the replay, lot by lot (bar set from the log of (b), before (c)); the line not crossed; watcher and far stop | under 25; the switch-off line |
+| (d) the plan («частичный компаунд», В-390) | 500 $; no edge: 50 - 55 $ one time in twenty; one still-coin lot 57 - 64 $ at once | while the line is not crossed; the last 40 promised fast won lots at 25 or more (the bar of (c) carried on; its false stops as a rolling count are not counted); watcher and far stop | the switch-off line; under 25: the size does not grow until the cause is found |
 
-- **If (b) stays under 19:** the size does not grow; what such a robot earns: 8.9 / 1.84 / 1 438 | 8.8 / 2.04 / 361 (`small-sticks.md`); the 3 - 5 % sticks stay off.
-- Fast (of a promised lot) = filled within 4 ms of the order's arrival, result above zero, on the replay of the same day's tape; the exchange's own ms of acceptance, refusal and fill are written to the log.
+- «Fast» = filled within 4 ms of the order's arrival on the replay of the same day's tape; «fast won» = with a result above zero. A robot 2 ms later than the replay still gets 94 | 84 % of the won lots of 2 - 4 ms, 77 | 74 % of the first ms and all of 5 - 8 ms.
+- **If (b) falls short:** the size does not grow. The first ms wholly refused, the order lost: 7.6 / 1.97 / 3 443 | 5.0 / 2.14 / 708; the order still standing and filled by later prints: 7.3 / 1.97 / 4 002 | 7.6 / 2.28 / 1 208, which the count does not see: the log writes fill ms - arrival ms. Half of the fast won lots missing: 7.8 / 1.98 / 2 332 | 8.2 / 2.23 / 663. The 3 - 5 % sticks stay off.
+- The share of the prints (row 2) is **not** decided by (b).
 
-The share of the prints (row 2) is **not** decided by (b): it appears only when our $ are large against what prints past our price.
+**What the first real order needs:** M1 - M4, M9 (the loop), the stop and colour exits of M6, the fills of M7, the sends and fills of M8, the live `@trade` feed and the start's history, signed orders, the account stream, `countdownCancelAll` (a dead robot's resting orders), cancel-all and close-all at a restart, the position check, filters, hedge mode, the daily 4 ms replay. **Not before (c):** M5, the take and the 100 ms limit of M6, the exit prices of M7 and M8, the live book, the brake, the watcher, the far stop. At (b) the lot leaves by market at the stop or at the colour turn; the full exits run at 20 $ before (c). So the drill's far-stop and watcher cases run before (c); before (b) a killed robot's lot is closed by close-all at the restart.
 
-### The first step: the core on the stored tape (no key, no account, no connection)
+**What is counted again when the road is 4 ms instead of 6:**
+
+| step | at 4 ms |
+|---|---|
+| (a) | nothing to recount: the core's fill simulator takes the road as a parameter, set 4 ms |
+| (a2) | nothing to count |
+| (b) | counted: the $ of the version and of a half-filled robot, the line's calls; counted by the critic: the two counts, their errors, days, $ at 20 $ |
+| (c) | half of the 4 ms row by arithmetic: 2 181 \| 683 $, the same fall in % |
+| (d) | counted: the table of roads. Positions up to 1 000 $: **not counted**, not needed before (d) |
+
+### The first step: the robot core on the stored tape (no key, no account, no connection; **not written**)
+
+Takes in, one at a time: prints in tape order; bar ends and the 1-s cancel as clock events cut from the prints' own stamps; before the day, D-1 prints (step), 240 closed minutes, 1 040 s of warm-up; the stored book at each send and exit. A fill simulator plays the exchange (spec 6, 7, 9.4, 9A, 10.2, 11.4) and tells the core «refused», «filled», «stopped»; the core never reads a later print. New module under `src/` (name not chosen); price and size as integers, no allocation per event.
+
+Modules, one executor each. All lines below are of today's tree; `E:` = `src/wickentry/`, `L:` = `looks/src/`.
+
+| M | module, inputs | needed before | test against the engine (same day, coin, grid) | reuses |
+|---|---|---|---|---|
+| 1 | **the types**: event, decision, lot, state, integer price/size | (b) | compiles; round trip to the engine's `f64` | none |
+| 2 | **coin list**: D-1 prints, 240 closed minutes → step, listed, still | (b) | step and list equal for every coin and day | `E:blowlist.rs:198` `grid_step`; `L:fastturn/load.rs:21,404` (FINE); `L:longline/still.rs:59` `windows`; `L:riskset/lots.rs:12` (`DROPPED`) |
+| 3 | **bars and MACD**: prints + clock → colour turns, order life 6/52/21 | (b) | same bar ends and exit signals | `E:macd.rs:310-379` (`MacdState`, `bar_of`, `bar_end`), `E:macd.rs:92` `WARM_MULT`, `:762` (the cross), `:890` (the first weaker bar), `E:engine.rs:604` `wave_end_on` |
+| 4 | **blow, extreme, bounce, send, resend**: prints + clock + refused → send / cancel | (b) | sends, ms, price, attempt number exact | `E:blow.rs:389-410` (`ref_print`, `short_of`, `take_quiet`), `:736` `order_price`, `:957` `whole_ms`, `E:filter.rs:76` `tick_round`; `flight_fill` `:1072` is the text to follow |
+| 5 | **size**: stop distance, book, deposit, brake → $ and coins; the launch rule (spec 15: not in the comparison) | (c) | size equal before the print cap | `E:riskexit.rs:247` `lot_usd`, `L:riskset/books.rs:56` `answer`, `L:riskset/money.rs:53` `scale`, `looks/sitecount/src/brake.rs:23,101` |
+| 6 | **exits**: fill, prints, signals → take, stop limit, market, cancel | stop and colour by market (b); take and 100 ms limit (c) | part, send ms, price, coins exact | `E:walk.rs:166` `stop_hit`, `L:assembly/read.rs:435` `limit_sale`, `L:riskset/walk.rs:15,28` (take), `E:book/stopnews.rs:80` `moved_exit` |
+| 7 | **fill simulator** (the tape as exchange): order, tape, book → refused, filled, exit prices | fills (b); exit prices (c) | fills and exit prices exact | `E:fillcap.rs:53,80`, `looks/sitecount/src/cap.rs:40` `CapBook`, `looks/sitecount/src/book.rs:62` `through_tape`, `E:crossed.rs:143` `has` |
+| 8 | **comparison**: rows of the core and of the engine → one report of differences | sends, fills (b); exit prices (c) | the named allowed differences below, each counted apart | the engine's `blow-orders.tsv`, lots, walk rows |
+| 9 | **the main loop**: events in (prints and clock events of all coins in one order), decisions out; the books of open orders and lots, the warm-up, the order of the modules; one lot a price, at most 10 a side (spec 7.2) | (b) | the rows below, over all coins of a day | the modules above |
+
+**Order:** M1 first (all read it). Then **M2, M3, M5, M7 in parallel** (no shared state). M4 waits for M2 (step, listed), M3 (order life) and the refusals (M7, or the engine's list); M6 waits for M3 and M7; M9 (the loop and spec 7.2) goes to one executor after M6; M8 is written alongside M4 (its input is the engine's stored files, known today) and runs last, after M9; for step (a) without M5.
 
 | | |
 |---|---|
-| replaces | the walk over a window's slice: `flight_fill`, `Life`, `whole_ms` (`blow.rs`), lots and caps (`engine.rs`), the MACD scanner over slices (`macd.rs`; `MacdState` and the bar clock stay), `walk.rs`; the second passes over finished lots: `looks/src/assembly/{rows,read}.rs`, `riskset/{books,money,walk}.rs`, `longline/still.rs` |
-| takes in, one at a time | prints in tape order; the bar ends and the 1-s cancel as clock events cut from the prints' own stamps; before the day: D-1 prints (step), 240 closed minutes, 1 040 s of warm-up; the stored book at each send and exit |
-| the tape plays the exchange | a small fill simulator beside the core applies spec 6, 7, 9.4, 9.5, 10.2, 11.4 and tells the core «refused», «filled», «stopped»; the core never reads a later print |
-| prints for comparison, one row each | **send**: grid, coin, side, ms, price, size $ before the print cap, attempt number; **cancel**: ms, reason (1 s, wave, extreme); **refused**: ms; **fill**: ms, price, coins; **exit**: part (take, stop limit, market, colour), send ms, price, coins |
-| equal means | sends, prices, sizes, cancels, exits **exact** (ms equal; price and size to the price and lot step) against the engine's run of the same day, coin and grid, no «close enough» |
-| named allowed differences, each counted apart | (1) the engine cuts size by the prints of the second after the fill: compare before the cut; (2) it drops a list lot filled over 1 s after arrival, the core cancels at arrival + 1 000 ms + 4; (3) it deals the 500 $ in fill order, the core holds it at the send or lets all through (compare before the deposit); (4) refused sends come to the engine from a list: the core's simulator gets the same list; (5) a coin's first day takes its own day's step; (6) `LYNUSDT` out, the hand-removed BABYUSDT fill; (7) `f64` against integers on an exact 2 % or 5 % (spec R1) and off-grid prices (R2). Anything else is a fault in one of the two |
-| days (seen only) | **14 April 2026** and **4 December 2026**, the busiest send days of their ranges (grid 0, cell 6101, every contract: 155 sends, 82 filled; 434 and 229; a median day 33 and 35). 4 December is a crash day, so a quiet day beside it is the next to add |
+| rows to compare | **send**: grid, coin, side, ms, price, size $ before the print cap, attempt; **cancel**: ms, reason (1 s, wave, extreme); **refused**: ms; **fill**: ms, price, coins; **exit**: part, send ms, price, coins |
+| equal means | ms equal; price and size to the price and lot step; no «close enough» |
+| named allowed differences | (1) the engine cuts size by the prints of the second after the fill: compare before the cut; (2) it drops a list lot filled over 1 s after arrival, the core cancels at arrival + 1 000 ms + 4; (3) it deals the 500 $ in fill order: compare before the deposit; the brake apart: the engine's closed pieces fed to M5, the share equal at every send; (4) refused sends come to the engine from a list: the simulator gets the same list; (5) a coin's first day takes its own day's step; (6) `LYNUSDT` out, the hand-removed BABYUSDT fill; (7) `f64` against integers on an exact 2 % or 5 % (spec R1) and off-grid prices (R2); (8) an exit without a book is charged from the gaps of the whole range (spec 11.4): compare its ms and coins, not its price. Anything else is a fault in one of the two |
+| days (seen only) | 14 April and 4 December 2026, the busiest send days of their ranges (grid 0: 155 sends, 82 filled; 434 and 229; a median day 33 and 35). 4 December is a crash day, so a quiet day beside it next |
 
-## 6. From the owner (only what is open; each only with their word)
+**Equal does not prove:** that fills are real (M7 is made of the engine's own functions), refusals (the list is given), much of the exits (22 | 23 lots of version 4 a grid on these days, 8 | 5 of the first ms, 5 | 6 in more than one piece: before (c) the core runs over all stored days), and the bar in life: the clock ends a bar while its last prints are still flying, 2.2 ms for 9 of 10, 15 in a crowd. The core closes a bar N ms after its end, N = 0 in the comparison; a colour exit 3 - 4 ms later costs about 0 $ (`delay-tail.md`).
+
+## 6. From the owner (only what is open)
 
 | what is asked | cost |
 |---|---|
-| word for step (b), real orders of 20 $ | up to 100 $ on the account |
-| the robot's machine in AWS Tokyo: `В-378` says AWS is closed to the owner («я заблокирован там»), while the 29.12 timing ran on a t3.micro there; whether the robot may live on such a machine is not on our pages | 0.0054 - 0.0136 $/h (t4g.nano - t3.micro) + 0.005 $/h address: about 8 - 14 $ a month |
-| a trading key (futures only, no withdrawal, bound to the machine's address, through the private card only); hedge mode, leverage set | free |
+| the word to write the robot core (§5) | no key, no money |
+| the word for real orders of 20 $, on a sub-account of 100 $ | up to 100 $ |
+| the robot's machine in AWS Tokyo (`В-378`: «я заблокирован там»; the timing of 29.12 ran on one there; whether the robot may live on it is his word) | 0.0054 - 0.0136 $/h (t4g.nano - t3.micro) + 0.005 $/h address: about 8 - 14 $ a month |
+| a trading key (futures only, no withdrawal, bound to the machine's address, through the private card only); hedge mode and leverage set | free |
