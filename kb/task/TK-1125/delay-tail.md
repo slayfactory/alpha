@@ -10,9 +10,11 @@ Seen days only: February - July and 1 October - 18 December 2026; LYNUSDT out. V
 
 **Headline rows: the whole road in 4 ms** (with the brake, fall / risk-reward / $: F-J 7.1 / 1.98 / 4 366, O-D 7.1 / 2.15 / 1 372). **The 7 ms rows and «as in life, order 3 ms» stay as the hard side**; no row is dropped.
 
-Measured by the coordinator's probe beside the exchange (AWS Tokyo apne1-az4, 13 minutes, 571 596 prints, no orders): feed 1.60 ms at the middle, 2.14 at 90 %, 13.8 at 99 %; the last print of its ms with 300 prints and more in 24 ms (n 445): 1.76 at the middle, 2.14 at 75 %, 16.3 at 90 %; request to the gate one way 0.37 in the bursts (n 620). With the order's 0.6 the road is **about 2.2 ms at the middle**. The long record is below. The Google recorder's 3.3 | 3.7 ms is an upper edge, not our place.
+The headline is the middle of the road; the measured tail takes about 5 % of its $ at 100 - 299 prints and 15 % at 300 and more (model, a mix of the fixed cells; the fall is not counted). With the owner's 3 ms for the order the middle is 4.6 ms, 5.1 in the crowd: between the 4 and 7 ms rows, about 4 080 | 1 260 and 3 840 | 1 170 $ on a straight line.
 
-**The long record** (same machine, 29.12, 07:08 - 08:50 UTC, 174 coins, three connections of `alpha collect probe`, 1.44 h in common, 1 195 502 coin-ms heard on all three; `data/tk1125/tokyo-aws-1229/race.txt` on the PC, not in git). Ms from the trade's whole ms to heard (so 0 - 1 too long); a coin's last print of its ms:
+Measured by the coordinator's probe beside the exchange (AWS Tokyo apne1-az4, 13 minutes, 571 596 prints, no orders): feed 1.60 ms at the middle, 2.14 at 90 %, 13.8 at 99 %; the last print of its ms with 300 prints and more in 24 ms (n 445): 1.76 at the middle, 2.14 at 75 %, 16.3 at 90 %; request to the gate one way 0.37 in the bursts (n 620). With the order's 0.6 the road is **about 2.2 ms at the middle**. The long record is below. The Google recorder's 3.3 | 3.7 ms is an upper edge at the middle, not our place; at 90 % in the crowd this place is no faster (8.3 - 15.1 against 8.2 | 9.1).
+
+**The long record** (same machine, 29.12, 07:08 - 08:50 UTC, 174 coins, three connections of `alpha collect probe`, 1.44 h in common, 1 195 502 coin-ms heard on all three; read by `feed-lateness/long.rs`, its print `feed-lateness/long.txt`; inputs `data/tk1125/tokyo-aws-1229/{b,c,d}` on the PC, not in git; line b's recording is cut off at its end and read to there). Ms from the trade's whole ms to heard (so 0 - 1 too long); a coin's last print of its ms:
 
 | prints of the coin in 24 ms | lines | n | half | 75 % | 90 % | 95 % | 99 % |
 |---|---|---|---|---|---|---|---|
@@ -24,7 +26,7 @@ Measured by the coordinator's probe beside the exchange (AWS Tokyo apne1-az4, 13
 | 300 and more | first of two | 15 861 | 2.07 | 3.74 | 12.5 | 19.1 | 60.2 |
 | 300 and more | first of three | 5 287 | 2.04 | 3.34 | 12.0 | 18.1 | 57.7 |
 
-With the order's 0.6 ms one way the whole road in the crowd is about 2.7 ms at the middle, about 5 at 75 % and about 16 at 90 %. **Racing three connections takes a fifth to a quarter off the late part and nothing off the middle: most of the lateness in the crowd is common to all lines.** Not shown: where the common part arises, and the order's own way in a crowd. One quiet morning, no blow of 5 % was looked for in it.
+With the order's 0.6 ms one way the whole road in the crowd is about 2.7 ms at the middle, about 5 at 75 % and about 16 at 90 % (11 - 21: the row is 379 bursts of 25 coins, and one line's ms are counted three times in its n). **Racing three connections takes about a fifth (17 - 26 %) off the 90 % in the crowd and nothing off the middle. Most of the lateness is common: of the crowd's coin-ms over 8 ms late on one line 83 % are late on all three (over 16 ms 70 %).** It arises on the feed's side, not in our machine: inside the late spans 146 requests to the gate came back in 0.81 ms at the middle, all before the feed, and every coin of the feed was late at once. Not shown: the feed's servers or the way to them, and the order's own way in a crowd. (The 146 are the verifier's spans; `long.rs`, whose span runs from a late trade to its first arrival, has 364 spans with 166 requests inside at the same 0.81 ms, 162 of them answered before the span ended.) One quiet morning, no blow of 5 % was looked for in it.
 
 ## The rule, written before any number
 
@@ -169,7 +171,7 @@ The stop stands from the fill and two roads, as the early third does (verifier R
 
 ## Where the real 7 ms lots lie (for the 2025 plan)
 
-On srv, `/tmp` is a tmpfs: **gone at a reboot**. **Kept (29.12):** `box:offload-srv-2026-12-28/tk1125-delay-tail-lots-full.tar.zst` (Storage Box; 1 768 120 159 B, md5 `d2f0da5da3785d1dde6a51c5eb7361f4`, checked there): `tk1125-dt7/{fj,oct}` and `tk1125-po/{fj,oct}/{new4,new8,new8c}` with their books, paths from `/tmp`; lots and walks without books also in `/data/tk1125/delay-tail-lots/lots.tar.zst` (97 580 574 B). `tools/p42/tk1125/delay-tail/box.sh`, `keep.sh`.
+On srv, `/tmp` is a tmpfs: **gone at a reboot**. **Kept (29.12):** `box:offload-srv-2026-12-28/tk1125-delay-tail-lots-full.tar.zst` (Storage Box; 1 768 120 159 B, md5 `d2f0da5da3785d1dde6a51c5eb7361f4`, checked there): `tk1125-dt7/{fj,oct}` and `tk1125-po/{fj,oct}/{new4,new8,new8c}` with their books; 2 979 of the books are links to `/data/tk1125/newdays/*/warm-store`, which is not in the pack: do not delete it, or pack it too, paths from `/tmp`; lots and walks without books also in `/data/tk1125/delay-tail-lots/lots.tar.zst` (97 580 574 B). `tools/p42/tk1125/delay-tail/box.sh`, `keep.sh`.
 
 | range | lots `sn/p{0,250,500,750}/`, walk `walk.tsv`, books `store/` | lots 7107 (version 4) | 3407 (version 1) | 3707 (3 % blow) | 7117 (news once) | 7112 / 3412 (12 ms) | walk rows |
 |---|---|---|---|---|---|---|---|
@@ -223,7 +225,7 @@ Every row: largest fall % / risk-reward / $ (bad case %). F-J = February - July,
 | largest fall, sound robot, brake, % (no stop 7.1 both) | 7.5 / 7.5 / 7.5 | 7.6 / 6.1 / 7.1 |
 | largest fall, worst 60 s silence, brake, % (no stop 36.2 / 14.4) | 8.4 / 8.7 / 10.6 | 9.9 / 11.0 / 8.4 |
 
-The stop stands from the fill and two roads, as the early third does (verifier R1: the first reading let it fire from the first print after the fill and priced it 1.8 - 10 times too dear).
+The stop stands from the fill and two roads, as the early third does (verifier R1: the first reading let it fire from the first print after the fill and priced it 2.3 - 10 times too dear).
 
 ### The rule's lines on these rows
 
