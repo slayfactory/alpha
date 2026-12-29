@@ -129,6 +129,78 @@ Largest fall % of 500 $ / risk-reward / $ / $ per 1 $ of bad case:
 
 **Next step.** Not in the launch. S is written to the robot's log, unsent; version 4's live orders measure the order's way and the fast fills. One row (H) goes to the 2025 reading (the critic's §7). «S of 4 - 5 % only» is counted and goes no further: 74 and 46 % of the paired draws.
 
+## Are the fast fills real? (a stress of the entry, not a rule)
+
+Owner: «кажется что входы внутри этих 4мс это фейки» · «ну не утверждаю но прям серьезное подозрение» · «меня интересует всегда просадка и риск ревард». **No threshold, life of the order or coin is chosen from this block.**
+
+**How a missed lot is taken.** The order is gone (it is not filled later in its life: that would need a new engine pass), so its money, its coin and side are free, and **the deposit is dealt again** from all the orders: a later order of the same coin or of the other stream may take the place. The brake is replayed on the new deal. d = exactly half of the fast winners (filled <= 4 ms after the arrival, result above zero) of each grid drawn at random, every loser kept, 1 000 draws; each figure's middle and bad one in twenty is taken on its own. Fast fills of version 4 and of S are treated alike.
+
+**What it says at 4 ms with the brake.**
+- Without every fill of the first ms SET stays ahead on both ranges: 6.9 / 1.93 / 6 432 $ and 6.8 / 2.26 / 1 062 against version 4's 7.6 / 1.97 / 3 443 and 5.0 / 2.14 / 708.
+- With half of the fast winners missing both still earn; SET is ahead on February - July (4 036 against 2 332 $) and **behind version 4 in October - December (551 against 663 $)**.
+- SET falls to version 4's $ in October - December once 40 % of the fast winners are missing (51 % without the brake); per $ of bad case, without the brake, at 33 %. On February - July it never does in $. SET earns zero at 83 % missing (October - December); version 4 does not reach zero.
+- At 6 and 8 ms the margin is gone sooner: at 8 ms in October - December SET is under version 4 with every fill.
+
+**No brake** (fall % / risk-reward / $ / lots a grid):
+
+| line, stress | version 4, Feb - Jul | SET, Feb - Jul | version 4, Oct - Dec | SET, Oct - Dec |
+|---|---|---|---|---|
+| 4 ms, a. all fills | 10.1 / 1.96 / 4 608 / 1 484 | 10.7 / 1.90 / 8 172 / 2 795 | 9.5 / 2.12 / 1 477 / 474 | 10.2 / 1.99 / 2 040 / 835 |
+| 4 ms, b. fills <= 1 ms missed | 9.9 / 1.96 / 3 676 / 1 100 | 9.1 / 1.92 / 6 581 / 2 081 | 5.6 / 2.15 / 721 / 242 | 8.5 / 2.21 / 1 081 / 350 |
+| 4 ms, c. fills <= 4 ms missed | 8.1 / 1.83 / 1 826 / 652 | 6.5 / 1.81 / 2 999 / 1 009 | 4.3 / 2.07 / 489 / 182 | 5.9 / 2.14 / 600 / 214 |
+| 4 ms, d. half of fast winners missed, middle | 11.9 / 1.96 / 2 677 / 1 221 | 12.7 / 1.92 / 4 593 / 2 229 | 13.0 / 2.11 / 760 / 386 | 14.6 / 2.01 / 773 / 668 |
+| 4 ms, d. the same, bad 1 in 20 | 12.7 / 1.94 / 2 638 / 1 221 | 13.8 / 1.91 / 4 530 / 2 229 | 14.3 / 2.07 / 734 / 386 | 15.9 / 1.97 / 736 / 668 |
+| 6 ms, a. all fills | 12.4 / 1.83 / 3 789 / 1 404 | 11.3 / 1.78 / 6 730 / 2 575 | 11.4 / 1.98 / 1 011 / 428 | 12.2 / 1.85 / 1 169 / 710 |
+| 6 ms, b. fills <= 1 ms missed | 9.7 / 1.84 / 2 760 / 944 | 10.2 / 1.81 / 4 842 / 1 602 | 5.0 / 1.88 / 690 / 254 | 7.3 / 1.97 / 985 / 359 |
+| 6 ms, c. fills <= 4 ms missed | 7.7 / 1.71 / 1 241 / 561 | 7.5 / 1.68 / 1 845 / 743 | 6.6 / 1.87 / 457 / 190 | 7.3 / 1.86 / 525 / 221 |
+| 6 ms, d. half of fast winners missed, middle | 14.6 / 1.81 / 1 866 / 1 149 | 20.6 / 1.79 / 3 046 / 2 012 | 15.6 / 1.97 / 500 / 366 | 21.5 / 1.88 / 321 / 597 |
+| 6 ms, d. the same, bad 1 in 20 | 15.9 / 1.79 / 1 825 / 1 149 | 24.7 / 1.78 / 2 979 / 2 012 | 17.1 / 1.94 / 480 / 366 | 24.6 / 1.85 / 287 / 597 |
+| 8 ms, a. all fills | 17.6 / 1.63 / 2 802 / 1 290 | 20.1 / 1.62 / 4 631 / 2 219 | 8.1 / 1.86 / 830 / 399 | 13.5 / 1.84 / 805 / 625 |
+| 8 ms, b. fills <= 1 ms missed | 9.0 / 1.71 / 1 952 / 826 | 12.5 / 1.66 / 3 025 / 1 258 | 7.5 / 1.86 / 613 / 246 | 7.4 / 1.82 / 809 / 347 |
+| 8 ms, c. fills <= 4 ms missed | 10.1 / 1.64 / 1 110 / 581 | 12.7 / 1.62 / 1 643 / 744 | 7.8 / 1.80 / 434 / 197 | 7.4 / 1.73 / 466 / 225 |
+| 8 ms, d. half of fast winners missed, middle | 23.2 / 1.62 / 1 287 / 1 082 | 40.8 / 1.62 / 1 840 / 1 795 | 12.3 / 1.85 / 408 / 348 | 23.7 / 1.84 / 169 / 540 |
+| 8 ms, d. the same, bad 1 in 20 | 24.8 / 1.60 / 1 248 / 1 082 | 45.2 / 1.61 / 1 784 / 1 795 | 13.7 / 1.82 / 388 / 348 | 26.6 / 1.81 / 137 / 540 |
+
+**With the launch brake** (fall % / risk-reward / $ / lots a grid):
+
+| line, stress | version 4, Feb - Jul | SET, Feb - Jul | version 4, Oct - Dec | SET, Oct - Dec |
+|---|---|---|---|---|
+| 4 ms, a. all fills | 7.1 / 1.98 / 4 366 / 1 484 | 8.7 / 1.93 / 7 778 / 2 795 | 7.1 / 2.15 / 1 372 / 475 | 8.0 / 2.01 / 1 859 / 836 |
+| 4 ms, b. fills <= 1 ms missed | 7.6 / 1.97 / 3 443 / 1 100 | 6.9 / 1.93 / 6 432 / 2 082 | 5.0 / 2.14 / 708 / 242 | 6.8 / 2.26 / 1 062 / 350 |
+| 4 ms, c. fills <= 4 ms missed | 6.3 / 1.86 / 1 699 / 652 | 6.2 / 1.81 / 2 849 / 1 009 | 4.2 / 2.02 / 468 / 182 | 5.1 / 2.13 / 581 / 214 |
+| 4 ms, d. half of fast winners missed, middle | 7.8 / 1.98 / 2 332 / 1 222 | 9.1 / 1.98 / 4 036 / 2 236 | 8.2 / 2.23 / 663 / 388 | 8.5 / 2.06 / 551 / 672 |
+| 4 ms, d. the same, bad 1 in 20 | 8.1 / 1.95 / 2 277 / 1 222 | 9.4 / 1.96 / 3 963 / 2 236 | 8.5 / 2.16 / 625 / 388 | 8.8 / 1.99 / 501 / 672 |
+| 6 ms, a. all fills | 7.9 / 1.87 / 3 468 / 1 404 | 9.3 / 1.84 / 6 071 / 2 581 | 8.0 / 2.01 / 846 / 431 | 8.2 / 1.93 / 919 / 723 |
+| 6 ms, b. fills <= 1 ms missed | 7.9 / 1.85 / 2 546 / 944 | 7.3 / 1.83 / 4 590 / 1 603 | 5.0 / 1.77 / 599 / 256 | 6.2 / 2.00 / 921 / 362 |
+| 6 ms, c. fills <= 4 ms missed | 6.5 / 1.76 / 1 125 / 561 | 6.4 / 1.71 / 1 713 / 743 | 5.7 / 1.81 / 400 / 190 | 6.2 / 1.84 / 467 / 222 |
+| 6 ms, d. half of fast winners missed, middle | 8.9 / 1.84 / 1 438 / 1 155 | 11.2 / 1.89 / 2 359 / 2 021 | 8.8 / 2.04 / 361 / 370 | 10.2 / 1.93 / 178 / 612 |
+| 6 ms, d. the same, bad 1 in 20 | 9.4 / 1.81 / 1 379 / 1 155 | 12.2 / 1.86 / 2 282 / 2 021 | 9.1 / 1.97 / 331 / 370 | 11.0 / 1.86 / 143 / 612 |
+| 8 ms, a. all fills | 10.1 / 1.75 / 2 348 / 1 294 | 10.5 / 1.71 / 3 826 / 2 230 | 6.4 / 1.85 / 694 / 402 | 8.0 / 1.83 / 529 / 629 |
+| 8 ms, b. fills <= 1 ms missed | 7.3 / 1.70 / 1 705 / 826 | 8.5 / 1.71 / 2 714 / 1 258 | 6.0 / 1.80 / 554 / 246 | 6.7 / 1.84 / 745 / 347 |
+| 8 ms, c. fills <= 4 ms missed | 8.1 / 1.64 / 880 / 581 | 8.4 / 1.66 / 1 440 / 744 | 6.3 / 1.80 / 384 / 197 | 6.6 / 1.73 / 409 / 226 |
+| 8 ms, d. half of fast winners missed, middle | 11.4 / 1.65 / 797 / 1 093 | 16.8 / 1.77 / 1 273 / 1 809 | 8.0 / 1.87 / 279 / 352 | 10.7 / 1.90 / 94 / 553 |
+| 8 ms, d. the same, bad 1 in 20 | 11.9 / 1.62 / 749 / 1 093 | 18.1 / 1.74 / 1 208 / 1 809 | 8.5 / 1.81 / 251 / 352 | 11.4 / 1.83 / 69 / 553 |
+
+**Break-even** (share of fast winners missing, losers all kept, %; middle of 200 draws a step of 5 %):
+
+| line | brake | SET $ no more than version 4 | SET $ per bad case no more than version 4 | SET earns zero | version 4 earns zero |
+|---|---|---|---|---|---|
+| 4 ms | no brake | never ; 51 | 97 ; 33 | never ; 80 | never ; never |
+| 4 ms | brake | never ; 40 | - | never ; 83 | never ; never |
+| 6 ms | no brake | 82 ; 23 | 73 ; at 0 | 91 ; 69 | 99 ; 100 |
+| 6 ms | brake | 83 ; 14 | - | 91 ; 72 | 100 ; 99 |
+| 8 ms | no brake | 71 ; at 0 | 57 ; at 0 | 83 ; 63 | 93 ; 100 |
+| 8 ms | brake | 70 ; at 0 | - | 84 ; 69 | 95 ; 97 |
+
+(Bad case and $ per bad case are not given with the brake: this stage does not replay the brake inside each redraw. The critic's §4 does, above.)
+
+**Beside the critic's §2 and the coordinator's quick count** (4 ms, no brake, lots thrown out and not dealt again). Taken the same way, the reader gives their rows: b 9.1 | 8.5 %, 6 544 | 945 $ and c 6.3 | 5.9 %, 2 975 | 530 $ for SET; 9.9 | 5.6, 3 675 | 701 and 8.1 | 4.3, 1 831 | 474 for version 4. Where the figures differ by over 1 point of fall or 50 $:
+- dealt again, SET gets back 136 $ (b) and 70 $ (c) in October - December: the freed money and coin take other lots;
+- d on February - July: the critic drops every second won lot in order and does not deal again, 4 519 $ against this middle of 4 593 (74 $);
+- the coordinator's flat half gives this fall and these $ (12.8 | 14.2 %, 4 530 | 750 $) but risk-reward 1.92 | 2.00 against 1.30 | 1.25 (`fast-4ms.tsv`, «d flat half»): halving the size of each fast winner halves the mean win; counting half of the winners keeps it, as the draws here do (1.92 | 2.01).
+
+Tables: `small-sticks/fast-4ms.tsv`, `-6ms`, `-8ms` (with the «deleted, not dealt again» rows and the flat half), `fast-even-*`, `fast-curve-*` (every step of 5 %), `fast-share-*` (lots and $ by the ms of the fill).
+
 ## Count (no $, 4 ms; `small-sticks/count.tsv`)
 
 | | February - July | October - December |
@@ -146,6 +218,7 @@ The count was taken at 4 ms only. Over the floor of 100 lots.
 - Engine gate: the 5 % cell of this pass equals H-621's lots on both ranges and four grids, before and after the exit news (12 «equal» lines a range, no difference).
 - Reader gate: version 4 4 608 | 1 477 $ at 4 ms; at 8 ms 2 802 | 830 $, as `post-only.md`.
 - Ten S lots of SET by hand against the raw tape (`tools/p42/tk1125/small-sticks/hand.py`; five largest wins, five largest losses): each blow 3 - 5 %, the fill on the first print through our price within 20 ms, the exit print as booked.
+- The fast-fill stage deals as the page does (checked inside the run) and gives the brake page's version-4 rows: 4 366 | 1 372 $ at 4 ms, 2 348 | 694 $ at 8 ms.
 - February - July has 28 S lots a grid whose exit no book priced (86 $) and 18 whose send had no picture of the book (57 $) (verifier).
 - Verifier: LAND (`docs/research/reviews/tk1125-verifier-2026-12-29-small-sticks.md`): its own deal and its own fills from the prints agree.
 - The critic: FIX, 6 must and 4 nice, applied (`docs/research/reviews/tk1125-critic-2026-12-29-small-sticks.md`). It checked the queue at our price: 65 - 100 % of S's $ stay at 4 ms under seven harder fills, version 4's 60 - 100 %. At 6 ms in October - December S's gain over version 4 goes from +158 $ to between +161 and -78 $ under them. Not checked and not checkable on the tape: whether our order really stood there in the first ms (the rows of «Are the fast fills real?»).
@@ -153,4 +226,4 @@ The count was taken at 4 ms only. Over the floor of 100 lots.
 ## How it was run
 
 - srv, `tools/p42/tk1125/small-sticks/engine.sh` then `reader.sh`; cells 3504 (gate), 3704 / 3706 / 3708 (S at 4 / 6 / 8 ms). Lots: srv `/tmp/tk1125-ss` (`out-tables-4|6|8/lots.tsv`, not in git; the dealt lots of 4 ms are 4.5 MB). The raw files there are 3.87 GB and `/tmp` on srv is memory: a restart of the machine takes them, and version 4's own in `/tmp/tk1125-es`.
-- Deviations: the judge was restarted once (the data key was missing from the unit); the crossed list was seeded from H-623's last list, two passes (3 and 6 new refusals in the second); February - July judge books were seeded from H-623's; version 4's lots at 6 and 8 ms are H-623's stored ones; the reader ran one flight at a time (the three together ran out of memory).
+- Deviations: the judge was restarted once (the data key was missing from the unit); the crossed list was seeded from H-623's last list, two passes (3 and 6 new refusals in the second); February - July judge books were seeded from H-623's; version 4's lots at 6 and 8 ms are H-623's stored ones; the reader ran one flight at a time (the three together ran out of memory); the fast-fill stage (`reader.sh ... fast`) ran one range at a time after the server ran out of memory twice with other jobs on it.
