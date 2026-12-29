@@ -320,6 +320,17 @@ fn leave(
     }
 }
 
+/// The pieces of one lot of `size` $ counted alone, as a deposit that takes it would have them: `others` = the coins of its
+/// position leaving with it, `half` the share of the setting's take, `slice` the part of each print an exit's limit may have.
+#[must_use]
+pub fn alone(l: &Lot, size: f64, others: f64, half: f64, slice: f64) -> Vec<Piece> {
+    let mut pieces = Vec::new();
+    if let Some(b) = &l.body {
+        leave(l, b, (size, others), (half, slice), &mut pieces);
+    }
+    pieces
+}
+
 /// $ of the fees of a taken lot.
 fn fees(l: &Lot, t: &Taken) -> f64 {
     l.sign() * (t.px - l.p_in) / l.p_in * t.size - t.pnl

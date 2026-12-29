@@ -460,6 +460,25 @@ fn orders(all: &[Item], row: &Row) -> Result<(Vec<String>, Vec<Order>)> {
     Ok((coins, out))
 }
 
+/// The counter's lots of one cell of one range and their coins' names, as `--site` builds them (`rows/brake/gas.rs` reads the
+/// book and the tape's $ of each).
+pub(super) fn counter_lots(
+    a: &Args,
+    span: &Span,
+    cell: &Cell,
+    row: &Row,
+    quotes: &Path,
+    id: u32,
+) -> Result<(Vec<String>, Vec<Order>)> {
+    let usd = matching(
+        &cell.study.cases.lots,
+        &a.tape,
+        day_of(span.to) + 1,
+        a.threads,
+    )?;
+    orders(&items(span, cell, row, quotes, id, &usd)?, row)
+}
+
 /// The three ranges as periods of their own, for the check against the rows' table.
 const RANGES: [(u32, &str); 3] = [(100, "Feb-Jul"), (102, "Aug-Sep"), (101, "Oct-25 Dec")];
 
