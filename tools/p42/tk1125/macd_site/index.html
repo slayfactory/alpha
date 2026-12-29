@@ -254,7 +254,7 @@ let fj=linkMonths()??store.get('macd-months',false);
 const dir=id=>(id==='wk-risk'&&!takeOn?'wk-risk-ls':id)+(fj&&TWO(id)?'-fj':'');
 /* February - July has the fixed deposit at leverage 1 alone: the kept choice stays for the other period */
 const shown=()=>idx?.pairs&&!idx.pairs.rows[pair]?'f1':pair;
-const bookPaint=()=>{$('#book').value=book;$('#book').title=(SETS(book)?'дорога 6 мс: новость о принте ~3,3 + заявка 3 · ':'')+BOOKS.find(b=>b[0]===book)[2]};
+const bookPaint=()=>{$('#book').value=book;$('#book').title=(SETS(book)?'дорога 4 мс: апдейт биржи 1,6 + заявка 0,6 в середине, замер рядом с биржей; остальное запас · ':'')+BOOKS.find(b=>b[0]===book)[2]};
 const key=e=>book+'|'+e.sym+'|'+e.open_ms+'|'+e.lg, cache=new Map();
 function js(u){if(cache.has(u))return cache.get(u);const p=fetch(u,/(index|breaks)\.json$/.test(u)?{cache:'no-cache'}:{}).then(r=>{if(!r.ok)throw Error(u+': HTTP '+r.status);return /\.gz\?/.test(u)?new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json():r.json()});cache.set(u,p);p.catch(()=>cache.delete(u));if(cache.size>90)cache.delete(cache.keys().next().value);return p}
 const bookUrl=l=>`data/book/${encodeURIComponent(l.sym)}-${l.entry_ms}.json?v=${idx.v}`, lotUrl=l=>`data/runs/${src}/trades/${l.i}.json?v=${idx.v}`;
@@ -308,7 +308,7 @@ function build(){
   const last=new Map();
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
   const m=sets?cnt.month:oldMonth(),moving=paired&&(sets?cnt.money!=='f':at[0]==='r');
-  const d0=m?monthAt(m):sets?monthAt(2):utcDay(j.lo),end=m?Math.min(monthAt(m+1),monthAt(12)+decEnd(j)*DAY+(sets?0:DAY)):sets?monthAt(12)+decEnd(j)*DAY:utcDay(j.hi)+DAY;
+  const d0=m?monthAt(m):sets?monthAt(2):utcDay(j.lo),end=m?Math.min(monthAt(m+1),monthAt(12)+decEnd(j)*DAY+(sets?GMT:DAY)):sets?monthAt(12)+decEnd(j)*DAY+GMT:utcDay(j.hi)+DAY;
   per={d0,n:Math.round((end-d0)/DAY),lot:sets?cnt.dep:j.margin||500,moving,acc:moving?eps:null,skip:null,own,end,dead:sets&&SET.dead_at<end?SET.dead_at:null};per.base=per.lot;
   if(sets&&m&&!own){if(moving)per.base+=eps.reduce((v,e)=>v+(e.close_ms<d0?e.pnl:0),0);eps=eps.filter(e=>e.close_ms>=d0&&e.close_ms<end)}
   const a=new Date(d0),b=new Date(utcDay(j.hi)),y=a.getUTCFullYear()===b.getUTCFullYear();
@@ -612,7 +612,7 @@ const cols=(s,over)=>[...(dep()?[num(s.ddp,1)+' %']:[]),num(s.dd,0)+' $',na(s.ra
 const HEAD=()=>[...(dep()?[['Просадка',DEF.dd]]:[]),['Просадка, $',DEF.dd],['Риск / ревард',DEF.rr],['Итог'],...(dep()?[['К депозиту','Процент от депозита на начало этого периода']]:[]),['Сделок'],['Подряд в минус'],['В плюс'],['Худшая'],['Profit factor',DEF.pf],['Sharpe',DEF.sharpe]];
 function equity(){
   if(!per)return;
-  const end=per.d0+per.n*DAY,P=[],z_=SETS(book)?GMT:0;
+  const end=per.end,P=[],z_=SETS(book)?GMT:0;
   for(let a=per.d0;a<end;){const q=new Date(a+z_),nx=Math.min(end,Date.UTC(q.getUTCFullYear(),q.getUTCMonth()+1,1)-z_+(per.skip&&q.getUTCMonth()===6?DAY:0));if(!per.skip||a<per.skip[0]||a>=per.skip[1])P.push([MONF[q.getUTCMonth()],a,nx]);a=nx}
   if(P.length>1)P.push(['Весь период',per.d0,end]);
   const head=[[''],[''],...HEAD(),['Ср. прибыль'],['Ср. убыток'],['МПП, медиана',DEF.mfe],['МПУ, медиана',DEF.mae],['Худший / лучший день']],rows=P.flatMap(([name,a,z])=>{

@@ -243,7 +243,7 @@ fn no_print(t_out: i64) -> String {
 fn an_exit_after_the_last_tape_day_stops_the_walk_with_its_coin_and_day() {
     let e = no_print((LAST_TAPE_DAY + 1) * 86_400_000 + 1);
     assert!(
-        e.contains("X: an exit on 2026-12-26, after 2026-12-25"),
+        e.contains("X: an exit on 2026-12-29, after 2026-12-28"),
         "{e}"
     );
 }
@@ -251,5 +251,5 @@ fn an_exit_after_the_last_tape_day_stops_the_walk_with_its_coin_and_day() {
 #[test]
 fn an_exit_without_its_days_tape_file_stops_the_walk_with_its_coin_and_day() {
     let e = no_print(LAST_TAPE_DAY * 86_400_000 + 1);
-    assert!(e.contains("X: no tape of 2026-12-25"), "{e}");
+    assert!(e.contains("X: no tape of 2026-12-28"), "{e}");
 }

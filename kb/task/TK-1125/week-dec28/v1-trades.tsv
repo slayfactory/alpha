@@ -1,0 +1,20 @@
+time_gmt4	coin	side	size_usd	usd	brake_share	usd_brake	take	exit	engine_how
+19.12 19:05:25	POWERUSDT	short	376	-8.42	0.5	-4.21	no	stop at market	4
+19.12 19:07:36	POWERUSDT	short	301	7.94	0.5	3.97	no	engine exit	30
+27.12 09:01:13	MAGMAUSDT	short	287	8.54	0.5	4.27	no	engine exit	30
+27.12 10:48:43	MAGMAUSDT	short	330	6.70	0.5	3.35	no	engine exit	30
+27.12 13:39:07	MAGMAUSDT	short	339	-6.64	0.5	-3.32	no	stop at market	4
+27.12 13:55:20	MAGMAUSDT	short	377	9.67	0.5	4.84	no	engine exit	30
+27.12 17:16:03	MAGMAUSDT	short	383	8.39	0.5	4.19	no	engine exit	30
+27.12 18:28:08	MAGMAUSDT	short	322	9.04	0.5	4.52	no	engine exit	30
+28.12 10:59:45	MAGMAUSDT	short	348	-0.17	1	-0.17	no	stop at market	4
+28.12 11:00:48	MAGMAUSDT	long	297	-5.41	1	-5.41	no	stop at market	4
+28.12 12:26:26	MAGMAUSDT	short	348	9.75	1	9.75	no	engine exit	30
+28.12 19:24:09	MAGMAUSDT	short	366	-7.31	1	-7.31	no	stop at market	4
+28.12 21:42:53	MAGMAUSDT	short	377	24.17	1	24.17	no	engine exit	30
+28.12 21:44:50	MAGMAUSDT	short	155	-5.26	1	-5.26	no	stop at market	4
+28.12 21:44:53	MAGMAUSDT	long	327	-5.05	1	-5.05	no	stop at market	4
+28.12 21:48:03	MAGMAUSDT	short	258	-5.20	1	-5.20	no	stop at market	4
+28.12 21:48:19	MAGMAUSDT	long	372	-5.31	1	-5.31	no	stop at market	4
+28.12 21:55:05	MAGMAUSDT	long	289	0.54	0.5	0.27	no	stop at market	4
+29.12 00:22:54	MAGMAUSDT	long	323	1.47	0.5	0.73	no	engine exit	30
