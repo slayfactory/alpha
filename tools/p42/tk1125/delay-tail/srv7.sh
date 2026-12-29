@@ -6,7 +6,7 @@ set -euo pipefail
 export LC_ALL=C
 STAGE=$1; R=$2; F=${3:-4}
 PO=/tmp/tk1125-po; W=/tmp/tk1125-dt7; P=$W/log; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store
-ENGINE=/tmp/tk1125-br/bin-engine/alpha-wickentry; LOOK=/tmp/tk1125-br/bin-dt/alpha-look; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
+ENGINE=/tmp/tk1125-br/bin-engine/alpha-wickentry; LOOK=/tmp/tk1125-br/bin-road3/alpha-look; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
 case $R in
   fj) N=/data/tk1125/newdays/2026-02-01_2026-07-31; FROM=2026-02-01; TO=2026-07-31
     BLOCKS=2026-02:2026-02-01:2026-02-28,2026-03:2026-03-01:2026-03-31,2026-04:2026-04-01:2026-04-30,2026-05:2026-05-01:2026-05-31,2026-06:2026-06-01:2026-06-30,2026-07:2026-07-01:2026-07-31 ;;
@@ -107,9 +107,12 @@ elif [ "$STAGE" = list ]; then
   O=$S/crossed$F; B=$S/books; mkdir -p $O; s=$(date +%s); RUNDIR=$S/run$F${4:+b}
   [ -d $B ] || cp -a $PO/$R/books $B
   look() { $LOOK bounce-grid --stage crossed --dir $N $D --runs $RUNDIR/p0 $RUNDIR/p500 $RUNDIR/p250 $RUNDIR/p750 --cell $cells --tape $TICKS --out $O "$@"; }
+  # SKIP_WARM=1: the moments are listed and their books already stored (a stopped stage resumed)
+  [ -n "${SKIP_WARM:-}" ] || {
   look
   $NEW book warm --list $O/moments.tsv --store $B --warm-min 90 --threads 6 > $O/warm.tsv 2> $O/warm.err || { tail -20 $O/warm.err; exit 1; }
   cat $O/warm.tsv
+  }
   look --books $B
   wc -l $O/crossed.tsv
   wall crossed
