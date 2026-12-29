@@ -194,3 +194,13 @@ Said, not repaired:
 - From the first engine pass (29.12 11:09 UTC) to the last read (18:05): 6 h 56 min. Engine passes ran 7 197 s of it (February 550, October 798, February - July at 2 and 3 ms 3 196, the tops 2 653): **the engine was idle 71 % of the time.** The rest: crossed-book passes 9 270 s, book warm 3 233, reads 2 592, walks 2 051, news 162 (some beside the engine), waits for RAM and restarts. Item 2 alone: 14:28 - 18:05.
 - Lots, walks, read rows, lists and logs of the three chains: `box:offload-srv-2026-12-28/tk1125-neighbours-lots.tar.zst` (219 files, 44 324 954 bytes, md5 `93ff999fb229725fbc6eeccb086fc5ba`, read back equal). The scratch books and dumps of `/dev/shm/tk1125-tops` are deleted.
 - The reader of items 1 and 3 was `65a5fed0`, of item 2 `8b151969` (it only adds the name of a lot without a crossing print).
+
+## Item 4: the same neighbours on 1 October - 18 December (rule written before any number)
+
+Why: the three numbers were picked on this range (version 1); version 4's own neighbours were never run on it.
+
+The same six cells (stop 0.15, 0.35; exit 8/70/28, 18/156/63; window 300 ms, 3 s) and the base, version 4, four grids, 4 ms, 1 October - 18 December 2026. No other cell, delay or day.
+
+**Gate:** the base's lots equal the stored version 4.
+
+**Reading: the $ to plan with for this range = the smaller of the base and the mean of the six neighbours, both with the brake.** Nothing is chosen: a neighbour that reads better is written down and not taken.
