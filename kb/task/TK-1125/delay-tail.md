@@ -10,7 +10,21 @@ Seen days only: February - July and 1 October - 18 December 2026; LYNUSDT out. V
 
 **Headline rows: the whole road in 4 ms** (with the brake, fall / risk-reward / $: F-J 7.1 / 1.98 / 4 366, O-D 7.1 / 2.15 / 1 372). **The 7 ms rows and «as in life, order 3 ms» stay as the hard side**; no row is dropped.
 
-Measured by the coordinator's probe beside the exchange (AWS Tokyo apne1-az4, 13 minutes, 571 596 prints, no orders): feed 1.60 ms at the middle, 2.14 at 90 %, 13.8 at 99 %; the last print of its ms with 300 prints and more in 24 ms (n 445): 1.76 at the middle, 2.14 at 75 %, 16.3 at 90 %; request to the gate one way 0.37 in the bursts (n 620). With the order's 0.6 the road is **about 2.2 ms at the middle**. The full table of the record follows from the coordinator. The Google recorder's 3.3 | 3.7 ms is an upper edge, not our place.
+Measured by the coordinator's probe beside the exchange (AWS Tokyo apne1-az4, 13 minutes, 571 596 prints, no orders): feed 1.60 ms at the middle, 2.14 at 90 %, 13.8 at 99 %; the last print of its ms with 300 prints and more in 24 ms (n 445): 1.76 at the middle, 2.14 at 75 %, 16.3 at 90 %; request to the gate one way 0.37 in the bursts (n 620). With the order's 0.6 the road is **about 2.2 ms at the middle**. The long record is below. The Google recorder's 3.3 | 3.7 ms is an upper edge, not our place.
+
+**The long record** (same machine, 29.12, 07:08 - 08:50 UTC, 174 coins, three connections of `alpha collect probe`, 1.44 h in common, 1 195 502 coin-ms heard on all three; `data/tk1125/tokyo-aws-1229/race.txt` on the PC, not in git). Ms from the trade's whole ms to heard (so 0 - 1 too long); a coin's last print of its ms:
+
+| prints of the coin in 24 ms | lines | n | half | 75 % | 90 % | 95 % | 99 % |
+|---|---|---|---|---|---|---|---|
+| all | one | 3 586 503 | 1.65 | 1.91 | 2.22 | 2.42 | 10.6 |
+| all | first of three | 1 195 501 | 1.60 | 1.78 | 2.12 | 2.24 | 7.1 |
+| 100 - 299 | one | 69 216 | 1.86 | 2.24 | 4.30 | 8.35 | 28.6 |
+| 100 - 299 | first of three | 23 072 | 1.73 | 2.12 | 3.28 | 6.12 | 20.3 |
+| 300 and more | one | 15 861 | 2.13 | 4.57 | 15.1 | 23.2 | 75.8 |
+| 300 and more | first of two | 15 861 | 2.07 | 3.74 | 12.5 | 19.1 | 60.2 |
+| 300 and more | first of three | 5 287 | 2.04 | 3.34 | 12.0 | 18.1 | 57.7 |
+
+With the order's 0.6 ms one way the whole road in the crowd is about 2.7 ms at the middle, about 5 at 75 % and about 16 at 90 %. **Racing three connections takes a fifth to a quarter off the late part and nothing off the middle: most of the lateness in the crowd is common to all lines.** Not shown: where the common part arises, and the order's own way in a crowd. One quiet morning, no blow of 5 % was looked for in it.
 
 ## The rule, written before any number
 
