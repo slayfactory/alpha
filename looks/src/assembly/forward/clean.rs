@@ -1244,7 +1244,8 @@ fn gate(r: &Reading<'_>) -> Result<()> {
             }
         }
     }
-    if r.range.name != GATE.0 {
+    // the pages' rows are of 4 ms: another flight has none to meet
+    if r.range.name != GATE.0 || r.flight != 4 {
         return Ok(());
     }
     let cases = &r.cell(false)?.study.cases;
