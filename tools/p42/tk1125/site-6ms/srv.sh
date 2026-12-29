@@ -8,7 +8,7 @@ set -euo pipefail
 export LC_ALL=C
 W=${W:-/tmp/tk1125-6ms}; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store
 ENGINE=/tmp/tk1125-br/bin-engine/alpha-wickentry; LOOK=${LOOK:-$W/tgt/release/alpha-look}; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
-ES=/tmp/tk1125-es; PO=/tmp/tk1125-po; EX=/tmp/tk1125-exam2; OCTN=/data/tk1125/newdays/2026-10-01_2026-12-18-warm
+QW=/data/tk1125/assembly/alpha-wickentry-q; ES=/tmp/tk1125-es; PO=/tmp/tk1125-po; EX=/tmp/tk1125-exam2; OCTN=/data/tk1125/newdays/2026-10-01_2026-12-18-warm
 STAGE=$1; R=${2:-}
 range() {
   CELLSDIR=; OLD4=; OLD6=; J=
@@ -145,9 +145,13 @@ walk() {
   $NEW book walk --beyond-after --fills in/p0/fills.tsv --store store --stored-only \
     --stop-at 0,$K,$((2 * K)),$((100 + 2 * K)) --ticks $TICKS --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
     --grid-mo 0:125,250:187,500:0,750:62 --threads 4 --out walk.tsv > walk.summary 2> walk.err || { tail -20 walk.err; exit 1; }
-  $NEW book walk --beyond-after --fills in/p0/fills.tsv --cells 340$K,$([ $K = 4 ] && echo 7101 || echo 7106) --store store --stored-only \
+  # the quotes that price an exit at any size come from the build with `--quotes`
+  $QW book walk --beyond-after --fills in/p0/fills.tsv --cells 340$K,$([ $K = 4 ] && echo 7101 || echo 7106) --store store --stored-only \
     --stop-at $K,$((100 + 2 * K)) --ticks $TICKS --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
     --grid-mo 0:125,250:187,500:0,750:62 --threads 4 --out walk-site.tsv --quotes quotes.tsv > walk-site.summary 2> walk-site.err || { tail -20 walk-site.err; exit 1; }
+  # the two cells' walk for the quotes against the pass's walk, as `site-sets/srv.sh walk`
+  pick() { awk -F'\t' -v a=340$K -v b=$([ $K = 4 ] && echo 7101 || echo 7106) 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $2==a||$2==b{print $2, $3, $5, $8, $10, $h["real_px"], $h["own_px"], $h["beyond_after"]}' $1 | sort | md5sum | cut -c1-32; }
+  echo "walk $R: the quotes' walk $([ $(pick walk-site.tsv) = $(pick walk.tsv) ] && echo equal || echo DIFFER) to the pass's walk"
   wall walk
 }
 # a range with the file `<range>.other` belongs to the second unit (OTHER=1): the first one passes it by
