@@ -56,8 +56,8 @@ fn mark_c_the_better_limit() {
 #[test]
 fn mark_d_the_third_at_one_and_a_half() {
     let without = num(1_000.0, 10.0, 1.5);
-    assert_eq!(judge(Mark::D, num(960.0, 10.0, 1.51), without), Keep);
-    assert_eq!(judge(Mark::D, num(959.9, 10.0, 1.51), without), Few);
+    assert_eq!(judge(Mark::D, num(950.0, 10.0, 1.51), without), Keep);
+    assert_eq!(judge(Mark::D, num(949.9, 10.0, 1.51), without), Few);
     assert_eq!(judge(Mark::D, num(1_100.0, 10.0, 1.50), without), Few);
     assert_eq!(judge(Mark::D, num(1_100.0, 10.1, 1.49), without), Drop);
     assert_eq!(judge(Mark::D, num(1_100.0, 10.0, 1.49), without), Few);
