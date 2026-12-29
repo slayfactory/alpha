@@ -28,20 +28,22 @@ column() { head -1 $1 | awk -F'\t' '{for(i=1;i<=NF;i++) if($i=="cell"){print i; 
 
 for STAGE in "$@"; do
   if [ $STAGE = count ] || [ $STAGE = double ]; then
-    s=$(date +%s); R="fj,oct"
-    A=; B=; clocks="4:8504:8704"; O=$W/out-$STAGE
-    for r in fj oct; do
-      range $r
-      # the count of c reads H-633's stored 4 ms lots, before any new cell
-      [ $STAGE = double ] || V=$SS/$r/v
-      A="$A --range $N $FROM $TO $V 0 0 0"; B="$B --second-range $N $FROM $TO $V 0 0 0"
+    # the count of c reads H-633's stored 4 ms lots, before any new cell, both ranges in one run; `double` reads a range a
+    # run (every cell is held in memory with its lots' prints)
+    sets="fj,oct"; [ $STAGE = double ] && sets="${RANGES:-oct fj}"
+    for set in $sets; do
+      s=$(date +%s); A=; B=; clocks="4:8504:8704"; O=$W/out-$STAGE
+      for r in ${set/,/ }; do
+        range $r
+        [ $STAGE = double ] || V=$SS/$r/v
+        A="$A --range $N $FROM $TO $V 0 0 0"; B="$B --second-range $N $FROM $TO $V 0 0 0"
+      done
+      name=double-count
+      if [ $STAGE = double ]; then clocks="3:7103:8703 4:8504:8704 6:8506:8706 8:8508:8708"; name=double; O=$O-$set; fi
+      mkdir -p $O; R=$set
+      $LOOK assembly $A $B --sticks $name --stick-cells $clocks --tape $TICKS --threads 8 --out $O > $O/run.log 2>&1 || { tail -20 $O/run.log; exit 1; }
+      wall $STAGE
     done
-    [ $STAGE = count ] || clocks="3:7103:8703 4:8504:8704 6:8506:8706 8:8508:8708"
-    mkdir -p $O
-    name=double; [ $STAGE = double ] || name=double-count
-    R="fj,oct"
-    $LOOK assembly $A $B --sticks $name --stick-cells $clocks --tape $TICKS --threads 8 --out $O > $O/run.log 2>&1 || { tail -20 $O/run.log; exit 1; }
-    wall $STAGE
     continue
   fi
   for R in ${RANGES:-oct fj}; do

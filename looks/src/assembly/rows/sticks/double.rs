@@ -144,13 +144,13 @@ fn streams<'a>(p: &Pair<'a>) -> Result<Streams<'a>> {
 
 impl Streams<'_> {
     /// The row's candidates, version 4 first.
-    fn of(&self, spec: Spec) -> Vec<Prep> {
-        let mut out = self.v4.clone();
+    fn of(&self, spec: Spec) -> Vec<&Prep> {
+        let mut out: Vec<&Prep> = self.v4.iter().collect();
         if spec.s {
-            out.extend(self.s.iter().cloned());
+            out.extend(&self.s);
         }
         if spec.c {
-            out.extend(self.c.iter().cloned());
+            out.extend(&self.c);
         }
         out
     }
@@ -209,26 +209,24 @@ struct Grid {
     blocks: Vec<Vec<usize>>,
 }
 
-/// One set of candidates as the replays take it.
-struct Book {
-    prep: Vec<Prep>,
+/// One set of candidates as the replays take it, every order times `k`.
+struct Book<'p> {
+    prep: Vec<&'p Prep>,
+    k: f64,
     grids: Vec<Grid>,
     blocks: usize,
 }
 
-fn traded(p: &Prep, factor: f64) -> Trade<'_> {
-    let size = p.size.min(CAP) * factor;
+/// The lot sent at `factor` of its size times `k`, an order never over 500 $.
+fn traded(p: &Prep, k: f64, factor: f64) -> Trade<'_> {
+    let size = (p.size * k).min(CAP) * factor;
     match &p.take {
         Some((price, share, quals)) => taking(&p.lot, size, *price, *share, quals.iter().copied()),
         None => taking(&p.lot, size, p.lot.p_in, 0.0, std::iter::empty()),
     }
 }
 
-/// `prep` with every order times `k`, an order never over 500 $.
-fn book(g: &Ground<'_>, mut prep: Vec<Prep>, k: f64) -> Book {
-    for p in &mut prep {
-        p.size = (p.size * k).min(CAP);
-    }
+fn book<'p>(g: &Ground<'_>, prep: Vec<&'p Prep>, k: f64) -> Book<'p> {
     let blocks = g.days.div_ceil(3).max(1);
     let grids = GRIDS
         .iter()
@@ -252,11 +250,11 @@ fn book(g: &Ground<'_>, mut prep: Vec<Prep>, k: f64) -> Book {
                         key: coin * 2 + u32::from(p.lot.sd > 0),
                         coin,
                         stick: p.stick,
-                        size: p.size.min(CAP),
+                        size: (p.size * k).min(CAP),
                         at: [1.0, 0.5, 0.25]
                             .iter()
                             .map(|&f| {
-                                let t = traded(p, f);
+                                let t = traded(p, k, f);
                                 (f, t.pieces.iter().map(|x| (x.t, x.freed, x.pnl)).collect())
                             })
                             .collect(),
@@ -280,13 +278,14 @@ fn book(g: &Ground<'_>, mut prep: Vec<Prep>, k: f64) -> Book {
         .collect();
     Book {
         prep,
+        k,
         grids,
         blocks,
     }
 }
 
 /// The real path of each grid.
-fn real(b: &Book, room: Room) -> Vec<Dealt> {
+fn real(b: &Book<'_>, room: Room) -> Vec<Dealt> {
     b.grids
         .iter()
         .map(|g| {
@@ -296,7 +295,7 @@ fn real(b: &Book, room: Room) -> Vec<Dealt> {
         .collect()
 }
 
-fn trades<'a>(b: &'a Book, dealt: &[Dealt]) -> Vec<Trade<'a>> {
+fn trades<'p>(b: &Book<'p>, dealt: &[Dealt]) -> Vec<Trade<'p>> {
     let mut out = Vec::new();
     for (g, d) in b.grids.iter().zip(dealt) {
         for &(i, size) in &d.took {
@@ -306,7 +305,7 @@ fn trades<'a>(b: &'a Book, dealt: &[Dealt]) -> Vec<Trade<'a>> {
                 .and_then(|l| l.at.get(size))
                 .map_or(1.0, |x| x.0);
             if let Some(p) = g.at.get(i).and_then(|&j| b.prep.get(j)) {
-                out.push(traded(p, factor));
+                out.push(traded(p, b.k, factor));
             }
         }
     }
@@ -314,7 +313,7 @@ fn trades<'a>(b: &'a Book, dealt: &[Dealt]) -> Vec<Trade<'a>> {
 }
 
 /// One redraw of the days under the brake: the largest fall of all, long, short, the mean of the grids.
-fn redraw(b: &Book, room: Room, draw: usize) -> [f64; 3] {
+fn redraw(b: &Book<'_>, room: Room, draw: usize) -> [f64; 3] {
     let mut rng = Rng::new(0x5eed_b10c + u64::try_from(draw).unwrap_or(0));
     let seq: Vec<usize> = (0..b.blocks).map(|_| rng.below(b.blocks)).collect();
     let mut out = [0.0; 3];
@@ -362,7 +361,7 @@ fn on_threads<T: Send>(threads: usize, n: usize, f: impl Fn(usize) -> T + Sync) 
 }
 
 /// The bad case of each side over the books' redraws together, $.
-fn bad(books: &[Book], room: Room, threads: usize) -> Result<[f64; 3]> {
+fn bad(books: &[Book<'_>], room: Room, threads: usize) -> Result<[f64; 3]> {
     let each = (DRAWS / books.len().max(1)).max(1);
     let got = on_threads(threads, each * books.len(), |d| {
         books.get(d / each).map(|b| redraw(b, room, d))
@@ -458,7 +457,7 @@ fn without_best_coin(v: &[Trade<'_>]) -> f64 {
 }
 
 /// A row's measures: the mean of the books' own, the bad case over all their redraws.
-fn measure(g: &Ground<'_>, books: &[Book], room: Room, threads: usize) -> Result<Measure> {
+fn measure(g: &Ground<'_>, books: &[Book<'_>], room: Room, threads: usize) -> Result<Measure> {
     let cases = &g.cell()?.study.cases;
     let mut m = Measure::default();
     let n = n_of(books.len().max(1));
@@ -504,13 +503,13 @@ fn measure(g: &Ground<'_>, books: &[Book], room: Room, threads: usize) -> Result
 /// The k at which version 4's bad case equals `target`, and whether it is reached under `K_MAX`.
 fn larger(
     g: &Ground<'_>,
-    own: &[Vec<Prep>],
+    own: &[Vec<&Prep>],
     room: Room,
     target: f64,
     threads: usize,
 ) -> Result<(f64, bool)> {
     let at = |k: f64| -> Result<f64> {
-        let books: Vec<Book> = own.iter().map(|p| book(g, p.clone(), k)).collect();
+        let books: Vec<Book<'_>> = own.iter().map(|p| book(g, p.clone(), k)).collect();
         Ok(bad(&books, room, threads)?[0])
     };
     if at(K_MAX)? < target {
@@ -529,7 +528,7 @@ fn larger(
 }
 
 /// The share of paired redraws of the days in which the row's $ per $ of bad case is above the larger order's.
-fn share(g: &Ground<'_>, base: &[Book], base_room: Room, set: &[Book], room: Room) -> f64 {
+fn share(g: &Ground<'_>, base: &[Book<'_>], base_room: Room, set: &[Book<'_>], room: Room) -> f64 {
     let n = set.len().max(1);
     let outer = (OUTER / n).max(1);
     let mut sum = 0.0;
@@ -602,12 +601,12 @@ fn pair_of(
     g: &Ground<'_>,
     road: &str,
     spec: Spec,
-    set: &[Vec<Prep>],
-    own: &[Vec<Prep>],
+    set: &[Vec<&Prep>],
+    own: &[Vec<&Prep>],
     threads: usize,
 ) -> Result<()> {
     let room = spec.room();
-    let books: Vec<Book> = set.iter().map(|p| book(g, p.clone(), 1.0)).collect();
+    let books: Vec<Book<'_>> = set.iter().map(|p| book(g, p.clone(), 1.0)).collect();
     let m = measure(g, &books, room, threads)?;
     let target = m.sides[0].bad;
     // the plain larger order has the row's room and no coin brake; d also against 500 $ of room
@@ -636,7 +635,7 @@ fn pair_of(
             coin_brake: None,
         };
         let (k, reached) = larger(g, own, plain, target, threads)?;
-        let big: Vec<Book> = own.iter().map(|p| book(g, p.clone(), k)).collect();
+        let big: Vec<Book<'_>> = own.iter().map(|p| book(g, p.clone(), k)).collect();
         let base = if big.len() == books.len() {
             big
         } else {
@@ -744,13 +743,13 @@ fn crowded(g: &Ground<'_>) -> Result<HashSet<i64>> {
 }
 
 /// The row's candidates in one draw of «as in life».
-fn life(
-    g: &Ground<'_>,
+fn life<'g>(
+    g: &'g Ground<'_>,
     spec: Spec,
     draw: usize,
     way_ms: f64,
     crowd: &HashSet<i64>,
-) -> Result<Vec<Prep>> {
+) -> Result<Vec<&'g Prep>> {
     let mut out = Vec::new();
     for flight in [3_i64, 4, 6, 8] {
         for p in g.at(flight)?.of(spec) {
@@ -773,14 +772,14 @@ fn life(
     Ok(out)
 }
 
-fn without_first(prep: Vec<Prep>) -> Vec<Prep> {
+fn without_first(prep: Vec<&Prep>) -> Vec<&Prep> {
     prep.into_iter()
         .filter(|p| p.lot.t_in - p.lot.t_arrive > FIRST_MS)
         .collect()
 }
 
 /// The candidates with half of each grid's fast winners missed, drawn at random.
-fn half_missed(prep: &[Prep], draw: usize) -> Vec<Prep> {
+fn half_missed<'p>(prep: &[&'p Prep], draw: usize) -> Vec<&'p Prep> {
     let mut rng = Rng::new(0x5eed_0000 + u64::try_from(draw).unwrap_or(0));
     let mut gone = vec![false; prep.len()];
     for grid in GRIDS {
@@ -789,7 +788,7 @@ fn half_missed(prep: &[Prep], draw: usize) -> Vec<Prep> {
                 prep.get(i).is_some_and(|p| {
                     p.lot.grid == grid
                         && p.lot.t_in - p.lot.t_arrive <= FAST_MS
-                        && traded(p, 1.0).pnl > 0.0
+                        && traded(p, 1.0, 1.0).pnl > 0.0
                 })
             })
             .collect();
@@ -803,7 +802,7 @@ fn half_missed(prep: &[Prep], draw: usize) -> Vec<Prep> {
     prep.iter()
         .zip(gone)
         .filter(|x| !x.1)
-        .map(|x| x.0.clone())
+        .map(|x| *x.0)
         .collect()
 }
 
@@ -901,14 +900,14 @@ fn fixed(
 fn lived(out: &mut String, g: &Ground<'_>, specs: &[Spec], threads: usize) -> Result<()> {
     let crowd = crowded(g)?;
     for (road, way_ms) in WAYS {
-        let draws = |spec: Spec| -> Result<Vec<Vec<Prep>>> {
-            (0..LIFE_DRAWS)
-                .map(|d| life(g, spec, d, way_ms, &crowd))
-                .collect()
-        };
-        let own = draws(V4)?;
+        let own = (0..LIFE_DRAWS)
+            .map(|d| life(g, V4, d, way_ms, &crowd))
+            .collect::<Result<Vec<_>>>()?;
         for &spec in specs {
-            pair_of(out, g, road, spec, &draws(spec)?, &own, threads)?;
+            let set = (0..LIFE_DRAWS)
+                .map(|d| life(g, spec, d, way_ms, &crowd))
+                .collect::<Result<Vec<_>>>()?;
+            pair_of(out, g, road, spec, &set, &own, threads)?;
             println!("done\t{}\t{road}\t{}", g.name, spec.name);
         }
     }
@@ -930,7 +929,7 @@ fn stressed(out: &mut String, g: &Ground<'_>, specs: &[Spec], threads: usize) ->
                 (0..HALF_DRAWS).map(|d| half_missed(&all, d)).collect(),
             ),
         ] {
-            let books: Vec<Book> = sets.into_iter().map(|p| book(g, p, 1.0)).collect();
+            let books: Vec<Book<'_>> = sets.into_iter().map(|p| book(g, p, 1.0)).collect();
             let m = measure(g, &books, spec.room(), threads)?;
             put(
                 out,
@@ -983,13 +982,13 @@ fn evenings(out: &mut String, g: &Ground<'_>, specs: &[Spec], threads: usize) ->
 
 pub(super) fn run(pairs: &[Pair<'_>], threads: usize) -> Result<Vec<(&'static str, String)>> {
     let grounds = grounds(pairs)?;
+    // October - December run alone takes c: it was counted over the floor on February - July before any $
     let with_c = grounds
         .iter()
         .find(|g| g.name.starts_with("2026-02"))
         .map(c_count)
         .transpose()?
-        .context("February - July")?
-        >= FLOOR;
+        .is_none_or(|n| n >= FLOOR);
     println!(
         "c\t{}",
         if with_c {
