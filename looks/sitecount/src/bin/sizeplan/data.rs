@@ -16,6 +16,18 @@ pub struct Range {
     before: i64,
 }
 
+impl Range {
+    /// The study days `from .. to`, every lot in them.
+    pub const fn between(name: &'static str, from: i64, to: i64) -> Range {
+        Range {
+            name,
+            from,
+            to,
+            before: i64::MAX,
+        }
+    }
+}
+
 /// 19 December 00:00 UTC.
 const LATE_MS: i64 = 1_797_638_400_000;
 pub const FJ: Range = Range {

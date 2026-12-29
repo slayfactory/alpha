@@ -1,7 +1,7 @@
 //! H-635: one grid's deposit dealt in time order under a brake, the same 500 $ rule as `granted`.
 
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+use std::collections::{BinaryHeap, HashMap};
 
 use sitecount::brake::{Form, Replay};
 
@@ -22,6 +22,10 @@ pub struct Lot1 {
     pub send: i64,
     pub t_in: i64,
     pub long: bool,
+    /// H-633: the coin and side of a lot of a mixed deposit; 0 = nothing is held apart
+    pub key: u32,
+    /// H-633: a lot of the 3 - 5 % sticks
+    pub stick: bool,
     /// $ at full size
     pub size: f64,
     /// the size's factor and the pieces
@@ -155,6 +159,8 @@ pub fn deal(
     let mut state = State::default();
     let mut open: BinaryHeap<Reverse<At>> = BinaryHeap::new();
     let mut held: Vec<(i64, f64)> = Vec::new();
+    // H-633, a coin and side: the ends of the open lot of the sticks and of version 4's
+    let mut apart: HashMap<u32, (i64, i64)> = HashMap::new();
     let mut brake = match *rule {
         Rule::At(form) => Some(Replay::new(form)),
         _ => None,
@@ -218,8 +224,19 @@ pub fn deal(
         };
         let t_in = l.t_in + shift;
         held.retain(|h| h.0 > t_in);
+        // between the two streams one lot a coin and side at a time; version 4 against itself is as before
+        let ends = apart.get(&l.key).copied();
+        if ends.is_some_and(|(stick, own)| stick > t_in || (l.stick && own > t_in)) {
+            continue;
+        }
         if held.iter().map(|h| h.1).sum::<f64>() + l.size * factor > DEPOSIT + 1e-9 {
             continue;
+        }
+        if l.key != 0 {
+            let end = pieces.iter().map(|x| x.0).max().map_or(t_in, |t| t + shift);
+            let e = apart.entry(l.key).or_insert((i64::MIN, i64::MIN));
+            let mine = if l.stick { &mut e.0 } else { &mut e.1 };
+            *mine = (*mine).max(end);
         }
         for &(t, freed, pnl) in pieces {
             held.push((t + shift, freed));

@@ -71,3 +71,93 @@ Repair: the start in `far`, a test, the silent part run again at 4 and 7 ms, the
 5. «O-D's fall drops with delay: fewer trades»: the cause is not counted; at 12 ms there are fewer still and the fall is 9.2.
 
 Not checked: the stop and colour legs alone, version 1, the February - July news rows, the order's measured table (no raw file in the branch), F-J at 12 and 16 ms, which road is the headline (left open by the brief).
+
+# Second look, 29.12
+
+`t3/tk1125-delay-tail` @ 4810d9f25939b06453bd00137e38cadf1743f392, the delta from 7cbedd2c1. **RETURN: the first look's R1 and R2 are repaired and every number holds, but the branch no longer merges into the trunk (three Rust files), and four sentences need the texts below.**
+
+Scope vs owner words: «меня интересует всегда просадка и риск ревард» -> every row keeps fall / risk-reward / $; nothing is chosen on the days of «19-28 декабря давай»; no lever is added.
+Speed first: no engine pass; stored tables compared, three feed files read once (52 s), each count on them under 25 s.
+
+## 1. What holds
+
+| check | count |
+|---|---|
+| far stop starts at fill + two roads (`looks/src/assembly/read/tail.rs:117`), test on both sides of the edge | right |
+| costs at 7 ms, brake, from the committed rows | 17.9 / 14.4 / 15.1 \| 13.6 / 4.3 / 1.7 %, equal to my recount |
+| costs at 4 ms, brake | 14.0 / 6.7 / 7.3 \| 10.2 / 3.1 / 2.9 %, equal |
+| worst 60 s silence at 3 distances | 37.8 -> 10.5 \| 16.0 -> 8.2, equal |
+| rows moved in the two `*-rows.tsv` | 36 + 36, all «sound robot, resting stop»; no other row |
+| lines moved in the two `*-robot.txt` | 78 + 78, all of the resting stop |
+| srv output against the committed tables | rows 36 of 36 and 36 of 36, robot lines 128 of 128 twice |
+| October's walk made again | 198 of 198 rows, 64 of 64 robot lines; 180 of 180 rows equal to the first commit's, far stop left out |
+| `chain7.sh`, `srv7.sh` | a walk with content is skipped, a new one goes to `walk.tsv.new` and is moved only when done |
+| pack on the Storage Box | 1 768 120 159 B, md5 `d2f0da5da3785d1dde6a51c5eb7361f4` read there; `tar -d` against the live files: no difference, 34 218 entries |
+| my five texts and the one on 7117 | in as written |
+| headline | the whole road of 4 ms; the 7 ms rows stand as the hard side, none dropped; the trunk's 2025 page says the same (4 ms the word, 7 ms the hard row) |
+
+## 2. To repair
+
+**S1. The branch conflicts with origin/master 1487f9c81** (`t3/tk1125-clean-2025-b` landed after its base): `looks/src/assembly/read.rs`, `read/tests.rs`, `rows/brake/mod.rs`. `tools/land.sh` cannot land it and the merged head needs its own CI and LAND. Resolution:
+
+- `read.rs`, in `range`:
+```rust
+    let modes = (forward, a.forward && !a.widths);
+    let mut sold = flights.clone();
+    if a.delay_tail {
+        sold.extend(tail::FLIGHTS);
+    }
+    let walk = walk_rows(&walk_path, &sold, modes, a.clean || a.delay_tail, a.delay_tail)?;
+```
+  `walk_rows` keeps `modes: (bool, bool)`, `every`, `held_only`; its body merges by itself and `held_only` still drops the sales a walk does not hold.
+- `rows/brake/mod.rs`: `pub(in crate::assembly) mod sim;` and `pub(in crate::assembly) mod tail;`.
+- `read/tests.rs`: keep all three tests.
+- Gate: `--silent-only` on October on the merged head repeats its 18 + 18 rows.
+
+**S2. «Kept» on the Storage Box is not whole by itself.** 2 979 of the pack's books are links to `/data/tk1125/newdays/{2026-02-01_2026-07-31,2026-10-01_2026-12-18-warm}/warm-store` (in the 7 ms lots 464 | 210 beside 11 339 | 3 880 real ones). All targets stand today, on the full disk. Text after «with their books»: «; 2 979 of the books are links to `/data/tk1125/newdays/*/warm-store`, which is not in the pack: do not delete it, or pack it too».
+
+**S3. The reading under «The long record» has no source on disk.** `race.txt` was not printed by the `late2.py` beside it (that one prints other rows), and nothing of it is in the branch. The headline leans on this reading, so by `В-367` it is Rust, not a Python script. Repair: a small reader beside `feed-lateness/late.rs`, this table as its gate. The numbers themselves are right (section 3).
+
+**S4. Texts on the feed**, section 4.
+
+## 3. The long record, my own count
+
+Same three files, own reader, the first 3 s of each line cut: 1 195 837 coin-ms on all three (page 1 195 502). Every quantile of the page repeats within 0.02 ms, the 300 and more row within 0.1.
+
+**«Most of the lateness in the crowd is common to all lines»: yes, but the table alone does not show it; this count does.**
+
+| crowd of 300 prints and more | one line | all three at once | common |
+|---|---|---|---|
+| heard over 8 ms late | 18.1 % | 15.1 % | 83 % |
+| heard over 16 ms late | 9.3 % | 6.5 % | 70 % |
+| mean lateness over the quiet middle | 5.1 ms | 3.5 ms | 69 % |
+
+**Where it arises: the files do show it. On the side of the exchange's feed, not in our machine.**
+
+- The event stamp is at most 1 ms after the trade in 99 of 100 prints (largest 5), so the delay comes after it.
+- Late spans (all three over 8 ms): 390, 10 s in all, the longest 567 ms.
+- 146 requests to the order gate were sent inside such spans, from the same machine: there and back 0.81 ms at the middle, 0.98 at 90 % (outside 0.72, 0.86). All 146 answers came before the feed did.
+- The whole feed stops, not one coin: of quiet coins traded in the same span none was heard under 4 ms (crowd on time: 97 %). The Google page's «the tail is the coin's own line» does not hold here.
+- Not parted: the feed's servers against the way to them.
+
+**The road 2.7 / 5 / 16 ms:** the sums are right (2.13, 4.57, 15.1 + 0.6). Two limits are missing:
+
+- The row is 379 bursts of 25 coins, not 5 287 separate moments. The 556 ms over 15.1 on one line lie in 43 bursts, five of them hold 223. Drawn by burst, the 90 % is 10.8 - 20.0, so the road is 11 - 21 ms. With each burst one weight 90 % is 12.0; at the first ms of a burst 8.3.
+- «A fifth to a quarter»: at 90 % 17 - 26 % by the same draw; at 99 % over all prints a third.
+
+**«The Google recorder is an upper edge»: only at the middle.** At 90 % it heard our sends in 8.2 | 9.1 ms (100 - 299 | 300 - 999 prints); here the crowd is at 8.3 - 15.1 by the weight taken.
+
+**What the tail costs the headline (model:** the fixed cells mixed by the page's own rule on the measured road, one line): 95 % of the 4 ms $ at 100 - 299 prints, 85 | 86 % at 300 and more. The fall is not counted on this road. The nearest drawn row, «order's way as measured», has 7.6 % in F-J, over the 7.5 % line.
+
+## 4. Exact texts for the page
+
+1. For «Racing three connections ... in the crowd»: «**Racing three connections takes about a fifth (17 - 26 %) off the 90 % in the crowd and nothing off the middle. Most of the lateness is common: of the crowd's coin-ms over 8 ms late on one line 83 % are late on all three (over 16 ms 70 %).** It arises on the feed's side, not in our machine: inside the late spans 146 requests to the gate came back in 0.81 ms at the middle, all before the feed, and every coin of the feed was late at once. Not shown: the feed's servers or the way to them, and the order's own way in a crowd.»
+2. After «about 16 at 90 %»: « (11 - 21: the row is 379 bursts of 25 coins, and one line's ms are counted three times in its n)».
+3. For «is an upper edge, not our place»: «is an upper edge at the middle, not our place; at 90 % in the crowd this place is no faster (8.3 - 15.1 against 8.2 | 9.1)».
+4. Under the headline rows: «The headline is the middle of the road; the measured tail takes about 5 % of its $ at 100 - 299 prints and 15 % at 300 and more (model, a mix of the fixed cells; the fall is not counted). With the owner's 3 ms for the order the middle is 4.6 ms, 5.1 in the crowd: between the 4 and 7 ms rows, about 4 080 | 1 260 and 3 840 | 1 170 $ on a straight line.»
+5. In the 4 ms far-stop section «1.8 - 10 times» is the 7 ms table's; here it is «2.3 - 10 times».
+6. `В-399`: the title says «the frozen version 4», its summary and the task card say versions 1 - 4. Title: «26 - 28 December 2026 are opened for versions 1 - 4 as they stand (TK-1125)».
+
+Not checked: the merged tree compiled or run; the 13-minute reading (n 445); the request's way of 0.6 ms in a crowd; whether the feed's readers held their TCP window open in the late spans.
+
+CI on 4810d9f25: GC and Quality success, all nine jobs.

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{empty_book, faults, stop_limit, Read, Walked, MAKER, TAKER};
+use super::{asked_sales, empty_book, faults, stop_limit, Read, Walked, MAKER, TAKER};
 use crate::fastturn::saw::turns::Prints;
 use crate::riskset::lots::Lot;
 
@@ -304,4 +304,22 @@ fn the_far_stop_stands_from_the_fill_and_two_roads() {
     let (t, _) = super::tail::far(&x, &lot(), 1.5, 0.0, 4).expect("fired");
     assert_eq!(t, 1_008);
     assert!(super::tail::far(&x, &lot(), 1.5, 0.0, 7).is_none());
+}
+
+#[test]
+fn every_flight_asks_its_own_two_sales() {
+    let all = |_| true;
+    // 7 ms: its sales at 7 and 114 are asked even of a walk without them, which is then an error and not the stored exit
+    let none = asked_sales(&[7], (true, false), |_| false);
+    assert_eq!(none, [7, 114]);
+    let clean = asked_sales(&[7], (true, false), all);
+    assert_eq!(
+        clean,
+        [0, 1, 4, 7, 8, 14, 16, 28, 36, 108, 114, 116, 508, 516]
+    );
+    // the table of every variant asks all of its stops, held or not
+    let table = asked_sales(&[4], (true, true), |_| false);
+    assert_eq!(table, [0, 1, 4, 8, 16, 28, 36, 108, 116, 508, 516]);
+    let beside = asked_sales(&[4], (false, false), all);
+    assert_eq!(beside, [0, 4, 8, 108]);
 }

@@ -4,6 +4,8 @@ use sitecount::count::{Body, Lot, Rule};
 use sitecount::{MAKER, TAKER};
 
 use crate::data::{Grid, Stick};
+use crate::measure::Side;
+use crate::p1_stays;
 use crate::rule::{Plan, Run, Weight, PAGE, START};
 
 /// The long's border of the engine's size rule, $.
@@ -95,4 +97,17 @@ fn a_lot_without_a_book_is_at_most_the_pages_order() {
     };
     let order = Run::new(plan, &g, false).order(0, 0, 10_000.0);
     assert!(near(order, page_order()));
+}
+
+#[test]
+fn p1_stays_on_more_money_at_a_bad_case_within_a_point() {
+    let side = |usd: f64, bad: f64| Side {
+        usd,
+        bad,
+        ..Side::default()
+    };
+    let p0 = side(100.0, 6.0);
+    assert!(p1_stays(&p0, &side(100.1, 7.0)));
+    assert!(!p1_stays(&p0, &side(100.0, 5.0)));
+    assert!(!p1_stays(&p0, &side(200.0, 7.01)));
 }

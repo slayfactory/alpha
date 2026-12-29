@@ -215,6 +215,7 @@ pub(super) fn cut(prep: &[Prep], shares: &[f64]) -> Vec<Prep> {
         .map(|(p, &s)| Prep {
             at: p.at,
             line: p.line,
+            stick: p.stick,
             lot: p.lot.clone(),
             size: p.size.min(CAP) * s,
             take: p.take.clone(),
