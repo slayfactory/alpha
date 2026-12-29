@@ -89,8 +89,8 @@ pub struct Args {
     /// H-621: the four versions of `rows/versions.rs` instead of the page's rows, at `--flights`
     #[arg(long)]
     pub versions: bool,
-    /// the flight that carries the marks of `--clean`: the robot is written at it alone, ms
-    #[arg(long, default_value_t = 7)]
+    /// the flight that gives the word of `--clean`: the robot is written at it alone, ms
+    #[arg(long, default_value_t = 4)]
     pub main_flight: i64,
     /// the clocks `--forward` and `--versions` read, ms
     #[arg(long, value_delimiter = ',', default_value = "4")]

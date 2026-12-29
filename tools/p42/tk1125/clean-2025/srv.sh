@@ -5,8 +5,8 @@
 #           stop news, books, walk, the plans' feeds, seal, the health counts (no $), then STOP
 #   read    the seal again, then the sets, G and the marks and the launch plans P0 / P1, once; needs <work>/health.pushed (written after the counts are pushed)
 # A first day before 12.12.2025 is refused without the owner's word, and only 2025-06-28 .. 2025-12-11 is taken then. <flight> =
-# the whole road from the print to our standing order, ms; MAIN carries the marks. At another flight than 4 the 4 ms live cell runs
-# beside (the charge is its gaps), and on 2025 the only other flight is 4, after a MAIN reading that dropped mark A.
+# the whole road from the print to our standing order, ms; MAIN gives the word. At another flight than 4 the 4 ms live cell runs
+# beside (the charge is its gaps), and on 2025 the only other flight is SECOND, read after the MAIN reading; it gives no word.
 # <work> lies under /tmp; the engine, the reader, the plan counter and this file are those of pins.md5 beside it. One reading of the 2025 days: the
 # marker under KEEP is written before the reader starts and refuses any second start at that flight.
 #   systemd-run --unit=tk1125-clean-<x> --collect -p CPUQuota=300% -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env bash .../srv.sh ...
@@ -25,9 +25,9 @@ new=
 # H-633 (`small-sticks.md`): the 3 - 5 % sticks of an order that lives 20 ms, beside set 2 (rows SET and H), its cell at the
 # flight of the call. 0 = not read: no cell, no row. Not read on these days (the critic's T7: at 7 ms the seen days split)
 SET=0
-# The delay that carries the marks, ms: the whole road from the print to the standing order (the news and an order 3 ms on its
-# way). On 2025 the one other flight is 4, read for mark A alone and only after the main reading dropped it.
-MAIN=7
+# The delays, ms, the whole road from the print to the standing order. MAIN gives the word (beside the exchange, 29.12: feed 1.60
+# + order 0.6 at the middle); SECOND is the hard row (the Google recorder's news + an order of 3 ms), said, after MAIN's reading.
+MAIN=4; SECOND=7
 
 open=()
 if [[ $FROM < 2025-12-12 ]]; then
@@ -37,9 +37,8 @@ if [[ $FROM < 2025-12-12 ]]; then
   new=1
   [ ! -e "$MARK" ] || { echo "REFUSED: these days were read once at $F ms ($MARK)"; exit 1; }
   if [ "$F" != "$MAIN" ]; then
-    [ "$F" = 4 ] || { echo "REFUSED: on these days only $MAIN ms and, after a dropped A, 4 ms are read"; exit 1; }
-    [ "$(awk -F'\t' '$1=="A" && $2=="mark"{print $3; exit}' "$KEEP/marks-main.tsv" 2>/dev/null)" = Drop ] ||
-      { echo "REFUSED: 4 ms runs only after a $MAIN ms reading that dropped A ($KEEP/marks-main.tsv)"; exit 1; }
+    [ "$F" = "$SECOND" ] || { echo "REFUSED: on these days only $MAIN ms and then $SECOND ms are read"; exit 1; }
+    [ -s "$KEEP/marks-main.tsv" ] || { echo "REFUSED: $SECOND ms runs only after the $MAIN ms reading ($KEEP/marks-main.tsv)"; exit 1; }
   fi
 fi
 case $F in
@@ -244,7 +243,7 @@ elif [ "$STAGE" = read ]; then
   look assembly --range "${range[@]}" --clean --flights "$F" --main-flight "$MAIN" "${beside[@]}" --tape "$STORE" --threads 3 --out "$W/read" > "$W/read.log" 2> "$W/read.err" || { tail -5 "$W/read.err"; exit 1; }
   [ -z "$new" ] || [ "$F" != "$MAIN" ] || cp "$W/read/marks.tsv" "$KEEP/marks-main.tsv"
   cat "$W/read/marks.tsv"
-  # the plans are of the main delay alone: at another flight nothing but mark A is read
+  # the plans are of the main delay alone
   if [ "$F" = "$MAIN" ]; then
     # the launch plans on the sealed feeds; study days (GMT+4) from the first to the day past the last
     "$PLAN" one "$W/feeds/4" "$W/read" "$F" $(( $(date -u -d "$FROM" +%s) / 86400 )) $(( $(date -u -d "$TO" +%s) / 86400 + 2 )) > "$W/plan.log" 2> "$W/plan.err" || { tail -5 "$W/plan.err"; exit 1; }

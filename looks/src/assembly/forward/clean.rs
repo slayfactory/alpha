@@ -638,24 +638,10 @@ fn read_mark(
     Ok(v)
 }
 
-/// The word of a pass at another delay than the main one, read only after a dropped A: `a` = mark A there.
-fn other_road(a: Verdict) -> &'static str {
-    if a == Verdict::Keep {
-        "too few to say: the road decides, nothing is adopted"
-    } else {
-        "the drop stands"
-    }
-}
-
 fn marks(r: &Reading<'_>) -> Result<String> {
     let mut out = String::new();
     let v = Column::V;
     let a = read_mark(r, Mark::A, v(V4), Column::Live, &mut out)?;
-    // another flight is read only after a dropped A, and for A alone: it can unsay the drop, never keep
-    if r.flight != r.main {
-        let _ = writeln!(out, "A at {} ms\t{}", r.flight, other_road(a));
-        return Ok(out);
-    }
     let without = version(false, false, false, false);
     let b = read_mark(r, Mark::B, v(V4), v(without), &mut out)?;
     let m1 = led_to(b, Verdict::Few, Verdict::Few);
@@ -671,7 +657,14 @@ fn marks(r: &Reading<'_>) -> Result<String> {
         out,
         "marks\tA {a:?}\tB {b:?}\tC {c:?}\tD {d:?}\tF {f:?}\tE {e:?} (decides nothing)"
     );
-    if a == Verdict::Keep {
+    // the second road prints every mark at its own bars and says no word
+    if r.flight != r.main {
+        let _ = writeln!(
+            out,
+            "{} ms is the second road: said, it gives no word; the word is the {} ms one's",
+            r.flight, r.main
+        );
+    } else if a == Verdict::Keep {
         let led = Version {
             wide: f == Verdict::Keep,
             ..led_to(b, c, d)

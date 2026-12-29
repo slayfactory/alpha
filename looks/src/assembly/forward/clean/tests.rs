@@ -1,10 +1,10 @@
 use super::{
-    bars, both_ways, held, led_to, other_road, picks, version, Column, Cut, Mark, Num, Verdict,
-    AS_IS, BARS_4, BARS_7, V4,
+    bars, both_ways, held, led_to, picks, version, Column, Cut, Mark, Num, Verdict, AS_IS, BARS_4,
+    BARS_7, V4,
 };
 use Verdict::{Drop, Few, Keep};
 
-/// The main road's bars (7 ms); the 4 ms set has its own test.
+/// The 7 ms bars; the 4 ms set, the main road's, has its own test.
 fn judge(mark: Mark, x: Num, y: Num) -> Verdict {
     super::judge(mark, x, y, &BARS_7)
 }
@@ -229,14 +229,4 @@ fn mark_g_the_brake() {
     let mut idle = of(991.0, 9.0, 9.0, 1.9);
     idle.cut = 0;
     assert_eq!(judge(Mark::G, idle, two), Few);
-}
-
-#[test]
-fn a_pass_at_another_delay_can_unsay_a_drop_and_never_keep() {
-    assert_eq!(
-        other_road(Keep),
-        "too few to say: the road decides, nothing is adopted"
-    );
-    assert_eq!(other_road(Drop), "the drop stands");
-    assert_eq!(other_road(Few), "the drop stands");
 }
