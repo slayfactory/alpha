@@ -33,7 +33,7 @@ Owner (29.12): «нет задержку 4 мс не e2e. 4 мс только н
 **SET with the brake at 4 ms: 8.7 / 1.93 / 7 778 (bad case 8.8) on February - July and 8.0 / 2.01 / 1 865 (8.2) on October - December**, beside version 4 with the brake 7.1 / 1.98 / 4 366 (7.4) and 7.1 / 2.16 / 1 381 (7.8): +78 % and +35 % of $ for 1.4 and 0.4 points of bad case. (Largest fall % of 500 $ / risk-reward / $; brake = the launch form, half from a 4 % fall until under 2 %, a quarter from 7 % until under 3.5 %. The critic's figures.)
 
 - **On the measured road** SET with the brake pays 150 / 35 $ per 1 $ of bad case against version 4's 98 / 31.
-- **The launch is version 4 with the brake, without S.** S stands on two numbers nobody has measured: the order's own way to Binance (about 1.5 ms is needed) and the truth of the fills inside 4 ms (87 % of its October - December $).
+- **The launch is version 4 with the brake, without S.** S stands on two numbers not known at the moment of a blow: the order's own way to Binance (29.12, 60 orders in quiet minutes: 1.3 ms there and back measured, about 0.6 ms one way taken as half; with 3 ms the October - December gain per $ of bad case is gone, -2 to +8 %) and the truth of the fills inside 4 ms (87 % of its October - December $).
 - **S goes into the robot's log from the first day**, unsent: for every small stick the ms of the last print heard and of the send, our price, the size, the exits by the tape.
 - **S goes live only when both hold:** (1) SET with the brake, replayed with the robot's own measured delays, has more $ per $ of bad case than version 4 on both seen ranges; (2) of 30 promised fast won lots of version 4 at least 22 were really filled.
 
@@ -107,6 +107,8 @@ Largest fall % of 500 $ / risk-reward / $ / $ per 1 $ of bad case:
 | SET-half | 6.8 / 1.87 / 6 006 (6.9) ; 7.4 / 2.08 / 1 525 (8.1) | 7.3 / 1.78 / 4 785 (7.9) ; 7.4 / 1.99 / 824 (8.5) | 10.1 / 1.70 / 3 100 (10.0) ; 7.3 / 1.96 / 557 (8.8) |
 | paired draws, SET over version 4, % | 100 / 93 | 100 / 22 | 97 / 5 |
 | paired draws, SET-half over version 4, % | 100 / 65 | 100 / 13 | 100 / 3 |
+
+The reader's own count of these rows is in "Are the fast fills real?", a. all fills: October - December 1 372 and 1 859 $ at 4 ms (repeated by the verifier), 846 and 919 $ at 6 ms; the critic's differs by up to 43 $ and no sign turns.
 
 **As in life** (news as measured in `feed-lateness.md`, the order's own way **assumed**: 1.5 ms at the middle, one in ten over 3; a second with orders on four coins and more is late, 16 ms; 60 draws on the 4 / 6 / 8 ms lots):
 
