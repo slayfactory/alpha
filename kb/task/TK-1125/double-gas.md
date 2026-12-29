@@ -29,7 +29,7 @@ Frame: `double.md` (row 2; it binds). Thesis: the fall is made by rows of losses
 
 **Measures.** Largest fall % of 500 $, risk-reward, $; all / long / short; months; worst lot; longest losing run; $ without the ten best sticks and without the best coin; lots; mean order; most out. **Bad case** = one in twenty of 4 000 redraws in 3-day blocks, the brake and the state replayed in every redraw (`brake.md`).
 
-**Not risk in disguise.** Each row stands beside the plain larger order (same book, launch brake, same fill rule) with k chosen by bisection so that its bad case on that range equals the row's. The row **beats** it when its $ are larger on both ranges.
+**Not risk in disguise.** Each row stands beside the plain larger order (same book, launch brake, same fill rule) at the same bad case. The row **beats** it when its $ are larger on both ranges. *Changed after the first read (30.12), a repair:* the first count found k by bisection, which assumes the bad case rises with k; with the brake it does not (plain 0.83 and 1.12 gave the same bad case), and the weaker k flattered the cells. Now the twin is the plain k of 0.50 - 2.00 (step 0.01) that earns most at a bad case no larger than the row's. The paired draws are counted only where the row earns more than its twin, and for the named cell.
 
 **Paired draws** (`small-sticks.md`): the range's days redrawn in blocks, the same days for the row and for its plain twin; in each draw $ and the bad case (that draw's own blocks redrawn) are counted anew; the mark is the share of draws with more $ per $ of bad case. 1 000 draws of the days, 100 inner draws a grid. 80 % on the range that did not choose, over 50 % on the other.
 

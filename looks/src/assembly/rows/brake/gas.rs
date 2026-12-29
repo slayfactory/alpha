@@ -38,9 +38,9 @@ const MOVED: Form = Form {
         off: 0.025,
     }),
 };
-/// The levels of the plain twin's search, in steps of `STEP`.
+/// The plain orders a row's twin is looked for among, in steps of `STEP`: 0.5 to 2 times version 4's (1 000 $ out at most).
 const LOW: usize = 50;
-const HIGH: usize = 400;
+const HIGH: usize = 200;
 /// Redraws of the days of a paired reading and of the bad case inside one (a grid).
 const OUTER: usize = 1_000;
 const INNER: usize = 100;
@@ -553,32 +553,38 @@ fn months(out: &mut String, t: &Table<'_>, name: &str, c: &Counted) {
     }
 }
 
-/// The plain order's multiple whose bad case is nearest `target` %, and that bad case.
-fn twin(t: &Table<'_>, seen: &mut HashMap<usize, f64>, target: f64) -> Result<(f64, f64)> {
-    let mut at = |n: usize| -> Result<f64> {
-        if let Some(&x) = seen.get(&n) {
-            return Ok(x);
-        }
-        let r = rule(LAUNCH, count(n) * STEP, f64::INFINITY);
-        let x = bad(t, &[r; 4])?.first().copied().unwrap_or(f64::NAN);
-        seen.insert(n, x);
-        Ok(x)
-    };
-    let (mut low, mut high) = (LOW, HIGH);
-    while high - low > 1 {
-        let mid = (low + high) / 2;
-        if at(mid)? < target {
-            low = mid;
-        } else {
-            high = mid;
-        }
-    }
-    let (a, b) = (at(low)?, at(high)?);
-    Ok(if (a - target).abs() <= (b - target).abs() {
-        (count(low) * STEP, a)
-    } else {
-        (count(high) * STEP, b)
-    })
+/// One plain order: its multiple, bad case % and $.
+#[derive(Clone, Copy)]
+struct Plain {
+    k: f64,
+    bad: f64,
+    usd: f64,
+}
+
+/// Every plain order's bad case and $: with the brake neither rises with the multiple all the way.
+fn curve(t: &Table<'_>) -> Result<Vec<Plain>> {
+    (LOW..=HIGH)
+        .map(|n| {
+            let r = [rule(LAUNCH, count(n) * STEP, f64::INFINITY); 4];
+            Ok(Plain {
+                k: count(n) * STEP,
+                bad: bad(t, &r)?.first().copied().unwrap_or(f64::NAN),
+                usd: counted(t, &r).usd.first().copied().unwrap_or(0.0),
+            })
+        })
+        .collect()
+}
+
+/// The twin of a row: the plain order that earns most at a bad case no larger than `target` %; none that low, the one of the
+/// smallest bad case.
+fn twin(curve: &[Plain], target: f64) -> Result<Plain> {
+    curve
+        .iter()
+        .filter(|p| p.bad <= target + 0.005)
+        .max_by(|a, b| a.usd.total_cmp(&b.usd))
+        .or_else(|| curve.iter().min_by(|a, b| a.bad.total_cmp(&b.bad)))
+        .copied()
+        .context("no plain order")
 }
 
 /// The cell's number of enlarged lots enlarged at random moments instead: the share of the draws the cell beats in $ per $ of
@@ -685,10 +691,18 @@ struct Out {
     random: String,
     months: String,
     compound: String,
+    plain: String,
 }
 
 fn read_table(t: &Table<'_>, range: usize, out: &mut Out, reads: &mut Vec<Read>) -> Result<()> {
-    let mut seen = HashMap::new();
+    let plains = curve(t)?;
+    for p in &plains {
+        let _ = writeln!(
+            out.plain,
+            "{}\t{}\t{:.2}\t{:.2}\t{:.2}",
+            t.range, t.book, p.k, p.bad, p.usd
+        );
+    }
     for line in lines() {
         let r = [line.rule; 4];
         let c = counted(t, &r);
@@ -741,12 +755,19 @@ fn read_table(t: &Table<'_>, range: usize, out: &mut Out, reads: &mut Vec<Read>)
             twin_usd: f64::NAN,
         };
         if matches!(line.kind, Kind::Cell | Kind::Moved) {
-            let (k, twin_bad) = twin(t, &mut seen, all(&worst))?;
+            let Plain {
+                k, bad: twin_bad, ..
+            } = twin(&plains, all(&worst))?;
             let plain = rule(LAUNCH, k, f64::INFINITY);
             let p = counted(t, &[plain; 4]);
             let pl = lots_of(t, &p, 0);
-            let share = paired(t, &line.rule, &plain)?;
             read.twin_usd = all(&p.usd);
+            // the paired draws are long: only where the row earns more than its twin, and for the named cell
+            let share = if read.usd > read.twin_usd || line.name == NAMED {
+                paired(t, &line.rule, &plain)?
+            } else {
+                f64::NAN
+            };
             let _ = writeln!(
                 out.twins,
                 "{}\t{}\t{}\t{:.2}\t{k:.2}\t{twin_bad:.2}\t{:.2}\t{:.2}\t{:.3}\t{:.3}\t{:.2}\t{:.2}\t{share:.1}",
@@ -829,28 +850,6 @@ fn choice(reads: &[Read], names: &[String]) -> String {
     out
 }
 
-/// The plain order's multiple whose bad case over all the flights is nearest `target` %.
-fn lived_twin(tables: &[Table<'_>], target: f64) -> Result<(f64, f64)> {
-    let at = |n: usize| -> Result<f64> {
-        lived_bad(tables, &[rule(LAUNCH, count(n) * STEP, f64::INFINITY); 4])
-    };
-    let (mut low, mut high) = (LOW, HIGH);
-    while high - low > 1 {
-        let mid = (low + high) / 2;
-        if at(mid)? < target {
-            low = mid;
-        } else {
-            high = mid;
-        }
-    }
-    let (a, b) = (at(low)?, at(high)?);
-    Ok(if (a - target).abs() <= (b - target).abs() {
-        (count(low) * STEP, a)
-    } else {
-        (count(high) * STEP, b)
-    })
-}
-
 /// The bad case of all over the flights: their redraws pooled, [`DRAWS`] in all.
 fn lived_bad(tables: &[Table<'_>], rules: &[Rule<'_>]) -> Result<f64> {
     let each = DRAWS.div_ceil(tables.len().max(1));
@@ -909,6 +908,16 @@ fn life(
                 .iter()
                 .map(|s| table(a, span, &range.name, "v4", &[s]))
                 .collect::<Result<Vec<_>>>()?;
+            let plains = (LOW..=HIGH)
+                .map(|n| {
+                    let r = rule(LAUNCH, count(n) * STEP, f64::INFINITY);
+                    Ok(Plain {
+                        k: count(n) * STEP,
+                        bad: lived_bad(&tables, &[r; 4])?,
+                        usd: lived_row(&tables, &r).0,
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?;
             for line in lines() {
                 let (usd, fall, rr) = lived_row(&tables, &line.rule);
                 let worst = lived_bad(&tables, &[line.rule; 4])?;
@@ -918,8 +927,11 @@ fn life(
                     range.name, line.name
                 );
                 if matches!(line.kind, Kind::Cell | Kind::Moved) {
-                    let (k, twin_bad) = lived_twin(&tables, worst)?;
-                    let plain = lived_row(&tables, &rule(LAUNCH, k, f64::INFINITY)).0;
+                    let Plain {
+                        k,
+                        bad: twin_bad,
+                        usd: plain,
+                    } = twin(&plains, worst)?;
                     let _ = write!(
                         out,
                         "\t{k:.2}\t{twin_bad:.2}\t{plain:.2}\t{:.2}",
@@ -975,6 +987,7 @@ pub(in crate::assembly) fn run(
         compound: String::from(
             "range\tbook\trow\tfall_of_top_pct\trr\tusd\torder\tmax_order\tmost_out\n",
         ),
+        plain: String::from("range\tbook\tk\tbad_pct\tusd\n"),
     };
     let mut reads = Vec::new();
     for (i, (span, range)) in spans.iter().zip(ranges).enumerate() {
@@ -1015,6 +1028,7 @@ pub(in crate::assembly) fn run(
     let names: Vec<String> = ranges.iter().map(|r| r.name.clone()).collect();
     for (name, body) in [
         ("gas-rows.tsv", &out.rows),
+        ("gas-plain.tsv", &out.plain),
         ("gas-twins.tsv", &out.twins),
         ("gas-random.tsv", &out.random),
         ("gas-months.tsv", &out.months),
