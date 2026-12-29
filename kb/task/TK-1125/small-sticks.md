@@ -16,13 +16,23 @@ Owner (29.12): «нет задержку 4 мс не e2e. 4 мс только н
 | every order at 6 ms | 7.8 / 1.86 / 3 469 ; 8.0 / 2.01 / 848 | 9.3 / 1.84 / 6 074 ; 8.2 / 1.92 / 876 |
 | every order at 8 ms | 9.7 / 1.74 / 2 369 ; 6.2 / 1.84 / 699 | 10.1 / 1.71 / 3 868 ; 8.0 / 1.84 / 528 |
 
-- **On that road the sticks pay on February - July and hardly in October - December:** there +13 % of $ as in life and +3 % at 6 ms on a larger fall, and -24 % at 8 ms. They are a candidate for a faster line.
-- A 7 ms cell of the 3 % blow is being run by another child and its row follows. The place of the sticks (the robot's log first, not the launch) does not wait for it.
+- **$ per 1 $ of bad case by road, with the brake** (the second critic, `tk1125-critic-2026-12-29-road-of-the-order.md` §6, branch `t3/tk1125-road-critic`; its header says «per % of bad case», the figures are per 1 $), February - July / October - December:
+
+| road | SET | version 4 |
+|---|---|---|
+| measured (news + the order 0.6 - 1.3 ms, quiet minutes) | 150 - 140 / 35 - 31 | 98 - 90 / 31 - 28 |
+| news + the order 3 ms | 110 / 21.4 | 68 / 21.9 |
+| every order at 7 ms (a mix of the 6 and 8 ms lots, model) | 101 / 15.2 | 61 / 18.5 |
+
+- **On the measured road the sticks are better on both ranges** (150 / 35 against 98 / 31 at the quiet order). With the order at 3 ms October - December is level (21.4 against 21.9), at 7 ms it is behind; February - July is ahead on every road. The rush was not measured: the timed orders went in quiet minutes and none at the touch.
+- **Where the figures above differ from that table:** the «order's way 3 ms» row of the first table gives 107 / 23.8 for SET and 69 / 22.0 for version 4 (its $ over five times its bad case %), against 110 / 21.4 and 68 / 21.9 there: another drawing of which second is late. The rows «every order at 6 / 8 ms» stand on either side of its 7 ms.
+- A 7 ms engine cell of the 3 % blow is being run by another child and its row follows. The place of the sticks (the robot's log first, not the launch) does not wait for it.
 
 ## Best working variant and its place (seen days; verified and read by a critic; a candidate at most)
 
 **SET with the brake at 4 ms: 8.7 / 1.93 / 7 778 (bad case 8.8) on February - July and 8.0 / 2.01 / 1 865 (8.2) on October - December**, beside version 4 with the brake 7.1 / 1.98 / 4 366 (7.4) and 7.1 / 2.16 / 1 381 (7.8): +78 % and +35 % of $ for 1.4 and 0.4 points of bad case. (Largest fall % of 500 $ / risk-reward / $; brake = the launch form, half from a 4 % fall until under 2 %, a quarter from 7 % until under 3.5 %. The critic's figures.)
 
+- **On the measured road** SET with the brake pays 150 / 35 $ per 1 $ of bad case against version 4's 98 / 31.
 - **The launch is version 4 with the brake, without S.** S stands on two numbers nobody has measured: the order's own way to Binance (about 1.5 ms is needed) and the truth of the fills inside 4 ms (87 % of its October - December $).
 - **S goes into the robot's log from the first day**, unsent: for every small stick the ms of the last print heard and of the send, our price, the size, the exits by the tape.
 - **S goes live only when both hold:** (1) SET with the brake, replayed with the robot's own measured delays, has more $ per $ of bad case than version 4 on both seen ranges; (2) of 30 promised fast won lots of version 4 at least 22 were really filled.
@@ -127,7 +137,7 @@ Largest fall % of 500 $ / risk-reward / $ / $ per 1 $ of bad case:
 
 **By blow size (a label, chosen after seeing, not a row), R a lot at 4 / 6 / 8 ms:** blows of 3 - 4 %: February - July 0.82 / 0.72 / 0.53, October - December 0.42 / 0.15 / 0.05; blows of 4 - 5 %: 0.80 / 0.73 / 0.62 and 0.55 / 0.42 / 0.40. What dies with the line on October - December is mostly the 3 - 4 % part.
 
-**Next step.** Not in the launch. S is written to the robot's log, unsent; version 4's live orders measure the order's way and the fast fills. One row (H) goes to the 2025 reading (the critic's §7). «S of 4 - 5 % only» is counted and goes no further: 74 and 46 % of the paired draws.
+**Next step.** Not in the launch. S is written to the robot's log, unsent; version 4's live orders measure the order's way and the fast fills. **S is not read on the closed days of 2025 now:** at 7 ms the seen ranges split (February - July keeps it, October - December drops it), so the mark would answer the length of the road. It is read there once, when the robot's own road has been timed at the moment of a blow: one cell of that road, marks written from its seen lots before (the second critic's T7; it replaces row H of the first critic's §7). The live count of fast fills and the timed order at a blow decide the sticks. «S of 4 - 5 % only» is counted and goes no further: 74 and 46 % of the paired draws.
 
 ## Are the fast fills real? (a stress of the entry, not a rule)
 
