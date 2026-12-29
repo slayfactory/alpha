@@ -256,7 +256,7 @@ fn trades(g: &Grid, how: &HashMap<(String, i64), String>) -> Result<String, Stri
             continue;
         };
         let day = (l.t_in + GMT4).div_euclid(DAY_MS);
-        if day < DEC19 || day > DEC29 {
+        if !(DEC19..=DEC29).contains(&day) {
             continue;
         }
         let coin = usize::try_from(l.coin)
