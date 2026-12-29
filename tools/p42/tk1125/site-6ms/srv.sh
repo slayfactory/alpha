@@ -149,6 +149,11 @@ walk() {
   $QW book walk --beyond-after --fills in/p0/fills.tsv --cells 340$K,$([ $K = 4 ] && echo 7101 || echo 7106) --store store --stored-only \
     --stop-at $K,$((100 + 2 * K)) --ticks $TICKS --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
     --grid-mo 0:125,250:187,500:0,750:62 --threads 4 --out walk-site.tsv --quotes quotes.tsv > walk-site.summary 2> walk-site.err || { tail -20 walk-site.err; exit 1; }
+  # The reader's broken lot (`fastturn/load.rs`, BABYUSDT of 5 June, a stored book pricing the exit 68 times the fill) is out of
+  # every row, but the charge pool (cell 1504) knows it by its exact fill ms only and at 6 ms it fills 2 ms later: out by the second.
+  awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; print; next} !($h["cell"]==1504 && $h["coin"]=="BABYUSDT" && $h["t_in_ms"]>=1780651800000 && $h["t_in_ms"]<1780651802000)' walk.tsv > walk.part
+  echo "walk $R: the broken lot out of the charge pool, $(( $(wc -l < walk.tsv) - $(wc -l < walk.part) )) rows"
+  mv walk.part walk.tsv
   # the two cells' walk for the quotes against the pass's walk, as `site-sets/srv.sh walk`
   pick() { awk -F'\t' -v a=340$K -v b=$([ $K = 4 ] && echo 7101 || echo 7106) 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $2==a||$2==b{print $2, $3, $5, $8, $10, $h["real_px"], $h["own_px"], $h["beyond_after"]}' $1 | sort | md5sum | cut -c1-32; }
   echo "walk $R: the quotes' walk $([ $(pick walk-site.tsv) = $(pick walk.tsv) ] && echo equal || echo DIFFER) to the pass's walk"
