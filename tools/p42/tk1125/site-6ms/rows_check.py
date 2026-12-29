@@ -7,7 +7,8 @@ import sys
 
 cli, out, tmp = sys.argv[1:4]
 os.makedirs(tmp, exist_ok=True)
-MONEY = {"f": "f", "r": "c"}
+# (kind, limit): fixed; reinvest with the 1 000 $ ceiling (partial); reinvest with none (`-pn`, full)
+MONEY = {("f", ""): "f", ("r", ""): "p", ("r", "-pn"): "c"}
 MARKET = {"": "10", "-25": "25", "-100": "100"}
 TAKE = {"": "0.5", "t": "0.3333333333333333", "n": "0", "h": "0.5"}
 total = bad = 0
@@ -20,7 +21,7 @@ for book in "1234":
         to.write(fh.read())
     with open(spec, "w", encoding="utf-8") as fh:
         for i, r in enumerate(rows):
-            fh.write(f"r{i} {r['period']} {r['lev']} {MONEY[r['kind']]} 1000 100 500 {MARKET[r['market']]} {TAKE[r['take']]}\n")
+            fh.write(f"r{i} {r['period']} {r['lev']} {MONEY[r['kind'], r['limit']]} 1000 100 500 {MARKET[r['market']]} {TAKE[r['take']]}\n")
     got = subprocess.run([cli, feed, spec], check=True, capture_output=True, text=True).stdout.splitlines()
     assert len(got) == len(rows), (book, len(got), len(rows))
     wrong = 0
