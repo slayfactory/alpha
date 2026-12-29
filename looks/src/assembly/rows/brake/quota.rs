@@ -23,8 +23,10 @@ const RECORDED: f64 = 5_000.0;
 struct Cell {
     orders: usize,
     fills: usize,
-    soon: usize,
 }
+
+/// A cycle: its symbols, and the (symbol, side) pairs that had an order.
+type Cycle = (BTreeMap<String, Cell>, BTreeSet<(String, i8)>);
 
 /// One range, one grid.
 #[derive(Default)]
@@ -37,7 +39,8 @@ struct Count {
     cycle_most: usize,
     /// sides of symbols with an order in the cycle, the most
     sides_most: usize,
-    /// symbol-cycles with no fill and every cancel soon
+    /// symbol-cycles with no fill: every order of theirs cancelled, taken as within 5 s (the robot takes a list coin's order
+    /// off after 1 s)
     bare: usize,
     /// of them over the threshold if every side with an order in the cycle counted in N (the text's answer 3 says it does not)
     strict: usize,
@@ -50,8 +53,7 @@ fn count_grid(span: &Span, cell: u32, grid: u32) -> Result<Count> {
         &head,
         ["cell", "coin", "sd", "t_order_ms", "t_gone_ms", "gone"],
     )?;
-    let mut cycles: BTreeMap<i64, (BTreeMap<String, Cell>, BTreeSet<(String, i8)>)> =
-        BTreeMap::new();
+    let mut cycles: BTreeMap<i64, Cycle> = BTreeMap::new();
     let mut out = Count::default();
     for line in lines {
         let line = line?;
@@ -67,7 +69,6 @@ fn count_grid(span: &Span, cell: u32, grid: u32) -> Result<Count> {
         let s = symbols.entry(coin.to_string()).or_default();
         s.orders += 1;
         s.fills += usize::from(filled);
-        s.soon += usize::from(soon);
         out.orders += 1;
         out.fills += usize::from(filled);
         out.cancels += usize::from(!filled);
@@ -81,7 +82,7 @@ fn count_grid(span: &Span, cell: u32, grid: u32) -> Result<Count> {
         let shrink = (1..sides.len()).fold(1.0_f64, |x, _| x * 1.2);
         for s in symbols.values() {
             out.symbol_most = out.symbol_most.max(s.orders);
-            if s.fills == 0 && s.soon == s.orders {
+            if s.fills == 0 {
                 out.bare += 1;
                 out.strict += usize::from(super::count(s.orders) >= RECORDED / shrink);
             }

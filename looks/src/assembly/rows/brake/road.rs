@@ -229,11 +229,11 @@ fn called(first: &[usize], lots: usize) -> f64 {
     100.0 * count(first.iter().filter(|&&n| n <= lots).count()) / count(first.len().max(1))
 }
 
-/// The lot by which `share` of the histories are called; `None` = not within those followed.
-fn by_which(first: &[usize], share: f64) -> String {
+/// The lot by which `tenths` in ten of the histories are called; `None` = not within those followed.
+fn by_which(first: &[usize], tenths: usize) -> String {
     let mut v = first.to_vec();
     v.sort_unstable();
-    let at = ((count(v.len()) * share).ceil() as usize).saturating_sub(1);
+    let at = (v.len() * tenths).div_ceil(10).saturating_sub(1);
     match v.get(at) {
         Some(&n) if n != NEVER => n.to_string(),
         _ => format!("> {FOLLOWED}"),
@@ -262,6 +262,31 @@ fn alone(sound: &[Vec<Vec<Seen>>], s: f64) -> Line {
         fall += 0.1;
     }
     Line { slope, fall }
+}
+
+/// The line of the rule in this module's head on these sound histories: each alone calls the same share, the two together at
+/// most 1 in 20; then rounded as a robot holds it, the slope down and the fall up.
+fn calibrated(sound: &[Vec<Vec<Seen>>], name: &str) -> Line {
+    let (mut low, mut high) = (0.0_f64, 5.0_f64);
+    for _ in 0..20 {
+        let s = f64::midpoint(low, high);
+        let line = alone(sound, s);
+        if mean(sound, |h| line.first(h), JUDGED).0 <= 5.0 {
+            low = s;
+        } else {
+            high = s;
+        }
+    }
+    let exact = alone(sound, low);
+    let found = Line {
+        slope: (exact.slope * 200.0 + 1e-6).floor() / 200.0,
+        fall: (exact.fall * 10.0 - 1e-6).ceil() / 10.0,
+    };
+    println!(
+        "found\t{name}\teach alone {low:.2} %\tslope {:.3} (exact {:.3})\tfall {:.1} (exact {:.1})",
+        found.slope, exact.slope, found.fall, exact.fall
+    );
+    found
 }
 
 fn mean(grids: &[Vec<Vec<Seen>>], f: impl Fn(&[Seen]) -> usize, lots: usize) -> (f64, f64, f64) {
@@ -413,28 +438,9 @@ pub(in crate::assembly) fn run(a: &Args, spans: &[Span], ranges: &[Range]) -> Re
             .collect()
     };
 
-    // the two numbers, by the rule, from the sound robot at 6 ms on both ranges
-    let base = histories(6, &[0, 1], false)?;
-    let (mut low, mut high) = (0.0_f64, 5.0_f64);
-    for _ in 0..20 {
-        let s = f64::midpoint(low, high);
-        let line = alone(&base, s);
-        if mean(&base, |h| line.first(h), JUDGED).0 <= 5.0 {
-            low = s;
-        } else {
-            high = s;
-        }
-    }
-    let exact = alone(&base, low);
-    // as a robot holds it: the slope down and the fall up to the next step
-    let found = Line {
-        slope: (exact.slope * 200.0 + 1e-6).floor() / 200.0,
-        fall: (exact.fall * 10.0 - 1e-6).ceil() / 10.0,
-    };
-    println!(
-        "found\teach alone {low:.2} %\tslope {:.3} (exact {:.3})\tfall {:.1} (exact {:.1})",
-        found.slope, exact.slope, found.fall, exact.fall
-    );
+    // the two numbers, by the rule, from the sound robot at 6 ms: on both ranges, and on the second alone
+    let found = calibrated(&histories(6, &[0, 1], false)?, "both ranges");
+    let second = calibrated(&histories(6, &[1], false)?, "the second range alone");
     let present = Line {
         slope: SLOPE,
         fall: FALL,
@@ -449,6 +455,7 @@ pub(in crate::assembly) fn run(a: &Args, spans: &[Span], ranges: &[Range]) -> Re
             },
         ),
         ("found", found),
+        ("second range alone", second),
     ];
 
     let mut table = String::from(
@@ -487,8 +494,8 @@ pub(in crate::assembly) fn run(a: &Args, spans: &[Span], ranges: &[Range]) -> Re
                             called(&first, 150),
                             called(&first, 300),
                             called(&first, 600),
-                            by_which(&first, 0.5),
-                            by_which(&first, 0.8)
+                            by_which(&first, 5),
+                            by_which(&first, 8)
                         );
                     }
                 }
