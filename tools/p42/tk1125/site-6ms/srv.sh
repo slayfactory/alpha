@@ -7,7 +7,7 @@
 set -euo pipefail
 export LC_ALL=C
 W=${W:-/tmp/tk1125-6ms}; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store
-ENGINE=/tmp/tk1125-br/bin-engine/alpha-wickentry; LOOK=$W/tgt/release/alpha-look; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
+ENGINE=/tmp/tk1125-br/bin-engine/alpha-wickentry; LOOK=${LOOK:-$W/tgt/release/alpha-look}; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
 ES=/tmp/tk1125-es; PO=/tmp/tk1125-po; EX=/tmp/tk1125-exam2; OCTN=/data/tk1125/newdays/2026-10-01_2026-12-18-warm
 STAGE=$1; R=${2:-}
 range() {
@@ -55,9 +55,9 @@ run() { # <pass> <list> [--crossed-first-pass]
   echo "lots $(awk -F'\t' 'NR>1{c[$1]++} END{for(k in c)printf "%s:%d ", k, c[k]}' $G/fills.tsv)"
 }
 judge() { # <pass>: the sends of the two 6 ms cells of this pass the best quote crosses
-  local O=$S/judge$1; mkdir -p $O; s=$(date +%s)
+  local pass=$1 O=$S/judge$1; mkdir -p $O; s=$(date +%s)
   [ -d $S/books ] || cp -a $BOOKS $S/books
-  look() { $LOOK bounce-grid --stage crossed --dir $N --from $FROM --to $TO --runs $S/pass$1/p0 --cell 2506:2:0 9106:2:-0.05 --tape $TICKS --out $O "$@"; }
+  look() { $LOOK bounce-grid --stage crossed --dir $N --from $FROM --to $TO --runs $S/pass$pass/p0 --cell 2506:2:0 9106:2:-0.05 --tape $TICKS --out $O "$@"; }
   look > $O/look1.log 2>&1 || { tail -5 $O/look1.log; exit 1; }
   $NEW book warm --list $O/moments.tsv --store $S/books --warm-min 90 --threads 6 > $O/warm.tsv 2> $O/warm.err || { tail -20 $O/warm.err; exit 1; }
   look --books $S/books > $O/look2.log 2>&1 || { tail -5 $O/look2.log; exit 1; }
