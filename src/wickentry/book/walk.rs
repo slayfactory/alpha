@@ -74,8 +74,8 @@ pub struct Args {
     pub count_only: bool,
 }
 
-/// 25 Dec 2026, the last day whose tape may be opened (19 - 25.12 open by В-380)
-pub(super) const LAST_TAPE_DAY: i64 = 20_812;
+/// 28 Dec 2026, the last day whose tape may be opened (19 - 25.12 open by В-380, 26 - 28.12 by В-399)
+pub(super) const LAST_TAPE_DAY: i64 = 20_815;
 /// how far back the last print is looked for, ms, and the reaches after a moment for the first book after it
 const PRINT_BACK_MS: [i64; 2] = [60_000, 3_600_000];
 const AFTER_MS: [i64; 3] = [50, 250, 1000];

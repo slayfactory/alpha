@@ -29,7 +29,7 @@ Version 4 with a third, **with the brake**, 1x, 500 $; largest fall % / risk-rew
 
 **Not measured:** the order in a rush; an order at the touch; the robot's own work between the print and the send; the news of our own fill. The timed order that would answer the first ([timed-order.md](timed-order.md)) is **not run** (`В-398`): the robot's own log shows it at step (b).
 
-Version 4 = `spec-v9.md`. `$` = one 500 $ deposit, February - July | 1 October - 18 December 2026 (seen days), backtest. Code is under [src/wickentry](../../../src/wickentry) (**not** `breakout::tick`, which `docs/ARCHITECTURE.md` calls the only strategy) and [looks/src](../../../looks/src). `docs/ARCHITECTURE.md` does not describe it.
+Version 4 = `spec-v10.md`. `$` = one 500 $ deposit, February - July | 1 October - 18 December 2026 (seen days), backtest. Code is under [src/wickentry](../../../src/wickentry) (**not** `breakout::tick`, which `docs/ARCHITECTURE.md` calls the only strategy) and [looks/src](../../../looks/src). `docs/ARCHITECTURE.md` does not describe it.
 
 ## 1. What the robot does
 
@@ -44,7 +44,7 @@ Coins: every USDT-M coin contract at once except `LYNUSDT` (`В-356`: «лин �
 | 4 refused (-5022) | answer to the send | **a new order** at the latest extreme: at once if a bounce was seen since it, else at the next ms that shows one; only while the order's life lasts | latest extreme | 6.3 - 6.5 |
 | 5 not filled | trades | **cancel**: 1 s after arrival (list coins) or at the MACD 6/52/21 turn | arrival time | 12 |
 | 6 fill (also partial) | own account stream | **reduce limit**, a third at +2.5 % (list coins) | fill price, filled quantity | 10 |
-| 7 stop crossed | trades | limit at the stop, 100 ms → **cancel** → market; cancel the take | stop = fill × (1 ∓ s); robot-side, nothing rests at the exchange. **Armed by the print that fills us** (below), not by the exchange's fill message | 9 |
+| 7 stop crossed | trades | limit at the stop, 100 ms → **cancel** → market; cancel the take | stop = fill × (1 ∓ s); robot-side, nothing rests at the exchange. **Armed by the print that fills us** (below), not by the exchange's fill message | 9, 9A |
 | 8 colour turns | 0.25-s bar ends **by the clock** | market for the rest; cancel the take | MACD 12/104/42: first the histogram must cross into our favour after the fill, then its first weaker bar | 11 |
 | 9 closed | account stream | - | deposit freed; result for the brake | 13 |
 
@@ -73,7 +73,7 @@ Coins: every USDT-M coin contract at once except `LYNUSDT` (`В-356`: «лин �
 | exchange filters (tick, quantity step, min notional, price band), leverage, position mode | 0 lines | **missing** |
 | silent-robot guard (countdown cancel, a far stop at the exchange) | 0 lines | **missing** |
 
-**Not look-ahead: a way of walking the file.** The code computes the end of the wave from later bars, but uses it only once the print in hand is past that end (`blow.rs`, `Life::over`). A second engine without that shortcut makes the same trades on 99 % of the sticks and decides the same on cut tapes (134 023 and 62 876 decisions, 0 differ); the stored engine itself was not run on a cut tape. What the $ do use afterwards: the size is cut to what printed in the second after the fill, the 1 s is judged at the fill, the deposit is dealt in the order of fills (`spec-v9.md`, «Known only afterwards»).
+**Not look-ahead: a way of walking the file.** The code computes the end of the wave from later bars, but uses it only once the print in hand is past that end (`blow.rs`, `Life::over`). A second engine without that shortcut makes the same trades on 99 % of the sticks and decides the same on cut tapes (134 023 and 62 876 decisions, 0 differ); the stored engine itself was not run on a cut tape. What the $ do use afterwards: the size is cut to what printed in the second after the fill, the 1 s is judged at the fill, the deposit is dealt in the order of fills (`spec-v10.md`, «Known only afterwards»).
 
 ## 3. What the exchange allows
 

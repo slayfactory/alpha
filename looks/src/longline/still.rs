@@ -53,8 +53,9 @@ pub(crate) fn floor_from(first: i64) -> i64 {
 /// A lot's ranges by `WINDOWS`, whether the tick store gave them, the minutes with a close in the line's window.
 pub type Seen = ([Option<f64>; 5], bool, u32);
 
-/// The closes' range (highest over lowest, less 1) of each window of completed minutes before each lot's stick; a coin without a
-/// minute bar in the longest window is read from the tick store (the last print of each minute).
+/// The closes' range (highest over lowest, less 1) of each window of completed minutes before each lot's stick. A coin without a
+/// minute bar in the longest window, or without the bars of a day the line's window touches, is read from the tick store (the last
+/// print of each minute); a day of a listed coin that neither holds is an error.
 pub fn windows(
     lots: &[Lot],
     blows: &[i64],
@@ -96,7 +97,18 @@ pub fn windows(
             let mut closes: Vec<(i64, i64)> = (start..m)
                 .filter_map(|x| bar(x).map(|c| (m - x, c)))
                 .collect();
-            let barless = closes.is_empty();
+            let four = WINDOWS.get(FOUR).copied().unwrap_or(0);
+            let line_start = (m - four).max(floor * DAY_MIN);
+            let hole = (line_start.div_euclid(DAY_MIN)..=(m - 1).div_euclid(DAY_MIN))
+                .find(|d| !days.contains_key(d));
+            let barless = closes.is_empty() || hole.is_some();
+            if let Some(d) = hole.filter(|&d| days.keys().any(|&x| x < d)) {
+                let (a, b) = (d * DAY_MIN * MINUTE, (d + 1) * DAY_MIN * MINUTE);
+                ensure!(
+                    !tape.slice(a, b, a).t.is_empty(),
+                    "{coin}: no minute bars and no tape of day {d} (days since 1970) before the stick at minute {m}"
+                );
+            }
             if barless {
                 let slice = tape.slice(start * MINUTE, m * MINUTE, start * MINUTE);
                 let mut last: BTreeMap<i64, i64> = BTreeMap::new();
@@ -110,7 +122,6 @@ pub fn windows(
                 continue;
             };
             o.1 = barless;
-            let four = WINDOWS.get(FOUR).copied().unwrap_or(0);
             o.2 = u32::try_from(closes.iter().filter(|c| c.0 <= four).count())?;
             for (w, x) in WINDOWS.iter().zip(o.0.iter_mut()) {
                 let inside = closes.iter().filter(|c| c.0 <= *w).map(|c| c.1);

@@ -1,4 +1,4 @@
-> **Old page. The spec is now `spec-v9.md` (27.12.2026), built from the code.**
+> **Old page. The spec is now `spec-v10.md` (29.12.2026), built from the code.**
 
 # TK-1125 — wick strategy spec v3: the strategy after R0–R6, from measured results only (executor, 18.12.2026)
 

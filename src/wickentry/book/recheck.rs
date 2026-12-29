@@ -513,6 +513,9 @@ fn worst_quarter(mut v: Vec<f64>) -> f64 {
     }
 }
 
+/// A volume band with fewer walked lots than this has no charge of its own.
+const BAND_MIN_LOTS: usize = 20;
+
 /// The step, the volume and the three prices of every lot.
 fn price(raw: Vec<Raw>, days: &Days, base: u32, extra: Vec<Raw>) -> Vec<(Position, Lot)> {
     let day_of = |l: &Lot| l.t_blow.div_euclid(DAY_MS);
@@ -551,8 +554,10 @@ fn price(raw: Vec<Raw>, days: &Days, base: u32, extra: Vec<Raw>) -> Vec<(Positio
         }
     }
     let any = worst_quarter(every);
+    // an unknown volume of the day before is no band (R5): such a lot, and one of a thin band, takes the charge of all bands
     let gaps: HashMap<usize, f64> = gaps
         .into_iter()
+        .filter(|(b, v)| *b <= BANDS.len() && v.len() >= BAND_MIN_LOTS)
         .map(|(b, v)| (b, worst_quarter(v)))
         .collect();
     with.into_iter()
