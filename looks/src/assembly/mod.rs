@@ -130,6 +130,9 @@ pub struct Args {
     /// H-635: the brake's form for the launch as a row, at 4 and 8 ms
     #[arg(long, requires = "brake", conflicts_with = "brake_lines")]
     pub brake_launch: bool,
+    /// H-638: `flight:cell`, version 4 with a third on that cell of every `--range`: rows, months and lots (`rows/brake/cell.rs`)
+    #[arg(long, requires = "brake", conflicts_with_all = ["brake_lines", "brake_launch", "delay_tail"])]
+    pub brake_cell: Option<String>,
     /// H-636: the tail of the delay on version 4 with a third (`rows/brake/tail.rs`); `--range` the 4 ms lots, `--slow-range` the
     /// 8 ms lots, `--old-range` the 4 and 16 ms lots of the old post-only rule
     #[arg(long, requires_all = ["brake", "old_range"], conflicts_with_all = ["brake_lines", "brake_launch"])]
@@ -373,6 +376,9 @@ pub fn run(a: &Args) -> Result<()> {
             read.push(read::range(a, s, carry, Some(&rows::brake::road::CELLS))?);
         }
         return rows::brake::road::run(a, &spans, &read);
+    }
+    if let Some(word) = &a.brake_cell {
+        return rows::brake::cell::run(a, &spans, word);
     }
     if a.brake {
         let slow_spans = spans_of(&a.slow_range)?;
