@@ -36,9 +36,8 @@ const LIMIT: usize = 3;
 /// these parts of set 2's, $ at least this part, risk / reward not below by more; drop = fall not smaller, or $ under the part.
 const G_FALL: f64 = 0.9;
 const G_BAD: f64 = 0.9;
-const G_USD: f64 = 0.90;
-const G_RR: f64 = 0.05;
-const G_USD_DROP: f64 = 0.85;
+const G_PER_BAD: f64 = 1.10;
+const G_RR: f64 = 0.10;
 /// Row H against G (`tk1125-critic-2026-12-29-small-sticks.md` § 7, word for word): keep = $ at least G's + 670, $ per $ of bad
 /// case at least 1.10 of G's and risk / reward at least 1.8; drop = $ not above G's, or $ per $ of bad case below G's.
 const H_USD_OVER_G: f64 = 670.0;
@@ -463,10 +462,10 @@ pub(super) fn judge(mark: Mark, x: Num, y: Num) -> Verdict {
     let d = x.usd - y.usd;
     let (keep, drop) = match mark {
         Mark::A => (
-            x.usd >= 820.0 && d >= 450.0 && x.fall <= y.fall && x.rr >= y.rr,
+            x.usd >= 740.0 && d >= 390.0 && x.fall <= y.fall && x.rr >= y.rr,
             x.usd <= 0.0 || d <= 0.0 || (x.fall - y.fall > 4.0 && x.rr < y.rr),
         ),
-        Mark::B => (d >= 390.0 && x.fall - y.fall <= 4.0, d <= 0.0),
+        Mark::B => (d >= 310.0 && x.fall - y.fall <= 4.0, d <= 0.0),
         Mark::C => (d >= 50.0 && x.fall <= y.fall, d <= 0.0),
         Mark::D => (
             x.rr > y.rr && x.fall <= y.fall && d >= -40.0,
@@ -480,15 +479,15 @@ pub(super) fn judge(mark: Mark, x: Num, y: Num) -> Verdict {
                 && x.usd * y.bad / x.bad >= y.usd;
             (keep, !keep)
         }
-        Mark::E => (d >= 450.0, d <= 0.0),
-        // a brake that never cut a lot has not been seen at work
-        Mark::G if x.cut == 0 => (false, false),
+        Mark::E => (d >= 390.0, d <= 0.0),
+        // a brake that never cut a lot has not been seen at work, and a ratio of losses says nothing
+        Mark::G if x.cut == 0 || y.usd <= 0.0 => (false, false),
         Mark::G => (
             x.fall <= G_FALL * y.fall
                 && x.bad <= G_BAD * y.bad
-                && x.usd >= G_USD * y.usd
+                && x.usd / x.bad >= G_PER_BAD * (y.usd / y.bad)
                 && x.rr >= y.rr - G_RR,
-            x.fall >= y.fall || x.usd < G_USD_DROP * y.usd,
+            x.fall >= y.fall || x.usd / x.bad < y.usd / y.bad,
         ),
         // `x` = H, `y` = G: $ per $ of bad case, both bad cases in % of the same 500 $
         Mark::H => (
@@ -605,6 +604,16 @@ fn marks(r: &Reading<'_>) -> Result<String> {
     let mut out = String::new();
     let v = Column::V;
     let a = read_mark(r, Mark::A, v(V4), Column::Live, &mut out)?;
+    // another flight is read only after a dropped A, and for A alone: it can unsay the drop, never keep
+    if r.flight != r.main {
+        let said = if a == Verdict::Keep {
+            "too few to say: the road decides, nothing is adopted"
+        } else {
+            "the drop stands"
+        };
+        let _ = writeln!(out, "A at {} ms\t{said}", r.flight);
+        return Ok(out);
+    }
     let without = version(false, false, false, false);
     let b = read_mark(r, Mark::B, v(V4), v(without), &mut out)?;
     let m1 = led_to(b, Verdict::Few, Verdict::Few);
@@ -631,11 +640,8 @@ fn marks(r: &Reading<'_>) -> Result<String> {
             "steps lead to {}, A of it against live: {again:?}",
             led.name()
         );
-        // another flight writes no robot: it reads a lever kept at the main one again
-        if r.flight == r.main {
-            let robot = if again == Verdict::Keep { led } else { V4 };
-            let _ = writeln!(out, "the robot is written to {}", robot.name());
-        }
+        let robot = if again == Verdict::Keep { led } else { V4 };
+        let _ = writeln!(out, "the robot is written to {}", robot.name());
     } else {
         let _ = writeln!(out, "A not kept: B, C, D, F change nothing");
     }

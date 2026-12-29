@@ -26,7 +26,7 @@ Common to all five (`spec-v9.md`, the post-only rule of H-621, `bx=4` with the c
 | order life | MACD 6/52/21 on the same bars, + flight |
 | deposit | 500 $ a grid, 4 grids (bars start 125 / 187 / 0 / 62 ms past the quarter second), $ and fall = mean of four; 10 lots a side, one a price; no reinvestment |
 | fees | maker 0.014 %, taker 0.035 %; funding not read |
-| delay, the whole road (all legs) | **7 ms** (news + the order's 3 ms, В-396); 4 and 8 ms only if the critic's text asks, after a kept mark A («The delay and row H») |
+| delay, the whole road (all legs) | **7 ms** (news + the order's 3 ms, В-396); 4 ms only after a dropped mark A; no 8 ms pass («The delay») |
 
 | set | 1 live (version 1) | 2 version 4 | 3 v4, limit 0.25 % better | 4 the autumn's choice | 5 v4, third at 1.5 R (H-620: the critic read it, FIX applied: a hair better than 2.5 %, inside the noise; a row of the reading, mark D) |
 |---|---|---|---|---|---|
@@ -51,7 +51,7 @@ Sets 2, 3, 5 differ in the reader only; set 4 is read from set 1's engine cell.
 
 ## Marks, written before the word
 
-Every set prints, at 4 ms (and at 8 ms after a kept A): $ (and % of 500 $), largest fall $ (% of 500 $), risk / reward, longest losing run, lots, lots without a book; then by month, long / short, list / still.
+Every set prints, at 7 ms (4 ms only after a dropped A): $ (and % of 500 $), largest fall $ (% of 500 $), risk / reward, longest losing run, lots, lots without a book; then by month, long / short, list / still.
 
 **Expected widths** (February - July's stored lots redrawn by 3-day blocks to 167 days, 4 000 draws; `alpha-look assembly --forward --widths`, its output `clean-2025/widths.txt`; model, not a forecast of 2025: the draws are of one seen period):
 
@@ -77,7 +77,7 @@ Every set prints, at 4 ms (and at 8 ms after a kept A): $ (and % of 500 $), larg
 
 These widths are **inside one period**. Between periods the pace moves more: version 4 - live is 13.8 $ a day on February - July, 7.2 on October - December (12.1 on August - September, read before the repair); over 167 days that is ~1 200 - 2 300 $ (model). So a mark asks for the sign beyond one half-width, not for February - July's size.
 
-### The marks (4 ms)
+### The marks (7 ms, the main delay; re-set 29.12 before the run, `tk1125-critic-2026-12-29-road-of-the-order.md`)
 
 Each is read once. **Between keep and drop = too few to say:** nothing changes, it is written so, and these days are not read again for it. All thresholds are compared with unrounded numbers.
 
@@ -98,14 +98,14 @@ Each is read once. **Between keep and drop = too few to say:** nothing changes, 
 
 | mark | keep | drop | next step on keep / on drop |
 |---|---|---|---|
-| **A. version 4** against live | version 4's own $ >= +820, $ difference >= +450, fall not above live's, risk / reward not below | version 4's own $ <= 0, or $ difference <= 0, or fall above live's by > 4 points with risk / reward below | the robot is written to version 4 / version 4 is a hypothesis again, live stays the ruler |
-| **B. long on a still coin** (v4 with - without) | >= +390 $ and fall not larger by > 4 points | <= 0 $ | stays in version 4 / it is dropped: version 4 = the column without it |
+| **A. version 4** against live | version 4's own $ >= +740, $ difference >= +390, fall not above live's, risk / reward not below | version 4's own $ <= 0, or $ difference <= 0, or fall above live's by > 4 points with risk / reward below | the robot is written to version 4 / version 4 is a hypothesis again, live stays the ruler |
+| **B. long on a still coin** (v4 with - without) | >= +310 $ and fall not larger by > 4 points | <= 0 $ | stays in version 4 / it is dropped: version 4 = the column without it |
 | **C. limit 0.25 % better** - version 4 | >= +50 $ and fall not larger | <= 0 $ | the offset goes into version 4 / the limit stays at the stop's price |
 | **D. third at 1.5 R** - version 4 (H-620, read by the critic) | risk / reward higher, fall not larger, $ not lower by > 40 | risk / reward lower and fall larger | it replaces 2.5 % / 2.5 % stays |
-| **E. the autumn's choice** | >= +450 $ over live | <= 0 $ over live | choosing on one season carries to unseen days / it does not; E adopts nothing |
+| **E. the autumn's choice** | >= +390 $ over live | <= 0 $ over live | choosing on one season carries to unseen days / it does not; E adopts nothing |
 | **F. twice the thin-book border for every lot (H-628)** - version 4 | largest fall and one-in-twenty bad case not above version 4's, risk / reward not below, and $ at version 4's bad case ($ x version 4's bad case / F's) not below version 4's $ | any one of the four fails | the border goes into version 4 / today's border stays |
 
-(+820 $ = one half-width of version 4's own $ in the draws, 825.) **What follows.** A kept: the robot is written to version 4. A dropped: version 4 is a hypothesis again, live stays the ruler. A too few: nothing is built on this reading, both stay as they are. If A is not kept, B, C, D and F are printed and change nothing. If A is kept, the version the steps B, C, D lead to, with both borders doubled if F is kept, is printed as a column too (seven more: each of the other versions with F's border) and must itself meet A's four conditions against live; if it does not, the robot is written to set 2 as frozen. E adopts nothing. No set, column, month, side or part of a set is adopted by any other route.
+(+740 $ = one half-width of version 4's own $ at 7 ms, 744, from the seen 6 and 8 ms lots.) **What follows.** A kept: the robot is written to version 4. A dropped: version 4 is a hypothesis again, live stays the ruler. A too few: nothing is built on this reading, both stay as they are. If A is not kept, B, C, D and F are printed and change nothing. If A is kept, the version the steps B, C, D lead to, with both borders doubled if F is kept, is printed as a column too (seven more: each of the other versions with F's border) and must itself meet A's four conditions against live; if it does not, the robot is written to set 2 as frozen. E adopts nothing. No set, column, month, side or part of a set is adopted by any other route.
 
 By the widths a zero effect passes C in about 1 of 80 draws and D in 1 of 3 - 4, and a true C of the seen size misses C's $ bar in about 1 of 6 (model); a kept D is said as "not worse", not as "better". F has no width: a kept F is said as "two ranges of three".
 
@@ -126,7 +126,7 @@ Owner: «ну давай ещзе поищешь взлом для сокращ�
 
 | mark | keep | drop |
 |---|---|---|
-| **G. the brake** - set 2 | largest fall and bad case <= 0.9 of set 2's, $ >= 0.90 of its, risk / reward not below by more than 0.05 | fall not smaller, or $ < 0.85 of set 2's |
+| **G. the brake** - set 2 | largest fall and bad case <= 0.9 of set 2's, $ per $ of bad case >= 1.10 of set 2's, risk / reward not below by more than 0.10 | fall not smaller, or $ per $ of bad case below set 2's |
 
 No lot sent smaller = «too few to say». G and the line P are read beside A alone and adopt nothing when A is not kept. **P:** P1 stays the launch plan if its $ is larger than P0's and its bad case not larger by more than 1 point of the peak; else P0 with the brake.
 
@@ -141,6 +141,8 @@ Seen days (measured; fall and bad case % of 500 $ for G and set 2, % of the depo
 | P1 | 5.4 / 1.67 / 5 298 (5.9) | 5.0 / 2.03 / 2 223 (6.3) |
 | P0 with the brake | 4.4 / 1.67 / 4 693 (5.0) | 4.6 / 1.99 / 1 571 (5.5) |
 | switch-off line on G | not called | not called |
+
+**The next lines, to «Trials of the brake», belong to the first text of G, at 4 ms; the text in the table above replaced it, its 7 ms spans stand in `prereg.md`.**
 
 **Where the bars come from** (`alpha-look assembly --forward --widths`, `clean-2025/g-widths.tsv`; model): 200 histories of 166 days a range, each lot drawn alone from the range's set 2 (no memory), the same draw for the four grids, each history's bad case from 200 redraws of its own blocks.
 
@@ -164,26 +166,25 @@ On each set, no keep or drop, only what is said:
 - **Version 4's risk / reward under 1.6** (every draw of February - July is above): said first in the report.
 - **Said too:** the ten worst lots the full deposit turned away, and version 4's fall with a deposit of 1 000 $ at the same sizes.
 - **Longest losing run over 12:** outside February - July's 97.5 %; any stop-after-N rule of the robot is re-counted.
-- **8 ms:** a lever kept at 4 ms whose $ difference is <= 0 at 8 ms is kept only "at 4 ms": the real flight is measured before it goes into the robot.
 - **No book at the send.** Such an order is not refused and, in version 4 only, is not shrunk, so absent books favour version 4 over live. Mark A is also printed with every lot whose send had no picture of the book left out of both sets; a keep must hold both ways. A - E are also printed for 1 October - 11 December alone, with no mark of their own.
 
-### The delay and row H (added 29.12, before the word; H-633, H-636)
+### The delay; row H is not read (29.12, before the word; H-633, H-636)
 
 Owner: «нет задержку 4 мс не e2e. 4 мс только на постановку лимитки» · «ну давай сдеаем задержку 3 мс, что в целом тоже более менее реально» (В-396) · «ключевая задача — это убрать фиксированные 5%».
 
-**The delay.** The main reading is one cell, 7 ms for the whole road: one setting, `MAIN=7` in `srv.sh`, `--main-flight 7` in the reader. «4 ms» and «8 ms» in the sections above and in the marks' table mean «the main delay» and «another delay»; the marks' numbers were written for 4 ms and **are not re-set yet: the critic's text comes before the run**. Another delay is a second pass, only after a kept A, off by default.
+**The delay.** One setting, `MAIN=7` in `srv.sh`, `--main-flight 7` in the reader.
 
-**Row H, word for word from the critic** (`docs/research/reviews/tk1125-critic-2026-12-29-small-sticks.md` @ 6a2247062, section 7):
+«One reading at 7 ms for the whole road carries every mark: the news as measured in 2026 (3.3 | 3.7 ms at the middle, 4.4 on the oldest day) and his 3 ms for the order. It is the hard side: by $ the road measured in quiet minutes on 29.12 (order about 0.6 ms) is a cell of about 5 ms, and his 3 ms one of about 6. So a keep holds on every faster road, and the $ of 2025 are said as a floor. The news of 2025 was not measured. After a fill the engine counts the news twice; this too is on the hard side and the same in every set.»
 
-> H = G with the 3 - 5 % sticks (H-633: set 2 and S in one 500 $ deposit, one lot a coin and side, S's order lives 20 ms, the launch brake on both; 4 ms). Keep: $ >= G's + 670, $ per $ of bad case >= 1.10 of G's, risk / reward >= 1.8. Drop: $ not above G's, or $ per $ of bad case below G's. Between: too few to say. Read last, only if A and G are kept; it changes no other mark. A keep puts S into the robot's log as a confirmed row, not into the robot; a drop leaves S a count in the log. The 6 ms row of H is printed without a mark.
+A pass at 4 ms runs only if the 7 ms reading drops A. If A's four conditions hold at 4 ms, A is «too few to say: the road decides» and nothing is adopted; if not, the drop stands. No other mark is read at 4 ms. No 8 ms pass.
 
-By В-396 its «4 ms» is the main delay, 7 ms; the 6 ms row is not in the default pass (the reader prints it if a slower cell is given, `--set-cells 7:8707 <delay>:<version 4>:<S>`). The code says keep / drop / between itself (`G + 670` and `1.10` are named constants; a test for each word). No mark on S alone (a count of lots), no half size, no row without the brake.
+On the seen 7 ms lots, before the word: `--widths --flights 7`; a bar of A, B, C, D or E is re-derived only where its half-width differs by a tenth or more from 744 / 390 / 310 / 60 / 46 / 390; G / set 2 must lie inside the 5 - 95 % spans above; live's row at 7 ms must exist.
 
-**S** = the 3 % blow, order 0.05 % short, bounce 2 %, `bx=4`, one order a stick, version 4's cell otherwise (engine `9307 → 6307 → 7307` at 7 ms); its order is withdrawn 20 ms after arrival, so only its sends within 20 ms are judged against the book. Health counts add the `sticks 3-5` rows.
+**Said first in the report, no mark:** «7 ms is the hard side: on the seen days the road measured on 29.12 earned 1.3 - 1.4 | 1.5 - 1.6 times the 7 ms row. 2025 was not read there.»
 
-**The first milliseconds (said, decides nothing).** For A, G and H: the share of $ filled within 1 and 4 ms of the order's arrival, and the row with those fills missing (not dealt again into the places they free). The owner doubts such fills; **the 2025 tape cannot answer it**.
+**Row H.** Row H and the sticks S are not read here and no number of S on these days is opened. At 7 ms the seen days split (February - July keeps H, October - December drops it), so the mark would answer the length of the road. They are read once, on these same days, when the robot's own road has been timed at the moment of a blow: one cell of that road, marks written from its seen lots before. The reader keeps its row behind `SET` in `srv.sh` (0: no cell, no send, no number of S).
 
-**Seen days, row H** (measured, 4 ms, October - December | February - July): H 8.0 / 2.01 / 1 865 $ | 8.7 / 1.93 / 7 778 $ (fall % / risk-reward / $). 7 ms: waits for the 7 ms lots of the seen days (H-636's pass).
+**The first milliseconds (said, decides nothing).** For A and G: the share of $ filled within 1 and 4 ms of the order's arrival, and the row with those fills missing (not dealt again into the places they free). The owner doubts such fills; **the 2025 tape cannot answer it**.
 
 ## What must be there
 
@@ -214,27 +215,27 @@ August - September's stages (61 days, 532 coins, one flight; measured), scaled b
 | books of exits and sends | 481 | 1 320 |
 | walk | 424 | 1 160 |
 | **4 ms** | | **~2.4 h** |
-| **8 ms** (all but list and contexts; only after a kept A) | | **~2 h** |
+| **4 ms** (all but list and contexts; only after a dropped A) | | **~2 h** |
 
 Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min on February - July and October - December). **All: ~5 h (model, before the dry run; its 4 ms figure: «Prepared before the word», 4)**, more if the crossed list needs a third pass (+ ~15 min engine a flight). One engine at a time under the lock.
 
 **Disk:** `/data` had 292 MB free at the critic's look on 28.12 (550 MB earlier that day, measured): free the space before the run; `/tmp` 20 GB free. The work of both flights fits `/tmp` (under 4 GB, model: post-only work of 181 days 1.3 GB a flight). `/tmp` is lost on reboot: the sealed lots and walk (~0.2 GB a flight, model) go to `/data` once space is freed (~45 GB may be). The 89 GB of vendor hours are read in memory, not stored.
 
-**With S at 7 ms (29.12).** The whole pass is ~4.5 h (model): ~2.8 h as above plus 1.5 - 2 h for S (the critic's figure; the dry week with S took 944 s without coverage against 401 s without it, on a machine at load 20; measured). One flight only: a second delay costs about as much again without the list and contexts.
+**At 7 ms (29.12).** The whole pass is ~2.8 h (model, as above); the 4 ms pass after a dropped A costs about as much again without the list and contexts.
 
 | stage | under the engine lock |
 |---|---|
 | coin list (`blow-list`), engine passes 1 and 2 | yes, one at a time |
 | coverage, crossed judge with its books, stop news, books, exit walk, health counts, reading | no: they run beside another run (3 cores, `CPUQuota=300%`) |
 
-**Room in `/tmp` at the peak: ~2.5 GB (model):** the dry week's work is 51 MB (measured), x 23.7 = 1.2 GB, and S's books on 167 days up to ~1 GB more (H-633's February - July). With 6.1 GB free on 29.12 and the floor of 4 GB, `/tmp/tk1125-clean/set-seen` (1.2 GB, the seen-days S pass, remade by `set-seen.sh`) goes first; nothing else needs to. The delays 4 and 8 ms are dropped first if room is short (they are off by default).
+**Room in `/tmp` at the peak: ~1.2 GB (model):** the dry week's work with S was 51 MB (measured), x 23.7. With 6 GB free on 29.12 and the floor of 4 GB nothing has to go first.
 
 ## Prepared before the word (no 2025 day is opened by any of it)
 
 0. Before the owner's word: a critic PASS on this page, then the immutable Chronicle pre-registration (`chron.py psec add P-42 --heading "… H-619 one reading of 29.06 - 11.12.2025 - written before the run" --body-file kb/task/TK-1125/clean-2025/prereg.md --prereg`; the coordinator adds it after the critic).
 1. **Done** (28639cac1): `--tape-from <day> --owner-word "<words>"` on `alpha-wickentry` and `alpha-look`; without the word a day before 12.12.2025 is refused, without the flags every reading is as before. The still line's first day and the two date guards follow the same day.
 2. **Done** (d7b02623f): `alpha-look assembly --clean [--health]` on one range: the frozen sets and columns, the marks printed both ways round the rules, the empty-book and open-lot rules, the health counts before any $. Gate on February - July: 2 117.61 / 4 607.77 / 4 686.54 / 3 852.62 / 4 630.49 $ for sets 1 - 5 (measured; BABYUSDT left out of this gate as the pages leave it). Empty book on February - July: BABYUSDT of 5 June alone, a short on a coin off the list, which no set takes. Tests: every mark's keep / drop / too few, the empty book, the 10 - 11 October cut, both guards.
-3. **Done** (d7b02623f): `tools/p42/tk1125/clean-2025/srv.sh <from> <to> <work> <flight> <store> inputs|read [word]`. `inputs`: coverage, lists and contexts, engine pass 1, crossed list, pass 2 (a third only over a tenth), stop news, books, walk, seal (hashes), health counts, STOP; sealed inputs are not made again, the health counts may be. `read`: the seal checked, needs `<work>/health.pushed`, once. Both stages check `pins.md5` (engine, reader, script); `<work>` lies under `/tmp`; of the unopened days only 2025-06-28 .. 2025-12-11 is taken; a marker under `/root/tk1125-clean-2025/` is written before the reading and refuses a second start; 8 ms only after a 4 ms reading that kept A.
+3. **Done** (d7b02623f): `tools/p42/tk1125/clean-2025/srv.sh <from> <to> <work> <flight> <store> inputs|read [word]`. `inputs`: coverage, lists and contexts, engine pass 1, crossed list, pass 2 (a third only over a tenth), stop news, books, walk, seal (hashes), health counts, STOP; sealed inputs are not made again, the health counts may be. `read`: the seal checked, needs `<work>/health.pushed`, once. Both stages check `pins.md5` (engine, reader, script); `<work>` lies under `/tmp`; of the unopened days only 2025-06-28 .. 2025-12-11 is taken; a marker under `/root/tk1125-clean-2025/` is written before the reading and refuses a second start; 4 ms only after a 7 ms reading that dropped A.
 4. **Done**, dry run on 1 - 7 October 2026 with the pinned binaries and script (`/data/p42-tk599/tick-store`, srv `/tmp/tk1125-clean/dry2`): the 20 lot files and the walk are byte for byte those of the first dry run, whose lots equal the stored October lots of that week. No health fault; the health counts repeat from the seal. Refused as they should be: a 2025 day without the owner's word, a `<work>` outside `/tmp`. **Run again as 2025 will run** (020b9aa40's script, 5 - 7 October 2026): a store of links holding those three days alone, its own root, the real tick store hidden from the unit (`InaccessiblePaths`), empty `<work>`, the day's command, `inputs` then `read` to the printed marks. It found two silent default paths, both mended: the engine (`retune run`, `blow-list`) and the exit walk (`book walk --tape`) read `/data/p42-tk599/tick-store`, which holds nothing of 2025; a run with the real store visible would not have shown it. The same command on the real store: `marks`, `sets`, `open`, `turned-away`, `empty-book`, `gaps`, both lists and stop news are byte for byte the same; the health counts and some order rows differ, every differing timestamp on 5 October (measured) - the real store holds 4 October to warm it, the link store does not, as 27 June is not held in 2025 (28 June only warms). The final reader on the two seen ranges: the February - July gate holds, BABYUSDT of 5 June is the one empty-book lot there, October - December has none. Binaries: `pins.md5` (engine 648ef63d, reader b0a022b2).
 
    **29.12, again with column G and the two launch plans** (887f4b9aa's script, 1 - 7 October, the link store, real store hidden, empty `<work>`; measured): against the previous pinned script and binaries on the same store, the lots, the walk, `open`, `turned-away`, `empty-book`, the health counts and both lists are byte for byte; `sets.tsv`, `marks.tsv` and `health-sends.tsv` keep every old row first and add the G and count rows; `coverage/listed.txt` differs in line order and paths, the two warm files in their wall time. G there equals set 2 (166.14 $, no lot sent smaller of 45 a grid: a week is too short to brake), its mark reads Few; P0 89 $, P1 125 $; the switch-off line is not called. The new steps add the site feeds (25 s) and the plan counter. The first attempt printed P0 / P1 as zeros: a `sizeplan` built before its flight argument. It is rebuilt, and `read` now stops on a launch plan with no $. Binaries: `pins.md5` (engine 648ef63d, reader 8d0c27d3, `sizeplan` 8488f2da).
@@ -248,10 +249,10 @@ Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min
    | health counts / reading | 13 / 15 |
    | the reading on February - July (180 days, health + marks) | 485 |
 
-   **The whole pass at 4 ms: ~2.8 h** (model: these stages x 23.7 days, coverage 480 s and the 180-day reading as measured); a third engine pass adds ~20 min; 8 ms only after a kept A.
+   **The whole pass at 4 ms: ~2.8 h** (model: these stages x 23.7 days, coverage 480 s and the 180-day reading as measured); a third engine pass adds ~20 min.
 **Health counts beside `health.tsv`** (`health-sends.tsv`): a FAULT where more than 1 in 100 of a grid's stops have no print at or past the stop (`gaps.tsv`), and where every vendor hour of a month is absent (nothing to check: never «ok»); `new-sends.txt` (the list, the second pass's new sends, the crossed share of sends; seen 0.5 - 0.7 %) is pushed with them. Sends before 01:30 UTC on 28 June warm their books 90 minutes back, into the vendor's hours of 27 June (`book warm --warm-min 90`); no file of the tick store of 27 June is held or read, and 28 June only warms.
 
-5. After the word: inputs, one sealed pass at 4 ms, the health counts printed and pushed first (`clean-2025/prereg.md`, «Health first»), hashes pushed, then one reading of the marks above; 8 ms only after a kept A. No second pass after the $ are opened.
+5. After the word: inputs, one sealed pass at 4 ms, the health counts printed and pushed first (`clean-2025/prereg.md`, «Health first»), hashes pushed, then one reading of the marks above; 4 ms only after a dropped A, for A alone. No second pass of a flight after its $ are opened.
 
 ## The day's command and what can still stop it
 
@@ -279,4 +280,4 @@ The first price is read by `blow-list`. No $ reaches a screen before the reading
 | reboot after the marker and before `marks-main.tsv` is under `/root` | nobody saw a $: the marker is removed, both stages run again; the new `seal.sha256` is compared with the pushed one and a difference is said |
 | `/` full (under 200 MB free on 28.12): the marker or a log cannot be written | the script stops before the reader, but can leave an EMPTY marker that refuses the next start: free space, remove `/root/tk1125-clean-2025/read-7ms.started` by hand only if `<work>/read/marks.tsv` is not there, the same command |
 | the plan counter (`sizeplan`) fails after `marks.tsv` | `plan.err` is looked at; `sizeplan one` alone is run again on the sealed `feeds/4` (the last line of the `read` stage); nothing else is repeated |
-| another delay (4 or 8 ms) | its own `<work>`; it starts only with `/root/tk1125-clean-2025/marks-main.tsv` saying A kept |
+| 4 ms after a dropped A | its own `<work>`; it starts only with `/root/tk1125-clean-2025/marks-main.tsv` saying A dropped |

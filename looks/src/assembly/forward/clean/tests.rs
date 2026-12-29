@@ -16,11 +16,11 @@ fn num(usd: f64, fall: f64, rr: f64) -> Num {
 #[test]
 fn mark_a_keeps_drops_and_says_too_few() {
     let live = num(300.0, 14.0, 1.50);
-    assert_eq!(judge(Mark::A, num(820.0, 14.0, 1.50), live), Keep);
+    assert_eq!(judge(Mark::A, num(740.0, 14.0, 1.50), live), Keep);
     // its own floor, the difference, the fall and the ratio each hold the keep back
-    assert_eq!(judge(Mark::A, num(819.9, 10.0, 1.7), live), Few);
+    assert_eq!(judge(Mark::A, num(739.9, 10.0, 1.7), live), Few);
     assert_eq!(
-        judge(Mark::A, num(820.0, 10.0, 1.7), num(371.0, 14.0, 1.5)),
+        judge(Mark::A, num(740.0, 10.0, 1.7), num(351.0, 14.0, 1.5)),
         Few
     );
     assert_eq!(judge(Mark::A, num(900.0, 14.1, 1.7), live), Few);
@@ -38,9 +38,9 @@ fn mark_a_keeps_drops_and_says_too_few() {
 #[test]
 fn mark_b_the_still_coin() {
     let without = num(1_000.0, 10.0, 1.5);
-    assert_eq!(judge(Mark::B, num(1_390.0, 14.0, 1.0), without), Keep);
-    assert_eq!(judge(Mark::B, num(1_390.0, 14.1, 1.0), without), Few);
-    assert_eq!(judge(Mark::B, num(1_389.9, 10.0, 1.5), without), Few);
+    assert_eq!(judge(Mark::B, num(1_310.0, 14.0, 1.0), without), Keep);
+    assert_eq!(judge(Mark::B, num(1_310.0, 14.1, 1.0), without), Few);
+    assert_eq!(judge(Mark::B, num(1_309.9, 10.0, 1.5), without), Few);
     assert_eq!(judge(Mark::B, num(1_000.0, 9.0, 2.0), without), Drop);
 }
 
@@ -87,8 +87,8 @@ fn mark_f_keeps_or_drops_and_never_says_too_few() {
 #[test]
 fn mark_e_autumns_choice() {
     let live = num(300.0, 14.0, 1.5);
-    assert_eq!(judge(Mark::E, num(750.0, 30.0, 1.0), live), Keep);
-    assert_eq!(judge(Mark::E, num(749.9, 10.0, 2.0), live), Few);
+    assert_eq!(judge(Mark::E, num(690.0, 30.0, 1.0), live), Keep);
+    assert_eq!(judge(Mark::E, num(689.9, 10.0, 2.0), live), Few);
     assert_eq!(judge(Mark::E, num(300.0, 10.0, 2.0), live), Drop);
 }
 
@@ -181,16 +181,26 @@ fn the_cut_of_10_and_11_october_takes_those_two_days_alone() {
 
 #[test]
 fn mark_g_the_brake() {
-    let two = num(1_000.0, 10.0, 1.90);
-    assert_eq!(judge(Mark::G, num(900.0, 9.0, 1.85), two), Keep);
-    // the $, the fall and the ratio each hold the keep back
-    assert_eq!(judge(Mark::G, num(899.9, 9.0, 1.9), two), Few);
-    assert_eq!(judge(Mark::G, num(950.0, 9.1, 1.9), two), Few);
-    assert_eq!(judge(Mark::G, num(950.0, 8.0, 1.8499), two), Few);
-    assert_eq!(judge(Mark::G, num(950.0, 10.0, 1.9), two), Drop);
-    assert_eq!(judge(Mark::G, num(849.9, 7.0, 1.9), two), Drop);
-    // no lot sent smaller: nothing to judge
-    let mut idle = num(1_000.0, 10.0, 1.90);
+    // set 2: 1 000 $ at a bad case of 10, so 100 $ per $ of bad case
+    let of = |usd: f64, fall: f64, bad: f64, rr: f64| Num {
+        bad,
+        ..num(usd, fall, rr)
+    };
+    let two = of(1_000.0, 10.0, 10.0, 1.90);
+    // keep: fall and bad case 0.9, $ per $ of bad case 1.10, risk / reward 0.10 under
+    assert_eq!(judge(Mark::G, of(991.0, 9.0, 9.0, 1.801), two), Keep);
+    // one of the four short: between
+    assert_eq!(judge(Mark::G, of(989.0, 9.0, 9.0, 1.9), two), Few);
+    assert_eq!(judge(Mark::G, of(1_100.0, 9.1, 9.0, 1.9), two), Few);
+    assert_eq!(judge(Mark::G, of(1_100.0, 9.0, 9.1, 1.9), two), Few);
+    assert_eq!(judge(Mark::G, of(991.0, 9.0, 9.0, 1.799), two), Few);
+    // drop: the fall not smaller, or $ per $ of bad case below set 2's
+    assert_eq!(judge(Mark::G, of(2_000.0, 10.0, 9.0, 1.9), two), Drop);
+    assert_eq!(judge(Mark::G, of(899.0, 7.0, 9.0, 1.9), two), Drop);
+    // set 2 not above zero, or no lot sent smaller: too few to say
+    let lost = of(0.0, 10.0, 10.0, 1.90);
+    assert_eq!(judge(Mark::G, of(991.0, 9.0, 9.0, 1.9), lost), Few);
+    let mut idle = of(991.0, 9.0, 9.0, 1.9);
     idle.cut = 0;
     assert_eq!(judge(Mark::G, idle, two), Few);
 }

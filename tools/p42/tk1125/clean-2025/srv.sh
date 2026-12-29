@@ -6,7 +6,7 @@
 #   read    the seal again, then the sets, G and the marks and the launch plans P0 / P1, once; needs <work>/health.pushed (written after the counts are pushed)
 # A first day before 12.12.2025 is refused without the owner's word, and only 2025-06-28 .. 2025-12-11 is taken then. <flight> =
 # the whole road from the print to our standing order, ms; MAIN carries the marks. At another flight than 4 the 4 ms live cell runs
-# beside (the charge is its gaps), and on 2025 a flight other than MAIN runs only after a MAIN reading that kept mark A.
+# beside (the charge is its gaps), and on 2025 the only other flight is 4, after a MAIN reading that dropped mark A.
 # <work> lies under /tmp; the engine, the reader, the plan counter and this file are those of pins.md5 beside it. One reading of the 2025 days: the
 # marker under KEEP is written before the reader starts and refuses any second start at that flight.
 #   systemd-run --unit=tk1125-clean-<x> --collect -p CPUQuota=300% -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env bash .../srv.sh ...
@@ -23,10 +23,10 @@ L=$W/range; S=$W/pass; GRIDS="0 500 250 750"
 KEEP=/root/tk1125-clean-2025; MARK=$KEEP/read-${F}ms.started
 new=
 # H-633 (`small-sticks.md`): the 3 - 5 % sticks of an order that lives 20 ms, beside set 2 (rows SET and H), its cell at the
-# flight of the call. 0 = not read: no cell, no row
-SET=1
+# flight of the call. 0 = not read: no cell, no row. Not read on these days (the critic's T7: at 7 ms the seen days split)
+SET=0
 # The delay that carries the marks, ms: the whole road from the print to the standing order (the news and an order 3 ms on its
-# way). Another flight (4 6 8) is read only when the plan asks for it, and on 2025 only after the main reading kept mark A.
+# way). On 2025 the one other flight is 4, read for mark A alone and only after the main reading dropped it.
 MAIN=7
 
 open=()
@@ -37,8 +37,9 @@ if [[ $FROM < 2025-12-12 ]]; then
   new=1
   [ ! -e "$MARK" ] || { echo "REFUSED: these days were read once at $F ms ($MARK)"; exit 1; }
   if [ "$F" != "$MAIN" ]; then
-    [ "$(awk -F'\t' '$1=="A" && $2=="mark"{print $3; exit}' "$KEEP/marks-main.tsv" 2>/dev/null)" = Keep ] ||
-      { echo "REFUSED: $F ms runs only after a $MAIN ms reading that kept A ($KEEP/marks-main.tsv)"; exit 1; }
+    [ "$F" = 4 ] || { echo "REFUSED: on these days only $MAIN ms and, after a dropped A, 4 ms are read"; exit 1; }
+    [ "$(awk -F'\t' '$1=="A" && $2=="mark"{print $3; exit}' "$KEEP/marks-main.tsv" 2>/dev/null)" = Drop ] ||
+      { echo "REFUSED: 4 ms runs only after a $MAIN ms reading that dropped A ($KEEP/marks-main.tsv)"; exit 1; }
   fi
 fi
 case $F in
