@@ -56,7 +56,7 @@ Chain: `tools/p42/tk1125/neighbours/{chain,compare}.sh`. Engine `alpha-wickentry
 - The two rows that differ are one lot without a book (AZTECUSDT, 11 February, grids 500 and 750): -2.31 $ stored, -3.76 $ alone. That is the charge pool of the range, the allowed difference.
 - The last half hour of 28 February holds no lot and no order difference: the exception at `driver.rs:1507` is not exercised here. 1 February: the engine's lots are equal (46 a grid); version 4 holds none of that day in either run.
 - Crossed list of February alone: 9 sends after the first pass, 2 new after the second, so a third pass ran (as on February - July).
-- Wall 122 s for the whole chain. Not tested: `ctx-db` and the coin-day list, built once for February - July.
+- Wall 13 min, 11:12 - 11:25 UTC (engine passes 550 s, the three crossed lists 87 s, news to read 122 s). Not tested: `ctx-db` and the coin-day list, built once for February - July.
 
 ## Item 3: passes. The $ are monotone in the delay
 
@@ -68,7 +68,8 @@ Real cells of 2 and 3 ms (repaired post-only rule, entry and exits at the same d
 | 1 October - 18 December | 2 092 | 1 685 | 1 372 |
 
 - The ms from 4 to 3 is worth 578 | 313 $, the ms from 3 to 2 is worth 695 | 407 $ (February - July | October - December).
-- The fall is not monotone: February - July with the brake 6.5 % at 2 ms, 6.0 % at 3 ms, 7.1 % at 4 ms. It is one coin's evening on each range (critic, 29.12), so it does not rank neighbours.
+- **New lots filled in the first ms after the arrival are 51 | 45 % of the gain from 4 to 3 ms and 58 | 85 % of the gain from 3 to 2** (critic). With half of all first-ms fills missed: 2 ms 4 848 | 1 479 $, 3 ms 4 255 | 1 263, 4 ms 3 882 | 1 046. The launch plan stays on the as-in-life row (about 4 000 | 1 170 $); 3 ms is the goal, 2 ms carries no plan.
+- The fall is not monotone: February - July with the brake 6.5 % at 2 ms, 6.0 % at 3 ms, 7.1 % at 4 ms. At 4 ms it is one coin's evening on each range (critic, 29.12); at 2 and 3 ms it falls on other days and several coins. So it does not rank the delays.
 - Gate of each pass: cell 1504 equals the stored run on all four grids, both ranges. Crossed list: October 71 sends and 4 new in the second pass; February - July 86 and 10, so a third pass ran (8 new after it).
 
 Each cell: fall % / risk-reward / $ / trades / won % / worst $ (one lot); trades and $ = mean of the four grids.
@@ -147,7 +148,7 @@ Months are the reader's (GMT+4): the one lot of month 8 was sent on 31 July in t
 
 Rows as the reader wrote them: `neighbours/rows-*.tsv`, `neighbours/months-*.tsv`.
 
-## Item 2: the base is the top of no lever - by the rule the fear of a fit goes
+## Item 2: on February - July the base is the top of no lever; these $ stand, October - December's carry the choice
 
 February - July, version 4, 4 ms. $ (all sides):
 
@@ -158,11 +159,11 @@ February - July, version 4, 4 ms. $ (all sides):
 | window 300 ms / 1 s / 3 s, brake | 4 320 | 4 366 | 4 572 | no |
 | the same three, no brake | 5 635 / 4 579 / 4 470 | 4 608 | 3 688 / 4 744 / 4 878 | no / no / no |
 
-The mean of the six neighbours with the brake is 4 409 $ against the base's 4 366 $: the $ of version 4 are not a top.
+The mean of the six neighbours with the brake is 4 409 $ against the base's 4 366 $: +1.0 % [-2.7 .. +5.2] (critic, paired redraws). **The $ of February - July are read as they are.** By the rule as written the fear of a fit goes, but the rule was blind: it sees only a top of about 20 % and more on every lever, and it does not fire on October - December either, where the three numbers were picked (+20 / +13 / +7 % over the better neighbour, version 1). That range carries the choice: 1 372 $ are read as about 1 190 (model: the six neighbours' mean there is 0.864 of the base). H-638: «описательно».
 
 **Read better, written down, not taken:**
-- **Stop 0.15:** risk-reward 2.39 against 1.98, $ 5 222 against 4 366, fall 7.7 against 7.1; the worst lot is -40 $ against -21 $. Its share also sets the lot's size (mean lot 482 / 331 / 241 $ at 0.15 / 0.25 / 0.35), so these $ are not on equal money in a lot. It is the one lever with a slope: risk-reward 2.39 / 1.98 / 1.47.
-- **Window 300 ms:** fall 5.2 against 7.1, risk-reward 2.02, $ 4 320. Window 3 s: $ 4 572, fall 7.6, risk-reward 1.86.
+- **Stop 0.15:** risk-reward 2.39 against 1.98, $ 5 222 against 4 366, fall 7.7 against 7.1; the worst lot is -40 $ against -21 $. Its share also sets the lot's size (mean lot 384 / 283 / 212 $ at 0.15 / 0.25 / 0.35), so these $ are not on equal money in a lot. **The gain is the lot, not the exit** (critic): size +1 759 $, exit -544 [-826 .. -278], together -166. At the base's lot size 5.8 / 2.40 / 3 965; the base's exits at 0.15's lot size 9.0 / 2.03 / 5 859. 38 % of its lots stand at the full 500 $. The -40 $ is one lot without a book (AZTECUSDT, 11 February, two grids). It is the one lever with a slope: risk-reward 2.39 / 1.98 / 1.47, $ per 100 $ of lot 0.97 / 1.08 / 1.15.
+- **Window 300 ms:** fall 5.2 against 7.1, risk-reward 2.02, $ 4 320. 1.4 of the 1.9 points are TACUSDT of 7 - 12 July (without it 5.7 against 5.2); redrawn -0.8 [-3.3 .. +2.2]. The lots it drops earn the average lot's $ (critic). Window 3 s: $ 4 572, fall 7.6, risk-reward 1.86.
 - **Exit:** flat - $ 4 350 / 4 366 / 4 477, risk-reward 1.91 / 1.98 / 2.05.
 
 | row | all: fall % / RR / $ / trades / won % / worst $ | long | short |
@@ -185,11 +186,11 @@ The mean of the six neighbours with the brake is 4 409 $ against the base's 4 36
 **Gate of the base:** its 6 046 lot rows (four grids) equal the stored version 4 in time, side, size, entry and exit; the money differs on 72 of them, so the rows read 4 607.87 / 4 366.06 $ against the stored 4 607.77 / 4 365.95 $ (fall, risk-reward, trades, won and worst equal). The cause is the book store, shown by a run: the same cell of this pass walked on a copy of the stored store gives walk rows byte-equal to the stored ones (14 031 rows, md5 `e18faf683816`; on the pass's store `c7cf6a0a95ee`). `book warm` rebuilds an hour when more cells ask moments in it, and merges the windows (AGTUSDT, 22 March, 12 h: two windows in the stored store, one in the pass's), so a book can be built from a slightly earlier start. Cell 1504 equals the stored run on all four grids.
 
 Said, not repaired:
-- One stopped lot of the stop-0.15 cell (DENTUSDT, April) has no crossing print: its recorded stop is 3e-11 beyond a price tick. The gap writer names it and writes a gap of 0 (`--no-crossing-ok`); only its later-sale columns count from its exit.
+- One stopped lot of the stop-0.15 cell (DENTUSDT, April) has no crossing print: its recorded stop is 3e-11 beyond a price tick. The gap writer names it and writes a gap of 0 (`--no-crossing-ok`); only its later-sale columns count from its exit. It is not a lot of version 4: no row holds it.
 - Crossed list: 58 sends, 6 new in the second pass, a third pass, 6 new after it. The chain stops at three passes.
 
 ## Wall, the engine's idle share, the lots
 
-- From the first engine pass (29.12 11:09 UTC) to the last read (18:05): 6 h 56 min. Engine passes ran 7 197 s of it (February 550, October 798, February - July at 2 and 3 ms 3 196, the tops 2 653): **the engine was idle 71 % of the time.** The rest is the crossed-book passes, the walks, the reads, waits for RAM and restarts. Item 2 alone: 14:28 - 18:05.
+- From the first engine pass (29.12 11:09 UTC) to the last read (18:05): 6 h 56 min. Engine passes ran 7 197 s of it (February 550, October 798, February - July at 2 and 3 ms 3 196, the tops 2 653): **the engine was idle 71 % of the time.** The rest: crossed-book passes 9 270 s, book warm 3 233, reads 2 592, walks 2 051, news 162 (some beside the engine), waits for RAM and restarts. Item 2 alone: 14:28 - 18:05.
 - Lots, walks, read rows, lists and logs of the three chains: `box:offload-srv-2026-12-28/tk1125-neighbours-lots.tar.zst` (219 files, 44 324 954 bytes, md5 `93ff999fb229725fbc6eeccb086fc5ba`, read back equal). The scratch books and dumps of `/dev/shm/tk1125-tops` are deleted.
 - The reader of items 1 and 3 was `65a5fed0`, of item 2 `8b151969` (it only adds the name of a lot without a crossing print).
