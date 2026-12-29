@@ -3,13 +3,14 @@
 # `delay-tail/srv7.sh` runs it) on named cells: engine pass, crossed list, second pass, news, gaps, warm, walk, the reader
 # `assembly --brake --brake-cell`. The stored pass's binaries and book stores are read and copied only. Computes nothing.
 # usage: chain.sh <feb|d23|tops> <range>...   range: feb (set feb) | oct | fj
-#   systemd-run --unit=tk1125-tops-<x> --collect -p MemoryMax=14G -p Nice=10 -p EnvironmentFile=/root/.chft.env bash chain.sh ...
+#   systemd-run --unit=tk1125-tops-<x> --collect -p MemoryMax=14G -p Nice=10 -p EnvironmentFile=/root/.chft.env -p Restart=on-failure
+#     -p RestartSec=180 -p StartLimitIntervalSec=7200 -p StartLimitBurst=15 bash -c 'bash chain.sh ... >> log 2>&1'
 set -euo pipefail
 export LC_ALL=C
 SET=$1; shift
 PO=/tmp/tk1125-po; T=/dev/shm/tk1125-tops; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store; ND=/data/tk1125/newdays
 ENGINE=$T/bin/alpha-wickentry.po; LOOK=$T/bin/alpha-look.po; NEW=$ND/alpha-wickentry.b48be59a; READER=$T/bin/alpha-look
-GRIDS="0 500 250 750"; OUT=$T/$SET; P=$OUT/log; mkdir -p $P
+GRIDS="0 500 250 750"; OUT=$T/$SET; P=$OUT/log; mkdir -p $P; rm -f $P/waiting
 # cell ids: 25xx = version 1's order (the live twin), 91xx = version 4's (near limit); 71xx = 91xx with the news (the reader's)
 case $SET in
   feb) CELLS="2504 9101"; FLIGHTS="4" ;;
@@ -41,17 +42,20 @@ range() {
 wall() { echo "wall $SET $R $1 $(( $(date +%s) - s )) s" | tee -a $P/wall.tsv; }
 room() {
   [ "$(df --output=avail -BM /dev/shm | tail -1 | tr -dc 0-9)" -ge 4000 ] || { echo "STOP: under 4000 MB on /dev/shm"; exit 1; }
-  # a heavy step starts with 9 GB available (others build beside us); it waits for that, it does not crowd them
+  # a heavy step starts with 11 GB available (others build beside us); it waits for that, it does not crowd them
   local w=0
-  while [ "$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)" -lt 9000 ]; do
+  touch $P/waiting
+  while [ "$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)" -lt 11000 ]; do
     [ $w = 0 ] && echo "waits for RAM $(date -u +%T)"; w=1; sleep 20
   done
+  rm -f $P/waiting
 }
 UNIT=$(basename "$(cut -d: -f3 /proc/$$/cgroup)"); case $UNIT in tk1125-tops-*.service) ;; *) echo "run it as a unit tk1125-tops-*, not $UNIT"; exit 2 ;; esac
 # available RAM is watched while the chain runs: under 6 GB the chain stops itself
 ( while sleep 5; do
     a=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo); echo "$(date -u +%T) $a" >> $P/ram.tsv
-    [ $a -ge 6000 ] || { echo "STOP: available RAM $a MB"; systemctl stop "$UNIT"; exit; }
+    # killed, not stopped: the unit is started again after RestartSec and resumes at what is not done
+    [ $a -ge 6000 ] || [ -f $P/waiting ] || { echo "STOP: available RAM $a MB"; systemctl kill -s SIGKILL "$UNIT"; exit; }
   done ) & WATCH=$!
 trap 'kill $WATCH 2>/dev/null || true' EXIT
 
@@ -61,7 +65,10 @@ engine() { # [crossed file]
   s0=$(date +%s); PRIORITY=research P42_LOCKPY=$A/engine_lock.py LOCK_WAIT=36000 p42_lock_acquire || exit 1
   echo "lock taken $(date -u +%T) after $(( $(date +%s) - s0 )) s"
   for p in $GRIDS; do
-    room; G=$S/run${crossed:+b}/p$p; mkdir -p $G; s=$(date +%s)
+    G=$S/run${crossed:+b}/p$p; mkdir -p $G
+    local mark=$G/done-first; [ -z "$crossed" ] || mark=$G/done-${crossed##*/}
+    [ -f $mark ] && continue
+    rm -f $G/done-*; room; s=$(date +%s)
     local spec=; for c in $CELLS; do spec="$spec$c|$(flight_of $c)|$(edit_of $c) "; done
     awk -F'\t' -v spec="$spec" -v gate="${crossed:+no}" 'BEGIN{OFS="\t"}
       function swap(x, from, to,   i) { i=index(x, from); if (!i) exit 3; return substr(x,1,i-1) to substr(x,i+length(from)) }
@@ -87,6 +94,7 @@ engine() { # [crossed file]
       fi
     fi
     echo "grid $p lots $(awk -F'\t' 'NR>1{c[$1]++} END{for(k in c)printf "%s:%d ", k, c[k]}' $G/fills.tsv)"
+    touch $mark
   done
   p42_lock_release; exec 9>&-
 }
@@ -179,6 +187,7 @@ reads() {
     for c in $CELLS; do
       [ $(flight_of $c) = $f ] || continue
       case $c in 9*) c=71${c:2} ;; *) continue ;; esac
+      [ -f $D/read-$c/cell-rows.tsv ] && continue
       mkdir -p $D/read-$c
       $READER assembly --brake --brake-cell $f:$c --range $N $FROM $TO $D 0 0 0 --slow-range $N $FROM $TO $D 0 0 0 --tape $TICKS --threads 4 --out $D/read-$c > $D/read-$c/run.log 2>&1 ||
         { tail -20 $D/read-$c/run.log; exit 1; }
