@@ -4,6 +4,7 @@
 import csv
 import subprocess
 import sys
+from datetime import datetime, timezone
 
 W, H = "/tmp/tk1125-ss", "/tmp/tk1125-po"
 BIN, TAPE = W + "/bin/alpha-wickentry", "/data/p42-tk599/tick-store"
@@ -64,7 +65,7 @@ for x in picked:
     through = next((r for r in rows if r[0] > t_arrive and sd * (p_in - r[1]) > 0), None)
     early = next((r for r in rows if send < r[0] <= t_arrive and sd * (p_in - r[1]) > 0), None)
     last = next((r for r in reversed(rows) if r[0] <= t_out), None)
-    print(f"{x['range'][5:7]} {x['coin']} {'long' if sd > 0 else 'short'} pnl {float(x['pnl']):.2f}$ size {float(x['size']):.0f} "
+    print(f"{datetime.fromtimestamp(t_in / 1000, timezone.utc):%d.%m %H:%M} {x['coin']} {'long' if sd > 0 else 'short'} pnl {float(x['pnl']):.2f}$ size {float(x['size']):.0f} "
           f"net {float(x['net']) * 100:.2f}% p_in {p_in:.6g} stop {stop:.6g} ({abs(stop / p_in - 1) * 100:.2f}%)")
     print(f"   send {send} blow print {before[k][0] - send:+d}ms, blow {blow:.2f}% to the extreme {ext:.6g}, back {bounce:.2f}% at the send; "
           f"prints through our price between send and arrival: {shown(t_arrive, early)}")
