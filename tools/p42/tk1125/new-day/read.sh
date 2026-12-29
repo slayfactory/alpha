@@ -16,6 +16,8 @@ $BIN/dec28 book $FD $LD v4 size/4 0.3333333333333333 $D/sn/p0/fills.tsv:7101 rea
 $BIN/dec28 book $FD $LD v1 size/1 0.5 $D/sn/p0/fills.tsv:3404 read
 for b in 2 3; do $BIN/dec28 book $FD $LD v$b size/$b 0.5 $D/sn/p0/fills.tsv:7101 read; done
 cp $R/list/days.tsv plain/days.tsv; cp $R/ctx-db/2026-12/ticks.tsv plain/ticks-2026-12.tsv; cp $D/sn/p0/blow-orders.tsv plain/blow-orders-p0.tsv
-python3 -I $GLUE/daily.py cov/names.txt $PREV/cov/names.txt plain/daily.tsv $L
+# the contracts of the run before (those gone since October too) and of the new days
+tail -n +2 $PREV/plain/daily.tsv | cut -f1 | sort -u > names-before.txt
+python3 -I $GLUE/daily.py names-before.txt cov/names.txt plain/daily.tsv $L
 $BIN/dec28 sticks $FD $LD $R/ctx-db $R/list/days.tsv plain/daily.tsv $D/sn/p0/blow-orders.tsv 7101 read
 wall read
