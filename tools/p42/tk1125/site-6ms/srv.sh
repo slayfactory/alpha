@@ -150,6 +150,8 @@ walk() {
     --grid-mo 0:125,250:187,500:0,750:62 --threads 4 --out walk-site.tsv --quotes quotes.tsv > walk-site.summary 2> walk-site.err || { tail -20 walk-site.err; exit 1; }
   wall walk
 }
+# a range with the file `<range>.other` belongs to the second unit (OTHER=1): the first one passes it by
+if [ -n "$R" ] && [ -e $W/$R.other ] && [ -z "${OTHER:-}" ]; then echo "$R: the second unit's"; exit 0; fi
 case $STAGE in
   engine) engine ;;
   news) news ;;
