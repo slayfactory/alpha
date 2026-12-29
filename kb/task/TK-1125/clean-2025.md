@@ -23,7 +23,7 @@ Measured 29.12 by this reader, real lots, 500 $ a grid: $ / largest fall % of 50
 
 ## The five frozen sets
 
-Common to all five (`spec-v9.md`, the post-only rule of H-621, `bx=4` with the crossed list (the list is made from the first pass's own sends; a third pass only if the second adds more than a tenth of list 1; sends new in the last pass rest)):
+Common to all five (`docs/archive/TK-1125-spec-v9-2026-12-27.md`, the post-only rule of H-621, `bx=4` with the crossed list (the list is made from the first pass's own sends; a third pass only if the second adds more than a tenth of list 1; sends new in the last pass rest)):
 
 | what | value |
 |---|---|
