@@ -60,3 +60,57 @@ So one way is about **0.6 ms at the middle**, never over the round trip of 1.3; 
 **The news counted twice after a fill: yes.** `src/wickentry/book/stopnews.rs:324` takes `known` = the position's last fill + `news`, `:105` sends the new exit from `known + lat`; the engine passes use `news = lat = road` (`post-only/srv.sh:21-22` at 4 and 8 ms, `delay-tail/srv7.sh` COPIES at 7). So a stop crossed right after the fill leaves at fill + two roads; in life the print that fills us is itself the news, so one road is enough. It is on the hard side and the same in every row and stored cell; nothing of the frozen version is changed. The row «news counted once after the fill» is cell `7117` (the same engine lots of `9107`, `news` 0, `lat` 7), walked beside `7107`; the early third is not moved in it.
 
 **The stream the robot hears:** raw `@trade` on `/public`, never `@aggTrade` on `/market` (130 - 150 ms late there; outside measure, `launch.md`).
+
+## Old rows: the engine's 4 ms is the whole road (measured on stored lots)
+
+Every row: largest fall % / risk-reward / $ (bad case %). F-J = February - July, O-D = 1 October - 18 December 2026. All sides and no-brake rows: `delay-tail/tail-rows.tsv`. These rows were written before `В-396`; «4 ms» here is the whole road in 4 ms.
+
+| row, with the brake | F-J | O-D |
+|---|---|---|
+| all 4 ms (engine) | 7.1 / 1.98 / 4 366 (7.3) | 7.1 / 2.15 / 1 372 (7.5) |
+| all 8 ms | 10.1 / 1.75 / 2 348 (11.4) | 6.4 / 1.85 / 694 (7.8) |
+| entry 8, exits 4 | 7.9 / 1.91 / 2 922 (9.6) | 6.4 / 2.13 / 956 (7.4) |
+| entry 4, stop 8, colour 4 | 7.7 / 1.86 / 3 967 (8.2) | 8.1 / 2.04 / 1 241 (8.5) |
+| entry 4, stop 4, colour 8 | 7.3 / 1.99 / 4 358 (7.5) | 7.1 / 2.16 / 1 380 (7.5) |
+| entry 4, exits 16 (old rule's 16) | 9.7 / 1.68 / 3 475 (9.7) | 9.0 / 1.78 / 913 (10.0) |
+| as in life, autumn news, order 1.5 ms (drawn) | 7.8 / 1.88 / 3 697 (8.9) | 6.6 / 2.04 / 1 186 (7.8) |
+| same, Feb-Jul news | 7.8 / 1.86 / 3 577 (8.8) | 6.8 / 2.01 / 1 136 (7.8) |
+| as in life, autumn news, order 3 ms (drawn) | 8.2 / 1.81 / 3 028 (9.6) | 6.5 / 1.95 / 983 (7.9) |
+| same, Feb-Jul news | 8.3 / 1.79 / 2 919 (9.6) | 6.5 / 1.93 / 941 (7.9) |
+| as in life, autumn news, order 0 | 7.5 / 1.93 / 4 098 (8.2) | 7.2 / 2.08 / 1 289 (7.9) |
+| late 18 of 100, at random | 7.6 / 1.92 / 3 948 (8.6) | 7.0 / 2.13 / 1 265 (7.8) |
+| late 18 of 100, on the rush (100 - 999 prints in 24 ms) | 7.5 / 1.93 / 3 897 (8.6) | 6.5 / 2.10 / 1 312 (7.5) |
+| late 18 of 100, the lots that lose most (a bound, hindsight) | 9.5 / 1.77 / 2 166 (10.8) | 9.1 / 1.94 / 619 (9.2) |
+
+**Which leg** (brake): the entry late alone loses 1 444 | 416 $ of the 2 018 | 678 $ that all legs late lose (72 | 61 %); the stop 399 | 131; the colour exit about 0. One caution: the colour exits of an 8 ms lot re-read at 4 ms give +94 | +31 $ more than the 4 ms cell's own on the lots entered alike (the sale is the print 4 ms before the stored one), so «entry late» is rather under than over its loss. The other re-reads match within 10 $. Gates: `delay-tail/tail-said.txt`.
+
+**The rush.** Lates on the rush lose 1.12 (F-J) and 0.56 (O-D) of the random ones; share of lots in 100 - 999 prints in 24 ms: 74 | 49 of 100.
+
+### Silent robot (4 ms lots, stops and colour exits sold 1, 10, 60 s later; no resting stop)
+
+| | F-J 1 / 10 / 60 s | O-D 1 / 10 / 60 s |
+|---|---|---|
+| loss by lot, one in a hundred, stopped, $ | 23 / 47 / 61 | 21 / 30 / 44 |
+| same, colour exit | 5 / 13 / 29 | 6 / 17 / 39 |
+| worst lot, stopped | 37 / 97 / 155 | 30 / 43 / 60 |
+| deposit fall, one silence at its worst moment, brake, % | 8.7 / 20.1 / 36.2 | 9.8 / 13.5 / 14.4 |
+| fall, once in every 100 lots at random, brake, mean (95th) % | 7.2 (7.7) / 7.8 (12.8) / 8.2 (12.9) | 7.2 (8.0) / 7.3 (8.1) / 7.3 (9.4) |
+
+### Far stop at the exchange (brake; 1.5 / 2 / 3 stop distances)
+
+| | F-J | O-D |
+|---|---|---|
+| fires, of 100 lots, sound robot | 14.8 / 7.7 / 2.9 | 17.9 / 8.7 / 1.8 |
+| $ it costs a sound robot, no brake, % | 23 / 15 / 9 | 30 / 20 / 6 |
+| same, brake, % | 39 / 26 / 17 | 48 / 30 / 14 |
+| largest fall, sound robot, brake, % (no stop 7.1 both) | 13.7 / 14.8 / 11.0 | 8.1 / 7.4 / 7.4 |
+| largest fall, worst 60 s silence, brake, % (no stop 36.2 / 14.4) | 14.4 / 15.1 / 17.0 | 10.0 / 11.0 / 9.3 |
+
+### The rule's lines on these rows
+
+| line | gives |
+|---|---|
+| as in life | fall over 7.5 % in F-J (7.8), $ 82 - 86 % of the engine: by the rule the launch plan is sized by the as-in-life row |
+| one leg late | the entry loses most, over half: the news-to-order path is the first to speed up |
+| lateness in the rush | under 1.2 times: the day's p99 is enough |
+| silent robot | **guard yes** (the worst 1 s silence already takes F-J's fall to 8.7 %); no distance of 1.5 / 2 / 3 costs under 2 %, so the far stop as tried is not that guard |

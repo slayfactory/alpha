@@ -5,42 +5,42 @@ range	row	brake	side	fall_pct	rr	usd	bad_fall_pct	trades
 2026-02-01_2026-07-31	all 4 ms (the engine)	brake	all	7.11	1.978	4365.9	7.35	1483.5
 2026-02-01_2026-07-31	all 4 ms (the engine)	brake	long	6.96	1.966	2898.2	7.27	900.2
 2026-02-01_2026-07-31	all 4 ms (the engine)	brake	short	6.57	1.978	1467.8	8.21	583.2
-2026-02-01_2026-07-31	entry 8, exits 4	no brake	all	12.34	1.848	3127.1	19.71	1290.5
-2026-02-01_2026-07-31	entry 8, exits 4	no brake	long	11.40	1.823	1919.0	19.46	767.2
-2026-02-01_2026-07-31	entry 8, exits 4	no brake	short	7.30	1.897	1208.1	9.77	523.2
-2026-02-01_2026-07-31	entry 8, exits 4	brake	all	7.90	1.904	2786.3	9.80	1292.5
-2026-02-01_2026-07-31	entry 8, exits 4	brake	long	7.79	1.892	1747.8	11.12	768.8
-2026-02-01_2026-07-31	entry 8, exits 4	brake	short	5.04	1.935	1038.5	6.82	523.8
-2026-02-01_2026-07-31	entry 4, exits 8	no brake	all	12.23	1.810	4306.3	14.04	1481.5
-2026-02-01_2026-07-31	entry 4, exits 8	no brake	long	11.57	1.868	2895.6	12.55	898.2
-2026-02-01_2026-07-31	entry 4, exits 8	no brake	short	10.45	1.705	1410.7	12.64	583.2
-2026-02-01_2026-07-31	entry 4, exits 8	brake	all	7.73	1.859	3966.9	8.19	1482.5
-2026-02-01_2026-07-31	entry 4, exits 8	brake	long	7.45	1.908	2659.2	9.11	899.2
-2026-02-01_2026-07-31	entry 4, exits 8	brake	short	7.88	1.767	1307.7	9.34	583.2
+2026-02-01_2026-07-31	entry 8, exits 4	no brake	all	12.23	1.856	3275.9	18.96	1290.5
+2026-02-01_2026-07-31	entry 8, exits 4	no brake	long	11.27	1.822	2011.3	18.95	767.2
+2026-02-01_2026-07-31	entry 8, exits 4	no brake	short	7.24	1.920	1264.6	9.59	523.2
+2026-02-01_2026-07-31	entry 8, exits 4	brake	all	7.89	1.910	2921.7	9.63	1292.5
+2026-02-01_2026-07-31	entry 8, exits 4	brake	long	7.69	1.885	1830.1	10.99	768.5
+2026-02-01_2026-07-31	entry 8, exits 4	brake	short	4.94	1.963	1091.6	6.72	524.0
+2026-02-01_2026-07-31	entry 4, exits 8	no brake	all	12.74	1.820	4308.2	14.22	1481.5
+2026-02-01_2026-07-31	entry 4, exits 8	no brake	long	11.80	1.879	2895.5	12.69	898.2
+2026-02-01_2026-07-31	entry 4, exits 8	no brake	short	10.45	1.712	1412.7	12.64	583.2
+2026-02-01_2026-07-31	entry 4, exits 8	brake	all	7.86	1.866	3959.0	8.23	1482.5
+2026-02-01_2026-07-31	entry 4, exits 8	brake	long	7.51	1.920	2656.9	9.00	899.2
+2026-02-01_2026-07-31	entry 4, exits 8	brake	short	7.88	1.766	1302.2	9.40	583.2
 2026-02-01_2026-07-31	entry 4, stop 8, colour 4	no brake	all	12.23	1.810	4306.3	14.04	1481.5
 2026-02-01_2026-07-31	entry 4, stop 8, colour 4	no brake	long	11.57	1.868	2895.6	12.55	898.2
 2026-02-01_2026-07-31	entry 4, stop 8, colour 4	no brake	short	10.45	1.705	1410.7	12.64	583.2
 2026-02-01_2026-07-31	entry 4, stop 8, colour 4	brake	all	7.73	1.859	3966.9	8.19	1482.5
 2026-02-01_2026-07-31	entry 4, stop 8, colour 4	brake	long	7.45	1.908	2659.2	9.11	899.2
 2026-02-01_2026-07-31	entry 4, stop 8, colour 4	brake	short	7.88	1.767	1307.7	9.34	583.2
-2026-02-01_2026-07-31	entry 4, stop 4, colour 8	no brake	all	10.12	1.957	4607.8	10.57	1483.5
-2026-02-01_2026-07-31	entry 4, stop 4, colour 8	no brake	long	9.91	1.946	3059.1	9.68	900.2
-2026-02-01_2026-07-31	entry 4, stop 4, colour 8	no brake	short	8.33	1.955	1548.7	9.93	583.2
-2026-02-01_2026-07-31	entry 4, stop 4, colour 8	brake	all	7.11	1.978	4365.9	7.35	1483.5
-2026-02-01_2026-07-31	entry 4, stop 4, colour 8	brake	long	6.96	1.966	2898.2	7.27	900.2
-2026-02-01_2026-07-31	entry 4, stop 4, colour 8	brake	short	6.57	1.978	1467.8	8.21	583.2
+2026-02-01_2026-07-31	entry 4, stop 4, colour 8	no brake	all	10.62	1.967	4609.6	10.87	1483.5
+2026-02-01_2026-07-31	entry 4, stop 4, colour 8	no brake	long	10.14	1.958	3059.0	9.94	900.2
+2026-02-01_2026-07-31	entry 4, stop 4, colour 8	no brake	short	8.33	1.962	1550.6	9.92	583.2
+2026-02-01_2026-07-31	entry 4, stop 4, colour 8	brake	all	7.25	1.987	4357.6	7.48	1483.5
+2026-02-01_2026-07-31	entry 4, stop 4, colour 8	brake	long	7.08	1.980	2898.6	7.29	900.2
+2026-02-01_2026-07-31	entry 4, stop 4, colour 8	brake	short	6.57	1.978	1459.0	8.24	583.2
 2026-02-01_2026-07-31	all 8 ms	no brake	all	17.60	1.631	2801.8	24.57	1289.5
 2026-02-01_2026-07-31	all 8 ms	no brake	long	13.06	1.643	1738.2	21.51	766.2
 2026-02-01_2026-07-31	all 8 ms	no brake	short	10.34	1.615	1063.6	15.69	523.2
 2026-02-01_2026-07-31	all 8 ms	brake	all	10.13	1.746	2348.2	11.41	1293.5
 2026-02-01_2026-07-31	all 8 ms	brake	long	9.75	1.786	1509.3	12.41	770.0
 2026-02-01_2026-07-31	all 8 ms	brake	short	7.47	1.687	838.9	10.46	523.5
-2026-02-01_2026-07-31	entry 4, exits 16	no brake	all	13.40	1.593	3931.2	17.04	1480.5
-2026-02-01_2026-07-31	entry 4, exits 16	no brake	long	12.56	1.618	2628.1	17.21	897.2
-2026-02-01_2026-07-31	entry 4, exits 16	no brake	short	12.64	1.540	1303.1	14.82	583.2
-2026-02-01_2026-07-31	entry 4, exits 16	brake	all	9.69	1.667	3464.0	9.69	1483.5
-2026-02-01_2026-07-31	entry 4, exits 16	brake	long	9.24	1.681	2313.5	12.43	900.2
-2026-02-01_2026-07-31	entry 4, exits 16	brake	short	9.03	1.633	1150.5	10.63	583.2
+2026-02-01_2026-07-31	entry 4, exits 16	no brake	all	13.88	1.600	3944.6	17.29	1480.5
+2026-02-01_2026-07-31	entry 4, exits 16	no brake	long	12.81	1.626	2635.3	17.26	897.2
+2026-02-01_2026-07-31	entry 4, exits 16	no brake	short	12.63	1.547	1309.3	14.80	583.2
+2026-02-01_2026-07-31	entry 4, exits 16	brake	all	9.69	1.676	3475.3	9.72	1483.5
+2026-02-01_2026-07-31	entry 4, exits 16	brake	long	9.22	1.691	2320.1	12.52	900.2
+2026-02-01_2026-07-31	entry 4, exits 16	brake	short	9.03	1.640	1155.2	10.64	583.2
 2026-02-01_2026-07-31	entry 4, stop 16, colour 4	no brake	all	13.40	1.593	3931.2	17.04	1480.5
 2026-02-01_2026-07-31	entry 4, stop 16, colour 4	no brake	long	12.56	1.618	2628.1	17.21	897.2
 2026-02-01_2026-07-31	entry 4, stop 16, colour 4	no brake	short	12.64	1.540	1303.1	14.82	583.2
@@ -53,18 +53,18 @@ range	row	brake	side	fall_pct	rr	usd	bad_fall_pct	trades
 2026-02-01_2026-07-31	old rule: all 4 ms	brake	all	6.68	2.024	4371.3	7.16	1403.0
 2026-02-01_2026-07-31	old rule: all 4 ms	brake	long	6.96	2.030	2875.4	7.53	850.8
 2026-02-01_2026-07-31	old rule: all 4 ms	brake	short	5.62	2.003	1496.0	6.50	552.2
-2026-02-01_2026-07-31	old rule: entry 16, exits 4	no brake	all	14.15	1.594	1524.7	23.92	899.0
-2026-02-01_2026-07-31	old rule: entry 16, exits 4	no brake	long	12.14	1.541	830.2	22.37	525.2
-2026-02-01_2026-07-31	old rule: entry 16, exits 4	no brake	short	7.96	1.698	694.5	11.71	373.8
-2026-02-01_2026-07-31	old rule: entry 16, exits 4	brake	all	8.28	1.589	1201.0	11.18	900.0
-2026-02-01_2026-07-31	old rule: entry 16, exits 4	brake	long	7.72	1.543	663.5	12.08	526.2
-2026-02-01_2026-07-31	old rule: entry 16, exits 4	brake	short	5.68	1.685	537.6	7.98	373.8
-2026-02-01_2026-07-31	old rule: entry 4, exits 16	no brake	all	16.13	1.657	4024.1	15.29	1399.0
-2026-02-01_2026-07-31	old rule: entry 4, exits 16	no brake	long	13.19	1.653	2629.7	17.41	846.8
-2026-02-01_2026-07-31	old rule: entry 4, exits 16	no brake	short	10.26	1.662	1394.4	12.21	552.2
-2026-02-01_2026-07-31	old rule: entry 4, exits 16	brake	all	10.50	1.729	3639.3	9.80	1402.0
-2026-02-01_2026-07-31	old rule: entry 4, exits 16	brake	long	9.83	1.696	2349.6	12.29	849.8
-2026-02-01_2026-07-31	old rule: entry 4, exits 16	brake	short	6.98	1.791	1289.7	8.44	552.2
+2026-02-01_2026-07-31	old rule: entry 16, exits 4	no brake	all	14.12	1.599	1620.1	23.29	899.0
+2026-02-01_2026-07-31	old rule: entry 16, exits 4	no brake	long	11.89	1.543	889.0	21.77	525.2
+2026-02-01_2026-07-31	old rule: entry 16, exits 4	no brake	short	7.91	1.707	731.1	11.48	373.8
+2026-02-01_2026-07-31	old rule: entry 16, exits 4	brake	all	8.28	1.593	1293.4	11.07	900.0
+2026-02-01_2026-07-31	old rule: entry 16, exits 4	brake	long	7.67	1.544	720.0	11.86	526.2
+2026-02-01_2026-07-31	old rule: entry 16, exits 4	brake	short	5.64	1.696	573.4	7.91	373.8
+2026-02-01_2026-07-31	old rule: entry 4, exits 16	no brake	all	16.07	1.664	4041.2	15.25	1399.0
+2026-02-01_2026-07-31	old rule: entry 4, exits 16	no brake	long	13.23	1.658	2640.2	17.69	846.8
+2026-02-01_2026-07-31	old rule: entry 4, exits 16	no brake	short	10.23	1.670	1401.0	12.21	552.2
+2026-02-01_2026-07-31	old rule: entry 4, exits 16	brake	all	10.48	1.735	3647.7	10.01	1402.0
+2026-02-01_2026-07-31	old rule: entry 4, exits 16	brake	long	9.82	1.701	2357.8	12.38	849.8
+2026-02-01_2026-07-31	old rule: entry 4, exits 16	brake	short	6.96	1.795	1289.9	8.45	552.2
 2026-02-01_2026-07-31	old rule: all 16 ms	no brake	all	16.28	1.408	1218.4	30.60	899.0
 2026-02-01_2026-07-31	old rule: all 16 ms	no brake	long	13.74	1.365	656.6	27.08	525.2
 2026-02-01_2026-07-31	old rule: all 16 ms	no brake	short	15.44	1.483	561.8	20.51	373.8
@@ -161,42 +161,42 @@ range	row	brake	side	fall_pct	rr	usd	bad_fall_pct	trades
 2026-10-01_2026-12-18	all 4 ms (the engine)	brake	all	7.14	2.152	1372.1	7.53	474.8
 2026-10-01_2026-12-18	all 4 ms (the engine)	brake	long	6.35	2.186	808.3	8.63	230.8
 2026-10-01_2026-12-18	all 4 ms (the engine)	brake	short	5.23	2.075	563.8	6.95	244.0
-2026-10-01_2026-12-18	entry 8, exits 4	no brake	all	8.24	2.046	974.9	10.33	398.8
-2026-10-01_2026-12-18	entry 8, exits 4	no brake	long	5.45	2.152	653.7	7.91	193.8
-2026-10-01_2026-12-18	entry 8, exits 4	no brake	short	6.70	1.882	321.2	11.61	205.0
-2026-10-01_2026-12-18	entry 8, exits 4	brake	all	6.43	2.085	923.0	7.38	401.5
-2026-10-01_2026-12-18	entry 8, exits 4	brake	long	4.20	2.262	628.2	7.02	196.5
-2026-10-01_2026-12-18	entry 8, exits 4	brake	short	5.64	1.862	294.8	12.02	205.0
-2026-10-01_2026-12-18	entry 4, exits 8	no brake	all	11.72	1.999	1374.2	12.49	473.8
-2026-10-01_2026-12-18	entry 4, exits 8	no brake	long	9.04	1.973	825.9	11.70	229.8
-2026-10-01_2026-12-18	entry 4, exits 8	no brake	short	8.73	1.979	548.3	10.31	244.0
-2026-10-01_2026-12-18	entry 4, exits 8	brake	all	8.06	2.042	1240.7	8.47	475.5
-2026-10-01_2026-12-18	entry 4, exits 8	brake	long	6.98	2.015	739.7	9.39	231.5
-2026-10-01_2026-12-18	entry 4, exits 8	brake	short	7.75	2.027	501.0	11.25	244.0
+2026-10-01_2026-12-18	entry 8, exits 4	no brake	all	8.23	2.097	1011.3	10.27	398.8
+2026-10-01_2026-12-18	entry 8, exits 4	no brake	long	5.40	2.216	682.3	7.84	193.8
+2026-10-01_2026-12-18	entry 8, exits 4	no brake	short	6.63	1.913	329.0	11.39	205.0
+2026-10-01_2026-12-18	entry 8, exits 4	brake	all	6.43	2.129	955.6	7.35	401.5
+2026-10-01_2026-12-18	entry 8, exits 4	brake	long	4.18	2.315	654.4	6.92	196.5
+2026-10-01_2026-12-18	entry 8, exits 4	brake	short	5.84	1.890	301.2	11.75	205.0
+2026-10-01_2026-12-18	entry 4, exits 8	no brake	all	11.70	2.006	1381.5	12.47	473.8
+2026-10-01_2026-12-18	entry 4, exits 8	no brake	long	9.04	1.983	831.7	11.70	229.8
+2026-10-01_2026-12-18	entry 4, exits 8	no brake	short	8.76	1.983	549.7	10.30	244.0
+2026-10-01_2026-12-18	entry 4, exits 8	brake	all	8.04	2.050	1247.2	8.44	475.5
+2026-10-01_2026-12-18	entry 4, exits 8	brake	long	6.97	2.026	745.6	9.38	231.5
+2026-10-01_2026-12-18	entry 4, exits 8	brake	short	7.75	2.032	501.6	11.26	244.0
 2026-10-01_2026-12-18	entry 4, stop 8, colour 4	no brake	all	11.72	1.999	1374.2	12.49	473.8
 2026-10-01_2026-12-18	entry 4, stop 8, colour 4	no brake	long	9.04	1.973	825.9	11.70	229.8
 2026-10-01_2026-12-18	entry 4, stop 8, colour 4	no brake	short	8.73	1.979	548.3	10.31	244.0
 2026-10-01_2026-12-18	entry 4, stop 8, colour 4	brake	all	8.06	2.042	1240.7	8.47	475.5
 2026-10-01_2026-12-18	entry 4, stop 8, colour 4	brake	long	6.98	2.015	739.7	9.39	231.5
 2026-10-01_2026-12-18	entry 4, stop 8, colour 4	brake	short	7.75	2.027	501.0	11.25	244.0
-2026-10-01_2026-12-18	entry 4, stop 4, colour 8	no brake	all	9.47	2.123	1476.6	10.74	473.8
-2026-10-01_2026-12-18	entry 4, stop 4, colour 8	no brake	long	7.33	2.141	857.4	9.83	229.8
-2026-10-01_2026-12-18	entry 4, stop 4, colour 8	no brake	short	5.23	2.067	619.2	7.02	244.0
-2026-10-01_2026-12-18	entry 4, stop 4, colour 8	brake	all	7.14	2.152	1372.1	7.53	474.8
-2026-10-01_2026-12-18	entry 4, stop 4, colour 8	brake	long	6.35	2.186	808.3	8.63	230.8
-2026-10-01_2026-12-18	entry 4, stop 4, colour 8	brake	short	5.23	2.075	563.8	6.95	244.0
+2026-10-01_2026-12-18	entry 4, stop 4, colour 8	no brake	all	9.45	2.130	1483.9	10.72	473.8
+2026-10-01_2026-12-18	entry 4, stop 4, colour 8	no brake	long	7.32	2.152	863.2	9.81	229.8
+2026-10-01_2026-12-18	entry 4, stop 4, colour 8	no brake	short	5.23	2.070	620.6	7.03	244.0
+2026-10-01_2026-12-18	entry 4, stop 4, colour 8	brake	all	7.12	2.161	1379.6	7.52	474.8
+2026-10-01_2026-12-18	entry 4, stop 4, colour 8	brake	long	6.35	2.198	814.3	8.62	230.8
+2026-10-01_2026-12-18	entry 4, stop 4, colour 8	brake	short	5.23	2.079	565.3	6.96	244.0
 2026-10-01_2026-12-18	all 8 ms	no brake	all	8.06	1.861	829.6	11.84	398.8
 2026-10-01_2026-12-18	all 8 ms	no brake	long	8.82	1.938	570.8	11.09	193.8
 2026-10-01_2026-12-18	all 8 ms	no brake	short	9.26	1.731	258.8	16.78	205.0
 2026-10-01_2026-12-18	all 8 ms	brake	all	6.36	1.845	694.0	7.80	401.5
 2026-10-01_2026-12-18	all 8 ms	brake	long	7.18	1.937	473.3	10.22	196.5
 2026-10-01_2026-12-18	all 8 ms	brake	short	7.65	1.717	220.7	15.10	205.0
-2026-10-01_2026-12-18	entry 4, exits 16	no brake	all	13.81	1.666	1161.6	14.59	472.8
-2026-10-01_2026-12-18	entry 4, exits 16	no brake	long	13.50	1.600	707.7	18.08	228.8
-2026-10-01_2026-12-18	entry 4, exits 16	no brake	short	11.04	1.693	453.9	14.40	244.0
-2026-10-01_2026-12-18	entry 4, exits 16	brake	all	8.99	1.758	900.9	9.89	475.8
-2026-10-01_2026-12-18	entry 4, exits 16	brake	long	7.71	1.784	594.0	12.81	231.8
-2026-10-01_2026-12-18	entry 4, exits 16	brake	short	9.92	1.663	306.9	14.78	244.0
+2026-10-01_2026-12-18	entry 4, exits 16	no brake	all	13.81	1.675	1171.2	14.47	472.5
+2026-10-01_2026-12-18	entry 4, exits 16	no brake	long	13.47	1.611	714.1	18.03	228.5
+2026-10-01_2026-12-18	entry 4, exits 16	no brake	short	11.07	1.699	457.2	14.41	244.0
+2026-10-01_2026-12-18	entry 4, exits 16	brake	all	9.00	1.776	913.3	9.95	475.5
+2026-10-01_2026-12-18	entry 4, exits 16	brake	long	7.70	1.803	601.4	12.75	231.5
+2026-10-01_2026-12-18	entry 4, exits 16	brake	short	9.93	1.679	312.0	14.82	244.0
 2026-10-01_2026-12-18	entry 4, stop 16, colour 4	no brake	all	13.81	1.666	1161.6	14.59	472.8
 2026-10-01_2026-12-18	entry 4, stop 16, colour 4	no brake	long	13.50	1.600	707.7	18.08	228.8
 2026-10-01_2026-12-18	entry 4, stop 16, colour 4	no brake	short	11.04	1.693	453.9	14.40	244.0
@@ -209,18 +209,18 @@ range	row	brake	side	fall_pct	rr	usd	bad_fall_pct	trades
 2026-10-01_2026-12-18	old rule: all 4 ms	brake	all	4.12	2.151	1457.6	5.55	415.8
 2026-10-01_2026-12-18	old rule: all 4 ms	brake	long	4.28	2.191	846.5	6.42	203.8
 2026-10-01_2026-12-18	old rule: all 4 ms	brake	short	5.23	2.072	611.1	5.41	212.0
-2026-10-01_2026-12-18	old rule: entry 16, exits 4	no brake	all	7.28	1.951	653.2	12.34	288.8
-2026-10-01_2026-12-18	old rule: entry 16, exits 4	no brake	long	7.88	2.166	456.0	9.38	152.8
-2026-10-01_2026-12-18	old rule: entry 16, exits 4	no brake	short	5.68	1.684	197.2	10.97	136.0
-2026-10-01_2026-12-18	old rule: entry 16, exits 4	brake	all	5.79	1.898	592.6	7.80	290.5
-2026-10-01_2026-12-18	old rule: entry 16, exits 4	brake	long	7.90	2.137	419.8	8.14	154.5
-2026-10-01_2026-12-18	old rule: entry 16, exits 4	brake	short	5.43	1.614	172.8	8.80	136.0
-2026-10-01_2026-12-18	old rule: entry 4, exits 16	no brake	all	9.71	1.626	1236.1	9.71	415.8
-2026-10-01_2026-12-18	old rule: entry 4, exits 16	no brake	long	10.63	1.709	748.0	11.85	203.8
-2026-10-01_2026-12-18	old rule: entry 4, exits 16	no brake	short	7.74	1.519	488.1	10.84	212.0
-2026-10-01_2026-12-18	old rule: entry 4, exits 16	brake	all	9.71	1.558	1042.6	11.37	417.8
-2026-10-01_2026-12-18	old rule: entry 4, exits 16	brake	long	10.63	1.633	625.9	11.99	204.8
-2026-10-01_2026-12-18	old rule: entry 4, exits 16	brake	short	7.74	1.462	416.6	9.48	213.0
+2026-10-01_2026-12-18	old rule: entry 16, exits 4	no brake	all	7.24	2.014	681.8	12.13	288.8
+2026-10-01_2026-12-18	old rule: entry 16, exits 4	no brake	long	7.78	2.235	478.3	9.19	152.8
+2026-10-01_2026-12-18	old rule: entry 16, exits 4	no brake	short	5.66	1.733	203.4	10.81	136.0
+2026-10-01_2026-12-18	old rule: entry 16, exits 4	brake	all	5.75	1.954	618.4	7.72	290.5
+2026-10-01_2026-12-18	old rule: entry 16, exits 4	brake	long	7.80	2.203	441.0	8.02	154.5
+2026-10-01_2026-12-18	old rule: entry 16, exits 4	brake	short	5.66	1.654	177.5	8.70	136.0
+2026-10-01_2026-12-18	old rule: entry 4, exits 16	no brake	all	9.71	1.633	1243.6	9.71	415.5
+2026-10-01_2026-12-18	old rule: entry 4, exits 16	no brake	long	10.63	1.719	752.8	11.86	203.5
+2026-10-01_2026-12-18	old rule: entry 4, exits 16	no brake	short	7.74	1.524	490.8	10.88	212.0
+2026-10-01_2026-12-18	old rule: entry 4, exits 16	brake	all	9.71	1.565	1049.1	11.36	417.5
+2026-10-01_2026-12-18	old rule: entry 4, exits 16	brake	long	10.63	1.641	629.9	11.92	204.5
+2026-10-01_2026-12-18	old rule: entry 4, exits 16	brake	short	7.74	1.468	419.2	9.54	213.0
 2026-10-01_2026-12-18	old rule: all 16 ms	no brake	all	9.46	1.716	589.3	17.90	288.8
 2026-10-01_2026-12-18	old rule: all 16 ms	no brake	long	8.77	2.089	454.8	10.19	152.8
 2026-10-01_2026-12-18	old rule: all 16 ms	no brake	short	7.95	1.359	134.5	19.89	136.0
