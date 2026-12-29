@@ -204,3 +204,96 @@ The same six cells (stop 0.15, 0.35; exit 8/70/28, 18/156/63; window 300 ms, 3 s
 **Gate:** the base's lots equal the stored version 4.
 
 **Reading: the $ to plan with for this range = the smaller of the base and the mean of the six neighbours, both with the brake.** Nothing is chosen: a neighbour that reads better is written down and not taken.
+
+### Item 4, read: plan this range with 1 264 $ (the neighbours' mean), not 1 372 $
+
+1 October - 18 December, version 4, 4 ms, with the brake. The six neighbours' mean is **1 264 $ against the base's 1 372 $: 0.921** (the critic's model from version 1: 0.864, about 1 190 $). No brake: 1 343 against 1 477, 0.910. By the rule the smaller of the two is the plan: **1 264 $**.
+
+| lever | $, brake: lower / base / upper | base over each | $, no brake | base over each |
+|---|---|---|---|---|
+| stop 0.15 / 0.25 / 0.35 | 1 358 / 1 372 / 1 175 | +1.0 % / +16.8 % | 1 454 / 1 477 / 1 223 | +1.6 % / +20.8 % |
+| exit 8/70/28, 12/104/42, 18/156/63 | 1 264 / 1 372 / 1 320 | +8.5 % / +3.9 % | 1 356 / 1 477 / 1 416 | +8.9 % / +4.3 % |
+| window 300 ms / 1 s / 3 s | 1 113 / 1 372 / 1 353 | +23.3 % / +1.4 % | 1 167 / 1 477 / 1 443 | +26.5 % / +2.3 % |
+
+On this range the base reads the most $ of its three on every lever; on February - July, on none. No lever has both neighbours more than 15 % under it. This is the mark of the choice: the numbers were picked here (with version 1).
+
+| stop, share of the blow | 0.15 | 0.25 | 0.35 |
+|---|---|---|---|
+| fall % / risk-reward / $, brake, October - December | 6.4 / 2.64 / 1 358 | 7.1 / 2.15 / 1 372 | 5.9 / 1.74 / 1 175 |
+| mean lot, $: October - December (February - July) | 415 (384) | 295 (283) | 217 (212) |
+| $ per 100 $ of lot: October - December (February - July) | 0.72 (0.97) | 1.04 (1.08) | 1.17 (1.15) |
+| lots at the full 500 $: October - December (February - July) | 48 % (38 %) | 0 | 0 |
+
+**The stop's slope of February - July holds in part.** $ per 100 $ of lot fall with a nearer stop, steeper than there; risk-reward rises with it (2.64 / 2.15 / 1.74). The $ rise with a nearer stop only from 0.35 to 0.25: at 0.15 the larger lot no longer covers the worse price (1 358 against 1 372). $ per 100 $ of lot = the lots' $ over the lots' size, every lot at full size before the deposit; the same count on the February - July pack gives the critic's 0.97 / 1.08 / 1.15.
+
+**Read better, written down, not taken** (none reads more $): stop 0.15 - risk-reward 2.64 against 2.15, fall 6.4 against 7.1, worst lot -22 against -16; MACD 18/156/63 - risk-reward 2.24; window 300 ms - fall 5.7, $ 1 113; stop 0.35 - fall 5.9, $ 1 175.
+
+| row | all: fall % / RR / $ / trades / won % / worst $ | long | short |
+|---|---|---|---|
+| base, no brake | 9.5 / 2.12 / 1477 / 474 / 58.5 / -16.7 | 7.3 / 2.14 / 857 / 230 / 60.9 / -16.7 | 5.2 / 2.07 / 619 / 244 / 56.1 / -10.3 |
+| base, brake | 7.1 / 2.15 / 1372 / 475 / 58.3 / -15.7 | 6.3 / 2.19 / 808 / 231 / 60.7 / -15.7 | 5.2 / 2.08 / 564 / 244 / 56.1 / -10.3 |
+| stop 0.15, no brake | 8.3 / 2.64 / 1454 / 478 / 50.4 / -21.6 | 9.5 / 2.59 / 829 / 235 / 51.6 / -21.6 | 8.3 / 2.67 / 625 / 243 / 49.3 / -12.1 |
+| stop 0.15, brake | 6.4 / 2.64 / 1358 / 479 / 50.3 / -21.6 | 7.4 / 2.62 / 778 / 236 / 51.4 / -21.6 | 7.8 / 2.65 / 581 / 243 / 49.3 / -12.1 |
+| stop 0.35, no brake | 6.2 / 1.72 / 1223 / 482 / 63.2 / -12.9 | 5.1 / 1.66 / 677 / 238 / 64.9 / -12.9 | 4.0 / 1.77 / 546 / 244 / 61.5 / -6.3 |
+| stop 0.35, brake | 5.9 / 1.74 / 1175 / 482 / 63.2 / -12.9 | 4.8 / 1.70 / 660 / 238 / 64.9 / -12.9 | 4.0 / 1.75 / 515 / 244 / 61.5 / -6.3 |
+| MACD 8/70/28, no brake | 10.8 / 2.00 / 1356 / 474 / 59.0 / -16.7 | 8.5 / 2.03 / 795 / 230 / 61.7 / -16.7 | 5.2 / 1.95 / 562 / 244 / 56.5 / -10.3 |
+| MACD 8/70/28, brake | 7.7 / 2.11 / 1264 / 476 / 58.9 / -10.3 | 6.5 / 2.16 / 754 / 232 / 61.5 / -9.3 | 5.2 / 2.01 / 510 / 244 / 56.5 / -10.3 |
+| MACD 18/156/63, no brake | 9.4 / 2.18 / 1416 / 472 / 56.7 / -16.7 | 7.3 / 2.20 / 819 / 228 / 58.7 / -16.7 | 6.2 / 2.12 / 597 / 244 / 54.8 / -10.3 |
+| MACD 18/156/63, brake | 7.2 / 2.24 / 1320 / 473 / 56.6 / -15.7 | 6.7 / 2.28 / 772 / 229 / 58.5 / -15.7 | 6.2 / 2.17 / 548 / 244 / 54.8 / -10.3 |
+| window 300 ms, no brake | 7.5 / 2.06 / 1167 / 433 / 57.3 / -15.9 | 8.2 / 2.00 / 631 / 213 / 58.2 / -15.9 | 4.9 / 2.12 / 536 / 220 / 56.4 / -7.7 |
+| window 300 ms, brake | 5.7 / 2.07 / 1113 / 441 / 56.9 / -15.9 | 8.3 / 2.02 / 593 / 220 / 57.3 / -15.9 | 4.8 / 2.11 / 520 / 221 / 56.6 / -7.7 |
+| window 3 s, no brake | 10.7 / 1.95 / 1443 / 554 / 56.0 / -27.7 | 10.7 / 1.83 / 759 / 282 / 56.6 / -27.7 | 4.9 / 2.11 / 684 / 273 / 55.5 / -10.5 |
+| window 3 s, brake | 9.7 / 2.06 / 1353 / 564 / 55.7 / -20.2 | 9.7 / 1.93 / 705 / 291 / 56.0 / -20.2 | 4.4 / 2.23 / 647 / 273 / 55.5 / -10.5 |
+
+By month (GMT+4, as the reader writes them):
+
+| row | month | all: fall % / RR / $ / trades / won % / worst $ | long | short |
+|---|---|---|---|---|
+| base, no brake | 10 | 6.7 / 2.38 / 828 / 241 / 56.9 / -10.3 | 5.8 / 2.53 / 508 / 121 / 59.6 / -9.1 | 5.2 / 2.20 / 320 / 120 / 54.2 / -10.3 |
+| base, no brake | 11 | 3.6 / 2.56 / 417 / 100 / 65.8 / -5.0 | 2.0 / 2.34 / 211 / 50 / 69.5 / -5.0 | 2.8 / 2.79 / 206 / 50 / 62.0 / -4.9 |
+| base, no brake | 12 | 9.5 / 1.52 / 231 / 132 / 55.8 / -16.7 | 7.3 / 1.58 / 138 / 58 / 56.4 / -16.7 | 3.3 / 1.44 / 93 / 74 / 55.4 / -6.3 |
+| base, brake | 10 | 5.7 / 2.39 / 781 / 242 / 56.7 / -10.3 | 6.3 / 2.66 / 494 / 122 / 59.1 / -7.7 | 5.2 / 2.10 / 287 / 120 / 54.2 / -10.3 |
+| base, brake | 11 | 3.6 / 2.56 / 417 / 100 / 65.8 / -5.0 | 2.0 / 2.34 / 211 / 50 / 69.5 / -5.0 | 2.8 / 2.79 / 206 / 50 / 62.0 / -4.9 |
+| base, brake | 12 | 7.1 / 1.46 / 174 / 132 / 55.8 / -15.7 | 5.5 / 1.45 / 104 / 58 / 56.4 / -15.7 | 3.3 / 1.44 / 70 / 74 / 55.4 / -6.3 |
+| stop 0.15, no brake | 10 | 8.3 / 2.79 / 680 / 246 / 46.2 / -21.6 | 9.5 / 2.65 / 433 / 126 / 50.2 / -21.6 | 8.3 / 2.89 / 246 / 119 / 42.0 / -10.2 |
+| stop 0.15, no brake | 11 | 3.1 / 3.00 / 489 / 101 / 61.1 / -4.9 | 2.8 / 2.81 / 211 / 51 / 56.4 / -4.9 | 2.4 / 3.32 / 277 / 50 / 66.0 / -4.9 |
+| stop 0.15, no brake | 12 | 6.8 / 2.16 / 286 / 131 / 50.1 / -16.4 | 4.6 / 2.37 / 184 / 58 / 50.4 / -16.4 | 5.5 / 1.90 / 102 / 74 / 49.8 / -12.1 |
+| stop 0.15, brake | 10 | 6.4 / 2.77 / 594 / 246 / 46.0 / -21.6 | 7.4 / 2.65 / 381 / 128 / 49.8 / -21.6 | 7.8 / 2.83 / 213 / 119 / 42.0 / -10.2 |
+| stop 0.15, brake | 11 | 3.1 / 3.00 / 489 / 101 / 61.1 / -4.9 | 2.8 / 2.81 / 211 / 51 / 56.4 / -4.9 | 2.4 / 3.32 / 277 / 50 / 66.0 / -4.9 |
+| stop 0.15, brake | 12 | 6.0 / 2.14 / 276 / 131 / 50.1 / -16.4 | 4.3 / 2.42 / 185 / 58 / 50.4 / -16.4 | 5.3 / 1.81 / 90 / 74 / 49.8 / -12.1 |
+| stop 0.35, no brake | 10 | 5.4 / 1.91 / 691 / 246 / 61.9 / -7.2 | 4.2 / 1.81 / 409 / 126 / 65.1 / -7.2 | 4.0 / 2.00 / 282 / 120 / 58.5 / -6.3 |
+| stop 0.35, no brake | 11 | 2.8 / 1.76 / 331 / 100 / 71.8 / -6.8 | 1.9 / 1.78 / 162 / 50 / 71.5 / -6.8 | 3.1 / 1.73 / 169 / 50 / 72.0 / -5.0 |
+| stop 0.35, no brake | 12 | 6.2 / 1.37 / 201 / 136 / 59.1 / -12.9 | 5.1 / 1.37 / 106 / 62 / 59.1 / -12.9 | 2.9 / 1.38 / 94 / 74 / 59.1 / -5.0 |
+| stop 0.35, brake | 10 | 4.9 / 1.96 / 665 / 246 / 61.9 / -7.2 | 3.8 / 1.94 / 404 / 126 / 65.1 / -7.2 | 4.0 / 1.94 / 261 / 120 / 58.5 / -6.3 |
+| stop 0.35, brake | 11 | 2.8 / 1.76 / 331 / 100 / 71.8 / -6.8 | 1.9 / 1.78 / 162 / 50 / 71.5 / -6.8 | 3.1 / 1.73 / 169 / 50 / 72.0 / -5.0 |
+| stop 0.35, brake | 12 | 5.9 / 1.33 / 179 / 136 / 59.1 / -12.9 | 4.8 / 1.30 / 94 / 62 / 59.1 / -12.9 | 2.8 / 1.37 / 85 / 74 / 59.1 / -5.0 |
+| MACD 8/70/28, no brake | 10 | 6.5 / 2.28 / 784 / 242 / 57.7 / -10.3 | 7.8 / 2.44 / 478 / 122 / 60.0 / -9.1 | 5.2 / 2.09 / 306 / 120 / 55.4 / -10.3 |
+| MACD 8/70/28, no brake | 11 | 3.6 / 2.29 / 373 / 100 / 67.2 / -5.0 | 2.0 / 2.14 / 197 / 50 / 72.0 / -5.0 | 2.8 / 2.45 / 176 / 50 / 62.5 / -4.9 |
+| MACD 8/70/28, no brake | 12 | 10.8 / 1.47 / 200 / 132 / 55.1 / -16.7 | 8.5 / 1.49 / 120 / 58 / 56.4 / -16.7 | 3.6 / 1.42 / 80 / 74 / 54.1 / -6.3 |
+| MACD 8/70/28, brake | 10 | 5.6 / 2.34 / 747 / 243 / 57.5 / -10.3 | 6.5 / 2.65 / 473 / 123 / 59.6 / -5.0 | 5.2 / 2.01 / 275 / 120 / 55.4 / -10.3 |
+| MACD 8/70/28, brake | 11 | 3.6 / 2.29 / 373 / 100 / 67.2 / -5.0 | 2.0 / 2.14 / 197 / 50 / 72.0 / -5.0 | 2.8 / 2.45 / 176 / 50 / 62.5 / -4.9 |
+| MACD 8/70/28, brake | 12 | 7.7 / 1.47 / 144 / 133 / 55.2 / -9.3 | 6.0 / 1.41 / 84 / 59 / 56.6 / -9.3 | 3.2 / 1.50 / 60 / 74 / 54.1 / -6.3 |
+| MACD 18/156/63, no brake | 10 | 6.8 / 2.45 / 802 / 240 / 55.4 / -10.3 | 5.1 / 2.58 / 494 / 120 / 58.5 / -9.1 | 6.2 / 2.29 / 308 / 120 / 52.3 / -10.3 |
+| MACD 18/156/63, no brake | 11 | 3.6 / 2.60 / 381 / 99 / 62.6 / -5.0 | 2.6 / 2.32 / 185 / 49 / 65.3 / -5.0 | 2.8 / 2.91 / 196 / 50 / 60.0 / -4.9 |
+| MACD 18/156/63, no brake | 12 | 9.4 / 1.58 / 233 / 132 / 54.5 / -16.7 | 7.3 / 1.72 / 139 / 58 / 53.4 / -16.7 | 3.4 / 1.45 / 94 / 74 / 55.4 / -6.3 |
+| MACD 18/156/63, brake | 10 | 5.7 / 2.44 / 756 / 242 / 55.2 / -10.3 | 6.7 / 2.63 / 474 / 122 / 58.0 / -9.1 | 6.2 / 2.21 / 283 / 120 / 52.3 / -10.3 |
+| MACD 18/156/63, brake | 11 | 3.6 / 2.60 / 381 / 99 / 62.6 / -5.0 | 2.6 / 2.32 / 185 / 49 / 65.3 / -5.0 | 2.8 / 2.91 / 196 / 50 / 60.0 / -4.9 |
+| MACD 18/156/63, brake | 12 | 7.2 / 1.61 / 183 / 133 / 54.6 / -15.7 | 5.1 / 1.71 / 113 / 59 / 53.6 / -15.7 | 3.2 / 1.50 / 70 / 74 / 55.4 / -6.3 |
+| window 300 ms, no brake | 10 | 7.5 / 2.29 / 632 / 207 / 56.0 / -9.3 | 5.5 / 2.28 / 370 / 107 / 57.9 / -9.3 | 4.9 / 2.28 / 262 / 100 / 54.0 / -7.7 |
+| window 300 ms, no brake | 11 | 2.0 / 2.29 / 318 / 95 / 63.9 / -5.0 | 2.0 / 2.17 / 176 / 50 / 65.5 / -5.0 | 2.3 / 2.43 / 142 / 45 / 62.2 / -4.9 |
+| window 300 ms, no brake | 12 | 5.0 / 1.63 / 217 / 131 / 54.4 / -15.9 | 7.8 / 1.53 / 85 / 56 / 52.2 / -15.9 | 4.8 / 1.77 / 131 / 75 / 56.0 / -6.2 |
+| window 300 ms, brake | 10 | 5.7 / 2.35 / 614 / 211 / 55.9 / -9.3 | 6.2 / 2.42 / 357 / 110 / 57.3 / -9.3 | 4.5 / 2.26 / 257 / 101 / 54.5 / -7.7 |
+| window 300 ms, brake | 11 | 2.0 / 2.29 / 318 / 95 / 63.9 / -5.0 | 2.0 / 2.17 / 176 / 50 / 65.5 / -5.0 | 2.3 / 2.43 / 142 / 45 / 62.2 / -4.9 |
+| window 300 ms, brake | 12 | 5.2 / 1.55 / 181 / 135 / 53.6 / -15.9 | 7.9 / 1.42 / 59 / 60 / 50.6 / -15.9 | 4.8 / 1.74 / 122 / 75 / 56.0 / -6.2 |
+| window 3 s, no brake | 10 | 6.0 / 2.25 / 863 / 279 / 55.8 / -10.5 | 4.7 / 2.14 / 500 / 141 / 58.9 / -9.2 | 4.9 / 2.34 / 363 / 138 / 52.6 / -10.5 |
+| window 3 s, no brake | 11 | 3.5 / 2.02 / 401 / 130 / 60.6 / -6.5 | 3.0 / 1.95 / 203 / 68 / 59.9 / -5.0 | 2.8 / 2.11 / 198 / 62 / 61.3 / -6.5 |
+| window 3 s, no brake | 12 | 10.7 / 1.43 / 180 / 146 / 52.4 / -27.7 | 10.7 / 1.34 / 57 / 72 / 49.0 / -27.7 | 4.2 / 1.68 / 123 / 73 / 55.8 / -6.7 |
+| window 3 s, brake | 10 | 5.1 / 2.26 / 849 / 279 / 55.8 / -10.5 | 3.9 / 2.17 / 494 / 141 / 58.9 / -9.2 | 4.4 / 2.33 / 355 / 138 / 52.6 / -10.5 |
+| window 3 s, brake | 11 | 3.5 / 2.02 / 401 / 130 / 60.6 / -6.5 | 3.0 / 1.95 / 203 / 68 / 59.9 / -5.0 | 2.8 / 2.11 / 198 / 62 / 61.3 / -6.5 |
+| window 3 s, brake | 12 | 9.7 / 1.42 / 103 / 154 / 51.5 / -20.2 | 9.7 / 1.17 / 8 / 82 / 47.5 / -20.2 | 2.0 / 2.10 / 94 / 73 / 55.8 / -4.9 |
+
+**Gate of the base:** passes exactly - its 1 987 lot rows (four grids) equal the stored version 4 in every column, the money too, and the rows read 9.47 / 2.123 / 1 476.59 and 7.14 / 2.152 / 1 372.12. Cell 1504 equals the stored run on all four grids.
+
+Run: `chain.sh tops oct`, the stored pass's two binaries read in place (`/tmp/tk1125-po/bin`), the reader of item 2 (`8b151969`, taken from the build cache: built before the merge of master). The crossed list was judged on cells 2504, 9101, 9130, 9140 only: the four cells that differ in the exit alone made no send beyond 9101's, checked on each pass (0 of 3 335 and of 3 331). 49 sends on the list, 2 new in the second pass (under a tenth: no third pass). No stopped lot without a crossing print.
+
+**Wall** 29.12 18:48 - 19:50 UTC, 3 734 s. Engine passes 633 s (the eight cells on February - July: 2 653 s), so the engine was idle 83 % of it; crossed-book passes 1 014, book warm 932, reads 648, walk 472, news 27. Lots, walks, read rows, lists and logs: `box:offload-srv-2026-12-28/tk1125-tops-oct-lots.tar.zst` (64 files, 10 340 149 bytes, md5 `a66f749da58e242a1b5ab9abdecce231`, read back equal). The scratch books and dumps of `/dev/shm/tk1125-tops-oct` are deleted. Rows as the reader wrote them: `neighbours/{rows,months}-tops-*-oct.tsv`.
