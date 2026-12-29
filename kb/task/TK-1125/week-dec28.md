@@ -124,3 +124,11 @@ Coin-days with a day range (high / low - 1) of 50 % and more, and on how many of
 - **Gate (before the new days were read):** every lot of 1 - 25.12 equals the stored one on four grids (fills 1 753 / 1 735 / 1 744 / 1 733 on grids 0 / 500 / 250 / 750; `rr-lots` too): 0 gone, 0 extra. The only extra rows are one unfilled order a grid and cell, RONINUSDT 25.12 23:54:48 UTC, which the 19 - 25 page said could not be read without 26.12. Walked exits: 11 892 stored rows, 0 gone, 0 extra.
 - **7 ms, the hard side: not run.** No stored 7 ms lots of October - November and the reader has no 7 ms cells; over 15 minutes.
 - **Code:** `alpha-look` day lists and `book walk`'s last tape day to 28.12 (В-399); the period and stick reader `looks/sitecount/src/bin/dec28/`; glue `tools/p42/tk1125/week-dec28/`. Full tables: `week-dec28/`.
+
+## 5. The site: the 4 ms road, months to 28 December (live)
+
+- **Live page** `http://5.231.25.224:8090/index.html`: versions 1 - 4 on the 4 ms road, December = the block 1 - 28, February - November = the stored 4 ms lots. The hint names the road (exchange's update 1.6 + order 0.6 at the middle, measured beside the exchange, the rest is reserve). The look is unchanged.
+- **Before the publish:** the 6 ms set went to the box, `box:offload-srv-2026-12-28/tk1125-site-6ms.tar` (458 373 120 bytes, 10 500 entries, md5 `5ff9d3194dd2b70d37f98a555fd8172b`, read back).
+- **Gates:** the four live feeds equal the built ones; on the months to 25.12 they are byte-equal to the stored 4 ms set, and version 4 a third there reads 7 574 $ / 49 $ / 1.99 (fixed 500 $, share 100 %); page counter = `alpha-look assembly --site` on 7 128 rows, 0 different. Click test from Sofia on the staged page: months 132 compared, 0 different; clicks 27, 0 wrong; mix 80, 0 different. The same on the live page after the publish, no console errors.
+- **A page fault found by the click test and repaired:** the table ended its period at midnight GMT+4 after the last day, so a lot entered later that night (MAGMAUSDT, 28.12 20:22:54 UTC = 29.12 00:22 GMT+4) was counted by the counter and the side panel and missed by the table. The period now ends with the last UTC day (`macd_site/index.html`, two lines).
+- **Way back:** `tar -xf /box/offload-srv-2026-12-28/tk1125-site-6ms.tar -C /data/pages/ml`.
