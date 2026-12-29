@@ -45,8 +45,8 @@ Fall $ (% of 500) / risk-reward (mean win / mean loss) / $ / trades / won % / wo
 | 1.10-28.12 | yes | short | 26.1 (5.2 %) / 2.08 / +612.8 / 257 / 56.8 / -10.31 | 26.1 (5.2 %) / 2.13 / +629.6 / 257 / 56.8 / -10.31 |
 
 - **Brake:** dealt from 1.10; it stood at half from 19.12 to 27.12 (column «brake» of the trades below), so most of its smaller fall on 19 - 28 is half size.
-- **Version 3 braked is on a threshold:** 19 - 28 reads +7.3 $ (+21.0 $ before the three lots of 26.12 changed): in the grids from 500 and 750 the FOGOUSDT loss keeps the brake at a quarter through the MAGMAUSDT winners of 27 - 28.12.
-- **The mark of `brake.md`** (1.10 - 18.12, version 4): here 9.47 % / 2.13 / 1 492 $ (brake 7.14 % / 2.15 / 1 393 $), there 9.5 % / 2.12 / 1 477 $ (7.1 % / 2.15 / 1 372 $). The same 498 lots on grid 0, counted there on the older feed (`sitefeed 1`, shorter lists of exit prints); the size plan's counter on today's feed gives 1 491.6 $ and 474.75 trades too.
+- **Version 3 braked is on a threshold:** 19 - 28 reads +7.3 $ (+21.0 $ before the three lots of 26.12 changed): in the grids from 500 and 750 the FOGOUSDT loss takes the brake from a half to a quarter and it stays there through the MAGMAUSDT winners of 27 - 28.12.
+- **The mark of `brake.md`** (1.10 - 18.12, version 4): here 9.47 % / 2.13 / 1 492 $ (brake 7.14 % / 2.15 / 1 393 $), there 9.5 % / 2.12 / 1 477 $ (7.1 % / 2.15 / 1 372 $). The same 498 lots on grid 0, counted there by the reader before `sitefeed 3`, whose charge at the stop is older; the size plan's counter on today's feed gives 1 491.6 $ and 474.75 trades too.
 - 19 - 25 and 1 - 25 December are in `week-dec28/v4-periods.tsv` too.
 
 ### Versions 1 - 3, 19 - 28 December (half taken, as the page opens them; four grids / 4)
