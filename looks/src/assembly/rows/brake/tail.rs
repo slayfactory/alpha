@@ -29,7 +29,7 @@ const FLIGHT_DRAWS: usize = 24;
 const SILENT_DRAWS: usize = 200;
 /// The news' lateness, ms, at these shares of the sends (`feed-lateness.md`, last print of the send's ms).
 const SHARES: [f64; 8] = [0.0, 0.05, 0.25, 0.5, 0.75, 0.9, 0.99, 1.0];
-const NEWS: [(&str, [f64; 8]); 2] = [
+pub(in crate::assembly) const NEWS: [(&str, [f64; 8]); 2] = [
     ("news autumn", [2.0, 2.4, 3.0, 3.3, 4.0, 7.2, 11.0, 14.0]),
     ("news Feb-Jul", [1.8, 2.4, 2.9, 3.7, 4.6, 6.0, 27.2, 40.0]),
 ];
@@ -58,12 +58,12 @@ fn mix(mut x: u64) -> u64 {
 }
 
 /// A number of `[0, 1)` fixed by its parts.
-fn uniform(parts: &[u64]) -> f64 {
+pub(in crate::assembly) fn uniform(parts: &[u64]) -> f64 {
     let h = parts.iter().fold(0, |h, &p| mix(h ^ p));
     count(usize::try_from(h >> 34).unwrap_or(0)) / count(1 << 30)
 }
 
-fn hash(s: &str) -> u64 {
+pub(in crate::assembly) fn hash(s: &str) -> u64 {
     s.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| {
         (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
     })
@@ -73,7 +73,7 @@ fn word(x: i64) -> u64 {
     u64::try_from(x).unwrap_or(0)
 }
 
-fn lateness(table: &[f64; 8], u: f64) -> f64 {
+pub(in crate::assembly) fn lateness(table: &[f64; 8], u: f64) -> f64 {
     along(&SHARES, table, u)
 }
 
@@ -89,7 +89,7 @@ fn along(shares: &[f64], table: &[f64], u: f64) -> f64 {
     table.last().copied().unwrap_or(0.0)
 }
 
-fn way(middle: f64, u: f64, v: f64) -> f64 {
+pub(in crate::assembly) fn way(middle: f64, u: f64, v: f64) -> f64 {
     if middle <= 0.0 {
         return 0.0;
     }

@@ -15,6 +15,7 @@ use crate::fastturn::money::{stats, Stats};
 use crate::riskset::lots::{DAY_MS, HOUR_MS};
 use crate::riskset::money::{taking, Trade, GRIDS};
 
+mod double;
 mod fast;
 
 const DEPOSIT: f64 = 500.0;
@@ -814,6 +815,13 @@ pub fn write(a: &Args, stage: &str, clocks: &[Clock], v4: &[Range], s: &[Range])
             save("rule.tsv", &rule)?;
             std::fs::write(a.out.join("lots.tsv"), lots).context("lots.tsv")
         }
+        "double-count" => save("count.tsv", &double::count(&pairs)?),
+        "double" => {
+            for (name, text) in double::run(&pairs, a.threads)? {
+                save(name, &text)?;
+            }
+            Ok(())
+        }
         "fast" => {
             let [rows, even, shares, curves] = fast::run(&pairs, a.threads)?;
             save("fast.tsv", &rows)?;
@@ -821,7 +829,7 @@ pub fn write(a: &Args, stage: &str, clocks: &[Clock], v4: &[Range], s: &[Range])
             save("fast-share.tsv", &shares)?;
             std::fs::write(a.out.join("fast-curve.tsv"), curves).context("fast-curve.tsv")
         }
-        other => anyhow::bail!("--sticks count|bar|tables|fast, got {other}"),
+        other => anyhow::bail!("--sticks count|bar|tables|fast|double-count|double, got {other}"),
     }
 }
 
