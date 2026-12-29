@@ -103,7 +103,9 @@ gate() {
       pick $OLD/new/sn/p$p/$f.tsv | cut -f$cols | sort > g.a; pick $S/new/sn/p$p/$f.tsv | cut -f$cols | sort > g.b
       gone=$(comm -23 g.a g.b | wc -l); new=$(comm -13 g.a g.b | wc -l)
       echo "gate grid $p $f: $(wc -l < g.a) stored, gone $gone, extra $new"
-      [ $gone = 0 ] && [ $new = 0 ] || { bad=1; comm -3 g.a g.b | head -4 | cut -c1-300; }
+      # an extra ORDER that did not fill is taken: the stored run could not read a blow of 25.12's last minutes (no tape of 26.12)
+      [ $gone = 0 ] && { [ $new = 0 ] || [ $f = blow-orders ]; } || bad=1
+      [ $new = 0 ] || comm -13 g.a g.b | awk -F'\t' '$11=="filled"{n++} {print $1, $2, $4, $6, $11} END{exit n>0}' || { echo "an extra order was filled"; bad=1; }
     done
   done
   [ $bad = 0 ] || { echo "gate: DIFFER"; return 3; }
@@ -122,7 +124,7 @@ merge() { # October - November of the stored pass beside the new December
 }
 
 walk() { # exits and sends warmed, the walk of the pass (exam2's call), the quotes of the two orders (`site-sets/srv.sh walk`)
-  local s D=$S/all WALK=/tmp/tk1125-walk/bin/alpha-wickentry.tape-day Q=/tmp/tk1125-site/bin/alpha-wickentry
+  local s D=$S/all WALK=$W/bin/alpha-wickentry Q=$W/bin/alpha-wickentry   # the branch build: walk days to 28.12 (В-399)
   cd $D; s=$(date +%s)
   [ -d store ] || mv $S/store store
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("coin" in h) || !("t_out_ms" in h)) exit 1; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/fills.tsv > exits.tsv
