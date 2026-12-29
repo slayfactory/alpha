@@ -457,18 +457,56 @@ pub(super) enum Verdict {
     Few,
 }
 
+/// The $ bars of marks A - E at one road: `own` and `a` = mark A's two, `d` = how much lower D's $ may be.
+#[derive(Debug)]
+pub(super) struct Bars {
+    own: f64,
+    a: f64,
+    b: f64,
+    c: f64,
+    d: f64,
+    e: f64,
+}
+
+/// `prereg.md`: the half-widths of February - July's draws on each road's lots (`--forward --widths`), rounded to ten.
+pub(super) const BARS_4: Bars = Bars {
+    own: 820.0,
+    a: 450.0,
+    b: 390.0,
+    c: 50.0,
+    d: 40.0,
+    e: 450.0,
+};
+pub(super) const BARS_7: Bars = Bars {
+    own: 690.0,
+    a: 410.0,
+    b: 280.0,
+    c: 60.0,
+    d: 40.0,
+    e: 450.0,
+};
+
+/// The bars of the road a pass is read at: `--flights`, which on the main pass is `--main-flight` (the srv script's `MAIN`).
+pub(super) fn bars(flight: i64) -> &'static Bars {
+    if flight == 4 {
+        &BARS_4
+    } else {
+        &BARS_7
+    }
+}
+
 /// The table of `prereg.md`, thresholds unrounded: `x` = the set the mark asks about, `y` = the one it is against.
-pub(super) fn judge(mark: Mark, x: Num, y: Num) -> Verdict {
+pub(super) fn judge(mark: Mark, x: Num, y: Num, bar: &Bars) -> Verdict {
     let d = x.usd - y.usd;
     let (keep, drop) = match mark {
         Mark::A => (
-            x.usd >= 820.0 && d >= 450.0 && x.fall <= y.fall && x.rr >= y.rr,
+            x.usd >= bar.own && d >= bar.a && x.fall <= y.fall && x.rr >= y.rr,
             x.usd <= 0.0 || d <= 0.0 || (x.fall - y.fall > 4.0 && x.rr < y.rr),
         ),
-        Mark::B => (d >= 310.0 && x.fall - y.fall <= 4.0, d <= 0.0),
-        Mark::C => (d >= 70.0 && x.fall <= y.fall, d <= 0.0),
+        Mark::B => (d >= bar.b && x.fall - y.fall <= 4.0, d <= 0.0),
+        Mark::C => (d >= bar.c && x.fall <= y.fall, d <= 0.0),
         Mark::D => (
-            x.rr > y.rr && x.fall <= y.fall && d >= -50.0,
+            x.rr > y.rr && x.fall <= y.fall && d >= -bar.d,
             x.rr < y.rr && x.fall > y.fall,
         ),
         // no «too few»: any one of the four fails and it is dropped
@@ -479,7 +517,7 @@ pub(super) fn judge(mark: Mark, x: Num, y: Num) -> Verdict {
                 && x.usd * y.bad / x.bad >= y.usd;
             (keep, !keep)
         }
-        Mark::E => (d >= 450.0, d <= 0.0),
+        Mark::E => (d >= bar.e, d <= 0.0),
         // a brake that never cut a lot has not been seen at work, and a ratio of losses says nothing
         Mark::G if x.cut == 0 || y.usd <= 0.0 => (false, false),
         Mark::G => (
@@ -572,7 +610,7 @@ fn read_mark(
             } else {
                 (r.num(x, cut)?, r.num(y, cut)?)
             };
-            let v = judge(mark, a, b);
+            let v = judge(mark, a, b, bars(r.flight));
             said.push(v);
             let _ = writeln!(
                 out,

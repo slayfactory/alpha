@@ -9,7 +9,7 @@ use alpha::wickentry::tape::DAY_MS;
 use anyhow::Result;
 use sitecount::brake::LAUNCH;
 
-use super::{judge, Mark, Num, Verdict, BAD, DEPOSIT_USD};
+use super::{judge, Mark, Num, Verdict, BAD, BARS_7, DEPOSIT_USD};
 use crate::assembly::levers::Rng;
 use crate::assembly::rows::brake::sim::{deal, Dealt, Lot1, Rule, FULL};
 use crate::assembly::rows::brake::{lot1, on_threads, traded};
@@ -533,7 +533,7 @@ pub(super) fn widths(
         let share = |v: Verdict| {
             let n = pairs
                 .iter()
-                .filter(|(two, g)| judge(Mark::G, *g, *two) == v)
+                .filter(|(two, g)| judge(Mark::G, *g, *two, &BARS_7) == v)
                 .count();
             100.0 * count(n) / count(pairs.len().max(1))
         };

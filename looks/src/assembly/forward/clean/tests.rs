@@ -1,8 +1,13 @@
 use super::{
-    both_ways, held, judge, led_to, other_road, picks, version, Column, Cut, Mark, Num, Verdict,
-    AS_IS, V4,
+    bars, both_ways, held, led_to, other_road, picks, version, Column, Cut, Mark, Num, Verdict,
+    AS_IS, BARS_4, BARS_7, V4,
 };
 use Verdict::{Drop, Few, Keep};
+
+/// The main road's bars (7 ms); the 4 ms set has its own test.
+fn judge(mark: Mark, x: Num, y: Num) -> Verdict {
+    super::judge(mark, x, y, &BARS_7)
+}
 
 fn num(usd: f64, fall: f64, rr: f64) -> Num {
     Num {
@@ -16,12 +21,12 @@ fn num(usd: f64, fall: f64, rr: f64) -> Num {
 
 #[test]
 fn mark_a_keeps_drops_and_says_too_few() {
-    let live = num(300.0, 14.0, 1.50);
-    assert_eq!(judge(Mark::A, num(820.0, 14.0, 1.50), live), Keep);
+    let live = num(200.0, 14.0, 1.50);
+    assert_eq!(judge(Mark::A, num(690.0, 14.0, 1.50), live), Keep);
     // its own floor, the difference, the fall and the ratio each hold the keep back
-    assert_eq!(judge(Mark::A, num(819.9, 10.0, 1.7), live), Few);
+    assert_eq!(judge(Mark::A, num(689.9, 10.0, 1.7), live), Few);
     assert_eq!(
-        judge(Mark::A, num(820.0, 10.0, 1.7), num(371.0, 14.0, 1.5)),
+        judge(Mark::A, num(820.0, 10.0, 1.7), num(411.0, 14.0, 1.5)),
         Few
     );
     assert_eq!(judge(Mark::A, num(900.0, 14.1, 1.7), live), Few);
@@ -30,35 +35,53 @@ fn mark_a_keeps_drops_and_says_too_few() {
         judge(Mark::A, num(0.0, 10.0, 1.7), num(-900.0, 14.0, 1.5)),
         Drop
     );
-    assert_eq!(judge(Mark::A, num(300.0, 10.0, 1.7), live), Drop);
+    assert_eq!(judge(Mark::A, num(200.0, 10.0, 1.7), live), Drop);
     assert_eq!(judge(Mark::A, num(900.0, 18.1, 1.49), live), Drop);
     // over 4 points alone, the ratio not below: not a drop
     assert_eq!(judge(Mark::A, num(900.0, 18.1, 1.50), live), Few);
 }
 
+/// The bars follow the road the pass is read at: the same lots are kept at 7 ms and not at 4 ms.
+#[test]
+fn the_bars_follow_the_road() {
+    let without = num(1_000.0, 10.0, 1.0);
+    let x = num(1_300.0, 10.0, 1.0);
+    assert_eq!(super::judge(Mark::B, x, without, bars(7)), Keep);
+    assert_eq!(super::judge(Mark::B, x, without, bars(4)), Few);
+    let four = [(Mark::C, 1_050.0), (Mark::D, 960.0), (Mark::E, 1_450.0)];
+    for (mark, usd) in four {
+        let y = num(usd, 10.0, 1.51);
+        assert_eq!(super::judge(mark, y, without, &BARS_4), Keep, "{mark:?}");
+    }
+    let live = num(200.0, 14.0, 1.50);
+    let at = |usd| super::judge(Mark::A, num(usd, 10.0, 1.7), live, &BARS_4);
+    assert_eq!((at(820.0), at(819.9)), (Keep, Few));
+    assert_eq!(super::judge(Mark::A, x, live, &BARS_7), Keep);
+}
+
 #[test]
 fn mark_b_the_still_coin() {
     let without = num(1_000.0, 10.0, 1.5);
-    assert_eq!(judge(Mark::B, num(1_310.0, 14.0, 1.0), without), Keep);
-    assert_eq!(judge(Mark::B, num(1_310.0, 14.1, 1.0), without), Few);
-    assert_eq!(judge(Mark::B, num(1_309.9, 10.0, 1.5), without), Few);
+    assert_eq!(judge(Mark::B, num(1_280.0, 14.0, 1.0), without), Keep);
+    assert_eq!(judge(Mark::B, num(1_280.0, 14.1, 1.0), without), Few);
+    assert_eq!(judge(Mark::B, num(1_279.9, 10.0, 1.5), without), Few);
     assert_eq!(judge(Mark::B, num(1_000.0, 9.0, 2.0), without), Drop);
 }
 
 #[test]
 fn mark_c_the_better_limit() {
     let without = num(1_000.0, 10.0, 1.5);
-    assert_eq!(judge(Mark::C, num(1_070.0, 10.0, 1.0), without), Keep);
-    assert_eq!(judge(Mark::C, num(1_070.0, 10.1, 2.0), without), Few);
-    assert_eq!(judge(Mark::C, num(1_069.9, 9.0, 2.0), without), Few);
+    assert_eq!(judge(Mark::C, num(1_060.0, 10.0, 1.0), without), Keep);
+    assert_eq!(judge(Mark::C, num(1_060.0, 10.1, 2.0), without), Few);
+    assert_eq!(judge(Mark::C, num(1_059.9, 9.0, 2.0), without), Few);
     assert_eq!(judge(Mark::C, num(1_000.0, 9.0, 2.0), without), Drop);
 }
 
 #[test]
 fn mark_d_the_third_at_one_and_a_half() {
     let without = num(1_000.0, 10.0, 1.5);
-    assert_eq!(judge(Mark::D, num(950.0, 10.0, 1.51), without), Keep);
-    assert_eq!(judge(Mark::D, num(949.9, 10.0, 1.51), without), Few);
+    assert_eq!(judge(Mark::D, num(960.0, 10.0, 1.51), without), Keep);
+    assert_eq!(judge(Mark::D, num(959.9, 10.0, 1.51), without), Few);
     assert_eq!(judge(Mark::D, num(1_100.0, 10.0, 1.50), without), Few);
     assert_eq!(judge(Mark::D, num(1_100.0, 10.1, 1.49), without), Drop);
     assert_eq!(judge(Mark::D, num(1_100.0, 10.0, 1.49), without), Few);

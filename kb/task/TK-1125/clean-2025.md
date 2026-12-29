@@ -6,6 +6,18 @@ Owner: «чистый форвард это любой ансин разве н�
 
 167 days, backward in time from everything TK-1125 has used; no TK-1125 file names them. The tick store is TK-901's; whether another task's choice used these days was not checked.
 
+## Seen days at 7 ms: version 4 with the brake (G), real lots
+
+Measured 29.12 by this reader (`--clean --flights 7`, cells 7107 / 3407 of the 7 ms engine pass; `clean-2025/seen7-fj-sets.tsv`, `seen7-oct-sets.tsv`, the draws of the 7 ms bars in `widths-7.txt`), 500 $ a grid, $ / largest fall % of 500 $ / risk-reward. Best row first; seen days, not a forecast of 2025.
+
+| row | February - July | 1 October - 18 December |
+|---|---|---|
+| **G: version 4 with the brake** | **2 922 $ / 9.0 % / 1.76** | **832 $ / 6.4 % / 1.93** |
+| set 2: version 4 | 3 243 $ / 14.8 % / 1.68 | 964 $ / 8.2 % / 1.95 |
+| live | 1 383 $ / 20.4 % / 1.39 | 421 $ / 20.2 % / 1.40 |
+
+The same G rows at 4 ms: 4 366 and 1 372 $.
+
 ## The five frozen sets
 
 Common to all five (`spec-v9.md`, the post-only rule of H-621, `bx=4` with the crossed list (the list is made from the first pass's own sends; a third pass only if the second adds more than a tenth of list 1; sends new in the last pass rest)):
@@ -26,7 +38,7 @@ Common to all five (`spec-v9.md`, the post-only rule of H-621, `bx=4` with the c
 | order life | MACD 6/52/21 on the same bars, + flight |
 | deposit | 500 $ a grid, 4 grids (bars start 125 / 187 / 0 / 62 ms past the quarter second), $ and fall = mean of four; 10 lots a side, one a price; no reinvestment |
 | fees | maker 0.014 %, taker 0.035 %; funding not read |
-| delay, the whole road (all legs) | **7 ms** (news + the order's 3 ms, В-396); 4 ms only after a dropped mark A; no 8 ms pass («The delay») |
+| delay, the whole road (all legs) | **7 ms or 4 ms, named by `MAIN` in `srv.sh`** (now 7: news + the order's 3 ms, В-396); with 7 as main, 4 ms only after a dropped mark A; with 4 as main, one pass; no 8 ms pass («The delay») |
 
 | set | 1 live (version 1) | 2 version 4 | 3 v4, limit 0.25 % better | 4 the autumn's choice | 5 v4, third at 1.5 R (H-620: the critic read it, FIX applied: a hair better than 2.5 %, inside the noise; a row of the reading, mark D) |
 |---|---|---|---|---|---|
@@ -73,11 +85,20 @@ Every set prints, at 7 ms (4 ms only after a dropped A): $ (and % of 500 $), lar
 | autumn - live | -6.2 / -0.4 / +5.1 | -0.04 / +0.11 / +0.25 | +1 139 / +1 590 / +2 040 | 0.000 |
 | version 4 - autumn | -7.2 / -3.6 / -1.4 | +0.16 / +0.33 / +0.51 | +322 / +690 / +1 091 | 0.000 |
 
-**The stop's charge was repaired after the first widths** (a limit no longer takes at once when the book stood past it; the other rows of version 1 did not move by a cent). Each $ threshold is the half-width of its difference's draws, rounded to ten; it is derived again only where the width moved by a tenth or more. Half-widths now (before the repair): A 465 (449), B 387 (389), C 49 (57), D 36 (37), E 450 (431) $. So A, B, D and E stand (450 / 390 / 40 / 450) and **C moves from +60 to +50 $**. The line «a threshold is derived again only where its width moved by a tenth or more», which moves C from +60 to +50 $ and no other, was written on 28.12 after the widths under the repaired charge were known, on seen days. A's own floor, one half-width of version 4's $: 825 (821), +820 stands. The fall's 4 points stand (version 4 - live's half-width 4.2, was 4.35). For the main delay of 7 ms (29.12, before the run, from the seen 6 and 8 ms lots) the half-widths are: A 452 (8 ms), B 310, C 70, D 49, E 449 (8 ms), version 4's own $ 744. By the same rule A, E and the +820 $ stand; B moves to +310, C to +70, D to -50.
+**The stop's charge was repaired after the first widths** (a limit no longer takes at once when the book stood past it; the other rows of version 1 did not move by a cent). Each $ threshold is the half-width of its difference's draws, rounded to ten; it is derived again only where the width moved by a tenth or more. Half-widths now (before the repair): A 465 (449), B 387 (389), C 49 (57), D 36 (37), E 450 (431) $. So A, B, D and E stand (450 / 390 / 40 / 450) and **C moves from +60 to +50 $**. The line «a threshold is derived again only where its width moved by a tenth or more», which moves C from +60 to +50 $ and no other, was written on 28.12 after the widths under the repaired charge were known, on seen days. A's own floor, one half-width of version 4's $: 825 (821), +820 stands. The fall's 4 points stand (version 4 - live's half-width 4.2, was 4.35). **Two sets of bars, one a road (29.12, before the run).** The road is named by `MAIN` in `srv.sh` (`--main-flight`); the reader takes the bars of the road it reads (`clean.rs`, `BARS_4` / `BARS_7`). The 7 ms bars are set by the pinned reader alone: `--forward --widths --flights 7` on the real 7 ms lots of February - July. A bar becomes the half-width of its difference in `widths.txt`, rounded to ten, where that half-width moved by a tenth or more from the same reader's at 4 ms; otherwise the 4 ms bar stands. They replace the critic's provisional 7 ms bars, counted another way (blocks from any day, the deposit dealt again in every draw):
+
+| $ bar | 4 ms: half-width -> bar | 7 ms: half-width -> bar | provisional 7 ms bar it replaces |
+|---|---|---|---|
+| A, version 4's own $ | 825 -> +820 | 694 -> **+690** | +820 |
+| A, difference | 465 -> +450 | 410 -> **+410** | +450 |
+| B | 387 -> +390 | 280 -> **+280** | +310 |
+| C | 49 -> +50 | 60 -> **+60** | +70 |
+| D, lower by no more than | 36 -> -40 | 39 (moved 8 %) -> -40 | -50 |
+| E | 450 -> +450 | 435 (moved 3 %) -> +450 | +450 |
 
 These widths are **inside one period**. Between periods the pace moves more: version 4 - live is 13.8 $ a day on February - July, 7.2 on October - December (12.1 on August - September, read before the repair); over 167 days that is ~1 200 - 2 300 $ (model). So a mark asks for the sign beyond one half-width, not for February - July's size.
 
-### The marks (7 ms, the main delay; re-set 29.12 before the run, `tk1125-critic-2026-12-29-road-of-the-order.md`)
+### The marks (7 ms | 4 ms bars; re-set 29.12 before the run)
 
 Each is read once. **Between keep and drop = too few to say:** nothing changes, it is written so, and these days are not read again for it. All thresholds are compared with unrounded numbers.
 
@@ -98,16 +119,16 @@ Each is read once. **Between keep and drop = too few to say:** nothing changes, 
 
 | mark | keep | drop | next step on keep / on drop |
 |---|---|---|---|
-| **A. version 4** against live | version 4's own $ >= +820, $ difference >= +450, fall not above live's, risk / reward not below | version 4's own $ <= 0, or $ difference <= 0, or fall above live's by > 4 points with risk / reward below | the robot is written to version 4 / version 4 is a hypothesis again, live stays the ruler |
-| **B. long on a still coin** (v4 with - without) | >= +310 $ and fall not larger by > 4 points | <= 0 $ | stays in version 4 / it is dropped: version 4 = the column without it |
-| **C. limit 0.25 % better** - version 4 | >= +70 $ and fall not larger | <= 0 $ | the offset goes into version 4 / the limit stays at the stop's price |
-| **D. third at 1.5 R** - version 4 (H-620, read by the critic) | risk / reward higher, fall not larger, $ not lower by > 50 | risk / reward lower and fall larger | it replaces 2.5 % / 2.5 % stays |
+| **A. version 4** against live | version 4's own $ >= +690 \| +820 (7 ms \| 4 ms), $ difference >= +410 \| +450, fall not above live's, risk / reward not below | version 4's own $ <= 0, or $ difference <= 0, or fall above live's by > 4 points with risk / reward below | the robot is written to version 4 / version 4 is a hypothesis again, live stays the ruler |
+| **B. long on a still coin** (v4 with - without) | >= +280 \| +390 $ and fall not larger by > 4 points | <= 0 $ | stays in version 4 / it is dropped: version 4 = the column without it |
+| **C. limit 0.25 % better** - version 4 | >= +60 \| +50 $ and fall not larger | <= 0 $ | the offset goes into version 4 / the limit stays at the stop's price |
+| **D. third at 1.5 R** - version 4 (H-620, read by the critic) | risk / reward higher, fall not larger, $ not lower by > 40 | risk / reward lower and fall larger | it replaces 2.5 % / 2.5 % stays |
 | **E. the autumn's choice** | >= +450 $ over live | <= 0 $ over live | choosing on one season carries to unseen days / it does not; E adopts nothing |
 | **F. twice the thin-book border for every lot (H-628)** - version 4 | largest fall and one-in-twenty bad case not above version 4's, risk / reward not below, and $ at version 4's bad case ($ x version 4's bad case / F's) not below version 4's $ | any one of the four fails | the border goes into version 4 / today's border stays |
 
-(+820 $ = one half-width of version 4's own $ in the draws, 825.) **What follows.** A kept: the robot is written to version 4. A dropped: version 4 is a hypothesis again, live stays the ruler. A too few: nothing is built on this reading, both stay as they are. If A is not kept, B, C, D and F are printed and change nothing. If A is kept, the version the steps B, C, D lead to, with both borders doubled if F is kept, is printed as a column too (seven more: each of the other versions with F's border) and must itself meet A's four conditions against live; if it does not, the robot is written to set 2 as frozen. E adopts nothing. No set, column, month, side or part of a set is adopted by any other route.
+(Mark A's first $ number is one half-width of version 4's own $ in the draws: 694 at 7 ms, 825 at 4 ms.) **What follows.** A kept: the robot is written to version 4. A dropped: version 4 is a hypothesis again, live stays the ruler. A too few: nothing is built on this reading, both stay as they are. If A is not kept, B, C, D and F are printed and change nothing. If A is kept, the version the steps B, C, D lead to, with both borders doubled if F is kept, is printed as a column too (seven more: each of the other versions with F's border) and must itself meet A's four conditions against live; if it does not, the robot is written to set 2 as frozen. E adopts nothing. No set, column, month, side or part of a set is adopted by any other route.
 
-At 4 ms: by the widths a zero effect passes C in about 1 of 80 draws and D in 1 of 3 - 4, and a true C of the seen size misses C's $ bar in about 1 of 6 (model); a kept D is said as "not worse", not as "better". F has no width: a kept F is said as "two ranges of three". At 7 ms a true C of the seen size (+41 | +4 $) is kept on 6 | 1 of 100 histories.
+At 4 ms: by the widths a zero effect passes C in about 1 of 80 draws and D in 1 of 3 - 4, and a true C of the seen size misses C's $ bar in about 1 of 6 (model); a kept D is said as "not worse", not as "better". F has no width: a kept F is said as "two ranges of three". On the seen 7 ms lots C is +61 | -1 $ (February - July | October - December) with a larger fall on February - July (17.0 against 14.8 %): not kept on either range.
 
 **Mark F's row:** version 4 with the thin-book border doubled (2 x 35 425 $ long, 2 x 50 067 $ short) for **every** lot, the still coin's longs included; fixed 500 $, nothing else changed. Bad case = the largest fall one draw in twenty exceeds, of 4 000 draws of 3-day blocks. F has no «too few»: it is kept or dropped. Its seen-day numbers (February - July / October - December), measured under the page's rule with share 10 %, not under this page's size rule (`size-weight.md`):
 
@@ -161,9 +182,9 @@ With 3-day blocks in place of single lots (the seen memory kept inside a block):
 **Said of G, not a mark:** the lot at which the switch-off line would have called it, a grid (`read/switch-off.tsv`): from the 20th lot, won < 0.575 x lots - 13.6, or a fall over 7.5 % of 500 $; counted from the first lot and begun again every 300 lots.
 
 On each set, no keep or drop, only what is said:
-- **$ below the 2.5 % column:** 2025 is a weaker market for this rule than February - July; marks A - E still stand (they are differences). At 7 ms the column is about 2 300 $ (model: 3 040 less the half-width 744), to be replaced by the real 7 ms draws.
+- **$ below the 2.5 % column:** 2025 is a weaker market for this rule than February - July; marks A - E still stand (they are differences). At 7 ms the column is 2 303 $ (measured: draws on the real 7 ms lots of February - July).
 - **Version 4's fall over 20 % of 500 $ (100 $):** outside every draw of February - July; the 5 $ at the stop is re-sized before money.
-- **Version 4's risk / reward under 1.6** (every draw of February - July is above): said first in the report.
+- **Version 4's risk / reward under 1.6** (at 4 ms every draw of February - July is above, at 7 ms 91 of 100): said first in the report.
 - **Said too:** the ten worst lots the full deposit turned away, and version 4's fall with a deposit of 1 000 $ at the same sizes.
 - **Longest losing run over 12:** outside February - July's 97.5 %; any stop-after-N rule of the robot is re-counted.
 - **No book at the send.** Such an order is not refused and, in version 4 only, is not shrunk, so absent books favour version 4 over live. Mark A is also printed with every lot whose send had no picture of the book left out of both sets; a keep must hold both ways. A - E are also printed for 1 October - 11 December alone, with no mark of their own.
@@ -174,11 +195,13 @@ Owner: «нет задержку 4 мс не e2e. 4 мс только на по�
 
 **The delay.** One setting, `MAIN=7` in `srv.sh`, `--main-flight 7` in the reader.
 
+29.12, before the word: beside the exchange (AWS Tokyo, one first minute, 45 857 prints) the feed was late by 1.65 ms at the middle against 3.3 ms of the Google recorder (measured by another run). So the main road may go back to 4 ms and 7 ms become the hard row; the coordinator names it after a longer measurement. The text below is the one with `MAIN=7`.
+
 «One reading at 7 ms for the whole road carries every mark: the news as measured in 2026 (3.3 | 3.7 ms at the middle, 4.4 - 4.5 on the two oldest days) and his 3 ms for the order. It is the hard side: by $ the road measured in quiet minutes on 29.12 (order about 0.6 ms) is a cell of about 5 ms, and his 3 ms one of about 6. So a keep holds on every faster road, and the $ of 2025 are said as a floor. The news of 2025 was not measured. After a fill the engine counts the news twice; this too is on the hard side and the same in every set.»
 
 A pass at 4 ms runs only if the 7 ms reading drops A. If A's four conditions hold at 4 ms, A is «too few to say: the road decides» and nothing is adopted; if not, the drop stands. No other mark is read at 4 ms. No 8 ms pass.
 
-On the seen 7 ms lots, before the word: `--widths --flights 7`; a bar of A, B, C, D or E is re-derived only where its half-width on February - July differs by a tenth or more from A 452, B 310, C 70, D 49, E 449, own $ 744; G / set 2 must lie inside the 5 - 95 % spans above; live's and the autumn's rows at 7 ms must be there. If G / set 2 falls outside them, the run waits for the critic.
+On the seen 7 ms lots, before the word: `--widths --flights 7`; every $ bar is set from it as said above; G / set 2 must lie inside the 5 - 95 % spans above; live's and the autumn's rows at 7 ms must be there. If G / set 2 falls outside them, the run waits for the critic. **Done 29.12** (measured, February - July | October - December): G / set 2 fall 0.61 | 0.78, bad case 0.53 | 0.73, $ 0.90 | 0.86, $ per $ of bad case 1.69 | 1.19 - all inside; the rows are there.
 
 **Said first in the report, no mark:** «7 ms is the hard side: on the seen days the road measured on 29.12 earned 1.3 - 1.4 | 1.5 - 1.6 times the 7 ms row. 2025 was not read there.»
 
@@ -256,7 +279,8 @@ Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min
 
    **Seen days read again by this reader** (the stored 4 and 8 ms lots): February - July at 4 ms live / set 2 / G = 2 118 / 4 608 / 4 366 $, October - December G 1 372 $ (set 2 1 477); 8 ms, October - December: G 6.4 / 1.85 / 694 $, set 2 830 $, live 310 $ - the stored rows.
 
-   **Live's and the autumn's rows at 7 ms** (section 10 of the critic): both are engine cell 3407, version 4 is 7107. The seen lots are made by the delay-tail pass on srv (H-636, `/tmp/tk1125-dt7`), not by this page's script; after its walk, `alpha-look assembly --clean --flights 7 --main-flight 7` and `--forward --widths --flights 7` read them. **Not done yet: the width check of section 10.**
+   **Live's and the autumn's rows at 7 ms** (section 10 of the critic): both are engine cell 3407, version 4 is 7107. The seen lots are made by the delay-tail pass on srv (H-636, `/tmp/tk1125-dt7`), not by this page's script; after its walk, `alpha-look assembly --clean --flights 7 --main-flight 7` and `--forward --widths --flights 7` read them. **Done 29.12:** the width check (bars above), G / set 2 inside its spans, live's and the autumn's rows. Seen marks at 7 ms, February - July | October - December: A keep | keep, B keep | keep, C too few | drop, D keep | keep, F drop | keep, E keep | keep, G keep | keep (seen days: the marks were chosen there, they prove nothing).
+   **29.12, the reader with both bar sets** (pins of this commit: reader 7b7c5d9b, engine and `sizeplan` unchanged): on the same dry week its seven tables of `read/` are byte for byte the stored ones; on that week every mark is too few or dropped under either set.
 5. After the word: inputs, one sealed pass at 7 ms, the health counts printed and pushed first (`clean-2025/prereg.md`, «Health first»), hashes pushed, then one reading of the marks above; 4 ms only after a dropped A, for A alone. No second pass of a flight after its $ are opened.
 
 ## The day's command and what can still stop it
