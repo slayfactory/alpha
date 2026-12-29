@@ -73,7 +73,8 @@ if [ "$STAGE" = engine ]; then
   done
   p42_lock_release
 elif [ "$STAGE" = news ]; then
-  KIND=new; cd $S; room; s=$(date +%s)
+  # the list stages of this range are over: their books (some 900 MB of /tmp) are not read again
+  KIND=new; cd $S; rm -rf $S/books; room; s=$(date +%s)
   split_run run${F}b new$F/run $CELLS
   cells=; for c in $COPIES; do cells="$cells --cell $c"; done
   cd $KIND$F
