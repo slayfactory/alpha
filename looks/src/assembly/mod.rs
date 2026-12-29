@@ -272,18 +272,20 @@ pub fn run(a: &Args) -> Result<()> {
     }
     if a.gaps {
         // under `--second-cells` the walk of the later sales is the second orders' alone, else the variants' beside the rows'
+        // the cells of the flights read: 7 ms is none of the fixed pairs, and without them its lots are not walked
+        let flights = a.flights.iter().flat_map(|&f| {
+            let (_, live, near) = cells_at(f);
+            [(live, f), (near, f)]
+        });
         let extra: Vec<(u32, i64)> = if let Some(cells) = small {
-            // beside the sticks' cells, those of the flights read (7 ms is none of the fixed pairs)
-            let flights = a.flights.iter().flat_map(|&f| {
-                let (_, live, near) = cells_at(f);
-                [(live, f), (near, f)]
-            });
             cells
                 .asked()
                 .into_iter()
                 .map(|(f, c)| (c, f))
                 .chain(flights)
                 .collect()
+        } else if cells.is_empty() && variants.is_empty() {
+            flights.collect()
         } else if cells.is_empty() {
             variants.iter().map(|v| (v.cell, v.flight)).collect()
         } else {
