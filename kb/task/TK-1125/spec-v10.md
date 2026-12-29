@@ -10,7 +10,7 @@ Replaces v9 (`docs/archive/TK-1125-spec-v9-2026-12-27.md`). No threshold, coin o
 
 **Why.** A second engine written from the old text alone (`docs/research/reviews/tk1125-verifier-2026-12-27-second-engine.md`) got 78 and 65 % of the fills and no equal stop. The twelve holes `H1` ... `H12` and the two unsaid `U1`, `U2` are tagged below.
 
-**Code names.** Code: master `ee64d042a` (and this page's branch for R5). `E:` = `src/wickentry/`, `L:` = `looks/src/`, `S:` = `looks/sitecount/src/`. The post-only rule (H-621) is on master. Cells 3404 and 7101 are the runs 2504 and 9101 of rule `bx=4` under the old names. August - September was read once (`exam`). The site's road is set by its own task: 6 ms landed on 29.12, a return to 4 ms was running when this page was written. Run scripts: `tools/p42/tk1125/post-only/`, `assembly/srv.sh`, `bounce-grid/asm.sh`.
+**Code names.** Code: master `ee64d042a` (and this page's branch for R5). `E:` = `src/wickentry/`, `L:` = `looks/src/`, `S:` = `looks/sitecount/src/`. The post-only rule (H-621) is on master. Cells 3404 and 7101 are the runs 2504 and 9101 of rule `bx=4` under the old names. August - September was read once (`exam`). The site's road is set by its own task: 4 ms, months to 28 December (`week-dec28.md`). Run scripts: `tools/p42/tk1125/post-only/`, `assembly/srv.sh`, `bounce-grid/asm.sh`.
 
 **Words.** Long = a stick down, our order buys. Short = the mirror (every sign turns). `side` = +1 long, -1 short. Time = the exchange's ms of a print. The tape = Binance USDT-M aggregate trades with the taker's side (one record can join up to 100 ms of fills of one price and side under the first one's time). Road = **4 ms** from the exchange's stamp of a print to our order standing there (news and order together; section 16). After our own fill or refusal the page charges it twice, 4 for the news and 4 for the order (6.4, 9.4, 10.2): harsher than the measurement. «Beyond» = strictly past a price by **more than half a price step**.
 
@@ -28,7 +28,7 @@ Replaces v9 (`docs/archive/TK-1125-spec-v9-2026-12-27.md`). No threshold, coin o
 - 1.3 A lot is **on the list** when step / **our order's price** < 0.0001, strictly; no step for the day = not listed (`L:fastturn/load.rs:read`, `fine`). The day is the blow's day.
 - 1.4 The engine itself takes every contract (`topn=0`): no volume, volatility or age filter. The list is applied to the lots afterwards, by 1.3.
 - 1.5 The step used in order and level arithmetic (rounding, «beyond») is that of the day on which the engine's window of the coin starts (`E:retune/driver.rs`, `E:io.rs:tick_on`); it can differ from 1.2's day near midnight.
-- 1.6 **Still coins (version 4 only):** a long on a coin not on the list, whose minute closes of the **240 complete minutes before the stick's minute** give (highest - lowest) / **lowest** < **0.10**, strictly (equal 0.10 is out) (`U2`; `L:longline/still.rs:windows`, `L:longline/deal.rs:Rule::class`). Closes come from the minute bars (`/data/bars/m42`); a minute without a bar is skipped; a short history is judged on what there is; only with no bar in the 1 440 minutes is the last print of each minute read from the tick store. Nothing before 1 February.
+- 1.6 **Still coins (version 4 only):** a long on a coin not on the list, whose minute closes of the **240 complete minutes before the stick's minute** give (highest - lowest) / **lowest** < **0.10**, strictly (equal 0.10 is out) (`U2`; `L:longline/still.rs:windows`, `L:longline/deal.rs:Rule::class`). Closes come from the minute bars (`/data/bars/m42`); a minute without a bar is skipped; a short history is judged on what there is. With no bar in the 1 440 minutes, or no bars of a day the 240 minutes touch, the last print of each minute is read from the tick store; a day that neither holds stops the reader with an error. Nothing before 1 February.
 
 ### 2. Blow
 - 2.1 Reference = the last print **at or before** t - **1 000 ms**, t = the print judged; no print that old on the tape = no blow (`E:blow.rs:ref_print`). In a silent coin the reference is older than 1 s.
@@ -124,7 +124,7 @@ Version 4 with a third, **with the brake**; largest fall % / risk-reward / $; Fe
 - **The robot hears raw `@trade` on `/public`**, several connections, the first heard wins; never `@aggTrade` on `/market` (130 - 150 ms late).
 
 ### 17. One trade told in order
-MAGMAUSDT short, 28 December 2026, UTC; version 4, road 4 ms, no brake; price step 0.00001. The $ are the verifier's replay, not yet compared with the engine run of that day.
+MAGMAUSDT short, 28 December 2026, UTC; version 4, road 4 ms, no brake; price step 0.00001. The $ are the verifier's replay; the engine's stored lot of that day gives the same +19.11 $ (`week-dec28.md`).
 
 | time | what happens, and what is known by then |
 |---|---|
@@ -210,7 +210,7 @@ MAGMAUSDT short, 28 December 2026, UTC; version 4, road 4 ms, no brake; price st
 | the exit's price is held to the last print of its ms | 11.4 | harsh, 8 % of the $ on 57 lots |
 | sticks of a range's last half hour are not read | 0.1 | sign unknown |
 
-Orders, refusals, fills and exits otherwise need only earlier prints (the verifier: 1 216 decisions made again on a cut tape and book, 9 change, all of them the size cap). **The stored engine itself was not run on a cut tape.**
+Orders, refusals, fills and exits otherwise need only earlier prints (the verifier: 1 216 decisions made again on a cut tape and book, 9 change, all of them the size cap). The stored engine was run on February alone, without the later months: every lot equal («Not checked yet», 1).
 
 ## To repair
 | # | state | $ |
@@ -223,7 +223,7 @@ Orders, refusals, fills and exits otherwise need only earlier prints (the verifi
 | R6 | **not repaired:** a range's last half hour is not read (`E:retune/driver.rs:1507`; `wins_dropped_at_tape_end`). One stick of MAGMAUSDT on 28 December is missing from the store; the 28th is not complete without the 29th's tape, which is closed | about +12 $ on 28 December, one grid (the verifier's estimate from prints) |
 
 ## Not checked yet
-1. The stored chain (engine, crossed list, walk) on a cut range: February alone, every lot equal to the stored one. **Running on another branch (`t3/tk1125-three-tops`).**
+1. The coin-day list and the contexts on a cut range. The chain itself was run on February alone (engine, crossed list, walk; branch `t3/tk1125-three-tops`, `neighbours.md`): 387 of 387 lots of version 4 equal in time, side, size, entry and exit; one lot without a book differs in $ on two grids (the charge pool of the range).
 2. The three tops on February - July (the stop's quarter, the exit MACD, the 1 s window), with the quiet time and the bar's length. **Running on another branch (`t3/tk1125-three-tops`).**
 3. `LYNUSDT` under version 4 (how much the word that keeps it out is worth).
 4. That a robot's order stands after 4 ms, and its place in the queue (both assumed).

@@ -274,8 +274,26 @@ pub(super) fn members(cell: &Cell, row: &Row) -> Vec<Option<bool>> {
         .zip(&c.meta)
         .zip(&cell.study.info)
         .map(|((l, m), i)| {
-            member(row, &rule, &list, l, m, i)
-                .filter(|_| l.t_in.div_euclid(DAY_MS) > still::floor())
+            let out = member(row, &rule, &list, l, m, i)
+                .filter(|_| l.t_in.div_euclid(DAY_MS) > still::floor());
+            // the lots the still line judged on less than its window (under 235 of its 240 minutes), said aloud
+            if row.still
+                && l.sd > 0
+                && i.minutes < 235
+                && !i.broken
+                && l.t_in.div_euclid(DAY_MS) > still::floor()
+                && list.class(l, i).is_none()
+            {
+                println!(
+                    "still-short\t{}\t{}\t{}\t{}\t{}",
+                    l.coin,
+                    l.t_in,
+                    i.minutes,
+                    u8::from(i.ticked),
+                    u8::from(out.is_some())
+                );
+            }
+            out
         })
         .collect()
 }

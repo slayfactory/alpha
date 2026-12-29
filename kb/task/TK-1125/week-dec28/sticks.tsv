@@ -1,0 +1,7 @@
+period	days	listed_coins_a_day	blows_5pct	blows_a_listed_coin_a_week	orders	sent	filled	taken_away	not_sent	wide_coin_days	wide_with_stick	wide_listed	wide_listed_with_stick	coins_with_orders	top_coin	top_orders	top_filled
+October	31	98.5	481	1.102	481	432	216	216	49	189	131	76	54	43	AGTUSDT	93	56
+November	30	65.4	200	0.714	200	179	78	101	21	160	108	56	32	27	EVAAUSDT	35	19
+1-18.12	18	49.3	217	1.713	217	205	118	87	12	204	158	37	29	31	POWERUSDT	93	54
+19-25.12	7	47.7	21	0.440	21	16	3	13	5	29	14	10	4	9	POWERUSDT	5	2
+26-28.12	3	51.3	41	1.864	41	36	18	18	5	9	5	2	2	7	MAGMAUSDT	34	18
+# coin-days of the days table without a daily line: 0
