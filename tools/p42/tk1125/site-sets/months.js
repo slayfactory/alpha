@@ -33,7 +33,7 @@ const MF=['','','Февраль','Март','Апрель','Май','Июнь','
   if(CLI){
     const dir=fs.mkdtempSync(path.join(os.tmpdir(),'mix-'));let seed=7;const pick=a=>a[(seed=(seed*48271)%2147483647)%a.length];
     const feeds={};
-    const feedOf=async book=>{if(!feeds[book]){feeds[book]=path.join(dir,book+'.tsv');fs.writeFileSync(feeds[book],zlib.gunzipSync(Buffer.from(await(await fetch(`${BASE}data/runs/${book}/feed.tsv.gz`)).arrayBuffer())))}return feeds[book]};
+    const feedOf=async book=>{if(!feeds[book]){feeds[book]=path.join(dir,book+'.tsv');fs.writeFileSync(feeds[book],zlib.gunzipSync(Buffer.from(await(await fetch(new URL(`data/runs/${book}/feed.tsv.gz`,U))).arrayBuffer())))}return feeds[book]};
     const num=s=>+s.replace(/[−]/g,'-').replace(/[^0-9,.-]/g,'').replace(',','.');
     const tagOf=(c,book)=>`k${c.month}_${c.money}_${c.lev}_${book==='wk-v4'?c.part:'-'}_${c.mkt}_${c.dep}_${c.cap}_${c.re}_${c.mode}`;
     /* every row of the table against the native rows of the same setting */
