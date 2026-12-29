@@ -75,13 +75,13 @@ pub struct Args {
     pub out: PathBuf,
 }
 
-/// A day the study may read: 1 February - 31 July and 1 October - 18 December 2026.
+/// A day the study may read: 1 February - 31 July and 1 October - 28 December 2026 (19 - 25 open by В-380, 26 - 28 by В-399).
 fn allowed(from: NaiveDate, to: NaiveDate) -> bool {
     if crate::fastturn::opened(from, to, alpha::wickentry::tape::first_readable_day()) {
         return true;
     }
     let day = |m, d| NaiveDate::from_ymd_opt(2026, m, d);
-    [((2, 1), (7, 31)), ((10, 1), (12, 18))]
+    [((2, 1), (7, 31)), ((10, 1), (12, 28))]
         .iter()
         .any(|&((m0, d0), (m1, d1))| {
             day(m0, d0).is_some_and(|a| from >= a) && day(m1, d1).is_some_and(|b| to <= b)
