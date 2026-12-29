@@ -4,13 +4,18 @@ Owner words (`В-395`): «хорошая тема для тестов» · «т�
 
 **Thesis.** In life most orders are fast and a few are very late, and the late ones sit in the rush. If the money dies in the tail of one leg (entry, stop or colour exit), that leg is what the robot must be built for and what a guard must cover.
 
-Seen days only: February - July and 1 October - 18 December 2026; LYNUSDT out. Version 4 with a third off; every row with and without the launch brake (`sitecount::brake`): largest fall / risk-reward / $ / bad case, both ranges, long / short / all. No lever of version 4 is chosen here. The headline is the whole road of 4 ms (above).
+Seen days only: February - July and 1 October - 18 December 2026; LYNUSDT out. Version 4 with a third off; every row with and without the launch brake (`sitecount::brake`): largest fall / risk-reward / $ / bad case, both ranges, long / short / all. No lever of version 4 is chosen here. The headline is the whole road of 4 ms, the plan the row with the measured tail (above).
 
 ## The road (29.12, beside the exchange): the headline is the whole road of 4 ms
 
 **Headline rows: the whole road in 4 ms** (with the brake, fall / risk-reward / $: F-J 7.1 / 1.98 / 4 366, O-D 7.1 / 2.15 / 1 372). **The 7 ms rows and «as in life, order 3 ms» stay as the hard side**; no row is dropped.
 
-The headline is the middle of the road; the measured tail takes about 5 % of its $ at 100 - 299 prints and 15 % at 300 and more (model, a mix of the fixed cells; the fall is not counted). With the owner's 3 ms for the order the middle is 4.6 ms, 5.1 in the crowd: between the 4 and 7 ms rows, about 4 080 | 1 260 and 3 840 | 1 170 $ on a straight line.
+| with the brake, fall / risk-reward / $ | F-J | O-D |
+|---|---|---|
+| headline: the whole road in 4 ms | 7.1 / 1.98 / 4 366 | 7.1 / 2.15 / 1 372 |
+| the plan: as in life with the measured tail (**the critic's model** until the page's own reader draws it) | 7.4 / 1.91 / 3 997 | 7.2 / 2.04 / 1 165 |
+
+4 ms is the middle of the road with something to spare: beside the exchange the news and the order take 2.2 ms, in the crowd 2.7 (the order timed in quiet minutes, the robot's own work not in it). The plan is the row with the measured tail: 7.4 / 1.91 / about 4 000 $ | 7.2 / 2.04 / about 1 170 $; if every send met a crowd of 300 prints, 7.8 / 1.85 / 3 580 | 7.2 / 2.02 / 1 140; with 3 ms for the order 7.6 / 1.89 / 3 810 | 7.1 / 2.01 / 1 120 (model, seen days).
 
 Measured by the coordinator's probe beside the exchange (AWS Tokyo apne1-az4, 13 minutes, 571 596 prints, no orders): feed 1.60 ms at the middle, 2.14 at 90 %, 13.8 at 99 %; the last print of its ms with 300 prints and more in 24 ms (n 445): 1.76 at the middle, 2.14 at 75 %, 16.3 at 90 %; request to the gate one way 0.37 in the bursts (n 620). With the order's 0.6 the road is **about 2.2 ms at the middle**. The long record is below. The Google recorder's 3.3 | 3.7 ms is an upper edge at the middle, not our place; at 90 % in the crowd this place is no faster (8.3 - 15.1 against 8.2 | 9.1).
 
@@ -25,8 +30,20 @@ Measured by the coordinator's probe beside the exchange (AWS Tokyo apne1-az4, 13
 | 300 and more | one | 15 861 | 2.13 | 4.57 | 15.1 | 23.2 | 75.8 |
 | 300 and more | first of two | 15 861 | 2.07 | 3.74 | 12.5 | 19.1 | 60.2 |
 | 300 and more | first of three | 5 287 | 2.04 | 3.34 | 12.0 | 18.1 | 57.7 |
+| of them 1 000 and more: **31 bursts** (critic's count) | one | - | 4.97 | 22.2 | 58.5 | - | - |
 
-With the order's 0.6 ms one way the whole road in the crowd is about 2.7 ms at the middle, about 5 at 75 % and about 16 at 90 % (11 - 21: the row is 379 bursts of 25 coins, and one line's ms are counted three times in its n). **Racing three connections takes about a fifth (17 - 26 %) off the 90 % in the crowd and nothing off the middle. Most of the lateness is common: of the crowd's coin-ms over 8 ms late on one line 83 % are late on all three (over 16 ms 70 %).** It arises on the feed's side, not in our machine: inside the late spans 146 requests to the gate came back in 0.81 ms at the middle, all before the feed, and every coin of the feed was late at once. Not shown: the feed's servers or the way to them, and the order's own way in a crowd. (The 146 are the verifier's spans; `long.rs`, whose span runs from a late trade to its first arrival, has 364 spans with 166 requests inside at the same 0.81 ms, 162 of them answered before the span ended.) One quiet morning, no blow of 5 % was looked for in it.
+The class of 1 000 prints and more is 31 bursts of one morning, late ones in 17 of them; the road of 8 ms and more is 45 of 100 there against 17 at 300 - 999. The Google recorder heard none of our 34 sends of this class 8 ms late (`feed-lateness.md`). The two do not agree, and nothing stored says which one the robot will meet.
+
+With the order's 0.6 ms one way the whole road in the crowd is about 2.7 ms at the middle, about 5 at 75 % and about 16 at 90 % (11 - 21: the row is 379 bursts of 25 coins, and one line's ms are counted three times in its n). **Racing three connections takes about a fifth (17 - 26 %) off the 90 % in the crowd and nothing off the middle. Most of the lateness is common: of the crowd's coin-ms over 8 ms late on one line 83 % are late on all three (over 16 ms 70 %).** The late part arises before our machine: three lines to three addresses are late together, and our reader stands idle between small pieces. It is not a discount: in the late moments of 2 - 10 November the coins traded on, and from the 4th to the 12th ms the price ran 13 bps (+- 6) on the mean against 0 (+- 1.5) in equally crowded moments heard on time; a few big runs carry it. So the as-in-life row is rather too kind than too hard. Not shown: the feed's servers or the way to them, and the order's own way in a crowd. One quiet morning, no blow of 5 % was looked for in it.
+
+## H-636: the label (critic of the meaning, `reviews/tk1125-critic-2026-12-29-delay-tail.md`)
+
+**Label: descriptive, true plus. The measured tail takes 8 | 15 % of the $ and 0.3 | 0.1 point of fall; the plan is the as-in-life row; the way from the news to the order comes first; guard yes, no far-stop distance passes the rule.**
+
+Development paths:
+1. **The one-second watcher** (a second process with its own connection and a heartbeat): the worst 60 s silence 36.2 -> 8.7 | 14.4 -> 9.8 % of the deposit for no standing $; beside it one reading of the stored walks with the far stop fired by the mark price.
+2. **Cells of 2 and 3 ms under the repaired rule:** the road's middle is there and no row prices it (old rule: 3 ms +554 | +240 $, 2 ms +1 199 | +630 $ over 4 ms, no brake).
+3. **The stop armed by the print that fills us** (`launch.md`): at 7 ms +160 | +68 $ and -0.5 | -0.2 point of fall; a walk of stored lots, no engine.
 
 ## The rule, written before any number
 
@@ -123,7 +140,7 @@ Every row: largest fall % / risk-reward / $ (bad case %), F-J | O-D as above. Al
 
 O-D's falls in this table (6.5 - 7.4) lie mostly inside the noise of one draw; the $ steps do not.
 
-**Which leg** (one leg at 7 ms, the others at 4, brake; $ lost against all 4): entry 993 | 293 of 1 444 | 540 (69 | 54 %); stop 303 | 73; colour 11 | -8. At 12 ms the entry is 2 634 | 803 of 3 274 | 1 127. **The entry (news to order) costs the most.**
+**Which leg** (one leg at 7 ms, the others at 4, brake; $ lost against all 4): entry 993 | 293 of 1 444 | 540 (69 | 54 %); stop 303 | 73; colour 11 | -8. At 12 ms the entry is 2 634 | 803 of 3 274 | 1 127. **By $ the late entry costs the most (993 | 293 of 1 444 | 540 $ between 4 and 7 ms); by risk / reward the late stop does (1.98 -> 1.85 | 2.15 -> 2.01, the entry 1.92 | 2.18).** Both wait for the same news, so the way from the news to the order comes first. At the middle it is already under 4 ms; what is left is the robot's own work, not measured, and the tail, of which a race of three lines takes about a fifth.
 
 **Version 1 on the same road** (brake):
 
@@ -152,10 +169,11 @@ Loss by lot is at full size, without the brake. The worst 60 s moment is one sti
 | fires, of 100 lots, sound robot | 11.3 / 6.5 / 2.9 | 11.0 / 6.2 / 1.8 |
 | $ it costs a sound robot, no brake, % | 13 / 9 / 7 | 9 / 6 / 2.0 |
 | $ it costs a sound robot, brake, % | **18 / 14 / 15** | **14 / 4 / 1.7** |
+| risk / reward, sound robot, brake (no stop 1.76 \| 1.93) | 1.53 / 1.56 / 1.57 | 1.75 / 1.84 / 1.91 |
 | largest fall, sound robot, % (no stop 9.0 \| 6.4) | 9.5 / 9.5 / 9.1 | 7.8 / 6.9 / 6.8 |
 | largest fall, worst 60 s silence, % (no stop 37.8 \| 16.0) | 10.5 / 10.6 / 10.5 | 10.2 / 11.6 / 8.2 |
 
-The stop stands from the fill and two roads, as the early third does (verifier R1: the first reading let it fire from the first print after the fill and priced it 1.8 - 10 times too dear). **The path to develop: at 3 distances the worst 60 s silence goes 37.8 -> 10.5 | 16.0 -> 8.2 % for 15 | 1.7 % of the $.**
+The stop stands from the fill and two roads, as the early third does (verifier R1: the first reading let it fire from the first print after the fill and priced it 1.8 - 10 times too dear). **Guard yes, but not by this stop alone. At 4 ms one 60 s silence at its worst moment takes the largest fall to 36.2 | 14.4 %; with a stop at the exchange at 3 stop distances to 10.6 | 8.4 %, for 7 | 3 % of the $ and risk / reward 1.98 -> 1.79 | 2.15 -> 2.08. A second process that sells after 1 s of silence holds it at 8.7 | 9.8 % and costs a sound robot nothing. How often a silence happens is not known.**
 
 ### The rule's lines on the main row (read after his words of 29.12)
 
@@ -163,7 +181,7 @@ The stop stands from the fill and two roads, as the early third does (verifier R
 |---|---|
 | as in life | F-J fall 8.2 over 7.5 %, $ 72 \| 69 % of the 4 ms row (under 80 % in both): the launch plan is sized by the as-in-life row |
 | one leg late | the entry, over half: news to order is the first path to speed up |
-| lateness in the rush | not re-read at 7 ms; on the old rows under 1.2 times: the day's p99 is enough |
+| lateness in the rush | not re-read at 7 ms; on the old rows under 1.2 times: the day's p99 is enough; found after the look: the late moments of 2 - 10 November run 13 bps further than on-time ones of the same crowd |
 | silent robot | **guard yes** (60 s at the worst moment takes the fall to 37.8 \| 16.0); no distance of 1.5 / 2 / 3 costs under 2 % in **both** ranges (O-D at 3 distances does: 1.7 %; F-J 15 %): the rule's line stands, the far stop at 3 distances is the path to develop |
 | 12 ms cell | the 7 and 12 ms cells together move the old «order 3 ms drawn» row by -3 \| -8 % of $ and +0.1 \| +0.5 point of fall; the 12 ms cell's own share is not separated |
 
@@ -171,7 +189,7 @@ The stop stands from the fill and two roads, as the early third does (verifier R
 
 ## Where the real 7 ms lots lie (for the 2025 plan)
 
-On srv, `/tmp` is a tmpfs: **gone at a reboot**. **Kept (29.12):** `box:offload-srv-2026-12-28/tk1125-delay-tail-lots-full.tar.zst` (Storage Box; 1 768 120 159 B, md5 `d2f0da5da3785d1dde6a51c5eb7361f4`, checked there): `tk1125-dt7/{fj,oct}` and `tk1125-po/{fj,oct}/{new4,new8,new8c}` with their books; 2 979 of the books are links to `/data/tk1125/newdays/*/warm-store`, which is not in the pack: do not delete it, or pack it too, paths from `/tmp`; lots and walks without books also in `/data/tk1125/delay-tail-lots/lots.tar.zst` (97 580 574 B). `tools/p42/tk1125/delay-tail/box.sh`, `keep.sh`.
+On srv, `/tmp` is a tmpfs: **gone at a reboot**. **Kept (29.12):** `box:offload-srv-2026-12-28/tk1125-delay-tail-lots-full.tar.zst` (Storage Box; 1 768 120 159 B, md5 `d2f0da5da3785d1dde6a51c5eb7361f4`, checked there): `tk1125-dt7/{fj,oct}` and `tk1125-po/{fj,oct}/{new4,new8,new8c}` with their books, paths from `/tmp`; 2 979 of the books are links to `/data/tk1125/newdays/*/warm-store`, which is not in the pack: do not delete it, or pack it too; lots and walks without books also in `/data/tk1125/delay-tail-lots/lots.tar.zst` (97 580 574 B). `tools/p42/tk1125/delay-tail/box.sh`, `keep.sh`.
 
 | range | lots `sn/p{0,250,500,750}/`, walk `walk.tsv`, books `store/` | lots 7107 (version 4) | 3407 (version 1) | 3707 (3 % blow) | 7117 (news once) | 7112 / 3412 (12 ms) | walk rows |
 |---|---|---|---|---|---|---|---|
@@ -201,7 +219,7 @@ Every row: largest fall % / risk-reward / $ (bad case %). F-J = February - July,
 | late 18 of 100, on the rush (100 - 999 prints in 24 ms) | 7.5 / 1.93 / 3 897 (8.6) | 6.5 / 2.10 / 1 312 (7.5) |
 | late 18 of 100, the lots that lose most (a bound, hindsight) | 9.5 / 1.77 / 2 166 (10.8) | 9.1 / 1.94 / 619 (9.2) |
 
-**Which leg** (brake): the entry late alone loses 1 444 | 416 $ of the 2 018 | 678 $ that all legs late lose (72 | 61 %); the stop 399 | 131; the colour exit about 0. One caution: the colour exits of an 8 ms lot re-read at 4 ms give +94 | +31 $ more than the 4 ms cell's own on the lots entered alike (the sale is the print 4 ms before the stored one), so «entry late» is rather under than over its loss. The other re-reads match within 10 $. Gates: `delay-tail/tail-said.txt`.
+**Which leg** (brake): the entry late alone loses 1 444 | 416 $ of the 2 018 | 678 $ that all legs late lose (72 | 61 %); the stop 399 | 131; the colour exit about 0. One caution: the colour exits of an 8 ms lot re-read at 4 ms give +94 | +31 $ more than the 4 ms cell's own on the lots entered alike (the sale is the print 4 ms before the stored one), so «entry late» is rather under than over its loss. The other re-reads match within 10 $. Gates: `delay-tail/tail-said.txt`. By $ the late entry costs the most (1 444 | 416 of 2 018 | 678 $ between 4 and 8 ms); by risk / reward the late stop does (1.98 -> 1.86 | 2.15 -> 2.04, the entry 1.91 | 2.13). Both wait for the same news, so the way from the news to the order comes first. At the middle it is already under 4 ms; what is left is the robot's own work, not measured, and the tail, of which a race of three lines takes about a fifth.
 
 **The rush.** Lates on the rush lose 1.12 (F-J) and 0.56 (O-D) of the random ones; share of lots in 100 - 999 prints in 24 ms: 74 | 49 of 100.
 
@@ -222,6 +240,7 @@ Every row: largest fall % / risk-reward / $ (bad case %). F-J = February - July,
 | fires, of 100 lots, sound robot | 9.3 / 4.9 / 2.1 | 8.7 / 3.8 / 0.8 |
 | $ it costs a sound robot, no brake, % | 9 / 5 / 5 | 7 / 4 / 1.5 |
 | same, brake, % | 14 / 7 / 7 | 10 / 3 / 3 |
+| risk / reward, sound robot, brake (no stop 1.98 \| 2.15) | 1.72 / 1.78 / 1.79 | 1.88 / 1.99 / 2.08 |
 | largest fall, sound robot, brake, % (no stop 7.1 both) | 7.5 / 7.5 / 7.5 | 7.6 / 6.1 / 7.1 |
 | largest fall, worst 60 s silence, brake, % (no stop 36.2 / 14.4) | 8.4 / 8.7 / 10.6 | 9.9 / 11.0 / 8.4 |
 
@@ -233,5 +252,7 @@ The stop stands from the fill and two roads, as the early third does (verifier R
 |---|---|
 | as in life | fall over 7.5 % in F-J (7.8), $ 82 - 86 % of the engine: by the rule the launch plan is sized by the as-in-life row |
 | one leg late | the entry loses most, over half: the news-to-order path is the first to speed up |
-| lateness in the rush | under 1.2 times: the day's p99 is enough |
-| silent robot | **guard yes** (the worst 1 s silence already takes F-J's fall to 8.7 %); no distance of 1.5 / 2 / 3 costs under 2 % in both ranges (the cheapest 7 \| 3 % at 2 - 3 distances): the far stop is the path to develop |
+| lateness in the rush | under 1.2 times: the day's p99 is enough; found after the look: the late moments of 2 - 10 November run 13 bps further than on-time ones of the same crowd |
+| silent robot | **guard yes** (the worst 1 s silence already takes F-J's fall to 8.7 %); no distance of 1.5 / 2 / 3 costs under 2 % in both ranges (the cheapest 7 \| 3 % at 2 - 3 distances): not by this stop alone (below) |
+
+Guard yes, but not by this stop alone. At 4 ms one 60 s silence at its worst moment takes the largest fall to 36.2 | 14.4 %; with a stop at the exchange at 3 stop distances to 10.6 | 8.4 %, for 7 | 3 % of the $ and risk / reward 1.98 -> 1.79 | 2.15 -> 2.08. A second process that sells after 1 s of silence holds it at 8.7 | 9.8 % and costs a sound robot nothing. How often a silence happens is not known.

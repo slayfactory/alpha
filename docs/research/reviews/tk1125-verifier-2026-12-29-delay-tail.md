@@ -161,3 +161,29 @@ Same three files, own reader, the first 3 s of each line cut: 1 195 837 coin-ms 
 Not checked: the merged tree compiled or run; the 13-minute reading (n 445); the request's way of 0.6 ms in a crowd; whether the feed's readers held their TCP window open in the late spans.
 
 CI on 4810d9f25: GC and Quality success, all nine jobs.
+
+# Third look, 29.12
+
+`t3/tk1125-delay-tail` @ 71400da947b232d70c905250528d29783188cbb9, the delta from 4810d9f25. **LAND.** S1 - S4 are repaired; two small things are listed at the end, no number leans on them.
+
+Scope vs owner words: «меня интересует всегда просадка и риск ревард» -> no fall, risk-reward or $ row moved in this delta; it is a merge, one reader of the feed and texts.
+Speed first: no new pass; the three feed files read side by side (under 100 s with the count), the rest is comparing files.
+
+| check | count |
+|---|---|
+| S1, merge | origin/master 1487f9c81 is inside the branch, `git merge-tree` clean; the three conflicts are resolved as written in section 2 of the second look, nothing else is changed by hand in code |
+| tests | `read/tests.rs` 13 = 10 of the base + 2 of the branch + 1 of the trunk; `forward/clean/tests.rs` 13, as on the trunk; no Rust under `looks/` or `src/` changed after the merge commit |
+| gate on October, the code | the source it was built from equals the head: 1 048 of 1 050 files the same blob, every `.rs` among them; the other two are `keys.tsv` (line ends only) and `Cargo.lock` (the workspace's own `sitecount` entry). The binary has the branch's `--silent-only` and the trunk's new `--bars` |
+| gate on October, the rows | 18 + 18 rows and 64 + 64 robot lines, byte for byte the output before the merge; 293 s |
+| S2 | the text on the 2 979 linked books is in |
+| S3, `feed-lateness/long.rs` | the source and its print on srv are the branch's own; all seven rows of the page repeat, 83 and 70 % common too |
+| S4 and `В-399` | texts 1 - 5 are in, the title says versions 1 - 4 |
+| CI on this SHA | GC and Quality success, all nine jobs |
+
+**166 against 146 requests: the span rule, not a fault.** Both rules on the same records give exactly 364 spans / 166 inside / 162 answered before the end, and 390 / 146 / 146. My spans start 2 ms after the trade, end 1 ms before the first arrival and take only requests sent 2 ms or more before that end. All 146 are among the 166. Of the 20 others 10 were sent in the last 3 ms of a span (four of them are the ones answered after it) and 10 at its start, before my 2 ms. The middle is 0.81 ms under both, so the sentence on our machine stands.
+
+Listed, not a reason to return:
+1. `delay-tail.md`, «Kept»: «paths from `/tmp`» now hangs behind the sentence on the links. Better: «... with their books, paths from `/tmp`; 2 979 of the books are links to `/data/tk1125/newdays/*/warm-store`, which is not in the pack: do not delete it, or pack it too; lots and walks ...».
+2. `Cargo.lock` has no entry for the workspace member `sitecount`; the trunk's is the same, so it is older than this branch. A build with `--locked` would refuse.
+
+Not checked: the merged code on February - July; the 13-minute reading (n 445).
