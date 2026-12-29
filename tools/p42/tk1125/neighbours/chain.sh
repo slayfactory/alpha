@@ -158,7 +158,9 @@ walk() {
   for f in $FLIGHTS; do
     D=$S/ms$f; ln -sfn $B $D/store
     v="1504:4:2"; for c in $CELLS; do [ $(flight_of $c) = $f ] && case $c in 9*) v="$v 71${c:2}:$f:2" ;; esac; done
-    $READER assembly --range $N $FROM $TO $D 0 0 0 --gaps --variants $v --tape $TICKS --out $D/gaps > $D/gaps.log 2>&1 || { tail -5 $D/gaps.log; exit 1; }
+    $READER assembly --range $N $FROM $TO $D 0 0 0 --gaps --no-crossing-ok --variants $v --tape $TICKS --out $D/gaps > $D/gaps.log 2>&1 || { tail -5 $D/gaps.log; exit 1; }
+    # a stopped lot without a crossing print gets a gap of 0 (its later-sale columns count from its exit): named and counted
+    grep -E "^no_crossing|no_crossing [1-9]" $D/gaps.log || true
     awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("coin" in h) || !("t_out_ms" in h)) exit 1; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' $D/sn/p*/fills.tsv > $D/exits.tsv
     $NEW book warm --list $D/exits.tsv --store $B --warm-min 90 --threads 6 > $D/warm.tsv 2> $D/warm.err || { tail -20 $D/warm.err; exit 1; }
     awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("t_order_ms" in h) || !("gone" in h)) exit 1; next} $h["gone"]=="filled"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' $D/sn/p*/blow-orders.tsv > $D/sends.tsv
