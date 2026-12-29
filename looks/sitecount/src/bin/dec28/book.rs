@@ -6,11 +6,14 @@ use std::fmt::Write as _;
 
 use sitecount::brake::{Replay, LAUNCH};
 use sitecount::count::{
-    count, deal_ruled, falls, reward, Counting, How, Money, Piece, Rule, Taken,
+    count, deal_ruled, falls, reward, Body, Counting, How, Money, Piece, Rule, Taken,
 };
 use sitecount::feed::{self, Feed};
 
 use crate::{read, write, DAY_MS, DEC1, DEC19, DEC26, DEC29, GMT4, OCT1};
+
+#[cfg(test)]
+mod tests;
 
 const GRIDS: [u32; 4] = [0, 250, 500, 750];
 /// The deposit, fixed.
@@ -18,21 +21,22 @@ const START: f64 = 500.0;
 
 /// The periods, `[from, to)` in GMT+4 days; the last day of a period «to 28» has no upper bound (28 December UTC ends at 04:00 of
 /// the 29th by this clock).
-const PERIODS: [(&str, i64, i64); 6] = [
+const PERIODS: [(&str, i64, i64); 7] = [
     ("26-28.12", DEC26, i64::MAX),
     ("19-28.12", DEC19, i64::MAX),
     ("1-28.12", DEC1, i64::MAX),
     ("1.10-28.12", OCT1, i64::MAX),
     ("19-25.12", DEC19, DEC26),
     ("1-25.12", DEC1, DEC26),
+    ("1.10-18.12", OCT1, DEC19),
 ];
 const SIDES: [(&str, i8); 3] = [("all", 0), ("long", 1), ("short", -1)];
 
 /// The page's order as it is, or cut by the launch brake; the pieces of every taken lot are kept.
 struct Run {
     brake: Option<Replay>,
-    /// the fill after the send, ms, a lot
-    ahead: Vec<i64>,
+    /// the side table's word on every lot
+    sides: Vec<Side>,
     cut: f64,
     pieces: HashMap<usize, Vec<Piece>>,
     cuts: HashMap<usize, f64>,
@@ -40,12 +44,17 @@ struct Run {
 
 impl Rule for Run {
     fn order(&mut self, at: usize, t_in: i64, want: f64) -> f64 {
-        let send = t_in - self.ahead.get(at).copied().unwrap_or(0);
+        let send = t_in - self.sides.get(at).map_or(0, |s| s.ahead);
         self.cut = self.brake.as_mut().map_or(1.0, |b| b.size(send));
         want * self.cut
     }
 
-    fn others(&mut self, _at: usize, b: &sitecount::count::Body) -> f64 {
+    /// Version 4's thin-book cut (spec-v9 section 8.3): the size feed leaves it out, the side table holds it.
+    fn size(&mut self, at: usize, b: &Body, got: f64) -> f64 {
+        got * b.scale * self.sides.get(at).map_or(1.0, |s| s.scale)
+    }
+
+    fn others(&mut self, _at: usize, b: &Body) -> f64 {
         b.others * self.cut
     }
 
@@ -66,13 +75,21 @@ struct Grid {
     deals: [(Counting, Run); 2],
 }
 
-/// The send of every lot of a grid from the reader's side table, line for line with the feed.
-fn aheads(path: &str, book: &Feed) -> Result<Vec<i64>, String> {
-    let side = read(path)?;
+/// What the reader's side table says of one lot.
+#[derive(Clone, Copy)]
+struct Side {
+    /// the fill after the send, ms
+    ahead: i64,
+    /// the part of the order the size rule keeps
+    scale: f64,
+}
+
+/// The send and the size factor of every lot of a grid from the reader's side table `text` (of `path`), line for line with the feed.
+fn sides(path: &str, text: &str, book: &Feed) -> Result<Vec<Side>, String> {
     let mut out = Vec::with_capacity(book.lots.len());
-    for (line, l) in side.lines().skip(1).zip(&book.lots) {
+    for (line, l) in text.lines().skip(1).zip(&book.lots) {
         let f: Vec<&str> = line.split('\t').collect();
-        let [coin, t_in, t_send, ..] = f.as_slice() else {
+        let [coin, t_in, t_send, _, scale, ..] = f.as_slice() else {
             return Err(format!("{path}: a line of {} words", f.len()));
         };
         let ms = |s: &str| s.parse::<i64>().map_err(|_| format!("not a time: {s}"));
@@ -80,11 +97,16 @@ fn aheads(path: &str, book: &Feed) -> Result<Vec<i64>, String> {
         if name.map(String::as_str) != Some(*coin) || ms(t_in)? != l.t_in {
             return Err(format!("{path}: {coin} {t_in} is not the feed's lot"));
         }
-        out.push(l.t_in - ms(t_send)?);
+        out.push(Side {
+            ahead: l.t_in - ms(t_send)?,
+            scale: scale
+                .parse::<f64>()
+                .map_err(|_| format!("not a factor: {scale}"))?,
+        });
     }
     if out.len() != book.lots.len() {
         return Err(format!(
-            "{path}: {} sends, {} lots",
+            "{path}: {} lines, {} lots",
             out.len(),
             book.lots.len()
         ));
@@ -94,7 +116,17 @@ fn aheads(path: &str, book: &Feed) -> Result<Vec<i64>, String> {
 
 fn grid(dir: &str, g: u32, half: f64) -> Result<Grid, String> {
     let book = feed::read(&read(&format!("{dir}/feed-{g}.tsv"))?)?;
-    let ahead = aheads(&format!("{dir}/stick-{g}.tsv"), &book)?;
+    let path = format!("{dir}/stick-{g}.tsv");
+    let sides = sides(&path, &read(&path)?, &book)?;
+    let deals = [
+        deal(&book, &sides, g, half, false),
+        deal(&book, &sides, g, half, true),
+    ];
+    Ok(Grid { book, deals })
+}
+
+/// One grid's lots from 1 October dealt on one deposit, without the brake or with it.
+fn deal(book: &Feed, sides: &[Side], g: u32, half: f64, brake: bool) -> (Counting, Run) {
     let how = How {
         period: 0,
         lev: 1.0,
@@ -103,25 +135,21 @@ fn grid(dir: &str, g: u32, half: f64) -> Result<Grid, String> {
         half,
         market: None,
     };
-    let deal = |brake: bool| {
-        let mut run = Run {
-            brake: brake.then(|| Replay::new(LAUNCH)),
-            ahead: ahead.clone(),
-            cut: 1.0,
-            pieces: HashMap::new(),
-            cuts: HashMap::new(),
-        };
-        let order = book
-            .lots
-            .iter()
-            .enumerate()
-            .filter(|(_, l)| l.grid == g && (l.t_in + GMT4).div_euclid(DAY_MS) >= OCT1)
-            .map(|(at, _)| (at, 0));
-        let c = deal_ruled(&book.lots, order, &how, &mut run);
-        (c, run)
+    let mut run = Run {
+        brake: brake.then(|| Replay::new(LAUNCH)),
+        sides: sides.to_vec(),
+        cut: 1.0,
+        pieces: HashMap::new(),
+        cuts: HashMap::new(),
     };
-    let deals = [deal(false), deal(true)];
-    Ok(Grid { book, deals })
+    let order = book
+        .lots
+        .iter()
+        .enumerate()
+        .filter(|(_, l)| l.grid == g && (l.t_in + GMT4).div_euclid(DAY_MS) >= OCT1)
+        .map(|(at, _)| (at, 0));
+    let c = deal_ruled(&book.lots, order, &how, &mut run);
+    (c, run)
 }
 
 /// The figures of one period of one deal: $, largest fall $ and %, risk / reward, trades, won %, worst trade $.
@@ -244,15 +272,27 @@ fn clock(t: i64) -> String {
     )
 }
 
-/// The trades of grid 0 from 19 December: with and without the brake's size, and why each left.
+/// The trades of grid 0 from 19 December: with and without the brake's size, and why each left. A trade only the braked deposit
+/// had room for has no $ without the brake.
 fn trades(g: &Grid, how: &HashMap<(String, i64), String>) -> Result<String, String> {
     let mut out = String::from(
         "time_gmt4\tcoin\tside\tsize_usd\tusd\tbrake_share\tusd_brake\ttake\texit\tengine_how\n",
     );
     let [(plain, _), (braked, run)] = &g.deals;
     let with: HashMap<usize, &Taken> = braked.taken.iter().map(|t| (t.at, t)).collect();
-    for t in &plain.taken {
-        let Some(l) = g.book.lots.get(t.at) else {
+    let without: HashMap<usize, &Taken> = plain.taken.iter().map(|t| (t.at, t)).collect();
+    let mut all: Vec<(i64, usize)> = without
+        .keys()
+        .chain(with.keys())
+        .filter_map(|&at| g.book.lots.get(at).map(|l| (l.t_in, at)))
+        .collect();
+    all.sort_unstable();
+    all.dedup();
+    for (_, at) in all {
+        let (Some(l), Some(t)) = (
+            g.book.lots.get(at),
+            without.get(&at).or_else(|| with.get(&at)),
+        ) else {
             continue;
         };
         let day = (l.t_in + GMT4).div_euclid(DAY_MS);
@@ -273,15 +313,17 @@ fn trades(g: &Grid, how: &HashMap<(String, i64), String>) -> Result<String, Stri
         let take = if t.take.is_some() { "yes" } else { "no" };
         let engine = how.get(&(coin.clone(), l.t_in)).map_or("-", String::as_str);
         let side = if l.sd > 0 { "long" } else { "short" };
-        let (share, usd) = with.get(&t.at).map_or((0.0, 0.0), |b| {
-            (run.cuts.get(&t.at).copied().unwrap_or(1.0), b.pnl)
+        let (share, usd) = with.get(&at).map_or((0.0, 0.0), |b| {
+            (run.cuts.get(&at).copied().unwrap_or(1.0), b.pnl)
         });
+        let plain_usd = without
+            .get(&at)
+            .map_or_else(|| "-".to_string(), |t| format!("{:.2}", t.pnl));
         let _ = writeln!(
             out,
-            "{}\t{coin}\t{side}\t{:.0}\t{:.2}\t{share}\t{usd:.2}\t{take}\t{exit}\t{engine}",
+            "{}\t{coin}\t{side}\t{:.0}\t{plain_usd}\t{share}\t{usd:.2}\t{take}\t{exit}\t{engine}",
             clock(l.t_in),
-            t.size,
-            t.pnl
+            t.size
         );
     }
     Ok(out)

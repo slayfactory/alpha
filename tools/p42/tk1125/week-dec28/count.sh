@@ -12,9 +12,10 @@ case ${1:?old|new} in
 esac
 O=$W/site-$1; rm -rf $O; mkdir -p $O; s=$(date +%s)
 while [ "$(free -g | awk '/^Mem/{print $7}')" -lt 8 ]; do sleep 30; done
-$W/bin/alpha-look assembly --range $N/2026-02-01_2026-07-31 2026-02-01 2026-07-31 $FJ 0 0 0 --range /data/tk1125/augsep 2026-08-01 2026-09-30 $AS 0 0 0 \
+$W/bin/alpha-look assembly --bars $W/m42 --range $N/2026-02-01_2026-07-31 2026-02-01 2026-07-31 $FJ 0 0 0 --range /data/tk1125/augsep 2026-08-01 2026-09-30 $AS 0 0 0 \
   --range $OR 2026-10-01 $END $OC 0 0 0 --site-flight 4 --tape $TICKS --threads 4 --out $O --site 4 3 2 1 --quotes $Q/quotes-fj.tsv $Q/quotes-augsep.tsv $QO > $O/count.log 2>&1 ||
   { tail -8 $O/count.log; exit 1; }
+grep '^still-short' $O/count.log | sort -u > $O/still-short.tsv || true
 for b in 1 2 3 4; do gunzip -c $O/$b/feed.tsv.gz > $O/$b/feed.tsv; done
 printf 'all 0 1 f 0 0 500 100 0.3333333333333333\nshare10 0 1 p 1000 100 500 10 0.3333333333333333\n' > $O/spec4
 printf 'all 0 1 f 0 0 500 100 0.5\nshare10 0 1 p 1000 100 500 10 0.5\n' > $O/spec123
