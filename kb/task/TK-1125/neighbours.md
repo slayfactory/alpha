@@ -68,7 +68,7 @@ Real cells of 2 and 3 ms (repaired post-only rule, entry and exits at the same d
 | 1 October - 18 December | 2 092 | 1 685 | 1 372 |
 
 - The ms from 4 to 3 is worth 578 | 313 $, the ms from 3 to 2 is worth 695 | 407 $ (February - July | October - December).
-- **New lots filled in the first ms after the arrival are 51 | 45 % of the gain from 4 to 3 ms and 58 | 85 % of the gain from 3 to 2** (critic). With half of all first-ms fills missed: 2 ms 4 848 | 1 479 $, 3 ms 4 255 | 1 263, 4 ms 3 882 | 1 046. The launch plan stays on the as-in-life row (about 4 000 | 1 170 $); 3 ms is the goal, 2 ms carries no plan.
+- **New lots filled in the first ms after the arrival are 51 | 45 % of the gain from 4 to 3 ms and 58 | 85 % of the gain from 3 to 2** (critic). With half of all first-ms fills missed: 2 ms 4 848 | 1 479 $, 3 ms 4 255 | 1 263, 4 ms 3 882 | 1 046. The launch plan stays on the as-in-life row (about 4 000 | 1 170 $ as run; October - December is planned at about 1 070, item 4); 3 ms is the goal, 2 ms carries no plan.
 - The fall is not monotone: February - July with the brake 6.5 % at 2 ms, 6.0 % at 3 ms, 7.1 % at 4 ms. At 4 ms it is one coin's evening on each range (critic, 29.12); at 2 and 3 ms it falls on other days and several coins. So it does not rank the delays.
 - Gate of each pass: cell 1504 equals the stored run on all four grids, both ranges. Crossed list: October 71 sends and 4 new in the second pass; February - July 86 and 10, so a third pass ran (8 new after it).
 
@@ -159,7 +159,7 @@ February - July, version 4, 4 ms. $ (all sides):
 | window 300 ms / 1 s / 3 s, brake | 4 320 | 4 366 | 4 572 | no |
 | the same three, no brake | 5 635 / 4 579 / 4 470 | 4 608 | 3 688 / 4 744 / 4 878 | no / no / no |
 
-The mean of the six neighbours with the brake is 4 409 $ against the base's 4 366 $: +1.0 % [-2.7 .. +5.2] (critic, paired redraws). **The $ of February - July are read as they are.** By the rule as written the fear of a fit goes, but the rule was blind: it sees only a top of about 20 % and more on every lever, and it does not fire on October - December either, where the three numbers were picked (+20 / +13 / +7 % over the better neighbour, version 1). That range carries the choice: 1 372 $ are read as about 1 190 (model: the six neighbours' mean there is 0.864 of the base). H-638: «описательно».
+The mean of the six neighbours with the brake is 4 409 $ against the base's 4 366 $: +1.0 % [-2.7 .. +5.2] (critic, paired redraws). **The $ of February - July are read as they are.** By the rule as written the fear of a fit goes, but the rule was blind: it sees only a top of about 20 % and more on every lever, and it does not fire on October - December either, where the three numbers were picked (+20 / +13 / +7 % over the better neighbour, version 1). That range carries the choice: 1 372 $ are read as about 1 190 (model: the six neighbours' mean there is 0.864 of the base); counted since on version 4 itself: 1 264 $, 0.921 (item 4). H-638: «описательно».
 
 **Read better, written down, not taken:**
 - **Stop 0.15:** risk-reward 2.39 against 1.98, $ 5 222 against 4 366, fall 7.7 against 7.1; the worst lot is -40 $ against -21 $. Its share also sets the lot's size (mean lot 384 / 283 / 212 $ at 0.15 / 0.25 / 0.35), so these $ are not on equal money in a lot. **The gain is the lot, not the exit** (critic): size +1 759 $, exit -544 [-826 .. -278], together -166. At the base's lot size 5.8 / 2.40 / 3 965; the base's exits at 0.15's lot size 9.0 / 2.03 / 5 859. 38 % of its lots stand at the full 500 $. The -40 $ is one lot without a book (AZTECUSDT, 11 February, two grids). It is the one lever with a slope: risk-reward 2.39 / 1.98 / 1.47, $ per 100 $ of lot 0.97 / 1.08 / 1.15.
@@ -215,7 +215,7 @@ The same six cells (stop 0.15, 0.35; exit 8/70/28, 18/156/63; window 300 ms, 3 s
 | exit 8/70/28, 12/104/42, 18/156/63 | 1 264 / 1 372 / 1 320 | +8.5 % / +3.9 % | 1 356 / 1 477 / 1 416 | +8.9 % / +4.3 % |
 | window 300 ms / 1 s / 3 s | 1 113 / 1 372 / 1 353 | +23.3 % / +1.4 % | 1 167 / 1 477 / 1 443 | +26.5 % / +2.3 % |
 
-On this range the base reads the most $ of its three on every lever; on February - July, on none. No lever has both neighbours more than 15 % under it. This is the mark of the choice: the numbers were picked here (with version 1).
+On this range the base reads the most $ of its three on every lever; on February - July, on none. No lever has both neighbours more than 15 % under it. So a choice made here would look (the numbers were picked here, with version 1); it is not a proof of one: the base leads the better neighbour by 1.0, 3.9 and 1.4 %, each inside the noise, and the ratio is 0.921 [0.87 .. 1.00] (verifier, redraws by 3-day blocks).
 
 | stop, share of the blow | 0.15 | 0.25 | 0.35 |
 |---|---|---|---|
@@ -294,6 +294,6 @@ By month (GMT+4, as the reader writes them):
 
 **Gate of the base:** passes exactly - its 1 987 lot rows (four grids) equal the stored version 4 in every column, the money too, and the rows read 9.47 / 2.123 / 1 476.59 and 7.14 / 2.152 / 1 372.12. Cell 1504 equals the stored run on all four grids.
 
-Run: `chain.sh tops oct`, the stored pass's two binaries read in place (`/tmp/tk1125-po/bin`), the reader of item 2 (`8b151969`, taken from the build cache: built before the merge of master). The crossed list was judged on cells 2504, 9101, 9130, 9140 only: the four cells that differ in the exit alone made no send beyond 9101's, checked on each pass (0 of 3 335 and of 3 331). 49 sends on the list, 2 new in the second pass (under a tenth: no third pass). No stopped lot without a crossing print.
+Run: `chain.sh tops oct`, the stored pass's two binaries read in place (`/tmp/tk1125-po/bin`), the reader of item 2 (`8b151969`, taken from the build cache: built before the merge of master, so without the charge repair of R5: the base reads 1 372 $ here and 1 366 after it). The crossed list was judged on cells 2504, 9101, 9130, 9140 only: the four cells that differ in the exit alone made no send beyond 9101's, checked on each pass (0 of 3 335 and of 3 331). 49 sends on the list, 2 new in the second pass (under a tenth: no third pass). No stopped lot without a crossing print.
 
 **Wall** 29.12 18:48 - 19:50 UTC, 3 734 s. Engine passes 633 s (the eight cells on February - July: 2 653 s), so the engine was idle 83 % of it; crossed-book passes 1 014, book warm 932, reads 648, walk 472, news 27. Lots, walks, read rows, lists and logs: `box:offload-srv-2026-12-28/tk1125-tops-oct-lots.tar.zst` (64 files, 10 340 149 bytes, md5 `a66f749da58e242a1b5ab9abdecce231`, read back equal). The scratch books and dumps of `/dev/shm/tk1125-tops-oct` are deleted. Rows as the reader wrote them: `neighbours/{rows,months}-tops-*-oct.tsv`.
