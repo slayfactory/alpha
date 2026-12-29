@@ -10,6 +10,8 @@ Base (the ruler): version 4 with a third, repaired stop charge, 4 ms: 10.1 % / 1
 
 **For a programmer (the critic's definition):** «Keep a running sum I. When a piece closes, add its result with fees divided by W, where W is the working deposit from which that order's size was computed (500 $ while the deposit is fixed). Fall = the highest I so far less I now. The size of the next order: full; half from a fall of 4 % until it is under 2 %; a quarter from 7 % until it is under 3.5 %. I, its highest and the two marks are written to disk and survive a restart. No clock; open lots are not counted.» In code: `sitecount::brake` (`Brake`, `LAUNCH`; state = `sum`, `peak`, `half`, `quarter`), the same function in the replay and in the size plan's counter.
 
+**Replaced on 29.12** by the launch page (`launch.md` §5): at 6 ms a fall over 8.6 % alone, then 20 $ orders with the count on; the won part is only a message, since as a switch it calls a sound robot in 66 % of half-years like October - December.
+
 **Switch off** (two steps on, looked at after every lot): **from the 20th lot on, won < 0.575 x lots - 13.6, or a fall over 7.5 %.** One sound robot in 20 is called within 300 lots on the counter's lots now in master (verifier's count). At 7.2 %, the line first written, it is 13.6 % there and 4.5 % on the critic's lots: falls stand just over it (over 7.2 % in 12.6 % of the draws, over 7.5 % in 3.3 %). **The won line goes on being counted while orders are at a quarter:** it needs no size. As written, the quarter lives between 7.0 and 7.5 % alone when the switch-off is obeyed (our reading of the two numbers).
 
 - **For the programmer:** «won» = the lot's closed result with fees above 0; lots and won lots are counted from the robot's start and stored on disk with the brake's four values; both the won line and the fall line are read from the 20th lot.
@@ -124,7 +126,7 @@ Each range apart and long / short: `brake/lines.tsv` (also the lines of the fast
 | share stopped within 13 ms | 480 / 890 | 30 / 30 (mechanical, below) |
 | mean slip past the stop | over 1 000 | 220 / 560 |
 
-- **On the launch page: the switch-off line of «The form for the launch» above** (won < 0.575 x lots - 13.6, or a fall over 7.5 %, from the 20th lot). With the fall line at 7.2 % it calls the 70 % queue at a median of 67 lots, an 85 % queue at 212, 8 ms at 166 (critic's count; not counted again at 7.5 %). $ adds nothing beside won and changes with every size plan. By one look (the table above, mine) the 70 % queue is seen in 30 lots half the time and in 60 four times of five by won %.
+- **Replaced on 29.12** by the fall line alone, over 8.6 % at 6 ms (`launch.md` §5). Before that, **on the launch page: the switch-off line of «The form for the launch» above** (won < 0.575 x lots - 13.6, or a fall over 7.5 %, from the 20th lot). With the fall line at 7.2 % it calls the 70 % queue at a median of 67 lots, an 85 % queue at 212, 8 ms at 166 (critic's count; not counted again at 7.5 %). $ adds nothing beside won and changes with every size plan. By one look (the table above, mine) the 70 % queue is seen in 30 lots half the time and in 60 four times of five by won %.
 - **A slower line is not found soon by results** ($: 160 / 390 lots). The 13 ms share sees 8 ms at once only because a stop's market sale at 8 ms cannot happen within 13 ms: it is the delay itself, which the robot measures from its own timestamps.
 - The fill share tells late: it swings widely from block to block in the backtest itself.
 

@@ -3,21 +3,21 @@
 Owner: «ну давай ещзе поищешь взлом для сокращения риска и наверно все будем думать над запуском в прод» · «ну давай сдеаем задержку 3 мс, что в целом тоже более менее реально» · «Да под реальнуб задержку» · «меня интересует всегда просадка и риск ревард» · «зачем тебе 50 нужны были? рассчет на то что после тестов я встану в колокацию. и 4мс даже длинная задержка для колокации»
 
 **In five lines.**
-1. The variant to launch: version 4 with a third at +2.5 % and the brake, 1x. At a 6 ms road, 500 $: fall 7.8 % / risk-reward 1.86 / 3 469 $ (February - July) | 8.0 % / 2.01 / 848 $ (1 October - 18 December); seen days, backtest.
-2. **Switch off** when, from the 20th lot, won < 0.540 × lots − 13.6, or the fall > 8.6 %: a sound robot is called within 300 lots in 4.9 % of histories over both ranges, **25 % in October - December alone** (§5). The old line (0.575 / 7.5 %) calls 25 % over both.
-3. A robot that gets half of the fast fills is called by lot 205 in half of the histories (about a month); so the fast fills are counted live first, at 15 $ an order, up to 100 $ on the account (§5 (b)).
-4. The exchange's ratio bans are not reached: at most 15 orders of one symbol in 10 minutes against 325 and more (§3).
+1. The variant to launch: version 4 with a third at +2.5 % and the brake, 1x. At a 6 ms road, 500 $: fall 7.8 % / risk-reward 1.86 / 3 469 $ (February - July) | 8.0 % / 2.01 / 848 $ (1 October - 18 December); seen days, backtest. In 30 days: 322 $ in October - December, the poorer and later range, 575 $ in February - July. The unseen August - September at 4 ms, no brake: +1 340 $. **Fall to plan with: 107 $ (21 %)**, not 7.8 %: one lot on a still coin can lose 57 - 64 $ at once.
+2. **At a fall over 8.6 % the orders go to 20 $ and the count goes on.** The brake's sum is kept on paper as if its quarter had been sent; back to the quarter when that fall is under 7 %; after 100 such small lots in all, off. A sound robot meets it in 7 | 5 % of half-years and loses about nothing by it; a robot with no edge costs 45 - 60 $ one time in twenty. The won share is a message, not a switch: as a switch it stops a sound robot in 66 % of half-years like October - December and saves no $ that the fall does not.
+3. A robot that gets half of the fast fills still earns (1 448 | 766 $ in 180 days against 3 439 | 1 955): it is repaired, not switched off. It is seen by the live count, 30 promised fast won lots, not by won %. The count is step (b), at 20 $ an order and up to 100 $ on a sub-account, and it goes on at every later size (§5 (b)).
+4. The exchange's ratio bans are not reached: at most 15 orders of one symbol in 10 minutes against 156 and more: N = 16 entries + 4 takes at most (§3). The nearer limit is 300 new orders in 10 s, 129 at most so far. Both belong to the account: the robot has a sub-account of its own.
 5. Missing altogether: sending and cancelling orders, the account's own stream, the state after a restart, the position check, a live book (§2). First step, no key: a robot core fed from the stored tape and compared with the engine send by send (§5 (a)).
 
 ## The road this page stands on: 6 ms
 
-**6 ms = the news (3.3 | 3.7 ms at the middle) + 3 ms for the order, read by $** (critic of the road, §2, `docs/research/reviews/tk1125-critic-2026-12-29-road-of-the-order.md` on `t3/tk1125-road-critic`). `В-396` reads the same words as 7 ms of the whole road; by $ the news' own spread makes it a 6 ms cell. 7 ms, a model mix of the 6 and 8 ms lots, one toss: 8.5 / 1.79 / 2 915 | 7.1 / 1.93 / 768.
+**6 ms = the news (3.7 | 3.3 ms at the middle) + 3 ms for the order, read by $** (critic of the road, §2, `docs/research/reviews/tk1125-critic-2026-12-29-road-of-the-order.md` on `t3/tk1125-road-critic`). `В-396` (on `t3/tk1125-delay-tail`) reads the same words as 7 ms of the whole road; by $ the news' own spread makes it a 6 ms cell. 7 ms, a model mix of the 6 and 8 ms lots, one toss: 8.5 / 1.79 / 2 915 | 7.1 / 1.93 / 768.
 
 Version 4 with a third, **with the brake**, 1x, 500 $; largest fall % / risk-reward / $ (bad case %: one in twenty redraws is worse); February - July | 1 October - 18 December 2026, seen days:
 
 | road | February - July | October - December |
 |---|---|---|
-| 4 ms, the fast case | 7.1 / 1.98 / 4 366 (7.4) | 7.1 / 2.15 / 1 372 (7.7) |
+| 4 ms, the fast case | 7.1 / 1.98 / 4 366 (7.4) | 7.1 / 2.15 / 1 372 (7.5) |
 | **6 ms, the road** | **7.8 / 1.86 / 3 469 (8.5)** | **8.0 / 2.01 / 848 (8.4)** |
 | 8 ms, the hard case | 9.7 / 1.74 / 2 369 (10.2) | 6.2 / 1.84 / 699 (7.7) |
 | 6 ms without the brake | 12.4 / 1.83 / 3 789 | 11.4 / 1.98 / 1 011 |
@@ -77,7 +77,7 @@ Coins: every USDT-M coin contract at once except `LYNUSDT` (`В-356`: «лин �
 
 ## 3. What the exchange allows
 
-Binance's documentation pages answered this machine with HTTP 202 and no text. Used instead: Binance's own connector on GitHub and search extracts. No live endpoint was called, so **per-contract filters are not known: `GET /fapi/v1/exchangeInfo` decides**.
+Binance's documentation pages answered this machine with HTTP 202 and no text. Used instead: Binance's own connector on GitHub and search extracts. No live endpoint was called. Filters: public `exchangeInfo` of 28.12.2026 09:39 UTC: smallest order 5 $ on every contract of our lots, 200 orders a contract, price band 10 - 40 %. Today's `tickSize` differs from the engine's step in 31 | 23 % of the lots: round prices by `tickSize`, take the list from the 80 % rule only. The file: `/box/offload-srv-2026-12-28/tk1125-exinfo.json` on the Storage Box.
 
 | what | allows | source |
 |---|---|---|
@@ -87,10 +87,10 @@ Binance's documentation pages answered this machine with HTTP 202 and no text. U
 | order over WebSocket | `ws-fapi` `order.place`; IP weight 0; shares the order count with REST (search extract of the ws general info, **not shown** in the linked file) | [connector](https://github.com/binance/binance-connector-python/blob/master/clients/derivatives_trading_usds_futures/src/binance_sdk_derivatives_trading_usds_futures/websocket_api/api/trade_api.py) |
 | which is faster from Tokyo | not known: the probe of `tokyo-probe.md` has not run (В-383) | |
 | position mode | one-way nets a long and a short of one coin; version 4 holds both at once (on every contract 31 - 36 of 3 505 fills, 21 - 24 of 1 478 a grid; on version 4's list 19 - 21 of 1 708 and 4 - 5 of 674) → **hedge mode**; `reduceOnly` cannot be sent in hedge mode, the close goes by `positionSide` | [connector](https://github.com/binance/binance-connector-python/blob/master/clients/derivatives_trading_usds_futures/src/binance_sdk_derivatives_trading_usds_futures/rest_api/api/trade_api.py), `new_order` |
-| smallest order | 5 $ on most small coins, per contract; **reduce-only** closing orders exempt, and reduce-only cannot be sent in hedge mode, so for the take: **not known in hedge mode**. It decides step (b): the take is a third, so an entry under 15 $ gives a take under 5 $ (fills under 15 $ on every contract today: 8 \| 13 a grid). Fills under 5 $: 4 of 3 505, 2 of 1 478; lot step and 5 $ cost -7 \| -1 $ | [search](https://dev.binance.vision/t/code-4164-msg-orders-notional-must-be-no-smaller-than-100-unless-you-choose-reduce-only/17535), `true-to-life.md:141` |
-| quantity and price step on our coins | not known: `exchangeInfo` | |
+| smallest order | 5 $ on every contract of our lots (`exchangeInfo`, above); **reduce-only** closing orders exempt, and reduce-only cannot be sent in hedge mode, so for the take: **not known in hedge mode**. It decides step (b): the take is a third, so an entry under 15 $ gives a take under 5 $ (fills under 15 $ on every contract today: 8 \| 13 a grid). Fills under 5 $: 4 of 3 505, 2 of 1 478; lot step and 5 $ cost -7 \| -1 $ | [search](https://dev.binance.vision/t/code-4164-msg-orders-notional-must-be-no-smaller-than-100-unless-you-choose-reduce-only/17535), `true-to-life.md:141` |
+| price step on our coins | `tickSize` of the filters above differs from the engine's step in 31 \| 23 % of the lots: round prices by `tickSize`, take the list from the 80 % rule only | `/box/offload-srv-2026-12-28/tk1125-exinfo.json` on the Storage Box |
 | leverage and margin | ≤ 20x in an account's first 30 days; resting orders hold margin. 16 × 500 $ + 500 $ open = 8 500 $ → 425 $ at 20x, **850 $ at 10x, more than the deposit** (arithmetic); the top leverage of our small coins is not known (brackets by contract). On version 4's own coins at most 7 \| 11 orders rest at once, not 8 \| 16. At 1 000 $ positions twice that | [FAQ](https://www.binance.com/en/support/faq/360033162192) via search |
-| silent robot | `countdownCancelAll`, per contract, weight 10, heartbeat (their example 30 s / 120 s), checked every ~10 ms. It cancels orders, **not positions**: a dead robot leaves lots with no stop | [connector](https://github.com/binance/binance-connector-python/blob/master/clients/derivatives_trading_usds_futures/src/binance_sdk_derivatives_trading_usds_futures/rest_api/api/trade_api.py), `auto_cancel_all_open_orders` |
+| silent robot | `countdownCancelAll`, per contract, weight 10, heartbeat (their example 30 s / 120 s), checked every ~10 ms. It cancels orders, **not positions**: a dead robot leaves lots with no stop. Only on contracts with a resting order: 16 x 10 x 2 = 320 weight a minute of 2 400; on every contract it would be 11 220 | [connector](https://github.com/binance/binance-connector-python/blob/master/clients/derivatives_trading_usds_futures/src/binance_sdk_derivatives_trading_usds_futures/rest_api/api/trade_api.py), `auto_cancel_all_open_orders` |
 
 **What version 4 sends** (entry orders, cell 6101, every contract before the list, so an upper edge; srv `/tmp/tk1125-po/{fj,oct}/new4/run/p*/blow-orders.tsv`, `/tmp` can be wiped):
 
@@ -124,11 +124,11 @@ N = symbols with open orders, long and short counted twice; an order filled or c
 |---|---|---|
 | orders / fills / cancels | 7 290 - 7 306 / 3 382 - 3 389 / 3 901 - 3 917 | 3 306 - 3 315 / 1 414 - 1 424 / 1 890 - 1 895 |
 | most in one window: orders of one symbol / of all | 15 / 37 | 15 / 263 |
-| symbol-windows with no fill (their cancel ratio is 1.0) | 2 950 - 2 958 | 1 355 - 1 359 |
+| symbol-windows with no fill (their cancel ratio is taken as 1.0, the upper edge: under 5 s are 1 767 - 1 792 of about 3 900 stored cancels in February - July) | 2 950 - 2 958 | 1 355 - 1 359 |
 | over a threshold, N = what rests | 0 | 0 |
 | over, if N were every side with an order in the window (against answer 3) | 0 | 54 - 55 |
 
-- **With N as the page defines it we are never recorded:** at most 16 orders rest at once, so the lowest recording threshold is 5 000 / 1.2^15 = 325 cancels of one symbol in 10 minutes, against 15 orders at most.
+- **With N as the page defines it we are never recorded:** 15 orders of one symbol at most in 10 minutes, against 156 and more: N = 16 entries + 4 takes at most (5 000 / 1.2^19). The nearer limit is 300 new orders in 10 s, 129 at most so far. Both belong to the account: the robot has a sub-account of its own.
 - The robot still reads `apiTradingStatus` and takes -4400 as «this coin is closed for 5 minutes».
 
 ## Unseen days (August - September, 4 ms, read once; `docs/research/reviews/tk1125-critic-2026-12-27-aug-sep-reading.md`)
@@ -158,7 +158,7 @@ Base 4 404 \| 1 377 $ (`earlier-send.md`, before the stop-charge repair); critic
 | 10 | book for the size is up to 100 ms old live | not known: lots whose factor changes on a 100 ms old book (stored books can count it, no orders) | book age at send, factor |
 | 11 | live tape is raw or aggregated, the backtest's is the `aggTrade` archive | not known: sends that differ between the two on one day | record both |
 | 12 | resting orders hold nothing in the model; several can fill before the others are cancelled | not known: moments where resting + open > deposit × leverage (lots refused in the model: 23 \| 24 a grid) | margin in use at every send |
-| 13 | tick: the engine's step comes from prints, the exchange's `tickSize` may be finer | not known: coins where they differ | both, per coin and day |
+| 13 | tick: the engine's step comes from prints, the exchange's `tickSize` may be finer | they differ today in 31 \| 23 % of the lots (the filters of §3) | both, per coin and day |
 | 14 | funding: none in the backtest; 4.75 \| 1 lots a grid stand over a mark (`true-to-life.md:140`) | 11 \| 4 $ at a rate of 1 % | funding paid, per lot |
 
 ## 5. Ladder
@@ -167,7 +167,9 @@ About 8 | 5 lots a day a grid (6 ms, February - July | October - December).
 
 ### The switch-off line at the road
 
-**Switch off when, from the 20th lot, won < 0.540 × lots − 13.6, or the fall > 8.6 %** (looked at after every closed piece; brake on; 50 lots: under 14 won; 100: under 41). It replaces 0.575 / 7.5 %, which was drawn at 4 ms. The form stays, the slope and the fall move. The rule of the two numbers, written before the count: at 6 ms each line alone calls the same share of sound histories, the two together at most 1 in 20 (`looks/src/assembly/rows/brake/road.rs`, stored lots of 4 / 6 / 8 ms, 4 000 histories a grid of 3-day blocks; `tools/p42/tk1125/brake/road.sh`; tables `brake/road-*.tsv`).
+**The line: a fall over 8.6 %, looked at after every closed piece, from the 20th lot, brake on. Action: 20 $ an order, count on; back to the quarter under 7 % on paper; after 100 small lots in all, off.** The won line 0.540 x lots - 13.6 is written to the log only. It replaces 0.575 / 7.5 %, which was drawn at 4 ms. The form stays, the slope and the fall move. The rule of the two numbers, written before the count: at 6 ms each line alone calls the same share of sound histories, the two together at most 1 in 20 (`looks/src/assembly/rows/brake/road.rs`, stored lots of 4 / 6 / 8 ms, 4 000 histories a grid of 3-day blocks; `tools/p42/tk1125/brake/road.sh`; tables `brake/road-*.tsv`).
+
+The tables and the caveat below were counted for the two-part form (won or fall). The adopted fall line alone calls within 300 lots at 6 ms a sound robot in 2.4 % of histories of both ranges and a half-filled one in 20.3 % (`brake/road-called.tsv`).
 
 **Calls within 300 lots, % of histories** (both ranges together; mean of four grids):
 
@@ -179,6 +181,9 @@ About 8 | 5 lots a day a grid (6 ms, February - July | October - December).
 | half of the fast fills | 4 ms | 67.6 | **29.8** | 12.4 |
 | half of the fast fills | **6 ms** | 93.8 | **70.7** | 48.6 |
 | half of the fast fills | 8 ms | 97.7 | **83.9** | 71.9 |
+
+**The 4.9 % is of histories that mix both ranges. A season lived whole: 3.0 or 25.3 %, 9.8 % by days; over 180 days 7.4 | 66.3 %, the fall alone 6.8 | 5.0 %** (critic, `tk1125-critic-2026-12-29-launch-page.md` §1, with the $ of each action).
+
 **Half of the fast fills missing** (each fill ≤ 4 ms after the arrival that won is gone with chance 1/2, losers kept, the deposit dealt again), 6 ms:
 
 | line | called within 50 / 100 / 300 / 600 lots, % | half are called by lot | 8 in 10 by lot |
@@ -186,9 +191,10 @@ About 8 | 5 lots a day a grid (6 ms, February - July | October - December).
 | 0.575 / 7.5 | 10 / 36 / 94 / 100 | 126 | 207 |
 | **0.540 / 8.6** | 2 / 14 / 71 / 95 | **205** | 366 |
 | 0.495 / 7.9 | 6 / 15 / 49 / 75 | 311 | 707 |
+
 **The one caveat that changes the decision: the line is 1 in 20 over both ranges, not in each.** By range at 6 ms a sound robot is called within 300 lots: **3.0 % in February - July, 25.3 % in October - December** (the old line: 18.0 and 64.0 %). October - December won 52.7 % at 6 ms against 59.4 % in February - July, under the line's slope: **its own stored path is called by 0.540 / 8.6 at lot 163 on all four grids** (the old line: lot 122). A line drawn by the same rule on October - December alone is 0.495 / 7.9 %: it calls 4.3 % there and 8.5 % in February - July, but it is slow on the fakes (half of the histories only by lot 311, past the 300 the line has a count for).
 
-- After lot 300 the line has no count, as before.
+- The fall line has a count for 180 days: 6.8 | 5.0 %. The unseen days' one lot (57.5 $, 64 by the book) is 11 - 13 % of 500 $: **at full size it alone crosses the 8.6 % line of a sound robot.**
 - At 8 ms the line calls a sound robot in 31 % of histories: a road that slow is stopped by the delay the robot reads from its own stamps (step (a)), not by this line.
 - The fall line now stands above the brake's quarter (7 %): the quarter lives from 7 to 8.6 %.
 - The lines are drawn on the same seen days the version was built on.
@@ -197,13 +203,14 @@ About 8 | 5 lots a day a grid (6 ms, February - July | October - December).
 
 | step, its question | size, the most it loses | goes on | stops |
 |---|---|---|---|
-| (a) no orders: does the robot decide what the engine decides on the same day's archive? | 0 $ | match of sends, prices, sizes, cancels: **not counted** (no threshold on our pages). Order's way: under 1.5 ms at the middle and one in ten over 3 at most (`true-to-life.md` §6); the timed order at a blow ([timed-order.md](timed-order.md)) reads it | the median over 3 ms or one in ten over 8 |
-| **(b) the live count of the fast fills: is what the tape promises in the first 4 ms really filled?** | **15 $ an order**, flat (a third of it, the take, is then 5 $); **100 $ on the futures account, the most that can be lost** (ours); on the stored 6 ms lots at 15 $ an order: worst lot −1.10 $, worst 14 days −0.19 $, mean 14 days +17 \| +9 $ | **30 promised fast won lots, at least 22 of them really filled** (about 25 come if nothing is hidden, about 15 if half are fakes). Planned 10 - 14 days; on the stored lots the 30th comes at the middle in 7 \| 18 days, at the latest in 33 | under 22; the switch-off line's won part. The fall part is not read at this size |
-| (c) half: do the $ per lot hold as the orders grow? | 250 $ working deposit | the line not crossed; a $ mark: **not counted** | the switch-off line |
+| (a) no orders: does the robot decide what the engine decides on the same day's archive? | 0 $ | the first 100 sends, none unexplained (coin, side, ms, price; ours); the road by $ ([timed-order.md](timed-order.md)) up to 7.5 ms | the road by $ over 7.5 ms: beyond 8 ms no $ were counted |
+| **(a2) the drill, one coin, 20 $:** a send and its cancel; a refused post-only; a partial fill; a long and a short at once; the robot killed with a lot open and started again; own lots = the exchange's position after each | cents | all six as written | any difference |
+| **(b) the live count of the fast fills: is what the tape promises in the first 4 ms really filled?** | **20 $ an order**, flat (at 15 $ the take is under 5 $ in 70 \| 75 % of the list lots); **100 $ on a sub-account of its own, the most that can be lost**; stored 6 ms lots at 20 $: worst lot -1.47 $, mean 14 days +22 \| +13 $ | **30 promised fast won lots, at least 19 of them filled.** Promised = the 6 ms replay of the same day's tape; filled = the robot has a fill of the same coin and side within 2 s. Of 100 sound robots 2 - 4 fail even with the hardest queue, of 100 with half fakes 4 pass. One to five weeks | under 19: no larger size until the cause is found |
+| (c) half: do the $ per lot hold as the orders grow? | 250 $ working deposit | the line not crossed; a $ mark: **not counted**; the last 30 promised fast won lots at 19 or more; a far stop at the exchange for every open lot | the switch-off line |
 | (d) the plan («частичный компаунд», В-390) | 500 $ | runs while the line is not crossed | the switch-off line; the line with positions up to 1 000 $: **not counted** |
 
-- **If (b) stops at under 22:** version 4 is read at half of the fast winners missing, 6 ms with the brake: 8.9 / 1.84 / 1 438 | 8.8 / 2.04 / 361 (`small-sticks.md`), and the 3 - 5 % sticks stay off.
-- Fast = filled within 4 ms of the order's arrival, result above zero, on the replay of the same day's tape; counted by the exchange's own ms of acceptance, refusal and fill.
+- **If (b) stays under 19:** the size does not grow; what such a robot earns: 8.9 / 1.84 / 1 438 | 8.8 / 2.04 / 361 (`small-sticks.md`); the 3 - 5 % sticks stay off.
+- Fast (of a promised lot) = filled within 4 ms of the order's arrival, result above zero, on the replay of the same day's tape; the exchange's own ms of acceptance, refusal and fill are written to the log.
 
 The share of the prints (row 2) is **not** decided by (b): it appears only when our $ are large against what prints past our price.
 
@@ -223,8 +230,7 @@ The share of the prints (row 2) is **not** decided by (b): it appears only when 
 
 | what is asked | cost |
 |---|---|
-| word for step (b), real orders of 15 $ | up to 100 $ on the account |
+| word for step (b), real orders of 20 $ | up to 100 $ on the account |
 | the robot's machine in AWS Tokyo: `В-378` says AWS is closed to the owner («я заблокирован там»), while the 29.12 timing ran on a t3.micro there; whether the robot may live on such a machine is not on our pages | 0.0054 - 0.0136 $/h (t4g.nano - t3.micro) + 0.005 $/h address: about 8 - 14 $ a month |
-| the day of timed orders at blows ([timed-order.md](timed-order.md)) | about 0.25 $; orders of ~6 $ that do not fill |
+| the three days of timed orders at blows ([timed-order.md](timed-order.md)) | about 0.75 $; orders of ~6 $ that do not fill |
 | a trading key (futures only, no withdrawal, bound to the machine's address, through the private card only); hedge mode, leverage set | free |
-| which line to live by: 0.540 / 8.6 % (1 in 20 over both ranges, 1 in 4 in a season like October - December) or 0.495 / 7.9 % (drawn on October - December: 1 in 23 there) | the looser line is slower to stop a robot that misses fast fills |
