@@ -291,3 +291,17 @@ fn a_colour_exit_read_at_a_later_delay_sells_at_that_moments_print() {
     let later = got(8).unwrap();
     assert_eq!(later.t, l.t_out + 4);
 }
+
+#[test]
+fn the_far_stop_stands_from_the_fill_and_two_roads() {
+    // filled at 1 000, the stop 1.5 distances away is 97: the print at 1 004 is before it stands, the one at 1 008 is not
+    let x = Prints {
+        t: vec![1_004, 1_008],
+        p: vec![96.5, 96.8],
+        usd: vec![1_000.0, 1_000.0],
+        bm: vec![true, true],
+    };
+    let (t, _) = super::tail::far(&x, &lot(), 1.5, 0.0, 4).expect("fired");
+    assert_eq!(t, 1_008);
+    assert!(super::tail::far(&x, &lot(), 1.5, 0.0, 7).is_none());
+}

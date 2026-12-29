@@ -96,11 +96,14 @@ elif [ "$STAGE" = walk ]; then
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("t_order_ms" in h) || !("gone" in h)) exit 1; next} $h["gone"]=="filled"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/blow-orders.tsv > sends.tsv
   $NEW book warm --list sends.tsv --store store --warm-min 90 --threads 6 > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
   cat warm-sends.tsv; wall warm
+  # never over a finished walk
+  if [ -s walk.tsv ]; then echo "walk $R: walked already"; exit 0; fi
   s=$(date +%s)
   $LOOK assembly --range $N $FROM $TO $PWD 0 0 0 --gaps --variants 3407:7:2 7107:7:2 7117:7:2 3707:7:2 3412:12:2 7112:12:2 --tape $TICKS --out $D4/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
   $NEW book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --store store --stored-only \
     --stop-at 0,4,7,8,12,14,16,24,108,114,116,124,132 --ticks $TICKS --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
-    --grid-mo 0:125,250:187,500:0,750:62 --threads 4 --out walk.tsv > walk.summary 2> walk.err || { tail -20 walk.err; exit 1; }
+    --grid-mo 0:125,250:187,500:0,750:62 --threads 4 --out walk.tsv.new > walk.summary 2> walk.err || { tail -20 walk.err; exit 1; }
+  mv walk.tsv.new walk.tsv
   wall walk
 elif [ "$STAGE" = list ]; then
   # the sends of the new cells the best quote crosses (`--stage crossed`), from the run's own orders

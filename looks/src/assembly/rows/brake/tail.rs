@@ -570,6 +570,38 @@ pub(in crate::assembly) fn run_once(a: &Args, spans: &[Span], mid: &[Range]) -> 
     std::fs::write(&path, rows).with_context(|| path.display().to_string())
 }
 
+/// The silent robot and the far stop alone, at both roads.
+pub(in crate::assembly) fn run_silent(
+    a: &Args,
+    spans: &[Span],
+    four: &[Range],
+    seven: &[Range],
+) -> Result<()> {
+    for (ms, id, ranges) in [(4, 7101, four), (7, 7107, seven)] {
+        let mut rows =
+            String::from("range\trow\tbrake\tside\tfall_pct\trr\tusd\tbad_fall_pct\ttrades\n");
+        let mut robot = String::new();
+        for (span, r) in spans.iter().zip(ranges) {
+            let s = source_of(r, id, &third())?;
+            let g = Ground {
+                a,
+                span,
+                cell: s.cell,
+                name: r.name.clone(),
+            };
+            silent(&g, &s, &mut rows, &mut robot)?;
+        }
+        for (file, body) in [
+            (format!("rows-{ms}.tsv"), &rows),
+            (format!("robot-{ms}.txt"), &robot),
+        ] {
+            let path = a.out.join(file);
+            std::fs::write(&path, body).with_context(|| path.display().to_string())?;
+        }
+    }
+    Ok(())
+}
+
 /// The road of 7 ms (`В-396`). `ranges` are the 4 ms lots walked at 7 and 12 ms too, `mid` the 7 and 12 ms cells.
 pub(in crate::assembly) fn run_road(
     a: &Args,

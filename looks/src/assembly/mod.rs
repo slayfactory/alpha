@@ -129,6 +129,9 @@ pub struct Args {
     /// H-636: version 4's one row of 7 ms with the news counted once after the fill (cell 7117 of `--mid-range`)
     #[arg(long, requires = "mid_range", conflicts_with = "road_one")]
     pub road_once: bool,
+    /// H-636: only the silent robot and the far stop, on version 4's 4 ms lots and its 7 ms lots (`rows-<ms>.tsv`, `robot-<ms>.txt`)
+    #[arg(long, requires = "mid_range", conflicts_with_all = ["road_one", "road_once"])]
+    pub silent_only: bool,
     /// H-635: the switch-off line at the road of an order, on version 4's stored 4, 6 and 8 ms lots (`rows/brake/road.rs`)
     #[arg(long, conflicts_with_all = ["brake", "score", "versions", "site", "only", "variants", "exits", "forward", "after_fill", "second_cells"])]
     pub brake_road: bool,
@@ -270,6 +273,10 @@ pub fn run(a: &Args) -> Result<()> {
         }
         let one = |id: u32, other: u32| if a.road_one { id } else { other };
         let four = each(&a.range, &[(4, one(3404, SCORE_CELL))])?;
+        if a.silent_only {
+            let mid = each(&a.mid_range, &[(7, 7107)])?;
+            return rows::brake::tail::run_silent(a, &spans, &four, &mid);
+        }
         let slow = each(&a.slow_range, &[(8, one(3408, SLOW_CELL))])?;
         let old = each(&a.old_range, &[(16, one(3416, OLD_SLOWEST))])?;
         let cells = [(7, one(3407, 7107)), (12, one(3412, 7112))];

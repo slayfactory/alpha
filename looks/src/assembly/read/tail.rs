@@ -110,10 +110,11 @@ fn cost(x: &Prints, l: &Lot, t: i64, net: f64) -> f64 {
     last_print(x, t).map_or(0.0, |p| (net - net_at(l, p)).min(0.0))
 }
 
-fn far(x: &Prints, l: &Lot, k: f64, book: f64) -> Option<(i64, f64)> {
+/// The stop stands from the fill and two roads of `flight`, as the early third does: it cannot be laid before the fill is heard.
+pub(super) fn far(x: &Prints, l: &Lot, k: f64, book: f64, flight: i64) -> Option<(i64, f64)> {
     let sd = f64::from(l.sd);
     let level = l.p_in * (1.0 - sd * k * l.stop_share());
-    let from = x.t.partition_point(|&t| t <= l.t_in);
+    let from = x.t.partition_point(|&t| t < l.t_in + 2 * flight);
     x.t.iter()
         .zip(&x.p)
         .skip(from)
@@ -151,7 +152,7 @@ pub(super) fn read(
         });
     }
     for (slot, k) in out.far.iter_mut().zip(FAR) {
-        *slot = far(x, l, k, book);
+        *slot = far(x, l, k, book, flight);
     }
     out
 }

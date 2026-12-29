@@ -33,9 +33,12 @@ for R in oct fj; do
   H=/tmp/tk1125-po/$R/new4; D=$W/$R/four7; mkdir -p $D
   [ "$(df --output=avail -BM /tmp | tail -1 | tr -dc 0-9)" -ge 4000 ] || { echo "STOP: under 4000 MB on /tmp"; exit 1; }
   ln -sfn $H/sn $D/sn; ln -sfn $H/store $D/store
+  # never over a finished walk: a rerun that stops half way left October's empty
+  if [ -s $D/walk.tsv ]; then echo "four7 $R: walked already"; continue; fi
   ( cd $H && $NEW book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --store store --stored-only \
     --stop-at 0,4,7,8,12,14,16,24,108,114,116,124,132 --ticks /data/p42-tk599/tick-store --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
-    --grid-mo 0:125,250:187,500:0,750:62 --threads 4 --out $D/walk.tsv ) > $D/walk.summary 2> $D/walk.err || { tail -20 $D/walk.err; exit 1; }
+    --grid-mo 0:125,250:187,500:0,750:62 --threads 4 --out $D/walk.tsv.new ) > $D/walk.summary 2> $D/walk.err || { tail -20 $D/walk.err; exit 1; }
+  mv $D/walk.tsv.new $D/walk.tsv
   echo "walked four7 $R"
 done
 echo CHAIN-DONE
