@@ -146,3 +146,50 @@ Months are the reader's (GMT+4): the one lot of month 8 was sent on 31 July in t
 | 3 ms, brake | 12 | 5.0 / 1.73 / 308 / 142 / 57.5 / -15.7 | 4.2 / 1.78 / 153 / 62 / 56.0 / -15.7 | 3.2 / 1.71 / 155 / 80 / 58.8 / -6.2 |
 
 Rows as the reader wrote them: `neighbours/rows-*.tsv`, `neighbours/months-*.tsv`.
+
+## Item 2: the base is the top of no lever - by the rule the fear of a fit goes
+
+February - July, version 4, 4 ms. $ (all sides):
+
+| lever | lower neighbour | base | upper neighbour | base > 1.15 x both |
+|---|---|---|---|---|
+| stop 0.15 / 0.25 / 0.35, brake | 5 222 | 4 366 | 3 510 | no |
+| exit 8/70/28, 12/104/42, 18/156/63, brake | 4 350 | 4 366 | 4 477 | no |
+| window 300 ms / 1 s / 3 s, brake | 4 320 | 4 366 | 4 572 | no |
+| the same three, no brake | 5 635 / 4 579 / 4 470 | 4 608 | 3 688 / 4 744 / 4 878 | no / no / no |
+
+The mean of the six neighbours with the brake is 4 409 $ against the base's 4 366 $: the $ of version 4 are not a top.
+
+**Read better, written down, not taken:**
+- **Stop 0.15:** risk-reward 2.39 against 1.98, $ 5 222 against 4 366, fall 7.7 against 7.1; the worst lot is -40 $ against -21 $. Its share also sets the lot's size (mean lot 482 / 331 / 241 $ at 0.15 / 0.25 / 0.35), so these $ are not on equal money in a lot. It is the one lever with a slope: risk-reward 2.39 / 1.98 / 1.47.
+- **Window 300 ms:** fall 5.2 against 7.1, risk-reward 2.02, $ 4 320. Window 3 s: $ 4 572, fall 7.6, risk-reward 1.86.
+- **Exit:** flat - $ 4 350 / 4 366 / 4 477, risk-reward 1.91 / 1.98 / 2.05.
+
+| row | all: fall % / RR / $ / trades / won % / worst $ | long | short |
+|---|---|---|---|
+| base (stop 0.25, MACD 12/104/42, window 1 s), no brake | 10.1 / 1.96 / 4608 / 1484 / 62.3 / -20.6 | 9.9 / 1.95 / 3059 / 900 / 63.2 / -20.6 | 8.3 / 1.96 / 1549 / 583 / 60.7 / -12.5 |
+| base (stop 0.25, MACD 12/104/42, window 1 s), brake | 7.1 / 1.98 / 4366 / 1484 / 62.3 / -20.6 | 7.0 / 1.97 / 2898 / 900 / 63.2 / -20.6 | 6.6 / 1.98 / 1468 / 583 / 60.7 / -12.5 |
+| stop 0.15, no brake | 10.1 / 2.41 / 5635 / 1481 / 58.9 / -40.2 | 8.9 / 2.40 / 4095 / 898 / 61.8 / -40.2 | 6.2 / 2.32 / 1540 / 582 / 54.5 / -25.3 |
+| stop 0.15, brake | 7.7 / 2.39 / 5222 / 1481 / 58.9 / -40.2 | 7.4 / 2.37 / 3805 / 898 / 61.8 / -40.2 | 5.9 / 2.31 / 1416 / 582 / 54.5 / -25.3 |
+| stop 0.35, no brake | 7.2 / 1.47 / 3688 / 1500 / 67.4 / -16.2 | 7.1 / 1.45 / 2406 / 913 / 68.5 / -16.2 | 7.8 / 1.48 / 1282 / 586 / 65.8 / -10.4 |
+| stop 0.35, brake | 6.2 / 1.47 / 3510 / 1500 / 67.4 / -16.2 | 6.0 / 1.46 / 2302 / 913 / 68.5 / -16.2 | 5.4 / 1.48 / 1209 / 586 / 65.8 / -10.4 |
+| MACD 8/70/28, no brake | 9.8 / 1.90 / 4579 / 1486 / 63.6 / -20.6 | 9.2 / 1.90 / 3111 / 902 / 64.8 / -20.6 | 9.0 / 1.85 / 1468 / 584 / 61.7 / -12.5 |
+| MACD 8/70/28, brake | 7.0 / 1.91 / 4350 / 1486 / 63.6 / -20.6 | 6.7 / 1.91 / 2938 / 902 / 64.8 / -20.6 | 8.1 / 1.87 / 1412 / 584 / 61.7 / -12.5 |
+| MACD 18/156/63, no brake | 10.1 / 2.04 / 4744 / 1482 / 61.2 / -20.6 | 10.1 / 1.96 / 3054 / 899 / 62.4 / -20.6 | 8.1 / 2.15 / 1690 / 582 / 59.3 / -12.7 |
+| MACD 18/156/63, brake | 7.1 / 2.05 / 4477 / 1482 / 61.2 / -20.6 | 7.1 / 1.97 / 2880 / 899 / 62.4 / -20.6 | 6.2 / 2.17 / 1598 / 582 / 59.3 / -12.7 |
+| window 300 ms, no brake | 6.2 / 2.03 / 4470 / 1350 / 63.5 / -20.6 | 5.5 / 2.01 / 2938 / 831 / 63.9 / -20.6 | 5.3 / 2.04 / 1533 / 520 / 62.8 / -18.9 |
+| window 300 ms, brake | 5.2 / 2.02 / 4320 / 1351 / 63.5 / -20.6 | 5.5 / 2.00 / 2836 / 832 / 63.9 / -20.6 | 5.5 / 2.04 / 1484 / 520 / 62.8 / -18.9 |
+| window 3 s, no brake | 8.7 / 1.85 / 4878 / 1682 / 62.0 / -22.0 | 6.4 / 1.84 / 3320 / 1035 / 62.9 / -22.0 | 6.8 / 1.84 / 1558 / 647 / 60.4 / -18.9 |
+| window 3 s, brake | 7.6 / 1.86 / 4572 / 1684 / 62.0 / -22.0 | 5.9 / 1.83 / 3095 / 1036 / 63.0 / -22.0 | 6.0 / 1.89 / 1477 / 648 / 60.3 / -18.9 |
+
+**Gate of the base:** its 6 046 lot rows (four grids) equal the stored version 4 in time, side, size, entry and exit; the money differs on 72 of them, so the rows read 4 607.87 / 4 366.06 $ against the stored 4 607.77 / 4 365.95 $ (fall, risk-reward, trades, won and worst equal). The cause is the book store, shown by a run: the same cell of this pass walked on a copy of the stored store gives walk rows byte-equal to the stored ones (14 031 rows, md5 `e18faf683816`; on the pass's store `c7cf6a0a95ee`). `book warm` rebuilds an hour when more cells ask moments in it, and merges the windows (AGTUSDT, 22 March, 12 h: two windows in the stored store, one in the pass's), so a book can be built from a slightly earlier start. Cell 1504 equals the stored run on all four grids.
+
+Said, not repaired:
+- One stopped lot of the stop-0.15 cell (DENTUSDT, April) has no crossing print: its recorded stop is 3e-11 beyond a price tick. The gap writer names it and writes a gap of 0 (`--no-crossing-ok`); only its later-sale columns count from its exit.
+- Crossed list: 58 sends, 6 new in the second pass, a third pass, 6 new after it. The chain stops at three passes.
+
+## Wall, the engine's idle share, the lots
+
+- From the first engine pass (29.12 11:09 UTC) to the last read (18:05): 6 h 56 min. Engine passes ran 7 197 s of it (February 550, October 798, February - July at 2 and 3 ms 3 196, the tops 2 653): **the engine was idle 71 % of the time.** The rest is the crossed-book passes, the walks, the reads, waits for RAM and restarts. Item 2 alone: 14:28 - 18:05.
+- Lots, walks, read rows, lists and logs of the three chains: `box:offload-srv-2026-12-28/tk1125-neighbours-lots.tar.zst` (219 files, 44 324 954 bytes, md5 `93ff999fb229725fbc6eeccb086fc5ba`, read back equal). The scratch books and dumps of `/dev/shm/tk1125-tops` are deleted.
+- The reader of items 1 and 3 was `65a5fed0`, of item 2 `8b151969` (it only adds the name of a lot without a crossing print).
