@@ -521,6 +521,10 @@ pub(super) fn widths(
             ("fall G / set 2", of(|(two, g)| g.fall / two.fall)),
             ("bad case G / set 2", of(|(two, g)| g.bad / two.bad)),
             ("$ G / set 2", of(|(two, g)| g.usd / two.usd)),
+            (
+                "$ per $ of bad case G / set 2",
+                of(|(two, g)| (g.usd / g.bad.max(1e-9)) / (two.usd / two.bad.max(1e-9))),
+            ),
             ("rr G - set 2", of(|(two, g)| g.rr - two.rr)),
             ("set 2's fall %", of(|(two, _)| two.fall)),
         ] {

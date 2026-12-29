@@ -56,7 +56,7 @@ For the main delay of 7 ms (29.12, before the run, from the seen 6 and 8 ms lots
 
 **Row H.** Row H and the sticks S are not read here and no number of S on these days is opened. At 7 ms the seen days split (February - July keeps H, October - December drops it), so the mark would answer the length of the road. They are read once, on these same days, when the robot's own road has been timed at the moment of a blow: one cell of that road, marks written from its seen lots before.
 
-On the seen 7 ms lots, before the word: `--widths --flights 7`; a bar of A, B, C, D or E is re-derived only where its half-width on February - July differs by a tenth or more from A 452, B 310, C 70, D 49, E 449, own $ 744; G / set 2 must lie inside the 5 - 95 % spans above; live's and the autumn's rows at 7 ms must be there.
+On the seen 7 ms lots, before the word: `--widths --flights 7`; a bar of A, B, C, D or E is re-derived only where its half-width on February - July differs by a tenth or more from A 452, B 310, C 70, D 49, E 449, own $ 744; G / set 2 must lie inside the 5 - 95 % spans above; live's and the autumn's rows at 7 ms must be there. If G / set 2 falls outside them, the run waits for the critic.
 
 **Said first in the report, no mark:** «7 ms is the hard side: on the seen days the road measured on 29.12 earned 1.3 - 1.4 | 1.5 - 1.6 times the 7 ms row. 2025 was not read there.»
 
@@ -64,7 +64,7 @@ On the seen 7 ms lots, before the word: `--widths --flights 7`; a bar of A, B, C
 
 **Launch line (P):** P1 stays the launch plan if its $ is larger than P0's and its bad case not larger by more than 1 point of the peak; else P0 with the brake. Read beside A alone, as G.
 
-**Said of G, not a mark:** at which lot, if any, the switch-off line (from the 20th lot: won < 0.575 x lots - 13.6, or a fall over 7.5 % of 500 $) would have called it, a grid; counted from the first lot and begun again every 300 lots (lots, won and the fall afresh). Seen days: not called (largest fall of a run 7.2 %).
+**Said of G, not a mark:** at which lot, if any, the switch-off line (from the 20th lot: won < 0.575 x lots - 13.6, or a fall over 7.5 % of 500 $) would have called it, a grid; counted from the first lot and begun again every 300 lots (lots, won and the fall afresh). Seen days at 4 ms: not called (largest fall of a run 7.2 %); at 8 ms, February - July: called on all four grids.
 
 (+820 $ = one half-width of version 4's own $ in the draws, 825.) **What follows.** A kept: the robot is written to version 4. A dropped: version 4 is a hypothesis again, live stays the ruler. A too few: nothing is built on this reading, both stay as they are. If A is not kept, B, C, D and F are printed and change nothing. If A is kept, the version the steps B, C, D lead to, with both borders doubled if F is kept, is printed as a column too (seven more: each of the other versions with F's border) and must itself meet A's four conditions against live; if it does not, the robot is written to set 2 as frozen. E adopts nothing. No set, column, month, side or part of a set is adopted by any other route.
 
@@ -72,9 +72,9 @@ At 4 ms: by the widths a zero effect passes C in about 1 of 80 draws and D in 1 
 
 Fall points are % of 500 $.
 
-**Said, not a mark:** $ under set 2's column; version 4's fall over 20 % of 500 $; its risk / reward under 1.6; longest losing run over 12; the ten worst lots the full deposit turned away, and version 4's fall with a deposit of 1 000 $ at the same sizes.
+**Said, not a mark:** $ under set 2's column; version 4's fall over 20 % of 500 $; its risk / reward under 1.6; longest losing run over 12; the ten worst lots the full deposit turned away, and version 4's fall with a deposit of 1 000 $ at the same sizes. At 7 ms the column is about 2 300 $ (model: 3 040 less the half-width 744), to be replaced by the real 7 ms draws.
 
-**Trials of the brake, all on seen days:** five forms - a1 (half from 4 % until under 2 %), a2 (half from 6 % until under 3 %), a3 (no orders from 4 %), a4 (no orders from 6 %), and the launch form (a1 with a quarter from 7 % until under 3.5 %, the critic's) - and seven rows of the size plan's counter (0.7x, 0.7x with the brake, 0.6x, 1x, 1x with it, fixed 500 $ 1x without and with). G is the launch form; P0 and P1 were picked from the seven. G's $ bars were raised from 0.85 / 0.75 (proposed) to 0.90 / 0.85 by the widths, on 29.12, before the word.
+**Trials of the brake, all on seen days:** five forms - a1 (half from 4 % until under 2 %), a2 (half from 6 % until under 3 %), a3 (no orders from 4 %), a4 (no orders from 6 %), and the launch form (a1 with a quarter from 7 % until under 3.5 %, the critic's) - and seven rows of the size plan's counter (0.7x, 0.7x with the brake, 0.6x, 1x, 1x with it, fixed 500 $ 1x without and with). G is the launch form; P0 and P1 were picked from the seven. G's $ bars were raised from 0.85 / 0.75 (proposed) to 0.90 / 0.85 by the widths, on 29.12, before the word. The same day, before the word, they were replaced by $ per $ of bad case (>= 1.10 keeps, below 1.00 drops), for the 7 ms road.
 
 **Trials.** The sets and marks were chosen on February - July and October - 18 December 2026. This is their first reading on other days; the empty-book threshold and the order of marks were fixed before it. The line «a threshold is derived again only where its width moved by a tenth or more», which moves C from +60 to +50 $ and no other, was written on 28.12 after the widths under the repaired charge were known, on seen days.
 

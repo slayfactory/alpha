@@ -177,14 +177,21 @@ fn share(rows: &[[f64; 4]], holds: impl Fn(&[f64; 4]) -> bool) -> f64 {
         / f64::from(u32::try_from(rows.len()).unwrap_or(u32::MAX))
 }
 
+/// The delay the widths are drawn at, the first of `--flights`, and whether the pages' rows, which are of 4 ms, can be met there.
+fn delay(flights: &[i64]) -> Result<(i64, bool)> {
+    let flight = flights.first().copied().context("--flights")?;
+    Ok((flight, flight == 4))
+}
+
 /// Each range's numbers as is (fall, risk / reward, $), then February - July's draws.
 pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
+    let (flight, pages) = delay(&a.flights)?;
     let g = range_from(ranges, "2026-02")?;
     let sets = sets();
-    let mut out = String::new();
+    let mut out = format!("delay {flight} ms\n");
     let mut books = BTreeMap::new();
     for r in ranges {
-        let w = Window::of(r, 4);
+        let w = Window::of(r, flight);
         let c = w.cases()?;
         for (name, set) in &sets {
             let prep = w.preps(set)?;
@@ -203,7 +210,8 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
             if r.name != g.name {
                 continue;
             }
-            if let Some(&(_, [usd, fall, rr])) = PAGES.iter().find(|p| p.0 == *name) {
+            let page = PAGES.iter().find(|p| pages && p.0 == *name);
+            if let Some(&(_, [usd, fall, rr])) = page {
                 ensure!(
                     (s.usd - usd).abs() < 1.5
                         && (s.fall - fall).abs() < 1.0
@@ -279,4 +287,17 @@ pub fn write(a: &Args, ranges: &[Range]) -> Result<()> {
     std::fs::write(a.out.join("widths.txt"), out)?;
     // G's mark: the brake beside version 4 (`clean.rs`)
     super::clean::brake_widths(a, ranges)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::delay;
+
+    #[test]
+    fn the_widths_are_drawn_at_the_delay_asked_and_the_pages_are_met_at_4_alone() {
+        assert_eq!(delay(&[7]).unwrap(), (7, false));
+        assert_eq!(delay(&[8, 4]).unwrap(), (8, false));
+        assert_eq!(delay(&[4]).unwrap(), (4, true));
+        assert!(delay(&[]).is_err());
+    }
 }

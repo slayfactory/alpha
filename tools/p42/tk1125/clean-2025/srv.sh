@@ -244,11 +244,15 @@ elif [ "$STAGE" = read ]; then
   look assembly --range "${range[@]}" --clean --flights "$F" --main-flight "$MAIN" "${beside[@]}" --tape "$STORE" --threads 3 --out "$W/read" > "$W/read.log" 2> "$W/read.err" || { tail -5 "$W/read.err"; exit 1; }
   [ -z "$new" ] || [ "$F" != "$MAIN" ] || cp "$W/read/marks.tsv" "$KEEP/marks-main.tsv"
   cat "$W/read/marks.tsv"
-  # the launch plans on the sealed feeds; study days (GMT+4) from the first to the day past the last
-  "$PLAN" one "$W/feeds/4" "$W/read" "$F" $(( $(date -u -d "$FROM" +%s) / 86400 )) $(( $(date -u -d "$TO" +%s) / 86400 + 2 )) > "$W/plan.log" 2> "$W/plan.err" || { tail -5 "$W/plan.err"; exit 1; }
-  # P0 and P1 trade, or the table is not a reading (`sizeplan` of another build takes the same words another way)
-  awk -F'\t' '($1=="P0" || $1=="P1") && $9=="all" && $15+0 != 0 {n++} END{exit n!=2}' "$W/read/plans-P.tsv" || { echo "STOP: a launch plan with no \$ in read/plans-P.tsv"; exit 1; }
-  cat "$W/read/plans-P.tsv"; wall read
+  # the plans are of the main delay alone: at another flight nothing but mark A is read
+  if [ "$F" = "$MAIN" ]; then
+    # the launch plans on the sealed feeds; study days (GMT+4) from the first to the day past the last
+    "$PLAN" one "$W/feeds/4" "$W/read" "$F" $(( $(date -u -d "$FROM" +%s) / 86400 )) $(( $(date -u -d "$TO" +%s) / 86400 + 2 )) > "$W/plan.log" 2> "$W/plan.err" || { tail -5 "$W/plan.err"; exit 1; }
+    # P0 and P1 trade, or the table is not a reading (`sizeplan` of another build takes the same words another way)
+    awk -F'\t' '($1=="P0" || $1=="P1") && $9=="all" && $15+0 != 0 {n++} END{exit n!=2}' "$W/read/plans-P.tsv" || { echo "STOP: a launch plan with no \$ in read/plans-P.tsv"; exit 1; }
+    cat "$W/read/plans-P.tsv"
+  fi
+  wall read
 else
   echo "stage: inputs | read"; exit 2
 fi

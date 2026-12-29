@@ -1,5 +1,6 @@
 use super::{
-    both_ways, held, judge, led_to, picks, version, Column, Cut, Mark, Num, Verdict, AS_IS, V4,
+    both_ways, held, judge, led_to, other_road, picks, version, Column, Cut, Mark, Num, Verdict,
+    AS_IS, V4,
 };
 use Verdict::{Drop, Few, Keep};
 
@@ -203,4 +204,14 @@ fn mark_g_the_brake() {
     let mut idle = of(991.0, 9.0, 9.0, 1.9);
     idle.cut = 0;
     assert_eq!(judge(Mark::G, idle, two), Few);
+}
+
+#[test]
+fn a_pass_at_another_delay_can_unsay_a_drop_and_never_keep() {
+    assert_eq!(
+        other_road(Keep),
+        "too few to say: the road decides, nothing is adopted"
+    );
+    assert_eq!(other_road(Drop), "the drop stands");
+    assert_eq!(other_road(Few), "the drop stands");
 }

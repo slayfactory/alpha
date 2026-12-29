@@ -53,7 +53,7 @@ Sets 2, 3, 5 differ in the reader only; set 4 is read from set 1's engine cell.
 
 Every set prints, at 7 ms (4 ms only after a dropped A): $ (and % of 500 $), largest fall $ (% of 500 $), risk / reward, longest losing run, lots, lots without a book; then by month, long / short, list / still.
 
-**Expected widths** (February - July's stored lots redrawn by 3-day blocks to 167 days, 4 000 draws; `alpha-look assembly --forward --widths`, its output `clean-2025/widths.txt`; model, not a forecast of 2025: the draws are of one seen period):
+**Expected widths at 4 ms** (February - July's stored lots redrawn by 3-day blocks to 167 days, 4 000 draws; `alpha-look assembly --forward --widths`, its output `clean-2025/widths.txt`; model, not a forecast of 2025: the draws are of one seen period):
 
 | set, 167 days, 2.5 / 50 / 97.5 % of draws | largest fall, % of 500 $ | risk / reward | $ | longest losing run |
 |---|---|---|---|---|
@@ -81,7 +81,7 @@ These widths are **inside one period**. Between periods the pace moves more: ver
 
 Each is read once. **Between keep and drop = too few to say:** nothing changes, it is written so, and these days are not read again for it. All thresholds are compared with unrounded numbers.
 
-**Order, fixed: A, B, C, D, then F, E.** A and F are read against version 4 as frozen (set 2). B, C and D are steps: M0 = version 4; B reads M0 against M0 without the still coin, M1 = the one kept (M0 on «too few»); C reads M1 with the limit 0.25 % better against M1, M2 = the one kept; D reads M2 with the third at 1.5 R against M2, and the one kept is the version they lead to. Every version they can lead to is a column, printed at 4 ms (8 ms after a kept A):
+**Order, fixed: A, B, C, D, then F, E.** A and F are read against version 4 as frozen (set 2). B, C and D are steps: M0 = version 4; B reads M0 against M0 without the still coin, M1 = the one kept (M0 on «too few»); C reads M1 with the limit 0.25 % better against M1, M2 = the one kept; D reads M2 with the third at 1.5 R against M2, and the one kept is the version they lead to. Every version they can lead to is a column, printed at 7 ms (4 ms only after a dropped A):
 
 | column | still coin | limit at the stop | long's early third |
 |---|---|---|---|
@@ -161,7 +161,7 @@ With 3-day blocks in place of single lots (the seen memory kept inside a block):
 **Said of G, not a mark:** the lot at which the switch-off line would have called it, a grid (`read/switch-off.tsv`): from the 20th lot, won < 0.575 x lots - 13.6, or a fall over 7.5 % of 500 $; counted from the first lot and begun again every 300 lots.
 
 On each set, no keep or drop, only what is said:
-- **$ below the 2.5 % column:** 2025 is a weaker market for this rule than February - July; marks A - E still stand (they are differences).
+- **$ below the 2.5 % column:** 2025 is a weaker market for this rule than February - July; marks A - E still stand (they are differences). At 7 ms the column is about 2 300 $ (model: 3 040 less the half-width 744), to be replaced by the real 7 ms draws.
 - **Version 4's fall over 20 % of 500 $ (100 $):** outside every draw of February - July; the 5 $ at the stop is re-sized before money.
 - **Version 4's risk / reward under 1.6** (every draw of February - July is above): said first in the report.
 - **Said too:** the ten worst lots the full deposit turned away, and version 4's fall with a deposit of 1 000 $ at the same sizes.
@@ -178,7 +178,7 @@ Owner: «нет задержку 4 мс не e2e. 4 мс только на по�
 
 A pass at 4 ms runs only if the 7 ms reading drops A. If A's four conditions hold at 4 ms, A is «too few to say: the road decides» and nothing is adopted; if not, the drop stands. No other mark is read at 4 ms. No 8 ms pass.
 
-On the seen 7 ms lots, before the word: `--widths --flights 7`; a bar of A, B, C, D or E is re-derived only where its half-width on February - July differs by a tenth or more from A 452, B 310, C 70, D 49, E 449, own $ 744; G / set 2 must lie inside the 5 - 95 % spans above; live's and the autumn's rows at 7 ms must be there.
+On the seen 7 ms lots, before the word: `--widths --flights 7`; a bar of A, B, C, D or E is re-derived only where its half-width on February - July differs by a tenth or more from A 452, B 310, C 70, D 49, E 449, own $ 744; G / set 2 must lie inside the 5 - 95 % spans above; live's and the autumn's rows at 7 ms must be there. If G / set 2 falls outside them, the run waits for the critic.
 
 **Said first in the report, no mark:** «7 ms is the hard side: on the seen days the road measured on 29.12 earned 1.3 - 1.4 | 1.5 - 1.6 times the 7 ms row. 2025 was not read there.»
 
@@ -257,7 +257,7 @@ Plus: reader build 19 min (measured), reading of the sets ~15 min (model: 14 min
    **Seen days read again by this reader** (the stored 4 and 8 ms lots): February - July at 4 ms live / set 2 / G = 2 118 / 4 608 / 4 366 $, October - December G 1 372 $ (set 2 1 477); 8 ms, October - December: G 6.4 / 1.85 / 694 $, set 2 830 $, live 310 $ - the stored rows.
 
    **Live's and the autumn's rows at 7 ms** (section 10 of the critic): both are engine cell 3407, version 4 is 7107. The seen lots are made by the delay-tail pass on srv (H-636, `/tmp/tk1125-dt7`), not by this page's script; after its walk, `alpha-look assembly --clean --flights 7 --main-flight 7` and `--forward --widths --flights 7` read them. **Not done yet: the width check of section 10.**
-5. After the word: inputs, one sealed pass at 4 ms, the health counts printed and pushed first (`clean-2025/prereg.md`, «Health first»), hashes pushed, then one reading of the marks above; 4 ms only after a dropped A, for A alone. No second pass of a flight after its $ are opened.
+5. After the word: inputs, one sealed pass at 7 ms, the health counts printed and pushed first (`clean-2025/prereg.md`, «Health first»), hashes pushed, then one reading of the marks above; 4 ms only after a dropped A, for A alone. No second pass of a flight after its $ are opened.
 
 ## The day's command and what can still stop it
 

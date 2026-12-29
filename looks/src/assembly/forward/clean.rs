@@ -33,7 +33,7 @@ const THIRD: Part1 = Part1 {
 /// The limit 0.25 % better, 100 ms: the sale in `read::STOPS`.
 const LIMIT: usize = 3;
 /// G's mark against set 2 (`clean-2025.md`, read from `g-widths.tsv` of the seen days): keep = largest fall and bad case at most
-/// these parts of set 2's, $ at least this part, risk / reward not below by more; drop = fall not smaller, or $ under the part.
+/// these parts of set 2's, $ per $ of bad case at least `G_PER_BAD` of set 2's, risk / reward not below by more; drop = fall not smaller, or $ per $ of bad case below set 2's.
 const G_FALL: f64 = 0.9;
 const G_BAD: f64 = 0.9;
 const G_PER_BAD: f64 = 1.10;
@@ -600,18 +600,22 @@ fn read_mark(
     Ok(v)
 }
 
+/// The word of a pass at another delay than the main one, read only after a dropped A: `a` = mark A there.
+fn other_road(a: Verdict) -> &'static str {
+    if a == Verdict::Keep {
+        "too few to say: the road decides, nothing is adopted"
+    } else {
+        "the drop stands"
+    }
+}
+
 fn marks(r: &Reading<'_>) -> Result<String> {
     let mut out = String::new();
     let v = Column::V;
     let a = read_mark(r, Mark::A, v(V4), Column::Live, &mut out)?;
     // another flight is read only after a dropped A, and for A alone: it can unsay the drop, never keep
     if r.flight != r.main {
-        let said = if a == Verdict::Keep {
-            "too few to say: the road decides, nothing is adopted"
-        } else {
-            "the drop stands"
-        };
-        let _ = writeln!(out, "A at {} ms\t{said}", r.flight);
+        let _ = writeln!(out, "A at {} ms\t{}", r.flight, other_road(a));
         return Ok(out);
     }
     let without = version(false, false, false, false);
