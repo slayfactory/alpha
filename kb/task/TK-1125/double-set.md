@@ -46,3 +46,15 @@ All / long / short, months, the worst lot, the longest losing run, the $ without
 ## Run
 
 `tools/p42/tk1125/double-set/` (glue), reader `looks/src/assembly/rows/double.rs`. New engine cells: S at 3 ms (3703); version 4 at 4 ms (3504, the gate) and at 6 and 8 ms (3506, 3508: its stored 6 ms lots were lost from srv's memory disk, and "as in life" needs them). One engine pass a grid, crossed passes as in `small-sticks.md`.
+
+## Count (no $; H-633's stored 4 ms lots, written before any $ of a new row)
+
+| lots a grid | February - July | October - December |
+|---|---|---|
+| c (all long) | **649** | 113 |
+| of them on a coin and minute where SET has a lot | 110.75 (17 %) | 25 (22 %) |
+| beside: SET's version 4 / S | 1 511.5 / 1 434.5 | 496.75 / 423 |
+| by month | Feb 29, Mar 75, Apr 173, May 119, Jun 132, Jul 121 | Oct 55, Nov 27, Dec 31 |
+| coins, the largest | 199, BULLAUSDT 21 | 81, AGTUSDT 6 |
+
+Over the floor of 60: **c stays.**
