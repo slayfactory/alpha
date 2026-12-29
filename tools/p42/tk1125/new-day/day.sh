@@ -27,6 +27,7 @@ beside() { # <step> <script> twice over: the two side by side
 say "days $F .. $L, run before $PREV, run $W"
 step data data.sh
 step list run.sh list
+[ "${UPTO:-}" != list ] || exit 0
 step engine run.sh engine
 step gate run.sh gate
 step merge run.sh merge
