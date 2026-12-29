@@ -10,7 +10,9 @@ time_gmt4	coin	side	size_usd	usd	brake_share	usd_brake	take	exit	engine_how
 24.12 01:54:26	PORTALUSDT	long	375	-9.39	0.5	-4.69	no	stop at market	4
 24.12 08:00:10	MANTRAUSDT	long	249	2.95	0.5	1.48	no	stop at market	4
 24.12 08:00:10	RVNUSDT	long	331	-5.75	0.5	-2.87	no	stop at market	4
-26.12 05:40:49	RONINUSDT	long	330	2.44	0.25	0.61	no	engine exit	30
+24.12 08:00:10	BBUSDT	long	123	-	0.5	0.83	no	engine exit	30
+26.12 14:52:03	FOGOUSDT	long	249	-5.71	0.25	-1.43	no	stop at market	4
+27.12 01:23:12	RVNUSDT	long	323	3.27	0.25	0.82	no	stop at market	4
 27.12 09:01:13	MAGMAUSDT	short	287	8.41	0.25	2.10	no	engine exit	30
 27.12 10:48:43	MAGMAUSDT	short	330	6.55	0.25	1.64	no	engine exit	30
 27.12 13:39:07	MAGMAUSDT	short	339	-5.80	0.25	-1.45	no	stop at market	4
@@ -26,6 +28,7 @@ time_gmt4	coin	side	size_usd	usd	brake_share	usd_brake	take	exit	engine_how
 28.12 12:26:26	MAGMAUSDT	short	348	9.58	0.25	2.40	no	engine exit	30
 28.12 19:24:09	MAGMAUSDT	short	366	-7.49	0.25	-1.87	no	stop at market	4
 28.12 21:42:53	MAGMAUSDT	short	377	23.99	0.25	6.00	no	engine exit	30
+28.12 21:42:59	MAGMAUSDT	long	65	-	0.25	4.40	no	engine exit	30
 28.12 21:44:50	MAGMAUSDT	short	155	-5.34	0.5	-2.67	no	stop at market	4
 28.12 21:44:53	MAGMAUSDT	long	327	-5.20	0.5	-2.60	no	stop at market	4
 28.12 21:48:03	MAGMAUSDT	short	258	-5.25	0.5	-2.63	no	stop at market	4

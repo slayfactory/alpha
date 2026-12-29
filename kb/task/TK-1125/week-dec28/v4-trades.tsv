@@ -1,5 +1,5 @@
 time_gmt4	coin	side	size_usd	usd	brake_share	usd_brake	take	exit	engine_how
-19.12 19:05:25	POWERUSDT	short	376	-5.87	0.5	-2.93	no	stop, limit not filled, market	4
+19.12 19:05:25	POWERUSDT	short	184	-2.86	0.5	-1.43	no	stop, limit not filled, market	4
 19.12 19:07:36	POWERUSDT	short	301	7.68	0.5	3.84	yes	engine exit	30
 20.12 07:03:55	SIRENUSDT	long	350	13.04	0.5	6.52	no	engine exit	30
 20.12 14:08:23	OUSDT	long	221	-0.81	0.5	-0.41	no	stop at market	4
@@ -10,7 +10,9 @@ time_gmt4	coin	side	size_usd	usd	brake_share	usd_brake	take	exit	engine_how
 24.12 01:54:26	PORTALUSDT	long	375	-14.72	0.5	-6.57	no	stop, limit in part, rest at market	4
 24.12 08:00:10	MANTRAUSDT	long	249	2.95	0.5	1.48	no	stop at market	4
 24.12 08:00:10	RVNUSDT	long	331	-6.31	0.5	-3.15	no	stop, limit not filled, market	4
-26.12 05:40:49	RONINUSDT	long	330	2.44	0.5	1.22	no	engine exit	30
+24.12 08:00:10	BBUSDT	long	123	-	0.5	0.83	no	engine exit	30
+26.12 14:52:03	FOGOUSDT	long	249	-4.95	0.5	-2.47	no	stop, limit filled	4
+27.12 01:23:12	RVNUSDT	long	323	3.27	0.5	1.64	no	stop at market	4
 27.12 09:01:13	MAGMAUSDT	short	287	7.97	0.5	3.99	yes	engine exit	30
 27.12 10:48:43	MAGMAUSDT	short	330	7.09	0.5	3.55	yes	engine exit	30
 27.12 13:39:07	MAGMAUSDT	short	339	-0.49	0.5	-0.25	yes	stop, limit filled	4
