@@ -23,6 +23,8 @@ use chrono::NaiveDate;
 
 /// The flights of the run, ms: live's cell and the near limit's at each.
 const CELLS: [(i64, u32, u32); 3] = [(4, 3404, 7101), (8, 3408, 7108), (16, 3416, 7116)];
+/// The roads the site's books are read at: 4 ms (the engine's pass) and 6 ms (`site-sets.md`, the road of 6 ms).
+const SITE_CELLS: [(i64, u32, u32); 2] = [(4, 3404, 7101), (6, 3406, 7106)];
 /// H-634 reads version 4's near-limit cell at 4 ms.
 pub const SCORE_CELL: u32 = 7101;
 /// The same cell at 8 ms (H-635's slow robot).
@@ -126,6 +128,9 @@ pub struct Args {
     /// the flight of `--size`'s lots and quotes, ms
     #[arg(long, default_value_t = 4)]
     pub size_flight: i64,
+    /// the road of `--site`'s lots and quotes, ms (4 or 6), and with `--gaps` of the lots whose stops it prices
+    #[arg(long, default_value_t = 4)]
+    pub site_flight: i64,
     /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
     /// stored exit; without it either one stops
     #[arg(long)]
@@ -197,7 +202,7 @@ pub fn run(a: &Args) -> Result<()> {
     }
     if a.gaps {
         // under `--second-cells` the walk of the later sales is the second orders' alone, else the variants' beside the rows'
-        let extra: Vec<(u32, i64)> = if cells.is_empty() {
+        let mut extra: Vec<(u32, i64)> = if cells.is_empty() {
             variants.iter().map(|v| (v.cell, v.flight)).collect()
         } else {
             cells
@@ -205,6 +210,14 @@ pub fn run(a: &Args) -> Result<()> {
                 .flat_map(|c| a.flights.iter().map(move |&f| (c.news, f)))
                 .collect()
         };
+        if a.site_flight != 4 {
+            // the road's two cells, and cell 1504 (it charges an exit without a book) at the same road
+            let &(f, live, near) = SITE_CELLS
+                .iter()
+                .find(|c| c.0 == a.site_flight)
+                .context("--site-flight: 4 or 6")?;
+            extra.extend([(live, f), (near, f), (1504, f)]);
+        }
         for s in if cells.is_empty() { &spans } else { &second } {
             print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok, &extra)?);
         }

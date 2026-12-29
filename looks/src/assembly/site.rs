@@ -536,9 +536,10 @@ pub fn write(a: &Args, spans: &[Span], ranges: &[Range]) -> Result<()> {
             .find(|b| b.0 == name.as_str())
             .with_context(|| format!("no book {name}"))?;
         let row = rows::named(row)?;
-        let flight = if a.size { a.size_flight } else { 4 };
-        let &(_, live, near) = super::CELLS
+        let flight = if a.size { a.size_flight } else { a.site_flight };
+        let &(_, live, near) = super::SITE_CELLS
             .iter()
+            .chain(&super::CELLS)
             .find(|c| c.0 == flight)
             .context("no cells of the flight")?;
         let id = if row.near() { near } else { live };
