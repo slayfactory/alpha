@@ -536,7 +536,7 @@ pub fn write(a: &Args, spans: &[Span], ranges: &[Range]) -> Result<()> {
             .find(|b| b.0 == name.as_str())
             .with_context(|| format!("no book {name}"))?;
         let row = rows::named(row)?;
-        let flight = if a.size { a.size_flight } else { 4 };
+        let flight = if a.size { a.size_flight } else { a.site_flight };
         let (_, live, near) = super::cells_at(flight);
         let id = if row.near() { near } else { live };
         let mut all: Vec<Item> = Vec::new();

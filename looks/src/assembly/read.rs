@@ -837,8 +837,20 @@ pub fn range(
         })
         .map(|c| (c, false))
         .chain(TOUCH.iter().filter(|_| !short).map(|c| (c, true)));
+    // the site's books at another road than the pass's read that road's two cells, nothing else
+    let road = super::SITE_CELLS
+        .iter()
+        .find(|c| !a.size && !a.site.is_empty() && c.0 == a.site_flight && c.0 != 4);
+    ensure!(
+        a.site.is_empty() || a.size || a.site_flight == 4 || road.is_some(),
+        "--site-flight: 4 or 6"
+    );
     let asked: Vec<(i64, u32, bool, bool)> = match own {
         Some(cells) => cells.iter().map(|&(f, id)| (f, id, true, false)).collect(),
+        None if road.is_some() => road
+            .into_iter()
+            .flat_map(|&(f, live, near)| [(f, live, false, false), (f, near, true, false)])
+            .collect(),
         None => asked
             .flat_map(|(&(f, live, near), touch)| [(f, live, false, touch), (f, near, true, touch)])
             .collect(),

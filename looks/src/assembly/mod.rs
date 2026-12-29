@@ -23,6 +23,9 @@ use chrono::NaiveDate;
 
 /// The flights of the run, ms: live's cell and the near limit's at each.
 const CELLS: [(i64, u32, u32); 3] = [(4, 3404, 7101), (8, 3408, 7108), (16, 3416, 7116)];
+/// The roads the site's books are read at: 4 ms (the engine's pass) and 6 ms (`site-sets.md`, the road of 6 ms).
+const SITE_CELLS: [(i64, u32, u32); 2] = [(4, 3404, 7101), (6, 3406, 7106)];
+
 /// The same pair at any flight, for the readings that take the flight they are given (`--clean`, `--widths`, `--size`): the
 /// delay that carries the marks is one word of the call (7 ms = the news and an order 3 ms on its way).
 fn cells_at(flight: i64) -> (i64, u32, u32) {
@@ -123,6 +126,9 @@ pub struct Args {
     /// H-635: the brake's form for the launch as a row, at 4 and 8 ms
     #[arg(long, requires = "brake", conflicts_with = "brake_lines")]
     pub brake_launch: bool,
+    /// H-635: the switch-off line at the road of an order, on version 4's stored 4, 6 and 8 ms lots (`rows/brake/road.rs`)
+    #[arg(long, conflicts_with_all = ["brake", "score", "versions", "site", "only", "variants", "exits", "forward", "after_fill", "second_cells"])]
+    pub brake_road: bool,
     /// H-635: the same ranges' 8 ms lots, `--range`'s seven words
     #[arg(long, num_args = 7)]
     pub slow_range: Vec<String>,
@@ -152,6 +158,9 @@ pub struct Args {
     /// the flight of `--size`'s lots and quotes, ms
     #[arg(long, default_value_t = 4)]
     pub size_flight: i64,
+    /// the road of `--site`'s lots and quotes, ms (4 or 6), and with `--gaps` of the lots whose stops it prices
+    #[arg(long, default_value_t = 4)]
+    pub site_flight: i64,
     /// go on where a stopped lot has no print at or past its stop: `--gaps` writes it a gap of 0, the reading keeps its
     /// stored exit; without it either one stops
     #[arg(long)]
@@ -277,9 +286,8 @@ pub fn run(a: &Args) -> Result<()> {
             let (_, live, near) = cells_at(f);
             [(live, f), (near, f)]
         });
-        let extra: Vec<(u32, i64)> = if let Some(cells) = small {
-            cells
-                .asked()
+        let mut extra: Vec<(u32, i64)> = if let Some(set) = small {
+            set.asked()
                 .into_iter()
                 .map(|(f, c)| (c, f))
                 .chain(flights)
@@ -294,12 +302,28 @@ pub fn run(a: &Args) -> Result<()> {
                 .flat_map(|c| a.flights.iter().map(move |&f| (c.news, f)))
                 .collect()
         };
+        if a.site_flight != 4 {
+            // the road's two cells, and cell 1504 (it charges an exit without a book) at the same road
+            let &(f, live, near) = SITE_CELLS
+                .iter()
+                .find(|c| c.0 == a.site_flight)
+                .context("--site-flight: 4 or 6")?;
+            extra.extend([(live, f), (near, f), (1504, f)]);
+        }
         for s in if cells.is_empty() { &spans } else { &second } {
             print!("{}", gaps::write(s, &a.tape, a.no_crossing_ok, &extra)?);
         }
         return Ok(());
     }
     std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
+    if a.brake_road {
+        let mut read = Vec::new();
+        for (i, s) in spans.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| spans.get(k));
+            read.push(read::range(a, s, carry, Some(&rows::brake::road::CELLS))?);
+        }
+        return rows::brake::road::run(a, &spans, &read);
+    }
     if a.brake {
         let slow_spans = spans_of(&a.slow_range)?;
         let (mut read, mut slow) = (Vec::new(), Vec::new());
