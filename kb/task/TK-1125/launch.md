@@ -4,7 +4,7 @@ Owner: «ну давай ещзе поищешь взлом для сокращ�
 
 **In five lines.**
 1. To launch: version 4, a third taken at +2.5 %, the brake, 1x, 500 $ fixed. Whole road 4 ms: fall 7.1 % / risk-reward 1.98 / 4 362 $ (February - July) | 7.1 % / 2.15 / 1 366 $ (1 October - 18 December), seen days, backtest.
-2. **Plan by the row «as in life»** (the measured tail in it, a model): 7.4 / 1.91 / 3 997 | 7.2 / 2.04 / 1 165 $; in 30 days 662 $ | 442 $, the poorer and later range; with the far stop of steps (c) and (d) about 620 | 430; October - December not yet cut for the choice made on it (about 0.86, model). **Fall to plan with: 107 $ (21 %)**, not 7 %: one lot on a still coin can lose 57 - 64 $ at once.
+2. **Plan by the row «as in life»** (the measured tail in it, a model): 7.4 / 1.91 / 3 997 | 7.2 / 2.04 / 1 165 $. October - December is cut to 0.921 for the choice made on it (`neighbours.md`, item 4): **in 30 days 662 $ | 407 $**, the poorer and later range; with the far stop of steps (c) and (d) about 620 | 395 (arithmetic). **Fall to plan with: 107 $ (21 %)**, not 7 %: one lot on a still coin can lose 57 - 64 $ at once.
 3. A silent robot is the new risk: at the worst 60 s the fall is 36 | 14 %. A watcher after 1 s of silence holds it at 8.7 | 9.8 % (§ Guard).
 4. The first real order (20 $) needs the core's M1 - M4 and M9, the market exits of M6, the fills of M7 and M8, the live `@trade` feed, signed orders, the account stream, close-all at a restart, the position check, filters, hedge mode and the daily replay; none is written (§2, §5).
 5. Step (b) asks two counts: 14 of 20 promised in the first ms filled, and 20 of 30 promised within 4 ms. Open with the owner: four things (§6).
@@ -29,13 +29,13 @@ Measured in AWS Tokyo on 29.12 (`delay-tail.md`, `spec-v10.md` §16). Ms from th
 | 2 ms | 6.5 / 2.16 / 5 639 | 4.8 / 2.45 / 2 092 | 935 \| 794 | `neighbours.md` |
 | 3 ms | 6.0 / 2.01 / 4 944 | 5.0 / 2.32 / 1 685 | 819 \| 640 | `neighbours.md` |
 | **4 ms, the main road** | **7.1 / 1.98 / 4 362** | **7.1 / 2.15 / 1 366** | **723 \| 519** | `spec-v10.md` (after R5) |
-| **as in life: the plan** (critic's model) | **7.4 / 1.91 / 3 997** | **7.2 / 2.04 / 1 165** | **662 \| 442** | `delay-tail.md`, `spec-v10.md` §16 |
+| **as in life: the plan** (critic's model) | **7.4 / 1.91 / 3 997** | **7.2 / 2.04 / 1 165** | **662 \| 407** (442 before the cut of 0.921) | `delay-tail.md`, `spec-v10.md` §16 |
 | 6 ms (the page before; the fall of 8.6 % was drawn on it) | 7.8 / 1.86 / 3 469 | 8.0 / 2.01 / 848 | 575 \| 322 | `small-sticks.md` |
 | 7 ms, the hard side | 9.0 / 1.76 / 2 922 | 6.4 / 1.93 / 832 | 484 \| 316 | `delay-tail.md` |
 
 Rows other than 4 ms were counted before the R5 charge repair (4 ms then: 4 366 | 1 372 $).
 
-- October - December is the range where the stop's share, the exit and the window were picked (on version 1); `neighbours.md` reads its $ as about 0.86 of the base (model: 1 372 $ as about 1 190), the count for version 4 runs on `t3/tk1125-tops-oct`, and the plan row of that range follows it.
+- October - December is the range where the stop's share, the exit and the window were picked (on version 1); version 4's six neighbours there give 1 264 $ against 1 372, 0.921 (`neighbours.md`, item 4; the rule was written before the run), so the $ to plan with are 1 264 at 4 ms and about 1 073 as in life (1 165 x 0.921, arithmetic). February - July needs no cut (+1.0 %). The other rows of the table are as run.
 - The 2 and 3 ms rows passed the verifier's recount (`tk1125-verifier-2026-12-29-three-tops.md`); new lots filled in the first ms are 51 | 45 % of the $ gained from 4 to 3 ms and 58 | 85 % from 3 to 2, so the plan does not stand on them.
 
 **1 - 28 December** (4 ms, `week-dec28.md`, counted before R5): brake 7.1 % / 1.54 / +231.3 $ / 164 trades; no brake 9.5 % / 1.56 / +297.3 $ / 164. 26 - 28.12 alone is one coin (MAGMAUSDT: 61.4 of 77.4 $).

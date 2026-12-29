@@ -116,7 +116,7 @@ Version 4 with a third, **with the brake**; largest fall % / risk-reward / $; Fe
 | road | February - July | October - December |
 |---|---|---|
 | **headline: the whole road 4 ms** | 7.1 / 1.98 / 4 366 | 7.1 / 2.15 / 1 372 |
-| the plan: as in life with the measured tail (the critic's model) | 7.4 / 1.91 / 3 997 | 7.2 / 2.04 / 1 165 |
+| the plan: as in life with the measured tail (the critic's model) | 7.4 / 1.91 / 3 997 | 7.2 / 2.04 / 1 165; $ to plan with about 1 073: the stop, the exit and the window were picked on this range, their six neighbours give 0.921 of the base (`neighbours.md`, item 4) |
 | as in life, autumn news, the order's way 3 ms flat (`В-396`, 24 draws) | 8.2 / 1.80 / 3 135 | 6.8 / 1.93 / 941 |
 | the hard side: the whole road 7 ms | 9.0 / 1.76 / 2 922 | 6.4 / 1.93 / 832 |
 
