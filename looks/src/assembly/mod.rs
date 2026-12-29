@@ -108,6 +108,9 @@ pub struct Args {
     /// H-635: the brake's form for the launch as a row, at 4 and 8 ms
     #[arg(long, requires = "brake", conflicts_with = "brake_lines")]
     pub brake_launch: bool,
+    /// H-635: the switch-off line at the road of an order, on version 4's stored 4, 6 and 8 ms lots (`rows/brake/road.rs`)
+    #[arg(long, conflicts_with_all = ["brake", "score", "versions", "site", "only", "variants", "exits", "forward", "after_fill", "second_cells"])]
+    pub brake_road: bool,
     /// H-635: the same ranges' 8 ms lots, `--range`'s seven words
     #[arg(long, num_args = 7)]
     pub slow_range: Vec<String>,
@@ -217,6 +220,14 @@ pub fn run(a: &Args) -> Result<()> {
         return Ok(());
     }
     std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
+    if a.brake_road {
+        let mut read = Vec::new();
+        for (i, s) in spans.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| spans.get(k));
+            read.push(read::range(a, s, carry, Some(&rows::brake::road::CELLS))?);
+        }
+        return rows::brake::road::run(a, &spans, &read);
+    }
     if a.brake {
         let slow_spans = spans_of(&a.slow_range)?;
         let (mut read, mut slow) = (Vec::new(), Vec::new());
