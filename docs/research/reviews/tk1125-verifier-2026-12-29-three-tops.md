@@ -62,3 +62,32 @@ Not blocking, for a later change: `--brake-cell` does not check that the cell fl
 - My falls by coin are of grids 0 and 250 only.
 
 RETURN t3/tk1125-three-tops 9c4dbb17b67046758dd1f18a52b4db6e790c7ccb
+
+# Second reading, @ e4b41fd5fc94ba9467e32e77882a91d89fb368c0 - LAND
+
+Scope vs owner words: «провалидируй» and «надо доебаться» - the page now says what its own rule could not see. Speed first: n/a - a text diff; the recount read stored lots, under two minutes.
+
+- **The diff:** six files, text only. The trees of `looks/`, `src/`, `tools/` and `.github/` and all 24 tsv are those of 9c4dbb17b. The rules written before the numbers are untouched.
+- **The texts:** T1 - T5 are in as given. The critic's five for `neighbours.md`, the row of `spec-v10.md` and the line of the critic's own spec record are in as given, each in its place; both records are unchanged.
+- **The card bullet** agrees with the page: 3 ms, 2 ms, +1.0 % and its interval, about 1 190 for 1 372 $.
+
+Own count from the stored lots, own deposit and brake:
+
+| figure on the page | mine |
+|---|---|
+| stop 0.15: size +1 759, exit -544, together -166 | +1 759 / -544 / -166, on 6 042 lots held under both |
+| at the base's lot 5.8 / 2.40 / 3 965; base's exits at 0.15's lot 9.0 / 2.03 / 5 859 | 5.8 / 2.40 / 3 965; 9.0 / 2.03 / 5 859 |
+| $ per 100 $ of lot 0.97 / 1.08 / 1.15; 38 % at the full 500 $ | 0.972 / 1.075 / 1.149; 37.6 % |
+| six neighbours +1.0 % [-2.7 .. +5.2] | +1.0 % [-2.7 .. +5.0], blocks of 3 days, the brake not dealt again |
+| half of the first-ms fills missed: 4 848 \| 1 479, 4 255 \| 1 263, 3 882 \| 1 046 | 4 841 \| 1 483, 4 275 \| 1 277, 3 921 \| 1 061: means of 12 draws, whose spread is 160 - 300 $ |
+| first-ms share of the gain, 4 to 3 ms: 51 \| 45 % | 48 \| 46 % |
+| the same, 3 to 2 ms: 58 \| 85 % | 58 \| 86 % |
+| 300 ms: without TACUSDT of 7 - 12 July 5.7 against 5.2 | 5.7 against 5.2 |
+
+The small differences are the draw and how a lot is matched between two roads (mine: coin, side, grid, send within 1 s). With every first-ms fill missed my $ equal the critic's in all six cells.
+
+**Outside the branch:** the page gives H-638 the label «описательно», the Chronicle row has no verdict yet (read 29.12, 18:48 UTC). The critic's text for it is in section 6 of that record; it goes in before the merge.
+
+Not checked: the critic's detector counts (at what top the 15 % rule fires), the redraws of the fall at 300 ms, and the 0.864 of October - December, which is read from version 1's stored cells.
+
+LAND t3/tk1125-three-tops e4b41fd5fc94ba9467e32e77882a91d89fb368c0
