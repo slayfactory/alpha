@@ -556,6 +556,7 @@ struct Line<'a> {
 }
 
 fn put(out: &mut String, l: &Line<'_>, m: &Measure) {
+    let done = out.len();
     for (s, side) in m.sides.iter().zip(["all", "long", "short"]) {
         let months: Vec<String> = m
             .months
@@ -592,6 +593,13 @@ fn put(out: &mut String, l: &Line<'_>, m: &Measure) {
             months.join(" ")
         );
     }
+    // also to the log at once: a run that dies later has said its rows
+    print!(
+        "row\t{}",
+        out.get(done..)
+            .and_then(|x| x.split_inclusive('\n').next())
+            .unwrap_or("")
+    );
 }
 
 /// One row on one road, then the larger order at its bad case. `set` and `own` hold the row's and version 4's candidates, a
@@ -1001,14 +1009,18 @@ pub(super) fn run(pairs: &[Pair<'_>], threads: usize) -> Result<Vec<(&'static st
     for g in &grounds {
         gate(g, threads)?;
     }
+    // with the 4 ms cells alone (the stored lots): the rows and the stresses; with the 3, 6 and 8 ms cells: the other roads
+    if grounds.iter().all(|g| g.at(3).is_ok()) {
+        let mut roads = HEAD.to_owned();
+        for g in &grounds {
+            fixed(&mut roads, g, 3, &specs, threads)?;
+            lived(&mut roads, g, &specs, threads)?;
+        }
+        return Ok(vec![("double-roads.tsv", roads)]);
+    }
     let mut rows = HEAD.to_owned();
     for g in &grounds {
         fixed(&mut rows, g, 4, &specs, threads)?;
-    }
-    let mut roads = HEAD.to_owned();
-    for g in &grounds {
-        fixed(&mut roads, g, 3, &specs, threads)?;
-        lived(&mut roads, g, &specs, threads)?;
     }
     let mut stress = HEAD.to_owned();
     for g in &grounds {
@@ -1017,7 +1029,6 @@ pub(super) fn run(pairs: &[Pair<'_>], threads: usize) -> Result<Vec<(&'static st
     }
     Ok(vec![
         ("double-rows.tsv", rows),
-        ("double-roads.tsv", roads),
         ("double-stress.tsv", stress),
     ])
 }

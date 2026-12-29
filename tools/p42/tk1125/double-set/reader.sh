@@ -1,7 +1,7 @@
 #!/bin/bash
 # Glue: TK-1125 H-639, after the engine passes: the gates, the exit news, the lots of H-633 (S at 4 / 6 / 8 ms) and of the
 # neighbour run (version 4 at 3 ms) beside the new ones, one walk of the later sales over all of them, the tables. Computes
-# nothing. usage: reader.sh <look of this branch> <k: the last engine pass> <gate|news|walk|count|double>...
+# nothing. usage: reader.sh <look of this branch> <k: the last engine pass> <gate|news|walk|count|base|double>...
 set -euo pipefail
 export LC_ALL=C
 LOOK=$1; K=$2; shift 2
@@ -27,10 +27,10 @@ same() { # <label> <file a> <cell a> <file b> <cell b>
 column() { head -1 $1 | awk -F'\t' '{for(i=1;i<=NF;i++) if($i=="cell"){print i; exit}}'; }
 
 for STAGE in "$@"; do
-  if [ $STAGE = count ] || [ $STAGE = double ]; then
-    # the count of c reads H-633's stored 4 ms lots, before any new cell, both ranges in one run; `double` reads a range a
-    # run (every cell is held in memory with its lots' prints)
-    sets="fj,oct"; [ $STAGE = double ] && sets="${RANGES:-oct fj}"
+  if [ $STAGE = count ] || [ $STAGE = base ] || [ $STAGE = double ]; then
+    # `count` and `base` (the 4 ms rows and the stresses) read H-633's stored 4 ms lots, no new cell; `double` (3 ms and as
+    # in life) reads the new ones. A range a run (every cell is held in memory with its lots' prints), `count` both at once
+    sets="${RANGES:-oct fj}"; [ $STAGE = count ] && sets="fj,oct"
     for set in $sets; do
       s=$(date +%s); A=; B=; clocks="4:8504:8704"; O=$W/out-$STAGE
       for r in ${set/,/ }; do
@@ -38,8 +38,10 @@ for STAGE in "$@"; do
         [ $STAGE = double ] || V=$SS/$r/v
         A="$A --range $N $FROM $TO $V 0 0 0"; B="$B --second-range $N $FROM $TO $V 0 0 0"
       done
-      name=double-count
-      if [ $STAGE = double ]; then clocks="3:7103:8703 4:8504:8704 6:8506:8706 8:8508:8708"; name=double; O=$O-$set; fi
+      name=double
+      [ $STAGE != count ] || name=double-count
+      [ $STAGE != double ] || clocks="3:7103:8703 4:8504:8704 6:8506:8706 8:8508:8708"
+      [ $STAGE = count ] || O=$O-$set
       mkdir -p $O; R=$set
       $LOOK assembly $A $B --sticks $name --stick-cells $clocks --tape $TICKS --threads 8 --out $O > $O/run.log 2>&1 || { tail -20 $O/run.log; exit 1; }
       wall $STAGE
