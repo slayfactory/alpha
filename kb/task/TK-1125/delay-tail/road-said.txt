@@ -1,0 +1,36 @@
+gate	2026-02-01_2026-07-31	stop exits of 4 ms lots re-read at 7 ms	entered alike 1259	same $ 908	sum of differences 27.32 $	sum of sizes 144.75 $	unwalked 0
+gate	2026-02-01_2026-07-31	colour exits of 4 ms lots re-read at 7 ms	entered alike 1912	same $ 1358	sum of differences 5.40 $	sum of sizes 40.52 $	unwalked 0
+gate	2026-02-01_2026-07-31	stop exits of 7 ms lots re-read at 4 ms	entered alike 1259	same $ 893	sum of differences 17.85 $	sum of sizes 117.26 $	unwalked 0
+gate	2026-02-01_2026-07-31	colour exits of 7 ms lots re-read at 4 ms	entered alike 1912	same $ 245	sum of differences 108.21 $	sum of sizes 127.74 $	unwalked 0
+gate	2026-02-01_2026-07-31	stop exits of 4 ms lots re-read at 12 ms	entered alike 803	same $ 613	sum of differences -15.51 $	sum of sizes 62.09 $	unwalked 0
+gate	2026-02-01_2026-07-31	colour exits of 4 ms lots re-read at 12 ms	entered alike 981	same $ 517	sum of differences 9.62 $	sum of sizes 35.97 $	unwalked 0
+gate	2026-02-01_2026-07-31	stop exits of 12 ms lots re-read at 4 ms	entered alike 803	same $ 593	sum of differences 15.45 $	sum of sizes 74.35 $	unwalked 0
+gate	2026-02-01_2026-07-31	colour exits of 12 ms lots re-read at 4 ms	entered alike 981	same $ 120	sum of differences 66.52 $	sum of sizes 82.98 $	unwalked 0
+unwalked	2026-02-01_2026-07-31	entry 7, exits 4	0
+unwalked	2026-02-01_2026-07-31	entry 4, exits 7	0
+unwalked	2026-02-01_2026-07-31	entry 4, stop 7, colour 4	0
+unwalked	2026-02-01_2026-07-31	entry 4, stop 4, colour 7	0
+unwalked	2026-02-01_2026-07-31	entry 12, exits 4	0
+unwalked	2026-02-01_2026-07-31	entry 4, exits 12	0
+gate	2026-10-01_2026-12-18	stop exits of 4 ms lots re-read at 7 ms	entered alike 388	same $ 316	sum of differences 4.19 $	sum of sizes 12.92 $	unwalked 0
+gate	2026-10-01_2026-12-18	colour exits of 4 ms lots re-read at 7 ms	entered alike 427	same $ 296	sum of differences 9.66 $	sum of sizes 16.05 $	unwalked 0
+gate	2026-10-01_2026-12-18	stop exits of 7 ms lots re-read at 4 ms	entered alike 388	same $ 316	sum of differences 3.58 $	sum of sizes 8.16 $	unwalked 0
+gate	2026-10-01_2026-12-18	colour exits of 7 ms lots re-read at 4 ms	entered alike 427	same $ 44	sum of differences 33.49 $	sum of sizes 47.90 $	unwalked 0
+gate	2026-10-01_2026-12-18	stop exits of 4 ms lots re-read at 12 ms	entered alike 344	same $ 284	sum of differences -10.98 $	sum of sizes 17.78 $	unwalked 0
+gate	2026-10-01_2026-12-18	colour exits of 4 ms lots re-read at 12 ms	entered alike 363	same $ 208	sum of differences 10.13 $	sum of sizes 20.24 $	unwalked 0
+gate	2026-10-01_2026-12-18	stop exits of 12 ms lots re-read at 4 ms	entered alike 344	same $ 268	sum of differences -0.18 $	sum of sizes 10.74 $	unwalked 0
+gate	2026-10-01_2026-12-18	colour exits of 12 ms lots re-read at 4 ms	entered alike 363	same $ 37	sum of differences 27.36 $	sum of sizes 41.92 $	unwalked 0
+unwalked	2026-10-01_2026-12-18	entry 7, exits 4	0
+unwalked	2026-10-01_2026-12-18	entry 4, exits 7	0
+unwalked	2026-10-01_2026-12-18	entry 4, stop 7, colour 4	0
+unwalked	2026-10-01_2026-12-18	entry 4, stop 4, colour 7	0
+unwalked	2026-10-01_2026-12-18	entry 12, exits 4	0
+unwalked	2026-10-01_2026-12-18	entry 4, exits 12	0
+gate	2026-02-01_2026-07-31	stop exits of 4 ms lots re-read at 7 ms	entered alike 1389	same $ 312	sum of differences 194.31 $	sum of sizes 556.60 $	unwalked 0
+gate	2026-02-01_2026-07-31	colour exits of 4 ms lots re-read at 7 ms	entered alike 1604	same $ 1054	sum of differences 10.99 $	sum of sizes 54.33 $	unwalked 0
+gate	2026-02-01_2026-07-31	stop exits of 7 ms lots re-read at 4 ms	entered alike 1389	same $ 332	sum of differences 220.01 $	sum of sizes 505.11 $	unwalked 0
+gate	2026-02-01_2026-07-31	colour exits of 7 ms lots re-read at 4 ms	entered alike 1604	same $ 126	sum of differences 117.08 $	sum of sizes 139.77 $	unwalked 0
+gate	2026-10-01_2026-12-18	stop exits of 4 ms lots re-read at 7 ms	entered alike 441	same $ 89	sum of differences 70.87 $	sum of sizes 126.62 $	unwalked 0
+gate	2026-10-01_2026-12-18	colour exits of 4 ms lots re-read at 7 ms	entered alike 439	same $ 263	sum of differences 9.01 $	sum of sizes 16.47 $	unwalked 0
+gate	2026-10-01_2026-12-18	stop exits of 7 ms lots re-read at 4 ms	entered alike 441	same $ 91	sum of differences 98.62 $	sum of sizes 149.64 $	unwalked 0
+gate	2026-10-01_2026-12-18	colour exits of 7 ms lots re-read at 4 ms	entered alike 439	same $ 41	sum of differences 24.30 $	sum of sizes 43.17 $	unwalked 0

@@ -1,0 +1,517 @@
+range	row	brake	side	fall_pct	rr	usd	bad_fall_pct	trades
+2026-02-01_2026-07-31	whole road 4 ms	no brake	all	10.12	1.957	4607.8	10.57	1483.5
+2026-02-01_2026-07-31	whole road 4 ms	no brake	long	9.91	1.946	3059.1	9.68	900.2
+2026-02-01_2026-07-31	whole road 4 ms	no brake	short	8.33	1.955	1548.7	9.93	583.2
+2026-02-01_2026-07-31	whole road 4 ms	brake	all	7.11	1.978	4365.9	7.35	1483.5
+2026-02-01_2026-07-31	whole road 4 ms	brake	long	6.96	1.966	2898.2	7.27	900.2
+2026-02-01_2026-07-31	whole road 4 ms	brake	short	6.57	1.978	1467.8	8.21	583.2
+2026-02-01_2026-07-31	whole road 7 ms	no brake	all	14.75	1.680	3243.3	16.84	1349.5
+2026-02-01_2026-07-31	whole road 7 ms	no brake	long	12.72	1.696	2056.3	15.60	805.2
+2026-02-01_2026-07-31	whole road 7 ms	no brake	short	8.51	1.654	1187.0	11.68	544.2
+2026-02-01_2026-07-31	whole road 7 ms	brake	all	8.97	1.759	2922.2	9.43	1351.5
+2026-02-01_2026-07-31	whole road 7 ms	brake	long	7.83	1.774	1865.0	10.11	807.2
+2026-02-01_2026-07-31	whole road 7 ms	brake	short	6.38	1.734	1057.2	8.46	544.2
+2026-02-01_2026-07-31	whole road 8 ms	no brake	all	17.60	1.631	2801.8	24.57	1289.5
+2026-02-01_2026-07-31	whole road 8 ms	no brake	long	13.06	1.643	1738.2	21.51	766.2
+2026-02-01_2026-07-31	whole road 8 ms	no brake	short	10.34	1.615	1063.6	15.69	523.2
+2026-02-01_2026-07-31	whole road 8 ms	brake	all	10.13	1.746	2348.2	11.41	1293.5
+2026-02-01_2026-07-31	whole road 8 ms	brake	long	9.75	1.786	1509.3	12.41	770.0
+2026-02-01_2026-07-31	whole road 8 ms	brake	short	7.47	1.687	838.9	10.46	523.5
+2026-02-01_2026-07-31	whole road 12 ms	no brake	all	24.38	1.505	1568.3	30.48	1077.8
+2026-02-01_2026-07-31	whole road 12 ms	no brake	long	13.13	1.458	956.0	24.19	633.5
+2026-02-01_2026-07-31	whole road 12 ms	no brake	short	13.02	1.575	612.3	20.67	444.2
+2026-02-01_2026-07-31	whole road 12 ms	brake	all	11.46	1.534	1092.2	12.85	1082.8
+2026-02-01_2026-07-31	whole road 12 ms	brake	long	8.09	1.522	708.5	12.01	637.5
+2026-02-01_2026-07-31	whole road 12 ms	brake	short	8.50	1.544	383.7	11.82	445.2
+2026-02-01_2026-07-31	whole road 16 ms (old rule)	no brake	all	16.28	1.408	1218.4	30.60	899.0
+2026-02-01_2026-07-31	whole road 16 ms (old rule)	no brake	long	13.74	1.365	656.6	27.08	525.2
+2026-02-01_2026-07-31	whole road 16 ms (old rule)	no brake	short	15.44	1.483	561.8	20.51	373.8
+2026-02-01_2026-07-31	whole road 16 ms (old rule)	brake	all	9.18	1.437	781.0	12.96	902.8
+2026-02-01_2026-07-31	whole road 16 ms (old rule)	brake	long	10.32	1.396	433.7	14.05	528.0
+2026-02-01_2026-07-31	whole road 16 ms (old rule)	brake	short	9.19	1.519	347.3	11.06	374.8
+2026-02-01_2026-07-31	without the third, whole road 4 ms	no brake	all	11.16	1.878	4618.2	11.71	1482.5
+2026-02-01_2026-07-31	without the third, whole road 4 ms	no brake	long	10.24	1.896	3081.8	11.27	900.2
+2026-02-01_2026-07-31	without the third, whole road 4 ms	no brake	short	11.02	1.833	1536.4	15.09	582.2
+2026-02-01_2026-07-31	without the third, whole road 4 ms	brake	all	7.76	1.902	4295.7	7.95	1483.5
+2026-02-01_2026-07-31	without the third, whole road 4 ms	brake	long	7.08	1.906	2854.7	8.77	900.2
+2026-02-01_2026-07-31	without the third, whole road 4 ms	brake	short	8.25	1.878	1441.1	10.16	583.2
+2026-02-01_2026-07-31	without the third, whole road 7 ms	no brake	all	15.64	1.672	3298.8	19.38	1347.5
+2026-02-01_2026-07-31	without the third, whole road 7 ms	no brake	long	12.94	1.705	2108.7	16.02	805.2
+2026-02-01_2026-07-31	without the third, whole road 7 ms	no brake	short	10.20	1.618	1190.1	15.27	542.2
+2026-02-01_2026-07-31	without the third, whole road 7 ms	brake	all	9.25	1.757	2919.2	9.78	1350.5
+2026-02-01_2026-07-31	without the third, whole road 7 ms	brake	long	8.03	1.777	1861.1	10.59	807.2
+2026-02-01_2026-07-31	without the third, whole road 7 ms	brake	short	7.42	1.724	1058.1	9.64	543.2
+2026-02-01_2026-07-31	without the third, whole road 8 ms	no brake	all	18.01	1.631	2855.1	24.79	1287.5
+2026-02-01_2026-07-31	without the third, whole road 8 ms	no brake	long	13.43	1.662	1794.1	22.61	766.2
+2026-02-01_2026-07-31	without the third, whole road 8 ms	no brake	short	12.76	1.584	1061.0	18.71	521.2
+2026-02-01_2026-07-31	without the third, whole road 8 ms	brake	all	10.04	1.745	2317.4	11.49	1293.5
+2026-02-01_2026-07-31	without the third, whole road 8 ms	brake	long	10.12	1.803	1500.0	12.93	770.2
+2026-02-01_2026-07-31	without the third, whole road 8 ms	brake	short	7.88	1.656	817.4	10.93	523.2
+2026-02-01_2026-07-31	entry 7, exits 4	no brake	all	13.47	1.866	3679.7	15.46	1349.5
+2026-02-01_2026-07-31	entry 7, exits 4	no brake	long	11.96	1.844	2318.1	13.44	805.2
+2026-02-01_2026-07-31	entry 7, exits 4	no brake	short	7.05	1.905	1361.6	9.72	544.2
+2026-02-01_2026-07-31	entry 7, exits 4	brake	all	8.25	1.920	3372.9	9.26	1350.5
+2026-02-01_2026-07-31	entry 7, exits 4	brake	long	7.13	1.890	2123.3	8.95	806.2
+2026-02-01_2026-07-31	entry 7, exits 4	brake	short	5.27	1.975	1249.6	6.88	544.2
+2026-02-01_2026-07-31	entry 4, exits 7	no brake	all	11.73	1.827	4426.0	13.05	1481.5
+2026-02-01_2026-07-31	entry 4, exits 7	no brake	long	11.21	1.837	2912.3	11.82	898.2
+2026-02-01_2026-07-31	entry 4, exits 7	no brake	short	9.78	1.800	1513.7	12.38	583.2
+2026-02-01_2026-07-31	entry 4, exits 7	brake	all	7.62	1.848	4067.0	8.59	1481.5
+2026-02-01_2026-07-31	entry 4, exits 7	brake	long	7.29	1.848	2661.2	9.02	898.2
+2026-02-01_2026-07-31	entry 4, exits 7	brake	short	7.52	1.839	1405.7	9.51	583.2
+2026-02-01_2026-07-31	entry 4, stop 7, colour 4	no brake	all	11.47	1.817	4426.7	12.77	1481.5
+2026-02-01_2026-07-31	entry 4, stop 7, colour 4	no brake	long	10.96	1.825	2914.0	11.67	898.2
+2026-02-01_2026-07-31	entry 4, stop 7, colour 4	no brake	short	9.78	1.793	1512.7	12.39	583.2
+2026-02-01_2026-07-31	entry 4, stop 7, colour 4	brake	all	7.62	1.835	4063.1	8.61	1481.5
+2026-02-01_2026-07-31	entry 4, stop 7, colour 4	brake	long	7.22	1.832	2659.5	9.02	898.2
+2026-02-01_2026-07-31	entry 4, stop 7, colour 4	brake	short	7.53	1.830	1403.6	9.51	583.2
+2026-02-01_2026-07-31	entry 4, stop 4, colour 7	no brake	all	10.38	1.968	4607.1	10.85	1483.5
+2026-02-01_2026-07-31	entry 4, stop 4, colour 7	no brake	long	10.16	1.960	3057.4	9.94	900.2
+2026-02-01_2026-07-31	entry 4, stop 4, colour 7	no brake	short	8.33	1.962	1549.7	9.92	583.2
+2026-02-01_2026-07-31	entry 4, stop 4, colour 7	brake	all	7.20	1.987	4355.1	7.48	1483.5
+2026-02-01_2026-07-31	entry 4, stop 4, colour 7	brake	long	7.09	1.980	2896.9	7.30	900.2
+2026-02-01_2026-07-31	entry 4, stop 4, colour 7	brake	short	6.57	1.978	1458.3	8.22	583.2
+2026-02-01_2026-07-31	entry 12, exits 4	no brake	all	12.64	1.714	2058.2	20.35	1078.8
+2026-02-01_2026-07-31	entry 12, exits 4	no brake	long	8.76	1.691	1268.4	17.59	634.5
+2026-02-01_2026-07-31	entry 12, exits 4	no brake	short	8.57	1.747	789.8	12.99	444.2
+2026-02-01_2026-07-31	entry 12, exits 4	brake	all	8.75	1.723	1731.8	9.93	1080.8
+2026-02-01_2026-07-31	entry 12, exits 4	brake	long	7.30	1.700	1085.2	10.14	636.5
+2026-02-01_2026-07-31	entry 12, exits 4	brake	short	5.13	1.755	646.6	8.57	444.2
+2026-02-01_2026-07-31	entry 4, exits 12	no brake	all	13.47	1.642	4050.1	16.37	1481.5
+2026-02-01_2026-07-31	entry 4, exits 12	no brake	long	12.66	1.635	2661.8	15.53	898.2
+2026-02-01_2026-07-31	entry 4, exits 12	no brake	short	10.31	1.645	1388.2	13.14	583.2
+2026-02-01_2026-07-31	entry 4, exits 12	brake	all	9.55	1.722	3605.2	9.45	1483.5
+2026-02-01_2026-07-31	entry 4, exits 12	brake	long	9.64	1.710	2382.8	11.43	900.2
+2026-02-01_2026-07-31	entry 4, exits 12	brake	short	7.88	1.734	1222.3	9.98	583.2
+2026-02-01_2026-07-31	as in life, news autumn, order 3 ms flat	no brake	all	13.17	1.749	3494.5	15.52	1357.4
+2026-02-01_2026-07-31	as in life, news autumn, order 3 ms flat	no brake	long	11.69	1.756	2258.9	13.90	813.8
+2026-02-01_2026-07-31	as in life, news autumn, order 3 ms flat	no brake	short	9.00	1.730	1235.5	12.39	543.7
+2026-02-01_2026-07-31	as in life, news autumn, order 3 ms flat	brake	all	8.20	1.797	3134.5	9.11	1358.8
+2026-02-01_2026-07-31	as in life, news autumn, order 3 ms flat	brake	long	7.72	1.806	2040.7	9.53	815.1
+2026-02-01_2026-07-31	as in life, news autumn, order 3 ms flat	brake	short	6.94	1.776	1093.8	9.24	543.7
+2026-02-01_2026-07-31	as in life, news autumn, order 4 ms flat	no brake	all	15.35	1.664	3087.8	18.21	1312.2
+2026-02-01_2026-07-31	as in life, news autumn, order 4 ms flat	no brake	long	12.26	1.672	1964.9	15.47	782.5
+2026-02-01_2026-07-31	as in life, news autumn, order 4 ms flat	no brake	short	9.39	1.648	1122.9	13.34	529.7
+2026-02-01_2026-07-31	as in life, news autumn, order 4 ms flat	brake	all	9.11	1.730	2708.0	9.79	1314.6
+2026-02-01_2026-07-31	as in life, news autumn, order 4 ms flat	brake	long	7.87	1.744	1744.6	10.09	784.8
+2026-02-01_2026-07-31	as in life, news autumn, order 4 ms flat	brake	short	7.09	1.706	963.3	9.40	529.8
+2026-02-01_2026-07-31	as in life, news autumn, order's way as measured	no brake	all	11.27	1.868	4175.4	12.85	1430.6
+2026-02-01_2026-07-31	as in life, news autumn, order's way as measured	no brake	long	10.81	1.864	2759.0	11.58	864.6
+2026-02-01_2026-07-31	as in life, news autumn, order's way as measured	no brake	short	8.60	1.859	1416.4	11.28	566.1
+2026-02-01_2026-07-31	as in life, news autumn, order's way as measured	brake	all	7.62	1.891	3878.4	8.32	1431.0
+2026-02-01_2026-07-31	as in life, news autumn, order's way as measured	brake	long	7.35	1.882	2563.0	8.59	864.9
+2026-02-01_2026-07-31	as in life, news autumn, order's way as measured	brake	short	6.68	1.889	1315.4	8.79	566.1
+2026-02-01_2026-07-31	as in life, news autumn, order 2 ms flat	no brake	all	12.01	1.830	3928.5	13.57	1403.2
+2026-02-01_2026-07-31	as in life, news autumn, order 2 ms flat	no brake	long	11.14	1.832	2574.7	12.09	845.0
+2026-02-01_2026-07-31	as in life, news autumn, order 2 ms flat	no brake	short	8.75	1.817	1353.8	11.56	558.2
+2026-02-01_2026-07-31	as in life, news autumn, order 2 ms flat	brake	all	7.79	1.866	3612.8	8.48	1403.8
+2026-02-01_2026-07-31	as in life, news autumn, order 2 ms flat	brake	long	7.33	1.863	2370.7	8.54	845.6
+2026-02-01_2026-07-31	as in life, news autumn, order 2 ms flat	brake	short	6.83	1.858	1242.0	8.90	558.2
+2026-02-01_2026-07-31	as in life, news autumn, order 1 ms flat	no brake	all	10.82	1.885	4249.8	12.07	1438.6
+2026-02-01_2026-07-31	as in life, news autumn, order 1 ms flat	no brake	long	10.39	1.877	2808.3	10.94	869.5
+2026-02-01_2026-07-31	as in life, news autumn, order 1 ms flat	no brake	short	8.67	1.881	1441.5	11.20	569.1
+2026-02-01_2026-07-31	as in life, news autumn, order 1 ms flat	brake	all	7.44	1.908	3967.2	8.13	1438.8
+2026-02-01_2026-07-31	as in life, news autumn, order 1 ms flat	brake	long	7.18	1.895	2620.1	8.47	869.8
+2026-02-01_2026-07-31	as in life, news autumn, order 1 ms flat	brake	short	6.75	1.913	1347.1	8.74	569.1
+2026-02-01_2026-07-31	as in life, news autumn, news alone	no brake	all	10.80	1.903	4354.3	12.02	1451.0
+2026-02-01_2026-07-31	as in life, news autumn, news alone	no brake	long	10.41	1.894	2880.2	10.67	877.8
+2026-02-01_2026-07-31	as in life, news autumn, news alone	no brake	short	8.58	1.900	1474.2	10.92	573.3
+2026-02-01_2026-07-31	as in life, news autumn, news alone	brake	all	7.43	1.922	4081.4	8.01	1451.2
+2026-02-01_2026-07-31	as in life, news autumn, news alone	brake	long	7.21	1.909	2697.5	8.33	878.0
+2026-02-01_2026-07-31	as in life, news autumn, news alone	brake	short	6.75	1.926	1383.9	8.62	573.3
+2026-02-01_2026-07-31	as in life, news autumn, way 1.5	no brake	all	11.64	1.836	3986.9	13.40	1409.8
+2026-02-01_2026-07-31	as in life, news autumn, way 1.5	no brake	long	10.92	1.835	2618.9	12.32	849.4
+2026-02-01_2026-07-31	as in life, news autumn, way 1.5	no brake	short	8.72	1.824	1368.0	11.77	560.5
+2026-02-01_2026-07-31	as in life, news autumn, way 1.5	brake	all	7.78	1.870	3661.6	8.72	1410.6
+2026-02-01_2026-07-31	as in life, news autumn, way 1.5	brake	long	7.48	1.865	2405.1	9.02	850.1
+2026-02-01_2026-07-31	as in life, news autumn, way 1.5	brake	short	6.79	1.865	1256.6	9.20	560.5
+2026-02-01_2026-07-31	as in life, news autumn, way 3	no brake	all	13.13	1.733	3328.0	16.56	1330.9
+2026-02-01_2026-07-31	as in life, news autumn, way 3	no brake	long	11.60	1.737	2150.0	14.91	796.8
+2026-02-01_2026-07-31	as in life, news autumn, way 3	no brake	short	9.45	1.721	1178.0	13.11	534.1
+2026-02-01_2026-07-31	as in life, news autumn, way 3	brake	all	8.31	1.778	2949.1	9.49	1332.2
+2026-02-01_2026-07-31	as in life, news autumn, way 3	brake	long	8.04	1.787	1923.9	10.09	798.0
+2026-02-01_2026-07-31	as in life, news autumn, way 3	brake	short	7.05	1.757	1025.2	9.51	534.2
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 3 ms flat	no brake	all	13.13	1.729	3434.5	15.75	1343.8
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 3 ms flat	no brake	long	11.84	1.739	2213.7	13.77	805.0
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 3 ms flat	no brake	short	9.11	1.709	1220.8	12.61	538.8
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 3 ms flat	brake	all	8.24	1.783	3065.2	9.21	1345.7
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 3 ms flat	brake	long	7.66	1.789	1985.8	9.48	806.8
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 3 ms flat	brake	short	6.99	1.769	1079.4	9.33	538.9
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 4 ms flat	no brake	all	15.02	1.656	3030.4	18.36	1295.9
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 4 ms flat	no brake	long	12.23	1.665	1912.8	15.78	771.6
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 4 ms flat	no brake	short	9.66	1.642	1117.6	13.66	524.3
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 4 ms flat	brake	all	9.10	1.726	2631.8	9.88	1298.9
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 4 ms flat	brake	long	8.03	1.740	1686.1	10.67	774.6
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 4 ms flat	brake	short	7.21	1.703	945.7	9.63	524.4
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order's way as measured	no brake	all	11.22	1.865	4098.0	12.46	1409.3
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order's way as measured	no brake	long	10.83	1.860	2702.4	11.42	851.5
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order's way as measured	no brake	short	8.39	1.858	1395.5	10.93	557.8
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order's way as measured	brake	all	7.62	1.883	3809.6	8.14	1409.6
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order's way as measured	brake	long	7.43	1.873	2511.1	8.37	851.8
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order's way as measured	brake	short	6.53	1.884	1298.5	8.58	557.8
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 2 ms flat	no brake	all	12.17	1.816	3839.0	14.00	1384.4
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 2 ms flat	no brake	long	11.40	1.820	2510.6	12.29	833.5
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 2 ms flat	no brake	short	8.78	1.798	1328.4	11.85	550.9
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 2 ms flat	brake	all	7.86	1.846	3521.5	8.52	1385.2
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 2 ms flat	brake	long	7.39	1.846	2306.1	8.49	834.4
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 2 ms flat	brake	short	6.80	1.837	1215.4	8.90	550.9
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 1 ms flat	no brake	all	11.21	1.872	4149.0	12.31	1414.7
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 1 ms flat	no brake	long	10.88	1.866	2734.6	11.39	854.5
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 1 ms flat	no brake	short	8.46	1.867	1414.4	10.86	560.2
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 1 ms flat	brake	all	7.52	1.892	3865.9	8.03	1415.0
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 1 ms flat	brake	long	7.30	1.881	2546.3	8.29	854.8
+2026-02-01_2026-07-31	as in life, news Feb-Jul, order 1 ms flat	brake	short	6.62	1.897	1319.6	8.72	560.2
+2026-02-01_2026-07-31	as in life, news Feb-Jul, news alone	no brake	all	10.65	1.902	4295.3	11.68	1431.2
+2026-02-01_2026-07-31	as in life, news Feb-Jul, news alone	no brake	long	10.41	1.892	2844.9	10.58	866.2
+2026-02-01_2026-07-31	as in life, news Feb-Jul, news alone	no brake	short	8.60	1.900	1450.3	10.90	564.9
+2026-02-01_2026-07-31	as in life, news Feb-Jul, news alone	brake	all	7.32	1.920	4032.0	7.81	1431.3
+2026-02-01_2026-07-31	as in life, news Feb-Jul, news alone	brake	long	7.17	1.906	2668.4	7.94	866.4
+2026-02-01_2026-07-31	as in life, news Feb-Jul, news alone	brake	short	6.69	1.925	1363.7	8.77	564.9
+2026-02-01_2026-07-31	as in life, news Feb-Jul, way 1.5	no brake	all	12.08	1.818	3887.7	13.78	1387.9
+2026-02-01_2026-07-31	as in life, news Feb-Jul, way 1.5	no brake	long	11.39	1.816	2540.9	12.60	835.5
+2026-02-01_2026-07-31	as in life, news Feb-Jul, way 1.5	no brake	short	8.80	1.809	1346.8	12.08	552.4
+2026-02-01_2026-07-31	as in life, news Feb-Jul, way 1.5	brake	all	7.84	1.849	3562.3	8.64	1388.9
+2026-02-01_2026-07-31	as in life, news Feb-Jul, way 1.5	brake	long	7.48	1.843	2327.3	8.65	836.4
+2026-02-01_2026-07-31	as in life, news Feb-Jul, way 1.5	brake	short	6.76	1.850	1235.0	8.95	552.4
+2026-02-01_2026-07-31	as in life, news Feb-Jul, way 3	no brake	all	13.09	1.720	3251.4	16.39	1313.9
+2026-02-01_2026-07-31	as in life, news Feb-Jul, way 3	no brake	long	11.58	1.724	2089.9	14.71	786.2
+2026-02-01_2026-07-31	as in life, news Feb-Jul, way 3	no brake	short	9.67	1.711	1161.5	13.28	527.7
+2026-02-01_2026-07-31	as in life, news Feb-Jul, way 3	brake	all	8.42	1.766	2866.7	9.49	1315.8
+2026-02-01_2026-07-31	as in life, news Feb-Jul, way 3	brake	long	8.04	1.769	1855.9	10.12	788.0
+2026-02-01_2026-07-31	as in life, news Feb-Jul, way 3	brake	short	7.21	1.757	1010.7	9.61	527.8
+2026-02-01_2026-07-31	sound robot, resting stop at 1.5	no brake	all	16.60	1.483	2832.3	19.37	1351.5
+2026-02-01_2026-07-31	sound robot, resting stop at 1.5	no brake	long	11.34	1.503	1828.9	15.52	807.2
+2026-02-01_2026-07-31	sound robot, resting stop at 1.5	no brake	short	13.24	1.447	1003.4	16.85	544.2
+2026-02-01_2026-07-31	sound robot, resting stop at 1.5	brake	all	9.51	1.532	2400.4	9.86	1353.5
+2026-02-01_2026-07-31	sound robot, resting stop at 1.5	brake	long	8.01	1.535	1554.5	10.50	809.2
+2026-02-01_2026-07-31	sound robot, resting stop at 1.5	brake	short	9.56	1.526	846.0	11.42	544.2
+2026-02-01_2026-07-31	sound robot, resting stop at 2	no brake	all	17.06	1.514	2943.0	18.92	1350.5
+2026-02-01_2026-07-31	sound robot, resting stop at 2	no brake	long	11.19	1.542	1894.4	14.64	806.2
+2026-02-01_2026-07-31	sound robot, resting stop at 2	no brake	short	10.64	1.467	1048.5	16.74	544.2
+2026-02-01_2026-07-31	sound robot, resting stop at 2	brake	all	9.52	1.559	2501.3	9.83	1353.5
+2026-02-01_2026-07-31	sound robot, resting stop at 2	brake	long	7.80	1.581	1615.0	10.14	809.2
+2026-02-01_2026-07-31	sound robot, resting stop at 2	brake	short	8.15	1.522	886.3	11.37	544.2
+2026-02-01_2026-07-31	sound robot, resting stop at 3	no brake	all	15.91	1.538	3011.5	18.76	1350.5
+2026-02-01_2026-07-31	sound robot, resting stop at 3	no brake	long	12.92	1.562	1924.8	15.92	806.2
+2026-02-01_2026-07-31	sound robot, resting stop at 3	no brake	short	10.32	1.498	1086.7	14.80	544.2
+2026-02-01_2026-07-31	sound robot, resting stop at 3	brake	all	9.13	1.571	2480.5	9.82	1353.5
+2026-02-01_2026-07-31	sound robot, resting stop at 3	brake	long	7.67	1.594	1599.4	10.25	809.2
+2026-02-01_2026-07-31	sound robot, resting stop at 3	brake	short	6.67	1.534	881.0	10.93	544.2
+2026-10-01_2026-12-18	whole road 4 ms	no brake	all	9.47	2.123	1476.6	10.74	473.8
+2026-10-01_2026-12-18	whole road 4 ms	no brake	long	7.33	2.141	857.4	9.83	229.8
+2026-10-01_2026-12-18	whole road 4 ms	no brake	short	5.23	2.067	619.2	7.02	244.0
+2026-10-01_2026-12-18	whole road 4 ms	brake	all	7.14	2.152	1372.1	7.53	474.8
+2026-10-01_2026-12-18	whole road 4 ms	brake	long	6.35	2.186	808.3	8.63	230.8
+2026-10-01_2026-12-18	whole road 4 ms	brake	short	5.23	2.075	563.8	6.95	244.0
+2026-10-01_2026-12-18	whole road 7 ms	no brake	all	8.15	1.951	963.9	10.41	413.8
+2026-10-01_2026-12-18	whole road 7 ms	no brake	long	7.27	2.041	662.1	10.77	200.8
+2026-10-01_2026-12-18	whole road 7 ms	no brake	short	10.64	1.792	301.8	16.01	213.0
+2026-10-01_2026-12-18	whole road 7 ms	brake	all	6.39	1.931	831.7	7.47	416.5
+2026-10-01_2026-12-18	whole road 7 ms	brake	long	5.87	2.062	569.9	9.89	203.5
+2026-10-01_2026-12-18	whole road 7 ms	brake	short	9.05	1.757	261.9	16.38	213.0
+2026-10-01_2026-12-18	whole road 8 ms	no brake	all	8.06	1.861	829.6	11.84	398.8
+2026-10-01_2026-12-18	whole road 8 ms	no brake	long	8.82	1.938	570.8	11.09	193.8
+2026-10-01_2026-12-18	whole road 8 ms	no brake	short	9.26	1.731	258.8	16.78	205.0
+2026-10-01_2026-12-18	whole road 8 ms	brake	all	6.36	1.845	694.0	7.80	401.5
+2026-10-01_2026-12-18	whole road 8 ms	brake	long	7.18	1.937	473.3	10.22	196.5
+2026-10-01_2026-12-18	whole road 8 ms	brake	short	7.65	1.717	220.7	15.10	205.0
+2026-10-01_2026-12-18	whole road 12 ms	no brake	all	13.52	1.640	529.2	23.13	344.8
+2026-10-01_2026-12-18	whole road 12 ms	no brake	long	17.00	1.684	354.1	20.28	171.8
+2026-10-01_2026-12-18	whole road 12 ms	no brake	short	8.10	1.569	175.1	17.30	173.0
+2026-10-01_2026-12-18	whole road 12 ms	brake	all	9.23	1.456	245.1	11.06	349.8
+2026-10-01_2026-12-18	whole road 12 ms	brake	long	8.65	1.417	169.0	11.63	175.8
+2026-10-01_2026-12-18	whole road 12 ms	brake	short	8.71	1.459	76.0	15.19	174.0
+2026-10-01_2026-12-18	whole road 16 ms (old rule)	no brake	all	9.46	1.716	589.3	17.90	288.8
+2026-10-01_2026-12-18	whole road 16 ms (old rule)	no brake	long	8.77	2.089	454.8	10.19	152.8
+2026-10-01_2026-12-18	whole road 16 ms (old rule)	no brake	short	7.95	1.359	134.5	19.89	136.0
+2026-10-01_2026-12-18	whole road 16 ms (old rule)	brake	all	6.97	1.600	460.7	9.34	291.0
+2026-10-01_2026-12-18	whole road 16 ms (old rule)	brake	long	7.42	2.006	378.0	8.01	155.0
+2026-10-01_2026-12-18	whole road 16 ms (old rule)	brake	short	8.76	1.228	82.6	17.10	136.0
+2026-10-01_2026-12-18	without the third, whole road 4 ms	no brake	all	9.73	2.104	1483.5	10.72	471.8
+2026-10-01_2026-12-18	without the third, whole road 4 ms	no brake	long	7.19	2.124	890.0	9.98	228.8
+2026-10-01_2026-12-18	without the third, whole road 4 ms	no brake	short	7.30	2.050	593.6	8.96	243.0
+2026-10-01_2026-12-18	without the third, whole road 4 ms	brake	all	6.98	2.122	1394.3	7.50	474.0
+2026-10-01_2026-12-18	without the third, whole road 4 ms	brake	long	7.51	2.179	839.7	8.55	231.0
+2026-10-01_2026-12-18	without the third, whole road 4 ms	brake	short	6.71	2.040	554.6	9.83	243.0
+2026-10-01_2026-12-18	without the third, whole road 7 ms	no brake	all	8.15	1.972	988.1	11.41	411.8
+2026-10-01_2026-12-18	without the third, whole road 7 ms	no brake	long	6.92	2.014	691.3	10.81	199.8
+2026-10-01_2026-12-18	without the third, whole road 7 ms	no brake	short	11.66	1.855	296.8	20.42	212.0
+2026-10-01_2026-12-18	without the third, whole road 7 ms	brake	all	6.69	1.983	867.5	7.82	416.5
+2026-10-01_2026-12-18	without the third, whole road 7 ms	brake	long	5.63	2.076	601.4	9.84	203.5
+2026-10-01_2026-12-18	without the third, whole road 7 ms	brake	short	8.74	1.846	266.1	17.44	213.0
+2026-10-01_2026-12-18	without the third, whole road 8 ms	no brake	all	8.21	1.907	864.3	12.14	396.8
+2026-10-01_2026-12-18	without the third, whole road 8 ms	no brake	long	8.60	1.916	594.0	11.22	192.8
+2026-10-01_2026-12-18	without the third, whole road 8 ms	no brake	short	10.28	1.837	270.3	20.37	204.0
+2026-10-01_2026-12-18	without the third, whole road 8 ms	brake	all	6.65	1.880	723.9	7.95	401.8
+2026-10-01_2026-12-18	without the third, whole road 8 ms	brake	long	7.00	1.896	486.0	10.40	196.8
+2026-10-01_2026-12-18	without the third, whole road 8 ms	brake	short	8.79	1.827	237.9	17.70	205.0
+2026-10-01_2026-12-18	entry 7, exits 4	no brake	all	8.23	2.149	1124.7	9.42	413.8
+2026-10-01_2026-12-18	entry 7, exits 4	no brake	long	6.76	2.278	749.5	9.56	200.8
+2026-10-01_2026-12-18	entry 7, exits 4	no brake	short	9.70	1.946	375.2	12.42	213.0
+2026-10-01_2026-12-18	entry 7, exits 4	brake	all	6.43	2.177	1079.3	7.06	416.5
+2026-10-01_2026-12-18	entry 7, exits 4	brake	long	6.15	2.354	720.8	9.27	203.5
+2026-10-01_2026-12-18	entry 7, exits 4	brake	short	8.12	1.942	358.6	12.71	213.0
+2026-10-01_2026-12-18	entry 4, exits 7	no brake	all	10.47	1.986	1436.4	11.22	473.8
+2026-10-01_2026-12-18	entry 4, exits 7	no brake	long	7.81	1.976	863.6	10.62	229.8
+2026-10-01_2026-12-18	entry 4, exits 7	no brake	short	8.57	1.948	572.8	10.00	244.0
+2026-10-01_2026-12-18	entry 4, exits 7	brake	all	7.43	2.006	1299.6	7.82	474.8
+2026-10-01_2026-12-18	entry 4, exits 7	brake	long	6.05	2.006	778.7	8.95	230.8
+2026-10-01_2026-12-18	entry 4, exits 7	brake	short	7.78	1.961	520.9	10.41	244.0
+2026-10-01_2026-12-18	entry 4, stop 7, colour 4	no brake	all	10.50	1.979	1428.9	11.24	473.8
+2026-10-01_2026-12-18	entry 4, stop 7, colour 4	no brake	long	7.82	1.967	858.2	10.63	229.8
+2026-10-01_2026-12-18	entry 4, stop 7, colour 4	no brake	short	8.54	1.943	570.7	9.99	244.0
+2026-10-01_2026-12-18	entry 4, stop 7, colour 4	brake	all	7.45	2.001	1299.0	7.84	474.8
+2026-10-01_2026-12-18	entry 4, stop 7, colour 4	brake	long	6.06	2.000	776.8	8.96	230.8
+2026-10-01_2026-12-18	entry 4, stop 7, colour 4	brake	short	7.78	1.958	522.3	10.40	244.0
+2026-10-01_2026-12-18	entry 4, stop 4, colour 7	no brake	all	9.44	2.131	1484.1	10.71	473.8
+2026-10-01_2026-12-18	entry 4, stop 4, colour 7	no brake	long	7.32	2.152	862.8	9.81	229.8
+2026-10-01_2026-12-18	entry 4, stop 4, colour 7	no brake	short	5.23	2.072	621.3	7.02	244.0
+2026-10-01_2026-12-18	entry 4, stop 4, colour 7	brake	all	7.12	2.161	1379.9	7.52	474.8
+2026-10-01_2026-12-18	entry 4, stop 4, colour 7	brake	long	6.35	2.197	813.9	8.62	230.8
+2026-10-01_2026-12-18	entry 4, stop 4, colour 7	brake	short	5.23	2.081	566.0	6.94	244.0
+2026-10-01_2026-12-18	entry 12, exits 4	no brake	all	9.85	1.997	690.4	12.55	344.8
+2026-10-01_2026-12-18	entry 12, exits 4	no brake	long	13.86	2.135	457.3	12.74	171.8
+2026-10-01_2026-12-18	entry 12, exits 4	no brake	short	7.30	1.828	233.1	11.81	173.0
+2026-10-01_2026-12-18	entry 12, exits 4	brake	all	7.29	1.988	569.0	8.12	349.5
+2026-10-01_2026-12-18	entry 12, exits 4	brake	long	8.88	2.116	376.6	10.20	175.5
+2026-10-01_2026-12-18	entry 12, exits 4	brake	short	8.08	1.833	192.4	11.16	174.0
+2026-10-01_2026-12-18	entry 4, exits 12	no brake	all	11.04	1.908	1303.7	11.81	473.5
+2026-10-01_2026-12-18	entry 4, exits 12	no brake	long	8.39	1.941	808.0	11.36	229.5
+2026-10-01_2026-12-18	entry 4, exits 12	no brake	short	10.50	1.836	495.7	12.13	244.0
+2026-10-01_2026-12-18	entry 4, exits 12	brake	all	7.69	1.969	1181.6	8.73	474.8
+2026-10-01_2026-12-18	entry 4, exits 12	brake	long	6.32	1.995	723.9	9.47	230.8
+2026-10-01_2026-12-18	entry 4, exits 12	brake	short	8.66	1.905	457.7	12.90	244.0
+2026-10-01_2026-12-18	as in life, news autumn, order 3 ms flat	no brake	all	8.24	1.930	1062.4	11.47	421.0
+2026-10-01_2026-12-18	as in life, news autumn, order 3 ms flat	no brake	long	8.12	2.022	678.5	11.20	206.3
+2026-10-01_2026-12-18	as in life, news autumn, order 3 ms flat	no brake	short	7.42	1.795	383.9	12.29	214.7
+2026-10-01_2026-12-18	as in life, news autumn, order 3 ms flat	brake	all	6.83	1.931	940.9	8.92	423.1
+2026-10-01_2026-12-18	as in life, news autumn, order 3 ms flat	brake	long	7.19	2.078	608.2	10.03	208.4
+2026-10-01_2026-12-18	as in life, news autumn, order 3 ms flat	brake	short	7.58	1.754	332.6	12.82	214.7
+2026-10-01_2026-12-18	as in life, news autumn, order 4 ms flat	no brake	all	7.92	1.895	912.8	12.36	403.4
+2026-10-01_2026-12-18	as in life, news autumn, order 4 ms flat	no brake	long	8.03	2.001	618.0	11.81	198.5
+2026-10-01_2026-12-18	as in life, news autumn, order 4 ms flat	no brake	short	8.54	1.733	294.8	15.34	204.9
+2026-10-01_2026-12-18	as in life, news autumn, order 4 ms flat	brake	all	6.52	1.872	777.6	8.70	405.8
+2026-10-01_2026-12-18	as in life, news autumn, order 4 ms flat	brake	long	6.77	2.020	530.3	10.06	200.8
+2026-10-01_2026-12-18	as in life, news autumn, order 4 ms flat	brake	short	8.73	1.690	247.3	15.22	204.9
+2026-10-01_2026-12-18	as in life, news autumn, order's way as measured	no brake	all	9.47	2.016	1301.1	10.95	450.7
+2026-10-01_2026-12-18	as in life, news autumn, order's way as measured	no brake	long	7.83	2.092	776.5	10.30	220.7
+2026-10-01_2026-12-18	as in life, news autumn, order's way as measured	no brake	short	5.95	1.910	524.5	8.93	230.0
+2026-10-01_2026-12-18	as in life, news autumn, order's way as measured	brake	all	7.29	2.057	1202.3	9.29	451.4
+2026-10-01_2026-12-18	as in life, news autumn, order's way as measured	brake	long	6.57	2.182	727.6	8.98	221.4
+2026-10-01_2026-12-18	as in life, news autumn, order's way as measured	brake	short	5.95	1.904	474.7	9.22	230.0
+2026-10-01_2026-12-18	as in life, news autumn, order 2 ms flat	no brake	all	9.34	1.975	1220.3	11.73	440.7
+2026-10-01_2026-12-18	as in life, news autumn, order 2 ms flat	no brake	long	8.05	2.029	734.7	11.01	215.9
+2026-10-01_2026-12-18	as in life, news autumn, order 2 ms flat	no brake	short	6.33	1.885	485.7	9.90	224.9
+2026-10-01_2026-12-18	as in life, news autumn, order 2 ms flat	brake	all	7.41	2.011	1111.8	9.49	442.1
+2026-10-01_2026-12-18	as in life, news autumn, order 2 ms flat	brake	long	6.94	2.115	677.7	9.44	217.2
+2026-10-01_2026-12-18	as in life, news autumn, order 2 ms flat	brake	short	6.40	1.876	434.2	10.17	224.9
+2026-10-01_2026-12-18	as in life, news autumn, order 1 ms flat	no brake	all	9.40	2.029	1336.5	10.78	453.7
+2026-10-01_2026-12-18	as in life, news autumn, order 1 ms flat	no brake	long	7.63	2.085	786.2	10.30	222.1
+2026-10-01_2026-12-18	as in life, news autumn, order 1 ms flat	no brake	short	5.62	1.944	550.3	8.16	231.5
+2026-10-01_2026-12-18	as in life, news autumn, order 1 ms flat	brake	all	7.28	2.064	1237.5	9.39	454.2
+2026-10-01_2026-12-18	as in life, news autumn, order 1 ms flat	brake	long	6.51	2.162	738.6	9.08	222.7
+2026-10-01_2026-12-18	as in life, news autumn, order 1 ms flat	brake	short	5.63	1.937	498.9	8.45	231.5
+2026-10-01_2026-12-18	as in life, news autumn, news alone	no brake	all	9.74	2.040	1372.1	10.91	459.0
+2026-10-01_2026-12-18	as in life, news autumn, news alone	no brake	long	7.76	2.096	800.8	10.27	224.6
+2026-10-01_2026-12-18	as in life, news autumn, news alone	no brake	short	5.59	1.956	571.3	8.04	234.4
+2026-10-01_2026-12-18	as in life, news autumn, news alone	brake	all	7.25	2.080	1274.9	8.19	459.4
+2026-10-01_2026-12-18	as in life, news autumn, news alone	brake	long	6.59	2.170	753.7	8.76	225.0
+2026-10-01_2026-12-18	as in life, news autumn, news alone	brake	short	5.62	1.961	521.2	8.32	234.4
+2026-10-01_2026-12-18	as in life, news autumn, way 1.5	no brake	all	8.45	1.999	1240.2	10.91	442.0
+2026-10-01_2026-12-18	as in life, news autumn, way 1.5	no brake	long	7.45	2.067	750.1	10.59	216.8
+2026-10-01_2026-12-18	as in life, news autumn, way 1.5	no brake	short	6.44	1.897	490.1	9.51	225.2
+2026-10-01_2026-12-18	as in life, news autumn, way 1.5	brake	all	6.88	2.021	1147.0	9.39	443.1
+2026-10-01_2026-12-18	as in life, news autumn, way 1.5	brake	long	6.59	2.139	702.3	9.51	217.9
+2026-10-01_2026-12-18	as in life, news autumn, way 1.5	brake	short	6.57	1.874	444.7	9.74	225.2
+2026-10-01_2026-12-18	as in life, news autumn, way 3	no brake	all	8.70	1.903	1032.3	11.49	416.2
+2026-10-01_2026-12-18	as in life, news autumn, way 3	no brake	long	8.26	1.986	652.4	11.24	204.2
+2026-10-01_2026-12-18	as in life, news autumn, way 3	no brake	short	7.98	1.783	380.0	12.98	212.0
+2026-10-01_2026-12-18	as in life, news autumn, way 3	brake	all	7.02	1.896	907.8	9.09	418.4
+2026-10-01_2026-12-18	as in life, news autumn, way 3	brake	long	7.08	2.022	579.2	10.04	206.4
+2026-10-01_2026-12-18	as in life, news autumn, way 3	brake	short	8.32	1.745	328.6	12.82	212.0
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 3 ms flat	no brake	all	8.38	1.939	1053.2	10.83	417.1
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 3 ms flat	no brake	long	7.56	2.040	683.4	10.75	205.5
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 3 ms flat	no brake	short	7.85	1.790	369.8	13.53	211.6
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 3 ms flat	brake	all	6.57	1.942	944.2	8.72	418.9
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 3 ms flat	brake	long	6.72	2.088	614.9	9.82	207.2
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 3 ms flat	brake	short	7.93	1.766	329.3	13.71	211.6
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 4 ms flat	no brake	all	8.16	1.890	907.5	11.39	399.7
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 4 ms flat	no brake	long	7.91	2.012	619.7	10.88	197.4
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 4 ms flat	no brake	short	8.73	1.717	287.8	16.24	202.3
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 4 ms flat	brake	all	6.62	1.873	777.6	8.15	401.9
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 4 ms flat	brake	long	6.79	2.024	531.1	10.02	199.6
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 4 ms flat	brake	short	8.62	1.691	246.6	15.27	202.3
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order's way as measured	no brake	all	9.66	2.007	1277.5	11.31	444.7
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order's way as measured	no brake	long	7.72	2.103	769.0	9.97	218.3
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order's way as measured	no brake	short	6.38	1.883	508.5	9.99	226.4
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order's way as measured	brake	all	7.11	2.055	1190.2	8.25	445.4
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order's way as measured	brake	long	6.26	2.197	723.3	8.49	219.1
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order's way as measured	brake	short	6.30	1.890	466.9	10.19	226.4
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 2 ms flat	no brake	all	9.19	1.980	1204.7	11.00	434.5
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 2 ms flat	no brake	long	7.59	2.070	738.4	10.16	213.3
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 2 ms flat	no brake	short	7.05	1.853	466.3	11.21	221.2
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 2 ms flat	brake	all	6.95	2.017	1108.6	8.40	435.8
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 2 ms flat	brake	long	6.36	2.156	684.9	8.94	214.6
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 2 ms flat	brake	short	6.89	1.849	423.6	11.16	221.2
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 1 ms flat	no brake	all	9.90	2.013	1303.6	10.97	446.6
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 1 ms flat	no brake	long	7.77	2.092	777.3	10.01	219.0
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 1 ms flat	no brake	short	6.36	1.905	526.4	9.74	227.5
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 1 ms flat	brake	all	7.22	2.061	1211.8	8.43	447.3
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 1 ms flat	brake	long	6.22	2.182	729.3	8.76	219.8
+2026-10-01_2026-12-18	as in life, news Feb-Jul, order 1 ms flat	brake	short	6.25	1.915	482.5	9.80	227.5
+2026-10-01_2026-12-18	as in life, news Feb-Jul, news alone	no brake	all	10.53	2.030	1351.3	11.28	453.6
+2026-10-01_2026-12-18	as in life, news Feb-Jul, news alone	no brake	long	7.91	2.100	793.1	10.27	222.3
+2026-10-01_2026-12-18	as in life, news Feb-Jul, news alone	no brake	short	5.87	1.934	558.2	9.07	231.3
+2026-10-01_2026-12-18	as in life, news Feb-Jul, news alone	brake	all	7.56	2.080	1254.9	8.17	454.0
+2026-10-01_2026-12-18	as in life, news Feb-Jul, news alone	brake	long	6.32	2.182	745.7	8.63	222.7
+2026-10-01_2026-12-18	as in life, news Feb-Jul, news alone	brake	short	5.80	1.951	509.3	9.30	231.3
+2026-10-01_2026-12-18	as in life, news Feb-Jul, way 1.5	no brake	all	8.81	1.982	1209.2	10.74	435.9
+2026-10-01_2026-12-18	as in life, news Feb-Jul, way 1.5	no brake	long	7.57	2.068	741.4	10.27	214.3
+2026-10-01_2026-12-18	as in life, news Feb-Jul, way 1.5	no brake	short	6.83	1.861	467.8	10.73	221.6
+2026-10-01_2026-12-18	as in life, news Feb-Jul, way 1.5	brake	all	6.74	2.008	1117.5	8.40	437.0
+2026-10-01_2026-12-18	as in life, news Feb-Jul, way 1.5	brake	long	6.65	2.143	691.2	9.00	215.4
+2026-10-01_2026-12-18	as in life, news Feb-Jul, way 1.5	brake	short	6.82	1.846	426.3	10.84	221.6
+2026-10-01_2026-12-18	as in life, news Feb-Jul, way 3	no brake	all	8.71	1.910	1018.5	11.11	411.7
+2026-10-01_2026-12-18	as in life, news Feb-Jul, way 3	no brake	long	8.14	2.017	654.9	10.72	203.0
+2026-10-01_2026-12-18	as in life, news Feb-Jul, way 3	no brake	short	8.08	1.764	363.7	14.08	208.7
+2026-10-01_2026-12-18	as in life, news Feb-Jul, way 3	brake	all	7.00	1.907	902.2	9.12	414.2
+2026-10-01_2026-12-18	as in life, news Feb-Jul, way 3	brake	long	6.79	2.065	585.9	9.76	205.6
+2026-10-01_2026-12-18	as in life, news Feb-Jul, way 3	brake	short	8.31	1.727	316.3	14.08	208.7
+2026-10-01_2026-12-18	sound robot, resting stop at 1.5	no brake	all	9.62	1.756	874.3	14.89	413.8
+2026-10-01_2026-12-18	sound robot, resting stop at 1.5	no brake	long	7.46	1.971	648.8	10.56	200.8
+2026-10-01_2026-12-18	sound robot, resting stop at 1.5	no brake	short	12.00	1.519	225.5	22.99	213.0
+2026-10-01_2026-12-18	sound robot, resting stop at 1.5	brake	all	7.79	1.748	718.9	9.49	420.5
+2026-10-01_2026-12-18	sound robot, resting stop at 1.5	brake	long	7.49	2.026	542.3	11.02	207.5
+2026-10-01_2026-12-18	sound robot, resting stop at 1.5	brake	short	10.28	1.476	176.5	21.96	213.0
+2026-10-01_2026-12-18	sound robot, resting stop at 2	no brake	all	8.45	1.820	905.9	11.37	413.8
+2026-10-01_2026-12-18	sound robot, resting stop at 2	no brake	long	7.33	2.001	654.7	10.89	200.8
+2026-10-01_2026-12-18	sound robot, resting stop at 2	no brake	short	12.32	1.602	251.3	20.69	213.0
+2026-10-01_2026-12-18	sound robot, resting stop at 2	brake	all	6.93	1.838	795.8	8.49	416.5
+2026-10-01_2026-12-18	sound robot, resting stop at 2	brake	long	6.10	2.149	597.1	10.55	203.5
+2026-10-01_2026-12-18	sound robot, resting stop at 2	brake	short	10.61	1.533	198.6	21.25	213.0
+2026-10-01_2026-12-18	sound robot, resting stop at 3	no brake	all	8.36	1.905	944.4	10.66	413.8
+2026-10-01_2026-12-18	sound robot, resting stop at 3	no brake	long	7.27	2.038	661.7	11.06	200.8
+2026-10-01_2026-12-18	sound robot, resting stop at 3	no brake	short	13.02	1.715	282.8	19.89	213.0
+2026-10-01_2026-12-18	sound robot, resting stop at 3	brake	all	6.82	1.906	817.6	7.79	416.5
+2026-10-01_2026-12-18	sound robot, resting stop at 3	brake	long	5.59	2.096	575.2	9.94	203.5
+2026-10-01_2026-12-18	sound robot, resting stop at 3	brake	short	10.69	1.687	242.4	18.83	213.0
+2026-02-01_2026-07-31	version 1, whole road 4 ms	no brake	all	13.87	1.519	2117.6	22.23	1144.2
+2026-02-01_2026-07-31	version 1, whole road 4 ms	no brake	long	11.09	1.513	989.4	20.78	532.5
+2026-02-01_2026-07-31	version 1, whole road 4 ms	no brake	short	12.59	1.524	1128.2	20.57	611.8
+2026-02-01_2026-07-31	version 1, whole road 4 ms	brake	all	8.36	1.494	1484.4	10.47	1149.2
+2026-02-01_2026-07-31	version 1, whole road 4 ms	brake	long	9.91	1.513	738.2	13.98	534.2
+2026-02-01_2026-07-31	version 1, whole road 4 ms	brake	short	10.17	1.476	746.2	12.35	615.0
+2026-02-01_2026-07-31	version 1, whole road 7 ms	no brake	all	20.45	1.394	1382.7	35.27	1100.5
+2026-02-01_2026-07-31	version 1, whole road 7 ms	no brake	long	17.66	1.442	597.7	34.46	511.8
+2026-02-01_2026-07-31	version 1, whole road 7 ms	no brake	short	15.12	1.353	785.0	26.08	588.8
+2026-02-01_2026-07-31	version 1, whole road 7 ms	brake	all	10.18	1.435	812.5	13.60	1106.0
+2026-02-01_2026-07-31	version 1, whole road 7 ms	brake	long	10.00	1.487	359.2	17.07	513.5
+2026-02-01_2026-07-31	version 1, whole road 7 ms	brake	short	7.35	1.392	453.3	14.01	592.5
+2026-02-01_2026-07-31	version 1, whole road 8 ms	no brake	all	21.06	1.393	1197.1	36.61	1077.8
+2026-02-01_2026-07-31	version 1, whole road 8 ms	no brake	long	17.81	1.404	457.6	37.76	498.8
+2026-02-01_2026-07-31	version 1, whole road 8 ms	no brake	short	17.83	1.383	739.5	26.53	579.0
+2026-02-01_2026-07-31	version 1, whole road 8 ms	brake	all	10.00	1.400	620.7	13.78	1083.2
+2026-02-01_2026-07-31	version 1, whole road 8 ms	brake	long	9.46	1.442	257.9	19.91	500.5
+2026-02-01_2026-07-31	version 1, whole road 8 ms	brake	short	7.27	1.367	362.8	12.87	582.8
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order 3 ms flat	no brake	all	19.11	1.433	1534.1	32.22	1100.4
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order 3 ms flat	no brake	long	16.35	1.455	673.9	31.43	511.1
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order 3 ms flat	no brake	short	14.50	1.414	860.2	24.97	589.3
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order 3 ms flat	brake	all	9.51	1.450	930.8	12.95	1106.1
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order 3 ms flat	brake	long	10.23	1.492	432.2	17.08	513.1
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order 3 ms flat	brake	short	8.45	1.417	498.5	13.21	593.0
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order 4 ms flat	no brake	all	21.96	1.390	1317.0	37.24	1083.9
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order 4 ms flat	no brake	long	18.32	1.421	558.7	37.09	502.3
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order 4 ms flat	no brake	short	15.59	1.363	758.3	26.90	581.6
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order 4 ms flat	brake	all	10.05	1.415	744.8	14.07	1089.4
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order 4 ms flat	brake	long	10.38	1.476	341.1	18.54	504.1
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order 4 ms flat	brake	short	7.95	1.366	403.8	14.22	585.4
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order's way as measured	no brake	all	15.25	1.481	1885.0	26.26	1125.1
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order's way as measured	no brake	long	13.79	1.477	860.0	24.72	523.2
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order's way as measured	no brake	short	13.34	1.484	1024.9	22.00	601.9
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order's way as measured	brake	all	8.78	1.484	1260.6	11.39	1130.6
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order's way as measured	brake	long	10.14	1.507	613.5	15.23	525.5
+2026-02-01_2026-07-31	version 1, as in life, news autumn, order's way as measured	brake	short	9.43	1.464	647.0	12.63	605.2
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order 3 ms flat	no brake	all	19.11	1.425	1517.0	32.84	1093.3
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order 3 ms flat	no brake	long	15.82	1.448	659.5	31.67	507.1
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order 3 ms flat	no brake	short	14.61	1.406	857.5	24.88	586.2
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order 3 ms flat	brake	all	9.44	1.442	919.8	13.00	1098.9
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order 3 ms flat	brake	long	10.02	1.492	426.8	16.99	509.1
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order 3 ms flat	brake	short	8.35	1.402	493.0	13.18	589.8
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order 4 ms flat	no brake	all	20.99	1.395	1320.1	35.55	1075.3
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order 4 ms flat	no brake	long	17.87	1.414	539.4	36.50	497.2
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order 4 ms flat	no brake	short	15.52	1.378	780.7	25.96	578.1
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order 4 ms flat	brake	all	9.83	1.414	753.2	13.69	1080.7
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order 4 ms flat	brake	long	10.25	1.457	329.4	18.71	499.0
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order 4 ms flat	brake	short	7.73	1.382	423.7	13.49	581.7
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order's way as measured	no brake	all	14.96	1.478	1860.7	26.49	1114.1
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order's way as measured	no brake	long	14.14	1.475	841.1	24.43	517.3
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order's way as measured	no brake	short	13.49	1.482	1019.6	21.82	596.8
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order's way as measured	brake	all	8.77	1.485	1251.2	11.50	1119.8
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order's way as measured	brake	long	9.77	1.497	594.8	14.94	519.7
+2026-02-01_2026-07-31	version 1, as in life, news Feb-Jul, order's way as measured	brake	short	9.16	1.477	656.4	12.60	600.1
+2026-10-01_2026-12-18	version 1, whole road 4 ms	no brake	all	14.20	1.495	910.7	21.46	453.2
+2026-10-01_2026-12-18	version 1, whole road 4 ms	no brake	long	9.49	1.648	483.4	10.89	172.2
+2026-10-01_2026-12-18	version 1, whole road 4 ms	no brake	short	19.51	1.401	427.3	28.20	281.0
+2026-10-01_2026-12-18	version 1, whole road 4 ms	brake	all	9.87	1.449	594.5	10.12	454.2
+2026-10-01_2026-12-18	version 1, whole road 4 ms	brake	long	6.42	1.656	333.9	9.23	173.2
+2026-10-01_2026-12-18	version 1, whole road 4 ms	brake	short	15.61	1.332	260.6	20.29	281.0
+2026-10-01_2026-12-18	version 1, whole road 7 ms	no brake	all	20.15	1.395	421.2	41.13	412.2
+2026-10-01_2026-12-18	version 1, whole road 7 ms	no brake	long	9.32	1.658	324.1	20.62	153.2
+2026-10-01_2026-12-18	version 1, whole road 7 ms	no brake	short	29.79	1.254	97.1	53.17	259.0
+2026-10-01_2026-12-18	version 1, whole road 7 ms	brake	all	10.64	1.357	225.6	15.04	418.2
+2026-10-01_2026-12-18	version 1, whole road 7 ms	brake	long	7.59	1.691	200.4	9.62	159.2
+2026-10-01_2026-12-18	version 1, whole road 7 ms	brake	short	19.47	1.185	25.2	28.51	259.0
+2026-10-01_2026-12-18	version 1, whole road 8 ms	no brake	all	19.50	1.378	310.5	44.40	401.5
+2026-10-01_2026-12-18	version 1, whole road 8 ms	no brake	long	10.70	1.636	251.1	20.62	148.2
+2026-10-01_2026-12-18	version 1, whole road 8 ms	no brake	short	31.27	1.244	59.4	57.97	253.2
+2026-10-01_2026-12-18	version 1, whole road 8 ms	brake	all	10.43	1.310	121.8	15.84	407.5
+2026-10-01_2026-12-18	version 1, whole road 8 ms	brake	long	6.46	1.561	120.9	9.13	154.2
+2026-10-01_2026-12-18	version 1, whole road 8 ms	brake	short	17.50	1.167	0.9	28.53	253.2
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order 3 ms flat	no brake	all	11.36	1.444	587.9	21.24	417.1
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order 3 ms flat	no brake	long	9.84	1.608	340.7	17.92	157.8
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order 3 ms flat	no brake	short	16.74	1.344	247.2	31.26	259.3
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order 3 ms flat	brake	all	7.80	1.326	325.3	10.15	419.8
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order 3 ms flat	brake	long	7.99	1.466	203.8	10.40	160.5
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order 3 ms flat	brake	short	13.34	1.243	121.4	23.90	259.3
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order 4 ms flat	no brake	all	11.78	1.431	468.3	25.65	404.7
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order 4 ms flat	no brake	long	9.97	1.630	304.6	20.26	152.7
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order 4 ms flat	no brake	short	18.78	1.313	163.7	37.18	252.1
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order 4 ms flat	brake	all	7.90	1.299	211.4	11.21	408.5
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order 4 ms flat	brake	long	7.92	1.476	161.8	10.13	156.4
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order 4 ms flat	brake	short	14.90	1.194	49.6	25.92	252.1
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order's way as measured	no brake	all	11.87	1.496	814.4	15.73	437.1
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order's way as measured	no brake	long	9.50	1.622	423.3	13.38	166.8
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order's way as measured	no brake	short	14.04	1.414	391.1	23.22	270.3
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order's way as measured	brake	all	7.77	1.406	535.1	8.89	437.6
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order's way as measured	brake	long	7.34	1.503	277.4	9.94	167.3
+2026-10-01_2026-12-18	version 1, as in life, news autumn, order's way as measured	brake	short	11.73	1.345	257.7	20.47	270.3
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order 3 ms flat	no brake	all	11.41	1.445	577.0	21.08	413.0
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order 3 ms flat	no brake	long	9.56	1.618	345.8	16.86	156.6
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order 3 ms flat	no brake	short	17.33	1.340	231.2	32.21	256.5
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order 3 ms flat	brake	all	7.75	1.321	309.5	10.10	415.7
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order 3 ms flat	brake	long	7.93	1.481	207.8	10.05	159.2
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order 3 ms flat	brake	short	13.58	1.225	101.7	24.70	256.5
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order 4 ms flat	no brake	all	11.92	1.432	459.1	25.27	401.3
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order 4 ms flat	no brake	long	10.08	1.641	304.1	18.25	151.5
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order 4 ms flat	no brake	short	19.47	1.310	154.9	39.04	249.8
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order 4 ms flat	brake	all	7.87	1.316	213.9	11.09	405.0
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order 4 ms flat	brake	long	7.50	1.499	164.8	9.58	155.2
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order 4 ms flat	brake	short	14.62	1.205	49.2	26.72	249.8
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order's way as measured	no brake	all	11.85	1.496	802.8	15.81	432.3
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order's way as measured	no brake	long	9.16	1.621	420.9	12.88	165.0
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order's way as measured	no brake	short	14.20	1.415	381.8	23.67	267.3
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order's way as measured	brake	all	7.81	1.400	522.6	8.93	432.9
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order's way as measured	brake	long	7.35	1.510	277.7	9.77	165.7
+2026-10-01_2026-12-18	version 1, as in life, news Feb-Jul, order's way as measured	brake	short	11.62	1.332	244.9	20.51	267.3
+2026-02-01_2026-07-31	news counted once after the fill, 7 ms	no brake	all	13.44	1.725	3434.6	15.75	1350.5
+2026-02-01_2026-07-31	news counted once after the fill, 7 ms	no brake	long	11.67	1.701	2181.4	13.46	806.2
+2026-02-01_2026-07-31	news counted once after the fill, 7 ms	no brake	short	8.62	1.760	1253.2	11.39	544.2
+2026-02-01_2026-07-31	news counted once after the fill, 7 ms	brake	all	8.51	1.786	3082.1	9.09	1352.2
+2026-02-01_2026-07-31	news counted once after the fill, 7 ms	brake	long	6.95	1.763	1982.5	9.32	808.0
+2026-02-01_2026-07-31	news counted once after the fill, 7 ms	brake	short	6.61	1.821	1099.6	7.77	544.2
+2026-10-01_2026-12-18	news counted once after the fill, 7 ms	no brake	all	7.77	1.915	994.4	9.98	413.8
+2026-10-01_2026-12-18	news counted once after the fill, 7 ms	no brake	long	6.56	2.141	674.3	10.06	200.8
+2026-10-01_2026-12-18	news counted once after the fill, 7 ms	no brake	short	8.91	1.656	320.1	13.53	213.0
+2026-10-01_2026-12-18	news counted once after the fill, 7 ms	brake	all	6.20	1.919	900.0	7.33	416.5
+2026-10-01_2026-12-18	news counted once after the fill, 7 ms	brake	long	6.16	2.171	603.5	9.71	203.5
+2026-10-01_2026-12-18	news counted once after the fill, 7 ms	brake	short	8.22	1.656	296.4	14.28	213.0

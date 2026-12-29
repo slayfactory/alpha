@@ -1,6 +1,7 @@
 //! TK-1125, the size plan's second round (`kb/task/TK-1125/size-weight.md`): the fill share both ways, one weight for every lot
 //! (H-628), leverage by the deposit (H-629), over the lots of `alpha-look assembly --site 4 --size`. usage:
 //! sizeplan <dir 4 ms> <dir 8 ms> <out dir> <check|all|brake> [threads]
+//! sizeplan one <dir> <out dir> <flight ms> <first study day> <day past the last>   (days since 1970; `clean-2025.md`'s P0 / P1)
 
 mod data;
 mod measure;
@@ -377,7 +378,68 @@ fn lever(book: &mut Book, kept: &[(Plan, Option<Plan>)]) -> (String, Vec<Plan>) 
     (text, plans.into_iter().map(|x| x.1).collect())
 }
 
+/// `clean-2025.md`: the launch plans on one range in this counter. P0 = 0.7x without the brake, P1 = 1x with it; P0 with the
+/// brake is what stands where P1 does not. All profit back, an order at most 0.5 % of the book.
+fn launch_plans() -> [(&'static str, Plan); 3] {
+    let back = |lever: f64| grown(1.0, lever, CEILINGS[0]);
+    let with = |p: Plan| Plan { brake: true, ..p };
+    [
+        ("P0", back(0.7)),
+        ("P1", with(back(1.0))),
+        ("P0 with the brake", with(back(0.7))),
+    ]
+}
+
+/// P1 stays the launch plan if its $ is larger than P0's and its bad case not larger by more than 1 point of the peak.
+fn p1_stays(p0: &measure::Side, p1: &measure::Side) -> bool {
+    p1.usd > p0.usd && p1.bad - p0.bad <= 1.0
+}
+
+/// The launch plans' table over one range of one flight's feeds, and the line between P0 and P1.
+fn one(data: &Data, flight: i64, r: Range) -> String {
+    let mut out = String::from(HEAD);
+    let mut got = Vec::new();
+    for (what, p) in launch_plans() {
+        let o = counted(data, r, p);
+        rows(&mut out, what, flight, r, p, &o);
+        got.push(o.all());
+    }
+    if let [p0, p1, _] = got.as_slice() {
+        let _ = writeln!(
+            out,
+            "launch\t{}\t$ P1 - P0 {:+.2}\tbad case P1 - P0, points of the peak {:+.3}",
+            if p1_stays(p0, p1) {
+                "P1 stays"
+            } else {
+                "P0 with the brake"
+            },
+            p1.usd - p0.usd,
+            p1.bad - p0.bad
+        );
+    }
+    out
+}
+
+fn run_one(args: &[String]) -> Result<(), String> {
+    let [dir, out, flight, from, to] = args else {
+        return Err(
+            "usage: sizeplan one <dir> <out dir> <flight ms> <first study day> <day past the last>"
+                .to_string(),
+        );
+    };
+    let number = |s: &str| s.parse::<i64>().map_err(|_| format!("not a number: {s}"));
+    let r = Range::between("range", number(from)?, number(to)?);
+    let text = one(&load(dir)?, number(flight)?, r);
+    print!("{text}");
+    put(out, "plans-P.tsv", &text)
+}
+
 fn run(args: &[String]) -> Result<(), String> {
+    if let [first, rest @ ..] = args {
+        if first == "one" {
+            return run_one(rest);
+        }
+    }
     let [four, eight, out, stage, rest @ ..] = args else {
         return Err(
             "usage: sizeplan <dir 4 ms> <dir 8 ms> <out dir> <check|all|brake> [threads]"

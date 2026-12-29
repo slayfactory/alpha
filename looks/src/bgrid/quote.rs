@@ -954,8 +954,21 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
     let mut by_cell = Vec::with_capacity(ids.len());
     let mut asks: BTreeMap<String, Vec<i64>> = BTreeMap::new();
     let mut moments = String::from("coin\tms\n");
+    let within = a
+        .sends_within
+        .iter()
+        .map(|w| {
+            let (cell, ms) = w
+                .split_once(':')
+                .with_context(|| format!("--sends-within {w}: cell:ms"))?;
+            Ok((cell.parse::<u32>()?, ms.parse::<i64>()?))
+        })
+        .collect::<Result<Vec<_>>>()?;
     for &id in &ids {
-        let list = cases(a, id, &steps, &none)?;
+        let mut list = cases(a, id, &steps, &none)?;
+        if let Some(&(_, ms)) = within.iter().find(|w| w.0 == id) {
+            sends_within(a, &mut list, ms);
+        }
         for c in &list {
             for s in &c.sends {
                 for at in [s.arrive, s.arrive + LATER] {
@@ -1038,6 +1051,29 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
     std::fs::write(a.out.join("counts-month.tsv"), &months)?;
     print!("{counts}{months}");
     Ok(())
+}
+
+/// Keeps of every order only the sends a print goes beyond within `ms` of their arrival.
+fn sends_within(a: &Args, list: &mut [Case], ms: i64) {
+    let last_day = day_of(a.to) + 1;
+    for coin in list.chunk_by_mut(|x, y| x.o.coin == y.o.coin) {
+        let Some(first) = coin.first() else {
+            continue;
+        };
+        let mut tape = CoinTape::with_last_day(&a.tape, &first.o.coin, last_day);
+        for c in coin {
+            c.to =
+                c.to.max(c.sends.iter().map(|s| s.arrive + ms).max().unwrap_or(c.to));
+            let pr = prints(&mut tape, c);
+            let kept: Vec<Send> = c
+                .sends
+                .iter()
+                .copied()
+                .filter(|s| filled(c, &pr, s.price, s.arrive, s.arrive + ms + 1).is_some())
+                .collect();
+            c.sends = kept;
+        }
+    }
 }
 
 /// The header lines of a crossed list (`src/wickentry/crossed.rs`).

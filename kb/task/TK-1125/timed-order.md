@@ -1,5 +1,7 @@
 # TK-1125: the timed order at a blow (plan, 29.12; nothing sent)
 
+**Not run: `В-398`** (owner: «Замер на сутки не надо. Статус»). Kept as a page.
+
 Owner: «ну давай сдеаем задержку 3 мс, что в целом тоже более менее реально» · «Да под реальнуб задержку» · «меня интересует всегда просадка и риск ревард»
 
 **Question.** How long does an order of ours take to stand at the exchange in the second of a blow? The 29.12 timing (`delay-tail.md` on `t3/tk1125-delay-tail`: one way about 0.6 ms, 60 orders) was taken in quiet minutes, no order at the touch.

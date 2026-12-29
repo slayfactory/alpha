@@ -9,6 +9,7 @@ use anyhow::{ensure, Context, Result};
 mod clean;
 mod widths;
 
+pub(super) use clean::set_widths as write_set_widths;
 pub(super) use clean::write as write_clean;
 pub(super) use widths::write as write_widths;
 
@@ -269,6 +270,7 @@ fn prepare(cell: &Cell, set: &Set, months: Option<&BTreeSet<u32>>) -> Vec<Prep> 
         out.push(Prep {
             at,
             line: !listed,
+            stick: false,
             lot,
             size,
             take,

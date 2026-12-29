@@ -537,11 +537,7 @@ pub fn write(a: &Args, spans: &[Span], ranges: &[Range]) -> Result<()> {
             .with_context(|| format!("no book {name}"))?;
         let row = rows::named(row)?;
         let flight = if a.size { a.size_flight } else { a.site_flight };
-        let &(_, live, near) = super::SITE_CELLS
-            .iter()
-            .chain(&super::CELLS)
-            .find(|c| c.0 == flight)
-            .context("no cells of the flight")?;
+        let (_, live, near) = super::cells_at(flight);
         let id = if row.near() { near } else { live };
         let mut all: Vec<Item> = Vec::new();
         for (at, ((span, range), path)) in spans.iter().zip(ranges).zip(&a.quotes).enumerate() {

@@ -27,7 +27,7 @@ Version 4 with a third, **with the brake**, 1x, 500 $; largest fall % / risk-rew
 | order: send to the answer heard, AWS Tokyo, 60 post-only of ~6 $ (`delay-tail.md` on `t3/tk1125-delay-tail`) | 1.32 / 1.51 / 6.0; one way about 0.6 |
 | news: raw `@trade`, exchange time to heard, the same minute, six coins | 2.4 / 6.9 / 13.1 |
 
-**Not measured:** the order in a rush; an order at the touch; the robot's own work between the print and the send; the news of our own fill. The timed order that would answer the first: [timed-order.md](timed-order.md).
+**Not measured:** the order in a rush; an order at the touch; the robot's own work between the print and the send; the news of our own fill. The timed order that would answer the first ([timed-order.md](timed-order.md)) is **not run** (`В-398`): the robot's own log shows it at step (b).
 
 Version 4 = `spec-v9.md`. `$` = one 500 $ deposit, February - July | 1 October - 18 December 2026 (seen days), backtest. Code is under [src/wickentry](../../../src/wickentry) (**not** `breakout::tick`, which `docs/ARCHITECTURE.md` calls the only strategy) and [looks/src](../../../looks/src). `docs/ARCHITECTURE.md` does not describe it.
 
@@ -203,9 +203,9 @@ The tables and the caveat below were counted for the two-part form (won or fall)
 
 | step, its question | size, the most it loses | goes on | stops |
 |---|---|---|---|
-| (a) no orders: does the robot decide what the engine decides on the same day's archive? | 0 $ | the first 100 sends, none unexplained (coin, side, ms, price; ours); the road by $ ([timed-order.md](timed-order.md)) up to 7.5 ms | the road by $ over 7.5 ms: beyond 8 ms no $ were counted |
+| (a) no orders: does the robot decide what the engine decides on the same day's archive? | 0 $ | the first 100 sends, none unexplained (coin, side, ms, price; ours) | any send unexplained |
 | **(a2) the drill, one coin, 20 $:** a send and its cancel; a refused post-only; a partial fill; a long and a short at once; the robot killed with a lot open and started again; own lots = the exchange's position after each | cents | all six as written | any difference |
-| **(b) the live count of the fast fills: is what the tape promises in the first 4 ms really filled?** | **20 $ an order**, flat (at 15 $ the take is under 5 $ in 70 \| 75 % of the list lots); **100 $ on a sub-account of its own, the most that can be lost**; stored 6 ms lots at 20 $: worst lot -1.47 $, mean 14 days +22 \| +13 $ | **30 promised fast won lots, at least 19 of them filled.** Promised = the 6 ms replay of the same day's tape; filled = the robot has a fill of the same coin and side within 2 s. Of 100 sound robots 2 - 4 fail even with the hardest queue, of 100 with half fakes 4 pass. One to five weeks | under 19: no larger size until the cause is found |
+| **(b) the live count of the fast fills: is what the tape promises in the first 4 ms really filled?** | **20 $ an order**, flat (at 15 $ the take is under 5 $ in 70 \| 75 % of the list lots); **100 $ on a sub-account of its own, the most that can be lost**; stored 6 ms lots at 20 $: worst lot -1.47 $, mean 14 days +22 \| +13 $ | **30 promised fast won lots, at least 19 of them filled.** Promised = the 6 ms replay of the same day's tape; filled = the robot has a fill of the same coin and side within 2 s. Of 100 sound robots 2 - 4 fail even with the hardest queue, of 100 with half fakes 4 pass. One to five weeks. Here the road by $ is read from the robot's own log (`В-398`): up to 7.5 ms | under 19: no larger size until the cause is found; the road by $ over 7.5 ms (beyond 8 ms no $ were counted) |
 | (c) half: do the $ per lot hold as the orders grow? | 250 $ working deposit | the line not crossed; a $ mark: **not counted**; the last 30 promised fast won lots at 19 or more; a far stop at the exchange for every open lot | the switch-off line |
 | (d) the plan («частичный компаунд», В-390) | 500 $ | runs while the line is not crossed | the switch-off line; the line with positions up to 1 000 $: **not counted** |
 
@@ -232,5 +232,4 @@ The share of the prints (row 2) is **not** decided by (b): it appears only when 
 |---|---|
 | word for step (b), real orders of 20 $ | up to 100 $ on the account |
 | the robot's machine in AWS Tokyo: `В-378` says AWS is closed to the owner («я заблокирован там»), while the 29.12 timing ran on a t3.micro there; whether the robot may live on such a machine is not on our pages | 0.0054 - 0.0136 $/h (t4g.nano - t3.micro) + 0.005 $/h address: about 8 - 14 $ a month |
-| the three days of timed orders at blows ([timed-order.md](timed-order.md)) | about 0.75 $; orders of ~6 $ that do not fill |
 | a trading key (futures only, no withdrawal, bound to the machine's address, through the private card only); hedge mode, leverage set | free |

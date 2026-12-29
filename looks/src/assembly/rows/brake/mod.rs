@@ -5,7 +5,8 @@ mod launch;
 mod lines;
 mod quota;
 pub(in crate::assembly) mod road;
-mod sim;
+pub(in crate::assembly) mod sim;
+pub(in crate::assembly) mod tail;
 
 use std::fmt::Write as _;
 
@@ -86,7 +87,7 @@ fn version4(r: &Range, flight: i64) -> Result<(&Cell, Vec<Prep>)> {
 }
 
 /// The lot sent at `size x factor`.
-fn traded(p: &Prep, factor: f64) -> Trade<'_> {
+pub(in crate::assembly) fn traded(p: &Prep, factor: f64) -> Trade<'_> {
     let size = p.size.min(CAP) * factor;
     match &p.take {
         Some((price, share, quals)) => taking(&p.lot, size, *price, *share, quals.iter().copied()),
@@ -94,11 +95,13 @@ fn traded(p: &Prep, factor: f64) -> Trade<'_> {
     }
 }
 
-fn lot1(p: &Prep, factors: &[f64]) -> Lot1 {
+pub(in crate::assembly) fn lot1(p: &Prep, factors: &[f64]) -> Lot1 {
     Lot1 {
         send: p.lot.send(),
         t_in: p.lot.t_in,
         long: p.lot.sd > 0,
+        key: 0,
+        stick: false,
         size: p.size.min(CAP),
         at: factors
             .iter()
@@ -112,6 +115,17 @@ fn lot1(p: &Prep, factors: &[f64]) -> Lot1 {
 
 fn book<'a>(span: &Span, r: &'a Range, flight: i64, factors: &[f64]) -> Result<Book<'a>> {
     let (cell, prep) = version4(r, flight)?;
+    book_of(span, r.name.clone(), cell, prep, factors)
+}
+
+/// The book of any list of version-4 lots on a range's days.
+fn book_of<'a>(
+    span: &Span,
+    name: String,
+    cell: &'a Cell,
+    prep: Vec<Prep>,
+    factors: &[f64],
+) -> Result<Book<'a>> {
     let first = load::day_of(span.from);
     let days = usize::try_from(load::day_of(span.to) - first + 1)?;
     let blocks = days.div_ceil(3).max(1);
@@ -148,7 +162,7 @@ fn book<'a>(span: &Span, r: &'a Range, flight: i64, factors: &[f64]) -> Result<B
         })
         .collect();
     Ok(Book {
-        name: r.name.clone(),
+        name,
         cell,
         prep,
         grids,
@@ -179,7 +193,11 @@ fn blocks_of(b: &Book<'_>, draw: usize) -> Vec<usize> {
     (0..b.blocks).map(|_| r.below(b.blocks)).collect()
 }
 
-fn on_threads<T: Send>(threads: usize, n: usize, f: impl Fn(usize) -> T + Sync) -> Result<Vec<T>> {
+pub(in crate::assembly) fn on_threads<T: Send>(
+    threads: usize,
+    n: usize,
+    f: impl Fn(usize) -> T + Sync,
+) -> Result<Vec<T>> {
     let threads = threads.max(1);
     let f = &f;
     let parts = std::thread::scope(|scope| {
