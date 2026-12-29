@@ -31,7 +31,7 @@ Item 4's condition is met on February - July with that range's own news: lots la
 
 ## The owner's words of 29.12 change the main row (`В-396`): the order's way is 3 ms, the news on top
 
-**Thesis.** The whole road = the measured news + 3 ms for the order, 6.3 | 6.7 ms at the middle; one engine cell of 7 ms is that road in whole ms, a hair on the hard side. **Main row from here: as in life with the order at 3 ms flat** (entry, stop and colour exit alike); beside it the order at 4 ms flat, the older draws (middle 1.5, 3, zero) and the fixed cells; the old 4 ms row is «the whole road in 4 ms».
+**Thesis.** The whole road = the measured news + 3 ms for the order, 6.3 | 6.7 ms at the middle; one engine cell of 7 ms is that road in whole ms, a hair on the hard side. **Open: the feed beside the exchange is faster, the road is named after the two-hour record** (below). **Main row from here: as in life with the order at 3 ms flat** (entry, stop and colour exit alike); beside it the order at 4 ms flat, the older draws (middle 1.5, 3, zero) and the fixed cells; the old 4 ms row is «the whole road in 4 ms».
 
 **Engine cells, named before the run** (one pass with the 12 ms cell, both ranges, repaired post-only rule, entry and exits at the same delay): `3407` version 1's order, `7107` version 4's order, `3707` the 3 % blow (twin of `3704`, for the sticks page), `3412` / `7112` the 12 ms twins. The first pass carries cell 1504 as the gate. A 6 ms cell of version 4 is not stored (6 ms exists only for the 3 % blow), so the gate of the 7 ms cell reads it against 4 and 8 ms.
 
@@ -50,6 +50,8 @@ The coordinator measured it with the owner's own test key (`В-397`): a t3.micro
 | cancel: send to `updateTime` | 60 | -0.17 | 0.11 | 0.64 | 4.10 |
 | cancel: send to answer heard | 60 | 1.30 | 1.39 | 1.52 | 5.68 |
 | news of `@trade` on six coins in the same minute, exchange time to heard (45 s, 7 980 prints) | | 1.6 | 2.4 | 6.9 | 13.1 |
+
+**The news beside the exchange, first minute, preliminary** (the coordinator's probe: `alpha collect probe`, AWS Tokyo apne1-az4, kernel stamps, 174 coins, no orders; first 75 s from 29.12 11:07 GMT+4, 45 857 prints of `@trade`; heard less trade time, 0 - 1 ms too long): half 1.65, 90 % 2.20, 99 % 5.18 ms; the last print of its ms with 100 - 299 prints in 24 ms 1.81 (n 134), with 300 and more 3.60 (n 14, 90 % 4.92); request to the gate one way about 0.35, in the one burst 0.36. So the Google recorder's 3.3 | 3.7 is an upper edge, not our place. A two-hour record is running; its table follows from the coordinator.
 
 So one way is about **0.6 ms at the middle**, never over the round trip of 1.3; the whole road in quiet minutes is about 3 ms, with the news at our sends (3.3 | 3.7 ms, heard in Google Tokyo) about 4 - 4.5. **Not shown:** a rush, an order at the touch, the engine's queue in a burst. The owner's 3 ms stays his chosen number until he says otherwise; measured, it is the hard side of the middle and covers part of the tail. In the as-in-life table the row «order's way as measured» draws half 0.6, one in ten 1.1, one in a hundred 5.5 (straight between them, flat below the middle and above 99).
 
