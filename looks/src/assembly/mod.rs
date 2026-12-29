@@ -457,7 +457,13 @@ pub fn run(a: &Args) -> Result<()> {
                 sticks.push(read::range(a, x, carry, Some(&[(s.flight, s.s)]))?);
             }
         }
-        return rows::brake::gas::run(a, &spans, &read, &second, &sticks);
+        let slow_spans = spans_of(&a.slow_range)?;
+        let mut slow = Vec::new();
+        for (i, x) in slow_spans.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| slow_spans.get(k));
+            slow.push(read::range(a, x, carry, Some(&[(8, SLOW_CELL)]))?);
+        }
+        return rows::brake::gas::run(a, &spans, &read, &second, &sticks, &slow_spans, &slow);
     }
     if let Some(stage) = &a.sticks {
         ensure!(

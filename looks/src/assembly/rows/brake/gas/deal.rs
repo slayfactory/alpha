@@ -43,7 +43,7 @@ pub struct Item<'a> {
     /// version 4's order, $
     pub base: f64,
     /// the multiples already priced
-    pub at: Vec<OnceLock<Priced>>,
+    pub at: Vec<OnceLock<Box<Priced>>>,
 }
 
 fn level(g: f64) -> usize {
@@ -116,7 +116,7 @@ impl<'a> Item<'a> {
     pub fn priced(&self, g: f64) -> Option<&Priced> {
         let n = level(g);
         let slot = self.at.get(n)?;
-        Some(slot.get_or_init(|| {
+        Some(&**slot.get_or_init(|| {
             let size = self.filled(multiple(n));
             let mut pieces = self.stored(size);
             // the larger order walks the book further: what the counter charges it above version 4's size
@@ -128,7 +128,7 @@ impl<'a> Item<'a> {
                     }
                 }
             }
-            Priced { size, pieces }
+            Box::new(Priced { size, pieces })
         }))
     }
 }

@@ -6,6 +6,7 @@ mod deal;
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
+use std::sync::Arc;
 
 use alpha::wickentry::tape::DAY_MS;
 use anyhow::{ensure, Context, Result};
@@ -15,10 +16,11 @@ use sitecount::count::{count, Lot as Book};
 use self::deal::{deal, Dealt, Item, Rule, STEP};
 use super::super::super::read::Range;
 use super::super::super::site::counter_lots;
-use super::super::super::{Args, Span};
+use super::super::super::{Args, Span, SLOW_CELL};
 use super::super::sticks::{sieved, Clock};
 use super::super::versions::third;
 use super::super::{prepare, Prep, Row};
+use super::tail::lived;
 use super::{on_threads, rng, BLOCK, DEPOSIT, DRAWS};
 use crate::fastturn::load;
 use crate::fastturn::money::month;
@@ -125,8 +127,10 @@ fn lines() -> Vec<Line> {
 /// The lots of one range under one version: version 4's and, in SET, the sticks'.
 struct Side {
     prep: Vec<Prep>,
-    books: HashMap<(u32, String, i8, i64), Book>,
+    books: Arc<Books>,
 }
+
+type Books = HashMap<(u32, String, i8, i64), Book>;
 
 fn side(
     a: &Args,
@@ -167,8 +171,11 @@ fn side(
                 .unwrap_or_default();
             ((o.grid, coin, o.sd, o.t_in), o)
         })
-        .collect();
-    Ok(Side { prep, books })
+        .collect::<Books>();
+    Ok(Side {
+        prep,
+        books: Arc::new(books),
+    })
 }
 
 /// One grid's lots in the order of the fills, and each one's day of the range.
@@ -306,10 +313,10 @@ fn ninety_fifth(mut v: Vec<f64>) -> f64 {
     v.get(v.len() * 95 / 100).copied().unwrap_or(f64::NAN)
 }
 
-/// The bad case of all, long, short, % of the deposit: the fall of the mean of the grids that one redraw in twenty exceeds.
-fn bad(t: &Table<'_>, rules: &[Rule<'_>]) -> Result<[f64; 3]> {
+/// The falls ($, all, long, short, the mean of the grids) of `n` redraws of the range's blocks.
+fn falls(t: &Table<'_>, rules: &[Rule<'_>], n: usize) -> Result<Vec<[f64; 3]>> {
     let blocks = t.days.div_ceil(3).max(1);
-    let draws = on_threads(t.threads, DRAWS, |d| {
+    on_threads(t.threads, n, |d| {
         let mut r = rng(d);
         let seq: Vec<usize> = (0..blocks).map(|_| r.below(blocks)).collect();
         let mut falls = [0.0; 3];
@@ -320,13 +327,21 @@ fn bad(t: &Table<'_>, rules: &[Rule<'_>]) -> Result<[f64; 3]> {
             }
         }
         falls
-    })?;
+    })
+}
+
+/// The bad case of each side of such falls, % of the deposit: what one redraw in twenty exceeds.
+fn worst_of(draws: &[[f64; 3]]) -> [f64; 3] {
     let mut out = [0.0; 3];
     for (i, o) in out.iter_mut().enumerate() {
         let v = draws.iter().filter_map(|d| d.get(i).copied()).collect();
         *o = 100.0 * ninety_fifth(v) / DEPOSIT;
     }
-    Ok(out)
+    out
+}
+
+fn bad(t: &Table<'_>, rules: &[Rule<'_>]) -> Result<[f64; 3]> {
+    Ok(worst_of(&falls(t, rules, DRAWS)?))
 }
 
 /// The days of a draw as blocks from `starts`, each block `picks` names moved to its place.
@@ -814,18 +829,133 @@ fn choice(reads: &[Read], names: &[String]) -> String {
     out
 }
 
+/// The plain order's multiple whose bad case over all the flights is nearest `target` %.
+fn lived_twin(tables: &[Table<'_>], target: f64) -> Result<(f64, f64)> {
+    let at = |n: usize| -> Result<f64> {
+        lived_bad(tables, &[rule(LAUNCH, count(n) * STEP, f64::INFINITY); 4])
+    };
+    let (mut low, mut high) = (LOW, HIGH);
+    while high - low > 1 {
+        let mid = (low + high) / 2;
+        if at(mid)? < target {
+            low = mid;
+        } else {
+            high = mid;
+        }
+    }
+    let (a, b) = (at(low)?, at(high)?);
+    Ok(if (a - target).abs() <= (b - target).abs() {
+        (count(low) * STEP, a)
+    } else {
+        (count(high) * STEP, b)
+    })
+}
+
+/// The bad case of all over the flights: their redraws pooled, [`DRAWS`] in all.
+fn lived_bad(tables: &[Table<'_>], rules: &[Rule<'_>]) -> Result<f64> {
+    let each = DRAWS.div_ceil(tables.len().max(1));
+    let mut all = Vec::with_capacity(DRAWS);
+    for t in tables {
+        all.extend(falls(t, rules, each)?);
+    }
+    Ok(worst_of(&all).first().copied().unwrap_or(f64::NAN))
+}
+
+/// A row as lived: ($, fall %, risk-reward), the mean of the flights.
+fn lived_row(tables: &[Table<'_>], r: &Rule<'_>) -> (f64, f64, f64) {
+    let mut out = (0.0, 0.0, 0.0);
+    for t in tables {
+        let c = counted(t, &[*r; 4]);
+        let n = count(tables.len());
+        out.0 += c.usd.first().copied().unwrap_or(0.0) / n;
+        out.1 += c.fall.first().copied().unwrap_or(0.0) / n;
+        out.2 += lots_of(t, &c, 0).reward / n;
+    }
+    out
+}
+
+/// Version 4 as lived (nothing later than 8 ms): every row and its plain twin, over the flights of `tail::lived`.
+fn life(
+    a: &Args,
+    spans: &[Span],
+    ranges: &[Range],
+    slow_spans: &[Span],
+    slow: &[Range],
+    clock: Clock,
+) -> Result<()> {
+    let mut out = String::from(
+        "range\tway_ms\trow\tfall_pct\trr\tusd\tbad_pct\ttwin_k\ttwin_bad_pct\ttwin_usd\tabove_pct\n",
+    );
+    for (i, (span, range)) in spans.iter().zip(ranges).enumerate() {
+        let (span8, range8) = (
+            slow_spans.get(i).context("an 8 ms range")?,
+            slow.get(i).context("an 8 ms range")?,
+        );
+        let quotes = |at: usize| a.quotes.get(at).context("a quotes file");
+        let four = side(a, span, range, (4, clock.v4), quotes(i)?, false)?;
+        let eight = side(a, span8, range8, (8, SLOW_CELL), quotes(2 + i)?, false)?;
+        let mut books = (*four.books).clone();
+        books.extend(eight.books.iter().map(|(k, v)| (k.clone(), v.clone())));
+        let books = Arc::new(books);
+        for middle in [1.5, 3.0] {
+            let sides: Vec<Side> = lived(range, range8, middle)?
+                .into_iter()
+                .map(|prep| Side {
+                    prep,
+                    books: Arc::clone(&books),
+                })
+                .collect();
+            let tables = sides
+                .iter()
+                .map(|s| table(a, span, &range.name, "v4", &[s]))
+                .collect::<Result<Vec<_>>>()?;
+            for line in lines() {
+                let (usd, fall, rr) = lived_row(&tables, &line.rule);
+                let worst = lived_bad(&tables, &[line.rule; 4])?;
+                let _ = write!(
+                    out,
+                    "{}\t{middle}\t{}\t{fall:.2}\t{rr:.3}\t{usd:.2}\t{worst:.2}",
+                    range.name, line.name
+                );
+                if matches!(line.kind, Kind::Cell | Kind::Moved) {
+                    let (k, twin_bad) = lived_twin(&tables, worst)?;
+                    let plain = lived_row(&tables, &rule(LAUNCH, k, f64::INFINITY)).0;
+                    let _ = write!(
+                        out,
+                        "\t{k:.2}\t{twin_bad:.2}\t{plain:.2}\t{:.2}",
+                        100.0 * (usd / plain - 1.0)
+                    );
+                }
+                out.push('\n');
+                println!("life\t{}\t{middle}\t{}\tdone", range.name, line.name);
+            }
+        }
+    }
+    let path = a.out.join("gas-life.tsv");
+    std::fs::write(&path, out).with_context(|| path.display().to_string())
+}
+
 pub(in crate::assembly) fn run(
     a: &Args,
     spans: &[Span],
     ranges: &[Range],
     second: &[Span],
     sticks: &[Range],
+    slow_spans: &[Span],
+    slow: &[Range],
 ) -> Result<()> {
     let clock = a
         .stick_cells
         .first()
         .map(|w| Clock::parse(w))
         .context("--stick-cells")??;
+    if !slow.is_empty() {
+        ensure!(
+            ranges.len() == 2 && slow.len() == 2 && a.quotes.len() == 4,
+            "--brake-gas as lived: two ranges, their 8 ms, quotes of 4 then of 8 ms"
+        );
+        return life(a, spans, ranges, slow_spans, slow, clock);
+    }
     let with_set = clock.s != 0;
     ensure!(
         ranges.len() == 2 && a.quotes.len() == if with_set { 4 } else { 2 },
