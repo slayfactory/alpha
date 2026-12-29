@@ -15,6 +15,8 @@ for f in $P/data/runs/*; do case ${f##*/} in wk-v[1-4]) ;; *) ln -s $f $T/data/r
 for b in 1 2 3 4; do ln -s $N/data/runs/wk-v$b $T/data/runs/wk-v$b; done
 # the tick files: the live ones, the new books' over them
 (cd $P/data/book && find . -maxdepth 1 -type f -printf '%f\0') | (cd $T/data/book && xargs -0 -I{} ln -s $P/data/book/{} {})
-for f in $N/data/book/*; do n=${f##*/}; rm -f "${T:?}/data/book/${n%.gz}"; ln -sfn $f $T/data/book/$n; done
+# (none when the live tick files cover every lot)
+shopt -s nullglob
+for f in "$N"/data/book/*; do n=${f##*/}; rm -f "${T:?}/data/book/${n%.gz}"; ln -sfn "$f" "$T/data/book/$n"; done
 du -sh $T; df -h /data | tail -1
 echo "staged: http://5.231.25.224:8090/stage-$L/"
