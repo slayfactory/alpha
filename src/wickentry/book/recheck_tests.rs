@@ -221,3 +221,83 @@ fn an_exit_without_a_book_is_charged_from_the_pool_and_not_from_the_runs_own_lot
     assert!((bbb(Some(&pool)).own_bps - 90.0).abs() < 1e-9);
     assert!((bbb(None).own_bps - 100.0).abs() < 1e-9);
 }
+
+/// R5: a lot without a book takes the charge of all bands together where its coin has no volume for the day before, or where its
+/// band holds fewer than 20 walked lots; a band of 20 keeps its own.
+#[test]
+fn an_unknown_volume_or_a_thin_band_takes_the_charge_of_all_bands() {
+    let dir = tempfile::tempdir().unwrap();
+    let say = |name: &str, head: &str, rows: &[String]| {
+        let text: String = std::iter::once(head.to_string())
+            .chain(rows.iter().cloned())
+            .map(|r| r.replace(' ', "\t") + "\n")
+            .collect();
+        std::fs::write(dir.path().join(name), text).unwrap();
+    };
+    // (coin, t_in, walked net; the model's net is 100): FAT has 20 walked lots of gap 10, THIN one of gap 4, NEW (no volume)
+    // one of gap 0, BIG eight of gap 1 000; the three `no_book` lots are one of each of the first three coins
+    let mut lots: Vec<(&str, i64, Option<i64>)> = Vec::new();
+    lots.extend((0..20).map(|i| ("FAT", 86_400_500 + i, Some(90))));
+    lots.extend((0..8).map(|i| ("BIG", 86_400_600 + i, Some(-900))));
+    lots.push(("THIN", 86_400_700, Some(96)));
+    lots.push(("NEW", 86_400_800, Some(100)));
+    lots.extend([
+        ("FAT", 86_400_900, None),
+        ("THIN", 86_400_901, None),
+        ("NEW", 86_400_902, None),
+    ]);
+    let walk: Vec<String> = lots
+        .iter()
+        .map(|(c, t, w)| match w {
+            Some(w) => format!("1504 0 j {c} 1 {t} 1.0 86401000 100 walked 1 1.0 {w} 100 - -"),
+            None => format!("1504 0 j {c} 1 {t} 1.0 86401000 100 no_book 1 - - 100 - -"),
+        })
+        .collect();
+    say(
+        "walk.tsv",
+        "cell phase job coin sd t_in_ms p_in t_out_ms notional_usd status pos real_px real_net_bps net_bps own_px after_px",
+        &walk,
+    );
+    let orders: Vec<String> = lots
+        .iter()
+        .map(|(c, t, _)| format!("1504 0 j {c} 1 {t} filled 86400400 86400450 5 1.0 0.95"))
+        .collect();
+    say(
+        "blow-orders.tsv",
+        "cell phase job coin sd t_gone_ms gone t_blow_ms t_order_ms blow_pct ref_price extreme",
+        &orders,
+    );
+    let risks: Vec<String> = lots
+        .iter()
+        .map(|(c, t, _)| format!("1504 0 j {c} 1 {t} 1 1 1"))
+        .collect();
+    say(
+        "rr-lots.tsv",
+        "cell phase job coin sd t_in_ms mfe_r mae_r pos",
+        &risks,
+    );
+    say("cells.tsv", "cell name", &["1504 a".to_string()]);
+    // day 0 $: FAT and THIN in two bands, BIG in a third, NEW has none
+    say(
+        "days.tsv",
+        "sym day usd step_e8",
+        &[
+            "FAT 0 1000000 1".to_string(),
+            "THIN 0 10000000 1".to_string(),
+            "BIG 0 30000000 1".to_string(),
+        ],
+    );
+    let runs = [dir.path().to_path_buf()];
+    let (walk, days) = (dir.path().join("walk.tsv"), dir.path().join("days.tsv"));
+    let lots = load_based(&runs, &walk, &days, 1504).unwrap().2;
+    let charged = |coin: &str| {
+        lots.iter()
+            .find(|l| l.coin == coin && l.unknown)
+            .unwrap()
+            .own_bps
+    };
+    // all bands: 30 gaps, the worst quarter is 8 of them, all 1 000
+    assert!((charged("FAT") - 90.0).abs() < 1e-9);
+    assert!((charged("THIN") - -900.0).abs() < 1e-9);
+    assert!((charged("NEW") - -900.0).abs() < 1e-9);
+}

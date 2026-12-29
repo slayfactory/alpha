@@ -1,0 +1,229 @@
+# TK-1125: the spec, v10 (29.12.2026) - built from the code, checked against two replays
+
+Owner: «не забывай проверять себя в спеке на хуйню» · «чек спеки. калибровка» · «нужна максимальная правдоподобность движка» · «пока собираешь параллельно спеку провалидируй» · «меня интересует всегда просадка и риск ревард».
+
+**Version 4 with the launch brake, whole road 4 ms, one 500 $ deposit, seen days: largest fall 7.1 % / risk-reward 1.98 / 4 362 $ (February - July) | 7.1 % / 2.15 / 1 366 $ (1 October - 18 December).**
+These are with the repaired charge of R5 (stored lots re-read; before it 4 366 and 1 372 $). Every other $ on this page, the neighbour rows and section 16 included, was counted before R5.
+The largest fall is one coin's evening on each range (TACUSDT 41.6 of 50.7 $, POWERUSDT 38.9 of 46.4 $); without that coin 6.9 | 6.7 % (version 4, 4 ms, **no brake**).
+
+Replaces v9 (`docs/archive/TK-1125-spec-v9-2026-12-27.md`). No threshold, coin or size moved. One engine-side line changed: the charge of an exit without a book (R5, 11.4). Versions written: **1** (live, the ruler) and **4** (third taken at 2.5 %). Records: `docs/research/reviews/tk1125-verifier-2026-12-29-spec.md` (trades equal 60 of 60), `tk1125-critic-2026-12-29-spec.md` (version 4 earns at every neighbour counted).
+
+**Why.** A second engine written from the old text alone (`docs/research/reviews/tk1125-verifier-2026-12-27-second-engine.md`) got 78 and 65 % of the fills and no equal stop. The twelve holes `H1` ... `H12` and the two unsaid `U1`, `U2` are tagged below.
+
+**Code names.** Code: master `ee64d042a` (and this page's branch for R5). `E:` = `src/wickentry/`, `L:` = `looks/src/`, `S:` = `looks/sitecount/src/`. The post-only rule (H-621) is on master. Cells 3404 and 7101 are the runs 2504 and 9101 of rule `bx=4` under the old names. August - September was read once (`exam`). The site's road is set by its own task: 6 ms landed on 29.12, a return to 4 ms was running when this page was written. Run scripts: `tools/p42/tk1125/post-only/`, `assembly/srv.sh`, `bounce-grid/asm.sh`.
+
+**Words.** Long = a stick down, our order buys. Short = the mirror (every sign turns). `side` = +1 long, -1 short. Time = the exchange's ms of a print. The tape = Binance USDT-M aggregate trades with the taker's side (one record can join up to 100 ms of fills of one price and side under the first one's time). Road = **4 ms** from the exchange's stamp of a print to our order standing there (news and order together; section 16). After our own fill or refusal the page charges it twice, 4 for the news and 4 for the order (6.4, 9.4, 10.2): harsher than the measurement. «Beyond» = strictly past a price by **more than half a price step**.
+
+## The trade, in the order it lives
+
+### 0. Data
+- 0.1 Days read: 1 February - 31 July and 1 October - 18 December 2026. August - September and 19 - 28 December 2026 are open since. The engine drops a window that ends less than 1 860 s before the end of the last readable day (`E:retune/driver.rs:1507`), so **the last half hour of a range has no lots** (R6). `U1` **1 February is in no row**: the still window reaches back 1 440 min into a closed day (`L:assembly/rows.rs:prepare`, `L:longline/still.rs:floor`). **30 September is read** for the lots of 1 October (`L:assembly/read.rs`, floor = first day - 1); no lot of version 4 on grid 0 rests on it. A range that starts before February takes its own first day as the floor (`L:longline/still.rs`, `floor_from`).
+- 0.2 `LYNUSDT` is in no list (`L:riskset/lots.rs:DROPPED`).
+- 0.3 **One fill is removed by hand**: BABYUSDT short of 5 June, fill ms within 1 500 of 1 780 651 800 842 (`L:fastturn/load.rs:BROKEN`, `L:longline/deal.rs:Rule::class`). At 4 ms it is not listed, so versions 1 and 4 do not feel it.
+- 0.4 Four bar grids are one sample: $ = sum of the four / 4. `H3` They are four starts of the 0.25-s bar: **125, 187, 0, 62 ms** past the quarter second for grids 0 / 250 / 500 / 750 (`srv.sh --grid-mo`, key `mo`). A robot has to be given one. They are not four samples: 1 477 of 1 488 | 473 of 475 sticks are the same in all four.
+
+### 1. Coin list
+- 1.1 `H11` Price step of a coin and UTC day: the coarsest of {1, 2, 5} x 10^k (in 1e-8 of price), not over a tenth of the day's first print, that **at least 80 %** of the day's prints are multiples of: at most floor(n/5) of n prints off it, equality passes (`E:blowlist.rs:grid_step`). Not the exchange's tick size and not a common divisor.
+- 1.2 Day D uses the step of **D-1**; its own day's only where D-1 has none (`tools/p42/tk1125/new-days/ctx_db.py`).
+- 1.3 A lot is **on the list** when step / **our order's price** < 0.0001, strictly; no step for the day = not listed (`L:fastturn/load.rs:read`, `fine`). The day is the blow's day.
+- 1.4 The engine itself takes every contract (`topn=0`): no volume, volatility or age filter. The list is applied to the lots afterwards, by 1.3.
+- 1.5 The step used in order and level arithmetic (rounding, «beyond») is that of the day on which the engine's window of the coin starts (`E:retune/driver.rs`, `E:io.rs:tick_on`); it can differ from 1.2's day near midnight.
+- 1.6 **Still coins (version 4 only):** a long on a coin not on the list, whose minute closes of the **240 complete minutes before the stick's minute** give (highest - lowest) / **lowest** < **0.10**, strictly (equal 0.10 is out) (`U2`; `L:longline/still.rs:windows`, `L:longline/deal.rs:Rule::class`). Closes come from the minute bars (`/data/bars/m42`); a minute without a bar is skipped; a short history is judged on what there is; only with no bar in the 1 440 minutes is the last print of each minute read from the tick store. Nothing before 1 February.
+
+### 2. Blow
+- 2.1 Reference = the last print **at or before** t - **1 000 ms**, t = the print judged; no print that old on the tape = no blow (`E:blow.rs:ref_print`). In a silent coin the reference is older than 1 s.
+- 2.2 Blow = a print **5 %** or more below the reference (long); equal 5 % counts in the rule, binary rounding can miss it (`E:blow.rs:short_of`; R1).
+- 2.3 `H10` One blow a coin and side: it counts when t - (the last **counted** blow's t) is **strictly more than 60 000 ms**. It counts, and opens a new minute, whether or not an order follows (`E:blow.rs:take_quiet`).
+
+### 3. Extreme
+- 3.1 `H4` The furthest price of the prints **from the reference print on**, not from the blow's print: it can be older than the blow (`E:blow.rs:flight_fill`, `ext` starts at `ref_p`).
+- 3.2 A print makes a new extreme when it is beyond the old one. Prints off the price grid count.
+
+### 4. Bounce
+- 4.1 A print **after** the blow's print with price / extreme - 1 >= **0.02** (long; equal counts, R1) (`E:blow.rs:flight_fill`).
+- 4.2 The whole millisecond is read: none of its prints from that one on makes a new extreme, and its **last** print is also >= 2 % back (`E:blow.rs:whole_ms`, key `br=w`).
+
+### 5. Send
+- 5.1 At that ms: one post-only limit, priced from the extreme known then (the whole ms).
+- 5.2 Version 1: **at the extreme** (the print's own price, not rounded: R2). Version 4: **0.05 % short of it**, nearer to the market: long extreme x 1.0005 rounded **down** to the step, short extreme x 0.9995 rounded **up** (tolerance 1e-9 step) (`E:blow.rs:order_price`, `E:filter.rs:tick_round`, key `bo=-0.05`). The rounding goes towards the extreme.
+- 5.3 A later extreme does not move an order already sent.
+
+### 6. Post-only: arrival and refusal
+- 6.1 Arrival = send + **4 ms**. `H5` Prints of the arrival's ms stand **before** our order: they can refuse it and cannot fill it (`E:blow.rs:flight_fill`, `bi` off).
+- 6.2 Old rule (`bx=2`, the last print alone): no stored lot of today stands on it.
+- 6.3 Refused when, at the arrival, **either** of two prices crosses or equals ours (long: at or under our price + half a step; short: the mirror):
+  (a) the best quote of the other side from the last book picture, moved past every print since it;
+  (b) the last print since that picture whose taker met the other side (long: a buyer), moved past the prints after it.
+  No picture = the order rests. The last print alone refuses nothing (`L:bgrid/quote.rs` `crosses`, `judge`, `listed`; `E:crossed.rs`). On the exchange this is `GTX`: rejected (-5022) only when it would match on arrival. The engine reads no book: refused sends are listed from a first pass and the engine runs again, a third time only if the new sends are over a tenth of the list. Sends new in the last pass are not judged and rest: at 4 ms **6** in February - July (after a third pass) and **2** in October - December, four grids together (8 ms: 11 and 2).
+- 6.4 The robot learns of a refusal at arrival + **4 ms**.
+- 6.5 `H9` At that news it sends again **at once** if since the latest extreme some ms has already ended >= 2 % back, **wherever the price is now**, at the latest extreme; otherwise at the next such ms. Only while the order's life (12) is not over (`E:blow.rs:flight_fill`, `bounced`, `known`). A second send refused is treated the same, without limit.
+
+### 7. Fill
+- 7.1 `H5` The first ms **after** the arrival's ms that holds a print **beyond** our price (either side's print) **and** a print of the taker who would meet us (long: a seller) at our price or lower (`E:blow.rs:flight_fill`, `E:fillcap.rs:ms_has_match`). A touch never fills. Price = ours; time = that ms.
+- 7.2 A second lot of one coin and side at the same price (within half a step) is refused; so is an 11th open on a side, which never happened (`E:engine.rs`, `same_side`, `10:1`).
+
+### 8. Size and cap
+- 8.1 `H7` $ = min(500, **5** / (s + **0.00049**)): s = the stop's distance (9.1), 0.00049 = maker 0.014 % + taker 0.035 % (`E:riskexit.rs:lot_usd`, `rq=1`, `rd=500`).
+- 8.2 `H6` Cap: not over the $ of the takers who would meet us, at our price or past it, in **[fill's ms, fill's ms + 1 000 ms)**: the whole ms of the fill counts, the last instant does not. Lots of one side that only the same prints could fill share them, in the order of the fills (`E:fillcap.rs:matching_usd`, `CapBook::grant`, `fc=100`). Nothing granted = no lot.
+- 8.3 **Version 4, list lots only:** x min(1, B / border). B = the $ in the book between the extreme and our stop, in the last book stamped before the send (send - 1 ms), bids for a long, asks for a short. Both ends are counted, the extreme and the stop (`L:riskset/books.rs`). Border **35 425 $ long, 50 067 $ short**; equal = 1. No book, a level the book cannot bound, or a stop **over 10 %** from the best price: factor 1 (`L:riskset/books.rs:answer`, `L:riskset/money.rs:scale`). Still-coin lots: not shrunk.
+
+### 9. Stop
+- 9.1 `H1` s = **a quarter of the blow's per cent**: 0.25 x abs(extreme sent / reference - 1), reference = that of the first 5 % print (`E:engine.rs`, `moved`; `E:riskexit.rs:risk_of`, `rs=0.25`). The engine holds s in [0.3 %, 5 %]: the floor cannot act (the smallest stop sent is 1.23 %), the cap acted on one lot of 1 963 (CTUSDT, 19 October, a blow of 20.7 %: -5 $).
+- 9.2 Level = **our fill price** x (1 - side x s), not rounded to the step.
+- 9.3 `H12` Fires on the first print **at or through** the level (either side's; tolerance 1e-12), from the fill's print on (`E:walk.rs:stop_hit`).
+- 9.4 `H12` Nothing is sent before the news of the fill (fill + 4 ms). Fired earlier: the market order leaves at fill + 4 and takes the first print of the exit's side from **fill + 8 ms**; fired later: from trigger + 4 ms (`E:book/stopnews.rs:moved_exit`). Its price: 11.4. Version 1 ends here: a market order.
+
+### 9A. The limit at the stop and its charge (version 4, list and still lots)
+- Trigger = max(first print at or through the level, fill + 4).
+- The stored market sale stands only if **both** the exit's print made two price steps (1.5) worse **and the price the lot is charged by 11.4** are at the level or better (tolerance 1e-9; `L:assembly/read.rs` `limit_sale`; at the lot's own size `S:count.rs` `leave`).
+- Else a limit **at the level** arrives trigger + 4 and waits **100 ms**; it fills on the other side's takers **a whole step** past it, up to their coins; maker fee.
+- What is left goes to market at: the charged price + (the book's sale at trigger + 108 less the book's sale at trigger + 4), both held to the tape's last print of any side.
+
+### 10. Take (version 4, list lots only)
+- 10.1 A **third** of the coins at fill price x (1 + side x **0.025**), rounded **away** from the entry to a whole step (`L:riskset/walk.rs:limit`).
+- 10.2 Sent at the news of the fill, stands from **fill + 8 ms**; filled by the other side's takers **a whole step** past it, at most their coins, **strictly before** the stored exit's ms; maker fee (`L:riskset/walk.rs:read_one`, `L:riskset/money.rs:taking`; `L:assembly/rows/versions.rs:versions`).
+- 10.3 The rest leaves by 9 or 11. The take's window ends at the exit stored before 9A, also when 9A moves that exit.
+
+### 11. Colour exit
+- 11.1 MACD **12 / 104 / 42** on closed **0.25-s** bars (0.4), a bar without a print keeps the last price, warmed over 40 x 104 bars (1 040 s) (`E:macd.rs`, `WARM_MULT`, `RULE_P`).
+- 11.2 First the histogram must **cross into our favour** (previous <= 0, this > 0, in our direction) on the fill's bar or later; in our favour already at the fill does not count.
+- 11.3 Then the first **later** closed bar lower, in our favour, than the one before it (which was in favour). Lot in plus or minus alike; there is no other target.
+- 11.4 Sent at the **bar's end by the clock**, not when a later print proves the close; **4 ms** of flight, taker. It takes the first print of the exit's side at or after bar end + 4 ms; that may be the very print that proves the bar over (`E:macd.rs:end_of`, `E:riskexit.rs:signal_at`). The order's life (12.1) also ends at the bar's end, + 4 ms.
+  **Price.** The book as of the ms of the print taken. Take the last print of **our own side in that ms**, if it is newer than the book; without one, the last print of any side (`E:book/walk.rs` `tape_at`, `own_caps`). Everything the book shows better than that print is gone. Our coins are sold into what is left, never better than that print. The book is kept as the $ within 14 distances of the best (0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 7, 10 %), spread evenly between them; past 10 %, the first book after the moment, else 12 % (`S:book.rs` `through_tape`, `BEYOND`). Our coins = the engine's size (8.1 - 8.2, before 8.3) and the other lots of the position leaving in that ms. A book older than **2 000 ms** is none (`MAX_AGE_MS`).
+  **No book:** the print of our side, 2 steps worse, less the mean of the worst quarter of the gaps between the print price and the walked price in the coin's band of the day before's volume, borders **5 / 20 / 70 / 850 M$** (`E:book/recheck.rs` `BANDS`, `price`, `mt=2`). **An unknown volume of the day before, or a band with fewer than 20 walked lots, takes the charge of all bands together** (R5, repaired: `BAND_MIN_LOTS`). The gaps are those of cell **1504**, every contract, over the whole range, whatever version is priced (`L:fastturn/load.rs:CHARGE`).
+
+### 12. Order life
+- 12.1 `H2` The order lives until a position opened at the extreme's print would leave by rule 11.2 - 11.3 with **MACD 6 / 52 / 21** on the same bars, plus **4 ms** of cancel. A print exactly at that end still fills. Never ending on the tape = never taken away (`E:blow.rs:Life`, `E:engine.rs:wave_end`, `bl=w`).
+- 12.2 `H2` The life starts at the **blow's print**, also where the extreme is older than the blow (3.1) (`E:blow.rs:flight_fill`, `anchor: i`). Until an order is in flight every **new extreme after the blow starts it again**; an extreme during the flight or while it rests does not. After a refusal it starts at the latest extreme's print.
+- 12.3 `H8` **Version 4, list lots:** the lot is dropped when fill ms - **arrival** ms of its (last) send is **over 1 000** (1 000 stays) (`L:assembly/rows.rs:prepare`, `LIFE`). This is a sieve of the lots, not a cancel in the engine. Still-coin lots keep 12.1.
+
+### 13. One deposit
+- 13.1 A grid = one **500 $** deposit, no leverage, no reinvestment. Lots in the order of their **fill** ms (tie: coin name). A lot is taken only if the $ still open + its size <= 500 (equal fits, tolerance 1e-9), else dropped whole. A part frees its $ when it leaves, at or before the next fill's ms (`L:riskset/money.rs:granted_capped`). Resting orders hold nothing. A robot's resting order holds margin: counted from the send -51 | -25 $ at the worst. A long and a short of one coin stand together three times a grid: the account is in hedge mode.
+- 13.2 $ = sum of the four grids / 4. Largest fall = per grid, the largest fall of closed $ in the order of exits, mean of four, **in % of 500 $**. Risk / reward = mean winning lot / mean losing lot (`L:assembly/rows/versions.rs:reward`).
+
+### 14. The brake
+- Fall = the highest running sum of closed results / deposit, less the sum now, over closed pieces. The next order is a **half** from a fall of **4 %** until under **2 %**, a **quarter** from **7 %** until under **3.5 %**. No clock; open lots are not counted. The sum, its highest and the two marks are written to disk and survive a restart. Lots are counted with it and without it; the row says which (`S:brake.rs` `LAUNCH`, `brake.md`).
+- The second step does nothing on the seen days; it is kept for a broken robot.
+
+### 15. The launch rule (the robot's, not in the backtest's $)
+- From the 20th lot on, a fall **over 8.6 %** sends the orders to **20 $**; the count goes on, on paper, as if the quarter had been sent. Back to the quarter under 7 %. After **100** small lots in all, off.
+- The line of the lots won (0.540 x lots - 13.6) is only logged.
+- Drawn on stored lots at a **6 ms** road, February - July and October - December together (`launch.md` §5): a sound robot is called within 300 lots in 3.0 % of February - July histories and 25.3 % of October - December ones.
+
+### 16. The road
+Version 4 with a third, **with the brake**; largest fall % / risk-reward / $; February - July | October - December; seen days; rows counted before the R5 repair (`delay-tail.md`).
+
+| road | February - July | October - December |
+|---|---|---|
+| **headline: the whole road 4 ms** | 7.1 / 1.98 / 4 366 | 7.1 / 2.15 / 1 372 |
+| the plan: as in life with the measured tail (the critic's model) | 7.4 / 1.91 / 3 997 | 7.2 / 2.04 / 1 165 |
+| as in life, autumn news, the order's way 3 ms flat (`В-396`, 24 draws) | 8.2 / 1.80 / 3 135 | 6.8 / 1.93 / 941 |
+| the hard side: the whole road 7 ms | 9.0 / 1.76 / 2 922 | 6.4 / 1.93 / 832 |
+
+- Beside the exchange news and order take about 2.2 ms at the middle, 2.7 in a crowd (the order timed in quiet minutes, the robot's own work not in it).
+- **The robot hears raw `@trade` on `/public`**, several connections, the first heard wins; never `@aggTrade` on `/market` (130 - 150 ms late).
+
+### 17. One trade told in order
+MAGMAUSDT short, 28 December 2026, UTC; version 4, road 4 ms, no brake; price step 0.00001. The $ are the verifier's replay, not yet compared with the engine run of that day.
+
+| time | what happens, and what is known by then |
+|---|---|
+| 17:42:52.196 | the price one second before: **0.98501** (the reference) |
+| 17:42:53.182 - .195 | buyers run it from 0.99 to 1.0235 in 14 ms |
+| .196 | 226 prints, 126 332 $ bought, up to 1.0351: **5 % above the reference (1.03426), the stick counts** |
+| .197 | the top is 1.0353; the last print of the same ms is 0.966. **More than 2 % back: we send** a sell limit at 1.0353 less 0.05 % = **1.03479** |
+| .198 - .200 | on the road. The price prints 1.0406; our price does not move |
+| .201 | the order arrives. Best bid 0.9901: **not refused**. This ms also prints 1.0413, but the prints of the arrival's own ms do not fill us |
+| .204 | a print at 1.04338, past our price: **filled at 1.03479**. The top was 5.105 % above the reference, a quarter of it is the stop, 1.276 %: **1.04800**. Size 5 / (0.01276 + 0.00049) = **377.25 $**, 364.6 coins (the cap of 8.2 is read only now, over the next second) |
+| .206 | the worst moment: 1.04487, 0.3 % short of the stop |
+| .208 | we hear of the fill and send the take: a third at 2.5 % |
+| .212 | the take stands at 1.00892; the price drops to 1.00187 in the same ms: **121.5 coins bought back, +3.14 $** |
+| 17:42:56.625 | the MACD of the 0.25-s bars turns our way (-5.6) and deepens to -190.6 at 17:43:00.125; the price has been at 0.9493 |
+| 17:43:00.375 | the bar closes at -186.6, **the first one weaker than the one before: exit** |
+| 17:43:00.379 | the market order buys 243 coins at **0.96846** (first print 0.96586, the ms ends at 0.96611, the book is dearer): +16.12 $ |
+| | fees -0.15 $. **Total +19.11 $** in 7.2 s |
+
+## The two versions
+| | version 1 (live, the ruler) | version 4 |
+|---|---|---|
+| coins | list, long and short | list, long and short; + long on still coins (1.6) |
+| limit | at the extreme (5.2) | 0.05 % short (5.2) |
+| life | 12.1 | list lots: 12.1 and 12.3; still: 12.1 |
+| size | 8.1, 8.2 | list: 8.1 - 8.3; still: 8.1, 8.2 |
+| stop | 9.1 - 9.4, market | 9.1 - 9.4 and 9A, limit then market |
+| take | none | list: a third at 2.5 % |
+| engine cell | 3404 (1504 one clock) | 7101 (6101 one clock) |
+
+## Where the record and the code disagree
+1. **The 1 s.** `risk-set.md` counts it from the blow's print: that is the H-601 lever (engine `bl=1000`). Version 4 counts fill - arrival (12.3).
+2. **`H9`** «if the bounce still stands»: the code asks whether it was seen since the last extreme, not whether the price is still there.
+3. **`H5`** «a whole price step beyond»: the entry needs more than **half** a step; the take and the stop's limit need a whole step.
+4. **«within 10 %»** is strict (< 0.10) and its base is the lowest close (1.6).
+5. **`H11`** the record gives the border as between 12.6 and 21 %: it is 20 % (at most floor(n/5) off).
+6. The BABYUSDT fill (0.3) and `LYNUSDT` (0.2) are not in the frozen table.
+
+## Ours, not the exchange's
+«his» = the owner's word or card; «us» = we chose it. Largest fall, % of 500 $ / risk-reward / $, **version 4, 4 ms, no brake**; February - July | 1 October - 18 December (the rows marked «version 1» are version 1's; the brake rows are with the brake). A neighbour's smaller fall does not rank it: the largest fall is one coin's evening on each range.
+
+| number | where | who chose | neighbours read |
+|---|---|---|---|
+| 5 % blow | 2.2 | us. He: «ключевая задача — это убрать фиксированные 5%…» (`В-376`): still standing | not where the edge starts: lots of 5.0 - 5.5 % bring 1 389 \| 613 $; 3 - 5 % beside it +78 \| +35 % (`small-sticks.md`) |
+| in 1 s | 2.1 | us | a top on October - December, version 1 (300 ms 858, 3 s 972, 1 s 1 039 $); not read on February - July |
+| 60 s quiet | 2.3 | us, against his «таймер мне совсем не нравится» | 75 - 900 s flat (4 594 - 4 280 \| 1 451 - 1 333 $); shorter not read on version 4 |
+| 2 % bounce | 4 | his notion «можно на этой заходить когда откат пошел», the 2 ours | 1 - 3 %: `bounce-grid.md` |
+| 0.05 % short | 5.2 | us | offsets -1.5 ... +0.5 %: `bounce-grid.md` |
+| 4 ms, the whole road | all | his: «4мс даже длинная задержка для колокации» (В-372) | 2 - 16 ms: `flight-feb-jul.md`, `assembly.md`, section 16 |
+| quarter of the blow | 9.1 | place his («за импульсный хай от которого лимитки»), the quarter ours | a top on October - December, version 1 (0.15 853, 0.35 865, 0.25 1 039 $); not read on February - July |
+| 100 ms at the stop | 9A | us | 20 / 500 ms: `stop-slip.md` |
+| take 2.5 %, a third | 10.1 | us | 24 rows: flat in $ (4 349 - 4 810 \| 1 318 - 1 483); no take 11.2 / 1.88 / 4 618 \| 9.7 / 2.10 / 1 484 |
+| 1 s of life | 12.3 | us | flat in $ from 0.5 s to never; never: 8.1 / 1.89 / 4 677 \| 11.7 / 2.01 / 1 561 |
+| life MACD 6 / 52 / 21 | 12.1 | us | the exit's own periods: `spec-v8-draft.md` row 9 |
+| exit MACD 12 / 104 / 42 | 11 | rule his («выход должжен был быть как только тренд зеленых прервется»), periods ours | a top on October - December, version 1 (nearest sets 922 and 919 against 1 039 $); not read on February - July. In practice 7 - 16 s after the fill |
+| 0.25-s bar | 11 | us | phase flat (the four grids: 4 556 - 4 684 \| 1 467 - 1 487 $); length not read on version 4 |
+| 35 425 / 50 067 $ | 8.3 | us: the lower third of the seen lots | a slope: x0.5 10.6 % and 4 798 $ \| 10.2 % and 1 462 $; x2 9.5 % and 4 180 $ \| 6.7 % and 1 454 $ |
+| 10 % in 240 min | 1.6 | numbers ours, the task his («просто поищи как бороться с такими пидорасами как сирен») | a slope: 5 % 6.8 / 1.99 / 3 895 \| 8.0 / 2.12 / 1 318; 15 % 11.8 / 1.93 / 5 005 \| 9.1 / 1.97 / 1 470 |
+| step under 0.01 % | 1.3 | us; stands in place of his list | 0.0095 - 0.0105 % flat; 0.015 % +685 $ \| -16 $ with a fall of 9.7 \| 15.2 % |
+| 80 % of prints on the step | 1.1 | us | neighbours not read |
+| 5 $ at the stop, fees in | 8.1 | 1 or 2 % of the deposit his, as an example (В-368: «1 или 2%»); the 1 % and the fees in it ours | not a lever |
+| 500 $ deposit and lot | 8.1, 13.1 | his («почему депозит 8000 если депозит 500?», «500 одна лимитка», В-364) | not a lever |
+| `LYNUSDT` in no list | 0.2 | his (В-356) | not a lever |
+| fees 0.014 / 0.035 % | 8.1 | his (В-269) | 0.02 / 0.05 %: `spec-v7-draft.md` row 14 |
+| cap of prints 100 % | 8.2 | us | a tenth: `tk1125-critic-2026-12-27-true-to-life.md` §4 |
+| 10 % stop-from-best, no factor | 8.3 | us | neighbours not read |
+| brake 4 / 2 % | 14 | us | on at 3 - 6 %, let go at 1 - 3 %: fall 7.0 - 7.8 \| 6.7 - 8.2 % |
+| brake 7 / 3.5 % | 14 | us | does nothing on the seen days (the same fall, -38 \| -40 $); kept for a broken robot |
+
+## Known only afterwards: what the backtest uses that a robot does not have then
+| what | where | which way it errs, $ February - July \| October - 18 December |
+|---|---|---|
+| the whole-ms road: a print in the first ms after the arrival fills us | 6.1, 7.1 | the largest: 933 \| 776 $ (20 \| 53 %) are filled in that one ms. Half of them missed: 3 924 \| 1 039 $ with the brake against 4 366 \| 1 372 |
+| `LYNUSDT` out of every list, decided after its trades were seen | 0.2 | not counted; no lot of it is stored |
+| the size cut by the prints of the second after the fill | 8.2 | harsh, 88 \| 23 $ |
+| an exit without a book pays the worst quarter of its band's gaps over the whole range | 11.4 | harsh; 180 \| 20 $ stand on such exits (before R5 a coin with no volume for the day before was charged 50 bps in February - July, from 99 walked lots of such coins, and nothing on 1 October, from one; now 92 and 138 bps) |
+| the 500 $ dealt in the order of the fills | 13.1 | for us, at most 51 \| 25 $ |
+| the 1 s judged at the arrival | 12.3 | +18 \| -5 $ if the cancel flies 4 ms |
+| a send new in the last pass is not judged | 6.3 | 6 \| 2 sends |
+| the last book stamped, not the last received | 8.3 | nothing: 250 ms older -4 \| -8 $ |
+| a still coin with less than four hours of history | 1.6 | 7 \| 0 lots, 21 \| 0 $ |
+| a coin's first day takes its own day's step | 1.2 | a few lots, not counted |
+| the BABYUSDT fill taken out after it was seen | 0.3 | nothing at 4 ms |
+| the exit's price is held to the last print of its ms | 11.4 | harsh, 8 % of the $ on 57 lots |
+| sticks of a range's last half hour are not read | 0.1 | sign unknown |
+
+Orders, refusals, fills and exits otherwise need only earlier prints (the verifier: 1 216 decisions made again on a cut tape and book, 9 change, all of them the size cap). **The stored engine itself was not run on a cut tape.**
+
+## To repair
+| # | state | $ |
+|---|---|---|
+| R1 | exactly 2 % and exactly 5 % are missed by binary rounding (`E:blow.rs:short_of`, `flight_fill`, `whole_ms`) | 0 $ on the verifier's sample: 1 of 664 sends moved by 1 ms |
+| R2 | version 1 only: its limit can stand off the coin's grid | 0 $ for version 4's limit price |
+| R3 | still coins: closed for two of four lots, the stored side was right (CHIPUSDT 1776323900288, ARXUSDT 1782191629228); AZTECUSDT and GENIUSUSDT not checked | 22.4 of the 23 $ closed |
+| R4 | the reader takes the stop from a per cent rounded to 1e-4 % (up to 3e-7 of the price); no stop crossing moved among those both readings have | 0 $ |
+| R5 | **repaired** (11.4): an unknown volume or a thin band takes the charge of all bands | version 4, 4 ms, February - July \| October - December: with the brake 4 366 → 4 362 $ \| 1 372 → 1 366 $; without it 4 608 → 4 604 \| 1 477 → 1 470; fall unchanged, risk-reward -0.006 at most. 8 ms with the brake: 2 348 → 2 345 \| 694 → 688. **7 lots move at 4 ms:** 5 in February - July (AZTECUSDT long 11.02, BSBUSDT short 25.03, STARUSDT short 14.05, SLXUSDT long 01.06, ZESTUSDT short 04.06; -4.1 $), 2 in October - December (CTUSDT long and short of 1 October, -3.9 and -2.2 $) |
+| R6 | **not repaired:** a range's last half hour is not read (`E:retune/driver.rs:1507`; `wins_dropped_at_tape_end`). One stick of MAGMAUSDT on 28 December is missing from the store; the 28th is not complete without the 29th's tape, which is closed | about +12 $ on 28 December, one grid (the verifier's estimate from prints) |
+
+## Not checked yet
+1. The stored chain (engine, crossed list, walk) on a cut range: February alone, every lot equal to the stored one. **Running on another branch (`t3/tk1125-three-tops`).**
+2. The three tops on February - July (the stop's quarter, the exit MACD, the 1 s window), with the quiet time and the bar's length. **Running on another branch (`t3/tk1125-three-tops`).**
+3. `LYNUSDT` under version 4 (how much the word that keeps it out is worth).
+4. That a robot's order stands after 4 ms, and its place in the queue (both assumed).

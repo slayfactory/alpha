@@ -29,7 +29,7 @@ Version 4 with a third, **with the brake**, 1x, 500 $; largest fall % / risk-rew
 
 **Not measured:** the order in a rush; an order at the touch; the robot's own work between the print and the send; the news of our own fill. The timed order that would answer the first ([timed-order.md](timed-order.md)) is **not run** (`В-398`): the robot's own log shows it at step (b).
 
-Version 4 = `spec-v9.md`. `$` = one 500 $ deposit, February - July | 1 October - 18 December 2026 (seen days), backtest. Code is under [src/wickentry](../../../src/wickentry) (**not** `breakout::tick`, which `docs/ARCHITECTURE.md` calls the only strategy) and [looks/src](../../../looks/src). `docs/ARCHITECTURE.md` does not describe it.
+Version 4 = `spec-v10.md`. `$` = one 500 $ deposit, February - July | 1 October - 18 December 2026 (seen days), backtest. Code is under [src/wickentry](../../../src/wickentry) (**not** `breakout::tick`, which `docs/ARCHITECTURE.md` calls the only strategy) and [looks/src](../../../looks/src). `docs/ARCHITECTURE.md` does not describe it.
 
 ## 1. What the robot does
 
