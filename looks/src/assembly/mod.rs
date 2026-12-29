@@ -110,12 +110,21 @@ pub struct Args {
     /// H-635: the brake's form for the launch as a row, at 4 and 8 ms
     #[arg(long, requires = "brake", conflicts_with = "brake_lines")]
     pub brake_launch: bool,
+    /// H-635: the switch-off line at the road of an order, on version 4's stored 4, 6 and 8 ms lots (`rows/brake/road.rs`)
+    #[arg(long, conflicts_with_all = ["brake", "score", "versions", "site", "only", "variants", "exits", "forward", "after_fill", "second_cells"])]
+    pub brake_road: bool,
     /// H-635: the same ranges' 8 ms lots, `--range`'s seven words
     #[arg(long, num_args = 7)]
     pub slow_range: Vec<String>,
     /// H-631: the first 100 ms after the fill on version 4 (`rows/after/`), at `--flights`
     #[arg(long, conflicts_with_all = ["versions", "site", "only", "exits", "forward"])]
     pub after_fill: bool,
+    /// H-633: `count`, `bar` or `tables` of the 3 - 5 % sticks beside version 4 (`rows/sticks.rs`)
+    #[arg(long, requires_all = ["stick_cells", "second_range"], conflicts_with_all = ["versions", "site", "only", "variants", "exits", "forward", "widths", "after_fill", "second_cells"])]
+    pub sticks: Option<String>,
+    /// H-633: `flight:version4_cell:sticks_cell`, the first of `--range`, the second of `--second-range`
+    #[arg(long, num_args = 1.., requires = "sticks")]
+    pub stick_cells: Vec<String>,
     /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
     #[arg(long, num_args = 1.., requires = "quotes")]
     pub site: Vec<String>,
@@ -224,6 +233,14 @@ pub fn run(a: &Args) -> Result<()> {
         return Ok(());
     }
     std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
+    if a.brake_road {
+        let mut read = Vec::new();
+        for (i, s) in spans.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| spans.get(k));
+            read.push(read::range(a, s, carry, Some(&rows::brake::road::CELLS))?);
+        }
+        return rows::brake::road::run(a, &spans, &read);
+    }
     if a.brake {
         let slow_spans = spans_of(&a.slow_range)?;
         let (mut read, mut slow) = (Vec::new(), Vec::new());
@@ -250,13 +267,38 @@ pub fn run(a: &Args) -> Result<()> {
     let mut read = Vec::new();
     for (i, s) in spans.iter().enumerate() {
         let carry = carry_of(&spans, i, !variants.is_empty());
-        let one = variants.get(i).map(|v| (v.flight, v.cell));
+        let one: Vec<(i64, u32)> = match variants.get(i) {
+            Some(v) => vec![(v.flight, v.cell)],
+            None => a
+                .stick_cells
+                .iter()
+                .map(|w| rows::sticks::Clock::parse(w).map(|c| (c.flight, c.v4)))
+                .collect::<Result<_>>()?,
+        };
         read.push(read::range(
             a,
             s,
             carry,
-            one.as_ref().map(std::slice::from_ref),
+            (!one.is_empty()).then_some(one.as_slice()),
         )?);
+    }
+    if let Some(stage) = &a.sticks {
+        ensure!(
+            second.len() == read.len(),
+            "--second-range: one to each --range"
+        );
+        let clocks = a
+            .stick_cells
+            .iter()
+            .map(|w| rows::sticks::Clock::parse(w))
+            .collect::<Result<Vec<_>>>()?;
+        let mut sticks = Vec::new();
+        for (i, s) in second.iter().enumerate() {
+            let asked: Vec<(i64, u32)> = clocks.iter().map(|c| (c.flight, c.s)).collect();
+            let carry = i.checked_sub(1).and_then(|k| second.get(k));
+            sticks.push(read::range(a, s, carry, Some(&asked))?);
+        }
+        return rows::sticks::write(a, stage, &clocks, &read, &sticks);
     }
     if !cells.is_empty() {
         ensure!(

@@ -77,3 +77,18 @@ Write in place of the last table row: «all new orders, counted: 32 / 58 | **129
 - Binance's own pages (they refuse this machine): 200 resting a contract, -5022 in no stream, 20x in the first 30 days. The machine prices.
 - The take, the limit at the stop and the entry together against the position's size in hedge mode: may the closing orders add up to more than the position? Not on the page; needs one own order.
 - CI of the head: GC and Quality still running when this was written; the diff holds no code. `kb.py check`: 0 errors.
+
+## Delta: 3448f039d78e37e8078546f07c82e7ad739b1274 - LAND
+
+M1 - M7, the order count and the fourteen small texts are in, in their sense. Beside the page the diff against master 1cf2a4d92 holds only the card line and this record. GC and Quality green on the head.
+
+**The new first step.** Both days are seen ones and the busiest of their ranges: 155 sends, 82 filled; 434 and 229, equal by my count (the median day of February - July is 32 by mine, 33 on the page). No sentence there changes the owner's decision, but the comparison as written would call sound code faulty, or miss a fault. For the core's brief, before any code:
+
+1. **Exits are not in cell 6101.** That cell has one clock: a stop can leave before the news of the fill. Compare sends, fills and cancels with 6101; exits with **7101** (`new4/sn/`, after `book stop-news`), and the take and the stop's limit with the reader's lots (`looks/src/assembly`).
+2. **9.5 of the spec is the rule before the repair.** The code now also asks the price the lot is charged (`read.rs:420`, `limit_sale`). Write «9.5 as repaired in `post-only.md`» and compare with lots of the repaired reader.
+3. **The whole ms is missing from the allowed differences, and it touches every send.** The engine stamps the send with the bounce's own ms T; a core fed one print at a time knows that ms is over only at the next print or at T + 1. Write: «the core stamps the send T; how long it had to wait is written apart».
+4. **The simulator must not say «stopped».** The stop is the robot's own (9.3, nothing rests at the exchange). The simulator says only «refused», «filled», «cancelled»; else the stop rule is not tested.
+5. **Cancel reason «extreme» does not exist in version 4.** A later extreme never takes an order away (5.3); it fills it. Reasons: 1 s, wave.
+6. More allowed differences, else each is «a fault»: the step of an order is that of the day the engine's window starts (1.5); four still lots differ by minute bars against prints (R3), so give the core the same bars; an exit without a book is priced from the gaps of the whole run (11.4), so give the simulator the same table.
+
+**Line 1 of the five** is a shade too flat for his question. Write: «The engine's decisions do not look into the future (a second engine on cut tapes, 0 differences; the stored one was not cut); three things in the $ are known only afterwards (§2)».

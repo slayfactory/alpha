@@ -150,7 +150,7 @@ walk() {
     --stop-at $K,$((100 + 2 * K)) --ticks $TICKS --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
     --grid-mo 0:125,250:187,500:0,750:62 --threads 4 --out walk-site.tsv --quotes quotes.tsv > walk-site.summary 2> walk-site.err || { tail -20 walk-site.err; exit 1; }
   # The reader's broken lot (`fastturn/load.rs`, BABYUSDT of 5 June, a stored book pricing the exit 68 times the fill) is out of
-  # every row, but the charge pool (cell 1504) knows it by its exact fill ms only and at 6 ms it fills 2 ms later: out by the second.
+  # every row, but the charge pool (cell 1504) has no filter for it, and at 6 ms it leaves at the broken price: out by the second.
   awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; print; next} !($h["cell"]==1504 && $h["coin"]=="BABYUSDT" && $h["t_in_ms"]>=1780651800000 && $h["t_in_ms"]<1780651802000)' walk.tsv > walk.part
   echo "walk $R: the broken lot out of the charge pool, $(( $(wc -l < walk.tsv) - $(wc -l < walk.part) )) rows"
   mv walk.part walk.tsv

@@ -1,0 +1,65 @@
+range	flight	row	brake	stress	draw	fall_pct	risk_reward	usd	lots	bad_case_pct	per_bad
+2026-02-01_2026-07-31	8	v4	no brake	a all fills	-	17.60	1.63	2801.77	1289.50	21.02	26.66
+2026-02-01_2026-07-31	8	v4	no brake	b 1 ms missed	-	8.98	1.71	1951.53	826.00	14.09	27.70
+2026-02-01_2026-07-31	8	v4	no brake	b deleted, not dealt again	-	8.98	1.71	1999.94	816.00	14.04	28.49
+2026-02-01_2026-07-31	8	v4	no brake	c 4 ms missed	-	10.10	1.64	1109.50	581.00	16.67	13.31
+2026-02-01_2026-07-31	8	v4	no brake	c deleted, not dealt again	-	10.10	1.63	1099.16	573.00	16.69	13.17
+2026-02-01_2026-07-31	8	v4	no brake	d half of fast winners missed	middle	23.24	1.62	1286.90	1082.50	32.00	8.05
+2026-02-01_2026-07-31	8	v4	no brake	d half of fast winners missed	bad 1 in 20	24.82	1.60	1247.77	1082.50	34.09	7.48
+2026-02-01_2026-07-31	8	v4	no brake	d flat half, not dealt again	-	22.97	1.16	1297.09	1289.50	29.64	8.75
+2026-02-01_2026-07-31	8	SET	no brake	a all fills	-	20.11	1.62	4631.45	2219.25	21.78	42.52
+2026-02-01_2026-07-31	8	SET	no brake	b 1 ms missed	-	12.54	1.66	3025.17	1258.25	14.28	42.36
+2026-02-01_2026-07-31	8	SET	no brake	b deleted, not dealt again	-	12.20	1.67	2964.34	1210.25	14.70	40.32
+2026-02-01_2026-07-31	8	SET	no brake	c 4 ms missed	-	12.69	1.62	1643.17	744.25	16.24	20.24
+2026-02-01_2026-07-31	8	SET	no brake	c deleted, not dealt again	-	13.37	1.62	1578.78	711.25	16.43	19.21
+2026-02-01_2026-07-31	8	SET	no brake	d half of fast winners missed	middle	40.81	1.62	1840.19	1795.25	41.19	8.93
+2026-02-01_2026-07-31	8	SET	no brake	d half of fast winners missed	bad 1 in 20	45.21	1.61	1784.04	1795.25	43.75	8.29
+2026-02-01_2026-07-31	8	SET	no brake	d flat half, not dealt again	-	39.73	1.08	1822.42	2219.25	37.78	9.65
+2026-02-01_2026-07-31	8	v4	brake	a all fills	-	10.13	1.75	2348.16	1293.50	15.28	30.73
+2026-02-01_2026-07-31	8	v4	brake	b 1 ms missed	-	7.32	1.70	1705.43	826.00	12.97	26.29
+2026-02-01_2026-07-31	8	v4	brake	b deleted, not dealt again	-	6.53	1.84	1662.40	818.75	9.36	35.53
+2026-02-01_2026-07-31	8	v4	brake	c 4 ms missed	-	8.08	1.64	880.36	581.00	14.55	12.10
+2026-02-01_2026-07-31	8	v4	brake	c deleted, not dealt again	-	6.23	1.74	903.93	575.00	11.54	15.67
+2026-02-01_2026-07-31	8	v4	brake	d half of fast winners missed	middle	11.43	1.65	796.86	1092.75	19.94	7.99
+2026-02-01_2026-07-31	8	v4	brake	d half of fast winners missed	bad 1 in 20	11.88	1.62	749.28	1092.75	20.82	7.27
+2026-02-01_2026-07-31	8	v4	brake	d flat half, not dealt again	-	11.55	1.23	1129.47	1293.50	19.93	11.34
+2026-02-01_2026-07-31	8	SET	brake	a all fills	-	10.49	1.71	3826.05	2230.50	12.25	62.44
+2026-02-01_2026-07-31	8	SET	brake	b 1 ms missed	-	8.50	1.71	2714.27	1258.50	12.70	42.73
+2026-02-01_2026-07-31	8	SET	brake	b deleted, not dealt again	-	6.04	1.75	2405.02	1218.50	9.15	52.58
+2026-02-01_2026-07-31	8	SET	brake	c 4 ms missed	-	8.42	1.66	1439.56	744.25	12.65	22.76
+2026-02-01_2026-07-31	8	SET	brake	c deleted, not dealt again	-	6.41	1.70	1307.85	719.25	10.90	24.00
+2026-02-01_2026-07-31	8	SET	brake	d half of fast winners missed	middle	16.75	1.77	1272.83	1809.25	18.31	13.92
+2026-02-01_2026-07-31	8	SET	brake	d half of fast winners missed	bad 1 in 20	18.13	1.74	1207.96	1809.25	19.18	12.81
+2026-02-01_2026-07-31	8	SET	brake	d flat half, not dealt again	-	16.74	1.14	1593.30	2230.50	20.99	15.18
+2026-10-01_2026-12-18	8	v4	no brake	a all fills	-	8.06	1.86	829.63	398.75	11.67	14.22
+2026-10-01_2026-12-18	8	v4	no brake	b 1 ms missed	-	7.46	1.86	613.29	246.00	9.58	12.80
+2026-10-01_2026-12-18	8	v4	no brake	b deleted, not dealt again	-	7.46	1.86	615.13	244.75	9.43	13.05
+2026-10-01_2026-12-18	8	v4	no brake	c 4 ms missed	-	7.85	1.80	433.81	197.00	9.89	8.77
+2026-10-01_2026-12-18	8	v4	no brake	c deleted, not dealt again	-	7.85	1.78	418.54	194.75	9.80	8.54
+2026-10-01_2026-12-18	8	v4	no brake	d half of fast winners missed	middle	12.31	1.85	408.48	348.50	22.00	3.71
+2026-10-01_2026-12-18	8	v4	no brake	d half of fast winners missed	bad 1 in 20	13.74	1.82	388.05	348.50	24.07	3.31
+2026-10-01_2026-12-18	8	v4	no brake	d flat half, not dealt again	-	11.08	1.39	405.37	398.75	18.51	4.38
+2026-10-01_2026-12-18	8	SET	no brake	a all fills	-	13.50	1.84	804.82	624.75	20.27	7.94
+2026-10-01_2026-12-18	8	SET	no brake	b 1 ms missed	-	7.43	1.82	809.31	347.25	11.05	14.65
+2026-10-01_2026-12-18	8	SET	no brake	b deleted, not dealt again	-	7.43	1.79	748.91	335.75	10.95	13.68
+2026-10-01_2026-12-18	8	SET	no brake	c 4 ms missed	-	7.43	1.73	465.91	225.25	11.54	8.08
+2026-10-01_2026-12-18	8	SET	no brake	c deleted, not dealt again	-	7.43	1.71	419.30	217.75	11.24	7.46
+2026-10-01_2026-12-18	8	SET	no brake	d half of fast winners missed	middle	23.67	1.84	168.76	540.00	50.78	0.66
+2026-10-01_2026-12-18	8	SET	no brake	d half of fast winners missed	bad 1 in 20	26.56	1.81	136.97	540.00	55.52	0.50
+2026-10-01_2026-12-18	8	SET	no brake	d flat half, not dealt again	-	21.97	1.28	154.16	624.75	46.19	0.67
+2026-10-01_2026-12-18	8	v4	brake	a all fills	-	6.36	1.85	693.98	401.50	11.25	12.33
+2026-10-01_2026-12-18	8	v4	brake	b 1 ms missed	-	6.05	1.80	553.95	246.00	9.09	12.19
+2026-10-01_2026-12-18	8	v4	brake	b deleted, not dealt again	-	5.46	1.78	497.96	247.50	7.86	12.67
+2026-10-01_2026-12-18	8	v4	brake	c 4 ms missed	-	6.32	1.80	384.35	197.00	9.34	8.23
+2026-10-01_2026-12-18	8	v4	brake	c deleted, not dealt again	-	6.52	1.75	347.74	197.50	8.29	8.39
+2026-10-01_2026-12-18	8	v4	brake	d half of fast winners missed	middle	8.04	1.87	279.15	352.00	17.05	3.28
+2026-10-01_2026-12-18	8	v4	brake	d half of fast winners missed	bad 1 in 20	8.54	1.81	251.12	352.00	18.20	2.84
+2026-10-01_2026-12-18	8	v4	brake	d flat half, not dealt again	-	9.23	1.38	337.07	401.50	17.26	3.91
+2026-10-01_2026-12-18	8	SET	brake	a all fills	-	8.02	1.83	529.15	629.25	15.91	6.65
+2026-10-01_2026-12-18	8	SET	brake	b 1 ms missed	-	6.65	1.84	744.59	347.25	9.84	15.14
+2026-10-01_2026-12-18	8	SET	brake	b deleted, not dealt again	-	6.83	1.87	536.26	340.25	9.74	11.01
+2026-10-01_2026-12-18	8	SET	brake	c 4 ms missed	-	6.56	1.73	408.54	225.50	10.75	7.60
+2026-10-01_2026-12-18	8	SET	brake	c deleted, not dealt again	-	6.22	1.79	318.50	221.25	8.62	7.39
+2026-10-01_2026-12-18	8	SET	brake	d half of fast winners missed	middle	10.71	1.90	93.80	553.00	22.29	0.85
+2026-10-01_2026-12-18	8	SET	brake	d half of fast winners missed	bad 1 in 20	11.42	1.83	69.33	553.00	24.36	0.58
+2026-10-01_2026-12-18	8	SET	brake	d flat half, not dealt again	-	16.54	1.32	128.12	629.25	33.69	0.76

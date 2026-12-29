@@ -1,0 +1,5 @@
+range	flight	brake	set_usd_not_above_v4	set_per_bad_not_above_v4	set_usd_zero	v4_usd_zero
+2026-02-01_2026-07-31	4	no brake	none	97	none	none
+2026-02-01_2026-07-31	4	brake	none	none	none	none
+2026-10-01_2026-12-18	4	no brake	51	33	80	none
+2026-10-01_2026-12-18	4	brake	40	30	83	none

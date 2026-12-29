@@ -3,6 +3,8 @@
 
 mod launch;
 mod lines;
+mod quota;
+pub(in crate::assembly) mod road;
 mod sim;
 
 use std::fmt::Write as _;
