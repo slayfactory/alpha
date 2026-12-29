@@ -128,7 +128,7 @@ fn lot(x: &Prints, books: &mut Books, cell: &Cell, p: &Prep) -> Result<[Option<G
             .first(l.t_in, l.t_out, l.stop_px, -sd)
             .map_or(l.t_out, |u| (u + 2 * l.flight).min(l.t_out));
         let filled = !x
-            .post(sd, level, l.step, arrive, l.flight, stop, add)
+            .post(sd, level, l.step, (arrive, l.flight, stop), add)
             .is_empty();
         *slot = Some(Got {
             arrive,

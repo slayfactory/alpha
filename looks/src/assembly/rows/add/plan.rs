@@ -157,7 +157,7 @@ impl Lot<'_> {
         let (at, tc, active, q, mut c2, fee_in) = if v.post {
             fills = self
                 .x
-                .post(sd, level, l.step, arrive, l.flight, self.cut, want);
+                .post(sd, level, l.step, (arrive, l.flight, self.cut), want);
             let Some(&(first, _)) = fills.first() else {
                 return Ok(None);
             };

@@ -79,9 +79,7 @@ impl Prints {
         sd: f64,
         level: f64,
         step: f64,
-        arrive: i64,
-        flight: i64,
-        cut: i64,
+        (arrive, flight, cut): (i64, i64, i64),
         want: f64,
     ) -> Vec<(i64, f64)> {
         let safe = |p: f64| sd * (p - level) > -0.5 * step;
