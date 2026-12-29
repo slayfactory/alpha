@@ -1,0 +1,18 @@
+cut off at the end, read to there	/dev/shm/tk1125-tokyo/b/prints-1798528082059.tsv.zst
+coin-ms on all three lines with equal prints	1195501	hours 1.44
+all	one line	n 3586503	half 1.65	75% 1.91	90% 2.22	95% 2.42	99% 10.64
+all	first of two	n 3586503	half 1.61	75% 1.81	90% 2.15	95% 2.28	99% 7.85
+all	first of three	n 1195501	half 1.60	75% 1.78	90% 2.12	95% 2.24	99% 7.10
+100-299	one line	n 69216	half 1.86	75% 2.24	90% 4.30	95% 8.35	99% 28.55
+100-299	first of two	n 69216	half 1.78	75% 2.15	90% 3.48	95% 6.58	99% 21.54
+100-299	first of three	n 23072	half 1.73	75% 2.12	90% 3.28	95% 6.12	99% 20.31
+300+	one line	n 15861	half 2.13	75% 4.57	90% 15.09	95% 23.18	99% 75.77
+300+	first of two	n 15861	half 2.07	75% 3.74	90% 12.47	95% 19.09	99% 60.19
+300+	first of three	n 5287	half 2.04	75% 3.34	90% 11.98	95% 18.07	99% 57.65
+300+	over 8 ms late	one line 18.1%	all three 15.1%	common 83%
+300+	over 16 ms late	one line 9.2%	all three 6.5%	common 70%
+300+	mean over the middle 1.65 ms	one line 5.0	all three 3.4	common 68%
+late spans	364	total 11.2 s	longest 570 ms
+requests sent inside a late span, there and back	n 166	half 0.81	75% 0.88	90% 0.98	95% 1.04	99% 2.40
+requests outside, there and back	n 24210	half 0.72	75% 0.78	90% 0.86	95% 0.93	99% 1.59
+answered before the span ended	162 of 166

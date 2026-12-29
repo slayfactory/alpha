@@ -93,6 +93,8 @@ pub struct Rested {
 
 #[derive(Default)]
 pub struct Read {
+    /// H-636, `--delay-tail`: the lot's exit at other delays, under a silent robot and under a far stop
+    pub tail: Option<Box<tail::Tail>>,
     pub sawed: bool,
     /// at the saw's edge, and half way to it
     pub takes: [Option<Take>; 2],
@@ -291,7 +293,7 @@ impl Range {
     }
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 struct Walked {
     p_out: f64,
     /// ms after the trigger -> (ms, net share)
@@ -327,6 +329,8 @@ fn walk_rows(
     flights: &[i64],
     modes: (bool, bool),
     every: bool,
+    // H-636: a pass walked at fewer delays keeps the sales it has
+    held_only: bool,
 ) -> Result<HashMap<Key, Walked>> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
@@ -338,6 +342,7 @@ fn walk_rows(
     });
     let names: Vec<(i64, [usize; 3])> = asked
         .iter()
+        .filter(|&&n| !held_only || head.iter().any(|h| *h == format!("s{n}_t_ms")))
         .map(|&n| {
             let places = tsv::places(
                 &head,
@@ -724,7 +729,8 @@ fn reads(
                                 continue;
                             };
                             let from = (m.t_blow - 1_000).min(l.t_arrive - 1_000);
-                            let to = (l.t_out + 2_100).min(end);
+                            let past = if a.delay_tail { tail::SPAN } else { 2_100 };
+                            let to = (l.t_out + past).min(end);
                             let (s, usd, bm) = tape.slice_usd_bm(from, to, from);
                             x.t.clear();
                             x.t.extend_from_slice(&s.t);
@@ -739,7 +745,12 @@ fn reads(
                                 .get(&(l.grid, l.coin.clone(), l.sd.signum(), l.t_arrive))
                                 .copied();
                             let modes = (a.forward || a.clean, a.clean);
-                            got.push((i, read_lot(&x, l, m, flight, walked, modes, stick)));
+                            let mut read = read_lot(&x, l, m, flight, walked, modes, stick);
+                            if a.delay_tail {
+                                read.tail =
+                                    Some(Box::new(tail::read(&x, l, m, flight, walked, &read)));
+                            }
+                            got.push((i, read));
                         }
                     }
                     got
@@ -858,7 +869,17 @@ pub fn range(
     let flights: Vec<i64> = asked.iter().map(|x| x.0).collect();
     let forward = a.forward || a.clean;
     let modes = (forward, a.forward && !a.widths);
-    let walk = walk_rows(&walk_path, &flights, modes, a.clean)?;
+    let mut sold = flights.clone();
+    if a.delay_tail {
+        sold.extend(tail::FLIGHTS);
+    }
+    let walk = walk_rows(
+        &walk_path,
+        &sold,
+        modes,
+        a.clean || a.delay_tail,
+        a.delay_tail,
+    )?;
     for (flight, id, near, touch) in asked {
         let cases = load::read(
             &loader,
@@ -899,6 +920,12 @@ pub fn range(
             Moves::new()
         };
         let reads = reads(&study, id, flight, &walk, &sticks, a, last)?;
+        // the paths are not read here and four cells of them do not fit beside each other
+        if a.delay_tail {
+            for l in &mut study.cases.lots {
+                l.path = Vec::new();
+            }
+        }
         let extras = if a.exits {
             super::extras::read(&study, &runs, id, a, last)?
         } else {
@@ -943,5 +970,6 @@ pub fn range(
     })
 }
 
+pub mod tail;
 #[cfg(test)]
 mod tests;
