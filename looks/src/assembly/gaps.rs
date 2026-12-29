@@ -118,6 +118,11 @@ pub fn write(s: &Span, tape: &Path, no_crossing_ok: bool, extra: &[(u32, i64)]) 
                     stopped += 1;
                 } else {
                     missed += 1;
+                    // named, so that a gap of 0 written for it can be looked at
+                    eprintln!(
+                        "no_crossing\tgrid {grid}\t{}\tsd {}\tstop {}\tt_in {}\tt_out {}",
+                        x.head, x.sd, x.stop, x.t_in, x.t_out
+                    );
                 }
                 let _ = writeln!(shape, "{}\t{}", x.head, gap.unwrap_or(0));
             }

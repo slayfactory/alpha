@@ -173,7 +173,7 @@ MAGMAUSDT short, 28 December 2026, UTC; version 4, road 4 ms, no brake; price st
 | 2 % bounce | 4 | his notion «можно на этой заходить когда откат пошел», the 2 ours | 1 - 3 %: `bounce-grid.md` |
 | 0.05 % short | 5.2 | us | offsets -1.5 ... +0.5 %: `bounce-grid.md` |
 | 4 ms, the whole road | all | his: «4мс даже длинная задержка для колокации» (В-372) | 2 - 16 ms: `flight-feb-jul.md`, `assembly.md`, section 16 |
-| quarter of the blow | 9.1 | place his («за импульсный хай от которого лимитки»), the quarter ours | a top on October - December, version 1 (0.15 853, 0.35 865, 0.25 1 039 $); not read on February - July |
+| quarter of the blow | 9.1 | place his («за импульсный хай от которого лимитки»), the quarter ours | October - December, version 1: 0.15 853, a fixed 1 % 1 248, 0.25 1 039, 0.35 865 $; February - July, version 4 with the brake: 0.15 5 222, 0.25 4 366, 0.35 3 510 $. A slope of the lot's size: per $ of lot the wider stop earns more on both ranges |
 | 100 ms at the stop | 9A | us | 20 / 500 ms: `stop-slip.md` |
 | take 2.5 %, a third | 10.1 | us | 24 rows: flat in $ (4 349 - 4 810 \| 1 318 - 1 483); no take 11.2 / 1.88 / 4 618 \| 9.7 / 2.10 / 1 484 |
 | 1 s of life | 12.3 | us | flat in $ from 0.5 s to never; never: 8.1 / 1.89 / 4 677 \| 11.7 / 2.01 / 1 561 |

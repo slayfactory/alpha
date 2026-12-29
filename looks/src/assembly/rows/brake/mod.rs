@@ -1,6 +1,7 @@
 //! H-635 (`kb/task/TK-1125/brake.md`): the brake on version 4's size after losses, and the line at which the robot is switched off.
 //! Owner: «13% просадка мне не нравится» · «меня интересует всегда просадка и риск ревард».
 
+pub(in crate::assembly) mod cell;
 mod launch;
 mod lines;
 mod quota;
