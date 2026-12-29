@@ -71,3 +71,21 @@ Optional: `spec-v10.md:176` can take version 4's own October - December beside v
 - Whether the ratio of 4 ms holds as in life: no cell of a neighbour exists there.
 
 RETURN t3/tk1125-tops-oct f4848777c55bbfdf3bbfe3f3b62a8e2ff9790c38
+
+# Second reading, 30.12.2026: @ 5d5af357d5aeaec7edf493aedb51c6ed90272edf - LAND
+
+Scope vs owner words: «Почему по 18 декабря?» - the launch page now gives the poorer range with the days to 28 December in it; «пока собираешь параллельно спеку провалидируй» - the spec's rows of the window, the exit and the stop hold both ranges.
+
+Speed first: n/a, a text diff.
+
+- **Only texts since the first reading:** the card, three pages and this record (byte-equal to 027f2e0a5). No code, no table.
+- **T1 - T8:** each old text is gone, each new one stands once on its page, letter for letter. The optional row of the stop is in with the right figures (1 358 / 1 372 / 1 175). The card's bullet agrees with the pages.
+- **The new sentence** (`launch.md:7`): 57.4 $ is the row of `week-dec28.md` (19 - 28 December, brake, four grids, 4 ms). 57.4 x 1 165 / 1 372 = 48.7; 1 073 + 49 = 1 122 $; 1 October - 28 December = 89 days; x 30 / 89 = 378, «about 380». The cut of 0.921 is on the first 79 days only, as it should be. It calls itself arithmetic.
+- **«Nothing was picked on those days»:** so by `week-dec28.md` and by the data lines of `assembly.md` and `brake.md` (both end on 18 December). 19 - 25 December had been seen since 26.12 (`В-380`), before version 4 was put together on 27.12: not picked on, but not unseen. The sentence does not claim unseen.
+- **How much of it is one coin** (my sum of the trade table, grid 0, brake): MAGMAUSDT is 40.8 of 56.1 $, 14 of 32 trades. Without it the 89 days give about 366 $ in 30 days, so «about 380» does not hang on it. The ten days alone run at about 146 $ in 30 days.
+
+Optional, no condition of the landing (`launch.md:7`): after `1 122 $ in 89 days, arithmetic` add `; MAGMAUSDT alone is 41 of the 56 $ of grid 0, without it about 366`.
+
+CI: GC and Quality success on the head SHA. Not checked: the 57.4 $ was not counted again from lots (its own record: `tk1125-verifier-2026-12-29-dec28.md`); no lot of 19 - 28 December was run as in life.
+
+LAND t3/tk1125-tops-oct 5d5af357d5aeaec7edf493aedb51c6ed90272edf

@@ -116,7 +116,7 @@ Version 4 with a third, **with the brake**; largest fall % / risk-reward / $; Fe
 | road | February - July | October - December |
 |---|---|---|
 | **headline: the whole road 4 ms** | 7.1 / 1.98 / 4 366 | 7.1 / 2.15 / 1 372 |
-| the plan: as in life with the measured tail (the critic's model) | 7.4 / 1.91 / 3 997 | 7.2 / 2.04 / 1 165; $ to plan with about 1 073: the stop, the exit and the window were picked on this range, their six neighbours give 0.921 of the base (`neighbours.md`, item 4) |
+| the plan: as in life with the measured tail (the critic's model) | 7.4 / 1.91 / 3 997 | 7.2 / 2.04 / 1 165; $ to plan with about 1 073: the stop, the exit and the window were picked on this range, their six neighbours give 0.921 of the base at 4 ms (`neighbours.md`, item 4), carried over by arithmetic |
 | as in life, autumn news, the order's way 3 ms flat (`В-396`, 24 draws) | 8.2 / 1.80 / 3 135 | 6.8 / 1.93 / 941 |
 | the hard side: the whole road 7 ms | 9.0 / 1.76 / 2 922 | 6.4 / 1.93 / 832 |
 
@@ -168,17 +168,17 @@ MAGMAUSDT short, 28 December 2026, UTC; version 4, road 4 ms, no brake; price st
 | number | where | who chose | neighbours read |
 |---|---|---|---|
 | 5 % blow | 2.2 | us. He: «ключевая задача — это убрать фиксированные 5%…» (`В-376`): still standing | not where the edge starts: lots of 5.0 - 5.5 % bring 1 389 \| 613 $; 3 - 5 % beside it +78 \| +35 % (`small-sticks.md`) |
-| in 1 s | 2.1 | us | a top on October - December, version 1 (300 ms 858, 3 s 972, 1 s 1 039 $); not read on February - July |
+| in 1 s | 2.1 | us | 300 ms / 1 s / 3 s: October - December a top, version 1 858 / 1 039 / 972 $, version 4 with the brake 1 113 / 1 372 / 1 353; February - July no top, version 4 4 320 / 4 366 / 4 572 |
 | 60 s quiet | 2.3 | us, against his «таймер мне совсем не нравится» | 75 - 900 s flat (4 594 - 4 280 \| 1 451 - 1 333 $); shorter not read on version 4 |
 | 2 % bounce | 4 | his notion «можно на этой заходить когда откат пошел», the 2 ours | 1 - 3 %: `bounce-grid.md` |
 | 0.05 % short | 5.2 | us | offsets -1.5 ... +0.5 %: `bounce-grid.md` |
 | 4 ms, the whole road | all | his: «4мс даже длинная задержка для колокации» (В-372) | 2 - 16 ms: `flight-feb-jul.md`, `assembly.md`, section 16 |
-| quarter of the blow | 9.1 | place his («за импульсный хай от которого лимитки»), the quarter ours | October - December, version 1: 0.15 853, a fixed 1 % 1 248, 0.25 1 039, 0.35 865 $; February - July, version 4 with the brake: 0.15 5 222, 0.25 4 366, 0.35 3 510 $. A slope of the lot's size: per $ of lot the wider stop earns more on both ranges |
+| quarter of the blow | 9.1 | place his («за импульсный хай от которого лимитки»), the quarter ours | October - December, version 1: 0.15 853, a fixed 1 % 1 248, 0.25 1 039, 0.35 865 $, version 4 with the brake 0.15 1 358, 0.25 1 372, 0.35 1 175 $; February - July, version 4 with the brake: 0.15 5 222, 0.25 4 366, 0.35 3 510 $. A slope of the lot's size: per $ of lot the wider stop earns more on both ranges |
 | 100 ms at the stop | 9A | us | 20 / 500 ms: `stop-slip.md` |
 | take 2.5 %, a third | 10.1 | us | 24 rows: flat in $ (4 349 - 4 810 \| 1 318 - 1 483); no take 11.2 / 1.88 / 4 618 \| 9.7 / 2.10 / 1 484 |
 | 1 s of life | 12.3 | us | flat in $ from 0.5 s to never; never: 8.1 / 1.89 / 4 677 \| 11.7 / 2.01 / 1 561 |
 | life MACD 6 / 52 / 21 | 12.1 | us | the exit's own periods: `spec-v8-draft.md` row 9 |
-| exit MACD 12 / 104 / 42 | 11 | rule his («выход должжен был быть как только тренд зеленых прервется»), periods ours | a top on October - December, version 1 (nearest sets 922 and 919 against 1 039 $); not read on February - July. In practice 7 - 16 s after the fill |
+| exit MACD 12 / 104 / 42 | 11 | rule his («выход должжен был быть как только тренд зеленых прервется»), periods ours | 8/70/28, ours, 18/156/63: October - December a top, version 1 1 039 $ against 922 and 919, version 4 with the brake 1 264 / 1 372 / 1 320; February - July no top, version 4 4 350 / 4 366 / 4 477. In practice 7 - 16 s after the fill |
 | 0.25-s bar | 11 | us | phase flat (the four grids: 4 556 - 4 684 \| 1 467 - 1 487 $); length not read on version 4 |
 | 35 425 / 50 067 $ | 8.3 | us: the lower third of the seen lots | a slope: x0.5 10.6 % and 4 798 $ \| 10.2 % and 1 462 $; x2 9.5 % and 4 180 $ \| 6.7 % and 1 454 $ |
 | 10 % in 240 min | 1.6 | numbers ours, the task his («просто поищи как бороться с такими пидорасами как сирен») | a slope: 5 % 6.8 / 1.99 / 3 895 \| 8.0 / 2.12 / 1 318; 15 % 11.8 / 1.93 / 5 005 \| 9.1 / 1.97 / 1 470 |
