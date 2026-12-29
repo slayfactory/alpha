@@ -37,3 +37,23 @@ Six cells and the base in the same pass. **Gate:** the base of this pass equals 
 ## Table of every row
 
 Fall % / risk-reward / $ / trades / won % / worst $; long, short, all; with and without the brake. "Worst $" is the worst single lot; "trades" and $ are the mean of the four grids.
+
+# Results
+
+Chain: `tools/p42/tk1125/neighbours/{chain,compare}.sh`. Engine `alpha-wickentry` of the stored pass (md5 389d999c), crossed list by its `alpha-look` (86395f9e), stop news / books / walk by `b48be59a`, reader = this branch (`assembly --brake --brake-cell`, 65a5fed0). The reader over the stored version 4 gives the page's rows: 10.12 / 1.957 / 4 607.77 and 7.11 / 1.978 / 4 365.95 (February - July), 9.47 / 2.123 / 1 476.59 and 7.14 / 2.152 / 1 372.12 (October - December). The stored engine binary has no `--crossed-first-pass`; a first pass runs without a list.
+
+## Item 1: passes. February alone equals the stored run
+
+| February, four grids together | stored | February alone | equal |
+|---|---|---|---|
+| version 4, engine lots (7101) | 1 291 | 1 291 | 1 291 |
+| version 4, orders | 3 556 | 3 556 | 3 556 |
+| version 4, walked exits | 1 291 | 1 291 | 1 291 |
+| live cell 1504: lots / orders / walk | 1 199 / 3 556 / 1 199 | the same | all |
+| version 4, lots of the reader: time, side, size, entry, exit | 387 | 387 | 387 |
+| the same with the money | 387 | 387 | 385 |
+
+- The two rows that differ are one lot without a book (AZTECUSDT, 11 February, grids 500 and 750): -2.31 $ stored, -3.76 $ alone. That is the charge pool of the range, the allowed difference.
+- The last half hour of 28 February holds no lot and no order difference: the exception at `driver.rs:1507` is not exercised here. 1 February: the engine's lots are equal (46 a grid); version 4 holds none of that day in either run.
+- Crossed list of February alone: 9 sends after the first pass, 2 new after the second, so a third pass ran (as on February - July).
+- Wall 122 s for the whole chain. Not tested: `ctx-db` and the coin-day list, built once for February - July.
