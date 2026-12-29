@@ -300,6 +300,8 @@ pub(super) struct Prep {
     pub(super) at: usize,
     /// a lot of the line, outside the list
     pub(super) line: bool,
+    /// H-633: a lot of the 3 - 5 % sticks, held apart from version 4's on a coin and side
+    pub(super) stick: bool,
     pub(super) lot: Lot,
     pub(super) size: f64,
     /// the take's price, its share of the lot and the prints that may fill it
@@ -382,6 +384,7 @@ pub(super) fn prepare(cell: &Cell, row: &Row, with_floor: bool) -> Vec<Prep> {
         out.push(Prep {
             at,
             line,
+            stick: false,
             lot,
             size,
             take,

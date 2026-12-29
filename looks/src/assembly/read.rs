@@ -9,7 +9,7 @@ use alpha::wickentry::tape::{CoinTape, DAY_MS};
 use alpha::wickwalk::num::f64_from_i64;
 use anyhow::{anyhow, ensure, Context, Result};
 
-use super::{Args, Span, CELLS, TOUCH};
+use super::{cells_at, Args, Span, CELLS, TOUCH};
 use crate::fastturn::load::{self, Meta, Source};
 use crate::fastturn::saw::turns::{edge, level, quals, sawed, turns_at, Prints, MAIN};
 use crate::longline::{self, still, Study};
@@ -302,10 +302,30 @@ struct Walked {
 
 type Key = (u32, u32, String, i8, i64);
 
+/// The walk's sales a reading asks, ms after the trigger. Each flight's two (at the send and `WAIT` + 2 flights on) always: a
+/// walk without them would leave the stored exit in the limit's place. `modes` = the stops of the forward table are read, and its
+/// table of every variant is written (all of them must be held). The rest where the walk holds them.
+fn asked_sales(flights: &[i64], modes: (bool, bool), held: impl Fn(i64) -> bool) -> Vec<i64> {
+    let (forward, levers) = modes;
+    let table: &[i64] = if forward {
+        &[0, 1, 4, 8, 16, 28, 36, 108, 116, 508, 516]
+    } else {
+        &[0]
+    };
+    flights
+        .iter()
+        .flat_map(|&f| [f, WAIT + 2 * f])
+        .chain(table.iter().copied().filter(|&n| levers || held(n)))
+        .chain(flights.iter().map(|&f| 2 * f).filter(|&n| held(n)))
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect()
+}
+
 fn walk_rows(
     path: &Path,
     flights: &[i64],
-    forward: bool,
+    modes: (bool, bool),
     every: bool,
 ) -> Result<HashMap<Key, Walked>> {
     let (head, lines) = tsv::open(path)?;
@@ -313,19 +333,9 @@ fn walk_rows(
         &head,
         ["cell", "phase", "coin", "sd", "t_in_ms", "how", "p_out"],
     )?;
-    let asked: Vec<i64> = if forward {
-        vec![0, 1, 4, 8, 16, 28, 36, 108, 116, 508, 516]
-    } else {
-        // beside each flight's two sales H-622's, at the trigger and two flights after it, where the walk holds them
-        let held = |n: &i64| head.iter().any(|h| *h == format!("s{n}_t_ms"));
-        flights
-            .iter()
-            .flat_map(|&f| [f, WAIT + 2 * f])
-            .chain(flights.iter().map(|&f| 2 * f).chain([0]).filter(held))
-            .collect::<std::collections::BTreeSet<_>>()
-            .into_iter()
-            .collect()
-    };
+    let asked = asked_sales(flights, modes, |n| {
+        head.iter().any(|h| *h == format!("s{n}_t_ms"))
+    });
     let names: Vec<(i64, [usize; 3])> = asked
         .iter()
         .map(|&n| {
@@ -801,7 +811,14 @@ pub fn range(
         || !a.site.is_empty()
         || !a.second_cells.is_empty()
         || own.is_some();
-    let asked = CELLS
+    let pairs: Vec<(i64, u32, u32)> = if a.size {
+        vec![cells_at(a.size_flight)]
+    } else if a.clean || a.widths {
+        a.flights.iter().map(|&f| cells_at(f)).collect()
+    } else {
+        CELLS.to_vec()
+    };
+    let asked = pairs
         .iter()
         .filter(|c| !a.size || c.0 == a.size_flight)
         .filter(|c| {
@@ -840,7 +857,8 @@ pub fn range(
     };
     let flights: Vec<i64> = asked.iter().map(|x| x.0).collect();
     let forward = a.forward || a.clean;
-    let walk = walk_rows(&walk_path, &flights, forward, a.clean)?;
+    let modes = (forward, a.forward && !a.widths);
+    let walk = walk_rows(&walk_path, &flights, modes, a.clean)?;
     for (flight, id, near, touch) in asked {
         let cases = load::read(
             &loader,

@@ -52,6 +52,7 @@ fn copy(p: &Prep) -> Prep {
     Prep {
         at: p.at,
         line: p.line,
+        stick: p.stick,
         lot: p.lot.clone(),
         size: p.size,
         take: p.take.clone(),

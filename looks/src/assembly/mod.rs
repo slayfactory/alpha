@@ -25,6 +25,19 @@ use chrono::NaiveDate;
 const CELLS: [(i64, u32, u32); 3] = [(4, 3404, 7101), (8, 3408, 7108), (16, 3416, 7116)];
 /// The roads the site's books are read at: 4 ms (the engine's pass) and 6 ms (`site-sets.md`, the road of 6 ms).
 const SITE_CELLS: [(i64, u32, u32); 2] = [(4, 3404, 7101), (6, 3406, 7106)];
+
+/// The same pair at any flight, for the readings that take the flight they are given (`--clean`, `--widths`, `--size`): the
+/// delay that carries the marks is one word of the call (7 ms = the news and an order 3 ms on its way).
+fn cells_at(flight: i64) -> (i64, u32, u32) {
+    CELLS
+        .iter()
+        .find(|c| c.0 == flight)
+        .copied()
+        .unwrap_or_else(|| {
+            let f = u32::try_from(flight).unwrap_or(0);
+            (flight, 3400 + f, 7100 + f)
+        })
+}
 /// H-634 reads version 4's near-limit cell at 4 ms.
 pub const SCORE_CELL: u32 = 7101;
 /// The same cell at 8 ms (H-635's slow robot).
@@ -76,6 +89,9 @@ pub struct Args {
     /// H-621: the four versions of `rows/versions.rs` instead of the page's rows, at `--flights`
     #[arg(long)]
     pub versions: bool,
+    /// the flight that gives the word of `--clean`: the robot is written at it alone, ms
+    #[arg(long, default_value_t = 4)]
+    pub main_flight: i64,
     /// the clocks `--forward` and `--versions` read, ms
     #[arg(long, value_delimiter = ',', default_value = "4")]
     pub flights: Vec<i64>,
@@ -125,6 +141,11 @@ pub struct Args {
     /// H-633: `flight:version4_cell:sticks_cell`, the first of `--range`, the second of `--second-range`
     #[arg(long, num_args = 1.., requires = "sticks")]
     pub stick_cells: Vec<String>,
+    /// H-633 beside set 2 in `--clean`, `--gaps` and `--widths`: `flight:cell` of the 3 - 5 % sticks and, after it,
+    /// `flight:version4_cell:sticks_cell` of the slower flight of row H; read in `--second-range`'s work of each range (without it,
+    /// in `--range`'s own)
+    #[arg(long, num_args = 1..=2, conflicts_with_all = ["versions", "site", "only", "variants", "exits", "after_fill", "second_cells", "sticks"])]
+    pub set_cells: Vec<String>,
     /// write the site's countings of these books (`1`, `2`, `3`, `4`, `4n`, in this order; `site.rs`) and stop
     #[arg(long, num_args = 1.., requires = "quotes")]
     pub site: Vec<String>,
@@ -144,6 +165,54 @@ pub struct Args {
     /// stored exit; without it either one stops
     #[arg(long)]
     pub no_crossing_ok: bool,
+}
+
+/// `--set-cells`: S's cell at the reading's flight; set 2's and S's cells at the slower one.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Beside {
+    pub s: (i64, u32),
+    /// (flight, set 2's cell, S's cell)
+    pub slow: Option<(i64, u32, u32)>,
+}
+
+impl Beside {
+    /// The cells to read, each with its flight.
+    pub fn asked(self) -> Vec<(i64, u32)> {
+        let mut out = vec![self.s];
+        if let Some((flight, v4, s)) = self.slow {
+            out.extend([(flight, v4), (flight, s)]);
+        }
+        out
+    }
+}
+
+impl Args {
+    pub fn set_cells(&self) -> Result<Option<Beside>> {
+        let Some(first) = self.set_cells.first() else {
+            return Ok(None);
+        };
+        let numbers = |word: &str| -> Result<Vec<i64>> {
+            word.split(':')
+                .map(|x| x.parse().with_context(|| format!("--set-cells {word}")))
+                .collect()
+        };
+        let [flight, cell] = numbers(first)?[..] else {
+            anyhow::bail!("--set-cells {first}: flight:cell first");
+        };
+        let slow = match self.set_cells.get(1) {
+            None => None,
+            Some(word) => {
+                let [flight, v4, s] = numbers(word)?[..] else {
+                    anyhow::bail!("--set-cells {word}: flight:version4_cell:sticks_cell second");
+                };
+                Some((flight, u32::try_from(v4)?, u32::try_from(s)?))
+            }
+        };
+        Ok(Some(Beside {
+            s: (flight, u32::try_from(cell)?),
+            slow,
+        }))
+    }
 }
 
 /// One range of the study.
@@ -201,6 +270,7 @@ pub fn run(a: &Args) -> Result<()> {
         .iter()
         .map(|v| rows::earlier::Variant::parse(v))
         .collect::<Result<Vec<_>>>()?;
+    let small = a.set_cells()?;
     // every variant against every range for `--gaps`, else one to each range: before anything long is read
     for (i, v) in variants.iter().enumerate() {
         for (k, s) in spans.iter().enumerate() {
@@ -211,7 +281,20 @@ pub fn run(a: &Args) -> Result<()> {
     }
     if a.gaps {
         // under `--second-cells` the walk of the later sales is the second orders' alone, else the variants' beside the rows'
-        let mut extra: Vec<(u32, i64)> = if cells.is_empty() {
+        // the cells of the flights read: 7 ms is none of the fixed pairs, and without them its lots are not walked
+        let flights = a.flights.iter().flat_map(|&f| {
+            let (_, live, near) = cells_at(f);
+            [(live, f), (near, f)]
+        });
+        let mut extra: Vec<(u32, i64)> = if let Some(set) = small {
+            set.asked()
+                .into_iter()
+                .map(|(f, c)| (c, f))
+                .chain(flights)
+                .collect()
+        } else if cells.is_empty() && variants.is_empty() {
+            flights.collect()
+        } else if cells.is_empty() {
             variants.iter().map(|v| (v.cell, v.flight)).collect()
         } else {
             cells
@@ -324,11 +407,26 @@ pub fn run(a: &Args) -> Result<()> {
         );
         return rows::earlier::write(a, &variants, &read);
     }
+    let mut beside = Vec::new();
+    if let Some(cells) = small {
+        let of = if second.is_empty() { &spans } else { &second };
+        ensure!(
+            of.len() == spans.len(),
+            "--second-range: one to each --range"
+        );
+        for (i, s) in of.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| of.get(k));
+            beside.push(read::range(a, s, carry, Some(&cells.asked()))?);
+        }
+    }
     if a.widths {
-        return forward::write_widths(a, &read);
+        return match small {
+            Some(_) => forward::write_set_widths(a, &read, &beside),
+            None => forward::write_widths(a, &read),
+        };
     }
     if a.clean {
-        return forward::write_clean(a, &read);
+        return forward::write_clean(a, &read, &beside);
     }
     if a.forward {
         return forward::write(a, &read);
