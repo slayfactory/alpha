@@ -8,8 +8,9 @@
 set -euo pipefail
 export LC_ALL=C
 SET=$1; shift
-PO=/tmp/tk1125-po; T=/dev/shm/tk1125-tops; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store; ND=/data/tk1125/newdays
-ENGINE=$T/bin/alpha-wickentry.po; LOOK=$T/bin/alpha-look.po; NEW=$ND/alpha-wickentry.b48be59a; READER=$T/bin/alpha-look
+PO=/tmp/tk1125-po; T=${T:-/dev/shm/tk1125-tops}; A=/data/tk1125/all-coins; TICKS=/data/p42-tk599/tick-store; ND=/data/tk1125/newdays
+# the stored pass's two binaries, read where they are; the reader is this branch's build, copied to $T/bin
+ENGINE=$PO/bin/alpha-wickentry; LOOK=$PO/bin/alpha-look; NEW=$ND/alpha-wickentry.b48be59a; READER=$T/bin/alpha-look
 GRIDS="0 500 250 750"; OUT=$T/$SET; P=$OUT/log; mkdir -p $P; rm -f $P/waiting
 # cell ids: 25xx = version 1's order (the live twin), 91xx = version 4's (near limit); 71xx = 91xx with the news (the reader's)
 case $SET in
@@ -99,8 +100,17 @@ engine() { # [crossed file]
   p42_lock_release; exec 9>&-
 }
 list() { # [b]
-  local cells= c O=$S/crossed B=$T/books-$R RUNDIR=$S/run${1:-}
-  for c in $CELLS; do case $c in 9*) cells="$cells $c:2:-0.05" ;; *) cells="$cells $c:2:0" ;; esac; done
+  local cells= c n O=$S/crossed B=$T/books-$R RUNDIR=$S/run${1:-}
+  # a cell that differs in the exit alone is left out when every send of its pass is a send of 9101 (checked on each pass)
+  sends() { awk -F'\t' -v c=$1 'FNR>1 && $1==c && $9>0 {print $4"\t"$9"\t"$5"\t"$12}' $RUNDIR/p*/blow-orders.tsv | sort -u; }
+  for c in $CELLS; do
+    case $c in
+      9115|9135|9181|9182)
+        n=$(comm -23 <(sends $c) <(sends 9101) | wc -l); echo "sends of $c beyond 9101's: $n of $(sends $c | wc -l)"
+        [ $n != 0 ] || continue ;;
+    esac
+    case $c in 9*) cells="$cells $c:2:-0.05" ;; *) cells="$cells $c:2:0" ;; esac
+  done
   mkdir -p $O; room; s=$(date +%s)
   [ -d $B ] || cp -a $PO/$SRC/books $B
   look() { $LOOK bounce-grid --stage crossed --dir $N --from $FROM --to $TO --runs $RUNDIR/p0 $RUNDIR/p500 $RUNDIR/p250 $RUNDIR/p750 --cell $cells --tape $TICKS --out $O "$@"; }
