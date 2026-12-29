@@ -4,7 +4,13 @@ Owner words (`В-395`): «хорошая тема для тестов» · «т�
 
 **Thesis.** In life most orders are fast and a few are very late, and the late ones sit in the rush. If the money dies in the tail of one leg (entry, stop or colour exit), that leg is what the robot must be built for and what a guard must cover.
 
-Seen days only: February - July and 1 October - 18 December 2026; LYNUSDT out. Version 4 with a third off; every row with and without the launch brake (`sitecount::brake`): largest fall / risk-reward / $ / bad case, both ranges, long / short / all. No lever of version 4 is chosen here. The main row is as in life with the order at 3 ms (`В-396`, below).
+Seen days only: February - July and 1 October - 18 December 2026; LYNUSDT out. Version 4 with a third off; every row with and without the launch brake (`sitecount::brake`): largest fall / risk-reward / $ / bad case, both ranges, long / short / all. No lever of version 4 is chosen here. The headline is the whole road of 4 ms (above).
+
+## The road (29.12, beside the exchange): the headline is the whole road of 4 ms
+
+**Headline rows: the whole road in 4 ms** (with the brake, fall / risk-reward / $: F-J 7.1 / 1.98 / 4 366, O-D 7.1 / 2.15 / 1 372). **The 7 ms rows and «as in life, order 3 ms» stay as the hard side**; no row is dropped.
+
+Measured by the coordinator's probe beside the exchange (AWS Tokyo apne1-az4, 13 minutes, 571 596 prints, no orders): feed 1.60 ms at the middle, 2.14 at 90 %, 13.8 at 99 %; the last print of its ms with 300 prints and more in 24 ms (n 445): 1.76 at the middle, 2.14 at 75 %, 16.3 at 90 %; request to the gate one way 0.37 in the bursts (n 620). With the order's 0.6 the road is **about 2.2 ms at the middle**. The full table of the record follows from the coordinator. The Google recorder's 3.3 | 3.7 ms is an upper edge, not our place.
 
 ## The rule, written before any number
 
@@ -31,7 +37,7 @@ Item 4's condition is met on February - July with that range's own news: lots la
 
 ## The owner's words of 29.12 change the main row (`В-396`): the order's way is 3 ms, the news on top
 
-**Thesis.** The whole road = the measured news + 3 ms for the order, 6.3 | 6.7 ms at the middle; one engine cell of 7 ms is that road in whole ms, a hair on the hard side. **Open: the feed beside the exchange is faster, the road is named after the two-hour record** (below). **Main row from here: as in life with the order at 3 ms flat** (entry, stop and colour exit alike); beside it the order at 4 ms flat, the older draws (middle 1.5, 3, zero) and the fixed cells; the old 4 ms row is «the whole road in 4 ms».
+**Thesis.** The whole road = the measured news + 3 ms for the order, 6.3 | 6.7 ms at the middle; one engine cell of 7 ms is that road in whole ms, a hair on the hard side. **Main row of this section, the hard side since the measure above: as in life with the order at 3 ms flat** (entry, stop and colour exit alike); beside it the order at 4 ms flat, the older draws (middle 1.5, 3, zero) and the fixed cells; the old 4 ms row is «the whole road in 4 ms».
 
 **Engine cells, named before the run** (one pass with the 12 ms cell, both ranges, repaired post-only rule, entry and exits at the same delay): `3407` version 1's order, `7107` version 4's order, `3707` the 3 % blow (twin of `3704`, for the sticks page), `3412` / `7112` the 12 ms twins. The first pass carries cell 1504 as the gate. A 6 ms cell of version 4 is not stored (6 ms exists only for the 3 % blow), so the gate of the 7 ms cell reads it against 4 and 8 ms.
 
@@ -51,7 +57,7 @@ The coordinator measured it with the owner's own test key (`В-397`): a t3.micro
 | cancel: send to answer heard | 60 | 1.30 | 1.39 | 1.52 | 5.68 |
 | news of `@trade` on six coins in the same minute, exchange time to heard (45 s, 7 980 prints) | | 1.6 | 2.4 | 6.9 | 13.1 |
 
-**The news beside the exchange, first minute, preliminary** (the coordinator's probe: `alpha collect probe`, AWS Tokyo apne1-az4, kernel stamps, 174 coins, no orders; first 75 s from 29.12 11:07 GMT+4, 45 857 prints of `@trade`; heard less trade time, 0 - 1 ms too long): half 1.65, 90 % 2.20, 99 % 5.18 ms; the last print of its ms with 100 - 299 prints in 24 ms 1.81 (n 134), with 300 and more 3.60 (n 14, 90 % 4.92); request to the gate one way about 0.35, in the one burst 0.36. So the Google recorder's 3.3 | 3.7 is an upper edge, not our place. A two-hour record is running; its table follows from the coordinator.
+A first minute of the news beside the exchange and then 13 minutes of it are at the top of this page.
 
 So one way is about **0.6 ms at the middle**, never over the round trip of 1.3; the whole road in quiet minutes is about 3 ms, with the news at our sends (3.3 | 3.7 ms, heard in Google Tokyo) about 4 - 4.5. **Not shown:** a rush, an order at the touch, the engine's queue in a burst. The owner's 3 ms stays his chosen number until he says otherwise; measured, it is the hard side of the middle and covers part of the tail. In the as-in-life table the row «order's way as measured» draws half 0.6, one in ten 1.1, one in a hundred 5.5 (straight between them, flat below the middle and above 99).
 
@@ -63,11 +69,11 @@ So one way is about **0.6 ms at the middle**, never over the round trip of 1.3; 
 
 **The stream the robot hears:** raw `@trade` on `/public`, never `@aggTrade` on `/market` (130 - 150 ms late there; outside measure, `launch.md`).
 
-## The road of 7 ms: the main rows (measured on the 7 / 12 ms cells)
+## The road of 7 ms: the hard side (measured on the 7 / 12 ms cells)
 
 Every row: largest fall % / risk-reward / $ (bad case %), F-J | O-D as above. All rows, sides and no-brake: `delay-tail/road-rows.tsv`; months `road-months.tsv`; gates `road-said.txt`; silent robot and far stop `road-robot.txt`.
 
-**Main row: as in life, autumn news, order 3 ms flat (`В-396`), 24 draws.**
+**Main row of this section: as in life, autumn news, order 3 ms flat (`В-396`), 24 draws.** One draw moves by 107 | 66 $ and 0.4 | 1.1 points of fall (verifier).
 
 | version 4 with a third | F-J | O-D |
 |---|---|---|
@@ -85,7 +91,7 @@ Every row: largest fall % / risk-reward / $ (bad case %), F-J | O-D as above. Al
 | 12 ms | 11.5 / 1.53 / 1 092 (12.9) | 9.2 / 1.46 / 245 (11.1) |
 | 16 ms (old rule) | 9.2 / 1.44 / 781 (13.0) | 7.0 / 1.60 / 461 (9.3) |
 
-**Gate:** the 7 ms cell lies between the stored 4 and 8 ms rows in $ and fall, both ranges (no 6 ms cell of version 4 is stored). O-D's fall drops with delay up to 8 ms: fewer trades.
+**Gate:** the 7 ms cell lies between the stored 4 and 8 ms rows in $ and fall, both ranges (no 6 ms cell of version 4 is stored). O-D's fall drops with delay up to 8 ms; the cause is not counted (at 12 ms there are fewer trades still and the fall is 9.2).
 
 **By $** (straight line between the 4 and 7 ms cells, brake): the measured-way row is about a 5 ms road (3 878 | 1 202), the main row about 6.5 (3 135 | 941); the fixed 7 ms cell is the hard side (2 922 | 832). The critic's mix for 7 ms (2 924 | 774) against the real lots: 2 922 | 832.
 
@@ -99,6 +105,8 @@ Every row: largest fall % / risk-reward / $ (bad case %), F-J | O-D as above. Al
 | 1 (4.5) | 7.4 / 1.91 / 3 967 | 7.3 / 2.06 / 1 238 | +354 \| +126 |
 | 0 (3.5) | 7.4 / 1.92 / 4 081 | 7.3 / 2.08 / 1 275 | +114 \| +37 |
 
+O-D's falls in this table (6.5 - 7.4) lie mostly inside the noise of one draw; the $ steps do not.
+
 **Which leg** (one leg at 7 ms, the others at 4, brake; $ lost against all 4): entry 993 | 293 of 1 444 | 540 (69 | 54 %); stop 303 | 73; colour 11 | -8. At 12 ms the entry is 2 634 | 803 of 3 274 | 1 127. **The entry (news to order) costs the most.**
 
 **Version 1 on the same road** (brake):
@@ -110,7 +118,7 @@ Every row: largest fall % / risk-reward / $ (bad case %), F-J | O-D as above. Al
 
 **The early third at 7 ms** (critic, section 7; brake, without → with the third): F-J 9.3 / 1.76 / 2 919 → 9.0 / 1.76 / 2 922; O-D 6.7 / 1.98 / 868 → 6.4 / 1.93 / 832. It no longer pays in $ (+3 | -36), it still takes 0.3 off the fall. No new version is chosen here.
 
-**News counted once after the fill** (critic, section 8; 7 ms, brake): F-J 8.5 / 1.79 / 3 082 (9.1), O-D 6.2 / 1.92 / 900 (7.3): +160 | +68 $ and -0.5 | -0.2 point of fall against the 7 ms cell.
+**News counted once after the fill** (critic, section 8; 7 ms, brake): F-J 8.5 / 1.79 / 3 082 (9.1), O-D 6.2 / 1.92 / 900 (7.3): +160 | +68 $ and -0.5 | -0.2 point of fall against the 7 ms cell. In cell 7117 neither the early third nor **the limit at the stop** is moved (`read.rs:509` holds its trigger to fill + 7); with the limit moved too: 8.2 / 1.79 / 3 124 | 5.9 / 1.94 / 918 (verifier's count), so the row is slightly under.
 
 ### Silent robot on the 7 ms lots
 
@@ -119,13 +127,19 @@ Every row: largest fall % / risk-reward / $ (bad case %), F-J | O-D as above. Al
 | loss by lot, one in a hundred, stopped, $ | 20 / 45 / 61 | 18 / 29 / 55 |
 | same, colour exit | 5 / 14 / 29 | 5 / 18 / 39 |
 | deposit fall, one silence at its worst moment, brake, % | 11.4 / 21.0 / 37.8 | 7.2 / 10.7 / 16.0 |
+| fall, once in every 100 lots at random, brake, mean (95th) % | 9.0 (9.4) / 9.3 (10.8) / 9.7 (12.9) | 6.4 (6.7) / 6.6 (7.8) / 6.9 (9.3) |
+
+Loss by lot is at full size, without the brake. The worst 60 s moment is one stick: 37.8 is HUSDT long, 8 June 21:08 UTC; 16.0 is IRYSUSDT long, 23 October 19:59 UTC; of 100 moments 99 stay at most at 9.6 | 8.9 (verifier). **On average a silent robot gains on stopped lots**, 3.3 | 4.5 $ a lot at 60 s, with a worst lot of 157 $: seen days, a path to look at, not a lever.
 
 | far stop at the exchange, 1.5 / 2 / 3 stop distances, brake | F-J | O-D |
 |---|---|---|
-| fires, of 100 lots, sound robot | 17.9 / 9.9 / 4.1 | 22.2 / 12.8 / 3.9 |
-| $ it costs a sound robot, % | 47 / 39 / 27 | 59 / 43 / 15 |
-| largest fall, sound robot, % (no stop 9.0 \| 6.4) | 11.2 / 10.8 / 10.4 | 8.8 / 8.4 / 6.9 |
-| largest fall, worst 60 s silence, % (no stop 37.8 \| 16.0) | 11.8 / 11.7 / 11.8 | 10.4 / 11.6 / 8.4 |
+| fires, of 100 lots, sound robot | 11.3 / 6.5 / 2.9 | 11.0 / 6.2 / 1.8 |
+| $ it costs a sound robot, no brake, % | 13 / 9 / 7 | 9 / 6 / 2.0 |
+| $ it costs a sound robot, brake, % | **18 / 14 / 15** | **14 / 4 / 1.7** |
+| largest fall, sound robot, % (no stop 9.0 \| 6.4) | 9.5 / 9.5 / 9.1 | 7.8 / 6.9 / 6.8 |
+| largest fall, worst 60 s silence, % (no stop 37.8 \| 16.0) | 10.5 / 10.6 / 10.5 | 10.2 / 11.6 / 8.2 |
+
+The stop stands from the fill and two roads, as the early third does (verifier R1: the first reading let it fire from the first print after the fill and priced it 1.8 - 10 times too dear). **The path to develop: at 3 distances the worst 60 s silence goes 37.8 -> 10.5 | 16.0 -> 8.2 % for 15 | 1.7 % of the $.**
 
 ### The rule's lines on the main row (read after his words of 29.12)
 
@@ -134,21 +148,21 @@ Every row: largest fall % / risk-reward / $ (bad case %), F-J | O-D as above. Al
 | as in life | F-J fall 8.2 over 7.5 %, $ 72 \| 69 % of the 4 ms row (under 80 % in both): the launch plan is sized by the as-in-life row |
 | one leg late | the entry, over half: news to order is the first path to speed up |
 | lateness in the rush | not re-read at 7 ms; on the old rows under 1.2 times: the day's p99 is enough |
-| silent robot | **guard yes** (60 s at the worst moment takes the fall to 37.8 \| 16.0); no distance of 1.5 / 2 / 3 costs under 2 %: the far stop as tried is not that guard |
+| silent robot | **guard yes** (60 s at the worst moment takes the fall to 37.8 \| 16.0); no distance of 1.5 / 2 / 3 costs under 2 % in **both** ranges (O-D at 3 distances does: 1.7 %; F-J 15 %): the rule's line stands, the far stop at 3 distances is the path to develop |
 | 12 ms cell | the 7 and 12 ms cells together move the old «order 3 ms drawn» row by -3 \| -8 % of $ and +0.1 \| +0.5 point of fall; the 12 ms cell's own share is not separated |
 
 **One caution.** An exit of a late lot re-read at a shorter delay takes the print before the stored one: on lots entered alike the re-read colour exits of 7 ms lots at 4 give up to +108 | +33 $ against the 4 ms cell's own (`road-said.txt`).
 
 ## Where the real 7 ms lots lie (for the 2025 plan)
 
-On srv, `/tmp` is a tmpfs: **gone at a reboot** (`/` and `/data` are full). Rebuild: `tools/p42/tk1125/delay-tail/srv7.sh`, then `base1504.sh`.
+On srv, `/tmp` is a tmpfs: **gone at a reboot**. **Kept (29.12):** `box:offload-srv-2026-12-28/tk1125-delay-tail-lots-full.tar.zst` (Storage Box; 1 768 120 159 B, md5 `d2f0da5da3785d1dde6a51c5eb7361f4`, checked there): `tk1125-dt7/{fj,oct}` and `tk1125-po/{fj,oct}/{new4,new8,new8c}` with their books, paths from `/tmp`; lots and walks without books also in `/data/tk1125/delay-tail-lots/lots.tar.zst` (97 580 574 B). `tools/p42/tk1125/delay-tail/box.sh`, `keep.sh`.
 
 | range | lots `sn/p{0,250,500,750}/`, walk `walk.tsv`, books `store/` | lots 7107 (version 4) | 3407 (version 1) | 3707 (3 % blow) | 7117 (news once) | 7112 / 3412 (12 ms) | walk rows |
 |---|---|---|---|---|---|---|---|
 | February - July | `/tmp/tk1125-dt7/fj/new7` | 13 161 | 12 285 | 32 152 | 13 161 | 11 402 / 10 887 | 105 995 |
 | 1 October - 18 December | `/tmp/tk1125-dt7/oct/new7` | 5 599 | 5 356 | 11 823 | 5 599 | 5 230 / 5 008 | 44 277 |
 
-Walk rows include the appended rows of base cell 1504. The 4 ms lots walked at 7 ms: `fj/four7/walk.tsv` (39 925 rows); the O-D one was overwritten empty after its rows were read (a later rerun I stopped), so O-D's one-leg rows need that walk again.
+Walk rows include the appended rows of base cell 1504. The 4 ms lots walked at 7 ms: `fj/four7/walk.tsv` (39 925 rows); the O-D one was overwritten empty after its rows were read (a rerun stopped half way) and has been walked again (`oct/four7/walk.tsv`); `chain7.sh` and `srv7.sh` no longer write over a finished walk. On the new walk October's road of version 4 repeats: 198 of 198 rows and every silent-robot line, «entry 4, exits 7», «stop 7», «colour 7», «entry 4, exits 12» and the main row among them.
 
 ## Old rows: the engine's 4 ms is the whole road (measured on stored lots)
 
@@ -189,11 +203,13 @@ Every row: largest fall % / risk-reward / $ (bad case %). F-J = February - July,
 
 | | F-J | O-D |
 |---|---|---|
-| fires, of 100 lots, sound robot | 14.8 / 7.7 / 2.9 | 17.9 / 8.7 / 1.8 |
-| $ it costs a sound robot, no brake, % | 23 / 15 / 9 | 30 / 20 / 6 |
-| same, brake, % | 39 / 26 / 17 | 48 / 30 / 14 |
-| largest fall, sound robot, brake, % (no stop 7.1 both) | 13.7 / 14.8 / 11.0 | 8.1 / 7.4 / 7.4 |
-| largest fall, worst 60 s silence, brake, % (no stop 36.2 / 14.4) | 14.4 / 15.1 / 17.0 | 10.0 / 11.0 / 9.3 |
+| fires, of 100 lots, sound robot | 9.3 / 4.9 / 2.1 | 8.7 / 3.8 / 0.8 |
+| $ it costs a sound robot, no brake, % | 9 / 5 / 5 | 7 / 4 / 1.5 |
+| same, brake, % | 14 / 7 / 7 | 10 / 3 / 3 |
+| largest fall, sound robot, brake, % (no stop 7.1 both) | 7.5 / 7.5 / 7.5 | 7.6 / 6.1 / 7.1 |
+| largest fall, worst 60 s silence, brake, % (no stop 36.2 / 14.4) | 8.4 / 8.7 / 10.6 | 9.9 / 11.0 / 8.4 |
+
+The stop stands from the fill and two roads, as the early third does (verifier R1: the first reading let it fire from the first print after the fill and priced it 1.8 - 10 times too dear).
 
 ### The rule's lines on these rows
 
@@ -202,4 +218,4 @@ Every row: largest fall % / risk-reward / $ (bad case %). F-J = February - July,
 | as in life | fall over 7.5 % in F-J (7.8), $ 82 - 86 % of the engine: by the rule the launch plan is sized by the as-in-life row |
 | one leg late | the entry loses most, over half: the news-to-order path is the first to speed up |
 | lateness in the rush | under 1.2 times: the day's p99 is enough |
-| silent robot | **guard yes** (the worst 1 s silence already takes F-J's fall to 8.7 %); no distance of 1.5 / 2 / 3 costs under 2 %, so the far stop as tried is not that guard |
+| silent robot | **guard yes** (the worst 1 s silence already takes F-J's fall to 8.7 %); no distance of 1.5 / 2 / 3 costs under 2 % in both ranges (the cheapest 7 \| 3 % at 2 - 3 distances): the far stop is the path to develop |

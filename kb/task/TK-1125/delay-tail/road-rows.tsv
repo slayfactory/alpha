@@ -179,24 +179,24 @@ range	row	brake	side	fall_pct	rr	usd	bad_fall_pct	trades
 2026-02-01_2026-07-31	as in life, news Feb-Jul, way 3	brake	all	8.42	1.766	2866.7	9.49	1315.8
 2026-02-01_2026-07-31	as in life, news Feb-Jul, way 3	brake	long	8.04	1.769	1855.9	10.12	788.0
 2026-02-01_2026-07-31	as in life, news Feb-Jul, way 3	brake	short	7.21	1.757	1010.7	9.61	527.8
-2026-02-01_2026-07-31	sound robot, resting stop at 1.5	no brake	all	24.66	1.330	2317.5	26.83	1355.5
-2026-02-01_2026-07-31	sound robot, resting stop at 1.5	no brake	long	13.14	1.345	1497.3	19.98	811.2
-2026-02-01_2026-07-31	sound robot, resting stop at 1.5	no brake	short	14.92	1.304	820.2	21.80	544.2
-2026-02-01_2026-07-31	sound robot, resting stop at 1.5	brake	all	11.20	1.328	1555.7	12.16	1362.5
-2026-02-01_2026-07-31	sound robot, resting stop at 1.5	brake	long	9.48	1.307	970.5	12.09	817.2
-2026-02-01_2026-07-31	sound robot, resting stop at 1.5	brake	short	8.74	1.369	585.2	12.23	545.2
-2026-02-01_2026-07-31	sound robot, resting stop at 2	no brake	all	22.83	1.360	2593.4	25.19	1353.5
-2026-02-01_2026-07-31	sound robot, resting stop at 2	no brake	long	12.75	1.377	1656.9	17.96	809.2
-2026-02-01_2026-07-31	sound robot, resting stop at 2	no brake	short	10.86	1.333	936.6	20.63	544.2
-2026-02-01_2026-07-31	sound robot, resting stop at 2	brake	all	10.80	1.316	1769.8	12.03	1360.0
-2026-02-01_2026-07-31	sound robot, resting stop at 2	brake	long	10.63	1.329	1139.5	12.34	814.2
-2026-02-01_2026-07-31	sound robot, resting stop at 2	brake	short	9.28	1.297	630.2	12.76	545.8
-2026-02-01_2026-07-31	sound robot, resting stop at 3	no brake	all	21.47	1.447	2834.7	21.47	1351.5
-2026-02-01_2026-07-31	sound robot, resting stop at 3	no brake	long	13.19	1.456	1791.9	17.21	807.2
-2026-02-01_2026-07-31	sound robot, resting stop at 3	no brake	short	10.32	1.433	1042.8	15.01	544.2
-2026-02-01_2026-07-31	sound robot, resting stop at 3	brake	all	10.44	1.424	2127.5	11.33	1356.5
-2026-02-01_2026-07-31	sound robot, resting stop at 3	brake	long	10.01	1.438	1362.8	11.72	811.2
-2026-02-01_2026-07-31	sound robot, resting stop at 3	brake	short	7.22	1.402	764.6	11.44	545.2
+2026-02-01_2026-07-31	sound robot, resting stop at 1.5	no brake	all	16.60	1.483	2832.3	19.37	1351.5
+2026-02-01_2026-07-31	sound robot, resting stop at 1.5	no brake	long	11.34	1.503	1828.9	15.52	807.2
+2026-02-01_2026-07-31	sound robot, resting stop at 1.5	no brake	short	13.24	1.447	1003.4	16.85	544.2
+2026-02-01_2026-07-31	sound robot, resting stop at 1.5	brake	all	9.51	1.532	2400.4	9.86	1353.5
+2026-02-01_2026-07-31	sound robot, resting stop at 1.5	brake	long	8.01	1.535	1554.5	10.50	809.2
+2026-02-01_2026-07-31	sound robot, resting stop at 1.5	brake	short	9.56	1.526	846.0	11.42	544.2
+2026-02-01_2026-07-31	sound robot, resting stop at 2	no brake	all	17.06	1.514	2943.0	18.92	1350.5
+2026-02-01_2026-07-31	sound robot, resting stop at 2	no brake	long	11.19	1.542	1894.4	14.64	806.2
+2026-02-01_2026-07-31	sound robot, resting stop at 2	no brake	short	10.64	1.467	1048.5	16.74	544.2
+2026-02-01_2026-07-31	sound robot, resting stop at 2	brake	all	9.52	1.559	2501.3	9.83	1353.5
+2026-02-01_2026-07-31	sound robot, resting stop at 2	brake	long	7.80	1.581	1615.0	10.14	809.2
+2026-02-01_2026-07-31	sound robot, resting stop at 2	brake	short	8.15	1.522	886.3	11.37	544.2
+2026-02-01_2026-07-31	sound robot, resting stop at 3	no brake	all	15.91	1.538	3011.5	18.76	1350.5
+2026-02-01_2026-07-31	sound robot, resting stop at 3	no brake	long	12.92	1.562	1924.8	15.92	806.2
+2026-02-01_2026-07-31	sound robot, resting stop at 3	no brake	short	10.32	1.498	1086.7	14.80	544.2
+2026-02-01_2026-07-31	sound robot, resting stop at 3	brake	all	9.13	1.571	2480.5	9.82	1353.5
+2026-02-01_2026-07-31	sound robot, resting stop at 3	brake	long	7.67	1.594	1599.4	10.25	809.2
+2026-02-01_2026-07-31	sound robot, resting stop at 3	brake	short	6.67	1.534	881.0	10.93	544.2
 2026-10-01_2026-12-18	whole road 4 ms	no brake	all	9.47	2.123	1476.6	10.74	473.8
 2026-10-01_2026-12-18	whole road 4 ms	no brake	long	7.33	2.141	857.4	9.83	229.8
 2026-10-01_2026-12-18	whole road 4 ms	no brake	short	5.23	2.067	619.2	7.02	244.0
@@ -377,24 +377,24 @@ range	row	brake	side	fall_pct	rr	usd	bad_fall_pct	trades
 2026-10-01_2026-12-18	as in life, news Feb-Jul, way 3	brake	all	7.00	1.907	902.2	9.12	414.2
 2026-10-01_2026-12-18	as in life, news Feb-Jul, way 3	brake	long	6.79	2.065	585.9	9.76	205.6
 2026-10-01_2026-12-18	as in life, news Feb-Jul, way 3	brake	short	8.31	1.727	316.3	14.08	208.7
-2026-10-01_2026-12-18	sound robot, resting stop at 1.5	no brake	all	15.33	1.427	546.3	21.14	413.8
-2026-10-01_2026-12-18	sound robot, resting stop at 1.5	no brake	long	14.27	1.592	480.4	16.85	200.8
-2026-10-01_2026-12-18	sound robot, resting stop at 1.5	no brake	short	17.41	1.244	65.9	37.19	213.0
-2026-10-01_2026-12-18	sound robot, resting stop at 1.5	brake	all	8.76	1.463	338.5	10.86	425.5
-2026-10-01_2026-12-18	sound robot, resting stop at 1.5	brake	long	8.03	1.528	269.8	9.89	212.5
-2026-10-01_2026-12-18	sound robot, resting stop at 1.5	brake	short	10.65	1.353	68.7	25.08	213.0
-2026-10-01_2026-12-18	sound robot, resting stop at 2	no brake	all	13.79	1.495	656.7	18.03	413.8
-2026-10-01_2026-12-18	sound robot, resting stop at 2	no brake	long	15.28	1.575	497.8	16.97	200.8
-2026-10-01_2026-12-18	sound robot, resting stop at 2	no brake	short	15.73	1.368	158.8	30.24	213.0
-2026-10-01_2026-12-18	sound robot, resting stop at 2	brake	all	8.37	1.579	472.2	9.97	420.5
-2026-10-01_2026-12-18	sound robot, resting stop at 2	brake	long	8.30	1.622	339.4	11.23	207.5
-2026-10-01_2026-12-18	sound robot, resting stop at 2	brake	short	13.89	1.485	132.8	21.53	213.0
-2026-10-01_2026-12-18	sound robot, resting stop at 3	no brake	all	9.05	1.727	859.4	14.20	413.8
-2026-10-01_2026-12-18	sound robot, resting stop at 3	no brake	long	9.23	1.835	619.8	15.10	200.8
-2026-10-01_2026-12-18	sound robot, resting stop at 3	no brake	short	14.17	1.563	239.6	25.11	213.0
-2026-10-01_2026-12-18	sound robot, resting stop at 3	brake	all	6.94	1.744	710.6	8.71	417.8
-2026-10-01_2026-12-18	sound robot, resting stop at 3	brake	long	7.00	1.914	517.0	10.90	204.8
-2026-10-01_2026-12-18	sound robot, resting stop at 3	brake	short	12.32	1.547	193.6	22.22	213.0
+2026-10-01_2026-12-18	sound robot, resting stop at 1.5	no brake	all	9.62	1.756	874.3	14.89	413.8
+2026-10-01_2026-12-18	sound robot, resting stop at 1.5	no brake	long	7.46	1.971	648.8	10.56	200.8
+2026-10-01_2026-12-18	sound robot, resting stop at 1.5	no brake	short	12.00	1.519	225.5	22.99	213.0
+2026-10-01_2026-12-18	sound robot, resting stop at 1.5	brake	all	7.79	1.748	718.9	9.49	420.5
+2026-10-01_2026-12-18	sound robot, resting stop at 1.5	brake	long	7.49	2.026	542.3	11.02	207.5
+2026-10-01_2026-12-18	sound robot, resting stop at 1.5	brake	short	10.28	1.476	176.5	21.96	213.0
+2026-10-01_2026-12-18	sound robot, resting stop at 2	no brake	all	8.45	1.820	905.9	11.37	413.8
+2026-10-01_2026-12-18	sound robot, resting stop at 2	no brake	long	7.33	2.001	654.7	10.89	200.8
+2026-10-01_2026-12-18	sound robot, resting stop at 2	no brake	short	12.32	1.602	251.3	20.69	213.0
+2026-10-01_2026-12-18	sound robot, resting stop at 2	brake	all	6.93	1.838	795.8	8.49	416.5
+2026-10-01_2026-12-18	sound robot, resting stop at 2	brake	long	6.10	2.149	597.1	10.55	203.5
+2026-10-01_2026-12-18	sound robot, resting stop at 2	brake	short	10.61	1.533	198.6	21.25	213.0
+2026-10-01_2026-12-18	sound robot, resting stop at 3	no brake	all	8.36	1.905	944.4	10.66	413.8
+2026-10-01_2026-12-18	sound robot, resting stop at 3	no brake	long	7.27	2.038	661.7	11.06	200.8
+2026-10-01_2026-12-18	sound robot, resting stop at 3	no brake	short	13.02	1.715	282.8	19.89	213.0
+2026-10-01_2026-12-18	sound robot, resting stop at 3	brake	all	6.82	1.906	817.6	7.79	416.5
+2026-10-01_2026-12-18	sound robot, resting stop at 3	brake	long	5.59	2.096	575.2	9.94	203.5
+2026-10-01_2026-12-18	sound robot, resting stop at 3	brake	short	10.69	1.687	242.4	18.83	213.0
 2026-02-01_2026-07-31	version 1, whole road 4 ms	no brake	all	13.87	1.519	2117.6	22.23	1144.2
 2026-02-01_2026-07-31	version 1, whole road 4 ms	no brake	long	11.09	1.513	989.4	20.78	532.5
 2026-02-01_2026-07-31	version 1, whole road 4 ms	no brake	short	12.59	1.524	1128.2	20.57	611.8
