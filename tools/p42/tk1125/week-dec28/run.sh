@@ -133,11 +133,11 @@ walk() { # exits and sends warmed, the walk of the pass (exam2's call), the quot
   $NEW book warm --list sends.tsv --store store --warm-min 90 --threads 6 > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
   wall warm; s=$(date +%s)
   $LOOK assembly --range $R 2026-10-01 2026-12-28 $D 0 0 0 --gaps --tape $STORE --out $D/gaps > gaps.log 2>&1 || { tail -8 gaps.log; exit 1; }
-  ram; $WALK book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --store store --stored-only \
+  ram; $WALK book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --store store --stored-only --tape $STORE \
     --stop-at 0,4,8,16,108,116,132 --ticks $STORE --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
     --grid-mo 0:125,250:187,500:0,750:62 --threads 6 --out walk.tsv > walk.summary 2> walk.err || { tail -20 walk.err; exit 1; }
   wall walk; s=$(date +%s)
-  ram; $Q book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --cells 3404,7101 --store store --stored-only \
+  ram; $Q book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --cells 3404,7101 --store store --stored-only --tape $STORE \
     --stop-at 4,108 --ticks $STORE --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
     --grid-mo 0:125,250:187,500:0,750:62 --threads 6 --out walk-site.tsv --quotes quotes-oct.tsv > walk-site.summary 2> walk-site.err || { tail -20 walk-site.err; exit 1; }
   pick() { awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $2==3404||$2==7101{print $2, $3, $5, $8, $10, $h["real_px"], $h["own_px"], $h["beyond_after"]}' $1 | sort | md5sum | cut -c1-32; }
