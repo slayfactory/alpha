@@ -29,6 +29,8 @@ pub const SCORE_CELL: u32 = 7101;
 pub const SLOW_CELL: u32 = 7108;
 /// The assembly's 16 ms near limit, under the old post-only rule.
 const OLD_SLOWEST: u32 = 7116;
+/// H-636: 7107 whose stop does not wait for the news of the fill.
+const ONCE_CELL: u32 = 7117;
 /// The same two where an order standing at the extreme also fills on a print at its price (engine key `tc=1`).
 const TOUCH: [(i64, u32, u32); 2] = [(4, 7201, 7301), (8, 7208, 7308)];
 
@@ -122,6 +124,9 @@ pub struct Args {
     /// H-636: the road of version 1 (without it version 4's); one version a run, both did not fit in memory
     #[arg(long, requires = "mid_range")]
     pub road_one: bool,
+    /// H-636: version 4's one row of 7 ms with the news counted once after the fill (cell 7117 of `--mid-range`)
+    #[arg(long, requires = "mid_range", conflicts_with = "road_one")]
+    pub road_once: bool,
     /// H-635: the same ranges' 8 ms lots, `--range`'s seven words
     #[arg(long, num_args = 7)]
     pub slow_range: Vec<String>,
@@ -237,6 +242,10 @@ pub fn run(a: &Args) -> Result<()> {
                 })
                 .collect()
         };
+        if a.road_once {
+            let mid = each(&a.mid_range, &[(7, ONCE_CELL)])?;
+            return rows::brake::tail::run_once(a, &spans, &mid);
+        }
         let one = |id: u32, other: u32| if a.road_one { id } else { other };
         let four = each(&a.range, &[(4, one(3404, SCORE_CELL))])?;
         let slow = each(&a.slow_range, &[(8, one(3408, SLOW_CELL))])?;

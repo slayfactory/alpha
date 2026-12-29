@@ -24,6 +24,14 @@ for V in four one; do
       --tape $TICKS --threads 4 --out $O/$V/$R > $O/$V/$R/run.log 2>&1 || { tail -20 $O/$V/$R/run.log; exit 1; }
   done
 done
-for f in rows months; do { cat $O/four/fj/road-$f.tsv; for d in four/oct one/fj one/oct; do tail -n +2 $O/$d/road-$f.tsv; done; } > $O/road-$f.tsv; done
+# the critic's one row (29.12, section 8): cell 7117, its own small run
+for R in fj oct; do
+  if [ $R = fj ]; then D="$NF 2026-02-01 2026-07-31"; else D="$NO 2026-10-01 2026-12-18"; fi
+  mkdir -p $O/once/$R
+  nice -n 10 $B assembly --brake --delay-tail --flights 4 --road-once \
+    --range $D $W/$R/four7 0 0 0 --mid-range $D $W/$R/new7 0 0 0 --slow-range $D $H/$R/new8c 0 0 0 --old-range $D $O/old/$R 0 0 0 \
+    --tape $TICKS --threads 4 --out $O/once/$R > $O/once/$R/run.log 2>&1 || { tail -20 $O/once/$R/run.log; exit 1; }
+done
+for f in rows months; do { cat $O/four/fj/road-$f.tsv; for d in four/oct one/fj one/oct; do tail -n +2 $O/$d/road-$f.tsv; done; if [ $f = rows ]; then tail -n +2 $O/once/fj/road-rows.tsv; tail -n +2 $O/once/oct/road-rows.tsv; fi; } > $O/road-$f.tsv; done
 for f in said robot; do cat $O/four/fj/road-$f.txt $O/four/oct/road-$f.txt $O/one/fj/road-$f.txt $O/one/oct/road-$f.txt > $O/road-$f.txt; done
 echo "wall road $(( $(date +%s) - s )) s"

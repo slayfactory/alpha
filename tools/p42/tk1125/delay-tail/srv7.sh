@@ -22,8 +22,9 @@ esac
 # 2512 / 9112 the 12 ms twins. `cell(id, near, blow 3 %, delay)` from the stored cell 1504's row.
 CELLS="2507 9107 9707 2512 9112"
 CROSSED_CELLS="2507:2:0 9107:2:-0.05 9707:2:-0.05 2512:2:0 9112:2:-0.05"
-COPIES="3407:2507:7:7 7107:9107:7:7 3707:9707:7:7 3412:2512:12:12 7112:9112:12:12"
-KEPT="3407 7107 3707 3412 7112"
+# 7117: 7107 with no wait for the news of the fill (critic 29.12, section 8: the news counted once after a fill)
+COPIES="3407:2507:7:7 7107:9107:7:7 7117:9107:0:7 3707:9707:7:7 3412:2512:12:12 7112:9112:12:12"
+KEPT="3407 7107 7117 3707 3412 7112"
 D="--from $FROM --to $TO"
 S=$W/$R; GRIDS="0 500 250 750"
 mkdir -p $S $P
@@ -95,7 +96,7 @@ elif [ "$STAGE" = walk ]; then
   $NEW book warm --list sends.tsv --store store --warm-min 90 --threads 6 > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
   cat warm-sends.tsv; wall warm
   s=$(date +%s)
-  $LOOK assembly --range $N $FROM $TO $PWD 0 0 0 --gaps --variants 3407:7:2 7107:7:2 3707:7:2 3412:12:2 7112:12:2 --tape $TICKS --out $D4/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
+  $LOOK assembly --range $N $FROM $TO $PWD 0 0 0 --gaps --variants 3407:7:2 7107:7:2 7117:7:2 3707:7:2 3412:12:2 7112:12:2 --tape $TICKS --out $D4/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
   $NEW book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --store store --stored-only \
     --stop-at 0,4,7,8,12,14,16,24,108,114,116,124,132 --ticks $TICKS --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
     --grid-mo 0:125,250:187,500:0,750:62 --threads 4 --out walk.tsv > walk.summary 2> walk.err || { tail -20 walk.err; exit 1; }

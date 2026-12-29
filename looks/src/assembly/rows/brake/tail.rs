@@ -473,6 +473,16 @@ fn road_of(a: &Args, span: &Span, [r, slow, old, mid]: [&Range; 4], out: &mut Ro
     for (name, s) in fixed {
         g.row(&mut out.rows, name, std::slice::from_ref(&s.prep))?;
     }
+    // the early third's worth at 7 ms (critic 29.12, section 7): version 4 without it
+    let bare = versions()[3];
+    for (name, r, id) in [
+        ("without the third, whole road 4 ms", r, 7101),
+        ("without the third, whole road 7 ms", mid, 7107),
+        ("without the third, whole road 8 ms", slow, 7108),
+    ] {
+        let s = source_of(r, id, &bare)?;
+        g.row(&mut out.rows, name, std::slice::from_ref(&s.prep))?;
+    }
     let parted: [(&str, &Source<'_>, i64, i64); 6] = [
         ("entry 7, exits 4", &seven, 4, 4),
         ("entry 4, exits 7", &four, 7, 7),
@@ -536,6 +546,28 @@ fn road_one(a: &Args, span: &Span, [r, slow, old, mid]: [&Range; 4], out: &mut R
         }
     }
     Ok(())
+}
+
+/// The critic's row of 29.12 (section 8): version 4 at 7 ms, its stop not waiting a second road for the news of the fill.
+pub(in crate::assembly) fn run_once(a: &Args, spans: &[Span], mid: &[Range]) -> Result<()> {
+    let mut rows =
+        String::from("range\trow\tbrake\tside\tfall_pct\trr\tusd\tbad_fall_pct\ttrades\n");
+    for (span, r) in spans.iter().zip(mid) {
+        let once = source_of(r, 7117, &third())?;
+        let g = Ground {
+            a,
+            span,
+            cell: once.cell,
+            name: r.name.clone(),
+        };
+        g.row(
+            &mut rows,
+            "news counted once after the fill, 7 ms",
+            std::slice::from_ref(&once.prep),
+        )?;
+    }
+    let path = a.out.join("road-rows.tsv");
+    std::fs::write(&path, rows).with_context(|| path.display().to_string())
 }
 
 /// The road of 7 ms (`В-396`). `ranges` are the 4 ms lots walked at 7 and 12 ms too, `mid` the 7 and 12 ms cells.
