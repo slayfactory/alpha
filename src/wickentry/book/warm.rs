@@ -721,7 +721,7 @@ pub fn run(a: &Args) -> Result<()> {
 
 #[derive(clap::Args, Debug)]
 pub struct DiffArgs {
-    /// `lots.tsv` of `book new-days --dump-lots`: the usual reading
+    /// `lots.tsv` of `book new-days --dump-lots`: the usual reading (the command left; a stored file)
     #[arg(long)]
     pub a: PathBuf,
     /// the same lots read the other way

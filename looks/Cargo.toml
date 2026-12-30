@@ -16,9 +16,6 @@ alpha-rows = { path = "lots" }
 sitecount = { path = "sitecount" }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
-# TK-1125 `mark-spot`: the venues' public files (already in the workspace's lock through `alpha`).
-bytes = "1"
 chrono = "0.4"
 flate2 = "1"
-# TK-1127 `mark-spot --stage alpha-*`: the public endpoints (the same versions as the library's).
 zstd = "0.14"
