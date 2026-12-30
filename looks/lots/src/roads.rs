@@ -245,7 +245,7 @@ impl Ground {
 /// A row's candidates of one table: version 4, then S and the still sticks, those of 20 ms first.
 #[must_use]
 pub fn of<'t>(table: &'t Table, spec: &Spec) -> Vec<&'t Lot> {
-    let kept = |l: &&Lot| !spec.drop.iter().any(|c| *c == l.coin);
+    let kept = |l: &&Lot| !spec.drop.contains(&l.coin);
     let mut out: Vec<&Lot> = table
         .lots
         .iter()
