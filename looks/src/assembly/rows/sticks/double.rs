@@ -72,6 +72,8 @@ struct Spec {
     cap: f64,
     /// item 7: version 4's lots sent at (times, most $ of an order) under [`UNDER`]
     big: Option<(f64, f64)>,
+    /// item 9: the most $ of an order of the sticks (S and c)
+    stick_cap: f64,
 }
 
 impl Spec {
@@ -91,6 +93,7 @@ const V4: Spec = Spec {
     brake: false,
     cap: DEPOSIT,
     big: None,
+    stick_cap: f64::INFINITY,
 };
 
 fn specs(with_c: bool) -> Vec<Spec> {
@@ -262,6 +265,17 @@ impl Big<'_, '_> {
 }
 
 fn book<'p>(g: &Ground<'_>, prep: Vec<&'p Prep>, k: f64, big: Option<Big<'_, '_>>) -> Book<'p> {
+    book_under(g, prep, k, big, f64::INFINITY)
+}
+
+/// [`book`] with every order of the sticks at most `stick_cap` $: the brake's share of the lot, then cut.
+fn book_under<'p>(
+    g: &Ground<'_>,
+    prep: Vec<&'p Prep>,
+    k: f64,
+    big: Option<Big<'_, '_>>,
+    stick_cap: f64,
+) -> Book<'p> {
     let blocks = g.days.div_ceil(3).max(1);
     let grids = GRIDS
         .iter()
@@ -290,6 +304,13 @@ fn book<'p>(g: &Ground<'_>, prep: Vec<&'p Prep>, k: f64, big: Option<Big<'_, '_>
                         at: [1.0, 0.5, 0.25]
                             .iter()
                             .map(|&f| {
+                                // the share of the lot's full size the order is, after the ceiling
+                                let order = (p.size * k).min(CAP);
+                                let f = if p.stick && order * f > stick_cap {
+                                    stick_cap / order
+                                } else {
+                                    f
+                                };
                                 let t = traded(p, k, f);
                                 (f, t.pieces.iter().map(|x| (x.t, x.freed, x.pnl)).collect())
                             })
@@ -694,7 +715,10 @@ fn pair_of(
         (Some(_), None) => anyhow::bail!("{}: no books for the larger order", spec.name),
         (None, _) => None,
     };
-    let books: Vec<Book<'_>> = set.iter().map(|p| book(g, p.clone(), 1.0, big)).collect();
+    let books: Vec<Book<'_>> = set
+        .iter()
+        .map(|p| book_under(g, p.clone(), 1.0, big, spec.stick_cap))
+        .collect();
     let m = measure(g, &books, room, threads)?;
     let target = m.sides[0].bad;
     if spec.name == V4.name {
@@ -1049,7 +1073,10 @@ fn stressed(
                 .big
                 .zip(items)
                 .map(|((k, cap), items)| Big { items, k, cap });
-            let books: Vec<Book<'_>> = sets.into_iter().map(|p| book(g, p, 1.0, big)).collect();
+            let books: Vec<Book<'_>> = sets
+                .into_iter()
+                .map(|p| book_under(g, p, 1.0, big, spec.stick_cap))
+                .collect();
             let m = measure(g, &books, spec.room(), threads)?;
             put(
                 out,
@@ -1154,6 +1181,7 @@ fn joined() -> Vec<Spec> {
         brake: true,
         cap: WIDE,
         big: None,
+        stick_cap: f64::INFINITY,
     };
     let free = Spec {
         name: "d c no coin brake, room 1000",
@@ -1314,6 +1342,69 @@ pub(super) fn join(
         ("join-roads.tsv", roads),
         ("item6.tsv", six),
         ("item6-rows.tsv", labels),
+    ])
+}
+
+/// Item 9: f with a ceiling on the sticks' orders, one range a run; beside them the five worst lots of version 4, f and both.
+pub(super) fn ceiling(
+    pairs: &[Pair<'_>],
+    a: &Args,
+    spans: &[Span],
+    ranges: &[String],
+) -> Result<Vec<(&'static str, String)>> {
+    let threads = a.threads;
+    let grounds = grounds(pairs)?;
+    let f = joined()
+        .into_iter()
+        .find(|x| x.name.starts_with("f "))
+        .context("row f")?;
+    let capped = [
+        Spec {
+            name: "f, sticks at most 300 $",
+            stick_cap: 300.0,
+            ..f
+        },
+        Spec {
+            name: "f, sticks at most 250 $",
+            stick_cap: 250.0,
+            ..f
+        },
+    ];
+    for g in &grounds {
+        gate(g, threads)?;
+    }
+    let mut rows = HEAD.to_owned();
+    let mut stress = HEAD.to_owned();
+    let mut roads = HEAD.to_owned();
+    let mut worst = String::from("range\troad\trow\tplace\tfields\n");
+    for g in &grounds {
+        let at = ranges
+            .iter()
+            .position(|r| *r == g.name)
+            .with_context(|| format!("{}: no range", g.name))?;
+        let span = spans.get(at).context("a span")?;
+        let quotes = a.quotes.get(at).context("--quotes: one to each --range")?;
+        let books = books_of(g, a, span, quotes)?;
+        let items = items_of(g, &books)?;
+        let save = |name: &str, text: &str| {
+            std::fs::write(a.out.join(name), text).with_context(|| name.to_owned())
+        };
+        item6::worst(&mut worst, g, &[V4, f, capped[0], capped[1]], &items)?;
+        save("cap-worst.tsv", &worst)?;
+        fixed(&mut rows, g, 4, &capped, Some(&items), threads)?;
+        save("cap-rows.tsv", &rows)?;
+        stressed(&mut stress, g, &capped, Some(&items), threads)?;
+        save("cap-stress.tsv", &stress)?;
+        fixed(&mut roads, g, 3, &capped, Some(&items), threads)?;
+        save("cap-roads.tsv", &roads)?;
+        lived(&mut roads, g, &capped, Some(&items), threads)?;
+        save("cap-roads.tsv", &roads)?;
+    }
+    Ok(vec![
+        ("cap-rows.tsv", rows),
+        ("cap-stress.tsv", stress),
+        ("cap-roads.tsv", roads),
+        ("cap-worst.tsv", worst),
     ])
 }
 

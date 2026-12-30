@@ -6,8 +6,8 @@ use std::fmt::Write as _;
 use anyhow::{Context, Result};
 
 use super::{
-    book, crowded, joined, life, put, real, trade_of, Book, Dealt, Ground, Line, Spec, Trade,
-    LIFE_DRAWS, WAYS,
+    book, book_under, crowded, joined, life, put, real, trade_of, Big, Book, Dealt, Ground, Items,
+    Line, Spec, Trade, LIFE_DRAWS, WAYS,
 };
 use crate::riskset::lots::HOUR_MS;
 
@@ -250,6 +250,53 @@ pub(super) fn read(
         }
     }
     counts(six, g, &[c, dc])
+}
+
+/// The five worst lots of each row's real path at 4 and 3 ms, a lot once over the four grids.
+pub(super) fn worst(
+    out: &mut String,
+    g: &Ground<'_>,
+    specs: &[Spec],
+    items: &Items<'_>,
+) -> Result<()> {
+    for flight in [4, 3] {
+        for &spec in specs {
+            let big = spec.big.map(|(k, cap)| Big { items, k, cap });
+            let b = book_under(g, g.at(flight)?.of(spec), 1.0, big, spec.stick_cap);
+            let mut lots: Vec<(f64, f64, &super::Prep)> = Vec::new();
+            for (grid, d) in real(&b, spec.room()).iter().enumerate() {
+                lots.extend(taken(&b, grid, d).iter().map(|(p, t)| (t.pnl, t.size, *p)));
+            }
+            lots.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let mut seen: Vec<(&str, i8, i64)> = Vec::new();
+            for (pnl, size, p) in lots {
+                let l = &p.lot;
+                if seen
+                    .iter()
+                    .any(|x| x.0 == l.coin && x.1 == l.sd && (x.2 - l.t_in).abs() <= STICK_MS)
+                {
+                    continue;
+                }
+                seen.push((&l.coin, l.sd, l.t_in));
+                let _ = writeln!(
+                    out,
+                    "{}\t{flight} ms\t{}\t{}\t{}\t{}\t{}\t{}\torder {size:.0} $\tstop {:.3} %\t{pnl:.1} $",
+                    g.name,
+                    spec.name,
+                    seen.len(),
+                    stream(p),
+                    l.coin,
+                    l.sd,
+                    when(l.t_in),
+                    100.0 * l.stop_share(),
+                );
+                if seen.len() == 5 {
+                    break;
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Stick lots a grid taken and losing over 25 $, on each road (as in life: the mean of the draws).
