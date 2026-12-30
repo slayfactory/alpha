@@ -7,13 +7,14 @@ use std::collections::HashMap;
 use alpha::wickentry::book::tsv;
 use alpha_rows::table::{Sends, Sent, Stream};
 use anyhow::{Context, Result};
+use sitecount::{MAKER, TAKER};
 
 use super::super::super::super::read::{Cell, Read};
 use super::super::super::super::{Args, Span};
 use super::super::super::versions::third;
 use super::super::super::{prepare, Row};
 use super::super::{Clock, UNDER};
-use crate::fastturn::load::{day_of, Cases, Meta};
+use crate::fastturn::load::{day_of, ticks, Cases, Meta, FINE};
 use crate::fastturn::money::R_USD;
 use crate::longline::{self, still};
 use crate::riskset::lots::{Lot, DAY_MS, DROPPED};
@@ -30,6 +31,7 @@ struct Order {
 /// The orders of one cell that were sent, on the range's days, as lots: the fill = where the engine took the order away.
 fn orders(cell: u32, flight: i64, s: &Span) -> Result<(Cases, Vec<Order>)> {
     let (first, last) = (day_of(s.from), day_of(s.to));
+    let steps = ticks(&s.dir)?;
     let (mut lots, mut meta, mut orders) = (Vec::new(), Vec::new(), Vec::new());
     for grid in GRIDS {
         let (head, lines) = tsv::open(&s.work.join(format!("sn/p{grid}/blow-orders.tsv")))?;
@@ -67,6 +69,10 @@ fn orders(cell: u32, flight: i64, s: &Span) -> Result<(Cases, Vec<Order>)> {
             let sd = tsv::parse::<i8>(sd)?.signum();
             let p_in: f64 = tsv::parse(price)?;
             let blow_pct: f64 = tsv::parse(blow)?;
+            // as the reader's loader: the list's fine step is the blow's own day of the tick file, none = not fine
+            let fine = steps
+                .get(&(coin.to_string(), t_blow.div_euclid(DAY_MS)))
+                .is_some_and(|x| x / p_in < FINE);
             lots.push(Lot {
                 grid: tsv::parse(phase)?,
                 coin: coin.to_string(),
@@ -79,12 +85,12 @@ fn orders(cell: u32, flight: i64, s: &Span) -> Result<(Cases, Vec<Order>)> {
                 p_out: f64::NAN,
                 how: String::new(),
                 stop_px: f64::NAN,
-                // the engine's order: 5 $ of risk over a quarter of the blow
-                size: R_USD / (blow_pct / 400.0),
+                // the engine's order: 5 $ of risk over its stop, a quarter of the blow, and both fees
+                size: R_USD / (blow_pct / 400.0 + MAKER + TAKER),
                 net: 0.0,
                 extreme: f64::NAN,
                 step: p_in * 1e-6,
-                fine: false,
+                fine,
                 behind: None,
                 book: false,
                 quals: Vec::new(),

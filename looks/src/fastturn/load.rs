@@ -18,7 +18,7 @@ use crate::riskset::{books, walk};
 pub const CELL: u32 = 3404;
 const CHARGE: u32 = 1504;
 /// The share of the price under which a price step is fine.
-const FINE: f64 = 0.000_1;
+pub(crate) const FINE: f64 = 0.000_1;
 /// The one lot the warm book prices at 68 times its fill (`new-days-result.md`): out of every row.
 const BROKEN: (&str, i64) = ("BABYUSDT", 1_780_651_800_842);
 const GRIDS: [u32; 4] = [0, 250, 500, 750];
@@ -204,7 +204,7 @@ fn by_fill<const N: usize>(
     Ok(out)
 }
 
-fn ticks(dir: &Path) -> Result<HashMap<(String, i64), f64>> {
+pub(crate) fn ticks(dir: &Path) -> Result<HashMap<(String, i64), f64>> {
     let mut out = HashMap::new();
     for month in std::fs::read_dir(dir.join("ctx-db"))? {
         let path = month?.path().join("ticks.tsv");
