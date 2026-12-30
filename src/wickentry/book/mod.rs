@@ -16,8 +16,6 @@ pub mod quotes;
 pub mod read;
 mod recheck;
 pub use recheck::grant;
-pub use recheck::load;
-pub use recheck::load_based;
 pub use recheck::load_charged;
 pub use recheck::load_on_base;
 pub use recheck::newdays::{locked, repeated};

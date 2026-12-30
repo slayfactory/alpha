@@ -1,5 +1,7 @@
 use super::*;
 
+const BASE: u32 = 1700;
+
 fn lot(coin: &str, t_in: i64, t_out: i64, size: f64) -> Lot {
     Lot {
         cell: BASE,
@@ -159,7 +161,7 @@ fn an_unknown_volume_or_a_thin_band_takes_the_charge_of_all_bands() {
     );
     let runs = [dir.path().to_path_buf()];
     let (walk, days) = (dir.path().join("walk.tsv"), dir.path().join("days.tsv"));
-    let lots = load_based(&runs, &walk, &days, 1504).unwrap().2;
+    let lots = load_on_base(&runs, &walk, &days, 1504, None).unwrap();
     let charged = |coin: &str| {
         lots.iter()
             .find(|l| l.coin == coin && l.unknown)

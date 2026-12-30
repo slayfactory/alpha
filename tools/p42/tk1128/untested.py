@@ -1,5 +1,6 @@
 # Glue: TK-1128: reads the Rust sources of two revisions and lists the functions a test called in the old one and none calls in the
-# new one while live code still calls them; names and paths only, no compile. usage, from the repository root:
+# new one while live code still calls them; names and paths only, no compile. Not seen: a function passed by name,
+# `Display` / `FromStr`, a function tested only through a caller, a call with no assert. usage, from the repository root:
 # python -I tools/p42/tk1128/untested.py <old rev> [new rev; default: the working tree]
 import collections, pathlib, re, subprocess, sys
 

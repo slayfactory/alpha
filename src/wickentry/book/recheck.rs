@@ -22,7 +22,6 @@ use super::tsv;
 const DAY_MS: i64 = 86_400_000;
 const DEPOSIT: f64 = 500.0;
 const DROPPED: &str = "LYNUSDT";
-const BASE: u32 = 1700;
 const BANDS: [f64; 4] = [5e6, 20e6, 70e6, 850e6];
 
 /// One lot of one cell at one grid.
@@ -395,40 +394,14 @@ fn read_names(path: &Path) -> Result<BTreeMap<u32, String>> {
     Ok(out)
 }
 
-/// The cells' names, the day file and every lot of every cell of the runs, priced as the tables price it.
-pub fn load(
-    runs: &[PathBuf],
-    walk: &Path,
-    days: &Path,
-) -> Result<(BTreeMap<u32, String>, Days, Vec<Lot>)> {
-    load_based(runs, walk, days, BASE)
-}
-
-/// `load` with the base cell named: its walked lots say what a lot without a book is charged.
-pub fn load_based(
-    runs: &[PathBuf],
-    walk: &Path,
-    days: &Path,
-    base: u32,
-) -> Result<(BTreeMap<u32, String>, Days, Vec<Lot>)> {
-    let days = read_days(days)?;
-    load_priced(runs, walk, days, base)
-}
-
-/// `load_based` with the day file already read.
-fn load_priced(
-    runs: &[PathBuf],
-    walk: &Path,
-    days: Days,
-    base: u32,
-) -> Result<(BTreeMap<u32, String>, Days, Vec<Lot>)> {
+/// The lots of `runs`, an exit without a book charged from the walked lots of `base`.
+fn load_priced(runs: &[PathBuf], walk: &Path, days: &Days, base: u32) -> Result<Vec<Lot>> {
     let first = runs.first().context("no run directory")?;
     let names = read_names(&first.join("cells.tsv"))?;
     ensure!(names.contains_key(&base), "no cell {base}");
     let mut raw = read_walk(walk, &names)?;
     read_runs(runs, &mut raw)?;
-    let lots = merged(price(raw, &days, base, Vec::new()));
-    Ok((names, days, lots))
+    Ok(merged(price(raw, days, base, Vec::new())))
 }
 
 /// The lots of `runs` with the charge of an exit without a book taken from the walked lots of `pool` alone, or with no charge (the
@@ -468,10 +441,10 @@ pub struct Pool {
 fn load_pooled(
     runs: &[PathBuf],
     walk: &Path,
-    days: Days,
+    days: &Days,
     base: u32,
     pool: &Pool,
-) -> Result<(BTreeMap<u32, String>, Days, Vec<Lot>)> {
+) -> Result<Vec<Lot>> {
     let first = runs.first().context("no run directory")?;
     let names = read_names(&first.join("cells.tsv"))?;
     ensure!(names.contains_key(&base), "no cell {base}");
@@ -483,8 +456,7 @@ fn load_pooled(
     read_runs(&pool.runs, &mut extra)?;
     let mut raw = read_walk(walk, &names)?;
     read_runs(runs, &mut raw)?;
-    let lots = merged(price(raw, &days, base, extra));
-    Ok((names, days, lots))
+    Ok(merged(price(raw, days, base, extra)))
 }
 
 /// The lots `book new-days` reads: every cell of the runs, an exit without a book charged from the walked lots of `base` (and
@@ -497,11 +469,10 @@ pub fn load_on_base(
     pool: Option<&Pool>,
 ) -> Result<Vec<Lot>> {
     let days = read_days(days)?;
-    let (_, _, lots) = match pool {
-        Some(p) => load_pooled(runs, walk, days, base, p)?,
-        None => load_priced(runs, walk, days, base)?,
-    };
-    Ok(lots)
+    match pool {
+        Some(p) => load_pooled(runs, walk, &days, base, p),
+        None => load_priced(runs, walk, &days, base),
+    }
 }
 
 #[cfg(test)]

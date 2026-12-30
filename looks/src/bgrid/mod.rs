@@ -30,10 +30,10 @@ pub struct Args {
     #[arg(long, num_args = 1.., required = true)]
     pub runs: Vec<PathBuf>,
     /// their walked lots
-    #[arg(long, required_if_eq("stage", "tables"))]
+    #[arg(long)]
     pub walk: Option<PathBuf>,
     /// the cells: `id:bounce:offset`; the live one is 3404
-    #[arg(long, num_args = 1.., required_if_eq("stage", "tables"))]
+    #[arg(long, num_args = 1..)]
     pub cell: Vec<String>,
     /// the seen days only: the runs whose walked lots join the charge of an exit without a book
     #[arg(long, num_args = 1.., requires = "charge_walk")]
@@ -45,7 +45,7 @@ pub struct Args {
     #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
     pub tape: PathBuf,
     /// the live row: $, lots a grid, fall; the reading stops if it is not reproduced
-    #[arg(long, num_args = 3, required_if_eq("stage", "tables"))]
+    #[arg(long, num_args = 3)]
     pub gate: Vec<f64>,
     /// a row of two settings, one for each side: `long=ROW,short=ROW`
     #[arg(long)]
@@ -66,8 +66,8 @@ pub struct Args {
     /// (H-633's order lives 20 ms: no other send of it can give a lot), and only their books are warmed
     #[arg(long, num_args = 1..)]
     pub sends_within: Vec<String>,
-    /// `tables`, `hand`, `touch`, `quote`, `crossed` or `refused`
-    #[arg(long, default_value = "tables")]
+    /// `crossed`, the one stage left (it must be given)
+    #[arg(long)]
     pub stage: String,
     #[arg(long, default_value_t = 6)]
     pub threads: usize,

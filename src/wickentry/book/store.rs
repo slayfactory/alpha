@@ -857,42 +857,6 @@ impl Stored {
         }
     }
 
-    /// The first book stamped at or after each moment (`queries` ascending): the book after the first message of that time or later, its
-    /// `age` = that message's time less the moment. `None` before the first snapshot or when the file holds no such message.
-    pub fn first_from(&self, queries: &[i64]) -> Result<Vec<Answer>> {
-        let mut zip = zstd::bulk::Decompressor::new()?;
-        let mut out = Vec::with_capacity(queries.len());
-        for &q in queries {
-            ensure!(
-                covered(&self.cover, q),
-                "moment {q} is outside the stored windows"
-            );
-            let mut segment = self
-                .index
-                .partition_point(|e| e.from <= q)
-                .saturating_sub(1);
-            let mut book = None;
-            while self.snapshot && segment < self.index.len() {
-                let mut c = self.load(segment, &mut zip)?;
-                Self::advance(&mut c, q.saturating_sub(1))?;
-                let mut next = c.delta.get(c.at..).context("delta")?;
-                if next.is_empty() {
-                    segment += 1;
-                    continue;
-                }
-                let stamp = c.t + i64::try_from(get(&mut next)?)?;
-                Self::advance(&mut c, stamp)?;
-                book = self.book(&c, stamp).map(|b| Book {
-                    age: stamp - q,
-                    ..b
-                });
-                break;
-            }
-            out.push(Answer { t: q, book });
-        }
-        Ok(out)
-    }
-
     /// The states of one side between the prices `lo` and `hi`: the last one stamped at or before `from`, then one for every stamp in
     /// (`from`, `to`], ascending. Empty before the first snapshot.
     pub fn band_states(

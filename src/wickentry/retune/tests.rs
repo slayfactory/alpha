@@ -13,7 +13,7 @@ use super::axes::E7;
 use super::axes::E8;
 use super::axes::N_AXES;
 use super::book::{
-    block_levels, block_of, block_peaks, block_row, coin3, coin3_line, header_line, pack_ev,
+    block_levels, block_of, block_peaks, block_row, coin3, coin3_line, header_line, mix, pack_ev,
     row_line, Block, BlockIn, LotAgg, PosRec, COLUMNS, DAY_MS,
 };
 use super::driver::{
@@ -2208,4 +2208,14 @@ fn the_job_rounds_to_the_step_of_the_step_file() {
         !from_prints.iter().all(|&p| in_sevens(p)),
         "{from_prints:?}"
     );
+}
+
+/// The driver's fingerprints of lots are sums and folds of `mix`: it takes both words and their order.
+#[test]
+fn mix_takes_both_words_and_their_order() {
+    let mut seen = std::collections::HashSet::new();
+    for (a, b) in (0..64).flat_map(|a| (0..64).map(move |b| (a, b))) {
+        assert!(seen.insert(mix(a, b)), "{a} {b} repeats a hash");
+    }
+    assert_eq!(mix(1, 2), 0x532b_1c3b_f229_dcfd);
 }
