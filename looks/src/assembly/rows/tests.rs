@@ -105,7 +105,6 @@ fn cell() -> Cell {
             info: waits.iter().map(|&w| info(w, 0.05)).collect(),
         },
         reads: (0..3).map(|_| Read::default()).collect(),
-        extras: Vec::new(),
         refused: (0.0, 0.0),
     }
 }

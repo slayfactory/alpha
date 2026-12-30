@@ -93,8 +93,6 @@ pub struct Rested {
 
 #[derive(Default)]
 pub struct Read {
-    /// H-636, `--delay-tail`: the lot's exit at other delays, under a silent robot and under a far stop
-    pub tail: Option<Box<tail::Tail>>,
     pub sawed: bool,
     /// at the saw's edge, and half way to it
     pub takes: [Option<Take>; 2],
@@ -267,8 +265,6 @@ pub struct Cell {
     pub touch: bool,
     pub study: Study,
     pub reads: Vec<Read>,
-    /// H-620: what the exits of a lot need; empty without `--exits`
-    pub extras: Vec<super::extras::Extra>,
     /// sends the exchange refused and the orders that had one, a grid
     pub refused: (f64, f64),
 }
@@ -329,8 +325,6 @@ fn walk_rows(
     flights: &[i64],
     modes: (bool, bool),
     every: bool,
-    // H-636: a pass walked at fewer delays keeps the sales it has
-    held_only: bool,
 ) -> Result<HashMap<Key, Walked>> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
@@ -342,7 +336,6 @@ fn walk_rows(
     });
     let names: Vec<(i64, [usize; 3])> = asked
         .iter()
-        .filter(|&&n| !held_only || head.iter().any(|h| *h == format!("s{n}_t_ms")))
         .map(|&n| {
             let places = tsv::places(
                 &head,
@@ -729,8 +722,7 @@ fn reads(
                                 continue;
                             };
                             let from = (m.t_blow - 1_000).min(l.t_arrive - 1_000);
-                            let past = if a.delay_tail { tail::SPAN } else { 2_100 };
-                            let to = (l.t_out + past).min(end);
+                            let to = (l.t_out + 2_100).min(end);
                             let (s, usd, bm) = tape.slice_usd_bm(from, to, from);
                             x.t.clear();
                             x.t.extend_from_slice(&s.t);
@@ -745,11 +737,7 @@ fn reads(
                                 .get(&(l.grid, l.coin.clone(), l.sd.signum(), l.t_arrive))
                                 .copied();
                             let modes = (a.forward || a.clean, a.clean);
-                            let mut read = read_lot(&x, l, m, flight, walked, modes, stick);
-                            if a.delay_tail {
-                                read.tail =
-                                    Some(Box::new(tail::read(&x, l, m, flight, walked, &read)));
-                            }
+                            let read = read_lot(&x, l, m, flight, walked, modes, stick);
                             got.push((i, read));
                         }
                     }
@@ -813,15 +801,7 @@ pub fn range(
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some()
-        || a.exits
-        || a.forward
-        || a.clean
-        || a.versions
-        || a.after_fill
-        || !a.site.is_empty()
-        || !a.second_cells.is_empty()
-        || own.is_some();
+    let short = a.forward || a.clean || !a.site.is_empty() || own.is_some();
     let pairs: Vec<(i64, u32, u32)> = if a.size {
         vec![cells_at(a.size_flight)]
     } else if a.clean || a.widths {
@@ -832,15 +812,7 @@ pub fn range(
     let asked = pairs
         .iter()
         .filter(|c| !a.size || c.0 == a.size_flight)
-        .filter(|c| {
-            a.flights.contains(&c.0)
-                || !a.versions
-                    && !a.exits
-                    && !a.forward
-                    && !a.clean
-                    && !a.after_fill
-                    && a.second_cells.is_empty()
-        })
+        .filter(|c| a.flights.contains(&c.0) || !a.forward && !a.clean)
         .take(match (!a.site.is_empty(), short) {
             (true, _) => 1,
             (false, true) => 2,
@@ -869,17 +841,8 @@ pub fn range(
     let flights: Vec<i64> = asked.iter().map(|x| x.0).collect();
     let forward = a.forward || a.clean;
     let modes = (forward, a.forward && !a.widths);
-    let mut sold = flights.clone();
-    if a.delay_tail {
-        sold.extend(tail::FLIGHTS);
-    }
-    let walk = walk_rows(
-        &walk_path,
-        &sold,
-        modes,
-        a.clean || a.delay_tail,
-        a.delay_tail,
-    )?;
+    let sold = flights.clone();
+    let walk = walk_rows(&walk_path, &sold, modes, a.clean)?;
     for (flight, id, near, touch) in asked {
         let cases = load::read(
             &loader,
@@ -922,16 +885,11 @@ pub fn range(
         let reads = reads(&study, id, flight, &walk, &sticks, a, last)?;
         // the paths are not read here and four cells of them do not fit beside each other
         // (nor by the sticks' stages, H-639's eight cells among them)
-        if a.delay_tail || a.sticks.is_some() {
+        if a.sticks.is_some() {
             for l in &mut study.cases.lots {
                 l.path = Vec::new();
             }
         }
-        let extras = if a.exits {
-            super::extras::read(&study, &runs, id, a, last)?
-        } else {
-            Vec::new()
-        };
         if forward {
             let n = reads
                 .iter()
@@ -957,7 +915,6 @@ pub fn range(
             touch,
             study,
             reads,
-            extras,
             refused: refused(&runs, id)?,
         });
     }
@@ -971,6 +928,5 @@ pub fn range(
     })
 }
 
-pub mod tail;
 #[cfg(test)]
 mod tests;

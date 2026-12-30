@@ -101,7 +101,6 @@ fn range(name: &str, first: i64, lots: Vec<(Lot, Meta, Info)>) -> Range {
             touch: false,
             study: Study { cases, info },
             reads: (0..n).map(|_| Read::default()).collect(),
-            extras: Vec::new(),
             refused: (0.0, 0.0),
         }],
         gate: [0.0; 3],
