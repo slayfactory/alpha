@@ -74,3 +74,28 @@ Two sources apart from the program: the critic's own reader, and my own replay w
 - The walls are as logged: 5.2 s, 75.8 s, 338.6 s, cold build 41 s. With other work on srv a row took me 7 - 16 s.
 
 **Not checked:** the engine's cells and stored lots behind the tables; the tables of 6 and 8 ms on FJ apart from the as-in-life rows; `marks=` and `coin=` at values other than the page's; a new dump.
+
+# Second reading, 30.12: the delta 8f4fb398d .. ed969be1b
+
+**LAND t3/tk1125-fast-rows ed969be1b1fb610e34b2ef85f445331bc843fad7, for its own commits only.** All three points are closed; the numbers have not moved.
+
+**What this LAND covers:** 39d6960a5, 973cfd751, f26b40c33, 8f4fb398d, 9cdbd67d0, ed969be1b (and my own record 56de9c746). **What it does not:** the 22 commits of `t3/tk1125-double-set` up to 05612eace that the branch carries (not 1637dbf9b, that one is not in it). They have no LAND, so this branch must not be merged by itself on this line; it goes in with the joined branch, read whole.
+
+Scope vs owner words: «можно ли то что делается ускорить кратно?» -> the same program, now refusing what it cannot answer; no new row or table.
+Speed first: 37 trial rows on one table of 4 ms in one call, one row of 12 s for the numbers; nothing rebuilt.
+
+**CI:** GC (52766362468) and Quality (52766362524) are a success on exactly ed969be1b; the new tests ran there on three jobs. 9cdbd67d0 alone is red (clippy), mended by the head. No conflict with master 4f77121cf nor with the tip of `t3/tk1125-double-set` 61e48cb53.
+
+1. **The page.** The independent matches stand as in my table. The «-» of what is not matched is there too (as in life with a 40 ms life; the 20 $ of D4).
+2. **The silent values,** on `bin/alpha-rows.ed969be1b`. All nine end with an error that names the key, exit code 1: `drop=TACUSD`, `big=8`, `big=-2`, `life=-5`, `first=100`, `missed=150`, `caps=nan`, `brake=off under=100`, `f: caps=300`. A test each, 36 new ones in all. Of my own, refused as well: `room=nan`, `room=-1`, `under=nan`, `under=-1`, `big=nan`, `bigmax=nan`, `missed=-5`, `first=-1`, `marks=2,4`, `marks=nan,2`, `coin=0,-8`, `coin=4,8`, `road=life:-1`, `road=life:nan`, `drop=`, `v4 caps=300`, `v4 life=40`, `v4 under=2`, `F: life=40`. The row files in work (`h642.rows`, `ten.rows`) still pass.
+3. **`caps=` and the base** are on the page as asked: about 40 times a reading, marked a model.
+
+**The numbers:** «D4 life 40 sticks 300, 3ms» on the new program gives its 82 lines of `first.tsv` byte for byte, 9 744.9 | 2 595.9 $, falls 7.47 | 5.17 %; my own replay gives the same four numbers. The whole new `first.tsv` on srv has the md5 of the committed one.
+
+## For the joined branch, not blocking
+
+- **`docs/COMMANDS.md` and the page's «Where it is» still name `bin/alpha-rows`, the old program:** it has no refusals (`f big=8` passes its parser). Put the new one in its place, or name `alpha-rows.ed969be1b` in both.
+- `check.sh` and `recheck.sh` read the sources from `$W/v2`; no script fills it (`send.sh` fills `$W/src`) and it is gone from srv.
+- Three values still pass without a word: a key given twice (`life=40 life=20`, the last one holds), a second ceiling with no still sticks (`set caps=300,250`), and a longer name with no preset (`f, wide: big=2` is version 4 x 2, 1 607.2 $ on OD, as the page's syntax says but not as the name does).
+
+**Not checked:** `first.tsv` anew in full (its md5 only), the binary's own sources (`v2` is gone; its answers and the tests are what I judged), all that stood under «Not checked» above.
