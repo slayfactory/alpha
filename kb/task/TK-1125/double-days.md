@@ -149,3 +149,21 @@ Chosen on 1 February - 31 July and 1 October - 18 December only (`double-set.md`
 - Read with `alpha-rows` (`fast-rows.md`) at 4 ms, 3 ms, as in life (order's way 0.6 and 1.5 ms), with half of the fast winners missed, after its gate against this page.
 - **Then 1 February - 29 December on one deposit** (the four ranges join by UTC days with no gap), in date order with the brake carried over: version 4, D4, A, B at 4 ms and as in life.
 
+
+## The frozen cell C (written before any row of August - September was read)
+
+The critic froze one cell without seeing this branch (`docs/research/reviews/tk1125-critic-2026-12-30-double-2.md` on `t3/tk1125-double-critic` @ c1b965aca): **C = `d4 life=40 caps=300 room=500`** - every 3 - 5 % stick's order 300 $ at most, living 40 ms, never more than 500 $ out. C is the main row; A and B stay beside it with the same marks. The owner's table is version 4 against C, D4 beside.
+
+Marks on the 72 days (one sum, the fall is the largest of the pieces), against version 4:
+
+| word | mark |
+|---|---|
+| no | under 1.1 x, or a fall over 10 % |
+| keep | at least 1.2 x and + 150 $, with a fall of 10 % or less |
+| near twice | keep, and at least 1.7 x |
+| twice | keep, and at least 2.0 x |
+| too few days | between |
+
+- Numbers of A, B or C on these 72 days seen before this was written: **none**. Seen: version 4, D4, D4 40 ms and f (the tables above; on 19 - 29 December also from `alpha-rows`, 4 ms, as its gate).
+- C's rows: 4 and 3 ms, as in life with the order's way 0.6, 1.5 and 3 ms, by month, `missed=50`, `stop=now`, the worst five lots, both blocks on one deposit; then 1 February - 29 December on one deposit with the brake carried over.
+- The hard row (the critic's): as in life, news + 3 ms, C against version 4 in $.
