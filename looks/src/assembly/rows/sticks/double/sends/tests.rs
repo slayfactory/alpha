@@ -50,10 +50,8 @@ fn an_unfilled_list_order_with_a_long_wave_is_in_the_set() {
 
 #[test]
 fn an_order_neither_in_the_table_nor_left_out_by_name_stops_the_count() {
-    let mut count = Count {
-        sent: 3,
-        ..Count::default()
-    };
+    let mut count = Count::default();
+    count.sent += 3;
     count.before("the dropped coin");
     count.order(Some(Stream::V4), Coins::List, None);
     count.order(Some(Stream::V4), Coins::List, Some("1 February"));
