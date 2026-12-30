@@ -8,21 +8,15 @@
 //! the model one otherwise (maker exits and unknown books, counted). Months are GMT+4; 3-day blocks count from 1 Oct 2026 UTC. Intervals:
 //! 95 % of a bootstrap over blocks (all grids inside a block), fixed seed; a difference to the base cell uses the same draws.
 
-use anyhow::Context;
 use anyhow::Result;
 use clap::ValueEnum;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use super::tsv;
 
 const DEPOSIT: f64 = 500.0;
-pub(super) const GMT4_MS: i64 = 14_400_000;
-pub(super) const DAY_MS: i64 = 86_400_000;
-/// 2026-10-01 00:00 UTC, where the 3-day blocks begin
-pub(super) const ORIGIN_MS: i64 = 1_790_812_800_000;
 /// a new order waits this long after the previous one left
 const GAP_MS: i64 = 100;
 
@@ -104,17 +98,6 @@ pub struct Trade {
     pub mae_pct: f64,
     pub unknown: u32,
     pub unknown_model: f64,
-}
-
-impl Trade {
-    fn day(&self) -> i64 {
-        (self.t_in + GMT4_MS).div_euclid(DAY_MS)
-    }
-
-    fn month(&self) -> String {
-        chrono::DateTime::from_timestamp_millis(self.t_in + GMT4_MS)
-            .map_or_else(String::new, |d| d.format("%Y-%m").to_string())
-    }
 }
 
 pub fn read_walk(path: &Path, deeper: bool) -> Result<Vec<Row>> {

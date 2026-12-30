@@ -6,9 +6,8 @@
 //! Owner: «пока не надо делать форвард на другие месяцы. я еще почти не видел сделки мне надо провалидировать вообще то что у нас есть»
 
 use anyhow::{ensure, Context, Result};
-use chrono::{Datelike, NaiveDate};
+use chrono::NaiveDate;
 
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 use crate::wickentry::book::meta::calm::blew;
@@ -104,9 +103,3 @@ pub fn locked(from: NaiveDate, to: NaiveDate, opened: Option<&Path>) -> Result<(
 pub fn repeated(t: &[i64], p: &[i64], t0: i64) -> bool {
     blew(t, p, t0 - REPEAT_FROM_MS, t0 - REPEAT_TO_MS, MOVE_4)
 }
-
-const FULL: &str = "cell\tset\tside\tusd\tlo\thi\tpct_of_500\treinvest_usd\treinvest_dd_pct\ttrades\tusd_trade\tr_trade\twon\tmean_win_usd\tmean_loss_usd\twin_loss\tprofit_factor\tlosses_over_wins\tdd\tdd_pct\tsharpe\tworst_usd\tloss_row\tmfe_pct_median\tmae_pct_median\tweeks_below_zero\tmonths_above_zero\tmonths";
-
-#[cfg(test)]
-#[path = "newdays_tests.rs"]
-mod tests;

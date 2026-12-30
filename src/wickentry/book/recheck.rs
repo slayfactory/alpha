@@ -10,7 +10,8 @@
 //! используй мпп и мпу тоже».
 
 use anyhow::{ensure, Context, Result};
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::BTreeMap;
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 #[path = "newdays.rs"]
@@ -19,47 +20,10 @@ pub mod newdays;
 use super::tsv;
 
 const DAY_MS: i64 = 86_400_000;
-/// 1 Oct 2026
-const FIRST_DAY: i64 = 20_727;
-const DAYS: usize = 79;
-/// 1 Nov and 1 Dec 2026, ms
-const NOV_MS: i64 = 1_793_491_200_000;
-const DEC_MS: i64 = 1_796_083_200_000;
 const DEPOSIT: f64 = 500.0;
-const R_USD: f64 = 5.0;
-const FINE: f64 = 0.0001;
-/// two lots of a coin and side this close are one episode
-const MATCH_MS: i64 = 60_000;
 const DROPPED: &str = "LYNUSDT";
 const BASE: u32 = 1700;
 const BANDS: [f64; 4] = [5e6, 20e6, 70e6, 850e6];
-
-pub struct Args {
-    pub runs: Vec<PathBuf>,
-    pub walk: PathBuf,
-    pub days: PathBuf,
-    /// `{"SYM": onboard ms}`, one public request
-    pub ages: PathBuf,
-    /// the walk of the run with the list's cell
-    pub list_walk: PathBuf,
-    pub list_cell: u32,
-    pub tape: PathBuf,
-    pub out: PathBuf,
-    pub draws: usize,
-    pub seed: u64,
-    pub threads: usize,
-    /// PS-1510 A: write the list of the thin book's moments and stop
-    pub thin_moments: Option<PathBuf>,
-    /// PS-1510 A: the answers of `book quotes` to that list; only `thin.tsv` is written
-    pub thin_books: Option<PathBuf>,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Set {
-    All,
-    Fine,
-    Rest,
-}
 
 /// One lot of one cell at one grid.
 #[derive(Clone, Debug, Default)]
@@ -93,65 +57,12 @@ pub struct Lot {
     pub vol: Option<f64>,
 }
 
-impl Lot {
-    fn usd(&self) -> f64 {
-        self.own_bps * self.size * 1e-4
-    }
-    fn worst_usd(&self) -> f64 {
-        self.worst_bps * self.size * 1e-4
-    }
-    fn r(&self) -> f64 {
-        self.usd() / R_USD
-    }
-    fn fine(&self) -> bool {
-        self.step.is_some_and(|s| s < FINE)
-    }
-    fn in_set(&self, s: Set) -> bool {
-        match s {
-            Set::All => true,
-            Set::Fine => self.fine(),
-            Set::Rest => !self.fine(),
-        }
-    }
-    fn day(&self) -> usize {
-        let d = self.t_in.div_euclid(DAY_MS) - FIRST_DAY;
-        usize::try_from(d).unwrap_or(0).min(DAYS - 1)
-    }
-    fn block(&self) -> usize {
-        self.day() / 3
-    }
-    fn month(&self) -> usize {
-        usize::from(self.t_in >= NOV_MS) + usize::from(self.t_in >= DEC_MS)
-    }
-}
-
 fn float(n: usize) -> f64 {
     f64::from(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
 fn mean(v: &[f64]) -> f64 {
     v.iter().sum::<f64>() / float(v.len())
-}
-
-/// Holm at `alpha`: which of the p values pass.
-pub fn holm(p: &[f64], alpha: f64) -> Vec<bool> {
-    let mut order: Vec<usize> = (0..p.len()).collect();
-    order.sort_by(|&a, &b| {
-        p.get(a)
-            .copied()
-            .unwrap_or(1.0)
-            .total_cmp(&p.get(b).copied().unwrap_or(1.0))
-    });
-    let mut out = vec![false; p.len()];
-    for (k, &i) in order.iter().enumerate() {
-        if p.get(i).copied().unwrap_or(1.0) > alpha / float(p.len() - k) {
-            break;
-        }
-        if let Some(x) = out.get_mut(i) {
-            *x = true;
-        }
-    }
-    out
 }
 
 /// One 500 $ deposit a grid, first come first served: the lots that find room, in the order of their fills.
@@ -173,43 +84,6 @@ pub fn grant<'a>(lots: &[&'a Lot]) -> Vec<&'a Lot> {
         }
     }
     out
-}
-
-/// (lot of `base`, lot of `cell`) of one episode: the same grid, coin and side, fills within `MATCH_MS`, the nearest first.
-pub fn matched(base: &[&Lot], cell: &[&Lot]) -> Vec<(usize, usize)> {
-    let mut near: HashMap<(u32, &str, i8), Vec<usize>> = HashMap::new();
-    for (i, l) in cell.iter().enumerate() {
-        near.entry((l.phase, l.coin.as_str(), l.sd))
-            .or_default()
-            .push(i);
-    }
-    let mut pairs = Vec::new();
-    for (i, b) in base.iter().enumerate() {
-        for &j in near
-            .get(&(b.phase, b.coin.as_str(), b.sd))
-            .into_iter()
-            .flatten()
-        {
-            let Some(c) = cell.get(j) else { continue };
-            let d = (c.t_in - b.t_in).abs();
-            if d <= MATCH_MS {
-                pairs.push((d, i, j));
-            }
-        }
-    }
-    pairs.sort_unstable();
-    let (mut used_b, mut used_c) = (BTreeSet::new(), BTreeSet::new());
-    pairs
-        .into_iter()
-        .filter_map(|(_, i, j)| {
-            if used_b.contains(&i) || used_c.contains(&j) {
-                return None;
-            }
-            used_b.insert(i);
-            used_c.insert(j);
-            Some((i, j))
-        })
-        .collect()
 }
 
 struct Raw {
@@ -507,87 +381,6 @@ pub fn merged<K: Ord>(parts: impl IntoIterator<Item = (K, Lot)>) -> Vec<Lot> {
         }
     }
     by.into_values().collect()
-}
-
-fn in_set<'a>(lots: &[&'a Lot], s: Set) -> Vec<&'a Lot> {
-    lots.iter().copied().filter(|l| l.in_set(s)).collect()
-}
-
-/// Mean over the standard deviation (n - 1) of the daily $.
-pub fn msd(d: &[f64]) -> f64 {
-    let m = mean(d);
-    let v = d.iter().map(|x| (x - m) * (x - m)).sum::<f64>() / float(d.len().saturating_sub(1));
-    m / v.sqrt()
-}
-
-/// What the tape says before a base lot: had a smaller run of the same side bounced before the extreme was taken (H-500), and how far
-/// the price came back from the extreme before the fill, a share of the blow (H-502).
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct Before {
-    /// the tape of the lot's span was readable
-    pub read: bool,
-    pub bounced: bool,
-    pub back: Option<f64>,
-}
-
-/// `t`, `p`: the prints from 61 s before the blow up to the fill (not with it). A blow of 2.5 % in 1 s of the lot's side in the minute
-/// before, then a pullback of 2 % from its running extreme, then the order's extreme taken beyond it = after a bounce; else one run.
-pub fn before(t: &[i64], p: &[f64], l: &Lot) -> Before {
-    // `u` rises with the blow
-    let dir = -f64::from(l.sd);
-    let (top, from) = (dir * l.extreme, dir * l.ref_price);
-    let tol = l.extreme.abs() * 1e-9;
-    let mut j = 0usize;
-    let mut start = None;
-    for (i, (&ti, &pi)) in t.iter().zip(p).enumerate() {
-        while t.get(j).is_some_and(|&x| x <= ti - 1000) {
-            j += 1;
-        }
-        if ti >= l.t_blow {
-            break;
-        }
-        if ti < l.t_blow - 60_000 {
-            continue;
-        }
-        let Some(&was) = j.checked_sub(1).and_then(|k| p.get(k)) else {
-            continue;
-        };
-        if dir * (pi - was) / was >= 0.025 {
-            start = Some(i);
-            break;
-        }
-    }
-    let mut out = Before {
-        read: true,
-        ..Before::default()
-    };
-    if let Some(i) = start {
-        let mut peak = f64::NEG_INFINITY;
-        let mut back = false;
-        for &px in p.iter().skip(i) {
-            let u = dir * px;
-            if u >= top - tol {
-                out.bounced = back && peak < top - tol;
-                break;
-            }
-            peak = peak.max(u);
-            back |= (peak - u) / peak.abs() >= 0.02;
-        }
-    }
-    let blow = top - from;
-    let reached = t
-        .iter()
-        .zip(p)
-        .position(|(&ti, &px)| ti >= l.t_blow && dir * px >= top - tol);
-    if let (Some(i), true) = (reached, blow > 0.0) {
-        let far = p
-            .iter()
-            .skip(i)
-            .map(|&px| top - dir * px)
-            .fold(0.0, f64::max);
-        out.back = Some(far / blow);
-    }
-    out
 }
 
 fn read_names(path: &Path) -> Result<BTreeMap<u32, String>> {

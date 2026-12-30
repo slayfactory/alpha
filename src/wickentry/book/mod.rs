@@ -24,6 +24,7 @@ pub use recheck::newdays::{locked, repeated};
 pub use recheck::Days;
 pub use recheck::Lot;
 pub use recheck::Pool;
+#[cfg(test)]
 pub(crate) mod replay;
 pub mod risktables;
 pub mod stopat;
