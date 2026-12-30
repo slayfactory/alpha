@@ -1,11 +1,12 @@
 #!/bin/bash
 # Glue: TK-1125 В-402, after the engine passes (`engine.sh`): the exit news, the books, the walk and the books at the exits of
 # version 4's lots for each block, then the tables. Computes nothing: `book` and the reader do.
-# usage: reader.sh <news|walk|quotes|read>...   (a systemd-run unit with -p EnvironmentFile=/root/.chft.env)
+# `months` = the month rows and the whole ranges at 4 ms alone, first; `read` = everything (3 ms, bad case, stress, worst).
+# usage: [RANGES=dec|as] reader.sh <news|walk|quotes|months|read>...   (a systemd-run unit with -p EnvironmentFile=/root/.chft.env)
 set -euo pipefail
 export LC_ALL=C
 W=/tmp/tk1125-dd; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a; DAY=/dev/shm/tk1125-day29; AS=/data/tk1125/augsep
-LOOK=/dev/shm/tk1125-dd/bin/alpha-look
+OWN=/dev/shm/tk1125-dd/bin/alpha-look
 GRIDS="0 500 250 750"
 NEWCELLS="3503 3504 3703 3704"
 SIGNAL="mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42"
@@ -13,10 +14,10 @@ GRIDMO=0:125,250:187,500:0,750:62
 block() {
   R=$1
   case $R in
-    dec) N=$DAY/range; TICKS=$DAY/store; FROM=2026-12-19; TO=2026-12-29; SINCE=1797638400000
+    dec) N=$DAY/range; TICKS=$DAY/store; FROM=2026-12-19; TO=2026-12-29; SINCE=1797638400000; LOOK=/dev/shm/tk1125-dec29/bin/alpha-look
       # the walkers of the 29.12 day run: they may open the tape of that day
       WALK=/dev/shm/tk1125-dec29/bin/alpha-wickentry; QWALK=$WALK; TAPE="--tape $DAY/store"; CHARGE=$DAY/pass/new/sn ;;
-    as) N=$AS; TICKS=/data/p42-tk599/tick-store; FROM=2026-08-01; TO=2026-09-30; SINCE=0
+    as) N=$AS; TICKS=/data/p42-tk599/tick-store; FROM=2026-08-01; TO=2026-09-30; SINCE=0; LOOK=$OWN
       WALK=$NEW; QWALK=/tmp/tk1125-site/bin/alpha-wickentry; TAPE=; CHARGE=$AS/sealed-final/sn ;;
   esac
   S=$W/$R; V=$S/v
@@ -82,19 +83,21 @@ quotes() {
   [ $a = $b ] || exit 1
   wall quotes
 }
+# <months|read>: the ranges asked (both by default, the earlier first)
 read_tables() {
-  local s=$(date +%s) A= B= Q= r O=$W/out
-  for r in as dec; do
+  local s=$(date +%s) A= B= Q= r stage=double-days cells="3:8503:8703 4:8504:8704" O=$W/out
+  [ $1 != months ] || { stage=double-days-months; cells=4:8504:8704; O=$W/out-months-$(echo ${RANGES:-as dec} | tr ' ' '-'); }
+  for r in ${RANGES:-as dec}; do
     block $r
     A="$A --range $N $FROM $TO $V 0 0 0"; B="$B --second-range $N $FROM $TO $V 0 0 0"; Q="$Q $W/q/quotes-$r.tsv"
   done
-  mkdir -p $O; R=both
-  $LOOK assembly $A $B --sticks double-days --stick-cells 3:8503:8703 4:8504:8704 --quotes $Q --tape $DAY/store --threads 8 --out $O > $O/run.log 2>&1 || { tail -20 $O/run.log; exit 1; }
-  wall read
+  mkdir -p $O; R=$(echo ${RANGES:-as dec} | tr ' ' '-')
+  $OWN assembly $A $B --sticks $stage --stick-cells $cells --quotes $Q --tape $DAY/store --threads 8 --out $O > $O/run.log 2>&1 || { tail -20 $O/run.log; exit 1; }
+  wall $1
 }
 
 for STAGE in "$@"; do
-  if [ $STAGE = read ]; then read_tables; continue; fi
+  if [ $STAGE = read ] || [ $STAGE = months ]; then read_tables $STAGE; continue; fi
   for R in ${RANGES:-dec as}; do
     block $R
     $STAGE $R

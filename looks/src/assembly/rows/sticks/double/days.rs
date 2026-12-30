@@ -255,13 +255,15 @@ fn halved<'p>(
 /// Half of the fast winners of each block missed at random, the mean of the draws on the one path.
 fn half(
     g: [&Ground<'_>; 2],
-    items: &[Items<'_>; 2],
+    items: &[Items<'_>],
     spec: Spec,
     flight: i64,
     threads: usize,
 ) -> Result<Total> {
     let [a, b] = g;
-    let [first, second] = items;
+    let [first, second] = items else {
+        anyhow::bail!("two ranges");
+    };
     let cases = &b.cell()?.study.cases;
     let cands_a = a.at(flight)?.of(spec);
     let cands_b = b.at(flight)?.of(spec);
@@ -301,15 +303,20 @@ fn verdict(v4: Total, d4: Total) -> (f64, &'static str) {
     (ratio, word)
 }
 
-/// `--range` August - September first, 19 - 29 December second; `--quotes` the books of version 4's lots, one to each.
+/// `--range` August - September first, 19 - 29 December second, or one of them alone; `--quotes` the books of version 4's
+/// lots, one to each. Not `full`: 4 ms only, the months and the whole ranges' rows, no bad case, stress or worst lots.
 pub(in crate::assembly::rows::sticks) fn read(
     pairs: &[super::super::Pair<'_>],
     a: &Args,
     spans: &[Span],
     ranges: &[String],
+    full: bool,
 ) -> Result<Vec<(&'static str, String)>> {
     let mut grounds = grounds(pairs)?;
-    ensure!(grounds.len() == 2, "two ranges, the earlier first");
+    ensure!(
+        matches!(grounds.len(), 1 | 2),
+        "one range or two, the earlier first"
+    );
     let mut coins: Vec<String> = grounds
         .iter()
         .flat_map(|g| g.coins.keys().cloned())
@@ -323,16 +330,15 @@ pub(in crate::assembly::rows::sticks) fn read(
     for g in &mut grounds {
         g.coins.clone_from(&numbered);
     }
-    let [first, second] = grounds.as_slice() else {
-        anyhow::bail!("two ranges");
-    };
-    ensure!(
-        first.first + i64::try_from(first.days)? <= second.first,
-        "the earlier range first"
-    );
-    let both = [first, second];
+    if let [first, second] = grounds.as_slice() {
+        ensure!(
+            first.first + i64::try_from(first.days)? <= second.first,
+            "the earlier range first"
+        );
+    }
+    let both: Vec<&Ground<'_>> = grounds.iter().collect();
     let mut items = Vec::new();
-    for g in both {
+    for &g in &both {
         let at = ranges
             .iter()
             .position(|r| *r == g.name)
@@ -341,56 +347,69 @@ pub(in crate::assembly::rows::sticks) fn read(
         let quotes = a.quotes.get(at).context("--quotes: one to each --range")?;
         items.push(items_of(g, &books_of(g, a, span, quotes)?)?);
     }
-    let items: [Items<'_>; 2] = items
-        .try_into()
-        .map_err(|_| anyhow::anyhow!("two ranges"))?;
-    let days = first.days + second.days;
-    let cases = &second.cell()?.study.cases;
+    let days: usize = both.iter().map(|g| g.days).sum();
+    let cases = &both.last().context("a range")?.cell()?.study.cases;
+    let flights = FLIGHTS.into_iter().take(if full { 2 } else { 1 });
+    let bad_of = |b: &Book<'_>, spec: Spec| -> Result<[f64; 3]> {
+        if full {
+            bad(std::slice::from_ref(b), spec.room(), a.threads)
+        } else {
+            Ok([f64::NAN; 3])
+        }
+    };
     let [mut by_4, mut by_3] = [String::from(MONTH_HEAD), String::from(MONTH_HEAD)];
     let mut totals = String::from(HEAD);
     let mut stress = String::from("row\troad\tstress\tusd\tfall_pct\n");
     let mut lots = String::from("row\tcoin\tside\ttime_gmt4\tsize_usd\tusd\tstream\n");
     let mut mark = String::from("road\trow\tusd\tfall_pct\ttimes_version_4\tword\n");
-    for flight in FLIGHTS {
+    for flight in flights {
         let mut v4 = Total::default();
         for spec in rows()? {
             let mut books = Vec::new();
-            for (g, items) in both.into_iter().zip(&items) {
+            let mut last = Total::default();
+            for (&g, items) in both.iter().zip(&items) {
                 let big = spec.big.map(|(k, cap)| Big { items, k, cap });
                 let b = book(g, g.at(flight)?.of(spec), 1.0, big);
                 let v = trades(&b, &real(&b, spec.room()));
                 let months_out = if flight == 4 { &mut by_4 } else { &mut by_3 };
                 months(months_out, g, spec.name, &v)?;
                 let cases = &g.cell()?.study.cases;
-                let worst_case = bad(std::slice::from_ref(&b), spec.room(), a.threads)?;
+                let worst_case = bad_of(&b, spec)?;
                 let line = Line {
                     range: &g.name,
                     road: flight,
                     row: spec.name,
                 };
-                whole(&mut totals, &line, cases, &v, worst_case);
+                last = whole(&mut totals, &line, cases, &v, worst_case);
                 books.push(b);
             }
+            // two ranges: the row on one deposit over both; one range: its own path
+            let mut total = last;
             let mut books = books.into_iter();
-            let (x, y) = books.next().zip(books.next()).context("two books")?;
-            let sticks = sticks_of(&[&x, &y]);
-            let one = one_path(first, x, second, y)?;
-            let v = trades(&one, &real(&one, spec.room()));
-            let worst_case = bad(std::slice::from_ref(&one), spec.room(), a.threads)?;
-            let line = Line {
-                range: "both",
-                road: flight,
-                row: spec.name,
-            };
-            let total = whole(&mut totals, &line, cases, &v, worst_case);
-            let missed = half(both, &items, spec, flight, a.threads)?;
-            let _ = writeln!(
-                stress,
-                "{}\t{flight} ms\thalf of the fast winners missed\t{:.1}\t{:.2}",
-                spec.name, missed.usd, missed.fall_pct
-            );
-            if flight == 4 {
-                worst(&mut lots, spec.name, &v, &sticks)?;
+            if let (&[first, second], Some(x), Some(y)) =
+                (both.as_slice(), books.next(), books.next())
+            {
+                let sticks = sticks_of(&[&x, &y]);
+                let one = one_path(first, x, second, y)?;
+                let v = trades(&one, &real(&one, spec.room()));
+                let worst_case = bad_of(&one, spec)?;
+                let line = Line {
+                    range: "both",
+                    road: flight,
+                    row: spec.name,
+                };
+                total = whole(&mut totals, &line, cases, &v, worst_case);
+                if full {
+                    let missed = half([first, second], &items, spec, flight, a.threads)?;
+                    let _ = writeln!(
+                        stress,
+                        "{}\t{flight} ms\thalf of the fast winners missed\t{:.1}\t{:.2}",
+                        spec.name, missed.usd, missed.fall_pct
+                    );
+                    if flight == 4 {
+                        worst(&mut lots, spec.name, &v, &sticks)?;
+                    }
+                }
             }
             if spec.name == V4.name {
                 v4 = total;
@@ -405,12 +424,17 @@ pub(in crate::assembly::rows::sticks) fn read(
             println!("done\t{flight} ms\t{}\t{days} days", spec.name);
         }
     }
-    Ok(vec![
+    let mut out = vec![
         ("months-4ms.tsv", by_4),
-        ("months-3ms.tsv", by_3),
         ("totals.tsv", totals),
-        ("stress.tsv", stress),
-        ("worst.tsv", lots),
         ("mark.tsv", mark),
-    ])
+    ];
+    if full {
+        out.extend([
+            ("months-3ms.tsv", by_3),
+            ("stress.tsv", stress),
+            ("worst.tsv", lots),
+        ]);
+    }
+    Ok(out)
 }
