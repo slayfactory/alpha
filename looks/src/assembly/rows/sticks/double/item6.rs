@@ -16,7 +16,7 @@ const HEAVY: f64 = 25.0;
 /// Fills this far apart are one stick.
 const STICK_MS: i64 = 60_000;
 
-fn when(ms: i64) -> String {
+pub(super) fn when(ms: i64) -> String {
     chrono::DateTime::from_timestamp_millis(ms + 4 * HOUR_MS)
         .map_or_else(String::new, |t| t.format("%m-%d %H:%M:%S").to_string())
 }
@@ -81,7 +81,7 @@ fn fall_of(d: &Dealt) -> (f64, i64, i64) {
 }
 
 /// Every lot the deposit took on the grid with its trade.
-fn taken<'p>(b: &Book<'p>, grid: usize, d: &Dealt) -> Vec<(&'p super::Prep, Trade<'p>)> {
+pub(super) fn taken<'p>(b: &Book<'p>, grid: usize, d: &Dealt) -> Vec<(&'p super::Prep, Trade<'p>)> {
     let Some(g) = b.grids.get(grid) else {
         return Vec::new();
     };
@@ -262,7 +262,7 @@ pub(super) fn worst(
     for flight in [4, 3] {
         for &spec in specs {
             let big = spec.big.map(|(k, cap)| Big { items, k, cap });
-            let b = book_under(g, g.at(flight)?.of(spec), 1.0, big, spec.stick_cap);
+            let b = book_under(g, g.at(flight)?.of(spec), 1.0, big, spec.caps);
             let mut lots: Vec<(f64, f64, &super::Prep)> = Vec::new();
             for (grid, d) in real(&b, spec.room()).iter().enumerate() {
                 lots.extend(taken(&b, grid, d).iter().map(|(p, t)| (t.pnl, t.size, *p)));
