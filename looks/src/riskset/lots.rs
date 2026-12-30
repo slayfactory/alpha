@@ -1,10 +1,9 @@
 //! The stored lots of a book (`book flight --lots`) beside the orders that made them.
 
 use std::collections::HashMap;
-use std::path::Path;
 
-use alpha::wickentry::book::{load_charged, tsv, Lot as Recheck, Pool};
-use anyhow::{ensure, Context, Result};
+use alpha::wickentry::book::tsv;
+use anyhow::Result;
 use std::path::PathBuf;
 
 pub const DAY_MS: i64 = 86_400_000;

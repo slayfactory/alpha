@@ -1,15 +1,9 @@
 //! The live orders the price turned just before (by month and side), and two blows of the prints by hand.
 
-use std::collections::{BTreeMap, HashMap};
-use std::fmt::Write as _;
-
 use alpha::wickentry::book::tsv;
-use alpha::wickwalk::num::f64_from_i64;
-use alpha::wickwalk::tape::CoinTape;
-use anyhow::{anyhow, Result};
-use chrono::Datelike;
+use anyhow::Result;
 
-use super::load::{day_of, fine, ticks, Book, Cell, Part, DAY_MS, LIVE};
+use super::load::{day_of, DAY_MS};
 use super::Args;
 
 /// One order row of a cell.

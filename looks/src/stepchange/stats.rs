@@ -1,10 +1,7 @@
 //! Bands: whole units (coins, 3-day blocks) drawn again with replacement.
 
-use std::collections::BTreeMap;
-
 #[cfg(test)]
 mod tests {
-    use super::*;
 
     #[test]
     fn a_gap_is_taken_inside_the_strata() {

@@ -2,35 +2,6 @@
 
 use super::*;
 
-/// Arrived at 1 000 behind 100 $ of a picture 10 ms old.
-fn touch(prior: &[(i64, f64)], prints: &[(i64, f64)]) -> Touch {
-    Touch {
-        o: Order {
-            cell: 3404,
-            grid: 0,
-            coin: "AAAUSDT".to_string(),
-            sd: -1,
-            t_blow: 900,
-            t_bounce: 995,
-            t_order: 1_000,
-            t_gone: 5_000,
-            gone: "wave".to_string(),
-            price: 100.0,
-            ref_price: 95.0,
-            extreme: 100.0,
-            rejected: 0,
-            dropped: None,
-        },
-        step: 0.01,
-        fine: true,
-        prints: prints.to_vec(),
-        prior: prior.to_vec(),
-        first: 1_001,
-        pass: None,
-        queue: Some((100.0, 0.0, 10)),
-    }
-}
-
 #[test]
 fn takers_between_the_picture_and_the_arrival_come_off_the_queue() {
     // 30 $ before the picture's moment are in it already; 40 $ after it have eaten from it

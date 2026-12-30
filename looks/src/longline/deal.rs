@@ -1,10 +1,7 @@
 //! A rule's lots in one 500 $ deposit a grid (or one a side).
 
-use std::collections::HashSet;
-
-use super::{Info, Study};
+use super::Info;
 use crate::riskset::lots::Lot;
-use crate::riskset::money::{granted_capped, trade, Trade};
 
 /// Which lots outside the list the long takes too.
 #[derive(Clone, Copy, PartialEq)]

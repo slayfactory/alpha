@@ -3,7 +3,7 @@
 //! limit's order is judged by the stored book (the prints since the picture clear the levels they went beyond), the engine's resend
 //! is replayed where none passes, and the rows are dealt again. A moved fill keeps the stored lot's exit: no engine runs.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -13,12 +13,10 @@ use alpha::wickwalk::num::f64_from_i64;
 use alpha::wickwalk::tape::CoinTape;
 use anyhow::{anyhow, Context, Result};
 
-use super::load::{self, day_of, fine, ticks, Book, Cell, Part, DAY_MS};
+use super::load::{day_of, fine, ticks, Cell, Part, DAY_MS};
 use super::near::{orders, Order};
-use super::rows::{band, coin_days, deal, lot_of, stats};
-use super::touch::{self, by_blow, count, median, moved, Lots, SIDES};
+use super::touch::Lots;
 use super::Args;
-use crate::riskset::lots::Lot;
 
 const HOUR_MS: i64 = 3_600_000;
 /// Prints kept before an order's first send, ms.

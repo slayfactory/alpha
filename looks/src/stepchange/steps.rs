@@ -5,7 +5,7 @@ use std::path::Path;
 
 use alpha::wickentry::book::tsv;
 use alpha::wickentry::tape::{CoinTape, DAY_MS};
-use anyhow::{Context, Result};
+use anyhow::Result;
 
 use super::moment::moment;
 

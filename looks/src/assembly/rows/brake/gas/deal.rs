@@ -1,14 +1,10 @@
 //! One grid's 500 $ deposit dealt with a size that depends on the fall of its closed $, at any multiple of version 4's order.
 
-use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashMap};
 use std::sync::OnceLock;
 
-use sitecount::brake::{Brake, Form};
 use sitecount::count::{alone, count, Lot as Book};
 
 use crate::assembly::rows::{Prep, CAP};
-use crate::exit_ahead::orders::DEPOSIT;
 use crate::riskset::money::taking;
 
 /// Sizes are priced on this step of the multiple.

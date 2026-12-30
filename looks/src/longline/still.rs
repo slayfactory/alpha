@@ -2,21 +2,13 @@
 //! the same range. A lot's $ is a quarter of its grid's, so a sum is one 500 $ deposit's.
 //! Owner: «просто поищи как бороться с такими пидорасами как сирен».
 
-use std::collections::{BTreeMap, BTreeSet, HashSet};
-use std::fmt::Write as _;
+use std::collections::BTreeMap;
 
-use alpha::wickentry::tape::{CoinTape, DAY_MS};
+use alpha::wickentry::tape::CoinTape;
 use anyhow::{ensure, Result};
 
-use super::deal::{Extra, Memory, Rule};
-use super::tables::months;
-use super::{Info, Study};
-use crate::fastturn::load::Cases;
-use crate::fastturn::money::{count, stats, Stats, GMT4, R_USD};
 use crate::riskset::lots::Lot;
-use crate::riskset::money::{granted_capped, trade, Trade};
 use crate::stepchange::bars;
-use crate::stepchange::stats::of_sum;
 
 /// The windows before the stick's minute, minutes; `FOUR` = the line's.
 pub const WINDOWS: [i64; 5] = [60, 120, 240, 480, 1440];

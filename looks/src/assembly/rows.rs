@@ -5,18 +5,14 @@ pub(super) mod earlier;
 pub(super) mod sticks;
 pub(super) mod versions;
 
-use std::collections::BTreeMap;
-use std::fmt::Write as _;
-
 use anyhow::{ensure, Context, Result};
 
 use super::read::{Cell, Range};
-use crate::bgrid::rows::band;
 use crate::fastturn::load::Meta;
 use crate::fastturn::money::{stats, Stats};
 use crate::longline::deal::{Extra, Memory, Rule};
 use crate::longline::{still, Info};
-use crate::riskset::lots::{Lot, DAY_MS, HOUR_MS};
+use crate::riskset::lots::{Lot, DAY_MS};
 use crate::riskset::money::{granted, scale, taking, Trade, GRIDS};
 
 /// The most a lot may be, $.

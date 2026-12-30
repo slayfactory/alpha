@@ -1,6 +1,5 @@
 use super::load::{cells, fine, Part};
-use super::near::{gap, near_cols};
-use super::rows::{band, limit, lot_of, quals, single};
+use super::rows::band;
 
 #[test]
 fn a_short_waits_above_and_a_long_below() {
@@ -99,7 +98,6 @@ fn a_band_of_nothing_drawn_is_that_nothing() {
 
 #[test]
 fn a_touch_counts_the_takers_at_the_price_only_and_the_near_exit_moves_by_the_price() {
-    use super::touch::{at_price, moved};
     // a short's limit at 1.00: a buy under it, two prints at it (a buyer and a seller taking), then a print beyond
     let prints = [
         (1, 0.99, 10.0, false),
@@ -120,7 +118,7 @@ fn a_touch_counts_the_takers_at_the_price_only_and_the_near_exit_moves_by_the_pr
 
 #[test]
 fn the_quote_crosses_on_what_the_prints_left() {
-    use super::quote::{crosses, short_of};
+    use super::quote::crosses;
     // a short's offer at 1.00: the picture's bid at 1.00 crosses it, a print under it since the picture has cleared that bid
     assert!(crosses((1.00, 1.01, 5), &[], -1, 1.00, 0.01));
     assert!(!crosses((1.00, 1.01, 5), &[(1, 0.98)], -1, 1.00, 0.01));

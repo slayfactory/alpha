@@ -1,14 +1,11 @@
 //! The lots of every cell, priced as the honest look prices them, and the orders of the cells.
 
-use std::collections::{BTreeMap, HashMap};
-use std::fmt::Write as _;
+use std::collections::HashMap;
 use std::path::Path;
 
-use alpha::wickentry::book::{load_on_base, tsv, Pool};
-use anyhow::{ensure, Context, Result};
+use alpha::wickentry::book::tsv;
+use anyhow::{Context, Result};
 use chrono::NaiveDate;
-
-use super::Args;
 
 pub const DAY_MS: i64 = 86_400_000;
 /// The live rule on one clock.

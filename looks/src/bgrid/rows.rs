@@ -1,20 +1,6 @@
 //! A row = the parts of one or more cells, each a share of its size, dealt on one 500 $ deposit a grid; its numbers and its
 //! difference to live by coin-days.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
-use std::fmt::Write as _;
-
-use alpha::wickentry::book::read::drawdown_of;
-use alpha::wickwalk::num::f64_from_i64;
-use alpha::wickwalk::tape::CoinTape;
-use anyhow::{anyhow, Result};
-use chrono::Datelike;
-
-use super::load::{Book, Part, DAY_MS, LIVE};
-use super::Args;
-use crate::riskset::lots::Lot;
-use crate::riskset::money::{granted, trade, Trade, GRIDS};
-
 /// $ of the row less live's by (coin, day of the fill), and its 2.5 .. 97.5 % band when coin-days are drawn again.
 pub fn band(diffs: &[f64], draws: usize) -> (f64, f64) {
     if diffs.is_empty() {

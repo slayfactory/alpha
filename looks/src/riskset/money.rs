@@ -3,12 +3,6 @@
 //! A grid is one 500 $ deposit; $ of a row = the sum of the four grids / 4; the fall = the largest fall of the closed $ by the exits,
 //! the mean of the grids.
 
-use std::collections::HashMap;
-use std::fmt::Write as _;
-
-use alpha::wickentry::book::read::drawdown_of;
-use chrono::NaiveDate;
-
 use super::lots::{Lot, DAY_MS, HOUR_MS};
 use crate::exit_ahead::orders::{DEPOSIT, MAKER};
 
