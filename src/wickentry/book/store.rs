@@ -857,52 +857,6 @@ impl Stored {
         }
     }
 
-    /// The states of one side between the prices `lo` and `hi`: the last one stamped at or before `from`, then one for every stamp in
-    /// (`from`, `to`], ascending. Empty before the first snapshot.
-    pub fn band_states(
-        &self,
-        from: i64,
-        to: i64,
-        bid: bool,
-        lo: f64,
-        hi: f64,
-    ) -> Result<Vec<Look>> {
-        let mut out = Vec::new();
-        if !self.snapshot || self.index.is_empty() {
-            return Ok(out);
-        }
-        let mut zip = zstd::bulk::Decompressor::new()?;
-        let mut segment = self
-            .index
-            .partition_point(|e| e.from <= from)
-            .saturating_sub(1);
-        let mut c = self.load(segment, &mut zip)?;
-        Self::advance(&mut c, from)?;
-        if c.t <= from {
-            out.push(self.look(&c, bid, lo, hi));
-        }
-        loop {
-            let mut next = c.delta.get(c.at..).context("delta")?;
-            if next.is_empty() {
-                segment += 1;
-                if self.index.get(segment).is_none_or(|e| e.from > to) {
-                    break;
-                }
-                c = self.load(segment, &mut zip)?;
-                continue;
-            }
-            let stamp = c.t + i64::try_from(get(&mut next)?)?;
-            if stamp > to {
-                break;
-            }
-            Self::advance(&mut c, stamp)?;
-            if stamp > from {
-                out.push(self.look(&c, bid, lo, hi));
-            }
-        }
-        Ok(out)
-    }
-
     fn look(&self, c: &Cursor, bid: bool, lo: f64, hi: f64) -> Look {
         let price = |tick: u64| float(tick * self.tick) / self.price_unit;
         let (low, high) = (lo - lo.abs() * 1e-9, hi + hi.abs() * 1e-9);

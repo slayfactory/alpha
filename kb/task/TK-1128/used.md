@@ -242,3 +242,16 @@ To merge into another branch that edits `assembly/read.rs` (`stick-wait`): keep 
 Gate of slice 4 (srv `/dev/shm/tk1128-gate/s4/`, `cmp.sh`, `gate.log`; B = `7dd6e1668`, one build 497 s): the 88 files 88, differ 0. New calls, before = the doubling's pinned `alpha-look-dump`: `--clean` on two ranges 7 + 7 files, `--size` 8, `--sticks double-days-months` 3 — differ 0, stdout the same. Not run for lack of stored inputs: `--forward` (no column `s1_t_ms`) and `--forward --widths` (no range from 2026-02); both readers fail with the same line.
 
 **Tail of slice 4** (branch `t3/tk1128-clean-3`): out, with no live caller (by name across `src/`, `looks/`; a library function is called by no script) - `book::hour::trades` with `TradeRow`, `book::recheck::load` with `load_based` (its one test now calls `load_on_base`), `book::store::Stored::first_from`. `retune::book::mix` has its test. `bounce-grid --stage` has no default: every live call passes `crossed`.
+
+**Round 5, the Rust rows** (branch `t3/tk1128-clean-3`). Out: the items no live or test code names, `hour::clocks` / `marks` / `MarkRow` / `e8_of`, the args of `book new-days` with its lock, `recheck::grant`, and the test-only items whose tests checked nothing live: the report side of `msgs` (`write_report`, `account_series`, `ratio_cols` …), `coinban::ban_blocks` / `read_q_days`, `book::read::quantile` / `ratio_usd` / `twin_exits`, `retune::risk::worst_day` / `without_worst_day` / `dd_episode_days` / `ret_at_dd`, `axes::control_cells` / `profile_cells` / `write_cells`, `cell::grid_gates`, `num::u32_from_f64` / `f32_from_f64`, each with its tests; 11 `bounce-grid` flags (the ten of the table and `draws`, unread too); `parquet`, `reqwest`, `serde_json`, `tokio` of `looks`.
+
+Test-only items that stay, a test compares or drives live code with them:
+- `walk::walk_centre*` - wrappers of the live `*_bm` walkers; the walk tests go through them.
+- `engine::gen_counted`, `driver::phase_base` / `run_cell` / `memo_stats`, `run::run_phase` - how the engine tests drive live code.
+- `position::position_walk` / `avg_exit` - wrapper of the live `position_walk_with`, and the mean it is checked against.
+- `scan::build_cands`, `filter::filter_from_y`, `run::phase_arrays` / `phase_arrays_with`, `marks::finalise_before`, `mtm::mtm_add` - the "equals the plain one" references.
+- `risk::compose` - checked against the live `label`.
+- `axes::control_levels` - the fixture of the live `base_spec_ov` test.
+- `run::parse_plain_base`, `cell::cell_spec` - the round trip of the live parsers.
+- `coinban` writer (`coin_rows`, `table_text`, `parse_rules`, `DEFAULT_RULES`) - the round trip of the live `read_table`.
+- `month::DEFAULT` / `ms0_f` - the expected values of the live `Month::parse` test.

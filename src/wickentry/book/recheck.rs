@@ -20,7 +20,6 @@ pub mod newdays;
 use super::tsv;
 
 const DAY_MS: i64 = 86_400_000;
-const DEPOSIT: f64 = 500.0;
 const DROPPED: &str = "LYNUSDT";
 const BANDS: [f64; 4] = [5e6, 20e6, 70e6, 850e6];
 
@@ -62,27 +61,6 @@ fn float(n: usize) -> f64 {
 
 fn mean(v: &[f64]) -> f64 {
     v.iter().sum::<f64>() / float(v.len())
-}
-
-/// One 500 $ deposit a grid, first come first served: the lots that find room, in the order of their fills.
-pub fn grant<'a>(lots: &[&'a Lot]) -> Vec<&'a Lot> {
-    let mut by: Vec<&Lot> = lots.to_vec();
-    by.sort_by(|a, b| (a.phase, a.t_in, &a.coin).cmp(&(b.phase, b.t_in, &b.coin)));
-    let mut out = Vec::new();
-    let mut held: Vec<(i64, f64)> = Vec::new();
-    let mut phase = None;
-    for l in by {
-        if phase != Some(l.phase) {
-            held.clear();
-            phase = Some(l.phase);
-        }
-        held.retain(|h| h.0 > l.t_in);
-        if held.iter().map(|h| h.1).sum::<f64>() + l.size <= DEPOSIT + 1e-9 {
-            held.push((l.t_out, l.size));
-            out.push(l);
-        }
-    }
-    out
 }
 
 struct Raw {
@@ -459,7 +437,7 @@ fn load_pooled(
     Ok(merged(price(raw, days, base, extra)))
 }
 
-/// The lots `book new-days` reads: every cell of the runs, an exit without a book charged from the walked lots of `base` (and
+/// The lots of a reading: every cell of the runs, an exit without a book charged from the walked lots of `base` (and
 /// of `pool`'s cell). For the study readers of `looks/`.
 pub fn load_on_base(
     runs: &[PathBuf],

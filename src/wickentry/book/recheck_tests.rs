@@ -15,21 +15,6 @@ fn lot(coin: &str, t_in: i64, t_out: i64, size: f64) -> Lot {
     }
 }
 
-#[test]
-fn a_deposit_takes_the_lots_that_find_room_grid_by_grid() {
-    let a = lot("A", 10, 100, 400.0);
-    let b = lot("B", 20, 30, 200.0);
-    let c = lot("C", 30, 40, 100.0);
-    let d = lot("D", 100, 110, 500.0);
-    let mut e = lot("E", 15, 20, 500.0);
-    e.phase = 250;
-    let got: Vec<&str> = grant(&[&d, &c, &b, &a, &e])
-        .iter()
-        .map(|l| l.coin.as_str())
-        .collect();
-    assert_eq!(got, ["A", "C", "D", "E"]);
-}
-
 /// The charge of an exit without a book comes from the pool's walked lots, not from the run's own: cell 1504's gap is 10 bps, the
 /// run's own walked lot (cell 3404) lost 1 000 bps by the book against the model.
 #[test]

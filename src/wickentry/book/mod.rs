@@ -15,10 +15,9 @@ pub mod pipeline;
 pub mod quotes;
 pub mod read;
 mod recheck;
-pub use recheck::grant;
 pub use recheck::load_charged;
 pub use recheck::load_on_base;
-pub use recheck::newdays::{locked, repeated};
+pub use recheck::newdays::repeated;
 pub use recheck::Days;
 pub use recheck::Lot;
 pub use recheck::Pool;
@@ -76,8 +75,6 @@ pub(crate) fn within(
 
 /// The minutes of an hour kept around an asked moment when not said (whole hours do not fit srv's disk).
 pub const WINDOW_MIN: u32 = 15;
-/// Where the store lies when not said.
-pub const STORE: &str = "/data/tk1125/book-store";
 
 #[derive(Subcommand)]
 // the flags of a reader, parsed once a process: the size of a variant does not matter

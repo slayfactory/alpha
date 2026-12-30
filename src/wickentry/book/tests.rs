@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use super::fetch::{self, url};
-use super::hour::{decimal, e8_of, Dec, Raw, Table};
+use super::hour::{decimal, Dec, Raw, Table};
 use super::quotes::{head, line};
 use super::read;
 use super::replay::{Replay, Row};
@@ -483,9 +483,7 @@ fn read_row(
 }
 
 #[test]
-fn reading_quantile_interval_drawdown() {
-    assert_eq!(read::quantile(&[0.0, 1.0, 2.0, 3.0], 500), 1.5);
-    assert_eq!(read::quantile(&[5.0], 25), 5.0);
+fn reading_interval_drawdown_and_wins() {
     let rows = [
         read_row("A", "1", "0", 1, 1, 1.0, 10, 5.0),
         read_row("B", "1", "0", 1, 2, 1.0, 20, -7.0),
@@ -877,30 +875,6 @@ fn the_deeper_exit_and_the_key() {
 }
 
 #[test]
-fn a_twin_keeps_the_rungs_filled_in_one_millisecond_apart() {
-    let mut rows = [
-        read_row("A", "1", "0", 1, 1000, 100.0, 4000, -3.0),
-        read_row("A", "1", "1", 1, 1000, 99.0, 4000, -9.0),
-    ];
-    for r in &mut rows {
-        r.how = 4;
-    }
-    let exits = read::twin_exits(&rows);
-    assert_eq!(exits.len(), 2);
-    assert_eq!(exits.get(&(1, "0", "A", 1, 1000, "0")), Some(&(-3.0, true)));
-    assert_eq!(exits.get(&(1, "0", "A", 1, 1000, "1")), Some(&(-9.0, true)));
-    // +2 $ against -1 $ and -3 $
-    let rows = [
-        read_row("A", "1", "0", 1, 1, 1.0, 10, 2.0),
-        read_row("B", "1", "0", 1, 2, 1.0, 20, -1.0),
-        read_row("C", "1", "0", 1, 3, 1.0, 30, -3.0),
-    ];
-    let (t, _) = read::trades(&rows);
-    let refs: Vec<&read::Trade> = t.iter().collect();
-    assert_eq!(read::ratio_usd(&refs), 1.0);
-}
-
-#[test]
 fn a_book_older_than_a_falling_tape_sells_at_the_tape_and_under_it_never_at_the_bids_above() {
     // best bid 100; $1 000 within 1 % of it, $3 000 within 2 %; the tape has since printed 99
     let mut b = [0.0; 14];
@@ -1004,13 +978,6 @@ fn exit_past_the_last_band_takes_the_first_book_after_the_moment() {
         [false]
     );
     assert!((w[0].real.unwrap().0 - 120.0).abs() < 1e-9);
-}
-
-#[test]
-fn a_price_string_is_read_to_1e8() {
-    assert_eq!(e8_of(b"0.13201212").unwrap(), 13_201_212);
-    assert_eq!(e8_of(b"42.5").unwrap(), 4_250_000_000);
-    assert_eq!(e8_of(b"0.000000123456").unwrap(), 12);
 }
 
 #[test]

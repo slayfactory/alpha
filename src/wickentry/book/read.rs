@@ -317,14 +317,6 @@ fn float(n: usize) -> f64 {
     f64::from(u32::try_from(n).unwrap_or(u32::MAX))
 }
 
-/// The quantile `pm` per thousand of ascending values, linear between the two neighbours (numpy's default).
-pub fn quantile(sorted: &[f64], pm: usize) -> f64 {
-    let at = sorted.len().saturating_sub(1) * pm;
-    let lo = sorted.get(at / 1000).copied().unwrap_or(f64::NAN);
-    let hi = sorted.get(at / 1000 + 1).copied().unwrap_or(lo);
-    lo + (hi - lo) * float(at % 1000) / 1000.0
-}
-
 /// (the deepest fall of the running sum of one grid's trades in the order they leave, $; the longest wait for a new high, ms).
 pub fn drawdown(trades: &[&Trade]) -> (f64, i64) {
     let mut v: Vec<(i64, f64)> = trades.iter().map(|t| (t.t_out, t.real)).collect();
@@ -365,13 +357,6 @@ pub fn wins(trades: &[&Trade]) -> [f64; 4] {
     ]
 }
 
-/// Mean win $ / mean loss $ of the trades.
-pub fn ratio_usd(trades: &[&Trade]) -> f64 {
-    let win: Vec<f64> = trades.iter().map(|t| t.real).filter(|&v| v > 0.0).collect();
-    let loss: Vec<f64> = trades.iter().map(|t| t.real).filter(|&v| v < 0.0).collect();
-    mean(&win) / -mean(&loss)
-}
-
 /// A row of the cells file: what a cell is called, what it is compared with (`,` between several) and whose exits it would have had with
 /// the 5 % stop.
 #[derive(Clone, Debug)]
@@ -380,25 +365,4 @@ pub struct Spec {
     pub name: String,
     pub bases: Vec<u32>,
     pub twin: Option<u32>,
-}
-
-/// (cell, grid, coin, side, first fill, rung) -> ($ of the lot walked alone, it left by the stop). Several rungs fill in one millisecond:
-/// the rung tells them apart.
-pub type Exits<'a> = HashMap<(u32, &'a str, &'a str, i8, i64, &'a str), (f64, bool)>;
-
-/// The exit of every lot, walked alone: what a twin cell did with the same lot.
-pub fn twin_exits(rows: &[Row]) -> Exits<'_> {
-    rows.iter()
-        .map(|r| {
-            let key = (
-                r.cell,
-                r.phase.as_str(),
-                r.coin.as_str(),
-                r.sd,
-                r.t_in,
-                r.rung.as_str(),
-            );
-            (key, (r.solo, r.how == 4))
-        })
-        .collect()
 }

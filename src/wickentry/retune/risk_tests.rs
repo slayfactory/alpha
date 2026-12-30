@@ -2,8 +2,7 @@
 
 use super::margin::{label as margin_label, MarginOut};
 use super::risk::{
-    coin_parts, compose, days_rows, dd_episode_days, label as label_mk, ret_at_dd, row,
-    without_worst_day, worst_day, DayRow, RiskOut, DAYS_HEAD, HEAD,
+    coin_parts, compose, days_rows, label as label_mk, row, DayRow, RiskOut, DAYS_HEAD, HEAD,
 };
 use crate::wickentry::marks::{MarkRun, PortSeries};
 use crate::wickentry::marks_tests::{both, random_lots, DensePort, Draw};
@@ -375,41 +374,6 @@ fn the_days_compose_back_into_the_series() {
 
 fn near_rel(a: f64, b: f64) -> bool {
     (a - b).abs() <= 1e-6 * (1.0 + a.abs().max(b.abs()))
-}
-
-/// The drawdown helpers (TK-1125 sabotage audit F1 / F2): the single worst day, the book without it, and the return at another book's drawdown.
-#[test]
-fn the_book_without_its_worst_day_and_the_return_at_a_drawdown() {
-    let d = |e, up, dn, dd_in| DayRow { e, up, dn, dd_in };
-    // a day of +100, the one bad day (-500, down to -520 inside), a day of +200
-    let days = [
-        d(100.0, 120.0, -10.0, 30.0),
-        d(-500.0, 0.0, -520.0, 520.0),
-        d(200.0, 210.0, -5.0, 15.0),
-    ];
-    // whole: the drawdown is the bad day (540 from the peak 10 120), the result -200
-    let (ret, dd) = compose(&days, 10_000.0);
-    assert!(near(ret, -200.0) && near(dd, 540.0), "{ret} {dd}");
-    assert_eq!(worst_day(&days), Some(1));
-    // without it the book chains on: +300 with the drawdown of the good days (30)
-    let (ret, dd) = without_worst_day(&days, 10_000.0);
-    assert!(near(ret, 300.0) && near(dd, 30.0), "{ret} {dd}");
-    // the first of equal worst days; no days: nothing to drop, nothing to compose
-    assert_eq!(
-        worst_day(&[d(-1.0, 0.0, -1.0, 1.0), d(-1.0, 0.0, -1.0, 1.0)]),
-        Some(0)
-    );
-    assert_eq!(worst_day(&[]), None);
-    assert_eq!(without_worst_day(&[], 10_000.0), (0.0, 0.0));
-    // the return at the reference's drawdown: the lot scales return and drawdown alike
-    // the episode of the whole book: the peak of day 0, the trough of day 1 = 2 days; the good days alone: inside one day = 1; none = 0
-    assert_eq!(dd_episode_days(&days, 10_000.0), 2);
-    assert_eq!(dd_episode_days(&[days[0], days[2]], 10_000.0), 1);
-    assert_eq!(dd_episode_days(&[], 10_000.0), 0);
-    assert_eq!(dd_episode_days(&[d(5.0, 6.0, 0.0, 0.0)], 10_000.0), 0);
-    assert!(near(ret_at_dd(10.0, 5.0, 20.0), 40.0));
-    assert!(near(ret_at_dd(-10.0, 5.0, 2.5), -5.0));
-    assert!(ret_at_dd(10.0, 0.0, 20.0).is_nan() && ret_at_dd(10.0, 5.0, f64::NAN).is_nan());
 }
 
 // The reference of the risk metrics on the sparse series: `label` of the commit before it, unchanged, over the dense series.
