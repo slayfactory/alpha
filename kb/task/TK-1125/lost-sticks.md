@@ -1,5 +1,11 @@
 # TK-1125 H-645: where C's small sticks lose
 
+**The ceiling: a better sale at the stop could give C at most + 95 $ (February - July) | + 23 $ (1 October - 18 December) a grid, of 8 170 | 1 701 $. So neither rule proposed below is run.**
+
+The parts: the kinds of exit (table 1), the gap to version 4 kind by kind (table 2), what was known at the send (table 3), the two rules (end of page).
+
+The code of the count is not on the trunk: tag `archive/tk1125-h645-lost-sticks` (commit e861d4fca) holds `alpha-rows --lots`, `looks/lots/src/bin/lost-sticks.rs`, the rows and `tools/p42/tk1125/lost-sticks/run.sh`; check the tag out and run `run.sh` to rebuild `lost-sticks/lost.tsv` (12 s on stored lots).
+
 Owner: «меня интересует всегда просадка и риск ревард» · «ну давай ещзе поищешь взлом для сокращения риска» · «таймер мне совсем не нравится».
 
 **Thesis (written before the count).** The small sticks win less for each loss than version 4 (72 days: risk-reward 1.64 against 1.87) because **one** kind of exit loses more per lot, not because every exit is a little worse. **False if the gap is spread evenly over the kinds.**
@@ -22,13 +28,13 @@ This is a count: no rule is run, no verdict. Days read: February - July and 1 Oc
 - **Table 3, before the send (only for the kind that carries the gap, or for the worst two if it is spread):** blow in %, stop in %, the blow's largest 1 s move and ms from its first 5 % print to the bounce, hour (GMT+4), list or still, side, minutes since the coin's last stick (candidates of the same grid): the middle of the lots of the kind beside the other lots', both ranges. Named only what splits the same way on both ranges; the number of looks is given. $ in the book, the spread and the day's volume are not in the stored files: not counted unless a stored source is found.
 - **Rules:** at most two, proposed only, none run: testable on new days, no timer, no holding of losses, no bigger size; with each, the winners it would cost by the count.
 
-Program: `alpha-rows --lots` (the dealt lots) and `lost-sticks` (`looks/lots/src/bin/lost-sticks.rs`, the join with the engine's files and the tables), on the stored tables and `box:offload-srv-2026-12-28/tk1125-double-set-lots.tar.zst`; no engine pass.
+Program (in the tag): `alpha-rows --lots` (the dealt lots) and `lost-sticks` (the join with the engine's files and the tables), on the stored tables and `box:offload-srv-2026-12-28/tk1125-double-set-lots.tar.zst`; no engine pass.
 
 ## The count (30.12)
 
 **The gap that matters is in stops sold at the market after 100 ms: in R they lose 0.27 | 0.25 more per losing lot than version 4's, and closing that alone gives 172 % | 59 % of the R gap; by the mark written above (two thirds on both ranges) the gap is therefore «spread», not «one kind».** Rested stops (+0.01 | +0.01) and colour exits (+0.01 | +0.08) lose a little more per lot in R too, worth +11 | +5 and +2 | +3 $. In $, C does not lose more per lot at all: its mean losing lot is 0.81 | 0.86 of version 4's and its mean winning lot 0.77 | 0.81, so the $ risk-reward gap (1.88 | 2.04 against 1.98 | 2.15) comes from smaller wins.
 
-C = 8 170 | 1 701 $, fall 7.17 | 5.88 %, judged at the send (the program's own line, as `double-days.md` has it). Every dealt lot (24 518 in four grids, both rows) was found in the engine's files; none was guessed. A rested limit's sale stands at most 100 ms after the trigger and a market sale at least 108 ms after it, so the two do not mix. Files: `lost-sticks/lost.tsv` (every group, side, both rows), rows and glue `tools/p42/tk1125/lost-sticks/`.
+C = 8 170 | 1 701 $, fall 7.17 | 5.88 %, judged at the send (the program's own line, as `double-days.md` has it). Every dealt lot (24 518 in four grids, both rows) was found in the engine's files; none was guessed. A rested limit's sale stands at most 100 ms after the trigger and a market sale at least 108 ms after it, so the two do not mix. Files: `lost-sticks/lost.tsv` (every group, side, both rows), rows and glue in the tag, `tools/p42/tk1125/lost-sticks/`.
 
 ### Table 1: C's lots by kind, FJ \| OD, all sides, $ a grid
 

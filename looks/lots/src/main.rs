@@ -1,15 +1,15 @@
-//! `alpha-rows [--gate] [--one-deposit] [--against] [--lots] [--rows FILE] [--row SPEC]... [--extra] [--threads N] TABLE|DIR...`, the syntax of a row: `spec.rs`.
+//! `alpha-rows [--gate] [--one-deposit] [--against] [--rows FILE] [--row SPEC]... [--extra] [--threads N] TABLE|DIR...`, the syntax of a row: `spec.rs`.
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use alpha_rows::report::{beside, gate, lots, table};
+use alpha_rows::report::{beside, gate, table};
 use alpha_rows::roads::Ground;
 use alpha_rows::spec::{file, parse, Spec};
 use alpha_rows::table::Table;
 use anyhow::{bail, ensure, Context, Result};
 
-const USAGE: &str = "alpha-rows [--gate] [--one-deposit] [--against] [--lots] [--rows FILE] [--row SPEC]... [--extra] [--threads N] TABLE|DIR...\n\
+const USAGE: &str = "alpha-rows [--gate] [--one-deposit] [--against] [--rows FILE] [--row SPEC]... [--extra] [--threads N] TABLE|DIR...\n\
 SPEC: [name:] [v4|set|d4|dc|f] streams=v4,s,c life=20 room=1000 caps=S,C big=2 under=1 bigmax=500 brake=on|off \
 marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B judge=send|fill apart=on|off";
 
@@ -18,7 +18,6 @@ struct Asked {
     one_deposit: bool,
     against: bool,
     extra: bool,
-    lots: bool,
     specs: Vec<Spec>,
     threads: usize,
     paths: Vec<PathBuf>,
@@ -30,7 +29,6 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
         one_deposit: false,
         against: false,
         extra: false,
-        lots: false,
         specs: Vec::new(),
         threads: std::thread::available_parallelism().map_or(1, std::num::NonZero::get),
         paths: Vec::new(),
@@ -42,7 +40,6 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
             "--one-deposit" => out.one_deposit = true,
             "--against" => out.against = true,
             "--extra" => out.extra = true,
-            "--lots" => out.lots = true,
             "--row" => out.specs.push(parse(&value()?)?),
             "--rows" => {
                 let path = value()?;
@@ -118,9 +115,7 @@ fn main() -> Result<()> {
             grounds
         };
         // `--against`: the lots of the first row beside every other row, in place of the rows' table
-        let text = if a.lots {
-            lots(&grounds, &a.specs, a.threads)?
-        } else if a.against {
+        let text = if a.against {
             beside(&grounds, &a.specs, a.threads)?
         } else {
             table(&grounds, &a.specs, a.threads, a.extra)?
