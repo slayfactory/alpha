@@ -69,9 +69,11 @@ struct Streams<'a> {
     cell: &'a Cell,
 }
 
+mod days;
 mod h642;
 mod item6;
 mod months;
+pub(super) use days::read as on_new_days;
 pub(super) use h642::long_life;
 pub(super) use months::read as by_month;
 
@@ -281,6 +283,8 @@ struct Grid {
     at: Vec<usize>,
     lots: Vec<Lot1>,
     blocks: Vec<Vec<usize>>,
+    /// ms a lot's time stands past its day of the redraws: a second block's gap (`double/days.rs`); empty = none
+    shift: Vec<i64>,
 }
 
 /// One set of candidates as the replays take it, every order times `k`.
@@ -389,6 +393,7 @@ fn book_under<'p>(
                 at,
                 lots,
                 blocks: by,
+                shift: Vec::new(),
             }
         })
         .collect();
@@ -463,7 +468,7 @@ fn redraw(b: &Book<'_>, room: Room, draw: usize) -> [f64; 3] {
                 .get(from)
                 .into_iter()
                 .flatten()
-                .map(move |&i| (i, moved))
+                .map(move |&i| (i, moved - g.shift.get(i).copied().unwrap_or(0)))
         });
         let d = deal_in(&room, &g.lots, order, &Rule::At(LAUNCH), &[], false);
         for (o, side) in out.iter_mut().zip(&d.sides) {
