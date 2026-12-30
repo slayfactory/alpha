@@ -7,6 +7,7 @@ set -euo pipefail
 cd /tmp/tk1125-dset/src5
 T=/dev/shm/tk1125-dset/tgt
 [ -f looks/lots/src/roads.rs ] && [ -f $T/.tk1125-rows ] || { echo "STOP: not bound"; exit 1; }
-cargo build --release -p alpha-looks --bin alpha-look --target-dir $T -j 6
+# `build.sh rows` = the replay program alone
+[ "${1:-}" = rows ] || cargo build --release -p alpha-looks --bin alpha-look --target-dir $T -j 6
 cargo build --release -p alpha-rows --target-dir $T -j 6
 echo BUILT

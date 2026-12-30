@@ -1,9 +1,11 @@
 //! A row, as it is written on the command line or in a file: `[name:] [preset] key=value ...`.
 
+use std::ops::RangeInclusive;
+
 use anyhow::{bail, ensure, Context, Result};
 use sitecount::brake::{Form, Mark, LAUNCH};
 
-use crate::table::CAP;
+use crate::table::{CAP, STEP, TOP};
 
 /// The longest life of a stick's order the table holds, ms.
 pub const LIFE_MAX: i64 = 60;
@@ -99,11 +101,54 @@ fn preset(name: &str) -> Result<Spec> {
     })
 }
 
-fn usd(s: &str) -> Result<f64> {
-    Ok(if s == "none" {
-        f64::INFINITY
-    } else {
-        s.parse().with_context(|| format!("$ {s}"))?
+/// A finite number the key takes, else the error that says what it takes.
+fn number(value: &str, takes: &str, ok: impl Fn(f64) -> bool) -> Result<f64> {
+    value
+        .parse::<f64>()
+        .ok()
+        .filter(|&x| x.is_finite() && ok(x))
+        .with_context(|| takes.to_owned())
+}
+
+/// A whole number of `range` the key takes.
+fn whole(value: &str, takes: &str, range: RangeInclusive<i64>) -> Result<i64> {
+    value
+        .parse::<i64>()
+        .ok()
+        .filter(|x| range.contains(x))
+        .with_context(|| takes.to_owned())
+}
+
+/// $ over 0, or `none` for no ceiling.
+fn usd(value: &str, takes: &str) -> Result<f64> {
+    if value == "none" {
+        return Ok(f64::INFINITY);
+    }
+    number(value, takes, |x| x > 0.0)
+}
+
+/// The marks of the launch brake, shares of the deposit.
+fn marks(value: &str) -> Result<Form> {
+    const TAKES: &str = "marks=half_on,half_off[,quarter_on,quarter_off]: % with 0 < off <= on <= 100, the quarter's marks no lower than the half's";
+    let v = value
+        .split(',')
+        .map(|x| Ok(number(x, TAKES, |x| x > 0.0 && x <= 100.0)? / 100.0))
+        .collect::<Result<Vec<f64>>>()?;
+    Ok(match *v.as_slice() {
+        [on, off] if off <= on => Form {
+            half: Mark { on, off },
+            quarter: None,
+        },
+        [on, off, q_on, q_off] if off <= on && q_off <= q_on && on <= q_on && off <= q_off => {
+            Form {
+                half: Mark { on, off },
+                quarter: Some(Mark {
+                    on: q_on,
+                    off: q_off,
+                }),
+            }
+        }
+        _ => bail!(TAKES),
     })
 }
 
@@ -119,57 +164,43 @@ fn set(spec: &mut Spec, key: &str, value: &str) -> Result<()> {
             spec.c = got.contains(&"c");
         }
         "life" => {
-            spec.life = value.parse()?;
-            ensure!(
-                spec.life <= LIFE_MAX,
-                "the table holds lives up to {LIFE_MAX} ms"
-            );
+            spec.life = whole(value, "life= takes whole ms, 1 to 60", 1..=LIFE_MAX)?;
         }
-        "room" => spec.room = usd(value)?,
+        "room" => spec.room = usd(value, "room= takes $ over 0, or none")?,
         "caps" => {
+            const TAKES: &str = "caps=$ or caps=S,c: $ over 0, or none";
             let (s, c) = value.split_once(',').unwrap_or((value, value));
-            spec.caps = (usd(s)?, usd(c)?);
+            spec.caps = (usd(s, TAKES)?, usd(c, TAKES)?);
         }
         "big" => {
+            const TAKES: &str = "big= takes off, or a multiple from 0.01 to 4 in steps of 0.01";
             spec.big = if value == "off" {
                 None
             } else {
-                Some(value.parse()?)
+                Some(number(value, TAKES, |k| {
+                    (0.01..=TOP).contains(&k) && (k / STEP - (k / STEP).round()).abs() < 1e-6
+                })?)
             }
         }
-        "under" => spec.under = value.parse::<f64>()? / 100.0,
-        "bigmax" => spec.big_max = usd(value)?,
+        "under" => {
+            const TAKES: &str = "under= takes % of the deposit, over 0 and up to 100";
+            spec.under = number(value, TAKES, |x| x > 0.0 && x <= 100.0)? / 100.0;
+        }
+        "bigmax" => spec.big_max = usd(value, "bigmax= takes $ over 0, or none")?,
         "brake" => match value {
             "on" => spec.brake = spec.brake.or(Some(LAUNCH)),
             "off" => spec.brake = None,
             _ => bail!("brake=on|off"),
         },
-        "marks" => {
-            let v = value
-                .split(',')
-                .map(|x| Ok(x.parse::<f64>()? / 100.0))
-                .collect::<Result<Vec<f64>>>()?;
-            spec.brake = Some(match v.as_slice() {
-                [on, off] => Form {
-                    half: Mark { on: *on, off: *off },
-                    quarter: None,
-                },
-                [on, off, q_on, q_off] => Form {
-                    half: Mark { on: *on, off: *off },
-                    quarter: Some(Mark {
-                        on: *q_on,
-                        off: *q_off,
-                    }),
-                },
-                _ => bail!("marks=half_on,half_off[,quarter_on,quarter_off] in %"),
-            });
-        }
+        "marks" => spec.brake = Some(marks(value)?),
         "coin" => {
+            const TAKES: &str = "coin=off|hours,$: whole hours from 1 to 10000, $ of 0 or under";
             spec.coin = if value == "off" {
                 None
             } else {
-                let (h, at) = value.split_once(',').context("coin=off|hours,$")?;
-                Some((h.parse::<i64>()? * 3_600_000, at.parse()?))
+                let (h, at) = value.split_once(',').context(TAKES)?;
+                let hours = whole(h, TAKES, 1..=10_000)?;
+                Some((hours * 3_600_000, number(at, TAKES, |x| x <= 0.0)?))
             }
         }
         "stop" => {
@@ -180,37 +211,95 @@ fn set(spec: &mut Spec, key: &str, value: &str) -> Result<()> {
             }
         }
         "road" => {
+            const TAKES: &str = "road=3|4|6|8|life:MS, MS from 0 to 100";
             spec.road = match value.split_once(':') {
-                Some(("life", way)) => Road::Life(way.parse()?),
-                _ => Road::Ms(value.parse().with_context(|| format!("road {value}"))?),
+                Some(("life", way)) => {
+                    Road::Life(number(way, TAKES, |x| (0.0..=100.0).contains(&x))?)
+                }
+                _ => Road::Ms(match value {
+                    "3" => 3,
+                    "4" => 4,
+                    "6" => 6,
+                    "8" => 8,
+                    _ => bail!(TAKES),
+                }),
             }
         }
-        "missed" => spec.missed = Some(value.parse::<f64>()? / 100.0),
-        "first" => spec.first = Some(value.parse()?),
-        "drop" => spec.drop = value.split(',').map(str::to_owned).collect(),
+        "missed" => {
+            const TAKES: &str = "missed= takes % of the fast winners, 0 to 100";
+            spec.missed = Some(number(value, TAKES, |x| (0.0..=100.0).contains(&x))? / 100.0);
+        }
+        "first" => {
+            spec.first = Some(whole(
+                value,
+                "first= takes whole ms, 0 to 60",
+                0..=LIFE_MAX,
+            )?)
+        }
+        "drop" => {
+            let coins: Vec<String> = value.split(',').map(str::to_owned).collect();
+            ensure!(coins.iter().all(|c| !c.is_empty()), "drop=COIN[,COIN]");
+            spec.drop = coins;
+        }
         x => bail!("no key {x}"),
     }
     Ok(())
 }
 
-/// One row's text. A name is what stands before the first `:` when no `=` does; without it the text is the name.
+/// Keys that would change nothing, or something other than they say, beside each other.
+fn together(spec: &Spec, given: &[(&str, &str)]) -> Result<()> {
+    let has = |key: &str| given.iter().any(|x| x.0 == key);
+    ensure!(
+        !(has("marks") && given.contains(&("brake", "off"))),
+        "marks= and brake=off cannot go together"
+    );
+    ensure!(
+        spec.brake.is_some() || (spec.big.is_none() && !has("under")),
+        "brake=off has no fall to read: big= and under= cannot go with it (add big=off)"
+    );
+    ensure!(
+        spec.big.is_some() || (!has("under") && !has("bigmax")),
+        "under= and bigmax= are read with big= only"
+    );
+    ensure!(
+        spec.s || spec.c || (!has("life") && !has("caps")),
+        "life= and caps= are the sticks': add streams=v4,s[,c] or a preset set|d4|dc|f"
+    );
+    ensure!(
+        spec.missed.is_none() || matches!(spec.road, Road::Ms(_)),
+        "missed= goes with road=3|4|6|8 only"
+    );
+    Ok(())
+}
+
+/// One row's text. A name is what stands before the first `:` when no `=` does; without it the text is the name. A preset's
+/// name before the `:` asks for that preset after it.
 pub fn parse(text: &str) -> Result<Spec> {
     let text = text.trim();
-    let (name, rest) = match text.split_once(':') {
-        Some((name, rest)) if !name.contains('=') => (name.trim(), rest.trim()),
-        _ => (text, text),
+    let (name, rest, named) = match text.split_once(':') {
+        Some((name, rest)) if !name.contains('=') => (name.trim(), rest.trim(), true),
+        _ => (text, text, false),
     };
     let mut words = rest.split_whitespace().peekable();
+    if named && preset(name).is_ok() {
+        ensure!(
+            words.peek().is_some_and(|w| w.eq_ignore_ascii_case(name)),
+            "`{name}:` is a preset's name: write `{name}: {name} ...`, or another name"
+        );
+    }
     let mut spec = match words.peek() {
         Some(w) if !w.contains('=') => preset(words.next().unwrap_or_default())?,
         _ => Spec::default(),
     };
+    let mut given = Vec::new();
     for w in words {
         let (key, value) = w
             .split_once('=')
             .with_context(|| format!("{w}: key=value"))?;
         set(&mut spec, key, value).with_context(|| w.to_owned())?;
+        given.push((key, value));
     }
+    together(&spec, &given).with_context(|| text.to_owned())?;
     name.clone_into(&mut spec.name);
     Ok(spec)
 }

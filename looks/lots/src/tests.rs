@@ -249,3 +249,73 @@ fn ranges_joined_hold_one_deposit_and_one_brake_and_skip_the_days_between() {
     assert_eq!(g[0].gap(at(0)), 0);
     assert!(near(made(&g, "v4").0, -24.0 + 1.0));
 }
+
+/// A row the program must refuse, with the words of its error: the values a table does not hold must not come back as numbers.
+macro_rules! refused {
+    ($($name:ident: $row:expr => $said:expr;)*) => {$(
+        #[test]
+        fn $name() {
+            let e = format!("{:#}", parse($row).unwrap_err());
+            assert!(e.contains($said), "{e}");
+        }
+    )*};
+}
+
+refused! {
+    big_over_the_tables: "f big=8" => "big= takes";
+    big_under_zero: "f big=-2" => "big= takes";
+    big_between_steps: "f big=1.005" => "big= takes";
+    life_under_zero: "f life=-5" => "life= takes";
+    life_over_the_tables: "f life=61" => "life= takes";
+    first_over_the_lives: "f first=100" => "first= takes";
+    first_under_zero: "f first=-1" => "first= takes";
+    missed_over_all: "f missed=150" => "missed= takes";
+    missed_not_a_number: "f missed=nan" => "missed= takes";
+    missed_as_in_life: "f missed=50 road=life:0.6" => "missed= goes";
+    caps_not_a_number: "f caps=nan" => "caps=$";
+    caps_of_zero: "f caps=300,0" => "caps=$";
+    room_under_zero: "f room=-500" => "room= takes";
+    room_infinite: "f room=inf" => "room= takes";
+    bigmax_of_zero: "f bigmax=0" => "bigmax= takes";
+    under_of_zero: "f under=0" => "under= takes";
+    under_without_a_brake: "f brake=off under=100" => "brake=off has no fall";
+    larger_order_without_a_brake: "f brake=off" => "brake=off has no fall";
+    under_without_a_larger_order: "d4 under=2" => "under= and bigmax=";
+    marks_beside_no_brake: "d4 brake=off marks=4,2" => "marks= and brake=off";
+    marks_off_above_on: "d4 marks=2,4" => "marks=half_on";
+    marks_under_zero: "d4 marks=4,-2" => "marks=half_on";
+    marks_quarter_under_half: "d4 marks=4,2,3,2" => "marks=half_on";
+    coin_of_no_hours: "d4 coin=0,-8" => "coin=off";
+    coin_over_zero: "d4 coin=4,8" => "coin=off";
+    road_of_no_table: "f road=5" => "road=3|4|6|8";
+    road_way_under_zero: "f road=life:-1" => "road=3|4|6|8";
+    road_way_not_a_number: "f road=life:nan" => "road=3|4|6|8";
+    drop_of_nothing: "f drop=" => "drop=COIN";
+    life_without_sticks: "v4 life=40" => "life= and caps= are the sticks";
+    caps_without_sticks: "caps=300" => "life= and caps= are the sticks";
+    a_presets_name_without_it: "f: caps=300" => "is a preset's name";
+    a_presets_name_over_another: "F: v4" => "is a preset's name";
+    a_presets_name_alone: "d4:" => "is a preset's name";
+}
+
+#[test]
+fn a_coin_no_table_holds() {
+    let g = one(vec![lot(Stream::V4, "TACUSDT", 0, 0.01)]);
+    let e = table(&g, &[parse("v4 drop=TACUSD").unwrap()], 1).unwrap_err();
+    assert!(e.to_string().contains("drop=TACUSD: no table"), "{e}");
+    assert!(table(&g, &[parse("v4 drop=TACUSDT").unwrap()], 1).is_ok());
+}
+
+#[test]
+fn the_edges_of_what_a_key_takes() {
+    for row in [
+        "f: f caps=300",
+        "f life=60 first=60 big=4 bigmax=none",
+        "f life=1 first=0 big=0.01 under=100 missed=100",
+        "d4 brake=off",
+        "f brake=off big=off",
+        "d4 marks=4,4 coin=1,0 room=none road=life:0",
+    ] {
+        assert!(parse(row).is_ok(), "{row}");
+    }
+}

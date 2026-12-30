@@ -326,6 +326,18 @@ impl Ground {
     }
 }
 
+/// Every coin a row drops must be a coin some table holds: a misspelt one would give the row without it.
+pub fn known(grounds: &[Ground], spec: &Spec) -> Result<()> {
+    for coin in &spec.drop {
+        anyhow::ensure!(
+            grounds.iter().any(|g| g.coins.contains_key(coin)),
+            "{}: drop={coin}: no table holds this coin (drop=COIN[,COIN])",
+            spec.name
+        );
+    }
+    Ok(())
+}
+
 /// A row's candidates of one table: version 4, then S and the still sticks, those of 20 ms first.
 #[must_use]
 pub fn of<'t>(table: &'t Table, spec: &Spec) -> Vec<&'t Lot> {
