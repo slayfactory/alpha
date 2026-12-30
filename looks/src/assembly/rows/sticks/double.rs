@@ -70,10 +70,12 @@ struct Streams<'a> {
 }
 
 mod days;
+mod dump;
 mod h642;
 mod item6;
 mod months;
 pub(super) use days::read as on_new_days;
+pub(super) use dump::write as dump;
 pub(super) use h642::long_life;
 pub(super) use months::read as by_month;
 
@@ -1008,11 +1010,11 @@ fn half_missed<'p>(prep: &[&'p Prep], draw: usize) -> Vec<&'p Prep> {
 fn gate(g: &Ground<'_>, threads: usize) -> Result<()> {
     let books = vec![book(g, g.at(4)?.of(V4), 1.0, None)];
     let m = measure(g, &books, V4.room(), threads)?;
-    let asked = GATE
-        .iter()
-        .find(|x| g.name.starts_with(x.0))
-        .with_context(|| format!("{}: no gate", g.name))?
-        .1;
+    // a range with no written $ (the days of В-402) is gated by its lots instead: `double-days.md`
+    let Some(&(_, asked)) = GATE.iter().find(|x| g.name.starts_with(x.0)) else {
+        println!("gate\t{}\tno asked $ for this range", g.name);
+        return Ok(());
+    };
     let made = m.sides[0].usd;
     println!(
         "gate\t{}\tversion 4 {made:.0} $ (asked {asked}), bad case {:.2} %",
