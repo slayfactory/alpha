@@ -103,7 +103,15 @@ fn flight_of(delay: f64, chance: f64) -> i64 {
     }
 }
 
-/// One range with its tables by flight.
+/// One range's place inside a ground.
+#[derive(Clone, Debug)]
+pub struct Part {
+    pub first: i64,
+    pub days: usize,
+    pub name: String,
+}
+
+/// One range with its tables by flight, or several ranges joined on one deposit.
 pub struct Ground {
     pub name: String,
     pub first: i64,
@@ -111,6 +119,8 @@ pub struct Ground {
     pub flights: BTreeMap<i64, Table>,
     /// the coins' numbers
     pub coins: HashMap<String, u32>,
+    /// the ranges inside, in the order of their days
+    pub parts: Vec<Part>,
 }
 
 impl Ground {
@@ -128,6 +138,11 @@ impl Ground {
                     days: t.days,
                     flights: BTreeMap::new(),
                     coins: HashMap::new(),
+                    parts: vec![Part {
+                        first: t.first,
+                        days: t.days,
+                        name: t.ground.clone(),
+                    }],
                 });
                 out.len() - 1
             };
@@ -149,6 +164,74 @@ impl Ground {
         }
         out.sort_by_key(|g| g.first);
         Ok(out)
+    }
+
+    /// The ranges as one: their lots in one list a flight, so that a row has one deposit and one brake over all of them. Days
+    /// between two ranges are not counted, and each lot keeps the lateness and the draws of its own range.
+    pub fn join(grounds: Vec<Ground>) -> Result<Ground> {
+        let mut rest = grounds.into_iter();
+        let mut out = rest.next().context("no ranges")?;
+        for g in rest {
+            let end = out
+                .parts
+                .last()
+                .map(|p| p.first + i64::try_from(p.days).unwrap_or(0));
+            anyhow::ensure!(
+                end.is_some_and(|end| g.first >= end),
+                "{}: begins before the range ahead of it ends",
+                g.name
+            );
+            anyhow::ensure!(
+                g.flights.keys().eq(out.flights.keys()),
+                "{}: other flights",
+                g.name
+            );
+            for (flight, t) in g.flights {
+                let into = out.flights.get_mut(&flight).context("a flight")?;
+                into.lots.extend(t.lots);
+            }
+            out.days += g.days;
+            out.parts.extend(g.parts);
+        }
+        for t in out.flights.values() {
+            for l in &t.lots {
+                let next = u32::try_from(out.coins.len() + 1)?;
+                out.coins.entry(l.coin.clone()).or_insert(next);
+            }
+        }
+        let from = out.parts.first().and_then(|p| p.name.split('_').next());
+        let to = out.parts.last().and_then(|p| p.name.rsplit('_').next());
+        out.name = format!("{}_{} one deposit", from.unwrap_or(""), to.unwrap_or(""));
+        Ok(out)
+    }
+
+    /// The range a moment belongs to (ranges are cut by UTC days) and the days of the ranges ahead of it.
+    fn part(&self, t: i64) -> (Option<&Part>, i64) {
+        let day = t.div_euclid(DAY_MS);
+        let (mut found, mut ahead, mut days) = (self.parts.first(), 0, 0);
+        for p in &self.parts {
+            if p.first <= day {
+                (found, ahead) = (Some(p), days);
+            }
+            days += i64::try_from(p.days).unwrap_or(0);
+        }
+        (found, ahead)
+    }
+
+    /// The days of the calendar not in the ground before a moment's range, ms.
+    #[must_use]
+    pub fn gap(&self, t: i64) -> i64 {
+        let (part, ahead) = self.part(t);
+        part.map_or(0, |p| (p.first - self.first - ahead) * DAY_MS)
+    }
+
+    /// The place of a moment's day (GMT+4) among the ground's days.
+    #[must_use]
+    pub fn day(&self, t: i64) -> usize {
+        let day = (t + 4 * HOUR_MS - self.gap(t)).div_euclid(DAY_MS) - self.first;
+        usize::try_from(day.max(0))
+            .unwrap_or(0)
+            .min(self.days.saturating_sub(1))
     }
 
     fn at(&self, flight: i64) -> Result<&Table> {
@@ -175,16 +258,16 @@ impl Ground {
     }
 
     /// The delay of the second of sending in one draw of «as in life», ms.
-    fn delay(&self, draw: u64, second: u64, way_ms: f64, crowded: bool) -> f64 {
+    fn delay(range: &str, draw: u64, second: u64, way_ms: f64, crowded: bool) -> f64 {
         if crowded {
             return CROWD_MS;
         }
-        let table = if self.name.starts_with("2026-02") {
+        let table = if range.starts_with("2026-02") {
             FEB_JUL
         } else {
             AUTUMN
         };
-        let at = |salt: u64| uniform(&[draw, second, hash(&self.name), salt]);
+        let at = |salt: u64| uniform(&[draw, second, hash(range), salt]);
         lateness(&table, at(1)) + way(way_ms, at(2), at(3))
     }
 
@@ -202,11 +285,12 @@ impl Ground {
             for l in of(self.at(flight)?, spec) {
                 let second = l.send.div_euclid(1_000);
                 let word = u64::try_from(second).unwrap_or(0);
-                let d = self.delay(draw, word, way_ms, crowd.contains(&second));
+                let range = self.part(l.send).0.map_or("", |p| p.name.as_str());
+                let d = Self::delay(range, draw, word, way_ms, crowd.contains(&second));
                 if l.stream != Stream::V4 && d >= S_LATE {
                     continue;
                 }
-                let chance = uniform(&[draw, word, hash(&self.name), 4]);
+                let chance = uniform(&[draw, word, hash(range), 4]);
                 if flight_of(d, chance) == flight {
                     out.push(l);
                 }

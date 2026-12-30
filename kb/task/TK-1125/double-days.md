@@ -1,0 +1,169 @@
+# TK-1125: the doubled variant on August - September and 19 - 29 December 2026 (card В-402)
+
+Owner: «почему по 18 декабря?) ты даун? я сколько раз просил считать по вчера».
+
+**Written and pushed before any number of the sticks on these days.** Nothing is picked on them: no key, threshold, coin, size or life of the order. They are seen for version 4, not for the sticks.
+
+**Thesis.** The 3 - 5 % sticks pay beside version 4 on days nobody chose anything on, as on February - July and 1 October - 18 December (x 2.3 and x 1.5). False if on 1 August - 30 September plus 19 - 29 December they give under 1.15 of version 4's $.
+
+## Days
+
+1 August - 30 September (61) and 19 - 29 December 2026 (11), 72 days, cut by UTC as the ranges of `double-set.md` (1.02 - 31.07 and 1.10 - 18.12), so February - 29 December joins with no hole and no day twice. Months are GMT+4 by entry; a lot of 30.09 entered after 20:00 UTC counts in September.
+
+## Rows (all fixed now)
+
+All under the launch brake, 500 $ fixed, today's rules (R5), four grids / 4, an order 500 $ at most.
+
+| row | what it is |
+|---|---|
+| version 4 | as frozen, a third at +2.5 % |
+| **D4** | version 4 + list sticks (blow 3 to under 5 % at the send) + still longs off the list (240 minute closes within 10 %); a stick's order lives 20 ms from its arrival; one lot a coin and side between the streams; 1 000 $ out at most; no coin brake |
+| D4, life 40 ms | D4 with every stick living 40 ms |
+| f | D4 + version 4's order x 2 while the fall is under 1 % of 500 $ |
+
+Road: **4 ms gives the word**, 3 ms beside.
+
+## The mark
+
+On both blocks together (72 days), D4 against version 4 on the same days:
+
+| D4 | word |
+|---|---|
+| >= 1.30 x version 4's $ and a largest fall of 14.5 % or less | the gain holds |
+| < 1.15 x, or a fall over 14.5 % | it does not |
+| between | too few to say |
+
+**Both blocks together** = one deposit dealt over the 72 days in date order (19 December follows 30 September): $, fall, risk-reward and bad case are read on that path. A month's row is read on its block's own deposit, as the ranges of `double-set.md` are.
+
+## Printed
+
+- By month (August, September, 19 - 29 December), all / long / short, the four rows: largest fall inside the month (% of 500 and $), risk-reward, $, % of 500, lots, won %. One file with the columns of `double-set/months-4ms.tsv`.
+- Both blocks together: the same, the mark, the bad case (one in twenty of 4 000 redraws of the days in 3-day blocks), the worst five lots, the stress «half of the fast winners missed» (200 draws), MAGMAUSDT's share of the $.
+
+## Gate before a row is read
+
+Version 4's engine cell of the new pass gives the stored lots of `/data/tk1125/augsep/sealed-final` (August - September) and of the 29 December day run `/dev/shm/tk1125-day29` (19 - 29 December), lot by lot. A difference stops the run and is named.
+
+## Result (30.12, written after the rows above; all measured)
+
+**Over the 72 days D4 gives x 1.82 of version 4's $ (2 553 against 1 399) at a largest fall of 10.55 % (version 4: 5.87 %): by the mark, the gain holds.** With half of the fast winners missed it is x 1.28 (788 against 614 $, fall 10.6 %), between the marks.
+
+| $ (fall % of 500), 4 ms | August | September | 19 - 29.12 |
+|---|---|---|---|
+| version 4 | 715 (5.7) | 549 (5.6) | 136 (5.6) |
+| D4 | 1 622 (8.3) | 626 (10.6) | 304 (4.4) |
+| D4 / version 4 | x 2.27 | x 1.14 | x 2.24 |
+
+- **September alone is under 1.15:** there D4 adds 77 $ and nearly doubles the fall.
+- f: x 1.90, fall 11.05 %. D4 with 40 ms: x 1.84, the same fall. 3 ms: D4 x 2.10, fall 8.57 %.
+- MAGMAUSDT is 9 % of version 4's $ and 12 % of D4's over the 72 days; on 19 - 29.12 it is 86 % and 85 %.
+- The worst lots of D4 are sticks: KOMAUSDT long 05.08, 500 $ order, -41.3 $ (8 % of the deposit).
+- Version 4 here on 19 - 29.12 is 135.7 $; `dec29.md` has 141.3 $ on the same 55 lots, with the brake carried from 1.10. A recount of its grid-0 lots on a fresh deposit (approximate, closes not known) gives 134 $.
+
+## Tables (cell = largest fall % of 500 ($) / risk-reward / $ (% of 500) / lots / won %; four grids / 4)
+
+### August, 4 ms
+
+| row | all | long | short |
+|---|---|---|---|
+| version 4 | 5.7 % (28.6) / 1.84 / 715 $ (143 %) / 325 / 60 | 4.7 % (23.3) / 1.98 / 566 $ (113 %) / 216 / 61 | 3.3 % (16.7) / 1.51 / 149 $ (30 %) / 109 / 60 |
+| D4 | 8.3 % (41.3) / 1.66 / 1 622 $ (324 %) / 694 / 63 | 8.3 % (41.3) / 1.58 / 1 161 $ (232 %) / 477 / 64 | 4.0 % (20.1) / 1.90 / 461 $ (92 %) / 217 / 62 |
+| D4, life 40 ms | 8.3 % (41.3) / 1.66 / 1 625 $ (325 %) / 705 / 63 | 8.3 % (41.3) / 1.59 / 1 172 $ (234 %) / 485 / 64 | 4.0 % (20.1) / 1.85 / 453 $ (91 %) / 220 / 62 |
+| f | 8.3 % (41.3) / 1.61 / 1 698 $ (340 %) / 696 / 63 | 8.3 % (41.3) / 1.52 / 1 209 $ (242 %) / 478 / 63 | 4.7 % (23.3) / 1.89 / 489 $ (98 %) / 217 / 62 |
+
+### September, 4 ms
+
+| row | all | long | short |
+|---|---|---|---|
+| version 4 | 5.6 % (28.1) / 1.83 / 549 $ (110 %) / 271 / 56 | 5.1 % (25.6) / 1.71 / 339 $ (68 %) / 175 / 56 | 4.3 % (21.5) / 2.07 / 209 $ (42 %) / 96 / 55 |
+| D4 | 10.6 % (52.7) / 1.64 / 626 $ (125 %) / 534 / 52 | 9.9 % (49.6) / 1.44 / 319 $ (64 %) / 354 / 52 | 6.7 % (33.6) / 2.18 / 307 $ (61 %) / 180 / 53 |
+| D4, life 40 ms | 10.6 % (52.7) / 1.63 / 662 $ (132 %) / 535 / 52 | 9.9 % (49.6) / 1.42 / 339 $ (68 %) / 349 / 53 | 6.7 % (33.5) / 2.18 / 323 $ (65 %) / 186 / 52 |
+| f | 11.1 % (55.2) / 1.63 / 663 $ (133 %) / 534 / 52 | 9.9 % (49.7) / 1.42 / 322 $ (64 %) / 354 / 52 | 5.7 % (28.7) / 2.17 / 342 $ (68 %) / 180 / 53 |
+
+### 19 - 29 December, 4 ms
+
+| row | all | long | short |
+|---|---|---|---|
+| version 4 | 5.6 % (27.9) / 1.91 / 136 $ (27 %) / 55 / 56 | 5.8 % (28.8) / 2.00 / 78 $ (16 %) / 34 / 53 | 3.3 % (16.3) / 1.82 / 57 $ (12 %) / 21 / 62 |
+| D4 | 4.4 % (21.8) / 1.77 / 304 $ (61 %) / 108 / 61 | 6.6 % (33.2) / 1.68 / 141 $ (28 %) / 57 / 58 | 3.2 % (15.8) / 1.97 / 163 $ (33 %) / 51 / 65 |
+| D4, life 40 ms | 4.5 % (22.3) / 1.74 / 284 $ (57 %) / 109 / 61 | 6.6 % (33.2) / 1.67 / 140 $ (28 %) / 57 / 58 | 3.7 % (18.3) / 1.90 / 144 $ (29 %) / 52 / 64 |
+| f | 5.2 % (25.9) / 1.73 / 300 $ (60 %) / 108 / 61 | 7.6 % (37.9) / 1.74 / 148 $ (30 %) / 57 / 58 | 3.7 % (18.7) / 1.74 / 152 $ (30 %) / 51 / 65 |
+
+### Both blocks on one deposit (72 days), 4 ms
+
+| row | all | long | short | bad case, % of 500 (all) | MAGMAUSDT $ (share) |
+|---|---|---|---|---|---|
+| version 4 | 5.9 % (29.4) / 1.83 / 1 399 $ (280 %) / 651 / 58 | 5.8 % (28.8) / 1.85 / 984 $ (197 %) / 425 / 58 | 4.3 % (21.5) / 1.78 / 416 $ (83 %) / 226 / 58 | 7.4 | 128 (9 %) |
+| D4 | 10.6 % (52.7) / 1.69 / 2 553 $ (510 %) / 1336 / 59 | 9.9 % (49.6) / 1.56 / 1 621 $ (324 %) / 888 / 59 | 6.7 % (33.6) / 2.03 / 931 $ (186 %) / 448 / 59 | 10.6 | 300 (12 %) |
+| D4, life 40 ms | 10.6 % (52.7) / 1.67 / 2 572 $ (514 %) / 1349 / 59 | 9.9 % (49.6) / 1.54 / 1 651 $ (330 %) / 891 / 59 | 6.7 % (33.5) / 1.99 / 921 $ (184 %) / 458 / 58 | 10.6 | 283 (11 %) |
+| f | 11.1 % (55.2) / 1.65 / 2 661 $ (532 %) / 1337 / 58 | 9.9 % (49.7) / 1.53 / 1 678 $ (336 %) / 889 / 58 | 5.8 % (29.2) / 1.98 / 982 $ (196 %) / 448 / 59 | 11.1 | 285 (11 %) |
+
+### 3 ms beside, 72 days (all)
+
+| row | fall / risk-reward / $ / lots / won % | times version 4 | bad case % |
+|---|---|---|---|
+| version 4 | 6.0 % (30.1) / 1.91 / 1 713 $ (343 %) / 671 / 60 | x 1.00 | 6.6 |
+| D4 | 8.6 % (42.8) / 1.89 / 3 603 $ (721 %) / 1415 / 61 | x 2.10 | 8.6 |
+| D4, life 40 ms | 8.6 % (42.8) / 1.88 / 3 603 $ (721 %) / 1440 / 61 | x 2.10 | 8.6 |
+| f | 7.7 % (38.7) / 1.81 / 3 855 $ (771 %) / 1416 / 61 | x 2.25 | 7.8 |
+
+### Half of the fast winners missed (200 draws, the mean), 72 days
+
+| row | 4 ms: $ (fall %) | times version 4 | 3 ms: $ (fall %) | times version 4 |
+|---|---|---|---|---|
+| version 4 | 614 (7.7) | x 1.00 | 801 (8.0) | x 1.00 |
+| D4 | 788 (10.6) | x 1.28 | 1 478 (9.8) | x 1.84 |
+| D4, life 40 ms | 787 (10.6) | x 1.28 | 1 479 (9.8) | x 1.85 |
+| f | 785 (10.7) | x 1.28 | 1 494 (9.4) | x 1.86 |
+
+### Worst five lots, 72 days, 4 ms (GMT+4)
+
+| row | lots: coin, side, time, order $, result $, stream |
+|---|---|
+| version 4 | CYSUSDT long 05.09 11:36:30, 377, -17.1, version 4; PORTALUSDT long 24.12 01:54:26, 375, -14.7, version 4; LSKUSDT short 13.09 07:33:16, 270, -13.5, version 4; MITOUSDT long 22.08 09:11:24, 208, -12.8, version 4; BULLAUSDT short 05.09 06:59:14, 336, -10.5, version 4 |
+| D4 | KOMAUSDT long 05.08 14:11:09, 500, -41.3, stick; ROBOUSDT long 04.09 16:30:11, 219, -26.5, stick; BTRUSDT long 23.09 18:12:39, 500, -24.1, stick; INXUSDT long 11.08 20:52:43, 408, -22.0, stick; CYSUSDT long 05.09 11:36:30, 377, -17.1, version 4 |
+| f | KOMAUSDT long 05.08 14:11:09, 500, -41.3, stick; ROBOUSDT long 04.09 16:30:11, 219, -26.5, stick; SYNUSDT long 23.09 18:13:25, 300, -25.2, version 4; BTRUSDT long 23.09 18:12:39, 500, -24.1, stick; INXUSDT long 11.08 20:52:43, 408, -22.0, stick |
+
+## Gate, run, limits
+
+- Version 4's lots of the new engine pass equal the stored ones lot by lot, both passes, four grids: August - September 1 543 - 1 555 a grid (`sealed-final`), 19 - 29.12 101 - 104 (day run of 29.12).
+- Engine: the double-set binary (`/tmp/tk1125-ss/bin`, H-633's). The August - September inputs are those of 27.12; the crossed list starts from that store's final list, the sticks' own sends judged on top (74 refused in pass 1, 78 in pass 2). R5 and the rows are the reader of this branch.
+- The gate covers version 4 only: the sticks' lots on these days have no stored twin.
+- The quote vendor has no file for 1 coin-hour of August - September and 14 of 19 - 29.12 (20.12); version 4 has 8 lots of 2 774 - 2 884 with no book picture in August - September.
+- A fill at 4 ms is the tape's promise; the road, the queue and our own order's effect are not seen.
+
+Code: `looks/src/assembly/rows/sticks/double/days.rs` (`--sticks double-days`, `double-days-months`), glue `tools/p42/tk1125/double-days/`. Files: `double-days/` (`months-4ms.tsv` in the columns of `double-set/months-4ms.tsv`, `months-3ms.tsv`, `totals.tsv`, `mark.tsv`, `stress.tsv`, `worst.tsv`). Lots, walks, quotes and logs: `box:offload-srv-2026-12-30/tk1125-double-days-lots.tar.zst` (33 MB, sha256 578c91d5…, read back equal); the scratch on srv is deleted.
+
+## More rows on the same days (written and pushed before any number of them)
+
+Chosen on 1 February - 31 July and 1 October - 18 December only (`double-set.md`); the 72 days choose nothing between them, A and B included.
+
+| row | what it is |
+|---|---|
+| D4, life 40 ms | stands above |
+| **A** | D4, life 40 ms, the still sticks' order 250 $ at most |
+| **B** | D4, life 40 ms, every 3 - 5 % stick's order 300 $ at most |
+| f, life 40 ms | f with every stick living 40 ms |
+
+- **The mark is D4's, row by row**, against version 4 on the same 72 days: >= 1.30 x and a largest fall of 14.5 % or less = the gain holds; < 1.15 x or over 14.5 % = it does not; between = too few to say.
+- Read with `alpha-rows` (`fast-rows.md`) at 4 ms, 3 ms, as in life (order's way 0.6 and 1.5 ms), with half of the fast winners missed, after its gate against this page.
+- **Then 1 February - 29 December on one deposit** (the four ranges join by UTC days with no gap), in date order with the brake carried over: version 4, D4, A, B at 4 ms and as in life.
+
+
+## The frozen cell C (written before any row of August - September was read)
+
+The critic froze one cell without seeing this branch (`docs/research/reviews/tk1125-critic-2026-12-30-double-2.md` on `t3/tk1125-double-critic` @ c1b965aca): **C = `d4 life=40 caps=300 room=500`** - every 3 - 5 % stick's order 300 $ at most, living 40 ms, never more than 500 $ out. C is the main row; A and B stay beside it with the same marks. The owner's table is version 4 against C, D4 beside.
+
+Marks on the 72 days (one sum, the fall is the largest of the pieces), against version 4:
+
+| word | mark |
+|---|---|
+| no | under 1.1 x, or a fall over 10 % |
+| keep | at least 1.2 x and + 150 $, with a fall of 10 % or less |
+| near twice | keep, and at least 1.7 x |
+| twice | keep, and at least 2.0 x |
+| too few days | between |
+
+- Numbers of A, B or C on these 72 days seen before this was written: **none**. Seen: version 4, D4, D4 40 ms and f (the tables above; on 19 - 29 December also from `alpha-rows`, 4 ms, as its gate).
+- C's rows: 4 and 3 ms, as in life with the order's way 0.6, 1.5 and 3 ms, by month, `missed=50`, `stop=now`, the worst five lots, both blocks on one deposit; then 1 February - 29 December on one deposit with the brake carried over.
+- The hard row (the critic's): as in life, news + 3 ms, C against version 4 in $.

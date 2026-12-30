@@ -1,0 +1,57 @@
+# TK-1125 В-402, the rows of `double-days.md`: the 72 days, then 1 February - 29 December with `--one-deposit`.
+version 4, 4ms: v4 road=4
+C, 4ms: d4 life=40 caps=300 room=500 road=4
+D4, 4ms: d4 road=4
+D4 life 40, 4ms: d4 life=40 road=4
+A, 4ms: d4 life=40 caps=none,250 road=4
+B, 4ms: d4 life=40 caps=300 road=4
+f, 4ms: f road=4
+f life 40, 4ms: f life=40 road=4
+version 4, 3ms: v4 road=3
+C, 3ms: d4 life=40 caps=300 room=500 road=3
+D4, 3ms: d4 road=3
+D4 life 40, 3ms: d4 life=40 road=3
+A, 3ms: d4 life=40 caps=none,250 road=3
+B, 3ms: d4 life=40 caps=300 road=3
+f, 3ms: f road=3
+f life 40, 3ms: f life=40 road=3
+version 4, life 0.6: v4 road=life:0.6
+C, life 0.6: d4 life=40 caps=300 room=500 road=life:0.6
+D4, life 0.6: d4 road=life:0.6
+D4 life 40, life 0.6: d4 life=40 road=life:0.6
+A, life 0.6: d4 life=40 caps=none,250 road=life:0.6
+B, life 0.6: d4 life=40 caps=300 road=life:0.6
+f, life 0.6: f road=life:0.6
+f life 40, life 0.6: f life=40 road=life:0.6
+version 4, life 1.5: v4 road=life:1.5
+C, life 1.5: d4 life=40 caps=300 room=500 road=life:1.5
+D4, life 1.5: d4 road=life:1.5
+D4 life 40, life 1.5: d4 life=40 road=life:1.5
+A, life 1.5: d4 life=40 caps=none,250 road=life:1.5
+B, life 1.5: d4 life=40 caps=300 road=life:1.5
+f, life 1.5: f road=life:1.5
+f life 40, life 1.5: f life=40 road=life:1.5
+version 4, life 3: v4 road=life:3
+C, life 3: d4 life=40 caps=300 room=500 road=life:3
+D4, life 3: d4 road=life:3
+D4 life 40, life 3: d4 life=40 road=life:3
+A, life 3: d4 life=40 caps=none,250 road=life:3
+B, life 3: d4 life=40 caps=300 road=life:3
+f, life 3: f road=life:3
+f life 40, life 3: f life=40 road=life:3
+version 4, 4ms half: v4 road=4 missed=50
+C, 4ms half: d4 life=40 caps=300 room=500 road=4 missed=50
+D4, 4ms half: d4 road=4 missed=50
+D4 life 40, 4ms half: d4 life=40 road=4 missed=50
+A, 4ms half: d4 life=40 caps=none,250 road=4 missed=50
+B, 4ms half: d4 life=40 caps=300 road=4 missed=50
+f, 4ms half: f road=4 missed=50
+f life 40, 4ms half: f life=40 road=4 missed=50
+version 4, 4ms market: v4 road=4 stop=now
+C, 4ms market: d4 life=40 caps=300 room=500 road=4 stop=now
+D4, 4ms market: d4 road=4 stop=now
+D4 life 40, 4ms market: d4 life=40 road=4 stop=now
+A, 4ms market: d4 life=40 caps=none,250 road=4 stop=now
+B, 4ms market: d4 life=40 caps=300 road=4 stop=now
+f, 4ms market: f road=4 stop=now
+f life 40, 4ms market: f life=40 road=4 stop=now

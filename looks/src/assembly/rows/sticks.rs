@@ -836,6 +836,14 @@ pub fn write(
             }
             Ok(())
         }
+        "double-days" | "double-days-months" => {
+            let ranges: Vec<String> = v4.iter().map(|r| r.name.clone()).collect();
+            let full = stage == "double-days";
+            for (name, text) in double::on_new_days(&pairs, a, spans, &ranges, full)? {
+                save(name, &text)?;
+            }
+            Ok(())
+        }
         "double-months" => {
             let ranges: Vec<String> = v4.iter().map(|r| r.name.clone()).collect();
             for (name, text) in double::by_month(&pairs, a, spans, &ranges)? {
@@ -869,7 +877,7 @@ pub fn write(
             std::fs::write(a.out.join("fast-curve.tsv"), curves).context("fast-curve.tsv")
         }
         other => anyhow::bail!(
-            "--sticks count|bar|tables|fast|double-count|double|double-join|double-cap|double-h642|double-months|double-dump, got {other}"
+            "--sticks count|bar|tables|fast|double-count|double|double-join|double-cap|double-h642|double-months|double-days|double-days-months|double-dump, got {other}"
         ),
     }
 }
