@@ -7,7 +7,7 @@ use anyhow::Result;
 use crate::measure::{
     bad, book, civil, measure, on_threads, pct, room, trades, Book, Figures, Measure,
 };
-use crate::roads::{Ground, DAY_MS, HOUR_MS};
+use crate::roads::{known, Ground, DAY_MS, HOUR_MS};
 use crate::spec::{parse, Spec};
 
 pub const HEAD: &str = "kind\trange\trow\tside\tmonth\tfall_usd\tfall_pct\tbad_pct\trisk_reward\tusd\tusd_pct\tlots\twon_pct\n";
@@ -94,6 +94,9 @@ pub fn read(g: &Ground, spec: &Spec, threads: usize) -> Result<Read> {
 /// The table of the rows: each on every range, and on all of them together where there are several (the brake starts anew at
 /// each range; no bad case over ranges).
 pub fn table(grounds: &[Ground], specs: &[Spec], threads: usize) -> Result<String> {
+    for spec in specs {
+        known(grounds, spec)?;
+    }
     let mut out = HEAD.to_owned();
     for spec in specs {
         let room = room(spec);
