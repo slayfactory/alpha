@@ -132,5 +132,4 @@ Version 4's engine cell of the new pass gives the stored lots of `/data/tk1125/a
 - The quote vendor has no file for 1 coin-hour of August - September and 14 of 19 - 29.12 (20.12); version 4 has 8 lots of 2 774 - 2 884 with no book picture in August - September.
 - A fill at 4 ms is the tape's promise; the road, the queue and our own order's effect are not seen.
 
-Code: `looks/src/assembly/rows/sticks/double/days.rs` (`--sticks double-days`, `double-days-months`), glue `tools/p42/tk1125/double-days/`. Files: `double-days/` (`months-4ms.tsv` in the columns of `double-set/months-4ms.tsv`, `months-3ms.tsv`, `totals.tsv`, `mark.tsv`, `stress.tsv`, `worst.tsv`).
-
+Code: `looks/src/assembly/rows/sticks/double/days.rs` (`--sticks double-days`, `double-days-months`), glue `tools/p42/tk1125/double-days/`. Files: `double-days/` (`months-4ms.tsv` in the columns of `double-set/months-4ms.tsv`, `months-3ms.tsv`, `totals.tsv`, `mark.tsv`, `stress.tsv`, `worst.tsv`). Lots, walks, quotes and logs: `box:offload-srv-2026-12-30/tk1125-double-days-lots.tar.zst` (33 MB, sha256 578c91d5…, read back equal); the scratch on srv is deleted.
