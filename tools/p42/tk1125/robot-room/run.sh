@@ -22,9 +22,9 @@ get() {
   rm -f $T/*-3ms.* $T/*-6ms.* $T/*-8ms.* $T/SHA256SUMS
 }
 
-one() { # <range dir> <from> <to> <work dir of sn/> <tick store>
+one() { # <range dir> <from> <to> <work dir of sn/> <tick store> [minute bars, else the full history's]
   local s=$(date +%s)
-  $R/alpha-look assembly --range $1 $2 $3 $4 0 0 0 --sends --stick-cells 4:8504:8704 --tape $5 --threads 2 --out $T \
+  $R/alpha-look assembly --range $1 $2 $3 $4 0 0 0 --sends --stick-cells 4:8504:8704 --tape $5 ${6:+--bars $6} --threads 4 --out $T \
     > $W/sends-$2.log 2>&1 || { tail -20 $W/sends-$2.log; exit 1; }
   grep -E '^sends' $W/sends-$2.log
   echo "wall sends $2 $(( $(date +%s) - s )) s"
@@ -34,7 +34,7 @@ sends() {
   one $ND/2026-02-01_2026-07-31 2026-02-01 2026-07-31 $DSET/fj/v $TICKS
   one $ND/2026-10-01_2026-12-18-warm 2026-10-01 2026-12-18 $DSET/oct/v $TICKS
   one /data/tk1125/augsep 2026-08-01 2026-09-30 $DD/as/v $TICKS
-  one $DAY/range 2026-12-19 2026-12-29 $DD/dec/v $DAY/store
+  one $DAY/range 2026-12-19 2026-12-29 $DD/dec/v $DAY/store $DAY/m42
 }
 
 # the rows of `rows` on a set of ranges: <out name> <--one-deposit or nothing> <range from>...
