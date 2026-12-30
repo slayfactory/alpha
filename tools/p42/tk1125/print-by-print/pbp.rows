@@ -1,0 +1,3 @@
+# TK-1125 print by print: the two rows, 4 ms, judged at the send (the default); launch brake, 500 $.
+version 4, 4ms: v4 road=4
+C, 4ms: d4 life=40 caps=300 room=500 road=4
