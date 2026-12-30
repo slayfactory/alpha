@@ -3187,3 +3187,10 @@ fn the_stop_order_pays_its_delay_through_the_engine() {
         "FAILED {cases} {fills_n} {stop_n} {delayed} {in_flight}"
     );
 }
+
+#[test]
+fn the_share_of_two_ranges_has_no_number_where_the_long_one_is_zero() {
+    let got = super::run::share_of(&[1.0, 2.0, 0.0], &[2.0, 0.0, 4.0]);
+    assert_eq!(got.len(), 3);
+    assert!((got[0] - 0.5).abs() < 1e-12 && got[1].is_nan() && got[2].abs() < 1e-12);
+}

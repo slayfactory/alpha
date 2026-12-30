@@ -1012,3 +1012,43 @@ fn a_price_string_is_read_to_1e8() {
     assert_eq!(e8_of(b"42.5").unwrap(), 4_250_000_000);
     assert_eq!(e8_of(b"0.000000123456").unwrap(), 12);
 }
+
+#[test]
+fn the_money_to_a_bound_counts_the_levels_from_the_best_to_it() {
+    // a snapshot at 1000; at 1010 the best bid is gone and a lower one stands; at 1050 that one shrinks
+    let at = |tx, u, snap: bool, bid, price, qty| Raw {
+        tx,
+        u,
+        pu: if snap { -1 } else { u - 1 },
+        snap,
+        bid,
+        price: Dec { m: price, dp: 0 },
+        qty: Dec { m: qty, dp: 0 },
+    };
+    let mut table = Table::default();
+    for r in [
+        at(1000, 10, true, true, 100, 2),
+        at(1000, 10, true, false, 101, 1),
+        at(1010, 11, false, true, 100, 0),
+        at(1010, 11, false, true, 99, 5),
+        at(1050, 12, false, true, 99, 1),
+    ] {
+        table.push(&r);
+    }
+    let bytes = store::encode(&table, 1, &store::ALL).unwrap();
+    let s = store::Stored::from_bytes(bytes).unwrap();
+    let ask = |t, price, bid| store::LevelAsk { t, price, bid };
+    let got = s
+        .bound_usd(&[
+            ask(1000, 100.0, true),
+            ask(1000, 101.0, false),
+            ask(1010, 99.5, true),
+            ask(1010, 99.0, true),
+            ask(1010, 100.5, false),
+        ])
+        .unwrap();
+    assert_eq!(
+        got,
+        vec![Some(200.0), Some(101.0), Some(0.0), Some(495.0), Some(0.0)]
+    );
+}

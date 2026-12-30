@@ -2,7 +2,7 @@
 //!
 //! Owner: «МЕСЯЦ а не рандомный набор дат или не 30 ДНЕЙ» · «а че ноябрь есть декабря нет» · «декабрь по вчера».
 //! Every result shown to the owner splits by calendar month (UTC, 1st to last day; a partial month is named with its days). The research slices (B 14.09 – 13.10, A 14.10 – 13.11, C 14.11 – 18.12.2026) are
-//! joined here and re-cut by the calendar. Input: the run groups of `alpha-wick equity --fills-part <label>` (`equity.json`, `fills-<cell>.tsv`, `episodes-<cell>.tsv` of the shown part); no walk, no tape.
+//! joined here and re-cut by the calendar. Input: the run groups of the former `alpha-wick equity --fills-part <label>` (the command left in TK-1128) (`equity.json`, `fills-<cell>.tsv`, `episodes-<cell>.tsv` of the shown part); no walk, no tape.
 //!
 //! Definitions (all measured on the stored rows; nothing is fitted):
 //! * a POSITION belongs to the month of its exit (`t_close`): its net $ is realised there; the day range of a month is the part of the calendar month inside the union of the run groups' `[ms0, ms1)`;
@@ -553,7 +553,7 @@ pub fn render(rows: &[Row]) -> (String, String) {
     (md, tsv)
 }
 
-/// `alpha-wick calmonth --group LABEL=DIR ... --cell <cell> --out DIR`.
+/// The former `alpha-wick calmonth --group LABEL=DIR ... --cell <cell> --out DIR` (the command left in TK-1128).
 pub fn run(
     groups: &[(String, PathBuf)],
     cell_name: &str,
