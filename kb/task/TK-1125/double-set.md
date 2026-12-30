@@ -58,3 +58,18 @@ All / long / short, months, the worst lot, the longest losing run, the $ without
 | coins, the largest | 199, BULLAUSDT 21 | 81, AGTUSDT 6 |
 
 Over the floor of 60: **c stays.**
+
+## Item 7: the joined cell (written before any $ of it)
+
+**Thesis.** The small bets (d c) and the larger order near the top (H-640, k 2 under 1 % of fall) earn at different moments, so together they reach twice on February - July and near it on October - December. False if the join only adds the falls.
+
+**The cell e.** d c (SET + still S, coin brake, money out up to 1 000 $ counted at real size), and version 4's lots in it, and only them, sent at twice the order while the fall of the closed $ (both streams, the brake's own sum: peak less sum at the send) is under 1 % of 500 $ and the brake is at full size.
+
+- The larger order is H-640's (`double-gas.md`, `gas/deal.rs`): asked 2 × version 4's, at most the $ on the book at the exit and 10 % of the $ printed past our price, never under version 4's; the take as stored; the exit's result per $ moved by the counter's walk of the book. A lot with no book picture: the stored price at any size. Our order's effect on the tape is not seen.
+- Each order still 500 $ at most (d's rule; H-640 had no such ceiling: label "no ceiling" beside).
+- A larger order that does not fit into 1 000 $ out goes at version 4's size if that fits, else it is not sent.
+- **Beside:** f = e without the coin's own brake; g, h = e, f with k 1.5; the parts: d c with and without the coin brake at k 1, version 4 with k 2 under 1 % alone (room 1 000 $; with and without the 500 $ ceiling: H-640 has 5 291 | 1 725 $ at 4 ms, its deposit admitted by version 4's size).
+- **Plain larger order** beside an enlarged row, two: version 4, every order × k at the stored price (as above), and version 4 with the lots sent at full size × k and walked on the book (as the row), each with its k at the row's bad case. The paired share of the row is read against the walked one.
+- Stored lots only (no engine cell); the books of version 4's lots at 3, 4, 6, 8 ms from `book walk --quotes` over the stored books. All roads from one set of lots, so 4 ms differs from the tables above by H-633's one refused OPGUSDT lot (below).
+
+**Item 6 is read in the same pass**, labels only: the lots of c's largest fall on February - July at 4 ms; c and d c without the worst stick; the stick lots a grid that lose more than 25 $ (5 % of the deposit), by range and road, and what is known of them before the send (stop's distance, $ in the book behind the stop, the stop in price steps). The spread at the send is not stored with the lots: not read.
