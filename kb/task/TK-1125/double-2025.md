@@ -29,7 +29,7 @@ Only C judged at the send gives a word; no other row printed, D4, the 3 ms and t
 | brake | the launch brake on the deposit's closed pieces, all lots |
 | **when judged** | the room and «one lot a coin and side» at the **send** (`judge=send`), for version 4 and C alike: what a robot knows when it sends; the same rows judged at the fill stand beside as a label (`fill`), no word |
 
-**Files** (`pins.md5`): the engine of the 29.12 day run (9a4c420b; PS-1575's own does not walk the books past 25.12, so the dry proof could not run on it), the reader `alpha-look` (dfa4801d) and `alpha-rows` (9f50ece1: the send-judging program of 93ef1d7aa plus `cut=`, the marks and the lots' picture of the book) of this branch, `srv.sh`, `rows.txt`. PS-1575's files are its own, unchanged.
+**Files** (`pins.md5`): the engine of the 29.12 day run (9a4c420b; PS-1575's own does not walk the books past 25.12, so the dry proof could not run on it), the reader `alpha-look` (dfa4801d) and `alpha-rows` (c74aa1d0: the send-judging program of 93ef1d7aa plus `cut=`, the marks and the lots' picture of the book) of this branch, `srv.sh`, `rows.txt`. PS-1575's files are its own, unchanged.
 
 **Engine cells** (row 1504 of `all-coins/run`, post-only `bo=-0.05`, `bx=4`): 3503 / 3504 / 3506 / 3508 = version 4 at 3 / 4 / 6 / 8 ms; 3703 / 3704 / 3706 / 3708 = the same with `be=3`. Cell 3504 is the gate: lot by lot equal to PS-1575's 9101 (another engine's lots), or the run stops.
 
@@ -113,6 +113,7 @@ A FAULT is only what the stop list below lists; it is repaired and pushed as an 
 | lots whose send had no picture of the book, marked in each table | 8 |
 | the tables with the empty-book lots at their print (no such lot here) | equal to the charged ones, byte for byte |
 | `read` on the changed program (marks by 7 roads, hard row) | 82 s; a word a road; C [send] 235.0 $, 4.47 % as before |
+| a planted FAULT line in the health counts | `read` refuses, writes nothing; without the line it reads (86 s, the same $ and words) |
 
 So `double-days`' rows on these days are these tables' rows, $ and falls alike. **Judged at the send** (the frozen program's rule, `alpha-rows.93ef1d7aa`): the pinned `alpha-rows` gives the same rows as it (its `extra` lines add the fall to four places) on February - July and October - 18 December (C 8 170 | 1 701 $, fall 7.17 | 5.88 %; at the fill 8 621 | 1 888 $). On 19 - 29 December at the send: version 4 135.7 $ / 5.59 %, C 235.0 $ / 4.47 %, D4 287.4 $ / 4.52 %. The word there is «too few days» (99 $ over), «no» at 6 ms: 11 days, not a reading.
 

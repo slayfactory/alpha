@@ -18,3 +18,5 @@ wall	health	0
 wall	read	24
 wall	tables (changed reader)	1503
 wall	read (changed program)	82
+wall	tables (second reading)	1398
+wall	read (second reading)	86
