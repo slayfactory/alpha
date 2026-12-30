@@ -1,0 +1,6 @@
+against	range	row	month	base_usd	row_usd	sticks_usd	coin_lots	coin_usd	full_lots	full_usd	resized_usd	gained_usd
+against	2026-08-01_2026-12-29 one deposit	C, 4ms [send]	202608	719.9	1248.6	663.7	52.0	161.1	8.2	14.6	29.2	11.5
+against	2026-08-01_2026-12-29 one deposit	C, 4ms [send]	202609	517.7	498.1	231.6	53.2	230.5	9.5	22.1	-6.9	8.3
+against	2026-08-01_2026-12-29 one deposit	C, 4ms [send]	202610	15.1	15.1	0.0	0.0	0.0	0.0	0.0	0.0	0.0
+against	2026-08-01_2026-12-29 one deposit	C, 4ms [send]	202612	135.7	235.0	116.7	9.0	37.8	2.0	-4.5	16.0	0.0
+against	2026-08-01_2026-12-29 one deposit	C, 4ms [send]	-	1388.3	1996.8	1012.0	114.2	429.4	19.8	32.2	38.2	19.8

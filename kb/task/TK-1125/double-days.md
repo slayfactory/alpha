@@ -168,9 +168,63 @@ Marks on the 72 days (one sum, the fall is the largest of the pieces), against v
 - C's rows: 4 and 3 ms, as in life with the order's way 0.6, 1.5 and 3 ms, by month, `missed=50`, `stop=now`, the worst five lots, both blocks on one deposit; then 1 February - 29 December on one deposit with the brake carried over.
 - The hard row (the critic's): as in life, news + 3 ms, C against version 4 in $.
 
-## C and the neighbours: 4 and 3 ms (as in life: waits for the 6 / 8 ms tables)
+## The word: C on the 72 days, judged at the send
 
-**A label, not the word: the rows of this section judge the room and «one lot a coin and side» at the fill, a few ms after the send** (the verifier of the joined branch, `t3/tk1125-double-join-verify`, section 1; better than life). They are read again with `judge=send` and the 72 days' word is given by the send row.
+`alpha-rows` of this branch = the program of 93ef1d7aa (the room and one lot a coin and side judged at the send, its default) plus `--one-deposit` and `--against`; per range its lines equal `bin/alpha-rows.93ef1d7aa`'s byte for byte. Rows `tools/p42/tk1125/double-days/rows-send.txt`; every line with months, long / short and worst lots in `double-days/send-72days-4-3ms.tsv`, `send-blocks-4-3ms.tsv`, `send-all-4-3ms.tsv`.
+
+**C keeps: x 1.44 of version 4 at 4 ms (+ 609 $) with a largest fall of 6.73 % against 6.38 %**; x 1.54 at 3 ms. Not near twice (1.7).
+
+**The 72 days, one deposit** ($, largest fall %):
+
+| row | 4 ms | x v4 | 3 ms | x v4 | half of fast winners missed, 4 ms | every stop at the market, 4 ms |
+|---|---|---|---|---|---|---|
+| version 4 | 1 388, 6.38 | | 1 715, 6.03 | | 597, 8.16 | 1 106, 10.05 |
+| **C** | **1 997, 6.73** | **1.44** | **2 643, 6.39** | **1.54** | 654, **10.09** (x 1.10) | 1 501, **11.90** (x 1.36) |
+| D4 | 2 382, 10.58 | 1.72 | 3 395, 8.07 | 1.98 | 661, 11.06 | 1 706, 10.90 |
+| A | 2 162, 10.59 | 1.56 | 3 064, 8.54 | 1.79 | 645, 11.02 | 1 604, 10.96 |
+| B | 2 036, 10.54 | 1.47 | 2 665, 9.61 | 1.55 | 719, 11.04 | 1 603, 10.64 |
+
+- Under the stresses C's fall is over the 10 % line (version 4's own is over it with the market stop), and with half of the fast winners missed C adds only 57 $.
+- A, B and D4 have a fall over C's 10 % line at 4 ms.
+- By block at 4 ms: August - September 1 762 against 1 253, 19 - 29 December 235 against 136. By month: August 1 249 (720), **September 498 (518)**. Long 1 312 (973), short 685 (416). Risk-reward 1.64 (1.87).
+- C's worst lots: KOMAUSDT long 05.08 -24.8 $ (order 300), CYSUSDT long 05.09 -17.1 (version 4's own), INXUSDT long 11.08 -16.2.
+
+**1 February - 29 December, one deposit, brake carried over** (includes the days the rows were chosen on):
+
+| row | 4 ms | x v4 | 3 ms | x v4 | half missed, 4 ms | market stop, 4 ms |
+|---|---|---|---|---|---|---|
+| version 4 | 7 151, 7.17 | | 8 345, 6.06 | | 3 599, 8.92 | 6 164, 10.05 |
+| **C** | **11 862, 7.25** | **1.66** | **14 085, 7.16** | **1.69** | 5 625, 10.21 | 9 736, 11.90 |
+| D4 | 13 852, 10.58 | 1.94 | 17 057, 10.12 | 2.04 | 5 960, 11.56 | 10 780, 10.90 |
+| A | 12 915, 10.59 | 1.81 | 15 713, 8.57 | 1.88 | 5 882, 11.01 | 10 301, 10.96 |
+| B | 11 955, 10.54 | 1.67 | 14 205, 9.61 | 1.70 | 5 703, 11.03 | 9 786, 10.64 |
+
+C's risk-reward 1.84 against 1.99.
+
+### Where C gives version 4's lots away (a count, no rule made from it)
+
+1 February - 29 December on one deposit, 4 ms, $ (the four grids / 4). C = version 4 - coin held - room full + brake size and extra lots + sticks. "Coin held" = a stick of the same coin and side was open when version 4's order was sent; "lots" = how many version 4 lots; $ = what they made in version 4. `double-days/send-taken-*.tsv` (also 72 days, 3 ms).
+
+| month | version 4 | coin held (lots) | room full (lots) | brake size + extra | sticks | C |
+|---|---|---|---|---|---|---|
+| February | 271 | -82 (13) | 0 | -5 | +162 | 346 |
+| March | 485 | -130 (32) | 0 | +11 | +337 | 702 |
+| April | 1 201 | -284 (114) | -5 (4) | -2 | +1 084 | 1 993 |
+| May | 834 | -141 (32) | -8 (3) | +9 | +961 | 1 655 |
+| June | 1 061 | -176 (56) | -12 (1) | +11 | +1 432 | 2 315 |
+| July | 523 | -146 (45) | 0 | +68 | +701 | 1 147 |
+| August | 732 | -161 (52) | -15 (8) | +41 | +664 | 1 261 |
+| September | 518 | -231 (53) | -22 (10) | +1 | +232 | 498 |
+| October | 790 | -281 (54) | -3 (5) | +25 | +419 | 951 |
+| November | 417 | -190 (34) | -24 (2) | -8 | +233 | 429 |
+| December | 319 | -49 (33) | -13 (3) | +64 | +245 | 566 |
+| **all** | **7 151** | **-1 872 (519)** | **-101 (35)** | **+215** | **+6 469** | **11 862** |
+
+In September and November the sticks' own money hardly covers version 4's lots lost, nearly all of them to the coin already held.
+
+## Labels only: the same rows judged at the fill (4 and 3 ms)
+
+**A label, not the word: these rows judge the room and «one lot a coin and side» at the fill, a few ms after the send** (the verifier of the joined branch, `t3/tk1125-double-join-verify`, section 1; better than life).
 
 `alpha-rows` of ed969be1b plus `--one-deposit` (this branch); rows `tools/p42/tk1125/double-days/rows.txt`; every number with months, long / short and worst lots in `double-days/rows-72days-4-3ms.tsv` and `rows-all-4-3ms.tsv`. Gate: version 4, D4, D4 40 ms and f at 4 ms equal the tables above on both blocks and on both together, to 0.1 $ and 0.01 point.
 
