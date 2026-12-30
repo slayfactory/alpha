@@ -1,11 +1,11 @@
 //! A row's numbers on a range: the books of its candidate lists, the real path, the redraws of the days under the brake.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result};
 use sitecount::DEPOSIT;
 
-use crate::deal::{deal, Card, Path, Room, BIG, FACTORS};
+use crate::deal::{deal, Card, Path, Room, Why, BIG, FACTORS};
 use crate::roads::{Ground, Rng, DAY_MS, GRIDS, HOUR_MS};
 use crate::spec::Spec;
 use crate::table::{Lot, Piece, Stream, CAP};
@@ -58,6 +58,7 @@ fn card<'t>(g: &Ground, spec: &Spec, l: &'t Lot) -> Card<'t> {
         (f, l.pieces(size.min(CAP) * f, spec.market))
     });
     Card {
+        lot: l,
         send: l.send,
         t_in: l.fill,
         sd: l.sd,
@@ -142,6 +143,106 @@ pub fn trades<'b>(b: &'b Book<'_>, room: &Room) -> Vec<Trade<'b>> {
                 pnl: pieces.iter().map(|p| p.pnl).sum(),
                 pieces,
             });
+        }
+    }
+    out
+}
+
+/// A month of a row beside the base row's version 4 lots, $ of one deposit (the four grids / 4). The row's $ are
+/// `base - coin - full + resized + gained + sticks`.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct Against {
+    pub base: f64,
+    pub row: f64,
+    pub sticks: f64,
+    /// the base's lots the row did not hold, their coin and side held: how many and what they made in the base
+    pub coin_lots: f64,
+    pub coin: f64,
+    /// the same, no room
+    pub full_lots: f64,
+    pub full: f64,
+    /// the base's lots the row held at another size (the brake): the row's $ less the base's
+    pub resized: f64,
+    /// version 4 lots the row held and the base did not
+    pub gained: f64,
+}
+
+impl Against {
+    pub fn add(&mut self, x: &Against) {
+        self.base += x.base;
+        self.row += x.row;
+        self.sticks += x.sticks;
+        self.coin_lots += x.coin_lots;
+        self.coin += x.coin;
+        self.full_lots += x.full_lots;
+        self.full += x.full;
+        self.resized += x.resized;
+        self.gained += x.gained;
+    }
+}
+
+/// What a row's book takes and leaves of the base's lots, by the month of the fill. Only a book of the same ground.
+#[must_use]
+pub fn against(
+    base: &Book<'_>,
+    base_room: &Room,
+    row: &Book<'_>,
+    room: &Room,
+) -> BTreeMap<i64, Against> {
+    let mut out: BTreeMap<i64, Against> = BTreeMap::new();
+    for (a, b) in base.grids.iter().zip(&row.grids) {
+        let order = |n: usize| (0..n).map(|i| (i, 0));
+        let was = deal(base_room, &a.cards, order(a.cards.len()), true);
+        let now = deal(room, &b.cards, order(b.cards.len()), true);
+        let usd = |c: &Card<'_>, size: usize| -> f64 {
+            let pieces = if size == BIG {
+                c.big.as_ref().map(|x| &x.1)
+            } else {
+                c.at.get(size).map(|x| &x.1)
+            };
+            pieces.map_or(0.0, |p| p.iter().map(|p| p.pnl).sum::<f64>() / 4.0)
+        };
+        let mut held: HashMap<*const Lot, f64> = HashMap::new();
+        for &(i, size) in &now.took {
+            let Some(c) = b.cards.get(i) else { continue };
+            let m = out.entry(month(c.t_in)).or_default();
+            m.row += usd(c, size);
+            if c.stick {
+                m.sticks += usd(c, size);
+            } else {
+                held.insert(std::ptr::from_ref(c.lot), usd(c, size));
+            }
+        }
+        let why: HashMap<*const Lot, Why> = now
+            .missed
+            .iter()
+            .filter_map(|&(i, why)| {
+                b.cards
+                    .get(i)
+                    .map(|c| (std::ptr::from_ref::<Lot>(c.lot), why))
+            })
+            .collect();
+        for &(i, size) in &was.took {
+            let Some(c) = a.cards.get(i) else { continue };
+            let made = usd(c, size);
+            let m = out.entry(month(c.t_in)).or_default();
+            m.base += made;
+            let key = std::ptr::from_ref::<Lot>(c.lot);
+            if let Some(new) = held.remove(&key) {
+                m.resized += new - made;
+            } else if why.get(&key) == Some(&Why::Full) {
+                m.full += made;
+                m.full_lots += 0.25;
+            } else {
+                m.coin += made;
+                m.coin_lots += 0.25;
+            }
+        }
+        for &(i, _) in &now.took {
+            let Some(c) = b.cards.get(i) else { continue };
+            if let Some(made) = held.remove(&std::ptr::from_ref::<Lot>(c.lot)) {
+                out.entry(month(c.t_in)).or_default().gained += made;
+            }
         }
     }
     out

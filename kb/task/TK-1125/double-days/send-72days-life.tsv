@@ -1,0 +1,286 @@
+kind	range	row	side	month	fall_usd	fall_pct	bad_pct	risk_reward	usd	usd_pct	lots	won_pct
+row	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	all	-	32.9	6.57	7.75	1.87	1398.0	279.6	636.5	58.1
+month	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	all	202608	28.7	5.75	-	1.87	706.7	141.3	315.1	60.5
+month	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	all	202609	31.2	6.25	-	1.89	536.8	107.4	266.3	55.1
+month	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	all	202610	0.0	0.00	-	11603987854989.05	11.6	2.3	0.8	76.7
+month	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	all	202612	28.6	5.72	-	1.86	142.9	28.6	54.4	58.1
+row	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	long	-	30.0	5.99	6.85	1.89	996.6	199.3	413.0	58.8
+month	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	long	202608	24.1	4.82	-	2.01	563.9	112.8	208.2	61.5
+month	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	long	202609	24.8	4.96	-	1.76	341.9	68.4	170.7	56.3
+month	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	long	202610	0.0	0.00	-	11603987854989.05	11.6	2.3	0.8	76.7
+month	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	long	202612	28.4	5.68	-	1.96	79.3	15.9	33.3	53.3
+row	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	short	-	25.8	5.17	6.91	1.83	401.4	80.3	223.5	56.9
+month	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	short	202608	17.5	3.51	-	1.53	142.8	28.6	106.9	58.5
+month	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	short	202609	25.6	5.13	-	2.18	194.9	39.0	95.5	53.1
+month	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	short	202612	13.1	2.62	-	1.80	63.7	12.7	21.1	65.5
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	1	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	2	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	3	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	4	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 0.6 [send]	5	BULLAUSDT	-1	2026-09-05 06:59:14	order 336 $	-10.5 $
+row	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	all	-	35.5	7.10	8.51	1.69	2053.2	410.6	1218.1	58.4
+month	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	all	202608	31.5	6.30	-	1.68	1200.4	240.1	637.3	62.2
+month	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	all	202609	35.2	7.04	-	1.69	590.3	118.1	477.1	52.8
+month	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	all	202610	0.0	0.00	-	11400950555373.73	14.5	2.9	1.2	93.3
+month	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	all	202612	21.2	4.25	-	1.72	248.0	49.6	102.5	61.1
+row	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	long	-	32.0	6.41	8.55	1.65	1360.5	272.1	785.1	58.5
+month	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	long	202608	27.2	5.43	-	1.70	893.1	178.6	432.9	62.7
+month	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	long	202609	30.6	6.13	-	1.59	331.0	66.2	297.7	52.2
+month	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	long	202610	0.0	0.00	-	11400950555373.73	14.5	2.9	1.2	93.3
+month	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	long	202612	27.1	5.42	-	1.66	121.8	24.4	53.2	58.6
+row	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	short	-	31.0	6.21	7.78	1.76	692.7	138.5	433.1	58.4
+month	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	short	202608	19.3	3.86	-	1.61	307.3	61.5	204.4	61.1
+month	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	short	202609	31.0	6.20	-	1.89	259.3	51.9	179.4	53.8
+month	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	short	202612	14.9	2.99	-	1.88	126.1	25.2	49.3	63.8
+worst	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	1	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	2	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	3	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.5 $
+worst	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	4	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-12-29 one deposit	C, life 0.6 [send]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+row	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	all	-	52.4	10.48	12.15	1.68	2051.3	410.3	1278.1	58.2
+month	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	all	202608	32.2	6.43	-	1.68	1259.8	252.0	664.2	62.3
+month	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	all	202609	52.4	10.48	-	1.63	542.5	108.5	508.3	52.4
+month	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	all	202610	0.0	0.00	-	11400950555373.73	14.5	2.9	1.2	93.3
+month	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	all	202612	22.8	4.56	-	1.72	234.4	46.9	104.5	60.0
+row	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	long	-	50.5	10.10	12.53	1.62	1355.8	271.2	842.2	58.1
+month	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	long	202608	31.4	6.27	-	1.70	952.5	190.5	459.7	62.8
+month	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	long	202609	50.5	10.10	-	1.47	273.1	54.6	326.1	51.5
+month	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	long	202610	0.0	0.00	-	11400950555373.73	14.5	2.9	1.2	93.3
+month	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	long	202612	31.4	6.28	-	1.71	115.7	23.1	55.1	56.6
+row	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	short	-	27.2	5.44	7.78	1.82	695.5	139.1	435.9	58.4
+month	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	short	202608	19.3	3.86	-	1.61	307.4	61.5	204.5	61.1
+month	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	short	202609	26.8	5.36	-	2.05	269.4	53.9	182.2	53.9
+month	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	short	202612	14.9	2.99	-	1.84	118.7	23.7	49.3	63.8
+worst	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-34.5 $
+worst	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	2	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	3	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.5 $
+worst	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	4	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-12-29 one deposit	B, life 0.6 [send]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+row	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	all	-	50.5	10.09	12.05	1.68	2262.1	452.4	1280.4	58.1
+month	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	all	202608	36.8	7.35	-	1.64	1325.1	265.0	667.0	62.0
+month	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	all	202609	50.4	10.09	-	1.69	640.3	128.1	507.8	52.4
+month	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	all	202610	0.0	0.00	-	13001344567611.15	16.8	3.4	1.2	93.3
+month	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	all	202612	24.6	4.93	-	1.78	279.9	56.0	104.5	60.0
+row	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	long	-	49.0	9.80	12.05	1.60	1425.6	285.1	845.2	57.9
+month	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	long	202608	35.4	7.08	-	1.62	950.7	190.1	462.8	62.4
+month	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	long	202609	48.9	9.77	-	1.52	322.4	64.5	326.0	51.6
+month	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	long	202610	0.0	0.00	-	13001344567611.15	16.8	3.4	1.2	93.3
+month	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	long	202612	33.1	6.61	-	1.77	135.6	27.1	55.1	56.6
+row	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	short	-	30.1	6.02	8.71	1.88	836.6	167.3	435.2	58.4
+month	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	short	202608	22.7	4.54	-	1.69	374.4	74.9	204.2	61.0
+month	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	short	202609	29.4	5.88	-	2.08	317.9	63.6	181.7	53.8
+month	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	short	202612	15.7	3.14	-	1.88	144.3	28.9	49.3	63.8
+worst	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-34.5 $
+worst	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	2	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	3	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+worst	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	4	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-12-29 one deposit	A, life 0.6 [send]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+row	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	all	-	57.7	11.53	14.79	1.71	2396.4	479.3	1258.0	58.3
+month	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	all	202608	36.9	7.38	-	1.68	1462.9	292.6	652.7	62.3
+month	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	all	202609	57.7	11.53	-	1.67	614.1	122.8	500.6	52.5
+month	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	all	202610	0.0	0.00	-	12529059406224.35	16.2	3.2	1.2	93.3
+month	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	all	202612	23.0	4.61	-	1.81	303.1	60.6	103.5	60.5
+row	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	long	-	56.6	11.31	14.86	1.64	1560.1	312.0	832.0	58.1
+month	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	long	202608	37.4	7.47	-	1.66	1086.7	217.3	451.0	63.0
+month	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	long	202609	56.5	11.31	-	1.51	307.6	61.5	324.7	51.4
+month	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	long	202610	0.0	0.00	-	12529059406224.35	16.2	3.2	1.2	93.3
+month	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	long	202612	34.7	6.94	-	1.81	149.5	29.9	55.1	56.6
+row	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	short	-	26.4	5.28	7.63	1.92	836.3	167.3	426.0	58.7
+month	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	short	202608	22.4	4.48	-	1.74	376.3	75.3	201.7	60.8
+month	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	short	202609	25.3	5.05	-	2.10	306.5	61.3	175.9	54.6
+month	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	short	202612	12.3	2.45	-	1.90	153.6	30.7	48.3	65.1
+worst	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-34.5 $
+worst	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	2	BTRUSDT	1	2026-09-23 18:12:39	order 500 $	-24.1 $
+worst	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	3	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	4	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+worst	2026-08-01_2026-12-29 one deposit	D4, life 0.6 [send]	5	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+row	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	all	-	36.1	7.23	8.80	1.84	1187.1	237.4	617.3	56.4
+month	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	all	202608	29.5	5.91	-	1.80	624.9	125.0	306.2	59.0
+month	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	all	202609	35.7	7.14	-	1.87	411.3	82.3	257.5	52.8
+month	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	all	202610	0.0	0.00	-	8829121194013.41	8.8	1.8	0.6	58.3
+month	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	all	202612	26.3	5.26	-	1.90	142.0	28.4	53.1	57.7
+row	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	long	-	29.5	5.91	7.72	1.87	844.7	168.9	399.6	56.9
+month	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	long	202608	25.0	5.00	-	1.97	503.6	100.7	201.7	59.9
+month	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	long	202609	25.8	5.16	-	1.74	254.8	51.0	164.9	53.7
+month	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	long	202610	0.0	0.00	-	8829121194013.41	8.8	1.8	0.6	58.3
+month	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	long	202612	25.3	5.06	-	1.91	77.4	15.5	32.4	54.5
+row	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	short	-	31.4	6.28	9.19	1.77	342.4	68.5	217.7	55.3
+month	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	short	202608	19.1	3.82	-	1.43	121.3	24.3	104.5	57.4
+month	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	short	202609	31.1	6.23	-	2.13	156.5	31.3	92.5	51.3
+month	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	short	202612	15.2	3.05	-	1.92	64.6	12.9	20.7	62.7
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	1	BRUSDT	-1	2026-08-15 05:27:38	order 277 $	-15.6 $
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	2	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	3	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	4	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 1.5 [send]	5	PLAYUSDT	1	2026-12-29 23:14:17	order 347 $	-12.8 $
+row	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	all	-	41.5	8.29	11.66	1.65	1623.9	324.8	1144.4	56.5
+month	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	all	202608	33.8	6.76	-	1.60	1007.9	201.6	600.8	60.6
+month	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	all	202609	41.3	8.26	-	1.65	405.1	81.0	447.8	50.2
+month	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	all	202610	0.0	0.00	-	7716343891185.82	8.4	1.7	0.7	66.7
+month	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	all	202612	23.7	4.73	-	1.70	202.5	40.5	95.1	59.4
+row	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	long	-	35.5	7.11	10.87	1.61	1070.1	214.0	737.6	56.5
+month	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	long	202608	27.9	5.58	-	1.61	750.3	150.1	407.2	61.1
+month	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	long	202609	33.9	6.77	-	1.55	212.6	42.5	281.0	49.6
+month	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	long	202610	0.0	0.00	-	7716343891185.82	8.4	1.7	0.7	66.7
+month	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	long	202612	24.3	4.86	-	1.65	98.9	19.8	48.7	57.7
+row	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	short	-	33.9	6.79	8.92	1.71	553.7	110.7	406.8	56.4
+month	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	short	202608	20.0	4.00	-	1.55	257.6	51.5	193.6	59.5
+month	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	short	202609	33.7	6.74	-	1.87	192.6	38.5	166.8	51.4
+month	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	short	202612	18.1	3.62	-	1.80	103.6	20.7	46.4	61.1
+worst	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-34.5 $
+worst	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	4	BRUSDT	-1	2026-08-15 05:27:38	order 277 $	-15.6 $
+worst	2026-08-01_2026-12-29 one deposit	C, life 1.5 [send]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+row	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	all	-	55.6	11.12	12.90	1.64	1635.7	327.1	1200.9	56.4
+month	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	all	202608	34.0	6.80	-	1.61	1067.7	213.5	627.8	60.8
+month	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	all	202609	55.6	11.12	-	1.59	365.1	73.0	475.6	50.1
+month	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	all	202610	0.0	0.00	-	7716343891185.82	8.4	1.7	0.7	66.7
+month	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	all	202612	24.1	4.82	-	1.70	194.6	38.9	96.7	58.4
+row	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	long	-	54.0	10.79	13.25	1.58	1073.8	214.8	791.2	56.3
+month	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	long	202608	31.7	6.34	-	1.62	809.9	162.0	434.1	61.3
+month	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	long	202609	53.3	10.65	-	1.41	162.1	32.4	306.1	49.2
+month	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	long	202610	0.0	0.00	-	7716343891185.82	8.4	1.7	0.7	66.7
+month	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	long	202612	27.3	5.46	-	1.67	93.5	18.7	50.3	55.8
+row	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	short	-	27.5	5.51	8.90	1.78	561.9	112.4	409.6	56.4
+month	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	short	202608	20.0	4.00	-	1.55	257.8	51.6	193.7	59.5
+month	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	short	202609	26.6	5.31	-	2.04	203.0	40.6	169.5	51.6
+month	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	short	202612	18.1	3.62	-	1.79	101.1	20.2	46.4	61.1
+worst	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-34.5 $
+worst	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	4	BRUSDT	-1	2026-08-15 05:27:38	order 277 $	-15.6 $
+worst	2026-08-01_2026-12-29 one deposit	B, life 1.5 [send]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+row	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	all	-	55.1	11.03	12.67	1.62	1748.1	349.6	1204.1	56.2
+month	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	all	202608	38.2	7.64	-	1.56	1096.4	219.3	630.0	60.4
+month	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	all	202609	55.1	11.02	-	1.62	416.2	83.2	476.6	50.1
+month	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	all	202610	0.0	0.00	-	8641282547866.19	9.5	1.9	0.7	66.7
+month	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	all	202612	27.0	5.39	-	1.71	226.0	45.2	96.7	58.4
+row	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	long	-	54.7	10.94	13.30	1.53	1082.8	216.6	794.8	56.1
+month	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	long	202608	35.6	7.13	-	1.52	782.1	156.4	436.6	60.9
+month	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	long	202609	53.2	10.64	-	1.43	183.5	36.7	307.2	49.3
+month	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	long	202610	0.0	0.00	-	8641282547866.19	9.5	1.9	0.7	66.7
+month	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	long	202612	29.8	5.95	-	1.68	107.7	21.5	50.3	55.8
+row	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	short	-	29.8	5.97	9.27	1.84	665.4	133.1	409.3	56.4
+month	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	short	202608	21.8	4.35	-	1.64	314.3	62.9	193.4	59.4
+month	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	short	202609	28.7	5.75	-	2.07	232.8	46.6	169.4	51.6
+month	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	short	202612	18.8	3.76	-	1.79	118.3	23.7	46.4	61.1
+worst	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-34.5 $
+worst	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	4	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+worst	2026-08-01_2026-12-29 one deposit	A, life 1.5 [send]	5	BRUSDT	-1	2026-08-15 05:27:38	order 277 $	-15.6 $
+row	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	all	-	58.2	11.65	13.54	1.67	1863.5	372.7	1182.3	56.4
+month	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	all	202608	38.5	7.70	-	1.58	1193.0	238.6	616.0	60.8
+month	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	all	202609	58.2	11.63	-	1.65	412.1	82.4	469.8	50.1
+month	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	all	202610	0.0	0.00	-	7517146106472.93	8.3	1.7	0.7	66.7
+month	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	all	202612	23.7	4.74	-	1.78	250.0	50.0	95.7	59.0
+row	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	long	-	58.4	11.68	14.54	1.58	1185.7	237.1	782.7	56.2
+month	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	long	202608	37.3	7.47	-	1.54	875.9	175.2	425.6	61.5
+month	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	long	202609	57.0	11.39	-	1.46	182.8	36.6	306.1	48.9
+month	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	long	202610	0.0	0.00	-	7517146106472.93	8.3	1.7	0.7	66.7
+month	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	long	202612	30.6	6.11	-	1.75	118.7	23.7	50.3	55.8
+row	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	short	-	26.0	5.19	8.63	1.89	677.8	135.6	399.6	56.8
+month	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	short	202608	21.2	4.24	-	1.69	317.1	63.4	190.4	59.2
+month	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	short	202609	24.5	4.89	-	2.09	229.3	45.9	163.7	52.3
+month	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	short	202612	13.8	2.75	-	1.90	131.4	26.3	45.4	62.4
+worst	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-34.5 $
+worst	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	4	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+worst	2026-08-01_2026-12-29 one deposit	D4, life 1.5 [send]	5	BRUSDT	-1	2026-08-15 05:27:38	order 277 $	-15.6 $
+row	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	all	-	42.4	8.47	11.40	1.81	925.1	185.0	591.9	54.1
+month	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	all	202608	31.3	6.25	-	1.73	512.6	102.5	293.1	57.0
+month	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	all	202609	41.7	8.33	-	1.84	268.1	53.6	247.0	49.7
+month	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	all	202610	0.0	0.00	-	3752349952377.73	3.8	0.8	0.2	25.0
+month	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	all	202612	23.8	4.75	-	1.84	140.6	28.1	51.7	58.2
+row	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	long	-	32.6	6.53	9.12	1.87	669.3	133.9	381.4	54.7
+month	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	long	202608	28.3	5.67	-	1.91	418.1	83.6	191.9	57.8
+month	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	long	202609	27.4	5.48	-	1.76	171.1	34.2	157.7	50.5
+month	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	long	202610	0.0	0.00	-	3752349952377.73	3.8	0.8	0.2	25.0
+month	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	long	202612	22.0	4.39	-	1.82	76.3	15.3	31.5	56.0
+row	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	short	-	37.4	7.47	11.58	1.69	255.8	51.2	210.6	53.0
+month	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	short	202608	21.2	4.24	-	1.36	94.5	18.9	101.2	55.4
+month	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	short	202609	36.6	7.33	-	2.00	97.0	19.4	89.2	48.3
+month	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	short	202612	16.0	3.19	-	1.88	64.3	12.9	20.2	61.6
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	1	BRUSDT	-1	2026-08-15 05:27:38	order 277 $	-15.9 $
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	2	BULLAUSDT	-1	2026-09-05 06:59:14	order 336 $	-15.7 $
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	3	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	4	PLAYUSDT	1	2026-12-29 23:14:17	order 347 $	-13.0 $
+worst	2026-08-01_2026-12-29 one deposit	version 4, life 3 [send]	5	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+row	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	all	-	50.0	10.00	13.25	1.62	1125.6	225.1	1037.4	53.7
+month	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	all	202608	36.6	7.33	-	1.52	733.4	146.7	541.1	57.9
+month	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	all	202609	50.0	9.99	-	1.61	219.3	43.9	410.2	47.2
+month	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	all	202610	0.0	0.00	-	2668620342949.37	2.7	0.5	0.3	28.3
+month	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	all	202612	24.3	4.87	-	1.77	170.1	34.0	85.9	57.4
+row	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	long	-	43.8	8.76	12.78	1.60	741.1	148.2	667.6	53.6
+month	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	long	202608	30.6	6.13	-	1.55	548.1	109.6	364.8	58.3
+month	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	long	202609	41.0	8.21	-	1.51	103.2	20.6	258.1	46.4
+month	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	long	202610	0.0	0.00	-	2668620342949.37	2.7	0.5	0.3	28.3
+month	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	long	202612	20.4	4.07	-	1.79	87.1	17.4	44.4	55.7
+row	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	short	-	29.6	5.92	9.65	1.65	384.5	76.9	369.8	53.9
+month	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	short	202608	21.0	4.19	-	1.46	185.3	37.1	176.3	57.0
+month	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	short	202609	29.2	5.84	-	1.81	116.1	23.2	152.1	48.7
+month	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	short	202612	18.3	3.66	-	1.77	83.1	16.6	41.5	59.2
+worst	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	1	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.7 $
+worst	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-16.5 $
+worst	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	3	BRUSDT	-1	2026-08-15 05:27:38	order 277 $	-15.9 $
+worst	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	4	BULLAUSDT	-1	2026-09-05 06:59:14	order 336 $	-15.7 $
+worst	2026-08-01_2026-12-29 one deposit	C, life 3 [send]	5	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.4 $
+row	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	all	-	59.4	11.88	13.27	1.62	1175.5	235.1	1090.0	53.9
+month	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	all	202608	36.7	7.35	-	1.53	793.7	158.7	568.3	58.3
+month	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	all	202609	59.3	11.87	-	1.58	214.6	42.9	434.4	47.5
+month	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	all	202610	0.0	0.00	-	2668620342949.37	2.7	0.5	0.3	28.3
+month	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	all	202612	24.4	4.89	-	1.76	164.4	32.9	87.0	56.7
+row	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	long	-	58.6	11.72	13.63	1.59	779.6	155.9	717.8	53.9
+month	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	long	202608	33.0	6.60	-	1.56	607.8	121.6	391.8	58.8
+month	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	long	202609	55.7	11.13	-	1.42	86.1	17.2	280.3	46.8
+month	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	long	202610	0.0	0.00	-	2668620342949.37	2.7	0.5	0.3	28.3
+month	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	long	202612	22.8	4.57	-	1.80	83.0	16.6	45.5	54.3
+row	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	short	-	25.0	4.99	9.39	1.70	395.8	79.2	372.1	53.9
+month	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	short	202608	21.0	4.19	-	1.46	185.8	37.2	176.5	57.1
+month	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	short	202609	23.2	4.63	-	1.95	128.5	25.7	154.2	48.8
+month	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	short	202612	18.2	3.64	-	1.76	81.4	16.3	41.5	59.2
+worst	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-34.5 $
+worst	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	2	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.7 $
+worst	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	3	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-16.5 $
+worst	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	4	BRUSDT	-1	2026-08-15 05:27:38	order 277 $	-15.9 $
+worst	2026-08-01_2026-12-29 one deposit	B, life 3 [send]	5	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.4 $
+row	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	all	-	59.6	11.92	13.45	1.59	1199.9	240.0	1092.7	53.7
+month	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	all	202608	40.1	8.02	-	1.48	785.7	157.1	569.6	58.0
+month	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	all	202609	59.1	11.81	-	1.57	222.0	44.4	435.8	47.6
+month	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	all	202610	0.0	0.00	-	3058260174315.97	3.2	0.6	0.3	28.3
+month	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	all	202612	28.2	5.64	-	1.75	189.0	37.8	87.0	56.7
+row	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	long	-	60.7	12.14	14.34	1.53	751.3	150.3	720.8	53.7
+month	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	long	202608	37.5	7.51	-	1.46	566.4	113.3	393.5	58.4
+month	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	long	202609	55.0	10.99	-	1.41	86.4	17.3	281.5	46.9
+month	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	long	202610	0.0	0.00	-	3058260174315.97	3.2	0.6	0.3	28.3
+month	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	long	202612	25.3	5.06	-	1.78	95.3	19.1	45.5	54.3
+row	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	short	-	27.4	5.48	9.46	1.73	448.5	89.7	371.9	53.9
+month	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	short	202608	22.4	4.49	-	1.52	219.3	43.9	176.2	57.0
+month	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	short	202609	25.2	5.04	-	1.93	135.5	27.1	154.2	48.8
+month	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	short	202612	18.8	3.77	-	1.75	93.7	18.7	41.5	59.2
+worst	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-34.5 $
+worst	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-27.5 $
+worst	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.8 $
+worst	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	4	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+worst	2026-08-01_2026-12-29 one deposit	A, life 3 [send]	5	BRUSDT	-1	2026-08-15 05:27:38	order 277 $	-15.9 $
+row	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	all	-	60.7	12.14	13.65	1.63	1268.7	253.7	1071.7	53.9
+month	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	all	202608	39.9	7.99	-	1.50	844.0	168.8	556.4	58.3
+month	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	all	202609	60.0	12.00	-	1.59	216.7	43.3	429.0	47.4
+month	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	all	202610	0.0	0.00	-	2723454662873.15	2.8	0.6	0.3	28.3
+month	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	all	202612	23.5	4.69	-	1.84	205.2	41.0	86.1	57.3
+row	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	long	-	62.4	12.48	14.89	1.57	808.7	161.7	709.8	53.7
+month	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	long	202608	37.7	7.54	-	1.48	622.5	124.5	384.1	59.0
+month	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	long	202609	56.8	11.35	-	1.42	80.4	16.1	279.9	46.3
+month	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	long	202610	0.0	0.00	-	2723454662873.15	2.8	0.6	0.3	28.3
+month	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	long	202612	25.7	5.14	-	1.87	103.0	20.6	45.5	54.3
+row	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	short	-	24.8	4.96	8.86	1.78	460.0	92.0	361.9	54.2
+month	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	short	202608	21.7	4.34	-	1.56	221.5	44.3	172.3	56.7
+month	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	short	202609	22.2	4.45	-	1.96	136.3	27.3	149.0	49.5
+month	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	short	202612	13.3	2.65	-	1.88	102.3	20.5	40.6	60.6
+worst	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-34.5 $
+worst	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-27.5 $
+worst	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.8 $
+worst	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	4	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+worst	2026-08-01_2026-12-29 one deposit	D4, life 3 [send]	5	CYSUSDT	1	2026-09-04 04:06:10	order 500 $	-16.0 $

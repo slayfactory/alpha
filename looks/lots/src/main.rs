@@ -1,17 +1,17 @@
-//! `alpha-rows [--gate] [--one-deposit] [--extra] [--rows FILE] [--row SPEC]... [--threads N] TABLE|DIR...`, the syntax of a row: `spec.rs`.
+//! `alpha-rows [--gate] [--one-deposit] [--against] [--extra] [--rows FILE] [--row SPEC]... [--threads N] TABLE|DIR...`, the syntax of a row: `spec.rs`.
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use alpha_rows::mark::{hard, marks, Pairing};
-use alpha_rows::report::{gate, table};
+use alpha_rows::report::{beside, gate, table};
 use alpha_rows::roads::Ground;
 use alpha_rows::spec::{file, parse, Spec};
 use alpha_rows::table::Table;
 use anyhow::{bail, ensure, Context, Result};
 
-const USAGE: &str = "alpha-rows [--gate] [--one-deposit] [--extra] [--rows FILE] [--row SPEC]... [--mark ROW|BASE[|ROW|BASE]]... \
-[--hard ROW|BASE]... [--threads N] TABLE|DIR...\n\
+const USAGE: &str = "alpha-rows [--gate] [--one-deposit] [--against] [--extra] [--rows FILE] [--row SPEC]... \
+[--mark ROW|BASE[|ROW|BASE]]... [--hard ROW|BASE]... [--threads N] TABLE|DIR...\n\
 SPEC: [name:] [v4|set|d4|dc|f] streams=v4,s,c life=20 room=1000 caps=S,C big=2 under=1 bigmax=500 brake=on|off \
 marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B cut=2025-10-10,2025-10-11 \
 judge=send|fill apart=on|off";
@@ -19,6 +19,7 @@ judge=send|fill apart=on|off";
 struct Asked {
     gate: bool,
     one_deposit: bool,
+    against: bool,
     extra: bool,
     specs: Vec<Spec>,
     marks: Vec<Pairing>,
@@ -31,6 +32,7 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
     let mut out = Asked {
         gate: false,
         one_deposit: false,
+        against: false,
         extra: false,
         specs: Vec::new(),
         marks: Vec::new(),
@@ -43,6 +45,7 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
         match w.as_str() {
             "--gate" => out.gate = true,
             "--one-deposit" => out.one_deposit = true,
+            "--against" => out.against = true,
             "--extra" => out.extra = true,
             "--row" => out.specs.push(parse(&value()?)?),
             "--rows" => {
@@ -120,7 +123,13 @@ fn main() -> Result<()> {
         } else {
             grounds
         };
-        print!("{}", table(&grounds, &a.specs, a.threads, a.extra)?);
+        // `--against`: the lots of the first row beside every other row, in place of the rows' table
+        let text = if a.against {
+            beside(&grounds, &a.specs, a.threads)?
+        } else {
+            table(&grounds, &a.specs, a.threads, a.extra)?
+        };
+        print!("{text}");
         print!("{}", marks(&grounds, &a.specs, &a.marks, a.threads)?);
         print!("{}", hard(&grounds, &a.specs, &a.hard, a.threads)?);
     }
