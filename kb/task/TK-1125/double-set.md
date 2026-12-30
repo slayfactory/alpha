@@ -6,11 +6,22 @@ The frame of `double.md` binds: ruler, twice (8 720 | 2 730 $) / near (7 415 | 2
 
 **Thesis.** The 3 - 5 % sticks fall on other minutes than version 4's, so more independent small bets carry near twice the $ at the ruler's fall. False if the plain larger order at the same bad case earns as much.
 
+## Best working variant
+
+**The cell to freeze is D4 = d c without the coin brake: 10 000 | 2 077 $ by this page's reader (critic 10 020 | 2 077); without the two bad sticks its fall is 8.10 | 7.87 %. f beside it.** The critic's table (`docs/research/reviews/tk1125-critic-2026-12-30-double.md`):
+
+| 4 ms, FJ \| OD | $ | over version 4 | fall % | bad case % | per risk | fall % without the two bad sticks |
+|---|---|---|---|---|---|---|
+| version 4 | 4 363 \| 1 366 | - | 7.11 \| 7.14 | 7.35 \| 7.53 | 119 \| 36 | 7.11 \| 7.14 |
+| **d c without the coin brake** | **10 020 \| 2 077** | **x 2.30 \| x 1.52** | 10.35 \| 7.87 | 10.35 \| 8.43 | 194 \| 49 | **8.10 \| 7.87** |
+| f = the same + version 4's order x 2 | 10 687 \| 2 255 | x 2.45 \| x 1.65 | 10.35 \| 7.87 | 10.35 \| 8.61 | 207 \| 52 | 9.52 \| 7.87 |
+| f, still sticks at most 250 $ | 9 698 \| 2 161 | x 2.22 \| x 1.58 | 9.01 \| 7.54 | 9.01 \| 8.46 | 215 \| 51 | not counted |
+
 ## Result (30.12; the rules and cells below were written first)
 
 All numbers measured on stored lots. FJ = February - July, OD = 1 October - 18 December 2026. $ on a 500 $ deposit; fall (largest) and bad case in % of 500 $. Target: twice 8 720 | 2 730, near 7 415 | 2 320.
 
-**Best row: f = SET + still S in one deposit (1 000 $ room, no coin brake), version 4's orders x 2 while the fall is under 1 %. FJ 10 687 $ (x 2.45, over twice) | OD 2 255 $ (x 1.65, 97 % of near).** No row is a find by the written rule: the fall on FJ is 10.35 % (small = 8.5 or less).
+**Best row: f = SET + still S in one deposit (1 000 $ room, no coin brake), version 4's orders x 2 while the fall is under 1 %. FJ 10 687 $ (x 2.45, over twice) | OD 2 255 $ (x 1.65, 97 % of near).** f was picked after seeing; the cell named before its $ is e: 10 525 | 2 134 $, x 2.41 | x 1.56, 92 % of near. No row is a find by the written rule: the fall on FJ is 10.35 % (small = 8.5 or less).
 
 | 4 ms | $ FJ \| OD | fall % | bad case % | risk-reward | plain larger version 4 at the same bad case, $ | paired % |
 |---|---|---|---|---|---|---|
@@ -24,13 +35,13 @@ All numbers measured on stored lots. FJ = February - July, OD = 1 October - 18 D
 | **f d c no coin brake + k 2** | **10 687 \| 2 255** | 10.35 \| 7.87 | 10.35 \| 8.61 | 1.80 \| 2.00 | 5 053 \| 1 628 (walked) | 99.9 \| 96.5 |
 | h d c no coin brake + k 1.5 | 10 593 \| 2 193 | 10.35 \| 7.87 | 10.35 \| 8.46 | 1.84 \| 1.98 | 5 053 \| 1 673 (walked) | 99.9 \| 80.0 |
 
-**Why it pays.** The sticks add lots on other coins and minutes: about 3 300 lots a grid taken on FJ (870 on OD) against version 4's 1 480 (475), at a risk-reward of 1.8 - 2.0. The larger order near the top adds $ with the fall unchanged: e - d c = +596 | +183 $ (bad case on OD 8.50 -> 8.66). So the join does not only add falls; it gives twice on FJ, not near twice on OD (e 92 %, f 97 %).
+**Why it pays.** The sticks add lots on other coins and minutes: about 3 300 lots a grid taken on FJ (870 on OD) against version 4's 1 480 (475), at a risk-reward of 1.8 - 2.0. The larger order near the top adds $; the fall stays only because TACUSDT's lot covers it. Without the two bad sticks (TACUSDT, PIEVERSEUSDT) d c without the coin brake falls 8.10 % on FJ and f 9.52 %: FIOUSDT, version 4's own long, doubled to 497 $, -30.1 $ (critic): e - d c = +596 | +183 $ (bad case on OD 8.50 -> 8.66). It gives twice on FJ, not near twice on OD (e 92 %, f 97 %).
 
-**The caveat that changes the decision.** The fall on FJ is not small: 10.35 % (3 ms 10.12; as in life bad case 10.95 - 11.40 against version 4's 8.1 - 8.7). And on OD the fast fills carry it: with half of the fast winners missed f makes 635 $ against version 4's 657 $ (FJ keeps x 2.24).
+**The caveat that changes the decision.** The fall on FJ is not small: 10.35 % (3 ms 10.12; as in life bad case 10.95 - 11.40 against version 4's 8.1 - 8.7). On OD the won fast fills carry it: f is level with version 4 at 48 % of them missed (per $ of bad case at about 43 %; critic), at half it makes 635 against 657 $. FJ stays above at any share.
 
 **Parts.** The coin's own brake costs $ here (d c 9 929 | 1 951 with, 10 000 | 2 077 without). The 1 000 $ room is hardly used (over 500 $ for 0.3 % of FJ's time, 1.6 % of OD's): b -58 | +40 $, c -83 | +126 $. The larger order, with the 500 $ ceiling, adds +417 | +279 $ on version 4 alone and +596 | +183 $ inside d c (H-640, without the ceiling, on version 4: +929 | +359).
 
-**What to try next.** Judge f and a on new days. Measure live, at the smallest order, how many of the sticks' first-ms fills we really get: on OD that stress alone puts f behind version 4.
+**What to try next.** Judge f and a on new days. Measure live, at the smallest order, how many of the won fills inside 4 ms we really get: half of them missed puts f behind version 4 on OD. Every first-ms fill missed does not: 1 367 against 702 $, x 1.95.
 
 ### Other roads, $ (bad case %)
 
@@ -44,6 +55,8 @@ All numbers measured on stored lots. FJ = February - July, OD = 1 October - 18 D
 | f | 12 540 (10.1) | 10 229 (11.4) | 8 938 (11.0) | 3 170 (7.4) | 2 393 (8.5) | 1 865 (8.7) |
 | f / version 4 on the road | x 2.54 | x 2.42 | x 2.35 | x 1.89 | x 1.72 | x 1.56 |
 
+The road the owner set on 29.12, news + 3 ms for the order (`small-sticks.md`), is not in this table. OD there (critic, 24 - 40 draws): version 4 951, d c without the coin brake 1 223, f 1 272 $ (x 1.34, bad case 8.3 / 9.0 / 9.3 %); every order at 6 ms 840 / 1 069 / 1 104, at 8 ms 685 / 628 / 660: f pays on OD to about 7 ms. February - July there: not counted for the still sticks.
+
 ### Stresses at 4 ms, $ (fall % | bad case %)
 
 | row | FJ first ms missed | FJ half of fast winners missed | OD first ms missed | OD half of fast winners missed |
@@ -52,6 +65,8 @@ All numbers measured on stored lots. FJ = February - July, OD = 1 October - 18 D
 | a SET | 6 429 (6.9 \| 7.1) | 4 033 (9.1 \| 9.6) | 1 055 (6.8 \| 8.2) | 543 (8.5 \| 9.5) |
 | d c | 8 303 (10.0 \| 10.0) | 4 989 (11.2 \| 11.7) | 1 289 (6.8 \| 7.9) | 562 (9.2 \| 10.0) |
 | f | 9 050 (10.0 \| 10.0) | 5 224 (11.1 \| 11.8) | 1 367 (7.2 \| 8.2) | 635 (9.0 \| 9.9) |
+
+Every stop sold at the market at once, no limit at the stop (critic): version 4 3 909 | 1 105 $, f 9 073 | 1 411, x 2.32 | x 1.28, risk-reward 1.51 | 1.49. On OD 66 % of f's gain needs that limit to fill.
 
 Without TACUSDT and POWERUSDT: version 4 4 308 | 1 347 $, SET 7 643 | 1 835 $ (fall 8.68 | 6.41).
 
@@ -76,11 +91,11 @@ Worst lot -46.3 | -22.2 $ (version 4 -20.6 | -15.7), longest losing run 11 | 8 (
 - **FJ, c's 10.35 %** = 51.7 $ a grid, 10.07 11:22 - 11.07 15:15 (GMT+4). One lot is 46.3 of it: **TACUSDT long, c, 482 $, stop 0.99 %, filled 11.07 02:26, -46.3 $**, sold about 8.6 % of the entry past its stop. The rest: 7 - 11 small lots, -10 ... -14 $ against +5 ... +8 $.
 - Without that stick (label only): c 10 134 $, fall 8.61, bad case 8.61; d c 10 052 $, 8.61 / 8.61.
 - **OD, c's 8.12 %** (06.12 - 11.12) is no single lot: three of version 4's lose 6.6 - 8.4 $, 23 small ones 56 $ against 36 $ won. Without the worst stick (AINUSDT short, -22.2 $): c 1 858 $, d c 1 984 $, fall unchanged.
-- **Stick lots a grid losing over 25 $ (5 %):** FJ 2.00 of about 2 040 at 4 and 3 ms (-88 | -82 $), 1.77 as in life 0.6, 1.63 at 1.5; OD none on any road.
+- **Stick lots a grid losing over 25 $ (5 %):** FJ 2.00 of about 2 040 at 4 and 3 ms (-88 | -82 $), 1.77 as in life 0.6, 1.63 at 1.5; OD none on any road. OD's none in 493 is chance: at FJ's rate (1 in 1 000) half a lot was due. Planted at 0.8 in 1 000, 9.6 % of the order, the bad case is 12.3 | 11.7 % for f and 11.9 | 11.5 for d c (critic, model).
 - The two are PIEVERSEUSDT short (S, 20.04 09:00, 406 $, stop 1.18 %, -42.2 $, about 9.2 % past the stop) and the TACUSDT lot.
-- **Nothing known before the send marks them.** $ in the book behind the stop: 149 716 and 22 743 against 10 737 / 34 498 / 132 810 (10th / median / 90th of all stick lots). Stop in price steps: 180 and 42 against 27 / 131 / 449. Order: 406 and 482 $ against 158 / 438 / 500. The spread at the send is not stored.
+- **Nothing known before the send marks them.** $ in the book behind the stop: 149 716 and 22 743 against 10 737 / 34 498 / 132 810 (10th / median / 90th of all stick lots). Stop in price steps: 180 and 42 against 27 / 131 / 449. Order: 406 and 482 $ against 158 / 438 / 500. The spread at the send is not stored. Both were sold after the limit's 100 ms at the stop: at the market at once -24.1 and -11.6 $. Selling every stick at once is no cure: BTWUSDT would lose 45.2, ROBOUSDT 37.9, f 9 633 | 1 502 $.
 
-**Limits.** OD chose S's 3 % and 20 ms, the -8 $ over 4 h was found on both ranges: neither range is clean; FJ is one sample of one bad stick. Our orders' effect on the tape is not seen; a lot with no book picture (201 of 6 046 version 4 lots on FJ, 19 of 1 987 OD) is priced at the stored price at any size. The stored-price twin assumes any size fills; the walked twin cannot grow past the book. "No ceiling" (as H-640) gives e 10 664 | 2 056 $; version 4 + k 2 with no ceiling 5 145 | 1 723 $ (H-640: 5 291 | 1 725, admission by version 4's size there).
+**Limits.** OD chose S's 3 % and 20 ms, the -8 $ over 4 h was found on both ranges: neither range is clean; FJ is one sample of one bad stick. Our orders' effect on the tape is not seen; a lot with no book picture (201 of 6 046 version 4 lots on FJ, 19 of 1 987 OD) is priced at the stored price at any size. The stored-price twin assumes any size fills; the walked twin cannot grow past the book. "No ceiling" (as H-640) gives e 10 664 | 2 056 $; version 4 + k 2 with no ceiling 5 145 | 1 723 $ (H-640: 5 291 | 1 725, admission by version 4's size there). The still 10 % was found on 5 % sticks with both ranges seen, x 2 under 1 % on each range, f over e after seeing. With every number taken from the other range f is x 2.47 | x 1.59 (critic). 34 | 36 % of the still sticks' orders are over a tenth of the $ printed past our price; held to a tenth, f makes 9 122 | 1 993 $.
 
 **Files** (`double-set/`): `rows-*.tsv` rows a - d, `join/` items 6 - 8 (`join-rows`, `join-roads`, `join-stress`, `item6`, `item6-rows`; in `item6` the sale price and way-out columns are empty, the figure past the stop is derived from $ and order). Reader `looks/src/assembly/rows/sticks/double.rs`, glue `tools/p42/tk1125/double-set/`. Lots, lists, quotes and logs: `box:offload-srv-2026-12-28/tk1125-double-set-lots.tar.zst` (138 MB, read back equal); my scratch on srv is deleted.
 
@@ -162,3 +177,15 @@ Over the floor of 60: **c stays.**
 
 - **Two rows:** f with every small stick's order (list S and still c) at most **300 $**, and at most **250 $**. As in H-640: the order is the brake's share of the lot's size, then cut at the ceiling. Version 4's lots as in f (x 2 while the fall is under 1 %, 500 $ an order at most), room 1 000 $, no coin brake.
 - **Tables as before:** 4 ms, 3 ms, as in life 0.6 and 1.5 ms, the two stresses at 4 ms, months, the worst five lots (the deposit's real path, a lot once over the four grids), both ranges, the plain twins (stored price, walked). Against f itself.
+
+## Items 11 and 12: H-642, the sticks' order lives 40 ms (written before this reader's numbers of it)
+
+**Thesis.** A small stick that fills 21 - 40 ms after the order's arrival is still the end of the same blow (critic: R 0.90 | 1.34 for S, 0.86 | 1.80 for the still ones), so 40 ms adds lots that need no kindness of the first ms and brings October - December near twice at a smaller fall. False if the $ of the added lots are not there on the as-in-life roads or under the missed-fill stress.
+
+**Seen before this page wrote it:** the critic counted 40 ms at 4 ms (D4 10 154 | 2 234, f 10 824 | 2 344 $). New here: 3 ms; as in life with the order's way 0.6 and 1.5 ms and with news + 3 ms; the two stresses and the third, «every stop sold at the market at once» (no limit at the stop); the paired share against the plain larger version 4; months long / short / all and % of 500 $; the worst five lots; the lots filled at 21 - 40 ms by road, a grid and their R (net over the stop's distance + fees).
+
+- **Rows:** D4 and f with every 3 - 5 % stick (list S and still) living 40 ms. **Labels** at 4 ms: 30 and 60 ms. The sticks' lots are the stored ones of the same engine cells, kept by their own fill delay; no engine pass.
+- **As in life** as before (60 draws; an S order 12 ms late and more does not fill - kept for every life).
+- **Item 12, the joined rows:** D4 at 40 ms with the still sticks at most 250 $, and with every stick at most 300 $; 4 and 3 ms. The insurance read as best is the one that gives up fewer $ per point of February - July's fall.
+- Beside every row the fall and $ without the two bad sticks (TACUSDT long of 11.07 and PIEVERSEUSDT short of 20.04, on every road), a label.
+
