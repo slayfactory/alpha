@@ -268,6 +268,11 @@ elif [ "$STAGE" = read ]; then
   [ -s "$D/health.pushed" ] || { echo "REFUSED: the health counts are not pushed"; exit 1; }
   [ ! -e "$D/read/done" ] || { echo "REFUSED: $D was read once"; exit 1; }
   [ ! -s "$D/read/rows.part" ] || { echo "REFUSED: a read died with figures in rows.part"; exit 1; }
+  # a FAULT health count of either registration stops the reading
+  if grep -qs '^FAULT' "$D/health-sends.tsv" "$W/health-sends.tsv"; then
+    grep -hs '^FAULT' "$D/health-sends.tsv" "$W/health-sends.tsv" || true
+    echo "REFUSED: a FAULT health count"; exit 1
+  fi
   # PS-1575 first, by its own script and its own once-only marker
   [ -n "${DAY29:-}" ] || [ -e "$W/read/marks.tsv" ] || BIN=$CLEANBIN bash "$CLEAN/srv.sh" "$FROM" "$TO" "$W" 4 "$STORE" read "$WORD"
   (cd "$D" && sha256sum --quiet -c seal.sha256)

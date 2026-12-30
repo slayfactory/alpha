@@ -109,10 +109,46 @@ pub fn join(a: Word, b: Word) -> Word {
     }
 }
 
-/// Whether a fall, a bad case (% of the deposit) and a reward are those of a pass.
-#[must_use]
-pub fn small(fall: f64, bad: f64, reward: f64) -> bool {
-    fall <= SMALL_FALL && bad <= SMALL_BAD && reward >= REWARD
+/// What is said after a keep, near or twice, over the readings the word is made of (each with its name): a fall or a bad case
+/// over its line is said with the reading that missed by most; else a reward under its line with its worst reading; else a pass.
+pub(crate) fn after(readings: &[(String, Sides)]) -> String {
+    let over = |s: &Sides| (s.fall / SMALL_FALL).max(s.bad / SMALL_BAD);
+    let worst_fall = readings
+        .iter()
+        .max_by(|a, b| over(&a.1).total_cmp(&over(&b.1)));
+    let worst_reward = readings
+        .iter()
+        .min_by(|a, b| a.1.reward.total_cmp(&b.1.reward));
+    let (Some((on, s)), Some((reward_on, r))) = (worst_fall, worst_reward) else {
+        return String::new();
+    };
+    let falls = format!(
+        "fall {:.2} vs version 4 {:.2} %, bad case {:.2} vs {:.2} %",
+        s.fall, s.base_fall, s.bad, s.base_bad
+    );
+    if s.fall > SMALL_FALL || s.bad > SMALL_BAD {
+        let missed: Vec<String> = [
+            (s.fall > SMALL_FALL).then(|| format!("fall over {SMALL_FALL} %")),
+            (s.bad > SMALL_BAD).then(|| format!("bad case over {SMALL_BAD} %")),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        return format!(
+            "more $, the fall is not small: {} on {on}; {falls}: not a pass",
+            missed.join(" and ")
+        );
+    }
+    if r.reward < REWARD {
+        return format!(
+            "more $ at a small fall, risk / reward {:.2} against version 4's {:.2}, under the frame's {REWARD} ({reward_on}; {falls}): not a pass",
+            r.reward, r.base_reward
+        );
+    }
+    format!(
+        "a pass: {falls}, risk / reward {:.2} against {:.2}",
+        r.reward, r.base_reward
+    )
 }
 
 /// `ROW|BASE` or `ROW|BASE|ROW_CUT|BASE_CUT`, rows by their names.
@@ -158,16 +194,17 @@ fn named(specs: &[Spec], name: &str, blind: bool) -> Result<Spec> {
     Ok(spec)
 }
 
-/// A row's figures and its base's: $, largest fall %, bad case %, the reward.
-#[derive(Clone, Copy)]
-struct Sides {
-    usd: f64,
-    base: f64,
-    fall: f64,
-    base_fall: f64,
-    bad: f64,
-    base_bad: f64,
-    reward: f64,
+/// A row's figures and its base's: $, largest fall %, bad case %, the mean winning lot over the mean losing one.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Sides {
+    pub(crate) usd: f64,
+    pub(crate) base: f64,
+    pub(crate) fall: f64,
+    pub(crate) base_fall: f64,
+    pub(crate) bad: f64,
+    pub(crate) base_bad: f64,
+    pub(crate) reward: f64,
+    pub(crate) base_reward: f64,
 }
 
 fn sides(g: &Ground, a: &Spec, b: &Spec, threads: usize) -> Result<Sides> {
@@ -181,13 +218,14 @@ fn sides(g: &Ground, a: &Spec, b: &Spec, threads: usize) -> Result<Sides> {
         bad: pct(a.bad[0]),
         base_bad: pct(b.bad[0]),
         reward: x.reward,
+        base_reward: y.reward,
     })
 }
 
 fn line(out: &mut String, start: &str, s: Sides) {
     let _ = write!(
         out,
-        "{start}\tusd {:.1}\tbase {:.1}\tx {:.3}\tover {:.1}\tfall_pct {:.3}\tbase_fall_pct {:.3}\tbad_pct {:.3}\tbase_bad_pct {:.3}\trisk_reward {:.3}",
+        "{start}\tusd {:.1}\tbase {:.1}\tx {:.3}\tover {:.1}\tfall_pct {:.3}\tbase_fall_pct {:.3}\tbad_pct {:.3}\tbase_bad_pct {:.3}\trisk_reward {:.3}\tbase_risk_reward {:.3}",
         s.usd,
         s.base,
         s.usd / s.base,
@@ -196,7 +234,8 @@ fn line(out: &mut String, start: &str, s: Sides) {
         s.base_fall,
         s.bad,
         s.base_bad,
-        s.reward
+        s.reward,
+        s.base_reward
     );
 }
 
@@ -211,9 +250,8 @@ fn mark(
     threads: usize,
 ) -> Result<()> {
     let mut got: Option<Word> = None;
-    // the first reading with all days in: its figures are said with the word
-    let mut said: Option<Sides> = None;
-    let mut calm = true;
+    // every reading by its name; the first one, with all days in, says the cause of a no
+    let mut readings: Vec<(String, Sides)> = Vec::new();
     for &(set, g) in sets {
         for blind in [false, true] {
             let mut word_of = None;
@@ -225,9 +263,8 @@ fn mark(
                     threads,
                 )?;
                 let w = word(s.usd, s.base, s.fall);
-                said.get_or_insert(s);
-                calm &= small(s.fall, s.bad, s.reward);
                 let lots = if blind { "pictured" } else { "all lots" };
+                readings.push((format!("{set}, {lots}, {row}"), s));
                 line(
                     out,
                     &format!("mark\t{}\t{set}\t{lots}\t{row}\t{base}", g.name),
@@ -244,13 +281,10 @@ fn mark(
             got = Some(got.map_or(w, |x| join(x, w)));
         }
     }
-    let (got, s) = (got.context("no tables")?, said.context("no reading")?);
+    let got = got.context("no tables")?;
+    let s = readings.first().context("no reading")?.1;
     let range = sets.first().map_or("", |x| x.1.name.as_str());
     let _ = write!(out, "word\t{range}\t{}\t{}", pair.row, got.text());
-    let falls = format!(
-        "fall {:.2} vs version 4 {:.2} %, bad case {:.2} vs {:.2} %",
-        s.fall, s.base_fall, s.bad, s.base_bad
-    );
     let _ = match got {
         Word::No => writeln!(
             out,
@@ -259,8 +293,7 @@ fn mark(
             s.base_fall
         ),
         Word::Between => writeln!(out),
-        _ if calm => writeln!(out, "\ta pass: {falls}"),
-        _ => writeln!(out, "\tmore $, at a larger fall: {falls}"),
+        _ => writeln!(out, "\t{}", after(&readings)),
     };
     Ok(())
 }

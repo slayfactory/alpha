@@ -2,7 +2,7 @@
 
 use std::io::BufReader;
 
-use crate::mark::{both, cause, join, marks, small, word, Pairing, Word};
+use crate::mark::{after, both, cause, join, marks, word, Pairing, Sides, Word};
 use crate::measure::{against, book, extra, month, room, trades};
 use crate::report::{gate, read, table};
 use crate::roads::{of, Ground, DAY_MS};
@@ -402,8 +402,39 @@ fn the_marks_say_their_words() {
     assert_eq!(join(Word::Keep, Word::No), Word::Between);
     assert_eq!(join(Word::No, Word::Keep), Word::Between);
     assert_eq!(join(Word::No, Word::Between), Word::Between);
-    assert!(small(8.5, 9.0, 1.8));
-    assert!(!small(8.51, 9.0, 1.8) && !small(8.5, 9.01, 1.8) && !small(8.5, 9.0, 1.79));
+}
+
+#[test]
+fn the_sentence_after_a_word_parts_a_small_fall_from_the_reward() {
+    let at = |fall: f64, bad: f64, reward: f64| Sides {
+        fall,
+        bad,
+        reward,
+        base_reward: 1.87,
+        ..Sides::default()
+    };
+    let say = |v: &[(&str, Sides)]| {
+        let v: Vec<(String, Sides)> = v.iter().map(|x| (x.0.to_owned(), x.1)).collect();
+        after(&v)
+    };
+    let small = say(&[("a", at(6.73, 7.24, 1.64))]);
+    assert!(
+        small.starts_with("more $ at a small fall, risk / reward 1.64 against version 4's 1.87"),
+        "{small}"
+    );
+    let small = say(&[("a", at(2.0, 2.0, 1.7))]);
+    assert!(small.starts_with("more $ at a small fall"), "{small}");
+    // the reading that missed by most is named, not the first one
+    let large = say(&[("a", at(2.0, 2.0, 1.9)), ("b", at(9.0, 7.0, 1.64))]);
+    assert!(
+        large.starts_with("more $, the fall is not small: fall over 8.5 % on b; fall 9.00"),
+        "{large}"
+    );
+    assert!(say(&[("a", at(8.6, 7.0, 2.0))]).starts_with("more $, the fall is not small"));
+    let bad = say(&[("a", at(8.5, 9.01, 2.0))]);
+    assert!(bad.contains("bad case over 9 % on a"), "{bad}");
+    let pass = say(&[("a", at(8.5, 9.0, 1.8)), ("b", at(2.0, 2.0, 2.5))]);
+    assert!(pass.starts_with("a pass: fall 8.50"), "{pass}");
 }
 
 #[test]
