@@ -20,7 +20,7 @@ The page infers a stop from the lot's table: the limit rested, or the sale at on
 | largest fall, C3 - C5 (C 7.17 \| 5.88) | 7.61 \| 5.80 - 5.93 | 7.61 \| 5.80 |
 
 - The unseen stops are those where the price came back during the flight: half of them were sold at a gain.
-- **The word holds:** on February - July no row reaches the 5 % asked. Taking every exit of a stick for a fired stop gives +2.2 % there at most.
+- **The word holds:** on February - July no row reaches the 5 % asked. Counting every other exit of a stick as a fired stop too changes nothing (+2.3 % at most).
 - **False on the page:** «only 25 | 20 lots»; C4 and C5 lacking the 5 % «on both ranges» (they pass it on October - December). In the card: «+ 0.4 | + 4.5 % $ at most». L-1225 has the same count.
 - **To do:** put the right column beside the page's, name February - July as the range that fails, correct the card and add an amendment to L-1225. No new run is needed for the word; bad case, stresses and other roads by the engine's word are not counted.
 
