@@ -257,3 +257,13 @@ Test-only items that stay, a test compares or drives live code with them:
 - `month::DEFAULT` / `ms0_f` - the expected values of the live `Month::parse` test.
 
 **Round 5, the tools rows.** Out: scripts of the `archive/` directories and scripts calling a command that left, when they belong to the stick research, arbitrage or another experiment, no kept script (an index - README, report template - is no caller), live page, unit or workflow names them, and the file equals the tag's. Stayed of the 547 for the border: named by a kept script or code 95 (`tools/analyze/p17-g81-thresholds.py`, named by `registry/p17_scope.py`), breakout line in `tools/p42` 49 (`p42/archive/charts.py`), collector 12 (`tools/archive/chain-day.sh`), named by a live page 6 (`compute/archive/day-cells.sh`).
+
+**Round 5, the data of TK-1125.** Out: nothing, so no `data-out.tsv`. All 463 non-md files over 100 KB (234 MB) of `kb/task/TK-1125/` are named: by file name 202, by their directory 254, by a glob 7 (markdown bold is not counted as a glob). If a directory mention did not count, 22 files (4.6 MB) would be named by nothing. A file of the tag comes back by `git show archive/before-clean-2026-12-30:<path> > <path>`.
+
+**Round 5, totals** (from `3465115ce`):
+
+| group | files gone | lines gone | MB gone |
+|---|---|---|---|
+| Rust (29 files edited, `Cargo.lock` with them) | 0 | 1 773 net | 0.07 |
+| tools scripts | 385 | 25 132 | 1.57 |
+| data of TK-1125 | 0 | 0 | 0 |
