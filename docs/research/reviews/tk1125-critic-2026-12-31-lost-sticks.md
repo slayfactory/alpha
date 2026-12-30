@@ -130,3 +130,61 @@ These sticks are 14 | 22 % of the sticks and hold 34 | 42 % of their lost $. The
 ## Not checked
 
 Other roads and stresses of the lever but the first ms; the 72 days and 2025 (not read); the kinds of H-645 at 3, 6, 8 ms; whether a robot's cut order would meet the step and the smallest size of a coin. My replay is analysis only (`/dev/shm/tk1125-critic-w` on srv, gone at a reboot); a registered row belongs in `alpha-rows`.
+
+# The 2025 registration, last look before the Chronicle
+
+Reviewed: `kb/task/TK-1125/double-2025/prereg.md` @ cf0b63fee (branch `t3/tk1125-texts-31`), its change against master, `robot-room.md`, `looks/lots/src/roads.rs`, `double-2025/srv.sh`; H-646's page and `spec.rs` @ 82978a073. Nothing of 2025 was read.
+
+**Verdict: FIX, texts only: 1 and 3 below are needed, 2 if H-646 is to be read on these days. With them in, the body is ready for `chron.py psec add P-42 --prereg`; no further reading by me is needed. No mark, road or row changes.**
+
+Owner: «чистый форвард это любой ансин разве нет? хоть в прошлое хоть в будущее» · «выясни как удвоить прибыль без просадки или с малой просадкой»
+
+Scope vs owner words: «любой ансин» - these days are unseen once; a second row read after C's word is known is a second look, so it is bound before the days open. No other topic opened.
+Speed first: no run; H-646 on these days needs no engine pass (below).
+Drop basis: 0 conditions, 0 checked as detectors, 0 only label (the three sentences and the clause add none to C).
+False positive: H-646 read after a weak word of C could be taken for a rescue of C (its gain on seen days, + 573 | + 316 $); the clause forbids it.
+False negative: without the clause the body forbids H-646 on the only large unseen set held (166 days).
+
+## 1. The three sentences
+
+- **The wait: true**, moves nothing.
+- **The as-in-life rows: one word is false.** The order's time is not fixed. `way()` draws it: the named ms is the middle, one draw in ten is over twice that. Replace the sentence by
+> The as-in-life rows add to the news a time for the order that is drawn, 0.6 / 1.5 / 3 ms at the middle and one in ten over twice that. The 3 ms holds the wait (0.6 the order, up to 1 the wait, the rest the robot's own work, not timed); the 1.5 ms holds the order and most of the wait and nothing for the robot's work; the 0.6 ms does not hold the wait.
+- **The room and the refusal: true.** C 8 170 -> 8 143 and 1 701 -> 1 643, version 4 4 387 -> 4 360 and 1 370 -> 1 317 (53.5 $ unrounded); falls 7.17 | 5.88 and 7.11 | 7.14 % on both sides. The refusal alone at 0 $ is the verifier's replay (`tk1125-verifier-2026-12-31-robot-room.md`), not a row of the page's table. The sentence moves no word on the seen days: C over version 4 is x 1.24 and + 331 $ without the room, x 1.25 and + 326 $ with it, on October - 18 December.
+
+## 2. Does anything of this night change a mark, a road or a row?
+
+No.
+- **The ms rule:** the wait lies inside the 4 ms and the road clause already counts from the stamp of ms t. A longer road is met by the clause "over 4 to 6 ms: the weaker of the words".
+- **The room:** it takes nearly the same $ from both rows, so ratio and difference stand.
+- **The sticks that run on:** they are part of the frozen C. A change here would be a new row chosen after the freeze.
+
+**H-646 on these days: yes, but only with a clause in this body.** As written it is forbidden three times: "no other reading of S is made on these days", "No new pass, no other row", and PS-1575's Row H line (S is read once). After `psec add` the clause cannot be added. Put after "No new pass, no other row.":
+> One exception. One row of H-646 (C with version 4's order cut to the room left beside a stick) may be read once on these days, if its own registration is in the Chronicle before the read marker of PS-1575 and names one row. It is read only after C's word is written and pushed, and only if that word at 4 ms is keep, near or twice. It is made from the same sealed inputs without an engine pass. It moves no word of C and rescues none; if it is not registered by then, it is not read here.
+
+If the coordinator does not want the clause, the body stands as it is and H-646 is read on days from 30.12.2026 only.
+
+**What H-646's own registration must say:**
+1. One row, A or B, named; chosen by the page's written rule on seen days. If that rule names none, there is no registration. The number of forms tried (about ten) and that neither row can pass the page's own rule as a whole on seen days.
+2. Its base: C with every sent order in the room (`resting=on`), not the C of the word. Both $ of C are printed, so the reader sees which one the gain is over.
+3. The inputs. "From the stored tables" is not enough: the sealed tables hold filled lots only. The sealed order lists (`v/sn/p*/blow-orders.tsv`, under `seal.sha256`) hold the rest; the table of sent orders is written from them by a later reader than the pinned one. So: its own md5 of reader and `alpha-rows`, the seal checked again, its own marker.
+4. The gate: the new program with `beside` and `resting` off gives C and version 4 of the pinned program line by line; the count of sent orders closes with no remainder.
+5. The marks: $ at least C + 5 %; largest fall at most C's + 0.5 % of the deposit and at most 11 %; otherwise "too few", or "no" at or under C's $ or over 11 %. C's `x 1.2` and "twice" are not used for it.
+6. **Both ways of 10 - 11 October and of the lots with no picture of the book:** `resting=on` refuses `cut=` and `blind=drop` today (`spec.rs`, the last `ensure`). Either the program learns them before the registration, or these readings go with `resting` off for the row and for C, said so.
+7. The row with the fills of the first ms missed, `resting` off for both: above C, else "too few". On October - 18 December this is where the gain was thin (+ 33 $).
+8. What follows from a pass: a candidate for days from 30.12.2026, nothing adopted. A pass is said as the second look at the same days.
+
+## 3. The page beside the body
+
+`double-2025.md` line 19 still says "about 19 | 42 $, at most 52 | 100 $", and the body points to that page. Add to the body after "The page: ... @ 3e7d3eb8a.":
+> Where the page and this text differ, this text stands (the page's figures of the room of unfilled orders are older).
+
+The program, `rows.txt`, `srv.sh` and the pins are untouched by all three texts.
+
+## Development
+
+- **Works:** the word of C rests on a ratio that the night's findings did not move.
+- **Why:** the wait and the room hit both rows alike.
+- **Next:** the three texts, `psec add`; H-646 finishes on seen days, and if its rule names a row, items 1 - 8 go into the Chronicle before PS-1575's marker.
+
+Not checked: that the later reader writes the sent orders of 2025 without a remainder (it closed on the four seen ranges); the size of H-646 on the 72 days (being counted).
