@@ -196,8 +196,14 @@ fn spans(words: &[String]) -> Result<Vec<Span>> {
 
 pub fn run(a: &Args) -> Result<()> {
     ensure!(
-        a.gaps || a.sticks.is_some() || a.widths || a.clean || a.forward || !a.site.is_empty(),
-        "assembly: one of --gaps, --sticks, --widths, --clean, --forward, --site"
+        a.gaps
+            || a.sticks.is_some()
+            || a.sends
+            || a.widths
+            || a.clean
+            || a.forward
+            || !a.site.is_empty(),
+        "assembly: one of --gaps, --sticks, --sends, --widths, --clean, --forward, --site"
     );
     let ranges = spans(&a.range)?;
     let second = spans(&a.second_range)?;
