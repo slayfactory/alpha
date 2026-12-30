@@ -266,14 +266,18 @@ fn together(spec: &Spec, given: &[(&str, &str)]) -> Result<()> {
         "life= and caps= are the sticks': add streams=v4,s[,c] or a preset set|d4|dc|f"
     );
     ensure!(
+        spec.c || !given.iter().any(|x| x.0 == "caps" && x.1.contains(',')),
+        "caps=S,c names a cap of the still sticks and the row has none: caps=$, or streams=v4,s,c or a preset d4|dc|f"
+    );
+    ensure!(
         spec.missed.is_none() || matches!(spec.road, Road::Ms(_)),
         "missed= goes with road=3|4|6|8 only"
     );
     Ok(())
 }
 
-/// One row's text. A name is what stands before the first `:` when no `=` does; without it the text is the name. A preset's
-/// name before the `:` asks for that preset after it.
+/// One row's text. A name is what stands before the first `:` when no `=` does; without it the text is the name. A name
+/// that begins with a preset's (`f, wide`) asks for that preset after the `:`.
 pub fn parse(text: &str) -> Result<Spec> {
     let text = text.trim();
     let (name, rest, named) = match text.split_once(':') {
@@ -281,10 +285,11 @@ pub fn parse(text: &str) -> Result<Spec> {
         _ => (text, text, false),
     };
     let mut words = rest.split_whitespace().peekable();
-    if named && preset(name).is_ok() {
+    let head = name.split(|c: char| !c.is_ascii_alphanumeric()).next();
+    if let Some(head) = head.filter(|&h| named && preset(h).is_ok()) {
         ensure!(
-            words.peek().is_some_and(|w| w.eq_ignore_ascii_case(name)),
-            "`{name}:` is a preset's name: write `{name}: {name} ...`, or another name"
+            words.peek().is_some_and(|w| w.eq_ignore_ascii_case(head)),
+            "`{name}:` begins with a preset's name: write `{name}: {head} ...`, or begin it with another word"
         );
     }
     let mut spec = match words.peek() {
@@ -296,6 +301,10 @@ pub fn parse(text: &str) -> Result<Spec> {
         let (key, value) = w
             .split_once('=')
             .with_context(|| format!("{w}: key=value"))?;
+        ensure!(
+            !given.iter().any(|x: &(&str, &str)| x.0 == key),
+            "{key}= is given twice: {text}"
+        );
         set(&mut spec, key, value).with_context(|| w.to_owned())?;
         given.push((key, value));
     }

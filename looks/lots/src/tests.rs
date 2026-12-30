@@ -255,9 +255,13 @@ refused! {
     drop_of_nothing: "f drop=" => "drop=COIN";
     life_without_sticks: "v4 life=40" => "life= and caps= are the sticks";
     caps_without_sticks: "caps=300" => "life= and caps= are the sticks";
-    a_presets_name_without_it: "f: caps=300" => "is a preset's name";
-    a_presets_name_over_another: "F: v4" => "is a preset's name";
-    a_presets_name_alone: "d4:" => "is a preset's name";
+    a_presets_name_without_it: "f: caps=300" => "a preset's name";
+    a_presets_name_over_another: "F: v4" => "a preset's name";
+    a_presets_name_alone: "d4:" => "a preset's name";
+    a_longer_name_without_its_preset: "f, wide: big=2" => "write `f, wide: f ...`";
+    a_longer_name_over_another_preset: "D4 40: f life=40" => "a preset's name";
+    a_key_given_twice: "f life=30 life=40" => "life= is given twice";
+    a_still_cap_without_still_sticks: "set caps=300,250" => "cap of the still sticks";
 }
 
 #[test]
@@ -272,6 +276,9 @@ fn a_coin_no_table_holds() {
 fn the_edges_of_what_a_key_takes() {
     for row in [
         "f: f caps=300",
+        "f, wide: f big=2",
+        "fast: caps=300 streams=v4,s",
+        "set caps=300",
         "f life=60 first=60 big=4 bigmax=none",
         "f life=1 first=0 big=0.01 under=100 missed=100",
         "d4 brake=off",
