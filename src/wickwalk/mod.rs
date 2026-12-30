@@ -62,3 +62,5 @@ pub mod tape;
 mod calmonth_tests;
 #[cfg(test)]
 mod position_tests;
+#[cfg(test)]
+mod tests;
