@@ -33,7 +33,6 @@ pub(crate) struct Piece {
     pub(crate) t: i64,
     pub(crate) freed: f64,
     pub(crate) pnl: f64,
-    take: bool,
 }
 
 #[derive(Clone)]
@@ -42,8 +41,6 @@ pub(crate) struct Trade<'a> {
     pub(crate) size: f64,
     pub(crate) pnl: f64,
     pub(crate) pieces: Vec<Piece>,
-    /// coins the take sold
-    taken: f64,
 }
 
 /// `lead` = how long before the exit's fill the take stops: 0 = walked with the rest (the page), 4 = `exit-ahead`'s reading.
@@ -85,7 +82,6 @@ pub(crate) fn taking(
             t,
             freed: got * l.p_in,
             pnl: got * l.sign() * (lim - l.p_in) - got * (lim + l.p_in) * MAKER,
-            take: true,
         });
     }
     let rest = (size - taken * l.p_in).max(0.0);
@@ -93,14 +89,12 @@ pub(crate) fn taking(
         t: l.t_out,
         freed: rest,
         pnl: rest * l.net,
-        take: false,
     });
     Trade {
         l,
         size,
         pnl: pieces.iter().map(|p| p.pnl).sum(),
         pieces,
-        taken,
     }
 }
 
@@ -130,7 +124,6 @@ pub(crate) fn parted<'a>(
                 t,
                 freed: got * l.p_in,
                 pnl: got * l.sign() * (lim - l.p_in) - got * (lim + l.p_in) * MAKER,
-                take: true,
             });
         }
     }
@@ -139,14 +132,12 @@ pub(crate) fn parted<'a>(
         t: t_out,
         freed: rest,
         pnl: rest * net,
-        take: false,
     });
     Trade {
         l,
         size,
         pnl: pieces.iter().map(|p| p.pnl).sum(),
         pieces,
-        taken,
     }
 }
 

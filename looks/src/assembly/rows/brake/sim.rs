@@ -61,15 +61,9 @@ impl Room {
 
 /// What the deposit does with its next order.
 #[derive(Clone, Copy)]
-pub enum Rule<'a> {
+pub enum Rule {
     /// every order at one size
     Flat(usize),
-    /// half from a fall of `on` $ until it is under `off`
-    Half { on: f64, off: f64 },
-    /// no orders from a fall of `on` $ until the paper deposit has won back half of it
-    Stop { on: f64 },
-    /// each lot's size chosen ahead: `None` = not sent
-    Chosen(&'a [Option<usize>]),
     /// the launch brake (`sitecount::brake`): the size by what had closed at the lot's own send
     At(Form),
 }
@@ -108,54 +102,6 @@ impl PartialOrd for At {
 impl Ord for At {
     fn cmp(&self, o: &Self) -> std::cmp::Ordering {
         self.t.cmp(&o.t).then_with(|| self.pnl.total_cmp(&o.pnl))
-    }
-}
-
-#[derive(Default)]
-struct State {
-    closed: f64,
-    peak: f64,
-    on: bool,
-    paper: f64,
-    paper_top: f64,
-    paper_low: f64,
-}
-
-impl State {
-    fn real(&mut self, rule: &Rule<'_>, pnl: f64) {
-        self.closed += pnl;
-        self.peak = self.peak.max(self.closed);
-        let fall = self.peak - self.closed;
-        match *rule {
-            Rule::Half { on, off } => {
-                if !self.on && fall >= on - 1e-9 {
-                    self.on = true;
-                } else if self.on && fall < off {
-                    self.on = false;
-                }
-            }
-            Rule::Stop { on } => {
-                if !self.on && fall >= on - 1e-9 {
-                    self.on = true;
-                    self.paper_top = self.paper + fall;
-                    self.paper_low = self.paper;
-                }
-            }
-            Rule::Flat(_) | Rule::Chosen(_) | Rule::At(_) => {}
-        }
-    }
-
-    fn paper(&mut self, pnl: f64) {
-        self.paper += pnl;
-        if !self.on {
-            return;
-        }
-        self.paper_low = self.paper_low.min(self.paper);
-        if self.paper >= (self.paper_top + self.paper_low) / 2.0 {
-            self.on = false;
-            // the fall is counted afresh
-            self.peak = self.closed;
-        }
     }
 }
 
@@ -213,16 +159,14 @@ impl CoinBrake {
     }
 }
 
-/// Deals `lots` = (place, shift ms) in the order given (by fill). `paper` = the full deposit's closed pieces in time order (read
-/// by `Rule::Stop` alone). `record` keeps the closed pieces and the taken lots.
+/// Deals `lots` = (place, shift ms) in the order given (by fill). `record` keeps the closed pieces and the taken lots.
 pub fn deal(
     all: &[Lot1],
     order: impl Iterator<Item = (usize, i64)>,
-    rule: &Rule<'_>,
-    paper: &[(i64, f64)],
+    rule: &Rule,
     record: bool,
 ) -> Dealt {
-    deal_in(&Room::PAGE, all, order, rule, paper, record)
+    deal_in(&Room::PAGE, all, order, rule, record)
 }
 
 /// [`deal`] in another room than the page's.
@@ -230,12 +174,10 @@ pub fn deal_in(
     room: &Room,
     all: &[Lot1],
     order: impl Iterator<Item = (usize, i64)>,
-    rule: &Rule<'_>,
-    paper: &[(i64, f64)],
+    rule: &Rule,
     record: bool,
 ) -> Dealt {
     let mut out = Dealt::default();
-    let mut state = State::default();
     let mut open: BinaryHeap<Reverse<At>> = BinaryHeap::new();
     let mut held: Vec<(i64, f64)> = Vec::new();
     // H-633, a coin and side: the ends of the open lot of the sticks and of version 4's
@@ -245,43 +187,24 @@ pub fn deal_in(
         Rule::At(form) => Some(Replay::new(form)),
         _ => None,
     };
-    let mut seen = 0;
-    let mut close =
-        |upto: i64, state: &mut State, open: &mut BinaryHeap<Reverse<At>>, out: &mut Dealt| loop {
-            let real = open.peek().map(|x| x.0.t).filter(|&t| t <= upto);
-            let ghost = paper.get(seen).copied().filter(|x| x.0 <= upto);
-            match (real, ghost) {
-                (Some(t), Some((g, pnl))) if g <= t => {
-                    state.paper(pnl);
-                    seen += 1;
-                }
-                (None, Some((_, pnl))) => {
-                    state.paper(pnl);
-                    seen += 1;
-                }
-                (Some(_), _) => {
-                    let Some(Reverse(a)) = open.pop() else { break };
-                    state.real(rule, a.pnl);
-                    let [all, long, short] = &mut out.sides;
-                    all.add(a.pnl);
-                    if a.long { long } else { short }.add(a.pnl);
-                    if record {
-                        out.closed.push((a.t, a.pnl));
-                    }
-                }
-                (None, None) => break,
+    let close = |upto: i64, open: &mut BinaryHeap<Reverse<At>>, out: &mut Dealt| {
+        while open.peek().is_some_and(|x| x.0.t <= upto) {
+            let Some(Reverse(a)) = open.pop() else { break };
+            let [all, long, short] = &mut out.sides;
+            all.add(a.pnl);
+            if a.long { long } else { short }.add(a.pnl);
+            if record {
+                out.closed.push((a.t, a.pnl));
             }
-        };
+        }
+    };
     for (i, shift) in order {
         let Some(l) = all.get(i) else {
             continue;
         };
-        close(l.send + shift, &mut state, &mut open, &mut out);
+        close(l.send + shift, &mut open, &mut out);
         let size = match *rule {
             Rule::Flat(v) => Some(v),
-            Rule::Half { .. } => Some(if state.on { HALF } else { FULL }),
-            Rule::Stop { .. } => (!state.on).then_some(FULL),
-            Rule::Chosen(c) => c.get(i).copied().flatten(),
             Rule::At(_) => brake.as_mut().map(|b| {
                 let share = b.size(l.send + shift);
                 if share < 0.3 {
@@ -352,6 +275,6 @@ pub fn deal_in(
             out.took.push((i, size));
         }
     }
-    close(i64::MAX, &mut state, &mut open, &mut out);
+    close(i64::MAX, &mut open, &mut out);
     out
 }

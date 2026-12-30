@@ -11,7 +11,6 @@ pub(crate) mod quote;
 pub(crate) mod rows;
 #[cfg(test)]
 mod tests;
-mod touch;
 
 use std::path::PathBuf;
 

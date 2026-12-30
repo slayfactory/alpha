@@ -3,5 +3,4 @@
 
 pub(crate) mod bars;
 mod moment;
-pub(crate) mod stats;
 pub(crate) mod steps;

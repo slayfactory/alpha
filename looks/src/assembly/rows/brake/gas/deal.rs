@@ -30,16 +30,8 @@ pub struct Item<'a> {
     pub prep: &'a Prep,
     /// the counter's view of it: the book at the exit, the prints; none = sold at the stored price at any size
     pub book: Option<Book>,
-    pub send: i64,
-    pub t_in: i64,
-    pub long: bool,
-    /// the coin and side of a lot of a mixed deposit; 0 = nothing is held apart
-    pub key: u32,
-    pub stick: bool,
     /// version 4's order, $
     pub base: f64,
-    /// what the size by stop + slip makes of it, a multiple
-    pub slip: f64,
     /// the multiples already priced
     pub at: Vec<OnceLock<Box<Priced>>>,
 }
@@ -63,13 +55,7 @@ impl<'a> Item<'a> {
         Item {
             prep,
             book,
-            send: prep.lot.send(),
-            t_in: prep.lot.t_in,
-            long: prep.lot.sd > 0,
-            key,
-            stick,
             base: prep.size.min(CAP),
-            slip: 1.0,
             at,
         }
     }

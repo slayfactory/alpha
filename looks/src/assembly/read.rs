@@ -117,8 +117,6 @@ pub struct Read {
     pub places: Vec<Option<Take>>,
     /// a stopped lot with no print at or past its stop: it keeps the stored exit
     pub no_crossing: bool,
-    /// H-622: a stopped lot under the limit at the stop, and where the price already stood
-    pub gone: Option<Gone>,
     /// the stops (bit = its place in `STOPS`) whose limit left a rest to the market's later sale
     pub rest: u32,
     /// `--clean`: the stored sale, or that later one, went into an empty book
@@ -213,42 +211,6 @@ fn faults(x: &Prints, l: &Lot, how: u8, flight: i64, w: Option<&Walked>, out: &m
     }
 }
 
-/// How far beyond its stop the price stood, shares of the stop's distance: the last print and the book's price for our size (read
-/// back from the market sale's own net, the two fees added), each when the stop order is sent and when it arrives. A market order sent at the send is the stored exit; one sent at the arrival
-/// sells one flight later, `late` = (ms, net share).
-#[derive(Clone, Copy)]
-pub struct Gone {
-    pub past: [f64; 4],
-    pub late: (i64, f64),
-}
-
-/// [`Gone`] of a lot whose stop order is sent at `trigger`.
-fn gone(x: &Prints, l: &Lot, flight: i64, trigger: i64, w: &Walked) -> Option<Gone> {
-    let sd = f64::from(l.sd);
-    let dist = (l.p_in - l.stop_px).abs();
-    let base = w.sales.get(&flight)?.1;
-    let &(t_late, net_late) = w.sales.get(&(2 * flight))?;
-    let &(_, net_send) = w.sales.get(&0)?;
-    let past = |p: f64| sd * (l.stop_px - p) / dist;
-    // the price of a market sale of the walk, from its net: the walk's own book at that moment
-    let sold = |net: f64| l.p_in * (1.0 + sd * (net + MAKER + TAKER));
-    let print = |at: i64| {
-        x.t.partition_point(|&t| t <= at)
-            .checked_sub(1)
-            .and_then(|k| x.p.get(k))
-            .map_or(f64::NEG_INFINITY, |&p| past(p))
-    };
-    Some(Gone {
-        past: [
-            print(trigger),
-            print(trigger + flight),
-            past(sold(net_send)),
-            past(sold(base)),
-        ],
-        late: (t_late, l.net + net_late - base),
-    })
-}
-
 /// One cell at one flight.
 pub struct Cell {
     pub id: u32,
@@ -257,8 +219,6 @@ pub struct Cell {
     pub touch: bool,
     pub study: Study,
     pub reads: Vec<Read>,
-    /// sends the exchange refused and the orders that had one, a grid
-    pub refused: (f64, f64),
 }
 
 pub struct Range {
@@ -381,27 +341,6 @@ fn walk_rows(
         );
     }
     Ok(out)
-}
-
-/// The refused sends of a cell's orders and the orders that had one, a grid (`blow-orders.tsv`, `rejected`).
-fn refused(runs: &[PathBuf], cell: u32) -> Result<(f64, f64)> {
-    let (mut sends, mut orders) = (0_u32, 0_u32);
-    for run in runs {
-        let (head, lines) = tsv::open(&run.join("blow-orders.tsv"))?;
-        let at = tsv::places(&head, ["cell", "rejected"])?;
-        for line in lines {
-            let line = line?;
-            let [c, n] = tsv::fields(&line, &at)?;
-            if tsv::parse::<u32>(c)? != cell {
-                continue;
-            }
-            let n: u32 = tsv::parse(n)?;
-            sends += n;
-            orders += u32::from(n > 0);
-        }
-    }
-    let grids = f64::from(u32::try_from(runs.len().max(1))?);
-    Ok((f64::from(sends) / grids, f64::from(orders) / grids))
 }
 
 /// What a limit at the stop gives: the exit's (ms, net), `None` = the stored one; the market's sale missing; the limit
@@ -529,9 +468,7 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, forward: boo
     out.limit = sale.may;
     out.book_worse = out.limit.is_some() && sd * (w.p_out - l.stop_px) >= 0.0;
     // where the limit was sent (it did not take at its arrival)
-    if out.limit.is_some() {
-        out.gone = gone(x, l, flight, trigger, w);
-    }
+    if out.limit.is_some() {}
     if !forward {
         return;
     }
@@ -907,7 +844,6 @@ pub fn range(
             touch,
             study,
             reads,
-            refused: refused(&runs, id)?,
         });
     }
     Ok(Range {

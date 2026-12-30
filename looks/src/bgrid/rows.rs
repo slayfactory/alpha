@@ -1,5 +1,4 @@
-//! A row = the parts of one or more cells, each a share of its size, dealt on one 500 $ deposit a grid; its numbers and its
-//! difference to live by coin-days.
+//! The band of a row's difference to live by coin-days (`assembly`'s forward readings).
 
 /// $ of the row less live's by (coin, day of the fill), and its 2.5 .. 97.5 % band when coin-days are drawn again.
 pub fn band(diffs: &[f64], draws: usize) -> (f64, f64) {

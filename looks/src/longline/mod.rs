@@ -4,7 +4,6 @@
 
 pub(crate) mod deal;
 pub(crate) mod still;
-mod tables;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -28,14 +27,6 @@ pub struct Info {
     /// ms from the first 5 % print to the bounce, and from the order's arrival to the fill
     pub delay: i64,
     pub wait: i64,
-    pub blow_pct: f64,
-    /// best and worst price of the lot's life, % of the entry
-    pub mfe: f64,
-    pub mae: f64,
-    /// the net at the engine's exit price, a share of the size
-    pub model: f64,
-    /// BTC's return in the minute of the blow
-    pub btc: Option<f64>,
     /// the range of the minute closes before the stick, by the windows of `still::WINDOWS`
     pub still: [Option<f64>; 5],
     /// the coin has no minute bar in the windows: its closes are the tick store's
@@ -118,11 +109,6 @@ pub(crate) fn study(mut cases: Cases, a: &Ctx<'_>, (floor, last): (i64, i64)) ->
             vol: m.vol,
             delay: m.delay,
             wait: m.wait,
-            blow_pct: m.blow_pct,
-            mfe: m.mfe,
-            mae: m.mae,
-            model: m.tape / lot.size,
-            btc: btc.get(&day).and_then(|d| d.get(minute)).copied(),
             still: [None; 5],
             ticked: false,
             minutes: 0,

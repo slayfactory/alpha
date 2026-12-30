@@ -10,12 +10,8 @@ const MIN: usize = 1440;
 
 #[derive(Clone, Copy)]
 pub struct Day {
-    /// (high - low) / low
-    pub range: f64,
     /// the highest minute close over the lowest, less 1
     pub closes: f64,
-    /// the last close, price x 1e8
-    pub close: i64,
 }
 
 fn word(b: &[u8], at: usize) -> Result<usize> {
@@ -80,12 +76,10 @@ pub fn days(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64
         out.insert(
             d,
             Day {
-                range: ratio(high, low),
                 closes: column(3)
                     .max()
                     .zip(column(3).min())
                     .map_or(0.0, |(h, l)| ratio(h, l)),
-                close,
             },
         );
     })?;

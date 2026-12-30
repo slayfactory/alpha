@@ -13,9 +13,8 @@ use alpha::wickwalk::num::f64_from_i64;
 use alpha::wickwalk::tape::CoinTape;
 use anyhow::{anyhow, Context, Result};
 
-use super::load::{day_of, fine, ticks, Cell, Part, DAY_MS};
+use super::load::{day_of, ticks, Cell, DAY_MS};
 use super::near::{orders, Order};
-use super::touch::Lots;
 use super::Args;
 
 const HOUR_MS: i64 = 3_600_000;
@@ -25,12 +24,11 @@ const BACK: i64 = 10_000;
 #[cfg(test)]
 mod tests;
 
-/// One send of an order: when it reached the exchange, its price, the extreme it was sent for.
+/// One send of an order: when it reached the exchange, its price.
 #[derive(Clone, Copy)]
 pub(super) struct Send {
     pub arrive: i64,
     pub price: f64,
-    pub ext: f64,
 }
 
 /// The stored sends of an order: the dropped ones (`n;r,sent,arrive,gone,price,ext;...`), then the one that stayed.
@@ -43,8 +41,8 @@ pub(super) fn sends(o: &Order) -> Result<Vec<Send>> {
         let mut f = d.split(',').skip(2);
         let arrive = f.next()?.parse().ok()?;
         let price = f.nth(1)?.parse().ok()?;
-        let ext = f.next()?.parse().ok()?;
-        Some(Send { arrive, price, ext })
+        f.next()?.parse::<f64>().ok()?;
+        Some(Send { arrive, price })
     };
     let mut out = dropped
         .split(';')
@@ -55,7 +53,6 @@ pub(super) fn sends(o: &Order) -> Result<Vec<Send>> {
         out.push(Send {
             arrive: o.t_order,
             price: o.price,
-            ext: o.extreme,
         });
     }
     Ok(out)
@@ -99,8 +96,6 @@ struct Judged {
     quote: Option<bool>,
     /// the same, a later print whose taker hit the other side setting its best (a level that was there after the picture)
     seen: Option<bool>,
-    /// the last print before the arrival hit the other side
-    hit: bool,
     age: i64,
 }
 
@@ -139,16 +134,12 @@ pub(crate) fn pictures(books: &Path, asks: &BTreeMap<String, Vec<i64>>) -> Resul
     Ok(out)
 }
 
-/// An order with its stored sends and, where it filled, its stored lot.
+/// An order with its stored sends.
 struct Case {
     o: Order,
     sends: Vec<Send>,
     step: f64,
-    fine: bool,
-    part: Option<Part>,
-    /// no price step for the coin's day or the one before: a millionth of the price stands for it
-    stepless: bool,
-    /// the prints read while it is judged: from a little before the first send to the lot's exit (or the order's end)
+    /// the prints read while it is judged: from a little before the first send to the order's end
     from: i64,
     to: i64,
 }
@@ -173,12 +164,7 @@ fn prints(tape: &mut CoinTape, c: &Case) -> Prints {
     }
 }
 
-fn cases(
-    a: &Args,
-    cell: u32,
-    steps: &HashMap<(String, i64), f64>,
-    lots: &Lots<'_>,
-) -> Result<Vec<Case>> {
+fn cases(a: &Args, cell: u32, steps: &HashMap<(String, i64), f64>) -> Result<Vec<Case>> {
     let mut by: BTreeMap<String, Vec<(Order, Vec<Send>)>> = BTreeMap::new();
     for o in orders(a, &[cell])? {
         let s = sends(&o)?;
@@ -195,23 +181,14 @@ fn cases(
                 .get(&(coin.clone(), day))
                 .or_else(|| steps.get(&(coin.clone(), day - 1)))
                 .copied();
+            // no price step for the coin's day or the one before: a millionth of the price stands for it
             let step = known.unwrap_or(o.price * 1e-6);
-            let part = lots
-                .get(&(o.grid, o.coin.as_str(), o.sd, o.t_blow))
-                .map(|p| (*p).clone());
             let from = sends.first().map_or(o.t_blow, |s| s.arrive) - BACK;
-            let to = part
-                .as_ref()
-                .map_or(o.t_gone, |p| p.t_out)
-                .max(o.t_gone)
-                .max(sends.last().map_or(0, |s| s.arrive));
+            let to = o.t_gone.max(sends.last().map_or(0, |s| s.arrive));
             out.push(Case {
-                fine: fine(steps, &coin, o.t_blow, o.price),
                 o,
                 sends,
                 step,
-                part,
-                stepless: known.is_none(),
                 from,
                 to,
             });
@@ -244,7 +221,6 @@ fn judge(c: &Case, pr: &Prints, s: Send, price: f64, pics: &Pictures) -> Judged 
         print,
         quote: judged.map(|j| j.0),
         seen: judged.map(|j| j.1),
-        hit: last.checked_sub(1).and_then(|k| pr.hit.get(k)) == Some(&true),
         age: picture.map_or(0, |p| p.2),
     }
 }
@@ -270,7 +246,6 @@ pub(super) fn listed(quote: Option<bool>, seen: Option<bool>) -> bool {
 /// `--crossed-file` reads it (`bx=4`). Without `--books` it writes the arrivals to warm and stops.
 pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
     let steps = ticks(&a.dir)?;
-    let none = Lots::new();
     let ids: Vec<u32> = cells.iter().map(|c| c.id).collect();
     let mut by_cell = Vec::with_capacity(ids.len());
     let mut asks: BTreeMap<String, Vec<i64>> = BTreeMap::new();
@@ -286,7 +261,7 @@ pub fn crossed_list(a: &Args, cells: &[Cell]) -> Result<()> {
         })
         .collect::<Result<Vec<_>>>()?;
     for &id in &ids {
-        let mut list = cases(a, id, &steps, &none)?;
+        let mut list = cases(a, id, &steps)?;
         if let Some(&(_, ms)) = within.iter().find(|w| w.0 == id) {
             sends_within(a, &mut list, ms);
         }
