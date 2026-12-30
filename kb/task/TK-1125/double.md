@@ -29,3 +29,10 @@ After the three: one joined cell of what stands, a critic, then its own page wri
 ## Row 1 after items 9 - 14 (30.12; `double-set.md`, no pick)
 
 4 ms, February - July | 1 October - 18 December: A (D4, sticks live 40 ms, still sticks at most 250 $) 9 213 | 2 202 $, fall 8.61 | 5.82 %, risk-reward 1.89 | 2.08; B (every stick at most 300 $) 8 580 | 1 974 $, 7.62 | 5.80 %, 1.87 | 2.09. A misses «fall 8.5» by 0.11 on February - July, both miss near on October - December.
+
+## H-639 / H-642: the frozen cell (30.12, critic's second reading)
+
+- H-639: C = version 4 + the 3 - 5 % sticks, each stick's order at most 300 $, never more than 500 $ out. 4 ms: 8 621 | 1 888 $, fall 7.17 | 5.80 %. Near twice on February - July, a third more on October - December.
+- H-642: the sticks' order lives 40 ms, part of C (+66 | +168 $ there, a small gain).
+- Marks for the 72 days and for 2025: `docs/research/reviews/tk1125-critic-2026-12-30-double-2.md` §6, table in `double-set.md` («C: the marks for new days»).
+
