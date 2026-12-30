@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use anyhow::{Context, Result};
 
 use crate::spec::Spec;
-use crate::table::{Lot, Stream, Table};
+use crate::table::{Lot, Sends, Stream, Table};
 
 pub const HOUR_MS: i64 = 3_600_000;
 pub const DAY_MS: i64 = 86_400_000;
@@ -121,6 +121,8 @@ pub struct Ground {
     pub coins: HashMap<String, u32>,
     /// the ranges inside, in the order of their days
     pub parts: Vec<Part>,
+    /// every order sent, by flight, each as a lot that ends flat ([`crate::table::Sent::as_lot`]); empty without `sends-` tables
+    pub sent: BTreeMap<i64, Vec<Lot>>,
 }
 
 impl Ground {
@@ -138,6 +140,7 @@ impl Ground {
                     days: t.days,
                     flights: BTreeMap::new(),
                     coins: HashMap::new(),
+                    sent: BTreeMap::new(),
                     parts: vec![Part {
                         first: t.first,
                         days: t.days,
@@ -166,6 +169,68 @@ impl Ground {
         Ok(out)
     }
 
+    /// The tables of sent orders, each to its range.
+    pub fn with_sends(grounds: &mut [Ground], sends: Vec<Sends>) -> Result<()> {
+        for s in sends {
+            let g = grounds
+                .iter_mut()
+                .find(|g| g.name == s.ground)
+                .with_context(|| {
+                    format!("{}: sent orders of a range without its lots", s.ground)
+                })?;
+            anyhow::ensure!(
+                g.flights.contains_key(&s.flight),
+                "{}: sent orders of {} ms without its lots",
+                g.name,
+                s.flight
+            );
+            for o in &s.orders {
+                let next = u32::try_from(g.coins.len() + 1)?;
+                g.coins.entry(o.coin.clone()).or_insert(next);
+            }
+            let lots = s.orders.iter().map(crate::table::Sent::as_lot).collect();
+            anyhow::ensure!(
+                g.sent.insert(s.flight, lots).is_none(),
+                "{}: sent orders of a flight twice",
+                g.name
+            );
+        }
+        Ok(())
+    }
+
+    /// The orders of a row that hold the deposit without ever being lots of it: every order sent by its streams that is not one
+    /// of `taken`, its candidates.
+    pub fn unfilled<'g>(&'g self, spec: &Spec, taken: &[&Lot]) -> Result<Vec<&'g Lot>> {
+        let crate::spec::Road::Ms(flight) = spec.road else {
+            anyhow::bail!("resting=on on a flight only");
+        };
+        let sent = self.sent.get(&flight).with_context(|| {
+            format!(
+                "{}: resting=on and no sends- table of {flight} ms",
+                self.name
+            )
+        })?;
+        let key = |l: &Lot| (l.stream, l.grid, l.arrive, l.sd);
+        let mut filled: HashMap<_, Vec<&str>> = HashMap::new();
+        for l in taken {
+            filled.entry(key(l)).or_default().push(l.coin.as_str());
+        }
+        Ok(sent
+            .iter()
+            .filter(|l| match l.stream {
+                Stream::V4 => true,
+                Stream::S => spec.s,
+                Stream::C => spec.c,
+            })
+            .filter(|l| !spec.drop.contains(&l.coin))
+            .filter(|l| {
+                !filled
+                    .get(&key(l))
+                    .is_some_and(|coins| coins.contains(&l.coin.as_str()))
+            })
+            .collect())
+    }
+
     /// The ranges as one: their lots in one list a flight, so that a row has one deposit and one brake over all of them. Days
     /// between two ranges are not counted, and each lot keeps the lateness and the draws of its own range.
     pub fn join(grounds: Vec<Ground>) -> Result<Ground> {
@@ -189,6 +254,14 @@ impl Ground {
             for (flight, t) in g.flights {
                 let into = out.flights.get_mut(&flight).context("a flight")?;
                 into.lots.extend(t.lots);
+            }
+            anyhow::ensure!(
+                g.sent.keys().eq(out.sent.keys()),
+                "{}: sent orders of other flights",
+                g.name
+            );
+            for (flight, lots) in g.sent {
+                out.sent.entry(flight).or_default().extend(lots);
             }
             out.days += g.days;
             out.parts.extend(g.parts);

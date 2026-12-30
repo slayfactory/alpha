@@ -52,6 +52,10 @@ pub struct Spec {
     pub at_fill: bool,
     /// version 4's order is refused while a stick is on its coin and side (a stick beside an open lot always is)
     pub apart: bool,
+    /// every order sent, filled or not, holds its $ and its coin and side from its send until it is gone
+    pub resting: bool,
+    /// under `resting`: a version 4 order cancels a stick that still rests on its coin and side, else it is refused
+    pub cancel: bool,
 }
 
 impl Default for Spec {
@@ -76,6 +80,8 @@ impl Default for Spec {
             drop: Vec::new(),
             at_fill: false,
             apart: true,
+            resting: false,
+            cancel: false,
         }
     }
 }
@@ -262,6 +268,20 @@ fn set(spec: &mut Spec, key: &str, value: &str) -> Result<()> {
                 _ => bail!("apart=on|off"),
             }
         }
+        "resting" => {
+            spec.resting = match value {
+                "on" => true,
+                "off" => false,
+                _ => bail!("resting=on|off"),
+            }
+        }
+        "rests" => {
+            spec.cancel = match value {
+                "refuse" => false,
+                "cancel" => true,
+                _ => bail!("rests=refuse|cancel"),
+            }
+        }
         x => bail!("no key {x}"),
     }
     Ok(())
@@ -297,6 +317,19 @@ fn together(spec: &Spec, given: &[(&str, &str)]) -> Result<()> {
     ensure!(
         spec.missed.is_none() || matches!(spec.road, Road::Ms(_)),
         "missed= goes with road=3|4|6|8 only"
+    );
+    ensure!(
+        spec.resting || !has("rests"),
+        "rests= is read with resting=on only"
+    );
+    ensure!(
+        !spec.resting
+            || (!spec.at_fill
+                && spec.apart
+                && matches!(spec.road, Road::Ms(_))
+                && spec.missed.is_none()
+                && spec.first.is_none()),
+        "resting=on holds the orders from their send on a flight: judge=send, apart=on, road=3|4|6|8, no missed= and no first="
     );
     Ok(())
 }

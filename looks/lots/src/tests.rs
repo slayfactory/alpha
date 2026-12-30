@@ -2,11 +2,11 @@
 
 use std::io::BufReader;
 
-use crate::measure::{against, book, extra, month, room, trades};
+use crate::measure::{against, book, extra, month, rests, room, trades, Rests};
 use crate::report::{gate, read, table};
 use crate::roads::{of, Ground, DAY_MS};
 use crate::spec::{file, parse, Road};
-use crate::table::{level, Exit, Lot, Stream, Table, Walk};
+use crate::table::{level, Exit, Lot, Sends, Sent, Stream, Table, Walk};
 
 /// 2 February 2026, days since 1970.
 const FIRST: i64 = 20_486;
@@ -64,7 +64,7 @@ fn made(g: &[Ground], row: &str) -> (f64, usize) {
     let spec = parse(row).unwrap();
     let g = &g[0];
     let set = g.candidates(&spec).unwrap();
-    let b = book(g, &spec, &set[0]);
+    let b = book(g, &spec, &set[0], &[]);
     let v = trades(&b, &room(&spec));
     (v.iter().map(|t| t.pnl).sum(), v.len())
 }
@@ -403,7 +403,7 @@ fn the_extra_measures_of_a_row() {
     let g = one(lots);
     let spec = parse("v4").unwrap();
     let set = g[0].candidates(&spec).unwrap();
-    let x = extra(&[book(&g[0], &spec, &set[0])], &room(&spec));
+    let x = extra(&[book(&g[0], &spec, &set[0], &[])], &room(&spec));
     // one grid holds all, the four are averaged
     assert_eq!(x.losing_run, 2);
     assert!(near(x.without_ten_sticks, -0.5) && near(x.without_best_coin, 0.5));
@@ -429,7 +429,7 @@ fn a_row_beside_version_4_names_why_a_lot_was_left() {
         .map(|r| {
             let spec = parse(r).unwrap();
             let set = g.candidates(&spec).unwrap();
-            (book(g, &spec, &set[0]), room(&spec))
+            (book(g, &spec, &set[0], &[]), room(&spec))
         })
         .collect();
     let months = against(&books[0].0, &books[0].1, &books[1].0, &books[1].1);
@@ -442,4 +442,152 @@ fn a_row_beside_version_4_names_why_a_lot_was_left() {
         x.row,
         x.base - x.coin - x.full + x.resized + x.gained + x.sticks
     ));
+}
+
+/// A long order of 200 $ sent at `ms` and not filled: the engine takes it away 3 s later.
+fn sent(stream: Stream, coin: &str, ms: i64) -> Sent {
+    Sent {
+        stream,
+        grid: 0,
+        coin: coin.to_owned(),
+        sd: 1,
+        send: at(ms),
+        arrive: at(ms + 4),
+        gone: at(ms + 3_000),
+        filled: false,
+        line: false,
+        size: 200.0,
+    }
+}
+
+fn with_sent(lots: Vec<Lot>, orders: Vec<Sent>) -> Vec<Ground> {
+    let mut g = one(lots);
+    let sends = Sends {
+        ground: "2026-02-01_2026-07-31".to_owned(),
+        flight: 4,
+        orders,
+    };
+    let back = Sends::parse(BufReader::new(sends.text().as_bytes())).unwrap();
+    assert_eq!(back, sends);
+    Ground::with_sends(&mut g, vec![back]).unwrap();
+    g
+}
+
+/// [`made`] with the unfilled orders in, and what they met.
+fn made_resting(g: &[Ground], row: &str) -> (f64, usize, Rests) {
+    let spec = parse(row).unwrap();
+    let g = &g[0];
+    let set = g.candidates(&spec).unwrap();
+    let rest = g.unfilled(&spec, &set[0]).unwrap();
+    let b = book(g, &spec, &set[0], &rest);
+    let v = trades(&b, &room(&spec));
+    (
+        v.iter().map(|t| t.pnl).sum(),
+        v.len(),
+        rests(&b, &room(&spec)),
+    )
+}
+
+#[test]
+fn an_unfilled_order_holds_its_room_until_it_is_gone() {
+    // two unfilled orders of 200 $ rest; 500 $ has no room for a third until 1 s and the cancel's way after their arrival
+    let orders = vec![sent(Stream::V4, "AAA", 0), sent(Stream::V4, "BBB", 10)];
+    let lot_at = |ms| with_sent(vec![lot(Stream::V4, "CCC", ms, 0.01)], orders.clone());
+    let (_, n, x) = made_resting(&lot_at(100), "v4 resting=on");
+    assert_eq!(n, 0);
+    assert!(near(x.full[0], 0.25) && near(x.full[1], 0.0));
+    assert_eq!(made(&lot_at(100), "v4").1, 1);
+    // on a list coin the order is gone 1 s after it arrived, and the cancel takes 4 ms
+    assert_eq!(made_resting(&lot_at(1_007), "v4 resting=on").1, 0);
+    assert_eq!(made_resting(&lot_at(1_018), "v4 resting=on").1, 1);
+    // on a still coin it stands to the end of its wave
+    let still: Vec<Sent> = orders
+        .iter()
+        .map(|o| Sent {
+            line: true,
+            ..o.clone()
+        })
+        .collect();
+    let g = with_sent(vec![lot(Stream::V4, "CCC", 2_000, 0.01)], still);
+    assert_eq!(made_resting(&g, "v4 resting=on").1, 0);
+    // an unfilled stick: its life and the cancel's way
+    let sticks = vec![sent(Stream::S, "AAA", 0), sent(Stream::S, "BBB", 0)];
+    let g = |ms| with_sent(vec![lot(Stream::V4, "CCC", ms, 0.01)], sticks.clone());
+    assert_eq!(made_resting(&g(47), "set life=40 resting=on").1, 0);
+    assert_eq!(made_resting(&g(49), "set life=40 resting=on").1, 1);
+    // version 4 alone sends no stick
+    assert_eq!(made_resting(&g(10), "v4 resting=on").1, 1);
+}
+
+#[test]
+fn a_version_4_signal_meets_a_resting_stick() {
+    // a stick on AAA rests from 0 to its fill at 30 ms; version 4 signals on AAA at 10 ms
+    let mut stick = lot(Stream::S, "AAA", 0, 0.05);
+    stick.fill = at(30);
+    let g = with_sent(
+        vec![stick.clone(), lot(Stream::V4, "AAA", 10, 0.01)],
+        Vec::new(),
+    );
+    let (usd, n, x) = made_resting(&g, "set life=40 resting=on");
+    assert_eq!((n, x.coin[0] > 0.0, x.cancelled), (1, true, 0.0));
+    assert!(near(usd, 10.0) && near(x.meets, 0.25));
+    // cancelled: the stick's lot is gone, version 4 goes
+    let (usd, n, x) = made_resting(&g, "set life=40 resting=on rests=cancel");
+    assert_eq!(n, 1);
+    assert!(near(usd, 2.0) && near(x.cancelled, 0.25));
+    // the stick fills within the cancel's way: it fills all the same and version 4 is refused
+    stick.fill = at(14);
+    let g = with_sent(vec![stick, lot(Stream::V4, "AAA", 10, 0.01)], Vec::new());
+    let (usd, n, x) = made_resting(&g, "set life=40 resting=on rests=cancel");
+    assert_eq!((n, x.cancelled), (1, 0.0));
+    assert!(near(usd, 10.0));
+    // a stick that never fills is cancelled too, and frees its coin
+    let g = with_sent(
+        vec![lot(Stream::V4, "AAA", 10, 0.01)],
+        vec![sent(Stream::S, "AAA", 0)],
+    );
+    assert_eq!(made_resting(&g, "set life=40 resting=on").1, 0);
+    assert_eq!(made_resting(&g, "set life=40 resting=on rests=cancel").1, 1);
+}
+
+#[test]
+fn a_cancelled_sticks_dollars_stay_until_the_cancel_has_arrived() {
+    // 200 $ of another coin and 200 $ of the resting stick: version 4's 200 $ do not fit 500 $, and nothing is cancelled
+    let mut other = lot(Stream::V4, "BBB", 0, 0.01);
+    other.limit.t = at(60_000);
+    let mut stick = lot(Stream::S, "AAA", 1, 0.05);
+    stick.fill = at(40);
+    let g = with_sent(
+        vec![other, stick, lot(Stream::V4, "AAA", 10, 0.01)],
+        Vec::new(),
+    );
+    let (_, n, x) = made_resting(&g, "set life=40 resting=on rests=cancel");
+    assert_eq!((n, x.cancelled), (2, 0.0));
+    assert!(near(x.full[0], 0.25));
+}
+
+#[test]
+fn resting_off_reads_as_without_the_sent_orders() {
+    let lots = vec![
+        lot(Stream::V4, "AAA", 0, 0.01),
+        lot(Stream::S, "BBB", 10, -0.01),
+    ];
+    let spec = parse("set").unwrap();
+    let plain = table(&one(lots.clone()), std::slice::from_ref(&spec), 1, true).unwrap();
+    let g = with_sent(lots, vec![sent(Stream::V4, "CCC", 0)]);
+    let with = table(&g, std::slice::from_ref(&spec), 1, true).unwrap();
+    assert_eq!(plain, with);
+}
+
+#[test]
+fn the_resting_keys_say_what_they_need() {
+    assert!(parse("set rests=cancel").is_err());
+    assert!(parse("set resting=on judge=fill").is_err());
+    assert!(parse("set resting=on missed=50").is_err());
+    assert!(parse("set resting=on road=life:0.6").is_err());
+    assert!(parse("set resting=on apart=off").is_err());
+    assert!(parse("set resting=on rests=cancel").is_ok());
+    let g = one(vec![lot(Stream::V4, "AAA", 0, 0.01)]);
+    let spec = parse("v4 resting=on").unwrap();
+    assert!(table(&g, std::slice::from_ref(&spec), 1, false).is_err());
 }

@@ -177,6 +177,9 @@ pub struct Args {
     /// H-633: `count`, `bar` or `tables` of the 3 - 5 % sticks beside version 4 (`rows/sticks.rs`)
     #[arg(long, requires_all = ["stick_cells", "second_range"], conflicts_with_all = ["versions", "site", "only", "variants", "exits", "forward", "widths", "after_fill", "second_cells"])]
     pub sticks: Option<String>,
+    /// every order the `--stick-cells` of each `--range` sent, filled or not, as `alpha-rows`' `sends-` tables, and stop
+    #[arg(long, requires = "stick_cells", conflicts_with_all = ["sticks", "gaps"])]
+    pub sends: bool,
     /// H-633: `flight:version4_cell:sticks_cell`, the first of `--range`, the second of `--second-range`
     #[arg(long, num_args = 1..)]
     pub stick_cells: Vec<String>,
@@ -355,6 +358,12 @@ pub fn run(a: &Args) -> Result<()> {
         return Ok(());
     }
     std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
+    if a.sends {
+        for s in &spans {
+            rows::sticks::sends(a, s)?;
+        }
+        return Ok(());
+    }
     if a.delay_tail && !a.mid_range.is_empty() {
         let each = |words: &[String], cells: &[(i64, u32)]| -> Result<Vec<read::Range>> {
             let spans = spans_of(words)?;

@@ -1,5 +1,5 @@
-//! The table of one range and one flight: a row per filled order of each stream, with what prices it at any size. The orders that
-//! did not fill never hold the deposit and no row reads them, so they are not stored.
+//! The table of one range and one flight: a row per filled order of each stream, with what prices it at any size. Beside it,
+//! [`Sends`]: every order sent, filled or not, for the rows that hold the deposit by the orders (`resting=on`).
 
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader};
@@ -18,6 +18,8 @@ pub const TOP: f64 = 4.0;
 pub const QUALS_USD: f64 = TOP * CAP;
 
 const MARK: &str = "#alpha-rows\t1";
+const SENDS_MARK: &str = "#alpha-sends\t1";
+const SENDS_HEAD: &str = "stream\tgrid\tcoin\tsd\tsend\tarrive\tgone\tfilled\tline\tsize";
 const HEAD: &str = "stream\tgrid\tcoin\tsd\tsend\tarrive\tfill\tline\tsize\tp_in\tprice\tshare\tt_out\tnet\tt_market\tnet_market\tquals\tcap\tknots";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -326,22 +328,163 @@ impl Table {
     /// Reads a `.zst` table through the system's `zstd` (no C code to build here: a cold build is seconds), any other file as
     /// text.
     pub fn read(path: &Path) -> Result<Self> {
-        let name = || path.display().to_string();
-        if path.extension().is_none_or(|x| x != "zst") {
-            let file = std::fs::File::open(path).with_context(name)?;
-            return Self::parse(BufReader::new(file)).with_context(name);
+        open(path, |r| Self::parse(r))
+    }
+}
+
+/// A file read by `parse`: a `.zst` one through the system's `zstd`.
+fn open<T>(path: &Path, parse: impl FnOnce(&mut dyn BufRead) -> Result<T>) -> Result<T> {
+    let name = || path.display().to_string();
+    if path.extension().is_none_or(|x| x != "zst") {
+        let file = std::fs::File::open(path).with_context(name)?;
+        return parse(&mut BufReader::new(file)).with_context(name);
+    }
+    let mut child = Command::new("zstd")
+        .arg("-dcq")
+        .arg(path)
+        .stdout(Stdio::piped())
+        .spawn()
+        .context("zstd")?;
+    let mut text = BufReader::new(child.stdout.take().context("zstd: no pipe")?);
+    let out = parse(&mut text).with_context(name);
+    ensure!(child.wait()?.success(), "{}: zstd failed", name());
+    out
+}
+
+/// One order as it was sent, filled or not.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sent {
+    pub stream: Stream,
+    pub grid: u32,
+    pub coin: String,
+    pub sd: i8,
+    /// when it was sent and when it arrived, ms
+    pub send: i64,
+    pub arrive: i64,
+    /// when the engine took it away: its fill, or the end of its wave
+    pub gone: i64,
+    pub filled: bool,
+    /// an order of the still line, on a coin outside the list
+    pub line: bool,
+    /// the order, $, before the ceiling of 500
+    pub size: f64,
+}
+
+impl Sent {
+    /// The order as a lot that takes nothing and ends flat: what a replay holds of an order that never fills.
+    #[must_use]
+    pub fn as_lot(&self) -> Lot {
+        let flat = Exit {
+            t: self.gone,
+            net: 0.0,
+        };
+        Lot {
+            stream: self.stream,
+            grid: self.grid,
+            coin: self.coin.clone(),
+            sd: self.sd,
+            send: self.send,
+            arrive: self.arrive,
+            fill: self.gone,
+            line: self.line,
+            size: self.size,
+            p_in: 1.0,
+            price: 1.0,
+            share: 0.0,
+            limit: flat,
+            market: flat,
+            quals: Vec::new(),
+            walk: None,
         }
-        let mut child = Command::new("zstd")
-            .arg("-dcq")
-            .arg(path)
-            .stdout(Stdio::piped())
-            .spawn()
-            .context("zstd")?;
-        let text = BufReader::new(child.stdout.take().context("zstd: no pipe")?);
-        let out = Self::parse(text).with_context(name);
-        ensure!(child.wait()?.success(), "{}: zstd failed", name());
+    }
+}
+
+/// Every order sent on one range at one flight. On disk: [`Sends::text`], zstd-compressed, under [`Sends::file_name`].
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sends {
+    pub ground: String,
+    pub flight: i64,
+    pub orders: Vec<Sent>,
+}
+
+impl Sends {
+    #[must_use]
+    pub fn file_name(&self) -> String {
+        format!("sends-{}-{}ms.tsv.zst", self.ground, self.flight)
+    }
+
+    #[must_use]
+    pub fn text(&self) -> String {
+        let mut out = format!(
+            "{SENDS_MARK}\n#ground\t{}\t{}\n{SENDS_HEAD}\n",
+            self.ground, self.flight
+        );
+        for o in &self.orders {
+            let _ = writeln!(
+                out,
+                "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+                o.stream.name(),
+                o.grid,
+                o.coin,
+                o.sd,
+                o.send,
+                o.arrive,
+                o.gone,
+                u8::from(o.filled),
+                u8::from(o.line),
+                o.size
+            );
+        }
         out
     }
+
+    pub fn parse(from: impl BufRead) -> Result<Self> {
+        let mut lines = from.lines();
+        let mut next = || -> Result<String> { Ok(lines.next().context("a short table")??) };
+        ensure!(
+            next()? == SENDS_MARK,
+            "not a table of sent orders, version 1"
+        );
+        let ground = next()?;
+        let [_, name, flight] = ground.split('\t').collect::<Vec<_>>()[..] else {
+            bail!("the range's line");
+        };
+        ensure!(next()? == SENDS_HEAD, "other columns");
+        let mut out = Sends {
+            ground: name.to_owned(),
+            flight: flight.parse()?,
+            orders: Vec::new(),
+        };
+        for line in lines {
+            let line = line?;
+            out.orders
+                .push(read_sent(&line).with_context(|| line.clone())?);
+        }
+        Ok(out)
+    }
+
+    pub fn read(path: &Path) -> Result<Self> {
+        open(path, |r| Self::parse(r))
+    }
+}
+
+fn read_sent(line: &str) -> Result<Sent> {
+    let f: Vec<&str> = line.split('\t').collect();
+    let [stream, grid, coin, sd, send, arrive, gone, filled, is_line, size] = f.as_slice() else {
+        bail!("{} columns", f.len());
+    };
+    Ok(Sent {
+        stream: Stream::read(stream)?,
+        grid: grid.parse()?,
+        coin: (*coin).to_owned(),
+        sd: sd.parse()?,
+        send: send.parse()?,
+        arrive: arrive.parse()?,
+        gone: gone.parse()?,
+        filled: *filled == "1",
+        line: *is_line == "1",
+        size: size.parse()?,
+    })
 }
 
 fn read_lot(line: &str) -> Result<Lot> {

@@ -6,12 +6,12 @@ use std::time::Instant;
 use alpha_rows::report::{beside, gate, table};
 use alpha_rows::roads::Ground;
 use alpha_rows::spec::{file, parse, Spec};
-use alpha_rows::table::Table;
+use alpha_rows::table::{Sends, Table};
 use anyhow::{bail, ensure, Context, Result};
 
-const USAGE: &str = "alpha-rows [--gate] [--one-deposit] [--against] [--rows FILE] [--row SPEC]... [--extra] [--threads N] TABLE|DIR...\n\
+const USAGE: &str = "alpha-rows [--gate] [--one-deposit] [--against] [--rows FILE] [--row SPEC]... [--extra] [--threads N] TABLE|SENDS|DIR...\n\
 SPEC: [name:] [v4|set|d4|dc|f] streams=v4,s,c life=20 room=1000 caps=S,C big=2 under=1 bigmax=500 brake=on|off \
-marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B judge=send|fill apart=on|off";
+marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B judge=send|fill apart=on|off resting=on|off rests=refuse|cancel";
 
 struct Asked {
     gate: bool,
@@ -67,11 +67,9 @@ fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
         }
         for entry in std::fs::read_dir(p)? {
             let at = entry?.path();
-            if at
-                .file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(|n| n.starts_with("lots-") && n.ends_with(".tsv.zst"))
-            {
+            if at.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
+                (n.starts_with("lots-") || n.starts_with("sends-")) && n.ends_with(".tsv.zst")
+            }) {
                 out.push(at);
             }
         }
@@ -84,7 +82,13 @@ fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
 fn main() -> Result<()> {
     let a = asked(std::env::args().skip(1))?;
     let start = Instant::now();
-    let paths = files(&a.paths)?;
+    // the tables of lots, and of sent orders (`sends-...`)
+    let (sends, paths): (Vec<PathBuf>, Vec<PathBuf>) =
+        files(&a.paths)?.into_iter().partition(|p| {
+            p.file_name()
+                .and_then(|n| n.to_str())
+                .is_some_and(|n| n.starts_with("sends-"))
+        });
     let tables = std::thread::scope(|scope| {
         let running: Vec<_> = paths
             .iter()
@@ -95,7 +99,12 @@ fn main() -> Result<()> {
             .map(|j| j.join().map_err(|_| anyhow::anyhow!("a read failed"))?)
             .collect::<Result<Vec<_>>>()
     })?;
-    let grounds = Ground::of(tables)?;
+    let mut grounds = Ground::of(tables)?;
+    let sends = sends
+        .iter()
+        .map(|p| Sends::read(p))
+        .collect::<Result<Vec<_>>>()?;
+    Ground::with_sends(&mut grounds, sends)?;
     eprintln!(
         "read {} tables in {:.1} s",
         paths.len(),

@@ -74,10 +74,12 @@ mod dump;
 mod h642;
 mod item6;
 mod months;
+mod sends;
 pub(super) use days::read as on_new_days;
 pub(super) use dump::write as dump;
 pub(super) use h642::long_life;
 pub(super) use months::read as by_month;
+pub(super) use sends::write as sent_orders;
 
 #[derive(Clone, Copy)]
 struct Spec {

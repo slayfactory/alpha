@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, HashMap};
 use anyhow::{Context, Result};
 use sitecount::DEPOSIT;
 
-use crate::deal::{deal, Card, Path, Room, Why, BIG, FACTORS};
+use crate::deal::{deal, Card, Path, Room, Why, BIG, CANCEL_MS, FACTORS};
 use crate::roads::{Ground, Rng, DAY_MS, GRIDS, HOUR_MS};
 use crate::spec::Spec;
 use crate::table::{Lot, Piece, Stream, CAP};
@@ -38,6 +38,7 @@ pub fn room(spec: &Spec) -> Room {
         brake: spec.brake,
         at_fill: spec.at_fill,
         apart: spec.apart,
+        cancel: spec.cancel,
     }
 }
 
@@ -71,11 +72,37 @@ fn card<'t>(g: &Ground, spec: &Spec, l: &'t Lot) -> Card<'t> {
             .big
             .filter(|_| !stick)
             .map(|k| l.larger(k, spec.big_max, spec.market)),
+        unfilled: false,
+        until: l.fill,
     }
 }
 
+/// An order that never fills: its $ held until it is gone (a stick: its life; version 4: 1 s on a list coin, the end of its wave
+/// on a still one; each and the cancel's way), no money and no lot.
+fn unfilled<'t>(g: &Ground, spec: &Spec, l: &'t Lot) -> Card<'t> {
+    let mut out = card(g, spec, l);
+    let until = CANCEL_MS
+        + match (out.stick, l.line) {
+            (true, _) => l.arrive + spec.life,
+            (false, false) => l.arrive + 1_000,
+            (false, true) => l.fill,
+        };
+    for (factor, pieces) in &mut out.at {
+        *pieces = vec![Piece {
+            t: until,
+            freed: out.size * *factor,
+            pnl: 0.0,
+        }];
+    }
+    out.big = None;
+    out.unfilled = true;
+    out.until = until;
+    out
+}
+
+/// `rest` = the orders sent and never filled ([`Ground::unfilled`]), none unless the row is `resting=on`.
 #[must_use]
-pub fn book<'t>(g: &Ground, spec: &Spec, set: &[&'t Lot]) -> Book<'t> {
+pub fn book<'t>(g: &'t Ground, spec: &Spec, set: &[&'t Lot], rest: &[&'t Lot]) -> Book<'t> {
     let blocks = g.days.div_ceil(BLOCK).max(1);
     let grids = GRIDS
         .iter()
@@ -88,7 +115,18 @@ pub fn book<'t>(g: &Ground, spec: &Spec, set: &[&'t Lot]) -> Book<'t> {
                     (a.send, a.stream, &a.coin, a.fill).cmp(&(b.send, b.stream, &b.coin, b.fill))
                 });
             }
-            let cards: Vec<Card<'t>> = lots.into_iter().map(|l| card(g, spec, l)).collect();
+            let mut cards: Vec<Card<'t>> = lots.into_iter().map(|l| card(g, spec, l)).collect();
+            if !rest.is_empty() {
+                cards.extend(
+                    rest.iter()
+                        .filter(|l| l.grid == grid)
+                        .map(|l| unfilled(g, spec, l)),
+                );
+                // stable: the lots keep their order among themselves
+                cards.sort_by(|a, b| {
+                    (a.send, a.lot.stream, a.coin).cmp(&(b.send, b.lot.stream, b.coin))
+                });
+            }
             let mut by = vec![Vec::new(); blocks];
             for (i, c) in cards.iter().enumerate() {
                 let b = (g.day(c.send) / BLOCK).min(blocks - 1);
@@ -117,6 +155,37 @@ pub struct Trade<'b> {
     pub size: f64,
     pub pnl: f64,
     pub pieces: &'b [Piece],
+}
+
+/// What the orders met under `resting=on`, a grid: version 4 signals with a stick resting on their coin and side, orders refused
+/// (no room: filled, unfilled; the coin and side: filled, unfilled), sticks cancelled.
+#[derive(Default, Clone, Copy, Debug, PartialEq)]
+pub struct Rests {
+    pub meets: f64,
+    pub full: [f64; 2],
+    pub coin: [f64; 2],
+    pub cancelled: f64,
+}
+
+#[must_use]
+pub fn rests(b: &Book<'_>, room: &Room) -> Rests {
+    let mut out = Rests::default();
+    for g in &b.grids {
+        let order = (0..g.cards.len()).map(|i| (i, 0));
+        let d = deal(room, &g.cards, order, true);
+        out.meets += f64::from(d.meets) / 4.0;
+        out.cancelled += f64::from(d.cancelled) / 4.0;
+        for (i, why) in d.missed {
+            let Some(c) = g.cards.get(i) else { continue };
+            let by = match why {
+                Why::Full => &mut out.full,
+                Why::Coin => &mut out.coin,
+            };
+            let [filled, unfilled] = by;
+            *if c.unfilled { unfilled } else { filled } += 0.25;
+        }
+    }
+    out
 }
 
 /// The real path of each grid.

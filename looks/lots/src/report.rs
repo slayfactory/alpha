@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use anyhow::Result;
 
 use crate::measure::{
-    against, bad, book, civil, extra, measure, on_threads, pct, room, trades, Against, Book,
+    against, bad, book, civil, extra, measure, on_threads, pct, rests, room, trades, Against, Book,
     Figures, Measure,
 };
 use crate::roads::{known, Ground, DAY_MS, HOUR_MS};
@@ -75,8 +75,16 @@ fn put(out: &mut String, range: &str, row: &str, m: &Measure, bads: Option<[f64;
 /// The books of a row on a range.
 fn books<'t>(g: &'t Ground, spec: &Spec, threads: usize) -> Result<Vec<Book<'t>>> {
     let sets = g.candidates(spec)?;
+    let rest = if spec.resting {
+        sets.iter()
+            .map(|s| g.unfilled(spec, s))
+            .collect::<Result<Vec<_>>>()?
+    } else {
+        Vec::new()
+    };
     on_threads(threads, sets.len(), |i| {
-        sets.get(i).map(|s| book(g, spec, s))
+        sets.get(i)
+            .map(|s| book(g, spec, s, rest.get(i).map_or(&[], Vec::as_slice)))
     })
     .map(|v| v.into_iter().flatten().collect())
 }
@@ -130,6 +138,23 @@ pub fn table(grounds: &[Ground], specs: &[Spec], threads: usize, more: bool) -> 
                     x.most_out,
                     pct(m.sides[0].fall)
                 );
+            }
+            if spec.resting {
+                if let Some(b) = books.first() {
+                    let x = rests(b, &room);
+                    let _ = writeln!(
+                        out,
+                        "resting\t{}\t{}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}",
+                        g.name,
+                        spec.name,
+                        x.meets,
+                        x.full[0],
+                        x.full[1],
+                        x.coin[0],
+                        x.coin[1],
+                        x.cancelled
+                    );
+                }
             }
             joined.resize(real.len().max(joined.len()), Vec::new());
             for (all, one) in joined.iter_mut().zip(real) {
