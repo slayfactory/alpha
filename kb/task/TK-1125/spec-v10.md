@@ -101,7 +101,7 @@ v11 adds the candidate **C** (its own section below; git keeps v10); version 4's
 - 12.3 `H8` **Version 4, list lots:** the lot is dropped when fill ms - **arrival** ms of its (last) send is **over 1 000** (1 000 stays) (`L:assembly/rows.rs:prepare`, `LIFE`). This is a sieve of the lots, not a cancel in the engine. Still-coin lots keep 12.1.
 
 ### 13. One deposit
-- 13.1 A grid = one **500 $** deposit, no leverage, no reinvestment. Lots in the order of their **fill** ms (tie: coin name). A lot is taken only if the $ still open + its size <= 500 (equal fits, tolerance 1e-9), else dropped whole. A part frees its $ when it leaves, at or before the next fill's ms (`L:riskset/money.rs:granted_capped`). Resting orders hold nothing. A robot's resting order holds margin: counted from the send -51 | -25 $ at the worst. A long and a short of one coin stand together three times a grid: the account is in hedge mode.
+- 13.1 A grid = one **500 $** deposit, no leverage, no reinvestment. Lots in the order of their **fill** ms (tie: coin name). A lot is taken only if the $ still open + its size <= 500 (equal fits, tolerance 1e-9), else dropped whole. A part frees its $ when it leaves, at or before the next fill's ms (`L:riskset/money.rs:granted_capped`). In these figures resting orders hold nothing. A robot's resting order holds margin: -27 | -54 $ for version 4 (`robot-room.md`). A long and a short of one coin stand together three times a grid: the account is in hedge mode.
 - 13.2 $ = sum of the four grids / 4. Largest fall = per grid, the largest fall of closed $ in the order of exits, mean of four, **in % of 500 $**. Risk / reward = mean winning lot / mean losing lot (`L:assembly/rows/versions.rs:reward`).
 
 ### 14. The brake
@@ -161,7 +161,7 @@ MAGMAUSDT short, 28 December 2026, UTC; version 4, road 4 ms, no brake; price st
 
 `H-639`, `H-642`; the frozen cell `d4 life=40 caps=300 room=500`, launch brake, 4 ms, judged at the **send** (`double-set.md`, `double-days.md`). Code: master `af3c070d5`; rows are replayed by `alpha-rows` (`looks/lots/src/`), the sticks' lots come from `looks/src/assembly/rows/sticks/`.
 
-**Figures (backtest).** February - July | 1 October - 18 December: 8 170 | 1 701 $ (version 4: 4 387 | 1 370), fall 7.17 | 5.88 %. 1 February - 29 December, one deposit: x 1.66 of version 4, fall 7.25 against 7.17 %; on the 72 days it was not chosen on x 1.44, fall 6.73 against 6.38 %. 2025 is **not read**. Version 4 stays the first robot.
+**Figures (backtest).** February - July | 1 October - 18 December: 8 170 | 1 701 $ (version 4: 4 387 | 1 370), fall 7.17 | 5.88 %. 1 February - 29 December, one deposit: x 1.66 of version 4, fall 7.25 against 7.17 %; on the 72 days it was not chosen on x 1.44, fall 6.73 against 6.38 %. With every sent order holding its room, as a robot must: 8 143 | 1 643 $, falls the same; 1 February - 29 December 11 731 $ against version 4's 7 082 (x 1.66), the 72 days 1 950 against 1 404 (x 1.39). 2025 is **not read**. Version 4 stays the first robot.
 
 ### What differs from version 4
 Version 4's orders go unchanged. Beside them a second stream, the **sticks**:
@@ -177,9 +177,9 @@ Version 4's orders go unchanged. Beside them a second stream, the **sticks**:
 | life | the order at the exchange: **40 ms from arrival** (a resent order: from its own). How long a bounce or a resend may still send: 12.1, as version 4 | `looks/lots/src/roads.rs:361` |
 | take | list: a third at 2.5 %; still: **none** | `looks/src/assembly/rows.rs:352-430` |
 | exit | the colour exit, 11 | - |
-| room | both streams together hold **at most 500 $**, judged at the send; a lot that does not fit is dropped whole | `looks/lots/src/deal.rs:165,194` |
-| one lot a coin and side | a stick is refused while **any** lot of that coin and side is out; version 4 is refused while a **stick** is out. Version 4 against itself: as before | `looks/lots/src/deal.rs:167-172` |
-| both signals of one coin | the 3 % one comes first. Stick filled: version 4's later order is refused until the stick has left. Stick not filled: version 4 goes. Same ms: version 4 first | the same |
+| room | both streams together hold **at most 500 $**, judged at the send. Every open lot counts, and **every order from its send until it is filled or gone**, at its $ after the brake and the ceiling. Gone: a stick 40 ms after its arrival, version 4 on a list coin 1 s after it, on a still coin at the end of its wave; plus 4 ms, the cancel's way. An order that does not fit is dropped whole and holds nothing. The figures above count filled orders only; `resting=on` counts all | `looks/lots/src/deal.rs`, `measure.rs` |
+| one lot a coin and side | a stick is refused while **any** lot of that coin and side is out; version 4 is refused while a **stick or a stick's order** is out. Version 4 against itself: as before | `looks/lots/src/deal.rs:167-172` |
+| both signals of one coin | the 3 % one comes first. **Version 4 is refused while a stick's order rests** (rule (a)): from the stick's send until 44 ms after its arrival, and if it fills, until the stick has left. The refused order is dropped, not sent later; the stick is not cancelled for it. After that version 4 goes. Same ms: version 4 first | the same |
 | brake | one brake over both streams, the share set at the send: at a half the order is 0.5 × 8.1 × 8.3 (193 - 250 $ with a full book), so the ceiling does not act | `looks/lots/src/deal.rs:144-160` |
 
 ### One trade of C (stored lot): PIEVERSEUSDT short, 20 April 2026, 05:00:00 UTC; C's worst lot
@@ -200,8 +200,8 @@ Every input of a stick's send but one (the first row) is in hand at the send: th
 | what | which way, $ |
 |---|---|
 | **the whole ms of the bounce** (4.2; version 4 the same): the send reads every print of its ms; a robot knows the ms is over only from a later print or a wait | closed by the rule of 4.2. Its cost against a robot that knows the ms is over: 23 - 33 $ for version 4, 73 - 121 $ for C, October - 18 December (a mixture of stored roads, model). A robot that sends at each print makes 853 \| 791 $ against 1 370 \| 1 701. |
-| **the room counts only orders that later fill**; a robot holds room for every order on its way | **for us: 3 \| 22 $** on list coins; with the still coins' orders (a model) and the order's own size about 19 \| 42, at most 52 \| 100; fall unchanged; the 72 days not counted (`tk1125-verifier-2026-12-30-spec-c.md`) |
-| version 4's signal while a stick still rests: the table lets it go only if the stick never fills; a robot must choose (refuse, or cancel the stick) | not counted; the choice is not made |
+| **the room of the figures above counts only orders that later fill**; a robot holds room for every order on its way | **for us: 27 \| 58 $**, 47 $ on the 72 days, 131 $ on 1 February - 29 December; C's fall and risk / reward move by 0.02 at most (`robot-room.md`, `resting=on`) |
+| version 4's signal while a stick still rests: the table lets it go only if the stick never fills; a robot must choose (refuse, or cancel the stick) | the choice is made: refused (rule (a)). The refusal itself costs 0 \| 0 $; what is lost is the room's, the row above |
 | the 40 ms is a sieve of filled lots, not a cancel: a robot's cancel flies and may still fill | against us: with 1 / 2 / 4 ms of flight +11 / +15 / +28 \| 0 / 0 / +1 $ (August - September -3 / +9 / +15; 19 - 29 December 0) |
 | the size cut by the prints of the second after the fill (8.2) | a lot: cuts only, 80 of 2 156 \| 32 of 584 sticks; in the room, which holds the cut size: for us, 0 \| 13 $ |
 | a coin's first day takes its own day's step (1.2) | a few lots, not counted |
@@ -261,7 +261,7 @@ Everything in version 4's list below holds for the sticks too; its $ are not cou
 | `LYNUSDT` out of every list, decided after its trades were seen | 0.2 | not counted; no lot of it is stored |
 | the size cut by the prints of the second after the fill | 8.2 | harsh, 88 \| 23 $ |
 | an exit without a book pays the worst quarter of its band's gaps over the whole range | 11.4 | harsh; 180 \| 20 $ stand on such exits (before R5 a coin with no volume for the day before was charged 50 bps in February - July, from 99 walked lots of such coins, and nothing on 1 October, from one; now 92 and 138 bps) |
-| the 500 $ dealt in the order of the fills | 13.1 | for us, at most 51 \| 25 $ |
+| the 500 $ dealt in the order of the fills | 13.1 | for us: 27 \| 54 $ with every sent order in the room (`robot-room.md`) |
 | the 1 s judged at the arrival | 12.3 | +18 \| -5 $ if the cancel flies 4 ms |
 | a send new in the last pass is not judged | 6.3 | 6 \| 2 sends |
 | the last book stamped, not the last received | 8.3 | nothing: 250 ms older -4 \| -8 $ |
