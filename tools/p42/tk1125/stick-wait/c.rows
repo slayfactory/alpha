@@ -1,0 +1,8 @@
+# H-643: base C on one set of tables, every road and both stresses
+C: d4 life=40 caps=300 room=500
+C, 3 ms: d4 life=40 caps=300 room=500 road=3
+C, life 0.6: d4 life=40 caps=300 room=500 road=life:0.6
+C, life 1.5: d4 life=40 caps=300 room=500 road=life:1.5
+C, life 3: d4 life=40 caps=300 room=500 road=life:3
+C, half of fast winners missed: d4 life=40 caps=300 room=500 missed=50
+C, first ms missed: d4 life=40 caps=300 room=500 first=1
