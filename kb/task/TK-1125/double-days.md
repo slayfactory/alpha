@@ -43,3 +43,94 @@ On both blocks together (72 days), D4 against version 4 on the same days:
 ## Gate before a row is read
 
 Version 4's engine cell of the new pass gives the stored lots of `/data/tk1125/augsep/sealed-final` (August - September) and of the 29 December day run `/dev/shm/tk1125-day29` (19 - 29 December), lot by lot. A difference stops the run and is named.
+
+## Result (30.12, written after the rows above; all measured)
+
+**Over the 72 days D4 gives x 1.82 of version 4's $ (2 553 against 1 399) at a largest fall of 10.55 % (version 4: 5.87 %): by the mark, the gain holds.** With half of the fast winners missed it is x 1.28 (788 against 614 $, fall 10.6 %), between the marks.
+
+| $ (fall % of 500), 4 ms | August | September | 19 - 29.12 |
+|---|---|---|---|
+| version 4 | 715 (5.7) | 549 (5.6) | 136 (5.6) |
+| D4 | 1 622 (8.3) | 626 (10.6) | 304 (4.4) |
+| D4 / version 4 | x 2.27 | x 1.14 | x 2.24 |
+
+- **September alone is under 1.15:** there D4 adds 77 $ and nearly doubles the fall.
+- f: x 1.90, fall 11.05 %. D4 with 40 ms: x 1.84, the same fall. 3 ms: D4 x 2.10, fall 8.57 %.
+- MAGMAUSDT is 9 % of version 4's $ and 12 % of D4's over the 72 days; on 19 - 29.12 it is 86 % and 85 %.
+- The worst lots of D4 are sticks: KOMAUSDT long 05.08, 500 $ order, -41.3 $ (8 % of the deposit).
+- Version 4 here on 19 - 29.12 is 135.7 $; `dec29.md` has 141.3 $ on the same 55 lots, with the brake carried from 1.10. A recount of its grid-0 lots on a fresh deposit (approximate, closes not known) gives 134 $.
+
+## Tables (cell = largest fall % of 500 ($) / risk-reward / $ (% of 500) / lots / won %; four grids / 4)
+
+### August, 4 ms
+
+| row | all | long | short |
+|---|---|---|---|
+| version 4 | 5.7 % (28.6) / 1.84 / 715 $ (143 %) / 325 / 60 | 4.7 % (23.3) / 1.98 / 566 $ (113 %) / 216 / 61 | 3.3 % (16.7) / 1.51 / 149 $ (30 %) / 109 / 60 |
+| D4 | 8.3 % (41.3) / 1.66 / 1 622 $ (324 %) / 694 / 63 | 8.3 % (41.3) / 1.58 / 1 161 $ (232 %) / 477 / 64 | 4.0 % (20.1) / 1.90 / 461 $ (92 %) / 217 / 62 |
+| D4, life 40 ms | 8.3 % (41.3) / 1.66 / 1 625 $ (325 %) / 705 / 63 | 8.3 % (41.3) / 1.59 / 1 172 $ (234 %) / 485 / 64 | 4.0 % (20.1) / 1.85 / 453 $ (91 %) / 220 / 62 |
+| f | 8.3 % (41.3) / 1.61 / 1 698 $ (340 %) / 696 / 63 | 8.3 % (41.3) / 1.52 / 1 209 $ (242 %) / 478 / 63 | 4.7 % (23.3) / 1.89 / 489 $ (98 %) / 217 / 62 |
+
+### September, 4 ms
+
+| row | all | long | short |
+|---|---|---|---|
+| version 4 | 5.6 % (28.1) / 1.83 / 549 $ (110 %) / 271 / 56 | 5.1 % (25.6) / 1.71 / 339 $ (68 %) / 175 / 56 | 4.3 % (21.5) / 2.07 / 209 $ (42 %) / 96 / 55 |
+| D4 | 10.6 % (52.7) / 1.64 / 626 $ (125 %) / 534 / 52 | 9.9 % (49.6) / 1.44 / 319 $ (64 %) / 354 / 52 | 6.7 % (33.6) / 2.18 / 307 $ (61 %) / 180 / 53 |
+| D4, life 40 ms | 10.6 % (52.7) / 1.63 / 662 $ (132 %) / 535 / 52 | 9.9 % (49.6) / 1.42 / 339 $ (68 %) / 349 / 53 | 6.7 % (33.5) / 2.18 / 323 $ (65 %) / 186 / 52 |
+| f | 11.1 % (55.2) / 1.63 / 663 $ (133 %) / 534 / 52 | 9.9 % (49.7) / 1.42 / 322 $ (64 %) / 354 / 52 | 5.7 % (28.7) / 2.17 / 342 $ (68 %) / 180 / 53 |
+
+### 19 - 29 December, 4 ms
+
+| row | all | long | short |
+|---|---|---|---|
+| version 4 | 5.6 % (27.9) / 1.91 / 136 $ (27 %) / 55 / 56 | 5.8 % (28.8) / 2.00 / 78 $ (16 %) / 34 / 53 | 3.3 % (16.3) / 1.82 / 57 $ (12 %) / 21 / 62 |
+| D4 | 4.4 % (21.8) / 1.77 / 304 $ (61 %) / 108 / 61 | 6.6 % (33.2) / 1.68 / 141 $ (28 %) / 57 / 58 | 3.2 % (15.8) / 1.97 / 163 $ (33 %) / 51 / 65 |
+| D4, life 40 ms | 4.5 % (22.3) / 1.74 / 284 $ (57 %) / 109 / 61 | 6.6 % (33.2) / 1.67 / 140 $ (28 %) / 57 / 58 | 3.7 % (18.3) / 1.90 / 144 $ (29 %) / 52 / 64 |
+| f | 5.2 % (25.9) / 1.73 / 300 $ (60 %) / 108 / 61 | 7.6 % (37.9) / 1.74 / 148 $ (30 %) / 57 / 58 | 3.7 % (18.7) / 1.74 / 152 $ (30 %) / 51 / 65 |
+
+### Both blocks on one deposit (72 days), 4 ms
+
+| row | all | long | short | bad case, % of 500 (all) | MAGMAUSDT $ (share) |
+|---|---|---|---|---|---|
+| version 4 | 5.9 % (29.4) / 1.83 / 1 399 $ (280 %) / 651 / 58 | 5.8 % (28.8) / 1.85 / 984 $ (197 %) / 425 / 58 | 4.3 % (21.5) / 1.78 / 416 $ (83 %) / 226 / 58 | 7.4 | 128 (9 %) |
+| D4 | 10.6 % (52.7) / 1.69 / 2 553 $ (510 %) / 1336 / 59 | 9.9 % (49.6) / 1.56 / 1 621 $ (324 %) / 888 / 59 | 6.7 % (33.6) / 2.03 / 931 $ (186 %) / 448 / 59 | 10.6 | 300 (12 %) |
+| D4, life 40 ms | 10.6 % (52.7) / 1.67 / 2 572 $ (514 %) / 1349 / 59 | 9.9 % (49.6) / 1.54 / 1 651 $ (330 %) / 891 / 59 | 6.7 % (33.5) / 1.99 / 921 $ (184 %) / 458 / 58 | 10.6 | 283 (11 %) |
+| f | 11.1 % (55.2) / 1.65 / 2 661 $ (532 %) / 1337 / 58 | 9.9 % (49.7) / 1.53 / 1 678 $ (336 %) / 889 / 58 | 5.8 % (29.2) / 1.98 / 982 $ (196 %) / 448 / 59 | 11.1 | 285 (11 %) |
+
+### 3 ms beside, 72 days (all)
+
+| row | fall / risk-reward / $ / lots / won % | times version 4 | bad case % |
+|---|---|---|---|
+| version 4 | 6.0 % (30.1) / 1.91 / 1 713 $ (343 %) / 671 / 60 | x 1.00 | 6.6 |
+| D4 | 8.6 % (42.8) / 1.89 / 3 603 $ (721 %) / 1415 / 61 | x 2.10 | 8.6 |
+| D4, life 40 ms | 8.6 % (42.8) / 1.88 / 3 603 $ (721 %) / 1440 / 61 | x 2.10 | 8.6 |
+| f | 7.7 % (38.7) / 1.81 / 3 855 $ (771 %) / 1416 / 61 | x 2.25 | 7.8 |
+
+### Half of the fast winners missed (200 draws, the mean), 72 days
+
+| row | 4 ms: $ (fall %) | times version 4 | 3 ms: $ (fall %) | times version 4 |
+|---|---|---|---|---|
+| version 4 | 614 (7.7) | x 1.00 | 801 (8.0) | x 1.00 |
+| D4 | 788 (10.6) | x 1.28 | 1 478 (9.8) | x 1.84 |
+| D4, life 40 ms | 787 (10.6) | x 1.28 | 1 479 (9.8) | x 1.85 |
+| f | 785 (10.7) | x 1.28 | 1 494 (9.4) | x 1.86 |
+
+### Worst five lots, 72 days, 4 ms (GMT+4)
+
+| row | lots: coin, side, time, order $, result $, stream |
+|---|---|
+| version 4 | CYSUSDT long 05.09 11:36:30, 377, -17.1, version 4; PORTALUSDT long 24.12 01:54:26, 375, -14.7, version 4; LSKUSDT short 13.09 07:33:16, 270, -13.5, version 4; MITOUSDT long 22.08 09:11:24, 208, -12.8, version 4; BULLAUSDT short 05.09 06:59:14, 336, -10.5, version 4 |
+| D4 | KOMAUSDT long 05.08 14:11:09, 500, -41.3, stick; ROBOUSDT long 04.09 16:30:11, 219, -26.5, stick; BTRUSDT long 23.09 18:12:39, 500, -24.1, stick; INXUSDT long 11.08 20:52:43, 408, -22.0, stick; CYSUSDT long 05.09 11:36:30, 377, -17.1, version 4 |
+| f | KOMAUSDT long 05.08 14:11:09, 500, -41.3, stick; ROBOUSDT long 04.09 16:30:11, 219, -26.5, stick; SYNUSDT long 23.09 18:13:25, 300, -25.2, version 4; BTRUSDT long 23.09 18:12:39, 500, -24.1, stick; INXUSDT long 11.08 20:52:43, 408, -22.0, stick |
+
+## Gate, run, limits
+
+- Version 4's lots of the new engine pass equal the stored ones lot by lot, both passes, four grids: August - September 1 543 - 1 555 a grid (`sealed-final`), 19 - 29.12 101 - 104 (day run of 29.12).
+- Engine: the double-set binary (`/tmp/tk1125-ss/bin`, H-633's). The August - September inputs are those of 27.12; the crossed list starts from that store's final list, the sticks' own sends judged on top (74 refused in pass 1, 78 in pass 2). R5 and the rows are the reader of this branch.
+- The gate covers version 4 only: the sticks' lots on these days have no stored twin.
+- The quote vendor has no file for 1 coin-hour of August - September and 14 of 19 - 29.12 (20.12); version 4 has 8 lots of 2 774 - 2 884 with no book picture in August - September.
+- A fill at 4 ms is the tape's promise; the road, the queue and our own order's effect are not seen.
+
+Code: `looks/src/assembly/rows/sticks/double/days.rs` (`--sticks double-days`, `double-days-months`), glue `tools/p42/tk1125/double-days/`. Files: `double-days/` (`months-4ms.tsv` in the columns of `double-set/months-4ms.tsv`, `months-3ms.tsv`, `totals.tsv`, `mark.tsv`, `stress.tsv`, `worst.tsv`).
+
