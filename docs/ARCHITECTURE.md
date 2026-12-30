@@ -4,7 +4,7 @@ State after TK-981 (10.12.2026, В-270): the crate keeps the П-42 breakout engi
 design of the Bybit density pipeline (`lob`, `book`, `feed`, `binlog`, decisions A1–A9) — [archive/ARCHITECTURE-2026-12-10.md](archive/ARCHITECTURE-2026-12-10.md);
 the code — in git before the tag `archive/tk-981-v1` (`43f1ba3e7`).
 
-A cargo workspace: the library `alpha` with its binaries (`src/`) and `looks/` — the study readers (`alpha-look`), a crate of their own so that a new study does not recompile the library (TK-1057).
+A cargo workspace: the library `alpha` with its binaries (`src/`) and `looks/` — the study readers (`alpha-look`), a crate of their own so that a new study does not recompile the library (TK-1057). The finished studies (`wickfit`, `wickwin`, `wicknull`, most of `wickentry`, `wickwalk` and `looks/`, four `alpha-wick*` binaries) left in TK-1128: `git show archive/before-clean-2026-12-30:<path>`.
 
 ## Layout
 
