@@ -10,7 +10,7 @@ use sitecount::count::{
 };
 use sitecount::feed::{self, Feed};
 
-use crate::{read, write, DAY_MS, DEC1, DEC19, DEC26, DEC29, GMT4, OCT1};
+use crate::{label, read, write, New, DAY_MS, DEC1, DEC19, GMT4, OCT1};
 
 #[cfg(test)]
 mod tests;
@@ -19,17 +19,21 @@ const GRIDS: [u32; 4] = [0, 250, 500, 750];
 /// The deposit, fixed.
 const START: f64 = 500.0;
 
-/// The periods, `[from, to)` in GMT+4 days; the last day of a period «to 28» has no upper bound (28 December UTC ends at 04:00 of
-/// the 29th by this clock).
-const PERIODS: [(&str, i64, i64); 7] = [
-    ("26-28.12", DEC26, i64::MAX),
-    ("19-28.12", DEC19, i64::MAX),
-    ("1-28.12", DEC1, i64::MAX),
-    ("1.10-28.12", OCT1, i64::MAX),
-    ("19-25.12", DEC19, DEC26),
-    ("1-25.12", DEC1, DEC26),
-    ("1.10-18.12", OCT1, DEC19),
-];
+/// The periods, `[from, to)` in GMT+4 days: the new days, and 19.12, 1.12 and 1.10 to the last of them, with no upper bound (a
+/// UTC day ends at 04:00 of the next one by this clock); the same from 19.12 and 1.12 to the day before the new ones.
+fn spans(new: New) -> Vec<(String, i64, i64)> {
+    let New { first, last } = new;
+    let to_last = |from| (label(from, last), from, i64::MAX);
+    let mut out = vec![to_last(first), to_last(DEC19), to_last(DEC1)];
+    out.push((format!("1.10-{}", label(last, last)), OCT1, i64::MAX));
+    for from in [DEC19, DEC1] {
+        if from < first {
+            out.push((label(from, first - 1), from, first));
+        }
+    }
+    out.push(("1.10-18.12".to_string(), OCT1, DEC19));
+    out
+}
 const SIDES: [(&str, i8); 3] = [("all", 0), ("long", 1), ("short", -1)];
 
 /// The page's order as it is, or cut by the launch brake; the pieces of every taken lot are kept.
@@ -195,7 +199,7 @@ fn figures(g: &Grid, brake: usize, from: i64, to: i64, side: i8) -> [f64; 7] {
     out
 }
 
-fn periods(name: &str, grids: &[Grid]) -> String {
+fn periods(new: New, name: &str, grids: &[Grid]) -> String {
     let mut out = String::from(
         "book\tperiod\tbrake\tside\tgrid\tusd\tfall_usd\tfall_pct\trisk_reward\ttrades\twon_pct\tworst_usd\n",
     );
@@ -206,7 +210,7 @@ fn periods(name: &str, grids: &[Grid]) -> String {
             "{head}\t{usd:.1}\t{fall:.1}\t{share:.2}\t{rr:.2}\t{n:.2}\t{won:.1}\t{worst:.2}"
         );
     };
-    for (period, from, to) in PERIODS {
+    for (period, from, to) in spans(new) {
         for (brake, with) in ["no", "brake"].iter().enumerate() {
             for (side, sd) in SIDES {
                 let each: Vec<[f64; 7]> = grids
@@ -274,7 +278,7 @@ fn clock(t: i64) -> String {
 
 /// The trades of grid 0 from 19 December: with and without the brake's size, and why each left. A trade only the braked deposit
 /// had room for has no $ without the brake.
-fn trades(g: &Grid, how: &HashMap<(String, i64), String>) -> Result<String, String> {
+fn trades(new: New, g: &Grid, how: &HashMap<(String, i64), String>) -> Result<String, String> {
     let mut out = String::from(
         "time_gmt4\tcoin\tside\tsize_usd\tusd\tbrake_share\tusd_brake\ttake\texit\tengine_how\n",
     );
@@ -296,7 +300,7 @@ fn trades(g: &Grid, how: &HashMap<(String, i64), String>) -> Result<String, Stri
             continue;
         };
         let day = (l.t_in + GMT4).div_euclid(DAY_MS);
-        if !(DEC19..=DEC29).contains(&day) {
+        if !(DEC19..=new.last + 1).contains(&day) {
             continue;
         }
         let coin = usize::try_from(l.coin)
@@ -329,15 +333,25 @@ fn trades(g: &Grid, how: &HashMap<(String, i64), String>) -> Result<String, Stri
     Ok(out)
 }
 
-pub fn run(name: &str, dir: &str, half: f64, fills: &str, to: &str) -> Result<(), String> {
+pub fn run(
+    new: New,
+    name: &str,
+    dir: &str,
+    half: f64,
+    fills: &str,
+    to: &str,
+) -> Result<(), String> {
     let grids = GRIDS
         .iter()
         .map(|&g| grid(dir, g, half))
         .collect::<Result<Vec<_>, _>>()?;
-    write(&format!("{to}/{name}-periods.tsv"), &periods(name, &grids))?;
+    write(
+        &format!("{to}/{name}-periods.tsv"),
+        &periods(new, name, &grids),
+    )?;
     let first = grids.first().ok_or_else(|| "no grid".to_string())?;
     write(
         &format!("{to}/{name}-trades.tsv"),
-        &trades(first, &hows(fills)?)?,
+        &trades(new, first, &hows(fills)?)?,
     )
 }

@@ -8,20 +8,34 @@ use std::fmt::Write as _;
 
 use sitecount::count::count;
 
-use crate::{read, write, DAY_MS, DEC1, DEC19, DEC26, DEC29, NOV1, OCT1};
+use crate::{label, read, write, New, DAY_MS, DEC1, DEC19, NOV1, OCT1};
 
 const FINE: f64 = 0.000_1;
 const BLOW_PCT: f64 = 5.0;
 const RANGE: f64 = 0.5;
 const OUT: &str = "LYNUSDT";
 
-const PERIODS: [(&str, i64, i64); 5] = [
-    ("October", OCT1, NOV1),
-    ("November", NOV1, DEC1),
-    ("1-18.12", DEC1, DEC19),
-    ("19-25.12", DEC19, DEC26),
-    ("26-28.12", DEC26, DEC29),
-];
+/// 26 December, the first day after the week read before.
+const DEC26: i64 = 20_813;
+
+/// `[from, to)` in UTC days: the months and weeks before the new days, then the new days, and 19.12, 1.12 and 1.10 to the last.
+fn spans(new: New) -> Vec<(String, i64, i64)> {
+    let New { first, last } = new;
+    let mut out = vec![
+        ("October".to_string(), OCT1, NOV1),
+        ("November".to_string(), NOV1, DEC1),
+        ("1-18.12".to_string(), DEC1, DEC19),
+        ("19-25.12".to_string(), DEC19, DEC26),
+    ];
+    if DEC26 < first {
+        out.push((label(DEC26, first - 1), DEC26, first));
+    }
+    for from in [first, DEC19, DEC1] {
+        out.push((label(from, last), from, last + 1));
+    }
+    out.push((format!("1.10-{}", label(last, last)), OCT1, last + 1));
+    out
+}
 
 /// The rows of a table with the columns asked, by name.
 fn table(path: &str, names: &[&str]) -> Result<Vec<Vec<String>>, String> {
@@ -99,6 +113,7 @@ struct Tally {
 }
 
 pub fn run(
+    new: New,
     ctx: &str,
     days_table: &str,
     daily: &str,
@@ -116,11 +131,12 @@ pub fn run(
             };
             sym != OUT
                 && day.parse::<i64>().is_ok_and(|d| {
-                    (OCT1..DEC29).contains(&d) && !days.contains_key(&(sym.clone(), d))
+                    (OCT1..=new.last).contains(&d) && !days.contains_key(&(sym.clone(), d))
                 })
         })
         .count();
-    let mut all: Vec<Tally> = PERIODS.iter().map(|_| Tally::default()).collect();
+    let periods = spans(new);
+    let mut all: Vec<Tally> = periods.iter().map(|_| Tally::default()).collect();
     // coin-days with a blow on them, listed or not
     let mut stuck: BTreeSet<(String, i64)> = BTreeSet::new();
     let rows = table(
@@ -140,7 +156,7 @@ pub fn run(
         if !days.get(&(coin.clone(), day)).is_some_and(|d| d.listed) {
             continue;
         }
-        for ((_, from, end), tally) in PERIODS.iter().zip(&mut all) {
+        for ((_, from, end), tally) in periods.iter().zip(&mut all) {
             if (*from..*end).contains(&day) {
                 tally.blows.insert((coin.clone(), sd.clone(), t));
                 *tally.orders.entry(gone.clone()).or_default() += 1;
@@ -153,7 +169,7 @@ pub fn run(
     let mut out = String::from(
         "period\tdays\tlisted_coins_a_day\tblows_5pct\tblows_a_listed_coin_a_week\torders\tsent\tfilled\ttaken_away\tnot_sent\twide_coin_days\twide_with_stick\twide_listed\twide_listed_with_stick\tcoins_with_orders\ttop_coin\ttop_orders\ttop_filled\n",
     );
-    for ((name, from, end), tally) in PERIODS.iter().zip(&all) {
+    for ((name, from, end), tally) in periods.iter().zip(&all) {
         let span = (*from..*end).count();
         let (mut listed, mut wide, mut wide_stick, mut fine, mut fine_stick) = (0, 0, 0, 0, 0);
         for (key, day) in &days {

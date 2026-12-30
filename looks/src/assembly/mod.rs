@@ -165,6 +165,12 @@ pub struct Args {
     /// H-635: the same ranges' 8 ms lots, `--range`'s seven words
     #[arg(long, num_args = 7)]
     pub slow_range: Vec<String>,
+    /// H-641, item 1: the way from the moments a lot is stops ahead, on version 4's stored lots (`rows/add/`)
+    #[arg(long, conflicts_with_all = ["versions", "site", "only", "exits", "forward", "after_fill"])]
+    pub add_count: bool,
+    /// H-641, item 3: `flight:cell`, the rows of the added part on that cell of every `--range`
+    #[arg(long, conflicts_with_all = ["versions", "site", "only", "exits", "forward", "after_fill", "add_count", "brake"])]
+    pub add: Option<String>,
     /// H-631: the first 100 ms after the fill on version 4 (`rows/after/`), at `--flights`
     #[arg(long, conflicts_with_all = ["versions", "site", "only", "exits", "forward"])]
     pub after_fill: bool,
@@ -376,6 +382,17 @@ pub fn run(a: &Args) -> Result<()> {
         let cells = [(7, one(3407, 7107)), (12, one(3412, 7112))];
         let mid = each(&a.mid_range, &cells)?;
         return rows::brake::tail::run_road(a, &spans, &four, &slow, &old, &mid);
+    }
+    if a.add_count {
+        let mut read = Vec::new();
+        for (i, s) in spans.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| spans.get(k));
+            read.push(read::range(a, s, carry, Some(&[(4, SCORE_CELL)]))?);
+        }
+        return rows::add::write_count(a, &read);
+    }
+    if let Some(word) = &a.add {
+        return rows::add::write_rows(a, &spans, word);
     }
     if a.brake_road {
         let mut read = Vec::new();

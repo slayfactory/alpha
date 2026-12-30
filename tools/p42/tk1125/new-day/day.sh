@@ -1,0 +1,39 @@
+#!/bin/bash
+# Glue: TK-1125 new-day chain, the one command: the new days `first` .. `last` from the archive to the STAGED site: data, the engine on
+# December as one block 1 - `last` with the gate on the run before, walk, minute bars, the reading beside the site's count, export,
+# stage. Nothing is published (publish.sh, after the verifier). A step done stays done (`W/done/`): the command run again goes on
+# from the step that stopped. One line a step in `W/day.log`. usage (srv): day.sh <first new day> <last new day>
+# systemd-run --unit=tk1125-day --collect -p MemoryMax=40G -p EnvironmentFile=/root/.chft.env bash day.sh 2026-12-29 2026-12-29
+set -euo pipefail
+. "$(dirname "$0")/env.sh"
+mkdir -p $W/done $W/log
+say() { echo "$(date -u '+%F %T') $*" | tee -a $W/day.log; }
+step() { # <name> <script> [args]
+  local name=$1 script=$2 t; shift 2
+  [ -e $W/done/$name ] && { say "$name: done before"; return 0; }
+  say "$name: start"; t=$(date +%s)
+  if bash $GLUE/$script $F $L "$@" > $W/log/$name.log 2>&1; then
+    touch $W/done/$name; say "$name: ok, $(( $(date +%s) - t )) s | $(grep -vE '^\s*$' $W/log/$name.log | tail -1 | cut -c1-150)"
+  else
+    say "STOP: $name failed after $(( $(date +%s) - t )) s: $(tail -3 $W/log/$name.log | tr '\n' ' ' | cut -c1-300)"; return 1
+  fi
+}
+beside() { # <step> <script> twice over: the two side by side
+  local a b bad=0
+  step $1 $2 & a=$!; step $3 $4 & b=$!
+  wait $a || bad=1; wait $b || bad=1
+  return $bad
+}
+say "days $F .. $L, run before $PREV, run $W"
+step data data.sh
+step list run.sh list
+[ "${UPTO:-}" != list ] || exit 0
+step engine run.sh engine
+step gate run.sh gate
+step merge run.sh merge
+step walk run.sh walk
+step bars bars.sh
+beside read read.sh count count.sh
+step export export.sh
+step stage stage.sh
+say "STAGED: http://5.231.25.224:8090/stage-$L/ ; nothing published"
