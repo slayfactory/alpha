@@ -15,14 +15,14 @@
 
 use crate::breakout::bars42::{decode_day, MAGIC_STORE};
 use crate::wickentry::filter::STEP;
-use crate::wickentry::retune::natr::days_from_civil;
+
 use crate::wickwalk::calmonth::civil_from_days;
 use crate::wickwalk::num::f64_from_i64;
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// Minutes of a UTC day.
 pub const DAY_MIN: usize = 1440;
@@ -271,19 +271,6 @@ pub fn iso(day: i64) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-/// What `coin-ban` reads.
-pub struct BanArgs {
-    pub m42: PathBuf,
-    pub out: PathBuf,
-    /// the first and last UTC day of the table, ISO (both inclusive)
-    pub from: String,
-    pub to: String,
-    pub rules: Vec<CoinBan>,
-    /// coins by name (`BTCUSDT`); empty = every `.m42` of the store
-    pub coins: Vec<String>,
-    pub threads: usize,
-}
-
 /// One row of the table: a coin and an UTC hour.
 #[derive(Clone, Debug, PartialEq)]
 pub struct BanRow {
@@ -420,77 +407,6 @@ pub fn table_text(rows: &[BanRow], rules: &[CoinBan]) -> String {
         s.push('\n');
     }
     s
-}
-
-/// `alpha-wickentry retune coin-ban`: the ban table of the coins for the UTC days `from ..= to`. Returns (coins read, coins without a minute file, banned coin-hours per rule).
-pub fn cmd_coin_ban(a: &BanArgs) -> Result<(usize, usize, Vec<usize>)> {
-    let from = days_from_civil(&a.from)?;
-    let to = days_from_civil(&a.to)?;
-    if to < from || a.rules.is_empty() || a.rules.len() > MAX_RULES {
-        bail!("coin-ban: --from <= --to and 1 to {MAX_RULES} rules");
-    }
-    let max_lb = a.rules.iter().map(|r| r.lookback_min).max().unwrap_or(0);
-    // the column starts at the first day that holds a minute any lookback of the first hour reads
-    let q_day0 = from - i64::try_from(max_lb.div_ceil(DAY_MIN))?;
-    let (from_h, to_h) = (from * 24, (to + 1) * 24);
-    let mut coins = a.coins.clone();
-    if coins.is_empty() {
-        for e in fs::read_dir(&a.m42).with_context(|| a.m42.display().to_string())? {
-            let name = e?.file_name().to_string_lossy().into_owned();
-            if let Some(c) = name.strip_suffix(".m42") {
-                coins.push(c.to_string());
-            }
-        }
-    }
-    coins.sort();
-    coins.dedup();
-    let nt = a.threads.max(1);
-    let chunk = coins.len().div_ceil(nt).max(1);
-    type Part = Result<Vec<Option<Vec<BanRow>>>>;
-    let parts: Vec<Part> = std::thread::scope(|s| {
-        let hs: Vec<_> = coins
-            .chunks(chunk)
-            .map(|cs| {
-                let (m42, rules) = (&a.m42, &a.rules);
-                s.spawn(move || -> Part {
-                    cs.iter()
-                        .map(|c| {
-                            let q = read_q_days(&m42.join(format!("{c}.m42")), q_day0, to)?;
-                            Ok(q.map(|q| coin_rows(c, &q, q_day0, from_h, to_h, rules)))
-                        })
-                        .collect()
-                })
-            })
-            .collect();
-        hs.into_iter()
-            .map(|h| {
-                h.join()
-                    .unwrap_or_else(|_| Err(anyhow!("coin-ban worker panicked")))
-            })
-            .collect()
-    });
-    let mut rows: Vec<BanRow> = Vec::new();
-    let (mut read, mut missing) = (0usize, 0usize);
-    for p in parts {
-        for r in p? {
-            match r {
-                Some(v) => {
-                    read += 1;
-                    rows.extend(v);
-                }
-                None => missing += 1,
-            }
-        }
-    }
-    fs::create_dir_all(&a.out)?;
-    fs::write(a.out.join("ban.tsv"), table_text(&rows, &a.rules))?;
-    let mut n = vec![0usize; a.rules.len()];
-    for r in &rows {
-        for (i, x) in n.iter_mut().enumerate() {
-            *x += usize::from((r.code >> i) & 1 == 1);
-        }
-    }
-    Ok((read, missing, n))
 }
 
 /// The codes of one coin by UTC hour: hour `hour0 + i` has `codes[i]`.

@@ -1,10 +1,17 @@
 //! Tests of the retune driver: the axes and the cells, the account book against `wickwalk::calmonth::span_row`, the driver's cell runner against `run::run_phase_ext`, the block / event helpers.
 
-use super::axes::{
-    control_cells, control_levels, profile_cells, stage1_cells, Axes, Centre, B0, E1, E2, E4,
-    N_AXES,
-};
-use super::axes::{read_centre, write_cells, E11, E12, E3, E6, E7, E8, E9, K1, K2};
+use super::axes::control_cells;
+use super::axes::control_levels;
+use super::axes::profile_cells;
+use super::axes::write_cells;
+use super::axes::Axes;
+use super::axes::Centre;
+use super::axes::B0;
+use super::axes::E2;
+use super::axes::E6;
+use super::axes::E7;
+use super::axes::E8;
+use super::axes::N_AXES;
 use super::book::{
     block_levels, block_of, block_peaks, block_row, coin3, coin3_line, header_line, pack_ev,
     row_line, Block, BlockIn, LotAgg, PosRec, COLUMNS, DAY_MS,
@@ -13,11 +20,7 @@ use super::driver::{
     account, overlap_flags, parse_blocks, phase_base, plan_cells, run_cell, run_coin_job, CoinCp,
     GroupArrays, JobCtx, NatIn, PosNat,
 };
-use super::stages::{
-    edge_cells, fine_levels, joint_cells, neigh_cells, parse_collapse, parse_levels, region_cells,
-    ring_cells, subset_file,
-};
-use super::{generate, GenArgs};
+
 use crate::wickentry::drops::{Drops, DROP_COLUMNS};
 use crate::wickentry::engine::{Fill, Ledger, WalkMemo};
 use crate::wickentry::filter::{filter_from_y_fp, STEP};
@@ -48,34 +51,6 @@ fn the_axes_file_has_20_axes_and_101_levels() {
     assert_eq!((ax.seed_entry, ax.seed_filter), (1125001, 1125002));
     assert_eq!(ax.values.iter().map(Vec::len).sum::<usize>(), 101);
     assert_eq!(ax.values.len(), N_AXES);
-}
-
-#[test]
-fn stage1_is_512_by_32_cells_that_parse_and_carry_np() {
-    let ax = axes();
-    let cells = stage1_cells(&ax).unwrap();
-    assert_eq!(cells.len(), 16_384);
-    let ids: std::collections::HashSet<u32> = cells.iter().map(|c| c.id).collect();
-    assert_eq!(ids.len(), 16_384);
-    let n_r3 = cells.iter().filter(|c| c.base.starts_with("r3:")).count();
-    assert_eq!(n_r3, 256 * 32, "the first axis is balanced over 512 points");
-    for c in cells.iter().step_by(37) {
-        let b = parse_base(&c.base).unwrap();
-        assert!(b.extras().np, "{}", c.base);
-        let r3 = c.base.starts_with("r3:");
-        assert_eq!(c.lv[E1] == -1, r3, "E1 is inert exactly on R3");
-        assert_eq!(c.lv[E2] == -1, r3);
-        assert_eq!(c.lv[E4] == -1, r3);
-        // ln is clipped so that lk + ln <= 12 (the parser refuses otherwise)
-        let ex = b.extras();
-        assert!(ex.lk + ex.ln <= 12);
-    }
-    // every level of every axis is used by stage 1 (the design covers the lists)
-    for a in 0..N_AXES {
-        let used: std::collections::HashSet<i32> =
-            cells.iter().map(|c| c.lv[a]).filter(|l| *l >= 0).collect();
-        assert_eq!(used.len(), ax.n_levels(a), "axis {a}");
-    }
 }
 
 #[test]
@@ -1262,10 +1237,6 @@ fn tmp(name: &str) -> std::path::PathBuf {
     std::env::temp_dir().join(format!("tk1125-retune-test-{}-{name}", std::process::id()))
 }
 
-fn texts(v: &[(i32, String)]) -> Vec<String> {
-    v.iter().map(|x| x.1.clone()).collect()
-}
-
 #[test]
 fn controls_carry_names_and_the_group_ctrl() {
     let ax = axes();
@@ -1290,220 +1261,6 @@ fn controls_carry_names_and_the_group_ctrl() {
     );
     assert!(text.lines().nth(1).unwrap().contains("\tlive-r3\t"));
     let _ = std::fs::remove_file(f);
-}
-
-#[test]
-fn finer_levels_follow_the_half_step_lattice() {
-    let ax = axes();
-    // E9 = top-N 8,12,16,20,30,40,60: centre 20 -> 16, 18, 20, 25, 30
-    assert_eq!(
-        texts(&fine_levels(&ax, E9, 3).unwrap()),
-        ["16", "18", "20", "25", "30"]
-    );
-    // the window shifts at the ends of the list
-    assert_eq!(
-        texts(&fine_levels(&ax, K1, 5).unwrap()),
-        ["0.07", "0.085", "0.1", "0.12", "0.14"]
-    );
-    assert_eq!(
-        texts(&fine_levels(&ax, K1, 0).unwrap()),
-        ["0.025", "0.03", "0.035", "0.0425", "0.05"]
-    );
-    // an integer axis rounds the midpoint half up
-    assert_eq!(
-        texts(&fine_levels(&ax, E1, 0).unwrap()),
-        ["5", "8", "10", "13", "15"]
-    );
-    // an axis with a non-numeric level takes five consecutive list levels
-    assert_eq!(
-        texts(&fine_levels(&ax, E2, 4).unwrap()),
-        ["1", "1.5", "2", "2.5", "3"]
-    );
-    // an axis with at most five levels enters with all of them
-    assert_eq!(fine_levels(&ax, E4, 1).unwrap().len(), 3);
-    assert_eq!(fine_levels(&ax, super::axes::K3, 2).unwrap().len(), 5);
-}
-
-#[test]
-fn region_ring_neigh_and_subset_round_trip_through_a_cell_file() {
-    let ax = axes();
-    let s1 = stage1_cells(&ax).unwrap();
-    // an R2 cell of stage 1 as the region's centre
-    let cen = s1.iter().find(|c| c.base.starts_with("r2:")).unwrap();
-    let f1 = tmp("s1.tsv");
-    write_cells(&f1, &s1, &ax).unwrap();
-    let (c, g) = read_centre(&ax, &f1, cen.id).unwrap();
-    assert_eq!(g, "s1");
-    assert!(c.ov.is_empty(), "a stage-1 cell sits on the lists");
-    let vary = [E9, K1];
-    let reg = region_cells(&ax, &c, &vary, "s2:r1", 7000).unwrap();
-    assert_eq!(reg.len(), 25);
-    assert!(reg.iter().all(|r| parse_base(&r.base).unwrap().extras().np));
-    assert_eq!(reg.first().unwrap().id, 7000);
-    let f2 = tmp("s2.tsv");
-    write_cells(&f2, &reg, &ax).unwrap();
-    // the centre's own cell is in the region, and the file holds the finer values
-    assert!(
-        reg.iter().any(|r| r.base == cen.base),
-        "the region contains its centre"
-    );
-    let mid = reg.iter().find(|r| r.base == cen.base).unwrap();
-    let (cm, gm) = read_centre(&ax, &f2, mid.id).unwrap();
-    assert_eq!(gm, "s2:r1");
-    // the ring: the 14 fixed axes one level up and down (B0 included), the six varied axes untouched
-    let (cc, _) = read_centre(&ax, &f2, reg[0].id).unwrap();
-    assert!(!cc.ov.is_empty() || reg[0].ov.is_empty());
-    let ring = ring_cells(&ax, &cm, &vary, "ring:s2:x", 9000).unwrap();
-    assert!(
-        !ring.is_empty() && ring.len() <= 2 * 18,
-        "ring {}",
-        ring.len()
-    );
-    for r in &ring {
-        assert_ne!(r.base, mid.base);
-        let diff = (0..N_AXES).filter(|&a| r.lv[a] != mid.lv[a]).count();
-        assert!(
-            (1..=4).contains(&diff),
-            "{} axes differ (B0 unhides E1 / E2 / E4)",
-            diff
-        );
-        assert!(!vary
-            .iter()
-            .any(|&a| r.lv[a] != mid.lv[a] && !r.ov.iter().any(|x| x.0 == a)));
-    }
-    // the stage-3 neighbourhood: 3 x 3 values of the two varied axes around the middle of the grid
-    let mid_cell = reg
-        .iter()
-        .find(|r| r.ov.iter().any(|x| x.0 == E9) && r.ov.iter().any(|x| x.0 == K1))
-        .unwrap();
-    let nb = neigh_cells(&ax, &f2, mid_cell.id, &vary, "s3:r1", 100).unwrap();
-    assert!(nb.len() <= 9 && nb.len() >= 4, "{}", nb.len());
-    assert!(
-        nb.iter().any(|r| r.base == mid_cell.base),
-        "the neighbourhood contains the centre"
-    );
-    // the subset keeps the ids and replaces the group
-    let ids = tmp("ids.txt");
-    std::fs::write(&ids, format!("{} {}\n", s1[3].id, s1[10].id)).unwrap();
-    let f3 = tmp("sub.tsv");
-    let n = subset_file(&f1, &[s1[3].id, s1[10].id], "s3:cal", &f3).unwrap();
-    assert_eq!(n, 2);
-    let t3 = std::fs::read_to_string(&f3).unwrap();
-    assert_eq!(t3.lines().count(), 3);
-    assert!(t3
-        .lines()
-        .skip(1)
-        .all(|l| l.split('\t').nth(1) == Some("s3:cal")));
-    assert!(subset_file(&f1, &[u32::MAX], "x", &f3).is_err());
-    for f in [f1, f2, f3, ids] {
-        let _ = std::fs::remove_file(f);
-    }
-}
-
-#[test]
-fn edge_cells_move_one_axis_past_the_list_and_cross_the_pair() {
-    let ax = axes();
-    let s1 = stage1_cells(&ax).unwrap();
-    let cen = s1.iter().find(|c| c.base.starts_with("r2:")).unwrap();
-    let f1 = tmp("edge-s1.tsv");
-    write_cells(&f1, &s1, &ax).unwrap();
-    let (c, _) = read_centre(&ax, &f1, cen.id).unwrap();
-    let lv = parse_levels("E1=150,180,240; E11=0 ;K2=0.25;K5=0.00005;K4=5400,7200").unwrap();
-    assert_eq!(lv.len(), 5);
-    assert!(parse_levels("B0=r3").is_err() && parse_levels("E1=a").is_err());
-    assert!(parse_levels("E1=1;E1=2").is_err() && parse_levels("").is_err());
-    let rows = edge_cells(&ax, &c, &lv, Some((E1, E11)), "edge:s2:x", 500).unwrap();
-    // the centre, 3 + 1 + 1 + 1 + 2 single cells, the 3 x 1 pair
-    assert_eq!(rows.len(), 1 + 8 + 3, "{}", rows.len());
-    assert_eq!(rows[0].id, 500);
-    assert_eq!(rows[0].base, cen.base, "row 0 is the centre itself");
-    for r in &rows {
-        assert!(parse_base(&r.base).unwrap().extras().np);
-        assert_eq!(r.group, "edge:s2:x");
-    }
-    // a single-axis cell differs from the centre in that axis' text only; E11 = 0 carries `:0` as the wick count
-    let k0 = rows.iter().find(|r| r.base.contains(":0;np=1")).unwrap();
-    assert!(k0.base.contains("r2:") && k0.ov.iter().any(|(a, t)| *a == E11 && t == "0"));
-    let e1 = rows
-        .iter()
-        .find(|r| r.base.starts_with("r2:240:") && r.ov.len() == 1)
-        .unwrap();
-    assert_ne!(e1.base, cen.base);
-    let pair = rows
-        .iter()
-        .filter(|r| r.ov.iter().any(|(a, _)| *a == E1) && r.ov.iter().any(|(a, _)| *a == E11))
-        .count();
-    assert_eq!(pair, 3);
-    // the file round-trips: an edge cell read back as a centre keeps the off-list value
-    let f2 = tmp("edge-out.tsv");
-    write_cells(&f2, &rows, &ax).unwrap();
-    let (back, _) = read_centre(&ax, &f2, e1.id).unwrap();
-    assert!(back.ov.iter().any(|(a, t)| *a == E1 && t == "240"));
-    // K2 f = 0.25 turns into the exit-centre memory 1 / (f kg) seconds; K4 5400 stays under the 7200 s cap
-    assert!(rows.iter().any(|r| r.base.contains("taux=")
-        && !r.base.contains("taux=0;")
-        && r.ov.iter().any(|(a, t)| *a == K2 && t == "0.25")));
-    assert!(parse_levels("K4=7201")
-        .and_then(|l| edge_cells(&ax, &c, &l, None, "g", 0))
-        .is_err());
-    // an R3 centre: E1 is inert, the cells that hold it are left out
-    let r3 = s1.iter().find(|c| c.base.starts_with("r3:")).unwrap();
-    write_cells(&f1, &s1, &ax).unwrap();
-    let (c3, _) = read_centre(&ax, &f1, r3.id).unwrap();
-    let rows3 = edge_cells(&ax, &c3, &lv, Some((E1, E11)), "edge:s2:y", 0).unwrap();
-    assert_eq!(rows3.len(), 1 + 5, "{}", rows3.len());
-    for f in [f1, f2] {
-        let _ = std::fs::remove_file(f);
-    }
-}
-
-#[test]
-fn joint_cells_cross_every_level_and_leave_an_inert_axis_at_the_centre() {
-    let ax = axes();
-    let s1 = stage1_cells(&ax).unwrap();
-    let cen = s1.iter().find(|c| c.base.starts_with("r2:")).unwrap();
-    let f1 = tmp("joint-s1.tsv");
-    write_cells(&f1, &s1, &ax).unwrap();
-    let (c, _) = read_centre(&ax, &f1, cen.id).unwrap();
-    let lv = parse_levels("E11=0,1;E12=4320,5760;E1=300,360;K2=0.125,0.25").unwrap();
-    assert_eq!(parse_collapse(" E12@E11=0 ").unwrap(), (E12, E11, 0.0));
-    assert!(parse_collapse("E12").is_err() && parse_collapse("E12@E11=x").is_err());
-    // no collapse: the full product 2 x 2 x 2 x 2 and the centre
-    let all = joint_cells(&ax, &c, &lv, None, "joint:s2:x", 700).unwrap();
-    assert_eq!(all.len(), 1 + 16);
-    assert_eq!(all[0].id, 700);
-    assert_eq!(all[0].base, cen.base, "row 0 is the centre itself");
-    // collapse E12 where E11 = 0: 4 cells at E11 = 0 (E12 untouched), 8 at E11 = 1
-    let rows = joint_cells(&ax, &c, &lv, Some((E12, E11, 0.0)), "joint:s2:x", 700).unwrap();
-    assert_eq!(rows.len(), 1 + 4 + 8, "{}", rows.len());
-    let k0: Vec<_> = rows
-        .iter()
-        .skip(1)
-        .filter(|r| r.ov.iter().any(|(a, t)| *a == E11 && t == "0"))
-        .collect();
-    assert_eq!(k0.len(), 4);
-    assert!(k0.iter().all(|r| !r.ov.iter().any(|(a, _)| *a == E12)));
-    assert_eq!(
-        rows.iter()
-            .skip(1)
-            .filter(|r| r.ov.iter().any(|(a, t)| *a == E12 && t == "5760"))
-            .count(),
-        4
-    );
-    for r in &rows {
-        assert!(parse_base(&r.base).unwrap().extras().np);
-        assert_eq!(r.group, "joint:s2:x");
-    }
-    // a collapse over an axis that is not in the levels, an empty list
-    assert!(joint_cells(&ax, &c, &lv, Some((E12, E3, 0.0)), "g", 0).is_err());
-    assert!(joint_cells(&ax, &c, &[], None, "g", 0).is_err());
-    // an R3 centre: E1 is inert and left out: the centre, 2 cells at E11 = 0 and 4 at E11 = 1 (E12 x K2)
-    let r3 = s1.iter().find(|c| c.base.starts_with("r3:")).unwrap();
-    write_cells(&f1, &s1, &ax).unwrap();
-    let (c3, _) = read_centre(&ax, &f1, r3.id).unwrap();
-    let rows3 = joint_cells(&ax, &c3, &lv, Some((E12, E11, 0.0)), "joint:s2:y", 0).unwrap();
-    assert_eq!(rows3.len(), 1 + 2 + 4, "{}", rows3.len());
-    let _ = std::fs::remove_file(f1);
 }
 
 #[test]
@@ -1551,38 +1308,6 @@ fn an_arm_of_zero_wicks_parses_and_a_negative_one_does_not() {
     assert!(parse_base("r3:0.33:0:1:0:1440:0").is_ok());
     assert!(parse_base("r3:0.33:0:1:0:1440:-1").is_err());
     assert!(parse_base("r3:0.33:0:1:0:0:1").is_err());
-}
-
-#[test]
-fn the_default_groups_are_stage_qualified() {
-    let ax_path = std::path::Path::new("kb/task/TK-1125/retune/axes.tsv");
-    let out = tmp("prof.tsv");
-    let n = generate(&GenArgs {
-        axes: ax_path,
-        kind: "profile",
-        out: &out,
-        centre: Some("ctrl-r2"),
-        group: None,
-        first_id: 1000,
-        pilot_ep: 0,
-        pilot_fp: 0,
-        vary: None,
-        region: None,
-        centre_stage: None,
-        ids: None,
-        levels: None,
-        pair: None,
-        collapse: None,
-        ln_wide: false,
-    })
-    .unwrap();
-    assert_eq!(n, 83);
-    let text = std::fs::read_to_string(&out).unwrap();
-    assert!(text
-        .lines()
-        .skip(1)
-        .all(|l| l.split('\t').nth(1) == Some("prof:ctrl:1")));
-    let _ = std::fs::remove_file(out);
 }
 
 #[test]

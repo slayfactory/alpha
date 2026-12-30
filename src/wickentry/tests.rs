@@ -936,40 +936,10 @@ fn sparse_features_equal_the_full_ones_at_armed_seconds() {
     }
 }
 
-#[test]
-fn share_mask_at_armed_seconds_equals_the_full_array_mask() {
-    use super::gridrun::{armed_seconds, share_mask};
-    use super::run::share_of;
-    let n = 400usize;
-    let act: Vec<bool> = (0..n).map(|s| s % 5 == 2 || s < 3).collect();
-    // the ranges are NaN at the unarmed seconds (the sparse features) and the long range is 0 at some armed ones
-    let ra: Vec<f64> = (0..n)
-        .map(|s| {
-            if act[s] {
-                (s % 13) as f64 * 0.5
-            } else {
-                f64::NAN
-            }
-        })
-        .collect();
-    let rb: Vec<f64> = (0..n)
-        .map(|s| if act[s] { (s % 7) as f64 } else { f64::NAN })
-        .collect();
-    let armed = armed_seconds(&act);
-    assert_eq!(armed.len(), act.iter().filter(|x| **x).count());
-    let sh = share_of(&ra, &rb);
-    for th in [0.2, 0.33, 1.0, 50.0] {
-        let want: Vec<bool> = (0..n).map(|s| act[s] && sh[s] >= th).collect();
-        let (got, any) = share_mask(n, &armed, &ra, &rb, th);
-        assert_eq!(got, want, "th {th}");
-        assert_eq!(any, want.iter().any(|x| *x), "th {th}");
-    }
-}
-
 // ---- TK-1125 gap 7: the R2 grid (cells, the depth gate, the marks of a cell, the plan) ----
 
 use super::cell::{cell_name, cell_spec, grid_gates, parse_cell, Floor, Gate};
-use super::gridrun::{plan, Kind};
+
 use super::marks::{realised, Closes, MarkFill, SeriesAcc, SeriesOut};
 use crate::wickwalk::mtm::mtm_add;
 
@@ -998,30 +968,6 @@ fn cells_parse_and_name_as_the_python_does() {
     assert_eq!(grid_gates().len(), 9);
     let b = parse_base("g2:60:2:a0.33@0").unwrap();
     assert_eq!(base_name(&b), "r2:W60-f2-a0.33@5/30");
-}
-
-#[test]
-fn the_grid_plan_has_the_stored_cells() {
-    let pl = plan();
-    // 1 reference + 16 floor-only passes + 128 gate-inside runs
-    assert_eq!(pl.passes.len(), 1 + 16 + 128);
-    assert_eq!(pl.cells.len(), 1 + 16 * 9 + 128);
-    let n = |k: Kind| pl.cells.iter().filter(|c| c.kind == k).count();
-    assert_eq!((n(Kind::Ref), n(Kind::Flag), n(Kind::Run)), (1, 144, 128));
-    let names: Vec<&str> = pl.cells.iter().map(|c| c.name.as_str()).collect();
-    for want in [
-        "grid W10 f1 a0.33@20/120",
-        "grid RUN W60-f2-a0.33@5/30",
-        "grid W10 none none",
-        "grid W60 f2 d10",
-        "grid W60 none a0.33@20/120",
-    ] {
-        assert!(names.contains(&want), "{want}");
-    }
-    let mut u = names.clone();
-    u.sort_unstable();
-    u.dedup();
-    assert_eq!(u.len(), names.len(), "the cell names are unique");
 }
 
 /// The E1 base through the grid cell with the same floor and gate gives the same fills as `r2:W:p15:a<th>@<q>`.

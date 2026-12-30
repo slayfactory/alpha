@@ -4,14 +4,11 @@
 pub mod alloc_count;
 pub mod breakout;
 pub mod wickentry;
-pub mod wickfit;
 pub mod wickwalk;
-pub mod wickwin;
 // Коллекторы — epoll, AF_PACKET, eventfd, sched_setaffinity: только Linux
 // (живут на srv). На Windows модуль не собирается (TK-635).
 #[cfg(target_os = "linux")]
 pub mod collector;
-pub mod wicknull;
 
 /// Гейт GC требует мерить аллокации на горячем пути счётчиком на глобальном
 /// аллокаторе. Обёртка стоит один инкремент потоковой переменной на выделение,
