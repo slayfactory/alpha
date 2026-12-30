@@ -264,6 +264,8 @@ Test-only items that stay, a test compares or drives live code with them:
 
 | group | files gone | lines gone | MB gone |
 |---|---|---|---|
-| Rust (29 files edited, `Cargo.lock` with them) | 0 | 1 773 net | 0.07 |
+| Rust (28 files edited, `Cargo.lock` with them) | 0 | 1 786 net | 0.07 |
 | tools scripts | 385 | 25 132 | 1.57 |
 | data of TK-1125 | 0 | 0 | 0 |
+
+Two tests of kept archive scripts left: `kpi-newhigh.py`, `p07-h9r-h14.py`; both are in the tag. For the next Rust change (the verifier, `tk1128-verifier-2026-12-31-clean-3.md`): `bytes` in `looks/Cargo.toml` is unused too, and two comments there name a command that left; so do `src/wickwalk/position.rs:13` and `src/wickentry/book/warm.rs:724`.
