@@ -3,7 +3,7 @@
 `t3/tk1125-double-gas` @ 79d777a513577d54504a9931fd34023e2ab512a9 against master d71c345c7. **RETURN for texts only (T1 - T4); no rerun. The larger order is real and nothing looks ahead. The bad case as lived hangs on one lot, and so does the large fall of SET; the page says neither.**
 
 Scope vs owner words: «выясни как удвоить прибыль без просадки или с малой просадкой» -> 9 cells, plain twins and item 7 on stored lots; nothing beyond row 2 of `double.md`. «опять взлом системы за счет риска» -> the plain twin at the same bad case answers it.
-Speed first: stored lots; own Rust reader on srv, each job 1 - 60 s, one at a time with its pair, no engine, no full read.
+Speed first: stored lots; own Rust reader on srv, each job 1 - 85 s, a few small ones side by side, no engine, no full read.
 
 $ are February - July (FJ) | 1 October - 18 December (OD), 4 ms, brake on, 500 $ deposit. "Mine" = own count from the stored lots, the stored books and the tape: 1 000 redraws; pieces of other coins leaving together are not joined; lots of 28.12, before the repaired rules (ruler 4 366 | 1 372 against 4 362 | 1 366).
 
@@ -65,6 +65,6 @@ Yes, the fall is small then. It still does not allow size near the top on the sm
 - **T1**, after "Chosen on FJ and, in the mirror, on OD.": "The twin's repair moved this pick: with the first twin the rule chose k 1.25 u 1 on FJ (+27.3 | +7.4 % over it) and k 2 u 1 on OD (+6.4 | +14.0 %)."
 - **T2**, end of "The caveat that changes the decision": "On FJ the jump is one lot, KOMAUSDT long of 5 April: -4.9 $ filled at 4 ms, -29.8 $ at 8 ms, doubled -60 $. Without it and DEXEUSDT short of 24 May the bad case of k 2 u 1 is 8.6 | 9.5 % at 1.5 | 3 ms against the ruler's 8.3 | 9.1 (verifier's count). Such lots are part of the road: at 8 ms 2 of 1 323 on FJ and 1 of 423 on OD lose over 8 % of their order. As lived k 2 u 1 is over its plain twin by +0.3 | +2.0 % on FJ, +19.9 | +20.5 % on OD; its risk-reward on FJ is 1.77 | 1.71, under 1.8."
 - **T3**, after "so no SET cell is a small-fall one there": "One small stick decides it (PIEVERSEUSDT, -42 $ on 406 $, doubled -84): without it k 2 u 1 makes about 9 960 $ at 7.9 | 7.9 % (verifier's count, 4 ms). Size near the top is still not carried onto the small sticks: at 8 ms two more lose 38 and 41 $ on 491 and 500 $, doubled 15 - 17 % of the deposit each. With k 2 u 1 on the version 4 lots of SET only: about 8 810 | 2 070 $ at a bad case 9.5 | 8.4 %."
-- **T4**, Limits: "The two fast-fill stresses of `double.md` were not run here; the verifier's count: every fill of the first ms missed, k 2 u 1 4 259 | 774 $ against the ruler's 3 443 | 708 at a bad case 9.0 | 6.8 %; half of the fast won lots missed, 2 501 | 728 against 2 352 | 666 at 9.1 | 8.5 %. The gain falls from +21 | +26 % to +24 | +9 % and +6 | +9 %."
+- **T4**, Limits: "The two fast-fill stresses of `double.md` were not run here; the verifier's count: every fill of the first ms missed, k 2 u 1 4 259 | 774 $ against the ruler's 3 443 | 708 at a bad case 9.0 | 6.8 %; half of the fast won lots missed, 2 501 | 728 against 2 352 | 666 at 9.1 | 8.5 %. The gain, +21 | +26 % at 4 ms, is then +24 | +9 % and +6 | +9 %, and the bad case on FJ stands at the 9 % limit."
 
 Not checked: the 3 ms rows of the branch by own count; SET as lived; the random placings (read in the table only).
