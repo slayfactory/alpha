@@ -13,13 +13,8 @@ use super::Args;
 pub const DAY_MS: i64 = 86_400_000;
 /// The live rule on one clock.
 pub const LIVE: u32 = 3404;
-/// The cell whose walked lots charge an exit without a book.
-const CHARGE: u32 = 1504;
-const DROPPED: &str = "LYNUSDT";
 /// The share of the price under which a price step is fine.
 const FINE: f64 = 0.000_1;
-/// The one lot the warm book prices at 68 times its fill (`new-days-result.md`): a short of 5 June, out of every row.
-const BROKEN: (&str, i64, i64) = ("BABYUSDT", 1_780_651_800_000, 1_780_651_802_000);
 
 /// A cell: its bounce and its offset beyond the extreme, % (under zero short of it).
 #[derive(Clone, Copy)]
@@ -68,15 +63,6 @@ pub struct Part {
     pub step: f64,
 }
 
-pub struct Book {
-    pub cells: Vec<Cell>,
-    pub lots: HashMap<u32, Vec<Part>>,
-    pub first: i64,
-    pub days: usize,
-    pub steps: HashMap<(String, i64), f64>,
-    pub said: String,
-}
-
 pub fn day_of(d: NaiveDate) -> i64 {
     d.signed_duration_since(NaiveDate::default()).num_days()
 }
@@ -106,87 +92,4 @@ pub fn fine(steps: &HashMap<(String, i64), f64>, coin: &str, t_blow: i64, price:
     steps
         .get(&(coin.to_string(), t_blow.div_euclid(DAY_MS)))
         .is_some_and(|s| s / price < FINE)
-}
-
-pub fn read(a: &Args, cells: &[Cell]) -> Result<Book> {
-    let (first, last) = (day_of(a.from), day_of(a.to));
-    let pool = match (&a.charge_walk, a.charge_cell) {
-        (Some(walk), Some(cell)) => Some(Pool {
-            runs: a.charge_run.clone(),
-            walk: walk.clone(),
-            cell,
-        }),
-        _ => None,
-    };
-    let walk = a.walk.as_ref().context("--walk")?;
-    let all = load_on_base(
-        &a.runs,
-        walk,
-        &a.dir.join("list/days.tsv"),
-        CHARGE,
-        pool.as_ref(),
-    )?;
-    let steps = ticks(&a.dir)?;
-    let mut lots: HashMap<u32, Vec<Part>> = cells.iter().map(|c| (c.id, Vec::new())).collect();
-    let mut broken: BTreeMap<u32, usize> = BTreeMap::new();
-    // lots whose coin has no price step for the day or the one before: a millionth of the price stands for it
-    let mut stepless: BTreeMap<u32, usize> = BTreeMap::new();
-    for l in all {
-        let d = l.t_in.div_euclid(DAY_MS);
-        let Some(list) = lots.get_mut(&l.cell) else {
-            continue;
-        };
-        if l.coin == DROPPED || d < first || d > last {
-            continue;
-        }
-        if l.coin == BROKEN.0 && l.sd < 0 && l.t_in >= BROKEN.1 && l.t_in < BROKEN.2 {
-            *broken.entry(l.cell).or_default() += 1;
-            continue;
-        }
-        let day = l.t_blow.div_euclid(DAY_MS);
-        let step = steps
-            .get(&(l.coin.clone(), day))
-            .or_else(|| steps.get(&(l.coin.clone(), day - 1)))
-            .copied()
-            .unwrap_or_else(|| {
-                *stepless.entry(l.cell).or_default() += 1;
-                l.p_in * 1e-6
-            });
-        list.push(Part {
-            grid: l.phase,
-            fine: fine(&steps, &l.coin, l.t_blow, l.p_in),
-            coin: l.coin,
-            sd: l.sd,
-            t_blow: l.t_blow,
-            t_order: l.t_order,
-            t_in: l.t_in,
-            t_out: l.t_out,
-            p_in: l.p_in,
-            size: l.size,
-            net: l.own_bps * 1e-4,
-            step,
-        });
-    }
-    let mut said = String::new();
-    for c in cells {
-        let n = lots.get(&c.id).map_or(0, Vec::len);
-        ensure!(n > 0, "no lot of cell {}", c.id);
-        let _ = writeln!(
-            said,
-            "cell\t{}\tbounce {}\toffset {}\tlots {n}\tbroken_out {}\tno_price_step {}",
-            c.id,
-            c.bounce,
-            c.off,
-            broken.get(&c.id).copied().unwrap_or(0),
-            stepless.get(&c.id).copied().unwrap_or(0)
-        );
-    }
-    Ok(Book {
-        cells: cells.to_vec(),
-        lots,
-        first,
-        days: usize::try_from(last - first + 1)?,
-        steps,
-        said,
-    })
 }

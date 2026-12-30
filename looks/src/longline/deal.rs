@@ -6,9 +6,6 @@ use super::{Info, Study};
 use crate::riskset::lots::Lot;
 use crate::riskset::money::{granted_capped, trade, Trade};
 
-/// The border of «quiet» as planned: the day before's range under 20 %.
-pub const QUIET: f64 = 0.20;
-
 /// Which lots outside the list the long takes too.
 #[derive(Clone, Copy, PartialEq)]
 pub enum Extra {
@@ -124,93 +121,4 @@ impl Rule {
         };
         taken.then_some(true)
     }
-
-    /// The lots this rule changes, in a copy: the size and the cost of those outside the list.
-    pub fn lots(&self, s: &Study) -> Option<Vec<Lot>> {
-        if self.size.is_none() && !self.twice && self.shrink.is_none() {
-            return None;
-        }
-        let mut out = s.cases.lots.clone();
-        for (l, i) in out.iter_mut().zip(&s.info) {
-            let class = self.class(l, i);
-            let shrunk = class == Some(false) && !(self.long_only && l.sd < 0);
-            if let (true, Some(b), Some(r)) =
-                (shrunk, self.shrink, i.still.get(2).copied().flatten())
-            {
-                if r > b {
-                    l.size *= b / r;
-                }
-            }
-            if class != Some(true) {
-                continue;
-            }
-            if let Some(x) = self.size {
-                l.size = l.size.min(x);
-            }
-            if self.twice {
-                l.net -= i.model - l.net;
-            }
-        }
-        Some(out)
-    }
-}
-
-pub struct Dealt<'a> {
-    pub trade: Trade<'a>,
-    pub extra: bool,
-    /// the lot's place in the study
-    pub at: usize,
-}
-
-/// The rule's trades in one deposit a grid over `lots` (the study's, or the rule's copy of them).
-pub fn deal<'a>(s: &Study, rule: &Rule, lots: &'a [Lot]) -> Vec<Dealt<'a>> {
-    let mut extra = HashSet::new();
-    let mut all = Vec::new();
-    let mut at = std::collections::HashMap::new();
-    // the class is the study's lot's: a copy changes the size and the net alone
-    for (k, (lot, (own, info))) in lots
-        .iter()
-        .zip(s.cases.lots.iter().zip(&s.info))
-        .enumerate()
-    {
-        let Some(outside) = rule.class(own, info) else {
-            continue;
-        };
-        let Some(t) = trade(lot, false, rule.take, 0) else {
-            continue;
-        };
-        at.insert(std::ptr::from_ref(lot), k);
-        if outside {
-            extra.insert(std::ptr::from_ref(lot));
-        }
-        all.push(t);
-    }
-    let counted = |l: &Lot| extra.contains(&std::ptr::from_ref(l));
-    granted_capped(all, &counted, rule.cap)
-        .into_iter()
-        .filter_map(|t| {
-            let key = std::ptr::from_ref(t.l);
-            Some(Dealt {
-                at: *at.get(&key)?,
-                extra: extra.contains(&key),
-                trade: t,
-            })
-        })
-        .collect()
-}
-
-/// Long and short each in a deposit of its own.
-pub fn apart<'a>(s: &Study, rule: &Rule, lots: &'a [Lot]) -> Vec<Dealt<'a>> {
-    let long = Rule {
-        short: false,
-        quiet_short: None,
-        ..rule.clone()
-    };
-    let short = Rule {
-        long: false,
-        ..rule.clone()
-    };
-    let mut out = deal(s, &long, lots);
-    out.extend(deal(s, &short, lots));
-    out
 }

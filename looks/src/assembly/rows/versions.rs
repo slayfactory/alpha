@@ -10,17 +10,15 @@ use alpha::wickwalk::num::f64_from_i64;
 use alpha::wickwalk::tape::CoinTape;
 use anyhow::{Context, Result};
 
-use super::super::read::{Cell, Range};
+use super::super::read::Cell;
 use super::super::Args;
-use super::{dealt, prepare, Row, Take, LIVE};
+use super::{Row, Take, LIVE};
 use crate::bgrid::quote::pictures;
-use crate::fastturn::money::stats;
 use crate::riskset::lots::{Lot, DAY_MS, HOUR_MS};
 use crate::riskset::money::Trade;
 
 /// The deposit, $.
 const DEPOSIT: f64 = 500.0;
-const SIDES: [(i8, &str); 3] = [(0, "both"), (1, "long"), (-1, "short")];
 
 pub(super) fn versions() -> [Row; 6] {
     let near = Row {

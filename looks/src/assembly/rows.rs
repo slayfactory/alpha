@@ -19,14 +19,10 @@ use crate::longline::{still, Info};
 use crate::riskset::lots::{Lot, DAY_MS, HOUR_MS};
 use crate::riskset::money::{granted, scale, taking, Trade, GRIDS};
 
-const SIREN: &str = "SIRENUSDT";
 /// The most a lot may be, $.
 pub(super) const CAP: f64 = 500.0;
 /// The risk set's order life, ms: a lot that filled later is not in it.
 const LIFE: i64 = 1_000;
-/// One size for both ranges, beside the row as it is.
-const TIMES: [f64; 2] = [1.5, 2.0];
-const DRAWS: usize = 4_000;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Take {
@@ -452,59 +448,9 @@ pub(super) fn losing_run(v: &[Trade<'_>]) -> u32 {
     longest
 }
 
-/// The factor of every size at which the largest fall is `fall`.
-fn factor(cell: &Cell, prep: &[Prep], fall: f64) -> f64 {
-    let mut by = 1.0;
-    let mut best = (1.0, f64::INFINITY);
-    for _ in 0..16 {
-        let s = stats(&cell.study.cases, &dealt(prep, by));
-        if (s.fall - fall).abs() < best.1 {
-            best = (by, (s.fall - fall).abs());
-        }
-        if s.fall <= 0.0 || (s.fall - fall).abs() < 0.05 {
-            break;
-        }
-        by *= fall / s.fall;
-    }
-    best.0
-}
-
 fn cell_of<'a>(r: &'a Range, flight: i64, row: &Row) -> Result<&'a Cell> {
     r.cell(flight, row.near, row.touch)
         .with_context(|| format!("{}: no cell at {flight} ms", r.name))
-}
-
-/// The path's numbers as the page holds them (4 ms, lots of 1 February in), February - July then October - December: $, fall.
-/// A0 ... A2 are the critic's but A2 on February - July, where his 3 307 / 46 left out 37 coins without minute bars; AM on A2
-/// there is 3 360 / 46 by him, the same coins apart.
-const PATH: [(&str, [(f64, f64); 2]); 4] = [
-    ("A0 risk set", [(2011.8, 53.0), (904.9, 25.0)]),
-    ("A1 + limit at the stop", [(2053.6, 50.2), (958.9, 22.3)]),
-    ("A2 + still line", [(3436.9, 48.3), (1283.7, 29.2)]),
-    ("AM on A2", [(3489.5, 47.1), (1299.8, 30.0)]),
-];
-
-/// A difference from the path's numbers stops the run.
-fn path_gate(r: &Range, at: usize) -> Result<()> {
-    let rows = risk_list();
-    for (name, asked) in PATH {
-        let row = rows.iter().find(|x| x.name == name).context(name)?;
-        let cell = cell_of(r, 4, row)?;
-        let s = stats(&cell.study.cases, &dealt(&prepare(cell, row, true), 1.0));
-        let &(usd, fall) = asked.get(at).context("two ranges")?;
-        ensure!(
-            (s.usd - usd).abs() < 0.06 && (s.fall - fall).abs() < 0.06,
-            "{}: {name} is {:.2} $ / fall {:.2}, the path's gate asks {usd} / {fall}",
-            r.name,
-            s.usd,
-            s.fall
-        );
-        println!(
-            "{}: {name} is {:.1} $ / fall {:.1}, the path's gate holds",
-            r.name, s.usd, s.fall
-        );
-    }
-    Ok(())
 }
 
 pub(super) fn gate(r: &Range) -> Result<()> {
@@ -533,60 +479,6 @@ pub(super) fn gate_at(r: &Range, flight: i64, with_floor: bool) -> Result<()> {
     );
     Ok(())
 }
-
-fn numbers(out: &mut String, cell: &Cell, v: &[Trade<'_>]) {
-    let s = stats(&cell.study.cases, v);
-    let plus = s.months.values().filter(|&&x| x > 0.0).count();
-    let _ = write!(
-        out,
-        "\t{:.2}\t{:.2}\t{:.1}\t{:.2}\t{:.2}\t{}\t{plus}\t{}",
-        s.usd,
-        s.fall,
-        s.won,
-        s.trades,
-        s.worst,
-        losing_run(v),
-        s.months.len()
-    );
-}
-
-/// Lots a grid at the 500 $ a lot may be at most.
-fn ceiling(v: &[Trade<'_>]) -> f64 {
-    let n = v.iter().filter(|t| t.size >= CAP - 1e-9).count();
-    f64::from(u32::try_from(n).unwrap_or(u32::MAX)) / 4.0
-}
-
-/// The row less live: the sum, its bands with 3-day blocks and with coins drawn again, and without the three coins that add most.
-fn band_row(out: &mut String, row: &[Trade<'_>], live: &[Trade<'_>]) {
-    let mut days: BTreeMap<i64, f64> = BTreeMap::new();
-    let mut coins: BTreeMap<&str, f64> = BTreeMap::new();
-    for (v, sign) in [(row, 1.0), (live, -1.0)] {
-        for t in v {
-            let day = (t.l.t_in + 4 * HOUR_MS).div_euclid(DAY_MS);
-            *days.entry(day.div_euclid(3)).or_default() += sign * t.pnl / 4.0;
-            *coins.entry(t.l.coin.as_str()).or_default() += sign * t.pnl / 4.0;
-        }
-    }
-    let days: Vec<f64> = days.into_values().collect();
-    let mut coins: Vec<f64> = coins.into_values().collect();
-    let all: f64 = coins.iter().sum();
-    let (a, b) = band(&days, DRAWS);
-    let (c, d) = band(&coins, DRAWS);
-    coins.sort_by(|x, y| y.total_cmp(x));
-    let rest = all - coins.iter().take(3).sum::<f64>();
-    let _ = writeln!(out, "\t{all:.2}\t{a:.2}\t{b:.2}\t{c:.2}\t{d:.2}\t{rest:.2}");
-}
-
-fn months(cell: &Cell, v: &[Trade<'_>]) -> String {
-    stats(&cell.study.cases, v)
-        .months
-        .iter()
-        .map(|(m, usd)| format!("{}:{usd:.0}", m % 100))
-        .collect::<Vec<_>>()
-        .join(" ")
-}
-
-const HEAD: &str = "range\tflight\trow\tside\tusd\tfall\twon\ttrades\tworst\tlosing_run\tmonths_plus\tmonths\tk\tusd_at_k\tfall_at_k\tsiren_usd\tsiren_fall\tby_month\tat_cap\tusd_x15\tfall_x15\tworst_x15\tcap_x15\tusd_x2\tfall_x2\tworst_x2\tcap_x2\n";
 
 #[cfg(test)]
 mod tests;

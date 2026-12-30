@@ -213,14 +213,6 @@ fn faults(x: &Prints, l: &Lot, how: u8, flight: i64, w: Option<&Walked>, out: &m
     }
 }
 
-/// H-622: the order of the four readings in [`Gone::past`].
-pub const GONE: [&str; 4] = [
-    "print, send",
-    "print, arrival",
-    "book, send",
-    "book, arrival",
-];
-
 /// How far beyond its stop the price stood, shares of the stop's distance: the last print and the book's price for our size (read
 /// back from the market sale's own net, the two fees added), each when the stop order is sent and when it arrives. A market order sent at the send is the stored exit; one sent at the arrival
 /// sells one flight later, `late` = (ms, net share).

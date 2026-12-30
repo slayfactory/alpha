@@ -32,12 +32,6 @@ fn cells_at(flight: i64) -> (i64, u32, u32) {
             (flight, 3400 + f, 7100 + f)
         })
 }
-/// H-634 reads version 4's near-limit cell at 4 ms.
-pub const SCORE_CELL: u32 = 7101;
-/// The same cell at 8 ms (H-635's slow robot).
-pub const SLOW_CELL: u32 = 7108;
-/// The assembly's 16 ms near limit, under the old post-only rule.
-const OLD_SLOWEST: u32 = 7116;
 /// The same two where an order standing at the extreme also fills on a print at its price (engine key `tc=1`).
 const TOUCH: [(i64, u32, u32); 2] = [(4, 7201, 7301), (8, 7208, 7308)];
 

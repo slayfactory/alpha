@@ -57,18 +57,6 @@ fn each_day(
     Ok(())
 }
 
-/// The minutes of one day: open, high, low, close (price x 1e8), then the $ traded.
-pub type Columns = Box<[i64; 5 * MIN]>;
-
-/// The stored days `first ..= last` of a coin, whole.
-pub fn columns(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64, Columns>> {
-    let mut out = HashMap::new();
-    each_day(root, sym, first, last, &mut |d, cols| {
-        out.insert(d, Box::new(*cols));
-    })?;
-    Ok(out)
-}
-
 /// The days `first ..= last` of a coin that the file holds.
 pub fn days(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64, Day>> {
     let mut out = HashMap::new();
