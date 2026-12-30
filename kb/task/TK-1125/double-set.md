@@ -142,6 +142,71 @@ Worst lot -46.3 | -22.2 $ (version 4 -20.6 | -15.7), longest losing run 11 | 8 (
 
 **Deviations.** The engine ran four cells the brief did not name (3504 as the gate, 3506 / 3508 for as-in-life, 3703 = S at 3 ms); c needed no cell at 4 ms. The February - July news gate differs from H-633's lots by one OPGUSDT short a grid: its list holds the refusal H-633's second pass found and never applied; the 4 ms rows of both readings are equal to the $.
 
+## Item 9: what the ceiling gives (30.12; the rule is below)
+
+**An insurance, not a find.** On February - July a ceiling of 250 $ takes f from 10.35 % to **8.23 %** of fall for **1 901 $** (10 687 -> 8 786, still x 2.01 of version 4): **897 $ per point of fall**, 130 $ per $ of the worst lot (-46.3 -> -31.7). A ceiling of 300 $ pays 1 363 $ for 1.77 points (**770 $ per point**, 93 $ per $ of the worst lot) and stops at 8.58 %, above 8.5. **The fall under 8.5 % is reached with a ceiling chosen on this same range** (300 $ was chosen on February - July in `double-gas.md`, the lot it cuts was known). **October - December needs no insurance:** 250 $ pays **302 $ for 0.03 point** of fall (2 255 -> 1 953; 7.87 -> 7.84), 300 $ pays 238 $ for 0.12 point; only its bad case falls (8.61 -> 8.14 and 8.18). Both autumn rows are under near twice (2 320 $), as f is.
+
+4 ms, $ 500 a grid, four grids / 4; fall | bad case in %; paired = share of redraws with more $ than the plain larger version 4.
+
+| range, row | $ | over version 4 | fall | bad case | per risk | risk-reward | won % | lots | worst lot $ | without ten sticks | without best coin | paired |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| FJ f | 10 687 | x 2.45 | 10.35 | 10.35 | 207 | 1.80 | 65.1 | 3407 | -46.3 | - | - | - |
+| FJ 300 $ | 9 324 | x 2.14 | 8.58 | 8.58 | 217 | 1.77 | 65.1 | 3408 | -31.7 | 9 001 | 8 923 | 100 |
+| FJ 250 $ | 8 786 | x 2.01 | 8.23 | 8.23 | 213 | 1.76 | 65.1 | 3412 | -31.7 | 8 471 | 8 414 | 100 |
+| OD f | 2 255 | x 1.65 | 7.87 | 8.61 | 52 | 2.00 | 55.0 | 928 | -22.2 | - | - | - |
+| OD 300 $ | 2 017 | x 1.48 | 7.75 | 8.14 | 50 | 2.06 | 54.7 | 934 | -16.8 | 1 742 | 1 766 | 97.0 |
+| OD 250 $ | 1 953 | x 1.43 | 7.84 | 8.18 | 48 | 2.07 | 54.8 | 936 | -14.0 | 1 683 | 1 726 | 93.8 |
+
+The critic's row with the ceiling on the still sticks only (250 $: 9 698 | 2 161 at 9.01 | 7.54 %) costs 738 $ per point on February - July and does not reach 8.5 %; this reader did not run it.
+
+Long / short, $ (fall %), 4 ms:
+
+| row | FJ long | FJ short | OD long | OD short |
+|---|---|---|---|---|
+| f | 7 760 (10.33) | 2 926 (8.44) | 1 354 (6.86) | 902 (6.99) |
+| 300 $ | 6 606 (8.39) | 2 718 (6.34) | 1 182 (7.14) | 835 (6.82) |
+| 250 $ | 6 178 (8.04) | 2 609 (5.77) | 1 163 (7.16) | 790 (6.82) |
+
+The plain larger version 4 at the same bad case, 4 ms: FJ 5 335 (walked 4 748) beside 300 $, 5 023 (4 695) beside 250 $; OD 1 506 (1 519) and 1 512 (1 530).
+
+Other roads, $ (fall % | bad case %):
+
+| road | version 4 | f | 300 $ | 250 $ |
+|---|---|---|---|---|
+| FJ 3 ms | 4 940 (6.03 \| 6.52) | 12 540 (10.12 \| 10.12) | 10 900 (8.21 \| 8.21) | 10 284 (8.23 \| 8.23) |
+| FJ as in life, news + 0.6 | 4 229 (7.29 \| 8.08) | 10 229 (10.11 \| 11.40) | 8 955 (8.65 \| 9.82) | 8 463 (8.45 \| 9.82) |
+| FJ as in life, news + 1.5 | 3 808 (7.69 \| 8.68) | 8 938 (10.00 \| 10.95) | 7 873 (8.91 \| 10.35) | 7 446 (8.68 \| 10.35) |
+| OD 3 ms | 1 679 (4.95 \| 6.00) | 3 170 (7.00 \| 7.39) | 2 788 (7.06 \| 7.33) | 2 673 (6.99 \| 7.35) |
+
+- On the as-in-life roads of February - July the ceiling rows are **not** under the limits: bad case 9.82 - 10.35 % (over 9), and at 300 $ and at news + 1.5 the fall is over 8.5 %. The worst lot there stays -46.8 $ with either ceiling: not a capped stick.
+- The autumn's as-in-life rows of the ceiling are not written here: they come from the new program (`t3/tk1125-fast-rows`).
+
+Stresses at 4 ms, $ (fall % | bad case %):
+
+| row | FJ first-ms fills missed | FJ half of fast winners missed | OD first-ms | OD half fast |
+|---|---|---|---|---|
+| version 4 | 3 437 (7.61 \| 8.47) | 2 332 (7.83 \| 8.67) | 702 (5.01 \| 6.20) | 657 (8.18 \| 8.18) |
+| f | 9 050 (9.99 \| 9.99) | 5 224 (11.07 \| 11.75) | 1 367 (7.21 \| 8.24) | 635 (8.95 \| 9.85) |
+| 300 $ | 7 885 (8.15 \| 9.05) | 4 733 (8.83 \| 9.23) | 1 149 (6.83 \| 8.11) | 650 (8.81 \| 9.64) |
+| 250 $ | 7 461 (8.42 \| 8.80) | 4 514 (8.58 \| 8.92) | 1 141 (6.74 \| 8.04) | 679 (8.83 \| 9.57) |
+
+Months, $ (4 ms). The falls by month of the ceiling rows are not computed (the run's program predates the month column).
+
+| row | Feb | Mar | Apr | May | Jun | Jul | Oct | Nov | Dec 1-18 |
+|---|---|---|---|---|---|---|---|---|---|
+| f | 409 | 880 | 2 401 | 2 260 | 3 291 | 1 446 | 1 336 | 617 | 303 |
+| 300 $ | 366 | 823 | 2 117 | 1 933 | 2 774 | 1 312 | 1 164 | 589 | 264 |
+| 250 $ | 359 | 782 | 1 972 | 1 820 | 2 579 | 1 274 | 1 105 | 570 | 278 |
+
+Worst five lots, 4 ms ($; a lot once over the four grids):
+
+- FJ 300 $: ALCHUSDT v4-still 07-03 -31.7, PIEVERSEUSDT S 04-20 -31.2, FIOUSDT v4-still 04-09 -30.1, TACUSDT c 07-11 -28.8, HEIUSDT v4 05-29 -26.7.
+- FJ 250 $: ALCHUSDT -31.7, FIOUSDT -30.1, HEIUSDT -26.7, 龙虾USDT v4-still 06-25 -26.5, PIEVERSEUSDT -26.0.
+- OD 300 $: AINUSDT S 10-30 -16.8, GTCUSDT v4 10-12 -12.8, IRYSUSDT v4 10-23 -11.8, AGTUSDT c 12-14 -11.3, EVAAUSDT v4-still 12-07 -10.7.
+- OD 250 $: AINUSDT -14.0, GTCUSDT -12.8, CTRUSDT v4 10-20 -12.0, IRYSUSDT -11.8, EVAAUSDT -10.7.
+
+Files: `double-set/cap/cap-{rows,roads,stress,worst}-{fj,oct}.tsv`. The October - December run was stopped after its 3 ms rows.
+
 ## Cells (nothing else)
 
 All with the launch brake (marks in % of 500 $) and today's repaired rules (R5), four grids / 4, 500 $ an order at most.
