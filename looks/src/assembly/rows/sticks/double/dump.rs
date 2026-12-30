@@ -98,6 +98,7 @@ fn lot(
         },
         quals,
         walk: walk.filter(|_| !whole),
+        book: l.book,
     })
 }
 
@@ -152,6 +153,23 @@ fn lots(
     Ok((out, faults))
 }
 
+/// The still sticks a row of 40 ms may order whose coin was judged on under 235 of the still line's 240 minute closes: coin,
+/// fill (ms), closes.
+fn still_short(f: &Streams<'_>) -> Vec<String> {
+    let quick = f.c.iter();
+    let slow = f
+        .c_long
+        .iter()
+        .filter(|p| f.waits.get(&p.at).is_some_and(|&w| w <= 40));
+    quick
+        .chain(slow)
+        .filter_map(|p| {
+            let minutes = f.sticks.study.info.get(p.at)?.minutes;
+            (minutes < 235).then(|| format!("{}\t{}\t{minutes}", p.lot.coin, p.lot.t_in))
+        })
+        .collect()
+}
+
 /// A lot the rules of `charged` changed.
 struct Fault {
     empty: bool,
@@ -194,6 +212,7 @@ pub(in crate::assembly::rows::sticks) fn write(
                 days: g.days,
                 flight: f.flight,
                 lots: lots_worst,
+                books: true,
             };
             save(&table, &a.out)?;
             println!(
@@ -212,12 +231,16 @@ pub(in crate::assembly::rows::sticks) fn write(
                 faults.iter().filter(|x| x.empty).count(),
                 faults.iter().filter(|x| !x.empty).count()
             );
-            // the second reading of the marks: the empty-book lots at their exit's print
-            if faults.iter().any(|x| x.empty) {
-                table.lots = lots(f, now, &items, false)?.0;
-                save(&table, &a.out.join("print"))?;
+            for x in still_short(f) {
+                println!("still-c\t{}\t{}\t{x}", g.name, f.flight);
             }
+            // the second reading of the marks: the empty-book lots at their exit's print
+            table.lots = lots(f, now, &items, false)?.0;
+            save(&table, &a.out.join("print"))?;
         }
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;

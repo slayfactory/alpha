@@ -49,6 +49,8 @@ pub struct Spec {
     pub drop: Vec<String>,
     /// UTC days, since 1970, whose filled lots are left out
     pub cut: Vec<i64>,
+    /// the lots whose send had no picture of the book are left out
+    pub blind: bool,
     /// the room and «one lot a coin and side» are judged at the order's fill, a replay's convention; else at its send, by what
     /// is open or already on its way
     pub at_fill: bool,
@@ -77,6 +79,7 @@ impl Default for Spec {
             first: None,
             drop: Vec::new(),
             cut: Vec::new(),
+            blind: false,
             at_fill: false,
             apart: true,
         }
@@ -256,6 +259,13 @@ fn set(spec: &mut Spec, key: &str, value: &str) -> Result<()> {
                 .split(',')
                 .map(|d| day(d).with_context(|| format!("cut=YYYY-MM-DD[,YYYY-MM-DD]: {d}")))
                 .collect::<Result<_>>()?;
+        }
+        "blind" => {
+            spec.blind = match value {
+                "drop" => true,
+                "keep" => false,
+                _ => bail!("blind=drop|keep"),
+            }
         }
         "judge" => {
             spec.at_fill = match value {

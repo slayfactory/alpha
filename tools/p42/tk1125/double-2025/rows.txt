@@ -7,6 +7,10 @@ D4: d4 road=4 judge=send
 version 4, 3ms: v4 road=3 judge=send
 C, 3ms: d4 life=40 caps=300 room=500 road=3 judge=send
 D4, 3ms: d4 road=3 judge=send
+version 4, 6ms: v4 road=6 judge=send
+C, 6ms: d4 life=40 caps=300 room=500 road=6 judge=send
+version 4, 8ms: v4 road=8 judge=send
+C, 8ms: d4 life=40 caps=300 room=500 road=8 judge=send
 version 4, life 0.6: v4 road=life:0.6 judge=send
 C, life 0.6: d4 life=40 caps=300 room=500 road=life:0.6 judge=send
 D4, life 0.6: d4 road=life:0.6 judge=send
@@ -31,6 +35,10 @@ D4 cut: d4 road=4 judge=send cut=2025-10-10,2025-10-11
 version 4, 3ms cut: v4 road=3 judge=send cut=2025-10-10,2025-10-11
 C, 3ms cut: d4 life=40 caps=300 room=500 road=3 judge=send cut=2025-10-10,2025-10-11
 D4, 3ms cut: d4 road=3 judge=send cut=2025-10-10,2025-10-11
+version 4, 6ms cut: v4 road=6 judge=send cut=2025-10-10,2025-10-11
+C, 6ms cut: d4 life=40 caps=300 room=500 road=6 judge=send cut=2025-10-10,2025-10-11
+version 4, 8ms cut: v4 road=8 judge=send cut=2025-10-10,2025-10-11
+C, 8ms cut: d4 life=40 caps=300 room=500 road=8 judge=send cut=2025-10-10,2025-10-11
 version 4, life 0.6 cut: v4 road=life:0.6 judge=send cut=2025-10-10,2025-10-11
 C, life 0.6 cut: d4 life=40 caps=300 room=500 road=life:0.6 judge=send cut=2025-10-10,2025-10-11
 D4, life 0.6 cut: d4 road=life:0.6 judge=send cut=2025-10-10,2025-10-11

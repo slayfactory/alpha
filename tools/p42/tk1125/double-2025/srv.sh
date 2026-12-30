@@ -5,7 +5,8 @@
 # usage: srv.sh <from> <to> <work> <store> inputs|read <card> [owner word]
 #   inputs  PS-1575's inputs by its own script unless <work> holds them sealed; the sticks' engine passes (cells 35xx / 37xx beside
 #           version 4's stored cell, lot by lot equal), exit news, books, walk, quotes, lot tables, seal, the health counts (no $), STOP
-#   read    PS-1575's reading if not made, then the seals again and the doubling's rows and marks, once; needs <work>/double/health.pushed
+#   read    PS-1575's reading if not made, then the seals again and the doubling's rows and marks, once; needs <work>/double/health.pushed.
+#           It starts again only where no $ was said: before read/rows.tsv exists with an empty rows.part, or for the empty-book set alone
 # The rows (rows.txt) judge the room and one lot a coin and side at the SEND (`judge=send`), the marks are read on those; the
 # rows printed `[fill]` are the same at the fill, a label.
 # <card> = the owner's card (В-NNN) that orders the run: without it nothing starts. A first day before 12.12.2025 also needs the
@@ -37,7 +38,8 @@ open=(); new=
 if [[ $FROM < 2025-12-12 ]]; then
   [ -n "${WORD// /}" ] || { echo "REFUSED: $FROM lies in days nobody has opened; the owner's word is not in the call"; exit 1; }
   [ "$FROM $TO" = "2025-06-28 2025-12-11" ] || { echo "REFUSED: of the unopened days only 2025-06-28 .. 2025-12-11 is read, in one piece"; exit 1; }
-  [ ! -e "$MARK" ] || { echo "REFUSED: these days were read once ($MARK)"; exit 1; }
+  [ ! -e "$MARK" ] || { [ "$STAGE" = read ] && [ "$(cut -f3 "$MARK")" = "$D" ] && [ ! -e "$D/read/done" ] && [ ! -s "$D/read/rows.part" ]; } ||
+    { echo "REFUSED: these days were read once ($MARK)"; exit 1; }
   [ -z "${DAY29:-}" ] || { echo "REFUSED: DAY29 is the dry proof of December 2026"; exit 1; }
   open=(--tape-from "$FROM" --owner-word "$WORD"); new=1
 fi
@@ -207,6 +209,19 @@ tables() {
   grep -E '^(dump|faults)' "$D/dump.log"
   wall tables
 }
+# C's still sticks on under 235 of the still line's 240 minute closes, by month, and those in a contract's first 7 days
+# (the contract's first day = its first tick file, names only): no $. still.tsv = coin, fill ms, closes, young.
+still() {
+  local coin t n first
+  : > "$D/still.tsv"
+  while IFS=$'\t' read -r coin t n; do
+    first=$(ls "$STORE/$coin" | sed -n "s/^$coin-\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\)\.tk$/\1/p" | sort | sed -n 1p)
+    printf '%s\t%s\t%s\t%d\n' "$coin" "$t" "$n" $(( t / 86400000 < $(date -u -d "$first" +%s) / 86400 + 7 )) >> "$D/still.tsv"
+  done < <(awk -F'\t' 'BEGIN{OFS="\t"} $1=="still-c"{print $4,$5,$6}' "$D/dump.log" | sort -u)
+  echo "== C's still sticks on under 235 closes: month, sticks, of them in the contract's first 7 days"
+  awk -F'\t' 'BEGIN{OFS="\t"} !(($1 FS int($2/60000)) in seen){seen[$1 FS int($2/60000)]=1; m=strftime("%Y-%m", int($2/1000)+14400, 1); n[m]++; y[m]+=$4}
+    END{for(m in n) print "still",m,n[m],y[m]}' "$D/still.tsv" | sort
+}
 health() {
   local s; s=$(date +%s)
   # sends with no picture of the book though the vendor holds their hour (PS-1575's count, on the sticks' pass)
@@ -225,6 +240,7 @@ health() {
     END{if(!seen) print "FAULT stops without a print\tno line in gaps.tsv"}' "$D/gaps.tsv" >> "$D/health-sends.tsv"
   { echo "== crossed and new sends"; cat "$D/new-sends.txt"; echo "== the gate, version 4 lot by lot"; cat "$D/gate.tsv"
     echo "== quotes"; cat "$D/quotes.ok"; echo "== lots the tables' rules changed"; grep '^faults' "$D/dump.log"; } >> "$D/health-sends.tsv"
+  still >> "$D/health-sends.tsv"
   cat "$D/health-sends.tsv"
   wall health
 }
@@ -247,20 +263,38 @@ if [ "$STAGE" = inputs ]; then
   echo "STOP: push $D/health-sends.tsv, gaps.tsv, new-sends.txt, seal.sha256 (and PS-1575's, its own script's list); then write $D/health.pushed and run read"
 elif [ "$STAGE" = read ]; then
   [ -s "$D/health.pushed" ] || { echo "REFUSED: the health counts are not pushed"; exit 1; }
-  [ ! -e "$D/read/rows.tsv" ] || { echo "REFUSED: $D was read once"; exit 1; }
+  [ ! -e "$D/read/done" ] || { echo "REFUSED: $D was read once"; exit 1; }
+  [ ! -s "$D/read/rows.part" ] || { echo "REFUSED: a read died with figures in rows.part"; exit 1; }
   # PS-1575 first, by its own script and its own once-only marker
   [ -n "${DAY29:-}" ] || [ -e "$W/read/marks.tsv" ] || BIN=$CLEANBIN bash "$CLEAN/srv.sh" "$FROM" "$TO" "$W" 4 "$STORE" read "$WORD"
   (cd "$D" && sha256sum --quiet -c seal.sha256)
-  if [ -n "$new" ]; then mkdir -p "$KEEP"; printf '%s\t%s\n' "$(date -u +%FT%TZ)" "$CARD" > "$MARK"; sync; fi
   s=$(date +%s); mkdir -p "$D/read"
-  read_rows() { "$ROWS" --threads 3 --extra --rows "$HERE/rows.txt" --mark 'C [send]|version 4 [send]|C cut [send]|version 4 cut [send]' --hard 'C, life 3 [send]|version 4, life 3 [send]' --hard 'C, life 3 cut [send]|version 4, life 3 cut [send]' "$@"; }
-  read_rows "$D/tables" > "$D/read/rows.part" 2> "$D/read.err" || { tail -5 "$D/read.err"; exit 1; }
-  mv "$D/read/rows.part" "$D/read/rows.tsv"
-  # the second reading: the lots sold into an empty book at their exit's print
-  if [ -d "$D/tables/print" ]; then read_rows "$D/tables/print" > "$D/read/rows-print.tsv" 2>> "$D/read.err" || { tail -5 "$D/read.err"; exit 1; }; fi
+  read_rows() { "$ROWS" --threads 3 --extra --rows "$HERE/rows.txt" "$@"; }
+  # the marks by every road held; the hard row
+  marks=()
+  for road in '' ', 3ms' ', 6ms' ', 8ms' ', life 0.6' ', life 1.5' ', life 3'; do
+    marks+=(--mark "C$road [send]|version 4$road [send]|C$road cut [send]|version 4$road cut [send]")
+  done
+  marks+=(--hard 'C, life 3 [send]|version 4, life 3 [send]|C, life 3 cut [send]|version 4, life 3 cut [send]')
+  if [ ! -e "$D/read/rows.tsv" ]; then
+    [ ! -e "$D/read.err" ] || echo -e "restart\t$(date -u +%FT%TZ)\tno figure was said" | tee -a "$D/read/restarts.tsv"
+    if [ -n "$new" ]; then mkdir -p "$KEEP"; printf '%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$CARD" "$D" > "$MARK"; sync; fi
+    read_rows "${marks[@]}" --print "$D/tables/print" "$D/tables" > "$D/read/rows.part" 2> "$D/read.err" || { tail -5 "$D/read.err"; exit 1; }
+    mv "$D/read/rows.part" "$D/read/rows.tsv"
+  else
+    echo -e "restart\t$(date -u +%FT%TZ)\tthe empty-book set alone" | tee -a "$D/read/restarts.tsv"
+  fi
+  # the rows of the second set: the lots sold into an empty book at their exit's print
+  read_rows "$D/tables/print" > "$D/read/rows-print.part" 2>> "$D/read.err" || { tail -5 "$D/read.err"; exit 1; }
+  mv "$D/read/rows-print.part" "$D/read/rows-print.tsv"
+  # the worst lots of C that are still sticks on under 235 closes, named
+  awk -F'\t' 'FILENAME==ARGV[1]{k[$1 "|" strftime("%Y-%m-%d %H:%M:%S", int($2/1000)+14400, 1)]=$3 " closes" ($4 ? ", in the first 7 days" : ""); next}
+    $1=="worst" && $3 ~ /^C[ ,]/ && (($5 "|" $7) in k){print $3 "\t" $4 "\t" $5 "\t" $7 "\t" k[$5 "|" $7]}' "$D/still.tsv" "$D/read/rows.tsv" > "$D/read/worst-still.tsv"
   cp "$D/dump.log" "$D/read/dump.log"
   [ -z "$new" ] || cp "$D/read/rows.tsv" "$KEEP/rows.tsv"
-  grep -E $'^(mark|word|hard)\t|^row\t[^\t]*\t[^\t]*\tall\t' "$D"/read/rows*.tsv
+  touch "$D/read/done"
+  grep -E $'^(mark|word|hard|hard-word)\t|^row\t[^\t]*\t[^\t]*\tall\t' "$D/read/rows.tsv"
+  cat "$D/read/worst-still.tsv"
   wall read
 else
   echo "stage: inputs | read"; exit 2

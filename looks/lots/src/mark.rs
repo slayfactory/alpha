@@ -1,13 +1,13 @@
 //! The words of the doubling's marks for the 166 days of 2025 and of its hard row (`kb/task/TK-1125/double-2025.md`; the critic's
-//! section 6 of `tk1125-critic-2026-12-30-double-2.md`). A row is read against its base: $ over it, times it, and the row's own
-//! largest fall.
+//! `tk1125-critic-2026-12-30-double-2025.md`, section 1). A row is read against its base: $ over it, times it, and the row's own
+//! largest fall; a word holds over every reading it is made of.
 
 use std::fmt::Write as _;
 
 use anyhow::{ensure, Context, Result};
 
 use crate::measure::pct;
-use crate::report::made;
+use crate::report::read;
 use crate::roads::Ground;
 use crate::spec::Spec;
 
@@ -21,6 +21,11 @@ const NO_X: f64 = 1.1;
 const FALL: f64 = 11.0;
 /// A base under this many $ has no ratio: the $ over it are read alone.
 const BASE: f64 = 300.0;
+/// A pass = keep or better with a small fall: the largest fall and the bad case (% of the deposit) no higher, the mean winning
+/// lot over the mean losing one no lower.
+const SMALL_FALL: f64 = 8.5;
+const SMALL_BAD: f64 = 9.0;
+const REWARD: f64 = 1.8;
 
 /// Between `Keep` and `Twice` the order is the words' own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -37,7 +42,7 @@ impl Word {
     pub fn text(self) -> &'static str {
         match self {
             Word::No => "no",
-            Word::Between => "between",
+            Word::Between => "too few days",
             Word::Keep => "keep",
             Word::Near => "near",
             Word::Twice => "twice",
@@ -48,22 +53,43 @@ impl Word {
 /// The word of a row that makes `usd` with a largest fall of `fall` % beside a base that makes `base` $.
 #[must_use]
 pub fn word(usd: f64, base: f64, fall: f64) -> Word {
-    let x = (base >= BASE).then(|| usd / base);
-    if fall > FALL || x.is_some_and(|x| x < NO_X) {
+    if fall > FALL || usd <= 0.0 {
         return Word::No;
     }
-    if usd - base < KEEP_OVER || x.is_some_and(|x| x < KEEP_X) {
-        return Word::Between;
+    let over = usd - base;
+    if base < BASE {
+        return match over {
+            x if x <= 0.0 => Word::No,
+            x if x >= KEEP_OVER => Word::Keep,
+            _ => Word::Between,
+        };
     }
+    let x = usd / base;
     match x {
-        Some(x) if x >= TWICE_X => Word::Twice,
-        Some(x) if x >= NEAR_X => Word::Near,
+        _ if x < NO_X => Word::No,
+        _ if x < KEEP_X || over < KEEP_OVER => Word::Between,
+        _ if x >= TWICE_X => Word::Twice,
+        _ if x >= NEAR_X => Word::Near,
         _ => Word::Keep,
     }
 }
 
+/// What made a no of the same three figures.
+#[must_use]
+pub fn cause(usd: f64, base: f64, fall: f64) -> &'static str {
+    if fall > FALL {
+        "fall over 11 %"
+    } else if base >= BASE {
+        "under version 4 x 1.1"
+    } else if usd <= 0.0 {
+        "at or under 0 $"
+    } else {
+        "at or under version 4"
+    }
+}
+
 /// The word over the two readings, with all days and with some left out: a keep or better must hold both ways (the weaker one is
-/// taken, and one that does not hold is «between»); a no or a between is read with all days in.
+/// taken, and one that does not hold is «too few days»); a no or a too few days is read with all days in.
 #[must_use]
 pub fn both(all: Word, cut: Word) -> Word {
     match (all, cut) {
@@ -71,6 +97,22 @@ pub fn both(all: Word, cut: Word) -> Word {
         (_, Word::No | Word::Between) => Word::Between,
         _ => all.min(cut),
     }
+}
+
+/// Two readings of the tables: both keep or better = the weaker; both no = no; anything else = too few days.
+#[must_use]
+pub fn join(a: Word, b: Word) -> Word {
+    match (a, b) {
+        (Word::No, Word::No) => Word::No,
+        (x, y) if x >= Word::Keep && y >= Word::Keep => x.min(y),
+        _ => Word::Between,
+    }
+}
+
+/// Whether a fall, a bad case (% of the deposit) and a reward are those of a pass.
+#[must_use]
+pub fn small(fall: f64, bad: f64, reward: f64) -> bool {
+    fall <= SMALL_FALL && bad <= SMALL_BAD && reward >= REWARD
 }
 
 /// `ROW|BASE` or `ROW|BASE|ROW_CUT|BASE_CUT`, rows by their names.
@@ -97,43 +139,144 @@ impl Pairing {
             cut: (!a.is_empty()).then_some((a, b)),
         })
     }
+
+    /// (row, base) of every day, then of the days with some left out.
+    fn readings(&self) -> impl Iterator<Item = (&str, &str)> {
+        std::iter::once((self.row.as_str(), self.base.as_str()))
+            .chain(self.cut.iter().map(|(a, b)| (a.as_str(), b.as_str())))
+    }
 }
 
-fn named<'s>(specs: &'s [Spec], name: &str) -> Result<&'s Spec> {
-    specs
+/// The row of a name; `blind` = without the lots whose send had no picture of the book.
+fn named(specs: &[Spec], name: &str, blind: bool) -> Result<Spec> {
+    let mut spec = specs
         .iter()
         .find(|s| s.name == name)
-        .with_context(|| format!("no row named {name}"))
+        .with_context(|| format!("no row named {name}"))?
+        .clone();
+    spec.blind |= blind;
+    Ok(spec)
 }
 
-/// One reading of a row against its base: its line and its word.
-fn read(
-    out: &mut String,
-    g: &Ground,
-    specs: &[Spec],
-    (row, base): (&str, &str),
-    threads: usize,
-) -> Result<Word> {
-    let a = made(g, named(specs, row)?, threads)?;
-    let b = made(g, named(specs, base)?, threads)?;
-    let got = word(a.usd, b.usd, pct(a.fall));
-    let _ = writeln!(
+/// A row's figures and its base's: $, largest fall %, bad case %, the reward.
+#[derive(Clone, Copy)]
+struct Sides {
+    usd: f64,
+    base: f64,
+    fall: f64,
+    base_fall: f64,
+    bad: f64,
+    base_bad: f64,
+    reward: f64,
+}
+
+fn sides(g: &Ground, a: &Spec, b: &Spec, threads: usize) -> Result<Sides> {
+    let (a, b) = (read(g, a, threads)?, read(g, b, threads)?);
+    let (x, y) = (a.measure.sides[0], b.measure.sides[0]);
+    Ok(Sides {
+        usd: x.usd,
+        base: y.usd,
+        fall: pct(x.fall),
+        base_fall: pct(y.fall),
+        bad: pct(a.bad[0]),
+        base_bad: pct(b.bad[0]),
+        reward: x.reward,
+    })
+}
+
+fn line(out: &mut String, start: &str, s: Sides) {
+    let _ = write!(
         out,
-        "mark\t{}\t{row}\t{base}\tusd {:.1}\tbase {:.1}\tx {:.3}\tover {:.1}\tfall_pct {:.3}\t{}",
-        g.name,
-        a.usd,
-        b.usd,
-        a.usd / b.usd,
-        a.usd - b.usd,
-        pct(a.fall),
-        got.text()
+        "{start}\tusd {:.1}\tbase {:.1}\tx {:.3}\tover {:.1}\tfall_pct {:.3}\tbase_fall_pct {:.3}\tbad_pct {:.3}\tbase_bad_pct {:.3}\trisk_reward {:.3}",
+        s.usd,
+        s.base,
+        s.usd / s.base,
+        s.usd - s.base,
+        s.fall,
+        s.base_fall,
+        s.bad,
+        s.base_bad,
+        s.reward
     );
-    Ok(got)
 }
 
-/// The marks of every pairing on every range; `word` = the answer over both readings.
+/// The word of one pairing on one range, every reading printed: the tables as they are and, where given, those with the
+/// empty-book lots at their print; each with every lot and without those sent with no picture of the book; each with all days
+/// and with some left out.
+fn mark(
+    out: &mut String,
+    sets: &[(&str, &Ground)],
+    specs: &[Spec],
+    pair: &Pairing,
+    threads: usize,
+) -> Result<()> {
+    let mut got: Option<Word> = None;
+    // the first reading with all days in: its figures are said with the word
+    let mut said: Option<Sides> = None;
+    let mut calm = true;
+    for &(set, g) in sets {
+        for blind in [false, true] {
+            let mut word_of = None;
+            for (row, base) in pair.readings() {
+                let s = sides(
+                    g,
+                    &named(specs, row, blind)?,
+                    &named(specs, base, blind)?,
+                    threads,
+                )?;
+                let w = word(s.usd, s.base, s.fall);
+                said.get_or_insert(s);
+                calm &= small(s.fall, s.bad, s.reward);
+                let lots = if blind { "pictured" } else { "all lots" };
+                line(
+                    out,
+                    &format!("mark\t{}\t{set}\t{lots}\t{row}\t{base}", g.name),
+                    s,
+                );
+                let why = match w {
+                    Word::No => cause(s.usd, s.base, s.fall),
+                    _ => "",
+                };
+                let _ = writeln!(out, "\t{}\t{why}", w.text());
+                word_of = Some(word_of.map_or(w, |all| both(all, w)));
+            }
+            let w = word_of.context("no reading")?;
+            got = Some(got.map_or(w, |x| join(x, w)));
+        }
+    }
+    let (got, s) = (got.context("no tables")?, said.context("no reading")?);
+    let range = sets.first().map_or("", |x| x.1.name.as_str());
+    let _ = write!(out, "word\t{range}\t{}\t{}", pair.row, got.text());
+    let falls = format!(
+        "fall {:.2} vs version 4 {:.2} %, bad case {:.2} vs {:.2} %",
+        s.fall, s.base_fall, s.bad, s.base_bad
+    );
+    let _ = match got {
+        Word::No => writeln!(
+            out,
+            "\t{}; version 4's fall {:.2} %",
+            cause(s.usd, s.base, s.fall),
+            s.base_fall
+        ),
+        Word::Between => writeln!(out),
+        _ if calm => writeln!(out, "\ta pass: {falls}"),
+        _ => writeln!(out, "\tmore $, at a larger fall: {falls}"),
+    };
+    Ok(())
+}
+
+/// The range of the same name in the second set of tables.
+fn twin<'g>(print: &'g [Ground], name: &str) -> Result<&'g Ground> {
+    print
+        .iter()
+        .find(|g| g.name == name)
+        .with_context(|| format!("{name}: not in the tables at the print"))
+}
+
+/// The marks of every pairing on every range; `word` = the answer over every reading.
 pub fn marks(
     grounds: &[Ground],
+    print: Option<&[Ground]>,
     specs: &[Spec],
     pairs: &[Pairing],
     threads: usize,
@@ -141,18 +284,17 @@ pub fn marks(
     let mut out = String::new();
     for p in pairs {
         for g in grounds {
-            let all = read(&mut out, g, specs, (&p.row, &p.base), threads)?;
-            let got = match &p.cut {
-                None => all,
-                Some((row, base)) => both(all, read(&mut out, g, specs, (row, base), threads)?),
-            };
-            let _ = writeln!(out, "word\t{}\t{}\t{}", g.name, p.row, got.text());
+            let mut sets = vec![("charged", g)];
+            if let Some(print) = print {
+                sets.push(("at print", twin(print, &g.name)?));
+            }
+            mark(&mut out, &sets, specs, p, threads)?;
         }
     }
     Ok(out)
 }
 
-/// The hard row: above its base in $ or not.
+/// The hard row: above its base in $ with a fall of 11 % or less, in every reading of the pairing.
 pub fn hard(
     grounds: &[Ground],
     specs: &[Spec],
@@ -162,17 +304,24 @@ pub fn hard(
     let mut out = String::new();
     for p in pairs {
         for g in grounds {
-            let a = made(g, named(specs, &p.row)?, threads)?;
-            let b = made(g, named(specs, &p.base)?, threads)?;
+            let mut holds = true;
+            for (row, base) in p.readings() {
+                let s = sides(
+                    g,
+                    &named(specs, row, false)?,
+                    &named(specs, base, false)?,
+                    threads,
+                )?;
+                holds &= s.usd > s.base && s.fall <= FALL;
+                line(&mut out, &format!("hard\t{}\t{row}\t{base}", g.name), s);
+                out.push('\n');
+            }
             let _ = writeln!(
                 out,
-                "hard\t{}\t{}\t{}\tusd {:.1}\tbase {:.1}\t{}",
+                "hard-word\t{}\t{}\t{} on the slow road",
                 g.name,
                 p.row,
-                p.base,
-                a.usd,
-                b.usd,
-                if a.usd > b.usd { "above" } else { "not above" }
+                if holds { "holds" } else { "does not hold" }
             );
         }
     }
