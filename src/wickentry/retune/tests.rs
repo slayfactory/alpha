@@ -2,8 +2,6 @@
 
 use super::axes::control_levels;
 use super::axes::Axes;
-use super::axes::B0;
-use super::axes::E2;
 use super::axes::E6;
 use super::axes::E7;
 use super::axes::E8;

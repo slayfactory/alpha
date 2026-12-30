@@ -14,8 +14,7 @@
 //! Windows are walked one at a time, as `ctrl-live`: two windows of a coin do not join (`audit.rs` counts the fills that would).
 
 use super::kernel::{grid_at, lower, tick_round, Fill, Window, MK, POS, STEP, TK};
-use super::mtm::{window_closes, MK_BPS};
-use super::num::{f64_from_i64, f64_from_usize, i64_from_f64};
+use super::num::{f64_from_i64, f64_from_usize};
 
 /// `how` of a lot closed by an opposite fill.
 pub const HOW_NET: i32 = 21;

@@ -2,7 +2,6 @@
 //! the table round trip and the reader of the minute store, the gate of the tables.
 
 use super::coinban::*;
-use crate::breakout::bars42::{encode_day, store_bytes};
 
 const HOUR_MS: i64 = 3_600_000;
 
@@ -14,21 +13,8 @@ fn flat(per_day: &[f64]) -> Vec<f64> {
         .collect()
 }
 
-/// A minute column of whole hours: hour `h` holds `per_hour[h]` in every minute.
-fn hours(per_hour: &[f64]) -> Vec<f64> {
-    per_hour
-        .iter()
-        .flat_map(|&v| std::iter::repeat_n(v, 60))
-        .collect()
-}
-
 fn rule(spec: &str) -> CoinBan {
     CoinBan::parse(spec).unwrap()
-}
-
-/// The block starts of `n` blocks of `len` minutes from minute 0.
-fn starts(n: usize, len: usize) -> Vec<usize> {
-    (0..n).map(|i| i * len).collect()
 }
 
 /// The median of an even count is the mean of the two middle values (numpy's); the window is the `len` minutes BEFORE `end` (the minute `end` is not in it).

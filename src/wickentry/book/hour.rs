@@ -1,13 +1,12 @@
 //! One hour file of the vendor (zstd-compressed or plain parquet), read by columns into integer rows: the decimal strings are parsed once,
 //! straight into mantissa and number of decimals.
 
-use crate::breakout::tick::dec_parts;
 use anyhow::{bail, ensure, Context, Result};
 use bytes::Bytes;
 use parquet::basic::{Encoding, Type};
 use parquet::column::page::{Page, PageReader};
 use parquet::column::reader::{get_typed_column_reader, ColumnReaderImpl};
-use parquet::data_type::{ByteArrayType, DataType, Int64Type};
+use parquet::data_type::{DataType, Int64Type};
 use parquet::file::reader::{FileReader, RowGroupReader, SerializedFileReader};
 
 /// A non-negative decimal: `m / 10^dp`.

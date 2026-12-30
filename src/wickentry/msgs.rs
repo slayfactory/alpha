@@ -17,7 +17,6 @@ use super::engine::{Fill, Seg, SegEnd};
 use super::filter::{ceil_f, floor_f, tick_round, STEP};
 use super::scan::{sec_of, Scan};
 use super::walk::HOW_STOP;
-use std::collections::HashMap;
 
 pub const E_PLACE: usize = 0;
 pub const E_AMEND: usize = 1;

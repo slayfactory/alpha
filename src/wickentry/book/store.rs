@@ -513,17 +513,6 @@ pub struct LevelAsk {
     pub bid: bool,
 }
 
-/// One state of a side of the book, seen between two prices.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Look {
-    /// the stamp of its last message
-    pub t: i64,
-    /// $ resting at prices within the band, both ends
-    pub usd: f64,
-    /// the best price of that side; NaN when the side is empty
-    pub best: f64,
-}
-
 /// The whole number of ticks of a price that is on the grid.
 #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
 fn whole_tick(ticks: f64) -> u64 {
@@ -854,44 +843,6 @@ impl Stored {
             .take_while(|&(t, _)| price(t) <= a.price + slack)
             .map(usd)
             .sum()
-        }
-    }
-
-    fn look(&self, c: &Cursor, bid: bool, lo: f64, hi: f64) -> Look {
-        let price = |tick: u64| float(tick * self.tick) / self.price_unit;
-        let (low, high) = (lo - lo.abs() * 1e-9, hi + hi.abs() * 1e-9);
-        let real = |(tick, lots): (u64, u64)| (price(tick), float(lots * self.lot) / self.qty_unit);
-        let (best, usd) = if bid {
-            let levels = || Merged {
-                base: c.bids.base.iter().rev().copied().peekable(),
-                over: c.bids.over.iter().rev().map(|(&t, &q)| (t, q)).peekable(),
-                descending: true,
-            };
-            let usd = levels()
-                .map(real)
-                .skip_while(|&(p, _)| p > high)
-                .take_while(|&(p, _)| p >= low)
-                .map(|(p, q)| p * q)
-                .sum();
-            (levels().next(), usd)
-        } else {
-            let levels = || Merged {
-                base: c.asks.base.iter().copied().peekable(),
-                over: c.asks.over.iter().map(|(&t, &q)| (t, q)).peekable(),
-                descending: false,
-            };
-            let usd = levels()
-                .map(real)
-                .skip_while(|&(p, _)| p < low)
-                .take_while(|&(p, _)| p <= high)
-                .map(|(p, q)| p * q)
-                .sum();
-            (levels().next(), usd)
-        };
-        Look {
-            t: c.t,
-            usd,
-            best: best.map_or(f64::NAN, |l| price(l.0)),
         }
     }
 

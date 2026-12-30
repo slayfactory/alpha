@@ -12,11 +12,9 @@
 //! * [`BanTable`]: the table as the engine reads it (`retune run --coin-ban-file`); the cell key `cb` = k picks the k-th rule of the table (1-based), 0 (the default) is off; [`ban_sel`] removes the banned hours' seconds from the arming mask before the walk
 //!   (a position opened before a ban exits by its own rules: nothing is force-closed). A coin without a row, or an hour outside the table, is banned (unknown = banned).
 
-use crate::breakout::bars42::{decode_day, MAGIC_STORE};
 use crate::wickentry::filter::STEP;
 
 use crate::wickwalk::calmonth::civil_from_days;
-use crate::wickwalk::num::f64_from_i64;
 use anyhow::{anyhow, bail, Context, Result};
 use std::collections::HashMap;
 use std::fmt::Write as _;
