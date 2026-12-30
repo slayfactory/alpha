@@ -25,3 +25,11 @@ C (`d4 life=40 caps=300 room=500`) and version 4 alone, each with `resting` off 
 
 1. Every lot of the stored 4 ms tables is found among the classified sent orders (stream, grid, coin, side, arrival; fill and $ of the order equal), and every filled send that the reader would take is in the table. A difference stops the read and is named.
 2. With `resting` off the rows are the lines of the present program, byte for byte.
+
+## Gate 1 as measured (written before any row number)
+
+- All four ranges: every lot is among the sent orders, 0 lots on an unsent order, 0 with another fill. Version 4's filled sends = its lots: 6 046 | 1 987 | 2 774 | 220.
+- **$ are not equal for part of the lots, by the reader's own book-size rule** (a lot is cut by the book behind its level, `riskset::money::scale`; never larger than the order, beyond rounding of the stored blow). February - July, $ of lots over $ of their orders (order and lot both capped at 500): sticks on list coins 0.752, version 4 on list coins 0.885, still sticks 0.977, version 4 on still coins 0.994.
+- **One filled send without a lot**, in all four grids (February - July, list stick, LABUSDT short, arrival 1 780 595 997 188, order 625 $): the engine's walk has the lot, the reader's table has not. The one rule left that drops it is a book size of zero (by elimination, the book was not read for this).
+- **What follows:** a filled order holds the reader's cut $ (as today). An unfilled order holds the engine's full $: the stored books cover filled lots only. Where a robot would have cut it, it holds more room here than the robot's order - **against C**, so a kept thesis stands and a failed one is re-read with this first.
+- The read goes on with these two differences named; the rule's «stops» meant a difference with no name.
