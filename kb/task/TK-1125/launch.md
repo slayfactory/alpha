@@ -33,6 +33,8 @@ Measured in AWS Tokyo on 29.12 (`delay-tail.md`, `spec-v10.md` §16). Ms from th
 | 6 ms (the page before; the fall of 8.6 % was drawn on it) | 7.8 / 1.86 / 3 469 | 8.0 / 2.01 / 848 | 575 \| 322 | `small-sticks.md` |
 | 7 ms, the hard side | 9.0 / 1.76 / 2 922 | 6.4 / 1.93 / 832 | 484 \| 316 | `delay-tail.md` |
 
+The 4 ms row is the row of a robot that waits: 2.2 ms of road (2.7 in a crowd) and at most 1 ms of waiting, under 5.0. That leaves 1.3 ms in a crowd for the robot's own work, not timed. A robot that sends at the first print 2 % back is another robot: 853 $ against 1 370.
+
 Rows other than 4 ms were counted before the R5 charge repair (4 ms then: 4 366 | 1 372 $).
 
 - October - December is the range where the stop's share, the exit and the window were picked (on version 1); version 4's six neighbours there give 1 264 $ against 1 372, 0.921 (`neighbours.md`, item 4; the rule was written before the run), so the $ to plan with are 1 264 at 4 ms and about 1 073 as in life (1 165 x 0.921, arithmetic). February - July needs no cut (+1.0 %). The other rows of the table are as run.
@@ -67,7 +69,7 @@ Coins: every USDT-M coin contract except `LYNUSDT` (`В-356`: «лин не мо
 | 0 day start | all prints of D-1 | - | price step per coin (80 % rule) → the list (step / price < 0.0001) | 1.1 - 1.3 |
 | 1 every print | raw `@trade` on `/public`, several connections, first heard wins | - | 1 040 s of 0.25-s bars per coin (both MACDs); the print 1 s back; 60 s quiet per coin and side. After a start, 1 040 s of prints and 240 closed minutes a coin come from the exchange's history, or the coin waits 17 minutes (still coins 4 hours) | 2, 11.1 |
 | 2 blow ≥ 5 % | trades, 240 closed minutes | - | still coin or not (long, range < 10 %) | 1.6, 2.2 |
-| 3 bounce ≥ 2 %, the whole ms | trades | **GTX limit**, 0.05 % short of the extreme | size = min(500, 5 / (s + 0.00049)); list coins × min(1, book $ extreme to stop / 35 425 long, 50 067 short); deposit free; ≤ 10 open a side, one a price (the backtest judges both at the **fill**). No book, or a stop over 10 % from the best price: **full size**, so a lost depth feed sends full orders; what the robot does then: not decided | 4, 5.2, 7.2, 8, 13.1 |
+| 3 bounce ≥ 2 % in a ms closed by a later print or by 1 ms of silence after its last print (spec 4.2) | trades | **GTX limit**, 0.05 % short of the extreme | size = min(500, 5 / (s + 0.00049)); list coins × min(1, book $ extreme to stop / 35 425 long, 50 067 short); deposit free; ≤ 10 open a side, one a price (the backtest judges both at the **fill**). No book, or a stop over 10 % from the best price: **full size**, so a lost depth feed sends full orders; what the robot does then: not decided | 4, 5.2, 7.2, 8, 13.1 |
 | 4 refused (-5022) | answer | **a new order** at the latest extreme: at once if a bounce was seen since it, else at the next ms that shows one; only while the order's life lasts | latest extreme | 6.3 - 6.5 |
 | 5 not filled | trades | **cancel**: 1 s after arrival (list coins) or at the MACD 6/52/21 turn | arrival time | 12 |
 | 6 fill (also partial) | own account stream | **reduce limit**, a third at +2.5 % (list coins) | fill price, filled quantity | 10 |
@@ -132,6 +134,8 @@ C = version 4 + 3 - 5 % sticks, at most 300 $, living 40 ms. No new step, order 
 
 Rows are counted on the 4 ms lots (now the main road), before the stop-charge repair: base 4 404 | 1 377 $. Rows do not add up. **All at once** (refusal rule H-621; `tk1125-critic-2026-12-27-true-to-life.md` §A.3): as in life 3 781 | 1 162 $ (fall 11 | 12 %), worst sensible 1 857 | 627 $ (14 | 18 %), of the engine's 4 396 | 1 339.
 
+**A slip under the plan row of `launch.md` (1 165 $).** It weighs the crowd classes by our sends counted in the store's joined prints (1 000 and more: 22 of 100 in October - December) and applies them to classes counted in raw trades. By raw trades 53 of 100 of version 4's November sends are in that class. The recorder did not hear those sends late (9 of 100 at 8 ms and later, the order included), the 31 bursts of 29.12 say 48. The two still do not agree; the plan row should name it. (`docs/research/reviews/tk1125-critic-2026-12-31-print-by-print.md`, section 2; the row is not repriced.)
+
 | # | difference | $ Feb-Jul \| Oct-Dec | the robot writes |
 |---|---|---|---|
 | 1 | the road: 4 → 7 ms (brake, the table above; R5 not in it) | -1 444 \| -540 | T of the bounce print, its arrival, send, answer, `transactTime` |
@@ -143,7 +147,7 @@ Rows are counted on the 4 ms lots (now the main road), before the stop-charge re
 | 6 | stop's 100 ms limit filled only by later prints behind a queue | -3 \| -3; ten times our $: -82 \| -12 | limit's filled quantity, market's price |
 | 7 | 1 s of life: the queue ahead; a robot's cancel flies | not known | cancel send, answer, fill T − arrival |
 | 8 | a touch may fill live | errs against the backtest, +97 \| +40 | fills with no print past our price |
-| 9 | «the whole ms» of the bounce: live knows it is over only from a later print or a wait | not known | decision stamp − arrival of that print |
+| 9 | «the whole ms» of the bounce: the robot judges it at a later print or after 1 ms of silence (spec 4.2) | October - 18 December, version 4 \| C: 1 486 \| 1 948 beside the exchange, 1 328 \| 1 608 with 1.1 ms more, against 1 370 \| 1 701 in the 4 ms row (model) | the ms judged, first and last arrival of its prints, what closed it, its prints heard after the send |
 | 9a | the clock ends a bar before its last prints are heard | not known; exits 3 - 4 ms later about 0 | last print's arrival - bar end |
 | 10 | book for the size up to 100 ms old | not known | book age at send, factor |
 | 11 | live tape raw, the backtest's is the `aggTrade` archive | not known | record both |
