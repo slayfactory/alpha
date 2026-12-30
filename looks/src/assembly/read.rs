@@ -186,8 +186,13 @@ fn last_print(x: &Prints, at: i64) -> Option<f64> {
 const OPEN: u8 = 3;
 
 /// `--clean`: the lot with no exit, and the sales the sets may make of it against the tape.
+fn faults(x: &Prints, l: &Lot, how: u8, flight: i64, w: Option<&Walked>, out: &mut Read) {
+    let later = out.rest & FROZEN != 0;
+    faults_of(x, l, how, flight, w, later, out);
+}
+
 /// `later` = a rest of the stop's limit was sold at the market after the wait: that sale may have met an empty book too.
-fn faults(
+fn faults_of(
     x: &Prints,
     l: &Lot,
     how: u8,
@@ -669,8 +674,7 @@ fn read_lot(
         stop_limit(x, l, flight, w, forward, &mut out);
     }
     if clean {
-        let later = out.rest & FROZEN != 0;
-        faults(x, l, m.how, flight, w, later, &mut out);
+        faults(x, l, m.how, flight, w, &mut out);
     }
     out
 }
@@ -759,7 +763,7 @@ fn reads(
                             // the doubling's table takes `--clean`'s faults too (PS-1575's rules on 2025)
                             if !a.clean && a.sticks.as_deref() == Some("double-dump") {
                                 let later = !read.filled && read.stop.is_some();
-                                faults(&x, l, m.how, flight, walked, later, &mut read);
+                                faults_of(&x, l, m.how, flight, walked, later, &mut read);
                             }
                             if a.delay_tail {
                                 read.tail =
