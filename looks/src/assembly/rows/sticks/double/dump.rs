@@ -118,7 +118,9 @@ pub(in crate::assembly::rows::sticks) fn write(
                 flight: f.flight,
                 lots: lots(f, now.at(f.flight)?, &items)?,
             };
-            table.write(&a.out)?;
+            let path = a.out.join(table.file_name());
+            let packed = zstd::encode_all(table.text().as_bytes(), 3)?;
+            std::fs::write(&path, packed).with_context(|| path.display().to_string())?;
             println!(
                 "dump\t{}\t{} lots\t{}",
                 g.name,

@@ -4,6 +4,7 @@
 use std::fmt::Write as _;
 use std::io::{BufRead, BufReader};
 use std::path::Path;
+use std::process::{Command, Stdio};
 
 use anyhow::{bail, ensure, Context, Result};
 use sitecount::MAKER;
@@ -217,7 +218,7 @@ impl Lot {
     }
 }
 
-/// The lots of one range at one flight.
+/// The lots of one range at one flight. On disk: [`Table::text`], zstd-compressed, under [`Table::file_name`].
 #[derive(Clone, Debug, PartialEq)]
 pub struct Table {
     /// the range's name, its first day (days since 1970, GMT+4) and its days
@@ -296,13 +297,6 @@ impl Table {
         out
     }
 
-    /// Writes the table, zstd-compressed, into `dir`.
-    pub fn write(&self, dir: &Path) -> Result<()> {
-        let path = dir.join(self.file_name());
-        let packed = zstd::encode_all(self.text().as_bytes(), 3)?;
-        std::fs::write(&path, packed).with_context(|| path.display().to_string())
-    }
-
     /// Reads a table's text.
     pub fn parse(from: impl BufRead) -> Result<Self> {
         let mut lines = from.lines();
@@ -329,10 +323,24 @@ impl Table {
         Ok(out)
     }
 
+    /// Reads a `.zst` table through the system's `zstd` (no C code to build here: a cold build is seconds), any other file as
+    /// text.
     pub fn read(path: &Path) -> Result<Self> {
-        let file = std::fs::File::open(path).with_context(|| path.display().to_string())?;
-        let text = BufReader::new(zstd::Decoder::new(file)?);
-        Self::parse(text).with_context(|| path.display().to_string())
+        let name = || path.display().to_string();
+        if path.extension().is_none_or(|x| x != "zst") {
+            let file = std::fs::File::open(path).with_context(name)?;
+            return Self::parse(BufReader::new(file)).with_context(name);
+        }
+        let mut child = Command::new("zstd")
+            .arg("-dcq")
+            .arg(path)
+            .stdout(Stdio::piped())
+            .spawn()
+            .context("zstd")?;
+        let text = BufReader::new(child.stdout.take().context("zstd: no pipe")?);
+        let out = Self::parse(text).with_context(name);
+        ensure!(child.wait()?.success(), "{}: zstd failed", name());
+        out
     }
 }
 
