@@ -74,8 +74,6 @@ fn cell(reads: Vec<Read>, info: Vec<Info>) -> Cell {
             info,
         },
         reads,
-        extras: Vec::new(),
-        refused: (0.0, 0.0),
     }
 }
 

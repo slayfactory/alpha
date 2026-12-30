@@ -11,12 +11,10 @@ pub(crate) mod quote;
 pub(crate) mod rows;
 #[cfg(test)]
 mod tests;
-mod touch;
 
-use std::fmt::Write as _;
 use std::path::PathBuf;
 
-use anyhow::{ensure, Context, Result};
+use anyhow::{ensure, Result};
 use chrono::NaiveDate;
 
 #[derive(clap::Args)]
@@ -99,51 +97,7 @@ pub fn run(a: &Args) -> Result<()> {
         "days outside the study"
     );
     std::fs::create_dir_all(&a.out)?;
-    let save = |name: &str, text: &str| {
-        std::fs::write(a.out.join(name), text).with_context(|| format!("write {name}"))
-    };
     let cells = load::cells(&a.cell)?;
-    if a.stage == "hand" {
-        return save("hand.txt", &near::hand(a, &cells)?);
-    }
-    if a.stage == "touch" {
-        return touch::run(a, &cells);
-    }
-    if a.stage == "refused" {
-        return quote::refused_by_hand(a, &cells);
-    }
-    if a.stage == "crossed" {
-        return quote::crossed_list(a, &cells);
-    }
-    if a.stage == "quote" {
-        return quote::run(a, &cells);
-    }
-    ensure!(
-        a.stage == "tables",
-        "stage: tables | hand | touch | quote | crossed | refused"
-    );
-    let book = load::read(a, &cells)?;
-    let [usd, lots, fall] = a.gate.as_slice() else {
-        anyhow::bail!("--gate takes $, lots, fall");
-    };
-    let live = rows::live_fine(&book);
-    let mut gate = book.said.clone();
-    let _ = writeln!(
-        gate,
-        "gate\tusd {:.3}\tlots {:.2}\tfall {:.3}\texpected {usd} {lots} {fall}",
-        live.usd, live.trades, live.fall
-    );
-    print!("{gate}");
-    ensure!(
-        (live.usd - usd).abs() < 0.06
-            && (live.trades - lots).abs() < 0.001
-            && (live.fall - fall).abs() < 0.06,
-        "the live row is not reproduced"
-    );
-    save("gate.txt", &gate)?;
-    let (rows, surface) = rows::tables(&book, a)?;
-    save("rows.tsv", &rows)?;
-    save("surface.tsv", &surface)?;
-    save("near.tsv", &near::near(a, &book)?)?;
-    Ok(())
+    ensure!(a.stage == "crossed", "stage: crossed");
+    quote::crossed_list(a, &cells)
 }

@@ -416,7 +416,7 @@ fn real(b: &Book<'_>, room: Room) -> Vec<Dealt> {
         .iter()
         .map(|g| {
             let order = (0..g.lots.len()).map(|i| (i, 0));
-            deal_in(&room, &g.lots, order, &Rule::At(LAUNCH), &[], true)
+            deal_in(&room, &g.lots, order, &Rule::At(LAUNCH), true)
         })
         .collect()
 }
@@ -475,7 +475,7 @@ fn redraw(b: &Book<'_>, room: Room, draw: usize) -> [f64; 3] {
                 .flatten()
                 .map(move |&i| (i, moved - g.shift.get(i).copied().unwrap_or(0)))
         });
-        let d = deal_in(&room, &g.lots, order, &Rule::At(LAUNCH), &[], false);
+        let d = deal_in(&room, &g.lots, order, &Rule::At(LAUNCH), false);
         for (o, side) in out.iter_mut().zip(&d.sides) {
             *o += side.fall / n_of(b.grids.len());
         }
@@ -1362,7 +1362,7 @@ fn items_of<'p>(g: &'p Ground<'_>, books: &[(i64, Books4)]) -> Result<Items<'p>>
                     .and_then(|b| b.body.as_ref())
                     .is_none_or(|b| b.exit.is_none()),
             );
-            out.insert((f.flight, p.at), Item::new(p, found, 0, false));
+            out.insert((f.flight, p.at), Item::new(p, found));
         }
         println!(
             "books\t{}\t{} ms\t{} lots of version 4, {blind} with no book picture",

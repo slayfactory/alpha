@@ -5,7 +5,7 @@ use std::path::Path;
 
 use alpha::wickentry::book::tsv;
 use alpha::wickentry::tape::{CoinTape, DAY_MS};
-use anyhow::{Context, Result};
+use anyhow::Result;
 
 use super::moment::moment;
 
@@ -48,23 +48,6 @@ pub fn own_days(path: &Path) -> Result<Own> {
     Ok(out)
 }
 
-/// The step the study judged a day by (`ctx-db/*/ticks.tsv`: the day before's).
-pub fn study(ctx: &Path) -> Result<HashMap<(String, i64), f64>> {
-    let mut out = HashMap::new();
-    for block in std::fs::read_dir(ctx).with_context(|| ctx.display().to_string())? {
-        let path = block?.path().join("ticks.tsv");
-        let text = std::fs::read_to_string(&path).with_context(|| path.display().to_string())?;
-        for line in text.lines() {
-            let mut f = line.split('\t');
-            let (Some(c), Some(d), Some(s)) = (f.next(), f.next(), f.next()) else {
-                anyhow::bail!("{}: not `coin day step`: {line}", path.display());
-            };
-            out.insert((c.to_string(), tsv::parse(d)?), tsv::parse(s)?);
-        }
-    }
-    Ok(out)
-}
-
 #[derive(Clone, Debug)]
 pub struct Change {
     pub coin: String,
@@ -85,11 +68,6 @@ pub struct Change {
 impl Change {
     pub fn coarser(&self) -> bool {
         self.new > self.old
-    }
-    /// The change carries the coin across 0.01 % at its own price: `Some(true)` = out of the list.
-    pub fn crossed(&self) -> Option<bool> {
-        let (a, b) = (fine(self.old, self.price), fine(self.new, self.price));
-        (a != b).then_some(a)
     }
 }
 

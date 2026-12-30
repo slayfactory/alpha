@@ -92,31 +92,6 @@ fn a_stopped_lot_without_a_crossing_print_is_counted() {
     assert!(!exit(&tape(1_204)).no_crossing);
 }
 
-#[test]
-fn how_far_the_book_stood_is_read_from_the_sales_own_net_not_the_last_trade() {
-    // the walk's book: 97 at the send, 97.5 at the arrival; its `p_out` (the engine's last trade) says 96
-    let net = |price: f64| price / 100.0 - 1.0 - MAKER - TAKER;
-    let walked = Walked {
-        p_out: 96.0,
-        sales: BTreeMap::from([
-            (0, (1_200, net(97.0))),
-            (4, (1_204, net(97.5))),
-            (8, (1_208, net(97.0))),
-            (108, (1_312, -0.025)),
-        ]),
-        ..Walked::default()
-    };
-    let mut out = Read::default();
-    stop_limit(&tape(1_204), &lot(), 4, Some(&walked), false, &mut out);
-    let g = out.gone.unwrap();
-    // the stop is 2 below the entry: 98.0 and 98.1 printed, the book 97 and 97.5
-    for (got, want) in g.past.iter().zip([0.0, -0.05, 0.5, 0.25]) {
-        assert!((got - want).abs() < 1e-9, "{:?}", g.past);
-    }
-    assert_eq!(g.late.0, 1_208);
-    assert!((g.late.1 - (-0.02 + net(97.0) - net(97.5))).abs() < 1e-12);
-}
-
 /// The one reading of the page and of the size plan: a waiting part's prints are not cut at any $.
 #[test]
 fn the_prints_are_read_past_20_000_dollars() {
@@ -277,33 +252,6 @@ fn the_page_gets_the_walks_later_sale_and_never_the_limits_price() {
     // both at the stop: nothing rests for the engine, the page still has the limit for a larger order
     let at_once = charged(98.5, 98.5, &tape(1_204));
     assert!(at_once.rested.is_some_and(|r| r.at_once));
-}
-
-#[test]
-fn a_colour_exit_read_at_a_later_delay_sells_at_that_moments_print() {
-    let l = lot();
-    let x = tape(l.t_out);
-    let read = Read::default();
-    let got = |g: i64| super::tail::test_exit(&x, &l, 30, 4, &read, g);
-    let same = got(4).unwrap();
-    assert_eq!(same.t, l.t_out);
-    assert!((same.net - l.net).abs() < 1e-12);
-    let later = got(8).unwrap();
-    assert_eq!(later.t, l.t_out + 4);
-}
-
-#[test]
-fn the_far_stop_stands_from_the_fill_and_two_roads() {
-    // filled at 1 000, the stop 1.5 distances away is 97: the print at 1 004 is before it stands, the one at 1 008 is not
-    let x = Prints {
-        t: vec![1_004, 1_008],
-        p: vec![96.5, 96.8],
-        usd: vec![1_000.0, 1_000.0],
-        bm: vec![true, true],
-    };
-    let (t, _) = super::tail::far(&x, &lot(), 1.5, 0.0, 4).expect("fired");
-    assert_eq!(t, 1_008);
-    assert!(super::tail::far(&x, &lot(), 1.5, 0.0, 7).is_none());
 }
 
 #[test]

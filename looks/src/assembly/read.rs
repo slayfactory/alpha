@@ -93,8 +93,6 @@ pub struct Rested {
 
 #[derive(Default)]
 pub struct Read {
-    /// H-636, `--delay-tail`: the lot's exit at other delays, under a silent robot and under a far stop
-    pub tail: Option<Box<tail::Tail>>,
     pub sawed: bool,
     /// at the saw's edge, and half way to it
     pub takes: [Option<Take>; 2],
@@ -119,8 +117,6 @@ pub struct Read {
     pub places: Vec<Option<Take>>,
     /// a stopped lot with no print at or past its stop: it keeps the stored exit
     pub no_crossing: bool,
-    /// H-622: a stopped lot under the limit at the stop, and where the price already stood
-    pub gone: Option<Gone>,
     /// the stops (bit = its place in `STOPS`) whose limit left a rest to the market's later sale
     pub rest: u32,
     /// `--clean`: the stored sale, or that later one, went into an empty book
@@ -229,50 +225,6 @@ fn faults_of(
     }
 }
 
-/// H-622: the order of the four readings in [`Gone::past`].
-pub const GONE: [&str; 4] = [
-    "print, send",
-    "print, arrival",
-    "book, send",
-    "book, arrival",
-];
-
-/// How far beyond its stop the price stood, shares of the stop's distance: the last print and the book's price for our size (read
-/// back from the market sale's own net, the two fees added), each when the stop order is sent and when it arrives. A market order sent at the send is the stored exit; one sent at the arrival
-/// sells one flight later, `late` = (ms, net share).
-#[derive(Clone, Copy)]
-pub struct Gone {
-    pub past: [f64; 4],
-    pub late: (i64, f64),
-}
-
-/// [`Gone`] of a lot whose stop order is sent at `trigger`.
-fn gone(x: &Prints, l: &Lot, flight: i64, trigger: i64, w: &Walked) -> Option<Gone> {
-    let sd = f64::from(l.sd);
-    let dist = (l.p_in - l.stop_px).abs();
-    let base = w.sales.get(&flight)?.1;
-    let &(t_late, net_late) = w.sales.get(&(2 * flight))?;
-    let &(_, net_send) = w.sales.get(&0)?;
-    let past = |p: f64| sd * (l.stop_px - p) / dist;
-    // the price of a market sale of the walk, from its net: the walk's own book at that moment
-    let sold = |net: f64| l.p_in * (1.0 + sd * (net + MAKER + TAKER));
-    let print = |at: i64| {
-        x.t.partition_point(|&t| t <= at)
-            .checked_sub(1)
-            .and_then(|k| x.p.get(k))
-            .map_or(f64::NEG_INFINITY, |&p| past(p))
-    };
-    Some(Gone {
-        past: [
-            print(trigger),
-            print(trigger + flight),
-            past(sold(net_send)),
-            past(sold(base)),
-        ],
-        late: (t_late, l.net + net_late - base),
-    })
-}
-
 /// One cell at one flight.
 pub struct Cell {
     pub id: u32,
@@ -281,10 +233,6 @@ pub struct Cell {
     pub touch: bool,
     pub study: Study,
     pub reads: Vec<Read>,
-    /// H-620: what the exits of a lot need; empty without `--exits`
-    pub extras: Vec<super::extras::Extra>,
-    /// sends the exchange refused and the orders that had one, a grid
-    pub refused: (f64, f64),
 }
 
 pub struct Range {
@@ -343,8 +291,6 @@ fn walk_rows(
     flights: &[i64],
     modes: (bool, bool),
     every: bool,
-    // H-636: a pass walked at fewer delays keeps the sales it has
-    held_only: bool,
 ) -> Result<HashMap<Key, Walked>> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
@@ -356,7 +302,6 @@ fn walk_rows(
     });
     let names: Vec<(i64, [usize; 3])> = asked
         .iter()
-        .filter(|&&n| !held_only || head.iter().any(|h| *h == format!("s{n}_t_ms")))
         .map(|&n| {
             let places = tsv::places(
                 &head,
@@ -410,27 +355,6 @@ fn walk_rows(
         );
     }
     Ok(out)
-}
-
-/// The refused sends of a cell's orders and the orders that had one, a grid (`blow-orders.tsv`, `rejected`).
-fn refused(runs: &[PathBuf], cell: u32) -> Result<(f64, f64)> {
-    let (mut sends, mut orders) = (0_u32, 0_u32);
-    for run in runs {
-        let (head, lines) = tsv::open(&run.join("blow-orders.tsv"))?;
-        let at = tsv::places(&head, ["cell", "rejected"])?;
-        for line in lines {
-            let line = line?;
-            let [c, n] = tsv::fields(&line, &at)?;
-            if tsv::parse::<u32>(c)? != cell {
-                continue;
-            }
-            let n: u32 = tsv::parse(n)?;
-            sends += n;
-            orders += u32::from(n > 0);
-        }
-    }
-    let grids = f64::from(u32::try_from(runs.len().max(1))?);
-    Ok((f64::from(sends) / grids, f64::from(orders) / grids))
 }
 
 /// What a limit at the stop gives: the exit's (ms, net), `None` = the stored one; the market's sale missing; the limit
@@ -557,10 +481,6 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, forward: boo
     out.filled = sale.filled;
     out.limit = sale.may;
     out.book_worse = out.limit.is_some() && sd * (w.p_out - l.stop_px) >= 0.0;
-    // where the limit was sent (it did not take at its arrival)
-    if out.limit.is_some() {
-        out.gone = gone(x, l, flight, trigger, w);
-    }
     if !forward {
         return;
     }
@@ -743,8 +663,7 @@ fn reads(
                                 continue;
                             };
                             let from = (m.t_blow - 1_000).min(l.t_arrive - 1_000);
-                            let past = if a.delay_tail { tail::SPAN } else { 2_100 };
-                            let to = (l.t_out + past).min(end);
+                            let to = (l.t_out + 2_100).min(end);
                             let (s, usd, bm) = tape.slice_usd_bm(from, to, from);
                             x.t.clear();
                             x.t.extend_from_slice(&s.t);
@@ -764,10 +683,6 @@ fn reads(
                             if !a.clean && a.sticks.as_deref() == Some("double-dump") {
                                 let later = !read.filled && read.stop.is_some();
                                 faults_of(&x, l, m.how, flight, walked, later, &mut read);
-                            }
-                            if a.delay_tail {
-                                read.tail =
-                                    Some(Box::new(tail::read(&x, l, m, flight, walked, &read)));
                             }
                             got.push((i, read));
                         }
@@ -832,15 +747,7 @@ pub fn range(
     };
     let floor = (first - 1).max(still::floor());
     let mut cells = Vec::new();
-    let short = a.only.is_some()
-        || a.exits
-        || a.forward
-        || a.clean
-        || a.versions
-        || a.after_fill
-        || !a.site.is_empty()
-        || !a.second_cells.is_empty()
-        || own.is_some();
+    let short = a.forward || a.clean || !a.site.is_empty() || own.is_some();
     let pairs: Vec<(i64, u32, u32)> = if a.size {
         vec![cells_at(a.size_flight)]
     } else if a.clean || a.widths {
@@ -851,15 +758,7 @@ pub fn range(
     let asked = pairs
         .iter()
         .filter(|c| !a.size || c.0 == a.size_flight)
-        .filter(|c| {
-            a.flights.contains(&c.0)
-                || !a.versions
-                    && !a.exits
-                    && !a.forward
-                    && !a.clean
-                    && !a.after_fill
-                    && a.second_cells.is_empty()
-        })
+        .filter(|c| a.flights.contains(&c.0) || !a.forward && !a.clean)
         .take(match (!a.site.is_empty(), short) {
             (true, _) => 1,
             (false, true) => 2,
@@ -888,17 +787,8 @@ pub fn range(
     let flights: Vec<i64> = asked.iter().map(|x| x.0).collect();
     let forward = a.forward || a.clean;
     let modes = (forward, a.forward && !a.widths);
-    let mut sold = flights.clone();
-    if a.delay_tail {
-        sold.extend(tail::FLIGHTS);
-    }
-    let walk = walk_rows(
-        &walk_path,
-        &sold,
-        modes,
-        a.clean || a.delay_tail,
-        a.delay_tail,
-    )?;
+    let sold = flights.clone();
+    let walk = walk_rows(&walk_path, &sold, modes, a.clean)?;
     for (flight, id, near, touch) in asked {
         let cases = load::read(
             &loader,
@@ -941,16 +831,11 @@ pub fn range(
         let reads = reads(&study, id, flight, &walk, &sticks, a, last)?;
         // the paths are not read here and four cells of them do not fit beside each other
         // (nor by the sticks' stages, H-639's eight cells among them)
-        if a.delay_tail || a.sticks.is_some() {
+        if a.sticks.is_some() {
             for l in &mut study.cases.lots {
                 l.path = Vec::new();
             }
         }
-        let extras = if a.exits {
-            super::extras::read(&study, &runs, id, a, last)?
-        } else {
-            Vec::new()
-        };
         if forward {
             let n = reads
                 .iter()
@@ -976,8 +861,6 @@ pub fn range(
             touch,
             study,
             reads,
-            extras,
-            refused: refused(&runs, id)?,
         });
     }
     Ok(Range {
@@ -990,6 +873,5 @@ pub fn range(
     })
 }
 
-pub mod tail;
 #[cfg(test)]
 mod tests;
