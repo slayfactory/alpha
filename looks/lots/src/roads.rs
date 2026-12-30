@@ -2,8 +2,11 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+use std::sync::Arc;
+
 use anyhow::{ensure, Context, Result};
 
+use crate::blows::Blows;
 use crate::spec::Spec;
 use crate::table::{Lot, Sends, Stream, Table};
 
@@ -125,6 +128,8 @@ pub struct Ground {
     pub sent: BTreeMap<i64, Vec<Lot>>,
     /// whether each order of `sent` filled, by the same places
     pub filled: BTreeMap<i64, Vec<bool>>,
+    /// the orders' blows, for the rows with `beside=`; empty where no order list was read
+    pub blows: Arc<Blows>,
 }
 
 impl Ground {
@@ -144,6 +149,7 @@ impl Ground {
                     coins: HashMap::new(),
                     sent: BTreeMap::new(),
                     filled: BTreeMap::new(),
+                    blows: Arc::default(),
                     parts: vec![Part {
                         first: t.first,
                         days: t.days,

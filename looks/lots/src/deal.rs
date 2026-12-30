@@ -9,10 +9,14 @@ use std::collections::{BTreeMap, BinaryHeap, HashMap};
 use sitecount::brake::{Form, Replay};
 use sitecount::DEPOSIT;
 
-use crate::table::{Lot, Piece};
+use crate::table::{Lot, Piece, CAP};
 
 /// The place of the larger order in place of a size of [`Card::at`].
 pub const BIG: usize = usize::MAX;
+/// The size place of a version 4 order cut beside a stick; its $ are in [`Dealt::added`].
+pub const CUT: usize = usize::MAX - 1;
+/// The smallest order, $.
+pub const MIN_ORDER: f64 = 5.0;
 /// The ms a cancel is on its way.
 pub const CANCEL_MS: i64 = 4;
 /// The shares of its full size an order may be sent at under the brake.
@@ -39,6 +43,8 @@ pub struct Card<'t> {
     pub unfilled: bool,
     /// the order rests in the book until here: its fill, or the moment it is gone
     pub until: i64,
+    /// the stop, % of the entry, known at the send; 0 where no order list was read
+    pub stop: f64,
 }
 
 impl Card<'_> {
@@ -61,6 +67,52 @@ pub struct Room {
     pub apart: bool,
     /// a version 4 order cancels a stick that still rests on its coin and side
     pub cancel: bool,
+    /// version 4 beside a stick of its coin and side
+    pub beside: Beside,
+    /// every stopped lot sold at the market at once: how a cut order's money is made
+    pub market: bool,
+}
+
+/// Version 4's order while a stick of its coin and side is out, resting or filled.
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub enum Beside {
+    /// no order
+    #[default]
+    Off,
+    /// its own order, at most the room left
+    Room,
+    /// as `Room`, and the two risk at their stops no more than its own order alone
+    Pair,
+}
+
+/// What the stick was doing when version 4 was sent beside it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Held {
+    /// not filled yet
+    Resting,
+    /// filled and open, version 4's price short of its stop
+    Open,
+    /// filled, version 4's price at or past its stop
+    Fired,
+}
+
+/// A version 4 order taken beside a stick.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Added {
+    pub held: Held,
+    /// the order, $
+    pub usd: f64,
+    pub cut: bool,
+}
+
+/// The stick of a coin and side, as the robot holds it.
+#[derive(Clone, Copy)]
+struct On {
+    end: i64,
+    usd: f64,
+    stop: f64,
+    fill: Option<i64>,
+    p_in: f64,
 }
 
 /// The $ and largest fall of a closed path.
@@ -93,6 +145,8 @@ pub struct Dealt {
     pub meets: u32,
     /// sticks cancelled for a version 4 order
     pub cancelled: u32,
+    /// by place: the version 4 orders taken beside a stick, kept with `took`
+    pub added: BTreeMap<usize, Added>,
 }
 
 /// Why a filled order was not held.
@@ -159,14 +213,28 @@ struct State {
     rests: HashMap<u32, i64>,
     /// under `cancel`, the sticks that may still be cancelled, by coin and side
     pending: BTreeMap<u32, Resting>,
+    /// under `beside`, the last stick of a coin and side
+    sticks: HashMap<u32, On>,
 }
 
 impl State {
     /// A taken order: its $ held, its coin and side, and, if it is a lot, its money.
-    fn take(&mut self, room: &Room, l: &Card<'_>, at: (usize, i64, usize), record: bool) {
+    fn take(&mut self, room: &Room, l: &Card<'_>, at: (usize, i64, usize), usd: f64, record: bool) {
         let (place, shift, size) = at;
+        let cut;
         let pieces = if size == BIG {
             l.big.as_ref().map(|b| &b.1)
+        } else if size == CUT {
+            cut = if l.unfilled {
+                vec![Piece {
+                    t: l.until,
+                    freed: usd,
+                    pnl: 0.0,
+                }]
+            } else {
+                l.lot.pieces(usd, room.market)
+            };
+            Some(&cut)
         } else {
             l.at.get(size).map(|x| &x.1)
         };
@@ -181,6 +249,18 @@ impl State {
         let e = self.apart.entry(l.key()).or_insert((i64::MIN, i64::MIN));
         let mine = if l.stick { &mut e.0 } else { &mut e.1 };
         *mine = (*mine).max(end);
+        if l.stick && room.beside != Beside::Off {
+            self.sticks.insert(
+                l.key(),
+                On {
+                    end,
+                    usd,
+                    stop: l.stop,
+                    fill: (!l.unfilled).then(|| l.t_in + shift),
+                    p_in: l.lot.p_in,
+                },
+            );
+        }
         for p in pieces {
             self.held.push((p.t + shift, p.freed));
         }
@@ -224,7 +304,7 @@ impl State {
             if let Some(l) = all.get(r.place) {
                 // an unfilled one is gone: nothing of it is held any longer
                 if !l.unfilled {
-                    self.take(room, l, (r.place, r.shift, r.size), record);
+                    self.take(room, l, (r.place, r.shift, r.size), r.usd, record);
                 }
             }
         }
@@ -274,9 +354,16 @@ pub fn deal(
         if !l.stick && s.rests.get(&key).is_some_and(|&t| t > send) {
             s.out.meets += 1;
         }
+        // a stick out on the coin and side that version 4 goes beside
+        let beside = s
+            .sticks
+            .get(&key)
+            .copied()
+            .filter(|x| !l.stick && x.end > judged);
         // between the two streams one lot a coin and side at a time; version 4 against itself is as before
         let blocked = s.apart.get(&key).is_some_and(|&(stick, own)| {
-            (stick > judged && (l.stick || room.apart)) || (l.stick && own > judged)
+            (stick > judged && (l.stick || (room.apart && beside.is_none())))
+                || (l.stick && own > judged)
         });
         // a stick still resting: it stops another stick, and version 4 only if it fills before the cancel is there
         let waiting = s.pending.get(&key);
@@ -307,20 +394,55 @@ pub fn deal(
         // until its cancel has arrived.
         let out_now = s.held.iter().map(|h| h.1).sum::<f64>()
             + s.pending.values().map(|r| r.usd).sum::<f64>();
-        let size = match large.filter(|b| out_now + b.0 <= room.cap + 1e-9) {
-            Some(_) => BIG,
-            None if out_now + l.size * factor <= room.cap + 1e-9 => size,
-            None => {
+        let (size, usd) = if let Some(x) = beside {
+            // its own order at most; under `Pair` at most what keeps the two lots' $ at their stops within its own
+            let own = l.size.min(CAP) * factor;
+            let left = room.cap - out_now;
+            let mut usd = own.min(left);
+            if room.beside == Beside::Pair {
+                usd = usd.min((own * l.stop - x.usd * x.stop) / l.stop);
+            }
+            if usd < MIN_ORDER - 1e-9 {
                 if record {
-                    s.out.missed.push((i, Why::Full));
+                    let why = if left < MIN_ORDER - 1e-9 {
+                        Why::Full
+                    } else {
+                        Why::Coin
+                    };
+                    s.out.missed.push((i, why));
                 }
                 continue;
             }
-        };
-        let usd = if size == BIG {
-            l.big.as_ref().map_or(0.0, |b| b.0)
+            let cut = usd < own - 1e-9;
+            if record {
+                let held = if x.fill.is_none_or(|f| f > send) {
+                    Held::Resting
+                } else if f64::from(l.sd) * (x.p_in - l.lot.p_in) / x.p_in * 100.0 >= x.stop - 1e-9
+                {
+                    Held::Fired
+                } else {
+                    Held::Open
+                };
+                s.out.added.insert(i, Added { held, usd, cut });
+            }
+            (if cut { CUT } else { size }, usd)
         } else {
-            l.size * factor
+            let size = match large.filter(|b| out_now + b.0 <= room.cap + 1e-9) {
+                Some(_) => BIG,
+                None if out_now + l.size * factor <= room.cap + 1e-9 => size,
+                None => {
+                    if record {
+                        s.out.missed.push((i, Why::Full));
+                    }
+                    continue;
+                }
+            };
+            let usd = if size == BIG {
+                l.big.as_ref().map_or(0.0, |b| b.0)
+            } else {
+                l.size * factor
+            };
+            (size, usd)
         };
         s.out.most_out = s.out.most_out.max(out_now + usd);
         if !l.stick {
@@ -346,7 +468,7 @@ pub fn deal(
                 continue;
             }
         }
-        s.take(room, l, (i, shift, size), record);
+        s.take(room, l, (i, shift, size), usd, record);
     }
     s.settle(room, all, i64::MAX, record);
     close(i64::MAX, &mut s.open, &mut s.out);

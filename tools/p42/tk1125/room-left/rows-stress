@@ -1,0 +1,19 @@
+# TK-1125 room-left: the stresses, resting off (a stress that drops fills cannot hold the unfilled orders)
+C off: d4 life=40 caps=300 room=500 road=4
+A off: d4 life=40 caps=300 room=500 road=4 beside=room
+B off: d4 life=40 caps=300 room=500 road=4 beside=pair
+C first1: d4 life=40 caps=300 room=500 road=4 first=1
+A first1: d4 life=40 caps=300 room=500 road=4 first=1 beside=room
+B first1: d4 life=40 caps=300 room=500 road=4 first=1 beside=pair
+C life06: d4 life=40 caps=300 room=500 road=life:0.6
+A life06: d4 life=40 caps=300 room=500 road=life:0.6 beside=room
+B life06: d4 life=40 caps=300 room=500 road=life:0.6 beside=pair
+C 3ms: d4 life=40 caps=300 room=500 road=3
+A 3ms: d4 life=40 caps=300 room=500 road=3 beside=room
+B 3ms: d4 life=40 caps=300 room=500 road=3 beside=pair
+C 6ms: d4 life=40 caps=300 room=500 road=6
+A 6ms: d4 life=40 caps=300 room=500 road=6 beside=room
+B 6ms: d4 life=40 caps=300 room=500 road=6 beside=pair
+C now: d4 life=40 caps=300 room=500 road=4 resting=on stop=now
+A now: d4 life=40 caps=300 room=500 road=4 resting=on stop=now beside=room
+B now: d4 life=40 caps=300 room=500 road=4 resting=on stop=now beside=pair

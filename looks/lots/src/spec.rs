@@ -5,6 +5,8 @@ use std::ops::RangeInclusive;
 use anyhow::{bail, ensure, Context, Result};
 use sitecount::brake::{Form, Mark, LAUNCH};
 
+use crate::deal::Beside;
+
 use crate::table::{CAP, STEP, TOP};
 
 /// The longest life of a stick's order the table holds, ms.
@@ -60,6 +62,8 @@ pub struct Spec {
     pub resting: bool,
     /// under `resting`: a version 4 order cancels a stick that still rests on its coin and side, else it is refused
     pub cancel: bool,
+    /// version 4 goes beside a stick of its coin and side, resting or filled, at the room left
+    pub beside: Beside,
 }
 
 impl Default for Spec {
@@ -88,6 +92,7 @@ impl Default for Spec {
             apart: true,
             resting: false,
             cancel: false,
+            beside: Beside::Off,
         }
     }
 }
@@ -287,6 +292,14 @@ fn set(spec: &mut Spec, key: &str, value: &str) -> Result<()> {
                 _ => bail!("apart=on|off"),
             }
         }
+        "beside" => {
+            spec.beside = match value {
+                "off" => Beside::Off,
+                "room" => Beside::Room,
+                "pair" => Beside::Pair,
+                _ => bail!("beside=off|room|pair"),
+            }
+        }
         "resting" => {
             spec.resting = match value {
                 "on" => true,
@@ -360,6 +373,11 @@ fn together(spec: &Spec, given: &[(&str, &str)]) -> Result<()> {
     ensure!(
         spec.resting || !has("rests"),
         "rests= is read with resting=on only"
+    );
+    ensure!(
+        spec.beside == Beside::Off
+            || (!spec.at_fill && spec.apart && !spec.cancel && spec.big.is_none()),
+        "beside= is version 4 beside a stick at the send: judge=send, apart=on, rests=refuse, no big="
     );
     ensure!(
         !spec.resting

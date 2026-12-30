@@ -1,0 +1,4 @@
+# TK-1125 room-left: C, A, B at 4 ms, every sent order holding its room and coin
+C: d4 life=40 caps=300 room=500 road=4 resting=on
+A: d4 life=40 caps=300 room=500 road=4 resting=on beside=room
+B: d4 life=40 caps=300 room=500 road=4 resting=on beside=pair

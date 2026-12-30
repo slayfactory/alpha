@@ -1,11 +1,15 @@
 //! A row's numbers on a range: the books of its candidate lists, the real path, the redraws of the days under the brake.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 
 use anyhow::{Context, Result};
 use sitecount::DEPOSIT;
 
-use crate::deal::{deal, Card, Path, Room, Why, BIG, CANCEL_MS, FACTORS};
+use crate::blows;
+use crate::deal::{
+    deal, Added, Beside, Card, Dealt, Path, Room, Why, BIG, CANCEL_MS, CUT, FACTORS,
+};
 use crate::roads::{Ground, Rng, DAY_MS, GRIDS, HOUR_MS};
 use crate::spec::Spec;
 use crate::table::{Lot, Piece, Stream, CAP};
@@ -39,6 +43,8 @@ pub fn room(spec: &Spec) -> Room {
         at_fill: spec.at_fill,
         apart: spec.apart,
         cancel: spec.cancel,
+        beside: spec.beside,
+        market: spec.market,
     }
 }
 
@@ -74,6 +80,11 @@ fn card<'t>(g: &Ground, spec: &Spec, l: &'t Lot) -> Card<'t> {
             .map(|k| l.larger(k, spec.big_max, spec.market)),
         unfilled: false,
         until: l.fill,
+        stop: if spec.beside == Beside::Off {
+            0.0
+        } else {
+            g.blows.get(&blows::key(l)).map_or(0.0, |&b| blows::stop(b))
+        },
     }
 }
 
@@ -146,7 +157,7 @@ pub fn book<'t>(g: &'t Ground, spec: &Spec, set: &[&'t Lot], rest: &[&'t Lot]) -
 }
 
 /// One lot the deposit took on the real path.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Trade<'b> {
     pub grid: u32,
     pub coin: &'b str,
@@ -154,7 +165,9 @@ pub struct Trade<'b> {
     pub t_in: i64,
     pub size: f64,
     pub pnl: f64,
-    pub pieces: &'b [Piece],
+    pub pieces: Cow<'b, [Piece]>,
+    /// taken beside a stick
+    pub beside: Option<Added>,
 }
 
 /// What the orders met under `resting=on`, a grid: version 4 signals with a stick resting on their coin and side, orders refused
@@ -194,14 +207,19 @@ pub fn trades<'b>(b: &'b Book<'_>, room: &Room) -> Vec<Trade<'b>> {
     let mut out = Vec::new();
     for (g, grid) in b.grids.iter().zip(GRIDS) {
         let order = (0..g.cards.len()).map(|i| (i, 0));
-        for (i, size) in deal(room, &g.cards, order, true).took {
+        let d = deal(room, &g.cards, order, true);
+        for &(i, size) in &d.took {
             let Some(c) = g.cards.get(i) else { continue };
+            let beside = d.added.get(&i).copied();
             let (usd, pieces) = if size == BIG {
                 let Some(big) = &c.big else { continue };
-                (big.0, &big.1)
+                (big.0, Cow::from(&big.1[..]))
+            } else if size == CUT {
+                let Some(a) = beside else { continue };
+                (a.usd, Cow::from(c.lot.pieces(a.usd, room.market)))
             } else {
                 let Some(at) = c.at.get(size) else { continue };
-                (c.size * at.0, &at.1)
+                (c.size * at.0, Cow::from(&at.1[..]))
             };
             out.push(Trade {
                 grid,
@@ -211,6 +229,7 @@ pub fn trades<'b>(b: &'b Book<'_>, room: &Room) -> Vec<Trade<'b>> {
                 size: usd,
                 pnl: pieces.iter().map(|p| p.pnl).sum(),
                 pieces,
+                beside,
             });
         }
     }
@@ -263,9 +282,13 @@ pub fn against(
         let order = |n: usize| (0..n).map(|i| (i, 0));
         let was = deal(base_room, &a.cards, order(a.cards.len()), true);
         let now = deal(room, &b.cards, order(b.cards.len()), true);
-        let usd = |c: &Card<'_>, size: usize| -> f64 {
+        let usd = |d: &Dealt, c: &Card<'_>, i: usize, size: usize| -> f64 {
+            let cut;
             let pieces = if size == BIG {
                 c.big.as_ref().map(|x| &x.1)
+            } else if size == CUT {
+                cut = d.added.get(&i).map(|a| c.lot.pieces(a.usd, room.market));
+                cut.as_ref()
             } else {
                 c.at.get(size).map(|x| &x.1)
             };
@@ -275,11 +298,12 @@ pub fn against(
         for &(i, size) in &now.took {
             let Some(c) = b.cards.get(i) else { continue };
             let m = out.entry(month(c.t_in)).or_default();
-            m.row += usd(c, size);
+            let made = usd(&now, c, i, size);
+            m.row += made;
             if c.stick {
-                m.sticks += usd(c, size);
+                m.sticks += made;
             } else {
-                held.insert(std::ptr::from_ref(c.lot), usd(c, size));
+                held.insert(std::ptr::from_ref(c.lot), made);
             }
         }
         let why: HashMap<*const Lot, Why> = now
@@ -293,7 +317,7 @@ pub fn against(
             .collect();
         for &(i, size) in &was.took {
             let Some(c) = a.cards.get(i) else { continue };
-            let made = usd(c, size);
+            let made = usd(&was, c, i, size);
             let m = out.entry(month(c.t_in)).or_default();
             m.base += made;
             let key = std::ptr::from_ref::<Lot>(c.lot);
@@ -514,7 +538,7 @@ pub fn measure(books: &[Vec<Trade<'_>>]) -> Measure {
             let part: Vec<Trade<'_>> = v
                 .iter()
                 .filter(|t| sd == 0 || t.sd == sd)
-                .copied()
+                .cloned()
                 .collect();
             add(side, figures(&part), n);
             let mut by: BTreeMap<i64, Vec<Trade<'_>>> = BTreeMap::new();
@@ -565,7 +589,8 @@ fn losing_run(v: &[Trade<'_>]) -> u32 {
     longest
 }
 
-fn without_ten_sticks(v: &[Trade<'_>]) -> f64 {
+#[must_use]
+pub fn without_ten_sticks(v: &[Trade<'_>]) -> f64 {
     let mut order: Vec<&Trade<'_>> = v.iter().collect();
     order.sort_by(|a, b| (a.coin, a.sd, a.t_in).cmp(&(b.coin, b.sd, b.t_in)));
     let mut sticks: Vec<f64> = Vec::new();
