@@ -205,7 +205,7 @@ for b in 1 2 3 4; do zcat $O/site/$b/feed.tsv.gz > $O/feed$b.tsv; $BIN/sitecount
 cd $G; for f in $(cd A && find list engine sn crossed site -type f ! -name '*.json' ! -name '*.log' ! -name '*.err' ! -name '*.gz') stop-news.tsv walk-site.tsv quotes.tsv {rows,feed}{1,2,3,4}.tsv; do cmp A/$f B/$f || echo "DIFF $f"; done
 ```
 
-A slice that touches `--size`, `dec28` or `sizeplan` adds `read.sh`'s `assembly --size` (762 s) and `dec28` (800 s with it). The commands have **not been run** as a gate: the first A-against-A run fixes which files carry clocks and are excluded.
+A slice that touches `--size`, `dec28` or `sizeplan` adds `read.sh`'s `assembly --size` (762 s) and `dec28` (800 s with it). Run as a gate on 30.12 (slices 1 - 3): 88 files, A = B byte for byte, so none of them carries a clock (`TK-1128.md`).
 
 Inputs are not durable: `/dev/shm` (lost on reboot) and `/tmp` (about 700 MB together); `/` has 266 MB free, so no copy fits there. Before slice 1 they need a place (Storage Box or freed disk: owner's word on disks).
 
