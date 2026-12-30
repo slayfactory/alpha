@@ -6,9 +6,17 @@ Owner: «выясни как удвоить прибыль без просадк
 
 PS-1575 (version 4 and its sets on the same days, `clean-2025.md`) is immutable and stands. This page adds one row on top of it, so that one pass answers both. Everything not said here is `clean-2025.md`'s: days, contracts, list, blow, order, fill, stop, exit, fees, deposit, the 4 ms road, 28.06 warms only, the 1 860 s tail, the empty-book rule, lots open after 11 December, one reading.
 
+This registration IS the one reading of S that PS-1575's Row H line promises, and departs from its condition: the road is not timed at a blow yet. After it no other reading of S is made on these days. The word of the MARKS is therefore printed by the same rule on every road held: 3, 4, 6, 8 ms and as in life with 0.6 / 1.5 / 3 ms for the order. Until the road is timed the word is said as "at 4 ms" and the robot is not written to C. When the robot's own log of version 4's orders gives the road at a blow, the word that counts is that of the held road at or next above its middle; above 8 ms there is no word. No new pass, no other row.
+
+PS-1575 is read first and nothing here changes after it. C is compared only with version 4 of its own tables, judged at the send, never with PS-1575's sets or its row G (seen days: 4 387 | 1 370 $ at the send, 4 362 | 1 366 in PS-1575's way). If PS-1575 does not keep A or G, C's word is still said and adopts nothing. If C and PS-1575 part, both are said.
+
 ## The one row: C
 
 `d4 life=40 caps=300 room=500` (`alpha-rows`); the critic's frozen cell (`docs/research/reviews/tk1125-critic-2026-12-30-double-2.md`, on `t3/tk1125-double-critic`), on seen days judged at the fill x 1.98 on February - July and x 1.38 on October - December (`double-set.md`); judged at the send x 1.86 and x 1.24, 8 170 | 1 701 $ at a fall of 7.17 | 5.88 % (the frozen program; why the send: `tk1125-verifier-2026-12-30-double-join.md` on `t3/tk1125-double-join-verify`, section 1).
+
+A still coin is judged on the minute closes held in its 240-minute window, as in version 4; none = no lot. The count by month of C's still sticks with fewer than 235 closes, and of those in a contract's first 7 days, goes with the health counts, no $. It moves no word; the worst five lots name them. The list is PS-1575's by the day before; no coin is added or dropped after the first count.
+
+The tables hold filled orders only: an order that rested and was not filled holds neither room nor coin (2 | 22 $ by the verifier's estimate). Only C judged at the send gives a word; no other row printed, D4 and the fill included, replaces it however much better it reads.
 
 | part | what |
 |---|---|
@@ -41,20 +49,45 @@ Only C is marked; D4 (`d4`, no 300 $ ceiling, 20 ms, 1 000 $ room) is printed be
 | **twice** | keep, and at least x 2.0 |
 | too few days | between |
 
-- Version 4 under 300 $ on these days: the ratio is not read; + 350 $ and fall 11 % or less = keep.
+A no is said with its cause, "under version 4 x 1.1" or "fall over 11 %", and with version 4's fall beside it. 11 % stays absolute, whatever version 4 does.
+
+What the word answers ("more profit at no or a small fall"). A pass = keep, near or twice AND a small fall: C's largest fall 8.5 % or less, bad case 9 % or less, risk / reward 1.8 or more (the frame of `double.md`). Keep, near or twice with any of the three not met = "more $, at a larger fall", with C's and version 4's fall and bad case in the same sentence, never "small". Twice = doubled; near = near twice; keep = more, not doubled. What follows: a pass, C is the candidate for the robot's next version on new days and small size; more $ at a larger fall, the owner chooses; no, C is dropped as one set, no stream, side, month or ceiling of it is kept from these days; too few, nothing changes and the days are not read again. The three are read on every reading the word is made of.
+
+- Version 4 under 300 $: the ratio is not read. C at or under version 4 in $, or C at or under 0 $ = no. C over version 4 by 350 $ or more, above 0 $, fall 11 % or less = keep, never near or twice. Anything else: too few days. C at or under 0 $ is never keep.
 - **With and without 10 - 11 October** (lots filled those UTC days left out, the deposit dealt again): a keep or better must hold both ways (the weaker word is taken); a no or a too-few is read with them in.
-- A word that differs between the empty-book lots charged and at their print is «too few days».
-- **The hard row:** as in life, news + 3 ms for the order (`road=life:3`): C above version 4 in $, or not; both ways of October. It is said, it does not change the word.
-- Expected on seen days, the critic's draws judged at the fill (model, not a forecast): C's fall in 1 of 20 histories of 166 days is over 9.2 %; if its sticks keep all of their edge: keep 99 %, near or better 43 % (February - July's draws); if half: keep 92 % | 0 %; if none: no (critic, section 6).
+- First the word of each empty-book reading by the October rule above, then the two are joined: both keep or better = the weaker; both no = no; anything else = too few days. The reading without the lots that had no picture of the book is joined the same way. All are printed. Empty-book lots of version 4 and of the sticks are treated alike; tested by a planted lot of each.
+- The word is also printed with every lot whose send had no picture of the book left out of both rows; keep or better must hold both ways.
+- Hard row (moves no word, said in the same sentence as the word): as in life, news + 3 ms for the order, mean of 60 draws, the news lateness of autumn 2026 (2025's was not measured). "Holds on the slow road" = C above version 4 in $ AND C's fall 11 % or less, both ways of October. Otherwise "does not hold on the slow road", with both $ and both falls. The 6 and 8 ms rows are printed beside it.
+
+### Odds at the send (the critic's draws, model, not a forecast; 4 ms)
+
+| days like | x version 4, 5 / 50 / 95 of 100 | over version 4 $ | C fall 50 / 90 / 95 / 99 | version 4 95 % | no / too few / keep / near / twice of 100 |
+|---|---|---|---|---|---|
+| February - July | 1.71 / 1.87 / 2.04 | 2 862 / 3 539 / 4 288 | 6.5 / 8.4 / 9.1 / 10.4 | 7.3 | 0 / 0 / 3 / 88 / 8 |
+| October - 18 December | 1.11 / 1.21 / 1.33 | 331 / 612 / 896 | 6.1 / 8.6 / 9.0 / 10.0 | 7.5 | 4 / 39 / 57 / 0 / 0 |
+| the 72 days | 1.31 / 1.45 / 1.64 | 963 / 1 408 / 1 958 | 7.0 / 9.5 / 10.2 / 11.5 | 7.9 | 2 / 0 / 98 / 0 / 0 |
+| all 332 days | 1.49 / 1.66 / 1.85 | 1 705 / 2 395 / 3 037 | 6.5 / 8.6 / 9.5 / 11.3 | 7.5 | 1 / 0 / 62 / 36 / 0 |
+
+Sticks keeping their edge (February - July | October - December | 72 days | all), no / too few / keep / near / twice of 100: 75 % 1/0/90/9/0 | 82/16/1/0/0 | 8/22/70/0/0 | 3/2/96/0/0; 50 % 2/18/80/0/0 | 100/0/0/0/0 | 83/16/2/0/0 | 34/41/25/0/0; none: no 100 each. C's fall over 8.5 %: 9, 11, 20, 10 of 100.
+
+Slow road (same order of days): news + 3 ms, C above version 4 in $ 100 / 84 / 100 / 100 of 100, C's fall over 11 % 1 / 1 / 58 / 18; every order at 6 ms, x 1.88 / 1.05 / 1.16 / 1.63, fall over 11 % 1 / 1 / 84 / 37.
+
+### Seen days, for scale
+
+Judged at the send: February - July 8 170 $ (x 1.86, fall 7.17 %), October - 18 December 1 701 $ (x 1.24, 5.88 %); at the fill, a label, 8 621 and 1 888 $. 1 August - 30 September and 19 - 29 December 2026, 72 days, not used for the choice of C, one deposit, judged at the send: C 1 997 against 1 388 $ (x 1.44, + 609 $), fall 6.73 against 6.38 %. News + 3 ms: 1 126 against 925 $ (x 1.22), fall 10.0 against 8.5 %, September 219 against 268 $. Every order at 6 ms: 903 against 939 $, fall 13.5 against 8.3 %. News + 3 ms on February - July | October - 18 December: C 5 620 | 1 031, version 4 3 187 | 938 $.
+
+## One reading, health and restarts
+
+A FAULT is only what the stop list below lists; it is repaired and pushed as an amendment before any $ is printed. Every other odd count is the market: named, moves nothing. A `read` that died before `read/rows.tsv` exists and with an empty `rows.part` starts again on the same seals and pins, said in the report; if only the empty-book set died, only that set is run again. In every other case never.
 
 ## What is printed
 
 `tools/p42/tk1125/double-2025/rows.txt` (C, version 4, D4; each also `cut` = without 10 - 11 October):
 
 - every row judged at the send; version 4, C and D4 at 4 ms and at `life:3` also at the fill, a label;
-- roads: 4 ms (the word), 3 ms, as in life with the order's way 0.6 / 1.5 / 3 ms; stresses: half of the won fast fills missed, the first-ms fills missed, every stop at the market at once;
+- roads: 4 ms (the word), 3 / 6 / 8 ms, as in life with the order's way 0.6 / 1.5 / 3 ms; stresses: half of the won fast fills missed, the first-ms fills missed, every stop at the market at once;
 - each row: the whole range and by month; all / long / short; largest fall ($ and %), bad case %, risk / reward, $, % of 500 $, lots, won %; the worst five lots;
-- `mark`, `word` and `hard` lines; faults (empty-book and open lots) as counts before the read, by name in `dump.log` after it.
+- `mark`, `word` (one a road), `hard` and `hard-word` lines; faults (empty-book and open lots) as counts before the read, by name in `dump.log` after it.
 
 ## One reading
 
