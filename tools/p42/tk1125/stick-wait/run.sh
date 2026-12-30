@@ -10,8 +10,8 @@ STORES=${STORES:-/tmp/tk1125-dset}
 STAGE=$1; R=${2:-}
 range() {
   case $R in
-    fj) N=/data/tk1125/newdays/2026-02-01_2026-07-31; FROM=2026-02-01; TO=2026-07-31 ;;
-    oct) N=/data/tk1125/newdays/2026-10-01_2026-12-18-warm; FROM=2026-10-01; TO=2026-12-18 ;;
+    fj) N=/data/tk1125/newdays/2026-02-01_2026-07-31; FROM=2026-02-01; TO=2026-07-31; T=2026-02-01_2026-07-31 ;;
+    oct) N=/data/tk1125/newdays/2026-10-01_2026-12-18-warm; FROM=2026-10-01; TO=2026-12-18; T=2026-10-01_2026-12-18 ;;
   esac
   V=$L/$R/v; ln -sfn $STORES/$R/books-read $V/store
 }
@@ -31,7 +31,7 @@ elif [ $STAGE = walk ]; then
     cp $V/in/p$p/macd-shape.tsv $W/walkin/$R/p$p/
     fills="$fills $W/walkin/$R/p$p/fills.tsv"
   done
-  python3 $W/pick.py /dev/shm/tk1125-rows/tables $W/walkin/$R ${N##*/}
+  python3 $W/pick.py /dev/shm/tk1125-rows/tables $W/walkin/$R $T
   # a sale after a wait X of a flight f is at X + 2f: X = 10, 20, 50, 100 ms, f = 3, 4, 6, 8 ms
   $NEW book walk --beyond-after --fills $fills --store $V/store --stored-only \
     --stop-at 3,4,6,8,16,18,22,26,28,32,36,56,58,62,66,106,108,112,116 --ticks $TICKS \
