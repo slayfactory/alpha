@@ -3,7 +3,7 @@ Owner: «выясни как удвоить прибыль без просадк
 Written before any print, book, bar or price of these days is read; names, dates and sizes of files only. Not ordered: the run needs the owner's word and card.
 PS-1575 is immutable and stands. Everything not said here is PS-1575's: days, 557 contracts, list, blow, order, fill, stop, exit, fees, deposit of 500 $ a grid and four grids, the 4 ms road, 28.06 warms only, the 1 860 s tail, lots open after 11 December, the empty-book rule, one reading.
 
-THE FILES (md5 in tools/p42/tk1125/double-2025/pins.md5; any other = refused): PINS
+THE FILES (md5 in tools/p42/tk1125/double-2025/pins.md5; any other = refused): engine 9a4c420b0f49077d90cc18a54d854c0b, reader 256e1b5c972581c6339c29c11480b028, alpha-rows f59ab84c5de4e54851262dcef2a501ce (t3/tk1125-double-2025 @ bd4fd2cd1: the program that judges at the send, 93ef1d7aa, frozen at bacafbcee, plus cut= and the mark lines; same output as it on the seen tables), srv.sh, rows.txt.
 The page: kb/task/TK-1125/double-2025.md @ PAGE_SHA. Run: tools/p42/tk1125/double-2025/srv.sh 2025-06-28 2025-12-11 <work> /data/tk901/tick-store inputs|read <card> "<word>".
 
 THE ROW C (alpha-rows: d4 life=40 caps=300 room=500 judge=send)
@@ -26,4 +26,4 @@ PRINTED, per row (rows.txt): 4 ms, 3 ms, as in life 0.6 / 1.5 / 3 ms, half of th
 STOPS THE RUN (no day read twice): no card or word; a file not pinned; a day outside the range; the gate unequal; the quotes' walk unequal to the walk; a FAULT health count (sends without a book over 5 % of those whose hour the vendor holds; stops without a print over 1 % of a grid's); under 1 500 MB free.
 The health counts carry no $ and are pushed before `read`. `read` runs once: marker /root/tk1125-double-2025/read.started.
 
-SEEN, for scale, not a forecast: judged at the fill, February - July 8 621 $ (x 1.98 of version 4, fall 7.17 %), October - 18 December 1 888 $ (x 1.38, 5.80 %); judged at the send (verifier's replay) x 1.86 and x 1.24.
+SEEN, for scale, not a forecast: judged at the fill, February - July 8 621 $ (x 1.98 of version 4, fall 7.17 %), October - 18 December 1 888 $ (x 1.38, 5.80 %); judged at the send 8 170 and 1 701 $ (x 1.86 and x 1.24, fall 7.17 and 5.88 %).

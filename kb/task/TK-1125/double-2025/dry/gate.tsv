@@ -1,0 +1,8 @@
+gate pass 1 p0: stored 104, here 104, stored only 0, here only 0
+gate pass 1 p500: stored 101, here 101, stored only 0, here only 0
+gate pass 1 p250: stored 103, here 103, stored only 0, here only 0
+gate pass 1 p750: stored 102, here 102, stored only 0, here only 0
+gate pass 2 p0: stored 104, here 104, stored only 0, here only 0
+gate pass 2 p500: stored 101, here 101, stored only 0, here only 0
+gate pass 2 p250: stored 103, here 103, stored only 0, here only 0
+gate pass 2 p750: stored 102, here 102, stored only 0, here only 0
