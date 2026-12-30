@@ -79,8 +79,8 @@ Version 4's cell goes 1 534 -> 1 065 $, the sticks' cell 1 451 -> 1 028 $.
 ### Is P's number real (item 6)
 
 - Lots that are the same send in both rules have equal $, to the cent, in every class of stream and side (364 lots a grid): the chain does not move money by itself.
-- Coverage of P: version 4's cell 2 404 lots in the table, 19 (0.8 %) with no book picture; 12 + 12 exits without a book; refusals judged in three passes, 2 new ones of about 57 000 sends left unlisted.
-- The tape agrees with the engine: on 1 604 of 1 615 P sends the fill's ms is that of the first print after the arrival beyond the price (the rest: a print the fill rule does not accept, not opened one by one). Ten lots read by hand: arrival 4 ms after the send; in 6 of 10 the send's ms runs on past the extreme (`BTWUSDT` short 1793024871048: sent at the bounce under 1.352, the same ms climbs to 1.3619, filled 5 ms later at 1.3514).
+- Coverage of P: version 4's cell 2 404 lots in the table, 19 (0.8 %) with no book picture; 12 + 12 exits without a book; refusals judged in three passes, 2 new ones of about 55 000 sends left unlisted.
+- The tape agrees with the engine: on 1 604 of 1 615 P sends the fill's ms is that of the first print after the arrival beyond the price (the rest: a print the fill rule does not accept, not opened one by one). Nine lots read by hand: arrival 4 ms after the send; in 5 of 9 the send's ms runs on past the extreme (`BTWUSDT` short 1793024871048: sent at the bounce under 1.352, the same ms climbs to 1.3619, filled 5 ms later at 1.3514).
 - **A caveat of both rules, not of P:** on 32.9 % of P's lots (present rule 29.6 %) the last print at the arrival already stands beyond the order, and the post-only refusal rests on the vendor's quote alone. Without those lots the raw $ are P 1 975 against present 2 453 (81 %): still under 95 %.
 - The sum check the reader holds for the present rule (1 366 $) stops on P; a copy of the same source prints and goes on (`build.sh`, one `ensure!` turned into a line; binary `alpha-look.gate` sha256 03eaee25…).
 
@@ -96,3 +96,25 @@ Version 4's cell goes 1 534 -> 1 065 $, the sticks' cell 1 451 -> 1 028 $.
 W = send when a print of a later ms arrives, or 1 ms after the first message of the bounce's ms by the robot's own clock, whichever is first. It decides on what is in hand and costs at most one ms of road over the present rule. It takes the whole ms as read after 1 ms; a ms whose prints reach the robot over more than 1 ms is not covered and is not measured here.
 
 No new run: a road of n ms under W is at worst the present rule's n + 1 ms, so the stored 3, 4 and 6 ms rows bound it.
+
+### The bound (stored rows of the present rule; nothing new run)
+
+**W stands inside the 4 ms we charge at a measured road of up to 3 ms: the quiet minute (2.2 ms) and the middle of a crowd (2.7 ms), not the crowd's 75th of 100 (about 5 ms, `launch.md`), where W is a 6 ms road.**
+
+| $ (largest fall %), one deposit a row | 3 ms | 4 ms | 6 ms |
+|---|---|---|---|
+| version 4, February - July | 4 948 (6.03) | 4 387 (7.11) | 3 489 (7.94) |
+| version 4, August - September | 1 560 (5.86) | 1 253 (6.38) | 765 (8.32) |
+| version 4, 1 October - 18 December | 1 678 (4.95) | 1 370 (7.14) | 843 (7.97) |
+| version 4, 19 - 29 December | 155 (6.03) | 136 (5.59) | 174 (3.76) |
+| version 4, 72 days | 1 715 (6.03) | 1 388 (6.38) | 939 (8.32) |
+| version 4, 1 February - 29 December | 8 345 (6.06) | 7 151 (7.17) | 5 228 (8.34) |
+| C, February - July | 9 199 (7.16) | 8 170 (7.17) | 6 514 (7.32) |
+| C, August - September | 2 333 (6.39) | 1 762 (6.73) | 781 (13.52) |
+| C, 1 October - 18 December | 2 243 (5.17) | 1 701 (5.88) | 868 (7.72) |
+| C, 19 - 29 December | 310 (3.25) | 235 (4.47) | 168 (5.43) |
+| C, 72 days | 2 643 (6.39) | 1 997 (6.73) | 903 (13.52) |
+| C, 1 February - 29 December | 14 085 (7.16) | 11 862 (7.25) | 8 301 (13.52) |
+
+- The stored roads are 3, 4, 6 and 8 ms; 5 ms (W on the middle of a crowd at worst, charged as 4) is not among them: a 2.7 ms road under W is 3.7 ms at most and stands inside 4.
+- On a print 72 % of the next ms come within 1 ms (table above): there W sends on the print, earlier than its clock.
