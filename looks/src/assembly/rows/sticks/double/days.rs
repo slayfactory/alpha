@@ -10,7 +10,7 @@ use anyhow::{ensure, Context, Result};
 
 use super::{
     bad, book, books_of, day_of, grounds, half_missed, items_of, joined, on_threads, real, reward,
-    trades, Big, Book, Grid, Ground, Items, Spec, Trade, BLOCK, DEPOSIT, HALF_DRAWS, V4,
+    trades, Big, Book, Grid, Ground, Items, Prep, Spec, Trade, BLOCK, DEPOSIT, HALF_DRAWS, V4,
 };
 use crate::assembly::{Args, Span};
 use crate::fastturn::load::Cases;
@@ -240,6 +240,18 @@ fn worst(out: &mut String, row: &str, v: &[Trade<'_>], sticks: &HashSet<Key>) ->
     Ok(())
 }
 
+/// One block's book with half of its fast winners missed.
+fn halved<'p>(
+    g: &Ground<'_>,
+    items: &Items<'_>,
+    cands: &[&'p Prep],
+    spec: Spec,
+    draw: usize,
+) -> Book<'p> {
+    let big = spec.big.map(|(k, cap)| Big { items, k, cap });
+    book(g, half_missed(cands, draw), 1.0, big)
+}
+
 /// Half of the fast winners of each block missed at random, the mean of the draws on the one path.
 fn half(
     g: [&Ground<'_>; 2],
@@ -254,11 +266,9 @@ fn half(
     let cands_a = a.at(flight)?.of(spec);
     let cands_b = b.at(flight)?.of(spec);
     let got = on_threads(threads, HALF_DRAWS, |draw| -> Result<(f64, f64)> {
-        let of = |items: &Items<'_>, cands: &[&super::Prep], g: &Ground<'_>| {
-            let big = spec.big.map(|(k, cap)| Big { items, k, cap });
-            book(g, half_missed(cands, draw), 1.0, big)
-        };
-        let one = one_path(a, of(first, &cands_a, a), b, of(second, &cands_b, b))?;
+        let x = halved(a, first, &cands_a, spec, draw);
+        let y = halved(b, second, &cands_b, spec, draw);
+        let one = one_path(a, x, b, y)?;
         let v = trades(&one, &real(&one, spec.room()));
         let s = stats(cases, &v);
         Ok((s.usd, 100.0 * s.fall / DEPOSIT))
