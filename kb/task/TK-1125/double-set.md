@@ -1,5 +1,8 @@
 # TK-1125 H-639: near twice version 4's profit from more small bets in one deposit (result, then the rules written before any $ of a new row)
 
+**C (frozen): version 4 + the 3 - 5 % sticks, each stick's order at most 300 $ and living 40 ms, never more than 500 $ out.**
+**It gives 8 621 | 1 888 $ (x 1.98 | x 1.38 of version 4) at a fall of 7.17 | 5.80 % on seen days; on new days, 1 in 20 histories of 72 days falls over 8.6 % (critic, model).**
+
 Owner: «выясни как удвоить прибыль без просадки или с малой просадкой» · «или приблизиться к удвоению» · «ты куда то не туда свернул. опять взлом системы за счет риска» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
 The frame of `double.md` binds: ruler, twice (8 720 | 2 730 $) / near (7 415 | 2 320 $), small fall (largest 8.5 % or less and bad case 9 % or less), risk-reward 1.8, not risk in disguise, roads, stresses, days (February - July | 1 October - 18 December 2026, seen).
@@ -8,10 +11,11 @@ The frame of `double.md` binds: ruler, twice (8 720 | 2 730 $) / near (7 415 | 2
 
 ## Best working variant
 
-**The cell to freeze is D4 = d c without the coin brake: 10 000 | 2 077 $; without the two bad sticks its fall is 8.10 | 7.87 %. f beside it.** The critic's table (`docs/research/reviews/tk1125-critic-2026-12-30-double.md`), its figures re-read by `alpha-rows`, with D4 at 40 ms, A, B (items 11 - 12) and the line «every stop sold at the market at once»; no pick among the added rows:
+**The cell to freeze is B with version 4's own room: every stick at most 300 $, its order lives 40 ms, 500 $ out at a time: 8 621 | 1 888 $, fall 7.17 | 5.80 %; D4 40 ms, A and f beside it.** The critic's table (`docs/research/reviews/tk1125-critic-2026-12-30-double.md`), its figures re-read by `alpha-rows`, with D4 at 40 ms, A, B (items 11 - 12) and the line «every stop sold at the market at once»; C is the frozen one, first:
 
 | 4 ms, FJ \| OD | $ | over version 4 | fall % | bad case % | per risk | fall % without the two bad coins | every stop at once, $ (x version 4 under it) | share of the gain that needs the limit at the stop |
 |---|---|---|---|---|---|---|---|---|
+| **C = every stick at most 300 $, lives 40 ms, 500 $ out at a time (frozen)** | **8 621 \| 1 888** | x 1.98 \| x 1.38 | 7.17 \| 5.80 | 7.18 \| 5.80 | 240 \| 65 | 6.04 \| 5.80 | 7 666 \| 1 374 (x 1.96 \| x 1.24) | 12 \| 48 % |
 | version 4 | 4 362 \| 1 366 | - | 7.11 \| 7.14 | 7.34 \| 7.53 | 119 \| 36 | 5.74 \| 7.14 | 3 908 \| 1 104 | - |
 | **D4 = d c without the coin brake** | **10 000 \| 2 077** | x 2.29 \| x 1.52 | 10.35 \| 7.87 | 10.35 \| 8.43 | 193 \| 49 | 8.10 \| 7.87 | 8 469 \| 1 271 (x 2.17 \| x 1.15) | 19 \| 77 % |
 | f = the same + version 4's order x 2 | 10 687 \| 2 256 | x 2.45 \| x 1.65 | 10.35 \| 7.87 | 10.35 \| 8.61 | 207 \| 52 | 9.52 \| 7.87 | 8 975 \| 1 206 (x 2.30 \| x 1.09) | 20 \| 89 % |
@@ -83,7 +87,7 @@ All numbers measured on stored lots. FJ = February - July, OD = 1 October - 18 D
 
 **The caveat that changes the decision.** The fall on FJ is not small: 10.35 % (3 ms 10.12; as in life bad case 10.95 - 11.40 against version 4's 8.1 - 8.7). On OD the won fast fills carry it: f is level with version 4 at 48 % of them missed (per $ of bad case at about 43 %; critic), at half it makes 635 against 657 $. FJ stays above at any share.
 
-**Parts.** The coin's own brake costs $ here (d c 9 929 | 1 951 with, 10 000 | 2 077 without). The 1 000 $ room is hardly used (over 500 $ for 0.3 % of FJ's time, 1.6 % of OD's): b -58 | +40 $, c -83 | +126 $. The larger order, with the 500 $ ceiling, adds +417 | +279 $ on version 4 alone and +596 | +183 $ inside d c (H-640, without the ceiling, on version 4: +929 | +359).
+**Parts.** The coin's own brake costs $ here (d c 9 929 | 1 951 with, 10 000 | 2 077 without). The 1 000 $ room is hardly used (over 500 $ for 0.3 % of FJ's time, 1.6 % of OD's): b -58 | +40 $, c -83 | +126 $, and it is what lets version 4's own still longs of 13 May in together: 11.84 % of fall with every stop at the market against 7.7 - 9.0 at 500 $. The larger order, with the 500 $ ceiling, adds +417 | +279 $ on version 4 alone and +596 | +183 $ inside d c (H-640, without the ceiling, on version 4: +929 | +359).
 
 **What to try next.** Judge f and a on new days. Measure live, at the smallest order, how many of the won fills inside 4 ms we really get: half of them missed puts f behind version 4 on OD. Every first-ms fill missed does not: 1 367 against 702 $, x 1.95.
 
@@ -210,9 +214,73 @@ Worst five lots, 4 ms ($; a lot once over the four grids):
 
 Files: `double-set/cap/cap-{rows,roads,stress,worst}-{fj,oct}.tsv`. The October - December run was stopped after its 3 ms rows.
 
+## C, the frozen cell (30.12; chosen by the critic's second reading, `docs/research/reviews/tk1125-critic-2026-12-30-double-2.md`)
+
+`d4 life=40 caps=300 room=500`: version 4 + the 3 - 5 % sticks, each stick's order at most 300 $ and living 40 ms, never more than 500 $ out at a time. Read by `alpha-rows` (gate passed, six cells equal): **8 621 | 1 888 $, the critic's figures to the dollar** (its separate replay: 8 618 | 1 886). Rows `tools/p42/tk1125/double-set/c.rows`, output `double-set/c-rows.tsv`.
+
+Every road and stress, FJ \| OD:
+
+| road or stress | $ | x version 4 there | fall % | bad case % | risk-reward |
+|---|---|---|---|---|---|
+| 4 ms | 8 621 \| 1 888 | x 1.98 \| x 1.38 | 7.17 \| 5.80 | 7.18 \| 5.80 | 1.89 \| 2.08 |
+| 3 ms | 9 772 \| 2 483 | x 1.98 \| x 1.48 | 7.16 \| 5.17 | 7.16 \| 5.47 | 1.91 \| 2.22 |
+| as in life, news + 0.6 | 8 211 \| 1 941 | x 1.94 \| x 1.40 | 7.33 \| 5.98 | 8.08 \| 6.68 | 1.86 \| 2.10 |
+| as in life, news + 1.5 | 7 318 \| 1 570 | x 1.92 \| x 1.31 | 7.42 \| 6.32 | 8.33 \| 7.31 | 1.81 \| 2.03 |
+| as in life, news + 3 | 5 894 \| 1 126 | x 1.86 \| x 1.21 | 7.93 \| 6.86 | 8.60 \| 8.02 | 1.74 \| 1.95 |
+| first-ms fills missed | 7 210 \| 1 136 | x 2.10 \| x 1.62 | 7.21 \| 6.44 | 7.21 \| 7.54 | 1.90 \| 2.34 |
+| half of fast winners missed | 4 612 \| 707 | x 1.98 \| x 1.08 | 8.01 \| 7.37 | 8.52 \| 8.81 | 1.92 \| 2.11 |
+| every stop at once | 7 666 \| 1 374 | x 1.96 \| x 1.24 | 7.68 \| 7.71 | 7.90 \| 8.44 | 1.54 \| 1.53 |
+
+Without TACUSDT and PIEVERSEUSDT (the coins taken out whole, a label):
+
+| road | $ | fall % |
+|---|---|---|
+| 4 ms | 8 694 \| 1 884 | 6.04 \| 5.80 |
+| 3 ms | 9 831 \| 2 477 | 5.97 \| 5.23 |
+| as in life, news + 0.6 | 8 264 \| 1 938 | 6.80 \| 5.98 |
+| as in life, news + 1.5 | 7 365 \| 1 568 | 7.21 \| 6.32 |
+| as in life, news + 3 | 5 939 \| 1 125 | 7.89 \| 6.86 |
+
+4 ms: lots a grid 3418 \| 920, won 65.4 \| 55.0 %.
+
+### C by month, 4 ms: largest fall inside the month, % of 500 (and $)
+
+| side | Feb | Mar | Apr | May | Jun | Jul | Oct | Nov | Dec 1-18 |
+|---|---|---|---|---|---|---|---|---|---|
+| all | 4.64 (375) | 5.43 (764) | 6.58 (2 091) | 4.49 (1 714) | 4.45 (2 446) | 7.17 (1 218) | 5.54 (1 033) | 4.16 (512) | 5.80 (343) |
+| long | 2.24 (270) | 4.74 (478) | 4.70 (1 461) | 4.00 (1 350) | 3.73 (1 674) | 7.16 (946) | 4.98 (666) | 4.02 (226) | 4.81 (230) |
+| short | 6.44 (104) | 4.78 (286) | 6.25 (630) | 2.96 (364) | 3.13 (773) | 4.22 (272) | 5.23 (367) | 4.34 (286) | 4.00 (113) |
+
+Whole range, $ (fall %):
+
+| side | FJ | OD |
+|---|---|---|
+| all | 8 621 (7.17) | 1 888 (5.80) |
+| long | 6 179 (7.16) | 1 122 (4.98) |
+| short | 2 442 (6.48) | 766 (5.23) |
+
+### C: the worst five lots, 4 ms
+
+- FJ: PIEVERSEUSDT short 04-20 09:00 -31.2 $ (order 300 $); TACUSDT long 07-11 02:26 -28.8 $ (order 300 $); FIOUSDT long 04-09 10:00 -20.6 $ (order 343 $); TAUSDT long 07-04 22:02 -16.8 $ (order 300 $); ALCHUSDT long 07-03 21:23 -16.4 $ (order 259 $).
+- OD: AINUSDT short 10-30 16:29 -16.8 $ (order 300 $); POWERUSDT long 12-10 21:26 -15.7 $ (order 310 $); AGTUSDT long 12-14 12:55 -11.3 $ (order 300 $); IRYSUSDT short 10-23 23:27 -10.3 $ (order 297 $); CVCUSDT long 12-18 11:00 -9.3 $ (order 265 $).
+
+### C: the marks for new days (written by the critic before the days are seen; 4 ms)
+
+The 72 days (August, September, 19 - 29 December) are one sum, the fall the largest of the three pieces; 2025 = 29 June - 11 December, also with and without 10 - 11 October.
+
+| word | 72 days | 2025 (166 days) |
+|---|---|---|
+| keep | at least x 1.2 and +150 $ over version 4, fall 10 % or less | at least x 1.2 and +350 $, fall 11 % or less |
+| near | keep, and at least x 1.7 | the same |
+| twice | keep, and at least x 2.0 | the same |
+| no | under x 1.1, or the fall over 10 % | under x 1.1, or the fall over 11 % |
+| between | too few days to say | too few days to say |
+
+Version 4 under 300 $ in the 72 days: read the $ over it, not the ratio. The hard row is as in life, news + 3 ms: above version 4 in $.
+
 ## Items 11 - 14: H-642 and the joined rows (30.12; read by `alpha-rows`, the rule is below)
 
-**Against the frame at 4 ms: A makes twice on February - July at 8.61 % of fall (0.11 over 8.5) and 2 202 $ on October - December (under near, 2 320); B makes near on February - July at 7.62 % and 1 974 $ on October - December (under near). Both fall less than version 4 on October - December (5.82 | 5.80 against 7.14 %). No pick here.**
+**Against the frame at 4 ms: A makes twice on February - July at 8.61 % of fall (0.11 over 8.5) and 2 202 $ on October - December (under near, 2 320); B makes near on February - July at 7.62 % and 1 974 $ on October - December (under near). Both fall less than version 4 on October - December (5.82 | 5.80 against 7.14 %). No pick here.** The fall to expect over 72 new days, 1 in 20: A 10.7 | 11.3, D4 40 ms 11.3 | 11.7, B 8.6 | 8.5 % (critic, model): A's fall is not small.
 
 A = D4 with every stick living 40 ms and the still sticks at most 250 $; B = the same with every stick at most 300 $. Program: `alpha-rows` of `t3/tk1125-fast-rows` @ 8f4fb398d, its gate passed (six cells equal). D4 at 40 ms is 10 134 $ by it (the critic had 10 154: 20 $ sits in the critic's reader, at 20 ms too). Rows file `tools/p42/tk1125/double-set/h642.rows`, output `double-set/h642-{rows,drop,fstill}.tsv`.
 
@@ -222,6 +290,8 @@ A = D4 with every stick living 40 ms and the still sticks at most 250 $; B = the
 |---|---|---|---|---|
 | D4 | 10 000 \| 2 077 (10.35 \| 7.87) | 10 059 \| 2 116 (10.35 \| 7.87) | 10 134 \| 2 234 (10.35 \| 5.80) | 10 119 \| 2 263 (10.35 \| 5.80) |
 | f | 10 687 \| 2 256 (10.35 \| 7.87) | 10 754 \| 2 286 (10.35 \| 7.87) | 10 824 \| 2 344 (10.35 \| 7.46) | 10 841 \| 2 372 (10.35 \| 7.46) |
+
+October - December's 7.87 -> 5.80 % is two won lots, POWERUSDT 06.12 and IOTXUSDT 09.12, not the life.
 
 ### All roads: $ FJ \| OD; fall %; bad case %
 
@@ -256,8 +326,8 @@ Times version 4 on the same road, FJ \| OD:
 | half of fast winners missed | 43.4 lots, +129 $ | 19.1 lots, +136 $ |
 | every stop at once | 43.2 lots, +109 $ | 18.0 lots, +139 $ |
 
-- The thesis's «false if» did not happen: the added $ are there on every road and under every stress. The $ are small on February - July (about 1 % of D4), and October - December at 40 ms (2 234 $) is still under near.
-- The net of the lots by their R and the paired share against the plain larger version 4, both written in the rule, are **not counted**: the program prints neither.
+- The thesis's «false if» did not happen: the added $ are there on every road and under every stress; the roads and stresses share days and lots: one confirmation a range. The $ are small on February - July (about 1 % of D4), and October - December at 40 ms (2 234 $) is still under near.
+- The lots of 21 - 40 ms earn 0.81 +- 0.23 | 1.60 +- 0.48 $ per 100 $ of order; the same days redrawn, above zero in 100 | 100 % at 4 ms (critic). The paired share against the larger version 4 is not counted.
 
 ### Stresses at 4 ms, $ (fall % FJ | OD | bad case % FJ | OD)
 
@@ -276,12 +346,13 @@ Times version 4 on the same road, FJ \| OD:
 | A | 7 956 \| 1 454 | x 2.04 \| x 1.32 | 17 \| 58 % | 11.84 \| 8.10 |
 | B | 7 555 \| 1 376 | x 1.93 \| x 1.25 | 14 \| 55 % | 11.84 \| 8.32 |
 
-Version 4 there: 3 908 | 1 104 $. On February - July the fall is 11.84 % for D4, A and B alike: under this stress no ceiling holds it.
+Version 4 there: 3 908 | 1 104 $. On February - July the fall is 11.84 % for D4, A and B alike: it is version 4's own still longs of 13 May (SYSUSDT, ATAUSDT, MLNUSDT), let in by the 1 000 $ of room; no stick ceiling touches it, 500 $ of room does: D4 9.03, A 7.78, B 7.68 %.
 
 ### Months at 4 ms: largest fall inside the month, % of 500 (and $)
 
 | row | Feb | Mar | Apr | May | Jun | Jul | Oct | Nov | Dec 1-18 |
 |---|---|---|---|---|---|---|---|---|---|
+| **C** | 4.64 (375) | 5.43 (764) | 6.58 (2 091) | 4.49 (1 714) | 4.45 (2 446) | 7.17 (1 218) | 5.54 (1 033) | 4.16 (512) | 5.80 (343) |
 | version 4 | 4.86 (271) | 5.08 (485) | 5.51 (1 190) | 4.54 (824) | 4.64 (1 057) | 7.11 (523) | 5.68 (775) | 3.57 (417) | 7.14 (174) |
 | D4 | 5.04 (442) | 6.14 (836) | 8.61 (2 333) | 5.16 (2 034) | 4.57 (2 999) | 10.35 (1 345) | 5.52 (1 227) | 5.18 (569) | 7.87 (281) |
 | D4 40 ms | 5.56 (449) | 6.14 (833) | 8.61 (2 362) | 5.16 (2 069) | 4.57 (3 060) | 10.35 (1 349) | 5.70 (1 258) | 5.18 (603) | 5.80 (372) |
@@ -354,7 +425,7 @@ Risk-reward and lots (a grid), 4 ms:
 | 400 $ | 9 863 \| 2 222 | 8.67 \| 5.81 | 8.67 \| 6.16 | 1.90 \| 2.06 |
 | 500 $ | 10 134 \| 2 234 | 10.35 \| 5.80 | 10.35 \| 6.16 | 1.90 \| 2.05 |
 
-**The $ are a smooth slope; February - July's fall is steps made by two lots; B sits on the smooth part, A on a flat step held by one lot.** October - December's fall is flat (5.80 - 5.87 %).
+**The $ are a smooth slope; February - July's fall is steps made by two lots; B sits on the smooth part, A on a flat step held by one lot, and a ceiling on one stream has no reason in the lots: both have two lots a grid over 5 %; at the same $ every stick at most 350 $ falls less on new days (9.2 | 9.2 against 10.7 | 11.3 %).** October - December's fall is flat (5.80 - 5.87 %).
 
 February - July, $ (fall %) with one of the two coins out:
 
@@ -377,10 +448,12 @@ Twice 8 720 | 2 730 $; near 7 415 | 2 320; fall <= 8.5 and bad case <= 9 %; risk
 
 | row, range | meets | misses |
 |---|---|---|
-| A, February - July | twice (9 213 $), bad case 8.61, risk-reward 1.89 | fall 8.61 (over 8.5 by 0.11) |
+| A, February - July | twice in $, not at a small fall (9 213 $), bad case 8.61, risk-reward 1.89 | fall 8.61 (over 8.5 by 0.11) |
 | A, October - December | fall 5.82, bad case 6.16, risk-reward 2.08 | near and twice (2 202 $) |
 | B, February - July | near (8 580 $), fall 7.62, bad case 7.63, risk-reward 1.87 | twice (by 140 $) |
 | B, October - December | fall 5.80, bad case 5.80, risk-reward 2.09 | near and twice (1 974 $) |
+| **C, February - July** | near (8 621 $), fall 7.17, bad case 7.18, risk-reward 1.89 | twice (by 99 $) |
+| **C, October - December** | fall 5.80, bad case 5.80, risk-reward 2.08 | near (1 888 $) and twice |
 
 - On the other roads the $ marks of the frame are not set; times version 4 on the same road is in the table above. At news + 3 ms risk-reward on February - July is 1.75 (A) and 1.74 (B) and A's fall 8.93, bad case 10.02.
 - **The plain larger version 4** (the stored twins of this page, 4 ms; this program computed none and no paired share). February - July: beside A's bad case 8.61 stands 5 335 $ (walked 4 748) at 8.60 | 8.62, against A 9 213; B's 7.63 lies between version 4 itself (4 362 $ at 7.34) and the twins at 8.13 - 8.24 (4 649 - 5 023 $), against B 8 580. October - December: A's 6.16 and B's 5.80 are under version 4's own 7.53, so a plain version 4 at that bad case is a smaller order than version 4, under 1 366 $, against 2 202 and 1 974.
