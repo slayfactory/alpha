@@ -25,7 +25,7 @@ lots() { zstdcat $2 | awk -F'\t' -v who=$1 'BEGIN{OFS="\t"} $1=="stream"{for(i=1
 } | awk -F'\t' -v range=$R '
   $1=="L"{k=$2 SUBSEP $3 SUBSEP $4 SUBSEP $5 SUBSEP $6 SUBSEP $7; usd[k]+=$8; lot[k]++; all[$2,$3]+=$8/4; next}
   {k=$3 SUBSEP $4 SUBSEP $5 SUBSEP $6 SUBSEP $7; keys[k]=1; sent[$2,k]=$8; price[$2,k]=$9; ext[$2,k]=$10; rej[$2,k]=$11; filled[$2,k]=$12}
-  function add(cls, side,   s){ for(s=1;s<=2;s++){ t=(s==1?"all":side); n[c,t,cls]+=0.25; np[c,t,cls]+=pl/4; nn[c,t,cls]+=nl/4; up[c,t,cls]+=pu/4; un[c,t,cls]+=nu/4 } }
+  function add(cls, side,   s){ for(s=1;s<=2;s++){ t=(s==1?"all":side); n[c,t,cls]+=0.25; np[c,t,cls]+=pl/4; nn[c,t,cls]+=nl/4; up[c,t,cls]+=pu/4; un[c,t,cls]+=nu/4; if(g!=""){ gs[c,t,cls]+=g; gn[c,t,cls]++ } } }
   END{
     for(k in keys){
       split(k,a,SUBSEP); c=a[1]; side=(a[4]>0?"long":"short")
@@ -41,14 +41,14 @@ lots() { zstdcat $2 | awk -F'\t' -v who=$1 'BEGIN{OFS="\t"} $1=="stream"{for(i=1
       else if(b>a_) cls="5 sent by P at a later ms"
       else if(price["p",k]!=price["now",k] || ext["p",k]!=ext["now",k]) cls="3 same ms, earlier print (other extreme)"
       else cls="4 the same send"
+      g=""; if(a_>0 && b>0 && cls!="4 the same send") g=100*(a[4]>0?1:-1)*(ext["p",k]-ext["now",k])/ext["now",k]
       add(cls, side)
       if(cls!="4 the same send"){ sd=(a[4]>0?1:-1); if(a_>0 && b>0 && ext["p",k]!=ext["now",k]) { if(sd*(ext["p",k]-ext["now",k])>0) shallow[c]+=0.25; else deeper[c]+=0.25 } }
       if(rej["p",k]>0){ rn[c]+=0.25; rl[c]+=pl/4; ru[c]+=pu/4 }
     }
     for(k in lot) if(!(k in used) || !used[k]){ split(k,a,SUBSEP); stray[a[1]]+=lot[k]; straytot+=lot[k] }
-    printf "#range\tstream\tside\tclass\torders_a_grid\tlots_p\tlots_now\tusd_p\tusd_now\tusd_delta\n"
-    for(x in n){ split(x,a,SUBSEP); printf "%s\t%s\t%s\t%s\t%.2f\t%.2f\t%.2f\t%.1f\t%.1f\t%.1f\n", range, (a[1]=="8504"?"version 4":"sticks"), a[2], a[3], n[x], np[x], nn[x], up[x], un[x], up[x]-un[x] }
-    for(c in cells_) ;
+    printf "#range\tstream\tside\tclass\torders_a_grid\tlots_p\tlots_now\tusd_p\tusd_now\tusd_delta\tp_extreme_less_deep_pct_mean\n"
+    for(x in n){ split(x,a,SUBSEP); printf "%s\t%s\t%s\t%s\t%.2f\t%.2f\t%.2f\t%.1f\t%.1f\t%.1f\t%s\n", range, (a[1]=="8504"?"version 4":"sticks"), a[2], a[3], n[x], np[x], nn[x], up[x], un[x], up[x]-un[x], (gn[x] ? sprintf("%.3f", gs[x]/gn[x]) : "-") }
     printf "#after a refusal (P, orders / lots / raw $ a grid): version 4 %.2f / %.2f / %.1f; sticks %.2f / %.2f / %.1f\n", rn["8504"], rl["8504"], ru["8504"], rn["8704"], rl["8704"], ru["8704"]
     printf "#P extreme less deep than now / deeper (orders a grid): version 4 %.2f / %.2f; sticks %.2f / %.2f\n", shallow["8504"], deeper["8504"], shallow["8704"], deeper["8704"]
     printf "#lots tables, raw $ a grid: version 4 now %.1f, P %.1f; sticks now %.1f, P %.1f; lots with no order joined: %d\n", all["now","8504"], all["p","8504"], all["now","8704"], all["p","8704"], straytot

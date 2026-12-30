@@ -3,7 +3,9 @@
 //! Input: a TSV of lines `coin  send_ms  side(1|-1)  extreme  [arrive_ms  fill_ms  out_ms]`.
 //! `gaps` counts, over the lines, how long after the send's ms the coin's next print comes, and whether a print of the send's own
 //! ms stands beyond the order's extreme; `show` prints each line's tape: the send's ms, the prints to the arrival, the fill's and
-//! the exit's ms.
+//! the exit's ms. `fills` takes the order's price in place of the extreme and writes for each line whether the fill's ms is that of
+//! the first print after the arrival strictly beyond the price, and whether the last print at or before the arrival already stood
+//! beyond it (a post-only order judged by prints would be refused): `coin  send_ms  side  first_is_fill  crosses`.
 
 use alpha::breakout::xgrid::xcols::{read_day_file, Day};
 use anyhow::{bail, Context, Result};
@@ -65,6 +67,29 @@ fn beyond(side: i64, extreme: f64, price: f64) -> bool {
     } else {
         price > extreme + slack
     }
+}
+
+/// `fills`: the two marks of a line.
+fn fills(out: &mut impl Write, d: &Day, l: &Line) -> Result<()> {
+    let (Some(&arrive), Some(&fill)) = (l.more.first(), l.more.get(1)) else {
+        bail!(
+            "{} {}: fills needs the arrival and the fill",
+            l.coin,
+            l.send
+        );
+    };
+    let first = from(d, arrive.saturating_add(1)).find(|x| beyond(l.side, l.extreme, x.1));
+    let last = from(d, l.send).take_while(|x| x.0 <= arrive).last();
+    writeln!(
+        out,
+        "{}\t{}\t{}\t{}\t{}",
+        l.coin,
+        l.send,
+        l.side,
+        u8::from(first.is_some_and(|x| x.0 == fill)),
+        u8::from(last.is_some_and(|x| beyond(l.side, l.extreme, x.1)))
+    )?;
+    Ok(())
 }
 
 #[derive(Default)]
@@ -141,13 +166,11 @@ fn show(out: &mut impl Write, d: &Day, l: &Line) -> Result<()> {
 fn run() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let (Some(mode), Some(store)) = (args.next(), args.next().map(PathBuf::from)) else {
-        bail!("usage: tk1125-next-print gaps|show <tick store> < lines.tsv");
+        bail!("usage: tk1125-next-print gaps|show|fills <tick store> < lines.tsv");
     };
-    let showing = match mode.as_str() {
-        "gaps" => false,
-        "show" => true,
-        _ => bail!("mode gaps|show, not {mode}"),
-    };
+    if !["gaps", "show", "fills"].contains(&mode.as_str()) {
+        bail!("mode gaps|show|fills, not {mode}");
+    }
     // by coin and day, so that a day is read once
     let mut by_day: BTreeMap<(String, i64), Vec<Line>> = BTreeMap::new();
     for text in std::io::stdin().lock().lines() {
@@ -166,14 +189,14 @@ fn run() -> Result<()> {
             continue;
         };
         for l in lines {
-            if showing {
-                show(&mut out, &d, l)?;
-            } else {
-                gaps.add(&d, l);
+            match mode.as_str() {
+                "show" => show(&mut out, &d, l)?,
+                "fills" => fills(&mut out, &d, l)?,
+                _ => gaps.add(&d, l),
             }
         }
     }
-    if !showing {
+    if mode == "gaps" {
         gaps.write(&mut out)?;
     }
     Ok(())

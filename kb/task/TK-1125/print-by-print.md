@@ -38,3 +38,61 @@ The money does not come from knowing the end of the bounce's millisecond: a robo
 ## Rows
 
 4 ms, four grids / 4, `alpha-rows` `judge=send`, launch brake, fixed 500 $. Version 4 and C (`d4 life=40 caps=300 room=500`), P beside the present rule: largest fall %, risk-reward, $, lots a grid. By range (February - July, August - September, 1 October - 18 December, 19 - 29 December), the 72 days, all of 1 February - 29 December on one deposit, and by month.
+
+## 1 October - 18 December (measured, 4 ms, judged at the send, one deposit of the range)
+
+**P loses: version 4 853 $ against 1 370 (62 %), C 791 against 1 701 (47 %). The thesis is false on this range, and the present figures lean on the last prints of the ms.**
+
+| largest fall % / risk-reward / $ / lots a grid | present | P |
+|---|---|---|
+| version 4, all | 7.14 / 2.15 / 1 370 / 474 | 11.22 / 1.97 / 853 / 575 |
+| version 4, long | 6.35 / 2.19 / 809 / 230 | 7.22 / 1.99 / 509 / 291 |
+| version 4, short | 5.23 / 2.07 / 562 / 244 | 6.34 / 1.92 / 344 / 284 |
+| C, all | 5.88 / 2.04 / 1 701 / 878 | 8.61 / 1.88 / 791 / 1 310 |
+| C, long | 4.81 / 2.12 / 1 050 / 455 | 10.98 / 1.84 / 509 / 695 |
+| C, short | 5.98 / 1.92 / 651 / 423 | 6.86 / 1.91 / 282 / 615 |
+
+| $ by month (fall %) | October | November | 1 - 18 December |
+|---|---|---|---|
+| version 4 present | 775 (5.68) | 417 (3.57) | 178 (7.14) |
+| version 4 P | 549 (7.40) | 190 (5.33) | 114 (11.22) |
+| C present | 936 (5.84) | 429 (4.21) | 337 (5.80) |
+| C P | 533 (8.17) | 128 (7.79) | 130 (8.55) |
+
+### Where the difference sits (raw lots, size x net, $ a grid: before the brake, the room and one lot a coin)
+
+Version 4's cell goes 1 534 -> 1 065 $, the sticks' cell 1 451 -> 1 028 $.
+
+| class (orders / lots P, present / $ P against present) | version 4 | sticks |
+|---|---|---|
+| the same send (same ms, same price) | 1 726 / 160, 160 / 455 = 455 | 5 427 / 204, 204 / 378 = 378 |
+| same ms, order at a less deep extreme | 396 / 99, 89 / 271 against 293 (-22) | 858 / 125, 108 / 77 against 209 (-132) |
+| P sends in an earlier ms (the present rule waits: the ms ran on) | 1 160 / 330, 235 / 340 against 737 (-397) | 3 348 / 650, 261 / 606 against 853 (-247) |
+| P alone sends | 25 / 7, 0 / -19 | 377 / 33, 0 / -33 |
+| P sends in a later ms (after a refusal) | 30 / 5, 12 / 19 against 50 (-32) | 100 / 1, 11 / -1 against 11 (-11) |
+| the present rule alone sends | 1 / 0, 1 | 1 / 0, 0 |
+
+- Where P's extreme differs it is the less deep one: by 0.37 % of price on a version 4 order of the same ms (0.33 % on a stick), by 0.88 % (0.74 %) on an earlier ms.
+- A lot of the same ms makes 2.73 $ against 3.29 (sticks 0.62 against 1.94); of an earlier ms 1.03 $ against 3.14 (0.93 against 3.26).
+- Long / short of every row: `print-by-print/diff-oct.tsv`.
+
+### Is P's number real (item 6)
+
+- Lots that are the same send in both rules have equal $, to the cent, in every class of stream and side (364 lots a grid): the chain does not move money by itself.
+- Coverage of P: version 4's cell 2 404 lots in the table, 19 (0.8 %) with no book picture; 12 + 12 exits without a book; refusals judged in three passes, 2 new ones of about 57 000 sends left unlisted.
+- The tape agrees with the engine: on 1 604 of 1 615 P sends the fill's ms is that of the first print after the arrival beyond the price (the rest: a print the fill rule does not accept, not opened one by one). Ten lots read by hand: arrival 4 ms after the send; in 6 of 10 the send's ms runs on past the extreme (`BTWUSDT` short 1793024871048: sent at the bounce under 1.352, the same ms climbs to 1.3619, filled 5 ms later at 1.3514).
+- **A caveat of both rules, not of P:** on 32.9 % of P's lots (present rule 29.6 %) the last print at the arrival already stands beyond the order, and the post-only refusal rests on the vendor's quote alone. Without those lots the raw $ are P 1 975 against present 2 453 (81 %): still under 95 %.
+- The sum check the reader holds for the present rule (1 366 $) stops on P; a copy of the same source prints and goes on (`build.sh`, one `ensure!` turned into a line; binary `alpha-look.gate` sha256 03eaee25…).
+
+### How soon the next print comes (P's sends of October - December, grid 0)
+
+| next print after the send's ms within | 1 ms | 2 ms | 5 ms | the send's ms itself runs on past the extreme |
+|---|---|---|---|---|
+| version 4 (3 339 sends) | 71.8 % | 79.7 % | 86.2 % | 34.7 % |
+| sticks (10 116 sends) | 70.2 % | 79.4 % | 86.1 % | 30.4 % |
+
+## The robot that waits: rule W (written before any number of it)
+
+W = send when a print of a later ms arrives, or 1 ms after the first message of the bounce's ms by the robot's own clock, whichever is first. It decides on what is in hand and costs at most one ms of road over the present rule. It takes the whole ms as read after 1 ms; a ms whose prints reach the robot over more than 1 ms is not covered and is not measured here.
+
+No new run: a road of n ms under W is at worst the present rule's n + 1 ms, so the stored 3, 4 and 6 ms rows bound it.

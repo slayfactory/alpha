@@ -1,0 +1,38 @@
+#range	stream	side	class	orders_a_grid	lots_p	lots_now	usd_p	usd_now	usd_delta	p_extreme_less_deep_pct_mean
+oct	sticks	short	2 sent by P at an earlier ms	1428.25	306.50	123.00	275.1	316.2	-41.1	0.715
+oct	sticks	all	3 same ms, earlier print (other extreme)	857.50	125.00	108.00	77.1	209.3	-132.2	0.326
+oct	sticks	all	1 sent by P only	377.25	33.25	0.00	-32.5	0.0	-32.5	-
+oct	version 4	long	3 same ms, earlier print (other extreme)	212.75	50.00	44.00	137.7	158.1	-20.3	0.471
+oct	version 4	short	2 sent by P at an earlier ms	521.00	168.00	133.00	175.3	388.5	-213.2	0.780
+oct	version 4	short	3 same ms, earlier print (other extreme)	183.00	49.00	45.00	132.9	134.5	-1.5	0.257
+oct	version 4	all	4 the same send	1725.50	160.25	160.25	454.6	454.6	0.0	-
+oct	version 4	short	1 sent by P only	12.00	4.00	0.00	-7.9	0.0	-7.9	-
+oct	version 4	short	4 the same send	846.50	62.00	62.00	61.1	61.1	0.0	-
+oct	sticks	long	1 sent by P only	192.75	16.75	0.00	-16.6	0.0	-16.6	-
+oct	sticks	long	2 sent by P at an earlier ms	1919.75	343.00	138.00	330.3	536.3	-206.0	0.762
+oct	sticks	all	2 sent by P at an earlier ms	3348.00	649.50	261.00	605.5	852.5	-247.0	0.742
+oct	version 4	long	6 sent now only	1.00	0.00	1.00	0.0	-0.2	0.2	-
+oct	version 4	long	2 sent by P at an earlier ms	639.00	161.75	101.50	165.0	348.5	-183.5	0.959
+oct	version 4	long	1 sent by P only	13.25	3.00	0.00	-11.4	0.0	-11.4	-
+oct	sticks	short	5 sent by P at a later ms	23.00	0.00	2.00	0.0	-3.0	3.0	-1.069
+oct	version 4	long	4 the same send	879.00	98.25	98.25	393.5	393.5	0.0	-
+oct	sticks	long	4 the same send	2772.75	127.00	127.00	314.9	314.9	0.0	-
+oct	version 4	all	6 sent now only	1.00	0.00	1.00	0.0	-0.2	0.2	-
+oct	sticks	all	6 sent now only	1.00	0.00	0.00	0.0	0.0	0.0	-
+oct	sticks	all	4 the same send	5427.00	204.00	204.00	378.3	378.3	0.0	-
+oct	sticks	short	1 sent by P only	184.50	16.50	0.00	-15.9	0.0	-15.9	-
+oct	sticks	long	6 sent now only	1.00	0.00	0.00	0.0	0.0	0.0	-
+oct	version 4	all	2 sent by P at an earlier ms	1160.00	329.75	234.50	340.3	737.0	-396.7	0.878
+oct	version 4	long	5 sent by P at a later ms	21.00	4.00	8.00	16.7	36.3	-19.6	-1.090
+oct	sticks	short	3 same ms, earlier print (other extreme)	364.50	55.00	52.00	48.0	77.9	-29.9	0.255
+oct	sticks	all	5 sent by P at a later ms	100.00	1.00	11.00	-0.5	10.5	-11.1	-0.909
+oct	sticks	long	3 same ms, earlier print (other extreme)	493.00	70.00	56.00	29.1	131.3	-102.2	0.378
+oct	version 4	all	5 sent by P at a later ms	30.00	5.00	12.00	18.5	50.1	-31.6	-1.004
+oct	version 4	all	1 sent by P only	25.25	7.00	0.00	-19.3	0.0	-19.3	-
+oct	sticks	long	5 sent by P at a later ms	77.00	1.00	9.00	-0.5	13.5	-14.0	-0.862
+oct	version 4	short	5 sent by P at a later ms	9.00	1.00	4.00	1.8	13.8	-12.0	-0.804
+oct	version 4	all	3 same ms, earlier print (other extreme)	395.75	99.00	89.00	270.7	292.5	-21.9	0.372
+oct	sticks	short	4 the same send	2654.25	77.00	77.00	63.4	63.4	0.0	-
+#after a refusal (P, orders / lots / raw $ a grid): version 4 84.50 / 13.00 / 25.4; sticks 235.25 / 1.00 / -0.5
+#P extreme less deep than now / deeper (orders a grid): version 4 1317.75 / 24.00; sticks 3417.75 / 69.00
+#lots tables, raw $ a grid: version 4 now 1534.0, P 1064.8; sticks now 1450.6, P 1027.8; lots with no order joined: 0
