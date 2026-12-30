@@ -4,16 +4,20 @@
 # Cells: 3503 / 3504 = version 4 at 3 / 4 ms (3504 the gate), 3703 / 3704 = the same with `be=3` (S). Each block starts from the
 # crossed list of its stored run; the other cells' own sends are judged here, up to three passes. After pass 1 and after the last
 # pass version 4's 4 ms lots are compared with the stored ones lot by lot; a difference stops the run.
+# The 6 / 8 ms tables (`fast-rows.md`) take a second pass of their own: cells 3506 / 3508 / 3706 / 3708 beside 3504 for the gate,
+# the list starting from the 3 / 4 ms pass's last one:
+#   W=/tmp/tk1125-dd/f68 CELLS="3504 3506 3508 3706 3708" JUDGED="3506 3508 3706 3708" FLIGHTS="4 6 8" FROM_LIST=/tmp/tk1125-dd
 # usage: engine.sh <dec|as>...   (a systemd-run unit with -p EnvironmentFile=/root/.chft.env: `book warm` reads the data key)
 set -euo pipefail
 export LC_ALL=C
-W=/tmp/tk1125-dd; A=/data/tk1125/all-coins; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
+W=${W:-/tmp/tk1125-dd}; A=/data/tk1125/all-coins; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
 ENGINE=/tmp/tk1125-ss/bin/alpha-wickentry
 CELLSDIR=/data/tk1125/newdays/2026-10-01_2026-12-18-warm/run; DAY=/dev/shm/tk1125-day29; AS=/data/tk1125/augsep
 EXAM=/tmp/tk1125-exam2
 GRIDS="0 500 250 750"
-CELLS="3503 3504 3703 3704"
-JUDGED="3503 3703 3704"
+CELLS=${CELLS:-"3503 3504 3703 3704"}
+JUDGED=${JUDGED:-"3503 3703 3704"}
+FLIGHTS=${FLIGHTS:-"3 4"}
 NEED_GB=${NEED_GB:-8}
 mkdir -p $W
 block() {
@@ -37,7 +41,7 @@ ram() {
 }
 room() { [ "$(df --output=avail -BM /tmp | tail -1 | tr -dc 0-9)" -ge 3000 ] || { echo "STOP: under 3000 MB on /tmp"; exit 1; }; }
 # the list with its header lines: what days and flights it was judged at
-headed() { { printf '#\t%s\t%s\t%s\n' $FROM $TO 3 $FROM $TO 4; grep -v '^#' $1 || true; } > $2; }
+headed() { { local f; for f in $FLIGHTS; do printf '#\t%s\t%s\t%s\n' $FROM $TO $f; done; grep -v '^#' $1 || true; } > $2; }
 pass() { # <k>
   local first=; [ $1 != 1 ] || first=--crossed-first-pass
   headed $S/L$(($1 - 1)).tsv $S/L$(($1 - 1)).h.tsv
@@ -52,7 +56,7 @@ pass() { # <k>
         if (sub(/;bx=2;/, ";bx=4;", k)+sub(/;bx=2;/, ";bx=4;", q)!=2) exit 1
         $1=id; $3=k; $4=q; $7="dd-" id; print }
       NR==1{print} $1==1504{row=$0; n=split(ids, c, " "); for(i=1;i<=n;i++) cell(c[i])}' $CELLSDIR/p$p/cells.in > $G/cells.in
-    [ $(wc -l < $G/cells.in) = 5 ] || { echo "cells.in: $(wc -l < $G/cells.in) lines"; exit 1; }
+    [ $(wc -l < $G/cells.in) = $(($(echo $CELLS | wc -w) + 1)) ] || { echo "cells.in: $(wc -l < $G/cells.in) lines"; exit 1; }
     $ENGINE retune run --root $TICKS --stage dump-site --cells $G/cells.in --ctx-root $N/ctx-db --blocks $BLOCKS --phases $p --threads 8 --d0 10000 --marks --dump-fills --no-overlays --crossed-file $S/L$(($1 - 1)).h.tsv $first --timeout-s 3600 --out $G > $G/stdout.json 2> $G/stderr.log ||
       { tail -5 $G/stderr.log; exit 1; }
     find $G -maxdepth 1 -type f ! -name fills.tsv ! -name fills-parts.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name macd-shape.tsv ! -name run.json ! -name cells.tsv ! -name cells.in ! -name stderr.log -delete
@@ -98,6 +102,7 @@ locked() {
 }
 for R in "$@"; do
   block $R
+  [ -z "${FROM_LIST:-}" ] || LIST=$FROM_LIST/$R/L2.tsv
   grep -v '^#' $LIST | sort -u > $S/L0.tsv
   echo "$R list 0: $(wc -l < $S/L0.tsv) refused sends from $LIST"
   third=
