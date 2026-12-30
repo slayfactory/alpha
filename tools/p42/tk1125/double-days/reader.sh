@@ -2,13 +2,21 @@
 # Glue: TK-1125 В-402, after the engine passes (`engine.sh`): the exit news, the books, the walk and the books at the exits of
 # version 4's lots for each block, then the tables. Computes nothing: `book` and the reader do.
 # `months` = the month rows and the whole ranges at 4 ms alone, first; `read` = everything (3 ms, bad case, stress, worst).
+# The tables of `alpha-rows` (`fast-rows.md`): `rewarm` = the books again (the scratch is gone, `v/` came back from the box),
+# `dump` = the tables of the flights in CLOCKS into TABLES. The 6 / 8 ms flights: the same stages with the env of `engine.sh`'s
+# second pass: W=/tmp/tk1125-dd/f68 NEWCELLS="3506 3508 3706 3708" VARIANTS="8506:6:2 8508:8:2 8706:6:2 8708:8:2"
+# QCELLS=8506,8508 QSTOP=6,8 CLOCKS="6:8506:8706 8:8508:8708"
 # usage: [RANGES=dec|as] reader.sh <news|walk|quotes|months|read>...   (a systemd-run unit with -p EnvironmentFile=/root/.chft.env)
 set -euo pipefail
 export LC_ALL=C
-W=/tmp/tk1125-dd; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a; DAY=/dev/shm/tk1125-day29; AS=/data/tk1125/augsep
-OWN=/dev/shm/tk1125-dd/bin/alpha-look
+W=${W:-/tmp/tk1125-dd}; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a; DAY=/dev/shm/tk1125-day29; AS=/data/tk1125/augsep
+OWN=${OWN:-/dev/shm/tk1125-dd/bin/alpha-look}
 GRIDS="0 500 250 750"
-NEWCELLS="3503 3504 3703 3704"
+NEWCELLS=${NEWCELLS:-"3503 3504 3703 3704"}
+VARIANTS=${VARIANTS:-"8503:3:2 8504:4:2 8703:3:2 8704:4:2"}
+QCELLS=${QCELLS:-8503,8504}; QSTOP=${QSTOP:-3,4}
+CLOCKS=${CLOCKS:-"3:8503:8703 4:8504:8704"}
+TABLES=${TABLES:-/tmp/tk1125-dd/tables}
 SIGNAL="mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42"
 GRIDMO=0:125,250:187,500:0,750:62
 block() {
@@ -54,7 +62,7 @@ walk() {
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("t_order_ms" in h) || !("gone" in h)) exit 1; next} $h["gone"]=="filled"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/blow-orders.tsv > sends.tsv
   $NEW book warm --list sends.tsv --store $S/books --warm-min 90 --threads 6 > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
   wall warm; s=$(date +%s); room
-  $LOOK assembly --range $N $FROM $TO $V 0 0 0 --variants 8503:3:2 8504:4:2 8703:3:2 8704:4:2 --gaps --no-crossing-ok --tape $TICKS --out $V/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
+  $LOOK assembly --range $N $FROM $TO $V 0 0 0 --variants $VARIANTS --gaps --no-crossing-ok --tape $TICKS --out $V/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
   wall gaps; s=$(date +%s)
   # two grids at a time: four at once were killed at an 8 GB limit
   for p in $GRIDS; do
@@ -77,13 +85,36 @@ quotes() {
   local s=$(date +%s) a b Q=$W/q
   mkdir -p $Q; cd $V
   $QWALK book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv \
-    --cells 8503,8504 --store store --stored-only $TAPE --stop-at 3,4 --ticks $TICKS --signal "$SIGNAL" --grid-mo $GRIDMO --threads 3 \
+    --cells $QCELLS --store store --stored-only $TAPE --stop-at $QSTOP --ticks $TICKS --signal "$SIGNAL" --grid-mo $GRIDMO --threads 3 \
     --out $Q/walk-$R.tsv --quotes $Q/quotes-$R.tsv > $Q/$R.summary 2> $Q/$R.err || { echo FAIL $R; tail -5 $Q/$R.err; exit 1; }
-  pick() { awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $2~/^(8503|8504)$/{print $2,$3,$5,$8,$10,$h["real_px"],$h["own_px"]}' $1 | sort | md5sum | cut -c1-32; }
+  pick() { awk -F'\t' -v want="^(${QCELLS/,/|})\$" 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $2~want{print $2,$3,$5,$8,$10,$h["real_px"],$h["own_px"]}' $1 | sort | md5sum | cut -c1-32; }
   a=$(pick $Q/walk-$R.tsv); b=$(pick walk.tsv)
   echo "$R quotes' walk $([ $a = $b ] && echo equal || echo DIFFER), $(wc -l < $Q/quotes-$R.tsv) quotes"
   [ $a = $b ] || exit 1
   wall quotes
+}
+# the book store of a range again: links to the stored ones, then what the exits and the sends of `v/` still miss
+rewarm() {
+  local s=$(date +%s) from
+  mkdir -p $S/books
+  case $R in
+    dec) from="$DAY/pass/all/store" ;;
+    as) from="/tmp/tk1125-exam2/B/new/store /tmp/tk1125-exam/B/new/store" ;;
+  esac
+  for x in $from; do cp -asn $x/. $S/books/ 2>/dev/null || true; done
+  room; cd $V
+  ln -sfn $S/books store
+  $NEW book warm --list exits.tsv --store $S/books --warm-min 90 --threads 4 > warm.tsv 2> warm.err || { tail -20 warm.err; exit 1; }
+  $NEW book warm --list sends.tsv --store $S/books --warm-min 90 --threads 4 > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
+  wall rewarm
+}
+dump() {
+  local s=$(date +%s) L=$W/dump-$R.log
+  mkdir -p $TABLES
+  $OWN assembly --range $N $FROM $TO $V 0 0 0 --second-range $N $FROM $TO $V 0 0 0 --sticks double-dump --stick-cells $CLOCKS \
+    --quotes $W/q/quotes-$R.tsv --tape $TICKS --threads 4 --out $TABLES > $L 2>&1 || { tail -20 $L; exit 1; }
+  grep -E "^(gate|books|dump)" $L || true
+  wall dump
 }
 # <months|read>: the ranges asked (both by default, the earlier first)
 read_tables() {
