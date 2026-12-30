@@ -84,3 +84,55 @@ GC (run 52812099175: ubuntu, windows, one worker) and Quality (run 52812099091) 
 3. `used.md` § 6, slice 4: the count is 84 files, +413 / -23 365 with the documents; name the tests that left kept files.
 
 Not checked: the pages in a browser; a compile of the merge with `double-2025`.
+
+# Second reading @ ff2b53e97
+
+**LAND t3/tk1128-clean-2 ff2b53e9711e3a5365160bcfe9197611b3fe0e15.** The cause of the return is gone: every function I named has a test that fails when it is broken. Read: only the delta over the clean merge of 46bb1c923 with df90f4e31 (tree 600ec8732): 11 files, +349 / -9.
+
+Scope vs owner words: «надо уже шлифовать проект на мусор» - tests back, one check script, texts; nothing else. «пробойный движок не трогаем их еще развивать и развивать» - the breakout engine, its command, tests, tools and pages have an empty diff against master.
+Speed first: n/a - a reading, no run.
+
+## 1. The returned tests (six tests, seven functions)
+
+Read against the bodies; all six are `ok` in the ubuntu log of the head. Which break each assert catches:
+
+| function | caught | not caught (small) |
+|---|---|---|
+| `crosses` | prints ignored (both sides), the side's sign lost, equality let through, the half step made one and a half | - |
+| `sends` | a wrong field for the arrival, a piece lost, the order that stayed lost, a bad number, no column | price and extreme are the same number in the made-up rows, so a swap of the two passes; the `not sent` order; an arrival held twice |
+| `Variant::parse` | two words taken; flight and bounce swapped (through `check_cells`) | four words |
+| `Variant::check_cells` | either of `bb`, `bf` not compared, a missing cell let through | - |
+| `cells` | live not first, a wrong id, two words taken | a bounce that is no number |
+| `filled` | at our price taken as beyond, the arrival's own ms taken in, the end of the window taken in | - |
+| `spans` | six words taken, the gate or the last day misplaced | the bar on days outside the study |
+
+None is vacuous. The three beyond my four: `filled`, `spans`, and `check_cells` counted by itself.
+
+## 2. `untested.py`
+
+- af3c070d5 -> 46bb1c923: 7 functions: my five (`crosses`, `sends`, `parse`, `check_cells`, `cells`), `spans` (I had missed it) and `along`. `filled` is not listed: it had lost only a test through its callers.
+- af3c070d5 -> ff2b53e97: one left, `along`. True: `lateness` is its only caller, and `the_news_lateness_is_the_tables_own_at_its_shares` checks four points of it, one between two shares.
+- Planted losses in a scratch repository. Found: a plain function, a call inside a macro, a method of our own trait, a default method. **Missed:** a function passed by name (`.map(f)`), `Display` / `FromStr` reached by `to_string` / `parse`, a function under a tested caller (the caller is listed), a test that calls and asserts nothing.
+- **From the tag it lists 28, not 1:** `used.md` runs it from af3c070d5, so slices 1 - 3 (on master already) are not in its answer. My first record named six of that round and missed the rest. By a trace of calls from the remaining tests, 24 of the 28 are still reached through a caller (two only by the wide reading of a method call). Four are not: `retune::book::mix` (live: the engine driver's draws), and `hour::trades`, `recheck::load`, `Stored::first_from`, for which I find no live caller by name: leftovers for a later slice. No cause against this branch.
+
+## 3. `--forward` and `--widths`
+
+True, missing input. `forward/all.sh:19-24` walks with `--stop-at 0,1,...` and so writes `s1_t_ms`, then calls the reader at line 40. `set-seen.sh:54-56` gives the February - July range that `range_from("2026-02")` asks for. Neither was run on this head.
+
+## 4. The merge with df90f4e31
+
+- Outside the 11 files the tree equals the clean merge, so nothing of the landed branch is lost. Of the files slice 4 deleted two paths are back, both returned tests: `assembly/tests.rs`, `assembly/rows/earlier/tests.rs`.
+- Tests by name, head against master df90f4e31: breakout 994 / 993 / 994 equal on ubuntu, windows, one worker; all 1 848 -> 1 813, 45 left and 10 came. Of the 45 one is renamed (`the_cells_and_their_names`), each other is named in `used.md` or sat in a file that left whole.
+- CI on the head: GC (run 52816511989) and Quality (run 52816511987) success. Master has since moved to 15b76cc52 (documents and one script): the merge is clean.
+
+## 5. The fix for `t3/tk1125-double-2025`
+
+It applies to the present head 1da47984f: its Rust code is that of d81d32a9d, the conflict is the one in `reads`, and the two dead lines are still `dump/tests.rs:77-78`. I resolved `read.rs` as written: no marker, no removed name, `rustfmt` clean, `faults_of` and its fields are there. Names only, not a compile: CI on the merged head decides.
+
+## Small texts (a list)
+
+1. `looks/src/bgrid/mod.rs:69`: the doc of `--stage` names six stages, only `crossed` is taken. Text: «/// `crossed`, the one stage left (it must be given)». The default `tables` and the three `required_if_eq("stage", "tables")` (lines 33, 36, 48) are dead with it.
+2. `used.md`, «Tests brought back»: add «From the tag `archive/before-clean-2026-12-30` the same check lists 28: slices 1 - 3, 24 of them still reached through a caller; `retune::book::mix` is live and reached by no test, `hour::trades`, `recheck::load` and `Stored::first_from` have no live caller».
+3. `untested.py`, header: add «Not seen: a function passed by name, `Display` / `FromStr`, a function tested only through a caller, a call with no assert».
+
+Not checked: a compile of the merge with `double-2025`; the two forward commands on full input.
