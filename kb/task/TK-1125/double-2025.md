@@ -21,7 +21,9 @@ PS-1575 (version 4 and its sets on the same days, `clean-2025.md`) is immutable 
 | brake | the launch brake on the deposit's closed pieces, all lots |
 | **when judged** | the room and «one lot a coin and side» at the **send** (`judge=send`), for version 4 and C alike: what a robot knows when it sends; the same rows judged at the fill stand beside as a label (`fill`), no word |
 
-**Engine cells** (row 1504 of `all-coins/run`, post-only `bo=-0.05`, `bx=4`): 3503 / 3504 / 3506 / 3508 = version 4 at 3 / 4 / 6 / 8 ms; 3703 / 3704 / 3706 / 3708 = the same with `be=3`. Cell 3504 is the gate: lot by lot equal to PS-1575's 9101, or the run stops.
+**Files** (`pins.md5`): the engine of the 29.12 day run (9a4c420b; PS-1575's own does not walk the books past 25.12, so the dry proof could not run on it), the reader `alpha-look` and `alpha-rows` of this branch, `srv.sh`, `rows.txt`. PS-1575's files are its own, unchanged.
+
+**Engine cells** (row 1504 of `all-coins/run`, post-only `bo=-0.05`, `bx=4`): 3503 / 3504 / 3506 / 3508 = version 4 at 3 / 4 / 6 / 8 ms; 3703 / 3704 / 3706 / 3708 = the same with `be=3`. Cell 3504 is the gate: lot by lot equal to PS-1575's 9101 (another engine's lots), or the run stops.
 
 **Their crossed list** starts as PS-1575's last pass's list; the sends of the new cells the best quote crosses at the arrival are judged and added (third pass only if the second adds more than a tenth of the first list), as PS-1575 does for its own.
 
