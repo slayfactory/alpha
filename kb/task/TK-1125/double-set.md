@@ -404,7 +404,7 @@ Times version 4 on the same road, FJ \| OD:
 
 Version 4 there: 3 908 | 1 104 $. On February - July the fall is 11.84 % for D4, A and B alike: it is version 4's own still longs of 13 May (SYSUSDT, ATAUSDT, MLNUSDT), let in by the 1 000 $ of room; no stick ceiling touches it, 500 $ of room does: D4 9.03, A 7.78, B 7.68 %.
 
-### Months at 4 ms: largest fall inside the month, % of 500 (and $)
+### Months at 4 ms: largest fall inside the month, % of 500 (in brackets the month's profit, $)
 
 | row | Feb | Mar | Apr | May | Jun | Jul | Oct | Nov | Dec 1-18 |
 |---|---|---|---|---|---|---|---|---|---|

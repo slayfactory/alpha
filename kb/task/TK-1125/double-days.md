@@ -3,14 +3,14 @@
 **The word (C = `d4 life=40 caps=300 room=500`, judged at the send, the 72 days, one deposit):**
 
 - **Keep: x 1.44 of version 4 at 4 ms**, 1 997 against 1 388 $ (+ 609 $), largest fall 6.73 against 6.38 %. Not near twice.
-- **The hard road (news + 3 ms): + 200 $, x 1.22** (1 126 against 925 $), and **its fall is 10.002 % - over the mark's line of «10 % or less» by 0.002 point (0.01 $)**: by the letter of the mark that road is on the «no» side (version 4: 8.471 %). The word is given by the 4 ms row; this one asks only «above version 4 in $», which it is.
+- **The hard road (news + 3 ms): + 200 $, x 1.22** (1 126 against 925 $), and **its fall is about 10.0 - 10.3 %, over the mark's line of «10 % or less» in half of the draws** (10.00 on this page's 60 draws, 10.3 on the verifier's 600; version 4: 8.5 - 8.7 %): by the letter of the mark that road is on the «no» side. The word is given by the 4 ms row; this one asks only «above version 4 in $», which it is.
 - **September at + 3 ms is under version 4: 219 against 268 $.**
 
 **One program** for the rows read by `alpha-rows` on this page (the first tables below are the reader's own, `alpha-look`): `/dev/shm/tk1125-rows/bin/alpha-rows.961135f99` on srv, sha256 `a18f95898ecc538fcecf1b9add0a41c008cb478c77f55e37ba20a3b35a199f8e` (source `looks/lots` at 961135f99: judging at the send as `t3/tk1125-double-land` @ bacafbcee, plus `--one-deposit` and `--against`). Its gate (`tools/p42/tk1125/double-days/gate.sh`): the lines of `bin/alpha-rows.93ef1d7aa` for C and version 4 on the four ranges byte for byte (8 170 | 1 701 $); `judge=fill` = the stored reader's rows, 72 of 72, and its own `--gate` 6 of 6; `--against` = 519 lots, 1 872 $.
 
 Owner: «почему по 18 декабря?) ты даун? я сколько раз просил считать по вчера».
 
-**Written and pushed before any number of the sticks on these days.** Nothing is picked on them: no key, threshold, coin, size or life of the order. They are seen for version 4, not for the sticks.
+**Written and pushed before any number of the sticks on these days** (this holds for D4's rows and mark below; C has its own section, «The frozen cell C», written after D4's numbers here and before its own). Nothing is picked on them: no key, threshold, coin, size or life of the order. They are seen for version 4, not for the sticks.
 
 **Thesis.** The 3 - 5 % sticks pay beside version 4 on days nobody chose anything on, as on February - July and 1 October - 18 December (x 2.3 and x 1.5). False if on 1 August - 30 September plus 19 - 29 December they give under 1.15 of version 4's $.
 
@@ -158,7 +158,7 @@ Chosen on 1 February - 31 July and 1 October - 18 December only (`double-set.md`
 - **Then 1 February - 29 December on one deposit** (the four ranges join by UTC days with no gap), in date order with the brake carried over: version 4, D4, A, B at 4 ms and as in life.
 
 
-## The frozen cell C (written before any row of August - September was read)
+## The frozen cell C (written before any row of C, A or B was read here; D4 was)
 
 The critic froze one cell without seeing this branch (`docs/research/reviews/tk1125-critic-2026-12-30-double-2.md` on `t3/tk1125-double-critic` @ c1b965aca): **C = `d4 life=40 caps=300 room=500`** - every 3 - 5 % stick's order 300 $ at most, living 40 ms, never more than 500 $ out. C is the main row; A and B stay beside it with the same marks. The owner's table is version 4 against C, D4 beside.
 
@@ -177,6 +177,8 @@ Marks on the 72 days (one sum, the fall is the largest of the pieces), against v
 - The hard row (the critic's): as in life, news + 3 ms, C against version 4 in $.
 
 ## The word: C on the 72 days, judged at the send
+
+The send came after C judged at the fill had been seen on these days (x 1.55, «Labels only» below): the verifier's reading forced it, and it lowers C to x 1.44.
 
 The program named above: the room and one lot a coin and side are judged at the send. Rows `tools/p42/tk1125/double-days/rows-send.txt`; every line with months, long / short and worst lots in `double-days/send-72days-4-3ms.tsv`, `send-blocks-4-3ms.tsv`, `send-all-4-3ms.tsv`.
 
@@ -213,12 +215,12 @@ C's risk-reward 1.84 against 1.99.
 
 Rows `tools/p42/tk1125/double-days/rows-life.txt` (news as late as it was, plus the order's own way of 0.6 / 1.5 / 3 ms at the middle); `double-days/send-72days-life.tsv`, `send-blocks-life.tsv`, `send-all-life.tsv`.
 
-**The hard row, news + 3 ms, 72 days: C 1 126 against version 4's 925 $ (+ 200 $, x 1.22), fall 10.002 against 8.471 %** - above version 4 in $; its fall is over the 10 % line by 0.002 point.
+**The hard row, news + 3 ms, 72 days: C 1 126 against version 4's 925 $ (+ 200 $, x 1.22), fall about 10.0 - 10.3 against 8.5 - 8.7 %** (60 draws here | 600 of the verifier) - above version 4 in $; its fall is over the 10 % line in half of the draws.
 
 | 72 days, one deposit ($, fall %) | news + 0.6 | news + 1.5 | news + 3 |
 |---|---|---|---|
 | version 4 | 1 398, 6.57 | 1 187, 7.23 | 925, 8.47 |
-| **C** | **2 053, 7.10 (x 1.47)** | **1 624, 8.29 (x 1.37)** | **1 126, 10.002 (x 1.22)** |
+| **C** | **2 053, 7.10 (x 1.47)** | **1 624, 8.29 (x 1.37)** | **1 126, 10.0 (x 1.22)** |
 | D4 | 2 396, 11.53 | 1 864, 11.65 | 1 269, 12.14 |
 | A | 2 262, 10.09 | 1 748, 11.03 | 1 200, 11.92 |
 | B | 2 051, 10.48 | 1 636, 11.12 | 1 176, 11.88 |
@@ -272,7 +274,7 @@ The program named above with `judge=fill`; rows `tools/p42/tk1125/double-days/ro
 | version 4 | 1 399, 5.87 | | 1 713, 6.03 | | 612, 7.79 | 1 119, 9.38 |
 | **C** | **2 164, 6.83** | **1.55** | **2 863, 6.20** | **1.67** | 743, 9.24 (x1.21) | 1 627, **10.79** (x1.45) |
 | D4 | 2 553, 10.55 | 1.82 | 3 603, 8.57 | 2.10 | 790, 10.57 | 1 834, 10.74 |
-| A | 2 356, 10.54 | 1.68 | 3 332, 8.54 | 1.95 | 765, 10.51 | 1 723, 10.86 |
+| A | 2 356, 10.54 | 1.68 | 3 332, 8.54 | 1.94 | 765, 10.51 | 1 723, 10.86 |
 | B | 2 209, 10.54 | 1.58 | 2 924, 9.61 | 1.71 | 813, 10.49 | 1 697, 10.68 |
 
 - **C's mark at 4 ms: keep** (x 1.55, + 765 $, fall 6.83 %), not near twice (1.7). At 3 ms also keep (x 1.67). With every stop at the market its fall is 10.79 %, over the 10 % line (version 4's own is 9.38 %).
