@@ -6,6 +6,8 @@
 #   inputs  PS-1575's inputs by its own script unless <work> holds them sealed; the sticks' engine passes (cells 35xx / 37xx beside
 #           version 4's stored cell, lot by lot equal), exit news, books, walk, quotes, lot tables, seal, the health counts (no $), STOP
 #   read    PS-1575's reading if not made, then the seals again and the doubling's rows and marks, once; needs <work>/double/health.pushed
+# The rows (rows.txt) judge the room and one lot a coin and side at the SEND (`judge=send`), the marks are read on those; the
+# rows named `fill` are the same at the fill, a label.
 # <card> = the owner's card (В-NNN) that orders the run: without it nothing starts. A first day before 12.12.2025 also needs the
 # owner's word and is 2025-06-28 .. 2025-12-11 in one piece. <work> lies under /tmp or /dev/shm; the engine, both readers,
 # alpha-rows, this file and rows.txt are those of pins.md5 beside it.
