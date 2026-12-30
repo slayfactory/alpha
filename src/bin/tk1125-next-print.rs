@@ -7,6 +7,9 @@
 //! the first print after the arrival strictly beyond the price, and whether the last print at or before the arrival already stood
 //! beyond it (a post-only order judged by prints would be refused): `coin  send_ms  side  first_is_fill  crosses`.
 
+// prices in e8 and counts of lines are far under 2^52
+#![allow(clippy::cast_precision_loss)]
+
 use alpha::breakout::xgrid::xcols::{read_day_file, Day};
 use anyhow::{bail, Context, Result};
 use std::collections::BTreeMap;
