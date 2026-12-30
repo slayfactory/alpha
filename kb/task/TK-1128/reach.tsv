@@ -1,0 +1,1053 @@
+file	lines	used_lines	status	entry	first_date	last_date	made_by	arm
+looks/sitecount/src/bin/dec28/book.rs	357	357	used	site	2026-12-29	2026-12-30	TK-1125: the readers of 26 - 28.12 (В-399): day lists to 28.12, the period and stick reade	
+looks/sitecount/src/bin/dec28/book/tests.rs	63	0	test-of-used	looks/sitecount/src/bin/dec28/book.rs	2026-12-29	2026-12-29	TK-1125: the period reader cuts version 4 by the thin-book factor; the still line reads th	
+looks/sitecount/src/bin/dec28/main.rs	96	96	used	site	2026-12-29	2026-12-30	TK-1125: the readers of 26 - 28.12 (В-399): day lists to 28.12, the period and stick reade	
+looks/sitecount/src/bin/dec28/sticks.rs	213	213	used	site	2026-12-29	2026-12-30	TK-1125: the readers of 26 - 28.12 (В-399): day lists to 28.12, the period and stick reade	
+looks/sitecount/src/bin/sitecount-cli.rs	67	67	used	site	2026-12-28	2026-12-28	TK-1125: the site counts any money setting itself - one counting crate for alpha-look and 	
+looks/sitecount/src/bin/sizeplan/data.rs	129	129	used	site	2026-12-28	2026-12-28	TK-1125 clean-2025: G (set 2 under the launch brake), its mark, redraws and switch-off lin	
+looks/sitecount/src/bin/sizeplan/main.rs	519	519	used	site	2026-12-28	2026-12-28	TK-1125: the size plan's reading of item 3 as a struct (lint)	
+looks/sitecount/src/bin/sizeplan/measure.rs	183	183	used	site				
+looks/sitecount/src/bin/sizeplan/rule.rs	258	258	used	site	2026-12-28	2026-12-28	TK-1125 H-635: the launch brake in one function (looks/sitecount), its row in the replay a	
+looks/sitecount/src/bin/sizeplan/tests.rs	113	0	test-of-used	looks/sitecount/src/bin/sizeplan/main.rs	2026-12-28	2026-12-28	TK-1125 H-624: the verifier's RETURN - tests of the plan's rule, the feed is sitefeed 2, f	
+looks/sitecount/src/book.rs	109	109	used	engine+reader+site	2026-12-28	2026-12-28	TK-1125: the site counts any money setting itself - one counting crate for alpha-look and 	
+looks/sitecount/src/brake.rs	220	220	used	reader+site	2026-12-28	2026-12-28	TK-1125 H-635: the launch brake in one function (looks/sitecount), its row in the replay a	
+looks/sitecount/src/cap.rs	102	102	used	engine+reader+site	2026-12-28	2026-12-28	TK-1125: the site counts any money setting itself - one counting crate for alpha-look and 	
+looks/sitecount/src/count.rs	611	611	used	reader+site	2026-12-28	2026-12-30	TK-1125: the site counts any money setting itself - one counting crate for alpha-look and 	
+looks/sitecount/src/feed.rs	305	305	used	reader+site	2026-12-28	2026-12-28	TK-1125: the site counts any money setting itself - one counting crate for alpha-look and 	
+looks/sitecount/src/lib.rs	19	19	used	reader+site	2026-12-28	2026-12-28	TK-1125: the site counts any money setting itself - one counting crate for alpha-look and 	
+looks/sitecount/src/tests.rs	265	0	test-of-used	looks/sitecount/src/lib.rs	2026-12-28	2026-12-28	TK-1125: the site counts any money setting itself - one counting crate for alpha-look and 	
+looks/sitecount/src/wasm.rs	80	80	used	site	2026-12-28	2026-12-28	TK-1125: the site counts any money setting itself - one counting crate for alpha-look and 	
+looks/src/assembly/exits.rs	412	409	used	reader	2026-12-27	2026-12-28	TK-1125 H-620: the reader of the exits, the falls and the fall levers on version 4 (assemb	
+looks/src/assembly/extras.rs	196	196	used	reader	2026-12-27	2026-12-27	TK-1125 H-620: the reader of the exits, the falls and the fall levers on version 4 (assemb	
+looks/src/assembly/falls.rs	138	138	used	reader	2026-12-27	2026-12-27	TK-1125 H-620: the reader of the exits, the falls and the fall levers on version 4 (assemb	
+looks/src/assembly/forward.rs	980	980	used	reader	2026-12-27	2026-12-29	TK-1125 H-619: the reader of the levers' forward (assembly --forward)	
+looks/src/assembly/forward/clean.rs	1390	1384	used	reader	2026-12-28	2026-12-29	TK-1125: the reading of 29 June - 11 December 2025 - first day behind the owner's word, th	
+looks/src/assembly/forward/clean/brake.rs	622	547	partly	reader	2026-12-28	2026-12-29	TK-1125 clean-2025: G (set 2 under the launch brake), its mark, redraws and switch-off lin	
+looks/src/assembly/forward/clean/tests.rs	232	0	test-of-used	looks/src/assembly/forward/clean.rs	2026-12-28	2026-12-29	TK-1125: the reading of 29 June - 11 December 2025 - first day behind the owner's word, th	
+looks/src/assembly/forward/tests.rs	190	0	test-of-used	looks/src/assembly/forward.rs	2026-12-28	2026-12-28	TK-1125 H-619: verifier's RETURN - the gate refuses other lots, tests of the two ranges, r	
+looks/src/assembly/forward/widths.rs	303	285	used	reader	2026-12-28	2026-12-29	TK-1125 H-619: verifier's RETURN - the gate refuses other lots, tests of the two ranges, r	
+looks/src/assembly/gaps.rs	145	145	used	reader	2026-12-27	2026-12-29	TK-1125 H-616: the assembly's reader; before the numbers, the critic's two notes (a refuse	
+looks/src/assembly/gone.rs	383	380	used	reader	2026-12-29	2026-12-29	TK-1125 clean-2025: H-633's sticks beside set 2 - columns S, SET, SET-half under --set-cel	
+looks/src/assembly/levers.rs	429	429	used	reader	2026-12-27	2026-12-29	TK-1125 H-620: the reader of the exits, the falls and the fall levers on version 4 (assemb	
+looks/src/assembly/mod.rs	572	410	partly	reader	2026-12-27	2026-12-30	TK-1125 H-616: the assembly's reader; before the numbers, the critic's two notes (a refuse	
+looks/src/assembly/read.rs	975	975	used	reader	2026-12-27	2026-12-29	TK-1125 H-616: the assembly's reader; before the numbers, the critic's two notes (a refuse	
+looks/src/assembly/read/tail.rs	182	157	partly	reader	2026-12-29	2026-12-29	TK-1125 H-636: the tail counter; the 12 ms cell named before its run (item 4: 15 % on Febr	
+looks/src/assembly/read/tests.rs	325	0	test-of-used	looks/src/assembly/read.rs	2026-12-27	2026-12-29	TK-1125 H-616: the assembly's rules held by tests; a missing crossing and a path-gate diff	
+looks/src/assembly/rows.rs	730	730	used	reader	2026-12-27	2026-12-30	TK-1125 H-616: the assembly's reader; before the numbers, the critic's two notes (a refuse	
+looks/src/assembly/rows/add/count.rs	489	0	not		2026-12-30	2026-12-30	TK-1125 H-641: the count of the added part's way and the rule and cells of item 3, before 	assembly:add_count assembly:add
+looks/src/assembly/rows/add/deal.rs	282	0	not		2026-12-30	2026-12-30	TK-1125 H-641: the count of the added part's way and the rule and cells of item 3, before 	assembly:add
+looks/src/assembly/rows/add/mod.rs	11	0	not		2026-12-30	2026-12-30	TK-1125 H-641: the count of the added part's way and the rule and cells of item 3, before 	
+looks/src/assembly/rows/add/plan.rs	453	0	not		2026-12-30	2026-12-30	TK-1125 H-641: the count of the added part's way and the rule and cells of item 3, before 	assembly:add
+looks/src/assembly/rows/add/table.rs	624	0	not		2026-12-30	2026-12-30	TK-1125 H-641: the count of the added part's way and the rule and cells of item 3, before 	assembly:add
+looks/src/assembly/rows/add/tape.rs	166	0	not		2026-12-30	2026-12-30	TK-1125 H-641: the count of the added part's way and the rule and cells of item 3, before 	assembly:add_count assembly:add
+looks/src/assembly/rows/after/measure.rs	251	0	not		2026-12-28	2026-12-28	TK-1125 H-631: the reader of the first 100 ms after the fill (ceiling and signs)	assembly:after_fill
+looks/src/assembly/rows/after/mod.rs	310	0	not		2026-12-28	2026-12-28	TK-1125 H-631: the reader of the first 100 ms after the fill (ceiling and signs)	assembly:after_fill
+looks/src/assembly/rows/after/signs.rs	214	0	not		2026-12-28	2026-12-28	TK-1125 H-631: the reader of the first 100 ms after the fill (ceiling and signs)	assembly:after_fill
+looks/src/assembly/rows/brake/cell.rs	160	0	not		2026-12-29	2026-12-29	TK-1125 H-638: assembly --brake --brake-cell flight:cell - version 4's rows, months and lo	assembly:brake_cell assembly:add
+looks/src/assembly/rows/brake/gas.rs	1220	0	not		2026-12-30	2026-12-30	TK-1125 H-640: reader of the larger order near the top (assembly --brake-gas)	assembly:brake_gas
+looks/src/assembly/rows/brake/gas/deal.rs	352	0	not		2026-12-30	2026-12-30	TK-1125 H-640: reader of the larger order near the top (assembly --brake-gas)	assembly:brake_gas
+looks/src/assembly/rows/brake/launch.rs	110	0	not		2026-12-28	2026-12-28	TK-1125 H-635: the launch brake in one function (looks/sitecount), its row in the replay a	assembly:brake
+looks/src/assembly/rows/brake/lines.rs	535	0	not		2026-12-28	2026-12-28	TK-1125 H-635: alpha-look assembly --brake - the brake's rows and the switch-off lines	assembly:brake
+looks/src/assembly/rows/brake/mod.rs	581	83	partly	reader	2026-12-28	2026-12-30	TK-1125 H-635: alpha-look assembly --brake - the brake's rows and the switch-off lines	
+looks/src/assembly/rows/brake/quota.rs	119	0	not		2026-12-29	2026-12-29	TK-1125 H-635: the switch-off line at the road - the reader (6 ms, both lines, a robot wit	assembly:brake_road
+looks/src/assembly/rows/brake/road.rs	552	0	not		2026-12-29	2026-12-29	TK-1125 H-635: the switch-off line at the road - the reader (6 ms, both lines, a robot wit	assembly:brake_road
+looks/src/assembly/rows/brake/sim.rs	258	258	used	reader	2026-12-28	2026-12-29	TK-1125 H-635: alpha-look assembly --brake - the brake's rows and the switch-off lines	
+looks/src/assembly/rows/brake/tail.rs	1152	0	not		2026-12-29	2026-12-30	TK-1125 H-636: the tail counter; the 12 ms cell named before its run (item 4: 15 % on Febr	assembly:delay_tail assembly:brake assembly:brake_gas
+looks/src/assembly/rows/earlier.rs	377	377	used	reader	2026-12-28	2026-12-28	TK-1125 H-623: the reader of bounce x delay variants (assembly --variants) and the server 	
+looks/src/assembly/rows/earlier/tests.rs	91	0	test-of-used	looks/src/assembly/rows/earlier.rs	2026-12-28	2026-12-28	TK-1125 H-623: the reader of bounce x delay variants (assembly --variants) and the server 	
+looks/src/assembly/rows/score/mod.rs	899	0	not		2026-12-28	2026-12-28	TK-1125 H-634: alpha-look assembly --score - the signs, the ridge and its rows	assembly:score
+looks/src/assembly/rows/score/model.rs	402	0	not		2026-12-28	2026-12-28	TK-1125 H-634: alpha-look assembly --score - the signs, the ridge and its rows	assembly:score
+looks/src/assembly/rows/score/signs.rs	460	0	not		2026-12-28	2026-12-28	TK-1125 H-634: alpha-look assembly --score - the signs, the ridge and its rows	assembly:score
+looks/src/assembly/rows/second.rs	396	396	used	reader	2026-12-28	2026-12-28	TK-1125 H-632: second orders built from the stored first ones, their tables beside version	
+looks/src/assembly/rows/sticks.rs	829	829	used	reader	2026-12-28	2026-12-29	TK-1125 H-633: the reader of the 3 - 5 % sticks beside version 4 (count, bar, tables) and 	
+looks/src/assembly/rows/sticks/fast.rs	461	461	used	reader	2026-12-29	2026-12-29	TK-1125 H-633: the reader's stage of the fast fills: missed orders leave the candidates an	
+looks/src/assembly/rows/sticks/tests.rs	114	0	test-of-used	looks/src/assembly/rows/sticks.rs	2026-12-28	2026-12-28	TK-1125 H-633: the reader of the 3 - 5 % sticks beside version 4 (count, bar, tables) and 	
+looks/src/assembly/rows/tests.rs	143	0	test-of-used	looks/src/assembly/rows.rs	2026-12-27	2026-12-28	TK-1125 H-616: the assembly's rules held by tests; a missing crossing and a path-gate diff	
+looks/src/assembly/rows/versions.rs	548	198	partly	reader	2026-12-27	2026-12-28	TK-1125 H-621: the four versions, the lot diff and the flying lots (assembly --versions)	
+looks/src/assembly/site.rs	956	933	used	reader	2026-12-27	2026-12-30	TK-1125 site: book walk --quotes; the countings of one book by month, deposit and leverage	
+looks/src/assembly/site/size.rs	330	330	used	reader	2026-12-28	2026-12-28	TK-1125 H-624: the size plan's reader of the sticks and its counter (wip)	
+looks/src/assembly/tests.rs	25	0	test-of-partly	looks/src/assembly/mod.rs	2026-12-28	2026-12-28	TK-1125 H-623: a variant's range is carried from the days before it, not from the variant 	
+looks/src/behind.rs	1142	29	partly	reader	2026-12-24	2026-12-24	TK-1125: H-540 reader alpha-look behind (step 1, no R)	
+looks/src/behind/money.rs	711	0	not		2026-12-24	2026-12-24	TK-1125: H-540 step 2 - R on the mark with the mended walk of cell 1701, the border, the s	main:Behind
+looks/src/bgrid/load.rs	192	192	used	reader	2026-12-27	2026-12-27	TK-1125 H-607/H-608: the server launcher and the reader of the cells, grids and near misse	
+looks/src/bgrid/mod.rs	149	149	used	reader	2026-12-27	2026-12-30	TK-1125 H-607/H-608: the server launcher and the reader of the cells, grids and near misse	
+looks/src/bgrid/near.rs	409	409	used	reader	2026-12-27	2026-12-27	TK-1125 H-607/H-608: the server launcher and the reader of the cells, grids and near misse	
+looks/src/bgrid/quote.rs	1198	1198	used	reader	2026-12-27	2026-12-29	TK-1125 H-607/H-608: the quote at the arrival - the rule, the reading and the reader, befo	
+looks/src/bgrid/quote/tests.rs	202	0	test-of-used	looks/src/bgrid/quote.rs	2026-12-27	2026-12-28	TK-1125 H-607/H-608: the verifier's return - forgotten refusals said and counted, the quot	
+looks/src/bgrid/rows.rs	709	709	used	reader	2026-12-27	2026-12-27	TK-1125 H-607/H-608: the server launcher and the reader of the cells, grids and near misse	
+looks/src/bgrid/tests.rs	142	0	test-of-used	looks/src/bgrid/mod.rs	2026-12-27	2026-12-27	TK-1125 H-607/H-608: the server launcher and the reader of the cells, grids and near misse	
+looks/src/bgrid/touch.rs	600	600	used	reader	2026-12-27	2026-12-27	TK-1125 H-607/H-608: the touch test in the reader; the critic's texts 3 and 4 (the near li	
+looks/src/bgrid/touch/tests.rs	52	0	test-of-used	looks/src/bgrid/touch.rs	2026-12-27	2026-12-27	TK-1125 H-607/H-608: the verifier's return - forgotten refusals said and counted, the quot	
+looks/src/bouncelead/lots.rs	290	0	not		2026-12-26	2026-12-26	TK-1125 H-582 item 4: bounce-lots reader (concentration of the difference, blows print by 	main:BounceLots
+looks/src/bouncelead/mod.rs	463	0	not		2026-12-26	2026-12-26	TK-1125 H-582 item 1: bounce-lead reader (blind: times of the smaller bounces)	main:BounceLead main:BounceLots
+looks/src/bouncelead/tests.rs	34	0	test-of-not	looks/src/bouncelead/mod.rs	2026-12-26	2026-12-26	TK-1125 H-582 item 1: bounce-lead reader (blind: times of the smaller bounces)	
+looks/src/buildleave/data.rs	369	0	not		2026-12-27	2026-12-27	TK-1125 H-618: the reader (alpha-look build-leave); the untold stamp said on the page, bef	main:BuildLeave
+looks/src/buildleave/funding.rs	334	0	not		2026-12-27	2026-12-27	TK-1125 H-618: table 7 in the reader - funding, print measures of a stick, coin-days, the 	main:BuildLeave
+looks/src/buildleave/lots.rs	90	0	not		2026-12-27	2026-12-27	TK-1125 H-618: the reader (alpha-look build-leave); the untold stamp said on the page, bef	main:BuildLeave
+looks/src/buildleave/marks.rs	626	0	not		2026-12-27	2026-12-27	TK-1125 H-618: the reader (alpha-look build-leave); the untold stamp said on the page, bef	main:BuildLeave
+looks/src/buildleave/mod.rs	152	0	not		2026-12-27	2026-12-27	TK-1125 H-618: the reader (alpha-look build-leave); the untold stamp said on the page, bef	main:BuildLeave
+looks/src/buildleave/stats.rs	115	0	not		2026-12-27	2026-12-27	TK-1125 H-618: the reader (alpha-look build-leave); the untold stamp said on the page, bef	main:BuildLeave
+looks/src/buildleave/tables.rs	698	0	not		2026-12-27	2026-12-27	TK-1125 H-618: the reader (alpha-look build-leave); the untold stamp said on the page, bef	main:BuildLeave
+looks/src/clock.rs	30	0	not		2026-12-25	2026-12-25	TK-1125 H-553: alpha-look exit-clock - the stored lots with a clock, dealt clocks and 2/39	main:Read main:Make main:MarkOpen
+looks/src/clock/colour.rs	81	0	not		2026-12-25	2026-12-25	TK-1125 H-553: alpha-look exit-clock - the stored lots with a clock, dealt clocks and 2/39	main:Look main:Make main:MarkOpen (+1)
+looks/src/clock/exit.rs	125	0	not		2026-12-25	2026-12-25	TK-1125 H-553: alpha-look exit-clock - the stored lots with a clock, dealt clocks and 2/39	main:Look main:Make main:MarkOpen (+1)
+looks/src/clock/look.rs	171	0	not		2026-12-25	2026-12-25	TK-1125 H-553: alpha-look exit-clock - the stored lots with a clock, dealt clocks and 2/39	main:Look
+looks/src/clock/make.rs	734	0	not		2026-12-25	2026-12-25	TK-1125 H-553: alpha-look exit-clock - the stored lots with a clock, dealt clocks and 2/39	main:Make main:MarkOpen
+looks/src/clock/read.rs	218	0	not		2026-12-25	2026-12-25	TK-1125 H-553: alpha-look exit-clock - the stored lots with a clock, dealt clocks and 2/39	main:Read
+looks/src/clock/stats.rs	164	0	not		2026-12-25	2026-12-25	TK-1125 H-553: alpha-look exit-clock - the stored lots with a clock, dealt clocks and 2/39	main:Read main:MarkOpen
+looks/src/december/data.rs	289	0	not		2026-12-27	2026-12-27	TK-1125 H-604: what regime December is - a lot pays less (R), the market columns, the draw	main:December
+looks/src/december/mod.rs	928	0	not		2026-12-27	2026-12-27	TK-1125 H-604: what regime December is - a lot pays less (R), the market columns, the draw	main:December
+looks/src/december/stats.rs	109	0	not		2026-12-27	2026-12-27	TK-1125 H-604: what regime December is - a lot pays less (R), the market columns, the draw	main:December
+looks/src/december/tests.rs	108	0	test-of-not	looks/src/december/mod.rs	2026-12-27	2026-12-27	TK-1125 H-604: what regime December is - a lot pays less (R), the market columns, the draw	
+looks/src/exit_ahead/mod.rs	77	0	not		2026-12-25	2026-12-26	TK-1125 H-581: the exit-ahead reader, its 31 rows and the best-founded one (back 1 %, half	main:ExitAhead
+looks/src/exit_ahead/orders.rs	284	0	not		2026-12-25	2026-12-28	TK-1125 H-581: the exit-ahead reader, its 31 rows and the best-founded one (back 1 %, half	main:ExitAhead main:OpenLoss
+looks/src/exit_ahead/prints.rs	166	0	not		2026-12-25	2026-12-25	TK-1125 H-581: the exit-ahead reader, its 31 rows and the best-founded one (back 1 %, half	main:ExitAhead
+looks/src/exit_ahead/show.rs	181	0	not		2026-12-25	2026-12-25	TK-1125 H-581: the exit-ahead reader, its 31 rows and the best-founded one (back 1 %, half	main:ExitAhead
+looks/src/exit_ahead/sim.rs	443	0	not		2026-12-25	2026-12-25	TK-1125 H-581: the exit-ahead reader, its 31 rows and the best-founded one (back 1 %, half	main:ExitAhead
+looks/src/exit_ahead/tables.rs	663	0	not		2026-12-25	2026-12-26	TK-1125 H-581: the exit-ahead reader, its 31 rows and the best-founded one (back 1 %, half	main:ExitAhead
+looks/src/fastturn/attack.rs	511	0	fastturn-only		2026-12-27	2026-12-27	TK-1125 H-602: alpha-look fast-turn - the delay of the bounce, the order's life, the attac	main:FastTurn
+looks/src/fastturn/load.rs	490	480	used	reader	2026-12-27	2026-12-28	TK-1125 H-602: alpha-look fast-turn - the delay of the bounce, the order's life, the attac	
+looks/src/fastturn/march.rs	236	0	fastturn-only		2026-12-27	2026-12-27	TK-1125 H-602: alpha-look fast-turn - the delay of the bounce, the order's life, the attac	main:FastTurn
+looks/src/fastturn/mod.rs	383	115	partly	reader	2026-12-27	2026-12-30	TK-1125 H-602: alpha-look fast-turn - the delay of the bounce, the order's life, the attac	
+looks/src/fastturn/money.rs	222	87	partly	reader	2026-12-27	2026-12-27	TK-1125 H-602: alpha-look fast-turn - the delay of the bounce, the order's life, the attac	
+looks/src/fastturn/push.rs	693	0	fastturn-only		2026-12-27	2026-12-27	TK-1125 H-605: fast-turn --push, the marks before the fill and the one cancel rule	main:FastTurn
+looks/src/fastturn/saw/attack.rs	244	0	fastturn-only		2026-12-27	2026-12-27	TK-1125 H-613/H-612: fast-turn --saw, the turns inside the stick, the sizing and the take 	main:FastTurn
+looks/src/fastturn/saw/books.rs	110	0	fastturn-only		2026-12-27	2026-12-27	TK-1125 H-613/H-612: fast-turn --saw, the turns inside the stick, the sizing and the take 	main:FastTurn
+looks/src/fastturn/saw/mod.rs	293	0	mods		2026-12-27	2026-12-27	TK-1125 H-613/H-612: fast-turn --saw, the turns inside the stick, the sizing and the take 	main:FastTurn
+looks/src/fastturn/saw/parts.rs	472	0	fastturn-only		2026-12-27	2026-12-27	TK-1125 H-613: the take stands at fill + 8; the near parts, their control and the high sha	main:FastTurn
+looks/src/fastturn/saw/tables.rs	518	0	fastturn-only		2026-12-27	2026-12-27	TK-1125 H-613/H-612: fast-turn --saw, the turns inside the stick, the sizing and the take 	main:FastTurn
+looks/src/fastturn/saw/tests.rs	129	0	test-of-mods	looks/src/fastturn/saw/mod.rs	2026-12-27	2026-12-27	TK-1125 H-613/H-612: fast-turn --saw, the turns inside the stick, the sizing and the take 	
+looks/src/fastturn/saw/turns.rs	223	199	partly	reader	2026-12-27	2026-12-27	TK-1125 H-613/H-612: fast-turn --saw, the turns inside the stick, the sizing and the take 	
+looks/src/fastturn/slip/gaps.rs	122	0	not		2026-12-27	2026-12-27	TK-1125 H-609: the slip beyond the stop and the exits that answer it (fast-turn --slip-gap	
+looks/src/fastturn/slip/levers.rs	397	0	fastturn-only		2026-12-27	2026-12-27	TK-1125 H-609: the slip beyond the stop and the exits that answer it (fast-turn --slip-gap	main:FastTurn
+looks/src/fastturn/slip/mod.rs	57	0	fastturn-only		2026-12-27	2026-12-27	TK-1125 H-609: the slip beyond the stop and the exits that answer it (fast-turn --slip-gap	main:FastTurn
+looks/src/fastturn/slip/read.rs	341	0	fastturn-only		2026-12-27	2026-12-27	TK-1125 H-609: the slip beyond the stop and the exits that answer it (fast-turn --slip-gap	main:FastTurn
+looks/src/fastturn/slip/tables.rs	272	0	fastturn-only		2026-12-27	2026-12-27	TK-1125 H-609: the slip beyond the stop and the exits that answer it (fast-turn --slip-gap	main:FastTurn
+looks/src/fastturn/slip/tests.rs	48	0	test-of-fastturn-only	looks/src/fastturn/slip/mod.rs	2026-12-27	2026-12-27	TK-1125 H-609: the slip beyond the stop and the exits that answer it (fast-turn --slip-gap	
+looks/src/fastturn/stood.rs	430	0	fastturn-only		2026-12-27	2026-12-27	TK-1125: fast-turn --stood-fills / --stood, the price of the stop not fired at the news	main:FastTurn
+looks/src/fastturn/tests.rs	237	0	test-of-partly	looks/src/fastturn/mod.rs	2026-12-27	2026-12-28	TK-1125 H-602: alpha-look fast-turn - the delay of the bounce, the order's life, the attac	
+looks/src/fastturn/z.rs	340	0	fastturn-only		2026-12-27	2026-12-27	TK-1125 H-602: rule Z (item 8) - its grid, picks, bands, chance, levers, worst price and s	main:FastTurn
+looks/src/fillcap_tables.rs	548	0	not		2026-12-24	2026-12-24	TK-1057: the study readers in a crate of their own (looks/, alpha-look), built from a fixe	main:FillCapTables
+looks/src/forced/blind.rs	366	0	not		2026-12-25	2026-12-25	TK-1125 H-566: the reader of forced closing on the other exchanges (fetch, blind, read)	main:Forced
+looks/src/forced/data.rs	184	0	not		2026-12-25	2026-12-25	TK-1125 H-566: the reader of forced closing on the other exchanges (fetch, blind, read)	main:Forced
+looks/src/forced/fetch.rs	294	0	not		2026-12-25	2026-12-25	TK-1125 H-566: the reader of forced closing on the other exchanges (fetch, blind, read)	main:Forced
+looks/src/forced/mod.rs	311	0	not		2026-12-25	2026-12-25	TK-1125 H-566: the reader of forced closing on the other exchanges (fetch, blind, read)	main:Forced
+looks/src/forced/read.rs	837	0	not		2026-12-25	2026-12-25	TK-1125 H-566: the reader of forced closing on the other exchanges (fetch, blind, read)	main:Forced
+looks/src/forced/stats.rs	131	0	not		2026-12-25	2026-12-25	TK-1125 H-566: the reader of forced closing on the other exchanges (fetch, blind, read)	main:Forced
+looks/src/forced/tests.rs	143	0	test-of-not	looks/src/forced/mod.rs	2026-12-25	2026-12-25	TK-1125 H-566: the reader of forced closing on the other exchanges (fetch, blind, read)	
+looks/src/fundsec/cells.rs	515	0	not		2026-12-25	2026-12-25	TK-1127 H-577: fund-sec reader - the order past the size of a funding stamp's move, open h	main:FundSecFiles
+looks/src/fundsec/cut.rs	228	0	not		2026-12-25	2026-12-25	TK-1127 H-577: the shut sample's reader - public aggTrades cuts, gate against the store, b	main:FundSecFiles
+looks/src/fundsec/files.rs	231	0	not		2026-12-25	2026-12-25	TK-1127 H-577: the shut sample's reader - public aggTrades cuts, gate against the store, b	main:FundSecFiles
+looks/src/fundsec/mod.rs	86	0	not		2026-12-25	2026-12-25	TK-1127 H-577: fund-sec reader - the order past the size of a funding stamp's move, open h	main:FundSec main:FundSecFiles
+looks/src/fundsec/ordinary.rs	111	0	not		2026-12-25	2026-12-25	TK-1127 H-577: fund-sec reader - the order past the size of a funding stamp's move, open h	
+looks/src/fundsec/pred.rs	132	0	not		2026-12-25	2026-12-25	TK-1127 H-577: fund-sec reader - the order past the size of a funding stamp's move, open h	main:FundSecFiles
+looks/src/fundsec/run.rs	835	0	not		2026-12-25	2026-12-25	TK-1127 H-577: fund-sec reader - the order past the size of a funding stamp's move, open h	
+looks/src/fundsec/saleacct.rs	168	0	not		2026-12-25	2026-12-25	TK-1127 H-577: the sale as an account on both halves (--sale: months, without best day and	
+looks/src/fundsec/shut.rs	476	0	not		2026-12-25	2026-12-25	TK-1127 H-577: the shut sample's reader - public aggTrades cuts, gate against the store, b	main:FundSecFiles
+looks/src/fundsec/side.rs	296	0	not		2026-12-25	2026-12-25	TK-1127 H-577: fund-sec reader - the order past the size of a funding stamp's move, open h	
+looks/src/fundsec/sim.rs	441	0	not		2026-12-25	2026-12-25	TK-1127 H-577: fund-sec reader - the order past the size of a funding stamp's move, open h	main:FundSecFiles
+looks/src/fundsec/tests.rs	269	0	test-of-not	looks/src/fundsec/mod.rs	2026-12-25	2026-12-25	TK-1127 H-577: fund-sec reader - the order past the size of a funding stamp's move, open h	
+looks/src/fundsec/trade.rs	418	0	not		2026-12-25	2026-12-25	TK-1127 H-577: the page's one trade as a switch (cancel T + 0.5 s, out 10 s, stop 1 rate),	
+looks/src/longline/deal.rs	216	152	partly	reader	2026-12-27	2026-12-27	TK-1125 H-610, H-611: long and short on their own coins, the quiet long line, the assembly	
+looks/src/longline/mod.rs	269	146	partly	reader	2026-12-27	2026-12-28	TK-1125 H-610, H-611: long and short on their own coins, the quiet long line, the assembly	
+looks/src/longline/real.rs	94	0	not		2026-12-27	2026-12-27	TK-1125 H-610, H-611: long and short on their own coins, the quiet long line, the assembly	main:LongLine
+looks/src/longline/still.rs	927	134	partly	reader	2026-12-27	2026-12-29	TK-1125 H-614, H-615: the still-4-hours row, stillness inside the list and the assembly in	
+looks/src/longline/still/tests.rs	122	0	test-of-partly	looks/src/longline/still.rs	2026-12-27	2026-12-29	TK-1125 H-616: the assembly's rules held by tests; a missing crossing and a path-gate diff	
+looks/src/longline/tables.rs	820	0	not		2026-12-27	2026-12-27	TK-1125 H-610, H-611: long and short on their own coins, the quiet long line, the assembly	main:LongLine
+looks/src/main.rs	774	0	dispatch		2026-12-24	2026-12-28	TK-1057: the study readers in a crate of their own (looks/, alpha-look), built from a fixe	
+looks/src/markevent.rs	517	0	not		2026-12-24	2026-12-25	TK-1125: alpha-look markevent - the mark's row as an event, first pass (nothing run)	main:MarkHours main:MarkAnatomy main:MarkWho (+6)
+looks/src/markevent/anatomy.rs	1302	0	not		2026-12-24	2026-12-25	TK-1125: mark-anatomy and mark-hours readers (open half only), markevent first pass; card 	main:MarkHours main:MarkAnatomy
+looks/src/markevent/blind.rs	499	0	not		2026-12-24	2026-12-25	TK-1125: alpha-look markevent - the mark's row as an event, first pass (nothing run)	main:Markevent
+looks/src/markevent/fade.rs	324	0	not		2026-12-25	2026-12-25	TK-1125 H-548 step 1: alpha-look mark-fade reproduces the critic's lots of the open half o	main:MarkFade main:StickTurn main:MarkOpen (+2)
+looks/src/markevent/fade/book.rs	298	0	not		2026-12-25	2026-12-25	TK-1125 H-549 step 1: the reader of our own money by the books and the arrival stamps	main:MarkFadeBook main:MarkFadeTrade
+looks/src/markevent/fade/book/arrive.rs	190	0	not		2026-12-25	2026-12-25	TK-1125 H-549 step 1: the reader of our own money by the books and the arrival stamps	main:MarkFadeBook main:MarkFadeTrade
+looks/src/markevent/fade/book/books.rs	184	0	not		2026-12-25	2026-12-25	TK-1125 H-549 step 1: the reader of our own money by the books and the arrival stamps	main:MarkFadeBook
+looks/src/markevent/fade/book/tables.rs	522	0	not		2026-12-25	2026-12-25	TK-1125 H-549 step 1: the reader of our own money by the books and the arrival stamps	main:MarkFadeBook
+looks/src/markevent/fade/day.rs	100	0	not		2026-12-25	2026-12-25	TK-1125 H-548 step 1: alpha-look mark-fade reproduces the critic's lots of the open half o	main:MarkFade main:StickTurn main:MarkFadeBook (+1)
+looks/src/markevent/fade/lots.rs	214	0	not		2026-12-25	2026-12-25	TK-1125 H-548 step 1: alpha-look mark-fade reproduces the critic's lots of the open half o	main:MarkFade main:MarkFadeBook main:MarkFadeTrade
+looks/src/markevent/fade/rec.rs	223	0	not		2026-12-25	2026-12-25	TK-1125 H-548 step 1: alpha-look mark-fade reproduces the critic's lots of the open half o	main:MarkFade main:StickTurn main:MarkFadeBook (+1)
+looks/src/markevent/fade/report.rs	282	0	not		2026-12-25	2026-12-25	TK-1125 H-548 step 1: alpha-look mark-fade reproduces the critic's lots of the open half o	main:MarkFade main:MarkFadeBook main:MarkFadeTrade
+looks/src/markevent/fade/report/rows.rs	285	0	not		2026-12-25	2026-12-25	TK-1125 H-548 step 1: alpha-look mark-fade reproduces the critic's lots of the open half o	main:MarkFade main:MarkFadeBook
+looks/src/markevent/fade/report/table.rs	472	0	not		2026-12-25	2026-12-25	TK-1125 H-548 step 1: alpha-look mark-fade reproduces the critic's lots of the open half o	main:MarkFade main:MarkFadeBook main:MarkFadeTrade
+looks/src/markevent/fade/stats.rs	157	0	not		2026-12-25	2026-12-25	TK-1125 H-548 step 1: alpha-look mark-fade reproduces the critic's lots of the open half o	main:MarkFade main:StickTurn main:MarkFadeBook (+1)
+looks/src/markevent/fade/tests.rs	168	0	test-of-not	looks/src/markevent/fade.rs	2026-12-25	2026-12-25	TK-1125 H-548 step 1: alpha-look mark-fade reproduces the critic's lots of the open half o	
+looks/src/markevent/fade/trade.rs	886	0	not		2026-12-25	2026-12-25	TK-1125 H-549 step 2: the reader of the wave's trade - the page's clock and orders, the en	main:MarkFadeTrade
+looks/src/markevent/fade/trade/books.rs	210	0	not		2026-12-25	2026-12-25	TK-1125 H-549 step 2: the reader of the wave's trade - the page's clock and orders, the en	main:MarkFadeTrade
+looks/src/markevent/fade/trade/colour.rs	64	0	not		2026-12-25	2026-12-27	TK-1125 H-549 step 2: the reader of the wave's trade - the page's clock and orders, the en	main:MarkFadeTrade
+looks/src/markevent/fade/trade/entry.rs	295	0	not		2026-12-25	2026-12-25	TK-1125 H-549 step 2: the reader of the wave's trade - the page's clock and orders, the en	main:MarkFadeTrade
+looks/src/markevent/fade/trade/gate.rs	216	0	not		2026-12-25	2026-12-27	TK-1125 H-549 step 2: the reader of the wave's trade - the page's clock and orders, the en	main:MarkFadeTrade
+looks/src/markevent/fade/trade/held.rs	112	0	not		2026-12-25	2026-12-25	TK-1125 H-555: mark-fade-trade --what held (the row held at 3 %), tests	main:StickTurn main:MarkFadeTrade
+looks/src/markevent/fade/trade/held/inputs.rs	190	0	not		2026-12-25	2026-12-25	TK-1125 H-555: mark-fade-trade --what held (the row held at 3 %), tests	main:MarkFadeTrade
+looks/src/markevent/fade/trade/held/stats.rs	189	0	not		2026-12-25	2026-12-25	TK-1125 H-555: mark-fade-trade --what held (the row held at 3 %), tests	main:StickTurn main:MarkFadeTrade
+looks/src/markevent/fade/trade/held/tables.rs	663	0	not		2026-12-25	2026-12-25	TK-1125 H-555: mark-fade-trade --what held (the row held at 3 %), tests	main:MarkFadeTrade
+looks/src/markevent/fade/trade/held/tests.rs	153	0	test-of-not	looks/src/markevent/fade/trade/held.rs	2026-12-25	2026-12-25	TK-1125 H-555: mark-fade-trade --what held (the row held at 3 %), tests	
+looks/src/markevent/fade/trade/tables.rs	1373	0	not		2026-12-25	2026-12-25	TK-1125 H-549 step 2: the reader of the wave's trade - the page's clock and orders, the en	main:StickTurn main:MarkFadeTrade
+looks/src/markevent/fade/trade/tape.rs	89	0	not		2026-12-25	2026-12-25	TK-1125 H-549 step 2: the reader of the wave's trade - the page's clock and orders, the en	main:StickTurn main:MarkFadeTrade
+looks/src/markevent/fade/trade/tests.rs	334	0	test-of-not	looks/src/markevent/fade/trade.rs	2026-12-25	2026-12-25	TK-1125 H-549 step 2: the reader of the wave's trade - the page's clock and orders, the en	
+looks/src/markevent/fade/trade/turned.rs	57	0	not		2026-12-25	2026-12-25	TK-1125 H-561: alpha-look stick-turn - rows, marks and prints only; blind and word stages	main:StickTurn
+looks/src/markevent/fade/trade/turned/inputs.rs	186	0	not		2026-12-25	2026-12-25	TK-1125 H-561: alpha-look stick-turn - rows, marks and prints only; blind and word stages	main:StickTurn
+looks/src/markevent/fade/trade/turned/measure.rs	107	0	not		2026-12-25	2026-12-25	TK-1125 H-561: alpha-look stick-turn - rows, marks and prints only; blind and word stages	main:StickTurn
+looks/src/markevent/fade/trade/turned/object.rs	265	0	not		2026-12-25	2026-12-25	TK-1125 H-561: alpha-look stick-turn - rows, marks and prints only; blind and word stages	main:StickTurn
+looks/src/markevent/fade/trade/turned/stats.rs	179	0	not		2026-12-25	2026-12-25	TK-1125 H-561: alpha-look stick-turn - rows, marks and prints only; blind and word stages	main:StickTurn
+looks/src/markevent/fade/trade/turned/tables.rs	669	0	not		2026-12-25	2026-12-25	TK-1125 H-561: alpha-look stick-turn - rows, marks and prints only; blind and word stages	main:StickTurn
+looks/src/markevent/fade/trade/turned/tests.rs	104	0	test-of-not	looks/src/markevent/fade/trade/turned.rs	2026-12-25	2026-12-25	TK-1125 H-561: alpha-look stick-turn - rows, marks and prints only; blind and word stages	
+looks/src/markevent/fade/trade/way.rs	143	0	not		2026-12-25	2026-12-25	TK-1125 H-549 step 2: the reader of the wave's trade - the page's clock and orders, the en	main:MarkFadeTrade
+looks/src/markevent/lots.rs	217	0	not		2026-12-24	2026-12-24	TK-1125: alpha-look markevent - the mark's row as an event, first pass (nothing run)	main:Markevent
+looks/src/markevent/record.rs	315	0	not		2026-12-24	2026-12-24	TK-1125: alpha-look markevent - the mark's row as an event, first pass (nothing run)	main:MarkAnatomy main:Markevent
+looks/src/markevent/results.rs	215	0	not		2026-12-24	2026-12-24	TK-1125: alpha-look markevent - the mark's row as an event, first pass (nothing run)	main:Markevent
+looks/src/markevent/rows.rs	139	0	not		2026-12-24	2026-12-24	TK-1125: alpha-look markevent - the mark's row as an event, first pass (nothing run)	main:MarkAnatomy main:Markevent main:MarkFade (+4)
+looks/src/markevent/stats.rs	227	0	not		2026-12-24	2026-12-25	TK-1125: alpha-look markevent - the mark's row as an event, first pass (nothing run)	main:Markevent
+looks/src/markmech/data.rs	354	0	not		2026-12-24	2026-12-25	TK-1125: the study of the mark price, block M - the 5 % rule fades our futures' weight out	main:MarkMech
+looks/src/markmech/f2.rs	203	0	not		2026-12-24	2026-12-25	TK-1125: the study of the mark price, block M - the 5 % rule fades our futures' weight out	main:MarkMech
+looks/src/markmech/gap.rs	250	0	not		2026-12-24	2026-12-25	TK-1125: the study of the mark price, block M - the 5 % rule fades our futures' weight out	main:MarkMech
+looks/src/markmech/liq.rs	163	0	not		2026-12-24	2026-12-25	TK-1125: the study of the mark price, block M - the 5 % rule fades our futures' weight out	main:MarkMech
+looks/src/markmech/m1.rs	488	0	not		2026-12-24	2026-12-25	TK-1125: the study of the mark price, block M - the 5 % rule fades our futures' weight out	main:MarkMech
+looks/src/markmech/m2.rs	507	0	not		2026-12-24	2026-12-25	TK-1125: the study of the mark price, block M - the 5 % rule fades our futures' weight out	main:MarkMech
+looks/src/markmech/mod.rs	61	0	not		2026-12-24	2026-12-24	TK-1125: the study of the mark price, block M - the 5 % rule fades our futures' weight out	main:MarkMech
+looks/src/markmech/stats.rs	67	0	not		2026-12-24	2026-12-25	TK-1125: the study of the mark price, block M - the 5 % rule fades our futures' weight out	main:MarkMech
+looks/src/markspot/alpha/came.rs	251	0	not		2026-12-25	2026-12-25	TK-1127 H-558: Binance Alpha's tape and its readings (mark-spot alpha stages)	main:MarkSpot
+looks/src/markspot/alpha/index.rs	365	0	not		2026-12-25	2026-12-25	TK-1127 H-558: Binance Alpha's tape and its readings (mark-spot alpha stages)	main:MarkSpot
+looks/src/markspot/alpha/mark.rs	535	0	not		2026-12-25	2026-12-25	TK-1127 H-558: Binance Alpha's tape and its readings (mark-spot alpha stages)	main:MarkSpot
+looks/src/markspot/alpha/mod.rs	233	0	not		2026-12-25	2026-12-25	TK-1127 H-558: Binance Alpha's tape and its readings (mark-spot alpha stages)	main:MarkSpot
+looks/src/markspot/alpha/net.rs	580	0	not		2026-12-25	2026-12-25	TK-1127 H-558: Binance Alpha's tape and its readings (mark-spot alpha stages)	main:MarkSpot
+looks/src/markspot/alpha/tests.rs	85	0	test-of-not	looks/src/markspot/alpha/mod.rs	2026-12-25	2026-12-25	TK-1127 H-558: Binance Alpha's tape and its readings (mark-spot alpha stages)	
+looks/src/markspot/alpha/turn.rs	322	0	not		2026-12-25	2026-12-25	TK-1127 H-558: Binance Alpha's tape and its readings (mark-spot alpha stages)	main:MarkSpot
+looks/src/markspot/fetch.rs	317	0	not		2026-12-24	2026-12-25	TK-1125 F3: alpha-look mark-spot - the index of the mark from the venues' own trades	main:MarkSpot
+looks/src/markspot/leaders.rs	353	0	not		2026-12-24	2026-12-25	TK-1125 F3: alpha-look mark-spot - the index of the mark from the venues' own trades	main:MarkSpot
+looks/src/markspot/leaders_tests.rs	40	0	test-of-not	looks/src/markspot/leaders.rs	2026-12-25	2026-12-25	TK-1125 F3: the leader tables by the venue's name, and their test	
+looks/src/markspot/mod.rs	156	0	not		2026-12-24	2026-12-25	TK-1125 F3: alpha-look mark-spot - the index of the mark from the venues' own trades	main:NextWall main:MarkSpot
+looks/src/markspot/plan.rs	213	0	not		2026-12-24	2026-12-24	TK-1125 F3: alpha-look mark-spot - the index of the mark from the venues' own trades	main:MarkSpot
+looks/src/markspot/pools/attack.rs	189	0	not		2026-12-25	2026-12-25	TK-1127 H-565: the attack in its own file; the row's own pool part and the factor common t	main:MarkSpot
+looks/src/markspot/pools/data.rs	153	0	not		2026-12-25	2026-12-25	TK-1127 H-565: the reader of the token's pools on the chain (minute candles, swap events) 	main:MarkSpot
+looks/src/markspot/pools/event.rs	69	0	not		2026-12-25	2026-12-25	TK-1127 H-565: the reader of the token's pools on the chain (minute candles, swap events) 	main:MarkSpot
+looks/src/markspot/pools/exact.rs	407	0	not		2026-12-25	2026-12-25	TK-1127 H-565: the reader of the token's pools on the chain (minute candles, swap events) 	main:MarkSpot
+looks/src/markspot/pools/mod.rs	170	0	not		2026-12-25	2026-12-25	TK-1127 H-565: the reader of the token's pools on the chain (minute candles, swap events) 	main:MarkSpot
+looks/src/markspot/pools/rough.rs	214	0	not		2026-12-25	2026-12-25	TK-1127 H-565: the reader of the token's pools on the chain (minute candles, swap events) 	main:MarkSpot
+looks/src/markspot/pools/tests.rs	62	0	test-of-not	looks/src/markspot/pools/mod.rs	2026-12-25	2026-12-25	TK-1127 H-565: the reader of the token's pools on the chain (minute candles, swap events) 	
+looks/src/markspot/read.rs	1208	0	not		2026-12-24	2026-12-25	TK-1125 F3: alpha-look mark-spot - the index of the mark from the venues' own trades	main:NextWall main:MarkSpot
+looks/src/markwho/band.rs	77	0	not		2026-12-25	2026-12-25	TK-1125 H-550: alpha-look mark-who - stops at round prices and who trades with the wave (t	main:MarkWho
+looks/src/markwho/grid.rs	151	0	not		2026-12-25	2026-12-25	TK-1125 H-550: alpha-look mark-who - stops at round prices and who trades with the wave (t	main:MarkWho
+looks/src/markwho/list.rs	223	0	not		2026-12-25	2026-12-25	TK-1125 H-550: alpha-look mark-who - stops at round prices and who trades with the wave (t	main:MarkWho
+looks/src/markwho/mod.rs	100	0	not		2026-12-25	2026-12-25	TK-1125 H-550: alpha-look mark-who - stops at round prices and who trades with the wave (t	main:MarkWho main:Forced
+looks/src/markwho/q1.rs	611	0	not		2026-12-25	2026-12-25	TK-1125 H-550: alpha-look mark-who - stops at round prices and who trades with the wave (t	main:MarkWho
+looks/src/markwho/q2.rs	593	0	not		2026-12-25	2026-12-25	TK-1125 H-550: alpha-look mark-who - stops at round prices and who trades with the wave (t	main:MarkWho
+looks/src/markwho/rows.rs	384	0	not		2026-12-25	2026-12-25	TK-1125 H-550: alpha-look mark-who - stops at round prices and who trades with the wave (t	main:MarkWho
+looks/src/markwho/tests.rs	178	0	test-of-not	looks/src/markwho/mod.rs	2026-12-25	2026-12-25	TK-1125 H-550: alpha-look mark-who - stops at round prices and who trades with the wave (t	
+looks/src/markwho/walk.rs	409	0	not		2026-12-25	2026-12-25	TK-1125 H-550: alpha-look mark-who - stops at round prices and who trades with the wave (t	main:MarkWho
+looks/src/nextwall.rs	651	0	not		2026-12-25	2026-12-25	TK-1125 next-wall: lints, the runner and the hand check	main:NoticesPast main:NoticesDelist main:Notices (+3)
+looks/src/nextwall/after.rs	360	0	not		2026-12-25	2026-12-25	TK-1125 next-wall: the second moment - every received row while the stick is alive	main:NextWall
+looks/src/nextwall/h551.rs	171	0	not		2026-12-25	2026-12-25	TK-1125 next-wall: lints, the runner and the hand check	main:NextWall
+looks/src/nextwall/report.rs	314	0	not		2026-12-25	2026-12-25	TK-1125 next-wall: lints, the runner and the hand check	main:NextWall
+looks/src/nextwall/second.rs	179	0	not		2026-12-25	2026-12-25	TK-1125 next-wall: the second moment - every received row while the stick is alive	main:NextWall
+looks/src/nextwall/tests.rs	245	0	test-of-not	looks/src/nextwall.rs	2026-12-25	2026-12-25	TK-1125 next-wall: the word for a count of zero	
+looks/src/notices/delist.rs	785	0	not		2026-12-25	2026-12-25	TK-1127 H-575: the reader of the short after a futures delisting notice, by the page as pr	main:NoticesDelist
+looks/src/notices/join.rs	175	0	not		2026-12-25	2026-12-25	TK-1127 H-559: the exchange's announcements beside the sticks (blind count)	main:Notices main:Upbit
+looks/src/notices/mod.rs	569	0	not		2026-12-25	2026-12-25	TK-1127 H-559: the exchange's announcements beside the sticks (blind count)	main:NoticesPast main:NoticesDelist main:Notices (+5)
+looks/src/notices/parse.rs	225	0	not		2026-12-25	2026-12-25	TK-1127 H-559: the exchange's announcements beside the sticks (blind count)	main:NoticesPast main:Notices main:NoticesSeen (+3)
+looks/src/notices/past.rs	486	0	not		2026-12-25	2026-12-25	TK-1127 H-570: readers of the hour after a Binance notice (seen days) and of the 2024-2025	main:NoticesPast main:Settle
+looks/src/notices/rises.rs	138	0	not		2026-12-25	2026-12-25	TK-1127 H-559: the exchange's announcements beside the sticks (blind count)	main:Notices
+looks/src/notices/seen.rs	644	0	not		2026-12-25	2026-12-25	TK-1127 H-570: readers of the hour after a Binance notice (seen days) and of the 2024-2025	main:NoticesSeen
+looks/src/notices/speed.rs	231	0	not		2026-12-25	2026-12-25	TK-1127 H-559: the exchange's announcements beside the sticks (blind count)	main:NoticesDelist main:Notices main:NoticesSeen (+2)
+looks/src/notices/tests.rs	373	0	test-of-not	looks/src/notices/mod.rs	2026-12-25	2026-12-25	TK-1127 H-559: the exchange's announcements beside the sticks (blind count)	
+looks/src/notices/tiers/count.rs	684	0	not		2026-12-25	2026-12-25	TK-1127 H-576: the rows of the tier posts and the blind split by day, before any price	main:NoticesTiers
+looks/src/notices/tiers/mod.rs	332	0	not		2026-12-25	2026-12-25	TK-1127 H-576: the rows of the tier posts and the blind split by day, before any price	main:NoticesTiers
+looks/src/notices/tiers/read.rs	527	0	not		2026-12-25	2026-12-25	TK-1127 H-576: the rows of the tier posts and the blind split by day, before any price	main:NoticesTiers
+looks/src/notices/tiers/tests.rs	221	0	test-of-not	looks/src/notices/tiers/mod.rs	2026-12-25	2026-12-25	TK-1127 H-576: the rows of the tier posts and the blind split by day, before any price	
+looks/src/notices/trade.rs	146	0	not		2026-12-25	2026-12-25	TK-1127 H-570: readers of the hour after a Binance notice (seen days) and of the 2024-2025	main:NoticesDelist main:NoticesSeen
+looks/src/openloss/blind.rs	301	0	not		2026-12-26	2026-12-26	TK-1125 H-600: open-loss page frozen with the blind counts, and the reader (openloss)	main:OpenLoss
+looks/src/openloss/mark.rs	107	0	not		2026-12-26	2026-12-26	TK-1125 H-600: open-loss page frozen with the blind counts, and the reader (openloss)	main:OpenLoss
+looks/src/openloss/mod.rs	44	0	not		2026-12-26	2026-12-26	TK-1125 H-600: open-loss page frozen with the blind counts, and the reader (openloss)	main:OpenLoss
+looks/src/openloss/read.rs	581	0	not		2026-12-26	2026-12-26	TK-1125 H-600: open-loss page frozen with the blind counts, and the reader (openloss)	main:OpenLoss
+looks/src/openloss/rules.rs	326	0	not		2026-12-26	2026-12-26	TK-1125 H-600: open-loss page frozen with the blind counts, and the reader (openloss)	main:OpenLoss
+looks/src/openloss/walk.rs	357	0	not		2026-12-26	2026-12-26	TK-1125 H-600: open-loss page frozen with the blind counts, and the reader (openloss)	main:OpenLoss
+looks/src/openlot/hand.rs	231	0	not		2026-12-25	2026-12-25	TK-1125 H-572: the reader of the open lot against the mark, and the blind counts	main:MarkOpen
+looks/src/openlot/make.rs	400	0	not		2026-12-25	2026-12-25	TK-1125 H-572: the reader of the open lot against the mark, and the blind counts	main:MarkOpen
+looks/src/openlot/mod.rs	89	0	not		2026-12-25	2026-12-25	TK-1125 H-572: the reader of the open lot against the mark, and the blind counts	main:MarkOpen
+looks/src/openlot/read.rs	201	0	not		2026-12-25	2026-12-25	TK-1125 H-572: the reader of the open lot against the mark, and the blind counts	main:MarkOpen
+looks/src/openlot/rules.rs	286	0	not		2026-12-25	2026-12-25	TK-1125 H-572: the reader of the open lot against the mark, and the blind counts	main:MarkOpen
+looks/src/openlot/signal.rs	121	0	not		2026-12-25	2026-12-25	TK-1125 H-572: the reader of the open lot against the mark, and the blind counts	main:MarkOpen
+looks/src/openlot/tests.rs	196	0	test-of-not	looks/src/openlot/mod.rs	2026-12-25	2026-12-25	TK-1125 H-572: the reader of the open lot against the mark, and the blind counts	
+looks/src/openlot/third.rs	213	0	not		2026-12-25	2026-12-25	TK-1125 H-572: the change against live by where in the stick the lot was filled; hand lots	main:MarkOpen
+looks/src/pulled.rs	301	0	not		2026-12-24	2026-12-24	TK-1125: H-542 reader alpha-look pulled (the book behind the extreme from the send to the 	main:Pulled
+looks/src/pulled/books.rs	293	0	not		2026-12-24	2026-12-24	TK-1125: H-542 reader alpha-look pulled (the book behind the extreme from the send to the 	main:Pulled
+looks/src/pulled/tables.rs	528	0	not		2026-12-24	2026-12-24	TK-1125: H-542 reader alpha-look pulled (the book behind the extreme from the send to the 	main:Pulled
+looks/src/riskset/books.rs	204	170	partly	reader	2026-12-26	2026-12-27	TK-1125 H-601: alpha-look risk-set - the eight rows of the three levers, the 500 $ rule, t	
+looks/src/riskset/books/tests.rs	35	0	test-of-partly	looks/src/riskset/books.rs	2026-12-27	2026-12-27	TK-1125 H-616: the assembly's rules held by tests; a missing crossing and a path-gate diff	
+looks/src/riskset/early.rs	521	0	not		2026-12-27	2026-12-27	TK-1125 H-617: the early stage - signs of a faster histogram, event bars and the give-back	main:RiskSet
+looks/src/riskset/early_money.rs	326	0	not		2026-12-27	2026-12-27	TK-1125 H-617: the count of the signs, the $ of the passing ones and an at-once control	main:RiskSet
+looks/src/riskset/early_tests.rs	74	0	test-of-not	looks/src/riskset/early.rs	2026-12-27	2026-12-27	TK-1125 H-617: the early stage - signs of a faster histogram, event bars and the give-back	
+looks/src/riskset/exitwalk.rs	188	188	used	reader	2026-12-27	2026-12-27	TK-1125 H-603: the market orders of picked rows walked through the vendor's book	
+looks/src/riskset/late.rs	260	149	partly	reader	2026-12-27	2026-12-27	TK-1125 H-601: risk-set - the flight as the reader's argument, LS alone for the site, the 	
+looks/src/riskset/lots.rs	284	138	partly	reader	2026-12-26	2026-12-27	TK-1125 H-601: alpha-look risk-set - the eight rows of the three levers, the 500 $ rule, t	
+looks/src/riskset/mod.rs	161	141	partly	reader	2026-12-26	2026-12-27	TK-1125 H-601: alpha-look risk-set - the eight rows of the three levers, the 500 $ rule, t	
+looks/src/riskset/money.rs	770	376	partly	reader	2026-12-26	2026-12-28	TK-1125 H-601: alpha-look risk-set - the eight rows of the three levers, the 500 $ rule, t	
+looks/src/riskset/row.rs	555	48	partly	reader	2026-12-27	2026-12-27	TK-1125: the risk row of § 4 - a reader with dates (risk-set --stage row) and its stage in	
+looks/src/riskset/row_tests.rs	35	0	test-of-partly	looks/src/riskset/row.rs	2026-12-27	2026-12-27	TK-1125: the risk row of § 4 - a reader with dates (risk-set --stage row) and its stage in	
+looks/src/riskset/site.rs	351	0	not		2026-12-26	2026-12-27	TK-1125 H-601: risk-set - the site stage (four countings of all three levers), clippy	main:RiskSet
+looks/src/riskset/split.rs	1028	1028	used	reader	2026-12-27	2026-12-27	TK-1125 H-603: --stage split - the first part at a limit, at Z1, at W, the rest to W or Z2	
+looks/src/riskset/split_tests.rs	192	0	test-of-used	looks/src/riskset/split.rs	2026-12-27	2026-12-27	TK-1125 H-603: --stage split - the first part at a limit, at Z1, at W, the rest to W or Z2	
+looks/src/riskset/tests.rs	91	0	test-of-partly	looks/src/riskset/mod.rs	2026-12-27	2026-12-27	TK-1125 H-601: risk-set - the verifier's texts, the take as a setting of the staged book, 	
+looks/src/riskset/walk.rs	98	98	used	reader	2026-12-26	2026-12-27	TK-1125 H-601: alpha-look risk-set - the eight rows of the three levers, the 500 $ rule, t	
+looks/src/settle/data.rs	87	0	not		2026-12-25	2026-12-25	TK-1127 H-578: alpha-look settle - the last half hour of a contract as a pair; the past co	main:Settle
+looks/src/settle/mod.rs	74	0	not		2026-12-25	2026-12-25	TK-1127 H-578: alpha-look settle - the last half hour of a contract as a pair; the past co	main:Settle
+looks/src/settle/past.rs	499	0	not		2026-12-25	2026-12-25	TK-1127 H-578: alpha-look settle - the last half hour of a contract as a pair; the past co	main:Settle
+looks/src/settle/play.rs	690	0	not		2026-12-25	2026-12-25	TK-1127 H-578: the critic's ten texts - own bounds, 84 contracts, the word on x 8 %, the p	main:Settle
+looks/src/settle/seen.rs	52	0	not		2026-12-25	2026-12-25	TK-1127 H-578: alpha-look settle - the last half hour of a contract as a pair; the past co	main:Settle
+looks/src/settle/sim.rs	478	0	not		2026-12-25	2026-12-25	TK-1127 H-578: alpha-look settle - the last half hour of a contract as a pair; the past co	main:Settle
+looks/src/settle/tape.rs	79	0	not		2026-12-25	2026-12-25	TK-1127 H-578: the result of the one read (PS-1574) - the pair pays; minute and index tabl	main:Settle
+looks/src/settle/tests.rs	235	0	test-of-not	looks/src/settle/mod.rs	2026-12-25	2026-12-25	TK-1127 H-578: alpha-look settle - the last half hour of a contract as a pair; the past co	
+looks/src/settle/word.rs	75	0	not		2026-12-25	2026-12-25	TK-1127 H-578: the critic's ten texts - own bounds, 84 contracts, the word on x 8 %, the p	main:Settle
+looks/src/spent.rs	753	0	not		2026-12-24	2026-12-24	TK-1125: H-541 reader alpha-look spent (the stick's dollars, a burst by its first order, o	main:Spent main:Pulled
+looks/src/spent/stats.rs	407	0	not		2026-12-24	2026-12-24	TK-1125: H-541 reader alpha-look spent (the stick's dollars, a burst by its first order, o	main:Spent main:Pulled
+looks/src/spent/stick.rs	287	0	not		2026-12-24	2026-12-24	TK-1125: H-541 reader alpha-look spent (the stick's dollars, a burst by its first order, o	main:Spent
+looks/src/splitentry/book.rs	264	0	not		2026-12-26	2026-12-26	TK-1125 H-588: split-entry module (rows, gate, controls, book counts); nothing read	main:SplitEntry
+looks/src/splitentry/engine.rs	151	0	not		2026-12-26	2026-12-26	TK-1125 H-590: split-entry --engine, the held sends of the replay against the engine's	main:SplitEntry
+looks/src/splitentry/mod.rs	385	0	not		2026-12-26	2026-12-26	TK-1125 H-588: split-entry module (rows, gate, controls, book counts); nothing read	main:SplitEntry
+looks/src/splitentry/sim.rs	266	0	not		2026-12-26	2026-12-26	TK-1125 H-588: split-entry module (rows, gate, controls, book counts); nothing read	main:SplitEntry main:TipQuotes
+looks/src/splitentry/tables.rs	515	0	not		2026-12-26	2026-12-26	TK-1125 H-588: split-entry module (rows, gate, controls, book counts); nothing read	main:SplitEntry
+looks/src/splitentry/tests.rs	179	0	test-of-not	looks/src/splitentry/mod.rs	2026-12-26	2026-12-26	TK-1125 H-588: split-entry module (rows, gate, controls, book counts); nothing read	
+looks/src/splitentry/wait.rs	593	0	not		2026-12-26	2026-12-26	TK-1125 H-589: the held send, its controls and tables (nothing read)	main:SplitEntry
+looks/src/spotmarket/blows.rs	258	0	not		2026-12-25	2026-12-25	TK-1125 H-563: alpha-look spot-market, the blind count of spot sticks	main:SpotMarket
+looks/src/spotmarket/classes.rs	236	0	not		2026-12-25	2026-12-25	TK-1125 H-563: alpha-look spot-market, the blind count of spot sticks	main:SpotMarket
+looks/src/spotmarket/futures.rs	182	0	not		2026-12-25	2026-12-25	TK-1125 H-563: alpha-look spot-market, the blind count of spot sticks	main:SpotMarket
+looks/src/spotmarket/gate.rs	114	0	not		2026-12-25	2026-12-25	TK-1125 H-563: a dislocated contract is the same coin; other quotes get a dollar rate; the	main:SpotMarket
+looks/src/spotmarket/mod.rs	109	0	not		2026-12-25	2026-12-25	TK-1125 H-563: alpha-look spot-market, the blind count of spot sticks	main:SpotMarket
+looks/src/spotmarket/pairs.rs	197	0	not		2026-12-25	2026-12-25	TK-1125 H-563: alpha-look spot-market, the blind count of spot sticks	main:SpotMarket
+looks/src/spotmarket/prove.rs	93	0	not		2026-12-25	2026-12-27	TK-1125 H-563: alpha-look spot-market, the blind count of spot sticks	main:SpotMarket
+looks/src/spotmarket/read.rs	144	0	not		2026-12-25	2026-12-25	TK-1125 H-563: alpha-look spot-market, the blind count of spot sticks	main:SpotMarket
+looks/src/spotmarket/report.rs	412	0	not		2026-12-25	2026-12-25	TK-1125 H-563: alpha-look spot-market, the blind count of spot sticks	main:SpotMarket
+looks/src/spotmarket/sieve.rs	330	0	not		2026-12-25	2026-12-25	TK-1125 H-563: alpha-look spot-market, the blind count of spot sticks	main:SpotMarket
+looks/src/spotmarket/tests.rs	183	0	test-of-not	looks/src/spotmarket/mod.rs	2026-12-25	2026-12-25	TK-1125 H-563: alpha-look spot-market, the blind count of spot sticks	
+looks/src/stepchange/bars.rs	129	116	partly	reader	2026-12-27	2026-12-28	TK-1125 H-606: the price step the exchange changed - K, the step against the coin, the coi	
+looks/src/stepchange/mod.rs	159	0	mods		2026-12-27	2026-12-27	TK-1125 H-606: the price step the exchange changed - K, the step against the coin, the coi	main:StepChange
+looks/src/stepchange/moment.rs	117	117	used	reader	2026-12-27	2026-12-27	TK-1125 H-606: the price step the exchange changed - K, the step against the coin, the coi	
+looks/src/stepchange/stats.rs	172	0	not		2026-12-27	2026-12-27	TK-1125 H-606: the price step the exchange changed - K, the step against the coin, the coi	main:StepChange main:LongLine
+looks/src/stepchange/steps.rs	334	238	partly	reader	2026-12-27	2026-12-27	TK-1125 H-606: the price step the exchange changed - K, the step against the coin, the coi	
+looks/src/stepchange/tables.rs	575	0	not		2026-12-27	2026-12-27	TK-1125 H-606: the price step the exchange changed - K, the step against the coin, the coi	main:StepChange
+looks/src/tipquotes/book.rs	323	0	not		2026-12-26	2026-12-26	TK-1125 H-591: the reader of the whole book; reach and pulled frozen before any outcome	main:TipQuotes
+looks/src/tipquotes/cut.rs	269	0	not		2026-12-26	2026-12-26	TK-1125 H-586: tip-quotes module - cut, marks, gate (blind)	main:TipQuotes
+looks/src/tipquotes/data.rs	217	0	not		2026-12-26	2026-12-26	TK-1125 H-586: tip-quotes module - cut, marks, gate (blind)	main:TipQuotes
+looks/src/tipquotes/depth.rs	1023	0	not		2026-12-26	2026-12-26	TK-1125 H-595: the depth reader - the distance at which the known book reaches the coin's 	main:TipQuotes
+looks/src/tipquotes/enter.rs	1085	0	not		2026-12-26	2026-12-26	TK-1125 H-593: the reader of going in at once; the rows, the bar and the guess frozen befo	main:TipQuotes
+looks/src/tipquotes/flight.rs	450	0	not		2026-12-26	2026-12-26	TK-1125 H-586: tip-quotes - flight and live stages, cut driver (not run)	main:TipQuotes
+looks/src/tipquotes/fresh.rs	1013	0	not		2026-12-26	2026-12-26	TK-1125 H-591: the reader of the whole book; reach and pulled frozen before any outcome	main:TipQuotes
+looks/src/tipquotes/late.rs	212	0	not		2026-12-26	2026-12-26	TK-1125 H-587: freeze with the verifier's additions (own blow, sends and R, refused apart,	main:TipQuotes
+looks/src/tipquotes/live.rs	451	0	not		2026-12-26	2026-12-26	TK-1125 H-586: tip-quotes - flight and live stages, cut driver (not run)	main:TipQuotes
+looks/src/tipquotes/marks.rs	608	0	not		2026-12-26	2026-12-26	TK-1125 H-586: tip-quotes module - cut, marks, gate (blind)	main:TipQuotes
+looks/src/tipquotes/mod.rs	421	0	not		2026-12-26	2026-12-26	TK-1125 H-586: tip-quotes module - cut, marks, gate (blind)	main:TipQuotes
+looks/src/tipquotes/quiet.rs	1624	0	not		2026-12-26	2026-12-26	TK-1125 H-597: the page frozen - blind counts, the tape against the quotes, before any out	main:TipQuotes
+looks/src/tipquotes/quietbook.rs	1881	0	not		2026-12-26	2026-12-26	TK-1125 H-598: the book reader of the quiet falls' ways out	main:TipQuotes
+looks/src/tipquotes/raw.rs	189	0	not		2026-12-26	2026-12-26	TK-1125 H-587: freeze with the verifier's additions (own blow, sends and R, refused apart,	main:TipQuotes
+looks/src/tipquotes/speed.rs	743	0	not		2026-12-26	2026-12-26	TK-1125 H-587: the print-only return 4 ms before the send over live's stored orders (modul	main:TipQuotes
+looks/src/tipquotes/spot.rs	1059	0	not		2026-12-26	2026-12-26	TK-1125 H-592: the reader of spot and OKX along the stick; along and the bar frozen before	main:TipQuotes
+looks/src/tipquotes/stats.rs	192	0	not		2026-12-26	2026-12-26	TK-1125 H-586: tip-quotes module - cut, marks, gate (blind)	main:OpenLoss main:TipQuotes
+looks/src/tipquotes/tests.rs	470	0	test-of-not	looks/src/tipquotes/mod.rs	2026-12-26	2026-12-26	TK-1125 H-586: tip-quotes module - cut, marks, gate (blind)	
+looks/src/tipquotes/thin.rs	1862	0	not		2026-12-26	2026-12-26	TK-1125 H-594: thin-book reader - the span $ from the vendor book by its received and exch	main:TipQuotes
+looks/src/tipquotes/thin/hold.rs	682	0	not		2026-12-26	2026-12-26	TK-1125 H-596: the reader - blind borders, power and the time since the last stick; outcom	main:TipQuotes
+looks/src/upbit/measure.rs	189	0	not		2026-12-25	2026-12-25	TK-1127 H-567: alpha-look upbit, what is left after Upbit's notice	main:NoticesSeen main:NoticesTiers main:UpbitPast (+1)
+looks/src/upbit/mod.rs	383	0	not		2026-12-25	2026-12-25	TK-1127 H-567: alpha-look upbit, what is left after Upbit's notice	main:Upbit
+looks/src/upbit/stat.rs	39	0	not		2026-12-25	2026-12-25	TK-1127 H-567: alpha-look upbit, what is left after Upbit's notice	main:NoticesPast main:UpbitPast main:Settle (+1)
+looks/src/upbit/tables.rs	447	0	not		2026-12-25	2026-12-25	TK-1127 H-567: alpha-look upbit, what is left after Upbit's notice	main:Upbit
+looks/src/upbit/tests.rs	109	0	test-of-not	looks/src/upbit/mod.rs	2026-12-25	2026-12-25	TK-1127 H-567: alpha-look upbit, what is left after Upbit's notice	
+looks/src/upbitpast/fetch.rs	212	0	not		2026-12-25	2026-12-25	TK-1127 H-569: the reader alpha-look upbit-past (gate, blind, words)	main:NoticesDelist main:FundSecFiles main:NoticesTiers (+1)
+looks/src/upbitpast/mod.rs	287	0	not		2026-12-25	2026-12-25	TK-1127 H-569: the reader alpha-look upbit-past (gate, blind, words)	main:UpbitPast
+looks/src/upbitpast/stat.rs	169	0	not		2026-12-25	2026-12-25	TK-1127 H-569: the reader alpha-look upbit-past (gate, blind, words)	main:NoticesTiers main:UpbitPast
+looks/src/upbitpast/tables.rs	868	0	not		2026-12-25	2026-12-25	TK-1127 H-569: the reader alpha-look upbit-past (gate, blind, words)	main:UpbitPast
+looks/src/upbitpast/tests.rs	131	0	test-of-not	looks/src/upbitpast/mod.rs	2026-12-25	2026-12-25	TK-1127 H-569: the reader alpha-look upbit-past (gate, blind, words)	
+looks/src/upbitpast/trade.rs	262	0	not		2026-12-25	2026-12-25	TK-1127 H-569: the reader alpha-look upbit-past (gate, blind, words)	main:NoticesTiers main:UpbitPast
+looks/src/usdcpair/attack.rs	135	0	not		2026-12-25	2026-12-25	TK-1125 H-564: the attack and left-out tables in their own file (report under 500 lines)	main:Usdcpair
+looks/src/usdcpair/books.rs	239	0	not		2026-12-25	2026-12-25	TK-1125 H-564: the pierced order: the critic's episodes in Rust, the vendor's books of the	main:Usdcpair
+looks/src/usdcpair/clock.rs	110	0	not		2026-12-25	2026-12-25	TK-1125 H-564: alpha-look usdcpair, the gaps of the thin USDC contract from the deep USDT 	main:Usdcpair
+looks/src/usdcpair/engine.rs	415	0	not		2026-12-25	2026-12-25	TK-1125 H-564: alpha-look usdcpair, the gaps of the thin USDC contract from the deep USDT 	main:Usdcpair
+looks/src/usdcpair/episodes.rs	171	0	not		2026-12-25	2026-12-25	TK-1125 H-564: the pierced order: the critic's episodes in Rust, the vendor's books of the	main:Usdcpair
+looks/src/usdcpair/feed.rs	132	0	not		2026-12-25	2026-12-25	TK-1125 H-564: alpha-look usdcpair, the gaps of the thin USDC contract from the deep USDT 	main:Usdcpair
+looks/src/usdcpair/mod.rs	211	0	not		2026-12-25	2026-12-25	TK-1125 H-564: alpha-look usdcpair, the gaps of the thin USDC contract from the deep USDT 	main:Usdcpair
+looks/src/usdcpair/pierce.rs	382	0	not		2026-12-25	2026-12-25	TK-1125 H-564: the pierced order: the critic's episodes in Rust, the vendor's books of the	main:Usdcpair
+looks/src/usdcpair/report.rs	490	0	not		2026-12-25	2026-12-25	TK-1125 H-564: alpha-look usdcpair, the gaps of the thin USDC contract from the deep USDT 	main:Usdcpair
+looks/src/usdcpair/rows.rs	74	0	not		2026-12-25	2026-12-25	TK-1125 H-564: alpha-look usdcpair, the gaps of the thin USDC contract from the deep USDT 	main:Usdcpair
+looks/src/usdcpair/tests.rs	133	0	test-of-not	looks/src/usdcpair/mod.rs	2026-12-25	2026-12-25	TK-1125 H-564: alpha-look usdcpair, the gaps of the thin USDC contract from the deep USDT 	
+looks/src/usdcpair/word.rs	444	0	not		2026-12-25	2026-12-25	TK-1125 H-564: the pierced order: the critic's episodes in Rust, the vendor's books of the	main:Usdcpair
+looks/src/usdcpair/wordtables.rs	304	0	not		2026-12-25	2026-12-25	TK-1125 H-564: the pierced order: the critic's episodes in Rust, the vendor's books of the	main:Usdcpair
+looks/src/wallfive.rs	160	0	not		2026-12-25	2026-12-25	TK-1125 H-547 / H-552 (PS-1566): alpha-look wall-five - the wall's own step and why 5, not	main:WallFive
+looks/src/wallfive/draws.rs	132	0	not		2026-12-25	2026-12-25	TK-1125 H-547 / H-552 (PS-1566): alpha-look wall-five - the wall's own step and why 5, not	main:WallFive
+looks/src/wallfive/five.rs	833	0	not		2026-12-25	2026-12-25	TK-1125 H-547 / H-552 (PS-1566): alpha-look wall-five - the wall's own step and why 5, not	main:WallFive
+looks/src/wallfive/tests.rs	154	0	test-of-not	looks/src/wallfive.rs	2026-12-25	2026-12-25	TK-1125 H-547 / H-552 (PS-1566): alpha-look wall-five - the wall's own step and why 5, not	
+looks/src/wallfive/wall.rs	578	0	not		2026-12-25	2026-12-25	TK-1125 H-547 / H-552 (PS-1566): alpha-look wall-five - the wall's own step and why 5, not	main:WallFive
+src/alloc_count.rs	130	51	partly	engine+reader	2026-09-08	2026-09-08	feat(stats, conn, probe): wave 2, with the review's findings applied	
+src/bin/alpha-feat.rs	443	0	not		2026-11-18	2026-11-24	TK-609: передача дел — добавка с размерами склада TK-607	
+src/bin/alpha-wick.rs	1738	0	not		2026-12-18	2026-12-20	TK-1125: Rust stack walker (alpha-wick): grid filter, centre with memory, stack_walk, 1-s 	
+src/bin/alpha-wickentry.rs	1308	0	dispatch		2026-12-18	2026-12-28	TK-1125 В-339: Rust entry engines (src/wickentry, alpha-wickentry): R0 gate cell and W10s1	
+src/bin/alpha-wickfit.rs	732	0	not		2026-12-18	2026-12-20	TK-1125: Rust port of the per-coin fit inputs (alpha::wickfit): NATR, watchlist rank, gate	
+src/bin/alpha-wicknull.rs	137	0	not		2026-12-18	2026-12-18	TK-1125: wick nulls and per-coin metrics in Rust (alpha-wicknull): numpy-exact PCG64 draws	
+src/bin/alpha-wickwin.rs	267	0	not		2026-12-20	2026-12-20	TK-1125 month C windows: Rust port of the armed-window builder (alpha-wickwin: windows, ba	
+src/breakout/bars42.rs	577	49	partly	reader	2026-12-06	2026-12-20	TK-899 B2: merged minute-bar store .m42 + window references B42\x02 (Rust reader, b42-expa	
+src/breakout/bars42_tests.rs	243	0	test-of-partly	src/breakout/bars42.rs	2026-12-06	2026-12-20	TK-899 B2: merged minute-bar store .m42 + window references B42\x02 (Rust reader, b42-expa	
+src/breakout/cli.rs	1403	0	not		2026-11-14	2026-12-20	П-42: модуль breakout (агрегатный рантайм), тесты, оси; журнал: шум базы до чтения вариант	breakout/cli:Serve main:Breakout
+src/breakout/cols_tests.rs	331	0	test-of-not	?	2026-11-29	2026-12-01	TK-776 V1-E: источники vol (ColSpec, Sym::col, ATR Уайлдера / ширина Боллинджера / диапазо	
+src/breakout/costs.rs	18	0	not		2026-12-10	2026-12-10	TK-981: удалить мёртвый Rust (lob, bybit, statarb, book, stats, binlog, feed), оставить co	breakout/cli:Xselect breakout/cli:Xgrid breakout/cli:Grid (+1)
+src/breakout/data.rs	1130	0	not		2026-11-14	2026-12-16	П-42: модуль breakout (агрегатный рантайм), тесты, оси; журнал: шум базы до чтения вариант	breakout/cli:B42Expand breakout/cli:BarsRef breakout/cli:Convert (+27)
+src/breakout/feat/deriv.rs	252	0	not		2026-11-18	2026-11-18	TK-609 WIP: волна 1, порт A (поток + деривативы) — numpy/pandas-совместимые примитивы, flo	
+src/breakout/feat/f12.rs	1399	0	not		2026-11-19	2026-12-06	TK-611: порт f12 (CandWorker U0) в alpha-feat f12 — код, ворота, замер; передача дел v1	
+src/breakout/feat/f12_tests.rs	416	0	test-of-not	src/breakout/feat/f12.rs	2026-11-19	2026-11-24	TK-611: порт f12 (CandWorker U0) в alpha-feat f12 — код, ворота, замер; передача дел v1	
+src/breakout/feat/fast.rs	266	0	not		2026-11-22	2026-11-23	TK-681: режим alpha-feat fast — короткие окна токсичного потока и ускорение ленты (50 стол	
+src/breakout/feat/fast_tests.rs	493	0	test-of-not	src/breakout/feat/fast.rs	2026-11-22	2026-11-23	TK-681: режим alpha-feat fast — короткие окна токсичного потока и ускорение ленты (50 стол	
+src/breakout/feat/flow.rs	380	0	not		2026-11-18	2026-11-19	TK-609 WIP: волна 1, порт A (поток + деривативы) — numpy/pandas-совместимые примитивы, flo	alpha-feat:All alpha-feat:Deriv alpha-feat:Flow
+src/breakout/feat/io.rs	280	0	not		2026-11-18	2026-11-19	TK-609: передача дел — добавка с размерами склада TK-607	alpha-feat:All alpha-feat:Deriv alpha-feat:Flow
+src/breakout/feat/mod.rs	30	0	not		2026-11-18	2026-11-22	TK-609: передача дел — добавка с размерами склада TK-607	
+src/breakout/feat/npcompat.rs	86	0	not		2026-11-18	2026-11-18	TK-609 WIP: волна 1, порт A (поток + деривативы) — numpy/pandas-совместимые примитивы, flo	alpha-feat:All alpha-feat:Deriv alpha-feat:Flow
+src/breakout/feat/pdcompat.rs	215	0	not		2026-11-18	2026-11-18	TK-609 WIP: волна 1, порт A (поток + деривативы) — numpy/pandas-совместимые примитивы, flo	alpha-wickentry:OpenInt wickentry/book:Flying wickentry/book:Burst (+3)
+src/breakout/feat/tcount.rs	214	0	not		2026-11-20	2026-11-20	TK-638: alpha-feat tcount (n60/n24 в окнах пула tick) + тесты; §13.36 п. 4/7/9 по критику 	
+src/breakout/feat/tcount_tests.rs	158	0	test-of-not	src/breakout/feat/tcount.rs	2026-11-20	2026-11-20	TK-638: alpha-feat tcount (n60/n24 в окнах пула tick) + тесты; §13.36 п. 4/7/9 по критику 	
+src/breakout/feat/tests.rs	1042	0	test-of-not	src/breakout/feat/mod.rs	2026-11-18	2026-11-23	TK-609: передача дел — добавка с размерами склада TK-607	
+src/breakout/feat/tox.rs	761	0	not		2026-11-21	2026-11-22	TK-671: alpha-feat tox — порт TOX13 (tk600_feat) на Rust, тесты, скрипт ворот	
+src/breakout/feat/tox_tests.rs	551	0	test-of-not	src/breakout/feat/tox.rs	2026-11-21	2026-11-22	TK-671: alpha-feat tox — порт TOX13 (tk600_feat) на Rust, тесты, скрипт ворот	
+src/breakout/feat/trades.rs	517	0	not		2026-11-18	2026-11-23	TK-609 WIP: волна 1, порт A (поток + деривативы) — numpy/pandas-совместимые примитивы, flo	alpha-feat:All alpha-feat:Deriv alpha-feat:Flow (+3)
+src/breakout/feat/tsize.rs	191	0	not		2026-11-20	2026-11-20	TK-639: alpha-feat tsize (число сделок и оборот в окнах 1/6/12/24 ч), tk639_{feat,run,post	
+src/breakout/feat/tsize_tests.rs	191	0	test-of-not	src/breakout/feat/tsize.rs	2026-11-20	2026-11-20	TK-639: alpha-feat tsize (число сделок и оборот в окнах 1/6/12/24 ч), tk639_{feat,run,post	
+src/breakout/fingerprint.rs	905	0	not		2026-12-01	2026-12-13	TK-806 WIP: RunOpts/FillOpts/CandOpts (D2), fingerprint без Debug (D3), RunEnv (D8); A1 — 	breakout/cli:Export breakout/cli:Lower main:Breakout
+src/breakout/fingerprint_tests.rs	14	0	test-of-not	src/breakout/fingerprint.rs	2026-12-01	2026-12-01	TK-806: тест-золото отпечатка (строка живого 82b36f288); гейт против живого — прошёл (а–г)	
+src/breakout/flot.rs	114	0	not		2026-12-01	2026-12-01	TK-808 (WIP): ключи места и лесенки первой пачки; лесенка gk/gs/gp (flot.rs, тесты, гейт в	breakout/cli:Grid main:Breakout
+src/breakout/ftab.rs	306	0	not		2026-11-18	2026-12-05	v21: ключи движка П-42 §13.21 (sn/sg/sb/sr/sd NATR-стоп, tj шаг тейков, fa/fo/fv + --ftab 	breakout/cli:Xgrid breakout/cli:Grid main:Breakout
+src/breakout/funnel.rs	296	0	not		2026-11-29	2026-12-02	TK-749 WIP: воронка уровней (P42_FUNNEL), карточка с состоянием; не компилировалось	breakout/cli:Grid main:Breakout
+src/breakout/graph.rs	1109	0	not		2026-11-29	2026-12-13	TK-776a WIP: graph v1 (lower/export), --graph, review_loop --graph	breakout/cli:Export breakout/cli:Lower breakout/cli:Xselect (+5)
+src/breakout/graph/keys.rs	156	0	not		2026-12-01	2026-12-01	TK-804 (WIP): ключи движка из одного источника — keys.tsv/presets.json → breakout keys --j	main:Breakout
+src/breakout/graph/keys_tests.rs	151	0	test-of-not	src/breakout/graph/keys.rs	2026-12-01	2026-12-02	TK-804 (WIP): ключи движка из одного источника — keys.tsv/presets.json → breakout keys --j	
+src/breakout/graph/tests.rs	193	0	test-of-not	src/breakout/graph.rs	2026-11-29	2026-12-02	TK-776a WIP: graph v1 (lower/export), --graph, review_loop --graph	
+src/breakout/graph/v2.rs	1442	0	not		2026-11-30	2026-12-13	TK-776 V2-E: граф v2 — блоки с гнёздами и провода, Params::off(), tr=0, keys --json, defau	breakout/cli:Export breakout/cli:Lower breakout/cli:Xselect (+5)
+src/breakout/graph/v2_tests.rs	227	0	test-of-not	src/breakout/graph/v2.rs	2026-11-30	2026-12-01	TK-776 V2-E: граф v2 — блоки с гнёздами и провода, Params::off(), tr=0, keys --json, defau	
+src/breakout/grid.rs	1342	0	not		2026-11-30	2026-12-17	TK-790: карточка (замеры, дизайн) и черновик breakout grid (не подключён)	breakout/cli:Grid main:Breakout
+src/breakout/grid/tests.rs	597	0	test-of-not	src/breakout/grid.rs	2026-11-30	2026-12-17	TK-790: breakout grid — совместная сетка входов П-42 §13.84 (9,2 млн испытаний за 10 мин),	
+src/breakout/jline.rs	207	0	not		2026-11-29	2026-12-02	TK-773b: наклонная линия на минутках — треть ставки первой пачкой (ключи j*)	breakout/cli:Grid main:Breakout
+src/breakout/levels.rs	1145	0	not		2026-11-14	2026-12-07	П-42: модуль breakout (агрегатный рантайм), тесты, оси; журнал: шум базы до чтения вариант	breakout/cli:Tick breakout/cli:Serve breakout/cli:Grid (+1)
+src/breakout/lx4_tests.rs	754	0	test-of-not	?	2026-11-24	2026-12-01	TK-697 D №1: ключ движка lx = 4 (наклонная линия по lk последним разворотам, lk/ld/lsl; вы	
+src/breakout/lx_tests.rs	526	0	test-of-not	?	2026-11-21	2026-12-07	TK-668: ключ движка lx / lw (источники уровней D / W / P) + тесты lx_tests.rs	
+src/breakout/memo.rs	188	0	not		2026-11-25	2026-12-11	TK-706: A3 (LTO+abort: попадание −25,8 % стены), память исходов хода (код + тесты, не пров	breakout/cli:Xmap breakout/cli:Xcols breakout/cli:Xselect (+5)
+src/breakout/mod.rs	256	0	mods		2026-11-14	2026-12-16	П-42: модуль breakout (агрегатный рантайм), тесты, оси; журнал: шум базы до чтения вариант	breakout/cli:Convert breakout/cli:BarsFund breakout/cli:BarsAdd (+9)
+src/breakout/orders.rs	665	0	not		2026-11-28	2026-12-11	TK-743: engine order log and setup levels (--keep-orders), V0nt run scripts; handoff at 26	breakout/cli:Xmap breakout/cli:Xcols breakout/cli:Xselect (+5)
+src/breakout/params.rs	2697	0	not		2026-11-14	2026-12-13	П-42: модуль breakout (агрегатный рантайм), тесты, оси; журнал: шум базы до чтения вариант	breakout/cli:Export breakout/cli:Lower breakout/cli:Xmap (+7)
+src/breakout/place.rs	189	0	not		2026-12-01	2026-12-01	TK-808 (WIP): ключи места и лесенки первой пачки; лесенка gk/gs/gp (flot.rs, тесты, гейт в	breakout/cli:Grid main:Breakout
+src/breakout/portfolio.rs	253	0	not		2026-11-14	2026-12-10	П-42: модуль breakout (агрегатный рантайм), тесты, оси; журнал: шум базы до чтения вариант	breakout/cli:Grid main:Breakout
+src/breakout/rowcache.rs	359	0	not		2026-12-16	2026-12-16	TK-1115 part LS: list lane speed — windows at once (16 of 16 md5-equal, 101.9 s vs 207.3 s	breakout/cli:Xcols breakout/cli:Tick breakout/cli:Serve (+2)
+src/breakout/rowcache/tests.rs	195	0	test-of-not	src/breakout/rowcache.rs	2026-12-16	2026-12-16	TK-1115 part LS: list lane speed — windows at once (16 of 16 md5-equal, 101.9 s vs 207.3 s	
+src/breakout/run_env.rs	198	0	not		2026-12-01	2026-12-04	TK-806 WIP: RunOpts/FillOpts/CandOpts (D2), fingerprint без Debug (D3), RunEnv (D8); A1 — 	breakout/cli:Xmap breakout/cli:Xcols breakout/cli:Xselect (+5)
+src/breakout/serve.rs	372	0	not		2026-11-30	2026-12-13	TK-778: breakout serve — резидентный движок окна (черновик, сборка)	breakout/cli:Serve main:Breakout
+src/breakout/sigcache.rs	550	0	not		2026-11-18	2026-12-07	TK-607: код L1 (склад сделок), L2 (кэш сигналов), L4 (ленивые NATR/бары), L5 (i64-путь), д	breakout/cli:Tick breakout/cli:Serve main:Breakout
+src/breakout/sigcache_tests.rs	269	0	test-of-not	src/breakout/sigcache.rs	2026-11-18	2026-12-07	TK-607: код L1 (склад сделок), L2 (кэш сигналов), L4 (ленивые NATR/бары), L5 (i64-путь), д	
+src/breakout/signals.rs	159	0	not		2026-11-14	2026-11-14	П-42: модуль breakout (агрегатный рантайм), тесты, оси; журнал: шум базы до чтения вариант	main:Breakout
+src/breakout/store.rs	666	71	partly	engine+reader	2026-11-18	2026-12-02	TK-607: код L1 (склад сделок), L2 (кэш сигналов), L4 (ленивые NATR/бары), L5 (i64-путь), д	
+src/breakout/store/fold.rs	121	0	not		2026-11-19	2026-11-19	TK-609 v6: flow_coin — сутки без эпизодов свёрнуты со склада прямо в гистограмму (store::f	breakout/cli:StoreFill wickentry/bybit:Gate wickentry/bybit:Fetch (+5)
+src/breakout/store_fill.rs	408	0	not		2026-11-19	2026-12-06	TK-607: store-fill — общее заполнение склада суточных сделок со сверкой на лету (код не ко	breakout/cli:BarsAdd breakout/cli:StoreFill main:Breakout
+src/breakout/store_tests.rs	1298	0	test-of-partly	src/breakout/store.rs	2026-11-18	2026-12-04	TK-607: код L1 (склад сделок), L2 (кэш сигналов), L4 (ленивые NATR/бары), L5 (i64-путь), д	
+src/breakout/switches.rs	271	0	not		2026-11-29	2026-12-03	TK-775: переключатели правил входа «Сделок» — P42_SW (движок), tk775_pack.py, lib/switches	breakout/cli:Grid main:Breakout
+src/breakout/switches_tests.rs	74	0	test-of-not	src/breakout/switches.rs	2026-11-29	2026-11-29	TK-775: переключатели правил входа «Сделок» — P42_SW (движок), tk775_pack.py, lib/switches	
+src/breakout/tests.rs	781	0	test-of-mods	src/breakout/mod.rs	2026-11-14	2026-12-06	П-42: модуль breakout (агрегатный рантайм), тесты, оси; журнал: шум базы до чтения вариант	
+src/breakout/tick.rs	71	0	not		2026-11-14	2026-12-13	П-42 v2: движок по сделкам (breakout tick), 14 тестов, скрипты шага A/B; топ-3 по правилу 	breakout/cli:StoreFill alpha-wick:Exitmae alpha-wickwin:Build (+12)
+src/breakout/tick/alt.rs	97	0	not		2026-12-07	2026-12-07	TK-929: far take H10 dd remedies — keys fpl/fzb/fzbl/fzy/fzm, alt series, 10 cells x 3 bas	breakout/cli:Grid main:Breakout
+src/breakout/tick/cands.rs	1335	0	not		2026-12-01	2026-12-04	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:Tick breakout/cli:Serve breakout/cli:Grid (+1)
+src/breakout/tick/ctr.rs	93	0	not		2026-12-01	2026-12-04	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:Tick breakout/cli:Serve breakout/cli:Grid (+1)
+src/breakout/tick/entry.rs	571	0	not		2026-12-01	2026-12-02	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:Grid main:Breakout
+src/breakout/tick/fresh.rs	228	0	not		2026-12-01	2026-12-01	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:Grid main:Breakout
+src/breakout/tick/ladder.rs	285	0	not		2026-12-07	2026-12-07	TK-936: entry ladder keys lq/lqt/lqx/lqw/lqe/lqf (WIP, tests pending)	breakout/cli:Grid main:Breakout
+src/breakout/tick/maker.rs	179	0	not		2026-12-01	2026-12-01	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:Xmap breakout/cli:Xcols breakout/cli:Xselect (+5)
+src/breakout/tick/plan.rs	363	0	not		2026-12-01	2026-12-11	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:Xmap breakout/cli:Xcols breakout/cli:Xselect (+5)
+src/breakout/tick/pos.rs	1059	0	not		2026-12-01	2026-12-13	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:Grid main:Breakout
+src/breakout/tick/retest.rs	112	0	not		2026-12-13	2026-12-13	TK-1038: engine keys rw (return exit paused from the break) and rre (re-sell on the retest	breakout/cli:Grid main:Breakout
+src/breakout/tick/round.rs	148	0	not		2026-12-02	2026-12-02	TK-827: ключи rnt, rns, lvs (круглые числа и уровни) — код, тесты, скрипты пакета; состоян	breakout/cli:Grid main:Breakout
+src/breakout/tick/run.rs	1689	0	not		2026-12-01	2026-12-13	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:Grid main:Breakout
+src/breakout/tick/run_sre_tests.rs	170	0	test-of-not	?	2026-12-11	2026-12-11	TK-999 WIP: stuck-busy exit key (sk / skf / sre), tests, registries; not yet reviewed or r	
+src/breakout/tick/settle.rs	137	0	not		2026-12-01	2026-12-10	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:Grid main:Breakout
+src/breakout/tick/sigs.rs	490	0	not		2026-12-01	2026-12-16	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:Tick breakout/cli:Serve breakout/cli:Xgrid (+2)
+src/breakout/tick/sim.rs	762	0	not		2026-12-01	2026-12-13	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:Grid main:Breakout
+src/breakout/tick/src.rs	750	0	not		2026-12-01	2026-12-16	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:StoreFill wickentry/newhighs:WallFetch alpha-wick:Exitmae (+27)
+src/breakout/tick/stops.rs	287	0	not		2026-12-01	2026-12-11	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:Grid main:Breakout
+src/breakout/tick/stuck.rs	322	0	not		2026-12-11	2026-12-11	TK-999 WIP: stuck-busy exit key (sk / skf / sre), tests, registries; not yet reviewed or r	breakout/cli:Xmap breakout/cli:Xcols breakout/cli:Xselect (+5)
+src/breakout/tick/stuck_tests.rs	394	0	test-of-not	src/breakout/tick/stuck.rs	2026-12-11	2026-12-11	TK-999 WIP: stuck-busy exit key (sk / skf / sre), tests, registries; not yet reviewed or r	
+src/breakout/tick/sweep.rs	178	0	not		2026-12-02	2026-12-02	TK-832: ключи sw/swr/swd/swt — код перепробоя после закола (не собран), тесты, состояние и	breakout/cli:Tick breakout/cli:Serve breakout/cli:Xgrid (+2)
+src/breakout/tick/ticksize.rs	203	0	not		2026-12-01	2026-12-01	TK-809: tick.rs разложен по модулям tick/* (D1, перенос один в один); статики-счётчики фаз	breakout/cli:Xmap breakout/cli:Xcols breakout/cli:Xselect (+5)
+src/breakout/tick/xe.rs	142	0	not		2026-12-07	2026-12-13	TK-951: engine keys xe (external entry time) / xx (external exit time), file P42_XE, tests	breakout/cli:Grid main:Breakout
+src/breakout/tick_cli.rs	318	0	not		2026-11-14	2026-12-16	П-42 v2: движок по сделкам (breakout tick), 14 тестов, скрипты шага A/B; топ-3 по правилу 	breakout/cli:Xselect breakout/cli:Tick breakout/cli:Serve (+3)
+src/breakout/tick_cli/compute.rs	1054	0	not		2026-12-01	2026-12-16	TK-809: tick_cli.rs → корень + out.rs (писатели) + compute.rs (D9); дубли mean/pm; карточк	
+src/breakout/tick_cli/ext.rs	294	0	not		2026-12-02	2026-12-16	TK-825: breakout tick --ext-entries — внешние входы вместо фазы 1 (нули N1–N3 палача)	breakout/cli:Tick breakout/cli:Serve main:Breakout
+src/breakout/tick_cli/out.rs	727	0	not		2026-12-01	2026-12-09	TK-809: tick_cli.rs → корень + out.rs (писатели) + compute.rs (D9); дубли mean/pm; карточк	breakout/cli:Tick main:Breakout
+src/breakout/tick_cli/pdiag.rs	198	0	not		2026-12-01	2026-12-01	TK-812: лесенка gp=3 (убывают K:…:1) и выписка шага 0 P42_PDIAG (проторговка, POC, линия, 	
+src/breakout/tick_tests.rs	7270	0	test-of-not	src/breakout/tick.rs	2026-11-14	2026-12-13	П-42 v2: движок по сделкам (breakout tick), 14 тестов, скрипты шага A/B; топ-3 по правилу 	
+src/breakout/tick_tests/ext_tests.rs	386	0	test-of-not	?	2026-12-02	2026-12-16	TK-825: breakout tick --ext-entries — внешние входы вместо фазы 1 (нули N1–N3 палача)	
+src/breakout/tick_tests/flot_tests.rs	228	0	test-of-not	?	2026-12-01	2026-12-01	TK-808 (WIP): ключи места и лесенки первой пачки; лесенка gk/gs/gp (flot.rs, тесты, гейт в	
+src/breakout/tick_tests/fq_tests.rs	154	0	test-of-not	?	2026-11-29	2026-12-01	TK-761: проторговка у уровня fq/fqb (отрыв > полосы — отмена) и резкий подход ra/raw (В-23	
+src/breakout/tick_tests/jline_tests.rs	137	0	test-of-not	?	2026-11-29	2026-12-01	TK-773b: наклонная линия на минутках — треть ставки первой пачкой (ключи j*)	
+src/breakout/tick_tests/memo_tests.rs	373	0	test-of-not	?	2026-11-25	2026-12-09	TK-706: A3 (LTO+abort: попадание −25,8 % стены), память исходов хода (код + тесты, не пров	
+src/breakout/tick_tests/orders_tests.rs	199	0	test-of-not	?	2026-11-28	2026-11-28	TK-743: engine order log and setup levels (--keep-orders), V0nt run scripts; handoff at 26	
+src/breakout/tick_tests/owner_tests.rs	1287	0	test-of-not	?	2026-11-28	2026-12-04	TK-747: ключи lm / lz / fw / fz (уровень без средних, закол двух пивотов, свежесть по влад	
+src/breakout/tick_tests/place_tests.rs	199	0	test-of-not	?	2026-12-01	2026-12-01	TK-808: тесты места первой пачки (pl), WIP перед слиянием master	
+src/breakout/tick_tests/rp_tests.rs	257	0	test-of-not	?	2026-11-30	2026-12-11	TK-787 (WIP, не собиралось): окно fw/fx от экстремума пивота, ключ rp (касание внутри заде	
+src/breakout/tick_tests/sq_tests.rs	333	0	test-of-not	?	2026-11-29	2026-12-01	TK-756: сжатие NATR вместо порога NATR ≥ 0,40 % — ключи nq/nr/nb, 9 испытаний на 30 днях (	
+src/breakout/tick_tests/tk1038_tests.rs	532	0	test-of-not	?	2026-12-13	2026-12-13	TK-1038: engine keys rw (return exit paused from the break) and rre (re-sell on the retest	
+src/breakout/tick_tests/tk1044_tests.rs	104	0	test-of-not	?	2026-12-13	2026-12-13	TK-1044: engine key xea (external entry without the anchor gate, fill_next), 4 tests	
+src/breakout/tick_tests/tk1049_tests.rs	46	0	test-of-not	?	2026-12-13	2026-12-13	TK-1049: funding rows in the daily job (funding_fill.py, --rebuild, skipped-day fill), eng	
+src/breakout/tick_tests/tk789_tests.rs	193	0	test-of-not	?	2026-12-01	2026-12-11	TK-789: защиты от стопа 4 % — ключи lt, av/aw, sx/sxk/sxw (по умолчанию выкл.), тесты; инс	
+src/breakout/tick_tests/tk800_tests.rs	355	0	test-of-not	?	2026-12-01	2026-12-11	TK-800: выход стороной покупателя (xs), верх зоны (ez), rp=1 по умолчанию (B2), D1 за ключ	
+src/breakout/tick_tests/tk813_tests.rs	232	0	test-of-not	?	2026-12-01	2026-12-11	TK-813: ключи ps (стоп первой пачки по отмене идеи), jt (линия по барам), jq (доля второго	
+src/breakout/tick_tests/tk814_tests.rs	153	0	test-of-not	?	2026-12-01	2026-12-01	TK-814: ключи jv (оборот 15 мин до пробоя линии), jn (возраст линии на пробое); отвергнута	
+src/breakout/tick_tests/tk815_tests.rs	196	0	test-of-not	?	2026-12-01	2026-12-01	TK-815: ключ e2x — второй лот стоп-заявкой за уровнем на X bps вместо лимитки e2; выкл. по	
+src/breakout/tick_tests/tk827_tests.rs	247	0	test-of-not	?	2026-12-02	2026-12-11	TK-827: ключи rnt, rns, lvs (круглые числа и уровни) — код, тесты, скрипты пакета; состоян	
+src/breakout/tick_tests/tk832_tests.rs	682	0	test-of-not	?	2026-12-02	2026-12-07	TK-832: ключи sw/swr/swd/swt — код перепробоя после закола (не собран), тесты, состояние и	
+src/breakout/tick_tests/tk834_tests.rs	378	0	test-of-not	?	2026-12-02	2026-12-11	TK-834: ключи xc, xp (срабатывание выхода по бид-стороне, цена выхода к приходу заявки) — 	
+src/breakout/tick_tests/tk847_tests.rs	126	0	test-of-not	?	2026-12-03	2026-12-03	TK-847: key nc24 (aggTrades in 24 h before the candidate minute, default off), PS-1145 bat	
+src/breakout/tick_tests/tk852_tests.rs	148	0	test-of-not	?	2026-12-03	2026-12-03	TK-852: keys e1b, e1c (first lot in equal parts at e / e1b / e1c, conditional market entri	
+src/breakout/tick_tests/tk855_tests.rs	119	0	test-of-not	?	2026-12-04	2026-12-04	TK-855: P42_WATCH — levels alive at the coin's last data minute (<side>-watch.csv), defaul	
+src/breakout/tick_tests/tk865_tests.rs	311	0	test-of-not	?	2026-12-05	2026-12-11	TK-865: far part of the lot (keys fp fz fza fzr fzf fzt), tests	
+src/breakout/tick_tests/tk870_tests.rs	428	0	test-of-not	?	2026-12-05	2026-12-11	TK-870: fu (H4) and rm/rx (H1) compiled and tested (1859 tests, clippy, fmt); marketable-o	
+src/breakout/tick_tests/tk893_tests.rs	135	0	test-of-not	?	2026-12-06	2026-12-06	TK-893: engine key l2s (lot-2-only stop), H13 on K5N, final card, Chronicle L-752..755, m0	
+src/breakout/tick_tests/tk929_tests.rs	251	0	test-of-not	?	2026-12-07	2026-12-11	TK-929: far take H10 dd remedies — keys fpl/fzb/fzbl/fzy/fzm, alt series, 10 cells x 3 bas	
+src/breakout/tick_tests/tk936_tests.rs	311	0	test-of-not	?	2026-12-07	2026-12-07	TK-936: entry ladder keys lq/lqt/lqx/lqw/lqe/lqf (WIP, tests pending)	
+src/breakout/tick_tests/tk951_tests.rs	205	0	test-of-not	?	2026-12-07	2026-12-09	TK-951: engine keys xe (external entry time) / xx (external exit time), file P42_XE, tests	
+src/breakout/tick_tests/tk953_tests.rs	181	0	test-of-not	?	2026-12-07	2026-12-07	TK-953: engine keys x2 / x2m / x2f / x2q — lot 2 or an add-on lot at an external time (P42	
+src/breakout/tick_tests/tk954_tests.rs	99	0	test-of-not	?	2026-12-07	2026-12-07	TK-954 WIP: park features (park.py), models.py, export.py, engine keys xk / x2c / x2f + te	
+src/breakout/tick_tests/tk968_tests.rs	366	0	test-of-not	?	2026-12-09	2026-12-11	TK-968 P-3: engine key xbe (stop to the entry price at an external moment), cells3 / q3c /	
+src/breakout/tick_tests/tk985_tests.rs	116	0	test-of-not	?	2026-12-10	2026-12-10	TK-985: engine key s1 — lot 1's stop while lot 2 is pending (default off), tests tk985_tes	
+src/breakout/tick_tests/tk999_tests.rs	904	0	test-of-not	?	2026-12-11	2026-12-11	TK-999 WIP: stuck-busy exit key (sk / skf / sre), tests, registries; not yet reviewed or r	
+src/breakout/tick_tests/tn_tests.rs	643	0	test-of-not	?	2026-11-23	2026-12-11	TK-697 D №9: ключи движка tn / tno — первый тейк у следующего уровня (выключено = как было	
+src/breakout/tick_tests/tw_tests.rs	131	0	test-of-not	?	2026-11-30	2026-12-01	TK-799: адаптивный трейл — ключи tw/tg/tbm/tk/tsx/tan/tsd (выкл. по умолчанию), тесты	
+src/breakout/tick_tests/weak_tests.rs	309	0	test-of-not	?	2026-12-01	2026-12-01	TK-811: слабый пробой — закол каскада kc…kw, нога с объёмом ov…om, пропуск/пометка wm (вык	
+src/breakout/trade.rs	271	0	not		2026-11-14	2026-12-11	П-42: модуль breakout (агрегатный рантайм), тесты, оси; журнал: шум базы до чтения вариант	breakout/cli:Xmap breakout/cli:Xcols breakout/cli:Xselect (+5)
+src/breakout/units_tests.rs	291	0	test-of-not	?	2026-11-30	2026-12-11	TK-776 V3 (WIP): единица у каждой механики выхода (utp…uxb, Units), гнёзда ev/vs/vz/vx/pri	
+src/breakout/universe.rs	272	0	not		2026-11-29	2026-12-02	TK-754: P42_UNIVERSE universe mode for the interactive funnel (WIP: engine, scripts, card;	breakout/cli:Grid main:Breakout
+src/breakout/universe/coin.rs	263	0	not		2026-12-01	2026-12-01	TK-809: universe.rs → корень + jobs/coin/io (D9: счёт отдельно от заданий и ввода-вывода)	breakout/cli:Grid main:Breakout
+src/breakout/universe/io.rs	48	0	not		2026-12-01	2026-12-11	TK-809: universe.rs → корень + jobs/coin/io (D9: счёт отдельно от заданий и ввода-вывода)	breakout/cli:Grid main:Breakout
+src/breakout/universe/jobs.rs	34	0	not		2026-12-01	2026-12-01	TK-809: universe.rs → корень + jobs/coin/io (D9: счёт отдельно от заданий и ввода-вывода)	
+src/breakout/universe_tests.rs	112	0	test-of-not	src/breakout/universe.rs	2026-11-29	2026-11-29	TK-754: P42_UNIVERSE universe mode for the interactive funnel (WIP: engine, scripts, card;	
+src/breakout/volstop.rs	38	0	not		2026-11-22	2026-11-22	TK-676: стоп от волатильности — ключи vf/vs/va/vb/vp/v0/vm/vz/vr, vol_for (NATR 5, RV 5–60	breakout/cli:Grid main:Breakout
+src/breakout/volstop_tests.rs	249	0	test-of-not	src/breakout/volstop.rs	2026-11-22	2026-12-11	TK-676: стоп от волатильности — ключи vf/vs/va/vb/vp/v0/vm/vz/vr, vol_for (NATR 5, RV 5–60	
+src/breakout/weak.rs	191	0	not		2026-12-01	2026-12-01	TK-811: слабый пробой — закол каскада kc…kw, нога с объёмом ov…om, пропуск/пометка wm (вык	breakout/cli:Grid main:Breakout
+src/breakout/xgrid.rs	747	0	mods		2026-12-15	2026-12-16	TK-1108 WIP: xgrid grid engine — table build hook, exit kernel, portfolio walk with margin	breakout/cli:Xgrid main:Breakout
+src/breakout/xgrid/batch.rs	1116	0	not		2026-12-15	2026-12-16	TK-1108 part B: entry-side batch — superset table with per-signal in/drop masks per entry 	breakout/cli:Xgrid main:Breakout
+src/breakout/xgrid/batch/tests.rs	497	0	test-of-not	src/breakout/xgrid/batch.rs	2026-12-15	2026-12-16	TK-1108 part B: entry-side batch — superset table with per-signal in/drop masks per entry 	
+src/breakout/xgrid/blk.rs	1595	0	not		2026-12-15	2026-12-16	TK-1108 WIP (paused): rung 8 draft (block tables, --rung 8, default stays 7), rung 7 profi	breakout/cli:Xgrid main:Breakout
+src/breakout/xgrid/blk_tests.rs	616	0	test-of-not	src/breakout/xgrid/blk.rs	2026-12-15	2026-12-25	TK-1108 WIP (paused): rung 8 draft (block tables, --rung 8, default stays 7), rung 7 profi	
+src/breakout/xgrid/cube.rs	1083	0	not		2026-12-16	2026-12-16	TK-1116 part K: the per-signal cube (1-s path, 1-min bars, pre1s, fill index, BTC closes) 	breakout/cli:Xcols main:Breakout
+src/breakout/xgrid/cube_tests.rs	636	0	test-of-not	src/breakout/xgrid/cube.rs	2026-12-16	2026-12-16	TK-1116 part K: the per-signal cube (1-s path, 1-min bars, pre1s, fill index, BTC closes) 	
+src/breakout/xgrid/eval.rs	989	0	not		2026-12-15	2026-12-16	TK-1108 WIP: xgrid grid engine — table build hook, exit kernel, portfolio walk with margin	breakout/cli:Xsweepnull breakout/cli:Xselect breakout/cli:Xgrid (+1)
+src/breakout/xgrid/gt.rs	672	0	not		2026-12-15	2026-12-25	TK-1108 rung 11 (WIP): group tables once per run, lean trigger tables, guided blocks, tile	breakout/cli:Xgrid main:Breakout
+src/breakout/xgrid/index.rs	159	0	not		2026-12-15	2026-12-16	TK-1108: margin boxes of the portfolio grid, segment and event kernels, lazy outcomes, blo	breakout/cli:Xmap breakout/cli:Xcols breakout/cli:Xgrid (+1)
+src/breakout/xgrid/kernel.rs	1874	0	not		2026-12-15	2026-12-15	TK-1108 WIP: xgrid grid engine — table build hook, exit kernel, portfolio walk with margin	breakout/cli:Xselect breakout/cli:Xgrid main:Breakout
+src/breakout/xgrid/mask.rs	181	0	not		2026-12-15	2026-12-15	TK-1112 part B: the mask axis `en` — entry configs as cells of one xgrid run	breakout/cli:Xselect breakout/cli:Xgrid main:Breakout
+src/breakout/xgrid/mask/tests.rs	2223	0	test-of-not	src/breakout/xgrid/mask.rs	2026-12-15	2026-12-16	TK-1112 part B: the mask axis `en` — entry configs as cells of one xgrid run	
+src/breakout/xgrid/nullrun.rs	810	0	not		2026-12-15	2026-12-15	TK-1112 part D: the null built into the sweep and the distinct result vectors of the ledge	breakout/cli:Xsweepnull breakout/cli:Xgrid main:Breakout
+src/breakout/xgrid/nullrun_tests.rs	397	0	test-of-not	src/breakout/xgrid/nullrun.rs	2026-12-15	2026-12-15	TK-1112 part D: the null built into the sweep and the distinct result vectors of the ledge	
+src/breakout/xgrid/out.rs	1403	0	not		2026-12-15	2026-12-15	TK-1108 xgrid output streaming: sink with top-K, columnar mmap dump, walk-forward selectio	breakout/cli:Xsweepnull breakout/cli:Xselect breakout/cli:Xgrid (+1)
+src/breakout/xgrid/out_tests.rs	961	0	test-of-not	src/breakout/xgrid/out.rs	2026-12-15	2026-12-15	TK-1108 xgrid output streaming: sink with top-K, columnar mmap dump, walk-forward selectio	
+src/breakout/xgrid/pgrid.rs	454	0	not		2026-12-15	2026-12-16	TK-1108 WIP: xgrid grid engine — table build hook, exit kernel, portfolio walk with margin	breakout/cli:Xselect breakout/cli:Xgrid main:Breakout
+src/breakout/xgrid/plug.rs	1193	0	not		2026-12-15	2026-12-16	TK-1112 part A: column registry, look-ahead classes, importers for the engine's ftab / xe 	breakout/cli:Xcols breakout/cli:Xgrid main:Breakout
+src/breakout/xgrid/plug_tests.rs	520	0	test-of-not	src/breakout/xgrid/plug.rs	2026-12-15	2026-12-15	TK-1112 part A: column registry, look-ahead classes, importers for the engine's ftab / xe 	
+src/breakout/xgrid/select.rs	1158	0	not		2026-12-15	2026-12-15	TK-1108 xgrid output streaming: sink with top-K, columnar mmap dump, walk-forward selectio	breakout/cli:Xsweepnull breakout/cli:Xselect breakout/cli:Xgrid (+1)
+src/breakout/xgrid/select_tests.rs	566	0	test-of-not	src/breakout/xgrid/select.rs	2026-12-15	2026-12-15	TK-1108 xgrid output streaming: sink with top-K, columnar mmap dump, walk-forward selectio	
+src/breakout/xgrid/signull.rs	1813	0	not		2026-12-15	2026-12-16	TK-1112 part D round 2: the critic's same-count null on the mask and rule axes, the null-o	breakout/cli:Xgrid main:Breakout
+src/breakout/xgrid/signull_tests.rs	648	0	test-of-not	src/breakout/xgrid/signull.rs	2026-12-15	2026-12-16	TK-1112 part D round 2: the critic's same-count null on the mask and rule axes, the null-o	
+src/breakout/xgrid/spec.rs	512	0	not		2026-12-15	2026-12-16	TK-1108 WIP: xgrid grid engine — table build hook, exit kernel, portfolio walk with margin	breakout/cli:Xselect breakout/cli:Xgrid main:Breakout
+src/breakout/xgrid/table.rs	907	0	not		2026-12-15	2026-12-16	TK-1108 WIP: xgrid grid engine — table build hook, exit kernel, portfolio walk with margin	breakout/cli:Xmap breakout/cli:Xcols breakout/cli:Xgrid (+1)
+src/breakout/xgrid/table_map.rs	1263	0	not		2026-12-16	2026-12-16	TK-1108 part T: the mapped table xtable.xm (mmap of a fixed-layout file, no copy, parse or	breakout/cli:Xmap breakout/cli:Xcols breakout/cli:Xgrid (+1)
+src/breakout/xgrid/table_map_tests.rs	485	0	test-of-not	src/breakout/xgrid/table_map.rs	2026-12-16	2026-12-16	TK-1108 part T: the mapped table xtable.xm (mmap of a fixed-layout file, no copy, parse or	
+src/breakout/xgrid/tests.rs	550	0	test-of-mods	src/breakout/xgrid.rs	2026-12-15	2026-12-15	TK-1108 WIP: xgrid grid engine — table build hook, exit kernel, portfolio walk with margin	
+src/breakout/xgrid/walk.rs	1076	0	not		2026-12-15	2026-12-16	TK-1108 WIP: xgrid grid engine — table build hook, exit kernel, portfolio walk with margin	breakout/cli:Xsweepnull breakout/cli:Xselect breakout/cli:Xgrid (+1)
+src/breakout/xgrid/walk_tests.rs	1733	0	test-of-not	src/breakout/xgrid/walk.rs	2026-12-16	2026-12-16	TK-1114 part S: stake weights as a fold over the kept trade list (axis wt, kept list, 5 pe	
+src/breakout/xgrid/xcols.rs	2574	179	partly	engine+reader	2026-12-15	2026-12-22	TK-1108 part C: rule columns xcols (producer, reader, CLI breakout xcols, parity script, r	
+src/breakout/xgrid/xcols_tests.rs	1002	0	test-of-partly	src/breakout/xgrid/xcols.rs	2026-12-15	2026-12-22	TK-1108 part C: rule columns xcols (producer, reader, CLI breakout xcols, parity script, r	
+src/breakout/xgrid/xselect.rs	792	0	not		2026-12-15	2026-12-16	TK-1110 G0: breakout xselect joins the evaluator's box dumps to the walk-forward panels an	breakout/cli:Xsweepnull breakout/cli:Xselect main:Breakout
+src/breakout/xgrid/xselect_tests.rs	398	0	test-of-not	src/breakout/xgrid/xselect.rs	2026-12-15	2026-12-16	TK-1110 G0: breakout xselect joins the evaluator's box dumps to the walk-forward panels an	
+src/collector/backfill.rs	659	0	not		2026-11-16	2026-11-16	G-022 follow-ups: дозапрос потерянных сделок по номерам (поиск пропусков, поток дозапроса,	collector/cli:Bench collector/cli:Ladder collector/cli:Replay (+2)
+src/collector/bench.rs	308	0	not		2026-11-12	2026-11-12	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Bench main:Collect
+src/collector/binance.rs	458	0	not		2026-11-12	2026-11-16	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Bench collector/cli:Replay collector/cli:Run (+1)
+src/collector/bingx.rs	523	0	not		2026-11-13	2026-11-16	G-022 BingX: адаптер ядра (bookTicker, trade, markPrice), gzip-кадры и ответ Pong в ядре, 	collector/cli:Replay collector/cli:Run main:Collect
+src/collector/budget.rs	359	0	not		2026-11-12	2026-11-16	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Run main:Collect
+src/collector/bybit.rs	510	0	not		2026-11-12	2026-11-16	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Replay collector/cli:Run main:Collect
+src/collector/cli.rs	60	0	not		2026-11-12	2026-12-26	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	main:Collect
+src/collector/codec.rs	467	0	not		2026-11-12	2026-11-13	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Compare collector/cli:Stamperr collector/cli:Bench (+4)
+src/collector/compare.rs	698	0	not		2026-11-13	2026-11-17	G-022 collector-perf: рабочий процесса (пакетная передача), реактор epoll с ядерными метка	collector/cli:Compare collector/cli:Stamperr main:Collect
+src/collector/events.rs	108	0	not		2026-11-12	2026-11-13	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Synth collector/cli:Ladder collector/cli:Replay (+2)
+src/collector/exchange.rs	314	0	not		2026-11-12	2026-11-16	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Bench collector/cli:Ladder collector/cli:Probe (+3)
+src/collector/fresh.rs	124	0	not		2026-11-12	2026-11-13	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Replay collector/cli:Run main:Collect
+src/collector/gate.rs	589	0	not		2026-11-15	2026-11-16	G-022 gate: адаптер Gate futures (gate.rs), заголовки рукопожатия в контракте биржи, тесты	collector/cli:Replay collector/cli:Run main:Collect
+src/collector/gzbench.rs	326	0	not		2026-11-17	2026-11-17	TK-580 BingX load sensitivity v1: быстрый путь gzip мелких кадров (inflate.rs), замеры, ан	collector/cli:Gzbench main:Collect
+src/collector/gzip.rs	88	0	not		2026-11-13	2026-11-17	G-022 BingX: адаптер ядра (bookTicker, trade, markPrice), gzip-кадры и ответ Pong в ядре, 	collector/cli:Gzbench collector/cli:Replay collector/cli:Run (+1)
+src/collector/hash.rs	33	0	not		2026-11-12	2026-11-12	G-022 турбо: дубли по личности записи (Bybit book seq, trade UUID; окно 60 с) вместо «ключ	collector/cli:Gzbench collector/cli:Replay collector/cli:Run (+1)
+src/collector/health.rs	529	0	not		2026-11-12	2026-11-16	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Run main:Collect
+src/collector/hostinfo.rs	127	0	not		2026-11-13	2026-11-13	G-022 collector-perf: точные метки ядра по записи TLS, полосы, рабочий mark, гистограммы ц	collector/cli:Run main:Collect
+src/collector/inflate.rs	465	0	not		2026-11-17	2026-11-17	TK-580 BingX load sensitivity v1: быстрый путь gzip мелких кадров (inflate.rs), замеры, ан	collector/cli:Gzbench collector/cli:Replay collector/cli:Run (+1)
+src/collector/ladder.rs	267	0	not		2026-11-13	2026-11-16	G-022 турбо: лестница нагрузки Binance на Rust (collect ladder, rladder.sh) и окна A/B (ab	collector/cli:Ladder main:Collect
+src/collector/livepool.rs	1013	0	not		2026-11-16	2026-11-16	G-022 pool-fix: живой пул без перезапуска, без исключения топ-10, бюджет подключений с рез	collector/cli:Run main:Collect
+src/collector/metrics.rs	473	0	not		2026-11-12	2026-11-16	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Replay collector/cli:Run main:Collect
+src/collector/mod.rs	86	0	not		2026-11-12	2026-12-26	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Probe collector/cli:Run main:Collect
+src/collector/net.rs	673	0	not		2026-11-12	2026-12-26	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Ladder collector/cli:Probe collector/cli:Replay (+2)
+src/collector/okx.rs	668	0	not		2026-11-13	2026-11-16	G-022 OKX: адаптер ядра (bbo-tbt, trades, mark-price+index+funding), число ордеров на уров	collector/cli:Replay collector/cli:Run main:Collect
+src/collector/path.rs	182	0	not		2026-11-12	2026-11-13	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Run main:Collect
+src/collector/pausecheck.rs	446	0	not		2026-11-16	2026-11-16	G-022 collect next v1: проверка пауз шарда сделок Bybit по REST, поздние потери в ряду (Н1	collector/cli:Run main:Collect
+src/collector/pkttap.rs	563	0	not		2026-11-13	2026-11-13	G-022 collector-perf: точные метки ядра по записи TLS, полосы, рабочий mark, гистограммы ц	
+src/collector/pool.rs	114	0	not		2026-11-12	2026-11-16	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Bench collector/cli:Replay collector/cli:Run (+1)
+src/collector/probe/lines.rs	476	0	not		2026-12-26	2026-12-26	TK-1125: collect probe - the way of a public request to Binance futures, no orders; probe-	collector/cli:Probe main:Collect
+src/collector/probe/mod.rs	233	0	not		2026-12-26	2026-12-26	TK-1125: collect probe - the way of a public request to Binance futures, no orders; probe-	collector/cli:Probe main:Collect
+src/collector/probe/read.rs	482	0	not		2026-12-26	2026-12-26	TK-1125: collect probe - the way of a public request to Binance futures, no orders; probe-	main:Collect
+src/collector/probe/tests.rs	216	0	test-of-not	src/collector/probe/mod.rs	2026-12-26	2026-12-26	TK-1125: collect probe - the way of a public request to Binance futures, no orders; probe-	
+src/collector/probe/trigger.rs	109	0	not		2026-12-26	2026-12-26	TK-1125: collect probe - the way of a public request to Binance futures, no orders; probe-	collector/cli:Probe main:Collect
+src/collector/probe/wire.rs	226	0	not		2026-12-26	2026-12-26	TK-1125: collect probe - the way of a public request to Binance futures, no orders; probe-	collector/cli:Probe main:Collect
+src/collector/reactor.rs	604	0	not		2026-11-13	2026-11-14	G-022 collector-perf: рабочий процесса (пакетная передача), реактор epoll с ядерными метка	collector/cli:Run main:Collect
+src/collector/replay.rs	440	0	not		2026-11-13	2026-11-13	G-022 collector-perf: фаза 1 замеры + план; повтор кадров (alpha collect replay)	collector/cli:Replay main:Collect
+src/collector/ring.rs	155	0	not		2026-11-12	2026-11-13	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Replay collector/cli:Run main:Collect
+src/collector/runner.rs	863	0	not		2026-11-12	2026-12-26	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Replay collector/cli:Run main:Collect
+src/collector/scan.rs	425	0	not		2026-11-12	2026-11-13	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Bench collector/cli:Replay collector/cli:Run (+1)
+src/collector/series.rs	316	0	not		2026-11-13	2026-11-16	G-022 bars: поминутный ряд на диске (series-minutes.jsonl), метка запуска, версия сборки	collector/cli:Run main:Collect
+src/collector/session.rs	935	0	not		2026-11-12	2026-11-16	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Ladder collector/cli:Run main:Collect
+src/collector/shard.rs	999	0	not		2026-11-12	2026-11-16	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Run main:Collect
+src/collector/sink.rs	262	0	not		2026-11-12	2026-11-12	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Replay collector/cli:Run main:Collect
+src/collector/storm.rs	139	0	not		2026-11-16	2026-11-16	G-022 follow-ups: независимый счётчик «не подписано», нагрузка символов и раскладка по ней	collector/cli:Run main:Collect
+src/collector/synth.rs	210	0	not		2026-11-12	2026-11-12	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Synth main:Collect
+src/collector/tests.rs	4375	0	test-of-not	src/collector/mod.rs	2026-11-12	2026-11-16	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	
+src/collector/tests_followups.rs	2099	0	test-of-not	?	2026-11-16	2026-11-16	G-022 follow-ups: дозапрос сделок для OKX/Gate/BingX, тесты доработок (23), ряд минут по н	
+src/collector/tests_gzip.rs	269	0	test-of-not	?	2026-11-17	2026-11-17	TK-580 BingX load sensitivity v1: быстрый путь gzip мелких кадров (inflate.rs), замеры, ан	
+src/collector/tests_gzip_review.rs	370	0	test-of-not	?	2026-11-17	2026-11-17	TK-580 review v1: проверка — вердикт «выкладка после правок»; 5 тестов проверяющего (грани	
+src/collector/tests_perf.rs	727	0	test-of-not	?	2026-11-13	2026-11-14	G-022 collector-perf: рабочий процесса (пакетная передача), реактор epoll с ядерными метка	
+src/collector/tests_pool.rs	1214	0	test-of-not	?	2026-11-16	2026-11-16	G-022 pool-fix: живой пул без перезапуска, без исключения топ-10, бюджет подключений с рез	
+src/collector/worker.rs	157	0	not		2026-11-13	2026-11-13	G-022 collector-perf: рабочий процесса (пакетная передача), реактор epoll с ядерными метка	collector/cli:Run main:Collect
+src/collector/writer.rs	722	0	not		2026-11-12	2026-11-16	G-022 турбо-коллектор: Rust-ядро (alpha collect): приём потоком на соединение, очередь, пи	collector/cli:Replay collector/cli:Run main:Collect
+src/lib.rs	26	26	used	engine+reader	2026-09-08	2026-12-20	feat(book, bybit): integer L2 reconstruction and public WS parsing	
+src/main.rs	35	0	not		2026-09-08	2026-12-15	init: empty slate for the LOB density hypothesis	
+src/wickentry/beforewall/exits.rs	579	0	not		2026-12-24	2026-12-24	TK-1125: H-537 step 1 code - exits of the stored fills, the reading tables, refused rows a	wickentry/newhighs:BeforeWallHeldRead wickentry/newhighs:BeforeWallReading wickentry/newhighs:BeforeWallExits (+3)
+src/wickentry/beforewall/held.rs	745	0	not		2026-12-24	2026-12-24	TK-1125: H-537 second page, step 1 - the order held by one account (reader and tables)	wickentry/newhighs:BeforeWallHeldRead wickentry/newhighs:BeforeWallHeld alpha-wickentry:NewHighs
+src/wickentry/beforewall/heldread.rs	468	0	not		2026-12-24	2026-12-24	TK-1125: H-537 second page, step 1 - the order held by one account (reader and tables)	wickentry/newhighs:BeforeWallHeldRead alpha-wickentry:NewHighs
+src/wickentry/beforewall/hours.rs	202	0	not		2026-12-24	2026-12-24	TK-1125: H-537 step 0 - the hours near a wall, the order machine and the blind tables, fiv	wickentry/newhighs:BeforeWallHours alpha-wickentry:NewHighs
+src/wickentry/beforewall/machine.rs	514	0	not		2026-12-24	2026-12-24	TK-1125: H-537 step 0 - the hours near a wall, the order machine and the blind tables, fiv	wickentry/newhighs:BeforeWallHeldRead wickentry/newhighs:BeforeWallReading wickentry/newhighs:BeforeWallExits (+4)
+src/wickentry/beforewall/mod.rs	90	0	not		2026-12-24	2026-12-24	TK-1125: H-537 step 0 - the hours near a wall, the order machine and the blind tables, fiv	wickentry/newhighs:BeforeWallReading wickentry/newhighs:BeforeWallHours wickentry/newhighs:BeforeWallExits (+4)
+src/wickentry/beforewall/read.rs	172	0	not		2026-12-24	2026-12-24	TK-1125: H-537 step 0 - the hours near a wall, the order machine and the blind tables, fiv	wickentry/newhighs:BeforeWallExits wickentry/newhighs:BeforeWall wickentry/newhighs:BeforeWallHeld (+2)
+src/wickentry/beforewall/reading.rs	752	0	not		2026-12-24	2026-12-24	TK-1125: H-537 step 1 code - exits of the stored fills, the reading tables, refused rows a	wickentry/newhighs:BeforeWallHeldRead wickentry/newhighs:BeforeWallReading alpha-wickentry:NewHighs
+src/wickentry/beforewall/report.rs	365	0	not		2026-12-24	2026-12-24	TK-1125: H-537 step 0 - the hours near a wall, the order machine and the blind tables, fiv	wickentry/newhighs:BeforeWall alpha-wickentry:NewHighs
+src/wickentry/beforewall/stand.rs	786	0	not		2026-12-24	2026-12-24	TK-1125: H-537 second page, step 0 reader - timing, arming limit and message log in the or	wickentry/newhighs:BeforeWallHeld wickentry/newhighs:BeforeWallStand alpha-wickentry:NewHighs
+src/wickentry/beforewall/tests.rs	267	0	test-of-not	src/wickentry/beforewall/mod.rs	2026-12-24	2026-12-24	TK-1125: H-537 step 0 - the hours near a wall, the order machine and the blind tables, fiv	
+src/wickentry/blow.rs	1454	1454	used	engine	2026-12-22	2026-12-26	TK-1125: stop from the average entry (sr=a) and the entry on a blow (be keys)	
+src/wickentry/blow_tests.rs	2557	0	test-of-used	src/wickentry/blow.rs	2026-12-22	2026-12-26	TK-1125: blow entry and average stop, borrow fix, hand tapes	
+src/wickentry/blowgate.rs	663	0	not		2026-12-22	2026-12-22	TK-1125: blow elsewhere (1, 2, 7) - the list of blows over the tick store, short windows a	alpha-wickentry:BlowDiff alpha-wickentry:BlowGate wickentry/book:Elsewhere
+src/wickentry/blowlist.rs	515	515	used	engine	2026-12-22	2026-12-28	TK-1125: blow elsewhere (1, 2, 7) - the list of blows over the tick store, short windows a	
+src/wickentry/blowlist/tests.rs	249	0	test-of-used	src/wickentry/blowlist.rs	2026-12-22	2026-12-25	TK-1125: blow elsewhere (1, 2, 7) - the list of blows over the tick store, short windows a	
+src/wickentry/blowmoney.rs	784	0	not		2026-12-23	2026-12-26	TK-1125: H-505 - blow-money, the $ of every blow and the stored book before it, blind coun	alpha-wickentry:BlowMoney wickentry/book:NewDays
+src/wickentry/blowmoney_read.rs	830	0	not		2026-12-23	2026-12-23	TK-1125: H-505 - PS-1511 part A: R joined to F and D (the gate is D alone = the stored row	alpha-wickentry:BlowMoney
+src/wickentry/blowmoney_tests.rs	171	0	test-of-not	src/wickentry/blowmoney.rs	2026-12-23	2026-12-23	TK-1125: H-505 - blow-money, the $ of every blow and the stored book before it, blind coun	
+src/wickentry/book/all_coins.rs	994	0	not		2026-12-23	2026-12-23	TK-1125: PS-1504..1507 - rows reader of the robot on every contract beside the list (book 	wickentry/book:Wait wickentry/book:Flight
+src/wickentry/book/all_coins_tests.rs	86	0	test-of-not	src/wickentry/book/all_coins.rs	2026-12-23	2026-12-23	TK-1125: PS-1504..1507 - rows reader of the robot on every contract beside the list (book 	
+src/wickentry/book/all_deposit.rs	537	0	not		2026-12-23	2026-12-23	TK-1125: PS-1504 - the resting-order deposit and the choice by price step (book flight --a	wickentry/book:Flight
+src/wickentry/book/all_deposit_tests.rs	50	0	test-of-not	src/wickentry/book/all_deposit.rs	2026-12-23	2026-12-23	TK-1125: PS-1504 - the resting-order deposit and the choice by price step (book flight --a	
+src/wickentry/book/backinside.rs	619	0	not		2026-12-23	2026-12-23	TK-1125: H-516 (PS-1528) a look - back inside or beyond the extreme: no state loses by hol	wickentry/book:Backinside wickentry/book:Passport
+src/wickentry/book/border.rs	294	0	not		2026-12-22	2026-12-22	TK-1125: book flight --border - trades by the size of the blow at the send (PS-1487)	wickentry/book:Flight
+src/wickentry/book/border_tests.rs	31	0	test-of-not	src/wickentry/book/border.rs	2026-12-22	2026-12-22	TK-1125: book flight --border - trades by the size of the blow at the send (PS-1487)	
+src/wickentry/book/delay.rs	1003	0	not		2026-12-23	2026-12-24	TK-1125 H-497 (PS-1518): book delay - the reader of the delay curve, its engine turn and w	wickentry/book:Quiet wickentry/book:Turn wickentry/book:Delay (+2)
+src/wickentry/book/delay_tests.rs	64	0	test-of-not	src/wickentry/book/delay.rs	2026-12-23	2026-12-23	TK-1125 H-497 (PS-1518): book delay - the reader of the delay curve, its engine turn and w	
+src/wickentry/book/elsewhere.rs	1496	0	not		2026-12-22	2026-12-26	TK-1125: book elsewhere - groups by the engine's selector, the 5 % rule at the bounce prin	wickentry/book:Elsewhere
+src/wickentry/book/elsewhere_tests.rs	450	0	test-of-not	src/wickentry/book/elsewhere.rs	2026-12-22	2026-12-22	TK-1125: book elsewhere - groups by the engine's selector, the 5 % rule at the bounce prin	
+src/wickentry/book/entry.rs	180	180	used	engine	2026-12-22	2026-12-22	TK-1125: entry columns of the walk	
+src/wickentry/book/entry_tests.rs	35	0	test-of-used	src/wickentry/book/entry.rs	2026-12-22	2026-12-22	TK-1125: entry columns of the walk	
+src/wickentry/book/events.rs	650	0	not		2026-12-22	2026-12-22	TK-1125: event rows warm over 10 slow periods (1 040 bars); book events - each event row a	wickentry/book:Events
+src/wickentry/book/events_tests.rs	137	0	test-of-not	src/wickentry/book/events.rs	2026-12-22	2026-12-22	TK-1125: event rows warm over 10 slow periods (1 040 bars); book events - each event row a	
+src/wickentry/book/fetch.rs	149	147	used	engine+reader	2026-12-22	2026-12-23	TK-1125: alpha-wickentry book quotes|moments|walk — the vendor's order book read and walke	
+src/wickentry/book/flight.rs	1173	0	not		2026-12-22	2026-12-27	TK-1125: book flight - the tables of the order in flight (model, real book, fill rule)	wickentry/book:Wait wickentry/book:Flight
+src/wickentry/book/flight_lots.rs	331	0	not		2026-12-22	2026-12-23	TK-1125: book flight --lots (the kept lots and the first grid's row of one cell); blow-ord	wickentry/book:Flight
+src/wickentry/book/flight_lots_tests.rs	54	0	test-of-not	src/wickentry/book/flight_lots.rs	2026-12-22	2026-12-23	TK-1125: site - verifier's repair: the position read with its side, % of 500 $ for the fou	
+src/wickentry/book/flight_reinvest.rs	403	0	not		2026-12-23	2026-12-23	TK-1125: leverage 2 and reinvestment in the reader, four countings on the «Мелкий шаг» pag	wickentry/book:Flight
+src/wickentry/book/flight_reinvest_tests.rs	140	0	test-of-not	src/wickentry/book/flight_reinvest.rs	2026-12-23	2026-12-23	TK-1125: leverage 2 and reinvestment in the reader, four countings on the «Мелкий шаг» pag	
+src/wickentry/book/followtables.rs	1696	0	not		2026-12-22	2026-12-23	TK-1125: book risk --fills-only - the entry with the blow, size from the risk, one deposit	wickentry/book:Risk wickentry/book:Rings wickentry/book:Line (+4)
+src/wickentry/book/followtables_tests.rs	348	0	test-of-not	src/wickentry/book/followtables.rs	2026-12-22	2026-12-22	TK-1125: book risk --fills-only - the entry with the blow, size from the risk, one deposit	
+src/wickentry/book/hold.rs	913	0	not		2026-12-23	2026-12-26	TK-1125: book hold - the tables of the hold of the order (H-528); run.sh, note	wickentry/book:Hold
+src/wickentry/book/hold_dd.rs	257	0	not		2026-12-24	2026-12-24	TK-1125: book hold --dd - a row's drawdown beside the live rule's on drawn blocks, by grid	wickentry/book:Hold
+src/wickentry/book/hold_news.rs	328	0	not		2026-12-24	2026-12-24	TK-1125: book hold --pair - two books lot by lot (moves, new and lost, without the largest	wickentry/book:Hold
+src/wickentry/book/hold_quick.rs	433	0	not		2026-12-24	2026-12-24	TK-1125: H-539, book hold --quick and the equal-drawdown table of --pair (hold_quick.rs, n	wickentry/book:Hold
+src/wickentry/book/hold_step.rs	256	0	not		2026-12-26	2026-12-26	TK-1125 H-590: book hold --by-step, the mixed fine / coarse book, refused lots, the coins 	wickentry/book:Hold
+src/wickentry/book/hour.rs	638	425	partly	engine+reader	2026-12-22	2026-12-26	TK-1125: alpha-wickentry book quotes|moments|walk — the vendor's order book read and walke	
+src/wickentry/book/joint.rs	501	0	not		2026-12-22	2026-12-22	TK-1125: book flight --joint (PS-1489 / PS-1490) and the coarse price step beside --border	wickentry/book:Flight
+src/wickentry/book/joint_tests.rs	28	0	test-of-not	src/wickentry/book/joint.rs	2026-12-22	2026-12-22	TK-1125: book flight --joint (PS-1489 / PS-1490) and the coarse price step beside --border	
+src/wickentry/book/late.rs	931	0	not		2026-12-22	2026-12-27	TK-1125: book late - a late entry order priced at the real book (PS-1482 MAIN 1)	wickentry/book:Late wickentry/book:Wait wickentry/book:Flight
+src/wickentry/book/late_tests.rs	190	0	test-of-not	src/wickentry/book/late.rs	2026-12-22	2026-12-22	TK-1125: book late - a late entry order priced at the real book (PS-1482 MAIN 1)	
+src/wickentry/book/later.rs	316	0	not		2026-12-22	2026-12-22	TK-1125: book walk --stop-at and book elsewhere § 4b - the stop sold N ms after its trigge	wickentry/book:Elsewhere
+src/wickentry/book/line.rs	1150	0	not		2026-12-22	2026-12-22	TK-1125: PS-1482 - the reader of the working line (book line), the cell files and the run 	wickentry/book:Line
+src/wickentry/book/line_tests.rs	191	0	test-of-not	src/wickentry/book/line.rs	2026-12-22	2026-12-22	TK-1125: PS-1482 - the reader of the working line (book line), the cell files and the run 	
+src/wickentry/book/markgate_read.rs	633	0	not		2026-12-25	2026-12-25	TK-1125 H-571: book mark-gate - the scoreboard, the moved lots, the random control and the	wickentry/book:MarkGate
+src/wickentry/book/meta.rs	568	0	mods		2026-12-23	2026-12-26	TK-1125: book meta - the eleven features of PS-1498 / PS-1499, gate tables, the second mod	wickentry/book/meta:Ahead wickentry/book/meta:Model wickentry/book/meta:Step (+2)
+src/wickentry/book/meta/ahead.rs	334	0	not		2026-12-23	2026-12-23	TK-1125: book meta - the extreme may precede the blow print; PS-1501 (coin band, planted 0	wickentry/book/meta:Ahead wickentry/book/meta:Calm wickentry/book:Meta
+src/wickentry/book/meta/calm.rs	460	34	partly	reader	2026-12-23	2026-12-26	TK-1125: PS-1509 reader - the fine step and the ten minutes before the blow on the lots of	
+src/wickentry/book/meta/calm/read.rs	619	0	not		2026-12-23	2026-12-23	TK-1125: PS-1509 reader - the fine step and the ten minutes before the blow on the lots of	wickentry/book/meta:Calm wickentry/book:Meta
+src/wickentry/book/meta/calm/read/tests.rs	26	0	test-of-not	src/wickentry/book/meta/calm/read.rs	2026-12-23	2026-12-23	TK-1125: PS-1509 reader - one 500 $ deposit in the money rows, the step of the day before 	
+src/wickentry/book/meta/calm_tests.rs	60	0	test-of-partly	src/wickentry/book/meta/calm.rs	2026-12-23	2026-12-23	TK-1125: PS-1509 reader - the fine step and the ten minutes before the blow on the lots of	
+src/wickentry/book/meta/features.rs	237	10	partly	reader	2026-12-23	2026-12-23	TK-1125: book meta - the eleven features of PS-1498 / PS-1499, gate tables, the second mod	
+src/wickentry/book/meta/gate.rs	323	0	not		2026-12-23	2026-12-23	TK-1125: book meta - the eleven features of PS-1498 / PS-1499, gate tables, the second mod	wickentry/book/meta:Features wickentry/book/meta:Ahead wickentry/book/meta:Model (+3)
+src/wickentry/book/meta/model.rs	298	0	not		2026-12-23	2026-12-23	TK-1125: book meta - the eleven features of PS-1498 / PS-1499, gate tables, the second mod	wickentry/book/meta:Model wickentry/book/meta:Step wickentry/book/meta:Calm (+1)
+src/wickentry/book/meta/reading.rs	685	0	not		2026-12-23	2026-12-23	TK-1125: book meta - the eleven features of PS-1498 / PS-1499, gate tables, the second mod	wickentry/book/meta:Model wickentry/book/meta:Step wickentry/book/meta:Calm (+1)
+src/wickentry/book/meta/step.rs	267	0	not		2026-12-23	2026-12-23	TK-1125: book meta step - the refit with the shuffle also inside the price step, the hones	wickentry/book/meta:Step wickentry/book/meta:Calm wickentry/book:Meta
+src/wickentry/book/meta/tests.rs	447	0	test-of-mods	src/wickentry/book/meta.rs	2026-12-23	2026-12-23	TK-1125: book meta - the eleven features of PS-1498 / PS-1499, gate tables, the second mod	
+src/wickentry/book/mod.rs	1757	1757	used	engine+reader	2026-12-22	2026-12-28	TK-1125: alpha-wickentry book quotes|moments|walk — the vendor's order book read and walke	
+src/wickentry/book/moments.rs	81	0	not		2026-12-22	2026-12-22	TK-1125: alpha-wickentry book quotes|moments|walk — the vendor's order book read and walke	wickentry/book:Moments
+src/wickentry/book/newdays.rs	1086	58	partly	reader	2026-12-26	2026-12-27	TK-1125: book new-days - the look at a stretch of days given as arguments	
+src/wickentry/book/newdays_tests.rs	41	0	test-of-partly	src/wickentry/book/newdays.rs	2026-12-26	2026-12-26	TK-1125: book new-days - the look at a stretch of days given as arguments	
+src/wickentry/book/newlist.rs	1248	0	not		2026-12-22	2026-12-22	TK-1125: book elsewhere --lists - old, A, B, added, C from the known wicks, the removal co	wickentry/book:Rings wickentry/book:NewDays wickentry/book:Elsewhere (+1)
+src/wickentry/book/newlist_tests.rs	570	0	test-of-not	src/wickentry/book/newlist.rs	2026-12-22	2026-12-22	TK-1125: book elsewhere --lists - old, A, B, added, C from the known wicks, the removal co	
+src/wickentry/book/next.rs	560	0	not		2026-12-23	2026-12-23	TK-1125: wx - tables of the next extreme in book flight (R, classes, wave, price step, bes	wickentry/book:Wait wickentry/book:Flight
+src/wickentry/book/noliq.rs	915	0	not		2026-12-23	2026-12-23	TK-1125: H-491 (PS-1526) blind step - reader book noliq, counts beside the critic's, gate 	wickentry/book:Flying wickentry/book:Noliq wickentry/book:Burst (+2)
+src/wickentry/book/outside.rs	465	0	not		2026-12-22	2026-12-22	TK-1125: book elsewhere - order account, step 0 (--model-only), entry, worst-quarter gap, 	wickentry/book:Elsewhere
+src/wickentry/book/outside_tests.rs	198	0	test-of-not	src/wickentry/book/outside.rs	2026-12-22	2026-12-22	TK-1125: book elsewhere - order account, step 0 (--model-only), entry, worst-quarter gap, 	
+src/wickentry/book/passport.rs	1237	0	not		2026-12-23	2026-12-23	TK-1125: PS-1529 blind step - reader book passport (load, behind, return, labels; no R)	wickentry/book:Passport
+src/wickentry/book/passport_reading.rs	685	0	not		2026-12-23	2026-12-23	TK-1125: PS-1529 R step reader (book passport --read-r), unload mark, the mended walk's gl	wickentry/book:Passport
+src/wickentry/book/passport_tables.rs	622	0	not		2026-12-23	2026-12-23	TK-1125: PS-1529 blind step - reader book passport (load, behind, return, labels; no R)	wickentry/book:Passport
+src/wickentry/book/pipeline.rs	449	446	used	engine	2026-12-22	2026-12-22	TK-1125: the book store (integer ticks/lots, checkpoints, mmap), the fetch pipeline, book 	
+src/wickentry/book/quiet.rs	561	0	not		2026-12-23	2026-12-23	TK-1125: book quiet - the reader of the quiet-state cell against 1504 (blind counts; rows,	wickentry/book:Quiet wickentry/book:Turn
+src/wickentry/book/quiet_tests.rs	113	0	test-of-not	src/wickentry/book/quiet.rs	2026-12-23	2026-12-23	TK-1125: book quiet - the reader of the quiet-state cell against 1504 (blind counts; rows,	
+src/wickentry/book/quotes.rs	135	46	partly	engine	2026-12-22	2026-12-22	TK-1125: alpha-wickentry book quotes|moments|walk — the vendor's order book read and walke	
+src/wickentry/book/read.rs	1037	34	partly	reader	2026-12-22	2026-12-22	TK-1125: the book store (integer ticks/lots, checkpoints, mmap), the fetch pipeline, book 	
+src/wickentry/book/recheck.rs	1878	543	partly	reader	2026-12-23	2026-12-29	TK-1125: PS-1508 - book recheck (tables of the re-check map) and the engine turn scripts	
+src/wickentry/book/recheck_tests.rs	303	0	test-of-partly	src/wickentry/book/recheck.rs	2026-12-23	2026-12-29	TK-1125: PS-1508 - book recheck (tables of the re-check map) and the engine turn scripts	
+src/wickentry/book/replay.rs	155	0	not		2026-12-22	2026-12-22	TK-1125: alpha-wickentry book quotes|moments|walk — the vendor's order book read and walke	wickentry/bybit:VenueHand wickentry/bybit:VenuePrice alpha-wickentry:Bybit
+src/wickentry/book/rings.rs	1249	0	not		2026-12-22	2026-12-22	TK-1125: book rings, the tables of the map of the blow (PS-1476); book walk --stored-only	wickentry/book:Rings wickentry/book:Line wickentry/book:Late (+3)
+src/wickentry/book/rings_tests.rs	352	0	test-of-not	src/wickentry/book/rings.rs	2026-12-22	2026-12-22	TK-1125: book rings, the tables of the map of the blow (PS-1476); book walk --stored-only	
+src/wickentry/book/risktables.rs	1608	43	partly	engine	2026-12-22	2026-12-22	TK-1125: book risk - the tables of the risk run (levels, bar, accounts, pairs, need, engin	
+src/wickentry/book/risktables_tests.rs	488	0	test-of-partly	src/wickentry/book/risktables.rs	2026-12-22	2026-12-22	TK-1125: book risk - the tables of the risk run (levels, bar, accounts, pairs, need, engin	
+src/wickentry/book/short.rs	740	0	not		2026-12-23	2026-12-23	TK-1125: PS-1515 - bo under zero (the order short of the extreme), book short (blind gate,	wickentry/book:StickShare wickentry/book:Short wickentry/book:Delay (+7)
+src/wickentry/book/short_tests.rs	45	0	test-of-not	src/wickentry/book/short.rs	2026-12-23	2026-12-23	TK-1125: PS-1515 - bo under zero (the order short of the extreme), book short (blind gate,	
+src/wickentry/book/stickshare.rs	282	0	not		2026-12-25	2026-12-25	TK-1125 H-571: book stick-share - the share of the stick left beyond the fill	wickentry/book:StickShare
+src/wickentry/book/stickshare_tests.rs	22	0	test-of-not	src/wickentry/book/stickshare.rs	2026-12-25	2026-12-25	TK-1125 H-571: book stick-share - the share of the stick left beyond the fill	
+src/wickentry/book/stillflying.rs	830	0	not		2026-12-23	2026-12-24	TK-1125: H-529 reader book flying (wip)	wickentry/book:Flying wickentry/book:Burst
+src/wickentry/book/stopat.rs	337	337	used	engine	2026-12-22	2026-12-27	TK-1125: book walk --stop-at and book elsewhere § 4b - the stop sold N ms after its trigge	
+src/wickentry/book/stopat_tests.rs	111	0	test-of-used	src/wickentry/book/stopat.rs	2026-12-22	2026-12-22	TK-1125: book walk --stop-at and book elsewhere § 4b - the stop sold N ms after its trigge	
+src/wickentry/book/stophole.rs	1125	0	not		2026-12-23	2026-12-27	TK-1125: PS-1512 A - book stophole: the price of our size after a stop's and a MACD exit's	wickentry/bybit:VenueLots wickentry/book:Stophole wickentry/bybit:VenueBooks (+2)
+src/wickentry/book/stophole_tests.rs	214	0	test-of-not	src/wickentry/book/stophole.rs	2026-12-23	2026-12-23	TK-1125: PS-1512 A - book stophole: the price of our size after a stop's and a MACD exit's	
+src/wickentry/book/stopnews.rs	470	470	used	engine	2026-12-24	2026-12-27	TK-1125: book stop-news - no stop sent before the news of the fill (H-536); the engine tur	
+src/wickentry/book/stopnews_tests.rs	71	0	test-of-used	src/wickentry/book/stopnews.rs	2026-12-24	2026-12-25	TK-1125: book stop-news - no stop sent before the news of the fill (H-536); the engine tur	
+src/wickentry/book/store.rs	1025	1025	used	engine+reader	2026-12-22	2026-12-24	TK-1125: the book store (integer ticks/lots, checkpoints, mmap), the fetch pipeline, book 	
+src/wickentry/book/taker.rs	200	200	used	engine	2026-12-22	2026-12-22	TK-1125: book walk for taker entries (both ends through the book) and the size from the ri	
+src/wickentry/book/tests.rs	1480	0	test-of-used	src/wickentry/book/mod.rs	2026-12-22	2026-12-24	TK-1125: alpha-wickentry book quotes|moments|walk — the vendor's order book read and walke	
+src/wickentry/book/thin.rs	523	0	not		2026-12-23	2026-12-23	TK-1125: PS-1510 A - the thin book: S before the print of the blow, its moments and its ta	wickentry/book:Recheck
+src/wickentry/book/thin_tests.rs	59	0	test-of-not	src/wickentry/book/thin.rs	2026-12-23	2026-12-23	TK-1125: PS-1510 A - the thin book: S before the print of the blow, its moments and its ta	
+src/wickentry/book/touch/count.rs	733	0	not		2026-12-22	2026-12-22	TK-1125: book touch and touch-read - the count at the -1 % touch (registered marks, two lo	wickentry/book:Touch
+src/wickentry/book/touch/gates.rs	421	0	not		2026-12-22	2026-12-22	TK-1125: book touch and touch-read - the count at the -1 % touch (registered marks, two lo	wickentry/book:Touch
+src/wickentry/book/touch/marks.rs	435	0	not		2026-12-22	2026-12-22	TK-1125: book touch and touch-read - the count at the -1 % touch (registered marks, two lo	wickentry/book:TouchRead wickentry/book:Touch
+src/wickentry/book/touch/mod.rs	413	0	not		2026-12-22	2026-12-22	TK-1125: book touch and touch-read - the count at the -1 % touch (registered marks, two lo	wickentry/book:Touch
+src/wickentry/book/touch/read.rs	1059	0	not		2026-12-22	2026-12-22	TK-1125: book touch and touch-read - the count at the -1 % touch (registered marks, two lo	wickentry/book:TouchRead
+src/wickentry/book/touch/tests.rs	527	0	test-of-not	src/wickentry/book/touch/mod.rs	2026-12-22	2026-12-22	TK-1125: book touch and touch-read - the count at the -1 % touch (registered marks, two lo	
+src/wickentry/book/touch/world.rs	224	0	not		2026-12-22	2026-12-22	TK-1125: book touch and touch-read - the count at the -1 % touch (registered marks, two lo	wickentry/book:Touch
+src/wickentry/book/tsv.rs	48	48	used	engine+reader	2026-12-22	2026-12-22	TK-1125: alpha-wickentry book quotes|moments|walk — the vendor's order book read and walke	
+src/wickentry/book/turn.rs	527	0	not		2026-12-23	2026-12-23	TK-1125 PS-1524: book turn - the reader of the S2 cell (blind counts, checks, rows at 1504	wickentry/book:Turn
+src/wickentry/book/turn_tests.rs	35	0	test-of-not	src/wickentry/book/turn.rs	2026-12-23	2026-12-23	TK-1125 PS-1524: book turn - the reader of the S2 cell (blind counts, checks, rows at 1504	
+src/wickentry/book/volumeburst.rs	1254	0	not		2026-12-24	2026-12-24	TK-1125: H-531 reader book burst (wip)	wickentry/book:Burst
+src/wickentry/book/wait.rs	495	0	not		2026-12-22	2026-12-23	TK-1125: PS-1491 - bn (no new extreme for N ms before the send), bi (the arrival before th	wickentry/book:Wait
+src/wickentry/book/walk.rs	1529	1529	used	engine+reader	2026-12-22	2026-12-30	TK-1125: alpha-wickentry book quotes|moments|walk — the vendor's order book read and walke	
+src/wickentry/book/walk/quotes.rs	86	86	used	engine	2026-12-27	2026-12-27	TK-1125 site: book walk --quotes; the countings of one book by month, deposit and leverage	
+src/wickentry/book/walk_rr_tests.rs	255	0	test-of-used	?	2026-12-22	2026-12-30	TK-1125: book walk reads the exits tied to the risk (target resting, parts from fills-part	
+src/wickentry/book/warm.rs	990	732	partly	engine	2026-12-26	2026-12-28	TK-1125: new-days - book warm (store files from changes alone), book warm-diff, the reader	
+src/wickentry/book/warm_tests.rs	139	0	test-of-partly	src/wickentry/book/warm.rs	2026-12-26	2026-12-28	TK-1125: new-days - book warm (store files from changes alone), book warm-diff, the reader	
+src/wickentry/bybit/alone.rs	542	0	not		2026-12-23	2026-12-23	TK-1125: H-527 / PS-1530 - bybit alone, the lots of Bybit's blows where Binance had none i	wickentry/bybit:Alone alpha-wickentry:Bybit
+src/wickentry/bybit/blind.rs	751	0	not		2026-12-23	2026-12-23	TK-1125: Bybit's public tape as the engine's tick store, the blow scan and the blind count	wickentry/bybit:Blind wickentry/bybit:Alone wickentry/bybit:VenueRead (+4)
+src/wickentry/bybit/candles.rs	213	0	not		2026-12-23	2026-12-23	TK-1125: Bybit's public tape as the engine's tick store, the blow scan and the blind count	wickentry/bybit:Blind wickentry/bybit:Estimate wickentry/otherex:Mark (+4)
+src/wickentry/bybit/coin.rs	437	0	not		2026-12-23	2026-12-23	TK-1125: Bybit's prints from the vendor - reader of the hour files, one-minute candle chec	wickentry/bybit:Blind wickentry/bybit:Estimate wickentry/bybit:VenueRead (+5)
+src/wickentry/bybit/fetch.rs	669	0	not		2026-12-23	2026-12-23	TK-1125: Bybit's public tape as the engine's tick store, the blow scan and the blind count	wickentry/bybit:Blind wickentry/bybit:Alone wickentry/bybit:Estimate (+5)
+src/wickentry/bybit/gate.rs	238	0	not		2026-12-23	2026-12-23	TK-1125: Bybit's prints from the vendor - reader of the hour files, one-minute candle chec	wickentry/bybit:Gate alpha-wickentry:Bybit
+src/wickentry/bybit/hours.rs	169	0	not		2026-12-23	2026-12-23	TK-1125: Bybit's prints from the vendor - reader of the hour files, one-minute candle chec	wickentry/bybit:Blind wickentry/bybit:Estimate wickentry/otherex:Mark (+4)
+src/wickentry/bybit/http.rs	52	0	not		2026-12-23	2026-12-23	TK-1125: Bybit's public tape as the engine's tick store, the blow scan and the blind count	wickentry/bybit:Universe wickentry/bybit:Estimate wickentry/otherex:Mark (+3)
+src/wickentry/bybit/mod.rs	69	0	not		2026-12-23	2026-12-23	TK-1125: Bybit's public tape as the engine's tick store, the blow scan and the blind count	alpha-wickentry:Bybit
+src/wickentry/bybit/price.rs	181	0	not		2026-12-23	2026-12-27	TK-1125: Bybit's public tape as the engine's tick store, the blow scan and the blind count	wickentry/lagtake:Blind wickentry/lagtake:Look wickentry/bybit:Price (+4)
+src/wickentry/bybit/reader.rs	274	0	not		2026-12-23	2026-12-23	TK-1125: Bybit's public tape as the engine's tick store, the blow scan and the blind count	wickentry/otherex:Late wickentry/otherex:Quotes wickentry/otherex:Mark (+5)
+src/wickentry/bybit/scan.rs	79	0	not		2026-12-23	2026-12-23	TK-1125: Bybit's public tape as the engine's tick store, the blow scan and the blind count	wickentry/bybit:Gate wickentry/bybit:Fetch alpha-wickentry:Bybit
+src/wickentry/bybit/tests.rs	304	0	test-of-not	src/wickentry/bybit/mod.rs	2026-12-23	2026-12-23	TK-1125: Bybit's public tape as the engine's tick store, the blow scan and the blind count	
+src/wickentry/bybit/universe.rs	193	0	not		2026-12-23	2026-12-23	TK-1125: Bybit's public tape as the engine's tick store, the blow scan and the blind count	wickentry/bybit:Universe alpha-wickentry:Bybit
+src/wickentry/bybit/vendor.rs	182	0	not		2026-12-23	2026-12-23	TK-1125: Bybit's prints from the vendor - reader of the hour files, one-minute candle chec	wickentry/bybit:VenueHand main:Forced wickentry/bybit:Estimate (+8)
+src/wickentry/bybit/venue.rs	932	0	not		2026-12-23	2026-12-23	TK-1125: H-511 stage 1, steps 1-4 - November's Bybit lots, their exit books, the hand proo	wickentry/bybit:VenueHand wickentry/bybit:Alone wickentry/bybit:VenueRead (+4)
+src/wickentry/bybit/venue/tests.rs	83	0	test-of-not	src/wickentry/bybit/venue.rs	2026-12-23	2026-12-23	TK-1125: H-511 stage 1, steps 1-4 - November's Bybit lots, their exit books, the hand proo	
+src/wickentry/bybit/venue_read.rs	936	0	not		2026-12-23	2026-12-23	TK-1125: H-511 stage 1 - November on Bybit's own book: +0.12 R a lot of the fine step (-0.	wickentry/bybit:Alone wickentry/bybit:VenueRead alpha-wickentry:Bybit
+src/wickentry/cell.rs	133	72	partly	engine	2026-12-18	2026-12-18	TK-1125 gap 7 (WIP, not run on the month): R2 grid at 4 phases in Rust: cells, depth gate,	
+src/wickentry/coinban.rs	619	274	partly	engine	2026-12-21	2026-12-21	TK-1125 liquidity ban in Rust (В-352): ban table with hourly / daily blocks and lookback a	
+src/wickentry/coinban_tables.rs	438	0	not		2026-12-21	2026-12-24	TK-1125 liquidity ban in Rust (В-352): ban table with hourly / daily blocks and lookback a	alpha-wickentry:CoinBanTables main:FillCapTables alpha-wickentry:Retune
+src/wickentry/coinban_tests.rs	472	0	test-of-partly	src/wickentry/coinban.rs	2026-12-21	2026-12-21	TK-1125 liquidity ban in Rust (В-352): ban table with hourly / daily blocks and lookback a	
+src/wickentry/crossed.rs	188	188	used	engine	2026-12-27	2026-12-28	TK-1125 H-621: the crossed list takes quote or seen and names the coin (critic A.1)	
+src/wickentry/crossed/tests.rs	67	0	test-of-used	src/wickentry/crossed.rs	2026-12-28	2026-12-28	TK-1125 H-621: a bx=4 run without its list, or with another range's or delay's, is an erro	
+src/wickentry/drops.rs	122	18	partly	engine	2026-12-20	2026-12-20	TK-1125 refusal counters: 26 d_* columns per cell x block in the retune book (schema v3)	
+src/wickentry/engine.rs	2961	2859	used	engine	2026-12-18	2026-12-27	TK-1125 В-339: Rust entry engines (src/wickentry, alpha-wickentry): R0 gate cell and W10s1	
+src/wickentry/explosion/blind.rs	204	0	not		2026-12-24	2026-12-24	TK-1125: H-533 explosion reader - events, the pullback order, exits, blind counts, hand-ta	alpha-wickentry:Explosion wickentry/explosion:Blind wickentry/explosion:Tables
+src/wickentry/explosion/days.rs	30	0	not		2026-12-24	2026-12-24	TK-1125: H-533 explosion reader - events, the pullback order, exits, blind counts, hand-ta	
+src/wickentry/explosion/detect.rs	130	0	not		2026-12-24	2026-12-24	TK-1125: H-533 explosion reader - events, the pullback order, exits, blind counts, hand-ta	
+src/wickentry/explosion/dump.rs	78	0	not		2026-12-24	2026-12-24	TK-1125: H-533 - the tape dump, the run script, no new lint debt	wickentry/explosion:Dump alpha-wickentry:Explosion wickentry/explosion:Blind (+1)
+src/wickentry/explosion/mod.rs	39	0	not		2026-12-24	2026-12-24	TK-1125: H-533 explosion reader - events, the pullback order, exits, blind counts, hand-ta	alpha-wickentry:Explosion wickentry/explosion:Blind wickentry/explosion:Tables
+src/wickentry/explosion/read.rs	229	0	not		2026-12-24	2026-12-24	TK-1125: H-533 explosion reader - events, the pullback order, exits, blind counts, hand-ta	alpha-wickentry:Explosion wickentry/explosion:Blind wickentry/explosion:Tables
+src/wickentry/explosion/run.rs	354	0	not		2026-12-24	2026-12-24	TK-1125: H-533 explosion reader - events, the pullback order, exits, blind counts, hand-ta	
+src/wickentry/explosion/sim.rs	345	0	not		2026-12-24	2026-12-27	TK-1125: H-533 explosion reader - events, the pullback order, exits, blind counts, hand-ta	alpha-wickentry:Explosion wickentry/explosion:Blind wickentry/explosion:Tables
+src/wickentry/explosion/stats.rs	64	0	not		2026-12-24	2026-12-24	TK-1125: H-533 explosion reader - events, the pullback order, exits, blind counts, hand-ta	alpha-wickentry:Explosion wickentry/explosion:Blind wickentry/explosion:Tables
+src/wickentry/explosion/tables.rs	367	0	not		2026-12-24	2026-12-24	TK-1125: H-533 explosion reader - events, the pullback order, exits, blind counts, hand-ta	alpha-wickentry:Explosion wickentry/explosion:Blind wickentry/explosion:Tables
+src/wickentry/explosion/tests.rs	204	0	test-of-not	src/wickentry/explosion/mod.rs	2026-12-24	2026-12-24	TK-1125: H-533 explosion reader - events, the pullback order, exits, blind counts, hand-ta	
+src/wickentry/extras_tests.rs	980	0	test-of-used	?	2026-12-20	2026-12-22	TK-1125 retune spec v2 + F1 gate code: F1-F12 applied; fast path parametrised (filter, K2,	
+src/wickentry/fillcap.rs	96	96	used	engine+reader	2026-12-21	2026-12-28	TK-1125 fill cap: the rest of a split exit is capped every following second (critic F1), t	
+src/wickentry/fillcap_tests.rs	619	0	test-of-used	src/wickentry/fillcap.rs	2026-12-21	2026-12-22	TK-1125 fill cap: cut.tsv lists every coin, keys-off bit test, cross-check glue	
+src/wickentry/fillreal.rs	1687	0	not		2026-12-21	2026-12-21	TK-1125 fill realism: our lot vs the market's traded $ at our side and price or better, fo	alpha-wickentry:FillReal alpha-wickentry:Retune
+src/wickentry/fillreal_tests.rs	472	0	test-of-not	src/wickentry/fillreal.rs	2026-12-21	2026-12-21	TK-1125 fill realism: our lot vs the market's traded $ at our side and price or better, fo	
+src/wickentry/filter.rs	344	304	partly	engine	2026-12-18	2026-12-20	TK-1125 В-339: Rust entry engines (src/wickentry, alpha-wickentry): R0 gate cell and W10s1	
+src/wickentry/grid.rs	408	363	partly	engine	2026-12-18	2026-12-22	TK-1125 В-339: Rust entry engines (src/wickentry, alpha-wickentry): R0 gate cell and W10s1	
+src/wickentry/gridrun.rs	714	0	not		2026-12-18	2026-12-22	TK-1125 gap 7 (WIP, not run on the month): R2 grid at 4 phases in Rust: cells, depth gate,	alpha-wickentry:Grid
+src/wickentry/io.rs	373	190	partly	engine	2026-12-18	2026-12-22	TK-1125 В-339: Rust entry engines (src/wickentry, alpha-wickentry): R0 gate cell and W10s1	
+src/wickentry/keep.rs	618	618	used	engine	2026-12-22	2026-12-22	TK-1125: keys kd / kw - a ladder limit stands in the book only while the price of kw ms ag	
+src/wickentry/keep_tests.rs	459	0	test-of-used	src/wickentry/keep.rs	2026-12-22	2026-12-22	TK-1125: keys kd / kw - a ladder limit stands in the book only while the price of kw ms ag	
+src/wickentry/lagtake/data.rs	241	0	not		2026-12-23	2026-12-25	TK-1125: H-512 lagtake - code, 18 tests, note; parked before the November look, nothing re	wickentry/lagtake:Run wickentry/lagtake:Size alpha-wickentry:Lagtake (+3)
+src/wickentry/lagtake/mod.rs	49	0	not		2026-12-23	2026-12-23	TK-1125: H-512 lagtake - code, 18 tests, note; parked before the November look, nothing re	alpha-wickentry:Lagtake
+src/wickentry/lagtake/okx.rs	478	0	not		2026-12-23	2026-12-23	TK-1125: H-515, PS-1527 - the cell's own walk (fills, the block, one trigger a ms, the uni	wickentry/lagtake:Size alpha-wickentry:Lagtake
+src/wickentry/lagtake/pass.rs	338	0	not		2026-12-23	2026-12-23	TK-1125: H-512 lagtake - code, 18 tests, note; parked before the November look, nothing re	wickentry/lagtake:Run alpha-wickentry:Lagtake
+src/wickentry/lagtake/report.rs	556	0	not		2026-12-23	2026-12-23	TK-1125: H-512 lagtake - code, 18 tests, note; parked before the November look, nothing re	wickentry/lagtake:Blind wickentry/lagtake:Look alpha-wickentry:Lagtake
+src/wickentry/lagtake/sim.rs	925	0	not		2026-12-23	2026-12-23	TK-1125: H-512 lagtake - code, 18 tests, note; parked before the November look, nothing re	wickentry/lagtake:Blind wickentry/lagtake:Look wickentry/lagtake:Run (+5)
+src/wickentry/lagtake/size.rs	940	0	not		2026-12-23	2026-12-23	TK-1125: H-515 step 1 - the size in OKX's book at 60 ms: 5 $ on the critic's 130 fills, 1 	wickentry/lagtake:Size alpha-wickentry:Lagtake
+src/wickentry/lagtake/tests.rs	428	0	test-of-not	src/wickentry/lagtake/mod.rs	2026-12-23	2026-12-23	TK-1125: H-512 lagtake - code, 18 tests, note; parked before the November look, nothing re	
+src/wickentry/liquidity.rs	1210	0	not		2026-12-21	2026-12-21	TK-1125 liquidity labels (В-352): turnover and raggedness around the entries of the wk-rh 	alpha-wickentry:Liquidity alpha-wickentry:FillReal alpha-wickentry:Retune
+src/wickentry/liquidity_tests.rs	230	0	test-of-not	src/wickentry/liquidity.rs	2026-12-21	2026-12-21	TK-1125 liquidity labels (В-352): turnover and raggedness around the entries of the wk-rh 	
+src/wickentry/macd.rs	2031	2031	used	engine+reader	2026-12-21	2026-12-27	TK-1125 MACD exit WIP: signal exits (MACD R/G/T closed-bar and intrabar, timer, first lowe	
+src/wickentry/macd_bar_tests.rs	407	0	test-of-used	?	2026-12-21	2026-12-27	TK-1125 MACD bar key mw (100 / 250 ms, default = stored), old-code fingerprint test, 100-m	
+src/wickentry/macd_event_tests.rs	285	0	test-of-used	?	2026-12-22	2026-12-27	TK-1125: the MACD exit on event bars (keys ck / cs): trades, dollars, signed flow, price s	
+src/wickentry/macd_events.rs	332	332	used	engine	2026-12-22	2026-12-22	TK-1125: the MACD exit on event bars (keys ck / cs): trades, dollars, signed flow, price s	
+src/wickentry/macd_peak_tests.rs	485	0	test-of-used	?	2026-12-21	2026-12-27	TK-1125 rule P (В-354): the MACD peak exit armed by the zero cross, key mr=P; P labels (br	
+src/wickentry/macd_ref.rs	773	0	not		2026-12-22	2026-12-27	TK-1125 L1: the MACD exit reads one histogram series per (warm-up print, set, bar, offset)	
+src/wickentry/macd_shared_tests.rs	255	0	test-of-used	?	2026-12-22	2026-12-27	TK-1125 L1: the MACD exit reads one histogram series per (warm-up print, set, bar, offset)	
+src/wickentry/macd_state_tests.rs	1292	0	test-of-used	?	2026-12-22	2026-12-27	TK-1125: state exit keys of the MACD exit (hs handover, pn/zn weaker-bar count, mq/zq flow	
+src/wickentry/macd_tests.rs	776	0	test-of-used	src/wickentry/macd.rs	2026-12-21	2026-12-27	TK-1125 MACD exit WIP: signal exits (MACD R/G/T closed-bar and intrabar, timer, first lowe	
+src/wickentry/macd_two_tests.rs	417	0	test-of-used	?	2026-12-22	2026-12-27	TK-1125 H-465: two-setting MACD exit (zf/zs/zg/zx), re-arming on a new impulse (rn), tests	
+src/wickentry/markgate.rs	191	191	used	engine	2026-12-25	2026-12-25	TK-1125 H-571: key ma - no order, a held order or the tape control after a big mark row; -	
+src/wickentry/markgate_tests.rs	178	0	test-of-used	src/wickentry/markgate.rs	2026-12-25	2026-12-25	TK-1125 H-571: key ma - no order, a held order or the tape control after a big mark row; -	
+src/wickentry/marks.rs	731	542	partly	engine	2026-12-18	2026-12-22	TK-1125 gap 7 (WIP, not run on the month): R2 grid at 4 phases in Rust: cells, depth gate,	
+src/wickentry/marks_tests.rs	556	0	test-of-partly	src/wickentry/marks.rs	2026-12-20	2026-12-22	TK-1125 retune run I (WIP): V2 joint group fix, run_i.sh, engine run of the 40 edge cells,	
+src/wickentry/mod.rs	111	111	used	engine	2026-12-18	2026-12-28	TK-1125 В-339: Rust entry engines (src/wickentry, alpha-wickentry): R0 gate cell and W10s1	
+src/wickentry/msgs.rs	1050	59	partly	engine	2026-12-19	2026-12-22	TK-1125 alpha-wick msgs: per-second order message trace of the entry engine (place/amend/c	
+src/wickentry/newhighs/bound.rs	537	0	not		2026-12-23	2026-12-24	TK-1125: new-highs bound (PS-1532 step 1) - the blows against the coin's market-order boun	wickentry/newhighs:BeforeWallHeldRead wickentry/newhighs:BeforeWallReading wickentry/newhighs:Bound (+7)
+src/wickentry/newhighs/bound_look.rs	358	0	not		2026-12-23	2026-12-23	TK-1125: new-highs bound step 2 (PS-1532) - the live rule's lots by their blow's distance 	wickentry/newhighs:Bound alpha-wickentry:NewHighs
+src/wickentry/newhighs/bound_tests.rs	64	0	test-of-not	src/wickentry/newhighs/bound.rs	2026-12-23	2026-12-23	TK-1125: new-highs bound (PS-1532 step 1) - the blows against the coin's market-order boun	
+src/wickentry/newhighs/entries.rs	444	0	not		2026-12-23	2026-12-25	TK-1125 PS-1493..1495: alpha-wickentry new-highs - the event table, the three entries, the	wickentry/newhighs:Entries wickentry/newhighs:Events alpha-wickentry:NewHighs
+src/wickentry/newhighs/event.rs	224	0	not		2026-12-23	2026-12-23	TK-1125 PS-1493..1495: alpha-wickentry new-highs - the event table, the three entries, the	wickentry/newhighs:Tables wickentry/explosion:Dump wickentry/stickend:Dump (+20)
+src/wickentry/newhighs/events.rs	827	0	not		2026-12-23	2026-12-25	TK-1125 PS-1493..1495: alpha-wickentry new-highs - the event table, the three entries, the	wickentry/newhighs:Tables wickentry/explosion:Dump wickentry/stickend:Dump (+9)
+src/wickentry/newhighs/liq.rs	166	0	not		2026-12-23	2026-12-23	TK-1125 PS-1493..1495: alpha-wickentry new-highs - the event table, the three entries, the	wickentry/book:Noliq wickentry/newhighs:Events alpha-wickentry:NewHighs
+src/wickentry/newhighs/mod.rs	79	0	not		2026-12-23	2026-12-24	TK-1125 PS-1493..1495: alpha-wickentry new-highs - the event table, the three entries, the	alpha-wickentry:NewHighs
+src/wickentry/newhighs/path.rs	113	0	not		2026-12-23	2026-12-23	TK-1125 PS-1493..1495: alpha-wickentry new-highs - the event table, the three entries, the	wickentry/newhighs:Entries wickentry/newhighs:Events alpha-wickentry:NewHighs
+src/wickentry/newhighs/repro.rs	163	0	not		2026-12-23	2026-12-23	TK-1125 PS-1493..1495: alpha-wickentry new-highs - the event table, the three entries, the	wickentry/newhighs:Events alpha-wickentry:NewHighs
+src/wickentry/newhighs/spot.rs	496	0	not		2026-12-24	2026-12-24	TK-1125: H-535 reader - the stick against the index; two hand-tape asserts and two type al	wickentry/newhighs:Spot alpha-wickentry:NewHighs
+src/wickentry/newhighs/spot_data.rs	266	0	not		2026-12-24	2026-12-24	TK-1125: H-535 reader - the stick against the index; two hand-tape asserts and two type al	wickentry/newhighs:Spot alpha-wickentry:NewHighs
+src/wickentry/newhighs/spot_stats.rs	208	0	not		2026-12-24	2026-12-24	TK-1125: H-535 reader - the stick against the index; two hand-tape asserts and two type al	wickentry/newhighs:Spot alpha-wickentry:NewHighs
+src/wickentry/newhighs/spot_tables.rs	518	0	not		2026-12-24	2026-12-24	TK-1125: H-535 reader - the stick against the index; two hand-tape asserts and two type al	wickentry/newhighs:Spot alpha-wickentry:NewHighs
+src/wickentry/newhighs/spot_tests.rs	49	0	test-of-not	src/wickentry/newhighs/spot.rs	2026-12-24	2026-12-24	TK-1125: H-535 - today's index by venue, the public index gate, tests	
+src/wickentry/newhighs/stats.rs	139	0	not		2026-12-23	2026-12-23	TK-1125 PS-1493..1495: alpha-wickentry new-highs - the event table, the three entries, the	wickentry/newhighs:Tables wickentry/newhighs:BeforeWallHeldRead wickentry/newhighs:BeforeWallReading (+9)
+src/wickentry/newhighs/tables.rs	1105	0	not		2026-12-23	2026-12-24	TK-1125 PS-1493..1495: alpha-wickentry new-highs - the event table, the three entries, the	wickentry/newhighs:Tables wickentry/newhighs:BeforeWallReading wickentry/newhighs:Bound (+9)
+src/wickentry/newhighs/tests.rs	270	0	test-of-not	src/wickentry/newhighs/mod.rs	2026-12-23	2026-12-23	TK-1125 PS-1493..1495: alpha-wickentry new-highs - the event table, the three entries, the	
+src/wickentry/newhighs/tsv.rs	76	0	not		2026-12-23	2026-12-23	TK-1125 PS-1493..1495: alpha-wickentry new-highs - the event table, the three entries, the	wickentry/newhighs:Tables wickentry/newhighs:WallFetch wickentry/newhighs:BeforeWallHeldRead (+16)
+src/wickentry/newhighs/wall.rs	586	0	not		2026-12-24	2026-12-24	TK-1125: H-534 point 0 - the mark stream's hours kept once, the blows against the wall of 	wickentry/newhighs:Wall alpha-wickentry:NewHighs
+src/wickentry/newhighs/wall_stream.rs	290	0	not		2026-12-24	2026-12-24	TK-1125: H-534 point 0 - the mark stream's hours kept once, the blows against the wall of 	wickentry/newhighs:WallFetch wickentry/newhighs:BeforeWallHours wickentry/newhighs:Wall (+7)
+src/wickentry/newhighs/wall_tests.rs	101	0	test-of-not	src/wickentry/newhighs/wall.rs	2026-12-24	2026-12-24	TK-1125: H-534 point 0 - the mark stream's hours kept once, the blows against the wall of 	
+src/wickentry/newhighs/wall_touch.rs	289	0	not		2026-12-24	2026-12-24	TK-1125: H-534 point 0 - the mark stream's hours kept once, the blows against the wall of 	wickentry/newhighs:Wall alpha-wickentry:NewHighs
+src/wickentry/openint.rs	1105	0	not		2026-12-23	2026-12-23	TK-1125: PS-1511 B - the open interest over the blow, the reader (blind part) and the stam	alpha-wickentry:OpenInt wickentry/book:Passport main:BuildLeave
+src/wickentry/openint_tests.rs	116	0	test-of-not	src/wickentry/openint.rs	2026-12-23	2026-12-23	TK-1125: PS-1511 B - the open interest over the blow, the reader (blind part) and the stam	
+src/wickentry/otherex/blind.rs	244	0	not		2026-12-23	2026-12-23	TK-1125: PS-1517 - the blind counts and the reading; the events format	wickentry/otherex:Blind wickentry/otherex:Read alpha-wickentry:Other
+src/wickentry/otherex/data.rs	244	0	not		2026-12-23	2026-12-23	TK-1125: PS-1517 - the blind counts and the reading; the events format	wickentry/otherex:Blind wickentry/otherex:Read wickentry/otherex:Late (+2)
+src/wickentry/otherex/deposit.rs	83	0	not		2026-12-23	2026-12-23	TK-1125: PS-1517 - the marks (made-up prints), the deposit and the events of cell 1504	wickentry/otherex:Events wickentry/lagtake:Look wickentry/otherex:Read (+5)
+src/wickentry/otherex/events.rs	455	0	not		2026-12-23	2026-12-23	TK-1125: PS-1517 - the marks (made-up prints), the deposit and the events of cell 1504	wickentry/otherex:Events alpha-wickentry:Other
+src/wickentry/otherex/late.rs	923	0	not		2026-12-23	2026-12-23	TK-1125: H-513 - the latest exchange in Binance's burst: prints behind on five other excha	wickentry/otherex:Late alpha-wickentry:Other
+src/wickentry/otherex/late_tests.rs	99	0	test-of-not	src/wickentry/otherex/late.rs	2026-12-23	2026-12-23	TK-1125: H-513 - the latest exchange in Binance's burst: prints behind on five other excha	
+src/wickentry/otherex/marks.rs	253	0	not		2026-12-23	2026-12-23	TK-1125: PS-1517 - the marks (made-up prints), the deposit and the events of cell 1504	wickentry/otherex:Read wickentry/otherex:Late wickentry/otherex:Quotes (+2)
+src/wickentry/otherex/marks_tests.rs	142	0	test-of-not	src/wickentry/otherex/marks.rs	2026-12-23	2026-12-23	TK-1125: PS-1517 - the marks (made-up prints), the deposit and the events of cell 1504	
+src/wickentry/otherex/mod.rs	48	0	not		2026-12-23	2026-12-23	TK-1125: PS-1517 - the marks (made-up prints), the deposit and the events of cell 1504	alpha-wickentry:Other
+src/wickentry/otherex/names.rs	77	0	not		2026-12-23	2026-12-23	TK-1125: PS-1517 - the blind counts and the reading; the events format	wickentry/otherex:Late wickentry/otherex:Quotes wickentry/otherex:Mark (+1)
+src/wickentry/otherex/pass.rs	548	0	not		2026-12-23	2026-12-23	TK-1125: PS-1517 - the blind counts and the reading; the events format	wickentry/otherex:Mark alpha-wickentry:Other
+src/wickentry/otherex/quotes.rs	1043	0	not		2026-12-23	2026-12-24	TK-1125: H-509 - Bybit's quotes at the late blows: no word (book every 20 ms), the counts 	wickentry/newhighs:WallFetch wickentry/otherex:Late wickentry/otherex:Quotes (+2)
+src/wickentry/otherex/quotes_tests.rs	130	0	test-of-not	src/wickentry/otherex/quotes.rs	2026-12-23	2026-12-23	TK-1125: H-509 - Bybit's quotes at the late blows: no word (book every 20 ms), the counts 	
+src/wickentry/otherex/read.rs	854	0	not		2026-12-23	2026-12-23	TK-1125: PS-1517 - the blind counts and the reading; the events format	wickentry/otherex:Read alpha-wickentry:Other
+src/wickentry/otherex/table.rs	73	0	not		2026-12-23	2026-12-23	TK-1125: PS-1517 - the marks (made-up prints), the deposit and the events of cell 1504	wickentry/otherex:Blind wickentry/otherex:Events wickentry/otherex:Read (+10)
+src/wickentry/rank.rs	721	0	not		2026-12-18	2026-12-18	TK-1125 gap 7 (WIP, not run on the month): R2 grid at 4 phases in Rust: cells, depth gate,	alpha-wickentry:Rank
+src/wickentry/retune/axes.rs	572	48	partly	engine	2026-12-20	2026-12-21	TK-1125 retune run A: alpha-wickentry retune gen|run (Sobol design, 20 axes, per-cell acco	
+src/wickentry/retune/barsdump.rs	161	161	used	engine	2026-12-21	2026-12-21	TK-1125 site: --dump-bars (0.25-s MACD series close/macd/signal/hist around every position	
+src/wickentry/retune/barsdump_tests.rs	392	0	test-of-used	src/wickentry/retune/barsdump.rs	2026-12-21	2026-12-28	TK-1125 site: --dump-bars (0.25-s MACD series close/macd/signal/hist around every position	
+src/wickentry/retune/book.rs	684	679	used	engine	2026-12-20	2026-12-20	TK-1125 retune run A: alpha-wickentry retune gen|run (Sobol design, 20 axes, per-cell acco	
+src/wickentry/retune/combos_tables.rs	2121	0	not		2026-12-21	2026-12-21	TK-1125 combos: critic FIX applied - risk.rs (marked return, dd_usd, calmar, positive mont	alpha-wickentry:LadderMmEqual alpha-wickentry:LadderMmExcl alpha-wickentry:LadderMmFillstat (+5)
+src/wickentry/retune/combos_tables_tests.rs	350	0	test-of-not	src/wickentry/retune/combos_tables.rs	2026-12-21	2026-12-21	TK-1125 combos: critic FIX applied - risk.rs (marked return, dd_usd, calmar, positive mont	
+src/wickentry/retune/driver.rs	3639	3580	used	engine	2026-12-20	2026-12-28	TK-1125 retune run A: alpha-wickentry retune gen|run (Sobol design, 20 axes, per-cell acco	
+src/wickentry/retune/ladder.rs	1769	0	not		2026-12-21	2026-12-21	TK-1125 run K: the tables of the report in Rust (alpha-wickentry retune ladder-tables: S c	alpha-wickentry:LadderTables alpha-wickentry:Retune
+src/wickentry/retune/ladder_m.rs	1113	0	not		2026-12-21	2026-12-21	TK-1125 run M code: ladder-tables --run m, the tables M1-M6 of PS-1437 + PS-1438 in Rust (	alpha-wickentry:LadderTables alpha-wickentry:Retune
+src/wickentry/retune/ladder_m_tests.rs	489	0	test-of-not	src/wickentry/retune/ladder_m.rs	2026-12-21	2026-12-21	TK-1125 run M code: ladder-tables --run m, the tables M1-M6 of PS-1437 + PS-1438 in Rust (	
+src/wickentry/retune/ladder_mm.rs	1009	0	not		2026-12-21	2026-12-21	TK-1125 run M-MACD tables code: ladder_mm.rs (slice reading, family band, deposit-loss axi	alpha-wickentry:LadderMmEqual alpha-wickentry:LadderMmFillstat alpha-wickentry:LadderMmCost (+2)
+src/wickentry/retune/ladder_mm_cost.rs	362	0	not		2026-12-21	2026-12-21	TK-1125 run M-MACD: F3 stop test on a 15-rung lr ladder, cost-table reader (ladder-mm-cost	alpha-wickentry:LadderMmCost alpha-wickentry:Retune
+src/wickentry/retune/ladder_mm_cost_tests.rs	103	0	test-of-not	src/wickentry/retune/ladder_mm_cost.rs	2026-12-21	2026-12-21	TK-1125 run M-MACD: F3 stop test on a 15-rung lr ladder, cost-table reader (ladder-mm-cost	
+src/wickentry/retune/ladder_mm_excl.rs	545	0	not		2026-12-21	2026-12-21	TK-1125 run M-MACD: turbo-critic FIX - R1 / R2 comparisons named, R2 label row, LYNUSDT / 	alpha-wickentry:LadderMmExcl alpha-wickentry:Retune
+src/wickentry/retune/ladder_mm_excl_tests.rs	172	0	test-of-not	src/wickentry/retune/ladder_mm_excl.rs	2026-12-21	2026-12-21	TK-1125 run M-MACD: turbo-critic FIX - R1 / R2 comparisons named, R2 label row, LYNUSDT / 	
+src/wickentry/retune/ladder_mm_out.rs	995	0	not		2026-12-21	2026-12-21	TK-1125 run M-MACD tables code: ladder_mm.rs (slice reading, family band, deposit-loss axi	alpha-wickentry:LadderMmEqual alpha-wickentry:LadderMmTables alpha-wickentry:Retune
+src/wickentry/retune/ladder_mm_tests.rs	512	0	test-of-not	src/wickentry/retune/ladder_mm.rs	2026-12-21	2026-12-21	TK-1125 run M-MACD tables code: ladder_mm.rs (slice reading, family band, deposit-loss axi	
+src/wickentry/retune/ladder_tests.rs	430	0	test-of-not	src/wickentry/retune/ladder.rs	2026-12-21	2026-12-21	TK-1125 run K: the tables of the report in Rust (alpha-wickentry retune ladder-tables: S c	
+src/wickentry/retune/lotdrop.rs	121	121	used	engine	2026-12-21	2026-12-21	TK-1125 offstop S-part: lot filter in the risk step (retune run --lot-drop-file, lotdrop.t	
+src/wickentry/retune/lotdrop_tests.rs	104	0	test-of-used	src/wickentry/retune/lotdrop.rs	2026-12-21	2026-12-22	TK-1125 offstop S-part: lot filter in the risk step (retune run --lot-drop-file, lotdrop.t	
+src/wickentry/retune/macd_pairs.rs	233	0	not		2026-12-21	2026-12-21	TK-1125 MACD exit: the paired same-entries table in Rust (macd_pairs.rs, pairs-<host>.tsv)	alpha-wickentry:MacdTables alpha-wickentry:Retune
+src/wickentry/retune/macd_pairs_tests.rs	95	0	test-of-not	src/wickentry/retune/macd_pairs.rs	2026-12-21	2026-12-21	TK-1125 MACD exit: the paired same-entries table in Rust (macd_pairs.rs, pairs-<host>.tsv)	
+src/wickentry/retune/macd_tables.rs	955	0	not		2026-12-21	2026-12-21	TK-1125 MACD exit: --no-overlays for the driver, retune macd-tables (stage B tables in Rus	alpha-wickentry:MacdTables alpha-wickentry:Retune
+src/wickentry/retune/macd_tables_tests.rs	187	0	test-of-not	src/wickentry/retune/macd_tables.rs	2026-12-21	2026-12-21	TK-1125 MACD exit: --no-overlays for the driver, retune macd-tables (stage B tables in Rus	
+src/wickentry/retune/margin.rs	358	358	used	engine	2026-12-20	2026-12-21	TK-1125 run J WIP: margin label step (retune/margin.rs: cross and isolated labels over the	
+src/wickentry/retune/margin_tests.rs	189	0	test-of-used	src/wickentry/retune/margin.rs	2026-12-20	2026-12-21	TK-1125 run J WIP: margin label step (retune/margin.rs: cross and isolated labels over the	
+src/wickentry/retune/mod.rs	214	0	mods		2026-12-20	2026-12-22	TK-1125 retune run A: alpha-wickentry retune gen|run (Sobol design, 20 axes, per-cell acco	alpha-wickentry:Gen alpha-wickentry:Retune
+src/wickentry/retune/natr.rs	1322	0	not		2026-12-20	2026-12-20	TK-1125 vol-cut (WIP): NATR reducer (natr-cells / natr-guard / natr-scan, PS-1433), the tw	alpha-wickentry:NatrCells alpha-wickentry:NatrScan alpha-wickentry:VolcutMonthMs (+48)
+src/wickentry/retune/natr_tests.rs	291	0	test-of-not	src/wickentry/retune/natr.rs	2026-12-20	2026-12-20	TK-1125 vol-cut (WIP): NATR reducer (natr-cells / natr-guard / natr-scan, PS-1433), the tw	
+src/wickentry/retune/offstop_tables.rs	832	0	not		2026-12-21	2026-12-21	TK-1125 offstop-tables (PS-1448 amendment 1): --drop-day row, months, new highs, taker exi	alpha-wickentry:OffstopTables alpha-wickentry:Retune
+src/wickentry/retune/offstop_tables_tests.rs	451	0	test-of-not	src/wickentry/retune/offstop_tables.rs	2026-12-21	2026-12-21	TK-1125 offstop-tables (PS-1448 amendment 1): --drop-day row, months, new highs, taker exi	
+src/wickentry/retune/overlay.rs	306	306	used	engine	2026-12-21	2026-12-21	TK-1125 wk-rh overlays: --dump-fills also writes the engine's Kalman centre, arm/disarm of	
+src/wickentry/retune/pool_tests.rs	441	0	test-of-used	?	2026-12-21	2026-12-28	TK-1125 engine speed: block_last_days + pool tests (last day per block, loading every bloc	
+src/wickentry/retune/risk.rs	493	418	partly	engine	2026-12-21	2026-12-22	TK-1125 combos (WIP, not yet compiled on srv): stop with a grace window + reference (ihs /	
+src/wickentry/retune/risk_tests.rs	658	0	test-of-partly	src/wickentry/retune/risk.rs	2026-12-21	2026-12-22	TK-1125 combos (WIP, not yet compiled on srv): stop with a grace window + reference (ihs /	
+src/wickentry/retune/rr_tables.rs	442	442	used	engine	2026-12-22	2026-12-22	TK-1125: exits tied to the risk (rt / rx t m r h s), stop from the move (rs), size from th	
+src/wickentry/retune/sobol.rs	212	0	not		2026-12-20	2026-12-20	TK-1125 retune run A: alpha-wickentry retune gen|run (Sobol design, 20 axes, per-cell acco	alpha-wickentry:Gen alpha-wickentry:Retune
+src/wickentry/retune/stageclock.rs	111	111	used	engine	2026-12-21	2026-12-21	TK-1125 engine speed: stage clock (wall and cpu per stage) in retune run, stages_s in run.	
+src/wickentry/retune/stages.rs	617	0	not		2026-12-20	2026-12-20	TK-1125 retune run A: schema v2 (name, stage-qualified groups, finer stage-2 values, ties,	alpha-wickentry:Gen alpha-wickentry:Retune
+src/wickentry/retune/tests.rs	2486	0	test-of-mods	src/wickentry/retune/mod.rs	2026-12-20	2026-12-28	TK-1125 retune run A: alpha-wickentry retune gen|run (Sobol design, 20 axes, per-cell acco	
+src/wickentry/retune/two_set_tables.rs	1505	0	not		2026-12-22	2026-12-22	TK-1125 H-465: retune two-set-tables - the reading of the two-setting MACD run	alpha-wickentry:TwoSetTables alpha-wickentry:Retune
+src/wickentry/retune/two_set_tables_tests.rs	589	0	test-of-not	src/wickentry/retune/two_set_tables.rs	2026-12-22	2026-12-22	TK-1125 H-465: retune two-set-tables - the reading of the two-setting MACD run	
+src/wickentry/retune/volcut.rs	1120	0	not		2026-12-21	2026-12-21	TK-1125 vol-cut: verifier RETURN fix 2 (В-339) - profile read rules and per-bin drawdown m	alpha-wickentry:VolcutCells alpha-wickentry:LadderTables alpha-wickentry:MacdTables (+17)
+src/wickentry/retune/volcut_reduce.rs	1269	0	not		2026-12-21	2026-12-21	TK-1125 vol-cut: second verifier RETURN (В-339) - fine bins, one-moment, step-0 and scan-s	alpha-wickentry:VolcutFinebins alpha-wickentry:VolcutNatrTables alpha-wickentry:VolcutOnemoment (+3)
+src/wickentry/retune/volcut_reduce_tests.rs	198	0	test-of-not	src/wickentry/retune/volcut_reduce.rs	2026-12-21	2026-12-21	TK-1125 vol-cut: second verifier RETURN (В-339) - fine bins, one-moment, step-0 and scan-s	
+src/wickentry/retune/volcut_tables.rs	453	0	not		2026-12-21	2026-12-21	TK-1125 vol-cut RETURN 3, item 2: natr tables 1 / 3, the cell files and the month bounds m	alpha-wickentry:VolcutCells alpha-wickentry:VolcutMonthMs alpha-wickentry:VolcutNatrTables (+1)
+src/wickentry/retune/volcut_tables_tests.rs	391	0	test-of-not	src/wickentry/retune/volcut_tables.rs	2026-12-21	2026-12-21	TK-1125 vol-cut RETURN 3, item 2: natr tables 1 / 3, the cell files and the month bounds m	
+src/wickentry/retune/volcut_tests.rs	153	0	test-of-not	src/wickentry/retune/volcut.rs	2026-12-21	2026-12-21	TK-1125 vol-cut: verifier RETURN fix 2 (В-339) - profile read rules and per-bin drawdown m	
+src/wickentry/riskexit.rs	867	867	used	engine	2026-12-22	2026-12-27	TK-1125: exits tied to the risk (rt / rx t m r h s), stop from the move (rs), size from th	
+src/wickentry/riskexit_tests.rs	704	0	test-of-used	src/wickentry/riskexit.rs	2026-12-22	2026-12-23	TK-1125: exits tied to the risk (rt / rx t m r h s), stop from the move (rs), size from th	
+src/wickentry/run.rs	2438	1056	partly	engine	2026-12-18	2026-12-27	TK-1125 В-339: Rust entry engines (src/wickentry, alpha-wickentry): R0 gate cell and W10s1	
+src/wickentry/scan.rs	747	747	used	engine	2026-12-18	2026-12-22	TK-1125 В-339: Rust entry engines (src/wickentry, alpha-wickentry): R0 gate cell and W10s1	
+src/wickentry/secondorder.rs	961	0	not		2026-12-28	2026-12-28	TK-1125 H-632: second orders built from the stored first ones, their tables beside version	wickentry/book:SecondOrders
+src/wickentry/secondorder/tests.rs	167	0	test-of-not	src/wickentry/secondorder.rs	2026-12-28	2026-12-28	TK-1125 H-632: second orders built from the stored first ones, their tables beside version	
+src/wickentry/standing_tests.rs	211	0	test-of-used	?	2026-12-27	2026-12-27	TK-1125: sb=1, a stop armed with the price already beyond it fires at once (off by default	
+src/wickentry/stickend/ceiling.rs	258	0	not		2026-12-24	2026-12-24	TK-1125: H-532 stick-end reader - paths, step 0, step 1 (hand-tape tests)	wickentry/stickend:Read alpha-wickentry:StickEnd
+src/wickentry/stickend/dump.rs	41	0	not		2026-12-24	2026-12-24	TK-1125: H-532 stick-end reader - paths, step 0, step 1 (hand-tape tests)	wickentry/stickend:Dump alpha-wickentry:StickEnd
+src/wickentry/stickend/lots.rs	280	0	not		2026-12-24	2026-12-24	TK-1125: H-532 - back by half read at the end of a millisecond; answer's sign; our lots by	wickentry/stickend:Read alpha-wickentry:StickEnd
+src/wickentry/stickend/marks_table.rs	419	0	not		2026-12-24	2026-12-24	TK-1125: H-532 stick-end reader - paths, step 0, step 1 (hand-tape tests)	wickentry/stickend:Read alpha-wickentry:StickEnd
+src/wickentry/stickend/mod.rs	33	0	not		2026-12-24	2026-12-24	TK-1125: H-532 stick-end reader - paths, step 0, step 1 (hand-tape tests)	alpha-wickentry:StickEnd
+src/wickentry/stickend/read.rs	266	0	not		2026-12-24	2026-12-24	TK-1125: H-532 stick-end reader - paths, step 0, step 1 (hand-tape tests)	wickentry/stickend:Read alpha-wickentry:StickEnd
+src/wickentry/stickend/stick.rs	482	0	not		2026-12-24	2026-12-24	TK-1125: H-532 stick-end reader - paths, step 0, step 1 (hand-tape tests)	wickentry/stickend:Read wickentry/stickend:Paths alpha-wickentry:StickEnd
+src/wickentry/stickend/store.rs	358	0	not		2026-12-24	2026-12-24	TK-1125: H-532 stick-end reader - paths, step 0, step 1 (hand-tape tests)	wickentry/stickend:Read wickentry/stickend:Paths alpha-wickentry:StickEnd
+src/wickentry/stickend/tests.rs	233	0	test-of-not	src/wickentry/stickend/mod.rs	2026-12-24	2026-12-24	TK-1125: H-532 stick-end reader - paths, step 0, step 1 (hand-tape tests)	
+src/wickentry/stopfill_tests.rs	419	0	test-of-used	?	2026-12-21	2026-12-22	TK-1125 sabotage fixes 1: the stop is an order - latency ml and slippage mt on stop exits 	
+src/wickentry/stoplevel_tests.rs	210	0	test-of-used	?	2026-12-22	2026-12-27	TK-1125: one stop trigger with a relative tolerance; sl delays the stop's order alone	
+src/wickentry/tape.rs	6	0	not		2026-12-18	2026-12-28	TK-1125 В-339: Rust entry engines (src/wickentry, alpha-wickentry): R0 gate cell and W10s1	
+src/wickentry/tests.rs	3243	0	test-of-used	src/wickentry/mod.rs	2026-12-18	2026-12-22	TK-1125 В-339: Rust entry engines (src/wickentry, alpha-wickentry): R0 gate cell and W10s1	
+src/wickentry/walk.rs	790	558	partly	engine+reader	2026-12-18	2026-12-27	TK-1125 В-339: Rust entry engines (src/wickentry, alpha-wickentry): R0 gate cell and W10s1	
+src/wickentry/whoblow.rs	538	0	not		2026-12-23	2026-12-23	TK-1125: H-490 - the tape marks of a blow and their reading in Rust (PS-1497): who-marks, 	alpha-wickentry:WhoRead alpha-wickentry:WhoGate alpha-wickentry:WhoMarks (+3)
+src/wickentry/whoblow_read.rs	950	0	not		2026-12-23	2026-12-23	TK-1125: H-490 - the tape marks of a blow and their reading in Rust (PS-1497): who-marks, 	alpha-wickentry:WhoRead
+src/wickentry/whoblow_tests.rs	229	0	test-of-not	src/wickentry/whoblow.rs	2026-12-23	2026-12-23	TK-1125: H-490 - the tape marks of a blow and their reading in Rust (PS-1497): who-marks, 	
+src/wickfit/bars.rs	265	0	not		2026-12-18	2026-12-20	TK-1125: Rust port of the per-coin fit inputs (alpha::wickfit): NATR, watchlist rank, gate	alpha-wickentry:NatrGuard alpha-wickfit:Sweep alpha-wickfit:Watch (+8)
+src/wickfit/events/bars.rs	277	0	not		2026-12-20	2026-12-20	TK-1125 month C events: Rust port of setups.py bars + tape events and coin_fit.py bursts (	alpha-wickfit:Events
+src/wickfit/events/bursts.rs	371	0	not		2026-12-20	2026-12-20	TK-1125 month C events: Rust port of setups.py bars + tape events and coin_fit.py bursts (	alpha-wickfit:Events
+src/wickfit/events/io.rs	143	0	not		2026-12-20	2026-12-20	TK-1125 month C events: Rust port of setups.py bars + tape events and coin_fit.py bursts (	alpha-wickfit:Events
+src/wickfit/events/mod.rs	190	0	not		2026-12-20	2026-12-20	TK-1125 month C events: Rust port of setups.py bars + tape events and coin_fit.py bursts (	alpha-wickfit:Events
+src/wickfit/events/np.rs	190	0	not		2026-12-20	2026-12-20	TK-1125 month C events: Rust port of setups.py bars + tape events and coin_fit.py bursts (	alpha-wickfit:Events
+src/wickfit/events/tape.rs	416	0	not		2026-12-20	2026-12-20	TK-1125 month C events: Rust port of setups.py bars + tape events and coin_fit.py bursts (	alpha-wickfit:Events
+src/wickfit/events/tests.rs	490	0	test-of-not	src/wickfit/events/mod.rs	2026-12-20	2026-12-20	TK-1125 month C events: Rust port of setups.py bars + tape events and coin_fit.py bursts (	
+src/wickfit/io.rs	260	0	not		2026-12-18	2026-12-18	TK-1125: Rust port of the per-coin fit inputs (alpha::wickfit): NATR, watchlist rank, gate	alpha-wickfit:Natf alpha-wickfit:Twins alpha-wickfit:Fsrun (+5)
+src/wickfit/levers.rs	326	0	not		2026-12-18	2026-12-18	TK-1125: Rust port of the per-coin fit inputs (alpha::wickfit): NATR, watchlist rank, gate	alpha-wickwin:Count alpha-wickwin:Ctx alpha-wickfit:Source (+3)
+src/wickfit/mod.rs	94	0	not		2026-12-18	2026-12-20	TK-1125: Rust port of the per-coin fit inputs (alpha::wickfit): NATR, watchlist rank, gate	alpha-wickentry:NatrGuard alpha-wickfit:Sweep alpha-wickfit:Watch (+14)
+src/wickfit/natr.rs	33	0	not		2026-12-18	2026-12-18	TK-1125: Rust port of the per-coin fit inputs (alpha::wickfit): NATR, watchlist rank, gate	alpha-wickfit:Natf alpha-wickfit:Kstore alpha-wickfit:Regime (+1)
+src/wickfit/ref_data.rs	140	0	not		2026-12-18	2026-12-18	TK-1125: Rust port of the per-coin fit inputs (alpha::wickfit): NATR, watchlist rank, gate	
+src/wickfit/regime.rs	1289	0	not		2026-12-19	2026-12-19	TK-1125 trend filter: WIP regime.rs (measures, grid, verdict) and regime_run.rs (file laye	alpha-wick:Regimelabels alpha-wickfit:Twins alpha-wick:Regimer4 (+7)
+src/wickfit/regime_run.rs	1481	0	not		2026-12-19	2026-12-19	TK-1125 trend filter: WIP regime.rs (measures, grid, verdict) and regime_run.rs (file laye	alpha-wickfit:Fsrun alpha-wickfit:Kstore alpha-wickfit:Regime
+src/wickfit/regime_tests.rs	1078	0	test-of-not	src/wickfit/regime.rs	2026-12-19	2026-12-19	TK-1125 trend filter: WIP regime_tests.rs, V feature (R3b), flip count, CLI wiring; not bu	
+src/wickfit/regimeek.rs	898	0	not		2026-12-19	2026-12-19	TK-1125 flat-spikes EK2 / EK4: alpha-wickfit ek (chunked = continuous, the stored centre i	alpha-wickfit:Ek
+src/wickfit/regimeek_tests.rs	240	0	test-of-not	src/wickfit/regimeek.rs	2026-12-19	2026-12-19	TK-1125 flat-spikes EK2 / EK4: alpha-wickfit ek (chunked = continuous, the stored centre i	
+src/wickfit/regimefs.rs	916	0	not		2026-12-19	2026-12-19	TK-1125 flat-spikes run: spec v2 (F1-F6, A1-A5), Rust Sx + FS kinds + --grid fs + per-fill	alpha-wickfit:Fsrun
+src/wickfit/regimefs_tests.rs	451	0	test-of-not	src/wickfit/regimefs.rs	2026-12-19	2026-12-19	TK-1125 flat-spikes run: spec v2 (F1-F6, A1-A5), Rust Sx + FS kinds + --grid fs + per-fill	
+src/wickfit/regimeg.rs	438	0	not		2026-12-19	2026-12-19	TK-1125 trend filter v7: the gate reads the ticks up to t_in - LAT for the short windows a	alpha-wick:Regimelabels alpha-wickfit:Twins alpha-wick:Regimer4 (+6)
+src/wickfit/regimeg_tests.rs	333	0	test-of-not	src/wickfit/regimeg.rs	2026-12-19	2026-12-19	TK-1125 trend filter v7: the gate reads the ticks up to t_in - LAT for the short windows a	
+src/wickfit/regimek.rs	485	0	not		2026-12-19	2026-12-19	TK-1125 trend filter v6: Kalman store k42 and concepts K1-K4, 120-cell grid, short windows	alpha-wickfit:Source alpha-wickfit:Kstore alpha-wickfit:Regime (+1)
+src/wickfit/regimek_tests.rs	371	0	test-of-not	src/wickfit/regimek.rs	2026-12-19	2026-12-19	TK-1125 trend filter v6: Kalman store k42 and concepts K1-K4, 120-cell grid, short windows	
+src/wickfit/regimesource.rs	216	0	not		2026-12-19	2026-12-19	TK-1125 tools: source check (EK5 c), --price-unknown-syms in the tick gate, tests (not yet	alpha-wickfit:Fsrun alpha-wickfit:Source alpha-wickfit:Regime
+src/wickfit/regimesource_tests.rs	100	0	test-of-not	src/wickfit/regimesource.rs	2026-12-19	2026-12-19	TK-1125 tools: source check (EK5 c), --price-unknown-syms in the tick gate, tests (not yet	
+src/wickfit/regimetwins.rs	394	0	not		2026-12-19	2026-12-19	TK-1125 tools WIP: regimetwins (E8b), regimechoice, tests (not yet run)	alpha-wickfit:Twins alpha-wick:Regimechoice
+src/wickfit/regimetwins_tests.rs	296	0	test-of-not	src/wickfit/regimetwins.rs	2026-12-19	2026-12-19	TK-1125 tools WIP: regimetwins (E8b), regimechoice, tests (not yet run)	
+src/wickfit/sweep.rs	216	0	not		2026-12-18	2026-12-18	TK-1125: Rust port of the per-coin fit inputs (alpha::wickfit): NATR, watchlist rank, gate	alpha-wickfit:Sweep
+src/wickfit/tests.rs	648	0	test-of-not	src/wickfit/mod.rs	2026-12-18	2026-12-20	TK-1125: Rust port of the per-coin fit inputs (alpha::wickfit): NATR, watchlist rank, gate	
+src/wickfit/watch.rs	88	0	not		2026-12-18	2026-12-18	TK-1125: Rust port of the per-coin fit inputs (alpha::wickfit): NATR, watchlist rank, gate	alpha-wickfit:Watch alpha-wickwin:Watch wickentry/book:Flight
+src/wicknull/io.rs	451	0	not		2026-12-18	2026-12-18	TK-1125: wick nulls and per-coin metrics in Rust (alpha-wicknull): numpy-exact PCG64 draws	alpha-wicknull:Metrics alpha-wicknull:Null
+src/wicknull/metrics.rs	283	0	not		2026-12-18	2026-12-18	TK-1125: wick nulls and per-coin metrics in Rust (alpha-wicknull): numpy-exact PCG64 draws	alpha-wicknull:Metrics alpha-wicknull:Null
+src/wicknull/mod.rs	43	0	not		2026-12-18	2026-12-18	TK-1125: wick nulls and per-coin metrics in Rust (alpha-wicknull): numpy-exact PCG64 draws	alpha-wicknull:Metrics alpha-wicknull:Null
+src/wicknull/nullstat.rs	533	0	not		2026-12-18	2026-12-18	TK-1125: wick nulls and per-coin metrics in Rust (alpha-wicknull): numpy-exact PCG64 draws	alpha-wicknull:Metrics alpha-wicknull:Null
+src/wicknull/rng.rs	136	0	not		2026-12-18	2026-12-18	TK-1125: wick nulls and per-coin metrics in Rust (alpha-wicknull): numpy-exact PCG64 draws	alpha-wick:Fit alpha-wicknull:Null alpha-wick:Selnull (+2)
+src/wicknull/run.rs	752	0	not		2026-12-18	2026-12-18	TK-1125: wick nulls and per-coin metrics in Rust (alpha-wicknull): numpy-exact PCG64 draws	alpha-wicknull:Metrics alpha-wicknull:Null
+src/wicknull/stats.rs	119	0	not		2026-12-18	2026-12-18	TK-1125: wick nulls and per-coin metrics in Rust (alpha-wicknull): numpy-exact PCG64 draws	alpha-wick:Reading alpha-wick:Regimelabels alpha-wick:Regimer4 (+7)
+src/wicknull/tests.rs	609	0	test-of-not	src/wicknull/mod.rs	2026-12-18	2026-12-18	TK-1125: wick nulls and per-coin metrics in Rust (alpha-wicknull): numpy-exact PCG64 draws	
+src/wickwalk/agg.rs	207	0	not		2026-12-18	2026-12-19	TK-1125 G128 (В-339): Rust entry engine gets the R2 floor in percent, the cap / re-entry t	alpha-wick:Cellcmp alpha-wick:How3 alpha-wick:Blind (+10)
+src/wickwalk/audit.rs	406	0	not		2026-12-19	2026-12-19	TK-1125 one position: card section and В-341 front matter for this branch (the В-340 link 	alpha-wick:E0audit alpha-wick:Onecmp alpha-wick:Regimecheck
+src/wickwalk/blocknull.rs	1448	0	not		2026-12-18	2026-12-19	TK-1125 coin levers: block null (alpha-wick blocknull), gate blocks.f64 and eot_fires, spa	alpha-wick:Regimelabels alpha-wick:Regimer4 alpha-wick:Regimer4pair (+4)
+src/wickwalk/cache.rs	154	0	not		2026-12-18	2026-12-18	TK-1125: Rust stack walker (alpha-wick): grid filter, centre with memory, stack_walk, 1-s 	alpha-wick:Exitaudit alpha-wick:Cache alpha-wick:Exitt1 (+17)
+src/wickwalk/calmonth.rs	651	35	partly	engine	2026-12-20	2026-12-20	TK-1125 month C walks: calendar-month table (Sep 13–30 / Oct / Nov / Dec 1–18), 8 parts of	
+src/wickwalk/calmonth_tests.rs	260	0	test-of-partly	src/wickwalk/calmonth.rs	2026-12-20	2026-12-20	TK-1125 month C walks: calendar-month table (Sep 13–30 / Oct / Nov / Dec 1–18), 8 parts of	
+src/wickwalk/capital.rs	429	0	not		2026-12-18	2026-12-18	TK-1125 R7: alpha-wick capital - one capital per coin from the open ctrl-live positions (R	alpha-wick:Capital alpha-wick:Equity alpha-wick:Exitt1
+src/wickwalk/coin.rs	380	0	not		2026-12-18	2026-12-18	TK-1125: coin levers in the Rust walker (trade stop, stop list, shortlist) as a causal gat	alpha-wick:Walk alpha-wick:Agg alpha-wick:E0audit (+11)
+src/wickwalk/coin_tests.rs	737	0	test-of-not	src/wickwalk/coin.rs	2026-12-18	2026-12-18	TK-1125: coin levers in the Rust walker (trade stop, stop list, shortlist) as a causal gat	
+src/wickwalk/episodes.rs	240	0	not		2026-12-19	2026-12-19	TK-1125 episodes (В-341): fills of a coin grouped by the net position, trade metrics on ep	alpha-wick:Equity
+src/wickwalk/equity.rs	1031	0	not		2026-12-19	2026-12-19	TK-1125 per-coin equity: alpha-wick equity (curves, metric set in % of coin capital, force	alpha-wick:Equity
+src/wickwalk/exitarith.rs	163	0	not		2026-12-19	2026-12-19	TK-1125 exit and coin audit rev 2 (critic FIX F1-F6): T1 return count, T2/T3 lot arithmeti	alpha-wick:Exitaudit alpha-wick:Exitt1 alpha-wick:Exitr1p (+1)
+src/wickwalk/exitaudit.rs	1093	0	not		2026-12-19	2026-12-19	TK-1125 exit and coin audit: alpha-wick exitaudit (8 tests), counts on the stored position	alpha-wick:Exitaudit alpha-wick:Exitt1 alpha-wick:Exitr1p (+1)
+src/wickwalk/exitaudit_tests.rs	627	0	test-of-not	src/wickwalk/exitaudit.rs	2026-12-19	2026-12-19	TK-1125 exit and coin audit: alpha-wick exitaudit (8 tests), counts on the stored position	
+src/wickwalk/exitcarry.rs	355	0	not		2026-12-19	2026-12-20	TK-1125 exit and coin audit rev 3 code (critic N1, N2): window arithmetic with R1/R4 draws	alpha-wick:Exitt1 alpha-wick:Exitr1p alpha-wick:Exittape
+src/wickwalk/exitdepth.rs	440	0	not		2026-12-20	2026-12-20	TK-1125 exit depth stop: spec draft (SPEC.md, count placeholders open) and alpha-wick exit	alpha-wick:Exitdepth alpha-wick:Exittape
+src/wickwalk/exitdepth_tests.rs	168	0	test-of-not	src/wickwalk/exitdepth.rs	2026-12-20	2026-12-20	TK-1125 exit depth stop: spec draft (SPEC.md, count placeholders open) and alpha-wick exit	
+src/wickwalk/exitfire.rs	354	0	not		2026-12-20	2026-12-20	TK-1125 exit depth stop after the critic AMEND: exitfire (descriptive fire count of a dept	alpha-wick:Exittape
+src/wickwalk/exitfire_tests.rs	172	0	test-of-not	src/wickwalk/exitfire.rs	2026-12-20	2026-12-20	TK-1125 exit depth stop after the critic AMEND: exitfire (descriptive fire count of a dept	
+src/wickwalk/exitmae.rs	165	0	not		2026-12-19	2026-12-19	TK-1125 exit T1: worst-mark split, R1' on the raw tape (F4 c), README 6.9 with the critic'	alpha-wick:Exitmae
+src/wickwalk/exitr1p.rs	668	0	not		2026-12-19	2026-12-19	TK-1125 exit T1: worst-mark split, R1' on the raw tape (F4 c), README 6.9 with the critic'	alpha-wick:Exitworst alpha-wick:Exitr1p
+src/wickwalk/exitr1p_tests.rs	155	0	test-of-not	src/wickwalk/exitr1p.rs	2026-12-19	2026-12-19	TK-1125 exit T1: worst-mark split, R1' on the raw tape (F4 c), README 6.9 with the critic'	
+src/wickwalk/exitt1.rs	798	0	not		2026-12-19	2026-12-19	TK-1125 T1 runner (alpha-wick exitt1): carry of forced positions, money change vs base, R1	alpha-wick:Exitt1 alpha-wick:Exitr1p alpha-wick:Exittape
+src/wickwalk/exitt1_tests.rs	201	0	test-of-not	src/wickwalk/exitt1.rs	2026-12-19	2026-12-19	TK-1125 T1 runner (alpha-wick exitt1): carry of forced positions, money change vs base, R1	
+src/wickwalk/exittape.rs	624	0	not		2026-12-19	2026-12-20	TK-1125 exit T1 raw tape: alpha-wick exittape reader (live centre on the raw ticks, the ca	alpha-wick:Exitmae alpha-wick:Exitr1p alpha-wick:Exittape
+src/wickwalk/exittape_tests.rs	189	0	test-of-not	src/wickwalk/exittape.rs	2026-12-19	2026-12-20	TK-1125 exit T1 raw tape: alpha-wick exittape reader (live centre on the raw ticks, the ca	
+src/wickwalk/exitwin.rs	406	0	not		2026-12-19	2026-12-19	TK-1125 exit and coin audit rev 3 code (critic N1, N2): window arithmetic with R1/R4 draws	alpha-wick:Exitaudit
+src/wickwalk/exitworst.rs	500	0	not		2026-12-19	2026-12-19	TK-1125 exit T1: exitworst (Rust port of the worst-mark split and month tables), test, run	alpha-wick:Exitworst
+src/wickwalk/exitworst_tests.rs	63	0	test-of-not	src/wickwalk/exitworst.rs	2026-12-19	2026-12-19	TK-1125 exit T1: exitworst (Rust port of the worst-mark split and month tables), test, run	
+src/wickwalk/fastcmp.rs	400	0	not		2026-12-20	2026-12-20	TK-1125 retune spec v2 + F1 gate code: F1-F12 applied; fast path parametrised (filter, K2,	alpha-wick:Fastcmp
+src/wickwalk/io.rs	274	0	not		2026-12-18	2026-12-20	TK-1125: Rust stack walker (alpha-wick): grid filter, centre with memory, stack_walk, 1-s 	alpha-wick:Kx alpha-wick:Tables alpha-wick:Blind (+29)
+src/wickwalk/kernel.rs	1197	26	partly	engine	2026-12-18	2026-12-20	TK-1125: Rust stack walker (alpha-wick): grid filter, centre with memory, stack_walk, 1-s 	
+src/wickwalk/latency.rs	808	0	not		2026-12-19	2026-12-19	TK-1125 latency H1 code (not yet built or run): alpha-wickentry --lat list, CROSSING flag 	alpha-wick:Latency
+src/wickwalk/mod.rs	148	0	mods		2026-12-18	2026-12-20	TK-1125: Rust stack walker (alpha-wick): grid filter, centre with memory, stack_walk, 1-s 	
+src/wickwalk/month.rs	77	77	used	engine	2026-12-18	2026-12-28	TK-1125: the month of a pass is a parameter (--month FIRST:LAST) of alpha-wickentry run / 	
+src/wickwalk/mtm.rs	305	30	partly	engine	2026-12-18	2026-12-18	TK-1125: Rust stack walker (alpha-wick): grid filter, centre with memory, stack_walk, 1-s 	
+src/wickwalk/num.rs	256	61	partly	engine+reader	2026-12-18	2026-12-18	TK-1125 lint budget: wickwalk and wickentry without indexing / unchecked casts (iterators,	
+src/wickwalk/onecmp.rs	280	0	not		2026-12-19	2026-12-19	TK-1125 one position: card section and В-341 front matter for this branch (the В-340 link 	alpha-wick:Onecmp alpha-wick:Regimecheck
+src/wickwalk/percoin.rs	981	0	not		2026-12-19	2026-12-19	TK-1125 per-coin step 0b: alpha-wick percoin step0 / blind (counts only), two fit months g	alpha-wick:Blind alpha-wick:Step0 alpha-wick:Percoin
+src/wickwalk/percoin_tests.rs	410	0	test-of-not	src/wickwalk/percoin.rs	2026-12-19	2026-12-19	TK-1125 per-coin step 0b: alpha-wick percoin step0 / blind (counts only), two fit months g	
+src/wickwalk/percoineq.rs	147	0	not		2026-12-19	2026-12-19	TK-1125 per-coin run code (PS-1423): percoin fit / how3 / cellcmp / equitycsv wired, 4 new	alpha-wick:Equitycsv alpha-wick:Percoin
+src/wickwalk/percoinfit.rs	949	0	not		2026-12-19	2026-12-19	TK-1125 per-coin run, WIP after the registration (PS-1423): walk inputs built on srv, perc	alpha-wick:Fit alpha-wick:Percoin
+src/wickwalk/percoinrun.rs	1127	0	not		2026-12-19	2026-12-19	TK-1125 per-coin run, WIP after the registration (PS-1423): walk inputs built on srv, perc	alpha-wick:Capfile alpha-wick:Equitycsv alpha-wick:Cellcmp (+6)
+src/wickwalk/percoinrun_tests.rs	339	0	test-of-not	src/wickwalk/percoinrun.rs	2026-12-19	2026-12-19	TK-1125 per-coin run code (PS-1423): percoin fit / how3 / cellcmp / equitycsv wired, 4 new	
+src/wickwalk/position.rs	667	0	not		2026-12-19	2026-12-20	TK-1125 one position: card section and В-341 front matter for this branch (the В-340 link 	alpha-wick:Walk alpha-wick:Agg alpha-wick:E0audit (+10)
+src/wickwalk/position_tests.rs	412	0	test-of-not	src/wickwalk/position.rs	2026-12-19	2026-12-20	TK-1125 one position: card section and В-341 front matter for this branch (the В-340 link 	
+src/wickwalk/reading.rs	772	0	not		2026-12-18	2026-12-18	TK-1125 R7: alpha-wick reading: the thesis counts a / b / c and the label L0-L4 of PS-1418	alpha-wick:Reading
+src/wickwalk/regimechecks.rs	734	0	not		2026-12-19	2026-12-19	TK-1125 trend filter: code for E2, E3, E4, E5, E7, r3-short and the per-fill table (writte	alpha-wick:Regimechoice alpha-wick:Regimecheck
+src/wickwalk/regimechecks_tests.rs	372	0	test-of-not	src/wickwalk/regimechecks.rs	2026-12-19	2026-12-19	TK-1125 trend filter: code for E2, E3, E4, E5, E7, r3-short and the per-fill table (writte	
+src/wickwalk/regimechoice.rs	1028	0	not		2026-12-19	2026-12-19	TK-1125 tools WIP: regimetwins (E8b), regimechoice, tests (not yet run)	alpha-wick:Regimechoice
+src/wickwalk/regimechoice_tests.rs	301	0	test-of-not	src/wickwalk/regimechoice.rs	2026-12-19	2026-12-19	TK-1125 tools WIP: regimetwins (E8b), regimechoice, tests (not yet run)	
+src/wickwalk/regimeepisodes.rs	160	0	not		2026-12-19	2026-12-19	TK-1125 trend filter: amendment A3 (PS-1427) one-part-per-month reading, episodes of the C	alpha-wick:Regimechoice alpha-wick:Regimecheck
+src/wickwalk/regimeepisodes_tests.rs	30	0	test-of-not	src/wickwalk/regimeepisodes.rs	2026-12-19	2026-12-19	TK-1125 trend filter: amendment A3 (PS-1427) one-part-per-month reading, episodes of the C	
+src/wickwalk/regimelabels.rs	1231	0	not		2026-12-19	2026-12-19	TK-1125 trend filter: regimenull (R1 / R2 draws, observed side) and regimelabels (tiers, l	alpha-wick:Regimelabels alpha-wick:Regimer4 alpha-wick:Regimer4pair (+1)
+src/wickwalk/regimenull.rs	460	0	not		2026-12-19	2026-12-19	TK-1125 trend filter: regimenull (R1 / R2 draws, observed side) and regimelabels (tiers, l	alpha-wick:Regimenull alpha-wick:Regimecheck
+src/wickwalk/regimenull_tests.rs	354	0	test-of-not	src/wickwalk/regimenull.rs	2026-12-19	2026-12-19	TK-1125 trend filter: regimenull (R1 / R2 draws, observed side) and regimelabels (tiers, l	
+src/wickwalk/regimer4.rs	456	0	not		2026-12-19	2026-12-19	TK-1125 trend filter: R4 circular-shift control and its reading (amendment A1, PS-1425), g	alpha-wick:Regimer4 alpha-wick:Regimer4pair alpha-wick:Regimechoice
+src/wickwalk/regimer4_tests.rs	163	0	test-of-not	src/wickwalk/regimer4.rs	2026-12-19	2026-12-19	TK-1125 trend filter: R4 circular-shift control and its reading (amendment A1, PS-1425), g	
+src/wickwalk/regimer4pair.rs	293	0	not		2026-12-19	2026-12-19	TK-1125 trend filter: amendment A3 (PS-1427) one-part-per-month reading, episodes of the C	alpha-wick:Regimer4pair alpha-wick:Regimechoice
+src/wickwalk/regimer4pair_tests.rs	116	0	test-of-not	src/wickwalk/regimer4pair.rs	2026-12-19	2026-12-19	TK-1125 trend filter: amendment A3 (PS-1427) one-part-per-month reading, episodes of the C	
+src/wickwalk/regimeshift.rs	220	0	not		2026-12-19	2026-12-19	TK-1125 trend filter: R4 circular-shift control and its reading (amendment A1, PS-1425), g	alpha-wick:Regimecheck
+src/wickwalk/retune_tests.rs	1335	0	test-of-used	?	2026-12-20	2026-12-20	TK-1125 retune reducer (alpha-wick retune-report): per-day book with calendar-month rows c	
+src/wickwalk/retunebook.rs	1170	0	not		2026-12-20	2026-12-20	TK-1125 retune reducer (alpha-wick retune-report): per-day book with calendar-month rows c	alpha-wick:RetuneReport
+src/wickwalk/retunereport.rs	1555	0	not		2026-12-20	2026-12-20	TK-1125 retune reducer (alpha-wick retune-report): per-day book with calendar-month rows c	alpha-wick:RetuneReport
+src/wickwalk/retunesel.rs	1332	0	not		2026-12-20	2026-12-20	TK-1125 retune reducer (alpha-wick retune-report): per-day book with calendar-month rows c	alpha-wick:RetuneReport
+src/wickwalk/retunesens.rs	274	0	not		2026-12-20	2026-12-20	TK-1125 retune reducer (alpha-wick retune-report): per-day book with calendar-month rows c	alpha-wick:RetuneReport
+src/wickwalk/run.rs	1298	0	not		2026-12-18	2026-12-20	TK-1125: Rust stack walker (alpha-wick): grid filter, centre with memory, stack_walk, 1-s 	alpha-wick:Sizeinputs alpha-wick:Cache alpha-wick:Equity (+20)
+src/wickwalk/selnull.rs	646	0	not		2026-12-18	2026-12-19	TK-1125 G56 follow-up (В-339): MTM selection null in the walker (alpha-wick selnull: refus	alpha-wick:Sizecounts alpha-wick:Blocknull alpha-wick:LofoCheck (+7)
+src/wickwalk/sizeinputs.rs	171	0	not		2026-12-18	2026-12-18	TK-1125 size levers: coin counts in the null's part record	alpha-wick:Capfile alpha-wick:Sizeinputs alpha-wick:Fit (+3)
+src/wickwalk/sizelabels.rs	986	0	not		2026-12-19	2026-12-19	TK-1125 size levers: label reader, counts read from the walk's files and multiplier ranges	alpha-wick:Sizemult alpha-wick:Sizelabels alpha-wick:Sizecounts (+1)
+src/wickwalk/sizelabels_tests.rs	359	0	test-of-not	src/wickwalk/sizelabels.rs	2026-12-19	2026-12-19	TK-1125 size levers: label reader, counts read from the walk's files and multiplier ranges	
+src/wickwalk/sizenull.rs	1184	0	not		2026-12-18	2026-12-19	TK-1125 size levers: sizenull (permutation null, random-cut null, block draws), kernel hoo	alpha-wick:Sizelabels alpha-wick:Sizecounts alpha-wick:Sizekeys (+1)
+src/wickwalk/tables.rs	435	0	not		2026-12-18	2026-12-18	TK-1125 gap rows 5-6 (В-339): the Rust walker gets the ladder off at a stop, the resting s	alpha-wick:Tables alpha-wick:Capital alpha-wick:Sizemult (+13)
+src/wickwalk/tape.rs	301	277	used	engine+reader	2026-12-18	2026-12-28	TK-1125: Rust stack walker (alpha-wick): grid filter, centre with memory, stack_walk, 1-s 	
+src/wickwalk/tests.rs	2045	0	test-of-mods	src/wickwalk/mod.rs	2026-12-18	2026-12-20	TK-1125: Rust stack walker (alpha-wick): grid filter, centre with memory, stack_walk, 1-s 	
+src/wickwin/counts.rs	547	0	not		2026-12-20	2026-12-20	TK-1125 open windows: flags D7 (--all-armed), C1 (--coin-min-bursts), D4 (--min-known), --	alpha-wickwin:Count
+src/wickwin/ctx.rs	362	0	not		2026-12-20	2026-12-20	TK-1125 month C windows: Rust ctx exporter (A / B contexts byte-identical, 0 diffs), month	alpha-wickwin:Count alpha-wickwin:Ctx
+src/wickwin/decide.rs	194	0	not		2026-12-20	2026-12-20	TK-1125 month C windows: Rust port of the armed-window builder (alpha-wickwin: windows, ba	alpha-wickwin:Build
+src/wickwin/io.rs	197	0	not		2026-12-20	2026-12-20	TK-1125 month C windows: Rust port of the armed-window builder (alpha-wickwin: windows, ba	alpha-wickwin:Ctx alpha-wickwin:Build
+src/wickwin/kernel.rs	267	0	not		2026-12-20	2026-12-20	TK-1125 month C windows: Rust port of the armed-window builder (alpha-wickwin: windows, ba	alpha-wickwin:Build
+src/wickwin/mod.rs	42	0	not		2026-12-20	2026-12-20	TK-1125 month C windows: Rust port of the armed-window builder (alpha-wickwin: windows, ba	
+src/wickwin/run.rs	333	0	not		2026-12-20	2026-12-20	TK-1125 month C windows: Rust port of the armed-window builder (alpha-wickwin: windows, ba	alpha-wickwin:Count alpha-wickwin:Watch alpha-wickwin:Ctx (+1)
+src/wickwin/tape.rs	92	0	not		2026-12-20	2026-12-20	TK-1125 month C windows: Rust port of the armed-window builder (alpha-wickwin: windows, ba	alpha-wickwin:Ctx alpha-wickwin:Build
+src/wickwin/tests.rs	1020	0	test-of-not	src/wickwin/mod.rs	2026-12-20	2026-12-20	TK-1125 month C windows: Rust port of the armed-window builder (alpha-wickwin: windows, ba	
+src/wickwin/tests_counts.rs	252	0	test-of-not	?	2026-12-20	2026-12-20	TK-1125 open windows: flags D7 (--all-armed), C1 (--coin-min-bursts), D4 (--min-known), --	
+src/wickwin/tests_ctx.rs	208	0	test-of-not	?	2026-12-20	2026-12-20	TK-1125 month C windows: Rust ctx exporter (A / B contexts byte-identical, 0 diffs), month	
+src/wickwin/tests_ref.rs	1286	0	test-of-not	?	2026-12-20	2026-12-20	TK-1125 month C windows: equality gate A + B 0 diffs, contexts A / B byte-identical, span-	
+src/wickwin/watch.rs	99	0	not		2026-12-20	2026-12-20	TK-1125 month C windows: equality gate A + B 0 diffs, contexts A / B byte-identical, span-	alpha-wickwin:Watch wickentry/book:Flight
+src/wickwin/windows.rs	468	0	not		2026-12-20	2026-12-20	TK-1125 month C windows: Rust port of the armed-window builder (alpha-wickwin: windows, ba	alpha-wickwin:Ctx alpha-wickwin:Build

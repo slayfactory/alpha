@@ -3,7 +3,6 @@
 //! A cell is a vector of 20 level indices. `-1` marks an axis that is inert on the cell (E1, E2, E4 on an R3 cell: the engine fixes them), `-2` an off-grid value (the live R2's own p15 floor on E2). The base string of a cell always
 //! carries `np=1` (SPEC § 4.4: the walker reference is `onepos`) and every extras key, so a cell file is read back without the axes file.
 
-use super::sobol::{level_of, Sobol};
 use crate::wickentry::run::{parse_base, Base};
 use crate::wickwalk::num::f64_from_usize;
 use anyhow::{anyhow, bail, Context, Result};
@@ -12,7 +11,6 @@ use std::fmt::Write as _;
 use std::path::Path;
 
 pub const N_AXES: usize = 20;
-pub const N_ENTRY: usize = 15;
 pub const NAMES: [&str; N_AXES] = [
     "B0", "E1", "E2", "E3", "E4", "E5", "E6", "E7", "E8", "E9", "E11", "E12", "E13", "E14", "E16",
     "K1", "K2", "K3", "K4", "K5",
@@ -240,59 +238,6 @@ pub struct CellRow {
     pub ov: Vec<(usize, String)>,
 }
 
-/// The stage-1 cells: `n_entry` Sobol entry points x `n_filter` Sobol filter points; cell id = `ep * n_filter + fpt`.
-pub fn stage1_cells(ax: &Axes) -> Result<Vec<CellRow>> {
-    let se = Sobol::new(N_ENTRY, ax.seed_entry)?;
-    let sf = Sobol::new(N_AXES - N_ENTRY, ax.seed_filter)?;
-    let mut filters: Vec<Vec<i32>> = Vec::with_capacity(ax.n_filter);
-    for j in 0..ax.n_filter {
-        let u = sf.point(u32::try_from(j)?);
-        filters.push(
-            u.iter()
-                .enumerate()
-                .map(|(k, &x)| i32::try_from(level_of(x, ax.n_levels(N_ENTRY + k))).unwrap_or(0))
-                .collect(),
-        );
-    }
-    let mut out = Vec::with_capacity(ax.n_entry * ax.n_filter);
-    for ep in 0..ax.n_entry {
-        let u = se.point(u32::try_from(ep)?);
-        let mut base_lv: Levels = [0; N_AXES];
-        for (a, &x) in u.iter().enumerate() {
-            if let Some(slot) = base_lv.get_mut(a) {
-                *slot = i32::try_from(level_of(x, ax.n_levels(a)))?;
-            }
-        }
-        for (fpt, fl) in filters.iter().enumerate() {
-            let mut lv = base_lv;
-            for (k, &l) in fl.iter().enumerate() {
-                if let Some(slot) = lv.get_mut(N_ENTRY + k) {
-                    *slot = l;
-                }
-            }
-            out.push(CellRow {
-                id: u32::try_from(ep * ax.n_filter + fpt)?,
-                group: "s1".to_string(),
-                base: ax.base_spec(&lv)?,
-                ep: i32::try_from(ep)?,
-                fpt: i32::try_from(fpt)?,
-                lv: ax.mark_inert(&lv),
-                name: String::new(),
-                ov: Vec::new(),
-            });
-        }
-    }
-    Ok(out)
-}
-
-/// The pilot of SPEC § 4.3: the first `n_ep` entry points of stage 1 on the first `n_fp` filter points (cells of the stage-1 design, counted there once).
-pub fn pilot_cells(all: &[CellRow], n_ep: i32, n_fp: i32) -> Vec<CellRow> {
-    all.iter()
-        .filter(|c| c.ep < n_ep && c.fpt < n_fp)
-        .cloned()
-        .collect()
-}
-
 /// The levels of a named control; the live R2's floor is the coin's own p15 (`-2` on E2). Every other coordinate sits on a level of the axes file.
 pub fn control_levels(ax: &Axes, name: &str) -> Result<Levels> {
     let find = |axis: usize, val: &str| -> Result<i32> {
@@ -514,48 +459,6 @@ pub fn read_cells(path: &Path) -> Result<Vec<(u32, String, Base)>> {
         out.push((id, base, b));
     }
     Ok(out)
-}
-
-/// The cell of a cell file for the generators of the later stages: its `L_` level vector, its off-grid values (`V_` that differ from the list value of its level) and its group.
-pub fn read_centre(ax: &Axes, path: &Path, cell: u32) -> Result<(Centre, String)> {
-    let text = std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
-    let mut lines = text
-        .lines()
-        .filter(|l| !l.starts_with('#') && !l.is_empty());
-    let head: Vec<&str> = lines
-        .next()
-        .ok_or_else(|| anyhow!("empty cell file"))?
-        .split('\t')
-        .collect();
-    let col = |n: &str| -> Result<usize> {
-        head.iter()
-            .position(|h| *h == n)
-            .ok_or_else(|| anyhow!("{}: no column {n}", path.display()))
-    };
-    let ic = col("cell")?;
-    let ig = col("group")?;
-    let cols: Vec<(usize, usize)> = NAMES
-        .iter()
-        .map(|n| Ok((col(&format!("L_{n}"))?, col(&format!("V_{n}"))?)))
-        .collect::<Result<_>>()?;
-    for ln in lines {
-        let f: Vec<&str> = ln.split('\t').collect();
-        if f.get(ic).and_then(|x| x.parse::<u32>().ok()) != Some(cell) {
-            continue;
-        }
-        let mut lv: Levels = [0; N_AXES];
-        let mut ov = Vec::new();
-        for (a, (slot, &(cl, cv))) in lv.iter_mut().zip(&cols).enumerate() {
-            *slot = f.get(cl).ok_or_else(|| anyhow!("a short row"))?.parse()?;
-            let v = f.get(cv).copied().unwrap_or("");
-            if *slot >= 0 && !v.is_empty() && ax.value(a, *slot).ok().as_deref() != Some(v) {
-                ov.push((a, v.to_string()));
-            }
-        }
-        let group = f.get(ig).copied().unwrap_or("").to_string();
-        return Ok((Centre { lv, ov }, group));
-    }
-    bail!("cell {cell} is not in {}", path.display())
 }
 
 /// How many of `n` items fall on each side: a small helper of the generators' report (levels used per axis).
