@@ -6,24 +6,29 @@ Owner: «выясни как удвоить прибыль без просадк
 
 ## Result
 
-**The add does not beat a larger first order anywhere: thesis false on both ranges.** $ are February - July | 1 October - 18 December 2026, 4 ms, brake on. Version 4: 4 362 | 1 366 $ (reproduced to the dollar). Twice = 8 720 | 2 730, near = 7 415 | 2 320: nothing comes near.
+**The add pays (+328 | +225 $) but brings more fall than a larger first order for the same $: behind it by 1 091 $ on February - July; on October - December by 177 $, not decided. Nothing comes near twice.** $ are February - July | 1 October - 18 December 2026, 4 ms, brake on. Version 4: 4 362 | 1 366 $ (reproduced to the dollar). Twice = 8 720 | 2 730, near = 7 415 | 2 320.
 
-| row | $ | largest fall % | bad case % | risk-reward | larger version 4 at the same bad case, $ (share of redraws the row beats it) |
+| row | $ | largest fall % | bad case % | risk-reward | larger version 4 at no larger bad case, filled by the tape and walked (`double-gas.md`), $ |
 |---|---|---|---|---|---|
 | version 4 | 4 362 \| 1 366 | 7.11 \| 7.14 | 7.35 \| 7.53 | 1.98 \| 2.15 | - |
-| **most $:** post-only at +0.5 stop, half, **stop left** (item 6) | 4 299 \| 1 492 | 9.15 \| 7.36 | 10.30 \| 8.43 | 1.76 \| 2.04 | 6 613 \| 1 513 (0 \| 32 %) |
-| the same, whole (item 6) | 4 095 \| 1 562 | 10.15 \| 8.20 | 12.39 \| 9.02 | 1.63 \| 1.99 | 6 899 \| 1 779 (0 \| 9 %) |
-| half, stop of the whole at risk (item 3) | 3 682 \| 1 049 | 8.35 \| 7.70 | 9.47 \| 8.53 | 1.96 \| 2.05 | 6 344 \| 1 513 (0 \| 0 %) |
-| half, stop at entry (item 3, chosen by the written rule) | 3 287 \| 673 | 7.61 \| 9.33 | 8.14 \| 10.28 | 2.64 \| 2.60 | 5 376 \| 1 960 (0 \| 0 %) |
+| **most $:** post-only at +0.5 stop, half, **stop left** (item 6) | 4 299 \| 1 492 | 9.15 \| 7.36 | 10.30 \| 8.43 | 1.76 \| 2.04 | 5 390 \| 1 669 |
+| the same, whole (item 6) | 4 095 \| 1 562 | 10.15 \| 8.20 | 12.39 \| 9.02 | 1.63 \| 1.99 | 5 390 \| 1 687 |
+| half, stop of the whole at risk (item 3) | 3 682 \| 1 049 | 8.35 \| 7.70 | 9.47 \| 8.53 | 1.96 \| 2.05 | 5 390 \| 1 687 |
+| half, stop at entry (item 3, chosen by the written rule) | 3 287 \| 673 | 7.61 \| 9.33 | 8.14 \| 10.28 | 2.64 \| 2.60 | 4 975 \| 1 825 |
+
+Share of redraws a row beats the larger order filled in full, 1 000 $ held, in the order of the rows: 0 | 8, 0 | 5, 0 | 0, 0 | 0 %.
 
 **Why.**
 1. The added part is paid: +328 | +225 $ (half, stop left); the same add at a random moment of the lot loses -607 | -161 $. The point is real.
+   1a. In 84 | 77 % of the lots the point is reached within 10 ms of the fill: it is the bounce itself, so the add buys it half a stop dearer; the 32 | 24 % not filled are the lots that run.
 2. It brings risk with it: the falls deepen, the brake cuts later lots (-395 | -105 $), and the bad case rises to where a plain larger order earns more.
 3. Moving the stop to hide that risk costs more than it saves: the same lots' first parts lose -374 | -304 $ (won 62.3 → 55.4 % | 58.3 → 50.2 %).
 
 **The one caveat that changes the decision.** On October - December the stop-left add makes +126 (half) | +196 $ (whole) over version 4, but a larger first order at the same bad case makes more; on February - July it does not even reach version 4.
 
-**Try next.** Not another add at +0.5 stop: size the first order (the ruler wins every row). If an add is read again, it needs a moment that does not deepen the evening's fall; none was seen in this count.
+**The mirror.** Chosen on October - December: half, post-only, stop at risk, third kept, 1 068 $; on February - July 3 593 $, under version 4.
+
+**Try next.** The same $ in the first order of the longs, filled as in `double-gas.md`: long adds earn 1.21 | 1.93 $ each, short ones 0.69 | 0.72 $.
 
 ## The rule and the cells (written before any $ of a row)
 
@@ -331,7 +336,8 @@ Gate at 3 ms: version 4 is 4 940 | 1 679 $ here against 4 944 | 1 685 stored (`n
 - A market leg is priced by the print plus the stored book's depth: in 30 - 58 % of add moments the stored book stands behind the tape (bid above a buyer's print).
 - The fast-fill stresses of `double.md` (every fill of the first ms missed; half of the fast winners missed) were not run: no row passes before them.
 - The random-moment control is the mean of 4 draws.
-- No critic and no verifier reading yet; no Chronicle entry.
+- The ruler of items 3, 4 and 6 fills a larger order in full and does not walk its exit: about 1 200 $ too much on February - July. The add takes all $ printed beyond its price. A limit sent again is not checked a second time at its arrival.
+- Verifier: `docs/research/reviews/tk1125-verifier-2026-12-30-double-add.md`; no critic yet; no Chronicle entry.
 
 ## Reproduce
 
