@@ -55,7 +55,7 @@ quotes() {
   local s=$(date +%s) a b Q=$W/q
   mkdir -p $Q; cd $V
   $QWALK book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv \
-    --cells 8504 --store store --stored-only $TAPE --stop-at 4 --ticks $TICKS --signal "$SIGNAL" --grid-mo $GRIDMO --threads 3 \
+    --cells 8504 --store store --stored-only $TAPE --stop-at $QSTOP --ticks $TICKS --signal "$SIGNAL" --grid-mo $GRIDMO --threads 3 \
     --out $Q/walk-$R.tsv --quotes $Q/quotes-$R.tsv > $Q/$R.summary 2> $Q/$R.err || { echo FAIL $R; tail -5 $Q/$R.err; exit 1; }
   pick() { awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $2=="8504"{print $2,$3,$5,$8,$10,$h["real_px"],$h["own_px"]}' $1 | sort | md5sum | cut -c1-32; }
   a=$(pick $Q/walk-$R.tsv); b=$(pick walk.tsv)

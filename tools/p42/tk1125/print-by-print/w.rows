@@ -1,0 +1,7 @@
+# TK-1125 print by print: the present rule at 3, 4 and 6 ms, the bound of rule W.
+version 4, 3ms: v4 road=3
+C, 3ms: d4 life=40 caps=300 room=500 road=3
+version 4, 4ms: v4 road=4
+C, 4ms: d4 life=40 caps=300 room=500 road=4
+version 4, 6ms: v4 road=6
+C, 6ms: d4 life=40 caps=300 room=500 road=6
