@@ -255,3 +255,5 @@ Test-only items that stay, a test compares or drives live code with them:
 - `run::parse_plain_base`, `cell::cell_spec` - the round trip of the live parsers.
 - `coinban` writer (`coin_rows`, `table_text`, `parse_rules`, `DEFAULT_RULES`) - the round trip of the live `read_table`.
 - `month::DEFAULT` / `ms0_f` - the expected values of the live `Month::parse` test.
+
+**Round 5, the tools rows.** Out: scripts of the `archive/` directories and scripts calling a command that left, when they belong to the stick research, arbitrage or another experiment, no kept script (an index - README, report template - is no caller), live page, unit or workflow names them, and the file equals the tag's. Stayed of the 547 for the border: named by a kept script or code 95 (`tools/analyze/p17-g81-thresholds.py`, named by `registry/p17_scope.py`), breakout line in `tools/p42` 49 (`p42/archive/charts.py`), collector 12 (`tools/archive/chain-day.sh`), named by a live page 6 (`compute/archive/day-cells.sh`).
