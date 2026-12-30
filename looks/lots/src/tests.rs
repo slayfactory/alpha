@@ -2,7 +2,7 @@
 
 use std::io::BufReader;
 
-use crate::measure::{book, extra, month, room, trades};
+use crate::measure::{against, book, extra, month, room, trades};
 use crate::report::{gate, read, table};
 use crate::roads::{of, Ground, DAY_MS};
 use crate::spec::{file, parse, Road};
@@ -408,4 +408,38 @@ fn the_extra_measures_of_a_row() {
     assert_eq!(x.losing_run, 2);
     assert!(near(x.without_ten_sticks, -0.5) && near(x.without_best_coin, 0.5));
     assert!(near(x.most_out, 200.0));
+}
+
+#[test]
+fn a_row_beside_version_4_names_why_a_lot_was_left() {
+    // a stick holds AAA long while version 4 sends on it; two sticks of 200 $ leave no room of 500 $ for CCC
+    let mut a = lot(Stream::S, "AAA", 0, 0.01);
+    a.limit.t = at(60_000);
+    let mut b = lot(Stream::S, "BBB", 10, 0.01);
+    b.limit.t = at(60_000);
+    let g = one(vec![
+        a,
+        b,
+        lot(Stream::V4, "AAA", 100, 0.02),
+        lot(Stream::V4, "CCC", 200, 0.03),
+    ]);
+    let g = &g[0];
+    let books: Vec<_> = ["v4", "set"]
+        .iter()
+        .map(|r| {
+            let spec = parse(r).unwrap();
+            let set = g.candidates(&spec).unwrap();
+            (book(g, &spec, &set[0]), room(&spec))
+        })
+        .collect();
+    let months = against(&books[0].0, &books[0].1, &books[1].0, &books[1].1);
+    let x = months.values().next().unwrap();
+    assert!(near(x.base, (4.0 + 6.0) / 4.0));
+    assert!(near(x.coin, 4.0 / 4.0));
+    assert!(near(x.full, 6.0 / 4.0));
+    assert!(near(x.sticks, 4.0 / 4.0));
+    assert!(near(
+        x.row,
+        x.base - x.coin - x.full + x.resized + x.gained + x.sticks
+    ));
 }

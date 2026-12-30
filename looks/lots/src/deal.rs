@@ -9,7 +9,7 @@ use std::collections::{BinaryHeap, HashMap};
 use sitecount::brake::{Form, Replay};
 use sitecount::DEPOSIT;
 
-use crate::table::Piece;
+use crate::table::{Lot, Piece};
 
 /// The place of the larger order in place of a size of [`Card::at`].
 pub const BIG: usize = usize::MAX;
@@ -18,6 +18,8 @@ pub const FACTORS: [f64; 3] = [1.0, 0.5, 0.25];
 
 /// One lot as a replay takes it.
 pub struct Card<'t> {
+    /// the lot itself: one and the same across rows of one ground
+    pub lot: &'t Lot,
     pub send: i64,
     pub t_in: i64,
     pub sd: i8,
@@ -75,8 +77,19 @@ pub struct Dealt {
     pub sides: [Path; 3],
     /// (place of the lot, size) of the lots the deposit took
     pub took: Vec<(usize, usize)>,
+    /// (place of the lot, why) of the lots it did not take, kept with `took`
+    pub missed: Vec<(usize, Why)>,
     /// the most $ held at once by the moment the row is judged at
     pub most_out: f64,
+}
+
+/// Why a filled order was not held.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Why {
+    /// its coin and side held by another lot, or the coin's own brake
+    Coin,
+    /// no room
+    Full,
 }
 
 #[derive(PartialEq)]
@@ -155,6 +168,9 @@ pub fn deal(
         if apart.get(&key).is_some_and(|&(stick, own)| {
             (stick > judged && (l.stick || room.apart)) || (l.stick && own > judged)
         }) {
+            if record {
+                out.missed.push((i, Why::Coin));
+            }
             continue;
         }
         if let Some((window, usd)) = room.coin_brake {
@@ -165,6 +181,9 @@ pub fn deal(
                     .sum()
             });
             if by_coin.contains_key(&l.id) && closed <= usd + 1e-9 {
+                if record {
+                    out.missed.push((i, Why::Coin));
+                }
                 continue;
             }
         }
@@ -173,7 +192,12 @@ pub fn deal(
         let (size, pieces) = match large.filter(|b| out_now + b.0 <= room.cap + 1e-9) {
             Some(b) => (BIG, &b.1),
             None if out_now + l.size * factor <= room.cap + 1e-9 => (size, pieces),
-            None => continue,
+            None => {
+                if record {
+                    out.missed.push((i, Why::Full));
+                }
+                continue;
+            }
         };
         let usd = if size == BIG {
             l.big.as_ref().map_or(0.0, |b| b.0)

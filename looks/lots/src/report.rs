@@ -5,7 +5,8 @@ use std::fmt::Write as _;
 use anyhow::Result;
 
 use crate::measure::{
-    bad, book, civil, extra, measure, on_threads, pct, room, trades, Book, Figures, Measure,
+    against, bad, book, civil, extra, measure, on_threads, pct, room, trades, Against, Book,
+    Figures, Measure,
 };
 use crate::roads::{known, Ground, DAY_MS, HOUR_MS};
 use crate::spec::{parse, Spec};
@@ -139,6 +140,50 @@ pub fn table(grounds: &[Ground], specs: &[Spec], threads: usize, more: bool) -> 
         }
     }
     Ok(out)
+}
+
+/// Every row after the first beside the first row's lots, on every range, by month and in all (`measure.rs`, [`Against`]).
+/// A row on a flight alone: the draws of «as in life» and of the missed winners have no one book.
+pub fn beside(grounds: &[Ground], specs: &[Spec], threads: usize) -> Result<String> {
+    let mut out = String::from(
+        "against\trange\trow\tmonth\tbase_usd\trow_usd\tsticks_usd\tcoin_lots\tcoin_usd\tfull_lots\tfull_usd\tresized_usd\tgained_usd\n",
+    );
+    let Some((base, rows)) = specs.split_first() else {
+        return Ok(out);
+    };
+    for g in grounds {
+        let was = books(g, base, threads)?;
+        for spec in rows {
+            let now = books(g, spec, threads)?;
+            let ([a], [b]) = (was.as_slice(), now.as_slice()) else {
+                continue;
+            };
+            let months = against(a, &room(base), b, &room(spec));
+            let mut all = Against::default();
+            for (key, x) in &months {
+                all.add(x);
+                line_against(&mut out, &g.name, &spec.name, &key.to_string(), x);
+            }
+            line_against(&mut out, &g.name, &spec.name, "-", &all);
+        }
+    }
+    Ok(out)
+}
+
+fn line_against(out: &mut String, range: &str, row: &str, month: &str, x: &Against) {
+    let _ = writeln!(
+        out,
+        "against\t{range}\t{row}\t{month}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}",
+        x.base,
+        x.row,
+        x.sticks,
+        x.coin_lots,
+        x.coin,
+        x.full_lots,
+        x.full,
+        x.resized,
+        x.gained
+    );
 }
 
 /// (row, what it makes by the range's first month: $, fall %, bad case %), from `double-set.md`.
