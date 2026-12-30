@@ -312,6 +312,9 @@ Same rows, $ February - July | October - December, brake on. Data: `double-add/m
 
 | road | version 4 | +0.5 half post-only, stop at risk, third sold | the same, stop at entry |
 |---|---|---|---|
+| 3 ms: $ | 4 940 \| 1 679 | 4 362 \| 1 284 | 3 592 \| 793 |
+| 3 ms: fall % | 6.03 \| 4.95 | 7.50 \| 7.09 | 7.46 \| 10.12 |
+| 3 ms: bad case % | 6.75 \| 6.00 | 8.95 \| 8.23 | 7.75 \| 12.24 |
 | 4 ms: $ | 4 362 \| 1 366 | 3 682 \| 1 049 | 3 287 \| 673 |
 | 4 ms: fall % | 7.11 \| 7.14 | 8.35 \| 7.70 | 7.61 \| 9.33 |
 | as in life (7 ms): $ | 2 918 \| 826 | 2 308 \| 442 | 1 859 \| 218 |
@@ -320,7 +323,7 @@ Same rows, $ February - July | October - December, brake on. Data: `double-add/m
 
 Gate as in life: version 4 is 2 918 | 826 $ here against 2 922 | 832 stored (`delay-tail.md`).
 
-3 ms: still running.
+Gate at 3 ms: version 4 is 4 940 | 1 679 $ here against 4 944 | 1 685 stored (`neighbours.md`). Its books: the 4 ms store with the 3 ms exits' and sends' moments added (`run.sh`).
 
 ## Limits
 
