@@ -1,0 +1,56 @@
+n	all	fj	0	7332	18278	3752	14513
+peak	all	fj	0	41	65	57	94	99	151
+n	all	fj	250	7340	18276	3753	14511
+peak	all	fj	250	41	65	57	94	99	151
+n	all	fj	500	7337	18264	3752	14499
+peak	all	fj	500	41	65	57	94	99	151
+n	all	fj	750	7324	18265	3751	14501
+peak	all	fj	750	41	66	57	94	99	151
+n	all	oct	0	3337	6858	968	5878
+peak	all	oct	0	72	176	133	331	310	728
+n	all	oct	250	3336	6861	968	5881
+peak	all	oct	250	72	176	134	332	311	729
+n	all	oct	500	3329	6862	968	5882
+peak	all	oct	500	72	175	134	330	311	727
+n	all	oct	750	3338	6850	968	5870
+peak	all	oct	750	72	175	133	330	307	724
+n	bound	fj	0	5128	13175	3118	10046
+peak	bound	fj	0	24	46	33	61	63	95
+n	bound	fj	250	5130	13179	3118	10050
+peak	bound	fj	250	24	46	33	61	63	95
+n	bound	fj	500	5128	13168	3118	10039
+peak	bound	fj	500	24	46	33	61	63	95
+n	bound	fj	750	5123	13165	3117	10037
+peak	bound	fj	750	25	47	33	62	63	95
+n	bound	oct	0	2283	4867	801	4055
+peak	bound	oct	0	59	106	73	181	188	418
+n	bound	oct	250	2279	4867	801	4055
+peak	bound	oct	250	59	106	73	181	188	418
+n	bound	oct	500	2276	4863	801	4051
+peak	bound	oct	500	59	106	73	181	188	418
+n	bound	oct	750	2285	4856	801	4044
+peak	bound	oct	750	59	106	73	181	188	418
+n	list	fj	0	2424	6275	1484	4787
+peak	list	fj	0	4	6	7	12	18	27
+n	list	fj	250	2427	6272	1484	4784
+peak	list	fj	250	4	6	7	12	18	27
+n	list	fj	500	2425	6271	1484	4783
+peak	list	fj	500	4	6	7	12	18	27
+n	list	fj	750	2425	6270	1483	4783
+peak	list	fj	750	4	6	7	12	18	27
+n	list	oct	0	893	2050	436	1613
+peak	list	oct	0	9	14	14	15	41	41
+n	list	oct	250	897	2050	436	1613
+peak	list	oct	250	9	14	14	15	41	41
+n	list	oct	500	894	2054	436	1617
+peak	list	oct	500	9	14	14	15	41	41
+n	list	oct	750	894	2048	436	1611
+peak	list	oct	750	9	14	14	15	41	41
+symbol	bound	fj	0	20
+symbol	bound	fj	250	20
+symbol	bound	fj	500	20
+symbol	bound	fj	750	20
+symbol	bound	oct	0	27
+symbol	bound	oct	250	27
+symbol	bound	oct	500	27
+symbol	bound	oct	750	27

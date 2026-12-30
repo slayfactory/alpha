@@ -117,9 +117,20 @@ Binance's documentation pages answered this machine with HTTP 202; used instead:
 
 **Ratio bans are far off** ([Quantitative Rules](https://www.binance.com/en/support/faq/4f462ebe6ff445d4a170be7d9e897272), 31.08.2026; per symbol, fixed 10-minute windows, rejected orders not counted): at most 15 orders of one symbol in a window against 156 and more (N = 16 entries + 4 takes at most; counted on the 6 ms stored sends, **not re-counted at 4 ms**). The nearer limit is 300 new orders in 10 s, 129 at most. Both belong to the account: the robot has a sub-account of its own, reads `apiTradingStatus`, and takes -4400 as «this coin is closed for 5 minutes».
 
+## What C needs beyond version 4 (30.12; a candidate, spec «C»)
+
+C = version 4 + 3 - 5 % sticks, at most 300 $, living 40 ms. No new step, order or purchase.
+
+- **Streams, data:** none new. The same `@trade`, D-1 step, 240 closed minutes, book, account stream. New in the core: a second blow state per coin and side (3 %, its own 60 s quiet), a 40 ms cancel clock, a 300 $ ceiling, one room and one lot a coin and side over both streams, checked **at the send**, counting resting orders. To decide: version 4's signal while a stick rests.
+- **Orders a day** (stored 4 ms order lists, a grid, February - July | October - December; list coins both sides + every long off the list, still or not: an upper count; `double-set/sends.sh`, `sends.tsv`): sticks **73 | 62 sends**, **56 | 51 cancels** (unfilled at 40 ms); version 4 itself 28 | 29 sends.
+- **Limits:** all new orders of both streams, takes and exits at 3 a fill (upper), most in 10 s / 1 min: **63 / 95 | 188 / 418** of 300 / 1 200; cancels do not count. One coin in 10 minutes: at most 20 | 27 entries. The share of unfilled orders rises; the ratio rules (§3) are not re-counted at their own thresholds.
+- **40 ms against the 0.6 ms order way:** the cancel is sent by the robot's clock and lands about 0.6 ms later in a quiet minute (not measured in a rush). A late cancel adds $ on stored lots (+28 | +1 $ at 4 ms late; August - September -3 at 1 ms).
+- **Smallest order:** exchange 5 $. A stick before the thin book is at least 385 $ → 300 $; at the brake's quarter **96 $** or more. A thin book (list coins) can push it under 5 $: then no order (filled sticks: none without the brake, the smallest 15 | 37 $; at the quarter 4 | 0 a grid). A take is a third: under an entry of 15 $ it is under 5 $ (§3).
+- **Ladder:** whether and when C joins is the owner's word; none is given. Ours before asking: not before (d), since (b) and (c) count version 4 alone, the sticks off. Its own decisions can be checked in (a) beside version 4's (no orders, 0 $). Its own fills have no count: what (b) asks of version 4 would be owed for the sticks first (not written as a step; the owner's word), and 2025 is unread.
+
 ## 4. Where backtest and live can differ, by $ at stake
 
-Rows are counted on the 4 ms lots (now the main road), before the stop-charge repair: base 4 404 | 1 377 $. Rows do not add up. **All at once** (refusal rule H-621; `true-to-life.md` §A.3): as in life 3 781 | 1 162 $ (fall 11 | 12 %), worst sensible 1 857 | 627 $ (14 | 18 %), of the engine's 4 396 | 1 339.
+Rows are counted on the 4 ms lots (now the main road), before the stop-charge repair: base 4 404 | 1 377 $. Rows do not add up. **All at once** (refusal rule H-621; `tk1125-critic-2026-12-27-true-to-life.md` §A.3): as in life 3 781 | 1 162 $ (fall 11 | 12 %), worst sensible 1 857 | 627 $ (14 | 18 %), of the engine's 4 396 | 1 339.
 
 | # | difference | $ Feb-Jul \| Oct-Dec | the robot writes |
 |---|---|---|---|

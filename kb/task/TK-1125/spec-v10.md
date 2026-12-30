@@ -1,4 +1,4 @@
-# TK-1125: the spec, v10 (29.12.2026) - built from the code, checked against two replays
+# TK-1125: the spec, v11 (30.12.2026) - built from the code, checked against two replays
 
 Owner: «не забывай проверять себя в спеке на хуйню» · «чек спеки. калибровка» · «нужна максимальная правдоподобность движка» · «пока собираешь параллельно спеку провалидируй» · «меня интересует всегда просадка и риск ревард».
 
@@ -6,7 +6,7 @@ Owner: «не забывай проверять себя в спеке на ху
 These are with the repaired charge of R5 (stored lots re-read; before it 4 366 and 1 372 $). Every other $ on this page, the neighbour rows and section 16 included, was counted before R5.
 The largest fall is one coin's evening on each range (TACUSDT 41.6 of 50.7 $, POWERUSDT 38.9 of 46.4 $); without that coin 6.9 | 6.7 % (version 4, 4 ms, **no brake**).
 
-Replaces v9 (`docs/archive/TK-1125-spec-v9-2026-12-27.md`). No threshold, coin or size moved. One engine-side line changed: the charge of an exit without a book (R5, 11.4). Versions written: **1** (live, the ruler) and **4** (third taken at 2.5 %). Records: `docs/research/reviews/tk1125-verifier-2026-12-29-spec.md` (trades equal 60 of 60), `tk1125-critic-2026-12-29-spec.md` (version 4 earns at every neighbour counted).
+v11 adds the candidate **C** (its own section below; git keeps v10); version 4's text is v10's. v10 replaced v9 (`docs/archive/TK-1125-spec-v9-2026-12-27.md`). No threshold, coin or size moved. One engine-side line changed: the charge of an exit without a book (R5, 11.4). Versions written: **1** (live, the ruler) and **4** (third taken at 2.5 %). Records: `docs/research/reviews/tk1125-verifier-2026-12-29-spec.md` (trades equal 60 of 60), `tk1125-critic-2026-12-29-spec.md` (version 4 earns at every neighbour counted).
 
 **Why.** A second engine written from the old text alone (`docs/research/reviews/tk1125-verifier-2026-12-27-second-engine.md`) got 78 and 65 % of the fills and no equal stop. The twelve holes `H1` ... `H12` and the two unsaid `U1`, `U2` are tagged below.
 
@@ -154,6 +154,63 @@ MAGMAUSDT short, 28 December 2026, UTC; version 4, road 4 ms, no brake; price st
 | take | none | list: a third at 2.5 % |
 | engine cell | 3404 (1504 one clock) | 7101 (6101 one clock) |
 
+## C: version 4 + the 3 - 5 % sticks (a candidate, not the first robot)
+
+`H-639`, `H-642`; the frozen cell `d4 life=40 caps=300 room=500`, launch brake, 4 ms, judged at the **send** (`double-set.md`, `double-days.md`). Code: master `af3c070d5`; rows are replayed by `alpha-rows` (`looks/lots/src/`), the sticks' lots come from `looks/src/assembly/rows/sticks/`.
+
+**Figures (backtest).** February - July | 1 October - 18 December: 8 170 | 1 701 $ (version 4: 4 387 | 1 370), fall 7.17 | 5.88 %. 1 February - 29 December, one deposit: x 1.66 of version 4, fall 7.25 against 7.17 %; on the 72 days it was not chosen on x 1.44, fall 6.73 against 6.38 %. 2025 is **not read**. Version 4 stays the first robot.
+
+### What differs from version 4
+Version 4's orders go unchanged. Beside them a second stream, the **sticks**:
+
+| step | the stick's order | code |
+|---|---|---|
+| coins | list: long and short. Off the list: **long only, still** (1.6) | `looks/src/assembly/rows/sticks/double.rs:171-207` |
+| blow | **3 %** in 1 s, its own 60 s quiet; version 4's engine cell with `be=3`, the rest the same | `tools/p42/tk1125/small-sticks/engine.sh:40` |
+| stick or not | at the send: (extreme of the order sent / reference - 1) **< 5 %**, else it is version 4's blow | `looks/src/assembly/rows/sticks.rs:334`, `src/wickentry/blow.rs:1228` |
+| bounce, price | as version 4: 2 %, post-only 0.05 % short | 4, 5 |
+| stop | a quarter of the blow: 0.75 - 1.25 %; limit at the stop 100 ms, then market | 9, 9A |
+| size | 8.1 (385 - 500 $), list × thin book 8.3 (still: no), × brake, **then at most 300 $** | `looks/lots/src/measure.rs:46-58` |
+| life | the order at the exchange: **40 ms from arrival** (a resent order: from its own). How long a bounce or a resend may still send: 12.1, as version 4 | `looks/lots/src/roads.rs:361` |
+| take | list: a third at 2.5 %; still: **none** | `looks/src/assembly/rows.rs:352-430` |
+| exit | the colour exit, 11 | - |
+| room | both streams together hold **at most 500 $**, judged at the send; a lot that does not fit is dropped whole | `looks/lots/src/deal.rs:165,194` |
+| one lot a coin and side | a stick is refused while **any** lot of that coin and side is out; version 4 is refused while a **stick** is out. Version 4 against itself: as before | `looks/lots/src/deal.rs:167-172` |
+| both signals of one coin | the 3 % one comes first. Stick filled: version 4's later order is refused until the stick has left. Stick not filled: version 4 goes. Same ms: version 4 first | the same |
+| brake | one brake over both streams, the share set at the send: at a half the order is 0.5 × 8.1 × 8.3 (193 - 250 $ with a full book), so the ceiling does not act | `looks/lots/src/deal.rs:144-160` |
+
+### One trade of C (stored lot): PIEVERSEUSDT short, 20 April 2026, 05:00:00 UTC; C's worst lot
+| ms | what happens |
+|---|---|
+| 1 s back | reference **1.4522** |
+| .525 | 3 % above it: a blow |
+| .530 | 2 % back from the top 1.5209 (**4.73 %**, under 5): **send** a sell limit at **1.5202** |
+| .534 | arrives |
+| .535 | **filled**. Stop 1.183 % (1.5382). Size 5 / (0.01183 + 0.00049) = 406 $, the ceiling makes it **300 $**. The 5 % mark is crossed in this ms |
+| .543 | a market stop here would be -2.85 % |
+| .569 | version 4 sends its own sell (its third; two before were refused post-only) at 1.6764 (a blow of 15.5 %): **refused**, the stick is out. Version 4 alone takes it, 127 $, -5.0 $ |
+| .765 | the limit at the stop did not fill; out at about 1.677, **-10.38 % = -31.15 $** |
+
+### Known only afterwards, C
+Every input of a stick's send but one (the first row) is in hand at the send: the reference and the extreme (hence the 3 - 5 % test), the list (D-1's step), the still coin's 240 **completed** minutes before the stick's minute, the book stamped before the send, the brake (pieces closed by the send). No volume is read at a send. What does look ahead or is not modelled, $ February - July | October - 18 December:
+
+| what | which way, $ |
+|---|---|
+| **the whole ms of the bounce** (4.2; version 4 the same): the send reads every print of its ms; a robot knows the ms is over only from a later print or a wait | for us; not counted. At most one ms of road, about 830 - 1 030 \| 420 - 540 $; `launch.md` section 4 row 9 |
+| **the room counts only orders that later fill**; a robot holds room for every order on its way | **for us: 3 \| 22 $** on list coins; with the still coins' orders (a model) and the order's own size about 19 \| 42, at most 52 \| 100; fall unchanged; the 72 days not counted (`tk1125-verifier-2026-12-30-spec-c.md`) |
+| version 4's signal while a stick still rests: the table lets it go only if the stick never fills; a robot must choose (refuse, or cancel the stick) | not counted; the choice is not made |
+| the 40 ms is a sieve of filled lots, not a cancel: a robot's cancel flies and may still fill | against us: with 1 / 2 / 4 ms of flight +11 / +15 / +28 \| 0 / 0 / +1 $ (August - September -3 / +9 / +15; 19 - 29 December 0) |
+| the size cut by the prints of the second after the fill (8.2) | a lot: cuts only, 80 of 2 156 \| 32 of 584 sticks; in the room, which holds the cut size: for us, 0 \| 13 $ |
+| a coin's first day takes its own day's step (1.2) | a few lots, not counted |
+| (not look-ahead) first-ms fills missed | C 6 918 \| 1 094 $ against 8 170 \| 1 701 |
+
+Everything in version 4's list below holds for the sticks too; its $ are not counted for C.
+
+### Where C's record and code differ
+1. «Lives 40 ms»: no cancel exists in the engine or the reader; a filled lot with fill - arrival over 40 is left out.
+2. «At most 300 $»: the ceiling is applied **after** the thin book and the brake, so a braked order is not 300 × the share.
+3. «Judged at the send»: only `alpha-rows` does it (`judge=send`); `alpha-look`'s reader (`looks/src/assembly/rows/sticks/double.rs`), which `fast-rows.md` calls the source of truth, judges at the fill (C there: 8 621 | 1 888 $).
+
 ## Where the record and the code disagree
 1. **The 1 s.** `risk-set.md` counts it from the blow's print: that is the H-601 lever (engine `bl=1000`). Version 4 counts fill - arrival (12.3).
 2. **`H9`** «if the bounce still stands»: the code asks whether it was seen since the last extreme, not whether the price is still there.
@@ -196,6 +253,7 @@ MAGMAUSDT short, 28 December 2026, UTC; version 4, road 4 ms, no brake; price st
 ## Known only afterwards: what the backtest uses that a robot does not have then
 | what | where | which way it errs, $ February - July \| October - 18 December |
 |---|---|---|
+| the whole ms of the bounce: the send reads every print of its ms; a robot knows the ms is over only from a later print or a wait | 4.2 | for us; not counted (`launch.md` section 4 row 9) |
 | the whole-ms road: a print in the first ms after the arrival fills us | 6.1, 7.1 | the largest: 933 \| 776 $ (20 \| 53 %) are filled in that one ms. Half of them missed: 3 924 \| 1 039 $ with the brake against 4 366 \| 1 372 |
 | `LYNUSDT` out of every list, decided after its trades were seen | 0.2 | not counted; no lot of it is stored |
 | the size cut by the prints of the second after the fill | 8.2 | harsh, 88 \| 23 $ |
