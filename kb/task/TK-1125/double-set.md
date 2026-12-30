@@ -82,7 +82,9 @@ Worst lot -46.3 | -22.2 $ (version 4 -20.6 | -15.7), longest losing run 11 | 8 (
 
 **Limits.** OD chose S's 3 % and 20 ms, the -8 $ over 4 h was found on both ranges: neither range is clean; FJ is one sample of one bad stick. Our orders' effect on the tape is not seen; a lot with no book picture (201 of 6 046 version 4 lots on FJ, 19 of 1 987 OD) is priced at the stored price at any size. The stored-price twin assumes any size fills; the walked twin cannot grow past the book. "No ceiling" (as H-640) gives e 10 664 | 2 056 $; version 4 + k 2 with no ceiling 5 145 | 1 723 $ (H-640: 5 291 | 1 725, admission by version 4's size there).
 
-**Files** (`double-set/`): `rows-*.tsv` rows a - d, `join/` items 6 - 8 (`join-rows`, `join-roads`, `join-stress`, `item6`, `item6-rows`; in `item6` the sale price and way-out columns are empty, the figure past the stop is derived from $ and order). Reader `looks/src/assembly/rows/sticks/double.rs`, glue `tools/p42/tk1125/double-set/`.
+**Files** (`double-set/`): `rows-*.tsv` rows a - d, `join/` items 6 - 8 (`join-rows`, `join-roads`, `join-stress`, `item6`, `item6-rows`; in `item6` the sale price and way-out columns are empty, the figure past the stop is derived from $ and order). Reader `looks/src/assembly/rows/sticks/double.rs`, glue `tools/p42/tk1125/double-set/`. Lots, lists, quotes and logs: `box:offload-srv-2026-12-28/tk1125-double-set-lots.tar.zst` (138 MB, read back equal); my scratch on srv is deleted.
+
+**Deviations.** The engine ran four cells the brief did not name (3504 as the gate, 3506 / 3508 for as-in-life, 3703 = S at 3 ms); c needed no cell at 4 ms. The February - July news gate differs from H-633's lots by one OPGUSDT short a grid: its list holds the refusal H-633's second pass found and never applied; the 4 ms rows of both readings are equal to the $.
 
 ## Cells (nothing else)
 
