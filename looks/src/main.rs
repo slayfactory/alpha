@@ -36,11 +36,11 @@ enum Cmd {
     /// TK-1125 H-601: three risk levers in one book (`riskset/`)
     RiskSet(Box<riskset::Args>),
     /// TK-1125 H-606: the price step the exchange changed (`stepchange/`)
-    StepChange(stepchange::Args),
+    StepChange(Box<stepchange::Args>),
     /// TK-1125 H-610, H-611: long and short on their own coins, the assembly (`longline/`)
-    LongLine(longline::Args),
+    LongLine(Box<longline::Args>),
     /// TK-1125 H-616: the levers in one deposit (`assembly/`)
-    Assembly(assembly::Args),
+    Assembly(Box<assembly::Args>),
 }
 
 fn main() -> Result<()> {
