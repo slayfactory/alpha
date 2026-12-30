@@ -42,3 +42,16 @@ Frame: `double.md` (row 2; it binds). Thesis: the fall is made by rows of losses
 **Roads.** 4 ms first; then 3 ms for version 4 (stored lots of `neighbours.md`) and as in life.
 
 **Not seen by construction.** Our larger order's effect on the tape and on the queue; two orders of one coin in one second sharing the same prints.
+
+## Item 7: an order ceiling and a size by stop + slip, on SET (rule written before its numbers)
+
+Added by the coordinator after the first table: on SET every k above 1 only made one lot deeper. The risk a stop does not see is the slip, and it grows with the $ of the order; the short sticks have the shortest stops and so the largest orders.
+
+**The ceiling was seen from one lot, so February - July cannot test it; October - December and the bad case without that lot can.**
+
+- **a.** S's order at most c = **250** (named: a sale 10 % off the entry costs 25 $, near version 4's worst lot), 300, 400 $; version 4's lots untouched.
+- **b.** the same ceiling on both streams.
+- **c.** size by stop + slip: each order x m x (stop + fees) / (stop + fees + s). s = one number for all lots, the mean slip beyond the stop (loss above the stop and the two fees, at least 0) on February - July's stopped lots of SET; m = one number, so that February - July's mean version-4 order of the lots of SET stays as it is; both carried to October - December. A lot made larger must fill as above.
+- **Each alone with the launch brake**; then a at 250 $ with the named states for both streams: k 1.25 u 2 and k 1.5 u 2, S's order at most 250 $ after k.
+- A lot made smaller holds less of the deposit (the freed room is the point); the ruler's lots are unchanged by this.
+- Beside each the plain twin, the paired draws where the row earns more than its twin, the mirror, the worst five lots of each row, and on February - July the same rows with the ruler's worst lot's stick taken out of the book (`SET-x`).
