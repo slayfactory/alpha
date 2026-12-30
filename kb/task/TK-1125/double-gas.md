@@ -8,7 +8,7 @@ Frame: `double.md` (row 2; it binds). Thesis: the fall is made by rows of losses
 
 All numbers measured on stored lots. FJ = February - July, OD = 1 October - 18 December 2026. $ on a 500 $ deposit; fall and bad case in % of 500 $. Target: twice 8 720 | 2 730, near 7 415 | 2 320.
 
-**Best row by the written choice: version 4, order x 2 while the fall is under 1 % (k 2, u 1).** Chosen on FJ and, in the mirror, on OD. The paired bar is passed forward (OD 89 %), not in the mirror (FJ 72 % < 80).
+**Best row by the written choice: version 4, order x 2 while the fall is under 1 % (k 2, u 1).** Chosen on FJ and, in the mirror, on OD. The twin's repair moved this pick: with the first twin the rule chose k 1.25 u 1 on FJ (+27.3 | +7.4 % over it) and k 2 u 1 on OD (+6.4 | +14.0 %). The paired bar is passed forward (OD 89 %), not in the mirror (FJ 72 % < 80).
 
 | 4 ms, version 4 | $ FJ \| OD | fall % | bad case % | risk-reward | worst lot $ | mean order \| most out $ | k filled | above plain twin % | paired % |
 |---|---|---|---|---|---|---|---|---|---|
@@ -21,12 +21,12 @@ All numbers measured on stored lots. FJ = February - July, OD = 1 October - 18 D
 
 **Why it pays.** Under 1 % of fall is where no row of losses has begun: 43 - 45 % of lots are made larger, and at 200 random placings of the same number the cell is ahead in 100 % (FJ) and 89 % (OD) of them. Every month with lots earns more than the ruler's. Partial compound: ruler 6 835 | 2 093 $ at 4.7 | 5.6 % of the top; k 2 u 1 7 642 | 2 737 $ at 5.1 | 6.3 % (risk-reward 1.57 | 1.90).
 
-**The caveat that changes the decision.** As the bot lives it, the fall stops being small on FJ: at 3 ms 3 178 -> 3 537 $ (+11 %) for a bad case 9.5 -> 12.9 %; at 1.5 ms 3 731 -> 4 350 $ (+17 %) for 8.9 -> 12.6 %. OD keeps it: +21 % at 3 ms (bad 7.9 -> 8.1) and +24 % at 1.5 ms (7.8 -> 8.3).
+**The caveat that changes the decision.** As the bot lives it, the fall stops being small on FJ: at 3 ms 3 178 -> 3 537 $ (+11 %) for a bad case 9.5 -> 12.9 %; at 1.5 ms 3 731 -> 4 350 $ (+17 %) for 8.9 -> 12.6 %. OD keeps it: +21 % at 3 ms (bad 7.9 -> 8.1) and +24 % at 1.5 ms (7.8 -> 8.3). On FJ the jump is one lot, KOMAUSDT long of 5 April: -4.9 $ filled at 4 ms, -29.8 $ at 8 ms, doubled -60 $. Without it and DEXEUSDT short of 24 May the bad case of k 2 u 1 is 8.6 | 9.5 % at 1.5 | 3 ms against the ruler's 8.3 | 9.1 (verifier's count). Such lots are part of the road: at 8 ms 2 of 1 323 on FJ and 1 of 423 on OD lose over 8 % of their order. As lived k 2 u 1 is over its plain twin by +0.3 | +2.0 % on FJ, +19.9 | +20.5 % on OD; its risk-reward on FJ is 1.77 | 1.71, under 1.8.
 
 **Twice or near: no.** Version 4 gives x 1.21 | 1.26. Most of it is simply a larger order: the plain twin at the same bad case already has 5 028 | 1 532 $.
 
 **What works, and what to try.**
-- The state is real but small: 4 of 9 cells beat the plain twin on both ranges at 4 ms, 7 of 9 at 3 ms. On SET 7 of 9, but SET's fall on FJ is 11 - 18 % (8 529 - 9 857 $), so no SET cell is a small-fall one there; OD SET stays at 7.4 - 11.4 % with 2 023 - 2 246 $ against 1 853.
+- The state is real but small: 4 of 9 cells beat the plain twin on both ranges at 4 ms, 7 of 9 at 3 ms. On SET 7 of 9, but SET's fall on FJ is 11 - 18 % (8 529 - 9 857 $), so no SET cell is a small-fall one there; OD SET stays at 7.4 - 11.4 % with 2 023 - 2 246 $ against 1 853. One small stick decides it (PIEVERSEUSDT, -42 $ on 406 $, doubled -84): without it k 2 u 1 makes about 9 960 $ at 7.9 | 7.9 % (verifier's count, 4 ms). Size near the top is still not carried onto the small sticks: at 8 ms two more lose 38 and 41 $ on 491 and 500 $, doubled 15 - 17 % of the deposit each. With k 2 u 1 on the version 4 lots of SET only: about 8 810 | 2 070 $ at a bad case 9.5 | 8.4 %.
 - The small step costs least as lived. k 1.25 u 1 at 3 ms: 3 345 | 1 080 $ (+5 | +8 %) at a bad case 9.5 | 7.8 against 9.5 | 7.9 %. It passes the paired bar on both ranges at 4 ms. k 1.5 u 1: +8 | +13 % at 10.1 | 8.3 %.
 - Moving the brake's steps to 3 % and 5 % cuts $ and the fall together; it is not a source of $.
 - Next: carry k 1.25 - 1.5 u 1 as a lever on top of the other rows of `double.md`, and judge it on new days on the as-lived road.
@@ -48,7 +48,7 @@ All numbers measured on stored lots. FJ = February - July, OD = 1 October - 18 D
 - After the 250 $ ceiling the fall on FJ, 7.19 %, is no longer one lot but a row of lots. The thesis is false as a source of $: the freed room, filled by k, ends below the ruler's $ on both ranges.
 - Size by stop + slip changes nothing: the slip is small against the stop and fees, and the worst lot keeps its size.
 
-**Limits.** Book rows: deposit admission by the ruler's size, so up to 1 000 $ out (2 000 $ in the compound). Our larger order's effect on the tape is not seen. "As lived" mixes the 4 ms and 8 ms lots only, version 4 only; 3 ms version 4 only. 313 (FJ) and 23 (OD) SET lots have no book picture. SET gate 7 775 | 1 853 $ against the brief's "about 7 778 | 1 865 before R5"; version 4 exact.
+**Limits.** Book rows: deposit admission by the ruler's size, so up to 1 000 $ out (2 000 $ in the compound). Our larger order's effect on the tape is not seen. "As lived" mixes the 4 ms and 8 ms lots only, version 4 only; 3 ms version 4 only. 313 (FJ) and 23 (OD) SET lots have no book picture. SET gate 7 775 | 1 853 $ against the brief's "about 7 778 | 1 865 before R5"; version 4 exact. The two fast-fill stresses of `double.md` were not run here; the verifier's count: every fill of the first ms missed, k 2 u 1 4 259 | 774 $ against the ruler's 3 443 | 708 at a bad case 9.0 | 6.8 %; half of the fast won lots missed, 2 501 | 728 against 2 352 | 666 at 9.1 | 8.5 %. The gain, +21 | +26 % at 4 ms, is then +24 | +9 % and +6 | +9 %, and the bad case on FJ stands at the 9 % limit.
 
 **Files** (`double-gas/`): `read4/` 4 ms, `read3/` 3 ms, `life/` as lived, `ceil/` item 7. Reader: `assembly --brake-gas` (`--gas-ceil`), glue `tools/p42/tk1125/double-gas/run.sh`.
 
