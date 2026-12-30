@@ -3,7 +3,6 @@
 //! Owner: «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
 pub(crate) mod deal;
-mod real;
 pub(crate) mod still;
 mod tables;
 
@@ -17,58 +16,6 @@ use chrono::NaiveDate;
 use crate::fastturn::load::{self, Cases, Source};
 use crate::riskset::walk;
 use crate::stepchange::{bars, steps};
-
-#[derive(clap::Args)]
-pub struct Args {
-    /// a range of the honest look: `sn/`, `walk-news.tsv`, `list/`, `ctx-db/`
-    #[arg(long)]
-    pub dir: PathBuf,
-    #[arg(long)]
-    pub from: NaiveDate,
-    #[arg(long)]
-    pub to: NaiveDate,
-    /// the books that cover the lots' exits
-    #[arg(long)]
-    pub store: PathBuf,
-    #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
-    pub tape: PathBuf,
-    #[arg(long, default_value = "/data/bars/m42")]
-    pub bars: PathBuf,
-    /// `usd lots fall` of live on the fine step, reproduced before any row
-    #[arg(long, num_args = 3, required = true)]
-    pub gate: Vec<f64>,
-    #[arg(long)]
-    pub out: PathBuf,
-    /// an earlier range whose coarsenings are still remembered (its `list/`), and its last day
-    #[arg(long, requires = "carry_to")]
-    pub carry: Option<PathBuf>,
-    #[arg(long)]
-    pub carry_to: Option<NaiveDate>,
-    #[arg(long, default_value_t = 2)]
-    pub threads: usize,
-    /// H-614, H-615 alone: the still line and the size by the 4-hour range, in place of the H-610 tables
-    #[arg(long)]
-    pub still: bool,
-    /// the order's life of 1 s: `x/` runs and `walk-life.tsv` of the risk row (cell 3405)
-    #[arg(long, requires = "life_store")]
-    pub life: Option<PathBuf>,
-    /// the books at the life's sends, for the size rule
-    #[arg(long)]
-    pub life_store: Option<PathBuf>,
-    /// 8 ms as runs: `sn/` and `walk.tsv` (cell 3408)
-    #[arg(long)]
-    pub eight_run: Option<PathBuf>,
-    /// 8 ms as stored lots (`lots.tsv`, `runs/`)
-    #[arg(long, requires = "eight_ticks")]
-    pub eight_lots: Option<PathBuf>,
-    #[arg(long, num_args = 1..)]
-    pub eight_ticks: Vec<PathBuf>,
-    /// 19 - 25 December apart: the week book's stored lots and its `ticks.tsv`
-    #[arg(long, requires = "week_ticks")]
-    pub week: Option<PathBuf>,
-    #[arg(long, num_args = 1..)]
-    pub week_ticks: Vec<PathBuf>,
-}
 
 /// What the rules ask of a lot beside the lot itself; the same order as `Cases::lots`.
 #[derive(Clone)]
@@ -196,74 +143,4 @@ pub(crate) fn study(mut cases: Cases, a: &Ctx<'_>, (floor, last): (i64, i64)) ->
         (info.still, info.ticked, info.minutes) = s;
     }
     Ok(study)
-}
-
-/// The loader of the fast turn's cases, asked for nothing but the lots.
-pub(crate) fn loader(a: &Args) -> crate::fastturn::Args {
-    crate::fastturn::Args {
-        dir: a.dir.clone(),
-        from: a.from,
-        to: a.to,
-        flight_dir: None,
-        flight_gate: Vec::new(),
-        store: a.store.clone(),
-        tape: a.tape.clone(),
-        charge_run: Vec::new(),
-        charge_walk: None,
-        charge_cell: None,
-        gate: Vec::new(),
-        threads: a.threads,
-        draws: 0,
-        out: a.out.clone(),
-        push: false,
-        borders: None,
-        rule: false,
-        saw: false,
-        saw_seen: None,
-        slip_gaps: None,
-        slip: None,
-        slip_borders: None,
-        stood_fills: None,
-        stood: None,
-    }
-}
-
-pub fn run(a: &Args) -> Result<()> {
-    ensure!(
-        crate::fastturn::allowed(a.from, a.to) && a.from < a.to,
-        "days outside the study"
-    );
-    std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
-    let (first, last) = (load::day_of(a.from), load::day_of(a.to));
-    let loader = loader(a);
-    let mut cases = load::read(
-        &loader,
-        &Source {
-            runs: load::runs_of(&a.dir),
-            walk: a.dir.join("walk-news.tsv"),
-            cell: load::CELL,
-            flight: 4,
-            books: None,
-        },
-    )?;
-    walk::prints(&mut cases.lots, &a.tape, last + 1, a.threads)?;
-
-    // nothing before 1 February 2026 is read: January is closed
-    let floor = (first - 1).max(still::floor());
-    let study = study(
-        cases,
-        &Ctx {
-            dir: &a.dir,
-            bars: &a.bars,
-            tape: &a.tape,
-            carry: a.carry.as_deref().zip(a.carry_to),
-            from: a.from,
-            threads: a.threads,
-        },
-        (floor, last),
-    )?;
-    if a.still {
-        return still::run(&study, a, floor);
-    }
-    tables::write(&study, a)
 }
