@@ -1,6 +1,8 @@
 # TK-1125 H-645: where C's small sticks lose
 
-**The ceiling: a better sale at the stop could give C at most + 95 $ (February - July) | + 23 $ (1 October - 18 December) a grid, of 8 170 | 1 701 $. So neither rule proposed below is run.**
+**The sticks earn less a lot because each risks less: 2.6 | 2.7 $ against version 4's 4.2 | 4.3 (a stop of 0.97 | 0.95 % against 1.66 | 1.69, the same order in $). Per $ at risk they win more, 1.76 | 1.89 R against 1.63 | 1.72. The risk-reward gap to version 4 in R, 0.04 | 0.08, is inside its noise. No kind of exit carries it.**
+
+A better sale at the stop could give C + 95 | + 23 $ if its market-sold stops lost what version 4's lose, and + 394 | + 89 $ if no stop lost over 1.03 R (hindsight). Neither rule below is run.
 
 The parts: the kinds of exit (table 1), the gap to version 4 kind by kind (table 2), what was known at the send (table 3), the two rules (end of page).
 
@@ -8,7 +10,7 @@ The code of the count is not on the trunk: tag `archive/tk1125-h645-lost-sticks`
 
 Owner: «меня интересует всегда просадка и риск ревард» · «ну давай ещзе поищешь взлом для сокращения риска» · «таймер мне совсем не нравится».
 
-**Thesis (written before the count).** The small sticks win less for each loss than version 4 (72 days: risk-reward 1.64 against 1.87) because **one** kind of exit loses more per lot, not because every exit is a little worse. **False if the gap is spread evenly over the kinds.**
+**Thesis (written before the count).** The small sticks win less for each loss than version 4 (72 days: risk-reward 1.64 against 1.87) because **one** kind of exit loses more per lot, not because every exit is a little worse. **False if the gap is spread evenly over the kinds.** The 72 days it names are not read here; on these ranges the gap is 0.09 | 0.11 in $, not 0.23.
 
 This is a count: no rule is run, no verdict. Days read: February - July and 1 October - 18 December 2026 only (FJ | OD). The 72 days and 2025 are not read.
 
@@ -32,7 +34,7 @@ Program (in the tag): `alpha-rows --lots` (the dealt lots) and `lost-sticks` (th
 
 ## The count (30.12)
 
-**The gap that matters is in stops sold at the market after 100 ms: in R they lose 0.27 | 0.25 more per losing lot than version 4's, and closing that alone gives 172 % | 59 % of the R gap; by the mark written above (two thirds on both ranges) the gap is therefore «spread», not «one kind».** Rested stops (+0.01 | +0.01) and colour exits (+0.01 | +0.08) lose a little more per lot in R too, worth +11 | +5 and +2 | +3 $. In $, C does not lose more per lot at all: its mean losing lot is 0.81 | 0.86 of version 4's and its mean winning lot 0.77 | 0.81, so the $ risk-reward gap (1.88 | 2.04 against 1.98 | 2.15) comes from smaller wins.
+**The gap that matters is in stops sold at the market after 100 ms: in R they lose 0.27 | 0.25 more per losing lot than version 4's, and closing that alone gives 172 % | 59 % of the R gap; the gap itself is -0.04 [-0.14 .. +0.07] | -0.08 [-0.29 .. +0.11], so its shares say little; by the mark written above (two thirds on both ranges) the gap is therefore «spread», not «one kind».** Rested stops (+0.01 | +0.01) and colour exits (+0.01 | +0.08) lose a little more per lot in R too, worth +11 | +5 and +2 | +3 $. In $, C does not lose more per lot at all: its mean losing lot is 0.81 | 0.86 of version 4's and its mean winning lot 0.77 | 0.81, so in $ both the wins and the losses of the sticks are smaller: a smaller bet. In R their wins are larger (1.76 | 1.89 against 1.63 | 1.72) and so are their losses (0.92 | 0.91 against 0.83 | 0.83), the latter because version 4 has 75 | 31 lots that took the third and lost 0.25 R.
 
 C = 8 170 | 1 701 $, fall 7.17 | 5.88 %, judged at the send (the program's own line, as `double-days.md` has it). Every dealt lot (24 518 in four grids, both rows) was found in the engine's files; none was guessed. A rested limit's sale stands at most 100 ms after the trigger and a market sale at least 108 ms after it, so the two do not mix. Files: `lost-sticks/lost.tsv` (every group, side, both rows), rows and glue in the tag, `tools/p42/tk1125/lost-sticks/`.
 
@@ -68,6 +70,8 @@ C = 8 170 | 1 701 $, fall 7.17 | 5.88 %, judged at the send (the program's own l
 | stop-market | 51 \| 12 | 2 \| 0 | 12 \| 0 | 376 \| 83 | 1.56 \| 1.53 | 2.98 \| 3.28 | 7.06 \| 6.62 | 11.51 \| 10.31 | 24 \| 14 | 2.33 \| 2.15 | 2.30 \| 2.15 |
 | colour | 288 \| 67 | 92 \| 93 | 1881 \| 501 | 39 \| 6 | 0.45 \| 0.32 | 0.82 \| 0.47 | 1.34 \| 1.53 | 3.17 \| 2.25 | 2 \| 1 | 1.90 \| 1.88 | 1.94 \| 1.83 |
 | ALL | 1187 \| 357 | 62 \| 57 | 5065 \| 1494 | 1572 \| 574 | 1.00 \| 1.01 | 1.22 \| 1.02 | 3.73 \| 4.77 | 4.97 \| 4.96 | 100 \| 100 | 1.99 \| 2.00 | 1.95 \| 1.95 |
+
+Version 4 has 1 187 | 357 lots here and 1 482 | 474 alone. Its orders are refused 293 | 112 times a grid because a stick holds the coin, 981 | 489 $ at C's size, and 32 | 27 times for the room. The sticks that hold the coin at that moment lose 259 | 158 $; all the others make 4 936 | 939 $ (`tk1125-critic-2026-12-31-lost-sticks.md`).
 
 ### Version 4 alone (the ruler)
 
@@ -124,6 +128,8 @@ in $ (C's sticks are smaller orders: a $ closing mostly raises C's losses):
 Risk-reward, C against version 4: 1.884 against 1.978 (FJ), 2.039 against 2.153 (OD).
 
 Only the sticks' lots closed, in R: stop-market gives 1.998 (+82 $) | 2.047 (+17 $). Why the sticks lose more R there is not measured; their stops are tighter (the stop-market sticks 0.95 | 1.00 % of the entry, C's other lots together 1.10 | 1.12 %), so the same slip past the stop is more R - a guess.
+
+The closing changes the loss per losing lot only. It does not see the wins or the mix of kinds.
 
 ### Table 3: what was known at the send, the kind's lots beside the others (middle; shares are %)
 
@@ -189,4 +195,4 @@ No split at the send is large enough on both ranges to choose lots by, so both r
 
 2. **The sticks' limit one or two price steps past the stop** (a marketable limit with a floor), so it fills in more of the fast slips. No clock, no holding, no size. Cost by the count: every rested limit that fills now sells at most that many steps worse (292 \| 127 lots a grid); no winner is touched.
 
-The most either could give is table 2's closing of stop-market: risk-reward in R 1.93 -> 1.99 \| 2.01 -> 2.06, about +95 \| +23 $ a grid on C. H-643 (another wait at the stop) did not pay; these two move a price, not the wait.
+Brought to version 4's sales the two could give + 95 | + 23 $. H-643 (another wait at the stop) did not pay; these two move a price, not the wait.
