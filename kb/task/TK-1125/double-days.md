@@ -167,3 +167,34 @@ Marks on the 72 days (one sum, the fall is the largest of the pieces), against v
 - Numbers of A, B or C on these 72 days seen before this was written: **none**. Seen: version 4, D4, D4 40 ms and f (the tables above; on 19 - 29 December also from `alpha-rows`, 4 ms, as its gate).
 - C's rows: 4 and 3 ms, as in life with the order's way 0.6, 1.5 and 3 ms, by month, `missed=50`, `stop=now`, the worst five lots, both blocks on one deposit; then 1 February - 29 December on one deposit with the brake carried over.
 - The hard row (the critic's): as in life, news + 3 ms, C against version 4 in $.
+
+## C and the neighbours: 4 and 3 ms (as in life: waits for the 6 / 8 ms tables)
+
+`alpha-rows` of ed969be1b plus `--one-deposit` (this branch); rows `tools/p42/tk1125/double-days/rows.txt`; every number with months, long / short and worst lots in `double-days/rows-72days-4-3ms.tsv` and `rows-all-4-3ms.tsv`. Gate: version 4, D4, D4 40 ms and f at 4 ms equal the tables above on both blocks and on both together, to 0.1 $ and 0.01 point.
+
+**The 72 days, one deposit** ($, largest fall %):
+
+| row | 4 ms | x v4 | 3 ms | x v4 | half of fast winners missed, 4 ms | every stop at the market, 4 ms |
+|---|---|---|---|---|---|---|
+| version 4 | 1 399, 5.87 | | 1 713, 6.03 | | 612, 7.79 | 1 119, 9.38 |
+| **C** | **2 164, 6.83** | **1.55** | **2 863, 6.20** | **1.67** | 743, 9.24 (x1.21) | 1 627, **10.79** (x1.45) |
+| D4 | 2 553, 10.55 | 1.82 | 3 603, 8.57 | 2.10 | 790, 10.57 | 1 834, 10.74 |
+| A | 2 356, 10.54 | 1.68 | 3 332, 8.54 | 1.95 | 765, 10.51 | 1 723, 10.86 |
+| B | 2 209, 10.54 | 1.58 | 2 924, 9.61 | 1.71 | 813, 10.49 | 1 697, 10.68 |
+
+- **C's mark at 4 ms: keep** (x 1.55, + 765 $, fall 6.83 %), not near twice (1.7). At 3 ms also keep (x 1.67). With every stop at the market its fall is 10.79 %, over the 10 % line (version 4's own is 9.38 %).
+- A, B and D4 at 4 ms have a fall over C's 10 % line (10.5 %): **no** by these marks; by D4's own earlier mark (14.5 %) D4 still holds.
+- C by month, $: August 1 319 (version 4 715), September 600 (533, x 1.12), 19 - 29 December 231 (136). Long 1 413 (984), short 751 (416).
+- C's worst lots: KOMAUSDT long 05.08 -24.8 $ (order 300), CYSUSDT long 05.09 -17.1 (version 4's own), INXUSDT long 11.08 -16.2.
+
+**1 February - 29 December, one deposit, brake carried over** (includes the days the rows were chosen on):
+
+| row | 4 ms | x v4 | 3 ms | x v4 | half of fast winners missed, 4 ms | every stop at the market, 4 ms |
+|---|---|---|---|---|---|---|
+| version 4 | 7 133, 7.17 | | 8 337, 6.06 | | 3 599, 8.91 | 6 122, 9.38 |
+| **C** | **12 662, 7.17** | **1.78** | **15 113, 7.16** | **1.81** | 6 050, 9.42 (x1.68) | 10 656, 10.79 (x1.74) |
+| D4 | 14 614, 10.55 | 2.05 | 17 972, 10.12 | 2.16 | 6 437, 11.32 | 11 547, 11.84 |
+| A | 13 763, 10.54 | 1.93 | 16 820, 8.57 | 2.02 | 6 359, 10.52 | 11 123, 11.84 |
+| B | 12 753, 10.54 | 1.79 | 15 260, 9.61 | 1.83 | 6 143, 10.46 | 10 618, 11.84 |
+
+**The carried brake** (`alpha-rows --one-deposit`, `looks/lots/src/roads.rs` `Ground::join`): the ranges' filled orders are put in one list a flight and dealt once by date, so the deposit, the lots held and the brake run over all of them; in the redraws days not loaded are not counted; each lot keeps its own range's news lateness.
