@@ -6,7 +6,7 @@ This registration IS the one reading of S that PS-1575's Row H line promises, an
 PS-1575 is read first and nothing here changes after it. C is compared only with version 4 of its own tables, judged at the send, never with PS-1575's sets or its row G (seen days: 4 387 | 1 370 $ at the send, 4 362 | 1 366 in PS-1575's way). A pass, or the owner's choice, makes C a candidate only if PS-1575 keeps both A and G at 4 ms ("too few" is not kept) and the road is timed. Before that, and otherwise, the word and its sentence are said and nothing is adopted. A no drops C in every case. If C and PS-1575 part, both are said.
 
 THE FILES (md5 in tools/p42/tk1125/double-2025/pins.md5; any other = refused): engine 9a4c420b0f49077d90cc18a54d854c0b, reader dfa4801d2980307ce10633e30a058d2d, alpha-rows c74aa1d017c7b4899671ea5beedaf8c9 (t3/tk1125-double-2025, the reader built at 0aee0fb33 and alpha-rows at c12ec9a5d: the program that judges at the send, 93ef1d7aa, frozen at bacafbcee, plus cut=, the marks and the lots' picture of the book; same $ and falls on the seen tables), srv.sh, rows.txt.
-The page: kb/task/TK-1125/double-2025.md @ 1645251b1. Run: tools/p42/tk1125/double-2025/srv.sh 2025-06-28 2025-12-11 <work> /data/tk901/tick-store inputs|read <card> "<word>".
+The page: kb/task/TK-1125/double-2025.md @ 3761913d2. Run: tools/p42/tk1125/double-2025/srv.sh 2025-06-28 2025-12-11 <work> /data/tk901/tick-store inputs|read <card> "<word>".
 
 THE ROW C (alpha-rows: d4 life=40 caps=300 room=500 judge=send)
 version 4 under the launch brake, plus sticks of a 3 - 5 % blow (list coins both sides; still coins off the list longs only), each stick's order at most 300 $ and living 40 ms, never more than 500 $ out per grid, one lot a coin and side between sticks and version 4.
