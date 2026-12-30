@@ -43,6 +43,7 @@ fn meta(wait: i64) -> Meta {
         wait,
         t_blow: 0,
         blow_pct: 5.0,
+        vol: None,
         how: 30,
         mfe: 0.0,
         mae: 0.0,

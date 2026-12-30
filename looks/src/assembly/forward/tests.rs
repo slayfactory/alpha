@@ -44,6 +44,7 @@ fn lot(coin: &str, t_in: i64, net: f64, wait: i64) -> (Lot, Meta, Info) {
         wait,
         t_blow: 0,
         blow_pct: 5.0,
+        vol: None,
         how: 30,
         mfe: 0.0,
         mae: 0.0,
