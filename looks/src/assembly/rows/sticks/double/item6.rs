@@ -81,7 +81,7 @@ fn fall_of(d: &Dealt) -> (f64, i64, i64) {
 }
 
 /// Every lot the deposit took on the grid with its trade.
-fn taken<'b, 'p>(b: &'b Book<'p>, grid: usize, d: &Dealt) -> Vec<(&'p super::Prep, Trade<'p>)> {
+fn taken<'p>(b: &Book<'p>, grid: usize, d: &Dealt) -> Vec<(&'p super::Prep, Trade<'p>)> {
     let Some(g) = b.grids.get(grid) else {
         return Vec::new();
     };

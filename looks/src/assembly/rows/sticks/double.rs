@@ -12,7 +12,7 @@ use super::super::super::read::Cell;
 use super::super::super::site::counter_lots;
 use super::super::super::{Args, Span};
 use super::super::brake::gas::deal::Item;
-use super::super::brake::sim::{deal_in, Dealt, Lot1, Room, Rule, BIG};
+use super::super::brake::sim::{deal_in, Dealt, Lot1, Pieces, Room, Rule, BIG};
 use super::super::brake::tail::{hash, lateness, uniform, way, NEWS};
 use super::super::versions::third;
 use super::super::{losing_run, prepare, Prep, CAP};
@@ -251,7 +251,7 @@ struct Big<'i, 'p> {
 }
 
 impl Big<'_, '_> {
-    fn of(self, p: &Prep) -> Option<(f64, Vec<(i64, f64, f64)>)> {
+    fn of(self, p: &Prep) -> Option<(f64, Pieces)> {
         if p.stick {
             return None;
         }
