@@ -51,6 +51,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpha-rows"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "sitecount",
+ "zstd",
+]
+
+[[package]]
 name = "android_system_properties"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -64,6 +73,7 @@ name = "alpha-looks"
 version = "0.1.0"
 dependencies = [
  "alpha",
+ "alpha-rows",
  "anyhow",
  "bytes",
  "chrono",

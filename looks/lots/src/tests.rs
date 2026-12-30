@@ -1,0 +1,213 @@
+//! A hand-made table of one range: what the deposit takes, what a row's keys change and the table's own text.
+
+use std::io::BufReader;
+
+use crate::measure::{book, month, room, trades};
+use crate::report::{gate, read, table};
+use crate::roads::{of, Ground, DAY_MS};
+use crate::spec::{file, parse, Road};
+use crate::table::{level, Exit, Lot, Stream, Table, Walk};
+
+/// 2 February 2026, days since 1970.
+const FIRST: i64 = 20_486;
+
+fn at(ms: i64) -> i64 {
+    FIRST * DAY_MS + ms
+}
+
+/// A long order of 200 $ at price 1 on grid 0, sent at `ms`, filled 1 ms after it arrived, that leaves 1 s later for `net`.
+fn lot(stream: Stream, coin: &str, ms: i64, net: f64) -> Lot {
+    let exit = Exit {
+        t: at(ms + 1_000),
+        net,
+    };
+    Lot {
+        stream,
+        grid: 0,
+        coin: coin.to_owned(),
+        sd: 1,
+        send: at(ms),
+        arrive: at(ms + 4),
+        fill: at(ms + 5),
+        line: stream == Stream::C,
+        size: 200.0,
+        p_in: 1.0,
+        price: 1.0,
+        share: 0.0,
+        limit: exit,
+        market: Exit {
+            net: net * 2.0,
+            ..exit
+        },
+        quals: Vec::new(),
+        walk: None,
+    }
+}
+
+fn one(lots: Vec<Lot>) -> Vec<Ground> {
+    Ground::of(vec![Table {
+        ground: "2026-02-01_2026-07-31".to_owned(),
+        first: FIRST,
+        days: 30,
+        flight: 4,
+        lots,
+    }])
+    .unwrap()
+}
+
+fn near(a: f64, b: f64) -> bool {
+    (a - b).abs() < 1e-9
+}
+
+/// The $ the four grids make (one grid holds them all here), the lots taken.
+fn made(g: &[Ground], row: &str) -> (f64, usize) {
+    let spec = parse(row).unwrap();
+    let g = &g[0];
+    let set = g.candidates(&spec).unwrap();
+    let b = book(g, &spec, &set[0]);
+    let v = trades(&b, &room(&spec));
+    (v.iter().map(|t| t.pnl).sum(), v.len())
+}
+
+#[test]
+fn the_text_of_a_table_reads_back() {
+    let mut a = lot(Stream::V4, "AAA", 0, -0.0123);
+    a.share = 0.333_333_333_333_333_3;
+    a.quals = vec![(at(10), 12.5), (at(11), 0.1)];
+    a.walk = Some(Walk {
+        cap: 431.25,
+        knots: vec![(25.0, -0.001), (200.0, -0.004)],
+    });
+    let t = one(vec![a, lot(Stream::C, "BBB", 5_000, 0.02)])
+        .remove(0)
+        .flights
+        .remove(&4)
+        .unwrap();
+    let back = Table::parse(BufReader::new(t.text().as_bytes())).unwrap();
+    assert_eq!(back, t);
+}
+
+#[test]
+fn the_take_sells_by_the_prints_and_the_rest_leaves_at_the_exit() {
+    let mut a = lot(Stream::V4, "AAA", 0, 0.01);
+    (a.share, a.price) = (0.5, 1.1);
+    a.quals = vec![(at(10), 30.0), (at(20), 500.0), (at(30), 500.0)];
+    let p = a.pieces(200.0, false);
+    // 100 coins of the take: 30 at the first print, 70 at the second; 100 $ at the exit
+    assert_eq!(p.len(), 3);
+    assert!(near(p[0].freed, 30.0) && near(p[1].freed, 70.0) && near(p[2].freed, 100.0));
+    assert!(near(p[0].pnl, 30.0 * 0.1 - 30.0 * 2.1 * 1.4e-4));
+    assert!(near(p[2].pnl, 1.0));
+    assert!(near(a.pieces(200.0, true)[2].pnl, 2.0));
+}
+
+#[test]
+fn the_room_holds_only_so_much() {
+    // three orders of 200 $ open at once: 500 $ takes two, 1 000 $ three
+    let g = one(vec![
+        lot(Stream::V4, "AAA", 0, 0.01),
+        lot(Stream::V4, "BBB", 10, 0.01),
+        lot(Stream::V4, "CCC", 20, 0.01),
+    ]);
+    assert_eq!(made(&g, "v4").1, 2);
+    assert_eq!(made(&g, "v4 room=1000").1, 3);
+}
+
+#[test]
+fn the_brake_halves_after_a_fall_of_four_percent() {
+    // 200 $ lose 12 % = 24 $, 4.8 % of the deposit: the next order is half
+    let g = one(vec![
+        lot(Stream::V4, "AAA", 0, -0.12),
+        lot(Stream::V4, "BBB", 5_000, 0.01),
+    ]);
+    assert!(near(made(&g, "v4").0, -24.0 + 1.0));
+    assert!(near(made(&g, "v4 brake=off").0, -24.0 + 2.0));
+    assert!(near(made(&g, "v4 marks=10,2").0, -24.0 + 2.0));
+}
+
+#[test]
+fn the_sticks_are_held_apart_capped_and_live_as_long_as_the_row_says() {
+    let mut slow = lot(Stream::S, "CCC", 20_000, 0.01);
+    slow.fill = slow.arrive + 30;
+    let g = one(vec![
+        lot(Stream::V4, "AAA", 0, 0.01),
+        // on version 4's coin and side while it is open
+        lot(Stream::S, "AAA", 10, 0.01),
+        lot(Stream::C, "BBB", 10_000, 0.01),
+        slow,
+    ]);
+    assert_eq!(made(&g, "v4").1, 1);
+    assert_eq!(made(&g, "set").1, 1);
+    assert_eq!(made(&g, "d4").1, 2);
+    assert_eq!(made(&g, "d4 life=40").1, 3);
+    assert!(near(made(&g, "d4 life=40 caps=100").0, 2.0 + 1.0 + 1.0));
+    let spec = parse("d4 life=40").unwrap();
+    let kept = of(&g[0].flights[&4], &spec);
+    let streams: Vec<Stream> = kept.iter().map(|l| l.stream).collect();
+    assert_eq!(streams, [Stream::V4, Stream::S, Stream::S, Stream::C]);
+    assert_eq!(made(&g, "d4 drop=BBB").1, 1);
+}
+
+#[test]
+fn the_larger_order_goes_while_calm_and_pays_the_walk() {
+    let mut a = lot(Stream::V4, "AAA", 0, 0.01);
+    a.walk = Some(Walk {
+        cap: 1_000.0,
+        knots: vec![(200.0, -0.001), (400.0, -0.003)],
+    });
+    let g = one(vec![a.clone()]);
+    // 400 $ at 1 % less the walk's extra 0.2 % of the order
+    assert!(near(made(&g, "v4 big=2").0, 4.0 - 0.8));
+    assert!(near(made(&g, "v4 big=2 bigmax=300").0, 3.0 - 0.3));
+    let (size, _) = a.larger(2.0, 300.0, false);
+    assert!(near(size, 300.0));
+    a.walk = None;
+    assert!(near(a.larger(2.0, 500.0, false).0, 200.0));
+    assert_eq!(level(1.5), 150);
+}
+
+#[test]
+fn the_stresses_miss_what_they_say() {
+    let lots: Vec<Lot> = (0..4)
+        .map(|i| lot(Stream::V4, &format!("C{i}"), i64::from(i) * 5_000, 0.01))
+        .collect();
+    let g = one(lots);
+    assert_eq!(made(&g, "v4 first=1").1, 0);
+    let spec = parse("v4 missed=50").unwrap();
+    let sets = g[0].candidates(&spec).unwrap();
+    assert!(sets.len() == 200 && sets.iter().all(|s| s.len() == 2));
+}
+
+#[test]
+fn a_row_is_read_from_its_words() {
+    let s = parse("f, still 250: f caps=500,250 road=life:0.6 coin=4,-8 stop=now").unwrap();
+    assert_eq!(s.name, "f, still 250");
+    assert!(s.s && s.c && s.market && near(s.room, 1_000.0) && s.big == Some(2.0));
+    assert_eq!(
+        (s.road, s.coin),
+        (Road::Life(0.6), Some((14_400_000, -8.0)))
+    );
+    assert_eq!(parse("v4 road=life:1.5").unwrap().name, "v4 road=life:1.5");
+    assert_eq!(file("# rows\nd4\n\nf under=2 # why\n").unwrap().len(), 2);
+    assert!(parse("d4 nothing=1").is_err() && parse("g").is_err());
+}
+
+#[test]
+fn a_row_has_its_months_sides_and_worst_lots() {
+    let mut b = lot(Stream::V4, "BBB", 40 * DAY_MS, -0.05);
+    b.sd = -1;
+    let g = one(vec![lot(Stream::V4, "AAA", 0, 0.01), b]);
+    assert_eq!((month(at(0)), month(at(40 * DAY_MS))), (202_602, 202_603));
+    let spec = parse("v4").unwrap();
+    let r = read(&g[0], &spec, 2).unwrap();
+    let [all, long, short] = r.measure.sides;
+    assert!(near(all.usd, -2.0) && near(long.usd, 0.5) && near(short.usd, -2.5));
+    assert!(near(all.fall, 2.5) && near(all.won, 50.0) && near(all.reward, 0.2));
+    assert_eq!(r.measure.months[0].len(), 2);
+    assert_eq!(r.measure.worst[0].coin, "BBB");
+    assert!(r.bad[0] > 0.0);
+    let text = table(&g, &[spec], 2).unwrap();
+    assert!(text.contains("month\t2026-02-01_2026-07-31\tv4\tshort\t202603\t"));
+    let (lines, met) = gate(&g, 2).unwrap();
+    assert!(!met && lines.contains("MISS"));
+}

@@ -11,6 +11,8 @@ path = "src/main.rs"
 
 [dependencies]
 alpha = { path = ".." }
+# TK-1125: the writer of the lots' table `alpha-rows` replays.
+alpha-rows = { path = "lots" }
 sitecount = { path = "sitecount" }
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }

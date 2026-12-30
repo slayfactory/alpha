@@ -843,6 +843,10 @@ pub fn write(
             }
             Ok(())
         }
+        "double-dump" => {
+            let ranges: Vec<String> = v4.iter().map(|r| r.name.clone()).collect();
+            double::dump(&pairs, a, spans, &ranges)
+        }
         "double-cap" => {
             let ranges: Vec<String> = v4.iter().map(|r| r.name.clone()).collect();
             for (name, text) in double::ceiling(&pairs, a, spans, &ranges)? {
@@ -865,7 +869,7 @@ pub fn write(
             std::fs::write(a.out.join("fast-curve.tsv"), curves).context("fast-curve.tsv")
         }
         other => anyhow::bail!(
-            "--sticks count|bar|tables|fast|double-count|double|double-join|double-cap|double-h642|double-months, got {other}"
+            "--sticks count|bar|tables|fast|double-count|double|double-join|double-cap|double-h642|double-months|double-dump, got {other}"
         ),
     }
 }
