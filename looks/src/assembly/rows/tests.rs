@@ -66,14 +66,8 @@ fn info(wait: i64, calm: f64) -> Info {
         k: [false; 4],
         broken: false,
         range: None,
-        vol: None,
         delay: 0,
         wait,
-        blow_pct: 5.0,
-        mfe: 0.0,
-        mae: 0.0,
-        model: 0.0,
-        btc: None,
         still,
         ticked: false,
         minutes: 0,
@@ -105,8 +99,6 @@ fn cell() -> Cell {
             info: waits.iter().map(|&w| info(w, 0.05)).collect(),
         },
         reads: (0..3).map(|_| Read::default()).collect(),
-        extras: Vec::new(),
-        refused: (0.0, 0.0),
     }
 }
 

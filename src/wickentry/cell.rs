@@ -112,22 +112,3 @@ pub fn cell_spec(c: &Cell) -> String {
     };
     format!("{}:{}:{}", c.w, fl, g)
 }
-
-/// The windows of the grid of R2 (`wick_r2_agg.WS`, `FLOORS`, `GATES`): W 10 / 20 / 30 / 60 s, floor none / 1 / 2 / 3 %, 9 gates.
-pub const GRID_W: [usize; 4] = [10, 20, 30, 60];
-pub const GRID_FLOORS: [Floor; 4] = [
-    Floor::None,
-    Floor::Pct(1.0),
-    Floor::Pct(2.0),
-    Floor::Pct(3.0),
-];
-
-pub fn grid_gates() -> Vec<Gate> {
-    let mut g = vec![Gate::None, Gate::Depth(10.0), Gate::Depth(15.0)];
-    for q in 0..3 {
-        for th in [0.2, 0.33] {
-            g.push(Gate::Share { th, q });
-        }
-    }
-    g
-}

@@ -261,11 +261,6 @@ impl CoinTape {
         }
         (sum, ok && any)
     }
-
-    /// The tick of the coin on epoch day `d` (`tick_of` of the day's prints, the engine's definition), `None` for a day that is missing or unreadable.
-    pub fn day_tick(&mut self, d: i64) -> Option<f64> {
-        self.day(d).map(|x| tick_of(&x.p))
-    }
 }
 
 /// The sum of `v` over the prints with `a <= t < b` (`t` sorted, `v` aligned with it).

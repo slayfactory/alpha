@@ -2,6 +2,7 @@
 
 use std::io::BufReader;
 
+use crate::mark::{after, both, cause, join, marks, word, Pairing, Sides, Word};
 use crate::measure::{against, book, extra, month, room, trades};
 use crate::report::{gate, read, table};
 use crate::roads::{of, Ground, DAY_MS};
@@ -41,6 +42,7 @@ fn lot(stream: Stream, coin: &str, ms: i64, net: f64) -> Lot {
         },
         quals: Vec::new(),
         walk: None,
+        book: true,
     }
 }
 
@@ -51,6 +53,7 @@ fn one(lots: Vec<Lot>) -> Vec<Ground> {
         days: 30,
         flight: 4,
         lots,
+        books: true,
     }])
     .unwrap()
 }
@@ -85,6 +88,23 @@ fn the_text_of_a_table_reads_back() {
         .unwrap();
     let back = Table::parse(BufReader::new(t.text().as_bytes())).unwrap();
     assert_eq!(back, t);
+    // without the column a table reads as before, and says that it does not mark
+    let mut old = t.clone();
+    old.books = false;
+    let back = Table::parse(BufReader::new(old.text().as_bytes())).unwrap();
+    assert_eq!(back, old);
+}
+
+#[test]
+fn a_lot_sent_with_no_picture_of_the_book_is_left_out_on_asking() {
+    let mut dark = lot(Stream::V4, "BBB", 10_000, 0.02);
+    dark.book = false;
+    let g = one(vec![lot(Stream::V4, "AAA", 0, 0.01), dark]);
+    assert_eq!(made(&g, "v4").1, 2);
+    assert_eq!(made(&g, "v4 blind=drop").1, 1);
+    let mut g = g;
+    g[0].flights.get_mut(&4).unwrap().books = false;
+    assert!(g[0].candidates(&parse("v4 blind=drop").unwrap()).is_err());
 }
 
 #[test]
@@ -224,6 +244,7 @@ fn ranges_joined_hold_one_deposit_and_one_brake_and_skip_the_days_between() {
         days: 30,
         flight: 4,
         lots,
+        books: true,
     };
     let day = |mut l: Lot, days: i64| {
         let ms = days * DAY_MS;
@@ -331,6 +352,113 @@ fn the_edges_of_what_a_key_takes() {
     ] {
         assert!(parse(row).is_ok(), "{row}");
     }
+}
+
+#[test]
+fn a_cut_day_is_left_out_by_the_fill_and_a_false_day_is_refused() {
+    // 2 February 2026 is FIRST; the second lot is filled a day later
+    let day = DAY_MS;
+    let g = one(vec![
+        lot(Stream::V4, "AAA", 0, 0.01),
+        lot(Stream::V4, "BBB", day, 0.02),
+    ]);
+    assert_eq!(made(&g, "v4").1, 2);
+    assert_eq!(made(&g, "v4 cut=2026-02-03").1, 1);
+    assert_eq!(made(&g, "v4 cut=2026-02-02,2026-02-03").1, 0);
+    assert_eq!(parse("v4 cut=1970-01-02").unwrap().cut, vec![1]);
+    assert_eq!(parse("v4 cut=2025-10-10").unwrap().cut, vec![20_371]);
+    assert!(parse("v4 cut=2025-02-29").is_err());
+    assert!(parse("v4 cut=2025-10").is_err());
+}
+
+#[test]
+fn the_marks_say_their_words() {
+    assert_eq!(word(8_621.0, 4_362.0, 7.17), Word::Near);
+    assert_eq!(word(8_724.0, 4_362.0, 7.17), Word::Twice);
+    assert_eq!(word(5_300.0, 4_000.0, 11.0), Word::Keep);
+    assert_eq!(word(5_300.0, 4_000.0, 11.01), Word::No);
+    assert_eq!(word(4_399.0, 4_000.0, 7.0), Word::No);
+    // x 1.15: neither no nor keep
+    assert_eq!(word(4_600.0, 4_000.0, 7.0), Word::Between);
+    // x 1.5, but only 200 $ over
+    assert_eq!(word(600.0, 400.0, 7.0), Word::Between);
+    // a base under 300 $ has no ratio, and no near or twice
+    assert_eq!(word(100.0, 200.0, 7.0), Word::No);
+    assert_eq!(word(-100.0, -500.0, 7.0), Word::No);
+    assert_eq!(word(700.0, -100.0, 7.0), Word::Keep);
+    assert_eq!(word(700.0, 100.0, 7.0), Word::Keep);
+    assert_eq!(word(400.0, 200.0, 7.0), Word::Between);
+    assert_eq!(word(700.0, 100.0, 11.01), Word::No);
+    assert_eq!(cause(4_399.0, 4_000.0, 7.0), "under version 4 x 1.1");
+    assert_eq!(cause(9_000.0, 4_000.0, 11.2), "fall over 11 %");
+    // October: the weaker word, and one that does not hold is «too few days»
+    assert_eq!(both(Word::Twice, Word::Keep), Word::Keep);
+    assert_eq!(both(Word::Keep, Word::Between), Word::Between);
+    assert_eq!(both(Word::No, Word::Twice), Word::No);
+    assert_eq!(both(Word::Between, Word::No), Word::Between);
+    // two readings of the tables: both keep or better, both no, else too few days
+    assert_eq!(join(Word::Near, Word::Keep), Word::Keep);
+    assert_eq!(join(Word::No, Word::No), Word::No);
+    assert_eq!(join(Word::Keep, Word::No), Word::Between);
+    assert_eq!(join(Word::No, Word::Keep), Word::Between);
+    assert_eq!(join(Word::No, Word::Between), Word::Between);
+}
+
+#[test]
+fn the_sentence_after_a_word_parts_a_small_fall_from_the_reward() {
+    let at = |fall: f64, bad: f64, reward: f64| Sides {
+        fall,
+        bad,
+        reward,
+        base_reward: 1.87,
+        ..Sides::default()
+    };
+    let say = |v: &[(&str, Sides)]| {
+        let v: Vec<(String, Sides)> = v.iter().map(|x| (x.0.to_owned(), x.1)).collect();
+        after(&v)
+    };
+    let small = say(&[("a", at(6.73, 7.24, 1.64))]);
+    assert!(
+        small.starts_with("more $ at a small fall, risk / reward 1.64 against version 4's 1.87"),
+        "{small}"
+    );
+    let small = say(&[("a", at(2.0, 2.0, 1.7))]);
+    assert!(small.starts_with("more $ at a small fall"), "{small}");
+    // the reading that missed by most is named, not the first one
+    let large = say(&[("a", at(2.0, 2.0, 1.9)), ("b", at(9.0, 7.0, 1.64))]);
+    assert!(
+        large.starts_with("more $, the fall is not small: fall over 8.5 % on b; fall 9.00"),
+        "{large}"
+    );
+    assert!(say(&[("a", at(8.6, 7.0, 2.0))]).starts_with("more $, the fall is not small"));
+    let bad = say(&[("a", at(8.5, 9.01, 2.0))]);
+    assert!(bad.contains("bad case over 9 % on a"), "{bad}");
+    let pass = say(&[("a", at(8.5, 9.0, 1.8)), ("b", at(2.0, 2.0, 2.5))]);
+    assert!(pass.starts_with("a pass: fall 8.50"), "{pass}");
+}
+
+#[test]
+fn a_word_holds_over_every_reading_it_is_made_of() {
+    // the stick is all the row has over version 4; it was sent with no picture of the book
+    let mut stick = lot(Stream::C, "BBB", 10_000, 2.0);
+    stick.book = false;
+    let g = one(vec![lot(Stream::V4, "AAA", 0, 0.5), stick]);
+    let specs = [parse("C: d4").unwrap(), parse("four: v4").unwrap()];
+    let pair = [Pairing::parse("C [send]|four [send]").unwrap()];
+    let out = marks(&g, None, &specs, &pair, 1).unwrap();
+    // with every lot 125 $ against version 4's 25 $, a base under 300 $ and 100 $ over: too few; without the stick: no
+    assert!(
+        out.contains("\tall lots\tC [send]\tfour [send]\tusd 125.0\tbase 25.0"),
+        "{out}"
+    );
+    assert!(
+        out.contains("\tpictured\tC [send]\tfour [send]\tusd 25.0\tbase 25.0"),
+        "{out}"
+    );
+    assert!(
+        out.contains("word\t2026-02-01_2026-07-31\tC [send]\ttoo few days\n"),
+        "{out}"
+    );
 }
 
 /// A lot that leaves at `out` ms.

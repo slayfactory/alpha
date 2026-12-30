@@ -938,7 +938,7 @@ fn sparse_features_equal_the_full_ones_at_armed_seconds() {
 
 // ---- TK-1125 gap 7: the R2 grid (cells, the depth gate, the marks of a cell, the plan) ----
 
-use super::cell::{cell_name, cell_spec, grid_gates, parse_cell, Floor, Gate};
+use super::cell::{cell_name, cell_spec, parse_cell, Floor, Gate};
 
 use super::marks::{realised, Closes, MarkFill, SeriesAcc, SeriesOut};
 use crate::wickwalk::mtm::mtm_add;
@@ -965,7 +965,6 @@ fn cells_parse_and_name_as_the_python_does() {
     assert!(parse_cell("10:p15").is_err());
     assert!(parse_cell("10:p15:a0.2@3").is_err());
     assert!(parse_cell("10:p15:x").is_err());
-    assert_eq!(grid_gates().len(), 9);
     let b = parse_base("g2:60:2:a0.33@0").unwrap();
     assert_eq!(base_name(&b), "r2:W60-f2-a0.33@5/30");
 }
@@ -3186,4 +3185,11 @@ fn the_stop_order_pays_its_delay_through_the_engine() {
         cases == 24 && fills_n > 800 && stop_n > 50 && delayed > 20,
         "FAILED {cases} {fills_n} {stop_n} {delayed} {in_flight}"
     );
+}
+
+#[test]
+fn the_share_of_two_ranges_has_no_number_where_the_long_one_is_zero() {
+    let got = super::run::share_of(&[1.0, 2.0, 0.0], &[2.0, 0.0, 4.0]);
+    assert_eq!(got.len(), 3);
+    assert!((got[0] - 0.5).abs() < 1e-12 && got[1].is_nan() && got[2].abs() < 1e-12);
 }

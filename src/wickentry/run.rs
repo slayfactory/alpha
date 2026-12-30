@@ -52,9 +52,6 @@ pub fn set_timeout_ms(ms: i64) {
     TIMEOUT_MS.store(ms, Ordering::Relaxed);
 }
 pub const LAT: i64 = 4;
-/// The default month of the passes (`--month`): `[MS0, MS1)`; the month of a run is `Month` (`wickwalk::month`).
-pub const MS0: i64 = Month::DEFAULT.ms0;
-pub const MS1: i64 = Month::DEFAULT.ms1;
 pub const OFF: i64 = 172_800;
 pub const T0_MS: i64 = DAY0 * DAY_MS;
 /// The burst window of the ladder of both bases (`wick_h6.S13`: family V, W = 10 s) and the multiples of the unit.
@@ -2155,58 +2152,6 @@ pub fn run(
         false,
     )
     .map(|_| ())
-}
-
-/// `run` over a list of order delays (ms) in one pass: the tape of a window is decoded once for every (base, phase, lat). The files of the stored delay (`LAT`) keep their names (`fills-r3-ph0.tsv`), the others carry
-/// the delay (`fills-r3-L3-ph0.tsv`, `#meta ... lat=3`); `cross-<tag>.tsv` lists the CROSSING fills of every part.
-#[allow(clippy::too_many_arguments)]
-pub fn run_lats(
-    ctx_dir: &Path,
-    out_dir: &Path,
-    root: &Path,
-    bases: &[Base],
-    phases: &[i64],
-    lats: &[i64],
-    threads: usize,
-    only: &[String],
-    caps_csv: Option<&Path>,
-    month: Month,
-    cut_end: bool,
-) -> Result<()> {
-    run_inner(
-        ctx_dir, out_dir, root, bases, phases, lats, threads, only, caps_csv, month, cut_end, false,
-    )
-    .map(|_| ())
-}
-
-/// `run` that also returns the order messages of every configuration, in the order of the configurations (phase-major, as the fills files are written); the files are those of `run`.
-#[allow(clippy::too_many_arguments)]
-pub fn run_traced(
-    ctx_dir: &Path,
-    out_dir: &Path,
-    root: &Path,
-    bases: &[Base],
-    phases: &[i64],
-    threads: usize,
-    only: &[String],
-    caps_csv: Option<&Path>,
-    month: Month,
-    cut_end: bool,
-) -> Result<Vec<CfgMsgs>> {
-    run_inner(
-        ctx_dir,
-        out_dir,
-        root,
-        bases,
-        phases,
-        &[LAT],
-        threads,
-        only,
-        caps_csv,
-        month,
-        cut_end,
-        true,
-    )
 }
 
 #[allow(clippy::too_many_arguments)]

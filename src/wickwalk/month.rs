@@ -33,10 +33,6 @@ impl Month {
         f64_from_i64(self.ms0)
     }
 
-    pub fn ms1_f(&self) -> f64 {
-        f64_from_i64(self.ms1)
-    }
-
     /// `FIRST:LAST`, ISO dates, both days inclusive (`2026-09-14:2026-10-13`).
     pub fn parse(s: &str) -> Result<Month> {
         let (a, b) = s.split_once(':').ok_or_else(|| {

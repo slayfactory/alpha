@@ -32,7 +32,6 @@ pub const KG: f64 = 0.05;
 pub const CL: f64 = 4.0;
 pub const NW: usize = 1800;
 pub const SMIN: usize = 300;
-pub const NPAR: usize = 26;
 
 /// The target rounded in favour of the passive side: up for a buy position (`sd > 0`), down for a sell (`levers.tick_round`).
 #[inline]

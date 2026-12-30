@@ -142,7 +142,7 @@ Slices 1 - 3: 251 910 lines with tests; 135 857 of `alpha`'s 254 691 lines (53 %
 
 ## 3b. (c) In doubt
 
-1. **`breakout` (answered by `В-404`: it stays).** srv timers `tk856-base`, `tk861-b25`, `tk891-c5n` run every 10 min and succeed (old-strategy pages; pinned binary `alpha-live.417ab984`). `p42-daily-day` failed on 30.12 11:20 UTC (exit 1; its script calls `breakout convert` of a pinned binary; cause not looked at). Removing source does not stop them. `AGENTS.md` still calls `breakout::tick` the only strategy. Question: is the breakout strategy over, and do these four timers stop?
+1. **`breakout` (answered by `В-404`: it stays).** srv timers `tk856-base`, `tk861-b25`, `tk891-c5n` run every 10 min and succeed (old-strategy pages; pinned binary `alpha-live.417ab984`). `p42-daily-day` failed on 30.12 11:20 UTC (exit 1; its script calls `breakout convert` of a pinned binary; cause (verifier, 30.12): `/data/p42-tk710/code/tools/p42/tk621_list.py` and its directory are missing on srv, the script now sits in `tools/p42/archive/`; nothing changed on srv, the breakout stays as it is). Removing source does not stop them. `AGENTS.md` still calls `breakout::tick` the only strategy. Question: is the breakout strategy over, and do these four timers stop?
 2. **`collector`** (В-166): the robot needs `@trade`, this code takes `aggTrade`. Proposal: decide at the robot's step whether it is reused; do not remove now.
 3. **`fast-turn`**: the brief names it as a counter of the site; the live scripts use only its `load` / `money` through `assembly`; the subcommand's only caller is the finished H-602 study. Question: may it go?
 4. `assembly/rows/brake/{tail.rs, gas/deal.rs}` are unused on master and used by the unmerged H-639 / В-402 / H-643 / fast-rows branches: keep until they land or are dropped.
@@ -222,3 +222,50 @@ The last full tree: tag `archive/before-clean-2026-12-30` (`git show archive/bef
 **Slice 3:** `src/wickfit/`, `src/wickwin/`, `src/wicknull/`, their four bins (`alpha-wick`, `-wickfit`, `-wickwin`, `-wicknull`) and the rest of `src/wickwalk/`; 63 116 lines with the cuts, 367 tests left with their modules, 0 moved. Left of `wickwalk`: `tape`, `month`, `num`, `mtm`, `calmonth` (live: `civil_from_days`), `kernel`, `position` — the last three partly only as the reference that kept engine tests compare with (`span_row`, `grid_filter`, `centre_tau`, `position_walk`). `t2_exposure.tsv` of the three outside files stays in place; its only test (`wickwalk/retune_tests.rs`) left. Nothing stayed for the breakout engine beyond `alpha-feat` and `wickwalk::tape`.
 
 **Totals against `origin/master` (CI green on `f0994af45`):** 262 130 lines of `src/` + `looks/` gone; test attributes 2 899 -> 1 788; 1 test moved. After the first CI run of slices 2 - 3, more dead code left inside kept files: `book meta` (all but `calm::blew`), the reading of `recheck` and of `risktables` (only `par_map` stays) with their tests, two walker tests that compared with the removed `kernel::stack_walk`; `book/replay.rs` is now test-only. Breakout tests in the CI logs, same names before and after: 994 ubuntu, 993 windows, 994 one worker.
+
+**Tests brought back (second round, the verifier's § 3):** the slices had also dropped the only direct test of `book::store::bound_usd`, `wickwalk::tape::last_day_for`, `CoinTape::with_last_day`, `tape::sum_usd`, `mtm::window_closes`, `Month::parse` / `ms0_f` and `run::share_of`; all seven have one again (`wickwalk/tests.rs`, `wickentry/book/tests.rs`, `wickentry/tests.rs`).
+
+**Slice 4** (branch `t3/tk1128-clean-2`; at `46bb1c923`, documents included: 84 files, +413 / -23 365; tests ubuntu 1848 -> 1807 there, breakout 994 / 993 unchanged by name). Kept = what these call (script:line): `double-days/reader.sh` 65, 114, 128 and `engine.sh` 88; `double-2025/srv.sh` 130, 189, 205 (it calls `clean-2025/srv.sh` 116, 191, 199, 213, 243); `new-day/count.sh` 10, `read.sh` 10, `run.sh` 58, 153; the site: `site-sets/srv.sh` 51, `week.sh` 79; `stick-wait/run.sh` 44; `double-set`, `small-sticks` engines and readers; `clean-2025/set-seen.sh` 32, 49, 54. Out: the commands `risk-set`, `step-change`, `long-line`; `bounce-grid`'s stages but `crossed`; of `assembly` the flags `--only --exits --no-levers --few-lever-draws --versions --stored-range --second-cells --second-fates --score --signs-file --brake* --delay-tail --old-range --mid-range --slow-range --road-* --silent-only --gas-ceil --add* --after-fill` and the run with no mode; `--variants` now needs `--gaps`. Their old scripts run by the tag or a pinned binary.
+
+**Tests that left kept files** (by name): `assembly/read/tests.rs` `how_far_the_book_stood_is_read_…`, `a_colour_exit_read_at_a_later_delay_…`, `the_far_stop_stands_from_the_fill_and_two_roads`; `rows/brake/tail.rs` `the_measured_way_is_its_table`, `a_flight_between_two_cells_takes_one_by_chance`, `the_worst_first`; `rows/earlier/tests.rs` `a_variant_is_read_and_set_beside_…`, `sticks_are_won_lost_and_priced_…`, `a_second_holds_the_sends_…`; `assembly/tests.rs` `a_variant_is_carried_from_the_days_before_its_own_…`; `bgrid/quote/tests.rs` `the_first_send_the_quote_passes_…`, `a_replayed_send_waits_a_flight_…`, `a_new_extreme_holds_the_resend_…`, `an_order_with_no_lot_fills_by_an_earlier_send_only`; `bgrid/tests.rs` `a_short_waits_above_and_a_long_below`, `the_take_stands_our_way_…`, `a_distance_with_no_cell_prints_dashes_…`, `two_cells_on_one_blow_…`, `a_step_is_fine_on_the_blow_own_day_only`, `a_touch_counts_the_takers_…` — each of a function or branch that left too.
+
+**Tests brought back (third round, the verifier's RETURN of `46bb1c923`):** the only direct tests of `bgrid::quote::crosses` and `sends`, `rows::earlier::Variant::parse` / `check_cells` and `bgrid::load::cells` (now `the_cells_of_cell_stand_behind_live_s`), and one line each for `quote::filled` and `assembly::spans`. The check: `python -I tools/p42/tk1128/untested.py af3c070d5` (functions of `looks/`, `src/wickentry`, `src/wickwalk` a test of `af3c070d5` called and none calls now, live code still calling them; names and paths, no compile): one left, `rows/brake/tail.rs` `along` — its removed test read the order's table, which left; `lateness`, its only caller, is tested at the table's shares.
+
+From the tag `archive/before-clean-2026-12-30` the same check lists 28: slices 1 - 3, 24 of them still reached through a caller; `retune::book::mix` is live and reached by no test, `hour::trades`, `recheck::load` and `Stored::first_from` have no live caller (the verifier's second reading; for the next slice).
+
+**`--forward` and `--forward --widths` in the gate:** both missing input, no dead flag. `--forward`: the stored `walk.tsv` has no `s1_t_ms`; `tools/p42/tk1125/forward/all.sh:40` walks it itself. `--widths`: no February - July range was given; `tools/p42/tk1125/clean-2025/set-seen.sh:54` gives it. Both flags stay.
+
+**Whoever merges second, this branch or `t3/tk1125-double-2025` (read at `d81d32a9d`):** (1) conflict in `looks/src/assembly/read.rs`, `reads`: keep the doubling's six lines (`faults_of` for `double-dump`), drop the `if a.delay_tail` block under them; (2) no conflict shown, but it does not compile: delete the `extras` and `refused` lines of `looks/src/assembly/rows/sticks/double/dump/tests.rs:77-78`. Then CI green on the merged head.
+
+To merge into another branch that edits `assembly/read.rs` (`stick-wait`): keep its hunk, drop `delay_tail`, `tail::`, `held_only`, `refused` and `extras` (also in a new test's `Cell`); it also drops the `gone` field.
+
+Gate of slice 4 (srv `/dev/shm/tk1128-gate/s4/`, `cmp.sh`, `gate.log`; B = `7dd6e1668`, one build 497 s): the 88 files 88, differ 0. New calls, before = the doubling's pinned `alpha-look-dump`: `--clean` on two ranges 7 + 7 files, `--size` 8, `--sticks double-days-months` 3 — differ 0, stdout the same. Not run for lack of stored inputs: `--forward` (no column `s1_t_ms`) and `--forward --widths` (no range from 2026-02); both readers fail with the same line.
+
+**Tail of slice 4** (branch `t3/tk1128-clean-3`): out, with no live caller (by name across `src/`, `looks/`; a library function is called by no script) - `book::hour::trades` with `TradeRow`, `book::recheck::load` with `load_based` (its one test now calls `load_on_base`), `book::store::Stored::first_from`. `retune::book::mix` has its test. `bounce-grid --stage` has no default: every live call passes `crossed`.
+
+**Round 5, the Rust rows** (branch `t3/tk1128-clean-3`). Out: the items no live or test code names, `hour::clocks` / `marks` / `MarkRow` / `e8_of`, the args of `book new-days` with its lock, `recheck::grant`, and the test-only items whose tests checked nothing live: the report side of `msgs` (`write_report`, `account_series`, `ratio_cols` …), `coinban::ban_blocks` / `read_q_days`, `book::read::quantile` / `ratio_usd` / `twin_exits`, `retune::risk::worst_day` / `without_worst_day` / `dd_episode_days` / `ret_at_dd`, `axes::control_cells` / `profile_cells` / `write_cells`, `cell::grid_gates`, `num::u32_from_f64` / `f32_from_f64`, each with its tests; 11 `bounce-grid` flags (the ten of the table and `draws`, unread too); `parquet`, `reqwest`, `serde_json`, `tokio` of `looks`.
+
+Test-only items that stay, a test compares or drives live code with them:
+- `walk::walk_centre*` - wrappers of the live `*_bm` walkers; the walk tests go through them.
+- `engine::gen_counted`, `driver::phase_base` / `run_cell` / `memo_stats`, `run::run_phase` - how the engine tests drive live code.
+- `position::position_walk` / `avg_exit` - wrapper of the live `position_walk_with`, and the mean it is checked against.
+- `scan::build_cands`, `filter::filter_from_y`, `run::phase_arrays` / `phase_arrays_with`, `marks::finalise_before`, `mtm::mtm_add` - the "equals the plain one" references.
+- `risk::compose` - checked against the live `label`.
+- `axes::control_levels` - the fixture of the live `base_spec_ov` test.
+- `run::parse_plain_base`, `cell::cell_spec` - the round trip of the live parsers.
+- `coinban` writer (`coin_rows`, `table_text`, `parse_rules`, `DEFAULT_RULES`) - the round trip of the live `read_table`.
+- `month::DEFAULT` / `ms0_f` - the expected values of the live `Month::parse` test.
+
+**Round 5, the tools rows.** Out: scripts of the `archive/` directories and scripts calling a command that left, when they belong to the stick research, arbitrage or another experiment, no kept script (an index - README, report template - is no caller), live page, unit or workflow names them, and the file equals the tag's. Stayed of the 547 for the border: named by a kept script or code 95 (`tools/analyze/p17-g81-thresholds.py`, named by `registry/p17_scope.py`), breakout line in `tools/p42` 49 (`p42/archive/charts.py`), collector 12 (`tools/archive/chain-day.sh`), named by a live page 6 (`compute/archive/day-cells.sh`).
+
+**Round 5, the data of TK-1125.** Out: nothing, so no `data-out.tsv`. All 463 non-md files over 100 KB (234 MB) of `kb/task/TK-1125/` are named: by file name 202, by their directory 254, by a glob 7 (markdown bold is not counted as a glob). If a directory mention did not count, 22 files (4.6 MB) would be named by nothing. A file of the tag comes back by `git show archive/before-clean-2026-12-30:<path> > <path>`.
+
+**Round 5, totals** (from `3465115ce`):
+
+| group | files gone | lines gone | MB gone |
+|---|---|---|---|
+| Rust (28 files edited, `Cargo.lock` with them) | 0 | 1 786 net | 0.07 |
+| tools scripts | 385 | 25 132 | 1.57 |
+| data of TK-1125 | 0 | 0 | 0 |
+
+Two tests of kept archive scripts left: `kpi-newhigh.py`, `p07-h9r-h14.py`; both are in the tag. For the next Rust change (the verifier, `tk1128-verifier-2026-12-31-clean-3.md`): `bytes` in `looks/Cargo.toml` is unused too, and two comments there name a command that left; so do `src/wickwalk/position.rs:13` and `src/wickentry/book/warm.rs:724`.

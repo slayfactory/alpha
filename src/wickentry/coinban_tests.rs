@@ -2,7 +2,6 @@
 //! the table round trip and the reader of the minute store, the gate of the tables.
 
 use super::coinban::*;
-use crate::breakout::bars42::{encode_day, store_bytes};
 
 const HOUR_MS: i64 = 3_600_000;
 
@@ -14,21 +13,8 @@ fn flat(per_day: &[f64]) -> Vec<f64> {
         .collect()
 }
 
-/// A minute column of whole hours: hour `h` holds `per_hour[h]` in every minute.
-fn hours(per_hour: &[f64]) -> Vec<f64> {
-    per_hour
-        .iter()
-        .flat_map(|&v| std::iter::repeat_n(v, 60))
-        .collect()
-}
-
 fn rule(spec: &str) -> CoinBan {
     CoinBan::parse(spec).unwrap()
-}
-
-/// The block starts of `n` blocks of `len` minutes from minute 0.
-fn starts(n: usize, len: usize) -> Vec<usize> {
-    (0..n).map(|i| i * len).collect()
 }
 
 /// The median of an even count is the mean of the two middle values (numpy's); the window is the `len` minutes BEFORE `end` (the minute `end` is not in it).
@@ -126,89 +112,6 @@ fn the_rule_text_round_trips() {
         "a name twice"
     );
     assert!(parse_rules("").is_err());
-}
-
-/// Daily blocks: P bans a coin whose median minute of the 7 days before is under 2 000 $; S1 at 1 000 $; the bar is strict (`<`); S2 lifts the ban when yesterday alone was 2 000 $ or more.
-#[test]
-fn the_daily_rules_on_a_hand_tape() {
-    // days 0..6 quiet (500 $), day 7 busy (30 000 $), days 8 and 9 quiet again; the blocks are the 10 UTC days
-    let mut per = vec![500.0; 7];
-    per.extend([30_000.0, 500.0, 500.0]);
-    let q = flat(&per);
-    let st = starts(10, DAY_MIN);
-    let p = ban_blocks(&q, &st, &rule("P=d:7d:2000"));
-    let s1 = ban_blocks(&q, &st, &rule("S1=d:7d:1000"));
-    let s2 = ban_blocks(&q, &st, &rule("S2=d:7d:2000:2000"));
-    // days 0..6 have no 7 days before: unknown = banned
-    assert!(p[..7].iter().all(|&b| b) && s1[..7].iter().all(|&b| b) && s2[..7].iter().all(|&b| b));
-    // day 7: median of 7 quiet days = 500 -> P and S1 ban; S2: yesterday (day 6) was 500 -> banned
-    assert!(p[7] && s1[7] && s2[7]);
-    // day 8: the 7 days 1..7 hold one busy day -> median 500 -> P bans; yesterday (day 7) was 30 000 -> S2 lifts it
-    assert!(p[8] && s1[8] && !s2[8]);
-    // day 9: yesterday (day 8) quiet -> S2 bans again
-    assert!(p[9] && s1[9] && s2[9]);
-    // the bar is strict: a median of exactly 2 000 $ is not banned by P, nor 1 000 $ by S1
-    let at = flat(&[2000.0; 8]);
-    assert!(!ban_blocks(&at, &[7 * DAY_MIN], &rule("P=d:7d:2000"))[0]);
-    assert!(!ban_blocks(&at, &[7 * DAY_MIN], &rule("S1=d:7d:1000"))[0]);
-    assert!(ban_blocks(&flat(&[1999.99; 8]), &[7 * DAY_MIN], &rule("P=d:7d:2000"))[0]);
-}
-
-/// Hourly blocks: the lookback sets how fast the list moves. A 1-hour lookback follows the hour before, a 6-hour median cannot be lifted by one busy hour, the wake lifts the ban for the hour after a busy one.
-#[test]
-fn the_hourly_rules_on_a_hand_tape() {
-    // 40 hours of 500 $ a minute with hour 30 busy (50 000 $)
-    let mut per = vec![500.0; 40];
-    per[30] = 50_000.0;
-    let q = hours(&per);
-    let st = starts(40, 60);
-    let h1 = ban_blocks(&q, &st, &rule("h1=h:1h:2000"));
-    let h6 = ban_blocks(&q, &st, &rule("h6=h:6h:2000"));
-    let h6w = ban_blocks(&q, &st, &rule("h6w=h:6h:2000:2000"));
-    // hour 0 has no hour before: unknown = banned; the 6-hour rule is unknown until hour 6
-    assert!(h1[0] && h6[..6].iter().all(|&b| b));
-    // the 1-hour rule follows the hour before: hours 1..30 banned (500 $), hour 31 free (hour 30 was busy), hour 32 banned again
-    assert!(h1[1..=30].iter().all(|&b| b));
-    assert!(!h1[31] && h1[32]);
-    // one busy hour in six cannot lift the median: the 6-hour rule bans hours 6..39
-    assert!(h6[6..].iter().all(|&b| b));
-    // the wake: the hour after the busy one is free, the next is banned again
-    assert!(h6w[30] && !h6w[31] && h6w[32]);
-    // three busy hours in a row (30, 31, 32): the window of hour 34 (hours 28..33) holds 3 busy of 6 -> the two middle values are 500 and 50 000 -> 25 250 -> free;
-    // hour 33 (hours 27..32) also holds 3 busy -> free; hour 32 (hours 26..31) holds 2 -> banned
-    let mut per3 = vec![500.0; 40];
-    for x in per3.iter_mut().skip(30).take(3) {
-        *x = 50_000.0;
-    }
-    let h6c = ban_blocks(&hours(&per3), &st, &rule("h6=h:6h:2000"));
-    assert!(h6c[32] && !h6c[33] && !h6c[34]);
-}
-
-/// Ex-ante: the flag of a block does not change when any minute of that block or a later one changes; it changes when a minute of its lookback changes enough to move the median.
-#[test]
-fn a_blocks_flag_reads_no_minute_of_that_block() {
-    let st = starts(40, 60);
-    let rules = [
-        rule("h1=h:1h:2000"),
-        rule("h6=h:6h:2000"),
-        rule("h24=h:24h:2000:2000"),
-    ];
-    let mut per = vec![500.0; 40];
-    let before: Vec<Vec<bool>> = rules
-        .iter()
-        .map(|r| ban_blocks(&hours(&per), &st, r))
-        .collect();
-    // hour 20 and every later hour turn busy: every block up to and including hour 20 reads nothing of them
-    per.iter_mut().skip(20).for_each(|x| *x = 1e6);
-    let q2 = hours(&per);
-    for (r, b) in rules.iter().zip(&before) {
-        let a = ban_blocks(&q2, &st, r);
-        for h in 0..=20 {
-            assert_eq!(b[h], a[h], "{} hour {h}", r.name);
-        }
-    }
-    // the 1-hour rule sees the busy hour at hour 21
-    assert!(!ban_blocks(&q2, &st, &rules[0])[21]);
 }
 
 /// The rows of a coin: daily rules hold their flag for the 24 hours of the day, hourly rules change inside the day; the columns carry the medians, the prior days held and the wake's measures.
@@ -322,43 +225,4 @@ fn ban_sel_cuts_the_banned_hour_only() {
     // no row: everything armed is refused
     let (m4, n4) = ban_sel(&sel, None, 1, w0);
     assert_eq!((n4, m4.iter().any(|&b| b)), (12, false));
-}
-
-/// The reader of a minute store: the quote volume of the requested days in $ (the store's 1e-5 units), NaN for a day the store lacks and for a day outside the file.
-#[test]
-fn the_store_reader_gives_dollars_and_nan_for_missing_days() {
-    let mut day = [0i64; 5 * DAY_MIN];
-    // the decoded quote volume of minute i is (i % 7) $ in the store's 1e-5 units
-    for (i, x) in day.iter_mut().enumerate().skip(4 * DAY_MIN) {
-        *x = ((i - 4 * DAY_MIN) as i64 % 7) * 100_000;
-    }
-    for x in day.iter_mut().take(DAY_MIN) {
-        *x = 1_000_000;
-    }
-    for x in day.iter_mut().skip(DAY_MIN).take(3 * DAY_MIN) {
-        *x = 1_000_000;
-    }
-    let z = encode_day(&day, 3).unwrap();
-    let bytes = store_bytes(&[(20_000, z.clone()), (20_002, z)], &[]);
-    let dir = tempfile::tempdir().unwrap();
-    let f = dir.path().join("TESTUSDT.m42");
-    std::fs::write(&f, bytes).unwrap();
-    let q = read_q_days(&f, 19_999, 20_003).unwrap().unwrap();
-    assert_eq!(q.len(), 5 * DAY_MIN);
-    let d = |k: usize| &q[k * DAY_MIN..(k + 1) * DAY_MIN];
-    assert!(d(0).iter().all(|x| x.is_nan()), "19 999 is not in the file");
-    assert!(d(2).iter().all(|x| x.is_nan()), "20 001 is missing");
-    assert!(d(4).iter().all(|x| x.is_nan()));
-    for k in [1usize, 3] {
-        assert!(d(k).iter().all(|x| x.is_finite()), "day {k}");
-    }
-    assert_eq!(d(1)[..7], [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
-    // the same bytes on both days -> the same dollars
-    assert_eq!(d(1), d(3));
-    // a coin without a file
-    assert!(
-        read_q_days(&dir.path().join("NONEUSDT.m42"), 19_999, 20_003)
-            .unwrap()
-            .is_none()
-    );
 }
