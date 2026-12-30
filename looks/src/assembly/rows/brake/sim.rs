@@ -32,6 +32,8 @@ pub struct Lot1 {
     pub size: f64,
     /// the size's factor and the pieces
     pub at: Vec<(f64, Pieces)>,
+    /// H-639 item 7: the larger order of this lot, ($, pieces); sent in place of the full one by [`Room::big_under`]
+    pub big: Option<(f64, Pieces)>,
 }
 
 /// H-639: what the deposit may hold and the coin's own brake.
@@ -41,12 +43,19 @@ pub struct Room {
     pub cap: f64,
     /// (window ms, $): no send on a coin whose closed $ over the window are that low or lower
     pub coin_brake: Option<(i64, f64)>,
+    /// H-639 item 7: with the brake at full size and the fall under this share of the deposit, a lot's larger order goes if it
+    /// fits; infinite = whenever the brake is at full size
+    pub big_under: Option<f64>,
 }
+
+/// The size a lot was taken at, when it was its larger order.
+pub const BIG: usize = usize::MAX;
 
 impl Room {
     pub const PAGE: Room = Room {
         cap: DEPOSIT,
         coin_brake: None,
+        big_under: None,
     };
 }
 
@@ -293,6 +302,15 @@ pub fn deal_in(
         let Some((factor, pieces)) = l.at.get(size) else {
             continue;
         };
+        let large = room
+            .big_under
+            .filter(|_| size == FULL)
+            .filter(|&u| {
+                brake
+                    .as_ref()
+                    .is_some_and(|b| b.fall(l.send + shift) < u - 1e-9)
+            })
+            .and(l.big.as_ref());
         let t_in = l.t_in + shift;
         held.retain(|h| h.0 > t_in);
         // between the two streams one lot a coin and side at a time; version 4 against itself is as before
@@ -304,9 +322,14 @@ pub fn deal_in(
             out.coin_braked += 1;
             continue;
         }
-        if held.iter().map(|h| h.1).sum::<f64>() + l.size * factor > room.cap + 1e-9 {
-            continue;
-        }
+        // the larger order only if it fits the room; else the lot goes at its own size
+        let out_now = held.iter().map(|h| h.1).sum::<f64>();
+        let large = large.filter(|b| out_now + b.0 <= room.cap + 1e-9);
+        let (size, pieces) = match large {
+            Some(b) => (BIG, &b.1),
+            None if out_now + l.size * factor <= room.cap + 1e-9 => (size, pieces),
+            None => continue,
+        };
         by_coin.takes(l.coin, shift, pieces);
         if l.key != 0 {
             let end = pieces.iter().map(|x| x.0).max().map_or(t_in, |t| t + shift);

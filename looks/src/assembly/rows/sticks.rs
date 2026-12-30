@@ -9,7 +9,7 @@ use alpha::wickwalk::num::f64_from_i64;
 use anyhow::{ensure, Context, Result};
 
 use super::super::read::{Cell, Range};
-use super::super::Args;
+use super::super::{Args, Span};
 use super::{losing_run, prepare, versions, Prep, Row, CAP};
 use crate::fastturn::money::{stats, Stats};
 use crate::riskset::lots::{DAY_MS, HOUR_MS};
@@ -800,7 +800,14 @@ fn tables(pairs: &[Pair<'_>]) -> Result<(String, String, String)> {
     Ok((text, rule, lots))
 }
 
-pub fn write(a: &Args, stage: &str, clocks: &[Clock], v4: &[Range], s: &[Range]) -> Result<()> {
+pub fn write(
+    a: &Args,
+    stage: &str,
+    clocks: &[Clock],
+    spans: &[Span],
+    v4: &[Range],
+    s: &[Range],
+) -> Result<()> {
     let pairs = pairs(clocks, v4, s)?;
     let save = |name: &str, text: &str| {
         print!("== {name}\n{text}");
@@ -822,6 +829,13 @@ pub fn write(a: &Args, stage: &str, clocks: &[Clock], v4: &[Range], s: &[Range])
             }
             Ok(())
         }
+        "double-join" => {
+            let ranges: Vec<String> = v4.iter().map(|r| r.name.clone()).collect();
+            for (name, text) in double::join(&pairs, a, spans, &ranges)? {
+                save(name, &text)?;
+            }
+            Ok(())
+        }
         "fast" => {
             let [rows, even, shares, curves] = fast::run(&pairs, a.threads)?;
             save("fast.tsv", &rows)?;
@@ -829,7 +843,9 @@ pub fn write(a: &Args, stage: &str, clocks: &[Clock], v4: &[Range], s: &[Range])
             save("fast-share.tsv", &shares)?;
             std::fs::write(a.out.join("fast-curve.tsv"), curves).context("fast-curve.tsv")
         }
-        other => anyhow::bail!("--sticks count|bar|tables|fast|double-count|double, got {other}"),
+        other => anyhow::bail!(
+            "--sticks count|bar|tables|fast|double-count|double|double-join, got {other}"
+        ),
     }
 }
 
