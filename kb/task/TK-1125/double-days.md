@@ -201,6 +201,35 @@ Marks on the 72 days (one sum, the fall is the largest of the pieces), against v
 
 C's risk-reward 1.84 against 1.99.
 
+### As in life, judged at the send (the 6 / 8 ms tables are in)
+
+Rows `tools/p42/tk1125/double-days/rows-life.txt` (news as late as it was, plus the order's own way of 0.6 / 1.5 / 3 ms at the middle); `double-days/send-72days-life.tsv`, `send-blocks-life.tsv`, `send-all-life.tsv`. Per range equal to `bin/alpha-rows.93ef1d7aa` byte for byte.
+
+**The hard row, news + 3 ms, 72 days: C 1 126 against version 4's 925 $ (+ 200 $, x 1.22), fall 10.00 against 8.47 %** - above version 4 in $, and its fall stands on the 10 % line.
+
+| 72 days, one deposit ($, fall %) | news + 0.6 | news + 1.5 | news + 3 |
+|---|---|---|---|
+| version 4 | 1 398, 6.57 | 1 187, 7.23 | 925, 8.47 |
+| **C** | **2 053, 7.10 (x 1.47)** | **1 624, 8.29 (x 1.37)** | **1 126, 10.00 (x 1.22)** |
+| D4 | 2 396, 11.53 | 1 864, 11.65 | 1 269, 12.14 |
+| A | 2 262, 10.09 | 1 748, 11.03 | 1 200, 11.92 |
+| B | 2 051, 10.48 | 1 636, 11.12 | 1 176, 11.88 |
+
+| 1 Feb - 29 Dec, one deposit | news + 0.6 | news + 1.5 | news + 3 |
+|---|---|---|---|
+| version 4 | 7 025, 7.50 | 6 192, 7.99 | 5 010, 8.91 |
+| **C** | **11 575, 7.53 (x 1.65)** | **9 979, 8.39 (x 1.61)** | **7 762, 10.05 (x 1.55)** |
+| D4 | 13 527, 11.78 | 11 488, 11.70 | 8 764, 12.16 |
+| A | 12 636, 10.09 | 10 761, 11.03 | 8 289, 11.92 |
+| B | 11 638, 10.48 | 10 029, 11.12 | 7 838, 11.88 |
+
+- At news + 3 ms September is C's weak month on the 72 days: 219 against version 4's 268 $; August 733 against 513, December 170 against 141.
+- C's worst lots there: INXUSDT long 11.08 -16.7 $, KOMAUSDT long 05.08 -16.5, BRUSDT short 15.08 -15.9.
+
+### The tables
+
+All 16 tables (four ranges x 3, 4, 6, 8 ms, 13 MB) stay on srv (`/tmp/tk1125-dd/tables`, `/dev/shm/tk1125-rows/tables`) with a copy on the Storage Box: `/box/offload-srv-2026-12-30/tk1125-double-days-tables/`, sums in its `SHA256SUMS` (sha256 366e037139c904a938602d991f2b778cec4cc6843820d03e7fee0da09401d1db). The 6 / 8 ms flights of August - September and 19 - 29 December come from a second engine pass (cells 3506 / 3508 / 3706 / 3708 beside 3504: version 4's 4 ms lots equal the stored ones on both blocks).
+
 ### Where C gives version 4's lots away (a count, no rule made from it)
 
 1 February - 29 December on one deposit, 4 ms, $ (the four grids / 4). C = version 4 - coin held - room full + brake size and extra lots + sticks. "Coin held" = a stick of the same coin and side was open when version 4's order was sent; "lots" = how many version 4 lots; $ = what they made in version 4. `double-days/send-taken-*.tsv` (also 72 days, 3 ms).
