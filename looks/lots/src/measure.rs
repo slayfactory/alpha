@@ -110,6 +110,7 @@ pub fn book<'t>(g: &Ground, spec: &Spec, set: &[&'t Lot]) -> Book<'t> {
 /// One lot the deposit took on the real path.
 #[derive(Clone, Copy)]
 pub struct Trade<'b> {
+    pub lot: &'b Lot,
     pub grid: u32,
     pub coin: &'b str,
     pub sd: i8,
@@ -135,6 +136,7 @@ pub fn trades<'b>(b: &'b Book<'_>, room: &Room) -> Vec<Trade<'b>> {
                 (c.size * at.0, &at.1)
             };
             out.push(Trade {
+                lot: c.lot,
                 grid,
                 coin: c.coin,
                 sd: c.sd,

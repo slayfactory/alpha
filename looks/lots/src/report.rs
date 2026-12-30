@@ -1,5 +1,6 @@
 //! Rows on ranges, their table and the gate.
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use anyhow::Result;
@@ -10,6 +11,7 @@ use crate::measure::{
 };
 use crate::roads::{known, Ground, DAY_MS, HOUR_MS};
 use crate::spec::{parse, Spec};
+use crate::table::Stream;
 
 pub const HEAD: &str = "kind\trange\trow\tside\tmonth\tfall_usd\tfall_pct\tbad_pct\trisk_reward\tusd\tusd_pct\tlots\twon_pct\n";
 
@@ -185,6 +187,59 @@ fn line_against(out: &mut String, range: &str, row: &str, month: &str, x: &Again
         x.resized,
         x.gained
     );
+}
+
+/// Every lot each row's deposit takes on its real path, one line a lot; `since` = ms from the coin's previous stick candidate
+/// of the same grid to this lot's fill, -1 without one.
+pub fn lots(grounds: &[Ground], specs: &[Spec], threads: usize) -> Result<String> {
+    let mut out = String::from(
+        "range\trow\tgrid\tstream\tline\tcoin\tsd\tsend\tarrive\tfill\tsize\tpnl\ttaken\tt\tnet\tt_market\tnet_market\tp_in\tsince\n",
+    );
+    for g in grounds {
+        for spec in specs {
+            let sets = g.candidates(spec)?;
+            let room = room(spec);
+            for (set, book) in sets.iter().zip(books(g, spec, threads)?) {
+                let mut sticks: HashMap<(u32, &str), Vec<i64>> = HashMap::new();
+                for l in set.iter().filter(|l| l.stream != Stream::V4) {
+                    sticks.entry((l.grid, &l.coin)).or_default().push(l.fill);
+                }
+                for fills in sticks.values_mut() {
+                    fills.sort_unstable();
+                }
+                for t in trades(&book, &room) {
+                    let l = t.lot;
+                    let since = sticks
+                        .get(&(t.grid, t.coin))
+                        .and_then(|f| f.iter().rev().find(|&&x| x < l.fill))
+                        .map_or(-1, |&x| l.fill - x);
+                    let _ = writeln!(
+                        out,
+                        "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{since}",
+                        g.name,
+                        spec.name,
+                        t.grid,
+                        l.stream.name(),
+                        u8::from(l.line),
+                        l.coin,
+                        l.sd,
+                        l.send,
+                        l.arrive,
+                        l.fill,
+                        t.size,
+                        t.pnl,
+                        u8::from(t.pieces.len() > 1),
+                        l.limit.t,
+                        l.limit.net,
+                        l.market.t,
+                        l.market.net,
+                        l.p_in,
+                    );
+                }
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// (row, what it makes by the range's first month: $, fall %, bad case %), from `double-set.md`.

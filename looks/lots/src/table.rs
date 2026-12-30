@@ -31,7 +31,8 @@ pub enum Stream {
 }
 
 impl Stream {
-    fn name(self) -> &'static str {
+    #[must_use]
+    pub fn name(self) -> &'static str {
         match self {
             Stream::V4 => "v4",
             Stream::S => "s",
