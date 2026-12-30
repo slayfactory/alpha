@@ -14,7 +14,7 @@ PS-1575 is read first and nothing here changes after it. C is compared only with
 
 `d4 life=40 caps=300 room=500` (`alpha-rows`); the critic's frozen cell (`docs/research/reviews/tk1125-critic-2026-12-30-double-2.md`, on `t3/tk1125-double-critic`), on seen days judged at the fill x 1.98 on February - July and x 1.38 on October - December (`double-set.md`); judged at the send x 1.86 and x 1.24, 8 170 | 1 701 $ at a fall of 7.17 | 5.88 % (the frozen program; why the send: `tk1125-verifier-2026-12-30-double-join.md` on `t3/tk1125-double-join-verify`, section 1).
 
-A still coin is judged on the minute closes held in its 240-minute window, as in version 4; none = no lot. The count by month of C's still sticks with fewer than 235 closes, and of those in a contract's first 7 days, goes with the health counts, no $. It moves no word; the worst five lots name them. The list is PS-1575's by the day before; no coin is added or dropped after the first count.
+A still coin is judged on the minute closes held in its 240-minute window, as in version 4; none = no lot. The count by month of C's still sticks with fewer than 235 closes, and of those in a contract's first 7 days, goes with the health counts, no $. It moves no word; the worst five lots name them. The list is PS-1575's by the day before; no coin is added or dropped after the first count. A contract whose first tick file is of 28.06.2025, the day the store begins, has no known age and is not counted as in its first 7 days.
 
 The tables hold filled orders only: an order that rested and was not filled holds neither room nor coin (2 | 22 $ by the verifier's estimate). Only C judged at the send gives a word; no other row printed, D4 and the fill included, replaces it however much better it reads.
 
@@ -29,7 +29,7 @@ The tables hold filled orders only: an order that rested and was not filled hold
 | brake | the launch brake on the deposit's closed pieces, all lots |
 | **when judged** | the room and «one lot a coin and side» at the **send** (`judge=send`), for version 4 and C alike: what a robot knows when it sends; the same rows judged at the fill stand beside as a label (`fill`), no word |
 
-**Files** (`pins.md5`): the engine of the 29.12 day run (9a4c420b; PS-1575's own does not walk the books past 25.12, so the dry proof could not run on it), the reader `alpha-look` (256e1b5c) and `alpha-rows` (f59ab84c: the send-judging program of 93ef1d7aa plus `cut=` and the mark lines) of this branch, `srv.sh`, `rows.txt`. PS-1575's files are its own, unchanged.
+**Files** (`pins.md5`): the engine of the 29.12 day run (9a4c420b; PS-1575's own does not walk the books past 25.12, so the dry proof could not run on it), the reader `alpha-look` (dfa4801d) and `alpha-rows` (9f50ece1: the send-judging program of 93ef1d7aa plus `cut=`, the marks and the lots' picture of the book) of this branch, `srv.sh`, `rows.txt`. PS-1575's files are its own, unchanged.
 
 **Engine cells** (row 1504 of `all-coins/run`, post-only `bo=-0.05`, `bx=4`): 3503 / 3504 / 3506 / 3508 = version 4 at 3 / 4 / 6 / 8 ms; 3703 / 3704 / 3706 / 3708 = the same with `be=3`. Cell 3504 is the gate: lot by lot equal to PS-1575's 9101 (another engine's lots), or the run stops.
 
@@ -110,8 +110,11 @@ A FAULT is only what the stop list below lists; it is repaired and pushed as an 
 | lot tables at 3 / 4 / 6 / 8 ms against `double-days`' stored ones, sorted lines | **0 lines differ** (491 / 471 / 411 / 383) |
 | lots changed by the empty-book or open-lot rule | 0 |
 | version 4 / D4 at 4 ms, at the fill | 135.7 $, 5.59 % / 304.2 $, 4.36 % (`double-days`: 136, 5.6 / 304, 4.4) |
+| lots whose send had no picture of the book, marked in each table | 8 |
+| the tables with the empty-book lots at their print (no such lot here) | equal to the charged ones, byte for byte |
+| `read` on the changed program (marks by 7 roads, hard row) | 82 s; a word a road; C [send] 235.0 $, 4.47 % as before |
 
-So `double-days`' rows on these days are these tables' rows, $ and falls alike. **Judged at the send** (the frozen program's rule, `alpha-rows.93ef1d7aa`): the pinned `alpha-rows` gives byte for byte the same output as it on February - July and October - 18 December (C 8 170 | 1 701 $, fall 7.17 | 5.88 %; at the fill 8 621 | 1 888 $). On 19 - 29 December at the send: version 4 135.7 $ / 5.59 %, C 235.0 $ / 4.47 %, D4 287.4 $ / 4.52 %. The word there is `between` (99 $ over): 11 days, not a reading.
+So `double-days`' rows on these days are these tables' rows, $ and falls alike. **Judged at the send** (the frozen program's rule, `alpha-rows.93ef1d7aa`): the pinned `alpha-rows` gives the same rows as it (its `extra` lines add the fall to four places) on February - July and October - 18 December (C 8 170 | 1 701 $, fall 7.17 | 5.88 %; at the fill 8 621 | 1 888 $). On 19 - 29 December at the send: version 4 135.7 $ / 5.59 %, C 235.0 $ / 4.47 %, D4 287.4 $ / 4.52 %. The word there is «too few days» (99 $ over), «no» at 6 ms: 11 days, not a reading.
 
 ## Cost
 
@@ -121,8 +124,8 @@ So `double-days`' rows on these days are these tables' rows, $ and falls alike. 
 | judge 1 / 2, news | 66 / 72, 29 |
 | books (cold, first run) | 488 |
 | gaps, walk, quotes | 86, 576, 160 |
-| lot tables | 1 366 (bars past 25.12 are read from ticks here) |
-| read | 24 |
+| lot tables | 1 366, 1 503 with the changed reader (bars past 25.12 are read from ticks here) |
+| read | 24, 82 with the word by 7 roads |
 
 - **Wall for 166 days (model, from August - September's measured walls, 61 days):** the doubling 7 - 10 h (2 - 3 engine passes of about 1.5 h, judges and books 2 h, walk, quotes and tables 2 h), beside PS-1575's own inputs (its page: about 3 h a road); lock waits come on top.
 - **Disk:** the doubling under 4 GB in the work dir (model: passes 0.5 GB each, news and walk 1.2 GB, new books about 1 GB), PS-1575 under 4 GB; `/tmp` had 11 GB free on 30.12. `/` holds the three binaries only (in `/root/tk1125-double-2025/bin`).
