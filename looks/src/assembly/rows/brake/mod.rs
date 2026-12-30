@@ -2,6 +2,7 @@
 //! Owner: «13% просадка мне не нравится» · «меня интересует всегда просадка и риск ревард».
 
 pub(in crate::assembly) mod cell;
+pub(in crate::assembly) mod gas;
 mod launch;
 mod lines;
 mod quota;
