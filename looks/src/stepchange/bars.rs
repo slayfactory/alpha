@@ -86,21 +86,6 @@ pub fn days(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64
     Ok(out)
 }
 
-/// The return of every minute of a coin's days `first ..= last`, close over open less 1.
-pub fn minutes(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64, Vec<f64>>> {
-    let mut out = HashMap::new();
-    each_day(root, sym, first, last, &mut |d, cols| {
-        let open = cols.iter().take(MIN);
-        let close = cols.iter().skip(3 * MIN).take(MIN);
-        let each = open.zip(close).map(|(&o, &c)| {
-            let tenth = i128::from(c - o) * 10_000_000 / i128::from(o.max(1));
-            f64::from(i32::try_from(tenth).unwrap_or(0)) / 1e7
-        });
-        out.insert(d, each.collect());
-    })?;
-    Ok(out)
-}
-
 /// The minute closes of a coin's days `first ..= last`, price x 1e8 (0 = no print in the minute).
 pub fn closes(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64, Vec<i64>>> {
     let mut out = HashMap::new();
