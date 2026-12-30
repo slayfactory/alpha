@@ -71,7 +71,9 @@ struct Streams<'a> {
 
 mod h642;
 mod item6;
+mod months;
 pub(super) use h642::long_life;
+pub(super) use months::read as by_month;
 
 #[derive(Clone, Copy)]
 struct Spec {
@@ -578,7 +580,7 @@ struct Side {
 #[derive(Default)]
 struct Measure {
     sides: [Side; 3],
-    months: [BTreeMap<u32, f64>; 3],
+    months: [BTreeMap<u32, months::Month>; 3],
     out: Out500,
 }
 
@@ -615,9 +617,7 @@ fn measure(g: &Ground<'_>, books: &[Book<'_>], room: Room, threads: usize) -> Re
             side.losing = side.losing.max(losing_run(&part));
             side.no_ten += ten_out(&part).iter().map(|t| t.pnl).sum::<f64>() / 4.0 / n;
             side.no_coin += without_best_coin(&part) / n;
-            for (month, usd) in &s.months {
-                *months.entry(*month).or_default() += usd / n;
-            }
+            months::add(months, cases, &part, n);
             if sd == 0 {
                 side.braked += n_of(dealt.iter().map(|d| d.coin_braked).sum::<usize>()) / 4.0 / n;
             }
@@ -697,7 +697,7 @@ fn share(g: &Ground<'_>, base: &[Book<'_>], base_room: Room, set: &[Book<'_>], r
     sum / n_of(n)
 }
 
-const HEAD: &str = "range\troad\trow\tk\tside\tfall_pct\trisk_reward\tusd\tbad_case_pct\tusd_per_bad\twon\ttrades\tworst\tlosing_run\twithout_ten_sticks_usd\twithout_best_coin_usd\tmost_out\tover500_range_pct\tover500_open_pct\tlots_over500_pct\tcoin_braked\tpaired_over_larger_pct\tmonths\n";
+const HEAD: &str = "range\troad\trow\tk\tside\tfall_pct\trisk_reward\tusd\tbad_case_pct\tusd_per_bad\twon\ttrades\tworst\tlosing_run\twithout_ten_sticks_usd\twithout_best_coin_usd\tmost_out\tover500_range_pct\tover500_open_pct\tlots_over500_pct\tcoin_braked\tpaired_over_larger_pct\tmonths (m:usd:fall_usd:risk_reward:lots:won_pct, by the entry)\n";
 
 struct Line<'a> {
     range: &'a str,
@@ -712,7 +712,17 @@ fn put(out: &mut String, l: &Line<'_>, m: &Measure) {
     for ((s, side), by_month) in m.sides.iter().zip(["all", "long", "short"]).zip(&m.months) {
         let months: Vec<String> = by_month
             .iter()
-            .map(|(m, usd)| format!("{}:{usd:.0}", m % 100))
+            .map(|(key, m)| {
+                format!(
+                    "{}:{:.0}:{:.1}:{:.2}:{:.0}:{:.1}",
+                    key % 100,
+                    m.usd,
+                    m.fall,
+                    m.reward,
+                    m.lots,
+                    m.won
+                )
+            })
             .collect();
         let paired = l
             .paired
