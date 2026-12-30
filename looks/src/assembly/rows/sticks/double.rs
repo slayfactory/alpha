@@ -62,6 +62,7 @@ struct Streams<'a> {
 }
 
 mod item6;
+pub(super) mod wait;
 
 #[derive(Clone, Copy)]
 struct Spec {

@@ -171,6 +171,9 @@ pub struct Args {
     /// H-633: `count`, `bar` or `tables` of the 3 - 5 % sticks beside version 4 (`rows/sticks.rs`)
     #[arg(long, requires_all = ["stick_cells", "second_range"], conflicts_with_all = ["versions", "site", "only", "variants", "exits", "forward", "widths", "after_fill", "second_cells"])]
     pub sticks: Option<String>,
+    /// H-643, `--sticks double-wait`: the waits of the limit at the stop on the sticks' lots, ms (0 = the market at the send)
+    #[arg(long, value_delimiter = ',', requires = "sticks")]
+    pub stick_waits: Vec<i64>,
     /// H-633: `flight:version4_cell:sticks_cell`, the first of `--range`, the second of `--second-range`
     #[arg(long, num_args = 1..)]
     pub stick_cells: Vec<String>,

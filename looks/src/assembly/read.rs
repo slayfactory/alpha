@@ -119,6 +119,8 @@ pub struct Read {
     pub places: Vec<Option<Take>>,
     /// a stopped lot with no print at or past its stop: it keeps the stored exit
     pub no_crossing: bool,
+    /// H-643, `--stick-waits`: a stopped lot under each wait of the limit at the stop
+    pub wait: Option<Box<waits::Waits>>,
     /// H-622: a stopped lot under the limit at the stop, and where the price already stood
     pub gone: Option<Gone>,
     /// the stops (bit = its place in `STOPS`) whose limit left a rest to the market's later sale
@@ -331,15 +333,22 @@ fn walk_rows(
     every: bool,
     // H-636: a pass walked at fewer delays keeps the sales it has
     held_only: bool,
+    // H-643: the waits asked beside the page's; the walk must hold each one's sale at every flight
+    waits: &[i64],
 ) -> Result<HashMap<Key, Walked>> {
     let (head, lines) = tsv::open(path)?;
     let at = tsv::places(
         &head,
         ["cell", "phase", "coin", "sd", "t_in_ms", "how", "p_out"],
     )?;
-    let asked = asked_sales(flights, modes, |n| {
+    let mut asked = asked_sales(flights, modes, |n| {
         head.iter().any(|h| *h == format!("s{n}_t_ms"))
     });
+    for &wait in waits.iter().filter(|&&w| w > 0) {
+        asked.extend(flights.iter().map(|&f| wait + 2 * f));
+    }
+    asked.sort_unstable();
+    asked.dedup();
     let names: Vec<(i64, [usize; 3])> = asked
         .iter()
         .filter(|&&n| !held_only || head.iter().any(|h| *h == format!("s{n}_t_ms")))
@@ -396,6 +405,35 @@ fn walk_rows(
         );
     }
     Ok(out)
+}
+
+/// H-643: the sales of `walk-wait.tsv` (the stopped sticks walked at the waits) beside the pass's own, lot by lot; a sale
+/// both walks hold must be the same to the bit.
+fn join_waits(
+    walk: &mut HashMap<Key, Walked>,
+    work: &Path,
+    flights: &[i64],
+    modes: (bool, bool),
+    waits: &[i64],
+) -> Result<()> {
+    let path = work.join("walk-wait.tsv");
+    let more = walk_rows(&path, flights, modes, false, false, waits)?;
+    let (mut lots, mut held, mut differ) = (0_usize, 0_usize, 0_usize);
+    for (key, w) in more {
+        let own = walk
+            .get_mut(&key)
+            .with_context(|| format!("walk-wait.tsv: a lot walk.tsv has not, {key:?}"))?;
+        lots += 1;
+        for (n, sale) in w.sales {
+            if let Some(had) = own.sales.insert(n, sale) {
+                held += 1;
+                differ += usize::from(had.0 != sale.0 || had.1.to_bits() != sale.1.to_bits());
+            }
+        }
+    }
+    println!("wait-walk\t{lots} stopped lots, {held} sales both walks hold, {differ} differ");
+    ensure!(differ == 0, "walk-wait.tsv differs from walk.tsv");
+    Ok(())
 }
 
 /// The refused sends of a cell's orders and the orders that had one, a grid (`blow-orders.tsv`, `rejected`).
@@ -746,6 +784,11 @@ fn reads(
                                 .copied();
                             let modes = (a.forward || a.clean, a.clean);
                             let mut read = read_lot(&x, l, m, flight, walked, modes, stick);
+                            if m.how == 4 && !a.stick_waits.is_empty() {
+                                read.wait = walked
+                                    .and_then(|w| waits::read(&x, l, flight, w, &a.stick_waits))
+                                    .map(Box::new);
+                            }
                             if a.delay_tail {
                                 read.tail =
                                     Some(Box::new(tail::read(&x, l, m, flight, walked, &read)));
@@ -873,13 +916,17 @@ pub fn range(
     if a.delay_tail {
         sold.extend(tail::FLIGHTS);
     }
-    let walk = walk_rows(
+    let mut walk = walk_rows(
         &walk_path,
         &sold,
         modes,
         a.clean || a.delay_tail,
         a.delay_tail,
+        &[],
     )?;
+    if !a.stick_waits.is_empty() {
+        join_waits(&mut walk, &s.work, &sold, modes, &a.stick_waits)?;
+    }
     for (flight, id, near, touch) in asked {
         let cases = load::read(
             &loader,
@@ -974,3 +1021,4 @@ pub fn range(
 pub mod tail;
 #[cfg(test)]
 mod tests;
+pub mod waits;
