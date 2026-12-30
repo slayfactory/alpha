@@ -35,7 +35,9 @@ STOPS=0,2,3,4,6,8,16,103,104,106,108,112,116,132
 SIGNAL="mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42"
 GRIDMO=0:125,250:187,500:0,750:62
 open=(); new=
-if [[ $FROM < 2025-12-12 ]]; then
+# the word and the marker go by the day as a number; a day in any other spelling is refused
+for d in "$FROM" "$TO"; do [[ $d =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "REFUSED: a day is written YYYY-MM-DD, not '$d'"; exit 1; }; done
+if (( 10#${FROM//-/} < 20251212 )); then
   [ -n "${WORD// /}" ] || { echo "REFUSED: $FROM lies in days nobody has opened; the owner's word is not in the call"; exit 1; }
   [ "$FROM $TO" = "2025-06-28 2025-12-11" ] || { echo "REFUSED: of the unopened days only 2025-06-28 .. 2025-12-11 is read, in one piece"; exit 1; }
   [ ! -e "$MARK" ] || { [ "$STAGE" = read ] && [ "$(cut -f3 "$MARK")" = "$D" ] && [ ! -e "$D/read/done" ] && [ ! -s "$D/read/rows.part" ]; } ||
@@ -268,7 +270,10 @@ elif [ "$STAGE" = read ]; then
   [ -s "$D/health.pushed" ] || { echo "REFUSED: the health counts are not pushed"; exit 1; }
   [ ! -e "$D/read/done" ] || { echo "REFUSED: $D was read once"; exit 1; }
   [ ! -s "$D/read/rows.part" ] || { echo "REFUSED: a read died with figures in rows.part"; exit 1; }
-  # a FAULT health count of either registration stops the reading
+  [ -e "$D/tables/lots-${FROM}_${TO}-4ms.tsv.zst" ] || { echo "REFUSED: the sealed tables are not of $FROM .. $TO"; exit 1; }
+  grep -qs ' stops without a print' "$D/health-sends.tsv" || { echo "REFUSED: no health counts in $D"; exit 1; }
+  [ -n "${DAY29:-}" ] || grep -qs ' stops without a print' "$W/health-sends.tsv" || { echo "REFUSED: no health counts in $W"; exit 1; }
+  # a FAULT line in either `health-sends.tsv` (PS-1575's `health/health.tsv` is read by eye at the push)
   if grep -qs '^FAULT' "$D/health-sends.tsv" "$W/health-sends.tsv"; then
     grep -hs '^FAULT' "$D/health-sends.tsv" "$W/health-sends.tsv" || true
     echo "REFUSED: a FAULT health count"; exit 1
