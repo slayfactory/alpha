@@ -1,0 +1,7 @@
+# TK-1125 robot room: version 4 and C at 4 ms, judged at the send, with the unfilled orders off, on (a) and on (b)
+v4: v4 road=4
+v4 rest a: v4 road=4 resting=on
+v4 rest b: v4 road=4 resting=on rests=cancel
+C: d4 life=40 caps=300 room=500 road=4
+C rest a: d4 life=40 caps=300 room=500 road=4 resting=on
+C rest b: d4 life=40 caps=300 room=500 road=4 resting=on rests=cancel

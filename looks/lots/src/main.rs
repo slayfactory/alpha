@@ -1,15 +1,15 @@
-//! `alpha-rows [--gate] [--one-deposit] [--against] [--rows FILE] [--row SPEC]... [--extra] [--threads N] TABLE|DIR...`, the syntax of a row: `spec.rs`.
+//! `alpha-rows [--gate] [--one-deposit] [--against] [--check-sends] [--rows FILE] [--row SPEC]... [--extra] [--threads N] TABLE|DIR...`, the syntax of a row: `spec.rs`.
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
-use alpha_rows::report::{beside, gate, table};
+use alpha_rows::report::{beside, check_sends, gate, table};
 use alpha_rows::roads::Ground;
 use alpha_rows::spec::{file, parse, Spec};
 use alpha_rows::table::{Sends, Table};
 use anyhow::{bail, ensure, Context, Result};
 
-const USAGE: &str = "alpha-rows [--gate] [--one-deposit] [--against] [--rows FILE] [--row SPEC]... [--extra] [--threads N] TABLE|SENDS|DIR...\n\
+const USAGE: &str = "alpha-rows [--gate] [--one-deposit] [--against] [--check-sends] [--rows FILE] [--row SPEC]... [--extra] [--threads N] TABLE|SENDS|DIR...\n\
 SPEC: [name:] [v4|set|d4|dc|f] streams=v4,s,c life=20 room=1000 caps=S,C big=2 under=1 bigmax=500 brake=on|off \
 marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B judge=send|fill apart=on|off resting=on|off rests=refuse|cancel";
 
@@ -17,6 +17,7 @@ struct Asked {
     gate: bool,
     one_deposit: bool,
     against: bool,
+    check_sends: bool,
     extra: bool,
     specs: Vec<Spec>,
     threads: usize,
@@ -28,6 +29,7 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
         gate: false,
         one_deposit: false,
         against: false,
+        check_sends: false,
         extra: false,
         specs: Vec::new(),
         threads: std::thread::available_parallelism().map_or(1, std::num::NonZero::get),
@@ -39,6 +41,7 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
             "--gate" => out.gate = true,
             "--one-deposit" => out.one_deposit = true,
             "--against" => out.against = true,
+            "--check-sends" => out.check_sends = true,
             "--extra" => out.extra = true,
             "--row" => out.specs.push(parse(&value()?)?),
             "--rows" => {
@@ -52,7 +55,7 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
         }
     }
     ensure!(
-        !out.paths.is_empty() && (out.gate || !out.specs.is_empty()),
+        !out.paths.is_empty() && (out.gate || out.check_sends || !out.specs.is_empty()),
         "{USAGE}"
     );
     Ok(out)
@@ -111,10 +114,15 @@ fn main() -> Result<()> {
         start.elapsed().as_secs_f64()
     );
     let mut met = true;
+    if a.check_sends {
+        let (text, all) = check_sends(&grounds);
+        print!("{text}");
+        met = all;
+    }
     if a.gate {
         let (text, all) = gate(&grounds, a.threads)?;
         print!("{text}");
-        met = all;
+        met &= all;
     }
     if !a.specs.is_empty() {
         // the gate is read range by range; the rows after it

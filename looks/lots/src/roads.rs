@@ -123,6 +123,8 @@ pub struct Ground {
     pub parts: Vec<Part>,
     /// every order sent, by flight, each as a lot that ends flat ([`crate::table::Sent::as_lot`]); empty without `sends-` tables
     pub sent: BTreeMap<i64, Vec<Lot>>,
+    /// whether each order of `sent` filled, by the same places
+    pub filled: BTreeMap<i64, Vec<bool>>,
 }
 
 impl Ground {
@@ -141,6 +143,7 @@ impl Ground {
                     flights: BTreeMap::new(),
                     coins: HashMap::new(),
                     sent: BTreeMap::new(),
+                    filled: BTreeMap::new(),
                     parts: vec![Part {
                         first: t.first,
                         days: t.days,
@@ -189,6 +192,8 @@ impl Ground {
                 g.coins.entry(o.coin.clone()).or_insert(next);
             }
             let lots = s.orders.iter().map(crate::table::Sent::as_lot).collect();
+            g.filled
+                .insert(s.flight, s.orders.iter().map(|o| o.filled).collect());
             anyhow::ensure!(
                 g.sent.insert(s.flight, lots).is_none(),
                 "{}: sent orders of a flight twice",
@@ -260,6 +265,9 @@ impl Ground {
                 "{}: sent orders of other flights",
                 g.name
             );
+            for (flight, filled) in g.filled {
+                out.filled.entry(flight).or_default().extend(filled);
+            }
             for (flight, lots) in g.sent {
                 out.sent.entry(flight).or_default().extend(lots);
             }

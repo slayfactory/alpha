@@ -3,7 +3,7 @@
 use std::io::BufReader;
 
 use crate::measure::{against, book, extra, month, rests, room, trades, Rests};
-use crate::report::{gate, read, table};
+use crate::report::{check_sends, gate, read, table};
 use crate::roads::{of, Ground, DAY_MS};
 use crate::spec::{file, parse, Road};
 use crate::table::{level, Exit, Lot, Sends, Sent, Stream, Table, Walk};
@@ -590,4 +590,32 @@ fn the_resting_keys_say_what_they_need() {
     let g = one(vec![lot(Stream::V4, "AAA", 0, 0.01)]);
     let spec = parse("v4 resting=on").unwrap();
     assert!(table(&g, std::slice::from_ref(&spec), 1, false).is_err());
+}
+
+#[test]
+fn the_sent_orders_are_checked_against_the_lots() {
+    let a = lot(Stream::V4, "AAA", 0, 0.01);
+    let order = Sent {
+        gone: a.fill,
+        filled: true,
+        ..sent(Stream::V4, "AAA", 0)
+    };
+    let (_, met) = check_sends(&with_sent(vec![a.clone()], vec![order.clone()]));
+    assert!(met);
+    // a lot without its order, a fill at another moment, a filled order without its lot: each is named
+    let (_, met) = check_sends(&with_sent(
+        vec![a.clone()],
+        vec![sent(Stream::V4, "BBB", 0)],
+    ));
+    assert!(!met);
+    let late = Sent {
+        gone: a.fill + 1,
+        ..order.clone()
+    };
+    assert!(!check_sends(&with_sent(vec![a.clone()], vec![late])).1);
+    let extra_order = Sent {
+        coin: "CCC".to_owned(),
+        ..order.clone()
+    };
+    assert!(!check_sends(&with_sent(vec![a], vec![order, extra_order])).1);
 }

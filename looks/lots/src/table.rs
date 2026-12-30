@@ -22,7 +22,7 @@ const SENDS_MARK: &str = "#alpha-sends\t1";
 const SENDS_HEAD: &str = "stream\tgrid\tcoin\tsd\tsend\tarrive\tgone\tfilled\tline\tsize";
 const HEAD: &str = "stream\tgrid\tcoin\tsd\tsend\tarrive\tfill\tline\tsize\tp_in\tprice\tshare\tt_out\tnet\tt_market\tnet_market\tquals\tcap\tknots";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Stream {
     /// version 4: the list's lots and the still line's (`line`)
     V4,
