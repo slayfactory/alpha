@@ -1,5 +1,13 @@
 # TK-1125: the doubled variant on August - September and 19 - 29 December 2026 (card В-402)
 
+**The word (C = `d4 life=40 caps=300 room=500`, judged at the send, the 72 days, one deposit):**
+
+- **Keep: x 1.44 of version 4 at 4 ms**, 1 997 against 1 388 $ (+ 609 $), largest fall 6.73 against 6.38 %. Not near twice.
+- **The hard road (news + 3 ms): + 200 $, x 1.22** (1 126 against 925 $), and **its fall is 10.002 % - over the mark's line of «10 % or less» by 0.002 point (0.01 $)**: by the letter of the mark that road is on the «no» side (version 4: 8.471 %). The word is given by the 4 ms row; this one asks only «above version 4 in $», which it is.
+- **September at + 3 ms is under version 4: 219 against 268 $.**
+
+**One program** for the rows read by `alpha-rows` on this page (the first tables below are the reader's own, `alpha-look`): `/dev/shm/tk1125-rows/bin/alpha-rows.961135f99` on srv, sha256 `a18f95898ecc538fcecf1b9add0a41c008cb478c77f55e37ba20a3b35a199f8e` (source `looks/lots` at 961135f99: judging at the send as `t3/tk1125-double-land` @ bacafbcee, plus `--one-deposit` and `--against`). Its gate (`tools/p42/tk1125/double-days/gate.sh`): the lines of `bin/alpha-rows.93ef1d7aa` for C and version 4 on the four ranges byte for byte (8 170 | 1 701 $); `judge=fill` = the stored reader's rows, 72 of 72, and its own `--gate` 6 of 6; `--against` = 519 lots, 1 872 $.
+
 Owner: «почему по 18 декабря?) ты даун? я сколько раз просил считать по вчера».
 
 **Written and pushed before any number of the sticks on these days.** Nothing is picked on them: no key, threshold, coin, size or life of the order. They are seen for version 4, not for the sticks.
@@ -170,7 +178,7 @@ Marks on the 72 days (one sum, the fall is the largest of the pieces), against v
 
 ## The word: C on the 72 days, judged at the send
 
-`alpha-rows` of this branch = the program of 93ef1d7aa (the room and one lot a coin and side judged at the send, its default) plus `--one-deposit` and `--against`; per range its lines equal `bin/alpha-rows.93ef1d7aa`'s byte for byte. Rows `tools/p42/tk1125/double-days/rows-send.txt`; every line with months, long / short and worst lots in `double-days/send-72days-4-3ms.tsv`, `send-blocks-4-3ms.tsv`, `send-all-4-3ms.tsv`.
+The program named above: the room and one lot a coin and side are judged at the send. Rows `tools/p42/tk1125/double-days/rows-send.txt`; every line with months, long / short and worst lots in `double-days/send-72days-4-3ms.tsv`, `send-blocks-4-3ms.tsv`, `send-all-4-3ms.tsv`.
 
 **C keeps: x 1.44 of version 4 at 4 ms (+ 609 $) with a largest fall of 6.73 % against 6.38 %**; x 1.54 at 3 ms. Not near twice (1.7).
 
@@ -203,14 +211,14 @@ C's risk-reward 1.84 against 1.99.
 
 ### As in life, judged at the send (the 6 / 8 ms tables are in)
 
-Rows `tools/p42/tk1125/double-days/rows-life.txt` (news as late as it was, plus the order's own way of 0.6 / 1.5 / 3 ms at the middle); `double-days/send-72days-life.tsv`, `send-blocks-life.tsv`, `send-all-life.tsv`. Per range equal to `bin/alpha-rows.93ef1d7aa` byte for byte.
+Rows `tools/p42/tk1125/double-days/rows-life.txt` (news as late as it was, plus the order's own way of 0.6 / 1.5 / 3 ms at the middle); `double-days/send-72days-life.tsv`, `send-blocks-life.tsv`, `send-all-life.tsv`.
 
-**The hard row, news + 3 ms, 72 days: C 1 126 against version 4's 925 $ (+ 200 $, x 1.22), fall 10.00 against 8.47 %** - above version 4 in $, and its fall stands on the 10 % line.
+**The hard row, news + 3 ms, 72 days: C 1 126 against version 4's 925 $ (+ 200 $, x 1.22), fall 10.002 against 8.471 %** - above version 4 in $; its fall is over the 10 % line by 0.002 point.
 
 | 72 days, one deposit ($, fall %) | news + 0.6 | news + 1.5 | news + 3 |
 |---|---|---|---|
 | version 4 | 1 398, 6.57 | 1 187, 7.23 | 925, 8.47 |
-| **C** | **2 053, 7.10 (x 1.47)** | **1 624, 8.29 (x 1.37)** | **1 126, 10.00 (x 1.22)** |
+| **C** | **2 053, 7.10 (x 1.47)** | **1 624, 8.29 (x 1.37)** | **1 126, 10.002 (x 1.22)** |
 | D4 | 2 396, 11.53 | 1 864, 11.65 | 1 269, 12.14 |
 | A | 2 262, 10.09 | 1 748, 11.03 | 1 200, 11.92 |
 | B | 2 051, 10.48 | 1 636, 11.12 | 1 176, 11.88 |
@@ -255,7 +263,7 @@ In September and November the sticks' own money hardly covers version 4's lots l
 
 **A label, not the word: these rows judge the room and «one lot a coin and side» at the fill, a few ms after the send** (the verifier of the joined branch, `t3/tk1125-double-join-verify`, section 1; better than life).
 
-`alpha-rows` of ed969be1b plus `--one-deposit` (this branch); rows `tools/p42/tk1125/double-days/rows.txt`; every number with months, long / short and worst lots in `double-days/rows-72days-4-3ms.tsv` and `rows-all-4-3ms.tsv`. Gate: version 4, D4, D4 40 ms and f at 4 ms equal the tables above on both blocks and on both together, to 0.1 $ and 0.01 point.
+The program named above with `judge=fill`; rows `tools/p42/tk1125/double-days/rows.txt`; every number with months, long / short and worst lots in `double-days/rows-72days-4-3ms.tsv` and `rows-all-4-3ms.tsv`. Gate: version 4, D4, D4 40 ms and f at 4 ms equal the tables above on both blocks and on both together, to 0.1 $ and 0.01 point.
 
 **The 72 days, one deposit** ($, largest fall %):
 
