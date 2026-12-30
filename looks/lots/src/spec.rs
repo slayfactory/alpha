@@ -47,6 +47,8 @@ pub struct Spec {
     pub first: Option<i64>,
     /// coins left out
     pub drop: Vec<String>,
+    /// UTC days, since 1970, whose filled lots are left out
+    pub cut: Vec<i64>,
 }
 
 impl Default for Spec {
@@ -69,6 +71,7 @@ impl Default for Spec {
             missed: None,
             first: None,
             drop: Vec::new(),
+            cut: Vec::new(),
         }
     }
 }
@@ -241,9 +244,35 @@ fn set(spec: &mut Spec, key: &str, value: &str) -> Result<()> {
             ensure!(coins.iter().all(|c| !c.is_empty()), "drop=COIN[,COIN]");
             spec.drop = coins;
         }
+        "cut" => {
+            spec.cut = value
+                .split(',')
+                .map(|d| day(d).with_context(|| format!("cut=YYYY-MM-DD[,YYYY-MM-DD]: {d}")))
+                .collect::<Result<_>>()?;
+        }
         x => bail!("no key {x}"),
     }
     Ok(())
+}
+
+/// Days since 1970 of a `YYYY-MM-DD`.
+fn day(text: &str) -> Option<i64> {
+    let mut parts = text.split('-').map(str::parse::<i64>);
+    let (y, m, d) = (
+        parts.next()?.ok()?,
+        parts.next()?.ok()?,
+        parts.next()?.ok()?,
+    );
+    if parts.next().is_some() {
+        return None;
+    }
+    let early = y - i64::from(m <= 2);
+    let era = early.div_euclid(400);
+    let yoe = early - era * 400;
+    let doy = (153 * ((m + 9) % 12) + 2) / 5 + d - 1;
+    let day = era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468;
+    // a day the calendar does not have reads back as another
+    (crate::measure::civil(day) == (y, m, d)).then_some(day)
 }
 
 /// Keys that would change nothing, or something other than they say, beside each other.

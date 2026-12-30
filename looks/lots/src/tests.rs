@@ -2,6 +2,7 @@
 
 use std::io::BufReader;
 
+use crate::mark::{both, word, Word};
 use crate::measure::{book, month, room, trades};
 use crate::report::{gate, read, table};
 use crate::roads::{of, Ground, DAY_MS};
@@ -325,4 +326,41 @@ fn the_edges_of_what_a_key_takes() {
     ] {
         assert!(parse(row).is_ok(), "{row}");
     }
+}
+
+#[test]
+fn a_cut_day_is_left_out_by_the_fill_and_a_false_day_is_refused() {
+    // 2 February 2026 is FIRST; the second lot is filled a day later
+    let day = DAY_MS;
+    let g = one(vec![
+        lot(Stream::V4, "AAA", 0, 0.01),
+        lot(Stream::V4, "BBB", day, 0.02),
+    ]);
+    assert_eq!(made(&g, "v4").1, 2);
+    assert_eq!(made(&g, "v4 cut=2026-02-03").1, 1);
+    assert_eq!(made(&g, "v4 cut=2026-02-02,2026-02-03").1, 0);
+    assert_eq!(parse("v4 cut=1970-01-02").unwrap().cut, vec![1]);
+    assert_eq!(parse("v4 cut=2025-10-10").unwrap().cut, vec![20_371]);
+    assert!(parse("v4 cut=2025-02-29").is_err());
+    assert!(parse("v4 cut=2025-10").is_err());
+}
+
+#[test]
+fn the_marks_say_their_words() {
+    assert_eq!(word(8_621.0, 4_362.0, 7.17), Word::Near);
+    assert_eq!(word(8_724.0, 4_362.0, 7.17), Word::Twice);
+    assert_eq!(word(5_300.0, 4_000.0, 11.0), Word::Keep);
+    assert_eq!(word(5_300.0, 4_000.0, 11.01), Word::No);
+    assert_eq!(word(4_399.0, 4_000.0, 7.0), Word::No);
+    // x 1.15: neither no nor keep
+    assert_eq!(word(4_600.0, 4_000.0, 7.0), Word::Between);
+    // x 1.5, but only 200 $ over
+    assert_eq!(word(600.0, 400.0, 7.0), Word::Between);
+    // a base under 300 $ has no ratio
+    assert_eq!(word(700.0, 100.0, 7.0), Word::Keep);
+    assert_eq!(word(700.0, -100.0, 7.0), Word::Keep);
+    assert_eq!(both(Word::Twice, Word::Keep), Word::Keep);
+    assert_eq!(both(Word::Keep, Word::Between), Word::Between);
+    assert_eq!(both(Word::No, Word::Twice), Word::No);
+    assert_eq!(both(Word::Between, Word::No), Word::Between);
 }

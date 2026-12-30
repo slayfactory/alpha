@@ -7,6 +7,7 @@ use anyhow::{ensure, Context, Result};
 
 use super::super::Pair;
 use super::{books_of, gate, grounds_of, items_of, Items, Prep, Streams};
+use crate::assembly::read::Read;
 use crate::assembly::{Args, Span};
 
 /// The sizes the walk of the book is kept at, $: every 25 up to 1 000, then every 250 up to the largest order asked.
@@ -24,18 +25,50 @@ fn walk(items: &Items<'_>, p: &Prep) -> Option<Walk> {
     Some(Walk { cap, knots })
 }
 
+/// The lot's net under PS-1575's rules (`clean-2025.md`) and whether its whole size is lost, where they change it: a lot with no
+/// exit at its contract's last print; a sale into an empty book at the lot's whole size when the book is against us and `worst`,
+/// else at the exit's print. `limit` = the reading with the limit at the stop (its rest may be the later market sale).
+fn charged(r: &Read, limit: bool, worst: bool) -> Option<(f64, bool)> {
+    if let Some(net) = r.open {
+        return Some((net, false));
+    }
+    let empty = match r.stop.filter(|_| limit) {
+        None => r.empty_stored,
+        Some(_) if r.filled => None,
+        Some(_) => r.empty_rest,
+    };
+    empty.map(|e| {
+        if worst && e.against {
+            (-1.0, true)
+        } else {
+            (e.at_print, false)
+        }
+    })
+}
+
 /// One lot of a stream; `now` = the same lot with every stopped one sold at the market at once.
-fn lot(stream: Stream, p: &Prep, now: &Prep, walk: Option<Walk>) -> Result<Lot> {
+fn lot(
+    stream: Stream,
+    p: &Prep,
+    now: &Prep,
+    walk: Option<Walk>,
+    read: &Read,
+    worst: bool,
+) -> Result<Lot> {
     let l = &p.lot;
+    let (limit, market) = (charged(read, true, worst), charged(read, false, worst));
+    // a lot whose whole size is lost has no early take and no larger order's walk
+    let whole = limit.is_some_and(|x| x.1) || market.is_some_and(|x| x.1);
     ensure!(
         (p.at, l.t_in, l.grid) == (now.at, now.lot.t_in, now.lot.grid),
         "{}: the two readings of the stop are not lot by lot",
         l.coin
     );
-    let (price, share) = p.take.as_ref().map_or((l.p_in, 0.0), |t| (t.0, t.1));
+    let take = p.take.as_ref().filter(|_| !whole);
+    let (price, share) = take.map_or((l.p_in, 0.0), |t| (t.0, t.1));
     let mut quals = Vec::new();
     let mut left = QUALS_USD * share / l.p_in;
-    for &(t, coins) in p.take.iter().flat_map(|t| &t.2) {
+    for &(t, coins) in take.iter().flat_map(|t| &t.2) {
         if left <= 0.0 {
             break;
         }
@@ -57,18 +90,25 @@ fn lot(stream: Stream, p: &Prep, now: &Prep, walk: Option<Walk>) -> Result<Lot> 
         share,
         limit: Exit {
             t: l.t_out,
-            net: l.net,
+            net: limit.map_or(l.net, |x| x.0),
         },
         market: Exit {
             t: now.lot.t_out,
-            net: now.lot.net,
+            net: market.map_or(now.lot.net, |x| x.0),
         },
         quals,
-        walk,
+        walk: walk.filter(|_| !whole),
     })
 }
 
-fn lots(f: &Streams<'_>, now: &Streams<'_>, items: &Items<'_>) -> Result<Vec<Lot>> {
+/// The lots of a flight; `worst` = an empty book against us costs the whole size. With them, a line for each lot the rules changed.
+fn lots(
+    f: &Streams<'_>,
+    now: &Streams<'_>,
+    items: &Items<'_>,
+    worst: bool,
+) -> Result<(Vec<Lot>, Vec<Fault>)> {
+    let mut faults = Vec::new();
     let mut out = Vec::new();
     // S and the still sticks: those of 20 ms first, then the longer ones, the order of the candidates
     for (stream, mine, theirs) in [
@@ -84,10 +124,45 @@ fn lots(f: &Streams<'_>, now: &Streams<'_>, items: &Items<'_>) -> Result<Vec<Lot
         );
         for (p, q) in mine.iter().zip(theirs) {
             let walked = (stream == Stream::V4).then(|| walk(items, p)).flatten();
-            out.push(lot(stream, p, q, walked)?);
+            let cell = if stream == Stream::V4 {
+                f.cell
+            } else {
+                f.sticks
+            };
+            let read = cell.reads.get(p.at).context("a lot without its read")?;
+            let empty = read.empty_stored.is_some() || read.empty_rest.is_some();
+            if read.open.is_some() || empty {
+                faults.push(Fault {
+                    empty,
+                    line: format!(
+                        "{}\t{}\t{}\t{}\t{}\tnet {:.4} -> {:.4}",
+                        if empty { "empty-book" } else { "open" },
+                        p.lot.coin,
+                        p.lot.grid,
+                        p.lot.sd,
+                        p.lot.t_in,
+                        p.lot.net,
+                        charged(read, true, worst).map_or(p.lot.net, |x| x.0),
+                    ),
+                });
+            }
+            out.push(lot(stream, p, q, walked, read, worst)?);
         }
     }
-    Ok(out)
+    Ok((out, faults))
+}
+
+/// A lot the rules of `charged` changed.
+struct Fault {
+    empty: bool,
+    line: String,
+}
+
+fn save(table: &Table, dir: &std::path::Path) -> Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let path = dir.join(table.file_name());
+    let packed = zstd::encode_all(table.text().as_bytes(), 3)?;
+    std::fs::write(&path, packed).with_context(|| path.display().to_string())
 }
 
 pub(in crate::assembly::rows::sticks) fn write(
@@ -111,22 +186,37 @@ pub(in crate::assembly::rows::sticks) fn write(
         let books = books_of(g, a, span, quotes)?;
         let items = items_of(g, &books)?;
         for f in &g.flights {
-            let table = Table {
+            let now = now.at(f.flight)?;
+            let (lots_worst, faults) = lots(f, now, &items, true)?;
+            let mut table = Table {
                 ground: g.name.clone(),
                 first: g.first,
                 days: g.days,
                 flight: f.flight,
-                lots: lots(f, now.at(f.flight)?, &items)?,
+                lots: lots_worst,
             };
-            let path = a.out.join(table.file_name());
-            let packed = zstd::encode_all(table.text().as_bytes(), 3)?;
-            std::fs::write(&path, packed).with_context(|| path.display().to_string())?;
+            save(&table, &a.out)?;
             println!(
                 "dump\t{}\t{} lots\t{}",
                 g.name,
                 table.lots.len(),
                 table.file_name()
             );
+            for x in &faults {
+                println!("fault\t{}\t{}\t{}", g.name, f.flight, x.line);
+            }
+            println!(
+                "faults\t{}\t{}\tempty book {}\topen {}",
+                g.name,
+                f.flight,
+                faults.iter().filter(|x| x.empty).count(),
+                faults.iter().filter(|x| !x.empty).count()
+            );
+            // the second reading of the marks: the empty-book lots at their exit's print
+            if faults.iter().any(|x| x.empty) {
+                table.lots = lots(f, now, &items, false)?.0;
+                save(&table, &a.out.join("print"))?;
+            }
         }
     }
     Ok(())

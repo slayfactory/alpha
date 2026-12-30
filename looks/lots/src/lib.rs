@@ -3,6 +3,7 @@
 //! which stays the source of truth of what a row is. Owner: «можно ли то что делается ускорить кратно?».
 
 pub mod deal;
+pub mod mark;
 pub mod measure;
 pub mod report;
 pub mod roads;

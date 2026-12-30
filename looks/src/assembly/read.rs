@@ -186,7 +186,16 @@ fn last_print(x: &Prints, at: i64) -> Option<f64> {
 const OPEN: u8 = 3;
 
 /// `--clean`: the lot with no exit, and the sales the sets may make of it against the tape.
-fn faults(x: &Prints, l: &Lot, how: u8, flight: i64, w: Option<&Walked>, out: &mut Read) {
+/// `later` = a rest of the stop's limit was sold at the market after the wait: that sale may have met an empty book too.
+fn faults(
+    x: &Prints,
+    l: &Lot,
+    how: u8,
+    flight: i64,
+    w: Option<&Walked>,
+    later: bool,
+    out: &mut Read,
+) {
     let sd = f64::from(l.sd);
     let last = last_print(x, l.t_out);
     out.no_print = last.is_none();
@@ -201,14 +210,14 @@ fn faults(x: &Prints, l: &Lot, how: u8, flight: i64, w: Option<&Walked>, out: &m
     if let Some(print) = w.map(|w| w.p_out).or(last) {
         out.empty_stored = empty_book(l, l.t_out, l.net, print);
     }
-    if out.rest & FROZEN == 0 {
+    if !later {
         return;
     }
     let Some(w) = w else {
         return;
     };
-    let later = w.sales.get(&(WAIT + 2 * flight));
-    if let (Some(&(at, net)), Some(&(_, base))) = (later, w.sales.get(&flight)) {
+    let rest = w.sales.get(&(WAIT + 2 * flight));
+    if let (Some(&(at, net)), Some(&(_, base))) = (rest, w.sales.get(&flight)) {
         // the last print of an earlier ms: that ms' own prints are what the empty book gave
         out.empty_rest =
             last_print(x, at - 1).and_then(|print| empty_book(l, at, l.net + net - base, print));
@@ -660,7 +669,8 @@ fn read_lot(
         stop_limit(x, l, flight, w, forward, &mut out);
     }
     if clean {
-        faults(x, l, m.how, flight, w, &mut out);
+        let later = out.rest & FROZEN != 0;
+        faults(x, l, m.how, flight, w, later, &mut out);
     }
     out
 }
@@ -746,6 +756,11 @@ fn reads(
                                 .copied();
                             let modes = (a.forward || a.clean, a.clean);
                             let mut read = read_lot(&x, l, m, flight, walked, modes, stick);
+                            // the doubling's table takes `--clean`'s faults too (PS-1575's rules on 2025)
+                            if !a.clean && a.sticks.as_deref() == Some("double-dump") {
+                                let later = !read.filled && read.stop.is_some();
+                                faults(&x, l, m.how, flight, walked, later, &mut read);
+                            }
                             if a.delay_tail {
                                 read.tail =
                                     Some(Box::new(tail::read(&x, l, m, flight, walked, &read)));
