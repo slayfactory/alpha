@@ -10,7 +10,7 @@
 //! * the tape end closes what is open at the last print (taker).
 //!
 //! Money is booked at position level with the average cost (`gross = coins x side x (exit - A)`, fees = units x (entry maker + exit fee) x 500 $); an episode's total does not depend on which lot is matched. The per-fill rows (`x`: exit
-//! print, time, price, how, net bps, mfe, mae) are written lot by lot as `ctrl-live` writes them, so every table that reads rows reads an `onepos` cell; the 1-s marks are the position's own (`pos_mtm_add`).
+//! print, time, price, how, net bps, mfe, mae) are written lot by lot as `ctrl-live` writes them, so every table that reads rows reads an `onepos` cell.
 //! Windows are walked one at a time, as `ctrl-live`: two windows of a coin do not join (`audit.rs` counts the fills that would).
 
 use super::kernel::{grid_at, lower, tick_round, Fill, Window, MK, POS, STEP, TK};

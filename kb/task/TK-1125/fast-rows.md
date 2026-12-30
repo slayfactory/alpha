@@ -16,6 +16,8 @@ Any order size is recomputed from the prints (exact); only the walk's surcharge 
 
 A value the tables do not hold is an error that names the key: `big=` 0.01 - 4 in steps of 0.01, `life=` 1 - 60, `first=` 0 - 60, `missed=` 0 - 100, `under=` over 0 up to 100 (with `big=` and the brake only), `$` over 0 or `none`, `coin=` hours 1 - 10 000 and a $ of 0 or under, `road=3|4|6|8|life:0..100`, `drop=` a coin some table holds, `life=` / `caps=` only with sticks, a key once; `judge=send|fill`, `apart=on|off` (sticks only); `caps=S,c` only with still sticks in the row; a name before `:` that begins with a preset's (`f, wide`) only with that preset after it. Printed per range and for all ranges together: fall $ and % of 500, bad case (per range only), risk-reward, $, lots, won %, the same by month (GMT+4 by entry) and by side, the worst five lots.
 
+`resting=on` (default off): every sent order holds its room and coin; needs the `sends-` table of the flight, `judge=send`, `apart=on`, `road=3|4|6|8`, and no `missed=`, `first=`, `cut=` or `blind=drop`; `rests=refuse` (default) or `cancel` (`TK-1125/robot-room.md`).
+
 ## Gate
 `alpha-rows --gate`: version 4, D4, f at 4 ms against `double-set.md` ($ within 0.2 %, falls and bad cases within 0.05 points).
 

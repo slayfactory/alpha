@@ -81,6 +81,9 @@ pub struct Args {
     /// H-633: `count`, `bar` or `tables` of the 3 - 5 % sticks beside version 4 (`rows/sticks.rs`)
     #[arg(long, requires_all = ["stick_cells", "second_range"], conflicts_with_all = ["site", "variants", "forward", "widths"])]
     pub sticks: Option<String>,
+    /// every order the `--stick-cells` of each `--range` sent, filled or not, as `alpha-rows`' `sends-` tables, and stop
+    #[arg(long, requires = "stick_cells", conflicts_with_all = ["sticks", "gaps"])]
+    pub sends: bool,
     /// H-633: `flight:version4_cell:sticks_cell`, the first of `--range`, the second of `--second-range`
     #[arg(long, num_args = 1..)]
     pub stick_cells: Vec<String>,
@@ -193,8 +196,14 @@ fn spans(words: &[String]) -> Result<Vec<Span>> {
 
 pub fn run(a: &Args) -> Result<()> {
     ensure!(
-        a.gaps || a.sticks.is_some() || a.widths || a.clean || a.forward || !a.site.is_empty(),
-        "assembly: one of --gaps, --sticks, --widths, --clean, --forward, --site"
+        a.gaps
+            || a.sticks.is_some()
+            || a.sends
+            || a.widths
+            || a.clean
+            || a.forward
+            || !a.site.is_empty(),
+        "assembly: one of --gaps, --sticks, --sends, --widths, --clean, --forward, --site"
     );
     let ranges = spans(&a.range)?;
     let second = spans(&a.second_range)?;
@@ -242,6 +251,12 @@ pub fn run(a: &Args) -> Result<()> {
         return Ok(());
     }
     std::fs::create_dir_all(&a.out).with_context(|| a.out.display().to_string())?;
+    if a.sends {
+        for s in &ranges {
+            rows::sticks::sends(a, s)?;
+        }
+        return Ok(());
+    }
     // each range after the first remembers the steps the one before it ended under
     let mut read = Vec::new();
     let own: Vec<(i64, u32)> = a

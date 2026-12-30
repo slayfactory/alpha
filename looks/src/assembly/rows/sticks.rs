@@ -319,6 +319,14 @@ fn s_row() -> Row {
     }
 }
 
+/// `--sends`: the range's sent orders at each flight of `--stick-cells`, as `alpha-rows` reads them (`double/sends.rs`).
+pub(in crate::assembly) fn sends(a: &Args, s: &Span) -> Result<()> {
+    for word in &a.stick_cells {
+        double::sent_orders(a, s, &Clock::parse(word)?)?;
+    }
+    Ok(())
+}
+
 /// S's lots of the cell: the blow at the send under 5 %, filled within 20 ms of the arrival.
 fn s_lots(cell: &Cell) -> Result<Vec<Prep>> {
     let mut out = Vec::new();

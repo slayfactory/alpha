@@ -1,15 +1,17 @@
 //! Rows on ranges, their table and the gate.
 
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
 use anyhow::Result;
 
 use crate::measure::{
-    against, bad, book, civil, extra, measure, on_threads, pct, room, trades, Against, Book,
+    against, bad, book, civil, extra, measure, on_threads, pct, rests, room, trades, Against, Book,
     Figures, Measure,
 };
 use crate::roads::{known, Ground, DAY_MS, HOUR_MS};
 use crate::spec::{parse, Spec};
+use crate::table::{Lot, Stream};
 
 pub const HEAD: &str = "kind\trange\trow\tside\tmonth\tfall_usd\tfall_pct\tbad_pct\trisk_reward\tusd\tusd_pct\tlots\twon_pct\n";
 
@@ -83,8 +85,16 @@ pub fn made(g: &Ground, spec: &Spec, threads: usize) -> Result<crate::measure::F
 /// The books of a row on a range.
 fn books<'t>(g: &'t Ground, spec: &Spec, threads: usize) -> Result<Vec<Book<'t>>> {
     let sets = g.candidates(spec)?;
+    let rest = if spec.resting {
+        sets.iter()
+            .map(|s| g.unfilled(spec, s))
+            .collect::<Result<Vec<_>>>()?
+    } else {
+        Vec::new()
+    };
     on_threads(threads, sets.len(), |i| {
-        sets.get(i).map(|s| book(g, spec, s))
+        sets.get(i)
+            .map(|s| book(g, spec, s, rest.get(i).map_or(&[], Vec::as_slice)))
     })
     .map(|v| v.into_iter().flatten().collect())
 }
@@ -139,6 +149,23 @@ pub fn table(grounds: &[Ground], specs: &[Spec], threads: usize, more: bool) -> 
                     pct(m.sides[0].fall)
                 );
             }
+            if spec.resting {
+                if let Some(b) = books.first() {
+                    let x = rests(b, &room);
+                    let _ = writeln!(
+                        out,
+                        "resting\t{}\t{}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}",
+                        g.name,
+                        spec.name,
+                        x.meets,
+                        x.full[0],
+                        x.full[1],
+                        x.coin[0],
+                        x.coin[1],
+                        x.cancelled
+                    );
+                }
+            }
             joined.resize(real.len().max(joined.len()), Vec::new());
             for (all, one) in joined.iter_mut().zip(real) {
                 all.extend(one);
@@ -149,6 +176,91 @@ pub fn table(grounds: &[Ground], specs: &[Spec], threads: usize, more: bool) -> 
         }
     }
     Ok(out)
+}
+
+/// The longest life of a stick's order whose fill the tables of lots hold, ms.
+const HELD_WAIT: i64 = 60;
+/// Version 4's life on a list coin: a later fill of such an order is no lot of the tables.
+const LIFE_WAIT: i64 = 1_000;
+
+/// The tables of lots against the sent orders of the same range and flight: every lot must be a sent order that filled when the
+/// lot says (stream, grid, coin, side, arrival), and every filled order the tables hold lots of (version 4's on a still coin all,
+/// on a list coin those filled within its 1 s life, a stick filled within 60 ms) must be a lot. The order's $ may differ (a thin book's lot is smaller than the engine's order): counted, not
+/// held against. Returns the lines and whether no order is missing on either side.
+#[must_use]
+pub fn check_sends(grounds: &[Ground]) -> (String, bool) {
+    let mut out = String::from(
+        "check\trange\tflight\tstream\tlots\tsends\tfilled\tnot_sent\tother_fill\tnot_a_lot\tsmaller\tlarger\n",
+    );
+    let mut met = true;
+    for g in grounds {
+        for (flight, sent) in &g.sent {
+            let Some(t) = g.flights.get(flight) else {
+                met = false;
+                continue;
+            };
+            let filled = g.filled.get(flight);
+            for stream in [Stream::V4, Stream::S, Stream::C] {
+                let key = |l: &Lot| (l.grid, l.coin.clone(), l.sd, l.arrive);
+                let orders: HashMap<_, (&Lot, bool)> = sent
+                    .iter()
+                    .enumerate()
+                    .filter(|x| x.1.stream == stream)
+                    .map(|(i, l)| {
+                        let full = filled.and_then(|f| f.get(i)).copied().unwrap_or(false);
+                        (key(l), (l, full))
+                    })
+                    .collect();
+                let lots: Vec<&Lot> = t.lots.iter().filter(|l| l.stream == stream).collect();
+                let (mut not_sent, mut other, mut smaller, mut larger) = (0, 0, 0, 0);
+                let mut held = HashSet::new();
+                let mut first = String::new();
+                for l in &lots {
+                    let Some(&(o, full)) = orders.get(&key(l)) else {
+                        not_sent += 1;
+                        let _ = write!(first, "not_sent {} {} {};", l.grid, l.coin, l.arrive);
+                        continue;
+                    };
+                    held.insert(key(l));
+                    if !full || o.fill != l.fill {
+                        other += 1;
+                        let _ = write!(first, "other_fill {} {} {};", l.grid, l.coin, l.arrive);
+                    }
+                    if o.base() > l.base() + 0.01 {
+                        smaller += 1;
+                    } else if l.base() > o.base() + 0.01 {
+                        larger += 1;
+                    }
+                }
+                let filled_orders: Vec<_> = orders.iter().filter(|x| x.1 .1).collect();
+                let not_a_lot = filled_orders
+                    .iter()
+                    .filter(|x| match stream {
+                        Stream::V4 => x.1 .0.line || x.1 .0.wait() <= LIFE_WAIT,
+                        Stream::S | Stream::C => x.1 .0.wait() <= HELD_WAIT,
+                    })
+                    .filter(|x| !held.contains(x.0))
+                    .count();
+                met &= not_sent == 0 && other == 0 && not_a_lot == 0;
+                let _ = writeln!(
+                    out,
+                    "check\t{}\t{flight}\t{stream:?}\t{}\t{}\t{}\t{not_sent}\t{other}\t{not_a_lot}\t{smaller}\t{larger}",
+                    g.name,
+                    lots.len(),
+                    orders.len(),
+                    filled_orders.len()
+                );
+                if !first.is_empty() {
+                    let _ = writeln!(
+                        out,
+                        "first\t{}",
+                        first.chars().take(400).collect::<String>()
+                    );
+                }
+            }
+        }
+    }
+    (out, met && grounds.iter().any(|g| !g.sent.is_empty()))
 }
 
 /// Every row after the first beside the first row's lots, on every range, by month and in all (`measure.rs`, [`Against`]).

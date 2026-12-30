@@ -1,26 +1,29 @@
-//! `alpha-rows [--gate] [--one-deposit] [--against] [--extra] [--rows FILE] [--row SPEC]... [--threads N] TABLE|DIR...`, the syntax of a row: `spec.rs`.
+//! `alpha-rows [--gate] [--one-deposit] [--against] [--check-sends] [--extra] [--rows FILE] [--row SPEC]... [--threads N] TABLE|SENDS|DIR...`, the syntax of a row: `spec.rs`.
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 use alpha_rows::mark::{hard, marks, Pairing};
-use alpha_rows::report::{beside, gate, table};
+use alpha_rows::report::{beside, check_sends, gate, table};
 use alpha_rows::roads::Ground;
 use alpha_rows::spec::{file, parse, Spec};
-use alpha_rows::table::Table;
+use alpha_rows::table::{Sends, Table};
 use anyhow::{bail, ensure, Context, Result};
 
-const USAGE: &str = "alpha-rows [--gate] [--one-deposit] [--against] [--extra] [--rows FILE] [--row SPEC]... \
-[--mark ROW|BASE[|ROW|BASE]]... [--print TABLE|DIR]... [--hard ROW|BASE[|ROW|BASE]]... [--threads N] TABLE|DIR...\n\
+const USAGE: &str = "alpha-rows [--gate] [--one-deposit] [--against] [--check-sends] [--extra] [--rows FILE] [--row SPEC]... \
+[--mark ROW|BASE[|ROW|BASE]]... [--print TABLE|DIR]... [--hard ROW|BASE[|ROW|BASE]]... [--threads N] TABLE|SENDS|DIR...\n\
 SPEC: [name:] [v4|set|d4|dc|f] streams=v4,s,c life=20 room=1000 caps=S,C big=2 under=1 bigmax=500 brake=on|off \
 marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B cut=2025-10-10,2025-10-11 \
-blind=drop|keep judge=send|fill apart=on|off\n\
+blind=drop|keep judge=send|fill apart=on|off resting=on|off rests=refuse|cancel\n\
+resting=on (default off): every sent order holds its room and coin; needs the sends- table of the flight, judge=send, apart=on, \
+road=3|4|6|8, and no missed=, first=, cut= or blind=drop; rests=refuse (default) or cancel\n\
 --print: the same ranges with the empty-book lots at their print, read by the marks";
 
 struct Asked {
     gate: bool,
     one_deposit: bool,
     against: bool,
+    check_sends: bool,
     extra: bool,
     specs: Vec<Spec>,
     marks: Vec<Pairing>,
@@ -35,6 +38,7 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
         gate: false,
         one_deposit: false,
         against: false,
+        check_sends: false,
         extra: false,
         specs: Vec::new(),
         marks: Vec::new(),
@@ -49,6 +53,7 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
             "--gate" => out.gate = true,
             "--one-deposit" => out.one_deposit = true,
             "--against" => out.against = true,
+            "--check-sends" => out.check_sends = true,
             "--print" => out.print.push(PathBuf::from(value()?)),
             "--extra" => out.extra = true,
             "--row" => out.specs.push(parse(&value()?)?),
@@ -65,7 +70,7 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
         }
     }
     ensure!(
-        !out.paths.is_empty() && (out.gate || !out.specs.is_empty()),
+        !out.paths.is_empty() && (out.gate || out.check_sends || !out.specs.is_empty()),
         "{USAGE}"
     );
     Ok(out)
@@ -80,11 +85,9 @@ fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
         }
         for entry in std::fs::read_dir(p)? {
             let at = entry?.path();
-            if at
-                .file_name()
-                .and_then(|n| n.to_str())
-                .is_some_and(|n| n.starts_with("lots-") && n.ends_with(".tsv.zst"))
-            {
+            if at.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
+                (n.starts_with("lots-") || n.starts_with("sends-")) && n.ends_with(".tsv.zst")
+            }) {
                 out.push(at);
             }
         }
@@ -94,9 +97,13 @@ fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
     Ok(out)
 }
 
-/// The tables of the paths, a ground a range.
+/// The tables of the paths, a ground a range: the lots', and the sent orders' (`sends-...`) beside them.
 fn load(paths: &[PathBuf]) -> Result<Vec<Ground>> {
-    let paths = files(paths)?;
+    let (sends, paths): (Vec<PathBuf>, Vec<PathBuf>) = files(paths)?.into_iter().partition(|p| {
+        p.file_name()
+            .and_then(|n| n.to_str())
+            .is_some_and(|n| n.starts_with("sends-"))
+    });
     let tables = std::thread::scope(|scope| {
         let running: Vec<_> = paths
             .iter()
@@ -107,7 +114,13 @@ fn load(paths: &[PathBuf]) -> Result<Vec<Ground>> {
             .map(|j| j.join().map_err(|_| anyhow::anyhow!("a read failed"))?)
             .collect::<Result<Vec<_>>>()
     })?;
-    Ground::of(tables)
+    let mut grounds = Ground::of(tables)?;
+    let sends = sends
+        .iter()
+        .map(|p| Sends::read(p))
+        .collect::<Result<Vec<_>>>()?;
+    Ground::with_sends(&mut grounds, sends)?;
+    Ok(grounds)
 }
 
 fn main() -> Result<()> {
@@ -116,10 +129,15 @@ fn main() -> Result<()> {
     let grounds = load(&a.paths)?;
     eprintln!("read in {:.1} s", start.elapsed().as_secs_f64());
     let mut met = true;
+    if a.check_sends {
+        let (text, all) = check_sends(&grounds);
+        print!("{text}");
+        met = all;
+    }
     if a.gate {
         let (text, all) = gate(&grounds, a.threads)?;
         print!("{text}");
-        met = all;
+        met &= all;
     }
     if !a.specs.is_empty() {
         // the gate is read range by range; the rows after it
