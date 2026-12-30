@@ -9,7 +9,7 @@
 # The rows (rows.txt) judge the room and one lot a coin and side at the SEND (`judge=send`), the marks are read on those; the
 # rows named `fill` are the same at the fill, a label.
 # <card> = the owner's card (В-NNN) that orders the run: without it nothing starts. A first day before 12.12.2025 also needs the
-# owner's word and is 2025-06-28 .. 2025-12-11 in one piece. <work> lies under /tmp or /dev/shm; the engine, both readers,
+# owner's word and is 2025-06-28 .. 2025-12-11 in one piece. <work> lies under /tmp or /dev/shm; the engine, the reader,
 # alpha-rows, this file and rows.txt are those of pins.md5 beside it.
 # DAY29=<dir> with a first day from 19.12.2026: the dry proof, that day run's context, crossed list, stored lots and books in place of
 # PS-1575's (nothing of PS-1575 is run).
@@ -20,7 +20,7 @@ export LC_ALL=C
 FROM=$1; TO=$2; W=$3; STORE=$4; STAGE=$5; CARD=$6; WORD=${7:-}
 [[ $CARD =~ ^В-[0-9]+$ ]] || { echo "REFUSED: the owner's card that orders this run (В-NNN) is not in the call: '$CARD'"; exit 1; }
 HERE=$(cd "$(dirname "$0")" && pwd); CLEAN=$HERE/../clean-2025
-BIN=${BIN:-/root/tk1125-double-2025/bin}; ENGINE=$BIN/alpha-wickentry; LOOK=$BIN/alpha-look; DUMP=$BIN/alpha-look-dump; ROWS=$BIN/alpha-rows
+BIN=${BIN:-/root/tk1125-double-2025/bin}; ENGINE=$BIN/alpha-wickentry; LOOK=$BIN/alpha-look-dump; ROWS=$BIN/alpha-rows
 CLEANBIN=${CLEANBIN:-/root/tk1125-clean-2025/bin}
 A=/data/tk1125/all-coins
 W=$(realpath -m "$W"); [[ $W == /tmp/* || $W == /dev/shm/* ]] || { echo "REFUSED: <work> is not under /tmp or /dev/shm: $W"; exit 1; }
@@ -44,8 +44,8 @@ fi
 [ -z "${DAY29:-}" ] || [[ ! $FROM < 2026-12-19 ]] || { echo "REFUSED: DAY29 is the dry proof from 2026-12-19"; exit 1; }
 # the pinned files, checked at both stages
 pinned() {
-  [ "$(grep -c . "$HERE/pins.md5")" -eq 6 ] || { echo "REFUSED: pins.md5 does not name six files"; exit 1; }
-  (cd "$BIN" && grep -E ' (alpha-wickentry|alpha-look|alpha-look-dump|alpha-rows)$' "$HERE/pins.md5" | md5sum -c --quiet) || { echo "REFUSED: not the pinned binaries"; exit 1; }
+  [ "$(grep -c . "$HERE/pins.md5")" -eq 5 ] || { echo "REFUSED: pins.md5 does not name five files"; exit 1; }
+  (cd "$BIN" && grep -E ' (alpha-wickentry|alpha-look-dump|alpha-rows)$' "$HERE/pins.md5" | md5sum -c --quiet) || { echo "REFUSED: not the pinned binaries"; exit 1; }
   (cd "$HERE" && grep -E ' (srv.sh|rows.txt)$' pins.md5 | md5sum -c --quiet) || { echo "REFUSED: not the pinned script or rows"; exit 1; }
   [ ! -e "$D/seal.sha256" ] || cmp -s "$HERE/pins.md5" "$D/pins.md5" || { echo "REFUSED: pins.md5 is not the one sealed in $D"; exit 1; }
 }
@@ -53,7 +53,6 @@ pinned
 mkdir -p "$D"
 eng() { "$ENGINE" "${open[@]}" "$@"; }
 look() { "$LOOK" "${open[@]}" "$@"; }
-dumper() { "$DUMP" "${open[@]}" "$@"; }
 wall() { echo -e "wall\t$1\t$(( $(date +%s) - s ))" | tee -a "$D/wall.tsv"; }
 room() { [ "$(df --output=avail -BM "$W" | tail -1 | tr -dc 0-9)" -ge "${ROOM_MB:-1500}" ] || { echo "STOP: under ${ROOM_MB:-1500} MB free for $W"; exit 1; }; }
 ram() {
@@ -187,7 +186,7 @@ walk() {
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("t_order_ms" in h) || !("gone" in h)) exit 1; next} $h["gone"]=="filled"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/blow-orders.tsv > sends.tsv
   eng book warm --list exits.tsv sends.tsv --store "$D/books" --warm-min 90 --threads 3 > warm.tsv 2> warm.err || { tail -20 warm.err; exit 1; }
   wall books; s=$(date +%s); room
-  dumper assembly --range "$L" "$FROM" "$TO" "$V" 0 0 0 --variants $VARIANTS --gaps --no-crossing-ok --tape "$STORE" --threads 3 --out "$V/gaps" > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
+  look assembly --range "$L" "$FROM" "$TO" "$V" 0 0 0 --variants $VARIANTS --gaps --no-crossing-ok --tape "$STORE" --threads 3 --out "$V/gaps" > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
   wall gaps; s=$(date +%s); ram
   eng book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --store store --stored-only \
     --stop-at "$STOPS" --tape "$STORE" --ticks "$STORE" --signal "$SIGNAL" --grid-mo "$GRIDMO" --threads 3 --out walk.tsv > walk.summary 2> walk.err || { tail -20 walk.err; exit 1; }
@@ -203,7 +202,7 @@ walk() {
 }
 tables() {
   local V=$D/v s; s=$(date +%s); room; ram; rm -rf "${D:?}/tables"; mkdir -p "$D/tables"
-  dumper assembly --range "$L" "$FROM" "$TO" "$V" 0 0 0 --second-range "$L" "$FROM" "$TO" "$V" 0 0 0 --sticks double-dump --stick-cells $CLOCKS \
+  look assembly --range "$L" "$FROM" "$TO" "$V" 0 0 0 --second-range "$L" "$FROM" "$TO" "$V" 0 0 0 --sticks double-dump --stick-cells $CLOCKS \
     --quotes "$V/quotes.tsv" --tape "$STORE" --threads 3 --out "$D/tables" > "$D/dump.log" 2>&1 || { tail -20 "$D/dump.log"; exit 1; }
   grep -E '^(dump|faults)' "$D/dump.log"
   wall tables
