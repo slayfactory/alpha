@@ -1,7 +1,7 @@
 #!/bin/bash
 # Glue: TK-1125 H-643 (`kb/task/TK-1125/stick-wait.md`), srv. Computes nothing: the walk and the reader do. The lots are
 # H-639's stored ones (`box:offload-srv-2026-12-28/tk1125-double-set-lots.tar.zst` unpacked into $W/lots), the books its warm
-# store. usage: run.sh build | walk <fj|oct> | read <fj|oct> <out name>
+# store. usage: run.sh build | walk <fj|oct> | dump <fj|oct> <clocks>...
 set -euo pipefail
 export LC_ALL=C
 W=/tmp/tk1125-wait; L=$W/lots; TICKS=/data/p42-tk599/tick-store
@@ -31,18 +31,20 @@ elif [ $STAGE = walk ]; then
     cp $V/in/p$p/macd-shape.tsv $W/walkin/$R/p$p/
     fills="$fills $W/walkin/$R/p$p/fills.tsv"
   done
-  wc -l $fills
+  python3 $W/pick.py /dev/shm/tk1125-rows/tables $W/walkin/$R ${N##*/}
   # a sale after a wait X of a flight f is at X + 2f: X = 10, 20, 50, 100 ms, f = 3, 4, 6, 8 ms
   $NEW book walk --beyond-after --fills $fills --store $V/store --stored-only \
     --stop-at 3,4,6,8,16,18,22,26,28,32,36,56,58,62,66,106,108,112,116 --ticks $TICKS \
     --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" --grid-mo 0:125,250:187,500:0,750:62 \
-    --threads 8 --out $V/walk-wait.tsv > $W/walk-$R.summary 2> $W/walk-$R.err || { tail -5 $W/walk-$R.err; exit 1; }
+    --threads 4 --out $V/walk-wait.tsv > $W/walk-$R.summary 2> $W/walk-$R.err || { tail -5 $W/walk-$R.err; exit 1; }
   wc -l $V/walk-wait.tsv
 else
-  range; O=$W/out-$R${3:+-$3}; mkdir -p $O
-  A="--range $N $FROM $TO $V 0 0 0"; B="--second-range $N $FROM $TO $V 0 0 0"
-  $W/tgt/release/alpha-look assembly $A $B --sticks double-wait --stick-cells 3:7103:8703 4:8504:8704 6:8506:8706 8:8508:8708 \
-    --stick-waits 0,10,20,50,100 --tape $TICKS --threads 8 --out $O > $O/run.log 2>&1 || { tail -20 $O/run.log; exit 1; }
+  # the lots' tables of `alpha-rows`, the pass's own and one set a wait (`wait-<ms>/`)
+  range; O=$W/tables; mkdir -p $O; shift 2
+  $W/tgt/release/alpha-look assembly --range $N $FROM $TO $V 0 0 0 --second-range $N $FROM $TO $V 0 0 0 --sticks double-dump \
+    --stick-cells "$@" --stick-waits 0,10,20,50,100 --quotes $L/q/quotes-v4-$R.tsv --tape $TICKS --threads 4 --out $O \
+    > $W/dump-$R-${1%%:*}.log 2>&1 || { tail -20 $W/dump-$R-${1%%:*}.log; exit 1; }
+  grep -E "^(gate|wait-walk)" $W/dump-$R-${1%%:*}.log
 fi
 echo "wall $STAGE $R $(( $(date +%s) - s )) s"
 echo DONE

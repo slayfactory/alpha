@@ -2,11 +2,13 @@
 //! `kb/task/TK-1125/fast-rows.md`): version 4's and the sticks' of each flight, with both readings of the stop and, for version 4,
 //! what a larger order meets. A range a run, a file a flight. Owner: «можно ли то что делается ускорить кратно?».
 
+use std::path::Path;
+
 use alpha_rows::table::{multiple, Exit, Lot, Stream, Table, Walk, QUALS_USD};
 use anyhow::{ensure, Context, Result};
 
 use super::super::Pair;
-use super::{books_of, gate, grounds_of, items_of, Items, Prep, Streams};
+use super::{books_of, gate, grounds_of, items_of, wait, Ground, Items, Prep, Streams};
 use crate::assembly::{Args, Span};
 
 /// The sizes the walk of the book is kept at, $: every 25 up to 1 000, then every 250 up to the largest order asked.
@@ -90,6 +92,29 @@ fn lots(f: &Streams<'_>, now: &Streams<'_>, items: &Items<'_>) -> Result<Vec<Lot
     Ok(out)
 }
 
+/// The tables of a range, a file a flight.
+fn save(g: &Ground<'_>, now: &Ground<'_>, items: &Items<'_>, out: &Path) -> Result<()> {
+    for f in &g.flights {
+        let table = Table {
+            ground: g.name.clone(),
+            first: g.first,
+            days: g.days,
+            flight: f.flight,
+            lots: lots(f, now.at(f.flight)?, items)?,
+        };
+        let path = out.join(table.file_name());
+        let packed = zstd::encode_all(table.text().as_bytes(), 3)?;
+        std::fs::write(&path, packed).with_context(|| path.display().to_string())?;
+        println!(
+            "dump\t{}\t{} lots\t{}",
+            g.name,
+            table.lots.len(),
+            path.display()
+        );
+    }
+    Ok(())
+}
+
 pub(in crate::assembly::rows::sticks) fn write(
     pairs: &[Pair<'_>],
     a: &Args,
@@ -110,23 +135,21 @@ pub(in crate::assembly::rows::sticks) fn write(
         let quotes = a.quotes.get(at).context("--quotes: one to each --range")?;
         let books = books_of(g, a, span, quotes)?;
         let items = items_of(g, &books)?;
-        for f in &g.flights {
-            let table = Table {
-                ground: g.name.clone(),
-                first: g.first,
-                days: g.days,
-                flight: f.flight,
-                lots: lots(f, now.at(f.flight)?, &items)?,
-            };
-            let path = a.out.join(table.file_name());
-            let packed = zstd::encode_all(table.text().as_bytes(), 3)?;
-            std::fs::write(&path, packed).with_context(|| path.display().to_string())?;
-            println!(
-                "dump\t{}\t{} lots\t{}",
-                g.name,
-                table.lots.len(),
-                table.file_name()
-            );
+        save(g, now, &items, &a.out)?;
+        if a.stick_waits.is_empty() {
+            continue;
+        }
+        // H-643: the same tables with the sticks' exits under each wait, a directory a wait
+        wait::count(pairs, g)?;
+        for (k, &ms) in a.stick_waits.iter().enumerate() {
+            let under = wait::under(pairs, k, ms)?;
+            let under = under
+                .iter()
+                .find(|x| x.name == g.name)
+                .with_context(|| format!("{}: no range", g.name))?;
+            let out = a.out.join(format!("wait-{ms}"));
+            std::fs::create_dir_all(&out)?;
+            save(under, now, &items, &out)?;
         }
     }
     Ok(())

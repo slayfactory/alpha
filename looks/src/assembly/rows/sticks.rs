@@ -829,12 +829,6 @@ pub fn write(
             }
             Ok(())
         }
-        "double-wait" => {
-            for (name, text) in double::wait::run(&pairs, a)? {
-                save(name, &text)?;
-            }
-            Ok(())
-        }
         "double-h642" => {
             let ranges: Vec<String> = v4.iter().map(|r| r.name.clone()).collect();
             for (name, text) in double::long_life(&pairs, a, spans, &ranges)? {
@@ -883,7 +877,7 @@ pub fn write(
             std::fs::write(a.out.join("fast-curve.tsv"), curves).context("fast-curve.tsv")
         }
         other => anyhow::bail!(
-            "--sticks count|bar|tables|fast|double-count|double|double-join|double-cap|double-wait|double-h642|double-months|double-days|double-days-months|double-dump, got {other}"
+            "--sticks count|bar|tables|fast|double-count|double|double-join|double-cap|double-h642|double-months|double-days|double-days-months|double-dump, got {other}"
         ),
     }
 }
