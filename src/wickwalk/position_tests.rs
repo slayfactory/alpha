@@ -1,6 +1,5 @@
 //! Tests of the `onepos` walker (`position.rs`): one position, the average price, one exit; the equality with `ctrl-live` lot by lot; an opposite fill reduces; no growth of the buffers per event; the parse of the cell mark.
 
-use super::io::read_cells;
 use super::kernel::*;
 use super::mtm::mtm_add_sized;
 use super::position::*;
@@ -304,32 +303,6 @@ fn the_buffers_are_sized_once_and_do_not_grow_with_the_events() {
 }
 
 #[test]
-fn the_cell_mark_parses_and_only_the_ctrl_live_row_may_carry_it() {
-    let dir = std::env::temp_dir();
-    let zero = vec!["0"; NPAR_STOPS].join("\t");
-    let ok = dir.join(format!("onepos-ok-{}.tsv", std::process::id()));
-    std::fs::write(
-        &ok,
-        format!("ctrl-live\t0.0\t0\t{zero}\nctrl-live-onepos\t0.0\t0\t{zero}\tonepos\n"),
-    )
-    .unwrap();
-    let cells = read_cells(&ok).unwrap();
-    assert_eq!(cells.len(), 2);
-    assert!(!cells[0].onepos && cells[1].onepos);
-    let bad = dir.join(format!("onepos-bad-{}.tsv", std::process::id()));
-    let mut par = vec!["0"; NPAR_STOPS];
-    par[P_STOPPX] = "1.0";
-    std::fs::write(
-        &bad,
-        format!("x-onepos\t0.0\t0\t{}\tonepos\n", par.join("\t")),
-    )
-    .unwrap();
-    assert!(read_cells(&bad).is_err(), "a stop row is refused in onepos");
-    let _ = std::fs::remove_file(ok);
-    let _ = std::fs::remove_file(bad);
-}
-
-#[test]
 fn the_t1_floor_lifts_the_exit_order_to_the_average_entry_plus_fees_and_none_is_the_base_walk() {
     let (t, p) = two_step_tape();
     // the centre sits under the entry: the base order rests at 99.0 and fills at once on the print 99.5
@@ -367,22 +340,6 @@ fn the_t1_floor_lifts_the_exit_order_to_the_average_entry_plus_fees_and_none_is_
     let (mut x10, mut o10) = ([[0.0; 8]; 1], PosOut::default());
     position_walk_with(&win(&t, &p, &gcx), &f, &mut x10, &mut o10, Some(10.0));
     assert!((x10[0][2] - 99.63).abs() < 1e-9, "{}", x10[0][2]);
-}
-
-#[test]
-fn the_t1_cell_mark_parses_with_its_margin() {
-    let dir = std::env::temp_dir();
-    let zero = vec!["0"; NPAR_STOPS].join("\t");
-    let ok = dir.join(format!("onepos-t1-{}.tsv", std::process::id()));
-    std::fs::write(
-        &ok,
-        format!("a-onepos\t0.0\t0\t{zero}\tonepos\nb-t1\t0.0\t0\t{zero}\tonepos-t1m5\n"),
-    )
-    .unwrap();
-    let cells = read_cells(&ok).unwrap();
-    assert!(cells[0].t1_floor.is_none() && cells[0].onepos);
-    assert!(cells[1].onepos && cells[1].t1_floor == Some(5.0));
-    let _ = std::fs::remove_file(ok);
 }
 
 #[test]

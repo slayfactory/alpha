@@ -15,7 +15,9 @@
 //! * add-on depth = the most lots of ONE coin open at one instant in the month (1 = the first lot only; the same lots as the leverage on the first lot).
 
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64};
-use anyhow::{anyhow, bail, Context, Result};
+use anyhow::anyhow;
+use anyhow::bail;
+use anyhow::Result;
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;

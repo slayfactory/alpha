@@ -50,99 +50,15 @@
     clippy::type_complexity
 )]
 
-pub mod agg;
-pub mod audit;
-pub mod blocknull;
-pub mod cache;
 pub mod calmonth;
-pub mod capital;
-pub mod coin;
-pub mod episodes;
-pub mod equity;
-pub mod exitarith;
-pub mod exitaudit;
-pub mod exitcarry;
-pub mod exitdepth;
-pub mod exitfire;
-pub mod exitmae;
-pub mod exitr1p;
-pub mod exitt1;
-pub mod exittape;
-pub mod exitwin;
-pub mod exitworst;
-pub mod fastcmp;
-pub mod io;
 pub mod kernel;
-pub mod latency;
 pub mod month;
 pub mod mtm;
 pub mod num;
-pub mod onecmp;
-pub mod percoin;
-pub mod percoineq;
-pub mod percoinfit;
-pub mod percoinrun;
 pub mod position;
-pub mod reading;
-pub mod regimechecks;
-pub mod regimechoice;
-pub mod regimeepisodes;
-pub mod regimelabels;
-pub mod regimenull;
-pub mod regimer4;
-pub mod regimer4pair;
-pub mod regimeshift;
-pub mod retunebook;
-pub mod retunereport;
-pub mod retunesel;
-pub mod retunesens;
-pub mod run;
-pub mod selnull;
-pub mod sizeinputs;
-pub mod sizelabels;
-pub mod sizenull;
-pub mod tables;
 pub mod tape;
 
 #[cfg(test)]
 mod calmonth_tests;
 #[cfg(test)]
-mod coin_tests;
-#[cfg(test)]
-mod exitaudit_tests;
-#[cfg(test)]
-mod exitdepth_tests;
-#[cfg(test)]
-mod exitfire_tests;
-#[cfg(test)]
-mod exitr1p_tests;
-#[cfg(test)]
-mod exitt1_tests;
-#[cfg(test)]
-mod exittape_tests;
-#[cfg(test)]
-mod exitworst_tests;
-#[cfg(test)]
-mod percoin_tests;
-#[cfg(test)]
-mod percoinrun_tests;
-#[cfg(test)]
 mod position_tests;
-#[cfg(test)]
-mod regimechecks_tests;
-#[cfg(test)]
-mod regimechoice_tests;
-#[cfg(test)]
-mod regimeepisodes_tests;
-#[cfg(test)]
-mod regimenull_tests;
-#[cfg(test)]
-mod regimer4_tests;
-#[cfg(test)]
-mod regimer4pair_tests;
-#[cfg(test)]
-mod retune_tests;
-#[cfg(test)]
-mod sizelabels_tests;
-#[cfg(test)]
-mod tests;
