@@ -249,18 +249,16 @@ fn half(
     threads: usize,
 ) -> Result<Total> {
     let [a, b] = g;
+    let [first, second] = items;
     let cases = &b.cell()?.study.cases;
-    let cands = [a.at(flight)?.of(spec), b.at(flight)?.of(spec)];
+    let cands_a = a.at(flight)?.of(spec);
+    let cands_b = b.at(flight)?.of(spec);
     let got = on_threads(threads, HALF_DRAWS, |draw| -> Result<(f64, f64)> {
-        let of = |i: usize, g: &Ground<'_>| {
-            let big = spec.big.map(|(k, cap)| Big {
-                items: &items[i],
-                k,
-                cap,
-            });
-            book(g, half_missed(&cands[i], draw), 1.0, big)
+        let of = |items: &Items<'_>, cands: &[&super::Prep], g: &Ground<'_>| {
+            let big = spec.big.map(|(k, cap)| Big { items, k, cap });
+            book(g, half_missed(cands, draw), 1.0, big)
         };
-        let one = one_path(a, of(0, a), b, of(1, b))?;
+        let one = one_path(a, of(first, &cands_a, a), b, of(second, &cands_b, b))?;
         let v = trades(&one, &real(&one, spec.room()));
         let s = stats(cases, &v);
         Ok((s.usd, 100.0 * s.fall / DEPOSIT))
