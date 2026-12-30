@@ -3,6 +3,7 @@
 //! The finished studies left the tree in TK-1128: `git show archive/before-clean-2026-12-30:looks/src/<path>`.
 
 mod assembly;
+mod behind;
 mod bgrid;
 mod exit_ahead;
 mod fastturn;

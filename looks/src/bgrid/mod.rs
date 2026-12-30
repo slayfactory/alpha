@@ -15,7 +15,7 @@ mod touch;
 
 use std::path::PathBuf;
 
-use anyhow::{ensure, Context, Result};
+use anyhow::{ensure, Result};
 use chrono::NaiveDate;
 
 #[derive(clap::Args)]

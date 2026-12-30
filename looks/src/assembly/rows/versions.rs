@@ -2,7 +2,7 @@
 //! stored rule, and the lots now filled in the flight.
 //! Owner: «меня интересует всегда просадка и риск ревард» · «либо не входили с лимитками там, где палка ещё летит».
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -12,9 +12,8 @@ use anyhow::{Context, Result};
 
 use super::super::read::{Cell, Range};
 use super::super::Args;
-use super::{dealt, losing_run, prepare, Row, Take, DRAWS, LIVE};
+use super::{dealt, prepare, Row, Take, LIVE};
 use crate::bgrid::quote::pictures;
-use crate::bgrid::rows::band;
 use crate::fastturn::money::stats;
 use crate::riskset::lots::{Lot, DAY_MS, HOUR_MS};
 use crate::riskset::money::Trade;
@@ -279,107 +278,4 @@ fn changed(out: &mut String, head: &str, new: &Cell, old: &Cell) {
             now / 4.0 + 0.0
         );
     }
-}
-
-const MARKS: [Mark; 9] = [
-    ("speed_100ms_pct", |x| Some(x.seen.speed)),
-    ("usd_100ms", |x| Some(x.seen.usd)),
-    ("ms_since_extreme", |x| Some(f64_from_i64(x.seen.calm_ms))),
-    ("bounce_ms", |x| Some(f64_from_i64(x.delay))),
-    ("blow_pct", |x| Some(x.blow)),
-    ("other_best_pct", |x| x.seen.other.map(|o| o.0)),
-    ("picture_age_ms", |x| {
-        x.seen.other.map(|o| f64_from_i64(o.1))
-    }),
-    ("book_behind_usd", |x| x.l.behind),
-    ("print_beyond_at_send", |x| {
-        Some(if x.seen.at_send { 1.0 } else { 0.0 })
-    }),
-];
-
-/// The share of the pairs (one of `a`, one of `b`) where `a`'s is the larger, a tie for half: 0.5 = the mark tells nothing.
-fn auc(a: &[f64], b: &[f64]) -> f64 {
-    let mut b = b.to_vec();
-    b.sort_by(f64::total_cmp);
-    let below: f64 = a
-        .iter()
-        .map(|&x| {
-            let (lo, hi) = (
-                b.partition_point(|&y| y < x),
-                b.partition_point(|&y| y <= x),
-            );
-            0.5 * (count(lo) + count(hi))
-        })
-        .sum();
-    below / (count(a.len()) * count(b.len()))
-}
-
-/// `marks.tsv`: version 4 (a third taken), the lots filled in the flight beside the rest: their money, and each mark's median and how
-/// well it tells them apart.
-pub(super) fn flying(a: &Args, ranges: &[Range]) -> Result<()> {
-    let row = versions()[4];
-    let mut money = String::from("range\tflight\tgroup\tlots\tusd\tfall\trisk_reward\twon\n");
-    let mut marks = String::from("range\tflight\tmark\tflying_median\trest_median\tauc\n");
-    for r in ranges {
-        let last = r.name.rsplit('_').next().context("range name")?;
-        let last: chrono::NaiveDate = last.parse().with_context(|| last.to_owned())?;
-        let last = last
-            .signed_duration_since(chrono::NaiveDate::default())
-            .num_days()
-            + 1;
-        for &flight in &a.flights {
-            let cell = r.cell(flight, row.near, false).context("cell")?;
-            let all = ones(a, cell, &r.work.join("store"), last)?;
-            let by: HashMap<(u32, &str, i8, i64), &One<'_>> = all
-                .iter()
-                .map(|x| ((x.l.grid, x.l.coin.as_str(), x.l.sd, x.l.t_in), x))
-                .collect();
-            let prep = prepare(cell, &row, false);
-            let v = dealt(&prep, 1.0);
-            let of = |t: &Trade<'_>| {
-                by.get(&(t.l.grid, t.l.coin.as_str(), t.l.sd, t.l.t_in))
-                    .copied()
-            };
-            let mut picked: [Vec<&One<'_>>; 2] = Default::default();
-            for (at, (group, want)) in [("flying", true), ("rest", false)].into_iter().enumerate() {
-                let part: Vec<Trade<'_>> = v
-                    .iter()
-                    .filter(|t| of(t).is_some_and(|x| x.seen.flight == want))
-                    .cloned()
-                    .collect();
-                if let Some(p) = picked.get_mut(at) {
-                    *p = part.iter().filter_map(of).collect();
-                }
-                let s = stats(&cell.study.cases, &part);
-                let _ = writeln!(
-                    money,
-                    "{}\t{flight}\t{group}\t{:.2}\t{:.2}\t{:.2}\t{:.2}\t{:.1}",
-                    r.name,
-                    s.trades,
-                    s.usd,
-                    s.fall,
-                    reward(&part.iter().collect::<Vec<_>>()),
-                    s.won
-                );
-            }
-            let [fly, rest] = picked;
-            for (name, mark) in MARKS {
-                let x: Vec<f64> = fly.iter().filter_map(|&o| mark(o)).collect();
-                let y: Vec<f64> = rest.iter().filter_map(|&o| mark(o)).collect();
-                let _ = writeln!(
-                    marks,
-                    "{}\t{flight}\t{name}\t{:.4}\t{:.4}\t{:.3}",
-                    r.name,
-                    median(x.clone()),
-                    median(y.clone()),
-                    auc(&x, &y)
-                );
-            }
-        }
-    }
-    for (name, text) in [("flying-money.tsv", &money), ("marks.tsv", &marks)] {
-        std::fs::write(a.out.join(name), text).with_context(|| name)?;
-        print!("== {name}\n{text}");
-    }
-    Ok(())
 }

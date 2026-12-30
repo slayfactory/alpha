@@ -7,14 +7,13 @@ pub(crate) mod still;
 mod tables;
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use alpha::wickentry::tape::DAY_MS;
 use anyhow::{ensure, Context, Result};
 use chrono::NaiveDate;
 
-use crate::fastturn::load::{self, Cases, Source};
-use crate::riskset::walk;
+use crate::fastturn::load::Cases;
 use crate::stepchange::{bars, steps};
 
 /// What the rules ask of a lot beside the lot itself; the same order as `Cases::lots`.

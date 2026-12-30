@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use alpha::wickentry::tsv;
+use alpha::wickentry::book::tsv;
 use anyhow::{ensure, Context, Result};
 
 use crate::riskset::money::GRIDS;
