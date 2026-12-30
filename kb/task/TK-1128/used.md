@@ -1,4 +1,6 @@
-# TK-1128: what the live chain uses, and what is left (30.12, nothing removed)
+# TK-1128: what the live chain uses, and what is left (30.12; the list as counted before the removals, then what was cut)
+
+`В-404`: the breakout engine stays. Slice 5 is dropped; slice 6 (collector) is not removed either.
 
 Method: the live entry points by command, then a static reach by item (`tools/p42/tk1128/reach.py`: `use` / `mod` / paths / subcommand arms; arms and flags of finished studies cut). Not proven by a build: the gate (§ 5) and CI are the proof for each slice. Per file (lines, used lines, entry, first / last commit, made by, the arm that reaches an unused file): `reach.tsv`.
 
@@ -132,7 +134,7 @@ Lines are code + tests. "Not compiled" = non-test lines a build of `alpha-look` 
 | 2 | `src/wickentry` study modules + arms of `alpha-wickentry`, `book/mod.rs` | 91 914 + 15 033 (223) | 91 914 of `alpha` | after 1 (those looks import them). CI; gate 1 - 4 |
 | 3 | `wickwalk` rest, `wickfit`, `wickwin`, `wicknull`, their 5 bins | 47 295 + 14 595 (125) | 43 943 of `alpha` | after 2. CI; gate 1 - 6 |
 | 4 | finished flags and readers inside `assembly`, `longline`, `riskset`, `stepchange`, `bgrid` | 10 116 + 74 (26), plus 3 464 lines inside kept files | 10 116 of `looks/` | edits in live files; only after the double-set / double-days branches land. CI; gate 5, 6 |
-| 5 | `src/breakout` (move about 300 data-reading lines to a small module first), `src/main.rs` | 52 853 + 37 133 (166) | about 57 000 of `alpha` | owner question (c1). CI; all gates |
+| 5 | **dropped, `В-404`**: `src/breakout` (move about 300 data-reading lines to a small module first), `src/main.rs` | 52 853 + 37 133 (166) | about 57 000 of `alpha` | owner question (c1). CI; all gates |
 | 6 | `src/collector` | 18 983 + 9 270 (54) | 18 983 of `alpha` (Linux) | proposal only, parked task В-166 (c2) |
 | 7 | `looks/src/fastturn` (all but `load`, `money`, `mod`, `saw/turns`) | 4 743 + 177 (16) | 4 743 of `looks/` | question (c3) |
 
@@ -140,7 +142,7 @@ Slices 1 - 3: 251 910 lines with tests; 135 857 of `alpha`'s 254 691 lines (53 %
 
 ## 3b. (c) In doubt
 
-1. **`breakout`.** srv timers `tk856-base`, `tk861-b25`, `tk891-c5n` run every 10 min and succeed (old-strategy pages; pinned binary `alpha-live.417ab984`). `p42-daily-day` failed on 30.12 11:20 UTC (exit 1; its script calls `breakout convert` of a pinned binary; cause not looked at). Removing source does not stop them. `AGENTS.md` still calls `breakout::tick` the only strategy. Question: is the breakout strategy over, and do these four timers stop?
+1. **`breakout` (answered by `В-404`: it stays).** srv timers `tk856-base`, `tk861-b25`, `tk891-c5n` run every 10 min and succeed (old-strategy pages; pinned binary `alpha-live.417ab984`). `p42-daily-day` failed on 30.12 11:20 UTC (exit 1; its script calls `breakout convert` of a pinned binary; cause not looked at). Removing source does not stop them. `AGENTS.md` still calls `breakout::tick` the only strategy. Question: is the breakout strategy over, and do these four timers stop?
 2. **`collector`** (В-166): the robot needs `@trade`, this code takes `aggTrade`. Proposal: decide at the robot's step whether it is reused; do not remove now.
 3. **`fast-turn`**: the brief names it as a counter of the site; the live scripts use only its `load` / `money` through `assembly`; the subcommand's only caller is the finished H-602 study. Question: may it go?
 4. `assembly/rows/brake/{tail.rs, gas/deal.rs}` are unused on master and used by the unmerged H-639 / В-402 / H-643 / fast-rows branches: keep until they land or are dropped.
@@ -206,3 +208,11 @@ cd $G; for f in $(cd A && find list engine sn crossed site -type f ! -name '*.js
 A slice that touches `--size`, `dec28` or `sizeplan` adds `read.sh`'s `assembly --size` (762 s) and `dec28` (800 s with it). The commands have **not been run** as a gate: the first A-against-A run fixes which files carry clocks and are excluded.
 
 Inputs are not durable: `/dev/shm` (lost on reboot) and `/tmp` (about 700 MB together); `/` has 266 MB free, so no copy fits there. Before slice 1 they need a place (Storage Box or freed disk: owner's word on disks).
+
+## 6. What was cut
+
+The last full tree: tag `archive/before-clean-2026-12-30` (`git show archive/before-clean-2026-12-30:<path>`).
+
+**Stayed for the breakout engine (`В-404`):** `src/bin/alpha-feat.rs` (the breakout's feature binary, called by `tk634_feat.py`, `tk638_feat.py`, `tk639_feat.py`, `rustfeat_run.py`); it was among slice 3's bins. `src/breakout`, `src/main.rs`, the breakout tools and the srv timers import or call nothing else from slices 1 - 3 (`breakout` reaches `wickwalk::tape` in one test; `tape` stays).
+
+**Slice 1** (`looks/src/`): 27 study directories and their arms of `main.rs`; 230 tests left with their modules, 0 moved (none was the only test of kept code: the engine's detector has `wickentry/blowlist/tests.rs`). Stayed because kept modules import it: `behind::fetch_hour` (`riskset`), `exit_ahead/orders` re-export of `sitecount::{DEPOSIT, MAKER, TAKER}` (`assembly`, `riskset`). The unmerged `double-set`, `double-days`, `fast-rows`, `stick-wait` import nothing that left.
