@@ -42,6 +42,8 @@ walk() {
       --stop-at 0,2,3,4,6,8,16,103,104,106,108,112,116,132 --ticks $TICKS --signal "$SIGNAL" \
       --grid-mo $GRIDMO --threads 2 --out walk-p$p.tsv > walk-p$p.summary 2> walk-p$p.err &
     pids="$pids $!"
+    # PAR grids at a time: four of February - July were killed at a 24 GB limit
+    [ $(echo $pids | wc -w) -lt ${PAR:-2} ] || { for x in $pids; do wait $x || { tail -n 5 walk-p*.err; exit 1; }; done; pids=; }
   done
   for x in $pids; do wait $x || { tail -n 5 walk-p*.err; exit 1; }; done
   head -1 walk-p0.tsv > walk.tsv

@@ -42,6 +42,7 @@ v11 adds the candidate **C** (its own section below; git keeps v10); version 4's
 ### 4. Bounce
 - 4.1 A print **after** the blow's print with price / extreme - 1 >= **0.02** (long; equal counts, R1) (`E:blow.rs:flight_fill`).
 - 4.2 The whole millisecond is read: none of its prints from that one on makes a new extreme, and its **last** print is also >= 2 % back (`E:blow.rs:whole_ms`, key `br=w`).
+  A robot learns that a ms is over from a later print or from silence. **Its rule: ms t is judged on the prints in hand at the first print of a later ms, or when 1 ms has passed since the last print heard of ms t, whichever comes first.** The closing print only closes: the order goes at the extreme of ms t even if that print is already past it (5.3). Messages with `X` other than `MARKET` are dropped first; with several connections each is read in its own order. On our sends of 2 - 10 November this gives the engine's ms and extreme in 98.6 of 100 (sticks 98.8); a clock from the first print of the ms gives 90.8 (93.0), a send at each print 36.9 (47.4).
 
 ### 5. Send
 - 5.1 At that ms: one post-only limit, priced from the extreme known then (the whole ms).
@@ -50,6 +51,7 @@ v11 adds the candidate **C** (its own section below; git keeps v10); version 4's
 
 ### 6. Post-only: arrival and refusal
 - 6.1 Arrival = send + **4 ms**. `H5` Prints of the arrival's ms stand **before** our order: they can refuse it and cannot fill it (`E:blow.rs:flight_fill`, `bi` off).
+  The 4 ms row holds for an order that reaches the exchange before 5.0 ms from the start of ms t, the wait of 4.2 included: a road under 4.0 ms without the wait.
 - 6.2 Old rule (`bx=2`, the last print alone): no stored lot of today stands on it.
 - 6.3 Refused when, at the arrival, **either** of two prices crosses or equals ours (long: at or under our price + half a step; short: the mirror):
   (a) the best quote of the other side from the last book picture, moved past every print since it;
@@ -57,6 +59,7 @@ v11 adds the candidate **C** (its own section below; git keeps v10); version 4's
   No picture = the order rests. The last print alone refuses nothing (`L:bgrid/quote.rs` `crosses`, `judge`, `listed`; `E:crossed.rs`). On the exchange this is `GTX`: rejected (-5022) only when it would match on arrival. The engine reads no book: refused sends are listed from a first pass and the engine runs again, a third time only if the new sends are over a tenth of the list. Sends new in the last pass are not judged and rest: at 4 ms **6** in February - July (after a third pass) and **2** in October - December, four grids together (8 ms: 11 and 2).
 - 6.4 The robot learns of a refusal at arrival + **4 ms**.
 - 6.5 `H9` At that news it sends again **at once** if since the latest extreme some ms has already ended >= 2 % back, **wherever the price is now**, at the latest extreme; otherwise at the next such ms. Only while the order's life (12) is not over (`E:blow.rs:flight_fill`, `bounced`, `known`). A second send refused is treated the same, without limit.
+  To equal this the robot holds the re-send until ms (arrival + 4) is judged by 4.2; all lots after a refusal are 10 | 6 a grid, -14 | 0 $ raw.
 
 ### 7. Fill
 - 7.1 `H5` The first ms **after** the arrival's ms that holds a print **beyond** our price (either side's print) **and** a print of the taker who would meet us (long: a seller) at our price or lower (`E:blow.rs:flight_fill`, `E:fillcap.rs:ms_has_match`). A touch never fills. Price = ours; time = that ms.
@@ -196,7 +199,7 @@ Every input of a stick's send but one (the first row) is in hand at the send: th
 
 | what | which way, $ |
 |---|---|
-| **the whole ms of the bounce** (4.2; version 4 the same): the send reads every print of its ms; a robot knows the ms is over only from a later print or a wait | for us; not counted. At most one ms of road, about 830 - 1 030 \| 420 - 540 $; `launch.md` section 4 row 9 |
+| **the whole ms of the bounce** (4.2; version 4 the same): the send reads every print of its ms; a robot knows the ms is over only from a later print or a wait | closed by the rule of 4.2. Its cost against a robot that knows the ms is over: 23 - 33 $ for version 4, 73 - 121 $ for C, October - 18 December (a mixture of stored roads, model). A robot that sends at each print makes 853 \| 791 $ against 1 370 \| 1 701. |
 | **the room counts only orders that later fill**; a robot holds room for every order on its way | **for us: 3 \| 22 $** on list coins; with the still coins' orders (a model) and the order's own size about 19 \| 42, at most 52 \| 100; fall unchanged; the 72 days not counted (`tk1125-verifier-2026-12-30-spec-c.md`) |
 | version 4's signal while a stick still rests: the table lets it go only if the stick never fills; a robot must choose (refuse, or cancel the stick) | not counted; the choice is not made |
 | the 40 ms is a sieve of filled lots, not a cancel: a robot's cancel flies and may still fill | against us: with 1 / 2 / 4 ms of flight +11 / +15 / +28 \| 0 / 0 / +1 $ (August - September -3 / +9 / +15; 19 - 29 December 0) |
@@ -253,7 +256,7 @@ Everything in version 4's list below holds for the sticks too; its $ are not cou
 ## Known only afterwards: what the backtest uses that a robot does not have then
 | what | where | which way it errs, $ February - July \| October - 18 December |
 |---|---|---|
-| the whole ms of the bounce: the send reads every print of its ms; a robot knows the ms is over only from a later print or a wait | 4.2 | for us; not counted (`launch.md` section 4 row 9) |
+| the whole ms of the bounce: the send reads every print of its ms; a robot knows the ms is over only from a later print or a wait | 4.2 | closed by the rule of 4.2. Its cost against a robot that knows the ms is over: 23 - 33 $ for version 4, 73 - 121 $ for C, October - 18 December (a mixture of stored roads, model). A robot that sends at each print makes 853 \| 791 $ against 1 370 \| 1 701. |
 | the whole-ms road: a print in the first ms after the arrival fills us | 6.1, 7.1 | the largest: 933 \| 776 $ (20 \| 53 %) are filled in that one ms. Half of them missed: 3 924 \| 1 039 $ with the brake against 4 366 \| 1 372 |
 | `LYNUSDT` out of every list, decided after its trades were seen | 0.2 | not counted; no lot of it is stored |
 | the size cut by the prints of the second after the fill | 8.2 | harsh, 88 \| 23 $ |

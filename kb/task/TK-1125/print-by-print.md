@@ -81,7 +81,7 @@ Version 4's cell goes 1 534 -> 1 065 $, the sticks' cell 1 451 -> 1 028 $.
 - Lots that are the same send in both rules have equal $, to the cent, in every class of stream and side (364 lots a grid): the chain does not move money by itself.
 - Coverage of P: version 4's cell 2 404 lots in the table, 19 (0.8 %) with no book picture; 12 + 12 exits without a book; refusals judged in three passes, 2 new ones of about 55 000 sends left unlisted.
 - The tape agrees with the engine: on 1 604 of 1 615 P sends the fill's ms is that of the first print after the arrival beyond the price (the rest: a print the fill rule does not accept, not opened one by one). Nine lots read by hand: arrival 4 ms after the send; in 5 of 9 the send's ms runs on past the extreme (`BTWUSDT` short 1793024871048: sent at the bounce under 1.352, the same ms climbs to 1.3619, filled 5 ms later at 1.3514).
-- **A caveat of both rules, not of P:** on 32.9 % of P's lots (present rule 29.6 %) the last print at the arrival already stands beyond the order, and the post-only refusal rests on the vendor's quote alone. Without those lots the raw $ are P 1 975 against present 2 453 (81 %): still under 95 %.
+- **A caveat of both rules, not of P:** on 32.9 % of P's lots (present rule 29.6 %) the last print at the arrival already stands beyond the order, and the post-only refusal rests on the vendor's quote alone. Without those lots the raw $ are P 1 975 against present 2 453 (81 %): still under 95 %. On 2 - 10 November the exchange's own quote refuses 2 of 56 such lots, at worst 13.
 - **The twin (br=w) through this chain: the engine's lots equal the stored ones on four grids, the lots table differs from the present one in one order** (of 4 323 lines' lots, `CTUSDT` short: the present run's last pass left its refusal unapplied, mine applies it, and it is sent 16 ms later with another size). The reader's sum is 1 362 $ against 1 366, `alpha-rows` 1 366.5 against 1 370.2 (C 1 700.0 against 1 701.1): 0.3 %, against P's 38 %. The number of stop variants in the quotes walk changes nothing (same table byte for byte). On 19 - 29 December the twin's table equals the stored one byte for byte.
 - The sum check the reader holds for the present rule (1 366 $) stops on P; a copy of the same source prints and goes on (`build.sh`, one `ensure!` turned into a line; binary `alpha-look.gate` sha256 03eaee25…).
 
@@ -92,15 +92,48 @@ Version 4's cell goes 1 534 -> 1 065 $, the sticks' cell 1 451 -> 1 028 $.
 | version 4 (3 339 sends) | 71.8 % | 79.7 % | 86.2 % | 34.7 % |
 | sticks (10 116 sends) | 70.2 % | 79.4 % | 86.1 % | 30.4 % |
 
+## The robot's rule (W' of the critic's record)
+
+**The robot judges ms t on the prints in hand at the first print of a later ms, or when 1 ms has passed since the last print heard of ms t, whichever comes first** (`docs/research/reviews/tk1125-critic-2026-12-31-print-by-print.md`; `spec-v10.md` 4.2). It is the engine's ms and extreme in 98.6 | 98.8 of 100 sends (version 4 | sticks, 2 - 10 November). The first form of the rule, below, started its clock at the first message of the ms and gave 90.8 | 93.0.
+
+## The critic's counts of the robot's rule (record: `docs/research/reviews/tk1125-critic-2026-12-31-print-by-print.md`)
+
+**Table A.** Our own first sends of 2 - 10 November on raw `@trade`, in the order a recorder in Tokyo heard them: 293 of version 4, 949 of the sticks (measured; version 4 | sticks).
+
+| the ms is judged | same send as the engine, of 100 | less deep extreme | an earlier ms |
+|---|---|---|---|
+| at each print (rule P) | 36.9 \| 47.4 | 15.7 \| 9.6 | 47.4 \| 43.0 |
+| W, first form: a later print, or 1 ms after the first print | 90.8 \| 93.0 | 3.1 \| 0.8 | 6.1 \| 6.1 |
+| W, 2 ms after the first | 99.0 \| 99.5 | 0.7 \| 0.2 | 0.3 \| 0.3 |
+| W, 3 ms after the first | 99.7 \| 99.8 | 0.3 \| 0.1 | 0 \| 0.1 |
+| **the robot's rule (W'): a later print, or 1 ms after the last print heard of that ms** | **98.6 \| 98.8** | 1.0 \| 0.4 | 0.3 \| 0.7 |
+| W', or a quote with a later stamp | 94.9 \| 96.2 | 1.4 \| 0.6 | 3.8 \| 3.2 |
+
+**Table C.** The mixture, **model**: each second of sending draws the lateness one of the November sends had plus 0.6 ms for the order, and takes the lot from the stored 3 / 4 / 6 / 8 ms table that covers that arrival; mean of 8 draws; 1 October - 18 December; fall % / risk-reward / $.
+
+| model | version 4 | C |
+|---|---|---|
+| the stored 4 ms row | 7.14 / 2.15 / 1 370 | 5.88 / 2.04 / 1 701 |
+| *beside the exchange* (the recorder's lateness less 1.1 ms), model | | |
+| a robot that knows the ms is over | 6.03 / 2.22 / 1 509 | 5.87 / 2.11 / 2 021 |
+| **W', model** | **6.06 / 2.22 / 1 486** | **6.01 / 2.09 / 1 948** |
+| W, 2 ms, model | 6.04 / 2.20 / 1 462 | 6.07 / 2.08 / 1 906 |
+| W, first form, model | 6.44 / 2.18 / 1 369 | 6.05 / 2.06 / 1 822 |
+| *as the recorder heard it* (also: beside the exchange with 1.1 ms of the robot's own work), model | | |
+| a robot that knows the ms is over | 6.64 / 2.16 / 1 361 | 6.67 / 2.02 / 1 729 |
+| **W', model** | **6.56 / 2.12 / 1 328** | **6.80 / 2.01 / 1 608** |
+| W, 2 ms, model | 6.80 / 2.13 / 1 285 | 6.88 / 1.99 / 1 560 |
+| W, first form, model | 6.99 / 2.13 / 1 261 | 6.98 / 1.99 / 1 540 |
+
 ## The robot that waits: rule W (written before any number of it)
 
-W = send when a print of a later ms arrives, or 1 ms after the first message of the bounce's ms by the robot's own clock, whichever is first. It decides on what is in hand and costs at most one ms of road over the present rule. It takes the whole ms as read after 1 ms; a ms whose prints reach the robot over more than 1 ms is not covered and is not measured here.
+W = send when a print of a later ms arrives, or 1 ms after the last message heard of the bounce's ms by the robot's own clock, whichever is first. (First form, as written before the numbers: «or 1 ms after the first message of the bounce's ms»; 90.8 | 93.0 of 100 sends equal to the engine's.) It decides on what is in hand and costs at most one ms of road over the present rule. It takes the whole ms as read after 1 ms; a ms whose prints reach the robot over more than 1 ms is not covered and is not measured here.
 
 No new run: a road of n ms under W is at worst the present rule's n + 1 ms, so the stored 3, 4 and 6 ms rows bound it.
 
 ### The bound (stored rows of the present rule; nothing new run)
 
-**W stands inside the 4 ms we charge at a measured road of up to 3 ms: the quiet minute (2.2 ms) and the middle of a crowd (2.7 ms), not the crowd's 75th of 100 (about 5 ms, `launch.md`), where W is a 6 ms road.**
+**W stands inside the 4 ms we charge at a measured road under 4 ms (an arrival before 5.0): the quiet minute (2.2 ms) and the middle of a crowd (2.7 ms), not the crowd's 75th of 100 (about 5 ms, `launch.md`), where W is a 6 ms road.**
 
 | $ (largest fall %), one deposit a row | 3 ms | 4 ms | 6 ms |
 |---|---|---|---|
@@ -117,5 +150,5 @@ No new run: a road of n ms under W is at worst the present rule's n + 1 ms, so t
 | C, 72 days | 2 643 (6.39) | 1 997 (6.73) | 903 (13.52) |
 | C, 1 February - 29 December | 14 085 (7.16) | 11 862 (7.25) | 8 301 (13.52) |
 
-- The stored roads are 3, 4, 6 and 8 ms; 5 ms (W on the middle of a crowd at worst, charged as 4) is not among them: a 2.7 ms road under W is 3.7 ms at most and stands inside 4.
+- The stored roads are 3, 4, 6 and 8 ms; 5 ms (W on the middle of a crowd at worst, charged as 4) is not among them: a 2.7 ms road under W is 3.7 ms at most and stands inside the 3 ms row.
 - On a print 72 % of the next ms come within 1 ms (table above): there W sends on the print, earlier than its clock.
