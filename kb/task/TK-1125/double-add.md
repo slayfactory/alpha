@@ -20,7 +20,7 @@ Share of redraws a row beats the larger order filled in full, 1 000 $ held, in t
 
 **Why.**
 1. The added part is paid: +328 | +225 $ (half, stop left); the same add at a random moment of the lot loses -607 | -161 $. The point is real.
-   1a. In 84 | 77 % of the lots the point is reached within 10 ms of the fill: it is the bounce itself, so the add buys it half a stop dearer; the 32 | 24 % not filled are the lots that run.
+   1a. In 84 | 77 % of the lots that get there the point is reached within 10 ms of the fill: it is the bounce itself, so the add buys it half a stop dearer; the 32 | 24 % not filled are the lots that run.
 2. It brings risk with it: the falls deepen, the brake cuts later lots (-395 | -105 $), and the bad case rises to where a plain larger order earns more.
 3. Moving the stop to hide that risk costs more than it saves: the same lots' first parts lose -374 | -304 $ (won 62.3 → 55.4 % | 58.3 → 50.2 %).
 
@@ -28,7 +28,7 @@ Share of redraws a row beats the larger order filled in full, 1 000 $ held, in t
 
 **The mirror.** Chosen on October - December: half, post-only, stop at risk, third kept, 1 068 $; on February - July 3 593 $, under version 4.
 
-**Try next.** The same $ in the first order of the longs, filled as in `double-gas.md`: long adds earn 1.21 | 1.93 $ each, short ones 0.69 | 0.72 $.
+**Try next.** The same $ in the first order of the longs, filled as in `double-gas.md`: version 4 makes 3.22 | 3.48 $ a long lot and 2.51 | 2.30 $ a short one. The filled adds do not decide the side: longs 0.33 | 1.02 $ each, shorts 0.45 | 0.60 $.
 
 ## The rule and the cells (written before any $ of a row)
 

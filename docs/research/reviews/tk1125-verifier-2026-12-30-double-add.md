@@ -75,15 +75,15 @@ So filled $ stop growing near 5 400 $ on February - July. Each add row beside th
 - The added part pays: +328 | +225 $, the same add at a random moment -607 | -161 $.
 - Why the first order does it better: in 84 | 77 % of the lots that get there the print at +0.5 stop comes within 10 ms of the fill. The point is mostly the bounce itself, not a later confirmation, so the add buys the same bounce half a stop dearer.
 - Why the add keeps little: 32 | 24 % are not filled, and those are the lots that run. If every half were filled at its point (brake off, fees in): about 1 170 | 430 $ against 328 | 225 $.
-- Longs carry it: 1.21 | 1.93 $ an add against 0.69 | 0.72 $ for shorts, at-once lots, same count.
+- Long against short (corrected at the second reading): the filled adds make 0.33 | 1.02 $ each on longs, 0.45 | 0.60 $ on shorts. The first text said 1.21 | 1.93 against 0.69 | 0.72 $: that is every half filled at its point, brake off, not what the add earns. What does speak for longs is the first order: 3.22 | 3.48 $ a lot against 2.51 | 2.30 $ for shorts.
 - **Try next:** put these $ into the first order of the longs only, filled and walked as in `double-gas.md`, with its state «while under 2 %» (its k 1.5 already makes 5 166 | 1 647 $ at 7.85 | 8.42 % on both sides). A hint from seen days, not a result.
 
 ## 5. The texts to change (`kb/task/TK-1125/double-add.md`)
 
 - **T1.** Result table, last column: head «larger version 4 at no larger bad case, filled by the tape and walked (`double-gas.md`), $», values 5 390 | 1 669, 5 390 | 1 687, 5 390 | 1 687, 4 975 | 1 825. Drop the shares there, or say «share against the order filled in full, 1 000 $ held: 0 | 8, 0 | 5, 0 | 0, 0 | 0 %».
 - **T2.** Bold first line -> «**The add pays (+328 | +225 $) but brings more fall than a larger first order for the same $: behind it by 1 091 $ on February - July; on October - December by 177 $, not decided. Nothing comes near twice.**»
-- **T3.** «Try next. Not another add at +0.5 stop: … (the ruler wins every row) … none was seen in this count.» -> «**Try next.** The same $ in the first order of the longs, filled as in `double-gas.md`: long adds earn 1.21 | 1.93 $ each, short ones 0.69 | 0.72 $.» A result closes no variant (В-282).
-- **T4.** «Why», a new point 1a: «In 84 | 77 % of the lots the point is reached within 10 ms of the fill: it is the bounce itself, so the add buys it half a stop dearer; the 32 | 24 % not filled are the lots that run.»
+- **T3** (corrected at the second reading). «Try next. Not another add at +0.5 stop: … (the ruler wins every row) … none was seen in this count.» -> «**Try next.** The same $ in the first order of the longs, filled as in `double-gas.md`: version 4 makes 3.22 | 3.48 $ a long lot and 2.51 | 2.30 $ a short one. The filled adds do not decide the side: longs 0.33 | 1.02 $ each, shorts 0.45 | 0.60 $.» A result closes no variant (В-282).
+- **T4.** «Why», a new point 1a: «In 84 | 77 % of the lots that get there the point is reached within 10 ms of the fill: it is the bounce itself, so the add buys it half a stop dearer; the 32 | 24 % not filled are the lots that run.»
 - **T5.** After the pick, the mirror: «Chosen on October - December: half, post-only, stop at risk, third kept, 1 068 $; on February - July 3 593 $, under version 4.»
 - **T6.** Limits: «The ruler of items 3, 4 and 6 fills a larger order in full and does not walk its exit: about 1 200 $ too much on February - July. The add takes all $ printed beyond its price. A limit sent again is not checked a second time at its arrival.» And «No critic and no verifier reading yet» -> «Verifier: `docs/research/reviews/tk1125-verifier-2026-12-30-double-add.md`; no critic yet; no Chronicle entry.»
 
