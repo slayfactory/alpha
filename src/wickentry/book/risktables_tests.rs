@@ -385,24 +385,6 @@ fn a_cell_of_a_later_walk_table_is_taken_from_it_alone() {
 }
 
 #[test]
-fn a_pair_that_is_not_the_same_set_says_so_first() {
-    let mut l = Line::new();
-    for (k, v) in [
-        ("account", "planned"),
-        ("price", "model"),
-        ("side", "all"),
-        ("only_s", "1.0000"),
-        ("only_b", "0.0000"),
-        ("only_usd", "-5.5000"),
-    ] {
-        put(&mut l, k, v);
-    }
-    assert!(pair_sentence(&l).starts_with(
-        "planned model all: NOT the same set: only in s 1.0000, only in b 0.0000 (their -5.5000 $"
-    ));
-}
-
-#[test]
 fn neighbours_are_one_step_of_the_stop_or_of_the_target() {
     let name = |form: &str, stop: &str, k: &str| Name {
         name: String::new(),

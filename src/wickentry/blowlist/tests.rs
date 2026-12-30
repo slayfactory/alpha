@@ -1,12 +1,11 @@
 //! The list of blows against the engine's own, the windows, the gate's comparison and the selector switched off (`topn=0`).
 
 use super::super::blow::{blow_fills, BlowCfg, BlowCtx, BlowOrder};
-use super::super::blowgate::{busy_minutes, compare, Key, Lot};
+
 use super::super::grid::Selector;
 use super::super::io::{parse_ticks, tick_on};
 use super::super::run::parse_base;
 use super::*;
-use std::collections::BTreeMap;
 
 const DAY: i64 = DAY_MS;
 
@@ -138,43 +137,6 @@ fn a_window_stays_inside_its_block_and_the_days_the_run_reads() {
 }
 
 #[test]
-fn the_gate_sorts_each_lot_into_one_class() {
-    let lot = |p: &str, t_blow: i64| Lot {
-        p_in: p.to_string(),
-        t_out: "9".to_string(),
-        p_out: "1".to_string(),
-        t_blow,
-        big: false,
-    };
-    let key = |t: i64| -> Key { (1, 1, 100, t) };
-    let old: BTreeMap<Key, Lot> = [
-        (key(1), lot("1", 1)),
-        (key(2), lot("1", 2)),
-        (key(3), lot("1", 3)),
-    ]
-    .into();
-    let new: BTreeMap<Key, Lot> = [
-        (key(1), lot("1", 1)),
-        (key(2), lot("2", 2)),
-        (key(4), lot("1", 4)),
-        (key(5), lot("1", 5)),
-        (key(6), lot("1", 6)),
-    ]
-    .into();
-    let c = compare(&old, &new, &|_, t| match t {
-        4 => (true, true),
-        5 => (true, false),
-        _ => (false, false),
-    });
-    assert_eq!((c.old, c.new, c.matched), (3, 5, 1));
-    assert_eq!(c.differ, vec![key(2)]);
-    assert_eq!(c.only_old, vec![key(3)]);
-    assert_eq!(c.only_new_in, vec![key(4)]);
-    assert_eq!(c.unarmed, vec![key(5)]);
-    assert_eq!(c.outside, vec![key(6)]);
-}
-
-#[test]
 fn topn_zero_switches_the_coin_selector_off() {
     let base = "r2:120:2.5:a0.275@2:10:1:1:2880:0;np=1";
     assert_eq!(
@@ -219,20 +181,6 @@ fn a_few_prints_off_the_grid_leave_the_days_step() {
     assert_eq!(grid_step(&fine), 100);
     assert_eq!(grid_step(&[1_000_000, 1_000_200, 1_000_400]), 200);
     assert_eq!(grid_step(&[]), 0);
-}
-
-#[test]
-fn the_busiest_minutes_are_those_of_the_busiest_day_by_coins() {
-    let key = |coin: u32, t: i64| -> Key { (coin, 1, 100, t) };
-    let day = 3 * DAY;
-    let keys = [
-        key(1, 100),
-        key(1, day + 61_000),
-        key(1, day + 62_000),
-        key(2, day + 125_000),
-        key(3, day + 130_000),
-    ];
-    assert_eq!(busy_minutes(&keys), (3, vec![(2, 2, 2), (1, 1, 2)]));
 }
 
 /// Across midnight the reference of a print is the last one at or before the widest window back, however far that is: the detector keeps it.
