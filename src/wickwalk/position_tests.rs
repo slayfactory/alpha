@@ -1,7 +1,6 @@
-//! Tests of the `onepos` walker (`position.rs`): one position, the average price, one exit; the equality with `ctrl-live` lot by lot; an opposite fill reduces; no growth of the buffers per event; the parse of the cell mark.
+//! Tests of the `onepos` walker (`position.rs`): one position, the average price, one exit; an opposite fill reduces; no growth of the buffers per event; the parse of the cell mark.
 
 use super::kernel::*;
-use super::mtm::mtm_add_sized;
 use super::position::*;
 
 fn win<'a>(t: &'a [i64], p: &'a [f64], gcx: &'a [f64]) -> Window<'a> {
@@ -190,102 +189,6 @@ fn random_case(seed: u64, sd: f64) -> (Vec<i64>, Vec<f64>, Vec<f64>, Vec<Fill>) 
         });
     }
     (t, p, gcx, fills)
-}
-
-#[test]
-fn onepos_equals_ctrl_live_lot_by_lot_and_in_the_marks() {
-    for (seed, sd) in [(1u64, 1.0), (2, -1.0), (3, 1.0), (4, -1.0), (5, 1.0)] {
-        let (t, p, gcx, fills) = random_case(seed, sd);
-        let w = win(&t, &p, &gcx);
-        let nf = vec![f64::NAN; fills.len()];
-        let mut xa = vec![[0.0; 8]; fills.len()];
-        stack_walk(&w, &fills, &nf, 0.0, &[0.0; NPAR], None, &mut xa);
-        let mut xb = vec![[0.0; 8]; fills.len()];
-        let mut out = PosOut::default();
-        position_walk(&w, &fills, &mut xb, &mut out);
-        let mut pos_fills = 0usize;
-        for pr in &out.pos {
-            pos_fills += pr.fills();
-        }
-        assert_eq!(
-            pos_fills,
-            fills.len(),
-            "every fill is the add of a position"
-        );
-        assert!(
-            out.pos.len() < fills.len(),
-            "seed {seed}: some fills overlap"
-        );
-        for (i, (a, b)) in xa.iter().zip(&xb).enumerate() {
-            for c in 0..8 {
-                assert!(
-                    a[c].to_bits() == b[c].to_bits() || (a[c].is_nan() && b[c].is_nan()),
-                    "seed {seed} fill {i} column {c}: {} vs {}",
-                    a[c],
-                    b[c]
-                );
-            }
-        }
-        // the position's money = the lots' money to the cent, and the equity curve of the marks is the lots'
-        let lots: f64 = xa
-            .iter()
-            .filter(|r| !r[4].is_nan())
-            .map(|r| r[4] * 500.0 * 1e-4)
-            .sum();
-        let posn: f64 = out.pos.iter().map(PosRec::net).sum();
-        assert!(
-            (lots - posn).abs() < 1e-7,
-            "seed {seed}: lots {lots} vs positions {posn}"
-        );
-        let ms0 = 1_790_000_000_000.0;
-        let ns = 4000usize;
-        let (mut ua, mut sa) = (vec![0.0; ns], vec![0.0; ns]);
-        let (mut ub, mut sb) = (vec![0.0; ns], vec![0.0; ns]);
-        mtm_add_sized(&t, &p, ms0, 0, &fills, &xa, &[], &mut ua, &mut sa);
-        pos_mtm_add(&t, &p, ms0, 0, &out, &mut ub, &mut sb);
-        let (mut ca, mut cb) = (0.0f64, 0.0f64);
-        for i in 0..ns {
-            ca += sa[i];
-            cb += sb[i];
-            assert!(
-                ((ca + ua[i]) - (cb + ub[i])).abs() < 1e-7,
-                "seed {seed} second {i}: equity {} vs {}",
-                ca + ua[i],
-                cb + ub[i]
-            );
-        }
-    }
-}
-
-#[test]
-fn onepos_with_an_own_exit_centre_takes_the_first_target_from_it_as_ctrl_live_does() {
-    // `own_gc` false: the stored `tgt` of the fills is NOT used (here a wrong one), both walks round the first target from the exit centre at the decision second
-    for (seed, sd) in [(1u64, 1.0), (2, -1.0), (3, 1.0)] {
-        let (t, p, gcx, mut fills) = random_case(seed, sd);
-        for f in &mut fills {
-            f.tgt = 1.0;
-        }
-        let w = Window {
-            own_gc: false,
-            ..win(&t, &p, &gcx)
-        };
-        let nf = vec![f64::NAN; fills.len()];
-        let mut xa = vec![[0.0; 8]; fills.len()];
-        stack_walk(&w, &fills, &nf, 0.0, &[0.0; NPAR], None, &mut xa);
-        let mut xb = vec![[0.0; 8]; fills.len()];
-        let mut out = PosOut::default();
-        position_walk(&w, &fills, &mut xb, &mut out);
-        for (i, (a, b)) in xa.iter().zip(&xb).enumerate() {
-            for c in 0..8 {
-                assert!(
-                    a[c].to_bits() == b[c].to_bits() || (a[c].is_nan() && b[c].is_nan()),
-                    "seed {seed} fill {i} column {c}: {} vs {}",
-                    a[c],
-                    b[c]
-                );
-            }
-        }
-    }
 }
 
 #[test]

@@ -17,8 +17,6 @@ use super::kernel::{grid_at, lower, tick_round, Fill, Window, MK, POS, STEP, TK}
 use super::mtm::{window_closes, MK_BPS};
 use super::num::{f64_from_i64, f64_from_usize, i64_from_f64};
 
-use std::fmt::Write as _;
-
 /// `how` of a lot closed by an opposite fill.
 pub const HOW_NET: i32 = 21;
 
