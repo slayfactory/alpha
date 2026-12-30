@@ -186,7 +186,7 @@ Other roads, $ (fall % | bad case %):
 | OD 3 ms | 1 679 (4.95 \| 6.00) | 3 170 (7.00 \| 7.39) | 2 788 (7.06 \| 7.33) | 2 673 (6.99 \| 7.35) |
 
 - On the as-in-life roads of February - July the ceiling rows are **not** under the limits: bad case 9.82 - 10.35 % (over 9), and at 300 $ and at news + 1.5 the fall is over 8.5 %. The worst lot there stays -46.8 $ with either ceiling: not a capped stick.
-- The autumn's as-in-life rows of the ceiling are not written here: they come from the new program (`t3/tk1125-fast-rows`).
+- The autumn's as-in-life rows of the ceiling are not written here: they come from the new program (`bin/alpha-rows`, `fast-rows.md`).
 
 Stresses at 4 ms, $ (fall % | bad case %):
 
@@ -282,7 +282,7 @@ Version 4 under 300 $ in the 72 days: read the $ over it, not the ratio. The har
 
 **Against the frame at 4 ms: A makes twice on February - July at 8.61 % of fall (0.11 over 8.5) and 2 202 $ on October - December (under near, 2 320); B makes near on February - July at 7.62 % and 1 974 $ on October - December (under near). Both fall less than version 4 on October - December (5.82 | 5.80 against 7.14 %). No pick here.** The fall to expect over 72 new days, 1 in 20: A 10.7 | 11.3, D4 40 ms 11.3 | 11.7, B 8.6 | 8.5 % (critic, model): A's fall is not small.
 
-A = D4 with every stick living 40 ms and the still sticks at most 250 $; B = the same with every stick at most 300 $. Program: `alpha-rows` of `t3/tk1125-fast-rows` @ 8f4fb398d, its gate passed (six cells equal). D4 at 40 ms is 10 134 $ by it (the critic had 10 154: 20 $ sits in the critic's reader, at 20 ms too). Rows file `tools/p42/tk1125/double-set/h642.rows`, output `double-set/h642-{rows,drop,fstill}.tsv`.
+A = D4 with every stick living 40 ms and the still sticks at most 250 $; B = the same with every stick at most 300 $. Program: `bin/alpha-rows` (`fast-rows.md`), its gate passed (six cells equal). D4 at 40 ms is 10 134 $ by it (the critic had 10 154: 20 $ sits in the critic's reader, at 20 ms too). Rows file `tools/p42/tk1125/double-set/h642.rows`, output `double-set/h642-{rows,drop,fstill}.tsv`.
 
 ### H-642: the life of the sticks' order, 4 ms, $ (fall % FJ | OD)
 

@@ -60,7 +60,7 @@ The verifier (`docs/research/reviews/tk1125-verifier-2026-12-30-fast-rows.md`): 
 `first.tsv` against `join-roads-*.tsv` (3 ms, as in life 0.6 and 1.5; version 4, D4, f; all, long, short): 54 rows, $ within 0.08 %, falls, bad cases, risk-reward and won % equal; against `months-4ms.tsv`: 116 months, equal to its rounding. As in life with the 40 ms life has no independent number. The 20 $ of D4 against the critic (10 134 | 10 154, the same at 20 ms of life) were not found in the critic's reader; `double.rs`, the program and the replay give 10 000.
 
 ## Where it is
-- Tables (11 MB, in memory, lost on a reboot of srv): `/dev/shm/tk1125-rows/tables`; the program that refuses the above, `/dev/shm/tk1125-rows/bin/alpha-rows` (the first one, with no refusals, is `bin/alpha-rows.old`).
+- Tables (11 MB, in memory, lost on a reboot of srv): `/dev/shm/tk1125-rows/tables`; the program that refuses the above, `/dev/shm/tk1125-rows/bin/alpha-rows`.
 - The first rows (items 11 - 12 of `double-set.md`, not judged): `fast-rows/first.tsv`, its rows `tools/p42/tk1125/fast-rows/first.rows`.
 - Glue: `tools/p42/tk1125/fast-rows/` (`send.sh` from the PC; `dump.sh`, `run-dump.sh`, `cold.sh`, `look.sh`, `recheck.sh`, `check.sh` on srv).
 - After the verifier's first list the `--gate` and the first rows of the new program were `first.tsv` byte for byte (3 616 lines); after the three refusals the gate and one row again. `check.sh` runs clippy and the tests of `alpha-rows` alone before CI.
