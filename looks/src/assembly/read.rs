@@ -921,7 +921,8 @@ pub fn range(
         };
         let reads = reads(&study, id, flight, &walk, &sticks, a, last)?;
         // the paths are not read here and four cells of them do not fit beside each other
-        if a.delay_tail {
+        // (nor by the sticks' stages, H-639's eight cells among them)
+        if a.delay_tail || a.sticks.is_some() {
             for l in &mut study.cases.lots {
                 l.path = Vec::new();
             }
