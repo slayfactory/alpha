@@ -1,0 +1,5 @@
+book	what	chosen_on	cell	small	above_twin_fj_pct	above_twin_od_pct
+SET	chosen	2026-02-01_2026-07-31	S<=300	1	7.80	-11.83
+SET	chosen	2026-10-01_2026-12-18	slip	1	-0.19	-1.88
+SET	named	-	S<=250	-	3.79	-16.66
+SET	beat_both	-	0 of 9	-	-	-

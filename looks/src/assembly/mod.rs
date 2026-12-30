@@ -154,6 +154,14 @@ pub struct Args {
     /// H-635: the switch-off line at the road of an order, on version 4's stored 4, 6 and 8 ms lots (`rows/brake/road.rs`)
     #[arg(long, conflicts_with_all = ["brake", "score", "versions", "site", "only", "variants", "exits", "forward", "after_fill", "second_cells"])]
     pub brake_road: bool,
+    /// H-640: a larger order while the deposit stands near its top (`rows/brake/gas.rs`); `--range` version 4's lots,
+    /// `--stick-cells` `flight:version4_cell:sticks_cell`, `--second-range` the sticks' lots, `--quotes` the books of version 4's
+    /// lots range by range, then of the sticks'
+    #[arg(long, requires_all = ["stick_cells", "second_range", "quotes"], conflicts_with_all = ["brake", "sticks", "score", "versions", "site", "only", "variants", "exits", "forward", "after_fill", "second_cells", "brake_road"])]
+    pub brake_gas: bool,
+    /// with `--brake-gas`: item 7's rows on SET (an order ceiling, the size by stop + slip) in place of the grid's
+    #[arg(long, requires = "brake_gas")]
+    pub gas_ceil: bool,
     /// H-635: the same ranges' 8 ms lots, `--range`'s seven words
     #[arg(long, num_args = 7)]
     pub slow_range: Vec<String>,
@@ -164,7 +172,7 @@ pub struct Args {
     #[arg(long, requires_all = ["stick_cells", "second_range"], conflicts_with_all = ["versions", "site", "only", "variants", "exits", "forward", "widths", "after_fill", "second_cells"])]
     pub sticks: Option<String>,
     /// H-633: `flight:version4_cell:sticks_cell`, the first of `--range`, the second of `--second-range`
-    #[arg(long, num_args = 1.., requires = "sticks")]
+    #[arg(long, num_args = 1..)]
     pub stick_cells: Vec<String>,
     /// H-633 beside set 2 in `--clean`, `--gaps` and `--widths`: `flight:cell` of the 3 - 5 % sticks and, after it,
     /// `flight:version4_cell:sticks_cell` of the slower flight of row H; read in `--second-range`'s work of each range (without it,
@@ -434,6 +442,31 @@ pub fn run(a: &Args) -> Result<()> {
             carry,
             (!one.is_empty()).then_some(one.as_slice()),
         )?);
+    }
+    if a.brake_gas {
+        ensure!(
+            second.len() == read.len(),
+            "--second-range: one to each --range"
+        );
+        let s = a
+            .stick_cells
+            .first()
+            .map(|w| rows::sticks::Clock::parse(w))
+            .context("--stick-cells")??;
+        let mut sticks = Vec::new();
+        if s.s != 0 {
+            for (i, x) in second.iter().enumerate() {
+                let carry = i.checked_sub(1).and_then(|k| second.get(k));
+                sticks.push(read::range(a, x, carry, Some(&[(s.flight, s.s)]))?);
+            }
+        }
+        let slow_spans = spans_of(&a.slow_range)?;
+        let mut slow = Vec::new();
+        for (i, x) in slow_spans.iter().enumerate() {
+            let carry = i.checked_sub(1).and_then(|k| slow_spans.get(k));
+            slow.push(read::range(a, x, carry, Some(&[(8, SLOW_CELL)]))?);
+        }
+        return rows::brake::gas::run(a, &spans, &read, &second, &sticks, &slow_spans, &slow);
     }
     if let Some(stage) = &a.sticks {
         ensure!(

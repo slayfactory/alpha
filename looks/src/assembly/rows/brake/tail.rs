@@ -407,6 +407,19 @@ fn flights(
         .collect()
 }
 
+/// H-640: version 4's lots as lived with nothing later than 8 ms - the news as measured, the order's way about `middle` ms -
+/// one draw a flight, of its 4 and 8 ms lots.
+pub(super) fn lived(four: &Range, eight: &Range, middle: f64) -> Result<Vec<Vec<Prep>>> {
+    let (a, b) = (source(four, 4)?, source(eight, 8)?);
+    let (_, table) = NEWS.first().context("a news table")?;
+    Ok(flights(
+        &[&a, &b],
+        (table, Order::Spread(middle)),
+        cell_at,
+        AT_8,
+    ))
+}
+
 /// A cell's lots under a version's row.
 fn source_of<'a>(r: &'a Range, id: u32, row: &Row) -> Result<Source<'a>> {
     let cell = r
