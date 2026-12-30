@@ -1,6 +1,6 @@
 #!/bin/bash
 # Glue: TK-1125 fast rows, srv: the lots' tables, once. Reads H-639's stored lots, books and quotes in /tmp/tk1125-dset (the
-# paths of its reader.sh, the `cap` stage); writes only into its own directory. usage: dump.sh <out> <clocks> <fj|oct>...
+# paths of its reader.sh, the `cap` stage); writes only into its own directory. usage: [THREADS=4] dump.sh <out> <clocks> <fj|oct>...
 set -euo pipefail
 export LC_ALL=C
 O=$1; CLOCKS=$2; shift 2
@@ -13,11 +13,11 @@ for R in "$@"; do
     oct) N=/data/tk1125/newdays/2026-10-01_2026-12-18-warm; FROM=2026-10-01; TO=2026-12-18 ;;
     *) echo "range $R"; exit 1 ;;
   esac
-  V=$W/$R/v; s=$(date +%s)
+  V=$W/$R/v; L="$O/run-$R-${CLOCKS%%:*}.log"; s=$(date +%s)
   "$LOOK" assembly --range $N $FROM $TO $V 0 0 0 --second-range $N $FROM $TO $V 0 0 0 --sticks double-dump \
-    --stick-cells $CLOCKS --quotes $W/q/quotes-v4-$R.tsv --tape $TICKS --threads 8 --out "$O" > "$O/run-$R.log" 2>&1 ||
-    { tail -20 "$O/run-$R.log"; exit 1; }
-  grep -E "^(gate|books|dump)" "$O/run-$R.log"
+    --stick-cells $CLOCKS --quotes $W/q/quotes-v4-$R.tsv --tape $TICKS --threads ${THREADS:-4} --out "$O" > "$L" 2>&1 ||
+    { tail -20 "$L"; exit 1; }
+  grep -E "^(gate|books|dump)" "$L"
   echo "wall dump $R $(( $(date +%s) - s )) s"
 done
 ls -l "$O"
