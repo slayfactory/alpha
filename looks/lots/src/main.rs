@@ -1,4 +1,4 @@
-//! `alpha-rows [--gate] [--rows FILE] [--row SPEC]... [--threads N] TABLE|DIR...`, the syntax of a row: `spec.rs`.
+//! `alpha-rows [--gate] [--rows FILE] [--row SPEC]... [--extra] [--threads N] TABLE|DIR...`, the syntax of a row: `spec.rs`.
 
 use std::path::{Path, PathBuf};
 use std::time::Instant;
@@ -9,12 +9,13 @@ use alpha_rows::spec::{file, parse, Spec};
 use alpha_rows::table::Table;
 use anyhow::{bail, ensure, Context, Result};
 
-const USAGE: &str = "alpha-rows [--gate] [--rows FILE] [--row SPEC]... [--threads N] TABLE|DIR...\n\
+const USAGE: &str = "alpha-rows [--gate] [--rows FILE] [--row SPEC]... [--extra] [--threads N] TABLE|DIR...\n\
 SPEC: [name:] [v4|set|d4|dc|f] streams=v4,s,c life=20 room=1000 caps=S,C big=2 under=1 bigmax=500 brake=on|off \
-marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B";
+marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B judge=send|fill apart=on|off";
 
 struct Asked {
     gate: bool,
+    extra: bool,
     specs: Vec<Spec>,
     threads: usize,
     paths: Vec<PathBuf>,
@@ -23,6 +24,7 @@ struct Asked {
 fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
     let mut out = Asked {
         gate: false,
+        extra: false,
         specs: Vec::new(),
         threads: std::thread::available_parallelism().map_or(1, std::num::NonZero::get),
         paths: Vec::new(),
@@ -31,6 +33,7 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
         let mut value = || words.next().with_context(|| format!("{w}: no value"));
         match w.as_str() {
             "--gate" => out.gate = true,
+            "--extra" => out.extra = true,
             "--row" => out.specs.push(parse(&value()?)?),
             "--rows" => {
                 let path = value()?;
@@ -99,7 +102,7 @@ fn main() -> Result<()> {
         met = all;
     }
     if !a.specs.is_empty() {
-        print!("{}", table(&grounds, &a.specs, a.threads)?);
+        print!("{}", table(&grounds, &a.specs, a.threads, a.extra)?);
     }
     eprintln!("wall {:.1} s", start.elapsed().as_secs_f64());
     ensure!(met, "the gate is not met");

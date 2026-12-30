@@ -34,6 +34,8 @@ pub fn room(spec: &Spec) -> Room {
         coin_brake: spec.coin,
         big_under: spec.under,
         brake: spec.brake,
+        at_fill: spec.at_fill,
+        apart: spec.apart,
     }
 }
 
@@ -83,7 +85,13 @@ pub fn book<'t>(g: &Ground, spec: &Spec, set: &[&'t Lot]) -> Book<'t> {
         .iter()
         .map(|&grid| {
             let mut lots: Vec<&Lot> = set.iter().copied().filter(|l| l.grid == grid).collect();
-            lots.sort_by(|a, b| (a.fill, &a.coin).cmp(&(b.fill, &b.coin)));
+            if spec.at_fill {
+                lots.sort_by(|a, b| (a.fill, &a.coin).cmp(&(b.fill, &b.coin)));
+            } else {
+                lots.sort_by(|a, b| {
+                    (a.send, a.stream, &a.coin, a.fill).cmp(&(b.send, b.stream, &b.coin, b.fill))
+                });
+            }
             let cards: Vec<Card<'t>> = lots.into_iter().map(|l| card(g, spec, l)).collect();
             let mut by = vec![Vec::new(); blocks];
             for (i, c) in cards.iter().enumerate() {
@@ -352,6 +360,84 @@ pub fn measure(books: &[Vec<Trade<'_>>]) -> Measure {
         }
     }
     m
+}
+
+/// What the reader prints beside a row, all sides: `rows.rs::losing_run`, `sticks.rs::ten_out`, `double.rs::without_best_coin`.
+#[derive(Default, Debug, PartialEq)]
+pub struct Extra {
+    /// the longest run of lots that did not win, the worst grid's, by the last exit
+    pub losing_run: u32,
+    /// $ without the ten best sticks: a coin and side, fills at most 60 s apart
+    pub without_ten_sticks: f64,
+    pub without_best_coin: f64,
+    /// the most $ held at once
+    pub most_out: f64,
+}
+
+fn losing_run(v: &[Trade<'_>]) -> u32 {
+    let mut longest = 0;
+    for grid in GRIDS {
+        let mut at: Vec<(i64, f64)> = v
+            .iter()
+            .filter(|t| t.grid == grid)
+            .map(|t| {
+                let out = t.pieces.iter().map(|p| p.t).max().unwrap_or(t.t_in);
+                (out, t.pnl)
+            })
+            .collect();
+        at.sort_by_key(|x| x.0);
+        let mut run = 0;
+        for (_, pnl) in at {
+            run = if pnl > 0.0 { 0 } else { run + 1 };
+            longest = longest.max(run);
+        }
+    }
+    longest
+}
+
+fn without_ten_sticks(v: &[Trade<'_>]) -> f64 {
+    let mut order: Vec<&Trade<'_>> = v.iter().collect();
+    order.sort_by(|a, b| (a.coin, a.sd, a.t_in).cmp(&(b.coin, b.sd, b.t_in)));
+    let mut sticks: Vec<f64> = Vec::new();
+    let mut before: Option<(&str, i8, i64)> = None;
+    for t in order {
+        if before.is_none_or(|(c, sd, at)| c != t.coin || sd != t.sd || t.t_in - at > STICK_MS) {
+            sticks.push(0.0);
+        }
+        before = Some((t.coin, t.sd, t.t_in));
+        if let Some(s) = sticks.last_mut() {
+            *s += t.pnl;
+        }
+    }
+    sticks.sort_by(|a, b| b.total_cmp(a));
+    sticks.iter().skip(10).sum::<f64>() / 4.0
+}
+
+fn without_best_coin(v: &[Trade<'_>]) -> f64 {
+    let mut by: BTreeMap<&str, f64> = BTreeMap::new();
+    for t in v {
+        *by.entry(t.coin).or_default() += t.pnl;
+    }
+    let best = by.values().copied().fold(0.0, f64::max);
+    (by.values().sum::<f64>() - best) / 4.0
+}
+
+/// The extra measures over the books of a row: the $ the mean of the books', the run and the most out the largest.
+#[must_use]
+pub fn extra(books: &[Book<'_>], room: &Room) -> Extra {
+    let mut x = Extra::default();
+    let n = count(books.len().max(1));
+    for b in books {
+        let v = trades(b, room);
+        x.losing_run = x.losing_run.max(losing_run(&v));
+        x.without_ten_sticks += without_ten_sticks(&v) / n;
+        x.without_best_coin += without_best_coin(&v) / n;
+        for g in &b.grids {
+            let order = (0..g.cards.len()).map(|i| (i, 0));
+            x.most_out = x.most_out.max(deal(room, &g.cards, order, false).most_out);
+        }
+    }
+    x
 }
 
 /// $ as a share of the deposit, %.
