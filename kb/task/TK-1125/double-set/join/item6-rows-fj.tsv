@@ -1,0 +1,7 @@
+range	road	row	k	side	fall_pct	risk_reward	usd	bad_case_pct	usd_per_bad	won	trades	worst	losing_run	without_ten_sticks_usd	without_best_coin_usd	most_out	over500_range_pct	over500_open_pct	lots_over500_pct	coin_braked	paired_over_larger_pct	months
+2026-02-01_2026-07-31	4 ms without the worst stick	c b + still S	1.000	all	8.61	1.93	10134	8.61	235.5	65.6	3309	-42.2	11	9916	9686	500	0.0000	0.00	0.00	67.8	-	2:462 3:811 4:2347 5:2066 6:2940 7:1509
+2026-02-01_2026-07-31	4 ms without the worst stick	c b + still S	1.000	long	7.15	1.94	7536	7.15	210.9	67.0	2203	-22.5	8	7327	7274	500	0.0000	0.00	0.00	0.0	-	2:322 3:539 4:1753 5:1661 6:2049 7:1212
+2026-02-01_2026-07-31	4 ms without the worst stick	c b + still S	1.000	short	8.44	1.86	2599	9.56	54.4	62.6	1106	-42.2	8	2408	2407	500	0.0000	0.00	0.00	0.0	-	2:140 3:272 4:594 5:404 6:891 7:297
+2026-02-01_2026-07-31	4 ms without the worst stick	d c, room 1000	1.000	all	8.61	1.92	10052	8.61	233.6	65.3	3343	-42.2	11	9834	9604	973	0.0005	0.34	1.14	67.8	-	2:462 3:789 4:2266 5:2051 6:2981 7:1504
+2026-02-01_2026-07-31	4 ms without the worst stick	d c, room 1000	1.000	long	7.43	1.93	7489	7.43	201.6	66.6	2234	-22.5	8	7280	7228	973	0.0005	0.34	1.14	0.0	-	2:322 3:517 4:1712 5:1653 6:2080 7:1207
+2026-02-01_2026-07-31	4 ms without the worst stick	d c, room 1000	1.000	short	8.44	1.85	2563	9.78	52.4	62.5	1110	-42.2	8	2372	2372	973	0.0005	0.34	1.14	0.0	-	2:140 3:272 4:555 5:398 6:901 7:297

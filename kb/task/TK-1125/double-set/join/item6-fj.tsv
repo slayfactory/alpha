@@ -1,0 +1,62 @@
+range	class	road	row	fields
+2026-02-01_2026-07-31	fall of a grid	4 ms	c b + still S	grid 0: 51.7 $ from 07-10 11:22:26 to 07-11 15:15:36
+2026-02-01_2026-07-31	lot of the fall	4 ms	c b + still S	grid 0	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3	in the fall -46.3
+2026-02-01_2026-07-31	rest of the fall	4 ms	c b + still S	grid 0: 7 lots under 5 $ lose -9.9 $, the winners give 4.5 $
+2026-02-01_2026-07-31	fall of a grid	4 ms	c b + still S	grid 1: 51.7 $ from 07-10 11:22:24 to 07-11 15:15:36
+2026-02-01_2026-07-31	lot of the fall	4 ms	c b + still S	grid 1	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3	in the fall -46.3
+2026-02-01_2026-07-31	rest of the fall	4 ms	c b + still S	grid 1: 7 lots under 5 $ lose -9.9 $, the winners give 4.5 $
+2026-02-01_2026-07-31	fall of a grid	4 ms	c b + still S	grid 2: 51.7 $ from 07-10 11:22:25 to 07-11 15:15:36
+2026-02-01_2026-07-31	lot of the fall	4 ms	c b + still S	grid 2	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3	in the fall -46.3
+2026-02-01_2026-07-31	rest of the fall	4 ms	c b + still S	grid 2: 7 lots under 5 $ lose -9.9 $, the winners give 4.5 $
+2026-02-01_2026-07-31	fall of a grid	4 ms	c b + still S	grid 3: 51.9 $ from 07-10 11:22:21 to 07-12 04:28:03
+2026-02-01_2026-07-31	lot of the fall	4 ms	c b + still S	grid 3	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3	in the fall -46.3
+2026-02-01_2026-07-31	rest of the fall	4 ms	c b + still S	grid 3: 11 lots under 5 $ lose -13.7 $, the winners give 8.2 $
+2026-02-01_2026-07-31	marks, 10th	4 ms	c b + still S	all stick lots: 8106 lots of 4 grids, stop 0.79 %, behind 10737 $, stop 27 steps, order 158 $
+2026-02-01_2026-07-31	marks, 10th	4 ms	c b + still S	lose over 25 $: 8 lots of 4 grids, stop 0.99 %, behind 22743 $, stop 42 steps, order 406 $
+2026-02-01_2026-07-31	marks, median	4 ms	c b + still S	all stick lots: 8106 lots of 4 grids, stop 0.95 %, behind 34485 $, stop 132 steps, order 438 $
+2026-02-01_2026-07-31	marks, median	4 ms	c b + still S	lose over 25 $: 8 lots of 4 grids, stop 0.99 %, behind 22743 $, stop 42 steps, order 406 $
+2026-02-01_2026-07-31	marks, 90th	4 ms	c b + still S	all stick lots: 8106 lots of 4 grids, stop 1.17 %, behind 132810 $, stop 450 steps, order 500 $
+2026-02-01_2026-07-31	marks, 90th	4 ms	c b + still S	lose over 25 $: 8 lots of 4 grids, stop 1.18 %, behind 149716 $, stop 180 steps, order 482 $
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	c b + still S	grid 0	S	PIEVERSEUSDT	-1	04-20 09:00:00	406	1.183	1.5381794054	180	NaN	NaN		149716	-42.2
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	c b + still S	grid 0	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	c b + still S	grid 250	S	PIEVERSEUSDT	-1	04-20 09:00:00	406	1.183	1.5381794054	180	NaN	NaN		149716	-42.2
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	c b + still S	grid 250	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	c b + still S	grid 500	S	PIEVERSEUSDT	-1	04-20 09:00:00	406	1.183	1.5381794054	180	NaN	NaN		149716	-42.2
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	c b + still S	grid 500	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	c b + still S	grid 750	S	PIEVERSEUSDT	-1	04-20 09:00:00	406	1.183	1.5381794054	180	NaN	NaN		149716	-42.2
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	c b + still S	grid 750	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3
+2026-02-01_2026-07-31	fall of a grid	4 ms	d c, room 1000	grid 0: 51.7 $ from 07-10 11:22:26 to 07-11 15:15:36
+2026-02-01_2026-07-31	lot of the fall	4 ms	d c, room 1000	grid 0	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3	in the fall -46.3
+2026-02-01_2026-07-31	rest of the fall	4 ms	d c, room 1000	grid 0: 7 lots under 5 $ lose -9.9 $, the winners give 4.5 $
+2026-02-01_2026-07-31	fall of a grid	4 ms	d c, room 1000	grid 1: 51.7 $ from 07-10 11:22:24 to 07-11 15:15:36
+2026-02-01_2026-07-31	lot of the fall	4 ms	d c, room 1000	grid 1	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3	in the fall -46.3
+2026-02-01_2026-07-31	rest of the fall	4 ms	d c, room 1000	grid 1: 7 lots under 5 $ lose -9.9 $, the winners give 4.5 $
+2026-02-01_2026-07-31	fall of a grid	4 ms	d c, room 1000	grid 2: 51.7 $ from 07-10 11:22:25 to 07-11 15:15:36
+2026-02-01_2026-07-31	lot of the fall	4 ms	d c, room 1000	grid 2	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3	in the fall -46.3
+2026-02-01_2026-07-31	rest of the fall	4 ms	d c, room 1000	grid 2: 7 lots under 5 $ lose -9.9 $, the winners give 4.5 $
+2026-02-01_2026-07-31	fall of a grid	4 ms	d c, room 1000	grid 3: 51.9 $ from 07-10 11:22:21 to 07-12 04:28:03
+2026-02-01_2026-07-31	lot of the fall	4 ms	d c, room 1000	grid 3	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3	in the fall -46.3
+2026-02-01_2026-07-31	rest of the fall	4 ms	d c, room 1000	grid 3: 11 lots under 5 $ lose -13.7 $, the winners give 8.2 $
+2026-02-01_2026-07-31	marks, 10th	4 ms	d c, room 1000	all stick lots: 8162 lots of 4 grids, stop 0.79 %, behind 10737 $, stop 27 steps, order 158 $
+2026-02-01_2026-07-31	marks, 10th	4 ms	d c, room 1000	lose over 25 $: 8 lots of 4 grids, stop 0.99 %, behind 22743 $, stop 42 steps, order 406 $
+2026-02-01_2026-07-31	marks, median	4 ms	d c, room 1000	all stick lots: 8162 lots of 4 grids, stop 0.95 %, behind 34498 $, stop 131 steps, order 438 $
+2026-02-01_2026-07-31	marks, median	4 ms	d c, room 1000	lose over 25 $: 8 lots of 4 grids, stop 0.99 %, behind 22743 $, stop 42 steps, order 406 $
+2026-02-01_2026-07-31	marks, 90th	4 ms	d c, room 1000	all stick lots: 8162 lots of 4 grids, stop 1.17 %, behind 132810 $, stop 449 steps, order 500 $
+2026-02-01_2026-07-31	marks, 90th	4 ms	d c, room 1000	lose over 25 $: 8 lots of 4 grids, stop 1.18 %, behind 149716 $, stop 180 steps, order 482 $
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	d c, room 1000	grid 0	S	PIEVERSEUSDT	-1	04-20 09:00:00	406	1.183	1.5381794054	180	NaN	NaN		149716	-42.2
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	d c, room 1000	grid 0	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	d c, room 1000	grid 250	S	PIEVERSEUSDT	-1	04-20 09:00:00	406	1.183	1.5381794054	180	NaN	NaN		149716	-42.2
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	d c, room 1000	grid 250	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	d c, room 1000	grid 500	S	PIEVERSEUSDT	-1	04-20 09:00:00	406	1.183	1.5381794054	180	NaN	NaN		149716	-42.2
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	d c, room 1000	grid 500	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	d c, room 1000	grid 750	S	PIEVERSEUSDT	-1	04-20 09:00:00	406	1.183	1.5381794054	180	NaN	NaN		149716	-42.2
+2026-02-01_2026-07-31	stick lot over 25 $	4 ms	d c, room 1000	grid 750	c	TACUSDT	1	07-11 02:26:09	482	0.989	0.004209960475999999	42	NaN	NaN		22743	-46.3
+2026-02-01_2026-07-31	worst stick	4 ms	c b + still S	TACUSDT 1 07-11 02:26:09 -46.3 $
+2026-02-01_2026-07-31	count	3 ms	c b + still S	2170 stick lots a grid, 2.00 lose over 25 $ (-82 $ together)
+2026-02-01_2026-07-31	count	4 ms	c b + still S	2026 stick lots a grid, 2.00 lose over 25 $ (-88 $ together)
+2026-02-01_2026-07-31	count	as in life, way 0.6	c b + still S	1868 stick lots a grid, 1.77 lose over 25 $ (-76 $ together)
+2026-02-01_2026-07-31	count	as in life, way 1.5	c b + still S	1751 stick lots a grid, 1.63 lose over 25 $ (-70 $ together)
+2026-02-01_2026-07-31	count	3 ms	d c, room 1000	2186 stick lots a grid, 2.00 lose over 25 $ (-82 $ together)
+2026-02-01_2026-07-31	count	4 ms	d c, room 1000	2040 stick lots a grid, 2.00 lose over 25 $ (-88 $ together)
+2026-02-01_2026-07-31	count	as in life, way 0.6	d c, room 1000	1880 stick lots a grid, 1.77 lose over 25 $ (-76 $ together)
+2026-02-01_2026-07-31	count	as in life, way 1.5	d c, room 1000	1762 stick lots a grid, 1.63 lose over 25 $ (-70 $ together)
