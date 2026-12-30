@@ -134,12 +134,12 @@ fn marks(value: &str) -> Result<Form> {
         .split(',')
         .map(|x| Ok(number(x, TAKES, |x| x > 0.0 && x <= 100.0)? / 100.0))
         .collect::<Result<Vec<f64>>>()?;
-    Ok(match v.as_slice() {
-        &[on, off] if off <= on => Form {
+    Ok(match *v.as_slice() {
+        [on, off] if off <= on => Form {
             half: Mark { on, off },
             quarter: None,
         },
-        &[on, off, q_on, q_off] if off <= on && q_off <= q_on && on <= q_on && off <= q_off => {
+        [on, off, q_on, q_off] if off <= on && q_off <= q_on && on <= q_on && off <= q_off => {
             Form {
                 half: Mark { on, off },
                 quarter: Some(Mark {
