@@ -211,3 +211,41 @@ fn a_row_has_its_months_sides_and_worst_lots() {
     let (lines, met) = gate(&g, 2).unwrap();
     assert!(!met && lines.contains("MISS"));
 }
+
+#[test]
+fn ranges_joined_hold_one_deposit_and_one_brake_and_skip_the_days_between() {
+    let range = |name: &str, first: i64, lots: Vec<Lot>| Table {
+        ground: name.to_owned(),
+        first,
+        days: 30,
+        flight: 4,
+        lots,
+    };
+    let day = |mut l: Lot, days: i64| {
+        let ms = days * DAY_MS;
+        (l.send, l.arrive, l.fill) = (l.send + ms, l.arrive + ms, l.fill + ms);
+        (l.limit.t, l.market.t) = (l.limit.t + ms, l.market.t + ms);
+        l
+    };
+    // the loss of the first range halves the first order of the second, 40 days later
+    let grounds = Ground::of(vec![
+        range(
+            "2026-02-01_2026-03-02",
+            FIRST,
+            vec![lot(Stream::V4, "AAA", 0, -0.12)],
+        ),
+        range(
+            "2026-03-13_2026-04-11",
+            FIRST + 40,
+            vec![day(lot(Stream::V4, "BBB", 0, 0.01), 40)],
+        ),
+    ])
+    .unwrap();
+    let g = vec![Ground::join(grounds).unwrap()];
+    assert_eq!(g[0].name, "2026-02-01_2026-04-11 one deposit");
+    assert_eq!(g[0].days, 60);
+    assert_eq!(g[0].day(at(40 * DAY_MS)), 30);
+    assert_eq!(g[0].gap(at(40 * DAY_MS)), 10 * DAY_MS);
+    assert_eq!(g[0].gap(at(0)), 0);
+    assert!(near(made(&g, "v4").0, -24.0 + 1.0));
+}

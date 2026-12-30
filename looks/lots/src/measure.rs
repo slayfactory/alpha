@@ -19,6 +19,8 @@ const STICK_MS: i64 = 60_000;
 struct Grid<'t> {
     cards: Vec<Card<'t>>,
     blocks: Vec<Vec<usize>>,
+    /// a card's days of the calendar not in the ground before it, ms
+    gaps: Vec<i64>,
 }
 
 /// One candidate list as the replays take it.
@@ -35,13 +37,6 @@ pub fn room(spec: &Spec) -> Room {
         big_under: spec.under,
         brake: spec.brake,
     }
-}
-
-fn day_of(t: i64, first: i64, days: usize) -> usize {
-    let day = (t + 4 * HOUR_MS).div_euclid(DAY_MS) - first;
-    usize::try_from(day.max(0))
-        .unwrap_or(0)
-        .min(days.saturating_sub(1))
 }
 
 fn card<'t>(g: &Ground, spec: &Spec, l: &'t Lot) -> Card<'t> {
@@ -87,12 +82,17 @@ pub fn book<'t>(g: &Ground, spec: &Spec, set: &[&'t Lot]) -> Book<'t> {
             let cards: Vec<Card<'t>> = lots.into_iter().map(|l| card(g, spec, l)).collect();
             let mut by = vec![Vec::new(); blocks];
             for (i, c) in cards.iter().enumerate() {
-                let b = (day_of(c.send, g.first, g.days) / BLOCK).min(blocks - 1);
+                let b = (g.day(c.send) / BLOCK).min(blocks - 1);
                 if let Some(v) = by.get_mut(b) {
                     v.push(i);
                 }
             }
-            Grid { cards, blocks: by }
+            let gaps = cards.iter().map(|c| g.gap(c.send)).collect();
+            Grid {
+                cards,
+                blocks: by,
+                gaps,
+            }
         })
         .collect();
     Book { grids, blocks }
@@ -153,7 +153,7 @@ fn redraw(b: &Book<'_>, room: &Room, draw: usize) -> [f64; 3] {
                 .get(from)
                 .into_iter()
                 .flatten()
-                .map(move |&i| (i, moved))
+                .map(move |&i| (i, moved - g.gaps.get(i).copied().unwrap_or(0)))
         });
         let d = deal(room, &g.cards, order, false);
         for (o, side) in out.iter_mut().zip(&d.sides) {
