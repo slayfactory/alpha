@@ -1,0 +1,86 @@
+wait-count	2026-10-01_2026-12-18	4 ms	a later sale not walked	1.00
+wait-count	2026-10-01_2026-12-18	4 ms	all	584.00
+wait-count	2026-10-01_2026-12-18	4 ms	filled by 000 ms	81.00
+wait-count	2026-10-01_2026-12-18	4 ms	filled by 005 ms	29.00
+wait-count	2026-10-01_2026-12-18	4 ms	filled by 010 ms	6.00
+wait-count	2026-10-01_2026-12-18	4 ms	filled by 020 ms	4.00
+wait-count	2026-10-01_2026-12-18	4 ms	filled by 050 ms	18.00
+wait-count	2026-10-01_2026-12-18	4 ms	filled by 100 ms	9.75
+wait-count	2026-10-01_2026-12-18	4 ms	not within 100 ms	29.00
+wait-count	2026-10-01_2026-12-18	4 ms	stopped	336.25
+wait-count	2026-10-01_2026-12-18	4 ms	took at arrival	159.50
+wait-count	2026-10-01_2026-12-18	3 ms	a later sale not walked	1.00
+wait-count	2026-10-01_2026-12-18	3 ms	all	644.00
+wait-count	2026-10-01_2026-12-18	3 ms	filled by 000 ms	68.00
+wait-count	2026-10-01_2026-12-18	3 ms	filled by 005 ms	40.00
+wait-count	2026-10-01_2026-12-18	3 ms	filled by 010 ms	5.00
+wait-count	2026-10-01_2026-12-18	3 ms	filled by 020 ms	6.00
+wait-count	2026-10-01_2026-12-18	3 ms	filled by 050 ms	17.00
+wait-count	2026-10-01_2026-12-18	3 ms	filled by 100 ms	10.75
+wait-count	2026-10-01_2026-12-18	3 ms	not within 100 ms	23.00
+wait-count	2026-10-01_2026-12-18	3 ms	stopped	359.75
+wait-count	2026-10-01_2026-12-18	3 ms	took at arrival	190.00
+wait-count	2026-10-01_2026-12-18	6 ms	a later sale not walked	1.00
+wait-count	2026-10-01_2026-12-18	6 ms	all	497.00
+wait-count	2026-10-01_2026-12-18	6 ms	filled by 000 ms	57.00
+wait-count	2026-10-01_2026-12-18	6 ms	filled by 005 ms	24.00
+wait-count	2026-10-01_2026-12-18	6 ms	filled by 010 ms	10.00
+wait-count	2026-10-01_2026-12-18	6 ms	filled by 020 ms	2.00
+wait-count	2026-10-01_2026-12-18	6 ms	filled by 050 ms	16.00
+wait-count	2026-10-01_2026-12-18	6 ms	filled by 100 ms	9.75
+wait-count	2026-10-01_2026-12-18	6 ms	not within 100 ms	32.00
+wait-count	2026-10-01_2026-12-18	6 ms	stopped	304.50
+wait-count	2026-10-01_2026-12-18	6 ms	took at arrival	153.75
+wait-count	2026-10-01_2026-12-18	8 ms	a later sale not walked	1.00
+wait-count	2026-10-01_2026-12-18	8 ms	all	437.00
+wait-count	2026-10-01_2026-12-18	8 ms	filled by 000 ms	44.00
+wait-count	2026-10-01_2026-12-18	8 ms	filled by 005 ms	32.00
+wait-count	2026-10-01_2026-12-18	8 ms	filled by 010 ms	5.00
+wait-count	2026-10-01_2026-12-18	8 ms	filled by 020 ms	5.00
+wait-count	2026-10-01_2026-12-18	8 ms	filled by 050 ms	15.50
+wait-count	2026-10-01_2026-12-18	8 ms	filled by 100 ms	12.00
+wait-count	2026-10-01_2026-12-18	8 ms	not within 100 ms	29.25
+wait-count	2026-10-01_2026-12-18	8 ms	stopped	276.75
+wait-count	2026-10-01_2026-12-18	8 ms	took at arrival	134.00
+wait-count	2026-02-01_2026-07-31	4 ms	a later sale not walked	0.75
+wait-count	2026-02-01_2026-07-31	4 ms	all	2155.75
+wait-count	2026-02-01_2026-07-31	4 ms	filled by 000 ms	127.00
+wait-count	2026-02-01_2026-07-31	4 ms	filled by 005 ms	98.00
+wait-count	2026-02-01_2026-07-31	4 ms	filled by 010 ms	28.25
+wait-count	2026-02-01_2026-07-31	4 ms	filled by 020 ms	23.00
+wait-count	2026-02-01_2026-07-31	4 ms	filled by 050 ms	30.75
+wait-count	2026-02-01_2026-07-31	4 ms	filled by 100 ms	12.50
+wait-count	2026-02-01_2026-07-31	4 ms	not within 100 ms	73.25
+wait-count	2026-02-01_2026-07-31	4 ms	stopped	927.50
+wait-count	2026-02-01_2026-07-31	4 ms	took at arrival	534.75
+wait-count	2026-02-01_2026-07-31	3 ms	a later sale not walked	0.75
+wait-count	2026-02-01_2026-07-31	3 ms	all	2297.00
+wait-count	2026-02-01_2026-07-31	3 ms	filled by 000 ms	113.25
+wait-count	2026-02-01_2026-07-31	3 ms	filled by 005 ms	118.75
+wait-count	2026-02-01_2026-07-31	3 ms	filled by 010 ms	21.50
+wait-count	2026-02-01_2026-07-31	3 ms	filled by 020 ms	21.00
+wait-count	2026-02-01_2026-07-31	3 ms	filled by 050 ms	20.00
+wait-count	2026-02-01_2026-07-31	3 ms	filled by 100 ms	14.25
+wait-count	2026-02-01_2026-07-31	3 ms	not within 100 ms	62.25
+wait-count	2026-02-01_2026-07-31	3 ms	stopped	949.50
+wait-count	2026-02-01_2026-07-31	3 ms	took at arrival	578.50
+wait-count	2026-02-01_2026-07-31	6 ms	all	1942.75
+wait-count	2026-02-01_2026-07-31	6 ms	filled by 000 ms	104.00
+wait-count	2026-02-01_2026-07-31	6 ms	filled by 005 ms	95.00
+wait-count	2026-02-01_2026-07-31	6 ms	filled by 010 ms	24.00
+wait-count	2026-02-01_2026-07-31	6 ms	filled by 020 ms	21.50
+wait-count	2026-02-01_2026-07-31	6 ms	filled by 050 ms	39.75
+wait-count	2026-02-01_2026-07-31	6 ms	filled by 100 ms	18.50
+wait-count	2026-02-01_2026-07-31	6 ms	not within 100 ms	84.25
+wait-count	2026-02-01_2026-07-31	6 ms	stopped	866.25
+wait-count	2026-02-01_2026-07-31	6 ms	took at arrival	479.25
+wait-count	2026-02-01_2026-07-31	8 ms	all	1572.75
+wait-count	2026-02-01_2026-07-31	8 ms	filled by 000 ms	83.75
+wait-count	2026-02-01_2026-07-31	8 ms	filled by 005 ms	81.75
+wait-count	2026-02-01_2026-07-31	8 ms	filled by 010 ms	25.50
+wait-count	2026-02-01_2026-07-31	8 ms	filled by 020 ms	22.00
+wait-count	2026-02-01_2026-07-31	8 ms	filled by 050 ms	41.00
+wait-count	2026-02-01_2026-07-31	8 ms	filled by 100 ms	17.50
+wait-count	2026-02-01_2026-07-31	8 ms	not within 100 ms	97.25
+wait-count	2026-02-01_2026-07-31	8 ms	stopped	760.25
+wait-count	2026-02-01_2026-07-31	8 ms	took at arrival	391.50
