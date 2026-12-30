@@ -27,3 +27,11 @@ Owner: «выясни как удвоить прибыль без просадк
 **Printed for each row:** 4 ms, 3 ms, as in life with the order's way 0.6 and 1.5 ms; fall, bad case, risk-reward, $; all / long / short; the worst five lots; lots losing over 25 $ a grid; months of the named row; the stress «half of the fast winners missed».
 
 **Reading rule.** The named row, 4 ms. It **works** if on February - July D4's largest fall comes to 8.5 % or less and the bad case to 9 % or less with the $ within 3 % of the 100 ms row (9 700 $ or more), and on October - December the $ are within 3 % (2 015 $ or more) and the fall is not larger. It **fails as thought** if other sticks become worst lots of the same size, or the $ fall by a larger share than the fall. The other waits are read as the shape of the lever, not as a choice. 17 days of October - December and February - July are seen: a candidate, not a find.
+
+## State (30.12, paused on the coordinator's word: srv overloaded; no $ of any new row yet)
+
+**Done.** The rows and the reading rule above. The code: `--sticks double-wait --stick-waits` (`assembly/read/waits.rs`, `rows/sticks/double/wait.rs`), glue `tools/p42/tk1125/stick-wait/run.sh`, CI green on 25134ceca. On srv `/tmp/tk1125-wait` (kept): H-639's lots unpacked (`lots/`), the built reader (`tgt/`), the stopped stick lots of both ranges cut out for the walk (`walkin/`: October - December 28 995 rows, February - July 65 554, four flights and four grids, every contract of the sticks' cells).
+
+**Not done.** Neither walk finished (`walk-wait.tsv` of both ranges is empty), so no count of item 2, no price of items 3 - 4 and no reading of item 5.
+
+**Left.** 1. `run.sh walk oct` and `run.sh walk fj` - or, narrower, a walk of the lots whose limit did not fill within the wait alone. 2. `run.sh read <range>` (gates: version 4 4 362 | 1 366 $, D4 at 100 ms 10 000 | 2 077 $), or those sale prices fed to the row replay of `t3/tk1125-fast-rows`. 3. The result on this page; delete `/tmp/tk1125-wait`.
