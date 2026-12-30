@@ -159,7 +159,7 @@ MAGMAUSDT short, 28 December 2026, UTC; version 4, road 4 ms, no brake; price st
 
 ## C: version 4 + the 3 - 5 % sticks (a candidate, not the first robot)
 
-`H-639`, `H-642`; the frozen cell `d4 life=40 caps=300 room=500`, launch brake, 4 ms, judged at the **send** (`double-set.md`, `double-days.md`). Code: master `af3c070d5`; rows are replayed by `alpha-rows` (`looks/lots/src/`), the sticks' lots come from `looks/src/assembly/rows/sticks/`.
+`H-639`, `H-642`; the frozen cell `d4 life=40 caps=300 room=500`, launch brake, 4 ms, judged at the **send** (`double-set.md`, `double-days.md`). Code: master `af3c070d5` (the line numbers below are of it), `resting=on`: master `41972b5ec`; rows are replayed by `alpha-rows` (`looks/lots/src/`), the sticks' lots come from `looks/src/assembly/rows/sticks/`.
 
 **Figures (backtest).** February - July | 1 October - 18 December: 8 170 | 1 701 $ (version 4: 4 387 | 1 370), fall 7.17 | 5.88 %. 1 February - 29 December, one deposit: x 1.66 of version 4, fall 7.25 against 7.17 %; on the 72 days it was not chosen on x 1.44, fall 6.73 against 6.38 %. With every sent order holding its room, as a robot must: 8 143 | 1 643 $, falls the same; 1 February - 29 December 11 731 $ against version 4's 7 082 (x 1.66), the 72 days 1 950 against 1 404 (x 1.39). 2025 is **not read**. Version 4 stays the first robot.
 

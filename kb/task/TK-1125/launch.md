@@ -151,7 +151,7 @@ Rows are counted on the 4 ms lots (now the main road), before the stop-charge re
 | 9a | the clock ends a bar before its last prints are heard | not known; exits 3 - 4 ms later about 0 | last print's arrival - bar end |
 | 10 | book for the size up to 100 ms old | not known | book age at send, factor |
 | 11 | live tape raw, the backtest's is the `aggTrade` archive | not known | record both |
-| 12 | resting orders hold nothing in the model | §3, margin | margin in use at every send |
+| 12 | resting orders hold nothing in the rows of this page | -27 \| -54 $ for version 4 (§3, margin) | margin in use at every send |
 | 13 | tick: engine's step vs `tickSize` | differ in 31 \| 23 % of the lots | both, per coin and day |
 | 14 | funding: none in the backtest | 11 \| 4 $ at a rate of 1 % | funding paid, per lot |
 
