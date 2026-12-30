@@ -1,12 +1,28 @@
 # TK-1125 H-644: a stick whose stop has fired must not keep version 4's order of its coin from being sent
 
-The code of this page is not in the tree (the lever did not pay): tag `archive/tk1125-h644-fired-stop`, srv `bin/alpha-rows.65ef82abb`; Chronicle L-1225.
+The code of this page is not in the tree (the lever did not pay): tag `archive/tk1125-h644-fired-stop`, srv `bin/alpha-rows.65ef82abb`; Chronicle L-1225 and its correction.
 
 Owner: «выясни как удвоить прибыль без просадки или с малой просадкой» · «или приблизиться к удвоению».
 
-## Result (30.12): no row meets the reading rule - C stays; the thesis is false by its own line
+## Result (30.12): no row meets the reading rule on February - July - C stays
 
-**The lots it meant to bring back are few: at version 4's send the stop of the stick that holds its coin has already fired for only 25 | 20 lots a grid (56 | 85 $, 0.7 | 5 % of C's $), and in C3 the stick's $ still fill most of that room.** All measured on stored filled lots, judged at the send, February - July | 1 October - 18 December 2026, $ on 500 $, four grids / 4.
+**Corrected by the verifier (`docs/research/reviews/tk1125-verifier-2026-12-30-two-levers.md`): this page's rule for "the stick was stopped" (the limit rested, or 0.75 % or more lost) misses 46 | 38 % of the sticks' stops, those where the price came back during the flight. The engine's own exit reason, the verifier's replay on the same lots, 4 ms, judged at the send:**
+
+| | this page's rule | the engine's exit reason |
+|---|---|---|
+| sticks stopped, a grid | 501 \| 209 | **927.5 \| 336.25** |
+| version 4 refused while the holding stick's stop had fired | 25 \| 20 | **69 \| 35** of 292 \| 112 |
+| C3, $ against C | -0.2 \| +1.0 % | -0.1 \| +0.9 % |
+| C4 | +0.1 \| +4.5 % | **+1.5 \| +7.4 %** |
+| C5 (the stick's $ leave the room too) | +0.4 \| +4.5 % | **+2.3 \| +11.0 %** |
+| largest fall, C3 - C5 (C 7.17 \| 5.88 %) | 7.61 \| 5.80 - 5.93 | 7.61 \| 5.80 |
+
+- **The word stands:** the rule asks + 5 % $ on both ranges; C4 and C5 reach it on October - December, no row does on February - July (+ 2.3 % at most, with every other exit of a stick counted as a fired stop too).
+- **What works:** C5 is a small plus on both ranges at a fall 0.44 point deeper on February - July and 0.08 smaller on October - December. Not counted by the engine's reason: the bad case, the stresses, the other roads. Its place is new days from 30.12, not another look at these.
+- Everything below is by this page's own rule and too low where it counts fired stops.
+
+
+**By this page's rule the lots it meant to bring back are few: at version 4's send the stop of the stick that holds its coin has already fired for only 25 | 20 lots a grid (56 | 85 $, 0.7 | 5 % of C's $), and in C3 the stick's $ still fill most of that room.** All measured on stored filled lots, judged at the send, February - July | 1 October - 18 December 2026, $ on 500 $, four grids / 4.
 
 | 4 ms | $ | against C | fall % | bad case % | risk-reward | lots a grid | first ms missed, $ | half of fast winners missed, $ |
 |---|---|---|---|---|---|---|---|---|
