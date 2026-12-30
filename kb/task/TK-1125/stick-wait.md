@@ -6,6 +6,57 @@ Owner: «выясни как удвоить прибыль без просадк
 
 **Known against it.** On version 4's own lots a 20 ms wait gave 2 149 | 1 035 $ against 2 480 | 1 031 at 100 ms (`stop-slip.md`, «Waits and offsets»). The 3 - 5 % sticks have a nearer stop (1.25 % at most) and smaller sizes, so the wait is changed for them alone; version 4's lots keep 100 ms.
 
+## Result (30.12; the base, rows and rule below were written first)
+
+All numbers measured on stored lots, seen days: FJ = February - July, OD = 1 October - 18 December 2026; $ on a 500 $ deposit; fall (largest) and bad case in % of 500 $.
+
+**Word by the rule: the named row (20 ms) is not better than C.** The $ are within 1 % (-0.85 | +0.02 %), but the fall moves by 0.1 point, the bad case on OD is deeper (5.92 against 5.88) and it is under C under both stresses on FJ. The thesis is not met on C: there is no long tail left to cut.
+
+| wait, 4 ms | $ FJ \| OD | fall % | bad case % | risk-reward | half of fast winners missed, $ | first ms missed, $ |
+|---|---|---|---|---|---|---|
+| 0 ms (market at once) | 7 659 \| 1 302 | 6.42 \| 7.91 | 6.48 \| 8.52 | 1.65 \| 1.61 | 3 729 \| 273 | 6 673 \| 1 028 |
+| 10 ms | 8 132 \| 1 665 | 6.99 \| 5.93 | 6.99 \| 5.97 | 1.85 \| 2.01 | 4 302 \| 573 | 6 904 \| 1 094 |
+| **20 ms (named)** | **8 101 \| 1 702** | 7.09 \| 5.88 | 7.11 \| 5.92 | 1.86 \| 2.03 | 4 291 \| 605 | 6 874 \| 1 095 |
+| 50 ms | 8 143 \| 1 715 | 7.62 \| 5.88 | 7.62 \| 5.88 | 1.88 \| 2.06 | 4 338 \| 624 | 6 902 \| 1 092 |
+| 100 ms (= C) | 8 170 \| 1 701 | 7.17 \| 5.88 | 7.21 \| 5.88 | 1.88 \| 2.04 | 4 367 \| 617 | 6 918 \| 1 094 |
+
+**Why.** By 20 ms 70 | 68 % of the resting limits have filled. The other 30 | 32 % go to the market 80 ms earlier, and about 40 | 50 % of those would still have filled (44 of 117 | 28 of 57 lots a grid). The lots it saves are small under the 300 $ ceiling. The two lots of the thesis are already cut by the ceiling: PIEVERSEUSDT -31.2 $ under 20 and 100 ms alike, TACUSDT -28.5 against -28.8 $. On OD AINUSDT (-16.8 $ at 100 ms) leaves the worst five and POWERUSDT (-15.7 $) becomes the worst.
+
+**The shape.** 10 ms is the only wait with a smaller fall on FJ (6.99, -0.18) at $ -0.5 %, under the 0.5 point the rule asks, and it loses 2 % on OD. The market at once (0 ms) lowers the FJ fall to 6.42 and costs 6 | 23 % of the $, with the OD fall 7.91.
+
+**What works, and what next.** In $ every wait beats the market at once (0 ms). The lever against the fall here is the order's ceiling, already in C. The wait could matter again only if the ceiling were raised: the thesis's two lots were large at 500 $.
+
+### Named row beside C, other roads ($ FJ \| OD, bad case %)
+
+| road | 20 ms | C (100 ms) |
+|---|---|---|
+| 3 ms | 9 149 \| 2 224 (7.08 \| 6.20) | 9 199 \| 2 243 (7.16 \| 5.24) |
+| as in life 0.6 | 7 698 \| 1 737 (7.77 \| 6.79) | 7 761 \| 1 763 (7.85 \| 6.68) |
+| as in life 1.5 | 6 853 \| 1 395 (8.08 \| 7.57) | 6 940 \| 1 423 (7.98 \| 7.37) |
+| as in life 3 | 5 487 \| 993 (9.72 \| 8.20) | 5 620 \| 1 031 (8.55 \| 8.05) |
+
+Long | short at 4 ms, $: 20 ms FJ 5 843 | 2 258, OD 1 036 | 666; C FJ 5 893 | 2 277, OD 1 051 | 651.
+
+Months of the named row, $ (C's): Feb 323 (346), Mar 708 (702), Apr 1 970 (1 993), May 1 650 (1 654), Jun 2 305 (2 315), Jul 1 133 (1 147), Oct 956 (936), Nov 413 (429), Dec 1-18 332 (337).
+
+Worst five lots of 20 ms, $: FJ PIEVERSEUSDT -31.2, TACUSDT -28.5, FIOUSDT -20.6 (version 4), TAUSDT -17.3, ALCHUSDT -16.4; OD POWERUSDT -15.7, AGTUSDT -13.7, IRYSUSDT -10.3, KOMAUSDT -9.9, CVCUSDT -9.3.
+
+### The count (stick lots a grid at 4 ms, any life up to 60 ms)
+
+| | stopped | the limit took at arrival | rested | filled by 0 / 5 / 10 / 20 / 50 / 100 ms | not within 100 ms |
+|---|---|---|---|---|---|
+| FJ | 927.5 | 534.75 | 392.75 | 127 / 98 / 28 / 23 / 31 / 13 | 73 |
+| OD | 336.25 | 159.5 | 176.75 | 81 / 29 / 6 / 4 / 18 / 10 | 29 |
+
+### Checks
+
+- The new walk's sales equal the stored walk's on every sale both hold: 22 896 (OD), 36 432 and 30 360 (FJ), 0 differ.
+- The tables of the pass and the 100 ms tables are those of `fast-rows.md` byte for byte; C from them is 8 169.9 | 1 701.1 $.
+- A later sale not walked: 0.75 (FJ) | 1 (OD) lot a grid at 4 ms; they keep the stored exit.
+- August, September, 19 - 29 December and 2025 were not read.
+
+Tables: `stick-wait/rows-<wait>.tsv`, `stick-wait/wait-count.tsv`; glue `tools/p42/tk1125/stick-wait/`; the walk's new sales on the box, `offload-srv-2026-12-28/tk1125-stick-wait-walk.tar.zst`.
+
 ## Base and rows (30.12, written before any $ of a new row; they replace the D4 rows below)
 
 **Base C** (the critic's frozen cell): `d4 life=40 caps=300 room=500` - version 4 + list sticks + still longs off the list, an order lives 40 ms, every 3 - 5 % stick's order at most 300 $, at most 500 $ out in all, the room and «one lot a coin and side» judged at the send, launch brake. At 4 ms, February - July | 1 October - 18 December: 8 170 | 1 701 $, largest fall 7.17 | 5.88 %, bad case 7.21 | 5.88 %, risk-reward 1.88 | 2.04.
