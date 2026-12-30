@@ -21,9 +21,8 @@ pub struct Info {
     /// fine by each K, in the order of `deal::Memory`: at the blow, the evening before, and both with the earlier range's coarsenings
     pub k: [bool; 4],
     pub broken: bool,
-    /// the day before: the highest minute close over the lowest less 1, and its $
+    /// the day before: the highest minute close over the lowest less 1
     pub range: Option<f64>,
-    pub vol: Option<f64>,
     /// ms from the first 5 % print to the bounce, and from the order's arrival to the fill
     pub delay: i64,
     pub wait: i64,
@@ -80,14 +79,12 @@ pub(crate) fn study(mut cases: Cases, a: &Ctx<'_>, (floor, last): (i64, i64)) ->
             days.insert(&lot.coin, read);
         }
     }
-    let btc = bars::minutes(a.bars, "BTCUSDT", floor, last)?;
     let mut info = Vec::with_capacity(cases.lots.len());
     for (lot, m) in cases.lots.iter().zip(&cases.meta) {
         let day = m.t_blow.div_euclid(DAY_MS);
         let line = lines
             .get(&lot.coin)
             .with_context(|| format!("{}: no day", lot.coin))?;
-        let minute = usize::try_from(m.t_blow.rem_euclid(DAY_MS) / 60_000)?;
         let at_blow = steps::fine(line.kept(m.t_blow), lot.p_in);
         let (eve, last_known) = own
             .get(&lot.coin)
@@ -106,7 +103,6 @@ pub(crate) fn study(mut cases: Cases, a: &Ctx<'_>, (floor, last): (i64, i64)) ->
                 .get(lot.coin.as_str())
                 .and_then(|d| d.get(&(day - 1)))
                 .map(|d| d.closes),
-            vol: m.vol,
             delay: m.delay,
             wait: m.wait,
             still: [None; 5],

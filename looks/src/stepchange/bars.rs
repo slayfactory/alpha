@@ -64,11 +64,11 @@ pub fn days(root: &Path, sym: &str, first: i64, last: i64) -> Result<HashMap<i64
                 .copied()
                 .filter(|&x| x > 0)
         };
-        let (Some(high), Some(low), Some(close)) =
-            (column(1).max(), column(2).min(), column(3).next_back())
-        else {
+        // a day with no high, low or close of its own is not in the file
+        if column(1).max().is_none() || column(2).min().is_none() || column(3).next_back().is_none()
+        {
             return;
-        };
+        }
         let ratio = |a: i64, b: i64| {
             let millionths = i128::from(a - b) * 1_000_000 / i128::from(b);
             f64::from(u32::try_from(millionths).unwrap_or(u32::MAX)) / 1e6

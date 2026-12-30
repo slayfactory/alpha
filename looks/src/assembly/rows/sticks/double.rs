@@ -1359,7 +1359,7 @@ fn items_of<'p>(g: &'p Ground<'_>, books: &[(i64, Books4)]) -> Result<Items<'p>>
                     .and_then(|b| b.body.as_ref())
                     .is_none_or(|b| b.exit.is_none()),
             );
-            out.insert((f.flight, p.at), Item::new(p, found, 0, false));
+            out.insert((f.flight, p.at), Item::new(p, found));
         }
         println!(
             "books\t{}\t{} ms\t{} lots of version 4, {blind} with no book picture",

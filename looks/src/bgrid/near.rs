@@ -9,7 +9,6 @@ use super::Args;
 /// One order row of a cell.
 #[derive(Clone)]
 pub struct Order {
-    pub grid: u32,
     pub coin: String,
     pub sd: i8,
     pub t_blow: i64,
@@ -17,7 +16,6 @@ pub struct Order {
     pub t_gone: i64,
     pub gone: String,
     pub price: f64,
-    pub extreme: f64,
     /// the sends that came to nothing, as the engine wrote them; `None` = the run has no `dropped` column
     pub dropped: Option<String>,
 }
@@ -32,7 +30,6 @@ pub fn orders(a: &Args, cells: &[u32]) -> Result<Vec<Order>> {
             &head,
             [
                 "cell",
-                "phase",
                 "coin",
                 "sd",
                 "t_blow_ms",
@@ -40,7 +37,6 @@ pub fn orders(a: &Args, cells: &[u32]) -> Result<Vec<Order>> {
                 "t_gone_ms",
                 "gone",
                 "price",
-                "extreme",
             ],
         )?;
         let dropped = tsv::places(&head, ["dropped"]).ok();
@@ -50,8 +46,7 @@ pub fn orders(a: &Args, cells: &[u32]) -> Result<Vec<Order>> {
                 Some(x) => Some(tsv::fields(&line, x)?[0].to_string()),
                 None => None,
             };
-            let [cell, grid, coin, sd, t_blow, t_order, t_gone, gone, price, extreme] =
-                tsv::fields(&line, &at)?;
+            let [cell, coin, sd, t_blow, t_order, t_gone, gone, price] = tsv::fields(&line, &at)?;
             let cell: u32 = tsv::parse(cell)?;
             let t_blow: i64 = tsv::parse(t_blow)?;
             let d = t_blow.div_euclid(DAY_MS);
@@ -59,7 +54,6 @@ pub fn orders(a: &Args, cells: &[u32]) -> Result<Vec<Order>> {
                 continue;
             }
             out.push(Order {
-                grid: tsv::parse(grid)?,
                 coin: coin.to_string(),
                 sd: tsv::parse::<i8>(sd)?.signum(),
                 t_blow,
@@ -67,7 +61,6 @@ pub fn orders(a: &Args, cells: &[u32]) -> Result<Vec<Order>> {
                 t_gone: tsv::parse(t_gone)?,
                 gone: gone.to_string(),
                 price: tsv::parse(price)?,
-                extreme: tsv::parse(extreme)?,
                 dropped: drops,
             });
         }

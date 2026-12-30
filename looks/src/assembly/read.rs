@@ -467,8 +467,6 @@ fn stop_limit(x: &Prints, l: &Lot, flight: i64, w: Option<&Walked>, forward: boo
     out.filled = sale.filled;
     out.limit = sale.may;
     out.book_worse = out.limit.is_some() && sd * (w.p_out - l.stop_px) >= 0.0;
-    // where the limit was sent (it did not take at its arrival)
-    if out.limit.is_some() {}
     if !forward {
         return;
     }

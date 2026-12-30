@@ -49,7 +49,7 @@ fn multiple(n: usize) -> f64 {
 }
 
 impl<'a> Item<'a> {
-    pub fn new(prep: &'a Prep, book: Option<Book>, key: u32, stick: bool) -> Self {
+    pub fn new(prep: &'a Prep, book: Option<Book>) -> Self {
         let mut at = Vec::new();
         at.resize_with(level(TOP) + 1, OnceLock::new);
         Item {
