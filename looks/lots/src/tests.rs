@@ -628,6 +628,16 @@ fn an_unfilled_order_holds_its_room_until_it_is_gone() {
     // on a list coin the order is gone 1 s after it arrived, and the cancel takes 4 ms
     assert_eq!(made_resting(&lot_at(1_007), "v4 resting=on").1, 0);
     assert_eq!(made_resting(&lot_at(1_018), "v4 resting=on").1, 1);
+    // however long its wave lived
+    let long = orders
+        .iter()
+        .map(|o| Sent {
+            gone: o.arrive + 5_000,
+            ..o.clone()
+        })
+        .collect();
+    let g = with_sent(vec![lot(Stream::V4, "CCC", 1_018, 0.01)], long);
+    assert_eq!(made_resting(&g, "v4 resting=on").1, 1);
     // on a still coin it stands to the end of its wave
     let still: Vec<Sent> = orders
         .iter()
@@ -745,5 +755,22 @@ fn the_sent_orders_are_checked_against_the_lots() {
         coin: "CCC".to_owned(),
         ..order.clone()
     };
-    assert!(!check_sends(&with_sent(vec![a], vec![order, extra_order])).1);
+    assert!(
+        !check_sends(&with_sent(
+            vec![a.clone()],
+            vec![order.clone(), extra_order]
+        ))
+        .1
+    );
+    // version 4 on a list coin filled after its 1 s life is a sent order and no lot; on a still coin it is one
+    let late_fill = |line| Sent {
+        coin: "CCC".to_owned(),
+        gone: order.arrive + 5_000,
+        line,
+        ..order.clone()
+    };
+    let list = vec![order.clone(), late_fill(false)];
+    assert!(check_sends(&with_sent(vec![a.clone()], list)).1);
+    let still = vec![order.clone(), late_fill(true)];
+    assert!(!check_sends(&with_sent(vec![a], still)).1);
 }

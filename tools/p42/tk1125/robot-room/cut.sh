@@ -16,7 +16,7 @@ on() { # <out name> <--one-deposit or nothing> <range from>...
   local name=$1 one=$2; shift 2
   local files= f
   for f in "$@"; do files="$files $(ls $T/lots-${f}_*-4ms.tsv.zst $C/sends-${f}_*-4ms.tsv.zst)"; done
-  $W/tgt/release/alpha-rows --threads 6 --extra $one --rows $W/rows $files > $C/$name.tsv 2> $C/$name.err || { tail -20 $C/$name.err; exit 1; }
+  $W/tgt/release/alpha-rows --threads 2 --extra $one --rows $W/rows $files > $C/$name.tsv 2> $C/$name.err || { tail -20 $C/$name.err; exit 1; }
   awk -F'\t' '$1=="row" && $4=="all"{print $2"|"$3"|fall%="$7"|rr="$9"|usd="$10"|lots="$12}' $C/$name.tsv
 }
 

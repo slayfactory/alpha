@@ -24,7 +24,7 @@ get() {
 
 one() { # <range dir> <from> <to> <work dir of sn/> <tick store>
   local s=$(date +%s)
-  $R/alpha-look assembly --range $1 $2 $3 $4 0 0 0 --sends --stick-cells 4:8504:8704 --tape $5 --threads 4 --out $T \
+  $R/alpha-look assembly --range $1 $2 $3 $4 0 0 0 --sends --stick-cells 4:8504:8704 --tape $5 --threads 2 --out $T \
     > $W/sends-$2.log 2>&1 || { tail -20 $W/sends-$2.log; exit 1; }
   grep -E '^sends' $W/sends-$2.log
   echo "wall sends $2 $(( $(date +%s) - s )) s"
@@ -43,7 +43,7 @@ on() {
   local files= f
   for f in "$@"; do files="$files $(ls $T/lots-${f}_*-4ms.tsv.zst $T/sends-${f}_*-4ms.tsv.zst)"; done
   local s=$(date +%s)
-  $R/alpha-rows --threads 6 --extra $one --rows $W/rows $files > $O/$name.tsv 2> $O/$name.err || { tail -20 $O/$name.err; exit 1; }
+  $R/alpha-rows --threads 2 --extra $one --rows $W/rows $files > $O/$name.tsv 2> $O/$name.err || { tail -20 $O/$name.err; exit 1; }
   echo "wall rows $name $(( $(date +%s) - s )) s"
 }
 

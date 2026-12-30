@@ -15,6 +15,8 @@ const USAGE: &str = "alpha-rows [--gate] [--one-deposit] [--against] [--check-se
 SPEC: [name:] [v4|set|d4|dc|f] streams=v4,s,c life=20 room=1000 caps=S,C big=2 under=1 bigmax=500 brake=on|off \
 marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B cut=2025-10-10,2025-10-11 \
 blind=drop|keep judge=send|fill apart=on|off resting=on|off rests=refuse|cancel\n\
+resting=on (default off): every sent order holds its room and coin; needs the sends- table of the flight, judge=send, apart=on, \
+road=3|4|6|8, and no missed=, first=, cut= or blind=drop; rests=refuse (default) or cancel\n\
 --print: the same ranges with the empty-book lots at their print, read by the marks";
 
 struct Asked {

@@ -180,10 +180,12 @@ pub fn table(grounds: &[Ground], specs: &[Spec], threads: usize, more: bool) -> 
 
 /// The longest life of a stick's order whose fill the tables of lots hold, ms.
 const HELD_WAIT: i64 = 60;
+/// Version 4's life on a list coin: a later fill of such an order is no lot of the tables.
+const LIFE_WAIT: i64 = 1_000;
 
 /// The tables of lots against the sent orders of the same range and flight: every lot must be a sent order that filled when the
-/// lot says (stream, grid, coin, side, arrival), and every filled order the tables hold lots of (version 4's all, a stick filled
-/// within 60 ms) must be a lot. The order's $ may differ (a thin book's lot is smaller than the engine's order): counted, not
+/// lot says (stream, grid, coin, side, arrival), and every filled order the tables hold lots of (version 4's on a still coin all,
+/// on a list coin those filled within its 1 s life, a stick filled within 60 ms) must be a lot. The order's $ may differ (a thin book's lot is smaller than the engine's order): counted, not
 /// held against. Returns the lines and whether no order is missing on either side.
 #[must_use]
 pub fn check_sends(grounds: &[Ground]) -> (String, bool) {
@@ -233,7 +235,10 @@ pub fn check_sends(grounds: &[Ground]) -> (String, bool) {
                 let filled_orders: Vec<_> = orders.iter().filter(|x| x.1 .1).collect();
                 let not_a_lot = filled_orders
                     .iter()
-                    .filter(|x| stream == Stream::V4 || x.1 .0.wait() <= HELD_WAIT)
+                    .filter(|x| match stream {
+                        Stream::V4 => x.1 .0.line || x.1 .0.wait() <= LIFE_WAIT,
+                        Stream::S | Stream::C => x.1 .0.wait() <= HELD_WAIT,
+                    })
                     .filter(|x| !held.contains(x.0))
                     .count();
                 met &= not_sent == 0 && other == 0 && not_a_lot == 0;

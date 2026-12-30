@@ -17,8 +17,8 @@ on() { # <out name> <--one-deposit or nothing> <range from>...
     lots="$lots $(ls $T/lots-${f}_*-4ms.tsv.zst)"
     both="$both $(ls $T/lots-${f}_*-4ms.tsv.zst $T/sends-${f}_*-4ms.tsv.zst)"
   done
-  $W/tgt-master/release/alpha-rows --threads 6 --extra $one --rows $G/rows-off $lots > $G/$name-master.tsv 2> $G/$name-master.err
-  $W/tgt/release/alpha-rows --threads 6 --extra $one --rows $G/rows-off $both > $G/$name-new.tsv 2> $G/$name-new.err
+  $W/tgt-master/release/alpha-rows --threads 2 --extra $one --rows $G/rows-off $lots > $G/$name-master.tsv 2> $G/$name-master.err
+  $W/tgt/release/alpha-rows --threads 2 --extra $one --rows $G/rows-off $both > $G/$name-new.tsv 2> $G/$name-new.err
   if cmp -s $G/$name-master.tsv $G/$name-new.tsv; then
     echo "gate $name EQUAL $(wc -l < $G/$name-new.tsv) lines $(sha256sum < $G/$name-new.tsv | cut -c1-16)"
   else
