@@ -127,7 +127,7 @@ Version 4's cell goes 1 534 -> 1 065 $, the sticks' cell 1 451 -> 1 028 $.
 
 ## The robot that waits: rule W (written before any number of it)
 
-W = send when a print of a later ms arrives, or 1 ms after the last message heard of the bounce's ms by the robot's own clock, whichever is first. (First form, as written before the numbers: «or 1 ms after the first message of the bounce's ms»; 90.8 | 93.0 of 100 sends equal to the engine's.) It decides on what is in hand and costs at most one ms of road over the present rule. It takes the whole ms as read after 1 ms; a ms whose prints reach the robot over more than 1 ms is not covered and is not measured here.
+W = send when a print of a later ms arrives, or 1 ms after the last message heard of the bounce's ms by the robot's own clock, whichever is first. (First form, as written before the numbers: «or 1 ms after the first message of the bounce's ms»; 90.8 | 93.0 of 100 sends equal to the engine's.) It decides on what is in hand and costs at most one ms of road over the present rule. A ms whose prints stop for more than 1 ms on their way to the robot is cut short: 1.4 | 1.2 of 100 sends differ from the engine's (table A).
 
 No new run: a road of n ms under W is at worst the present rule's n + 1 ms, so the stored 3, 4 and 6 ms rows bound it.
 
@@ -150,5 +150,5 @@ No new run: a road of n ms under W is at worst the present rule's n + 1 ms, so t
 | C, 72 days | 2 643 (6.39) | 1 997 (6.73) | 903 (13.52) |
 | C, 1 February - 29 December | 14 085 (7.16) | 11 862 (7.25) | 8 301 (13.52) |
 
-- The stored roads are 3, 4, 6 and 8 ms; 5 ms (W on the middle of a crowd at worst, charged as 4) is not among them: a 2.7 ms road under W is 3.7 ms at most and stands inside the 3 ms row.
+- The stored roads are 3, 4, 6 and 8 ms; 5 ms is not among them and is read on the 6 ms row: a 2.7 ms road under W is 3.7 ms at most and stands inside the 3 ms row.
 - On a print 72 % of the next ms come within 1 ms (table above): there W sends on the print, earlier than its clock.

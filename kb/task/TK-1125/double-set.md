@@ -3,7 +3,7 @@
 **C (frozen): version 4 + the 3 - 5 % sticks, each stick's order at most 300 $ and living 40 ms, never more than 500 $ out.**
 **Judged at the send, as a robot can: 8 170 | 1 701 $ (x 1.86 | x 1.24 of version 4) at a fall of 7.17 | 5.88 % on seen days.** At the fill, a replay's convention: 8 621 | 1 888 $ (x 1.98 | x 1.38), 7.17 | 5.80 %. On new days, 1 in 20 histories of 72 days falls over 8.6 % (critic, model, at the fill).
 
-**The moment of the refusal** (verifier, `docs/research/reviews/tk1125-verifier-2026-12-30-double-join.md`): the room and «one lot a coin and side» are judged at the order's send, by what is open or already on its way; once sent an order is not taken back; orders of one ms go version 4, then the listed sticks, then the still ones. The tables hold filled orders only: the unfilled orders' hold on the room would take about 2 | 22 $ more from C (the verifier's estimate).
+**The moment of the refusal** (verifier, `docs/research/reviews/tk1125-verifier-2026-12-30-double-join.md`): the room and «one lot a coin and side» are judged at the order's send, by what is open or already on its way; once sent an order is not taken back; orders of one ms go version 4, then the listed sticks, then the still ones. The tables hold filled orders only: with every sent order in the room C makes 27 | 58 $ less (`robot-room.md`).
 
 Owner: «выясни как удвоить прибыль без просадки или с малой просадкой» · «или приблизиться к удвоению» · «ты куда то не туда свернул. опять взлом системы за счет риска» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 

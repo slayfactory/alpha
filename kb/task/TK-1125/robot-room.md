@@ -49,7 +49,7 @@ Unfilled version 4 orders on list coins a grid are now the verifier's targets: 1
 
 ## Result (stored 4 ms lists and tables, no engine run)
 
-**The thesis is false: with every sent order holding its room and coin, C keeps 96.6 % of its $ on 1 October - 18 December (1 643 of 1 701) and 97.7 % on the 72 days (1 950 of 1 997).** February - July 99.7 %. **C's rule is (a)**, by the rule above: it costs 0.3 % on February - July and 3.4 % on October - 18 December, not over 1 % on both. Falls and risk / reward barely move.
+**The thesis is false: with every sent order holding its room and coin, C keeps 96.6 % of its $ on 1 October - 18 December (1 643 of 1 701) and 97.7 % on the 72 days (1 950 of 1 997).** February - July 99.7 %. **C's rule is (a)**, by the rule above: it costs 0.3 % on February - July and 3.4 % on October - 18 December, not over 1 % on both. This is the cost of the room. The refusal itself costs 0 $ on both ranges (the verifier's replay). C's falls and risk / reward barely move; version 4's fall on the 72 days goes from 6.38 to 5.86 %.
 
 Gate 2: with `resting` off the rows of C and version 4 are the lines of the tables that were byte-equal to master's program (`tools/p42/tk1125/robot-room/gate.sh`): 168, 40 and 84 lines identical.
 
