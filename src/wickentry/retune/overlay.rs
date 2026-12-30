@@ -3,7 +3,7 @@
 //!
 //! * the Kalman centre: `Scan::gc`, the live centre the entry reads (the `centre` column of a fill is `gc[s]` of its decision second `s`), one point per second at `u_s = w0 + 1000 s` (the time the level of second `s` is decided; the order is live `LAT` ms later);
 //! * the burst signal: the transitions of `Scan::act`, the armed mask the scan reads (selector AND range gate AND the share mask of an R2 cell). The mask is one array for both ladders, so every transition is written twice, once for the buy side and once for the sell side;
-//! * the resting limit orders: the scans the engine ran (`engine::gen_counted_traced`, one `Seg` per scan of a rung) replayed second by second with the level `msgs::wanted` reads (the conditions of `Scan::next_entry` without the reach of the second's prints); seconds at the same level are one order,
+//! * the resting limit orders: the scans the engine ran (`engine::gen_counted_traced_memo`, one `Seg` per scan of a rung) replayed second by second with the level `msgs::wanted` reads (the conditions of `Scan::next_entry` without the reach of the second's prints); seconds at the same level are one order,
 //!   `t_from` / `t_to` = live from `u_s + LAT` to the end of the last such second, a filled order ends at the fill print. The order of a fill is the run whose last second is the fill's decision second: its level is the fill's `level`.
 //!
 //! Only the stretches around the fills are kept (`PRE_S` before the first entry, `POST_S` after the last exit of a window's fills, merged where they touch).
@@ -78,7 +78,7 @@ impl OvSink {
         }
     }
 
-    /// Keep the stretches around the accounted fills of the window run: `sc` the scan the cell ran, `lad` its ladder, `segs` the scans of its rungs (`gen_counted_traced`), `fills` the final fills (netted), `i1` the end of the window's prints.
+    /// Keep the stretches around the accounted fills of the window run: `sc` the scan the cell ran, `lad` its ladder, `segs` the scans of its rungs (`gen_counted_traced_memo`), `fills` the final fills (netted), `i1` the end of the window's prints.
     pub(super) fn capture(
         &mut self,
         sc: &Scan,

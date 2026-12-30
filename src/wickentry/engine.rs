@@ -1684,21 +1684,6 @@ pub fn gen_counted(
     gen_core(sc, i0, i1, prm, led, out, memo, None, cnt, None, None)
 }
 
-/// `gen_counted` that also records the scans of the rungs (`Seg`) into `segs`: the fills and the counters are those of `gen_counted` bit for bit (the record only reads the loop's own decisions). The retune's `--dump-fills` overlays read the scans.
-pub fn gen_counted_traced(
-    sc: &Scan,
-    i0: usize,
-    i1: usize,
-    prm: &Params,
-    led: &mut Ledger,
-    out: &mut Vec<Fill>,
-    memo: Option<&mut WalkMemo>,
-    cnt: &mut Drops,
-    segs: &mut Vec<Seg>,
-) -> Rej {
-    gen_core(sc, i0, i1, prm, led, out, memo, Some(segs), cnt, None, None)
-}
-
 /// `gen_counted` with the first entries of the rungs read from `ents` (`EntryMemo`, with the scan class of the cell) when it is given: the fills, the counters and the memo-free output are those of `gen_counted` bit for bit.
 #[allow(clippy::too_many_arguments)]
 pub fn gen_counted_memo(
@@ -1715,7 +1700,7 @@ pub fn gen_counted_memo(
     gen_core(sc, i0, i1, prm, led, out, memo, None, cnt, ents, None)
 }
 
-/// `gen_counted_traced` with the rung scans read from `ents`, as `gen_counted_memo`.
+/// `gen_counted_memo` that also records the scans of the rungs in `segs`.
 #[allow(clippy::too_many_arguments)]
 pub fn gen_counted_traced_memo(
     sc: &Scan,

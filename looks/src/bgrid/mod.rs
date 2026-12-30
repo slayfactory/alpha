@@ -26,53 +26,24 @@ pub struct Args {
     pub from: NaiveDate,
     #[arg(long)]
     pub to: NaiveDate,
-    /// the run directories of the four grids (the one-clock copies, or the engine's own runs for `--stage hand`)
+    /// the run directories of the four grids (the one-clock copies)
     #[arg(long, num_args = 1.., required = true)]
     pub runs: Vec<PathBuf>,
-    /// their walked lots
-    #[arg(long, required_if_eq("stage", "tables"))]
-    pub walk: Option<PathBuf>,
     /// the cells: `id:bounce:offset`; the live one is 3404
-    #[arg(long, num_args = 1.., required_if_eq("stage", "tables"))]
+    #[arg(long, num_args = 1..)]
     pub cell: Vec<String>,
-    /// the seen days only: the runs whose walked lots join the charge of an exit without a book
-    #[arg(long, num_args = 1.., requires = "charge_walk")]
-    pub charge_run: Vec<PathBuf>,
-    #[arg(long, requires = "charge_cell")]
-    pub charge_walk: Option<PathBuf>,
-    #[arg(long, requires = "charge_run")]
-    pub charge_cell: Option<u32>,
     #[arg(long, default_value = alpha::wickentry::tape::ROOT)]
     pub tape: PathBuf,
-    /// the live row: $, lots a grid, fall; the reading stops if it is not reproduced
-    #[arg(long, num_args = 3, required_if_eq("stage", "tables"))]
-    pub gate: Vec<f64>,
-    /// a row of two settings, one for each side: `long=ROW,short=ROW`
-    #[arg(long)]
-    pub mix: Vec<String>,
-    /// stage `touch`: the cell of live's own orders in `blow-orders.tsv` (1504 in an engine's run, 3404 in a one-clock copy)
-    #[arg(long, default_value_t = 1504)]
-    pub order_cell: u32,
-    /// stage `touch`: a book store with the touched arrivals warmed; without it only the touches and their tape are listed
+    /// the book store with the arrivals of `moments.tsv` warmed; without it only the moments are written
     #[arg(long)]
     pub books: Option<PathBuf>,
-    /// stage `touch`: the near limit's cell among `--cell` (its lots give a touch fill its exit; needs `--walk`)
-    #[arg(long, requires = "walk")]
-    pub near: Option<u32>,
-    /// stage `quote`: the run's flight, ms (the same in and out)
-    #[arg(long, default_value_t = 4)]
-    pub flight: i64,
     /// stage `crossed`, `cell:ms`: of that cell only the sends a print goes beyond within so many ms of the arrival are judged
     /// (H-633's order lives 20 ms: no other send of it can give a lot), and only their books are warmed
     #[arg(long, num_args = 1..)]
     pub sends_within: Vec<String>,
-    /// `tables`, `hand`, `touch`, `quote`, `crossed` or `refused`
-    #[arg(long, default_value = "tables")]
+    /// `crossed`, the one stage left (it must be given)
+    #[arg(long)]
     pub stage: String,
-    #[arg(long, default_value_t = 6)]
-    pub threads: usize,
-    #[arg(long, default_value_t = 4000)]
-    pub draws: usize,
     #[arg(long)]
     pub out: PathBuf,
 }

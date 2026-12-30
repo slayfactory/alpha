@@ -1,5 +1,7 @@
 # tools/compute/archive — перенесено П6 (TK-136, С-54), 10.10
 
+> 30.12 (TK-1128): scripts that no kept script, live doc, unit or workflow names left the working tree; the tables here still list them. One back: `git show archive/before-clean-2026-12-30:<path>`.
+
 Одноразовые скрипты прогонов: без заданий с 06.10 17:40 и без ссылок из живых доков и открытых тикетов (проверено по 22 открытым). Не запускать как есть: пути `/data/...` на счётной машине. Старые пути в логах тикетов (`TK-048-log` и др.) — исторические, не правятся. `tk048-chain94.sh` оставлен в `tools/compute/` (живое задание TK-048).
 
 | файл | группа | причина |
