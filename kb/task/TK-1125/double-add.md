@@ -53,6 +53,18 @@ Owner: «выясни как удвоить прибыль без просадк
 
 **Rows read:** 32 cells, 8 at the engine's book, 16 controls, on three roads.
 
+## Item 6: the add with the lot's own stop left (cells written before their numbers)
+
+Owner: «выясни как удвоить прибыль без просадки или с малой просадкой».
+
+**Thesis.** The added part pays and only the moved stop loses, so the add with the lot's own stop left earns more than a larger first order at the same bad case; false if the larger order does.
+
+**Two cells.** +0.5 stop, post-only at the point's price, **half** and **whole** of the first order; **the lot's stop left where it is**, one stored exit for both parts; the third at +2.5 % sold as now; brake on; at most 1 000 $ out. Everything else as in "the rule and the cells". This add risks more than what is won.
+
+**Beside each:** the larger version 4 at the row's bad case and the paired share; the same add at a random moment (4 draws); both ranges; all / long / short / still-coin longs; the most out. 3 ms and as in life only if at 4 ms one of the two beats its larger version 4 on both ranges.
+
+**The knock-on, split** (the part of a row's gap to version 4 that is neither the added part nor the same lots' first parts): the brake's sizes = the same lots at another brake share; the lots = those that no longer fit the deposit, less those that now do.
+
 ## Item 1: the count, no $ of a row
 
 Stored 4 ms lots of version 4. The way = from the price at the add's arrival to the lot's real exit, % of price per added part. "Net of taker fees": 0.035 % in, the lot's own exit fee out. "Book depth": the stored book's own walk for the added size. "Engine's book": the walk of the stored book, never better than the print; it is not usable here (see the rule below). Post-only: the filled coins only, maker fee in. Data: `double-add/count/`.
