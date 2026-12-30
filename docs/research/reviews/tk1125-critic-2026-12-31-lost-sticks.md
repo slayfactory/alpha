@@ -141,8 +141,8 @@ Owner: «чистый форвард это любой ансин разве н�
 
 Scope vs owner words: «любой ансин» - these days are unseen once; a second row read after C's word is known is a second look, so it is bound before the days open. No other topic opened.
 Speed first: no run; H-646 on these days needs no engine pass (below).
-Drop basis: 0 conditions dropped or added in C.
-False positive: H-646 read after a weak word of C could be taken for a rescue of C; the clause forbids it.
+Drop basis: 0 conditions, 0 checked as detectors, 0 only label (the three sentences and the clause add none to C).
+False positive: H-646 read after a weak word of C could be taken for a rescue of C (its gain on seen days, + 573 | + 316 $); the clause forbids it.
 False negative: without the clause the body forbids H-646 on the only large unseen set held (166 days).
 
 ## 1. The three sentences
