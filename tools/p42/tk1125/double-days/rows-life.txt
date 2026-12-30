@@ -1,0 +1,16 @@
+# TK-1125 В-402, the as-in-life roads, judged at the send; news + 3 ms is the hard row. They need the 3, 4, 6 and 8 ms tables.
+version 4, life 0.6: v4 road=life:0.6
+C, life 0.6: d4 life=40 caps=300 room=500 road=life:0.6
+B, life 0.6: d4 life=40 caps=300 road=life:0.6
+A, life 0.6: d4 life=40 caps=none,250 road=life:0.6
+D4, life 0.6: d4 road=life:0.6
+version 4, life 1.5: v4 road=life:1.5
+C, life 1.5: d4 life=40 caps=300 room=500 road=life:1.5
+B, life 1.5: d4 life=40 caps=300 road=life:1.5
+A, life 1.5: d4 life=40 caps=none,250 road=life:1.5
+D4, life 1.5: d4 road=life:1.5
+version 4, life 3: v4 road=life:3
+C, life 3: d4 life=40 caps=300 room=500 road=life:3
+B, life 3: d4 life=40 caps=300 road=life:3
+A, life 3: d4 life=40 caps=none,250 road=life:3
+D4, life 3: d4 road=life:3

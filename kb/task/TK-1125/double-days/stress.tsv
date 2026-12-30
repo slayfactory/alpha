@@ -1,0 +1,9 @@
+row	road	stress	usd	fall_pct
+version 4	4 ms	half of the fast winners missed	614.4	7.69
+D4	4 ms	half of the fast winners missed	787.5	10.59
+D4, life 40 ms	4 ms	half of the fast winners missed	786.9	10.61
+f	4 ms	half of the fast winners missed	784.9	10.69
+version 4	3 ms	half of the fast winners missed	801.3	7.95
+D4	3 ms	half of the fast winners missed	1477.9	9.82
+D4, life 40 ms	3 ms	half of the fast winners missed	1478.7	9.85
+f	3 ms	half of the fast winners missed	1494.3	9.39

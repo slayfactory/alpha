@@ -1,0 +1,41 @@
+range	road	row	place	fields
+2026-02-01_2026-07-31	4 ms	version 4	1	version 4 still	FIOUSDT	1	04-09 10:00:08	order 343 $	stop 1.410 %	-20.6 $
+2026-02-01_2026-07-31	4 ms	version 4	2	version 4 still	ALCHUSDT	1	07-03 21:23:55	order 259 $	stop 1.878 %	-16.4 $
+2026-02-01_2026-07-31	4 ms	version 4	3	version 4	HEIUSDT	1	05-29 17:42:06	order 305 $	stop 1.593 %	-16.3 $
+2026-02-01_2026-07-31	4 ms	version 4	4	version 4 still	ESPORTSUSDT	1	07-01 22:06:53	order 364 $	stop 1.326 %	-15.2 $
+2026-02-01_2026-07-31	4 ms	version 4	5	version 4	HUSDT	1	06-09 01:08:16	order 364 $	stop 1.325 %	-14.3 $
+2026-02-01_2026-07-31	4 ms	f d c no coin brake + k 2	1	c	TACUSDT	1	07-11 02:26:09	order 482 $	stop 0.989 %	-46.3 $
+2026-02-01_2026-07-31	4 ms	f d c no coin brake + k 2	2	S	PIEVERSEUSDT	-1	04-20 09:00:00	order 406 $	stop 1.183 %	-42.2 $
+2026-02-01_2026-07-31	4 ms	f d c no coin brake + k 2	3	version 4 still	ALCHUSDT	1	07-03 21:23:55	order 498 $	stop 1.878 %	-31.7 $
+2026-02-01_2026-07-31	4 ms	f d c no coin brake + k 2	4	version 4 still	FIOUSDT	1	04-09 10:00:08	order 497 $	stop 1.410 %	-30.1 $
+2026-02-01_2026-07-31	4 ms	f d c no coin brake + k 2	5	version 4	HEIUSDT	1	05-29 17:42:06	order 499 $	stop 1.593 %	-26.7 $
+2026-02-01_2026-07-31	4 ms	f, sticks at most 300 $	1	version 4 still	ALCHUSDT	1	07-03 21:23:55	order 498 $	stop 1.878 %	-31.7 $
+2026-02-01_2026-07-31	4 ms	f, sticks at most 300 $	2	S	PIEVERSEUSDT	-1	04-20 09:00:00	order 300 $	stop 1.183 %	-31.2 $
+2026-02-01_2026-07-31	4 ms	f, sticks at most 300 $	3	version 4 still	FIOUSDT	1	04-09 10:00:08	order 497 $	stop 1.410 %	-30.1 $
+2026-02-01_2026-07-31	4 ms	f, sticks at most 300 $	4	c	TACUSDT	1	07-11 02:26:09	order 300 $	stop 0.989 %	-28.8 $
+2026-02-01_2026-07-31	4 ms	f, sticks at most 300 $	5	version 4	HEIUSDT	1	05-29 17:42:06	order 499 $	stop 1.593 %	-26.7 $
+2026-02-01_2026-07-31	4 ms	f, sticks at most 250 $	1	version 4 still	ALCHUSDT	1	07-03 21:23:55	order 498 $	stop 1.878 %	-31.7 $
+2026-02-01_2026-07-31	4 ms	f, sticks at most 250 $	2	version 4 still	FIOUSDT	1	04-09 10:00:08	order 497 $	stop 1.410 %	-30.1 $
+2026-02-01_2026-07-31	4 ms	f, sticks at most 250 $	3	version 4	HEIUSDT	1	05-29 17:42:06	order 499 $	stop 1.593 %	-26.7 $
+2026-02-01_2026-07-31	4 ms	f, sticks at most 250 $	4	version 4 still	龙虾USDT	1	06-25 17:55:48	order 490 $	stop 1.990 %	-26.5 $
+2026-02-01_2026-07-31	4 ms	f, sticks at most 250 $	5	S	PIEVERSEUSDT	-1	04-20 09:00:00	order 250 $	stop 1.183 %	-26.0 $
+2026-02-01_2026-07-31	3 ms	version 4	1	version 4 still	FIOUSDT	1	04-09 10:00:08	order 343 $	stop 1.410 %	-20.0 $
+2026-02-01_2026-07-31	3 ms	version 4	2	version 4	HEIUSDT	1	05-29 17:42:06	order 305 $	stop 1.593 %	-17.3 $
+2026-02-01_2026-07-31	3 ms	version 4	3	version 4	HUSDT	1	06-09 01:08:16	order 364 $	stop 1.325 %	-14.3 $
+2026-02-01_2026-07-31	3 ms	version 4	4	version 4	SIRENUSDT	-1	02-08 01:54:32	order 371 $	stop 1.298 %	-12.5 $
+2026-02-01_2026-07-31	3 ms	version 4	5	version 4	NFPUSDT	1	07-02 00:23:15	order 325 $	stop 1.490 %	-12.2 $
+2026-02-01_2026-07-31	3 ms	f d c no coin brake + k 2	1	S	PIEVERSEUSDT	-1	04-20 09:00:00	order 406 $	stop 1.183 %	-42.2 $
+2026-02-01_2026-07-31	3 ms	f d c no coin brake + k 2	2	c	TACUSDT	1	07-11 02:26:09	order 482 $	stop 0.989 %	-40.2 $
+2026-02-01_2026-07-31	3 ms	f d c no coin brake + k 2	3	version 4 still	FIOUSDT	1	04-09 10:00:08	order 497 $	stop 1.410 %	-29.3 $
+2026-02-01_2026-07-31	3 ms	f d c no coin brake + k 2	4	version 4 still	DEGOUSDT	1	04-17 13:00:10	order 393 $	stop 2.497 %	-24.2 $
+2026-02-01_2026-07-31	3 ms	f d c no coin brake + k 2	5	c	TAUSDT	1	07-04 22:02:26	order 402 $	stop 1.195 %	-23.5 $
+2026-02-01_2026-07-31	3 ms	f, sticks at most 300 $	1	S	PIEVERSEUSDT	-1	04-20 09:00:00	order 300 $	stop 1.183 %	-31.2 $
+2026-02-01_2026-07-31	3 ms	f, sticks at most 300 $	2	version 4 still	FIOUSDT	1	04-09 10:00:08	order 497 $	stop 1.410 %	-29.3 $
+2026-02-01_2026-07-31	3 ms	f, sticks at most 300 $	3	version 4	HEIUSDT	1	05-29 17:42:06	order 499 $	stop 1.593 %	-28.4 $
+2026-02-01_2026-07-31	3 ms	f, sticks at most 300 $	4	c	TACUSDT	1	07-11 02:26:09	order 300 $	stop 0.989 %	-25.0 $
+2026-02-01_2026-07-31	3 ms	f, sticks at most 300 $	5	version 4 still	DEGOUSDT	1	04-17 13:00:10	order 393 $	stop 2.497 %	-24.2 $
+2026-02-01_2026-07-31	3 ms	f, sticks at most 250 $	1	version 4 still	FIOUSDT	1	04-09 10:00:08	order 497 $	stop 1.410 %	-29.3 $
+2026-02-01_2026-07-31	3 ms	f, sticks at most 250 $	2	version 4	HEIUSDT	1	05-29 17:42:06	order 499 $	stop 1.593 %	-28.4 $
+2026-02-01_2026-07-31	3 ms	f, sticks at most 250 $	3	S	PIEVERSEUSDT	-1	04-20 09:00:00	order 250 $	stop 1.183 %	-26.0 $
+2026-02-01_2026-07-31	3 ms	f, sticks at most 250 $	4	version 4 still	DEGOUSDT	1	04-17 13:00:10	order 393 $	stop 2.497 %	-24.2 $
+2026-02-01_2026-07-31	3 ms	f, sticks at most 250 $	5	version 4	HUSDT	-1	06-09 01:09:37	order 396 $	stop 1.947 %	-23.3 $

@@ -1,0 +1,146 @@
+range	flight	row	side	month	usd
+2026-02-01_2026-07-31	4	version 4	all	2	271
+2026-02-01_2026-07-31	4	version 4	long	2	183
+2026-02-01_2026-07-31	4	version 4	short	2	89
+2026-02-01_2026-07-31	4	version 4	all	3	485
+2026-02-01_2026-07-31	4	version 4	long	3	320
+2026-02-01_2026-07-31	4	version 4	short	3	165
+2026-02-01_2026-07-31	4	version 4	all	4	1190
+2026-02-01_2026-07-31	4	version 4	long	4	719
+2026-02-01_2026-07-31	4	version 4	short	4	471
+2026-02-01_2026-07-31	4	version 4	all	5	824
+2026-02-01_2026-07-31	4	version 4	long	5	630
+2026-02-01_2026-07-31	4	version 4	short	5	194
+2026-02-01_2026-07-31	4	version 4	all	6	1057
+2026-02-01_2026-07-31	4	version 4	long	6	686
+2026-02-01_2026-07-31	4	version 4	short	6	370
+2026-02-01_2026-07-31	4	version 4	all	7	523
+2026-02-01_2026-07-31	4	version 4	long	7	359
+2026-02-01_2026-07-31	4	version 4	short	7	164
+2026-02-01_2026-07-31	4	version 4	all	8	12
+2026-02-01_2026-07-31	4	version 4	short	8	12
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	all	2	263
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	long	2	156
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	short	2	107
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	all	3	403
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	long	3	287
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	short	3	116
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	all	4	1254
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	long	4	690
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	short	4	564
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	all	5	934
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	long	5	732
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	short	5	202
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	all	6	982
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	long	6	651
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	short	6	331
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	all	7	455
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	long	7	306
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	short	7	150
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	all	8	8
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop left | third sold	short	8	8
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	all	2	262
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	long	2	151
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	short	2	111
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	all	3	346
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	long	3	249
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	short	3	97
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	all	4	1186
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	long	4	642
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	short	4	544
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	all	5	947
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	long	5	756
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	short	5	191
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	all	6	925
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	long	6	640
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	short	6	285
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	all	7	422
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	long	7	292
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	short	7	130
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	all	8	8
+2026-02-01_2026-07-31	4	+0.5 whole | post-only | stop left | third sold	short	8	8
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	all	2	271
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	long	2	192
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	short	2	79
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	all	3	330
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	long	3	239
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	short	3	91
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	all	4	904
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	long	4	612
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	short	4	291
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	all	5	865
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	long	5	677
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	short	5	188
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	all	6	840
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	long	6	515
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	short	6	325
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	all	7	454
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	long	7	365
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	short	7	89
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	all	8	18
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at risk | third sold	short	8	18
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	all	2	197
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	long	2	134
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	short	2	63
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	all	3	363
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	long	3	242
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	short	3	120
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	all	4	661
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	long	4	438
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	short	4	224
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	all	5	612
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	long	5	439
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	short	5	174
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	all	6	891
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	long	6	620
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	short	6	271
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	all	7	545
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	long	7	428
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	short	7	117
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	all	8	18
+2026-02-01_2026-07-31	4	+0.5 half | post-only | stop at entry | third sold	short	8	18
+2026-10-01_2026-12-18	4	version 4	all	10	775
+2026-10-01_2026-12-18	4	version 4	long	10	490
+2026-10-01_2026-12-18	4	version 4	short	10	285
+2026-10-01_2026-12-18	4	version 4	all	11	417
+2026-10-01_2026-12-18	4	version 4	long	11	211
+2026-10-01_2026-12-18	4	version 4	short	11	206
+2026-10-01_2026-12-18	4	version 4	all	12	174
+2026-10-01_2026-12-18	4	version 4	long	12	104
+2026-10-01_2026-12-18	4	version 4	short	12	70
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop left | third sold	all	10	790
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop left | third sold	long	10	481
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop left | third sold	short	10	308
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop left | third sold	all	11	470
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop left | third sold	long	11	234
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop left | third sold	short	11	236
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop left | third sold	all	12	232
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop left | third sold	long	12	154
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop left | third sold	short	12	78
+2026-10-01_2026-12-18	4	+0.5 whole | post-only | stop left | third sold	all	10	846
+2026-10-01_2026-12-18	4	+0.5 whole | post-only | stop left | third sold	long	10	535
+2026-10-01_2026-12-18	4	+0.5 whole | post-only | stop left | third sold	short	10	311
+2026-10-01_2026-12-18	4	+0.5 whole | post-only | stop left | third sold	all	11	517
+2026-10-01_2026-12-18	4	+0.5 whole | post-only | stop left | third sold	long	11	256
+2026-10-01_2026-12-18	4	+0.5 whole | post-only | stop left | third sold	short	11	261
+2026-10-01_2026-12-18	4	+0.5 whole | post-only | stop left | third sold	all	12	200
+2026-10-01_2026-12-18	4	+0.5 whole | post-only | stop left | third sold	long	12	135
+2026-10-01_2026-12-18	4	+0.5 whole | post-only | stop left | third sold	short	12	64
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at risk | third sold	all	10	498
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at risk | third sold	long	10	330
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at risk | third sold	short	10	168
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at risk | third sold	all	11	382
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at risk | third sold	long	11	143
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at risk | third sold	short	11	238
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at risk | third sold	all	12	170
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at risk | third sold	long	12	143
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at risk | third sold	short	12	26
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at entry | third sold	all	10	372
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at entry | third sold	long	10	220
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at entry | third sold	short	10	153
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at entry | third sold	all	11	330
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at entry | third sold	long	11	130
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at entry | third sold	short	11	201
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at entry | third sold	all	12	-29
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at entry | third sold	long	12	-31
+2026-10-01_2026-12-18	4	+0.5 half | post-only | stop at entry | third sold	short	12	1

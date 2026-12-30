@@ -1,0 +1,1190 @@
+range	flight	row	side	month	usd
+2026-02-01_2026-07-31	7	version 4	all	2	185
+2026-02-01_2026-07-31	7	version 4	long	2	121
+2026-02-01_2026-07-31	7	version 4	short	2	65
+2026-02-01_2026-07-31	7	version 4	all	3	212
+2026-02-01_2026-07-31	7	version 4	long	3	144
+2026-02-01_2026-07-31	7	version 4	short	3	68
+2026-02-01_2026-07-31	7	version 4	all	4	758
+2026-02-01_2026-07-31	7	version 4	long	4	413
+2026-02-01_2026-07-31	7	version 4	short	4	345
+2026-02-01_2026-07-31	7	version 4	all	5	646
+2026-02-01_2026-07-31	7	version 4	long	5	478
+2026-02-01_2026-07-31	7	version 4	short	5	168
+2026-02-01_2026-07-31	7	version 4	all	6	785
+2026-02-01_2026-07-31	7	version 4	long	6	489
+2026-02-01_2026-07-31	7	version 4	short	6	296
+2026-02-01_2026-07-31	7	version 4	all	7	320
+2026-02-01_2026-07-31	7	version 4	long	7	219
+2026-02-01_2026-07-31	7	version 4	short	7	100
+2026-02-01_2026-07-31	7	version 4	all	8	12
+2026-02-01_2026-07-31	7	version 4	short	8	12
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	all	2	48
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	long	2	38
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	short	2	10
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	all	3	41
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	long	3	33
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	short	3	8
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	all	4	371
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	long	4	277
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	short	4	95
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	all	5	467
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	long	5	374
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	short	5	93
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	all	6	486
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	long	6	374
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	short	6	112
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	all	7	271
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	long	7	193
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	short	7	78
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	all	8	18
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold	short	8	18
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	all	2	59
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	long	2	47
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	short	2	12
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	all	3	32
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	long	3	27
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	short	3	5
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	all	4	385
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	long	4	271
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	short	4	115
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	all	5	468
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	long	5	375
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	short	5	93
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	all	6	487
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	long	6	382
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	short	6	105
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	all	7	276
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	long	7	204
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	short	7	72
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	all	8	21
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept	short	8	21
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	all	2	78
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	long	2	65
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	short	2	13
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	all	3	77
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	long	3	51
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	short	3	26
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	all	4	109
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	long	4	117
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	short	4	-8
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	all	5	377
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	long	5	259
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	short	5	118
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	all	6	439
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	long	6	336
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	short	6	103
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	all	7	153
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	long	7	94
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	short	7	59
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	all	8	8
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold	short	8	8
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	all	2	48
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	long	2	40
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	short	2	8
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	all	3	47
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	long	3	39
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	short	3	7
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	all	4	137
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	long	4	127
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	short	4	10
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	all	5	372
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	long	5	250
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	short	5	121
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	all	6	445
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	long	6	345
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	short	6	100
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	all	7	172
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	long	7	105
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	short	7	67
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	all	8	9
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept	short	8	9
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	all	2	134
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	long	2	94
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	short	2	39
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	all	3	106
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	long	3	67
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	short	3	39
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	all	4	531
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	long	4	336
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	short	4	195
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	all	5	695
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	long	5	528
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	short	5	166
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	all	6	603
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	long	6	426
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	short	6	177
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	all	7	222
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	long	7	161
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	short	7	61
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	all	8	18
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third sold	short	8	18
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	all	2	134
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	long	2	98
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	short	2	37
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	all	3	59
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	long	3	25
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	short	3	34
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	all	4	541
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	long	4	334
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	short	4	208
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	all	5	684
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	long	5	523
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	short	5	161
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	all	6	595
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	long	6	428
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	short	6	167
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	all	7	185
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	long	7	146
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	short	7	39
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	all	8	21
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at risk | third kept	short	8	21
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	all	2	84
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	long	2	65
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	short	2	20
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	all	3	109
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	long	3	60
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	short	3	49
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	all	4	352
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	long	4	214
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	short	4	138
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	all	5	446
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	long	5	333
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	short	5	113
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	all	6	603
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	long	6	418
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	short	6	186
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	all	7	246
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	long	7	184
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	short	7	62
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	all	8	18
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third sold	short	8	18
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	all	2	86
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	long	2	66
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	short	2	21
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	all	3	90
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	long	3	59
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	short	3	31
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	all	4	350
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	long	4	218
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	short	4	133
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	all	5	442
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	long	5	327
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	short	5	115
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	all	6	613
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	long	6	430
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	short	6	183
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	all	7	252
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	long	7	190
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	short	7	62
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	all	8	21
+2026-02-01_2026-07-31	7	+0.5 half | post-only | stop at entry | third kept	short	8	21
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	all	2	-9
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	long	2	13
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	short	2	-22
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	all	3	15
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	long	3	22
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	short	3	-8
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	all	4	117
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	long	4	83
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	short	4	33
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	all	5	214
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	long	5	171
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	short	5	43
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	all	6	253
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	long	6	227
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	short	6	26
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	all	7	132
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	long	7	95
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	short	7	37
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	all	8	11
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold	short	8	11
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	all	2	-9
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	long	2	16
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	short	2	-26
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	all	3	7
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	long	3	24
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	short	3	-17
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	all	4	127
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	long	4	72
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	short	4	55
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	all	5	206
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	long	5	163
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	short	5	42
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	all	6	279
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	long	6	252
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	short	6	27
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	all	7	134
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	long	7	102
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	short	7	32
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	all	8	12
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept	short	8	12
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	all	2	10
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	long	2	18
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	short	2	-8
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	all	3	21
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	long	3	20
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	short	3	1
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	all	4	28
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	long	4	48
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	short	4	-20
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	all	5	134
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	long	5	106
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	short	5	28
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	all	6	275
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	long	6	239
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	short	6	36
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	all	7	125
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	long	7	89
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	short	7	36
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	all	8	6
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold	short	8	6
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	all	2	12
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	long	2	24
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	short	2	-12
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	all	3	3
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	long	3	13
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	short	3	-10
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	all	4	30
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	long	4	42
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	short	4	-12
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	all	5	91
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	long	5	54
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	short	5	37
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	all	6	306
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	long	6	266
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	short	6	39
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	all	7	133
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	long	7	98
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	short	7	35
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	all	8	12
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept	short	8	12
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	all	2	107
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	long	2	75
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	short	2	32
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	all	3	94
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	long	3	56
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	short	3	37
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	all	4	227
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	long	4	102
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	short	4	125
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	all	5	548
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	long	5	434
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	short	5	114
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	all	6	469
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	long	6	354
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	short	6	114
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	all	7	222
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	long	7	132
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	short	7	90
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	all	8	20
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third sold	short	8	20
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	all	2	101
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	long	2	74
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	short	2	27
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	all	3	60
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	long	3	40
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	short	3	20
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	all	4	228
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	long	4	100
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	short	4	128
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	all	5	539
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	long	5	425
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	short	5	114
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	all	6	436
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	long	6	341
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	short	6	95
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	all	7	212
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	long	7	128
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	short	7	85
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	all	8	27
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at risk | third kept	short	8	27
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	all	2	33
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	long	2	27
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	short	2	6
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	all	3	32
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	long	3	19
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	short	3	14
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	all	4	276
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	long	4	162
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	short	4	114
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	all	5	394
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	long	5	311
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	short	5	83
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	all	6	466
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	long	6	347
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	short	6	119
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	all	7	215
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	long	7	139
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	short	7	77
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	all	8	24
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third sold	short	8	24
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	all	2	40
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	long	2	26
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	short	2	14
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	all	3	14
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	long	3	6
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	short	3	8
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	all	4	269
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	long	4	168
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	short	4	101
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	all	5	389
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	long	5	304
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	short	5	85
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	all	6	445
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	long	6	339
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	short	6	106
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	all	7	212
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	long	7	136
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	short	7	76
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	all	8	27
+2026-02-01_2026-07-31	7	+0.5 whole | post-only | stop at entry | third kept	short	8	27
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	all	2	70
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	long	2	67
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	short	2	3
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	all	3	30
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	long	3	32
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	short	3	-1
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	all	4	598
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	long	4	382
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	short	4	215
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	all	5	450
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	long	5	353
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	short	5	96
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	all	6	486
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	long	6	356
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	short	6	129
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	all	7	290
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	long	7	205
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	short	7	84
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	all	8	17
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third sold	short	8	17
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	all	2	68
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	long	2	70
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	short	2	-2
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	all	3	42
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	long	3	37
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	short	3	6
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	all	4	634
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	long	4	381
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	short	4	253
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	all	5	468
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	long	5	370
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	short	5	98
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	all	6	503
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	long	6	391
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	short	6	112
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	all	7	288
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	long	7	210
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	short	7	78
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	all	8	20
+2026-02-01_2026-07-31	7	+1 half | market | stop at risk | third kept	short	8	20
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	all	2	52
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	long	2	41
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	short	2	11
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	all	3	55
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	long	3	48
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	short	3	6
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	all	4	429
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	long	4	270
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	short	4	159
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	all	5	353
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	long	5	259
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	short	5	94
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	all	6	489
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	long	6	333
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	short	6	156
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	all	7	205
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	long	7	143
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	short	7	63
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	all	8	17
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third sold	short	8	17
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	all	2	81
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	long	2	74
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	short	2	8
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	all	3	57
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	long	3	48
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	short	3	9
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	all	4	466
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	long	4	266
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	short	4	200
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	all	5	368
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	long	5	273
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	short	5	95
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	all	6	448
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	long	6	329
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	short	6	119
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	all	7	200
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	long	7	140
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	short	7	60
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	all	8	20
+2026-02-01_2026-07-31	7	+1 half | market | stop at entry | third kept	short	8	20
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	all	2	135
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	long	2	101
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	short	2	34
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	all	3	71
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	long	3	70
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	short	3	1
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	all	4	616
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	long	4	357
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	short	4	259
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	all	5	657
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	long	5	515
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	short	5	142
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	all	6	514
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	long	6	324
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	short	6	190
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	all	7	216
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	long	7	147
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	short	7	69
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	all	8	17
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third sold	short	8	17
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	all	2	126
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	long	2	99
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	short	2	28
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	all	3	58
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	long	3	63
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	short	3	-5
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	all	4	635
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	long	4	361
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	short	4	274
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	all	5	657
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	long	5	514
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	short	5	143
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	all	6	508
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	long	6	328
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	short	6	180
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	all	7	222
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	long	7	155
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	short	7	67
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	all	8	20
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at risk | third kept	short	8	20
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	all	2	152
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	long	2	114
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	short	2	38
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	all	3	79
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	long	3	66
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	short	3	13
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	all	4	539
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	long	4	303
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	short	4	236
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	all	5	465
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	long	5	349
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	short	5	116
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	all	6	548
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	long	6	361
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	short	6	187
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	all	7	209
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	long	7	145
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	short	7	65
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	all	8	17
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third sold	short	8	17
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	all	2	158
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	long	2	112
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	short	2	47
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	all	3	65
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	long	3	64
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	short	3	1
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	all	4	552
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	long	4	301
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	short	4	251
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	all	5	466
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	long	5	348
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	short	5	118
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	all	6	547
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	long	6	372
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	short	6	175
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	all	7	210
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	long	7	149
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	short	7	61
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	all	8	20
+2026-02-01_2026-07-31	7	+1 half | post-only | stop at entry | third kept	short	8	20
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	all	2	19
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	long	2	17
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	short	2	2
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	all	3	25
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	long	3	32
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	short	3	-6
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	all	4	369
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	long	4	166
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	short	4	202
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	all	5	233
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	long	5	193
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	short	5	40
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	all	6	266
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	long	6	241
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	short	6	25
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	all	7	125
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	long	7	86
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	short	7	39
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	all	8	10
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third sold	short	8	10
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	all	2	22
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	long	2	20
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	short	2	2
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	all	3	21
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	long	3	26
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	short	3	-5
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	all	4	372
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	long	4	158
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	short	4	215
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	all	5	219
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	long	5	185
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	short	5	34
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	all	6	271
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	long	6	251
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	short	6	21
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	all	7	130
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	long	7	95
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	short	7	35
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	all	8	11
+2026-02-01_2026-07-31	7	+1 whole | market | stop at risk | third kept	short	8	11
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	all	2	39
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	long	2	35
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	short	2	3
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	all	3	14
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	long	3	19
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	short	3	-5
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	all	4	349
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	long	4	203
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	short	4	145
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	all	5	195
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	long	5	162
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	short	5	32
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	all	6	275
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	long	6	232
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	short	6	43
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	all	7	158
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	long	7	103
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	short	7	55
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	all	8	10
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third sold	short	8	10
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	all	2	41
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	long	2	39
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	short	2	1
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	all	3	6
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	long	3	7
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	short	3	-1
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	all	4	389
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	long	4	213
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	short	4	176
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	all	5	129
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	long	5	113
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	short	5	16
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	all	6	282
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	long	6	248
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	short	6	34
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	all	7	163
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	long	7	110
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	short	7	54
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	all	8	11
+2026-02-01_2026-07-31	7	+1 whole | market | stop at entry | third kept	short	8	11
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	all	2	153
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	long	2	115
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	short	2	39
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	all	3	31
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	long	3	30
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	short	3	1
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	all	4	475
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	long	4	261
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	short	4	214
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	all	5	375
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	long	5	284
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	short	5	90
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	all	6	353
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	long	6	240
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	short	6	113
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	all	7	137
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	long	7	78
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	short	7	59
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	all	8	10
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third sold	short	8	10
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	all	2	162
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	long	2	120
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	short	2	42
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	all	3	17
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	long	3	15
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	short	3	2
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	all	4	438
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	long	4	210
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	short	4	228
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	all	5	370
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	long	5	279
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	short	5	91
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	all	6	345
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	long	6	243
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	short	6	102
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	all	7	135
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	long	7	80
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	short	7	55
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	all	8	11
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at risk | third kept	short	8	11
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	all	2	162
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	long	2	116
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	short	2	46
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	all	3	18
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	long	3	22
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	short	3	-3
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	all	4	451
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	long	4	244
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	short	4	206
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	all	5	394
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	long	5	301
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	short	5	93
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	all	6	352
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	long	6	240
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	short	6	112
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	all	7	145
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	long	7	86
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	short	7	59
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	all	8	10
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third sold	short	8	10
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	all	2	171
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	long	2	121
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	short	2	49
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	all	3	9
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	long	3	10
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	short	3	-1
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	all	4	397
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	long	4	190
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	short	4	208
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	all	5	394
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	long	5	300
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	short	5	94
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	all	6	344
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	long	6	242
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	short	6	102
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	all	7	140
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	long	7	86
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	short	7	54
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	all	8	11
+2026-02-01_2026-07-31	7	+1 whole | post-only | stop at entry | third kept	short	8	11
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	all	2	-45
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	long	2	-26
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	short	2	-19
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	all	3	-106
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	long	3	-67
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	short	3	-39
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	all	4	-289
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	long	4	-184
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	short	4	-106
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	all	5	-31
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	long	5	-1
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	short	5	-31
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	all	6	-36
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	long	6	3
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	short	6	-39
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	all	7	-19
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	long	7	-15
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	short	7	-4
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	all	8	5
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third sold | engine book	short	8	5
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	all	2	-40
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	long	2	-20
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	short	2	-21
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	all	3	-117
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	long	3	-70
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	short	3	-47
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	all	4	-291
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	long	4	-185
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	short	4	-106
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	all	5	-28
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	long	5	3
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	short	5	-31
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	all	6	-41
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	long	6	6
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	short	6	-47
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	all	7	-21
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	long	7	-12
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	short	7	-8
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	all	8	5
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at risk | third kept | engine book	short	8	5
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	all	2	-39
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	long	2	-7
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	short	2	-32
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	all	3	-91
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	long	3	-67
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	short	3	-24
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	all	4	-336
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	long	4	-201
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	short	4	-135
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	all	5	-37
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	long	5	-14
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	short	5	-22
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	all	6	-40
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	long	6	18
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	short	6	-58
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	all	7	-15
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	long	7	-6
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	short	7	-9
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	all	8	5
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third sold | engine book	short	8	5
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	all	2	-40
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	long	2	-2
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	short	2	-38
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	all	3	-102
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	long	3	-71
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	short	3	-31
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	all	4	-340
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	long	4	-206
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	short	4	-134
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	all	5	-34
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	long	5	-13
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	short	5	-20
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	all	6	-46
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	long	6	21
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	short	6	-67
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	all	7	-17
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	long	7	-5
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	short	7	-12
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	all	8	5
+2026-02-01_2026-07-31	7	+0.5 half | market | stop at entry | third kept | engine book	short	8	5
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	all	2	-149
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	long	2	-72
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	short	2	-77
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	all	3	-228
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	long	3	-146
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	short	3	-82
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	all	4	-775
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	long	4	-516
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	short	4	-259
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	all	5	-213
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	long	5	-118
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	short	5	-95
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	all	6	-205
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	long	6	-93
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	short	6	-112
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	all	7	-142
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	long	7	-103
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	short	7	-39
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	all	8	6
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third sold | engine book	short	8	6
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	all	2	-151
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	long	2	-68
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	short	2	-84
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	all	3	-237
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	long	3	-149
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	short	3	-88
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	all	4	-780
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	long	4	-525
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	short	4	-255
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	all	5	-215
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	long	5	-119
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	short	5	-95
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	all	6	-214
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	long	6	-91
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	short	6	-124
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	all	7	-144
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	long	7	-100
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	short	7	-44
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	all	8	7
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at risk | third kept | engine book	short	8	7
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	all	2	-112
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	long	2	-48
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	short	2	-63
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	all	3	-205
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	long	3	-140
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	short	3	-65
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	all	4	-667
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	long	4	-413
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	short	4	-253
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	all	5	-154
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	long	5	-89
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	short	5	-65
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	all	6	-185
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	long	6	-59
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	short	6	-126
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	all	7	-89
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	long	7	-55
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	short	7	-34
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	all	8	6
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third sold | engine book	short	8	6
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	all	2	-114
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	long	2	-46
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	short	2	-68
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	all	3	-215
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	long	3	-143
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	short	3	-72
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	all	4	-671
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	long	4	-419
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	short	4	-252
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	all	5	-151
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	long	5	-88
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	short	5	-63
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	all	6	-191
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	long	6	-56
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	short	6	-135
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	all	7	-91
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	long	7	-54
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	short	7	-37
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	all	8	7
+2026-02-01_2026-07-31	7	+0.5 whole | market | stop at entry | third kept | engine book	short	8	7
+2026-10-01_2026-12-18	7	version 4	all	10	398
+2026-10-01_2026-12-18	7	version 4	long	10	297
+2026-10-01_2026-12-18	7	version 4	short	10	101
+2026-10-01_2026-12-18	7	version 4	all	11	272
+2026-10-01_2026-12-18	7	version 4	long	11	147
+2026-10-01_2026-12-18	7	version 4	short	11	125
+2026-10-01_2026-12-18	7	version 4	all	12	155
+2026-10-01_2026-12-18	7	version 4	long	12	121
+2026-10-01_2026-12-18	7	version 4	short	12	34
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold	all	10	70
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold	long	10	65
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold	short	10	5
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold	all	11	154
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold	long	11	53
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold	short	11	101
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold	all	12	-8
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold	long	12	9
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold	short	12	-17
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept	all	10	30
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept	long	10	50
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept	short	10	-20
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept	all	11	156
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept	long	11	58
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept	short	11	98
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept	all	12	-9
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept	long	12	10
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept	short	12	-20
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold	all	10	15
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold	long	10	27
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold	short	10	-13
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold	all	11	19
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold	long	11	1
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold	short	11	18
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold	all	12	-22
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold	long	12	-17
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold	short	12	-5
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept	all	10	-16
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept	long	10	10
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept	short	10	-26
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept	all	11	13
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept	long	11	5
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept	short	11	8
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept	all	12	-20
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept	long	12	-14
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept	short	12	-5
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third sold	all	10	173
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third sold	long	10	210
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third sold	short	10	-37
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third sold	all	11	242
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third sold	long	11	80
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third sold	short	11	162
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third sold	all	12	27
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third sold	long	12	39
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third sold	short	12	-11
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third kept	all	10	167
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third kept	long	10	207
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third kept	short	10	-40
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third kept	all	11	244
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third kept	long	11	80
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third kept	short	11	164
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third kept	all	12	27
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third kept	long	12	39
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at risk | third kept	short	12	-13
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third sold	all	10	94
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third sold	long	10	70
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third sold	short	10	24
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third sold	all	11	154
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third sold	long	11	65
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third sold	short	11	89
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third sold	all	12	-30
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third sold	long	12	-18
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third sold	short	12	-12
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third kept	all	10	37
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third kept	long	10	48
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third kept	short	10	-12
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third kept	all	11	156
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third kept	long	11	65
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third kept	short	11	92
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third kept	all	12	-30
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third kept	long	12	-18
+2026-10-01_2026-12-18	7	+0.5 half | post-only | stop at entry | third kept	short	12	-12
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold	all	10	13
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold	long	10	32
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold	short	10	-19
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold	all	11	35
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold	long	11	16
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold	short	11	19
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold	all	12	-56
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold	long	12	-37
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold	short	12	-19
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept	all	10	-1
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept	long	10	26
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept	short	10	-28
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept	all	11	33
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept	long	11	17
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept	short	11	16
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept	all	12	-57
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept	long	12	-36
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept	short	12	-20
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold	all	10	-66
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold	long	10	-34
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold	short	10	-32
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold	all	11	26
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold	long	11	15
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold	short	11	11
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold	all	12	-37
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold	long	12	-30
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold	short	12	-7
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept	all	10	-57
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept	long	10	-14
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept	short	10	-43
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept	all	11	25
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept	long	11	17
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept	short	11	9
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept	all	12	-38
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept	long	12	-30
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept	short	12	-8
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third sold	all	10	22
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third sold	long	10	62
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third sold	short	10	-41
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third sold	all	11	194
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third sold	long	11	71
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third sold	short	11	123
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third sold	all	12	-27
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third sold	long	12	-15
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third sold	short	12	-12
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third kept	all	10	23
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third kept	long	10	62
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third kept	short	10	-40
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third kept	all	11	181
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third kept	long	11	66
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third kept	short	11	115
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third kept	all	12	-9
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third kept	long	12	8
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at risk | third kept	short	12	-17
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third sold	all	10	5
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third sold	long	10	21
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third sold	short	10	-16
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third sold	all	11	124
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third sold	long	11	35
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third sold	short	11	88
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third sold	all	12	-32
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third sold	long	12	-22
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third sold	short	12	-10
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third kept	all	10	0
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third kept	long	10	20
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third kept	short	10	-20
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third kept	all	11	124
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third kept	long	11	33
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third kept	short	11	90
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third kept	all	12	-32
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third kept	long	12	-22
+2026-10-01_2026-12-18	7	+0.5 whole | post-only | stop at entry | third kept	short	12	-10
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third sold	all	10	38
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third sold	long	10	59
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third sold	short	10	-21
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third sold	all	11	169
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third sold	long	11	76
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third sold	short	11	93
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third sold	all	12	-9
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third sold	long	12	2
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third sold	short	12	-11
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third kept	all	10	22
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third kept	long	10	50
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third kept	short	10	-28
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third kept	all	11	174
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third kept	long	11	81
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third kept	short	11	93
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third kept	all	12	-8
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third kept	long	12	5
+2026-10-01_2026-12-18	7	+1 half | market | stop at risk | third kept	short	12	-14
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third sold	all	10	23
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third sold	long	10	31
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third sold	short	10	-8
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third sold	all	11	88
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third sold	long	11	34
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third sold	short	11	54
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third sold	all	12	-20
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third sold	long	12	-11
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third sold	short	12	-9
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third kept	all	10	-2
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third kept	long	10	17
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third kept	short	10	-19
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third kept	all	11	68
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third kept	long	11	25
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third kept	short	11	43
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third kept	all	12	-17
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third kept	long	12	-7
+2026-10-01_2026-12-18	7	+1 half | market | stop at entry | third kept	short	12	-9
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third sold	all	10	117
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third sold	long	10	175
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third sold	short	10	-58
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third sold	all	11	199
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third sold	long	11	90
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third sold	short	11	110
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third sold	all	12	31
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third sold	long	12	55
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third sold	short	12	-23
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third kept	all	10	140
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third kept	long	10	196
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third kept	short	10	-56
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third kept	all	11	194
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third kept	long	11	89
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third kept	short	11	105
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third kept	all	12	32
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third kept	long	12	56
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at risk | third kept	short	12	-24
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third sold	all	10	79
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third sold	long	10	100
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third sold	short	10	-21
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third sold	all	11	130
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third sold	long	11	76
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third sold	short	11	54
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third sold	all	12	-17
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third sold	long	12	5
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third sold	short	12	-22
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third kept	all	10	88
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third kept	long	10	104
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third kept	short	10	-17
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third kept	all	11	127
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third kept	long	11	72
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third kept	short	11	55
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third kept	all	12	-18
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third kept	long	12	9
+2026-10-01_2026-12-18	7	+1 half | post-only | stop at entry | third kept	short	12	-27
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third sold	all	10	28
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third sold	long	10	49
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third sold	short	10	-21
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third sold	all	11	28
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third sold	long	11	10
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third sold	short	11	18
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third sold	all	12	-58
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third sold	long	12	-34
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third sold	short	12	-23
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third kept	all	10	17
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third kept	long	10	43
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third kept	short	10	-27
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third kept	all	11	26
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third kept	long	11	11
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third kept	short	11	15
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third kept	all	12	-57
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third kept	long	12	-33
+2026-10-01_2026-12-18	7	+1 whole | market | stop at risk | third kept	short	12	-24
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third sold	all	10	-51
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third sold	long	10	-22
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third sold	short	10	-29
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third sold	all	11	30
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third sold	long	11	9
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third sold	short	11	21
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third sold	all	12	-32
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third sold	long	12	-19
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third sold	short	12	-14
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third kept	all	10	-42
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third kept	long	10	-4
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third kept	short	10	-38
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third kept	all	11	29
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third kept	long	11	10
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third kept	short	11	18
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third kept	all	12	-31
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third kept	long	12	-17
+2026-10-01_2026-12-18	7	+1 whole | market | stop at entry | third kept	short	12	-14
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third sold	all	10	4
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third sold	long	10	36
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third sold	short	10	-32
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third sold	all	11	67
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third sold	long	11	41
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third sold	short	11	26
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third sold	all	12	-11
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third sold	long	12	5
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third sold	short	12	-17
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third kept	all	10	2
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third kept	long	10	35
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third kept	short	10	-33
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third kept	all	11	55
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third kept	long	11	40
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third kept	short	11	15
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third kept	all	12	-9
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third kept	long	12	9
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at risk | third kept	short	12	-18
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third sold	all	10	-2
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third sold	long	10	32
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third sold	short	10	-34
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third sold	all	11	47
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third sold	long	11	22
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third sold	short	11	25
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third sold	all	12	-7
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third sold	long	12	10
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third sold	short	12	-17
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third kept	all	10	2
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third kept	long	10	34
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third kept	short	10	-32
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third kept	all	11	56
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third kept	long	11	39
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third kept	short	11	18
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third kept	all	12	-6
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third kept	long	12	9
+2026-10-01_2026-12-18	7	+1 whole | post-only | stop at entry | third kept	short	12	-15
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold | engine book	all	10	-22
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold | engine book	long	10	5
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold | engine book	short	10	-28
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold | engine book	all	11	15
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold | engine book	long	11	4
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold | engine book	short	11	12
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold | engine book	all	12	-21
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold | engine book	long	12	7
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third sold | engine book	short	12	-28
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept | engine book	all	10	-41
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept | engine book	long	10	-16
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept | engine book	short	10	-26
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept | engine book	all	11	13
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept | engine book	long	11	5
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept | engine book	short	11	8
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept | engine book	all	12	-21
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept | engine book	long	12	8
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at risk | third kept | engine book	short	12	-30
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold | engine book	all	10	-78
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold | engine book	long	10	-43
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold | engine book	short	10	-35
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold | engine book	all	11	-5
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold | engine book	long	11	-1
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold | engine book	short	11	-3
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold | engine book	all	12	-48
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold | engine book	long	12	-30
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third sold | engine book	short	12	-18
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept | engine book	all	10	-91
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept | engine book	long	10	-44
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept | engine book	short	10	-46
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept | engine book	all	11	-7
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept | engine book	long	11	-0
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept | engine book	short	11	-7
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept | engine book	all	12	-48
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept | engine book	long	12	-30
+2026-10-01_2026-12-18	7	+0.5 half | market | stop at entry | third kept | engine book	short	12	-18
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold | engine book	all	10	-161
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold | engine book	long	10	-88
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold | engine book	short	10	-73
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold | engine book	all	11	-25
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold | engine book	long	11	-10
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold | engine book	short	11	-15
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold | engine book	all	12	-132
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold | engine book	long	12	-80
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third sold | engine book	short	12	-51
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept | engine book	all	10	-167
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept | engine book	long	10	-84
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept | engine book	short	10	-83
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept | engine book	all	11	-27
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept | engine book	long	11	-8
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept | engine book	short	11	-19
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept | engine book	all	12	-132
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept | engine book	long	12	-81
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at risk | third kept | engine book	short	12	-52
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold | engine book	all	10	-177
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold | engine book	long	10	-118
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold | engine book	short	10	-60
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold | engine book	all	11	-30
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold | engine book	long	11	-12
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold | engine book	short	11	-19
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold | engine book	all	12	-96
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold | engine book	long	12	-62
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third sold | engine book	short	12	-34
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept | engine book	all	10	-185
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept | engine book	long	10	-116
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept | engine book	short	10	-69
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept | engine book	all	11	-33
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept | engine book	long	11	-10
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept | engine book	short	11	-23
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept | engine book	all	12	-97
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept | engine book	long	12	-62
+2026-10-01_2026-12-18	7	+0.5 whole | market | stop at entry | third kept | engine book	short	12	-34

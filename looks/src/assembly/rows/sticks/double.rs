@@ -15,10 +15,10 @@ use super::super::brake::gas::deal::Item;
 use super::super::brake::sim::{deal_in, Dealt, Lot1, Pieces, Room, Rule, BIG};
 use super::super::brake::tail::{hash, lateness, uniform, way, NEWS};
 use super::super::versions::third;
-use super::super::{losing_run, prepare, Prep, CAP};
+use super::super::{losing_run, prepare, Prep, Row, CAP};
 use super::{
-    bad_case, count as n_of, day_of, paired, reward, s_lots, sieved, ten_out, Blocks, Pair, Rng,
-    DEPOSIT, OUTER,
+    bad_case, count as n_of, day_of, paired, reward, sieved, ten_out, Blocks, Pair, Rng, DEPOSIT,
+    LIFE, OUTER, UNDER as UNDER_BLOW,
 };
 use crate::fastturn::money::stats;
 use crate::riskset::lots::HOUR_MS;
@@ -44,6 +44,10 @@ const FIRST_MS: i64 = 1;
 const FAST_MS: i64 = 4;
 const BLOCK: i64 = 3;
 const K_MAX: f64 = 8.0;
+/// No ceiling on a stick's order.
+const NO_CAPS: (f64, f64) = (f64::INFINITY, f64::INFINITY);
+/// The longest life of a stick's order read here (H-642's label).
+const LIFE_MAX: i64 = 60;
 /// The largest multiple the walked twin is looked for at (`gas/deal.rs` prices up to it).
 const WALKED_MAX: f64 = 4.0;
 /// The larger order goes while the fall is under this share of the deposit.
@@ -58,11 +62,23 @@ struct Streams<'a> {
     v4: Vec<Prep>,
     s: Vec<Prep>,
     c: Vec<Prep>,
+    /// H-642: the sticks filled after 20 ms and within [`LIFE_MAX`], and every stick's ms to the fill by its place in the cell
+    s_long: Vec<Prep>,
+    c_long: Vec<Prep>,
+    waits: HashMap<usize, i64>,
     cell: &'a Cell,
 }
 
+mod days;
+mod dump;
+mod h642;
 mod item6;
 pub(super) mod wait;
+mod months;
+pub(super) use days::read as on_new_days;
+pub(super) use dump::write as dump;
+pub(super) use h642::long_life;
+pub(super) use months::read as by_month;
 
 #[derive(Clone, Copy)]
 struct Spec {
@@ -73,8 +89,12 @@ struct Spec {
     cap: f64,
     /// item 7: version 4's lots sent at (times, most $ of an order) under [`UNDER`]
     big: Option<(f64, f64)>,
-    /// item 9: the most $ of an order of the sticks (S and c)
-    stick_cap: f64,
+    /// item 9: the most $ of an order of the sticks: (S, the still ones c)
+    caps: (f64, f64),
+    /// H-642: a stick is kept if it filled this many ms after the arrival or less
+    life: i64,
+    /// the plain larger order stands beside the row
+    twins: bool,
 }
 
 impl Spec {
@@ -94,7 +114,9 @@ const V4: Spec = Spec {
     brake: false,
     cap: DEPOSIT,
     big: None,
-    stick_cap: f64::INFINITY,
+    caps: NO_CAPS,
+    life: LIFE,
+    twins: true,
 };
 
 fn specs(with_c: bool) -> Vec<Spec> {
@@ -133,11 +155,13 @@ fn specs(with_c: bool) -> Vec<Spec> {
     out
 }
 
-/// c's lots of the sticks' cell: a long outside the list on a still coin, the blow at the send under 5 %, filled within 20 ms.
-fn still_lots(cell: &Cell) -> Result<Vec<Prep>> {
+/// The sticks of the cell filled after 20 ms, within [`LIFE_MAX`]: S's by `row` = the list's, c's by the line's longs.
+fn long_lots(cell: &Cell, row: &Row, still: bool) -> Result<Vec<Prep>> {
     let mut out = Vec::new();
-    for mut p in prepare(cell, &third(), false) {
-        if p.line && p.lot.sd > 0 && sieved(cell, p.at)? {
+    for mut p in prepare(cell, row, false) {
+        let m = cell.study.cases.meta.get(p.at).context("meta")?;
+        let kind = !still || (p.line && p.lot.sd > 0);
+        if kind && m.blow_pct < UNDER_BLOW && m.wait > LIFE && m.wait <= LIFE_MAX {
             p.stick = true;
             out.push(p);
         }
@@ -145,16 +169,40 @@ fn still_lots(cell: &Cell) -> Result<Vec<Prep>> {
     Ok(out)
 }
 
-fn streams<'a>(p: &Pair<'a>) -> Result<Streams<'a>> {
-    let mut s = s_lots(p.s)?;
-    for x in &mut s {
-        x.stick = true;
+/// `stop` = the limit at the stop as the page has it; false = every stopped lot sold at the market at once.
+fn streams<'a>(p: &Pair<'a>, stop: bool) -> Result<Streams<'a>> {
+    let own = Row { stop, ..third() };
+    let list = Row {
+        still: false,
+        ..own
+    };
+    let sieve = |row: &Row, still: bool| -> Result<Vec<Prep>> {
+        let mut out = Vec::new();
+        for mut x in prepare(p.s, row, false) {
+            if (!still || (x.line && x.lot.sd > 0)) && sieved(p.s, x.at)? {
+                x.stick = true;
+                out.push(x);
+            }
+        }
+        Ok(out)
+    };
+    let s = sieve(&list, false)?;
+    let c = sieve(&own, true)?;
+    let s_long = long_lots(p.s, &list, false)?;
+    let c_long = long_lots(p.s, &own, true)?;
+    let mut waits = HashMap::new();
+    for x in s.iter().chain(&c).chain(&s_long).chain(&c_long) {
+        let m = p.s.study.cases.meta.get(x.at).context("meta")?;
+        waits.insert(x.at, m.wait);
     }
     Ok(Streams {
         flight: p.flight,
-        v4: prepare(p.v4, &third(), false),
+        v4: prepare(p.v4, &own, false),
         s,
-        c: still_lots(p.s)?,
+        c,
+        s_long,
+        c_long,
+        waits,
         cell: p.v4,
     })
 }
@@ -163,11 +211,14 @@ impl Streams<'_> {
     /// The row's candidates, version 4 first.
     fn of(&self, spec: Spec) -> Vec<&Prep> {
         let mut out: Vec<&Prep> = self.v4.iter().collect();
+        let lives = |p: &&Prep| self.waits.get(&p.at).is_some_and(|&w| w <= spec.life);
         if spec.s {
             out.extend(&self.s);
+            out.extend(self.s_long.iter().filter(lives));
         }
         if spec.c {
             out.extend(&self.c);
+            out.extend(self.c_long.iter().filter(lives));
         }
         out
     }
@@ -195,6 +246,10 @@ impl<'a> Ground<'a> {
 }
 
 fn grounds<'a>(pairs: &[Pair<'a>]) -> Result<Vec<Ground<'a>>> {
+    grounds_of(pairs, true)
+}
+
+fn grounds_of<'a>(pairs: &[Pair<'a>], stop: bool) -> Result<Vec<Ground<'a>>> {
     let mut out: Vec<Ground<'a>> = Vec::new();
     for p in pairs {
         if out.iter().all(|g| g.name != p.range) {
@@ -206,12 +261,19 @@ fn grounds<'a>(pairs: &[Pair<'a>]) -> Result<Vec<Ground<'a>>> {
                 coins: HashMap::new(),
             });
         }
-        let got = streams(p)?;
+        let got = streams(p, stop)?;
         let g = out
             .iter_mut()
             .find(|g| g.name == p.range)
             .context("a range")?;
-        for x in got.v4.iter().chain(&got.s).chain(&got.c) {
+        for x in got
+            .v4
+            .iter()
+            .chain(&got.s)
+            .chain(&got.c)
+            .chain(&got.s_long)
+            .chain(&got.c_long)
+        {
             let next = u32::try_from(g.coins.len() + 1)?;
             g.coins.entry(x.lot.coin.clone()).or_insert(next);
         }
@@ -224,6 +286,8 @@ struct Grid {
     at: Vec<usize>,
     lots: Vec<Lot1>,
     blocks: Vec<Vec<usize>>,
+    /// ms a lot's time stands past its day of the redraws: a second block's gap (`double/days.rs`); empty = none
+    shift: Vec<i64>,
 }
 
 /// One set of candidates as the replays take it, every order times `k`.
@@ -266,16 +330,16 @@ impl Big<'_, '_> {
 }
 
 fn book<'p>(g: &Ground<'_>, prep: Vec<&'p Prep>, k: f64, big: Option<Big<'_, '_>>) -> Book<'p> {
-    book_under(g, prep, k, big, f64::INFINITY)
+    book_under(g, prep, k, big, NO_CAPS)
 }
 
-/// [`book`] with every order of the sticks at most `stick_cap` $: the brake's share of the lot, then cut.
+/// [`book`] with the sticks' orders at most `caps` $ (S, c): the brake's share of the lot, then cut.
 fn book_under<'p>(
     g: &Ground<'_>,
     prep: Vec<&'p Prep>,
     k: f64,
     big: Option<Big<'_, '_>>,
-    stick_cap: f64,
+    caps: (f64, f64),
 ) -> Book<'p> {
     let blocks = g.days.div_ceil(3).max(1);
     let grids = GRIDS
@@ -307,8 +371,9 @@ fn book_under<'p>(
                             .map(|&f| {
                                 // the share of the lot's full size the order is, after the ceiling
                                 let order = (p.size * k).min(CAP);
-                                let f = if p.stick && order * f > stick_cap {
-                                    stick_cap / order
+                                let cap = if p.line { caps.1 } else { caps.0 };
+                                let f = if p.stick && order * f > cap {
+                                    cap / order
                                 } else {
                                     f
                                 };
@@ -331,6 +396,7 @@ fn book_under<'p>(
                 at,
                 lots,
                 blocks: by,
+                shift: Vec::new(),
             }
         })
         .collect();
@@ -405,7 +471,7 @@ fn redraw(b: &Book<'_>, room: Room, draw: usize) -> [f64; 3] {
                 .get(from)
                 .into_iter()
                 .flatten()
-                .map(move |&i| (i, moved))
+                .map(move |&i| (i, moved - g.shift.get(i).copied().unwrap_or(0)))
         });
         let d = deal_in(&room, &g.lots, order, &Rule::At(LAUNCH), &[], false);
         for (o, side) in out.iter_mut().zip(&d.sides) {
@@ -522,7 +588,7 @@ struct Side {
 #[derive(Default)]
 struct Measure {
     sides: [Side; 3],
-    months: [BTreeMap<u32, f64>; 3],
+    months: [BTreeMap<u32, months::Month>; 3],
     out: Out500,
 }
 
@@ -559,9 +625,7 @@ fn measure(g: &Ground<'_>, books: &[Book<'_>], room: Room, threads: usize) -> Re
             side.losing = side.losing.max(losing_run(&part));
             side.no_ten += ten_out(&part).iter().map(|t| t.pnl).sum::<f64>() / 4.0 / n;
             side.no_coin += without_best_coin(&part) / n;
-            for (month, usd) in &s.months {
-                *months.entry(*month).or_default() += usd / n;
-            }
+            months::add(months, cases, &part, n);
             if sd == 0 {
                 side.braked += n_of(dealt.iter().map(|d| d.coin_braked).sum::<usize>()) / 4.0 / n;
             }
@@ -641,7 +705,7 @@ fn share(g: &Ground<'_>, base: &[Book<'_>], base_room: Room, set: &[Book<'_>], r
     sum / n_of(n)
 }
 
-const HEAD: &str = "range\troad\trow\tk\tside\tfall_pct\trisk_reward\tusd\tbad_case_pct\tusd_per_bad\twon\ttrades\tworst\tlosing_run\twithout_ten_sticks_usd\twithout_best_coin_usd\tmost_out\tover500_range_pct\tover500_open_pct\tlots_over500_pct\tcoin_braked\tpaired_over_larger_pct\tmonths\n";
+const HEAD: &str = "range\troad\trow\tk\tside\tfall_pct\trisk_reward\tusd\tbad_case_pct\tusd_per_bad\twon\ttrades\tworst\tlosing_run\twithout_ten_sticks_usd\twithout_best_coin_usd\tmost_out\tover500_range_pct\tover500_open_pct\tlots_over500_pct\tcoin_braked\tpaired_over_larger_pct\tmonths (m:usd:fall_usd:risk_reward:lots:won_pct, by the entry)\n";
 
 struct Line<'a> {
     range: &'a str,
@@ -656,7 +720,17 @@ fn put(out: &mut String, l: &Line<'_>, m: &Measure) {
     for ((s, side), by_month) in m.sides.iter().zip(["all", "long", "short"]).zip(&m.months) {
         let months: Vec<String> = by_month
             .iter()
-            .map(|(m, usd)| format!("{}:{usd:.0}", m % 100))
+            .map(|(key, m)| {
+                format!(
+                    "{}:{:.0}:{:.1}:{:.2}:{:.0}:{:.1}",
+                    key % 100,
+                    m.usd,
+                    m.fall,
+                    m.reward,
+                    m.lots,
+                    m.won
+                )
+            })
             .collect();
         let paired = l
             .paired
@@ -718,18 +792,18 @@ fn pair_of(
     };
     let books: Vec<Book<'_>> = set
         .iter()
-        .map(|p| book_under(g, p.clone(), 1.0, big, spec.stick_cap))
+        .map(|p| book_under(g, p.clone(), 1.0, big, spec.caps))
         .collect();
     let m = measure(g, &books, room, threads)?;
     let target = m.sides[0].bad;
-    if spec.name == V4.name {
+    if spec.name == V4.name || !spec.twins {
         put(
             out,
             &Line {
                 range: &g.name,
                 road,
                 row: spec.name,
-                k: 1.0,
+                k: spec.big.map_or(1.0, |x| x.0),
                 paired: None,
             },
             &m,
@@ -937,11 +1011,11 @@ fn half_missed<'p>(prep: &[&'p Prep], draw: usize) -> Vec<&'p Prep> {
 fn gate(g: &Ground<'_>, threads: usize) -> Result<()> {
     let books = vec![book(g, g.at(4)?.of(V4), 1.0, None)];
     let m = measure(g, &books, V4.room(), threads)?;
-    let asked = GATE
-        .iter()
-        .find(|x| g.name.starts_with(x.0))
-        .with_context(|| format!("{}: no gate", g.name))?
-        .1;
+    // a range with no written $ (the days of В-402) is gated by its lots instead: `double-days.md`
+    let Some(&(_, asked)) = GATE.iter().find(|x| g.name.starts_with(x.0)) else {
+        println!("gate\t{}\tno asked $ for this range", g.name);
+        return Ok(());
+    };
     let made = m.sides[0].usd;
     println!(
         "gate\t{}\tversion 4 {made:.0} $ (asked {asked}), bad case {:.2} %",
@@ -1031,10 +1105,11 @@ fn lived(
     g: &Ground<'_>,
     specs: &[Spec],
     items: Option<&Items<'_>>,
+    ways: &[(&str, f64)],
     threads: usize,
 ) -> Result<()> {
     let crowd = crowded(g)?;
-    for (road, way_ms) in WAYS {
+    for &(road, way_ms) in ways {
         let own = (0..LIFE_DRAWS)
             .map(|d| life(g, V4, d, way_ms, &crowd))
             .collect::<Result<Vec<_>>>()?;
@@ -1076,7 +1151,7 @@ fn stressed(
                 .map(|((k, cap), items)| Big { items, k, cap });
             let books: Vec<Book<'_>> = sets
                 .into_iter()
-                .map(|p| book_under(g, p, 1.0, big, spec.stick_cap))
+                .map(|p| book_under(g, p, 1.0, big, spec.caps))
                 .collect();
             let m = measure(g, &books, spec.room(), threads)?;
             put(
@@ -1154,7 +1229,7 @@ pub(super) fn run(pairs: &[Pair<'_>], threads: usize) -> Result<Vec<(&'static st
         let mut roads = HEAD.to_owned();
         for g in &grounds {
             fixed(&mut roads, g, 3, &specs, None, threads)?;
-            lived(&mut roads, g, &specs, None, threads)?;
+            lived(&mut roads, g, &specs, None, &WAYS, threads)?;
         }
         return Ok(vec![("double-roads.tsv", roads)]);
     }
@@ -1182,7 +1257,9 @@ fn joined() -> Vec<Spec> {
         brake: true,
         cap: WIDE,
         big: None,
-        stick_cap: f64::INFINITY,
+        caps: NO_CAPS,
+        life: LIFE,
+        twins: true,
     };
     let free = Spec {
         name: "d c no coin brake, room 1000",
@@ -1334,7 +1411,7 @@ pub(super) fn join(
         save("join-stress.tsv", &stress)?;
         fixed(&mut roads, g, 3, &specs, Some(&items), threads)?;
         save("join-roads.tsv", &roads)?;
-        lived(&mut roads, g, &specs, Some(&items), threads)?;
+        lived(&mut roads, g, &specs, Some(&items), &WAYS, threads)?;
         save("join-roads.tsv", &roads)?;
     }
     Ok(vec![
@@ -1362,12 +1439,12 @@ pub(super) fn ceiling(
     let capped = [
         Spec {
             name: "f, sticks at most 300 $",
-            stick_cap: 300.0,
+            caps: (300.0, 300.0),
             ..f
         },
         Spec {
             name: "f, sticks at most 250 $",
-            stick_cap: 250.0,
+            caps: (250.0, 250.0),
             ..f
         },
     ];
@@ -1398,7 +1475,7 @@ pub(super) fn ceiling(
         save("cap-stress.tsv", &stress)?;
         fixed(&mut roads, g, 3, &capped, Some(&items), threads)?;
         save("cap-roads.tsv", &roads)?;
-        lived(&mut roads, g, &capped, Some(&items), threads)?;
+        lived(&mut roads, g, &capped, Some(&items), &WAYS, threads)?;
         save("cap-roads.tsv", &roads)?;
     }
     Ok(vec![

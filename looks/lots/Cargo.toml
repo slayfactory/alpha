@@ -1,0 +1,11 @@
+[package]
+name = "alpha-rows"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91.1"
+
+# TK-1125 (`kb/task/TK-1125/fast-rows.md`): rows of the doubled set replayed from the table of its lots. No dependency on `alpha`
+# or `alpha-looks`, so that a new row does not compile the library. `alpha-looks` writes the table with this crate's `table`.
+[dependencies]
+anyhow = "1"
+sitecount = { path = "../sitecount" }

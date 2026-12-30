@@ -6,7 +6,20 @@ Owner: «выясни как удвоить прибыль без просадк
 
 **Known against it.** On version 4's own lots a 20 ms wait gave 2 149 | 1 035 $ against 2 480 | 1 031 at 100 ms (`stop-slip.md`, «Waits and offsets»). The 3 - 5 % sticks have a nearer stop (1.25 % at most) and smaller sizes, so the wait is changed for them alone; version 4's lots keep 100 ms.
 
-## Rows (written before any $ of a new row)
+## Base and rows (30.12, written before any $ of a new row; they replace the D4 rows below)
+
+**Base C** (the critic's frozen cell): `d4 life=40 caps=300 room=500` - version 4 + list sticks + still longs off the list, an order lives 40 ms, every 3 - 5 % stick's order at most 300 $, at most 500 $ out in all, the room and «one lot a coin and side» judged at the send, launch brake. At 4 ms, February - July | 1 October - 18 December: 8 170 | 1 701 $, largest fall 7.17 | 5.88 %, bad case 7.21 | 5.88 %, risk-reward 1.88 | 2.04.
+
+**Rows.** The wait of the limit at the stop on the 3 - 5 % sticks: 0 (the market at the send) / 10 / **20 (named)** / 50 / 100 ms (= C). Version 4's lots keep 100 ms. The limit and the later market sale are priced as written below («The limit under a wait X»).
+
+**Reading rule.** The named row is better than C if, on both ranges, its $ are no more than 1 % under C, and the largest fall and the bad case are not deeper on either range and at least 0.5 point smaller on one; or its $ are 5 % above C on both ranges at a fall no deeper. And it stays above C under both stresses: half of the fast winners missed, the fills of the first ms missed. The other waits are the shape of the lever, not a choice. August, September, 19 - 29 December and 2025 are not read for this choice.
+
+**Method.** `alpha-rows` (`fast-rows.md`) replays the rows. One walk of the books for the stick lots whose limit did not take at its arrival; the reader writes the lots' tables once a wait with the sticks' exits swapped. Checks: the 100 ms sales of the new walk equal the stored walk's lot by lot; C from the 100 ms table is 8 170 | 1 701 $ to the cent.
+
+### Replaced: the D4 rows and rule (30.12 morning, no $ was read)
+
+Replaced because the critic froze C (the ceiling and the 40 ms life already lower the fall), so a gain has to be shown over C, not over D4.
+
 
 **Base D4** (`double-set.md`, the critic's cell): version 4 as frozen + list sticks S + still longs off the list, one 500 $ deposit, up to 1 000 $ out, an order at most 500 $, no coin brake, launch brake. Stored lots, no engine pass.
 
@@ -28,10 +41,3 @@ Owner: «выясни как удвоить прибыль без просадк
 
 **Reading rule.** The named row, 4 ms. It **works** if on February - July D4's largest fall comes to 8.5 % or less and the bad case to 9 % or less with the $ within 3 % of the 100 ms row (9 700 $ or more), and on October - December the $ are within 3 % (2 015 $ or more) and the fall is not larger. It **fails as thought** if other sticks become worst lots of the same size, or the $ fall by a larger share than the fall. The other waits are read as the shape of the lever, not as a choice. 17 days of October - December and February - July are seen: a candidate, not a find.
 
-## State (30.12, paused on the coordinator's word: srv overloaded; no $ of any new row yet)
-
-**Done.** The rows and the reading rule above. The code: `--sticks double-wait --stick-waits` (`assembly/read/waits.rs`, `rows/sticks/double/wait.rs`), glue `tools/p42/tk1125/stick-wait/run.sh`, CI green on 25134ceca. On srv `/tmp/tk1125-wait` (kept): H-639's lots unpacked (`lots/`), the built reader (`tgt/`), the stopped stick lots of both ranges cut out for the walk (`walkin/`: October - December 28 995 rows, February - July 65 554, four flights and four grids, every contract of the sticks' cells).
-
-**Not done.** Neither walk finished (`walk-wait.tsv` of both ranges is empty), so no count of item 2, no price of items 3 - 4 and no reading of item 5.
-
-**Left.** 1. `run.sh walk oct` and `run.sh walk fj` - or, narrower, a walk of the lots whose limit did not fill within the wait alone. 2. `run.sh read <range>` (gates: version 4 4 362 | 1 366 $, D4 at 100 ms 10 000 | 2 077 $), or those sale prices fed to the row replay of `t3/tk1125-fast-rows`. 3. The result on this page; delete `/tmp/tk1125-wait`.
