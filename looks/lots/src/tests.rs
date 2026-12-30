@@ -415,9 +415,9 @@ fn a_word_holds_over_every_reading_it_is_made_of() {
     let specs = [parse("C: d4").unwrap(), parse("four: v4").unwrap()];
     let pair = [Pairing::parse("C|four").unwrap()];
     let out = marks(&g, None, &specs, &pair, 1).unwrap();
-    // with every lot 100 $ against version 4's 25 $, a base under 300 $ and 75 $ over: too few; without the stick: no
+    // with every lot 125 $ against version 4's 25 $, a base under 300 $ and 100 $ over: too few; without the stick: no
     assert!(
-        out.contains("\tall lots\tC\tfour\tusd 100.0\tbase 25.0"),
+        out.contains("\tall lots\tC\tfour\tusd 125.0\tbase 25.0"),
         "{out}"
     );
     assert!(
