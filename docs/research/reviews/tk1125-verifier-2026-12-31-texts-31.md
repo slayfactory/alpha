@@ -34,4 +34,10 @@ Speed first: reading and comparison by program; no run, no build.
 
 The three sentences of `prereg.md` as a registration (the critic's); the critic's replay of H-645.
 
+## The head moved while this was written
+
+`ed0783ffa1e3e180d51110839ab14aa101e8a538` stands on top of the head named in the brief: the critic's record and his three texts in `prereg.md`, two files. The texts stand word for word, his older record is kept whole, no pin holds either file and items 1 and 2 above are untouched. He is right on one word this record passed over: the order's time in the as-in-life rows is drawn, not fixed.
+
+CI: the runs on `cf0b63fee` were cancelled by that push and those on `ed0783ffa` were queued; neither has a result. The branch changes no code.
+
 LAND t3/tk1125-texts-31 cf0b63fee295bf72f2ffb9b471c43f4003f7eb91
