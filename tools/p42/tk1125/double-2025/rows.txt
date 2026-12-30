@@ -1,0 +1,49 @@
+# TK-1125, the doubling's rows on 2025 (`kb/task/TK-1125/double-2025.md`): each with and without 10 - 11 October (`cut`).
+version 4: v4 road=4
+C: d4 life=40 caps=300 room=500 road=4
+D4: d4 road=4
+version 4, 3ms: v4 road=3
+C, 3ms: d4 life=40 caps=300 room=500 road=3
+D4, 3ms: d4 road=3
+version 4, life 0.6: v4 road=life:0.6
+C, life 0.6: d4 life=40 caps=300 room=500 road=life:0.6
+D4, life 0.6: d4 road=life:0.6
+version 4, life 1.5: v4 road=life:1.5
+C, life 1.5: d4 life=40 caps=300 room=500 road=life:1.5
+D4, life 1.5: d4 road=life:1.5
+version 4, life 3: v4 road=life:3
+C, life 3: d4 life=40 caps=300 room=500 road=life:3
+D4, life 3: d4 road=life:3
+version 4, half: v4 road=4 missed=50
+C, half: d4 life=40 caps=300 room=500 road=4 missed=50
+D4, half: d4 road=4 missed=50
+version 4, first ms: v4 road=4 first=1
+C, first ms: d4 life=40 caps=300 room=500 road=4 first=1
+D4, first ms: d4 road=4 first=1
+version 4, market: v4 road=4 stop=now
+C, market: d4 life=40 caps=300 room=500 road=4 stop=now
+D4, market: d4 road=4 stop=now
+version 4 cut: v4 road=4 cut=2025-10-10,2025-10-11
+C cut: d4 life=40 caps=300 room=500 road=4 cut=2025-10-10,2025-10-11
+D4 cut: d4 road=4 cut=2025-10-10,2025-10-11
+version 4, 3ms cut: v4 road=3 cut=2025-10-10,2025-10-11
+C, 3ms cut: d4 life=40 caps=300 room=500 road=3 cut=2025-10-10,2025-10-11
+D4, 3ms cut: d4 road=3 cut=2025-10-10,2025-10-11
+version 4, life 0.6 cut: v4 road=life:0.6 cut=2025-10-10,2025-10-11
+C, life 0.6 cut: d4 life=40 caps=300 room=500 road=life:0.6 cut=2025-10-10,2025-10-11
+D4, life 0.6 cut: d4 road=life:0.6 cut=2025-10-10,2025-10-11
+version 4, life 1.5 cut: v4 road=life:1.5 cut=2025-10-10,2025-10-11
+C, life 1.5 cut: d4 life=40 caps=300 room=500 road=life:1.5 cut=2025-10-10,2025-10-11
+D4, life 1.5 cut: d4 road=life:1.5 cut=2025-10-10,2025-10-11
+version 4, life 3 cut: v4 road=life:3 cut=2025-10-10,2025-10-11
+C, life 3 cut: d4 life=40 caps=300 room=500 road=life:3 cut=2025-10-10,2025-10-11
+D4, life 3 cut: d4 road=life:3 cut=2025-10-10,2025-10-11
+version 4, half cut: v4 road=4 missed=50 cut=2025-10-10,2025-10-11
+C, half cut: d4 life=40 caps=300 room=500 road=4 missed=50 cut=2025-10-10,2025-10-11
+D4, half cut: d4 road=4 missed=50 cut=2025-10-10,2025-10-11
+version 4, first ms cut: v4 road=4 first=1 cut=2025-10-10,2025-10-11
+C, first ms cut: d4 life=40 caps=300 room=500 road=4 first=1 cut=2025-10-10,2025-10-11
+D4, first ms cut: d4 road=4 first=1 cut=2025-10-10,2025-10-11
+version 4, market cut: v4 road=4 stop=now cut=2025-10-10,2025-10-11
+C, market cut: d4 life=40 caps=300 room=500 road=4 stop=now cut=2025-10-10,2025-10-11
+D4, market cut: d4 road=4 stop=now cut=2025-10-10,2025-10-11

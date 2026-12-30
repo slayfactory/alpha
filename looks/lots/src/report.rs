@@ -74,10 +74,8 @@ fn put(out: &mut String, range: &str, row: &str, m: &Measure, bads: Option<[f64;
 /// What a row makes on a range, the three sides together: no redraws.
 pub fn made(g: &Ground, spec: &Spec, threads: usize) -> Result<crate::measure::Figures> {
     let room = room(spec);
-    let real: Vec<_> = books(g, spec, threads)?
-        .iter()
-        .map(|b| trades(b, &room))
-        .collect();
+    let books = books(g, spec, threads)?;
+    let real: Vec<_> = books.iter().map(|b| trades(b, &room)).collect();
     Ok(measure(&real).sides[0])
 }
 
