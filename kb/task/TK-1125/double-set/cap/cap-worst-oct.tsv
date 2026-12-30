@@ -1,0 +1,41 @@
+range	road	row	place	fields
+2026-10-01_2026-12-18	4 ms	version 4	1	version 4	POWERUSDT	1	12-10 21:26:22	order 310 $	stop 1.546 %	-15.7 $
+2026-10-01_2026-12-18	4 ms	version 4	2	version 4	IRYSUSDT	-1	10-23 23:27:47	order 297 $	stop 1.634 %	-10.3 $
+2026-10-01_2026-12-18	4 ms	version 4	3	version 4 still	CVCUSDT	1	12-18 11:00:01	order 265 $	stop 1.838 %	-9.3 $
+2026-10-01_2026-12-18	4 ms	version 4	4	version 4	POWERUSDT	1	12-10 21:37:32	order 148 $	stop 1.363 %	-8.4 $
+2026-10-01_2026-12-18	4 ms	version 4	5	version 4 still	PLAYUSDT	1	10-15 06:24:21	order 370 $	stop 1.304 %	-7.7 $
+2026-10-01_2026-12-18	4 ms	f d c no coin brake + k 2	1	S	AINUSDT	-1	10-30 16:29:02	order 396 $	stop 1.214 %	-22.2 $
+2026-10-01_2026-12-18	4 ms	f d c no coin brake + k 2	2	c	AGTUSDT	1	12-14 12:55:14	order 500 $	stop 0.839 %	-18.8 $
+2026-10-01_2026-12-18	4 ms	f d c no coin brake + k 2	3	version 4	GTCUSDT	-1	10-12 14:00:05	order 202 $	stop 4.889 %	-12.8 $
+2026-10-01_2026-12-18	4 ms	f d c no coin brake + k 2	4	version 4	IRYSUSDT	-1	10-23 23:32:16	order 500 $	stop 1.751 %	-11.8 $
+2026-10-01_2026-12-18	4 ms	f d c no coin brake + k 2	5	version 4	CTUSDT	-1	10-19 11:40:04	order 153 $	stop 5.000 %	-10.3 $
+2026-10-01_2026-12-18	4 ms	f, sticks at most 300 $	1	S	AINUSDT	-1	10-30 16:29:02	order 300 $	stop 1.214 %	-16.8 $
+2026-10-01_2026-12-18	4 ms	f, sticks at most 300 $	2	version 4	GTCUSDT	-1	10-12 14:00:05	order 202 $	stop 4.889 %	-12.8 $
+2026-10-01_2026-12-18	4 ms	f, sticks at most 300 $	3	version 4	IRYSUSDT	-1	10-23 23:32:16	order 500 $	stop 1.751 %	-11.8 $
+2026-10-01_2026-12-18	4 ms	f, sticks at most 300 $	4	c	AGTUSDT	1	12-14 12:55:14	order 300 $	stop 0.839 %	-11.3 $
+2026-10-01_2026-12-18	4 ms	f, sticks at most 300 $	5	version 4 still	EVAAUSDT	1	12-07 00:29:05	order 499 $	stop 1.555 %	-10.7 $
+2026-10-01_2026-12-18	4 ms	f, sticks at most 250 $	1	S	AINUSDT	-1	10-30 16:29:02	order 250 $	stop 1.214 %	-14.0 $
+2026-10-01_2026-12-18	4 ms	f, sticks at most 250 $	2	version 4	GTCUSDT	-1	10-12 14:00:05	order 202 $	stop 4.889 %	-12.8 $
+2026-10-01_2026-12-18	4 ms	f, sticks at most 250 $	3	version 4	CTRUSDT	1	10-20 08:09:26	order 446 $	stop 2.194 %	-12.0 $
+2026-10-01_2026-12-18	4 ms	f, sticks at most 250 $	4	version 4	IRYSUSDT	-1	10-23 23:32:16	order 500 $	stop 1.751 %	-11.8 $
+2026-10-01_2026-12-18	4 ms	f, sticks at most 250 $	5	version 4 still	EVAAUSDT	1	12-07 00:29:05	order 499 $	stop 1.555 %	-10.7 $
+2026-10-01_2026-12-18	3 ms	version 4	1	version 4	POWERUSDT	1	12-10 21:26:22	order 310 $	stop 1.546 %	-15.7 $
+2026-10-01_2026-12-18	3 ms	version 4	2	version 4	IRYSUSDT	-1	10-23 23:27:47	order 297 $	stop 1.634 %	-10.3 $
+2026-10-01_2026-12-18	3 ms	version 4	3	version 4	AGTUSDT	1	10-22 10:42:45	order 256 $	stop 1.904 %	-9.1 $
+2026-10-01_2026-12-18	3 ms	version 4	4	version 4 still	PLAYUSDT	1	10-15 06:24:21	order 370 $	stop 1.304 %	-7.6 $
+2026-10-01_2026-12-18	3 ms	version 4	5	version 4	IRYSUSDT	-1	10-23 23:32:16	order 278 $	stop 1.751 %	-6.5 $
+2026-10-01_2026-12-18	3 ms	f d c no coin brake + k 2	1	c	AGTUSDT	1	12-14 12:55:14	order 500 $	stop 0.839 %	-19.9 $
+2026-10-01_2026-12-18	3 ms	f d c no coin brake + k 2	2	version 4	AGTUSDT	1	10-22 10:42:45	order 499 $	stop 1.904 %	-18.1 $
+2026-10-01_2026-12-18	3 ms	f d c no coin brake + k 2	3	c	AGTUSDT	1	12-03 06:09:58	order 395 $	stop 1.217 %	-14.7 $
+2026-10-01_2026-12-18	3 ms	f d c no coin brake + k 2	4	version 4	IRYSUSDT	-1	10-23 23:32:16	order 500 $	stop 1.751 %	-11.8 $
+2026-10-01_2026-12-18	3 ms	f d c no coin brake + k 2	5	version 4	CTRUSDT	1	10-20 08:09:26	order 446 $	stop 2.194 %	-10.7 $
+2026-10-01_2026-12-18	3 ms	f, sticks at most 300 $	1	version 4	AGTUSDT	1	10-22 10:42:45	order 499 $	stop 1.904 %	-18.1 $
+2026-10-01_2026-12-18	3 ms	f, sticks at most 300 $	2	c	AGTUSDT	1	12-14 12:55:14	order 300 $	stop 0.839 %	-12.0 $
+2026-10-01_2026-12-18	3 ms	f, sticks at most 300 $	3	version 4	IRYSUSDT	-1	10-23 23:32:16	order 500 $	stop 1.751 %	-11.8 $
+2026-10-01_2026-12-18	3 ms	f, sticks at most 300 $	4	c	AGTUSDT	1	12-03 06:09:58	order 300 $	stop 1.217 %	-11.2 $
+2026-10-01_2026-12-18	3 ms	f, sticks at most 300 $	5	version 4	CTRUSDT	1	10-20 08:09:26	order 446 $	stop 2.194 %	-10.7 $
+2026-10-01_2026-12-18	3 ms	f, sticks at most 250 $	1	version 4	AGTUSDT	1	10-22 10:42:45	order 499 $	stop 1.904 %	-18.1 $
+2026-10-01_2026-12-18	3 ms	f, sticks at most 250 $	2	version 4	IRYSUSDT	-1	10-23 23:32:16	order 500 $	stop 1.751 %	-11.8 $
+2026-10-01_2026-12-18	3 ms	f, sticks at most 250 $	3	version 4	CTRUSDT	1	10-20 08:09:26	order 446 $	stop 2.194 %	-10.7 $
+2026-10-01_2026-12-18	3 ms	f, sticks at most 250 $	4	version 4	CTUSDT	-1	10-19 11:40:04	order 153 $	stop 5.000 %	-10.3 $
+2026-10-01_2026-12-18	3 ms	f, sticks at most 250 $	5	version 4	IRYSUSDT	-1	10-23 23:27:47	order 297 $	stop 1.634 %	-10.3 $

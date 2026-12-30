@@ -24,12 +24,39 @@ pub struct Lot1 {
     pub long: bool,
     /// H-633: the coin and side of a lot of a mixed deposit; 0 = nothing is held apart
     pub key: u32,
+    /// H-639: the coin, for its own brake; 0 = none
+    pub coin: u32,
     /// H-633: a lot of the 3 - 5 % sticks
     pub stick: bool,
     /// $ at full size
     pub size: f64,
     /// the size's factor and the pieces
     pub at: Vec<(f64, Pieces)>,
+    /// H-639 item 7: the larger order of this lot, ($, pieces); sent in place of the full one by [`Room::big_under`]
+    pub big: Option<(f64, Pieces)>,
+}
+
+/// H-639: what the deposit may hold and the coin's own brake.
+#[derive(Clone, Copy)]
+pub struct Room {
+    /// the most out at a time, $
+    pub cap: f64,
+    /// (window ms, $): no send on a coin whose closed $ over the window are that low or lower
+    pub coin_brake: Option<(i64, f64)>,
+    /// H-639 item 7: with the brake at full size and the fall under this share of the deposit, a lot's larger order goes if it
+    /// fits; infinite = whenever the brake is at full size
+    pub big_under: Option<f64>,
+}
+
+/// The size a lot was taken at, when it was its larger order.
+pub const BIG: usize = usize::MAX;
+
+impl Room {
+    pub const PAGE: Room = Room {
+        cap: DEPOSIT,
+        coin_brake: None,
+        big_under: None,
+    };
 }
 
 /// What the deposit does with its next order.
@@ -142,13 +169,65 @@ pub struct Dealt {
     pub skipped: usize,
     pub halved: usize,
     pub quartered: usize,
+    /// H-639: lots not sent by the coin's own brake
+    pub coin_braked: usize,
     /// the closed pieces in time order, where asked
     pub closed: Vec<(i64, f64)>,
+}
+
+/// H-639: the closed pieces a coin's lots left in the deposit.
+struct CoinBrake {
+    rule: Option<(i64, f64)>,
+    of: HashMap<u32, Vec<(i64, f64)>>,
+}
+
+impl CoinBrake {
+    fn new(rule: Option<(i64, f64)>) -> Self {
+        Self {
+            rule,
+            of: HashMap::new(),
+        }
+    }
+
+    /// Whether what closed on the coin in the window up to `send` is at the brake's $ or under it.
+    fn stops(&mut self, coin: u32, send: i64) -> bool {
+        let Some((window, usd)) = self.rule else {
+            return false;
+        };
+        let Some(v) = self.of.get(&coin) else {
+            return false;
+        };
+        let closed: f64 = v
+            .iter()
+            .filter(|x| x.0 <= send && x.0 > send - window)
+            .map(|x| x.1)
+            .sum();
+        closed <= usd + 1e-9
+    }
+
+    fn takes(&mut self, coin: u32, shift: i64, pieces: &[(i64, f64, f64)]) {
+        if self.rule.is_some() {
+            let v = self.of.entry(coin).or_default();
+            v.extend(pieces.iter().map(|&(t, _, pnl)| (t + shift, pnl)));
+        }
+    }
 }
 
 /// Deals `lots` = (place, shift ms) in the order given (by fill). `paper` = the full deposit's closed pieces in time order (read
 /// by `Rule::Stop` alone). `record` keeps the closed pieces and the taken lots.
 pub fn deal(
+    all: &[Lot1],
+    order: impl Iterator<Item = (usize, i64)>,
+    rule: &Rule<'_>,
+    paper: &[(i64, f64)],
+    record: bool,
+) -> Dealt {
+    deal_in(&Room::PAGE, all, order, rule, paper, record)
+}
+
+/// [`deal`] in another room than the page's.
+pub fn deal_in(
+    room: &Room,
     all: &[Lot1],
     order: impl Iterator<Item = (usize, i64)>,
     rule: &Rule<'_>,
@@ -161,6 +240,7 @@ pub fn deal(
     let mut held: Vec<(i64, f64)> = Vec::new();
     // H-633, a coin and side: the ends of the open lot of the sticks and of version 4's
     let mut apart: HashMap<u32, (i64, i64)> = HashMap::new();
+    let mut by_coin = CoinBrake::new(room.coin_brake);
     let mut brake = match *rule {
         Rule::At(form) => Some(Replay::new(form)),
         _ => None,
@@ -222,6 +302,15 @@ pub fn deal(
         let Some((factor, pieces)) = l.at.get(size) else {
             continue;
         };
+        let large = room
+            .big_under
+            .filter(|_| size == FULL)
+            .filter(|&u| {
+                brake
+                    .as_ref()
+                    .is_some_and(|b| b.fall(l.send + shift) < u - 1e-9)
+            })
+            .and(l.big.as_ref());
         let t_in = l.t_in + shift;
         held.retain(|h| h.0 > t_in);
         // between the two streams one lot a coin and side at a time; version 4 against itself is as before
@@ -229,9 +318,19 @@ pub fn deal(
         if ends.is_some_and(|(stick, own)| stick > t_in || (l.stick && own > t_in)) {
             continue;
         }
-        if held.iter().map(|h| h.1).sum::<f64>() + l.size * factor > DEPOSIT + 1e-9 {
+        if by_coin.stops(l.coin, l.send + shift) {
+            out.coin_braked += 1;
             continue;
         }
+        // the larger order only if it fits the room; else the lot goes at its own size
+        let out_now = held.iter().map(|h| h.1).sum::<f64>();
+        let large = large.filter(|b| out_now + b.0 <= room.cap + 1e-9);
+        let (size, pieces) = match large {
+            Some(b) => (BIG, &b.1),
+            None if out_now + l.size * factor <= room.cap + 1e-9 => (size, pieces),
+            None => continue,
+        };
+        by_coin.takes(l.coin, shift, pieces);
         if l.key != 0 {
             let end = pieces.iter().map(|x| x.0).max().map_or(t_in, |t| t + shift);
             let e = apart.entry(l.key).or_insert((i64::MIN, i64::MIN));

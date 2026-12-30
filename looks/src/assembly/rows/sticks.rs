@@ -9,12 +9,13 @@ use alpha::wickwalk::num::f64_from_i64;
 use anyhow::{ensure, Context, Result};
 
 use super::super::read::{Cell, Range};
-use super::super::Args;
+use super::super::{Args, Span};
 use super::{losing_run, prepare, versions, Prep, Row, CAP};
 use crate::fastturn::money::{stats, Stats};
 use crate::riskset::lots::{DAY_MS, HOUR_MS};
 use crate::riskset::money::{taking, Trade, GRIDS};
 
+mod double;
 mod fast;
 
 const DEPOSIT: f64 = 500.0;
@@ -799,7 +800,14 @@ fn tables(pairs: &[Pair<'_>]) -> Result<(String, String, String)> {
     Ok((text, rule, lots))
 }
 
-pub fn write(a: &Args, stage: &str, clocks: &[Clock], v4: &[Range], s: &[Range]) -> Result<()> {
+pub fn write(
+    a: &Args,
+    stage: &str,
+    clocks: &[Clock],
+    spans: &[Span],
+    v4: &[Range],
+    s: &[Range],
+) -> Result<()> {
     let pairs = pairs(clocks, v4, s)?;
     let save = |name: &str, text: &str| {
         print!("== {name}\n{text}");
@@ -814,6 +822,53 @@ pub fn write(a: &Args, stage: &str, clocks: &[Clock], v4: &[Range], s: &[Range])
             save("rule.tsv", &rule)?;
             std::fs::write(a.out.join("lots.tsv"), lots).context("lots.tsv")
         }
+        "double-count" => save("count.tsv", &double::count(&pairs)?),
+        "double" => {
+            for (name, text) in double::run(&pairs, a.threads)? {
+                save(name, &text)?;
+            }
+            Ok(())
+        }
+        "double-h642" => {
+            let ranges: Vec<String> = v4.iter().map(|r| r.name.clone()).collect();
+            for (name, text) in double::long_life(&pairs, a, spans, &ranges)? {
+                save(name, &text)?;
+            }
+            Ok(())
+        }
+        "double-days" | "double-days-months" => {
+            let ranges: Vec<String> = v4.iter().map(|r| r.name.clone()).collect();
+            let full = stage == "double-days";
+            for (name, text) in double::on_new_days(&pairs, a, spans, &ranges, full)? {
+                save(name, &text)?;
+            }
+            Ok(())
+        }
+        "double-months" => {
+            let ranges: Vec<String> = v4.iter().map(|r| r.name.clone()).collect();
+            for (name, text) in double::by_month(&pairs, a, spans, &ranges)? {
+                save(name, &text)?;
+            }
+            Ok(())
+        }
+        "double-dump" => {
+            let ranges: Vec<String> = v4.iter().map(|r| r.name.clone()).collect();
+            double::dump(&pairs, a, spans, &ranges)
+        }
+        "double-cap" => {
+            let ranges: Vec<String> = v4.iter().map(|r| r.name.clone()).collect();
+            for (name, text) in double::ceiling(&pairs, a, spans, &ranges)? {
+                save(name, &text)?;
+            }
+            Ok(())
+        }
+        "double-join" => {
+            let ranges: Vec<String> = v4.iter().map(|r| r.name.clone()).collect();
+            for (name, text) in double::join(&pairs, a, spans, &ranges)? {
+                save(name, &text)?;
+            }
+            Ok(())
+        }
         "fast" => {
             let [rows, even, shares, curves] = fast::run(&pairs, a.threads)?;
             save("fast.tsv", &rows)?;
@@ -821,7 +876,9 @@ pub fn write(a: &Args, stage: &str, clocks: &[Clock], v4: &[Range], s: &[Range])
             save("fast-share.tsv", &shares)?;
             std::fs::write(a.out.join("fast-curve.tsv"), curves).context("fast-curve.tsv")
         }
-        other => anyhow::bail!("--sticks count|bar|tables|fast, got {other}"),
+        other => anyhow::bail!(
+            "--sticks count|bar|tables|fast|double-count|double|double-join|double-cap|double-h642|double-months|double-days|double-days-months|double-dump, got {other}"
+        ),
     }
 }
 

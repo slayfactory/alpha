@@ -115,6 +115,30 @@ impl<'a> Item<'a> {
         asked.min(cap).max(self.base)
     }
 
+    /// What a larger order than version 4's meets, for `alpha-rows`' table: the most $ the tape could fill, and the walk of
+    /// the book ($ per $) at `sizes` up to there and one size over. None = sold at the stored price at any size.
+    pub fn walk(&self, sizes: &[f64]) -> Option<(f64, Vec<(f64, f64)>)> {
+        let book = self.book.as_ref()?;
+        let scale = book.body.as_ref().map_or(1.0, |x| x.scale);
+        let cap = (book.usd * scale).min(SHARE * book.past);
+        if book.body.is_none() {
+            return Some((cap, Vec::new()));
+        }
+        let top = cap.max(self.base);
+        let mut at: Vec<f64> = sizes
+            .iter()
+            .copied()
+            .filter(|&s| s <= top + 250.0)
+            .collect();
+        at.extend([self.base, top]);
+        at.sort_by(f64::total_cmp);
+        at.dedup();
+        Some((
+            cap,
+            at.into_iter().map(|s| (s, self.per_usd(book, s))).collect(),
+        ))
+    }
+
     /// The order at `g` times version 4's, at most `cap` $.
     pub fn priced_under(&self, g: f64, cap: f64) -> Option<&Priced> {
         let p = self.priced(level(g))?;

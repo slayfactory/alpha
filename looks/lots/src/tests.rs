@@ -1,0 +1,445 @@
+//! A hand-made table of one range: what the deposit takes, what a row's keys change and the table's own text.
+
+use std::io::BufReader;
+
+use crate::measure::{against, book, extra, month, room, trades};
+use crate::report::{gate, read, table};
+use crate::roads::{of, Ground, DAY_MS};
+use crate::spec::{file, parse, Road};
+use crate::table::{level, Exit, Lot, Stream, Table, Walk};
+
+/// 2 February 2026, days since 1970.
+const FIRST: i64 = 20_486;
+
+fn at(ms: i64) -> i64 {
+    FIRST * DAY_MS + ms
+}
+
+/// A long order of 200 $ at price 1 on grid 0, sent at `ms`, filled 1 ms after it arrived, that leaves 1 s later for `net`.
+fn lot(stream: Stream, coin: &str, ms: i64, net: f64) -> Lot {
+    let exit = Exit {
+        t: at(ms + 1_000),
+        net,
+    };
+    Lot {
+        stream,
+        grid: 0,
+        coin: coin.to_owned(),
+        sd: 1,
+        send: at(ms),
+        arrive: at(ms + 4),
+        fill: at(ms + 5),
+        line: stream == Stream::C,
+        size: 200.0,
+        p_in: 1.0,
+        price: 1.0,
+        share: 0.0,
+        limit: exit,
+        market: Exit {
+            net: net * 2.0,
+            ..exit
+        },
+        quals: Vec::new(),
+        walk: None,
+    }
+}
+
+fn one(lots: Vec<Lot>) -> Vec<Ground> {
+    Ground::of(vec![Table {
+        ground: "2026-02-01_2026-07-31".to_owned(),
+        first: FIRST,
+        days: 30,
+        flight: 4,
+        lots,
+    }])
+    .unwrap()
+}
+
+fn near(a: f64, b: f64) -> bool {
+    (a - b).abs() < 1e-9
+}
+
+/// The $ the four grids make (one grid holds them all here), the lots taken.
+fn made(g: &[Ground], row: &str) -> (f64, usize) {
+    let spec = parse(row).unwrap();
+    let g = &g[0];
+    let set = g.candidates(&spec).unwrap();
+    let b = book(g, &spec, &set[0]);
+    let v = trades(&b, &room(&spec));
+    (v.iter().map(|t| t.pnl).sum(), v.len())
+}
+
+#[test]
+fn the_text_of_a_table_reads_back() {
+    let mut a = lot(Stream::V4, "AAA", 0, -0.0123);
+    a.share = 0.333_333_333_333_333_3;
+    a.quals = vec![(at(10), 12.5), (at(11), 0.1)];
+    a.walk = Some(Walk {
+        cap: 431.25,
+        knots: vec![(25.0, -0.001), (200.0, -0.004)],
+    });
+    let t = one(vec![a, lot(Stream::C, "BBB", 5_000, 0.02)])
+        .remove(0)
+        .flights
+        .remove(&4)
+        .unwrap();
+    let back = Table::parse(BufReader::new(t.text().as_bytes())).unwrap();
+    assert_eq!(back, t);
+}
+
+#[test]
+fn the_take_sells_by_the_prints_and_the_rest_leaves_at_the_exit() {
+    let mut a = lot(Stream::V4, "AAA", 0, 0.01);
+    (a.share, a.price) = (0.5, 1.1);
+    a.quals = vec![(at(10), 30.0), (at(20), 500.0), (at(30), 500.0)];
+    let p = a.pieces(200.0, false);
+    // 100 coins of the take: 30 at the first print, 70 at the second; 100 $ at the exit
+    assert_eq!(p.len(), 3);
+    assert!(near(p[0].freed, 30.0) && near(p[1].freed, 70.0) && near(p[2].freed, 100.0));
+    assert!(near(p[0].pnl, 30.0 * 0.1 - 30.0 * 2.1 * 1.4e-4));
+    assert!(near(p[2].pnl, 1.0));
+    assert!(near(a.pieces(200.0, true)[2].pnl, 2.0));
+}
+
+#[test]
+fn the_room_holds_only_so_much() {
+    // three orders of 200 $ open at once: 500 $ takes two, 1 000 $ three
+    let g = one(vec![
+        lot(Stream::V4, "AAA", 0, 0.01),
+        lot(Stream::V4, "BBB", 10, 0.01),
+        lot(Stream::V4, "CCC", 20, 0.01),
+    ]);
+    assert_eq!(made(&g, "v4").1, 2);
+    assert_eq!(made(&g, "v4 room=1000").1, 3);
+}
+
+#[test]
+fn the_brake_halves_after_a_fall_of_four_percent() {
+    // 200 $ lose 12 % = 24 $, 4.8 % of the deposit: the next order is half
+    let g = one(vec![
+        lot(Stream::V4, "AAA", 0, -0.12),
+        lot(Stream::V4, "BBB", 5_000, 0.01),
+    ]);
+    assert!(near(made(&g, "v4").0, -24.0 + 1.0));
+    assert!(near(made(&g, "v4 brake=off").0, -24.0 + 2.0));
+    assert!(near(made(&g, "v4 marks=10,2").0, -24.0 + 2.0));
+}
+
+#[test]
+fn the_sticks_are_held_apart_capped_and_live_as_long_as_the_row_says() {
+    let mut slow = lot(Stream::S, "CCC", 20_000, 0.01);
+    slow.fill = slow.arrive + 30;
+    let g = one(vec![
+        lot(Stream::V4, "AAA", 0, 0.01),
+        // on version 4's coin and side while it is open
+        lot(Stream::S, "AAA", 10, 0.01),
+        lot(Stream::C, "BBB", 10_000, 0.01),
+        slow,
+    ]);
+    assert_eq!(made(&g, "v4").1, 1);
+    assert_eq!(made(&g, "set").1, 1);
+    assert_eq!(made(&g, "d4").1, 2);
+    assert_eq!(made(&g, "d4 life=40").1, 3);
+    assert!(near(made(&g, "d4 life=40 caps=100").0, 2.0 + 1.0 + 1.0));
+    let spec = parse("d4 life=40").unwrap();
+    let kept = of(&g[0].flights[&4], &spec);
+    let streams: Vec<Stream> = kept.iter().map(|l| l.stream).collect();
+    assert_eq!(streams, [Stream::V4, Stream::S, Stream::S, Stream::C]);
+    assert_eq!(made(&g, "d4 drop=BBB").1, 1);
+}
+
+#[test]
+fn the_larger_order_goes_while_calm_and_pays_the_walk() {
+    let mut a = lot(Stream::V4, "AAA", 0, 0.01);
+    a.walk = Some(Walk {
+        cap: 1_000.0,
+        knots: vec![(200.0, -0.001), (400.0, -0.003)],
+    });
+    let g = one(vec![a.clone()]);
+    // 400 $ at 1 % less the walk's extra 0.2 % of the order
+    assert!(near(made(&g, "v4 big=2").0, 4.0 - 0.8));
+    assert!(near(made(&g, "v4 big=2 bigmax=300").0, 3.0 - 0.3));
+    let (size, _) = a.larger(2.0, 300.0, false);
+    assert!(near(size, 300.0));
+    a.walk = None;
+    assert!(near(a.larger(2.0, 500.0, false).0, 200.0));
+    assert_eq!(level(1.5), 150);
+}
+
+#[test]
+fn the_stresses_miss_what_they_say() {
+    let lots: Vec<Lot> = (0..4)
+        .map(|i| lot(Stream::V4, &format!("C{i}"), i64::from(i) * 5_000, 0.01))
+        .collect();
+    let g = one(lots);
+    assert_eq!(made(&g, "v4 first=1").1, 0);
+    let spec = parse("v4 missed=50").unwrap();
+    let sets = g[0].candidates(&spec).unwrap();
+    assert!(sets.len() == 200 && sets.iter().all(|s| s.len() == 2));
+}
+
+#[test]
+fn a_row_is_read_from_its_words() {
+    let s = parse("f, still 250: f caps=500,250 road=life:0.6 coin=4,-8 stop=now").unwrap();
+    assert_eq!(s.name, "f, still 250 [send]");
+    assert!(s.s && s.c && s.market && near(s.room, 1_000.0) && s.big == Some(2.0));
+    assert_eq!(
+        (s.road, s.coin),
+        (Road::Life(0.6), Some((14_400_000, -8.0)))
+    );
+    assert_eq!(
+        parse("v4 road=life:1.5").unwrap().name,
+        "v4 road=life:1.5 [send]"
+    );
+    assert_eq!(parse("d4: d4 judge=fill").unwrap().name, "d4 [fill]");
+    assert_eq!(file("# rows\nd4\n\nf under=2 # why\n").unwrap().len(), 2);
+    assert!(parse("d4 nothing=1").is_err() && parse("g").is_err());
+}
+
+#[test]
+fn a_row_has_its_months_sides_and_worst_lots() {
+    let mut b = lot(Stream::V4, "BBB", 40 * DAY_MS, -0.05);
+    b.sd = -1;
+    let g = one(vec![lot(Stream::V4, "AAA", 0, 0.01), b]);
+    assert_eq!((month(at(0)), month(at(40 * DAY_MS))), (202_602, 202_603));
+    let spec = parse("v4").unwrap();
+    let r = read(&g[0], &spec, 2).unwrap();
+    let [all, long, short] = r.measure.sides;
+    assert!(near(all.usd, -2.0) && near(long.usd, 0.5) && near(short.usd, -2.5));
+    assert!(near(all.fall, 2.5) && near(all.won, 50.0) && near(all.reward, 0.2));
+    assert_eq!(r.measure.months[0].len(), 2);
+    assert_eq!(r.measure.worst[0].coin, "BBB");
+    assert!(r.bad[0] > 0.0);
+    let text = table(&g, &[spec], 2, false).unwrap();
+    assert!(text.contains("month\t2026-02-01_2026-07-31\tv4 [send]\tshort\t202603\t"));
+    let (lines, met) = gate(&g, 2).unwrap();
+    assert!(!met && lines.contains("MISS"));
+}
+
+#[test]
+fn ranges_joined_hold_one_deposit_and_one_brake_and_skip_the_days_between() {
+    let range = |name: &str, first: i64, lots: Vec<Lot>| Table {
+        ground: name.to_owned(),
+        first,
+        days: 30,
+        flight: 4,
+        lots,
+    };
+    let day = |mut l: Lot, days: i64| {
+        let ms = days * DAY_MS;
+        (l.send, l.arrive, l.fill) = (l.send + ms, l.arrive + ms, l.fill + ms);
+        (l.limit.t, l.market.t) = (l.limit.t + ms, l.market.t + ms);
+        l
+    };
+    // the loss of the first range halves the first order of the second, 40 days later
+    let grounds = Ground::of(vec![
+        range(
+            "2026-02-01_2026-03-02",
+            FIRST,
+            vec![lot(Stream::V4, "AAA", 0, -0.12)],
+        ),
+        range(
+            "2026-03-13_2026-04-11",
+            FIRST + 40,
+            vec![day(lot(Stream::V4, "BBB", 0, 0.01), 40)],
+        ),
+    ])
+    .unwrap();
+    let g = vec![Ground::join(grounds).unwrap()];
+    assert_eq!(g[0].name, "2026-02-01_2026-04-11 one deposit");
+    assert_eq!(g[0].days, 60);
+    assert_eq!(g[0].day(at(40 * DAY_MS)), 30);
+    assert_eq!(g[0].gap(at(40 * DAY_MS)), 10 * DAY_MS);
+    assert_eq!(g[0].gap(at(0)), 0);
+    assert!(near(made(&g, "v4").0, -24.0 + 1.0));
+}
+
+/// A row the program must refuse, with the words of its error: the values a table does not hold must not come back as numbers.
+macro_rules! refused {
+    ($($name:ident: $row:expr => $said:expr;)*) => {$(
+        #[test]
+        fn $name() {
+            let e = format!("{:#}", parse($row).unwrap_err());
+            assert!(e.contains($said), "{e}");
+        }
+    )*};
+}
+
+refused! {
+    big_over_the_tables: "f big=8" => "big= takes";
+    big_under_zero: "f big=-2" => "big= takes";
+    big_between_steps: "f big=1.005" => "big= takes";
+    life_under_zero: "f life=-5" => "life= takes";
+    life_over_the_tables: "f life=61" => "life= takes";
+    first_over_the_lives: "f first=100" => "first= takes";
+    first_under_zero: "f first=-1" => "first= takes";
+    missed_over_all: "f missed=150" => "missed= takes";
+    missed_not_a_number: "f missed=nan" => "missed= takes";
+    missed_as_in_life: "f missed=50 road=life:0.6" => "missed= goes";
+    caps_not_a_number: "f caps=nan" => "caps=$";
+    caps_of_zero: "f caps=300,0" => "caps=$";
+    room_under_zero: "f room=-500" => "room= takes";
+    room_infinite: "f room=inf" => "room= takes";
+    bigmax_of_zero: "f bigmax=0" => "bigmax= takes";
+    under_of_zero: "f under=0" => "under= takes";
+    under_without_a_brake: "f brake=off under=100" => "brake=off has no fall";
+    larger_order_without_a_brake: "f brake=off" => "brake=off has no fall";
+    under_without_a_larger_order: "d4 under=2" => "under= and bigmax=";
+    marks_beside_no_brake: "d4 brake=off marks=4,2" => "marks= and brake=off";
+    marks_off_above_on: "d4 marks=2,4" => "marks=half_on";
+    marks_under_zero: "d4 marks=4,-2" => "marks=half_on";
+    marks_quarter_under_half: "d4 marks=4,2,3,2" => "marks=half_on";
+    coin_of_no_hours: "d4 coin=0,-8" => "coin=off";
+    coin_over_zero: "d4 coin=4,8" => "coin=off";
+    road_of_no_table: "f road=5" => "road=3|4|6|8";
+    road_way_under_zero: "f road=life:-1" => "road=3|4|6|8";
+    road_way_not_a_number: "f road=life:nan" => "road=3|4|6|8";
+    drop_of_nothing: "f drop=" => "drop=COIN";
+    life_without_sticks: "v4 life=40" => "life= and caps= are the sticks";
+    caps_without_sticks: "caps=300" => "life= and caps= are the sticks";
+    a_presets_name_without_it: "f: caps=300" => "a preset's name";
+    a_presets_name_over_another: "F: v4" => "a preset's name";
+    a_presets_name_alone: "d4:" => "a preset's name";
+    a_longer_name_without_its_preset: "f, wide: big=2" => "write `f, wide: f ...`";
+    a_longer_name_over_another_preset: "D4 40: f life=40" => "a preset's name";
+    judge_at_another_moment: "v4 judge=exit" => "judge=send|fill";
+    apart_without_sticks: "v4 apart=off" => "apart= is the sticks";
+    a_key_given_twice: "f life=30 life=40" => "life= is given twice";
+    a_still_cap_without_still_sticks: "set caps=300,250" => "cap of the still sticks";
+}
+
+#[test]
+fn a_coin_no_table_holds() {
+    let g = one(vec![lot(Stream::V4, "TACUSDT", 0, 0.01)]);
+    let e = table(&g, &[parse("v4 drop=TACUSD").unwrap()], 1, false).unwrap_err();
+    assert!(e.to_string().contains("drop=TACUSD: no table"), "{e}");
+    assert!(table(&g, &[parse("v4 drop=TACUSDT").unwrap()], 1, false).is_ok());
+}
+
+#[test]
+fn the_edges_of_what_a_key_takes() {
+    for row in [
+        "f: f caps=300",
+        "f, wide: f big=2",
+        "fast: caps=300 streams=v4,s",
+        "set caps=300",
+        "f life=60 first=60 big=4 bigmax=none",
+        "f life=1 first=0 big=0.01 under=100 missed=100",
+        "d4 brake=off",
+        "f brake=off big=off",
+        "d4 marks=4,4 coin=1,0 room=none road=life:0",
+    ] {
+        assert!(parse(row).is_ok(), "{row}");
+    }
+}
+
+/// A lot that leaves at `out` ms.
+fn until(mut l: Lot, out: i64) -> Lot {
+    (l.limit.t, l.market.t) = (at(out), at(out));
+    l
+}
+
+#[test]
+fn a_stick_stopped_out_between_the_send_and_the_fill_still_refuses() {
+    // the stick is open when version 4's order is sent at 100 and gone by its fill at 105
+    let g = one(vec![
+        until(lot(Stream::S, "AAA", 0, -0.02), 102),
+        lot(Stream::V4, "AAA", 100, 0.01),
+    ]);
+    assert_eq!(made(&g, "set").1, 1);
+    assert_eq!(made(&g, "set judge=fill").1, 2);
+    // the other rule a robot can keep: version 4 goes beside its coin's stick
+    assert_eq!(made(&g, "set apart=off").1, 2);
+}
+
+#[test]
+fn the_room_is_judged_at_the_send() {
+    // full at the send of the third order, free at its fill
+    let g = one(vec![
+        until(lot(Stream::V4, "AAA", 0, 0.01), 102),
+        lot(Stream::V4, "BBB", 10, 0.01),
+        lot(Stream::V4, "CCC", 100, 0.01),
+    ]);
+    assert_eq!(made(&g, "v4 room=400").1, 2);
+    assert_eq!(made(&g, "v4 room=400 judge=fill").1, 3);
+}
+
+#[test]
+fn an_order_once_sent_is_not_taken_back() {
+    // sent first and filled last: it holds the room from its send
+    let mut slow = lot(Stream::V4, "AAA", 100, 0.01);
+    slow.fill = at(130);
+    let fast = lot(Stream::V4, "BBB", 101, 0.02);
+    let g = one(vec![slow.clone(), fast]);
+    assert!(near(made(&g, "v4 room=200").0, 2.0));
+    assert!(near(made(&g, "v4 room=200 judge=fill").0, 4.0));
+    // and the coin's stick sent and filled in between does not take its place
+    let mut early = lot(Stream::S, "AAA", 101, 0.02);
+    early.fill = at(106);
+    let g = one(vec![slow, early]);
+    assert!(near(made(&g, "set").0, 2.0));
+    assert!(near(made(&g, "set judge=fill").0, 4.0));
+}
+
+#[test]
+fn orders_of_one_ms_go_version_4_first() {
+    let g = one(vec![
+        lot(Stream::S, "AAA", 0, 0.02),
+        lot(Stream::V4, "AAA", 0, 0.01),
+    ]);
+    assert!(near(made(&g, "set").0, 2.0));
+}
+
+#[test]
+fn the_extra_measures_of_a_row() {
+    // twelve sticks a minute apart and more, the last two lose
+    let lots: Vec<Lot> = (0..12)
+        .map(|i| {
+            let net = if i < 10 { 0.01 } else { -0.005 };
+            let coin = if i == 0 { "AAA" } else { "BBB" };
+            lot(Stream::V4, coin, i * 100_000, net)
+        })
+        .collect();
+    let g = one(lots);
+    let spec = parse("v4").unwrap();
+    let set = g[0].candidates(&spec).unwrap();
+    let x = extra(&[book(&g[0], &spec, &set[0])], &room(&spec));
+    // one grid holds all, the four are averaged
+    assert_eq!(x.losing_run, 2);
+    assert!(near(x.without_ten_sticks, -0.5) && near(x.without_best_coin, 0.5));
+    assert!(near(x.most_out, 200.0));
+}
+
+#[test]
+fn a_row_beside_version_4_names_why_a_lot_was_left() {
+    // a stick holds AAA long while version 4 sends on it; two sticks of 200 $ leave no room of 500 $ for CCC
+    let mut a = lot(Stream::S, "AAA", 0, 0.01);
+    a.limit.t = at(60_000);
+    let mut b = lot(Stream::S, "BBB", 10, 0.01);
+    b.limit.t = at(60_000);
+    let g = one(vec![
+        a,
+        b,
+        lot(Stream::V4, "AAA", 100, 0.02),
+        lot(Stream::V4, "CCC", 200, 0.03),
+    ]);
+    let g = &g[0];
+    let books: Vec<_> = ["v4", "set"]
+        .iter()
+        .map(|r| {
+            let spec = parse(r).unwrap();
+            let set = g.candidates(&spec).unwrap();
+            (book(g, &spec, &set[0]), room(&spec))
+        })
+        .collect();
+    let months = against(&books[0].0, &books[0].1, &books[1].0, &books[1].1);
+    let x = months.values().next().unwrap();
+    assert!(near(x.base, (4.0 + 6.0) / 4.0));
+    assert!(near(x.coin, 4.0 / 4.0));
+    assert!(near(x.full, 6.0 / 4.0));
+    assert!(near(x.sticks, 4.0 / 4.0));
+    assert!(near(
+        x.row,
+        x.base - x.coin - x.full + x.resized + x.gained + x.sticks
+    ));
+}

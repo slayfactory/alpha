@@ -1,0 +1,1067 @@
+kind	range	row	side	month	fall_usd	fall_pct	bad_pct	risk_reward	usd	usd_pct	lots	won_pct
+row	2026-02-01_2026-07-31	C, 4ms	all	-	35.9	7.17	7.18	1.89	8620.9	1724.2	3417.8	65.4
+month	2026-02-01_2026-07-31	C, 4ms	all	202602	23.2	4.64	-	1.64	374.6	74.9	197.8	59.0
+month	2026-02-01_2026-07-31	C, 4ms	all	202603	27.1	5.43	-	2.04	764.5	152.9	332.0	61.1
+month	2026-02-01_2026-07-31	C, 4ms	all	202604	32.9	6.58	-	1.73	2091.2	418.2	964.5	63.3
+month	2026-02-01_2026-07-31	C, 4ms	all	202605	22.5	4.49	-	1.89	1714.1	342.8	502.2	75.7
+month	2026-02-01_2026-07-31	C, 4ms	all	202606	22.2	4.45	-	2.07	2446.5	489.3	853.5	68.0
+month	2026-02-01_2026-07-31	C, 4ms	all	202607	35.9	7.17	-	1.94	1218.1	243.6	566.8	60.7
+month	2026-02-01_2026-07-31	C, 4ms	all	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+row	2026-02-01_2026-07-31	C, 4ms	long	-	35.8	7.16	7.16	1.89	6179.3	1235.9	2263.2	66.8
+month	2026-02-01_2026-07-31	C, 4ms	long	202602	11.2	2.24	-	1.78	270.4	54.1	119.0	62.2
+month	2026-02-01_2026-07-31	C, 4ms	long	202603	23.7	4.74	-	1.97	478.4	95.7	204.0	61.6
+month	2026-02-01_2026-07-31	C, 4ms	long	202604	23.5	4.70	-	1.76	1460.8	292.2	638.2	64.2
+month	2026-02-01_2026-07-31	C, 4ms	long	202605	20.0	4.00	-	1.95	1350.4	270.1	372.5	76.1
+month	2026-02-01_2026-07-31	C, 4ms	long	202606	18.7	3.73	-	2.10	1673.7	334.7	536.8	68.7
+month	2026-02-01_2026-07-31	C, 4ms	long	202607	35.8	7.16	-	1.79	945.6	189.1	392.8	63.5
+row	2026-02-01_2026-07-31	C, 4ms	short	-	32.4	6.48	8.09	1.85	2441.5	488.3	1154.5	62.8
+month	2026-02-01_2026-07-31	C, 4ms	short	202602	32.2	6.44	-	1.50	104.1	20.8	78.8	54.3
+month	2026-02-01_2026-07-31	C, 4ms	short	202603	23.9	4.78	-	2.15	286.1	57.2	128.0	60.2
+month	2026-02-01_2026-07-31	C, 4ms	short	202604	31.2	6.25	-	1.68	630.4	126.1	326.2	61.5
+month	2026-02-01_2026-07-31	C, 4ms	short	202605	14.8	2.96	-	1.69	363.7	72.7	129.8	74.6
+month	2026-02-01_2026-07-31	C, 4ms	short	202606	15.6	3.13	-	1.99	772.8	154.6	316.8	66.9
+month	2026-02-01_2026-07-31	C, 4ms	short	202607	21.1	4.22	-	2.22	272.5	54.5	174.0	54.3
+month	2026-02-01_2026-07-31	C, 4ms	short	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+worst	2026-02-01_2026-07-31	C, 4ms	1	PIEVERSEUSDT	-1	2026-04-20 09:00:00	order 300 $	-31.2 $
+worst	2026-02-01_2026-07-31	C, 4ms	2	TACUSDT	1	2026-07-11 02:26:09	order 300 $	-28.8 $
+worst	2026-02-01_2026-07-31	C, 4ms	3	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	2026-02-01_2026-07-31	C, 4ms	4	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+worst	2026-02-01_2026-07-31	C, 4ms	5	ALCHUSDT	1	2026-07-03 21:23:55	order 259 $	-16.4 $
+row	2026-10-01_2026-12-18	C, 4ms	all	-	29.0	5.80	5.80	2.08	1888.2	377.6	920.0	55.0
+month	2026-10-01_2026-12-18	C, 4ms	all	202610	27.7	5.54	-	2.26	1033.2	206.6	448.0	55.0
+month	2026-10-01_2026-12-18	C, 4ms	all	202611	20.8	4.16	-	2.25	511.8	102.4	233.0	55.3
+month	2026-10-01_2026-12-18	C, 4ms	all	202612	29.0	5.80	-	1.64	343.2	68.6	239.0	54.8
+row	2026-10-01_2026-12-18	C, 4ms	long	-	24.9	4.98	7.22	2.15	1122.1	224.4	466.0	56.5
+month	2026-10-01_2026-12-18	C, 4ms	long	202610	24.9	4.98	-	2.47	666.0	133.2	241.0	57.0
+month	2026-10-01_2026-12-18	C, 4ms	long	202611	20.1	4.02	-	2.01	225.9	45.2	108.0	56.2
+month	2026-10-01_2026-12-18	C, 4ms	long	202612	24.1	4.81	-	1.77	230.2	46.0	117.0	55.8
+row	2026-10-01_2026-12-18	C, 4ms	short	-	26.1	5.23	9.65	1.98	766.1	153.2	454.0	53.5
+month	2026-10-01_2026-12-18	C, 4ms	short	202610	26.1	5.23	-	2.02	367.2	73.4	207.0	52.7
+month	2026-10-01_2026-12-18	C, 4ms	short	202611	21.7	4.34	-	2.48	285.9	57.2	125.0	54.4
+month	2026-10-01_2026-12-18	C, 4ms	short	202612	20.0	4.00	-	1.46	113.0	22.6	122.0	53.9
+worst	2026-10-01_2026-12-18	C, 4ms	1	AINUSDT	-1	2026-10-30 16:29:02	order 300 $	-16.8 $
+worst	2026-10-01_2026-12-18	C, 4ms	2	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.7 $
+worst	2026-10-01_2026-12-18	C, 4ms	3	AGTUSDT	1	2026-12-14 12:55:14	order 300 $	-11.3 $
+worst	2026-10-01_2026-12-18	C, 4ms	4	IRYSUSDT	-1	2026-10-23 23:27:47	order 297 $	-10.3 $
+worst	2026-10-01_2026-12-18	C, 4ms	5	CVCUSDT	1	2026-12-18 11:00:01	order 265 $	-9.3 $
+row	all ranges	C, 4ms	all	-	35.9	7.17	-	1.92	10509.1	2101.8	4337.8	63.2
+month	all ranges	C, 4ms	all	202602	23.2	4.64	-	1.64	374.6	74.9	197.8	59.0
+month	all ranges	C, 4ms	all	202603	27.1	5.43	-	2.04	764.5	152.9	332.0	61.1
+month	all ranges	C, 4ms	all	202604	32.9	6.58	-	1.73	2091.2	418.2	964.5	63.3
+month	all ranges	C, 4ms	all	202605	22.5	4.49	-	1.89	1714.1	342.8	502.2	75.7
+month	all ranges	C, 4ms	all	202606	22.2	4.45	-	2.07	2446.5	489.3	853.5	68.0
+month	all ranges	C, 4ms	all	202607	35.9	7.17	-	1.94	1218.1	243.6	566.8	60.7
+month	all ranges	C, 4ms	all	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+month	all ranges	C, 4ms	all	202610	27.7	5.54	-	2.26	1033.2	206.6	448.0	55.0
+month	all ranges	C, 4ms	all	202611	20.8	4.16	-	2.25	511.8	102.4	233.0	55.3
+month	all ranges	C, 4ms	all	202612	29.0	5.80	-	1.64	343.2	68.6	239.0	54.8
+row	all ranges	C, 4ms	long	-	35.8	7.16	-	1.93	7301.4	1460.3	2729.2	65.0
+month	all ranges	C, 4ms	long	202602	11.2	2.24	-	1.78	270.4	54.1	119.0	62.2
+month	all ranges	C, 4ms	long	202603	23.7	4.74	-	1.97	478.4	95.7	204.0	61.6
+month	all ranges	C, 4ms	long	202604	23.5	4.70	-	1.76	1460.8	292.2	638.2	64.2
+month	all ranges	C, 4ms	long	202605	20.0	4.00	-	1.95	1350.4	270.1	372.5	76.1
+month	all ranges	C, 4ms	long	202606	18.7	3.73	-	2.10	1673.7	334.7	536.8	68.7
+month	all ranges	C, 4ms	long	202607	35.8	7.16	-	1.79	945.6	189.1	392.8	63.5
+month	all ranges	C, 4ms	long	202610	24.9	4.98	-	2.47	666.0	133.2	241.0	57.0
+month	all ranges	C, 4ms	long	202611	20.1	4.02	-	2.01	225.9	45.2	108.0	56.2
+month	all ranges	C, 4ms	long	202612	24.1	4.81	-	1.77	230.2	46.0	117.0	55.8
+row	all ranges	C, 4ms	short	-	32.4	6.48	-	1.88	3207.7	641.5	1608.5	60.1
+month	all ranges	C, 4ms	short	202602	32.2	6.44	-	1.50	104.1	20.8	78.8	54.3
+month	all ranges	C, 4ms	short	202603	23.9	4.78	-	2.15	286.1	57.2	128.0	60.2
+month	all ranges	C, 4ms	short	202604	31.2	6.25	-	1.68	630.4	126.1	326.2	61.5
+month	all ranges	C, 4ms	short	202605	14.8	2.96	-	1.69	363.7	72.7	129.8	74.6
+month	all ranges	C, 4ms	short	202606	15.6	3.13	-	1.99	772.8	154.6	316.8	66.9
+month	all ranges	C, 4ms	short	202607	21.1	4.22	-	2.22	272.5	54.5	174.0	54.3
+month	all ranges	C, 4ms	short	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+month	all ranges	C, 4ms	short	202610	26.1	5.23	-	2.02	367.2	73.4	207.0	52.7
+month	all ranges	C, 4ms	short	202611	21.7	4.34	-	2.48	285.9	57.2	125.0	54.4
+month	all ranges	C, 4ms	short	202612	20.0	4.00	-	1.46	113.0	22.6	122.0	53.9
+worst	all ranges	C, 4ms	1	PIEVERSEUSDT	-1	2026-04-20 09:00:00	order 300 $	-31.2 $
+worst	all ranges	C, 4ms	2	TACUSDT	1	2026-07-11 02:26:09	order 300 $	-28.8 $
+worst	all ranges	C, 4ms	3	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	all ranges	C, 4ms	4	AINUSDT	-1	2026-10-30 16:29:02	order 300 $	-16.8 $
+worst	all ranges	C, 4ms	5	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+row	2026-02-01_2026-07-31	C, 4ms, without two coins	all	-	30.2	6.04	6.04	1.91	8694.1	1738.8	3371.8	65.6
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	all	202602	23.2	4.64	-	1.66	374.2	74.8	196.8	58.8
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	all	202603	27.1	5.43	-	2.04	764.5	152.9	332.0	61.1
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	all	202604	26.1	5.22	-	1.78	2136.6	427.3	956.5	63.5
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	all	202605	22.5	4.49	-	1.88	1693.5	338.7	494.2	75.7
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	all	202606	22.2	4.45	-	2.06	2429.4	485.9	841.5	68.3
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	all	202607	30.2	6.04	-	2.02	1283.9	256.8	549.8	61.1
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	all	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+row	2026-02-01_2026-07-31	C, 4ms, without two coins	long	-	29.5	5.90	5.90	1.90	6186.3	1237.3	2240.2	66.9
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	long	202602	11.2	2.24	-	1.80	270.1	54.0	118.0	61.9
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	long	202603	23.7	4.74	-	1.97	478.4	95.7	204.0	61.6
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	long	202604	23.5	4.70	-	1.74	1444.3	288.9	634.2	64.3
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	long	202605	20.0	4.00	-	1.95	1344.2	268.8	371.5	76.0
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	long	202606	18.7	3.73	-	2.10	1655.1	331.0	532.8	68.6
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	long	202607	29.5	5.90	-	1.89	994.2	198.8	379.8	64.1
+row	2026-02-01_2026-07-31	C, 4ms, without two coins	short	-	32.2	6.44	7.64	1.91	2507.8	501.6	1131.5	63.1
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	short	202602	32.2	6.44	-	1.50	104.1	20.8	78.8	54.3
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	short	202603	23.9	4.78	-	2.15	286.1	57.2	128.0	60.2
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	short	202604	21.9	4.38	-	1.86	692.4	138.5	322.2	61.9
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	short	202605	14.8	2.96	-	1.65	349.3	69.9	122.8	74.7
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	short	202606	15.6	3.13	-	1.97	774.3	154.9	308.8	67.7
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	short	202607	21.1	4.22	-	2.24	289.7	57.9	170.0	54.4
+month	2026-02-01_2026-07-31	C, 4ms, without two coins	short	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+worst	2026-02-01_2026-07-31	C, 4ms, without two coins	1	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	2026-02-01_2026-07-31	C, 4ms, without two coins	2	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+worst	2026-02-01_2026-07-31	C, 4ms, without two coins	3	ALCHUSDT	1	2026-07-03 21:23:55	order 259 $	-16.4 $
+worst	2026-02-01_2026-07-31	C, 4ms, without two coins	4	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-16.3 $
+worst	2026-02-01_2026-07-31	C, 4ms, without two coins	5	ESPORTSUSDT	1	2026-07-01 22:06:53	order 364 $	-15.2 $
+row	2026-10-01_2026-12-18	C, 4ms, without two coins	all	-	29.0	5.80	5.80	2.08	1883.8	376.8	917.0	55.0
+month	2026-10-01_2026-12-18	C, 4ms, without two coins	all	202610	27.7	5.54	-	2.26	1029.8	206.0	447.0	54.9
+month	2026-10-01_2026-12-18	C, 4ms, without two coins	all	202611	20.8	4.16	-	2.25	510.8	102.2	231.0	55.3
+month	2026-10-01_2026-12-18	C, 4ms, without two coins	all	202612	29.0	5.80	-	1.64	343.2	68.6	239.0	54.8
+row	2026-10-01_2026-12-18	C, 4ms, without two coins	long	-	24.9	4.98	7.22	2.15	1122.1	224.4	466.0	56.5
+month	2026-10-01_2026-12-18	C, 4ms, without two coins	long	202610	24.9	4.98	-	2.47	666.0	133.2	241.0	57.0
+month	2026-10-01_2026-12-18	C, 4ms, without two coins	long	202611	20.1	4.02	-	2.01	225.9	45.2	108.0	56.2
+month	2026-10-01_2026-12-18	C, 4ms, without two coins	long	202612	24.1	4.81	-	1.77	230.2	46.0	117.0	55.8
+row	2026-10-01_2026-12-18	C, 4ms, without two coins	short	-	26.1	5.23	9.65	1.99	761.8	152.4	451.0	53.4
+month	2026-10-01_2026-12-18	C, 4ms, without two coins	short	202610	26.1	5.23	-	2.03	363.8	72.8	206.0	52.4
+month	2026-10-01_2026-12-18	C, 4ms, without two coins	short	202611	21.7	4.34	-	2.50	284.9	57.0	123.0	54.5
+month	2026-10-01_2026-12-18	C, 4ms, without two coins	short	202612	20.0	4.00	-	1.46	113.0	22.6	122.0	53.9
+worst	2026-10-01_2026-12-18	C, 4ms, without two coins	1	AINUSDT	-1	2026-10-30 16:29:02	order 300 $	-16.8 $
+worst	2026-10-01_2026-12-18	C, 4ms, without two coins	2	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.7 $
+worst	2026-10-01_2026-12-18	C, 4ms, without two coins	3	AGTUSDT	1	2026-12-14 12:55:14	order 300 $	-11.3 $
+worst	2026-10-01_2026-12-18	C, 4ms, without two coins	4	IRYSUSDT	-1	2026-10-23 23:27:47	order 297 $	-10.3 $
+worst	2026-10-01_2026-12-18	C, 4ms, without two coins	5	CVCUSDT	1	2026-12-18 11:00:01	order 265 $	-9.3 $
+row	all ranges	C, 4ms, without two coins	all	-	30.2	6.04	-	1.94	10578.0	2115.6	4288.8	63.3
+month	all ranges	C, 4ms, without two coins	all	202602	23.2	4.64	-	1.66	374.2	74.8	196.8	58.8
+month	all ranges	C, 4ms, without two coins	all	202603	27.1	5.43	-	2.04	764.5	152.9	332.0	61.1
+month	all ranges	C, 4ms, without two coins	all	202604	26.1	5.22	-	1.78	2136.6	427.3	956.5	63.5
+month	all ranges	C, 4ms, without two coins	all	202605	22.5	4.49	-	1.88	1693.5	338.7	494.2	75.7
+month	all ranges	C, 4ms, without two coins	all	202606	22.2	4.45	-	2.06	2429.4	485.9	841.5	68.3
+month	all ranges	C, 4ms, without two coins	all	202607	30.2	6.04	-	2.02	1283.9	256.8	549.8	61.1
+month	all ranges	C, 4ms, without two coins	all	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+month	all ranges	C, 4ms, without two coins	all	202610	27.7	5.54	-	2.26	1029.8	206.0	447.0	54.9
+month	all ranges	C, 4ms, without two coins	all	202611	20.8	4.16	-	2.25	510.8	102.2	231.0	55.3
+month	all ranges	C, 4ms, without two coins	all	202612	29.0	5.80	-	1.64	343.2	68.6	239.0	54.8
+row	all ranges	C, 4ms, without two coins	long	-	29.5	5.90	-	1.93	7308.4	1461.7	2706.2	65.1
+month	all ranges	C, 4ms, without two coins	long	202602	11.2	2.24	-	1.80	270.1	54.0	118.0	61.9
+month	all ranges	C, 4ms, without two coins	long	202603	23.7	4.74	-	1.97	478.4	95.7	204.0	61.6
+month	all ranges	C, 4ms, without two coins	long	202604	23.5	4.70	-	1.74	1444.3	288.9	634.2	64.3
+month	all ranges	C, 4ms, without two coins	long	202605	20.0	4.00	-	1.95	1344.2	268.8	371.5	76.0
+month	all ranges	C, 4ms, without two coins	long	202606	18.7	3.73	-	2.10	1655.1	331.0	532.8	68.6
+month	all ranges	C, 4ms, without two coins	long	202607	29.5	5.90	-	1.89	994.2	198.8	379.8	64.1
+month	all ranges	C, 4ms, without two coins	long	202610	24.9	4.98	-	2.47	666.0	133.2	241.0	57.0
+month	all ranges	C, 4ms, without two coins	long	202611	20.1	4.02	-	2.01	225.9	45.2	108.0	56.2
+month	all ranges	C, 4ms, without two coins	long	202612	24.1	4.81	-	1.77	230.2	46.0	117.0	55.8
+row	all ranges	C, 4ms, without two coins	short	-	32.2	6.44	-	1.92	3269.6	653.9	1582.5	60.3
+month	all ranges	C, 4ms, without two coins	short	202602	32.2	6.44	-	1.50	104.1	20.8	78.8	54.3
+month	all ranges	C, 4ms, without two coins	short	202603	23.9	4.78	-	2.15	286.1	57.2	128.0	60.2
+month	all ranges	C, 4ms, without two coins	short	202604	21.9	4.38	-	1.86	692.4	138.5	322.2	61.9
+month	all ranges	C, 4ms, without two coins	short	202605	14.8	2.96	-	1.65	349.3	69.9	122.8	74.7
+month	all ranges	C, 4ms, without two coins	short	202606	15.6	3.13	-	1.97	774.3	154.9	308.8	67.7
+month	all ranges	C, 4ms, without two coins	short	202607	21.1	4.22	-	2.24	289.7	57.9	170.0	54.4
+month	all ranges	C, 4ms, without two coins	short	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+month	all ranges	C, 4ms, without two coins	short	202610	26.1	5.23	-	2.03	363.8	72.8	206.0	52.4
+month	all ranges	C, 4ms, without two coins	short	202611	21.7	4.34	-	2.50	284.9	57.0	123.0	54.5
+month	all ranges	C, 4ms, without two coins	short	202612	20.0	4.00	-	1.46	113.0	22.6	122.0	53.9
+worst	all ranges	C, 4ms, without two coins	1	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	all ranges	C, 4ms, without two coins	2	AINUSDT	-1	2026-10-30 16:29:02	order 300 $	-16.8 $
+worst	all ranges	C, 4ms, without two coins	3	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+worst	all ranges	C, 4ms, without two coins	4	ALCHUSDT	1	2026-07-03 21:23:55	order 259 $	-16.4 $
+worst	all ranges	C, 4ms, without two coins	5	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-16.3 $
+row	2026-02-01_2026-07-31	C, 3ms	all	-	35.8	7.16	7.16	1.91	9772.5	1954.5	3608.0	67.2
+month	2026-02-01_2026-07-31	C, 3ms	all	202602	22.6	4.51	-	1.67	539.3	107.9	233.8	62.7
+month	2026-02-01_2026-07-31	C, 3ms	all	202603	26.6	5.31	-	2.04	949.1	189.8	371.2	63.4
+month	2026-02-01_2026-07-31	C, 3ms	all	202604	32.6	6.52	-	1.90	2531.6	506.3	1050.5	64.3
+month	2026-02-01_2026-07-31	C, 3ms	all	202605	24.0	4.81	-	1.87	1829.2	365.8	510.2	77.9
+month	2026-02-01_2026-07-31	C, 3ms	all	202606	23.4	4.69	-	2.03	2609.1	521.8	866.5	69.9
+month	2026-02-01_2026-07-31	C, 3ms	all	202607	35.8	7.16	-	1.84	1302.4	260.5	574.8	63.4
+month	2026-02-01_2026-07-31	C, 3ms	all	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+row	2026-02-01_2026-07-31	C, 3ms	long	-	35.8	7.16	7.16	1.96	6996.0	1399.2	2380.2	68.2
+month	2026-02-01_2026-07-31	C, 3ms	long	202602	16.0	3.20	-	1.73	347.5	69.5	139.0	64.7
+month	2026-02-01_2026-07-31	C, 3ms	long	202603	24.5	4.89	-	2.16	626.3	125.3	229.0	62.9
+month	2026-02-01_2026-07-31	C, 3ms	long	202604	25.1	5.02	-	2.02	1773.7	354.7	690.2	64.4
+month	2026-02-01_2026-07-31	C, 3ms	long	202605	20.2	4.05	-	1.93	1441.5	288.3	377.5	78.3
+month	2026-02-01_2026-07-31	C, 3ms	long	202606	19.7	3.93	-	2.02	1789.5	357.9	546.8	71.1
+month	2026-02-01_2026-07-31	C, 3ms	long	202607	35.8	7.16	-	1.76	1017.7	203.5	397.8	65.9
+row	2026-02-01_2026-07-31	C, 3ms	short	-	31.4	6.28	6.83	1.81	2776.5	555.3	1227.8	65.2
+month	2026-02-01_2026-07-31	C, 3ms	short	202602	27.2	5.44	-	1.62	191.8	38.4	94.8	59.6
+month	2026-02-01_2026-07-31	C, 3ms	short	202603	24.4	4.89	-	1.86	322.8	64.6	142.2	64.1
+month	2026-02-01_2026-07-31	C, 3ms	short	202604	31.2	6.23	-	1.70	757.9	151.6	360.2	64.1
+month	2026-02-01_2026-07-31	C, 3ms	short	202605	12.0	2.41	-	1.66	387.7	77.5	132.8	76.6
+month	2026-02-01_2026-07-31	C, 3ms	short	202606	17.9	3.59	-	2.02	819.6	163.9	319.8	67.9
+month	2026-02-01_2026-07-31	C, 3ms	short	202607	27.7	5.54	-	1.93	284.8	57.0	177.0	57.6
+month	2026-02-01_2026-07-31	C, 3ms	short	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+worst	2026-02-01_2026-07-31	C, 3ms	1	PIEVERSEUSDT	-1	2026-04-20 09:00:00	order 300 $	-31.2 $
+worst	2026-02-01_2026-07-31	C, 3ms	2	TACUSDT	1	2026-07-11 02:26:09	order 300 $	-25.0 $
+worst	2026-02-01_2026-07-31	C, 3ms	3	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.0 $
+worst	2026-02-01_2026-07-31	C, 3ms	4	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-17.6 $
+worst	2026-02-01_2026-07-31	C, 3ms	5	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-17.3 $
+row	2026-10-01_2026-12-18	C, 3ms	all	-	25.9	5.17	5.47	2.22	2482.8	496.6	1015.0	58.3
+month	2026-10-01_2026-12-18	C, 3ms	all	202610	25.9	5.17	-	2.39	1356.9	271.4	492.0	59.2
+month	2026-10-01_2026-12-18	C, 3ms	all	202611	16.2	3.24	-	2.45	650.1	130.0	260.0	57.2
+month	2026-10-01_2026-12-18	C, 3ms	all	202612	23.6	4.72	-	1.75	475.9	95.2	263.0	57.9
+row	2026-10-01_2026-12-18	C, 3ms	long	-	23.0	4.60	5.87	2.20	1498.8	299.8	521.0	61.7
+month	2026-10-01_2026-12-18	C, 3ms	long	202610	23.0	4.60	-	2.47	889.6	177.9	266.0	63.6
+month	2026-10-01_2026-12-18	C, 3ms	long	202611	15.0	2.99	-	2.20	306.7	61.3	124.0	59.5
+month	2026-10-01_2026-12-18	C, 3ms	long	202612	17.8	3.55	-	1.77	302.5	60.5	131.0	59.9
+row	2026-10-01_2026-12-18	C, 3ms	short	-	30.5	6.10	7.54	2.21	984.0	196.8	494.0	54.8
+month	2026-10-01_2026-12-18	C, 3ms	short	202610	30.5	6.10	-	2.26	467.3	93.5	226.0	54.0
+month	2026-10-01_2026-12-18	C, 3ms	short	202611	13.8	2.76	-	2.71	343.4	68.7	136.0	55.1
+month	2026-10-01_2026-12-18	C, 3ms	short	202612	24.5	4.91	-	1.68	173.4	34.7	132.0	55.9
+worst	2026-10-01_2026-12-18	C, 3ms	1	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.7 $
+worst	2026-10-01_2026-12-18	C, 3ms	2	AGTUSDT	1	2026-12-14 12:55:14	order 300 $	-12.0 $
+worst	2026-10-01_2026-12-18	C, 3ms	3	AGTUSDT	1	2026-12-03 06:09:58	order 300 $	-11.2 $
+worst	2026-10-01_2026-12-18	C, 3ms	4	IRYSUSDT	-1	2026-10-23 23:27:47	order 297 $	-10.3 $
+worst	2026-10-01_2026-12-18	C, 3ms	5	AGTUSDT	1	2026-10-22 10:42:45	order 256 $	-9.1 $
+row	all ranges	C, 3ms	all	-	35.8	7.16	-	1.98	12255.4	2451.1	4623.0	65.3
+month	all ranges	C, 3ms	all	202602	22.6	4.51	-	1.67	539.3	107.9	233.8	62.7
+month	all ranges	C, 3ms	all	202603	26.6	5.31	-	2.04	949.1	189.8	371.2	63.4
+month	all ranges	C, 3ms	all	202604	32.6	6.52	-	1.90	2531.6	506.3	1050.5	64.3
+month	all ranges	C, 3ms	all	202605	24.0	4.81	-	1.87	1829.2	365.8	510.2	77.9
+month	all ranges	C, 3ms	all	202606	23.4	4.69	-	2.03	2609.1	521.8	866.5	69.9
+month	all ranges	C, 3ms	all	202607	35.8	7.16	-	1.84	1302.4	260.5	574.8	63.4
+month	all ranges	C, 3ms	all	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+month	all ranges	C, 3ms	all	202610	25.9	5.17	-	2.39	1356.9	271.4	492.0	59.2
+month	all ranges	C, 3ms	all	202611	16.2	3.24	-	2.45	650.1	130.0	260.0	57.2
+month	all ranges	C, 3ms	all	202612	23.6	4.72	-	1.75	475.9	95.2	263.0	57.9
+row	all ranges	C, 3ms	long	-	35.8	7.16	-	2.00	8494.9	1699.0	2901.2	67.1
+month	all ranges	C, 3ms	long	202602	16.0	3.20	-	1.73	347.5	69.5	139.0	64.7
+month	all ranges	C, 3ms	long	202603	24.5	4.89	-	2.16	626.3	125.3	229.0	62.9
+month	all ranges	C, 3ms	long	202604	25.1	5.02	-	2.02	1773.7	354.7	690.2	64.4
+month	all ranges	C, 3ms	long	202605	20.2	4.05	-	1.93	1441.5	288.3	377.5	78.3
+month	all ranges	C, 3ms	long	202606	19.7	3.93	-	2.02	1789.5	357.9	546.8	71.1
+month	all ranges	C, 3ms	long	202607	35.8	7.16	-	1.76	1017.7	203.5	397.8	65.9
+month	all ranges	C, 3ms	long	202610	23.0	4.60	-	2.47	889.6	177.9	266.0	63.6
+month	all ranges	C, 3ms	long	202611	15.0	2.99	-	2.20	306.7	61.3	124.0	59.5
+month	all ranges	C, 3ms	long	202612	17.8	3.55	-	1.77	302.5	60.5	131.0	59.9
+row	all ranges	C, 3ms	short	-	31.4	6.28	-	1.91	3760.5	752.1	1721.8	62.2
+month	all ranges	C, 3ms	short	202602	27.2	5.44	-	1.62	191.8	38.4	94.8	59.6
+month	all ranges	C, 3ms	short	202603	24.4	4.89	-	1.86	322.8	64.6	142.2	64.1
+month	all ranges	C, 3ms	short	202604	31.2	6.23	-	1.70	757.9	151.6	360.2	64.1
+month	all ranges	C, 3ms	short	202605	12.0	2.41	-	1.66	387.7	77.5	132.8	76.6
+month	all ranges	C, 3ms	short	202606	17.9	3.59	-	2.02	819.6	163.9	319.8	67.9
+month	all ranges	C, 3ms	short	202607	27.7	5.54	-	1.93	284.8	57.0	177.0	57.6
+month	all ranges	C, 3ms	short	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+month	all ranges	C, 3ms	short	202610	30.5	6.10	-	2.26	467.3	93.5	226.0	54.0
+month	all ranges	C, 3ms	short	202611	13.8	2.76	-	2.71	343.4	68.7	136.0	55.1
+month	all ranges	C, 3ms	short	202612	24.5	4.91	-	1.68	173.4	34.7	132.0	55.9
+worst	all ranges	C, 3ms	1	PIEVERSEUSDT	-1	2026-04-20 09:00:00	order 300 $	-31.2 $
+worst	all ranges	C, 3ms	2	TACUSDT	1	2026-07-11 02:26:09	order 300 $	-25.0 $
+worst	all ranges	C, 3ms	3	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.0 $
+worst	all ranges	C, 3ms	4	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-17.6 $
+worst	all ranges	C, 3ms	5	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-17.3 $
+row	2026-02-01_2026-07-31	C, 3ms, without two coins	all	-	29.9	5.97	5.97	1.94	9831.1	1966.2	3559.0	67.3
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	all	202602	22.6	4.51	-	1.66	539.7	107.9	232.8	62.9
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	all	202603	26.6	5.31	-	2.04	949.1	189.8	371.2	63.4
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	all	202604	29.4	5.87	-	1.96	2567.8	513.6	1040.5	64.3
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	all	202605	24.0	4.81	-	1.85	1801.0	360.2	501.2	77.9
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	all	202606	23.4	4.69	-	2.02	2589.2	517.8	854.5	70.0
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	all	202607	28.3	5.65	-	1.94	1372.5	274.5	557.8	63.9
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	all	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+row	2026-02-01_2026-07-31	C, 3ms, without two coins	long	-	28.3	5.65	5.65	1.97	6987.6	1397.5	2354.2	68.3
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	long	202602	16.0	3.20	-	1.70	347.9	69.6	138.0	65.2
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	long	202603	24.5	4.89	-	2.16	626.3	125.3	229.0	62.9
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	long	202604	25.1	5.02	-	2.00	1746.2	349.2	684.2	64.2
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	long	202605	20.2	4.05	-	1.93	1428.1	285.6	375.5	78.2
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	long	202606	19.7	3.93	-	2.01	1770.9	354.2	542.8	71.0
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	long	202607	28.3	5.65	-	1.89	1068.3	213.7	384.8	66.6
+row	2026-02-01_2026-07-31	C, 3ms, without two coins	short	-	29.6	5.91	6.83	1.86	2843.5	568.7	1204.8	65.4
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	short	202602	27.2	5.44	-	1.62	191.8	38.4	94.8	59.6
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	short	202603	24.4	4.89	-	1.86	322.8	64.6	142.2	64.1
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	short	202604	21.1	4.23	-	1.89	821.7	164.3	356.2	64.5
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	short	202605	12.0	2.41	-	1.61	372.9	74.6	125.8	76.9
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	short	202606	17.9	3.59	-	2.00	818.3	163.7	311.8	68.3
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	short	202607	27.7	5.54	-	1.96	304.1	60.8	173.0	57.8
+month	2026-02-01_2026-07-31	C, 3ms, without two coins	short	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+worst	2026-02-01_2026-07-31	C, 3ms, without two coins	1	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.0 $
+worst	2026-02-01_2026-07-31	C, 3ms, without two coins	2	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-17.6 $
+worst	2026-02-01_2026-07-31	C, 3ms, without two coins	3	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-17.3 $
+worst	2026-02-01_2026-07-31	C, 3ms, without two coins	4	SIRENUSDT	-1	2026-02-08 01:54:32	order 371 $	-12.5 $
+worst	2026-02-01_2026-07-31	C, 3ms, without two coins	5	NFPUSDT	1	2026-07-02 00:23:15	order 325 $	-12.2 $
+row	2026-10-01_2026-12-18	C, 3ms, without two coins	all	-	26.2	5.23	5.47	2.23	2477.2	495.4	1012.0	58.2
+month	2026-10-01_2026-12-18	C, 3ms, without two coins	all	202610	26.2	5.23	-	2.39	1356.6	271.3	491.0	59.1
+month	2026-10-01_2026-12-18	C, 3ms, without two coins	all	202611	16.2	3.24	-	2.47	644.8	129.0	258.0	56.9
+month	2026-10-01_2026-12-18	C, 3ms, without two coins	all	202612	23.6	4.72	-	1.75	475.9	95.2	263.0	57.9
+row	2026-10-01_2026-12-18	C, 3ms, without two coins	long	-	23.0	4.60	5.85	2.20	1498.8	299.8	521.0	61.7
+month	2026-10-01_2026-12-18	C, 3ms, without two coins	long	202610	23.0	4.60	-	2.47	889.6	177.9	266.0	63.6
+month	2026-10-01_2026-12-18	C, 3ms, without two coins	long	202611	15.0	2.99	-	2.20	306.7	61.3	124.0	59.5
+month	2026-10-01_2026-12-18	C, 3ms, without two coins	long	202612	17.8	3.55	-	1.77	302.5	60.5	131.0	59.9
+row	2026-10-01_2026-12-18	C, 3ms, without two coins	short	-	30.5	6.10	7.68	2.23	978.4	195.7	491.0	54.5
+month	2026-10-01_2026-12-18	C, 3ms, without two coins	short	202610	30.5	6.10	-	2.28	467.0	93.4	225.0	53.8
+month	2026-10-01_2026-12-18	C, 3ms, without two coins	short	202611	14.1	2.82	-	2.75	338.1	67.6	134.0	54.5
+month	2026-10-01_2026-12-18	C, 3ms, without two coins	short	202612	24.5	4.91	-	1.68	173.4	34.7	132.0	55.9
+worst	2026-10-01_2026-12-18	C, 3ms, without two coins	1	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.7 $
+worst	2026-10-01_2026-12-18	C, 3ms, without two coins	2	AGTUSDT	1	2026-12-14 12:55:14	order 300 $	-12.0 $
+worst	2026-10-01_2026-12-18	C, 3ms, without two coins	3	AGTUSDT	1	2026-12-03 06:09:58	order 300 $	-11.2 $
+worst	2026-10-01_2026-12-18	C, 3ms, without two coins	4	IRYSUSDT	-1	2026-10-23 23:27:47	order 297 $	-10.3 $
+worst	2026-10-01_2026-12-18	C, 3ms, without two coins	5	AGTUSDT	1	2026-10-22 10:42:45	order 256 $	-9.1 $
+row	all ranges	C, 3ms, without two coins	all	-	29.9	5.97	-	2.00	12308.3	2461.7	4571.0	65.3
+month	all ranges	C, 3ms, without two coins	all	202602	22.6	4.51	-	1.66	539.7	107.9	232.8	62.9
+month	all ranges	C, 3ms, without two coins	all	202603	26.6	5.31	-	2.04	949.1	189.8	371.2	63.4
+month	all ranges	C, 3ms, without two coins	all	202604	29.4	5.87	-	1.96	2567.8	513.6	1040.5	64.3
+month	all ranges	C, 3ms, without two coins	all	202605	24.0	4.81	-	1.85	1801.0	360.2	501.2	77.9
+month	all ranges	C, 3ms, without two coins	all	202606	23.4	4.69	-	2.02	2589.2	517.8	854.5	70.0
+month	all ranges	C, 3ms, without two coins	all	202607	28.3	5.65	-	1.94	1372.5	274.5	557.8	63.9
+month	all ranges	C, 3ms, without two coins	all	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+month	all ranges	C, 3ms, without two coins	all	202610	26.2	5.23	-	2.39	1356.6	271.3	491.0	59.1
+month	all ranges	C, 3ms, without two coins	all	202611	16.2	3.24	-	2.47	644.8	129.0	258.0	56.9
+month	all ranges	C, 3ms, without two coins	all	202612	23.6	4.72	-	1.75	475.9	95.2	263.0	57.9
+row	all ranges	C, 3ms, without two coins	long	-	28.3	5.65	-	2.01	8486.4	1697.3	2875.2	67.1
+month	all ranges	C, 3ms, without two coins	long	202602	16.0	3.20	-	1.70	347.9	69.6	138.0	65.2
+month	all ranges	C, 3ms, without two coins	long	202603	24.5	4.89	-	2.16	626.3	125.3	229.0	62.9
+month	all ranges	C, 3ms, without two coins	long	202604	25.1	5.02	-	2.00	1746.2	349.2	684.2	64.2
+month	all ranges	C, 3ms, without two coins	long	202605	20.2	4.05	-	1.93	1428.1	285.6	375.5	78.2
+month	all ranges	C, 3ms, without two coins	long	202606	19.7	3.93	-	2.01	1770.9	354.2	542.8	71.0
+month	all ranges	C, 3ms, without two coins	long	202607	28.3	5.65	-	1.89	1068.3	213.7	384.8	66.6
+month	all ranges	C, 3ms, without two coins	long	202610	23.0	4.60	-	2.47	889.6	177.9	266.0	63.6
+month	all ranges	C, 3ms, without two coins	long	202611	15.0	2.99	-	2.20	306.7	61.3	124.0	59.5
+month	all ranges	C, 3ms, without two coins	long	202612	17.8	3.55	-	1.77	302.5	60.5	131.0	59.9
+row	all ranges	C, 3ms, without two coins	short	-	30.9	6.18	-	1.96	3821.9	764.4	1695.8	62.3
+month	all ranges	C, 3ms, without two coins	short	202602	27.2	5.44	-	1.62	191.8	38.4	94.8	59.6
+month	all ranges	C, 3ms, without two coins	short	202603	24.4	4.89	-	1.86	322.8	64.6	142.2	64.1
+month	all ranges	C, 3ms, without two coins	short	202604	21.1	4.23	-	1.89	821.7	164.3	356.2	64.5
+month	all ranges	C, 3ms, without two coins	short	202605	12.0	2.41	-	1.61	372.9	74.6	125.8	76.9
+month	all ranges	C, 3ms, without two coins	short	202606	17.9	3.59	-	2.00	818.3	163.7	311.8	68.3
+month	all ranges	C, 3ms, without two coins	short	202607	27.7	5.54	-	1.96	304.1	60.8	173.0	57.8
+month	all ranges	C, 3ms, without two coins	short	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+month	all ranges	C, 3ms, without two coins	short	202610	30.5	6.10	-	2.28	467.0	93.4	225.0	53.8
+month	all ranges	C, 3ms, without two coins	short	202611	14.1	2.82	-	2.75	338.1	67.6	134.0	54.5
+month	all ranges	C, 3ms, without two coins	short	202612	24.5	4.91	-	1.68	173.4	34.7	132.0	55.9
+worst	all ranges	C, 3ms, without two coins	1	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.0 $
+worst	all ranges	C, 3ms, without two coins	2	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-17.6 $
+worst	all ranges	C, 3ms, without two coins	3	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-17.3 $
+worst	all ranges	C, 3ms, without two coins	4	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.7 $
+worst	all ranges	C, 3ms, without two coins	5	SIRENUSDT	-1	2026-02-08 01:54:32	order 371 $	-12.5 $
+row	2026-02-01_2026-07-31	C, life 0.6	all	-	36.7	7.33	8.08	1.86	8210.8	1642.2	3254.4	65.4
+month	2026-02-01_2026-07-31	C, life 0.6	all	202602	24.9	4.98	-	1.65	404.6	80.9	198.1	60.1
+month	2026-02-01_2026-07-31	C, life 0.6	all	202603	27.3	5.46	-	2.01	749.0	149.8	321.5	61.2
+month	2026-02-01_2026-07-31	C, life 0.6	all	202604	33.6	6.72	-	1.77	2012.8	402.6	929.9	62.6
+month	2026-02-01_2026-07-31	C, life 0.6	all	202605	23.9	4.79	-	1.84	1619.3	323.9	468.7	76.0
+month	2026-02-01_2026-07-31	C, life 0.6	all	202606	23.0	4.60	-	1.98	2283.5	456.7	805.6	68.0
+month	2026-02-01_2026-07-31	C, life 0.6	all	202607	35.9	7.17	-	1.86	1129.6	225.9	529.5	61.2
+month	2026-02-01_2026-07-31	C, life 0.6	all	202608	0.0	0.00	-	11843611137984.74	11.8	2.4	1.0	100.0
+row	2026-02-01_2026-07-31	C, life 0.6	long	-	35.3	7.05	7.64	1.88	5844.3	1168.9	2138.3	66.5
+month	2026-02-01_2026-07-31	C, life 0.6	long	202602	14.9	2.99	-	1.71	274.5	54.9	118.1	63.0
+month	2026-02-01_2026-07-31	C, life 0.6	long	202603	23.1	4.62	-	2.04	484.1	96.8	195.7	61.9
+month	2026-02-01_2026-07-31	C, life 0.6	long	202604	27.4	5.48	-	1.82	1394.5	278.9	611.0	62.9
+month	2026-02-01_2026-07-31	C, life 0.6	long	202605	22.3	4.46	-	1.89	1268.7	253.7	345.7	76.3
+month	2026-02-01_2026-07-31	C, life 0.6	long	202606	21.5	4.30	-	2.02	1551.2	310.2	503.0	68.6
+month	2026-02-01_2026-07-31	C, life 0.6	long	202607	34.7	6.95	-	1.75	871.3	174.3	364.7	63.6
+row	2026-02-01_2026-07-31	C, life 0.6	short	-	32.8	6.55	8.02	1.79	2366.5	473.3	1116.1	63.3
+month	2026-02-01_2026-07-31	C, life 0.6	short	202602	29.0	5.79	-	1.59	130.2	26.0	80.0	55.9
+month	2026-02-01_2026-07-31	C, life 0.6	short	202603	25.2	5.05	-	1.96	265.0	53.0	125.9	60.3
+month	2026-02-01_2026-07-31	C, life 0.6	short	202604	31.3	6.26	-	1.66	618.3	123.7	318.9	61.9
+month	2026-02-01_2026-07-31	C, life 0.6	short	202605	15.0	3.00	-	1.68	350.7	70.1	123.0	75.2
+month	2026-02-01_2026-07-31	C, life 0.6	short	202606	15.9	3.18	-	1.90	732.3	146.5	302.6	67.0
+month	2026-02-01_2026-07-31	C, life 0.6	short	202607	24.8	4.95	-	2.04	258.3	51.7	164.8	55.7
+month	2026-02-01_2026-07-31	C, life 0.6	short	202608	0.0	0.00	-	11843611137984.74	11.8	2.4	1.0	100.0
+worst	2026-02-01_2026-07-31	C, life 0.6	1	PIEVERSEUSDT	-1	2026-04-20 09:00:00	order 300 $	-31.2 $
+worst	2026-02-01_2026-07-31	C, life 0.6	2	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	2026-02-01_2026-07-31	C, life 0.6	3	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+worst	2026-02-01_2026-07-31	C, life 0.6	4	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-16.3 $
+worst	2026-02-01_2026-07-31	C, life 0.6	5	ESPORTSUSDT	1	2026-07-01 22:06:53	order 364 $	-15.2 $
+row	2026-10-01_2026-12-18	C, life 0.6	all	-	29.9	5.98	6.68	2.10	1941.2	388.2	915.0	55.6
+month	2026-10-01_2026-12-18	C, life 0.6	all	202610	28.0	5.59	-	2.28	1044.1	208.8	442.8	55.6
+month	2026-10-01_2026-12-18	C, life 0.6	all	202611	19.4	3.88	-	2.30	517.4	103.5	230.7	55.3
+month	2026-10-01_2026-12-18	C, life 0.6	all	202612	28.3	5.65	-	1.65	379.7	75.9	241.5	56.1
+row	2026-10-01_2026-12-18	C, life 0.6	long	-	24.5	4.90	6.48	2.14	1177.1	235.4	466.2	58.3
+month	2026-10-01_2026-12-18	C, life 0.6	long	202610	20.7	4.14	-	2.44	691.8	138.4	240.0	59.0
+month	2026-10-01_2026-12-18	C, life 0.6	long	202611	16.3	3.25	-	2.04	232.2	46.4	107.2	57.0
+month	2026-10-01_2026-12-18	C, life 0.6	long	202612	22.8	4.56	-	1.74	253.1	50.6	119.0	58.0
+row	2026-10-01_2026-12-18	C, life 0.6	short	-	31.2	6.23	9.83	2.04	764.1	152.8	448.9	52.9
+month	2026-10-01_2026-12-18	C, life 0.6	short	202610	30.7	6.15	-	2.10	352.3	70.5	202.9	51.4
+month	2026-10-01_2026-12-18	C, life 0.6	short	202611	16.7	3.33	-	2.57	285.2	57.0	123.5	53.8
+month	2026-10-01_2026-12-18	C, life 0.6	short	202612	24.2	4.84	-	1.51	126.6	25.3	122.5	54.2
+worst	2026-10-01_2026-12-18	C, life 0.6	1	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.7 $
+worst	2026-10-01_2026-12-18	C, life 0.6	2	POWERUSDT	1	2026-12-10 21:37:32	order 148 $	-12.7 $
+worst	2026-10-01_2026-12-18	C, life 0.6	3	AGTUSDT	1	2026-12-14 12:55:14	order 300 $	-12.0 $
+worst	2026-10-01_2026-12-18	C, life 0.6	4	IRYSUSDT	-1	2026-10-23 23:27:47	order 297 $	-9.8 $
+worst	2026-10-01_2026-12-18	C, life 0.6	5	POWERUSDT	-1	2026-12-18 20:45:19	order 300 $	-9.1 $
+row	all ranges	C, life 0.6	all	-	36.7	7.34	-	1.90	10152.0	2030.4	4169.5	63.2
+month	all ranges	C, life 0.6	all	202602	24.9	4.98	-	1.65	404.6	80.9	198.1	60.1
+month	all ranges	C, life 0.6	all	202603	27.3	5.46	-	2.01	749.0	149.8	321.5	61.2
+month	all ranges	C, life 0.6	all	202604	33.6	6.72	-	1.77	2012.8	402.6	929.9	62.6
+month	all ranges	C, life 0.6	all	202605	23.9	4.79	-	1.84	1619.3	323.9	468.7	76.0
+month	all ranges	C, life 0.6	all	202606	23.0	4.60	-	1.98	2283.5	456.7	805.6	68.0
+month	all ranges	C, life 0.6	all	202607	35.9	7.17	-	1.86	1129.6	225.9	529.5	61.2
+month	all ranges	C, life 0.6	all	202608	0.0	0.00	-	11843611137984.74	11.8	2.4	1.0	100.0
+month	all ranges	C, life 0.6	all	202610	28.0	5.59	-	2.28	1044.1	208.8	442.8	55.6
+month	all ranges	C, life 0.6	all	202611	19.4	3.88	-	2.30	517.4	103.5	230.7	55.3
+month	all ranges	C, life 0.6	all	202612	28.3	5.65	-	1.65	379.7	75.9	241.5	56.1
+row	all ranges	C, life 0.6	long	-	35.4	7.07	-	1.92	7021.4	1404.3	2604.4	65.0
+month	all ranges	C, life 0.6	long	202602	14.9	2.99	-	1.71	274.5	54.9	118.1	63.0
+month	all ranges	C, life 0.6	long	202603	23.1	4.62	-	2.04	484.1	96.8	195.7	61.9
+month	all ranges	C, life 0.6	long	202604	27.4	5.48	-	1.82	1394.5	278.9	611.0	62.9
+month	all ranges	C, life 0.6	long	202605	22.3	4.46	-	1.89	1268.7	253.7	345.7	76.3
+month	all ranges	C, life 0.6	long	202606	21.5	4.30	-	2.02	1551.2	310.2	503.0	68.6
+month	all ranges	C, life 0.6	long	202607	34.7	6.95	-	1.75	871.3	174.3	364.7	63.6
+month	all ranges	C, life 0.6	long	202610	20.7	4.14	-	2.44	691.8	138.4	240.0	59.0
+month	all ranges	C, life 0.6	long	202611	16.3	3.25	-	2.04	232.2	46.4	107.2	57.0
+month	all ranges	C, life 0.6	long	202612	22.8	4.56	-	1.74	253.1	50.6	119.0	58.0
+row	all ranges	C, life 0.6	short	-	34.6	6.92	-	1.85	3130.6	626.1	1565.0	60.3
+month	all ranges	C, life 0.6	short	202602	29.0	5.79	-	1.59	130.2	26.0	80.0	55.9
+month	all ranges	C, life 0.6	short	202603	25.2	5.05	-	1.96	265.0	53.0	125.9	60.3
+month	all ranges	C, life 0.6	short	202604	31.3	6.26	-	1.66	618.3	123.7	318.9	61.9
+month	all ranges	C, life 0.6	short	202605	15.0	3.00	-	1.68	350.7	70.1	123.0	75.2
+month	all ranges	C, life 0.6	short	202606	15.9	3.18	-	1.90	732.3	146.5	302.6	67.0
+month	all ranges	C, life 0.6	short	202607	24.8	4.95	-	2.04	258.3	51.7	164.8	55.7
+month	all ranges	C, life 0.6	short	202608	0.0	0.00	-	11843611137984.74	11.8	2.4	1.0	100.0
+month	all ranges	C, life 0.6	short	202610	30.7	6.15	-	2.10	352.3	70.5	202.9	51.4
+month	all ranges	C, life 0.6	short	202611	16.7	3.33	-	2.57	285.2	57.0	123.5	53.8
+month	all ranges	C, life 0.6	short	202612	24.2	4.84	-	1.51	126.6	25.3	122.5	54.2
+worst	all ranges	C, life 0.6	1	PIEVERSEUSDT	-1	2026-04-20 09:00:00	order 300 $	-31.2 $
+worst	all ranges	C, life 0.6	2	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	all ranges	C, life 0.6	3	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+worst	all ranges	C, life 0.6	4	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-16.3 $
+worst	all ranges	C, life 0.6	5	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.7 $
+row	2026-02-01_2026-07-31	C, life 0.6, without two coins	all	-	34.0	6.80	8.07	1.88	8263.6	1652.7	3209.5	65.5
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	all	202602	24.9	4.98	-	1.65	404.1	80.8	197.2	60.2
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	all	202603	27.3	5.46	-	2.01	749.0	149.8	321.5	61.2
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	all	202604	31.2	6.23	-	1.82	2051.6	410.3	921.7	62.7
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	all	202605	24.0	4.80	-	1.82	1596.5	319.3	460.9	76.0
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	all	202606	23.0	4.60	-	1.98	2269.0	453.8	794.3	68.2
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	all	202607	29.9	5.98	-	1.93	1181.5	236.3	513.0	61.7
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	all	202608	0.0	0.00	-	11843611137984.74	11.8	2.4	1.0	100.0
+row	2026-02-01_2026-07-31	C, life 0.6, without two coins	long	-	29.6	5.93	6.74	1.89	5838.4	1167.7	2115.2	66.6
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	long	202602	14.9	2.99	-	1.70	274.0	54.8	117.2	63.1
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	long	202603	23.1	4.62	-	2.04	484.1	96.8	195.7	61.9
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	long	202604	27.5	5.50	-	1.81	1376.0	275.2	606.6	62.9
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	long	202605	22.3	4.46	-	1.89	1260.1	252.0	344.5	76.2
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	long	202606	21.5	4.30	-	2.02	1534.4	306.9	499.3	68.6
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	long	202607	26.2	5.24	-	1.84	909.8	182.0	352.0	64.3
+row	2026-02-01_2026-07-31	C, life 0.6, without two coins	short	-	31.4	6.27	7.83	1.85	2425.2	485.0	1094.3	63.5
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	short	202602	29.0	5.79	-	1.59	130.2	26.0	80.0	55.9
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	short	202603	25.2	5.05	-	1.96	265.0	53.0	125.9	60.3
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	short	202604	24.1	4.81	-	1.84	675.6	135.1	315.1	62.3
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	short	202605	15.0	3.00	-	1.63	336.4	67.3	116.4	75.4
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	short	202606	15.9	3.18	-	1.90	734.6	146.9	295.0	67.6
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	short	202607	24.8	4.95	-	2.07	271.7	54.3	161.0	55.8
+month	2026-02-01_2026-07-31	C, life 0.6, without two coins	short	202608	0.0	0.00	-	11843611137984.74	11.8	2.4	1.0	100.0
+worst	2026-02-01_2026-07-31	C, life 0.6, without two coins	1	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	2026-02-01_2026-07-31	C, life 0.6, without two coins	2	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+worst	2026-02-01_2026-07-31	C, life 0.6, without two coins	3	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-16.3 $
+worst	2026-02-01_2026-07-31	C, life 0.6, without two coins	4	ESPORTSUSDT	1	2026-07-01 22:06:53	order 364 $	-15.2 $
+worst	2026-02-01_2026-07-31	C, life 0.6, without two coins	5	SYNUSDT	-1	2026-06-25 17:00:19	order 337 $	-13.5 $
+row	2026-10-01_2026-12-18	C, life 0.6, without two coins	all	-	29.9	5.98	6.68	2.11	1938.4	387.7	913.3	55.6
+month	2026-10-01_2026-12-18	C, life 0.6, without two coins	all	202610	28.0	5.59	-	2.28	1044.1	208.8	442.8	55.6
+month	2026-10-01_2026-12-18	C, life 0.6, without two coins	all	202611	19.5	3.90	-	2.32	514.5	102.9	229.0	55.1
+month	2026-10-01_2026-12-18	C, life 0.6, without two coins	all	202612	28.3	5.65	-	1.65	379.7	75.9	241.5	56.1
+row	2026-10-01_2026-12-18	C, life 0.6, without two coins	long	-	24.5	4.90	6.48	2.14	1177.2	235.4	466.2	58.3
+month	2026-10-01_2026-12-18	C, life 0.6, without two coins	long	202610	20.7	4.14	-	2.44	691.8	138.4	240.0	59.0
+month	2026-10-01_2026-12-18	C, life 0.6, without two coins	long	202611	16.3	3.25	-	2.04	232.3	46.5	107.2	57.0
+month	2026-10-01_2026-12-18	C, life 0.6, without two coins	long	202612	22.8	4.56	-	1.74	253.1	50.6	119.0	58.0
+row	2026-10-01_2026-12-18	C, life 0.6, without two coins	short	-	31.2	6.23	9.90	2.05	761.1	152.2	447.1	52.7
+month	2026-10-01_2026-12-18	C, life 0.6, without two coins	short	202610	30.7	6.15	-	2.10	352.3	70.5	202.9	51.4
+month	2026-10-01_2026-12-18	C, life 0.6, without two coins	short	202611	17.1	3.42	-	2.60	282.2	56.4	121.7	53.4
+month	2026-10-01_2026-12-18	C, life 0.6, without two coins	short	202612	24.2	4.84	-	1.51	126.6	25.3	122.5	54.2
+worst	2026-10-01_2026-12-18	C, life 0.6, without two coins	1	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.7 $
+worst	2026-10-01_2026-12-18	C, life 0.6, without two coins	2	POWERUSDT	1	2026-12-10 21:37:32	order 148 $	-12.7 $
+worst	2026-10-01_2026-12-18	C, life 0.6, without two coins	3	AGTUSDT	1	2026-12-14 12:55:14	order 300 $	-12.0 $
+worst	2026-10-01_2026-12-18	C, life 0.6, without two coins	4	IRYSUSDT	-1	2026-10-23 23:27:47	order 297 $	-9.8 $
+worst	2026-10-01_2026-12-18	C, life 0.6, without two coins	5	POWERUSDT	-1	2026-12-18 20:45:19	order 300 $	-9.1 $
+row	all ranges	C, life 0.6, without two coins	all	-	34.5	6.90	-	1.92	10202.0	2040.4	4122.8	63.3
+month	all ranges	C, life 0.6, without two coins	all	202602	24.9	4.98	-	1.65	404.1	80.8	197.2	60.2
+month	all ranges	C, life 0.6, without two coins	all	202603	27.3	5.46	-	2.01	749.0	149.8	321.5	61.2
+month	all ranges	C, life 0.6, without two coins	all	202604	31.2	6.23	-	1.82	2051.6	410.3	921.7	62.7
+month	all ranges	C, life 0.6, without two coins	all	202605	24.0	4.80	-	1.82	1596.5	319.3	460.9	76.0
+month	all ranges	C, life 0.6, without two coins	all	202606	23.0	4.60	-	1.98	2269.0	453.8	794.3	68.2
+month	all ranges	C, life 0.6, without two coins	all	202607	29.9	5.98	-	1.93	1181.5	236.3	513.0	61.7
+month	all ranges	C, life 0.6, without two coins	all	202608	0.0	0.00	-	11843611137984.74	11.8	2.4	1.0	100.0
+month	all ranges	C, life 0.6, without two coins	all	202610	28.0	5.59	-	2.28	1044.1	208.8	442.8	55.6
+month	all ranges	C, life 0.6, without two coins	all	202611	19.5	3.90	-	2.32	514.5	102.9	229.0	55.1
+month	all ranges	C, life 0.6, without two coins	all	202612	28.3	5.65	-	1.65	379.7	75.9	241.5	56.1
+row	all ranges	C, life 0.6, without two coins	long	-	30.3	6.06	-	1.93	7015.6	1403.1	2581.4	65.1
+month	all ranges	C, life 0.6, without two coins	long	202602	14.9	2.99	-	1.70	274.0	54.8	117.2	63.1
+month	all ranges	C, life 0.6, without two coins	long	202603	23.1	4.62	-	2.04	484.1	96.8	195.7	61.9
+month	all ranges	C, life 0.6, without two coins	long	202604	27.5	5.50	-	1.81	1376.0	275.2	606.6	62.9
+month	all ranges	C, life 0.6, without two coins	long	202605	22.3	4.46	-	1.89	1260.1	252.0	344.5	76.2
+month	all ranges	C, life 0.6, without two coins	long	202606	21.5	4.30	-	2.02	1534.4	306.9	499.3	68.6
+month	all ranges	C, life 0.6, without two coins	long	202607	26.2	5.24	-	1.84	909.8	182.0	352.0	64.3
+month	all ranges	C, life 0.6, without two coins	long	202610	20.7	4.14	-	2.44	691.8	138.4	240.0	59.0
+month	all ranges	C, life 0.6, without two coins	long	202611	16.3	3.25	-	2.04	232.3	46.5	107.2	57.0
+month	all ranges	C, life 0.6, without two coins	long	202612	22.8	4.56	-	1.74	253.1	50.6	119.0	58.0
+row	all ranges	C, life 0.6, without two coins	short	-	34.0	6.79	-	1.89	3186.3	637.3	1541.4	60.4
+month	all ranges	C, life 0.6, without two coins	short	202602	29.0	5.79	-	1.59	130.2	26.0	80.0	55.9
+month	all ranges	C, life 0.6, without two coins	short	202603	25.2	5.05	-	1.96	265.0	53.0	125.9	60.3
+month	all ranges	C, life 0.6, without two coins	short	202604	24.1	4.81	-	1.84	675.6	135.1	315.1	62.3
+month	all ranges	C, life 0.6, without two coins	short	202605	15.0	3.00	-	1.63	336.4	67.3	116.4	75.4
+month	all ranges	C, life 0.6, without two coins	short	202606	15.9	3.18	-	1.90	734.6	146.9	295.0	67.6
+month	all ranges	C, life 0.6, without two coins	short	202607	24.8	4.95	-	2.07	271.7	54.3	161.0	55.8
+month	all ranges	C, life 0.6, without two coins	short	202608	0.0	0.00	-	11843611137984.74	11.8	2.4	1.0	100.0
+month	all ranges	C, life 0.6, without two coins	short	202610	30.7	6.15	-	2.10	352.3	70.5	202.9	51.4
+month	all ranges	C, life 0.6, without two coins	short	202611	17.1	3.42	-	2.60	282.2	56.4	121.7	53.4
+month	all ranges	C, life 0.6, without two coins	short	202612	24.2	4.84	-	1.51	126.6	25.3	122.5	54.2
+worst	all ranges	C, life 0.6, without two coins	1	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	all ranges	C, life 0.6, without two coins	2	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+worst	all ranges	C, life 0.6, without two coins	3	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-16.3 $
+worst	all ranges	C, life 0.6, without two coins	4	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.7 $
+worst	all ranges	C, life 0.6, without two coins	5	ESPORTSUSDT	1	2026-07-01 22:06:53	order 364 $	-15.2 $
+row	2026-02-01_2026-07-31	C, life 1.5	all	-	37.1	7.42	8.33	1.81	7317.8	1463.6	3093.4	64.0
+month	2026-02-01_2026-07-31	C, life 1.5	all	202602	27.5	5.50	-	1.61	328.6	65.7	183.1	58.3
+month	2026-02-01_2026-07-31	C, life 1.5	all	202603	27.6	5.51	-	1.94	631.4	126.3	298.3	59.9
+month	2026-02-01_2026-07-31	C, life 1.5	all	202604	34.3	6.86	-	1.71	1738.9	347.8	875.8	61.1
+month	2026-02-01_2026-07-31	C, life 1.5	all	202605	25.1	5.02	-	1.78	1493.3	298.7	449.2	74.8
+month	2026-02-01_2026-07-31	C, life 1.5	all	202606	23.7	4.74	-	1.93	2095.6	419.1	777.9	66.8
+month	2026-02-01_2026-07-31	C, life 1.5	all	202607	35.7	7.14	-	1.84	1018.3	203.7	508.1	59.8
+month	2026-02-01_2026-07-31	C, life 1.5	all	202608	0.0	0.00	-	11838157734522.26	11.8	2.4	1.0	100.0
+row	2026-02-01_2026-07-31	C, life 1.5	long	-	34.6	6.92	7.80	1.82	5167.8	1033.6	2026.2	65.0
+month	2026-02-01_2026-07-31	C, life 1.5	long	202602	15.7	3.15	-	1.65	227.3	45.5	108.9	61.2
+month	2026-02-01_2026-07-31	C, life 1.5	long	202603	22.2	4.44	-	1.93	400.5	80.1	179.5	60.9
+month	2026-02-01_2026-07-31	C, life 1.5	long	202604	30.6	6.12	-	1.74	1192.1	238.4	575.3	61.4
+month	2026-02-01_2026-07-31	C, life 1.5	long	202605	23.6	4.71	-	1.82	1159.5	231.9	331.7	74.7
+month	2026-02-01_2026-07-31	C, life 1.5	long	202606	24.3	4.86	-	1.98	1410.7	282.1	482.2	67.1
+month	2026-02-01_2026-07-31	C, life 1.5	long	202607	33.0	6.60	-	1.72	777.7	155.5	348.6	62.2
+row	2026-02-01_2026-07-31	C, life 1.5	short	-	34.1	6.83	8.26	1.77	2149.9	430.0	1067.1	62.1
+month	2026-02-01_2026-07-31	C, life 1.5	short	202602	31.3	6.26	-	1.55	101.3	20.3	74.2	54.0
+month	2026-02-01_2026-07-31	C, life 1.5	short	202603	25.9	5.18	-	1.96	230.8	46.2	118.8	58.5
+month	2026-02-01_2026-07-31	C, life 1.5	short	202604	31.1	6.21	-	1.66	546.7	109.3	300.5	60.4
+month	2026-02-01_2026-07-31	C, life 1.5	short	202605	15.3	3.06	-	1.69	333.7	66.7	117.5	74.8
+month	2026-02-01_2026-07-31	C, life 1.5	short	202606	16.3	3.25	-	1.82	684.9	137.0	295.7	66.3
+month	2026-02-01_2026-07-31	C, life 1.5	short	202607	23.7	4.74	-	2.08	240.6	48.1	159.5	54.4
+month	2026-02-01_2026-07-31	C, life 1.5	short	202608	0.0	0.00	-	11838157734522.26	11.8	2.4	1.0	100.0
+worst	2026-02-01_2026-07-31	C, life 1.5	1	PIEVERSEUSDT	-1	2026-04-20 09:00:00	order 300 $	-31.2 $
+worst	2026-02-01_2026-07-31	C, life 1.5	2	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	2026-02-01_2026-07-31	C, life 1.5	3	BULLAUSDT	1	2026-02-26 17:49:30	order 360 $	-19.0 $
+worst	2026-02-01_2026-07-31	C, life 1.5	4	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-18.2 $
+worst	2026-02-01_2026-07-31	C, life 1.5	5	ESPORTSUSDT	1	2026-07-01 22:06:53	order 364 $	-16.8 $
+row	2026-10-01_2026-12-18	C, life 1.5	all	-	31.6	6.32	7.31	2.03	1569.5	313.9	846.8	53.6
+month	2026-10-01_2026-12-18	C, life 1.5	all	202610	29.1	5.82	-	2.23	836.8	167.4	410.3	52.9
+month	2026-10-01_2026-12-18	C, life 1.5	all	202611	20.6	4.13	-	2.20	421.6	84.3	210.1	53.7
+month	2026-10-01_2026-12-18	C, life 1.5	all	202612	30.1	6.03	-	1.59	311.1	62.2	226.4	54.7
+row	2026-10-01_2026-12-18	C, life 1.5	long	-	25.7	5.15	6.78	2.11	971.6	194.3	429.1	55.9
+month	2026-10-01_2026-12-18	C, life 1.5	long	202610	19.9	3.99	-	2.45	563.1	112.6	222.0	55.8
+month	2026-10-01_2026-12-18	C, life 1.5	long	202611	17.3	3.45	-	1.97	188.9	37.8	96.3	55.3
+month	2026-10-01_2026-12-18	C, life 1.5	long	202612	25.1	5.03	-	1.71	219.6	43.9	110.8	56.8
+row	2026-10-01_2026-12-18	C, life 1.5	short	-	33.4	6.67	10.87	1.92	597.9	119.6	417.6	51.2
+month	2026-10-01_2026-12-18	C, life 1.5	short	202610	32.0	6.41	-	1.99	273.7	54.7	188.3	49.6
+month	2026-10-01_2026-12-18	C, life 1.5	short	202611	19.6	3.91	-	2.43	232.7	46.5	113.8	52.3
+month	2026-10-01_2026-12-18	C, life 1.5	short	202612	26.3	5.27	-	1.41	91.5	18.3	115.6	52.7
+worst	2026-10-01_2026-12-18	C, life 1.5	1	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.7 $
+worst	2026-10-01_2026-12-18	C, life 1.5	2	AINUSDT	-1	2026-10-30 16:29:02	order 300 $	-13.0 $
+worst	2026-10-01_2026-12-18	C, life 1.5	3	POWERUSDT	1	2026-12-10 21:37:32	order 148 $	-12.7 $
+worst	2026-10-01_2026-12-18	C, life 1.5	4	AGTUSDT	1	2026-12-14 12:55:14	order 300 $	-12.0 $
+worst	2026-10-01_2026-12-18	C, life 1.5	5	IRYSUSDT	-1	2026-10-23 23:27:47	order 297 $	-9.8 $
+row	all ranges	C, life 1.5	all	-	37.3	7.46	-	1.85	8887.3	1777.5	3940.1	61.8
+month	all ranges	C, life 1.5	all	202602	27.5	5.50	-	1.61	328.6	65.7	183.1	58.3
+month	all ranges	C, life 1.5	all	202603	27.6	5.51	-	1.94	631.4	126.3	298.3	59.9
+month	all ranges	C, life 1.5	all	202604	34.3	6.86	-	1.71	1738.9	347.8	875.8	61.1
+month	all ranges	C, life 1.5	all	202605	25.1	5.02	-	1.78	1493.3	298.7	449.2	74.8
+month	all ranges	C, life 1.5	all	202606	23.7	4.74	-	1.93	2095.6	419.1	777.9	66.8
+month	all ranges	C, life 1.5	all	202607	35.7	7.14	-	1.84	1018.3	203.7	508.1	59.8
+month	all ranges	C, life 1.5	all	202608	0.0	0.00	-	11838157734522.26	11.8	2.4	1.0	100.0
+month	all ranges	C, life 1.5	all	202610	29.1	5.82	-	2.23	836.8	167.4	410.3	52.9
+month	all ranges	C, life 1.5	all	202611	20.6	4.13	-	2.20	421.6	84.3	210.1	53.7
+month	all ranges	C, life 1.5	all	202612	30.1	6.03	-	1.59	311.1	62.2	226.4	54.7
+row	all ranges	C, life 1.5	long	-	34.8	6.96	-	1.87	6139.4	1227.9	2455.4	63.4
+month	all ranges	C, life 1.5	long	202602	15.7	3.15	-	1.65	227.3	45.5	108.9	61.2
+month	all ranges	C, life 1.5	long	202603	22.2	4.44	-	1.93	400.5	80.1	179.5	60.9
+month	all ranges	C, life 1.5	long	202604	30.6	6.12	-	1.74	1192.1	238.4	575.3	61.4
+month	all ranges	C, life 1.5	long	202605	23.6	4.71	-	1.82	1159.5	231.9	331.7	74.7
+month	all ranges	C, life 1.5	long	202606	24.3	4.86	-	1.98	1410.7	282.1	482.2	67.1
+month	all ranges	C, life 1.5	long	202607	33.0	6.60	-	1.72	777.7	155.5	348.6	62.2
+month	all ranges	C, life 1.5	long	202610	19.9	3.99	-	2.45	563.1	112.6	222.0	55.8
+month	all ranges	C, life 1.5	long	202611	17.3	3.45	-	1.97	188.9	37.8	96.3	55.3
+month	all ranges	C, life 1.5	long	202612	25.1	5.03	-	1.71	219.6	43.9	110.8	56.8
+row	all ranges	C, life 1.5	short	-	36.2	7.25	-	1.81	2747.8	549.6	1484.8	59.0
+month	all ranges	C, life 1.5	short	202602	31.3	6.26	-	1.55	101.3	20.3	74.2	54.0
+month	all ranges	C, life 1.5	short	202603	25.9	5.18	-	1.96	230.8	46.2	118.8	58.5
+month	all ranges	C, life 1.5	short	202604	31.1	6.21	-	1.66	546.7	109.3	300.5	60.4
+month	all ranges	C, life 1.5	short	202605	15.3	3.06	-	1.69	333.7	66.7	117.5	74.8
+month	all ranges	C, life 1.5	short	202606	16.3	3.25	-	1.82	684.9	137.0	295.7	66.3
+month	all ranges	C, life 1.5	short	202607	23.7	4.74	-	2.08	240.6	48.1	159.5	54.4
+month	all ranges	C, life 1.5	short	202608	0.0	0.00	-	11838157734522.26	11.8	2.4	1.0	100.0
+month	all ranges	C, life 1.5	short	202610	32.0	6.41	-	1.99	273.7	54.7	188.3	49.6
+month	all ranges	C, life 1.5	short	202611	19.6	3.91	-	2.43	232.7	46.5	113.8	52.3
+month	all ranges	C, life 1.5	short	202612	26.3	5.27	-	1.41	91.5	18.3	115.6	52.7
+worst	all ranges	C, life 1.5	1	PIEVERSEUSDT	-1	2026-04-20 09:00:00	order 300 $	-31.2 $
+worst	all ranges	C, life 1.5	2	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	all ranges	C, life 1.5	3	BULLAUSDT	1	2026-02-26 17:49:30	order 360 $	-19.0 $
+worst	all ranges	C, life 1.5	4	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-18.2 $
+worst	all ranges	C, life 1.5	5	ESPORTSUSDT	1	2026-07-01 22:06:53	order 364 $	-16.8 $
+row	2026-02-01_2026-07-31	C, life 1.5, without two coins	all	-	36.0	7.21	8.27	1.83	7365.1	1473.0	3050.6	64.2
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	all	202602	27.5	5.50	-	1.61	326.4	65.3	182.2	58.2
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	all	202603	27.6	5.51	-	1.94	631.4	126.3	298.3	59.9
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	all	202604	33.3	6.66	-	1.76	1780.5	356.1	868.5	61.3
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	all	202605	25.2	5.04	-	1.77	1471.9	294.4	442.0	74.8
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	all	202606	23.7	4.74	-	1.92	2084.9	417.0	767.1	67.1
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	all	202607	31.1	6.23	-	1.90	1058.3	211.7	491.6	60.2
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	all	202608	0.0	0.00	-	11838157734522.26	11.8	2.4	1.0	100.0
+row	2026-02-01_2026-07-31	C, life 1.5, without two coins	long	-	32.2	6.44	7.15	1.83	5159.1	1031.8	2004.6	65.1
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	long	202602	15.7	3.15	-	1.66	225.1	45.0	108.0	61.1
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	long	202603	22.2	4.44	-	1.93	400.5	80.1	179.5	60.9
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	long	202604	30.7	6.14	-	1.73	1179.1	235.8	571.7	61.4
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	long	202605	23.5	4.71	-	1.82	1152.1	230.4	330.7	74.7
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	long	202606	24.3	4.86	-	1.98	1395.6	279.1	478.9	67.1
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	long	202607	26.0	5.20	-	1.79	806.6	161.3	335.9	62.9
+row	2026-02-01_2026-07-31	C, life 1.5, without two coins	short	-	33.4	6.67	8.08	1.83	2206.0	441.2	1046.0	62.4
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	short	202602	31.3	6.25	-	1.55	101.3	20.3	74.2	54.0
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	short	202603	25.9	5.18	-	1.96	230.8	46.2	118.8	58.5
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	short	202604	26.4	5.27	-	1.83	601.4	120.3	296.8	60.9
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	short	202605	15.3	3.06	-	1.63	319.7	63.9	111.2	75.1
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	short	202606	16.3	3.25	-	1.82	689.3	137.9	288.3	67.0
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	short	202607	23.7	4.74	-	2.11	251.6	50.3	155.7	54.4
+month	2026-02-01_2026-07-31	C, life 1.5, without two coins	short	202608	0.0	0.00	-	11838157734522.26	11.8	2.4	1.0	100.0
+worst	2026-02-01_2026-07-31	C, life 1.5, without two coins	1	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	2026-02-01_2026-07-31	C, life 1.5, without two coins	2	BULLAUSDT	1	2026-02-26 17:49:30	order 360 $	-19.0 $
+worst	2026-02-01_2026-07-31	C, life 1.5, without two coins	3	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-18.2 $
+worst	2026-02-01_2026-07-31	C, life 1.5, without two coins	4	ESPORTSUSDT	1	2026-07-01 22:06:53	order 364 $	-16.8 $
+worst	2026-02-01_2026-07-31	C, life 1.5, without two coins	5	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+row	2026-10-01_2026-12-18	C, life 1.5, without two coins	all	-	31.6	6.32	7.31	2.03	1568.3	313.7	845.3	53.5
+month	2026-10-01_2026-12-18	C, life 1.5, without two coins	all	202610	29.1	5.82	-	2.23	836.8	167.4	410.3	52.9
+month	2026-10-01_2026-12-18	C, life 1.5, without two coins	all	202611	20.7	4.13	-	2.21	420.4	84.1	208.6	53.5
+month	2026-10-01_2026-12-18	C, life 1.5, without two coins	all	202612	30.1	6.03	-	1.59	311.1	62.2	226.4	54.7
+row	2026-10-01_2026-12-18	C, life 1.5, without two coins	long	-	25.7	5.15	6.78	2.11	971.5	194.3	429.1	55.9
+month	2026-10-01_2026-12-18	C, life 1.5, without two coins	long	202610	19.9	3.99	-	2.45	563.1	112.6	222.0	55.8
+month	2026-10-01_2026-12-18	C, life 1.5, without two coins	long	202611	17.3	3.45	-	1.97	188.9	37.8	96.3	55.3
+month	2026-10-01_2026-12-18	C, life 1.5, without two coins	long	202612	25.1	5.03	-	1.71	219.6	43.9	110.8	56.8
+row	2026-10-01_2026-12-18	C, life 1.5, without two coins	short	-	33.4	6.67	10.90	1.93	596.7	119.3	416.1	51.1
+month	2026-10-01_2026-12-18	C, life 1.5, without two coins	short	202610	32.0	6.41	-	1.99	273.7	54.7	188.3	49.6
+month	2026-10-01_2026-12-18	C, life 1.5, without two coins	short	202611	19.6	3.91	-	2.46	231.5	46.3	112.3	52.0
+month	2026-10-01_2026-12-18	C, life 1.5, without two coins	short	202612	26.3	5.27	-	1.41	91.5	18.3	115.6	52.7
+worst	2026-10-01_2026-12-18	C, life 1.5, without two coins	1	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.7 $
+worst	2026-10-01_2026-12-18	C, life 1.5, without two coins	2	AINUSDT	-1	2026-10-30 16:29:02	order 300 $	-13.0 $
+worst	2026-10-01_2026-12-18	C, life 1.5, without two coins	3	POWERUSDT	1	2026-12-10 21:37:32	order 148 $	-12.7 $
+worst	2026-10-01_2026-12-18	C, life 1.5, without two coins	4	AGTUSDT	1	2026-12-14 12:55:14	order 300 $	-12.0 $
+worst	2026-10-01_2026-12-18	C, life 1.5, without two coins	5	IRYSUSDT	-1	2026-10-23 23:27:47	order 297 $	-9.8 $
+row	all ranges	C, life 1.5, without two coins	all	-	36.5	7.29	-	1.87	8933.4	1786.7	3895.9	61.9
+month	all ranges	C, life 1.5, without two coins	all	202602	27.5	5.50	-	1.61	326.4	65.3	182.2	58.2
+month	all ranges	C, life 1.5, without two coins	all	202603	27.6	5.51	-	1.94	631.4	126.3	298.3	59.9
+month	all ranges	C, life 1.5, without two coins	all	202604	33.3	6.66	-	1.76	1780.5	356.1	868.5	61.3
+month	all ranges	C, life 1.5, without two coins	all	202605	25.2	5.04	-	1.77	1471.9	294.4	442.0	74.8
+month	all ranges	C, life 1.5, without two coins	all	202606	23.7	4.74	-	1.92	2084.9	417.0	767.1	67.1
+month	all ranges	C, life 1.5, without two coins	all	202607	31.1	6.23	-	1.90	1058.3	211.7	491.6	60.2
+month	all ranges	C, life 1.5, without two coins	all	202608	0.0	0.00	-	11838157734522.26	11.8	2.4	1.0	100.0
+month	all ranges	C, life 1.5, without two coins	all	202610	29.1	5.82	-	2.23	836.8	167.4	410.3	52.9
+month	all ranges	C, life 1.5, without two coins	all	202611	20.7	4.13	-	2.21	420.4	84.1	208.6	53.5
+month	all ranges	C, life 1.5, without two coins	all	202612	30.1	6.03	-	1.59	311.1	62.2	226.4	54.7
+row	all ranges	C, life 1.5, without two coins	long	-	32.8	6.55	-	1.87	6130.6	1226.1	2433.8	63.5
+month	all ranges	C, life 1.5, without two coins	long	202602	15.7	3.15	-	1.66	225.1	45.0	108.0	61.1
+month	all ranges	C, life 1.5, without two coins	long	202603	22.2	4.44	-	1.93	400.5	80.1	179.5	60.9
+month	all ranges	C, life 1.5, without two coins	long	202604	30.7	6.14	-	1.73	1179.1	235.8	571.7	61.4
+month	all ranges	C, life 1.5, without two coins	long	202605	23.5	4.71	-	1.82	1152.1	230.4	330.7	74.7
+month	all ranges	C, life 1.5, without two coins	long	202606	24.3	4.86	-	1.98	1395.6	279.1	478.9	67.1
+month	all ranges	C, life 1.5, without two coins	long	202607	26.0	5.20	-	1.79	806.6	161.3	335.9	62.9
+month	all ranges	C, life 1.5, without two coins	long	202610	19.9	3.99	-	2.45	563.1	112.6	222.0	55.8
+month	all ranges	C, life 1.5, without two coins	long	202611	17.3	3.45	-	1.97	188.9	37.8	96.3	55.3
+month	all ranges	C, life 1.5, without two coins	long	202612	25.1	5.03	-	1.71	219.6	43.9	110.8	56.8
+row	all ranges	C, life 1.5, without two coins	short	-	35.9	7.18	-	1.84	2802.8	560.6	1462.1	59.2
+month	all ranges	C, life 1.5, without two coins	short	202602	31.3	6.25	-	1.55	101.3	20.3	74.2	54.0
+month	all ranges	C, life 1.5, without two coins	short	202603	25.9	5.18	-	1.96	230.8	46.2	118.8	58.5
+month	all ranges	C, life 1.5, without two coins	short	202604	26.4	5.27	-	1.83	601.4	120.3	296.8	60.9
+month	all ranges	C, life 1.5, without two coins	short	202605	15.3	3.06	-	1.63	319.7	63.9	111.2	75.1
+month	all ranges	C, life 1.5, without two coins	short	202606	16.3	3.25	-	1.82	689.3	137.9	288.3	67.0
+month	all ranges	C, life 1.5, without two coins	short	202607	23.7	4.74	-	2.11	251.6	50.3	155.7	54.4
+month	all ranges	C, life 1.5, without two coins	short	202608	0.0	0.00	-	11838157734522.26	11.8	2.4	1.0	100.0
+month	all ranges	C, life 1.5, without two coins	short	202610	32.0	6.41	-	1.99	273.7	54.7	188.3	49.6
+month	all ranges	C, life 1.5, without two coins	short	202611	19.6	3.91	-	2.46	231.5	46.3	112.3	52.0
+month	all ranges	C, life 1.5, without two coins	short	202612	26.3	5.27	-	1.41	91.5	18.3	115.6	52.7
+worst	all ranges	C, life 1.5, without two coins	1	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	all ranges	C, life 1.5, without two coins	2	BULLAUSDT	1	2026-02-26 17:49:30	order 360 $	-19.0 $
+worst	all ranges	C, life 1.5, without two coins	3	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-18.2 $
+worst	all ranges	C, life 1.5, without two coins	4	ESPORTSUSDT	1	2026-07-01 22:06:53	order 364 $	-16.8 $
+worst	all ranges	C, life 1.5, without two coins	5	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+row	2026-02-01_2026-07-31	C, life 3	all	-	39.7	7.93	8.60	1.74	5893.8	1178.8	2811.9	62.0
+month	2026-02-01_2026-07-31	C, life 3	all	202602	29.9	5.98	-	1.57	249.9	50.0	164.9	56.0
+month	2026-02-01_2026-07-31	C, life 3	all	202603	30.4	6.08	-	1.82	481.7	96.3	268.8	58.1
+month	2026-02-01_2026-07-31	C, life 3	all	202604	37.2	7.44	-	1.65	1342.9	268.6	793.3	59.0
+month	2026-02-01_2026-07-31	C, life 3	all	202605	31.3	6.25	-	1.68	1262.5	252.5	408.7	72.9
+month	2026-02-01_2026-07-31	C, life 3	all	202606	25.7	5.13	-	1.84	1758.7	351.7	716.9	64.7
+month	2026-02-01_2026-07-31	C, life 3	all	202607	36.8	7.36	-	1.78	786.3	157.3	458.4	57.4
+month	2026-02-01_2026-07-31	C, life 3	all	202608	0.0	0.00	-	11827250927597.31	11.8	2.4	1.0	100.0
+row	2026-02-01_2026-07-31	C, life 3	long	-	36.9	7.39	8.43	1.75	4095.4	819.1	1829.8	62.7
+month	2026-02-01_2026-07-31	C, life 3	long	202602	17.5	3.49	-	1.58	175.8	35.2	97.7	59.1
+month	2026-02-01_2026-07-31	C, life 3	long	202603	20.5	4.10	-	1.88	305.8	61.2	159.4	58.9
+month	2026-02-01_2026-07-31	C, life 3	long	202604	35.2	7.03	-	1.63	884.4	176.9	519.6	59.0
+month	2026-02-01_2026-07-31	C, life 3	long	202605	24.2	4.83	-	1.73	974.8	195.0	300.7	72.5
+month	2026-02-01_2026-07-31	C, life 3	long	202606	29.7	5.94	-	1.92	1168.8	233.8	440.0	64.7
+month	2026-02-01_2026-07-31	C, life 3	long	202607	32.0	6.40	-	1.66	586.0	117.2	312.4	59.5
+row	2026-02-01_2026-07-31	C, life 3	short	-	38.2	7.64	9.41	1.73	1798.3	359.7	982.2	60.6
+month	2026-02-01_2026-07-31	C, life 3	short	202602	34.1	6.81	-	1.56	74.1	14.8	67.2	51.6
+month	2026-02-01_2026-07-31	C, life 3	short	202603	29.2	5.85	-	1.76	175.9	35.2	109.4	56.9
+month	2026-02-01_2026-07-31	C, life 3	short	202604	32.1	6.42	-	1.71	458.5	91.7	273.6	58.9
+month	2026-02-01_2026-07-31	C, life 3	short	202605	20.4	4.08	-	1.56	287.8	57.6	108.0	74.0
+month	2026-02-01_2026-07-31	C, life 3	short	202606	17.7	3.54	-	1.72	589.9	118.0	276.9	64.6
+month	2026-02-01_2026-07-31	C, life 3	short	202607	28.4	5.68	-	2.04	200.3	40.1	146.0	52.9
+month	2026-02-01_2026-07-31	C, life 3	short	202608	0.0	0.00	-	11827250927597.31	11.8	2.4	1.0	100.0
+worst	2026-02-01_2026-07-31	C, life 3	1	DEXEUSDT	-1	2026-05-24 10:46:33	order 376 $	-32.1 $
+worst	2026-02-01_2026-07-31	C, life 3	2	PIEVERSEUSDT	-1	2026-04-20 09:00:00	order 300 $	-31.2 $
+worst	2026-02-01_2026-07-31	C, life 3	3	STOUSDT	1	2026-04-24 11:11:49	order 300 $	-24.8 $
+worst	2026-02-01_2026-07-31	C, life 3	4	DEXEUSDT	1	2026-07-23 07:05:03	order 300 $	-23.9 $
+worst	2026-02-01_2026-07-31	C, life 3	5	RAVEUSDT	-1	2026-04-19 09:25:52	order 300 $	-23.2 $
+row	2026-10-01_2026-12-18	C, life 3	all	-	34.3	6.86	8.02	1.95	1126.2	225.2	752.3	50.8
+month	2026-10-01_2026-12-18	C, life 3	all	202610	31.8	6.37	-	2.20	603.2	120.6	367.3	49.5
+month	2026-10-01_2026-12-18	C, life 3	all	202611	22.5	4.51	-	2.08	299.0	59.8	180.2	51.0
+month	2026-10-01_2026-12-18	C, life 3	all	202612	32.2	6.44	-	1.50	224.0	44.8	204.8	52.7
+row	2026-10-01_2026-12-18	C, life 3	long	-	29.1	5.82	8.19	2.06	757.1	151.4	379.9	53.9
+month	2026-10-01_2026-12-18	C, life 3	long	202610	19.5	3.90	-	2.47	438.8	87.8	198.6	53.2
+month	2026-10-01_2026-12-18	C, life 3	long	202611	19.5	3.89	-	1.86	137.9	27.6	81.9	53.1
+month	2026-10-01_2026-12-18	C, life 3	long	202612	28.6	5.71	-	1.62	180.4	36.1	99.5	56.2
+row	2026-10-01_2026-12-18	C, life 3	short	-	39.1	7.83	13.73	1.82	369.1	73.8	372.4	47.5
+month	2026-10-01_2026-12-18	C, life 3	short	202610	38.0	7.60	-	1.93	164.4	32.9	168.7	45.3
+month	2026-10-01_2026-12-18	C, life 3	short	202611	22.7	4.54	-	2.29	161.1	32.2	98.3	49.2
+month	2026-10-01_2026-12-18	C, life 3	short	202612	31.0	6.19	-	1.30	43.6	8.7	105.4	49.4
+worst	2026-10-01_2026-12-18	C, life 3	1	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.6 $
+worst	2026-10-01_2026-12-18	C, life 3	2	POWERUSDT	1	2026-12-10 21:37:32	order 148 $	-12.7 $
+worst	2026-10-01_2026-12-18	C, life 3	3	AKEUSDT	1	2026-11-24 17:50:04	order 268 $	-12.0 $
+worst	2026-10-01_2026-12-18	C, life 3	4	AGTUSDT	1	2026-12-14 12:55:14	order 300 $	-11.3 $
+worst	2026-10-01_2026-12-18	C, life 3	5	FIGHTUSDT	-1	2026-12-05 14:05:37	order 300 $	-9.8 $
+row	all ranges	C, life 3	all	-	39.9	7.99	-	1.78	7019.9	1404.0	3564.3	59.6
+month	all ranges	C, life 3	all	202602	29.9	5.98	-	1.57	249.9	50.0	164.9	56.0
+month	all ranges	C, life 3	all	202603	30.4	6.08	-	1.82	481.7	96.3	268.8	58.1
+month	all ranges	C, life 3	all	202604	37.2	7.44	-	1.65	1342.9	268.6	793.3	59.0
+month	all ranges	C, life 3	all	202605	31.3	6.25	-	1.68	1262.5	252.5	408.7	72.9
+month	all ranges	C, life 3	all	202606	25.7	5.13	-	1.84	1758.7	351.7	716.9	64.7
+month	all ranges	C, life 3	all	202607	36.8	7.36	-	1.78	786.3	157.3	458.4	57.4
+month	all ranges	C, life 3	all	202608	0.0	0.00	-	11827250927597.31	11.8	2.4	1.0	100.0
+month	all ranges	C, life 3	all	202610	31.8	6.37	-	2.20	603.2	120.6	367.3	49.5
+month	all ranges	C, life 3	all	202611	22.5	4.51	-	2.08	299.0	59.8	180.2	51.0
+month	all ranges	C, life 3	all	202612	32.2	6.44	-	1.50	224.0	44.8	204.8	52.7
+row	all ranges	C, life 3	long	-	37.9	7.58	-	1.79	4852.5	970.5	2209.7	61.2
+month	all ranges	C, life 3	long	202602	17.5	3.49	-	1.58	175.8	35.2	97.7	59.1
+month	all ranges	C, life 3	long	202603	20.5	4.10	-	1.88	305.8	61.2	159.4	58.9
+month	all ranges	C, life 3	long	202604	35.2	7.03	-	1.63	884.4	176.9	519.6	59.0
+month	all ranges	C, life 3	long	202605	24.2	4.83	-	1.73	974.8	195.0	300.7	72.5
+month	all ranges	C, life 3	long	202606	29.7	5.94	-	1.92	1168.8	233.8	440.0	64.7
+month	all ranges	C, life 3	long	202607	32.0	6.40	-	1.66	586.0	117.2	312.4	59.5
+month	all ranges	C, life 3	long	202610	19.5	3.90	-	2.47	438.8	87.8	198.6	53.2
+month	all ranges	C, life 3	long	202611	19.5	3.89	-	1.86	137.9	27.6	81.9	53.1
+month	all ranges	C, life 3	long	202612	28.6	5.71	-	1.62	180.4	36.1	99.5	56.2
+row	all ranges	C, life 3	short	-	42.6	8.52	-	1.74	2167.4	433.5	1354.6	57.0
+month	all ranges	C, life 3	short	202602	34.1	6.81	-	1.56	74.1	14.8	67.2	51.6
+month	all ranges	C, life 3	short	202603	29.2	5.85	-	1.76	175.9	35.2	109.4	56.9
+month	all ranges	C, life 3	short	202604	32.1	6.42	-	1.71	458.5	91.7	273.6	58.9
+month	all ranges	C, life 3	short	202605	20.4	4.08	-	1.56	287.8	57.6	108.0	74.0
+month	all ranges	C, life 3	short	202606	17.7	3.54	-	1.72	589.9	118.0	276.9	64.6
+month	all ranges	C, life 3	short	202607	28.4	5.68	-	2.04	200.3	40.1	146.0	52.9
+month	all ranges	C, life 3	short	202608	0.0	0.00	-	11827250927597.31	11.8	2.4	1.0	100.0
+month	all ranges	C, life 3	short	202610	38.0	7.60	-	1.93	164.4	32.9	168.7	45.3
+month	all ranges	C, life 3	short	202611	22.7	4.54	-	2.29	161.1	32.2	98.3	49.2
+month	all ranges	C, life 3	short	202612	31.0	6.19	-	1.30	43.6	8.7	105.4	49.4
+worst	all ranges	C, life 3	1	DEXEUSDT	-1	2026-05-24 10:46:33	order 376 $	-32.1 $
+worst	all ranges	C, life 3	2	PIEVERSEUSDT	-1	2026-04-20 09:00:00	order 300 $	-31.2 $
+worst	all ranges	C, life 3	3	STOUSDT	1	2026-04-24 11:11:49	order 300 $	-24.8 $
+worst	all ranges	C, life 3	4	DEXEUSDT	1	2026-07-23 07:05:03	order 300 $	-23.9 $
+worst	all ranges	C, life 3	5	RAVEUSDT	-1	2026-04-19 09:25:52	order 300 $	-23.2 $
+row	2026-02-01_2026-07-31	C, life 3, without two coins	all	-	39.5	7.89	8.60	1.76	5938.7	1187.7	2773.6	62.1
+month	2026-02-01_2026-07-31	C, life 3, without two coins	all	202602	30.1	6.02	-	1.57	244.9	49.0	164.0	55.8
+month	2026-02-01_2026-07-31	C, life 3, without two coins	all	202603	30.4	6.08	-	1.82	481.7	96.3	268.8	58.1
+month	2026-02-01_2026-07-31	C, life 3, without two coins	all	202604	37.1	7.41	-	1.69	1379.4	275.9	787.4	59.2
+month	2026-02-01_2026-07-31	C, life 3, without two coins	all	202605	31.3	6.27	-	1.67	1243.3	248.7	402.4	72.9
+month	2026-02-01_2026-07-31	C, life 3, without two coins	all	202606	25.7	5.13	-	1.84	1754.3	350.9	707.6	64.9
+month	2026-02-01_2026-07-31	C, life 3, without two coins	all	202607	32.7	6.54	-	1.83	823.3	164.7	442.5	57.8
+month	2026-02-01_2026-07-31	C, life 3, without two coins	all	202608	0.0	0.00	-	11827250927597.31	11.8	2.4	1.0	100.0
+row	2026-02-01_2026-07-31	C, life 3, without two coins	long	-	36.4	7.27	8.33	1.75	4096.2	819.2	1810.4	62.8
+month	2026-02-01_2026-07-31	C, life 3, without two coins	long	202602	17.4	3.48	-	1.58	171.3	34.3	96.8	58.7
+month	2026-02-01_2026-07-31	C, life 3, without two coins	long	202603	20.5	4.10	-	1.88	305.8	61.2	159.4	58.9
+month	2026-02-01_2026-07-31	C, life 3, without two coins	long	202604	35.2	7.05	-	1.63	880.8	176.2	516.8	59.1
+month	2026-02-01_2026-07-31	C, life 3, without two coins	long	202605	24.1	4.83	-	1.73	969.3	193.9	300.2	72.5
+month	2026-02-01_2026-07-31	C, life 3, without two coins	long	202606	29.7	5.94	-	1.91	1155.8	231.2	437.2	64.6
+month	2026-02-01_2026-07-31	C, life 3, without two coins	long	202607	24.9	4.99	-	1.71	613.1	122.6	300.1	60.1
+row	2026-02-01_2026-07-31	C, life 3, without two coins	short	-	38.0	7.60	9.33	1.77	1842.6	368.5	963.2	60.9
+month	2026-02-01_2026-07-31	C, life 3, without two coins	short	202602	33.8	6.76	-	1.56	73.6	14.7	67.2	51.6
+month	2026-02-01_2026-07-31	C, life 3, without two coins	short	202603	29.2	5.85	-	1.76	175.9	35.2	109.4	56.9
+month	2026-02-01_2026-07-31	C, life 3, without two coins	short	202604	29.8	5.95	-	1.84	498.6	99.7	270.6	59.3
+month	2026-02-01_2026-07-31	C, life 3, without two coins	short	202605	20.4	4.08	-	1.50	274.0	54.8	102.2	74.4
+month	2026-02-01_2026-07-31	C, life 3, without two coins	short	202606	17.7	3.54	-	1.73	598.5	119.7	270.4	65.4
+month	2026-02-01_2026-07-31	C, life 3, without two coins	short	202607	28.4	5.68	-	2.07	210.1	42.0	142.4	52.9
+month	2026-02-01_2026-07-31	C, life 3, without two coins	short	202608	0.0	0.00	-	11827250927597.31	11.8	2.4	1.0	100.0
+worst	2026-02-01_2026-07-31	C, life 3, without two coins	1	DEXEUSDT	-1	2026-05-24 10:46:33	order 376 $	-32.1 $
+worst	2026-02-01_2026-07-31	C, life 3, without two coins	2	STOUSDT	1	2026-04-24 11:11:49	order 300 $	-24.8 $
+worst	2026-02-01_2026-07-31	C, life 3, without two coins	3	DEXEUSDT	1	2026-07-23 07:05:03	order 300 $	-23.9 $
+worst	2026-02-01_2026-07-31	C, life 3, without two coins	4	RAVEUSDT	-1	2026-04-19 09:25:52	order 300 $	-23.2 $
+worst	2026-02-01_2026-07-31	C, life 3, without two coins	5	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+row	2026-10-01_2026-12-18	C, life 3, without two coins	all	-	34.3	6.86	8.02	1.96	1125.0	225.0	751.2	50.7
+month	2026-10-01_2026-12-18	C, life 3, without two coins	all	202610	31.8	6.37	-	2.20	603.2	120.6	367.3	49.5
+month	2026-10-01_2026-12-18	C, life 3, without two coins	all	202611	22.6	4.52	-	2.09	297.9	59.6	179.0	50.9
+month	2026-10-01_2026-12-18	C, life 3, without two coins	all	202612	32.2	6.44	-	1.50	224.0	44.8	204.8	52.7
+row	2026-10-01_2026-12-18	C, life 3, without two coins	long	-	29.1	5.82	8.19	2.06	756.5	151.3	379.9	53.9
+month	2026-10-01_2026-12-18	C, life 3, without two coins	long	202610	19.5	3.90	-	2.47	438.8	87.8	198.6	53.2
+month	2026-10-01_2026-12-18	C, life 3, without two coins	long	202611	19.6	3.92	-	1.86	137.4	27.5	81.9	53.1
+month	2026-10-01_2026-12-18	C, life 3, without two coins	long	202612	28.6	5.71	-	1.62	180.4	36.1	99.5	56.2
+row	2026-10-01_2026-12-18	C, life 3, without two coins	short	-	39.1	7.83	13.73	1.82	368.5	73.7	371.3	47.4
+month	2026-10-01_2026-12-18	C, life 3, without two coins	short	202610	38.0	7.60	-	1.93	164.4	32.9	168.7	45.3
+month	2026-10-01_2026-12-18	C, life 3, without two coins	short	202611	22.7	4.54	-	2.32	160.5	32.1	97.1	48.9
+month	2026-10-01_2026-12-18	C, life 3, without two coins	short	202612	31.0	6.19	-	1.30	43.6	8.7	105.4	49.4
+worst	2026-10-01_2026-12-18	C, life 3, without two coins	1	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.6 $
+worst	2026-10-01_2026-12-18	C, life 3, without two coins	2	POWERUSDT	1	2026-12-10 21:37:32	order 148 $	-12.7 $
+worst	2026-10-01_2026-12-18	C, life 3, without two coins	3	AKEUSDT	1	2026-11-24 17:50:04	order 268 $	-12.0 $
+worst	2026-10-01_2026-12-18	C, life 3, without two coins	4	AGTUSDT	1	2026-12-14 12:55:14	order 300 $	-11.3 $
+worst	2026-10-01_2026-12-18	C, life 3, without two coins	5	FIGHTUSDT	-1	2026-12-05 14:05:37	order 300 $	-9.8 $
+row	all ranges	C, life 3, without two coins	all	-	39.8	7.96	-	1.80	7063.7	1412.7	3524.8	59.7
+month	all ranges	C, life 3, without two coins	all	202602	30.1	6.02	-	1.57	244.9	49.0	164.0	55.8
+month	all ranges	C, life 3, without two coins	all	202603	30.4	6.08	-	1.82	481.7	96.3	268.8	58.1
+month	all ranges	C, life 3, without two coins	all	202604	37.1	7.41	-	1.69	1379.4	275.9	787.4	59.2
+month	all ranges	C, life 3, without two coins	all	202605	31.3	6.27	-	1.67	1243.3	248.7	402.4	72.9
+month	all ranges	C, life 3, without two coins	all	202606	25.7	5.13	-	1.84	1754.3	350.9	707.6	64.9
+month	all ranges	C, life 3, without two coins	all	202607	32.7	6.54	-	1.83	823.3	164.7	442.5	57.8
+month	all ranges	C, life 3, without two coins	all	202608	0.0	0.00	-	11827250927597.31	11.8	2.4	1.0	100.0
+month	all ranges	C, life 3, without two coins	all	202610	31.8	6.37	-	2.20	603.2	120.6	367.3	49.5
+month	all ranges	C, life 3, without two coins	all	202611	22.6	4.52	-	2.09	297.9	59.6	179.0	50.9
+month	all ranges	C, life 3, without two coins	all	202612	32.2	6.44	-	1.50	224.0	44.8	204.8	52.7
+row	all ranges	C, life 3, without two coins	long	-	37.4	7.48	-	1.80	4852.7	970.5	2190.3	61.3
+month	all ranges	C, life 3, without two coins	long	202602	17.4	3.48	-	1.58	171.3	34.3	96.8	58.7
+month	all ranges	C, life 3, without two coins	long	202603	20.5	4.10	-	1.88	305.8	61.2	159.4	58.9
+month	all ranges	C, life 3, without two coins	long	202604	35.2	7.05	-	1.63	880.8	176.2	516.8	59.1
+month	all ranges	C, life 3, without two coins	long	202605	24.1	4.83	-	1.73	969.3	193.9	300.2	72.5
+month	all ranges	C, life 3, without two coins	long	202606	29.7	5.94	-	1.91	1155.8	231.2	437.2	64.6
+month	all ranges	C, life 3, without two coins	long	202607	24.9	4.99	-	1.71	613.1	122.6	300.1	60.1
+month	all ranges	C, life 3, without two coins	long	202610	19.5	3.90	-	2.47	438.8	87.8	198.6	53.2
+month	all ranges	C, life 3, without two coins	long	202611	19.6	3.92	-	1.86	137.4	27.5	81.9	53.1
+month	all ranges	C, life 3, without two coins	long	202612	28.6	5.71	-	1.62	180.4	36.1	99.5	56.2
+row	all ranges	C, life 3, without two coins	short	-	42.6	8.52	-	1.77	2211.1	442.2	1334.5	57.2
+month	all ranges	C, life 3, without two coins	short	202602	33.8	6.76	-	1.56	73.6	14.7	67.2	51.6
+month	all ranges	C, life 3, without two coins	short	202603	29.2	5.85	-	1.76	175.9	35.2	109.4	56.9
+month	all ranges	C, life 3, without two coins	short	202604	29.8	5.95	-	1.84	498.6	99.7	270.6	59.3
+month	all ranges	C, life 3, without two coins	short	202605	20.4	4.08	-	1.50	274.0	54.8	102.2	74.4
+month	all ranges	C, life 3, without two coins	short	202606	17.7	3.54	-	1.73	598.5	119.7	270.4	65.4
+month	all ranges	C, life 3, without two coins	short	202607	28.4	5.68	-	2.07	210.1	42.0	142.4	52.9
+month	all ranges	C, life 3, without two coins	short	202608	0.0	0.00	-	11827250927597.31	11.8	2.4	1.0	100.0
+month	all ranges	C, life 3, without two coins	short	202610	38.0	7.60	-	1.93	164.4	32.9	168.7	45.3
+month	all ranges	C, life 3, without two coins	short	202611	22.7	4.54	-	2.32	160.5	32.1	97.1	48.9
+month	all ranges	C, life 3, without two coins	short	202612	31.0	6.19	-	1.30	43.6	8.7	105.4	49.4
+worst	all ranges	C, life 3, without two coins	1	DEXEUSDT	-1	2026-05-24 10:46:33	order 376 $	-32.1 $
+worst	all ranges	C, life 3, without two coins	2	STOUSDT	1	2026-04-24 11:11:49	order 300 $	-24.8 $
+worst	all ranges	C, life 3, without two coins	3	DEXEUSDT	1	2026-07-23 07:05:03	order 300 $	-23.9 $
+worst	all ranges	C, life 3, without two coins	4	RAVEUSDT	-1	2026-04-19 09:25:52	order 300 $	-23.2 $
+worst	all ranges	C, life 3, without two coins	5	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+row	2026-02-01_2026-07-31	C, first ms missed	all	-	36.1	7.21	7.21	1.90	7209.9	1442.0	2566.8	67.5
+month	2026-02-01_2026-07-31	C, first ms missed	all	202602	23.8	4.75	-	1.67	290.8	58.2	151.8	57.2
+month	2026-02-01_2026-07-31	C, first ms missed	all	202603	23.1	4.62	-	2.07	458.4	91.7	208.0	59.0
+month	2026-02-01_2026-07-31	C, first ms missed	all	202604	25.4	5.08	-	1.82	1706.3	341.3	608.5	68.0
+month	2026-02-01_2026-07-31	C, first ms missed	all	202605	17.5	3.50	-	1.92	1584.5	316.9	419.2	77.8
+month	2026-02-01_2026-07-31	C, first ms missed	all	202606	15.7	3.14	-	2.03	2111.1	422.2	724.5	69.0
+month	2026-02-01_2026-07-31	C, first ms missed	all	202607	36.1	7.21	-	1.88	1047.0	209.4	453.8	62.5
+month	2026-02-01_2026-07-31	C, first ms missed	all	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+row	2026-02-01_2026-07-31	C, first ms missed	long	-	36.1	7.22	7.22	1.96	5241.1	1048.2	1711.2	68.5
+month	2026-02-01_2026-07-31	C, first ms missed	long	202602	11.2	2.23	-	1.76	210.3	42.1	93.0	60.2
+month	2026-02-01_2026-07-31	C, first ms missed	long	202603	26.7	5.34	-	2.11	295.0	59.0	128.0	60.0
+month	2026-02-01_2026-07-31	C, first ms missed	long	202604	22.8	4.56	-	1.92	1237.4	247.5	411.2	68.4
+month	2026-02-01_2026-07-31	C, first ms missed	long	202605	20.1	4.01	-	2.05	1241.9	248.4	312.5	76.9
+month	2026-02-01_2026-07-31	C, first ms missed	long	202606	18.7	3.73	-	2.10	1435.0	287.0	454.8	68.8
+month	2026-02-01_2026-07-31	C, first ms missed	long	202607	36.1	7.22	-	1.77	821.4	164.3	311.8	65.5
+row	2026-02-01_2026-07-31	C, first ms missed	short	-	31.6	6.32	7.49	1.77	1968.8	393.8	855.5	65.7
+month	2026-02-01_2026-07-31	C, first ms missed	short	202602	29.4	5.88	-	1.58	80.5	16.1	58.8	52.3
+month	2026-02-01_2026-07-31	C, first ms missed	short	202603	18.0	3.59	-	2.01	163.4	32.7	80.0	57.5
+month	2026-02-01_2026-07-31	C, first ms missed	short	202604	27.0	5.41	-	1.63	468.9	93.8	197.2	67.2
+month	2026-02-01_2026-07-31	C, first ms missed	short	202605	9.8	1.97	-	1.54	342.6	68.5	106.8	80.3
+month	2026-02-01_2026-07-31	C, first ms missed	short	202606	12.7	2.54	-	1.90	676.1	135.2	269.8	69.2
+month	2026-02-01_2026-07-31	C, first ms missed	short	202607	29.3	5.86	-	2.02	225.6	45.1	142.0	56.0
+month	2026-02-01_2026-07-31	C, first ms missed	short	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+worst	2026-02-01_2026-07-31	C, first ms missed	1	TACUSDT	1	2026-07-11 02:26:09	order 300 $	-28.8 $
+worst	2026-02-01_2026-07-31	C, first ms missed	2	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	2026-02-01_2026-07-31	C, first ms missed	3	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+worst	2026-02-01_2026-07-31	C, first ms missed	4	ALCHUSDT	1	2026-07-03 21:23:55	order 259 $	-16.4 $
+worst	2026-02-01_2026-07-31	C, first ms missed	5	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-16.3 $
+row	2026-10-01_2026-12-18	C, first ms missed	all	-	32.2	6.44	7.54	2.34	1136.3	227.3	407.2	58.0
+month	2026-10-01_2026-12-18	C, first ms missed	all	202610	21.4	4.27	-	2.75	579.4	115.9	201.0	53.9
+month	2026-10-01_2026-12-18	C, first ms missed	all	202611	8.5	1.70	-	2.03	306.6	61.3	83.0	71.1
+month	2026-10-01_2026-12-18	C, first ms missed	all	202612	32.2	6.44	-	1.94	250.3	50.1	123.2	56.0
+row	2026-10-01_2026-12-18	C, first ms missed	long	-	21.8	4.36	6.18	2.67	823.0	164.6	230.2	60.0
+month	2026-10-01_2026-12-18	C, first ms missed	long	202610	12.7	2.53	-	3.38	459.8	92.0	116.0	58.0
+month	2026-10-01_2026-12-18	C, first ms missed	long	202611	8.6	1.72	-	2.13	165.3	33.1	47.0	66.0
+month	2026-10-01_2026-12-18	C, first ms missed	long	202612	21.8	4.36	-	2.10	197.9	39.6	67.2	59.5
+row	2026-10-01_2026-12-18	C, first ms missed	short	-	26.1	5.23	7.57	1.88	313.4	62.7	177.0	55.4
+month	2026-10-01_2026-12-18	C, first ms missed	short	202610	26.1	5.23	-	2.02	119.7	23.9	85.0	48.2
+month	2026-10-01_2026-12-18	C, first ms missed	short	202611	6.7	1.35	-	1.97	141.3	28.3	36.0	77.8
+month	2026-10-01_2026-12-18	C, first ms missed	short	202612	20.8	4.17	-	1.58	52.4	10.5	56.0	51.8
+worst	2026-10-01_2026-12-18	C, first ms missed	1	IRYSUSDT	-1	2026-10-23 23:27:47	order 297 $	-10.3 $
+worst	2026-10-01_2026-12-18	C, first ms missed	2	CVCUSDT	1	2026-12-18 11:00:01	order 265 $	-9.3 $
+worst	2026-10-01_2026-12-18	C, first ms missed	3	AINUSDT	1	2026-11-09 14:36:31	order 193 $	-8.5 $
+worst	2026-10-01_2026-12-18	C, first ms missed	4	MAGMAUSDT	-1	2026-10-02 18:39:14	order 310 $	-7.4 $
+worst	2026-10-01_2026-12-18	C, first ms missed	5	POWERUSDT	1	2026-12-18 22:46:52	order 250 $	-6.9 $
+row	all ranges	C, first ms missed	all	-	36.1	7.21	-	1.96	8346.3	1669.3	2974.0	66.2
+month	all ranges	C, first ms missed	all	202602	23.8	4.75	-	1.67	290.8	58.2	151.8	57.2
+month	all ranges	C, first ms missed	all	202603	23.1	4.62	-	2.07	458.4	91.7	208.0	59.0
+month	all ranges	C, first ms missed	all	202604	25.4	5.08	-	1.82	1706.3	341.3	608.5	68.0
+month	all ranges	C, first ms missed	all	202605	17.5	3.50	-	1.92	1584.5	316.9	419.2	77.8
+month	all ranges	C, first ms missed	all	202606	15.7	3.14	-	2.03	2111.1	422.2	724.5	69.0
+month	all ranges	C, first ms missed	all	202607	36.1	7.21	-	1.88	1047.0	209.4	453.8	62.5
+month	all ranges	C, first ms missed	all	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+month	all ranges	C, first ms missed	all	202610	21.4	4.27	-	2.75	579.4	115.9	201.0	53.9
+month	all ranges	C, first ms missed	all	202611	8.5	1.70	-	2.03	306.6	61.3	83.0	71.1
+month	all ranges	C, first ms missed	all	202612	32.2	6.44	-	1.94	250.3	50.1	123.2	56.0
+row	all ranges	C, first ms missed	long	-	36.1	7.22	-	2.03	6064.1	1212.8	1941.5	67.5
+month	all ranges	C, first ms missed	long	202602	11.2	2.23	-	1.76	210.3	42.1	93.0	60.2
+month	all ranges	C, first ms missed	long	202603	26.7	5.34	-	2.11	295.0	59.0	128.0	60.0
+month	all ranges	C, first ms missed	long	202604	22.8	4.56	-	1.92	1237.4	247.5	411.2	68.4
+month	all ranges	C, first ms missed	long	202605	20.1	4.01	-	2.05	1241.9	248.4	312.5	76.9
+month	all ranges	C, first ms missed	long	202606	18.7	3.73	-	2.10	1435.0	287.0	454.8	68.8
+month	all ranges	C, first ms missed	long	202607	36.1	7.22	-	1.77	821.4	164.3	311.8	65.5
+month	all ranges	C, first ms missed	long	202610	12.7	2.53	-	3.38	459.8	92.0	116.0	58.0
+month	all ranges	C, first ms missed	long	202611	8.6	1.72	-	2.13	165.3	33.1	47.0	66.0
+month	all ranges	C, first ms missed	long	202612	21.8	4.36	-	2.10	197.9	39.6	67.2	59.5
+row	all ranges	C, first ms missed	short	-	31.6	6.32	-	1.78	2282.2	456.4	1032.5	63.9
+month	all ranges	C, first ms missed	short	202602	29.4	5.88	-	1.58	80.5	16.1	58.8	52.3
+month	all ranges	C, first ms missed	short	202603	18.0	3.59	-	2.01	163.4	32.7	80.0	57.5
+month	all ranges	C, first ms missed	short	202604	27.0	5.41	-	1.63	468.9	93.8	197.2	67.2
+month	all ranges	C, first ms missed	short	202605	9.8	1.97	-	1.54	342.6	68.5	106.8	80.3
+month	all ranges	C, first ms missed	short	202606	12.7	2.54	-	1.90	676.1	135.2	269.8	69.2
+month	all ranges	C, first ms missed	short	202607	29.3	5.86	-	2.02	225.6	45.1	142.0	56.0
+month	all ranges	C, first ms missed	short	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+month	all ranges	C, first ms missed	short	202610	26.1	5.23	-	2.02	119.7	23.9	85.0	48.2
+month	all ranges	C, first ms missed	short	202611	6.7	1.35	-	1.97	141.3	28.3	36.0	77.8
+month	all ranges	C, first ms missed	short	202612	20.8	4.17	-	1.58	52.4	10.5	56.0	51.8
+worst	all ranges	C, first ms missed	1	TACUSDT	1	2026-07-11 02:26:09	order 300 $	-28.8 $
+worst	all ranges	C, first ms missed	2	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	all ranges	C, first ms missed	3	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+worst	all ranges	C, first ms missed	4	ALCHUSDT	1	2026-07-03 21:23:55	order 259 $	-16.4 $
+worst	all ranges	C, first ms missed	5	HEIUSDT	1	2026-05-29 17:42:06	order 305 $	-16.3 $
+row	2026-02-01_2026-07-31	C, half of fast winners missed	all	-	40.1	8.01	8.52	1.92	4611.5	922.3	2704.6	56.0
+month	2026-02-01_2026-07-31	C, half of fast winners missed	all	202602	26.0	5.19	-	1.68	195.4	39.1	165.8	51.1
+month	2026-02-01_2026-07-31	C, half of fast winners missed	all	202603	30.8	6.16	-	2.02	323.7	64.7	258.6	49.2
+month	2026-02-01_2026-07-31	C, half of fast winners missed	all	202604	35.1	7.02	-	1.76	966.7	193.3	759.5	52.9
+month	2026-02-01_2026-07-31	C, half of fast winners missed	all	202605	23.0	4.59	-	1.91	1094.4	218.9	388.3	68.3
+month	2026-02-01_2026-07-31	C, half of fast winners missed	all	202606	24.3	4.86	-	2.09	1505.8	301.2	681.3	59.7
+month	2026-02-01_2026-07-31	C, half of fast winners missed	all	202607	39.9	7.98	-	1.92	513.6	102.7	450.1	50.2
+month	2026-02-01_2026-07-31	C, half of fast winners missed	all	202608	0.0	0.00	-	11846034872857.00	11.8	2.4	1.0	100.0
+row	2026-02-01_2026-07-31	C, half of fast winners missed	long	-	39.3	7.85	8.35	1.93	3341.3	668.3	1773.8	57.1
+month	2026-02-01_2026-07-31	C, half of fast winners missed	long	202602	12.2	2.44	-	1.81	159.2	31.8	98.9	54.5
+month	2026-02-01_2026-07-31	C, half of fast winners missed	long	202603	30.9	6.19	-	1.96	207.6	41.5	159.9	50.1
+month	2026-02-01_2026-07-31	C, half of fast winners missed	long	202604	28.3	5.67	-	1.79	677.3	135.5	496.9	53.5
+month	2026-02-01_2026-07-31	C, half of fast winners missed	long	202605	21.2	4.23	-	2.01	883.7	176.7	287.5	68.7
+month	2026-02-01_2026-07-31	C, half of fast winners missed	long	202606	27.1	5.42	-	2.10	1012.9	202.6	425.3	60.1
+month	2026-02-01_2026-07-31	C, half of fast winners missed	long	202607	39.0	7.80	-	1.79	400.6	80.1	305.3	52.6
+row	2026-02-01_2026-07-31	C, half of fast winners missed	short	-	43.7	8.73	9.73	1.88	1270.2	254.0	930.8	53.7
+month	2026-02-01_2026-07-31	C, half of fast winners missed	short	202602	39.1	7.81	-	1.51	36.3	7.3	66.8	46.1
+month	2026-02-01_2026-07-31	C, half of fast winners missed	short	202603	24.5	4.91	-	2.11	116.1	23.2	98.7	47.8
+month	2026-02-01_2026-07-31	C, half of fast winners missed	short	202604	38.4	7.68	-	1.70	289.4	57.9	262.7	51.9
+month	2026-02-01_2026-07-31	C, half of fast winners missed	short	202605	14.9	2.97	-	1.63	210.7	42.1	100.8	67.3
+month	2026-02-01_2026-07-31	C, half of fast winners missed	short	202606	17.6	3.51	-	2.05	492.9	98.6	256.0	59.1
+month	2026-02-01_2026-07-31	C, half of fast winners missed	short	202607	34.2	6.84	-	2.17	113.0	22.6	144.8	45.1
+month	2026-02-01_2026-07-31	C, half of fast winners missed	short	202608	0.0	0.00	-	11846034872857.00	11.8	2.4	1.0	100.0
+worst	2026-02-01_2026-07-31	C, half of fast winners missed	1	PIEVERSEUSDT	-1	2026-04-20 09:00:00	order 300 $	-31.2 $
+worst	2026-02-01_2026-07-31	C, half of fast winners missed	2	TACUSDT	1	2026-07-11 02:26:09	order 300 $	-28.8 $
+worst	2026-02-01_2026-07-31	C, half of fast winners missed	3	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	2026-02-01_2026-07-31	C, half of fast winners missed	4	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+worst	2026-02-01_2026-07-31	C, half of fast winners missed	5	ALCHUSDT	1	2026-07-03 21:23:55	order 259 $	-16.4 $
+row	2026-10-01_2026-12-18	C, half of fast winners missed	all	-	36.9	7.37	8.81	2.11	707.3	141.5	746.1	43.9
+month	2026-10-01_2026-12-18	C, half of fast winners missed	all	202610	33.9	6.79	-	2.33	413.3	82.7	361.8	43.5
+month	2026-10-01_2026-12-18	C, half of fast winners missed	all	202611	28.6	5.72	-	2.15	168.2	33.6	186.2	43.4
+month	2026-10-01_2026-12-18	C, half of fast winners missed	all	202612	34.4	6.87	-	1.72	125.8	25.2	198.2	45.0
+row	2026-10-01_2026-12-18	C, half of fast winners missed	long	-	27.3	5.46	7.58	2.26	551.5	110.3	386.7	46.9
+month	2026-10-01_2026-12-18	C, half of fast winners missed	long	202610	22.4	4.49	-	2.70	338.4	67.7	196.1	46.4
+month	2026-10-01_2026-12-18	C, half of fast winners missed	long	202611	23.8	4.76	-	1.94	87.2	17.4	90.0	46.3
+month	2026-10-01_2026-12-18	C, half of fast winners missed	long	202612	24.6	4.92	-	1.84	125.9	25.2	100.6	48.6
+row	2026-10-01_2026-12-18	C, half of fast winners missed	short	-	45.6	9.12	16.59	1.89	155.8	31.2	359.4	40.6
+month	2026-10-01_2026-12-18	C, half of fast winners missed	short	202610	39.0	7.80	-	1.91	74.8	15.0	165.7	40.0
+month	2026-10-01_2026-12-18	C, half of fast winners missed	short	202611	25.8	5.16	-	2.37	81.1	16.2	96.2	40.7
+month	2026-10-01_2026-12-18	C, half of fast winners missed	short	202612	33.9	6.78	-	1.42	-0.1	-0.0	97.6	41.3
+worst	2026-10-01_2026-12-18	C, half of fast winners missed	1	AINUSDT	-1	2026-10-30 16:29:02	order 300 $	-16.8 $
+worst	2026-10-01_2026-12-18	C, half of fast winners missed	2	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.7 $
+worst	2026-10-01_2026-12-18	C, half of fast winners missed	3	AGTUSDT	1	2026-12-14 12:55:14	order 300 $	-11.3 $
+worst	2026-10-01_2026-12-18	C, half of fast winners missed	4	IRYSUSDT	-1	2026-10-23 23:27:47	order 297 $	-10.3 $
+worst	2026-10-01_2026-12-18	C, half of fast winners missed	5	CVCUSDT	1	2026-12-18 11:00:01	order 265 $	-9.3 $
+row	all ranges	C, half of fast winners missed	all	-	40.3	8.05	-	1.96	5318.8	1063.8	3450.8	53.3
+month	all ranges	C, half of fast winners missed	all	202602	26.0	5.19	-	1.68	195.4	39.1	165.8	51.1
+month	all ranges	C, half of fast winners missed	all	202603	30.8	6.16	-	2.02	323.7	64.7	258.6	49.2
+month	all ranges	C, half of fast winners missed	all	202604	35.1	7.02	-	1.76	966.7	193.3	759.5	52.9
+month	all ranges	C, half of fast winners missed	all	202605	23.0	4.59	-	1.91	1094.4	218.9	388.3	68.3
+month	all ranges	C, half of fast winners missed	all	202606	24.3	4.86	-	2.09	1505.8	301.2	681.3	59.7
+month	all ranges	C, half of fast winners missed	all	202607	39.9	7.98	-	1.92	513.6	102.7	450.1	50.2
+month	all ranges	C, half of fast winners missed	all	202608	0.0	0.00	-	11846034872857.00	11.8	2.4	1.0	100.0
+month	all ranges	C, half of fast winners missed	all	202610	33.9	6.79	-	2.33	413.3	82.7	361.8	43.5
+month	all ranges	C, half of fast winners missed	all	202611	28.6	5.72	-	2.15	168.2	33.6	186.2	43.4
+month	all ranges	C, half of fast winners missed	all	202612	34.4	6.87	-	1.72	125.8	25.2	198.2	45.0
+row	all ranges	C, half of fast winners missed	long	-	39.3	7.85	-	1.99	3892.8	778.6	2160.5	55.3
+month	all ranges	C, half of fast winners missed	long	202602	12.2	2.44	-	1.81	159.2	31.8	98.9	54.5
+month	all ranges	C, half of fast winners missed	long	202603	30.9	6.19	-	1.96	207.6	41.5	159.9	50.1
+month	all ranges	C, half of fast winners missed	long	202604	28.3	5.67	-	1.79	677.3	135.5	496.9	53.5
+month	all ranges	C, half of fast winners missed	long	202605	21.2	4.23	-	2.01	883.7	176.7	287.5	68.7
+month	all ranges	C, half of fast winners missed	long	202606	27.1	5.42	-	2.10	1012.9	202.6	425.3	60.1
+month	all ranges	C, half of fast winners missed	long	202607	39.0	7.80	-	1.79	400.6	80.1	305.3	52.6
+month	all ranges	C, half of fast winners missed	long	202610	22.4	4.49	-	2.70	338.4	67.7	196.1	46.4
+month	all ranges	C, half of fast winners missed	long	202611	23.8	4.76	-	1.94	87.2	17.4	90.0	46.3
+month	all ranges	C, half of fast winners missed	long	202612	24.6	4.92	-	1.84	125.9	25.2	100.6	48.6
+row	all ranges	C, half of fast winners missed	short	-	49.5	9.90	-	1.88	1425.9	285.2	1290.3	50.0
+month	all ranges	C, half of fast winners missed	short	202602	39.1	7.81	-	1.51	36.3	7.3	66.8	46.1
+month	all ranges	C, half of fast winners missed	short	202603	24.5	4.91	-	2.11	116.1	23.2	98.7	47.8
+month	all ranges	C, half of fast winners missed	short	202604	38.4	7.68	-	1.70	289.4	57.9	262.7	51.9
+month	all ranges	C, half of fast winners missed	short	202605	14.9	2.97	-	1.63	210.7	42.1	100.8	67.3
+month	all ranges	C, half of fast winners missed	short	202606	17.6	3.51	-	2.05	492.9	98.6	256.0	59.1
+month	all ranges	C, half of fast winners missed	short	202607	34.2	6.84	-	2.17	113.0	22.6	144.8	45.1
+month	all ranges	C, half of fast winners missed	short	202608	0.0	0.00	-	11846034872857.00	11.8	2.4	1.0	100.0
+month	all ranges	C, half of fast winners missed	short	202610	39.0	7.80	-	1.91	74.8	15.0	165.7	40.0
+month	all ranges	C, half of fast winners missed	short	202611	25.8	5.16	-	2.37	81.1	16.2	96.2	40.7
+month	all ranges	C, half of fast winners missed	short	202612	33.9	6.78	-	1.42	-0.1	-0.0	97.6	41.3
+worst	all ranges	C, half of fast winners missed	1	PIEVERSEUSDT	-1	2026-04-20 09:00:00	order 300 $	-31.2 $
+worst	all ranges	C, half of fast winners missed	2	TACUSDT	1	2026-07-11 02:26:09	order 300 $	-28.8 $
+worst	all ranges	C, half of fast winners missed	3	FIOUSDT	1	2026-04-09 10:00:08	order 343 $	-20.6 $
+worst	all ranges	C, half of fast winners missed	4	AINUSDT	-1	2026-10-30 16:29:02	order 300 $	-16.8 $
+worst	all ranges	C, half of fast winners missed	5	TAUSDT	1	2026-07-04 22:02:26	order 300 $	-16.8 $
+row	2026-02-01_2026-07-31	C, stop at market	all	-	38.4	7.68	7.90	1.54	7665.8	1533.2	3434.8	65.3
+month	2026-02-01_2026-07-31	C, stop at market	all	202602	28.6	5.72	-	1.42	352.4	70.5	199.8	59.4
+month	2026-02-01_2026-07-31	C, stop at market	all	202603	36.4	7.29	-	1.38	551.1	110.2	335.0	61.7
+month	2026-02-01_2026-07-31	C, stop at market	all	202604	38.1	7.63	-	1.40	1742.9	348.6	972.5	63.1
+month	2026-02-01_2026-07-31	C, stop at market	all	202605	36.2	7.25	-	1.45	1550.3	310.1	503.2	75.8
+month	2026-02-01_2026-07-31	C, stop at market	all	202606	27.1	5.42	-	1.66	2234.2	446.8	854.5	67.6
+month	2026-02-01_2026-07-31	C, stop at market	all	202607	33.5	6.71	-	1.84	1223.0	244.6	568.8	60.4
+month	2026-02-01_2026-07-31	C, stop at market	all	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+row	2026-02-01_2026-07-31	C, stop at market	long	-	36.2	7.25	8.31	1.53	5541.3	1108.3	2280.2	66.6
+month	2026-02-01_2026-07-31	C, stop at market	long	202602	20.4	4.08	-	1.42	253.9	50.8	121.0	62.8
+month	2026-02-01_2026-07-31	C, stop at market	long	202603	32.7	6.54	-	1.39	356.9	71.4	207.0	62.7
+month	2026-02-01_2026-07-31	C, stop at market	long	202604	33.0	6.61	-	1.37	1210.8	242.2	646.2	64.1
+month	2026-02-01_2026-07-31	C, stop at market	long	202605	36.2	7.25	-	1.49	1226.1	245.2	373.5	75.9
+month	2026-02-01_2026-07-31	C, stop at market	long	202606	27.1	5.42	-	1.71	1537.5	307.5	537.8	68.0
+month	2026-02-01_2026-07-31	C, stop at market	long	202607	30.7	6.14	-	1.72	956.1	191.2	394.8	63.4
+row	2026-02-01_2026-07-31	C, stop at market	short	-	30.7	6.15	8.13	1.54	2124.5	424.9	1154.5	62.7
+month	2026-02-01_2026-07-31	C, stop at market	short	202602	29.3	5.86	-	1.43	98.5	19.7	78.8	54.3
+month	2026-02-01_2026-07-31	C, stop at market	short	202603	30.2	6.05	-	1.37	194.1	38.8	128.0	60.2
+month	2026-02-01_2026-07-31	C, stop at market	short	202604	23.9	4.79	-	1.47	532.2	106.4	326.2	61.1
+month	2026-02-01_2026-07-31	C, stop at market	short	202605	16.8	3.37	-	1.32	324.2	64.8	129.8	75.3
+month	2026-02-01_2026-07-31	C, stop at market	short	202606	18.2	3.64	-	1.57	696.7	139.3	316.8	66.9
+month	2026-02-01_2026-07-31	C, stop at market	short	202607	24.5	4.90	-	2.08	266.9	53.4	174.0	53.7
+month	2026-02-01_2026-07-31	C, stop at market	short	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+worst	2026-02-01_2026-07-31	C, stop at market	1	AZTECUSDT	1	2026-02-11 08:30:01	order 344 $	-32.7 $
+worst	2026-02-01_2026-07-31	C, stop at market	2	BTWUSDT	1	2026-06-28 01:33:20	order 300 $	-27.1 $
+worst	2026-02-01_2026-07-31	C, stop at market	3	ROBOUSDT	1	2026-03-16 03:23:19	order 300 $	-24.7 $
+worst	2026-02-01_2026-07-31	C, stop at market	4	KOMAUSDT	1	2026-04-05 13:58:00	order 317 $	-23.9 $
+worst	2026-02-01_2026-07-31	C, stop at market	5	HEIUSDT	1	2026-05-22 12:00:06	order 286 $	-21.7 $
+row	2026-10-01_2026-12-18	C, stop at market	all	-	38.5	7.71	8.44	1.53	1373.5	274.7	936.0	55.6
+month	2026-10-01_2026-12-18	C, stop at market	all	202610	38.5	7.71	-	1.66	757.5	151.5	458.8	55.1
+month	2026-10-01_2026-12-18	C, stop at market	all	202611	30.2	6.03	-	1.60	400.9	80.2	234.5	56.4
+month	2026-10-01_2026-12-18	C, stop at market	all	202612	35.1	7.02	-	1.22	215.1	43.0	242.8	55.7
+row	2026-10-01_2026-12-18	C, stop at market	long	-	33.0	6.60	9.05	1.59	819.0	163.8	480.0	56.4
+month	2026-10-01_2026-12-18	C, stop at market	long	202610	32.5	6.50	-	1.78	499.0	99.8	249.8	56.8
+month	2026-10-01_2026-12-18	C, stop at market	long	202611	26.2	5.24	-	1.36	157.8	31.6	109.5	56.8
+month	2026-10-01_2026-12-18	C, stop at market	long	202612	28.4	5.67	-	1.45	162.2	32.4	120.8	55.1
+row	2026-10-01_2026-12-18	C, stop at market	short	-	39.3	7.86	13.10	1.45	554.5	110.9	456.0	54.8
+month	2026-10-01_2026-12-18	C, stop at market	short	202610	39.3	7.86	-	1.51	258.6	51.7	209.0	53.1
+month	2026-10-01_2026-12-18	C, stop at market	short	202611	28.6	5.73	-	1.87	243.0	48.6	125.0	56.0
+month	2026-10-01_2026-12-18	C, stop at market	short	202612	33.4	6.68	-	0.99	53.0	10.6	122.0	56.4
+worst	2026-10-01_2026-12-18	C, stop at market	1	BULLAUSDT	1	2026-11-15 05:22:48	order 363 $	-18.7 $
+worst	2026-10-01_2026-12-18	C, stop at market	2	IRYSUSDT	-1	2026-10-23 23:37:10	order 354 $	-17.5 $
+worst	2026-10-01_2026-12-18	C, stop at market	3	AGTUSDT	1	2026-10-21 10:13:51	order 257 $	-14.1 $
+worst	2026-10-01_2026-12-18	C, stop at market	4	AGTUSDT	1	2026-12-14 12:55:14	order 300 $	-14.0 $
+worst	2026-10-01_2026-12-18	C, stop at market	5	QUSDT	1	2026-10-28 10:18:18	order 315 $	-13.1 $
+row	all ranges	C, stop at market	all	-	39.3	7.85	-	1.53	9039.3	1807.9	4370.8	63.2
+month	all ranges	C, stop at market	all	202602	28.6	5.72	-	1.42	352.4	70.5	199.8	59.4
+month	all ranges	C, stop at market	all	202603	36.4	7.29	-	1.38	551.1	110.2	335.0	61.7
+month	all ranges	C, stop at market	all	202604	38.1	7.63	-	1.40	1742.9	348.6	972.5	63.1
+month	all ranges	C, stop at market	all	202605	36.2	7.25	-	1.45	1550.3	310.1	503.2	75.8
+month	all ranges	C, stop at market	all	202606	27.1	5.42	-	1.66	2234.2	446.8	854.5	67.6
+month	all ranges	C, stop at market	all	202607	33.5	6.71	-	1.84	1223.0	244.6	568.8	60.4
+month	all ranges	C, stop at market	all	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+month	all ranges	C, stop at market	all	202610	38.5	7.71	-	1.66	757.5	151.5	458.8	55.1
+month	all ranges	C, stop at market	all	202611	30.2	6.03	-	1.60	400.9	80.2	234.5	56.4
+month	all ranges	C, stop at market	all	202612	35.1	7.02	-	1.22	215.1	43.0	242.8	55.7
+row	all ranges	C, stop at market	long	-	36.2	7.25	-	1.54	6360.2	1272.0	2760.2	64.8
+month	all ranges	C, stop at market	long	202602	20.4	4.08	-	1.42	253.9	50.8	121.0	62.8
+month	all ranges	C, stop at market	long	202603	32.7	6.54	-	1.39	356.9	71.4	207.0	62.7
+month	all ranges	C, stop at market	long	202604	33.0	6.61	-	1.37	1210.8	242.2	646.2	64.1
+month	all ranges	C, stop at market	long	202605	36.2	7.25	-	1.49	1226.1	245.2	373.5	75.9
+month	all ranges	C, stop at market	long	202606	27.1	5.42	-	1.71	1537.5	307.5	537.8	68.0
+month	all ranges	C, stop at market	long	202607	30.7	6.14	-	1.72	956.1	191.2	394.8	63.4
+month	all ranges	C, stop at market	long	202610	32.5	6.50	-	1.78	499.0	99.8	249.8	56.8
+month	all ranges	C, stop at market	long	202611	26.2	5.24	-	1.36	157.8	31.6	109.5	56.8
+month	all ranges	C, stop at market	long	202612	28.4	5.67	-	1.45	162.2	32.4	120.8	55.1
+row	all ranges	C, stop at market	short	-	39.3	7.86	-	1.50	2679.0	535.8	1610.5	60.4
+month	all ranges	C, stop at market	short	202602	29.3	5.86	-	1.43	98.5	19.7	78.8	54.3
+month	all ranges	C, stop at market	short	202603	30.2	6.05	-	1.37	194.1	38.8	128.0	60.2
+month	all ranges	C, stop at market	short	202604	23.9	4.79	-	1.47	532.2	106.4	326.2	61.1
+month	all ranges	C, stop at market	short	202605	16.8	3.37	-	1.32	324.2	64.8	129.8	75.3
+month	all ranges	C, stop at market	short	202606	18.2	3.64	-	1.57	696.7	139.3	316.8	66.9
+month	all ranges	C, stop at market	short	202607	24.5	4.90	-	2.08	266.9	53.4	174.0	53.7
+month	all ranges	C, stop at market	short	202608	0.0	0.00	-	11846034872856.96	11.8	2.4	1.0	100.0
+month	all ranges	C, stop at market	short	202610	39.3	7.86	-	1.51	258.6	51.7	209.0	53.1
+month	all ranges	C, stop at market	short	202611	28.6	5.73	-	1.87	243.0	48.6	125.0	56.0
+month	all ranges	C, stop at market	short	202612	33.4	6.68	-	0.99	53.0	10.6	122.0	56.4
+worst	all ranges	C, stop at market	1	AZTECUSDT	1	2026-02-11 08:30:01	order 344 $	-32.7 $
+worst	all ranges	C, stop at market	2	BTWUSDT	1	2026-06-28 01:33:20	order 300 $	-27.1 $
+worst	all ranges	C, stop at market	3	ROBOUSDT	1	2026-03-16 03:23:19	order 300 $	-24.7 $
+worst	all ranges	C, stop at market	4	KOMAUSDT	1	2026-04-05 13:58:00	order 317 $	-23.9 $
+worst	all ranges	C, stop at market	5	HEIUSDT	1	2026-05-22 12:00:06	order 286 $	-21.7 $

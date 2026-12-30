@@ -1,0 +1,1381 @@
+kind	range	row	side	month	fall_usd	fall_pct	bad_pct	risk_reward	usd	usd_pct	lots	won_pct
+row	2026-08-01_2026-09-30	version 4, 4ms [send]	all	-	31.9	6.38	6.99	1.87	1252.7	250.5	588.2	58.3
+month	2026-08-01_2026-09-30	version 4, 4ms [send]	all	202608	28.6	5.71	-	1.88	719.9	144.0	318.0	60.5
+month	2026-08-01_2026-09-30	version 4, 4ms [send]	all	202609	31.6	6.33	-	1.84	517.7	103.5	269.2	55.6
+month	2026-08-01_2026-09-30	version 4, 4ms [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	version 4, 4ms [send]	long	-	29.2	5.84	5.81	1.87	894.3	178.9	385.2	58.7
+month	2026-08-01_2026-09-30	version 4, 4ms [send]	long	202608	23.4	4.68	-	2.03	573.4	114.7	210.0	61.1
+month	2026-08-01_2026-09-30	version 4, 4ms [send]	long	202609	29.2	5.84	-	1.68	305.8	61.2	174.2	55.7
+month	2026-08-01_2026-09-30	version 4, 4ms [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	version 4, 4ms [send]	short	-	19.0	3.81	4.76	1.83	358.3	71.7	203.0	57.5
+month	2026-08-01_2026-09-30	version 4, 4ms [send]	short	202608	16.7	3.33	-	1.51	146.5	29.3	108.0	59.3
+month	2026-08-01_2026-09-30	version 4, 4ms [send]	short	202609	18.8	3.76	-	2.22	211.9	42.4	95.0	55.5
+worst	2026-08-01_2026-09-30	version 4, 4ms [send]	1	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	2026-08-01_2026-09-30	version 4, 4ms [send]	2	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-09-30	version 4, 4ms [send]	3	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	2026-08-01_2026-09-30	version 4, 4ms [send]	4	BULLAUSDT	-1	2026-09-05 06:59:14	order 336 $	-10.5 $
+worst	2026-08-01_2026-09-30	version 4, 4ms [send]	5	ACHUSDT	1	2026-08-22 09:11:56	order 348 $	-10.3 $
+row	2026-12-19_2026-12-29	version 4, 4ms [send]	all	-	27.9	5.59	7.32	1.91	135.7	27.1	55.0	56.4
+month	2026-12-19_2026-12-29	version 4, 4ms [send]	all	202612	27.9	5.59	-	1.91	135.7	27.1	55.0	56.4
+row	2026-12-19_2026-12-29	version 4, 4ms [send]	long	-	28.8	5.75	8.98	2.00	78.4	15.7	34.0	52.9
+month	2026-12-19_2026-12-29	version 4, 4ms [send]	long	202612	28.8	5.75	-	2.00	78.4	15.7	34.0	52.9
+row	2026-12-19_2026-12-29	version 4, 4ms [send]	short	-	16.3	3.27	3.27	1.82	57.3	11.5	21.0	61.9
+month	2026-12-19_2026-12-29	version 4, 4ms [send]	short	202612	16.3	3.27	-	1.82	57.3	11.5	21.0	61.9
+worst	2026-12-19_2026-12-29	version 4, 4ms [send]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	version 4, 4ms [send]	2	MAGMAUSDT	1	2026-12-29 18:08:08	order 188 $	-5.0 $
+worst	2026-12-19_2026-12-29	version 4, 4ms [send]	3	MAGMAUSDT	-1	2026-12-28 21:48:03	order 258 $	-4.9 $
+worst	2026-12-19_2026-12-29	version 4, 4ms [send]	4	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-4.9 $
+worst	2026-12-19_2026-12-29	version 4, 4ms [send]	5	MAGMAUSDT	1	2026-12-29 20:08:29	order 333 $	-4.9 $
+row	all ranges	version 4, 4ms [send]	all	-	31.9	6.38	-	1.87	1388.3	277.7	643.2	58.1
+month	all ranges	version 4, 4ms [send]	all	202608	28.6	5.71	-	1.88	719.9	144.0	318.0	60.5
+month	all ranges	version 4, 4ms [send]	all	202609	31.6	6.33	-	1.84	517.7	103.5	269.2	55.6
+month	all ranges	version 4, 4ms [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	version 4, 4ms [send]	all	202612	27.9	5.59	-	1.91	135.7	27.1	55.0	56.4
+row	all ranges	version 4, 4ms [send]	long	-	30.4	6.09	-	1.88	972.7	194.5	419.2	58.3
+month	all ranges	version 4, 4ms [send]	long	202608	23.4	4.68	-	2.03	573.4	114.7	210.0	61.1
+month	all ranges	version 4, 4ms [send]	long	202609	29.2	5.84	-	1.68	305.8	61.2	174.2	55.7
+month	all ranges	version 4, 4ms [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	version 4, 4ms [send]	long	202612	28.8	5.75	-	2.00	78.4	15.7	34.0	52.9
+row	all ranges	version 4, 4ms [send]	short	-	19.0	3.81	-	1.84	415.6	83.1	224.0	57.9
+month	all ranges	version 4, 4ms [send]	short	202608	16.7	3.33	-	1.51	146.5	29.3	108.0	59.3
+month	all ranges	version 4, 4ms [send]	short	202609	18.8	3.76	-	2.22	211.9	42.4	95.0	55.5
+month	all ranges	version 4, 4ms [send]	short	202612	16.3	3.27	-	1.82	57.3	11.5	21.0	61.9
+worst	all ranges	version 4, 4ms [send]	1	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	all ranges	version 4, 4ms [send]	2	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	all ranges	version 4, 4ms [send]	3	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	all ranges	version 4, 4ms [send]	4	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	all ranges	version 4, 4ms [send]	5	BULLAUSDT	-1	2026-09-05 06:59:14	order 336 $	-10.5 $
+row	2026-08-01_2026-09-30	C, 4ms [send]	all	-	33.7	6.73	7.06	1.63	1761.8	352.4	1128.5	58.2
+month	2026-08-01_2026-09-30	C, 4ms [send]	all	202608	29.6	5.91	-	1.64	1248.6	249.7	648.0	62.8
+month	2026-08-01_2026-09-30	C, 4ms [send]	all	202609	33.7	6.73	-	1.61	498.1	99.6	479.5	51.8
+month	2026-08-01_2026-09-30	C, 4ms [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	C, 4ms [send]	long	-	32.0	6.40	6.40	1.59	1205.2	241.0	746.0	58.5
+month	2026-08-01_2026-09-30	C, 4ms [send]	long	202608	25.5	5.09	-	1.64	923.7	184.7	439.5	63.4
+month	2026-08-01_2026-09-30	C, 4ms [send]	long	202609	32.0	6.40	-	1.49	266.3	53.3	305.5	51.4
+month	2026-08-01_2026-09-30	C, 4ms [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	C, 4ms [send]	short	-	39.5	7.91	6.48	1.72	556.6	111.3	382.5	57.5
+month	2026-08-01_2026-09-30	C, 4ms [send]	short	202608	18.5	3.70	-	1.64	324.9	65.0	208.5	61.5
+month	2026-08-01_2026-09-30	C, 4ms [send]	short	202609	39.5	7.91	-	1.85	231.7	46.3	174.0	52.6
+worst	2026-08-01_2026-09-30	C, 4ms [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	2026-08-01_2026-09-30	C, 4ms [send]	2	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	2026-08-01_2026-09-30	C, 4ms [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	2026-08-01_2026-09-30	C, 4ms [send]	4	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	2026-08-01_2026-09-30	C, 4ms [send]	5	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.5 $
+row	2026-12-19_2026-12-29	C, 4ms [send]	all	-	22.3	4.47	5.09	1.60	235.0	47.0	103.0	62.1
+month	2026-12-19_2026-12-29	C, 4ms [send]	all	202612	22.3	4.47	-	1.60	235.0	47.0	103.0	62.1
+row	2026-12-19_2026-12-29	C, 4ms [send]	long	-	28.5	5.69	7.17	1.41	106.8	21.4	52.0	61.5
+month	2026-12-19_2026-12-29	C, 4ms [send]	long	202612	28.5	5.69	-	1.41	106.8	21.4	52.0	61.5
+row	2026-12-19_2026-12-29	C, 4ms [send]	short	-	18.9	3.77	3.77	1.87	128.2	25.6	51.0	62.7
+month	2026-12-19_2026-12-29	C, 4ms [send]	short	202612	18.9	3.77	-	1.87	128.2	25.6	51.0	62.7
+worst	2026-12-19_2026-12-29	C, 4ms [send]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	C, 4ms [send]	2	PLAYUSDT	1	2026-12-29 23:14:17	order 300 $	-13.0 $
+worst	2026-12-19_2026-12-29	C, 4ms [send]	3	FOGOUSDT	1	2026-12-26 14:52:03	order 249 $	-4.9 $
+worst	2026-12-19_2026-12-29	C, 4ms [send]	4	MAGMAUSDT	-1	2026-12-28 21:48:03	order 258 $	-4.9 $
+worst	2026-12-19_2026-12-29	C, 4ms [send]	5	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-4.9 $
+row	all ranges	C, 4ms [send]	all	-	33.7	6.73	-	1.64	1996.8	399.4	1231.5	58.5
+month	all ranges	C, 4ms [send]	all	202608	29.6	5.91	-	1.64	1248.6	249.7	648.0	62.8
+month	all ranges	C, 4ms [send]	all	202609	33.7	6.73	-	1.61	498.1	99.6	479.5	51.8
+month	all ranges	C, 4ms [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	C, 4ms [send]	all	202612	22.3	4.47	-	1.60	235.0	47.0	103.0	62.1
+row	all ranges	C, 4ms [send]	long	-	32.0	6.40	-	1.58	1312.0	262.4	798.0	58.7
+month	all ranges	C, 4ms [send]	long	202608	25.5	5.09	-	1.64	923.7	184.7	439.5	63.4
+month	all ranges	C, 4ms [send]	long	202609	32.0	6.40	-	1.49	266.3	53.3	305.5	51.4
+month	all ranges	C, 4ms [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	C, 4ms [send]	long	202612	28.5	5.69	-	1.41	106.8	21.4	52.0	61.5
+row	all ranges	C, 4ms [send]	short	-	39.5	7.91	-	1.75	684.8	137.0	433.5	58.1
+month	all ranges	C, 4ms [send]	short	202608	18.5	3.70	-	1.64	324.9	65.0	208.5	61.5
+month	all ranges	C, 4ms [send]	short	202609	39.5	7.91	-	1.85	231.7	46.3	174.0	52.6
+month	all ranges	C, 4ms [send]	short	202612	18.9	3.77	-	1.87	128.2	25.6	51.0	62.7
+worst	all ranges	C, 4ms [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	all ranges	C, 4ms [send]	2	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	all ranges	C, 4ms [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	all ranges	C, 4ms [send]	4	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	all ranges	C, 4ms [send]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+row	2026-08-01_2026-09-30	B, 4ms [send]	all	-	52.7	10.54	10.86	1.65	1820.9	364.2	1186.5	58.1
+month	2026-08-01_2026-09-30	B, 4ms [send]	all	202608	30.3	6.06	-	1.63	1304.5	260.9	676.8	63.0
+month	2026-08-01_2026-09-30	B, 4ms [send]	all	202609	52.7	10.54	-	1.64	501.3	100.3	508.8	51.5
+month	2026-08-01_2026-09-30	B, 4ms [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	B, 4ms [send]	long	-	49.3	9.86	10.27	1.56	1229.0	245.8	801.0	58.5
+month	2026-08-01_2026-09-30	B, 4ms [send]	long	202608	32.5	6.50	-	1.63	980.0	196.0	468.0	63.6
+month	2026-08-01_2026-09-30	B, 4ms [send]	long	202609	49.3	9.86	-	1.41	233.8	46.8	332.0	51.1
+month	2026-08-01_2026-09-30	B, 4ms [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	B, 4ms [send]	short	-	27.6	5.51	6.45	1.90	591.9	118.4	385.5	57.3
+month	2026-08-01_2026-09-30	B, 4ms [send]	short	202608	18.5	3.70	-	1.63	324.4	64.9	208.8	61.6
+month	2026-08-01_2026-09-30	B, 4ms [send]	short	202609	27.6	5.51	-	2.25	267.5	53.5	176.8	52.2
+worst	2026-08-01_2026-09-30	B, 4ms [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	2026-08-01_2026-09-30	B, 4ms [send]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	2026-08-01_2026-09-30	B, 4ms [send]	3	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	2026-08-01_2026-09-30	B, 4ms [send]	4	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	2026-08-01_2026-09-30	B, 4ms [send]	5	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+row	2026-12-19_2026-12-29	B, 4ms [send]	all	-	22.9	4.58	5.09	1.61	215.3	43.1	105.0	61.0
+month	2026-12-19_2026-12-29	B, 4ms [send]	all	202612	22.9	4.58	-	1.61	215.3	43.1	105.0	61.0
+row	2026-12-19_2026-12-29	B, 4ms [send]	long	-	30.1	6.02	7.67	1.51	103.8	20.8	54.0	59.3
+month	2026-12-19_2026-12-29	B, 4ms [send]	long	202612	30.1	6.02	-	1.51	103.8	20.8	54.0	59.3
+row	2026-12-19_2026-12-29	B, 4ms [send]	short	-	18.9	3.77	3.77	1.78	111.4	22.3	51.0	62.7
+month	2026-12-19_2026-12-29	B, 4ms [send]	short	202612	18.9	3.77	-	1.78	111.4	22.3	51.0	62.7
+worst	2026-12-19_2026-12-29	B, 4ms [send]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	B, 4ms [send]	2	PLAYUSDT	1	2026-12-29 23:14:17	order 300 $	-13.0 $
+worst	2026-12-19_2026-12-29	B, 4ms [send]	3	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	B, 4ms [send]	4	FOGOUSDT	1	2026-12-26 14:52:03	order 249 $	-4.9 $
+worst	2026-12-19_2026-12-29	B, 4ms [send]	5	MAGMAUSDT	-1	2026-12-28 21:48:03	order 258 $	-4.9 $
+row	all ranges	B, 4ms [send]	all	-	52.7	10.54	-	1.65	2036.2	407.2	1291.5	58.3
+month	all ranges	B, 4ms [send]	all	202608	30.3	6.06	-	1.63	1304.5	260.9	676.8	63.0
+month	all ranges	B, 4ms [send]	all	202609	52.7	10.54	-	1.64	501.3	100.3	508.8	51.5
+month	all ranges	B, 4ms [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	B, 4ms [send]	all	202612	22.9	4.58	-	1.61	215.3	43.1	105.0	61.0
+row	all ranges	B, 4ms [send]	long	-	49.3	9.86	-	1.56	1332.9	266.6	855.0	58.5
+month	all ranges	B, 4ms [send]	long	202608	32.5	6.50	-	1.63	980.0	196.0	468.0	63.6
+month	all ranges	B, 4ms [send]	long	202609	49.3	9.86	-	1.41	233.8	46.8	332.0	51.1
+month	all ranges	B, 4ms [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	B, 4ms [send]	long	202612	30.1	6.02	-	1.51	103.8	20.8	54.0	59.3
+row	all ranges	B, 4ms [send]	short	-	27.6	5.51	-	1.89	703.4	140.7	436.5	57.9
+month	all ranges	B, 4ms [send]	short	202608	18.5	3.70	-	1.63	324.4	64.9	208.8	61.6
+month	all ranges	B, 4ms [send]	short	202609	27.6	5.51	-	2.25	267.5	53.5	176.8	52.2
+month	all ranges	B, 4ms [send]	short	202612	18.9	3.77	-	1.78	111.4	22.3	51.0	62.7
+worst	all ranges	B, 4ms [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	all ranges	B, 4ms [send]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	all ranges	B, 4ms [send]	3	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	all ranges	B, 4ms [send]	4	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	all ranges	B, 4ms [send]	5	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+row	2026-08-01_2026-09-30	A, 4ms [send]	all	-	52.9	10.59	10.72	1.61	1914.1	382.8	1186.5	58.0
+month	2026-08-01_2026-09-30	A, 4ms [send]	all	202608	41.3	8.26	-	1.58	1337.6	267.5	676.0	62.7
+month	2026-08-01_2026-09-30	A, 4ms [send]	all	202609	52.9	10.59	-	1.64	561.3	112.3	509.5	51.6
+month	2026-08-01_2026-09-30	A, 4ms [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	A, 4ms [send]	long	-	49.8	9.96	10.94	1.49	1221.8	244.4	802.2	58.4
+month	2026-08-01_2026-09-30	A, 4ms [send]	long	202608	41.3	8.26	-	1.50	940.1	188.0	468.0	63.3
+month	2026-08-01_2026-09-30	A, 4ms [send]	long	202609	49.8	9.96	-	1.42	266.5	53.3	333.2	51.3
+month	2026-08-01_2026-09-30	A, 4ms [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	A, 4ms [send]	short	-	32.6	6.52	7.32	1.94	692.3	138.5	384.2	57.1
+month	2026-08-01_2026-09-30	A, 4ms [send]	short	202608	22.4	4.47	-	1.76	397.5	79.5	208.0	61.4
+month	2026-08-01_2026-09-30	A, 4ms [send]	short	202609	32.6	6.52	-	2.16	294.8	59.0	176.2	52.1
+worst	2026-08-01_2026-09-30	A, 4ms [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	2026-08-01_2026-09-30	A, 4ms [send]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	2026-08-01_2026-09-30	A, 4ms [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	2026-08-01_2026-09-30	A, 4ms [send]	4	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	2026-08-01_2026-09-30	A, 4ms [send]	5	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+row	2026-12-19_2026-12-29	A, 4ms [send]	all	-	24.2	4.84	5.41	1.65	248.0	49.6	105.0	61.0
+month	2026-12-19_2026-12-29	A, 4ms [send]	all	202612	24.2	4.84	-	1.65	248.0	49.6	105.0	61.0
+row	2026-12-19_2026-12-29	A, 4ms [send]	long	-	32.9	6.57	7.85	1.50	115.1	23.0	54.0	59.3
+month	2026-12-19_2026-12-29	A, 4ms [send]	long	202612	32.9	6.57	-	1.50	115.1	23.0	54.0	59.3
+row	2026-12-19_2026-12-29	A, 4ms [send]	short	-	18.3	3.66	3.66	1.90	132.8	26.6	51.0	62.7
+month	2026-12-19_2026-12-29	A, 4ms [send]	short	202612	18.3	3.66	-	1.90	132.8	26.6	51.0	62.7
+worst	2026-12-19_2026-12-29	A, 4ms [send]	1	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+worst	2026-12-19_2026-12-29	A, 4ms [send]	2	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	A, 4ms [send]	3	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	A, 4ms [send]	4	POWERUSDT	1	2026-12-23 14:55:43	order 485 $	-5.4 $
+worst	2026-12-19_2026-12-29	A, 4ms [send]	5	MAGMAUSDT	-1	2026-12-28 21:48:03	order 258 $	-4.9 $
+row	all ranges	A, 4ms [send]	all	-	52.9	10.59	-	1.62	2162.1	432.4	1291.5	58.2
+month	all ranges	A, 4ms [send]	all	202608	41.3	8.26	-	1.58	1337.6	267.5	676.0	62.7
+month	all ranges	A, 4ms [send]	all	202609	52.9	10.59	-	1.64	561.3	112.3	509.5	51.6
+month	all ranges	A, 4ms [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	A, 4ms [send]	all	202612	24.2	4.84	-	1.65	248.0	49.6	105.0	61.0
+row	all ranges	A, 4ms [send]	long	-	49.8	9.96	-	1.49	1336.9	267.4	856.2	58.4
+month	all ranges	A, 4ms [send]	long	202608	41.3	8.26	-	1.50	940.1	188.0	468.0	63.3
+month	all ranges	A, 4ms [send]	long	202609	49.8	9.96	-	1.42	266.5	53.3	333.2	51.3
+month	all ranges	A, 4ms [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	A, 4ms [send]	long	202612	32.9	6.57	-	1.50	115.1	23.0	54.0	59.3
+row	all ranges	A, 4ms [send]	short	-	32.6	6.52	-	1.94	825.2	165.0	435.2	57.8
+month	all ranges	A, 4ms [send]	short	202608	22.4	4.47	-	1.76	397.5	79.5	208.0	61.4
+month	all ranges	A, 4ms [send]	short	202609	32.6	6.52	-	2.16	294.8	59.0	176.2	52.1
+month	all ranges	A, 4ms [send]	short	202612	18.3	3.66	-	1.90	132.8	26.6	51.0	62.7
+worst	all ranges	A, 4ms [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	all ranges	A, 4ms [send]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	all ranges	A, 4ms [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	all ranges	A, 4ms [send]	4	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	all ranges	A, 4ms [send]	5	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+row	2026-08-01_2026-09-30	D4, 4ms [send]	all	-	52.9	10.58	11.19	1.68	2094.5	418.9	1167.5	58.0
+month	2026-08-01_2026-09-30	D4, 4ms [send]	all	202608	41.3	8.26	-	1.65	1508.7	301.7	663.0	62.9
+month	2026-08-01_2026-09-30	D4, 4ms [send]	all	202609	52.9	10.58	-	1.66	570.7	114.1	503.5	51.5
+month	2026-08-01_2026-09-30	D4, 4ms [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	D4, 4ms [send]	long	-	51.0	10.20	10.94	1.55	1378.8	275.8	790.8	58.3
+month	2026-08-01_2026-09-30	D4, 4ms [send]	long	202608	41.9	8.38	-	1.56	1091.0	218.2	456.8	63.7
+month	2026-08-01_2026-09-30	D4, 4ms [send]	long	202609	51.0	10.20	-	1.45	272.7	54.5	333.0	50.9
+month	2026-08-01_2026-09-30	D4, 4ms [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	D4, 4ms [send]	short	-	33.3	6.66	6.57	2.02	715.7	143.1	376.8	57.4
+month	2026-08-01_2026-09-30	D4, 4ms [send]	short	202608	19.7	3.94	-	1.87	417.8	83.6	206.2	61.2
+month	2026-08-01_2026-09-30	D4, 4ms [send]	short	202609	33.3	6.66	-	2.22	298.0	59.6	170.5	52.8
+worst	2026-08-01_2026-09-30	D4, 4ms [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	2026-08-01_2026-09-30	D4, 4ms [send]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	2026-08-01_2026-09-30	D4, 4ms [send]	3	BTRUSDT	1	2026-09-23 18:12:39	order 500 $	-24.1 $
+worst	2026-08-01_2026-09-30	D4, 4ms [send]	4	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	2026-08-01_2026-09-30	D4, 4ms [send]	5	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+row	2026-12-19_2026-12-29	D4, 4ms [send]	all	-	22.6	4.52	5.01	1.76	287.4	57.5	104.0	61.5
+month	2026-12-19_2026-12-29	D4, 4ms [send]	all	202612	22.6	4.52	-	1.76	287.4	57.5	104.0	61.5
+row	2026-12-19_2026-12-29	D4, 4ms [send]	long	-	30.7	6.14	7.96	1.63	135.7	27.1	54.0	59.3
+month	2026-12-19_2026-12-29	D4, 4ms [send]	long	202612	30.7	6.14	-	1.63	135.7	27.1	54.0	59.3
+row	2026-12-19_2026-12-29	D4, 4ms [send]	short	-	15.8	3.17	3.17	1.99	151.7	30.3	50.0	64.0
+month	2026-12-19_2026-12-29	D4, 4ms [send]	short	202612	15.8	3.17	-	1.99	151.7	30.3	50.0	64.0
+worst	2026-12-19_2026-12-29	D4, 4ms [send]	1	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+worst	2026-12-19_2026-12-29	D4, 4ms [send]	2	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	D4, 4ms [send]	3	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	D4, 4ms [send]	4	POWERUSDT	1	2026-12-23 14:55:43	order 485 $	-5.4 $
+worst	2026-12-19_2026-12-29	D4, 4ms [send]	5	MAGMAUSDT	-1	2026-12-28 21:48:03	order 258 $	-4.9 $
+row	all ranges	D4, 4ms [send]	all	-	52.9	10.58	-	1.69	2381.9	476.4	1271.5	58.3
+month	all ranges	D4, 4ms [send]	all	202608	41.3	8.26	-	1.65	1508.7	301.7	663.0	62.9
+month	all ranges	D4, 4ms [send]	all	202609	52.9	10.58	-	1.66	570.7	114.1	503.5	51.5
+month	all ranges	D4, 4ms [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	D4, 4ms [send]	all	202612	22.6	4.52	-	1.76	287.4	57.5	104.0	61.5
+row	all ranges	D4, 4ms [send]	long	-	51.0	10.20	-	1.56	1514.5	302.9	844.8	58.4
+month	all ranges	D4, 4ms [send]	long	202608	41.9	8.38	-	1.56	1091.0	218.2	456.8	63.7
+month	all ranges	D4, 4ms [send]	long	202609	51.0	10.20	-	1.45	272.7	54.5	333.0	50.9
+month	all ranges	D4, 4ms [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	D4, 4ms [send]	long	202612	30.7	6.14	-	1.63	135.7	27.1	54.0	59.3
+row	all ranges	D4, 4ms [send]	short	-	33.3	6.66	-	2.03	867.5	173.5	426.8	58.2
+month	all ranges	D4, 4ms [send]	short	202608	19.7	3.94	-	1.87	417.8	83.6	206.2	61.2
+month	all ranges	D4, 4ms [send]	short	202609	33.3	6.66	-	2.22	298.0	59.6	170.5	52.8
+month	all ranges	D4, 4ms [send]	short	202612	15.8	3.17	-	1.99	151.7	30.3	50.0	64.0
+worst	all ranges	D4, 4ms [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	all ranges	D4, 4ms [send]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	all ranges	D4, 4ms [send]	3	BTRUSDT	1	2026-09-23 18:12:39	order 500 $	-24.1 $
+worst	all ranges	D4, 4ms [send]	4	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	all ranges	D4, 4ms [send]	5	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+row	2026-08-01_2026-09-30	version 4, 3ms [send]	all	-	29.3	5.86	5.86	1.94	1559.7	311.9	607.2	60.6
+month	2026-08-01_2026-09-30	version 4, 3ms [send]	all	202608	29.3	5.86	-	1.94	814.7	162.9	328.0	62.6
+month	2026-08-01_2026-09-30	version 4, 3ms [send]	all	202609	24.2	4.85	-	1.96	729.8	146.0	278.2	58.2
+month	2026-08-01_2026-09-30	version 4, 3ms [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	version 4, 3ms [send]	long	-	24.2	4.83	4.83	1.91	1146.2	229.2	397.2	62.3
+month	2026-08-01_2026-09-30	version 4, 3ms [send]	long	202608	24.2	4.83	-	2.03	639.9	128.0	218.0	63.9
+month	2026-08-01_2026-09-30	version 4, 3ms [send]	long	202609	20.1	4.02	-	1.80	491.2	98.2	178.2	60.2
+month	2026-08-01_2026-09-30	version 4, 3ms [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	version 4, 3ms [send]	short	-	19.9	3.98	4.27	1.95	413.5	82.7	210.0	57.5
+month	2026-08-01_2026-09-30	version 4, 3ms [send]	short	202608	16.3	3.25	-	1.67	174.8	35.0	110.0	60.0
+month	2026-08-01_2026-09-30	version 4, 3ms [send]	short	202609	19.9	3.98	-	2.27	238.7	47.7	100.0	54.8
+worst	2026-08-01_2026-09-30	version 4, 3ms [send]	1	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-09-30	version 4, 3ms [send]	2	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	2026-08-01_2026-09-30	version 4, 3ms [send]	3	ACHUSDT	1	2026-08-22 09:11:56	order 348 $	-10.3 $
+worst	2026-08-01_2026-09-30	version 4, 3ms [send]	4	BEATUSDT	1	2026-08-01 21:21:32	order 349 $	-10.2 $
+worst	2026-08-01_2026-09-30	version 4, 3ms [send]	5	TAKEUSDT	1	2026-09-23 11:18:47	order 341 $	-9.5 $
+row	2026-12-19_2026-12-29	version 4, 3ms [send]	all	-	30.1	6.03	7.56	1.91	154.9	31.0	56.0	58.9
+month	2026-12-19_2026-12-29	version 4, 3ms [send]	all	202612	30.1	6.03	-	1.91	154.9	31.0	56.0	58.9
+row	2026-12-19_2026-12-29	version 4, 3ms [send]	long	-	30.1	6.03	8.03	2.10	90.6	18.1	34.0	52.9
+month	2026-12-19_2026-12-29	version 4, 3ms [send]	long	202612	30.1	6.03	-	2.10	90.6	18.1	34.0	52.9
+row	2026-12-19_2026-12-29	version 4, 3ms [send]	short	-	9.7	1.94	1.94	1.79	64.2	12.8	22.0	68.2
+month	2026-12-19_2026-12-29	version 4, 3ms [send]	short	202612	9.7	1.94	-	1.79	64.2	12.8	22.0	68.2
+worst	2026-12-19_2026-12-29	version 4, 3ms [send]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	2026-12-19_2026-12-29	version 4, 3ms [send]	2	MAGMAUSDT	-1	2026-12-29 20:02:00	order 323 $	-5.0 $
+worst	2026-12-19_2026-12-29	version 4, 3ms [send]	3	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-5.0 $
+worst	2026-12-19_2026-12-29	version 4, 3ms [send]	4	MAGMAUSDT	1	2026-12-29 18:08:08	order 188 $	-5.0 $
+worst	2026-12-19_2026-12-29	version 4, 3ms [send]	5	OUSDT	1	2026-12-20 14:08:23	order 221 $	-5.0 $
+row	all ranges	version 4, 3ms [send]	all	-	30.1	6.03	-	1.93	1714.6	342.9	663.2	60.5
+month	all ranges	version 4, 3ms [send]	all	202608	29.3	5.86	-	1.94	814.7	162.9	328.0	62.6
+month	all ranges	version 4, 3ms [send]	all	202609	24.2	4.85	-	1.96	729.8	146.0	278.2	58.2
+month	all ranges	version 4, 3ms [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	version 4, 3ms [send]	all	202612	30.1	6.03	-	1.91	154.9	31.0	56.0	58.9
+row	all ranges	version 4, 3ms [send]	long	-	30.1	6.03	-	1.91	1236.9	247.4	431.2	61.6
+month	all ranges	version 4, 3ms [send]	long	202608	24.2	4.83	-	2.03	639.9	128.0	218.0	63.9
+month	all ranges	version 4, 3ms [send]	long	202609	20.1	4.02	-	1.80	491.2	98.2	178.2	60.2
+month	all ranges	version 4, 3ms [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	version 4, 3ms [send]	long	202612	30.1	6.03	-	2.10	90.6	18.1	34.0	52.9
+row	all ranges	version 4, 3ms [send]	short	-	19.9	3.98	-	1.94	477.7	95.5	232.0	58.5
+month	all ranges	version 4, 3ms [send]	short	202608	16.3	3.25	-	1.67	174.8	35.0	110.0	60.0
+month	all ranges	version 4, 3ms [send]	short	202609	19.9	3.98	-	2.27	238.7	47.7	100.0	54.8
+month	all ranges	version 4, 3ms [send]	short	202612	9.7	1.94	-	1.79	64.2	12.8	22.0	68.2
+worst	all ranges	version 4, 3ms [send]	1	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	all ranges	version 4, 3ms [send]	2	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	all ranges	version 4, 3ms [send]	3	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	all ranges	version 4, 3ms [send]	4	ACHUSDT	1	2026-08-22 09:11:56	order 348 $	-10.3 $
+worst	all ranges	version 4, 3ms [send]	5	BEATUSDT	1	2026-08-01 21:21:32	order 349 $	-10.2 $
+row	2026-08-01_2026-09-30	C, 3ms [send]	all	-	32.0	6.39	6.69	1.77	2332.8	466.6	1214.2	60.7
+month	2026-08-01_2026-09-30	C, 3ms [send]	all	202608	28.8	5.76	-	1.80	1462.0	292.4	684.5	64.3
+month	2026-08-01_2026-09-30	C, 3ms [send]	all	202609	32.0	6.39	-	1.75	848.1	169.6	527.8	55.9
+month	2026-08-01_2026-09-30	C, 3ms [send]	all	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+row	2026-08-01_2026-09-30	C, 3ms [send]	long	-	26.8	5.36	5.60	1.74	1606.2	321.2	799.8	60.9
+month	2026-08-01_2026-09-30	C, 3ms [send]	long	202608	26.7	5.34	-	1.84	1085.3	217.1	467.0	64.8
+month	2026-08-01_2026-09-30	C, 3ms [send]	long	202609	26.3	5.26	-	1.65	498.3	99.7	330.8	55.2
+month	2026-08-01_2026-09-30	C, 3ms [send]	long	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+row	2026-08-01_2026-09-30	C, 3ms [send]	short	-	26.1	5.23	5.75	1.84	726.6	145.3	414.5	60.3
+month	2026-08-01_2026-09-30	C, 3ms [send]	short	202608	19.4	3.87	-	1.71	376.7	75.3	217.5	63.1
+month	2026-08-01_2026-09-30	C, 3ms [send]	short	202609	26.1	5.23	-	2.00	349.9	70.0	197.0	57.1
+worst	2026-08-01_2026-09-30	C, 3ms [send]	1	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-20.4 $
+worst	2026-08-01_2026-09-30	C, 3ms [send]	2	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	2026-08-01_2026-09-30	C, 3ms [send]	3	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.4 $
+worst	2026-08-01_2026-09-30	C, 3ms [send]	4	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-09-30	C, 3ms [send]	5	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+row	2026-12-19_2026-12-29	C, 3ms [send]	all	-	16.3	3.25	3.25	1.83	310.4	62.1	112.0	62.5
+month	2026-12-19_2026-12-29	C, 3ms [send]	all	202612	16.3	3.25	-	1.83	310.4	62.1	112.0	62.5
+row	2026-12-19_2026-12-29	C, 3ms [send]	long	-	28.6	5.72	5.85	1.79	159.6	31.9	59.0	59.3
+month	2026-12-19_2026-12-29	C, 3ms [send]	long	202612	28.6	5.72	-	1.79	159.6	31.9	59.0	59.3
+row	2026-12-19_2026-12-29	C, 3ms [send]	short	-	9.5	1.90	1.90	1.99	150.8	30.2	53.0	66.0
+month	2026-12-19_2026-12-29	C, 3ms [send]	short	202612	9.5	1.90	-	1.99	150.8	30.2	53.0	66.0
+worst	2026-12-19_2026-12-29	C, 3ms [send]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	2026-12-19_2026-12-29	C, 3ms [send]	2	ATUSDT	1	2026-12-19 22:51:43	order 300 $	-7.1 $
+worst	2026-12-19_2026-12-29	C, 3ms [send]	3	MAGMAUSDT	-1	2026-12-29 20:02:00	order 323 $	-5.0 $
+worst	2026-12-19_2026-12-29	C, 3ms [send]	4	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-5.0 $
+worst	2026-12-19_2026-12-29	C, 3ms [send]	5	MAGMAUSDT	1	2026-12-29 18:08:08	order 188 $	-5.0 $
+row	all ranges	C, 3ms [send]	all	-	32.0	6.39	-	1.78	2643.2	528.6	1326.2	60.8
+month	all ranges	C, 3ms [send]	all	202608	28.8	5.76	-	1.80	1462.0	292.4	684.5	64.3
+month	all ranges	C, 3ms [send]	all	202609	32.0	6.39	-	1.75	848.1	169.6	527.8	55.9
+month	all ranges	C, 3ms [send]	all	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+month	all ranges	C, 3ms [send]	all	202612	16.3	3.25	-	1.83	310.4	62.1	112.0	62.5
+row	all ranges	C, 3ms [send]	long	-	28.6	5.72	-	1.74	1765.9	353.2	858.8	60.8
+month	all ranges	C, 3ms [send]	long	202608	26.7	5.34	-	1.84	1085.3	217.1	467.0	64.8
+month	all ranges	C, 3ms [send]	long	202609	26.3	5.26	-	1.65	498.3	99.7	330.8	55.2
+month	all ranges	C, 3ms [send]	long	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+month	all ranges	C, 3ms [send]	long	202612	28.6	5.72	-	1.79	159.6	31.9	59.0	59.3
+row	all ranges	C, 3ms [send]	short	-	26.1	5.23	-	1.87	877.4	175.5	467.5	60.9
+month	all ranges	C, 3ms [send]	short	202608	19.4	3.87	-	1.71	376.7	75.3	217.5	63.1
+month	all ranges	C, 3ms [send]	short	202609	26.1	5.23	-	2.00	349.9	70.0	197.0	57.1
+month	all ranges	C, 3ms [send]	short	202612	9.5	1.90	-	1.99	150.8	30.2	53.0	66.0
+worst	all ranges	C, 3ms [send]	1	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-20.4 $
+worst	all ranges	C, 3ms [send]	2	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	all ranges	C, 3ms [send]	3	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.4 $
+worst	all ranges	C, 3ms [send]	4	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	all ranges	C, 3ms [send]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+row	2026-08-01_2026-09-30	B, 3ms [send]	all	-	48.0	9.61	9.61	1.77	2362.6	472.5	1273.2	60.3
+month	2026-08-01_2026-09-30	B, 3ms [send]	all	202608	29.9	5.98	-	1.80	1512.9	302.6	712.0	64.2
+month	2026-08-01_2026-09-30	B, 3ms [send]	all	202609	48.0	9.61	-	1.74	827.0	165.4	559.2	55.2
+month	2026-08-01_2026-09-30	B, 3ms [send]	all	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+row	2026-08-01_2026-09-30	B, 3ms [send]	long	-	48.0	9.60	9.60	1.71	1618.9	323.8	855.0	60.4
+month	2026-08-01_2026-09-30	B, 3ms [send]	long	202608	32.8	6.56	-	1.83	1137.6	227.5	494.5	64.7
+month	2026-08-01_2026-09-30	B, 3ms [send]	long	202609	48.0	9.60	-	1.58	458.6	91.7	358.5	54.3
+month	2026-08-01_2026-09-30	B, 3ms [send]	long	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+row	2026-08-01_2026-09-30	B, 3ms [send]	short	-	24.1	4.82	5.80	1.90	743.6	148.7	418.2	60.1
+month	2026-08-01_2026-09-30	B, 3ms [send]	short	202608	19.4	3.87	-	1.70	375.3	75.1	217.5	63.1
+month	2026-08-01_2026-09-30	B, 3ms [send]	short	202609	24.1	4.82	-	2.14	368.3	73.7	200.8	56.9
+worst	2026-08-01_2026-09-30	B, 3ms [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 300 $	-28.8 $
+worst	2026-08-01_2026-09-30	B, 3ms [send]	2	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-20.4 $
+worst	2026-08-01_2026-09-30	B, 3ms [send]	3	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	2026-08-01_2026-09-30	B, 3ms [send]	4	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.4 $
+worst	2026-08-01_2026-09-30	B, 3ms [send]	5	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+row	2026-12-19_2026-12-29	B, 3ms [send]	all	-	19.3	3.86	3.86	1.83	302.8	60.6	114.0	61.4
+month	2026-12-19_2026-12-29	B, 3ms [send]	all	202612	19.3	3.86	-	1.83	302.8	60.6	114.0	61.4
+row	2026-12-19_2026-12-29	B, 3ms [send]	long	-	34.9	6.98	6.98	1.80	152.0	30.4	61.0	57.4
+month	2026-12-19_2026-12-29	B, 3ms [send]	long	202612	34.9	6.98	-	1.80	152.0	30.4	61.0	57.4
+row	2026-12-19_2026-12-29	B, 3ms [send]	short	-	9.5	1.90	1.90	1.99	150.8	30.2	53.0	66.0
+month	2026-12-19_2026-12-29	B, 3ms [send]	short	202612	9.5	1.90	-	1.99	150.8	30.2	53.0	66.0
+worst	2026-12-19_2026-12-29	B, 3ms [send]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	2026-12-19_2026-12-29	B, 3ms [send]	2	ATUSDT	1	2026-12-19 22:51:43	order 300 $	-7.1 $
+worst	2026-12-19_2026-12-29	B, 3ms [send]	3	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	B, 3ms [send]	4	MAGMAUSDT	-1	2026-12-29 20:02:00	order 323 $	-5.0 $
+worst	2026-12-19_2026-12-29	B, 3ms [send]	5	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-5.0 $
+row	all ranges	B, 3ms [send]	all	-	48.0	9.61	-	1.78	2665.4	533.1	1387.2	60.4
+month	all ranges	B, 3ms [send]	all	202608	29.9	5.98	-	1.80	1512.9	302.6	712.0	64.2
+month	all ranges	B, 3ms [send]	all	202609	48.0	9.61	-	1.74	827.0	165.4	559.2	55.2
+month	all ranges	B, 3ms [send]	all	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+month	all ranges	B, 3ms [send]	all	202612	19.3	3.86	-	1.83	302.8	60.6	114.0	61.4
+row	all ranges	B, 3ms [send]	long	-	48.0	9.60	-	1.72	1770.9	354.2	916.0	60.2
+month	all ranges	B, 3ms [send]	long	202608	32.8	6.56	-	1.83	1137.6	227.5	494.5	64.7
+month	all ranges	B, 3ms [send]	long	202609	48.0	9.60	-	1.58	458.6	91.7	358.5	54.3
+month	all ranges	B, 3ms [send]	long	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+month	all ranges	B, 3ms [send]	long	202612	34.9	6.98	-	1.80	152.0	30.4	61.0	57.4
+row	all ranges	B, 3ms [send]	short	-	24.1	4.82	-	1.93	894.4	178.9	471.2	60.8
+month	all ranges	B, 3ms [send]	short	202608	19.4	3.87	-	1.70	375.3	75.1	217.5	63.1
+month	all ranges	B, 3ms [send]	short	202609	24.1	4.82	-	2.14	368.3	73.7	200.8	56.9
+month	all ranges	B, 3ms [send]	short	202612	9.5	1.90	-	1.99	150.8	30.2	53.0	66.0
+worst	all ranges	B, 3ms [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 300 $	-28.8 $
+worst	all ranges	B, 3ms [send]	2	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-20.4 $
+worst	all ranges	B, 3ms [send]	3	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	all ranges	B, 3ms [send]	4	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.4 $
+worst	all ranges	B, 3ms [send]	5	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+row	2026-08-01_2026-09-30	A, 3ms [send]	all	-	42.7	8.54	8.54	1.81	2710.5	542.1	1274.5	60.2
+month	2026-08-01_2026-09-30	A, 3ms [send]	all	202608	31.1	6.22	-	1.78	1652.1	330.4	713.5	63.9
+month	2026-08-01_2026-09-30	A, 3ms [send]	all	202609	42.7	8.54	-	1.85	1030.7	206.1	559.0	55.4
+month	2026-08-01_2026-09-30	A, 3ms [send]	all	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+row	2026-08-01_2026-09-30	A, 3ms [send]	long	-	42.7	8.54	8.54	1.73	1793.9	358.8	857.2	60.3
+month	2026-08-01_2026-09-30	A, 3ms [send]	long	202608	31.2	6.24	-	1.80	1196.9	239.4	496.5	64.4
+month	2026-08-01_2026-09-30	A, 3ms [send]	long	202609	42.7	8.54	-	1.68	569.4	113.9	358.8	54.6
+month	2026-08-01_2026-09-30	A, 3ms [send]	long	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+row	2026-08-01_2026-09-30	A, 3ms [send]	short	-	25.7	5.14	7.26	1.98	916.6	183.3	417.2	60.0
+month	2026-08-01_2026-09-30	A, 3ms [send]	short	202608	22.6	4.52	-	1.74	455.2	91.0	217.0	63.0
+month	2026-08-01_2026-09-30	A, 3ms [send]	short	202609	25.7	5.14	-	2.26	461.3	92.3	200.2	56.8
+worst	2026-08-01_2026-09-30	A, 3ms [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 250 $	-24.0 $
+worst	2026-08-01_2026-09-30	A, 3ms [send]	2	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	2026-08-01_2026-09-30	A, 3ms [send]	3	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-20.4 $
+worst	2026-08-01_2026-09-30	A, 3ms [send]	4	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-09-30	A, 3ms [send]	5	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+row	2026-12-19_2026-12-29	A, 3ms [send]	all	-	22.4	4.48	4.96	1.91	353.6	70.7	114.0	61.4
+month	2026-12-19_2026-12-29	A, 3ms [send]	all	202612	22.4	4.48	-	1.91	353.6	70.7	114.0	61.4
+row	2026-12-19_2026-12-29	A, 3ms [send]	long	-	36.6	7.32	8.48	1.94	180.5	36.1	61.0	57.4
+month	2026-12-19_2026-12-29	A, 3ms [send]	long	202612	36.6	7.32	-	1.94	180.5	36.1	61.0	57.4
+row	2026-12-19_2026-12-29	A, 3ms [send]	short	-	10.2	2.05	2.05	1.96	173.2	34.6	53.0	66.0
+month	2026-12-19_2026-12-29	A, 3ms [send]	short	202612	10.2	2.05	-	1.96	173.2	34.6	53.0	66.0
+worst	2026-12-19_2026-12-29	A, 3ms [send]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	2026-12-19_2026-12-29	A, 3ms [send]	2	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	A, 3ms [send]	3	ATUSDT	1	2026-12-19 22:51:43	order 250 $	-5.9 $
+worst	2026-12-19_2026-12-29	A, 3ms [send]	4	POWERUSDT	1	2026-12-23 14:55:43	order 485 $	-5.4 $
+worst	2026-12-19_2026-12-29	A, 3ms [send]	5	MAGMAUSDT	-1	2026-12-29 20:02:00	order 323 $	-5.0 $
+row	all ranges	A, 3ms [send]	all	-	42.7	8.54	-	1.82	3064.1	612.8	1388.5	60.3
+month	all ranges	A, 3ms [send]	all	202608	31.1	6.22	-	1.78	1652.1	330.4	713.5	63.9
+month	all ranges	A, 3ms [send]	all	202609	42.7	8.54	-	1.85	1030.7	206.1	559.0	55.4
+month	all ranges	A, 3ms [send]	all	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+month	all ranges	A, 3ms [send]	all	202612	22.4	4.48	-	1.91	353.6	70.7	114.0	61.4
+row	all ranges	A, 3ms [send]	long	-	42.7	8.54	-	1.75	1974.4	394.9	918.2	60.1
+month	all ranges	A, 3ms [send]	long	202608	31.2	6.24	-	1.80	1196.9	239.4	496.5	64.4
+month	all ranges	A, 3ms [send]	long	202609	42.7	8.54	-	1.68	569.4	113.9	358.8	54.6
+month	all ranges	A, 3ms [send]	long	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+month	all ranges	A, 3ms [send]	long	202612	36.6	7.32	-	1.94	180.5	36.1	61.0	57.4
+row	all ranges	A, 3ms [send]	short	-	25.7	5.14	-	1.98	1089.7	217.9	470.2	60.7
+month	all ranges	A, 3ms [send]	short	202608	22.6	4.52	-	1.74	455.2	91.0	217.0	63.0
+month	all ranges	A, 3ms [send]	short	202609	25.7	5.14	-	2.26	461.3	92.3	200.2	56.8
+month	all ranges	A, 3ms [send]	short	202612	10.2	2.05	-	1.96	173.2	34.6	53.0	66.0
+worst	all ranges	A, 3ms [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 250 $	-24.0 $
+worst	all ranges	A, 3ms [send]	2	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	all ranges	A, 3ms [send]	3	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-20.4 $
+worst	all ranges	A, 3ms [send]	4	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	all ranges	A, 3ms [send]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+row	2026-08-01_2026-09-30	D4, 3ms [send]	all	-	40.4	8.07	8.12	1.89	3023.2	604.6	1245.5	60.8
+month	2026-08-01_2026-09-30	D4, 3ms [send]	all	202608	33.5	6.70	-	1.84	1844.1	368.8	699.5	64.3
+month	2026-08-01_2026-09-30	D4, 3ms [send]	all	202609	40.4	8.07	-	1.95	1151.4	230.3	544.0	56.2
+month	2026-08-01_2026-09-30	D4, 3ms [send]	all	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+row	2026-08-01_2026-09-30	D4, 3ms [send]	long	-	41.0	8.21	8.21	1.83	2093.8	418.8	835.5	61.0
+month	2026-08-01_2026-09-30	D4, 3ms [send]	long	202608	36.0	7.19	-	1.86	1385.5	277.1	484.2	65.0
+month	2026-08-01_2026-09-30	D4, 3ms [send]	long	202609	40.4	8.07	-	1.80	680.6	136.1	349.2	55.3
+month	2026-08-01_2026-09-30	D4, 3ms [send]	long	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+row	2026-08-01_2026-09-30	D4, 3ms [send]	short	-	22.6	4.52	6.24	2.03	929.4	185.9	410.0	60.4
+month	2026-08-01_2026-09-30	D4, 3ms [send]	short	202608	22.6	4.52	-	1.78	458.6	91.7	215.2	62.8
+month	2026-08-01_2026-09-30	D4, 3ms [send]	short	202609	21.7	4.35	-	2.32	470.8	94.2	194.8	57.6
+worst	2026-08-01_2026-09-30	D4, 3ms [send]	1	BTRUSDT	1	2026-09-23 18:12:39	order 500 $	-24.0 $
+worst	2026-08-01_2026-09-30	D4, 3ms [send]	2	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	2026-08-01_2026-09-30	D4, 3ms [send]	3	JCTUSDT	1	2026-08-22 17:38:35	order 500 $	-15.7 $
+worst	2026-08-01_2026-09-30	D4, 3ms [send]	4	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-09-30	D4, 3ms [send]	5	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+row	2026-12-19_2026-12-29	D4, 3ms [send]	all	-	20.6	4.11	4.28	1.88	371.6	74.3	113.0	61.9
+month	2026-12-19_2026-12-29	D4, 3ms [send]	all	202612	20.6	4.11	-	1.88	371.6	74.3	113.0	61.9
+row	2026-12-19_2026-12-29	D4, 3ms [send]	long	-	37.9	7.58	7.58	1.95	196.3	39.3	61.0	57.4
+month	2026-12-19_2026-12-29	D4, 3ms [send]	long	202612	37.9	7.58	-	1.95	196.3	39.3	61.0	57.4
+row	2026-12-19_2026-12-29	D4, 3ms [send]	short	-	9.2	1.84	1.84	1.89	175.3	35.1	52.0	67.3
+month	2026-12-19_2026-12-29	D4, 3ms [send]	short	202612	9.2	1.84	-	1.89	175.3	35.1	52.0	67.3
+worst	2026-12-19_2026-12-29	D4, 3ms [send]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	2026-12-19_2026-12-29	D4, 3ms [send]	2	ATUSDT	1	2026-12-19 22:51:43	order 411 $	-9.7 $
+worst	2026-12-19_2026-12-29	D4, 3ms [send]	3	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	D4, 3ms [send]	4	POWERUSDT	1	2026-12-23 14:55:43	order 485 $	-5.4 $
+worst	2026-12-19_2026-12-29	D4, 3ms [send]	5	MAGMAUSDT	-1	2026-12-29 20:02:00	order 323 $	-5.0 $
+row	all ranges	D4, 3ms [send]	all	-	40.4	8.07	-	1.89	3394.8	679.0	1358.5	60.9
+month	all ranges	D4, 3ms [send]	all	202608	33.5	6.70	-	1.84	1844.1	368.8	699.5	64.3
+month	all ranges	D4, 3ms [send]	all	202609	40.4	8.07	-	1.95	1151.4	230.3	544.0	56.2
+month	all ranges	D4, 3ms [send]	all	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+month	all ranges	D4, 3ms [send]	all	202612	20.6	4.11	-	1.88	371.6	74.3	113.0	61.9
+row	all ranges	D4, 3ms [send]	long	-	41.0	8.21	-	1.84	2290.1	458.0	896.5	60.8
+month	all ranges	D4, 3ms [send]	long	202608	36.0	7.19	-	1.86	1385.5	277.1	484.2	65.0
+month	all ranges	D4, 3ms [send]	long	202609	40.4	8.07	-	1.80	680.6	136.1	349.2	55.3
+month	all ranges	D4, 3ms [send]	long	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+month	all ranges	D4, 3ms [send]	long	202612	37.9	7.58	-	1.95	196.3	39.3	61.0	57.4
+row	all ranges	D4, 3ms [send]	short	-	22.6	4.52	-	2.02	1104.7	220.9	462.0	61.1
+month	all ranges	D4, 3ms [send]	short	202608	22.6	4.52	-	1.78	458.6	91.7	215.2	62.8
+month	all ranges	D4, 3ms [send]	short	202609	21.7	4.35	-	2.32	470.8	94.2	194.8	57.6
+month	all ranges	D4, 3ms [send]	short	202612	9.2	1.84	-	1.89	175.3	35.1	52.0	67.3
+worst	all ranges	D4, 3ms [send]	1	BTRUSDT	1	2026-09-23 18:12:39	order 500 $	-24.0 $
+worst	all ranges	D4, 3ms [send]	2	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	all ranges	D4, 3ms [send]	3	JCTUSDT	1	2026-08-22 17:38:35	order 500 $	-15.7 $
+worst	all ranges	D4, 3ms [send]	4	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	all ranges	D4, 3ms [send]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+row	2026-08-01_2026-09-30	version 4, 4ms half [send]	all	-	40.3	8.06	10.46	1.81	581.0	116.2	501.5	50.6
+month	2026-08-01_2026-09-30	version 4, 4ms half [send]	all	202608	32.1	6.43	-	1.76	361.4	72.3	267.7	53.0
+month	2026-08-01_2026-09-30	version 4, 4ms half [send]	all	202609	38.5	7.71	-	1.84	212.6	42.5	233.2	47.6
+month	2026-08-01_2026-09-30	version 4, 4ms half [send]	all	202610	0.0	0.00	-	13535785108659.55	7.0	1.4	0.5	97.0
+row	2026-08-01_2026-09-30	version 4, 4ms half [send]	long	-	33.1	6.63	8.77	1.82	423.7	84.7	329.7	51.1
+month	2026-08-01_2026-09-30	version 4, 4ms half [send]	long	202608	27.8	5.57	-	1.87	284.7	56.9	175.2	53.3
+month	2026-08-01_2026-09-30	version 4, 4ms half [send]	long	202609	31.1	6.21	-	1.71	132.0	26.4	154.0	48.3
+month	2026-08-01_2026-09-30	version 4, 4ms half [send]	long	202610	0.0	0.00	-	13535785108659.55	7.0	1.4	0.5	97.0
+row	2026-08-01_2026-09-30	version 4, 4ms half [send]	short	-	24.2	4.83	7.77	1.78	157.3	31.5	171.8	49.6
+month	2026-08-01_2026-09-30	version 4, 4ms half [send]	short	202608	19.0	3.80	-	1.51	76.7	15.3	92.5	52.4
+month	2026-08-01_2026-09-30	version 4, 4ms half [send]	short	202609	22.0	4.39	-	2.15	80.7	16.1	79.3	46.3
+worst	2026-08-01_2026-09-30	version 4, 4ms half [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 190 $	-28.7 $
+worst	2026-08-01_2026-09-30	version 4, 4ms half [send]	2	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	2026-08-01_2026-09-30	version 4, 4ms half [send]	3	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-09-30	version 4, 4ms half [send]	4	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	2026-08-01_2026-09-30	version 4, 4ms half [send]	5	BULLAUSDT	-1	2026-09-05 06:59:14	order 336 $	-10.5 $
+row	2026-12-19_2026-12-29	version 4, 4ms half [send]	all	-	29.0	5.80	7.98	1.62	18.2	3.6	42.0	42.9
+month	2026-12-19_2026-12-29	version 4, 4ms half [send]	all	202612	29.0	5.80	-	1.62	18.2	3.6	42.0	42.9
+row	2026-12-19_2026-12-29	version 4, 4ms half [send]	long	-	31.3	6.27	8.82	1.52	0.1	0.0	26.5	39.6
+month	2026-12-19_2026-12-29	version 4, 4ms half [send]	long	202612	31.3	6.27	-	1.52	0.1	0.0	26.5	39.6
+row	2026-12-19_2026-12-29	version 4, 4ms half [send]	short	-	17.0	3.40	4.80	1.82	18.2	3.6	15.5	48.3
+month	2026-12-19_2026-12-29	version 4, 4ms half [send]	short	202612	17.0	3.40	-	1.82	18.2	3.6	15.5	48.3
+worst	2026-12-19_2026-12-29	version 4, 4ms half [send]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	version 4, 4ms half [send]	2	MAGMAUSDT	1	2026-12-29 18:08:08	order 188 $	-5.0 $
+worst	2026-12-19_2026-12-29	version 4, 4ms half [send]	3	MAGMAUSDT	-1	2026-12-28 21:48:03	order 258 $	-4.9 $
+worst	2026-12-19_2026-12-29	version 4, 4ms half [send]	4	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-4.9 $
+worst	2026-12-19_2026-12-29	version 4, 4ms half [send]	5	MAGMAUSDT	1	2026-12-29 20:08:29	order 333 $	-4.9 $
+row	all ranges	version 4, 4ms half [send]	all	-	40.4	8.07	-	1.78	599.3	119.9	543.5	50.0
+month	all ranges	version 4, 4ms half [send]	all	202608	32.1	6.43	-	1.76	361.4	72.3	267.7	53.0
+month	all ranges	version 4, 4ms half [send]	all	202609	38.5	7.71	-	1.84	212.6	42.5	233.2	47.6
+month	all ranges	version 4, 4ms half [send]	all	202610	0.0	0.00	-	13535785108659.55	7.0	1.4	0.5	97.0
+month	all ranges	version 4, 4ms half [send]	all	202612	29.0	5.80	-	1.62	18.2	3.6	42.0	42.9
+row	all ranges	version 4, 4ms half [send]	long	-	37.0	7.40	-	1.78	423.8	84.8	356.2	50.2
+month	all ranges	version 4, 4ms half [send]	long	202608	27.8	5.57	-	1.87	284.7	56.9	175.2	53.3
+month	all ranges	version 4, 4ms half [send]	long	202609	31.1	6.21	-	1.71	132.0	26.4	154.0	48.3
+month	all ranges	version 4, 4ms half [send]	long	202610	0.0	0.00	-	13535785108659.55	7.0	1.4	0.5	97.0
+month	all ranges	version 4, 4ms half [send]	long	202612	31.3	6.27	-	1.52	0.1	0.0	26.5	39.6
+row	all ranges	version 4, 4ms half [send]	short	-	24.5	4.89	-	1.78	175.5	35.1	187.3	49.5
+month	all ranges	version 4, 4ms half [send]	short	202608	19.0	3.80	-	1.51	76.7	15.3	92.5	52.4
+month	all ranges	version 4, 4ms half [send]	short	202609	22.0	4.39	-	2.15	80.7	16.1	79.3	46.3
+month	all ranges	version 4, 4ms half [send]	short	202612	17.0	3.40	-	1.82	18.2	3.6	15.5	48.3
+worst	all ranges	version 4, 4ms half [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 190 $	-28.7 $
+worst	all ranges	version 4, 4ms half [send]	2	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	all ranges	version 4, 4ms half [send]	3	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	all ranges	version 4, 4ms half [send]	4	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	all ranges	version 4, 4ms half [send]	5	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+row	2026-08-01_2026-09-30	C, 4ms half [send]	all	-	50.8	10.16	12.37	1.67	604.8	121.0	935.7	48.2
+month	2026-08-01_2026-09-30	C, 4ms half [send]	all	202608	37.3	7.45	-	1.59	515.9	103.2	518.1	53.2
+month	2026-08-01_2026-09-30	C, 4ms half [send]	all	202609	49.3	9.87	-	1.63	84.9	17.0	417.1	42.1
+month	2026-08-01_2026-09-30	C, 4ms half [send]	all	202610	0.0	0.00	-	7715630907308.77	4.1	0.8	0.5	94.5
+row	2026-08-01_2026-09-30	C, 4ms half [send]	long	-	42.4	8.49	10.58	1.63	412.6	82.5	619.3	48.5
+month	2026-08-01_2026-09-30	C, 4ms half [send]	long	202608	31.7	6.34	-	1.58	379.5	75.9	347.6	53.6
+month	2026-08-01_2026-09-30	C, 4ms half [send]	long	202609	40.6	8.12	-	1.51	29.0	5.8	271.2	41.9
+month	2026-08-01_2026-09-30	C, 4ms half [send]	long	202610	0.0	0.00	-	7715630907308.77	4.1	0.8	0.5	94.5
+row	2026-08-01_2026-09-30	C, 4ms half [send]	short	-	28.8	5.76	9.11	1.75	192.3	38.5	316.4	47.7
+month	2026-08-01_2026-09-30	C, 4ms half [send]	short	202608	23.9	4.78	-	1.60	136.4	27.3	170.5	52.3
+month	2026-08-01_2026-09-30	C, 4ms half [send]	short	202609	27.3	5.45	-	1.91	55.9	11.2	145.9	42.3
+worst	2026-08-01_2026-09-30	C, 4ms half [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	2026-08-01_2026-09-30	C, 4ms half [send]	2	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	2026-08-01_2026-09-30	C, 4ms half [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	2026-08-01_2026-09-30	C, 4ms half [send]	4	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	2026-08-01_2026-09-30	C, 4ms half [send]	5	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+row	2026-12-19_2026-12-29	C, 4ms half [send]	all	-	32.4	6.49	7.79	1.55	53.7	10.7	77.7	48.3
+month	2026-12-19_2026-12-29	C, 4ms half [send]	all	202612	32.4	6.49	-	1.55	53.7	10.7	77.7	48.3
+row	2026-12-19_2026-12-29	C, 4ms half [send]	long	-	34.0	6.80	8.21	1.41	22.5	4.5	40.7	47.9
+month	2026-12-19_2026-12-29	C, 4ms half [send]	long	202612	34.0	6.80	-	1.41	22.5	4.5	40.7	47.9
+row	2026-12-19_2026-12-29	C, 4ms half [send]	short	-	13.9	2.79	4.50	1.81	31.1	6.2	37.0	48.6
+month	2026-12-19_2026-12-29	C, 4ms half [send]	short	202612	13.9	2.79	-	1.81	31.1	6.2	37.0	48.6
+worst	2026-12-19_2026-12-29	C, 4ms half [send]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	C, 4ms half [send]	2	PLAYUSDT	1	2026-12-29 23:14:17	order 300 $	-13.0 $
+worst	2026-12-19_2026-12-29	C, 4ms half [send]	3	FOGOUSDT	1	2026-12-26 14:52:03	order 249 $	-4.9 $
+worst	2026-12-19_2026-12-29	C, 4ms half [send]	4	MAGMAUSDT	-1	2026-12-28 21:48:03	order 258 $	-4.9 $
+worst	2026-12-19_2026-12-29	C, 4ms half [send]	5	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-4.9 $
+row	all ranges	C, 4ms half [send]	all	-	50.9	10.17	-	1.65	658.5	131.7	1013.3	48.2
+month	all ranges	C, 4ms half [send]	all	202608	37.3	7.45	-	1.59	515.9	103.2	518.1	53.2
+month	all ranges	C, 4ms half [send]	all	202609	49.3	9.87	-	1.63	84.9	17.0	417.1	42.1
+month	all ranges	C, 4ms half [send]	all	202610	0.0	0.00	-	7715630907308.77	4.1	0.8	0.5	94.5
+month	all ranges	C, 4ms half [send]	all	202612	32.4	6.49	-	1.55	53.7	10.7	77.7	48.3
+row	all ranges	C, 4ms half [send]	long	-	44.3	8.85	-	1.61	435.1	87.0	660.0	48.5
+month	all ranges	C, 4ms half [send]	long	202608	31.7	6.34	-	1.58	379.5	75.9	347.6	53.6
+month	all ranges	C, 4ms half [send]	long	202609	40.6	8.12	-	1.51	29.0	5.8	271.2	41.9
+month	all ranges	C, 4ms half [send]	long	202610	0.0	0.00	-	7715630907308.77	4.1	0.8	0.5	94.5
+month	all ranges	C, 4ms half [send]	long	202612	34.0	6.80	-	1.41	22.5	4.5	40.7	47.9
+row	all ranges	C, 4ms half [send]	short	-	28.8	5.76	-	1.76	223.4	44.7	353.4	47.8
+month	all ranges	C, 4ms half [send]	short	202608	23.9	4.78	-	1.60	136.4	27.3	170.5	52.3
+month	all ranges	C, 4ms half [send]	short	202609	27.3	5.45	-	1.91	55.9	11.2	145.9	42.3
+month	all ranges	C, 4ms half [send]	short	202612	13.9	2.79	-	1.81	31.1	6.2	37.0	48.6
+worst	all ranges	C, 4ms half [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	all ranges	C, 4ms half [send]	2	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	all ranges	C, 4ms half [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	all ranges	C, 4ms half [send]	4	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	all ranges	C, 4ms half [send]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+row	2026-08-01_2026-09-30	B, 4ms half [send]	all	-	55.3	11.05	12.37	1.67	673.0	134.6	986.4	48.9
+month	2026-08-01_2026-09-30	B, 4ms half [send]	all	202608	37.3	7.45	-	1.59	570.8	114.2	546.2	53.9
+month	2026-08-01_2026-09-30	B, 4ms half [send]	all	202609	52.7	10.55	-	1.64	98.1	19.6	439.7	42.6
+month	2026-08-01_2026-09-30	B, 4ms half [send]	all	202610	0.0	0.00	-	7796091122173.88	4.1	0.8	0.5	94.5
+row	2026-08-01_2026-09-30	B, 4ms half [send]	long	-	55.1	11.01	12.15	1.61	467.1	93.4	668.9	49.4
+month	2026-08-01_2026-09-30	B, 4ms half [send]	long	202608	35.4	7.08	-	1.58	434.9	87.0	375.4	54.5
+month	2026-08-01_2026-09-30	B, 4ms half [send]	long	202609	48.2	9.65	-	1.46	28.2	5.6	293.0	42.7
+month	2026-08-01_2026-09-30	B, 4ms half [send]	long	202610	0.0	0.00	-	7796091122173.88	4.1	0.8	0.5	94.5
+row	2026-08-01_2026-09-30	B, 4ms half [send]	short	-	25.9	5.18	9.05	1.82	205.9	41.2	317.5	47.8
+month	2026-08-01_2026-09-30	B, 4ms half [send]	short	202608	23.9	4.78	-	1.59	135.9	27.2	170.8	52.4
+month	2026-08-01_2026-09-30	B, 4ms half [send]	short	202609	22.7	4.54	-	2.09	69.9	14.0	146.7	42.4
+worst	2026-08-01_2026-09-30	B, 4ms half [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	2026-08-01_2026-09-30	B, 4ms half [send]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	2026-08-01_2026-09-30	B, 4ms half [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	2026-08-01_2026-09-30	B, 4ms half [send]	4	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	2026-08-01_2026-09-30	B, 4ms half [send]	5	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+row	2026-12-19_2026-12-29	B, 4ms half [send]	all	-	33.3	6.66	7.84	1.57	49.5	9.9	79.0	47.5
+month	2026-12-19_2026-12-29	B, 4ms half [send]	all	202612	33.3	6.66	-	1.57	49.5	9.9	79.0	47.5
+row	2026-12-19_2026-12-29	B, 4ms half [send]	long	-	34.9	6.98	8.26	1.44	19.0	3.8	42.0	46.4
+month	2026-12-19_2026-12-29	B, 4ms half [send]	long	202612	34.9	6.98	-	1.44	19.0	3.8	42.0	46.4
+row	2026-12-19_2026-12-29	B, 4ms half [send]	short	-	13.2	2.64	4.50	1.83	30.5	6.1	37.0	48.6
+month	2026-12-19_2026-12-29	B, 4ms half [send]	short	202612	13.2	2.64	-	1.83	30.5	6.1	37.0	48.6
+worst	2026-12-19_2026-12-29	B, 4ms half [send]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	B, 4ms half [send]	2	PLAYUSDT	1	2026-12-29 23:14:17	order 300 $	-13.0 $
+worst	2026-12-19_2026-12-29	B, 4ms half [send]	3	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	B, 4ms half [send]	4	MAGMAUSDT	-1	2026-12-28 21:48:03	order 258 $	-4.9 $
+worst	2026-12-19_2026-12-29	B, 4ms half [send]	5	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-4.9 $
+row	all ranges	B, 4ms half [send]	all	-	55.3	11.06	-	1.66	722.6	144.5	1065.4	48.7
+month	all ranges	B, 4ms half [send]	all	202608	37.3	7.45	-	1.59	570.8	114.2	546.2	53.9
+month	all ranges	B, 4ms half [send]	all	202609	52.7	10.55	-	1.64	98.1	19.6	439.7	42.6
+month	all ranges	B, 4ms half [send]	all	202610	0.0	0.00	-	7796091122173.88	4.1	0.8	0.5	94.5
+month	all ranges	B, 4ms half [send]	all	202612	33.3	6.66	-	1.57	49.5	9.9	79.0	47.5
+row	all ranges	B, 4ms half [send]	long	-	55.3	11.05	-	1.60	486.2	97.2	710.9	49.2
+month	all ranges	B, 4ms half [send]	long	202608	35.4	7.08	-	1.58	434.9	87.0	375.4	54.5
+month	all ranges	B, 4ms half [send]	long	202609	48.2	9.65	-	1.46	28.2	5.6	293.0	42.7
+month	all ranges	B, 4ms half [send]	long	202610	0.0	0.00	-	7796091122173.88	4.1	0.8	0.5	94.5
+month	all ranges	B, 4ms half [send]	long	202612	34.9	6.98	-	1.44	19.0	3.8	42.0	46.4
+row	all ranges	B, 4ms half [send]	short	-	25.9	5.19	-	1.82	236.4	47.3	354.5	47.9
+month	all ranges	B, 4ms half [send]	short	202608	23.9	4.78	-	1.59	135.9	27.2	170.8	52.4
+month	all ranges	B, 4ms half [send]	short	202609	22.7	4.54	-	2.09	69.9	14.0	146.7	42.4
+month	all ranges	B, 4ms half [send]	short	202612	13.2	2.64	-	1.83	30.5	6.1	37.0	48.6
+worst	all ranges	B, 4ms half [send]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	all ranges	B, 4ms half [send]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	all ranges	B, 4ms half [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	all ranges	B, 4ms half [send]	4	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	all ranges	B, 4ms half [send]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+row	2026-08-01_2026-09-30	A, 4ms half [send]	all	-	55.4	11.07	12.64	1.61	596.3	119.3	989.0	48.7
+month	2026-08-01_2026-09-30	A, 4ms half [send]	all	202608	43.9	8.78	-	1.51	502.3	100.5	546.3	53.5
+month	2026-08-01_2026-09-30	A, 4ms half [send]	all	202609	50.8	10.15	-	1.61	89.8	18.0	442.2	42.7
+month	2026-08-01_2026-09-30	A, 4ms half [send]	all	202610	0.0	0.00	-	7990097686638.72	4.2	0.8	0.5	94.5
+row	2026-08-01_2026-09-30	A, 4ms half [send]	long	-	54.3	10.86	12.72	1.52	385.5	77.1	672.3	49.2
+month	2026-08-01_2026-09-30	A, 4ms half [send]	long	202608	44.7	8.94	-	1.45	353.8	70.8	376.3	54.2
+month	2026-08-01_2026-09-30	A, 4ms half [send]	long	202609	45.4	9.08	-	1.45	27.5	5.5	295.5	42.8
+month	2026-08-01_2026-09-30	A, 4ms half [send]	long	202610	0.0	0.00	-	7990097686638.72	4.2	0.8	0.5	94.5
+row	2026-08-01_2026-09-30	A, 4ms half [send]	short	-	27.1	5.43	8.92	1.83	210.8	42.2	316.8	47.7
+month	2026-08-01_2026-09-30	A, 4ms half [send]	short	202608	24.4	4.88	-	1.67	148.5	29.7	170.0	52.2
+month	2026-08-01_2026-09-30	A, 4ms half [send]	short	202609	23.2	4.63	-	1.97	62.3	12.5	146.7	42.4
+worst	2026-08-01_2026-09-30	A, 4ms half [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	2026-08-01_2026-09-30	A, 4ms half [send]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	2026-08-01_2026-09-30	A, 4ms half [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	2026-08-01_2026-09-30	A, 4ms half [send]	4	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	2026-08-01_2026-09-30	A, 4ms half [send]	5	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-12.6 $
+row	2026-12-19_2026-12-29	A, 4ms half [send]	all	-	34.7	6.95	8.01	1.51	46.3	9.3	79.0	47.5
+month	2026-12-19_2026-12-29	A, 4ms half [send]	all	202612	34.7	6.95	-	1.51	46.3	9.3	79.0	47.5
+row	2026-12-19_2026-12-29	A, 4ms half [send]	long	-	36.5	7.30	8.44	1.36	15.0	3.0	42.0	46.4
+month	2026-12-19_2026-12-29	A, 4ms half [send]	long	202612	36.5	7.30	-	1.36	15.0	3.0	42.0	46.4
+row	2026-12-19_2026-12-29	A, 4ms half [send]	short	-	12.0	2.41	4.53	1.84	31.3	6.3	37.0	48.6
+month	2026-12-19_2026-12-29	A, 4ms half [send]	short	202612	12.0	2.41	-	1.84	31.3	6.3	37.0	48.6
+worst	2026-12-19_2026-12-29	A, 4ms half [send]	1	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+worst	2026-12-19_2026-12-29	A, 4ms half [send]	2	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	A, 4ms half [send]	3	POWERUSDT	1	2026-12-23 14:55:43	order 485 $	-5.4 $
+worst	2026-12-19_2026-12-29	A, 4ms half [send]	4	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-4.9 $
+worst	2026-12-19_2026-12-29	A, 4ms half [send]	5	MAGMAUSDT	1	2026-12-29 20:08:29	order 333 $	-4.9 $
+row	all ranges	A, 4ms half [send]	all	-	55.4	11.08	-	1.59	642.6	128.5	1068.0	48.6
+month	all ranges	A, 4ms half [send]	all	202608	43.9	8.78	-	1.51	502.3	100.5	546.3	53.5
+month	all ranges	A, 4ms half [send]	all	202609	50.8	10.15	-	1.61	89.8	18.0	442.2	42.7
+month	all ranges	A, 4ms half [send]	all	202610	0.0	0.00	-	7990097686638.72	4.2	0.8	0.5	94.5
+month	all ranges	A, 4ms half [send]	all	202612	34.7	6.95	-	1.51	46.3	9.3	79.0	47.5
+row	all ranges	A, 4ms half [send]	long	-	54.8	10.96	-	1.50	400.5	80.1	714.3	49.0
+month	all ranges	A, 4ms half [send]	long	202608	44.7	8.94	-	1.45	353.8	70.8	376.3	54.2
+month	all ranges	A, 4ms half [send]	long	202609	45.4	9.08	-	1.45	27.5	5.5	295.5	42.8
+month	all ranges	A, 4ms half [send]	long	202610	0.0	0.00	-	7990097686638.72	4.2	0.8	0.5	94.5
+month	all ranges	A, 4ms half [send]	long	202612	36.5	7.30	-	1.36	15.0	3.0	42.0	46.4
+row	all ranges	A, 4ms half [send]	short	-	27.1	5.43	-	1.83	242.2	48.4	353.8	47.8
+month	all ranges	A, 4ms half [send]	short	202608	24.4	4.88	-	1.67	148.5	29.7	170.0	52.2
+month	all ranges	A, 4ms half [send]	short	202609	23.2	4.63	-	1.97	62.3	12.5	146.7	42.4
+month	all ranges	A, 4ms half [send]	short	202612	12.0	2.41	-	1.84	31.3	6.3	37.0	48.6
+worst	all ranges	A, 4ms half [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	all ranges	A, 4ms half [send]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	all ranges	A, 4ms half [send]	3	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	all ranges	A, 4ms half [send]	4	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+worst	all ranges	A, 4ms half [send]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+row	2026-08-01_2026-09-30	D4, 4ms half [send]	all	-	55.3	11.07	12.88	1.63	609.2	121.8	968.4	48.6
+month	2026-08-01_2026-09-30	D4, 4ms half [send]	all	202608	44.4	8.88	-	1.52	511.1	102.2	533.7	53.5
+month	2026-08-01_2026-09-30	D4, 4ms half [send]	all	202609	50.4	10.08	-	1.65	95.0	19.0	434.2	42.4
+month	2026-08-01_2026-09-30	D4, 4ms half [send]	all	202610	0.0	0.00	-	5932595581054.45	3.1	0.6	0.5	94.5
+row	2026-08-01_2026-09-30	D4, 4ms half [send]	long	-	58.2	11.64	12.99	1.56	407.4	81.5	659.5	49.0
+month	2026-08-01_2026-09-30	D4, 4ms half [send]	long	202608	45.4	9.08	-	1.45	367.3	73.5	365.4	54.3
+month	2026-08-01_2026-09-30	D4, 4ms half [send]	long	202609	46.7	9.34	-	1.53	37.0	7.4	293.6	42.2
+month	2026-08-01_2026-09-30	D4, 4ms half [send]	long	202610	0.0	0.00	-	5932595581054.45	3.1	0.6	0.5	94.5
+row	2026-08-01_2026-09-30	D4, 4ms half [send]	short	-	26.0	5.19	8.29	1.84	201.8	40.4	308.9	47.7
+month	2026-08-01_2026-09-30	D4, 4ms half [send]	short	202608	23.8	4.76	-	1.69	143.8	28.8	168.3	51.8
+month	2026-08-01_2026-09-30	D4, 4ms half [send]	short	202609	21.7	4.33	-	1.96	57.9	11.6	140.7	42.8
+worst	2026-08-01_2026-09-30	D4, 4ms half [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	2026-08-01_2026-09-30	D4, 4ms half [send]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	2026-08-01_2026-09-30	D4, 4ms half [send]	3	BTRUSDT	1	2026-09-23 18:12:39	order 500 $	-24.1 $
+worst	2026-08-01_2026-09-30	D4, 4ms half [send]	4	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	2026-08-01_2026-09-30	D4, 4ms half [send]	5	JCTUSDT	1	2026-08-22 17:38:35	order 500 $	-15.7 $
+row	2026-12-19_2026-12-29	D4, 4ms half [send]	all	-	33.7	6.73	7.97	1.66	68.3	13.7	78.0	48.1
+month	2026-12-19_2026-12-29	D4, 4ms half [send]	all	202612	33.7	6.73	-	1.66	68.3	13.7	78.0	48.1
+row	2026-12-19_2026-12-29	D4, 4ms half [send]	long	-	36.2	7.24	8.38	1.58	31.6	6.3	42.0	46.4
+month	2026-12-19_2026-12-29	D4, 4ms half [send]	long	202612	36.2	7.24	-	1.58	31.6	6.3	42.0	46.4
+row	2026-12-19_2026-12-29	D4, 4ms half [send]	short	-	11.1	2.22	4.10	1.87	36.7	7.3	36.0	50.0
+month	2026-12-19_2026-12-29	D4, 4ms half [send]	short	202612	11.1	2.22	-	1.87	36.7	7.3	36.0	50.0
+worst	2026-12-19_2026-12-29	D4, 4ms half [send]	1	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+worst	2026-12-19_2026-12-29	D4, 4ms half [send]	2	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	D4, 4ms half [send]	3	POWERUSDT	1	2026-12-23 14:55:43	order 485 $	-5.4 $
+worst	2026-12-19_2026-12-29	D4, 4ms half [send]	4	MAGMAUSDT	-1	2026-12-28 21:48:03	order 258 $	-4.9 $
+worst	2026-12-19_2026-12-29	D4, 4ms half [send]	5	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-4.9 $
+row	all ranges	D4, 4ms half [send]	all	-	55.3	11.07	-	1.64	677.5	135.5	1046.4	48.5
+month	all ranges	D4, 4ms half [send]	all	202608	44.4	8.88	-	1.52	511.1	102.2	533.7	53.5
+month	all ranges	D4, 4ms half [send]	all	202609	50.4	10.08	-	1.65	95.0	19.0	434.2	42.4
+month	all ranges	D4, 4ms half [send]	all	202610	0.0	0.00	-	5932595581054.45	3.1	0.6	0.5	94.5
+month	all ranges	D4, 4ms half [send]	all	202612	33.7	6.73	-	1.66	68.3	13.7	78.0	48.1
+row	all ranges	D4, 4ms half [send]	long	-	58.3	11.65	-	1.56	439.0	87.8	701.5	48.8
+month	all ranges	D4, 4ms half [send]	long	202608	45.4	9.08	-	1.45	367.3	73.5	365.4	54.3
+month	all ranges	D4, 4ms half [send]	long	202609	46.7	9.34	-	1.53	37.0	7.4	293.6	42.2
+month	all ranges	D4, 4ms half [send]	long	202610	0.0	0.00	-	5932595581054.45	3.1	0.6	0.5	94.5
+month	all ranges	D4, 4ms half [send]	long	202612	36.2	7.24	-	1.58	31.6	6.3	42.0	46.4
+row	all ranges	D4, 4ms half [send]	short	-	26.0	5.19	-	1.85	238.5	47.7	344.9	48.0
+month	all ranges	D4, 4ms half [send]	short	202608	23.8	4.76	-	1.69	143.8	28.8	168.3	51.8
+month	all ranges	D4, 4ms half [send]	short	202609	21.7	4.33	-	1.96	57.9	11.6	140.7	42.8
+month	all ranges	D4, 4ms half [send]	short	202612	11.1	2.22	-	1.87	36.7	7.3	36.0	50.0
+worst	all ranges	D4, 4ms half [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	all ranges	D4, 4ms half [send]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	all ranges	D4, 4ms half [send]	3	BTRUSDT	1	2026-09-23 18:12:39	order 500 $	-24.1 $
+worst	all ranges	D4, 4ms half [send]	4	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	all ranges	D4, 4ms half [send]	5	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+row	2026-08-01_2026-09-30	version 4, 4ms market [send]	all	-	50.2	10.05	9.07	1.62	977.1	195.4	599.2	57.7
+month	2026-08-01_2026-09-30	version 4, 4ms market [send]	all	202608	26.9	5.39	-	1.69	660.7	132.1	318.0	60.1
+month	2026-08-01_2026-09-30	version 4, 4ms market [send]	all	202609	50.2	10.05	-	1.48	301.2	60.2	280.2	54.8
+month	2026-08-01_2026-09-30	version 4, 4ms market [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	version 4, 4ms market [send]	long	-	43.4	8.69	7.46	1.70	736.7	147.3	396.2	58.0
+month	2026-08-01_2026-09-30	version 4, 4ms market [send]	long	202608	22.7	4.53	-	1.85	535.1	107.0	210.0	61.0
+month	2026-08-01_2026-09-30	version 4, 4ms market [send]	long	202609	43.4	8.69	-	1.43	186.5	37.3	185.2	54.4
+month	2026-08-01_2026-09-30	version 4, 4ms market [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	version 4, 4ms market [send]	short	-	27.9	5.58	12.84	1.45	240.3	48.1	203.0	57.0
+month	2026-08-01_2026-09-30	version 4, 4ms market [send]	short	202608	18.4	3.69	-	1.33	125.6	25.1	108.0	58.3
+month	2026-08-01_2026-09-30	version 4, 4ms market [send]	short	202609	27.9	5.58	-	1.61	114.7	22.9	95.0	55.5
+worst	2026-08-01_2026-09-30	version 4, 4ms market [send]	1	BLUAIUSDT	-1	2026-08-11 02:01:31	order 360 $	-16.1 $
+worst	2026-08-01_2026-09-30	version 4, 4ms market [send]	2	FILUSDT	1	2026-09-04 16:30:05	order 337 $	-13.5 $
+worst	2026-08-01_2026-09-30	version 4, 4ms market [send]	3	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	2026-08-01_2026-09-30	version 4, 4ms market [send]	4	MYXUSDT	1	2026-08-06 09:20:00	order 330 $	-11.4 $
+worst	2026-08-01_2026-09-30	version 4, 4ms market [send]	5	TUTUSDT	1	2026-09-01 12:13:53	order 298 $	-11.3 $
+row	2026-12-19_2026-12-29	version 4, 4ms market [send]	all	-	24.5	4.91	6.87	1.74	129.0	25.8	55.0	56.4
+month	2026-12-19_2026-12-29	version 4, 4ms market [send]	all	202612	24.5	4.91	-	1.74	129.0	25.8	55.0	56.4
+row	2026-12-19_2026-12-29	version 4, 4ms market [send]	long	-	26.0	5.19	7.87	1.88	74.6	14.9	34.0	52.9
+month	2026-12-19_2026-12-29	version 4, 4ms market [send]	long	202612	26.0	5.19	-	1.88	74.6	14.9	34.0	52.9
+row	2026-12-19_2026-12-29	version 4, 4ms market [send]	short	-	19.0	3.79	3.79	1.54	54.4	10.9	21.0	61.9
+month	2026-12-19_2026-12-29	version 4, 4ms market [send]	short	202612	19.0	3.79	-	1.54	54.4	10.9	21.0	61.9
+worst	2026-12-19_2026-12-29	version 4, 4ms market [send]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-9.4 $
+worst	2026-12-19_2026-12-29	version 4, 4ms market [send]	2	MAGMAUSDT	1	2026-12-29 21:28:41	order 382 $	-8.5 $
+worst	2026-12-19_2026-12-29	version 4, 4ms market [send]	3	MAGMAUSDT	1	2026-12-29 18:08:08	order 188 $	-8.1 $
+worst	2026-12-19_2026-12-29	version 4, 4ms market [send]	4	MAGMAUSDT	-1	2026-12-28 19:24:09	order 366 $	-7.5 $
+worst	2026-12-19_2026-12-29	version 4, 4ms market [send]	5	MAGMAUSDT	-1	2026-12-29 13:03:39	order 375 $	-7.2 $
+row	all ranges	version 4, 4ms market [send]	all	-	50.2	10.05	-	1.64	1106.1	221.2	654.2	57.5
+month	all ranges	version 4, 4ms market [send]	all	202608	26.9	5.39	-	1.69	660.7	132.1	318.0	60.1
+month	all ranges	version 4, 4ms market [send]	all	202609	50.2	10.05	-	1.48	301.2	60.2	280.2	54.8
+month	all ranges	version 4, 4ms market [send]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	version 4, 4ms market [send]	all	202612	24.5	4.91	-	1.74	129.0	25.8	55.0	56.4
+row	all ranges	version 4, 4ms market [send]	long	-	43.4	8.69	-	1.71	811.4	162.3	430.2	57.6
+month	all ranges	version 4, 4ms market [send]	long	202608	22.7	4.53	-	1.85	535.1	107.0	210.0	61.0
+month	all ranges	version 4, 4ms market [send]	long	202609	43.4	8.69	-	1.43	186.5	37.3	185.2	54.4
+month	all ranges	version 4, 4ms market [send]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	version 4, 4ms market [send]	long	202612	26.0	5.19	-	1.88	74.6	14.9	34.0	52.9
+row	all ranges	version 4, 4ms market [send]	short	-	27.9	5.58	-	1.48	294.7	58.9	224.0	57.5
+month	all ranges	version 4, 4ms market [send]	short	202608	18.4	3.69	-	1.33	125.6	25.1	108.0	58.3
+month	all ranges	version 4, 4ms market [send]	short	202609	27.9	5.58	-	1.61	114.7	22.9	95.0	55.5
+month	all ranges	version 4, 4ms market [send]	short	202612	19.0	3.79	-	1.54	54.4	10.9	21.0	61.9
+worst	all ranges	version 4, 4ms market [send]	1	BLUAIUSDT	-1	2026-08-11 02:01:31	order 360 $	-16.1 $
+worst	all ranges	version 4, 4ms market [send]	2	FILUSDT	1	2026-09-04 16:30:05	order 337 $	-13.5 $
+worst	all ranges	version 4, 4ms market [send]	3	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	all ranges	version 4, 4ms market [send]	4	MYXUSDT	1	2026-08-06 09:20:00	order 330 $	-11.4 $
+worst	all ranges	version 4, 4ms market [send]	5	TUTUSDT	1	2026-09-01 12:13:53	order 298 $	-11.3 $
+row	2026-08-01_2026-09-30	C, 4ms market [send]	all	-	59.5	11.90	12.58	1.44	1331.0	266.2	1147.8	57.3
+month	2026-08-01_2026-09-30	C, 4ms market [send]	all	202608	29.8	5.95	-	1.48	1120.6	224.1	648.0	61.9
+month	2026-08-01_2026-09-30	C, 4ms market [send]	all	202609	59.5	11.90	-	1.26	202.9	40.6	498.8	51.2
+month	2026-08-01_2026-09-30	C, 4ms market [send]	all	202610	0.0	0.00	-	7567818166297.20	7.6	1.5	1.0	100.0
+row	2026-08-01_2026-09-30	C, 4ms market [send]	long	-	47.5	9.50	11.89	1.43	940.1	188.0	766.2	57.7
+month	2026-08-01_2026-09-30	C, 4ms market [send]	long	202608	28.3	5.67	-	1.46	839.9	168.0	440.5	63.1
+month	2026-08-01_2026-09-30	C, 4ms market [send]	long	202609	44.4	8.89	-	1.21	92.6	18.5	324.8	50.2
+month	2026-08-01_2026-09-30	C, 4ms market [send]	long	202610	0.0	0.00	-	7567818166297.20	7.6	1.5	1.0	100.0
+row	2026-08-01_2026-09-30	C, 4ms market [send]	short	-	32.2	6.44	10.78	1.46	390.9	78.2	381.5	56.6
+month	2026-08-01_2026-09-30	C, 4ms market [send]	short	202608	19.7	3.95	-	1.50	280.6	56.1	207.5	59.4
+month	2026-08-01_2026-09-30	C, 4ms market [send]	short	202609	32.2	6.44	-	1.37	110.3	22.1	174.0	53.2
+worst	2026-08-01_2026-09-30	C, 4ms market [send]	1	TUTUSDT	1	2026-09-01 12:13:53	order 300 $	-16.2 $
+worst	2026-08-01_2026-09-30	C, 4ms market [send]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-15.6 $
+worst	2026-08-01_2026-09-30	C, 4ms market [send]	3	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-15.5 $
+worst	2026-08-01_2026-09-30	C, 4ms market [send]	4	BLUAIUSDT	-1	2026-08-11 02:01:31	order 300 $	-14.9 $
+worst	2026-08-01_2026-09-30	C, 4ms market [send]	5	HAEDALUSDT	1	2026-09-10 02:08:47	order 250 $	-13.4 $
+row	2026-12-19_2026-12-29	C, 4ms market [send]	all	-	24.6	4.91	4.98	1.20	170.1	34.0	103.0	62.1
+month	2026-12-19_2026-12-29	C, 4ms market [send]	all	202612	24.6	4.91	-	1.20	170.1	34.0	103.0	62.1
+row	2026-12-19_2026-12-29	C, 4ms market [send]	long	-	24.6	4.91	6.41	1.17	83.5	16.7	52.0	61.5
+month	2026-12-19_2026-12-29	C, 4ms market [send]	long	202612	24.6	4.91	-	1.17	83.5	16.7	52.0	61.5
+row	2026-12-19_2026-12-29	C, 4ms market [send]	short	-	20.9	4.18	4.18	1.24	86.5	17.3	51.0	62.7
+month	2026-12-19_2026-12-29	C, 4ms market [send]	short	202612	20.9	4.18	-	1.24	86.5	17.3	51.0	62.7
+worst	2026-12-19_2026-12-29	C, 4ms market [send]	1	MAGMAUSDT	1	2026-12-29 18:08:08	order 300 $	-22.2 $
+worst	2026-12-19_2026-12-29	C, 4ms market [send]	2	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-9.4 $
+worst	2026-12-19_2026-12-29	C, 4ms market [send]	3	MAGMAUSDT	1	2026-12-29 21:28:41	order 382 $	-8.5 $
+worst	2026-12-19_2026-12-29	C, 4ms market [send]	4	MAGMAUSDT	-1	2026-12-27 09:01:13	order 300 $	-8.1 $
+worst	2026-12-19_2026-12-29	C, 4ms market [send]	5	BTWUSDT	-1	2026-12-20 21:36:56	order 300 $	-8.0 $
+row	all ranges	C, 4ms market [send]	all	-	59.5	11.90	-	1.42	1501.1	300.2	1250.8	57.7
+month	all ranges	C, 4ms market [send]	all	202608	29.8	5.95	-	1.48	1120.6	224.1	648.0	61.9
+month	all ranges	C, 4ms market [send]	all	202609	59.5	11.90	-	1.26	202.9	40.6	498.8	51.2
+month	all ranges	C, 4ms market [send]	all	202610	0.0	0.00	-	7567818166297.20	7.6	1.5	1.0	100.0
+month	all ranges	C, 4ms market [send]	all	202612	24.6	4.91	-	1.20	170.1	34.0	103.0	62.1
+row	all ranges	C, 4ms market [send]	long	-	47.5	9.50	-	1.41	1023.6	204.7	818.2	57.9
+month	all ranges	C, 4ms market [send]	long	202608	28.3	5.67	-	1.46	839.9	168.0	440.5	63.1
+month	all ranges	C, 4ms market [send]	long	202609	44.4	8.89	-	1.21	92.6	18.5	324.8	50.2
+month	all ranges	C, 4ms market [send]	long	202610	0.0	0.00	-	7567818166297.20	7.6	1.5	1.0	100.0
+month	all ranges	C, 4ms market [send]	long	202612	24.6	4.91	-	1.17	83.5	16.7	52.0	61.5
+row	all ranges	C, 4ms market [send]	short	-	32.2	6.44	-	1.43	477.5	95.5	432.5	57.3
+month	all ranges	C, 4ms market [send]	short	202608	19.7	3.95	-	1.50	280.6	56.1	207.5	59.4
+month	all ranges	C, 4ms market [send]	short	202609	32.2	6.44	-	1.37	110.3	22.1	174.0	53.2
+month	all ranges	C, 4ms market [send]	short	202612	20.9	4.18	-	1.24	86.5	17.3	51.0	62.7
+worst	all ranges	C, 4ms market [send]	1	MAGMAUSDT	1	2026-12-29 18:08:08	order 300 $	-22.2 $
+worst	all ranges	C, 4ms market [send]	2	TUTUSDT	1	2026-09-01 12:13:53	order 300 $	-16.2 $
+worst	all ranges	C, 4ms market [send]	3	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-15.6 $
+worst	all ranges	C, 4ms market [send]	4	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-15.5 $
+worst	all ranges	C, 4ms market [send]	5	BLUAIUSDT	-1	2026-08-11 02:01:31	order 300 $	-14.9 $
+row	2026-08-01_2026-09-30	B, 4ms market [send]	all	-	53.2	10.64	12.50	1.44	1442.5	288.5	1198.5	57.6
+month	2026-08-01_2026-09-30	B, 4ms market [send]	all	202608	32.8	6.55	-	1.47	1160.4	232.1	680.8	61.9
+month	2026-08-01_2026-09-30	B, 4ms market [send]	all	202609	53.2	10.64	-	1.31	274.6	54.9	516.8	51.8
+month	2026-08-01_2026-09-30	B, 4ms market [send]	all	202610	0.0	0.00	-	7567818166297.20	7.6	1.5	1.0	100.0
+row	2026-08-01_2026-09-30	B, 4ms market [send]	long	-	52.3	10.46	11.20	1.42	1025.4	205.1	814.2	58.1
+month	2026-08-01_2026-09-30	B, 4ms market [send]	long	202608	35.6	7.12	-	1.45	881.7	176.3	473.2	63.0
+month	2026-08-01_2026-09-30	B, 4ms market [send]	long	202609	46.7	9.35	-	1.23	136.1	27.2	340.0	51.2
+month	2026-08-01_2026-09-30	B, 4ms market [send]	long	202610	0.0	0.00	-	7567818166297.20	7.6	1.5	1.0	100.0
+row	2026-08-01_2026-09-30	B, 4ms market [send]	short	-	31.5	6.31	10.95	1.49	417.1	83.4	384.2	56.3
+month	2026-08-01_2026-09-30	B, 4ms market [send]	short	202608	19.7	3.95	-	1.49	278.6	55.7	207.5	59.4
+month	2026-08-01_2026-09-30	B, 4ms market [send]	short	202609	31.5	6.31	-	1.47	138.4	27.7	176.8	52.8
+worst	2026-08-01_2026-09-30	B, 4ms market [send]	1	FILUSDT	1	2026-08-22 09:10:17	order 326 $	-16.9 $
+worst	2026-08-01_2026-09-30	B, 4ms market [send]	2	TUTUSDT	1	2026-09-01 12:13:53	order 300 $	-16.2 $
+worst	2026-08-01_2026-09-30	B, 4ms market [send]	3	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-15.6 $
+worst	2026-08-01_2026-09-30	B, 4ms market [send]	4	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-15.5 $
+worst	2026-08-01_2026-09-30	B, 4ms market [send]	5	BLUAIUSDT	-1	2026-08-11 02:01:31	order 300 $	-14.9 $
+row	2026-12-19_2026-12-29	B, 4ms market [send]	all	-	24.8	4.96	5.28	1.21	160.4	32.1	105.0	61.0
+month	2026-12-19_2026-12-29	B, 4ms market [send]	all	202612	24.8	4.96	-	1.21	160.4	32.1	105.0	61.0
+row	2026-12-19_2026-12-29	B, 4ms market [send]	long	-	30.8	6.17	7.49	1.19	74.7	14.9	54.0	59.3
+month	2026-12-19_2026-12-29	B, 4ms market [send]	long	202612	30.8	6.17	-	1.19	74.7	14.9	54.0	59.3
+row	2026-12-19_2026-12-29	B, 4ms market [send]	short	-	20.9	4.18	4.18	1.24	85.7	17.1	51.0	62.7
+month	2026-12-19_2026-12-29	B, 4ms market [send]	short	202612	20.9	4.18	-	1.24	85.7	17.1	51.0	62.7
+worst	2026-12-19_2026-12-29	B, 4ms market [send]	1	MAGMAUSDT	1	2026-12-29 18:08:08	order 300 $	-22.2 $
+worst	2026-12-19_2026-12-29	B, 4ms market [send]	2	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-9.4 $
+worst	2026-12-19_2026-12-29	B, 4ms market [send]	3	MAGMAUSDT	1	2026-12-29 21:28:41	order 382 $	-8.5 $
+worst	2026-12-19_2026-12-29	B, 4ms market [send]	4	MAGMAUSDT	-1	2026-12-27 09:01:13	order 300 $	-8.1 $
+worst	2026-12-19_2026-12-29	B, 4ms market [send]	5	BTWUSDT	-1	2026-12-20 21:36:56	order 300 $	-8.0 $
+row	all ranges	B, 4ms market [send]	all	-	53.2	10.64	-	1.42	1602.9	320.6	1303.5	57.8
+month	all ranges	B, 4ms market [send]	all	202608	32.8	6.55	-	1.47	1160.4	232.1	680.8	61.9
+month	all ranges	B, 4ms market [send]	all	202609	53.2	10.64	-	1.31	274.6	54.9	516.8	51.8
+month	all ranges	B, 4ms market [send]	all	202610	0.0	0.00	-	7567818166297.20	7.6	1.5	1.0	100.0
+month	all ranges	B, 4ms market [send]	all	202612	24.8	4.96	-	1.21	160.4	32.1	105.0	61.0
+row	all ranges	B, 4ms market [send]	long	-	52.3	10.46	-	1.40	1100.1	220.0	868.2	58.2
+month	all ranges	B, 4ms market [send]	long	202608	35.6	7.12	-	1.45	881.7	176.3	473.2	63.0
+month	all ranges	B, 4ms market [send]	long	202609	46.7	9.35	-	1.23	136.1	27.2	340.0	51.2
+month	all ranges	B, 4ms market [send]	long	202610	0.0	0.00	-	7567818166297.20	7.6	1.5	1.0	100.0
+month	all ranges	B, 4ms market [send]	long	202612	30.8	6.17	-	1.19	74.7	14.9	54.0	59.3
+row	all ranges	B, 4ms market [send]	short	-	31.5	6.31	-	1.47	502.8	100.6	435.2	57.1
+month	all ranges	B, 4ms market [send]	short	202608	19.7	3.95	-	1.49	278.6	55.7	207.5	59.4
+month	all ranges	B, 4ms market [send]	short	202609	31.5	6.31	-	1.47	138.4	27.7	176.8	52.8
+month	all ranges	B, 4ms market [send]	short	202612	20.9	4.18	-	1.24	85.7	17.1	51.0	62.7
+worst	all ranges	B, 4ms market [send]	1	MAGMAUSDT	1	2026-12-29 18:08:08	order 300 $	-22.2 $
+worst	all ranges	B, 4ms market [send]	2	FILUSDT	1	2026-08-22 09:10:17	order 326 $	-16.9 $
+worst	all ranges	B, 4ms market [send]	3	TUTUSDT	1	2026-09-01 12:13:53	order 300 $	-16.2 $
+worst	all ranges	B, 4ms market [send]	4	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-15.6 $
+worst	all ranges	B, 4ms market [send]	5	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-15.5 $
+row	2026-08-01_2026-09-30	A, 4ms market [send]	all	-	54.8	10.96	12.47	1.44	1494.5	298.9	1200.5	57.3
+month	2026-08-01_2026-09-30	A, 4ms market [send]	all	202608	34.0	6.81	-	1.46	1231.9	246.4	680.0	61.5
+month	2026-08-01_2026-09-30	A, 4ms market [send]	all	202609	54.8	10.96	-	1.29	255.0	51.0	519.5	51.7
+month	2026-08-01_2026-09-30	A, 4ms market [send]	all	202610	0.0	0.00	-	7567818166297.20	7.6	1.5	1.0	100.0
+row	2026-08-01_2026-09-30	A, 4ms market [send]	long	-	45.6	9.13	10.41	1.43	1051.4	210.3	817.0	57.8
+month	2026-08-01_2026-09-30	A, 4ms market [send]	long	202608	35.4	7.08	-	1.45	910.1	182.0	473.0	62.5
+month	2026-08-01_2026-09-30	A, 4ms market [send]	long	202609	40.2	8.04	-	1.23	133.6	26.7	343.0	51.2
+month	2026-08-01_2026-09-30	A, 4ms market [send]	long	202610	0.0	0.00	-	7567818166297.20	7.6	1.5	1.0	100.0
+row	2026-08-01_2026-09-30	A, 4ms market [send]	short	-	39.7	7.94	12.05	1.46	443.2	88.6	383.5	56.3
+month	2026-08-01_2026-09-30	A, 4ms market [send]	short	202608	26.6	5.32	-	1.47	321.8	64.4	207.0	59.3
+month	2026-08-01_2026-09-30	A, 4ms market [send]	short	202609	39.7	7.94	-	1.39	121.4	24.3	176.5	52.7
+worst	2026-08-01_2026-09-30	A, 4ms market [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-26.0 $
+worst	2026-08-01_2026-09-30	A, 4ms market [send]	2	BLUAIUSDT	-1	2026-08-11 02:01:31	order 500 $	-24.8 $
+worst	2026-08-01_2026-09-30	A, 4ms market [send]	3	LSKUSDT	1	2026-09-22 19:15:12	order 500 $	-15.8 $
+worst	2026-08-01_2026-09-30	A, 4ms market [send]	4	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-15.5 $
+worst	2026-08-01_2026-09-30	A, 4ms market [send]	5	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-14.7 $
+row	2026-12-19_2026-12-29	A, 4ms market [send]	all	-	37.9	7.58	7.58	0.99	109.9	22.0	105.0	61.0
+month	2026-12-19_2026-12-29	A, 4ms market [send]	all	202612	37.9	7.58	-	0.99	109.9	22.0	105.0	61.0
+row	2026-12-19_2026-12-29	A, 4ms market [send]	long	-	37.9	7.58	8.38	0.96	45.1	9.0	54.0	59.3
+month	2026-12-19_2026-12-29	A, 4ms market [send]	long	202612	37.9	7.58	-	0.96	45.1	9.0	54.0	59.3
+row	2026-12-19_2026-12-29	A, 4ms market [send]	short	-	23.0	4.60	5.52	1.03	64.8	13.0	51.0	62.7
+month	2026-12-19_2026-12-29	A, 4ms market [send]	short	202612	23.0	4.60	-	1.03	64.8	13.0	51.0	62.7
+worst	2026-12-19_2026-12-29	A, 4ms market [send]	1	MAGMAUSDT	1	2026-12-29 18:08:08	order 459 $	-34.0 $
+worst	2026-12-19_2026-12-29	A, 4ms market [send]	2	BTWUSDT	-1	2026-12-20 21:36:56	order 500 $	-13.4 $
+worst	2026-12-19_2026-12-29	A, 4ms market [send]	3	MAGMAUSDT	-1	2026-12-27 09:01:13	order 485 $	-13.0 $
+worst	2026-12-19_2026-12-29	A, 4ms market [send]	4	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-9.4 $
+worst	2026-12-19_2026-12-29	A, 4ms market [send]	5	POWERUSDT	-1	2026-12-29 09:26:21	order 424 $	-8.4 $
+row	all ranges	A, 4ms market [send]	all	-	54.8	10.96	-	1.39	1604.4	320.9	1305.5	57.6
+month	all ranges	A, 4ms market [send]	all	202608	34.0	6.81	-	1.46	1231.9	246.4	680.0	61.5
+month	all ranges	A, 4ms market [send]	all	202609	54.8	10.96	-	1.29	255.0	51.0	519.5	51.7
+month	all ranges	A, 4ms market [send]	all	202610	0.0	0.00	-	7567818166297.20	7.6	1.5	1.0	100.0
+month	all ranges	A, 4ms market [send]	all	202612	37.9	7.58	-	0.99	109.9	22.0	105.0	61.0
+row	all ranges	A, 4ms market [send]	long	-	45.6	9.13	-	1.39	1096.5	219.3	871.0	57.9
+month	all ranges	A, 4ms market [send]	long	202608	35.4	7.08	-	1.45	910.1	182.0	473.0	62.5
+month	all ranges	A, 4ms market [send]	long	202609	40.2	8.04	-	1.23	133.6	26.7	343.0	51.2
+month	all ranges	A, 4ms market [send]	long	202610	0.0	0.00	-	7567818166297.20	7.6	1.5	1.0	100.0
+month	all ranges	A, 4ms market [send]	long	202612	37.9	7.58	-	0.96	45.1	9.0	54.0	59.3
+row	all ranges	A, 4ms market [send]	short	-	39.7	7.94	-	1.40	507.9	101.6	434.5	57.0
+month	all ranges	A, 4ms market [send]	short	202608	26.6	5.32	-	1.47	321.8	64.4	207.0	59.3
+month	all ranges	A, 4ms market [send]	short	202609	39.7	7.94	-	1.39	121.4	24.3	176.5	52.7
+month	all ranges	A, 4ms market [send]	short	202612	23.0	4.60	-	1.03	64.8	13.0	51.0	62.7
+worst	all ranges	A, 4ms market [send]	1	MAGMAUSDT	1	2026-12-29 18:08:08	order 459 $	-34.0 $
+worst	all ranges	A, 4ms market [send]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-26.0 $
+worst	all ranges	A, 4ms market [send]	3	BLUAIUSDT	-1	2026-08-11 02:01:31	order 500 $	-24.8 $
+worst	all ranges	A, 4ms market [send]	4	LSKUSDT	1	2026-09-22 19:15:12	order 500 $	-15.8 $
+worst	all ranges	A, 4ms market [send]	5	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-15.5 $
+row	2026-08-01_2026-09-30	D4, 4ms market [send]	all	-	54.5	10.90	12.89	1.45	1569.0	313.8	1178.5	57.7
+month	2026-08-01_2026-09-30	D4, 4ms market [send]	all	202608	36.6	7.31	-	1.45	1333.0	266.6	670.8	62.2
+month	2026-08-01_2026-09-30	D4, 4ms market [send]	all	202609	54.5	10.90	-	1.27	231.3	46.3	506.8	51.8
+month	2026-08-01_2026-09-30	D4, 4ms market [send]	all	202610	0.0	0.00	-	4728534303626.79	4.7	0.9	1.0	100.0
+row	2026-08-01_2026-09-30	D4, 4ms market [send]	long	-	50.1	10.01	12.01	1.45	1139.4	227.9	802.0	58.0
+month	2026-08-01_2026-09-30	D4, 4ms market [send]	long	202608	41.4	8.29	-	1.44	1006.3	201.3	464.5	63.1
+month	2026-08-01_2026-09-30	D4, 4ms market [send]	long	202609	45.3	9.05	-	1.24	128.4	25.7	336.5	51.0
+month	2026-08-01_2026-09-30	D4, 4ms market [send]	long	202610	0.0	0.00	-	4728534303626.79	4.7	0.9	1.0	100.0
+row	2026-08-01_2026-09-30	D4, 4ms market [send]	short	-	40.4	8.07	11.35	1.43	429.6	85.9	376.5	57.1
+month	2026-08-01_2026-09-30	D4, 4ms market [send]	short	202608	27.7	5.53	-	1.45	326.7	65.3	206.2	60.2
+month	2026-08-01_2026-09-30	D4, 4ms market [send]	short	202609	40.4	8.07	-	1.33	102.9	20.6	170.2	53.3
+worst	2026-08-01_2026-09-30	D4, 4ms market [send]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-26.0 $
+worst	2026-08-01_2026-09-30	D4, 4ms market [send]	2	BLUAIUSDT	-1	2026-08-11 02:01:31	order 500 $	-24.8 $
+worst	2026-08-01_2026-09-30	D4, 4ms market [send]	3	TUTUSDT	1	2026-09-01 12:13:53	order 392 $	-21.2 $
+worst	2026-08-01_2026-09-30	D4, 4ms market [send]	4	FILUSDT	1	2026-08-22 09:10:17	order 326 $	-16.9 $
+worst	2026-08-01_2026-09-30	D4, 4ms market [send]	5	LSKUSDT	1	2026-09-22 19:15:12	order 500 $	-15.8 $
+row	2026-12-19_2026-12-29	D4, 4ms market [send]	all	-	37.9	7.58	7.58	1.08	143.9	28.8	104.0	61.5
+month	2026-12-19_2026-12-29	D4, 4ms market [send]	all	202612	37.9	7.58	-	1.08	143.9	28.8	104.0	61.5
+row	2026-12-19_2026-12-29	D4, 4ms market [send]	long	-	37.9	7.58	7.85	1.08	65.0	13.0	54.0	59.3
+month	2026-12-19_2026-12-29	D4, 4ms market [send]	long	202612	37.9	7.58	-	1.08	65.0	13.0	54.0	59.3
+row	2026-12-19_2026-12-29	D4, 4ms market [send]	short	-	19.0	3.81	4.99	1.09	78.9	15.8	50.0	64.0
+month	2026-12-19_2026-12-29	D4, 4ms market [send]	short	202612	19.0	3.81	-	1.09	78.9	15.8	50.0	64.0
+worst	2026-12-19_2026-12-29	D4, 4ms market [send]	1	MAGMAUSDT	1	2026-12-29 18:08:08	order 459 $	-34.0 $
+worst	2026-12-19_2026-12-29	D4, 4ms market [send]	2	BTWUSDT	-1	2026-12-20 21:36:56	order 500 $	-13.4 $
+worst	2026-12-19_2026-12-29	D4, 4ms market [send]	3	MAGMAUSDT	-1	2026-12-27 09:01:13	order 485 $	-13.0 $
+worst	2026-12-19_2026-12-29	D4, 4ms market [send]	4	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-9.4 $
+worst	2026-12-19_2026-12-29	D4, 4ms market [send]	5	MAGMAUSDT	-1	2026-12-28 19:24:09	order 366 $	-7.5 $
+row	all ranges	D4, 4ms market [send]	all	-	54.5	10.90	-	1.41	1713.0	342.6	1282.5	58.1
+month	all ranges	D4, 4ms market [send]	all	202608	36.6	7.31	-	1.45	1333.0	266.6	670.8	62.2
+month	all ranges	D4, 4ms market [send]	all	202609	54.5	10.90	-	1.27	231.3	46.3	506.8	51.8
+month	all ranges	D4, 4ms market [send]	all	202610	0.0	0.00	-	4728534303626.79	4.7	0.9	1.0	100.0
+month	all ranges	D4, 4ms market [send]	all	202612	37.9	7.58	-	1.08	143.9	28.8	104.0	61.5
+row	all ranges	D4, 4ms market [send]	long	-	50.1	10.01	-	1.42	1204.5	240.9	856.0	58.1
+month	all ranges	D4, 4ms market [send]	long	202608	41.4	8.29	-	1.44	1006.3	201.3	464.5	63.1
+month	all ranges	D4, 4ms market [send]	long	202609	45.3	9.05	-	1.24	128.4	25.7	336.5	51.0
+month	all ranges	D4, 4ms market [send]	long	202610	0.0	0.00	-	4728534303626.79	4.7	0.9	1.0	100.0
+month	all ranges	D4, 4ms market [send]	long	202612	37.9	7.58	-	1.08	65.0	13.0	54.0	59.3
+row	all ranges	D4, 4ms market [send]	short	-	40.4	8.07	-	1.39	508.5	101.7	426.5	57.9
+month	all ranges	D4, 4ms market [send]	short	202608	27.7	5.53	-	1.45	326.7	65.3	206.2	60.2
+month	all ranges	D4, 4ms market [send]	short	202609	40.4	8.07	-	1.33	102.9	20.6	170.2	53.3
+month	all ranges	D4, 4ms market [send]	short	202612	19.0	3.81	-	1.09	78.9	15.8	50.0	64.0
+worst	all ranges	D4, 4ms market [send]	1	MAGMAUSDT	1	2026-12-29 18:08:08	order 459 $	-34.0 $
+worst	all ranges	D4, 4ms market [send]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-26.0 $
+worst	all ranges	D4, 4ms market [send]	3	BLUAIUSDT	-1	2026-08-11 02:01:31	order 500 $	-24.8 $
+worst	all ranges	D4, 4ms market [send]	4	TUTUSDT	1	2026-09-01 12:13:53	order 392 $	-21.2 $
+worst	all ranges	D4, 4ms market [send]	5	FILUSDT	1	2026-08-22 09:10:17	order 326 $	-16.9 $
+row	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	all	-	29.3	5.86	6.99	1.82	1263.6	252.7	595.8	58.4
+month	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	all	202608	28.6	5.71	-	1.84	715.0	143.0	324.8	60.4
+month	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	all	202609	28.1	5.61	-	1.81	533.4	106.7	270.0	55.7
+month	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	long	-	25.6	5.12	5.80	1.84	905.3	181.1	390.8	58.9
+month	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	long	202608	23.3	4.66	-	1.98	565.8	113.2	215.8	60.8
+month	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	long	202609	25.6	5.12	-	1.68	324.3	64.9	174.0	56.2
+month	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	short	-	21.5	4.30	4.76	1.77	358.3	71.7	205.0	57.4
+month	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	short	202608	16.7	3.33	-	1.51	149.2	29.8	109.0	59.6
+month	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	short	202609	21.5	4.30	-	2.07	209.1	41.8	96.0	54.9
+worst	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	1	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	2	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	3	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	4	BULLAUSDT	-1	2026-09-05 06:59:14	order 336 $	-10.5 $
+worst	2026-08-01_2026-09-30	version 4, 4ms fill [fill]	5	ACHUSDT	1	2026-08-22 09:11:56	order 348 $	-10.3 $
+row	2026-12-19_2026-12-29	version 4, 4ms fill [fill]	all	-	27.9	5.59	7.32	1.91	135.7	27.1	55.0	56.4
+month	2026-12-19_2026-12-29	version 4, 4ms fill [fill]	all	202612	27.9	5.59	-	1.91	135.7	27.1	55.0	56.4
+row	2026-12-19_2026-12-29	version 4, 4ms fill [fill]	long	-	28.8	5.75	8.98	2.00	78.4	15.7	34.0	52.9
+month	2026-12-19_2026-12-29	version 4, 4ms fill [fill]	long	202612	28.8	5.75	-	2.00	78.4	15.7	34.0	52.9
+row	2026-12-19_2026-12-29	version 4, 4ms fill [fill]	short	-	16.3	3.27	3.27	1.82	57.3	11.5	21.0	61.9
+month	2026-12-19_2026-12-29	version 4, 4ms fill [fill]	short	202612	16.3	3.27	-	1.82	57.3	11.5	21.0	61.9
+worst	2026-12-19_2026-12-29	version 4, 4ms fill [fill]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	version 4, 4ms fill [fill]	2	MAGMAUSDT	1	2026-12-29 18:08:08	order 188 $	-5.0 $
+worst	2026-12-19_2026-12-29	version 4, 4ms fill [fill]	3	MAGMAUSDT	-1	2026-12-28 21:48:03	order 258 $	-4.9 $
+worst	2026-12-19_2026-12-29	version 4, 4ms fill [fill]	4	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-4.9 $
+worst	2026-12-19_2026-12-29	version 4, 4ms fill [fill]	5	MAGMAUSDT	1	2026-12-29 20:08:29	order 333 $	-4.9 $
+row	all ranges	version 4, 4ms fill [fill]	all	-	29.4	5.87	-	1.83	1399.2	279.8	650.8	58.2
+month	all ranges	version 4, 4ms fill [fill]	all	202608	28.6	5.71	-	1.84	715.0	143.0	324.8	60.4
+month	all ranges	version 4, 4ms fill [fill]	all	202609	28.1	5.61	-	1.81	533.4	106.7	270.0	55.7
+month	all ranges	version 4, 4ms fill [fill]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	version 4, 4ms fill [fill]	all	202612	27.9	5.59	-	1.91	135.7	27.1	55.0	56.4
+row	all ranges	version 4, 4ms fill [fill]	long	-	28.8	5.75	-	1.85	983.7	196.7	424.8	58.4
+month	all ranges	version 4, 4ms fill [fill]	long	202608	23.3	4.66	-	1.98	565.8	113.2	215.8	60.8
+month	all ranges	version 4, 4ms fill [fill]	long	202609	25.6	5.12	-	1.68	324.3	64.9	174.0	56.2
+month	all ranges	version 4, 4ms fill [fill]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	version 4, 4ms fill [fill]	long	202612	28.8	5.75	-	2.00	78.4	15.7	34.0	52.9
+row	all ranges	version 4, 4ms fill [fill]	short	-	21.5	4.30	-	1.78	415.5	83.1	226.0	57.9
+month	all ranges	version 4, 4ms fill [fill]	short	202608	16.7	3.33	-	1.51	149.2	29.8	109.0	59.6
+month	all ranges	version 4, 4ms fill [fill]	short	202609	21.5	4.30	-	2.07	209.1	41.8	96.0	54.9
+month	all ranges	version 4, 4ms fill [fill]	short	202612	16.3	3.27	-	1.82	57.3	11.5	21.0	61.9
+worst	all ranges	version 4, 4ms fill [fill]	1	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	all ranges	version 4, 4ms fill [fill]	2	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	all ranges	version 4, 4ms fill [fill]	3	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	all ranges	version 4, 4ms fill [fill]	4	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	all ranges	version 4, 4ms fill [fill]	5	BULLAUSDT	-1	2026-09-05 06:59:14	order 336 $	-10.5 $
+row	2026-08-01_2026-09-30	C, 4ms fill [fill]	all	-	34.1	6.83	7.00	1.65	1933.3	386.7	1180.8	58.4
+month	2026-08-01_2026-09-30	C, 4ms fill [fill]	all	202608	34.1	6.83	-	1.65	1318.5	263.7	679.0	62.7
+month	2026-08-01_2026-09-30	C, 4ms fill [fill]	all	202609	31.1	6.22	-	1.66	599.7	119.9	500.8	52.5
+month	2026-08-01_2026-09-30	C, 4ms fill [fill]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	C, 4ms fill [fill]	long	-	33.0	6.61	6.64	1.60	1302.3	260.5	777.2	58.9
+month	2026-08-01_2026-09-30	C, 4ms fill [fill]	long	202608	27.8	5.56	-	1.63	953.2	190.6	459.2	63.1
+month	2026-08-01_2026-09-30	C, 4ms fill [fill]	long	202609	33.0	6.61	-	1.53	334.0	66.8	317.0	52.6
+month	2026-08-01_2026-09-30	C, 4ms fill [fill]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	C, 4ms fill [fill]	short	-	37.5	7.51	7.11	1.78	631.0	126.2	403.5	57.5
+month	2026-08-01_2026-09-30	C, 4ms fill [fill]	short	202608	18.3	3.66	-	1.69	365.3	73.1	219.8	61.8
+month	2026-08-01_2026-09-30	C, 4ms fill [fill]	short	202609	37.5	7.51	-	1.93	265.7	53.1	183.8	52.4
+worst	2026-08-01_2026-09-30	C, 4ms fill [fill]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	2026-08-01_2026-09-30	C, 4ms fill [fill]	2	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	2026-08-01_2026-09-30	C, 4ms fill [fill]	3	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	2026-08-01_2026-09-30	C, 4ms fill [fill]	4	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	2026-08-01_2026-09-30	C, 4ms fill [fill]	5	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.5 $
+row	2026-12-19_2026-12-29	C, 4ms fill [fill]	all	-	22.3	4.47	5.03	1.65	230.5	46.1	107.0	60.7
+month	2026-12-19_2026-12-29	C, 4ms fill [fill]	all	202612	22.3	4.47	-	1.65	230.5	46.1	107.0	60.7
+row	2026-12-19_2026-12-29	C, 4ms fill [fill]	long	-	32.9	6.58	8.50	1.57	110.2	22.0	55.0	58.2
+month	2026-12-19_2026-12-29	C, 4ms fill [fill]	long	202612	32.9	6.58	-	1.57	110.2	22.0	55.0	58.2
+row	2026-12-19_2026-12-29	C, 4ms fill [fill]	short	-	18.9	3.77	3.77	1.81	120.3	24.1	52.0	63.5
+month	2026-12-19_2026-12-29	C, 4ms fill [fill]	short	202612	18.9	3.77	-	1.81	120.3	24.1	52.0	63.5
+worst	2026-12-19_2026-12-29	C, 4ms fill [fill]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	C, 4ms fill [fill]	2	PLAYUSDT	1	2026-12-29 23:14:17	order 300 $	-13.0 $
+worst	2026-12-19_2026-12-29	C, 4ms fill [fill]	3	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	C, 4ms fill [fill]	4	MAGMAUSDT	1	2026-12-29 18:08:08	order 188 $	-5.0 $
+worst	2026-12-19_2026-12-29	C, 4ms fill [fill]	5	FOGOUSDT	1	2026-12-26 14:52:03	order 249 $	-4.9 $
+row	all ranges	C, 4ms fill [fill]	all	-	34.1	6.83	-	1.66	2163.9	432.8	1287.8	58.6
+month	all ranges	C, 4ms fill [fill]	all	202608	34.1	6.83	-	1.65	1318.5	263.7	679.0	62.7
+month	all ranges	C, 4ms fill [fill]	all	202609	31.1	6.22	-	1.66	599.7	119.9	500.8	52.5
+month	all ranges	C, 4ms fill [fill]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	C, 4ms fill [fill]	all	202612	22.3	4.47	-	1.65	230.5	46.1	107.0	60.7
+row	all ranges	C, 4ms fill [fill]	long	-	34.4	6.88	-	1.59	1412.5	282.5	832.2	58.8
+month	all ranges	C, 4ms fill [fill]	long	202608	27.8	5.56	-	1.63	953.2	190.6	459.2	63.1
+month	all ranges	C, 4ms fill [fill]	long	202609	33.0	6.61	-	1.53	334.0	66.8	317.0	52.6
+month	all ranges	C, 4ms fill [fill]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	C, 4ms fill [fill]	long	202612	32.9	6.58	-	1.57	110.2	22.0	55.0	58.2
+row	all ranges	C, 4ms fill [fill]	short	-	37.5	7.51	-	1.79	751.4	150.3	455.5	58.2
+month	all ranges	C, 4ms fill [fill]	short	202608	18.3	3.66	-	1.69	365.3	73.1	219.8	61.8
+month	all ranges	C, 4ms fill [fill]	short	202609	37.5	7.51	-	1.93	265.7	53.1	183.8	52.4
+month	all ranges	C, 4ms fill [fill]	short	202612	18.9	3.77	-	1.81	120.3	24.1	52.0	63.5
+worst	all ranges	C, 4ms fill [fill]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	all ranges	C, 4ms fill [fill]	2	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	all ranges	C, 4ms fill [fill]	3	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	all ranges	C, 4ms fill [fill]	4	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	all ranges	C, 4ms fill [fill]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+row	2026-08-01_2026-09-30	B, 4ms fill [fill]	all	-	52.7	10.54	10.54	1.64	1974.4	394.9	1237.2	58.4
+month	2026-08-01_2026-09-30	B, 4ms fill [fill]	all	202608	34.1	6.83	-	1.67	1382.1	276.4	709.8	62.6
+month	2026-08-01_2026-09-30	B, 4ms fill [fill]	all	202609	52.7	10.54	-	1.59	577.2	115.4	526.5	52.7
+month	2026-08-01_2026-09-30	B, 4ms fill [fill]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	B, 4ms fill [fill]	long	-	48.6	9.72	9.72	1.56	1332.3	266.5	832.0	58.9
+month	2026-08-01_2026-09-30	B, 4ms fill [fill]	long	202608	28.7	5.74	-	1.65	1010.6	202.1	490.0	62.9
+month	2026-08-01_2026-09-30	B, 4ms fill [fill]	long	202609	48.6	9.72	-	1.41	306.6	61.3	341.0	52.9
+month	2026-08-01_2026-09-30	B, 4ms fill [fill]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	B, 4ms fill [fill]	short	-	37.4	7.47	7.11	1.84	642.1	128.4	405.2	57.4
+month	2026-08-01_2026-09-30	B, 4ms fill [fill]	short	202608	18.3	3.66	-	1.71	371.5	74.3	219.8	61.8
+month	2026-08-01_2026-09-30	B, 4ms fill [fill]	short	202609	37.4	7.47	-	2.01	270.7	54.1	185.5	52.3
+worst	2026-08-01_2026-09-30	B, 4ms fill [fill]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	2026-08-01_2026-09-30	B, 4ms fill [fill]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	2026-08-01_2026-09-30	B, 4ms fill [fill]	3	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	2026-08-01_2026-09-30	B, 4ms fill [fill]	4	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	2026-08-01_2026-09-30	B, 4ms fill [fill]	5	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+row	2026-12-19_2026-12-29	B, 4ms fill [fill]	all	-	22.3	4.47	5.03	1.66	234.5	46.9	109.0	60.6
+month	2026-12-19_2026-12-29	B, 4ms fill [fill]	all	202612	22.3	4.47	-	1.66	234.5	46.9	109.0	60.6
+row	2026-12-19_2026-12-29	B, 4ms fill [fill]	long	-	31.2	6.25	8.17	1.58	110.6	22.1	57.0	57.9
+month	2026-12-19_2026-12-29	B, 4ms fill [fill]	long	202612	31.2	6.25	-	1.58	110.6	22.1	57.0	57.9
+row	2026-12-19_2026-12-29	B, 4ms fill [fill]	short	-	18.9	3.77	3.77	1.84	124.0	24.8	52.0	63.5
+month	2026-12-19_2026-12-29	B, 4ms fill [fill]	short	202612	18.9	3.77	-	1.84	124.0	24.8	52.0	63.5
+worst	2026-12-19_2026-12-29	B, 4ms fill [fill]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	B, 4ms fill [fill]	2	PLAYUSDT	1	2026-12-29 23:14:17	order 300 $	-13.0 $
+worst	2026-12-19_2026-12-29	B, 4ms fill [fill]	3	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	B, 4ms fill [fill]	4	MAGMAUSDT	1	2026-12-29 18:08:08	order 188 $	-5.0 $
+worst	2026-12-19_2026-12-29	B, 4ms fill [fill]	5	FOGOUSDT	1	2026-12-26 14:52:03	order 249 $	-4.9 $
+row	all ranges	B, 4ms fill [fill]	all	-	52.7	10.54	-	1.64	2208.9	441.8	1346.2	58.6
+month	all ranges	B, 4ms fill [fill]	all	202608	34.1	6.83	-	1.67	1382.1	276.4	709.8	62.6
+month	all ranges	B, 4ms fill [fill]	all	202609	52.7	10.54	-	1.59	577.2	115.4	526.5	52.7
+month	all ranges	B, 4ms fill [fill]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	B, 4ms fill [fill]	all	202612	22.3	4.47	-	1.66	234.5	46.9	109.0	60.6
+row	all ranges	B, 4ms fill [fill]	long	-	48.6	9.72	-	1.56	1442.8	288.6	889.0	58.8
+month	all ranges	B, 4ms fill [fill]	long	202608	28.7	5.74	-	1.65	1010.6	202.1	490.0	62.9
+month	all ranges	B, 4ms fill [fill]	long	202609	48.6	9.72	-	1.41	306.6	61.3	341.0	52.9
+month	all ranges	B, 4ms fill [fill]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	B, 4ms fill [fill]	long	202612	31.2	6.25	-	1.58	110.6	22.1	57.0	57.9
+row	all ranges	B, 4ms fill [fill]	short	-	37.4	7.47	-	1.84	766.1	153.2	457.2	58.1
+month	all ranges	B, 4ms fill [fill]	short	202608	18.3	3.66	-	1.71	371.5	74.3	219.8	61.8
+month	all ranges	B, 4ms fill [fill]	short	202609	37.4	7.47	-	2.01	270.7	54.1	185.5	52.3
+month	all ranges	B, 4ms fill [fill]	short	202612	18.9	3.77	-	1.84	124.0	24.8	52.0	63.5
+worst	all ranges	B, 4ms fill [fill]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	all ranges	B, 4ms fill [fill]	2	KOMAUSDT	1	2026-08-05 14:11:09	order 300 $	-24.8 $
+worst	all ranges	B, 4ms fill [fill]	3	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	all ranges	B, 4ms fill [fill]	4	INXUSDT	1	2026-08-11 20:52:43	order 300 $	-16.2 $
+worst	all ranges	B, 4ms fill [fill]	5	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+row	2026-08-01_2026-09-30	A, 4ms fill [fill]	all	-	52.7	10.54	10.54	1.60	2088.8	417.8	1241.0	58.4
+month	2026-08-01_2026-09-30	A, 4ms fill [fill]	all	202608	41.3	8.26	-	1.60	1429.2	285.8	708.5	62.8
+month	2026-08-01_2026-09-30	A, 4ms fill [fill]	all	202609	52.7	10.54	-	1.60	644.4	128.9	531.5	52.6
+month	2026-08-01_2026-09-30	A, 4ms fill [fill]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	A, 4ms fill [fill]	long	-	49.0	9.80	9.80	1.49	1347.9	269.6	835.0	58.9
+month	2026-08-01_2026-09-30	A, 4ms fill [fill]	long	202608	41.3	8.26	-	1.53	997.9	199.6	488.5	63.2
+month	2026-08-01_2026-09-30	A, 4ms fill [fill]	long	202609	49.0	9.80	-	1.42	334.9	67.0	345.5	52.7
+month	2026-08-01_2026-09-30	A, 4ms fill [fill]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	A, 4ms fill [fill]	short	-	45.9	9.18	8.19	1.86	740.9	148.2	406.0	57.5
+month	2026-08-01_2026-09-30	A, 4ms fill [fill]	short	202608	22.4	4.48	-	1.80	431.3	86.3	220.0	61.8
+month	2026-08-01_2026-09-30	A, 4ms fill [fill]	short	202609	45.9	9.18	-	1.97	309.5	61.9	186.0	52.4
+worst	2026-08-01_2026-09-30	A, 4ms fill [fill]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	2026-08-01_2026-09-30	A, 4ms fill [fill]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	2026-08-01_2026-09-30	A, 4ms fill [fill]	3	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	2026-08-01_2026-09-30	A, 4ms fill [fill]	4	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	2026-08-01_2026-09-30	A, 4ms fill [fill]	5	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+row	2026-12-19_2026-12-29	A, 4ms fill [fill]	all	-	22.4	4.49	5.29	1.71	267.3	53.5	109.0	60.6
+month	2026-12-19_2026-12-29	A, 4ms fill [fill]	all	202612	22.4	4.49	-	1.71	267.3	53.5	109.0	60.6
+row	2026-12-19_2026-12-29	A, 4ms fill [fill]	long	-	32.2	6.44	8.24	1.60	124.7	24.9	57.0	57.9
+month	2026-12-19_2026-12-29	A, 4ms fill [fill]	long	202612	32.2	6.44	-	1.60	124.7	24.9	57.0	57.9
+row	2026-12-19_2026-12-29	A, 4ms fill [fill]	short	-	18.3	3.66	3.66	1.94	142.6	28.5	52.0	63.5
+month	2026-12-19_2026-12-29	A, 4ms fill [fill]	short	202612	18.3	3.66	-	1.94	142.6	28.5	52.0	63.5
+worst	2026-12-19_2026-12-29	A, 4ms fill [fill]	1	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+worst	2026-12-19_2026-12-29	A, 4ms fill [fill]	2	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	A, 4ms fill [fill]	3	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	A, 4ms fill [fill]	4	POWERUSDT	1	2026-12-23 14:55:43	order 485 $	-5.4 $
+worst	2026-12-19_2026-12-29	A, 4ms fill [fill]	5	MAGMAUSDT	1	2026-12-29 18:08:08	order 188 $	-5.0 $
+row	all ranges	A, 4ms fill [fill]	all	-	52.7	10.54	-	1.61	2356.1	471.2	1350.0	58.6
+month	all ranges	A, 4ms fill [fill]	all	202608	41.3	8.26	-	1.60	1429.2	285.8	708.5	62.8
+month	all ranges	A, 4ms fill [fill]	all	202609	52.7	10.54	-	1.60	644.4	128.9	531.5	52.6
+month	all ranges	A, 4ms fill [fill]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	A, 4ms fill [fill]	all	202612	22.4	4.49	-	1.71	267.3	53.5	109.0	60.6
+row	all ranges	A, 4ms fill [fill]	long	-	49.0	9.80	-	1.50	1472.7	294.5	892.0	58.8
+month	all ranges	A, 4ms fill [fill]	long	202608	41.3	8.26	-	1.53	997.9	199.6	488.5	63.2
+month	all ranges	A, 4ms fill [fill]	long	202609	49.0	9.80	-	1.42	334.9	67.0	345.5	52.7
+month	all ranges	A, 4ms fill [fill]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	A, 4ms fill [fill]	long	202612	32.2	6.44	-	1.60	124.7	24.9	57.0	57.9
+row	all ranges	A, 4ms fill [fill]	short	-	45.9	9.18	-	1.87	883.4	176.7	458.0	58.2
+month	all ranges	A, 4ms fill [fill]	short	202608	22.4	4.48	-	1.80	431.3	86.3	220.0	61.8
+month	all ranges	A, 4ms fill [fill]	short	202609	45.9	9.18	-	1.97	309.5	61.9	186.0	52.4
+month	all ranges	A, 4ms fill [fill]	short	202612	18.3	3.66	-	1.94	142.6	28.5	52.0	63.5
+worst	all ranges	A, 4ms fill [fill]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	all ranges	A, 4ms fill [fill]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	all ranges	A, 4ms fill [fill]	3	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	all ranges	A, 4ms fill [fill]	4	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	all ranges	A, 4ms fill [fill]	5	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+row	2026-08-01_2026-09-30	D4, 4ms fill [fill]	all	-	52.7	10.55	10.55	1.68	2248.4	449.7	1227.8	58.4
+month	2026-08-01_2026-09-30	D4, 4ms fill [fill]	all	202608	41.3	8.26	-	1.66	1622.1	324.4	694.0	63.1
+month	2026-08-01_2026-09-30	D4, 4ms fill [fill]	all	202609	52.7	10.55	-	1.63	611.2	122.2	532.8	52.2
+month	2026-08-01_2026-09-30	D4, 4ms fill [fill]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	D4, 4ms fill [fill]	long	-	49.6	9.92	10.78	1.55	1480.4	296.1	830.5	58.7
+month	2026-08-01_2026-09-30	D4, 4ms fill [fill]	long	202608	41.3	8.26	-	1.58	1160.9	232.2	476.8	63.7
+month	2026-08-01_2026-09-30	D4, 4ms fill [fill]	long	202609	49.6	9.92	-	1.42	304.3	60.9	352.8	51.8
+month	2026-08-01_2026-09-30	D4, 4ms fill [fill]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	D4, 4ms fill [fill]	short	-	33.6	6.71	7.19	2.02	768.1	153.6	397.2	57.8
+month	2026-08-01_2026-09-30	D4, 4ms fill [fill]	short	202608	20.1	4.01	-	1.90	461.2	92.2	217.2	61.8
+month	2026-08-01_2026-09-30	D4, 4ms fill [fill]	short	202609	33.6	6.71	-	2.18	306.9	61.4	180.0	53.1
+worst	2026-08-01_2026-09-30	D4, 4ms fill [fill]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	2026-08-01_2026-09-30	D4, 4ms fill [fill]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	2026-08-01_2026-09-30	D4, 4ms fill [fill]	3	BTRUSDT	1	2026-09-23 18:12:39	order 500 $	-24.1 $
+worst	2026-08-01_2026-09-30	D4, 4ms fill [fill]	4	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	2026-08-01_2026-09-30	D4, 4ms fill [fill]	5	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+row	2026-12-19_2026-12-29	D4, 4ms fill [fill]	all	-	21.8	4.36	4.92	1.77	304.2	60.8	108.0	61.1
+month	2026-12-19_2026-12-29	D4, 4ms fill [fill]	all	202612	21.8	4.36	-	1.77	304.2	60.8	108.0	61.1
+row	2026-12-19_2026-12-29	D4, 4ms fill [fill]	long	-	33.2	6.64	8.02	1.68	141.1	28.2	57.0	57.9
+month	2026-12-19_2026-12-29	D4, 4ms fill [fill]	long	202612	33.2	6.64	-	1.68	141.1	28.2	57.0	57.9
+row	2026-12-19_2026-12-29	D4, 4ms fill [fill]	short	-	15.8	3.17	3.17	1.97	163.2	32.6	51.0	64.7
+month	2026-12-19_2026-12-29	D4, 4ms fill [fill]	short	202612	15.8	3.17	-	1.97	163.2	32.6	51.0	64.7
+worst	2026-12-19_2026-12-29	D4, 4ms fill [fill]	1	PLAYUSDT	1	2026-12-29 23:14:17	order 391 $	-16.9 $
+worst	2026-12-19_2026-12-29	D4, 4ms fill [fill]	2	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-14.7 $
+worst	2026-12-19_2026-12-29	D4, 4ms fill [fill]	3	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	D4, 4ms fill [fill]	4	POWERUSDT	1	2026-12-23 14:55:43	order 485 $	-5.4 $
+worst	2026-12-19_2026-12-29	D4, 4ms fill [fill]	5	AKEUSDT	1	2026-12-28 02:32:47	order 493 $	-5.0 $
+row	all ranges	D4, 4ms fill [fill]	all	-	52.7	10.55	-	1.69	2552.6	510.5	1335.8	58.6
+month	all ranges	D4, 4ms fill [fill]	all	202608	41.3	8.26	-	1.66	1622.1	324.4	694.0	63.1
+month	all ranges	D4, 4ms fill [fill]	all	202609	52.7	10.55	-	1.63	611.2	122.2	532.8	52.2
+month	all ranges	D4, 4ms fill [fill]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	D4, 4ms fill [fill]	all	202612	21.8	4.36	-	1.77	304.2	60.8	108.0	61.1
+row	all ranges	D4, 4ms fill [fill]	long	-	49.6	9.92	-	1.56	1621.4	324.3	887.5	58.6
+month	all ranges	D4, 4ms fill [fill]	long	202608	41.3	8.26	-	1.58	1160.9	232.2	476.8	63.7
+month	all ranges	D4, 4ms fill [fill]	long	202609	49.6	9.92	-	1.42	304.3	60.9	352.8	51.8
+month	all ranges	D4, 4ms fill [fill]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	D4, 4ms fill [fill]	long	202612	33.2	6.64	-	1.68	141.1	28.2	57.0	57.9
+row	all ranges	D4, 4ms fill [fill]	short	-	33.6	6.71	-	2.03	931.2	186.2	448.2	58.6
+month	all ranges	D4, 4ms fill [fill]	short	202608	20.1	4.01	-	1.90	461.2	92.2	217.2	61.8
+month	all ranges	D4, 4ms fill [fill]	short	202609	33.6	6.71	-	2.18	306.9	61.4	180.0	53.1
+month	all ranges	D4, 4ms fill [fill]	short	202612	15.8	3.17	-	1.97	163.2	32.6	51.0	64.7
+worst	all ranges	D4, 4ms fill [fill]	1	KOMAUSDT	1	2026-08-05 14:11:09	order 500 $	-41.3 $
+worst	all ranges	D4, 4ms fill [fill]	2	ROBOUSDT	1	2026-09-04 16:30:11	order 219 $	-26.5 $
+worst	all ranges	D4, 4ms fill [fill]	3	BTRUSDT	1	2026-09-23 18:12:39	order 500 $	-24.1 $
+worst	all ranges	D4, 4ms fill [fill]	4	INXUSDT	1	2026-08-11 20:52:43	order 408 $	-22.0 $
+worst	all ranges	D4, 4ms fill [fill]	5	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+row	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	all	-	29.3	5.86	5.86	1.91	1558.1	311.6	615.2	60.6
+month	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	all	202608	29.3	5.86	-	1.89	802.3	160.5	332.5	62.4
+month	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	all	202609	24.2	4.85	-	1.96	740.7	148.1	281.8	58.3
+month	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	long	-	24.2	4.84	4.84	1.87	1136.5	227.3	402.2	62.2
+month	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	long	202608	24.2	4.84	-	1.96	624.8	125.0	221.5	63.4
+month	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	long	202609	20.1	4.02	-	1.79	496.6	99.3	179.8	60.4
+month	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+row	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	short	-	19.9	3.98	4.54	1.95	421.6	84.3	213.0	57.6
+month	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	short	202608	16.3	3.25	-	1.66	177.5	35.5	111.0	60.4
+month	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	short	202609	19.9	3.98	-	2.28	244.1	48.8	102.0	54.7
+worst	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	1	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	2	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	3	ACHUSDT	1	2026-08-22 09:11:56	order 348 $	-10.3 $
+worst	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	4	BEATUSDT	1	2026-08-01 21:21:32	order 349 $	-10.2 $
+worst	2026-08-01_2026-09-30	version 4, 3ms fill [fill]	5	TAKEUSDT	1	2026-09-23 11:18:47	order 341 $	-9.5 $
+row	2026-12-19_2026-12-29	version 4, 3ms fill [fill]	all	-	30.1	6.03	7.25	1.91	154.9	31.0	56.0	58.9
+month	2026-12-19_2026-12-29	version 4, 3ms fill [fill]	all	202612	30.1	6.03	-	1.91	154.9	31.0	56.0	58.9
+row	2026-12-19_2026-12-29	version 4, 3ms fill [fill]	long	-	30.1	6.03	8.41	2.10	90.6	18.1	34.0	52.9
+month	2026-12-19_2026-12-29	version 4, 3ms fill [fill]	long	202612	30.1	6.03	-	2.10	90.6	18.1	34.0	52.9
+row	2026-12-19_2026-12-29	version 4, 3ms fill [fill]	short	-	9.7	1.94	1.94	1.79	64.2	12.8	22.0	68.2
+month	2026-12-19_2026-12-29	version 4, 3ms fill [fill]	short	202612	9.7	1.94	-	1.79	64.2	12.8	22.0	68.2
+worst	2026-12-19_2026-12-29	version 4, 3ms fill [fill]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	2026-12-19_2026-12-29	version 4, 3ms fill [fill]	2	MAGMAUSDT	-1	2026-12-29 20:02:00	order 323 $	-5.0 $
+worst	2026-12-19_2026-12-29	version 4, 3ms fill [fill]	3	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-5.0 $
+worst	2026-12-19_2026-12-29	version 4, 3ms fill [fill]	4	MAGMAUSDT	1	2026-12-29 18:08:08	order 188 $	-5.0 $
+worst	2026-12-19_2026-12-29	version 4, 3ms fill [fill]	5	OUSDT	1	2026-12-20 14:08:23	order 221 $	-5.0 $
+row	all ranges	version 4, 3ms fill [fill]	all	-	30.1	6.03	-	1.91	1713.0	342.6	671.2	60.4
+month	all ranges	version 4, 3ms fill [fill]	all	202608	29.3	5.86	-	1.89	802.3	160.5	332.5	62.4
+month	all ranges	version 4, 3ms fill [fill]	all	202609	24.2	4.85	-	1.96	740.7	148.1	281.8	58.3
+month	all ranges	version 4, 3ms fill [fill]	all	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	version 4, 3ms fill [fill]	all	202612	30.1	6.03	-	1.91	154.9	31.0	56.0	58.9
+row	all ranges	version 4, 3ms fill [fill]	long	-	30.1	6.03	-	1.88	1227.1	245.4	436.2	61.4
+month	all ranges	version 4, 3ms fill [fill]	long	202608	24.2	4.84	-	1.96	624.8	125.0	221.5	63.4
+month	all ranges	version 4, 3ms fill [fill]	long	202609	20.1	4.02	-	1.79	496.6	99.3	179.8	60.4
+month	all ranges	version 4, 3ms fill [fill]	long	202610	0.0	0.00	-	15135636332594.41	15.1	3.0	1.0	100.0
+month	all ranges	version 4, 3ms fill [fill]	long	202612	30.1	6.03	-	2.10	90.6	18.1	34.0	52.9
+row	all ranges	version 4, 3ms fill [fill]	short	-	19.9	3.98	-	1.94	485.8	97.2	235.0	58.6
+month	all ranges	version 4, 3ms fill [fill]	short	202608	16.3	3.25	-	1.66	177.5	35.5	111.0	60.4
+month	all ranges	version 4, 3ms fill [fill]	short	202609	19.9	3.98	-	2.28	244.1	48.8	102.0	54.7
+month	all ranges	version 4, 3ms fill [fill]	short	202612	9.7	1.94	-	1.79	64.2	12.8	22.0	68.2
+worst	all ranges	version 4, 3ms fill [fill]	1	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	all ranges	version 4, 3ms fill [fill]	2	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	all ranges	version 4, 3ms fill [fill]	3	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	all ranges	version 4, 3ms fill [fill]	4	ACHUSDT	1	2026-08-22 09:11:56	order 348 $	-10.3 $
+worst	all ranges	version 4, 3ms fill [fill]	5	BEATUSDT	1	2026-08-01 21:21:32	order 349 $	-10.2 $
+row	2026-08-01_2026-09-30	C, 3ms fill [fill]	all	-	31.0	6.20	6.20	1.81	2566.5	513.3	1266.2	61.1
+month	2026-08-01_2026-09-30	C, 3ms fill [fill]	all	202608	30.0	6.01	-	1.83	1563.2	312.6	716.5	64.3
+month	2026-08-01_2026-09-30	C, 3ms fill [fill]	all	202609	31.0	6.20	-	1.82	980.6	196.1	547.8	56.6
+month	2026-08-01_2026-09-30	C, 3ms fill [fill]	all	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+row	2026-08-01_2026-09-30	C, 3ms fill [fill]	long	-	29.8	5.96	5.96	1.77	1741.7	348.3	830.8	61.3
+month	2026-08-01_2026-09-30	C, 3ms fill [fill]	long	202608	27.4	5.47	-	1.85	1145.4	229.1	487.8	64.8
+month	2026-08-01_2026-09-30	C, 3ms fill [fill]	long	202609	27.2	5.44	-	1.71	573.7	114.7	341.0	56.0
+month	2026-08-01_2026-09-30	C, 3ms fill [fill]	long	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+row	2026-08-01_2026-09-30	C, 3ms fill [fill]	short	-	26.1	5.23	6.38	1.90	824.8	165.0	435.5	60.6
+month	2026-08-01_2026-09-30	C, 3ms fill [fill]	short	202608	15.9	3.17	-	1.76	417.9	83.6	228.8	63.3
+month	2026-08-01_2026-09-30	C, 3ms fill [fill]	short	202609	26.1	5.23	-	2.07	406.9	81.4	206.8	57.7
+worst	2026-08-01_2026-09-30	C, 3ms fill [fill]	1	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-20.4 $
+worst	2026-08-01_2026-09-30	C, 3ms fill [fill]	2	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	2026-08-01_2026-09-30	C, 3ms fill [fill]	3	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.4 $
+worst	2026-08-01_2026-09-30	C, 3ms fill [fill]	4	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-09-30	C, 3ms fill [fill]	5	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+row	2026-12-19_2026-12-29	C, 3ms fill [fill]	all	-	20.5	4.09	4.26	1.85	296.1	59.2	114.0	61.4
+month	2026-12-19_2026-12-29	C, 3ms fill [fill]	all	202612	20.5	4.09	-	1.85	296.1	59.2	114.0	61.4
+row	2026-12-19_2026-12-29	C, 3ms fill [fill]	long	-	35.0	7.00	7.80	1.92	155.6	31.1	60.0	56.7
+month	2026-12-19_2026-12-29	C, 3ms fill [fill]	long	202612	35.0	7.00	-	1.92	155.6	31.1	60.0	56.7
+row	2026-12-19_2026-12-29	C, 3ms fill [fill]	short	-	9.5	1.90	1.90	1.92	140.5	28.1	54.0	66.7
+month	2026-12-19_2026-12-29	C, 3ms fill [fill]	short	202612	9.5	1.90	-	1.92	140.5	28.1	54.0	66.7
+worst	2026-12-19_2026-12-29	C, 3ms fill [fill]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	2026-12-19_2026-12-29	C, 3ms fill [fill]	2	ATUSDT	1	2026-12-19 22:51:43	order 300 $	-7.1 $
+worst	2026-12-19_2026-12-29	C, 3ms fill [fill]	3	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	C, 3ms fill [fill]	4	MAGMAUSDT	-1	2026-12-29 20:02:00	order 323 $	-5.0 $
+worst	2026-12-19_2026-12-29	C, 3ms fill [fill]	5	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-5.0 $
+row	all ranges	C, 3ms fill [fill]	all	-	31.0	6.20	-	1.82	2862.5	572.5	1380.2	61.1
+month	all ranges	C, 3ms fill [fill]	all	202608	30.0	6.01	-	1.83	1563.2	312.6	716.5	64.3
+month	all ranges	C, 3ms fill [fill]	all	202609	31.0	6.20	-	1.82	980.6	196.1	547.8	56.6
+month	all ranges	C, 3ms fill [fill]	all	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+month	all ranges	C, 3ms fill [fill]	all	202612	20.5	4.09	-	1.85	296.1	59.2	114.0	61.4
+row	all ranges	C, 3ms fill [fill]	long	-	35.0	7.00	-	1.78	1897.3	379.5	890.8	61.0
+month	all ranges	C, 3ms fill [fill]	long	202608	27.4	5.47	-	1.85	1145.4	229.1	487.8	64.8
+month	all ranges	C, 3ms fill [fill]	long	202609	27.2	5.44	-	1.71	573.7	114.7	341.0	56.0
+month	all ranges	C, 3ms fill [fill]	long	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+month	all ranges	C, 3ms fill [fill]	long	202612	35.0	7.00	-	1.92	155.6	31.1	60.0	56.7
+row	all ranges	C, 3ms fill [fill]	short	-	26.1	5.23	-	1.91	965.2	193.0	489.5	61.3
+month	all ranges	C, 3ms fill [fill]	short	202608	15.9	3.17	-	1.76	417.9	83.6	228.8	63.3
+month	all ranges	C, 3ms fill [fill]	short	202609	26.1	5.23	-	2.07	406.9	81.4	206.8	57.7
+month	all ranges	C, 3ms fill [fill]	short	202612	9.5	1.90	-	1.92	140.5	28.1	54.0	66.7
+worst	all ranges	C, 3ms fill [fill]	1	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-20.4 $
+worst	all ranges	C, 3ms fill [fill]	2	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	all ranges	C, 3ms fill [fill]	3	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.4 $
+worst	all ranges	C, 3ms fill [fill]	4	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	all ranges	C, 3ms fill [fill]	5	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+row	2026-08-01_2026-09-30	B, 3ms fill [fill]	all	-	48.0	9.61	9.61	1.78	2615.2	523.0	1317.8	61.0
+month	2026-08-01_2026-09-30	B, 3ms fill [fill]	all	202608	30.2	6.04	-	1.84	1634.0	326.8	744.2	64.3
+month	2026-08-01_2026-09-30	B, 3ms fill [fill]	all	202609	48.0	9.61	-	1.73	958.5	191.7	571.5	56.5
+month	2026-08-01_2026-09-30	B, 3ms fill [fill]	all	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+row	2026-08-01_2026-09-30	B, 3ms fill [fill]	long	-	48.0	9.60	9.60	1.72	1778.8	355.8	880.0	61.2
+month	2026-08-01_2026-09-30	B, 3ms fill [fill]	long	202608	28.7	5.75	-	1.86	1208.5	241.7	515.0	64.8
+month	2026-08-01_2026-09-30	B, 3ms fill [fill]	long	202609	48.0	9.60	-	1.59	547.6	109.5	363.0	55.9
+month	2026-08-01_2026-09-30	B, 3ms fill [fill]	long	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+row	2026-08-01_2026-09-30	B, 3ms fill [fill]	short	-	26.1	5.23	6.68	1.92	836.4	167.3	437.8	60.6
+month	2026-08-01_2026-09-30	B, 3ms fill [fill]	short	202608	15.9	3.17	-	1.78	425.5	85.1	229.2	63.4
+month	2026-08-01_2026-09-30	B, 3ms fill [fill]	short	202609	26.1	5.23	-	2.09	410.9	82.2	208.5	57.6
+worst	2026-08-01_2026-09-30	B, 3ms fill [fill]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 300 $	-28.8 $
+worst	2026-08-01_2026-09-30	B, 3ms fill [fill]	2	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-20.4 $
+worst	2026-08-01_2026-09-30	B, 3ms fill [fill]	3	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	2026-08-01_2026-09-30	B, 3ms fill [fill]	4	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.4 $
+worst	2026-08-01_2026-09-30	B, 3ms fill [fill]	5	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+row	2026-12-19_2026-12-29	B, 3ms fill [fill]	all	-	19.3	3.86	3.86	1.85	308.7	61.7	116.0	61.2
+month	2026-12-19_2026-12-29	B, 3ms fill [fill]	all	202612	19.3	3.86	-	1.85	308.7	61.7	116.0	61.2
+row	2026-12-19_2026-12-29	B, 3ms fill [fill]	long	-	34.9	6.98	6.98	1.87	154.4	30.9	62.0	56.5
+month	2026-12-19_2026-12-29	B, 3ms fill [fill]	long	202612	34.9	6.98	-	1.87	154.4	30.9	62.0	56.5
+row	2026-12-19_2026-12-29	B, 3ms fill [fill]	short	-	9.5	1.90	1.90	1.97	154.2	30.8	54.0	66.7
+month	2026-12-19_2026-12-29	B, 3ms fill [fill]	short	202612	9.5	1.90	-	1.97	154.2	30.8	54.0	66.7
+worst	2026-12-19_2026-12-29	B, 3ms fill [fill]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	2026-12-19_2026-12-29	B, 3ms fill [fill]	2	ATUSDT	1	2026-12-19 22:51:43	order 300 $	-7.1 $
+worst	2026-12-19_2026-12-29	B, 3ms fill [fill]	3	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	B, 3ms fill [fill]	4	MAGMAUSDT	-1	2026-12-29 20:02:00	order 323 $	-5.0 $
+worst	2026-12-19_2026-12-29	B, 3ms fill [fill]	5	DIAUSDT	1	2026-12-23 10:50:36	order 282 $	-5.0 $
+row	all ranges	B, 3ms fill [fill]	all	-	48.0	9.61	-	1.79	2923.8	584.8	1433.8	61.0
+month	all ranges	B, 3ms fill [fill]	all	202608	30.2	6.04	-	1.84	1634.0	326.8	744.2	64.3
+month	all ranges	B, 3ms fill [fill]	all	202609	48.0	9.61	-	1.73	958.5	191.7	571.5	56.5
+month	all ranges	B, 3ms fill [fill]	all	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+month	all ranges	B, 3ms fill [fill]	all	202612	19.3	3.86	-	1.85	308.7	61.7	116.0	61.2
+row	all ranges	B, 3ms fill [fill]	long	-	48.0	9.60	-	1.72	1933.2	386.6	942.0	60.9
+month	all ranges	B, 3ms fill [fill]	long	202608	28.7	5.75	-	1.86	1208.5	241.7	515.0	64.8
+month	all ranges	B, 3ms fill [fill]	long	202609	48.0	9.60	-	1.59	547.6	109.5	363.0	55.9
+month	all ranges	B, 3ms fill [fill]	long	202610	0.0	0.00	-	11335476679311.11	22.7	4.5	2.0	100.0
+month	all ranges	B, 3ms fill [fill]	long	202612	34.9	6.98	-	1.87	154.4	30.9	62.0	56.5
+row	all ranges	B, 3ms fill [fill]	short	-	26.1	5.23	-	1.93	990.6	198.1	491.8	61.3
+month	all ranges	B, 3ms fill [fill]	short	202608	15.9	3.17	-	1.78	425.5	85.1	229.2	63.4
+month	all ranges	B, 3ms fill [fill]	short	202609	26.1	5.23	-	2.09	410.9	82.2	208.5	57.6
+month	all ranges	B, 3ms fill [fill]	short	202612	9.5	1.90	-	1.97	154.2	30.8	54.0	66.7
+worst	all ranges	B, 3ms fill [fill]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 300 $	-28.8 $
+worst	all ranges	B, 3ms fill [fill]	2	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-20.4 $
+worst	all ranges	B, 3ms fill [fill]	3	BRUSDT	-1	2026-08-12 16:33:02	order 300 $	-15.2 $
+worst	all ranges	B, 3ms fill [fill]	4	BTRUSDT	1	2026-09-23 18:12:39	order 300 $	-14.4 $
+worst	all ranges	B, 3ms fill [fill]	5	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+row	2026-08-01_2026-09-30	A, 3ms fill [fill]	all	-	42.7	8.54	8.54	1.81	2978.2	595.6	1319.0	61.0
+month	2026-08-01_2026-09-30	A, 3ms fill [fill]	all	202608	31.8	6.35	-	1.81	1783.7	356.7	746.2	64.3
+month	2026-08-01_2026-09-30	A, 3ms fill [fill]	all	202609	42.7	8.54	-	1.84	1166.8	233.4	570.8	56.5
+month	2026-08-01_2026-09-30	A, 3ms fill [fill]	all	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+row	2026-08-01_2026-09-30	A, 3ms fill [fill]	long	-	42.7	8.54	8.54	1.75	1974.4	394.9	882.0	61.2
+month	2026-08-01_2026-09-30	A, 3ms fill [fill]	long	202608	28.0	5.60	-	1.82	1282.3	256.5	517.2	64.7
+month	2026-08-01_2026-09-30	A, 3ms fill [fill]	long	202609	42.7	8.54	-	1.69	664.4	132.9	362.8	56.0
+month	2026-08-01_2026-09-30	A, 3ms fill [fill]	long	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+row	2026-08-01_2026-09-30	A, 3ms fill [fill]	short	-	26.1	5.23	7.47	1.96	1003.8	200.8	437.0	60.5
+month	2026-08-01_2026-09-30	A, 3ms fill [fill]	short	202608	22.0	4.40	-	1.79	501.3	100.3	229.0	63.3
+month	2026-08-01_2026-09-30	A, 3ms fill [fill]	short	202609	26.1	5.23	-	2.17	502.5	100.5	208.0	57.5
+worst	2026-08-01_2026-09-30	A, 3ms fill [fill]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 250 $	-24.0 $
+worst	2026-08-01_2026-09-30	A, 3ms fill [fill]	2	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	2026-08-01_2026-09-30	A, 3ms fill [fill]	3	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-09-30	A, 3ms fill [fill]	4	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	2026-08-01_2026-09-30	A, 3ms fill [fill]	5	BTRUSDT	1	2026-09-23 18:12:39	order 250 $	-12.0 $
+row	2026-12-19_2026-12-29	A, 3ms fill [fill]	all	-	22.4	4.48	4.96	1.90	353.4	70.7	116.0	61.2
+month	2026-12-19_2026-12-29	A, 3ms fill [fill]	all	202612	22.4	4.48	-	1.90	353.4	70.7	116.0	61.2
+row	2026-12-19_2026-12-29	A, 3ms fill [fill]	long	-	37.2	7.45	8.57	1.96	177.4	35.5	62.0	56.5
+month	2026-12-19_2026-12-29	A, 3ms fill [fill]	long	202612	37.2	7.45	-	1.96	177.4	35.5	62.0	56.5
+row	2026-12-19_2026-12-29	A, 3ms fill [fill]	short	-	10.2	2.05	2.05	1.93	176.0	35.2	54.0	66.7
+month	2026-12-19_2026-12-29	A, 3ms fill [fill]	short	202612	10.2	2.05	-	1.93	176.0	35.2	54.0	66.7
+worst	2026-12-19_2026-12-29	A, 3ms fill [fill]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	2026-12-19_2026-12-29	A, 3ms fill [fill]	2	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	A, 3ms fill [fill]	3	ATUSDT	1	2026-12-19 22:51:43	order 250 $	-5.9 $
+worst	2026-12-19_2026-12-29	A, 3ms fill [fill]	4	POWERUSDT	1	2026-12-23 14:55:43	order 485 $	-5.4 $
+worst	2026-12-19_2026-12-29	A, 3ms fill [fill]	5	MAGMAUSDT	-1	2026-12-29 20:02:00	order 323 $	-5.0 $
+row	all ranges	A, 3ms fill [fill]	all	-	42.7	8.54	-	1.82	3331.6	666.3	1435.0	61.0
+month	all ranges	A, 3ms fill [fill]	all	202608	31.8	6.35	-	1.81	1783.7	356.7	746.2	64.3
+month	all ranges	A, 3ms fill [fill]	all	202609	42.7	8.54	-	1.84	1166.8	233.4	570.8	56.5
+month	all ranges	A, 3ms fill [fill]	all	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+month	all ranges	A, 3ms fill [fill]	all	202612	22.4	4.48	-	1.90	353.4	70.7	116.0	61.2
+row	all ranges	A, 3ms fill [fill]	long	-	42.7	8.54	-	1.76	2151.8	430.4	944.0	60.9
+month	all ranges	A, 3ms fill [fill]	long	202608	28.0	5.60	-	1.82	1282.3	256.5	517.2	64.7
+month	all ranges	A, 3ms fill [fill]	long	202609	42.7	8.54	-	1.69	664.4	132.9	362.8	56.0
+month	all ranges	A, 3ms fill [fill]	long	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+month	all ranges	A, 3ms fill [fill]	long	202612	37.2	7.45	-	1.96	177.4	35.5	62.0	56.5
+row	all ranges	A, 3ms fill [fill]	short	-	26.1	5.23	-	1.96	1179.8	236.0	491.0	61.2
+month	all ranges	A, 3ms fill [fill]	short	202608	22.0	4.40	-	1.79	501.3	100.3	229.0	63.3
+month	all ranges	A, 3ms fill [fill]	short	202609	26.1	5.23	-	2.17	502.5	100.5	208.0	57.5
+month	all ranges	A, 3ms fill [fill]	short	202612	10.2	2.05	-	1.93	176.0	35.2	54.0	66.7
+worst	all ranges	A, 3ms fill [fill]	1	ROBOUSDT	1	2026-09-04 16:30:11	order 250 $	-24.0 $
+worst	all ranges	A, 3ms fill [fill]	2	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	all ranges	A, 3ms fill [fill]	3	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	all ranges	A, 3ms fill [fill]	4	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	all ranges	A, 3ms fill [fill]	5	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+row	2026-08-01_2026-09-30	D4, 3ms fill [fill]	all	-	42.8	8.57	8.57	1.89	3232.4	646.5	1300.2	61.3
+month	2026-08-01_2026-09-30	D4, 3ms fill [fill]	all	202608	33.6	6.72	-	1.86	1982.2	396.4	732.2	64.7
+month	2026-08-01_2026-09-30	D4, 3ms fill [fill]	all	202609	42.8	8.57	-	1.93	1222.5	244.5	566.0	56.8
+month	2026-08-01_2026-09-30	D4, 3ms fill [fill]	all	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+row	2026-08-01_2026-09-30	D4, 3ms fill [fill]	long	-	43.2	8.64	8.64	1.81	2208.5	441.7	871.5	61.5
+month	2026-08-01_2026-09-30	D4, 3ms fill [fill]	long	202608	32.4	6.47	-	1.86	1473.2	294.6	506.0	65.3
+month	2026-08-01_2026-09-30	D4, 3ms fill [fill]	long	202609	42.8	8.57	-	1.75	707.6	141.5	363.5	56.1
+month	2026-08-01_2026-09-30	D4, 3ms fill [fill]	long	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+row	2026-08-01_2026-09-30	D4, 3ms fill [fill]	short	-	22.2	4.44	6.24	2.09	1023.9	204.8	428.8	60.9
+month	2026-08-01_2026-09-30	D4, 3ms fill [fill]	short	202608	22.0	4.40	-	1.83	509.0	101.8	226.2	63.3
+month	2026-08-01_2026-09-30	D4, 3ms fill [fill]	short	202609	22.0	4.40	-	2.42	514.9	103.0	202.5	58.3
+worst	2026-08-01_2026-09-30	D4, 3ms fill [fill]	1	BTRUSDT	1	2026-09-23 18:12:39	order 500 $	-24.0 $
+worst	2026-08-01_2026-09-30	D4, 3ms fill [fill]	2	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	2026-08-01_2026-09-30	D4, 3ms fill [fill]	3	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-20.4 $
+worst	2026-08-01_2026-09-30	D4, 3ms fill [fill]	4	JCTUSDT	1	2026-08-22 17:38:35	order 500 $	-15.7 $
+worst	2026-08-01_2026-09-30	D4, 3ms fill [fill]	5	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+row	2026-12-19_2026-12-29	D4, 3ms fill [fill]	all	-	20.6	4.11	4.28	1.87	370.9	74.2	115.0	61.7
+month	2026-12-19_2026-12-29	D4, 3ms fill [fill]	all	202612	20.6	4.11	-	1.87	370.9	74.2	115.0	61.7
+row	2026-12-19_2026-12-29	D4, 3ms fill [fill]	long	-	37.9	7.58	7.58	1.99	193.9	38.8	62.0	56.5
+month	2026-12-19_2026-12-29	D4, 3ms fill [fill]	long	202612	37.9	7.58	-	1.99	193.9	38.8	62.0	56.5
+row	2026-12-19_2026-12-29	D4, 3ms fill [fill]	short	-	9.2	1.84	1.84	1.85	177.0	35.4	53.0	67.9
+month	2026-12-19_2026-12-29	D4, 3ms fill [fill]	short	202612	9.2	1.84	-	1.85	177.0	35.4	53.0	67.9
+worst	2026-12-19_2026-12-29	D4, 3ms fill [fill]	1	PORTALUSDT	1	2026-12-24 01:54:26	order 375 $	-13.4 $
+worst	2026-12-19_2026-12-29	D4, 3ms fill [fill]	2	ATUSDT	1	2026-12-19 22:51:43	order 411 $	-9.7 $
+worst	2026-12-19_2026-12-29	D4, 3ms fill [fill]	3	RVNUSDT	1	2026-12-24 08:00:10	order 331 $	-6.3 $
+worst	2026-12-19_2026-12-29	D4, 3ms fill [fill]	4	POWERUSDT	1	2026-12-23 14:55:43	order 485 $	-5.4 $
+worst	2026-12-19_2026-12-29	D4, 3ms fill [fill]	5	MAGMAUSDT	-1	2026-12-29 20:02:00	order 323 $	-5.0 $
+row	all ranges	D4, 3ms fill [fill]	all	-	42.8	8.57	-	1.89	3603.3	720.7	1415.2	61.3
+month	all ranges	D4, 3ms fill [fill]	all	202608	33.6	6.72	-	1.86	1982.2	396.4	732.2	64.7
+month	all ranges	D4, 3ms fill [fill]	all	202609	42.8	8.57	-	1.93	1222.5	244.5	566.0	56.8
+month	all ranges	D4, 3ms fill [fill]	all	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+month	all ranges	D4, 3ms fill [fill]	all	202612	20.6	4.11	-	1.87	370.9	74.2	115.0	61.7
+row	all ranges	D4, 3ms fill [fill]	long	-	43.2	8.64	-	1.82	2402.4	480.5	933.5	61.2
+month	all ranges	D4, 3ms fill [fill]	long	202608	32.4	6.47	-	1.86	1473.2	294.6	506.0	65.3
+month	all ranges	D4, 3ms fill [fill]	long	202609	42.8	8.57	-	1.75	707.6	141.5	363.5	56.1
+month	all ranges	D4, 3ms fill [fill]	long	202610	0.0	0.00	-	13847249021320.38	27.7	5.5	2.0	100.0
+month	all ranges	D4, 3ms fill [fill]	long	202612	37.9	7.58	-	1.99	193.9	38.8	62.0	56.5
+row	all ranges	D4, 3ms fill [fill]	short	-	22.2	4.44	-	2.07	1200.9	240.2	481.8	61.7
+month	all ranges	D4, 3ms fill [fill]	short	202608	22.0	4.40	-	1.83	509.0	101.8	226.2	63.3
+month	all ranges	D4, 3ms fill [fill]	short	202609	22.0	4.40	-	2.42	514.9	103.0	202.5	58.3
+month	all ranges	D4, 3ms fill [fill]	short	202612	9.2	1.84	-	1.85	177.0	35.4	53.0	67.9
+worst	all ranges	D4, 3ms fill [fill]	1	BTRUSDT	1	2026-09-23 18:12:39	order 500 $	-24.0 $
+worst	all ranges	D4, 3ms fill [fill]	2	BRUSDT	-1	2026-08-12 16:33:02	order 433 $	-22.0 $
+worst	all ranges	D4, 3ms fill [fill]	3	SYNUSDT	1	2026-09-23 18:13:25	order 150 $	-20.4 $
+worst	all ranges	D4, 3ms fill [fill]	4	JCTUSDT	1	2026-08-22 17:38:35	order 500 $	-15.7 $
+worst	all ranges	D4, 3ms fill [fill]	5	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $

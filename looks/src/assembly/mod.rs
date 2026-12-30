@@ -501,7 +501,7 @@ pub fn run(a: &Args) -> Result<()> {
             let carry = i.checked_sub(1).and_then(|k| second.get(k));
             sticks.push(read::range(a, s, carry, Some(&asked))?);
         }
-        return rows::sticks::write(a, stage, &clocks, &read, &sticks);
+        return rows::sticks::write(a, stage, &clocks, &spans, &read, &sticks);
     }
     if !cells.is_empty() {
         ensure!(

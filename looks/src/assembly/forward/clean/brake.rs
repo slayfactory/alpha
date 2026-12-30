@@ -281,6 +281,8 @@ fn moved(lot: &Lot1, by: i64) -> Lot1 {
         t_in: lot.t_in + by,
         long: lot.long,
         key: lot.key,
+        coin: lot.coin,
+        big: lot.big.clone(),
         stick: lot.stick,
         size: lot.size,
         at: lot
@@ -578,7 +580,9 @@ mod tests {
             t_in: t + 1,
             long: true,
             key: 0,
+            coin: 0,
             stick: false,
+            big: None,
             size: 100.0,
             at,
         }
@@ -588,7 +592,9 @@ mod tests {
     #[test]
     fn a_coin_and_side_hold_one_stream_at_a_time() {
         let of = |t: i64, key: u32, stick: bool| Lot1 {
+            big: None,
             key,
+            coin: 0,
             stick,
             ..lot(t, 1.0)
         };

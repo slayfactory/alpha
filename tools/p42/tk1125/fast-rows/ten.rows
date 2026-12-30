@@ -1,0 +1,11 @@
+# TK-1125 fast rows: ten rows of the doubled set in one call (the timing and the H-639 tables).
+v4
+set
+d4
+f
+dc
+f, sticks at most 300: f caps=300
+f, sticks at most 250: f caps=250
+d4, life 40 ms: d4 life=40
+d4, order x1.5: d4 big=1.5
+f, stop sold at once: f stop=now

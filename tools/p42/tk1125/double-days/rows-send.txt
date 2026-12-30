@@ -1,0 +1,31 @@
+# TK-1125 В-402, the rows at 4 and 3 ms judged at the send (the default); the fill rows are labels.
+version 4, 4ms: v4 road=4
+C, 4ms: d4 life=40 caps=300 room=500 road=4
+B, 4ms: d4 life=40 caps=300 road=4
+A, 4ms: d4 life=40 caps=none,250 road=4
+D4, 4ms: d4 road=4
+version 4, 3ms: v4 road=3
+C, 3ms: d4 life=40 caps=300 room=500 road=3
+B, 3ms: d4 life=40 caps=300 road=3
+A, 3ms: d4 life=40 caps=none,250 road=3
+D4, 3ms: d4 road=3
+version 4, 4ms half: v4 road=4 missed=50
+C, 4ms half: d4 life=40 caps=300 room=500 road=4 missed=50
+B, 4ms half: d4 life=40 caps=300 road=4 missed=50
+A, 4ms half: d4 life=40 caps=none,250 road=4 missed=50
+D4, 4ms half: d4 road=4 missed=50
+version 4, 4ms market: v4 road=4 stop=now
+C, 4ms market: d4 life=40 caps=300 room=500 road=4 stop=now
+B, 4ms market: d4 life=40 caps=300 road=4 stop=now
+A, 4ms market: d4 life=40 caps=none,250 road=4 stop=now
+D4, 4ms market: d4 road=4 stop=now
+version 4, 4ms fill: v4 road=4 judge=fill
+C, 4ms fill: d4 life=40 caps=300 room=500 road=4 judge=fill
+B, 4ms fill: d4 life=40 caps=300 road=4 judge=fill
+A, 4ms fill: d4 life=40 caps=none,250 road=4 judge=fill
+D4, 4ms fill: d4 road=4 judge=fill
+version 4, 3ms fill: v4 road=3 judge=fill
+C, 3ms fill: d4 life=40 caps=300 room=500 road=3 judge=fill
+B, 3ms fill: d4 life=40 caps=300 road=3 judge=fill
+A, 3ms fill: d4 life=40 caps=none,250 road=3 judge=fill
+D4, 3ms fill: d4 road=3 judge=fill

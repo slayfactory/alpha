@@ -1,0 +1,62 @@
+range	class	road	row	fields
+2026-10-01_2026-12-18	fall of a grid	4 ms	c b + still S	grid 0: 42.6 $ from 12-06 21:22:04 to 12-11 03:24:51
+2026-10-01_2026-12-18	lot of the fall	4 ms	c b + still S	grid 0	version 4 still	EVAAUSDT	1	12-07 00:29:05	312	1.555	0.43660401849999997	69	NaN	NaN		168429	-6.6	in the fall -6.6
+2026-10-01_2026-12-18	lot of the fall	4 ms	c b + still S	grid 0	version 4	POWERUSDT	1	12-10 21:26:22	310	1.546	0.11592923175	182	NaN	NaN		34991	-7.9	in the fall -7.9
+2026-10-01_2026-12-18	lot of the fall	4 ms	c b + still S	grid 0	version 4	POWERUSDT	1	12-10 21:37:32	296	1.363	0.11296929969	156	NaN	NaN		29619	-8.4	in the fall -8.4
+2026-10-01_2026-12-18	rest of the fall	4 ms	c b + still S	grid 0: 23 lots under 5 $ lose -56.0 $, the winners give 36.3 $
+2026-10-01_2026-12-18	fall of a grid	4 ms	c b + still S	grid 1: 37.9 $ from 12-06 21:22:04 to 12-11 03:24:51
+2026-10-01_2026-12-18	lot of the fall	4 ms	c b + still S	grid 1	version 4 still	EVAAUSDT	1	12-07 00:29:05	312	1.555	0.43660401849999997	69	NaN	NaN		168429	-6.6	in the fall -6.6
+2026-10-01_2026-12-18	lot of the fall	4 ms	c b + still S	grid 1	version 4	POWERUSDT	1	12-10 21:26:22	310	1.546	0.11592923175	182	NaN	NaN		34991	-7.9	in the fall -7.9
+2026-10-01_2026-12-18	lot of the fall	4 ms	c b + still S	grid 1	version 4	POWERUSDT	1	12-10 21:37:32	296	1.363	0.11296929969	156	NaN	NaN		29619	-8.4	in the fall -8.4
+2026-10-01_2026-12-18	rest of the fall	4 ms	c b + still S	grid 1: 23 lots under 5 $ lose -49.5 $, the winners give 34.4 $
+2026-10-01_2026-12-18	fall of a grid	4 ms	c b + still S	grid 2: 41.2 $ from 12-06 21:22:05 to 12-11 03:24:51
+2026-10-01_2026-12-18	lot of the fall	4 ms	c b + still S	grid 2	version 4 still	EVAAUSDT	1	12-07 00:29:05	312	1.555	0.43660401849999997	69	NaN	NaN		168429	-6.6	in the fall -6.6
+2026-10-01_2026-12-18	lot of the fall	4 ms	c b + still S	grid 2	version 4	POWERUSDT	1	12-10 21:26:22	310	1.546	0.11592923175	182	NaN	NaN		34991	-7.9	in the fall -7.9
+2026-10-01_2026-12-18	lot of the fall	4 ms	c b + still S	grid 2	version 4	POWERUSDT	1	12-10 21:37:32	296	1.363	0.11296929969	156	NaN	NaN		29619	-8.4	in the fall -8.4
+2026-10-01_2026-12-18	rest of the fall	4 ms	c b + still S	grid 2: 23 lots under 5 $ lose -56.3 $, the winners give 37.9 $
+2026-10-01_2026-12-18	fall of a grid	4 ms	c b + still S	grid 3: 40.8 $ from 12-06 21:22:04 to 12-11 03:24:51
+2026-10-01_2026-12-18	lot of the fall	4 ms	c b + still S	grid 3	version 4 still	EVAAUSDT	1	12-07 00:29:05	312	1.555	0.43660401849999997	69	NaN	NaN		168429	-6.6	in the fall -6.6
+2026-10-01_2026-12-18	lot of the fall	4 ms	c b + still S	grid 3	S	POWERUSDT	-1	12-07 06:17:48	469	1.017	0.20093331252000002	202	NaN	NaN		110854	-6.0	in the fall -6.0
+2026-10-01_2026-12-18	lot of the fall	4 ms	c b + still S	grid 3	version 4	POWERUSDT	1	12-10 21:26:22	310	1.546	0.11592923175	182	NaN	NaN		34991	-7.9	in the fall -7.9
+2026-10-01_2026-12-18	rest of the fall	4 ms	c b + still S	grid 3: 23 lots under 5 $ lose -49.0 $, the winners give 28.7 $
+2026-10-01_2026-12-18	marks, 10th	4 ms	c b + still S	all stick lots: 1923 lots of 4 grids, stop 0.78 %, behind 17424 $, stop 32 steps, order 270 $
+2026-10-01_2026-12-18	marks, 10th	4 ms	c b + still S	lose over 25 $: 0 lots of 4 grids, stop NaN %, behind NaN $, stop NaN steps, order NaN $
+2026-10-01_2026-12-18	marks, median	4 ms	c b + still S	all stick lots: 1923 lots of 4 grids, stop 0.93 %, behind 81747 $, stop 159 steps, order 476 $
+2026-10-01_2026-12-18	marks, median	4 ms	c b + still S	lose over 25 $: 0 lots of 4 grids, stop NaN %, behind NaN $, stop NaN steps, order NaN $
+2026-10-01_2026-12-18	marks, 90th	4 ms	c b + still S	all stick lots: 1923 lots of 4 grids, stop 1.18 %, behind 217965 $, stop 790 steps, order 500 $
+2026-10-01_2026-12-18	marks, 90th	4 ms	c b + still S	lose over 25 $: 0 lots of 4 grids, stop NaN %, behind NaN $, stop NaN steps, order NaN $
+2026-10-01_2026-12-18	fall of a grid	4 ms	d c, room 1000	grid 0: 42.6 $ from 12-06 21:22:04 to 12-11 03:24:51
+2026-10-01_2026-12-18	lot of the fall	4 ms	d c, room 1000	grid 0	version 4 still	EVAAUSDT	1	12-07 00:29:05	312	1.555	0.43660401849999997	69	NaN	NaN		168429	-6.6	in the fall -6.6
+2026-10-01_2026-12-18	lot of the fall	4 ms	d c, room 1000	grid 0	version 4	POWERUSDT	1	12-10 21:26:22	310	1.546	0.11592923175	182	NaN	NaN		34991	-7.9	in the fall -7.9
+2026-10-01_2026-12-18	lot of the fall	4 ms	d c, room 1000	grid 0	version 4	POWERUSDT	1	12-10 21:37:32	296	1.363	0.11296929969	156	NaN	NaN		29619	-8.4	in the fall -8.4
+2026-10-01_2026-12-18	rest of the fall	4 ms	d c, room 1000	grid 0: 23 lots under 5 $ lose -56.0 $, the winners give 36.3 $
+2026-10-01_2026-12-18	fall of a grid	4 ms	d c, room 1000	grid 1: 37.9 $ from 12-06 21:22:04 to 12-11 03:24:51
+2026-10-01_2026-12-18	lot of the fall	4 ms	d c, room 1000	grid 1	version 4 still	EVAAUSDT	1	12-07 00:29:05	312	1.555	0.43660401849999997	69	NaN	NaN		168429	-6.6	in the fall -6.6
+2026-10-01_2026-12-18	lot of the fall	4 ms	d c, room 1000	grid 1	version 4	POWERUSDT	1	12-10 21:26:22	310	1.546	0.11592923175	182	NaN	NaN		34991	-7.9	in the fall -7.9
+2026-10-01_2026-12-18	lot of the fall	4 ms	d c, room 1000	grid 1	version 4	POWERUSDT	1	12-10 21:37:32	296	1.363	0.11296929969	156	NaN	NaN		29619	-8.4	in the fall -8.4
+2026-10-01_2026-12-18	rest of the fall	4 ms	d c, room 1000	grid 1: 23 lots under 5 $ lose -49.5 $, the winners give 34.4 $
+2026-10-01_2026-12-18	fall of a grid	4 ms	d c, room 1000	grid 2: 41.2 $ from 12-06 21:22:05 to 12-11 03:24:51
+2026-10-01_2026-12-18	lot of the fall	4 ms	d c, room 1000	grid 2	version 4 still	EVAAUSDT	1	12-07 00:29:05	312	1.555	0.43660401849999997	69	NaN	NaN		168429	-6.6	in the fall -6.6
+2026-10-01_2026-12-18	lot of the fall	4 ms	d c, room 1000	grid 2	version 4	POWERUSDT	1	12-10 21:26:22	310	1.546	0.11592923175	182	NaN	NaN		34991	-7.9	in the fall -7.9
+2026-10-01_2026-12-18	lot of the fall	4 ms	d c, room 1000	grid 2	version 4	POWERUSDT	1	12-10 21:37:32	296	1.363	0.11296929969	156	NaN	NaN		29619	-8.4	in the fall -8.4
+2026-10-01_2026-12-18	rest of the fall	4 ms	d c, room 1000	grid 2: 23 lots under 5 $ lose -56.3 $, the winners give 37.9 $
+2026-10-01_2026-12-18	fall of a grid	4 ms	d c, room 1000	grid 3: 40.8 $ from 12-06 21:22:04 to 12-11 03:24:51
+2026-10-01_2026-12-18	lot of the fall	4 ms	d c, room 1000	grid 3	version 4 still	EVAAUSDT	1	12-07 00:29:05	312	1.555	0.43660401849999997	69	NaN	NaN		168429	-6.6	in the fall -6.6
+2026-10-01_2026-12-18	lot of the fall	4 ms	d c, room 1000	grid 3	S	POWERUSDT	-1	12-07 06:17:48	469	1.017	0.20093331252000002	202	NaN	NaN		110854	-6.0	in the fall -6.0
+2026-10-01_2026-12-18	lot of the fall	4 ms	d c, room 1000	grid 3	version 4	POWERUSDT	1	12-10 21:26:22	310	1.546	0.11592923175	182	NaN	NaN		34991	-7.9	in the fall -7.9
+2026-10-01_2026-12-18	rest of the fall	4 ms	d c, room 1000	grid 3: 23 lots under 5 $ lose -49.0 $, the winners give 28.7 $
+2026-10-01_2026-12-18	marks, 10th	4 ms	d c, room 1000	all stick lots: 1971 lots of 4 grids, stop 0.78 %, behind 15932 $, stop 32 steps, order 274 $
+2026-10-01_2026-12-18	marks, 10th	4 ms	d c, room 1000	lose over 25 $: 0 lots of 4 grids, stop NaN %, behind NaN $, stop NaN steps, order NaN $
+2026-10-01_2026-12-18	marks, median	4 ms	d c, room 1000	all stick lots: 1971 lots of 4 grids, stop 0.93 %, behind 80390 $, stop 156 steps, order 478 $
+2026-10-01_2026-12-18	marks, median	4 ms	d c, room 1000	lose over 25 $: 0 lots of 4 grids, stop NaN %, behind NaN $, stop NaN steps, order NaN $
+2026-10-01_2026-12-18	marks, 90th	4 ms	d c, room 1000	all stick lots: 1971 lots of 4 grids, stop 1.18 %, behind 217965 $, stop 785 steps, order 500 $
+2026-10-01_2026-12-18	marks, 90th	4 ms	d c, room 1000	lose over 25 $: 0 lots of 4 grids, stop NaN %, behind NaN $, stop NaN steps, order NaN $
+2026-10-01_2026-12-18	worst stick	4 ms	c b + still S	AINUSDT -1 10-30 16:29:02 -22.2 $
+2026-10-01_2026-12-18	count	3 ms	c b + still S	550 stick lots a grid, 0.00 lose over 25 $ (0 $ together)
+2026-10-01_2026-12-18	count	4 ms	c b + still S	481 stick lots a grid, 0.00 lose over 25 $ (0 $ together)
+2026-10-01_2026-12-18	count	as in life, way 0.6	c b + still S	480 stick lots a grid, 0.00 lose over 25 $ (0 $ together)
+2026-10-01_2026-12-18	count	as in life, way 1.5	c b + still S	432 stick lots a grid, 0.00 lose over 25 $ (0 $ together)
+2026-10-01_2026-12-18	count	3 ms	d c, room 1000	564 stick lots a grid, 0.00 lose over 25 $ (0 $ together)
+2026-10-01_2026-12-18	count	4 ms	d c, room 1000	493 stick lots a grid, 0.00 lose over 25 $ (0 $ together)
+2026-10-01_2026-12-18	count	as in life, way 0.6	d c, room 1000	493 stick lots a grid, 0.00 lose over 25 $ (0 $ together)
+2026-10-01_2026-12-18	count	as in life, way 1.5	d c, room 1000	444 stick lots a grid, 0.00 lose over 25 $ (0 $ together)

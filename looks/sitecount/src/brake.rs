@@ -136,6 +136,15 @@ impl Replay {
             .and_then(|i| self.states.get(i))
             .map_or(1.0, |s| s.1.size())
     }
+
+    /// The fall of the closed $ from its top at `send`, a share of the working deposit (after [`Self::size`] of that send).
+    #[must_use]
+    pub fn fall(&self, send: i64) -> f64 {
+        let at = self.states.partition_point(|s| s.0 <= send);
+        at.checked_sub(1)
+            .and_then(|i| self.states.get(i))
+            .map_or(0.0, |s| s.1.peak - s.1.sum)
+    }
 }
 
 #[cfg(test)]

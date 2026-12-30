@@ -2,7 +2,7 @@
 //! beside the plain larger order of the same bad case. Owner: «выясни как удвоить прибыль без просадки или с малой просадкой» ·
 //! «что угодно кроме можешь юзать как взлом системы но не просадку».
 
-mod deal;
+pub(in crate::assembly) mod deal;
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
