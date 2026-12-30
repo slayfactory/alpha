@@ -29,7 +29,7 @@ C = `d4 life=40 caps=300 room=500 resting=on` (every sent order holds its room a
 | **A** «at the room left» | `beside=room` | min(own order, room left) |
 | **B** «the pair risks no more than version 4 alone would» | `beside=pair` | min(own order, room left, (own order × own stop − stick's order × stick's stop) / own stop) |
 
-`own order` is after the brake's share and the 500 $ a lot. `stick's order` is as sent, also after a part of it is sold (the larger risk). A stop is a quarter of the blow measured at the order's send (checked: 12 174 of 12 188 filled orders of one grid, the rest within rounding), so B knows both at the send. B reads the blows from the engine's order lists.
+`own order` is after the brake's share and the 500 $ a lot. `stick's order` is as sent, also after a part of it is sold (the larger risk). A stop is a quarter of the blow measured at the order's send, at most 5 % (checked on one grid's 12 188 filled orders of February - July: 12 174 are a quarter, the other 14 are blows of 20 % and more stopped at 5 %), so B knows both at the send. B reads the blows from the engine's order lists.
 
 ## The reading, written before the numbers
 
