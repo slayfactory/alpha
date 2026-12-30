@@ -86,7 +86,7 @@ Speed first: 37 trial rows on one table of 4 ms in one call, one row of 12 s for
 
 **CI:** GC (52766362468) and Quality (52766362524) are a success on exactly ed969be1b; the new tests ran there on three jobs. 9cdbd67d0 alone is red (clippy), mended by the head. No conflict with master 4f77121cf nor with the tip of `t3/tk1125-double-set` 61e48cb53.
 
-1. **The page.** The independent matches stand as in my table. The «-» of what is not matched is there too (as in life with a 40 ms life; the 20 $ of D4).
+1. **The page.** The independent matches stand as in my table, and so does what has no match (as in life with a 40 ms life; the 20 $ of D4).
 2. **The silent values,** on `bin/alpha-rows.ed969be1b`. All nine end with an error that names the key, exit code 1: `drop=TACUSD`, `big=8`, `big=-2`, `life=-5`, `first=100`, `missed=150`, `caps=nan`, `brake=off under=100`, `f: caps=300`. A test each, 36 new ones in all. Of my own, refused as well: `room=nan`, `room=-1`, `under=nan`, `under=-1`, `big=nan`, `bigmax=nan`, `missed=-5`, `first=-1`, `marks=2,4`, `marks=nan,2`, `coin=0,-8`, `coin=4,8`, `road=life:-1`, `road=life:nan`, `drop=`, `v4 caps=300`, `v4 life=40`, `v4 under=2`, `F: life=40`. The row files in work (`h642.rows`, `ten.rows`) still pass.
 3. **`caps=` and the base** are on the page as asked: about 40 times a reading, marked a model.
 
@@ -94,6 +94,7 @@ Speed first: 37 trial rows on one table of 4 ms in one call, one row of 12 s for
 
 ## For the joined branch, not blocking
 
+- **`t3/tk1125-double-days` (f6838c6f5) changes the same program from 8f4fb398d, without the refusals** (`main.rs`, `measure.rs`, `roads.rs`, `tests.rs`), and builds its own binary: its rows go through the old parser until the two are joined. The join has one conflict, `looks/lots/src/tests.rs`; `roads.rs` merges by itself and has to be read. After it the gate and one row of `first.tsv` are due again.
 - **`docs/COMMANDS.md` and the page's «Where it is» still name `bin/alpha-rows`, the old program:** it has no refusals (`f big=8` passes its parser). Put the new one in its place, or name `alpha-rows.ed969be1b` in both.
 - `check.sh` and `recheck.sh` read the sources from `$W/v2`; no script fills it (`send.sh` fills `$W/src`) and it is gone from srv.
 - Three values still pass without a word: a key given twice (`life=40 life=20`, the last one holds), a second ceiling with no still sticks (`set caps=300,250`), and a longer name with no preset (`f, wide: big=2` is version 4 x 2, 1 607.2 $ on OD, as the page's syntax says but not as the name does).
