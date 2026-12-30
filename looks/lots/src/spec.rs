@@ -49,6 +49,11 @@ pub struct Spec {
     pub drop: Vec<String>,
     /// UTC days, since 1970, whose filled lots are left out
     pub cut: Vec<i64>,
+    /// the room and «one lot a coin and side» are judged at the order's fill, a replay's convention; else at its send, by what
+    /// is open or already on its way
+    pub at_fill: bool,
+    /// version 4's order is refused while a stick is on its coin and side (a stick beside an open lot always is)
+    pub apart: bool,
 }
 
 impl Default for Spec {
@@ -72,6 +77,8 @@ impl Default for Spec {
             first: None,
             drop: Vec::new(),
             cut: Vec::new(),
+            at_fill: false,
+            apart: true,
         }
     }
 }
@@ -250,6 +257,20 @@ fn set(spec: &mut Spec, key: &str, value: &str) -> Result<()> {
                 .map(|d| day(d).with_context(|| format!("cut=YYYY-MM-DD[,YYYY-MM-DD]: {d}")))
                 .collect::<Result<_>>()?;
         }
+        "judge" => {
+            spec.at_fill = match value {
+                "send" => false,
+                "fill" => true,
+                _ => bail!("judge=send|fill"),
+            }
+        }
+        "apart" => {
+            spec.apart = match value {
+                "on" => true,
+                "off" => false,
+                _ => bail!("apart=on|off"),
+            }
+        }
         x => bail!("no key {x}"),
     }
     Ok(())
@@ -295,6 +316,10 @@ fn together(spec: &Spec, given: &[(&str, &str)]) -> Result<()> {
         "life= and caps= are the sticks': add streams=v4,s[,c] or a preset set|d4|dc|f"
     );
     ensure!(
+        spec.s || spec.c || !has("apart"),
+        "apart= is the sticks': add streams=v4,s[,c] or a preset set|d4|dc|f"
+    );
+    ensure!(
         spec.c || !given.iter().any(|x| x.0 == "caps" && x.1.contains(',')),
         "caps=S,c names a cap of the still sticks and the row has none: caps=$, or streams=v4,s,c or a preset d4|dc|f"
     );
@@ -306,7 +331,8 @@ fn together(spec: &Spec, given: &[(&str, &str)]) -> Result<()> {
 }
 
 /// One row's text. A name is what stands before the first `:` when no `=` does; without it the text is the name. A name
-/// that begins with a preset's (`f, wide`) asks for that preset after the `:`.
+/// that begins with a preset's (`f, wide`) asks for that preset after the `:`. The printed name ends with `[send]` or `[fill]`,
+/// the moment the row is judged at.
 pub fn parse(text: &str) -> Result<Spec> {
     let text = text.trim();
     let (name, rest, named) = match text.split_once(':') {
@@ -338,7 +364,8 @@ pub fn parse(text: &str) -> Result<Spec> {
         given.push((key, value));
     }
     together(&spec, &given).with_context(|| text.to_owned())?;
-    name.clone_into(&mut spec.name);
+    let judged = if spec.at_fill { "fill" } else { "send" };
+    spec.name = format!("{name} [{judged}]");
     Ok(spec)
 }
 

@@ -1,5 +1,6 @@
 # TK-1125, the doubling's rows on 2025 (`kb/task/TK-1125/double-2025.md`): room and one lot a coin and side judged at the send
-# (`judge=send`), each with and without 10 - 11 October (`cut`); at the end the same at the fill, a label beside.
+# (`judge=send`), each with and without 10 - 11 October (`cut`); at the end the same at the fill, a label beside. The program
+# prints each name with `[send]` or `[fill]`.
 version 4: v4 road=4 judge=send
 C: d4 life=40 caps=300 room=500 road=4 judge=send
 D4: d4 road=4 judge=send
@@ -48,15 +49,15 @@ D4, first ms cut: d4 road=4 first=1 judge=send cut=2025-10-10,2025-10-11
 version 4, market cut: v4 road=4 stop=now judge=send cut=2025-10-10,2025-10-11
 C, market cut: d4 life=40 caps=300 room=500 road=4 stop=now judge=send cut=2025-10-10,2025-10-11
 D4, market cut: d4 road=4 stop=now judge=send cut=2025-10-10,2025-10-11
-version 4 fill: v4 road=4 judge=fill
-C fill: d4 life=40 caps=300 room=500 road=4 judge=fill
-D4 fill: d4 road=4 judge=fill
-version 4, life 3 fill: v4 road=life:3 judge=fill
-C, life 3 fill: d4 life=40 caps=300 room=500 road=life:3 judge=fill
-D4, life 3 fill: d4 road=life:3 judge=fill
-version 4 fill cut: v4 road=4 judge=fill cut=2025-10-10,2025-10-11
-C fill cut: d4 life=40 caps=300 room=500 road=4 judge=fill cut=2025-10-10,2025-10-11
-D4 fill cut: d4 road=4 judge=fill cut=2025-10-10,2025-10-11
-version 4, life 3 fill cut: v4 road=life:3 judge=fill cut=2025-10-10,2025-10-11
-C, life 3 fill cut: d4 life=40 caps=300 room=500 road=life:3 judge=fill cut=2025-10-10,2025-10-11
-D4, life 3 fill cut: d4 road=life:3 judge=fill cut=2025-10-10,2025-10-11
+version 4: v4 road=4 judge=fill
+C: d4 life=40 caps=300 room=500 road=4 judge=fill
+D4: d4 road=4 judge=fill
+version 4, life 3: v4 road=life:3 judge=fill
+C, life 3: d4 life=40 caps=300 room=500 road=life:3 judge=fill
+D4, life 3: d4 road=life:3 judge=fill
+version 4 cut: v4 road=4 judge=fill cut=2025-10-10,2025-10-11
+C cut: d4 life=40 caps=300 room=500 road=4 judge=fill cut=2025-10-10,2025-10-11
+D4 cut: d4 road=4 judge=fill cut=2025-10-10,2025-10-11
+version 4, life 3 cut: v4 road=life:3 judge=fill cut=2025-10-10,2025-10-11
+C, life 3 cut: d4 life=40 caps=300 room=500 road=life:3 judge=fill cut=2025-10-10,2025-10-11
+D4, life 3 cut: d4 road=life:3 judge=fill cut=2025-10-10,2025-10-11

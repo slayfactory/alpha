@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 use anyhow::Result;
 
 use crate::measure::{
-    bad, book, civil, measure, on_threads, pct, room, trades, Book, Figures, Measure,
+    bad, book, civil, extra, measure, on_threads, pct, room, trades, Book, Figures, Measure,
 };
 use crate::roads::{known, Ground, DAY_MS, HOUR_MS};
 use crate::spec::{parse, Spec};
@@ -100,8 +100,9 @@ pub fn read(g: &Ground, spec: &Spec, threads: usize) -> Result<Read> {
 }
 
 /// The table of the rows: each on every range, and on all of them together where there are several (the brake starts anew at
-/// each range; no bad case over ranges).
-pub fn table(grounds: &[Ground], specs: &[Spec], threads: usize) -> Result<String> {
+/// each range; no bad case over ranges). `more` adds a line a row and range: `extra range row losing_run without_ten_sticks_usd
+/// without_best_coin_usd most_out`.
+pub fn table(grounds: &[Ground], specs: &[Spec], threads: usize, more: bool) -> Result<String> {
     for spec in specs {
         known(grounds, spec)?;
     }
@@ -123,6 +124,19 @@ pub fn table(grounds: &[Ground], specs: &[Spec], threads: usize) -> Result<Strin
                 &m,
                 Some(bad(books, &room, threads)?),
             );
+            if more {
+                let x = extra(books, &room);
+                let _ = writeln!(
+                    out,
+                    "extra\t{}\t{}\t{}\t{:.1}\t{:.1}\t{:.0}",
+                    g.name,
+                    spec.name,
+                    x.losing_run,
+                    x.without_ten_sticks,
+                    x.without_best_coin,
+                    x.most_out
+                );
+            }
             joined.resize(real.len().max(joined.len()), Vec::new());
             for (all, one) in joined.iter_mut().zip(real) {
                 all.extend(one);
@@ -168,7 +182,8 @@ pub fn gate(grounds: &[Ground], threads: usize) -> Result<(String, bool)> {
         String::from("gate\trange\trow\tusd\tasked\tfall_pct\tasked\tbad_pct\tasked\tresult\n");
     let (mut all, mut any) = (true, false);
     for (name, asked) in GATE {
-        let spec = parse(name)?;
+        // the stored reader judges at the fill
+        let spec = parse(&format!("{name} judge=fill"))?;
         for g in grounds {
             let Some(&(_, usd, fall, bad)) = asked.iter().find(|x| g.name.starts_with(x.0)) else {
                 continue;
@@ -182,7 +197,7 @@ pub fn gate(grounds: &[Ground], threads: usize) -> Result<(String, bool)> {
             (all, any) = (all && met, true);
             let _ = writeln!(
                 out,
-                "gate\t{}\t{name}\t{:.1}\t{usd}\t{:.2}\t{fall}\t{got_bad:.2}\t{bad}\t{}",
+                "gate\t{}\t{name} [fill]\t{:.1}\t{usd}\t{:.2}\t{fall}\t{got_bad:.2}\t{bad}\t{}",
                 g.name,
                 got.usd,
                 pct(got.fall),

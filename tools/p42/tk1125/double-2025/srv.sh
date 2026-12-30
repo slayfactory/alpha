@@ -7,7 +7,7 @@
 #           version 4's stored cell, lot by lot equal), exit news, books, walk, quotes, lot tables, seal, the health counts (no $), STOP
 #   read    PS-1575's reading if not made, then the seals again and the doubling's rows and marks, once; needs <work>/double/health.pushed
 # The rows (rows.txt) judge the room and one lot a coin and side at the SEND (`judge=send`), the marks are read on those; the
-# rows named `fill` are the same at the fill, a label.
+# rows printed `[fill]` are the same at the fill, a label.
 # <card> = the owner's card (В-NNN) that orders the run: without it nothing starts. A first day before 12.12.2025 also needs the
 # owner's word and is 2025-06-28 .. 2025-12-11 in one piece. <work> lies under /tmp or /dev/shm; the engine, the reader,
 # alpha-rows, this file and rows.txt are those of pins.md5 beside it.
@@ -253,7 +253,7 @@ elif [ "$STAGE" = read ]; then
   (cd "$D" && sha256sum --quiet -c seal.sha256)
   if [ -n "$new" ]; then mkdir -p "$KEEP"; printf '%s\t%s\n' "$(date -u +%FT%TZ)" "$CARD" > "$MARK"; sync; fi
   s=$(date +%s); mkdir -p "$D/read"
-  read_rows() { "$ROWS" --threads 3 --rows "$HERE/rows.txt" --mark 'C|version 4|C cut|version 4 cut' --hard 'C, life 3|version 4, life 3' --hard 'C, life 3 cut|version 4, life 3 cut' "$@"; }
+  read_rows() { "$ROWS" --threads 3 --extra --rows "$HERE/rows.txt" --mark 'C [send]|version 4 [send]|C cut [send]|version 4 cut [send]' --hard 'C, life 3 [send]|version 4, life 3 [send]' --hard 'C, life 3 cut [send]|version 4, life 3 cut [send]' "$@"; }
   read_rows "$D/tables" > "$D/read/rows.part" 2> "$D/read.err" || { tail -5 "$D/read.err"; exit 1; }
   mv "$D/read/rows.part" "$D/read/rows.tsv"
   # the second reading: the lots sold into an empty book at their exit's print

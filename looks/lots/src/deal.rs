@@ -1,4 +1,7 @@
-//! One grid's deposit dealt in the order of the fills: `looks`' `rows/brake/sim.rs::deal_in` with the launch brake or none.
+//! One grid's deposit dealt with the launch brake or none. An order is taken or refused at its send, by what is open or already
+//! on its way (sent earlier and filled later: it holds its $ and its coin and side from its send), and once sent it is never
+//! taken back; orders of one ms go version 4 first, then the listed sticks, then the still ones, each by coin. `judge=fill` is
+//! `looks`' `rows/brake/sim.rs::deal_in`: in the order of the fills, by what is open at the fill.
 
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
@@ -45,6 +48,9 @@ pub struct Room {
     /// the larger order goes while the fall is under this share of the deposit
     pub big_under: f64,
     pub brake: Option<Form>,
+    /// judged at the fill, else at the send ([`Spec::at_fill`](crate::spec::Spec::at_fill))
+    pub at_fill: bool,
+    pub apart: bool,
 }
 
 /// The $ and largest fall of a closed path.
@@ -69,6 +75,8 @@ pub struct Dealt {
     pub sides: [Path; 3],
     /// (place of the lot, size) of the lots the deposit took
     pub took: Vec<(usize, usize)>,
+    /// the most $ held at once by the moment the row is judged at
+    pub most_out: f64,
 }
 
 #[derive(PartialEq)]
@@ -101,7 +109,7 @@ fn close(upto: i64, open: &mut BinaryHeap<Reverse<At>>, out: &mut Dealt) {
     }
 }
 
-/// Deals `cards` = (place, shift ms) in the order given (by fill). `record` keeps the lots taken.
+/// Deals `cards` = (place, shift ms) in the order given (by the moment judged). `record` keeps the lots taken.
 pub fn deal(
     room: &Room,
     all: &[Card<'_>],
@@ -140,13 +148,13 @@ pub fn deal(
             .is_none_or(|b| b.fall(send) < room.big_under - 1e-9);
         let large = l.big.as_ref().filter(|_| size == 0 && calm);
         let t_in = l.t_in + shift;
-        held.retain(|h| h.0 > t_in);
+        let judged = if room.at_fill { t_in } else { send };
+        held.retain(|h| h.0 > judged);
         // between the two streams one lot a coin and side at a time; version 4 against itself is as before
         let key = l.key();
-        if apart
-            .get(&key)
-            .is_some_and(|&(stick, own)| stick > t_in || (l.stick && own > t_in))
-        {
+        if apart.get(&key).is_some_and(|&(stick, own)| {
+            (stick > judged && (l.stick || room.apart)) || (l.stick && own > judged)
+        }) {
             continue;
         }
         if let Some((window, usd)) = room.coin_brake {
@@ -167,6 +175,12 @@ pub fn deal(
             None if out_now + l.size * factor <= room.cap + 1e-9 => (size, pieces),
             None => continue,
         };
+        let usd = if size == BIG {
+            l.big.as_ref().map_or(0.0, |b| b.0)
+        } else {
+            l.size * factor
+        };
+        out.most_out = out.most_out.max(out_now + usd);
         if room.coin_brake.is_some() {
             by_coin
                 .entry(l.id)

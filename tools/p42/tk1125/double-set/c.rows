@@ -1,0 +1,14 @@
+# the frozen cell C (critic, second reading): every stick at most 300 $, lives 40 ms, 500 $ out at a time
+C, 4ms: d4 life=40 caps=300 room=500 road=4
+C, 4ms, without two coins: d4 life=40 caps=300 room=500 road=4 drop=TACUSDT,PIEVERSEUSDT
+C, 3ms: d4 life=40 caps=300 room=500 road=3
+C, 3ms, without two coins: d4 life=40 caps=300 room=500 road=3 drop=TACUSDT,PIEVERSEUSDT
+C, life 0.6: d4 life=40 caps=300 room=500 road=life:0.6
+C, life 0.6, without two coins: d4 life=40 caps=300 room=500 road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+C, life 1.5: d4 life=40 caps=300 room=500 road=life:1.5
+C, life 1.5, without two coins: d4 life=40 caps=300 room=500 road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+C, life 3: d4 life=40 caps=300 room=500 road=life:3
+C, life 3, without two coins: d4 life=40 caps=300 room=500 road=life:3 drop=TACUSDT,PIEVERSEUSDT
+C, first ms missed: d4 life=40 caps=300 room=500 first=1
+C, half of fast winners missed: d4 life=40 caps=300 room=500 missed=50
+C, stop at market: d4 life=40 caps=300 room=500 stop=now

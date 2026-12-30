@@ -1,0 +1,91 @@
+# TK-1125: the rows of the doubled set judged at the send (the default), run with --extra; output double-set/send-rows.tsv
+C, 4ms: d4 life=40 caps=300 room=500 road=4
+C, 4ms, without two coins: d4 life=40 caps=300 room=500 road=4 drop=TACUSDT,PIEVERSEUSDT
+C, 3ms: d4 life=40 caps=300 room=500 road=3
+C, 3ms, without two coins: d4 life=40 caps=300 room=500 road=3 drop=TACUSDT,PIEVERSEUSDT
+C, 6ms: d4 life=40 caps=300 room=500 road=6
+C, 8ms: d4 life=40 caps=300 room=500 road=8
+C, life 0.6: d4 life=40 caps=300 room=500 road=life:0.6
+C, life 0.6, without two coins: d4 life=40 caps=300 room=500 road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+C, life 1.5: d4 life=40 caps=300 room=500 road=life:1.5
+C, life 1.5, without two coins: d4 life=40 caps=300 room=500 road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+C, life 3: d4 life=40 caps=300 room=500 road=life:3
+C, life 3, without two coins: d4 life=40 caps=300 room=500 road=life:3 drop=TACUSDT,PIEVERSEUSDT
+C, first ms missed: d4 life=40 caps=300 room=500 first=1
+C, half of fast winners missed: d4 life=40 caps=300 room=500 missed=50
+C, stop at market: d4 life=40 caps=300 room=500 stop=now
+C2, 4ms: d4 life=40 caps=300 room=500 apart=off road=4
+C2, 4ms, without two coins: d4 life=40 caps=300 room=500 apart=off road=4 drop=TACUSDT,PIEVERSEUSDT
+C2, 3ms: d4 life=40 caps=300 room=500 apart=off road=3
+C2, 3ms, without two coins: d4 life=40 caps=300 room=500 apart=off road=3 drop=TACUSDT,PIEVERSEUSDT
+C2, 6ms: d4 life=40 caps=300 room=500 apart=off road=6
+C2, 8ms: d4 life=40 caps=300 room=500 apart=off road=8
+C2, life 0.6: d4 life=40 caps=300 room=500 apart=off road=life:0.6
+C2, life 0.6, without two coins: d4 life=40 caps=300 room=500 apart=off road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+C2, life 1.5: d4 life=40 caps=300 room=500 apart=off road=life:1.5
+C2, life 1.5, without two coins: d4 life=40 caps=300 room=500 apart=off road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+C2, life 3: d4 life=40 caps=300 room=500 apart=off road=life:3
+C2, life 3, without two coins: d4 life=40 caps=300 room=500 apart=off road=life:3 drop=TACUSDT,PIEVERSEUSDT
+C2, first ms missed: d4 life=40 caps=300 room=500 apart=off first=1
+C2, half of fast winners missed: d4 life=40 caps=300 room=500 apart=off missed=50
+C2, stop at market: d4 life=40 caps=300 room=500 apart=off stop=now
+version 4, 4ms: v4 road=4
+version 4, 4ms, without two coins: v4 road=4 drop=TACUSDT,PIEVERSEUSDT
+version 4, 3ms: v4 road=3
+version 4, 3ms, without two coins: v4 road=3 drop=TACUSDT,PIEVERSEUSDT
+version 4, 6ms: v4 road=6
+version 4, 8ms: v4 road=8
+version 4, life 0.6: v4 road=life:0.6
+version 4, life 0.6, without two coins: v4 road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+version 4, life 1.5: v4 road=life:1.5
+version 4, life 1.5, without two coins: v4 road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+version 4, life 3: v4 road=life:3
+version 4, life 3, without two coins: v4 road=life:3 drop=TACUSDT,PIEVERSEUSDT
+version 4, first ms missed: v4 first=1
+version 4, half of fast winners missed: v4 missed=50
+version 4, stop at market: v4 stop=now
+B, 4ms: d4 life=40 caps=300 road=4
+B, 4ms, without two coins: d4 life=40 caps=300 road=4 drop=TACUSDT,PIEVERSEUSDT
+B, 3ms: d4 life=40 caps=300 road=3
+B, 3ms, without two coins: d4 life=40 caps=300 road=3 drop=TACUSDT,PIEVERSEUSDT
+B, 6ms: d4 life=40 caps=300 road=6
+B, 8ms: d4 life=40 caps=300 road=8
+B, life 0.6: d4 life=40 caps=300 road=life:0.6
+B, life 0.6, without two coins: d4 life=40 caps=300 road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+B, life 1.5: d4 life=40 caps=300 road=life:1.5
+B, life 1.5, without two coins: d4 life=40 caps=300 road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+B, life 3: d4 life=40 caps=300 road=life:3
+B, life 3, without two coins: d4 life=40 caps=300 road=life:3 drop=TACUSDT,PIEVERSEUSDT
+B, first ms missed: d4 life=40 caps=300 first=1
+B, half of fast winners missed: d4 life=40 caps=300 missed=50
+B, stop at market: d4 life=40 caps=300 stop=now
+A, 4ms: d4 life=40 caps=none,250 road=4
+A, 4ms, without two coins: d4 life=40 caps=none,250 road=4 drop=TACUSDT,PIEVERSEUSDT
+A, 3ms: d4 life=40 caps=none,250 road=3
+A, 3ms, without two coins: d4 life=40 caps=none,250 road=3 drop=TACUSDT,PIEVERSEUSDT
+A, 6ms: d4 life=40 caps=none,250 road=6
+A, 8ms: d4 life=40 caps=none,250 road=8
+A, life 0.6: d4 life=40 caps=none,250 road=life:0.6
+A, life 0.6, without two coins: d4 life=40 caps=none,250 road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+A, life 1.5: d4 life=40 caps=none,250 road=life:1.5
+A, life 1.5, without two coins: d4 life=40 caps=none,250 road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+A, life 3: d4 life=40 caps=none,250 road=life:3
+A, life 3, without two coins: d4 life=40 caps=none,250 road=life:3 drop=TACUSDT,PIEVERSEUSDT
+A, first ms missed: d4 life=40 caps=none,250 first=1
+A, half of fast winners missed: d4 life=40 caps=none,250 missed=50
+A, stop at market: d4 life=40 caps=none,250 stop=now
+D4 40, 4ms: d4 life=40 road=4
+D4 40, 4ms, without two coins: d4 life=40 road=4 drop=TACUSDT,PIEVERSEUSDT
+D4 40, 3ms: d4 life=40 road=3
+D4 40, 3ms, without two coins: d4 life=40 road=3 drop=TACUSDT,PIEVERSEUSDT
+D4 40, 6ms: d4 life=40 road=6
+D4 40, 8ms: d4 life=40 road=8
+D4 40, life 0.6: d4 life=40 road=life:0.6
+D4 40, life 0.6, without two coins: d4 life=40 road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+D4 40, life 1.5: d4 life=40 road=life:1.5
+D4 40, life 1.5, without two coins: d4 life=40 road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+D4 40, life 3: d4 life=40 road=life:3
+D4 40, life 3, without two coins: d4 life=40 road=life:3 drop=TACUSDT,PIEVERSEUSDT
+D4 40, first ms missed: d4 life=40 first=1
+D4 40, half of fast winners missed: d4 life=40 missed=50
+D4 40, stop at market: d4 life=40 stop=now
