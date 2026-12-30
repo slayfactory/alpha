@@ -1,0 +1,43 @@
+== sends and pictures
+month	cell	sends	picture
+202612	3503	1136	1116
+202612	3506	1136	1116
+202612	3508	1136	1116
+202612	3703	3587	3503
+202612	3704	3591	3507
+202612	3706	3588	3504
+202612	3708	3588	3504
+== vendor hours
+2026-12	coin_hours_asked	584
+2026-12	without_a_vendor_file	14
+ok sends without a book	202612	3503	1.76 % of the sends; -0.23 % of those whose hour the vendor holds; its hours absent for 1.98 %
+ok sends without a book	202612	3506	1.76 % of the sends; -0.23 % of those whose hour the vendor holds; its hours absent for 1.98 %
+ok sends without a book	202612	3508	1.76 % of the sends; -0.23 % of those whose hour the vendor holds; its hours absent for 1.98 %
+ok sends without a book	202612	3703	2.34 % of the sends; 0.37 % of those whose hour the vendor holds; its hours absent for 1.98 %
+ok sends without a book	202612	3704	2.34 % of the sends; 0.36 % of those whose hour the vendor holds; its hours absent for 1.98 %
+ok sends without a book	202612	3706	2.34 % of the sends; 0.37 % of those whose hour the vendor holds; its hours absent for 1.98 %
+ok sends without a book	202612	3708	2.34 % of the sends; 0.37 % of those whose hour the vendor holds; its hours absent for 1.98 %
+ok stops without a print	grid 0	0 of 4661 stopped
+ok stops without a print	grid 250	0 of 4697 stopped
+ok stops without a print	grid 500	0 of 4679 stopped
+ok stops without a print	grid 750	0 of 4618 stopped
+== crossed and new sends
+LIST pass 1: judged 20 refused, new 19, first list 20
+LIST pass 2: judged 21 refused, new 1, first list 20
+== the gate, version 4 lot by lot
+gate pass 1 p0: stored 104, here 104, stored only 0, here only 0
+gate pass 1 p500: stored 101, here 101, stored only 0, here only 0
+gate pass 1 p250: stored 103, here 103, stored only 0, here only 0
+gate pass 1 p750: stored 102, here 102, stored only 0, here only 0
+gate pass 2 p0: stored 104, here 104, stored only 0, here only 0
+gate pass 2 p500: stored 101, here 101, stored only 0, here only 0
+gate pass 2 p250: stored 103, here 103, stored only 0, here only 0
+gate pass 2 p750: stored 102, here 102, stored only 0, here only 0
+== quotes
+quotes' walk equal, 33759 quotes
+== lots the tables' rules changed
+faults	2026-12-19_2026-12-29	3	empty book 0	open 0
+faults	2026-12-19_2026-12-29	4	empty book 0	open 0
+faults	2026-12-19_2026-12-29	6	empty book 0	open 0
+faults	2026-12-19_2026-12-29	8	empty book 0	open 0
+== C's still sticks on under 235 closes: month, sticks, of them in the contract's first 7 days
