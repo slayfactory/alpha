@@ -1,0 +1,124 @@
+# TK-1125 H-642, double-set.md items 11 - 14; run by alpha-rows (t3/tk1125-fast-rows @ 8f4fb398d)
+v4, 4ms: v4 road=4
+v4, 4ms, without two coins: v4 road=4 drop=TACUSDT,PIEVERSEUSDT
+D4, 4ms: d4 road=4
+D4, 4ms, without two coins: d4 road=4 drop=TACUSDT,PIEVERSEUSDT
+f, 4ms: f road=4
+f, 4ms, without two coins: f road=4 drop=TACUSDT,PIEVERSEUSDT
+D4 40, 4ms: d4 life=40 road=4
+D4 40, 4ms, without two coins: d4 life=40 road=4 drop=TACUSDT,PIEVERSEUSDT
+f 40, 4ms: f life=40 road=4
+f 40, 4ms, without two coins: f life=40 road=4 drop=TACUSDT,PIEVERSEUSDT
+A, 4ms: d4 life=40 caps=none,250 road=4
+A, 4ms, without two coins: d4 life=40 caps=none,250 road=4 drop=TACUSDT,PIEVERSEUSDT
+B, 4ms: d4 life=40 caps=300 road=4
+B, 4ms, without two coins: d4 life=40 caps=300 road=4 drop=TACUSDT,PIEVERSEUSDT
+v4, 3ms: v4 road=3
+v4, 3ms, without two coins: v4 road=3 drop=TACUSDT,PIEVERSEUSDT
+D4, 3ms: d4 road=3
+D4, 3ms, without two coins: d4 road=3 drop=TACUSDT,PIEVERSEUSDT
+f, 3ms: f road=3
+f, 3ms, without two coins: f road=3 drop=TACUSDT,PIEVERSEUSDT
+D4 40, 3ms: d4 life=40 road=3
+D4 40, 3ms, without two coins: d4 life=40 road=3 drop=TACUSDT,PIEVERSEUSDT
+f 40, 3ms: f life=40 road=3
+f 40, 3ms, without two coins: f life=40 road=3 drop=TACUSDT,PIEVERSEUSDT
+A, 3ms: d4 life=40 caps=none,250 road=3
+A, 3ms, without two coins: d4 life=40 caps=none,250 road=3 drop=TACUSDT,PIEVERSEUSDT
+B, 3ms: d4 life=40 caps=300 road=3
+B, 3ms, without two coins: d4 life=40 caps=300 road=3 drop=TACUSDT,PIEVERSEUSDT
+v4, life 0.6: v4 road=life:0.6
+v4, life 0.6, without two coins: v4 road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+D4, life 0.6: d4 road=life:0.6
+D4, life 0.6, without two coins: d4 road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+f, life 0.6: f road=life:0.6
+f, life 0.6, without two coins: f road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+D4 40, life 0.6: d4 life=40 road=life:0.6
+D4 40, life 0.6, without two coins: d4 life=40 road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+f 40, life 0.6: f life=40 road=life:0.6
+f 40, life 0.6, without two coins: f life=40 road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+A, life 0.6: d4 life=40 caps=none,250 road=life:0.6
+A, life 0.6, without two coins: d4 life=40 caps=none,250 road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+B, life 0.6: d4 life=40 caps=300 road=life:0.6
+B, life 0.6, without two coins: d4 life=40 caps=300 road=life:0.6 drop=TACUSDT,PIEVERSEUSDT
+v4, life 1.5: v4 road=life:1.5
+v4, life 1.5, without two coins: v4 road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+D4, life 1.5: d4 road=life:1.5
+D4, life 1.5, without two coins: d4 road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+f, life 1.5: f road=life:1.5
+f, life 1.5, without two coins: f road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+D4 40, life 1.5: d4 life=40 road=life:1.5
+D4 40, life 1.5, without two coins: d4 life=40 road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+f 40, life 1.5: f life=40 road=life:1.5
+f 40, life 1.5, without two coins: f life=40 road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+A, life 1.5: d4 life=40 caps=none,250 road=life:1.5
+A, life 1.5, without two coins: d4 life=40 caps=none,250 road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+B, life 1.5: d4 life=40 caps=300 road=life:1.5
+B, life 1.5, without two coins: d4 life=40 caps=300 road=life:1.5 drop=TACUSDT,PIEVERSEUSDT
+v4, life 3: v4 road=life:3
+v4, life 3, without two coins: v4 road=life:3 drop=TACUSDT,PIEVERSEUSDT
+D4, life 3: d4 road=life:3
+D4, life 3, without two coins: d4 road=life:3 drop=TACUSDT,PIEVERSEUSDT
+f, life 3: f road=life:3
+f, life 3, without two coins: f road=life:3 drop=TACUSDT,PIEVERSEUSDT
+D4 40, life 3: d4 life=40 road=life:3
+D4 40, life 3, without two coins: d4 life=40 road=life:3 drop=TACUSDT,PIEVERSEUSDT
+f 40, life 3: f life=40 road=life:3
+f 40, life 3, without two coins: f life=40 road=life:3 drop=TACUSDT,PIEVERSEUSDT
+A, life 3: d4 life=40 caps=none,250 road=life:3
+A, life 3, without two coins: d4 life=40 caps=none,250 road=life:3 drop=TACUSDT,PIEVERSEUSDT
+B, life 3: d4 life=40 caps=300 road=life:3
+B, life 3, without two coins: d4 life=40 caps=300 road=life:3 drop=TACUSDT,PIEVERSEUSDT
+D4 30, 4ms: d4 life=30
+D4 60, 4ms: d4 life=60
+f 30, 4ms: f life=30
+f 60, 4ms: f life=60
+v4, first ms missed: v4 first=1
+D4, first ms missed: d4 first=1
+f, first ms missed: f first=1
+D4 40, first ms missed: d4 life=40 first=1
+f 40, first ms missed: f life=40 first=1
+A, first ms missed: d4 life=40 caps=none,250 first=1
+B, first ms missed: d4 life=40 caps=300 first=1
+v4, half of fast winners missed: v4 missed=50
+D4, half of fast winners missed: d4 missed=50
+f, half of fast winners missed: f missed=50
+D4 40, half of fast winners missed: d4 life=40 missed=50
+f 40, half of fast winners missed: f life=40 missed=50
+A, half of fast winners missed: d4 life=40 caps=none,250 missed=50
+B, half of fast winners missed: d4 life=40 caps=300 missed=50
+v4, stop at market: v4 stop=now
+D4, stop at market: d4 stop=now
+f, stop at market: f stop=now
+D4 40, stop at market: d4 life=40 stop=now
+f 40, stop at market: f life=40 stop=now
+A, stop at market: d4 life=40 caps=none,250 stop=now
+B, stop at market: d4 life=40 caps=300 stop=now
+all sticks 200: d4 life=40 caps=200
+still sticks 200: d4 life=40 caps=none,200
+all sticks 250: d4 life=40 caps=250
+still sticks 250: d4 life=40 caps=none,250
+all sticks 300: d4 life=40 caps=300
+still sticks 300: d4 life=40 caps=none,300
+all sticks 350: d4 life=40 caps=350
+still sticks 350: d4 life=40 caps=none,350
+all sticks 400: d4 life=40 caps=400
+still sticks 400: d4 life=40 caps=none,400
+all sticks 500: d4 life=40 caps=500
+still sticks 500: d4 life=40 caps=none,500
+# drop one coin (item 13), output double-set/h642-drop.tsv
+A, without TACUSDT: d4 life=40 caps=none,250 drop=TACUSDT
+A, without PIEVERSEUSDT: d4 life=40 caps=none,250 drop=PIEVERSEUSDT
+B, without TACUSDT: d4 life=40 caps=300 drop=TACUSDT
+B, without PIEVERSEUSDT: d4 life=40 caps=300 drop=PIEVERSEUSDT
+D4 40, without TACUSDT: d4 life=40 drop=TACUSDT
+D4 40, without PIEVERSEUSDT: d4 life=40 drop=PIEVERSEUSDT
+all sticks 350, without TACUSDT: d4 life=40 caps=350 drop=TACUSDT
+all sticks 350, without PIEVERSEUSDT: d4 life=40 caps=350 drop=PIEVERSEUSDT
+all sticks 400, without TACUSDT: d4 life=40 caps=400 drop=TACUSDT
+all sticks 400, without PIEVERSEUSDT: d4 life=40 caps=400 drop=PIEVERSEUSDT
+still sticks 400, without TACUSDT: d4 life=40 caps=none,400 drop=TACUSDT
+still sticks 400, without PIEVERSEUSDT: d4 life=40 caps=none,400 drop=PIEVERSEUSDT
+# f with the still sticks capped, output double-set/h642-fstill.tsv
+f still 250: f caps=none,250
+f still 250 now: f caps=none,250 stop=now
