@@ -64,13 +64,13 @@ walk() {
   wall warm; s=$(date +%s); room
   $LOOK assembly --range $N $FROM $TO $V 0 0 0 --variants $VARIANTS --gaps --no-crossing-ok --tape $TICKS --out $V/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
   wall gaps; s=$(date +%s)
-  # two grids at a time: four at once were killed at an 8 GB limit
+  # PAR grids at a time: four at once were killed at an 8 GB limit, so four need a unit of 16 GB
   for p in $GRIDS; do
     $WALK book walk --beyond-after --fills in/p$p/fills.tsv --store store --stored-only $TAPE \
       --stop-at 0,2,3,4,6,8,16,103,104,106,108,112,116,132 --ticks $TICKS --signal "$SIGNAL" \
       --grid-mo $GRIDMO --threads 3 --out walk-p$p.tsv > walk-p$p.summary 2> walk-p$p.err &
     pids="$pids $!"
-    [ $(echo $pids | wc -w) -lt 2 ] || { for x in $pids; do wait $x || { tail -n 5 walk-p*.err; exit 1; }; done; pids=; }
+    [ $(echo $pids | wc -w) -lt ${PAR:-4} ] || { for x in $pids; do wait $x || { tail -n 5 walk-p*.err; exit 1; }; done; pids=; }
   done
   for x in $pids; do wait $x || { tail -n 5 walk-p*.err; exit 1; }; done
   head -1 walk-p0.tsv > walk.tsv
