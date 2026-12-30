@@ -413,19 +413,19 @@ fn a_word_holds_over_every_reading_it_is_made_of() {
     stick.book = false;
     let g = one(vec![lot(Stream::V4, "AAA", 0, 0.5), stick]);
     let specs = [parse("C: d4").unwrap(), parse("four: v4").unwrap()];
-    let pair = [Pairing::parse("C|four").unwrap()];
+    let pair = [Pairing::parse("C [send]|four [send]").unwrap()];
     let out = marks(&g, None, &specs, &pair, 1).unwrap();
     // with every lot 125 $ against version 4's 25 $, a base under 300 $ and 100 $ over: too few; without the stick: no
     assert!(
-        out.contains("\tall lots\tC\tfour\tusd 125.0\tbase 25.0"),
+        out.contains("\tall lots\tC [send]\tfour [send]\tusd 125.0\tbase 25.0"),
         "{out}"
     );
     assert!(
-        out.contains("\tpictured\tC\tfour\tusd 25.0\tbase 25.0"),
+        out.contains("\tpictured\tC [send]\tfour [send]\tusd 25.0\tbase 25.0"),
         "{out}"
     );
     assert!(
-        out.contains("word\t2026-02-01_2026-07-31\tC\ttoo few days\n"),
+        out.contains("word\t2026-02-01_2026-07-31\tC [send]\ttoo few days\n"),
         "{out}"
     );
 }

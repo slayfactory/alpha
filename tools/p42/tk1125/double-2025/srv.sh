@@ -210,13 +210,16 @@ tables() {
   wall tables
 }
 # C's still sticks on under 235 of the still line's 240 minute closes, by month, and those in a contract's first 7 days
-# (the contract's first day = its first tick file, names only): no $. still.tsv = coin, fill ms, closes, young.
+# (the contract's first day = its first tick file, names only; a file of 2025-06-28, the day 2025's store begins, gives no age):
+# no $. still.tsv = coin, fill ms, closes, young.
 still() {
-  local coin t n first
+  local coin t n first young
   : > "$D/still.tsv"
   while IFS=$'\t' read -r coin t n; do
     first=$(ls "$STORE/$coin" | sed -n "s/^$coin-\([0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\)\.tk$/\1/p" | sort | sed -n 1p)
-    printf '%s\t%s\t%s\t%d\n' "$coin" "$t" "$n" $(( t / 86400000 < $(date -u -d "$first" +%s) / 86400 + 7 )) >> "$D/still.tsv"
+    young=$(( t / 86400000 < $(date -u -d "$first" +%s) / 86400 + 7 ))
+    [ "$first" != 2025-06-28 ] || young=0
+    printf '%s\t%s\t%s\t%d\n' "$coin" "$t" "$n" "$young" >> "$D/still.tsv"
   done < <(awk -F'\t' 'BEGIN{OFS="\t"} $1=="still-c"{print $4,$5,$6}' "$D/dump.log" | sort -u)
   echo "== C's still sticks on under 235 closes: month, sticks, of them in the contract's first 7 days"
   awk -F'\t' 'BEGIN{OFS="\t"} !(($1 FS int($2/60000)) in seen){seen[$1 FS int($2/60000)]=1; m=strftime("%Y-%m", int($2/1000)+14400, 1); n[m]++; y[m]+=$4}
