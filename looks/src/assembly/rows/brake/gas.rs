@@ -48,6 +48,9 @@ const RANDOM: usize = 200;
 /// One stick: a coin and side, fills at most this far apart, ms.
 const STICK_MS: i64 = 60_000;
 const NAMED: &str = "k1.5 u2";
+const NAMED_CEIL: &str = "S<=250";
+/// The maker and the taker fee of a stopped lot, shares.
+const FEES: f64 = 0.00049;
 const SMALL_FALL: f64 = 8.5;
 const SMALL_BAD: f64 = 9.0;
 const REWARD: f64 = 1.8;
@@ -59,6 +62,8 @@ enum Kind {
     Cell,
     Plain,
     Moved,
+    /// item 7: a ceiling on the order, or the size by stop + slip
+    Ceil,
 }
 
 struct Line {
@@ -74,7 +79,61 @@ fn rule(form: Form, k: f64, under: f64) -> Rule<'static> {
         under,
         compound: false,
         chosen: None,
+        cap_stick: f64::INFINITY,
+        cap_own: f64::INFINITY,
+        by_slip: false,
     }
+}
+
+/// Item 7's rows, on SET: the ruler first.
+fn ceilings() -> Vec<Line> {
+    let ruler = rule(LAUNCH, 1.0, f64::INFINITY);
+    let line = |name: String, rule| Line {
+        name,
+        kind: Kind::Ceil,
+        rule,
+    };
+    let mut out = vec![Line {
+        name: "ruler".to_string(),
+        kind: Kind::Ruler,
+        rule: ruler,
+    }];
+    for c in [250.0, 300.0, 400.0] {
+        out.push(line(
+            format!("S<={c}"),
+            Rule {
+                cap_stick: c,
+                ..ruler
+            },
+        ));
+    }
+    for c in [250.0, 300.0, 400.0] {
+        out.push(line(
+            format!("all<={c}"),
+            Rule {
+                cap_stick: c,
+                cap_own: c,
+                ..ruler
+            },
+        ));
+    }
+    out.push(line(
+        "slip".to_string(),
+        Rule {
+            by_slip: true,
+            ..ruler
+        },
+    ));
+    for k in [1.25, 1.5] {
+        out.push(line(
+            format!("S<=250 k{k} u2"),
+            Rule {
+                cap_stick: 250.0,
+                ..rule(LAUNCH, k, 0.02)
+            },
+        ));
+    }
+    out
 }
 
 fn lines() -> Vec<Line> {
@@ -128,6 +187,8 @@ fn lines() -> Vec<Line> {
 struct Side {
     prep: Vec<Prep>,
     books: Arc<Books>,
+    /// of each lot the engine left by the stop, the loss above its stop and the two fees, a share of the price
+    slips: Vec<f64>,
 }
 
 type Books = HashMap<(u32, String, i8, i64), Book>;
@@ -172,9 +233,15 @@ fn side(
             ((o.grid, coin, o.sd, o.t_in), o)
         })
         .collect::<Books>();
+    let slips = prep
+        .iter()
+        .filter(|p| cell.study.cases.meta.get(p.at).is_some_and(|m| m.how == 4))
+        .map(|p| (-p.lot.net - p.lot.stop_share() - FEES).max(0.0))
+        .collect();
     Ok(Side {
         prep,
         books: Arc::new(books),
+        slips,
     })
 }
 
@@ -204,6 +271,10 @@ fn table<'a>(
     name: &str,
     book: &'static str,
     sides: &[&'a Side],
+    // the size by stop + slip: the mean slip and the number that keeps the mean order
+    (slip, keep): (f64, f64),
+    // a coin, side and fill time whose stick is left out of the book
+    without: Option<&(String, i8, i64)>,
 ) -> Result<Table<'a>> {
     let first = load::day_of(span.from);
     let days = usize::try_from(load::day_of(span.to) - first + 1)?;
@@ -228,6 +299,11 @@ fn table<'a>(
         let mut by_day = vec![Vec::new(); days];
         for (p, s) in at {
             let l = &p.lot;
+            if without.is_some_and(|(coin, sd, t)| {
+                *coin == l.coin && *sd == l.sd && (l.t_in - t).abs() <= STICK_MS
+            }) {
+                continue;
+            }
             let found = s
                 .books
                 .get(&(l.grid, l.coin.clone(), l.sd, l.t_in))
@@ -255,7 +331,10 @@ fn table<'a>(
                 v.push(k);
             }
             day.push(d);
-            lots.push(Item::new(p, found, key, p.stick));
+            let mut item = Item::new(p, found, key, p.stick);
+            let stop = l.stop_share() + FEES;
+            item.slip = keep * stop / (stop + slip);
+            lots.push(item);
         }
         let from = (0..days)
             .map(|s| {
@@ -692,9 +771,45 @@ struct Out {
     months: String,
     compound: String,
     plain: String,
+    worst: String,
 }
 
-fn read_table(t: &Table<'_>, range: usize, out: &mut Out, reads: &mut Vec<Read>) -> Result<()> {
+/// The five worst lots a row took (of all four grids, one line a coin, side and fill).
+fn worst(out: &mut String, t: &Table<'_>, name: &str, c: &Counted) {
+    let mut seen: BTreeMap<(&str, i8, i64), (f64, f64)> = BTreeMap::new();
+    for (g, d) in t.grids.iter().zip(&c.dealt) {
+        for k in &d.took {
+            if let Some(item) = g.lots.get(k.at) {
+                let l = &item.prep.lot;
+                let e = seen
+                    .entry((l.coin.as_str(), l.sd, l.t_in))
+                    .or_insert((0.0, 0.0));
+                if k.pnl < e.0 {
+                    *e = (k.pnl, k.size);
+                }
+            }
+        }
+    }
+    let mut v: Vec<_> = seen.into_iter().collect();
+    v.sort_by(|a, b| a.1 .0.total_cmp(&b.1 .0));
+    for (at, ((coin, sd, t_in), (pnl, size))) in v.into_iter().take(5).enumerate() {
+        let _ = writeln!(
+            out,
+            "{}\t{}\t{name}\t{}\t{coin}\t{sd}\t{t_in}\t{pnl:.2}\t{size:.1}",
+            t.range,
+            t.book,
+            at + 1
+        );
+    }
+}
+
+fn read_table(
+    t: &Table<'_>,
+    set: &[Line],
+    range: usize,
+    out: &mut Out,
+    reads: &mut Vec<Read>,
+) -> Result<()> {
     let plains = curve(t)?;
     for p in &plains {
         let _ = writeln!(
@@ -703,10 +818,11 @@ fn read_table(t: &Table<'_>, range: usize, out: &mut Out, reads: &mut Vec<Read>)
             t.range, t.book, p.k, p.bad, p.usd
         );
     }
-    for line in lines() {
+    for line in set {
         let r = [line.rule; 4];
         let c = counted(t, &r);
         let worst = bad(t, &r)?;
+        self::worst(&mut out.worst, t, &line.name, &c);
         for (i, (sd, side)) in [(0, "all"), (1, "long"), (-1, "short")]
             .into_iter()
             .enumerate()
@@ -754,7 +870,7 @@ fn read_table(t: &Table<'_>, range: usize, out: &mut Out, reads: &mut Vec<Read>)
             reward: lots_of(t, &c, 0).reward,
             twin_usd: f64::NAN,
         };
-        if matches!(line.kind, Kind::Cell | Kind::Moved) {
+        if matches!(line.kind, Kind::Cell | Kind::Moved | Kind::Ceil) {
             let Plain {
                 k, bad: twin_bad, ..
             } = twin(&plains, all(&worst))?;
@@ -763,7 +879,8 @@ fn read_table(t: &Table<'_>, range: usize, out: &mut Out, reads: &mut Vec<Read>)
             let pl = lots_of(t, &p, 0);
             read.twin_usd = all(&p.usd);
             // the paired draws are long: only where the row earns more than its twin, and for the named cell
-            let share = if read.usd > read.twin_usd || line.name == NAMED {
+            let share = if read.usd > read.twin_usd || line.name == NAMED || line.name == NAMED_CEIL
+            {
                 paired(t, &line.rule, &plain)?
             } else {
                 f64::NAN
@@ -806,9 +923,12 @@ fn choice(reads: &[Read], names: &[String]) -> String {
                 .iter()
                 .find(|r| r.range == range && r.book == book && r.name == name)
         };
+        let ceil = !reads.iter().any(|r| r.kind == Kind::Cell);
+        let kind = if ceil { Kind::Ceil } else { Kind::Cell };
+        let named = if ceil { NAMED_CEIL } else { NAMED };
         let cells: Vec<&Read> = reads
             .iter()
-            .filter(|r| r.book == book && r.kind == Kind::Cell)
+            .filter(|r| r.book == book && r.kind == kind)
             .collect();
         if cells.is_empty() {
             continue;
@@ -833,10 +953,10 @@ fn choice(reads: &[Read], names: &[String]) -> String {
                 );
             }
         }
-        let get = |k: usize| of(k, NAMED).map_or(f64::NAN, Read::above);
+        let get = |k: usize| of(k, named).map_or(f64::NAN, Read::above);
         let _ = writeln!(
             out,
-            "{book}\tnamed\t-\t{NAMED}\t-\t{:.2}\t{:.2}",
+            "{book}\tnamed\t-\t{named}\t-\t{:.2}\t{:.2}",
             get(0),
             get(1)
         );
@@ -845,7 +965,8 @@ fn choice(reads: &[Read], names: &[String]) -> String {
             .filter(|r| r.range == 0 && r.above() > 0.0)
             .filter(|r| of(1, &r.name).is_some_and(|x| x.above() > 0.0))
             .count();
-        let _ = writeln!(out, "{book}\tbeat_both\t-\t{both} of 9\t-\t-\t-");
+        let n = cells.len() / 2;
+        let _ = writeln!(out, "{book}\tbeat_both\t-\t{both} of {n}\t-\t-\t-");
     }
     out
 }
@@ -902,11 +1023,12 @@ fn life(
                 .map(|prep| Side {
                     prep,
                     books: Arc::clone(&books),
+                    slips: Vec::new(),
                 })
                 .collect();
             let tables = sides
                 .iter()
-                .map(|s| table(a, span, &range.name, "v4", &[s]))
+                .map(|s| table(a, span, &range.name, "v4", &[s], (0.0, 1.0), None))
                 .collect::<Result<Vec<_>>>()?;
             let plains = (LOW..=HIGH)
                 .map(|n| {
@@ -968,6 +1090,7 @@ pub(in crate::assembly) fn run(
         );
         return life(a, spans, ranges, slow_spans, slow, clock);
     }
+    ensure!(!a.gas_ceil || clock.s != 0, "--gas-ceil is read on SET");
     let with_set = clock.s != 0;
     ensure!(
         ranges.len() == 2 && a.quotes.len() == if with_set { 4 } else { 2 },
@@ -988,8 +1111,10 @@ pub(in crate::assembly) fn run(
             "range\tbook\trow\tfall_of_top_pct\trr\tusd\torder\tmax_order\tmost_out\n",
         ),
         plain: String::from("range\tbook\tk\tbad_pct\tusd\n"),
+        worst: String::from("range\tbook\trow\trank\tcoin\tsd\tt_in_ms\tusd\tsize\n"),
     };
     let mut reads = Vec::new();
+    let mut by_slip = (0.0, 1.0);
     for (i, (span, range)) in spans.iter().zip(ranges).enumerate() {
         let quotes = |at: usize| a.quotes.get(at).context("a quotes file");
         let v4 = side(a, span, range, (clock.flight, clock.v4), quotes(i)?, false)?;
@@ -1009,12 +1134,34 @@ pub(in crate::assembly) fn run(
         } else {
             None
         };
-        let mut books: Vec<(&'static str, Vec<&Side>)> = vec![("v4", vec![&v4])];
+        let mut books: Vec<(&'static str, Vec<&Side>)> = Vec::new();
+        if !a.gas_ceil {
+            books.push(("v4", vec![&v4]));
+        }
         if let Some(s) = &s {
             books.push(("SET", vec![&v4, s]));
+            // the size by stop + slip: both numbers from the first range's lots of SET, carried to the second
+            if i == 0 {
+                let slips: Vec<f64> = v4.slips.iter().chain(&s.slips).copied().collect();
+                let slip = mean(&slips);
+                let (mut was, mut new) = (0.0, 0.0);
+                for p in v4.prep.iter().chain(&s.prep) {
+                    let stop = p.lot.stop_share() + FEES;
+                    was += p.size.min(CAP);
+                    new += p.size.min(CAP) * stop / (stop + slip);
+                }
+                by_slip = (slip, was / new);
+                println!(
+                    "slip\t{:.4} % over {} stopped lots\tmean order kept by x {:.4}",
+                    100.0 * slip,
+                    slips.len(),
+                    by_slip.1
+                );
+            }
         }
+        let set = if a.gas_ceil { ceilings() } else { lines() };
         for (book, sides) in books {
-            let t = table(a, span, &range.name, book, &sides)?;
+            let t = table(a, span, &range.name, book, &sides, by_slip, None)?;
             let ruler = counted(&t, &[rule(LAUNCH, 1.0, f64::INFINITY); 4]);
             println!(
                 "gate\t{}\t{book}\t{:.2} $\t{} lots without a book picture",
@@ -1022,13 +1169,44 @@ pub(in crate::assembly) fn run(
                 ruler.usd.first().copied().unwrap_or(0.0),
                 t.blind
             );
-            read_table(&t, i, &mut out, &mut reads)?;
+            read_table(&t, &set, i, &mut out, &mut reads)?;
+            if a.gas_ceil && i == 0 {
+                // the ruler's worst lot's stick out of the book
+                let mut lost: Vec<(f64, (String, i8, i64))> = Vec::new();
+                for (g, d) in t.grids.iter().zip(&ruler.dealt) {
+                    for k in &d.took {
+                        if let Some(item) = g.lots.get(k.at) {
+                            let l = &item.prep.lot;
+                            lost.push((k.pnl, (l.coin.clone(), l.sd, l.t_in)));
+                        }
+                    }
+                }
+                let worst = lost
+                    .into_iter()
+                    .min_by(|a, b| a.0.total_cmp(&b.0))
+                    .context("a lot")?;
+                println!(
+                    "without\t{}\t{}\t{}\t{:.2} $",
+                    worst.1 .0, worst.1 .1, worst.1 .2, worst.0
+                );
+                let t = table(
+                    a,
+                    span,
+                    &range.name,
+                    "SET-x",
+                    &sides,
+                    by_slip,
+                    Some(&worst.1),
+                )?;
+                read_table(&t, &set, i, &mut out, &mut reads)?;
+            }
         }
     }
     let names: Vec<String> = ranges.iter().map(|r| r.name.clone()).collect();
     for (name, body) in [
         ("gas-rows.tsv", &out.rows),
         ("gas-plain.tsv", &out.plain),
+        ("gas-worst.tsv", &out.worst),
         ("gas-twins.tsv", &out.twins),
         ("gas-random.tsv", &out.random),
         ("gas-months.tsv", &out.months),

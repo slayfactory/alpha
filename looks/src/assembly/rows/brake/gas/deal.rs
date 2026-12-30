@@ -42,6 +42,8 @@ pub struct Item<'a> {
     pub stick: bool,
     /// version 4's order, $
     pub base: f64,
+    /// what the size by stop + slip makes of it, a multiple
+    pub slip: f64,
     /// the multiples already priced
     pub at: Vec<OnceLock<Box<Priced>>>,
 }
@@ -71,6 +73,7 @@ impl<'a> Item<'a> {
             key,
             stick,
             base: prep.size.min(CAP),
+            slip: 1.0,
             at,
         }
     }
@@ -112,9 +115,20 @@ impl<'a> Item<'a> {
         asked.min(cap).max(self.base)
     }
 
-    /// The order at `g` times version 4's (on the step of `STEP`).
-    pub fn priced(&self, g: f64) -> Option<&Priced> {
-        let n = level(g);
+    /// The order at `g` times version 4's, at most `cap` $.
+    pub fn priced_under(&self, g: f64, cap: f64) -> Option<&Priced> {
+        let p = self.priced(level(g))?;
+        if p.size <= cap + 1e-9 {
+            return Some(p);
+        }
+        // the step below the ceiling, so that the order is never over it
+        #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+        let under = (cap / self.base / STEP).floor().max(0.0) as usize;
+        self.priced(under.min(level(g)))
+    }
+
+    /// The order at the multiple of step `n`.
+    fn priced(&self, n: usize) -> Option<&Priced> {
         let slot = self.at.get(n)?;
         Some(&**slot.get_or_init(|| {
             let size = self.filled(multiple(n));
@@ -145,6 +159,11 @@ pub struct Rule<'a> {
     pub compound: bool,
     /// the random control: the lots enlarged, by place, in place of the state
     pub chosen: Option<&'a [bool]>,
+    /// the most an order of the sticks and of version 4 may be, $
+    pub cap_stick: f64,
+    pub cap_own: f64,
+    /// each order sized by its stop + the mean slip
+    pub by_slip: bool,
 }
 
 /// A side's $ and largest fall of the closed path.
@@ -273,7 +292,13 @@ pub fn deal(
             1.0
         };
         let work = DEPOSIT * grown;
-        let Some(p) = l.priced(g * grown) else {
+        let slip = if rule.by_slip { l.slip } else { 1.0 };
+        let cap = if l.stick {
+            rule.cap_stick
+        } else {
+            rule.cap_own
+        };
+        let Some(p) = l.priced_under(g * grown * slip, cap) else {
             continue;
         };
         if p.size <= 1e-9 {
@@ -285,8 +310,9 @@ pub fn deal(
         if ends.is_some_and(|(stick, own)| stick > t_in || (l.stick && own > t_in)) {
             continue;
         }
-        // the deposit admits a lot as the ruler does: by version 4's size (the brake's share of it), the larger part beside
-        let admit = l.base * g.min(1.0) * grown;
+        // the deposit admits a lot as the ruler does: by version 4's size (the brake's share of it), the larger part beside; a
+        // lot made smaller holds what it is
+        let admit = (l.base * g.min(1.0) * grown).min(p.size);
         if held.iter().map(|h| h.1).sum::<f64>() + admit > work + 1e-9 {
             continue;
         }

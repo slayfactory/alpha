@@ -159,6 +159,9 @@ pub struct Args {
     /// lots range by range, then of the sticks'
     #[arg(long, requires_all = ["stick_cells", "second_range", "quotes"], conflicts_with_all = ["brake", "sticks", "score", "versions", "site", "only", "variants", "exits", "forward", "after_fill", "second_cells", "brake_road"])]
     pub brake_gas: bool,
+    /// with `--brake-gas`: item 7's rows on SET (an order ceiling, the size by stop + slip) in place of the grid's
+    #[arg(long, requires = "brake_gas")]
+    pub gas_ceil: bool,
     /// H-635: the same ranges' 8 ms lots, `--range`'s seven words
     #[arg(long, num_args = 7)]
     pub slow_range: Vec<String>,
