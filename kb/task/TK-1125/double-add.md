@@ -6,24 +6,24 @@ Owner: «выясни как удвоить прибыль без просадк
 
 ## Result
 
-**No row of the add makes as much money as version 4, on either range: nothing doubles and nothing comes near.** $ are February - July | 1 October - 18 December 2026, 4 ms, brake on. Version 4: 4 362 | 1 366 $ (the ruler reproduced to the dollar). Twice = 8 720 | 2 730, near = 7 415 | 2 320.
+**The add does not beat a larger first order anywhere: thesis false on both ranges.** $ are February - July | 1 October - 18 December 2026, 4 ms, brake on. Version 4: 4 362 | 1 366 $ (reproduced to the dollar). Twice = 8 720 | 2 730, near = 7 415 | 2 320: nothing comes near.
 
 | row | $ | largest fall % | bad case % | risk-reward | larger version 4 at the same bad case, $ (share of redraws the row beats it) |
 |---|---|---|---|---|---|
 | version 4 | 4 362 \| 1 366 | 7.11 \| 7.14 | 7.35 \| 7.53 | 1.98 \| 2.15 | - |
-| **most $:** +0.5 stop, half, post-only, stop of the whole at risk, third sold | 3 682 \| 1 049 | 8.35 \| 7.70 | 9.47 \| 8.53 | 1.96 \| 2.05 | 6 344 \| 1 513 (0 %) |
-| **by the written rule:** the same with the stop at entry | 3 287 \| 673 | 7.61 \| 9.33 (over 8.5) | 8.14 \| 10.28 (over 9) | 2.64 \| 2.60 | 5 376 \| 1 960 (0 %) |
+| **most $:** post-only at +0.5 stop, half, **stop left** (item 6) | 4 299 \| 1 492 | 9.15 \| 7.36 | 10.30 \| 8.43 | 1.76 \| 2.04 | 6 613 \| 1 513 (0 \| 32 %) |
+| the same, whole (item 6) | 4 095 \| 1 562 | 10.15 \| 8.20 | 12.39 \| 9.02 | 1.63 \| 1.99 | 6 899 \| 1 779 (0 \| 9 %) |
+| half, stop of the whole at risk (item 3) | 3 682 \| 1 049 | 8.35 \| 7.70 | 9.47 \| 8.53 | 1.96 \| 2.05 | 6 344 \| 1 513 (0 \| 0 %) |
+| half, stop at entry (item 3, chosen by the written rule) | 3 287 \| 673 | 7.61 \| 9.33 | 8.14 \| 10.28 | 2.64 \| 2.60 | 5 376 \| 1 960 (0 \| 0 %) |
 
-**Why it loses.**
-1. The added part itself is paid, but little: +119 | +77 $ (post-only). The same add at a random moment of the same lot loses -612 | -156 $, so the point is real.
-2. The moved stop takes more than that from the first part of the same lots: -374 | -304 $. Lots that pay are taken out before the colour ends (won 62.3 → 55.4 % | 58.3 → 50.2 %).
-3. The rest of the gap (-425 | -90 $) is the knock-on on the deposit (the brake's sizes, which lots fit); it was not split.
+**Why.**
+1. The added part is paid: +328 | +225 $ (half, stop left); the same add at a random moment of the lot loses -607 | -161 $. The point is real.
+2. It brings risk with it: the falls deepen, the brake cuts later lots (-395 | -105 $), and the bad case rises to where a plain larger order earns more.
+3. Moving the stop to hide that risk costs more than it saves: the same lots' first parts lose -374 | -304 $ (won 62.3 → 55.4 % | 58.3 → 50.2 %).
 
-**What works.** A post-only limit at +0.5 stop: 68 | 76 % filled, +0.29 [0.14 .. 0.44] | +0.62 [0.29 .. 0.93] % of price per added part with the stored exit (item 1). Market adds do not pay on February - July; +1.5 and +2 stops are negative on February - July.
+**The one caveat that changes the decision.** On October - December the stop-left add makes +126 (half) | +196 $ (whole) over version 4, but a larger first order at the same bad case makes more; on February - July it does not even reach version 4.
 
-**The one caveat that changes the decision.** The add itself earns; the moved stop loses. An add with the lot's stop left where it is was not read as a row: it would risk more than what is won, so it is a larger order by another name and has to beat the larger order.
-
-**Try next.** That one row (post-only at +0.5, stop left, third sold) against the ruler at its bad case.
+**Try next.** Not another add at +0.5 stop: size the first order (the ruler wins every row). If an add is read again, it needs a moment that does not deepen the evening's fall; none was seen in this count.
 
 ## The rule and the cells (written before any $ of a row)
 
@@ -64,6 +64,45 @@ Owner: «выясни как удвоить прибыль без просадк
 **Beside each:** the larger version 4 at the row's bad case and the paired share; the same add at a random moment (4 draws); both ranges; all / long / short / still-coin longs; the most out. 3 ms and as in life only if at 4 ms one of the two beats its larger version 4 on both ranges.
 
 **The knock-on, split** (the part of a row's gap to version 4 that is neither the added part nor the same lots' first parts): the brake's sizes = the same lots at another brake share; the lots = those that no longer fit the deposit, less those that now do.
+
+### Item 6: the numbers (4 ms)
+
+Neither cell beats its larger version 4 on either range, so 3 ms and as in life were not run for them. The old rows reread here equal item 3's (3 682 | 1 049, 3 287 | 673). Lots lost to the deposit: 0 in every row. Data: `double-add/left4/`.
+
+| row | range | $ | fall % | bad % | rr | worst $ | run | adds | add $ | first part's change $ | most out $ | no top 10 $ | no best coin $ | larger v4, 500 $ held (share %) | larger v4, 1 000 $ held (share %) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| version 4 | February - July | 4362 | 7.11 | 7.35 | 1.98 | -21 | 8 | 0 | 0 | 0 | 493 | 4107 | 4176 | - | - |
+| version 4 | October - December | 1366 | 7.14 | 7.53 | 2.15 | -16 | 10 | 0 | 0 | 0 | 454 | 1126 | 1212 | - | - |
+| +0.5 half, post-only, stop left, third sold | February - July | 4299 | 9.15 | 10.30 | 1.76 | -23 | 10 | 852 | 328 | -0 | 639 | 3926 | 4083 | 6613 (0) | 6242 (0) |
+| +0.5 half, post-only, stop left, third sold | October - December | 1492 | 7.36 | 8.43 | 2.04 | -17 | 10 | 282 | 225 | 0 | 681 | 1168 | 1286 | 1513 (32) | 1582 (8) |
+| control +0.5 half, post-only, stop left, third sold | February - July | 3146 | 9.36 | - | 1.53 | -24 | 10 | 733 | -607 | -0 | 619 | 2866 | 2974 | - | - |
+| control +0.5 half, post-only, stop left, third sold | October - December | 1057 | 8.04 | - | 1.72 | -19 | 10 | 245 | -161 | 0 | 673 | 810 | 912 | - | - |
+| +0.5 whole, post-only, stop left, third sold | February - July | 4095 | 10.15 | 12.39 | 1.63 | -25 | 10 | 855 | 560 | -0 | 840 | 3658 | 3890 | 6899 (0) | 6692 (0) |
+| +0.5 whole, post-only, stop left, third sold | October - December | 1562 | 8.20 | 9.02 | 1.99 | -25 | 10 | 286 | 385 | -0 | 986 | 1153 | 1323 | 1779 (9) | 1834 (5) |
+| control +0.5 whole, post-only, stop left, third sold | February - July | 1985 | 11.69 | - | 1.28 | -25 | 10 | 739 | -950 | -0 | 840 | 1694 | 1847 | - | - |
+| control +0.5 whole, post-only, stop left, third sold | October - December | 792 | 8.66 | - | 1.60 | -30 | 10 | 246 | -220 | 0 | 900 | 538 | 659 | - | - |
+
+| row | range | all $ / fall % | long $ / fall % | short $ / fall % | still-coin long $ / fall % |
+|---|---|---|---|---|---|
+| version 4 | February - July | 4362 / 7.1 | 2897 / 7.0 | 1465 / 6.6 | 1593 / 6.3 |
+| version 4 | October - December | 1366 / 7.1 | 804 / 6.3 | 562 / 5.2 | 394 / 4.0 |
+| +0.5 half, post-only, stop left, third sold | February - July | 4299 / 9.2 | 2821 / 9.4 | 1478 / 8.0 | 1538 / 7.1 |
+| +0.5 half, post-only, stop left, third sold | October - December | 1492 / 7.4 | 869 / 8.6 | 623 / 9.7 | 454 / 3.8 |
+| +0.5 whole, post-only, stop left, third sold | February - July | 4095 / 10.2 | 2729 / 12.0 | 1366 / 9.0 | 1509 / 8.0 |
+| +0.5 whole, post-only, stop left, third sold | October - December | 1562 / 8.2 | 926 / 8.2 | 636 / 10.0 | 498 / 5.6 |
+
+**The gap to version 4, split** ($; the four parts add up to the gap):
+
+| row | range | gap | added part | same lots' first part | brake's sizes (same lots) | lots no longer / newly taken (count) |
+|---|---|---|---|---|---|---|
+| +0.5 half, post-only, stop left, third sold | February - July | -63 | +328 | -0 | -395 | +5 (0 / 2) |
+| +0.5 half, post-only, stop left, third sold | October - December | +126 | +225 | +0 | -105 | +5 (0 / 3) |
+| +0.5 whole, post-only, stop left, third sold | February - July | -267 | +560 | -0 | -818 | -9 (0 / 7) |
+| +0.5 whole, post-only, stop left, third sold | October - December | +196 | +385 | -0 | -194 | +5 (0 / 8) |
+| +0.5 half, post-only, stop at risk, third sold | February - July | -680 | +119 | -374 | -425 | -0 (0 / 5) |
+| +0.5 half, post-only, stop at risk, third sold | October - December | -317 | +77 | -304 | -119 | +29 (0 / 12) |
+| +0.5 half, post-only, stop at entry, third sold | February - July | -1075 | -113 | -842 | -122 | +2 (0 / 4) |
+| +0.5 half, post-only, stop at entry, third sold | October - December | -693 | -23 | -430 | -257 | +18 (0 / 21) |
 
 ## Item 1: the count, no $ of a row
 
@@ -269,7 +308,7 @@ The engine-book rows are an artefact of the stored book standing behind the tape
 
 ## Item 4: the other roads
 
-Same rows, $ February - July | October - December, brake on. Data: `double-add/ms7/` (as in life), `double-add/ms3/`. No add row (32 cells) makes more $ than version 4 on either range on any road read.
+Same rows, $ February - July | October - December, brake on. Data: `double-add/ms7/` (as in life), `double-add/ms3/`. No add row of item 3 (32 cells) makes more $ than version 4 on either range on any road read.
 
 | road | version 4 | +0.5 half post-only, stop at risk, third sold | the same, stop at entry |
 |---|---|---|---|
@@ -288,8 +327,9 @@ Gate as in life: version 4 is 2 918 | 826 $ here against 2 922 | 832 stored (`de
 - Seen days only; no day outside February - July and 1 October - 18 December.
 - A market leg is priced by the print plus the stored book's depth: in 30 - 58 % of add moments the stored book stands behind the tape (bid above a buyer's print).
 - The fast-fill stresses of `double.md` (every fill of the first ms missed; half of the fast winners missed) were not run: no row passes before them.
+- The random-moment control is the mean of 4 draws.
 - No critic and no verifier reading yet; no Chronicle entry.
 
 ## Reproduce
 
-`tools/p42/tk1125/double-add/run.sh` on srv (`count`, `rows 4 7 3`); tables: `table.py <dir> main|sides|months|control|count`. Code: `looks/src/assembly/rows/add/`.
+`tools/p42/tk1125/double-add/run.sh` on srv (`count`, `rows 4 7 3`); tables: `table.py <dir> main|sides|months|control|left|count`. Code: `looks/src/assembly/rows/add/`.

@@ -36,6 +36,8 @@ pub(super) struct Var {
     pub post: bool,
     /// the whole's stop at the first part's entry; else where the worst of both is the lot's first risk
     pub at_entry: bool,
+    /// the lot's own stop stands: nothing moves, one stored exit for both parts
+    pub left: bool,
     /// the third at +2.5 % is not sold once a part is added
     pub keep: bool,
     /// the market legs priced by the engine's walk of the stored book (the hard side); else the print and the book's own depth
@@ -52,7 +54,11 @@ impl Var {
             POINTS.get(self.at).copied().unwrap_or(0.0),
             if self.part < 0.75 { "half" } else { "whole" },
             if self.post { "post-only" } else { "market" },
-            if self.at_entry { "at entry" } else { "at risk" },
+            match (self.left, self.at_entry) {
+                (true, _) => "left",
+                (false, true) => "at entry",
+                (false, false) => "at risk",
+            },
             if self.keep { "kept" } else { "sold" },
             if self.engine { " | engine book" } else { "" },
         )
@@ -73,6 +79,7 @@ pub(super) fn variants() -> Vec<Var> {
                             part,
                             post,
                             at_entry,
+                            left: false,
                             keep,
                             engine: false,
                             drawn: None,
@@ -93,6 +100,31 @@ pub(super) fn variants() -> Vec<Var> {
         out.extend(chosen().map(|v| Var {
             drawn: Some(d),
             ..v
+        }));
+    }
+    out
+}
+
+/// Item 6: post-only at the chosen point with the lot's stop left, half and whole, and their controls; beside them the two rows
+/// of item 3 whose knock-on is split.
+pub(super) fn left_variants() -> Vec<Var> {
+    let one = |part, at_entry, left| Var {
+        at: AT[0],
+        part,
+        post: true,
+        at_entry,
+        left,
+        keep: false,
+        engine: false,
+        drawn: None,
+    };
+    let cells = [one(0.5, false, true), one(1.0, false, true)];
+    let mut out = cells.to_vec();
+    out.extend([one(0.5, false, false), one(0.5, true, false)]);
+    for d in 0..DRAWN {
+        out.extend(cells.iter().map(|v| Var {
+            drawn: Some(d),
+            ..*v
         }));
     }
     out
@@ -193,7 +225,9 @@ impl Lot<'_> {
         };
         let c1 = coins - sold_before(tc);
         let dist = (l.p_in - l.stop_px).abs() / l.p_in;
-        let stop = if v.at_entry {
+        let stop = if v.left {
+            l.stop_px
+        } else if v.at_entry {
             l.p_in
         } else {
             let risk = size * (dist + MAKER + TAKER);

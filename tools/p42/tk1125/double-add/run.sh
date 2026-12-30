@@ -1,6 +1,6 @@
 #!/bin/bash
 # Glue: TK-1125 H-641 (`kb/task/TK-1125/double-add.md`), on srv: `alpha-look assembly --add-count` (item 1) or `--add` (item 3) on the
-# stored lots of one road, both ranges. Computes nothing. usage: run.sh count | rows <3|4|7> ...   (several words = one after another)
+# stored lots of one road, both ranges. Computes nothing. usage: run.sh count | rows <3|4|7> ... | left <3|4|7> ...   (several words = one after another)
 # The binary: `BUILD_ON=auto BIN_NAME=alpha-look bash tools/p42/build-srv.sh /tmp/tk1125-add/alpha-look build` from the PC.
 # systemd-run --unit=tk1125-add --collect -p Nice=10 -p MemoryMax=24G -p EnvironmentFile=/root/.chft.env bash run.sh rows 3 7
 # (the key file is needed by road 3 alone: its books are warmed from the vendor, as `neighbours/chain.sh` does it)
@@ -42,7 +42,7 @@ read_road() { # <out> <road> <flags...>
     { tail -5 $W/$out/run.log; exit 1; }
 }
 
-case ${1:?count | rows} in
+case ${1:?count | rows | left} in
   count) read_road count 4 --add-count ;;
   rows)
     shift
@@ -52,6 +52,16 @@ case ${1:?count | rows} in
       cell=710$F; [ $F = 4 ] && cell=7101
       read_road rows$F $F --add $F:$cell
       echo "wall rows $F $(($(date +%s) - s)) s"
+    done ;;
+  left) # item 6: the add with the lot's stop left (its build lies at $W/left/)
+    shift
+    BIN=$W/left/alpha-look
+    for F in "$@"; do
+      s=$(date +%s)
+      [ $F = 3 ] && { road3 fj; road3 oct; }
+      cell=710$F; [ $F = 4 ] && cell=7101
+      read_road left$F $F --add left:$F:$cell
+      echo "wall left $F $(($(date +%s) - s)) s"
     done ;;
 esac
 echo DONE

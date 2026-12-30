@@ -192,15 +192,26 @@ struct M {
     most_out: f64,
     no_top: f64,
     no_coin: f64,
+    /// the gap to version 4 that the same lots at another brake share make, and that of the lots no longer or newly taken
+    size_change: f64,
+    lots_change: f64,
+    lost: f64,
+    new: f64,
 }
 
-fn measure(grids: &[Grid], dealt: &[Dealt], side: usize) -> M {
+fn stored(i: &Item, share: usize) -> f64 {
+    i.at.get(share)
+        .map_or(0.0, |(_, p)| p.iter().map(|x| x.2).sum())
+}
+
+/// `base`: version 4 dealt on the same grids.
+fn measure(grids: &[Grid], dealt: &[Dealt], base: &[Dealt], side: usize) -> M {
     let n = count_f(grids.len());
     let mut m = M {
         worst: 0.0,
         ..M::default()
     };
-    for (g, d) in grids.iter().zip(dealt) {
+    for ((g, d), b) in grids.iter().zip(dealt).zip(base) {
         let mine: Vec<(&Item, &Taken)> = d
             .taken
             .iter()
@@ -239,11 +250,36 @@ fn measure(grids: &[Grid], dealt: &[Dealt], side: usize) -> M {
         for (item, t) in mine.iter().filter(|x| x.1.add_usd > 0.0) {
             m.adds += 1.0 / n;
             m.add_usd += t.add_pnl / n;
-            let stored: f64 = item
-                .at
-                .get(t.share)
-                .map_or(0.0, |(_, p)| p.iter().map(|x| x.2).sum());
-            m.first_change += (t.pnl - t.add_pnl - stored) / n;
+            m.first_change += (t.pnl - t.add_pnl - stored(item, t.share)) / n;
+        }
+        let mut theirs: HashMap<usize, f64> = b
+            .taken
+            .iter()
+            .filter(|t| {
+                g.items.get(t.item).is_some_and(|i| match side {
+                    1 => i.long,
+                    2 => !i.long,
+                    3 => i.still,
+                    _ => true,
+                })
+            })
+            .map(|t| (t.item, t.pnl))
+            .collect();
+        for (item, t) in &mine {
+            match theirs.remove(&t.item) {
+                Some(pnl) => m.size_change += (stored(item, t.share) - pnl) / n,
+                None => {
+                    m.lots_change += stored(item, t.share) / n;
+                    m.new += 1.0 / n;
+                }
+            }
+        }
+        // summed in the items' order, so that one run gives one number
+        let mut gone: Vec<(usize, f64)> = theirs.into_iter().collect();
+        gone.sort_by_key(|x| x.0);
+        for (_, pnl) in gone {
+            m.lots_change -= pnl / n;
+            m.lost += 1.0 / n;
         }
         m.most_out = m.most_out.max(d.most_out);
         let mut pnls: Vec<f64> = mine.iter().map(|x| x.1.pnl).collect();
@@ -260,7 +296,7 @@ fn measure(grids: &[Grid], dealt: &[Dealt], side: usize) -> M {
 
 fn cells(m: &M) -> String {
     format!(
-        "{:.0}\t{:.2}\t{:.3}\t{:.1}\t{:.2}\t{:.0}\t{:.1}\t{:.1}\t{:.0}\t{:.0}\t{:.0}\t{:.0}\t{:.0}",
+        "{:.0}\t{:.2}\t{:.3}\t{:.1}\t{:.2}\t{:.0}\t{:.1}\t{:.1}\t{:.0}\t{:.0}\t{:.0}\t{:.0}\t{:.0}\t{:.0}\t{:.0}\t{:.1}\t{:.1}",
         m.usd,
         m.fall,
         m.rr,
@@ -274,10 +310,14 @@ fn cells(m: &M) -> String {
         m.most_out,
         m.no_top,
         m.no_coin,
+        m.size_change,
+        m.lots_change,
+        m.lost,
+        m.new,
     )
 }
 
-const MEASURES: &str = "usd\tfall_pct\trr\twon\tworst\tlosing_run\ttrades\tadds\tadd_usd\tfirst_change_usd\tmost_out\tno_top10_usd\tno_best_coin_usd";
+const MEASURES: &str = "usd\tfall_pct\trr\twon\tworst\tlosing_run\ttrades\tadds\tadd_usd\tfirst_change_usd\tmost_out\tno_top10_usd\tno_best_coin_usd\tsize_change_usd\tlots_change_usd\tlots_lost\tlots_new";
 
 /// The plain larger version 4 at one size: its real numbers, its redraws and their bad case.
 struct Ruler {
@@ -312,7 +352,7 @@ impl Rulers<'_> {
         let dealt = real(&g, &[], None, true, caps);
         let draws = redraws(self.a, &g, self.blocks, &[], None, caps)?;
         let made = Ruler {
-            m: measure(&g, &dealt, 0),
+            m: measure(&g, &dealt, &dealt, 0),
             bad: bad(&draws),
             draws,
         };
@@ -379,7 +419,14 @@ struct Out {
     months: String,
 }
 
-fn range_rows(a: &Args, span: &Span, r: &Range, flight: i64, out: &mut Out) -> Result<()> {
+fn range_rows(
+    a: &Args,
+    span: &Span,
+    r: &Range,
+    flight: i64,
+    left: bool,
+    out: &mut Out,
+) -> Result<()> {
     let row = third();
     let cell: &Cell = r.cell(flight, row.near, false).context("cell")?;
     let preps = prepare(cell, &row, false);
@@ -403,7 +450,11 @@ fn range_rows(a: &Args, span: &Span, r: &Range, flight: i64, out: &mut Out) -> R
         gap.engine * 1e4,
         gap.exit * 1e4
     );
-    let vars = plan::variants();
+    let vars = if left {
+        plan::left_variants()
+    } else {
+        plan::variants()
+    };
     let first = load::day_of(span.from);
     let days = usize::try_from(load::day_of(span.to) - first + 1)?;
     let blocks = days.div_ceil(3).max(1);
@@ -422,7 +473,7 @@ fn range_rows(a: &Args, span: &Span, r: &Range, flight: i64, out: &mut Out) -> R
     // version 4 itself, without and with the brake: the gate of the deal
     for brake in [false, true] {
         let v4 = real(&book.grids, &[], None, brake, (DEPOSIT, DEPOSIT));
-        let m = measure(&book.grids, &v4, 0);
+        let m = measure(&book.grids, &v4, &v4, 0);
         println!(
             "{}: version 4 {} brake: {:.0} $ / fall {:.2} % / rr {:.3}",
             r.name,
@@ -440,7 +491,7 @@ fn range_rows(a: &Args, span: &Span, r: &Range, flight: i64, out: &mut Out) -> R
             out.rows,
             "{}\t{flight}\tversion 4\t{side}\t{}\t{:.2}",
             r.name,
-            cells(&measure(&book.grids, &v4, s)),
+            cells(&measure(&book.grids, &v4, &v4, s)),
             100.0 * want / DEPOSIT
         );
     }
@@ -454,7 +505,7 @@ fn range_rows(a: &Args, span: &Span, r: &Range, flight: i64, out: &mut Out) -> R
     for (n, v) in vars.iter().enumerate() {
         let dealt = real(&book.grids, &book.plans, Some(n), true, caps);
         let ms: Vec<M> = (0..SIDES.len())
-            .map(|s| measure(&book.grids, &dealt, s))
+            .map(|s| measure(&book.grids, &dealt, &v4, s))
             .collect();
         if v.drawn.is_some() {
             let name = Var {
@@ -523,6 +574,10 @@ fn add_up(to: &mut M, m: &M) {
     to.most_out += m.most_out;
     to.no_top += m.no_top;
     to.no_coin += m.no_coin;
+    to.size_change += m.size_change;
+    to.lots_change += m.lots_change;
+    to.lost += m.lost;
+    to.new += m.new;
 }
 
 fn over(m: M, n: f64) -> M {
@@ -540,12 +595,18 @@ fn over(m: M, n: f64) -> M {
         most_out: m.most_out / n,
         no_top: m.no_top / n,
         no_coin: m.no_coin / n,
+        size_change: m.size_change / n,
+        lots_change: m.lots_change / n,
+        lost: m.lost / n,
+        new: m.new / n,
     }
 }
 
-/// `--add flight:cell`: the ranges read one at a time, `rows.tsv` and `months.tsv`.
+/// `--add [left:]flight:cell`: the ranges read one at a time, `rows.tsv` and `months.tsv`; `left:` reads item 6's cells.
 pub(in super::super::super) fn write(a: &Args, spans: &[Span], word: &str) -> Result<()> {
-    let (flight, id) = super::super::brake::cell::parse(word)?;
+    let rest = word.strip_prefix("left:");
+    let left = rest.is_some();
+    let (flight, id) = super::super::brake::cell::parse(rest.unwrap_or(word))?;
     let mut out = Out {
         rows: format!(
             "range\tflight\trow\tside\t{MEASURES}\tbad_pct\tk500\tk500_usd\tk500_fall\tk500_rr\tpaired500\tk1000\tk1000_usd\tk1000_fall\tk1000_rr\tpaired1000\n"
@@ -555,7 +616,7 @@ pub(in super::super::super) fn write(a: &Args, spans: &[Span], word: &str) -> Re
     for (i, span) in spans.iter().enumerate() {
         let carry = i.checked_sub(1).and_then(|k| spans.get(k));
         let r = read::range(a, span, carry, Some(&[(flight, id)]))?;
-        range_rows(a, span, &r, flight, &mut out)?;
+        range_rows(a, span, &r, flight, left, &mut out)?;
         std::fs::write(a.out.join("rows.tsv"), &out.rows).context("rows.tsv")?;
         std::fs::write(a.out.join("months.tsv"), &out.months).context("months.tsv")?;
     }
