@@ -170,6 +170,8 @@ Marks on the 72 days (one sum, the fall is the largest of the pieces), against v
 
 ## C and the neighbours: 4 and 3 ms (as in life: waits for the 6 / 8 ms tables)
 
+**A label, not the word: the rows of this section judge the room and «one lot a coin and side» at the fill, a few ms after the send** (the verifier of the joined branch, `t3/tk1125-double-join-verify`, section 1; better than life). They are read again with `judge=send` and the 72 days' word is given by the send row.
+
 `alpha-rows` of ed969be1b plus `--one-deposit` (this branch); rows `tools/p42/tk1125/double-days/rows.txt`; every number with months, long / short and worst lots in `double-days/rows-72days-4-3ms.tsv` and `rows-all-4-3ms.tsv`. Gate: version 4, D4, D4 40 ms and f at 4 ms equal the tables above on both blocks and on both together, to 0.1 $ and 0.01 point.
 
 **The 72 days, one deposit** ($, largest fall %):
