@@ -133,3 +133,19 @@ Version 4's engine cell of the new pass gives the stored lots of `/data/tk1125/a
 - A fill at 4 ms is the tape's promise; the road, the queue and our own order's effect are not seen.
 
 Code: `looks/src/assembly/rows/sticks/double/days.rs` (`--sticks double-days`, `double-days-months`), glue `tools/p42/tk1125/double-days/`. Files: `double-days/` (`months-4ms.tsv` in the columns of `double-set/months-4ms.tsv`, `months-3ms.tsv`, `totals.tsv`, `mark.tsv`, `stress.tsv`, `worst.tsv`). Lots, walks, quotes and logs: `box:offload-srv-2026-12-30/tk1125-double-days-lots.tar.zst` (33 MB, sha256 578c91d5…, read back equal); the scratch on srv is deleted.
+
+## More rows on the same days (written and pushed before any number of them)
+
+Chosen on 1 February - 31 July and 1 October - 18 December only (`double-set.md`); the 72 days choose nothing between them, A and B included.
+
+| row | what it is |
+|---|---|
+| D4, life 40 ms | stands above |
+| **A** | D4, life 40 ms, the still sticks' order 250 $ at most |
+| **B** | D4, life 40 ms, every 3 - 5 % stick's order 300 $ at most |
+| f, life 40 ms | f with every stick living 40 ms |
+
+- **The mark is D4's, row by row**, against version 4 on the same 72 days: >= 1.30 x and a largest fall of 14.5 % or less = the gain holds; < 1.15 x or over 14.5 % = it does not; between = too few to say.
+- Read with `alpha-rows` (`fast-rows.md`) at 4 ms, 3 ms, as in life (order's way 0.6 and 1.5 ms), with half of the fast winners missed, after its gate against this page.
+- **Then 1 February - 29 December on one deposit** (the four ranges join by UTC days with no gap), in date order with the brake carried over: version 4, D4, A, B at 4 ms and as in life.
+
