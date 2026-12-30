@@ -393,7 +393,8 @@ fn a_fired_stop_frees_its_coin_at_or_before_the_send() {
     }
     // sold at once with a stop's loss: fired too; a stick not seen to be stopped holds its coin
     let mut s = lot(Stream::S, "AAA", 0, -0.0075);
-    (s.limit.t, s.market) = (at(104), s.limit);
+    s.limit.t = at(104);
+    s.market = s.limit;
     assert_eq!(s.stop_fired(), Some(at(100)));
     s.limit.net = -0.007;
     s.market = s.limit;
