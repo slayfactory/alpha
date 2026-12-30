@@ -1,0 +1,9 @@
+book	what	chosen_on	cell	small	above_twin_fj_pct	above_twin_od_pct
+v4	chosen	2026-02-01_2026-07-31	k2 u1	1	5.23	12.59
+v4	chosen	2026-10-01_2026-12-18	k2 u1	1	5.23	12.59
+v4	named	-	k1.5 u2	-	4.81	-5.07
+v4	beat_both	-	4 of 9	-	-	-
+SET	chosen	2026-02-01_2026-07-31	k2 u1	0	2.49	8.75
+SET	chosen	2026-10-01_2026-12-18	k2 u1	1	2.49	8.75
+SET	named	-	k1.5 u2	-	0.70	4.29
+SET	beat_both	-	7 of 9	-	-	-

@@ -19,7 +19,7 @@ use super::super::super::site::counter_lots;
 use super::super::super::{Args, Span, SLOW_CELL};
 use super::super::sticks::{sieved, Clock};
 use super::super::versions::third;
-use super::super::{prepare, Prep, Row};
+use super::super::{prepare, Prep, Row, CAP};
 use super::tail::lived;
 use super::{on_threads, rng, BLOCK, DEPOSIT, DRAWS};
 use crate::fastturn::load;
