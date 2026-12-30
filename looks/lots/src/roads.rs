@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use anyhow::{Context, Result};
+use anyhow::{ensure, Context, Result};
 
 use crate::spec::Spec;
 use crate::table::{Lot, Stream, Table};
@@ -188,6 +188,7 @@ impl Ground {
             );
             for (flight, t) in g.flights {
                 let into = out.flights.get_mut(&flight).context("a flight")?;
+                into.books &= t.books;
                 into.lots.extend(t.lots);
             }
             out.days += g.days;
@@ -301,6 +302,11 @@ impl Ground {
 
     /// The candidate lists of a row: one on a flight, a list a draw as in life or with fast winners missed.
     pub fn candidates(&self, spec: &Spec) -> Result<Vec<Vec<&Lot>>> {
+        ensure!(
+            !spec.blind || self.flights.values().all(|t| t.books),
+            "{}: the tables do not mark the sends that had no picture of the book",
+            self.name
+        );
         let mut sets = match spec.road {
             crate::spec::Road::Ms(flight) => vec![of(self.at(flight)?, spec)],
             crate::spec::Road::Life(way_ms) => {
@@ -341,7 +347,11 @@ pub fn known(grounds: &[Ground], spec: &Spec) -> Result<()> {
 /// A row's candidates of one table: version 4, then S and the still sticks, those of 20 ms first.
 #[must_use]
 pub fn of<'t>(table: &'t Table, spec: &Spec) -> Vec<&'t Lot> {
-    let kept = |l: &&Lot| !spec.drop.contains(&l.coin);
+    let kept = |l: &&Lot| {
+        !spec.drop.contains(&l.coin)
+            && !spec.cut.contains(&l.fill.div_euclid(DAY_MS))
+            && (l.book || !spec.blind)
+    };
     let mut out: Vec<&Lot> = table
         .lots
         .iter()

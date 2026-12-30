@@ -67,6 +67,8 @@ struct Streams<'a> {
     c_long: Vec<Prep>,
     waits: HashMap<usize, i64>,
     cell: &'a Cell,
+    /// the sticks' cell
+    sticks: &'a Cell,
 }
 
 mod days;
@@ -203,6 +205,7 @@ fn streams<'a>(p: &Pair<'a>, stop: bool) -> Result<Streams<'a>> {
         c_long,
         waits,
         cell: p.v4,
+        sticks: p.s,
     })
 }
 

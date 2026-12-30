@@ -1,0 +1,71 @@
+# TK-1125, the doubling's rows on 2025 (`kb/task/TK-1125/double-2025.md`): room and one lot a coin and side judged at the send
+# (`judge=send`), each with and without 10 - 11 October (`cut`); at the end the same at the fill, a label beside. The program
+# prints each name with `[send]` or `[fill]`.
+version 4: v4 road=4 judge=send
+C: d4 life=40 caps=300 room=500 road=4 judge=send
+D4: d4 road=4 judge=send
+version 4, 3ms: v4 road=3 judge=send
+C, 3ms: d4 life=40 caps=300 room=500 road=3 judge=send
+D4, 3ms: d4 road=3 judge=send
+version 4, 6ms: v4 road=6 judge=send
+C, 6ms: d4 life=40 caps=300 room=500 road=6 judge=send
+version 4, 8ms: v4 road=8 judge=send
+C, 8ms: d4 life=40 caps=300 room=500 road=8 judge=send
+version 4, life 0.6: v4 road=life:0.6 judge=send
+C, life 0.6: d4 life=40 caps=300 room=500 road=life:0.6 judge=send
+D4, life 0.6: d4 road=life:0.6 judge=send
+version 4, life 1.5: v4 road=life:1.5 judge=send
+C, life 1.5: d4 life=40 caps=300 room=500 road=life:1.5 judge=send
+D4, life 1.5: d4 road=life:1.5 judge=send
+version 4, life 3: v4 road=life:3 judge=send
+C, life 3: d4 life=40 caps=300 room=500 road=life:3 judge=send
+D4, life 3: d4 road=life:3 judge=send
+version 4, half: v4 road=4 missed=50 judge=send
+C, half: d4 life=40 caps=300 room=500 road=4 missed=50 judge=send
+D4, half: d4 road=4 missed=50 judge=send
+version 4, first ms: v4 road=4 first=1 judge=send
+C, first ms: d4 life=40 caps=300 room=500 road=4 first=1 judge=send
+D4, first ms: d4 road=4 first=1 judge=send
+version 4, market: v4 road=4 stop=now judge=send
+C, market: d4 life=40 caps=300 room=500 road=4 stop=now judge=send
+D4, market: d4 road=4 stop=now judge=send
+version 4 cut: v4 road=4 judge=send cut=2025-10-10,2025-10-11
+C cut: d4 life=40 caps=300 room=500 road=4 judge=send cut=2025-10-10,2025-10-11
+D4 cut: d4 road=4 judge=send cut=2025-10-10,2025-10-11
+version 4, 3ms cut: v4 road=3 judge=send cut=2025-10-10,2025-10-11
+C, 3ms cut: d4 life=40 caps=300 room=500 road=3 judge=send cut=2025-10-10,2025-10-11
+D4, 3ms cut: d4 road=3 judge=send cut=2025-10-10,2025-10-11
+version 4, 6ms cut: v4 road=6 judge=send cut=2025-10-10,2025-10-11
+C, 6ms cut: d4 life=40 caps=300 room=500 road=6 judge=send cut=2025-10-10,2025-10-11
+version 4, 8ms cut: v4 road=8 judge=send cut=2025-10-10,2025-10-11
+C, 8ms cut: d4 life=40 caps=300 room=500 road=8 judge=send cut=2025-10-10,2025-10-11
+version 4, life 0.6 cut: v4 road=life:0.6 judge=send cut=2025-10-10,2025-10-11
+C, life 0.6 cut: d4 life=40 caps=300 room=500 road=life:0.6 judge=send cut=2025-10-10,2025-10-11
+D4, life 0.6 cut: d4 road=life:0.6 judge=send cut=2025-10-10,2025-10-11
+version 4, life 1.5 cut: v4 road=life:1.5 judge=send cut=2025-10-10,2025-10-11
+C, life 1.5 cut: d4 life=40 caps=300 room=500 road=life:1.5 judge=send cut=2025-10-10,2025-10-11
+D4, life 1.5 cut: d4 road=life:1.5 judge=send cut=2025-10-10,2025-10-11
+version 4, life 3 cut: v4 road=life:3 judge=send cut=2025-10-10,2025-10-11
+C, life 3 cut: d4 life=40 caps=300 room=500 road=life:3 judge=send cut=2025-10-10,2025-10-11
+D4, life 3 cut: d4 road=life:3 judge=send cut=2025-10-10,2025-10-11
+version 4, half cut: v4 road=4 missed=50 judge=send cut=2025-10-10,2025-10-11
+C, half cut: d4 life=40 caps=300 room=500 road=4 missed=50 judge=send cut=2025-10-10,2025-10-11
+D4, half cut: d4 road=4 missed=50 judge=send cut=2025-10-10,2025-10-11
+version 4, first ms cut: v4 road=4 first=1 judge=send cut=2025-10-10,2025-10-11
+C, first ms cut: d4 life=40 caps=300 room=500 road=4 first=1 judge=send cut=2025-10-10,2025-10-11
+D4, first ms cut: d4 road=4 first=1 judge=send cut=2025-10-10,2025-10-11
+version 4, market cut: v4 road=4 stop=now judge=send cut=2025-10-10,2025-10-11
+C, market cut: d4 life=40 caps=300 room=500 road=4 stop=now judge=send cut=2025-10-10,2025-10-11
+D4, market cut: d4 road=4 stop=now judge=send cut=2025-10-10,2025-10-11
+version 4: v4 road=4 judge=fill
+C: d4 life=40 caps=300 room=500 road=4 judge=fill
+D4: d4 road=4 judge=fill
+version 4, life 3: v4 road=life:3 judge=fill
+C, life 3: d4 life=40 caps=300 room=500 road=life:3 judge=fill
+D4, life 3: d4 road=life:3 judge=fill
+version 4 cut: v4 road=4 judge=fill cut=2025-10-10,2025-10-11
+C cut: d4 life=40 caps=300 room=500 road=4 judge=fill cut=2025-10-10,2025-10-11
+D4 cut: d4 road=4 judge=fill cut=2025-10-10,2025-10-11
+version 4, life 3 cut: v4 road=life:3 judge=fill cut=2025-10-10,2025-10-11
+C, life 3 cut: d4 life=40 caps=300 room=500 road=life:3 judge=fill cut=2025-10-10,2025-10-11
+D4, life 3 cut: d4 road=life:3 judge=fill cut=2025-10-10,2025-10-11
