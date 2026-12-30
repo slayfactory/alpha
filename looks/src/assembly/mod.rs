@@ -9,6 +9,8 @@ mod levers;
 mod read;
 mod rows;
 mod site;
+#[cfg(test)]
+mod tests;
 
 use std::path::PathBuf;
 

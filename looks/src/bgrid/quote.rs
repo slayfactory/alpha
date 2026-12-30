@@ -1,7 +1,7 @@
 //! The quote at the arrival (`bounce-grid.md`): the engine refuses a post-only send when the last print before it is beyond the
 //! order's price, the exchange when the other side's best quote crosses or equals it. Every stored send of live's and of the near
-//! limit's order is judged by the stored book (the prints since the picture clear the levels they went beyond), the engine's resend
-//! is replayed where none passes, and the rows are dealt again. A moved fill keeps the stored lot's exit: no engine runs.
+//! limit's order is judged by the stored book (the prints since the picture clear the levels they went beyond); the sends it
+//! crosses are the list the engine is run with.
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
@@ -98,8 +98,6 @@ struct Judged {
     seen: Option<bool>,
     age: i64,
 }
-
-impl Judged {}
 
 /// (bid, ask, age) at the moments asked, by (coin, ms).
 pub(crate) type Pictures = HashMap<(String, i64), (f64, f64, i64)>;

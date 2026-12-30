@@ -7,6 +7,9 @@ use anyhow::{ensure, Context, Result};
 
 use crate::riskset::money::GRIDS;
 
+#[cfg(test)]
+mod tests;
+
 /// `cell:flight:bounce` of `--variants`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Variant {
