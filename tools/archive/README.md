@@ -1,5 +1,7 @@
 # tools/archive — снятые счётные скрипты
 
+> 30.12 (TK-1128): scripts that no kept script, live doc, unit or workflow names left the working tree; the tables here still list them. One back: `git show archive/before-clean-2026-12-30:<path>`.
+
 Сюда переносятся скрипты `tools/`/`tools/compute/`, которые перестали быть частью текущего
 конвейера (правило `CLAUDE.md`: заменяющее переносит заменённое сюда тем же коммитом, не удаляя).
 Ссылки на них в `docs/archive/` и `.memory/` — история, их не правим.

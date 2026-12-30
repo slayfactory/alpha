@@ -22,6 +22,8 @@ Owner: «на сайт это выкладывай. делай каждый ме
 
 ## Five books
 
+Since TK-1128 `book flight` is not in the tree: every `line4.sh lots` / `febjul.sh lots` rebuild below needs the pinned binary on srv (`$BIN` in `line4.sh`) or a build of the tag `archive/before-clean-2026-12-30`. The daily chain only links these books.
+
 Owner (22.12.2026): «выгрузи пока сделки на сайт и эквити» · «просадки нет. почему метрики не написал основные?». The fourth book «4 мс» is first and the default (`localStorage` `macd-book2`), a line under the header says what it is, the equity sheet has the period's numbers above the chart.
 
 A switch in the header, for both sheets, kept in `localStorage` `macd-book2`; it is not in the address and does not change the keys of his grades (`book|sym|open_ms|side`, so every book has its own). Switching keeps the trade open (same coin and `open_ms`), else the nearest in time of that coin. Owner: «я еще почти не видел сделки мне надо провалидировать вообще то что у нас есть» · «запрещено пользоваться пересидкой как взломом системы» · «таймер мне совсем не нравится».

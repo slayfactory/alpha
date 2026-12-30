@@ -14,8 +14,7 @@
 //! Windows are walked one at a time, as `ctrl-live`: two windows of a coin do not join (`audit.rs` counts the fills that would).
 
 use super::kernel::{grid_at, lower, tick_round, Fill, Window, MK, POS, STEP, TK};
-use super::mtm::{window_closes, MK_BPS};
-use super::num::{f64_from_i64, f64_from_usize, i64_from_f64};
+use super::num::{f64_from_i64, f64_from_usize};
 
 /// `how` of a lot closed by an opposite fill.
 pub const HOW_NET: i32 = 21;
@@ -424,74 +423,4 @@ pub fn position_walk_with(
             }
         }
     }
-}
-
-/// The position's 1-s marks (the counterpart of `mtm_add_sized` for a lot-by-lot walk): at the close of second `s` the open position is worth `side x (Q x close - cost) - units x maker fee`, from the close of the second of a close
-/// event the realised net of that event is booked into `acc_s`. Returns `(marks, lo, hi)` as `mtm_add_sized` does.
-pub fn pos_mtm_add(
-    t: &[i64],
-    p: &[f64],
-    ms0: f64,
-    off: i64,
-    out: &PosOut,
-    acc_u: &mut [f64],
-    acc_s: &mut [f64],
-) -> (usize, usize, usize) {
-    let (sa, cl) = window_closes(t, p, ms0);
-    let fee = MK_BPS * 1e-4 * POS;
-    let sec_of = |k: usize| {
-        t.get(k)
-            .map(|&v| i64_from_f64(((f64_from_i64(v) - ms0) / 1000.0).floor()))
-    };
-    let (mut nmark, mut lo, mut hi) = (0usize, usize::MAX, 0usize);
-    let mut e0 = 0usize;
-    for (pi, pr) in out.pos.iter().enumerate() {
-        let len = out
-            .ev
-            .get(e0..)
-            .unwrap_or(&[])
-            .iter()
-            .take_while(|e| e.pos == pi)
-            .count();
-        let evs = out.ev.get(e0..e0 + len).unwrap_or(&[]);
-        e0 += len;
-        let (Some(first), Some(last)) = (evs.first(), evs.last()) else {
-            continue;
-        };
-        let (Some(s_a), Some(s_b)) = (sec_of(first.k), sec_of(last.k)) else {
-            continue;
-        };
-        let (mut q, mut cost, mut nu) = (0.0f64, 0.0f64, 0i64);
-        let mut e = 0usize;
-        for s in s_a..=s_b {
-            while let Some(ev) = evs.get(e).filter(|ev| sec_of(ev.k).is_some_and(|v| v <= s)) {
-                q += ev.dq;
-                cost += ev.dcost;
-                nu += ev.dn;
-                e += 1;
-            }
-            if nu > 0 {
-                let c = usize::try_from(s - sa).ok().and_then(|i| cl.get(i));
-                let ia = usize::try_from(s + off).ok();
-                if let (Some(&c), Some(ia)) = (c, ia) {
-                    if let Some(u) = acc_u.get_mut(ia) {
-                        *u += pr.sd * (q * c - cost)
-                            - f64::from(i32::try_from(nu).unwrap_or(0)) * fee;
-                        nmark += 1;
-                        lo = lo.min(ia);
-                    }
-                }
-            }
-        }
-        for ev in evs.iter().filter(|ev| ev.real != 0.0) {
-            if let Some(io) = sec_of(ev.k).and_then(|s| usize::try_from(s + off).ok()) {
-                if let Some(a) = acc_s.get_mut(io) {
-                    *a += ev.real;
-                    hi = hi.max(io);
-                    lo = lo.min(io);
-                }
-            }
-        }
-    }
-    (nmark, lo, hi)
 }

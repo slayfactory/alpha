@@ -1,19 +1,13 @@
 //! Tests of the retune driver: the axes and the cells, the account book against `wickwalk::calmonth::span_row`, the driver's cell runner against `run::run_phase_ext`, the block / event helpers.
 
-use super::axes::control_cells;
 use super::axes::control_levels;
-use super::axes::profile_cells;
-use super::axes::write_cells;
 use super::axes::Axes;
-use super::axes::Centre;
-use super::axes::B0;
-use super::axes::E2;
 use super::axes::E6;
 use super::axes::E7;
 use super::axes::E8;
 use super::axes::N_AXES;
 use super::book::{
-    block_levels, block_of, block_peaks, block_row, coin3, coin3_line, header_line, pack_ev,
+    block_levels, block_of, block_peaks, block_row, coin3, coin3_line, header_line, mix, pack_ev,
     row_line, Block, BlockIn, LotAgg, PosRec, COLUMNS, DAY_MS,
 };
 use super::driver::{
@@ -51,49 +45,6 @@ fn the_axes_file_has_20_axes_and_101_levels() {
     assert_eq!((ax.seed_entry, ax.seed_filter), (1125001, 1125002));
     assert_eq!(ax.values.iter().map(Vec::len).sum::<usize>(), 101);
     assert_eq!(ax.values.len(), N_AXES);
-}
-
-#[test]
-fn the_controls_are_the_stored_bases_with_np() {
-    let ax = axes();
-    let cs = control_cells(&ax).unwrap();
-    assert_eq!(cs.len(), 3);
-    assert_eq!(
-        parse_base(&cs[0].base).unwrap(),
-        parse_base("r3:0.33:0:1:0;np=1").unwrap()
-    );
-    assert_eq!(
-        parse_base(&cs[1].base).unwrap(),
-        parse_base("r2:10:p15:a0.33@1;np=1").unwrap()
-    );
-    assert_eq!(
-        parse_base(&cs[2].base).unwrap(),
-        parse_base("r2:60:2:a0.33@0;np=1").unwrap()
-    );
-    assert_eq!(cs[1].lv[E2], -2, "the live R2 floor is p15, off the grid");
-}
-
-#[test]
-fn profiles_hold_one_axis_at_a_time() {
-    let ax = axes();
-    for (name, want) in [("ctrl-r2best", 82usize), ("ctrl-r2", 83), ("ctrl-r3", 64)] {
-        let lv = control_levels(&ax, name).unwrap();
-        let rows = profile_cells(&ax, &Centre::on_grid(lv), name, 100).unwrap();
-        assert_eq!(rows.len(), want, "{name}");
-        let bases: std::collections::HashSet<&str> = rows.iter().map(|r| r.base.as_str()).collect();
-        assert_eq!(bases.len(), rows.len(), "{name}: no duplicate cell");
-        let centre = &rows[0];
-        // every other cell differs from the centre in exactly one axis
-        for r in &rows[1..] {
-            let diff = (0..N_AXES).filter(|&a| r.lv[a] != centre.lv[a]).count();
-            assert!(
-                (1..=4).contains(&diff),
-                "{name}: {} axes differ (B0 flips unhide E1 / E2 / E4)",
-                diff
-            );
-        }
-        assert!(rows.iter().all(|r| r.lv[B0] >= 0));
-    }
 }
 
 #[test]
@@ -1238,32 +1189,6 @@ fn tmp(name: &str) -> std::path::PathBuf {
 }
 
 #[test]
-fn controls_carry_names_and_the_group_ctrl() {
-    let ax = axes();
-    let cs = control_cells(&ax).unwrap();
-    assert_eq!(
-        cs.iter()
-            .map(|c| (c.group.as_str(), c.name.as_str()))
-            .collect::<Vec<_>>(),
-        vec![
-            ("ctrl", "live-r3"),
-            ("ctrl", "live-r2"),
-            ("ctrl", "best-r2-w60")
-        ]
-    );
-    let f = tmp("controls.tsv");
-    write_cells(&f, &cs, &ax).unwrap();
-    let text = std::fs::read_to_string(&f).unwrap();
-    let head: Vec<&str> = text.lines().next().unwrap().split('\t').collect();
-    assert_eq!(
-        &head[..7],
-        &["cell", "group", "base", "canon", "ep", "fpt", "name"]
-    );
-    assert!(text.lines().nth(1).unwrap().contains("\tlive-r3\t"));
-    let _ = std::fs::remove_file(f);
-}
-
-#[test]
 fn the_arming_window_is_inert_at_zero_wicks() {
     use crate::wickentry::grid::{sel_mask, Selector};
     // one known wick 2.5 days before the window start: inside a 4 320 / 5 760 min window, outside a 2 880 min one
@@ -2208,4 +2133,14 @@ fn the_job_rounds_to_the_step_of_the_step_file() {
         !from_prints.iter().all(|&p| in_sevens(p)),
         "{from_prints:?}"
     );
+}
+
+/// The driver's fingerprints of lots are sums and folds of `mix`: it takes both words and their order.
+#[test]
+fn mix_takes_both_words_and_their_order() {
+    let mut seen = std::collections::HashSet::new();
+    for (a, b) in (0..64).flat_map(|a| (0..64).map(move |b| (a, b))) {
+        assert!(seen.insert(mix(a, b)), "{a} {b} repeats a hash");
+    }
+    assert_eq!(mix(1, 2), 0x532b_1c3b_f229_dcfd);
 }

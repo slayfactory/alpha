@@ -29,7 +29,7 @@ const HISTORIES: usize = 200;
 const HISTORY_DRAWS: usize = 200;
 const SEED: u64 = 0x9E37_79B9_7F4A_7C15;
 
-fn rule(braked: bool) -> Rule<'static> {
+fn rule(braked: bool) -> Rule {
     if braked {
         Rule::At(LAUNCH)
     } else {
@@ -67,12 +67,12 @@ impl Grid {
                 .flatten()
                 .map(move |&i| (i, moved))
         });
-        deal(&self.lots, order, &rule(braked), &[], false)
+        deal(&self.lots, order, &rule(braked), false)
     }
 
     fn whole(&self, braked: bool) -> Dealt {
         let order = (0..self.lots.len()).map(|k| (k, 0));
-        deal(&self.lots, order, &rule(braked), &[], true)
+        deal(&self.lots, order, &rule(braked), true)
     }
 }
 

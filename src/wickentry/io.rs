@@ -1,12 +1,12 @@
 //! The flat inputs and outputs of the entry engines (no npz reader: the exporter `tools/p42/tk1125/wick_entry_export.py` writes TSV with shortest round-trip floats, so a float is exact on both sides).
 //!
-//! INPUT (the context directory `--ctx`; the fit inputs of a coin arrive as arrays, the entry engines do not compute them: `coin_fit` / `levers` / `setups` are ported by the `wickfit` module):
+//! INPUT (the context directory `--ctx`; the fit inputs of a coin arrive as arrays, the entry engines do not compute them: `coin_fit` / `levers` / `setups` were ported by `wickfit`, which left in TK-1128):
 //!   `windows.tsv`  `coin sym D wend src dfl` per window (ms as integers; `D`, `wend` whole ms; `dfl` = the coin's own floor in sigma at the window start, `nan` = the window is skipped with status 4:
 //!                  fewer than MINKNOWN earlier known wicks or no ladder), sorted by (coin, D)
 //!   `tk.tsv`       `sym<TAB>t1,t2,...` the known times of the coin's wicks (ms, sorted; `(minute + 1) * 60000` of the events)
 //!   `rank.tsv`     `sym<TAB>r0,r1,...` the coin's hour rank row (`NH` = 8088 values, i16; a coin without a row is all 0)
 //!   `natr/<SYM>.f32`  optional, little-endian f32 per minute from `T0_MS` = the NATR over the 180 candles before the minute (NaN = unknown); a coin without a file has no NATR (natf = NaN)
-//! OUTPUT (per base and phase): `fills-<engine>-ph<P>.tsv` in the walker's fills format (`wickwalk::io`: line 1 `#meta`, line 2 the columns, then one row per fill; the extra columns after `cap` are the base exit of the fill,
+//! OUTPUT (per base and phase): `fills-<engine>-ph<P>.tsv` in the walker's fills format (line 1 `#meta`, line 2 the columns, then one row per fill; the extra columns after `cap` are the base exit of the fill,
 //! which the walker's `ctrl-live` reproduces) and `windows-<engine>-ph<P>.tsv` (the status of every window).
 
 use crate::wickwalk::num::{f64_from_i64, f64_from_usize};

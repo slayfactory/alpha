@@ -160,8 +160,6 @@ fn cell(a: &Args, s: &Span, id: u32, flight: i64) -> Result<(Cell, Vec<Order>)> 
         touch: false,
         study,
         reads,
-        extras: Vec::new(),
-        refused: (0.0, 0.0),
     };
     Ok((cell, orders))
 }

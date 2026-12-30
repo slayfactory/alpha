@@ -21,6 +21,8 @@ const MARK: &str = "#alpha-rows\t1";
 const SENDS_MARK: &str = "#alpha-sends\t1";
 const SENDS_HEAD: &str = "stream\tgrid\tcoin\tsd\tsend\tarrive\tgone\tfilled\tline\tsize";
 const HEAD: &str = "stream\tgrid\tcoin\tsd\tsend\tarrive\tfill\tline\tsize\tp_in\tprice\tshare\tt_out\tnet\tt_market\tnet_market\tquals\tcap\tknots";
+/// The last column of a table that marks its sends: `0` = the send had no picture of the book.
+const HEAD_BOOK: &str = "\tbook";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Stream {
@@ -114,6 +116,8 @@ pub struct Lot {
     /// the prints that may fill the take: (ms, coins), in time
     pub quals: Vec<(i64, f64)>,
     pub walk: Option<Walk>,
+    /// the send had a picture of the book; true where the table does not say
+    pub book: bool,
 }
 
 /// The step of the multiple `g` asks for.
@@ -229,6 +233,8 @@ pub struct Table {
     pub days: usize,
     pub flight: i64,
     pub lots: Vec<Lot>,
+    /// the table marks the sends that had no picture of the book
+    pub books: bool,
 }
 
 fn pairs(v: &[(i64, f64)]) -> String {
@@ -262,8 +268,12 @@ impl Table {
     #[must_use]
     pub fn text(&self) -> String {
         let mut out = format!(
-            "{MARK}\n#ground\t{}\t{}\t{}\t{}\n{HEAD}\n",
-            self.ground, self.first, self.days, self.flight
+            "{MARK}\n#ground\t{}\t{}\t{}\t{}\n{HEAD}{}\n",
+            self.ground,
+            self.first,
+            self.days,
+            self.flight,
+            if self.books { HEAD_BOOK } else { "" }
         );
         for l in &self.lots {
             let _ = write!(
@@ -291,10 +301,14 @@ impl Table {
                 Some(w) => {
                     let knots: Vec<String> =
                         w.knots.iter().map(|k| format!("{}:{}", k.0, k.1)).collect();
-                    let _ = writeln!(out, "{}\t{}", w.cap, knots.join(","));
+                    let _ = write!(out, "{}\t{}", w.cap, knots.join(","));
                 }
-                None => out.push_str("-\t\n"),
+                None => out.push_str("-\t"),
             }
+            if self.books {
+                out.push_str(if l.book { "\t1" } else { "\t0" });
+            }
+            out.push('\n');
         }
         out
     }
@@ -309,18 +323,23 @@ impl Table {
         let [_, name, first, days, flight] = g.as_slice() else {
             bail!("the range's line");
         };
-        ensure!(next()? == HEAD, "other columns");
+        let books = match next()?.strip_prefix(HEAD) {
+            Some("") => false,
+            Some(HEAD_BOOK) => true,
+            _ => bail!("other columns"),
+        };
         let mut out = Table {
             ground: (*name).to_owned(),
             first: first.parse()?,
             days: days.parse()?,
             flight: flight.parse()?,
             lots: Vec::new(),
+            books,
         };
         for line in lines {
             let line = line?;
             out.lots
-                .push(read_lot(&line).with_context(|| line.clone())?);
+                .push(read_lot(&line, books).with_context(|| line.clone())?);
         }
         Ok(out)
     }
@@ -395,6 +414,7 @@ impl Sent {
             market: flat,
             quals: Vec::new(),
             walk: None,
+            book: true,
         }
     }
 }
@@ -487,8 +507,13 @@ fn read_sent(line: &str) -> Result<Sent> {
     })
 }
 
-fn read_lot(line: &str) -> Result<Lot> {
-    let f: Vec<&str> = line.split('\t').collect();
+fn read_lot(line: &str, books: bool) -> Result<Lot> {
+    let mut f: Vec<&str> = line.split('\t').collect();
+    let book = match books.then(|| f.pop()) {
+        None | Some(Some("1")) => true,
+        Some(Some("0")) => false,
+        Some(x) => bail!("book {x:?}"),
+    };
     let [stream, grid, coin, sd, send, arrive, fill, is_line, size, p_in, price, share, t_out, net, t_market, net_market, quals, cap, knots] =
         f.as_slice()
     else {
@@ -516,6 +541,7 @@ fn read_lot(line: &str) -> Result<Lot> {
             net: net_market.parse()?,
         },
         quals: read_pairs(quals)?,
+        book,
         walk: if *cap == "-" {
             None
         } else {

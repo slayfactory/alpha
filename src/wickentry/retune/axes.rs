@@ -121,10 +121,6 @@ impl Axes {
         })
     }
 
-    pub fn n_levels(&self, axis: usize) -> usize {
-        self.values.get(axis).map_or(0, Vec::len)
-    }
-
     /// The value text of a level; `-2` on E2 is the live floor `p15`.
     pub fn value(&self, axis: usize, level: i32) -> Result<String> {
         if level == -2 && axis == E2 {
@@ -137,11 +133,6 @@ impl Axes {
             .and_then(|v| v.get(l))
             .cloned()
             .ok_or_else(|| anyhow!("axis {}: no level {level}", NAMES.get(axis).unwrap_or(&"?")))
-    }
-
-    /// The base string of a level vector (always with `np=1` and every extras key). An R3 cell reads no E1 / E2 / E4.
-    pub fn base_spec(&self, lv: &Levels) -> Result<String> {
-        self.base_spec_ov(lv, &[])
     }
 
     /// `base_spec` with value texts that replace the level's value on some axes (the finer levels of stage 2).
@@ -208,34 +199,6 @@ impl Axes {
         parse_base(&probe).with_context(|| format!("the base string {s:?} does not parse"))?;
         Ok(s)
     }
-
-    /// The level vector with the axes inert on its base marked `-1` (E1, E2, E4 on R3).
-    pub fn mark_inert(&self, lv: &Levels) -> Levels {
-        let mut o = *lv;
-        if self.value(B0, o[B0]).is_ok_and(|v| v == "r3") {
-            for a in [E1, E2, E4] {
-                if let Some(x) = o.get_mut(a) {
-                    *x = -1;
-                }
-            }
-        }
-        o
-    }
-}
-
-/// One row of a cell file.
-#[derive(Clone, Debug)]
-pub struct CellRow {
-    pub id: u32,
-    pub group: String,
-    pub base: String,
-    pub ep: i32,
-    pub fpt: i32,
-    pub lv: Levels,
-    /// the control's name (`live-r3`, `live-r2`, `best-r2-w60`); empty on every other cell
-    pub name: String,
-    /// value texts that replace the level's value on an axis (a stage-2 cell sits on a finer value than the stage-1 list has): (axis, text)
-    pub ov: Vec<(usize, String)>,
 }
 
 /// The levels of a named control; the live R2's floor is the coin's own p15 (`-2` on E2). Every other coordinate sits on a level of the axes file.
@@ -290,140 +253,6 @@ pub fn control_levels(ax: &Axes, name: &str) -> Result<Levels> {
     Ok(lv)
 }
 
-pub fn control_cells(ax: &Axes) -> Result<Vec<CellRow>> {
-    let mut out = Vec::new();
-    for (i, (name, label)) in [
-        ("ctrl-r3", "live-r3"),
-        ("ctrl-r2", "live-r2"),
-        ("ctrl-r2best", "best-r2-w60"),
-    ]
-    .iter()
-    .enumerate()
-    {
-        let lv = control_levels(ax, name)?;
-        out.push(CellRow {
-            id: u32::try_from(i)?,
-            group: "ctrl".to_string(),
-            base: ax.base_spec(&lv)?,
-            ep: -1,
-            fpt: -1,
-            lv: ax.mark_inert(&lv),
-            name: (*label).to_string(),
-            ov: Vec::new(),
-        });
-    }
-    Ok(out)
-}
-
-/// A cell as the generators of the later stages read it: the stage-1 level vector and the value texts that are off the stage-1 lists (a stage-2 cell's finer values).
-#[derive(Clone, Debug)]
-pub struct Centre {
-    pub lv: Levels,
-    pub ov: Vec<(usize, String)>,
-}
-
-impl Centre {
-    pub fn on_grid(lv: Levels) -> Centre {
-        Centre { lv, ov: Vec::new() }
-    }
-
-    /// The level vector with the coordinates of E1, E2, E4 of the live R2 under an R3 centre (a cell that flips B0 to R2 needs them).
-    pub fn with_live_r2(&self, ax: &Axes) -> Result<Centre> {
-        let mut c = self.clone();
-        if ax.value(B0, c.lv[B0]).is_ok_and(|v| v == "r3") {
-            let live = control_levels(ax, "ctrl-r2")?;
-            c.lv[E1] = live[E1];
-            c.lv[E2] = live[E2];
-            c.lv[E4] = live[E4];
-        }
-        Ok(c)
-    }
-}
-
-/// One cell row of a centre with the axis `axis` moved to `level` (its own off-grid value dropped) and the other axes as they are; the inert coordinates are marked.
-fn moved(ax: &Axes, c: &Centre, axis: usize, level: i32, group: &str, id: u32) -> Result<CellRow> {
-    let mut lv = c.lv;
-    if let Some(slot) = lv.get_mut(axis) {
-        *slot = level;
-    }
-    let mut ov: Vec<(usize, String)> = c.ov.iter().filter(|(x, _)| *x != axis).cloned().collect();
-    let r3 = ax.value(B0, lv[B0]).is_ok_and(|v| v == "r3");
-    if r3 {
-        ov.retain(|(x, _)| ![E1, E2, E4].contains(x));
-    }
-    Ok(CellRow {
-        id,
-        group: group.to_string(),
-        base: ax.base_spec_ov(&lv, &ov)?,
-        ep: -1,
-        fpt: -1,
-        lv: ax.mark_inert(&lv),
-        name: String::new(),
-        ov,
-    })
-}
-
-/// One-at-a-time profiles around a centre (SPEC § 2 stage 1b): the centre plus, for every axis, every other level of that axis with the other 19 fixed; a cell equal to one already made (the same base string: the inert coordinates of an R3 centre) is made once.
-/// The coordinates of E1, E2, E4 under an R3 centre are those of the live R2 (a profile that flips B0 to R2 needs them).
-pub fn profile_cells(
-    ax: &Axes,
-    centre: &Centre,
-    group: &str,
-    first_id: u32,
-) -> Result<Vec<CellRow>> {
-    let c = centre.with_live_r2(ax)?;
-    let mut seen: HashSet<String> = HashSet::new();
-    let mut out: Vec<CellRow> = Vec::new();
-    let mut push = |row: CellRow, out: &mut Vec<CellRow>| -> Result<()> {
-        if seen.insert(row.base.clone()) {
-            out.push(CellRow {
-                id: first_id + u32::try_from(out.len())?,
-                ..row
-            });
-        }
-        Ok(())
-    };
-    push(moved(ax, &c, B0, c.lv[B0], group, 0)?, &mut out)?;
-    for a in 0..N_AXES {
-        for l in 0..ax.n_levels(a) {
-            let l = i32::try_from(l)?;
-            if c.lv.get(a) == Some(&l) && !c.ov.iter().any(|(x, _)| *x == a) {
-                continue;
-            }
-            push(moved(ax, &c, a, l, group, 0)?, &mut out)?;
-        }
-    }
-    Ok(out)
-}
-
-/// A cell file: header line, then rows; `#` lines are comments.
-pub fn write_cells(path: &Path, rows: &[CellRow], ax: &Axes) -> Result<()> {
-    let mut s = String::from("cell\tgroup\tbase\tcanon\tep\tfpt\tname");
-    for n in NAMES {
-        let _ = write!(s, "\tL_{n}\tV_{n}");
-    }
-    s.push('\n');
-    for r in rows {
-        let _ = write!(
-            s,
-            "{}\t{}\t{}\t{}\t{}\t{}\t{}",
-            r.id, r.group, r.base, r.base, r.ep, r.fpt, r.name
-        );
-        for (a, &l) in r.lv.iter().enumerate() {
-            let v = if l == -1 {
-                String::new()
-            } else if let Some((_, t)) = r.ov.iter().find(|(x, _)| *x == a) {
-                t.clone()
-            } else {
-                ax.value(a, l).unwrap_or_default()
-            };
-            let _ = write!(s, "\t{l}\t{v}");
-        }
-        s.push('\n');
-    }
-    std::fs::write(path, s).with_context(|| format!("write {}", path.display()))
-}
-
 /// The cells of a cell file for the driver: id and base string (every base must parse and carry `np=1`).
 pub fn read_cells(path: &Path) -> Result<Vec<(u32, String, Base)>> {
     let text = std::fs::read_to_string(path).with_context(|| format!("read {}", path.display()))?;
@@ -459,14 +288,6 @@ pub fn read_cells(path: &Path) -> Result<Vec<(u32, String, Base)>> {
         out.push((id, base, b));
     }
     Ok(out)
-}
-
-/// How many of `n` items fall on each side: a small helper of the generators' report (levels used per axis).
-pub fn used_levels(rows: &[CellRow], axis: usize) -> usize {
-    rows.iter()
-        .filter_map(|r| r.lv.get(axis).copied())
-        .collect::<HashSet<_>>()
-        .len()
 }
 
 /// Fraction `a / b` as `f64` (reports).
