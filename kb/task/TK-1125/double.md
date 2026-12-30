@@ -32,7 +32,7 @@ After the three: one joined cell of what stands, a critic, then its own page wri
 
 ## H-639 / H-642: the frozen cell (30.12, critic's second reading)
 
-- H-639: C = version 4 + the 3 - 5 % sticks, each stick's order at most 300 $, never more than 500 $ out. 4 ms: 8 621 | 1 888 $, fall 7.17 | 5.80 %. Near twice on February - July, a third more on October - December.
+- H-639: C = version 4 + the 3 - 5 % sticks, each stick's order at most 300 $, never more than 500 $ out. 4 ms, judged at the send: 8 170 | 1 701 $ (x 1.86 | x 1.24), fall 7.17 | 5.88 %; at the fill, a replay's convention: 8 621 | 1 888 $, 7.17 | 5.80 %. Near twice on February - July, a quarter more on October - December.
 - H-642: the sticks' order lives 40 ms, part of C (+66 | +168 $ there, a small gain).
 - Marks for the 72 days and for 2025: `docs/research/reviews/tk1125-critic-2026-12-30-double-2.md` §6, table in `double-set.md` («C: the marks for new days»).
 

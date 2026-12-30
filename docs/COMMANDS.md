@@ -42,8 +42,8 @@ A reader of a study's results (tables, a measure over a dump) is a module of `lo
 The build of `alpha-look` uses one fixed source directory and a target of its own on each machine (`look-src` / `look-target`, synced by content, `tools/rbuild-look.sh`): a branch whose `src/` differs from the previous one recompiles the library, as it must.
 
 **Rows of the doubled set in seconds (TK-1125, `kb/task/TK-1125/fast-rows.md`).** On srv, the tables are written once; a new row needs no build of `alpha`:
-`/dev/shm/tk1125-rows/bin/alpha-rows --gate --rows /dev/shm/tk1125-rows/ten.rows /dev/shm/tk1125-rows/tables`
-One row: `--row "name: f caps=250 road=3"` (keys: `looks/lots/src/spec.rs`). `bin/alpha-rows` refuses a value the tables do not hold, a key given twice and a row that is not what its name or keys say. From the PC, the head to srv: `bash tools/p42/tk1125/fast-rows/send.sh`; new tables: `dump.sh <out> <clocks> fj oct` there.
+`/dev/shm/tk1125-rows/bin/alpha-rows.93ef1d7aa --gate --rows /dev/shm/tk1125-rows/ten.rows /dev/shm/tk1125-rows/tables`
+One row: `--row "name: f caps=250 road=3"` (keys: `looks/lots/src/spec.rs`). `bin/alpha-rows.93ef1d7aa` judges at the send (`judge=fill` = the reader's) and refuses a value the tables do not hold, a key given twice and a row that is not what its name or keys say. From the PC, the head to srv: `bash tools/p42/tk1125/fast-rows/send.sh`; new tables: `dump.sh <out> <clocks> fj oct` there.
 
 ## Branches (В-217, С-36)
 The trunk is `master` (rewound to the working branch on 10.10, fast-forward). The rule: **a branch = one topic; a merge into `master` — by the gate** (tests on the VPS + «byte for byte» where needed), no «wip» commits in a merged branch. A finished branch: the tag `archive/<name>` and deletion (locally and on origin).
