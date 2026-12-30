@@ -171,13 +171,13 @@ Version 4's orders go unchanged. Beside them a second stream, the **sticks**:
 | bounce, price | as version 4: 2 %, post-only 0.05 % short | 4, 5 |
 | stop | a quarter of the blow: 0.75 - 1.25 %; limit at the stop 100 ms, then market | 9, 9A |
 | size | 8.1 (385 - 500 $), list × thin book 8.3 (still: no), × brake, **then at most 300 $** | `looks/lots/src/measure.rs:46-58` |
-| life | **40 ms from arrival** (a resent order: from its own). Not the wave, not 1 s | `looks/lots/src/roads.rs:361` |
+| life | the order at the exchange: **40 ms from arrival** (a resent order: from its own). How long a bounce or a resend may still send: 12.1, as version 4 | `looks/lots/src/roads.rs:361` |
 | take | list: a third at 2.5 %; still: **none** | `looks/src/assembly/rows.rs:352-430` |
 | exit | the colour exit, 11 | - |
 | room | both streams together hold **at most 500 $**, judged at the send; a lot that does not fit is dropped whole | `looks/lots/src/deal.rs:165,194` |
 | one lot a coin and side | a stick is refused while **any** lot of that coin and side is out; version 4 is refused while a **stick** is out. Version 4 against itself: as before | `looks/lots/src/deal.rs:167-172` |
 | both signals of one coin | the 3 % one comes first. Stick filled: version 4's later order is refused until the stick has left. Stick not filled: version 4 goes. Same ms: version 4 first | the same |
-| brake | one brake over both streams, the share set at the send: at a half the order is min(300, 0.5 × 8.1) | `looks/lots/src/deal.rs:144-160` |
+| brake | one brake over both streams, the share set at the send: at a half the order is 0.5 × 8.1 × 8.3 (193 - 250 $ with a full book), so the ceiling does not act | `looks/lots/src/deal.rs:144-160` |
 
 ### One trade of C (stored lot): PIEVERSEUSDT short, 20 April 2026, 05:00:00 UTC; C's worst lot
 | ms | what happens |
@@ -188,20 +188,23 @@ Version 4's orders go unchanged. Beside them a second stream, the **sticks**:
 | .534 | arrives |
 | .535 | **filled**. Stop 1.183 % (1.5382). Size 5 / (0.01183 + 0.00049) = 406 $, the ceiling makes it **300 $**. The 5 % mark is crossed in this ms |
 | .543 | a market stop here would be -2.85 % |
-| .569 | version 4 sends its own sell at 1.6764 (a blow of 15.5 %): **refused**, the stick is out. Version 4 alone takes it, 127 $, -5.0 $ |
+| .569 | version 4 sends its own sell (its third; two before were refused post-only) at 1.6764 (a blow of 15.5 %): **refused**, the stick is out. Version 4 alone takes it, 127 $, -5.0 $ |
 | .765 | the limit at the stop did not fill; out at about 1.677, **-10.38 % = -31.15 $** |
 
 ### Known only afterwards, C
-Every input of a stick's send is in hand at the send: the reference and the extreme (hence the 3 - 5 % test), the list (D-1's step), the still coin's 240 **completed** minutes before the stick's minute, the book stamped before the send, the brake (pieces closed by the send). No volume is read at a send. What does look ahead or is not modelled, $ February - July | October - 18 December:
+Every input of a stick's send but one (the first row) is in hand at the send: the reference and the extreme (hence the 3 - 5 % test), the list (D-1's step), the still coin's 240 **completed** minutes before the stick's minute, the book stamped before the send, the brake (pieces closed by the send). No volume is read at a send. What does look ahead or is not modelled, $ February - July | October - 18 December:
 
 | what | which way, $ |
 |---|---|
-| **the room counts only orders that later fill**; a robot holds room for every order on its way | **for us, 3 \| 22 $** (8 170 \| 1 701 → 8 167 \| 1 679; verifier, `tk1125-verifier-2026-12-30-double-join.md`; still coins' unfilled orders not in: a lower bound; the 72 days not counted) |
+| **the whole ms of the bounce** (4.2; version 4 the same): the send reads every print of its ms; a robot knows the ms is over only from a later print or a wait | for us; not counted. At most one ms of road, about 830 - 1 030 \| 420 - 540 $; `launch.md` section 4 row 9 |
+| **the room counts only orders that later fill**; a robot holds room for every order on its way | **for us: 3 \| 22 $** on list coins; with the still coins' orders (a model) and the order's own size about 19 \| 42, at most 52 \| 100; fall unchanged; the 72 days not counted (`tk1125-verifier-2026-12-30-spec-c.md`) |
 | version 4's signal while a stick still rests: the table lets it go only if the stick never fills; a robot must choose (refuse, or cancel the stick) | not counted; the choice is not made |
 | the 40 ms is a sieve of filled lots, not a cancel: a robot's cancel flies and may still fill | against us: with 1 / 2 / 4 ms of flight +11 / +15 / +28 \| 0 / 0 / +1 $ (August - September -3 / +9 / +15; 19 - 29 December 0) |
-| the size cut by the prints of the second after the fill (8.2) | cuts only; not counted for C |
+| the size cut by the prints of the second after the fill (8.2) | a lot: cuts only, 80 of 2 156 \| 32 of 584 sticks; in the room, which holds the cut size: for us, 0 \| 13 $ |
 | a coin's first day takes its own day's step (1.2) | a few lots, not counted |
 | (not look-ahead) first-ms fills missed | C 6 918 \| 1 094 $ against 8 170 \| 1 701 |
+
+Everything in version 4's list below holds for the sticks too; its $ are not counted for C.
 
 ### Where C's record and code differ
 1. «Lives 40 ms»: no cancel exists in the engine or the reader; a filled lot with fill - arrival over 40 is left out.
@@ -250,6 +253,7 @@ Every input of a stick's send is in hand at the send: the reference and the extr
 ## Known only afterwards: what the backtest uses that a robot does not have then
 | what | where | which way it errs, $ February - July \| October - 18 December |
 |---|---|---|
+| the whole ms of the bounce: the send reads every print of its ms; a robot knows the ms is over only from a later print or a wait | 4.2 | for us; not counted (`launch.md` section 4 row 9) |
 | the whole-ms road: a print in the first ms after the arrival fills us | 6.1, 7.1 | the largest: 933 \| 776 $ (20 \| 53 %) are filled in that one ms. Half of them missed: 3 924 \| 1 039 $ with the brake against 4 366 \| 1 372 |
 | `LYNUSDT` out of every list, decided after its trades were seen | 0.2 | not counted; no lot of it is stored |
 | the size cut by the prints of the second after the fill | 8.2 | harsh, 88 \| 23 $ |
