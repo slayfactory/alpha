@@ -4,14 +4,14 @@ Owner words (30.12.2026): «че такое с тормозом. + надо до
 
 Thesis: version 4 pays because it sells into the end of a 5 % stick on a fine-step coin. Nothing is chosen on 29.12: no key, threshold, coin or size.
 
-500 $ fixed at 1x, road 4 ms, version 4 takes a third at +2.5 % (versions 1 - 3 are read with a third here; the site opens them with half). Days are GMT+4 by entry, as the site's: «29.12» = 28.12 20:00 - 29.12 23:29 UTC. «4 grids / 4» = mean of four starts of the bar grid; «grid 0» = as the site.
+500 $ fixed at 1x, road 4 ms, version 4 takes a third at +2.5 %; versions 1 - 3 take nothing there, so the page's share setting does not touch them. Days are GMT+4 by entry, as the site's: «29.12» = 28.12 20:00 - 29.12 23:29 UTC. «4 grids / 4» = mean of four starts of the bar grid; «grid 0» = as the site.
 
 ## Answer
 
 - **29.12, version 4, four grids / 4:** fall **20.8 $ (4.16 %)** / risk-reward **2.38** / **+97.1 $** / 24 lots, won 58 %. With the launch brake: 4.16 % / 2.23 / +88.5 $ / 24.
 - **19 - 29.12:** fall 34.0 $ (6.81 %) / 2.05 / +158.4 $ / 54. Brake: 20.8 $ (4.16 %) / 2.17 / +141.3 $ / 55.
 - **1 - 29.12:** fall 47.4 $ (9.47 %) / 1.67 / +389.8 $ / 186.5. Brake: 35.7 $ (7.14 %) / 1.65 / +315.2 $ / 187.5.
-- **Brake on 29.12:** it switched once, to half at the 23:59:44 lot, and cost **8.6 $** (97.1 -> 88.5; grid 0: 94.2 -> 85.5, the last two lots at half).
+- **Brake on 29.12, version 4:** it switched once, to half at the 23:59:44 lot, and cost **8.6 $** (97.1 -> 88.5; grid 0: 94.2 -> 85.5, the last two lots at half).
 - **It is one coin again.** MAGMAUSDT: 20 of the 24 lots of grid 0 and 84.8 of its 94.2 $ (90 %); without it the day is +9.4 $ on 4 lots. 30 of the day's 35 orders on 5 % sticks are MAGMAUSDT (UTC day).
 - **Worst lot:** -4.96 $ (MAGMAUSDT, 29.12 18:08:08); versions 1 - 3: -8.29 / -8.48 / -8.48 $ (MAGMAUSDT, 21:28:41).
 - **Inside «29.12»:** the half hour of 28.12 that was not read yesterday gave one MAGMAUSDT lot (28.12 23:23:55 UTC, +12.51 $), and one lot read yesterday falls here by GMT+4 (00:22:54, +3.53 $). Without both, grid 0 is +78.2 $ = the site's counter on the UTC day 29.12.
@@ -126,7 +126,7 @@ Thesis: version 4 pays because it sells into the end of a 5 % stick on a fine-st
 | 1-29.12 | 29 | 316 | 10.9 | 1.55 | 316 | 163 | 34 | POWERUSDT: 101 (32 %), 57 (35 %) |
 | 1.10-29.12 | 90 | 997 | 11.1 | 1.08 | 997 | 457 | 70 | MAGMAUSDT: 134 (13 %), 65 (14 %) |
 
-Full tables: `week-dec29/` (`v*-periods.tsv` and `v*-trades.tsv` with a third; `v1..v3-half-periods.tsv` = half, as the site opens them; 1.10 - 29.12 is in them too).
+Full tables: `week-dec29/` (`v*-periods.tsv`, `v*-trades.tsv`; 1.10 - 29.12 is in them too).
 
 ## Data, engine, gate
 
@@ -135,22 +135,22 @@ Full tables: `week-dec29/` (`v*-periods.tsv` and `v*-trades.tsv` with a third; `
 - Quote vendor: 26 coins with an order or a lot, 0 hours missing. Minute klines: TAKEUSDT 28.12 has none and is read from the tape.
 - The page's counter = `alpha-look assembly --site` on 7 128 rows, 0 different.
 
-## The site (staged, not published)
+## The site (published 30.12, 14:10 GMT+4)
 
 `http://5.231.25.224:8090/stage-2026-12-29/`; page code and wasm are the live ones (same md5), no brake switch, the live site is untouched.
 
 - Default view (October - December, partial reinvest): the same controls as live; the numbers move with 29.12. Version 4: +14 100 $ -> +14 340 $, 2 733 -> 2 756 trades, max fall 343 $ (6.3 %) unchanged, risk-reward 1.44 -> 1.45; December +203 -> +342 $. Versions 1 - 3: +6 589 -> +6 842, +8 993 -> +9 240, +12 607 -> +12 853 $.
 - Click test (Chrome, Sofia): 264 month rows compared, 0 different; 27 clicks, 0 wrong; 160 mixes, 0 different. The only errors are 404 on four `.json` tick files the stage holds as `.json.gz`; all four `.gz` answer 200 (the page's usual fallback).
 
-Totals 1 February - 29 December, grid 0, fixed 500 $, 1x, no brake, the engine's fill cap; version 4 a third, versions 1 - 3 half (as the page opens them); $:
+Totals 1 February - 29 December, grid 0, fixed 500 $, 1x, no brake, the engine's fill cap; version 4 a third; $:
 
 | version | 1.02 - 28.12 live | 1.02 - 28.12 staged | R5 | pool drift from 29.12 | cut-window lot | 1.02 - 29.12 staged |
 |---|---|---|---|---|---|---|
-| 1 | 3 696.36 | 3 697.41 | -13.37 | -0.04 | +14.46 | 3 772.85 |
-| 2 | 4 753.80 | 4 751.15 | -16.88 | -0.04 | +14.27 | 4 823.42 |
+| 1 | 3 696.36 | 3 697.41 | -13.37 | -0.03 | +14.46 | 3 772.85 |
+| 2 | 4 753.80 | 4 751.15 | -16.88 | -0.03 | +14.27 | 4 823.42 |
 | 3 | 7 184.00 | 7 179.95 | -18.30 | -0.02 | +14.27 | 7 252.21 |
-| 4 | 7 651.54 | 7 653.79 | -10.27 | -0.01 | +12.51 | 7 731.97 |
+| 4 | 7 651.54 | 7 653.79 | -10.27 | +0.01 | +12.51 | 7 731.97 |
 
 The change on 28.12 is three known things: rule R5 (the verifier's figures), 13 - 14 older lots without a book whose charge moves by at most 0.9 bps as 29.12 joins the pool, and the one MAGMAUSDT lot of the window cut yesterday.
 
-`publish.sh` / `back.sh` (not run): 29 tick files (22 MB) add about 26 MB to `/`, 300 MB free; the backup (about 481 MB) goes through `/dev/shm` (18 GB free) to the box; the box folder is reachable and empty.
+`publish.sh` (run 30.12 after the verifier's word, ended PUBLISHED) / `back.sh`: 29 tick files (22 MB) and the books add about 27 MB to `/`, 298 MB free (the script prints a growth of -51 MB: it counts the live books' old `sets` folders, about 77 MB, which stay); the backup (about 481 MB) goes through `/dev/shm` (18 GB free) to the box; the box folder is reachable and empty.
