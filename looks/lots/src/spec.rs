@@ -18,8 +18,23 @@ pub enum Road {
     Life(f64),
 }
 
+/// What a stick whose stop has fired still holds, until it is sold.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Fired {
+    /// its coin and side and its $
+    Keep,
+    /// its $ only
+    Coin,
+    /// nothing: more than the room is out while the sale flies
+    All,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Spec {
+    /// what a stick whose stop has fired still holds against another order sent at or after that print
+    pub fired: Fired,
+    /// version 4's order that does not fit is sent at what the room leaves, this many $ or more
+    pub part: Option<f64>,
     pub name: String,
     /// the sticks of the list's coins, and of still coins outside it
     pub s: bool,
@@ -76,6 +91,8 @@ impl Default for Spec {
             drop: Vec::new(),
             at_fill: false,
             apart: true,
+            fired: Fired::Keep,
+            part: None,
         }
     }
 }
@@ -262,6 +279,22 @@ fn set(spec: &mut Spec, key: &str, value: &str) -> Result<()> {
                 _ => bail!("apart=on|off"),
             }
         }
+        "fired" => {
+            spec.fired = match value {
+                "keep" => Fired::Keep,
+                "coin" => Fired::Coin,
+                "all" => Fired::All,
+                _ => bail!("fired=keep|coin|all"),
+            }
+        }
+        "part" => {
+            const TAKES: &str = "part=off|$: the smallest cut order of version 4, $ over 0";
+            spec.part = if value == "off" {
+                None
+            } else {
+                Some(number(value, TAKES, |x| x > 0.0)?)
+            };
+        }
         x => bail!("no key {x}"),
     }
     Ok(())
@@ -289,6 +322,14 @@ fn together(spec: &Spec, given: &[(&str, &str)]) -> Result<()> {
     ensure!(
         spec.s || spec.c || !has("apart"),
         "apart= is the sticks': add streams=v4,s[,c] or a preset set|d4|dc|f"
+    );
+    ensure!(
+        spec.s || spec.c || !has("fired"),
+        "fired= is the sticks': add streams=v4,s[,c] or a preset set|d4|dc|f"
+    );
+    ensure!(
+        !spec.at_fill || (spec.fired == Fired::Keep && spec.part.is_none()),
+        "fired= and part= are a robot's, judged at the send: they cannot go with judge=fill"
     );
     ensure!(
         spec.c || !given.iter().any(|x| x.0 == "caps" && x.1.contains(',')),

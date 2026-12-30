@@ -93,7 +93,7 @@ pub fn read(g: &Ground, spec: &Spec, threads: usize) -> Result<Read> {
 
 /// The table of the rows: each on every range, and on all of them together where there are several (the brake starts anew at
 /// each range; no bad case over ranges). `more` adds a line a row and range: `extra range row losing_run without_ten_sticks_usd
-/// without_best_coin_usd most_out`.
+/// without_best_coin_usd most_out over_room_ms longest_ms both_lose_lots both_lose_usd`.
 pub fn table(grounds: &[Ground], specs: &[Spec], threads: usize, more: bool) -> Result<String> {
     for spec in specs {
         known(grounds, spec)?;
@@ -120,13 +120,17 @@ pub fn table(grounds: &[Ground], specs: &[Spec], threads: usize, more: bool) -> 
                 let x = extra(books, &room);
                 let _ = writeln!(
                     out,
-                    "extra\t{}\t{}\t{}\t{:.1}\t{:.1}\t{:.0}",
+                    "extra\t{}\t{}\t{}\t{:.1}\t{:.1}\t{:.0}\t{:.0}\t{}\t{:.2}\t{:.1}",
                     g.name,
                     spec.name,
                     x.losing_run,
                     x.without_ten_sticks,
                     x.without_best_coin,
-                    x.most_out
+                    x.most_out,
+                    x.over_ms,
+                    x.longest_ms,
+                    x.both_lose,
+                    x.both_usd
                 );
             }
             joined.resize(real.len().max(joined.len()), Vec::new());

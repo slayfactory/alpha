@@ -11,7 +11,7 @@ use anyhow::{bail, ensure, Context, Result};
 
 const USAGE: &str = "alpha-rows [--gate] [--rows FILE] [--row SPEC]... [--extra] [--threads N] TABLE|DIR...\n\
 SPEC: [name:] [v4|set|d4|dc|f] streams=v4,s,c life=20 room=1000 caps=S,C big=2 under=1 bigmax=500 brake=on|off \
-marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B judge=send|fill apart=on|off";
+marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B judge=send|fill apart=on|off fired=keep|coin|all part=off|20";
 
 struct Asked {
     gate: bool,

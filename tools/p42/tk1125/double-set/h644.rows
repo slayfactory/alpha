@@ -1,0 +1,51 @@
+# TK-1125 H-644 (stop-frees.md): run with --extra, output stop-frees/h644-rows.tsv
+C, 4ms: d4 life=40 caps=300 room=500 road=4
+C, 3ms: d4 life=40 caps=300 room=500 road=3
+C, 6ms: d4 life=40 caps=300 room=500 road=6
+C, 8ms: d4 life=40 caps=300 room=500 road=8
+C, life 0.6: d4 life=40 caps=300 room=500 road=life:0.6
+C, life 1.5: d4 life=40 caps=300 room=500 road=life:1.5
+C, life 3: d4 life=40 caps=300 room=500 road=life:3
+C, first ms missed: d4 life=40 caps=300 room=500 first=1
+C, half of fast winners missed: d4 life=40 caps=300 room=500 missed=50
+C, stop at market: d4 life=40 caps=300 room=500 stop=now
+C3, 4ms: d4 life=40 caps=300 room=500 fired=coin road=4
+C3, 3ms: d4 life=40 caps=300 room=500 fired=coin road=3
+C3, 6ms: d4 life=40 caps=300 room=500 fired=coin road=6
+C3, 8ms: d4 life=40 caps=300 room=500 fired=coin road=8
+C3, life 0.6: d4 life=40 caps=300 room=500 fired=coin road=life:0.6
+C3, life 1.5: d4 life=40 caps=300 room=500 fired=coin road=life:1.5
+C3, life 3: d4 life=40 caps=300 room=500 fired=coin road=life:3
+C3, first ms missed: d4 life=40 caps=300 room=500 fired=coin first=1
+C3, half of fast winners missed: d4 life=40 caps=300 room=500 fired=coin missed=50
+C3, stop at market: d4 life=40 caps=300 room=500 fired=coin stop=now
+C4, 4ms: d4 life=40 caps=300 room=500 fired=coin part=20 road=4
+C4, 3ms: d4 life=40 caps=300 room=500 fired=coin part=20 road=3
+C4, 6ms: d4 life=40 caps=300 room=500 fired=coin part=20 road=6
+C4, 8ms: d4 life=40 caps=300 room=500 fired=coin part=20 road=8
+C4, life 0.6: d4 life=40 caps=300 room=500 fired=coin part=20 road=life:0.6
+C4, life 1.5: d4 life=40 caps=300 room=500 fired=coin part=20 road=life:1.5
+C4, life 3: d4 life=40 caps=300 room=500 fired=coin part=20 road=life:3
+C4, first ms missed: d4 life=40 caps=300 room=500 fired=coin part=20 first=1
+C4, half of fast winners missed: d4 life=40 caps=300 room=500 fired=coin part=20 missed=50
+C4, stop at market: d4 life=40 caps=300 room=500 fired=coin part=20 stop=now
+C5, 4ms: d4 life=40 caps=300 room=500 fired=all road=4
+C5, 3ms: d4 life=40 caps=300 room=500 fired=all road=3
+C5, 6ms: d4 life=40 caps=300 room=500 fired=all road=6
+C5, 8ms: d4 life=40 caps=300 room=500 fired=all road=8
+C5, life 0.6: d4 life=40 caps=300 room=500 fired=all road=life:0.6
+C5, life 1.5: d4 life=40 caps=300 room=500 fired=all road=life:1.5
+C5, life 3: d4 life=40 caps=300 room=500 fired=all road=life:3
+C5, first ms missed: d4 life=40 caps=300 room=500 fired=all first=1
+C5, half of fast winners missed: d4 life=40 caps=300 room=500 fired=all missed=50
+C5, stop at market: d4 life=40 caps=300 room=500 fired=all stop=now
+version 4, 4ms: v4 road=4
+version 4, 3ms: v4 road=3
+version 4, 6ms: v4 road=6
+version 4, 8ms: v4 road=8
+version 4, life 0.6: v4 road=life:0.6
+version 4, life 1.5: v4 road=life:1.5
+version 4, life 3: v4 road=life:3
+version 4, first ms missed: v4 first=1
+version 4, half of fast winners missed: v4 missed=50
+version 4, stop at market: v4 stop=now

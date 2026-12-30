@@ -14,6 +14,8 @@ pub const CAP: f64 = 500.0;
 /// The larger order is priced on this step of the multiple, up to [`TOP`].
 pub const STEP: f64 = 0.01;
 pub const TOP: f64 = 4.0;
+/// The smallest stop of a stick: a quarter of a 3 % blow. A sale at once that lost this much or more was a stop's.
+const STOP_LOSS: f64 = 0.0075;
 /// A take's prints are kept until they can fill the take of an order of this many $.
 pub const QUALS_USD: f64 = TOP * CAP;
 
@@ -132,6 +134,15 @@ impl Lot {
     #[must_use]
     pub fn wait(&self) -> i64 {
         self.fill - self.arrive
+    }
+
+    /// The ms of the print that fired a stick's stop, as the table shows it (it holds no word on how a lot left): the stick
+    /// was stopped when its limit at the stop rested (the two exits differ) or the sale at once lost [`STOP_LOSS`] or more;
+    /// the print is that sale's ms less the flight. `None`: version 4's lot, or a stick not seen to be stopped.
+    #[must_use]
+    pub fn stop_fired(&self) -> Option<i64> {
+        let stopped = self.limit != self.market || self.market.net <= -STOP_LOSS;
+        (self.stream != Stream::V4 && stopped).then(|| self.market.t - (self.arrive - self.send))
     }
 
     /// Version 4's order as the stored run sent it, $.

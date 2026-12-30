@@ -2,6 +2,8 @@
 //! on its way (sent earlier and filled later: it holds its $ and its coin and side from its send), and once sent it is never
 //! taken back; orders of one ms go version 4 first, then the listed sticks, then the still ones, each by coin. `judge=fill` is
 //! `looks`' `rows/brake/sim.rs::deal_in`: in the order of the fills, by what is open at the fill.
+//! With `fired=coin|all` a stick whose stop's print is at or before another order's send no longer holds its coin (and, `all`,
+//! its $); the other way round nothing changes: a stick is refused while version 4 holds its coin and side.
 
 use std::cmp::Reverse;
 use std::collections::{BinaryHeap, HashMap};
@@ -9,10 +11,19 @@ use std::collections::{BinaryHeap, HashMap};
 use sitecount::brake::{Form, Replay};
 use sitecount::DEPOSIT;
 
-use crate::table::Piece;
+use crate::spec::Fired;
+use crate::table::{Lot, Piece};
 
-/// The place of the larger order in place of a size of [`Card::at`].
-pub const BIG: usize = usize::MAX;
+/// How big the taken order was.
+pub enum Taken {
+    /// the place of its size in [`Card::at`]
+    At(usize),
+    /// the larger order
+    Big,
+    /// cut to what the room left: ($, pieces)
+    Part(f64, Vec<Piece>),
+}
+
 /// The shares of its full size an order may be sent at under the brake.
 pub const FACTORS: [f64; 3] = [1.0, 0.5, 0.25];
 
@@ -31,6 +42,11 @@ pub struct Card<'t> {
     pub at: [(f64, Vec<Piece>); 3],
     /// the larger order: ($, pieces)
     pub big: Option<(f64, Vec<Piece>)>,
+    /// a stick's stop fired at this ms ([`Lot::stop_fired`])
+    pub fired: Option<i64>,
+    pub lot: &'t Lot,
+    /// every stopped lot sold at once
+    pub market: bool,
 }
 
 impl Card<'_> {
@@ -51,6 +67,8 @@ pub struct Room {
     /// judged at the fill, else at the send ([`Spec::at_fill`](crate::spec::Spec::at_fill))
     pub at_fill: bool,
     pub apart: bool,
+    pub fired: Fired,
+    pub part: Option<f64>,
 }
 
 /// The $ and largest fall of a closed path.
@@ -73,10 +91,8 @@ impl Path {
 pub struct Dealt {
     /// all, long, short
     pub sides: [Path; 3],
-    /// (place of the lot, size) of the lots the deposit took
-    pub took: Vec<(usize, usize)>,
-    /// the most $ held at once by the moment the row is judged at
-    pub most_out: f64,
+    /// (place of the lot, its size) of the lots the deposit took
+    pub took: Vec<(usize, Taken)>,
 }
 
 #[derive(PartialEq)]
@@ -168,31 +184,42 @@ pub fn deal(
                 continue;
             }
         }
-        // the larger order only if it fits the room; else the lot goes at its own size
+        // the larger order only if it fits the room; else the lot goes at its own size, else at what is left
         let out_now = held.iter().map(|h| h.1).sum::<f64>();
-        let (size, pieces) = match large.filter(|b| out_now + b.0 <= room.cap + 1e-9) {
-            Some(b) => (BIG, &b.1),
-            None if out_now + l.size * factor <= room.cap + 1e-9 => (size, pieces),
-            None => continue,
-        };
-        let usd = if size == BIG {
-            l.big.as_ref().map_or(0.0, |b| b.0)
-        } else {
-            l.size * factor
-        };
-        out.most_out = out.most_out.max(out_now + usd);
+        let left = room.cap - out_now;
+        let cut;
+        let (taken, pieces): (Taken, &[Piece]) =
+            match large.filter(|b| out_now + b.0 <= room.cap + 1e-9) {
+                Some(b) => (Taken::Big, &b.1),
+                None if out_now + l.size * factor <= room.cap + 1e-9 => (Taken::At(size), pieces),
+                None if !l.stick && room.part.is_some_and(|least| left >= least - 1e-9) => {
+                    cut = l.lot.pieces(left, l.market);
+                    (Taken::Part(left, cut.clone()), &cut)
+                }
+                None => continue,
+            };
         if room.coin_brake.is_some() {
             by_coin
                 .entry(l.id)
                 .or_default()
                 .extend(pieces.iter().map(|p| (p.t + shift, p.pnl)));
         }
+        let fired = l.fired.map(|t| t + shift);
         let end = pieces.iter().map(|p| p.t).max().map_or(t_in, |t| t + shift);
+        // the coin and side are let go at the stop's print where the row says so
+        let end = match fired {
+            Some(f) if room.fired != Fired::Keep => end.min(f),
+            _ => end,
+        };
         let e = apart.entry(key).or_insert((i64::MIN, i64::MIN));
         let mine = if l.stick { &mut e.0 } else { &mut e.1 };
         *mine = (*mine).max(end);
         for p in pieces {
-            held.push((p.t + shift, p.freed));
+            let gone = match fired {
+                Some(f) if room.fired == Fired::All => f.min(p.t + shift),
+                _ => p.t + shift,
+            };
+            held.push((gone, p.freed));
             open.push(Reverse(At {
                 t: p.t + shift,
                 pnl: p.pnl,
@@ -203,7 +230,7 @@ pub fn deal(
             }
         }
         if record {
-            out.took.push((i, size));
+            out.took.push((i, taken));
         }
     }
     close(i64::MAX, &mut open, &mut out);

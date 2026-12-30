@@ -266,6 +266,10 @@ refused! {
     a_longer_name_over_another_preset: "D4 40: f life=40" => "a preset's name";
     judge_at_another_moment: "v4 judge=exit" => "judge=send|fill";
     apart_without_sticks: "v4 apart=off" => "apart= is the sticks";
+    fired_is_a_word: "d4 fired=on" => "fired=keep|coin|all";
+    fired_without_sticks: "v4 fired=coin" => "fired= is the sticks";
+    fired_at_the_fill: "d4 fired=coin judge=fill" => "judged at the send";
+    a_cut_of_nothing: "d4 part=0" => "part=off";
     a_key_given_twice: "f life=30 life=40" => "life= is given twice";
     a_still_cap_without_still_sticks: "set caps=300,250" => "cap of the still sticks";
 }
@@ -370,4 +374,67 @@ fn the_extra_measures_of_a_row() {
     assert_eq!(x.losing_run, 2);
     assert!(near(x.without_ten_sticks, -0.5) && near(x.without_best_coin, 0.5));
     assert!(near(x.most_out, 200.0));
+}
+
+/// A stick of 200 $ on AAA sent at 0 whose stop's print is at 100: the sale at once at 104, the limit filled at 150.
+fn stopped() -> Lot {
+    let mut s = lot(Stream::S, "AAA", 0, -0.01);
+    (s.market.t, s.market.net, s.limit.t) = (at(104), -0.011, at(150));
+    s
+}
+
+#[test]
+fn a_fired_stop_frees_its_coin_at_or_before_the_send() {
+    assert_eq!(stopped().stop_fired(), Some(at(100)));
+    for (send, taken) in [(99, 1), (100, 2), (101, 2)] {
+        let g = one(vec![stopped(), lot(Stream::V4, "AAA", send, 0.01)]);
+        assert_eq!(made(&g, "set").1, 1, "{send}");
+        assert_eq!(made(&g, "set fired=coin").1, taken, "{send}");
+    }
+    // sold at once with a stop's loss: fired too; a stick not seen to be stopped holds its coin
+    let mut s = lot(Stream::S, "AAA", 0, -0.0075);
+    (s.limit.t, s.market) = (at(104), s.limit);
+    assert_eq!(s.stop_fired(), Some(at(100)));
+    s.limit.net = -0.007;
+    s.market = s.limit;
+    assert_eq!(s.stop_fired(), None);
+    let g = one(vec![s, lot(Stream::V4, "AAA", 101, 0.01)]);
+    assert_eq!(made(&g, "set fired=coin").1, 1);
+}
+
+#[test]
+fn a_fired_stick_keeps_its_dollars_or_not() {
+    let g = one(vec![stopped(), lot(Stream::V4, "AAA", 101, 0.01)]);
+    // no room for the second 200 $ while the stick's are in it
+    assert_eq!(made(&g, "set room=300 fired=coin").1, 1);
+    // cut to the 100 $ left
+    let (usd, taken) = made(&g, "set room=300 fired=coin part=20");
+    assert!(taken == 2 && near(usd, -2.0 + 1.0));
+    assert_eq!(made(&g, "set room=300 fired=coin part=120").1, 1);
+    let (usd, taken) = made(&g, "set room=300 fired=all");
+    assert!(taken == 2 && near(usd, -2.0 + 2.0));
+    let spec = parse("set room=300 fired=all").unwrap();
+    let set = g[0].candidates(&spec).unwrap();
+    let x = extra(&[book(&g[0], &spec, &set[0])], &room(&spec));
+    // 400 $ out from 101 to the stick's limit at 150, in the one grid of four
+    assert!(near(x.most_out, 400.0) && near(x.over_ms, 49.0 / 4.0) && x.longest_ms == 49);
+}
+
+#[test]
+fn a_stick_is_still_refused_while_version_4_holds_its_coin() {
+    let mut own = lot(Stream::V4, "AAA", 0, -0.01);
+    (own.market.t, own.limit.t) = (at(104), at(150));
+    let mut s = lot(Stream::S, "AAA", 101, 0.01);
+    s.fill = s.arrive + 1;
+    let g = one(vec![own, s]);
+    assert_eq!(made(&g, "set fired=all").1, 1);
+}
+
+#[test]
+fn a_move_in_which_both_lose_is_counted() {
+    let g = one(vec![stopped(), lot(Stream::V4, "AAA", 101, -0.01)]);
+    let spec = parse("set fired=coin").unwrap();
+    let set = g[0].candidates(&spec).unwrap();
+    let x = extra(&[book(&g[0], &spec, &set[0])], &room(&spec));
+    assert!(near(x.both_lose, 0.25) && near(x.both_usd, -1.0));
 }

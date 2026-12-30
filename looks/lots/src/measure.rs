@@ -1,11 +1,12 @@
 //! A row's numbers on a range: the books of its candidate lists, the real path, the redraws of the days under the brake.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use anyhow::{Context, Result};
 use sitecount::DEPOSIT;
 
-use crate::deal::{deal, Card, Path, Room, BIG, FACTORS};
+use crate::deal::{deal, Card, Path, Room, Taken, FACTORS};
 use crate::roads::{Ground, Rng, DAY_MS, GRIDS, HOUR_MS};
 use crate::spec::Spec;
 use crate::table::{Lot, Piece, Stream, CAP};
@@ -36,6 +37,8 @@ pub fn room(spec: &Spec) -> Room {
         brake: spec.brake,
         at_fill: spec.at_fill,
         apart: spec.apart,
+        fired: spec.fired,
+        part: spec.part,
     }
 }
 
@@ -75,6 +78,9 @@ fn card<'t>(g: &Ground, spec: &Spec, l: &'t Lot) -> Card<'t> {
             .big
             .filter(|_| !stick)
             .map(|k| l.larger(k, spec.big_max, spec.market)),
+        fired: l.stop_fired(),
+        lot: l,
+        market: spec.market,
     }
 }
 
@@ -107,15 +113,17 @@ pub fn book<'t>(g: &Ground, spec: &Spec, set: &[&'t Lot]) -> Book<'t> {
 }
 
 /// One lot the deposit took on the real path.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub struct Trade<'b> {
     pub grid: u32,
     pub coin: &'b str,
     pub sd: i8,
+    pub send: i64,
     pub t_in: i64,
+    pub stick: bool,
     pub size: f64,
     pub pnl: f64,
-    pub pieces: &'b [Piece],
+    pub pieces: Cow<'b, [Piece]>,
 }
 
 /// The real path of each grid.
@@ -124,20 +132,26 @@ pub fn trades<'b>(b: &'b Book<'_>, room: &Room) -> Vec<Trade<'b>> {
     let mut out = Vec::new();
     for (g, grid) in b.grids.iter().zip(GRIDS) {
         let order = (0..g.cards.len()).map(|i| (i, 0));
-        for (i, size) in deal(room, &g.cards, order, true).took {
+        for (i, taken) in deal(room, &g.cards, order, true).took {
             let Some(c) = g.cards.get(i) else { continue };
-            let (usd, pieces) = if size == BIG {
-                let Some(big) = &c.big else { continue };
-                (big.0, &big.1)
-            } else {
-                let Some(at) = c.at.get(size) else { continue };
-                (c.size * at.0, &at.1)
+            let (usd, pieces): (f64, Cow<'b, [Piece]>) = match taken {
+                Taken::Big => {
+                    let Some(big) = &c.big else { continue };
+                    (big.0, Cow::Borrowed(&big.1))
+                }
+                Taken::At(size) => {
+                    let Some(at) = c.at.get(size) else { continue };
+                    (c.size * at.0, Cow::Borrowed(&at.1))
+                }
+                Taken::Part(usd, pieces) => (usd, Cow::Owned(pieces)),
             };
             out.push(Trade {
                 grid,
                 coin: c.coin,
                 sd: c.sd,
+                send: c.send,
                 t_in: c.t_in,
+                stick: c.stick,
                 size: usd,
                 pnl: pieces.iter().map(|p| p.pnl).sum(),
                 pieces,
@@ -344,7 +358,7 @@ pub fn measure(books: &[Vec<Trade<'_>>]) -> Measure {
             let part: Vec<Trade<'_>> = v
                 .iter()
                 .filter(|t| sd == 0 || t.sd == sd)
-                .copied()
+                .cloned()
                 .collect();
             add(side, figures(&part), n);
             let mut by: BTreeMap<i64, Vec<Trade<'_>>> = BTreeMap::new();
@@ -362,7 +376,8 @@ pub fn measure(books: &[Vec<Trade<'_>>]) -> Measure {
     m
 }
 
-/// What the reader prints beside a row, all sides: `rows.rs::losing_run`, `sticks.rs::ten_out`, `double.rs::without_best_coin`.
+/// What the reader prints beside a row, all sides (`rows.rs::losing_run`, `sticks.rs::ten_out`, `double.rs::without_best_coin`),
+/// the money really out and the moves in which a stick and version 4 both lose.
 #[derive(Default, Debug, PartialEq)]
 pub struct Extra {
     /// the longest run of lots that did not win, the worst grid's, by the last exit
@@ -370,8 +385,66 @@ pub struct Extra {
     /// $ without the ten best sticks: a coin and side, fills at most 60 s apart
     pub without_ten_sticks: f64,
     pub without_best_coin: f64,
-    /// the most $ held at once
+    /// the most $ out at once, from the send (`judge=fill`: from the fill)
     pub most_out: f64,
+    /// ms with more than the room out: a grid's sum, and the longest stretch
+    pub over_ms: f64,
+    pub longest_ms: i64,
+    /// version 4's lots that lost beside a stick of their coin and side that lost, sent within 60 s after its fill: a grid,
+    /// and the $ of both
+    pub both_lose: f64,
+    pub both_usd: f64,
+}
+
+/// (the most out, ms over `room`, the longest stretch over it) of one grid: a lot holds its $ from `from` to each exit.
+fn money_out(v: &[&Trade<'_>], at_fill: bool, room: f64) -> (f64, i64, i64) {
+    let mut moves: Vec<(i64, f64)> = Vec::new();
+    for t in v {
+        moves.push((if at_fill { t.t_in } else { t.send }, t.size));
+        moves.extend(t.pieces.iter().map(|p| (p.t, -p.freed)));
+    }
+    // at one ms what leaves goes before what is sent
+    moves.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let (mut out, mut most, mut over, mut longest) = (0.0_f64, 0.0_f64, 0, 0);
+    let mut since: Option<i64> = None;
+    for (t, usd) in moves {
+        out += usd;
+        most = most.max(out);
+        match since {
+            None if out > room + 1e-6 => since = Some(t),
+            Some(s) if out <= room + 1e-6 => {
+                over += t - s;
+                longest = longest.max(t - s);
+                since = None;
+            }
+            _ => {}
+        }
+    }
+    (most, over, longest)
+}
+
+/// (pairs, their $) of one grid.
+fn both_lose(v: &[&Trade<'_>]) -> (usize, f64) {
+    let mut sticks: Vec<&Trade<'_>> = v
+        .iter()
+        .copied()
+        .filter(|t| t.stick && t.pnl < 0.0)
+        .collect();
+    sticks.sort_by_key(|t| t.t_in);
+    let (mut pairs, mut usd) = (0, 0.0);
+    for own in v.iter().filter(|t| !t.stick && t.pnl < 0.0) {
+        let found = sticks.iter().position(|s| {
+            s.coin == own.coin
+                && s.sd == own.sd
+                && own.send >= s.t_in
+                && own.send - s.t_in <= STICK_MS
+        });
+        if let Some(at) = found {
+            pairs += 1;
+            usd += own.pnl + sticks.remove(at).pnl;
+        }
+    }
+    (pairs, usd)
 }
 
 fn losing_run(v: &[Trade<'_>]) -> u32 {
@@ -422,7 +495,8 @@ fn without_best_coin(v: &[Trade<'_>]) -> f64 {
     (by.values().sum::<f64>() - best) / 4.0
 }
 
-/// The extra measures over the books of a row: the $ the mean of the books', the run and the most out the largest.
+/// The extra measures over the books of a row: the $, the ms and the pairs the mean of the books', the run, the most out and
+/// the longest stretch the largest.
 #[must_use]
 pub fn extra(books: &[Book<'_>], room: &Room) -> Extra {
     let mut x = Extra::default();
@@ -432,9 +506,15 @@ pub fn extra(books: &[Book<'_>], room: &Room) -> Extra {
         x.losing_run = x.losing_run.max(losing_run(&v));
         x.without_ten_sticks += without_ten_sticks(&v) / n;
         x.without_best_coin += without_best_coin(&v) / n;
-        for g in &b.grids {
-            let order = (0..g.cards.len()).map(|i| (i, 0));
-            x.most_out = x.most_out.max(deal(room, &g.cards, order, false).most_out);
+        for grid in GRIDS {
+            let part: Vec<&Trade<'_>> = v.iter().filter(|t| t.grid == grid).collect();
+            let (most, over, longest) = money_out(&part, room.at_fill, room.cap);
+            x.most_out = x.most_out.max(most);
+            x.over_ms += f64::from(u32::try_from(over).unwrap_or(u32::MAX)) / (4.0 * n);
+            x.longest_ms = x.longest_ms.max(longest);
+            let (pairs, usd) = both_lose(&part);
+            x.both_lose += count(pairs) / (4.0 * n);
+            x.both_usd += usd / (4.0 * n);
         }
     }
     x
