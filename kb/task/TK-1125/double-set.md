@@ -153,3 +153,12 @@ Over the floor of 60: **c stays.**
 - Stored lots only (no engine cell); the books of version 4's lots at 3, 4, 6, 8 ms from `book walk --quotes` over the stored books. All roads from one set of lots, so 4 ms differs from the tables above by H-633's one refused OPGUSDT lot (below).
 
 **Item 6 is read in the same pass**, labels only: the lots of c's largest fall on February - July at 4 ms; c and d c without the worst stick; the stick lots a grid that lose more than 25 $ (5 % of the deposit), by range and road, and what is known of them before the send (stop's distance, $ in the book behind the stop, the stop in price steps). The spread at the send is not stored with the lots: not read.
+
+## Item 9: a ceiling on the small sticks' order (written before any $ of it)
+
+**Thesis.** f's fall on February - July is one short-stop stick with a full order (TACUSDT, 482 $, -46.3 $), and such a lot can come again at any size of slip; an order ceiling on the 3 - 5 % sticks is an insurance worth its $ if f stays near twice on February - July at a fall under 8.5 %. False if the $ go down as much as the fall.
+
+**February - July has seen the ceiling** (300 $ was chosen there in `double-gas.md` item 7, and the lot it cuts is known): the rows are read as an insurance, not as a find - $ given up per point of fall and per $ of the worst lot.
+
+- **Two rows:** f with every small stick's order (list S and still c) at most **300 $**, and at most **250 $**. As in H-640: the order is the brake's share of the lot's size, then cut at the ceiling. Version 4's lots as in f (x 2 while the fall is under 1 %, 500 $ an order at most), room 1 000 $, no coin brake.
+- **Tables as before:** 4 ms, 3 ms, as in life 0.6 and 1.5 ms, the two stresses at 4 ms, months, the worst five lots (the deposit's real path, a lot once over the four grids), both ranges, the plain twins (stored price, walked). Against f itself.
