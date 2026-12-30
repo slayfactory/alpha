@@ -75,6 +75,7 @@ engine() {
     engine_pass run3 $S/list3.tsv; judge run3 crossed3; last=run3
   fi
   echo $last > $S/last; news
+  quotes_check $S/store $S/new/sn
 }
 
 news() { # the rows 2504 as 1504 and 9101 as 6101, then the stop news with live's one-clock copies
@@ -94,27 +95,39 @@ news() { # the rows 2504 as 1504 and 9101 as 6101, then the stop news with live'
   wall news
 }
 
-# the new December against the run before: every one of its rows must be here; a new row before the cut may only be an order that
-# did not fill. The episode's number (column 4 of the fills) is a count and not compared
+# the new December against the run before: every one of its rows must be here. A new row before the cut may only be an order that did
+# not fill, or come from a window the run before dropped at the end of its range: its own window list names them (coin, start). Those
+# rows are printed. The episode's number (column 4 of the fills) is a count and not compared
 gate() {
-  local p f t drop bad=0 gone early late
+  local p f t drop bad=0 gone early late list=$PREV/range/ctx-db/2026-12/windows.tsv
+  [ -s $list ] || { echo "STOP: no window list of the run before: $list"; return 3; }
+  awk -F'\t' -v cut=$CUT 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("sym" in h) || !("D" in h) || !("wend" in h)) exit 1; next} $h["wend"]>cut{print $h["sym"] "\t" $h["D"]}' $list > g.dropped
+  echo "windows of the run before past the cut: $(wc -l < g.dropped)"
+  : > g.allowed
   for p in $GRIDS; do
     for f in fills rr-lots blow-orders; do
       t=t_in_ms; [ $f = blow-orders ] && t=t_blow_ms
       drop=0; [ $f = fills ] && drop=4
-      # a row of the three cells, its time put last
-      pick() { awk -F'\t' -v t=$t -v drop=$drop 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!(t in h)) exit 1; next} ($h["cell"]==1504 || $h["cell"]==3404 || $h["cell"]==7101) && $h["job"]=="2026-12"{r=""; for(i=1;i<=NF;i++) if(i!=drop) r=r $i "\t"; print r $h[t]}' $1 | sort; }
+      # a row of the three cells, its coin and time put last
+      pick() { awk -F'\t' -v t=$t -v drop=$drop 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!(t in h) || !("coin" in h)) exit 1; next} ($h["cell"]==1504 || $h["cell"]==3404 || $h["cell"]==7101) && $h["job"]=="2026-12"{r=""; for(i=1;i<=NF;i++) if(i!=drop) r=r $i "\t"; print r $h["coin"] "\t" $h[t]}' $1 | sort; }
       pick $PREV/pass/new/sn/p$p/$f.tsv > g.a; pick $S/new/sn/p$p/$f.tsv > g.b
       comm -13 g.a g.b > g.new
-      gone=$(comm -23 g.a g.b | wc -l); early=$(awk -F'\t' -v cut=$CUT '$NF<cut' g.new | wc -l); late=$(( $(wc -l < g.new) - early ))
-      echo "gate grid $p $f: $(wc -l < g.a) before, gone $gone, extra under the cut $early, after it $late"
+      # the new rows under the cut: from a dropped window of their coin, or not
+      awk -F'\t' -v cut=$CUT 'FILENAME==ARGV[1]{if(!($1 in d) || $2+0<d[$1]) d[$1]=$2+0; next} $NF+0<cut{c=$(NF-1); if((c in d) && $NF+0>=d[c]) print "window\t" c "\t" $NF; else print "other\t" $0}' g.dropped g.new > g.early
+      gone=$(comm -23 g.a g.b | wc -l); early=$(wc -l < g.early); late=$(( $(wc -l < g.new) - early ))
+      awk -F'\t' '$1=="window"{print $2 "\t" $3}' g.early >> g.allowed
+      echo "gate grid $p $f: $(wc -l < g.a) before, gone $gone, extra under the cut $early (of dropped windows $(grep -c '^window' g.early || true)), after it $late"
       [ $gone = 0 ] || bad=1
-      [ $early = 0 ] || { [ $f = blow-orders ] && ! awk -F'\t' -v cut=$CUT '$NF<cut' g.new | grep -q $'\tfilled\t'; } || bad=1
+      grep '^other' g.early > g.other || true
+      if [ $f = blow-orders ]; then ! grep -q $'\tfilled\t' g.other || bad=1; else [ ! -s g.other ] || bad=1; fi
+      cut -f2- g.other | head -5 | cut -c1-200
     done
   done
-  rm -f g.a g.b g.new
+  local c ms names=
+  while IFS=$'\t' read -r c ms; do names="$names $c $(date -u -d @$((ms / 1000)) '+%d.%m %T');"; done < <(sort -u g.allowed)
+  rm -f g.a g.b g.new g.early g.other g.dropped g.allowed
   [ $bad = 0 ] || { echo "gate: DIFFER"; return 3; }
-  echo "gate: EQUAL"
+  echo "gate: EQUAL; new rows of windows the old end cut (UTC):${names:- none}" | tee -a $W/day.log
 }
 
 merge() { # October - November of the stored pass beside the new December
@@ -151,6 +164,7 @@ walk() { # exits and sends warmed, the walk of the pass, beside it the quotes of
   pick() { awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $2==3404||$2==7101{print $2, $3, $5, $8, $10, $h["real_px"], $h["own_px"], $h["beyond_after"]}' $1 | sort | md5sum | cut -c1-32; }
   [ $(pick walk-site.tsv) = $(pick walk.tsv) ] || { echo "STOP: the quotes' walk DIFFERS from the pass's walk"; exit 1; }
   echo "the quotes' walk equal to the pass's walk"
+  quotes_check $D/store $D/sn
   # the walked rows of the run before against the same rows here
   old() { awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; next} ($2==3404||$2==7101){print $2, $3, $5, $8, $10, $h["real_px"], $h["own_px"], $h["beyond_after"]}' $1 | sort; }
   old $PREV/pass/all/walk.tsv > g.a; old walk.tsv > g.b
