@@ -2,12 +2,12 @@
 //! and the order it makes meet no channel. The hands answer the core, keep their state on a thread of their own and pulse to the
 //! safety program from here.
 
-use crate::blind::{Blind, Census, Watch};
+use crate::blind::{self, Blind, Census};
 use crate::core::{Core, LiveCore, Sink};
 use crate::trades::{Kept, Row};
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::Bot;
-use alpha_bot::types::{Coin, Event, Note, Ns, Out, Px, Qty, Timed, Why, NS_IN_MS};
+use alpha_bot::types::{Coin, Note, Ns, Out, Px, Qty, Side, Timed, Why, NS_IN_MS};
 use alpha_bot_hands::link::Maker;
 use alpha_bot_hands::pulse::Pulse;
 use alpha_bot_hands::real;
@@ -95,7 +95,8 @@ fn monotonic(_at: Ns) -> Ns {
 
 pub struct Live<M: Maker, P: Pulse, K: Keep> {
     pub rig: Rig<Kept, M, P>,
-    watch: Watch,
+    /// Room for [`Turned::held`].
+    held: Vec<(Note, Ns)>,
     /// The tick and lot the hands write each coin's numbers by.
     first: Box<[Option<(Px, Qty)>]>,
     /// The names of the coins listed while running.
@@ -119,26 +120,24 @@ pub struct Live<M: Maker, P: Pulse, K: Keep> {
 /// What the hands' turn tells, on its way to the thread's own log.
 struct Turned<'a, K: Keep> {
     sink: &'a mut dyn Sink,
-    watch: &'a Watch,
+    /// Sends refused `Blind` in this turn: told once the core can be asked why.
+    held: &'a mut Vec<(Note, Ns)>,
     keep: &'a mut K,
 }
 
 impl<K: Keep> Record for Turned<'_, K> {
     fn note(&mut self, note: Note, at: Ns) {
-        self.sink.note(note, at);
-        if let Note::Bounce {
-            coin,
-            sig_ms,
-            sent: Err(Why::Blind),
-            ..
-        } = note
-        {
-            self.sink.blind(
-                coin,
-                sig_ms,
-                self.watch.why(usize::from(coin.0), sig_ms),
-                at,
-            );
+        let blind = matches!(
+            note,
+            Note::Bounce {
+                sent: Err(Why::Blind),
+                ..
+            }
+        );
+        if blind && self.held.len() < self.held.capacity() {
+            self.held.push((note, at));
+        } else {
+            self.sink.note(note, None, at);
         }
     }
 
@@ -171,7 +170,7 @@ where
         let risk = saved.map_or_else(Default::default, |s| s.risk);
         let mut live = Live {
             rig: Rig::new(Kept::new(bot, coins), hands, risk),
-            watch: Watch::new(coins),
+            held: Vec::with_capacity(64),
             first: vec![None; coins].into_boxed_slice(),
             new_names: Vec::new(),
             waiting: Vec::with_capacity(coins),
@@ -198,9 +197,6 @@ impl<M: Maker, P: Pulse, K: Keep> Core for Live<M, P, K> {
     /// The core's acts are on the wire when this returns, every exit, cancel and question before any entry.
     fn on(&mut self, t: Timed, out: &mut Out) {
         self.last_at = self.last_at.max(t.at);
-        if let Event::Print(p) = t.ev {
-            self.watch.print(usize::from(p.coin.0), p.t_ms, p.px, t.at);
-        }
         self.rig.core.on(t, out);
         let now = self.tick(t.at);
         for first in [true, false] {
@@ -215,7 +211,6 @@ impl<M: Maker, P: Pulse, K: Keep> Core for Live<M, P, K> {
     }
 
     fn hole(&mut self, coin: Coin, at: Ns) {
-        self.watch.hole(usize::from(coin.0), at);
         self.rig.core.hole(coin, at);
     }
 }
@@ -260,7 +255,6 @@ impl<M: Maker, P: Pulse, K: Keep> Live<M, P, K> {
                 }
             }
         }
-        self.watch.rules(i, rules);
         self.rig.core.set_rules(coin, rules, old);
     }
 
@@ -326,12 +320,19 @@ where
     }
 
     fn past_closes(&mut self, coin: Coin, now_ms: i64, closes: &[(i64, Px)]) {
-        self.watch.past(usize::from(coin.0), now_ms, closes);
         self.rig.core.bot.past_closes(coin, now_ms, closes);
     }
 
-    fn blind(&self, coin: Coin, ms: i64) -> Option<Blind> {
-        self.watch.why(usize::from(coin.0), ms)
+    fn blind(&self, coin: Coin, side: Side) -> Option<Blind> {
+        self.rig.core.bot.why_blind(coin, side)
+    }
+
+    fn reads_past(&self, coin: Coin) -> Option<bool> {
+        self.rig.core.bot.reads_past(coin)
+    }
+
+    fn heard(&self) -> bool {
+        self.rig.core.bot.heard()
     }
 
     fn clock(&mut self, sound: bool, error_ns: Ns) {
@@ -345,11 +346,12 @@ where
     }
 
     fn silences(&self) -> u64 {
-        self.watch.silences()
+        self.rig.core.bot.silences()
     }
 
     fn census(&self) -> Option<Census> {
-        (self.last_at > 0).then(|| self.watch.census(self.last_at.div_euclid(NS_IN_MS)))
+        (self.last_at > 0)
+            .then(|| blind::census(&self.rig.core.bot, self.last_at.div_euclid(NS_IN_MS)))
     }
 
     fn past_in(&mut self) {
@@ -365,10 +367,17 @@ where
         let now = self.tick(now);
         let mut record = Turned {
             sink,
-            watch: &self.watch,
+            held: &mut self.held,
             keep: &mut self.keep,
         };
         let any = self.rig.turn(now, &mut record);
+        for (note, at) in self.held.drain(..) {
+            let why = match note {
+                Note::Bounce { coin, side, .. } => self.rig.core.bot.why_blind(coin, side),
+                _ => None,
+            };
+            sink.note(note, why, at);
+        }
         self.retry();
         any
     }

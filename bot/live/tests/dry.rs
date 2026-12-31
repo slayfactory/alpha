@@ -230,3 +230,101 @@ fn run(late_ms: Option<i64>, delay_ms: i64, stall: (i64, i64), held: Held) -> Ru
     }
     r
 }
+
+const WARM_MS: i64 = 1_040_000;
+const MINUTE_MS: i64 = 60_000;
+
+/// A coin off the list alone: a print every half second from `from` to `to`, the clock between as the thread gives it.
+fn feed(core: &mut Dry, from: i64, to: i64) {
+    let mut out = Out::default();
+    for t_ms in (from..to).step_by(500) {
+        let at = (t_ms + 4) * NS_IN_MS;
+        for _ in 0..1_000 {
+            if core.deadline().is_none_or(|d| d > at) {
+                break;
+            }
+            out.clear();
+            core.on(
+                Timed {
+                    at,
+                    ev: Event::Clock,
+                },
+                &mut out,
+            );
+        }
+        let print = Print {
+            coin: Coin(0),
+            px: p(100_000),
+            qty: E8,
+            t_ms,
+            id: 0,
+            taker_buy: true,
+        };
+        out.clear();
+        core.on(
+            Timed {
+                at,
+                ev: Event::Print(print),
+            },
+            &mut out,
+        );
+    }
+}
+
+fn past(core: &mut Dry, now_ms: i64) {
+    let now = now_ms / MINUTE_MS;
+    let closes: Vec<(i64, Px)> = (now - 240..=now)
+        .map(|m| (m * MINUTE_MS, p(100_000)))
+        .collect();
+    core.past_closes(Coin(0), now_ms, &closes);
+}
+
+fn off_the_list(late_ms: Option<i64>) -> Dry {
+    let mut core = Dry::new(1, Default::default(), late_ms);
+    let rules = Rules::new(1_000, E8 / 10, 5 * E8, true, false, Some(E8));
+    core.rules(Coin(0), rules, false);
+    assert_eq!(core.reads_past(Coin(0)), Some(false), "off the list");
+    core
+}
+
+/// (open, held by the minutes, by a hole, by the warm-up, silences)
+fn held(core: &Dry) -> (u32, u32, u32, u32, u32) {
+    let c = core.census().expect("a census");
+    (c.open, c.minutes, c.hole, c.warm_up, c.silences)
+}
+
+/// 21:20 of 31.12 in made time: the whole feed jams for 10 s and ids are lost. The core on the stamps has no silence rule, so
+/// it keeps the coin's minutes: after the hole's 1 040 s it is whole, and the census says so.
+#[test]
+fn after_a_jam_on_the_stamps_the_census_says_what_the_core_holds() {
+    let mut core = off_the_list(None);
+    past(&mut core, H);
+    let warm = H + WARM_MS + 2_000;
+    feed(&mut core, H, warm);
+    assert_eq!(held(&core), (1, 0, 0, 0, 0));
+    let back = warm + 10_000;
+    core.hole(Coin(0), (back + 4) * NS_IN_MS);
+    feed(&mut core, back, back + 1_000);
+    assert_eq!(held(&core), (0, 0, 1, 0, 0));
+    feed(&mut core, back + 1_000, back + WARM_MS + 2_000);
+    assert_eq!(held(&core), (1, 0, 0, 0, 0));
+}
+
+/// With the silence rule (live) the core forgets: the closes are read again once the feed is heard, and the coin is whole when
+/// its 1 040 s are over.
+#[test]
+fn after_a_silence_the_closes_read_again_leave_the_coin_whole_with_its_bars() {
+    let mut core = off_the_list(Some(16));
+    past(&mut core, H);
+    let warm = H + WARM_MS + 2_000;
+    feed(&mut core, H, warm);
+    assert_eq!(held(&core), (1, 0, 0, 0, 0));
+    let back = warm + 10_000;
+    feed(&mut core, back, back + 1_000);
+    assert_eq!(held(&core), (0, 0, 0, 1, 1));
+    assert!(core.heard() && core.silences() == 1);
+    assert_eq!(core.reads_past(Coin(0)), Some(true), "printed");
+    past(&mut core, back + 1_000);
+    feed(&mut core, back + 1_000, back + WARM_MS + 2_000);
+    assert_eq!(held(&core), (1, 0, 0, 0, 1));
+}

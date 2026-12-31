@@ -9,23 +9,23 @@
 
 pub use alpha_bot::main_loop::Core;
 
-use crate::blind::{Blind, Census, Watch};
+use crate::blind::{self, Blind, Census};
 use crate::trades::{Kept, Row};
 use alpha_bot_hands::Trouble;
 use std::io;
 
 /// Where the first thread's log goes: what the hands' turn tells.
 pub trait Sink {
-    fn note(&mut self, note: Note, at: Ns);
+    /// `why` = the core's reason of a send refused `Blind`.
+    fn note(&mut self, note: Note, why: Option<Blind>, at: Ns);
     fn alarm(&mut self, what: Trouble, at: Ns);
-    fn blind(&mut self, coin: Coin, sig_ms: i64, why: Option<Blind>, at: Ns);
 }
 
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::{Bot, Settings};
 use alpha_bot::sim::{NoBook, Road, Sim};
 use alpha_bot::size::{self, Risk};
-use alpha_bot::types::{Act, Coin, Event, Note, Ns, Out, Print, Px, Timed, NS_IN_MS};
+use alpha_bot::types::{Act, Coin, Event, Note, Ns, Out, Print, Px, Side, Timed, NS_IN_MS};
 
 pub trait LiveCore: Core {
     /// The exchange's steps and yesterday's price step of a coin; `old` = the step of the day before yesterday stands.
@@ -40,9 +40,17 @@ pub trait LiveCore: Core {
     fn coin(&mut self, _coin: Coin, _name: &[u8]) {}
     /// Past closes of a coin, `(open time of the minute, close; 0 = no print)`, asked for at `now_ms`.
     fn past_closes(&mut self, _coin: Coin, _now_ms: i64, _closes: &[(i64, Px)]) {}
-    /// What holds a coin at `ms` of the exchange, for the log.
-    fn blind(&self, _coin: Coin, _ms: i64) -> Option<Blind> {
+    /// Why the core refused the last send of a coin and side `Blind`.
+    fn blind(&self, _coin: Coin, _side: Side) -> Option<Blind> {
         None
+    }
+    /// Does the core read past minutes of the coin? `Some(true)` = it has printed.
+    fn reads_past(&self, _coin: Coin) -> Option<bool> {
+        None
+    }
+    /// Has the core heard a print since the start or the last silence?
+    fn heard(&self) -> bool {
+        false
     }
     /// Live: may entries go by the clock, and what the offset may be wrong by.
     fn clock(&mut self, _sound: bool, _error_ns: Ns) {}
@@ -125,7 +133,6 @@ pub struct Dry {
     groups: Vec<Group>,
     used: usize,
     replay: Option<Replay>,
-    watch: Watch,
     /// The newest time the core was given.
     last_at: Ns,
 }
@@ -163,7 +170,6 @@ impl Dry {
                 .collect(),
             used: 0,
             replay: late_ms.is_none().then_some(Replay { seen: 0, now: 0 }),
-            watch: Watch::new(coins),
             last_at: 0,
         }
     }
@@ -291,7 +297,6 @@ impl Core for Dry {
         self.last_at = self.last_at.max(t.at);
         match t.ev {
             Event::Print(p) => {
-                self.watch.print(usize::from(p.coin.0), p.t_ms, p.px, t.at);
                 self.print(p, t.at);
                 self.give(t, out);
             }
@@ -312,14 +317,12 @@ impl Core for Dry {
 
     fn hole(&mut self, coin: Coin, at: Ns) {
         let at = self.replay.as_ref().map_or(at, |r| r.now);
-        self.watch.hole(usize::from(coin.0), at);
         self.kept.hole(coin, at);
     }
 }
 
 impl LiveCore for Dry {
     fn rules(&mut self, coin: Coin, rules: Rules, old: bool) {
-        self.watch.rules(usize::from(coin.0), rules);
         self.kept.set_rules(coin, rules, old);
         self.sim.set_step(coin, rules.tick);
     }
@@ -339,25 +342,28 @@ impl LiveCore for Dry {
     }
 
     fn past_closes(&mut self, coin: Coin, now_ms: i64, closes: &[(i64, Px)]) {
-        self.watch.past(usize::from(coin.0), now_ms, closes);
         self.kept.bot.past_closes(coin, now_ms, closes);
     }
 
-    fn blind(&self, coin: Coin, ms: i64) -> Option<Blind> {
-        self.watch.why(usize::from(coin.0), ms)
+    fn blind(&self, coin: Coin, side: Side) -> Option<Blind> {
+        self.kept.bot.why_blind(coin, side)
     }
 
-    /// On the stamps the silence rule is off.
+    fn reads_past(&self, coin: Coin) -> Option<bool> {
+        self.kept.bot.reads_past(coin)
+    }
+
+    fn heard(&self) -> bool {
+        self.kept.bot.heard()
+    }
+
+    /// On the stamps the core's silence rule is off: none is counted.
     fn silences(&self) -> u64 {
-        if self.replay.is_some() {
-            0
-        } else {
-            self.watch.silences()
-        }
+        self.kept.bot.silences()
     }
 
     fn census(&self) -> Option<Census> {
-        (self.last_at > 0).then(|| self.watch.census(self.last_at.div_euclid(NS_IN_MS)))
+        (self.last_at > 0).then(|| blind::census(&self.kept.bot, self.last_at.div_euclid(NS_IN_MS)))
     }
 
     fn risk(&self) -> Option<Risk> {

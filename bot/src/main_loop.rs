@@ -107,6 +107,19 @@ struct Held {
     counted: bool,
 }
 
+/// What makes the core refuse a send `Blind`, and how much longer: the send's own check, the census and the record ask it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Blind {
+    /// No print of it since the start or the last silence.
+    NoPrint,
+    /// Lost prints: the 1 040 s after the hole.
+    Hole { left_s: i64 },
+    /// The 1 040 s of bars (they close by the prints: at 0 the last is still to close).
+    WarmUp { left_s: i64 },
+    /// A long on a coin off the list: the 240 closed minutes.
+    Minutes { left_min: i64 },
+}
+
 struct CoinState {
     rules: Rules,
     bars: Bars,
@@ -130,6 +143,8 @@ struct CoinState {
     active: bool,
     /// The newest print's price: what coins only the account knows of are counted at.
     last_px: Px,
+    /// Why the last send of each side was refused `Blind`.
+    why: [Option<Blind>; 2],
     /// How long after its end a bar is closed by the clock.
     close_ms: i64,
     /// [`CoinState::lots_due`] as of the last [`Bot::sync`]: every path that touches a lot ends there.
@@ -165,6 +180,7 @@ impl CoinState {
             active: false,
             due: None,
             last_px: 0,
+            why: [None; 2],
             close_ms: set.bar_close_ms,
         }
     }
@@ -223,6 +239,38 @@ impl CoinState {
     }
 }
 
+/// Silence, lost prints, the warm-up: what holds a coin whatever is sent. `stale` = nothing of it since a silence.
+fn cold(c: &CoinState, stale: bool, ms: i64) -> Option<Blind> {
+    let left = |until: i64| (until - ms + 999).div_euclid(1_000).max(0);
+    if ms < c.blind_until_ms {
+        return Some(Blind::Hole {
+            left_s: left(c.blind_until_ms),
+        });
+    }
+    match c.since_ms {
+        Some(since) if !stale && !c.warm => Some(Blind::WarmUp {
+            left_s: left(since.saturating_add(WARM_MS)),
+        }),
+        Some(_) if !stale => None,
+        _ => Some(Blind::NoPrint),
+    }
+}
+
+/// 1.6: a long off the list needs its completed minutes behind it; `heard` = the first print of any coin since the last silence.
+fn young(c: &CoinState, heard: Option<i64>, blow_ms: i64) -> Option<Blind> {
+    let minutes = |ms: i64| ms.div_euclid(MINUTE_MS);
+    let mut since = minutes(c.since_ms.unwrap_or(blow_ms));
+    if let (Some((from, to)), Some(heard)) = (c.past, heard) {
+        if to + 1 >= minutes(heard) {
+            since = since.min(from);
+        }
+    }
+    let behind = minutes(blow_ms) - since;
+    (behind <= STILL_MINUTES).then_some(Blind::Minutes {
+        left_min: STILL_MINUTES + 1 - behind,
+    })
+}
+
 fn sooner(a: Option<Ns>, b: Option<Ns>) -> Option<Ns> {
     match (a, b) {
         (Some(a), Some(b)) => Some(a.min(b)),
@@ -256,6 +304,8 @@ pub struct Bot<D: Depth = NoDepth> {
     /// Silence: from its finding until the next print.
     silent: bool,
     epoch: u32,
+    /// Silences heard since the start.
+    silences: u64,
 }
 
 impl Bot<NoDepth> {
@@ -287,6 +337,7 @@ impl<D: Depth> Bot<D> {
             heard_since_ms: None,
             silent: false,
             epoch: 0,
+            silences: 0,
         }
     }
 
@@ -310,6 +361,52 @@ impl<D: Depth> Bot<D> {
     }
 
     /// Is a lot or a resting entry of the coin alive?
+    /// Why the last send of this coin and side was refused `Blind`.
+    pub fn why_blind(&self, coin: Coin, side: Side) -> Option<Blind> {
+        let c = self.coins.get(usize::from(coin.0))?;
+        c.why[usize::from(side == Side::Short)]
+    }
+
+    /// What holds a long of this coin at `ms` of the exchange; `None` = nothing does (the rules aside).
+    pub fn blind_at(&self, coin: Coin, ms: i64) -> Option<Blind> {
+        let c = self.coins.get(usize::from(coin.0))?;
+        let stale = self.silent || c.epoch != self.epoch;
+        cold(c, stale, ms).or_else(|| {
+            let list = listed(c.rules.step80, c.last_px);
+            young(c, self.heard_since_ms, ms).filter(|_| !list)
+        })
+    }
+
+    /// The rules of a place of the table; `None` = no coin has taken it yet.
+    pub fn rules_of(&self, coin: Coin) -> Option<Rules> {
+        let c = self.coins.get(usize::from(coin.0))?;
+        (c.rules != Rules::default() || c.last_px > 0).then_some(c.rules)
+    }
+
+    /// Does the coin read past minutes (traded, off the list at its last price or with none)? `Some(true)` = it has printed.
+    /// `None` = it does not.
+    pub fn reads_past(&self, coin: Coin) -> Option<bool> {
+        let c = self.coins.get(usize::from(coin.0))?;
+        let printed = c.last_px > 0;
+        let list = printed && listed(c.rules.step80, c.last_px);
+        (c.rules.traded && !c.rules.foreign && !list).then_some(printed)
+    }
+
+    /// Silences heard since the start (16A.13).
+    pub fn silences(&self) -> u64 {
+        self.silences
+    }
+
+    /// Has any coin printed since the start or the last silence?
+    pub fn heard(&self) -> bool {
+        self.heard_since_ms.is_some()
+    }
+
+    /// Places of the table.
+    pub fn room(&self) -> usize {
+        self.coins.len()
+    }
+
     pub fn holds(&self, coin: Coin) -> bool {
         self.coins
             .get(usize::from(coin.0))
@@ -459,6 +556,7 @@ impl<D: Depth> Bot<D> {
     fn hear_silence(&mut self, at: Ns) {
         if self.silence_due().is_some_and(|due| at >= due) {
             self.silent = true;
+            self.silences += 1;
             self.heard_since_ms = None;
             self.epoch = self.epoch.wrapping_add(1);
             self.flat.clear();
@@ -668,7 +766,10 @@ impl<D: Depth> Bot<D> {
         if c.rules.foreign {
             return Err(Why::NotCrypto);
         }
-        if self.silent || !c.warm || c.epoch != self.epoch || b.sig_ms < c.blind_until_ms {
+        let k = usize::from(b.side == Side::Short);
+        let stale = self.silent || c.epoch != self.epoch;
+        if let Some(why) = cold(c, stale, b.sig_ms) {
+            c.why[k] = Some(why);
             return Err(Why::Blind);
         }
         if c.gap {
@@ -688,21 +789,14 @@ impl<D: Depth> Bot<D> {
             if b.side != Side::Long {
                 return Err(Why::NotOurs);
             }
-            let minutes = |ms: i64| ms.div_euclid(MINUTE_MS);
-            let mut since = minutes(c.since_ms.unwrap_or(b.blow_ms));
-            if let (Some((from, to)), Some(heard)) = (c.past, self.heard_since_ms) {
-                if to + 1 >= minutes(heard) {
-                    since = since.min(from);
-                }
-            }
-            if minutes(b.blow_ms) - since <= STILL_MINUTES {
+            if let Some(why) = young(c, self.heard_since_ms, b.blow_ms) {
+                c.why[k] = Some(why);
                 return Err(Why::Blind);
             }
             if !c.still.quiet(b.blow_ms) {
                 return Err(Why::NotOurs);
             }
         }
-        let k = usize::from(b.side == Side::Short);
         let slot = c.lots.get_mut(k).ok_or(Why::Busy)?;
         if slot.as_ref().is_some_and(|h| !h.lot.done()) {
             return Err(Why::Busy);

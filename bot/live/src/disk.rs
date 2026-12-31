@@ -4,6 +4,7 @@
 //! in an hour; `events-*.log` connections, holes and every note of the core; `sends-*.tsv` for each order sent the coin's prints
 //! of the second before it and of the 60 s after, with the time each was heard and the connection.
 
+use crate::blind::Blind;
 use crate::clock::{date_of_day, DAY_MS};
 use crate::engine::{PrintRec, Rec, Shared, LATE, MARKET, TAKER_BUY};
 use crate::ring::Consumer;
@@ -394,10 +395,13 @@ impl Disk {
         Ok(())
     }
 
-    fn note(&mut self, note: Note, at_ns: i64) -> io::Result<()> {
-        self.day(at_ns)?
-            .events
-            .line(format_args!("{at_ns}\tnote\t{note:?}"))?;
+    fn note(&mut self, note: Note, why: Option<Blind>, at_ns: i64) -> io::Result<()> {
+        // a send refused `Blind` has the core's reason in its row
+        let events = &mut self.day(at_ns)?.events;
+        match why {
+            Some(why) => events.line(format_args!("{at_ns}\tnote\t{note:?}\t{why:?}"))?,
+            None => events.line(format_args!("{at_ns}\tnote\t{note:?}"))?,
+        }
         let Note::Bounce {
             coin,
             side,
@@ -463,7 +467,7 @@ impl Disk {
     fn take(&mut self, r: Rec) -> io::Result<()> {
         match r {
             Rec::Print(p) => self.print(p),
-            Rec::Note { note, at_ns } => self.note(note, at_ns),
+            Rec::Note { note, why, at_ns } => self.note(note, why, at_ns),
             Rec::Risk(r) => crate::risk::save(&self.dir, &r),
             Rec::Row(r) => self.row(r),
             Rec::Clock {
@@ -488,17 +492,6 @@ impl Disk {
                 eprintln!("ALARM: the delay line is full, {prints} prints left early");
                 self.day(at_ns)?.events.line(format_args!(
                     "{at_ns}\talarm\tthe delay line is full: {prints} prints left early"
-                ))
-            }
-            Rec::Blind {
-                coin,
-                sig_ms,
-                why,
-                at_ns,
-            } => {
-                let name = self.name(coin).to_string();
-                self.day(at_ns)?.events.line(format_args!(
-                    "{at_ns}\tblind\t{name}\tsig_ms {sig_ms}\t{why:?}"
                 ))
             }
             Rec::Census { census, at_ns } => self

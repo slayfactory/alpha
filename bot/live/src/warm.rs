@@ -239,14 +239,20 @@ impl Warm {
         })
     }
 
-    /// The 240 closes of every coin; how many coins had any.
-    pub fn closes(&self) -> usize {
+    /// The 240 closes of the coins of `only`, in its order, or of every coin; how many coins had any.
+    pub fn closes(&self, only: Option<&[u16]>) -> usize {
         let mut client: Option<Client> = None;
         let mut had = 0;
-        for (i, c) in self.contracts().unwrap_or_default().iter().enumerate() {
+        let contracts = self.contracts().unwrap_or_default();
+        let every = || (0..u16::MAX).take(contracts.len()).collect();
+        let coins: Vec<u16> = only.map_or_else(every, <[u16]>::to_vec);
+        for i in coins {
             if self.shared.stop.load(Relaxed) {
                 break;
             }
+            let Some(c) = contracts.get(usize::from(i)) else {
+                continue;
+            };
             // what is never traded needs no past
             if !c.crypto {
                 continue;
@@ -266,8 +272,8 @@ impl Warm {
                 let now_ms = self.now_ms();
                 Ok((now_ms, closes_of(&body, now_ms)?))
             })();
-            match (got, u16::try_from(i)) {
-                (Ok((now_ms, closes)), Ok(i)) if !closes.is_empty() => {
+            match got {
+                Ok((now_ms, closes)) if !closes.is_empty() => {
                     had += 1;
                     let coin = Coin(i);
                     let cmd = Cmd::Closes {
@@ -279,7 +285,7 @@ impl Warm {
                         break;
                     }
                 }
-                (Err(e), _) => {
+                Err(e) => {
                     eprintln!("candles {}: {e}", c.name);
                     client = None;
                 }
@@ -291,7 +297,7 @@ impl Warm {
     }
 
     pub fn all(&self) -> io::Result<(Warmed, Steps)> {
-        let with_closes = self.closes();
+        let with_closes = self.closes(None);
         let steps = self.steps()?;
         let warmed = Warmed {
             coins: self.contracts()?.len(),
@@ -329,16 +335,20 @@ impl Warm {
             Err(e) => eprintln!("warm-up: {e}"),
         }
         let mut asked = Instant::now();
-        let mut silences = 0;
         while !self.shared.stop.load(Relaxed) {
             std::thread::sleep(Duration::from_secs(1));
-            let told = self.shared.silences.load(Relaxed);
-            if told != silences {
-                silences = told;
+            let wanted: Vec<u16> = self
+                .shared
+                .wanted
+                .lock()
+                .map(|mut w| w.drain(..).collect())
+                .unwrap_or_default();
+            if !wanted.is_empty() {
                 let started = Instant::now();
-                let had = self.closes();
+                let had = self.closes(Some(&wanted));
                 eprintln!(
-                    "the closes again after a silence: {had} coins in {:.0} s",
+                    "the closes again after a silence or a hole: {had} of {} coins in {:.0} s",
+                    wanted.len(),
                     started.elapsed().as_secs_f64()
                 );
             }

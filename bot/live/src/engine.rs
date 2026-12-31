@@ -22,6 +22,7 @@ use std::io::Write as _;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
+use std::sync::Mutex;
 
 /// A hole not filled by another connection in this time is a lost print.
 const HOLE_AFTER_NS: i64 = 2_000_000_000;
@@ -61,8 +62,9 @@ pub struct Shared {
     pub settled: AtomicBool,
     /// Counts the readings of `exchangeInfo` that changed something.
     pub listed: AtomicU64,
-    /// Silences of the whole feed the core has heard: after each the past closes are asked anew.
-    pub silences: AtomicU64,
+    /// Coins whose past closes are to be read again: after a silence every coin the core reads them of, printed ones first;
+    /// after a hole its coin.
+    pub wanted: Mutex<Vec<u16>>,
     /// Live: the longest round trip an offset is taken from, ns; 0 = the clock is not judged (dry).
     pub rtt_limit_ns: AtomicI64,
     /// When the offset in use was read from a round trip within the limit, ns of our clock; 0 = never.
@@ -75,6 +77,8 @@ pub struct Shared {
     pub engine_cpu_ns: AtomicI64,
 }
 
+/// Places of the core's table at most.
+const ASKED_MOST: u16 = 4096;
 pub const MARKET: u8 = 1;
 pub const TAKER_BUY: u8 = 2;
 pub const LATE: u8 = 4;
@@ -155,6 +159,8 @@ pub enum Rec {
     },
     Note {
         note: Note,
+        /// The core's reason of a send refused `Blind`.
+        why: Option<Blind>,
         at_ns: i64,
     },
     Hole {
@@ -164,13 +170,6 @@ pub enum Rec {
     },
     /// The brake and the launch rule have changed: to be written.
     Risk(Risk),
-    /// A blow refused `Blind`, and what held the coin.
-    Blind {
-        coin: u16,
-        sig_ms: i64,
-        why: Option<Blind>,
-        at_ns: i64,
-    },
     Census {
         census: Census,
         at_ns: i64,
@@ -253,21 +252,16 @@ impl Ring<'_> {
 }
 
 impl Sink for Ring<'_> {
-    fn note(&mut self, note: Note, at: i64) {
-        self.push(Rec::Note { note, at_ns: at });
+    fn note(&mut self, note: Note, why: Option<Blind>, at: i64) {
+        self.push(Rec::Note {
+            note,
+            why,
+            at_ns: at,
+        });
     }
 
     fn alarm(&mut self, what: Trouble, at: i64) {
         self.push(Rec::Alarm { what, at_ns: at });
-    }
-
-    fn blind(&mut self, coin: Coin, sig_ms: i64, why: Option<Blind>, at: i64) {
-        self.push(Rec::Blind {
-            coin: coin.0,
-            sig_ms,
-            why,
-            at_ns: at,
-        });
     }
 }
 
@@ -286,25 +280,22 @@ impl<C: LiveCore> Hub<C> {
         }
         // TK-1129 step (a): the acts of the core stay with its simulator; none leaves this process.
         for &note in self.out.notes() {
-            if !self.ring.push(Rec::Note { note, at_ns: t.at }) {
+            let why = match note {
+                Note::Bounce {
+                    coin,
+                    side,
+                    sent: Err(WhyNot::Blind),
+                    ..
+                } => self.core.blind(coin, side),
+                _ => None,
+            };
+            let record = Rec::Note {
+                note,
+                why,
+                at_ns: t.at,
+            };
+            if !self.ring.push(record) {
                 self.shared.ring_lost.fetch_add(1, Relaxed);
-            }
-            if let Note::Bounce {
-                coin,
-                sig_ms,
-                sent: Err(WhyNot::Blind),
-                ..
-            } = note
-            {
-                let why = self.core.blind(coin, sig_ms);
-                if !self.ring.push(Rec::Blind {
-                    coin: coin.0,
-                    sig_ms,
-                    why,
-                    at_ns: t.at,
-                }) {
-                    self.shared.ring_lost.fetch_add(1, Relaxed);
-                }
             }
         }
         for &act in self.out.acts() {
@@ -534,6 +525,13 @@ impl<C: LiveCore> Hub<C> {
         let at_ns = now + self.shared.offset_ns.load(Relaxed);
         self.core.hole(Coin(coin), at_ns);
         self.core.gap(Coin(coin), false);
+        if self.core.reads_past(Coin(coin)).is_some() {
+            if let Ok(mut wanted) = self.shared.wanted.lock() {
+                if !wanted.contains(&coin) {
+                    wanted.push(coin);
+                }
+            }
+        }
         self.push(Rec::Hole {
             coin,
             missing,
@@ -591,6 +589,8 @@ pub struct Engine<C> {
     sound: Option<bool>,
     /// When every one was last asked anew.
     asked_ns: i64,
+    /// Silences after which the closes have been asked.
+    silences: u64,
     line_full: u64,
 }
 
@@ -604,6 +604,10 @@ impl<C: LiveCore> Engine<C> {
         conns: usize,
         spin: bool,
     ) -> Engine<C> {
+        if let Ok(mut wanted) = shared.wanted.lock() {
+            // no allocation on this thread when a hole or a silence asks
+            wanted.reserve(usize::from(ASKED_MOST));
+        }
         let risk = core.risk();
         Engine {
             hub: Hub {
@@ -628,6 +632,7 @@ impl<C: LiveCore> Engine<C> {
             word_ns: 0,
             sound: None,
             asked_ns: 0,
+            silences: 0,
             line_full: 0,
         }
     }
@@ -635,6 +640,18 @@ impl<C: LiveCore> Engine<C> {
     /// The dry run: the prints wait in this line ([`crate::line`]).
     pub fn core(&self) -> &C {
         &self.hub.core
+    }
+
+    /// Every coin whose past the core reads, those that have printed first.
+    fn want_past(&mut self) {
+        let core = &self.hub.core;
+        if let Ok(mut wanted) = self.hub.shared.wanted.lock() {
+            wanted.clear();
+            for printed in [true, false] {
+                let coins = 0..ASKED_MOST;
+                wanted.extend(coins.filter(|&c| core.reads_past(Coin(c)) == Some(printed)));
+            }
+        }
     }
 
     pub fn with_line(mut self, line: Line) -> Engine<C> {
@@ -787,8 +804,12 @@ impl<C: LiveCore> Engine<C> {
                 let error = self.hub.shared.clock_error_ns.load(Relaxed);
                 self.hub.core.clock(true, error);
             }
+            // once the feed is heard again: the closes must reach the minute the listening began in
             let silences = self.hub.core.silences();
-            self.hub.shared.silences.store(silences, Relaxed);
+            if silences != self.silences && self.hub.core.heard() {
+                self.silences = silences;
+                self.want_past();
+            }
             let full = self.hub.shared.line_full.load(Relaxed);
             if full > self.line_full {
                 let prints = full - std::mem::replace(&mut self.line_full, full);
