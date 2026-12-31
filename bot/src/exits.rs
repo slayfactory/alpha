@@ -51,6 +51,8 @@ const STALE_ASK_MS: i64 = 10_000;
 const GIVE_UP_MS: i64 = 3_000;
 /// Two `Unknown`s that kill an order never heard of are to questions this far apart.
 const UNKNOWN_APART_MS: i64 = 3_000;
+/// A close whose end is never told raises the alarm again this often: the lot holds its room meanwhile.
+const NAG_MS: i64 = 60_000;
 /// The first pause after a refusal; it doubles up to [`AGAIN_MAX_MS`].
 const AGAIN_MS: i64 = 50;
 const AGAIN_MAX_MS: i64 = 1_000;
@@ -163,6 +165,8 @@ struct Slot {
     word_at: Ns,
     sent_at: Ns,
     asked_at: Ns,
+    /// When a man was last told that a close's end is still not known.
+    nagged: Ns,
     /// When the order is cancelled: the entry's life, the wait of the limit at the stop.
     life: Option<Ns>,
     /// When the next question or cancel goes for what is in doubt.
@@ -196,6 +200,7 @@ const EMPTY: Slot = Slot {
     word_at: 0,
     sent_at: 0,
     asked_at: 0,
+    nagged: 0,
     life: None,
     due: None,
 };
@@ -603,6 +608,13 @@ impl Lot {
     }
 
     /// Position zero and every order dead: the slot is free.
+    /// Is order `id` still one of the lot's, not dead by the exchange's word?
+    pub fn alive(&self, id: OrderId) -> bool {
+        self.slots
+            .iter()
+            .any(|s| s.id == id && (s.live() || s.in_doubt()))
+    }
+
     pub fn done(&self) -> bool {
         self.open() == 0 && self.word.is_none() && self.slots.iter().all(|s| s.reserved() == 0)
     }
@@ -1133,7 +1145,8 @@ impl Lot {
             return;
         };
         let (id, kind, maker) = (s.id, s.kind, s.kind != Kind::Market);
-        // called dead by our own reading, and it stands
+        // called dead by our own reading, and the exchange now states coins of it, or that it stands
+        let returned = s.inferred && (open || filled > 0);
         let back = s.inferred && open;
         if back {
             (s.end, s.cancelled) = (None, false);
@@ -1166,7 +1179,7 @@ impl Lot {
             }
         }
         self.limit_spent |= kind == Kind::StopLimit;
-        if under || (back && kind == Kind::Entry) {
+        if under || (returned && kind == Kind::Entry) {
             self.alarm(Alarm::Mismatch { id }, out);
         }
         self.count(i, i64::MIN, maker, out);
@@ -1333,6 +1346,14 @@ impl Lot {
 
     fn ask(&mut self, i: usize, at: Ns, out: &mut Out) {
         let (coin, pause) = (self.plan.coin, self.ask_pause(i));
+        let s = self.slot(i);
+        let (id, quiet_since) = (s.id, s.sent_at.max(s.nagged));
+        if s.closes() && !s.settled() && at - quiet_since >= ns(NAG_MS) {
+            self.alarm(Alarm::Silent { id }, out);
+            if let Some(s) = self.slots.get_mut(i) {
+                s.nagged = at;
+            }
+        }
         let Some(s) = self.slots.get_mut(i) else {
             return;
         };
@@ -1540,9 +1561,11 @@ impl Lot {
             self.retry = Some(next);
             return;
         }
-        // refused as over the position: an order in doubt has likely sold these coins, and its fate or the account's word comes first
+        // refused as over the position: an order in doubt has likely sold these coins, and its fate or the account's word comes first.
+        // A word that differs is waited for: closes sent on would keep it from ever being believed (coins closed by no order of
+        // ours, as by the stop that rests on the exchange)
         let doubt = || self.slots.iter().any(|s| s.closes() && s.reserved() > 0);
-        if self.over && doubt() {
+        if self.over && (self.word.is_some() || doubt()) {
             return;
         }
         let standing = self

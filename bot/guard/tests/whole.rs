@@ -11,12 +11,13 @@ use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::{Bot, Settings};
 use alpha_bot::size::{self, Risk};
 use alpha_bot::types::{Coin, Event, Note, Ns, Print, Px, Side, Timed, E8, NS_IN_MS};
-use alpha_bot_guard::{Guard, Rest, Said, Why};
+use alpha_bot_guard::{Answer, Guard, Lane, Rest, Said, Why};
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::{self, Beat, Pulse, Reply};
-use alpha_bot_hands::rig::{Offered, Record, Rig};
+use alpha_bot_hands::rig::{Record, Rig};
 use alpha_bot_hands::state::State;
-use alpha_bot_hands::{Hands, Trouble};
+use alpha_bot_hands::stops::STOP_BPS;
+use alpha_bot_hands::{Hands, Tick, Trouble};
 use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
 use fake::{Exchange, Faults, Rng, HARD};
 
@@ -79,7 +80,7 @@ impl Maker for FakeMaker {
     type Link = FakeLink;
 
     fn want(&mut self, what: Want) -> bool {
-        let wait = if matches!(what, Want::Get(..)) {
+        let wait = if matches!(what, Want::Get(..) | Want::Rest { .. }) {
             10
         } else {
             20
@@ -106,11 +107,31 @@ impl Maker for FakeMaker {
                 self.x.borrow_mut().open_stream();
                 Got::Stream(link(None))
             }
-            Want::Get(list, path) => {
+            Want::Get(list, path, round) => {
                 let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
                 let (status, body) = self.x.borrow_mut().rest("GET", &path);
                 assert_eq!(status, 200);
-                Got::List(list, body.into_bytes())
+                Got::List(list, round, body.into_bytes())
+            }
+            Want::Rest { post, path, key } => {
+                let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
+                let method = if post { "POST" } else { "DELETE" };
+                let (status, body) = self.x.borrow_mut().rest(method, &path);
+                let code = if status == 200 {
+                    0
+                } else {
+                    body.trim_matches(|c: char| !c.is_ascii_digit() && c != '-')
+                        .rsplit(':')
+                        .next()
+                        .and_then(|c| c.parse().ok())
+                        .unwrap_or(0)
+                };
+                Got::Rest {
+                    key,
+                    post,
+                    status,
+                    code,
+                }
             }
         })
     }
@@ -135,12 +156,28 @@ impl Pulse for FakePulse {
     }
 }
 
-struct GuardRest(Shared);
+struct GuardRest(Shared, VecDeque<(Lane, io::Result<Answer>)>);
 
+impl GuardRest {
+    fn new(x: Shared) -> GuardRest {
+        GuardRest(x, VecDeque::new())
+    }
+}
+
+/// The made exchange answers at once; the guard hears it at its next turn.
 impl Rest for GuardRest {
-    fn call(&mut self, method: &str, path: &str) -> io::Result<(u16, Vec<u8>)> {
-        let (status, body) = self.0.borrow_mut().rest(method, path);
-        Ok((status, body.into_bytes()))
+    fn start(&mut self, lane: Lane, method: &'static str, path: String) {
+        let (status, body) = self.0.borrow_mut().rest(method, &path);
+        let answer = Answer {
+            status,
+            body: body.into_bytes(),
+            ..Answer::default()
+        };
+        self.1.push_back((lane, Ok(answer)));
+    }
+
+    fn done(&mut self) -> Option<(Lane, io::Result<Answer>)> {
+        self.1.pop_front()
     }
 }
 
@@ -169,13 +206,13 @@ impl Record for Log {
         self.alarms.push(what);
     }
 
-    fn state(&mut self, state: &State) -> Offered {
+    fn state(&mut self, state: &State) -> bool {
         self.state = Some(*state);
-        if self.disk_broken {
-            Offered::Broken
-        } else {
-            Offered::Taken
-        }
+        true
+    }
+
+    fn disk_ok(&mut self) -> bool {
+        !self.disk_broken
     }
 }
 
@@ -218,6 +255,14 @@ struct World {
 
 const START_MS: i64 = 1_800_000_000_000;
 
+/// The made world has one clock for both.
+fn tick(ms: i64) -> Tick {
+    Tick {
+        at: ms * NS_IN_MS,
+        mono: ms * NS_IN_MS,
+    }
+}
+
 impl World {
     fn new(names: Vec<String>, set: Settings, seed: u64, saved: Option<State>) -> World {
         let coins = coins(&names);
@@ -235,7 +280,7 @@ impl World {
         let risk = saved.map_or_else(Risk::default, |s| s.risk);
         World {
             rig: Rig::new(Bot::new(set, &rules), hands, risk),
-            guard: Guard::new(GuardRest(x.clone()), account()),
+            guard: Guard::new(GuardRest::new(x.clone()), account(), 500 * E8),
             x,
             wire,
             log: Log::default(),
@@ -254,7 +299,7 @@ impl World {
             }
         }
         let (fired, flat) = (&mut self.fired, &mut self.guard_flat);
-        self.guard.tick(at, &mut |said| match said {
+        self.guard.tick(tick(self.now), &mut |said| match said {
             Said::Fired(why) => fired.push(why),
             Said::Flat => *flat = true,
             Said::Failing(what) => panic!("the guard: {what}"),
@@ -273,7 +318,10 @@ impl World {
         }
         if alive {
             let at = self.now * NS_IN_MS;
-            self.rig.turn(at, &mut self.log);
+            if self.now % 100 == 1 {
+                self.rig.hands.clock_error(NS_IN_MS);
+            }
+            self.rig.turn(tick(self.now), &mut self.log);
             for &(coin, px, taker_buy) in prints {
                 let print = Print {
                     coin: Coin(coin),
@@ -287,7 +335,7 @@ impl World {
                     at,
                     ev: Event::Print(print),
                 };
-                self.rig.event(t, &mut self.log);
+                self.rig.event(t, at, &mut self.log);
             }
         }
         self.guard_turn();
@@ -453,9 +501,10 @@ fn the_told_trade_of_spec_17_ends_flat() {
 }
 
 /// 1 000 lots and more under the hard faults: flat by the exchange's count, orders bounded, the guard quiet.
-#[test]
-fn a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet() {
+/// The long walk with its faults; `stops` = the resting stops switched on. What came out of it, for the two to be compared.
+fn walk(stops: Option<u32>) -> (World, String) {
     let mut w = World::new(names(COINS), flat_20(), 0x1129, None);
+    w.rig.hands.resting_stop(stops);
     let mut tape = Tape::new(0x2545_f491_4f6c_dd1d);
     warm(&mut w, &mut tape);
     w.x.borrow_mut().faults = HARD;
@@ -489,6 +538,10 @@ fn a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet() {
         *kinds.entry(format!("{a:?}")).or_default() += 1;
     }
     println!("ALARMS {kinds:?} ran {} ms", w.now - START_MS);
+    let same = format!(
+        "{} {lots} {} {} {} {} {kinds:?} {}",
+        w.log.entries, x.placed, x.cuts, w.log.closed, x.most_cost, w.now
+    );
     assert!(lots >= 1_000, "{lots}");
     assert!(x.cuts > 0);
     assert!(w.fired.is_empty() && x.guard_orders == 0, "{:?}", w.fired);
@@ -497,6 +550,78 @@ fn a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet() {
     assert!(w.rig.hands.ledger().flat());
     assert!(x.placed < 4 * w.log.entries + 100, "{}", x.placed);
     assert!(x.most_cost <= i128::from(500 * E8));
+    drop(x);
+    (w, same)
+}
+
+#[test]
+fn a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet() {
+    let (_, without) = walk(None);
+    // with a resting stop that the made tape's jumps do not reach: our own stop is first in every lot, the results are the same
+    let (w, with) = walk(Some(2 * STOP_BPS));
+    assert_eq!(with, without);
+    assert_eq!(w.x.borrow().stops_hit, 0);
+    // at 10 % the made tape jumps over some stops of ours in one print: those lots are closed by the exchange and end as well
+    let (ten, _) = walk(Some(STOP_BPS));
+    assert!(
+        ten.x.borrow().stops_hit <= 10,
+        "{}",
+        ten.x.borrow().stops_hit
+    );
+    let x = w.x.borrow();
+    assert!(x.stops_placed >= 100, "{}", x.stops_placed);
+    assert!(x.algos.is_empty(), "{} stops left", x.algos.len());
+    // a countdown ran for each coin with a resting entry, and none ran out under a living bot
+    assert!(x.countdowns_set >= 100, "{}", x.countdowns_set);
+    assert_eq!(x.counted_out, 0);
+    assert!(x.countdowns.is_empty());
+}
+
+/// The machine and its network are dead: neither the bot nor the guard. The price runs against every side held.
+#[test]
+fn a_dead_machine_is_sold_out_by_the_resting_stops() {
+    let mut w = World::new(names(COINS), flat_20(), 3, None);
+    let mut tape = Tape::new(99);
+    warm(&mut w, &mut tape);
+    let held = |w: &World| {
+        let x = w.x.borrow();
+        let sides = x.positions.iter().enumerate();
+        sides
+            .flat_map(|(c, p)| [(c, true, p[0].qty), (c, false, p[1].qty)])
+            .filter(|s| s.2 > 0)
+            .map(|s| (s.0, s.1))
+            .collect::<Vec<_>>()
+    };
+    for _ in 0..2_000_000 {
+        let p = tape.next(400);
+        w.ms(&p, true);
+        if held(&w).len() >= 2 {
+            break;
+        }
+    }
+    // the stops' requests arrive
+    w.run_ms(50);
+    let sides = held(&w);
+    assert!(sides.len() >= 2);
+    for &(coin, long) in &sides {
+        let x = w.x.borrow();
+        assert!(x.algos.iter().any(|a| a.coin == coin && a.long == long));
+    }
+    let (placed, mut now) = (w.x.borrow().placed, w.now);
+    for &(coin, long) in &sides {
+        let from = w.x.borrow().last[coin];
+        for percent in 1..=60 {
+            now += 1;
+            let mut x = w.x.borrow_mut();
+            x.advance(now);
+            let away = from / 100 * percent / 2;
+            x.print(coin, if long { from - away } else { from + away });
+        }
+    }
+    let x = w.x.borrow();
+    assert!(x.positions.iter().all(|p| p[0].qty == 0 && p[1].qty == 0));
+    assert!(x.stops_hit >= 2);
+    assert_eq!((x.placed, x.guard_orders), (placed, 0));
 }
 
 /// The bot killed with coins open: the guard cancels and sells all, once, a second later.
@@ -552,7 +677,7 @@ fn the_guard_fires_on_what_it_does_not_know_and_on_too_much() {
                 cost: i128::from(HOME) * i128::from(qty) / i128::from(E8),
             };
         }
-        let mut guard = Guard::new(GuardRest(x.clone()), account());
+        let mut guard = Guard::new(GuardRest::new(x.clone()), account(), 500 * E8);
         let mut beat = [0; pulse::BEAT_MAX];
         // the bot names coin 0 only
         let name = Symbol::new(b"C000USDT").unwrap();
@@ -560,19 +685,19 @@ fn the_guard_fires_on_what_it_does_not_know_and_on_too_much() {
         for ms in 0..3_000 {
             let at = (START_MS + ms) * NS_IN_MS;
             if ms % 100 == 0 {
-                let n = pulse::write(&mut beat, at, [name].into_iter());
+                let n = pulse::write(&mut beat, at, 1, [name].into_iter());
                 guard.beat(&beat[..n], at);
             }
-            guard.tick(at, &mut |s| said.push(s));
+            guard.tick(tick(START_MS + ms), &mut |s| said.push(s));
         }
         assert_eq!(said, [Said::Fired(why), Said::Flat]);
         assert!(x.borrow().flat());
     }
 }
 
-/// A restart: what the disk says is what the exchange has - it is closed; anything else is an alarm and no entry.
+/// A restart: whatever the exchange holds is told to the core, which sells it; what differs from the disk is said.
 #[test]
-fn a_restart_closes_what_agrees_and_holds_entries_on_what_does_not() {
+fn a_restart_hands_the_coins_to_the_core() {
     let mut w = World::new(names(COINS), flat_20(), 5, None);
     let mut tape = Tape::new(7);
     warm(&mut w, &mut tape);
@@ -596,6 +721,8 @@ fn a_restart_closes_what_agrees_and_holds_entries_on_what_does_not() {
             let old = w.x.borrow();
             let mut x = next.x.borrow_mut();
             x.positions = old.positions.clone();
+            x.algos = old.algos.clone();
+            assert!(!x.algos.is_empty());
             x.last = old.last.clone();
             for o in old.orders.iter().filter(|o| o.open()) {
                 x.take_over(o.clone());
@@ -609,28 +736,29 @@ fn a_restart_closes_what_agrees_and_holds_entries_on_what_does_not() {
                 x.positions[usize::from(held.coin.0)][side].qty += E8 / 10;
             }
         }
-        // the leftovers closed, the next look 3 s after the first shows flat
-        next.run_ms(5_000);
+        let mut walk = Tape::new(7);
+        for _ in 0..8_000 {
+            let p = walk.next(0);
+            next.ms(&p, true);
+        }
         let differs = next
             .log
             .alarms
             .iter()
             .any(|a| matches!(a, Trouble::Differs(_)));
-        let open = next.rig.hands.open_for_entries(next.now * NS_IN_MS);
         let case = format!("case {spoil}: {:?}", next.log.alarms);
         assert_eq!(differs, spoil != 0, "{case}");
-        assert_eq!(open, spoil == 0, "{case}");
-        assert!(next.rig.hands.floor() >= saved.ledger.last_id + 1_000);
-        // an unknown coin: the guard sells all; a known one of another size is left for a man
-        let fired: &[Why] = if spoil == 1 { &[Why::Unknown] } else { &[] };
-        assert_eq!(next.fired, fired, "{case}");
-        assert_eq!(next.x.borrow().flat(), spoil != 2, "{case}");
+        assert!(next.x.borrow().flat(), "{case}: not sold");
+        // the stops of the run before are known by their list, and go once their side is flat
+        assert!(next.x.borrow().algos.is_empty(), "{case}: stops left");
+        assert!(next.fired.is_empty(), "{case}: {:?}", next.fired);
+        assert!(next.rig.hands.open_for_entries(tick(next.now)), "{case}");
+        assert_eq!(next.rig.hands.floor(), saved.ledger.last_id, "{case}");
         if spoil == 0 {
             // a write that fails leaves an old file on disk: nothing more is opened
             next.log.disk_broken = true;
-            next.rig.hands.disk_broken();
             next.run_ms(100);
-            assert!(!next.rig.hands.open_for_entries(next.now * NS_IN_MS));
+            assert!(!next.rig.hands.open_for_entries(tick(next.now)));
             assert!(next.log.alarms.contains(&Trouble::Disk));
         }
     }
@@ -652,12 +780,12 @@ fn an_order_lost_on_its_way_is_settled_in_a_known_time() {
         lose_request: 1_000,
         ..Faults::default()
     };
-    // (what, the fault, the questions it takes, the bound, ms). An order that never arrived is dead after `Unknown` to two questions
-    // 3 s apart, the first 1 s or more after its send: here the questions near 1 s and near 4 s.
+    // (what, the fault, the questions it takes, the bound, ms). An order that never arrived is dead after two `Unknown`s said
+    // 1 s or more after its send and 3 s apart: the question at 500 ms does not count.
     for (what, fault, questions, bound) in [
         ("cut", cut, 1, 100),
         ("silent", silent, 1, 600),
-        ("never arrived", lost, 6, 4_200),
+        ("never arrived", lost, 3, 2_100),
     ] {
         let mut w = World::new(names(COINS), flat_20(), 3, None);
         let mut tape = Tape::new(99);

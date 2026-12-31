@@ -239,7 +239,10 @@ impl Conn {
             let got = c.plain.get(..c.plain_len).unwrap_or(&[]);
             if let Some(at) = got.windows(4).position(|w| w == b"\r\n\r\n") {
                 if !got.starts_with(b"HTTP/1.1 101") {
-                    return Err(bad(String::from_utf8_lossy(got.get(..at).unwrap_or(&[]))));
+                    // the status alone: a server's header may repeat the path, and the path may hold a key
+                    let status = got.get(9..12).filter(|s| s.iter().all(u8::is_ascii_digit));
+                    let status = String::from_utf8_lossy(status.unwrap_or(b"?"));
+                    return Err(bad(format!("the upgrade was refused: HTTP {status}")));
                 }
                 c.consume(at + 4);
                 return Ok(c);

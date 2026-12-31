@@ -293,4 +293,8 @@ impl Driven for Kept {
     fn set_last_id(&mut self, last: u32) {
         self.bot.set_last_id(last);
     }
+
+    fn dead(&self, id: OrderId) -> bool {
+        self.bot.dead(id)
+    }
 }

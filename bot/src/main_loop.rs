@@ -377,6 +377,11 @@ impl<D: Depth> Bot<D> {
         self.ids.0 = self.ids.0.max(last);
     }
 
+    /// Is order `id` over for the core: no lot holds it alive? The hands forget an order only then.
+    pub fn dead(&self, id: OrderId) -> bool {
+        !self.held().any(|h| h.lot.alive(id))
+    }
+
     /// Lots and resting entries.
     pub fn lots(&self) -> usize {
         self.held().filter(|h| !h.lot.done()).count()

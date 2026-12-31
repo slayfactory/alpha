@@ -4,7 +4,7 @@ Tried only against a made exchange. No key of Binance, no signed request, no ord
 
 **Start** (the mode is chosen once, never switched):
 - dry (default): `alpha-bot-live run --dir DIR` — the core's acts go to the simulator. `--settings FILE` gives it live's sizes.
-- live: first `ALPHA_BINANCE_KEY_FILE=KEY alpha-bot-guard SOCKET`, then
+- live: first `ALPHA_BINANCE_KEY_FILE=KEY alpha-bot-guard SOCKET MARK ROOM_USD`, then
   `alpha-bot-live run --live --dir DIR2 --settings FILE --key KEY`.
 - Settings, a `key value` a line: `order_usd` (20; 5 - 500), `max_out_usd` (required, to 500), `api`, `stream`, `rest`, `archive`
   (`name:port`), `guard` (the socket), `root_cert` (a made exchange only). 500 $ is the ceiling in code.
@@ -36,4 +36,13 @@ made here; how often the real first answer differs from the simulator's (a take 
 - `dry` sees no account: `AskPosition` is only logged.
 - The core's repaired accounting (`t3/tk1129-loop` @ 3ed09c65f) is in this build; with it an order that never arrived stays
   in doubt 4.0 s (1.07 s before).
-- A restart does not give the core its lots back: they are closed. The day's brake and launch count are kept in `state.txt`.
+- A restart does not give the core its lots back: the hands tell it the account's coins and it sells them (rows
+  `market restart`). The day's brake and launch count are kept in `state.txt`.
+
+**While running** (16A.16): a changed `tickSize` / `stepSize` waits until the coin has no lot and no order, then the core and the
+hands take it (`Hands::set_contract`); a new listing is fed on new connections and takes a row of the hands' table and of the
+state file's names. No restart.
+
+**The clock:** half of the offset's round trip goes to `Hands::clock_error`; over 2 ms no entry goes, closes do.
+
+**At the stop** with nothing held the hands cancel every order and resting stop of ours; with coins still held the stop stays.

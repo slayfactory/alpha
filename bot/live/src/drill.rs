@@ -12,9 +12,9 @@ use alpha_bot::types::{
 };
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::Pulse;
-use alpha_bot_hands::{Hands, Told, Trouble};
+use alpha_bot_hands::{Hands, Tick, Told, Trouble};
 use alpha_bot_wire::recover::{self, KEY_HEADER};
-use alpha_bot_wire::{ClientId, Writer};
+use alpha_bot_wire::{ClientId, Symbol, Writer};
 use serde_json::Value;
 use std::cell::RefCell;
 use std::fs::File;
@@ -42,12 +42,18 @@ const FILL_MS: i64 = 600_000;
 /// The ids of the questions that measure the road: orders that do not exist.
 const ASK_FROM: u32 = 900_000;
 const QUESTIONS: u32 = 20;
+/// The stop's trigger is this many bps beyond what was paid: 10 %, give or take the tick and a second fill.
+const STOP_FAR: std::ops::RangeInclusive<i64> = 900..=1_100;
+/// The drill's own countdown.
+const SHORT_MS: u64 = 5_000;
 
 /// What stands around the drill: the wait for the next message and the exchange's `GET`s.
 pub trait Around {
     /// Until a link in `fds` has something, or about a millisecond.
     fn idle(&mut self, fds: &mut Vec<libc::pollfd>);
     fn get(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)>;
+    /// Used once: the drill's own short countdown.
+    fn post(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)>;
 }
 
 /// The exchange itself: its `GET`s with the key's header on a kept connection, and a sleep on the links.
@@ -75,6 +81,16 @@ impl Around for Real {
     }
 
     fn get(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
+        self.ask("GET", path)
+    }
+
+    fn post(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
+        self.ask("POST", path)
+    }
+}
+
+impl Real {
+    fn ask(&mut self, method: &str, path: &str) -> io::Result<(u16, Vec<u8>)> {
         // a kept connection may have been closed: once more on a new one
         let mut failed = io::Error::other("not asked");
         for _ in 0..2 {
@@ -82,7 +98,7 @@ impl Around for Real {
                 Some(c) => c,
                 None => self.client.insert(self.address.rest()?),
             };
-            match client.request("GET", path, &self.header) {
+            match client.request(method, path, &self.header) {
                 Ok(got) => return Ok(got),
                 Err(e) => (failed, self.client) = (e, None),
             }
@@ -219,19 +235,35 @@ impl<M: Maker> Maker for Tap<M> {
         Some(match self.inner.got()? {
             Got::Api(i, l) => Got::Api(i, link(l, "reply")),
             Got::Stream(l) => Got::Stream(link(l, "stream")),
-            Got::List(list, body) => {
+            Got::List(list, round, body) => {
                 self.record.borrow_mut().add("list", &body);
-                Got::List(list, body)
+                Got::List(list, round, body)
             }
-            Got::Failed(want) => {
+            Got::Rest {
+                key,
+                post,
+                status,
+                code,
+            } => {
+                let what = format!("{} {status} {code}", if post { "POST" } else { "DELETE" });
+                self.record.borrow_mut().add("rest", what.as_bytes());
+                Got::Rest {
+                    key,
+                    post,
+                    status,
+                    code,
+                }
+            }
+            Got::Failed(want, away_ms) => {
                 // the stream's path carries the listen key: never its text
                 let what: &[u8] = match want {
                     Want::Api(_) => b"no order connection",
                     Want::Stream(_) => b"no stream",
                     Want::Get(..) => b"no list",
+                    Want::Rest { .. } => b"no answer about a stop or a countdown",
                 };
                 self.record.borrow_mut().add("failed", what);
-                Got::Failed(want)
+                Got::Failed(want, away_ms)
             }
         })
     }
@@ -247,6 +279,8 @@ pub struct Plan {
     pub max_out: Usd,
     /// The exchange's clock minus ours, ms: told in step (ii).
     pub offset_ms: i64,
+    /// What the offset may be wrong by, ns: half of its round trip.
+    pub clock_error: Ns,
     /// Only open a long and leave it, for the bot's own start to close.
     pub leave: bool,
 }
@@ -385,6 +419,8 @@ where
             .map_err(|e| ("(v)", e))?;
         self.check()?;
         self.line("(v)", "a long and a short of the coin at once")?;
+        let what = self.stops_stand().map_err(|e| ("(ix)", e))?;
+        self.line("(ix)", &what)?;
         let long = self.held(Side::Long);
         self.close(Side::Short, self.held(Side::Short))
             .map_err(|e| ("(v)", e))?;
@@ -393,6 +429,9 @@ where
             return Err(("(v)", "closing the short moved the long".into()));
         }
         self.line("(v)", "the short closed alone, the long untouched")?;
+        let what = self.countdown().map_err(|e| ("(x)", e))?;
+        self.check()?;
+        self.line("(x)", &what)?;
         let what = self.small().map_err(|e| ("(vi)", e))?;
         self.check()?;
         self.line("(vi)", &what)?;
@@ -400,6 +439,11 @@ where
             .map_err(|e| ("(v)", e))?;
         self.check()?;
         self.line("(v)", "the long closed alone")?;
+        self.stops_gone().map_err(|e| ("(xi)", e))?;
+        self.line(
+            "(xi)",
+            "flat: the exchange's list of conditional orders is empty",
+        )?;
         self.line(
             "(vii)",
             "our ledger = the exchange's lists after every step",
@@ -413,17 +457,26 @@ where
     }
 
     fn pump(&mut self) {
-        let now = self.now();
-        self.hands.poll(now);
+        let tick = self.tick();
+        self.hands.clock_error(self.plan.clock_error);
+        self.hands.poll(tick);
         while let Some(told) = self.hands.told() {
             match told {
                 Told::Answer(a) => self.answers.push(a),
                 // the first pulse has not been answered yet at a start
                 Told::Alarm(Trouble::Fenced) if !self.started => {}
                 Told::Alarm(what) => self.alarms.push(what),
-                Told::Closed(_) | Told::Position { .. } => {}
+                Told::Position { .. } => {}
             }
         }
+        // the stop of a side held, the countdown of what rests
+        self.hands.rest(tick);
+    }
+
+    /// The drill's clock only goes forward: it serves the hands' waits too.
+    fn tick(&self) -> Tick {
+        let at = self.now();
+        Tick { at, mono: at }
     }
 
     /// Reads until `done` or for `ms`.
@@ -592,8 +645,8 @@ where
         }
         self.next_id += 1;
         let id = OrderId(self.next_id);
-        let now = self.now();
-        let ms = now / NS_IN_MS;
+        let tick = self.tick();
+        let ms = tick.at / NS_IN_MS;
         self.sent.push(id);
         self.hands.act(
             &Act::Send(Order {
@@ -606,20 +659,20 @@ where
                 sig_ms: ms,
                 at_ms: ms,
             }),
-            now,
+            tick,
         );
         Ok(id)
     }
 
     fn cancel(&mut self, id: OrderId) {
-        let now = self.now();
+        let tick = self.tick();
         self.hands.act(
             &Act::Cancel {
                 id,
                 coin: self.plan.coin,
-                sig_ms: now / NS_IN_MS,
+                sig_ms: tick.at / NS_IN_MS,
             },
-            now,
+            tick,
         );
     }
 
@@ -700,6 +753,9 @@ where
         if let Some(o) = self.open_orders()?.first() {
             return Err(format!("the account has an open order on {}", o.0));
         }
+        if let Some(s) = self.stops()?.first() {
+            return Err(format!("the account has a conditional order on {}", s.0));
+        }
         self.mine = true;
         let text = format!(
             "hedge mode, {LEVERAGE}x cross, {} free, nothing held",
@@ -711,7 +767,7 @@ where
 
     /// (ii)
     fn links(&mut self) -> Result<(), Found> {
-        let up = self.until(20_000, |d| d.hands.open_for_entries(d.now()));
+        let up = self.until(20_000, |d| d.hands.open_for_entries(d.tick()));
         let logged = self.heard("reply", &["\"id\":\"l\"", "\"status\":200"]);
         let keyed = self.heard("reply", &["\"id\":\"s\"", "\"status\":200"]);
         if !up || !logged || !keyed {
@@ -729,13 +785,14 @@ where
         for k in 0..QUESTIONS {
             let id = OrderId(ASK_FROM + k);
             let (from, at) = (self.record.borrow().messages.len(), self.now());
+            let tick = self.tick();
             self.hands.act(
                 &Act::Ask {
                     id,
                     coin: self.plan.coin,
                     sig_ms: at / NS_IN_MS,
                 },
-                at,
+                tick,
             );
             let word = format!("\"id\":\"q{}\"", id.0);
             let answered = |d: &Self| {
@@ -891,6 +948,122 @@ where
         Ok(format!(
             "a close of {worth}, under the 5 $ of an order, is taken"
         ))
+    }
+
+    /// The exchange's conditional orders of the whole account: (symbol, side, the row as it said it).
+    fn stops(&mut self) -> Result<Vec<(String, String, Value)>, String> {
+        let body = self.signed(recover::open_algo_orders)?;
+        let rows = body.as_array().ok_or("conditional orders are not a list")?;
+        let text = |row: &Value, key: &str| row[key].as_str().unwrap_or("?").to_string();
+        Ok(rows
+            .iter()
+            .map(|r| (text(r, "symbol"), text(r, "positionSide"), r.clone()))
+            .collect())
+    }
+
+    /// (ix): each side held has its stop on the exchange, 10 % beyond what was paid.
+    fn stops_stand(&mut self) -> Result<String, String> {
+        let mut said = Vec::new();
+        for side in [Side::Long, Side::Short] {
+            let (name, symbol) = (side_name(side), self.plan.symbol.clone());
+            let held = self.held(side);
+            let cost: Usd = self
+                .hands
+                .ledger()
+                .holdings()
+                .filter(|h| h.side == side)
+                .map(|h| h.cost)
+                .sum();
+            let paid = i128::from(cost) * i128::from(E8) / i128::from(held.max(1));
+            let end = self.now() + REPLY_MS * NS_IN_MS;
+            let row = loop {
+                let want = name.to_ascii_uppercase();
+                let found = self
+                    .stops()?
+                    .into_iter()
+                    .find(|s| s.0 == symbol && s.1 == want);
+                if let Some(s) = found {
+                    break s.2;
+                }
+                if self.now() >= end {
+                    return Err(format!("no stop of the {name} in the exchange's list"));
+                }
+                self.until(500, |_| false);
+            };
+            if row["orderType"].as_str() != Some("STOP_MARKET") {
+                return Err(format!(
+                    "the {name}'s conditional order is not a STOP_MARKET: {row}"
+                ));
+            }
+            let trigger = number(&row["triggerPrice"])
+                .ok_or_else(|| format!("the {name}'s stop has no trigger price: {row}"))?;
+            let far = (i128::from(trigger) - paid) * 10_000 / paid.max(1);
+            let far = i64::try_from(far).unwrap_or(0) * -side.sign();
+            if !STOP_FAR.contains(&far) {
+                return Err(format!("the {name}'s stop is {far} bps from what was paid"));
+            }
+            said.push(format!("{name} {far} bps"));
+        }
+        Ok(format!(
+            "a STOP_MARKET closing the whole side stands on the exchange for each: {}",
+            said.join(", ")
+        ))
+    }
+
+    /// (x): a countdown is let run out under the stop. The hands set one of 120 s on a coin with a resting order; the drill sets
+    /// a short one in its place, which nobody renews for 30 s.
+    fn countdown(&mut self) -> Result<String, String> {
+        let (bid, _) = self.book()?;
+        let px = self.down(bid / 100 * 97);
+        let qty = self.coins_for(self.plan.entry, px);
+        let id = self.send(Side::Long, Kind::Entry, px, qty)?;
+        self.seen(id, "NEW")?;
+        // the hands' own setting has gone out by now
+        self.until(1_000, |_| false);
+        let symbol = Symbol::new(self.plan.symbol.as_bytes()).ok_or("the symbol is too long")?;
+        let mut path = Vec::new();
+        recover::countdown(&self.signer, &symbol, SHORT_MS, self.stamp(), &mut path);
+        let path = String::from_utf8(path).map_err(|e| e.to_string())?;
+        let (status, body) = self
+            .around
+            .post(&path)
+            .map_err(|e| format!("countdown: {e}"))?;
+        if status != 200 {
+            return Err(format!(
+                "countdownCancelAll answered {status}: {}",
+                String::from_utf8_lossy(&body)
+            ));
+        }
+        let wait = i64::try_from(SHORT_MS).unwrap_or(0) + REPLY_MS;
+        if !self.until(wait, |d| !d.resting(id)) {
+            return Err("the countdown ran out and the order still rests".into());
+        }
+        let symbol = self.plan.symbol.clone();
+        if !self.stops()?.iter().any(|s| s.0 == symbol && s.1 == "LONG") {
+            return Err("the countdown took the stop with it".into());
+        }
+        Ok(format!(
+            "a countdownCancelAll of {} s ran out: the resting order is cancelled, the stop still stands",
+            SHORT_MS / 1_000
+        ))
+    }
+
+    /// (xi): a flat side's stop is cancelled.
+    fn stops_gone(&mut self) -> Result<(), String> {
+        let end = self.now() + REPLY_MS * NS_IN_MS;
+        loop {
+            let left = self.stops()?;
+            let Some(first) = left.first() else {
+                return Ok(());
+            };
+            if self.now() >= end {
+                return Err(format!(
+                    "flat, and a stop of {} {} is left",
+                    first.1, first.0
+                ));
+            }
+            self.until(500, |_| false);
+        }
     }
 
     /// (vii): the ledger beside the exchange's lists. Nothing rests at this point.

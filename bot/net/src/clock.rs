@@ -15,6 +15,11 @@ pub fn now_ns() -> i64 {
     read(libc::CLOCK_REALTIME)
 }
 
+/// `CLOCK_MONOTONIC` in ns: for every interval. The wall clock may jump.
+pub fn mono_ns() -> i64 {
+    read(libc::CLOCK_MONOTONIC)
+}
+
 /// CPU time the calling thread has used, ns.
 pub fn thread_cpu_ns() -> i64 {
     read(libc::CLOCK_THREAD_CPUTIME_ID)

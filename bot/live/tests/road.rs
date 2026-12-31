@@ -20,12 +20,14 @@ use alpha_bot::types::{
 use alpha_bot_hands::pulse::NoGuard;
 use alpha_bot_hands::real::{Hosts, Maker};
 use alpha_bot_hands::Hands;
+use alpha_bot_hands::Tick;
 use alpha_bot_live::conn::Conn;
 use alpha_bot_live::core::{Core, LiveCore, Sink};
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
 use alpha_bot_live::live::{Live, OnDisk};
 use alpha_bot_live::parse::Symbols;
 use alpha_bot_live::ring::ring;
+use alpha_bot_net::clock::mono_ns;
 use alpha_bot_wire::json::{self, Val};
 use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
@@ -220,7 +222,11 @@ impl Core for Driven {
             sig_ms: t.at / NS_IN_MS,
             at_ms: t.at / NS_IN_MS,
         });
-        self.live.rig.hands.act(&act, t.at);
+        let now = Tick {
+            at: t.at,
+            mono: mono_ns(),
+        };
+        self.live.rig.hands.act(&act, now);
     }
 
     fn deadline(&self) -> Option<Ns> {
@@ -248,6 +254,10 @@ impl LiveCore for Driven {
     fn settled(&self) -> bool {
         self.live.settled()
     }
+    fn clock(&mut self, sound: bool, error_ns: Ns) {
+        self.live.clock(sound, error_ns);
+    }
+
     fn turn(&mut self, now: Ns, sink: &mut dyn Sink) -> bool {
         self.live.turn(now, sink)
     }

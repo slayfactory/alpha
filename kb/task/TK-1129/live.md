@@ -50,8 +50,8 @@ the same on srv.
   (16A.14).
 - **The clock:** an offset is taken only from a round trip under `clock_rtt_ms` (5). Entries close unless that offset is under
   3 minutes old and the quickest print of the last whole minute was heard 0 - 4 ms after its stamp; one `clock` line in the
-  events log at each change. Exits go on. The offset's uncertainty is not yet handed to the hands' gate (`clock_error`): the
-  hands on this branch have none.
+  events log at each change. Exits go on. Half of the offset's round trip goes to the hands (`Hands::clock_error`): over 2 ms,
+  or after 2 min without a word, they send no entry; a close goes.
 
 ## The past (spec 16A.3)
 
@@ -62,7 +62,7 @@ the same on srv.
 | after a silence (16A.13) | the 240 closes are asked again; a dry run on the stamps has no silence rule |
 | a bar's end (11.4) | live: the clock closes it 5 ms after; dry: at once (stamps) |
 | D-1 not out yet | dry: the step of D-2 stands, the send's row says `oldstep` (`--no-old-step`: no trade); live: no trade (16A.3) |
-| contracts | `exchangeInfo` every 10 min: one that stops trading or gets a settlement date is not traded at once, new ticks and lots apply to the next lot (live: the coin is not traded before a restart, the hands' table is the start's), a new listing is fed; a coin first traded after the start of D-1 is not traded that day (`onboardDate`) |
+| contracts | `exchangeInfo` every 10 min: one that stops trading or gets a settlement date is not traded at once, new ticks and lots hold from the moment the coin has no lot (live: until then the core and the hands keep the old ones, then both take the new in the running program, `Hands::set_contract`), a new listing is fed at once and takes a row of the hands' table; a coin first traded after the start of D-1 is not traded that day (`onboardDate`) |
 | 240 closes | `/fapi/v1/klines` 1m, 100 ms apart, into `Bot::past_closes`; a minute with no trade goes as 0 |
 | 1 040 s of bars | live prints |
 | brake and launch rule | `D/risk.tsv`, written on change, read at start; an unreadable file stops the start |

@@ -1,6 +1,7 @@
-//! The bot's state on disk (spec 16A.14): the brake, the launch line, open orders, coins held, the last order number. One text file,
-//! coins by name, a sum over the whole at its end; written beside and then renamed. A file that is not whole is an error, never a
-//! fresh state. An **old** file cannot be told by itself: it is laid beside the exchange's lists at the start ([`crate::start`]).
+//! The bot's state on disk (spec 16A.14): the brake, the launch line, open orders, coins held, the last order number, the number of
+//! the run, the time of writing and the time of the account's last trade heard. One text file, coins by name, a sum over the whole at
+//! its end; written beside and then renamed. A file that is not whole is an error, never a fresh state. An **old** file is told by
+//! its mark: a trade on the account newer than it is «not ours» ([`crate::Hands`]).
 
 use std::io::{self, Write};
 use std::path::Path;
@@ -12,13 +13,44 @@ use alpha_bot_wire::Coins;
 use crate::ledger::{Holding, Ledger};
 
 pub const NAME: &str = "state.txt";
-const HEAD: &str = "alpha-bot state 1";
+const HEAD: &str = "alpha-bot state 2";
 
 /// What is kept.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct State {
     pub risk: Risk,
     pub ledger: Ledger,
+    /// The number of the run that wrote it: every run's is larger than the one before ([`next_run`]).
+    pub run: u64,
+    pub written_ms: i64,
+    /// The exchange's time of the last trade of the account the bot heard; 0 = none ever.
+    pub mark_ms: i64,
+}
+
+/// The number of a new run: above the last one, and above the seconds of its start, so that a lost file repeats none.
+pub fn next_run(saved: Option<&State>, now_s: u64) -> u64 {
+    saved.map_or(now_s, |s| now_s.max(s.run.saturating_add(1)))
+}
+
+/// Why a file is not taken.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Refused {
+    /// Torn, edited, or of another version.
+    NotWhole,
+    /// Whole, but it names a coin that the exchange's list does not hold.
+    UnknownCoin(String),
+}
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Refused::NotWhole => f.write_str("the state file is not whole"),
+            Refused::UnknownCoin(name) => write!(
+                f,
+                "the state file has orders or coins in {name}, which is not on the exchange's list"
+            ),
+        }
+    }
 }
 
 fn side(s: Side) -> &'static str {
@@ -53,6 +85,7 @@ pub fn write(state: &State, coins: &Coins) -> String {
     out += &format!(" {} {} {}", u8::from(b.quarter), l.lots, l.small_lots);
     out += &format!(" {} {}\n", u8::from(l.small), u8::from(l.off));
     out += &format!("last {}\n", state.ledger.last_id);
+    out += &format!("run {} {} {}\n", state.run, state.written_ms, state.mark_ms);
     for r in state.ledger.open() {
         let kind = KINDS.iter().find(|k| k.0 == r.kind).map_or("?", |k| k.1);
         out += &format!(
@@ -79,21 +112,42 @@ pub fn write(state: &State, coins: &Coins) -> String {
     out + &format!("end {sum:016x}\n")
 }
 
-pub fn read(text: &str, coins: &Coins) -> Option<State> {
+pub fn read(text: &str, coins: &Coins) -> Result<State, Refused> {
+    let body = whole(text).ok_or(Refused::NotWhole)?;
+    let unknown = body.lines().find_map(|line| {
+        let words: Vec<&str> = line.split(' ').collect();
+        let name = match words.as_slice() {
+            ["order", _, _, name, ..] | ["held", name, ..] => *name,
+            _ => return None,
+        };
+        coins
+            .find(name.as_bytes())
+            .is_none()
+            .then(|| name.to_string())
+    });
+    if let Some(name) = unknown {
+        return Err(Refused::UnknownCoin(name));
+    }
+    parse(body, coins).ok_or(Refused::NotWhole)
+}
+
+/// The text before its sum, if the sum is right.
+fn whole(text: &str) -> Option<&str> {
     let at = text.rfind("end ")?;
     let (body, end) = text.split_at_checked(at)?;
     let said = u64::from_str_radix(end.strip_prefix("end ")?.strip_suffix('\n')?, 16).ok()?;
-    if said != sum(body.as_bytes()) {
-        return None;
-    }
+    (said == sum(body.as_bytes())).then_some(body)
+}
+
+fn parse(body: &str, coins: &Coins) -> Option<State> {
     let mut lines = body.lines();
     if lines.next()? != HEAD {
         return None;
     }
     let mut state = State::default();
-    let (mut risk, mut last) = (false, None);
+    let (mut risk, mut last, mut run) = (false, None, false);
     let num = |w: &str| w.parse::<i64>().ok();
-    let whole = |w: &str| w.parse::<u32>().ok();
+    let small = |w: &str| w.parse::<u32>().ok();
     let side = |w: &str| match w {
         "long" => Some(Side::Long),
         "short" => Some(Side::Short),
@@ -103,7 +157,7 @@ pub fn read(text: &str, coins: &Coins) -> Option<State> {
     for line in lines {
         let words: Vec<&str> = line.split(' ').collect();
         match words.as_slice() {
-            ["risk", sum, peak, half, quarter, lots, small_lots, small, off] => {
+            ["risk", sum, peak, half, quarter, lots, small_lots, is_small, off] => {
                 let flag = |w: &str| matches!(w, "0" | "1").then_some(w == "1");
                 state.risk = Risk {
                     brake: Brake {
@@ -113,18 +167,23 @@ pub fn read(text: &str, coins: &Coins) -> Option<State> {
                         quarter: flag(quarter)?,
                     },
                     launch: Launch {
-                        lots: whole(lots)?,
-                        small_lots: whole(small_lots)?,
-                        small: flag(small)?,
+                        lots: small(lots)?,
+                        small_lots: small(small_lots)?,
+                        small: flag(is_small)?,
                         off: flag(off)?,
                     },
                 };
                 risk = true;
             }
-            ["last", n] => last = Some(whole(n)?),
+            ["last", n] => last = Some(small(n)?),
+            ["run", n, written, mark] => {
+                state.run = n.parse().ok()?;
+                (state.written_ms, state.mark_ms) = (num(written)?, num(mark)?);
+                run = true;
+            }
             ["order", id, start, name, s, kind, px, qty, filled] => {
                 let order = Order {
-                    id: OrderId(whole(id)?),
+                    id: OrderId(small(id)?),
                     coin: coins.find(name.as_bytes())?,
                     side: side(s)?,
                     kind: KINDS.iter().find(|k| k.1 == *kind)?.0,
@@ -150,7 +209,7 @@ pub fn read(text: &str, coins: &Coins) -> Option<State> {
         }
     }
     state.ledger.last_id = state.ledger.last_id.max(last?);
-    (risk && !state.ledger.spilt).then_some(state)
+    (risk && run && !state.ledger.spilt).then_some(state)
 }
 
 pub fn save(dir: &Path, state: &State, coins: &Coins) -> io::Result<()> {
@@ -170,8 +229,8 @@ pub fn load(dir: &Path, coins: &Coins) -> io::Result<Option<State>> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
         Err(e) => return Err(e),
     };
-    let broken = || io::Error::new(io::ErrorKind::InvalidData, "the state file is not whole");
-    read(&text, coins).map(Some).ok_or_else(broken)
+    let refused = |why: Refused| io::Error::new(io::ErrorKind::InvalidData, why.to_string());
+    read(&text, coins).map(Some).map_err(refused)
 }
 
 #[cfg(test)]
@@ -204,6 +263,7 @@ mod tests {
             at_ms: 0,
         };
         state.ledger.restore(&order, 7, 200);
+        (state.run, state.written_ms, state.mark_ms) = (9, 8, 7);
         state.ledger.held[0] = Holding {
             coin: Coin(0),
             side: Side::Short,
@@ -211,11 +271,25 @@ mod tests {
             cost: 9,
         };
         let text = write(&state, &coins());
-        assert_eq!(read(&text, &coins()), Some(state));
+        assert_eq!(read(&text, &coins()), Ok(state));
         for n in 0..text.len() {
-            assert_eq!(read(&text[..n], &coins()), None, "cut at {n}");
+            assert_eq!(
+                read(&text[..n], &coins()),
+                Err(Refused::NotWhole),
+                "cut at {n}"
+            );
         }
-        assert_eq!(read(&text.replace("-5", "-4"), &coins()), None);
+        assert_eq!(
+            read(&text.replace("-5", "-4"), &coins()),
+            Err(Refused::NotWhole)
+        );
+        let other = Coins::new(vec![Contract {
+            symbol: Symbol::new(b"ADAUSDT").unwrap(),
+            tick: 100,
+            step: 100,
+        }]);
+        let why = Refused::UnknownCoin("BTCUSDT".into());
+        assert_eq!(read(&text, &other), Err(why));
         let dir = std::env::temp_dir().join(format!("alpha-hands-state-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         assert_eq!(load(&dir, &coins()).unwrap(), None);

@@ -1,21 +1,25 @@
 //! The real connections against a made exchange over TLS on loopback: the start settles, orders go out from the deciding thread
 //! without an allocation, and the time from a trade's frame (the kernel's receive stamp) to the return of the order's write is taken.
-//! `cargo test --release -p alpha-bot-hands --test loopback -- --nocapture`; `LOOPBACK_N=2000` for the figures.
+//! `cargo test --release -p alpha-bot-hands --test loopback -- --nocapture`; `LOOPBACK_N=2000` for the figures. Below it, the
+//! verifier's tapes against `bot/net` and the real maker.
 
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::io::{self, Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::mpsc::channel;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use alpha_bot::types::{Act, Coin, Kind, Order, OrderId, Side, E8, NS_IN_MS};
+use alpha_bot_hands::link::{Got, Maker as _, Text, Want};
 use alpha_bot_hands::pulse::NoGuard;
 use alpha_bot_hands::real::{Hosts, Maker};
-use alpha_bot_hands::{Hands, Told};
-use alpha_bot_net::clock::{now_ns, pin};
+use alpha_bot_hands::{Hands, Tick, Told};
+use alpha_bot_net::clock::{mono_ns, now_ns, pin};
 use alpha_bot_net::conn::Conn;
 use alpha_bot_wire::json::{self, Val};
+use alpha_bot_wire::recover::List;
 use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
 use rustls::{ClientConfig, RootCertStore, ServerConfig, ServerConnection, StreamOwned};
@@ -207,6 +211,13 @@ fn exchange() -> (u16, Arc<ClientConfig>) {
     (port, Arc::new(client))
 }
 
+fn tick() -> Tick {
+    Tick {
+        at: now_ns(),
+        mono: mono_ns(),
+    }
+}
+
 #[test]
 fn an_order_leaves_from_the_deciding_thread_without_an_allocation() {
     let n: usize = std::env::var("LOOPBACK_N")
@@ -238,8 +249,9 @@ fn an_order_leaves_from_the_deciding_thread_without_an_allocation() {
     // cpu 0 takes the machine's interrupts
     let _ = pin(2);
     let started = Instant::now();
-    while !hands.open_for_entries(now_ns()) {
-        hands.poll(now_ns());
+    while !hands.open_for_entries(tick()) {
+        hands.clock_error(1_000_000);
+        hands.poll(tick());
         while hands.told().is_some() {}
         assert!(started.elapsed() < Duration::from_secs(20), "no start");
     }
@@ -251,7 +263,10 @@ fn an_order_leaves_from_the_deciding_thread_without_an_allocation() {
     let mut troubles = 0;
     while took.len() < n {
         ON.set(sent >= warm);
-        let now = now_ns();
+        let now = tick();
+        if took.len().is_multiple_of(64) {
+            hands.clock_error(1_000_000);
+        }
         hands.poll(now);
         while let Some(told) = hands.told() {
             troubles += u32::from(matches!(told, Told::Alarm(_)));
@@ -272,10 +287,10 @@ fn an_order_leaves_from_the_deciding_thread_without_an_allocation() {
                 kind: Kind::Take,
                 px,
                 qty: E8 / 10,
-                sig_ms: now / NS_IN_MS,
-                at_ms: now / NS_IN_MS,
+                sig_ms: now.at / NS_IN_MS,
+                at_ms: now.at / NS_IN_MS,
             });
-            hands.act(&act, now_ns());
+            hands.act(&act, tick());
             if sent > warm && took.len() < took.capacity() {
                 took.push(now_ns() - stamp.rx_ns);
             }
@@ -286,7 +301,7 @@ fn an_order_leaves_from_the_deciding_thread_without_an_allocation() {
     // the last replies
     let end = Instant::now() + Duration::from_millis(200);
     while Instant::now() < end {
-        hands.poll(now_ns());
+        hands.poll(tick());
         while hands.told().is_some() {}
     }
     assert_eq!(
@@ -304,5 +319,227 @@ fn an_order_leaves_from_the_deciding_thread_without_an_allocation() {
         at(99),
         at(100),
         took.len()
+    );
+}
+
+/// A TLS server that gives each connection to `on`.
+fn server(on: impl Fn(Tls) + Send + Sync + 'static) -> (u16, Arc<ClientConfig>) {
+    let made = rcgen::generate_simple_self_signed(vec!["127.0.0.1".into()]).unwrap();
+    let cert = made.cert.der().clone();
+    let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(made.key_pair.serialize_der()));
+    let p = Arc::new(rustls::crypto::ring::default_provider());
+    let config = Arc::new(
+        ServerConfig::builder_with_provider(p.clone())
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(vec![cert.clone()], key)
+            .unwrap(),
+    );
+    let mut roots = RootCertStore::empty();
+    roots.add(cert).unwrap();
+    let client = ClientConfig::builder_with_provider(p)
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let on = Arc::new(on);
+    std::thread::spawn(move || {
+        for sock in l.incoming().flatten() {
+            let (on, config) = (on.clone(), config.clone());
+            std::thread::spawn(move || {
+                sock.set_nodelay(true).unwrap();
+                on(StreamOwned::new(
+                    ServerConnection::new(config).unwrap(),
+                    sock,
+                ));
+            });
+        }
+    });
+    (port, Arc::new(client))
+}
+
+const UPGRADE: &[u8] = b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n\r\n";
+
+fn wait(c: &mut Conn, ms: u64) -> (Vec<String>, Option<String>) {
+    let (mut got, end) = (Vec::new(), Instant::now() + Duration::from_millis(ms));
+    while Instant::now() < end {
+        if let Err(e) = c.poll(|p, _| got.push(String::from_utf8_lossy(p).into_owned())) {
+            return (got, Some(e.to_string()));
+        }
+    }
+    (got, None)
+}
+
+/// An order written on a connection the far end does not read; the bot drops the connection; then the far end reads on.
+#[test]
+fn an_order_outlives_its_connection() {
+    let (tell, told) = channel::<Vec<String>>();
+    let tell = std::sync::Mutex::new(tell);
+    let (port, tls) = server(move |mut t| {
+        request(&mut t).unwrap();
+        t.write_all(UPGRADE).unwrap();
+        t.flush().unwrap();
+        std::thread::sleep(Duration::from_millis(500));
+        let mut got = Vec::new();
+        while let Ok((_, body)) = read_frame(&mut t) {
+            got.push(String::from_utf8_lossy(&body).into_owned());
+        }
+        tell.lock().unwrap().send(got).unwrap();
+    });
+    let mut c = Conn::open("127.0.0.1", port, "/ws-fapi/v1", tls, false).unwrap();
+    c.send_bytes(b"{\"id\":\"n1\"}").unwrap();
+    drop(c);
+    // so an order written is not an order stopped: its `recvWindow` is what ends it
+    assert_eq!(
+        told.recv_timeout(Duration::from_secs(5)).unwrap(),
+        ["{\"id\":\"n1\"}"]
+    );
+}
+
+/// The far end stops reading: sends until one fails; then it reads all that came. The failed one must not be whole there.
+#[test]
+fn a_failed_write_is_never_whole() {
+    let (tell, told) = channel::<Vec<usize>>();
+    let tell = std::sync::Mutex::new(tell);
+    let (port, tls) = server(move |mut t| {
+        request(&mut t).unwrap();
+        t.write_all(UPGRADE).unwrap();
+        t.flush().unwrap();
+        std::thread::sleep(Duration::from_millis(1_500));
+        let mut got = Vec::new();
+        while let Ok((_, body)) = read_frame(&mut t) {
+            got.push(
+                String::from_utf8_lossy(&body)
+                    .split(' ')
+                    .next()
+                    .unwrap()
+                    .parse()
+                    .unwrap(),
+            );
+        }
+        tell.lock().unwrap().send(got).unwrap();
+    });
+    let mut wrong = 0;
+    let mut stuck = Vec::new();
+    for size in [230_usize, 1_000, 7_001, 16_000] {
+        let mut c = Conn::open("127.0.0.1", port, "/ws-fapi/v1", tls.clone(), false).unwrap();
+        c.set_send_wait(Duration::from_millis(5));
+        let mut k = 0;
+        let t = loop {
+            let text = format!("{k} {}", "x".repeat(size));
+            let t = Instant::now();
+            if c.send_bytes(text.as_bytes()).is_err() {
+                break t.elapsed();
+            }
+            k += 1;
+        };
+        drop(c);
+        let got = told.recv_timeout(Duration::from_secs(8)).unwrap();
+        wrong += u32::from(got.contains(&k));
+        assert!(
+            t < Duration::from_millis(200),
+            "{size} bytes held the thread {t:?}"
+        );
+        stuck.push((size, k, got.len()));
+    }
+    assert_eq!(wrong, 0, "a failed send arrived whole: {stuck:?}");
+}
+
+/// Half a frame, then the end; and a whole message in one read with the end of TLS.
+#[test]
+fn cuts() {
+    let (port, tls) = server(|mut t| {
+        let head = request(&mut t).unwrap();
+        t.write_all(UPGRADE).unwrap();
+        t.flush().unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        if head.starts_with("GET /half") {
+            t.write_all(&[0x81, 40]).unwrap();
+            t.write_all(b"{\"id\":\"n1\",\"sta").unwrap();
+            t.flush().unwrap();
+            let _ = t.sock.shutdown(std::net::Shutdown::Both);
+        } else {
+            let mut f = vec![0x81, 11];
+            f.extend(b"{\"fill\":\"1\"}"[..11].iter());
+            t.conn.writer().write_all(&f).unwrap();
+            t.conn.send_close_notify();
+            let mut all = Vec::new();
+            while t.conn.wants_write() {
+                t.conn.write_tls(&mut all).unwrap();
+            }
+            t.sock.write_all(&all).unwrap();
+            std::thread::sleep(Duration::from_millis(300));
+        }
+    });
+    for path in ["/half", "/last"] {
+        let mut c = Conn::open("127.0.0.1", port, path, tls.clone(), false).unwrap();
+        let (got, error) = wait(&mut c, 400);
+        let whole = usize::from(path == "/last");
+        // never half a message; a whole one read together with the end of TLS is left to the lists asked after a gap
+        assert!(got.len() <= whole, "{path}: {got:?}");
+        assert!(error.is_some(), "{path}: the end of the link is not said");
+    }
+}
+
+/// What the error of a refused upgrade says of the path (it holds the listen key).
+#[test]
+fn a_refused_upgrade() {
+    let (port, tls) = server(|mut t| {
+        let head = request(&mut t).unwrap();
+        let path = head.split(' ').nth(1).unwrap().to_string();
+        let _ = t.write_all(
+            format!("HTTP/1.1 301 Moved\r\nLocation: https://elsewhere{path}\r\n\r\n").as_bytes(),
+        );
+        let _ = t.flush();
+        std::thread::sleep(Duration::from_millis(200));
+    });
+    let e = Conn::open("127.0.0.1", port, "/private/ws/LISTENKEY", tls, false)
+        .err()
+        .map(|e| e.to_string());
+    assert!(
+        e.as_deref().is_some_and(|e| !e.contains("LISTENKEY")),
+        "{e:?}"
+    );
+}
+
+/// The real maker: a list that never answers holds no order connection back, and is given up.
+#[test]
+fn a_hanging_list_holds_no_connection() {
+    let (port, tls) = server(|mut t| {
+        let head = request(&mut t).unwrap_or_default();
+        if head.contains("Upgrade: websocket") {
+            t.write_all(UPGRADE).unwrap();
+            t.flush().unwrap();
+        }
+        std::thread::sleep(Duration::from_secs(60));
+    });
+    let host = ("127.0.0.1".to_string(), port);
+    let hosts = Hosts {
+        api: host.clone(),
+        stream: host.clone(),
+        rest: host,
+        tls,
+    };
+    let mut m = Maker::start(hosts, b"MADEUPKEY").unwrap();
+    let path = Text::new(b"/fapi/v1/openOrders?x").unwrap();
+    let t = Instant::now();
+    assert!(m.want(Want::Get(List::OpenOrders, path, 1)));
+    assert!(m.want(Want::Api(0)));
+    let (mut made, mut failed) = (None, None);
+    while (made.is_none() || failed.is_none()) && t.elapsed() < Duration::from_secs(20) {
+        std::thread::sleep(Duration::from_millis(5));
+        match m.got() {
+            Some(Got::Api(..)) => made = Some(t.elapsed()),
+            Some(Got::Failed(..)) => failed = Some(t.elapsed()),
+            _ => {}
+        }
+    }
+    assert!(made.is_some_and(|d| d < Duration::from_secs(1)), "{made:?}");
+    assert!(
+        failed.is_some_and(|d| d < Duration::from_secs(5)),
+        "{failed:?}"
     );
 }

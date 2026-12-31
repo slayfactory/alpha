@@ -7,21 +7,25 @@ address, self-generated **Ed25519** (`session.logon` takes no other).
 `openssl genpkey -algorithm ed25519 -out ed.pem; openssl pkey -in ed.pem -pubout` (that text goes to the exchange), then
 `( echo APIKEY; cat ed.pem ) > bot.key; chmod 600 bot.key; rm ed.pem`.
 
-**Account** (by hand; the bot sets none of it): a sub-account with 100 USDT in USD-M futures; **hedge mode**; **10x, cross** (the
-drill checks its own coin only; the live bot checks neither).
+**Account** (by hand; the bot sets none of it): a sub-account with 100 USDT in USD-M futures; **hedge mode**; **10x, cross on every
+coin** (the live bot's hands read `symbolConfig` and send nothing at all, `Mode(coin)`, while any listed coin is otherwise;
+a new listing comes with the exchange's default).
 
 **Commands, from an empty machine:**
 1. `apt install build-essential git curl chrony`, rustup; `git clone`; `cargo build --release -p alpha-bot-live -p alpha-bot-guard`.
 2. `settings`: `order_usd 20`, `max_out_usd 420` (step (b) of the ladder: 16 entries resting and 5 orders of open lots), `api`, `stream`, `rest`, `archive` (each `name:port`, the four hosts of the
    exchange's USD-M documentation), `guard /home/bot/guard.sock`.
-3. The safety program, in its own terminal, kept running: `ALPHA_BINANCE_KEY_FILE=bot.key ./alpha-bot-guard /home/bot/guard.sock`.
+3. The safety program, in its own terminal, kept running: `ALPHA_BINANCE_KEY_FILE=bot.key ./alpha-bot-guard /home/bot/guard.sock /home/bot/guard.mark 500` (the last: the
+   room in $ it lets the bot hold). After it has fired, start it with `--clear-the-fired-mark` once a man has looked.
 4. No key, no order: `./alpha-bot-live run --dir dry --spin` (step (a)).
 5. The drill, one quiet coin: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --dir drill
    --send-orders-to-the-real-exchange`. Each step says «as written»; the first «DIFFERENT» stops with all cancelled and closed. At
-   most 45 $ out. Everything said is in `drill/drill-*.log`. **Then start the safety program anew** (the drill's pulse stopped).
+   most 45 $ out. It also shows what rests on the exchange for a dead bot: (ix) the `STOP_MARKET` of each side, 10 % off, in the
+   exchange's own list; (x) a `countdownCancelAll` let run out: the resting order goes, the stop stays; (xi) flat, no stop left.
+   Whether the real countdown leaves the stop alone is known only from this run. Everything said is in `drill/drill-*.log`. **Then start the safety program anew** (the drill's pulse stopped).
 6. Kill and restart: the same command with `--leave-a-lot --dir leave` (a long stays open), then
    `./alpha-bot-live run --live --spin --dir leave --settings settings --key bot.key --send-orders-to-the-real-exchange`. Look at the
-   account: the start must close the long. Ctrl-C within a few minutes (no entry goes before 17 minutes of warm-up).
+   account: the start hands the long to the core, which sells it (rows `market restart`). Ctrl-C within a few minutes (no entry goes before 17 minutes of warm-up).
 7. The first 20 $ orders: the command of 6 with `--dir live`.
 
 **Stop everything, one command:** `pkill -KILL -x alpha-bot-live` — the safety program cancels and sells within a second of the
@@ -33,7 +37,10 @@ silence. It must be running and have heard the bot. If it is not: «cancel all»
 - guard `Failing(..)`: its own requests fail: it cannot protect; the bot opens nothing while it says so.
 - `Fenced`: the bot stalled, or the safety program is gone: no new order until it answers (once at every start is normal).
 - `Stop(code)`: the exchange gave a code after which nothing is opened. `Foreign`: an order or fill the bot did not make.
-- `Differs`: at the start the account is not what the state file says: nothing is opened; settle by hand.
+- `Differs`: the account is not what the state file or the bot's count says: nothing is opened; settle by hand.
+- `NotOurs` (trades the state file has not seen; `--accept-trades-not-in-the-state-file` takes them), `Mode(coin)` (leverage
+  or margin): nothing is sent, the program ends. `Leftover(coin)`: a coin of before the start still held, the guard will sell.
+  `Unguarded(coin)`: the exchange would not take its resting stop. `Clock`: the time is not known within 2 ms.
 - `Lost(0 | 1 | 2)`: an order connection or the account's stream dropped; it is made again.
 - `Unsendable`, `Unreadable`, `Spilt`, `Disk` («the state is not on disk»): the bot's own fault: stop, keep the logs, do not restart
   before it is understood.

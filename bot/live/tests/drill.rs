@@ -6,12 +6,12 @@
 #[path = "../../guard/tests/fake/mod.rs"]
 mod fake;
 
-use alpha_bot::types::{Coin, Ns, Px, Qty, E8, NS_IN_MS};
-use alpha_bot_guard::{Guard, Rest, Said};
+use alpha_bot::types::{Coin, Ns, Px, Qty, Side, E8, NS_IN_MS};
+use alpha_bot_guard::{Answer, Guard, Lane, Rest, Said};
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::{Beat, NoGuard, Pulse, Reply};
 use alpha_bot_hands::state::State;
-use alpha_bot_hands::Hands;
+use alpha_bot_hands::{Hands, Tick, Told};
 use alpha_bot_live::drill::{Around, Clock, Drill, Plan, Record, Tap};
 use alpha_bot_live::live::Waited;
 use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol, Writer};
@@ -46,6 +46,10 @@ enum Spoil {
     PositionDiffers,
     /// (vi): the small close is refused.
     SmallRefused,
+    /// (ix): the exchange's list shows something else than a stop.
+    OtherStop,
+    /// (x): the countdown is taken and never runs out.
+    CountdownDead,
 }
 
 struct World {
@@ -58,13 +62,25 @@ struct World {
     fired: Cell<u32>,
 }
 
-struct GuardRest(Rc<RefCell<Option<Rc<World>>>>);
+struct GuardRest(
+    Rc<RefCell<Option<Rc<World>>>>,
+    VecDeque<(Lane, io::Result<Answer>)>,
+);
 
 impl Rest for GuardRest {
-    fn call(&mut self, method: &str, path: &str) -> io::Result<(u16, Vec<u8>)> {
+    fn start(&mut self, lane: Lane, method: &'static str, path: String) {
         let world = self.0.borrow().clone().expect("a world");
-        let (status, body) = world.x.borrow_mut().rest(method, path);
-        Ok((status, body.into_bytes()))
+        let (status, body) = world.x.borrow_mut().rest(method, &path);
+        let answer = Answer {
+            status,
+            body: body.into_bytes(),
+            ..Answer::default()
+        };
+        self.1.push_back((lane, Ok(answer)));
+    }
+
+    fn done(&mut self) -> Option<(Lane, io::Result<Answer>)> {
+        self.1.pop_front()
     }
 }
 
@@ -89,7 +105,11 @@ fn world(spoil: Spoil) -> Rc<World> {
         spoil: Cell::new(spoil),
         beats: RefCell::default(),
         replies: RefCell::default(),
-        guard: RefCell::new(Guard::new(GuardRest(back.clone()), account())),
+        guard: RefCell::new(Guard::new(
+            GuardRest(back.clone(), VecDeque::new()),
+            account(),
+            500 * E8,
+        )),
         fired: Cell::new(0),
     });
     *back.borrow_mut() = Some(world.clone());
@@ -126,12 +146,17 @@ impl World {
                 self.replies.borrow_mut().push_back(reply);
             }
         }
-        guard.tick(at, &mut |said| match said {
+        guard.tick(tick(at), &mut |said| match said {
             Said::Fired(_) => self.fired.set(self.fired.get() + 1),
             Said::Flat => {}
             Said::Failing(what) => panic!("the guard: {what}"),
         });
     }
+}
+
+/// The made world has one clock for both.
+fn tick(at: Ns) -> Tick {
+    Tick { at, mono: at }
 }
 
 struct FakeLink {
@@ -225,7 +250,7 @@ impl Maker for FakeMaker {
     type Link = FakeLink;
 
     fn want(&mut self, what: Want) -> bool {
-        let wait = if matches!(what, Want::Get(..)) {
+        let wait = if matches!(what, Want::Get(..) | Want::Rest { .. }) {
             10
         } else {
             20
@@ -253,11 +278,23 @@ impl Maker for FakeMaker {
                 self.w.x.borrow_mut().open_stream();
                 Got::Stream(link(None))
             }
-            Want::Get(list, path) => {
+            Want::Get(list, path, round) => {
                 let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
                 let (status, body) = self.w.x.borrow_mut().rest("GET", &path);
                 assert_eq!(status, 200);
-                Got::List(list, body.into_bytes())
+                Got::List(list, round, body.into_bytes())
+            }
+            Want::Rest { post, path, key } => {
+                let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
+                let method = if post { "POST" } else { "DELETE" };
+                let status = self.w.x.borrow_mut().rest(method, &path).0;
+                let code = if status == 200 { 0 } else { -1 };
+                Got::Rest {
+                    key,
+                    post,
+                    status,
+                    code,
+                }
             }
         })
     }
@@ -302,6 +339,9 @@ impl Around for Made {
             _ => {
                 let mut body = w.x.borrow_mut().rest("GET", path).1;
                 let both = body.contains("LONG") && body.contains("SHORT");
+                if name == "/fapi/v1/openAlgoOrders" && body != "[]" && w.spoils(Spoil::OtherStop) {
+                    body = body.replace("STOP_MARKET", "TAKE_PROFIT_MARKET");
+                }
                 if name == "/fapi/v3/positionRisk" && both && w.spoils(Spoil::PositionDiffers) {
                     body = body.replacen("\"positionAmt\":\"", "\"positionAmt\":\"1", 1);
                 }
@@ -309,6 +349,14 @@ impl Around for Made {
             }
         };
         Ok((200, body.into_bytes()))
+    }
+
+    fn post(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
+        if self.0.spoils(Spoil::CountdownDead) {
+            return Ok((200, b"{}".to_vec()));
+        }
+        let (status, body) = self.0.x.borrow_mut().rest("POST", path);
+        Ok((status, body.into_bytes()))
     }
 }
 
@@ -357,6 +405,7 @@ fn drill_with<P: Pulse>(w: Rc<World>, pulse: P, leave: bool) -> Ran {
         entry: 20 * E8,
         max_out: 45 * E8,
         offset_ms: 0,
+        clock_error: NS_IN_MS,
         leave,
     };
     let lines: Rc<RefCell<Vec<String>>> = Rc::default();
@@ -400,7 +449,15 @@ fn drill(spoil: Spoil) -> Ran {
 fn all_steps_as_written_end_flat_and_no_key_is_written() {
     let r = drill(Spoil::Nothing);
     assert_eq!(r.result, Ok(()), "{:#?}", r.lines);
-    assert_eq!(r.lines.len(), 9, "{:#?}", r.lines);
+    assert_eq!(r.lines.len(), 12, "{:#?}", r.lines);
+    for line in &r.lines {
+        println!("{line}");
+    }
+    // the stops of both sides placed and, flat, gone; a countdown of the hands, then the drill's own, which ran out
+    let x = r.w.x.borrow();
+    assert!(x.stops_placed >= 2 && x.algos.is_empty());
+    assert!(x.countdowns_set >= 2 && x.counted_out >= 1);
+    drop(x);
     assert!(
         r.lines.iter().all(|l| l.ends_with(": as written")),
         "{:#?}",
@@ -427,6 +484,8 @@ fn a_spoiled_answer_of_any_step_is_found_and_ends_flat() {
         (Spoil::OtherCode, "(iv)"),
         (Spoil::PositionDiffers, "(vii)"),
         (Spoil::SmallRefused, "(vi)"),
+        (Spoil::OtherStop, "(ix)"),
+        (Spoil::CountdownDead, "(x)"),
     ] {
         let r = drill(spoil);
         let why = r.result.clone().expect_err("a difference");
@@ -449,9 +508,9 @@ fn a_spoiled_answer_of_any_step_is_found_and_ends_flat() {
     }
 }
 
-/// `--leave-a-lot`, then the bot's own start on the state it wrote: the start closes the lot.
+/// `--leave-a-lot`, then a start on the state it wrote: the long is told to the core.
 #[test]
-fn a_lot_left_open_is_closed_by_the_next_start() {
+fn a_lot_left_open_is_told_to_the_next_start() {
     let w = world(Spoil::Nothing);
     let r = drill_with(w, NoGuard, true);
     assert_eq!(r.result, Ok(()), "{:#?}", r.lines);
@@ -459,6 +518,9 @@ fn a_lot_left_open_is_closed_by_the_next_start() {
     let saved = State {
         risk: Default::default(),
         ledger: r.ledger,
+        run: 7,
+        written_ms: START_MS,
+        mark_ms: 0,
     };
     let w = r.w;
     let maker = FakeMaker {
@@ -466,10 +528,18 @@ fn a_lot_left_open_is_closed_by_the_next_start() {
         asked: VecDeque::new(),
     };
     let mut hands = Hands::new(8, account(), coins(), maker, NoGuard, Some(saved));
+    // The start sells nothing itself: the long is told to the core, which sells it (`bot/guard/tests/whole.rs`).
+    let mut told = 0;
     for _ in 0..5_000 {
         w.ms();
-        hands.poll(w.now.get());
-        while hands.told().is_some() {}
+        hands.clock_error(NS_IN_MS);
+        hands.poll(tick(w.now.get()));
+        while let Some(word) = hands.told() {
+            if let Told::Position { side, qty, .. } = word {
+                told = if side == Side::Long { qty } else { told };
+            }
+        }
+        hands.rest(tick(w.now.get()));
     }
-    assert!(w.x.borrow().flat() && hands.ledger().flat());
+    assert!(hands.settled() && told > 0, "the long is not told");
 }

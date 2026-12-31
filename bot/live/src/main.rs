@@ -11,6 +11,7 @@ use alpha_bot::types::E8;
 use alpha_bot_hands::pulse::{NoGuard, Socket};
 use alpha_bot_hands::real::{Hosts, Maker};
 use alpha_bot_hands::state::State;
+use alpha_bot_hands::ACCEPT_FLAG;
 use alpha_bot_hands::{keys, state, Hands};
 use alpha_bot_live::address::Address;
 use alpha_bot_live::clock::{now_ns, process_cpu_ns};
@@ -208,9 +209,10 @@ fn drill(a: &Args) -> Result<(), Box<dyn Error>> {
     if !contract.crypto {
         return Err("--coin: only a crypto perpetual in USDT is traded".into());
     }
-    let offset_ns = offset(&address)?.0;
+    let (offset_ns, rtt_ns) = offset(&address)?;
     let clock: Clock = Rc::new(move || now_ns() + offset_ns);
     let start = u64::try_from(clock() / 1_000_000_000)?;
+    let now_ms = i64::try_from(start)? * 1_000;
     let path = dir.join(format!("drill-{start}.log"));
     let record = Record::new(Some(std::fs::File::create(&path)?), clock.clone(), &api_key);
     let hosts = Hosts {
@@ -230,6 +232,7 @@ fn drill(a: &Args) -> Result<(), Box<dyn Error>> {
         entry,
         max_out,
         offset_ms: offset_ns / 1_000_000,
+        clock_error: rtt_ns / 2,
         leave,
     };
     let lines = record.clone();
@@ -246,6 +249,9 @@ fn drill(a: &Args) -> Result<(), Box<dyn Error>> {
             let state = State {
                 risk: Default::default(),
                 ledger: *drill.ledger(),
+                run: start,
+                written_ms: now_ms,
+                mark_ms: 0,
             };
             state::save(&dir, &state, &coins)?;
             println!(
@@ -311,7 +317,8 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     let coins = Coins::listed(&rows);
     let mut saved = state::load(&o.dir, &coins)?;
     let now_ms = u64::try_from((now_ns() + offset(&address)?.0) / 1_000_000)?;
-    let start = now_ms / 1_000;
+    // above every earlier run's, even if the clock stepped back
+    let start = state::next_run(saved.as_ref(), now_ms / 1_000);
     let writer = Writer::new(start, keys::load(&key)?);
     let (hedge, held) = preflight::account(&address, &writer, &api_key, &coins, now_ms)?;
     if preflight::judge(hedge, &held, &mut saved, a.has(SELL_FLAG))? > 0 {
@@ -332,7 +339,11 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
         tls,
     };
     let maker = Maker::start(hosts, &api_key)?;
-    let hands = Hands::new(start, account, coins.clone(), maker, pulse, saved);
+    let mut hands = Hands::new(start, account, coins.clone(), maker, pulse, saved);
+    if a.has(ACCEPT_FLAG) {
+        // trades on the account that the state file has not seen are taken by a man's word
+        hands.accept_newer_trades();
+    }
     let keep = OnDisk::new(o.dir.clone(), coins)?;
     let listed = contracts.len();
     let core = |room: usize| {

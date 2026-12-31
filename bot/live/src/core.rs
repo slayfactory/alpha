@@ -36,6 +36,8 @@ pub trait LiveCore: Core {
     fn row(&mut self) -> Option<Row> {
         None
     }
+    /// A new listing, heard while running: its name, before its first rules.
+    fn coin(&mut self, _coin: Coin, _name: &[u8]) {}
     /// Past closes of a coin, `(open time of the minute, close; 0 = no print)`, asked for at `now_ms`.
     fn past_closes(&mut self, _coin: Coin, _now_ms: i64, _closes: &[(i64, Px)]) {}
     /// What holds a coin at `ms` of the exchange, for the log.
@@ -56,6 +58,10 @@ pub trait LiveCore: Core {
     fn stamp(&mut self, _t_ms: i64) {}
     /// The past of every coin has been given: entries may go.
     fn past_in(&mut self) {}
+    /// The account is not ours: the program ends.
+    fn refused(&self) -> bool {
+        false
+    }
     /// Is the start laid beside the account?
     fn settled(&self) -> bool {
         true

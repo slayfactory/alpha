@@ -633,6 +633,10 @@ impl<C: LiveCore> Engine<C> {
     }
 
     /// The dry run: the prints wait in this line ([`crate::line`]).
+    pub fn core(&self) -> &C {
+        &self.hub.core
+    }
+
     pub fn with_line(mut self, line: Line) -> Engine<C> {
         self.hub.line = Some(line);
         self
@@ -650,7 +654,9 @@ impl<C: LiveCore> Engine<C> {
     fn command(&mut self, cmd: Cmd) {
         match cmd {
             Cmd::Coin(name) => {
-                self.hub.sym.insert(&name);
+                if let Some(i) = self.hub.sym.insert(&name) {
+                    self.hub.core.coin(Coin(i), &name);
+                }
             }
             Cmd::Rules { coin, rules, old } => self.hub.core.rules(coin, rules, old),
             Cmd::PastIn => self.hub.core.past_in(),
@@ -737,6 +743,10 @@ impl<C: LiveCore> Engine<C> {
                     self.hub.shared.stop.store(true, Relaxed);
                 }
             }
+            // an account that is not ours: nothing is sent, and the program ends
+            if self.hub.core.refused() {
+                self.hub.shared.stop.store(true, Relaxed);
+            }
             let talking = self
                 .links
                 .iter()
@@ -772,6 +782,10 @@ impl<C: LiveCore> Engine<C> {
                         at_ns,
                     });
                 }
+            } else {
+                // not judged (dry, and the tests' made time): live settings always give a limit
+                let error = self.hub.shared.clock_error_ns.load(Relaxed);
+                self.hub.core.clock(true, error);
             }
             let silences = self.hub.core.silences();
             self.hub.shared.silences.store(silences, Relaxed);

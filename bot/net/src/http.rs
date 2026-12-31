@@ -3,7 +3,7 @@
 use rustls::pki_types::ServerName;
 use rustls::{ClientConfig, ClientConnection, RootCertStore, StreamOwned};
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::net::TcpStream;
+use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -25,6 +25,10 @@ pub fn tls_config() -> Result<Arc<ClientConfig>, rustls::Error> {
 }
 
 pub struct Client {
+    /// The last answer's `Retry-After`, seconds.
+    pub retry_after: Option<u64>,
+    /// The last answer's `X-MBX-USED-WEIGHT-1M`: what this address has used of the exchange's minute.
+    pub used_weight: Option<u32>,
     host: String,
     stream: BufReader<StreamOwned<ClientConnection, TcpStream>>,
 }
@@ -39,12 +43,28 @@ impl Client {
     }
 
     pub fn connect_to(host: &str, port: u16, config: Arc<ClientConfig>) -> io::Result<Client> {
-        let sock = TcpStream::connect((host, port))?;
-        sock.set_read_timeout(Some(Duration::from_secs(20)))?;
-        sock.set_write_timeout(Some(Duration::from_secs(20)))?;
+        Client::connect_within(host, port, config, Duration::from_secs(20))
+    }
+
+    /// The same, with no wait (to connect, to read, to write) longer than `wait`.
+    pub fn connect_within(
+        host: &str,
+        port: u16,
+        config: Arc<ClientConfig>,
+        wait: Duration,
+    ) -> io::Result<Client> {
+        let addr = (host, port)
+            .to_socket_addrs()?
+            .next()
+            .ok_or_else(|| bad("no address"))?;
+        let sock = TcpStream::connect_timeout(&addr, wait)?;
+        sock.set_read_timeout(Some(wait))?;
+        sock.set_write_timeout(Some(wait))?;
         let name = ServerName::try_from(host.to_string()).map_err(bad)?;
         let tls = ClientConnection::new(config, name).map_err(bad)?;
         Ok(Client {
+            retry_after: None,
+            used_weight: None,
             host: host.to_string(),
             stream: BufReader::new(StreamOwned::new(tls, sock)),
         })
@@ -93,6 +113,7 @@ impl Client {
             .and_then(|s| s.parse().ok())
             .ok_or_else(|| bad("no status"))?;
         let (mut length, mut chunked) = (None, false);
+        (self.retry_after, self.used_weight) = (None, None);
         loop {
             let l = self.line()?.to_ascii_lowercase();
             if l.is_empty() {
@@ -102,6 +123,12 @@ impl Client {
                 length = v.trim().parse::<usize>().ok();
             }
             chunked |= l.starts_with("transfer-encoding:") && l.contains("chunked");
+            if let Some(v) = l.strip_prefix("retry-after:") {
+                self.retry_after = v.trim().parse().ok();
+            }
+            if let Some(v) = l.strip_prefix("x-mbx-used-weight-1m:") {
+                self.used_weight = v.trim().parse().ok();
+            }
         }
         let body = if chunked {
             let mut body = Vec::new();

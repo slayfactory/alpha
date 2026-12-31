@@ -26,8 +26,6 @@ pub enum Unsendable {
     Quantity,
     /// `session.logon` asks for an Ed25519 key.
     Key,
-    /// Answered by a REST list, not by a request.
-    List,
 }
 
 /// The parameters of one request in the order of their names, as the signature wants them.
@@ -79,14 +77,33 @@ impl Params {
     }
 }
 
+/// How late the exchange may take a request, ms after its `timestamp` (`recvWindow`); it refuses a later one with -1021. So an
+/// order held up on the road cannot come to life after the bot has given it up.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Windows {
+    pub entry_ms: u64,
+    pub close_ms: u64,
+    /// Cancels, questions, lists, the logon.
+    pub other_ms: u64,
+}
+
+impl Default for Windows {
+    fn default() -> Self {
+        Windows {
+            entry_ms: 100,
+            close_ms: 1_000,
+            other_ms: 1_000,
+        }
+    }
+}
+
 /// Writes the requests of one run. Nothing is kept between calls but the run's number and the account.
 #[derive(Debug)]
 pub struct Writer {
     start: u64,
     account: Account,
     adopted: Adopted,
-    /// `recvWindow`, ms; 0 = not sent (the exchange's 5 000).
-    pub recv_window: u64,
+    pub windows: Windows,
 }
 
 impl Writer {
@@ -95,7 +112,7 @@ impl Writer {
             start,
             account,
             adopted: Adopted::new(),
-            recv_window: 0,
+            windows: Windows::default(),
         }
     }
 
@@ -142,8 +159,10 @@ impl Writer {
                 self.by_id(b"q", "order.status", id, c, now_ms, out);
                 Ok(())
             }
-            // Not a request of the order road: the hands answer it from the positions list.
-            Act::AskPosition { .. } => Err(Unsendable::List),
+            Act::AskPosition { .. } => {
+                self.positions(now_ms, 0, out);
+                Ok(())
+            }
         }
     }
 
@@ -179,7 +198,15 @@ impl Writer {
         p.add("quantity", true, |t| {
             num::put_dec(t, o.qty, num::decimals(c.step));
         });
-        self.window(&mut p);
+        let w = self.windows;
+        window(
+            &mut p,
+            if o.kind == Kind::Entry {
+                w.entry_ms
+            } else {
+                w.close_ms
+            },
+        );
         // a long opens by a buy and closes by a sale
         let buys = (o.side == Side::Long) == (o.kind == Kind::Entry);
         p.word("side", if buys { b"BUY" } else { b"SELL" });
@@ -212,7 +239,7 @@ impl Writer {
         self.key(&mut p);
         let client = self.client(id);
         p.add("origClientOrderId", true, |t| client.put(t));
-        self.window(&mut p);
+        window(&mut p, self.windows.other_ms);
         p.word("symbol", c.symbol.as_bytes());
         p.add("timestamp", false, |t| num::put_int(t, now_ms));
         self.emit(out, method, &p, |t| {
@@ -229,7 +256,7 @@ impl Writer {
         }
         let mut p = Params::default();
         p.word("apiKey", self.account.api_key());
-        self.window(&mut p);
+        window(&mut p, self.windows.other_ms);
         p.add("timestamp", false, |t| num::put_int(t, now_ms));
         self.signed(out, "session.logon", &p, |t| t.put(b"l"));
         Ok(())
@@ -243,25 +270,22 @@ impl Writer {
         write(out, "userDataStream.start", &p, |t| t.put(b"s"), None);
     }
 
-    /// `v2/account.position` of every symbol.
-    pub fn positions(&self, now_ms: u64, out: &mut Vec<u8>) {
+    /// `v2/account.position` of every symbol; `n` comes back in the reply's id.
+    pub fn positions(&self, now_ms: u64, n: u32, out: &mut Vec<u8>) {
         out.clear();
         let mut p = Params::default();
         self.key(&mut p);
-        self.window(&mut p);
+        window(&mut p, self.windows.other_ms);
         p.add("timestamp", false, |t| num::put_int(t, now_ms));
-        self.emit(out, "v2/account.position", &p, |t| t.put(b"p"));
+        self.emit(out, "v2/account.position", &p, |t| {
+            t.put(b"p");
+            num::put_int(t, u64::from(n));
+        });
     }
 
     fn key(&self, p: &mut Params) {
         if !self.account.session {
             p.word("apiKey", self.account.api_key());
-        }
-    }
-
-    fn window(&self, p: &mut Params) {
-        if self.recv_window > 0 {
-            p.add("recvWindow", false, |t| num::put_int(t, self.recv_window));
         }
     }
 
@@ -280,6 +304,12 @@ impl Writer {
         let mut signature = Fixed::<128>::default();
         self.account.sign(query.as_bytes(), false, &mut signature);
         write(out, method, p, id, Some(signature.as_bytes()));
+    }
+}
+
+fn window(p: &mut Params, ms: u64) {
+    if ms > 0 {
+        p.add("recvWindow", false, |t| num::put_int(t, ms));
     }
 }
 
