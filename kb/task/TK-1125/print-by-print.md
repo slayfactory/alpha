@@ -92,6 +92,12 @@ Version 4's cell goes 1 534 -> 1 065 $, the sticks' cell 1 451 -> 1 028 $.
 | version 4 (3 339 sends) | 71.8 % | 79.7 % | 86.2 % | 34.7 % |
 | sticks (10 116 sends) | 70.2 % | 79.4 % | 86.1 % | 30.4 % |
 
+## The other ranges of P (stopped, 30 December 23:42 UTC)
+
+**February - September of rule P are not counted, because rule P is not the robot's rule and the reading «under 95 % on February - July or on 1 October - 18 December» is already met.** No rows of 19 - 29 December either: its lots table was not written when the reader was stopped.
+
+On disk, srv `/data/tk1125/print-by-print/`: P's engine passes of all four ranges; walks done for 19 - 29 December (`p/dec/v/walk.tsv`, `p/q/*-dec.tsv`) and for February - July grids 0 and 500 (`p/fj/v/walk-p0.tsv`, `walk-p500.tsv`), not for its grids 250, 750 nor August - September. To go on, in `glue/` with `/root/.chft.env` (inputs under `/tmp` and `/dev/shm` must still be there): December `MODE=p STAGES=dump bash reader.sh dec`; August - September `MODE=p bash reader.sh as`; February - July `bash walk-rest.sh`, join `walk-p{0,500,250,750}.tsv` into `walk.tsv`, then `MODE=p STAGES="quotes dump" bash reader.sh fj`.
+
 ## The robot's rule (W' of the critic's record)
 
 **The robot judges ms t on the prints in hand at the first print of a later ms, or when 1 ms has passed since the last print heard of ms t, whichever comes first** (`docs/research/reviews/tk1125-critic-2026-12-31-print-by-print.md`; `spec-v10.md` 4.2). It is the engine's ms and extreme in 98.6 | 98.8 of 100 sends (version 4 | sticks, 2 - 10 November). The first form of the rule, below, started its clock at the first message of the ms and gave 90.8 | 93.0.
