@@ -72,6 +72,14 @@ name = "alpha-bot"
 version = "0.1.0"
 
 [[package]]
+name = "alpha-bot-wire"
+version = "0.1.0"
+dependencies = [
+ "alpha-bot",
+ "ring",
+]
+
+[[package]]
 name = "alpha-looks"
 version = "0.1.0"
 dependencies = [
