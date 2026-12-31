@@ -14,7 +14,7 @@ mod tests;
 
 use std::path::PathBuf;
 
-use anyhow::{ensure, Context, Result};
+use anyhow::{anyhow, ensure, Context, Result};
 use chrono::NaiveDate;
 
 /// The flights of the run, ms: live's cell and the near limit's at each.
@@ -101,6 +101,12 @@ pub struct Args {
     /// with `--site`: write what the size plan reads (`site/size.rs`) in place of the countings
     #[arg(long, requires = "site")]
     pub size: bool,
+    /// with `--site`: the size plan's files too, into this directory, from the ranges after the first `--size-from` (what a
+    /// second run with `--size` over those ranges writes; each range is read once)
+    #[arg(long, requires = "site", conflicts_with = "size")]
+    pub size_out: Option<PathBuf>,
+    #[arg(long, default_value_t = 1, requires = "size_out")]
+    pub size_from: usize,
     /// the flight of `--size`'s lots and quotes, ms
     #[arg(long, default_value_t = 4)]
     pub size_flight: i64,
@@ -257,22 +263,42 @@ pub fn run(a: &Args) -> Result<()> {
         }
         return Ok(());
     }
-    // each range after the first remembers the steps the one before it ended under
-    let mut read = Vec::new();
     let own: Vec<(i64, u32)> = a
         .stick_cells
         .iter()
         .map(|w| rows::sticks::Clock::parse(w).map(|c| (c.flight, c.v4)))
         .collect::<Result<_>>()?;
-    for (i, s) in ranges.iter().enumerate() {
-        let carry = i.checked_sub(1).and_then(|k| ranges.get(k));
-        read.push(read::range(
-            a,
-            s,
-            carry,
-            (!own.is_empty()).then_some(own.as_slice()),
-        )?);
-    }
+    // the size plan's first range remembers no earlier one: read again, without it
+    let second_reading = match &a.size_out {
+        Some(_) => {
+            ensure!(
+                a.size_from > 0 && a.size_from < ranges.len(),
+                "--size-from: a range after the first"
+            );
+            Some(ranges.get(a.size_from).context("--size-from")?)
+        }
+        None => None,
+    };
+    // each range after the first remembers the steps the one before it ended under (the days of its list, nothing of its
+    // reading), so the ranges are read side by side
+    let asked = (!own.is_empty()).then_some(own.as_slice());
+    let jobs: Vec<(&Span, Option<&Span>)> = ranges
+        .iter()
+        .enumerate()
+        .map(|(i, s)| (s, i.checked_sub(1).and_then(|k| ranges.get(k))))
+        .chain(second_reading.map(|s| (s, None)))
+        .collect();
+    let mut read = std::thread::scope(|scope| {
+        let running: Vec<_> = jobs
+            .iter()
+            .map(|&(s, carry)| scope.spawn(move || read::range(a, s, carry, asked)))
+            .collect();
+        running
+            .into_iter()
+            .map(|j| j.join().map_err(|_| anyhow!("a range's reader failed"))?)
+            .collect::<Result<Vec<_>>>()
+    })?;
+    let again = second_reading.and_then(|_| read.pop());
     if let Some(stage) = &a.sticks {
         ensure!(
             second.len() == read.len(),
@@ -315,5 +341,5 @@ pub fn run(a: &Args) -> Result<()> {
     if a.forward {
         return forward::write(a, &read);
     }
-    site::write(a, &ranges, &read)
+    site::write(a, &ranges, &read, again.as_ref())
 }

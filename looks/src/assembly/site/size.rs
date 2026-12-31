@@ -70,7 +70,7 @@ struct Sticks {
     of: HashMap<(String, i8, i64), i64>,
 }
 
-fn sticks(spans: &[Span], cell: u32, grid: u32) -> Result<Sticks> {
+fn sticks(spans: &[&Span], cell: u32, grid: u32) -> Result<Sticks> {
     let mut out = Sticks::default();
     for span in spans {
         let path = span.work.join(format!("sn/p{grid}/blow-orders.tsv"));
@@ -254,7 +254,7 @@ fn opt(v: Option<f64>) -> String {
 #[allow(clippy::too_many_arguments)]
 pub(super) fn write(
     out: &Path,
-    spans: &[Span],
+    spans: &[&Span],
     cell: u32,
     all: &[Item],
     (coins, orders): (&[String], &[Order]),

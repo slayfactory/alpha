@@ -57,7 +57,7 @@ judge() { # <pass> <out>: the sends of the pass the best quote crosses
   [ -d $S/store ] || cp -as $PREV/pass/all/store $S/store
   look() { $LOOK bounce-grid --stage crossed --dir $R --from 2026-12-01 --to $L --runs $D/p0 $D/p500 $D/p250 $D/p750 --cell 2504:2:0 9101:2:-0.05 --tape $STORE --out $O "$@"; }
   look > $O/look1.log 2>&1 || { tail -5 $O/look1.log; exit 1; }
-  ram; $NEW book warm --list $O/moments.tsv --store $S/store --warm-min 90 --threads 6 > $O/warm.tsv 2> $O/warm.err || { tail -20 $O/warm.err; exit 1; }
+  ram; $NEW book warm --list $O/moments.tsv --store $S/store --warm-min 90 --threads 16 > $O/warm.tsv 2> $O/warm.err || { tail -20 $O/warm.err; exit 1; }
   look --books $S/store > $O/look2.log 2>&1 || { tail -5 $O/look2.log; exit 1; }
   wall $2
 }
@@ -145,22 +145,29 @@ walk() { # exits and sends warmed, the walk of the pass, beside it the quotes of
   local s D=$S/all WALK=$BIN/alpha-wickentry a b
   cd $D; s=$(date +%s)
   [ -d store ] || mv $S/store store
-  awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("coin" in h) || !("t_out_ms" in h)) exit 1; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/fills.tsv > exits.tsv
-  ram; $NEW book warm --list exits.tsv --store store --warm-min 90 --threads 6 > warm.tsv 2> warm.err || { tail -20 warm.err; exit 1; }
-  awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("t_order_ms" in h) || !("gone" in h)) exit 1; next} $h["gone"]=="filled"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/blow-orders.tsv > sends.tsv
-  $NEW book warm --list sends.tsv --store store --warm-min 90 --threads 6 > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
-  wall warm; s=$(date +%s)
+  # the gaps first (four grids side by side), then only the lots the run before did not walk (`walk_splice.py`): a lot that left a
+  # day before the first new one reads nothing the new days add
   $BIN/alpha-look assembly --range $R 2026-10-01 $L $D 0 0 0 --gaps --tape $STORE --out $D/gaps > gaps.log 2>&1 || { tail -8 gaps.log; exit 1; }
   wall gaps; s=$(date +%s)
+  export BEFORE=$(( (FD - 1) * 86400000 ))
+  rm -rf new; python3 -I $GLUE/walk_splice.py split $D $PREV/pass/all $BEFORE
+  awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("coin" in h) || !("t_out_ms" in h)) exit 1; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' new/p*/fills.tsv > exits.tsv
+  ram; $NEW book warm --list exits.tsv --store store --warm-min 90 --threads 16 > warm.tsv 2> warm.err || { tail -20 warm.err; exit 1; }
+  awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("t_order_ms" in h) || !("gone" in h)) exit 1; next} $h["gone"]=="filled"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/blow-orders.tsv > sends.tsv
+  $NEW book warm --list sends.tsv --store store --warm-min 90 --threads 16 > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
+  wall warm; s=$(date +%s)
   ram 12
-  $WALK book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --store store --stored-only --tape $STORE \
+  $WALK book walk --beyond-after --fills new/p0/fills.tsv new/p500/fills.tsv new/p250/fills.tsv new/p750/fills.tsv --store store --stored-only --tape $STORE \
     --stop-at 0,4,8,16,108,116,132 --ticks $STORE --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
-    --grid-mo 0:125,250:187,500:0,750:62 --threads 5 --out walk.tsv > walk.summary 2> walk.err & a=$!
-  $WALK book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv --cells 3404,7101 --store store --stored-only --tape $STORE \
+    --grid-mo 0:125,250:187,500:0,750:62 --threads 5 --out new/walk.tsv > walk.summary 2> walk.err & a=$!
+  $WALK book walk --beyond-after --fills new/p0/fills.tsv new/p500/fills.tsv new/p250/fills.tsv new/p750/fills.tsv --cells 3404,7101 --store store --stored-only --tape $STORE \
     --stop-at 4,108 --ticks $STORE --signal "mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42" \
-    --grid-mo 0:125,250:187,500:0,750:62 --threads 3 --out walk-site.tsv --quotes quotes-oct.tsv > walk-site.summary 2> walk-site.err & b=$!
+    --grid-mo 0:125,250:187,500:0,750:62 --threads 3 --out new/walk-site.tsv --quotes new/quotes-oct.tsv > walk-site.summary 2> walk-site.err & b=$!
   wait $a || { tail -20 walk.err; exit 1; }
   wait $b || { tail -20 walk-site.err; exit 1; }
+  python3 -I $GLUE/walk_splice.py merge $D $PREV/pass/all walk.tsv
+  python3 -I $GLUE/walk_splice.py merge $D $PREV/pass/all walk-site.tsv 3404,7101
+  python3 -I $GLUE/walk_splice.py merge $D $PREV/pass/all quotes-oct.tsv 3404,7101
   pick() { awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $2==3404||$2==7101{print $2, $3, $5, $8, $10, $h["real_px"], $h["own_px"], $h["beyond_after"]}' $1 | sort | md5sum | cut -c1-32; }
   [ $(pick walk-site.tsv) = $(pick walk.tsv) ] || { echo "STOP: the quotes' walk DIFFERS from the pass's walk"; exit 1; }
   echo "the quotes' walk equal to the pass's walk"

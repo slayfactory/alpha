@@ -20,7 +20,8 @@ one() { # <book>
   ln -sfn /tmp/tk1125-po/fj/new4 $X/fj; ln -sfn /tmp/tk1125-exam2/B/new $X/augsep; ln -sfn $S/all $X/oct; ln -sfn $W/site-new/$B $X/site/$B
   cp $E/page/index.html $E/page/sitecount.wasm $X/page/
   (cd $P/data/book && find . -maxdepth 1 -type f -name '*.json.gz' -printf '%f\0') | (cd $X/page/data/book && xargs -0 -I{} ln -s $P/data/book/{} {})
-  W=$X PAGE=$X/page P42_TICKS26=$STORE nice -n 10 bash $X/src/tools/p42/tk1125/site-sets/srv.sh export $B > $W/export-$B.log 2>&1 || { tail -15 $W/export-$B.log; return 1; }
+  # a trade that left a day before the first new one is built from days that have not changed: the run before's file is taken
+  W=$X PAGE=$X/page P42_TICKS26=$STORE WICK_CACHE=$W/cache/$B WICK_CACHE_PREV=$PREV/cache/$B WICK_CACHE_BEFORE=$(( (FD - 1) * 86400000 )) VOL_PREV=$PREV/exp/page/data/runs/wk-v$B nice -n 10 bash $X/src/tools/p42/tk1125/site-sets/srv.sh export $B > $W/export-$B.log 2>&1 || { tail -15 $W/export-$B.log; return 1; }
   echo "export $B $(( $(date +%s) - s )) s"
 }
 

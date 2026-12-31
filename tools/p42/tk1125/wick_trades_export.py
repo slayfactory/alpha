@@ -25,9 +25,11 @@ One pass over the tape for all layers of a coin (a coin-day is decoded once). Us
 import argparse
 import datetime as dt
 import gzip
+import hashlib
 import json
 import multiprocessing as mp
 import os
+import pickle
 import shutil
 import struct
 import sys
@@ -702,6 +704,11 @@ def book_doc(cd, sym, entry_ms, fid, lo, hi, last_ms):
             "tr": pack_ticks(t.tolist(), p.tolist(), q.tolist(), bm.tolist(), qd, lo), "bk": None}
 
 
+# the code's own sum: a cached trade file of another version of this file is not taken
+with open(os.path.abspath(__file__), "rb") as _fh:
+    CODE_SUM = hashlib.sha256(_fh.read()).digest()
+
+
 def coin_job(job):
     """All fills of one coin (all layers) -> [(layer, i, extras)], the trade files and the tick files go to the stage."""
     os.nice(19)
@@ -716,6 +723,14 @@ def coin_job(job):
     for f in fills:                                                         # the latest second any fill of a window needs: one filter per (coin, D)
         dhi[f["D"]] = max(dhi.get(f["D"], 0), int(f["t_out"]) + BK_POST_MS + 2 * CTR_STEP_MS)
         left[f["D"]] = left.get(f["D"], 0) + 1
+    # WICK_CACHE / WICK_CACHE_PREV: a fill's trade file kept by the sum of all it is built from; taken from the run before only for a
+    # trade that left before WICK_CACHE_BEFORE (ms), whose days the new ones do not touch
+    cdir, pdir = os.environ.get("WICK_CACHE"), os.environ.get("WICK_CACHE_PREV")
+    before = float(os.environ.get("WICK_CACHE_BEFORE", "0"))
+    old, new = {}, {}
+    if pdir and os.path.exists(os.path.join(pdir, sym + ".pkl")):
+        with open(os.path.join(pdir, sym + ".pkl"), "rb") as fh:
+            old = pickle.load(fh)
     for f in sorted(fills, key=lambda x: x["t_in"]):
         evw = None
         if f["layer"] in EVENT_LAYERS and evi is not None:
@@ -727,7 +742,19 @@ def coin_job(job):
                 we = evi["wend"].get(Di)
                 ecache[Di] = r1p.window_events(tape, evi["inp"], Di, we) if we is not None else None
             evw = ecache[Di]
-        pk, ex, win = build_fill(cd, f, True, cache, dhi, wctx, bspecs, needs, evw, ovl.get((f['layer'], f.get('ep'))))
+        ov = ovl.get((f['layer'], f.get('ep')))
+        key = None
+        if cdir and evw is None:
+            what = (sorted((k, v) for k, v in f.items() if k not in ("i", "ep")), ov, (wctx or {}).get(int(f["D"])) if f["D"] == f["D"] else None, dhi.get(f["D"]) if f["D"] == f["D"] else None)
+            key = hashlib.sha256(CODE_SUM + pickle.dumps(what, protocol=4)).hexdigest()
+        hit = old.get(key) if key and f["t_out"] < before else None
+        if hit is None:
+            pk, ex, win = build_fill(cd, f, True, cache, dhi, wctx, bspecs, needs, evw, ov)
+            text = json.dumps(pk, separators=(",", ":"))
+        else:
+            text, ex, win = hit
+        if key:
+            new[key] = (text, ex, win)
         left[f["D"]] -= 1
         if left[f["D"]] == 0:
             if f["D"] == f["D"]:                                           # a retune layer has no window start (no centre grid): D is NaN
@@ -736,12 +763,16 @@ def coin_job(job):
         d = os.path.join(stage, LAYERS[f["layer"]][0], "trades")
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, f"{f['i']}.json"), "w") as fh:
-            json.dump(pk, fh, separators=(",", ":"))
+            fh.write(text)
         out.append((f["layer"], f["i"], ex))
         k = (sym, int(f["t_in"]))
         lo, hi = win
         cur = books.get(k)
         books[k] = (min(lo, cur[0]), max(hi, cur[1]), max(int(f["t_out"]), cur[2]), cur[3]) if cur else (lo, hi, int(f["t_out"]), f["i"])
+    if cdir:
+        os.makedirs(cdir, exist_ok=True)
+        with open(os.path.join(cdir, sym + ".pkl"), "wb") as fh:
+            pickle.dump(new, fh, protocol=4)
     nb = 0
     os.makedirs(os.path.join(stage, "book"), exist_ok=True)
     kept = 0

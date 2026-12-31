@@ -254,7 +254,8 @@ pub(super) fn named(name: &str) -> Result<Row> {
 }
 
 /// Every lot of the cell, in its order: `Some(the risk set's levers hold)` when the row takes it. Lots of 1 February are out.
-pub(super) fn members(cell: &Cell, row: &Row) -> Vec<Option<bool>> {
+/// `note` names the line of a short still window: the size plan's ranges, read beside the site's, say their own.
+pub(super) fn members(cell: &Cell, row: &Row, note: &str) -> Vec<Option<bool>> {
     let (rule, list) = rules(row);
     let c = &cell.study.cases;
     c.lots
@@ -273,7 +274,7 @@ pub(super) fn members(cell: &Cell, row: &Row) -> Vec<Option<bool>> {
                 && list.class(l, i).is_none()
             {
                 println!(
-                    "still-short\t{}\t{}\t{}\t{}\t{}",
+                    "{note}\t{}\t{}\t{}\t{}\t{}",
                     l.coin,
                     l.t_in,
                     i.minutes,

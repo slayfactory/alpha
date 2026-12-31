@@ -2,8 +2,8 @@
 # Glue: TK-1125 new-day chain, the minute bars the still-coin line of versions 3 and 4 reads (`week-dec28/bars.sh`): the coins with a
 # lot after the stored bars' last day, their archive klines from that day to `last` (checksummed) added by `breakout bars-add` to
 # copies of their store files in a directory of links (`W/m42`; `/data/bars/m42` is not written). Gate: `bars-add` refuses a day
-# that differs from the stored one. Klines of `last` not out yet are asked every 5 minutes until 12:00 UTC of the day after it,
-# then the reader takes the tape for them; an older day the archive has no klines of is left to the tape at once.
+# that differs from the stored one. Klines of `last` not out yet are not waited for: the reader takes the tape for them (the last
+# print of each minute - the same closes), as for any day the archive has no klines of. KLINES_BY=<epoch s> waits until then.
 # usage (srv): bars.sh <first> <last>
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
@@ -11,7 +11,7 @@ M=/data/bars/m42; ALPHA=/data/tk1125/ext1219/bin/alpha
 # the last day of the stored bars: a constant of /data/bars/m42
 BARS_END=2026-12-25
 export B=https://data.binance.vision/data/futures/um/daily/klines BARS_END L
-KLINES_BY=$(date -u -d "$L +1 day 12:00" +%s)
+KLINES_BY=${KLINES_BY:-0}
 cd "${W:?}"; rm -rf m42 kz; mkdir -p m42 kz; s=$(date +%s)
 from=$(( $(date -u -d "$BARS_END +1 day" +%s) * 1000 ))
 awk -F'\t' -v t="$from" 'FNR==1{for(i=1;i<=NF;i++){if($i=="coin")c=i; if($i=="t_in_ms")m=i}; next} $m>=t{print $c}' pass/all/sn/p*/fills.tsv | sort -u > bars-coins.txt
