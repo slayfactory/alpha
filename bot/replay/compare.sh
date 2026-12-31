@@ -48,10 +48,10 @@ for day in 2026-12-28:$DEC:dec 2026-04-14:$TICKS:fj 2026-12-04:$TICKS:oct; do
 done
 
 # Grids 250 / 500 / 750: the engine's stored files hold the lots (to 18 December: 14 April and 4 December) and no send table, so only the
-# sends that filled are compared. The lots file stands in for the sends (send, arrival, size).
+# sends that filled are compared. The lots file stands in for the sends (send, arrival); size 0 = not stored.
 P=$W/ramout/tk1125-po
 cat $W/sfv/ref/v4-2026-02-01_2026-07-31.tsv $W/sfv/ref/v4-2026-10-01_2026-12-18.tsv >"$O/lots-grids.tsv"
-awk -F'\t' 'BEGIN{OFS="\t"} {print $1,$2,$3,$4,$5,$6,0,1,$8,$9}' "$O/lots-grids.tsv" >"$O/sends-grids.tsv"
+awk -F'\t' 'BEGIN{OFS="\t"} {print $1,$2,$3,$4,$5,$6,0,1,$8,0}' "$O/lots-grids.tsv" >"$O/sends-grids.tsv"
 for g in 250 500 750; do
   for split in fj oct; do
     f=$P/$split/new4/sn/p$g/blow-orders.tsv

@@ -199,7 +199,12 @@ pub fn build(a: &Args) -> Result<Table> {
         let &(price, attempt, stop) = orders
             .get(&(coin.to_string(), long, arrive.parse()?))
             .with_context(|| format!("{coin} {send}: the send has no order of cell {CELL}"))?;
-        let size: f64 = size.parse()?;
+        let mut size: f64 = size.parse()?;
+        let full = (5.0 / (stop + FEES)).min(500.0);
+        // 0 = the engine's files hold no send size (the grids with lots alone): the size of 8.1 from the prices, and a lot under it is cut.
+        if size == 0.0 {
+            size = full;
+        }
         let (step, lot) = steps.of(coin, send_ms)?;
         let base = Base {
             grid: a.grid,
@@ -211,13 +216,7 @@ pub fn build(a: &Args) -> Result<Table> {
             attempt,
         };
         // The stored table sizes a send from the blow's per cent rounded to three decimals: the size from the prices beside it.
-        let exact = base.row(
-            RowKind::Send,
-            0,
-            0,
-            (5.0 / (stop + FEES)).min(500.0) / price,
-            "",
-        );
+        let exact = base.row(RowKind::Send, 0, 0, full / price, "");
         let flags = format!("exact:{}", fixed(exact.coins));
         rows.push(base.row(RowKind::Send, send_ms, e8(price), size / price, &flags));
         sends.insert((coin.to_string(), long, send_ms), (size, price, attempt));
