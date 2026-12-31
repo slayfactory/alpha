@@ -33,8 +33,10 @@ for day in 2026-12-28:$DEC:dec 2026-04-14:$TICKS:fj 2026-12-04:$TICKS:oct; do
   esac
   echo "== replay $d"
   # shellcheck disable=SC2086
-  /usr/bin/time -f "%es %MkB" "$B" run --day "$d" --grid 0 --store "$store" --books $books \
-    --refused "$E/list-$list.tsv" --threads 6 --out "$O/bot-$d.tsv"
+  SECONDS=0
+  "$B" run --day "$d" --grid 0 --store "$store" --books $books \
+    --refused "$E/list-$list.tsv" --walk whole --threads 6 --out "$O/bot-$d.tsv"
+  echo "wall ${SECONDS}s"
   case $list in
   dec) engine="$O/engine-b.tsv" ;;
   *) engine="$O/engine-a.tsv" ;;

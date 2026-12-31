@@ -4,13 +4,14 @@
 use std::ops::Range;
 use std::time::{Duration, Instant};
 
-use alpha_bot::sim::{Book, Sim};
+use alpha_bot::sim::Sim;
 use alpha_bot::types::{
-    Act, Coin, Event, Kind, Note, Order, OrderId, Out, Print, Said, Side, Timed, Why, NS_IN_MS,
+    Act, Coin, Event, Kind, Note, Order, OrderId, Out, Print, Said, Side, Timed, Why, E8, NS_IN_MS,
 };
 use anyhow::{bail, ensure, Result};
 
-use crate::rows::{Row, RowKind};
+use crate::rows::{fixed, Row, RowKind};
+use crate::tape::Walk;
 use crate::Core;
 
 /// Clock events one time may ask for: a coin each, and the exits that wait for one bar.
@@ -84,7 +85,7 @@ impl Run<'_> {
         }
     }
 
-    fn take<B: Book>(&mut self, out: &Out, sim: &mut Sim<B>) -> Result<()> {
+    fn take<B: Walk>(&mut self, out: &Out, sim: &mut Sim<B>) -> Result<()> {
         ensure!(!out.spilt, "the core's `Out` spilt");
         for act in out.acts() {
             if let Act::Send(o) = *act {
@@ -132,10 +133,33 @@ impl Run<'_> {
                     self.rows.push(r);
                 }
                 Note::Closed { entry, usd, .. } => self.closed.push((entry, usd)),
+                Note::Sized { id, full, .. } => self.full_size(id, full, sim),
                 _ => {}
             }
         }
         Ok(())
+    }
+
+    /// The order's coins at the size of 8.1, before the brake and the book (the engine's stored sends hold that one).
+    fn full_size<B: Walk>(&mut self, entry: OrderId, full: i64, sim: &mut Sim<B>) {
+        let Some((_, s)) = self.sent.iter().rev().find(|(id, _)| *id == entry) else {
+            return;
+        };
+        let (o, send_ms) = (s.order, s.send_ms);
+        let lot = self
+            .metas
+            .get(usize::from(o.coin.0))
+            .map_or(1, |m| m.lot.max(1));
+        let coins = i128::from(full) * i128::from(E8) / i128::from(o.px.max(1));
+        let coins = i64::try_from(coins / i128::from(lot) * i128::from(lot)).unwrap_or(0);
+        sim.book.whole(o.side, coins);
+        let name = self.name(o.coin).to_string();
+        let row = self.rows.iter_mut().rev().find(|r| {
+            r.kind == RowKind::Send && r.send_ms == send_ms && r.side == o.side && r.coin == name
+        });
+        if let Some(r) = row {
+            r.flags = format!("full:{}", fixed(coins));
+        }
     }
 
     /// Each lot's closed $ goes to the first fill row of its send.
@@ -160,7 +184,7 @@ impl Run<'_> {
         }
     }
 
-    fn answer<B: Book>(&mut self, ev: &Timed, sim: &Sim<B>) {
+    fn answer<B: Walk>(&mut self, ev: &Timed, sim: &mut Sim<B>) {
         let Event::Answer(a) = ev.ev else {
             return;
         };
@@ -184,8 +208,17 @@ impl Run<'_> {
                     RowKind::Exit
                 };
                 let mut r = self.row(o.coin, o.side, kind, a.stamp_ms, px, qty, send_ms);
-                if sim.stood_in().contains(&o.id) {
-                    r.flags = "stoodin".to_string();
+                if kind == RowKind::Exit {
+                    let mut flags = match o.kind {
+                        Kind::Take => "take",
+                        Kind::StopLimit => "limit",
+                        Kind::Entry | Kind::Market => "market",
+                    }
+                    .to_string();
+                    if sim.stood_in().contains(&o.id) {
+                        flags += " stoodin";
+                    }
+                    r.flags = flags;
                 }
                 self.rows.push(r);
             }
@@ -196,7 +229,7 @@ impl Run<'_> {
 
 /// `prints`: of all the coins of `metas`, in the order of time, those of one coin in one millisecond together. The rows are those of the
 /// orders whose entry was sent within `day` (ms).
-pub fn run<B: Book>(
+pub fn run<B: Walk>(
     core: &mut dyn Core,
     sim: &mut Sim<B>,
     grid: u32,

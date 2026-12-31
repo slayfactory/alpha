@@ -1,7 +1,7 @@
 //! `alpha-bot-replay engine | run | market | diff`.
 //!
 //! - `engine --day D.. --grid N --store S --sends F --lots F --orders F.. [--refused F..] --out T`
-//! - `run    --day D --grid N --store S [--books B..] [--refused F..] [--threads N] [--core stub] --out T`: a `Bot` a coin, over the tape
+//! - `run    --day D --grid N --store S [--books B..] [--refused F..] [--threads N] [--core stub] [--walk whole] --out T`: a `Bot` a coin, over the tape
 //! - `market --day D --grid N --store S [--threads N]`: one `Bot` for all coins on one core, its speed
 //! - `diff   --engine T.. --bot T..`
 
@@ -96,6 +96,7 @@ struct Job<'a> {
     day: i64,
     grid: u32,
     stub: bool,
+    as_engine: bool,
 }
 
 /// The grid's bar start past the quarter second (spec 0.4).
@@ -140,7 +141,8 @@ fn coin(job: &Job<'_>, sym: &str, refused: &[(bool, i64)]) -> Result<Option<Done
         .iter()
         .map(|&(long, ms)| (id, if long { Side::Long } else { Side::Short }, ms))
         .collect();
-    let book = Books::new(job.books.to_vec(), sym);
+    let mut book = Books::new(job.books.to_vec(), sym);
+    book.as_engine = job.as_engine;
     let mut sim = Sim::new(Road::default(), book, list);
     let meta = [Meta {
         coin: sym.to_string(),
@@ -235,6 +237,7 @@ fn run(f: &Flags) -> Result<()> {
         day,
         grid: one(f, "grid")?.parse()?,
         stub: many(f, "core").first().is_some_and(|c| c == "stub"),
+        as_engine: many(f, "walk").first().is_some_and(|c| c == "whole"),
     };
     let refused = refusals(f)?;
     let coins = tape::coins(&store)?;

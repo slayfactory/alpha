@@ -102,3 +102,26 @@ fn the_named_differences() {
     engine[2].ms = 1_300;
     assert_eq!(named(&engine, &lot()[..1]), [11, 11]);
 }
+
+#[test]
+fn a_blended_stop_the_early_sale_and_the_full_size() {
+    // 12: one row of the engine, two pieces of the bot
+    let mut engine = lot();
+    engine[2].flags = "blend".to_string();
+    let mut bot = lot();
+    bot[2].coins = 6 * E8;
+    bot.push(row(RowKind::Exit, 130, 100));
+    bot[3].coins = 4 * E8;
+    assert_eq!(named(&engine, &bot), [12]);
+    // 9: the bot's sale lands before the fill's news could let the engine send one
+    let mut engine = lot();
+    engine[2].ms = 113;
+    let mut bot = lot();
+    bot[2].ms = 110;
+    assert_eq!(named(&engine, &bot), [9]);
+    // a send is judged by its size before the book's factor
+    let mut bot = lot();
+    bot[0].coins = 4 * E8;
+    bot[0].flags = format!("full:{}", fixed(10 * E8));
+    assert_eq!(diff(&lot(), &bot).unwrap().equal, 3);
+}

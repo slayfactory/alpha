@@ -247,6 +247,9 @@ pub fn build(a: &Args) -> Result<Table> {
             coins,
             &flags.join(" "),
         );
+        // The take's coins go down to the lot step, as the lot's own do.
+        let third = base.row(RowKind::Exit, 0, 0, share * coins, "").coins;
+        let third = real(third);
         let mut taken = 0.0;
         let mut by_ms: BTreeMap<i64, f64> = BTreeMap::new();
         for q in quals.split(',').filter(|q| !q.is_empty()) {
@@ -257,7 +260,7 @@ pub fn build(a: &Args) -> Result<Table> {
             }
         }
         for (ms, n) in by_ms {
-            let n = n.min(share * coins - taken);
+            let n = n.min(third - taken);
             if n <= real(lot) / 2.0 {
                 break;
             }
@@ -277,7 +280,7 @@ pub fn build(a: &Args) -> Result<Table> {
             RowKind::Exit,
             t_out,
             e8(px),
-            coins - taken,
+            real(base.row(RowKind::Exit, 0, 0, coins, "").coins) - taken,
             if blend { "blend" } else { "" },
         ));
     }

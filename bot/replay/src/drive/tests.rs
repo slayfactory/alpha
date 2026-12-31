@@ -92,7 +92,7 @@ fn a_lot_from_the_print_to_the_rows() {
         [
             (RowKind::Send, 100, E8, 100, ""),
             (RowKind::Fill, 105, E8, 100, ""),
-            (RowKind::Exit, 120, E8 + 1000, 100, "stoodin"),
+            (RowKind::Exit, 120, E8 + 1000, 100, "market stoodin"),
         ]
     );
     assert_eq!(core.clocks, [101 * NS_IN_MS]);

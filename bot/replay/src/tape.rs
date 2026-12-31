@@ -6,7 +6,7 @@ use alpha::wickentry::blowlist::grid_step;
 use alpha::wickentry::book::store::{self, LevelAsk, Stored};
 use alpha::wickwalk::tape::{CoinTape, DAY_MS};
 use alpha_bot::main_loop::Depth;
-use alpha_bot::sim::Book;
+use alpha_bot::sim::{Book, NoBook};
 use alpha_bot::types::{Coin, Print, Px, Qty, Side, Usd};
 use anyhow::{ensure, Context, Result};
 use sitecount::book::through_tape;
@@ -117,6 +117,14 @@ pub fn load(tape: &Path, sym: &str, id: Coin, day: i64) -> Option<CoinDay> {
     })
 }
 
+/// The book the replay prices with; `whole` hears the size of a sent order.
+pub trait Walk: Book {
+    /// The coins of the side's order at the size of 8.1: what the engine walks the book with.
+    fn whole(&mut self, _side: Side, _coins: Qty) {}
+}
+
+impl Walk for NoBook {}
+
 /// Where a stop lies farther from the best price than this, the book says nothing (spec 8.3).
 const FAR_STOP: f64 = 0.10;
 
@@ -129,6 +137,9 @@ pub struct Books {
     pub failed: usize,
     /// Moments no store holds.
     pub absent: usize,
+    /// Price every market exit for the whole size of its send, long and short, as the engine does (spec 11.4), not for what is left to sell.
+    pub as_engine: bool,
+    size: [Qty; 2],
 }
 
 impl Books {
@@ -139,6 +150,8 @@ impl Books {
             hour: None,
             failed: 0,
             absent: 0,
+            as_engine: false,
+            size: [0, 0],
         }
     }
 
@@ -171,6 +184,14 @@ impl Books {
     }
 }
 
+impl Walk for Books {
+    fn whole(&mut self, side: Side, coins: Qty) {
+        if let Some(s) = self.size.get_mut(usize::from(side == Side::Short)) {
+            *s = coins;
+        }
+    }
+}
+
 impl Book for Books {
     fn sale(&mut self, _: Coin, side: Side, qty: Qty, at_ms: i64, tape: Px) -> Option<Px> {
         let answer = self.at(at_ms)?.answer(&[at_ms]);
@@ -183,6 +204,11 @@ impl Book for Books {
             return None;
         }
         let sd = if side == Side::Long { 1 } else { -1 };
+        let whole = self.size.get(usize::from(side == Side::Short)).copied();
+        let qty = match whole {
+            Some(w) if self.as_engine => w.max(qty),
+            _ => qty,
+        };
         Some(e8(through_tape(
             &book,
             sd,

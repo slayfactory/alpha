@@ -138,27 +138,18 @@ pub fn read(text: &str) -> Result<Vec<Row>> {
 }
 
 /// The named allowed differences.
-pub const NAMES: [(u8, &str); 8] = [
+/// The named allowed differences (`launch.md` section 5, `spec.md` 16A); 12 is the form the engine stores a stop's sale in.
+pub const NAMES: [(u8, &str); 10] = [
     (1, "the engine's print cap cut the lot"),
-    (
-        2,
-        "filled over 1 s after arrival: the engine drops the list lot",
-    ),
-    (
-        3,
-        "no room at the send; the engine deals the 500 $ at the fill",
-    ),
-    (
-        5,
-        "no whole day before: the engine takes the day's own step",
-    ),
+    (2, "filled over 1 s after arrival: the engine drops the list lot"),
+    (3, "no room at the send; the engine deals the 500 $ at the fill"),
+    (5, "no whole day before: the engine takes the day's own step"),
     (6, "LYNUSDT / the hand-removed BABYUSDT fill"),
-    (
-        8,
-        "exit priced without a book: ms and coins compared, not price",
-    ),
+    (8, "exit priced without a book: ms and coins compared, not price"),
+    (9, "the stop armed by our print: the sale before the news of the fill"),
     (10, "no second send"),
     (11, "1 s of life on a still coin"),
+    (12, "a stop's sale: the engine's one blended row beside the bot's limit and market pieces (16A.12)"),
 ];
 
 const BABY_MS: i64 = 1_780_651_800_842;
@@ -255,8 +246,15 @@ fn price_equal(e: &Row, b: &Row) -> bool {
     (e.price - b.price).abs() < (e.step / 2).max(1)
 }
 
+/// A send's stored coins are of the size of 8.1, before the book's factor: the bot's `full:` beside it.
 fn coins_equal(e: &Row, b: &Row) -> bool {
-    e.coins == 0 || b.coins == 0 || (e.coins - b.coins).abs() < e.lot.max(1)
+    let full = b
+        .flags
+        .split(' ')
+        .find_map(|f| f.strip_prefix("full:"))
+        .and_then(|f| unfixed(f).ok());
+    let coins = full.filter(|_| b.kind == RowKind::Send).unwrap_or(b.coins);
+    e.coins == 0 || coins == 0 || (e.coins - coins).abs() < e.lot.max(1)
 }
 
 struct Sides<'a> {
@@ -286,6 +284,13 @@ impl Sides<'_> {
                 let cut = Self::of_send(self.engine, e).any(|x| x.has("cut"));
                 if e.ms == b.ms && lot_row && cut && e.coins < b.coins && price_equal(e, b) {
                     return Some(1);
+                }
+                let fill = Self::of_send(self.engine, e).find(|x| x.kind == RowKind::Fill);
+                // The engine sends nothing before the news of the fill, 4 ms, and its sale lands 4 ms later.
+                if e.kind == RowKind::Exit
+                    && fill.is_some_and(|f| b.ms < f.ms + 8 && e.ms >= f.ms + 8)
+                {
+                    return Some(9);
                 }
                 let no_book = b.kind == RowKind::Exit && b.has("stoodin");
                 (no_book && e.ms == b.ms && coins_equal(e, b)).then_some(8)
@@ -343,8 +348,53 @@ fn money(engine: &[Row], bot: &[Row]) -> (usize, i64, i64) {
         .fold((0, 0, 0), |sum, (x, y)| (sum.0 + 1, sum.1 + x, sum.2 + y))
 }
 
+/// A stop's blended sale and the bot's pieces of it, taken out of both sides: the same coins in all, and a piece at the engine's ms.
+fn blends(engine: &[Row], bot: &[Row], report: &mut Report) -> (Vec<Row>, Vec<Row>) {
+    let (mut engine, mut bot) = (engine.to_vec(), bot.to_vec());
+    let same = |a: &Row, b: &Row| {
+        a.grid == b.grid && a.coin == b.coin && a.side == b.side && a.send_ms == b.send_ms
+    };
+    let mut i = 0;
+    while let Some(e) = engine.get(i).cloned() {
+        let pieces: Vec<Row> = bot
+            .iter()
+            .filter(|b| b.kind == RowKind::Exit && same(b, &e) && !b.has("take"))
+            .cloned()
+            .collect();
+        let coins: i64 = pieces.iter().map(|p| p.coins).sum();
+        let whole = e.has("blend")
+            && (coins - e.coins).abs() < e.lot.max(1)
+            && pieces.iter().any(|p| p.ms == e.ms);
+        if !whole {
+            i += 1;
+            continue;
+        }
+        engine.remove(i);
+        bot.retain(|b| !(b.kind == RowKind::Exit && same(b, &e) && !b.has("take")));
+        let list: Vec<String> = pieces
+            .iter()
+            .map(|p| format!("{} at {} x {}", p.ms, fixed(p.price), fixed(p.coins)))
+            .collect();
+        report.named.push((
+            12,
+            format!("engine: {} | bot: {}", show(&e), list.join(", ")),
+        ));
+        if let Some(c) = report.counts.get_mut(3) {
+            c.engine += 1;
+            c.bot += pieces.len();
+            c.named += 1;
+        }
+    }
+    (engine, bot)
+}
+
 /// Rows pair by grid, coin, side, kind and ms; what is left pairs by the send it belongs to, so that another ms is one difference.
 pub fn diff(engine: &[Row], bot: &[Row]) -> Result<Report> {
+    let mut report = Report {
+        lots: money(engine, bot),
+        ..Report::default()
+    };
+    let (engine, bot) = &blends(engine, bot, &mut report);
     let sides = Sides { engine, bot };
     let mut groups: BTreeMap<Key<'_>, (Vec<&Row>, Vec<&Row>)> = BTreeMap::new();
     for r in engine.iter().filter(|r| r.kind != RowKind::NoSend) {
@@ -353,10 +403,6 @@ pub fn diff(engine: &[Row], bot: &[Row]) -> Result<Report> {
     for r in bot.iter().filter(|r| r.kind != RowKind::NoSend) {
         groups.entry(key(r)).or_default().1.push(r);
     }
-    let mut report = Report {
-        lots: money(engine, bot),
-        ..Report::default()
-    };
     let mut compared = 0usize;
     for ((_, _, _, kind), (mut es, mut bs)) in groups {
         let at = match kind {
