@@ -29,7 +29,7 @@ C = `d4 life=40 caps=300 room=500 resting=on` (every sent order holds its room a
 | **A** «at the room left» | `beside=room` | min(own order, room left) |
 | **B** «the pair risks no more than version 4 alone would» | `beside=pair` | min(own order, room left, (own order × own stop − stick's order × stick's stop) / own stop) |
 
-`own order` is after the brake's share and the 500 $ a lot. `stick's order` is as sent, also after a part of it is sold (the larger risk). A stop is a quarter of the blow measured at the order's send, at most 5 % (checked on one grid's 12 188 filled orders of February - July: 12 174 are a quarter, the other 14 are blows of 20 % and more stopped at 5 %), so B knows both at the send. B reads the blows from the engine's order lists.
+`own order` is after the brake's share and the 500 $ a lot. `stick's order` is as sent while it rests; a filled one counts at the table's cut $ (cut by the thin book, known at the send, and by the prints of the second after the fill, not known), also after a part of it is sold. With every order at the $ sent B makes +310 | +177 | +191 $ over C, falls 7.83 | 5.80 | 6.50 % (the verifier's replay): the choice stays. A stop is a quarter of the blow measured at the order's send, at most 5 % (checked on one grid's 12 188 filled orders of February - July: 12 174 are a quarter, the other 14 are blows of 20 % and more stopped at 5 %), so B knows both at the send. B reads the blows from the engine's order lists.
 
 ## The reading, written before the numbers
 
@@ -47,7 +47,7 @@ Fills of the first 1 ms after the arrival missed · as in life · 3 and 6 ms roa
 
 ## Result (4 ms, `resting=on`; stored tables, no engine run)
 
-**The thesis holds on 1 October - 18 December and on the 72 days and fails on February - July, by the fall; so neither row passes the rule. By the rule written above B is the row to read beside C.** On the 72 days A adds 338 $ (+17.3 %) at a fall of 6.41 % against C's 6.74, B adds 206 $ (+10.6 %) at 6.51.
+**The thesis holds on 1 October - 18 December and on the 72 days and fails on February - July, by the fall; so neither row passes the rule. By the rule written above B is the row to read beside C.** On the 72 days A adds 338 $ (+17.3 %) at a fall of 6.41 % against C's 6.74, B adds 206 $ (+10.6 %) at 6.51. On February - July the added lots earn what C's earn per $ at risk (0.76 against 0.78); on 1 October - 18 December and the 72 days 1.6 | 1.7 times that (0.92 | 0.87 against 0.56 | 0.52).
 
 Cells: largest fall % of 500 / risk-reward / $ / lots a grid. C is `robot-room.md`'s C (a) to the dollar. Full lines: `room-left/rows.tsv`.
 
@@ -64,7 +64,7 @@ Cells: largest fall % of 500 / risk-reward / $ / lots a grid. C is `robot-room.m
 | A passes | no (fall) | yes | yes | - |
 | B passes | no ($ and fall) | yes | yes | - |
 
-**Which of the two:** with the first 1 ms of fills missed both stay above C on all three (table below); both pass the 72 days; the largest rise of the fall over C is A +1.53, B +0.66. **B.** B keeps about 60 % of A's gain.
+**Which of the two:** with the first 1 ms of fills missed both stay above C on all three (table below); both pass the 72 days; the largest rise of the fall over C is A +1.53, B +0.66. **B.** B keeps about 60 % of A's gain. A is printed beside B as a label, not registered. The deeper fall of both is TACUSDT, 11 July; without it C 6.99, A 7.40, B 7.08 %.
 
 ### Months (one deposit, 1 February - 29 December; fall % / risk-reward / $)
 
@@ -83,6 +83,8 @@ A and B make more than C in each of the 11 months.
 | 10 | 5.84 / 2.20 / 904 | 5.66 / 2.25 / 1 056 | 5.17 / 2.22 / 1 025 |
 | 11 | 4.16 / 2.17 / 426 | 4.01 / 2.21 / 552 | 4.01 / 2.14 / 496 |
 | 12 | 5.80 / 1.62 / 508 | 5.80 / 1.65 / 541 | 5.80 / 1.66 / 531 |
+
+The smaller fall on the 72 days is not protection: C's four grids there are 7.28, 6.13, 7.42 and 6.14.
 
 ### Long
 
@@ -117,7 +119,7 @@ C: $ / largest fall %. A and B: $ over C / their own largest fall %. `resting` o
 | bad case fall %, the main rows | C 7.21; A 8.70; B 7.83 | C 5.88; A 5.80; B 5.80 | C 7.10; A 7.23; B 7.20 |
 | the ten best added sticks out | C 8 143; A +453 (ten best 121 of 631); B +231 (ten best 88 of 359) | C 1 643; A +191 (ten best 98 of 290); B +124 (ten best 68 of 170) | C 1 950; A +245 (ten best 93 of 287); B +147 (ten best 59 of 158) |
 
-- **The first 1 ms of fills is most of the gain on the late ranges:** A keeps +314 | +33 | +76 $ of +574 | +289 | +338 (the critic's +33 on October - December is confirmed). The gain stays above zero.
+- **The first 1 ms of fills:** A keeps +314 | +33 | +76 $ of +574 | +316 | +298 (`resting` off), B, the chosen row, +191 | +19 | +32 of +319 | +181 | +162. With the first 1 ms missed A's added lots go from 292 | 112 | 117 a grid to 129 | 13 | 26, B's from 266 | 103 | 107 to 118 | 10 | 23: a stick that did not fill does not hold the coin, and C sends version 4 by itself. The lots left pay as before.
 - **3 and 6 ms roads, stops at once, as in life:** A and B add on every range that could be read. On the 72 days' 6 ms road C itself falls 13.52 % and A 15.95.
 - **72 days, B at 6 ms and as in life: not read.** Their order lists hold the sends of 3 and 4 ms only, and B is sized by the blow.
 
@@ -146,7 +148,7 @@ C: $ / largest fall %. A and B: $ over C / their own largest fall %. `resting` o
 | 4 - 4.5 % | 693 | 227 | 33 % | +215 | +1 694 |
 | 4.5 - 5 % | 534 | 336 | 63 % | +524 | +691 |
 
-Every band makes money as a whole, so no band is left to drop on this. What runs on from under 4 % loses; what runs on from 4 % and over earns.
+Every band makes money as a whole, so no band is left to drop on this. The border between losing and earning, 4 %, is arithmetic: 5 % / 1.25 = 4 %, under it a stick that runs on has passed its own stop. «Ran on» is known only afterwards; no rule in it.
 
 ## Run and gate
 
