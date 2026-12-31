@@ -1,0 +1,159 @@
+# TK-1129: `bot/live`, the feed and the dry run (step (a) of the ladder)
+
+No key, no signed request, no order. Linux only; CI job «GC (bot/live)» builds, lints and tests it. `sh bot/live/srv.sh` does
+the same on srv.
+
+## Commands
+
+| command | what it does |
+|---|---|
+| `alpha-bot-live run --dir D [--conns 2] [--spin] [--cpu N] [--minutes M] [--coins N] [--late-ms N]` | dry run: feed, core, orders to `sim`, record |
+| `… run … --feed-only` | the feed, the counts and the log alone |
+| `alpha-bot-live warm --dir D` | only the past the core needs, and how far it got |
+| `alpha-bot-live marketlot` | contracts whose largest market order is under 500 $ |
+| `alpha-bot-live joincheck SYMBOL DATE` | joined raw prints beside the exchange's aggregates on an archive day |
+
+## Threads
+
+1. `bot-engine`: reads all connections, counts each trade id once, asks the core, pushes records. Sleeps in `poll` (1 ms) or
+   spins (`--spin`, `--cpu`). Allocates nothing after the start (`tests/no_alloc.rs`: the feed, and the feed with core and
+   `sim`).
+2. `bot-disk`: every file, behind a fixed ring of 262 144 records. A full ring is counted (`ring_lost`), never waited for.
+   `StepCount` runs here, after the decision (verifier: 209 - 276 ns a print).
+3. `main`: `exchangeInfo`, the clock's offset, listings, connection renewal (23 h, the next slot 30 min earlier).
+4. `bot-warm`: the past of the core; again after midnight.
+
+## The feed
+
+- `wss://fstream.binance.com/public/stream`, `<symbol>@trade`, every contract `TRADING` without a settlement date (833 on
+  31.12), all coins on each of N connections. `SUBSCRIBE` in batches of 200, 250 ms apart.
+- Limits: 1 024 streams a connection, 10 incoming messages a second, 24 h a connection, ping every 3 min
+  (<https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams>; read through a search
+  result: the page itself answers automated fetches with an empty body).
+- `X` other than `MARKET` is not a print for the core. A print counts once, when first heard. A replaced connection is dropped
+  only after the new one has shown a print; a connection silent for 15 s while another talks is replaced.
+- A hole not filled by another connection in 2 s makes the coin blind (`Core::hole`). A late print older than the coin's newest
+  is counted (`withheld`) and not given to the core.
+- TLS: `rustls` makes the handshake, then our own TLS 1.3 record layer (`record.rs`) opens records in place: `rustls` 0.23
+  allocates once per received record. A `KeyUpdate` ends the connection, and it is replaced.
+
+## The past (spec 16A.3)
+
+| what | from where |
+|---|---|
+| yesterday's price step | own count of a whole day of raw prints, joined; else the public daily `aggTrades` zip of D-1 |
+| 240 closes | `/fapi/v1/klines` 1m, 100 ms apart, into `Bot::past_closes`; a minute with no trade goes as 0 |
+| 1 040 s of bars | live prints |
+| brake and launch rule | `D/risk.tsv`, written on change, read at start; an unreadable file stops the start |
+
+Raw prints are joined as the exchange joins them before `StepCount` (same price and taker side, consecutive, within 100 ms:
+<https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams/Aggregate-Trade-Streams>).
+Measured on 2026-12-29:
+
+| coin | raw prints | exchange's aggregates | joined by us | same start |
+|---|---|---|---|---|
+| 1000PEPEUSDT | 919 181 | 221 081 | 221 262 | 220 993 |
+| SOLUSDT | 1 064 660 | 195 154 | 195 455 | 195 052 |
+| TAOUSDT | 672 616 | 166 203 | 166 435 | 166 062 |
+
+First start on srv, all coins: 535 s; 833 with a step (all from the archive), 833 with closes.
+
+## Market order size (31.12)
+
+0 of 833 contracts cannot sell 500 $ by one market order (`MARKET_LOT_SIZE` at the last price).
+
+One contract, `ETHBTC`, is quoted in BTC. The core counts sizes as price × coins = dollars, so a quote that is not a dollar
+stablecoin (USDT, USDC, USD1, U) is fed and never traded.
+
+## The dry run
+
+`core.rs`: `Dry` = `main_loop::Bot` + `sim::Sim` (road 4 ms and 4 ms, no book). The simulator gets the prints of coins that
+have had an order, one millisecond of a coin at a time: at its next millisecond, 2 ms after it was first heard, or before a
+cancel that arrives later than it.
+
+**The late limit (16A.13, 16 ms) is a setting, off by default.** srv is in Europe and the exchange in Tokyo: news is about
+118 ms old when heard, and with the limit on no order can ever leave. With it off the core and `sim` run on the exchange's
+stamps, as the replay does (a print is heard 4 ms after its stamp; the clock is never more than 1 s behind the real one, so
+silence still shows), and each send in `sends-DATE.tsv` says «would have been late by N ms» in real time. Silence and blindness
+stay on. `--late-ms 16` gives the core the real time of hearing. So srv tests the logic and the feed; the time is tested later
+from a machine in Tokyo.
+
+`tests/dry.rs` takes spec 17's trade through this adapter: heard at once and 118 ms late with the limit off (entry, take and
+rest closed), 118 ms late with the limit on (nothing sent).
+
+## The record (`D/`)
+
+| file | content |
+|---|---|
+| `minutes-DATE.tsv` | per minute: prints, repeats, missing, late, withheld, news delay 50/90/99, receive stamp to end of `Core::on` 50/99/99.9/max, the same from the read's return 99.9/max, ring lost |
+| `missing-DATE.tsv` | lost trade ids per coin and hour |
+| `events-DATE.log` | connections, holes, every note of the core |
+| `sends-DATE.tsv` | per sent order: the coin's prints of 1 s before and 60 s after, heard time and connection |
+| `steps-of-DATE.tsv`, `risk.tsv` | state |
+
+`events-DATE.log` also says: each `start`, each stop of the unit, `coins` once a minute (how many are held by which clock),
+`blind` beside each blow refused `Blind` (which clock and how much is left, `blind.rs`), and `position asked`.
+
+## Runs on srv, 31.12 (all 833 coins, 2 connections, no `--spin`, other agents' load on the host: 1 - 8 of 8 cores)
+
+| measure | feed alone, 15 min (17:12) | dry run, 35 min (17:29, limit 16 ms) | dry run, 45 min (18:08, limit off) |
+|---|---|---|---|
+| prints counted once | 1 902 819 | 4 565 517 | 4 580 880 |
+| trade ids missing after both connections | 213 141 | 23 769 | 0 |
+| connections lost | 9 | 2 | 0 |
+| news delay ms 50 / 90 / 99 | 117.6 / 162.1 / 2 928.7 | 119.0 / 241.5 / 806.7 | 117.8 / 120.9 / 202.6 |
+| longest, kernel stamp to end of `Core::on`, ms | 1 218 | 964 | 415 |
+| longest from the read's return, ms | not measured | not measured | 19.7 |
+| CPU share of a core, first thread / process | 0.105 / 0.144 | 0.116 / 0.155 | 0.112 / 0.149 |
+
+- **The feed is not yet proven steady.** The first run lost ids in two bursts (17:12 - 17:14, 17:25 - 17:27); nine minutes
+  between them lost 599. The second run's two losses read «TLS closed by the other end»; the first run did not record a reason.
+  Why the exchange closed them is not established.
+- **Long waits before the read are the network's, not ours.** `ss` in the second run: about 4 % of segments arrived out of
+  order; a lost segment holds what came after it for a round trip (237 ms), and the kernel stamp is the held segment's.
+- **No order was made live.** In the 45-minute run the core noted 2 blows, both refused `Blind`, and 1 stick. The chain
+  send - `sim` - lot - close is shown by `tests/dry.rs` only.
+- **Record size:** 0.2 MB a day without sends (measured, a clean run; 9.3 with the holes of the first run). Sends add the
+  coin's prints of 61 s each: at the spec's 31 sends a day, under 30 MB a day (model, not measured).
+
+## What is not there
+
+- (closed since these runs) the 240 candles had no way into `main_loop`: see the long run below.
+- Open lots and the 1 040 s of bars do not survive a restart (the brake, the launch rule and yesterday's steps do).
+- With the limit off, `sim` hears nothing of the real road: its 4 ms and 4 ms are the replay's.
+
+## Past closes (`Bot::past_closes`)
+
+The one way into the core for past minutes: `(open time, close)` in any order, the running minute and later ones not taken, what
+the prints gave for a minute stands. They count as history only as far as they reach the minute the listening began in, without
+a gap. `main_loop/tests.rs`: 240 minutes of closes and of prints give the same answer, quiet and not; a gap or a short history
+stays `Blind`.
+
+`Act::AskPosition` in the dry run: `sim` keeps no account, so nothing answers; the ask is written and no `Event::Position` comes.
+
+## Why the two blows of the 45-minute run were `Blind`
+
+No hole and no silence in that run (0 ids missing). The first came 39 s after the start: the 1 040 s of bars. The second came
+1 852 s after it, past the 1 040 s: the 240 minutes of an off-list long.
+
+## The long dry run
+
+Unit `tk1129-dry`, directory `/root/tk1129-dry`, 2 connections, late limit off, no end. A thread that dies ends the process
+with a failure, and systemd starts it again. Replace the binary by a stop and a start:
+
+```sh
+systemctl stop tk1129-dry
+sh bot/live/dry-unit.sh target/release/alpha-bot-live   # from the built tree
+```
+
+## A jam is not a hole (31.12, late limit off)
+
+The first 27 minutes of `tk1129-dry` lost hours of warm-up to the silence rule (86 silences by 19:46 UTC, coordinator's reading)
+with no id missing in 19:19 - 19:41. On the exchange's stamps the rule is now off; real time pushes the core's clock only after
+60 s without a print; holes of ids still blind a coin. `events-*.log` says each minute «would have been silent N times» (gaps
+over 1 s between prints as heard: what the live rule, unchanged, would do). Held by `tests/dry.rs` (a 5 s jam changes no act).
+
+What jams: the road, not our traffic. `sar -n DEV` on srv: eth0 takes about 1 MB/s; in 19:41 - 19:43 the packets coming in fell
+to a quarter and less of the usual, where our own downloads would have raised them. The builds of those minutes
+(`rbuild-*.scope`, nice 19) use no network and the unit's CPU weight is 1 000.
+

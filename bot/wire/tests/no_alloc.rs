@@ -91,6 +91,7 @@ fn nothing_is_allocated_after_the_start() {
             },
             qty: 4_000_000,
             sig_ms: 0,
+            at_ms: 0,
         })
     };
     let mut told = 0_u64;

@@ -71,6 +71,11 @@ pub fn trades(
     });
 }
 
+/// `GET`: whether the account keeps a long and a short apart (hedge mode).
+pub fn position_side(w: &Writer, now_ms: u64, out: &mut Vec<u8>) {
+    signed(w, b"/fapi/v1/positionSide/dual", now_ms, out, |_| {});
+}
+
 /// `GET`: the positions of every symbol.
 pub fn positions(w: &Writer, now_ms: u64, out: &mut Vec<u8>) {
     signed(w, b"/fapi/v3/positionRisk", now_ms, out, |_| {});

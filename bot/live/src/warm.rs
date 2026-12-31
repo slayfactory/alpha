@@ -1,0 +1,293 @@
+//! What the bot needs of the past before it may send (spec 1.1, 1.6, 16A.3 - 4): the exchange's steps, yesterday's price step and
+//! the closes of the last 240 minutes. Yesterday's step is the bot's own count ([`crate::steps`]); at a first start, or for a day
+//! not counted whole, it is read from the exchange's public daily archive of aggregate trades (what the backtest counts) when the
+//! day is out. The closes come from the public one-minute candles. The 1 040 s of bars the core warms on live prints. No key.
+
+use crate::address::Address;
+use crate::clock::{date_of_day, now_ns, DAY_MS};
+use crate::engine::{Cmd, Shared};
+use crate::http::Client;
+use crate::parse::fixed;
+use crate::slow::Contract;
+use crate::steps;
+use alpha_bot::coin::{Rules, StepCount};
+use alpha_bot::types::{Coin, Px};
+use std::collections::HashMap;
+use std::io;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
+use std::sync::mpsc::SyncSender;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+/// Candles asked for: 240 whole minutes and the one under way. Weight 2 of the 2 400 a minute.
+const CANDLES: usize = 241;
+/// Between two candle requests: 1 200 weight a minute, half of the allowance.
+const PACE: Duration = Duration::from_millis(100);
+const ARCHIVE_THREADS: usize = 4;
+
+/// A symbol as it stands in a URL.
+fn encoded(s: &str) -> String {
+    s.bytes()
+        .map(|b| {
+            if b.is_ascii_alphanumeric() || b == b'_' {
+                char::from(b).to_string()
+            } else {
+                format!("%{b:02X}")
+            }
+        })
+        .collect()
+}
+
+/// Prices of the second column, in file order; the header line has no number.
+pub fn step_of_csv(csv: &str) -> Option<Px> {
+    let mut count = StepCount::default();
+    for line in csv.lines() {
+        if let Some(px) = line
+            .split(',')
+            .nth(1)
+            .and_then(|p| fixed(p.as_bytes(), &mut 0))
+        {
+            count.print(px);
+        }
+    }
+    count.finish()
+}
+
+/// `(open time, close)` of the minutes that are over at `now_ms`; 0 = a minute with no trade (the candle repeats the close
+/// before it).
+pub fn closes_of(body: &[u8], now_ms: i64) -> io::Result<Vec<(i64, Px)>> {
+    let v: serde_json::Value = serde_json::from_slice(body)?;
+    Ok(v.as_array()
+        .ok_or_else(|| io::Error::other("candles are not a list"))?
+        .iter()
+        .filter_map(|k| {
+            let (open, end) = (k[0].as_i64()?, k[6].as_i64()?);
+            let close = fixed(k[4].as_str()?.as_bytes(), &mut 0)?;
+            let traded = k[8].as_u64() != Some(0);
+            (end < now_ms).then_some((open, if traded { close } else { 0 }))
+        })
+        .collect())
+}
+
+/// Yesterday's steps of the coins from the archive; a coin whose file is not there is left out.
+fn from_archive(address: &Address, wanted: &[String], day: i64) -> Vec<(String, Px)> {
+    let next = AtomicUsize::new(0);
+    let date = date_of_day(day);
+    let one = |client: &mut Option<Client>, name: &str| -> io::Result<Option<Px>> {
+        if client.is_none() {
+            *client = Some(address.archive()?);
+        }
+        let Some(c) = client.as_mut() else {
+            return Ok(None);
+        };
+        let s = encoded(name);
+        let (status, body) = c.get(&format!(
+            "/data/futures/um/daily/aggTrades/{s}/{s}-aggTrades-{date}.zip"
+        ))?;
+        if status != 200 {
+            return Ok(None);
+        }
+        let csv = crate::zip::first_file(&body)?;
+        Ok(step_of_csv(&String::from_utf8_lossy(&csv)))
+    };
+    std::thread::scope(|s| {
+        let workers: Vec<_> = (0..ARCHIVE_THREADS)
+            .map(|_| {
+                s.spawn(|| {
+                    let mut client = None;
+                    let mut got = Vec::new();
+                    while let Some(name) = wanted.get(next.fetch_add(1, Relaxed)) {
+                        match one(&mut client, name) {
+                            Ok(Some(step)) => got.push((name.clone(), step)),
+                            Ok(None) => {}
+                            Err(e) => {
+                                eprintln!("archive {name} {date}: {e}");
+                                client = None;
+                            }
+                        }
+                    }
+                    got
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .flat_map(|w| w.join().unwrap_or_default())
+            .collect()
+    })
+}
+
+pub struct Warm {
+    pub address: Address,
+    pub contracts: Vec<Contract>,
+    pub dir: PathBuf,
+    pub shared: Arc<Shared>,
+    pub cmds: SyncSender<Cmd>,
+}
+
+/// How far the past was had.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Warmed {
+    pub coins: usize,
+    pub with_step: usize,
+    pub from_archive: usize,
+    pub with_closes: usize,
+}
+
+impl Warm {
+    fn now_ms(&self) -> i64 {
+        (now_ns() + self.shared.offset_ns.load(Relaxed)) / 1_000_000
+    }
+
+    /// Yesterday's steps: the file, then the archive for what it lacks; and the rules to the core.
+    pub fn steps(&self) -> io::Result<(usize, usize)> {
+        let day = self.now_ms().div_euclid(DAY_MS) - 1;
+        let mut have: HashMap<String, Px> = steps::load(&self.dir, day)?.into_iter().collect();
+        let wanted: Vec<String> = self
+            .contracts
+            .iter()
+            .filter(|c| !have.contains_key(&c.name))
+            .map(|c| c.name.clone())
+            .collect();
+        let got = from_archive(&self.address, &wanted, day);
+        let fetched = got.len();
+        have.extend(got);
+        let mut all: Vec<(String, Px)> = have.iter().map(|(n, s)| (n.clone(), *s)).collect();
+        all.sort();
+        steps::save(&self.dir, day, &all)?;
+        for (i, c) in self.contracts.iter().enumerate() {
+            let rules = Rules::new(
+                c.tick,
+                c.lot,
+                c.min_usd,
+                // a name the order's requests cannot carry is not traded either (the dry run as `live`)
+                c.dollar && alpha_bot_wire::Symbol::new(c.name.as_bytes()).is_some(),
+                false,
+                have.get(&c.name).copied(),
+            );
+            let coin = Coin(u16::try_from(i).map_err(io::Error::other)?);
+            if self.cmds.send(Cmd::Rules { coin, rules }).is_err() {
+                break;
+            }
+        }
+        Ok((have.len(), fetched))
+    }
+
+    /// The 240 closes of every coin; how many coins had any.
+    pub fn closes(&self) -> usize {
+        let mut client: Option<Client> = None;
+        let mut had = 0;
+        for (i, c) in self.contracts.iter().enumerate() {
+            if self.shared.stop.load(Relaxed) {
+                break;
+            }
+            let started = Instant::now();
+            let got = (|| -> io::Result<(i64, Vec<(i64, Px)>)> {
+                if client.is_none() {
+                    client = Some(self.address.rest()?);
+                }
+                let Some(cl) = client.as_mut() else {
+                    return Ok((0, Vec::new()));
+                };
+                let body = cl.ok(&format!(
+                    "/fapi/v1/klines?symbol={}&interval=1m&limit={CANDLES}",
+                    encoded(&c.name)
+                ))?;
+                let now_ms = self.now_ms();
+                Ok((now_ms, closes_of(&body, now_ms)?))
+            })();
+            match (got, u16::try_from(i)) {
+                (Ok((now_ms, closes)), Ok(i)) if !closes.is_empty() => {
+                    had += 1;
+                    let coin = Coin(i);
+                    let cmd = Cmd::Closes {
+                        coin,
+                        now_ms,
+                        closes,
+                    };
+                    if self.cmds.send(cmd).is_err() {
+                        break;
+                    }
+                }
+                (Err(e), _) => {
+                    eprintln!("candles {}: {e}", c.name);
+                    client = None;
+                }
+                _ => {}
+            }
+            std::thread::sleep(PACE.saturating_sub(started.elapsed()));
+        }
+        had
+    }
+
+    pub fn all(&self) -> io::Result<Warmed> {
+        let with_closes = self.closes();
+        let (with_step, from_archive) = self.steps()?;
+        Ok(Warmed {
+            coins: self.contracts.len(),
+            with_step,
+            from_archive,
+            with_closes,
+        })
+    }
+
+    /// The first thread is told only when the whole of it is in.
+    fn given(&self) -> io::Result<Warmed> {
+        let w = self.all()?;
+        let _ = self.cmds.send(Cmd::PastIn);
+        Ok(w)
+    }
+
+    /// At the start, and again after each midnight (the day just ended is read once it is out: asked for every hour).
+    pub fn run(self) {
+        let started = Instant::now();
+        match self.given() {
+            Ok(w) => eprintln!("warm-up in {:.0} s: {w:?}", started.elapsed().as_secs_f64()),
+            Err(e) => eprintln!("warm-up: {e}"),
+        }
+        let (mut day, mut asked) = (self.now_ms().div_euclid(DAY_MS), Instant::now());
+        let mut missing = false;
+        while !self.shared.stop.load(Relaxed) {
+            std::thread::sleep(Duration::from_secs(1));
+            let today = self.now_ms().div_euclid(DAY_MS);
+            // A minute for the disk thread to write what it counted.
+            let turned = today > day && self.now_ms() % DAY_MS > 60_000;
+            if turned || (missing && asked.elapsed() > Duration::from_secs(3600)) {
+                (day, asked) = (today, Instant::now());
+                match self.steps() {
+                    Ok((had, _)) => missing = had < self.contracts.len(),
+                    Err(e) => eprintln!("steps: {e}"),
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_step_from_the_archives_csv() {
+        let mut csv = String::from("agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,is_buyer_maker\n");
+        for i in 0..10 {
+            csv += &format!("{i},1.2{:03},1,1,1,1,true\n", 345 + 5 * i);
+        }
+        assert_eq!(step_of_csv(&csv), Some(50_000));
+        assert_eq!(step_of_csv("agg_trade_id,price\n"), None);
+    }
+
+    #[test]
+    fn closes_of_the_minutes_that_are_over() {
+        let body =
+            br#"[[60000,"1","2","0.5","1.5","9",119999],[120000,"1.5","2","1","1.7","9",179999]]"#;
+        assert_eq!(closes_of(body, 150_000).unwrap(), [(60_000, 150_000_000)]);
+    }
+
+    #[test]
+    fn a_symbol_in_a_url() {
+        assert_eq!(encoded("1000PEPEUSDT"), "1000PEPEUSDT");
+        assert_eq!(encoded("币USDT"), "%E5%B8%81USDT");
+    }
+}

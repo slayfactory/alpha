@@ -137,6 +137,17 @@ impl Still {
         }
     }
 
+    /// The close of a past minute from the exchange's candle; 0 = the minute had no print. What the prints gave for the minute
+    /// stands.
+    pub fn past(&mut self, minute: i64, close: Px) {
+        let at = usize::try_from(minute.rem_euclid(241)).unwrap_or(0);
+        if let Some(slot) = self.slots.get_mut(at) {
+            if slot.0 < minute {
+                *slot = (minute, close);
+            }
+        }
+    }
+
     /// (highest - lowest) / lowest < 0.10, strictly, over the closes of the 240 complete minutes before the stick's minute. A silent minute
     /// is skipped; a short history is judged on what there is; no close at all is not quiet.
     pub fn quiet(&self, stick_ms: i64) -> bool {

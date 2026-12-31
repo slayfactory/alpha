@@ -1,0 +1,534 @@
+//! The second thread: everything written. It reads the ring and may take its time; a full ring is counted by the first thread.
+//!
+//! Files of a day (UTC), tab separated: `minutes-*.tsv` one line a minute for all coins; `missing-*.tsv` the lost ids of a coin
+//! in an hour; `events-*.log` connections, holes and every note of the core; `sends-*.tsv` for each order sent the coin's prints
+//! of the second before it and of the 60 s after, with the time each was heard and the connection.
+
+use crate::clock::{date_of_day, DAY_MS};
+use crate::engine::{PrintRec, Rec, Shared, LATE, MARKET, TAKER_BUY};
+use crate::ring::Consumer;
+use crate::steps::{self, DayCount};
+use alpha_bot::main_loop::Settings;
+use alpha_bot::types::{Note, NS_IN_MS};
+use std::collections::VecDeque;
+use std::fs::{File, OpenOptions};
+use std::io::{self, BufWriter, Write};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering::Relaxed;
+use std::sync::mpsc::Receiver;
+use std::sync::Arc;
+
+const MINUTE_NS: i64 = 60_000_000_000;
+const BEFORE_NS: i64 = 1_000_000_000;
+const AFTER_NS: i64 = 60_000_000_000;
+/// Delay histogram of the whole run: buckets of 0.1 ms up to 10 s.
+const BUCKETS: usize = 100_000;
+
+pub const MINUTES_HEAD: &str = "minute_utc\tprints\tagain\tmissing\tfilled_late\twithheld\tunknown\tbad\tdelay_p50_ms\tdelay_p90_ms\tdelay_p99_ms\tinside_p50_us\tinside_p99_us\tinside_p999_us\tinside_max_us\town_p999_us\town_max_us\tring_lost";
+
+/// How far over the limit of 16A.13 the news of a send was, in real time; 0 = in time.
+fn late_by(at_ns: i64, sig_ms: i64) -> i64 {
+    let age = at_ns.div_euclid(NS_IN_MS) - sig_ms;
+    (age - Settings::default().late_ms).max(0)
+}
+
+/// What the run heard, for the line at its end.
+#[derive(Clone, Debug, Default)]
+pub struct Totals {
+    pub prints: u64,
+    pub missing: u64,
+    pub filled_late: u64,
+    pub lost_links: u64,
+    pub holes: u64,
+    pub delay_ms: [f64; 3],
+    pub max_inside_us: u64,
+    pub bytes: u64,
+}
+
+#[derive(Default)]
+struct Minute {
+    at: i64,
+    prints: u64,
+    missing: u64,
+    filled: u64,
+    /// From the kernel's receive stamp to the end of the core's work, of every print.
+    inside_ns: Vec<u32>,
+    /// The same from the read's return: a long wait before it is the network's (a lost segment holds what came after).
+    own_ns: Vec<u32>,
+    delays_us: Vec<i64>,
+    /// Times no print of any coin was heard for over [`QUIET_NS`]: what 16A.13's silence rule would have done.
+    quiet: u32,
+}
+
+/// The silence rule's second (16A.13).
+const QUIET_NS: i64 = 1_000_000_000;
+
+struct Counted {
+    out: BufWriter<File>,
+    bytes: u64,
+}
+
+impl Counted {
+    fn open(dir: &Path, name: &str, head: &str) -> io::Result<Counted> {
+        let path = dir.join(name);
+        let new = !path.exists();
+        let file = OpenOptions::new().create(true).append(true).open(path)?;
+        let mut c = Counted {
+            out: BufWriter::new(file),
+            bytes: 0,
+        };
+        if new && !head.is_empty() {
+            c.line(format_args!("{head}"))?;
+        }
+        Ok(c)
+    }
+
+    fn line(&mut self, args: std::fmt::Arguments<'_>) -> io::Result<()> {
+        let s = format!("{args}\n");
+        self.bytes += s.len() as u64;
+        self.out.write_all(s.as_bytes())
+    }
+}
+
+struct Day {
+    day: i64,
+    minutes: Counted,
+    missing: Counted,
+    events: Counted,
+    sends: Counted,
+}
+
+impl Day {
+    fn open(dir: &Path, day: i64) -> io::Result<Day> {
+        let d = date_of_day(day);
+        Ok(Day {
+            day,
+            minutes: Counted::open(dir, &format!("minutes-{d}.tsv"), MINUTES_HEAD)?,
+            missing: Counted::open(dir, &format!("missing-{d}.tsv"), "hour_utc\tcoin\tmissing")?,
+            events: Counted::open(dir, &format!("events-{d}.log"), "")?,
+            sends: Counted::open(
+                dir,
+                &format!("sends-{d}.tsv"),
+                "kind\torder\tcoin\tt_ms\theard_ns\tconn\tpx_e8\tqty_e8\ttrade_id\ttaker_buy",
+            )?,
+        })
+    }
+
+    fn bytes(&self) -> u64 {
+        self.minutes.bytes + self.missing.bytes + self.events.bytes + self.sends.bytes
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        for f in [
+            &mut self.minutes,
+            &mut self.missing,
+            &mut self.events,
+            &mut self.sends,
+        ] {
+            f.out.flush()?;
+        }
+        Ok(())
+    }
+}
+
+struct Window {
+    coin: u16,
+    order: u32,
+    until_ns: i64,
+}
+
+pub struct Disk {
+    dir: PathBuf,
+    names: Vec<String>,
+    new_names: Receiver<String>,
+    shared: Arc<Shared>,
+    day: Option<Day>,
+    minute: Minute,
+    /// again, unknown, bad, withheld, ring_lost at the last minute line.
+    last: [u64; 5],
+    hour: i64,
+    /// When the last market print in order was heard.
+    heard_ns: i64,
+    hour_missing: Vec<i64>,
+    history: Vec<VecDeque<PrintRec>>,
+    windows: Vec<Window>,
+    histogram: Vec<u64>,
+    /// Today's own count of the price steps, tomorrow's list.
+    count: DayCount,
+    totals: Totals,
+    closed_bytes: u64,
+}
+
+/// The value under which `q` of the sorted list lies.
+fn at(v: &[i64], q: f64) -> f64 {
+    let i = (v.len().saturating_sub(1) as f64 * q) as usize;
+    v.get(i).map_or(f64::NAN, |&us| us as f64 / 1000.0)
+}
+
+impl Disk {
+    pub fn new(
+        dir: &Path,
+        names: Vec<String>,
+        new_names: Receiver<String>,
+        shared: Arc<Shared>,
+    ) -> io::Result<Disk> {
+        std::fs::create_dir_all(dir)?;
+        Ok(Disk {
+            dir: dir.to_path_buf(),
+            names,
+            new_names,
+            shared,
+            day: None,
+            minute: Minute::default(),
+            last: [0; 5],
+            hour: 0,
+            heard_ns: 0,
+            hour_missing: Vec::new(),
+            history: Vec::new(),
+            windows: Vec::new(),
+            histogram: vec![0; BUCKETS],
+            count: DayCount::new(crate::clock::now_ns() / 1_000_000),
+            totals: Totals::default(),
+            closed_bytes: 0,
+        })
+    }
+
+    fn name(&self, coin: u16) -> &str {
+        self.names
+            .get(usize::from(coin))
+            .map_or("?", String::as_str)
+    }
+
+    fn day(&mut self, t_ns: i64) -> io::Result<&mut Day> {
+        let day = t_ns.div_euclid(DAY_MS * 1_000_000);
+        if self.day.as_ref().is_none_or(|d| day > d.day) {
+            if let Some(mut old) = self.day.take() {
+                old.flush()?;
+                self.closed_bytes += old.bytes();
+            }
+            self.day = Some(Day::open(&self.dir, day)?);
+        }
+        self.day
+            .as_mut()
+            .ok_or_else(|| io::Error::other("no day file"))
+    }
+
+    fn close_hour(&mut self, t_ns: i64) -> io::Result<()> {
+        let hour = self.hour;
+        let lost: Vec<(String, i64)> = self
+            .hour_missing
+            .iter_mut()
+            .enumerate()
+            .map(|(c, m)| (c, std::mem::take(m)))
+            .filter(|&(_, m)| m > 0)
+            .map(|(c, m)| (self.names.get(c).cloned().unwrap_or_default(), m))
+            .collect();
+        let d = self.day(t_ns)?;
+        for (name, m) in lost {
+            d.missing.line(format_args!("{}\t{name}\t{m}", hour % 24))?;
+        }
+        Ok(())
+    }
+
+    fn close_minute(&mut self) -> io::Result<()> {
+        let m = std::mem::take(&mut self.minute);
+        if m.at == 0 {
+            return Ok(());
+        }
+        let now = [
+            self.shared.again.load(Relaxed),
+            self.shared.unknown.load(Relaxed),
+            self.shared.bad.load(Relaxed),
+            self.shared.withheld.load(Relaxed),
+            self.shared.ring_lost.load(Relaxed),
+        ];
+        let d: [u64; 5] = std::array::from_fn(|i| now[i] - self.last[i]);
+        self.last = now;
+        let mut v = m.delays_us;
+        v.sort_unstable();
+        let mut inside = m.inside_ns;
+        inside.sort_unstable();
+        let mut own = m.own_ns;
+        own.sort_unstable();
+        let us = |v: &[u32], q: f64| {
+            let i = (v.len().saturating_sub(1) as f64 * q) as usize;
+            v.get(i).map_or(0.0, |&ns| f64::from(ns) / 1000.0)
+        };
+        let t_ns = m.at * MINUTE_NS;
+        let of_day = m.at.rem_euclid(1440);
+        let day = self.day(t_ns)?;
+        day.minutes.line(format_args!(
+            "{:02}:{:02}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{}",
+            of_day / 60,
+            of_day % 60,
+            m.prints,
+            d[0],
+            m.missing,
+            m.filled,
+            d[3],
+            d[1],
+            d[2],
+            at(&v, 0.5),
+            at(&v, 0.9),
+            at(&v, 0.99),
+            us(&inside, 0.5),
+            us(&inside, 0.99),
+            us(&inside, 0.999),
+            us(&inside, 1.0),
+            us(&own, 0.999),
+            us(&own, 1.0),
+            d[4],
+        ))?;
+        if m.quiet > 0 {
+            day.events.line(format_args!(
+                "{t_ns}\tsilence\twould have been silent {} times",
+                m.quiet
+            ))?;
+        }
+        day.flush()?;
+        v.clear();
+        inside.clear();
+        own.clear();
+        (self.minute.delays_us, self.minute.inside_ns) = (v, inside);
+        self.minute.own_ns = own;
+        Ok(())
+    }
+
+    fn print_line(sends: &mut Counted, name: &str, order: u32, p: &PrintRec) -> io::Result<()> {
+        sends.line(format_args!(
+            "p\t{order}\t{name}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            p.t_ms,
+            p.heard_ns,
+            p.slot,
+            p.px,
+            p.qty,
+            p.id,
+            u8::from(p.flags & TAKER_BUY != 0),
+        ))
+    }
+
+    fn print(&mut self, p: PrintRec) -> io::Result<()> {
+        let minute = p.heard_ns.div_euclid(MINUTE_NS);
+        if minute > self.minute.at {
+            self.close_minute()?;
+            self.minute.at = minute;
+        }
+        let hour = minute.div_euclid(60);
+        if hour > self.hour {
+            if self.hour != 0 {
+                // Into the file of the hour's own day.
+                self.close_hour(self.hour * 60 * MINUTE_NS)?;
+            }
+            self.hour = hour;
+        }
+        self.day(p.heard_ns)?;
+        let c = usize::from(p.coin);
+        if c >= self.history.len() {
+            self.history.resize_with(c + 1, VecDeque::new);
+            self.hour_missing.resize(c + 1, 0);
+        }
+        if p.flags & MARKET != 0 {
+            let taker_buy = p.flags & TAKER_BUY != 0;
+            if let Some((day, got)) = self.count.print(c, p.px, taker_buy, p.t_ms, p.id) {
+                let named: Vec<(String, i64)> = got
+                    .into_iter()
+                    .map(|(c, s)| (self.names.get(c).cloned().unwrap_or_default(), s))
+                    .collect();
+                steps::save(&self.dir, day, &named)?;
+            }
+        }
+        let late = p.flags & LATE != 0;
+        let gap = u64::from(p.gap);
+        self.totals.prints += 1;
+        self.totals.missing += gap;
+        self.totals.filled_late += u64::from(late);
+        self.minute.prints += 1;
+        self.minute.missing += gap;
+        self.minute.filled += u64::from(late);
+        if let Some(m) = self.hour_missing.get_mut(c) {
+            *m += i64::from(p.gap) - i64::from(late);
+        }
+        // The news delay is of a print as first heard; a late one came by the other way round.
+        if !late && p.flags & MARKET != 0 {
+            if self.heard_ns > 0 && p.heard_ns - self.heard_ns > QUIET_NS {
+                self.minute.quiet += 1;
+            }
+            self.heard_ns = p.heard_ns;
+            let us = (p.heard_ns - p.t_ms * 1_000_000) / 1000;
+            self.minute.delays_us.push(us);
+            let bucket = (us.max(0) / 100).min(BUCKETS as i64 - 1) as usize;
+            if let Some(b) = self.histogram.get_mut(bucket) {
+                *b += 1;
+            }
+        }
+        self.minute.inside_ns.push(p.wait_ns);
+        self.minute.own_ns.push(p.own_ns);
+        self.totals.max_inside_us = self.totals.max_inside_us.max(u64::from(p.wait_ns / 1000));
+        if let Some(h) = self.history.get_mut(c) {
+            while h
+                .front()
+                .is_some_and(|f| p.heard_ns - f.heard_ns > BEFORE_NS)
+            {
+                h.pop_front();
+            }
+            h.push_back(p);
+        }
+        self.windows.retain(|w| w.until_ns >= p.heard_ns);
+        if let Some(day) = self.day.as_mut() {
+            let name = self.names.get(c).map_or("?", String::as_str);
+            for w in self.windows.iter().filter(|w| w.coin == p.coin) {
+                Self::print_line(&mut day.sends, name, w.order, &p)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn note(&mut self, note: Note, at_ns: i64) -> io::Result<()> {
+        self.day(at_ns)?
+            .events
+            .line(format_args!("{at_ns}\tnote\t{note:?}"))?;
+        let Note::Bounce {
+            coin,
+            side,
+            sig_ms,
+            reference,
+            extreme,
+            sent: Ok(order),
+        } = note
+        else {
+            return Ok(());
+        };
+        let name = self.name(coin.0).to_string();
+        let Some(day) = self.day.as_mut() else {
+            return Ok(());
+        };
+        day.sends.line(format_args!(
+            "send\t{}\t{name}\t{sig_ms}\t{at_ns}\t{side:?}\treference {reference}\textreme {extreme}\twould have been late by {} ms",
+            order.0,
+            late_by(at_ns, sig_ms)
+        ))?;
+        for p in self.history.get(usize::from(coin.0)).into_iter().flatten() {
+            if at_ns - p.heard_ns <= BEFORE_NS {
+                Self::print_line(&mut day.sends, &name, order.0, p)?;
+            }
+        }
+        self.windows.push(Window {
+            coin: coin.0,
+            order: order.0,
+            until_ns: at_ns + AFTER_NS,
+        });
+        Ok(())
+    }
+
+    fn take(&mut self, r: Rec) -> io::Result<()> {
+        match r {
+            Rec::Print(p) => self.print(p),
+            Rec::Note { note, at_ns } => self.note(note, at_ns),
+            Rec::Risk(r) => crate::risk::save(&self.dir, &r),
+            Rec::Blind {
+                coin,
+                sig_ms,
+                why,
+                at_ns,
+            } => {
+                let name = self.name(coin).to_string();
+                self.day(at_ns)?.events.line(format_args!(
+                    "{at_ns}\tblind\t{name}\tsig_ms {sig_ms}\t{why:?}"
+                ))
+            }
+            Rec::Census { census, at_ns } => self
+                .day(at_ns)?
+                .events
+                .line(format_args!("{at_ns}\tcoins\t{census:?}")),
+            Rec::Alarm { what, at_ns } => {
+                eprintln!("ALARM: {what:?}");
+                self.day(at_ns)?
+                    .events
+                    .line(format_args!("{at_ns}\talarm\t{what:?}"))
+            }
+            Rec::PositionAsked { coin, at_ns } => {
+                let name = self.name(coin).to_string();
+                self.day(at_ns)?.events.line(format_args!(
+                    "{at_ns}\tposition asked\t{name}\tnot answered: the simulator keeps no account"
+                ))
+            }
+            Rec::Link { slot, what, at_ns } => {
+                self.totals.lost_links += u64::from(matches!(
+                    what,
+                    crate::engine::LinkWhat::Lost(_) | crate::engine::LinkWhat::Silent
+                ));
+                self.day(at_ns)?
+                    .events
+                    .line(format_args!("{at_ns}\tconnection {slot}\t{what:?}"))
+            }
+            Rec::Hole {
+                coin,
+                missing,
+                at_ns,
+            } => {
+                self.totals.holes += 1;
+                self.count.hole(usize::from(coin));
+                let name = self.name(coin).to_string();
+                self.day(at_ns)?
+                    .events
+                    .line(format_args!("{at_ns}\thole\t{name}\t{missing} ids lost"))
+            }
+        }
+    }
+
+    fn finish(mut self) -> io::Result<Totals> {
+        let t_ns = self.minute.at * MINUTE_NS;
+        if t_ns != 0 {
+            self.close_hour(t_ns)?;
+        }
+        self.close_minute()?;
+        let n: u64 = self.histogram.iter().sum();
+        for (k, q) in [0.5, 0.9, 0.99].into_iter().enumerate() {
+            let mut left = (n as f64 * q).ceil() as u64;
+            let bucket = self.histogram.iter().position(|&c| {
+                let here = c >= left;
+                left = left.saturating_sub(c);
+                here && c > 0
+            });
+            self.totals.delay_ms[k] = bucket.map_or(f64::NAN, |b| b as f64 / 10.0);
+        }
+        if let Some(mut d) = self.day.take() {
+            d.flush()?;
+            self.closed_bytes += d.bytes();
+        }
+        self.totals.bytes = self.closed_bytes;
+        Ok(self.totals)
+    }
+
+    /// Until the first thread is gone and the ring is empty. A write error stops the bot: a record it cannot keep is a fault.
+    pub fn run(
+        mut self,
+        mut ring: Consumer<Rec>,
+        engine_done: &std::sync::atomic::AtomicBool,
+    ) -> io::Result<Totals> {
+        let started = crate::clock::now_ns();
+        self.day(started)?
+            .events
+            .line(format_args!("{started}\tstart\tpid {}", std::process::id()))?;
+        loop {
+            let done = engine_done.load(std::sync::atomic::Ordering::Acquire);
+            while let Ok(n) = self.new_names.try_recv() {
+                self.names.push(n);
+            }
+            let mut any = false;
+            while let Some(r) = ring.pop() {
+                any = true;
+                if let Err(e) = self.take(r) {
+                    self.shared.stop.store(true, Relaxed);
+                    return Err(e);
+                }
+            }
+            if !any {
+                if done {
+                    return self.finish();
+                }
+                std::thread::sleep(std::time::Duration::from_millis(1));
+            }
+        }
+    }
+}

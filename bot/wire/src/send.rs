@@ -26,6 +26,8 @@ pub enum Unsendable {
     Quantity,
     /// `session.logon` asks for an Ed25519 key.
     Key,
+    /// Answered by a REST list, not by a request.
+    List,
 }
 
 /// The parameters of one request in the order of their names, as the signature wants them.
@@ -140,6 +142,8 @@ impl Writer {
                 self.by_id(b"q", "order.status", id, c, now_ms, out);
                 Ok(())
             }
+            // Not a request of the order road: the hands answer it from the positions list.
+            Act::AskPosition { .. } => Err(Unsendable::List),
         }
     }
 
