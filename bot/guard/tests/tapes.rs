@@ -214,7 +214,7 @@ impl W {
             if alive && clock % 100 == 0 {
                 let mut b = [0; pulse::BEAT_MAX];
                 let names = names.iter().map(|n| Symbol::new(n).unwrap());
-                let n = pulse::write(&mut b, mono, 9, names);
+                let (n, _) = pulse::write(&mut b, mono, 9, names);
                 self.last = self.g.beat(&b[..n], mono);
                 self.spoke = clock;
             }

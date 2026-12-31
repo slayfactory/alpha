@@ -101,7 +101,8 @@ impl Default for Windows {
 #[derive(Debug)]
 pub struct Writer {
     start: u64,
-    account: Account,
+    /// For the life of the process: a thread that signs what it sends has it too.
+    account: &'static Account,
     adopted: Adopted,
     pub windows: Windows,
 }
@@ -110,7 +111,7 @@ impl Writer {
     pub fn new(start: u64, account: Account) -> Writer {
         Writer {
             start,
-            account,
+            account: Box::leak(Box::new(account)),
             adopted: Adopted::new(),
             windows: Windows::default(),
         }
@@ -120,8 +121,8 @@ impl Writer {
         self.start
     }
 
-    pub fn account(&self) -> &Account {
-        &self.account
+    pub fn account(&self) -> &'static Account {
+        self.account
     }
 
     /// Cancel and question order `id` by this text from now on: an order of an earlier run. The [`crate::Hearer`] is told the same.

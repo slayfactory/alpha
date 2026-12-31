@@ -20,13 +20,8 @@ pub const KEY_HEADER: &str = "X-MBX-APIKEY";
 /// The trade list's widest page.
 const PAGE: u64 = 1_000;
 
-fn signed(
-    w: &Writer,
-    path: &[u8],
-    now_ms: u64,
-    out: &mut Vec<u8>,
-    params: impl FnOnce(&mut Fixed<256>),
-) {
+/// The path and its query without the time and the signature: [`stamp`] finishes it, at the moment it is sent.
+fn unsigned(w: &Writer, path: &[u8], out: &mut Vec<u8>, params: impl FnOnce(&mut Fixed<256>)) {
     let mut query = Fixed::<256>::default();
     params(&mut query);
     if w.windows.other_ms > 0 {
@@ -34,14 +29,32 @@ fn signed(
         num::put_int(&mut query, w.windows.other_ms);
         query.put(b"&");
     }
-    query.put(b"timestamp=");
-    num::put_int(&mut query, now_ms);
     out.clear();
     out.put(path);
     out.put(b"?");
     out.put(query.as_bytes());
+}
+
+/// The time and the signature of a request whose path ends where its parameters do.
+pub fn stamp(account: &crate::Account, now_ms: u64, out: &mut Vec<u8>) {
+    out.put(b"timestamp=");
+    num::put_int(out, now_ms);
+    let from = out.iter().position(|&b| b == b'?').map_or(0, |at| at + 1);
+    let mut signed = Fixed::<384>::default();
+    signed.put(out.get(from..).unwrap_or(&[]));
     out.put(b"&signature=");
-    w.account().sign(query.as_bytes(), true, out);
+    account.sign(signed.as_bytes(), true, out);
+}
+
+fn signed(
+    w: &Writer,
+    path: &[u8],
+    now_ms: u64,
+    out: &mut Vec<u8>,
+    params: impl FnOnce(&mut Fixed<256>),
+) {
+    unsigned(w, path, out, params);
+    stamp(w.account(), now_ms, out);
 }
 
 /// `GET`: every open order of the account.
@@ -111,8 +124,8 @@ pub struct RestingStop<'a> {
 }
 
 /// `POST`: the stop.
-pub fn resting_stop(w: &Writer, stop: &RestingStop<'_>, now_ms: u64, out: &mut Vec<u8>) {
-    signed(w, b"/fapi/v1/algoOrder", now_ms, out, |q| {
+pub fn resting_stop(w: &Writer, stop: &RestingStop<'_>, out: &mut Vec<u8>) {
+    unsigned(w, b"/fapi/v1/algoOrder", out, |q| {
         q.put(b"algoType=CONDITIONAL&clientAlgoId=");
         put_stop_id(q, stop.id);
         q.put(match stop.side {
@@ -127,8 +140,8 @@ pub fn resting_stop(w: &Writer, stop: &RestingStop<'_>, now_ms: u64, out: &mut V
 }
 
 /// `DELETE`: one resting stop by its id.
-pub fn cancel_resting_stop(w: &Writer, id: ClientId, now_ms: u64, out: &mut Vec<u8>) {
-    signed(w, b"/fapi/v1/algoOrder", now_ms, out, |q| {
+pub fn cancel_resting_stop(w: &Writer, id: ClientId, out: &mut Vec<u8>) {
+    unsigned(w, b"/fapi/v1/algoOrder", out, |q| {
         q.put(b"clientAlgoId=");
         put_stop_id(q, id);
         q.put(b"&");
@@ -142,18 +155,18 @@ fn put_symbol(q: &mut impl Sink, symbol: &crate::Symbol) {
 }
 
 /// `DELETE`: every open order of one coin, the plain ones or (`algo`) the conditional ones.
-pub fn cancel_all(w: &Writer, symbol: &crate::Symbol, algo: bool, now_ms: u64, out: &mut Vec<u8>) {
+pub fn cancel_all(w: &Writer, symbol: &crate::Symbol, algo: bool, out: &mut Vec<u8>) {
     let path: &[u8] = if algo {
         b"/fapi/v1/algoOpenOrders"
     } else {
         b"/fapi/v1/allOpenOrders"
     };
-    signed(w, path, now_ms, out, |q| put_symbol(q, symbol));
+    unsigned(w, path, out, |q| put_symbol(q, symbol));
 }
 
 /// `POST`: the exchange cancels the coin's orders `ms` from now unless told again; 0 = no longer.
-pub fn countdown(w: &Writer, symbol: &crate::Symbol, ms: u64, now_ms: u64, out: &mut Vec<u8>) {
-    signed(w, b"/fapi/v1/countdownCancelAll", now_ms, out, |q| {
+pub fn countdown(w: &Writer, symbol: &crate::Symbol, ms: u64, out: &mut Vec<u8>) {
+    unsigned(w, b"/fapi/v1/countdownCancelAll", out, |q| {
         q.put(b"countdownTime=");
         num::put_int(q, ms);
         q.put(b"&");
@@ -198,7 +211,9 @@ impl Hearer {
                 // any row is a trade: the caller counts them
                 List::Commissions => Some(()),
                 List::Positions => row.get(b"updateTime").and_then(Val::int).and_then(|t| {
-                    self.position(row, b"symbol", b"positionAmt", b"positionSide", t, sink)
+                    let keys: [&[u8]; 4] =
+                        [b"symbol", b"positionAmt", b"positionSide", b"entryPrice"];
+                    self.position(row, keys, t, sink)
                 }),
             };
             if read.is_none() {

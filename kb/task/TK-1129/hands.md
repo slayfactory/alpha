@@ -32,7 +32,10 @@ nothing until the guard answers that it has not fired; a guard that has fired sa
   are in the air. The mark is written by its own thread, so a hung disk holds no close. An answer not whole 3 s after its request is
   given up (`http::Client::whole`).
 - A guard started again beside a living bot: the bot's socket keeps the guard's path and connects again after a refused send; a bot
-  that lost its guard opens nothing until a guard answers `Well`. The guard's pause delays its judgement by 300 ms once, not each time.
+  that lost its guard opens nothing until a guard answers `Well`. After a pause of its own the guard judges the silence once it has
+  run 1 s without one, 1.8 s after the first at most. A pulse names every held coin first (128 names); a cut one judges no stranger.
+- Names are resolved at the start and kept (`net::addr`, both programs); asked again beside, never in the way of a sale.
+- The time is asked once a second at most, not in a pause.
 - At firing the orders of the named coins are cancelled and the positions read at once. If that read fails, is held by `429` or is not
   back in 300 ms, the closes go from the last one: hedge mode refuses what is not there.
 - A cancel refused or unanswered goes again 1 s later. `Flat` is said only on both lists asked after the last cancel's answer.
@@ -49,9 +52,21 @@ nothing until the guard answers that it has not fired; a guard that has fired sa
   mark is a fired one. A guard killed while its disk hung may have no mark of the firing.
 
 **The clock**: the one who syncs it says the uncertainty (`Hands::clock_error`, half of the best round trip of the last minute). Over
-2 ms (a setting), or nothing said for 2 minutes, closes entries and nothing else. Today only tests call it.
+2 ms (a setting), or nothing said for 2 minutes, closes entries and nothing else. Today only tests call it. A `-1021`, or a wall
+clock that jumps 20 ms against the monotonic one: the exchange's time is asked (`net::skew`, one code with the guard), entries close,
+a refused close goes again, the same, with the learned time. An answer that shows the clock where it was (a request late on its way)
+opens at once; a moved or jumped clock stays shut until an answer within the limit, or the syncer's word 60 s after the answer.
 
-**What rests on the exchange for a dead bot** (never on the hot path: after the core's takes and closes)
+**One pause, one budget**: `429` / `418` / `503` on any REST question (lists, stops, countdowns, leverage, time) stop them all for
+`Retry-After` (10 s / 120 s / 5 s if none), with `Paused` once a minute. Countdowns are counted in the minute's weight, never held
+back by it.
+
+**A restart while REST fails**: with coins in the state file their names go to the guard from the first turn; after 700 ms without
+lists the core is told them on the file's word, twice, with `Blind`, and sells (hedge mode refuses what is too much). Entries wait.
+
+**What rests on the exchange for a dead bot** (never on the hot path; one loop, on a change or each 10 ms, one request a turn, on
+its own thread, stamped when sent: the stops and countdowns that must stand beside those the answers and lists say stand. A
+difference 2 s old is `Unguarded` / `Uncounted`, again each minute, and closes its coin to entries; 10 s old, every coin)
 - A `STOP_MARKET` of the whole side (`/fapi/v1/algoOrder`, `closePosition`, by the last price), 10 % from the first fill (a setting,
   on by default), cancelled when the side is flat; the start learns the old ones from their own list. The long walk with a 20 % one
   is the walk without it, lot for lot; at 10 % the made tape jumps over a few of our stops in one print, and those lots end too.
@@ -60,9 +75,12 @@ nothing until the guard answers that it has not fired; a guard that has fired sa
   left a stopped lot with no close. A man is told again each minute while the words differ or the refusals go on. In the long walk with
   the lists failing 60 s from the first refusal (account polled) the longest a stopped lot stayed open is 8.0 s; at `d9b832b17` it was
   63.6 s, 22 lots over 15 s (made time, measured).
-- `countdownCancelAll` of 120 s for each coin with a resting entry, set again every 30 s while anything of ours rests there, switched
-  off when nothing does (weight 10 each).
-- At the start every coin must be cross at 10x (`/fapi/v1/symbolConfig`, one request), else nothing is sent.
+- `countdownCancelAll` of 120 s for each coin with a resting entry, set again every 30 s while anything of ours rests there, the
+  coins spread over the 30 s; switched off once nothing has rested for 30 s (weight 10 each).
+- The stop is of a lot: a lot that opens where another closed gets its own level; a stop with no lot is cancelled; a code that leaves
+  a lot bare is told at once. The exchange's list of stops is read each minute while one stands.
+- A coin that is not cross at 10x in `/fapi/v1/symbolConfig`, or is not in it, takes no entry (`Mode`, one alarm a reading); read at
+  the start and each hour.
 - `Hands::cancel_all` (for the program's stop) and the guard cancel by both roads; the guard takes a stop away only once its side is
   flat.
 
@@ -86,10 +104,12 @@ far end, gives the text alone 8.5 us cold, 0.8 us warm.
 10. **Whether `countdownCancelAll` leaves the resting stop alone: not known.** If it cancels it, the stop of a dead bot is gone 120 s
     after the last heartbeat.
 11. The round trip to the clock from the bot's machine: over 4 ms and nothing is opened.
+12. The code of a close under 5 $ (`-4164` assumed): the core and the guard try it once in 10 s, with the alarm each minute.
 
 **Not covered**
 - Machine or network dead: neither the bot nor the guard sells; the resting stop holds the coins, the countdown takes the entries.
-- A stop that the exchange refuses is said (`Unguarded`) and not tried again until the side is flat.
+- A stop that the exchange refuses is said (`Unguarded`) and tried again every 10 s (5 s for a price already past).
+- Over 64 coins with entries in a minute, the countdowns take the whole of the hands' 1 200 weight and the lists wait.
 - A fill by the resting stop while the bot was dead is a trade the state has not seen: the next start needs the flag.
 - After the guard has closed something, or after a crash before the last write, the next start refuses the account (the flag).
 - Lots are not restored: the core sells what it finds (two words of the account).

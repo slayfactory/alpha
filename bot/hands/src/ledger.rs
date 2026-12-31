@@ -116,15 +116,17 @@ impl Ledger {
             .map_or(0, |h| h.qty)
     }
 
-    /// The account's word replaces the count of coins (at the start). Their price is not known.
-    pub fn hold(&mut self, held: impl Iterator<Item = (Coin, Side, Qty)>) {
+    /// The account's word replaces the count of coins. Their cost is the count's average, else at `px`, the account's entry price
+    /// (0 = not told).
+    pub fn hold(&mut self, held: impl Iterator<Item = (Coin, Side, Qty, Px)>) {
         let before = self.held;
         self.held = [FLAT; HELD];
-        for (i, (coin, side, qty)) in held.enumerate() {
-            let cost = before
-                .iter()
-                .find(|h| h.coin == coin && h.side == side && h.qty == qty)
-                .map_or(0, |h| h.cost);
+        for (i, (coin, side, qty, px)) in held.enumerate() {
+            let same = |h: &&Holding| h.coin == coin && h.side == side && h.qty > 0 && h.cost > 0;
+            let cost = before.iter().find(same).map_or_else(
+                || narrow(i128::from(px) * i128::from(qty) / i128::from(E8)),
+                |h| narrow(i128::from(h.cost) * i128::from(qty) / i128::from(h.qty)),
+            );
             match self.held.get_mut(i) {
                 Some(to) => {
                     *to = Holding {
@@ -163,6 +165,13 @@ impl Ledger {
             open: true,
             ..EMPTY
         };
+    }
+
+    /// An order that never was: the exchange refused its stamp and it is to be sent again. Its row is given up.
+    pub fn unsent(&mut self, id: OrderId) {
+        if let Some(r) = self.row_mut(id) {
+            *r = EMPTY;
+        }
     }
 
     /// A row read back from disk.

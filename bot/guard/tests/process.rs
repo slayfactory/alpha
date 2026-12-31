@@ -104,7 +104,7 @@ fn role_bot() {
             last = mono_ns();
             let mut b = [0; BEAT_MAX];
             let name = [Symbol::new(b"AUSDT").unwrap()].into_iter();
-            let n = pulse::write(&mut b, last, 1, name);
+            let (n, _) = pulse::write(&mut b, last, 1, name);
             let _ = p.beat(&b[..n]);
         }
         while let Some(reply) = p.reply() {
