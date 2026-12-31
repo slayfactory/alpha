@@ -101,7 +101,7 @@ fn a_turn_of_the_feed_allocates_nothing() {
 
 #[test]
 fn a_turn_with_the_core_and_the_simulator_allocates_nothing() {
-    let mut core = Dry::new(COINS, Default::default());
+    let mut core = Dry::new(COINS, Default::default(), None);
     for c in 0..COINS {
         let rules = Rules::new(10_000, 100_000_000, 500_000_000, true, false, Some(10_000));
         core.rules(alpha_bot::types::Coin(c as u16), rules);

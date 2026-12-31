@@ -1,4 +1,4 @@
-//! `alpha-bot-live run --dir DIR [--conns 2] [--spin] [--cpu N] [--minutes M] [--coins N] [--feed-only]` — the dry run: the
+//! `alpha-bot-live run --dir DIR [--conns 2] [--spin] [--cpu N] [--minutes M] [--coins N] [--late-ms N] [--feed-only]` — the dry run: the
 //! core on the live prints with its orders at the simulator; with `--feed-only` the feed, the counts and the log alone. No key,
 //! no order. `marketlot` — contracts whose largest market order is under 500 $. `warm --dir DIR` — only fetches the past the core needs and says how far it got.
 //! `alpha-bot-live joincheck SYMBOL YYYY-MM-DD` — the join of raw prints beside the exchange's aggregate
@@ -91,7 +91,9 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
     let engine = if feed_only {
         first_thread(sym, NoCore, producer, &shared, cmd_rx, (conns, spin, cpu))?
     } else {
-        let core = Dry::new(names.len() + SPARE, risk::load(&dir)?);
+        // Off unless asked for: a host far from the exchange sends nothing under it.
+        let late_ms = a.number("--late-ms")?;
+        let core = Dry::new(names.len() + SPARE, risk::load(&dir)?, late_ms);
         first_thread(sym, core, producer, &shared, cmd_rx, (conns, spin, cpu))?
     };
     let (started, cpu_at_start) = (now_ns(), process_cpu_ns());

@@ -1,5 +1,5 @@
-//! The dry run's paper chain: spec 17's trade through [`Dry`], driven as the first thread drives it (a `Clock` while
-//! `deadline()` is not after now, then the print). On srv the news is too late for any send, so only this shows the chain.
+//! The dry run's paper chain: spec 17's trade through [`Dry`], driven as the first thread drives it (the print's stamp, a
+//! `Clock` while `deadline()` is not after now, then the print).
 
 #![cfg(target_os = "linux")]
 
@@ -19,6 +19,8 @@ struct Run {
     core: Dry,
     out: Out,
     now_ms: i64,
+    /// From a print's stamp to hearing it.
+    delay_ms: i64,
     sent: u32,
     closed: u32,
 }
@@ -37,22 +39,29 @@ impl Run {
         }
     }
 
+    fn due(&mut self, at: i64) {
+        for _ in 0..1_000 {
+            if self.core.deadline().is_none_or(|d| d > at) {
+                return;
+            }
+            self.give(at, Event::Clock);
+        }
+        panic!("a deadline that never moves");
+    }
+
     /// The thread's turns up to `ms`: one a millisecond.
     fn until(&mut self, ms: i64) {
         while self.now_ms < ms {
             self.now_ms += 1;
-            let at = self.now_ms * NS_IN_MS;
-            for _ in 0..1_000 {
-                if self.core.deadline().is_none_or(|d| d > at) {
-                    break;
-                }
-                self.give(at, Event::Clock);
-            }
+            self.due(self.now_ms * NS_IN_MS);
         }
     }
 
     fn one(&mut self, t_ms: i64, px: Px, coins: i64, taker_buy: bool) {
-        self.until(t_ms);
+        let heard = t_ms + self.delay_ms;
+        self.until(heard - 1);
+        self.core.stamp(t_ms);
+        self.due(heard * NS_IN_MS);
         let print = Print {
             coin: Coin(0),
             px,
@@ -61,13 +70,29 @@ impl Run {
             id: 0,
             taker_buy,
         };
-        self.give(t_ms * NS_IN_MS, Event::Print(print));
+        self.give(heard * NS_IN_MS, Event::Print(print));
     }
 }
 
 #[test]
 fn the_told_trade_is_sent_filled_and_closed_on_paper() {
-    let mut core = Dry::new(1, Default::default());
+    assert_eq!(
+        told_trade(None, 0),
+        (1, 2),
+        "the entry; the take and the rest"
+    );
+    assert_eq!(told_trade(Some(16), 0), (1, 2), "in time under the limit");
+}
+
+#[test]
+fn far_from_the_exchange_only_the_limit_stops_the_send() {
+    assert_eq!(told_trade(None, 118), (1, 2), "as in the replay");
+    assert_eq!(told_trade(Some(16), 118), (0, 0), "16A.13");
+}
+
+/// (entries sent, lots' parts closed)
+fn told_trade(late_ms: Option<i64>, delay_ms: i64) -> (u32, u32) {
+    let mut core = Dry::new(1, Default::default(), late_ms);
     core.rules(
         Coin(0),
         Rules::new(1_000, E8 / 10, 5 * E8, true, false, Some(1_000)),
@@ -76,6 +101,7 @@ fn the_told_trade_is_sent_filled_and_closed_on_paper() {
         core,
         out: Out::default(),
         now_ms: H + 52_196 - 1_100_000,
+        delay_ms,
         sent: 0,
         closed: 0,
     };
@@ -92,7 +118,6 @@ fn the_told_trade_is_sent_filled_and_closed_on_paper() {
     r.one(H + 53_197, p(103_530), 1, true);
     r.one(H + 53_197, p(96_600), 1, false);
     r.one(H + 53_198, p(104_000), 1_000, true);
-    assert_eq!(r.sent, 1, "the entry");
     for (ms, px, buy) in [
         (53_200, 104_060, true),
         (53_201, 104_130, true),
@@ -114,5 +139,5 @@ fn the_told_trade_is_sent_filled_and_closed_on_paper() {
         };
         t += 250;
     }
-    assert_eq!(r.closed, 2, "the take and the rest, each closed");
+    (r.sent, r.closed)
 }

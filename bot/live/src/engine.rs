@@ -240,6 +240,7 @@ impl<C: LiveCore> Hub<C> {
         let at = stamp.got_ns + self.shared.offset_ns.load(Relaxed);
         if t.market {
             if in_order {
+                self.core.stamp(t.t_ms);
                 self.due(at);
                 self.ask(Timed {
                     at,

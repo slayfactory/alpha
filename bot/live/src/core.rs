@@ -2,6 +2,10 @@
 //! ([`LiveCore`]). [`Dry`] is step (a) of the ladder: the core's orders go to the simulator of the tape (`sim`, M7), fed by the
 //! live prints, 4 ms to arrive and 4 ms to be heard of: lots live and close on paper, nothing leaves the process. [`NoCore`] is
 //! the feed alone.
+//!
+//! With no late limit (a host far from the exchange, where every news is older than 16A.13 allows) the core and the simulator
+//! live on the exchange's stamps, as the replay does: a print is heard 4 ms after its stamp, whenever it really came. The disk
+//! thread writes on each send how late it would have been. With a limit the core gets the real time of hearing.
 
 pub use alpha_bot::main_loop::Core;
 
@@ -16,6 +20,8 @@ pub trait LiveCore: Core {
     fn rules(&mut self, _coin: Coin, _rules: Rules) {}
     /// The close of a past minute, for the still window.
     fn minute_close(&mut self, _coin: Coin, _open_ms: i64, _px: Px) {}
+    /// The exchange's stamp of the print about to be given, before the clock events due before it.
+    fn stamp(&mut self, _t_ms: i64) {}
     /// What must survive a restart.
     fn risk(&self) -> Option<Risk> {
         None
@@ -36,6 +42,8 @@ const HELD: usize = 32;
 const GROUP: usize = 4096;
 /// A millisecond with no later print is given to the simulator this long after it was first heard.
 const FLUSH_NS: Ns = 2 * NS_IN_MS;
+/// On the exchange's stamps the clock never stays further than this behind the real one: silence still shows.
+const LAG_NS: Ns = 1_000 * NS_IN_MS;
 
 /// The prints of the millisecond under way of a coin with orders: the simulator takes a millisecond at a time.
 struct Group {
@@ -44,18 +52,32 @@ struct Group {
     heard: Ns,
 }
 
+/// The clock of a run on the exchange's stamps.
+struct Replay {
+    /// The newest stamp heard, as the replay would hear it.
+    seen: Ns,
+    /// The last time given to the core: it never goes back.
+    now: Ns,
+}
+
 pub struct Dry {
     bot: Bot,
     sim: Sim<NoBook>,
     groups: Vec<Group>,
     used: usize,
+    replay: Option<Replay>,
 }
 
 impl Dry {
-    /// `coins` = the room of the table: a new listing takes a spare place. `risk` as read from disk.
-    pub fn new(coins: usize, risk: Risk) -> Dry {
+    /// `coins` = the room of the table: a new listing takes a spare place. `risk` as read from disk. `late_ms` = the limit of
+    /// 16A.13 on the real age of the news; `None` = off, and the run is on the exchange's stamps.
+    pub fn new(coins: usize, risk: Risk, late_ms: Option<i64>) -> Dry {
         // Silence, the warm-up and the checks are the core's; every coin is not traded until its rules come.
-        let mut bot = Bot::new(Settings::default(), &vec![Rules::default(); coins]);
+        let settings = Settings {
+            late_ms: late_ms.unwrap_or(i64::MAX),
+            ..Settings::default()
+        };
+        let mut bot = Bot::new(settings, &vec![Rules::default(); coins]);
         bot.set_risk(risk);
         let mut sim = Sim::new(Road::default(), NoBook, Vec::new());
         sim.set_step(Coin(coins.saturating_sub(1) as u16), 0);
@@ -70,6 +92,7 @@ impl Dry {
                 })
                 .collect(),
             used: 0,
+            replay: late_ms.is_none().then_some(Replay { seen: 0, now: 0 }),
         }
     }
 
@@ -125,6 +148,44 @@ impl Dry {
         }
     }
 
+    /// The first thing the core, the simulator or a millisecond waiting wants done.
+    fn due(&self) -> Option<Ns> {
+        [
+            self.bot.deadline(),
+            self.sim.next_heard(),
+            self.sim.deadline().map(|ms| ms * NS_IN_MS),
+            self.flush_due(),
+        ]
+        .into_iter()
+        .flatten()
+        .min()
+    }
+
+    /// Does the first thing due by `t.at`.
+    fn clock(&mut self, t: Timed, out: &mut Out) {
+        if let Some(ms) = self.sim.deadline().filter(|ms| ms * NS_IN_MS <= t.at) {
+            // The tape of the milliseconds before the cancel arrives comes first.
+            for g in self.groups.iter_mut().take(self.used) {
+                if g.prints.first().is_some_and(|p| p.t_ms < ms) {
+                    Self::flush(&mut self.sim, g);
+                }
+            }
+            self.sim.advance(ms);
+        } else if self.sim.next_heard().is_some_and(|at| at <= t.at) {
+            if let Some(a) = self.sim.hear() {
+                self.give(a, out);
+            }
+        } else if self.flush_due().is_some_and(|at| at <= t.at) {
+            for g in self.groups.iter_mut().take(self.used) {
+                if g.heard + FLUSH_NS <= t.at {
+                    Self::flush(&mut self.sim, g);
+                }
+            }
+        } else {
+            self.give(t, out);
+        }
+    }
+
     fn flush_due(&self) -> Option<Ns> {
         self.groups
             .iter()
@@ -137,46 +198,45 @@ impl Dry {
 
 impl Core for Dry {
     /// One thing a call, as the loop asks: a print, or for a clock the first of what is due.
-    fn on(&mut self, t: Timed, out: &mut Out) {
+    fn on(&mut self, mut t: Timed, out: &mut Out) {
+        if let Some(r) = self.replay.as_mut() {
+            t.at = match t.ev {
+                Event::Clock => {
+                    let by = r.seen.max(t.at.saturating_sub(LAG_NS));
+                    match self.due().filter(|&d| d <= by) {
+                        Some(d) => d,
+                        None => return,
+                    }
+                }
+                Event::Print(p) => (p.t_ms + Road::default().news_ms) * NS_IN_MS,
+                Event::Answer(_) => t.at,
+            };
+            if let Some(r) = self.replay.as_mut() {
+                r.now = r.now.max(t.at);
+                t.at = r.now;
+            }
+        }
         match t.ev {
             Event::Print(p) => {
                 self.print(p, t.at);
                 self.give(t, out);
             }
             Event::Answer(_) => self.give(t, out),
-            Event::Clock => {
-                if let Some(ms) = self.sim.deadline().filter(|ms| ms * NS_IN_MS <= t.at) {
-                    self.sim.advance(ms);
-                } else if self.sim.next_heard().is_some_and(|at| at <= t.at) {
-                    if let Some(a) = self.sim.hear() {
-                        self.give(a, out);
-                    }
-                } else if self.flush_due().is_some_and(|at| at <= t.at) {
-                    for g in self.groups.iter_mut().take(self.used) {
-                        if g.heard + FLUSH_NS <= t.at {
-                            Self::flush(&mut self.sim, g);
-                        }
-                    }
-                } else {
-                    self.give(t, out);
-                }
-            }
+            Event::Clock => self.clock(t, out),
         }
     }
 
     fn deadline(&self) -> Option<Ns> {
-        [
-            self.bot.deadline(),
-            self.sim.next_heard(),
-            self.sim.deadline().map(|ms| ms * NS_IN_MS),
-            self.flush_due(),
-        ]
-        .into_iter()
-        .flatten()
-        .min()
+        let due = self.due()?;
+        match &self.replay {
+            // Not reached by the stamps yet: the real clock brings it, `LAG_NS` later.
+            Some(r) if due > r.seen => Some(due.saturating_add(LAG_NS)),
+            _ => Some(due),
+        }
     }
 
     fn hole(&mut self, coin: Coin, at: Ns) {
+        let at = self.replay.as_ref().map_or(at, |r| r.now);
         self.bot.hole(coin, at);
     }
 }
@@ -185,6 +245,12 @@ impl LiveCore for Dry {
     fn rules(&mut self, coin: Coin, rules: Rules) {
         self.bot.set_rules(coin, rules);
         self.sim.set_step(coin, rules.tick);
+    }
+
+    fn stamp(&mut self, t_ms: i64) {
+        if let Some(r) = self.replay.as_mut() {
+            r.seen = r.seen.max((t_ms + Road::default().news_ms) * NS_IN_MS);
+        }
     }
 
     // `main_loop` has no way in for past closes: it counts the 240 minutes of a still coin from its own prints.

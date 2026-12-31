@@ -8,7 +8,8 @@ use crate::clock::{date_of_day, DAY_MS};
 use crate::engine::{PrintRec, Rec, Shared, LATE, MARKET, TAKER_BUY};
 use crate::ring::Consumer;
 use crate::steps::{self, DayCount};
-use alpha_bot::types::Note;
+use alpha_bot::main_loop::Settings;
+use alpha_bot::types::{Note, NS_IN_MS};
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
 use std::io::{self, BufWriter, Write};
@@ -24,6 +25,12 @@ const AFTER_NS: i64 = 60_000_000_000;
 const BUCKETS: usize = 100_000;
 
 pub const MINUTES_HEAD: &str = "minute_utc\tprints\tagain\tmissing\tfilled_late\twithheld\tunknown\tbad\tdelay_p50_ms\tdelay_p90_ms\tdelay_p99_ms\tinside_p50_us\tinside_p99_us\tinside_p999_us\tinside_max_us\town_p999_us\town_max_us\tring_lost";
+
+/// How far over the limit of 16A.13 the news of a send was, in real time; 0 = in time.
+fn late_by(at_ns: i64, sig_ms: i64) -> i64 {
+    let age = at_ns.div_euclid(NS_IN_MS) - sig_ms;
+    (age - Settings::default().late_ms).max(0)
+}
 
 /// What the run heard, for the line at its end.
 #[derive(Clone, Debug, Default)]
@@ -377,8 +384,9 @@ impl Disk {
             return Ok(());
         };
         day.sends.line(format_args!(
-            "send\t{}\t{name}\t{sig_ms}\t{at_ns}\t{side:?}\treference {reference}\textreme {extreme}",
-            order.0
+            "send\t{}\t{name}\t{sig_ms}\t{at_ns}\t{side:?}\treference {reference}\textreme {extreme}\twould have been late by {} ms",
+            order.0,
+            late_by(at_ns, sig_ms)
         ))?;
         for p in self.history.get(usize::from(coin.0)).into_iter().flatten() {
             if at_ns - p.heard_ns <= BEFORE_NS {
