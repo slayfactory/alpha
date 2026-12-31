@@ -56,7 +56,12 @@ struct Minute {
     /// The same from the read's return: a long wait before it is the network's (a lost segment holds what came after).
     own_ns: Vec<u32>,
     delays_us: Vec<i64>,
+    /// Times no print of any coin was heard for over [`QUIET_NS`]: what 16A.13's silence rule would have done.
+    quiet: u32,
 }
+
+/// The silence rule's second (16A.13).
+const QUIET_NS: i64 = 1_000_000_000;
 
 struct Counted {
     out: BufWriter<File>,
@@ -142,6 +147,8 @@ pub struct Disk {
     /// again, unknown, bad, withheld, ring_lost at the last minute line.
     last: [u64; 5],
     hour: i64,
+    /// When the last market print in order was heard.
+    heard_ns: i64,
     hour_missing: Vec<i64>,
     history: Vec<VecDeque<PrintRec>>,
     windows: Vec<Window>,
@@ -175,6 +182,7 @@ impl Disk {
             minute: Minute::default(),
             last: [0; 5],
             hour: 0,
+            heard_ns: 0,
             hour_missing: Vec::new(),
             history: Vec::new(),
             windows: Vec::new(),
@@ -271,6 +279,12 @@ impl Disk {
             us(&own, 1.0),
             d[4],
         ))?;
+        if m.quiet > 0 {
+            day.events.line(format_args!(
+                "{t_ns}\tsilence\twould have been silent {} times",
+                m.quiet
+            ))?;
+        }
         day.flush()?;
         v.clear();
         inside.clear();
@@ -336,6 +350,10 @@ impl Disk {
         }
         // The news delay is of a print as first heard; a late one came by the other way round.
         if !late && p.flags & MARKET != 0 {
+            if self.heard_ns > 0 && p.heard_ns - self.heard_ns > QUIET_NS {
+                self.minute.quiet += 1;
+            }
+            self.heard_ns = p.heard_ns;
             let us = (p.heard_ns - p.t_ms * 1_000_000) / 1000;
             self.minute.delays_us.push(us);
             let bucket = (us.max(0) / 100).min(BUCKETS as i64 - 1) as usize;

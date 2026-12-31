@@ -4,7 +4,7 @@
 #![cfg(target_os = "linux")]
 
 use alpha_bot::coin::Rules;
-use alpha_bot::types::{Coin, Event, Note, Out, Print, Px, Timed, E8, NS_IN_MS};
+use alpha_bot::types::{Act, Coin, Event, Note, Out, Print, Px, Timed, E8, NS_IN_MS};
 use alpha_bot_live::core::{Core, Dry, LiveCore};
 
 /// 17:42:00.000 of the told trade: a whole minute.
@@ -23,6 +23,9 @@ struct Run {
     delay_ms: i64,
     sent: u32,
     closed: u32,
+    acts: Vec<Act>,
+    /// The road of both connections jams from the first of these milliseconds to the second.
+    stall: (i64, i64),
 }
 
 impl Run {
@@ -30,6 +33,7 @@ impl Run {
         self.out.clear();
         self.core.on(Timed { at, ev }, &mut self.out);
         assert!(!self.out.spilt);
+        self.acts.extend(self.out.acts());
         for n in self.out.notes() {
             match n {
                 Note::Bounce { sent: Ok(_), .. } => self.sent += 1,
@@ -58,7 +62,10 @@ impl Run {
     }
 
     fn one(&mut self, t_ms: i64, px: Px, coins: i64, taker_buy: bool) {
-        let heard = t_ms + self.delay_ms;
+        let mut heard = t_ms + self.delay_ms;
+        if t_ms >= self.stall.0 {
+            heard = heard.max(self.stall.1);
+        }
         self.until(heard - 1);
         self.core.stamp(t_ms);
         self.due(heard * NS_IN_MS);
@@ -76,22 +83,32 @@ impl Run {
 
 #[test]
 fn the_told_trade_is_sent_filled_and_closed_on_paper() {
-    assert_eq!(
-        told_trade(None, 0),
-        (1, 2),
-        "the entry; the take and the rest"
-    );
-    assert_eq!(told_trade(Some(16), 0), (1, 2), "in time under the limit");
+    assert_eq!(counts(None, 0), (1, 2), "the entry; the take and the rest");
+    assert_eq!(counts(Some(16), 0), (1, 2), "in time under the limit");
 }
 
 #[test]
 fn far_from_the_exchange_only_the_limit_stops_the_send() {
-    assert_eq!(told_trade(None, 118), (1, 2), "as in the replay");
-    assert_eq!(told_trade(Some(16), 118), (0, 0), "16A.13");
+    assert_eq!(counts(None, 118), (1, 2), "as in the replay");
+    assert_eq!(counts(Some(16), 118), (0, 0), "16A.13");
 }
 
-/// (entries sent, lots' parts closed)
-fn told_trade(late_ms: Option<i64>, delay_ms: i64) -> (u32, u32) {
+/// The road jams for 5 s with the lot about to open: nothing is lost, so on the stamps nothing changes.
+#[test]
+fn a_jam_of_five_seconds_changes_no_act_on_the_stamps() {
+    let jam = (H + 53_190, H + 58_190);
+    let whole = told_trade(None, 118, (i64::MAX, 0));
+    assert_eq!((whole.0, whole.1), (1, 2));
+    assert_eq!(told_trade(None, 118, jam), whole);
+}
+
+fn counts(late_ms: Option<i64>, delay_ms: i64) -> (u32, u32) {
+    let (sent, closed, _) = told_trade(late_ms, delay_ms, (i64::MAX, 0));
+    (sent, closed)
+}
+
+/// (entries sent, lots' parts closed, every act)
+fn told_trade(late_ms: Option<i64>, delay_ms: i64, stall: (i64, i64)) -> (u32, u32, Vec<Act>) {
     let mut core = Dry::new(1, Default::default(), late_ms);
     core.rules(
         Coin(0),
@@ -104,6 +121,8 @@ fn told_trade(late_ms: Option<i64>, delay_ms: i64) -> (u32, u32) {
         delay_ms,
         sent: 0,
         closed: 0,
+        acts: Vec::new(),
+        stall,
     };
     let mut t = r.now_ms;
     while t < H + 52_196 {
@@ -139,5 +158,5 @@ fn told_trade(late_ms: Option<i64>, delay_ms: i64) -> (u32, u32) {
         };
         t += 250;
     }
-    (r.sent, r.closed)
+    (r.sent, r.closed, r.acts)
 }

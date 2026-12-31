@@ -145,3 +145,15 @@ with a failure, and systemd starts it again. Replace the binary by a stop and a 
 systemctl stop tk1129-dry
 sh bot/live/dry-unit.sh target/release/alpha-bot-live   # from the built tree
 ```
+
+## A jam is not a hole (31.12, late limit off)
+
+The first 27 minutes of `tk1129-dry` lost hours of warm-up to the silence rule (86 silences by 19:46 UTC, coordinator's reading)
+with no id missing in 19:19 - 19:41. On the exchange's stamps the rule is now off; real time pushes the core's clock only after
+60 s without a print; holes of ids still blind a coin. `events-*.log` says each minute «would have been silent N times» (gaps
+over 1 s between prints as heard: what the live rule, unchanged, would do). Held by `tests/dry.rs` (a 5 s jam changes no act).
+
+What jams: the road, not our traffic. `sar -n DEV` on srv: eth0 takes about 1 MB/s; in 19:41 - 19:43 the packets coming in fell
+to a quarter and less of the usual, where our own downloads would have raised them. The builds of those minutes
+(`rbuild-*.scope`, nice 19) use no network and the unit's CPU weight is 1 000.
+
