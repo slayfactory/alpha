@@ -5,10 +5,11 @@ use std::collections::HashMap;
 use super::moments;
 use super::taker::Entry;
 use super::walk::{
-    mixed_line, read_fills, sums, tape_at, targets, walk, Books, Status, Sum, LAST_TAPE_DAY,
-    MAX_AGE_MS, PARTS_FILE,
+    mixed_line, read_fills, sums, tape_at, targets, walk, Books, Status, Sum, MAX_AGE_MS,
+    PARTS_FILE,
 };
 use super::Book;
+use crate::wickentry::tape::yesterday;
 
 const HEAD: &str = "cell\tphase\tjob\tcoin\tpos\tlot\tsd\trung\tt_in_ms\tp_in\tt_out_ms\tp_out\thow\tnet_bps\tnet_usd";
 
@@ -239,17 +240,23 @@ fn no_print(t_out: i64) -> String {
     }
 }
 
+fn date(day: i64) -> String {
+    let from = chrono::NaiveDate::default();
+    (from + chrono::Duration::days(day)).to_string()
+}
+
 #[test]
 fn an_exit_after_the_last_tape_day_stops_the_walk_with_its_coin_and_day() {
-    let e = no_print((LAST_TAPE_DAY + 1) * 86_400_000 + 1);
-    assert!(
-        e.contains("X: an exit on 2026-12-31, after 2026-12-30"),
-        "{e}"
-    );
+    let last = yesterday();
+    let e = no_print((last + 1) * 86_400_000 + 1);
+    let want = format!("X: an exit on {}, after {}", date(last + 1), date(last));
+    assert!(e.contains(&want), "{e}");
 }
 
 #[test]
 fn an_exit_without_its_days_tape_file_stops_the_walk_with_its_coin_and_day() {
-    let e = no_print(LAST_TAPE_DAY * 86_400_000 + 1);
-    assert!(e.contains("X: no tape of 2026-12-30"), "{e}");
+    let last = yesterday();
+    let e = no_print(last * 86_400_000 + 1);
+    let want = format!("X: no tape of {}", date(last));
+    assert!(e.contains(&want), "{e}");
 }

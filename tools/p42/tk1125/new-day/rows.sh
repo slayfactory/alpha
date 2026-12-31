@@ -31,7 +31,7 @@ ROWS
 BLOWS="--blows $DSET/fj/v --blows $DSET/oct/v --blows $OLD/dd/as/v --blows $O/dd/dec/v"
 files() { local f; for f in "$@"; do ls $T/lots-${f}_*-4ms.tsv.zst $T/sends-${f}_*-4ms.tsv.zst; done; }
 $BIN/alpha-rows --threads 4 --extra --one-deposit $BLOWS --rows $O/rows.txt $(files 2026-02-01 2026-08-01 2026-10-01 2026-12-19) > $O/out/year.tsv 2> $O/year.err || { tail -20 $O/year.err; exit 1; }
-$BIN/alpha-rows --threads 4 --extra $BLOWS --rows $O/rows-day.txt $(files 2026-12-19) > $O/out/day.tsv 2> $O/day.err || { tail -20 $O/day.err; exit 1; }
+$BIN/alpha-rows --threads 4 --extra --trades $BLOWS --rows $O/rows-day.txt $(files 2026-12-19) > $O/out/day.tsv 2> $O/day.err || { tail -20 $O/day.err; exit 1; }
 echo "wall rows $(( $(date +%s) - s )) s"; s=$(date +%s)
 # versions 1 - 4 by the page's counter from 1 February, under the launch brake: the size plan's files of all three ranges, then
 # `dec28 year` (whole, December to `last`, `last` alone, every month) -> out/v<b>-year.tsv

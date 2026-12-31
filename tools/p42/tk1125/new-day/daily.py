@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Glue: TK-1125 new-day chain, the daily open / high / low / close of every contract named in the lists, 1 October 2026 to `last`
-(Binance fapi 1d klines; no later day asked) -> `daily.tsv`. Computes nothing. usage: daily.py <names file>... <out.tsv> <last>"""
+(Binance fapi 1d klines; `last` is yesterday UTC at the latest) -> `daily.tsv`. Computes nothing. usage: daily.py <names file>... <out.tsv> <last>"""
 import datetime
 import json
 import sys
@@ -13,7 +13,7 @@ DAY = 86_400_000
 *LISTS, OUT, LAST = sys.argv[1:]
 FROM = 20727 * DAY  # 1.10.2026 00:00 UTC
 TO = ((datetime.date.fromisoformat(LAST) - datetime.date(1970, 1, 1)).days + 1) * DAY - 1
-assert FROM < TO < 20818 * DAY, "no day after 30.12.2026 (В-400)"
+assert FROM < TO < int(time.time() * 1000) // DAY * DAY, "no day after yesterday UTC (В-400)"
 
 
 def one(sym):

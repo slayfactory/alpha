@@ -10,7 +10,7 @@ use sitecount::count::{
 };
 use sitecount::feed::{self, Feed};
 
-use crate::{label, read, write, New, DAY_MS, DEC1, DEC19, FEB1, GMT4, NOV1, OCT1};
+use crate::{label, read, write, New, DAY_MS, DEC1, DEC19, FEB1, GMT4, JAN1, NOV1, OCT1};
 
 #[cfg(test)]
 mod tests;
@@ -247,9 +247,10 @@ fn periods(spans: &[(String, i64, i64)], name: &str, grids: &[Grid]) -> String {
     out
 }
 
-/// The GMT+4 day each month of 2026 from February starts at.
-const MONTHS: [i64; 11] = [
-    FEB1, 20_513, 20_544, 20_574, 20_605, 20_635, 20_666, 20_697, OCT1, NOV1, DEC1,
+/// The GMT+4 day each month from February 2026 starts at, to June 2027.
+const MONTHS: [i64; 17] = [
+    FEB1, 20_513, 20_544, 20_574, 20_605, 20_635, 20_666, 20_697, OCT1, NOV1, DEC1, JAN1, 20_850,
+    20_878, 20_909, 20_939, 20_970,
 ];
 
 /// The year from 1 February to the last new day on one deal of each grid: the whole of it, December to that day, the day alone,
@@ -261,8 +262,10 @@ fn year(last: i64) -> Vec<(String, i64, i64)> {
         (format!("1.12-{day}"), DEC1, i64::MAX),
         (day, last, i64::MAX),
     ];
-    for (i, &from) in MONTHS.iter().enumerate() {
-        let to = MONTHS.get(i + 1).copied().unwrap_or(i64::MAX);
+    let months = MONTHS.partition_point(|&m| m <= last.max(DEC1));
+    for (i, &from) in MONTHS.iter().take(months).enumerate() {
+        let to = MONTHS.get(i + 1).filter(|_| i + 1 < months).copied();
+        let to = to.unwrap_or(i64::MAX);
         out.push((format!("month-{:02}", i + 2), from, to));
     }
     out

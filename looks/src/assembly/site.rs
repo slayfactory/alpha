@@ -40,6 +40,21 @@ const STEPS: u32 = 11;
 /// The months of the study; `0` = all of them in one deposit.
 const PERIODS: [u32; 12] = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
+/// The month of a fill on the page, GMT+4, going on over the turn of the year: 2 = February 2026, 13 = January 2027.
+fn month_no(t_in: i64) -> u32 {
+    let m = month(t_in);
+    (m / 100).saturating_sub(2026) * 12 + m % 100
+}
+
+/// [`PERIODS`] and the months of 2027 the book has lots in.
+fn periods(orders: &[Order]) -> impl Iterator<Item = u32> {
+    let last = orders
+        .iter()
+        .filter_map(|o| o.body.as_ref().map(|b| b.month))
+        .max();
+    PERIODS.into_iter().chain(13..=last.unwrap_or(0))
+}
+
 /// (grid, coin, side, fill ms)
 type Key = (u32, String, i8, i64);
 
@@ -419,7 +434,7 @@ fn orders(all: &[Item], row: &Row) -> Result<(Vec<String>, Vec<Order>)> {
                 at_once: r.at_once,
             });
             Box::new(Body {
-                month: month(l.t_in) % 100,
+                month: month_no(l.t_in),
                 ruled,
                 listed: x.listed,
                 how4: x.m.how == 4,
@@ -752,7 +767,7 @@ fn limited(name: &str, letter: &str, lots: &[Order], half: f64) {
         let mut months: BTreeMap<u32, f64> = BTreeMap::new();
         for t in &c.taken {
             if let Some(x) = lots.get(t.at) {
-                *months.entry(month(x.t_in) % 100).or_default() += t.pnl;
+                *months.entry(month_no(x.t_in)).or_default() += t.pnl;
             }
         }
         println!(
@@ -790,7 +805,7 @@ fn hand(out: &Path, a: &Args, all: &[Item], lots: &[Order], shares: &[Share]) ->
     ten.extend(v.iter().rev().take(4).copied());
     let mut march: Vec<Taken> = v
         .iter()
-        .filter(|t| all.get(t.at).is_some_and(|x| month(x.l.t_in) % 100 == 3))
+        .filter(|t| all.get(t.at).is_some_and(|x| month_no(x.l.t_in) == 3))
         .filter(|t| !ten.iter().any(|y| y.at == t.at))
         .copied()
         .collect();
@@ -874,7 +889,7 @@ fn book_of(
     let mut first: Vec<Taken> = Vec::new();
     let mut counted = 0;
     for &(letter, half, _) in shares.iter().filter(|s| s.2) {
-        for period in PERIODS {
+        for period in periods(orders) {
             for (kind, follows) in [("f", false), ("r", true)] {
                 let limits: &[Limit] = if follows { &LIMITS } else { &FIXED };
                 for ((tenths, &(edge, market)), &(tier, limit)) in (10..10 + STEPS)
