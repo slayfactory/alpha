@@ -126,15 +126,16 @@ pub fn read(g: &Ground, spec: &Spec, threads: usize) -> Result<Read> {
 }
 
 /// `--trades`: a row's lots on every range one by one, the grids of one stick as one line (same coin and side, filled within
-/// [`STICK_MS`] of the first): `trade range row coin side time(GMT+4) grids usd`, `usd` = the grids' sum over the number of
-/// grids, so that a row's lines add up to its `usd`.
+/// [`STICK_MS`] of the first): `trade range row coin side time(GMT+4) lots usd`, `lots` the grid lots of the line, `usd` their
+/// sum with each grid a quarter, so that a row's lines add up to its `usd`.
 pub fn listed(grounds: &[Ground], specs: &[Spec], threads: usize) -> Result<String> {
     let mut out = String::new();
     for spec in specs {
         let room = room(spec);
         for g in grounds {
             let books = books(g, spec, threads)?;
-            let n = f64::from(u32::try_from(books.len().max(1)).unwrap_or(1));
+            // each grid a quarter of its book, the books a mean (as `measure`)
+            let n = 4.0 * f64::from(u32::try_from(books.len().max(1)).unwrap_or(1));
             let mut all: Vec<Trade<'_>> = books.iter().flat_map(|b| trades(b, &room)).collect();
             all.sort_by(|a, b| (a.coin, a.sd, a.t_in).cmp(&(b.coin, b.sd, b.t_in)));
             // (first fill, coin, side, lots, $)
