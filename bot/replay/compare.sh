@@ -18,10 +18,10 @@ mkdir -p "$O"
   --orders $E/orders-dec.tsv --refused $E/list-dec.tsv --out "$O/engine-b.tsv"
 
 echo "== the engine against itself"
-"$B" diff --engine "$O/engine-a.tsv" "$O/engine-b.tsv" --bot "$O/engine-a.tsv" "$O/engine-b.tsv"
+"$B" diff --store $TICKS --engine "$O/engine-a.tsv" "$O/engine-b.tsv" --bot "$O/engine-a.tsv" "$O/engine-b.tsv"
 echo "== one ms spoiled"
 awk -F'\t' 'BEGIN{OFS="\t"} $4=="fill" && !done {$5=$5+1; done=1} {print}' "$O/engine-a.tsv" >"$O/spoiled.tsv"
-"$B" diff --engine "$O/engine-a.tsv" --bot "$O/spoiled.tsv"
+"$B" diff --store $TICKS --engine "$O/engine-a.tsv" --bot "$O/spoiled.tsv"
 
 W=/data/tk1125
 for day in 2026-12-28:$DEC:dec 2026-04-14:$TICKS:fj 2026-12-04:$TICKS:oct; do
@@ -43,7 +43,7 @@ for day in 2026-12-28:$DEC:dec 2026-04-14:$TICKS:fj 2026-12-04:$TICKS:oct; do
   esac
   day_ms=$(($(date -u -d "$d" +%s) * 1000))
   awk -F'\t' -v a=$day_ms 'NR==1 || ($9>=a && $9<a+86400000)' $engine >"$O/engine-$d.tsv"
-  "$B" diff --engine "$O/engine-$d.tsv" --bot "$O/bot-$d.tsv" >"$O/diff-$d.txt"
+  "$B" diff --store "$store" --engine "$O/engine-$d.tsv" --bot "$O/bot-$d.tsv" >"$O/diff-$d.txt"
   head -n 8 "$O/diff-$d.txt"
 done
 
@@ -71,7 +71,7 @@ for g in 250 500 750; do
       --out "$O/bot-$d-$g.tsv"
     day_ms=$(($(date -u -d "$d" +%s) * 1000))
     awk -F'\t' -v a=$day_ms 'NR==1 || ($9>=a && $9<a+86400000)' "$O/engine-g$g.tsv" >"$O/engine-$d-$g.tsv"
-    "$B" diff --engine "$O/engine-$d-$g.tsv" --bot "$O/bot-$d-$g.tsv" --lots only >"$O/diff-$d-$g.txt"
+    "$B" diff --store $TICKS --engine "$O/engine-$d-$g.tsv" --bot "$O/bot-$d-$g.tsv" --lots only >"$O/diff-$d-$g.txt"
     head -n 8 "$O/diff-$d-$g.txt"
   done
 done

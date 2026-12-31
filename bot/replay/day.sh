@@ -1,14 +1,16 @@
 #!/bin/bash
 # Glue (TK-1129, step (a) of the ladder), on srv: the dry run's record of one day, our replay of the same day over the store the new-day
 # chain loaded, the engine's rows of it; live beside replay, replay beside engine, live beside engine (version 4, grid 0, 4 ms).
-# Downloads nothing and writes only under OUT and COUNT. usage: day.sh <alpha-bot-replay> <DATE>
-# env: REC = the record (/root/tk1129-dry), LOAD = the chain's run directory (searched if unset), OUT, COUNT = the running total
+# Downloads nothing, prints no $, writes only under OUT and COUNT. A day from 31.12 on is closed: this script names that one date
+# (`TK1129_DRY_DAY`) for its own calls of the binary. usage: day.sh <alpha-bot-replay> <DATE>
+# env: REC = the record (/root/tk1129-dry), LOAD = the chain's run directory (searched if unset), OUT,
+# COUNT = the running total (REC/dry-count.tsv: beside the record, not in a copy of the tree)
 set -euo pipefail
 B=$1
 D=$2
 REC=${REC:-/root/tk1129-dry}
 OUT=${OUT:-/root/tk1129-day/$D}
-COUNT=${COUNT:-$(dirname "$0")/../../kb/task/TK-1129/dry-count.tsv}
+COUNT=${COUNT:-$REC/dry-count.tsv}
 BEFORE=$(date -u -d "$D -1 day" +%F)
 AFTER=$(date -u -d "$D +1 day" +%F)
 
@@ -41,18 +43,26 @@ if [ -z "$L" ] || ! loaded "$L"; then
   echo "  pass/all/sn/p0/blow-orders.tsv, pass/list1.tsv"
   exit 3
 fi
-[ -s "$REC/events-$D.log" ] || { echo "NO RECORD: $REC/events-$D.log"; exit 3; }
+[ -s "$REC/events-$D.log" ] && [ -f "$REC/sends-$D.tsv" ] || { echo "NO RECORD of $D in $REC"; exit 3; }
 echo "day $D, loaded in $L, record $REC"
 
 mkdir -p "$OUT/record"
-events=()
-for f in "$REC/events-$BEFORE.log" "$REC/events-$D.log"; do
-  [ -f "$f" ] && cp "$f" "$OUT/record/" && events+=("$OUT/record/${f##*/}")
-done
-cp "$REC/sends-$D.tsv" "$OUT/record/"
-sends=("$OUT/record/sends-$D.tsv")
-# a blow of the last ms of the day is written into the next day's file
-[ -f "$REC/sends-$AFTER.tsv" ] && cp "$REC/sends-$AFTER.tsv" "$OUT/record/" && sends+=("$OUT/record/sends-$AFTER.tsv")
+# the record of the day, with the day before (a run that began then) and the day after (a blow of the last ms of the day)
+take() { # <name with @ for the date> <date>..
+  local pattern=$1 d f
+  shift
+  for d in "$@"; do
+    f=$REC/${pattern/@/$d}
+    if [ -f "$f" ]; then
+      cp "$f" "$OUT/record/"
+      echo "$OUT/record/${f##*/}"
+    fi
+  done
+}
+mapfile -t events < <(take events-@.log "$BEFORE" "$D" "$AFTER")
+mapfile -t sends < <(take sends-@.tsv "$D" "$AFTER")
+# the fills and exits of the dry run's lots, where it writes them
+mapfile -t rows < <(take rows-@.tsv "$D")
 # a made record holds the sends and the events only
 if [ -f "$REC/minutes-$D.tsv" ]; then
   cp "$REC/minutes-$D.tsv" "$REC/missing-$D.tsv" "$OUT/record/"
@@ -65,23 +75,23 @@ for d in "$L/rows/dd/dec/books" /data/tk1125/print-by-print/p/dec/books; do
   [ -d "$d" ] && books+=("$d")
 done
 start=$(date +%s)
-"$B" run --live --day "$D" --grid 0 --store "$L/store" --books "${books[@]}" --refused "$L/pass/list1.tsv" --walk whole --threads 6 \
-  --out "$OUT/bot.tsv"
+TK1129_DRY_DAY=$D "$B" run --live --day "$D" --grid 0 --store "$L/store" --books "${books[@]}" --refused "$L/pass/list1.tsv" \
+  --walk whole --threads 6 --out "$OUT/bot.tsv"
 # shellcheck disable=SC2046
 zstdcat $(tables "$L" sends) >"$OUT/sends0.tsv"
 # shellcheck disable=SC2046
 zstdcat $(tables "$L" lots) >"$OUT/lots0.tsv"
-"$B" engine --live --day "$D" --grid 0 --store "$L/store" --sends "$OUT/sends0.tsv" --lots "$OUT/lots0.tsv" \
+TK1129_DRY_DAY=$D "$B" engine --live --day "$D" --grid 0 --store "$L/store" --sends "$OUT/sends0.tsv" --lots "$OUT/lots0.tsv" \
   --orders "$L/pass/all/sn/p0/blow-orders.tsv" --refused "$L/pass/list1.tsv" --out "$OUT/engine-all.tsv"
 day_ms=$(($(date -u -d "$D" +%s) * 1000))
 awk -F'\t' -v a=$day_ms 'NR==1 || ($9>=a && $9<a+86400000)' "$OUT/engine-all.tsv" >"$OUT/engine.tsv"
 rm "$OUT/sends0.tsv" "$OUT/lots0.tsv" "$OUT/engine-all.tsv"
 
 echo "== replay vs engine (whole report: $OUT/replay-engine.txt)"
-"$B" diff --engine "$OUT/engine.tsv" --bot "$OUT/bot.tsv" >"$OUT/replay-engine.txt" || echo "replay vs engine: not compared"
-head -n 8 "$OUT/replay-engine.txt"
-mkdir -p "$(dirname "$COUNT")"
-"$B" live --day "$D" --sends "${sends[@]}" --events "${events[@]}" --replay "$OUT/bot.tsv" --engine "$OUT/engine.tsv" \
-  --count "$COUNT" >"$OUT/live.txt"
+"$B" diff --money no --store "$L/store" --engine "$OUT/engine.tsv" --bot "$OUT/bot.tsv" >"$OUT/replay-engine.txt" ||
+  echo "replay vs engine: not compared"
+head -n 7 "$OUT/replay-engine.txt"
+TK1129_DRY_DAY=$D "$B" live --day "$D" --sends "${sends[@]}" --events "${events[@]}" --rows "${rows[@]}" --store "$L/store" \
+  --replay "$OUT/bot.tsv" --engine "$OUT/engine.tsv" --count "$COUNT" >"$OUT/live.txt"
 cat "$OUT/live.txt"
 echo "wall $(($(date +%s) - start)) s; running total: $COUNT"

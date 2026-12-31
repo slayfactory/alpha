@@ -1,18 +1,19 @@
 use alpha_bot::types::{Side, E8};
 
 use super::*;
+use crate::rows::NoTape;
 
 const DAY: i64 = 20_000;
 
-fn send(coin: &str, ms: i64) -> Row {
+fn row(kind: RowKind, coin: &str, ms: i64) -> Row {
     Row {
         grid: 0,
         coin: coin.to_string(),
         side: Side::Long,
-        kind: RowKind::Send,
+        kind,
         ms,
         price: 2 * E8,
-        coins: E8,
+        coins: 100 * E8,
         attempt: 1,
         send_ms: ms,
         step: 1000,
@@ -22,15 +23,34 @@ fn send(coin: &str, ms: i64) -> Row {
     }
 }
 
-/// Two sends in every third hour of the day.
+fn send(coin: &str, ms: i64) -> Row {
+    row(RowKind::Send, coin, ms)
+}
+
+/// Two sends in every third hour of the day, and a refusal of our replay.
 fn table() -> Vec<Row> {
-    (0..8)
+    let mut all: Vec<Row> = (0..8)
         .flat_map(|k| {
             let at = DAY * DAY_MS + k * 3 * 3_600_000;
             [send("AUSDT", at + 5_000), send("BUSDT", at + 1_800_000)]
         })
-        .collect()
+        .collect();
+    let mut no = row(RowKind::NoSend, "CUSDT", DAY * DAY_MS + 3_600_000);
+    no.flags = "NotOurs".to_string();
+    all.push(no);
+    all
 }
+
+fn read(table: &[Row], harm: Harm) -> Record {
+    let (sends, events) = made(table, DAY, harm);
+    Record::read(&[sends], &[events], &[]).unwrap()
+}
+
+const NONE: Harm = Harm {
+    drop: 99,
+    spoil: 99,
+    hour: 48,
+};
 
 #[test]
 fn a_made_record_shows_the_three_harms_and_nothing_else() {
@@ -39,58 +59,145 @@ fn a_made_record_shows_the_three_harms_and_nothing_else() {
         spoil: 5,
         hour: 12,
     };
-    let (sends, events) = made(&table(), DAY, harm);
-    let record = Record::read(&[sends], &[events]).unwrap();
-    let out = compare(&table(), None, &record);
-    assert_eq!((out.backtest, out.live, out.equal), (16, 13, 12));
-    assert_eq!(out.unexplained.len(), 2, "{:?}", out.unexplained);
-    assert!(out.unexplained[0].starts_with("price: backtest BUSDT"));
-    assert!(out.unexplained[1].starts_with("only the backtest: AUSDT"));
-    assert_eq!(out.deaf["down"].len(), 2);
-    assert!(out.named.is_empty());
+    let record = read(&table(), harm);
+    let out = compare_replay(&table(), &record, DAY, &mut NoTape);
+    assert_eq!(out.count(|v| *v == Verdict::Equal), 12);
+    assert_eq!(out.unexplained(), 2, "{}", out.text("replay"));
+    assert_eq!(out.count(|v| *v == Verdict::Deaf("down".to_string())), 2);
+    assert_eq!(out.refused_alike, 1);
     assert_eq!(record.ran(DAY), (23 * 60, 1));
+    let engine: Vec<Row> = table()
+        .into_iter()
+        .filter(|r| r.kind == RowKind::Send)
+        .collect();
+    let out = compare_engine(&engine, &table(), &record, &mut NoTape);
+    assert_eq!(out.unexplained(), 2);
 }
 
 #[test]
-fn the_live_programs_own_refusals_and_blind_times_are_named() {
-    let at = DAY * DAY_MS;
-    let ms = |k: i64| at + k * 1_000_000;
-    let ns = |t: i64| t * 1_000_000;
-    let mut events = format!("{}\tstart\tpid 1\n", ns(at));
-    for k in 1..300 {
-        let _ = writeln!(events, "{}\tcoins\tCensus {{}}", ns(at + k * MINUTE_MS));
+fn a_record_that_refuses_everything_is_unexplained() {
+    for why in [
+        "Busy",
+        "NoRoom",
+        "Off",
+        "NotOurs",
+        "NotTraded",
+        "Late",
+        "Blind",
+    ] {
+        let mut record = read(&table(), NONE);
+        let sends = std::mem::take(&mut record.sends);
+        record.kept.extend(sends.iter().map(|s| Kept {
+            side: s.side,
+            ms: s.ms,
+            price: s.price,
+            why: why.to_string(),
+        }));
+        let out = compare_replay(&table(), &record, DAY, &mut NoTape);
+        assert_eq!(out.unexplained(), 16, "{why}");
     }
-    for (k, why) in [(2, "NoRoom"), (3, "Blind")] {
+}
+
+#[test]
+fn no_room_is_named_only_where_the_open_lots_fill_the_500() {
+    let at = DAY * DAY_MS + 3_600_000;
+    // 200 $ filled and open, 200 $ more, then 200 $ that do not fit
+    let table = [
+        send("AUSDT", at),
+        row(RowKind::Fill, "AUSDT", at + 5),
+        send("BUSDT", at + 10),
+        row(RowKind::Fill, "BUSDT", at + 15),
+        send("CUSDT", at + 20),
+    ];
+    let mut table = table.to_vec();
+    table[1].send_ms = at;
+    table[3].send_ms = at + 10;
+    let mut record = read(&table, NONE);
+    let kept = record.sends.pop().unwrap();
+    record.kept.push(Kept {
+        side: kept.side,
+        ms: kept.ms,
+        price: kept.price,
+        why: "NoRoom".to_string(),
+    });
+    let out = compare_replay(&table, &record, DAY, &mut NoTape);
+    assert_eq!(out.unexplained(), 0, "{}", out.text("replay"));
+    // the same word with one lot open is not a name
+    record.sends.remove(1);
+    let out = compare_replay(
+        &[table[0].clone(), table[1].clone(), table[4].clone()],
+        &record,
+        DAY,
+        &mut NoTape,
+    );
+    assert_eq!(out.unexplained(), 1);
+}
+
+#[test]
+fn a_send_equal_to_the_backtests_while_down_or_warming_up_is_an_error() {
+    let at = DAY * DAY_MS + 12 * 3_600_000;
+    let table = [send("AUSDT", at)];
+    let (sends, events) = made(&table, DAY, NONE);
+    for (stop, start) in [(at - 600_000, at + 600_000), (at - 900_000, at - 300_000)] {
+        let mut lines =
+            format!("{stop}000000\tunit stopped\tx\n{start}000000\tstart\tpid 9 commit abc\n");
+        for l in events.lines() {
+            let ms = l.split_once('\t').unwrap().0.parse::<i64>().unwrap() / 1_000_000;
+            if !(stop..start).contains(&ms) {
+                lines += l;
+                lines.push('\n');
+            }
+        }
+        let record = Record::read(std::slice::from_ref(&sends), &[lines], &[]).unwrap();
+        let out = compare_replay(&table, &record, DAY, &mut NoTape);
+        assert_eq!(out.unexplained(), 1, "{}", out.text("replay"));
+    }
+}
+
+#[test]
+fn silences_and_the_240_minutes_have_their_own_clock() {
+    let at = DAY * DAY_MS;
+    let ns = |t: i64| format!("{t}000000");
+    let mut events = format!("{}\tstart\tpid 1 commit abc\n", ns(at));
+    for k in 1..200 {
+        let silences = if k < 100 { 0 } else { 3 };
         let _ = writeln!(
             events,
-            "{}\tnote\tBounce {{ coin: Coin(1), side: Long, sig_ms: {}, reference: 1, extreme: {}, sent: Err({why}) }}",
-            ns(ms(k)),
-            ms(k),
-            2 * E8
+            "{}\tcoins\tCensus {{ coins: 9, open: 8, minutes: 1, silences: {silences} }}",
+            ns(at + k * MINUTE_MS)
         );
     }
-    let _ = writeln!(
-        events,
-        "{}\tblind\tAUSDT\tsig_ms {}\tSome(WarmUp {{ left_s: 4 }})",
-        ns(ms(3)),
-        ms(3)
-    );
-    let _ = writeln!(events, "{}\thole\tAUSDT\t3 ids lost", ns(ms(4)));
-    let table = [
-        send("AUSDT", at + 500_000),
-        send("AUSDT", ms(2)),
-        send("AUSDT", ms(3)),
-        send("AUSDT", ms(4) - 1_000),
-        send("BUSDT", ms(4)),
-    ];
-    let record = Record::read(&[], &[events]).unwrap();
-    let out = compare(&table, None, &record);
-    assert_eq!(total(&out.named), 1);
+    let record = Record::read(&[], &[events], &[]).unwrap();
+    // off the list: its step is 1 % of the price
+    let mut still = send("AUSDT", at + 50 * MINUTE_MS);
+    still.step = 2_000_000;
+    let listed_long = send("BUSDT", at + 50 * MINUTE_MS);
+    let after_silence = send("BUSDT", at + 101 * MINUTE_MS);
+    let table = [still, listed_long, after_silence];
+    let out = compare_replay(&table, &record, DAY, &mut NoTape);
+    let got: Vec<&Verdict> = out.items.iter().map(|i| &i.verdict).collect();
     assert_eq!(
-        reasons(&out.deaf),
-        "blind Some(WarmUp { left_s: 4 })=1; lost prints of the coin=1; warm-up after a start=1"
+        got,
+        [
+            &Verdict::Deaf("240 minutes".to_string()),
+            &Verdict::Unexplained("only the backtest".to_string()),
+            &Verdict::Deaf("silence".to_string()),
+        ]
     );
-    assert_eq!(out.unexplained.len(), 1);
+}
+
+#[test]
+fn the_total_is_a_line_a_day_and_build_and_counts_toward_100() {
+    let record = read(&table(), NONE);
+    let replay = compare_replay(&table(), &record, DAY, &mut NoTape);
+    let engine = compare_engine(&table()[..16], &table(), &record, &mut NoTape);
+    let lines = count_lines("2027-01-02", &record, &engine, &replay);
+    assert_eq!(lines.len(), 1);
+    let text = with_day("", "2027-01-02", lines.clone());
+    let text = with_day(&text, "2027-01-02", lines);
+    let said = total(&text).unwrap();
+    assert!(said.contains("count toward 100: 16; left: 84"), "{said}");
+    assert!(!said.contains("STOPS"));
 }
 
 #[test]
@@ -98,16 +205,7 @@ fn an_exact_two_per_cent_beside_our_replay_is_name_7() {
     let at = DAY * DAY_MS + 3_600_000;
     let mut ours = vec![send("AUSDT", at)];
     ours[0].flags = "on2".to_string();
-    let (sends, events) = made(
-        &ours,
-        DAY,
-        Harm {
-            drop: 9,
-            spoil: 9,
-            hour: 5,
-        },
-    );
-    let record = Record::read(&[sends], &[events]).unwrap();
-    let out = compare(&[send("AUSDT", at + 3)], Some(&ours), &record);
-    assert_eq!((out.unexplained.len(), total(&out.named)), (0, 1));
+    let record = read(&ours, NONE);
+    let out = compare_engine(&[send("AUSDT", at + 3)], &ours, &record, &mut NoTape);
+    assert_eq!(out.unexplained(), 0, "{}", out.text("engine"));
 }

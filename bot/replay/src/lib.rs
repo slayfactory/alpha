@@ -6,6 +6,7 @@ pub mod drive;
 pub mod engine;
 pub mod live;
 pub mod rows;
+pub mod spoil;
 pub mod tape;
 
 use alpha_bot::types::{Out, Timed};

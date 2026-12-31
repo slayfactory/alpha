@@ -137,7 +137,73 @@ pub fn read(text: &str) -> Result<Vec<Row>> {
         .collect()
 }
 
-/// The named allowed differences.
+/// What the prints say, to hold a name to them. `None` = the reader has no prints: the name is then not given.
+pub trait Tape {
+    /// The lowest and the highest print of `[from, to]`, ms.
+    fn range(&mut self, coin: &str, from: i64, to: i64) -> Option<(i64, i64)>;
+    /// Whether the day before `ms`'s day has prints.
+    fn whole_before(&mut self, coin: &str, ms: i64) -> Option<bool>;
+    /// The coin's first print at or after `ms`, within its day.
+    fn first_from(&mut self, coin: &str, ms: i64) -> Option<i64>;
+}
+
+/// No store.
+pub struct NoTape;
+
+impl Tape for NoTape {
+    fn range(&mut self, _: &str, _: i64, _: i64) -> Option<(i64, i64)> {
+        None
+    }
+    fn whole_before(&mut self, _: &str, _: i64) -> Option<bool> {
+        None
+    }
+    fn first_from(&mut self, _: &str, _: i64) -> Option<i64> {
+        None
+    }
+}
+
+/// The 500 $ an order's room is counted in (16A.5), 1e-8.
+pub const ROOM: i64 = 500 * E8;
+/// A send rests at most its road there and 1 s of life.
+const RESTS_MS: i64 = 1_004;
+/// A stop's limit lives 100 ms, then the rest goes by market: 50 on top.
+const STOP_MS: i64 = 150;
+
+pub fn usd(price: i64, coins: i64) -> i64 {
+    i64::try_from(i128::from(price) * i128::from(coins) / i128::from(E8)).unwrap_or(i64::MAX)
+}
+
+/// The rows of `rows` that are of `r`'s lot: coin, side and the entry's stamp.
+fn lot_of<'a>(rows: &'a [Row], r: &'a Row) -> impl Iterator<Item = &'a Row> {
+    rows.iter().filter(move |x| {
+        x.grid == r.grid && x.coin == r.coin && x.side == r.side && x.send_ms == r.send_ms
+    })
+}
+
+fn coins_in(rows: &[Row], r: &Row, kind: RowKind, upto: i64) -> i64 {
+    lot_of(rows, r)
+        .filter(|x| x.kind == kind && x.ms <= upto)
+        .map(|x| x.coins)
+        .sum()
+}
+
+/// The $ the lots of `rows` take of the 500 just before a send at `at`: coins held at the fill's price, and an entry still resting.
+pub fn held_usd(rows: &[Row], at: i64, mine: impl Fn(&Row) -> bool) -> i64 {
+    let mut held = 0i64;
+    for s in rows
+        .iter()
+        .filter(|r| r.kind == RowKind::Send && r.send_ms < at && mine(r))
+    {
+        let filled = coins_in(rows, s, RowKind::Fill, at);
+        let open = (filled - coins_in(rows, s, RowKind::Exit, at)).max(0);
+        let refused = lot_of(rows, s).any(|x| x.kind == RowKind::Refused);
+        let rests = !refused && filled == 0 && at <= s.send_ms + RESTS_MS;
+        let coins = if rests { s.coins } else { open };
+        held = held.saturating_add(usd(s.price, coins));
+    }
+    held
+}
+
 /// The named allowed differences (`launch.md` section 5, `spec.md` 16A); 12 is the form the engine stores a stop's sale in.
 pub const NAMES: [(u8, &str); 12] = [
     (1, "the engine's print cap cut the lot"),
@@ -179,7 +245,8 @@ pub struct Report {
 }
 
 impl Report {
-    pub fn text(&self) -> String {
+    /// `money`: the $ of the lots too; not for a day the study has not seen.
+    pub fn text(&self, money: bool) -> String {
         let mut s = format!("rows equal: {}\n", self.equal);
         s += "kind\tengine\tbot\tequal\tnamed\tunexplained\n";
         for (name, c) in ["send", "refused", "fill", "exit"].iter().zip(self.counts) {
@@ -189,15 +256,18 @@ impl Report {
                 c.engine, c.bot, c.equal, c.named, c.other
             );
         }
-        let m = &self.lots;
-        let _ = writeln!(
-            s,
-            "lots on both sides: {}, $ engine {}, bot {}, bot at the engine's lot size {}",
-            m.n,
-            fixed(m.engine),
-            fixed(m.bot),
-            fixed(m.bot_sized)
-        );
+        let empty = Money::default();
+        let m = if money { &self.lots } else { &empty };
+        if money {
+            let _ = writeln!(
+                s,
+                "lots on both sides: {}, $ engine {}, bot {}, bot at the engine's lot size {}",
+                m.n,
+                fixed(m.engine),
+                fixed(m.bot),
+                fixed(m.bot_sized)
+            );
+        }
         for (d, line) in m.lines.iter().take(12) {
             let _ = writeln!(s, "  {} {line}", fixed(*d));
         }
@@ -254,7 +324,7 @@ fn price_equal(e: &Row, b: &Row) -> bool {
 }
 
 /// A quantity written among a row's words.
-fn word(r: &Row, name: &str) -> Option<i64> {
+pub fn word(r: &Row, name: &str) -> Option<i64> {
     r.flags
         .split(' ')
         .find_map(|f| f.strip_prefix(name))
@@ -262,7 +332,7 @@ fn word(r: &Row, name: &str) -> Option<i64> {
 }
 
 /// A send's stored coins are of the size of 8.1, before the book's factor: the bot's `full:` beside it.
-fn coins_of(b: &Row) -> i64 {
+pub fn coins_of(b: &Row) -> i64 {
     let full = word(b, "full:").filter(|_| b.kind == RowKind::Send);
     full.unwrap_or(b.coins)
 }
@@ -285,7 +355,7 @@ impl Sides<'_> {
     }
 
     /// Why a row may differ, or be on one side only: `e` the engine's, `b` the bot's.
-    fn name(&self, e: Option<&Row>, b: Option<&Row>) -> Option<u8> {
+    fn name(&self, e: Option<&Row>, b: Option<&Row>, tape: &mut dyn Tape) -> Option<u8> {
         let r = e.or(b)?;
         if r.coin == "LYNUSDT" || (r.coin == "BABYUSDT" && (r.ms - BABY_MS).abs() <= 1_500) {
             return Some(6);
@@ -308,9 +378,14 @@ impl Sides<'_> {
                     return Some(1);
                 }
                 let fill = Self::of_send(self.engine, e).find(|x| x.kind == RowKind::Fill);
-                // The engine sends nothing before the news of the fill, 4 ms, and its sale lands 4 ms later.
+                // The engine sends nothing before the news of the fill, 4 ms, and its sale lands 4 ms later: the bot's sale lies
+                // from the fill to the engine's, at a price the tape printed there.
                 if e.kind == RowKind::Exit
-                    && fill.is_some_and(|f| b.ms < f.ms + 8 && e.ms >= f.ms + 8)
+                    && fill.is_some_and(|f| {
+                        b.ms >= f.ms && b.ms < f.ms + 8 && e.ms >= f.ms + 8 && b.ms <= e.ms
+                    })
+                    && coins_equal(e, b)
+                    && fill.is_some_and(|f| printed(tape, b, f.ms, e.ms))
                 {
                     return Some(9);
                 }
@@ -322,10 +397,20 @@ impl Sides<'_> {
                 (no_book && e.ms == b.ms && coins_equal(e, b)).then_some(8)
             }
             (Some(e), None) => {
-                if Self::of_send(self.bot, e).any(|x| x.has("noroom")) {
+                // The bot's word alone names nothing: the room is counted from its rows, the day before asked of the store.
+                let room = || {
+                    let held = held_usd(self.bot, e.send_ms, |x| x.coin == e.coin);
+                    let asked = Self::of_send(self.engine, e)
+                        .find(|x| x.kind == RowKind::Send)
+                        .map_or(0, |x| usd(x.price, x.coins));
+                    held.saturating_add(asked) > ROOM
+                };
+                if Self::of_send(self.bot, e).any(|x| x.has("noroom")) && room() {
                     return Some(3);
                 }
-                if Self::of_send(self.bot, e).any(|x| x.has("NotTraded")) {
+                if Self::of_send(self.bot, e).any(|x| x.has("NotTraded"))
+                    && tape.whole_before(&e.coin, e.send_ms) == Some(false)
+                {
                     return Some(5);
                 }
                 self.late_still(e)
@@ -409,9 +494,70 @@ fn money(engine: &[Row], bot: &[Row]) -> Money {
     m
 }
 
+/// Whether the tape printed `r`'s price within `[from, to]`, to the step.
+fn printed(tape: &mut dyn Tape, r: &Row, from: i64, to: i64) -> bool {
+    tape.range(&r.coin, from, to)
+        .is_some_and(|(low, high)| (low - r.step..=high + r.step).contains(&r.price))
+}
+
+/// What the bot's own rows of a lot must hold, whatever the engine says: the fill at the order's price and not over its size, no
+/// sale before the fill, not more sold than held, every sale at a price the tape printed since the fill; all sold where the engine
+/// sold. A line a break.
+fn lots_hold(engine: &[Row], bot: &[Row], tape: &mut dyn Tape) -> Vec<String> {
+    let mut broken = Vec::new();
+    for r in bot {
+        let over = |a: i64, b: i64| a > b + r.lot.max(1) - 1;
+        match r.kind {
+            RowKind::Fill => {
+                let Some(s) = lot_of(bot, r).find(|x| x.kind == RowKind::Send) else {
+                    broken.push(format!("bot's fill with no send: {}", show(r)));
+                    continue;
+                };
+                if !price_equal(s, r) || r.ms < s.ms {
+                    broken.push(format!("bot's fill not at its order: {}", show(r)));
+                }
+                if over(coins_in(bot, r, RowKind::Fill, i64::MAX), s.coins) {
+                    broken.push(format!("bot filled more than sent: {}", show(r)));
+                }
+            }
+            RowKind::Exit => {
+                let fill = lot_of(bot, r)
+                    .filter(|x| x.kind == RowKind::Fill)
+                    .map(|x| x.ms)
+                    .min();
+                let Some(fill) = fill.filter(|&f| f <= r.ms) else {
+                    broken.push(format!("bot's sale before its fill: {}", show(r)));
+                    continue;
+                };
+                let held = coins_in(bot, r, RowKind::Fill, i64::MAX);
+                if over(coins_in(bot, r, RowKind::Exit, i64::MAX), held) {
+                    broken.push(format!("bot sold more than filled: {}", show(r)));
+                }
+                if tape.range(&r.coin, fill, r.ms).is_some() && !printed(tape, r, fill, r.ms) {
+                    broken.push(format!("bot's sale at a price not printed: {}", show(r)));
+                }
+            }
+            _ => {}
+        }
+    }
+    for f in bot.iter().filter(|r| r.kind == RowKind::Fill) {
+        let engine_sold = lot_of(engine, f).any(|x| x.kind == RowKind::Exit);
+        let left = f.coins - coins_in(bot, f, RowKind::Exit, i64::MAX);
+        if engine_sold && left >= f.lot.max(1) {
+            broken.push(format!("bot's lot not sold out: {}", show(f)));
+        }
+    }
+    broken
+}
+
 /// A stop's sale the engine holds as one row and the bot as pieces (the limit, the take's third by market, a take filled while its cancel
 /// flew), taken out of both sides: the same coins in all; a piece at the engine's ms, or, for a blended row, every piece by then.
-fn exit_pieces(engine: &[Row], bot: &[Row], report: &mut Report) -> (Vec<Row>, Vec<Row>) {
+fn exit_pieces(
+    engine: &[Row],
+    bot: &[Row],
+    tape: &mut dyn Tape,
+    report: &mut Report,
+) -> (Vec<Row>, Vec<Row>) {
     let (mut engine, mut bot) = (engine.to_vec(), bot.to_vec());
     let mut i = 0;
     while let Some(e) = engine.get(i).cloned() {
@@ -428,9 +574,24 @@ fn exit_pieces(engine: &[Row], bot: &[Row], report: &mut Report) -> (Vec<Row>, V
         let coins: i64 = pieces.iter().map(|p| p.coins).sum();
         let at_its_ms = pieces.len() > 1 && pieces.iter().any(|p| p.ms == e.ms);
         let blended = e.has("blend") && pieces.iter().all(|p| p.ms <= e.ms);
+        let fill = lot_of(&bot, &e)
+            .filter(|x| x.kind == RowKind::Fill)
+            .map(|x| x.ms)
+            .min();
+        // The last piece within 100 + 50 ms of the engine's sale, none before the fill, each at a printed price.
+        let mut near = || {
+            fill.is_some_and(|fill| {
+                pieces.iter().all(|p| {
+                    p.ms >= fill
+                        && (p.ms - e.ms).abs() <= STOP_MS
+                        && printed(tape, p, fill, p.ms.max(e.ms))
+                })
+            })
+        };
         let whole = e.kind == RowKind::Exit
             && (at_its_ms || blended)
-            && (coins - e.coins).abs() < e.lot.max(1);
+            && (coins - e.coins).abs() < e.lot.max(1)
+            && near();
         if !whole {
             i += 1;
             continue;
@@ -473,7 +634,7 @@ pub fn filled_only(engine: &[Row], bot: &[Row]) -> (Vec<Row>, Vec<Row>) {
 }
 
 /// Rows pair by grid, coin, side, kind and ms; what is left pairs by the send it belongs to, so that another ms is one difference.
-pub fn diff(engine: &[Row], bot: &[Row]) -> Result<Report> {
+pub fn diff(engine: &[Row], bot: &[Row], tape: &mut dyn Tape) -> Result<Report> {
     let mut report = Report {
         lots: money(engine, bot),
         ..Report::default()
@@ -484,7 +645,8 @@ pub fn diff(engine: &[Row], bot: &[Row]) -> Result<Report> {
         .filter(|e| !e.has("listonly") || bot.iter().any(|b| key(b) == key(e) && b.ms == e.ms))
         .cloned()
         .collect();
-    let (engine, bot) = &exit_pieces(&listed, bot, &mut report);
+    report.other = lots_hold(&listed, bot, tape);
+    let (engine, bot) = &exit_pieces(&listed, bot, tape, &mut report);
     let sides = Sides { engine, bot };
     let mut groups: BTreeMap<Key<'_>, (Vec<&Row>, Vec<&Row>)> = BTreeMap::new();
     for r in engine.iter().filter(|r| r.kind != RowKind::NoSend) {
@@ -540,7 +702,7 @@ pub fn diff(engine: &[Row], bot: &[Row]) -> Result<Report> {
                 (None, Some(b)) => format!("bot only: {}", show(b)),
                 (None, None) => continue,
             };
-            match sides.name(e, b) {
+            match sides.name(e, b, tape) {
                 Some(n) => {
                     count.named += 1;
                     report.named.push((n, line));

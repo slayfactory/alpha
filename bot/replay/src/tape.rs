@@ -1,5 +1,6 @@
 //! The two stores, read by the engine's own readers: the tick store (a coin's day and the day before it) and the book store (spec 11.4).
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use alpha::wickentry::blowlist::grid_step;
@@ -11,18 +12,23 @@ use alpha_bot::types::{Coin, Print, Px, Qty, Side, Usd};
 use anyhow::{ensure, Context, Result};
 use sitecount::book::through_tape;
 
+use crate::rows::Tape;
+
 const HOUR_MS: i64 = 3_600_000;
 /// A book older than this is none (spec 11.4).
 const MAX_AGE_MS: i64 = 2_000;
 /// Warm-up before midnight: over the 240 minutes of the still rule, which hold the 1 040 s of the MACD.
 const WARM_MS: i64 = 261 * 60_000;
 
-/// The epoch day of `2026-04-14`. Only days the study has seen are read: 1 February - 30 December 2026. `live`: the dry run's own days,
-/// 31 December on, too (step (a) sets the robot's record beside the backtest of the same day).
-pub fn day_of(date: &str, live: bool) -> Result<i64> {
-    let dry = live && date >= "2026-12-31";
+/// The first day the study has not seen: opened one at a time, by name, for step (a) alone.
+pub const CLOSED_FROM: &str = "2026-12-31";
+
+/// The epoch day of `2026-04-14`. Only days the study has seen are read: 1 February - 30 December 2026. `opened`: the one later
+/// day `day.sh` names for its own call (`TK1129_DRY_DAY`), to set the robot's record beside the backtest of the same day.
+pub fn day_of(date: &str, opened: Option<&str>) -> Result<i64> {
+    let dry = date >= CLOSED_FROM && opened == Some(date);
     ensure!(
-        dry || ("2026-02-01"..="2026-12-30").contains(&date),
+        dry || ("2026-02-01"..CLOSED_FROM).contains(&date),
         "{date}: a closed day"
     );
     let d = chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").context("not a date")?;
@@ -117,6 +123,54 @@ pub fn load(tape: &Path, sym: &str, id: Coin, day: i64) -> Option<CoinDay> {
         whole: !prior.is_empty(),
         lot,
     })
+}
+
+/// The prints of the store as the names of `rows.rs` ask them, a coin's day loaded once.
+pub struct StoreTape {
+    store: PathBuf,
+    days: HashMap<(String, i64), Option<CoinDay>>,
+}
+
+impl StoreTape {
+    pub fn new(store: &Path) -> Self {
+        StoreTape {
+            store: store.to_path_buf(),
+            days: HashMap::new(),
+        }
+    }
+
+    fn day(&mut self, coin: &str, ms: i64) -> Option<&CoinDay> {
+        let day = ms.div_euclid(DAY_MS);
+        self.days
+            .entry((coin.to_string(), day))
+            .or_insert_with(|| load(&self.store, coin, Coin(0), day))
+            .as_ref()
+    }
+}
+
+impl Tape for StoreTape {
+    fn range(&mut self, coin: &str, from: i64, to: i64) -> Option<(i64, i64)> {
+        let prints = &self.day(coin, to)?.prints;
+        let first = prints.partition_point(|p| p.t_ms < from);
+        prints
+            .iter()
+            .skip(first)
+            .take_while(|p| p.t_ms <= to)
+            .fold(None, |r, p| {
+                let (low, high) = r.unwrap_or((p.px, p.px));
+                Some((low.min(p.px), high.max(p.px)))
+            })
+    }
+
+    fn whole_before(&mut self, coin: &str, ms: i64) -> Option<bool> {
+        self.day(coin, ms).map(|d| d.whole)
+    }
+
+    fn first_from(&mut self, coin: &str, ms: i64) -> Option<i64> {
+        let prints = &self.day(coin, ms)?.prints;
+        let first = prints.partition_point(|p| p.t_ms < ms);
+        prints.get(first).map(|p| p.t_ms)
+    }
 }
 
 /// The book the replay prices with; `whole` hears the size of a sent order.
