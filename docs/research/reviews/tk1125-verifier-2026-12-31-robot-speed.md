@@ -1,6 +1,6 @@
 # TK-1125, verifier: the bench of the robot's own work @ 4e9e86265 (branch `t3/tk1125-robot-speed`)
 
-**The figures stand; nine sentences over them were narrowed** (one commit, the page only). Every figure of the page's three tables was read against `run-quiet.log`: all equal, the shares and the 1 300 µs less the 99 too. GC and Quality of 4e9e86265 are green, but CI does not build the crate; the code was read, not run.
+**The figures stand; eleven places of the text over them were changed** (one commit, the page only). Every figure of the page's three tables was read against `run-quiet.log`: all equal, the shares and the 1 300 µs less the 99 too. GC and Quality of 4e9e86265 are green, but CI does not build the crate; the code was read, not run.
 
 Changed on the page:
 1. «not ms» holds at 50 - 99 of 100, quiet machine, 1 frame in 500: the worst of 1 000 in a burst is 1 082 µs.
