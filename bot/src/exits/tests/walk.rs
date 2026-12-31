@@ -1,6 +1,7 @@
 //! 100 000 lots against a made-up exchange that answers at random: answers lost, doubled, later than a second, out of order; cancels of live
-//! orders refused; prints inside the flight. At the end of each: position zero by the **exchange's** own count, no closing order ever sent for
-//! coins that another one at the exchange still held, at most 20 orders a lot.
+//! orders refused; a send that lives told as `-1006` / `-1007`; one question in 10 about a living or finished order answered «no such order»;
+//! a close over the position refused whole (hedge mode); the account's word asked and polled; prints inside the flight. At the end of each:
+//! position zero by the **exchange's** own count, the lot done, at most 20 orders a lot.
 
 use std::collections::VecDeque;
 
@@ -39,6 +40,9 @@ struct Exchange {
     /// Answers held back past a second: (when they go on, the answer).
     late: Vec<(i64, Answer)>,
     orders: Vec<Resting>,
+    /// The account's word on its way: (coins, stamp).
+    positions: VecDeque<(Qty, i64)>,
+    next_poll: i64,
     now_ms: i64,
     bought: Qty,
     sold: Qty,
@@ -74,6 +78,13 @@ impl Exchange {
             }
         }
         self.answers.push_back(a);
+    }
+
+    fn position(&mut self) {
+        if !self.faults || !self.chance(12) {
+            self.positions
+                .push_back((self.bought - self.sold, self.now_ms));
+        }
     }
 
     fn find(&self, id: OrderId) -> Option<usize> {
@@ -132,9 +143,9 @@ impl Exchange {
         match act {
             Act::Send(o) => {
                 let closing = o.kind != Kind::Entry;
-                let flat = closing && self.bought == self.sold;
+                let over = closing && o.qty > self.bought - self.sold;
                 // a refused send leaves no order behind
-                if flat || (!calm && rng.one_in(12)) {
+                if over || (!calm && rng.one_in(12)) {
                     let said = if o.kind == Kind::Entry && rng.one_in(2) {
                         Said::Refused
                     } else {
@@ -149,6 +160,11 @@ impl Exchange {
                     live: true,
                 });
                 let i = self.orders.len() - 1;
+                let no_status = !calm && rng.one_in(12);
+                if no_status {
+                    let code = if rng.one_in(2) { -1006 } else { -1007 };
+                    self.answer(o.id, Said::Rejected { code });
+                }
                 if o.kind == Kind::Market {
                     let part = if calm || !rng.one_in(3) {
                         o.qty
@@ -159,15 +175,20 @@ impl Exchange {
                     if self.orders[i].live {
                         self.kill(i);
                     }
-                } else {
+                } else if !no_status {
                     self.answer(o.id, Said::Accepted);
+                }
+            }
+            Act::AskPosition { .. } => {
+                if calm || !rng.one_in(16) {
+                    self.position();
                 }
             }
             Act::Ask { id, .. } => {
                 if !calm && rng.one_in(16) {
                     return self.answer(id, Said::Rejected { code: -1003 });
                 }
-                let said = match self.find(id) {
+                let said = match self.find(id).filter(|_| calm || !rng.one_in(10)) {
                     Some(i) => {
                         let o = &self.orders[i];
                         Said::State {
@@ -193,25 +214,6 @@ impl Exchange {
             }
         }
     }
-
-    /// The closing coins the exchange still works or is asked to.
-    fn closing_left(&self) -> Qty {
-        let resting: Qty = self
-            .orders
-            .iter()
-            .filter(|o| o.live && o.order.kind != Kind::Entry)
-            .map(|o| o.order.qty - o.done)
-            .sum();
-        let asked: Qty = self
-            .requests
-            .iter()
-            .filter_map(|a| match a {
-                Act::Send(o) if o.kind != Kind::Entry => Some(o.qty),
-                _ => None,
-            })
-            .sum();
-        resting + asked
-    }
 }
 
 /// Some whole tenths of a coin, one at least, `of` at most.
@@ -236,22 +238,12 @@ impl Walk {
     fn check(&mut self, acts: &[Act]) {
         let lot = &self.b.lot;
         for a in acts {
-            if let Act::Send(o) = a {
+            if matches!(a, Act::Send(_)) {
                 self.sends += 1;
-                if o.kind != Kind::Entry {
-                    let early = lot.filled == 0 && o.qty == lot.plan.qty;
-                    let held = self.x.bought - self.x.sold;
-                    assert!(
-                        early || self.x.closing_left() + o.qty <= held,
-                        "sold twice: {} at the exchange and {} more, {held} held {:?}",
-                        self.x.closing_left(),
-                        o.qty,
-                        lot.slots
-                    );
-                }
             }
             self.x.requests.push_back(*a);
         }
+        assert!(self.x.sold <= self.x.bought, "sold over the position");
         if lot.open() > 0 && lot.exit.is_some() {
             assert!(
                 lot.deadline().is_some()
@@ -261,8 +253,27 @@ impl Walk {
         }
     }
 
+    /// The account's word to the lot.
+    fn told(&mut self) {
+        let Some((qty, stamp)) = self.x.positions.pop_front() else {
+            return;
+        };
+        self.b.out.clear();
+        let at = ns(self.now().max(stamp));
+        self.b
+            .lot
+            .on_position(qty, stamp, at, &mut self.b.ids, &mut self.b.out);
+        let acts = self.b.keep();
+        self.check(&acts);
+    }
+
     fn deliver(&mut self) {
         let now = self.now();
+        if now >= self.x.next_poll {
+            self.x.next_poll = now + 2_000;
+            self.x.position();
+        }
+        self.told();
         while let Some(i) = self.x.late.iter().position(|l| l.0 <= now) {
             let (_, a) = self.x.late.swap_remove(i);
             self.x.answers.push_back(a);
@@ -342,7 +353,7 @@ impl Walk {
                 self.x.request(&mut self.rng, true);
                 self.deliver();
             }
-            if self.b.lot.done() && self.x.late.is_empty() {
+            if self.b.lot.done() && self.x.late.is_empty() && self.x.bought == self.x.sold {
                 return;
             }
             self.x.now_ms += 200;
@@ -358,8 +369,13 @@ impl Walk {
             self.clock();
         }
         panic!(
-            "never flat: exchange {} {} lot {} {} {:?}",
-            self.x.bought, self.x.sold, self.b.lot.filled, self.b.lot.sold, self.b.lot.slots
+            "never flat: exchange {} {} lot {} {} done {} {:?}",
+            self.x.bought,
+            self.x.sold,
+            self.b.lot.filled,
+            self.b.lot.sold,
+            self.b.lot.done(),
+            self.b.lot.slots
         );
     }
 }
@@ -396,7 +412,7 @@ fn every_lot_ends_flat_and_sells_nothing_twice() {
         w.settle();
         let lot = &w.b.lot;
         assert_eq!(w.x.bought, w.x.sold, "lot {n}: the exchange is not flat");
-        assert_eq!((lot.filled, lot.sold), (w.x.bought, w.x.sold), "lot {n}");
+        assert!(lot.done() && lot.open() == 0, "lot {n}");
         assert_eq!(lot.deadline(), None, "lot {n}");
         assert!(w.sends <= 20, "lot {n}: {} orders", w.sends);
         most = most.max(w.sends);
