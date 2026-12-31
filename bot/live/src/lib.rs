@@ -1,0 +1,20 @@
+//! TK-1129 (В-406): the live side of the bot. No key, no signed request, no order: the public trade feed, public REST, the public
+//! daily archive. `kb/task/TK-1129/live.md` says what is kept and how much it weighs.
+//!
+//! Three threads. The first ([`engine`]) reads the sockets, parses, counts each print once, asks the core and pushes records into a
+//! ring of fixed size ([`ring`]); after the start it allocates nothing. The disk thread ([`disk`]) writes. The slow one ([`slow`])
+//! makes connections, reads `exchangeInfo` and measures the clock's offset against the exchange.
+
+pub mod clock;
+pub mod conn;
+pub mod core;
+pub mod disk;
+pub mod engine;
+pub mod http;
+pub mod ids;
+pub mod join;
+pub mod parse;
+pub mod ring;
+pub mod slow;
+pub mod ws;
+pub mod zip;
