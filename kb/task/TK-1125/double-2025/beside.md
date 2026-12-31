@@ -68,6 +68,7 @@ The word is read by hand off the `mark` lines' `usd`, `base`, `fall_pct`, `base_
 - **Gate:** the new `alpha-rows`, `beside` and `resting` off, gives C and version 4 line by line as C's pinned one.
 - **Pins** (`beside-pins.md5`): reader `36c7c4546977bc71a4a69a68318e66fb`, `alpha-rows` `917634c051d05b410dbbca96a2e27e10`, `beside.sh`, `beside-rows.txt`. The rows are those of `beside-rows.txt`.
 - Own marker `/root/tk1125-double-2025/beside.started`; the owner's word as for `srv.sh`; read once.
+- **Tried on February - July** (`dry/beside.log`; planted word and `book` column): the rows give the figures above to the dollar; about 33 minutes.
 
 ## What follows
 
