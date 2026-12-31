@@ -19,6 +19,7 @@ const CELL: &str = "7101";
 const FLIGHT_MS: i64 = 4;
 /// Maker 0.014 % + taker 0.035 %.
 const FEES: f64 = 0.000_49;
+const MAKER: f64 = 0.000_14;
 
 pub struct Args {
     pub days: Vec<i64>,
@@ -161,6 +162,7 @@ impl Base {
             send_ms: self.send_ms,
             step: self.step,
             lot: self.lot,
+            usd: 0,
             flags: flags.to_string(),
         }
     }
@@ -238,13 +240,13 @@ pub fn build(a: &Args) -> Result<Table> {
         if sent.is_some_and(|s| size < s.0 - 0.005) {
             flags.push("cut");
         }
-        rows.push(base.row(
+        let mut filled = base.row(
             RowKind::Fill,
             fill.parse()?,
             e8(p_in),
             coins,
             &flags.join(" "),
-        ));
+        );
         let mut taken = 0.0;
         let mut by_ms: BTreeMap<i64, f64> = BTreeMap::new();
         for q in quals.split(',').filter(|q| !q.is_empty()) {
@@ -262,7 +264,14 @@ pub fn build(a: &Args) -> Result<Table> {
             taken += n;
             rows.push(base.row(RowKind::Exit, ms, e8(price), n, ""));
         }
-        let px = p_in * (1.0 + f64::from(if long { 1 } else { -1 }) * (net + FEES));
+        let sign = f64::from(if long { 1 } else { -1 });
+        let part = if coins > 0.0 { taken / coins } else { 0.0 };
+        let x = price / p_in;
+        // `net` is the result per $ of what the take left; the take is a maker on both sides.
+        filled.usd =
+            e8(size * ((1.0 - part) * net + part * (sign * (x - 1.0) - MAKER * (1.0 + x))));
+        rows.push(filled);
+        let px = p_in * (1.0 + sign * (net + FEES));
         let blend = (net - net_market.parse::<f64>()?).abs() > 1e-12;
         rows.push(base.row(
             RowKind::Exit,

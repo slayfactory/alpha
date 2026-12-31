@@ -23,9 +23,24 @@ echo "== one ms spoiled"
 awk -F'\t' 'BEGIN{OFS="\t"} $4=="fill" && !done {$5=$5+1; done=1} {print}' "$O/engine-a.tsv" >"$O/spoiled.tsv"
 "$B" diff --engine "$O/engine-a.tsv" --bot "$O/spoiled.tsv"
 
-for day in 2026-04-14:$TICKS:fj 2026-12-04:$TICKS:oct 2026-12-28:$DEC:dec; do
+W=/data/tk1125
+for day in 2026-12-28:$DEC:dec 2026-04-14:$TICKS:fj 2026-12-04:$TICKS:oct; do
   IFS=: read -r d store list <<<"$day"
+  case $list in
+  fj) books="$W/ramout/tk1125-po/fj/books" ;;
+  oct) books="$W/ramout/tk1125-po/oct/books $W/week1225/bstore $W/book-store" ;;
+  dec) books="$W/print-by-print/p/dec/books /dev/shm/tk1125-day30/rows/dd/dec/books" ;;
+  esac
   echo "== replay $d"
-  /usr/bin/time -f "%es %MkB" "$B" run --day "$d" --grid 0 --store "$store" --books /data/tk1125/book-store \
+  # shellcheck disable=SC2086
+  /usr/bin/time -f "%es %MkB" "$B" run --day "$d" --grid 0 --store "$store" --books $books \
     --refused "$E/list-$list.tsv" --threads 6 --out "$O/bot-$d.tsv"
+  case $list in
+  dec) engine="$O/engine-b.tsv" ;;
+  *) engine="$O/engine-a.tsv" ;;
+  esac
+  day_ms=$(($(date -u -d "$d" +%s) * 1000))
+  awk -F'\t' -v a=$day_ms 'NR==1 || ($9>=a && $9<a+86400000)' $engine >"$O/engine-$d.tsv"
+  "$B" diff --engine "$O/engine-$d.tsv" --bot "$O/bot-$d.tsv" >"$O/diff-$d.txt"
+  head -n 8 "$O/diff-$d.txt"
 done

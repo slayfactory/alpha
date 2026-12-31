@@ -3,18 +3,19 @@
 use std::path::{Path, PathBuf};
 
 use alpha::wickentry::blowlist::grid_step;
-use alpha::wickentry::book::store::{self, Stored};
+use alpha::wickentry::book::store::{self, LevelAsk, Stored};
 use alpha::wickwalk::tape::{CoinTape, DAY_MS};
+use alpha_bot::main_loop::Depth;
 use alpha_bot::sim::Book;
-use alpha_bot::types::{Coin, Print, Px, Qty, Side};
+use alpha_bot::types::{Coin, Print, Px, Qty, Side, Usd};
 use anyhow::{ensure, Context, Result};
 use sitecount::book::through_tape;
 
 const HOUR_MS: i64 = 3_600_000;
 /// A book older than this is none (spec 11.4).
 const MAX_AGE_MS: i64 = 2_000;
-/// Warm-up before midnight: the 240 minutes of the still rule and one more, which holds the 1 040 s of the MACD.
-const WARM_MS: i64 = 241 * 60_000;
+/// Warm-up before midnight: over the 240 minutes of the still rule, which hold the 1 040 s of the MACD.
+const WARM_MS: i64 = 261 * 60_000;
 
 /// The epoch day of `2026-04-14`. Only days the study has seen are read: 1 February - 30 December 2026.
 pub fn day_of(date: &str) -> Result<i64> {
@@ -45,6 +46,8 @@ pub struct CoinDay {
     pub prints: Vec<Print>,
     /// The price step of the day before (spec 1.1, 1.2), of the day itself where there is none.
     pub step: Px,
+    /// The day before has prints (spec 16A.3: without it the bot does not trade).
+    pub whole: bool,
     /// The coarsest quantity every print of the two days is a multiple of.
     pub lot: Qty,
 }
@@ -106,44 +109,71 @@ pub fn load(tape: &Path, sym: &str, id: Coin, day: i64) -> Option<CoinDay> {
             });
         }
     }
-    Some(CoinDay { prints, step, lot })
+    Some(CoinDay {
+        prints,
+        step,
+        whole: !prior.is_empty(),
+        lot,
+    })
 }
 
-/// One coin's books: the hour files of the store, the last one kept.
-pub struct StoreBook {
-    dir: Option<PathBuf>,
+/// Where a stop lies farther from the best price than this, the book says nothing (spec 8.3).
+const FAR_STOP: f64 = 0.10;
+
+/// One coin's books: the hour files of several stores (each holds the windows its study asked for), the last hour kept.
+pub struct Books {
+    dirs: Vec<PathBuf>,
     coin: String,
-    hour: Option<(i64, Option<Stored>)>,
-    /// Hours that are there and could not be read or asked.
+    hour: Option<(i64, Vec<Stored>)>,
+    /// Hour files that are there and could not be read or asked.
     pub failed: usize,
+    /// Moments no store holds.
+    pub absent: usize,
 }
 
-impl StoreBook {
-    pub fn new(dir: Option<PathBuf>, coin: &str) -> Self {
-        StoreBook {
-            dir,
+impl Books {
+    pub fn new(dirs: Vec<PathBuf>, coin: &str) -> Self {
+        Books {
+            dirs,
             coin: coin.to_string(),
             hour: None,
             failed: 0,
+            absent: 0,
         }
     }
 
-    fn open(&mut self, hour: i64) -> Option<&Stored> {
+    /// The store whose windows hold the moment.
+    fn at(&mut self, ms: i64) -> Option<&Stored> {
+        let hour = ms.div_euclid(HOUR_MS);
         if self.hour.as_ref().is_none_or(|h| h.0 != hour) {
-            let path = store::path(self.dir.as_ref()?, &self.coin, hour).ok()?;
-            let file = path.exists().then(|| Stored::open(&path));
-            if matches!(file, Some(Err(_))) {
-                self.failed += 1;
+            let mut open = Vec::new();
+            for dir in &self.dirs {
+                let Ok(path) = store::path(dir, &self.coin, hour) else {
+                    continue;
+                };
+                if path.exists() {
+                    match Stored::open(&path) {
+                        Ok(s) => open.push(s),
+                        Err(_) => self.failed += 1,
+                    }
+                }
             }
-            self.hour = Some((hour, file.and_then(Result::ok)));
+            self.hour = Some((hour, open));
         }
-        self.hour.as_ref().and_then(|h| h.1.as_ref())
+        let found = self
+            .hour
+            .as_ref()
+            .and_then(|h| h.1.iter().find(|s| store::covered(&s.cover, ms)));
+        if found.is_none() {
+            self.absent += 1;
+        }
+        found
     }
 }
 
-impl Book for StoreBook {
+impl Book for Books {
     fn sale(&mut self, _: Coin, side: Side, qty: Qty, at_ms: i64, tape: Px) -> Option<Px> {
-        let answer = self.open(at_ms.div_euclid(HOUR_MS))?.answer(&[at_ms]);
+        let answer = self.at(at_ms)?.answer(&[at_ms]);
         let Ok(answer) = answer else {
             self.failed += 1;
             return None;
@@ -160,5 +190,34 @@ impl Book for StoreBook {
             Some(real(tape)),
             0.0,
         )))
+    }
+}
+
+/// The $ between the blow's extreme and our stop, both included, in the last book stamped before the send (spec 8.3), asked as the engine asks
+/// it (`looks/src/riskset/books.rs`).
+pub struct StoreDepth(pub Books);
+
+impl StoreDepth {
+    fn usd(&mut self, side: Side, extreme: Px, stop: Px, at: i64) -> Option<Usd> {
+        let bid = side == Side::Long;
+        let stored = self.0.at(at)?;
+        let book = stored.answer(&[at]).ok()?.into_iter().next()?.book?;
+        let (best, sd) = if bid {
+            (book.bid, 1.0)
+        } else {
+            (book.ask, -1.0)
+        };
+        let to = |price: f64| {
+            let ask = LevelAsk { t: at, price, bid };
+            stored.bound_usd(&[ask]).ok()?.into_iter().next()?
+        };
+        let (near, far) = (to(real(extreme) * (1.0 + sd * 1e-9))?, to(real(stop))?);
+        ((real(stop) / best - 1.0).abs() <= FAR_STOP).then(|| e8((far - near).max(0.0)))
+    }
+}
+
+impl Depth for StoreDepth {
+    fn behind(&mut self, _: Coin, side: Side, extreme: Px, stop: Px, sig_ms: i64) -> Option<Usd> {
+        self.usd(side, extreme, stop, sig_ms - 1)
     }
 }

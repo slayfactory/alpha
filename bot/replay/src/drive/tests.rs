@@ -14,7 +14,7 @@ struct OneLot {
 }
 
 impl Core for OneLot {
-    fn on(&mut self, ev: &Timed, out: &mut Out) {
+    fn on(&mut self, ev: Timed, out: &mut Out) {
         let order = |id, kind, sig_ms| {
             Act::Send(Order {
                 id: OrderId(id),
@@ -77,14 +77,12 @@ fn a_lot_from_the_print_to_the_rows() {
         clocks: Vec::new(),
     };
     let mut sim = Sim::new(Road::default(), NoBook, Vec::new());
-    let meta = Meta {
-        grid: 0,
-        coin: "AUSDT",
-        id: C,
+    let meta = [Meta {
+        coin: "AUSDT".to_string(),
         step: 1000,
         lot: E8,
-    };
-    let rows = run_coin(&mut core, &mut sim, meta, &prints, 0..1_000).unwrap();
+    }];
+    let rows = run(&mut core, &mut sim, 0, &meta, &prints, 0..1_000, None).unwrap();
     let got: Vec<_> = rows
         .iter()
         .map(|r| (r.kind, r.ms, r.price, r.send_ms, r.flags.as_str()))

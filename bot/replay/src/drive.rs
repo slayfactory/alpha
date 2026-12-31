@@ -2,6 +2,7 @@
 //! sends goes to the tape-exchange, and what happens to the day's orders becomes rows.
 
 use std::ops::Range;
+use std::time::{Duration, Instant};
 
 use alpha_bot::sim::{Book, Sim};
 use alpha_bot::types::{
@@ -12,13 +13,22 @@ use anyhow::{bail, ensure, Result};
 use crate::rows::{Row, RowKind};
 use crate::Core;
 
-/// What the rows of one coin carry beside the orders.
-pub struct Meta<'a> {
-    pub grid: u32,
-    pub coin: &'a str,
-    pub id: Coin,
+/// Clock events one time may ask for: a coin each, and the exits that wait for one bar.
+const CLOCKS_AT_ONCE: u32 = 10_000;
+
+/// What the rows of one coin carry beside the orders. A coin's place in the list is its [`Coin`].
+#[derive(Clone, Debug)]
+pub struct Meta {
+    pub coin: String,
     pub step: i64,
     pub lot: i64,
+}
+
+/// The wall time the loop spends on each second of tape.
+#[derive(Debug, Default)]
+pub struct Watch {
+    /// (second of the tape, events in it, wall)
+    pub seconds: Vec<(i64, u64, Duration)>,
 }
 
 struct Sent {
@@ -28,18 +38,38 @@ struct Sent {
 }
 
 struct Run<'a> {
-    meta: Meta<'a>,
+    grid: u32,
+    metas: &'a [Meta],
     day: Range<i64>,
     /// By order id.
     sent: Vec<(OrderId, Sent)>,
+    /// (entry, $ of a closed piece)
+    closed: Vec<(OrderId, i64)>,
     rows: Vec<Row>,
 }
 
 impl Run<'_> {
-    fn row(&self, side: Side, kind: RowKind, ms: i64, price: i64, coins: i64, send_ms: i64) -> Row {
+    fn name(&self, coin: Coin) -> &str {
+        self.metas
+            .get(usize::from(coin.0))
+            .map_or("?", |m| m.coin.as_str())
+    }
+
+    #[allow(clippy::too_many_arguments, reason = "one row's own fields")]
+    fn row(
+        &self,
+        coin: Coin,
+        side: Side,
+        kind: RowKind,
+        ms: i64,
+        price: i64,
+        coins: i64,
+        send_ms: i64,
+    ) -> Row {
+        let meta = self.metas.get(usize::from(coin.0));
         Row {
-            grid: self.meta.grid,
-            coin: self.meta.coin.to_string(),
+            grid: self.grid,
+            coin: self.name(coin).to_string(),
             side,
             kind,
             ms,
@@ -47,28 +77,35 @@ impl Run<'_> {
             coins,
             attempt: 1,
             send_ms,
-            step: self.meta.step,
-            lot: self.meta.lot,
+            step: meta.map_or(0, |m| m.step),
+            lot: meta.map_or(0, |m| m.lot),
+            usd: 0,
             flags: String::new(),
         }
     }
 
     fn take<B: Book>(&mut self, out: &Out, sim: &mut Sim<B>) -> Result<()> {
-        ensure!(!out.spilt, "{}: the core's `Out` spilt", self.meta.coin);
+        ensure!(!out.spilt, "the core's `Out` spilt");
         for act in out.acts() {
             if let Act::Send(o) = *act {
-                let entry = self
-                    .sent
-                    .iter()
-                    .rev()
-                    .find(|(_, s)| s.order.kind == Kind::Entry && s.order.side == o.side);
+                let entry = self.sent.iter().rev().find(|(_, s)| {
+                    s.order.kind == Kind::Entry && s.order.coin == o.coin && s.order.side == o.side
+                });
                 let send_ms = match (o.kind, entry) {
                     (Kind::Entry, _) => o.sig_ms,
                     (_, Some((_, e))) => e.send_ms,
-                    _ => bail!("{}: an exit with no entry before it", self.meta.coin),
+                    _ => bail!("{}: an exit with no entry before it", self.name(o.coin)),
                 };
                 if o.kind == Kind::Entry && self.day.contains(&send_ms) {
-                    let r = self.row(o.side, RowKind::Send, o.sig_ms, o.px, o.qty, send_ms);
+                    let r = self.row(
+                        o.coin,
+                        o.side,
+                        RowKind::Send,
+                        o.sig_ms,
+                        o.px,
+                        o.qty,
+                        send_ms,
+                    );
                     self.rows.push(r);
                 }
                 self.sent.push((o.id, Sent { order: o, send_ms }));
@@ -76,16 +113,17 @@ impl Run<'_> {
             sim.act(act);
         }
         for note in out.notes() {
-            if let Note::Bounce {
-                side,
-                sig_ms,
-                extreme,
-                sent: Err(why),
-                ..
-            } = *note
-            {
-                if self.day.contains(&sig_ms) {
-                    let mut r = self.row(side, RowKind::NoSend, sig_ms, extreme, 0, sig_ms);
+            match *note {
+                Note::Bounce {
+                    coin,
+                    side,
+                    sig_ms,
+                    extreme,
+                    sent: Err(why),
+                    ..
+                } if self.day.contains(&sig_ms) => {
+                    let kind = RowKind::NoSend;
+                    let mut r = self.row(coin, side, kind, sig_ms, extreme, 0, sig_ms);
                     r.flags = if why == Why::NoRoom {
                         "noroom".to_string()
                     } else {
@@ -93,9 +131,33 @@ impl Run<'_> {
                     };
                     self.rows.push(r);
                 }
+                Note::Closed { entry, usd, .. } => self.closed.push((entry, usd)),
+                _ => {}
             }
         }
         Ok(())
+    }
+
+    /// Each lot's closed $ goes to the first fill row of its send.
+    fn money(&mut self) {
+        for &(entry, usd) in &self.closed {
+            let Some((_, s)) = self.sent.iter().find(|(id, _)| *id == entry) else {
+                continue;
+            };
+            let coin = self
+                .metas
+                .get(usize::from(s.order.coin.0))
+                .map_or("?", |m| m.coin.as_str());
+            let row = self.rows.iter_mut().find(|r| {
+                r.kind == RowKind::Fill
+                    && r.send_ms == s.send_ms
+                    && r.side == s.order.side
+                    && r.coin == coin
+            });
+            if let Some(r) = row {
+                r.usd += usd;
+            }
+        }
     }
 
     fn answer<B: Book>(&mut self, ev: &Timed, sim: &Sim<B>) {
@@ -111,7 +173,8 @@ impl Run<'_> {
         }
         match a.said {
             Said::Refused => {
-                let r = self.row(o.side, RowKind::Refused, send_ms, o.px, o.qty, send_ms);
+                let kind = RowKind::Refused;
+                let r = self.row(o.coin, o.side, kind, send_ms, o.px, o.qty, send_ms);
                 self.rows.push(r);
             }
             Said::Filled { px, qty, .. } => {
@@ -120,7 +183,7 @@ impl Run<'_> {
                 } else {
                     RowKind::Exit
                 };
-                let mut r = self.row(o.side, kind, a.stamp_ms, px, qty, send_ms);
+                let mut r = self.row(o.coin, o.side, kind, a.stamp_ms, px, qty, send_ms);
                 if sim.stood_in().contains(&o.id) {
                     r.flags = "stoodin".to_string();
                 }
@@ -131,19 +194,26 @@ impl Run<'_> {
     }
 }
 
-/// `prints`: the coin's, in the order of time. The rows are those of the orders whose entry was sent within `day` (ms).
-pub fn run_coin<B: Book>(
+/// `prints`: of all the coins of `metas`, in the order of time, those of one coin in one millisecond together. The rows are those of the
+/// orders whose entry was sent within `day` (ms).
+pub fn run<B: Book>(
     core: &mut dyn Core,
     sim: &mut Sim<B>,
-    meta: Meta<'_>,
+    grid: u32,
+    metas: &[Meta],
     prints: &[Print],
     day: Range<i64>,
+    mut watch: Option<&mut Watch>,
 ) -> Result<Vec<Row>> {
-    sim.set_step(meta.id, meta.step);
+    for (i, m) in metas.iter().enumerate() {
+        sim.set_step(Coin(u16::try_from(i)?), m.step);
+    }
     let mut run = Run {
-        meta,
+        grid,
+        metas,
         day,
         sent: Vec::new(),
+        closed: Vec::new(),
         rows: Vec::new(),
     };
     let mut out = Out::default();
@@ -152,7 +222,8 @@ pub fn run_coin<B: Book>(
         return Ok(run.rows);
     };
     let end = last.t_ms * NS_IN_MS;
-    let mut clock = i64::MIN;
+    let (mut now, mut clocks) = (i64::MIN, 0);
+    let mut second = (i64::MIN, 0u64, Instant::now());
     loop {
         let print = left.first().map(|p| p.t_ms * NS_IN_MS);
         let next = [
@@ -164,20 +235,40 @@ pub fn run_coin<B: Book>(
         .into_iter()
         .flatten()
         .min();
-        let Some(now) = next.filter(|&t| t <= end) else {
+        let Some(next) = next.filter(|&t| t <= end) else {
             break;
         };
+        // A deadline may lie behind: the time does not go back.
+        if next > now {
+            now = next;
+            clocks = 0;
+        }
+        if let Some(w) = watch.as_deref_mut() {
+            let s = now.div_euclid(1_000 * NS_IN_MS);
+            if s != second.0 {
+                if second.0 != i64::MIN {
+                    w.seconds.push((second.0, second.1, second.2.elapsed()));
+                }
+                second = (s, 0, Instant::now());
+            }
+        }
         sim.advance(now.div_euclid(NS_IN_MS));
         if sim.next_heard().is_some_and(|t| t <= now) {
             if let Some(ev) = sim.hear() {
                 run.answer(&ev, sim);
                 out.clear();
-                core.on(&ev, &mut out);
+                core.on(ev, &mut out);
                 run.take(&out, sim)?;
+                second.1 += 1;
             }
         } else if print.is_some_and(|t| t <= now) {
-            let t_ms = left.first().map_or(0, |p| p.t_ms);
-            let n = left.iter().take_while(|p| p.t_ms == t_ms).count();
+            let Some(&Print { coin, t_ms, .. }) = left.first() else {
+                break;
+            };
+            let n = left
+                .iter()
+                .take_while(|p| p.t_ms == t_ms && p.coin == coin)
+                .count();
             let (ms, rest) = left.split_at(n);
             left = rest;
             sim.tape(ms);
@@ -187,26 +278,31 @@ pub fn run_coin<B: Book>(
                     ev: Event::Print(p),
                 };
                 out.clear();
-                core.on(&ev, &mut out);
+                core.on(ev, &mut out);
                 run.take(&out, sim)?;
+                second.1 += 1;
             }
-        } else if let Some(t) = core.deadline().filter(|&t| t <= now) {
-            ensure!(t > clock, "the core's deadline {t} does not move");
-            clock = t;
+        } else if core.deadline().is_some_and(|t| t <= now) {
+            clocks += 1;
+            ensure!(
+                clocks <= CLOCKS_AT_ONCE,
+                "the core's deadline does not move"
+            );
             let ev = Timed {
                 at: now,
                 ev: Event::Clock,
             };
             out.clear();
-            core.on(&ev, &mut out);
+            core.on(ev, &mut out);
             run.take(&out, sim)?;
+            second.1 += 1;
         }
     }
-    ensure!(
-        !sim.broken,
-        "{}: an exit on a coin with no step",
-        run.meta.coin
-    );
+    if let Some(w) = watch {
+        w.seconds.push((second.0, second.1, second.2.elapsed()));
+    }
+    ensure!(!sim.broken, "an exit on a coin with no step");
+    run.money();
     Ok(run.rows)
 }
 

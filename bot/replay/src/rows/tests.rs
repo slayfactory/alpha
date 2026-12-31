@@ -13,6 +13,7 @@ fn row(kind: RowKind, ms: i64, send_ms: i64) -> Row {
         send_ms,
         step: 1000,
         lot: E8,
+        usd: 0,
         flags: String::new(),
     }
 }

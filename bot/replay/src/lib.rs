@@ -6,23 +6,13 @@ pub mod engine;
 pub mod rows;
 pub mod tape;
 
-use alpha_bot::types::{Ns, Out, Timed};
+use alpha_bot::types::{Out, Timed};
 
-/// The contract's row 9: what the main loop will meet.
-pub trait Core {
-    /// One event; what it makes is added to `out`, which the caller has cleared.
-    fn on(&mut self, ev: &Timed, out: &mut Out);
-    /// The time at which a [`alpha_bot::types::Event::Clock`] is wanted.
-    fn deadline(&self) -> Option<Ns>;
-}
+pub use alpha_bot::main_loop::Core;
 
-/// Sends nothing: the path from the store to the table, before the main loop exists.
+/// Sends nothing: the path from the store to the table without the bot.
 pub struct Stub;
 
 impl Core for Stub {
-    fn on(&mut self, _: &Timed, _: &mut Out) {}
-
-    fn deadline(&self) -> Option<Ns> {
-        None
-    }
+    fn on(&mut self, _: Timed, _: &mut Out) {}
 }
