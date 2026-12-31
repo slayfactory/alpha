@@ -2,6 +2,7 @@ use super::*;
 use crate::size::stop_share;
 use crate::types::{Coin, E8};
 
+mod attack;
 mod walk;
 
 const T0: i64 = 1_000_000;
@@ -32,6 +33,7 @@ struct Bench {
     /// Every act so far.
     acts: Vec<Act>,
     closed: Usd,
+    alarms: u32,
 }
 
 impl Bench {
@@ -47,6 +49,7 @@ impl Bench {
             out,
             acts,
             closed: 0,
+            alarms: 0,
         }
     }
 
@@ -54,8 +57,10 @@ impl Bench {
         assert!(!self.out.spilt);
         let new: Vec<Act> = self.out.acts().copied().collect();
         for n in self.out.notes() {
-            if let Note::Closed { usd, .. } = n {
-                self.closed += usd;
+            match n {
+                Note::Closed { usd, .. } => self.closed += usd,
+                Note::Alarm { .. } => self.alarms += 1,
+                _ => {}
             }
         }
         self.acts.extend(&new);
@@ -265,9 +270,11 @@ fn a_take_under_5_usd_is_not_sent() {
 #[test]
 fn the_stop_crossed_before_the_news_of_the_fill() {
     let mut b = Bench::new(magma());
-    // prints of the send's own ms held the extreme past our price: they do not count
+    // prints of the send's own ms held the extreme past our price, and the order still flies at + 3: neither counts
     assert!(b.print(T0, THROUGH).is_empty());
-    let out = b.print(T0 + 3, THROUGH);
+    assert!(b.print(T0 + 3, THROUGH).is_empty());
+    assert!(b.say(1, T0 + 4, Said::Accepted).is_empty());
+    let out = b.print(T0 + 5, THROUGH);
     assert_eq!(cancels(&out), [1]);
     assert_eq!(sends(&out), [(Kind::StopLimit, STOP_PX, coins(364.5))]);
     // refused: we have no position yet as far as the exchange knows
@@ -280,7 +287,10 @@ fn the_stop_crossed_before_the_news_of_the_fill() {
 #[test]
 fn the_fill_heard_before_the_refusal_of_the_early_close() {
     let mut b = Bench::new(magma());
-    b.print(T0 + 3, THROUGH);
+    // heard before the news «accepted»: kept, and judged by its stamp
+    assert!(b.print(T0 + 5, THROUGH).is_empty());
+    let out = b.say(1, T0 + 4, Said::Accepted);
+    assert_eq!(sends(&out), [(Kind::StopLimit, STOP_PX, coins(364.5))]);
     assert!(sends(&b.fill(1, T0 + 9, OURS, coins(364.5))).is_empty());
     let out = b.say(2, T0 + 7, Said::Rejected { code: -2022 });
     assert_eq!(sends(&out), [(Kind::StopLimit, STOP_PX, coins(364.5))]);

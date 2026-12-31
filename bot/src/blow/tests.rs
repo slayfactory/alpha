@@ -400,3 +400,40 @@ fn timing_of_bars_and_blow() {
     std::hint::black_box(sum);
     println!("{ns} ns a print; {closed} bars, {found} bounces, {t} ms of tape");
 }
+
+/// 16A.8: of two waiting blows the newer sends when the older's wave is over, and is dropped when both would send.
+#[test]
+fn the_newer_waiting_blow_sends_only_without_the_older() {
+    let none = BarEnd {
+        end_ms: i64::MIN,
+        hist: None,
+    };
+    let live = |reference| Live {
+        blow_ms: 1_000,
+        reference,
+        extreme: 90_000,
+        wave: wave_from(Side::Long, 1_000, &[none; 2]),
+        wave_end: None,
+        after_ms: 5_000,
+    };
+    let slot = Slot {
+        ms: 5_000,
+        last: 91_800,
+        low: 91_800,
+        high: 91_800,
+    };
+    for (older_ended, sends) in [(None, 100_000), (Some(0), 99_000)] {
+        let (mut side, mut spare) = (OneSide::default(), None);
+        side.add(&mut spare, live(100_000), 1_000);
+        side.add(&mut spare, live(99_000), 2_000);
+        side.live = side.live.map(|l| Live {
+            wave_end: older_ended,
+            ..l
+        });
+        let got = side.take(&mut spare, Side::Long, slot);
+        assert_eq!(got.map(|l| l.reference), Some(sends));
+        assert!(spare.is_none());
+        // a dead older one may stay: it cannot send, and the next blow replaces it
+        assert_eq!(side.live.is_some(), older_ended.is_some());
+    }
+}
