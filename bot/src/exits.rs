@@ -5,12 +5,21 @@
 //! reserves go out again. After an exit is decided (stop, colour, silence) nothing else is ever opened or taken.
 //!
 //! **An order is dead only** by fills that add up, `Cancelled { left }`, `State { open: false }`, `Refused` (or a refusal of the send itself),
-//! or `Unknown` said to two questions asked 1 s or more after its send. A refused cancel kills nothing. Whatever stays in doubt is asked about
-//! ([`Act::Ask`]) until the exchange says: answers may be lost, doubled, late or out of order.
+//! or, for an order the exchange has never said a good word about, `Unknown` to two questions 3 s apart, the first 1 s or more after the send
+//! (an answer older than its question is a copy). A refused cancel kills nothing. Whatever stays in doubt is asked about ([`Act::Ask`]):
+//! answers may be lost, doubled, late or out of order.
 //!
-//! **The filled coins of an order** are the larger of the fills heard and the exchange's own total (`State`, `Cancelled` of the entry), so a
-//! fill heard after the total is not counted twice. A fill message equal to one heard before (order, stamp, price, coins) is not counted and
-//! the order is asked about: the total settles whether it was a copy or a twin.
+//! **A fill heard always counts**, whatever was thought of its order: the coins are open again and get their stop and their close. A done lot
+//! keeps its order numbers, so the loop keeps it until another lot needs its place. The filled coins of an order are the larger of the fills
+//! heard and the exchange's own total, so a fill heard after the total is not counted twice. A fill message equal to one of the last 64
+//! (order, stamp, price, coins) is not counted and the order is asked about.
+//!
+//! **A close goes again** without the old one's death when the exchange says it does not know it, or 3 s without a good word and the question
+//! refused or unanswered: in hedge mode the exchange refuses a close over the position, so it cannot oversell (`-2022` = «ask the position»).
+//! **At most 80 closing orders a minute** a lot: 20 freely, then one a second. No pause of an exit is longer than 1 s; a good answer sets every
+//! pause back to zero.
+//!
+//! **The account's word** ([`Lot::on_position`]) that differs from our books for 1 s wins: coins more are closed by market, coins less are cut.
 //!
 //! **The stop** (9.3, 16A.11) is armed by prints after the entry's arrival: the stamp of «accepted», else of a fill. A print through the level
 //! heard before that news is kept (its ms) and judged by it.
@@ -29,16 +38,27 @@ const ENTRY_LIFE_MS: i64 = 1_000;
 const STOP_WAIT_MS: i64 = 100;
 /// An order, a cancel or a fill announced that nothing has answered is asked about; a question unanswered is asked again.
 const ASK_MS: i64 = 1_000;
+/// The questions about an order given up for another; the newest of those is still asked every [`ASK_MS`], so that the exchange's return is
+/// heard at once.
+const STALE_ASK_MS: i64 = 10_000;
+/// A close without a good word this long, its question refused or unanswered, is given up and goes again.
+const GIVE_UP_MS: i64 = 3_000;
+/// Two `Unknown`s that kill an order never heard of are to questions this far apart.
+const UNKNOWN_APART_MS: i64 = 3_000;
 /// The first pause after a refusal; it doubles up to [`AGAIN_MAX_MS`].
 const AGAIN_MS: i64 = 50;
 const AGAIN_MAX_MS: i64 = 1_000;
-/// A close refused this many times in a row goes on only every [`SLOW_MS`]: a man has been told long ago.
-const SLOW_AFTER: u8 = 10;
-const SLOW_MS: i64 = 10_000;
+/// Closing orders a minute that go without the 1 s between them; with the rest of the minute at one a second, 80 at most.
+const FAST_CLOSES: u32 = 20;
+const MINUTE_MS: i64 = 60_000;
+/// The account's word differs from our books this long before it is acted on.
+const WORD_MS: i64 = 1_000;
 /// The refusal or the unanswered question that raises the alarm.
 const ALARM_AT: u8 = 3;
 /// A cancel of an order the exchange does not hold (it may be filled).
 const UNKNOWN_ORDER: i32 = -2011;
+/// A close over the position, refused whole (hedge mode).
+const OVER_POSITION: i32 = -2022;
 /// Refusals that say nothing of the order: it may stand.
 const NO_STATUS: [i32; 2] = [-1006, -1007];
 /// Binance's fees, millionths.
@@ -52,7 +72,9 @@ const TAKE: usize = 1;
 /// The closed bars kept for a fill's news that comes late (4 s).
 const BARS: usize = 16;
 /// The fill messages kept to know a copy.
-const SEEN: usize = 16;
+const SEEN: usize = 64;
+/// The numbers of closing orders whose slot another took: their late fills still take coins off.
+const GONE: usize = 8;
 
 /// The bot's own order numbers.
 #[derive(Clone, Copy, Debug, Default)]
@@ -119,10 +141,18 @@ struct Slot {
     asking: bool,
     /// A close sent before any news of a fill.
     guess: bool,
-    /// Questions unanswered in a row, cancels refused, `Unknown`s that count.
+    /// Questions unanswered in a row, cancels refused, `Unknown`s about an order the exchange had spoken of.
     fails: u8,
     refusals: u8,
-    unknowns: u8,
+    doubted: u8,
+    /// The question's time and the answer's stamp of the first `Unknown` that counts.
+    unknown: Option<(Ns, i64)>,
+    /// A close given up for another: its coins go out again.
+    stale: bool,
+    /// Dead by our own reading, not by the exchange's figures: a fill heard brings it back.
+    inferred: bool,
+    /// The last good word about it (the send before any).
+    word_at: Ns,
     sent_at: Ns,
     asked_at: Ns,
     /// When the order is cancelled: the entry's life, the wait of the limit at the stop.
@@ -151,7 +181,11 @@ const EMPTY: Slot = Slot {
     guess: false,
     fails: 0,
     refusals: 0,
-    unknowns: 0,
+    doubted: 0,
+    unknown: None,
+    stale: false,
+    inferred: false,
+    word_at: 0,
     sent_at: 0,
     asked_at: 0,
     life: None,
@@ -187,6 +221,11 @@ impl Slot {
     fn closes(&self) -> bool {
         matches!(self.kind, Kind::Market | Kind::StopLimit)
     }
+
+    /// The exchange has spoken of it: accepted, filled or stated. `Unknown` no longer kills it.
+    fn heard_of(&self) -> bool {
+        self.accepted || self.told || self.heard > 0 || self.known > 0
+    }
 }
 
 fn ns(ms: i64) -> Ns {
@@ -197,11 +236,6 @@ fn ns(ms: i64) -> Ns {
 fn pause(refused: u8) -> Ns {
     let doubled = AGAIN_MS << u32::from(refused.saturating_sub(1).min(5));
     ns(doubled.min(AGAIN_MAX_MS))
-}
-
-/// The pause of a question: 1 s, then 2, 4 and 8.
-fn ask_pause(fails: u8) -> Ns {
-    ns(ASK_MS << u32::from(fails.min(3)))
 }
 
 /// The price of the order at the stop (16A.12): the level `fill x (den -/+ num) / den` rounded to `tickSize` towards the fill.
@@ -218,6 +252,14 @@ const NO_BAR: BarEnd = BarEnd {
     end_ms: i64::MIN,
     hist: None,
 };
+
+/// The account's word that differs from our books, and since when it has.
+#[derive(Clone, Copy, Debug)]
+struct Word {
+    qty: Qty,
+    stamp_ms: i64,
+    since: Ns,
+}
 
 /// An open lot, or an entry that may become one.
 #[derive(Clone, Copy, Debug)]
@@ -245,8 +287,21 @@ pub struct Lot {
     /// Nothing is sent again before this; closes refused in a row.
     retry: Option<Ns>,
     close_fails: u8,
-    /// The newest close refused: only a fill of one sent after it ends the streak.
-    refused: OrderId,
+    /// A close was refused as over the position, and the account has not spoken since.
+    over: bool,
+    /// Closing orders of the current minute, and the last one's time.
+    minute_from: Ns,
+    minute_closes: u32,
+    last_close: Ns,
+    /// Coins the account's word took off our books, and put on them; its stamps. A fill not after the stamp is already in the word.
+    cut: Qty,
+    cut_ms: i64,
+    added: Qty,
+    added_ms: i64,
+    word: Option<Word>,
+    last_fill_ms: i64,
+    gone: [(OrderId, Kind); GONE],
+    n_gone: usize,
     /// The colour from the fill's bar, the colour as it was at the send, the last bars, and whether it has said «leave».
     colour: Colour,
     base: Colour,
@@ -299,7 +354,18 @@ impl Lot {
             take_sent: false,
             retry: None,
             close_fails: 0,
-            refused: OrderId(0),
+            over: false,
+            minute_from: 0,
+            minute_closes: 0,
+            last_close: 0,
+            cut: 0,
+            cut_ms: i64::MIN,
+            added: 0,
+            added_ms: i64::MIN,
+            word: None,
+            last_fill_ms: i64::MIN,
+            gone: [(OrderId(0), Kind::Market); GONE],
+            n_gone: 0,
             colour,
             base: colour,
             bars: [NO_BAR; BARS],
@@ -307,6 +373,94 @@ impl Lot {
             colour_fired: false,
             seen: [(OrderId(0), 0, 0, 0); SEEN],
             n_seen: 0,
+        }
+    }
+
+    /// A lot of no send: coins of a coin and side that only the account knows of. [`Lot::on_position`] gives it its coins.
+    /// `plan.qty` = 0; `plan.px` = the price they are counted at.
+    pub fn orphan(plan: Plan, colour: Colour, ids: &mut Ids) -> Lot {
+        let mut nothing = Out::default();
+        let mut lot = Lot::send(plan, colour, ids, &mut nothing);
+        lot.slots = [EMPTY; SLOTS];
+        lot.exit = Some(Exit::Silence);
+        lot
+    }
+
+    /// The account's word: `qty` coins of this coin and side at the exchange's `stamp_ms`.
+    pub fn on_position(&mut self, qty: Qty, stamp_ms: i64, at: Ns, ids: &mut Ids, out: &mut Out) {
+        if stamp_ms < self.last_fill_ms {
+            return;
+        }
+        self.over = false;
+        let open = self.open();
+        if qty == open {
+            self.word = None;
+        } else {
+            let since = match self.word {
+                Some(w) if (w.qty > open) == (qty > open) => w.since,
+                _ => at,
+            };
+            let first = self.word.is_none();
+            self.word = Some(Word {
+                qty,
+                stamp_ms,
+                since,
+            });
+            if first {
+                // whatever is in doubt may explain it
+                for i in 0..SLOTS {
+                    if self.slot(i).live() && !self.slot(i).asking {
+                        self.ask(i, at, out);
+                    }
+                }
+            }
+        }
+        self.drive(at, at.div_euclid(NS_IN_MS), ids, out);
+    }
+
+    /// The word has stood for a second: the books are wrong.
+    fn take_word(&mut self, at: Ns, ids: &mut Ids, out: &mut Out) {
+        let Some(w) = self.word.take() else {
+            return;
+        };
+        if w.stamp_ms < self.last_fill_ms {
+            return;
+        }
+        let (open, side) = (self.open(), self.plan.side);
+        if w.qty > open && self.too_soon(at).is_some() {
+            // the sale of the extra is a close too: the word waits its turn
+            let since = self.last_close;
+            self.word = Some(Word { since, ..w });
+            return;
+        }
+        if w.qty > open {
+            let more = w.qty - open;
+            // the books are set to the word, however far below nothing they had gone
+            self.filled = self.sold + self.cut + w.qty;
+            self.cost += i128::from(self.plan.px) * i128::from(more);
+            (self.added, self.added_ms) = (self.added.saturating_add(more), w.stamp_ms);
+            if self.first_px == 0 {
+                self.first_px = self.plan.px;
+            }
+            self.take_sent = true;
+            self.alarm(Alarm::Extra { side, qty: more }, out);
+            let sig_ms = at.div_euclid(NS_IN_MS);
+            self.cancel(ENTRY, at, sig_ms, out);
+            // with an exit on, `drive` sells them with the rest
+            if self.exit.is_none() {
+                match self.free_slot() {
+                    Some(i) => {
+                        self.one_close(at);
+                        self.put(i, Kind::Market, 0, more, at, sig_ms, ids, out);
+                    }
+                    None => self.exit = Some(Exit::Silence),
+                }
+            }
+        } else if w.qty < open {
+            let less = open - w.qty;
+            self.cut = self.filled - self.sold - w.qty;
+            self.cut_ms = w.stamp_ms;
+            self.alarm(Alarm::Missing { side, qty: less }, out);
         }
     }
 
@@ -329,7 +483,7 @@ impl Lot {
 
     /// Coins held, as far as we have heard.
     pub fn open(&self) -> Qty {
-        (self.filled - self.sold).max(0)
+        (self.filled - self.sold - self.cut).max(0)
     }
 
     pub fn exit(&self) -> Option<Exit> {
@@ -338,7 +492,7 @@ impl Lot {
 
     /// Position zero and every order dead: the slot is free.
     pub fn done(&self) -> bool {
-        self.filled <= self.sold && self.slots.iter().all(|s| s.reserved() == 0)
+        self.open() == 0 && self.word.is_none() && self.slots.iter().all(|s| s.reserved() == 0)
     }
 
     /// What the lot takes of the 500 $ (16A.5): the coins held at their price and the entry's resting rest.
@@ -354,6 +508,7 @@ impl Lot {
             .flat_map(|s| [s.life, s.due])
             .flatten()
             .chain(self.retry)
+            .chain(self.word.map(|w| w.since.saturating_add(ns(WORD_MS))))
             .min()
     }
 
@@ -364,8 +519,11 @@ impl Lot {
             .iter()
             .position(|s| s.id == a.id && s.id != EMPTY.id)
         else {
-            return false;
+            return self.late(a, at, ids, out);
         };
+        if !matches!(a.said, Said::Refused | Said::Rejected { .. }) {
+            self.heard_again(at);
+        }
         match a.said {
             Said::Accepted => self.accepted(i, a.stamp_ms, at),
             Said::Filled { px, qty, maker } => self.fill(i, a.stamp_ms, px, qty, maker, at, out),
@@ -375,10 +533,56 @@ impl Lot {
             } => self.state(i, a.stamp_ms, filled, px, open, at, out),
             Said::Refused => self.dead_unsent(i, 0, at, out),
             Said::Rejected { code } => self.rejected(i, code, at, out),
-            Said::Unknown => self.unknown(i, at, out),
+            Said::Unknown => self.unknown(i, a.stamp_ms, at, out),
         }
         self.drive(at, at.div_euclid(NS_IN_MS), ids, out);
         true
+    }
+
+    /// An answer about a closing order whose slot another took.
+    fn late(&mut self, a: &Answer, at: Ns, ids: &mut Ids, out: &mut Out) -> bool {
+        let Some(&(id, _)) = self.gone.iter().find(|g| g.0 == a.id && a.id != EMPTY.id) else {
+            return false;
+        };
+        if let Said::Filled { px, qty, maker } = a.said {
+            if !self.copy(id, a.stamp_ms, px, qty) {
+                self.last_fill_ms = self.last_fill_ms.max(a.stamp_ms);
+                self.closed(id, px, qty.min(self.open()), maker, a.stamp_ms, out);
+                self.drive(at, at.div_euclid(NS_IN_MS), ids, out);
+            }
+        }
+        true
+    }
+
+    /// The exchange answers again: every pause goes back to zero.
+    fn heard_again(&mut self, at: Ns) {
+        if self.close_fails > 0 {
+            (self.close_fails, self.retry) = (0, None);
+        }
+        for s in &mut self.slots {
+            if (s.fails > 0 || s.refusals > 0) && s.due.is_some() {
+                // a question just sent keeps its second
+                s.due = Some(if s.asking {
+                    at.max(s.asked_at + ns(ASK_MS))
+                } else {
+                    at
+                });
+            }
+            (s.fails, s.refusals) = (0, 0);
+        }
+    }
+
+    /// Is this fill message one already heard? A new one is remembered.
+    fn copy(&mut self, id: OrderId, stamp_ms: i64, px: Px, qty: Qty) -> bool {
+        let key = (id, stamp_ms, px, qty);
+        if self.seen.iter().take(self.n_seen).any(|k| *k == key) {
+            return true;
+        }
+        if let Some(k) = self.seen.get_mut(self.n_seen % SEEN) {
+            *k = key;
+        }
+        self.n_seen = self.n_seen.saturating_add(1);
+        false
     }
 
     /// The stop (9.3, 16A.11): from the first print after the arrival, on our price until the fill's own is known.
@@ -456,6 +660,12 @@ impl Lot {
         }
         if self.retry.is_some_and(|r| r <= at) {
             self.retry = None;
+        }
+        if self
+            .word
+            .is_some_and(|w| w.since.saturating_add(ns(WORD_MS)) <= at)
+        {
+            self.take_word(at, ids, out);
         }
         self.drive(at, at.div_euclid(NS_IN_MS), ids, out);
     }
@@ -546,11 +756,16 @@ impl Lot {
     }
 
     /// Counts what the fills heard and the exchange's total say of order `i`.
-    fn count(&mut self, i: usize, maker: bool, out: &mut Out) {
+    fn count(&mut self, i: usize, stamp_ms: i64, maker: bool, out: &mut Out) {
         let Some(s) = self.slots.get_mut(i) else {
             return;
         };
-        let new = s.heard.max(s.known).min(s.end.unwrap_or(s.qty)).max(0);
+        let new = s.heard.max(s.known).min(s.qty).max(0);
+        let over = s.end.is_some_and(|end| new > end);
+        if over {
+            // heard beyond the exchange's own figure: the coins are real
+            s.end = Some(new);
+        }
         let (id, kind, was) = (s.id, s.kind, s.done);
         if new > was {
             let average = if s.known >= s.heard {
@@ -567,9 +782,9 @@ impl Lot {
             s.cost += px * delta;
             let px = i64::try_from(px).unwrap_or(self.plan.px);
             if kind == Kind::Entry {
-                self.bought(px, new - was);
+                self.bought(px, new - was, stamp_ms);
             } else {
-                self.closed(id, px, new - was, maker, out);
+                self.closed(id, px, new - was, maker, stamp_ms, out);
             }
         } else if new < was {
             // the exchange's total is under what was heard: take the extra back
@@ -585,9 +800,19 @@ impl Lot {
             }
             self.alarm(Alarm::Mismatch { id }, out);
         }
+        if over {
+            self.alarm(Alarm::Mismatch { id }, out);
+        }
     }
 
-    fn bought(&mut self, px: Px, qty: Qty) {
+    fn bought(&mut self, px: Px, qty: Qty, stamp_ms: i64) {
+        if stamp_ms <= self.added_ms {
+            // the account's word had them already
+            let had = self.added.min(qty);
+            self.added -= had;
+            self.filled -= had;
+            self.cost -= i128::from(self.plan.px) * i128::from(had);
+        }
         self.filled = self.filled.saturating_add(qty);
         self.cost += i128::from(px) * i128::from(qty);
         self.retry = None;
@@ -597,11 +822,19 @@ impl Lot {
     }
 
     /// A closed piece, both fees in.
-    fn closed(&mut self, exit: OrderId, px: Px, qty: Qty, maker: bool, out: &mut Out) {
-        self.sold = self.sold.saturating_add(qty);
-        if exit > self.refused {
-            self.close_fails = 0;
+    fn closed(
+        &mut self,
+        exit: OrderId,
+        px: Px,
+        qty: Qty,
+        maker: bool,
+        stamp_ms: i64,
+        out: &mut Out,
+    ) {
+        if stamp_ms <= self.cut_ms {
+            self.cut -= self.cut.min(qty);
         }
+        self.sold = self.sold.saturating_add(qty);
         let entry_usd = i128::from(usd_of(self.average(), qty));
         let exit_usd = i128::from(usd_of(px, qty));
         let fee = if maker { MAKER_PPM } else { TAKER_PPM };
@@ -623,6 +856,7 @@ impl Lot {
         let kind = s.kind;
         if s.live() {
             s.accepted = true;
+            (s.stale, s.word_at) = (false, at);
             if !s.cancelled {
                 match kind {
                     Kind::Entry => s.life = Some(ns(stamp_ms + ENTRY_LIFE_MS)),
@@ -652,31 +886,39 @@ impl Lot {
         at: Ns,
         out: &mut Out,
     ) {
-        let Some(s) = self.slots.get_mut(i) else {
-            return;
-        };
-        let key = (s.id, stamp_ms, px, qty);
-        if self.seen.iter().take(self.n_seen).any(|k| *k == key) {
+        let id = self.slot(i).id;
+        if self.copy(id, stamp_ms, px, qty) {
             // a copy, or a twin: the exchange's total will say
-            if s.in_doubt() && !s.asking {
+            if self.slot(i).in_doubt() && !self.slot(i).asking {
                 self.ask(i, at, out);
             }
             return;
         }
-        if let Some(k) = self.seen.get_mut(self.n_seen % SEEN) {
-            *k = key;
+        self.last_fill_ms = self.last_fill_ms.max(stamp_ms);
+        if self.word.is_some_and(|w| stamp_ms > w.stamp_ms) {
+            self.word = None;
         }
-        self.n_seen = self.n_seen.saturating_add(1);
+        let Some(s) = self.slots.get_mut(i) else {
+            return;
+        };
+        let back = s.inferred;
+        if back {
+            // thought dead: it lived, and may live still
+            (s.end, s.inferred, s.cancelled) = (None, false, false);
+        }
         s.heard = s.heard.saturating_add(qty);
         s.heard_cost += i128::from(px) * i128::from(qty);
-        s.accepted = true;
+        (s.accepted, s.stale, s.word_at) = (true, false, at);
         let kind = s.kind;
         self.limit_spent |= kind == Kind::StopLimit;
-        self.count(i, maker, out);
+        self.count(i, stamp_ms, maker, out);
         if kind == Kind::Entry {
             self.fill_at(stamp_ms, true);
             // the print that filled us is after the arrival
             self.arrive(stamp_ms - 1);
+            if back {
+                self.cancel(i, at, at.div_euclid(NS_IN_MS), out);
+            }
         }
         if let Some(s) = self.slots.get_mut(i) {
             if !s.in_doubt() {
@@ -706,7 +948,8 @@ impl Lot {
             s.known_px = px;
         }
         self.limit_spent |= kind == Kind::StopLimit;
-        self.count(i, true, out);
+        // learned without its fill message: any word of the account may have had it
+        self.count(i, i64::MIN, true, out);
         if kind == Kind::Entry {
             self.bought_unheard();
             self.fill_stamp_bound(stamp_ms);
@@ -742,7 +985,10 @@ impl Lot {
             return;
         };
         let (kind, maker) = (s.kind, s.kind != Kind::Market);
-        (s.asking, s.fails, s.told) = (false, 0, true);
+        (s.asking, s.told, s.inferred) = (false, true, false);
+        if open {
+            (s.stale, s.word_at) = (false, at);
+        }
         if filled > 0 && filled >= s.known {
             (s.known, s.known_px) = (filled, px);
         }
@@ -767,7 +1013,7 @@ impl Lot {
             }
         }
         self.limit_spent |= kind == Kind::StopLimit;
-        self.count(i, maker, out);
+        self.count(i, i64::MIN, maker, out);
         if kind == Kind::Entry {
             // it was there, and when is unheard: any print after the send may stop it
             if self.arrived.is_none() {
@@ -787,9 +1033,11 @@ impl Lot {
             return;
         }
         s.end = Some(s.done);
+        s.inferred = true;
         (s.cancel_out, s.recancel, s.asking) = (false, false, false);
         (s.life, s.due) = (None, None);
-        if s.closes() {
+        // one already given up for another is no new refusal
+        if s.closes() && !s.stale {
             self.close_refused(i, code, at, out);
         }
     }
@@ -802,17 +1050,23 @@ impl Lot {
             return;
         }
         self.close_fails = self.close_fails.saturating_add(1);
-        self.refused = self.refused.max(s.id);
-        let wait = if self.close_fails > SLOW_AFTER {
-            ns(SLOW_MS)
-        } else {
-            pause(self.close_fails)
-        };
-        self.retry = Some(at + wait);
+        self.retry = Some(at + pause(self.close_fails));
         self.limit_spent |= s.kind == Kind::StopLimit;
-        if self.close_fails == ALARM_AT {
+        if code == OVER_POSITION {
+            // not a loss: we may hold less than our books say
+            self.over = true;
+            self.ask_position(at, out);
+        } else if self.close_fails == ALARM_AT {
             self.alarm(Alarm::Refused { id: s.id, code }, out);
         }
+    }
+
+    fn ask_position(&self, at: Ns, out: &mut Out) {
+        out.act(Act::AskPosition {
+            coin: self.plan.coin,
+            side: self.plan.side,
+            sig_ms: at.div_euclid(NS_IN_MS),
+        });
     }
 
     /// The exchange refused something about order `i`: the cancel, the question, or the send itself. It kills only an order of which the send
@@ -852,43 +1106,77 @@ impl Lot {
         }
     }
 
-    /// A question that got no answer: the next one waits longer.
+    /// A question that got no answer, or a refusal for one.
     fn unanswered(&mut self, i: usize, at: Ns, out: &mut Out) {
+        let pause = self.ask_pause(i);
         let Some(s) = self.slots.get_mut(i) else {
             return;
         };
         s.asking = false;
         s.fails = s.fails.saturating_add(1);
-        s.due = Some(at + ask_pause(s.fails));
+        if s.closes() && at - s.word_at >= ns(GIVE_UP_MS) {
+            s.stale = true;
+            self.limit_spent |= s.kind == Kind::StopLimit;
+        }
+        s.due = Some(at + pause);
         let (id, third) = (s.id, s.fails == ALARM_AT);
         if third {
             self.alarm(Alarm::Silent { id }, out);
         }
+        if self.over {
+            self.ask_position(at, out);
+        }
     }
 
-    /// Two `Unknown`s to questions asked 1 s after the send: there is no such order.
-    fn unknown(&mut self, i: usize, at: Ns, out: &mut Out) {
+    /// The exchange knows no such order. It kills only one it never spoke of, and only twice, 3 s apart.
+    fn unknown(&mut self, i: usize, stamp_ms: i64, at: Ns, out: &mut Out) {
+        let pause = self.ask_pause(i);
         let Some(s) = self.slots.get_mut(i) else {
             return;
         };
-        if !s.asking {
+        // older than the question: a copy of an earlier answer
+        if !s.asking || stamp_ms < s.asked_at.div_euclid(NS_IN_MS) {
             return;
         }
         s.asking = false;
-        s.fails = 0;
         let ripe = s.sent_at + ns(ASK_MS);
-        if s.asked_at >= ripe {
-            s.unknowns = s.unknowns.saturating_add(1);
+        if s.heard_of() {
+            s.doubted = s.doubted.saturating_add(1);
+            if s.closes() && at - s.word_at >= ns(GIVE_UP_MS) {
+                s.stale = true;
+            }
+            s.due = Some(at + pause);
+            let (id, third) = (s.id, s.doubted == ALARM_AT);
+            if third {
+                self.alarm(Alarm::Silent { id }, out);
+            }
+            return;
         }
-        if s.unknowns >= 2 && s.end.is_none() {
-            self.dead_unsent(i, 0, at, out);
-        } else {
+        if s.asked_at < ripe {
             s.due = Some(ripe.max(at + ns(AGAIN_MS)));
+            return;
+        }
+        if s.closes() {
+            s.stale = true;
+            self.limit_spent |= s.kind == Kind::StopLimit;
+        }
+        match s.unknown {
+            Some((asked, stamp))
+                if s.asked_at >= asked + ns(UNKNOWN_APART_MS)
+                    && stamp != stamp_ms
+                    && s.end.is_none() =>
+            {
+                self.dead_unsent(i, 0, at, out);
+            }
+            first => {
+                s.unknown = first.or(Some((s.asked_at, stamp_ms)));
+                s.due = Some(at + ns(ASK_MS));
+            }
         }
     }
 
     fn ask(&mut self, i: usize, at: Ns, out: &mut Out) {
-        let coin = self.plan.coin;
+        let (coin, pause) = (self.plan.coin, self.ask_pause(i));
         let Some(s) = self.slots.get_mut(i) else {
             return;
         };
@@ -897,7 +1185,7 @@ impl Lot {
             coin,
             sig_ms: at.div_euclid(NS_IN_MS),
         });
-        (s.asking, s.asked_at, s.due) = (true, at, Some(at + ask_pause(s.fails)));
+        (s.asking, s.asked_at, s.due) = (true, at, Some(at + pause));
     }
 
     fn send_cancel(&mut self, i: usize, at: Ns, sig_ms: i64, out: &mut Out) {
@@ -942,6 +1230,13 @@ impl Lot {
         } else {
             (None, Some(at + ns(ASK_MS)))
         };
+        let old = *self.slot(i);
+        if old.id != EMPTY.id && old.closes() {
+            if let Some(g) = self.gone.get_mut(self.n_gone % GONE) {
+                *g = (old.id, old.kind);
+            }
+            self.n_gone = self.n_gone.wrapping_add(1);
+        }
         let Some(s) = self.slots.get_mut(i) else {
             return;
         };
@@ -952,6 +1247,7 @@ impl Lot {
             end: None,
             guess,
             sent_at: at,
+            word_at: at,
             life,
             due,
             ..EMPTY
@@ -995,18 +1291,22 @@ impl Lot {
                 self.put(TAKE, Kind::Take, px, qty, at, sig_ms, ids, out);
             }
         }
-        if entry_over && self.filled <= self.sold {
+        if entry_over && self.open() == 0 {
             for i in TAKE..SLOTS {
                 self.cancel(i, at, sig_ms, out);
             }
         }
         // whatever is in doubt and not merely resting has its time
-        for s in &mut self.slots {
+        for i in 0..SLOTS {
+            let pause = self.ask_pause(i);
+            let Some(s) = self.slots.get_mut(i) else {
+                continue;
+            };
             let resting = s.kind == Kind::Take && s.accepted && !s.cancelled && s.live();
             if !s.in_doubt() {
                 (s.life, s.due, s.asking) = (None, None, false);
             } else if s.due.is_none() && s.life.is_none() && !resting {
-                s.due = Some(at + ns(ASK_MS));
+                s.due = Some(at + pause);
             }
         }
         // dead and adding up to zero: nothing more is asked
@@ -1018,29 +1318,75 @@ impl Lot {
         }
     }
 
+    /// How long after a question about order `i` the next one goes.
+    fn ask_pause(&self, i: usize) -> Ns {
+        let s = self.slot(i);
+        let older = s.stale && self.slots.iter().any(|o| o.stale && o.sent_at > s.sent_at);
+        ns(if older { STALE_ASK_MS } else { ASK_MS })
+    }
+
+    /// A closing slot to take: a dead one the exchange spoke for, else any dead one, else one given up that the exchange does not know.
+    fn free_slot(&self) -> Option<usize> {
+        let closing = || TAKE + 1..SLOTS;
+        closing()
+            .find(|&i| self.slot(i).reserved() == 0 && !self.slot(i).inferred)
+            .or_else(|| closing().find(|&i| self.slot(i).reserved() == 0))
+            .or_else(|| closing().find(|&i| self.slot(i).stale && self.slot(i).unknown.is_some()))
+    }
+
+    /// The minute's free closes are spent: when the next may go.
+    fn too_soon(&mut self, at: Ns) -> Option<Ns> {
+        if at - self.minute_from >= ns(MINUTE_MS) {
+            (self.minute_from, self.minute_closes) = (at, 0);
+        }
+        let next = self.last_close + ns(AGAIN_MAX_MS);
+        (self.minute_closes >= FAST_CLOSES && at < next).then_some(next)
+    }
+
+    fn one_close(&mut self, at: Ns) {
+        self.minute_closes = self.minute_closes.saturating_add(1);
+        self.last_close = at;
+    }
+
     /// The coins that nothing reserves go out.
     fn close(&mut self, why: Exit, at: Ns, sig_ms: i64, ids: &mut Ids, out: &mut Out) {
-        let reserved: Qty = self.slots.iter().skip(TAKE).map(Slot::reserved).sum();
+        let reserved: Qty = self
+            .slots
+            .iter()
+            .skip(TAKE)
+            .filter(|s| !s.stale)
+            .map(Slot::reserved)
+            .sum();
         let entry = self.slot(ENTRY);
         // the stop crossed before the news of the fill: the close goes for the whole order
         let guess = why == Exit::Stop && self.filled == 0 && !self.guessed && entry.reserved() > 0;
         let qty = if guess {
             entry.qty
         } else {
-            self.filled - self.sold - reserved
+            self.open() - reserved
         };
         if qty <= 0 {
+            return;
+        }
+        if let Some(next) = self.too_soon(at) {
+            self.retry = Some(next);
+            return;
+        }
+        // refused as over the position: an order in doubt has likely sold these coins, and its fate or the account's word comes first
+        let doubt = || self.slots.iter().any(|s| s.closes() && s.reserved() > 0);
+        if self.over && doubt() {
             return;
         }
         let standing = self
             .slots
             .iter()
-            .any(|s| s.kind == Kind::StopLimit && s.reserved() > 0);
-        let Some(free) = (TAKE + 1..SLOTS).find(|&i| self.slot(i).reserved() == 0) else {
+            .any(|s| s.kind == Kind::StopLimit && !s.stale && s.reserved() > 0);
+        let Some(free) = self.free_slot() else {
             self.retry = Some(at + ns(AGAIN_MAX_MS));
             return;
         };
         self.guessed |= guess;
+        self.one_close(at);
         if why == Exit::Stop && !self.limit_spent && !standing {
             let base = self.stop_base();
             let px = stop_order_px(self.plan.side, base, self.plan.stop, self.plan.rules.tick);
