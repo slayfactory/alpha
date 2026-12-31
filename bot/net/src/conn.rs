@@ -18,6 +18,8 @@ use std::time::{Duration, Instant};
 const IN: usize = 1 << 18;
 const PLAIN: usize = 1 << 20;
 const OUT: usize = 1 << 15;
+/// How long a write waits for room in the socket, unless [`Conn::set_send_wait`] says otherwise.
+const SEND_WAIT: Duration = Duration::from_secs(1);
 
 /// The stamps of one read: the kernel's receive stamp of its last bytes and the read's return, local clock.
 #[derive(Clone, Copy, Debug)]
@@ -39,6 +41,7 @@ pub struct Conn {
     rx: Half,
     tx: Half,
     mask: u32,
+    send_wait: Duration,
 }
 
 fn bad(e: impl std::fmt::Display) -> io::Error {
@@ -82,7 +85,7 @@ fn receive(fd: RawFd, buf: &mut [u8]) -> io::Result<Option<(usize, i64)>> {
     Ok(Some((n as usize, stamp)))
 }
 
-fn send_all(fd: RawFd, mut b: &[u8]) -> io::Result<()> {
+fn send_all(fd: RawFd, mut b: &[u8], wait: Duration) -> io::Result<()> {
     let started = Instant::now();
     while !b.is_empty() {
         // SAFETY: `b` is a live buffer of its length.
@@ -99,7 +102,7 @@ fn send_all(fd: RawFd, mut b: &[u8]) -> io::Result<()> {
             continue;
         }
         let e = io::Error::last_os_error();
-        if e.kind() != io::ErrorKind::WouldBlock || started.elapsed() > Duration::from_secs(1) {
+        if e.kind() != io::ErrorKind::WouldBlock || started.elapsed() > wait {
             return Err(e);
         }
     }
@@ -131,7 +134,11 @@ fn handshake(
                 out_len += encode.encode(free).map_err(|e| bad(format!("{e:?}")))?;
             }
             ConnectionState::TransmitTlsData(transmit) => {
-                send_all(sock.as_raw_fd(), out.get(..out_len).unwrap_or(&[]))?;
+                send_all(
+                    sock.as_raw_fd(),
+                    out.get(..out_len).unwrap_or(&[]),
+                    SEND_WAIT,
+                )?;
                 out_len = 0;
                 transmit.done();
             }
@@ -214,13 +221,18 @@ impl Conn {
             rx,
             tx,
             mask: now_ns() as u32 | 1,
+            send_wait: SEND_WAIT,
         };
         let request = format!(
             "GET {path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: alpha-bot\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
              Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
         );
         let n = c.tx.seal(request.as_bytes(), &mut c.out)?;
-        send_all(c.sock.as_raw_fd(), c.out.get(..n).unwrap_or(&[]))?;
+        send_all(
+            c.sock.as_raw_fd(),
+            c.out.get(..n).unwrap_or(&[]),
+            c.send_wait,
+        )?;
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
             c.open_records()?;
@@ -256,7 +268,27 @@ impl Conn {
         let n = self
             .tx
             .seal(self.frame.get(..n).unwrap_or(&[]), &mut self.out)?;
-        send_all(self.sock.as_raw_fd(), self.out.get(..n).unwrap_or(&[]))
+        send_all(
+            self.sock.as_raw_fd(),
+            self.out.get(..n).unwrap_or(&[]),
+            self.send_wait,
+        )
+    }
+
+    /// A write that finds no room for this long fails, and the connection is of no more use: the orders' connection does not let a
+    /// stuck socket hold the deciding thread.
+    pub fn set_send_wait(&mut self, wait: Duration) {
+        self.send_wait = wait;
+    }
+
+    /// A text message already in bytes (a request).
+    pub fn send_bytes(&mut self, text: &[u8]) -> io::Result<()> {
+        self.send_frame(ws::TEXT, text)
+    }
+
+    /// A ping of ours; the answer is any bytes that [`Conn::poll`] reads.
+    pub fn ping(&mut self) -> io::Result<()> {
+        self.send_frame(ws::PING, b"")
     }
 
     /// A text message (a subscription).

@@ -35,7 +35,11 @@ fn bad(e: impl std::fmt::Display) -> io::Error {
 
 impl Client {
     pub fn connect(host: &str, config: Arc<ClientConfig>) -> io::Result<Client> {
-        let sock = TcpStream::connect((host, 443))?;
+        Client::connect_to(host, 443, config)
+    }
+
+    pub fn connect_to(host: &str, port: u16, config: Arc<ClientConfig>) -> io::Result<Client> {
+        let sock = TcpStream::connect((host, port))?;
         sock.set_read_timeout(Some(Duration::from_secs(20)))?;
         sock.set_write_timeout(Some(Duration::from_secs(20)))?;
         let name = ServerName::try_from(host.to_string()).map_err(bad)?;
@@ -62,8 +66,23 @@ impl Client {
 
     /// Status and body.
     pub fn get(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
+        self.request("GET", path, "")
+    }
+
+    /// The same for any method, without a body; `headers` = whole lines each ending in CR LF.
+    pub fn request(
+        &mut self,
+        method: &str,
+        path: &str,
+        headers: &str,
+    ) -> io::Result<(u16, Vec<u8>)> {
+        let length = if method == "GET" {
+            ""
+        } else {
+            "Content-Length: 0\r\n"
+        };
         let request = format!(
-            "GET {path} HTTP/1.1\r\nHost: {}\r\nUser-Agent: alpha-bot\r\nAccept: */*\r\n\r\n",
+            "{method} {path} HTTP/1.1\r\nHost: {}\r\nUser-Agent: alpha-bot\r\nAccept: */*\r\n{length}{headers}\r\n",
             self.host
         );
         self.stream.get_mut().write_all(request.as_bytes())?;

@@ -341,6 +341,11 @@ impl<D: Depth> Bot<D> {
         self.risk = risk;
     }
 
+    /// New orders are numbered after `last`: the numbers of an earlier run's orders are not used again (the hands give it at the start).
+    pub fn set_last_id(&mut self, last: u32) {
+        self.ids.0 = self.ids.0.max(last);
+    }
+
     /// Lots and resting entries.
     pub fn lots(&self) -> usize {
         self.held().filter(|h| !h.lot.done()).count()
