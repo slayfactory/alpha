@@ -46,3 +46,32 @@ for day in 2026-12-28:$DEC:dec 2026-04-14:$TICKS:fj 2026-12-04:$TICKS:oct; do
   "$B" diff --engine "$O/engine-$d.tsv" --bot "$O/bot-$d.tsv" >"$O/diff-$d.txt"
   head -n 8 "$O/diff-$d.txt"
 done
+
+# Grids 250 / 500 / 750: the engine's stored files hold the lots (to 18 December: 14 April and 4 December) and no send table, so only the
+# sends that filled are compared. The lots file stands in for the sends (send, arrival, size).
+P=$W/ramout/tk1125-po
+cat $W/sfv/ref/v4-2026-02-01_2026-07-31.tsv $W/sfv/ref/v4-2026-10-01_2026-12-18.tsv >"$O/lots-grids.tsv"
+awk -F'\t' 'BEGIN{OFS="\t"} {print $1,$2,$3,$4,$5,$6,0,1,$8,$9}' "$O/lots-grids.tsv" >"$O/sends-grids.tsv"
+for g in 250 500 750; do
+  for split in fj oct; do
+    f=$P/$split/new4/sn/p$g/blow-orders.tsv
+    { head -1 "$f"; awk -F'\t' '$1==7101' "$f"; } >"$O/orders-$split-$g.tsv"
+  done
+  "$B" engine --day 2026-04-14 2026-12-04 --grid $g --store $TICKS --sends "$O/sends-grids.tsv" --lots "$O/lots-grids.tsv" \
+    --orders "$O/orders-fj-$g.tsv" "$O/orders-oct-$g.tsv" --refused $E/list-fj.tsv $E/list-oct.tsv --out "$O/engine-g$g.tsv"
+  for day in 2026-04-14:fj 2026-12-04:oct; do
+    IFS=: read -r d list <<<"$day"
+    case $list in
+    fj) books="$P/fj/books" ;;
+    oct) books="$P/oct/books $W/week1225/bstore $W/book-store" ;;
+    esac
+    echo "== replay $d grid $g"
+    # shellcheck disable=SC2086
+    "$B" run --day "$d" --grid $g --store $TICKS --books $books --refused "$E/list-$list.tsv" --walk whole --threads 6 \
+      --out "$O/bot-$d-$g.tsv"
+    day_ms=$(($(date -u -d "$d" +%s) * 1000))
+    awk -F'\t' -v a=$day_ms 'NR==1 || ($9>=a && $9<a+86400000)' "$O/engine-g$g.tsv" >"$O/engine-$d-$g.tsv"
+    "$B" diff --engine "$O/engine-$d-$g.tsv" --bot "$O/bot-$d-$g.tsv" --lots only >"$O/diff-$d-$g.txt"
+    head -n 8 "$O/diff-$d-$g.txt"
+  done
+done

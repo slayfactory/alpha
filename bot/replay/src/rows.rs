@@ -1,6 +1,6 @@
 //! The table both sides are written in, and the differences between them (contract row 8; `launch.md` section 5 «named allowed differences»).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use alpha_bot::types::{Side, E8};
@@ -452,6 +452,24 @@ fn exit_pieces(engine: &[Row], bot: &[Row], report: &mut Report) -> (Vec<Row>, V
         }
     }
     (engine, bot)
+}
+
+/// The rows of the sends that filled on either side: for a grid whose engine files hold the lots and no send table.
+pub fn filled_only(engine: &[Row], bot: &[Row]) -> (Vec<Row>, Vec<Row>) {
+    let of = |r: &Row| (r.grid, r.coin.clone(), r.side == Side::Short, r.send_ms);
+    let filled: BTreeSet<_> = engine
+        .iter()
+        .chain(bot)
+        .filter(|r| r.kind == RowKind::Fill)
+        .map(of)
+        .collect();
+    let keep = |rows: &[Row]| {
+        rows.iter()
+            .filter(|r| filled.contains(&of(r)))
+            .cloned()
+            .collect()
+    };
+    (keep(engine), keep(bot))
 }
 
 /// Rows pair by grid, coin, side, kind and ms; what is left pairs by the send it belongs to, so that another ms is one difference.

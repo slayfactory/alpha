@@ -3,7 +3,7 @@
 //! - `engine --day D.. --grid N --store S --sends F --lots F --orders F.. [--refused F..] --out T`
 //! - `run    --day D --grid N --store S [--books B..] [--refused F..] [--threads N] [--core stub] [--walk whole] --out T`: a `Bot` a coin, over the tape
 //! - `market --day D --grid N --store S [--threads N]`: one `Bot` for all coins on one core, its speed
-//! - `diff   --engine T.. --bot T..`
+//! - `diff   --engine T.. --bot T.. [--lots only]`: `--lots` keeps the sends that filled
 //! - `prints --day D --store S --coin C --from MS --to MS`
 
 use std::collections::HashMap;
@@ -406,7 +406,11 @@ fn main() -> Result<()> {
         "market" => market(&f),
         "prints" => prints(&f),
         "diff" => {
-            let report = rows::diff(&table(many(&f, "engine"))?, &table(many(&f, "bot"))?)?;
+            let (mut engine, mut bot) = (table(many(&f, "engine"))?, table(many(&f, "bot"))?);
+            if f.contains_key("lots") {
+                (engine, bot) = rows::filled_only(&engine, &bot);
+            }
+            let report = rows::diff(&engine, &bot)?;
             print!("{}", report.text());
             Ok(())
         }

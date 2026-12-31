@@ -42,7 +42,7 @@ impl Core for OneLot {
                 self.clocks.push(ev.at);
                 self.clock = None;
             }
-            Event::Print(_) => {}
+            Event::Print(_) | Event::Position { .. } => {}
         }
     }
 
