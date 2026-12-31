@@ -302,7 +302,8 @@ impl Disk {
         let hour = minute.div_euclid(60);
         if hour > self.hour {
             if self.hour != 0 {
-                self.close_hour(p.heard_ns)?;
+                // Into the file of the hour's own day.
+                self.close_hour(self.hour * 60 * MINUTE_NS)?;
             }
             self.hour = hour;
         }
@@ -406,6 +407,27 @@ impl Disk {
             Rec::Print(p) => self.print(p),
             Rec::Note { note, at_ns } => self.note(note, at_ns),
             Rec::Risk(r) => crate::risk::save(&self.dir, &r),
+            Rec::Blind {
+                coin,
+                sig_ms,
+                why,
+                at_ns,
+            } => {
+                let name = self.name(coin).to_string();
+                self.day(at_ns)?.events.line(format_args!(
+                    "{at_ns}\tblind\t{name}\tsig_ms {sig_ms}\t{why:?}"
+                ))
+            }
+            Rec::Census { census, at_ns } => self
+                .day(at_ns)?
+                .events
+                .line(format_args!("{at_ns}\tcoins\t{census:?}")),
+            Rec::PositionAsked { coin, at_ns } => {
+                let name = self.name(coin).to_string();
+                self.day(at_ns)?.events.line(format_args!(
+                    "{at_ns}\tposition asked\t{name}\tnot answered: the simulator keeps no account"
+                ))
+            }
             Rec::Link { slot, what, at_ns } => {
                 self.totals.lost_links += u64::from(matches!(
                     what,
@@ -460,6 +482,10 @@ impl Disk {
         mut ring: Consumer<Rec>,
         engine_done: &std::sync::atomic::AtomicBool,
     ) -> io::Result<Totals> {
+        let started = crate::clock::now_ns();
+        self.day(started)?
+            .events
+            .line(format_args!("{started}\tstart\tpid {}", std::process::id()))?;
         loop {
             let done = engine_done.load(std::sync::atomic::Ordering::Acquire);
             while let Ok(n) = self.new_names.try_recv() {

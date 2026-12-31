@@ -4,6 +4,7 @@
 //! A millisecond is closed by the first connection that shows a later one: prints go to the core in the order first heard, and
 //! the core judges a ms at the first print of a later one (spec 4.2), whichever connection brought it.
 
+use crate::blind::{Blind, Census};
 use crate::clock::{now_ns, pin, thread_cpu_ns};
 use crate::conn::{Conn, Stamp};
 use crate::core::LiveCore;
@@ -12,7 +13,7 @@ use crate::parse::{self, Parsed, Symbols, MAX_COINS};
 use crate::ring::Producer;
 use alpha_bot::coin::Rules;
 use alpha_bot::size::Risk;
-use alpha_bot::types::{Coin, Event, Note, Out, Print, Px, Timed, NS_IN_MS};
+use alpha_bot::types::{Act, Coin, Event, Note, Out, Print, Px, Timed, Why as WhyNot, NS_IN_MS};
 use std::io::Write as _;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::Receiver;
@@ -22,6 +23,8 @@ use std::sync::Arc;
 const HOLE_AFTER_NS: i64 = 2_000_000_000;
 /// Clock events before one print or in one turn: the core serves one thing a call.
 const CLOCKS: usize = 1_000;
+/// How often the coins are counted by what holds them.
+const CENSUS_NS: i64 = 60_000_000_000;
 /// A connection that says nothing for this long, while another talks, is replaced.
 const SILENT_NS: i64 = 15_000_000_000;
 
@@ -115,6 +118,22 @@ pub enum Rec {
     },
     /// The brake and the launch rule have changed: to be written.
     Risk(Risk),
+    /// A blow refused `Blind`, and what held the coin.
+    Blind {
+        coin: u16,
+        sig_ms: i64,
+        why: Option<Blind>,
+        at_ns: i64,
+    },
+    Census {
+        census: Census,
+        at_ns: i64,
+    },
+    /// The core asked what the account holds: the simulator keeps no account, so nothing answers.
+    PositionAsked {
+        coin: u16,
+        at_ns: i64,
+    },
 }
 
 /// From the slow thread.
@@ -129,9 +148,10 @@ pub enum Cmd {
         coin: Coin,
         rules: Rules,
     },
-    /// `(open time, close)` of past minutes.
+    /// `(open time, close)` of past minutes, asked for at `now_ms` of the exchange.
     Closes {
         coin: Coin,
+        now_ms: i64,
         closes: Vec<(i64, Px)>,
     },
 }
@@ -173,6 +193,33 @@ impl<C: LiveCore> Hub<C> {
         for &note in self.out.notes() {
             if !self.ring.push(Rec::Note { note, at_ns: t.at }) {
                 self.shared.ring_lost.fetch_add(1, Relaxed);
+            }
+            if let Note::Bounce {
+                coin,
+                sig_ms,
+                sent: Err(WhyNot::Blind),
+                ..
+            } = note
+            {
+                let why = self.core.blind(coin, sig_ms);
+                if !self.ring.push(Rec::Blind {
+                    coin: coin.0,
+                    sig_ms,
+                    why,
+                    at_ns: t.at,
+                }) {
+                    self.shared.ring_lost.fetch_add(1, Relaxed);
+                }
+            }
+        }
+        for &act in self.out.acts() {
+            if let Act::AskPosition { coin, .. } = act {
+                if !self.ring.push(Rec::PositionAsked {
+                    coin: coin.0,
+                    at_ns: t.at,
+                }) {
+                    self.shared.ring_lost.fetch_add(1, Relaxed);
+                }
             }
         }
         let risk = self.core.risk();
@@ -318,6 +365,7 @@ pub struct Engine<C> {
     fds: Vec<libc::pollfd>,
     spin: bool,
     checked_ns: i64,
+    counted_ns: i64,
 }
 
 impl<C: LiveCore> Engine<C> {
@@ -347,6 +395,7 @@ impl<C: LiveCore> Engine<C> {
             fds: Vec::with_capacity(2 * conns),
             spin,
             checked_ns: 0,
+            counted_ns: 0,
         }
     }
 
@@ -365,11 +414,11 @@ impl<C: LiveCore> Engine<C> {
                 self.hub.sym.insert(&name);
             }
             Cmd::Rules { coin, rules } => self.hub.core.rules(coin, rules),
-            Cmd::Closes { coin, closes } => {
-                for (open_ms, px) in closes {
-                    self.hub.core.minute_close(coin, open_ms, px);
-                }
-            }
+            Cmd::Closes {
+                coin,
+                now_ms,
+                closes,
+            } => self.hub.core.past_closes(coin, now_ms, &closes),
             Cmd::Link { slot, conn } => {
                 let now = now_ns();
                 if let Some(l) = self.links.get_mut(slot) {
@@ -443,6 +492,13 @@ impl<C: LiveCore> Engine<C> {
                 .shared
                 .engine_cpu_ns
                 .store(thread_cpu_ns(), Relaxed);
+            if now - self.counted_ns >= CENSUS_NS {
+                if let Some(census) = self.hub.core.census() {
+                    self.counted_ns = now;
+                    let at_ns = now + self.hub.shared.offset_ns.load(Relaxed);
+                    self.hub.push(Rec::Census { census, at_ns });
+                }
+            }
         }
         any
     }

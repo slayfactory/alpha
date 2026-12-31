@@ -84,9 +84,13 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
     let engine_done = Arc::new(AtomicBool::new(false));
     let disk = Disk::new(&dir, names.clone(), name_rx, shared.clone())?;
     let done = engine_done.clone();
+    let guard = StopOnExit(shared.clone());
     let disk = std::thread::Builder::new()
         .name("bot-disk".into())
-        .spawn(move || disk.run(consumer, &done))?;
+        .spawn(move || {
+            let _guard = guard;
+            disk.run(consumer, &done)
+        })?;
     let feed_only = a.0.iter().any(|x| x == "--feed-only");
     let engine = if feed_only {
         first_thread(sym, NoCore, producer, &shared, cmd_rx, (conns, spin, cpu))?
@@ -135,6 +139,10 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
     engine.join().map_err(|_| "the first thread died")?;
     engine_done.store(true, Ordering::Release);
     let t = disk.join().map_err(|_| "the disk thread died")??;
+    // With no end time only a signal ends a run; anything else is a failure, for systemd to start it again.
+    if minutes.is_none() && !SIGNALLED.load(Ordering::Relaxed) {
+        return Err("the run stopped by itself".into());
+    }
     let wall = (now_ns() - started) as f64;
     let count = |x: &std::sync::atomic::AtomicU64| x.load(Ordering::Relaxed);
     println!("seconds {:.0}, coins {}", wall / 1e9, names.len());
@@ -197,6 +205,15 @@ fn warm(a: &Args) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+/// Stops the run when a thread of it ends, by a panic too: the process must not live on without it.
+struct StopOnExit(Arc<Shared>);
+
+impl Drop for StopOnExit {
+    fn drop(&mut self) {
+        self.0.stop.store(true, Ordering::Relaxed);
+    }
+}
+
 fn first_thread<C: LiveCore + Send + 'static>(
     sym: Symbols,
     core: C,
@@ -207,9 +224,13 @@ fn first_thread<C: LiveCore + Send + 'static>(
 ) -> std::io::Result<std::thread::JoinHandle<()>> {
     // The core's memory is asked for here, before the start; the thread owns it to the end.
     let engine = Engine::new(sym, core, ring, shared.clone(), cmds, conns, spin);
+    let guard = StopOnExit(shared.clone());
     std::thread::Builder::new()
         .name("bot-engine".into())
-        .spawn(move || drop(engine.run(cpu)))
+        .spawn(move || {
+            let _guard = guard;
+            drop(engine.run(cpu));
+        })
 }
 
 fn market_lot() -> Result<(), Box<dyn Error>> {

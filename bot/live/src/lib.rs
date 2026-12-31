@@ -5,6 +5,7 @@
 //! ring of fixed size ([`ring`]); after the start it allocates nothing. The disk thread ([`disk`]) writes. The slow one ([`slow`])
 //! makes connections, reads `exchangeInfo` and measures the clock's offset against the exchange.
 
+pub mod blind;
 pub mod clock;
 pub mod conn;
 pub mod core;

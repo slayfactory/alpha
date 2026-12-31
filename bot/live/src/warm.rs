@@ -54,7 +54,8 @@ pub fn step_of_csv(csv: &str) -> Option<Px> {
     count.finish()
 }
 
-/// `(open time, close)` of the minutes that are over at `now_ms`.
+/// `(open time, close)` of the minutes that are over at `now_ms`; 0 = a minute with no trade (the candle repeats the close
+/// before it).
 pub fn closes_of(body: &[u8], now_ms: i64) -> io::Result<Vec<(i64, Px)>> {
     let v: serde_json::Value = serde_json::from_slice(body)?;
     Ok(v.as_array()
@@ -63,7 +64,8 @@ pub fn closes_of(body: &[u8], now_ms: i64) -> io::Result<Vec<(i64, Px)>> {
         .filter_map(|k| {
             let (open, end) = (k[0].as_i64()?, k[6].as_i64()?);
             let close = fixed(k[4].as_str()?.as_bytes(), &mut 0)?;
-            (end < now_ms).then_some((open, close))
+            let traded = k[8].as_u64() != Some(0);
+            (end < now_ms).then_some((open, if traded { close } else { 0 }))
         })
         .collect())
 }
@@ -180,24 +182,30 @@ impl Warm {
                 break;
             }
             let started = Instant::now();
-            let got = (|| -> io::Result<Vec<(i64, Px)>> {
+            let got = (|| -> io::Result<(i64, Vec<(i64, Px)>)> {
                 if client.is_none() {
                     client = Some(Client::connect(REST, self.config.clone())?);
                 }
                 let Some(cl) = client.as_mut() else {
-                    return Ok(Vec::new());
+                    return Ok((0, Vec::new()));
                 };
                 let body = cl.ok(&format!(
                     "/fapi/v1/klines?symbol={}&interval=1m&limit={CANDLES}",
                     encoded(&c.name)
                 ))?;
-                closes_of(&body, self.now_ms())
+                let now_ms = self.now_ms();
+                Ok((now_ms, closes_of(&body, now_ms)?))
             })();
             match (got, u16::try_from(i)) {
-                (Ok(closes), Ok(i)) if !closes.is_empty() => {
+                (Ok((now_ms, closes)), Ok(i)) if !closes.is_empty() => {
                     had += 1;
                     let coin = Coin(i);
-                    if self.cmds.send(Cmd::Closes { coin, closes }).is_err() {
+                    let cmd = Cmd::Closes {
+                        coin,
+                        now_ms,
+                        closes,
+                    };
+                    if self.cmds.send(cmd).is_err() {
                         break;
                     }
                 }

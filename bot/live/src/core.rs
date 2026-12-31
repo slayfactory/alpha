@@ -9,6 +9,8 @@
 
 pub use alpha_bot::main_loop::Core;
 
+use crate::blind::{Blind, Census, Watch};
+
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::{Bot, Settings};
 use alpha_bot::sim::{NoBook, Road, Sim};
@@ -18,8 +20,16 @@ use alpha_bot::types::{Act, Coin, Event, Ns, Out, Print, Px, Timed, NS_IN_MS};
 pub trait LiveCore: Core {
     /// The exchange's steps and yesterday's price step of a coin.
     fn rules(&mut self, _coin: Coin, _rules: Rules) {}
-    /// The close of a past minute, for the still window.
-    fn minute_close(&mut self, _coin: Coin, _open_ms: i64, _px: Px) {}
+    /// Past closes of a coin, `(open time of the minute, close; 0 = no print)`, asked for at `now_ms`.
+    fn past_closes(&mut self, _coin: Coin, _now_ms: i64, _closes: &[(i64, Px)]) {}
+    /// What holds a coin at `ms` of the exchange, for the log.
+    fn blind(&self, _coin: Coin, _ms: i64) -> Option<Blind> {
+        None
+    }
+    /// The coins by what holds them now.
+    fn census(&self) -> Option<Census> {
+        None
+    }
     /// The exchange's stamp of the print about to be given, before the clock events due before it.
     fn stamp(&mut self, _t_ms: i64) {}
     /// What must survive a restart.
@@ -66,6 +76,9 @@ pub struct Dry {
     groups: Vec<Group>,
     used: usize,
     replay: Option<Replay>,
+    watch: Watch,
+    /// The newest time the core was given.
+    last_at: Ns,
 }
 
 impl Dry {
@@ -93,6 +106,8 @@ impl Dry {
                 .collect(),
             used: 0,
             replay: late_ms.is_none().then_some(Replay { seen: 0, now: 0 }),
+            watch: Watch::new(coins),
+            last_at: 0,
         }
     }
 
@@ -209,19 +224,22 @@ impl Core for Dry {
                     }
                 }
                 Event::Print(p) => (p.t_ms + Road::default().news_ms) * NS_IN_MS,
-                Event::Answer(_) => t.at,
+                Event::Answer(_) | Event::Position { .. } => t.at,
             };
             if let Some(r) = self.replay.as_mut() {
                 r.now = r.now.max(t.at);
                 t.at = r.now;
             }
         }
+        self.last_at = self.last_at.max(t.at);
         match t.ev {
             Event::Print(p) => {
+                self.watch.print(usize::from(p.coin.0), p.t_ms, p.px, t.at);
                 self.print(p, t.at);
                 self.give(t, out);
             }
-            Event::Answer(_) => self.give(t, out),
+            // The account is not asked in a dry run: the simulator's answers only.
+            Event::Answer(_) | Event::Position { .. } => self.give(t, out),
             Event::Clock => self.clock(t, out),
         }
     }
@@ -237,12 +255,14 @@ impl Core for Dry {
 
     fn hole(&mut self, coin: Coin, at: Ns) {
         let at = self.replay.as_ref().map_or(at, |r| r.now);
+        self.watch.hole(usize::from(coin.0), at);
         self.bot.hole(coin, at);
     }
 }
 
 impl LiveCore for Dry {
     fn rules(&mut self, coin: Coin, rules: Rules) {
+        self.watch.rules(usize::from(coin.0), rules);
         self.bot.set_rules(coin, rules);
         self.sim.set_step(coin, rules.tick);
     }
@@ -253,7 +273,18 @@ impl LiveCore for Dry {
         }
     }
 
-    // `main_loop` has no way in for past closes: it counts the 240 minutes of a still coin from its own prints.
+    fn past_closes(&mut self, coin: Coin, now_ms: i64, closes: &[(i64, Px)]) {
+        self.watch.past(usize::from(coin.0), now_ms, closes);
+        self.bot.past_closes(coin, now_ms, closes);
+    }
+
+    fn blind(&self, coin: Coin, ms: i64) -> Option<Blind> {
+        self.watch.why(usize::from(coin.0), ms)
+    }
+
+    fn census(&self) -> Option<Census> {
+        (self.last_at > 0).then(|| self.watch.census(self.last_at.div_euclid(NS_IN_MS)))
+    }
 
     fn risk(&self) -> Option<Risk> {
         Some(self.bot.risk())

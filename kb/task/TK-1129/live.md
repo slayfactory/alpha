@@ -42,7 +42,7 @@ the same on srv.
 | what | from where |
 |---|---|
 | yesterday's price step | own count of a whole day of raw prints, joined; else the public daily `aggTrades` zip of D-1 |
-| 240 closes | `/fapi/v1/klines` 1m, 100 ms apart |
+| 240 closes | `/fapi/v1/klines` 1m, 100 ms apart, into `Bot::past_closes`; a minute with no trade goes as 0 |
 | 1 040 s of bars | live prints |
 | brake and launch rule | `D/risk.tsv`, written on change, read at start; an unreadable file stops the start |
 
@@ -91,6 +91,9 @@ rest closed), 118 ms late with the limit on (nothing sent).
 | `sends-DATE.tsv` | per sent order: the coin's prints of 1 s before and 60 s after, heard time and connection |
 | `steps-of-DATE.tsv`, `risk.tsv` | state |
 
+`events-DATE.log` also says: each `start`, each stop of the unit, `coins` once a minute (how many are held by which clock),
+`blind` beside each blow refused `Blind` (which clock and how much is left, `blind.rs`), and `position asked`.
+
 ## Runs on srv, 31.12 (all 833 coins, 2 connections, no `--spin`, other agents' load on the host: 1 - 8 of 8 cores)
 
 | measure | feed alone, 15 min (17:12) | dry run, 35 min (17:29, limit 16 ms) | dry run, 45 min (18:08, limit off) |
@@ -115,7 +118,30 @@ rest closed), 118 ms late with the limit on (nothing sent).
 
 ## What is not there
 
-- `main_loop` has no way in for past closes: the 240 candles are fetched and dropped, so an off-list long stays `Blind` for 240
-  minutes after every start.
+- (closed since these runs) the 240 candles had no way into `main_loop`: see the long run below.
 - Open lots and the 1 040 s of bars do not survive a restart (the brake, the launch rule and yesterday's steps do).
 - With the limit off, `sim` hears nothing of the real road: its 4 ms and 4 ms are the replay's.
+
+## Past closes (`Bot::past_closes`)
+
+The one way into the core for past minutes: `(open time, close)` in any order, the running minute and later ones not taken, what
+the prints gave for a minute stands. They count as history only as far as they reach the minute the listening began in, without
+a gap. `main_loop/tests.rs`: 240 minutes of closes and of prints give the same answer, quiet and not; a gap or a short history
+stays `Blind`.
+
+`Act::AskPosition` in the dry run: `sim` keeps no account, so nothing answers; the ask is written and no `Event::Position` comes.
+
+## Why the two blows of the 45-minute run were `Blind`
+
+No hole and no silence in that run (0 ids missing). The first came 39 s after the start: the 1 040 s of bars. The second came
+1 852 s after it, past the 1 040 s: the 240 minutes of an off-list long.
+
+## The long dry run
+
+Unit `tk1129-dry`, directory `/root/tk1129-dry`, 2 connections, late limit off, no end. A thread that dies ends the process
+with a failure, and systemd starts it again. Replace the binary by a stop and a start:
+
+```sh
+systemctl stop tk1129-dry
+sh bot/live/dry-unit.sh target/release/alpha-bot-live   # from the built tree
+```
