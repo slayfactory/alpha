@@ -100,6 +100,12 @@ pub enum Act {
         coin: Coin,
         sig_ms: i64,
     },
+    /// The exchange's own word about one order (query by our id). Answered by [`Said::State`] or [`Said::Unknown`].
+    Ask {
+        id: OrderId,
+        coin: Coin,
+        sig_ms: i64,
+    },
 }
 
 /// What the exchange said about one of our orders.
@@ -115,6 +121,16 @@ pub enum Said {
     Filled { px: Px, qty: Qty, maker: bool },
     /// Gone with `left` coins unfilled. Only this, a refusal, or fills that add up to the whole order make an order dead (spec 16A.9).
     Cancelled { left: Qty },
+    /// The answer to [`Act::Ask`]: `filled` coins in all, `px` the average price of all of them, `left` not filled; `open` = it still rests or
+    /// flies.
+    State {
+        filled: Qty,
+        left: Qty,
+        px: Px,
+        open: bool,
+    },
+    /// The exchange knows no such order (never had it, or not yet).
+    Unknown,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -165,6 +181,24 @@ pub enum Why {
     WaveOver,
     /// The connections were silent, or the warm-up is not whole (16A.13).
     Blind,
+    /// The launch rule has switched the robot off (spec 15).
+    Off,
+}
+
+/// The coin of an alarm about an order this process does not know.
+pub const NO_COIN: Coin = Coin(u16::MAX);
+
+/// Something a man must see.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Alarm {
+    /// A cancel or a close of this order's kind refused for the third time.
+    Refused { id: OrderId, code: i32 },
+    /// Three questions about an order with no answer.
+    Silent { id: OrderId },
+    /// An answer about an order no lot holds.
+    Stranger { id: OrderId },
+    /// The exchange's figures of an order are under what was heard filled.
+    Mismatch { id: OrderId },
 }
 
 /// A line of the bot's own record. It leaves the core beside the orders and is written by another thread.
@@ -179,6 +213,16 @@ pub enum Note {
         extreme: Px,
         sent: Result<OrderId, Why>,
     },
+    /// A 3 - 5 % stick that turned back (spec «C»): only written down, never sent.
+    Stick {
+        coin: Coin,
+        side: Side,
+        sig_ms: i64,
+        reference: Px,
+        extreme: Px,
+    },
+    /// Everything a man must see.
+    Alarm { coin: Coin, what: Alarm },
     /// The size of an order and both factors of the border (spec 8.3).
     Sized {
         id: OrderId,
@@ -215,9 +259,9 @@ impl Share {
     }
 }
 
-/// How many orders or notes one event can make. One event touches one coin, so at most two sides of it: a cancel of the entry's rest, a cancel of
-/// the take and an exit for each, and one new entry. A silence of all connections is spread over clock events, one coin each.
-pub const OUT_MAX: usize = 16;
+/// How many orders or notes one event can make. One event touches one coin, so at most two sides of it: each of a lot's 8 order slots can ask,
+/// cancel or be sent once. A silence of all connections is spread over clock events, one coin each.
+pub const OUT_MAX: usize = 32;
 
 /// Fixed room for what one event makes. The caller clears it before each event.
 #[derive(Clone, Copy, Debug)]
