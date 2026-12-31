@@ -4,12 +4,14 @@ use alpha_bot::size::{Brake, Launch, Risk};
 use std::io;
 use std::path::Path;
 
-const NAME: &str = "risk.tsv";
+pub const NAME: &str = "risk.tsv";
+/// The first word of the file: these are a dry run's paper counts, which must never steer real orders.
+const MODE: &str = "dry";
 
 pub fn save(dir: &Path, r: &Risk) -> io::Result<()> {
     let (b, l) = (r.brake, r.launch);
     let line = format!(
-        "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+        "{MODE}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
         b.sum,
         b.peak,
         u8::from(b.half),
@@ -33,7 +35,10 @@ pub fn load(dir: &Path) -> io::Result<Risk> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(Risk::default()),
         Err(e) => return Err(e),
     };
+    // A file without the word is one an earlier dry run wrote.
     let v: Vec<i64> = text
+        .strip_prefix(MODE)
+        .unwrap_or(&text)
         .split_whitespace()
         .filter_map(|x| x.parse().ok())
         .collect();

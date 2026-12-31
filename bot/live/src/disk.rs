@@ -422,6 +422,12 @@ impl Disk {
                 .day(at_ns)?
                 .events
                 .line(format_args!("{at_ns}\tcoins\t{census:?}")),
+            Rec::Alarm { what, at_ns } => {
+                eprintln!("ALARM: {what:?}");
+                self.day(at_ns)?
+                    .events
+                    .line(format_args!("{at_ns}\talarm\t{what:?}"))
+            }
             Rec::PositionAsked { coin, at_ns } => {
                 let name = self.name(coin).to_string();
                 self.day(at_ns)?.events.line(format_args!(

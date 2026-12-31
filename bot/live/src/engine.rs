@@ -7,13 +7,14 @@
 use crate::blind::{Blind, Census};
 use crate::clock::{now_ns, pin, thread_cpu_ns};
 use crate::conn::{Conn, Stamp};
-use crate::core::LiveCore;
+use crate::core::{LiveCore, Sink};
 use crate::ids::{Ids, Seen};
 use crate::parse::{self, Parsed, Symbols, MAX_COINS};
 use crate::ring::Producer;
 use alpha_bot::coin::Rules;
 use alpha_bot::size::Risk;
 use alpha_bot::types::{Act, Coin, Event, Note, Out, Print, Px, Timed, Why as WhyNot, NS_IN_MS};
+use alpha_bot_hands::Trouble;
 use std::io::Write as _;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::Receiver;
@@ -23,6 +24,10 @@ use std::sync::Arc;
 const HOLE_AFTER_NS: i64 = 2_000_000_000;
 /// Clock events before one print or in one turn: the core serves one thing a call.
 const CLOCKS: usize = 1_000;
+/// The hands' two order connections and the account's stream.
+const ORDER_LINKS: usize = 3;
+/// A stop waits this long for what is under way; then the process ends, and its silent pulse hands the rest to the safety program.
+const CLOSE_NS: i64 = 10_000_000_000;
 /// How often the coins are counted by what holds them.
 const CENSUS_NS: i64 = 60_000_000_000;
 /// A connection that says nothing for this long, while another talks, is replaced.
@@ -41,6 +46,10 @@ pub struct Shared {
     pub bad: AtomicU64,
     /// Late prints older than the coin's newest: counted, not given to the core.
     pub withheld: AtomicU64,
+    /// Asked to stop: no new entry, and the run ends when nothing is held.
+    pub closing: AtomicBool,
+    /// The start is laid beside the account.
+    pub settled: AtomicBool,
     /// Records the ring had no room for.
     pub ring_lost: AtomicU64,
     /// CPU time of the first thread, ns.
@@ -129,6 +138,11 @@ pub enum Rec {
         census: Census,
         at_ns: i64,
     },
+    /// The hands' word of something a man must see.
+    Alarm {
+        what: Trouble,
+        at_ns: i64,
+    },
     /// The core asked what the account holds: the simulator keeps no account, so nothing answers.
     PositionAsked {
         coin: u16,
@@ -148,6 +162,8 @@ pub enum Cmd {
         coin: Coin,
         rules: Rules,
     },
+    /// The past of every coin has been given.
+    PastIn,
     /// `(open time, close)` of past minutes, asked for at `now_ms` of the exchange.
     Closes {
         coin: Coin,
@@ -174,6 +190,39 @@ struct Hub<C> {
     out: Out,
     ring: Producer<Rec>,
     shared: Arc<Shared>,
+}
+
+/// The thread's log as the hands write it.
+struct Ring<'a> {
+    ring: &'a mut Producer<Rec>,
+    shared: &'a Shared,
+}
+
+impl Ring<'_> {
+    fn push(&mut self, r: Rec) {
+        if !self.ring.push(r) {
+            self.shared.ring_lost.fetch_add(1, Relaxed);
+        }
+    }
+}
+
+impl Sink for Ring<'_> {
+    fn note(&mut self, note: Note, at: i64) {
+        self.push(Rec::Note { note, at_ns: at });
+    }
+
+    fn alarm(&mut self, what: Trouble, at: i64) {
+        self.push(Rec::Alarm { what, at_ns: at });
+    }
+
+    fn blind(&mut self, coin: Coin, sig_ms: i64, why: Option<Blind>, at: i64) {
+        self.push(Rec::Blind {
+            coin: coin.0,
+            sig_ms,
+            why,
+            at_ns: at,
+        });
+    }
 }
 
 impl<C: LiveCore> Hub<C> {
@@ -229,6 +278,14 @@ impl<C: LiveCore> Hub<C> {
                 self.push(Rec::Risk(r));
             }
         }
+    }
+
+    fn turn(&mut self, at: i64) -> bool {
+        let mut sink = Ring {
+            ring: &mut self.ring,
+            shared: &self.shared,
+        };
+        self.core.turn(at, &mut sink)
     }
 
     /// The clock events that are due at `at`, before anything later.
@@ -366,6 +423,7 @@ pub struct Engine<C> {
     spin: bool,
     checked_ns: i64,
     counted_ns: i64,
+    closing_since: i64,
 }
 
 impl<C: LiveCore> Engine<C> {
@@ -392,10 +450,11 @@ impl<C: LiveCore> Engine<C> {
             },
             links: (0..conns).map(|_| Link::default()).collect(),
             cmds,
-            fds: Vec::with_capacity(2 * conns),
+            fds: Vec::with_capacity(2 * conns + ORDER_LINKS),
             spin,
             checked_ns: 0,
             counted_ns: 0,
+            closing_since: 0,
         }
     }
 
@@ -414,6 +473,7 @@ impl<C: LiveCore> Engine<C> {
                 self.hub.sym.insert(&name);
             }
             Cmd::Rules { coin, rules } => self.hub.core.rules(coin, rules),
+            Cmd::PastIn => self.hub.core.past_in(),
             Cmd::Closes {
                 coin,
                 now_ms,
@@ -473,10 +533,22 @@ impl<C: LiveCore> Engine<C> {
             }
         }
         let now = now_ns();
-        self.hub.due(now + self.hub.shared.offset_ns.load(Relaxed));
+        let at = now + self.hub.shared.offset_ns.load(Relaxed);
+        self.hub.due(at);
+        any |= self.hub.turn(at);
         if now - self.checked_ns > 100 * NS_IN_MS {
             self.checked_ns = now;
             self.hub.holes(now);
+            let settled = self.hub.core.settled();
+            self.hub.shared.settled.store(settled, Relaxed);
+            if self.hub.shared.closing.load(Relaxed) {
+                if self.closing_since == 0 {
+                    self.closing_since = now;
+                }
+                if self.hub.core.close_down() || now - self.closing_since > CLOSE_NS {
+                    self.hub.shared.stop.store(true, Relaxed);
+                }
+            }
             let talking = self
                 .links
                 .iter()
@@ -515,6 +587,7 @@ impl<C: LiveCore> Engine<C> {
                 });
             }
         }
+        self.hub.core.waits(&mut self.fds);
         // SAFETY: the array is live and as long as said.
         unsafe { libc::poll(self.fds.as_mut_ptr(), self.fds.len() as libc::nfds_t, 1) };
     }

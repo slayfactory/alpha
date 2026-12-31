@@ -10,7 +10,9 @@
 //!   ([`start`]), no stream, no guard. Exits, cancels and questions go whenever a connection takes them.
 //! - An act not sent is answered `Said::Rejected`: -1015 for a limit's hold, [`BLOCKED`] otherwise.
 
-use alpha_bot::types::{Act, Answer, Coin, Kind, Ns, Order, OrderId, Said, Usd, NS_IN_MS};
+use alpha_bot::types::{
+    Act, Answer, Coin, Kind, Ns, Order, OrderId, Qty, Said, Side, Usd, NS_IN_MS,
+};
 use alpha_bot_wire::recover::{self, List};
 use alpha_bot_wire::send::REQUEST_MAX;
 use alpha_bot_wire::{Account, ClientId, Coins, Heard, Hearer, Limits, Setup, Writer};
@@ -46,6 +48,8 @@ pub const BLOCKED: i32 = 0;
 pub const ID_GAP: u32 = 1_000;
 const WAITING: usize = 64;
 const TOLD: usize = 256;
+/// Questions about a position under way at once; the core asks again by its own clock.
+const ASKED: usize = 16;
 
 /// Something a man must see.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -77,6 +81,13 @@ pub enum Told {
     Alarm(Trouble),
     /// The $ result of a close the hands made themselves at a start: the brake takes it (16A.14).
     Closed(Usd),
+    /// The answer to the core's [`Act::AskPosition`], from the positions list.
+    Position {
+        coin: Coin,
+        side: Side,
+        qty: Qty,
+        stamp_ms: i64,
+    },
 }
 
 #[derive(Clone, Copy)]
@@ -199,6 +210,10 @@ struct Desk<M: Maker, P: Pulse> {
     head: usize,
     len: usize,
     out: Vec<u8>,
+    /// Entries are held by the program that carries the hands: its past is not in, or it is stopping.
+    held: bool,
+    /// [`Act::AskPosition`]s under way: (coin, side, coins the list has shown).
+    positions_asked: [Option<(Coin, Side, Qty)>; ASKED],
 }
 
 pub struct Hands<M: Maker, P: Pulse> {
@@ -260,6 +275,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 head: 0,
                 len: 0,
                 out: Vec::with_capacity(REQUEST_MAX),
+                held: false,
+                positions_asked: [None; ASKED],
             },
         }
     }
@@ -285,12 +302,35 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         }
     }
 
+    /// No entry goes out while held; exits, cancels and questions do.
+    pub fn hold_entries(&mut self, held: bool) {
+        self.desk.held = held;
+    }
+
+    /// Is the start laid beside the exchange?
+    pub fn settled(&self) -> bool {
+        self.desk.settle.settled()
+    }
+
+    /// The connections that stand, for a poll set.
+    pub fn each_link(&self, mut f: impl FnMut(&M::Link)) {
+        for link in self.links.iter().chain([&self.stream]).flatten() {
+            f(link);
+        }
+    }
+
     /// May an entry go out at `now`?
     pub fn open_for_entries(&self, now: Ns) -> bool {
         let d = &self.desk;
         let guard = !d.pulse.guarded()
             || (!d.guard_gone && !d.fenced && now - d.guard_said < pulse::SILENCE_NS);
-        !d.stopped && !d.disk_broken && !d.fired && d.settle.settled() && d.stream_up && guard
+        !d.held
+            && !d.stopped
+            && !d.disk_broken
+            && !d.fired
+            && d.settle.settled()
+            && d.stream_up
+            && guard
     }
 
     /// What has been told since the last call.
@@ -308,6 +348,17 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     /// One act of the core, on the wire before this returns. `now` is the exchange's time as the bot reckons it.
     pub fn act(&mut self, act: &Act, now: Ns) {
         let now_ms = now.div_euclid(NS_IN_MS);
+        if let Act::AskPosition { coin, side, .. } = *act {
+            // a list of the account: taken with the next round, whatever else holds
+            let asked = &mut self.desk.positions_asked;
+            if !asked.iter().flatten().any(|a| a.0 == coin && a.1 == side) {
+                if let Some(free) = asked.iter_mut().find(|a| a.is_none()) {
+                    *free = Some((coin, side, 0));
+                    self.desk.settle.recover = true;
+                }
+            }
+            return;
+        }
         self.desk.watch_guard(now);
         if self.desk.fired || self.desk.fenced {
             self.desk.refuse(act, now_ms, BLOCKED);
@@ -337,6 +388,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             Act::Send(o) => (b'n', o.id),
             Act::Cancel { id, .. } => (b'x', id),
             Act::Ask { id, .. } => (b'q', id),
+            // answered from a list, never written
+            Act::AskPosition { .. } => return,
         };
         let now_ms = now.div_euclid(NS_IN_MS);
         let ms = u64::try_from(now_ms).unwrap_or(0);
@@ -487,6 +540,21 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         self.hearer
             .list(list, body, &mut |h| desk.listed(list, h, now));
         self.desk.settle.end(list);
+        if list == List::Positions {
+            let stamp_ms = now.div_euclid(NS_IN_MS);
+            for i in 0..ASKED {
+                if let Some((coin, side, qty)) =
+                    self.desk.positions_asked.get_mut(i).and_then(Option::take)
+                {
+                    self.desk.tell(Told::Position {
+                        coin,
+                        side,
+                        qty,
+                        stamp_ms,
+                    });
+                }
+            }
+        }
         if list == List::OpenOrders {
             self.ask_open(now);
         }
@@ -824,7 +892,14 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 }
                 self.settle.strange(coin);
             }
-            (List::Positions, Heard::Position(p)) => self.settle.position(p.coin, p.side, p.coins),
+            (List::Positions, Heard::Position(p)) => {
+                for a in self.positions_asked.iter_mut().flatten() {
+                    if a.0 == p.coin && a.1 == p.side {
+                        a.2 = p.coins;
+                    }
+                }
+                self.settle.position(p.coin, p.side, p.coins);
+            }
             // a trade of an order the run does not know is told by the positions
             (List::Trades, Heard::Foreign { .. }) => {}
             (_, other) => self.heard(2, other, now),

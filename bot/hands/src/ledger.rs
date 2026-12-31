@@ -156,7 +156,7 @@ impl Ledger {
                     r.cancelling = true;
                 }
             }
-            Act::Ask { .. } => {}
+            Act::Ask { .. } | Act::AskPosition { .. } => {}
         }
     }
 

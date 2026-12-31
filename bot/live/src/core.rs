@@ -10,12 +10,21 @@
 pub use alpha_bot::main_loop::Core;
 
 use crate::blind::{Blind, Census, Watch};
+use alpha_bot_hands::Trouble;
+use std::io;
+
+/// Where the first thread's log goes: what the hands' turn tells.
+pub trait Sink {
+    fn note(&mut self, note: Note, at: Ns);
+    fn alarm(&mut self, what: Trouble, at: Ns);
+    fn blind(&mut self, coin: Coin, sig_ms: i64, why: Option<Blind>, at: Ns);
+}
 
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::{Bot, Settings};
 use alpha_bot::sim::{NoBook, Road, Sim};
-use alpha_bot::size::Risk;
-use alpha_bot::types::{Act, Coin, Event, Ns, Out, Print, Px, Timed, NS_IN_MS};
+use alpha_bot::size::{self, Risk};
+use alpha_bot::types::{Act, Coin, Event, Note, Ns, Out, Print, Px, Timed, NS_IN_MS};
 
 pub trait LiveCore: Core {
     /// The exchange's steps and yesterday's price step of a coin.
@@ -32,6 +41,26 @@ pub trait LiveCore: Core {
     }
     /// The exchange's stamp of the print about to be given, before the clock events due before it.
     fn stamp(&mut self, _t_ms: i64) {}
+    /// The past of every coin has been given: entries may go.
+    fn past_in(&mut self) {}
+    /// Is the start laid beside the account?
+    fn settled(&self) -> bool {
+        true
+    }
+    /// The receiver of acts that lives on a real road: reads what came and keeps its connections. `true` = something had come.
+    fn turn(&mut self, _now: Ns, _sink: &mut dyn Sink) -> bool {
+        false
+    }
+    /// The connections to sleep on beside the feed's.
+    fn waits(&self, _fds: &mut Vec<libc::pollfd>) {}
+    /// Stopping: no new entry. `true` = nothing is held and nothing rests.
+    fn close_down(&mut self) -> bool {
+        true
+    }
+    /// After the first thread has ended: what must be on disk.
+    fn finish(&mut self) -> io::Result<()> {
+        Ok(())
+    }
     /// What must survive a restart.
     fn risk(&self) -> Option<Risk> {
         None
@@ -85,9 +114,15 @@ impl Dry {
     /// `coins` = the room of the table: a new listing takes a spare place. `risk` as read from disk. `late_ms` = the limit of
     /// 16A.13 on the real age of the news; `None` = off, and the run is on the exchange's stamps.
     pub fn new(coins: usize, risk: Risk, late_ms: Option<i64>) -> Dry {
+        Dry::sized(coins, risk, late_ms, Default::default())
+    }
+
+    /// The same with the sizes of a settings file of `live`.
+    pub fn sized(coins: usize, risk: Risk, late_ms: Option<i64>, size: size::Settings) -> Dry {
         // Silence, the warm-up and the checks are the core's; every coin is not traded until its rules come.
         let settings = Settings {
             late_ms: late_ms.unwrap_or(i64::MAX),
+            size,
             ..Settings::default()
         };
         let mut bot = Bot::new(settings, &vec![Rules::default(); coins]);

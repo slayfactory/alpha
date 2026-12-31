@@ -102,6 +102,23 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
                     record,
                 ),
                 Told::Alarm(what) => record.alarm(what, now),
+                Told::Position {
+                    coin,
+                    side,
+                    qty,
+                    stamp_ms,
+                } => self.event(
+                    Timed {
+                        at: now,
+                        ev: Event::Position {
+                            coin,
+                            side,
+                            qty,
+                            stamp_ms,
+                        },
+                    },
+                    record,
+                ),
                 Told::Closed(usd) => {
                     let mut risk = self.core.risk();
                     // price only: the fees of a restart's closes are not counted

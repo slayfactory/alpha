@@ -5,15 +5,19 @@
 //! ring of fixed size ([`ring`]); after the start it allocates nothing. The disk thread ([`disk`]) writes. The slow one ([`slow`])
 //! makes connections, reads `exchangeInfo` and measures the clock's offset against the exchange.
 
+pub mod address;
 pub mod blind;
 pub mod core;
 pub mod disk;
 pub mod engine;
 pub mod ids;
 pub mod join;
+pub mod live;
 pub mod parse;
+pub mod preflight;
 pub mod ring;
 pub mod risk;
+pub mod settings;
 pub mod slow;
 pub mod steps;
 pub mod warm;

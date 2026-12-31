@@ -3,15 +3,15 @@
 //! not counted whole, it is read from the exchange's public daily archive of aggregate trades (what the backtest counts) when the
 //! day is out. The closes come from the public one-minute candles. The 1 040 s of bars the core warms on live prints. No key.
 
+use crate::address::Address;
 use crate::clock::{date_of_day, now_ns, DAY_MS};
 use crate::engine::{Cmd, Shared};
-use crate::http::{Client, ARCHIVE, REST};
+use crate::http::Client;
 use crate::parse::fixed;
 use crate::slow::Contract;
 use crate::steps;
 use alpha_bot::coin::{Rules, StepCount};
 use alpha_bot::types::{Coin, Px};
-use rustls::ClientConfig;
 use std::collections::HashMap;
 use std::io;
 use std::path::PathBuf;
@@ -71,12 +71,12 @@ pub fn closes_of(body: &[u8], now_ms: i64) -> io::Result<Vec<(i64, Px)>> {
 }
 
 /// Yesterday's steps of the coins from the archive; a coin whose file is not there is left out.
-fn from_archive(config: &Arc<ClientConfig>, wanted: &[String], day: i64) -> Vec<(String, Px)> {
+fn from_archive(address: &Address, wanted: &[String], day: i64) -> Vec<(String, Px)> {
     let next = AtomicUsize::new(0);
     let date = date_of_day(day);
     let one = |client: &mut Option<Client>, name: &str| -> io::Result<Option<Px>> {
         if client.is_none() {
-            *client = Some(Client::connect(ARCHIVE, config.clone())?);
+            *client = Some(address.archive()?);
         }
         let Some(c) = client.as_mut() else {
             return Ok(None);
@@ -119,7 +119,7 @@ fn from_archive(config: &Arc<ClientConfig>, wanted: &[String], day: i64) -> Vec<
 }
 
 pub struct Warm {
-    pub config: Arc<ClientConfig>,
+    pub address: Address,
     pub contracts: Vec<Contract>,
     pub dir: PathBuf,
     pub shared: Arc<Shared>,
@@ -150,7 +150,7 @@ impl Warm {
             .filter(|c| !have.contains_key(&c.name))
             .map(|c| c.name.clone())
             .collect();
-        let got = from_archive(&self.config, &wanted, day);
+        let got = from_archive(&self.address, &wanted, day);
         let fetched = got.len();
         have.extend(got);
         let mut all: Vec<(String, Px)> = have.iter().map(|(n, s)| (n.clone(), *s)).collect();
@@ -161,7 +161,8 @@ impl Warm {
                 c.tick,
                 c.lot,
                 c.min_usd,
-                c.dollar,
+                // a name the order's requests cannot carry is not traded either (the dry run as `live`)
+                c.dollar && alpha_bot_wire::Symbol::new(c.name.as_bytes()).is_some(),
                 false,
                 have.get(&c.name).copied(),
             );
@@ -184,7 +185,7 @@ impl Warm {
             let started = Instant::now();
             let got = (|| -> io::Result<(i64, Vec<(i64, Px)>)> {
                 if client.is_none() {
-                    client = Some(Client::connect(REST, self.config.clone())?);
+                    client = Some(self.address.rest()?);
                 }
                 let Some(cl) = client.as_mut() else {
                     return Ok((0, Vec::new()));
@@ -231,10 +232,17 @@ impl Warm {
         })
     }
 
+    /// The first thread is told only when the whole of it is in.
+    fn given(&self) -> io::Result<Warmed> {
+        let w = self.all()?;
+        let _ = self.cmds.send(Cmd::PastIn);
+        Ok(w)
+    }
+
     /// At the start, and again after each midnight (the day just ended is read once it is out: asked for every hour).
     pub fn run(self) {
         let started = Instant::now();
-        match self.all() {
+        match self.given() {
             Ok(w) => eprintln!("warm-up in {:.0} s: {w:?}", started.elapsed().as_secs_f64()),
             Err(e) => eprintln!("warm-up: {e}"),
         }

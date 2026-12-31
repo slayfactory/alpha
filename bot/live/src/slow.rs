@@ -4,13 +4,12 @@
 //! old one when the new one has shown a print. The exchange cuts a connection at 24 hours; ours are renewed a little before,
 //! each at its own hour.
 
+use crate::address::Address;
 use crate::clock::now_ns;
 use crate::conn::Conn;
 use crate::engine::{Cmd, Shared};
-use crate::http::{Client, REST, STREAM};
 use crate::parse::fixed;
 use alpha_bot::types::{usd_of, Px, Qty, Usd, E8};
-use rustls::ClientConfig;
 use std::collections::HashMap;
 use std::io;
 use std::sync::atomic::Ordering::Relaxed;
@@ -84,16 +83,13 @@ pub fn trading(body: &[u8]) -> io::Result<Vec<Contract>> {
         .collect())
 }
 
-pub fn list(config: &Arc<ClientConfig>) -> io::Result<Vec<Contract>> {
-    trading(&Client::connect(REST, config.clone())?.ok("/fapi/v1/exchangeInfo")?)
+pub fn list(address: &Address) -> io::Result<Vec<Contract>> {
+    trading(&address.rest()?.ok("/fapi/v1/exchangeInfo")?)
 }
 
 /// Contracts whose largest market order is under `usd` at the last price: (name, the dollars it can carry).
-pub fn small_market_lot(
-    config: &Arc<ClientConfig>,
-    usd: Usd,
-) -> io::Result<(usize, Vec<(String, Usd)>)> {
-    let mut c = Client::connect(REST, config.clone())?;
+pub fn small_market_lot(address: &Address, usd: Usd) -> io::Result<(usize, Vec<(String, Usd)>)> {
+    let mut c = address.rest()?;
     let contracts = trading(&c.ok("/fapi/v1/exchangeInfo")?)?;
     let v: serde_json::Value = serde_json::from_slice(&c.ok("/fapi/v1/ticker/price")?)?;
     let prices: HashMap<&str, Px> = v
@@ -121,8 +117,8 @@ pub fn small_market_lot(
 }
 
 /// (exchange's clock minus ours, the round trip it was read on), ns: the best of five requests on one connection.
-pub fn offset(config: &Arc<ClientConfig>) -> io::Result<(i64, i64)> {
-    let mut c = Client::connect(REST, config.clone())?;
+pub fn offset(address: &Address) -> io::Result<(i64, i64)> {
+    let mut c = address.rest()?;
     c.ok("/fapi/v1/time")?;
     let mut best = (0, i64::MAX);
     for _ in 0..5 {
@@ -142,7 +138,7 @@ pub fn offset(config: &Arc<ClientConfig>) -> io::Result<(i64, i64)> {
 }
 
 /// A connection with the raw-trade stream of every name, ready to be read.
-pub fn link(config: &Arc<ClientConfig>, names: &[String]) -> io::Result<Box<Conn>> {
+pub fn link(address: &Address, names: &[String]) -> io::Result<Box<Conn>> {
     if names.len() > MAX_STREAMS {
         return Err(io::Error::other(format!(
             "{} coins do not fit one connection of {MAX_STREAMS} streams: split them",
@@ -150,10 +146,10 @@ pub fn link(config: &Arc<ClientConfig>, names: &[String]) -> io::Result<Box<Conn
         )));
     }
     let mut conn = Box::new(Conn::open(
-        STREAM,
-        443,
+        &address.stream.0,
+        address.stream.1,
         "/public/stream",
-        config.clone(),
+        address.tls.clone(),
         true,
     )?);
     for (i, chunk) in names.chunks(BATCH).enumerate() {
@@ -184,7 +180,7 @@ pub fn link(config: &Arc<ClientConfig>, names: &[String]) -> io::Result<Box<Conn
 }
 
 pub struct Slow {
-    pub config: Arc<ClientConfig>,
+    pub address: Address,
     pub names: Vec<String>,
     pub conns: usize,
     pub shared: Arc<Shared>,
@@ -194,7 +190,7 @@ pub struct Slow {
 
 impl Slow {
     fn open(&self, slot: usize) -> bool {
-        match link(&self.config, &self.names) {
+        match link(&self.address, &self.names) {
             Ok(conn) => self.cmds.send(Cmd::Link { slot, conn }).is_ok(),
             Err(e) => {
                 eprintln!("connection {slot}: {e}");
@@ -204,7 +200,7 @@ impl Slow {
     }
 
     fn clock(&self) {
-        match offset(&self.config) {
+        match offset(&self.address) {
             Ok((o, rtt)) => {
                 self.shared.offset_ns.store(o, Relaxed);
                 eprintln!(
@@ -218,7 +214,7 @@ impl Slow {
     }
 
     fn listings(&mut self) -> bool {
-        let new = match list(&self.config) {
+        let new = match list(&self.address) {
             Ok(now) => now,
             Err(e) => {
                 eprintln!("exchangeInfo: {e}");
