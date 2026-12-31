@@ -15,7 +15,8 @@ echo "wall rows-engine $(( $(date +%s) - s )) s"; s=$(date +%s)
 [ -e $O/reader.done ] || { RANGES=dec NEWCELLS="3504 3704" VARIANTS="8504:4:2 8704:4:2" QCELLS=8504 QSTOP=4 CLOCKS="4:8504:8704" TABLES=$T OWN=$BIN/alpha-look bash $DD/reader.sh news walk quotes dump; touch $O/reader.done; }
 $BIN/alpha-look assembly --range $day_W/range 2026-12-19 $L $O/dd/dec/v 0 0 0 --sends --stick-cells 4:8504:8704 --tape $day_W/store --bars $day_W/m42 --threads 4 --out $T > $O/sends.log 2>&1 || { tail -20 $O/sends.log; exit 1; }
 grep -E '^sends' $O/sends.log
-for r in 2026-02-01_2026-07-31 2026-08-01_2026-09-30 2026-10-01_2026-12-18; do ln -sfn $OLD/tables/lots-$r-4ms.tsv.zst $OLD/tables/sends-$r-4ms.tsv.zst $T/; done
+# copies, not links: zstd does not open a link
+for r in 2026-02-01_2026-07-31 2026-08-01_2026-09-30 2026-10-01_2026-12-18; do cp --remove-destination $OLD/tables/lots-$r-4ms.tsv.zst $OLD/tables/sends-$r-4ms.tsv.zst $T/; done
 echo "wall rows-tables $(( $(date +%s) - s )) s"; s=$(date +%s)
 cut=; d=2026-12-19; while [[ $d < $L ]]; do cut=$cut${cut:+,}$d; d=$(date -u -d "$d +1 day" +%F); done
 : > $O/rows.txt; : > $O/rows-day.txt
