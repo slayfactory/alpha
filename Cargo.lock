@@ -56,6 +56,29 @@ name = "alpha-bot"
 version = "0.1.0"
 
 [[package]]
+name = "alpha-bot-guard"
+version = "0.1.0"
+dependencies = [
+ "alpha-bot",
+ "alpha-bot-hands",
+ "alpha-bot-net",
+ "alpha-bot-wire",
+ "rcgen",
+ "rustls",
+]
+
+[[package]]
+name = "alpha-bot-hands"
+version = "0.1.0"
+dependencies = [
+ "alpha-bot",
+ "alpha-bot-net",
+ "alpha-bot-wire",
+ "rcgen",
+ "rustls",
+]
+
+[[package]]
 name = "alpha-bot-live"
 version = "0.1.0"
 dependencies = [

@@ -3,10 +3,11 @@
 
 use alpha_bot::types::{Act, Coin, Kind, Order, OrderId, Px, Qty, Said, Side, Usd, E8};
 
-/// Orders remembered; a dead one gives its row to a new one.
-pub const ROWS: usize = 64;
-/// Coins and sides held at once: 500 $ hold fewer.
-pub const HELD: usize = 16;
+/// Orders remembered; a dead one gives its row to a new one. 500 $ in lots of 5 $ (the exchange's least) are 100 lots of up to
+/// three resting orders each.
+pub const ROWS: usize = 384;
+/// Coins and sides held at once.
+pub const HELD: usize = 128;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Row {
