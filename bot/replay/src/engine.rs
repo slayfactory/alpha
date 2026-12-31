@@ -11,7 +11,7 @@ use alpha::wickwalk::tape::DAY_MS;
 use alpha_bot::types::{Coin, Side};
 use anyhow::{ensure, Context, Result};
 
-use crate::rows::{Row, RowKind};
+use crate::rows::{fixed, Row, RowKind};
 use crate::tape::{self, e8, real};
 
 /// Version 4's cell in `blow-orders.tsv`.
@@ -40,8 +40,8 @@ fn side(sd: &str) -> Side {
     }
 }
 
-/// (coin, long, arrival ms) -> (price, attempt)
-type Orders = HashMap<(String, bool, i64), (f64, u32)>;
+/// (coin, long, arrival ms) -> (price, attempt, the stop's share unrounded: a quarter of |extreme / reference - 1|)
+type Orders = HashMap<(String, bool, i64), (f64, u32, f64)>;
 
 fn orders(texts: &[String]) -> Result<Orders> {
     let mut out = Orders::new();
@@ -60,6 +60,8 @@ fn orders(texts: &[String]) -> Result<Orders> {
             at("t_order_ms")?,
             at("price")?,
             at("rejected")?,
+            at("ref_price")?,
+            at("extreme")?,
         ];
         for line in lines {
             let c: Vec<&str> = line.split('\t').collect();
@@ -77,7 +79,9 @@ fn orders(texts: &[String]) -> Result<Orders> {
                 side(get(2)?) == Side::Long,
                 get(3)?.parse()?,
             );
-            out.insert(key, (get(4)?.parse()?, get(5)?.parse::<u32>()? + 1));
+            let (reference, extreme): (f64, f64) = (get(6)?.parse()?, get(7)?.parse()?);
+            let stop = 0.25 * (extreme / reference - 1.0).abs();
+            out.insert(key, (get(4)?.parse()?, get(5)?.parse::<u32>()? + 1, stop));
         }
     }
     Ok(out)
@@ -192,7 +196,7 @@ pub fn build(a: &Args) -> Result<Table> {
         };
         let (side, send_ms) = (side(sd), send.parse::<i64>()?);
         let long = side == Side::Long;
-        let &(price, attempt) = orders
+        let &(price, attempt, stop) = orders
             .get(&(coin.to_string(), long, arrive.parse()?))
             .with_context(|| format!("{coin} {send}: the send has no order of cell {CELL}"))?;
         let size: f64 = size.parse()?;
@@ -206,7 +210,16 @@ pub fn build(a: &Args) -> Result<Table> {
             lot,
             attempt,
         };
-        rows.push(base.row(RowKind::Send, send_ms, e8(price), size / price, ""));
+        // The stored table sizes a send from the blow's per cent rounded to three decimals: the size from the prices beside it.
+        let exact = base.row(
+            RowKind::Send,
+            0,
+            0,
+            (5.0 / (stop + FEES)).min(500.0) / price,
+            "",
+        );
+        let flags = format!("exact:{}", fixed(exact.coins));
+        rows.push(base.row(RowKind::Send, send_ms, e8(price), size / price, &flags));
         sends.insert((coin.to_string(), long, send_ms), (size, price, attempt));
         held.insert((coin.to_string(), long, send_ms.div_euclid(DAY_MS)));
     }

@@ -139,7 +139,7 @@ pub fn read(text: &str) -> Result<Vec<Row>> {
 
 /// The named allowed differences.
 /// The named allowed differences (`launch.md` section 5, `spec.md` 16A); 12 is the form the engine stores a stop's sale in.
-pub const NAMES: [(u8, &str); 10] = [
+pub const NAMES: [(u8, &str); 11] = [
     (1, "the engine's print cap cut the lot"),
     (2, "filled over 1 s after arrival: the engine drops the list lot"),
     (3, "no room at the send; the engine deals the 500 $ at the fill"),
@@ -150,6 +150,7 @@ pub const NAMES: [(u8, &str); 10] = [
     (10, "no second send"),
     (11, "1 s of life on a still coin"),
     (12, "a stop's sale: the engine's one blended row beside the bot's limit and market pieces (16A.12)"),
+    (13, "the engine's stored send size is from the blow's per cent rounded to 3 decimals; the bot's from the prices"),
 ];
 
 const BABY_MS: i64 = 1_780_651_800_842;
@@ -246,14 +247,22 @@ fn price_equal(e: &Row, b: &Row) -> bool {
     (e.price - b.price).abs() < (e.step / 2).max(1)
 }
 
-/// A send's stored coins are of the size of 8.1, before the book's factor: the bot's `full:` beside it.
-fn coins_equal(e: &Row, b: &Row) -> bool {
-    let full = b
-        .flags
+/// A quantity written among a row's words.
+fn word(r: &Row, name: &str) -> Option<i64> {
+    r.flags
         .split(' ')
-        .find_map(|f| f.strip_prefix("full:"))
-        .and_then(|f| unfixed(f).ok());
-    let coins = full.filter(|_| b.kind == RowKind::Send).unwrap_or(b.coins);
+        .find_map(|f| f.strip_prefix(name))
+        .and_then(|f| unfixed(f).ok())
+}
+
+/// A send's stored coins are of the size of 8.1, before the book's factor: the bot's `full:` beside it.
+fn coins_of(b: &Row) -> i64 {
+    let full = word(b, "full:").filter(|_| b.kind == RowKind::Send);
+    full.unwrap_or(b.coins)
+}
+
+fn coins_equal(e: &Row, b: &Row) -> bool {
+    let coins = coins_of(b);
     e.coins == 0 || coins == 0 || (e.coins - coins).abs() < e.lot.max(1)
 }
 
@@ -291,6 +300,10 @@ impl Sides<'_> {
                     && fill.is_some_and(|f| b.ms < f.ms + 8 && e.ms >= f.ms + 8)
                 {
                     return Some(9);
+                }
+                let exact = word(e, "exact:").filter(|_| e.kind == RowKind::Send);
+                if e.ms == b.ms && price_equal(e, b) && exact.is_some_and(|x| x == coins_of(b)) {
+                    return Some(13);
                 }
                 let no_book = b.kind == RowKind::Exit && b.has("stoodin");
                 (no_book && e.ms == b.ms && coins_equal(e, b)).then_some(8)
