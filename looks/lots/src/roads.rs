@@ -210,7 +210,9 @@ impl Ground {
     }
 
     /// The orders of a row that hold the deposit without ever being lots of it: every order sent by its streams that is not one
-    /// of `taken`, its candidates.
+    /// of `taken`, its candidates. What the row leaves out (`cut=`, `blind=drop`) takes its order with it: a lot gone by either
+    /// is no unfilled order instead, and `cut=` takes the orders sent on its days too. A never-filled order carries no mark of
+    /// the book and stays.
     pub fn unfilled<'g>(&'g self, spec: &Spec, taken: &[&Lot]) -> Result<Vec<&'g Lot>> {
         let crate::spec::Road::Ms(flight) = spec.road else {
             anyhow::bail!("resting=on on a flight only");
@@ -226,6 +228,13 @@ impl Ground {
         for l in taken {
             filled.entry(key(l)).or_default().push(l.coin.as_str());
         }
+        let cut = |t: i64| spec.cut.contains(&t.div_euclid(DAY_MS));
+        if !spec.cut.is_empty() || spec.blind {
+            let lots = self.at(flight)?.lots.iter();
+            for l in lots.filter(|l| cut(l.fill) || (spec.blind && !l.book)) {
+                filled.entry(key(l)).or_default().push(l.coin.as_str());
+            }
+        }
         Ok(sent
             .iter()
             .filter(|l| match l.stream {
@@ -233,7 +242,7 @@ impl Ground {
                 Stream::S => spec.s,
                 Stream::C => spec.c,
             })
-            .filter(|l| !spec.drop.contains(&l.coin))
+            .filter(|l| !spec.drop.contains(&l.coin) && !cut(l.send))
             .filter(|l| {
                 !filled
                     .get(&key(l))

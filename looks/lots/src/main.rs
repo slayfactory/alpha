@@ -20,7 +20,7 @@ blind=drop|keep judge=send|fill apart=on|off resting=on|off rests=refuse|cancel 
 beside= (default off): version 4 goes beside a stick of its coin and side at the room left (pair: and the two risk no more \
 than its own order); needs --blows, the directories of the engine's order lists (`sn/p<grid>/blow-orders.tsv`)\n\
 resting=on (default off): every sent order holds its room and coin; needs the sends- table of the flight, judge=send, apart=on, \
-road=3|4|6|8, and no missed=, first=, cut= or blind=drop; rests=refuse (default) or cancel\n\
+road=3|4|6|8, and no missed= or first=; rests=refuse (default) or cancel\n\
 --print: the same ranges with the empty-book lots at their print, read by the marks";
 
 struct Asked {
@@ -170,7 +170,11 @@ fn main() -> Result<()> {
         let print = if a.print.is_empty() {
             None
         } else {
-            let print = load(&a.print)?;
+            let mut print = load(&a.print)?;
+            // the rows beside a stick need the blows at the print as well
+            for g in &mut print {
+                g.blows = Arc::clone(&blows);
+            }
             Some(if a.one_deposit {
                 vec![Ground::join(print)?]
             } else {
