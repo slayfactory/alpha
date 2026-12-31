@@ -123,6 +123,8 @@ fills	G	filled <= 4 ms	share of $ % 19.6	without them: $ 1738.95 fall % 8.760 rr
 
 Word **C: keep**, with its printed note: «more $, the fall is not small: fall over 8.5 % and bad case over 9 % on at print, all lots, C cut [send]; fall 10.23 vs version 4 9.10 %, bad case 13.00 vs 11.36 %: not a pass».
 
+The fall and the bad case are over their lines on every reading, the best being 9.28 and 10.09 % without the lots with no picture; risk / reward 1.79 is under 1.8 too. C's largest fall is one coin on its listing day (0GUSDT, 17 September 15:45 - 16:02 UTC, five lots, -51.2 $); version 4's is 9 - 14 September, 15 - 20 coins.
+
 Rows judged at the send, 4 ms, launch brake on, one $500. **C here is the registered row of the word: an order that never fills holds
 no room** (sections 4 and 5 have C with every sent order holding its room, $2951):
 
@@ -182,6 +184,7 @@ picture +$67, first ms missed +$17, empty-book lots at their print the same. C a
 |---|---|---|---|---|---|
 | B | 10.17 | 1.76 | 3006.5 | 12.97 | 2197.0 |
 | C, sent orders hold room (B's base) | 10.23 | 1.77 | 2950.8 | 13.00 | 2126.5 |
+| version 4, sent orders hold room | 9.10 | 1.84 | 2106.8 | 11.43 | 1317.2 |
 | B without 10 - 11 October | 10.17 | 1.69 | 2282.7 | 12.97 | 1680.0 |
 | C rest without 10 - 11 October | 10.23 | 1.71 | 2235.3 | 13.00 | 1614.5 |
 | B, long | 14.56 | 1.86 | 1879.2 | 16.84 | 1319.2 |
