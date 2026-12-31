@@ -202,3 +202,20 @@ By month (GMT+4), fall % / risk / reward / $:
 
 The gate (C and version 4 by the later reader equal to the pinned one, 178 lines) holds; every lot has its sent order (40 + 16 filled
 orders the tables hold no lot of, said and holding their room). Tables: `beside-read/`.
+
+## 5. By month under the launch brake (a label, no mark)
+
+The rows of `dec30.md` (C and B with every sent order holding its room, so C here is B's base, not the C of the word), after both words
+were pushed. Fall % / risk / reward / $:
+
+| month (GMT+4) | version 4 | C | B |
+|---|---|---|---|
+| 202506 | 0.99 / 0.00 / -4.9 | 2.05 / 0.00 / -10.3 | 2.05 / 0.00 / -10.3 |
+| 202507 | 5.25 / 1.81 / 83.5 | 5.46 / 1.87 / 142.6 | 5.46 / 1.87 / 141.4 |
+| 202508 | 6.77 / 1.62 / 166.2 | 7.40 / 1.64 / 262.4 | 7.40 / 1.65 / 260.5 |
+| 202509 | 9.10 / 1.39 / 155.9 | 10.23 / 1.61 / 464.1 | 10.17 / 1.61 / 473.1 |
+| 202510 | 7.18 / 1.78 / 951.2 | 7.24 / 1.80 / 1310.9 | 7.23 / 1.79 / 1331.0 |
+| 202511 | 5.54 / 2.29 / 690.8 | 5.50 / 1.84 / 689.1 | 5.47 / 1.80 / 713.7 |
+| 202512 | 3.52 / 1.92 / 62.9 | 3.80 / 2.00 / 91.9 | 3.80 / 1.95 / 97.1 |
+
+Table: `beside-read/months.tsv`.
