@@ -5,7 +5,7 @@
 //!
 //! **Nothing waits.** Each kind of request has a [`Lane`] of its own: a close waits for no list and no cancel, and pulses are read
 //! while requests are in the air. **The weight**: the guard's half of the exchange's minute is 1 200; positions at their fastest take
-//! 600 of it, the lists of orders never more than the other 600; a close and a cancel are held by neither. **What it has done is on
+//! 600 of it, the lists of orders at most 560, which leaves the cancels and the time their few; a close and a cancel are held by neither. **What it has done is on
 //! disk** ([`Mark`]): started again, it goes on where it was.
 
 use std::io;
@@ -34,9 +34,21 @@ const QUIET_NS: Ns = 10_000 * NS_IN_MS;
 /// Between two asks of one list of orders while selling: the first of these, then twice as long each time.
 const LIST_FIRST_NS: Ns = 1_000 * NS_IN_MS;
 const LIST_LAST_NS: Ns = 8_000 * NS_IN_MS;
-/// The lists of orders in one minute: half of the guard's half. The exchange takes 40 for each.
-const LIST_WEIGHT_MINUTE: u32 = 600;
+/// The lists of orders in one minute: what the positions leave of the guard's half, less the cancels' few. The exchange takes 40 for each.
+const LIST_WEIGHT_MINUTE: u32 = 560;
 const LIST_WEIGHT: u32 = 40;
+/// After firing the closes wait this long for a read asked after it; then they go from the last one.
+const READ_WAIT_NS: Ns = 300 * NS_IN_MS;
+/// A request the exchange refused as too many goes again this long after.
+const REFUSED_AGAIN_NS: Ns = 1_000 * NS_IN_MS;
+/// A close that was not taken goes again from the same read this long after; a newer read sends it at once.
+const SAME_READ_NS: Ns = 2_000 * NS_IN_MS;
+/// A close refused goes again no sooner than this times the sides held: 40 sides make 200 orders in 10 s, the exchange takes 300.
+const PER_SIDE_NS: Ns = 60 * NS_IN_MS;
+/// The exchange's code for a stamp outside its window.
+const OUT_OF_TIME: i32 = -1021;
+/// Its code for a cancel of what it does not hold.
+const UNKNOWN_ORDER: i32 = -2011;
 /// Weight used by the whole address (the reply's header) above which no list of orders is asked in that minute.
 const ADDRESS_NEAR_LIMIT: u32 = 2_200;
 /// The wait after `429` or `418` that names none.
@@ -54,7 +66,7 @@ const WINDOW_MS: u32 = 1_000;
 /// Closes that may be in the air at once.
 pub const CLOSERS: u8 = 4;
 /// All lanes.
-pub const LANES: usize = 3 + CLOSERS as usize;
+pub const LANES: usize = 4 + CLOSERS as usize;
 
 /// A connection of its own for one kind of request.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,6 +77,8 @@ pub enum Lane {
     List,
     Cancel,
     Close(u8),
+    /// The exchange's own time, asked when it refuses a stamp.
+    Time,
 }
 
 impl Lane {
@@ -74,6 +88,7 @@ impl Lane {
             Lane::List => 1,
             Lane::Cancel => 2,
             Lane::Close(n) => 3 + usize::from(n % CLOSERS),
+            Lane::Time => LANES - 1,
         }
     }
 
@@ -82,6 +97,7 @@ impl Lane {
             0 => Lane::Read,
             1 => Lane::List,
             2 => Lane::Cancel,
+            n if n == LANES - 1 => Lane::Time,
             n => Lane::Close(u8::try_from(n - 3).unwrap_or(0) % CLOSERS),
         }
     }
@@ -139,8 +155,11 @@ const ALGO: usize = 1;
 enum Asked {
     Positions(u64),
     Orders(usize, u64),
-    Cancel,
-    Close(Vec<u8>, bool),
+    Cancel(usize, Vec<u8>),
+    /// The coin, the side and when it left.
+    Close(Vec<u8>, bool, Ns),
+    /// The wall clock, ms, and the monotonic one at the send.
+    Time(i64, Ns),
 }
 
 /// What one list of orders said.
@@ -149,8 +168,30 @@ struct Orders {
     /// The number of the ask that was answered last, and the coins it showed.
     seq: u64,
     coins: Vec<Vec<u8>>,
+    /// Those of them whose cancel has not been queued.
+    todo: Vec<Vec<u8>>,
     next: Ns,
     pace: Ns,
+}
+
+struct Cancel {
+    which: usize,
+    coin: Vec<u8>,
+    not_before: Ns,
+}
+
+/// The last close of a side and its answer.
+struct Tried {
+    symbol: Vec<u8>,
+    long: bool,
+    /// The number of the last read asked before the answer: no older one shows what the close did.
+    seq: u64,
+    taken: bool,
+    /// Refused for its stamp.
+    late: bool,
+    /// Not sent again before this from that read, and before this at all.
+    same_read: Ns,
+    not_before: Ns,
 }
 
 pub struct Guard<R: Rest> {
@@ -177,11 +218,11 @@ pub struct Guard<R: Rest> {
     positions: Vec<Position>,
     positions_seq: u64,
     next_positions: Ns,
-    /// A side closed, and the number of the last read that was asked before its answer came: no older read closes it again.
-    closed: Vec<(Vec<u8>, bool, u64)>,
+    tried: Vec<Tried>,
     lists: [Orders; 2],
-    /// Cancels to send: which list, which coin.
-    cancels: Vec<(usize, Vec<u8>)>,
+    cancels: Vec<Cancel>,
+    /// The number of the last list asked before the last cancel was answered: `Flat` wants both lists asked after it.
+    cancelled_seq: u64,
     /// The exchange's minute and the weight the lists took in it.
     minute: i64,
     weight: u32,
@@ -193,6 +234,16 @@ pub struct Guard<R: Rest> {
     away: Ns,
     turned: Option<Ns>,
     deaf: Ns,
+    /// One delay of the judgement has been given since the last pulse.
+    delayed: bool,
+    fired_at: Ns,
+    /// The last read of the positions failed.
+    read_failed: bool,
+    /// The exchange's ban (418): nothing is sent before this.
+    banned: Ns,
+    /// The exchange's clock less ours, ms; asked for when a stamp is refused.
+    skew: i64,
+    time_wanted: bool,
 }
 
 impl<R: Rest> Guard<R> {
@@ -216,9 +267,10 @@ impl<R: Rest> Guard<R> {
             positions: Vec::new(),
             positions_seq: 0,
             next_positions: Ns::MIN,
-            closed: Vec::new(),
+            tried: Vec::new(),
             lists: Default::default(),
             cancels: Vec::new(),
+            cancelled_seq: 0,
             minute: 0,
             weight: 0,
             limit: room.saturating_add(room / 100),
@@ -226,6 +278,12 @@ impl<R: Rest> Guard<R> {
             away: Ns::MIN,
             turned: None,
             deaf: Ns::MIN,
+            delayed: false,
+            fired_at: Ns::MIN / 2,
+            read_failed: false,
+            banned: Ns::MIN,
+            skew: 0,
+            time_wanted: false,
         }
     }
 
@@ -233,7 +291,10 @@ impl<R: Rest> Guard<R> {
     pub fn restore(&mut self, mark: Mark, now: Ns) {
         if mark.fired {
             self.flat = false;
-            self.next_positions = now;
+            (self.next_positions, self.fired_at) = (now, now);
+            for list in &mut self.lists {
+                (list.next, list.pace) = (now, LIST_FIRST_NS);
+            }
         } else {
             self.last_beat = Some(now);
         }
@@ -263,7 +324,7 @@ impl<R: Rest> Guard<R> {
                 None => self.known.push((name.to_vec(), now)),
             }
         }
-        (self.last_beat, self.heard) = (Some(now), true);
+        (self.last_beat, self.heard, self.delayed) = (Some(now), true, false);
         if self.fired() {
             return Some(Reply::Fired);
         }
@@ -285,9 +346,9 @@ impl<R: Rest> Guard<R> {
         while let Some((lane, answer)) = self.rest.done() {
             self.answered(lane, answer, at, say);
         }
-        // the guard stood still itself: a bot that stood with it has not had time to speak
-        if self.turned.is_some_and(|t| now - t > PAUSE_NS) {
-            self.deaf = now + HEAR_NS;
+        // the guard stood still itself: a bot that stood with it has not had time to speak; once, until it speaks
+        if self.turned.is_some_and(|t| now - t > PAUSE_NS) && !self.delayed {
+            (self.deaf, self.delayed) = (now + HEAR_NS, true);
         }
         self.turned = Some(now);
         if let Some(m) = self.mark.as_mut().filter(|m| m.since_ms == 0) {
@@ -308,13 +369,17 @@ impl<R: Rest> Guard<R> {
             since_ms: at.at.div_euclid(NS_IN_MS),
         });
         (self.unsaved, self.flat, self.fired_seq) = (true, false, after);
-        self.next_positions = at.mono;
+        (self.next_positions, self.fired_at) = (at.mono, at.mono);
         for list in &mut self.lists {
             (list.next, list.pace) = (at.mono, LIST_FIRST_NS);
         }
         // the coins the bot named: their orders are cancelled without waiting for a list
         for (name, _) in &self.known {
-            self.cancels.push((PLAIN, name.clone()));
+            self.cancels.push(Cancel {
+                which: PLAIN,
+                coin: name.clone(),
+                not_before: at.mono,
+            });
         }
         say(Said::Fired(why));
     }
@@ -330,36 +395,31 @@ impl<R: Rest> Guard<R> {
         let Some(asked) = self.flying.get_mut(lane.index()).and_then(Option::take) else {
             return;
         };
-        // a close answered: a read asked before this may still show what it sold
-        if let Asked::Close(symbol, long) = &asked {
-            self.closed.retain(|c| c.0 != *symbol || c.1 != *long);
-            self.closed.push((symbol.clone(), *long, self.seq));
-        }
-        let body = match answer {
+        let (status, body, retry_after) = match answer {
             Ok(a) => {
                 if a.used_weight.is_some_and(|w| w >= ADDRESS_NEAR_LIMIT) {
                     self.crowded = at.at.div_euclid(60_000 * NS_IN_MS);
                 }
-                if a.status == 429 || a.status == 418 {
-                    let wait = a
-                        .retry_after
-                        .map_or(AWAY_NS, |s| Ns::try_from(s).unwrap_or(0) * 1_000 * NS_IN_MS);
-                    self.away = now + wait;
-                }
-                if a.status == 200 {
-                    a.body
-                } else {
-                    return say(Said::Failing(format!("{}: {}", what(&asked), a.status)));
-                }
+                (a.status, a.body, a.retry_after)
             }
-            Err(e) => return say(Said::Failing(format!("{}: {e}", what(&asked)))),
+            Err(e) => {
+                say(Said::Failing(format!("{}: {e}", what(&asked))));
+                return self.failed(asked, 0, 0, None, now);
+            }
         };
+        let code = if status == 200 { 0 } else { code_of(&body) };
+        let gone = matches!(asked, Asked::Cancel(..)) && code == UNKNOWN_ORDER;
+        if status != 200 && !gone {
+            say(Said::Failing(format!("{}: {status} {code}", what(&asked))));
+            return self.failed(asked, status, code, retry_after, now);
+        }
         match asked {
             Asked::Positions(seq) => {
                 let Some(positions) = read_positions(&body) else {
+                    self.read_failed = true;
                     return say(Said::Failing("positions unreadable".into()));
                 };
-                self.looked = now;
+                (self.looked, self.read_failed) = (now, false);
                 self.positions = positions;
                 self.positions_seq = seq;
                 if !self.fired() && self.last_beat.is_some() {
@@ -371,10 +431,99 @@ impl<R: Rest> Guard<R> {
                     return say(Said::Failing("orders unreadable".into()));
                 };
                 if let Some(l) = self.lists.get_mut(list) {
+                    l.todo.clone_from(&coins);
                     (l.seq, l.coins) = (seq, coins);
                 }
             }
-            Asked::Cancel | Asked::Close(..) => {}
+            Asked::Cancel(which, _) => {
+                self.cancelled_seq = self.seq;
+                // the list that will tell it is gone is asked soon
+                if let Some(l) = self.lists.get_mut(which) {
+                    (l.next, l.pace) = (l.next.min(now + LIST_FIRST_NS), LIST_FIRST_NS);
+                }
+            }
+            Asked::Close(symbol, long, _) => self.tried(Tried {
+                symbol,
+                long,
+                seq: self.seq,
+                taken: true,
+                late: false,
+                same_read: now,
+                not_before: now,
+            }),
+            Asked::Time(wall_ms, sent) => {
+                self.time_wanted = false;
+                let Some(server) =
+                    json::parse(&body).and_then(|v| v.get(b"serverTime").and_then(Val::int))
+                else {
+                    return say(Said::Failing("the time unreadable".into()));
+                };
+                self.skew = server - (wall_ms + (now - sent) / NS_IN_MS / 2);
+                // what was refused for its stamp goes again at once
+                self.tried.retain(|t| !t.late);
+                self.next_positions = now;
+                for list in &mut self.lists {
+                    list.next = list.next.min(now);
+                }
+            }
+        }
+    }
+
+    fn tried(&mut self, tried: Tried) {
+        self.tried
+            .retain(|t| t.symbol != tried.symbol || t.long != tried.long);
+        self.tried.push(tried);
+    }
+
+    /// A request that was not done, or of which we do not know (`status` 0).
+    fn failed(&mut self, asked: Asked, status: u16, code: i32, retry_after: Option<u64>, now: Ns) {
+        let too_many = status == 429 || status == 418;
+        let wait = retry_after.map_or(AWAY_NS, |s| Ns::try_from(s).unwrap_or(0) * 1_000 * NS_IN_MS);
+        let late = code == OUT_OF_TIME;
+        if status == 418 {
+            self.banned = now + wait;
+        }
+        if late && !matches!(asked, Asked::Time(..)) {
+            self.time_wanted = true;
+        }
+        // a close too many says nothing of the reads; theirs does
+        if too_many && !matches!(asked, Asked::Close(..) | Asked::Cancel(..)) {
+            self.away = now + wait;
+        }
+        match asked {
+            Asked::Positions(_) => self.read_failed = true,
+            Asked::Orders(..) => {}
+            Asked::Cancel(which, coin) => {
+                let not_before = now + if late { 0 } else { REFUSED_AGAIN_NS };
+                self.cancels.retain(|c| c.which != which || c.coin != coin);
+                self.cancels.push(Cancel {
+                    which,
+                    coin,
+                    not_before,
+                });
+            }
+            Asked::Close(symbol, long, sent) => {
+                let sides = Ns::try_from(self.positions.len()).unwrap_or(0);
+                let (same_read, not_before) = if status == 429 {
+                    (now + REFUSED_AGAIN_NS, now + REFUSED_AGAIN_NS)
+                } else if late {
+                    (now + REFUSED_AGAIN_NS, now)
+                } else if status == 0 || status >= 500 {
+                    (now + SAME_READ_NS, now)
+                } else {
+                    (now + SAME_READ_NS, sent + sides * PER_SIDE_NS)
+                };
+                self.tried(Tried {
+                    symbol,
+                    long,
+                    seq: self.seq,
+                    taken: false,
+                    late,
+                    same_read,
+                    not_before,
+                });
+            }
+            Asked::Time(..) => self.time_wanted = false,
         }
     }
 
@@ -404,31 +553,45 @@ impl<R: Rest> Guard<R> {
     /// Whatever can be sent now.
     fn act(&mut self, at: Tick, say: &mut impl FnMut(Said)) {
         let now = at.mono;
-        if !self.fired() {
-            if now >= self.next_positions && now >= self.away && self.free(Lane::Read) {
-                self.next_positions = now + LOOK_NS;
-                self.read(at.at);
+        if self.fired() {
+            self.flat_or_not(now, say);
+        }
+        if now < self.banned {
+            return;
+        }
+        // nothing signed leaves until the exchange has told its time
+        if self.time_wanted {
+            if self.free(Lane::Time) {
+                self.ask_time(at);
             }
             return;
         }
-        self.flat_or_not(now, say);
-        self.close(at.at);
-        let pace = if self.flat { QUIET_NS } else { AGAIN_NS };
+        if self.fired() {
+            self.close(at);
+        }
+        let pace = match (self.fired(), self.flat) {
+            (false, _) => LOOK_NS,
+            (true, false) => AGAIN_NS,
+            (true, true) => QUIET_NS,
+        };
         if now >= self.next_positions && now >= self.away && self.free(Lane::Read) {
             self.next_positions = now + pace;
             self.read(at.at);
         }
+        if !self.fired() {
+            return;
+        }
         if !self.flat && now >= self.away {
             self.list(at);
         }
-        self.cancel(at.at);
+        self.cancel(at);
     }
 
     fn flat_or_not(&mut self, now: Ns, say: &mut impl FnMut(Said)) {
         let after = |seq: u64| seq > self.fired_seq;
         let empty = after(self.positions_seq)
             && self.positions.is_empty()
-            && self.closed.iter().all(|c| self.positions_seq > c.2);
+            && self.tried.iter().all(|t| self.positions_seq > t.seq);
         if self.flat {
             if after(self.positions_seq) && !self.positions.is_empty() {
                 self.flat = false;
@@ -442,12 +605,12 @@ impl<R: Rest> Guard<R> {
         let no_orders = self
             .lists
             .iter()
-            .all(|l| after(l.seq) && l.coins.is_empty());
+            .all(|l| after(l.seq) && l.seq > self.cancelled_seq && l.coins.is_empty());
         let quiet = self.cancels.is_empty()
             && !self
                 .flying
                 .iter()
-                .any(|a| matches!(a, Some(Asked::Cancel | Asked::Close(..))));
+                .any(|a| matches!(a, Some(Asked::Cancel(..) | Asked::Close(..))));
         if empty && no_orders && quiet {
             self.flat = true;
             self.next_positions = now + QUIET_NS;
@@ -455,23 +618,28 @@ impl<R: Rest> Guard<R> {
         }
     }
 
-    /// Every position of the last read, each on a lane of its own.
-    fn close(&mut self, wall: Ns) {
-        if self.positions_seq <= self.fired_seq {
+    /// Every position of the last read, each on a lane of its own. A read asked after firing is waited for only while it is
+    /// likely to come: after that the last one is sold, and the exchange refuses what is not there.
+    fn close(&mut self, at: Tick) {
+        let now = at.mono;
+        let fresh = self.positions_seq > self.fired_seq;
+        if !fresh && !self.read_failed && now >= self.away && now - self.fired_at < READ_WAIT_NS {
             return;
         }
         for i in 0..self.positions.len() {
             let Some(p) = self.positions.get(i) else {
                 break;
             };
-            let flying = self.flying.iter().any(
-                |a| matches!(a, Some(Asked::Close(s, long)) if *s == p.symbol && *long == p.long),
-            );
-            let stale = self
-                .closed
-                .iter()
-                .any(|c| c.0 == p.symbol && c.1 == p.long && c.2 >= self.positions_seq);
-            if flying || stale {
+            let flying = self.flying.iter().any(|a| {
+                matches!(a, Some(Asked::Close(s, long, _)) if *s == p.symbol && *long == p.long)
+            });
+            let held = self.tried.iter().any(|t| {
+                t.symbol == p.symbol
+                    && t.long == p.long
+                    && (now < t.not_before
+                        || t.seq >= self.positions_seq && (t.taken || now < t.same_read))
+            });
+            if flying || held {
                 continue;
             }
             let Some(lane) = (0..CLOSERS).map(Lane::Close).find(|&l| self.free(l)) else {
@@ -485,13 +653,13 @@ impl<R: Rest> Guard<R> {
             };
             let params = format!(
                 "newClientOrderId=g{}-{}&positionSide={position}&quantity={}&side={side}&symbol={}&type=MARKET&",
-                wall.div_euclid(NS_IN_MS),
+                at.at.div_euclid(NS_IN_MS),
                 self.closes,
                 p.qty,
                 String::from_utf8_lossy(&p.symbol)
             );
-            let asked = Asked::Close(p.symbol.clone(), p.long);
-            self.send(lane, asked, "POST", "/fapi/v1/order", &params, wall);
+            let asked = Asked::Close(p.symbol.clone(), p.long, now);
+            self.send(lane, asked, "POST", "/fapi/v1/order", &params, at.at);
         }
     }
 
@@ -525,7 +693,8 @@ impl<R: Rest> Guard<R> {
         self.send(Lane::List, asked, "GET", path, "", at.at);
     }
 
-    fn cancel(&mut self, wall: Ns) {
+    fn cancel(&mut self, at: Tick) {
+        let now = at.mono;
         // what a list asked after firing showed
         for which in [PLAIN, ALGO] {
             let Some(l) = self.lists.get_mut(which) else {
@@ -534,27 +703,48 @@ impl<R: Rest> Guard<R> {
             if l.seq <= self.fired_seq {
                 continue;
             }
-            for coin in &l.coins {
+            let (positions, fresh) = (&self.positions, self.positions_seq > self.fired_seq);
+            let (cancels, flying) = (&mut self.cancels, &self.flying);
+            l.todo.retain(|coin| {
                 // a conditional order is a stop: it stays while the coins it covers stand
-                let held = which == ALGO
-                    && (self.positions_seq <= self.fired_seq
-                        || self.positions.iter().any(|p| p.symbol == *coin));
-                if !held && !self.cancels.iter().any(|c| c.0 == which && c.1 == *coin) {
-                    self.cancels.push((which, coin.clone()));
+                if which == ALGO && (!fresh || positions.iter().any(|p| p.symbol == *coin)) {
+                    return true;
                 }
-            }
-            // the coins of this answer are queued once; the next answer tells what still stands
-            l.coins
-                .retain(|coin| which == ALGO && self.positions.iter().any(|p| p.symbol == *coin));
+                let queued = cancels.iter().any(|c| c.which == which && c.coin == *coin)
+                    || flying.iter().any(
+                        |a| matches!(a, Some(Asked::Cancel(w, c)) if *w == which && c == coin),
+                    );
+                if !queued {
+                    cancels.push(Cancel {
+                        which,
+                        coin: coin.clone(),
+                        not_before: now,
+                    });
+                }
+                false
+            });
         }
-        if !self.free(Lane::Cancel) || self.cancels.is_empty() {
+        if !self.free(Lane::Cancel) {
             return;
         }
-        let (which, coin) = self.cancels.remove(0);
+        let Some(next) = self.cancels.iter().position(|c| c.not_before <= now) else {
+            return;
+        };
+        let Cancel { which, coin, .. } = self.cancels.remove(next);
         let path = ["/fapi/v1/allOpenOrders", "/fapi/v1/algoOpenOrders"];
         let params = format!("symbol={}&", String::from_utf8_lossy(&coin));
         let path = path.get(which).copied().unwrap_or_default();
-        self.send(Lane::Cancel, Asked::Cancel, "DELETE", path, &params, wall);
+        let asked = Asked::Cancel(which, coin);
+        self.send(Lane::Cancel, asked, "DELETE", path, &params, at.at);
+    }
+
+    /// The one request that is not signed.
+    fn ask_time(&mut self, at: Tick) {
+        let asked = Asked::Time(at.at.div_euclid(NS_IN_MS), at.mono);
+        if let Some(to) = self.flying.get_mut(Lane::Time.index()) {
+            *to = Some(asked);
+            self.rest.start(Lane::Time, "GET", "/fapi/v1/time".into());
+        }
     }
 
     fn read(&mut self, wall: Ns) {
@@ -579,7 +769,7 @@ impl<R: Rest> Guard<R> {
     ) {
         let query = format!(
             "{params}recvWindow={WINDOW_MS}&timestamp={}",
-            wall.div_euclid(NS_IN_MS)
+            wall.div_euclid(NS_IN_MS) + self.skew
         );
         let mut signature = Vec::new();
         self.account.sign(query.as_bytes(), true, &mut signature);
@@ -600,9 +790,16 @@ fn what(asked: &Asked) -> String {
         Asked::Positions(_) => "the positions".into(),
         Asked::Orders(PLAIN, _) => "the open orders".into(),
         Asked::Orders(..) => "the conditional orders".into(),
-        Asked::Cancel => "a cancel".into(),
-        Asked::Close(symbol, _) => format!("a close of {}", String::from_utf8_lossy(symbol)),
+        Asked::Cancel(..) => "a cancel".into(),
+        Asked::Time(..) => "the time".into(),
+        Asked::Close(symbol, ..) => format!("a close of {}", String::from_utf8_lossy(symbol)),
     }
+}
+
+fn code_of(body: &[u8]) -> i32 {
+    json::parse(body)
+        .and_then(|v| v.get(b"code").and_then(Val::code))
+        .unwrap_or(0)
 }
 
 fn read_positions(body: &[u8]) -> Option<Vec<Position>> {

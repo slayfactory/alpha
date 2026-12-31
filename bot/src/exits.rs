@@ -51,7 +51,11 @@ const STALE_ASK_MS: i64 = 10_000;
 const GIVE_UP_MS: i64 = 3_000;
 /// Two `Unknown`s that kill an order never heard of are to questions this far apart.
 const UNKNOWN_APART_MS: i64 = 3_000;
-/// A close whose end is never told raises the alarm again this often: the lot holds its room meanwhile.
+/// A close refused as over the position waits this long at most for the account's word, then goes again: a refused close costs
+/// nothing, a lot with no close standing may.
+const OVER_WAIT_MS: i64 = 2_000;
+/// A close whose end is never told raises the alarm again this often: the lot holds its room meanwhile. So do words that go on
+/// differing and closes refused as over.
 const NAG_MS: i64 = 60_000;
 /// The first pause after a refusal; it doubles up to [`AGAIN_MAX_MS`].
 const AGAIN_MS: i64 = 50;
@@ -276,6 +280,7 @@ struct Word {
     since: Ns,
     due: Ns,
     told: bool,
+    nagged: Ns,
 }
 
 /// What is kept of a closing order whose slot another took: a fill told and not yet heard is not counted again.
@@ -320,8 +325,11 @@ pub struct Lot {
     /// Nothing is sent again before this; closes refused in a row.
     retry: Option<Ns>,
     close_fails: u8,
-    /// A close was refused as over the position, and the account has not spoken since.
+    /// A close was refused as over the position, and the account has not spoken since; the closes wait for it until
+    /// `over_until`. When a man was last told of such refusals.
     over: bool,
+    over_until: Option<Ns>,
+    over_told: Option<Ns>,
     /// Closing orders of the current minute, and the last one's time.
     minute_from: Ns,
     minute_closes: u32,
@@ -390,6 +398,8 @@ impl Lot {
             retry: None,
             close_fails: 0,
             over: false,
+            over_until: None,
+            over_told: None,
             minute_from: 0,
             minute_closes: 0,
             last_close: 0,
@@ -457,6 +467,7 @@ impl Lot {
                         since: was.map_or(at, |w| w.since),
                         due: (asked + ns(APART_MS)).max(at),
                         told: was.is_some_and(|w| w.told),
+                        nagged: was.map_or(at, |w| w.nagged),
                     });
                 }
             }
@@ -472,6 +483,7 @@ impl Lot {
                 since: at,
                 due: at + ns(if asked > 0 { APART_MS } else { WORD_MS }),
                 told: false,
+                nagged: at,
             });
             // whatever is in doubt may explain it
             for i in 0..SLOTS {
@@ -545,8 +557,10 @@ impl Lot {
             return;
         }
         w.due = at + ns(WORD_MS);
-        let late = !w.told && at - w.since >= ns(WORD_MS);
-        w.told |= late;
+        let late = at - w.since >= ns(WORD_MS) && (!w.told || at - w.nagged >= ns(NAG_MS));
+        if late {
+            (w.told, w.nagged) = (true, at);
+        }
         let (qty, side) = (w.qty, self.plan.side);
         self.ask_position(at, out);
         if late {
@@ -607,7 +621,6 @@ impl Lot {
         self.exit
     }
 
-    /// Position zero and every order dead: the slot is free.
     /// Is order `id` still one of the lot's, not dead by the exchange's word?
     pub fn alive(&self, id: OrderId) -> bool {
         self.slots
@@ -615,6 +628,7 @@ impl Lot {
             .any(|s| s.id == id && (s.live() || s.in_doubt()))
     }
 
+    /// Position zero and every order dead: the slot is free.
     pub fn done(&self) -> bool {
         self.open() == 0 && self.word.is_none() && self.slots.iter().all(|s| s.reserved() == 0)
     }
@@ -632,6 +646,7 @@ impl Lot {
             .flat_map(|s| [s.life, s.due])
             .flatten()
             .chain(self.retry)
+            .chain(self.over_until.filter(|_| !self.done()))
             .chain(self.word.map(|w| w.due))
             .min()
     }
@@ -826,6 +841,9 @@ impl Lot {
         }
         if self.retry.is_some_and(|r| r <= at) {
             self.retry = None;
+        }
+        if self.over_until.is_some_and(|t| t <= at) {
+            self.over_until = None;
         }
         self.word_due(at, out);
         self.drive(at, at.div_euclid(NS_IN_MS), ids, out);
@@ -1224,7 +1242,13 @@ impl Lot {
         if code == OVER_POSITION {
             // not a loss: we may hold less than our books say
             self.over = true;
+            self.over_until = Some(at + ns(OVER_WAIT_MS));
             self.ask_position(at, out);
+            let due = self.over_told.is_none_or(|t| at - t >= ns(NAG_MS));
+            if self.close_fails >= ALARM_AT && due {
+                self.over_told = Some(at);
+                self.alarm(Alarm::Refused { id: s.id, code }, out);
+            }
         } else if self.close_fails == ALARM_AT {
             self.alarm(Alarm::Refused { id: s.id, code }, out);
         }
@@ -1563,9 +1587,10 @@ impl Lot {
         }
         // refused as over the position: an order in doubt has likely sold these coins, and its fate or the account's word comes first.
         // A word that differs is waited for: closes sent on would keep it from ever being believed (coins closed by no order of
-        // ours, as by the stop that rests on the exchange)
+        // ours, as by the stop that rests on the exchange). The wait ends by itself: the lists may answer nothing for minutes
         let doubt = || self.slots.iter().any(|s| s.closes() && s.reserved() > 0);
-        if self.over && (self.word.is_some() || doubt()) {
+        let waits = self.over_until.is_some_and(|t| at < t);
+        if self.over && waits && (self.word.is_some() || doubt()) {
             return;
         }
         let standing = self

@@ -57,6 +57,8 @@ struct World {
     key_fails: bool,
     replies: VecDeque<Reply>,
     guarded: bool,
+    /// The safety program: 0 answers, 1 is not there, 2 takes pulses and says nothing.
+    guard: u8,
 }
 type W = Rc<RefCell<World>>;
 
@@ -81,6 +83,7 @@ fn world() -> W {
         beats: Vec::new(),
         replies: VecDeque::new(),
         guarded: false,
+        guard: 0,
     }))
 }
 
@@ -244,9 +247,14 @@ impl Pulse for FakePulse {
         if let Some((_, _, names)) = pulse::read(beat) {
             w.named = names.map(<[u8]>::to_vec).collect();
         }
+        if w.guard == 1 {
+            return Beat::Gone;
+        }
         let now = w.now;
         w.beats.push(now);
-        w.replies.push_back(Reply::Well);
+        if w.guard == 0 {
+            w.replies.push_back(Reply::Well);
+        }
         Beat::Sent
     }
     fn reply(&mut self) -> Option<Reply> {
@@ -2051,4 +2059,20 @@ fn two_trades_of_one_ms() {
         });
     }
     assert_eq!(told, 2, "each trade once");
+}
+
+/// A guard lost and found again: no entry until it has answered, however lately it spoke before.
+#[test]
+fn a_bot_that_lost_its_guard_waits_for_its_answer() {
+    let mut h = H::start(None, true);
+    assert!(h.open());
+    h.w.borrow_mut().guard = 1;
+    h.step(150);
+    assert!(!h.open());
+    h.w.borrow_mut().guard = 2;
+    h.step(150);
+    assert!(!h.open(), "open before the new guard answered");
+    h.w.borrow_mut().guard = 0;
+    h.step(150);
+    assert!(h.open());
 }

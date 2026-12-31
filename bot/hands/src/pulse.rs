@@ -7,7 +7,7 @@
 
 use std::io;
 use std::os::unix::net::UnixDatagram;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use alpha_bot::types::Ns;
 use alpha_bot_wire::Symbol;
@@ -80,13 +80,26 @@ pub fn write(
 ) -> usize {
     let (head, rest) = out.split_at_mut(HEAD);
     let mut n = 0_u8;
-    for (to, symbol) in rest.chunks_exact_mut(NAME).zip(coins) {
-        to.fill(0);
+    for symbol in coins {
+        let mut one = [0; NAME];
         let name = symbol.as_bytes();
-        if let Some(to) = to.get_mut(..name.len()) {
-            to.copy_from_slice(name);
-            n += 1;
+        let Some(to) = one.get_mut(..name.len()) else {
+            continue;
+        };
+        to.copy_from_slice(name);
+        // each once: a coin held and ordered takes one place
+        let at = usize::from(n) * NAME;
+        if rest
+            .get(..at)
+            .is_some_and(|w| w.chunks_exact(NAME).any(|c| c == one))
+        {
+            continue;
         }
+        let Some(to) = rest.get_mut(at..at + NAME) else {
+            break;
+        };
+        to.copy_from_slice(&one);
+        n += 1;
     }
     if let Some((time, rest)) = head.split_at_mut_checked(8) {
         time.copy_from_slice(&at.to_le_bytes());
@@ -111,8 +124,8 @@ pub fn read(beat: &[u8]) -> Option<(Ns, u64, impl Iterator<Item = &[u8]>)> {
     })
 }
 
-/// The bot's end over a Unix datagram socket.
-pub struct Socket(UnixDatagram);
+/// The bot's end over a Unix datagram socket, and the guard's path.
+pub struct Socket(UnixDatagram, PathBuf);
 
 impl Socket {
     /// `own` is made anew; `guard` is the guard's socket.
@@ -121,7 +134,7 @@ impl Socket {
         let s = UnixDatagram::bind(own)?;
         s.set_nonblocking(true)?;
         s.connect(guard)?;
-        Ok(Socket(s))
+        Ok(Socket(s, guard.to_path_buf()))
     }
 }
 
@@ -131,11 +144,9 @@ impl Pulse for Socket {
             Ok(_) => Beat::Sent,
             Err(e) if e.kind() == io::ErrorKind::WouldBlock => Beat::Full,
             Err(_) => {
-                // the guard may have been started again
-                let _ = self
-                    .0
-                    .peer_addr()
-                    .map(|a| a.as_pathname().map(|p| self.0.connect(p)));
+                // the guard may have been started again: after a refused send the system forgets whom it spoke to, so the path
+                // is kept here
+                let _ = self.0.connect(&self.1);
                 Beat::Gone
             }
         }

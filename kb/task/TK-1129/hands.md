@@ -25,18 +25,28 @@ An order that never arrived is dead by the core's rule after two answers 3 s apa
 **Never sold twice** (bot and guard): the guard sells after 1 s without a pulse; a bot whose own last pulse is over 700 ms old sends
 nothing until the guard answers that it has not fired; a guard that has fired says so for good. It only closes.
 
-**The guard after its reading** (S1 - S5)
+**The guard after its readings** (S1 - S7, G1 - G5)
 - No print can kill it or the bot: a line that cannot be written is dropped and counted (`wire::say`). A full pipe that blocks is not
   covered.
-- Nothing waits: positions, lists, cancels and four closes each have a connection and a thread; pulses are read while they are in the
-  air. At firing the orders of the named coins are cancelled and the positions read at once; each position is closed by the first read.
-  Every request is signed when it leaves.
-- Weight: positions 2 a second while selling (600 a minute), the lists of orders at most 600 a minute, held also when the reply's
-  header shows the address over 2 200; `429`/`418` stop the reads for `Retry-After`. Closes and cancels are never held. After `Flat` one
-  read of the positions each 10 s.
+- Nothing waits: positions, lists, cancels, four closes and the time each have a connection and a thread; pulses are read while they
+  are in the air. The mark is written by its own thread, so a hung disk holds no close. An answer not whole 3 s after its request is
+  given up (`http::Client::whole`).
+- A guard started again beside a living bot: the bot's socket keeps the guard's path and connects again after a refused send; a bot
+  that lost its guard opens nothing until a guard answers `Well`. The guard's pause delays its judgement by 300 ms once, not each time.
+- At firing the orders of the named coins are cancelled and the positions read at once. If that read fails, is held by `429` or is not
+  back in 300 ms, the closes go from the last one: hedge mode refuses what is not there.
+- A cancel refused or unanswered goes again 1 s later. `Flat` is said only on both lists asked after the last cancel's answer.
+- A close answered `429` goes again 1 s later; refused, at the next read, no sooner than 60 ms times the sides held (20 lots: at most
+  200 orders in 10 s of the exchange's 300). Refused for its stamp (`-1021`): the exchange's time is asked (`/fapi/v1/time`) and the
+  same close goes with it, so a local clock off by any amount still sells.
+- Weight: positions 2 a second while selling (600 a minute), the lists at most 560 a minute, held also when the reply's header shows the
+  address over 2 200; `429` stops the reads and lists for `Retry-After`. After `Flat` one read of the positions each 10 s.
+- **`418` is the exchange's ban of the address: the guard sends nothing until `Retry-After` is over** (asking through a ban makes it
+  longer). What still works then: the resting stop and the countdown, which are on the exchange; a person closing by the exchange's own
+  app or site from another address.
 - `alpha-bot-guard <socket> <mark file> <room, $> [--clear-the-fired-mark]`: it fires over the room and 1 %. The mark (armed or fired,
   since when, for which run) is on disk: started again it sells beside a dead bot, and a fired one stays fired until the flag. A torn
-  mark is a fired one. After its own pause it reads the waiting pulses and waits 300 ms before it judges the silence.
+  mark is a fired one. A guard killed while its disk hung may have no mark of the firing.
 
 **The clock**: the one who syncs it says the uncertainty (`Hands::clock_error`, half of the best round trip of the last minute). Over
 2 ms (a setting), or nothing said for 2 minutes, closes entries and nothing else. Today only tests call it.
@@ -45,8 +55,9 @@ nothing until the guard answers that it has not fired; a guard that has fired sa
 - A `STOP_MARKET` of the whole side (`/fapi/v1/algoOrder`, `closePosition`, by the last price), 10 % from the first fill (a setting,
   on by default), cancelled when the side is flat; the start learns the old ones from their own list. The long walk with a 20 % one
   is the walk without it, lot for lot; at 10 % the made tape jumps over a few of our stops in one print, and those lots end too.
-- One change in the core for it: after `-2022` a close is not sent while the account's word differs from the books. Before, a side
-  closed by someone else (this stop, a hand) kept its lot sending refused closes for ever.
+- One change in the core for it: after `-2022` a close waits 2 s at most while the account's word differs from the books. Without the
+  wait a side closed by someone else (this stop, a hand) kept its lot sending refused closes for ever; without the 2 s a failing list
+  left a stopped lot with no close. A man is told again each minute while the words differ or the refusals go on.
 - `countdownCancelAll` of 120 s for each coin with a resting entry, set again every 30 s while anything of ours rests there, switched
   off when nothing does (weight 10 each).
 - At the start every coin must be cross at 10x (`/fapi/v1/symbolConfig`, one request), else nothing is sent.
