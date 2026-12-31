@@ -10,8 +10,10 @@
 //! The checks before a send, in this order (each a [`Note::Bounce`] with its [`Why`]): blind (silence, the warm-up, lost prints), late (16A.13),
 //! not traded (16A.3 - 4), not ours (1.3, 1.6), busy (16A.6), off (15), room (16A.5), too small (16A.10).
 //!
-//! **Nothing is dropped silently:** an answer that no lot holds is a [`Alarm::Stranger`], and a fill among them is also asked about. A lot
-//! frees its slot only when [`Lot::done`]: every order dead by the exchange's word and the coins adding up to zero.
+//! **Nothing is dropped silently.** A lot that is [`Lot::done`] (every order dead, the coins adding up to zero) keeps its place until a new
+//! lot of its coin and side needs it: a fill heard after all counts and brings it back. Coins of an order no lot holds are an
+//! [`Alarm::Orphan`] and asked about; a word about no coin is an [`Alarm::Stranger`]. The account's own word ([`Event::Position`]) goes to the
+//! lot of its coin and side, or to a new one made for coins only the account knows of.
 //!
 //! **Blind** until this coin's 1 040 s of bars are whole (from its first print, or the first after a silence). A long on an off-list coin also
 //! waits for its 240 closed minutes; a list coin does not read them.
@@ -22,8 +24,8 @@ use crate::coin::{listed, toward_extreme, Rules, Still};
 use crate::exits::{Ids, Lot, Plan};
 use crate::size::{self, coins, fits, stop_share, Risk, StopShare};
 use crate::types::{
-    usd_of, Act, Alarm, Answer, Coin, Event, Note, Ns, OrderId, Out, Print, Px, Said, Side, Timed,
-    Usd, Why, NO_COIN, NS_IN_MS,
+    usd_of, Act, Alarm, Answer, Coin, Event, Note, Ns, OrderId, Out, Print, Px, Qty, Said, Side,
+    Timed, Usd, Why, NO_COIN, NS_IN_MS,
 };
 
 /// 1.6: completed minutes before the stick's minute that a still coin needs behind it.
@@ -41,6 +43,9 @@ pub struct Settings {
     pub size: size::Settings,
     /// Where the 0.25-s grid starts past the quarter second (0.4: the engine's first grid is 125).
     pub bar_off_ms: i64,
+    /// The clock closes a bar of a coin with a lot this long after its end, so that prints still on the road are in it (16A.11). 0 in a
+    /// replay; live it is the feed's 99th percentile.
+    pub bar_close_ms: i64,
     /// News older than this sends nothing (16A.13).
     pub late_ms: i64,
     /// No print of any coin for this long: cancel all, sell all, warm up again. `None` = off (a replay of a few coins).
@@ -56,6 +61,7 @@ impl Default for Settings {
         Settings {
             size: size::Settings::default(),
             bar_off_ms: 125,
+            bar_close_ms: 0,
             late_ms: 16,
             silence_ms: Some(1_000),
             min_list: 0,
@@ -97,6 +103,8 @@ struct Held {
     sent: Usd,
     paper: Usd,
     small: bool,
+    /// The launch rule has counted it (15), or never will.
+    counted: bool,
 }
 
 struct CoinState {
@@ -106,8 +114,8 @@ struct CoinState {
     exit: Macd,
     blow: Blow,
     still: Still,
-    /// Long, short.
-    lots: [Option<Held>; 2],
+    /// Long, short. Boxed once at the start: a lot is large and most prints meet none, so the coins stay close together.
+    lots: Box<[Option<Held>; 2]>,
     warm: bool,
     /// The first print of this warm-up.
     since_ms: Option<i64>,
@@ -116,6 +124,10 @@ struct CoinState {
     epoch: u32,
     pending: bool,
     active: bool,
+    /// The newest print's price: what coins only the account knows of are counted at.
+    last_px: Px,
+    /// How long after its end a bar is closed by the clock.
+    close_ms: i64,
     /// [`CoinState::lots_due`] as of the last [`Bot::sync`]: every path that touches a lot ends there.
     due: Option<Ns>,
 }
@@ -138,7 +150,7 @@ impl CoinState {
                 Blow::new()
             },
             still: Still::default(),
-            lots: [None, None],
+            lots: Box::new([None, None]),
             warm: false,
             since_ms: None,
             blind_until_ms: i64::MIN,
@@ -146,6 +158,8 @@ impl CoinState {
             pending: false,
             active: false,
             due: None,
+            last_px: 0,
+            close_ms: set.bar_close_ms,
         }
     }
 
@@ -181,7 +195,9 @@ impl CoinState {
         };
         match print {
             Some(p) => self.bars.on_print(p.t_ms, p.px, closed),
-            None => self.bars.close_until(at.div_euclid(NS_IN_MS), closed),
+            None => self
+                .bars
+                .close_until(at.div_euclid(NS_IN_MS) - self.close_ms, closed),
         }
     }
 
@@ -192,6 +208,7 @@ impl CoinState {
             due = sooner(due, held.lot.deadline());
             if held.lot.exit().is_none() && held.lot.open() > 0 {
                 let end = self.bars.next_end_ms();
+                let end = end.map(|ms| ms.saturating_add(self.close_ms));
                 due = sooner(due, end.map(|ms| ms.saturating_mul(NS_IN_MS)));
             }
         }
@@ -281,7 +298,7 @@ impl<D: Depth> Bot<D> {
 
     /// Lots and resting entries.
     pub fn lots(&self) -> usize {
-        self.held().count()
+        self.held().filter(|h| !h.lot.done()).count()
     }
 
     /// What they take of the 500 $ (16A.5).
@@ -303,6 +320,12 @@ impl<D: Depth> Bot<D> {
             Event::Answer(a) => self.answer(&a, t.at, out),
             Event::Print(p) => self.print(&p, t.at, out),
             Event::Clock => self.clock(t.at, out),
+            Event::Position {
+                coin,
+                side,
+                qty,
+                stamp_ms,
+            } => self.position(coin.0, side, qty, stamp_ms, t.at, out),
         }
         for act in out.acts() {
             if let Act::Send(o) = act {
@@ -361,40 +384,108 @@ impl<D: Depth> Bot<D> {
             let Some(&coin) = self.active.get(n) else {
                 return;
             };
-            let Some(c) = self.coins.get_mut(usize::from(coin)) else {
-                continue;
-            };
-            for k in 0..2 {
-                let Some(held) = c.lots.get_mut(k).and_then(Option::as_mut) else {
-                    continue;
-                };
-                let before = out.notes().count();
-                if !held.lot.on_answer(a, at, &mut self.ids, out) {
-                    continue;
-                }
-                // closed pieces go to the brake (14)
-                for note in out.notes().skip(before) {
-                    if let Note::Closed { usd, .. } = *note {
-                        self.risk.piece(&self.set.size, usd, held.sent, held.paper);
-                    }
-                }
-                self.sync(coin);
+            if self.answered(coin, a, at, out) {
                 return;
             }
         }
-        self.stranger(a, at, out);
+        // a lot that was done and has not given up its place
+        let coin = self.sent_on(a.id);
+        if coin == NO_COIN || !self.answered(coin.0, a, at, out) {
+            self.stranger(a, coin, at, out);
+        }
+    }
+
+    /// Whether a lot of this coin holds the order.
+    fn answered(&mut self, coin: u16, a: &Answer, at: Ns, out: &mut Out) -> bool {
+        let Some(c) = self.coins.get_mut(usize::from(coin)) else {
+            return false;
+        };
+        for held in c.lots.iter_mut().flatten() {
+            let before = out.notes().count();
+            if !held.lot.on_answer(a, at, &mut self.ids, out) {
+                continue;
+            }
+            // closed pieces go to the brake (14)
+            for note in out.notes().skip(before) {
+                if let Note::Closed { usd, .. } = *note {
+                    self.risk.piece(&self.set.size, usd, held.sent, held.paper);
+                }
+            }
+            self.wake(coin);
+            return true;
+        }
+        false
+    }
+
+    /// The coin an order of ours was sent on, while it is among the last.
+    fn sent_on(&self, id: OrderId) -> Coin {
+        self.recent
+            .get(id.0 as usize % RECENT)
+            .filter(|r| r.0 == id)
+            .map_or(NO_COIN, |r| Coin(r.1))
+    }
+
+    /// A lot of this coin was touched: it may be open again.
+    fn wake(&mut self, coin: u16) {
+        if let Some(c) = self.coins.get_mut(usize::from(coin)) {
+            if !c.active {
+                c.active = true;
+                self.active.push(coin);
+            }
+        }
+        self.sync(coin);
+    }
+
+    /// The account's word about one coin and side.
+    fn position(&mut self, coin: u16, side: Side, qty: Qty, stamp_ms: i64, at: Ns, out: &mut Out) {
+        let Some(c) = self.coins.get_mut(usize::from(coin)) else {
+            return;
+        };
+        let Some(slot) = c.lots.get_mut(usize::from(side == Side::Short)) else {
+            return;
+        };
+        if slot.is_none() {
+            if qty <= 0 {
+                return;
+            }
+            let plan = Plan {
+                coin: Coin(coin),
+                side,
+                px: c.last_px,
+                qty: 0,
+                stop: stop_share(c.last_px, c.last_px),
+                rules: c.rules,
+                takes: false,
+                sig_ms: at.div_euclid(NS_IN_MS),
+            };
+            *slot = Some(Held {
+                lot: Lot::orphan(plan, Colour::new(side, i64::MAX), &mut self.ids),
+                sent: 0,
+                paper: 0,
+                small: false,
+                counted: true,
+            });
+        }
+        if let Some(held) = slot {
+            held.lot.on_position(qty, stamp_ms, at, &mut self.ids, out);
+        }
+        self.wake(coin);
     }
 
     /// An answer no lot holds: a man is told, and a fill is asked about.
-    fn stranger(&self, a: &Answer, at: Ns, out: &mut Out) {
-        let coin = self
-            .recent
-            .get(a.id.0 as usize % RECENT)
-            .filter(|r| r.0 == a.id)
-            .map_or(NO_COIN, |r| Coin(r.1));
+    fn stranger(&self, a: &Answer, coin: Coin, at: Ns, out: &mut Out) {
+        let moved = match a.said {
+            Said::Filled { .. } => true,
+            Said::State { filled, .. } => filled > 0,
+            _ => false,
+        };
         out.note(Note::Alarm {
             coin,
-            what: Alarm::Stranger { id: a.id },
+            what: if moved {
+                Alarm::Orphan { id: a.id }
+            } else {
+                Alarm::Stranger { id: a.id }
+            },
         });
         if matches!(a.said, Said::Filled { .. }) && coin != NO_COIN {
             out.act(Act::Ask {
@@ -418,6 +509,7 @@ impl<D: Depth> Bot<D> {
             c.epoch = self.epoch;
         }
         c.since_ms.get_or_insert(p.t_ms);
+        c.last_px = p.px;
         c.close_bars(Some(p), at, &mut self.ids, out);
         c.still.print(p.t_ms, p.px);
         if c.active {
@@ -510,7 +602,7 @@ impl<D: Depth> Bot<D> {
         }
         let k = usize::from(b.side == Side::Short);
         let slot = c.lots.get_mut(k).ok_or(Why::Busy)?;
-        if slot.is_some() {
+        if slot.as_ref().is_some_and(|h| !h.lot.done()) {
             return Err(Why::Busy);
         }
         let stop: StopShare = stop_share(b.reference, b.extreme);
@@ -553,6 +645,7 @@ impl<D: Depth> Bot<D> {
             sent: size.sent,
             paper: size.paper,
             small: size.small,
+            counted: false,
         });
         if !c.active {
             c.active = true;
@@ -612,22 +705,23 @@ impl<D: Depth> Bot<D> {
         self.sync(coin);
     }
 
-    /// Frees the lots that are over and keeps the two lists true for this coin.
+    /// Counts the lots that are over and keeps the two lists true for this coin.
     fn sync(&mut self, coin: u16) {
         let Some(c) = self.coins.get_mut(usize::from(coin)) else {
             return;
         };
         if c.active {
-            for slot in &mut c.lots {
-                if let Some(held) = slot.as_ref().filter(|h| h.lot.done()) {
+            let mut open = false;
+            for held in c.lots.iter_mut().flatten() {
+                if !held.lot.done() {
+                    open = true;
+                } else if !held.counted && held.lot.filled() > 0 {
                     // 15 counts the lots that happened, not the orders
-                    if held.lot.filled() > 0 {
-                        self.risk.lot(&self.set.size, held.small);
-                    }
-                    *slot = None;
+                    held.counted = true;
+                    self.risk.lot(&self.set.size, held.small);
                 }
             }
-            if c.lots.iter().all(Option::is_none) {
+            if !open {
                 c.active = false;
                 drop_from(&mut self.active, coin);
                 drop_from(&mut self.flat, coin);

@@ -146,6 +146,8 @@ impl Exchange {
                 }
                 self.live.push(Resting { o, left: o.qty });
             }
+            // this exchange never refuses a close as over the position
+            Act::AskPosition { .. } => {}
             Act::Ask { id, .. } => {
                 let (known, qty, filled, px) = self.sent[id.0 as usize % 4_096];
                 let said = if known == id {

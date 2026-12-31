@@ -3,6 +3,7 @@ use crate::size::stop_share;
 use crate::types::{Coin, E8};
 
 mod attack;
+mod attack2;
 mod walk;
 
 const T0: i64 = 1_000_000;
@@ -130,7 +131,7 @@ fn sends(acts: &[Act]) -> Vec<(Kind, Px, Qty)> {
     acts.iter()
         .filter_map(|a| match a {
             Act::Send(o) => Some((o.kind, o.px, o.qty)),
-            Act::Cancel { .. } | Act::Ask { .. } => None,
+            Act::Cancel { .. } | Act::Ask { .. } | Act::AskPosition { .. } => None,
         })
         .collect()
 }
@@ -139,7 +140,7 @@ fn cancels(acts: &[Act]) -> Vec<u32> {
     acts.iter()
         .filter_map(|a| match a {
             Act::Cancel { id, .. } => Some(id.0),
-            Act::Ask { .. } => None,
+            Act::Ask { .. } | Act::AskPosition { .. } => None,
             Act::Send(_) => None,
         })
         .collect()

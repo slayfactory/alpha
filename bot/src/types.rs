@@ -106,6 +106,12 @@ pub enum Act {
         coin: Coin,
         sig_ms: i64,
     },
+    /// What the account holds of a coin and side (the exchange refused a close as over the position). Answered by [`Event::Position`].
+    AskPosition {
+        coin: Coin,
+        side: Side,
+        sig_ms: i64,
+    },
 }
 
 /// What the exchange said about one of our orders.
@@ -147,6 +153,13 @@ pub enum Event {
     Answer(Answer),
     /// Nothing but time: sent when a deadline the core asked for has come.
     Clock,
+    /// The account's own word: the coins of one side it holds at the exchange's `stamp_ms`.
+    Position {
+        coin: Coin,
+        side: Side,
+        qty: Qty,
+        stamp_ms: i64,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -195,8 +208,14 @@ pub enum Alarm {
     Refused { id: OrderId, code: i32 },
     /// Three questions about an order with no answer.
     Silent { id: OrderId },
-    /// An answer about an order no lot holds.
+    /// An answer about an order no lot holds that moves no coin: a late or doubled word.
     Stranger { id: OrderId },
+    /// Coins of an order no lot holds.
+    Orphan { id: OrderId },
+    /// The account holds `qty` more of this side than our books: it is closed by market.
+    Extra { side: Side, qty: Qty },
+    /// The account holds `qty` less than our books: the lot is cut to it.
+    Missing { side: Side, qty: Qty },
     /// The exchange's figures of an order are under what was heard filled.
     Mismatch { id: OrderId },
 }
