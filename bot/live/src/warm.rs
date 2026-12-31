@@ -159,7 +159,7 @@ impl Warm {
                 c.tick,
                 c.lot,
                 c.min_usd,
-                true,
+                c.dollar,
                 false,
                 have.get(&c.name).copied(),
             );

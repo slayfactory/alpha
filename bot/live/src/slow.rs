@@ -9,7 +9,7 @@ use crate::conn::Conn;
 use crate::engine::{Cmd, Shared};
 use crate::http::{Client, REST, STREAM};
 use crate::parse::fixed;
-use alpha_bot::types::{usd_of, Px, Qty, Usd};
+use alpha_bot::types::{usd_of, Px, Qty, Usd, E8};
 use rustls::ClientConfig;
 use std::collections::HashMap;
 use std::io;
@@ -39,7 +39,12 @@ pub struct Contract {
     pub min_usd: Usd,
     /// The most coins one market order may carry (`MARKET_LOT_SIZE`).
     pub market_max: Qty,
+    /// The price is in dollars (a dollar stablecoin). The core counts its sizes in dollars, so no other quote is traded.
+    pub dollar: bool,
+    pub quote: String,
 }
+
+const DOLLARS: [&str; 4] = ["USDT", "USDC", "USD1", "U"];
 
 /// One number of the filter of this type, 0 when there is none.
 fn filter(symbol: &serde_json::Value, kind: &str, field: &str) -> i64 {
@@ -72,6 +77,8 @@ pub fn trading(body: &[u8]) -> io::Result<Vec<Contract>> {
                 lot: filter(s, "LOT_SIZE", "stepSize"),
                 min_usd: filter(s, "MIN_NOTIONAL", "notional"),
                 market_max: filter(s, "MARKET_LOT_SIZE", "maxQty"),
+                dollar: DOLLARS.contains(&s["quoteAsset"].as_str().unwrap_or("")),
+                quote: s["quoteAsset"].as_str().unwrap_or("").to_string(),
             })
         })
         .collect())
@@ -101,7 +108,11 @@ pub fn small_market_lot(
     let small = contracts
         .iter()
         .filter_map(|k| {
-            let px = *prices.get(k.name.as_str())?;
+            let mut px = *prices.get(k.name.as_str())?;
+            if !k.dollar {
+                let rate = *prices.get(format!("{}USDT", k.quote).as_str())?;
+                px = (i128::from(px) * i128::from(rate) / i128::from(E8)) as Px;
+            }
             let most = usd_of(px, k.market_max);
             (most < usd).then(|| (k.name.clone(), most))
         })
@@ -268,7 +279,7 @@ mod tests {
     #[test]
     fn trading_without_a_settlement_date() {
         let body = br#"{"symbols":[
-            {"symbol":"AUSDT","status":"TRADING","deliveryDate":4133404800000,"filters":[
+            {"symbol":"AUSDT","quoteAsset":"USDT","status":"TRADING","deliveryDate":4133404800000,"filters":[
                 {"filterType":"PRICE_FILTER","tickSize":"0.10"},{"filterType":"LOT_SIZE","stepSize":"0.001"},
                 {"filterType":"MIN_NOTIONAL","notional":"5"},{"filterType":"MARKET_LOT_SIZE","maxQty":"120"}]},
             {"symbol":"BUSDT","status":"SETTLING","deliveryDate":4133404800000},
@@ -281,7 +292,9 @@ mod tests {
                 tick: 10_000_000,
                 lot: 100_000,
                 min_usd: 500_000_000,
-                market_max: 12_000_000_000
+                market_max: 12_000_000_000,
+                dollar: true,
+                quote: "USDT".into()
             }]
         );
     }
