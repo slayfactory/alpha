@@ -110,6 +110,11 @@ before 70 / 145, 73 / 174, 74 / 185; after 68 / 165, 67 / 144, 65 / 160; cold 71
 So p50 73 -> 67, the warm text worth 4 - 8 us of it; p99 does not differ beyond the noise. The second reading's bench, which pins its
 far end, gives the text alone 8.5 us cold, 0.8 us warm.
 
+The third pass (measured, same bench, three runs each in turn; before = `7b0787b93`, after = `998eaa603`; p50 / p99,
+load at the run): before 70 / 2554 (3.2), 68 / 2516 (4.1), 71 / 2547 (3.5); after 69 / 2406 (3.8), 69 / 239 (4.0),
+68 / 2421 (4.3). p50 unchanged; p99 of this bench jumps with the neighbours' load on both sides (239 ... 2554), so it
+says only that neither side is worse.
+
 **Only the first live 20 $ orders can show**
 1. That the account takes our orders at all: hedge mode (`LONG`/`SHORT`), leverage and margin are set by hand, not by the bot.
 2. That `session.logon` with our Ed25519 key is taken, and the listen key's stream path delivers.
