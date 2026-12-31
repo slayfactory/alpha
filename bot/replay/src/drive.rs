@@ -180,8 +180,8 @@ impl Run<'_> {
         }
     }
 
-    /// A send that stands on a border to the price step, where the engine's `f64` may miss it (spec R1): `on2` = the print that fired is
-    /// exactly 2 % off the extreme, `on5` = the first print 5 % off the reference is exactly 5 % off.
+    /// A send that stands on a border to the price step, where the engine's `f64` may miss it (spec R1): `on2` = the send's ms reached
+    /// exactly 2 % off the extreme and no further, `on5` = the first print 5 % off the reference is exactly 5 % off.
     fn border(&mut self, entry: OrderId, coin: Coin, side: Side, reference: i64, extreme: i64) {
         let Some((_, s)) = self.sent.iter().rev().find(|(id, _)| *id == entry) else {
             return;
@@ -190,13 +190,17 @@ impl Run<'_> {
         let Some(upto) = self.at.and_then(|at| self.tape.get(..=at)) else {
             return;
         };
-        let mut back = upto.iter().rev().filter(|p| p.coin == coin);
-        let Some(fired) = back.clone().next() else {
-            return;
-        };
-        let on2 = (fired.px - extreme) * side.sign() * 50 == extreme;
+        let back = upto.iter().rev().filter(|p| p.coin == coin);
+        // The bounce is judged at the next ms: its best print is the one that reached furthest.
+        let best = back
+            .clone()
+            .skip_while(|p| p.t_ms > send_ms)
+            .take_while(|p| p.t_ms == send_ms)
+            .map(|p| (p.px - extreme) * side.sign())
+            .max();
+        let on2 = best.is_some_and(|move_| move_ * 50 == extreme);
         let mut first = 0;
-        for p in &mut back {
+        for p in back {
             let off = (reference - p.px) * side.sign();
             if off <= 0 {
                 break;
