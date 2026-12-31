@@ -178,7 +178,7 @@ fn f6_no_open_state_after_the_death_and_no_guessed_status() {
 }
 
 #[test]
-fn f7_a_second_trade_of_the_states_millisecond_is_heard() {
+fn f7_both_trades_of_the_states_millisecond_are_heard() {
     let row = |id: u64| {
         format!(
             r#"{{"id":{id},"orderId":325078477,"price":"43187.00","qty":"0.040","symbol":"BTCUSDT","maker":true,"time":1702555534480}}"#
@@ -194,8 +194,11 @@ fn f7_a_second_trade_of_the_states_millisecond_is_heard() {
             got.push(a.said);
         }
     });
-    assert_eq!(got.len(), 1, "{got:?}");
-    assert!(matches!(got[0], Said::Filled { qty, .. } if qty == E8 / 25));
+    // a state hides no fill: the caller takes the larger of the trades' sum and the state's total
+    assert_eq!(got.len(), 2, "{got:?}");
+    assert!(got
+        .iter()
+        .all(|g| matches!(g, Said::Filled { qty, .. } if *qty == E8 / 25)));
 }
 
 #[test]

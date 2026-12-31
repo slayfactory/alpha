@@ -9,8 +9,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use alpha_bot::types::Ns;
 use alpha_bot_guard::{Guard, Rest};
-use alpha_bot_hands::keys;
 use alpha_bot_hands::pulse::{Reply, BEAT_MAX};
+use alpha_bot_hands::{keys, Tick};
+use alpha_bot_net::clock::mono_ns;
 use alpha_bot_net::http::{tls_config, Client, REST};
 use alpha_bot_wire::recover::KEY_HEADER;
 
@@ -43,9 +44,13 @@ impl Rest for Https {
     }
 }
 
-fn now() -> Ns {
+/// The wall clock for the exchange's `timestamp`, the monotonic one for everything else.
+fn now() -> Tick {
     let since = SystemTime::now().duration_since(UNIX_EPOCH);
-    since.map_or(0, |d| Ns::try_from(d.as_nanos()).unwrap_or(0))
+    Tick {
+        at: since.map_or(0, |d| Ns::try_from(d.as_nanos()).unwrap_or(0)),
+        mono: mono_ns(),
+    }
 }
 
 fn run(path: PathBuf) -> io::Result<()> {
@@ -68,7 +73,7 @@ fn run(path: PathBuf) -> io::Result<()> {
     loop {
         // every pulse that waits is read before the silence is judged
         while let Ok((n, from)) = socket.recv_from(&mut beat) {
-            if let Some(reply) = guard.beat(beat.get(..n).unwrap_or(&[]), now()) {
+            if let Some(reply) = guard.beat(beat.get(..n).unwrap_or(&[]), mono_ns()) {
                 let byte = [u8::from(reply == Reply::Fired)];
                 if let Some(bot) = from.as_pathname() {
                     let _ = socket.send_to(&byte, bot);

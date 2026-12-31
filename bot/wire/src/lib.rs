@@ -21,7 +21,7 @@ pub mod sign;
 
 pub use hear::{Heard, Hearer, Position, Setup};
 pub use limits::Limits;
-pub use send::{Unsendable, Writer};
+pub use send::{Unsendable, Windows, Writer};
 pub use sign::{Account, Key};
 
 /// The longest symbol carried (the exchange's longest are under 20 bytes).
@@ -125,6 +125,15 @@ impl Coins {
     /// The coins the caller keeps out of the core's feed.
     pub fn not_traded(&self) -> &[(Coin, String)] {
         &self.not_traded
+    }
+
+    /// Rows of the table.
+    pub fn len(&self) -> usize {
+        self.list.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.list.is_empty()
     }
 
     /// `None` for a coin out of the table and for one not traded.

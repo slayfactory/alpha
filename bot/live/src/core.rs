@@ -209,7 +209,7 @@ impl Core for Dry {
                     }
                 }
                 Event::Print(p) => (p.t_ms + Road::default().news_ms) * NS_IN_MS,
-                Event::Answer(_) => t.at,
+                Event::Answer(_) | Event::Position { .. } => t.at,
             };
             if let Some(r) = self.replay.as_mut() {
                 r.now = r.now.max(t.at);
@@ -221,7 +221,7 @@ impl Core for Dry {
                 self.print(p, t.at);
                 self.give(t, out);
             }
-            Event::Answer(_) => self.give(t, out),
+            Event::Answer(_) | Event::Position { .. } => self.give(t, out),
             Event::Clock => self.clock(t, out),
         }
     }

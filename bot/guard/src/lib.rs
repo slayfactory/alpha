@@ -7,6 +7,7 @@ use std::io;
 
 use alpha_bot::types::{Ns, E8, NS_IN_MS};
 use alpha_bot_hands::pulse::{self, Reply};
+use alpha_bot_hands::Tick;
 use alpha_bot_wire::json::{self, Val};
 use alpha_bot_wire::num::parse_dec_cut;
 use alpha_bot_wire::Account;
@@ -19,6 +20,8 @@ const AGAIN_NS: Ns = 500 * NS_IN_MS;
 const KNOWN_NS: Ns = 5_000 * NS_IN_MS;
 /// The guard says `Well` only while its own reads work.
 const ABLE_NS: Ns = 5_000 * NS_IN_MS;
+/// The `recvWindow` of every request: a close that reaches the exchange later than this is refused, not done.
+const WINDOW_MS: u32 = 1_000;
 /// The border of spec 16A.5, with one part in a hundred for rounding.
 pub const LIMIT_USD: i64 = 505 * E8;
 
@@ -86,7 +89,7 @@ impl<R: Rest> Guard<R> {
         self.fired
     }
 
-    /// One pulse; the answer to send back, or none while the guard's own reads do not work.
+    /// One pulse, at `now` of the monotonic clock; the answer to send back, or none while the guard's own reads do not work.
     pub fn beat(&mut self, beat: &[u8], now: Ns) -> Option<Reply> {
         let (_, names) = pulse::read(beat)?;
         self.known.retain(|k| now - k.1 < KNOWN_NS);
@@ -103,8 +106,9 @@ impl<R: Rest> Guard<R> {
         (now - self.looked < ABLE_NS).then_some(Reply::Well)
     }
 
-    /// The guard's turn; it arms with the first pulse.
-    pub fn tick(&mut self, now: Ns, say: &mut impl FnMut(Said)) {
+    /// The guard's turn; it arms with the first pulse. Silence and the pauses are on the monotonic clock.
+    pub fn tick(&mut self, at: Tick, say: &mut impl FnMut(Said)) {
+        let now = at.mono;
         if !self.fired && self.last_beat.is_some_and(|b| now - b > pulse::SILENCE_NS) {
             self.fire(Why::Silence, now, say);
         }
@@ -113,13 +117,13 @@ impl<R: Rest> Guard<R> {
         }
         if self.fired {
             self.next = now + AGAIN_NS;
-            if let Err(e) = self.sell(now, say) {
+            if let Err(e) = self.sell(at.at, say) {
                 say(Said::Failing(e.to_string()));
             }
             return;
         }
         self.next = now + LOOK_NS;
-        match self.positions(now) {
+        match self.positions(at.at) {
             Ok(positions) => {
                 self.looked = now;
                 if self.last_beat.is_some() {
@@ -156,7 +160,10 @@ impl<R: Rest> Guard<R> {
     }
 
     fn signed(&self, path: &str, params: &str, now: Ns) -> String {
-        let query = format!("{params}timestamp={}", now.div_euclid(NS_IN_MS));
+        let query = format!(
+            "{params}recvWindow={WINDOW_MS}&timestamp={}",
+            now.div_euclid(NS_IN_MS)
+        );
         let mut signature = Vec::new();
         self.account.sign(query.as_bytes(), true, &mut signature);
         format!(

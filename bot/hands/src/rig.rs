@@ -1,20 +1,23 @@
-//! The deciding thread's turn: the hands' answers to the core, the core's acts to the hands, the core's clock, the state to the disk.
+//! The deciding thread's turn: the hands' answers and the account's words to the core, the core's acts to the hands, the core's clock,
+//! the state to the disk.
 
 use alpha_bot::main_loop::{Bot, Core, Depth};
 use alpha_bot::size::Risk;
-use alpha_bot::types::{Event, Note, Ns, Out, Timed};
+use alpha_bot::types::{Event, Note, Ns, OrderId, Out, Said, Timed, NS_IN_MS};
 use alpha_bot_wire::send::urgent;
 
 use crate::link::Maker;
 use crate::pulse::Pulse;
 use crate::state::State;
-use crate::{Hands, Told, Trouble};
+use crate::{Hands, Tick, Told, Trouble};
 
 /// What the hands need of the core besides its events.
 pub trait Driven: Core {
     fn risk(&self) -> Risk;
     fn set_risk(&mut self, risk: Risk);
     fn set_last_id(&mut self, last: u32);
+    /// Is order `id` over for the core?
+    fn dead(&self, id: OrderId) -> bool;
 }
 
 impl<D: Depth> Driven for Bot<D> {
@@ -27,24 +30,21 @@ impl<D: Depth> Driven for Bot<D> {
     fn set_last_id(&mut self, last: u32) {
         Bot::set_last_id(self, last);
     }
+    fn dead(&self, id: OrderId) -> bool {
+        Bot::dead(self, id)
+    }
 }
 
 /// What leaves the turn for other threads.
 pub trait Record {
     fn note(&mut self, note: Note, at: Ns);
     fn alarm(&mut self, what: Trouble, at: Ns);
-    /// The state to write.
-    fn state(&mut self, state: &State) -> Offered;
-}
-
-/// What became of a state offered to the disk.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Offered {
-    Taken,
-    /// Not now: it is offered again.
-    Busy,
-    /// A write has failed: the file on disk is old. Nothing more is opened.
-    Broken,
+    /// The state to write; `false` = not taken now, offered again.
+    fn state(&mut self, state: &State) -> bool;
+    /// Did the last write succeed? Entries wait while it did not.
+    fn disk_ok(&mut self) -> bool {
+        true
+    }
 }
 
 pub struct Rig<C: Driven, M: Maker, P: Pulse> {
@@ -70,14 +70,15 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
         }
     }
 
-    /// One event of the feed (or the clock): the core's acts are on the wire when this returns.
-    pub fn event(&mut self, t: Timed, record: &mut impl Record) {
+    /// One event of the feed (or the clock): the core's acts are on the wire when this returns. `mono` = the monotonic clock.
+    pub fn event(&mut self, t: Timed, mono: Ns, record: &mut impl Record) {
         self.out.clear();
         self.core.on(t, &mut self.out);
+        let now = Tick { at: t.at, mono };
         // every exit, cancel and question before any entry
         for first in [true, false] {
             for act in self.out.acts().filter(|a| urgent(a) == first) {
-                self.hands.act(act, t.at);
+                self.hands.act(act, now);
             }
         }
         for &note in self.out.notes() {
@@ -89,53 +90,61 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
     }
 
     /// Reads the hands, gives the core what they heard and what is due, and offers the state if it changed. Never waits.
-    pub fn turn(&mut self, now: Ns, record: &mut impl Record) -> bool {
+    pub fn turn(&mut self, now: Tick, record: &mut impl Record) -> bool {
+        self.hands.disk(record.disk_ok());
         let any = self.hands.poll(now);
         self.core.set_last_id(self.hands.floor());
         while let Some(told) = self.hands.told() {
-            match told {
-                Told::Answer(a) => self.event(
-                    Timed {
-                        at: now,
-                        ev: Event::Answer(a),
-                    },
-                    record,
-                ),
-                Told::Alarm(what) => record.alarm(what, now),
-                Told::Closed(usd) => {
-                    let mut risk = self.core.risk();
-                    // price only: the fees of a restart's closes are not counted
-                    risk.brake
-                        .closed(usd, alpha_bot::size::Settings::default().deposit);
-                    self.core.set_risk(risk);
+            let ev = match told {
+                Told::Answer(a) => Event::Answer(a),
+                Told::Position {
+                    coin,
+                    side,
+                    qty,
+                    stamp_ms,
+                    asked,
+                } => Event::Position {
+                    coin,
+                    side,
+                    qty,
+                    stamp_ms,
+                    asked,
+                },
+                Told::Alarm(what) => {
+                    record.alarm(what, now.at);
+                    continue;
+                }
+            };
+            self.event(Timed { at: now.at, ev }, now.mono, record);
+            if let Told::Answer(a) = told {
+                // only the core's word lets the count forget an order the exchange does not know
+                if a.said == Said::Unknown && self.core.dead(a.id) {
+                    self.hands.dead(a.id);
                 }
             }
         }
         for _ in 0..CLOCKS {
-            if self.core.deadline().is_none_or(|d| d > now) {
+            if self.core.deadline().is_none_or(|d| d > now.at) {
                 break;
             }
-            self.event(
-                Timed {
-                    at: now,
-                    ev: Event::Clock,
-                },
-                record,
-            );
+            let clock = Timed {
+                at: now.at,
+                ev: Event::Clock,
+            };
+            self.event(clock, now.mono, record);
         }
         let risk = self.core.risk();
-        if self.hands.desk.settle.dirty || risk != self.written {
+        if self.hands.unwritten() || risk != self.written {
             let state = State {
                 risk,
                 ledger: *self.hands.ledger(),
+                run: self.hands.run(),
+                written_ms: now.at.div_euclid(NS_IN_MS),
+                mark_ms: self.hands.mark_ms(),
             };
-            match record.state(&state) {
-                Offered::Taken => {
-                    self.hands.desk.settle.dirty = false;
-                    self.written = risk;
-                }
-                Offered::Busy => {}
-                Offered::Broken => self.hands.disk_broken(),
+            if record.state(&state) {
+                self.hands.written();
+                self.written = risk;
             }
         }
         any

@@ -1,8 +1,8 @@
 //! Binance's messages as the core's [`Answer`]s. A reply to a request and an event of the account's stream are two roads for one fact:
 //! `Accepted`, the death of an order and each trade come out once, whichever road is first and however often each repeats.
 //!
-//! Fills come from trades only (the stream's `TRADE`, or the trade list after a gap), never from a reply's executed quantity; a question's
-//! reply is `Said::State`, and trades it already holds are not told again. A message that cannot be read whole and exactly is
+//! Fills come from trades only (the stream's `TRADE`, or the trade list after a gap), never from a reply's executed quantity, and every
+//! trade is told, once by its id; a question's reply is `Said::State` with the exchange's total. The caller takes the larger of the two. A message that cannot be read whole and exactly is
 //! [`Heard::Broken`], with [`Heard::Ask`] before it if it was the reply about an order of ours.
 //!
 //! Only what the exchange says to be final kills an order ([`crate::codes`]). [`Heard::Ask`] is not an order to send at once: the core asks
@@ -17,8 +17,8 @@ use crate::{Adopted, ClientId, Coins};
 
 /// Orders remembered: an order's state is forgotten only after this many newer ones.
 const ORDERS: usize = 1024;
-/// Trades remembered, in sets of four.
-const SETS: usize = 2048;
+/// Trades remembered of one coin: twice the trade list's widest page.
+const RING: usize = 2048;
 
 /// The exchange's own count of a position.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -82,11 +82,14 @@ struct Slot {
     exchange: u64,
     accepted: bool,
     dead: bool,
-    /// Coins of the trades met: told, or held by a state.
-    heard: Qty,
-    /// A question's reply told so many coins as of so late.
-    stated: Qty,
-    stated_ms: i64,
+}
+
+/// The last trade ids of one coin.
+struct Ring {
+    ids: [u64; RING],
+    at: usize,
+    /// The largest told: a larger one is new without a look.
+    max: u64,
 }
 
 /// The memory that makes two roads one.
@@ -95,9 +98,8 @@ pub struct Hearer {
     coins: Coins,
     adopted: Adopted,
     orders: Vec<Slot>,
-    /// Keys of trades told; 0 = empty.
-    trades: Vec<[u64; 4]>,
-    next_way: usize,
+    /// A ring a coin, made once.
+    trades: Vec<Ring>,
 }
 
 /// The fields of an order in an event or a reply; `None` = not in the message.
@@ -166,13 +168,17 @@ fn over(status: &[u8]) -> bool {
 impl Hearer {
     /// `start` = the number in this run's ids.
     pub fn new(start: u64, coins: Coins) -> Hearer {
+        let rings = (0..coins.len()).map(|_| Ring {
+            ids: [0; RING],
+            at: 0,
+            max: 0,
+        });
         Hearer {
             start,
-            coins,
             adopted: Adopted::new(),
             orders: vec![Slot::default(); ORDERS],
-            trades: vec![[0; 4]; SETS],
-            next_way: 0,
+            trades: rings.collect(),
+            coins,
         }
     }
 
@@ -226,21 +232,19 @@ impl Hearer {
 
     /// Was this trade told? It is remembered as told.
     fn seen(&mut self, coin: Coin, trade: u64) -> bool {
-        // trade ids are per symbol; 48 bits hold them
-        let key = (u64::from(coin.0) << 48 | (trade & 0xffff_ffff_ffff)).wrapping_add(1);
-        let set = usize::try_from(key % 2_039).unwrap_or(0);
-        let way = self.next_way;
-        let Some(ways) = self.trades.get_mut(set) else {
+        let Some(ring) = self.trades.get_mut(usize::from(coin.0)) else {
             return false;
         };
-        if ways.contains(&key) {
+        // 0 marks an empty place
+        let key = trade.wrapping_add(1);
+        if key <= ring.max && ring.ids.contains(&key) {
             return true;
         }
-        let free = ways.iter().position(|&w| w == 0).unwrap_or(way);
-        if let Some(to) = ways.get_mut(free) {
+        ring.max = ring.max.max(key);
+        if let Some(to) = ring.ids.get_mut(ring.at) {
             *to = key;
         }
-        self.next_way = (way + 1) % 4;
+        ring.at = (ring.at + 1) % RING;
         false
     }
 
@@ -292,7 +296,8 @@ impl Hearer {
         Some(())
     }
 
-    /// One trade of ours, from either road.
+    /// One trade of ours, from either road: every one is passed on, once by its id, whatever a `State` said. The core takes the
+    /// larger of the trades' sum and the exchange's total.
     pub(crate) fn trade<'a>(
         &mut self,
         id: OrderId,
@@ -306,21 +311,6 @@ impl Hearer {
         let Some(s) = self.slot(id.0) else {
             return;
         };
-        // a question's reply already held it: by the order's total on the stream; in the trade list by time, and in the state's own
-        // millisecond only as far as the state's coins reach
-        let met = s.heard.saturating_add(fill.qty);
-        let held = match fill.cum {
-            Some(cum) => cum <= s.stated,
-            None => {
-                s.stated > 0
-                    && (fill.stamp_ms < s.stated_ms
-                        || (fill.stamp_ms == s.stated_ms && met <= s.stated))
-            }
-        };
-        s.heard = met;
-        if held {
-            return;
-        }
         s.accepted = true;
         sink(answer(
             id,
@@ -372,7 +362,6 @@ impl Hearer {
                     trade: t.trade?,
                     px: t.last_px.filter(|&p| p > 0)?,
                     qty: t.last.filter(|&q| q > 0)?,
-                    cum: Some(t.cum?),
                     maker: t.maker?,
                     stamp_ms: stamp,
                 };
@@ -584,10 +573,6 @@ impl Hearer {
         }
         s.accepted = true;
         s.dead |= !open;
-        if filled >= s.stated {
-            s.stated = filled;
-            s.stated_ms = stamp;
-        }
         sink(answer(
             id,
             stamp,
@@ -607,8 +592,6 @@ pub(crate) struct Trade {
     pub(crate) trade: u64,
     pub(crate) px: Px,
     pub(crate) qty: Qty,
-    /// The order's filled total after it: only the stream tells it.
-    pub(crate) cum: Option<Qty>,
     pub(crate) maker: bool,
     pub(crate) stamp_ms: i64,
 }

@@ -196,7 +196,7 @@ fn a4_a_lost_fill_does_not_send_orders_without_end() {
                     (o.id, -2022)
                 }
                 Act::Cancel { id, .. } => (id, -2011),
-                Act::Ask { .. } => continue,
+                Act::Ask { .. } | Act::AskPosition { .. } => continue,
             };
             // the take is cancelled, the first market order (id 3) is silent, everything after it is refused: the position is zero
             if id.0 == 2 {

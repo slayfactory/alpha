@@ -130,6 +130,7 @@ impl Exchange {
             return;
         };
         match act {
+            Act::AskPosition { .. } => {}
             Act::Send(o) => {
                 let closing = o.kind != Kind::Entry;
                 let flat = closing && self.bought == self.sold;

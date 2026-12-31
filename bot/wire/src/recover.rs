@@ -29,9 +29,9 @@ fn signed(
 ) {
     let mut query = Fixed::<256>::default();
     params(&mut query);
-    if w.recv_window > 0 {
+    if w.windows.other_ms > 0 {
         query.put(b"recvWindow=");
-        num::put_int(&mut query, w.recv_window);
+        num::put_int(&mut query, w.windows.other_ms);
         query.put(b"&");
     }
     query.put(b"timestamp=");
@@ -71,6 +71,16 @@ pub fn trades(
     });
 }
 
+/// `GET`: the account's commissions from `since_ms` on, one row: is there any trade after that moment, of any symbol? (The trade list
+/// asks for a symbol; the income list does not.)
+pub fn commissions(w: &Writer, since_ms: u64, now_ms: u64, out: &mut Vec<u8>) {
+    signed(w, b"/fapi/v1/income", now_ms, out, |q| {
+        q.put(b"incomeType=COMMISSION&limit=1&startTime=");
+        num::put_int(q, since_ms);
+        q.put(b"&");
+    });
+}
+
 /// `GET`: the positions of every symbol.
 pub fn positions(w: &Writer, now_ms: u64, out: &mut Vec<u8>) {
     signed(w, b"/fapi/v3/positionRisk", now_ms, out, |_| {});
@@ -82,6 +92,8 @@ pub enum List {
     OpenOrders,
     Trades,
     Positions,
+    /// The answer of [`commissions`]: rows mean trades.
+    Commissions,
 }
 
 impl Hearer {
@@ -97,6 +109,8 @@ impl Hearer {
             let read = match list {
                 List::OpenOrders => self.open_order(row, sink),
                 List::Trades => self.listed_trade(row, sink),
+                // any row is a trade: the caller counts them
+                List::Commissions => Some(()),
                 List::Positions => row.get(b"updateTime").and_then(Val::int).and_then(|t| {
                     self.position(row, b"symbol", b"positionAmt", b"positionSide", t, sink)
                 }),
@@ -130,7 +144,6 @@ impl Hearer {
             trade: row.get(b"id")?.uint()?,
             px: row.get(b"price")?.dec().filter(|&p| p > 0)?,
             qty: row.get(b"qty")?.dec().filter(|&q| q > 0)?,
-            cum: None,
             maker: row.get(b"maker")?.flag()?,
             stamp_ms: row.get(b"time")?.int()?,
         };

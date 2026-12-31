@@ -26,7 +26,6 @@ pub struct Row {
     pub open: bool,
     accepted: bool,
     cancelling: bool,
-    unknowns: u8,
 }
 
 const EMPTY: Row = Row {
@@ -42,7 +41,6 @@ const EMPTY: Row = Row {
     open: false,
     accepted: false,
     cancelling: false,
-    unknowns: 0,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -105,12 +103,40 @@ impl Ledger {
         self.open().next().is_none() && self.holdings().next().is_none()
     }
 
-    /// Nothing of it is left on the exchange.
-    pub fn clear(&mut self) {
-        *self = Ledger {
-            last_id: self.last_id,
-            ..Ledger::default()
-        };
+    /// The order is dead by the core's word, or gone by the account's.
+    pub fn forget(&mut self, id: OrderId) {
+        if let Some(r) = self.row_mut(id) {
+            r.open = false;
+        }
+    }
+
+    pub fn coins(&self, coin: Coin, side: Side) -> Qty {
+        self.holdings()
+            .find(|h| h.coin == coin && h.side == side)
+            .map_or(0, |h| h.qty)
+    }
+
+    /// The account's word replaces the count of coins (at the start). Their price is not known.
+    pub fn hold(&mut self, held: impl Iterator<Item = (Coin, Side, Qty)>) {
+        let before = self.held;
+        self.held = [FLAT; HELD];
+        for (i, (coin, side, qty)) in held.enumerate() {
+            let cost = before
+                .iter()
+                .find(|h| h.coin == coin && h.side == side && h.qty == qty)
+                .map_or(0, |h| h.cost);
+            match self.held.get_mut(i) {
+                Some(to) => {
+                    *to = Holding {
+                        coin,
+                        side,
+                        qty,
+                        cost,
+                    }
+                }
+                None => self.spilt = true,
+            }
+        }
     }
 
     /// An order goes out, `start` = the run in its text.
@@ -144,7 +170,8 @@ impl Ledger {
     pub fn restore(&mut self, o: &Order, start: u64, filled: Qty) {
         self.sent(o, start);
         if let Some(r) = self.row_mut(o.id) {
-            (r.filled, r.trades, r.accepted) = (filled, filled, true);
+            // the trades are counted from nothing: the list after a restart tells the old ones again
+            (r.filled, r.accepted) = (filled, true);
         }
     }
 
@@ -156,7 +183,7 @@ impl Ledger {
                     r.cancelling = true;
                 }
             }
-            Act::Ask { .. } => {}
+            Act::Ask { .. } | Act::AskPosition { .. } => {}
         }
     }
 
@@ -193,10 +220,8 @@ impl Ledger {
                     at = px;
                 }
             }
-            Said::Unknown => {
-                r.unknowns = r.unknowns.saturating_add(1);
-                r.open &= r.unknowns < 2;
-            }
+            // never by the hands' own count of these: the core says when it is dead ([`Ledger::forget`])
+            Said::Unknown => {}
         }
         let delta = r.filled - before;
         let (coin, side, kind) = (r.coin, r.side, r.kind);

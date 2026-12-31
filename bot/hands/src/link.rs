@@ -3,6 +3,7 @@
 
 use std::io;
 
+use alpha_bot::types::Ns;
 use alpha_bot_net::conn::Conn;
 use alpha_bot_wire::recover::List;
 
@@ -60,14 +61,25 @@ impl std::fmt::Debug for Text {
 }
 
 /// What the deciding thread asks of the other one.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub enum Want {
     /// The order connection of this seat (0 or 1).
     Api(usize),
     /// The account's stream; the text is the path with the listen key.
     Stream(Text),
-    /// A signed `GET`; the text is the path with its query.
-    Get(List, Text),
+    /// A signed `GET` of the round written at this monotonic time; the text is the path with its query.
+    Get(List, Text, Ns),
+}
+
+impl std::fmt::Debug for Want {
+    /// The stream's path is its listen key: never printed.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Want::Api(i) => write!(f, "Api({i})"),
+            Want::Stream(_) => f.write_str("Stream"),
+            Want::Get(list, path, round) => write!(f, "Get({list:?}, {path:?}, {round})"),
+        }
+    }
 }
 
 /// What comes back.
@@ -75,9 +87,10 @@ pub enum Want {
 pub enum Got<L> {
     Api(usize, L),
     Stream(L),
-    /// The body of a `GET`.
-    List(List, Vec<u8>),
-    Failed(Want),
+    /// The body of a `GET` of the round written at this time.
+    List(List, Ns, Vec<u8>),
+    /// Not made; the exchange may have said how many ms to stay away (`Retry-After`).
+    Failed(Want, i64),
 }
 
 /// Makes the links and asks over HTTPS, off the deciding thread. Neither call waits.

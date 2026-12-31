@@ -127,6 +127,7 @@ impl Exchange {
 
     fn act(&mut self, act: &Act, ms: i64) {
         match *act {
+            Act::AskPosition { .. } => {}
             Act::Send(o) => {
                 let px = if o.kind == Kind::Market { E8 } else { o.px };
                 self.sent[o.id.0 as usize % 4_096] = (o.id, o.qty, 0, px);

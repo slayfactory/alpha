@@ -337,6 +337,13 @@ impl Lot {
     }
 
     /// Position zero and every order dead: the slot is free.
+    /// Is order `id` still one of the lot's, not dead by the exchange's word?
+    pub fn alive(&self, id: OrderId) -> bool {
+        self.slots
+            .iter()
+            .any(|s| s.id == id && (s.live() || s.in_doubt()))
+    }
+
     pub fn done(&self) -> bool {
         self.filled <= self.sold && self.slots.iter().all(|s| s.reserved() == 0)
     }

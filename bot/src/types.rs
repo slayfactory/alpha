@@ -106,6 +106,12 @@ pub enum Act {
         coin: Coin,
         sig_ms: i64,
     },
+    /// What the account holds of a coin and side (the exchange refused a close as over the position). Answered by [`Event::Position`].
+    AskPosition {
+        coin: Coin,
+        side: Side,
+        sig_ms: i64,
+    },
 }
 
 /// What the exchange said about one of our orders.
@@ -147,6 +153,15 @@ pub enum Event {
     Answer(Answer),
     /// Nothing but time: sent when a deadline the core asked for has come.
     Clock,
+    /// The account's own word: the coins of one side it holds at the exchange's `stamp_ms`.
+    Position {
+        coin: Coin,
+        side: Side,
+        qty: Qty,
+        stamp_ms: i64,
+        /// Our monotonic clock when the question it answers was written.
+        asked: Ns,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
