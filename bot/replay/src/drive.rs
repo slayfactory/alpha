@@ -143,6 +143,16 @@ impl Run<'_> {
                     sent: Ok(id),
                     ..
                 } => self.border(id, coin, side, reference, extreme),
+                // Loud in the table: a row of its own, outside the comparison.
+                Note::Alarm { coin, what } => {
+                    let ms = self
+                        .at
+                        .and_then(|at| self.tape.get(at))
+                        .map_or(0, |p| p.t_ms);
+                    let mut r = self.row(coin, Side::Long, RowKind::NoSend, ms, 0, 0, 0);
+                    r.flags = format!("alarm:{what:?}").replace(' ', "");
+                    self.rows.push(r);
+                }
                 Note::Closed { entry, usd, .. } => self.closed.push((entry, usd)),
                 Note::Sized { id, full, .. } => self.full_size(id, full, sim),
                 _ => {}
@@ -277,7 +287,11 @@ impl Run<'_> {
                 }
                 self.rows.push(r);
             }
-            Said::Accepted | Said::Rejected { .. } | Said::Cancelled { .. } => {}
+            Said::Accepted
+            | Said::Rejected { .. }
+            | Said::Cancelled { .. }
+            | Said::State { .. }
+            | Said::Unknown => {}
         }
     }
 }

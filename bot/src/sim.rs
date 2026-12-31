@@ -101,6 +101,8 @@ pub struct Sim<B> {
     /// What is held of each coin, long and short.
     held: Vec<[Qty; 2]>,
     stood_in: Vec<OrderId>,
+    /// Every order sent: (id, coins, filled, price x coins), for [`Act::Ask`].
+    book_of: Vec<(OrderId, Qty, Qty, i128)>,
     /// An exit came for a coin with no step: the run is not to be trusted.
     pub broken: bool,
 }
@@ -117,6 +119,7 @@ impl<B: Book> Sim<B> {
             heard: Vec::with_capacity(64),
             held: Vec::new(),
             stood_in: Vec::new(),
+            book_of: Vec::new(),
             broken: false,
         }
     }
@@ -161,6 +164,10 @@ impl<B: Book> Sim<B> {
     pub fn act(&mut self, act: &Act) {
         match *act {
             Act::Send(o) => self.send(o),
+            Act::Ask { id, sig_ms, .. } => {
+                let said = self.state(id);
+                self.say(id, sig_ms + self.road.order_ms, said);
+            }
             Act::Cancel { id, sig_ms, .. } => {
                 let at = sig_ms + self.road.order_ms;
                 match self.live.iter_mut().find(|l| l.o.id == id) {
@@ -179,7 +186,22 @@ impl<B: Book> Sim<B> {
         }
     }
 
+    /// The exchange's word about one order: an order it never got is unknown; a refused one is closed with nothing.
+    fn state(&self, id: OrderId) -> Said {
+        let Some(&(_, qty, filled, cost)) = self.book_of.iter().rev().find(|o| o.0 == id) else {
+            return Said::Unknown;
+        };
+        let px = cost / i128::from(filled.max(1));
+        Said::State {
+            filled,
+            left: qty - filled,
+            px: Px::try_from(px).unwrap_or(0),
+            open: self.live.iter().any(|l| l.o.id == id),
+        }
+    }
+
     fn send(&mut self, o: Order) {
+        self.book_of.push((o.id, o.qty, 0, 0));
         let arrival = o.sig_ms + self.road.order_ms;
         if o.kind == Kind::Entry {
             let key = (o.coin, o.side == Side::Short, o.sig_ms);
@@ -379,6 +401,10 @@ impl<B: Book> Sim<B> {
             }
         }
         self.say(id, ms, Said::Filled { px, qty, maker });
+        if let Some(o) = self.book_of.iter_mut().rev().find(|o| o.0 == id) {
+            o.2 += qty;
+            o.3 += i128::from(px) * i128::from(qty);
+        }
         let Some(held) = self.live.get_mut(i) else {
             return false;
         };

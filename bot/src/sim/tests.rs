@@ -237,6 +237,36 @@ fn a_market_order_takes_the_first_ms_with_a_print_of_its_side() {
     );
 }
 
+#[test]
+fn a_question_gets_the_orders_state() {
+    let ask = |id| Act::Ask {
+        id: OrderId(id),
+        coin: C,
+        sig_ms: 200,
+    };
+    let mut s = sim();
+    s.act(&order(1, Side::Long, Kind::Take, 1.0, 10.0, 100));
+    ms(&mut s, 150, &[(1.002, 4.0, true)]);
+    said(&mut s);
+    s.act(&ask(1));
+    s.act(&ask(2));
+    let state = |open| Said::State {
+        filled: coins(4.0),
+        left: coins(6.0),
+        px: px(1.0),
+        open,
+    };
+    assert_eq!(
+        said(&mut s),
+        [(1, 204, state(true)), (2, 204, Said::Unknown)]
+    );
+    s.act(&cancel(1, 200));
+    s.advance(300);
+    said(&mut s);
+    s.act(&ask(1));
+    assert_eq!(said(&mut s), [(1, 204, state(false))]);
+}
+
 struct Flat(Px);
 
 impl Book for Flat {

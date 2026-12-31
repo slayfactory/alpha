@@ -10,6 +10,9 @@
 //! The checks before a send, in this order (each a [`Note::Bounce`] with its [`Why`]): blind (silence, the warm-up, lost prints), late (16A.13),
 //! not traded (16A.3 - 4), not ours (1.3, 1.6), busy (16A.6), off (15), room (16A.5), too small (16A.10).
 //!
+//! **Nothing is dropped silently:** an answer that no lot holds is a [`Alarm::Stranger`], and a fill among them is also asked about. A lot
+//! frees its slot only when [`Lot::done`]: every order dead by the exchange's word and the coins adding up to zero.
+//!
 //! **Blind** until this coin's 1 040 s of bars are whole (from its first print, or the first after a silence). A long on an off-list coin also
 //! waits for its 240 closed minutes; a list coin does not read them.
 
@@ -19,7 +22,8 @@ use crate::coin::{listed, toward_extreme, Rules, Still};
 use crate::exits::{Ids, Lot, Plan};
 use crate::size::{self, coins, fits, stop_share, Risk, StopShare};
 use crate::types::{
-    usd_of, Answer, Coin, Event, Note, Ns, Out, Print, Px, Side, Timed, Usd, Why, NS_IN_MS,
+    usd_of, Act, Alarm, Answer, Coin, Event, Note, Ns, OrderId, Out, Print, Px, Said, Side, Timed,
+    Usd, Why, NO_COIN, NS_IN_MS,
 };
 
 /// 1.6: completed minutes before the stick's minute that a still coin needs behind it.
@@ -27,6 +31,8 @@ const STILL_MINUTES: i64 = 240;
 /// The warm-up of the exit's MACD: what a coin with lost prints waits (40 x 104 bars of 0.25 s).
 const WARM_MS: i64 = 1_040_000;
 const MINUTE_MS: i64 = 60_000;
+/// The last orders sent, to name the coin of an answer no lot holds.
+const RECENT: usize = 1_024;
 
 /// Version 4's values are the default.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -110,6 +116,8 @@ struct CoinState {
     epoch: u32,
     pending: bool,
     active: bool,
+    /// [`CoinState::lots_due`] as of the last [`Bot::sync`]: every path that touches a lot ends there.
+    due: Option<Ns>,
 }
 
 fn macds() -> (Macd, Macd) {
@@ -137,6 +145,7 @@ impl CoinState {
             epoch: 0,
             pending: false,
             active: false,
+            due: None,
         }
     }
 
@@ -152,6 +161,7 @@ impl CoinState {
 
     /// The bars that the print or the clock closes go to the wave, the blow and the lots' colour.
     fn close_bars(&mut self, print: Option<&Print>, at: Ns, ids: &mut Ids, out: &mut Out) {
+        let active = self.active;
         let (wave, exit, blow, lots, warm) = (
             &mut self.wave,
             &mut self.exit,
@@ -163,8 +173,10 @@ impl CoinState {
             blow.on_bar(&wave.push(end, close));
             let bar = exit.push(end, close);
             *warm |= bar.hist.is_some();
-            for held in lots.iter_mut().flatten() {
-                held.lot.on_bar(&bar, at, ids, out);
+            if active {
+                for held in lots.iter_mut().flatten() {
+                    held.lot.on_bar(&bar, at, ids, out);
+                }
             }
         };
         match print {
@@ -205,6 +217,7 @@ pub struct Bot<D: Depth = NoDepth> {
     depth: D,
     coins: Vec<CoinState>,
     ids: Ids,
+    recent: Box<[(OrderId, u16)]>,
     risk: Risk,
     /// Coins whose blow waits for 1 ms of silence.
     pending: Vec<u16>,
@@ -238,6 +251,7 @@ impl<D: Depth> Bot<D> {
             set,
             depth,
             ids: Ids::default(),
+            recent: vec![(OrderId(0), 0); RECENT].into_boxed_slice(),
             risk: Risk::default(),
             pending: Vec::with_capacity(n),
             active: Vec::with_capacity(n),
@@ -295,6 +309,13 @@ impl<D: Depth> Bot<D> {
             Event::Print(p) => self.print(&p, t.at, out),
             Event::Clock => self.clock(t.at, out),
         }
+        for act in out.acts() {
+            if let Act::Send(o) = act {
+                if let Some(r) = self.recent.get_mut(o.id.0 as usize % RECENT) {
+                    *r = (o.id, o.coin.0);
+                }
+            }
+        }
     }
 
     pub fn deadline(&self) -> Option<Ns> {
@@ -308,7 +329,7 @@ impl<D: Depth> Bot<D> {
         }
         for &c in &self.active {
             let c = self.coins.get(usize::from(c));
-            due = sooner(due, c.and_then(CoinState::lots_due));
+            due = sooner(due, c.and_then(|c| c.due));
         }
         due
     }
@@ -366,6 +387,27 @@ impl<D: Depth> Bot<D> {
                 return;
             }
         }
+        self.stranger(a, at, out);
+    }
+
+    /// An answer no lot holds: a man is told, and a fill is asked about.
+    fn stranger(&self, a: &Answer, at: Ns, out: &mut Out) {
+        let coin = self
+            .recent
+            .get(a.id.0 as usize % RECENT)
+            .filter(|r| r.0 == a.id)
+            .map_or(NO_COIN, |r| Coin(r.1));
+        out.note(Note::Alarm {
+            coin,
+            what: Alarm::Stranger { id: a.id },
+        });
+        if matches!(a.said, Said::Filled { .. }) && coin != NO_COIN {
+            out.act(Act::Ask {
+                id: a.id,
+                coin,
+                sig_ms: at.div_euclid(NS_IN_MS),
+            });
+        }
     }
 
     fn print(&mut self, p: &Print, at: Ns, out: &mut Out) {
@@ -383,8 +425,10 @@ impl<D: Depth> Bot<D> {
         c.since_ms.get_or_insert(p.t_ms);
         c.close_bars(Some(p), at, &mut self.ids, out);
         c.still.print(p.t_ms, p.px);
-        for held in c.lots.iter_mut().flatten() {
-            held.lot.on_print(p, at, &mut self.ids, out);
+        if c.active {
+            for held in c.lots.iter_mut().flatten() {
+                held.lot.on_print(p, at, &mut self.ids, out);
+            }
         }
         // the bounce belongs to the ms before this print
         let bounces = c.blow.on_print(p, at);
@@ -560,7 +604,7 @@ impl<D: Depth> Bot<D> {
             .active
             .iter()
             .copied()
-            .find(|&c| due(coins.get(usize::from(c)).and_then(CoinState::lots_due)));
+            .find(|&c| due(coins.get(usize::from(c)).and_then(|c| c.due)));
         let Some(coin) = lot else {
             return;
         };
@@ -578,19 +622,22 @@ impl<D: Depth> Bot<D> {
         let Some(c) = self.coins.get_mut(usize::from(coin)) else {
             return;
         };
-        for slot in &mut c.lots {
-            if let Some(held) = slot.as_ref().filter(|h| h.lot.done()) {
-                // 15 counts the lots that happened, not the orders
-                if held.lot.filled() > 0 {
-                    self.risk.lot(&self.set.size, held.small);
+        if c.active {
+            for slot in &mut c.lots {
+                if let Some(held) = slot.as_ref().filter(|h| h.lot.done()) {
+                    // 15 counts the lots that happened, not the orders
+                    if held.lot.filled() > 0 {
+                        self.risk.lot(&self.set.size, held.small);
+                    }
+                    *slot = None;
                 }
-                *slot = None;
             }
-        }
-        if c.active && c.lots.iter().all(Option::is_none) {
-            c.active = false;
-            drop_from(&mut self.active, coin);
-            drop_from(&mut self.flat, coin);
+            if c.lots.iter().all(Option::is_none) {
+                c.active = false;
+                drop_from(&mut self.active, coin);
+                drop_from(&mut self.flat, coin);
+            }
+            c.due = c.lots_due();
         }
         let wanted = c.blow.deadline().is_some();
         if wanted != c.pending {
