@@ -13,7 +13,7 @@ $BIN/alpha-look assembly --bars $W/m42 --range $N/2026-02-01_2026-07-31 2026-02-
   --range $R 2026-10-01 $L $S/all 0 0 0 --site-flight 4 --tape $STORE --threads 8 --out $O --site 4 3 2 1 --quotes $Q/quotes-fj.tsv $Q/quotes-augsep.tsv $S/all/quotes-oct.tsv \
   --size-out $W/size --size-from 1 --size-flight 4 > $O/count.log 2>&1 ||
   { tail -8 $O/count.log; exit 1; }
-grep '^still-short' $O/count.log | sort -u > $O/still-short.tsv || true
+grep -P '^still-short\t' $O/count.log | sort -u > $O/still-short.tsv || true
 wall count; s=$(date +%s)
 printf 'all 0 1 f 0 0 500 100 0.3333333333333333\nshare10 0 1 p 1000 100 500 10 0.3333333333333333\n' > $O/spec4
 printf 'all 0 1 f 0 0 500 100 0.5\nshare10 0 1 p 1000 100 500 10 0.5\n' > $O/spec123
