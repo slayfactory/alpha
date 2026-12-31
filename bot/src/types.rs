@@ -165,6 +165,8 @@ pub enum Why {
     WaveOver,
     /// The connections were silent, or the warm-up is not whole (16A.13).
     Blind,
+    /// The launch rule has switched the robot off (spec 15).
+    Off,
 }
 
 /// A line of the bot's own record. It leaves the core beside the orders and is written by another thread.
@@ -178,6 +180,14 @@ pub enum Note {
         reference: Px,
         extreme: Px,
         sent: Result<OrderId, Why>,
+    },
+    /// A 3 - 5 % stick that turned back (spec «C»): only written down, never sent.
+    Stick {
+        coin: Coin,
+        side: Side,
+        sig_ms: i64,
+        reference: Px,
+        extreme: Px,
     },
     /// The size of an order and both factors of the border (spec 8.3).
     Sized {
