@@ -260,6 +260,38 @@ fn two_coins_cannot_both_take_the_500() {
 }
 
 #[test]
+fn an_answer_no_lot_holds_is_told_and_a_fill_is_asked_about() {
+    let mut r = Rig::new(Settings::default(), &[rules(1_000)], NoBook, Vec::new());
+    two_fall(&mut r, 1);
+    let id = r.sends()[0].id;
+    r.pump((H + 2_100_000) * NS_IN_MS);
+    assert_eq!(r.bot.lots(), 0);
+    let fill = |id| {
+        Event::Answer(Answer {
+            id,
+            stamp_ms: H + 2_100_000,
+            said: Said::Filled {
+                px: p(94_000),
+                qty: E8,
+                maker: true,
+            },
+        })
+    };
+    let at = (H + 2_100_004) * NS_IN_MS;
+    r.give(at, fill(id));
+    let alarm = |coin, id| Note::Alarm {
+        coin,
+        what: Alarm::Stranger { id },
+    };
+    assert_eq!(r.notes.last(), Some(&alarm(Coin(0), id)));
+    assert!(matches!(r.acts.last(), Some(Act::Ask { id: asked, .. }) if *asked == id));
+    let acts = r.acts.len();
+    r.give(at, fill(OrderId(999)));
+    assert_eq!(r.notes.last(), Some(&alarm(NO_COIN, OrderId(999))));
+    assert_eq!(r.acts.len(), acts);
+}
+
+#[test]
 fn a_refusal_ends_the_blow() {
     let t = H + 2_000_000;
     let refused = vec![(Coin(0), Side::Long, t + 1)];
