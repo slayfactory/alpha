@@ -16,6 +16,13 @@ FD=$(dayno $F); LD=$(dayno $L)
 CUT=$(( (FD * 86400 - 1860) * 1000 ))
 ram() { while [ "$(free -g | awk '/^Mem/{print $7}')" -lt ${1:-8} ]; do echo "waiting for RAM"; sleep 30; done; }
 lock() { . $A/engine-lock.sh; PRIORITY=research P42_LOCKPY=$A/engine_lock.py p42_lock_acquire || exit 1; echo "lock taken $(date -u +%T)"; }
+# a run before with a dead link reads as «no book» or «no tick file»: stop before anything reads it (old directories: `drop.sh`)
+base_links() {
+  local n
+  [ -d $PREV/store ] && [ -d $PREV/pass/all/store ] || { echo "STOP: no base store in $PREV (set PREV)"; exit 1; }
+  n=$(find $PREV/ -xtype l | wc -l)
+  [ $n = 0 ] || { echo "STOP: $n dead links in the base $PREV"; find $PREV/ -xtype l -printf '  %p -> %l\n' | sed -n 1,3p; exit 1; }
+}
 unlock() { p42_lock_release; exec 9>&-; echo "lock released $(date -u +%T)"; }
 wall() { echo "wall $1 $(( $(date +%s) - s )) s"; }
 # hours of the new days the quote vendor did not have (`<coin>/<day>-HH.missing` in the warm store; the walk and the judge go on

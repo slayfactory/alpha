@@ -5,6 +5,7 @@
 # usage (srv): run.sh <first> <last> list|engine|gate|merge|walk
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
+base_links
 stage=${3:?list|engine|gate|merge|walk}
 OCTX=/data/tk1125/retune-v3/ctx/one; U=/data/p42-tk621/universe
 ENGINE=/tmp/tk1125-br/bin-engine/alpha-wickentry; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a; LOOK=$BIN/alpha-look

@@ -4,6 +4,7 @@
 # usage (srv): data.sh <first> <last>
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
+base_links
 W25=/data/tk1125/week1225; FILL=/data/tk855/bin/alpha-live.tk885
 cd $W; mkdir -p dl; s=$(date +%s)
 bash $GLUE/coverage.sh $F $L $W/cov

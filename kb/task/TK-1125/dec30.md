@@ -148,3 +148,12 @@ The archive's files came out at 08:16 UTC. Steps, s: data 182, list 177, engine 
 ## How
 
 `tools/p42/tk1125/new-day/`: `wait.sh` / `day.sh` (the chain to the staged site), `rows.sh` (the rows beside the versions; `page.py` prints them), `compare.sh` (two runs file by file). C = `d4 life=40 caps=300 room=500 resting=on`, B = the same with `beside=pair`, A = with `beside=room` (`room-left.md`), judged at the send, `alpha-rows --blows`.
+
+## Dead links after the removals (31.12)
+
+- Removed (UTC): `day28` 09:52 - 09:53; `day29b` and `dec28` 11:39 - 11:42. Every step of 30 December had ended by 11:37; nothing linked into `day28`. The December tables were written at 11:10.
+- 19 - 29 December, stored run of 29.12 -> last run: exits 1 198 | 1 198 rows (1 186 walked, 12 no answer), rows identical; sends 2 058 | 2 058, identical; lot rows 464 | 464, 8 differ.
+- The 8: two sends with no picture of the book on 20.12 (BTWUSDT stick, TAKEUSDT version 4), four grids each. The charge for such an exit is the mean of the worst quarter of its band over the range read, and the range grew by 30.12: +21.78 and +6.45 bps. Not the links, not `aad4dd949` (0 empty books here). With the old 8 the rows move by at most 0.2 $.
+- `day30` held 11 502 dead links (6 168 under `pass/`, 5 334 under `rows/` through them), all from `day29b`, `dec28`: 2 818 to `/data/tk1125/book-store`, 302 to `newdays`, 2 852 copied from `/tmp/tk1125-exam2`, 196 copied from the two archives on the box. After: 0.
+- Guard: `data.sh` and `run.sh` stop on a dead link anywhere in `PREV` (`env.sh`, `base_links`); old chain directories go by `new-day/drop.sh`, which refuses while a link outside them points in.
+- Left: the old `/dev/shm/tk1125-day29` holds 6 086 dead links; not a base of any run of 30 December, but the doubling's dry proof `t18` (11:53 - 12:38) read its books through them (`BOOKSFROM`), 38 files compared, bad=1: it counts only after a repeat on a repaired store. The 31.12 load needs `PREV=/dev/shm/tk1125-day30`: the default names the removed `dec28`, so it stops.
