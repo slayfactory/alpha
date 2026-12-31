@@ -1,0 +1,276 @@
+//! TK-1129, the verifier's attacks on `bot/net` and the real maker of `bot/hands` @ c5dee0ac6 over loopback, and the split of the 69 us.
+//! On srv: `sed 's#^//!#//#' loopback.rs > loopback_inc.rs` in `bot/hands/tests/`, this file as `netprobe.rs`, then
+//! `cargo test --release -p alpha-bot-hands --test netprobe -- --nocapture --test-threads 1`.
+
+include!("loopback_inc.rs");
+
+use alpha_bot_hands::link::{Got, Maker as _, Text, Want};
+use alpha_bot_wire::recover::List;
+use alpha_bot_wire::Writer;
+use std::sync::mpsc::channel;
+
+/// A TLS server that gives each connection to `on`.
+fn server(on: impl Fn(Tls) + Send + Sync + 'static) -> (u16, Arc<ClientConfig>) {
+    let made = rcgen::generate_simple_self_signed(vec!["127.0.0.1".into()]).unwrap();
+    let cert = made.cert.der().clone();
+    let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(made.key_pair.serialize_der()));
+    let p = Arc::new(rustls::crypto::ring::default_provider());
+    let config = Arc::new(
+        ServerConfig::builder_with_provider(p.clone())
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(vec![cert.clone()], key)
+            .unwrap(),
+    );
+    let mut roots = RootCertStore::empty();
+    roots.add(cert).unwrap();
+    let client = ClientConfig::builder_with_provider(p)
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let on = Arc::new(on);
+    std::thread::spawn(move || {
+        for sock in l.incoming().flatten() {
+            let (on, config) = (on.clone(), config.clone());
+            std::thread::spawn(move || {
+                sock.set_nodelay(true).unwrap();
+                on(StreamOwned::new(ServerConnection::new(config).unwrap(), sock));
+            });
+        }
+    });
+    (port, Arc::new(client))
+}
+
+const UPGRADE: &[u8] = b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n\r\n";
+
+fn wait(c: &mut Conn, ms: u64) -> (Vec<String>, Option<String>) {
+    let (mut got, end) = (Vec::new(), Instant::now() + Duration::from_millis(ms));
+    while Instant::now() < end {
+        if let Err(e) = c.poll(|p, _| got.push(String::from_utf8_lossy(p).into_owned())) {
+            return (got, Some(e.to_string()));
+        }
+    }
+    (got, None)
+}
+
+/// An order written on a connection the far end does not read; the bot drops the connection; then the far end reads on.
+#[test]
+fn an_order_outlives_its_connection() {
+    let (tell, told) = channel::<Vec<String>>();
+    let tell = std::sync::Mutex::new(tell);
+    let (port, tls) = server(move |mut t| {
+        request(&mut t).unwrap();
+        t.write_all(UPGRADE).unwrap();
+        t.flush().unwrap();
+        std::thread::sleep(Duration::from_millis(500));
+        let mut got = Vec::new();
+        while let Ok((_, body)) = read_frame(&mut t) {
+            got.push(String::from_utf8_lossy(&body).into_owned());
+        }
+        tell.lock().unwrap().send(got).unwrap();
+    });
+    let mut c = Conn::open("127.0.0.1", port, "/ws-fapi/v1", tls, false).unwrap();
+    c.send_bytes(b"{\"id\":\"n1\"}").unwrap();
+    drop(c);
+    println!("written, then the connection dropped by the bot: the far end still reads {:?}", told.recv_timeout(Duration::from_secs(5)));
+}
+
+/// The far end stops reading: sends until one fails; then it reads all that came. The failed one must not be whole there.
+#[test]
+fn a_failed_write_is_never_whole() {
+    let (tell, told) = channel::<Vec<usize>>();
+    let tell = std::sync::Mutex::new(tell);
+    let (port, tls) = server(move |mut t| {
+        request(&mut t).unwrap();
+        t.write_all(UPGRADE).unwrap();
+        t.flush().unwrap();
+        std::thread::sleep(Duration::from_millis(1_500));
+        let mut got = Vec::new();
+        while let Ok((_, body)) = read_frame(&mut t) {
+            got.push(String::from_utf8_lossy(&body).split(' ').next().unwrap().parse().unwrap());
+        }
+        tell.lock().unwrap().send(got).unwrap();
+    });
+    let mut wrong = 0;
+    let mut stuck = Vec::new();
+    for size in [230_usize, 1_000, 7_001, 16_000] {
+        let mut c = Conn::open("127.0.0.1", port, "/ws-fapi/v1", tls.clone(), false).unwrap();
+        c.set_send_wait(Duration::from_millis(5));
+        let mut k = 0;
+        let t = loop {
+            let text = format!("{k} {}", "x".repeat(size));
+            let t = Instant::now();
+            if c.send_bytes(text.as_bytes()).is_err() {
+                break t.elapsed();
+            }
+            k += 1;
+        };
+        drop(c);
+        let got = told.recv_timeout(Duration::from_secs(8)).unwrap();
+        wrong += u32::from(got.contains(&k));
+        stuck.push((size, k, got.len(), t.as_millis()));
+    }
+    println!("sends until one fails, (bytes, sent, read there, the failed one held the thread ms): {stuck:?}; the failed one read whole: {wrong}");
+}
+
+/// Half a frame, then the end; and a whole message in one read with the end of TLS.
+#[test]
+fn cuts() {
+    let (port, tls) = server(|mut t| {
+        let head = request(&mut t).unwrap();
+        t.write_all(UPGRADE).unwrap();
+        t.flush().unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        if head.starts_with("GET /half") {
+            t.write_all(&[0x81, 40]).unwrap();
+            t.write_all(b"{\"id\":\"n1\",\"sta").unwrap();
+            t.flush().unwrap();
+            let _ = t.sock.shutdown(std::net::Shutdown::Both);
+        } else {
+            let mut f = vec![0x81, 11];
+            f.extend(b"{\"fill\":\"1\"}"[..11].iter());
+            t.conn.writer().write_all(&f).unwrap();
+            t.conn.send_close_notify();
+            let mut all = Vec::new();
+            while t.conn.wants_write() {
+                t.conn.write_tls(&mut all).unwrap();
+            }
+            t.sock.write_all(&all).unwrap();
+            std::thread::sleep(Duration::from_millis(300));
+        }
+    });
+    for path in ["/half", "/last"] {
+        let mut c = Conn::open("127.0.0.1", port, path, tls.clone(), false).unwrap();
+        println!("cut {path}: {:?}", wait(&mut c, 400));
+    }
+}
+
+/// What the error of a refused upgrade says of the path (it holds the listen key).
+#[test]
+fn a_refused_upgrade() {
+    let (port, tls) = server(|mut t| {
+        let head = request(&mut t).unwrap();
+        let path = head.split(' ').nth(1).unwrap().to_string();
+        let _ = t.write_all(format!("HTTP/1.1 301 Moved\r\nLocation: https://elsewhere{path}\r\n\r\n").as_bytes());
+        let _ = t.flush();
+        std::thread::sleep(Duration::from_millis(200));
+    });
+    let e = Conn::open("127.0.0.1", port, "/private/ws/LISTENKEY", tls, false).err().map(|e| e.to_string());
+    println!("an upgrade answered 301 with the path in it, the error's text (printed by real.rs:73): {e:?}");
+}
+
+/// The real maker: a list that never answers, then an order connection is wanted.
+#[test]
+fn a_hanging_list_holds_the_connections() {
+    let (port, tls) = server(|mut t| {
+        let head = request(&mut t).unwrap_or_default();
+        if head.contains("Upgrade: websocket") {
+            t.write_all(UPGRADE).unwrap();
+            t.flush().unwrap();
+        }
+        std::thread::sleep(Duration::from_secs(60));
+    });
+    let host = ("127.0.0.1".to_string(), port);
+    let hosts = Hosts { api: host.clone(), stream: host.clone(), rest: host, tls };
+    let mut m = Maker::start(hosts, b"MADEUPKEY").unwrap();
+    let t = Instant::now();
+    assert!(m.want(Want::Api(0)));
+    while m.got().is_none() {}
+    let alone = t.elapsed();
+    let t = Instant::now();
+    assert!(m.want(Want::Get(List::OpenOrders, Text::new(b"/fapi/v1/openOrders?x").unwrap())));
+    assert!(m.want(Want::Api(0)));
+    loop {
+        std::thread::sleep(Duration::from_millis(5));
+        if let Some(Got::Api(..)) = m.got() {
+            break;
+        }
+        if t.elapsed() > Duration::from_secs(58) {
+            break;
+        }
+    }
+    println!("an order connection made alone in {alone:?}; behind one list that never answers in {:?}", t.elapsed());
+}
+
+fn quantiles(v: &mut [i64]) -> String {
+    v.sort_unstable();
+    let at = |q: usize| v[(v.len() - 1) * q / 100] as f64 / 1_000.0;
+    format!("{:.1} | {:.1}", at(50), at(99))
+}
+
+/// The split of the total: read, wait and parse, the act; plain and with the order's text written once a turn to a side buffer.
+#[test]
+fn the_split() {
+    let n: usize = std::env::var("SPLIT_N").ok().and_then(|v| v.parse().ok()).unwrap_or(400);
+    let (port, tls) = exchange();
+    let host = ("127.0.0.1".to_string(), port);
+    let hosts = Hosts { api: host.clone(), stream: host.clone(), rest: host, tls: tls.clone() };
+    let coins = Coins::new(vec![Contract { symbol: Symbol::new(b"BTCUSDT").unwrap(), tick: 1_000_000, step: 100_000 }]);
+    let mut der = vec![0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20];
+    der.extend([7; 32]);
+    let account = || Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap();
+    let maker = Maker::start(hosts, b"MADEUPKEY").unwrap();
+    let mut hands = Hands::new(7, account(), coins.clone(), maker, NoGuard, None);
+    let side = Writer::new(8, account());
+    let mut scratch = Vec::with_capacity(1_024);
+    let _ = pin(2);
+    while !hands.open_for_entries(now_ns()) {
+        hands.poll(now_ns());
+        while hands.told().is_some() {}
+    }
+    let mut feed = Conn::open("127.0.0.1", port, "/feed", tls, true).unwrap();
+    // [plain, warm, text] x [total, read, before the act, act]
+    let mut v: Vec<[Vec<i64>; 4]> = (0..2).map(|_| std::array::from_fn(|_| Vec::with_capacity(2 * n))).collect();
+    let mut turns = Vec::with_capacity(1 << 20);
+    let mut texts = Vec::with_capacity(2 * n);
+    let (mut trades, mut sent) = (0_u32, 0_u32);
+    while v.iter().any(|k| k[0].len() < n) {
+        // blocks of 40 orders by turns, so that the machine's load falls on both alike
+        let mode = usize::from(sent / 40 % 2 == 1);
+        let t = now_ns();
+        hands.poll(t);
+        while hands.told().is_some() {}
+        if turns.len() < turns.capacity() {
+            turns.push(now_ns() - t);
+        }
+        let order = |id: u32, px: i64, now: i64| Act::Send(Order { id: OrderId(id), coin: Coin(0), side: Side::Long, kind: Kind::Take, px, qty: E8 / 10, sig_ms: now / NS_IN_MS });
+        if mode == 1 {
+            let _ = side.act(&order(5, 43_187 * E8, t), &coins, (t / NS_IN_MS) as u64, &mut scratch);
+            std::hint::black_box(&scratch);
+        }
+        feed.poll(|payload, stamp| {
+            let trade = json::parse(payload).expect("a trade");
+            let px = trade.get(b"p").and_then(Val::dec).expect("a price");
+            trades += 1;
+            if !trades.is_multiple_of(EVERY) {
+                return;
+            }
+            sent += 1;
+            let act = order(1_000 + sent, px, t);
+            let a = now_ns();
+            // every fifth plain order: the text alone, as cold as the act would find it
+            if mode == 0 && sent % 5 == 0 {
+                let _ = side.act(&act, &coins, (t / NS_IN_MS) as u64, &mut scratch);
+                texts.push(now_ns() - a);
+                return;
+            }
+            hands.act(&act, a);
+            let b = now_ns();
+            if sent > 40 {
+                for (to, x) in v[mode].iter_mut().zip([b - stamp.rx_ns, stamp.got_ns - stamp.rx_ns, a - stamp.got_ns, b - a]) {
+                    to.push(x);
+                }
+            }
+        })
+        .expect("the feed");
+    }
+    for (k, name) in v.iter_mut().zip(["plain", "text kept warm"]) {
+        let q: Vec<String> = k.iter_mut().map(|s| quantiles(s)).collect();
+        println!("{name}, us at 50 | 99: total {}; stamp to the read's return {}; to the act (TLS, parse) {}; the act (text, TLS, write, books) {} (n {})", q[0], q[1], q[2], q[3], k[0].len());
+    }
+    println!("the text alone, cold {}; one empty turn of the hands {}", quantiles(&mut texts), quantiles(&mut turns));
+}
