@@ -3,6 +3,7 @@
 //! counter: a fixed 500 $ at 1x, the engine's fill cap alone, with and without the launch brake. Nothing is chosen here.
 //!
 //! usage: dec28 book <first> <last> <name> <size dir> <share of the take> <fills dir | -> <out dir>
+//!        dec28 year <first> <last> <name> <size dir from February> <share of the take> <out dir>
 //!        dec28 sticks <first> <last> <blows.tsv> <days.tsv> <daily.tsv> <blow-orders.tsv> <cell> <out dir>
 //!        (`first`, `last` = the new days, as days since 1970)
 
@@ -16,6 +17,7 @@ pub const GMT4: i64 = 4 * 3_600_000;
 pub const DAY_MS: i64 = 86_400_000;
 
 /// Days since 1970 of the days the periods start and end at.
+pub const FEB1: i64 = 20_485;
 pub const OCT1: i64 = 20_727;
 pub const NOV1: i64 = 20_758;
 pub const DEC1: i64 = 20_788;
@@ -61,6 +63,12 @@ fn run(args: &[String]) -> Result<(), String> {
                 .map_err(|_| format!("not a share: {half}"))?;
             book::run(New::parse(first, last)?, name, dir, half, fills, out)
         }
+        [stage, first, last, name, dir, half, out] if stage == "year" => {
+            let half = half
+                .parse::<f64>()
+                .map_err(|_| format!("not a share: {half}"))?;
+            book::months(New::parse(first, last)?, name, dir, half, out)
+        }
         [stage, first, last, blows, days, daily, orders, cell, out] if stage == "sticks" => {
             sticks::run(
                 New::parse(first, last)?,
@@ -72,7 +80,7 @@ fn run(args: &[String]) -> Result<(), String> {
                 out,
             )
         }
-        _ => Err("usage: dec28 book|sticks ...".to_string()),
+        _ => Err("usage: dec28 book|year|sticks ...".to_string()),
     }
 }
 
