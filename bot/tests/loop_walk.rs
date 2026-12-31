@@ -93,6 +93,8 @@ struct Exchange {
     rng: Rng,
     live: Vec<Resting>,
     heard: VecDeque<(i64, Answer)>,
+    /// Each order sent by its id: (id, coins, filled, price), for `Act::Ask`. Fixed: the exchange is inside the counted region.
+    sent: Vec<(OrderId, Qty, Qty, Px)>,
     /// Coins held, long and short of each coin.
     held: Vec<[Qty; 2]>,
     entries: u64,
@@ -105,6 +107,7 @@ impl Exchange {
             rng: Rng(0x9e37_79b9_7f4a_7c15),
             live: Vec::with_capacity(4_096),
             heard: VecDeque::with_capacity(4_096),
+            sent: vec![(OrderId(0), 0, 0, 0); 4_096],
             held: vec![[0; 2]; coins],
             entries: 0,
             fills: 0,
@@ -125,6 +128,8 @@ impl Exchange {
     fn act(&mut self, act: &Act, ms: i64) {
         match *act {
             Act::Send(o) => {
+                let px = if o.kind == Kind::Market { E8 } else { o.px };
+                self.sent[o.id.0 as usize % 4_096] = (o.id, o.qty, 0, px);
                 if o.kind == Kind::Entry {
                     self.entries += 1;
                 }
@@ -140,6 +145,20 @@ impl Exchange {
                     self.say(o.id, ms, Said::Accepted);
                 }
                 self.live.push(Resting { o, left: o.qty });
+            }
+            Act::Ask { id, .. } => {
+                let (known, qty, filled, px) = self.sent[id.0 as usize % 4_096];
+                let said = if known == id {
+                    Said::State {
+                        filled,
+                        left: qty - filled,
+                        px,
+                        open: self.live.iter().any(|r| r.o.id == id),
+                    }
+                } else {
+                    Said::Unknown
+                };
+                self.say(id, ms, said);
             }
             Act::Cancel { id, .. } => match self.live.iter().position(|r| r.o.id == id) {
                 Some(i) => {
@@ -191,6 +210,7 @@ impl Exchange {
             }
             let sign = if kind == Kind::Entry { 1 } else { -1 };
             self.held[usize::from(coin.0)][k] += sign * qty;
+            self.sent[id.0 as usize % 4_096].2 += qty;
             self.fills += 1;
             let px = if market { E8 } else { px };
             self.say(
