@@ -26,7 +26,7 @@ blow; with a lot open a cut of the feed, a cut of the orders' connections, a kil
 live over the same tape send the same four fields of each order (market, buy, price, quantity).
 
 **Speed** (`road.rs`, srv, loopback, kernel's receive stamp to the return of the order's write, n 1 000): with `--spin` **73 / 166 µs** and 84 / 416 (two
-runs, load 5) beside the hands alone 74 / 165 in the same minutes (69 / 142 in `hands.md`); without `--spin`, as started by
+runs, load 5) beside the hands alone 74 / 165 and 70 / 137 in the same minutes (69 / 142 in `hands.md`); without `--spin`, as started by
 default, 161 / 581 and 177 / 768: the thread's 1 ms sleep, so `live` should be started with `--spin`.
 
 **Only live orders can show:** everything in `hands.md`; whether the start's `positionSide/dual` and `positionRisk` reads parse as
@@ -34,5 +34,6 @@ made here; how often the real first answer differs from the simulator's (a take 
 
 **Not covered**
 - `dry` sees no account: `AskPosition` is only logged.
-- The core's accounting of fills is under repair on `t3/tk1129-loop`; it is not in this build.
+- The core's repaired accounting (`t3/tk1129-loop` @ 3ed09c65f) is in this build; with it an order that never arrived stays
+  in doubt 4.0 s (1.07 s before).
 - A restart does not give the core its lots back: they are closed. The day's brake and launch count are kept in `state.txt`.

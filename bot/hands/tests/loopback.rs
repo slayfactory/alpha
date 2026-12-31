@@ -273,6 +273,7 @@ fn an_order_leaves_from_the_deciding_thread_without_an_allocation() {
                 px,
                 qty: E8 / 10,
                 sig_ms: now / NS_IN_MS,
+                at_ms: now / NS_IN_MS,
             });
             hands.act(&act, now_ns());
             if sent > warm && took.len() < took.capacity() {

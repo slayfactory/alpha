@@ -7,7 +7,7 @@ flat by the exchange's count, at most 304 $ held, guard quiet; a killed bot is s
 closes what agrees, and opens nothing on what does not.
 
 **An order in doubt** (made road 4 ms each way; live, add the real road): cut connection 8 ms; silent connection 505 ms; an order
-that never arrived 1.07 s. A request unanswered 500 ms is asked about on the spare; closes are asked first, entries last.
+that never arrived 4.0 s (the core asks twice, 3 s apart; 1.07 s before its accounting was repaired). A request unanswered 500 ms is asked about on the spare; closes are asked first, entries last.
 
 **Never sold twice** (bot and guard): the guard sells after 1 s without a pulse; a bot whose own last pulse is over 700 ms old sends
 nothing until the guard answers that it has not fired; a guard that has fired says so for good. It only closes.

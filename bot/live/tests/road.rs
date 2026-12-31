@@ -218,6 +218,7 @@ impl Core for Driven {
             px: p.px,
             qty: E8 / 10,
             sig_ms: t.at / NS_IN_MS,
+            at_ms: t.at / NS_IN_MS,
         });
         self.live.rig.hands.act(&act, t.at);
     }

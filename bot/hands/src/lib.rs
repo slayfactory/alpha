@@ -87,6 +87,8 @@ pub enum Told {
         side: Side,
         qty: Qty,
         stamp_ms: i64,
+        /// When the list that answers was asked for, by our clock.
+        asked: Ns,
     },
 }
 
@@ -214,6 +216,8 @@ struct Desk<M: Maker, P: Pulse> {
     held: bool,
     /// [`Act::AskPosition`]s under way: (coin, side, coins the list has shown).
     positions_asked: [Option<(Coin, Side, Qty)>; ASKED],
+    /// When the last positions list was asked for.
+    positions_sent: Ns,
 }
 
 pub struct Hands<M: Maker, P: Pulse> {
@@ -277,6 +281,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 out: Vec::with_capacity(REQUEST_MAX),
                 held: false,
                 positions_asked: [None; ASKED],
+                positions_sent: 0,
             },
         }
     }
@@ -542,6 +547,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         self.desk.settle.end(list);
         if list == List::Positions {
             let stamp_ms = now.div_euclid(NS_IN_MS);
+            let asked = self.desk.positions_sent;
             for i in 0..ASKED {
                 if let Some((coin, side, qty)) =
                     self.desk.positions_asked.get_mut(i).and_then(Option::take)
@@ -551,6 +557,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                         side,
                         qty,
                         stamp_ms,
+                        asked,
                     });
                 }
             }
@@ -618,6 +625,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 px: 0,
                 qty: h.qty,
                 sig_ms,
+                at_ms: sig_ms,
             });
             self.put(&act, now);
         }
@@ -782,6 +790,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         recover::open_orders(&d.writer, ms, &mut d.out);
         d.get(List::OpenOrders);
         recover::positions(&d.writer, ms, &mut d.out);
+        d.positions_sent = now;
         d.get(List::Positions);
     }
 }

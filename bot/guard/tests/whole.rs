@@ -652,12 +652,12 @@ fn an_order_lost_on_its_way_is_settled_in_a_known_time() {
         lose_request: 1_000,
         ..Faults::default()
     };
-    // (what, the fault, the questions it takes, the bound, ms). An order that never arrived is dead after two `Unknown`s said
-    // 1 s or more after its send: the question at 500 ms does not count.
+    // (what, the fault, the questions it takes, the bound, ms). An order that never arrived is dead after `Unknown` to two questions
+    // 3 s apart, the first 1 s or more after its send: here the questions near 1 s and near 4 s.
     for (what, fault, questions, bound) in [
         ("cut", cut, 1, 100),
         ("silent", silent, 1, 600),
-        ("never arrived", lost, 3, 1_200),
+        ("never arrived", lost, 6, 4_200),
     ] {
         let mut w = World::new(names(COINS), flat_20(), 3, None);
         let mut tape = Tape::new(99);

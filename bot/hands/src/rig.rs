@@ -107,6 +107,7 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
                     side,
                     qty,
                     stamp_ms,
+                    asked,
                 } => self.event(
                     Timed {
                         at: now,
@@ -115,6 +116,7 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
                             side,
                             qty,
                             stamp_ms,
+                            asked,
                         },
                     },
                     record,

@@ -688,10 +688,13 @@ fn a_kill_and_a_restart_with_a_lot_open_end_flat() {
     assert!(lock(&saved.0).expect("a state").ledger.flat());
 }
 
+/// (market, buy, price, quantity) of an order, in the order sent.
+type Sent = Arc<Mutex<Vec<(bool, bool, Px, Qty)>>>;
+
 /// `dry` with its acts written down.
 struct Written {
     dry: Dry,
-    sent: Arc<Mutex<Vec<(bool, bool, Px, Qty)>>>,
+    sent: Sent,
 }
 
 impl Core for Written {
