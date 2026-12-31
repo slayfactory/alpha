@@ -23,7 +23,7 @@ const AFTER_NS: i64 = 60_000_000_000;
 /// Delay histogram of the whole run: buckets of 0.1 ms up to 10 s.
 const BUCKETS: usize = 100_000;
 
-pub const MINUTES_HEAD: &str = "minute_utc\tprints\tagain\tmissing\tfilled_late\twithheld\tunknown\tbad\tdelay_p50_ms\tdelay_p90_ms\tdelay_p99_ms\tmax_inside_us\tring_lost";
+pub const MINUTES_HEAD: &str = "minute_utc\tprints\tagain\tmissing\tfilled_late\twithheld\tunknown\tbad\tdelay_p50_ms\tdelay_p90_ms\tdelay_p99_ms\tinside_p50_us\tinside_p99_us\tinside_p999_us\tinside_max_us\tring_lost";
 
 /// What the run heard, for the line at its end.
 #[derive(Clone, Debug, Default)]
@@ -44,7 +44,8 @@ struct Minute {
     prints: u64,
     missing: u64,
     filled: u64,
-    max_inside_ns: u32,
+    /// From the kernel's receive stamp to the end of the core's work, of every print.
+    inside_ns: Vec<u32>,
     delays_us: Vec<i64>,
 }
 
@@ -228,11 +229,17 @@ impl Disk {
         self.last = now;
         let mut v = m.delays_us;
         v.sort_unstable();
+        let mut inside = m.inside_ns;
+        inside.sort_unstable();
+        let us = |q: f64| {
+            let i = (inside.len().saturating_sub(1) as f64 * q) as usize;
+            inside.get(i).map_or(0.0, |&ns| f64::from(ns) / 1000.0)
+        };
         let t_ns = m.at * MINUTE_NS;
         let of_day = m.at.rem_euclid(1440);
         let day = self.day(t_ns)?;
         day.minutes.line(format_args!(
-            "{:02}:{:02}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.1}\t{:.1}\t{:.1}\t{}\t{}",
+            "{:02}:{:02}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{:.1}\t{}",
             of_day / 60,
             of_day % 60,
             m.prints,
@@ -245,12 +252,16 @@ impl Disk {
             at(&v, 0.5),
             at(&v, 0.9),
             at(&v, 0.99),
-            m.max_inside_ns / 1000,
+            us(0.5),
+            us(0.99),
+            us(0.999),
+            us(1.0),
             d[4],
         ))?;
         day.flush()?;
         v.clear();
-        self.minute.delays_us = v;
+        inside.clear();
+        (self.minute.delays_us, self.minute.inside_ns) = (v, inside);
         Ok(())
     }
 
@@ -316,7 +327,7 @@ impl Disk {
                 *b += 1;
             }
         }
-        self.minute.max_inside_ns = self.minute.max_inside_ns.max(p.wait_ns);
+        self.minute.inside_ns.push(p.wait_ns);
         self.totals.max_inside_us = self.totals.max_inside_us.max(u64::from(p.wait_ns / 1000));
         if let Some(h) = self.history.get_mut(c) {
             while h
@@ -377,6 +388,7 @@ impl Disk {
         match r {
             Rec::Print(p) => self.print(p),
             Rec::Note { note, at_ns } => self.note(note, at_ns),
+            Rec::Risk(r) => crate::risk::save(&self.dir, &r),
             Rec::Link { slot, what, at_ns } => {
                 self.totals.lost_links += u64::from(matches!(
                     what,

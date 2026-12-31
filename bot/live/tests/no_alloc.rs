@@ -1,8 +1,9 @@
 //! The first thread's law: after the start a turn over a live connection allocates nothing. Frames in the exchange's form are
 //! served over TLS on loopback; the allocator counts what this thread alone asks for.
 
+use alpha_bot::coin::Rules;
 use alpha_bot_live::conn::Conn;
-use alpha_bot_live::core::NoCore;
+use alpha_bot_live::core::{Dry, LiveCore, NoCore};
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
 use alpha_bot_live::parse::Symbols;
 use alpha_bot_live::ring::ring;
@@ -94,7 +95,21 @@ fn frames(first: u64, n: u64) -> (Vec<u8>, u64) {
 }
 
 #[test]
-fn a_turn_after_the_start_allocates_nothing() {
+fn a_turn_of_the_feed_allocates_nothing() {
+    run(NoCore);
+}
+
+#[test]
+fn a_turn_with_the_core_and_the_simulator_allocates_nothing() {
+    let mut core = Dry::new(COINS, Default::default());
+    for c in 0..COINS {
+        let rules = Rules::new(10_000, 100_000_000, 500_000_000, true, false, Some(10_000));
+        core.rules(alpha_bot::types::Coin(c as u16), rules);
+    }
+    run(core);
+}
+
+fn run<C: LiveCore>(core: C) {
     let cert = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
     let der = cert.cert.der().clone();
     let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(cert.key_pair.serialize_der()));
@@ -145,7 +160,7 @@ fn a_turn_after_the_start_allocates_nothing() {
     let shared = Arc::new(Shared::default());
     let (producer, mut consumer) = ring::<Rec>(1 << 17);
     let (cmds, rx) = sync_channel(4);
-    let mut engine = Engine::new(sym, NoCore, producer, shared.clone(), rx, 1, false);
+    let mut engine = Engine::new(sym, core, producer, shared.clone(), rx, 1, false);
     let handed = cmds.send(Cmd::Link {
         slot: 0,
         conn: Box::new(conn),

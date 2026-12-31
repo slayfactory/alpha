@@ -6,11 +6,12 @@
 
 use crate::clock::{now_ns, pin, thread_cpu_ns};
 use crate::conn::{Conn, Stamp};
-use crate::core::Core;
+use crate::core::LiveCore;
 use crate::ids::{Ids, Seen};
 use crate::parse::{self, Parsed, Symbols, MAX_COINS};
 use crate::ring::Producer;
 use alpha_bot::coin::Rules;
+use alpha_bot::size::Risk;
 use alpha_bot::types::{Coin, Event, Note, Out, Print, Px, Timed, NS_IN_MS};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::Receiver;
@@ -18,6 +19,8 @@ use std::sync::Arc;
 
 /// A hole not filled by another connection in this time is a lost print.
 const HOLE_AFTER_NS: i64 = 2_000_000_000;
+/// Clock events before one print or in one turn: the core serves one thing a call.
+const CLOCKS: usize = 1_000;
 /// A connection that says nothing for this long, while another talks, is replaced.
 const SILENT_NS: i64 = 15_000_000_000;
 
@@ -86,6 +89,8 @@ pub enum Rec {
         missing: u32,
         at_ns: i64,
     },
+    /// The brake and the launch rule have changed: to be written.
+    Risk(Risk),
 }
 
 /// From the slow thread.
@@ -121,12 +126,13 @@ struct Hub<C> {
     /// Coins with a hole still open.
     holed: Vec<u16>,
     core: C,
+    risk: Option<Risk>,
     out: Out,
     ring: Producer<Rec>,
     shared: Arc<Shared>,
 }
 
-impl<C: Core> Hub<C> {
+impl<C: LiveCore> Hub<C> {
     fn push(&mut self, r: Rec) {
         if !self.ring.push(r) {
             self.shared.ring_lost.fetch_add(1, Relaxed);
@@ -139,11 +145,31 @@ impl<C: Core> Hub<C> {
         if self.out.spilt {
             self.shared.stop.store(true, Relaxed);
         }
-        // TK-1129 step (a): no orders. The acts of the core go to the simulator once it is written; none leaves this process.
+        // TK-1129 step (a): the acts of the core stay with its simulator; none leaves this process.
         for &note in self.out.notes() {
             if !self.ring.push(Rec::Note { note, at_ns: t.at }) {
                 self.shared.ring_lost.fetch_add(1, Relaxed);
             }
+        }
+        let risk = self.core.risk();
+        if risk != self.risk {
+            self.risk = risk;
+            if let Some(r) = risk {
+                self.push(Rec::Risk(r));
+            }
+        }
+    }
+
+    /// The clock events that are due at `at`, before anything later.
+    fn due(&mut self, at: i64) {
+        for _ in 0..CLOCKS {
+            if self.core.deadline().is_none_or(|d| d > at) {
+                return;
+            }
+            self.ask(Timed {
+                at,
+                ev: Event::Clock,
+            });
         }
     }
 
@@ -190,6 +216,7 @@ impl<C: Core> Hub<C> {
         let at = stamp.got_ns + self.shared.offset_ns.load(Relaxed);
         if t.market {
             if in_order {
+                self.due(at);
                 self.ask(Timed {
                     at,
                     ev: Event::Print(Print {
@@ -266,7 +293,7 @@ pub struct Engine<C> {
     checked_ns: i64,
 }
 
-impl<C: Core> Engine<C> {
+impl<C: LiveCore> Engine<C> {
     pub fn new(
         sym: Symbols,
         core: C,
@@ -276,12 +303,14 @@ impl<C: Core> Engine<C> {
         conns: usize,
         spin: bool,
     ) -> Engine<C> {
+        let risk = core.risk();
         Engine {
             hub: Hub {
                 sym,
                 coins: vec![CoinFeed::default(); MAX_COINS].into_boxed_slice(),
                 holed: Vec::with_capacity(MAX_COINS),
                 core,
+                risk,
                 out: Out::default(),
                 ring,
                 shared,
@@ -368,15 +397,7 @@ impl<C: Core> Engine<C> {
             }
         }
         let now = now_ns();
-        if let Some(d) = self.hub.core.deadline() {
-            let at = now + self.hub.shared.offset_ns.load(Relaxed);
-            if at >= d {
-                self.hub.ask(Timed {
-                    at,
-                    ev: Event::Clock,
-                });
-            }
-        }
+        self.hub.due(now + self.hub.shared.offset_ns.load(Relaxed));
         if now - self.checked_ns > 100 * NS_IN_MS {
             self.checked_ns = now;
             self.hub.holes(now);

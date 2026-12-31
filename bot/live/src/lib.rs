@@ -16,6 +16,7 @@ pub mod join;
 pub mod parse;
 pub mod record;
 pub mod ring;
+pub mod risk;
 pub mod slow;
 pub mod steps;
 pub mod warm;

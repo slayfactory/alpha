@@ -9,8 +9,9 @@ use crate::conn::Conn;
 use crate::engine::{Cmd, Shared};
 use crate::http::{Client, REST, STREAM};
 use crate::parse::fixed;
-use alpha_bot::types::{Px, Qty, Usd};
+use alpha_bot::types::{usd_of, Px, Qty, Usd};
 use rustls::ClientConfig;
+use std::collections::HashMap;
 use std::io;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Sender, SyncSender};
@@ -36,6 +37,8 @@ pub struct Contract {
     pub tick: Px,
     pub lot: Qty,
     pub min_usd: Usd,
+    /// The most coins one market order may carry (`MARKET_LOT_SIZE`).
+    pub market_max: Qty,
 }
 
 /// One number of the filter of this type, 0 when there is none.
@@ -68,6 +71,7 @@ pub fn trading(body: &[u8]) -> io::Result<Vec<Contract>> {
                 tick: filter(s, "PRICE_FILTER", "tickSize"),
                 lot: filter(s, "LOT_SIZE", "stepSize"),
                 min_usd: filter(s, "MIN_NOTIONAL", "notional"),
+                market_max: filter(s, "MARKET_LOT_SIZE", "maxQty"),
             })
         })
         .collect())
@@ -75,6 +79,34 @@ pub fn trading(body: &[u8]) -> io::Result<Vec<Contract>> {
 
 pub fn list(config: &Arc<ClientConfig>) -> io::Result<Vec<Contract>> {
     trading(&Client::connect(REST, config.clone())?.ok("/fapi/v1/exchangeInfo")?)
+}
+
+/// Contracts whose largest market order is under `usd` at the last price: (name, the dollars it can carry).
+pub fn small_market_lot(
+    config: &Arc<ClientConfig>,
+    usd: Usd,
+) -> io::Result<(usize, Vec<(String, Usd)>)> {
+    let mut c = Client::connect(REST, config.clone())?;
+    let contracts = trading(&c.ok("/fapi/v1/exchangeInfo")?)?;
+    let v: serde_json::Value = serde_json::from_slice(&c.ok("/fapi/v1/ticker/price")?)?;
+    let prices: HashMap<&str, Px> = v
+        .as_array()
+        .ok_or_else(|| io::Error::other("prices are not a list"))?
+        .iter()
+        .filter_map(|p| {
+            let px = fixed(p["price"].as_str()?.as_bytes(), &mut 0)?;
+            Some((p["symbol"].as_str()?, px))
+        })
+        .collect();
+    let small = contracts
+        .iter()
+        .filter_map(|k| {
+            let px = *prices.get(k.name.as_str())?;
+            let most = usd_of(px, k.market_max);
+            (most < usd).then(|| (k.name.clone(), most))
+        })
+        .collect();
+    Ok((contracts.len(), small))
 }
 
 /// (exchange's clock minus ours, the round trip it was read on), ns: the best of five requests on one connection.
@@ -238,7 +270,7 @@ mod tests {
         let body = br#"{"symbols":[
             {"symbol":"AUSDT","status":"TRADING","deliveryDate":4133404800000,"filters":[
                 {"filterType":"PRICE_FILTER","tickSize":"0.10"},{"filterType":"LOT_SIZE","stepSize":"0.001"},
-                {"filterType":"MIN_NOTIONAL","notional":"5"}]},
+                {"filterType":"MIN_NOTIONAL","notional":"5"},{"filterType":"MARKET_LOT_SIZE","maxQty":"120"}]},
             {"symbol":"BUSDT","status":"SETTLING","deliveryDate":4133404800000},
             {"symbol":"CUSDT","status":"TRADING","deliveryDate":1813910400000}]}"#;
         let got = trading(body).unwrap();
@@ -248,7 +280,8 @@ mod tests {
                 name: "AUSDT".into(),
                 tick: 10_000_000,
                 lot: 100_000,
-                min_usd: 500_000_000
+                min_usd: 500_000_000,
+                market_max: 12_000_000_000
             }]
         );
     }

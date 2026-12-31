@@ -1,26 +1,31 @@
-//! `alpha-bot-live run --dir DIR [--conns 2] [--spin] [--cpu N] [--minutes M] [--coins N] [--no-warm]` — the feed, the counts
-//! and the log; no key, no order. `warm --dir DIR` — only fetches the past the core needs and says how far it got.
+//! `alpha-bot-live run --dir DIR [--conns 2] [--spin] [--cpu N] [--minutes M] [--coins N] [--feed-only]` — the dry run: the
+//! core on the live prints with its orders at the simulator; with `--feed-only` the feed, the counts and the log alone. No key,
+//! no order. `marketlot` — contracts whose largest market order is under 500 $. `warm --dir DIR` — only fetches the past the core needs and says how far it got.
 //! `alpha-bot-live joincheck SYMBOL YYYY-MM-DD` — the join of raw prints beside the exchange's aggregate
 //! ones on a day of the public archive.
 
+use alpha_bot::types::E8;
 use alpha_bot_live::clock::{now_ns, process_cpu_ns};
-use alpha_bot_live::core::NoCore;
+use alpha_bot_live::core::{Dry, LiveCore, NoCore};
 use alpha_bot_live::disk::Disk;
-use alpha_bot_live::engine::{Engine, Rec, Shared};
+use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
 use alpha_bot_live::http::{tls_config, Client, ARCHIVE};
 use alpha_bot_live::join::Join;
 use alpha_bot_live::parse::{fixed, Symbols};
-use alpha_bot_live::ring::ring;
-use alpha_bot_live::slow::{list, offset, Slow};
+use alpha_bot_live::ring::{ring, Producer};
+use alpha_bot_live::risk;
+use alpha_bot_live::slow::{list, offset, small_market_lot, Slow};
 use alpha_bot_live::warm::Warm;
 use std::collections::HashSet;
 use std::error::Error;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{channel, sync_channel};
+use std::sync::mpsc::{channel, sync_channel, Receiver};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+/// Places of the core's table over the coins listed at the start.
+const SPARE: usize = 64;
 /// Records the ring holds: some seconds of the busiest hour.
 const RING: usize = 1 << 18;
 
@@ -82,13 +87,16 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
     let disk = std::thread::Builder::new()
         .name("bot-disk".into())
         .spawn(move || disk.run(consumer, &done))?;
-    let engine = Engine::new(sym, NoCore, producer, shared.clone(), cmd_rx, conns, spin);
-    let engine = std::thread::Builder::new()
-        .name("bot-engine".into())
-        .spawn(move || engine.run(cpu))?;
+    let feed_only = a.0.iter().any(|x| x == "--feed-only");
+    let engine = if feed_only {
+        first_thread(sym, NoCore, producer, &shared, cmd_rx, (conns, spin, cpu))?
+    } else {
+        let core = Dry::new(names.len() + SPARE, risk::load(&dir)?);
+        first_thread(sym, core, producer, &shared, cmd_rx, (conns, spin, cpu))?
+    };
     let (started, cpu_at_start) = (now_ns(), process_cpu_ns());
 
-    if !a.0.iter().any(|x| x == "--no-warm") {
+    if !feed_only {
         shared
             .offset_ns
             .store(offset(&config)?.0, Ordering::Relaxed);
@@ -187,6 +195,33 @@ fn warm(a: &Args) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+fn first_thread<C: LiveCore + Send + 'static>(
+    sym: Symbols,
+    core: C,
+    ring: Producer<Rec>,
+    shared: &Arc<Shared>,
+    cmds: Receiver<Cmd>,
+    (conns, spin, cpu): (usize, bool, Option<usize>),
+) -> std::io::Result<std::thread::JoinHandle<()>> {
+    // The core's memory is asked for here, before the start; the thread owns it to the end.
+    let engine = Engine::new(sym, core, ring, shared.clone(), cmds, conns, spin);
+    std::thread::Builder::new()
+        .name("bot-engine".into())
+        .spawn(move || drop(engine.run(cpu)))
+}
+
+fn market_lot() -> Result<(), Box<dyn Error>> {
+    let (all, small) = small_market_lot(&tls_config()?, 500 * E8)?;
+    println!(
+        "{} of {all} contracts cannot carry 500 $ in one market order at the last price:",
+        small.len()
+    );
+    for (name, usd) in small {
+        println!("{name}\t{:.0} $", usd as f64 / E8 as f64);
+    }
+    Ok(())
+}
+
 /// The one file of a day's zip as text.
 fn archive(c: &mut Client, kind: &str, symbol: &str, date: &str) -> Result<String, Box<dyn Error>> {
     let path = format!("/data/futures/um/daily/{kind}/{symbol}/{symbol}-{kind}-{date}.zip");
@@ -231,10 +266,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     match a.0.first().map(String::as_str) {
         Some("run") => run(&a),
         Some("warm") => warm(&a),
+        Some("marketlot") => market_lot(),
         Some("joincheck") => match (a.0.get(1), a.0.get(2)) {
             (Some(s), Some(d)) => joincheck(s, d),
             _ => Err("joincheck SYMBOL YYYY-MM-DD".into()),
         },
-        _ => Err("run | warm | joincheck".into()),
+        _ => Err("run | warm | marketlot | joincheck".into()),
     }
 }
