@@ -129,13 +129,18 @@ pub fn load(tape: &Path, sym: &str, id: Coin, day: i64) -> Option<CoinDay> {
 pub struct StoreTape {
     store: PathBuf,
     days: HashMap<(String, i64), Option<CoinDay>>,
+    books: Vec<PathBuf>,
+    walks: HashMap<String, Books>,
 }
 
 impl StoreTape {
-    pub fn new(store: &Path) -> Self {
+    /// `books`: the book stores the replay priced with; none = market exits are held to the prints alone.
+    pub fn new(store: &Path, books: Vec<PathBuf>) -> Self {
         StoreTape {
             store: store.to_path_buf(),
             days: HashMap::new(),
+            books,
+            walks: HashMap::new(),
         }
     }
 
@@ -170,6 +175,33 @@ impl Tape for StoreTape {
         let prints = &self.day(coin, ms)?.prints;
         let first = prints.partition_point(|p| p.t_ms < ms);
         prints.get(first).map(|p| p.t_ms)
+    }
+
+    fn market(&mut self, coin: &str, side: Side, coins: i64, ms: i64) -> Option<Vec<i64>> {
+        if self.books.is_empty() {
+            return None;
+        }
+        // A long is sold to sellers' prints.
+        let tape = self
+            .day(coin, ms)?
+            .prints
+            .iter()
+            .rev()
+            .skip_while(|p| p.t_ms > ms)
+            .take_while(|p| p.t_ms == ms)
+            .find(|p| p.taker_buy != (side == Side::Long))?
+            .px;
+        let dirs = &self.books;
+        let walk = self
+            .walks
+            .entry(coin.to_string())
+            .or_insert_with(|| Books::new(dirs.clone(), coin));
+        let mut prices = vec![tape];
+        if let Some(px) = walk.sale(Coin(0), side, coins, ms, tape) {
+            // Never better than the print (`sim.rs`).
+            prices.push(if side.worse(px, tape) { px } else { tape });
+        }
+        Some(prices)
     }
 }
 

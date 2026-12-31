@@ -98,7 +98,7 @@ fn the_named_differences() {
     // 3: no room, counted: 400 $ filled and open, 200 $ more asked
     let mut no = row(RowKind::NoSend, 500, 500);
     no.flags = "noroom".to_string();
-    let mut open = vec![row(RowKind::Send, 100, 100), row(RowKind::Fill, 105, 100)];
+    let mut open = [row(RowKind::Send, 100, 100), row(RowKind::Fill, 105, 100)];
     open[0].coins = 400 * E8;
     open[1].coins = 400 * E8;
     let other = row(RowKind::Send, 500, 500);
@@ -210,4 +210,16 @@ fn a_named_sale_is_held_to_its_fill_its_100_ms_and_the_tape() {
     let mut bot = lot();
     bot[1].coins = 20 * E8;
     assert!(other(&engine, &bot) > 0);
+}
+
+#[test]
+fn a_cut_send_equals_itself_and_the_live_row_without_its_full_size() {
+    let mut ours = row(RowKind::Send, 100, 100);
+    ours.flags = "full:90.00000000".to_string();
+    let mut live = ours.clone();
+    live.flags = String::new();
+    for bot in [ours.clone(), live] {
+        let r = diff(std::slice::from_ref(&ours), &[bot], &mut NoTape).unwrap();
+        assert_eq!((r.equal, r.other.len()), (1, 0));
+    }
 }

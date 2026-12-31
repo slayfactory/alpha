@@ -64,12 +64,40 @@ All coins in time order, one `Bot`, the simulator as exchange, no book reads, no
 
 ## The dry run beside the backtest (step (a) of the ladder)
 
-On srv: `bash bot/replay/day.sh <alpha-bot-replay> DATE` (env `REC` = the record, `LOAD`, `OUT`, `COUNT`). It reads the record of the day from `/root/tk1129-dry`, replays the archive day (version 4, grid 0, 4 ms), makes the engine's rows, writes `live.txt` (live beside replay, live beside engine) and `replay-engine.txt`, and puts two lines a day into `dry-count.tsv`. A send is coin, side, price (the blow's extreme) and the stamp of the bounce print. It downloads nothing; 12 s on 28.12 (measured).
+On srv: `bash bot/replay/day.sh <alpha-bot-replay> DATE` (env `REC` = the record, `LOAD`, `OUT`, `COUNT`). It replays the archive day (version 4, grid 0, 4 ms), makes the engine's rows, writes `live.txt` and `replay-engine.txt`, adds one line a day and build to `COUNT` (default `REC/dry-count.tsv`, beside the record). `alpha-bot-replay total --count F` adds the lines up: live sends, how many count toward 100, how many are left, «STEP (a) STOPS» on any unexplained. It prints no $ and downloads nothing. It needs from the new-day chain: `store/` with DATE and the day before, `rows/tables/{sends,lots}-*` covering DATE, `pass/all/sn/p0/blow-orders.tsv`, `pass/list1.tsv`; else «DAY NOT LOADED».
 
-- **Needed from the new-day chain** (`tools/p42/tk1125/new-day/`, `day.sh`, then `rows.sh`), in its run directory (searched: `/data/tk1125/newdays/*`, `/dev/shm/tk1125-day*`): `store/` with DATE and the day before, `rows/tables/{sends,lots}-*` covering DATE, `pass/all/sn/p0/blow-orders.tsv`, `pass/list1.tsv`; books if held. Else «DAY NOT LOADED».
-- **31 December on:** `--live` opens these days to the replay; the chain itself refuses days after 30.12 (`env.sh`), so it needs that line widened by its owner.
-- **Not listening:** the program down, 1 040 s after a start, 1 040 s after lost prints of the coin, a blow the live core refused as `Blind`. Other refusals of the live core are named by its word. Engine-only sends also take names 3, 5, 6, 7, 10 above.
-- **The two cores are not one build:** the live binary (`t3/tk1129-live`) also takes past closes (`Bot::past_closes`); the replay warms up on 261 min of tape instead.
-- **Tried (28.12, a record made from the replay** by `alpha-bot-replay made`): one send taken out, one price moved, hour 17 down. Found: those two unexplained, 6 sends of the hour not listening (7 against the engine), nothing else.
-- **The real record** (31.12, 20:03 UTC): read, 44 minutes run, 2 starts, 0 sends; not compared, the archive day is not published.
+- **31 December on** is closed: `run` / `engine` open one date only with `--live` and `TK1129_DRY_DAY` (set by `day.sh` for its own calls). The chain's `env.sh` still ends at 30.12: the chain cannot load 31.12 until its owner widens it.
+- **The bot's word explains nothing by itself.** A live refusal where our replay sent (or the reverse) is unexplained unless the reader finds the reason: room counted from the open lots, no whole day before (store), busy (the lot is open in our replay too), LYNUSDT `NotCrypto` (live never trades it). `NotCrypto` on any other coin stays unexplained.
+- **Not listening** is judged by the record's clock: down, 1 040 s after a start or after lost prints of the coin, a silence, the 240 minutes of an off-list long. A send equal to the backtest's made while the record says down or warming up is unexplained.
+- **Names are held to bounds.** 1: the size. 9: from the fill to the engine's exit, a printed price. 12: the last piece within 150 ms, prices printed since the fill. Every bot exit: not before its fill, not over the lot, a market exit at the price of its ms (the print, or walked through the replay's books), any other at a price printed in the 150 ms before it.
+- **The two cores are not one build:** the live binary also takes past closes and trades crypto perpetuals only.
+- **The count of 100** starts at `1798750172441` ms, build `f3b11dabf` (`live.md` on `t3/tk1129-join`).
+
+### Spoils (`alpha-bot-replay spoil`, the stored rows of three days)
+
+Unspoiled: replay beside engine 0 / 1 (TRUUSDT) / 0 unexplained (28.12, 14.04, 04.12); the live record 0 / 0 on all three. All 9 refusal words on every send: every send unexplained (26, 47, 55; 54 of 55 beside the engine on 04.12). Sends while down / warming up / after lost prints: reported 7/6/5, 2/2/1, 43/35/1.
+
+**Still not found** (28.12 / 14.04 / 04.12, not found of all):
+
+| spoil | not found | why it passes |
+|---|---|---|
+| send ms shifted | 1 of 26 / 1 - 3 of 47 / 1 - 2 of 55 | `on2` / `on5` rows (name 7: the engine's ms may differ by 2 - 5), LYNUSDT (6) |
+| send coins /2, x2 | 15 of 26 / 25 of 47 / 36 of 55 | unfilled sends: only the replay has a size there |
+| send doubled or gone | 0 / 1 gone (ONUSDT) / 1 doubled (LYNUSDT) | a true room / LYN reason remains |
+| fill ms (LYNUSDT) | 0 / 0 / 1 of 19 | the engine has no LYN row |
+| exit price ±1 step | 9 of 20 / 25 of 40 / 18 of 35 | inside what the tape printed |
+| exit price −1 % | 4 of 20 / 5 of 40 / 3 of 35 | inside what the tape printed since the fill (fast books) |
+| exit ms ±1 to ±50 | up to 5 of 20 / 17 of 40 / 15 of 35 | inside the windows of names 9 and 12 |
+| exit ms +5 000 | 0 / 0 / 0 | found |
+| exit coins /2, gone | 0 / 0 / 1 (LYNUSDT, no book) | no engine row |
+| lot sold 1 % worse | 2 of 11 / 3 of 22 / 0 of 19 | inside what the tape printed |
+| lot exits +8 ms | 0 / 2 of 22 / 2 of 19 | inside the window of name 12 |
+| lot's send marked `noroom` | 6 of 11 / 4 of 22 / 1 of 19 | the counted room really is full |
+| live price ±1 step beside the engine | 0 / 1 (BULLA, 7) / 1 (LYN) | found beside the replay |
+| live size /2 beside the engine | 1 / 4 / 2 | names 7 and 13; found beside the replay |
+| live send doubled, gone beside the engine | 0 / 0 / 1 (LYN) | found beside the replay |
+
+A market exit is priced by the book of its ms; without a book store it is held to the prints alone and a crash exit (up to 1.4 % below them, measured) reads as not printed.
+
+**Made record of 28 December, `day.sh` end to end** (measured; the replay's sends written as a record, one taken out, one price moved, hour 17 down): both found unexplained, 8 sends of the hour not listening, lot rows equal; 17 counted, 83 left. 18 - 25 s (12 s before books and lot rows).
 

@@ -382,6 +382,11 @@ fn size_differs(r: &Row, s: &Sent, against: i64) -> bool {
     against > 0 && (coins - against).abs() > lot || cut
 }
 
+/// Two rows of one send.
+fn same_blow(a: &Row, b: &Row) -> bool {
+    a.coin == b.coin && a.side == b.side && a.send_ms == b.send_ms
+}
+
 /// Is `s` a live send of the row's blow.
 fn same(r: &Row, s: &Sent) -> bool {
     r.coin == s.coin && r.side == s.side && r.ms == s.ms
@@ -456,6 +461,8 @@ impl<'a> Reader<'a> {
                 let asked = usd(r.price, coins_of(r));
                 (self.held_live(r.ms).saturating_add(asked) > ROOM).then_some("no room (counted)")
             }
+            // The live core never trades it (В-175), the replay's core does.
+            "NotCrypto" => (r.coin == "LYNUSDT").then_some("live never trades LYNUSDT"),
             "NotTraded" => (self.tape.whole_before(&r.coin, r.ms) == Some(false))
                 .then_some("no whole day before (store)"),
             "Busy" => {
@@ -485,7 +492,9 @@ impl<'a> Reader<'a> {
                 Verdict::Unexplained(format!("sent while the record says: {why}"))
             } else if size_differs(r, s, against) {
                 let other = word(r, "exact:").filter(|_| engine);
-                if other.is_some_and(|x| !size_differs(r, s, x)) {
+                if engine && self.border(r) {
+                    Verdict::Named("engine: exactly 2 % or 5 % (7)".to_string())
+                } else if other.is_some_and(|x| !size_differs(r, s, x)) {
                     Verdict::Named("engine: its size from a rounded blow (13)".to_string())
                 } else {
                     Verdict::Unexplained("size differs".to_string())
@@ -515,6 +524,13 @@ impl<'a> Reader<'a> {
             Verdict::Unexplained("only the backtest".to_string())
         };
         out.add(r.ms, line, verdict, None, true);
+    }
+
+    /// Our replay marks the row's blow as standing on an exact 2 % or 5 %, where the engine takes another print.
+    fn border(&self, r: &Row) -> bool {
+        self.ours
+            .iter()
+            .any(|o| o.kind == RowKind::Send && same_blow(o, r) && (o.has("on2") || o.has("on5")))
     }
 
     /// What the engine alone does, found in our replay and the store (names 3, 5, 6 and 10 of `rows.rs`).
@@ -573,7 +589,7 @@ impl<'a> Reader<'a> {
     }
 
     /// The live sends no backtest row took.
-    fn only_live(&mut self, out: &mut Outcome) {
+    fn only_live(&mut self, out: &mut Outcome, engine: bool) {
         for (n, s) in self.record.sends.iter().enumerate() {
             if self.taken.get(n).copied().unwrap_or(true) {
                 continue;
@@ -583,7 +599,19 @@ impl<'a> Reader<'a> {
                 _ => "only live".to_string(),
             };
             let line = show(&s.coin, s.side, s.ms, s.price);
-            out.add(s.ms, line, Verdict::Unexplained(why), Some(n), false);
+            // The engine's sieve leaves out LYNUSDT (6); our replay has to hold the send.
+            let sieved = engine
+                && s.coin == "LYNUSDT"
+                && self
+                    .ours
+                    .iter()
+                    .any(|o| o.kind == RowKind::Send && same(o, s));
+            let verdict = if sieved {
+                Verdict::Named("engine: LYN / BABY (6)".to_string())
+            } else {
+                Verdict::Unexplained(why)
+            };
+            out.add(s.ms, line, verdict, Some(n), false);
         }
     }
 }
@@ -605,7 +633,7 @@ pub fn compare_replay(ours: &[Row], record: &Record, day: i64, tape: &mut dyn Ta
             reader.one_refusal(r, &mut out);
         }
     }
-    reader.only_live(&mut out);
+    reader.only_live(&mut out, false);
     let today = day * DAY_MS..(day + 1) * DAY_MS;
     for (n, k) in record.kept.iter().enumerate() {
         if reader.said.get(n).copied().unwrap_or(true) || !today.contains(&k.ms) {
@@ -654,7 +682,7 @@ pub fn compare_engine(
             None => reader.one_send(r, &mut out, true),
         }
     }
-    reader.only_live(&mut out);
+    reader.only_live(&mut out, true);
     out
 }
 

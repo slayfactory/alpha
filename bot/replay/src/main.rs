@@ -4,14 +4,14 @@
 //! - `engine --day D.. --grid N --store S --sends F --lots F --orders F.. [--refused F..] --out T`
 //! - `run    --day D --grid N --store S [--books B..] [--refused F..] [--threads N] [--core stub] [--walk whole] --out T`: a `Bot` a coin, over the tape
 //! - `market --day D --grid N --store S [--threads N]`: one `Bot` for all coins on one core, its speed
-//! - `diff   --engine T.. --bot T.. [--lots only] [--store S] [--money no]`: `--lots` keeps the sends that filled; without a store
-//!   the names that are held to the tape are not given
+//! - `diff   --engine T.. --bot T.. [--lots only] [--store S [--books B..]] [--money no]`: `--lots` keeps the sends that filled; without a store
+//!   the names that are held to the tape are not given; with the replay's book stores a market exit is priced again, exactly
 //! - `prints --day D --store S --coin C --from MS --to MS`
-//! - `live   --day D --sends F.. --events F.. --store S --replay T [--engine T] [--rows F..] [--count F]`: the dry run's record beside
+//! - `live   --day D --sends F.. --events F.. --store S [--books B..] --replay T [--engine T] [--rows F..] [--count F]`: the dry run's record beside
 //!   our replay and the engine
 //! - `total  --count F`: the sends that count toward the 100 of step (a)
 //! - `made   --day D --replay T --drop N --spoil N --hour H --out DIR`: a record made from a table, spoiled in three places
-//! - `spoil  --day D --engine T --bot T --store S`: both comparisons over spoiled copies of the tables, what each kind finds
+//! - `spoil  --day D --engine T --bot T --store S [--books B..]`: both comparisons over spoiled copies of the tables, what each kind finds
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -437,7 +437,8 @@ fn prints(f: &Flags) -> Result<()> {
 
 fn tape_of(f: &Flags) -> Result<Box<dyn Tape>> {
     Ok(if f.contains_key("store") {
-        Box::new(StoreTape::new(Path::new(one(f, "store")?)))
+        let books = many(f, "books").iter().map(PathBuf::from).collect();
+        Box::new(StoreTape::new(Path::new(one(f, "store")?), books))
     } else {
         Box::new(NoTape)
     })

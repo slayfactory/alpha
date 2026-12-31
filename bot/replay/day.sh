@@ -88,10 +88,11 @@ awk -F'\t' -v a=$day_ms 'NR==1 || ($9>=a && $9<a+86400000)' "$OUT/engine-all.tsv
 rm "$OUT/sends0.tsv" "$OUT/lots0.tsv" "$OUT/engine-all.tsv"
 
 echo "== replay vs engine (whole report: $OUT/replay-engine.txt)"
-"$B" diff --money no --store "$L/store" --engine "$OUT/engine.tsv" --bot "$OUT/bot.tsv" >"$OUT/replay-engine.txt" ||
+"$B" diff --money no --store "$L/store" --books "${books[@]}" --engine "$OUT/engine.tsv" --bot "$OUT/bot.tsv" >"$OUT/replay-engine.txt" ||
   echo "replay vs engine: not compared"
 head -n 7 "$OUT/replay-engine.txt"
 TK1129_DRY_DAY=$D "$B" live --day "$D" --sends "${sends[@]}" --events "${events[@]}" --rows "${rows[@]}" --store "$L/store" \
+  --books "${books[@]}" \
   --replay "$OUT/bot.tsv" --engine "$OUT/engine.tsv" --count "$COUNT" >"$OUT/live.txt"
 cat "$OUT/live.txt"
 echo "wall $(($(date +%s) - start)) s; running total: $COUNT"
