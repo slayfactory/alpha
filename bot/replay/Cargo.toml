@@ -1,0 +1,14 @@
+[package]
+name = "alpha-bot-replay"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91.1"
+
+# TK-1129 (M8): the bot's core run over the tick store against `alpha-bot`'s tape-exchange, and its rows beside the engine's.
+# The tape and the book store are read by the engine's own readers.
+[dependencies]
+alpha = { path = "../.." }
+alpha-bot = { path = ".." }
+anyhow = "1"
+chrono = "0.4"
+sitecount = { path = "../../looks/sitecount" }

@@ -72,6 +72,17 @@ name = "alpha-bot"
 version = "0.1.0"
 
 [[package]]
+name = "alpha-bot-replay"
+version = "0.1.0"
+dependencies = [
+ "alpha",
+ "alpha-bot",
+ "anyhow",
+ "chrono",
+ "sitecount",
+]
+
+[[package]]
 name = "alpha-bot-wire"
 version = "0.1.0"
 dependencies = [

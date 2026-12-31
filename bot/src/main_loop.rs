@@ -280,6 +280,11 @@ impl<D: Depth> Bot<D> {
         }
     }
 
+    /// The book the size is judged by (8.3).
+    pub fn depth(&self) -> &D {
+        &self.depth
+    }
+
     /// The new day's list and the exchange's new file. An open lot keeps the rules it was sent with.
     pub fn set_rules(&mut self, coin: Coin, rules: Rules) {
         if let Some(c) = self.coins.get_mut(usize::from(coin.0)) {
