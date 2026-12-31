@@ -1,0 +1,29 @@
+//! Critic, 31.12: the lots a row of `alpha-rows` takes, one a line, from the sealed tables; analysis only.
+//! usage: dump <out> <blows dir|-> <rows file> <table>...
+use alpha_rows::{blows::{self, Blows}, deal::Room, measure::{book, room, trades, bad}, roads::Ground, spec::{file, Spec}, table::{Sends, Table, Lot}};
+use std::{collections::HashMap, fmt::Write as _, path::Path, sync::Arc};
+fn main() -> anyhow::Result<()> {
+    let a: Vec<String> = std::env::args().skip(1).collect();
+    let (mut t, mut s) = (Vec::new(), Vec::new());
+    for p in &a[3..] { if p.contains("sends-") { s.push(Sends::read(Path::new(p))?) } else { t.push(Table::read(Path::new(p))?) } }
+    let mut grounds = Ground::of(t)?; Ground::with_sends(&mut grounds, s)?;
+    if a[1] != "-" { let mut b = Blows::new(); blows::read(Path::new(&a[1]), &mut b)?; let b = Arc::new(b); for g in &mut grounds { g.blows = Arc::clone(&b); } }
+    let specs: Vec<Spec> = file(&std::fs::read_to_string(&a[2])?)?;
+    let mut out = String::from("range\trow\tgrid\tcoin\tsd\tt_in\tsize\tpnl\tkind\tstop\tran_on\tpieces\n");
+    for g in &grounds { for sp in &specs {
+        let sets = g.candidates(sp)?;
+        let rest = if sp.resting { sets.iter().map(|x| g.unfilled(sp, x)).collect::<anyhow::Result<Vec<_>>>()? } else { Vec::new() };
+        let r: Room = room(sp); let mut books = Vec::new();
+        for (i, set) in sets.iter().enumerate() { books.push(book(g, sp, set, rest.get(i).map_or(&[], Vec::as_slice))); }
+        let line: HashMap<(u32, &str, i8, i64), &Lot> = sets.iter().flatten().map(|l| ((l.grid, l.coin.as_str(), l.sd, l.fill), *l)).collect();
+        let (mut usd, mut n) = (0.0, 0usize);
+        for b in &books { for x in trades(b, &r) { usd += x.pnl / 4.0; n += 1;
+            let l = line.get(&(x.grid, x.coin, x.sd, x.t_in));
+            let kind = match &x.stick { Some(k) => if k.still { "stick-still" } else { "stick-list" }, None => if l.is_some_and(|l| l.line) { "v4-still" } else { "v4-list" } };
+            let pieces: Vec<String> = x.pieces.iter().map(|p| format!("{}:{:.4}", p.at, p.pnl)).collect();
+            let _ = writeln!(out, "{}\t{}\t{}\t{}\t{}\t{}\t{:.2}\t{:.4}\t{kind}\t{}\t{}\t{}", g.name, sp.name, x.grid, x.coin, x.sd, x.t_in, x.size, x.pnl, l.map_or(0, |l| l.fill - l.arrive), x.stick.is_some_and(|k| k.ran_on) as u8, pieces.join(",")); } }
+        let b = if a[0].ends_with(".bad") { bad(&books, &r, 3)?[0] } else { 0.0 };
+        eprintln!("{}\t{}\tbooks {}\t$ {usd:.1}\tlots {:.2}\tbad {:.2} %", g.name, sp.name, books.len(), n as f64 / 4.0, b / 5.0);
+    } }
+    std::fs::write(&a[0], out)?; Ok(())
+}
