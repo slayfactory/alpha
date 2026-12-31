@@ -137,6 +137,7 @@ impl<B: Book> Sim<B> {
     pub fn act(&mut self, act: &Act) {
         match *act {
             Act::Send(o) => self.send(o),
+            Act::Ask { .. } => {}
             Act::Cancel { id, sig_ms, .. } => {
                 let at = sig_ms + self.road.order_ms;
                 let held = self

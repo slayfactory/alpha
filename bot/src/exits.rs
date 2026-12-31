@@ -298,6 +298,8 @@ impl Lot {
                     slot.dead_of(at, slot.qty - slot.done);
                 }
             }
+            // TK-1129: the questions are not asked yet
+            Said::State { .. } | Said::Unknown => {}
             Said::Rejected { .. } => {
                 if slot.reserved() == 0 || slot.left.is_some() {
                     // the answer to a cancel of an order that is over

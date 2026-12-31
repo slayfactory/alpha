@@ -141,6 +141,7 @@ impl Exchange {
                 }
                 self.live.push(Resting { o, left: o.qty });
             }
+            Act::Ask { .. } => {}
             Act::Cancel { id, .. } => match self.live.iter().position(|r| r.o.id == id) {
                 Some(i) => {
                     let r = self.live.swap_remove(i);

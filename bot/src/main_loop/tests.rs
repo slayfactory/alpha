@@ -124,7 +124,7 @@ impl<B: Book> Rig<B> {
             .iter()
             .filter_map(|a| match a {
                 Act::Send(o) => Some(*o),
-                Act::Cancel { .. } => None,
+                Act::Cancel { .. } | Act::Ask { .. } => None,
             })
             .collect()
     }
