@@ -119,6 +119,8 @@ struct CoinState {
     warm: bool,
     /// The first print of this warm-up.
     since_ms: Option<i64>,
+    /// The newest unbroken run of past minutes given by [`Bot::past_closes`]: (first, last).
+    past: Option<(i64, i64)>,
     blind_until_ms: i64,
     /// Behind [`Bot::epoch`] = what it knows is from before a silence.
     epoch: u32,
@@ -153,6 +155,7 @@ impl CoinState {
             lots: Box::new([None, None]),
             warm: false,
             since_ms: None,
+            past: None,
             blind_until_ms: i64::MIN,
             epoch: 0,
             pending: false,
@@ -171,6 +174,7 @@ impl CoinState {
         self.still = Still::default();
         self.warm = false;
         self.since_ms = None;
+        self.past = None;
     }
 
     /// The bars that the print or the clock closes go to the wave, the blow and the lots' colour.
@@ -244,6 +248,8 @@ pub struct Bot<D: Depth = NoDepth> {
     flat: Vec<u16>,
     flat_at: Ns,
     last_print_at: Option<Ns>,
+    /// The first print of any coin since the last silence: from here on a coin with no print had no trade.
+    heard_since_ms: Option<i64>,
     /// Silence: from its finding until the next print.
     silent: bool,
     epoch: u32,
@@ -275,6 +281,7 @@ impl<D: Depth> Bot<D> {
             flat: Vec::with_capacity(n),
             flat_at: 0,
             last_print_at: None,
+            heard_since_ms: None,
             silent: false,
             epoch: 0,
         }
@@ -285,6 +292,44 @@ impl<D: Depth> Bot<D> {
         if let Some(c) = self.coins.get_mut(usize::from(coin.0)) {
             c.rules = rules;
         }
+    }
+
+    /// A coin's past closes for 1.6, `(open time of the minute, close)` in any order, 0 = a minute with no print. Minutes from
+    /// that of `now_ms`, when they were asked for, on are not taken. They count as history only as far as they reach, without a
+    /// hole, the minute the listening began in. Allocates; call it before or between events.
+    pub fn past_closes(&mut self, coin: Coin, now_ms: i64, closes: &[(i64, Px)]) {
+        let Some(c) = self.coins.get_mut(usize::from(coin.0)) else {
+            return;
+        };
+        if c.epoch != self.epoch {
+            c.forget(&self.set);
+            c.epoch = self.epoch;
+        }
+        let running = now_ms.div_euclid(MINUTE_MS);
+        let mut minutes = Vec::with_capacity(closes.len());
+        for &(open_ms, close) in closes {
+            let minute = open_ms.div_euclid(MINUTE_MS);
+            if minute < running {
+                c.still.past(minute, close);
+                minutes.push(minute);
+            }
+        }
+        if let Some((from, to)) = c.past {
+            minutes.extend(from..=to);
+        }
+        minutes.sort_unstable();
+        minutes.dedup();
+        let Some(&last) = minutes.last() else {
+            return;
+        };
+        let mut first = last;
+        for &m in minutes.iter().rev() {
+            if m < first - 1 {
+                break;
+            }
+            first = m;
+        }
+        c.past = Some((first, last));
     }
 
     /// The brake and the launch rule: they live on disk (14).
@@ -372,6 +417,7 @@ impl<D: Depth> Bot<D> {
     fn hear_silence(&mut self, at: Ns) {
         if self.silence_due().is_some_and(|due| at >= due) {
             self.silent = true;
+            self.heard_since_ms = None;
             self.epoch = self.epoch.wrapping_add(1);
             self.flat.clear();
             self.flat.extend_from_slice(&self.active);
@@ -509,6 +555,7 @@ impl<D: Depth> Bot<D> {
             c.epoch = self.epoch;
         }
         c.since_ms.get_or_insert(p.t_ms);
+        self.heard_since_ms.get_or_insert(p.t_ms);
         c.last_px = p.px;
         c.close_bars(Some(p), at, &mut self.ids, out);
         c.still.print(p.t_ms, p.px);
@@ -592,8 +639,13 @@ impl<D: Depth> Bot<D> {
                 return Err(Why::NotOurs);
             }
             let minutes = |ms: i64| ms.div_euclid(MINUTE_MS);
-            let since = c.since_ms.unwrap_or(b.blow_ms);
-            if minutes(b.blow_ms) - minutes(since) <= STILL_MINUTES {
+            let mut since = minutes(c.since_ms.unwrap_or(b.blow_ms));
+            if let (Some((from, to)), Some(heard)) = (c.past, self.heard_since_ms) {
+                if to + 1 >= minutes(heard) {
+                    since = since.min(from);
+                }
+            }
+            if minutes(b.blow_ms) - since <= STILL_MINUTES {
                 return Err(Why::Blind);
             }
             if !c.still.quiet(b.blow_ms) {
