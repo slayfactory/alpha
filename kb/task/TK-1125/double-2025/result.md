@@ -4,12 +4,19 @@ Grows with each reading. Figures are measured, per grid (mean of four), fixed $5
 
 ## 1. Version 4 (PS-1575), read 31.12 13:08 - 13:16 UTC
 
+Said first (PS-1575): the seen 7 ms row 2 922 | 832 $ against 4 366 | 1 372 $ at 4 ms (February - July | October - 18 December); 7 ms on 2025 is not read.
+
+These are days this strategy was not chosen on.
+
 Words: A Keep, B Keep, C Few, D Few, F Keep, E Keep (decides nothing), **G Keep**; G beside A Keep: the robot is written with the brake.
 
 | set | fall % | risk / reward | $ | bad case % | lots | losing run |
 |---|---|---|---|---|---|---|
 | **G: version 4 with the brake** | 9.09 | 1.818 | 2163.6 | 9.66 | 1360.5 | 11 |
 | version 4 (set 2) | 16.42 | 1.894 | 2655.4 | 18.90 | 1336.5 | 11 |
+
+19.6 % of G's $ are fills within 4 ms of the arrival; without them 1 739 $ / fall 8.8 % / risk / reward 1.91, bad case 15.4 %
+(the critic's replay, not the pinned reader).
 
 By month (GMT+4), $. **Fall and risk / reward by month are not in this reading**: the reader writes $ alone by month and no lot table.
 
@@ -112,13 +119,57 @@ fills	G	filled <= 4 ms	share of $ % 19.6	without them: $ 1738.95 fall % 8.760 rr
 - The doubling and row B run after version 4's figures are known: their faults are judged by the written rules alone, and no flag,
   border, row or script of the doubling changes after this reading.
 
-## 3. The doubling (PS-1576)
+## 3. The doubling (PS-1576), read 31.12 15:09 - 15:16 UTC
 
-Not read yet. Its first pass (`pass1/`): version 4's lots equal the stored ones on four grids; `how` 3 lots 0; lots held over 600 s 0;
-longest hold 76.1 s; no held-hour send without a picture other than the vendor's late starts (49 month-cells).
+Word **C: keep**, with its printed note: «more $, the fall is not small: fall over 8.5 % and bad case over 9 % on at print, all lots, C cut [send]; fall 10.23 vs version 4 9.10 %, bad case 13.00 vs 11.36 %: not a pass».
 
-The printed «% of those whose hour the vendor holds» is negative in places: the registered form takes the absent hours' share over all
-cells' sends and applies it to each cell. `pass1/nobook-exact.tsv` counts them send by send.
+Rows judged at the send, 4 ms, launch brake on, one $500:
+
+| row | fall % | risk / reward | $ | bad case % | lots | won % |
+|---|---|---|---|---|---|---|
+| C | 10.23 | 1.79 | 3119.9 | 13.00 | 2189.5 | 55.1 |
+| version 4 | 9.10 | 1.82 | 2105.6 | 11.43 | 1351.0 | 54.3 |
+| D4 | 11.61 | 1.82 | 3623.2 | 13.62 | 2207.5 | 55.0 |
+| C without 10 - 11 October | 10.23 | 1.73 | 2369.6 | 13.00 | 1641.8 | 54.5 |
+| version 4 without 10 - 11 October | 9.10 | 1.75 | 1552.4 | 11.36 | 930.2 | 54.0 |
+| C, long | 11.36 | 1.91 | 1962.9 | 15.78 | 1311.5 | 53.9 |
+| C, short | 11.80 | 1.62 | 1157.0 | 16.38 | 878.0 | 56.8 |
+| version 4, long | 9.25 | 1.86 | 1361.7 | 13.33 | 782.0 | 54.5 |
+| version 4, short | 8.24 | 1.75 | 743.8 | 13.44 | 569.0 | 54.1 |
+
+By month (GMT+4), fall % / risk / reward / $:
+
+| month | C | version 4 |
+|---|---|---|
+| 202506 | 2.05 / 0.00 / -10.3 | 0.99 / 0.00 / -4.9 |
+| 202507 | 5.46 / 1.88 / 148.8 | 5.25 / 1.81 / 83.5 |
+| 202508 | 7.40 / 1.66 / 262.3 | 6.77 / 1.62 / 166.2 |
+| 202509 | 10.23 / 1.64 / 505.2 | 9.10 / 1.39 / 155.9 |
+| 202510 | 7.24 / 1.81 / 1353.2 | 7.18 / 1.78 / 951.2 |
+| 202511 | 5.47 / 1.88 / 773.7 | 5.54 / 2.29 / 690.8 |
+| 202512 | 3.80 / 1.93 / 87.0 | 3.52 / 1.92 / 62.9 |
+
+Other roads, the words as printed:
+
+| road | word | note |
+|---|---|---|
+| C [send] | keep | more $, the fall is not small: fall over 8.5 % and bad case over 9 % on at print, all lots, C cut [send]; fall 10.23 vs version 4 9.10 %, bad case 13.00 vs 11.36 %: not a pass |
+| C, 3ms [send] | keep | more $, the fall is not small: fall over 8.5 % and bad case over 9 % on at print, all lots, C, 3ms cut [send]; fall 10.23 vs version 4 8.26 %, bad case 11.85 vs 10.50 %: not a pass |
+| C, 6ms [send] | no | fall over 11 %; version 4's fall 13.62 % |
+| C, 8ms [send] | no | fall over 11 %; version 4's fall 15.04 % |
+| C, life 0.6 [send] | too few days |  |
+| C, life 1.5 [send] | no | fall over 11 %; version 4's fall 11.49 % |
+| C, life 3 [send] | no | fall over 11 %; version 4's fall 13.31 % |
+
+Hard row: «C, life 3 does not hold on the slow road».
+C's still sticks on under 235 closes: 1 (August, in the contract's first 7 days); none among C's worst lots.
+Health before any $ (`health/`): no FAULT; version 4 lot by lot equal on both passes; no third pass (24 new refused sends, under 51);
+`how` 3 lots 0, lots held over 600 s 0, longest hold 76.1 s; 35 files sealed.
+The first pass (`pass1/`): no held-hour send without a picture other than the vendor's late starts (49 month-cells). The printed
+«% of those whose hour the vendor holds» is negative in places: the registered form takes the absent hours' share over all cells'
+sends and applies it to each cell; `pass1/nobook-exact.tsv` counts them send by send.
+
+Tables: `read/`.
 
 ## 4. Row B (PS-1577)
 
