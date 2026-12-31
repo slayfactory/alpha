@@ -1273,6 +1273,8 @@ def fix_kinds(layer, F):
 def load_ctx(a, keys):
     """keys = {(coin symbol, window start D ms)} -> {(symbol, D): dict(tick, wend, armed [(t0 ms, t1 ms)], floor)}: the tick, the end and the selector's armed intervals of the window from the shards of the levers run (as wick_page_export), the coin's
     own floor (sigma) from the attrs (the p15 of the depth of its wicks known at D, as the kernels)."""
+    if not keys:                                                               # no layer with a rung band (the site's four books): nothing is read
+        return {}
     import coin_fit as cf
     import wick_page_export as wpe
     z = np.load(a.attrs, allow_pickle=True)
