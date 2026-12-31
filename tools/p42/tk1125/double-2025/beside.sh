@@ -61,14 +61,14 @@ awk -F'\t' '$1=="check" && $2!="range"{n++; if($8!=0 || $9!=0) bad=1} END{exit !
   { tail -5 "$O/check.err"; no "a lot without its sent order"; }
 # the gate: `beside` and `resting` off, C and version 4 as the pinned program reads them
 grep -vE '^#|resting=|beside=|first=' "$HERE/beside-rows.txt" > "$O/gate.rows"
-"$CBIN/alpha-rows" --threads 3 --extra --rows "$O/gate.rows" "$D/tables" > "$O/gate-pinned.tsv" 2> "$O/gate.err"
-"$BIN/alpha-rows" --threads 3 --extra --rows "$O/gate.rows" "$D/tables" > "$O/gate-new.tsv" 2>> "$O/gate.err"
+"$CBIN/alpha-rows" --threads 3 --extra --rows "$O/gate.rows" "$D/tables" > "$O/gate-pinned.tsv" 2> "$O/gate.err" || { tail -5 "$O/gate.err"; exit 1; }
+"$BIN/alpha-rows" --threads 3 --extra --rows "$O/gate.rows" "$D/tables" > "$O/gate-new.tsv" 2>> "$O/gate.err" || { tail -5 "$O/gate.err"; exit 1; }
 [ -s "$O/gate-pinned.tsv" ] && cmp -s "$O/gate-pinned.tsv" "$O/gate-new.tsv" || { echo "STOP: gate DIFFER"; exit 3; }
 echo "gate EQUAL $(wc -l < "$O/gate-new.tsv") lines"
 # B, once
 if [ -n "$new" ]; then mkdir -p "$KEEP"; printf '%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$CARD" "$D" > "$MARK"; sync; fi
 marks=()
-for x in 'B|C rest' 'A|C rest' 'B first|C first'; do
+for x in 'B|C rest' 'B first|C first'; do
   a=${x%|*}; b=${x#*|}
   marks+=(--mark "$a [send]|$b [send]|$a cut [send]|$b cut [send]")
 done

@@ -1,5 +1,6 @@
 # beside-dry.sh on February - July 2026 (srv, 31.12): planted word, book column and print tables; no day of 2025
 # byte gate, master against this branch on the registration's rows with sends and blows: fj EQUAL 489 lines, oct EQUAL 334 lines
+# row A was in this run and went out after the critic (PS-1576 allows one row): its 10 lines are taken out here; the rows file without A, read again on the same stored tables by the same pinned program, gives the whole rows.tsv less A's lines, 537 of 537 EQUAL (wall 912 s)
 refused (C is not read): REFUSED: C is not read (/tmp/tk1125-bs/dry/w/double/read/done)
 refused (planted word no): REFUSED: C's word at 4 ms is not keep, near or twice
 refused (word not pushed): REFUSED: C's word is not pushed (/tmp/tk1125-bs/dry/w/double/word.pushed)
@@ -17,10 +18,8 @@ row	2026-02-01_2026-07-31	version 4 blind [send]	all	-	35.5	7.11	7.34	1.98	4386.
 row	2026-02-01_2026-07-31	C blind [send]	all	-	35.9	7.17	7.21	1.88	8169.9	1634.0	3296.8	65.3
 row	2026-02-01_2026-07-31	C rest [send]	all	-	35.9	7.17	7.21	1.88	8143.4	1628.7	3290.0	65.3
 row	2026-02-01_2026-07-31	B [send]	all	-	39.1	7.83	7.83	1.89	8462.2	1692.4	3556.5	65.2
-row	2026-02-01_2026-07-31	A [send]	all	-	43.5	8.70	8.70	1.88	8717.3	1743.5	3580.0	65.2
 row	2026-02-01_2026-07-31	C rest cut [send]	all	-	35.9	7.17	7.21	1.88	8143.4	1628.7	3290.0	65.3
 row	2026-02-01_2026-07-31	B cut [send]	all	-	39.1	7.83	7.83	1.89	8462.2	1692.4	3556.5	65.2
-row	2026-02-01_2026-07-31	A cut [send]	all	-	43.5	8.70	8.70	1.88	8717.3	1743.5	3580.0	65.2
 row	2026-02-01_2026-07-31	C first [send]	all	-	36.1	7.21	7.21	1.90	6917.5	1383.5	2505.8	67.5
 row	2026-02-01_2026-07-31	B first [send]	all	-	39.6	7.93	7.93	1.91	7108.5	1421.7	2623.2	67.5
 row	2026-02-01_2026-07-31	C first cut [send]	all	-	36.1	7.21	7.21	1.90	6917.5	1383.5	2505.8	67.5
@@ -33,14 +32,6 @@ mark	2026-02-01_2026-07-31	at print	all lots	B [send]	C rest [send]	usd 8462.2	b
 mark	2026-02-01_2026-07-31	at print	all lots	B cut [send]	C rest cut [send]	usd 8462.2	base 8143.4	x 1.039	over 318.7	fall_pct 7.827	base_fall_pct 7.174	bad_pct 7.827	base_bad_pct 7.209	risk_reward 1.889	base_risk_reward 1.881	no	under version 4 x 1.1
 mark	2026-02-01_2026-07-31	at print	pictured	B [send]	C rest [send]	usd 8312.8	base 7987.6	x 1.041	over 325.2	fall_pct 7.784	base_fall_pct 7.325	bad_pct 7.784	base_bad_pct 7.325	risk_reward 1.883	base_risk_reward 1.873	no	under version 4 x 1.1
 mark	2026-02-01_2026-07-31	at print	pictured	B cut [send]	C rest cut [send]	usd 8312.8	base 7987.6	x 1.041	over 325.2	fall_pct 7.784	base_fall_pct 7.325	bad_pct 7.784	base_bad_pct 7.325	risk_reward 1.883	base_risk_reward 1.873	no	under version 4 x 1.1
-mark	2026-02-01_2026-07-31	charged	all lots	A [send]	C rest [send]	usd 8717.3	base 8143.4	x 1.070	over 573.9	fall_pct 8.700	base_fall_pct 7.174	bad_pct 8.700	base_bad_pct 7.209	risk_reward 1.880	base_risk_reward 1.881	no	under version 4 x 1.1
-mark	2026-02-01_2026-07-31	charged	all lots	A cut [send]	C rest cut [send]	usd 8717.3	base 8143.4	x 1.070	over 573.9	fall_pct 8.700	base_fall_pct 7.174	bad_pct 8.700	base_bad_pct 7.209	risk_reward 1.880	base_risk_reward 1.881	no	under version 4 x 1.1
-mark	2026-02-01_2026-07-31	charged	pictured	A [send]	C rest [send]	usd 8717.3	base 8143.4	x 1.070	over 573.9	fall_pct 8.700	base_fall_pct 7.174	bad_pct 8.700	base_bad_pct 7.209	risk_reward 1.880	base_risk_reward 1.881	no	under version 4 x 1.1
-mark	2026-02-01_2026-07-31	charged	pictured	A cut [send]	C rest cut [send]	usd 8717.3	base 8143.4	x 1.070	over 573.9	fall_pct 8.700	base_fall_pct 7.174	bad_pct 8.700	base_bad_pct 7.209	risk_reward 1.880	base_risk_reward 1.881	no	under version 4 x 1.1
-mark	2026-02-01_2026-07-31	at print	all lots	A [send]	C rest [send]	usd 8717.3	base 8143.4	x 1.070	over 573.9	fall_pct 8.700	base_fall_pct 7.174	bad_pct 8.700	base_bad_pct 7.209	risk_reward 1.880	base_risk_reward 1.881	no	under version 4 x 1.1
-mark	2026-02-01_2026-07-31	at print	all lots	A cut [send]	C rest cut [send]	usd 8717.3	base 8143.4	x 1.070	over 573.9	fall_pct 8.700	base_fall_pct 7.174	bad_pct 8.700	base_bad_pct 7.209	risk_reward 1.880	base_risk_reward 1.881	no	under version 4 x 1.1
-mark	2026-02-01_2026-07-31	at print	pictured	A [send]	C rest [send]	usd 8550.2	base 7987.6	x 1.070	over 562.6	fall_pct 8.700	base_fall_pct 7.325	bad_pct 8.700	base_bad_pct 7.325	risk_reward 1.875	base_risk_reward 1.873	no	under version 4 x 1.1
-mark	2026-02-01_2026-07-31	at print	pictured	A cut [send]	C rest cut [send]	usd 8550.2	base 7987.6	x 1.070	over 562.6	fall_pct 8.700	base_fall_pct 7.325	bad_pct 8.700	base_bad_pct 7.325	risk_reward 1.875	base_risk_reward 1.873	no	under version 4 x 1.1
 mark	2026-02-01_2026-07-31	charged	all lots	B first [send]	C first [send]	usd 7108.5	base 6917.5	x 1.028	over 191.0	fall_pct 7.928	base_fall_pct 7.214	bad_pct 7.928	base_bad_pct 7.214	risk_reward 1.906	base_risk_reward 1.902	no	under version 4 x 1.1
 mark	2026-02-01_2026-07-31	charged	all lots	B first cut [send]	C first cut [send]	usd 7108.5	base 6917.5	x 1.028	over 191.0	fall_pct 7.928	base_fall_pct 7.214	bad_pct 7.928	base_bad_pct 7.214	risk_reward 1.906	base_risk_reward 1.902	no	under version 4 x 1.1
 mark	2026-02-01_2026-07-31	charged	pictured	B first [send]	C first [send]	usd 7108.5	base 6917.5	x 1.028	over 191.0	fall_pct 7.928	base_fall_pct 7.214	bad_pct 7.928	base_bad_pct 7.214	risk_reward 1.906	base_risk_reward 1.902	no	under version 4 x 1.1

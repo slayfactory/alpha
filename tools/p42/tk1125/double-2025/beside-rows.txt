@@ -6,13 +6,11 @@ version 4 cut: v4 road=4 judge=send cut=2025-10-10,2025-10-11
 C cut: d4 life=40 caps=300 room=500 road=4 judge=send cut=2025-10-10,2025-10-11
 version 4 blind: v4 road=4 judge=send blind=drop
 C blind: d4 life=40 caps=300 room=500 road=4 judge=send blind=drop
-# every sent order holds its room and coin: the base of B's marks, B, and A (a printed label)
+# every sent order holds its room and coin: the base of B's marks, and B
 C rest: d4 life=40 caps=300 room=500 road=4 judge=send resting=on
 B: d4 life=40 caps=300 room=500 road=4 judge=send resting=on beside=pair
-A: d4 life=40 caps=300 room=500 road=4 judge=send resting=on beside=room
 C rest cut: d4 life=40 caps=300 room=500 road=4 judge=send resting=on cut=2025-10-10,2025-10-11
 B cut: d4 life=40 caps=300 room=500 road=4 judge=send resting=on beside=pair cut=2025-10-10,2025-10-11
-A cut: d4 life=40 caps=300 room=500 road=4 judge=send resting=on beside=room cut=2025-10-10,2025-10-11
 # the fills of the first ms after the arrival missed, `resting` off for both
 C first: d4 life=40 caps=300 room=500 road=4 judge=send first=1
 B first: d4 life=40 caps=300 room=500 road=4 judge=send beside=pair first=1
