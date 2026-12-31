@@ -70,6 +70,34 @@ v11 adds the candidate **C** (its own section below; git keeps v10); version 4's
 - 8.2 `H6` Cap: not over the $ of the takers who would meet us, at our price or past it, in **[fill's ms, fill's ms + 1 000 ms)**: the whole ms of the fill counts, the last instant does not. Lots of one side that only the same prints could fill share them, in the order of the fills (`E:fillcap.rs:matching_usd`, `CapBook::grant`, `fc=100`). Nothing granted = no lot.
 - 8.3 **Version 4, list lots only:** x min(1, B / border). B = the $ in the book between the extreme and our stop, in the last book stamped before the send (send - 1 ms), bids for a long, asks for a short. Both ends are counted, the extreme and the stop (`L:riskset/books.rs`). Border **35 425 $ long, 50 067 $ short**; equal = 1. No book, a level the book cannot bound, or a stop **over 10 %** from the best price: factor 1 (`L:riskset/books.rs:answer`, `L:riskset/money.rs:scale`). Still-coin lots: not shrunk.
 
+**A setting of the robot with two values** (`tk1125-critic-2026-12-31-version4-2025.md` §3; the default of this page is unchanged):
+
+| value | border, long \| short | lots it shrinks |
+|---|---|---|
+| **x1** (every row of this page and of `launch.md`) | 35 425 \| 50 067 $ | list only |
+| **x2** | 70 850 \| 100 134 $ | every lot, the still coin's longs too (the long border) |
+
+- B, equality, the three cases of factor 1 and the order (the brake's share of 8.1, then 8.2, then this factor with its full border) are the same for both. The two borders and «still coin yes / no» are settings, not code; the log writes both factors, x1 and x2, at every send.
+- **PS-1575's mark F says x2** (2025 without the brake: fall 14.4 % for 16.4, risk-reward 1.98 for 1.89, 2 525 $ for 2 655). **Beside the brake it costs 24 | 18 | 8 % of the $** on February - July | August - September | October - 18 December, for 0.7 | 3.3 | 1.9 points of bad case.
+- **The owner chooses the value before step (d)** of the ladder; none is chosen here. Steps (a) - (b) send 20 $ flat.
+
+**Open** (the critic's T3):
+
+- F and the brake together is not a registered row. Seen figures, the critic's replay (not verified by a second reader; to be repeated by the pinned reader, `G` dealt over `F`, stored lots, no engine pass, before a page prints them), fall % / risk-reward / $ / bad case:
+
+| days | brake, x1 | brake, x2 |
+|---|---|---|
+| February - July 2026 | 7.7 / 1.98 / 4 350 / 7.6 | 6.6 / 1.95 / 3 312 / 6.9 |
+| August - September 2026 | 5.9 / 1.85 / 1 263 / 11.5 | 7.9 / 1.94 / 1 036 / 8.3 |
+| 1 October - 18 December 2026 | 7.1 / 2.15 / 1 366 / 7.5 | 5.2 / 2.23 / 1 256 / 5.7 |
+| 2025, a label | 9.0 / 1.84 / 2 188 / 10.1 | 8.5 / 1.99 / 2 217 / 9.6 |
+
+  (February - July's 7.7 % is on the counter's lot table, `brake.md`; `launch.md` has 7.1 % on the later one.)
+- `launch.md`: every $, fall and bad case with the brake is on version 4's borders; with F expect about 3 312 | 1 256 $ for 4 350 | 1 366.
+- P1 («P1 stays») was read on «version 4, border grown», not on F's. One count of `sizeplan` with the brake and the weight «every lot, border x 2» is needed at step (d), not before.
+- C's and B's words belong to version 4's borders as frozen. Their joining with F's borders is a new row on new days. Nothing of the doubling changes.
+- For new days: G and FG side by side from the first replayed day of the robot, F's four conditions, one reading; the length from the widths, written before.
+
 ### 9. Stop
 - 9.1 `H1` s = **a quarter of the blow's per cent**: 0.25 x abs(extreme sent / reference - 1), reference = that of the first 5 % print (`E:engine.rs`, `moved`; `E:riskexit.rs:risk_of`, `rs=0.25`). The engine holds s in [0.3 %, 5 %]: the floor cannot act (the smallest stop sent is 1.23 %), the cap acted on one lot of 1 963 (CTUSDT, 19 October, a blow of 20.7 %: -5 $).
 - 9.2 Level = **our fill price** x (1 - side x s), not rounded to the step.
