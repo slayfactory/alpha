@@ -156,4 +156,4 @@ Every band makes money as a whole, so no band is left to drop on this. The borde
 - Rows without `beside=` are the bytes of the program before the key (1d43c3e5a): 679, 160 and 340 lines equal.
 - The sent-orders tables of 4 ms were written again from the stored lists (47 503 | 16 954 | 20 896 | 2 066 orders, the counts of `robot-room.md`).
 
-**Not checked:** the exchange's size step and smallest order of each coin for a cut order (only the 5 $ floor); two lots of one coin and side as one position on the exchange; 2025 (not read); new days.
+**Not checked:** the exchange's size step and smallest order of each coin for a cut order (only the 5 $ floor); two lots of one coin and side as one position on the exchange; 2025 (since read once, 31.12: B too few, `double-2025/result.md` §4); new days.

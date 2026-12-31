@@ -2,6 +2,8 @@
 
 Owner: «выясни как удвоить прибыль без просадки или с малой просадкой» · «чистый форвард это любой ансин разве нет? хоть в прошлое хоть в будущее».
 
+**Since: his word came on 31.12 (В-405) and the days are read once, `double-2025/result.md`. The page below is as registered.**
+
 **Not ordered. The owner has not given his word.** No print, bar, book or price of these days was read for this page or for its glue; the glue was proven on 19 - 29 December 2026 only.
 
 PS-1575 (version 4 and its sets on the same days, `clean-2025.md`) is immutable and stands. This page adds one row on top of it, so that one pass answers both. Everything not said here is `clean-2025.md`'s: days, contracts, list, blow, order, fill, stop, exit, fees, deposit, the 4 ms road, 28.06 warms only, the 1 860 s tail, the empty-book rule, lots open after 11 December, one reading.
