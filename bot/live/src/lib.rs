@@ -5,20 +5,18 @@
 //! ring of fixed size ([`ring`]); after the start it allocates nothing. The disk thread ([`disk`]) writes. The slow one ([`slow`])
 //! makes connections, reads `exchangeInfo` and measures the clock's offset against the exchange.
 
-pub mod clock;
-pub mod conn;
 pub mod core;
 pub mod disk;
 pub mod engine;
-pub mod http;
 pub mod ids;
 pub mod join;
 pub mod parse;
-pub mod record;
 pub mod ring;
 pub mod risk;
 pub mod slow;
 pub mod steps;
 pub mod warm;
-pub mod ws;
 pub mod zip;
+
+// the connection code, shared with the orders and the safety program
+pub use alpha_bot_net::{clock, conn, http, record, ws};

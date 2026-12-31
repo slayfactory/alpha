@@ -8,6 +8,7 @@ rust-version = "1.91.1"
 # thread pinning): a workspace member outside `default-members`; the job `live` of `gc.yml` builds, lints and tests it.
 [dependencies]
 alpha-bot = { path = ".." }
+alpha-bot-net = { path = "../net" }
 libc = "0.2"
 libdeflater = "1"
 ring = "0.17"

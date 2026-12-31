@@ -60,12 +60,23 @@ name = "alpha-bot-live"
 version = "0.1.0"
 dependencies = [
  "alpha-bot",
+ "alpha-bot-net",
  "libc",
  "libdeflater",
  "rcgen",
  "ring",
  "rustls",
  "serde_json",
+ "webpki-roots",
+]
+
+[[package]]
+name = "alpha-bot-net"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "ring",
+ "rustls",
  "webpki-roots",
 ]
 
