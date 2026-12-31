@@ -130,11 +130,12 @@ fn grid(dir: &str, g: u32, half: f64, since: i64) -> Result<Grid, String> {
 }
 
 /// One grid's lots from 1 October dealt on one deposit, without the brake or with it.
+#[cfg(test)]
 fn deal(book: &Feed, sides: &[Side], g: u32, half: f64, brake: bool) -> (Counting, Run) {
     deal_since(book, sides, g, half, brake, OCT1)
 }
 
-/// The same from the day `since`.
+/// One grid's lots from the day `since` dealt on one deposit, without the brake or with it.
 fn deal_since(
     book: &Feed,
     sides: &[Side],
