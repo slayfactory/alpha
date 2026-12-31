@@ -239,6 +239,12 @@ impl CoinState {
     }
 }
 
+/// The side's place in the reasons of the last refusals.
+fn keep(why: &mut [Option<Blind>; 2], side: Side, told: Blind) {
+    let [long, short] = why;
+    *(if side == Side::Short { short } else { long }) = Some(told);
+}
+
 /// Silence, lost prints, the warm-up: what holds a coin whatever is sent. `stale` = nothing of it since a silence.
 fn cold(c: &CoinState, stale: bool, ms: i64) -> Option<Blind> {
     let left = |until: i64| (until - ms + 999).div_euclid(1_000).max(0);
@@ -364,7 +370,12 @@ impl<D: Depth> Bot<D> {
     /// Why the last send of this coin and side was refused `Blind`.
     pub fn why_blind(&self, coin: Coin, side: Side) -> Option<Blind> {
         let c = self.coins.get(usize::from(coin.0))?;
-        c.why[usize::from(side == Side::Short)]
+        let [long, short] = c.why;
+        if side == Side::Short {
+            short
+        } else {
+            long
+        }
     }
 
     /// What holds a long of this coin at `ms` of the exchange; `None` = nothing does (the rules aside).
@@ -769,7 +780,7 @@ impl<D: Depth> Bot<D> {
         let k = usize::from(b.side == Side::Short);
         let stale = self.silent || c.epoch != self.epoch;
         if let Some(why) = cold(c, stale, b.sig_ms) {
-            c.why[k] = Some(why);
+            keep(&mut c.why, b.side, why);
             return Err(Why::Blind);
         }
         if c.gap {
@@ -790,7 +801,7 @@ impl<D: Depth> Bot<D> {
                 return Err(Why::NotOurs);
             }
             if let Some(why) = young(c, self.heard_since_ms, b.blow_ms) {
-                c.why[k] = Some(why);
+                keep(&mut c.why, b.side, why);
                 return Err(Why::Blind);
             }
             if !c.still.quiet(b.blow_ms) {
