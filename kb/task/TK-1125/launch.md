@@ -3,11 +3,11 @@
 Owner: «ну давай ещзе поищешь взлом для сокращения риска и наверно все будем думать над запуском в прод» · «ну давай сдеаем задержку 3 мс, что в целом тоже более менее реально» · «Ну вот видишь в любом случае быстрее чем ты планировал» · «меня интересует всегда просадка и риск ревард»
 
 **In five lines.**
-1. To launch: version 4, a third taken at +2.5 %, the brake, 1x, 500 $ fixed. Whole road 4 ms: fall 7.1 % / risk-reward 1.98 / 4 362 $ (February - July) | 7.1 % / 2.15 / 1 366 $ (1 October - 18 December), seen days, backtest.
+1. To launch: version 4, a third taken at +2.5 %, the brake, 1x, 500 $ fixed. Whole road 4 ms: fall 7.1 % / risk-reward 1.98 / 4 362 $ (February - July) | 7.1 % / 2.15 / 1 366 $ (1 October - 18 December), seen days, backtest. **2025** (29 June - 11 December, 166 days this strategy was not chosen on, read once): **9.09 % / 1.82 / 2 164 $, bad case 9.66 %** (§ The road).
 2. **Plan by the row «as in life»** (the measured tail in it, a model): 7.4 / 1.91 / 3 997 | 7.2 / 2.04 / 1 165 $. October - December is cut to 0.921 for the choice made on it (`neighbours.md`, item 4; the ratio is of the 4 ms rows, carried over by arithmetic: the neighbours were not run as in life): **in 30 days 662 $ | 407 $**, the poorer and later range, **about 380 $ with 19 - 28 December in it** (nothing was picked on those days: 57.4 $ at 4 ms x 0.849 as in life = 49 $; 1 122 $ in 89 days, arithmetic); with the far stop of steps (c) and (d) about 620 | 395 (arithmetic). **Fall to plan with: 107 $ (21 %)**, not 7 %: one lot on a still coin can lose 57 - 64 $ at once.
 3. A silent robot is the new risk: at the worst 60 s the fall is 36 | 14 %. A watcher after 1 s of silence holds it at 8.7 | 9.8 % (§ Guard).
 4. The first real order (20 $) needs the core's M1 - M4 and M9, the market exits of M6, the fills of M7 and M8, the live `@trade` feed, signed orders, the account stream, close-all at a restart, the position check, filters, hedge mode and the daily replay; none is written (§2, §5).
-5. Step (b) asks two counts: 14 of 20 promised in the first ms filled, and 20 of 30 promised within 4 ms. Open with the owner: four things (§6).
+5. Step (b) asks two counts: 14 of 20 promised in the first ms filled, and 20 of 30 promised within 4 ms. Open with the owner: five things (§6).
 
 ## The road: 4 ms is the main road of this page
 
@@ -32,6 +32,16 @@ Measured in AWS Tokyo on 29.12 (`delay-tail.md`, `spec-v10.md` §16). Ms from th
 | **as in life: the plan** (critic's model) | **7.4 / 1.91 / 3 997** | **7.2 / 2.04 / 1 165** | **662 \| 407** (442 before the cut of 0.921) | `delay-tail.md`, `spec-v10.md` §16 |
 | 6 ms (the page before; the fall of 8.6 % was drawn on it) | 7.8 / 1.86 / 3 469 | 8.0 / 2.01 / 848 | 575 \| 322 | `small-sticks.md` |
 | 7 ms, the hard side | 9.0 / 1.76 / 2 922 | 6.4 / 1.93 / 832 | 484 \| 316 | `delay-tail.md` |
+
+**2025 beside the 4 ms row** (29 June - 11 December, 166 days, read once 31.12 by PS-1575 as amended by PS-1579; PS-1578 and PS-1580 amend PS-1576 and set the order of the readings; registered figures, not the critic's replay: `clean-2025/4ms/read/sets.tsv`, rows G and 2, on branch `t3/tk1125-read-2025`; the charge before R5, which took 4 | 6 $ on the seen days; `tk1125-critic-2026-12-31-version4-2025.md`):
+
+| 4 ms, 2025 | largest fall % / risk-reward / $ | bad case % | $ in 30 days |
+|---|---|---|---|
+| **version 4 with the brake** | **9.09 / 1.82 / 2 164** | **9.66** | **391** (x 30 / 166, arithmetic; not as in life) |
+| without the brake | 16.42 / 1.89 / 2 655 | 18.90 | 480 |
+
+- **The draws of 2026 understate a fall without the brake** (16.42 % is reached by 0 of 4 000 redraws of February - July's days, the critic's replay); with the brake 9.1 % came against 7.1 % seen by the same reader on both ranges (`clean-2025.md`, row G). The 7.7 % of February - July in `brake.md` and in the critic's replay is the site's counter on the same days, lots, coins, starts and post-only rule: one stop (TACUSDT long, 7 July 15:10 UTC) costs 1.43 $ less there, so the fall stands at 3.9 % and not 4.2 %, and the next order (279 $, a stop) goes whole and not at a half.
+- 7 ms on these days is not read; on the seen days the 7 ms row left 67 | 61 % of the $ (2 922 | 832 against 4 366 | 1 372).
 
 The 4 ms row is the row of a robot that waits: 2.2 ms of road (2.7 in a crowd) and at most 1 ms of waiting, under 5.0. That leaves 1.3 ms in a crowd for the robot's own work, not timed. A robot that sends at the first print 2 % back is another robot: 853 $ against 1 370.
 
@@ -128,7 +138,7 @@ C = version 4 + 3 - 5 % sticks, at most 300 $, living 40 ms. No new step, order 
 - **Limits:** all new orders of both streams, takes and exits at 3 a fill (upper), most in 10 s / 1 min: **63 / 95 | 188 / 418** of 300 / 1 200; cancels do not count. One coin in 10 minutes: at most 20 | 27 entries. The share of unfilled orders rises; the ratio rules (§3) are not re-counted at their own thresholds.
 - **40 ms against the 0.6 ms order way:** the cancel is sent by the robot's clock and lands about 0.6 ms later in a quiet minute (not measured in a rush). A late cancel adds $ on stored lots (+28 | +1 $ at 4 ms late; August - September -3 at 1 ms).
 - **Smallest order:** exchange 5 $. A stick before the thin book is at least 385 $ → 300 $; at the brake's quarter **96 $** or more. A thin book (list coins) can push it under 5 $: then no order (filled sticks: none without the brake, the smallest 15 | 37 $; at the quarter 4 | 0 a grid). A take is a third: under an entry of 15 $ it is under 5 $ (§3).
-- **Ladder:** whether and when C joins is the owner's word; none is given. Ours before asking: not before (d), since (b) and (c) count version 4 alone, the sticks off. Its own decisions can be checked in (a) beside version 4's (no orders, 0 $). Its own fills have no count: what (b) asks of version 4 would be owed for the sticks first (not written as a step; the owner's word), and 2025 is unread.
+- **Ladder:** whether and when C joins is the owner's word; none is given. Ours before asking: not before (d), since (b) and (c) count version 4 alone, the sticks off. Its own decisions can be checked in (a) beside version 4's (no orders, 0 $). Its own fills have no count: what (b) asks of version 4 would be owed for the sticks first (not written as a step; the owner's word), and 2025 is unread for the sticks.
 
 ## 4. Where backtest and live can differ, by $ at stake
 
@@ -165,14 +175,16 @@ About 8 | 6 lots a day a grid (4 ms: 1 484 | 475 lots in 181 | 79 days).
 
 Calls within 300 lots, % of histories (both ranges mixed; mean of four grids):
 
-| robot | road | won or fall (as counted) | fall alone (as used) |
+| robot | road | with the won line 0.540 beside the fall (log only, stops nothing) | the fall alone (the line) |
 |---|---|---|---|
 | sound | **4 ms** | 0.2 | **0.0** |
 | sound | 6 ms | 4.9 | 2.4 |
 | half of the fast fills | **4 ms** | 29.8 | **2.6** (by range 2.6 \| 1.9) |
 | half of the fast fills | 6 ms | 70.7 | 20.3 |
 
-- **At 4 ms the fall line almost never calls a half-filled robot: missing fills are for the live count (b), counted at 4 ms by the critic (below).** In the log the won line sees them at 4 ms in 28.9 % of histories within 300 lots (19.7 | 67.3 by range), a sound robot in 0.2 %. On the stored 4 ms path neither part calls a grid (`brake/road-path.tsv`). At 6 ms October - December the won part calls at lot 163, the fall alone never (8.1 % at most); within 300 lots a sound robot is called in 3.0 | 25.3 % by both parts, 2.4 | 0.4 % by the fall alone.
+**2025, read 31.12; nothing here is set on it.** With the brake these days earned 2 164 $. The line as used was crossed on all four grids in the critic's replay (six times, lots 246 - 293, 14 - 18 September; the reading's own falls of the first 300 lots say three of four) and lifted after 9 - 26 small lots; 9 - 22 $ a grid not earned; "off" not reached. The log line 0.540 would have written at lots 253 - 768 (the replay too). The dropped line 0.575 would have stopped an earning robot at lots 83 - 135 on four grids of four (registered): won share is a message about the market, never an action. The "0.0 %" for a sound robot is a share of histories drawn from 2026; on days like 2025's one in twenty half-years falls 9.7 % or more.
+
+- **At 4 ms the fall line almost never calls a half-filled robot: missing fills are for the live count (b), counted at 4 ms by the critic (below).** The won line, written to the log only, sees them at 4 ms in 28.9 % of histories within 300 lots (19.7 | 67.3 by range), a sound robot in 0.2 %. On the stored 4 ms path neither the fall line nor the won line calls a grid (`brake/road-path.tsv`). At 6 ms October - December the won line would have been crossed at lot 163, the fall never (8.1 % at most); within 300 lots a sound robot would be crossed in 3.0 | 25.3 % with the won line 0.540 beside the fall, 2.4 | 0.4 % by the fall alone, which is the line. **The won share never stops the robot.**
 - **At 4 ms over 180 days** (critic, `tk1125-critic-2026-12-29-launch-road.md` §2): a sound robot crosses 8.6 % in 0.0 | 1.1 % of histories, as in life 1.2 | 0.4; with half of the fast won lots gone in 6.6 | 13.3 %, and it still earns 2 371 | 1 499 $ against 4 387 | 3 213; with no edge always, at lot 109 | 98, and it loses 50 | 55 $ one time in twenty (122 | 114 without the line).
 - One still-coin lot (57.5 $, 64 by the book, 11 - 13 % of 500 $) alone crosses the line of a sound robot at full size. It does not end a sound robot: back after 33 - 46 small lots, 15 - 26 $ lost by the line.
 - Not redrawn: at 4 ms one sound half-year in twenty falls over 7.4 | 8.2 %; a line anywhere from 7.5 to 10 % moves the one-in-twenty loss of a robot with no edge by 7 $.
@@ -240,3 +252,4 @@ Modules, one executor each. All lines below are of today's tree; `E:` = `src/wic
 | the word for real orders of 20 $, on a sub-account of 100 $ | up to 100 $ |
 | the robot's machine in AWS Tokyo (`В-378`: «я заблокирован там»; the timing of 29.12 ran on one there; whether the robot may live on it is his word) | 0.0054 - 0.0136 $/h (t4g.nano - t3.micro) + 0.005 $/h address: about 8 - 14 $ a month |
 | a trading key (futures only, no withdrawal, bound to the machine's address, through the private card only); hedge mode and leverage set | free |
+| before step (d): the border x1 or x2 of `spec-v10.md` 8.3 (this page is on x1) | x2 beside the brake: 24 \| 18 \| 8 % of the $ on February - July \| August - September \| October - 18 December for 0.7 \| 3.3 \| 1.9 points of bad case (the critic's replay) |
