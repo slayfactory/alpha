@@ -90,3 +90,32 @@ rest closed), 118 ms late with the limit on (nothing sent).
 | `events-DATE.log` | connections, holes, every note of the core |
 | `sends-DATE.tsv` | per sent order: the coin's prints of 1 s before and 60 s after, heard time and connection |
 | `steps-of-DATE.tsv`, `risk.tsv` | state |
+
+## Runs on srv, 31.12 (all 833 coins, 2 connections, no `--spin`, other agents' load on the host: 1 - 8 of 8 cores)
+
+| measure | feed alone, 15 min (17:12) | dry run, 35 min (17:29, limit 16 ms) | dry run, 45 min (18:08, limit off) |
+|---|---|---|---|
+| prints counted once | 1 902 819 | 4 565 517 | 4 580 880 |
+| trade ids missing after both connections | 213 141 | 23 769 | 0 |
+| connections lost | 9 | 2 | 0 |
+| news delay ms 50 / 90 / 99 | 117.6 / 162.1 / 2 928.7 | 119.0 / 241.5 / 806.7 | 117.8 / 120.9 / 202.6 |
+| longest, kernel stamp to end of `Core::on`, ms | 1 218 | 964 | 415 |
+| longest from the read's return, ms | not measured | not measured | 19.7 |
+| CPU share of a core, first thread / process | 0.105 / 0.144 | 0.116 / 0.155 | 0.112 / 0.149 |
+
+- **The feed is not yet proven steady.** The first run lost ids in two bursts (17:12 - 17:14, 17:25 - 17:27); nine minutes
+  between them lost 599. The second run's two losses read «TLS closed by the other end»; the first run did not record a reason.
+  Why the exchange closed them is not established.
+- **Long waits before the read are the network's, not ours.** `ss` in the second run: about 4 % of segments arrived out of
+  order; a lost segment holds what came after it for a round trip (237 ms), and the kernel stamp is the held segment's.
+- **No order was made live.** In the 45-minute run the core noted 2 blows, both refused `Blind`, and 1 stick. The chain
+  send - `sim` - lot - close is shown by `tests/dry.rs` only.
+- **Record size:** 0.2 MB a day without sends (measured, a clean run; 9.3 with the holes of the first run). Sends add the
+  coin's prints of 61 s each: at the spec's 31 sends a day, under 30 MB a day (model, not measured).
+
+## What is not there
+
+- `main_loop` has no way in for past closes: the 240 candles are fetched and dropped, so an off-list long stays `Blind` for 240
+  minutes after every start.
+- Open lots and the 1 040 s of bars do not survive a restart (the brake, the launch rule and yesterday's steps do).
+- With the limit off, `sim` hears nothing of the real road: its 4 ms and 4 ms are the replay's.
