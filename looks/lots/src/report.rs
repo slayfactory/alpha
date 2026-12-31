@@ -1,13 +1,15 @@
 //! Rows on ranges, their table and the gate.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt::Write as _;
 
-use anyhow::Result;
+use anyhow::{ensure, Result};
 
+use crate::blows;
+use crate::deal::{Beside, Held, Room};
 use crate::measure::{
-    against, bad, book, civil, extra, measure, on_threads, pct, rests, room, trades, Against, Book,
-    Figures, Measure,
+    against, bad, book, civil, extra, measure, month, on_threads, pct, rests, room, trades,
+    without_ten_sticks, Against, Book, Figures, Measure, Trade,
 };
 use crate::roads::{known, Ground, DAY_MS, HOUR_MS};
 use crate::spec::{parse, Spec};
@@ -92,6 +94,19 @@ fn books<'t>(g: &'t Ground, spec: &Spec, threads: usize) -> Result<Vec<Book<'t>>
     } else {
         Vec::new()
     };
+    // `Room` sizes without the blows: a lot with none only has no word on its stop
+    if spec.beside == Beside::Pair {
+        for l in sets.iter().chain(&rest).flatten() {
+            ensure!(
+                g.blows.contains_key(&blows::key(l)),
+                "{}: {}: no blow of {} at {} (--blows DIR)",
+                g.name,
+                spec.name,
+                l.coin,
+                l.send
+            );
+        }
+    }
     on_threads(threads, sets.len(), |i| {
         sets.get(i)
             .map(|s| book(g, spec, s, rest.get(i).map_or(&[], Vec::as_slice)))
@@ -149,6 +164,9 @@ pub fn table(grounds: &[Ground], specs: &[Spec], threads: usize, more: bool) -> 
                     pct(m.sides[0].fall)
                 );
             }
+            if more && spec.beside != Beside::Off {
+                added(&mut out, &g.name, &spec.name, books, &room);
+            }
             if spec.resting {
                 if let Some(b) = books.first() {
                     let x = rests(b, &room);
@@ -176,6 +194,108 @@ pub fn table(grounds: &[Ground], specs: &[Spec], threads: usize, more: bool) -> 
         }
     }
     Ok(out)
+}
+
+/// The version 4 lots a row took beside a stick, the mean of the books, each grid a quarter: `beside` = lots, $, lots cut,
+/// $ of their ten best sticks; then by what the stick was doing, by month, and by coin (the eight with the most $, the rest).
+fn added(out: &mut String, range: &str, row: &str, books: &[Book<'_>], room: &Room) {
+    let share = 0.25 / f64::from(u32::try_from(books.len().max(1)).unwrap_or(1));
+    let mut total = [0.0; 4];
+    let mut by: [BTreeMap<String, (f64, f64)>; 3] = Default::default();
+    // by the blow and the coin's line at the stick's send: sticks, those the blow ran on from, their $, the others' $
+    let mut sent: BTreeMap<(bool, u8), [f64; 4]> = BTreeMap::new();
+    for b in books {
+        let all = trades(b, room);
+        for t in &all {
+            let Some(s) = t.stick else { continue };
+            let blow = s.stop * 4.0;
+            let band = if blow > 0.0 {
+                [3.5, 4.0, 4.5].iter().map(|&x| u8::from(blow >= x)).sum()
+            } else {
+                4
+            };
+            let [sticks, ran, ran_usd, rest_usd] = sent.entry((s.still, band)).or_default();
+            *sticks += share;
+            if s.ran_on {
+                *ran += share;
+                *ran_usd += t.pnl * share;
+            } else {
+                *rest_usd += t.pnl * share;
+            }
+        }
+        let v: Vec<Trade<'_>> = all.into_iter().filter(|t| t.beside.is_some()).collect();
+        let usd: f64 = v.iter().map(|t| t.pnl).sum();
+        let [lots, all, cut, best] = &mut total;
+        *all += usd * share;
+        // `without_ten_sticks` is already a quarter of the grids' sum
+        *best += (usd * 0.25 - without_ten_sticks(&v)) * share * 4.0;
+        for t in &v {
+            let Some(a) = t.beside else { continue };
+            *lots += share;
+            if a.cut {
+                *cut += share;
+            }
+            let held = match a.held {
+                Held::Resting => "resting",
+                Held::Open => "open",
+                Held::Fired => "stop fired",
+                Held::Unknown => "filled, stop unknown",
+            };
+            let keys = [
+                held.to_owned(),
+                month(t.t_in).to_string(),
+                t.coin.to_owned(),
+            ];
+            for (into, key) in by.iter_mut().zip(keys) {
+                let x = into.entry(key).or_default();
+                x.0 += share;
+                x.1 += t.pnl * share;
+            }
+        }
+    }
+    let [lots, usd, cut, best] = total;
+    let _ = writeln!(
+        out,
+        "beside\t{range}\t{row}\t{lots:.1}\t{usd:.1}\t{cut:.1}\t{best:.1}"
+    );
+    for ((still, band), [sticks, ran, ran_usd, rest_usd]) in sent {
+        let line = if still { "still" } else { "list" };
+        let blow = ["under 3.5", "3.5-4", "4-4.5", "4.5 and over", "unknown"]
+            .get(usize::from(band))
+            .copied()
+            .unwrap_or("");
+        let _ = writeln!(
+            out,
+            "beside-sent\t{range}\t{row}\t{line}\t{blow}\t{sticks:.1}\t{ran:.1}\t{ran_usd:.1}\t{rest_usd:.1}"
+        );
+    }
+    let [held, months, coins] = by;
+    for (kind, map) in [("beside-state", held), ("beside-month", months)] {
+        for (key, (lots, usd)) in map {
+            let _ = writeln!(out, "{kind}\t{range}\t{row}\t{key}\t{lots:.1}\t{usd:.1}");
+        }
+    }
+    let mut coins: Vec<(String, (f64, f64))> = coins.into_iter().collect();
+    coins.sort_by(|a, b| b.1 .1.total_cmp(&a.1 .1).then_with(|| a.0.cmp(&b.0)));
+    let n = coins.len();
+    let lost = coins.iter().filter(|x| x.1 .1 < 0.0).count();
+    let rest = coins
+        .iter()
+        .skip(8)
+        .fold((0.0, 0.0), |a, x| (a.0 + x.1 .0, a.1 + x.1 .1));
+    for (coin, (lots, usd)) in coins.iter().take(8) {
+        let _ = writeln!(
+            out,
+            "beside-coin\t{range}\t{row}\t{coin}\t{lots:.1}\t{usd:.1}"
+        );
+    }
+    let _ = writeln!(
+        out,
+        "beside-coin\t{range}\t{row}\tthe other {} of {n} ({lost} in minus)\t{:.1}\t{:.1}",
+        n.saturating_sub(8),
+        rest.0,
+        rest.1
+    );
 }
 
 /// The longest life of a stick's order whose fill the tables of lots hold, ms.

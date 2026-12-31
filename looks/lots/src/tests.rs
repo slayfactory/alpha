@@ -1,7 +1,10 @@
 //! A hand-made table of one range: what the deposit takes, what a row's keys change and the table's own text.
 
 use std::io::BufReader;
+use std::sync::Arc;
 
+use crate::blows;
+use crate::deal::Held;
 use crate::mark::{after, both, cause, join, marks, word, Pairing, Sides, Word};
 use crate::measure::{against, book, extra, month, rests, room, trades, Rests};
 use crate::report::{check_sends, gate, read, table};
@@ -773,4 +776,174 @@ fn the_sent_orders_are_checked_against_the_lots() {
     assert!(check_sends(&with_sent(vec![a.clone()], list)).1);
     let still = vec![order.clone(), late_fill(true)];
     assert!(!check_sends(&with_sent(vec![a], still)).1);
+}
+
+/// The same ground with these blows: (stream, coin, send ms, blow %).
+fn with_blows(mut g: Vec<Ground>, list: &[(Stream, &str, i64, f64)]) -> Vec<Ground> {
+    let blows = list
+        .iter()
+        .map(|&(s, coin, ms, blow)| (blows::key(&lot(s, coin, ms, 0.0)), blow))
+        .collect();
+    g[0].blows = Arc::new(blows);
+    g
+}
+
+#[test]
+fn version_4_beside_a_stick_is_cut_to_the_room_left() {
+    let g = one(vec![
+        lot(Stream::S, "AAA", 0, 0.0),
+        lot(Stream::V4, "AAA", 100, 0.01),
+    ]);
+    // without the key the coin is the stick's
+    assert_eq!(made(&g, "set life=40").1, 1);
+    let (usd, n) = made(&g, "set life=40 room=500 beside=room");
+    assert!(n == 2 && near(usd, 2.0));
+    let (usd, n) = made(&g, "set life=40 room=300 beside=room");
+    assert!(n == 2 && near(usd, 1.0));
+    // the smallest order is 5 $
+    let (usd, n) = made(&g, "set life=40 room=205 beside=room");
+    assert!(n == 2 && near(usd, 0.05));
+    assert_eq!(made(&g, "set life=40 room=204 beside=room").1, 1);
+}
+
+#[test]
+fn the_pair_risks_no_more_than_version_4_alone() {
+    let lots = vec![
+        lot(Stream::S, "AAA", 0, 0.0),
+        lot(Stream::V4, "AAA", 100, 0.01),
+    ];
+    let row = "set life=40 room=1000 beside=pair";
+    let of = |stick: f64, own: f64| {
+        let g = with_blows(
+            one(lots.clone()),
+            &[(Stream::S, "AAA", 0, stick), (Stream::V4, "AAA", 100, own)],
+        );
+        made(&g, row)
+    };
+    // 200 $ at a stop of 2 % alone; the stick holds 200 $ at 1 %, which leaves 100 $
+    let (usd, n) = of(4.0, 8.0);
+    assert!(n == 2 && near(usd, 1.0));
+    // a stick of the same stop leaves nothing
+    assert_eq!(of(8.0, 8.0).1, 1);
+    // a stop is at most 5 %: (200 * 5 - 200 * 1) / 5 = 160 $
+    let (usd, n) = of(4.0, 40.0);
+    assert!(n == 2 && near(usd, 1.6));
+}
+
+#[test]
+fn a_stick_and_version_4_on_one_coin_are_two_lots_counted_apart() {
+    let mut other_side = lot(Stream::V4, "AAA", 400, 0.01);
+    other_side.sd = -1;
+    let g = one(vec![
+        lot(Stream::S, "AAA", 0, 0.0),
+        lot(Stream::V4, "AAA", 100, 0.01),
+        lot(Stream::S, "AAA", 200, 0.01),
+        lot(Stream::V4, "AAA", 300, 0.01),
+        other_side,
+    ]);
+    // a second stick is refused while either is out; every version 4 order beside the stick is cut; the other side is not beside
+    let (usd, n) = made(&g, "set life=40 room=600 beside=room");
+    assert!(n == 3 && near(usd, 2.0 + 2.0));
+    let (usd, n) = made(&g, "set life=40 room=500 beside=room");
+    assert!(n == 3 && near(usd, 2.0 + 1.0));
+    let (usd, n) = made(&g, "set life=40 room=1000 beside=room");
+    assert!(n == 4 && near(usd, 6.0));
+}
+
+#[test]
+fn version_4_goes_beside_a_resting_stick_and_both_hold_the_room() {
+    // a stick of 200 $ that never fills rests from 0 to 40 ms and the cancel's way
+    let g = with_sent(
+        vec![lot(Stream::V4, "AAA", 10, 0.01)],
+        vec![sent(Stream::S, "AAA", 0)],
+    );
+    assert_eq!(made_resting(&g, "set life=40 resting=on").1, 0);
+    let g = with_blows(g, &[]);
+    let (usd, n, _) = made_resting(&g, "set life=40 room=300 resting=on beside=room");
+    assert!(n == 1 && near(usd, 1.0));
+}
+
+#[test]
+fn an_added_lot_says_what_the_stick_was_doing() {
+    let held = |stick: Lot, own: Lot, stop_of: f64| {
+        let g = with_blows(
+            one(vec![stick, own]),
+            &[(Stream::S, "AAA", 0, stop_of * 4.0)],
+        );
+        let spec = parse("set life=40 beside=room").unwrap();
+        let set = g[0].candidates(&spec).unwrap();
+        let b = book(&g[0], &spec, &set[0], &[]);
+        let v = trades(&b, &room(&spec));
+        v.iter()
+            .filter_map(|t| t.beside.map(|a| a.held))
+            .collect::<Vec<_>>()
+    };
+    let stick = lot(Stream::S, "AAA", 0, 0.0);
+    let mut own = lot(Stream::V4, "AAA", 100, 0.01);
+    assert_eq!(held(stick.clone(), own.clone(), 1.0), [Held::Open]);
+    // version 4's price 2 % under the stick's, past its stop of 1 %
+    own.p_in = 0.98;
+    assert_eq!(held(stick.clone(), own, 1.0), [Held::Fired]);
+    let early = lot(Stream::V4, "AAA", 2, 0.01);
+    assert_eq!(held(stick, early, 1.0), [Held::Resting]);
+}
+
+#[test]
+fn beside_is_read_at_the_send_only_and_its_blows_are_the_lists() {
+    assert!(parse("set beside=room judge=fill").is_err());
+    assert!(parse("set beside=room apart=off").is_err());
+    assert!(parse("set resting=on rests=cancel beside=room").is_err());
+    assert!(parse("f beside=room").is_err());
+    let g = one(vec![lot(Stream::V4, "AAA", 0, 0.01)]);
+    // the pair is sized by the blows and stops without them; the room left is not
+    let spec = [parse("set beside=pair").unwrap()];
+    assert!(table(&g, &spec, 1, false).is_err());
+    let spec = [parse("set beside=room").unwrap()];
+    assert!(table(&g, &spec, 1, false).is_ok());
+    let list = "cell\tcoin\tsd\tt_bounce_ms\tgone\tblow_pct\n\
+8504\tAAA\t1\t7\tfilled\t12.5\n8704\tAAA\t1\t7\tnot sent\t4\n1504\tAAA\t1\t8\tfilled\t9\n8703\tBBB\t-1\t9\tgone\t4\n";
+    let mut got = blows::Blows::new();
+    blows::add(BufReader::new(list.as_bytes()), 250, &mut got).unwrap();
+    assert_eq!(got.len(), 2);
+    assert!(near(got[&(false, 250, "AAA".to_owned(), 1, 7)], 12.5));
+    assert!(near(got[&(true, 250, "BBB".to_owned(), -1, 9)], 4.0));
+}
+
+#[test]
+fn the_rows_say_what_went_beside_a_stick_and_what_was_known_at_its_send() {
+    let g = with_blows(
+        one(vec![
+            lot(Stream::S, "AAA", 0, -0.01),
+            lot(Stream::V4, "AAA", 100, 0.01),
+        ]),
+        &[(Stream::S, "AAA", 0, 4.2), (Stream::V4, "AAA", 100, 6.0)],
+    );
+    let spec = [parse("set life=40 beside=room").unwrap()];
+    let text = table(&g, &spec, 1, true).unwrap();
+    let cells = |kind: &str| {
+        text.lines()
+            .find(|l| l.split('\t').next() == Some(kind))
+            .map(|l| l.split('\t').skip(3).collect::<Vec<_>>().join(" "))
+    };
+    // one grid of the four holds the lots: a quarter of each
+    assert_eq!(cells("beside").as_deref(), Some("0.2 0.5 0.0 0.5"));
+    assert_eq!(
+        cells("beside-sent").as_deref(),
+        Some("list 4-4.5 0.2 0.2 -0.5 0.0")
+    );
+}
+
+#[test]
+fn the_ten_best_added_sticks_are_of_the_same_quarter_as_the_sum() {
+    let coins = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"];
+    let mut lots = Vec::new();
+    for (ms, coin) in (0..).step_by(2_000).zip(coins) {
+        lots.push(lot(Stream::S, coin, ms, 0.0));
+        lots.push(lot(Stream::V4, coin, ms + 100, 0.01));
+    }
+    let spec = [parse("set life=40 beside=room").unwrap()];
+    let text = table(&one(lots), &spec, 1, true).unwrap();
+    let line = text.lines().find(|l| l.starts_with("beside\t")).unwrap();
+    // eleven added lots of 2 $ on one grid of the four: 5.5 $, the ten best 5 $
+    assert!(line.ends_with("\t2.8\t5.5\t0.0\t5.0"), "{line}");
 }

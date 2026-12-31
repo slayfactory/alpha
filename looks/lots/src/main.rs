@@ -1,8 +1,10 @@
 //! `alpha-rows [--gate] [--one-deposit] [--against] [--check-sends] [--extra] [--rows FILE] [--row SPEC]... [--threads N] TABLE|SENDS|DIR...`, the syntax of a row: `spec.rs`.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Instant;
 
+use alpha_rows::blows::{self, Blows};
 use alpha_rows::mark::{hard, marks, Pairing};
 use alpha_rows::report::{beside, check_sends, gate, table};
 use alpha_rows::roads::Ground;
@@ -11,10 +13,12 @@ use alpha_rows::table::{Sends, Table};
 use anyhow::{bail, ensure, Context, Result};
 
 const USAGE: &str = "alpha-rows [--gate] [--one-deposit] [--against] [--check-sends] [--extra] [--rows FILE] [--row SPEC]... \
-[--mark ROW|BASE[|ROW|BASE]]... [--print TABLE|DIR]... [--hard ROW|BASE[|ROW|BASE]]... [--threads N] TABLE|SENDS|DIR...\n\
+[--blows DIR]... [--mark ROW|BASE[|ROW|BASE]]... [--print TABLE|DIR]... [--hard ROW|BASE[|ROW|BASE]]... [--threads N] TABLE|SENDS|DIR...\n\
 SPEC: [name:] [v4|set|d4|dc|f] streams=v4,s,c life=20 room=1000 caps=S,C big=2 under=1 bigmax=500 brake=on|off \
 marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B cut=2025-10-10,2025-10-11 \
-blind=drop|keep judge=send|fill apart=on|off resting=on|off rests=refuse|cancel\n\
+blind=drop|keep judge=send|fill apart=on|off resting=on|off rests=refuse|cancel beside=off|room|pair\n\
+beside= (default off): version 4 goes beside a stick of its coin and side at the room left (pair: and the two risk no more \
+than its own order); needs --blows, the directories of the engine's order lists (`sn/p<grid>/blow-orders.tsv`)\n\
 resting=on (default off): every sent order holds its room and coin; needs the sends- table of the flight, judge=send, apart=on, \
 road=3|4|6|8, and no missed=, first=, cut= or blind=drop; rests=refuse (default) or cancel\n\
 --print: the same ranges with the empty-book lots at their print, read by the marks";
@@ -29,6 +33,7 @@ struct Asked {
     marks: Vec<Pairing>,
     hard: Vec<Pairing>,
     print: Vec<PathBuf>,
+    blows: Vec<PathBuf>,
     threads: usize,
     paths: Vec<PathBuf>,
 }
@@ -44,6 +49,7 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
         marks: Vec::new(),
         hard: Vec::new(),
         print: Vec::new(),
+        blows: Vec::new(),
         threads: std::thread::available_parallelism().map_or(1, std::num::NonZero::get),
         paths: Vec::new(),
     };
@@ -55,6 +61,7 @@ fn asked(mut words: impl Iterator<Item = String>) -> Result<Asked> {
             "--against" => out.against = true,
             "--check-sends" => out.check_sends = true,
             "--print" => out.print.push(PathBuf::from(value()?)),
+            "--blows" => out.blows.push(PathBuf::from(value()?)),
             "--extra" => out.extra = true,
             "--row" => out.specs.push(parse(&value()?)?),
             "--rows" => {
@@ -126,7 +133,15 @@ fn load(paths: &[PathBuf]) -> Result<Vec<Ground>> {
 fn main() -> Result<()> {
     let a = asked(std::env::args().skip(1))?;
     let start = Instant::now();
-    let grounds = load(&a.paths)?;
+    let mut grounds = load(&a.paths)?;
+    let mut blows = Blows::new();
+    for dir in &a.blows {
+        blows::read(dir, &mut blows)?;
+    }
+    let blows = Arc::new(blows);
+    for g in &mut grounds {
+        g.blows = Arc::clone(&blows);
+    }
     eprintln!("read in {:.1} s", start.elapsed().as_secs_f64());
     let mut met = true;
     if a.check_sends {
