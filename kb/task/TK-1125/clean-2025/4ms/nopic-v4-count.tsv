@@ -1,0 +1,28 @@
+ok sends without a book (PS-1575)	202506	2504	0.00 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (0) left out; its hours absent for 0.00 %
+old-form ok sends without a book (PS-1575)	202506	2504	0.00 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202506	9101	0.00 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (0) left out; its hours absent for 0.00 %
+old-form ok sends without a book (PS-1575)	202506	9101	0.00 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202507	2504	7.01 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (96) left out; its hours absent for 0.00 %
+old-form FAULT sends without a book (PS-1575)	202507	2504	7.01 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202507	9101	7.01 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (96) left out; its hours absent for 0.00 %
+old-form FAULT sends without a book (PS-1575)	202507	9101	7.01 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202508	2504	6.12 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (123) left out; its hours absent for 0.00 %
+old-form FAULT sends without a book (PS-1575)	202508	2504	6.12 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202508	9101	6.12 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (123) left out; its hours absent for 0.00 %
+old-form FAULT sends without a book (PS-1575)	202508	9101	6.12 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202509	2504	6.05 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (224) left out; its hours absent for 0.50 %
+old-form FAULT sends without a book (PS-1575)	202509	2504	5.58 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202509	9101	6.05 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (224) left out; its hours absent for 0.50 %
+old-form FAULT sends without a book (PS-1575)	202509	9101	5.58 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202510	2504	0.86 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (247) left out; its hours absent for 0.31 %
+old-form ok sends without a book (PS-1575)	202510	2504	0.55 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202510	9101	0.86 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (247) left out; its hours absent for 0.31 %
+old-form ok sends without a book (PS-1575)	202510	9101	0.55 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202511	2504	3.35 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (140) left out; its hours absent for 0.86 %
+old-form ok sends without a book (PS-1575)	202511	2504	2.52 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202511	9101	3.35 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (140) left out; its hours absent for 0.86 %
+old-form ok sends without a book (PS-1575)	202511	9101	2.52 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202512	2504	5.22 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (16) left out; its hours absent for 4.09 %
+old-form ok sends without a book (PS-1575)	202512	2504	1.18 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202512	9101	5.22 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (16) left out; its hours absent for 4.09 %
+old-form ok sends without a book (PS-1575)	202512	9101	1.18 % of those whose hour the vendor holds

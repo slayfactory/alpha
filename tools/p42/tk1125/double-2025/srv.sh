@@ -11,7 +11,7 @@
 # rows printed `[fill]` are the same at the fill, a label.
 # <card> = the owner's card (В-NNN) that orders the run: without it nothing starts. A first day before 12.12.2025 also needs the
 # owner's word and is 2025-06-28 .. 2025-12-11 in one piece. <work> lies under /tmp or /dev/shm; the engine, the reader,
-# alpha-rows, this file and rows.txt are those of pins.md5 beside it.
+# alpha-rows, tk1125-nopic (the sends without a book), this file and rows.txt are those of pins.md5 beside it.
 # DAY29=<dir> with a first day from 19.12.2026: the dry proof, that day run's context, crossed list, stored lots and books in place of
 # PS-1575's (nothing of PS-1575 is run).
 #   systemd-run --unit=tk1125-double-<x> --collect -p CPUWeight=50 -p MemoryMax=20G -p EnvironmentFile=/root/.chft.env bash .../srv.sh ...
@@ -21,7 +21,7 @@ export LC_ALL=C
 FROM=$1; TO=$2; W=$3; STORE=$4; STAGE=$5; CARD=$6; WORD=${7:-}
 [[ $CARD =~ ^В-[0-9]+$ ]] || { echo "REFUSED: the owner's card that orders this run (В-NNN) is not in the call: '$CARD'"; exit 1; }
 HERE=$(cd "$(dirname "$0")" && pwd); CLEAN=$HERE/../clean-2025
-BIN=${BIN:-/root/tk1125-double-2025/bin}; ENGINE=$BIN/alpha-wickentry; LOOK=$BIN/alpha-look-dump; ROWS=$BIN/alpha-rows
+BIN=${BIN:-/root/tk1125-double-2025/bin}; ENGINE=$BIN/alpha-wickentry; LOOK=$BIN/alpha-look-dump; ROWS=$BIN/alpha-rows; NOPIC=$BIN/tk1125-nopic
 CLEANBIN=${CLEANBIN:-/root/tk1125-clean-2025/bin}
 A=/data/tk1125/all-coins
 W=$(realpath -m "$W"); [[ $W == /tmp/* || $W == /dev/shm/* ]] || { echo "REFUSED: <work> is not under /tmp or /dev/shm: $W"; exit 1; }
@@ -50,8 +50,8 @@ fi
 [ -z "${DAY29:-}" ] || [[ ! $FROM < 2026-12-19 ]] || { echo "REFUSED: DAY29 is the dry proof from 2026-12-19"; exit 1; }
 # the pinned files, checked at both stages
 pinned() {
-  [ "$(grep -c . "$HERE/pins.md5")" -eq 5 ] || { echo "REFUSED: pins.md5 does not name five files"; exit 1; }
-  (cd "$BIN" && grep -E ' (alpha-wickentry|alpha-look-dump|alpha-rows)$' "$HERE/pins.md5" | md5sum -c --quiet) || { echo "REFUSED: not the pinned binaries"; exit 1; }
+  [ "$(grep -c . "$HERE/pins.md5")" -eq 6 ] || { echo "REFUSED: pins.md5 does not name six files"; exit 1; }
+  (cd "$BIN" && grep -E ' (alpha-wickentry|alpha-look-dump|alpha-rows|tk1125-nopic)$' "$HERE/pins.md5" | md5sum -c --quiet) || { echo "REFUSED: not the pinned binaries"; exit 1; }
   (cd "$HERE" && grep -E ' (srv.sh|rows.txt)$' pins.md5 | md5sum -c --quiet) || { echo "REFUSED: not the pinned script or rows"; exit 1; }
   [ ! -e "$D/seal.sha256" ] || cmp -s "$HERE/pins.md5" "$D/pins.md5" || { echo "REFUSED: pins.md5 is not the one sealed in $D"; exit 1; }
 }
@@ -105,7 +105,7 @@ engine() {
       NR==1{print} $1==1504{row=$0; n=split(ids, c, " "); for(i=1;i<=n;i++) cell(c[i])}' "$A/run/p$p/cells.in" > "$G/cells.in"
     [ "$(wc -l < "$G/cells.in")" -eq "$(( $(wc -w <<< "$CELLS") + 1 ))" ]
     eng retune run --root "$STORE" --stage dump-site --cells "$G/cells.in" --ctx-root "$L/ctx-db" --blocks "$blocks" --phases $p --threads "$T" --d0 10000 \
-      --marks --dump-fills --no-overlays --crossed-file "$D/L$((k - 1)).h.tsv" "${first[@]}" --timeout-s 3600 --out "$G" > "$G/stdout.json" 2> "$G/stderr.log" ||
+      --marks --dump-fills --no-overlays --crossed-file "$D/L$((k - 1)).h.tsv" "${first[@]}" --timeout-s 1800 --out "$G" > "$G/stdout.json" 2> "$G/stderr.log" ||
       { tail -5 "$G/stderr.log"; p42_lock_release; exit 1; }
     find "$G" -maxdepth 1 -type f ! -name fills.tsv ! -name fills-parts.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name macd-shape.tsv ! -name run.json ! -name cells.tsv ! -name cells.in ! -name stderr.log -delete
     wall "engine$k-p$p"
@@ -233,19 +233,40 @@ still() {
   awk -F'\t' 'BEGIN{OFS="\t"} !(($1 FS int($2/60000)) in seen){seen[$1 FS int($2/60000)]=1; m=strftime("%Y-%m", int($2/1000)+14400, 1); n[m]++; y[m]+=$4}
     END{for(m in n) print "still",m,n[m],y[m]}' "$D/still.tsv" | sort
 }
-health() {
-  local s; s=$(date +%s)
-  # sends with no picture of the book though the vendor holds their hour (PS-1575's count, on the sticks' pass)
-  { echo "== sends and pictures"; cat "$D/c1/counts-month.tsv"; echo "== vendor hours"; cat "$D/c1/absent.tsv"; } > "$D/health-sends.tsv"
-  awk -F'\t' -v B="$D/books" 'FNR==1{n++; next}
+# every send of a pass the store holds no book for, judged by T1
+nopic() { # <crossed dir> <books> <out>
+  "$NOPIC" "$1/moments.tsv" "$2" "$1/counts-month.tsv" "$STORE" "$3" 2> "$3.log" || { tail -5 "$3.log"; exit 1; }
+}
+# `nobook <crossed dir> <books> <the list of nopic> <label>`: by month and cell, the count in T1's form and in the old form beside it
+nobook() {
+  awk -F'\t' -v B="$2" -v E="$3" -v label="$4" '
+    BEGIN{ if((getline x < E)<=0) bad=1; while((getline x < E)>0){split(x,a,"\t"); if(a[9]==1) ex[a[1] FS a[2]]++}; close(E) }
+    FNR==1{n++; next}
     n==1{ if(FNR%2==0){ t=int($2/1000); m=strftime("%Y%m", t+14400, 1); f=B "/" $1 "/" strftime("%Y-%m-%d-%H", t, 1) ".missing"
             if(!(f in gone)){gone[f]=((getline x < f)>=0); close(f)}; all[m]++; away[m]+=gone[f] } next }
-    { if(!all[$1]){print "FAULT sends without a book\t" $1 "\t" $2 "\tno send of the month among the moments"; next}
-      if($3>0 && away[$1]==all[$1]){print "FAULT sends without a book\t" $1 "\t" $2 "\tevery vendor hour of the month is absent: nothing to check"; next}
-      sends=$3; absent=sends*away[$1]/all[$1]; held=sends-absent; lost=held>0 ? 100*(sends-$4-absent)/held : 0
-      printf "%s sends without a book\t%s\t%s\t%.2f %% of the sends; %.2f %% of those whose hour the vendor holds; its hours absent for %.2f %%\n",
-        (lost>5?"FAULT":"ok"), $1, $2, 100*(sends-$4)/(sends?sends:1), lost, 100*away[$1]/all[$1] }' \
-    "$D/c1/moments.tsv" "$D/c1/counts-month.tsv" >> "$D/health-sends.tsv"
+    { if(bad){print "FAULT sends without a book" label "\t" $1 "\t" $2 "\tno list of the sends without a picture"; next}
+      if(!all[$1]){print "FAULT sends without a book" label "\t" $1 "\t" $2 "\tno send of the month among the moments"; next}
+      if($3>0 && away[$1]==all[$1]){print "FAULT sends without a book" label "\t" $1 "\t" $2 "\tevery vendor hour of the month is absent: nothing to check"; next}
+      sends=$3; absent=sends*away[$1]/all[$1]; e=ex[$1 FS $2]+0; held=sends-absent-e; lost=held>0 ? 100*(sends-$4-absent-e)/held : 0
+      old=sends-absent>0 ? 100*(sends-$4-absent)/(sends-absent) : 0
+      printf "%s sends without a book%s\t%s\t%s\t%.2f %% of the sends; %.2f %% of those whose hour the vendor holds, its late starts (%d) left out; its hours absent for %.2f %%\n",
+        (lost>5?"FAULT":"ok"), label, $1, $2, 100*(sends-$4)/(sends?sends:1), lost, e, 100*away[$1]/all[$1]
+      printf "old-form %s sends without a book%s\t%s\t%s\t%.2f %% of those whose hour the vendor holds\n", (old>5?"FAULT":"ok"), label, $1, $2, old }' \
+    "$1/moments.tsv" "$1/counts-month.tsv"
+}
+health() {
+  local s; s=$(date +%s)
+  # sends with no picture of the book though the vendor holds their hour, on the sticks' pass and on PS-1575's (amendment T1 of
+  # PS-1575 and PS-1576): the vendor's gaps (before its first message of the coin, no file of the hour before, the coin's first
+  # day in the tick store: tk1125-nopic, a line a send without a picture) leave the count and its base; the old form is beside it
+  { echo "== sends and pictures"; cat "$D/c1/counts-month.tsv"; echo "== vendor hours"; cat "$D/c1/absent.tsv"; } > "$D/health-sends.tsv"
+  nopic "$D/c1" "$D/books" "$D/nopic-sticks.tsv"
+  nobook "$D/c1" "$D/books" "$D/nopic-sticks.tsv" "" >> "$D/health-sends.tsv"
+  if [ -z "${DAY29:-}" ]; then
+    echo "== PS-1575's pass" >> "$D/health-sends.tsv"
+    nopic "$W/crossed1" "$W/books" "$D/nopic-v4.tsv"
+    nobook "$W/crossed1" "$W/books" "$D/nopic-v4.tsv" " (PS-1575)" >> "$D/health-sends.tsv"
+  fi
   grep '^gaps' "$D/v/gaps.log" > "$D/gaps.tsv"
   awk -F'\t' '{split($4,s," "); split($5,n," "); printf "%s stops without a print\t%s\t%d of %d stopped\n", (n[2]*100>s[2] ? "FAULT" : "ok"), $2, n[2], s[2]; seen=1}
     END{if(!seen) print "FAULT stops without a print\tno line in gaps.tsv"}' "$D/gaps.tsv" >> "$D/health-sends.tsv"
@@ -279,9 +300,12 @@ elif [ "$STAGE" = read ]; then
   [ -e "$D/tables/lots-${FROM}_${TO}-4ms.tsv.zst" ] || { echo "REFUSED: the sealed tables are not of $FROM .. $TO"; exit 1; }
   grep -qs ' stops without a print' "$D/health-sends.tsv" || { echo "REFUSED: no health counts in $D"; exit 1; }
   [ -n "${DAY29:-}" ] || grep -qs ' stops without a print' "$W/health-sends.tsv" || { echo "REFUSED: no health counts in $W"; exit 1; }
-  # a FAULT line in either `health-sends.tsv` (PS-1575's `health/health.tsv` is read by eye at the push)
-  if grep -qs '^FAULT' "$D/health-sends.tsv" "$W/health-sends.tsv"; then
-    grep -hs '^FAULT' "$D/health-sends.tsv" "$W/health-sends.tsv" || true
+  # a FAULT line in either `health-sends.tsv` (PS-1575's `health/health.tsv` is read by eye at the push). Its "sends without a
+  # book" are read by T1's count of the same pass, in the doubling's file; its own file keeps the old form (amendment T1)
+  [ -n "${DAY29:-}" ] || grep -qs ' sends without a book (PS-1575)' "$D/health-sends.tsv" || { echo "REFUSED: no T1 count of PS-1575's pass in $D"; exit 1; }
+  bad=$( { grep -hs '^FAULT' "$D/health-sends.tsv" || true; grep -hs '^FAULT' "$W/health-sends.tsv" | grep -v '^FAULT sends without a book' || true; } )
+  if [ -n "$bad" ]; then
+    printf '%s\n' "$bad"
     echo "REFUSED: a FAULT health count"; exit 1
   fi
   # PS-1575 first, by its own script and its own once-only marker

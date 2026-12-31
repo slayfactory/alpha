@@ -1,0 +1,242 @@
+# seen: February - July / August - September / October - December 2026
+# sticks a grid a day 44.0 / 53.9 / 46.1; filled live, near % 40.6, 44.0 / 42.1, 47.1 / 38.9, 40.6; list share % 36-37 / 38-39 / 32-33
+# no book at the send % 2.4 / 0.13 / 0.12 (of sends: counts.tsv of the crossed stage); exits without a book % 0.5-0.6 / 0-0.06 / 0.12
+count	cell	month	value
+sticks a grid a day	live	202506	3.0
+orders filled %	live	202506	66.7
+days without a stick	live	202506	1
+sticks a grid a day	live	202507	11.5
+orders filled %	live	202507	48.9
+days without a stick	live	202507	0
+sticks a grid a day	live	202508	17.0
+orders filled %	live	202508	42.2
+days without a stick	live	202508	1
+sticks a grid a day	live	202509	35.1
+orders filled %	live	202509	48.3
+days without a stick	live	202509	0
+sticks a grid a day	live	202510	374.4
+orders filled %	live	202510	44.7
+days without a stick	live	202510	0
+sticks a grid a day	live	202511	49.4
+orders filled %	live	202511	46.3
+days without a stick	live	202511	0
+sticks a grid a day	live	202512	33.8
+orders filled %	live	202512	34.6
+days without a stick	live	202512	0
+lots, four grids	live	202506	24
+lots on a coin of the list (step under 0.01 %) %	live	202506	33.3
+list lots under the border %	live	202506	-
+mean size factor of the list lots	live	202506	-
+lots whose send had no book %	live	202506	0.00
+exits without a book %	live	202506	0.00
+exits at a frozen book %	live	202506	0.00
+still-coin lots with fewer than 240 minute closes, a grid	live	202506	0.0
+lots on a contract's first 7 days of the store, a grid	live	202506	6.0
+lots the full deposit refuses, a grid	live	202506	0.0
+lots with no exit	live	202506	0
+lots sold into an empty book	live	202506	0
+FAULT fills at or before the order's arrival	live	202506	0
+FAULT exits without a print	live	202506	0
+lots, four grids	live	202507	696
+lots on a coin of the list (step under 0.01 %) %	live	202507	34.5
+list lots under the border %	live	202507	-
+mean size factor of the list lots	live	202507	-
+lots whose send had no book %	live	202507	4.17
+exits without a book %	live	202507	4.17
+exits at a frozen book %	live	202507	8.62
+still-coin lots with fewer than 240 minute closes, a grid	live	202507	3.2
+lots on a contract's first 7 days of the store, a grid	live	202507	38.2
+lots the full deposit refuses, a grid	live	202507	0.0
+lots with no exit	live	202507	0
+lots sold into an empty book	live	202507	0
+FAULT fills at or before the order's arrival	live	202507	0
+FAULT exits without a print	live	202507	0
+lots, four grids	live	202508	892
+lots on a coin of the list (step under 0.01 %) %	live	202508	33.0
+list lots under the border %	live	202508	-
+mean size factor of the list lots	live	202508	-
+lots whose send had no book %	live	202508	7.17
+exits without a book %	live	202508	7.17
+exits at a frozen book %	live	202508	0.90
+still-coin lots with fewer than 240 minute closes, a grid	live	202508	7.0
+lots on a contract's first 7 days of the store, a grid	live	202508	30.8
+lots the full deposit refuses, a grid	live	202508	2.8
+lots with no exit	live	202508	0
+lots sold into an empty book	live	202508	0
+FAULT fills at or before the order's arrival	live	202508	0
+FAULT exits without a print	live	202508	0
+lots, four grids	live	202509	2033
+lots on a coin of the list (step under 0.01 %) %	live	202509	48.7
+list lots under the border %	live	202509	-
+mean size factor of the list lots	live	202509	-
+lots whose send had no book %	live	202509	4.57
+exits without a book %	live	202509	3.84
+exits at a frozen book %	live	202509	1.77
+still-coin lots with fewer than 240 minute closes, a grid	live	202509	4.0
+lots on a contract's first 7 days of the store, a grid	live	202509	66.0
+lots the full deposit refuses, a grid	live	202509	10.0
+lots with no exit	live	202509	0
+lots sold into an empty book	live	202509	0
+FAULT fills at or before the order's arrival	live	202509	0
+FAULT exits without a print	live	202509	0
+lots, four grids	live	202510	20730
+lots on a coin of the list (step under 0.01 %) %	live	202510	14.7
+list lots under the border %	live	202510	-
+mean size factor of the list lots	live	202510	-
+lots whose send had no book %	live	202510	0.86
+exits without a book %	live	202510	0.52
+exits at a frozen book %	live	202510	0.32
+still-coin lots with fewer than 240 minute closes, a grid	live	202510	8.0
+lots on a contract's first 7 days of the store, a grid	live	202510	141.0
+lots the full deposit refuses, a grid	live	202510	169.8
+lots with no exit	live	202510	0
+lots sold into an empty book	live	202510	0
+FAULT fills at or before the order's arrival	live	202510	0
+FAULT exits without a print	live	202510	0
+lots, four grids	live	202511	2742
+lots on a coin of the list (step under 0.01 %) %	live	202511	27.5
+list lots under the border %	live	202511	-
+mean size factor of the list lots	live	202511	-
+lots whose send had no book %	live	202511	3.39
+exits without a book %	live	202511	2.81
+exits at a frozen book %	live	202511	2.08
+still-coin lots with fewer than 240 minute closes, a grid	live	202511	12.5
+lots on a contract's first 7 days of the store, a grid	live	202511	98.0
+lots the full deposit refuses, a grid	live	202511	5.5
+lots with no exit	live	202511	0
+lots sold into an empty book	live	202511	0
+FAULT fills at or before the order's arrival	live	202511	0
+FAULT exits without a print	live	202511	0
+lots, four grids	live	202512	515
+lots on a coin of the list (step under 0.01 %) %	live	202512	27.0
+list lots under the border %	live	202512	-
+mean size factor of the list lots	live	202512	-
+lots whose send had no book %	live	202512	2.33
+exits without a book %	live	202512	0.78
+exits at a frozen book %	live	202512	4.66
+still-coin lots with fewer than 240 minute closes, a grid	live	202512	0.0
+lots on a contract's first 7 days of the store, a grid	live	202512	2.0
+lots the full deposit refuses, a grid	live	202512	0.0
+lots with no exit	live	202512	0
+lots sold into an empty book	live	202512	0
+FAULT fills at or before the order's arrival	live	202512	0
+FAULT exits without a print	live	202512	0
+sticks a grid a day	near	202506	3.0
+orders filled %	near	202506	66.7
+days without a stick	near	202506	1
+sticks a grid a day	near	202507	11.5
+orders filled %	near	202507	51.1
+days without a stick	near	202507	0
+sticks a grid a day	near	202508	17.0
+orders filled %	near	202508	48.9
+days without a stick	near	202508	1
+sticks a grid a day	near	202509	35.1
+orders filled %	near	202509	52.6
+days without a stick	near	202509	0
+sticks a grid a day	near	202510	374.4
+orders filled %	near	202510	49.6
+days without a stick	near	202510	0
+sticks a grid a day	near	202511	49.4
+orders filled %	near	202511	49.8
+days without a stick	near	202511	0
+sticks a grid a day	near	202512	33.8
+orders filled %	near	202512	37.3
+days without a stick	near	202512	0
+lots, four grids	near	202506	24
+lots on a coin of the list (step under 0.01 %) %	near	202506	33.3
+list lots under the border %	near	202506	0.0
+mean size factor of the list lots	near	202506	1.000
+lots whose send had no book %	near	202506	0.00
+exits without a book %	near	202506	0.00
+exits at a frozen book %	near	202506	0.00
+still-coin lots with fewer than 240 minute closes, a grid	near	202506	0.0
+lots on a contract's first 7 days of the store, a grid	near	202506	6.0
+lots the full deposit refuses, a grid	near	202506	0.0
+lots with no exit	near	202506	0
+lots sold into an empty book	near	202506	0
+FAULT fills at or before the order's arrival	near	202506	0
+FAULT exits without a print	near	202506	0
+lots, four grids	near	202507	727
+lots on a coin of the list (step under 0.01 %) %	near	202507	34.7
+list lots under the border %	near	202507	21.3
+mean size factor of the list lots	near	202507	0.888
+lots whose send had no book %	near	202507	3.99
+exits without a book %	near	202507	3.99
+exits at a frozen book %	near	202507	8.25
+still-coin lots with fewer than 240 minute closes, a grid	near	202507	3.2
+lots on a contract's first 7 days of the store, a grid	near	202507	38.2
+lots the full deposit refuses, a grid	near	202507	0.0
+lots with no exit	near	202507	0
+lots sold into an empty book	near	202507	0
+FAULT fills at or before the order's arrival	near	202507	0
+FAULT exits without a print	near	202507	0
+lots, four grids	near	202508	1033
+lots on a coin of the list (step under 0.01 %) %	near	202508	33.8
+list lots under the border %	near	202508	25.8
+mean size factor of the list lots	near	202508	0.873
+lots whose send had no book %	near	202508	7.26
+exits without a book %	near	202508	7.26
+exits at a frozen book %	near	202508	1.16
+still-coin lots with fewer than 240 minute closes, a grid	near	202508	8.8
+lots on a contract's first 7 days of the store, a grid	near	202508	35.5
+lots the full deposit refuses, a grid	near	202508	17.0
+lots with no exit	near	202508	0
+lots sold into an empty book	near	202508	0
+FAULT fills at or before the order's arrival	near	202508	0
+FAULT exits without a print	near	202508	0
+lots, four grids	near	202509	2213
+lots on a coin of the list (step under 0.01 %) %	near	202509	48.8
+list lots under the border %	near	202509	5.4
+mean size factor of the list lots	near	202509	0.977
+lots whose send had no book %	near	202509	5.20
+exits without a book %	near	202509	4.52
+exits at a frozen book %	near	202509	1.63
+still-coin lots with fewer than 240 minute closes, a grid	near	202509	6.0
+lots on a contract's first 7 days of the store, a grid	near	202509	74.5
+lots the full deposit refuses, a grid	near	202509	24.8
+lots with no exit	near	202509	0
+lots sold into an empty book	near	202509	0
+FAULT fills at or before the order's arrival	near	202509	0
+FAULT exits without a print	near	202509	0
+lots, four grids	near	202510	23030
+lots on a coin of the list (step under 0.01 %) %	near	202510	15.2
+list lots under the border %	near	202510	48.1
+mean size factor of the list lots	near	202510	0.663
+lots whose send had no book %	near	202510	0.95
+exits without a book %	near	202510	0.59
+exits at a frozen book %	near	202510	0.33
+still-coin lots with fewer than 240 minute closes, a grid	near	202510	8.0
+lots on a contract's first 7 days of the store, a grid	near	202510	160.5
+lots the full deposit refuses, a grid	near	202510	54.2
+lots with no exit	near	202510	0
+lots sold into an empty book	near	202510	0
+FAULT fills at or before the order's arrival	near	202510	0
+FAULT exits without a print	near	202510	0
+lots, four grids	near	202511	2952
+lots on a coin of the list (step under 0.01 %) %	near	202511	27.5
+list lots under the border %	near	202511	16.3
+mean size factor of the list lots	near	202511	0.937
+lots whose send had no book %	near	202511	3.96
+exits without a book %	near	202511	3.15
+exits at a frozen book %	near	202511	2.24
+still-coin lots with fewer than 240 minute closes, a grid	near	202511	13.5
+lots on a contract's first 7 days of the store, a grid	near	202511	106.2
+lots the full deposit refuses, a grid	near	202511	28.8
+lots with no exit	near	202511	0
+lots sold into an empty book	near	202511	0
+FAULT fills at or before the order's arrival	near	202511	0
+FAULT exits without a print	near	202511	0
+lots, four grids	near	202512	555
+lots on a coin of the list (step under 0.01 %) %	near	202512	27.2
+list lots under the border %	near	202512	19.4
+mean size factor of the list lots	near	202512	0.898
+lots whose send had no book %	near	202512	2.88
+exits without a book %	near	202512	1.44
+exits at a frozen book %	near	202512	5.05
+still-coin lots with fewer than 240 minute closes, a grid	near	202512	0.0
+lots on a contract's first 7 days of the store, a grid	near	202512	4.0
+lots the full deposit refuses, a grid	near	202512	0.0
+lots with no exit	near	202512	0
+lots sold into an empty book	near	202512	0
+FAULT fills at or before the order's arrival	near	202512	0
+FAULT exits without a print	near	202512	0
