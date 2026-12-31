@@ -157,7 +157,7 @@ fn errors_say_what_the_table_says() {
     );
     assert!(got[0].contains("Rejected { code: -2011 }"), "{got:?}");
     assert!(got[1].contains("Unknown"), "{got:?}");
-    // status unknown: no answer, a question to ask
+    // status unknown: no answer about the order
     let got = hear(
         &mut h,
         &[&error("n8", 503, -1007), r#"{"id":"x9","status":503}"#],
@@ -349,13 +349,21 @@ impl Rng {
 }
 
 #[test]
-fn a_cut_message_is_broken_and_nothing_else() {
+fn a_cut_message_is_broken_and_names_at_most_its_order() {
     for doc in every_sample() {
         let doc = doc.trim();
+        // a reply about an order: once its id is whole, the order is to be asked about
+        let ask = ["n5", "x5", "q5"]
+            .iter()
+            .any(|id| doc.starts_with(&format!(r#"{{"id":"{id}""#)));
         for n in 0..doc.len() {
             let mut got = Vec::new();
             hearer().feed(&doc.as_bytes()[..n], 0, &mut |x| got.push(x));
-            assert_eq!(got, [Heard::Broken], "cut at {n} of {doc}");
+            if ask && n >= r#"{"id":"n5""#.len() {
+                assert_eq!(got, [Heard::Ask(OrderId(5)), Heard::Broken], "{n} of {doc}");
+            } else {
+                assert_eq!(got, [Heard::Broken], "cut at {n} of {doc}");
+            }
         }
     }
 }

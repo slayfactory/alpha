@@ -3,11 +3,11 @@
 //! A request's id says what it asked, so that a reply without anything else (an error) still finds its order: `n<order>` new, `x<order>`
 //! cancel, `q<order>` question, `l` logon, `s` the listen key, `p` positions.
 
-use alpha_bot::types::{Act, Kind, Order, OrderId, Side};
+use alpha_bot::types::{Act, Coin, Kind, Order, OrderId, Side};
 
 use crate::num::{self, Fixed, Sink};
 use crate::sign::{Account, Key};
-use crate::{ClientId, Coins, Contract};
+use crate::{Adopted, ClientId, Coins, Contract};
 
 /// Room for one request; a `Vec` of this capacity is never grown.
 pub const REQUEST_MAX: usize = 768;
@@ -18,6 +18,8 @@ const PARAMS: usize = 12;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unsendable {
     UnknownCoin,
+    /// A coin of [`Coins::not_traded`].
+    NotTraded,
     /// Not a positive multiple of `tickSize`.
     Price,
     /// Not a positive multiple of `stepSize`.
@@ -80,6 +82,7 @@ impl Params {
 pub struct Writer {
     start: u64,
     account: Account,
+    adopted: Adopted,
     /// `recvWindow`, ms; 0 = not sent (the exchange's 5 000).
     pub recv_window: u64,
 }
@@ -89,6 +92,7 @@ impl Writer {
         Writer {
             start,
             account,
+            adopted: Adopted::new(),
             recv_window: 0,
         }
     }
@@ -99,6 +103,17 @@ impl Writer {
 
     pub fn account(&self) -> &Account {
         &self.account
+    }
+
+    /// Cancel and question order `id` by this text from now on: an order of an earlier run. The [`crate::Hearer`] is told the same.
+    /// `false` = no room, or `id` 0. The core's new ids must start above every id taken over.
+    pub fn adopt(&mut self, id: OrderId, client: ClientId) -> bool {
+        self.adopted.add(id, client)
+    }
+
+    /// The text the exchange knows order `id` by: what a lot kept on disk is saved with.
+    pub fn client(&self, id: OrderId) -> ClientId {
+        self.adopted.text(self.start, id)
     }
 
     /// The request of one act; `now_ms` is the exchange's time as the bot reckons it. `out` is cleared first.
@@ -112,16 +127,16 @@ impl Writer {
         out.clear();
         match *act {
             Act::Send(order) => {
-                let c = coins.get(order.coin).ok_or(Unsendable::UnknownCoin)?;
+                let c = contract(coins, order.coin)?;
                 self.place(&order, c, now_ms, out)
             }
             Act::Cancel { id, coin, .. } => {
-                let c = coins.get(coin).ok_or(Unsendable::UnknownCoin)?;
+                let c = contract(coins, coin)?;
                 self.by_id(b"x", "order.cancel", id, c, now_ms, out);
                 Ok(())
             }
             Act::Ask { id, coin, .. } => {
-                let c = coins.get(coin).ok_or(Unsendable::UnknownCoin)?;
+                let c = contract(coins, coin)?;
                 self.by_id(b"q", "order.status", id, c, now_ms, out);
                 Ok(())
             }
@@ -191,7 +206,7 @@ impl Writer {
     ) {
         let mut p = Params::default();
         self.key(&mut p);
-        let client = ClientId::of(self.start, id);
+        let client = self.client(id);
         p.add("origClientOrderId", true, |t| client.put(t));
         self.window(&mut p);
         p.word("symbol", c.symbol.as_bytes());
@@ -262,6 +277,16 @@ impl Writer {
         self.account.sign(query.as_bytes(), false, &mut signature);
         write(out, method, p, id, Some(signature.as_bytes()));
     }
+}
+
+fn contract(coins: &Coins, coin: Coin) -> Result<&Contract, Unsendable> {
+    coins.get(coin).ok_or_else(|| {
+        if coins.not_traded().iter().any(|n| n.0 == coin) {
+            Unsendable::NotTraded
+        } else {
+            Unsendable::UnknownCoin
+        }
+    })
 }
 
 fn whole(v: i64, step: i64) -> bool {

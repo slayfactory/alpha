@@ -19,7 +19,7 @@ pub mod recover;
 pub mod send;
 pub mod sign;
 
-pub use hear::{Heard, Hearer, Position};
+pub use hear::{Heard, Hearer, Position, Setup};
 pub use limits::Limits;
 pub use send::{Unsendable, Writer};
 pub use sign::{Account, Key};
@@ -63,7 +63,9 @@ pub struct Contract {
 /// The bot's table of coins: the core's [`Coin`] is an index into it. Made once at the start.
 #[derive(Clone, Debug, Default)]
 pub struct Coins {
-    list: Vec<Contract>,
+    /// `None` = not traded.
+    list: Vec<Option<Contract>>,
+    not_traded: Vec<(Coin, String)>,
     /// Indices in the order of the symbols.
     by_name: Vec<u16>,
 }
@@ -71,23 +73,70 @@ pub struct Coins {
 impl Coins {
     /// `list[i]` is `Coin(i)`.
     pub fn new(list: Vec<Contract>) -> Coins {
-        let n = u16::try_from(list.len()).unwrap_or(u16::MAX);
-        let mut by_name: Vec<u16> = (0..n).collect();
-        by_name.sort_by_key(|&i| list.get(usize::from(i)).map(|c| c.symbol));
-        Coins { list, by_name }
+        Coins::of(list.into_iter().map(Some).collect())
     }
 
+    /// The same from the exchange's names, `(symbol, tickSize, stepSize)`; row `i` is `Coin(i)`. A name that is not `A-Z`, `0-9`, `_`
+    /// (the exchange has Chinese ones) is **not traded**: it keeps its row, so no other coin moves, it is said on stderr, and it is in
+    /// [`Coins::not_traded`]. The exchange's pages ask for percent-coding in a REST query and say nothing of the WebSocket API.
+    pub fn listed(rows: &[(&str, Px, Qty)]) -> Coins {
+        let list: Vec<Option<Contract>> = rows
+            .iter()
+            .map(|&(name, tick, step)| {
+                Symbol::new(name.as_bytes()).map(|symbol| Contract { symbol, tick, step })
+            })
+            .collect();
+        let not_traded: Vec<(Coin, String)> = (0..=u16::MAX)
+            .zip(rows.iter().zip(&list))
+            .filter(|(_, (_, c))| c.is_none())
+            .map(|(i, (row, _))| (Coin(i), row.0.to_string()))
+            .collect();
+        if !not_traded.is_empty() {
+            let names: Vec<&str> = not_traded.iter().map(|(_, n)| n.as_str()).collect();
+            eprintln!(
+                "wire: NOT TRADED, {} of {} contracts, a name the requests cannot carry: {}",
+                names.len(),
+                rows.len(),
+                names.join(" ")
+            );
+        }
+        Coins {
+            not_traded,
+            ..Coins::of(list)
+        }
+    }
+
+    fn of(list: Vec<Option<Contract>>) -> Coins {
+        let n = u16::try_from(list.len()).unwrap_or(u16::MAX);
+        let mut by_name: Vec<u16> = (0..n).collect();
+        by_name.sort_by_key(|&i| {
+            list.get(usize::from(i))
+                .copied()
+                .flatten()
+                .map(|c| c.symbol)
+        });
+        Coins {
+            list,
+            not_traded: Vec::new(),
+            by_name,
+        }
+    }
+
+    /// The coins the caller keeps out of the core's feed.
+    pub fn not_traded(&self) -> &[(Coin, String)] {
+        &self.not_traded
+    }
+
+    /// `None` for a coin out of the table and for one not traded.
     pub fn get(&self, coin: Coin) -> Option<&Contract> {
-        self.list.get(usize::from(coin.0))
+        self.list.get(usize::from(coin.0))?.as_ref()
     }
 
     pub fn find(&self, name: &[u8]) -> Option<Coin> {
         let name = Symbol::new(name)?;
         let at = self
             .by_name
-            .binary_search_by_key(&Some(name), |&i| {
-                self.list.get(usize::from(i)).map(|c| c.symbol)
-            })
+            .binary_search_by_key(&Some(name), |&i| self.get(Coin(i)).map(|c| c.symbol))
             .ok()?;
         self.by_name.get(at).map(|&i| Coin(i))
     }
@@ -120,5 +169,41 @@ impl ClientId {
         let start = num::parse_uint(rest.get(..dash)?)?;
         let n = u32::try_from(num::parse_uint(rest.get(dash + 1..)?)?).ok()?;
         Some(ClientId { start, n })
+    }
+}
+
+/// Orders taken over by their id's text: left by an earlier run, on the exchange or in a lot that survived on disk.
+#[derive(Debug)]
+pub(crate) struct Adopted(Vec<(OrderId, ClientId)>);
+
+/// Orders taken over, at most.
+pub const ADOPTED: usize = 1024;
+
+impl Adopted {
+    pub(crate) fn new() -> Adopted {
+        Adopted(Vec::with_capacity(ADOPTED))
+    }
+
+    pub(crate) fn add(&mut self, id: OrderId, client: ClientId) -> bool {
+        if let Some(row) = self.0.iter_mut().find(|r| r.0 == id) {
+            row.1 = client;
+        } else if id.0 == 0 || self.0.len() >= ADOPTED {
+            return false;
+        } else {
+            self.0.push((id, client));
+        }
+        true
+    }
+
+    /// The text of order `id` of the run `start`.
+    pub(crate) fn text(&self, start: u64, id: OrderId) -> ClientId {
+        let found = self.0.iter().find(|r| r.0 == id);
+        found.map_or(ClientId::of(start, id), |r| r.1)
+    }
+
+    /// Our order behind this text, if it is one.
+    pub(crate) fn order(&self, start: u64, client: ClientId) -> Option<OrderId> {
+        let found = self.0.iter().find(|r| r.1 == client).map(|r| r.0);
+        found.or_else(|| (client.start == start && client.n != 0).then_some(OrderId(client.n)))
     }
 }

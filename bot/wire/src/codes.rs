@@ -14,53 +14,45 @@ pub enum Asked {
 pub enum Verdict {
     /// Post-only and it would have matched: `Said::Refused`.
     Refused,
-    /// The request was not carried out: `Said::Rejected`.
+    /// The request was not carried out, in the exchange's words: `Said::Rejected`. It kills an order only at its placing.
     Rejected,
-    /// The exchange knows no such open order (cancel): `Said::Rejected`, the core asks what became of it.
+    /// The exchange knows no such open order (cancel): `Said::Rejected` with -2011, the core asks what became of it.
     Gone,
     /// No such order at a question: `Said::Unknown`.
     Unknown,
-    /// Carried out or not is not known: no answer, the core is told to ask.
+    /// Not known: no answer about the order, `Heard::Ask`.
     AskIt,
-    /// The account, the key or the clock is not as assumed: `Said::Rejected` and the bot stops opening.
-    Stop,
 }
 
-pub fn verdict(code: i32, asked: Asked) -> Verdict {
-    match code {
-        // Post Only would have taken.
-        -5022 => Verdict::Refused,
-        // "Unknown order sent": filled, cancelled or never there.
-        -2011 if asked == Asked::Cancel => Verdict::Gone,
-        -2013 if asked == Asked::Status => Verdict::Unknown,
-        -2013 if asked == Asked::Cancel => Verdict::Gone,
-        // Unknown error; unexpected response and timeout: "execution status unknown". A duplicate id: the order is there already.
-        -1000 | -1006 | -1007 | -4116 if asked != Asked::Other => Verdict::AskIt,
-        // Too many requests (an IP ban follows), bad signature or key, clock out of the window, margin gone, account not in hedge mode,
-        // trading of this account restricted: nothing sent next would fare better.
-        -1003 | -1021 | -1022 | -2014 | -2015 | -2018 | -2019 | -4061 | -4400 => Verdict::Stop,
-        // Everything else is this request's own: -1001 internal, -1008 throttled (exits are exempt), -1015 too many orders, -2010, -2020,
-        // -2022 (a close over the position), -2025, -4004 and the other filters, -4131 price band, -4164 under 5 $.
-        _ => Verdict::Rejected,
+/// The codes after which the bot opens nothing more: key, clock, margin, or the account may not open.
+pub const STOPS: &[i32] = &[
+    -1002, -1021, -1022, -2014, -2015, -2017, -2018, -2019, -2023, -4061, -4087, -4088, -4192,
+    -4400,
+];
+/// The codes after which entries wait: too many requests, too many orders.
+pub const HOLDS: &[i32] = &[-1003, -1015];
+/// The other codes by which the exchange says that this request was not carried out: a failure it names, a parameter, a filter, this
+/// symbol's own restriction.
+pub const FAILED: &[i32] = &[
+    -1001, -1008, -1100, -1101, -1102, -1103, -1104, -1105, -1106, -1111, -1114, -1115, -1116,
+    -1117, -1121, -2010, -2020, -2021, -2022, -2025, -2027, -4003, -4005, -4013, -4016, -4024,
+    -4029, -4030, -4031, -4056, -4131, -4164, -4189, -4401, -5028,
+];
+
+/// `status` = the reply's HTTP-like status. Only what is listed is final; an unlisted code is not known.
+pub fn verdict(code: i32, asked: Asked, status: u64) -> Verdict {
+    // 408 and a 5xx say "not known", but for the two failures the exchange names on its 503
+    if status == 408 || (status >= 500 && !matches!(code, -1001 | -1008)) {
+        return Verdict::AskIt;
     }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_tables_rows() {
-        assert_eq!(verdict(-5022, Asked::Place), Verdict::Refused);
-        assert_eq!(verdict(-2011, Asked::Cancel), Verdict::Gone);
-        assert_eq!(verdict(-2013, Asked::Status), Verdict::Unknown);
-        assert_eq!(verdict(-1007, Asked::Place), Verdict::AskIt);
-        assert_eq!(verdict(-1007, Asked::Other), Verdict::Rejected);
-        assert_eq!(verdict(-2019, Asked::Place), Verdict::Stop);
-        assert_eq!(verdict(-4061, Asked::Place), Verdict::Stop);
-        assert_eq!(verdict(-1021, Asked::Cancel), Verdict::Stop);
-        for code in [-1001, -1008, -1015, -2022, -4131, -4164, -9999] {
-            assert_eq!(verdict(code, Asked::Place), Verdict::Rejected, "{code}");
-        }
+    match (code, asked) {
+        (-5022, Asked::Place) => Verdict::Refused,
+        // "Unknown order sent": filled, cancelled or never there.
+        (-2011 | -2013, Asked::Cancel) => Verdict::Gone,
+        (-2013, Asked::Status) => Verdict::Unknown,
+        // a refused question says nothing of the order
+        (_, Asked::Status) => Verdict::AskIt,
+        _ if [STOPS, HOLDS, FAILED].iter().any(|row| row.contains(&code)) => Verdict::Rejected,
+        _ => Verdict::AskIt,
     }
 }
