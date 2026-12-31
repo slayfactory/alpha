@@ -57,6 +57,11 @@ pub enum Heard<'a> {
         leverage: i64,
         cross: bool,
     },
+    /// The most leverage a coin allows, by the list of brackets.
+    Max {
+        coin: Coin,
+        leverage: i64,
+    },
     /// A resting stop of the bot's that stands, by the list of conditional orders.
     Resting {
         coin: Coin,
@@ -456,6 +461,26 @@ impl Hearer {
                 coin,
                 leverage,
                 cross,
+            });
+        }
+        Some(())
+    }
+
+    /// One row of the leverage brackets; coins the bot does not know are left out.
+    pub(crate) fn brackets<'a>(
+        &self,
+        row: Val<'_>,
+        sink: &mut impl FnMut(Heard<'a>),
+    ) -> Option<()> {
+        let mut most = 0;
+        for (_, bracket) in row.get(b"brackets")?.items() {
+            most = most.max(bracket.get(b"initialLeverage")?.int()?);
+        }
+        let name = row.get(b"symbol")?.text()?;
+        if let Some(coin) = self.coins.find(name).filter(|_| most > 0) {
+            sink(Heard::Max {
+                coin,
+                leverage: most,
             });
         }
         Some(())

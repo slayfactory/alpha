@@ -57,6 +57,7 @@ pub struct Round {
     /// The list of conditional orders and the coins' margin: asked at the start only, `true` = in or not asked.
     algos: bool,
     mode: bool,
+    brackets: bool,
 }
 
 pub struct Account {
@@ -82,6 +83,8 @@ pub struct Account {
     found: [u32; ROWS],
     n_found: usize,
     strange: Option<Option<Coin>>,
+    /// A coin's margin is not seen yet: the next round reads it.
+    mode_wanted: bool,
     positions: [Held; HELD],
     n_positions: usize,
 }
@@ -103,6 +106,7 @@ impl Account {
             found: [0; ROWS],
             n_found: 0,
             strange: None,
+            mode_wanted: false,
             positions: [NONE; HELD],
             n_positions: 0,
         }
@@ -155,14 +159,17 @@ impl Account {
             orders: false,
             positions: false,
             algos: self.started,
-            mode: self.started,
+            mode: !self.wants_mode(),
+            brackets: !self.wants_mode(),
         });
+        self.mode_wanted = false;
         (self.n_found, self.strange, self.n_positions) = (0, None, 0);
     }
 
     /// A list of the round did not come.
     pub fn failed(&mut self, now: Ns) {
-        if self.round.take().is_some() {
+        if let Some(r) = self.round.take() {
+            self.mode_wanted |= !(r.mode && r.brackets);
             self.again(now);
         }
     }
@@ -170,7 +177,30 @@ impl Account {
     /// Are all lists of the round in?
     pub fn complete(&self) -> bool {
         self.round
-            .is_some_and(|r| r.orders && r.positions && r.algos && r.mode)
+            .is_some_and(|r| r.orders && r.positions && r.algos && r.mode && r.brackets)
+    }
+
+    /// Does the next round read the coins' margin?
+    pub fn wants_mode(&self) -> bool {
+        !self.started || self.mode_wanted
+    }
+
+    /// A round that reads the coins' margin, soon.
+    pub fn look_at_mode(&mut self) {
+        self.mode_wanted = true;
+        self.want();
+    }
+
+    /// The same after a pause.
+    pub fn look_again(&mut self, now: Ns) {
+        self.mode_wanted = true;
+        self.again(now);
+    }
+
+    pub fn brackets_in(&mut self) {
+        if let Some(r) = self.round.as_mut() {
+            r.brackets = true;
+        }
     }
 
     pub fn mode_in(&mut self) {
@@ -236,7 +266,7 @@ impl Account {
     /// The round, once its lists are in: `Some(its exchange time)` if it is believed; if news came between, it is asked again.
     pub fn judge(&mut self, now: Ns) -> Option<Ns> {
         let r = self.round?;
-        if !(r.orders && r.positions && r.algos && r.mode) {
+        if !(r.orders && r.positions && r.algos && r.mode && r.brackets) {
             return None;
         }
         self.round = None;

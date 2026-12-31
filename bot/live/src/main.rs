@@ -1,7 +1,8 @@
 //! `alpha-bot-live run --dir DIR [--conns 2] [--spin] [--cpu N] [--minutes M]` starts in one of two modes, never switched while it
 //! runs. Dry (the default): the core on the live prints, its acts at the simulator; no key, no order; `[--coins N] [--late-ms N]
 //! [--hold-ms N] [--no-old-step] [--feed-only] [--settings FILE]`. Live: `--live --settings FILE --key FILE`, the acts to the exchange by `bot/hands`;
-//! `kb/task/TK-1129/join.md`. `drill --settings FILE --key FILE --coin SYMBOL [--dir DIR] [--leave-a-lot]` is the ladder's step
+//! `kb/task/TK-1129/join.md`. `prepare --settings FILE --key FILE` sets hedge mode, cross and 10x and sends no order;
+//! `drill --settings FILE --key FILE --coin SYMBOL [--dir DIR] [--leave-a-lot]` is the ladder's step
 //! (a2), with the locks of live: `kb/task/TK-1129/first-day.md`. `warm --dir DIR` only fetches the past the core needs; `marketlot` names the contracts whose largest
 //! market order is under 500 $; `joincheck SYMBOL YYYY-MM-DD` lays the join of raw prints beside the exchange's aggregates.
 
@@ -25,6 +26,7 @@ use alpha_bot_live::line;
 use alpha_bot_live::live::{Live, OnDisk};
 use alpha_bot_live::parse::{fixed, Symbols};
 use alpha_bot_live::preflight::{self, SELL_FLAG};
+use alpha_bot_live::prepare::{Prepare, PACE_MS};
 use alpha_bot_live::ring::{ring, Producer};
 use alpha_bot_live::risk;
 use alpha_bot_live::settings::{Settings, REAL_FLAG};
@@ -168,6 +170,39 @@ fn locks(a: &Args, what: &str) -> Result<(Settings, PathBuf), Box<dyn Error>> {
         .into());
     }
     Ok((settings, PathBuf::from(key)))
+}
+
+/// Hedge mode, cross and 10x on every traded coin (16A.26); no order.
+fn prepare(a: &Args) -> Result<(), Box<dyn Error>> {
+    let (settings, key) = locks(a, "prepare")?;
+    let account = keys::load(&key)?;
+    let api_key = account.api_key().to_vec();
+    let address = settings.address(settings.tls()?);
+    let contracts = list(&address)?;
+    let coins: Vec<&str> = contracts
+        .iter()
+        .filter(|c| c.crypto && c.trading)
+        .map(|c| c.name.as_str())
+        .collect();
+    let writer = Writer::new(0, account);
+    let skew = offset(&address)?.0;
+    let mut around = Real::new(address, &api_key)?;
+    let done = Prepare {
+        around: &mut around,
+        writer: &writer,
+        now_ms: &|| u64::try_from((now_ns() + skew) / 1_000_000).unwrap_or(0),
+        pace: &mut || std::thread::sleep(Duration::from_millis(PACE_MS)),
+        say: &mut |line| println!("{line}"),
+    }
+    .run(&coins)?;
+    println!(
+        "prepare: {} coins, {} changed, {} already right, {} requests refused; no order was sent",
+        coins.len(),
+        done.changed,
+        done.right,
+        done.refused
+    );
+    Ok(())
 }
 
 /// The ladder's step (a2): `bot/live/src/drill.rs`, `kb/task/TK-1129/first-day.md`.
@@ -628,12 +663,13 @@ fn main() -> Result<(), Box<dyn Error>> {
     match a.0.first().map(String::as_str) {
         Some("run") => run(&a),
         Some("drill") => drill(&a),
+        Some("prepare") => prepare(&a),
         Some("warm") => warm(&a),
         Some("marketlot") => market_lot(),
         Some("joincheck") => match (a.0.get(1), a.0.get(2)) {
             (Some(s), Some(d)) => joincheck(s, d),
             _ => Err("joincheck SYMBOL YYYY-MM-DD".into()),
         },
-        _ => Err("run | warm | marketlot | joincheck".into()),
+        _ => Err("run | drill | prepare | warm | marketlot | joincheck".into()),
     }
 }

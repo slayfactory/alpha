@@ -17,6 +17,7 @@ pub mod line;
 pub mod live;
 pub mod parse;
 pub mod preflight;
+pub mod prepare;
 pub mod ring;
 pub mod risk;
 pub mod settings;

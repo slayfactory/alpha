@@ -171,6 +171,36 @@ pub fn symbol_config(w: &Writer, now_ms: u64, out: &mut Vec<u8>) {
     signed(w, b"/fapi/v1/symbolConfig", now_ms, out, |_| {});
 }
 
+/// `GET`: the brackets of every coin; the first one's leverage is the coin's maximum.
+pub fn leverage_brackets(w: &Writer, now_ms: u64, out: &mut Vec<u8>) {
+    signed(w, b"/fapi/v1/leverageBracket", now_ms, out, |_| {});
+}
+
+/// `POST`: hedge mode on for the account.
+pub fn hedge_mode(w: &Writer, now_ms: u64, out: &mut Vec<u8>) {
+    signed(w, b"/fapi/v1/positionSide/dual", now_ms, out, |q| {
+        q.put(b"dualSidePosition=true&");
+    });
+}
+
+/// `POST`: cross margin for one coin.
+pub fn margin_cross(w: &Writer, symbol: &crate::Symbol, now_ms: u64, out: &mut Vec<u8>) {
+    signed(w, b"/fapi/v1/marginType", now_ms, out, |q| {
+        q.put(b"marginType=CROSSED&");
+        put_symbol(q, symbol);
+    });
+}
+
+/// `POST`: the leverage of one coin.
+pub fn set_leverage(w: &Writer, symbol: &crate::Symbol, n: u64, now_ms: u64, out: &mut Vec<u8>) {
+    signed(w, b"/fapi/v1/leverage", now_ms, out, |q| {
+        q.put(b"leverage=");
+        num::put_int(q, n);
+        q.put(b"&");
+        put_symbol(q, symbol);
+    });
+}
+
 /// Which list a reply body is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum List {
@@ -179,6 +209,8 @@ pub enum List {
     OpenAlgo,
     /// Each coin's margin mode and leverage.
     SymbolConfig,
+    /// Each coin's leverage brackets.
+    Brackets,
     Trades,
     Positions,
     /// The answer of [`commissions`]: rows mean trades.
@@ -199,6 +231,7 @@ impl Hearer {
                 List::OpenOrders => self.open_order(row, sink),
                 List::OpenAlgo => self.resting(row, sink),
                 List::SymbolConfig => self.mode(row, sink),
+                List::Brackets => self.brackets(row, sink),
                 List::Trades => self.listed_trade(row, sink),
                 // any row is a trade: the caller counts them
                 List::Commissions => Some(()),
