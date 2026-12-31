@@ -375,7 +375,8 @@ impl<D: Depth> Bot<D> {
                 side,
                 qty,
                 stamp_ms,
-            } => self.position(coin.0, side, qty, stamp_ms, t.at, out),
+                asked,
+            } => self.position((coin.0, side), qty, (stamp_ms, asked), t.at, out),
         }
         for act in out.acts() {
             if let Act::Send(o) = act {
@@ -488,7 +489,8 @@ impl<D: Depth> Bot<D> {
     }
 
     /// The account's word about one coin and side.
-    fn position(&mut self, coin: u16, side: Side, qty: Qty, stamp_ms: i64, at: Ns, out: &mut Out) {
+    fn position(&mut self, of: (u16, Side), qty: Qty, told: (i64, Ns), at: Ns, out: &mut Out) {
+        let ((coin, side), (stamp_ms, asked)) = (of, told);
         let Some(c) = self.coins.get_mut(usize::from(coin)) else {
             return;
         };
@@ -518,7 +520,8 @@ impl<D: Depth> Bot<D> {
             });
         }
         if let Some(held) = slot {
-            held.lot.on_position(qty, stamp_ms, at, &mut self.ids, out);
+            held.lot
+                .on_position(qty, stamp_ms, asked, at, &mut self.ids, out);
         }
         self.wake(coin);
     }

@@ -216,7 +216,7 @@ fn n3_a_fill_of_an_order_thought_dead_is_counted() {
                 }
                 Act::AskPosition { .. } => {
                     b.lot
-                        .on_position(0, t + 4, ns(t + 8), &mut b.ids, &mut b.out);
+                        .on_position(0, t + 4, ns(t + 4), ns(t + 8), &mut b.ids, &mut b.out);
                     open.extend(b.got());
                 }
             }
@@ -516,6 +516,7 @@ fn stand(cross_after: i64, req: Req, ans: Ans) -> (Option<i64>, u32, String) {
         px: OURS,
         qty: Q,
         sig_ms: T0,
+        at_ms: T0,
     };
     let mut x = X {
         positions: vec![],
@@ -543,7 +544,8 @@ fn stand(cross_after: i64, req: Req, ans: Ans) -> (Option<i64>, u32, String) {
         let mut acts = vec![];
         while let Some(i) = x.positions.iter().position(|p| p.0 <= t) {
             let (_, qty, stamp) = x.positions.remove(i);
-            b.lot.on_position(qty, stamp, ns(t), &mut b.ids, &mut b.out);
+            b.lot
+                .on_position(qty, stamp, ns(stamp), ns(t), &mut b.ids, &mut b.out);
             acts.extend(b.got());
         }
         while let Some(i) = x.back.iter().position(|a| a.0 <= t) {
