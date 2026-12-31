@@ -42,6 +42,17 @@ the same on srv.
 - TLS: `rustls` makes the handshake, then our own TLS 1.3 record layer (`record.rs`) opens records in place: `rustls` 0.23
   allocates once per received record. A `KeyUpdate` ends the connection, and it is replaced.
 
+## The size and the clock (`live`)
+
+- **`size flat`** (the default): every order `order_usd`, at most 20 $; more is a refusal to start.
+- **`size rule`**: 8.1 by the stop, the brake and the launch line (14, 15), on `deposit_usd` (required, to 500); `max_out_usd` is
+  the deposit. It starts only in a state directory without flat orders' state (`size-rule.txt` marks it), so its count is empty
+  (16A.14).
+- **The clock:** an offset is taken only from a round trip under `clock_rtt_ms` (5). Entries close unless that offset is under
+  3 minutes old and the quickest print of the last whole minute was heard 0 - 4 ms after its stamp; one `clock` line in the
+  events log at each change. Exits go on. The offset's uncertainty is not yet handed to the hands' gate (`clock_error`): the
+  hands on this branch have none.
+
 ## The past (spec 16A.3)
 
 | what | from where |
@@ -180,6 +191,13 @@ are those of `bot/replay`'s own table (`rows::HEAD`, `rows::read` takes it as it
 
 Sales the hands make themselves at a start (the hands on this branch) come out of `bot/hands` as one $ sum: no row for them.
 The `start` line of `events-*.log` ends with `commit <sha>` of the build.
+
+## The count of 100 sends
+
+**Starts at `1798750172441` ms** (31.12 20:49:32 UTC), `tk1129-dry`, build `f3b11dabf2e15e9c712e6a6883ddfd2090667ad8` (the `start` line of
+`events-2026-12-31.log`): delay line 2 s, the step of D-2 where D-1 is not out, crypto perpetuals in USDT alone. The step lists
+were made anew for it (the archive's exponents had been read wrongly: 31 crypto coins' step of 30.12 differed, none moved between
+list and not list at that day's price); the old ones are in `/root/tk1129-dry/old-steps/`.
 
 ## A jam is not a hole (31.12, late limit off)
 

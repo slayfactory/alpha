@@ -1,7 +1,6 @@
 //! The core with a record beside it: every send, fill and closed piece as a row of `bot/replay`'s table (`live.md`). The dry run
 //! and `live` ask the same [`Kept`]; after the start it allocates nothing (the queue of rows is made with its room).
 
-use crate::settings::sizes;
 use alpha_bot::coin::Rules;
 use alpha_bot::exits::Exit;
 use alpha_bot::main_loop::{Bot, Core};
@@ -265,15 +264,6 @@ impl Kept {
     pub fn row(&mut self) -> Option<Row> {
         self.rows.out.pop_front()
     }
-}
-
-/// A bot with the sizes of a settings file, for the tests and `main`.
-pub fn bot(order_usd: i64, max_out_usd: i64, coins: usize) -> Bot {
-    let set = alpha_bot::main_loop::Settings {
-        size: sizes(order_usd, max_out_usd),
-        ..Default::default()
-    };
-    Bot::new(set, &vec![Rules::default(); coins])
 }
 
 impl Core for Kept {

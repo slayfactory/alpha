@@ -11,6 +11,10 @@ use std::sync::Arc;
 
 /// No setting may ask for more, per order or out at once.
 pub const CEILING_USD: i64 = 500;
+/// The most a flat order may be: it goes by no stop, no brake and no launch line (`size.rs`), so it stays small.
+pub const FLAT_USD: i64 = 20;
+/// An exchange's time is taken only from a request answered faster than this, when the file does not say.
+pub const CLOCK_RTT_MS: i64 = 5;
 /// An order's dollars when the file does not say.
 pub const ORDER_USD: i64 = 20;
 /// The exchange's smallest order.
@@ -31,6 +35,10 @@ pub struct Settings {
     pub guard: PathBuf,
     /// The one certificate to trust instead of the public ones: a made exchange.
     pub root_cert: Option<PathBuf>,
+    /// `size rule`: the step's deposit; `None` = `size flat`.
+    pub deposit_usd: Option<i64>,
+    /// Live: the longest round trip an offset of the clock is taken from, ms.
+    pub clock_rtt_ms: i64,
 }
 
 fn host(value: &str) -> Option<Host> {
@@ -41,7 +49,7 @@ fn host(value: &str) -> Option<Host> {
 
 impl Settings {
     pub fn parse(text: &str) -> Result<Settings, String> {
-        const KEYS: [&str; 8] = [
+        const KEYS: [&str; 11] = [
             "order_usd",
             "max_out_usd",
             "api",
@@ -50,8 +58,11 @@ impl Settings {
             "archive",
             "guard",
             "root_cert",
+            "size",
+            "deposit_usd",
+            "clock_rtt_ms",
         ];
-        let mut values: [Option<&str>; 8] = [None; 8];
+        let mut values: [Option<&str>; 11] = [None; 11];
         for line in text.lines().map(str::trim) {
             if line.is_empty() || line.starts_with('#') {
                 continue;
@@ -68,27 +79,56 @@ impl Settings {
                 return Err(format!("settings: {key} twice"));
             }
         }
-        let [order, max_out, api, stream, rest, archive, guard, root_cert] = values;
+        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt] =
+            values;
         let dollars = |key: &str, value: &str| {
             value
                 .parse::<i64>()
                 .map_err(|_| format!("settings: {key} is not a whole number of dollars"))
         };
-        let order_usd = order.map_or(Ok(ORDER_USD), |v| dollars("order_usd", v))?;
-        let max_out_usd = dollars(
-            "max_out_usd",
-            max_out.ok_or("settings: max_out_usd is missing")?,
-        )?;
-        if !(LEAST_USD..=CEILING_USD).contains(&order_usd) {
-            return Err(format!(
-                "settings: order_usd {order_usd} is outside {LEAST_USD} - {CEILING_USD}"
-            ));
-        }
-        if !(order_usd..=CEILING_USD).contains(&max_out_usd) {
-            return Err(format!(
-                "settings: max_out_usd {max_out_usd} is outside {order_usd} - {CEILING_USD}"
-            ));
-        }
+        let within = |key: &str, value: i64, least: i64, most: i64| {
+            if (least..=most).contains(&value) {
+                Ok(value)
+            } else {
+                Err(format!(
+                    "settings: {key} {value} is outside {least} - {most}"
+                ))
+            }
+        };
+        let (order_usd, max_out_usd, deposit_usd) = match size {
+            None | Some("flat") => {
+                if deposit.is_some() {
+                    return Err("settings: deposit_usd is for size rule".into());
+                }
+                let order = order.map_or(Ok(ORDER_USD), |v| dollars("order_usd", v))?;
+                let order = within("order_usd", order, LEAST_USD, FLAT_USD)?;
+                let max_out = max_out.ok_or("settings: max_out_usd is missing")?;
+                let max_out = dollars("max_out_usd", max_out)?;
+                let max_out = within("max_out_usd", max_out, order, CEILING_USD)?;
+                (order, max_out, None)
+            }
+            Some("rule") => {
+                if order.is_some() {
+                    return Err("settings: order_usd is for size flat".into());
+                }
+                let deposit = deposit.ok_or("settings: size rule needs deposit_usd")?;
+                let deposit = dollars("deposit_usd", deposit)?;
+                let deposit = within("deposit_usd", deposit, FLAT_USD, CEILING_USD)?;
+                if let Some(max_out) = max_out {
+                    if dollars("max_out_usd", max_out)? != deposit {
+                        return Err("settings: with size rule max_out_usd is the deposit".into());
+                    }
+                }
+                (ORDER_USD, deposit, Some(deposit))
+            }
+            Some(other) => return Err(format!("settings: size {other} is neither flat nor rule")),
+        };
+        let clock_rtt_ms = rtt.map_or(Ok(CLOCK_RTT_MS), |v| {
+            let v = v
+                .parse()
+                .map_err(|_| "settings: clock_rtt_ms is not a number".to_string())?;
+            within("clock_rtt_ms", v, 1, 1_000)
+        })?;
         let address = |key: &str, value: Option<&str>| {
             value
                 .and_then(host)
@@ -103,6 +143,8 @@ impl Settings {
             archive: address("archive", archive)?,
             guard: guard.ok_or("settings: guard is missing")?.into(),
             root_cert: root_cert.map(Into::into),
+            deposit_usd,
+            clock_rtt_ms,
         })
     }
 
@@ -140,9 +182,24 @@ impl Settings {
         }
     }
 
-    /// The core's sizes: every order the flat dollars of the file, and no more out than it allows.
+    /// The core's sizes: every order the flat dollars of the file and no more out than it allows; or the rule of 8.1 with the
+    /// brake and the launch line, on the deposit (14, 15).
     pub fn size(&self) -> size::Settings {
-        sizes(self.order_usd, self.max_out_usd)
+        match self.deposit_usd {
+            None => sizes(self.order_usd, self.max_out_usd),
+            Some(deposit) => {
+                let usd: Usd = deposit * E8;
+                let whole = size::Settings::default();
+                size::Settings {
+                    flat: None,
+                    max: usd,
+                    small: whole.small.min(usd),
+                    room: usd,
+                    deposit: usd,
+                    ..whole
+                }
+            }
+        }
     }
 }
 
@@ -165,6 +222,36 @@ mod tests {
     const WHOLE: &str = "max_out_usd 100\napi 127.0.0.1:1\nstream 127.0.0.1:1\nrest 127.0.0.1:1\narchive 127.0.0.1:1\nguard /tmp/g\n";
 
     #[test]
+    fn a_flat_500_cannot_start() {
+        for size in ["", "size flat\n"] {
+            let text = format!(
+                "{size}order_usd 500\n{}",
+                WHOLE.replace("max_out_usd 100", "max_out_usd 500")
+            );
+            let refused = Settings::parse(&text).unwrap_err();
+            assert_eq!(refused, "settings: order_usd 500 is outside 5 - 20");
+        }
+    }
+
+    #[test]
+    fn size_rule_goes_by_the_deposit() {
+        let base = WHOLE.replace("max_out_usd 100\n", "");
+        let parse = |lines: &str| Settings::parse(&format!("{base}{lines}"));
+        let s = parse("size rule\ndeposit_usd 250\n").unwrap();
+        let size = s.size();
+        assert_eq!((size.flat, s.max_out_usd), (None, 250));
+        assert_eq!(
+            (size.max, size.room, size.deposit),
+            (250 * E8, 250 * E8, 250 * E8)
+        );
+        assert!(parse("size rule\n").is_err(), "no deposit");
+        assert!(parse("size rule\ndeposit_usd 501\n").is_err());
+        assert!(parse("size rule\ndeposit_usd 250\norder_usd 20\n").is_err());
+        assert!(parse("size rule\ndeposit_usd 250\nmax_out_usd 500\n").is_err());
+        assert!(parse("size rule\ndeposit_usd 250\nmax_out_usd 250\n").is_ok());
+    }
+
+    #[test]
     fn whole_or_refused() {
         let s = Settings::parse(WHOLE).unwrap();
         assert_eq!((s.order_usd, s.max_out_usd, s.real()), (20, 100, false));
@@ -173,7 +260,10 @@ mod tests {
         let with = |line: &str| Settings::parse(&format!("{WHOLE}{line}\n"));
         assert!(with("order_usd 501").is_err());
         assert!(with("order_usd 4").is_err());
-        assert!(with("order_usd 200").is_err(), "more than may be out");
+        assert!(with("order_usd 200").is_err());
+        assert!(with("order_usd 21").is_err(), "a flat order stays small");
+        assert!(with("deposit_usd 100").is_err(), "for size rule only");
+        assert!(with("size big").is_err());
         assert!(with("order_usd many").is_err());
         assert!(with("max_out_usd 100").is_err(), "twice");
         assert!(with("leverage 20").is_err());

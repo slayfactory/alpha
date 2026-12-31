@@ -21,6 +21,7 @@ pub mod ring;
 pub mod risk;
 pub mod settings;
 pub mod slow;
+pub mod sound;
 pub mod steps;
 pub mod trades;
 pub mod warm;

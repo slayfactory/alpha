@@ -42,6 +42,8 @@ pub trait LiveCore: Core {
     fn blind(&self, _coin: Coin, _ms: i64) -> Option<Blind> {
         None
     }
+    /// Live: may entries go by the clock, and what the offset may be wrong by.
+    fn clock(&mut self, _sound: bool, _error_ns: Ns) {}
     /// Silences the core has heard since the start.
     fn silences(&self) -> u64 {
         0

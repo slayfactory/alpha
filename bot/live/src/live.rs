@@ -83,6 +83,8 @@ pub struct Live<M: Maker, P: Pulse, K: Keep> {
     coins: usize,
     /// Stopping: no new entry.
     closing: bool,
+    /// The clock is not known well enough: no new entry.
+    unsound: bool,
     last_at: Ns,
 }
 
@@ -143,6 +145,7 @@ where
             past_in: false,
             coins: listed,
             closing: false,
+            unsound: false,
             last_at: 0,
         };
         live.rig.hands.hold_entries(true);
@@ -150,7 +153,9 @@ where
     }
 
     fn hold(&mut self) {
-        self.rig.hands.hold_entries(!self.past_in || self.closing);
+        self.rig
+            .hands
+            .hold_entries(!self.past_in || self.closing || self.unsound);
     }
 }
 
@@ -213,6 +218,13 @@ where
 
     fn blind(&self, coin: Coin, ms: i64) -> Option<Blind> {
         self.watch.why(usize::from(coin.0), ms)
+    }
+
+    fn clock(&mut self, sound: bool, _error_ns: Ns) {
+        if self.unsound == sound {
+            self.unsound = !sound;
+            self.hold();
+        }
     }
 
     fn silences(&self) -> u64 {

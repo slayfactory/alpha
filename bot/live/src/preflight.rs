@@ -5,9 +5,10 @@ use crate::address::Address;
 use crate::parse::fixed;
 use alpha_bot::types::{usd_of, Coin, Px, Qty, Side, Usd};
 use alpha_bot_hands::ledger::Holding;
-use alpha_bot_hands::state::State;
+use alpha_bot_hands::state::{self, State};
 use alpha_bot_wire::recover::{self, KEY_HEADER};
 use alpha_bot_wire::{Coins, Writer};
+use std::path::Path;
 
 /// The flag without which coins the state file does not know stop the start.
 pub const SELL_FLAG: &str = "--sell-the-coins-the-state-file-does-not-know";
@@ -147,6 +148,31 @@ pub fn judge(
     Ok(strange.len())
 }
 
+/// The file that marks a state directory as one of `size rule`; it holds the deposit.
+const RULE: &str = "size-rule.txt";
+
+/// The brake and the launch line start at 0 with the first order of `size rule` (16A.14): its state directory is its own, and
+/// flat orders do not go back into it. `deposit` = none for `size flat`.
+pub fn own_dir(dir: &Path, deposit: Option<i64>) -> Result<(), String> {
+    let marker = dir.join(RULE);
+    match deposit {
+        Some(usd) => {
+            if dir.join(state::NAME).exists() && !marker.exists() {
+                return Err(format!(
+                    "{} holds the state of flat orders: size rule starts in a directory of its own, with an empty count",
+                    dir.display()
+                ));
+            }
+            std::fs::write(marker, format!("{usd}\n")).map_err(|e| format!("{RULE}: {e}"))
+        }
+        None if marker.exists() => Err(format!(
+            "{} is a directory of size rule: flat orders have their own",
+            dir.display()
+        )),
+        None => Ok(()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -154,6 +180,21 @@ mod tests {
 
     fn coins() -> Coins {
         Coins::listed(&[("BTCUSDT", 1_000, E8 / 10)])
+    }
+
+    #[test]
+    fn size_rule_has_a_directory_of_its_own() {
+        let dir = std::env::temp_dir().join(format!("alpha-bot-rule-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(state::NAME), "flat").unwrap();
+        assert!(own_dir(&dir, None).is_ok());
+        assert!(own_dir(&dir, Some(250)).is_err(), "flat orders' state");
+        std::fs::remove_file(dir.join(state::NAME)).unwrap();
+        assert!(own_dir(&dir, Some(250)).is_ok());
+        std::fs::write(dir.join(state::NAME), "rule").unwrap();
+        assert!(own_dir(&dir, Some(500)).is_ok(), "its own restart");
+        assert!(own_dir(&dir, None).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

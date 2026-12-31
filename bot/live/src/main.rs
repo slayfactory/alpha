@@ -130,7 +130,15 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
         contracts.truncate(n);
     }
     if a.has("--feed-only") {
-        return drive(&o, address, contracts, |_| Ok(NoCore), None, Line::Off);
+        return drive(
+            &o,
+            address,
+            contracts,
+            |_| Ok(NoCore),
+            None,
+            Line::Off,
+            None,
+        );
     }
     // Off unless asked for: a host far from the exchange sends nothing under it.
     let late_ms = a.number("--late-ms")?;
@@ -139,7 +147,7 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
     let core = |coins| Ok(Dry::sized(coins, risk, late_ms, size));
     let line = Line::Held(a.number("--hold-ms")?.unwrap_or(HOLD_MS));
     let old_step = !a.has("--no-old-step");
-    drive(&o, address, contracts, core, Some(old_step), line)
+    drive(&o, address, contracts, core, Some(old_step), line, None)
 }
 
 /// What stands between a command line and an order: the settings file, the key file, and for an address that is not this machine's
@@ -291,6 +299,7 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     let account = keys::load(&key)?;
     let api_key = account.api_key().to_vec();
     std::fs::create_dir_all(&o.dir)?;
+    preflight::own_dir(&o.dir, settings.deposit_usd)?;
 
     let tls = settings.tls()?;
     let address = settings.address(tls.clone());
@@ -336,7 +345,8 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
         let bot = Bot::new(set, &vec![Rules::default(); room]);
         Ok(Live::new(room, listed, bot, hands, saved, keep))
     };
-    drive(&o, address, contracts, core, Some(false), Line::Off)
+    let rtt = Some(settings.clock_rtt_ms);
+    drive(&o, address, contracts, core, Some(false), Line::Off, rtt)
 }
 
 /// The dry run's delay line, or none: live, a gap stops the coin's sends instead.
@@ -355,6 +365,8 @@ fn drive<C: LiveCore + Send + 'static>(
     core: impl FnOnce(usize) -> Result<C, Box<dyn Error>>,
     past: Option<bool>,
     line: Line,
+    // live: the longest round trip an offset of the clock is taken from, ms
+    rtt_ms: Option<i64>,
 ) -> Result<(), Box<dyn Error>> {
     let (dir, conns, spin, cpu, minutes) = (&o.dir, o.conns, o.spin, o.cpu, o.minutes);
     let names: Vec<String> = contracts.iter().map(|c| c.name.clone()).collect();
@@ -374,6 +386,9 @@ fn drive<C: LiveCore + Send + 'static>(
     shared
         .offset_ns
         .store(offset(&address)?.0, Ordering::Relaxed);
+    if let Some(ms) = rtt_ms {
+        shared.rtt_limit_ns.store(ms * 1_000_000, Ordering::Relaxed);
+    }
     let (producer, consumer) = ring::<Rec>(RING);
     let (cmd_tx, cmd_rx) = sync_channel(64);
     let (name_tx, name_rx) = channel();

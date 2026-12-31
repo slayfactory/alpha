@@ -239,7 +239,15 @@ impl Slow {
     fn clock(&self) {
         match offset(&self.address) {
             Ok((o, rtt)) => {
+                let limit = self.shared.rtt_limit_ns.load(Relaxed);
+                if limit > 0 && rtt >= limit {
+                    // the last one from a short round trip stays
+                    eprintln!("clock: round trip {:.2} ms, not taken", rtt as f64 / 1e6);
+                    return;
+                }
                 self.shared.offset_ns.store(o, Relaxed);
+                self.shared.clock_error_ns.store(rtt / 2, Relaxed);
+                self.shared.offset_at_ns.store(now_ns(), Relaxed);
                 eprintln!(
                     "clock offset {:.2} ms (round trip {:.2} ms)",
                     o as f64 / 1e6,

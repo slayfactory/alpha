@@ -12,6 +12,7 @@ use crate::ids::{Ids, Seen};
 use crate::line::{Line, Waiting};
 use crate::parse::{self, Parsed, Symbols, MAX_COINS};
 use crate::ring::Producer;
+use crate::sound::Sound;
 use crate::trades::Row;
 use alpha_bot::coin::Rules;
 use alpha_bot::size::Risk;
@@ -62,6 +63,12 @@ pub struct Shared {
     pub listed: AtomicU64,
     /// Silences of the whole feed the core has heard: after each the past closes are asked anew.
     pub silences: AtomicU64,
+    /// Live: the longest round trip an offset is taken from, ns; 0 = the clock is not judged (dry).
+    pub rtt_limit_ns: AtomicI64,
+    /// When the offset in use was read from a round trip within the limit, ns of our clock; 0 = never.
+    pub offset_at_ns: AtomicI64,
+    /// What that offset may be wrong by: half its round trip, ns.
+    pub clock_error_ns: AtomicI64,
     /// Records the ring had no room for.
     pub ring_lost: AtomicU64,
     /// CPU time of the first thread, ns.
@@ -138,6 +145,12 @@ pub enum Rec {
     Link {
         slot: u8,
         what: LinkWhat,
+        at_ns: i64,
+    },
+    /// The clock has opened or closed the entries; the quickest print of the last whole minute after its stamp.
+    Clock {
+        sound: bool,
+        quickest_ns: Option<i64>,
         at_ns: i64,
     },
     Note {
@@ -217,6 +230,7 @@ struct Hub<C> {
     holed: Vec<u16>,
     /// The dry run's delay line; without it a gap stops the coin's sends.
     line: Option<Line>,
+    sound: Sound,
     core: C,
     risk: Option<Risk>,
     out: Out,
@@ -435,6 +449,9 @@ impl<C: LiveCore> Hub<C> {
             c.last_t = w.t_ms;
         }
         let at = w.got_ns + self.shared.offset_ns.load(Relaxed);
+        if market && self.line.is_none() {
+            self.sound.print(at - w.t_ms * NS_IN_MS);
+        }
         let began = now_ns();
         if market {
             if in_order {
@@ -570,6 +587,8 @@ pub struct Engine<C> {
     closing_since: i64,
     /// When any connection last said anything; 0 = none has yet.
     word_ns: i64,
+    /// The clock's last judgement, live.
+    sound: Option<bool>,
     /// When every one was last asked anew.
     asked_ns: i64,
     line_full: u64,
@@ -592,6 +611,7 @@ impl<C: LiveCore> Engine<C> {
                 coins: vec![CoinFeed::default(); MAX_COINS].into_boxed_slice(),
                 holed: Vec::with_capacity(MAX_COINS),
                 line: None,
+                sound: Sound::default(),
                 core,
                 risk,
                 out: Out::default(),
@@ -606,6 +626,7 @@ impl<C: LiveCore> Engine<C> {
             counted_ns: 0,
             closing_since: 0,
             word_ns: 0,
+            sound: None,
             asked_ns: 0,
             line_full: 0,
         }
@@ -736,6 +757,21 @@ impl<C: LiveCore> Engine<C> {
                     secs: (now - self.word_ns) / 1_000_000_000,
                     at_ns: now + self.hub.shared.offset_ns.load(Relaxed),
                 });
+            }
+            if self.hub.shared.rtt_limit_ns.load(Relaxed) > 0 {
+                let offset_at = self.hub.shared.offset_at_ns.load(Relaxed);
+                let (sound, quickest_ns) = self.hub.sound.judge(now, offset_at);
+                let error = self.hub.shared.clock_error_ns.load(Relaxed);
+                self.hub.core.clock(sound, error);
+                if self.sound != Some(sound) {
+                    self.sound = Some(sound);
+                    let at_ns = now + self.hub.shared.offset_ns.load(Relaxed);
+                    self.hub.push(Rec::Clock {
+                        sound,
+                        quickest_ns,
+                        at_ns,
+                    });
+                }
             }
             let silences = self.hub.core.silences();
             self.hub.shared.silences.store(silences, Relaxed);

@@ -466,6 +466,18 @@ impl Disk {
             Rec::Note { note, at_ns } => self.note(note, at_ns),
             Rec::Risk(r) => crate::risk::save(&self.dir, &r),
             Rec::Row(r) => self.row(r),
+            Rec::Clock {
+                sound,
+                quickest_ns,
+                at_ns,
+            } => {
+                let word = if sound { "open" } else { "closed" };
+                let quickest = quickest_ns.map(|q| q as f64 / 1e6);
+                eprintln!("entries {word} by the clock: quickest print of the last minute {quickest:?} ms");
+                self.day(at_ns)?.events.line(format_args!(
+                    "{at_ns}\tclock\tentries {word}: quickest print of the last minute {quickest:?} ms after its stamp"
+                ))
+            }
             Rec::Deaf { secs, at_ns } => {
                 eprintln!("ALARM: no word on any connection for {secs} s");
                 self.day(at_ns)?.events.line(format_args!(
