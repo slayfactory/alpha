@@ -579,7 +579,11 @@ pub fn write(a: &Args, spans: &[Span], ranges: &[Range], again: Option<&Range>) 
             size: true,
         });
     }
-    // a part's books one after another when the part is alone (their lines in the books' order); the size plan's beside them
+    // a part's books one after another when the part is alone (their lines in the books' order); the size plan's beside them,
+    // or after them under `--one-by-one`
+    if a.one_by_one {
+        return parts.iter().try_for_each(|p| books(a, p));
+    }
     std::thread::scope(|scope| {
         let running: Vec<_> = parts
             .iter()
