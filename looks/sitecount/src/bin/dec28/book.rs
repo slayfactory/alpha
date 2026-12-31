@@ -10,7 +10,7 @@ use sitecount::count::{
 };
 use sitecount::feed::{self, Feed};
 
-use crate::{label, read, write, New, DAY_MS, DEC1, DEC19, GMT4, OCT1};
+use crate::{label, read, write, New, DAY_MS, DEC1, DEC19, FEB1, GMT4, NOV1, OCT1};
 
 #[cfg(test)]
 mod tests;
@@ -118,19 +118,32 @@ fn sides(path: &str, text: &str, book: &Feed) -> Result<Vec<Side>, String> {
     Ok(out)
 }
 
-fn grid(dir: &str, g: u32, half: f64) -> Result<Grid, String> {
+fn grid(dir: &str, g: u32, half: f64, since: i64) -> Result<Grid, String> {
     let book = feed::read(&read(&format!("{dir}/feed-{g}.tsv"))?)?;
     let path = format!("{dir}/stick-{g}.tsv");
     let sides = sides(&path, &read(&path)?, &book)?;
     let deals = [
-        deal(&book, &sides, g, half, false),
-        deal(&book, &sides, g, half, true),
+        deal_since(&book, &sides, g, half, false, since),
+        deal_since(&book, &sides, g, half, true, since),
     ];
     Ok(Grid { book, deals })
 }
 
 /// One grid's lots from 1 October dealt on one deposit, without the brake or with it.
+#[cfg(test)]
 fn deal(book: &Feed, sides: &[Side], g: u32, half: f64, brake: bool) -> (Counting, Run) {
+    deal_since(book, sides, g, half, brake, OCT1)
+}
+
+/// One grid's lots from the day `since` dealt on one deposit, without the brake or with it.
+fn deal_since(
+    book: &Feed,
+    sides: &[Side],
+    g: u32,
+    half: f64,
+    brake: bool,
+    since: i64,
+) -> (Counting, Run) {
     let how = How {
         period: 0,
         lev: 1.0,
@@ -150,7 +163,7 @@ fn deal(book: &Feed, sides: &[Side], g: u32, half: f64, brake: bool) -> (Countin
         .lots
         .iter()
         .enumerate()
-        .filter(|(_, l)| l.grid == g && (l.t_in + GMT4).div_euclid(DAY_MS) >= OCT1)
+        .filter(|(_, l)| l.grid == g && (l.t_in + GMT4).div_euclid(DAY_MS) >= since)
         .map(|(at, _)| (at, 0));
     let c = deal_ruled(&book.lots, order, &how, &mut run);
     (c, run)
@@ -199,7 +212,7 @@ fn figures(g: &Grid, brake: usize, from: i64, to: i64, side: i8) -> [f64; 7] {
     out
 }
 
-fn periods(new: New, name: &str, grids: &[Grid]) -> String {
+fn periods(spans: &[(String, i64, i64)], name: &str, grids: &[Grid]) -> String {
     let mut out = String::from(
         "book\tperiod\tbrake\tside\tgrid\tusd\tfall_usd\tfall_pct\trisk_reward\ttrades\twon_pct\tworst_usd\n",
     );
@@ -210,12 +223,12 @@ fn periods(new: New, name: &str, grids: &[Grid]) -> String {
             "{head}\t{usd:.1}\t{fall:.1}\t{share:.2}\t{rr:.2}\t{n:.2}\t{won:.1}\t{worst:.2}"
         );
     };
-    for (period, from, to) in spans(new) {
+    for (period, from, to) in spans {
         for (brake, with) in ["no", "brake"].iter().enumerate() {
             for (side, sd) in SIDES {
                 let each: Vec<[f64; 7]> = grids
                     .iter()
-                    .map(|g| figures(g, brake, from, to, sd))
+                    .map(|g| figures(g, brake, *from, *to, sd))
                     .collect();
                 let mut mean = [0.0; 7];
                 for v in &each {
@@ -232,6 +245,39 @@ fn periods(new: New, name: &str, grids: &[Grid]) -> String {
         }
     }
     out
+}
+
+/// The GMT+4 day each month of 2026 from February starts at.
+const MONTHS: [i64; 11] = [
+    FEB1, 20_513, 20_544, 20_574, 20_605, 20_635, 20_666, 20_697, OCT1, NOV1, DEC1,
+];
+
+/// The year from 1 February to the last new day on one deal of each grid: the whole of it, December to that day, the day alone,
+/// and every month.
+fn year(last: i64) -> Vec<(String, i64, i64)> {
+    let day = label(last, last);
+    let mut out = vec![
+        (format!("1.02-{day}"), FEB1, i64::MAX),
+        (format!("1.12-{day}"), DEC1, i64::MAX),
+        (day, last, i64::MAX),
+    ];
+    for (i, &from) in MONTHS.iter().enumerate() {
+        let to = MONTHS.get(i + 1).copied().unwrap_or(i64::MAX);
+        out.push((format!("month-{:02}", i + 2), from, to));
+    }
+    out
+}
+
+/// `<name>-year.tsv`: the periods of [`year`], off size files that begin in February.
+pub fn months(new: New, name: &str, dir: &str, half: f64, to: &str) -> Result<(), String> {
+    let grids = GRIDS
+        .iter()
+        .map(|&g| grid(dir, g, half, FEB1))
+        .collect::<Result<Vec<_>, _>>()?;
+    write(
+        &format!("{to}/{name}-year.tsv"),
+        &periods(&year(new.last), name, &grids),
+    )
 }
 
 /// `coin|t_in` -> how the engine left the lot, the rows of one cell.
@@ -343,11 +389,11 @@ pub fn run(
 ) -> Result<(), String> {
     let grids = GRIDS
         .iter()
-        .map(|&g| grid(dir, g, half))
+        .map(|&g| grid(dir, g, half, OCT1))
         .collect::<Result<Vec<_>, _>>()?;
     write(
         &format!("{to}/{name}-periods.tsv"),
-        &periods(new, name, &grids),
+        &periods(&spans(new), name, &grids),
     )?;
     let first = grids.first().ok_or_else(|| "no grid".to_string())?;
     write(

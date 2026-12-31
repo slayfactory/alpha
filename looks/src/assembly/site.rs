@@ -10,7 +10,7 @@ mod size;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fmt::Write as _;
 use std::io::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use alpha::wickentry::book::tsv;
 use alpha::wickentry::book::walk::MAX_AGE_MS;
@@ -314,11 +314,12 @@ fn items<'a>(
     path: &Path,
     id: u32,
     usd: &[(f64, f64)],
+    note: &str,
 ) -> Result<Vec<Item<'a>>> {
     let c = &cell.study.cases;
     let (ids, refused) = idents(&span.work, id)?;
     let q = quotes(path, id, cell.flight)?;
-    let member = rows::members(cell, row);
+    let member = rows::members(cell, row, note);
     let listed = rows::listed(cell, row);
     let mut out = Vec::with_capacity(c.lots.len());
     for (((((l, m), r), (usd, past)), member), listed) in c
@@ -476,7 +477,10 @@ pub(super) fn counter_lots(
         day_of(span.to) + 1,
         a.threads,
     )?;
-    orders(&items(span, cell, row, quotes, id, &usd)?, row)
+    orders(
+        &items(span, cell, row, quotes, id, &usd, "still-short")?,
+        row,
+    )
 }
 
 /// The three ranges as periods of their own, for the check against the rows' table.
@@ -545,8 +549,53 @@ const BOOKS: [(&str, &str, &[Share]); 4] = [
     ("4", "A3 + near limit", &SHARES),
 ];
 
-pub fn write(a: &Args, spans: &[Span], ranges: &[Range]) -> Result<()> {
+/// The ranges one writing reads, with their days and walk's quotes; `size` = the size plan's files in place of the countings.
+struct Part<'a> {
+    spans: Vec<&'a Span>,
+    ranges: Vec<&'a Range>,
+    quotes: &'a [PathBuf],
+    out: &'a Path,
+    size: bool,
+}
+
+/// `again` = the reading of range `--size-from` without the one before it, for `--size-out`.
+pub fn write(a: &Args, spans: &[Span], ranges: &[Range], again: Option<&Range>) -> Result<()> {
     ensure!(a.quotes.len() == spans.len(), "a quotes file a range");
+    let mut parts = vec![Part {
+        spans: spans.iter().collect(),
+        ranges: ranges.iter().collect(),
+        quotes: &a.quotes,
+        out: &a.out,
+        size: a.size,
+    }];
+    if let (Some(out), Some(first)) = (&a.size_out, again) {
+        parts.push(Part {
+            spans: spans.iter().skip(a.size_from).collect(),
+            ranges: std::iter::once(first)
+                .chain(ranges.iter().skip(a.size_from + 1))
+                .collect(),
+            quotes: a.quotes.get(a.size_from..).context("--size-from")?,
+            out,
+            size: true,
+        });
+    }
+    // a part's books one after another when the part is alone (their lines in the books' order); the size plan's beside them,
+    // or after them under `--one-by-one`
+    if a.one_by_one {
+        return parts.iter().try_for_each(|p| books(a, p));
+    }
+    std::thread::scope(|scope| {
+        let running: Vec<_> = parts
+            .iter()
+            .map(|p| scope.spawn(move || books(a, p)))
+            .collect();
+        running
+            .into_iter()
+            .try_for_each(|j| j.join().map_err(|_| anyhow!("a book's writer failed"))?)
+    })
+}
+
+fn books(a: &Args, p: &Part<'_>) -> Result<()> {
     // the $ against each lot's order, read once a range and cell
     let mut against: HashMap<(usize, bool), Vec<(f64, f64)>> = HashMap::new();
     for name in &a.site {
@@ -555,11 +604,11 @@ pub fn write(a: &Args, spans: &[Span], ranges: &[Range]) -> Result<()> {
             .find(|b| b.0 == name.as_str())
             .with_context(|| format!("no book {name}"))?;
         let row = rows::named(row)?;
-        let flight = if a.size { a.size_flight } else { a.site_flight };
+        let flight = if p.size { a.size_flight } else { a.site_flight };
         let (_, live, near) = super::cells_at(flight);
         let id = if row.near() { near } else { live };
         let mut all: Vec<Item> = Vec::new();
-        for (at, ((span, range), path)) in spans.iter().zip(ranges).zip(&a.quotes).enumerate() {
+        for (at, ((span, range), path)) in p.spans.iter().zip(&p.ranges).zip(p.quotes).enumerate() {
             let cell = range
                 .cell(flight, row.near(), false)
                 .with_context(|| format!("no cell at {flight} ms"))?;
@@ -572,20 +621,26 @@ pub fn write(a: &Args, spans: &[Span], ranges: &[Range]) -> Result<()> {
                     a.threads,
                 )?),
             };
-            all.extend(items(span, cell, &row, path, id, usd)?);
+            let note = if p.size && a.size_out.is_some() {
+                "still-short-size"
+            } else {
+                "still-short"
+            };
+            all.extend(items(span, cell, &row, path, id, usd, note)?);
         }
         all.sort_by(|a, b| (a.l.grid, a.l.t_in, &a.l.coin).cmp(&(b.l.grid, b.l.t_in, &b.l.coin)));
         let (coins, lots) = orders(&all, &row)?;
-        if a.size {
-            let last = spans
+        if p.size {
+            let last = p
+                .spans
                 .iter()
                 .map(|s| day_of(s.to))
                 .max()
                 .context("no range")?
                 + 1;
             size::write(
-                &a.out.join(name),
-                spans,
+                &p.out.join(name),
+                &p.spans,
                 id,
                 &all,
                 (&coins, &lots),
@@ -598,8 +653,8 @@ pub fn write(a: &Args, spans: &[Span], ranges: &[Range]) -> Result<()> {
         }
         gates(&all, &row);
         check(name, &lots, shares);
-        hand(&a.out.join(name), a, &all, &lots, shares)?;
-        book_of(&a.out.join(name), name, &all, (&coins, &lots), shares)?;
+        hand(&p.out.join(name), a, &all, &lots, shares)?;
+        book_of(&p.out.join(name), name, &all, (&coins, &lots), shares)?;
     }
     Ok(())
 }

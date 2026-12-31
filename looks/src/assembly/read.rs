@@ -746,7 +746,6 @@ pub fn range(
         stood: None,
     };
     let floor = (first - 1).max(still::floor());
-    let mut cells = Vec::new();
     let short = a.forward || a.clean || !a.site.is_empty() || own.is_some();
     let pairs: Vec<(i64, u32, u32)> = if a.size {
         vec![cells_at(a.size_flight)]
@@ -789,7 +788,7 @@ pub fn range(
     let modes = (forward, a.forward && !a.widths);
     let sold = flights.clone();
     let walk = walk_rows(&walk_path, &sold, modes, a.clean)?;
-    for (flight, id, near, touch) in asked {
+    let one = |&(flight, id, near, touch): &(i64, u32, bool, bool)| -> Result<Cell> {
         let cases = load::read(
             &loader,
             &Source {
@@ -831,7 +830,8 @@ pub fn range(
         let reads = reads(&study, id, flight, &walk, &sticks, a, last)?;
         // the paths are not read here and four cells of them do not fit beside each other
         // (nor by the sticks' stages, H-639's eight cells among them)
-        if a.sticks.is_some() {
+        // nor by the page's books, and it is the most of a lot's memory
+        if a.sticks.is_some() || !a.site.is_empty() {
             for l in &mut study.cases.lots {
                 l.path = Vec::new();
             }
@@ -854,15 +854,28 @@ pub fn range(
                 l.path = Vec::new();
             }
         }
-        cells.push(Cell {
+        Ok(Cell {
             id,
             flight,
             near,
             touch,
             study,
             reads,
-        });
-    }
+        })
+    };
+    // the site's two cells are read side by side; the other readings ask for more cells than can be in work at once
+    let cells = if a.site.is_empty() || a.size || a.one_by_one {
+        asked.iter().map(one).collect::<Result<Vec<_>>>()?
+    } else {
+        std::thread::scope(|scope| {
+            let one = &one;
+            let running: Vec<_> = asked.iter().map(|x| scope.spawn(move || one(x))).collect();
+            running
+                .into_iter()
+                .map(|j| j.join().map_err(|_| anyhow!("a cell's reader failed"))?)
+                .collect::<Result<Vec<_>>>()
+        })?
+    };
     Ok(Range {
         name: format!("{}_{}", s.from, s.to),
         cells,

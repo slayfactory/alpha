@@ -1,16 +1,19 @@
 #!/bin/bash
 # Glue: TK-1125 new-day chain, the page's feeds of the four books to `last` (`assembly --site`, grid 0, `week-dec28/count.sh`), then
 # the two gates: the page's counter against every row of the reader's summary (`site-6ms/rows_check.py`), and the lots before the cut
-# against the feeds of the run before (lines gone / new, and the $ of those lots both ways). usage (srv): count.sh <first> <last>
+# against the feeds of the run before (lines gone / new, and the $ of those lots both ways). The same run writes the size plan's
+# files of August - `last` for `read.sh` (`--size-out`): each range is read once. usage (srv): count.sh <first> <last>
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
 N=/data/tk1125/newdays; Q=/tmp/tk1125-site/site; FJ=/tmp/tk1125-po/fj/new4; AS=/tmp/tk1125-exam2/B/new
 O=${W:?}/site-new; rm -rf "${O:?}"; mkdir -p "$O"; cd "$W"; s=$(date +%s)
+rm -rf $W/size
 ram 10
-$BIN/alpha-look assembly --bars $W/m42 --range $N/2026-02-01_2026-07-31 2026-02-01 2026-07-31 $FJ 0 0 0 --range /data/tk1125/augsep 2026-08-01 2026-09-30 $AS 0 0 0 \
-  --range $R 2026-10-01 $L $S/all 0 0 0 --site-flight 4 --tape $STORE --threads 4 --out $O --site 4 3 2 1 --quotes $Q/quotes-fj.tsv $Q/quotes-augsep.tsv $S/all/quotes-oct.tsv > $O/count.log 2>&1 ||
+MALLOC_ARENA_MAX=2 $BIN/alpha-look assembly --bars $W/m42 --range $N/2026-02-01_2026-07-31 2026-02-01 2026-07-31 $FJ 0 0 0 --range /data/tk1125/augsep 2026-08-01 2026-09-30 $AS 0 0 0 \
+  --range $R 2026-10-01 $L $S/all 0 0 0 --site-flight 4 --tape $STORE --threads ${THREADS:-4} --one-by-one --out $O --site 4 3 2 1 --quotes $Q/quotes-fj.tsv $Q/quotes-augsep.tsv $S/all/quotes-oct.tsv \
+  --size-out $W/size --size-from 1 --size-flight 4 > $O/count.log 2>&1 ||
   { tail -8 $O/count.log; exit 1; }
-grep '^still-short' $O/count.log | sort -u > $O/still-short.tsv || true
+grep -P '^still-short\t' $O/count.log | sort -u > $O/still-short.tsv || true
 wall count; s=$(date +%s)
 printf 'all 0 1 f 0 0 500 100 0.3333333333333333\nshare10 0 1 p 1000 100 500 10 0.3333333333333333\n' > $O/spec4
 printf 'all 0 1 f 0 0 500 100 0.5\nshare10 0 1 p 1000 100 500 10 0.5\n' > $O/spec123

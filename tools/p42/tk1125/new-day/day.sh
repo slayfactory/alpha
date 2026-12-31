@@ -18,9 +18,9 @@ step() { # <name> <script> [args]
     say "STOP: $name failed after $(( $(date +%s) - t )) s: $(tail -3 $W/log/$name.log | tr '\n' ' ' | cut -c1-300)"; return 1
   fi
 }
-beside() { # <step> <script> twice over: the two side by side
+beside() { # walk and bars side by side: <name> <script> <its argument> <name> <script>
   local a b bad=0
-  step $1 $2 & a=$!; step $3 $4 & b=$!
+  step $1 $2 $1 & a=$!; step $3 $4 & b=$!
   wait $a || bad=1; wait $b || bad=1
   return $bad
 }
@@ -31,9 +31,10 @@ step list run.sh list
 step engine run.sh engine
 step gate run.sh gate
 step merge run.sh merge
-step walk run.sh walk
-step bars bars.sh
-beside read read.sh count count.sh
+# the minute bars need the merged lots alone: beside the walk
+beside walk run.sh bars bars.sh
+step count count.sh
+step read read.sh
 step export export.sh
 step stage stage.sh
 say "STAGED: http://5.231.25.224:8090/stage-$L/ ; nothing published"

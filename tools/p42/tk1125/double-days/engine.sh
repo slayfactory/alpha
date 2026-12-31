@@ -12,7 +12,9 @@ set -euo pipefail
 export LC_ALL=C
 W=${W:-/tmp/tk1125-dd}; A=/data/tk1125/all-coins; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
 ENGINE=/tmp/tk1125-ss/bin/alpha-wickentry
-CELLSDIR=/data/tk1125/newdays/2026-10-01_2026-12-18-warm/run; DAY=/dev/shm/tk1125-day29; AS=/data/tk1125/augsep
+CELLSDIR=/data/tk1125/newdays/2026-10-01_2026-12-18-warm/run; DAY=${DAY:-/dev/shm/tk1125-day29}; AS=/data/tk1125/augsep
+# the `dec` block ends on LAST (a later day run: its DAY and the programs of BUILD)
+LAST=${LAST:-2026-12-29}; BUILD=${BUILD:-/dev/shm/tk1125-dec29}
 EXAM=/tmp/tk1125-exam2
 GRIDS="0 500 250 750"
 CELLS=${CELLS:-"3503 3504 3703 3704"}
@@ -23,8 +25,8 @@ mkdir -p $W
 block() {
   R=$1
   case $R in
-    dec) N=$DAY/range; TICKS=$DAY/store; FROM=2026-12-19; TO=2026-12-29; BLOCKS=2026-12:2026-12-19:2026-12-29
-      LOOK=/dev/shm/tk1125-dec29/bin/alpha-look; QUOTES=$DAY/pass/all/store; LIST=$DAY/pass/list1.tsv
+    dec) N=$DAY/range; TICKS=$DAY/store; FROM=2026-12-19; TO=$LAST; BLOCKS=2026-12:2026-12-19:$LAST
+      LOOK=$BUILD/bin/alpha-look; QUOTES=$DAY/pass/all/store; LIST=$DAY/pass/list1.tsv
       STORED=$DAY/pass/$(cat $DAY/pass/last); SINCE=1797638400000 ;;
     as) N=$AS; TICKS=/data/p42-tk599/tick-store; FROM=2026-08-01; TO=2026-09-30
       BLOCKS=2026-08:2026-08-01:2026-08-31,2026-09:2026-09-01:2026-09-30
@@ -57,7 +59,7 @@ pass() { # <k>
         $1=id; $3=k; $4=q; $7="dd-" id; print }
       NR==1{print} $1==1504{row=$0; n=split(ids, c, " "); for(i=1;i<=n;i++) cell(c[i])}' $CELLSDIR/p$p/cells.in > $G/cells.in
     [ $(wc -l < $G/cells.in) = $(($(echo $CELLS | wc -w) + 1)) ] || { echo "cells.in: $(wc -l < $G/cells.in) lines"; exit 1; }
-    $ENGINE retune run --root $TICKS --stage dump-site --cells $G/cells.in --ctx-root $N/ctx-db --blocks $BLOCKS --phases $p --threads 8 --d0 10000 --marks --dump-fills --no-overlays --crossed-file $S/L$(($1 - 1)).h.tsv $first --timeout-s 3600 --out $G > $G/stdout.json 2> $G/stderr.log ||
+    $ENGINE retune run --root $TICKS --stage dump-site --cells $G/cells.in --ctx-root $N/ctx-db --blocks $BLOCKS --phases $p --threads ${THREADS:-8} --d0 10000 --marks --dump-fills --no-overlays --crossed-file $S/L$(($1 - 1)).h.tsv $first --timeout-s 3600 --out $G > $G/stdout.json 2> $G/stderr.log ||
       { tail -5 $G/stderr.log; exit 1; }
     find $G -maxdepth 1 -type f ! -name fills.tsv ! -name fills-parts.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name macd-shape.tsv ! -name run.json ! -name cells.tsv ! -name cells.in ! -name stderr.log -delete
     wall pass$1-p$p
@@ -87,7 +89,7 @@ judge() { # <k>
   local cells=; for id in $JUDGED; do cells="$cells $id:2:-0.05"; done
   look() { $LOOK bounce-grid --stage crossed --dir $N --from $FROM --to $TO --runs $S/pass$1/p0 $S/pass$1/p500 $S/pass$1/p250 $S/pass$1/p750 --cell $cells --tape $TICKS --out $O "${@:2}"; }
   look $1 > $O/look1.log 2>&1 || { tail -5 $O/look1.log; exit 1; }
-  ram; $NEW book warm --list $O/moments.tsv --store $B --warm-min 90 --threads 6 > $O/warm.tsv 2> $O/warm.err || { tail -20 $O/warm.err; exit 1; }
+  ram; $NEW book warm --list $O/moments.tsv --store $B --warm-min 90 --threads ${THREADS:-6} > $O/warm.tsv 2> $O/warm.err || { tail -20 $O/warm.err; exit 1; }
   look $1 --books $B > $O/look2.log 2>&1 || { tail -5 $O/look2.log; exit 1; }
   cat $O/counts.tsv
   wall judge-c$1

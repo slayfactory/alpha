@@ -1,9 +1,9 @@
 # Glue: TK-1125 new-day chain, the variables of one run; sourced by every step after `F L` (the first and the last new day).
 export LC_ALL=C
 F=${1:?first new day, YYYY-MM-DD}; L=${2:?last new day, YYYY-MM-DD}
-# the days the code may open: up to 29.12.2026 (В-400)
-[[ $F == 2026-12-?? && $L == 2026-12-?? && ! $F > $L && ! $F < 2026-12-26 && ! $L > 2026-12-29 ]] || { echo "days: 2026-12-26 <= first <= last <= 2026-12-29, not $F .. $L"; exit 2; }
-BUILD=${BUILD:-/dev/shm/tk1125-dec29}; BIN=$BUILD/bin; SRC=${SRC:-$BUILD/src}; GLUE=$SRC/tools/p42/tk1125/new-day
+# the days the code may open: up to 30.12.2026 (В-400; 30.12 by the owner's word «по вчера»)
+[[ $F == 2026-12-?? && $L == 2026-12-?? && ! $F > $L && ! $F < 2026-12-26 && ! $L > 2026-12-30 ]] || { echo "days: 2026-12-26 <= first <= last <= 2026-12-30, not $F .. $L"; exit 2; }
+BUILD=${BUILD:-/dev/shm/tk1125-dec30}; BIN=$BUILD/bin; SRC=${SRC:-$BUILD/src}; GLUE=$SRC/tools/p42/tk1125/new-day
 # the run before this one (its store files, lots, walk, feeds: what the older days are gated against) and this one
 PREV=${PREV:-/dev/shm/tk1125-dec28}; W=${W:-/dev/shm/tk1125-day${L:8:2}}
 R=$W/range; S=$W/pass; STORE=$W/store

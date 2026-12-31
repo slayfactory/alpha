@@ -13,7 +13,7 @@ DAY = 86_400_000
 *LISTS, OUT, LAST = sys.argv[1:]
 FROM = 20727 * DAY  # 1.10.2026 00:00 UTC
 TO = ((datetime.date.fromisoformat(LAST) - datetime.date(1970, 1, 1)).days + 1) * DAY - 1
-assert FROM < TO < 20817 * DAY, "no day after 29.12.2026 (В-400)"
+assert FROM < TO < 20818 * DAY, "no day after 30.12.2026 (В-400)"
 
 
 def one(sym):
