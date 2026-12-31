@@ -13,6 +13,7 @@ use crate::ring::Producer;
 use alpha_bot::coin::Rules;
 use alpha_bot::size::Risk;
 use alpha_bot::types::{Coin, Event, Note, Out, Print, Px, Timed, NS_IN_MS};
+use std::io::Write as _;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
@@ -64,11 +65,32 @@ pub struct PrintRec {
     pub gap: u32,
 }
 
+/// The words of an error, cut to fit a record; writing them allocates nothing.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Why([u8; 80]);
+
+impl Why {
+    fn of(e: &std::io::Error) -> Why {
+        let mut b = [0; 80];
+        // A full buffer cuts the words, which is all the error here can be.
+        let _ = write!(&mut b[..], "{e}");
+        Why(b)
+    }
+}
+
+impl std::fmt::Debug for Why {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let end = self.0.iter().position(|&c| c == 0).unwrap_or(self.0.len());
+        f.write_str(&String::from_utf8_lossy(self.0.get(..end).unwrap_or(&[])))
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LinkWhat {
     Up,
     Replaced,
-    Lost,
+    /// What ended it.
+    Lost(Why),
     Silent,
 }
 
@@ -388,10 +410,10 @@ impl<C: LiveCore> Engine<C> {
                         link.heard_ns = now_ns();
                     }
                     Ok(false) => {}
-                    Err(_) => {
+                    Err(e) => {
                         link.now = link.next.take();
                         hub.shared.want.fetch_or(1 << slot, Relaxed);
-                        Self::link_event(hub, slot, LinkWhat::Lost, now_ns());
+                        Self::link_event(hub, slot, LinkWhat::Lost(Why::of(&e)), now_ns());
                     }
                 }
             }

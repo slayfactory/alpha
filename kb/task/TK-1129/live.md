@@ -1,0 +1,81 @@
+# TK-1129: `bot/live`, the feed and the dry run (step (a) of the ladder)
+
+No key, no signed request, no order. Linux only; CI job «GC (bot/live)» builds, lints and tests it. `sh bot/live/srv.sh` does
+the same on srv.
+
+## Commands
+
+| command | what it does |
+|---|---|
+| `alpha-bot-live run --dir D [--conns 2] [--spin] [--cpu N] [--minutes M] [--coins N]` | dry run: feed, core, orders to `sim`, record |
+| `… run … --feed-only` | the feed, the counts and the log alone |
+| `alpha-bot-live warm --dir D` | only the past the core needs, and how far it got |
+| `alpha-bot-live marketlot` | contracts whose largest market order is under 500 $ |
+| `alpha-bot-live joincheck SYMBOL DATE` | joined raw prints beside the exchange's aggregates on an archive day |
+
+## Threads
+
+1. `bot-engine`: reads all connections, counts each trade id once, asks the core, pushes records. Sleeps in `poll` (1 ms) or
+   spins (`--spin`, `--cpu`). Allocates nothing after the start (`tests/no_alloc.rs`: the feed, and the feed with core and
+   `sim`).
+2. `bot-disk`: every file, behind a fixed ring of 262 144 records. A full ring is counted (`ring_lost`), never waited for.
+   `StepCount` runs here, after the decision (verifier: 209 - 276 ns a print).
+3. `main`: `exchangeInfo`, the clock's offset, listings, connection renewal (23 h, the next slot 30 min earlier).
+4. `bot-warm`: the past of the core; again after midnight.
+
+## The feed
+
+- `wss://fstream.binance.com/public/stream`, `<symbol>@trade`, every contract `TRADING` without a settlement date (833 on
+  31.12), all coins on each of N connections. `SUBSCRIBE` in batches of 200, 250 ms apart.
+- Limits: 1 024 streams a connection, 10 incoming messages a second, 24 h a connection, ping every 3 min
+  (<https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams>; read through a search
+  result: the page itself answers automated fetches with an empty body).
+- `X` other than `MARKET` is not a print for the core. A print counts once, when first heard. A replaced connection is dropped
+  only after the new one has shown a print; a connection silent for 15 s while another talks is replaced.
+- A hole not filled by another connection in 2 s makes the coin blind (`Core::hole`). A late print older than the coin's newest
+  is counted (`withheld`) and not given to the core.
+- TLS: `rustls` makes the handshake, then our own TLS 1.3 record layer (`record.rs`) opens records in place: `rustls` 0.23
+  allocates once per received record. A `KeyUpdate` ends the connection, and it is replaced.
+
+## The past (spec 16A.3)
+
+| what | from where |
+|---|---|
+| yesterday's price step | own count of a whole day of raw prints, joined; else the public daily `aggTrades` zip of D-1 |
+| 240 closes | `/fapi/v1/klines` 1m, 100 ms apart |
+| 1 040 s of bars | live prints |
+| brake and launch rule | `D/risk.tsv`, written on change, read at start; an unreadable file stops the start |
+
+Raw prints are joined as the exchange joins them before `StepCount` (same price and taker side, consecutive, within 100 ms:
+<https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams/Aggregate-Trade-Streams>).
+Measured on 2026-12-29:
+
+| coin | raw prints | exchange's aggregates | joined by us | same start |
+|---|---|---|---|---|
+| 1000PEPEUSDT | 919 181 | 221 081 | 221 262 | 220 993 |
+| SOLUSDT | 1 064 660 | 195 154 | 195 455 | 195 052 |
+| TAOUSDT | 672 616 | 166 203 | 166 435 | 166 062 |
+
+First start on srv, all coins: 535 s; 833 with a step (all from the archive), 833 with closes.
+
+## Market order size (31.12)
+
+0 of 833 contracts cannot sell 500 $ by one market order (`MARKET_LOT_SIZE` at the last price).
+
+One contract, `ETHBTC`, is quoted in BTC. The core counts sizes as price × coins = dollars, so a quote that is not a dollar
+stablecoin (USDT, USDC, USD1, U) is fed and never traded.
+
+## The dry run
+
+`core.rs`: `Dry` = `main_loop::Bot` + `sim::Sim` (road 4 ms and 4 ms, no book). The simulator gets the prints of coins that
+have had an order, one millisecond of a coin at a time: at its next millisecond, or 2 ms after it was first heard.
+
+## The record (`D/`)
+
+| file | content |
+|---|---|
+| `minutes-DATE.tsv` | per minute: prints, repeats, missing, late, withheld, news delay 50/90/99, receive stamp to end of `Core::on` 50/99/99.9/max, ring lost |
+| `missing-DATE.tsv` | lost trade ids per coin and hour |
+| `events-DATE.log` | connections, holes, every note of the core |
+| `sends-DATE.tsv` | per sent order: the coin's prints of 1 s before and 60 s after, heard time and connection |
+| `steps-of-DATE.tsv`, `risk.tsv` | state |

@@ -392,7 +392,7 @@ impl Disk {
             Rec::Link { slot, what, at_ns } => {
                 self.totals.lost_links += u64::from(matches!(
                     what,
-                    crate::engine::LinkWhat::Lost | crate::engine::LinkWhat::Silent
+                    crate::engine::LinkWhat::Lost(_) | crate::engine::LinkWhat::Silent
                 ));
                 self.day(at_ns)?
                     .events

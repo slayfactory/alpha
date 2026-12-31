@@ -352,7 +352,13 @@ impl Conn {
                 }
                 ws::PONG => {}
                 ws::CLOSE => {
-                    return Err(io::Error::new(io::ErrorKind::UnexpectedEof, "close frame"));
+                    // The status code and the words of the other end.
+                    let code = payload
+                        .first_chunk::<2>()
+                        .map_or(0, |c| u16::from_be_bytes(*c));
+                    let words = String::from_utf8_lossy(payload.get(2..).unwrap_or(&[]));
+                    let text = format!("close frame {code} {words}");
+                    return Err(io::Error::new(io::ErrorKind::UnexpectedEof, text));
                 }
                 _ => return Err(bad("a frame the client does not read")),
             }
