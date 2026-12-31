@@ -288,16 +288,23 @@ pub fn run(a: &Args) -> Result<()> {
         .map(|(i, s)| (s, i.checked_sub(1).and_then(|k| ranges.get(k))))
         .chain(second_reading.map(|s| (s, None)))
         .collect();
-    let mut read = std::thread::scope(|scope| {
-        let running: Vec<_> = jobs
-            .iter()
-            .map(|&(s, carry)| scope.spawn(move || read::range(a, s, carry, asked)))
-            .collect();
-        running
-            .into_iter()
-            .map(|j| j.join().map_err(|_| anyhow!("a range's reader failed"))?)
-            .collect::<Result<Vec<_>>>()
-    })?;
+    // `--size` alone goes range by range: its lots of the whole year and two ranges in work at once do not fit in srv's memory
+    let mut read = if a.size {
+        jobs.iter()
+            .map(|&(s, carry)| read::range(a, s, carry, asked))
+            .collect::<Result<Vec<_>>>()?
+    } else {
+        std::thread::scope(|scope| {
+            let running: Vec<_> = jobs
+                .iter()
+                .map(|&(s, carry)| scope.spawn(move || read::range(a, s, carry, asked)))
+                .collect();
+            running
+                .into_iter()
+                .map(|j| j.join().map_err(|_| anyhow!("a range's reader failed"))?)
+                .collect::<Result<Vec<_>>>()
+        })?
+    };
     let again = second_reading.and_then(|_| read.pop());
     if let Some(stage) = &a.sticks {
         ensure!(

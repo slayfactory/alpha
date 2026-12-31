@@ -39,6 +39,6 @@ N=/data/tk1125/newdays; Q=/tmp/tk1125-site/site; FJ=/tmp/tk1125-po/fj/new4; AS=/
 rm -rf $O/size; ram 16
 (cd $W && $BIN/alpha-look assembly --bars $W/m42 --size --size-flight 4 --site 4 3 2 1 --quotes $Q/quotes-fj.tsv $Q/quotes-augsep.tsv $S/all/quotes-oct.tsv \
   --range $N/2026-02-01_2026-07-31 2026-02-01 2026-07-31 $FJ 0 0 0 --range /data/tk1125/augsep 2026-08-01 2026-09-30 $AS 0 0 0 \
-  --range $R 2026-10-01 $L $S/all 0 0 0 --tape $STORE --threads 8 --out $O/size) > $O/size.log 2>&1 || { tail -8 $O/size.log; exit 1; }
+  --range $R 2026-10-01 $L $S/all 0 0 0 --tape $STORE --threads 6 --out $O/size) > $O/size.log 2>&1 || { tail -8 $O/size.log; exit 1; }
 for b in 1 2 3 4; do half=0.5; [ $b = 4 ] && half=0.3333333333333333; $BIN/dec28 year $FD $LD v$b $O/size/$b $half $O/out; done
 echo "wall rows-versions $(( $(date +%s) - s )) s"; echo ROWS-DONE

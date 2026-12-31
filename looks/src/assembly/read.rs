@@ -863,7 +863,7 @@ pub fn range(
         })
     };
     // the site's two cells are read side by side; the other readings ask for more cells than can be in work at once
-    let cells = if a.site.is_empty() {
+    let cells = if a.site.is_empty() || a.size {
         asked.iter().map(one).collect::<Result<Vec<_>>>()?
     } else {
         std::thread::scope(|scope| {
