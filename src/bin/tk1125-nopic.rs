@@ -26,6 +26,9 @@ const HEAD: &str =
 /// A send of a cell: the coin and the arrival.
 type Send = (u32, String, i64);
 
+/// A judged moment: its coin and time, and what is said of it.
+type Judged<'a> = ((&'a str, i64), Why);
+
 /// What is said of a moment with no picture.
 #[derive(Clone)]
 struct Why {
@@ -240,7 +243,7 @@ fn main() -> Result<()> {
     std::thread::scope(|scope| {
         let workers: Vec<_> = (0..8)
             .map(|_| {
-                scope.spawn(|| -> Result<Vec<((&str, i64), Why)>> {
+                scope.spawn(|| -> Result<Vec<Judged<'_>>> {
                     let mut done = Vec::new();
                     loop {
                         let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
