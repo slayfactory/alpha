@@ -189,7 +189,14 @@ MAGMAUSDT short, 28 December 2026, UTC; version 4, road 4 ms, no brake; price st
 
 `H-639`, `H-642`; the frozen cell `d4 life=40 caps=300 room=500`, launch brake, 4 ms, judged at the **send** (`double-set.md`, `double-days.md`). Code: master `af3c070d5` (the line numbers below are of it), `resting=on`: master `41972b5ec`; rows are replayed by `alpha-rows` (`looks/lots/src/`), the sticks' lots come from `looks/src/assembly/rows/sticks/`.
 
-**Figures (backtest).** February - July | 1 October - 18 December: 8 170 | 1 701 $ (version 4: 4 387 | 1 370), fall 7.17 | 5.88 %. 1 February - 29 December, one deposit: x 1.66 of version 4, fall 7.25 against 7.17 %; on the 72 days it was not chosen on x 1.44, fall 6.73 against 6.38 %. With every sent order holding its room, as a robot must: 8 143 | 1 643 $, falls the same; 1 February - 29 December 11 731 $ against version 4's 7 082 (x 1.66), the 72 days 1 950 against 1 404 (x 1.39). 2025 is **not read**. Version 4 stays the first robot.
+**Figures (backtest).** February - July | 1 October - 18 December: 8 170 | 1 701 $ (version 4: 4 387 | 1 370), fall 7.17 | 5.88 %. 1 February - 29 December, one deposit: x 1.66 of version 4, fall 7.25 against 7.17 %; on the 72 days it was not chosen on x 1.44, fall 6.73 against 6.38 %. With every sent order holding its room, as a robot must: 8 143 | 1 643 $, falls the same; 1 February - 29 December 11 731 $ against version 4's 7 082 (x 1.66), the 72 days 1 950 against 1 404 (x 1.39). Version 4 stays the first robot.
+
+**2025, read once 31.12 (PS-1576): keep, not a pass** (29 June - 11 December, 166 days, 4 ms, every sent order holding its room; `double-2025/result.md`, `tk1125-critic-2026-12-31-doubling-2025.md`). Read on version 4's borders of 8.3; with F's doubled borders not read.
+
+| 2025 | largest fall % | risk / reward | $ | bad case % |
+|---|---|---|---|---|
+| C | 10.23 | 1.77 | 2 951 | 13.0 |
+| version 4 | 9.10 | 1.84 | 2 107 | 11.4 |
 
 ### What differs from version 4
 Version 4's orders go unchanged. Beside them a second stream, the **sticks**:
