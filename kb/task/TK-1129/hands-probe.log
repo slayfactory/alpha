@@ -1,0 +1,148 @@
+== final_or_not
+503 -1001 at the entry: lot done at Some(205); then NEW and a question's «it rests» tell [(205, 1001, Rejected { code: -1001 })]; the fill tells Some((216, 1001, Filled { px: 10000000000, qty: 300000000, maker: true })); hands hold [3]
+503 -1008 at the entry: lot done at Some(205); then NEW and a question's «it rests» tell [(205, 1001, Rejected { code: -1008 })]; the fill tells Some((216, 1001, Filled { px: 10000000000, qty: 300000000, maker: true })); hands hold [3]
+== a_late_entry
+late entry 1300 ms: recvWindow in the text = false; lot done at None ms after the send; told [(710, 1001, Unknown), (1501, 1001, Accepted), (1710, 1001, State { filled: 0, left: 300000000, px: 10000000000, open: true }), (2201, 1001, Filled { px: 10000000000, qty: 300000000, maker: true }), (2270, 1001, State { filled: 0, left: 300000000, px: 10000000000, open: true }), (4032, 1001, State { filled: 0, left: 300000000, px: 10000000000, open: true }), (8211, 1001, State { filled: 0, left: 300000000, px: 10000000000, open: true }), (8211, 1001, State { filled: 0, left: 300000000, px: 10000000000, open: true })]; sent ["200ms c0 n1001", "701ms c1 q1001", "1200ms c1 x1001", "1701ms c1 q1001", "17
+late entry 2000 ms: recvWindow in the text = false; lot done at None ms after the send; told [(710, 1001, Unknown), (1710, 1001, Unknown), (2201, 1001, Accepted), (2209, 1001, State { filled: 0, left: 300000000, px: 10000000000, open: true }), (2769, 1001, State { filled: 0, left: 300000000, px: 10000000000, open: true }), (2901, 1001, Filled { px: 10000000000, qty: 300000000, maker: true }), (3329, 1001, State { filled: 0, left: 300000000, px: 10000000000, open: true }), (4032, 1001, State { filled: 0, left: 300000000, px: 10000000000, open: true }), (8911, 1001, State { filled: 0, left: 300000000, px: 10000000000, open: true }), (8911, 1001, State { filled: 0, left: 300000000, px: 10000000
+late entry 4900 ms: recvWindow in the text = false; lot done at Some(2068) ms after the send; told [(710, 1001, Unknown), (1710, 1001, Unknown), (2209, 1001, Unknown), (2268, 1001, Unknown), (4032, 1001, Unknown), (5101, 1001, Accepted), (5801, 1001, Filled { px: 10000000000, qty: 300000000, maker: true })]; sent ["200ms c0 n1001", "701ms c1 q1001", "1200ms c1 x1001", "1701ms c1 q1001", "2200ms c1 q1001", "2259ms c1 q1001", "4023ms c1 q1001", "4044ms c0 l", "5201ms c0 q1001", "5222ms c1 l"]; hands hold [3]
+== whose_question
+whose question: replies 510 ms late; asked ["200ms c0 n1001", "701ms c1 q1001", "1200ms c1 x1001", "1701ms c1 q1001", "2200ms c1 q1001", "2262ms c1 q1001"]; heard [(1212, 1001, Unknown), (2212, 1001, Unknown), (2711, 1001, Unknown), (2773, 1001, Unknown)]; lot done at Some(2711)
+== both_cut
+both cut for 100 ms with a close in the air: up again at 311; first question Some("512ms c0 q1002"); first close Some("1262ms c0 n1004"); the same number sent twice: false
+both cut for 1500 ms with a close in the air: up again at 1711; first question Some("1832ms c0 q1002"); first close Some("1884ms c0 n1004"); the same number sent twice: false
+both cut for 8000 ms with a close in the air: up again at 8211; first question Some("8432ms c0 q1002"); first close Some("8484ms c0 n1004"); the same number sent twice: false
+both cut for 12000 ms with a close in the air: up again at 12211; first question Some("12392ms c0 q1002"); first close Some("12444ms c0 n1004"); the same number sent twice: false
+== the_clock_jumps
+clock -20 ms: longest silence of the pulse 100 ms (the guard sells after 1 000); entries sent while the guard has fired 0; connections lost [(4252, Lost(0)), (4753, Lost(1))]
+clock -900 ms: longest silence of the pulse 901 ms (the guard sells after 1 000); entries sent while the guard has fired 0; connections lost [(4252, Lost(0)), (4753, Lost(1))]
+clock -5000 ms: longest silence of the pulse 5001 ms (the guard sells after 1 000); entries sent while the guard has fired 10; connections lost [(4252, Lost(0)), (4753, Lost(1))]
+clock 20 ms: longest silence of the pulse 100 ms (the guard sells after 1 000); entries sent while the guard has fired 0; connections lost [(4252, Lost(0)), (4753, Lost(1))]
+clock 900 ms: longest silence of the pulse 100 ms (the guard sells after 1 000); entries sent while the guard has fired 0; connections lost [(201, Fenced), (4252, Lost(0)), (4753, Lost(1))]
+clock 5000 ms: longest silence of the pulse 100 ms (the guard sells after 1 000); entries sent while the guard has fired 0; connections lost [(201, Lost(0)), (201, Lost(1)), (201, Lost(2)), (201, Fenced), (4352, Lost(0)), (4853, Lost(1))]
+== the_ledger_and_two_unknowns
+two -2013 within 114 ms: open orders in the ledger 1 -> 0; after NEW on the stream 0; flat = true; sent ["200ms c0 n1001", "203ms c1 q1001", "209ms c1 s", "223ms c0 l", "263ms c1 q1001"]
+== numbers
+numbers: floor 1050 -> 1051; the fill of this run's order 1051 after the gap reaches the core: false; the hands hold [3]; alarms [(207, Lost(2))]
+== the_listen_key
+listen key expired: told [(205, 1001, Accepted), (238, 1001, Filled { px: 10000000000, qty: 300000000, maker: true })]; the fill of the gap 32 ms later
+a renewal that brings another key: streams made again 0; alarms []
+renewals in 62 min, s: [1800, 3600] (asked before: 1)
+== the_lists_fail
+a list takes 10 ms and fails: 561 asked for in 5 s (weight about 11220), queue 64; a cut order connection is made again after Some(652) ms
+a list takes 100 ms and fails: 100 asked for in 5 s (weight about 2000), queue 51; a cut order connection is made again after Some(5042) ms
+a list takes 20000 ms and fails: 2 asked for in 5 s (weight about 40), queue 2; a cut order connection is made again after Some(35042) ms
+== the_restarts_close_is_refused
+restart, 5 coins held on disk and there; the close gets 429 -1003: closes sent in 60 s ["81ms c0 n51"]; hands hold [5]; entries open false; alarms [(1, Fenced)]; pulses 600
+restart, 5 coins held on disk and there; the close gets 503 -1001: closes sent in 60 s ["81ms c0 n51"]; hands hold [5]; entries open false; alarms [(1, Fenced)]; pulses 600
+restart, 5 coins held on disk and there; the close gets no reply: closes sent in 60 s ["81ms c0 n51"]; hands hold [5]; entries open false; alarms [(1, Fenced), (4082, Lost(0))]; pulses 600
+restart, an entry of the run before fills as it is cancelled: sent ["81ms c0 q40", "91ms c0 x40"]; hands hold [3]; alarms [(1, Fenced)]; entries open false
+== the_state
+state: 21717 files with one byte changed, taken 4
+state: joined from two files: taken 0
+state: another version: taken = false
+state: a line unheard of: taken = false
+state: no risk line: taken = false
+state: no order lines: taken = true
+state: CR LF: taken = false
+state: empty: taken = false
+state: a whole file with a coin no longer traded: taken = false
+   and the words are: Some("the state file is not whole")
+state: an old flat file beside a flat account: entries open = true, alarms [], brake half = false (it was half)
+ALARM: the state is not on disk: No such file or directory (os error 2)
+state: one failed write, then room again: ["taken", "taken", "broken", "broken", "broken"]; on disk the newest state = false, the old one = true
+== one_byte
+one byte changed and taken: (place after «end», letter, the state is equal) [(6, 'A', true), (7, 'B', true), (9, 'A', true), (14, 'F', true), (16, 'F', true)]
+== the_key_file
+key file mode 640: taken = false
+key file mode 604: taken = false
+key file mode 620: taken = false
+key file mode 400: taken = true
+key file: 142 files, taken 3, error texts with a piece of the file 0: {"key file: bad API key": 2, "key file: no PEM of a private key": 120, "key file: not an Ed25519 key": 1, "key file: one line only": 14, "key file: the PEM is not base64": 1, "stream did not contain valid UTF-8": 1}
+Debug of the account: Account { api_key: [77, 65, 68, 69, 85, 80, 75, 69, 89], key: Ed25519(Ed25519KeyPair { public_key: PublicKey("ea4a6c63e29c520abef5507b132ec5f9954776aebebe7b92421eea691446d22c") }), session: true }
+Debug of the stream's request: Stream(/private/ws/LISTENKEY)
+== trades_told_again
+after 2000 trades the page of the last 1 000 is asked: told again 2; flat before true, after false; hands hold [2]
+after 8000 trades the page of the last 1 000 is asked: told again 60; flat before true, after true; hands hold []
+after 40000 trades the page of the last 1 000 is asked: told again 101; flat before true, after false; hands hold [-15]
+== limits
+after 429 -1003: entries sent 0 of 1, closes sent 300 of 300; the entry hears Some((206, 1002, Rejected { code: -1015 }))
+== a_reply_whose_id_is_not_first
+replies with "id" second, 20 orders in 20 s: the hearer reads them (31 answers); connections dropped 8
+== a_close_given_up
+a close in a stalled connection, questions answered 510 ms later, the close arrives after 99000 ms: asked at [496, 501, 1000, 1057, 3996]; closes written [(0, "n1003"), (1511, "n1004"), (1666, "n1005"), (3122, "n1006")] (window of each 5 000 ms)
+a close in a stalled connection, questions answered 8 ms later, the close arrives after 99000 ms: asked at [496, 501, 1000, 1059, 3996]; closes written [(0, "n1003"), (1068, "n1004"), (1223, "n1005"), (2236, "n1006")] (window of each 5 000 ms)
+a close in a stalled connection, questions answered 8 ms later, the close arrives after 1500 ms: asked at [496, 501, 1000, 1059, 3996]; closes written [(0, "n1003"), (1068, "n1004"), (1223, "n1005"), (2236, "n1006")] (window of each 5 000 ms)
+a close in a stalled connection, questions answered 8 ms later, the close arrives after 3000 ms: asked at [496, 501, 1000, 1059, 3996]; closes written [(0, "n1003"), (1068, "n1004"), (1223, "n1005"), (2236, "n1006")] (window of each 5 000 ms)
+== strange_things_in_the_middle
+settled, then a gap; the lists show 6 coins and an order of nobody: alarms [(201, Lost(2))]; entries open true; hands flat true
+== which_news_first
+a question's reply: 1 of 3, then the stream's 1, 2, 3: told [State { filled: 100000000, left: 200000000, px: 10000000000, open: true }, Filled { px: 10000000000, qty: 100000000, maker: true }, Filled { px: 10000000000, qty: 100000000, maker: true }]; the hands' count [2], order open 1
+a cancel's reply: 2 of 3 bought, then the stream's 1, 2, end: told [Cancelled { left: 100000000 }, Filled { px: 10000000000, qty: 100000000, maker: true }, Filled { px: 10000000000, qty: 100000000, maker: true }]; the hands' count [2], order open 0
+the place's reply FILLED, then the stream's 1, 2, 3: told [Accepted, Filled { px: 10000000000, qty: 100000000, maker: true }, Filled { px: 10000000000, qty: 100000000, maker: true }, Filled { px: 10000000000, qty: 100000000, maker: true }]; the hands' count [3], order open 0
+== a_state_before_its_fill
+3 coins bought in 3 trades, a question's reply with the first read before it: the lot counts 2, the hands 2; the stop then sends (ms, id, coins) [(0, "x1001", ""), (0, "n1002", "2.000"), (107, "x1002", ""), (501, "q1002", ""), (501, "q1001", ""), (502, "n1003", "1.000"), (608, "q1002", ""), (1003, "q1003", "")]
+== position_words
+position words: ["stream Position(Position { coin: Coin(0), side: Long, coins: 200000000, stamp_ms: 1798000000213 })", "list, asked at 9 000 Position(Position { coin: Coin(0), side: Long, coins: 200000000, stamp_ms: 1798000000213 })"] (T0 = 1798000000000)
+starts with a resting order that fills on the way: 1320; entries opened with 3 coins held 22: (list ms, fill at, opened at, hands say flat) [(1100, 3445, 5561, true), (1100, 3542, 5561, true), (1100, 3639, 5561, true), (1100, 3736, 5561, true), (1100, 3833, 5561, true), (1100, 3930, 5561, true)]
+== news_as_roads_carry_it
+roads in their own order, a gap false: 200000 runs, the hands' count wrong at the end 4739 (below zero 0)
+   {"e":"ORDER_TRADE_UPDATE","E":1798000000009,"T":1798000000009,"o":{"s":"BTCUSDT","c":"r7-1","S":"BUY","f":"GTX","q":"3","p":"100","x":"NEW","X":"NEW","i":9001,"l":"0","z":"0","L":"100","T":1798000000009,"t":0,"m":true}}
+   {"e":"ORDER_TRADE_UPDATE","E":1798000000010,"T":1798000000010,"o":{"s":"BTCUSDT","c":"r7-1","S":"BUY","f":"GTX","q":"3","p":"100","x":"TRADE","X":"PARTIALLY_FILLED","i":9001,"l":"1","z":"1","L":"100","T":1798000000010,"t":1,"m":true}}
+   {"e":"ORDER_TRADE_UPDATE","E":1798000000010,"T":1798000000010,"o":{"s":"BTCUSDT","c":"r7-1","S":"BUY","f":"GTX","q":"3","p":"100","x":"TRADE","X":"PARTIALLY_FILLED","i":9001,"l":"1","z":"2","L":"100","T":1798000000010,"t":2,"m":true}}
+   {"e":"ORDER_TRADE_UPDATE","E":1798000000012,"T":1798000000012,"o":{"s":"BTCUSDT","c":"r7-1","S":"BUY","f":"GTX","q":"3","p":"100","x":"CANCELED","X":"CANCELED","i":9001,"l":"0","z":"2","L":"100","T":1798000000012,"t":0,"m":true}}
+   {"id":"q2","status":200,"result":{"orderId":9002,"symbol":"BTCUSDT","status":"PARTIALLY_FILLED","clientOrderId":"r7-2","avgPrice":"100.0","origQty":"2","executedQty":"1","timeInForce":"GTX","updateTime":1798000000013}}
+   {"e":"ORDER_TRADE_UPDATE","E":1798000000013,"T":1798000000013,"o":{"s":"BTCUSDT","c":"r7-2","S":"BUY","f":"GTX","q":"2","p":"100","x":"NEW","X":"NEW","i":9002,"l":"0","z":"0","L":"100","T":1798000000013,"t":0,"m":true}}
+   {"e":"ORDER_TRADE_UPDATE","E":1798000000013,"T":1798000000013,"o":{"s":"BTCUSDT","c":"r7-2","S":"BUY","f":"GTX","q":"2","p":"100","x":"TRADE","X":"PARTIALLY_FILLED","i":9002,"l":"1","z":"1","L":"100","T":1798000000013,"t":3,"m":true}}
+   {"e":"ORDER_TRADE_UPDATE","E":1798000000013,"T":1798000000013,"o":{"s":"BTCUSDT","c":"r7-2","S":"BUY","f":"GTX","q":"2","p":"100","x":"TRADE","X":"FILLED","i":9002,"l":"1","z":"2","L":"100","T":1798000000013,"t":4,"m":true}}
+   [Holding { coin: Coin(0), side: Long, qty: 100000000, cost: 10000000000 }] open 1
+roads in their own order, a gap true: 200000 runs, the hands' count wrong at the end 0 (below zero 0)
+== n_an_order_outlives_its_connection
+written, then the connection dropped by the bot: the far end still reads Ok(["{\"id\":\"n1\"}"])
+== n_a_failed_write_is_never_whole
+sends until one fails, (bytes, sent, read there, the failed one held the thread ms): [(230, 15584, 15584, 5), (1000, 4040, 4040, 5), (7001, 556, 556, 5), (16000, 247, 247, 5)]; the failed one read whole: 0
+== n_cuts
+cut /half: ([], Some("closed by the other end"))
+cut /last: ([], Some("TLS closed by the other end"))
+== n_a_refused_upgrade
+an upgrade answered 301 with the path in it, the error's text (printed by real.rs:73): Some("HTTP/1.1 301 Moved\r\nLocation: https://elsewhere/private/ws/LISTENKEY")
+== n_hang
+an order connection made alone in 6.764322ms; behind one list that never answers in 42.39262114s
+== speed, two runs
+2.45 3.25 3.93 6/241 3011617
+plain, us at 50 | 99: total 185.2 | 853.9; stamp to the read's return 15.5 | 64.1; to the act (TLS, parse) 2.7 | 13.5; the act (text, TLS, write, books) 164.9 | 795.6 (n 350)
+text kept warm, us at 50 | 99: total 168.5 | 700.9; stamp to the read's return 15.8 | 84.8; to the act (TLS, parse) 2.5 | 13.8; the act (text, TLS, write, books) 147.5 | 683.6 (n 440)
+the text alone, cold 9.0 | 155.7; one empty turn of the hands 3.7 | 10.3
+5.66 4.00 4.15 14/255 3012187
+an order connection made alone in 6.764322ms; behind one list that never answers in 42.39262114s
+
+8.66 5.29 4.60 6/222 3013635
+%CPU COMMAND
+ 322 rustc
+ 300 ps
+13.3 alpha-bot-live
+ 6.1 sshd-session
+ 0.6 python3
+2
+unpinned: 8.25 5.32 4.61
+frame to the order's bytes written, us: p50 102 p99 208 max 593 (n 350)
+pinned: 7.53 5.30 4.62
+frame to the order's bytes written, us: p50 65 p99 118 max 209 (n 350)
+unpinned: 6.22 5.12 4.57
+frame to the order's bytes written, us: p50 74 p99 179 max 226 (n 350)
+pinned: 5.03 4.92 4.52
+frame to the order's bytes written, us: p50 66 p99 128 max 213 (n 350)
+split-pinned: 4.50 4.81 4.49
+plain, us at 50 | 99: total 68.9 | 114.9; stamp to the read's return 14.9 | 31.3; to the act (TLS, parse) 2.5 | 5.7; the act (text, TLS, write, books) 51.2 | 83.2 (n 220)
+text kept warm, us at 50 | 99: total 61.0 | 120.5; stamp to the read's return 13.4 | 32.3; to the act (TLS, parse) 2.0 | 5.5; the act (text, TLS, write, books) 45.2 | 74.1 (n 280)
+the text alone, cold 8.5 | 11.7; one empty turn of the hands 3.4 | 8.8
+split: 5.37 4.98 4.55
+plain, us at 50 | 99: total 94.0 | 196.1; stamp to the read's return 14.0 | 33.2; to the act (TLS, parse) 2.5 | 7.1; the act (text, TLS, write, books) 67.5 | 161.0 (n 220)
+text kept warm, us at 50 | 99: total 77.5 | 213.0; stamp to the read's return 14.5 | 31.3; to the act (TLS, parse) 2.2 | 4.7; the act (text, TLS, write, books) 56.5 | 187.1 (n 280)
+the text alone, cold 8.4 | 12.2; one empty turn of the hands 3.4 | 8.6
+5.33 4.99 4.57 8/239 3015157
+
+== later runs
+starts with a resting order that fills on the way: 1320; entries opened with 3 coins held 22; the lists' ms of all: {1100}
+a state with 1 coin, then two trades of its millisecond from the list: told 1 (right: 1)
+frame to the order's bytes written, us: p50 70 p99 164 max 763 (n 1500), load 1.48 at the start
+full disk: save = Err("File too large (os error 27)"); the file before is whole and unchanged = true; state.tmp Ok(0)
