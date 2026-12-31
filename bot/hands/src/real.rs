@@ -1,6 +1,7 @@
 //! The real [`Maker`](crate::link::Maker) and the disk: threads of their own, so that nothing that waits is on the deciding one.
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender, TrySendError};
 use std::sync::Arc;
 use std::thread;
@@ -13,6 +14,7 @@ use alpha_bot_wire::Coins;
 use rustls::ClientConfig;
 
 use crate::link::{Got, Want};
+use crate::rig::Offered;
 use crate::state::{self, State};
 
 /// Where the exchange is; the tests give their own.
@@ -116,11 +118,16 @@ impl crate::link::Maker for Maker {
 }
 
 /// The disk thread: the newest state it has is the one written.
-pub struct Disk(SyncSender<State>);
+pub struct Disk {
+    states: SyncSender<State>,
+    broken: Arc<AtomicBool>,
+}
 
 impl Disk {
     pub fn start(dir: PathBuf, coins: Coins) -> std::io::Result<Disk> {
         let (give, states) = sync_channel::<State>(16);
+        let broken = Arc::new(AtomicBool::new(false));
+        let tell = broken.clone();
         thread::Builder::new()
             .name("bot-state".into())
             .spawn(move || {
@@ -130,14 +137,24 @@ impl Disk {
                     }
                     if let Err(e) = state::save(&dir, &state, &coins) {
                         eprintln!("ALARM: the state is not on disk: {e}");
+                        tell.store(true, Ordering::Relaxed);
                     }
                 }
             })?;
-        Ok(Disk(give))
+        Ok(Disk {
+            states: give,
+            broken,
+        })
     }
 
-    /// `false` = not taken now.
-    pub fn offer(&self, state: &State) -> bool {
-        !matches!(self.0.try_send(*state), Err(TrySendError::Full(_)))
+    pub fn offer(&self, state: &State) -> Offered {
+        if self.broken.load(Ordering::Relaxed) {
+            return Offered::Broken;
+        }
+        match self.states.try_send(*state) {
+            Ok(()) => Offered::Taken,
+            Err(TrySendError::Full(_)) => Offered::Busy,
+            Err(TrySendError::Disconnected(_)) => Offered::Broken,
+        }
     }
 }

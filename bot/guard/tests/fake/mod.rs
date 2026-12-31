@@ -125,6 +125,10 @@ pub struct Exchange {
     pub placed: u64,
     pub guard_orders: u64,
     pub cuts: u64,
+    /// Requests a fault has taken, and when.
+    pub hit: Vec<i64>,
+    /// `order.status` as it arrived: (the order's text, when).
+    pub asked: Vec<(String, i64)>,
     /// The largest cost of the positions ever seen.
     pub most_cost: i128,
 }
@@ -157,6 +161,8 @@ impl Exchange {
             placed: 0,
             guard_orders: 0,
             cuts: 0,
+            hit: Vec::new(),
+            asked: Vec::new(),
             most_cost: 0,
         }
     }
@@ -296,6 +302,7 @@ impl Exchange {
         let f = self.faults;
         if self.roll(f.cut) {
             self.cuts += 1;
+            self.hit.push(self.now);
             if self.rng.below(2) == 0 {
                 self.carry(conn, &id, &method, params);
             }
@@ -304,8 +311,10 @@ impl Exchange {
         }
         if self.roll(f.silent) {
             self.conns[conn].silent_until = self.now + 6_000;
+            self.hit.push(self.now);
         }
         if self.roll(f.lose_request) {
+            self.hit.push(self.now);
             return;
         }
         if self.roll(f.lose_reply) {
@@ -387,6 +396,9 @@ impl Exchange {
             }
             "order.cancel" | "order.status" => {
                 let client = text(get("origClientOrderId"));
+                if method == "order.status" {
+                    self.asked.push((client.clone(), self.now));
+                }
                 let at = self.orders.iter().rposition(|o| o.client == client);
                 if method == "order.status" {
                     return match at {

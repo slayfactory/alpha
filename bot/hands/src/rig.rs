@@ -33,8 +33,18 @@ impl<D: Depth> Driven for Bot<D> {
 pub trait Record {
     fn note(&mut self, note: Note, at: Ns);
     fn alarm(&mut self, what: Trouble, at: Ns);
-    /// The state to write; `false` = not taken, offered again.
-    fn state(&mut self, state: &State) -> bool;
+    /// The state to write.
+    fn state(&mut self, state: &State) -> Offered;
+}
+
+/// What became of a state offered to the disk.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Offered {
+    Taken,
+    /// Not now: it is offered again.
+    Busy,
+    /// A write has failed: the file on disk is old. Nothing more is opened.
+    Broken,
 }
 
 pub struct Rig<C: Driven, M: Maker, P: Pulse> {
@@ -119,9 +129,13 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
                 risk,
                 ledger: *self.hands.ledger(),
             };
-            if record.state(&state) {
-                self.hands.desk.settle.dirty = false;
-                self.written = risk;
+            match record.state(&state) {
+                Offered::Taken => {
+                    self.hands.desk.settle.dirty = false;
+                    self.written = risk;
+                }
+                Offered::Busy => {}
+                Offered::Broken => self.hands.disk_broken(),
             }
         }
         any

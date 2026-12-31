@@ -3,8 +3,8 @@
 //!
 //! - **Two order connections**, both logged on and pinged: the first carries, the second stands warm. A connection is *suspect* while a
 //!   request on it has no reply for [`STUCK_NS`] or nothing has come for [`QUIET_NS`]: acts go by the other one. Silent for
-//!   [`DEAD_NS`], or a read or a write that fails: it is dropped, made again, and the orders whose requests had no reply are asked
-//!   about on the other one, closes first.
+//!   [`DEAD_NS`], or a read or a write that fails: it is dropped and made again. The orders whose requests have had no reply for
+//!   [`STUCK_NS`], or had none when their connection was dropped, are asked about on the other one, closes first.
 //! - **The account's stream** by listen key; after it is (re)opened: the trades, then the open orders, then `order.status`.
 //! - **Entries wait** while anything is not as assumed: a stop code, a limit's hold, a start not yet laid beside the exchange
 //!   ([`start`]), no stream, no guard. Exits, cancels and questions go whenever a connection takes them.
@@ -65,6 +65,8 @@ pub enum Trouble {
     Fired,
     /// The bot stalled, or the guard is gone.
     Fenced,
+    /// The state could not be written.
+    Disk,
     /// A fixed table is full: the hands' count is not to be trusted.
     Spilt,
 }
@@ -85,9 +87,26 @@ struct Seat {
     retry: Ns,
     heard: Ns,
     pinged: Ns,
-    /// Requests without a reply: (letter, order, sent).
-    waiting: [(u8, u32, Ns); WAITING],
+    /// Requests without a reply.
+    waiting: [Waiting; WAITING],
 }
+
+#[derive(Clone, Copy)]
+struct Waiting {
+    /// The request's kind as its id writes it; 0 = the row is free.
+    letter: u8,
+    id: u32,
+    at: Ns,
+    /// Already asked about.
+    asked: bool,
+}
+
+const NOTHING: Waiting = Waiting {
+    letter: 0,
+    id: 0,
+    at: 0,
+    asked: false,
+};
 
 const SEAT: Seat = Seat {
     ready: false,
@@ -95,14 +114,22 @@ const SEAT: Seat = Seat {
     retry: 0,
     heard: 0,
     pinged: 0,
-    waiting: [(0, 0, 0); WAITING],
+    waiting: [NOTHING; WAITING],
 };
 
 impl Seat {
     fn waits(&mut self, letter: u8, id: u32, at: Ns) {
-        let free = self.waiting.iter_mut().min_by_key(|w| (w.0 != 0, w.2));
+        let free = self
+            .waiting
+            .iter_mut()
+            .min_by_key(|w| (w.letter != 0, w.at));
         if let Some(w) = free {
-            *w = (letter, id, at);
+            *w = Waiting {
+                letter,
+                id,
+                at,
+                asked: false,
+            };
         }
     }
 
@@ -120,14 +147,18 @@ impl Seat {
                 n.wrapping_mul(10).wrapping_add(u32::from(b - b'0'))
             });
         for w in &mut self.waiting {
-            if w.0 == letter && w.1 == id {
-                *w = (0, 0, 0);
+            if w.letter == letter && w.id == id {
+                *w = NOTHING;
             }
         }
     }
 
     fn oldest(&self) -> Option<Ns> {
-        self.waiting.iter().filter(|w| w.0 != 0).map(|w| w.2).min()
+        self.waiting
+            .iter()
+            .filter(|w| w.letter != 0)
+            .map(|w| w.at)
+            .min()
     }
 
     fn age(&self, now: Ns) -> Ns {
@@ -156,6 +187,7 @@ struct Desk<M: Maker, P: Pulse> {
     stream_retry: Ns,
     key_asked: Ns,
     stopped: bool,
+    disk_broken: bool,
     settle: Settle,
     last_beat: Ns,
     /// The last word of the guard.
@@ -217,6 +249,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 stream_retry: 0,
                 key_asked: Ns::MIN / 2,
                 stopped: false,
+                disk_broken: false,
                 settle: Settle::new(ledger),
                 last_beat: Ns::MIN / 2,
                 guard_said: Ns::MIN / 2,
@@ -244,12 +277,20 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         self.desk.settle.floor
     }
 
+    /// A write of the state failed: what is on disk is old, so nothing more is opened.
+    pub fn disk_broken(&mut self) {
+        if !self.desk.disk_broken {
+            self.desk.disk_broken = true;
+            self.desk.tell(Told::Alarm(Trouble::Disk));
+        }
+    }
+
     /// May an entry go out at `now`?
     pub fn open_for_entries(&self, now: Ns) -> bool {
         let d = &self.desk;
         let guard = !d.pulse.guarded()
             || (!d.guard_gone && !d.fenced && now - d.guard_said < pulse::SILENCE_NS);
-        !d.stopped && !d.fired && d.settle.settled() && d.stream_up && guard
+        !d.stopped && !d.disk_broken && !d.fired && d.settle.settled() && d.stream_up && guard
     }
 
     /// What has been told since the last call.
@@ -410,7 +451,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 };
                 seat.wanted = false;
                 if logon.is_ok() && link.send(&self.desk.out).is_ok() {
-                    (seat.heard, seat.pinged, seat.waiting) = (now, now, [(0, 0, 0); WAITING]);
+                    (seat.heard, seat.pinged, seat.waiting) = (now, now, [NOTHING; WAITING]);
                     seat.waits(b'l', 0, now);
                     if let Some(to) = self.links.get_mut(i) {
                         *to = Some(link);
@@ -523,7 +564,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         d.tell(Told::Alarm(Trouble::Lost(2)));
     }
 
-    /// Drops a connection and asks by the other one about every order whose request had no reply: closes first, entries last.
+    /// Drops a connection and asks by the other one about every order whose request had no reply.
     fn drop_seat(&mut self, i: usize, now: Ns) {
         if let Some(link) = self.links.get_mut(i) {
             *link = None;
@@ -532,25 +573,49 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             return;
         };
         let waiting = seat.waiting;
-        (seat.ready, seat.waiting, seat.retry) = (false, [(0, 0, 0); WAITING], now);
+        (seat.ready, seat.waiting, seat.retry) = (false, [NOTHING; WAITING], now);
         self.desk.primary = 1 - i;
         self.desk.tell(Told::Alarm(Trouble::Lost(i)));
+        self.ask_about(&waiting, now);
+    }
+
+    /// A request with no reply for [`STUCK_NS`]: its order is asked about by the other connection at once, without waiting for
+    /// this one to be given up.
+    fn ask_stuck(&mut self, i: usize, now: Ns) {
+        let Some(seat) = self.desk.seats.get_mut(i) else {
+            return;
+        };
+        let mut stuck = [NOTHING; WAITING];
+        let mut any = false;
+        for (w, to) in seat.waiting.iter_mut().zip(&mut stuck) {
+            if matches!(w.letter, b'n' | b'x') && !w.asked && now - w.at > STUCK_NS {
+                w.asked = true;
+                (*to, any) = (*w, true);
+            }
+        }
+        if any {
+            self.ask_about(&stuck, now);
+        }
+    }
+
+    /// `order.status` of the orders of these requests: closes first, entries last.
+    fn ask_about(&mut self, waiting: &[Waiting; WAITING], now: Ns) {
         let sig_ms = now.div_euclid(NS_IN_MS);
         for kinds in [
             [Kind::Market, Kind::StopLimit],
             [Kind::Take, Kind::Take],
             [Kind::Entry, Kind::Entry],
         ] {
-            for &(letter, id, _) in &waiting {
-                let row = self.desk.ledger.row(OrderId(id)).copied();
+            for w in waiting {
+                let row = self.desk.ledger.row(OrderId(w.id)).copied();
                 let Some(Row { coin, kind, .. }) =
-                    row.filter(|_| matches!(letter, b'n' | b'x' | b'q'))
+                    row.filter(|_| matches!(w.letter, b'n' | b'x' | b'q'))
                 else {
                     continue;
                 };
                 if kinds.contains(&kind) {
                     let act = Act::Ask {
-                        id: OrderId(id),
+                        id: OrderId(w.id),
                         coin,
                         sig_ms,
                     };
@@ -575,7 +640,9 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             }
             if now - seat.heard > DEAD_NS || seat.age(now) > DEAD_NS {
                 self.drop_seat(i, now);
-            } else if now - seat.pinged >= PING_NS {
+                continue;
+            }
+            if now - seat.pinged >= PING_NS {
                 seat.pinged = now;
                 if self
                     .links
@@ -586,6 +653,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                     self.drop_seat(i, now);
                 }
             }
+            self.ask_stuck(i, now);
         }
         if self.stream.is_some() {
             let d = &mut self.desk;

@@ -14,7 +14,7 @@ use alpha_bot::types::{Coin, Event, Note, Ns, Print, Px, Side, Timed, E8, NS_IN_
 use alpha_bot_guard::{Guard, Rest, Said, Why};
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::{self, Beat, Pulse, Reply};
-use alpha_bot_hands::rig::{Record, Rig};
+use alpha_bot_hands::rig::{Offered, Record, Rig};
 use alpha_bot_hands::state::State;
 use alpha_bot_hands::{Hands, Trouble};
 use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
@@ -150,6 +150,7 @@ struct Log {
     closed: u64,
     entries: u64,
     state: Option<State>,
+    disk_broken: bool,
 }
 
 impl Record for Log {
@@ -168,9 +169,13 @@ impl Record for Log {
         self.alarms.push(what);
     }
 
-    fn state(&mut self, state: &State) -> bool {
+    fn state(&mut self, state: &State) -> Offered {
         self.state = Some(*state);
-        true
+        if self.disk_broken {
+            Offered::Broken
+        } else {
+            Offered::Taken
+        }
     }
 }
 
@@ -620,5 +625,57 @@ fn a_restart_closes_what_agrees_and_holds_entries_on_what_does_not() {
         let fired: &[Why] = if spoil == 1 { &[Why::Unknown] } else { &[] };
         assert_eq!(next.fired, fired, "{case}");
         assert_eq!(next.x.borrow().flat(), spoil != 2, "{case}");
+        if spoil == 0 {
+            // a write that fails leaves an old file on disk: nothing more is opened
+            next.log.disk_broken = true;
+            next.rig.hands.disk_broken();
+            next.run_ms(100);
+            assert!(!next.rig.hands.open_for_entries(next.now * NS_IN_MS));
+            assert!(next.log.alarms.contains(&Trouble::Disk));
+        }
+    }
+}
+
+/// How long an order is in doubt: from the fault to the exchange's answer to the question reaching the bot (the made road, 4 ms
+/// each way).
+#[test]
+fn an_order_lost_on_its_way_is_settled_in_a_known_time() {
+    let cut = Faults {
+        cut: 1_000,
+        ..Faults::default()
+    };
+    let silent = Faults {
+        silent: 1_000,
+        ..Faults::default()
+    };
+    let lost = Faults {
+        lose_request: 1_000,
+        ..Faults::default()
+    };
+    // (what, the fault, the questions it takes, the bound, ms). An order that never arrived is dead after two `Unknown`s said
+    // 1 s or more after its send: the question at 500 ms does not count.
+    for (what, fault, questions, bound) in [
+        ("cut", cut, 1, 100),
+        ("silent", silent, 1, 600),
+        ("never arrived", lost, 3, 1_200),
+    ] {
+        let mut w = World::new(names(COINS), flat_20(), 3, None);
+        let mut tape = Tape::new(99);
+        warm(&mut w, &mut tape);
+        w.x.borrow_mut().faults = fault;
+        while w.x.borrow().hit.is_empty() {
+            let p = tape.next(400);
+            w.ms(&p, true);
+            assert!(w.now < START_MS + 4_000_000, "no order");
+        }
+        w.x.borrow_mut().faults = Faults::default();
+        let from = w.x.borrow().hit[0];
+        w.run_ms(8_000);
+        let x = w.x.borrow();
+        let asked: Vec<i64> = x.asked.iter().map(|a| a.1 - from).collect();
+        let at = asked.get(questions - 1).copied().expect("a question") + x.road;
+        println!("DOUBT {what}: {at} ms (questions at {asked:?})");
+        assert!(at <= bound, "{what}: {at}");
+        assert!(w.fired.is_empty(), "{:?}", w.fired);
     }
 }
