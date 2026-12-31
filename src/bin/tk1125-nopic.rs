@@ -50,9 +50,12 @@ fn day(t: i64) -> String {
         .map_or_else(String::new, |d| d.format("%Y-%m-%d").to_string())
 }
 
+/// (month, cell) -> sends and those with a picture.
+type Counts = BTreeMap<(String, u32), (u64, u64)>;
+
 /// The sends of every cell in the list, and the counts they must give: (month, cell) -> sends and those with a picture.
 /// The list holds the cells one after another in their ascending order, two lines a send (the arrival first).
-fn sends(list: &Path, counts: &Path) -> Result<(Vec<Send>, BTreeMap<(String, u32), (u64, u64)>)> {
+fn sends(list: &Path, counts: &Path) -> Result<(Vec<Send>, Counts)> {
     let mut want = BTreeMap::new();
     let mut of_cell: BTreeMap<u32, u64> = BTreeMap::new();
     let text = std::fs::read_to_string(counts).with_context(|| counts.display().to_string())?;
@@ -265,7 +268,7 @@ fn main() -> Result<()> {
         }
         Ok(())
     })?;
-    let mut got: BTreeMap<(String, u32), (u64, u64)> = BTreeMap::new();
+    let mut got = Counts::new();
     let mut text = String::from(HEAD);
     for (cell, coin, t) in &all {
         let count = got.entry((month(*t), *cell)).or_insert((0, 0));
