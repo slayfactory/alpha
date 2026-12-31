@@ -119,7 +119,7 @@ C: $ / largest fall %. A and B: $ over C / their own largest fall %. `resting` o
 | bad case fall %, the main rows | C 7.21; A 8.70; B 7.83 | C 5.88; A 5.80; B 5.80 | C 7.10; A 7.23; B 7.20 |
 | the ten best added sticks out | C 8 143; A +453 (ten best 121 of 631); B +231 (ten best 88 of 359) | C 1 643; A +191 (ten best 98 of 290); B +124 (ten best 68 of 170) | C 1 950; A +245 (ten best 93 of 287); B +147 (ten best 59 of 158) |
 
-- **The first 1 ms of fills:** A keeps +314 | +33 | +76 $ of +574 | +316 | +298 (`resting` off), B, the chosen row, +191 | +19 | +32 of +319 | +181 | +162. With the first 1 ms missed the added lots go from 292 | 112 | 117 a grid to 129 | 13 | 26: a stick that did not fill does not hold the coin, and C sends version 4 by itself. The lots left pay as before.
+- **The first 1 ms of fills:** A keeps +314 | +33 | +76 $ of +574 | +316 | +298 (`resting` off), B, the chosen row, +191 | +19 | +32 of +319 | +181 | +162. With the first 1 ms missed A's added lots go from 292 | 112 | 117 a grid to 129 | 13 | 26, B's from 266 | 103 | 107 to 118 | 10 | 23: a stick that did not fill does not hold the coin, and C sends version 4 by itself. The lots left pay as before.
 - **3 and 6 ms roads, stops at once, as in life:** A and B add on every range that could be read. On the 72 days' 6 ms road C itself falls 13.52 % and A 15.95.
 - **72 days, B at 6 ms and as in life: not read.** Their order lists hold the sends of 3 and 4 ms only, and B is sized by the blow.
 
@@ -148,7 +148,7 @@ C: $ / largest fall %. A and B: $ over C / their own largest fall %. `resting` o
 | 4 - 4.5 % | 693 | 227 | 33 % | +215 | +1 694 |
 | 4.5 - 5 % | 534 | 336 | 63 % | +524 | +691 |
 
-Every band makes money as a whole, so no band is left to drop on this. The border is arithmetic: 5 % / 1.25 = 4 %, under it a stick that runs on has passed its own stop. «Ran on» is known only afterwards; no rule in it.
+Every band makes money as a whole, so no band is left to drop on this. The border between losing and earning, 4 %, is arithmetic: 5 % / 1.25 = 4 %, under it a stick that runs on has passed its own stop. «Ran on» is known only afterwards; no rule in it.
 
 ## Run and gate
 
