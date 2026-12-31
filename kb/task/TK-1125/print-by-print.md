@@ -100,7 +100,7 @@ On disk, srv `/data/tk1125/print-by-print/`: P's engine passes of all four range
 
 ## The robot's rule (W' of the critic's record)
 
-**The robot judges ms t on the prints in hand at the first print of a later ms, or when 1 ms has passed since the last print heard of ms t, whichever comes first** (`docs/research/reviews/tk1125-critic-2026-12-31-print-by-print.md`; `spec-v10.md` 4.2). It is the engine's ms and extreme in 98.6 | 98.8 of 100 sends (version 4 | sticks, 2 - 10 November). The first form of the rule, below, started its clock at the first message of the ms and gave 90.8 | 93.0.
+**The robot judges ms t on the prints in hand at the first print of a later ms, or when 1 ms has passed since the last print heard of ms t, whichever comes first** (`docs/research/reviews/tk1125-critic-2026-12-31-print-by-print.md`; `spec.md` 4.2). It is the engine's ms and extreme in 98.6 | 98.8 of 100 sends (version 4 | sticks, 2 - 10 November). The first form of the rule, below, started its clock at the first message of the ms and gave 90.8 | 93.0.
 
 ## The critic's counts of the robot's rule (record: `docs/research/reviews/tk1125-critic-2026-12-31-print-by-print.md`)
 
