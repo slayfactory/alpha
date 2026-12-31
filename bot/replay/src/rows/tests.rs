@@ -94,7 +94,7 @@ fn the_named_differences() {
     let mut second = row(RowKind::Send, 130, 130);
     second.attempt = 2;
     let engine = [other.clone(), second];
-    assert_eq!(named(&engine, &[other.clone()]), [10]);
+    assert_eq!(named(&engine, std::slice::from_ref(&other)), [10]);
     // 11: a still lot filled after the bot's order had died
     let mut engine = lot();
     engine[1].ms = 1_200;
