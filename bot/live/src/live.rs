@@ -215,6 +215,10 @@ where
         self.watch.why(usize::from(coin.0), ms)
     }
 
+    fn silences(&self) -> u64 {
+        self.watch.silences()
+    }
+
     fn census(&self) -> Option<Census> {
         (self.last_at > 0).then(|| self.watch.census(self.last_at.div_euclid(NS_IN_MS)))
     }

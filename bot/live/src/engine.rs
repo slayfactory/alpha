@@ -60,6 +60,8 @@ pub struct Shared {
     pub settled: AtomicBool,
     /// Counts the readings of `exchangeInfo` that changed something.
     pub listed: AtomicU64,
+    /// Silences of the whole feed the core has heard: after each the past closes are asked anew.
+    pub silences: AtomicU64,
     /// Records the ring had no room for.
     pub ring_lost: AtomicU64,
     /// CPU time of the first thread, ns.
@@ -735,6 +737,8 @@ impl<C: LiveCore> Engine<C> {
                     at_ns: now + self.hub.shared.offset_ns.load(Relaxed),
                 });
             }
+            let silences = self.hub.core.silences();
+            self.hub.shared.silences.store(silences, Relaxed);
             let full = self.hub.shared.line_full.load(Relaxed);
             if full > self.line_full {
                 let prints = full - std::mem::replace(&mut self.line_full, full);

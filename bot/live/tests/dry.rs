@@ -29,6 +29,8 @@ struct Run {
     rows: Vec<Row>,
     /// Sends refused for a missing id.
     gapped: u32,
+    /// Sends refused for what the contract is.
+    foreign: u32,
     /// The road of both connections jams from the first of these milliseconds to the second.
     stall: (i64, i64),
 }
@@ -50,6 +52,10 @@ impl Run {
                     sent: Err(Why::Gap),
                     ..
                 } => self.gapped += 1,
+                Note::Bounce {
+                    sent: Err(Why::NotCrypto),
+                    ..
+                } => self.foreign += 1,
                 _ => {}
             }
         }
@@ -116,15 +122,22 @@ fn a_jam_of_five_seconds_changes_no_act_on_the_stamps() {
 
 #[test]
 fn a_missing_id_stops_the_send() {
-    let r = run(None, 0, (i64::MAX, 0), true);
+    let r = run(None, 0, (i64::MAX, 0), Held::Gap);
     assert_eq!((r.sent, r.gapped), (0, 1));
+    assert!(r.rows.is_empty());
+}
+
+#[test]
+fn a_contract_not_on_a_crypto_coin_is_never_sent() {
+    let r = run(None, 0, (i64::MAX, 0), Held::Foreign);
+    assert_eq!((r.sent, r.foreign), (0, 1));
     assert!(r.rows.is_empty());
 }
 
 /// The record holds what the replay's `send`, `fill` and `exit` rows hold.
 #[test]
 fn the_record_has_the_send_every_fill_and_every_closed_piece() {
-    let r = run(None, 0, (i64::MAX, 0), false);
+    let r = run(None, 0, (i64::MAX, 0), Held::Nothing);
     let rows = &r.rows;
     let send = rows[0];
     assert_eq!(
@@ -150,18 +163,24 @@ fn counts(late_ms: Option<i64>, delay_ms: i64) -> (u32, u32) {
 
 /// (entries sent, lots' parts closed, every act)
 fn told_trade(late_ms: Option<i64>, delay_ms: i64, stall: (i64, i64)) -> (u32, u32, Vec<Act>) {
-    let r = run(late_ms, delay_ms, stall, false);
+    let r = run(late_ms, delay_ms, stall, Held::Nothing);
     (r.sent, r.closed, r.acts)
 }
 
-fn run(late_ms: Option<i64>, delay_ms: i64, stall: (i64, i64), gap: bool) -> Run {
+/// What holds the coin in a run.
+#[derive(Clone, Copy, PartialEq)]
+enum Held {
+    Nothing,
+    Gap,
+    Foreign,
+}
+
+fn run(late_ms: Option<i64>, delay_ms: i64, stall: (i64, i64), held: Held) -> Run {
     let mut core = Dry::new(1, Default::default(), late_ms);
-    core.rules(
-        Coin(0),
-        Rules::new(1_000, E8 / 10, 5 * E8, true, false, Some(1_000)),
-        false,
-    );
-    core.gap(Coin(0), gap);
+    let mut rules = Rules::new(1_000, E8 / 10, 5 * E8, true, false, Some(1_000));
+    rules.foreign = held == Held::Foreign;
+    core.rules(Coin(0), rules, false);
+    core.gap(Coin(0), held == Held::Gap);
     let mut r = Run {
         core,
         out: Out::default(),
@@ -172,6 +191,7 @@ fn run(late_ms: Option<i64>, delay_ms: i64, stall: (i64, i64), gap: bool) -> Run
         acts: Vec::new(),
         rows: Vec::new(),
         gapped: 0,
+        foreign: 0,
         stall,
     };
     let mut t = r.now_ms;

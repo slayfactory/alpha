@@ -127,6 +127,10 @@ impl Watch {
         c.past = Some((first, last));
     }
 
+    pub fn silences(&self) -> u64 {
+        u64::from(self.silences)
+    }
+
     /// What holds `coin` at `ms` of the exchange; `None` = nothing.
     pub fn why(&self, coin: usize, ms: i64) -> Option<Blind> {
         let c = self.coins.get(coin)?;

@@ -154,11 +154,11 @@ pub struct Steps {
     pub missing: usize,
 }
 
-/// Could the coin trade on the day after `day`, its step aside? Trading, with no settlement date, quoted in dollars, under a
-/// name the order's requests carry, and first traded no later than `day` began (16A.3, 16A.4).
+/// Could the coin trade on the day after `day`, its step aside? A crypto perpetual in USDT, trading, with no settlement date,
+/// under a name the order's requests carry, and first traded no later than `day` began (16A.3, 16A.4).
 pub fn tradable(c: &Contract, day: i64) -> bool {
     c.trading
-        && c.dollar
+        && c.crypto
         && c.onboard_ms <= day * DAY_MS
         && alpha_bot_wire::Symbol::new(c.name.as_bytes()).is_some()
 }
@@ -218,7 +218,8 @@ impl Warm {
             let step = fresh.or_else(|| older.get(&c.name).copied());
             let is_old = fresh.is_none() && step.is_some() && tradable(c, day);
             old += usize::from(is_old);
-            let rules = Rules::new(c.tick, c.lot, c.min_usd, tradable(c, day), false, step);
+            let mut rules = Rules::new(c.tick, c.lot, c.min_usd, tradable(c, day), false, step);
+            rules.foreign = !c.crypto;
             let coin = Coin(u16::try_from(i).map_err(io::Error::other)?);
             let cmd = Cmd::Rules {
                 coin,
@@ -245,6 +246,10 @@ impl Warm {
         for (i, c) in self.contracts().unwrap_or_default().iter().enumerate() {
             if self.shared.stop.load(Relaxed) {
                 break;
+            }
+            // what is never traded needs no past
+            if !c.crypto {
+                continue;
             }
             let started = Instant::now();
             let got = (|| -> io::Result<(i64, Vec<(i64, Px)>)> {
@@ -305,8 +310,8 @@ impl Warm {
         Ok(w)
     }
 
-    /// At the start, and again: after each midnight, every 10 minutes while a step of yesterday is missing, and when
-    /// `exchangeInfo` has changed.
+    /// At the start, and again: after each midnight, every 10 minutes while a step of yesterday is missing, when
+    /// `exchangeInfo` has changed; the 240 closes also after each silence (16A.13: the core has dropped them).
     pub fn run(self) {
         let started = Instant::now();
         let mut seen = self.shared.listed.load(Relaxed);
@@ -324,8 +329,19 @@ impl Warm {
             Err(e) => eprintln!("warm-up: {e}"),
         }
         let mut asked = Instant::now();
+        let mut silences = 0;
         while !self.shared.stop.load(Relaxed) {
             std::thread::sleep(Duration::from_secs(1));
+            let told = self.shared.silences.load(Relaxed);
+            if told != silences {
+                silences = told;
+                let started = Instant::now();
+                let had = self.closes();
+                eprintln!(
+                    "the closes again after a silence: {had} coins in {:.0} s",
+                    started.elapsed().as_secs_f64()
+                );
+            }
             let now = self.now_ms();
             // A minute for the disk thread to write what it counted.
             let turned = now.div_euclid(DAY_MS) - 1 > last.day && now % DAY_MS > 60_000;
@@ -368,7 +384,7 @@ mod tests {
 
     #[test]
     fn a_coin_first_traded_after_yesterday_began_is_not_traded() {
-        let mut c = crate::slow::trading(br#"{"symbols":[{"symbol":"AUSDT","quoteAsset":"USDT","status":"TRADING","deliveryDate":4133404800000,"onboardDate":864000001}]}"#).unwrap().remove(0);
+        let mut c = crate::slow::trading(br#"{"symbols":[{"symbol":"AUSDT","contractType":"PERPETUAL","underlyingType":"COIN","quoteAsset":"USDT","status":"TRADING","deliveryDate":4133404800000,"onboardDate":864000001}]}"#).unwrap().remove(0);
         // yesterday = day 10, which began at 864 000 000 ms
         assert!(!tradable(&c, 10));
         assert!(tradable(&c, 11));

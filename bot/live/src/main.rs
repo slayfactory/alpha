@@ -43,6 +43,8 @@ use std::time::{Duration, Instant};
 const SPARE: usize = 64;
 /// The dry run's delay line, when the command line does not say: a print waits this long.
 const HOLD_MS: i64 = 2_000;
+/// Live, a bar is closed this long after its end (in a dry run on the stamps: at once).
+const BAR_CLOSE_MS: i64 = 5;
 /// Records the ring holds: some seconds of the busiest hour.
 const RING: usize = 1 << 18;
 
@@ -195,6 +197,9 @@ fn drill(a: &Args) -> Result<(), Box<dyn Error>> {
         .iter()
         .find(|c| c.name == symbol)
         .ok_or("--coin: no such contract")?;
+    if !contract.crypto {
+        return Err("--coin: only a crypto perpetual in USDT is traded".into());
+    }
     let offset_ns = offset(&address)?.0;
     let clock: Clock = Rc::new(move || now_ns() + offset_ns);
     let start = u64::try_from(clock() / 1_000_000_000)?;
@@ -324,6 +329,8 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     let core = |room: usize| {
         let set = alpha_bot::main_loop::Settings {
             size: settings.size(),
+            // 11.4: a bar closes on its time, the last prints of the road let in
+            bar_close_ms: BAR_CLOSE_MS,
             ..Default::default()
         };
         let bot = Bot::new(set, &vec![Rules::default(); room]);

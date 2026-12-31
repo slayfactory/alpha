@@ -201,6 +201,8 @@ pub enum Why {
     Blind,
     /// An id of the coin's prints is missing: nothing is sent until it is in (`bot/live`).
     Gap,
+    /// Not a perpetual on a crypto coin in USDT, or `LYNUSDT` (В-175, В-356).
+    NotCrypto,
     /// The launch rule has switched the robot off (spec 15).
     Off,
 }

@@ -660,6 +660,9 @@ impl<D: Depth> Bot<D> {
             .coins
             .get_mut(usize::from(coin))
             .ok_or(Why::NotTraded)?;
+        if c.rules.foreign {
+            return Err(Why::NotCrypto);
+        }
         if self.silent || !c.warm || c.epoch != self.epoch || b.sig_ms < c.blind_until_ms {
             return Err(Why::Blind);
         }

@@ -42,6 +42,10 @@ pub trait LiveCore: Core {
     fn blind(&self, _coin: Coin, _ms: i64) -> Option<Blind> {
         None
     }
+    /// Silences the core has heard since the start.
+    fn silences(&self) -> u64 {
+        0
+    }
     /// The coins by what holds them now.
     fn census(&self) -> Option<Census> {
         None
@@ -333,6 +337,15 @@ impl LiveCore for Dry {
 
     fn blind(&self, coin: Coin, ms: i64) -> Option<Blind> {
         self.watch.why(usize::from(coin.0), ms)
+    }
+
+    /// On the stamps the silence rule is off.
+    fn silences(&self) -> u64 {
+        if self.replay.is_some() {
+            0
+        } else {
+            self.watch.silences()
+        }
     }
 
     fn census(&self) -> Option<Census> {

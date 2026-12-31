@@ -47,6 +47,8 @@ pub struct Contract {
     pub onboard_ms: i64,
     /// `TRADING` with no settlement date, at the last reading.
     pub trading: bool,
+    /// A perpetual on a crypto coin, quoted in USDT, and not `LYNUSDT`: the only ones traded (В-175, В-356).
+    pub crypto: bool,
 }
 
 const DOLLARS: [&str; 4] = ["USDT", "USDC", "USD1", "U"];
@@ -86,6 +88,10 @@ pub fn trading(body: &[u8]) -> io::Result<Vec<Contract>> {
                 quote: s["quoteAsset"].as_str().unwrap_or("").to_string(),
                 onboard_ms: s["onboardDate"].as_i64().unwrap_or(0),
                 trading: true,
+                crypto: s["contractType"] == "PERPETUAL"
+                    && s["underlyingType"] == "COIN"
+                    && s["quoteAsset"] == "USDT"
+                    && s["symbol"] != "LYNUSDT",
             })
         })
         .collect())
@@ -320,6 +326,7 @@ mod tests {
             quote: "USDT".into(),
             onboard_ms: 0,
             trading: true,
+            crypto: true,
         };
         let mut table = vec![coin("AUSDT", 10), coin("BUSDT", 10)];
         let same = table.clone();
@@ -338,6 +345,32 @@ mod tests {
                 ("CUSDT", 1, true)
             ]
         );
+    }
+
+    #[test]
+    fn only_a_crypto_perpetual_in_usdt_is_traded() {
+        let one = |name: &str, kind: &str, under: &str, quote: &str| {
+            format!(
+                r#"{{"symbol":"{name}","contractType":"{kind}","underlyingType":"{under}","quoteAsset":"{quote}","status":"TRADING","deliveryDate":4133404800000}}"#
+            )
+        };
+        let body = format!(
+            r#"{{"symbols":[{},{},{},{},{}]}}"#,
+            one("AUSDT", "PERPETUAL", "COIN", "USDT"),
+            one("LYNUSDT", "PERPETUAL", "COIN", "USDT"),
+            one("AUSDC", "PERPETUAL", "COIN", "USDC"),
+            one("BTCDOMUSDT", "PERPETUAL", "INDEX", "USDT"),
+            one("TSLAUSDT", "TRADIFI_PERPETUAL", "EQUITY", "USDT"),
+        );
+        let got: Vec<_> = trading(body.as_bytes())
+            .unwrap()
+            .into_iter()
+            .map(|c| (c.name, c.crypto))
+            .collect();
+        assert_eq!(got.len(), 5, "all are fed");
+        assert!(got
+            .iter()
+            .all(|(name, crypto)| *crypto == (name == "AUSDT")));
     }
 
     #[test]
@@ -360,7 +393,8 @@ mod tests {
                 dollar: true,
                 quote: "USDT".into(),
                 onboard_ms: 0,
-                trading: true
+                trading: true,
+                crypto: false
             }]
         );
     }

@@ -83,6 +83,8 @@ pub struct Rules {
     pub min_usd: Usd,
     /// May a send be made (16A.3, 16A.4)?
     pub traded: bool,
+    /// Not a perpetual on a crypto coin in USDT: fed, never traded (В-175, В-356).
+    pub foreign: bool,
 }
 
 impl Rules {
@@ -102,6 +104,7 @@ impl Rules {
             lot,
             min_usd,
             traded: trading && !settles && step80 > 0 && tick > 0 && lot > 0,
+            foreign: false,
         }
     }
 }
