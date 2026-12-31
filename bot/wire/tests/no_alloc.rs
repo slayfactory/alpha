@@ -8,7 +8,9 @@ use std::cell::Cell;
 use alpha_bot::types::{Act, Coin, Kind, Order, OrderId, Side};
 use alpha_bot_wire::recover::List;
 use alpha_bot_wire::send::{in_send_order, REQUEST_MAX};
-use alpha_bot_wire::{limits::Room, Account, Coins, Contract, Hearer, Key, Limits, Symbol, Writer};
+use alpha_bot_wire::{
+    limits::Room, Account, ClientId, Coins, Contract, Hearer, Key, Limits, Symbol, Writer,
+};
 
 struct Counting;
 
@@ -50,7 +52,7 @@ fn ed25519() -> Key {
 
 #[test]
 fn nothing_is_allocated_after_the_start() {
-    let writers: Vec<Writer> = [
+    let mut writers: Vec<Writer> = [
         (Key::hmac(b"made-up"), false),
         (ed25519(), true),
         (ed25519(), false),
@@ -67,7 +69,13 @@ fn nothing_is_allocated_after_the_start() {
     let mut hearer = Hearer::new(samples::START, coins.clone());
     let mut limits = Limits::new(Room::default());
     let mut out = Vec::with_capacity(REQUEST_MAX);
-    let docs = samples::every_sample();
+    let mut docs = samples::every_sample();
+    // refusals, holds, a refused start, a cut reply
+    for (id, code) in [("x5", -1015), ("n6", -1003), ("q5", -1001), ("p", -1007)] {
+        docs.push(samples::error(id, 429, code));
+    }
+    docs.push(r#"{"id":"n7","status":200,"result":{"#.to_string());
+    let old = ClientId { start: 3, n: 1 };
     let trades = samples::TRADE_LIST.as_bytes();
     let open = samples::OPEN_ORDERS.as_bytes();
     let order = |n, kind| {
@@ -88,6 +96,11 @@ fn nothing_is_allocated_after_the_start() {
     let mut told = 0_u64;
     let before = COUNT.with(Cell::get);
     for n in 1..5_000_u32 {
+        for w in &mut writers {
+            assert!(w.adopt(OrderId(9_000 + n % 100), old));
+        }
+        assert!(hearer.adopt(OrderId(9_000 + n % 100), old));
+        limits.hold(i64::from(n));
         let acts = [
             order(n, Kind::Entry),
             order(n, Kind::Take),

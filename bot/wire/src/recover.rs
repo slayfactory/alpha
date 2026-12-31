@@ -6,7 +6,7 @@
 //!
 //! The builders write the path with its query; the caller sends it with [`KEY_HEADER`].
 
-use alpha_bot::types::{Coin, OrderId};
+use alpha_bot::types::Coin;
 
 use crate::hear::{read_order, Heard, Hearer, Trade};
 use crate::json::{self, Val};
@@ -110,9 +110,8 @@ impl Hearer {
     fn open_order<'a>(&mut self, row: Val<'a>, sink: &mut impl FnMut(Heard<'a>)) -> Option<()> {
         let t = read_order(row)?;
         let client: Option<ClientId> = t.client();
-        match client.filter(|c| c.start == self.run() && c.n != 0) {
-            Some(c) => {
-                let id = OrderId(c.n);
+        match client.and_then(|c| self.order_of(c)) {
+            Some(id) => {
                 self.learn(id, t.exchange()?);
                 self.state(id, &t, sink)
             }

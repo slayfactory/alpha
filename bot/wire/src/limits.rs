@@ -1,5 +1,8 @@
-//! Our own count of orders against the exchange's 300 in 10 s and 1 200 in 1 min (per account). The exchange counts `order.place` only; a
-//! cancel and a question are not orders. An exit is never held; an entry is held before the counts are full, so that an exit always has room.
+//! Our own count of orders against the exchange's 300 in 10 s and 1 200 in 1 min (per account). Counted here: `order.place`. Whether the
+//! exchange counts a cancel or a question too is not written (`wire.md`, open point 7); its own counts, which hold whatever it counts,
+//! come in every reply ([`Limits::told`]). An exit is never held; an entry is held before the counts are full, so that an exit always has
+//! room, and after -1003 or -1015 for as long as the reply said ([`Limits::hold`]). An entry held is not sent: the caller answers the core
+//! `Said::Rejected { code: -1015 }` for it.
 
 use alpha_bot::types::{Act, Kind, Order};
 
@@ -34,6 +37,7 @@ pub struct Limits {
     /// The exchange's last word: (count, when) of each window.
     told_ten: (u32, i64),
     told_minute: (u32, i64),
+    held_until: i64,
 }
 
 impl Limits {
@@ -44,6 +48,7 @@ impl Limits {
             next: 0,
             told_ten: (0, i64::MIN),
             told_minute: (0, i64::MIN),
+            held_until: i64::MIN,
         }
     }
 
@@ -84,10 +89,16 @@ impl Limits {
                 0
             }
         };
-        self.count(now_ms, TEN_S, self.room.ten_s) < self.room.ten_s
+        now_ms >= self.held_until
+            && self.count(now_ms, TEN_S, self.room.ten_s) < self.room.ten_s
             && self.count(now_ms, MINUTE, self.room.minute) < self.room.minute
             && told(self.told_ten, TEN_S) < self.room.ten_s
             && told(self.told_minute, MINUTE) < self.room.minute
+    }
+
+    /// No entry before `until_ms` (`Heard::Hold`).
+    pub fn hold(&mut self, until_ms: i64) {
+        self.held_until = self.held_until.max(until_ms);
     }
 
     /// The counts of a reply's `rateLimits` (they hold the orders of every program on the account).
