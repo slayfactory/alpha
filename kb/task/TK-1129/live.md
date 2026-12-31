@@ -146,6 +146,28 @@ systemctl stop tk1129-dry
 sh bot/live/dry-unit.sh target/release/alpha-bot-live   # from the built tree
 ```
 
+## Fills and exits: `rows-DATE.tsv` (L3)
+
+In the record directory, one file a UTC day **of the lot's send**: every row of a lot is in that one file. The header and the row
+are those of `bot/replay`'s own table (`rows::HEAD`, `rows::read` takes it as it is), tab separated:
+
+`grid coin side kind ms price coins attempt send_ms step lot usd flags`
+
+| column | content |
+|---|---|
+| `grid`, `attempt` | always 0 and 1 |
+| `side` | 1 long, -1 short |
+| `kind` | `send`, `refused` (post-only), `fill` (of the entry), `exit` (a closed piece) |
+| `ms` | the exchange's: `send` the blow's stamp; `fill`, `exit`, `refused` the trade's or the answer's |
+| `price`, `coins` | of this row alone, eight decimals |
+| `send_ms` | the entry's blow stamp; 0 for a lot this process did not send |
+| `step`, `lot` | the price step the send was judged with (D-1's) and the lot step |
+| `usd` | **on `exit` rows**: that piece's result, fees in (paper in a dry run), 0 elsewhere; the replay's puts a lot's sum on its first fill row |
+| `flags` | `exit`: `take`, `limit`, `market stop`, `market colour`, `market silence`, `market restart`; `send`: `oldstep` = D-1's step was missing and D-2's stood |
+
+Sales the hands make themselves at a start (the hands on this branch) come out of `bot/hands` as one $ sum: no row for them.
+The `start` line of `events-*.log` ends with `commit <sha>` of the build.
+
 ## A jam is not a hole (31.12, late limit off)
 
 The first 27 minutes of `tk1129-dry` lost hours of warm-up to the silence rule (86 silences by 19:46 UTC, coordinator's reading)
