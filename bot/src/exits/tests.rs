@@ -4,6 +4,7 @@ use crate::types::{Coin, E8};
 
 mod attack;
 mod attack2;
+mod attack3;
 mod walk;
 
 const T0: i64 = 1_000_000;

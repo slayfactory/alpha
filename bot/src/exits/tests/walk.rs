@@ -40,8 +40,10 @@ struct Exchange {
     /// Answers held back past a second: (when they go on, the answer).
     late: Vec<(i64, Answer)>,
     orders: Vec<Resting>,
-    /// The account's word on its way: (coins, stamp).
-    positions: VecDeque<(Qty, i64)>,
+    /// The account's word on its way: (heard at, coins, stamp); one in 12 is lost, one in 12 is 1.5 s late.
+    positions: VecDeque<(i64, Qty, i64)>,
+    /// The account: 0 never speaks, 1 when asked, 2 also every 2 s.
+    account: u32,
     next_poll: i64,
     now_ms: i64,
     bought: Qty,
@@ -81,10 +83,16 @@ impl Exchange {
     }
 
     fn position(&mut self) {
-        if !self.faults || !self.chance(12) {
-            self.positions
-                .push_back((self.bought - self.sold, self.now_ms));
+        if self.account == 0 || (self.faults && self.chance(12)) {
+            return;
         }
+        let after = if self.faults && self.chance(12) {
+            1_500
+        } else {
+            0
+        };
+        self.positions
+            .push_back((self.now_ms + after, self.bought - self.sold, self.now_ms));
     }
 
     fn find(&self, id: OrderId) -> Option<usize> {
@@ -255,7 +263,9 @@ impl Walk {
 
     /// The account's word to the lot.
     fn told(&mut self) {
-        let Some((qty, stamp)) = self.x.positions.pop_front() else {
+        let now = self.x.now_ms;
+        let due = self.x.positions.iter().position(|w| w.0 <= now);
+        let Some((_, qty, stamp)) = due.and_then(|i| self.x.positions.remove(i)) else {
             return;
         };
         self.b.out.clear();
@@ -269,7 +279,7 @@ impl Walk {
 
     fn deliver(&mut self) {
         let now = self.now();
-        if now >= self.x.next_poll {
+        if self.x.account == 2 && now >= self.x.next_poll {
             self.x.next_poll = now + 2_000;
             self.x.position();
         }
@@ -388,6 +398,7 @@ fn walk_of(rng: &mut Rng, takes: bool) -> Walk {
         now_ms: T0,
         faults: true,
         rng: rng.next(),
+        account: (rng.next() % 3) as u32,
         ..Exchange::default()
     };
     x.requests.extend(b.acts.drain(..));
@@ -409,6 +420,7 @@ fn every_lot_ends_flat_and_sells_nothing_twice() {
             w.step();
             w.b.acts.clear();
         }
+        // a third of the lots with an account that never speaks, a third that answers, a third polled too
         w.settle();
         let lot = &w.b.lot;
         assert_eq!(w.x.bought, w.x.sold, "lot {n}: the exchange is not flat");

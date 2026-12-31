@@ -149,8 +149,11 @@ impl Exchange {
             return;
         }
         let qty = self.held[coin][usize::from(side == Side::Short)];
-        self.words
-            .push_back((ms + 4, Coin(coin as u16), side, qty, ms));
+        // one in 12 is heard 1.5 s late, behind the fills and words after it
+        let late = self.faults && self.rng.next(12) == 0;
+        let at = ms + if late { 1_500 } else { 4 };
+        let i = self.words.partition_point(|w| w.0 <= at);
+        self.words.insert(i, (at, Coin(coin as u16), side, qty, ms));
     }
 
     fn poll(&mut self, ms: i64) {

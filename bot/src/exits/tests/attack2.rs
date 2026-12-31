@@ -516,6 +516,7 @@ fn stand(cross_after: i64, req: Req, ans: Ans) -> (Option<i64>, u32, String) {
         px: OURS,
         qty: Q,
         sig_ms: T0,
+        at_ms: T0,
     };
     let mut x = X {
         positions: vec![],

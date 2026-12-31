@@ -308,9 +308,11 @@ fn the_accounts_word_of_unheard_coins_sells_them() {
     };
     r.give((H + 2_100_000) * NS_IN_MS, word(H + 2_100_000));
     assert_eq!(r.bot.lots(), 1);
-    r.pump((H + 2_100_999) * NS_IN_MS);
+    // one word sells nothing and asks for the next
+    r.pump((H + 2_100_005) * NS_IN_MS);
+    assert!(r.acts.iter().any(|a| matches!(a, Act::AskPosition { .. })));
     let sends = r.sends().len();
-    r.pump((H + 2_101_001) * NS_IN_MS);
+    r.give((H + 2_100_008) * NS_IN_MS, word(H + 2_100_004));
     let close = r.sends()[sends..].to_vec();
     assert_eq!(close.len(), 1);
     assert_eq!((close[0].kind, close[0].qty), (Kind::Market, 7 * E8));
