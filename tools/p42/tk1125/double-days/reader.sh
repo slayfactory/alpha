@@ -9,7 +9,8 @@
 # usage: [RANGES=dec|as] reader.sh <news|walk|quotes|months|read>...   (a systemd-run unit with -p EnvironmentFile=/root/.chft.env)
 set -euo pipefail
 export LC_ALL=C
-W=${W:-/tmp/tk1125-dd}; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a; DAY=/dev/shm/tk1125-day29; AS=/data/tk1125/augsep
+W=${W:-/tmp/tk1125-dd}; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a; DAY=${DAY:-/dev/shm/tk1125-day29}; AS=/data/tk1125/augsep
+LAST=${LAST:-2026-12-29}; BUILD=${BUILD:-/dev/shm/tk1125-dec29}
 OWN=${OWN:-/dev/shm/tk1125-dd/bin/alpha-look}
 GRIDS="0 500 250 750"
 NEWCELLS=${NEWCELLS:-"3503 3504 3703 3704"}
@@ -22,9 +23,9 @@ GRIDMO=0:125,250:187,500:0,750:62
 block() {
   R=$1
   case $R in
-    dec) N=$DAY/range; TICKS=$DAY/store; FROM=2026-12-19; TO=2026-12-29; SINCE=1797638400000; LOOK=/dev/shm/tk1125-dec29/bin/alpha-look
+    dec) N=$DAY/range; TICKS=$DAY/store; FROM=2026-12-19; TO=$LAST; SINCE=1797638400000; LOOK=$BUILD/bin/alpha-look
       # the walkers of the 29.12 day run: they may open the tape of that day
-      WALK=/dev/shm/tk1125-dec29/bin/alpha-wickentry; QWALK=$WALK; TAPE="--tape $DAY/store"; CHARGE=$DAY/pass/new/sn ;;
+      WALK=$BUILD/bin/alpha-wickentry; QWALK=$WALK; TAPE="--tape $DAY/store"; CHARGE=$DAY/pass/new/sn ;;
     as) N=$AS; TICKS=/data/p42-tk599/tick-store; FROM=2026-08-01; TO=2026-09-30; SINCE=0; LOOK=$OWN
       WALK=$NEW; QWALK=/tmp/tk1125-site/bin/alpha-wickentry; TAPE=; CHARGE=$AS/sealed-final/sn ;;
   esac
