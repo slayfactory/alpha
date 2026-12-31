@@ -171,6 +171,34 @@ sends and applies it to each cell; `pass1/nobook-exact.tsv` counts them send by 
 
 Tables: `read/`.
 
-## 4. Row B (PS-1577)
+## 4. Row B (PS-1577), read 31.12 15:17 - 15:31 UTC
 
-Not read.
+Word **B: too few** (read by hand off the marks): B $3006 against C with every sent order holding its room $2951 (+$56, x1.019; the bar is
++2.5 % and +$130), largest fall 10.17 against 10.23 %. No reading says no: without 10 - 11 October +$47, without the lots sent with no
+picture +$67, first ms missed +$17, empty-book lots at their print the same. C as judged in section 3 (no order holds room): $3120.
+
+| row | fall % | risk / reward | $ | bad case % | lots |
+|---|---|---|---|---|---|
+| B | 10.17 | 1.76 | 3006.5 | 12.97 | 2197.0 |
+| C, sent orders hold room (B's base) | 10.23 | 1.77 | 2950.8 | 13.00 | 2126.5 |
+| B without 10 - 11 October | 10.17 | 1.69 | 2282.7 | 12.97 | 1680.0 |
+| C rest without 10 - 11 October | 10.23 | 1.71 | 2235.3 | 13.00 | 1614.5 |
+| B, long | 14.56 | 1.86 | 1879.2 | - | 1319.2 |
+| B, short | 11.43 | 1.62 | 1127.3 | - | 877.8 |
+| C rest, long | 16.95 | 1.89 | 1832.9 | - | 1271.8 |
+| C rest, short | 11.43 | 1.60 | 1117.9 | - | 854.8 |
+
+By month (GMT+4), fall % / risk / reward / $:
+
+| month | B |
+|---|---|
+| 202506 | 2.05 / 0.00 / -10.3 |
+| 202507 | 5.46 / 1.87 / 141.4 |
+| 202508 | 7.40 / 1.65 / 260.5 |
+| 202509 | 10.17 / 1.61 / 473.1 |
+| 202510 | 7.23 / 1.79 / 1331.0 |
+| 202511 | 5.47 / 1.80 / 713.7 |
+| 202512 | 3.80 / 1.95 / 97.1 |
+
+The gate (C and version 4 by the later reader equal to the pinned one, 178 lines) holds; every lot has its sent order (40 + 16 filled
+orders the tables hold no lot of, said and holding their room). Tables: `beside-read/`.

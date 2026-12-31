@@ -1,0 +1,10 @@
+tape from 2025-06-28, the owner's word: Да
+windows from the tick store: 0 lots
+windows from the tick store: 4 lots
+count	2025-06-28_2025-12-11	8504	-	neither	46626	0	46626	neither a list coin nor a still one: 46626
+count	2025-06-28_2025-12-11	8504	V4	list	10550	10546	4	1 February: 4
+count	2025-06-28_2025-12-11	8504	V4	still	2468	2460	8	1 February: 8
+count	2025-06-28_2025-12-11	8704	-	neither	104721	0	104721	1 February: 20; neither a list coin nor a still one: 104701
+count	2025-06-28_2025-12-11	8704	S	list	32827	24006	8821	1 February: 20; a blow of 5 % and over: 8801
+count	2025-06-28_2025-12-11	8704	C	still	8644	6701	1943	1 February: 20; a blow of 5 % and over: 1923
+sends	2025-06-28_2025-12-11	43713 orders	sends-2025-06-28_2025-12-11-4ms.tsv.zst
