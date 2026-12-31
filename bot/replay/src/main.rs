@@ -84,7 +84,7 @@ fn engine_side(f: &Flags) -> Result<()> {
         refused: texts(many(f, "refused"))?,
     })?;
     println!(
-        "refusals of coins the sends do not hold: {}",
+        "refusals of coins the store does not hold: {}",
         t.refused_outside
     );
     write(f, &t.rows)

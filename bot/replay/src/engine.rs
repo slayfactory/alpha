@@ -174,7 +174,7 @@ impl Base {
 
 pub struct Table {
     pub rows: Vec<Row>,
-    /// Refusals of a coin and side with no send of version 4 in the days: the list is every contract's.
+    /// Refusals of the list's coins the store does not hold.
     pub refused_outside: usize,
 }
 
@@ -303,11 +303,17 @@ pub fn build(a: &Args) -> Result<Table> {
         if !a.days.contains(&day) {
             continue;
         }
-        if !held.contains(&(coin.clone(), long, day)) {
-            refused_outside += 1;
-            continue;
-        }
-        let (step, lot) = steps.of(&coin, send_ms)?;
+        let listonly = !held.contains(&(coin.clone(), long, day));
+        let (step, lot) = match steps.of(&coin, send_ms) {
+            Ok(found) => found,
+            // The list is every contract's: a coin the store does not hold has no row to stand beside.
+            Err(_) if listonly => {
+                refused_outside += 1;
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
+        let flags = if listonly { "listonly" } else { "" };
         let base = Base {
             grid: a.grid,
             coin,
@@ -318,8 +324,8 @@ pub fn build(a: &Args) -> Result<Table> {
             attempt: 1,
         };
         // The stored sends do not hold a refused one: its send and its refusal, coins unknown.
-        rows.push(base.row(RowKind::Send, send_ms, e8(price), 0.0, ""));
-        rows.push(base.row(RowKind::Refused, send_ms, e8(price), 0.0, ""));
+        rows.push(base.row(RowKind::Send, send_ms, e8(price), 0.0, flags));
+        rows.push(base.row(RowKind::Refused, send_ms, e8(price), 0.0, flags));
     }
     ensure!(!rows.is_empty(), "no engine row for the days and the grid");
     Ok(Table {
