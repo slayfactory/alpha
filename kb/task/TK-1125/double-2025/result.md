@@ -16,7 +16,7 @@ Words: A Keep, B Keep, C Few, D Few, F Keep, E Keep (decides nothing), **G Keep*
 | version 4 (set 2) | 16.42 | 1.894 | 2655.4 | 18.90 | 1336.5 | 11 |
 
 19.6 % of G's $ are fills within 4 ms of the arrival; without them 1 739 $ / fall 8.8 % / risk / reward 1.91, bad case 15.4 %
-(the critic's replay, not the pinned reader).
+(the pinned reader's `fills` lines below: those lots thrown out of G as it was dealt, the room not refilled).
 
 By month (GMT+4), $. **Fall and risk / reward by month are not in this reading**: the reader writes $ alone by month and no lot table.
 
@@ -119,11 +119,12 @@ fills	G	filled <= 4 ms	share of $ % 19.6	without them: $ 1738.95 fall % 8.760 rr
 - The doubling and row B run after version 4's figures are known: their faults are judged by the written rules alone, and no flag,
   border, row or script of the doubling changes after this reading.
 
-## 3. The doubling (PS-1576), read 31.12 15:09 - 15:16 UTC
+## 3. The doubling (PS-1576), read 31.12 14:55 - 15:16 UTC
 
 Word **C: keep**, with its printed note: «more $, the fall is not small: fall over 8.5 % and bad case over 9 % on at print, all lots, C cut [send]; fall 10.23 vs version 4 9.10 %, bad case 13.00 vs 11.36 %: not a pass».
 
-Rows judged at the send, 4 ms, launch brake on, one $500:
+Rows judged at the send, 4 ms, launch brake on, one $500. **C here is the registered row of the word: an order that never fills holds
+no room** (sections 4 and 5 have C with every sent order holding its room, $2951):
 
 | row | fall % | risk / reward | $ | bad case % | lots | won % |
 |---|---|---|---|---|---|---|
@@ -139,7 +140,7 @@ Rows judged at the send, 4 ms, launch brake on, one $500:
 
 By month (GMT+4), fall % / risk / reward / $:
 
-| month | C | version 4 |
+| month | C (registered: unfilled orders hold no room) | version 4 |
 |---|---|---|
 | 202506 | 2.05 / 0.00 / -10.3 | 0.99 / 0.00 / -4.9 |
 | 202507 | 5.46 / 1.88 / 148.8 | 5.25 / 1.81 / 83.5 |
@@ -183,10 +184,10 @@ picture +$67, first ms missed +$17, empty-book lots at their print the same. C a
 | C, sent orders hold room (B's base) | 10.23 | 1.77 | 2950.8 | 13.00 | 2126.5 |
 | B without 10 - 11 October | 10.17 | 1.69 | 2282.7 | 12.97 | 1680.0 |
 | C rest without 10 - 11 October | 10.23 | 1.71 | 2235.3 | 13.00 | 1614.5 |
-| B, long | 14.56 | 1.86 | 1879.2 | - | 1319.2 |
-| B, short | 11.43 | 1.62 | 1127.3 | - | 877.8 |
-| C rest, long | 16.95 | 1.89 | 1832.9 | - | 1271.8 |
-| C rest, short | 11.43 | 1.60 | 1117.9 | - | 854.8 |
+| B, long | 14.56 | 1.86 | 1879.2 | 16.84 | 1319.2 |
+| B, short | 11.43 | 1.62 | 1127.3 | 16.56 | 877.8 |
+| C rest, long | 16.95 | 1.89 | 1832.9 | 19.40 | 1271.8 |
+| C rest, short | 11.43 | 1.60 | 1117.9 | 16.59 | 854.8 |
 
 By month (GMT+4), fall % / risk / reward / $:
 
@@ -208,7 +209,7 @@ orders the tables hold no lot of, said and holding their room). Tables: `beside-
 The rows of `dec30.md` (C and B with every sent order holding its room, so C here is B's base, not the C of the word), after both words
 were pushed. Fall % / risk / reward / $:
 
-| month (GMT+4) | version 4 | C | B |
+| month (GMT+4) | version 4 | C, sent orders hold room | B, sent orders hold room |
 |---|---|---|---|
 | 202506 | 0.99 / 0.00 / -4.9 | 2.05 / 0.00 / -10.3 | 2.05 / 0.00 / -10.3 |
 | 202507 | 5.25 / 1.81 / 83.5 | 5.46 / 1.87 / 142.6 | 5.46 / 1.87 / 141.4 |
