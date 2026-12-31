@@ -385,10 +385,8 @@ fn together(spec: &Spec, given: &[(&str, &str)]) -> Result<()> {
                 && spec.apart
                 && matches!(spec.road, Road::Ms(_))
                 && spec.missed.is_none()
-                && spec.first.is_none()
-                && spec.cut.is_empty()
-                && !spec.blind),
-        "resting=on holds the orders from their send on a flight: judge=send, apart=on, road=3|4|6|8, no missed=, first=, cut= or blind=drop"
+                && spec.first.is_none()),
+        "resting=on holds the orders from their send on a flight: judge=send, apart=on, road=3|4|6|8, no missed= or first="
     );
     Ok(())
 }

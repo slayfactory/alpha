@@ -661,6 +661,49 @@ fn an_unfilled_order_holds_its_room_until_it_is_gone() {
 }
 
 #[test]
+fn what_a_row_leaves_out_holds_no_room_either() {
+    // AAA and BBB fill and leave a minute later: 400 of 500 $ are held, and CCC has no room
+    let held = |coin, ms| {
+        let mut l = lot(Stream::V4, coin, ms, 0.01);
+        l.limit.t = at(60_000);
+        l
+    };
+    let filled = |coin, ms| Sent {
+        filled: true,
+        ..sent(Stream::V4, coin, ms)
+    };
+    let mut dark = held("BBB", 10);
+    dark.book = false;
+    let g = with_sent(
+        vec![held("AAA", 0), dark, lot(Stream::V4, "CCC", 20, 0.01)],
+        vec![filled("AAA", 0), filled("BBB", 10), filled("CCC", 20)],
+    );
+    assert_eq!(made_resting(&g, "v4 resting=on").1, 2);
+    // BBB's lot has no picture of the book: it is left out, and its order does not come back as an unfilled one
+    let (_, n, x) = made_resting(&g, "v4 resting=on blind=drop");
+    assert_eq!((n, x.full), (2, [0.0, 0.0]));
+    // cut=: the day's lots are gone with their orders, and the never-filled order sent on that day too
+    let day = 86_400_000;
+    let mut late = held("EEE", day + 20);
+    late.limit.t = at(day + 60_000);
+    let g = with_sent(
+        vec![held("AAA", 0), held("BBB", 10), late],
+        vec![
+            filled("AAA", 0),
+            filled("BBB", 10),
+            sent(Stream::V4, "CCC", 20),
+            sent(Stream::V4, "DDD", day),
+            filled("EEE", day + 20),
+        ],
+    );
+    let spec = parse("v4 resting=on cut=2026-02-02").unwrap();
+    let set = g[0].candidates(&spec).unwrap();
+    let rest = g[0].unfilled(&spec, &set[0]).unwrap();
+    let coins: Vec<&str> = rest.iter().map(|l| l.coin.as_str()).collect();
+    assert_eq!((set[0].len(), coins), (1, vec!["DDD"]));
+}
+
+#[test]
 fn a_version_4_signal_meets_a_resting_stick() {
     // a stick on AAA rests from 0 to its fill at 30 ms; version 4 signals on AAA at 10 ms
     let mut stick = lot(Stream::S, "AAA", 0, 0.05);

@@ -1,0 +1,18 @@
+# TK-1125, `kb/task/TK-1125/double-2025/beside.md`: row B read beside C, after C's word. 4 ms; every name is printed with `[send]`.
+# C and version 4 as in rows.txt (`resting` off): the gate's rows, read by C's pinned alpha-rows and by the new one.
+version 4: v4 road=4 judge=send
+C: d4 life=40 caps=300 room=500 road=4 judge=send
+version 4 cut: v4 road=4 judge=send cut=2025-10-10,2025-10-11
+C cut: d4 life=40 caps=300 room=500 road=4 judge=send cut=2025-10-10,2025-10-11
+version 4 blind: v4 road=4 judge=send blind=drop
+C blind: d4 life=40 caps=300 room=500 road=4 judge=send blind=drop
+# every sent order holds its room and coin: the base of B's marks, and B
+C rest: d4 life=40 caps=300 room=500 road=4 judge=send resting=on
+B: d4 life=40 caps=300 room=500 road=4 judge=send resting=on beside=pair
+C rest cut: d4 life=40 caps=300 room=500 road=4 judge=send resting=on cut=2025-10-10,2025-10-11
+B cut: d4 life=40 caps=300 room=500 road=4 judge=send resting=on beside=pair cut=2025-10-10,2025-10-11
+# the fills of the first ms after the arrival missed, `resting` off for both
+C first: d4 life=40 caps=300 room=500 road=4 judge=send first=1
+B first: d4 life=40 caps=300 room=500 road=4 judge=send beside=pair first=1
+C first cut: d4 life=40 caps=300 room=500 road=4 judge=send first=1 cut=2025-10-10,2025-10-11
+B first cut: d4 life=40 caps=300 room=500 road=4 judge=send beside=pair first=1 cut=2025-10-10,2025-10-11
