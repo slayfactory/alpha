@@ -90,6 +90,9 @@ pub struct Order {
     /// The exchange's millisecond this order rests on: the judged ms of a bounce, the print that crossed the stop, the bar's end, or the
     /// millisecond at which the news of a fill was heard. The simulator counts the road from here.
     pub sig_ms: i64,
+    /// When the core decided it (`Timed::at`, whole ms), beside `sig_ms`: at a colour turn the bar's end may lie `bar_close_ms` behind.
+    /// The entry's is its `sig_ms`; the time of its decision is that of `Note::Bounce`.
+    pub at_ms: i64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -104,6 +107,12 @@ pub enum Act {
     Ask {
         id: OrderId,
         coin: Coin,
+        sig_ms: i64,
+    },
+    /// What the account holds of a coin and side (the exchange refused a close as over the position). Answered by [`Event::Position`].
+    AskPosition {
+        coin: Coin,
+        side: Side,
         sig_ms: i64,
     },
 }
@@ -147,6 +156,15 @@ pub enum Event {
     Answer(Answer),
     /// Nothing but time: sent when a deadline the core asked for has come.
     Clock,
+    /// The account's own word: the coins of one side it holds. `stamp_ms` = the exchange's time of the row's last change (for the log);
+    /// `asked` = our clock when the question was written, 0 for a word of the stream that nobody asked for.
+    Position {
+        coin: Coin,
+        side: Side,
+        qty: Qty,
+        stamp_ms: i64,
+        asked: Ns,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -195,8 +213,14 @@ pub enum Alarm {
     Refused { id: OrderId, code: i32 },
     /// Three questions about an order with no answer.
     Silent { id: OrderId },
-    /// An answer about an order no lot holds.
+    /// An answer about an order no lot holds that moves no coin: a late or doubled word.
     Stranger { id: OrderId },
+    /// Coins of an order no lot holds.
+    Orphan { id: OrderId },
+    /// The account holds `qty` more of this side than our books: it is closed by market.
+    Extra { side: Side, qty: Qty },
+    /// The account holds `qty` less than our books: the lot is cut to it.
+    Missing { side: Side, qty: Qty },
     /// The exchange's figures of an order are under what was heard filled.
     Mismatch { id: OrderId },
 }

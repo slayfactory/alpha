@@ -124,7 +124,7 @@ impl<B: Book> Rig<B> {
             .iter()
             .filter_map(|a| match a {
                 Act::Send(o) => Some(*o),
-                Act::Cancel { .. } | Act::Ask { .. } => None,
+                Act::Cancel { .. } | Act::Ask { .. } | Act::AskPosition { .. } => None,
             })
             .collect()
     }
@@ -278,17 +278,51 @@ fn an_answer_no_lot_holds_is_told_and_a_fill_is_asked_about() {
         })
     };
     let at = (H + 2_100_004) * NS_IN_MS;
+    // the done lot kept its place: the fill brings it back, with its coin
     r.give(at, fill(id));
-    let alarm = |coin, id| Note::Alarm {
-        coin,
-        what: Alarm::Stranger { id },
-    };
-    assert_eq!(r.notes.last(), Some(&alarm(Coin(0), id)));
-    assert!(matches!(r.acts.last(), Some(Act::Ask { id: asked, .. }) if *asked == id));
+    assert_eq!(r.bot.lots(), 1);
+    assert!(r.bot.held_usd() > 0);
     let acts = r.acts.len();
     r.give(at, fill(OrderId(999)));
-    assert_eq!(r.notes.last(), Some(&alarm(NO_COIN, OrderId(999))));
+    assert_eq!(
+        r.notes.last(),
+        Some(&Note::Alarm {
+            coin: NO_COIN,
+            what: Alarm::Orphan { id: OrderId(999) },
+        })
+    );
     assert_eq!(r.acts.len(), acts);
+}
+
+#[test]
+fn the_accounts_word_of_unheard_coins_sells_them() {
+    let mut r = Rig::new(Settings::default(), &[rules(1_000)], NoBook, Vec::new());
+    two_fall(&mut r, 1);
+    r.pump((H + 2_100_000) * NS_IN_MS);
+    assert_eq!(r.bot.lots(), 0);
+    let word = |asked_ms: i64| Event::Position {
+        coin: Coin(0),
+        side: Side::Long,
+        qty: 7 * E8,
+        stamp_ms: H,
+        asked: asked_ms * NS_IN_MS,
+    };
+    // the stream's word sells nothing and starts the questions
+    r.give((H + 2_100_000) * NS_IN_MS, word(0));
+    assert_eq!(r.bot.lots(), 1);
+    assert!(r.acts.iter().any(|a| matches!(a, Act::AskPosition { .. })));
+    let sends = r.sends().len();
+    r.give((H + 2_100_008) * NS_IN_MS, word(H + 2_100_001));
+    r.give((H + 2_100_408) * NS_IN_MS, word(H + 2_100_401));
+    assert_eq!(r.sends().len(), sends, "asked 400 ms apart");
+    r.give((H + 2_100_508) * NS_IN_MS, word(H + 2_100_501));
+    let close = r.sends()[sends..].to_vec();
+    assert_eq!(close.len(), 1);
+    assert_eq!((close[0].kind, close[0].qty), (Kind::Market, 7 * E8));
+    assert!(r.notes.iter().any(|n| matches!(
+        n,
+        Note::Alarm { what: Alarm::Extra { qty, .. }, .. } if *qty == 7 * E8
+    )));
 }
 
 #[test]
