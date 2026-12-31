@@ -75,10 +75,10 @@ v11 adds the candidate **C** (its own section below; git keeps v10); version 4's
 | value | border, long \| short | lots it shrinks |
 |---|---|---|
 | **x1** (every row of this page and of `launch.md`) | 35 425 \| 50 067 $ | list only |
-| **x2** | 70 850 \| 100 134 $ | every lot, the still coin's longs too (the long border) |
+| **x2** | 70 850 \| 100 134 $ | every lot of version 4: list lots, both sides, and the still coin's longs (the long border); it has no other lots |
 
 - B, equality, the three cases of factor 1 and the order (the brake's share of 8.1, then 8.2, then this factor with its full border) are the same for both. The two borders and «still coin yes / no» are settings, not code; the log writes both factors, x1 and x2, at every send.
-- **PS-1575's mark F says x2** (2025 without the brake: fall 14.4 % for 16.4, risk-reward 1.98 for 1.89, 2 525 $ for 2 655). **Beside the brake it costs 24 | 18 | 8 % of the $** on February - July | August - September | October - 18 December, for 0.7 | 3.3 | 1.9 points of bad case.
+- **PS-1575's mark F says x2** (2025 without the brake: fall 14.4 % for 16.4, risk-reward 1.98 for 1.89, 2 525 $ for 2 655). **Beside the brake it costs 24 | 18 | 8 % of the $** on February - July | August - September | October - 18 December, for 0.7 | 3.3 | 1.9 points of bad case (the critic's replay, the table under «Open»).
 - **The owner chooses the value before step (d)** of the ladder; none is chosen here. Steps (a) - (b) send 20 $ flat.
 
 **Open** (the critic's T3):
@@ -92,7 +92,7 @@ v11 adds the candidate **C** (its own section below; git keeps v10); version 4's
 | 1 October - 18 December 2026 | 7.1 / 2.15 / 1 366 / 7.5 | 5.2 / 2.23 / 1 256 / 5.7 |
 | 2025, a label | 9.0 / 1.84 / 2 188 / 10.1 | 8.5 / 1.99 / 2 217 / 9.6 |
 
-  (February - July's 7.7 % is on the counter's lot table, `brake.md`; `launch.md` has 7.1 % on the later one.)
+  (February - July's 7.7 % is the site's counter, `brake.md`; `launch.md`'s 7.1 % is the reader of PS-1575 on the same lots: one stop of TACUSDT, 7 July, is 1.43 $ apart.)
 - `launch.md`: every $, fall and bad case with the brake is on version 4's borders; with F expect about 3 312 | 1 256 $ for 4 350 | 1 366.
 - P1 («P1 stays») was read on «version 4, border grown», not on F's. One count of `sizeplan` with the brake and the weight «every lot, border x 2» is needed at step (d), not before.
 - C's and B's words belong to version 4's borders as frozen. Their joining with F's borders is a new row on new days. Nothing of the doubling changes.
