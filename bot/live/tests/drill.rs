@@ -1,0 +1,475 @@
+//! The drill against the made exchange, in made time: all steps as written; one spoiled answer per step is found, and the drill
+//! ends with the exchange flat by its own count.
+
+#![cfg(target_os = "linux")]
+
+#[path = "../../guard/tests/fake/mod.rs"]
+mod fake;
+
+use alpha_bot::types::{Coin, Ns, Px, Qty, E8, NS_IN_MS};
+use alpha_bot_guard::{Guard, Rest, Said};
+use alpha_bot_hands::link::{Got, Link, Maker, Want};
+use alpha_bot_hands::pulse::{Beat, NoGuard, Pulse, Reply};
+use alpha_bot_hands::state::State;
+use alpha_bot_hands::Hands;
+use alpha_bot_live::drill::{Around, Clock, Drill, Plan, Record, Tap};
+use alpha_bot_live::live::Waited;
+use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol, Writer};
+use fake::Exchange;
+use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
+use std::io;
+use std::rc::Rc;
+
+const TICK: Px = 1_000;
+const STEP: Qty = E8 / 10;
+const NAME: &str = "QQQUSDT";
+const START_MS: i64 = 1_800_000_000_000;
+/// The made book: ten steps each side of 1.00000; its prints go through both sides of it.
+const MID: Px = E8;
+const BID: Px = MID - 10 * TICK;
+const ASK: Px = MID + 10 * TICK;
+
+/// One answer of one step, spoiled.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Spoil {
+    Nothing,
+    /// (i)
+    OneWay,
+    /// (ii): another code for a question about no order.
+    RoadCode,
+    /// (iii): the stream says nothing of the cancel.
+    NoStreamWord,
+    /// (iv)
+    OtherCode,
+    /// (v), (vii): the exchange's list holds more than our ledger, once.
+    PositionDiffers,
+    /// (vi): the small close is refused.
+    SmallRefused,
+}
+
+struct World {
+    x: RefCell<Exchange>,
+    now: Cell<Ns>,
+    spoil: Cell<Spoil>,
+    beats: RefCell<VecDeque<Vec<u8>>>,
+    replies: RefCell<VecDeque<Reply>>,
+    guard: RefCell<Guard<GuardRest>>,
+    fired: Cell<u32>,
+}
+
+struct GuardRest(Rc<RefCell<Option<Rc<World>>>>);
+
+impl Rest for GuardRest {
+    fn call(&mut self, method: &str, path: &str) -> io::Result<(u16, Vec<u8>)> {
+        let world = self.0.borrow().clone().expect("a world");
+        let (status, body) = world.x.borrow_mut().rest(method, path);
+        Ok((status, body.into_bytes()))
+    }
+}
+
+fn account() -> Account {
+    // a PKCS#8 of a made-up seed: the logon takes Ed25519 only
+    let mut der = vec![
+        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04,
+        0x20,
+    ];
+    der.extend([7; 32]);
+    Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap()
+}
+
+fn world(spoil: Spoil) -> Rc<World> {
+    let mut x = Exchange::new(vec![NAME.to_string()], 1);
+    x.now = START_MS;
+    x.print(0, MID);
+    let back = Rc::new(RefCell::new(None));
+    let world = Rc::new(World {
+        x: RefCell::new(x),
+        now: Cell::new(START_MS * NS_IN_MS),
+        spoil: Cell::new(spoil),
+        beats: RefCell::default(),
+        replies: RefCell::default(),
+        guard: RefCell::new(Guard::new(GuardRest(back.clone()), account())),
+        fired: Cell::new(0),
+    });
+    *back.borrow_mut() = Some(world.clone());
+    world
+}
+
+impl World {
+    /// The spoiled answer is given once.
+    fn spoils(&self, what: Spoil) -> bool {
+        let yes = self.spoil.get() == what;
+        if yes {
+            self.spoil.set(Spoil::Nothing);
+        }
+        yes
+    }
+
+    /// One millisecond: the exchange, a print every fifth, the safety program.
+    fn ms(&self) {
+        self.now.set(self.now.get() + NS_IN_MS);
+        let at = self.now.get();
+        let ms = at / NS_IN_MS;
+        {
+            let mut x = self.x.borrow_mut();
+            x.advance(ms);
+            if ms % 5 == 0 {
+                let side = if ms % 10 == 0 { 12 } else { -12 };
+                x.print(0, MID + side * TICK);
+            }
+        }
+        let beats: Vec<Vec<u8>> = self.beats.borrow_mut().drain(..).collect();
+        let mut guard = self.guard.borrow_mut();
+        for beat in beats {
+            if let Some(reply) = guard.beat(&beat, at) {
+                self.replies.borrow_mut().push_back(reply);
+            }
+        }
+        guard.tick(at, &mut |said| match said {
+            Said::Fired(_) => self.fired.set(self.fired.get() + 1),
+            Said::Flat => {}
+            Said::Failing(what) => panic!("the guard: {what}"),
+        });
+    }
+}
+
+struct FakeLink {
+    w: Rc<World>,
+    /// `None` = the account's stream.
+    conn: Option<usize>,
+    /// Replies the spoil has made up.
+    made: VecDeque<String>,
+}
+
+impl Waited for FakeLink {
+    fn waited(&self) -> Option<std::os::fd::RawFd> {
+        None
+    }
+}
+
+impl Link for FakeLink {
+    fn send(&mut self, text: &[u8]) -> io::Result<()> {
+        let conn = self.conn.expect("nothing is sent on the stream");
+        let text = std::str::from_utf8(text).unwrap();
+        // the only close under 5 $: a market order for a handful of coins
+        let small = text.contains("\"type\":\"MARKET\"");
+        if small && text.contains("\"quantity\":\"4.") && self.w.spoils(Spoil::SmallRefused) {
+            let id = text
+                .split("\"id\":\"")
+                .nth(1)
+                .and_then(|r| r.split('"').next());
+            self.made.push_back(format!(
+                r#"{{"id":"{}","status":400,"error":{{"code":-4164,"msg":"made"}}}}"#,
+                id.unwrap()
+            ));
+            return Ok(());
+        }
+        self.w.x.borrow_mut().send(conn, text);
+        Ok(())
+    }
+
+    fn ping(&mut self) -> io::Result<()> {
+        if let Some(conn) = self.conn {
+            self.w.x.borrow_mut().ping(conn);
+        }
+        Ok(())
+    }
+
+    fn poll(&mut self, mut on: impl FnMut(&[u8])) -> io::Result<bool> {
+        let got = {
+            let mut x = self.w.x.borrow_mut();
+            match self.conn {
+                Some(c) => x.receive(c),
+                None => {
+                    let now = x.now;
+                    x.events().map(|mut e| {
+                        if now % 500 == 0 {
+                            e.push("{\"e\":\"pong\"}".into());
+                        }
+                        e
+                    })
+                }
+            }
+        };
+        let mut got = got.ok_or(io::ErrorKind::ConnectionReset)?;
+        got.extend(self.made.drain(..));
+        let mut any = false;
+        for mut text in got {
+            if self.conn.is_none()
+                && text.contains("\"x\":\"CANCELED\"")
+                && self.w.spoils(Spoil::NoStreamWord)
+            {
+                continue;
+            }
+            if text.contains("\"id\":\"q900003\"") && self.w.spoils(Spoil::RoadCode) {
+                text = text.replace("-2013", "-1021");
+            }
+            if text.contains("-5022") && self.w.spoils(Spoil::OtherCode) {
+                text = text.replace("-5022", "-2010");
+            }
+            any = true;
+            on(text.as_bytes());
+        }
+        Ok(any)
+    }
+}
+
+/// Connections take 20 ms to make, lists 10 ms to come.
+struct FakeMaker {
+    w: Rc<World>,
+    asked: VecDeque<(i64, Want)>,
+}
+
+impl Maker for FakeMaker {
+    type Link = FakeLink;
+
+    fn want(&mut self, what: Want) -> bool {
+        let wait = if matches!(what, Want::Get(..)) {
+            10
+        } else {
+            20
+        };
+        let due = self.w.x.borrow().now + wait;
+        self.asked.push_back((due, what));
+        true
+    }
+
+    fn got(&mut self) -> Option<Got<FakeLink>> {
+        let now = self.w.x.borrow().now;
+        let at = self.asked.iter().position(|a| a.0 <= now)?;
+        let (_, want) = self.asked.remove(at)?;
+        let link = |conn| FakeLink {
+            w: self.w.clone(),
+            conn,
+            made: VecDeque::new(),
+        };
+        Some(match want {
+            Want::Api(i) => {
+                let c = self.w.x.borrow_mut().connect();
+                Got::Api(i, link(Some(c)))
+            }
+            Want::Stream(_) => {
+                self.w.x.borrow_mut().open_stream();
+                Got::Stream(link(None))
+            }
+            Want::Get(list, path) => {
+                let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
+                let (status, body) = self.w.x.borrow_mut().rest("GET", &path);
+                assert_eq!(status, 200);
+                Got::List(list, body.into_bytes())
+            }
+        })
+    }
+}
+
+struct FakePulse(Rc<World>);
+
+impl Pulse for FakePulse {
+    fn beat(&mut self, beat: &[u8]) -> Beat {
+        self.0.beats.borrow_mut().push_back(beat.to_vec());
+        Beat::Sent
+    }
+
+    fn reply(&mut self) -> Option<Reply> {
+        self.0.replies.borrow_mut().pop_front()
+    }
+}
+
+struct Made(Rc<World>);
+
+impl Around for Made {
+    fn idle(&mut self, _: &mut Vec<libc::pollfd>) {
+        self.0.ms();
+    }
+
+    fn get(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
+        let w = &self.0;
+        let name = path.split('?').next().unwrap_or(path);
+        let body = match name {
+            "/fapi/v1/positionSide/dual" => {
+                format!(r#"{{"dualSidePosition":{}}}"#, !w.spoils(Spoil::OneWay))
+            }
+            "/fapi/v1/symbolConfig" => {
+                format!(r#"[{{"symbol":"{NAME}","marginType":"CROSSED","leverage":10}}]"#)
+            }
+            "/fapi/v3/balance" => r#"[{"asset":"USDT","availableBalance":"100.0"}]"#.into(),
+            "/fapi/v1/ticker/bookTicker" => format!(
+                r#"{{"symbol":"{NAME}","bidPrice":"{}","askPrice":"{}"}}"#,
+                dec(BID),
+                dec(ASK)
+            ),
+            _ => {
+                let mut body = w.x.borrow_mut().rest("GET", path).1;
+                let both = body.contains("LONG") && body.contains("SHORT");
+                if name == "/fapi/v3/positionRisk" && both && w.spoils(Spoil::PositionDiffers) {
+                    body = body.replacen("\"positionAmt\":\"", "\"positionAmt\":\"1", 1);
+                }
+                body
+            }
+        };
+        Ok((200, body.into_bytes()))
+    }
+}
+
+fn dec(v: i64) -> String {
+    format!("{}.{:08}", v / E8, v % E8)
+}
+
+fn coins() -> Coins {
+    Coins::new(vec![Contract {
+        symbol: Symbol::new(NAME.as_bytes()).unwrap(),
+        tick: TICK,
+        step: STEP,
+    }])
+}
+
+struct Ran {
+    w: Rc<World>,
+    result: Result<(), String>,
+    lines: Vec<String>,
+    messages: Vec<String>,
+    ledger: alpha_bot_hands::ledger::Ledger,
+}
+
+fn drill_with<P: Pulse>(w: Rc<World>, pulse: P, leave: bool) -> Ran {
+    let at = w.clone();
+    let clock: Clock = Rc::new(move || at.now.get());
+    let record = Record::new(None, clock.clone(), b"MADEUPKEY");
+    let maker = FakeMaker {
+        w: w.clone(),
+        asked: VecDeque::new(),
+    };
+    let start = 7;
+    let hands = Hands::new(
+        start,
+        account(),
+        coins(),
+        Tap::new(maker, record.clone()),
+        pulse,
+        None,
+    );
+    let plan = Plan {
+        symbol: NAME.to_string(),
+        coin: Coin(0),
+        tick: TICK,
+        step: STEP,
+        entry: 20 * E8,
+        max_out: 45 * E8,
+        offset_ms: 0,
+        leave,
+    };
+    let lines: Rc<RefCell<Vec<String>>> = Rc::default();
+    let told = lines.clone();
+    let say = Box::new(move |line: &str| told.borrow_mut().push(line.to_string()));
+    let signer = Writer::new(start, account());
+    let mut drill = Drill::new(
+        hands,
+        Made(w.clone()),
+        signer,
+        record.clone(),
+        clock,
+        plan,
+        say,
+    );
+    let result = drill.run();
+    let ledger = *drill.ledger();
+    let messages = record
+        .borrow()
+        .messages
+        .iter()
+        .map(|m| m.text.clone())
+        .collect();
+    let lines = lines.borrow().clone();
+    Ran {
+        w,
+        result,
+        lines,
+        messages,
+        ledger,
+    }
+}
+
+fn drill(spoil: Spoil) -> Ran {
+    let w = world(spoil);
+    let pulse = FakePulse(w.clone());
+    drill_with(w, pulse, false)
+}
+
+#[test]
+fn all_steps_as_written_end_flat_and_no_key_is_written() {
+    let r = drill(Spoil::Nothing);
+    assert_eq!(r.result, Ok(()), "{:#?}", r.lines);
+    assert_eq!(r.lines.len(), 9, "{:#?}", r.lines);
+    assert!(
+        r.lines.iter().all(|l| l.ends_with(": as written")),
+        "{:#?}",
+        r.lines
+    );
+    let x = r.w.x.borrow();
+    assert!(x.flat() && r.ledger.flat());
+    assert!(x.most_cost <= i128::from(45 * E8), "{}", x.most_cost);
+    assert_eq!((x.guard_orders, r.w.fired.get()), (0, 0));
+    assert!(r.messages.len() > 40);
+    for m in &r.messages {
+        assert!(!m.contains("MADEUPKEY"), "{m}");
+        let signed = m.split("signature").nth(1);
+        assert!(signed.is_none_or(|s| s.contains("***")), "{m}");
+    }
+}
+
+#[test]
+fn a_spoiled_answer_of_any_step_is_found_and_ends_flat() {
+    for (spoil, step) in [
+        (Spoil::OneWay, "(i)"),
+        (Spoil::RoadCode, "(ii)"),
+        (Spoil::NoStreamWord, "(iii)"),
+        (Spoil::OtherCode, "(iv)"),
+        (Spoil::PositionDiffers, "(vii)"),
+        (Spoil::SmallRefused, "(vi)"),
+    ] {
+        let r = drill(spoil);
+        let why = r.result.clone().expect_err("a difference");
+        println!("{spoil:?}: {why}");
+        assert!(
+            why.starts_with(&format!("{step} DIFFERENT: ")),
+            "{spoil:?}: {:#?}",
+            r.lines
+        );
+        assert_eq!(r.w.spoil.get(), Spoil::Nothing, "{spoil:?} was not met");
+        let x = r.w.x.borrow();
+        assert!(x.flat(), "{spoil:?}: {:#?}", r.lines);
+        let end = r.lines.last().unwrap();
+        if spoil == Spoil::OneWay {
+            assert_eq!(end, "stopped: nothing was sent");
+            assert_eq!(x.placed, 0);
+        } else {
+            assert_eq!(end, "stopped: all cancelled and closed, the coin is flat");
+        }
+    }
+}
+
+/// `--leave-a-lot`, then the bot's own start on the state it wrote: the start closes the lot.
+#[test]
+fn a_lot_left_open_is_closed_by_the_next_start() {
+    let w = world(Spoil::Nothing);
+    let r = drill_with(w, NoGuard, true);
+    assert_eq!(r.result, Ok(()), "{:#?}", r.lines);
+    assert!(!r.w.x.borrow().flat() && !r.ledger.flat());
+    let saved = State {
+        risk: Default::default(),
+        ledger: r.ledger,
+    };
+    let w = r.w;
+    let maker = FakeMaker {
+        w: w.clone(),
+        asked: VecDeque::new(),
+    };
+    let mut hands = Hands::new(8, account(), coins(), maker, NoGuard, Some(saved));
+    for _ in 0..5_000 {
+        w.ms();
+        hands.poll(w.now.get());
+        while hands.told().is_some() {}
+    }
+    assert!(w.x.borrow().flat() && hands.ledger().flat());
+}

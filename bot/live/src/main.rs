@@ -1,19 +1,22 @@
 //! `alpha-bot-live run --dir DIR [--conns 2] [--spin] [--cpu N] [--minutes M]` starts in one of two modes, never switched while it
 //! runs. Dry (the default): the core on the live prints, its acts at the simulator; no key, no order; `[--coins N] [--late-ms N]
 //! [--feed-only] [--settings FILE]`. Live: `--live --settings FILE --key FILE`, the acts to the exchange by `bot/hands`;
-//! `kb/task/TK-1129/join.md`. `warm --dir DIR` only fetches the past the core needs; `marketlot` names the contracts whose largest
+//! `kb/task/TK-1129/join.md`. `drill --settings FILE --key FILE --coin SYMBOL [--dir DIR] [--leave-a-lot]` is the ladder's step
+//! (a2), with the locks of live: `kb/task/TK-1129/first-day.md`. `warm --dir DIR` only fetches the past the core needs; `marketlot` names the contracts whose largest
 //! market order is under 500 $; `joincheck SYMBOL YYYY-MM-DD` lays the join of raw prints beside the exchange's aggregates.
 
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::Bot;
 use alpha_bot::types::E8;
-use alpha_bot_hands::pulse::Socket;
+use alpha_bot_hands::pulse::{NoGuard, Socket};
 use alpha_bot_hands::real::{Hosts, Maker};
+use alpha_bot_hands::state::State;
 use alpha_bot_hands::{keys, state, Hands};
 use alpha_bot_live::address::Address;
 use alpha_bot_live::clock::{now_ns, process_cpu_ns};
 use alpha_bot_live::core::{Dry, LiveCore, NoCore};
 use alpha_bot_live::disk::Disk;
+use alpha_bot_live::drill::{Clock, Drill, Plan, Real, Record, Tap, ENTRY_USD, MAX_OUT_USD};
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
 use alpha_bot_live::http::Client;
 use alpha_bot_live::join::Join;
@@ -29,6 +32,7 @@ use alpha_bot_wire::{Coins, Writer};
 use std::collections::HashSet;
 use std::error::Error;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, sync_channel, Receiver};
 use std::sync::Arc;
@@ -131,20 +135,132 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
     drive(&o, address, contracts, core, true)
 }
 
-fn live(a: &Args) -> Result<(), Box<dyn Error>> {
-    // Everything that can be refused without a connection is refused first.
-    let o = options(a)?;
+/// What stands between a command line and an order: the settings file, the key file, and for an address that is not this machine's
+/// the flag spelled in full.
+fn locks(a: &Args, what: &str) -> Result<(Settings, PathBuf), Box<dyn Error>> {
     let settings = settings_of(
         a.value("--settings")
-            .ok_or("--live needs --settings <file>")?,
+            .ok_or_else(|| format!("{what} needs --settings <file>"))?,
     )?;
-    let key = PathBuf::from(a.value("--key").ok_or("--live needs --key <file>")?);
+    let key = a
+        .value("--key")
+        .ok_or_else(|| format!("{what} needs --key <file>"))?;
     if settings.real() && !a.has(REAL_FLAG) {
         return Err(format!(
             "the settings name an address that is not this machine's: refused without {REAL_FLAG}"
         )
         .into());
     }
+    Ok((settings, PathBuf::from(key)))
+}
+
+/// The ladder's step (a2): `bot/live/src/drill.rs`, `kb/task/TK-1129/first-day.md`.
+fn drill(a: &Args) -> Result<(), Box<dyn Error>> {
+    let (settings, key) = locks(a, "drill")?;
+    let symbol = a.value("--coin").ok_or("drill needs --coin <SYMBOL>")?;
+    let dir = PathBuf::from(a.value("--dir").unwrap_or("drill"));
+    let leave = a.has("--leave-a-lot");
+    let entry = settings.order_usd.min(ENTRY_USD) * E8;
+    let max_out = settings.max_out_usd.min(MAX_OUT_USD) * E8;
+    if entry < 10 * E8 || max_out < 2 * entry {
+        return Err("the drill wants order_usd from 10 and max_out_usd of two orders".into());
+    }
+    if leave && dir.join(state::NAME).exists() {
+        return Err("--leave-a-lot wants a directory with no state file: the bot's start reads what it writes".into());
+    }
+    if dir.join(risk::NAME).exists() {
+        return Err("this directory holds a dry run: give the drill its own".into());
+    }
+    let account = keys::load(&key)?;
+    let api_key = account.api_key().to_vec();
+    std::fs::create_dir_all(&dir)?;
+
+    let tls = settings.tls()?;
+    let address = settings.address(tls.clone());
+    let contracts = list(&address)?;
+    let rows: Vec<(&str, _, _)> = contracts
+        .iter()
+        .map(|c| (c.name.as_str(), c.tick, c.lot))
+        .collect();
+    let coins = Coins::listed(&rows);
+    let coin = coins
+        .find(symbol.as_bytes())
+        .ok_or("--coin: no such contract among those traded")?;
+    let contract = contracts
+        .iter()
+        .find(|c| c.name == symbol)
+        .ok_or("--coin: no such contract")?;
+    let offset_ns = offset(&address)?.0;
+    let clock: Clock = Rc::new(move || now_ns() + offset_ns);
+    let start = u64::try_from(clock() / 1_000_000_000)?;
+    let path = dir.join(format!("drill-{start}.log"));
+    let record = Record::new(Some(std::fs::File::create(&path)?), clock.clone(), &api_key);
+    let hosts = Hosts {
+        api: settings.api.clone(),
+        stream: settings.stream.clone(),
+        rest: settings.rest.clone(),
+        tls,
+    };
+    let maker = Tap::new(Maker::start(hosts, &api_key)?, record.clone());
+    let around = Real::new(address, &api_key)?;
+    let signer = Writer::new(start, keys::load(&key)?);
+    let plan = Plan {
+        symbol: symbol.to_string(),
+        coin,
+        tick: contract.tick,
+        step: contract.lot,
+        entry,
+        max_out,
+        offset_ms: offset_ns / 1_000_000,
+        leave,
+    };
+    let lines = record.clone();
+    let say = Box::new(move |line: &str| {
+        println!("{line}");
+        lines.borrow_mut().add("line", line.as_bytes());
+    });
+    let ran = if leave {
+        // no pulse: the safety program would sell the lot within a second, and nobody would see the bot's start do it
+        let hands = Hands::new(start, account, coins.clone(), maker, NoGuard, None);
+        let mut drill = Drill::new(hands, around, signer, record, clock, plan, say);
+        let ran = drill.run();
+        if ran.is_ok() {
+            let state = State {
+                risk: Default::default(),
+                ledger: *drill.ledger(),
+            };
+            state::save(&dir, &state, &coins)?;
+            println!(
+                "now start the bot: alpha-bot-live run --live --spin --dir {} ...: its start must close the long",
+                dir.display()
+            );
+        }
+        ran
+    } else {
+        let pulse = Socket::open(&dir.join("drill.sock"), &settings.guard).map_err(|e| {
+            format!(
+                "the safety program at {} is not there: {e}",
+                settings.guard.display()
+            )
+        })?;
+        let hands = Hands::new(start, account, coins, maker, pulse, None);
+        let ran = Drill::new(hands, around, signer, record, clock, plan, say).run();
+        println!(
+            "start the safety program anew before the bot: its pulse has stopped, it has fired"
+        );
+        ran
+    };
+    println!(
+        "(viii) every request and reply, keys left out: {}",
+        path.display()
+    );
+    ran.map_err(Into::into)
+}
+
+fn live(a: &Args) -> Result<(), Box<dyn Error>> {
+    // Everything that can be refused without a connection is refused first.
+    let o = options(a)?;
+    let (settings, key) = locks(a, "--live")?;
     if a.has("--feed-only") || a.has("--coins") || a.has("--late-ms") {
         return Err("--feed-only, --coins and --late-ms are the dry run's".into());
     }
@@ -440,6 +556,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let a = Args(std::env::args().skip(1).collect());
     match a.0.first().map(String::as_str) {
         Some("run") => run(&a),
+        Some("drill") => drill(&a),
         Some("warm") => warm(&a),
         Some("marketlot") => market_lot(),
         Some("joincheck") => match (a.0.get(1), a.0.get(2)) {

@@ -9,6 +9,7 @@ pub mod address;
 pub mod blind;
 pub mod core;
 pub mod disk;
+pub mod drill;
 pub mod engine;
 pub mod ids;
 pub mod join;
