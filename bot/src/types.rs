@@ -156,12 +156,14 @@ pub enum Event {
     Answer(Answer),
     /// Nothing but time: sent when a deadline the core asked for has come.
     Clock,
-    /// The account's own word: the coins of one side it holds at the exchange's `stamp_ms`.
+    /// The account's own word: the coins of one side it holds. `stamp_ms` = the exchange's time of the row's last change (for the log);
+    /// `asked` = our clock when the question was written, 0 for a word of the stream that nobody asked for.
     Position {
         coin: Coin,
         side: Side,
         qty: Qty,
         stamp_ms: i64,
+        asked: Ns,
     },
 }
 

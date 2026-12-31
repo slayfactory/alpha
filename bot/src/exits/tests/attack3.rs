@@ -88,8 +88,14 @@ impl B {
         )
     }
     fn pos(&mut self, at: i64, stamp: i64, coins: i64) -> Vec<Act> {
-        self.lot
-            .on_position(coins * E8, stamp, ns(at), &mut self.ids, &mut self.out);
+        self.lot.on_position(
+            coins * E8,
+            stamp,
+            ns(stamp),
+            ns(at),
+            &mut self.ids,
+            &mut self.out,
+        );
         self.got()
     }
     fn print(&mut self, ms: i64, px: Px) -> Vec<Act> {
@@ -308,9 +314,9 @@ fn p4_a_sale_learned_from_state_after_a_cut() {
     b.lived();
     b.fill(1, T0 + 14, T0 + 10, OURS, 1_000);
     b.pos(T0 + 500, T0 + 496, 900);
-    // one word forgets nothing now: the second, asked for, says the same
+    // one word forgets nothing now: the second, asked 500 ms later, says the same
     assert_eq!(b.open(), 1_000);
-    b.pos(T0 + 510, T0 + 506, 900);
+    b.pos(T0 + 1_010, T0 + 1_006, 900);
     b.run(T0 + 1_600);
     assert_eq!(b.open(), 900);
     b.lot.flatten(ns(T0 + 2_000), &mut b.ids, &mut b.out);
@@ -622,6 +628,7 @@ impl L {
                 side,
                 qty: coins * E8,
                 stamp_ms: ms - 4,
+                asked: (ms - 4) * NS_IN_MS,
             },
         )
     }
@@ -635,9 +642,9 @@ fn foreign(side: Side, printed: bool) -> (Vec<(Kind, Side, i64)>, i64, String) {
     let before = format!("{:?}", l.bot.risk());
     l.pos(T0 + 100, side, 1_000);
     let mut v: Vec<(i64, Act)> = l
-        .pos(T0 + 112, side, 1_000)
+        .pos(T0 + 612, side, 1_000)
         .into_iter()
-        .map(|a| (T0 + 112, a))
+        .map(|a| (T0 + 612, a))
         .collect();
     v.extend(l.run(T0 + 1_200));
     let sends: Vec<_> = v
@@ -690,5 +697,259 @@ fn p6b_a_position_before_the_first_print_and_the_brake() {
         "the whole notional enters as a result: long {:.2} $, short {:.2} $",
         v[0],
         v[1]
+    );
+}
+
+// ---- the hands' order: a `State` or `Cancelled` comes before the fills it counts, and every fill is passed on
+
+/// An entry's end told first, its two fills after: once.
+#[test]
+fn h1_the_entrys_end_before_its_fills() {
+    let mut b = B::new();
+    b.lived();
+    b.say(
+        1,
+        T0 + 1_020,
+        T0 + 1_016,
+        Said::Cancelled { left: 400 * E8 },
+    );
+    assert_eq!(b.open(), 600);
+    b.fill(1, T0 + 1_021, T0 + 10, OURS, 250);
+    b.fill(1, T0 + 1_022, T0 + 11, OURS, 350);
+    assert_eq!(
+        (b.open(), b.lot.filled() / E8),
+        (600, 600),
+        "{:?}",
+        b.alarms
+    );
+}
+/// A close's end told first, its fill after its slot was taken by many later closes: once.
+#[test]
+fn h2_a_closes_total_before_its_fill_and_after_its_slot_is_taken() {
+    let mut b = B::new();
+    b.lived();
+    b.fill(1, T0 + 14, T0 + 10, OURS, 1_000);
+    b.lot.flatten(ns(T0 + 100), &mut b.ids, &mut b.out);
+    let mut a = b.got();
+    let mut t = T0 + 1_100;
+    // eight closes, each sells 100 told by its total alone
+    for n in 0..8_i64 {
+        let id = a
+            .iter()
+            .find_map(|a| {
+                if let Act::Send(o) = a {
+                    Some(o.id.0)
+                } else {
+                    None
+                }
+            })
+            .unwrap();
+        a = b.say(
+            id,
+            t,
+            t - 4,
+            Said::State {
+                filled: 100 * E8,
+                left: (900 - 100 * n) * E8,
+                px: OURS,
+                open: false,
+            },
+        );
+        t += 1_100;
+    }
+    assert_eq!(b.open(), 200);
+    for id in 2..10 {
+        b.fill(id, t, t - 4, OURS, 100);
+        t += 1;
+    }
+    assert_eq!(b.open(), 200, "{:?}", b.alarms);
+}
+
+// ---- after a restart: coins on the account, handed to the loop as positions
+
+/// An account that holds `held` coins of coin 1 long, answers every question, and refuses the first `refuse` closes with `code`.
+struct Account {
+    l: L,
+    held: i64,
+    refuse: u32,
+    code: i32,
+    sends: Vec<(i64, i64)>,
+    wire: Vec<(i64, Event)>,
+}
+impl Account {
+    fn new(held: i64, refuse: u32, code: i32) -> Account {
+        Account {
+            l: L::new(),
+            held,
+            refuse,
+            code,
+            sends: Vec::new(),
+            wire: Vec::new(),
+        }
+    }
+    fn take(&mut self, ms: i64, acts: Vec<Act>) {
+        for a in acts {
+            match a {
+                Act::AskPosition { coin, side, .. } => self.wire.push((
+                    ms + 8,
+                    Event::Position {
+                        coin,
+                        side,
+                        qty: self.held * E8,
+                        stamp_ms: T0,
+                        asked: ns(ms),
+                    },
+                )),
+                Act::Send(o) => {
+                    let c = o.qty / E8;
+                    self.sends.push((ms, c));
+                    if self.refuse > 0 {
+                        self.refuse -= 1;
+                        self.wire.push((
+                            ms + 8,
+                            Event::Answer(Answer {
+                                id: o.id,
+                                stamp_ms: ms + 4,
+                                said: Said::Rejected { code: self.code },
+                            }),
+                        ));
+                    } else {
+                        let f = c.min(self.held);
+                        self.held -= f;
+                        self.wire.push((
+                            ms + 8,
+                            Event::Answer(Answer {
+                                id: o.id,
+                                stamp_ms: ms + 4,
+                                said: Said::State {
+                                    filled: f * E8,
+                                    left: (c - f) * E8,
+                                    px: OURS,
+                                    open: false,
+                                },
+                            }),
+                        ));
+                        self.wire.push((
+                            ms + 9,
+                            Event::Answer(Answer {
+                                id: o.id,
+                                stamp_ms: ms + 4,
+                                said: Said::Filled {
+                                    px: OURS,
+                                    qty: f * E8,
+                                    maker: false,
+                                },
+                            }),
+                        ));
+                    }
+                }
+                // a refused close was never at the exchange
+                Act::Ask { id, .. } => self.wire.push((
+                    ms + 8,
+                    Event::Answer(Answer {
+                        id,
+                        stamp_ms: ms + 4,
+                        said: Said::Unknown,
+                    }),
+                )),
+                Act::Cancel { .. } => {}
+            }
+        }
+    }
+    /// The hands' word of the stream at `T0`, then everything until `until`; `add` = coins that appear on the account and when.
+    fn start(&mut self, add: &[(i64, i64)], until: i64) {
+        self.wire.push((
+            T0,
+            Event::Position {
+                coin: Coin(1),
+                side: Side::Long,
+                qty: self.held * E8,
+                stamp_ms: T0,
+                asked: 0,
+            },
+        ));
+        let mut added = 0;
+        for _ in 0..2_000 {
+            let next = self.wire.iter().map(|w| w.0).min();
+            let due = self.l.bot.deadline().map(|d| d / NS_IN_MS);
+            let Some(t) = next.into_iter().chain(due).min().filter(|t| *t <= until) else {
+                break;
+            };
+            while added < add.len() && add[added].0 <= t {
+                self.held += add[added].1;
+                added += 1;
+            }
+            let ev = match self.wire.iter().position(|w| w.0 == t) {
+                Some(i) => self.wire.remove(i).1,
+                None => Event::Clock,
+            };
+            let acts = self.l.on(t, ev);
+            self.take(t, acts);
+        }
+        self.held += add[added..]
+            .iter()
+            .filter(|a| a.0 <= until)
+            .map(|a| a.1)
+            .sum::<i64>();
+    }
+}
+/// No print of the coin yet: the stream's word sells nothing, two answers 500 ms apart do.
+#[test]
+fn r1_coins_after_a_restart_are_sold_with_no_print_yet() {
+    let mut a = Account::new(1_000, 0, 0);
+    a.start(&[], T0 + 10_000);
+    assert_eq!((a.held, a.l.bot.lots()), (0, 0), "{:?}", a.l.notes);
+    assert_eq!(a.sends.len(), 1, "{:?}", a.sends);
+    assert!((500..2_000).contains(&(a.sends[0].0 - T0)), "{:?}", a.sends);
+    assert!(a.l.closed.abs() < 5 * E8, "{}", a.l.closed);
+}
+/// The first closes refused: asked again, sent again, sold.
+#[test]
+fn r2_coins_after_a_restart_are_sold_through_refusals() {
+    for code in [-1003, -2022, -1007] {
+        let mut a = Account::new(1_000, 6, code);
+        a.start(&[], T0 + 60_000);
+        assert_eq!(
+            (a.held, a.l.bot.lots()),
+            (0, 0),
+            "code {code}: {:?} {:?}",
+            a.sends,
+            a.l.notes
+        );
+        assert!(a.sends.len() <= 8, "code {code}: {:?}", a.sends);
+    }
+}
+/// An old entry fills while it is being cancelled: between the words, and after the first sale.
+#[test]
+fn r3_an_old_entry_that_fills_while_cancelled_is_sold_too() {
+    let mut a = Account::new(1_000, 0, 0);
+    a.start(&[(T0 + 200, 400), (T0 + 3_000, 200)], T0 + 3_500);
+    assert_eq!(a.held, 200, "{:?}", a.sends);
+    assert_eq!(
+        a.sends.iter().map(|s| s.1).collect::<Vec<_>>(),
+        [1_400],
+        "{:?}",
+        a.sends
+    );
+    // the last 200 come to light by the hands' next poll
+    let t = T0 + 4_000;
+    let acts = a.l.on(
+        t,
+        Event::Position {
+            coin: Coin(1),
+            side: Side::Long,
+            qty: 200 * E8,
+            stamp_ms: T0,
+            asked: ns(t - 8),
+        },
+    );
+    a.take(t, acts);
+    a.start(&[], T0 + 9_000);
+    assert_eq!(
+        (a.held, a.l.bot.lots()),
+        (0, 0),
+        "{:?} {:?}",
+        a.sends,
+        a.l.notes
     );
 }

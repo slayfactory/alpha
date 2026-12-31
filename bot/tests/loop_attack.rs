@@ -440,6 +440,7 @@ impl Run {
                     side,
                     qty,
                     stamp_ms,
+                    asked: stamp_ms * NS_IN_MS,
                 });
             }
         }

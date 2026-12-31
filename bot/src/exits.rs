@@ -21,10 +21,11 @@
 //! **At most 80 closing orders a minute** a lot: 20 freely, then one a second. No pause of an exit is longer than 1 s; a good answer sets every
 //! pause back to zero.
 //!
-//! **The account's word** ([`Lot::on_position`]) is heard only when stamped later than the lot's last change. One that differs from our books
-//! is believed when a second, asked for and stamped later, says the same and no order of the lot was alive or in doubt between them: coins more
-//! are closed by market, coins less are cut. While they differ it is asked again each second, a stop sells the larger of the two, and past a
-//! second a man is told. Coins told before the coin's first print take their price from that print.
+//! **The account's word** ([`Lot::on_position`]) counts only if the lot heard and sent nothing since its question was written and no order
+//! is alive or in doubt. One that differs from our books is believed when two such words, asked at least 500 ms apart, say the same number:
+//! coins more are closed by market, coins less are cut. The stream's word (no question) never acts: it only starts the asking. While they
+//! differ it is asked again, a stop sells the larger number of a word that counts, and past a second a man is told. The exchange's stamp of
+//! a position is the row's last change, not the time of asking. Coins told before the coin's first print take their price from that print.
 //!
 //! **The stop** (9.3, 16A.11) is armed by prints after the entry's arrival: the stamp of «accepted», else of a fill. A print through the level
 //! heard before that news is kept (its ms) and judged by it.
@@ -56,8 +57,10 @@ const AGAIN_MAX_MS: i64 = 1_000;
 /// Closing orders a minute that go without the 1 s between them; with the rest of the minute at one a second, 80 at most.
 const FAST_CLOSES: u32 = 20;
 const MINUTE_MS: i64 = 60_000;
-/// The account's word differs from our books this long before it is acted on.
+/// While the account's words differ from our books it is asked this often, and past this long a man is told.
 const WORD_MS: i64 = 1_000;
+/// The two words that are believed were asked at least this far apart.
+const APART_MS: i64 = 500;
 /// The refusal or the unanswered question that raises the alarm.
 const ALARM_AT: u8 = 3;
 /// A cancel of an order the exchange does not hold (it may be filled).
@@ -262,13 +265,12 @@ const NO_BAR: BarEnd = BarEnd {
 #[derive(Clone, Copy, Debug)]
 struct Word {
     qty: Qty,
-    stamp_ms: i64,
+    /// Our clock when its question was written; `None`: that word did not count, and only keeps us asking.
+    asked: Option<Ns>,
     /// Since when the words have differed, when it is asked again, and whether a man was told.
     since: Ns,
     due: Ns,
     told: bool,
-    /// No order of the lot was alive or in doubt when it came, nor since: the next word of the same number is believed.
-    clean: bool,
 }
 
 /// What is kept of a closing order whose slot another took: a fill told and not yet heard is not counted again.
@@ -325,8 +327,8 @@ pub struct Lot {
     added: Qty,
     added_ms: i64,
     word: Option<Word>,
-    /// The exchange's stamp of the last change of the lot: a word not strictly later is thrown away.
-    changed_ms: i64,
+    /// When the lot last heard of an order or sent one: a word asked before that does not count.
+    stir: Ns,
     gone: [Gone; GONE],
     n_gone: usize,
     /// The colour from the fill's bar, the colour as it was at the send, the last bars, and whether it has said «leave».
@@ -391,7 +393,7 @@ impl Lot {
             added: 0,
             added_ms: i64::MIN,
             word: None,
-            changed_ms: i64::MIN,
+            stir: 0,
             gone: [NOT_GONE; GONE],
             n_gone: 0,
             colour,
@@ -414,43 +416,66 @@ impl Lot {
         lot
     }
 
-    /// The account's word: `qty` coins of this coin and side at the exchange's `stamp_ms`. One that differs from our books is believed only
-    /// when a second one, stamped later, says the same and no order of the lot was alive or in doubt between them.
-    pub fn on_position(&mut self, qty: Qty, stamp_ms: i64, at: Ns, ids: &mut Ids, out: &mut Out) {
-        if stamp_ms <= self.changed_ms || self.word.is_some_and(|w| stamp_ms <= w.stamp_ms) {
-            return;
-        }
-        let open = self.open();
-        if qty >= open {
+    /// The account's word: `qty` coins of this coin and side, asked for at our `asked` (0: told by the stream, no question). A word counts
+    /// only if the lot heard and sent nothing since its question and no order is alive or in doubt. Two such words of the same number,
+    /// asked at least [`APART_MS`] apart, are believed. The exchange's stamp is the time of the row's last change: it orders nothing here.
+    pub fn on_position(
+        &mut self,
+        qty: Qty,
+        stamp_ms: i64,
+        asked: Ns,
+        at: Ns,
+        ids: &mut Ids,
+        out: &mut Out,
+    ) {
+        let (open, quiet) = (self.open(), self.quiet());
+        let counts = asked > 0 && asked >= self.stir && quiet;
+        if counts && qty >= open {
             self.over = false;
         }
-        let was = self.word.take();
-        let quiet = self.quiet();
-        if qty != open {
-            if was.is_some_and(|w| w.clean && quiet && w.qty == qty) {
-                self.take_word(was, qty, stamp_ms, at, ids, out);
-            } else {
-                // a first word, or the first one that can be confirmed: asked again at once
-                let now = was.is_none_or(|w| quiet && !w.clean);
-                self.word = Some(Word {
-                    qty,
-                    stamp_ms,
-                    since: was.map_or(at, |w| w.since),
-                    due: was.filter(|_| !now).map_or(at + ns(WORD_MS), |w| w.due),
-                    told: was.is_some_and(|w| w.told),
-                    clean: quiet,
-                });
-                if was.is_none() {
-                    // whatever is in doubt may explain it
-                    for i in 0..SLOTS {
-                        if self.slot(i).live() && !self.slot(i).asking {
-                            self.ask(i, at, out);
-                        }
+        if qty == open {
+            if counts {
+                self.word = None;
+            }
+        } else if counts {
+            match self.word {
+                Some(w) if w.qty == qty && w.asked.is_some_and(|first| first >= self.stir) => {
+                    if w.asked.is_some_and(|first| asked - first >= ns(APART_MS)) {
+                        self.word = None;
+                        self.take_word(w, stamp_ms, at, ids, out);
                     }
                 }
-                if now {
-                    self.ask_position(at, out);
+                was => {
+                    self.word = Some(Word {
+                        qty,
+                        asked: Some(asked),
+                        since: was.map_or(at, |w| w.since),
+                        due: (asked + ns(APART_MS)).max(at),
+                        told: was.is_some_and(|w| w.told),
+                    });
                 }
+            }
+        } else if let Some(w) = self.word.as_mut() {
+            if w.asked.is_none() {
+                w.qty = qty;
+            }
+        } else {
+            // thrown away, and asked again; the stream's word starts the questions
+            self.word = Some(Word {
+                qty,
+                asked: None,
+                since: at,
+                due: at + ns(if asked > 0 { APART_MS } else { WORD_MS }),
+                told: false,
+            });
+            // whatever is in doubt may explain it
+            for i in 0..SLOTS {
+                if self.slot(i).live() && !self.slot(i).asking {
+                    self.ask(i, at, out);
+                }
+            }
+            if asked <= 0 {
+                self.ask_position(at, out);
             }
         }
         self.drive(at, at.div_euclid(NS_IN_MS), ids, out);
@@ -462,27 +487,14 @@ impl Lot {
     }
 
     /// Two words say it: the books are wrong.
-    fn take_word(
-        &mut self,
-        was: Option<Word>,
-        qty: Qty,
-        stamp_ms: i64,
-        at: Ns,
-        ids: &mut Ids,
-        out: &mut Out,
-    ) {
-        let (open, side) = (self.open(), self.plan.side);
-        let told = was.is_some_and(|w| w.told);
+    fn take_word(&mut self, w: Word, stamp_ms: i64, at: Ns, ids: &mut Ids, out: &mut Out) {
+        let (open, side, qty, told) = (self.open(), self.plan.side, w.qty, w.told);
         if qty > open && self.too_soon(at).is_some() {
             // the sale of the extra is a close too: the word waits its turn
-            self.word = was.map(|w| Word {
-                stamp_ms,
-                due: self.last_close + ns(AGAIN_MAX_MS),
-                ..w
-            });
+            let due = self.last_close + ns(AGAIN_MAX_MS);
+            self.word = Some(Word { due, ..w });
             return;
         }
-        self.changed_ms = stamp_ms;
         if qty > open {
             let more = qty - open;
             // the books are set to the word, however far below nothing they had gone
@@ -548,10 +560,10 @@ impl Lot {
         }
     }
 
-    /// The coins of a differing word that nothing has outdated yet.
+    /// The coins of a differing word that counts and that nothing has outdated.
     fn word_qty(&self) -> Qty {
         self.word
-            .filter(|w| w.stamp_ms > self.changed_ms)
+            .filter(|w| w.asked.is_some_and(|asked| asked >= self.stir))
             .map_or(0, |w| w.qty)
     }
 
@@ -624,7 +636,7 @@ impl Lot {
         if !matches!(a.said, Said::Refused | Said::Rejected { .. }) {
             self.heard_again(at);
         }
-        let before = self.books();
+        self.stir = self.stir.max(at);
         match a.said {
             Said::Accepted => self.accepted(i, a.stamp_ms, at),
             Said::Filled { px, qty, maker } => self.fill(i, a.stamp_ms, px, qty, maker, at, out),
@@ -636,28 +648,15 @@ impl Lot {
             Said::Rejected { code } => self.rejected(i, code, at, out),
             Said::Unknown => self.unknown(i, a.stamp_ms, at, out),
         }
-        if matches!(a.said, Said::Filled { .. }) || before != self.books() {
-            self.changed(a.stamp_ms);
-        }
+        self.word_agrees();
         self.drive(at, at.div_euclid(NS_IN_MS), ids, out);
         true
     }
 
-    /// Coins bought and sold, and coins the orders may still move.
-    fn books(&self) -> (Qty, Qty, Qty) {
-        let reserved = self.slots.iter().map(Slot::reserved).sum();
-        (self.filled, self.sold, reserved)
-    }
-
-    /// Something changed at the exchange's `stamp_ms`: a word not later than it says nothing, and a differing one is to be confirmed
-    /// again (it is still asked while our books do not say the same).
-    fn changed(&mut self, stamp_ms: i64) {
-        self.changed_ms = self.changed_ms.max(stamp_ms);
+    /// Our books have come to the differing word: nothing left to ask.
+    fn word_agrees(&mut self) {
         let open = self.open();
         self.word = self.word.filter(|w| w.qty != open);
-        if let Some(w) = self.word.as_mut() {
-            w.clean = false;
-        }
     }
 
     /// An answer about a closing order whose slot another took: its count is kept, and only its growth moves the lot.
@@ -672,13 +671,13 @@ impl Lot {
         let Some(mut g) = self.gone.get(k).copied() else {
             return false;
         };
+        self.stir = self.stir.max(at);
         let (total, px, maker) = match a.said {
             Said::Filled { px, qty, maker } => {
                 if self.copy(a.id, a.stamp_ms, px, qty) {
                     return true;
                 }
                 g.heard = g.heard.saturating_add(qty);
-                self.changed(a.stamp_ms);
                 (g.heard, px, maker)
             }
             Said::State { filled, px, .. } => (filled, px, false),
@@ -694,7 +693,7 @@ impl Lot {
                 i64::MIN
             };
             self.closed(a.id, px, more, maker, stamp, out);
-            self.changed(a.stamp_ms);
+            self.word_agrees();
         }
         if let Some(slot) = self.gone.get_mut(k) {
             *slot = g;
@@ -1400,9 +1399,7 @@ impl Lot {
             self.n_gone = self.n_gone.wrapping_add(1);
         }
         // an order between two words: the second confirms nothing
-        if let Some(w) = self.word.as_mut() {
-            w.clean = false;
-        }
+        self.stir = self.stir.max(at);
         let Some(s) = self.slots.get_mut(i) else {
             return;
         };

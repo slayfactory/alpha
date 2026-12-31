@@ -40,7 +40,7 @@ struct Exchange {
     /// Answers held back past a second: (when they go on, the answer).
     late: Vec<(i64, Answer)>,
     orders: Vec<Resting>,
-    /// The account's word on its way: (heard at, coins, stamp); one in 12 is lost, one in 12 is 1.5 s late.
+    /// The account's word on its way: (heard at, coins, asked); one in 12 is lost, one in 12 is 1.5 s late.
     positions: VecDeque<(i64, Qty, i64)>,
     /// The account: 0 never speaks, 1 when asked, 2 also every 2 s.
     account: u32,
@@ -79,7 +79,12 @@ impl Exchange {
                 return self.late.push((self.now_ms + after, a));
             }
         }
-        self.answers.push_back(a);
+        let ahead = matches!(a.said, Said::Cancelled { .. } | Said::State { .. }) && self.chance(2);
+        let first = |f: &Answer| f.id == id && matches!(f.said, Said::Filled { .. });
+        match self.answers.iter().position(first).filter(|_| ahead) {
+            Some(i) => self.answers.insert(i, a),
+            None => self.answers.push_back(a),
+        }
     }
 
     fn position(&mut self) {
@@ -265,14 +270,14 @@ impl Walk {
     fn told(&mut self) {
         let now = self.x.now_ms;
         let due = self.x.positions.iter().position(|w| w.0 <= now);
-        let Some((_, qty, stamp)) = due.and_then(|i| self.x.positions.remove(i)) else {
+        let Some((_, qty, asked)) = due.and_then(|i| self.x.positions.remove(i)) else {
             return;
         };
         self.b.out.clear();
-        let at = ns(self.now().max(stamp));
+        let at = ns(self.now().max(asked));
         self.b
             .lot
-            .on_position(qty, stamp, at, &mut self.b.ids, &mut self.b.out);
+            .on_position(qty, asked, ns(asked), at, &mut self.b.ids, &mut self.b.out);
         let acts = self.b.keep();
         self.check(&acts);
     }

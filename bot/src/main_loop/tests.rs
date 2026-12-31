@@ -300,19 +300,22 @@ fn the_accounts_word_of_unheard_coins_sells_them() {
     two_fall(&mut r, 1);
     r.pump((H + 2_100_000) * NS_IN_MS);
     assert_eq!(r.bot.lots(), 0);
-    let word = |stamp_ms| Event::Position {
+    let word = |asked_ms: i64| Event::Position {
         coin: Coin(0),
         side: Side::Long,
         qty: 7 * E8,
-        stamp_ms,
+        stamp_ms: H,
+        asked: asked_ms * NS_IN_MS,
     };
-    r.give((H + 2_100_000) * NS_IN_MS, word(H + 2_100_000));
+    // the stream's word sells nothing and starts the questions
+    r.give((H + 2_100_000) * NS_IN_MS, word(0));
     assert_eq!(r.bot.lots(), 1);
-    // one word sells nothing and asks for the next
-    r.pump((H + 2_100_005) * NS_IN_MS);
     assert!(r.acts.iter().any(|a| matches!(a, Act::AskPosition { .. })));
     let sends = r.sends().len();
-    r.give((H + 2_100_008) * NS_IN_MS, word(H + 2_100_004));
+    r.give((H + 2_100_008) * NS_IN_MS, word(H + 2_100_001));
+    r.give((H + 2_100_408) * NS_IN_MS, word(H + 2_100_401));
+    assert_eq!(r.sends().len(), sends, "asked 400 ms apart");
+    r.give((H + 2_100_508) * NS_IN_MS, word(H + 2_100_501));
     let close = r.sends()[sends..].to_vec();
     assert_eq!(close.len(), 1);
     assert_eq!((close[0].kind, close[0].qty), (Kind::Market, 7 * E8));
