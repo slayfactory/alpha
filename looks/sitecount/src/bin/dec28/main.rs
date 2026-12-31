@@ -73,20 +73,6 @@ pub fn label(from: i64, last: i64) -> String {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{label, New, DEC1, DEC19, JAN1};
-
-    #[test]
-    fn the_first_day_of_2027_is_a_new_day() {
-        assert_eq!(label(JAN1, JAN1), "1.01");
-        assert_eq!(label(DEC19, JAN1 - 1), "19-31.12");
-        assert_eq!(label(DEC1, JAN1), "1.12-1.01");
-        let day = JAN1.to_string();
-        assert!(New::parse(&day, &day).is_ok());
-    }
-}
-
 fn run(args: &[String]) -> Result<(), String> {
     match args {
         [stage, first, last, name, dir, half, fills, out] if stage == "book" => {
@@ -132,5 +118,19 @@ fn main() -> ExitCode {
             eprintln!("{e}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{label, New, DEC1, DEC19, JAN1};
+
+    #[test]
+    fn the_first_day_of_2027_is_a_new_day() {
+        assert_eq!(label(JAN1, JAN1), "1.01");
+        assert_eq!(label(DEC19, JAN1 - 1), "19-31.12");
+        assert_eq!(label(DEC1, JAN1), "1.12-1.01");
+        let day = JAN1.to_string();
+        assert!(New::parse(&day, &day).is_ok());
     }
 }
