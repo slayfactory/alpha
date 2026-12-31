@@ -13,9 +13,15 @@ on() { # <rows file> <out name> <--one-deposit or nothing> <range from>...
   nice -n 10 $W/tgt/release/alpha-rows --threads 4 --extra $one $BLOWS --rows $W/$rows $files > $O/$name.tsv 2> $O/$name.err || { tail -20 $O/$name.err; exit 1; }
   echo "wall $name $(( $(date +%s) - s )) s"
 }
-for r in rows rows-stress; do
-  on $r $r-seen "" 2026-02-01 2026-10-01
-  on $r $r-days72 --one-deposit 2026-08-01 2026-12-19
-  on $r $r-year --one-deposit 2026-02-01 2026-08-01 2026-10-01 2026-12-19
+# the order lists of the 72 days hold the sends of 3 and 4 ms only: B, sized by the blows, has no 6 ms and no as in life there
+grep -v '^B life06:\|^B 6ms:' $W/rows-stress > $W/rows-stress-72
+for r in "${@:-rows rows-stress}"; do
+  for x in $r; do
+    long=$x
+    [ $x = rows-stress ] && long=rows-stress-72
+    on $x $x-seen "" 2026-02-01 2026-10-01
+    on $long $x-days72 --one-deposit 2026-08-01 2026-12-19
+    on $long $x-year --one-deposit 2026-02-01 2026-08-01 2026-10-01 2026-12-19
+  done
 done
 echo RUN-OK

@@ -895,8 +895,11 @@ fn beside_is_read_at_the_send_only_and_its_blows_are_the_lists() {
     assert!(parse("set resting=on rests=cancel beside=room").is_err());
     assert!(parse("f beside=room").is_err());
     let g = one(vec![lot(Stream::V4, "AAA", 0, 0.01)]);
-    let spec = [parse("set beside=room").unwrap()];
+    // the pair is sized by the blows and stops without them; the room left is not
+    let spec = [parse("set beside=pair").unwrap()];
     assert!(table(&g, &spec, 1, false).is_err());
+    let spec = [parse("set beside=room").unwrap()];
+    assert!(table(&g, &spec, 1, false).is_ok());
     let list = "cell\tcoin\tsd\tt_bounce_ms\tgone\tblow_pct\n\
 8504\tAAA\t1\t7\tfilled\t12.5\n8704\tAAA\t1\t7\tnot sent\t4\n1504\tAAA\t1\t8\tfilled\t9\n8703\tBBB\t-1\t9\tgone\t4\n";
     let mut got = blows::Blows::new();
@@ -904,4 +907,28 @@ fn beside_is_read_at_the_send_only_and_its_blows_are_the_lists() {
     assert_eq!(got.len(), 2);
     assert!(near(got[&(false, 250, "AAA".to_owned(), 1, 7)], 12.5));
     assert!(near(got[&(true, 250, "BBB".to_owned(), -1, 9)], 4.0));
+}
+
+#[test]
+fn the_rows_say_what_went_beside_a_stick_and_what_was_known_at_its_send() {
+    let g = with_blows(
+        one(vec![
+            lot(Stream::S, "AAA", 0, -0.01),
+            lot(Stream::V4, "AAA", 100, 0.01),
+        ]),
+        &[(Stream::S, "AAA", 0, 4.2), (Stream::V4, "AAA", 100, 6.0)],
+    );
+    let spec = [parse("set life=40 beside=room").unwrap()];
+    let text = table(&g, &spec, 1, true).unwrap();
+    let cells = |kind: &str| {
+        text.lines()
+            .find(|l| l.split('\t').next() == Some(kind))
+            .map(|l| l.split('\t').skip(3).collect::<Vec<_>>().join(" "))
+    };
+    // one grid of the four holds the lots: a quarter of each
+    assert_eq!(cells("beside").as_deref(), Some("0.2 0.5 0.0 0.5"));
+    assert_eq!(
+        cells("beside-sent").as_deref(),
+        Some("list 4-4.5 0.2 0.2 -0.5 0.0")
+    );
 }

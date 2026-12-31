@@ -94,7 +94,8 @@ fn books<'t>(g: &'t Ground, spec: &Spec, threads: usize) -> Result<Vec<Book<'t>>
     } else {
         Vec::new()
     };
-    if spec.beside != Beside::Off {
+    // `Room` sizes without the blows: a lot with none only has no word on its stop
+    if spec.beside == Beside::Pair {
         for l in sets.iter().chain(&rest).flatten() {
             ensure!(
                 g.blows.contains_key(&blows::key(l)),
@@ -201,11 +202,28 @@ fn added(out: &mut String, range: &str, row: &str, books: &[Book<'_>], room: &Ro
     let share = 0.25 / f64::from(u32::try_from(books.len().max(1)).unwrap_or(1));
     let mut total = [0.0; 4];
     let mut by: [BTreeMap<String, (f64, f64)>; 3] = Default::default();
+    // by the blow and the coin's line at the stick's send: sticks, those the blow ran on from, their $, the others' $
+    let mut sent: BTreeMap<(bool, u8), [f64; 4]> = BTreeMap::new();
     for b in books {
-        let v: Vec<Trade<'_>> = trades(b, room)
-            .into_iter()
-            .filter(|t| t.beside.is_some())
-            .collect();
+        let all = trades(b, room);
+        for t in &all {
+            let Some(s) = t.stick else { continue };
+            let blow = s.stop * 4.0;
+            let band = if blow > 0.0 {
+                [3.5, 4.0, 4.5].iter().map(|&x| u8::from(blow >= x)).sum()
+            } else {
+                4
+            };
+            let [sticks, ran, ran_usd, rest_usd] = sent.entry((s.still, band)).or_default();
+            *sticks += share;
+            if s.ran_on {
+                *ran += share;
+                *ran_usd += t.pnl * share;
+            } else {
+                *rest_usd += t.pnl * share;
+            }
+        }
+        let v: Vec<Trade<'_>> = all.into_iter().filter(|t| t.beside.is_some()).collect();
         let usd: f64 = v.iter().map(|t| t.pnl).sum();
         let [lots, all, cut, best] = &mut total;
         *all += usd * share;
@@ -220,6 +238,7 @@ fn added(out: &mut String, range: &str, row: &str, books: &[Book<'_>], room: &Ro
                 Held::Resting => "resting",
                 Held::Open => "open",
                 Held::Fired => "stop fired",
+                Held::Unknown => "filled, stop unknown",
             };
             let keys = [
                 held.to_owned(),
@@ -238,6 +257,17 @@ fn added(out: &mut String, range: &str, row: &str, books: &[Book<'_>], room: &Ro
         out,
         "beside\t{range}\t{row}\t{lots:.1}\t{usd:.1}\t{cut:.1}\t{best:.1}"
     );
+    for ((still, band), [sticks, ran, ran_usd, rest_usd]) in sent {
+        let line = if still { "still" } else { "list" };
+        let blow = ["under 3.5", "3.5-4", "4-4.5", "4.5 and over", "unknown"]
+            .get(usize::from(band))
+            .copied()
+            .unwrap_or("");
+        let _ = writeln!(
+            out,
+            "beside-sent\t{range}\t{row}\t{line}\t{blow}\t{sticks:.1}\t{ran:.1}\t{ran_usd:.1}\t{rest_usd:.1}"
+        );
+    }
     let [held, months, coins] = by;
     for (kind, map) in [("beside-state", held), ("beside-month", months)] {
         for (key, (lots, usd)) in map {

@@ -168,6 +168,19 @@ pub struct Trade<'b> {
     pub pieces: Cow<'b, [Piece]>,
     /// taken beside a stick
     pub beside: Option<Added>,
+    /// a stick's lot: what was known at its send, and whether version 4 signalled beside it
+    pub stick: Option<Sent5>,
+}
+
+/// A stick at its send, and what came after.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sent5 {
+    /// its stop, %, a quarter of the blow
+    pub stop: f64,
+    /// of a still coin, else of the list
+    pub still: bool,
+    /// the blow ran on: version 4 signalled beside it
+    pub ran_on: bool,
 }
 
 /// What the orders met under `resting=on`, a grid: version 4 signals with a stick resting on their coin and side, orders refused
@@ -230,6 +243,11 @@ pub fn trades<'b>(b: &'b Book<'_>, room: &Room) -> Vec<Trade<'b>> {
                 pnl: pieces.iter().map(|p| p.pnl).sum(),
                 pieces,
                 beside,
+                stick: c.stick.then(|| Sent5 {
+                    stop: c.stop,
+                    still: c.lot.stream == Stream::C,
+                    ran_on: d.ran_on.contains(&i),
+                }),
             });
         }
     }

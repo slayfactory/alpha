@@ -4,7 +4,7 @@
 //! `looks`' `rows/brake/sim.rs::deal_in`: in the order of the fills, by what is open at the fill.
 
 use std::cmp::Reverse;
-use std::collections::{BTreeMap, BinaryHeap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap};
 
 use sitecount::brake::{Form, Replay};
 use sitecount::DEPOSIT;
@@ -94,6 +94,8 @@ pub enum Held {
     Open,
     /// filled, version 4's price at or past its stop
     Fired,
+    /// filled, no order list holds its blow
+    Unknown,
 }
 
 /// A version 4 order taken beside a stick.
@@ -108,6 +110,7 @@ pub struct Added {
 /// The stick of a coin and side, as the robot holds it.
 #[derive(Clone, Copy)]
 struct On {
+    place: usize,
     end: i64,
     usd: f64,
     stop: f64,
@@ -147,6 +150,8 @@ pub struct Dealt {
     pub cancelled: u32,
     /// by place: the version 4 orders taken beside a stick, kept with `took`
     pub added: BTreeMap<usize, Added>,
+    /// the places of the sticks version 4 signalled beside, taken or not, kept with `took`
+    pub ran_on: BTreeSet<usize>,
 }
 
 /// Why a filled order was not held.
@@ -253,6 +258,7 @@ impl State {
             self.sticks.insert(
                 l.key(),
                 On {
+                    place,
                     end,
                     usd,
                     stop: l.stop,
@@ -395,6 +401,9 @@ pub fn deal(
         let out_now = s.held.iter().map(|h| h.1).sum::<f64>()
             + s.pending.values().map(|r| r.usd).sum::<f64>();
         let (size, usd) = if let Some(x) = beside {
+            if record {
+                s.out.ran_on.insert(x.place);
+            }
             // its own order at most; under `Pair` at most what keeps the two lots' $ at their stops within its own
             let own = l.size.min(CAP) * factor;
             let left = room.cap - out_now;
@@ -417,6 +426,8 @@ pub fn deal(
             if record {
                 let held = if x.fill.is_none_or(|f| f > send) {
                     Held::Resting
+                } else if x.stop <= 0.0 {
+                    Held::Unknown
                 } else if f64::from(l.sd) * (x.p_in - l.lot.p_in) / x.p_in * 100.0 >= x.stop - 1e-9
                 {
                     Held::Fired

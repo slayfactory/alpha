@@ -60,7 +60,7 @@ pub fn add(from: impl BufRead, grid: u32, into: &mut Blows) -> Result<()> {
                 .with_context(|| line.clone())
         };
         let stick = match get(0)? {
-            "7103" | "8504" | "8506" | "8508" => false,
+            "7103" | "8503" | "8504" | "8506" | "8508" => false,
             "8703" | "8704" | "8706" | "8708" => true,
             _ => continue,
         };
