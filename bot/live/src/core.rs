@@ -81,8 +81,9 @@ const HELD: usize = 32;
 const GROUP: usize = 4096;
 /// A millisecond with no later print is given to the simulator this long after it was first heard.
 const FLUSH_NS: Ns = 2 * NS_IN_MS;
-/// On the exchange's stamps the clock never stays further than this behind the real one: silence still shows.
-const LAG_NS: Ns = 1_000 * NS_IN_MS;
+/// On the exchange's stamps the clock is the newest stamp heard; real time pushes it only after this long with no print at all.
+/// A jam of the road is not a hole: what it delays still comes, so the silence rule is off too.
+const LAG_NS: Ns = 60_000 * NS_IN_MS;
 
 /// The prints of the millisecond under way of a coin with orders: the simulator takes a millisecond at a time.
 struct Group {
@@ -122,6 +123,7 @@ impl Dry {
         // Silence, the warm-up and the checks are the core's; every coin is not traded until its rules come.
         let settings = Settings {
             late_ms: late_ms.unwrap_or(i64::MAX),
+            silence_ms: late_ms.and(Settings::default().silence_ms),
             size,
             ..Settings::default()
         };
