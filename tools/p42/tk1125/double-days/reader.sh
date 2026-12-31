@@ -59,9 +59,9 @@ walk() {
   room; cd $V
   ln -sfn $S/books store
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("coin" in h) || !("t_out_ms" in h)) exit 1; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/fills.tsv > exits.tsv
-  $NEW book warm --list exits.tsv --store $S/books --warm-min 90 --threads 6 > warm.tsv 2> warm.err || { tail -20 warm.err; exit 1; }
+  $NEW book warm --list exits.tsv --store $S/books --warm-min 90 --threads ${THREADS:-6} > warm.tsv 2> warm.err || { tail -20 warm.err; exit 1; }
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("t_order_ms" in h) || !("gone" in h)) exit 1; next} $h["gone"]=="filled"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/blow-orders.tsv > sends.tsv
-  $NEW book warm --list sends.tsv --store $S/books --warm-min 90 --threads 6 > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
+  $NEW book warm --list sends.tsv --store $S/books --warm-min 90 --threads ${THREADS:-6} > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
   wall warm; s=$(date +%s); room
   $LOOK assembly --range $N $FROM $TO $V 0 0 0 --variants $VARIANTS --gaps --no-crossing-ok --tape $TICKS --out $V/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
   wall gaps; s=$(date +%s)
@@ -126,7 +126,7 @@ read_tables() {
     A="$A --range $N $FROM $TO $V 0 0 0"; B="$B --second-range $N $FROM $TO $V 0 0 0"; Q="$Q $W/q/quotes-$r.tsv"
   done
   mkdir -p $O; R=$(echo ${RANGES:-as dec} | tr ' ' '-')
-  $OWN assembly $A $B --sticks $stage --stick-cells $cells --quotes $Q --tape $DAY/store --threads 8 --out $O > $O/run.log 2>&1 || { tail -20 $O/run.log; exit 1; }
+  $OWN assembly $A $B --sticks $stage --stick-cells $cells --quotes $Q --tape $DAY/store --threads ${THREADS:-8} --out $O > $O/run.log 2>&1 || { tail -20 $O/run.log; exit 1; }
   wall $1
 }
 

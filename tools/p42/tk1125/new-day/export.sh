@@ -5,7 +5,7 @@
 # the order 4 3 2 1 by the exporter's own rule (a tick file whose window covers the new one stays). usage (srv): export.sh <first> <last>
 set -euo pipefail
 . "$(dirname "$0")/env.sh"
-E=${W:?}/exp; CODE=$SRC/tools/p42/tk1125; AT_ONCE=${BOOKS_AT_ONCE:-2}
+E=${W:?}/exp; CODE=$SRC/tools/p42/tk1125; AT_ONCE=${BOOKS_AT_ONCE:-1}
 rm -rf "${E:?}" "$W"/exp-[1-4]; mkdir -p $E/page/data/runs $E/page/data/book
 cp $CODE/macd_site/index.html $E/page/index.html; cp $P/sitecount.wasm $E/page/
 
@@ -21,7 +21,7 @@ one() { # <book>
   cp $E/page/index.html $E/page/sitecount.wasm $X/page/
   (cd $P/data/book && find . -maxdepth 1 -type f -name '*.json.gz' -printf '%f\0') | (cd $X/page/data/book && xargs -0 -I{} ln -s $P/data/book/{} {})
   # a trade that left a day before the first new one is built from days that have not changed: the run before's file is taken
-  W=$X PAGE=$X/page P42_TICKS26=$STORE WICK_CACHE=$W/cache/$B WICK_CACHE_PREV=$PREV/cache/$B WICK_CACHE_BEFORE=$(( (FD - 1) * 86400000 )) VOL_PREV=$PREV/exp/page/data/runs/wk-v$B nice -n 10 bash $X/src/tools/p42/tk1125/site-sets/srv.sh export $B > $W/export-$B.log 2>&1 || { tail -15 $W/export-$B.log; return 1; }
+  W=$X PAGE=$X/page P42_TICKS26=$STORE EXPORT_PROCS=${THREADS:-4} WICK_CACHE=$W/cache/$B WICK_CACHE_PREV=$PREV/cache/$B WICK_CACHE_BEFORE=$(( (FD - 1) * 86400000 )) VOL_PREV=$PREV/exp/page/data/runs/wk-v$B nice -n 10 bash $X/src/tools/p42/tk1125/site-sets/srv.sh export $B > $W/export-$B.log 2>&1 || { tail -15 $W/export-$B.log; return 1; }
   echo "export $B $(( $(date +%s) - s )) s"
 }
 

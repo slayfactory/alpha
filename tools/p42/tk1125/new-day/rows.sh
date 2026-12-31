@@ -8,7 +8,7 @@ set -euo pipefail
 . "$(dirname "$0")/env.sh"
 O=$W/rows; T=$O/tables; OLD=/tmp/tk1125-rl; DSET=/tmp/tk1125-dset; DD=$SRC/tools/p42/tk1125/double-days
 mkdir -p $O/out $T; s=$(date +%s)
-export DAY=$W LAST=$L BUILD W=$O/dd
+export DAY=$W LAST=$L BUILD W=$O/dd THREADS=4
 day_W=$DAY
 [ -e $O/engine.done ] || { CELLS="3504 3704" JUDGED="3704" FLIGHTS=4 bash $DD/engine.sh dec; touch $O/engine.done; }
 echo "wall rows-engine $(( $(date +%s) - s )) s"; s=$(date +%s)
@@ -39,6 +39,6 @@ N=/data/tk1125/newdays; Q=/tmp/tk1125-site/site; FJ=/tmp/tk1125-po/fj/new4; AS=/
 rm -rf $O/size; ram 16
 (cd $day_W && $BIN/alpha-look assembly --bars $day_W/m42 --size --size-flight 4 --site 4 3 2 1 --quotes $Q/quotes-fj.tsv $Q/quotes-augsep.tsv $S/all/quotes-oct.tsv \
   --range $N/2026-02-01_2026-07-31 2026-02-01 2026-07-31 $FJ 0 0 0 --range /data/tk1125/augsep 2026-08-01 2026-09-30 $AS 0 0 0 \
-  --range $R 2026-10-01 $L $S/all 0 0 0 --tape $STORE --threads 6 --out $O/size) > $O/size.log 2>&1 || { tail -8 $O/size.log; exit 1; }
+  --range $R 2026-10-01 $L $S/all 0 0 0 --tape $STORE --threads 4 --out $O/size) > $O/size.log 2>&1 || { tail -8 $O/size.log; exit 1; }
 for b in 1 2 3 4; do half=0.5; [ $b = 4 ] && half=0.3333333333333333; $BIN/dec28 year $FD $LD v$b $O/size/$b $half $O/out; done
 echo "wall rows-versions $(( $(date +%s) - s )) s"; echo ROWS-DONE

@@ -107,6 +107,9 @@ pub struct Args {
     pub size_out: Option<PathBuf>,
     #[arg(long, default_value_t = 1, requires = "size_out")]
     pub size_from: usize,
+    /// one range and one cell in work at a time: less memory, more time (`--size` alone always reads so)
+    #[arg(long)]
+    pub one_by_one: bool,
     /// the flight of `--size`'s lots and quotes, ms
     #[arg(long, default_value_t = 4)]
     pub size_flight: i64,
@@ -288,8 +291,8 @@ pub fn run(a: &Args) -> Result<()> {
         .map(|(i, s)| (s, i.checked_sub(1).and_then(|k| ranges.get(k))))
         .chain(second_reading.map(|s| (s, None)))
         .collect();
-    // `--size` alone goes range by range: its lots of the whole year and two ranges in work at once do not fit in srv's memory
-    let mut read = if a.size {
+    // `--size` alone and `--one-by-one` go range by range: the year's lots and two ranges in work at once take 20 GB
+    let mut read = if a.size || a.one_by_one {
         jobs.iter()
             .map(|&(s, carry)| read::range(a, s, carry, asked))
             .collect::<Result<Vec<_>>>()?

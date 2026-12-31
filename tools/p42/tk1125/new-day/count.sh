@@ -10,7 +10,7 @@ O=${W:?}/site-new; rm -rf "${O:?}"; mkdir -p "$O"; cd "$W"; s=$(date +%s)
 rm -rf $W/size
 ram 10
 $BIN/alpha-look assembly --bars $W/m42 --range $N/2026-02-01_2026-07-31 2026-02-01 2026-07-31 $FJ 0 0 0 --range /data/tk1125/augsep 2026-08-01 2026-09-30 $AS 0 0 0 \
-  --range $R 2026-10-01 $L $S/all 0 0 0 --site-flight 4 --tape $STORE --threads 8 --out $O --site 4 3 2 1 --quotes $Q/quotes-fj.tsv $Q/quotes-augsep.tsv $S/all/quotes-oct.tsv \
+  --range $R 2026-10-01 $L $S/all 0 0 0 --site-flight 4 --tape $STORE --threads ${THREADS:-4} --one-by-one --out $O --site 4 3 2 1 --quotes $Q/quotes-fj.tsv $Q/quotes-augsep.tsv $S/all/quotes-oct.tsv \
   --size-out $W/size --size-from 1 --size-flight 4 > $O/count.log 2>&1 ||
   { tail -8 $O/count.log; exit 1; }
 grep -P '^still-short\t' $O/count.log | sort -u > $O/still-short.tsv || true

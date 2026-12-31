@@ -830,7 +830,8 @@ pub fn range(
         let reads = reads(&study, id, flight, &walk, &sticks, a, last)?;
         // the paths are not read here and four cells of them do not fit beside each other
         // (nor by the sticks' stages, H-639's eight cells among them)
-        if a.sticks.is_some() {
+        // nor by the page's books, and it is the most of a lot's memory
+        if a.sticks.is_some() || !a.site.is_empty() {
             for l in &mut study.cases.lots {
                 l.path = Vec::new();
             }
@@ -863,7 +864,7 @@ pub fn range(
         })
     };
     // the site's two cells are read side by side; the other readings ask for more cells than can be in work at once
-    let cells = if a.site.is_empty() || a.size {
+    let cells = if a.site.is_empty() || a.size || a.one_by_one {
         asked.iter().map(one).collect::<Result<Vec<_>>>()?
     } else {
         std::thread::scope(|scope| {

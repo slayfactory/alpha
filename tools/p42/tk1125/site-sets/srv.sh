@@ -67,7 +67,7 @@ export)
   [ "$(df --output=avail -k $PAGE | tail -1 | tr -dc 0-9)" -ge 20480 ] || { echo "refused: /data is full for $BOOK"; exit 4; }
   cd $CODE
   PYTHONPATH=$CODE PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=1 WICK_START=2026-02-01 WICK_END=$END WICK_GZ=1 \
-    /data/tk592/venv/bin/python wick_trades_export.py --page $PAGE --layers $L --retune-root $X --stage $X/stage --procs 6 > $X/export.log 2>&1 || { tail -15 $X/export.log; exit 1; }
+    /data/tk592/venv/bin/python wick_trades_export.py --page $PAGE --layers $L --retune-root $X --stage $X/stage --procs ${EXPORT_PROCS:-6} > $X/export.log 2>&1 || { tail -15 $X/export.log; exit 1; }
   grep -E "^$L:|^book:|^WALL|FAIL" $X/export.log | cut -c1-300
   /data/tk592/venv/bin/python macd_site/volumes.py $PAGE/data/runs/$BOOK/trades/index.json $PAGE/data/runs/$BOOK/volumes.json 6
   cp $O/$B/feed.tsv.gz $PAGE/data/runs/$BOOK/feed.tsv.gz

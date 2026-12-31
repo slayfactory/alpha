@@ -8,6 +8,6 @@ B=${1:-/dev/shm/tk1125-dec29}
 BINS="alpha-look alpha-wickentry sitecount-cli dec28 alpha-rows"
 mkdir -p $B/bin; cd $B/src
 rc=0
-nice -n 5 cargo build --release $(printf -- '--bin %s ' $BINS) --target-dir $B/tgt -j 8 > $B/build.log 2>&1 || rc=$?
+nice -n 5 cargo build --release $(printf -- '--bin %s ' $BINS) --target-dir $B/tgt -j ${JOBS:-8} > $B/build.log 2>&1 || rc=$?
 if [ $rc = 0 ]; then for b in $BINS; do cp $B/tgt/release/$b $B/bin/; done; fi
 echo "BUILD-RC $rc" >> $B/build.log
