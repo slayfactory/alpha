@@ -57,7 +57,9 @@ nothing until the guard answers that it has not fired; a guard that has fired sa
   is the walk without it, lot for lot; at 10 % the made tape jumps over a few of our stops in one print, and those lots end too.
 - One change in the core for it: after `-2022` a close waits 2 s at most while the account's word differs from the books. Without the
   wait a side closed by someone else (this stop, a hand) kept its lot sending refused closes for ever; without the 2 s a failing list
-  left a stopped lot with no close. A man is told again each minute while the words differ or the refusals go on.
+  left a stopped lot with no close. A man is told again each minute while the words differ or the refusals go on. In the long walk with
+  the lists failing 60 s from the first refusal (account polled) the longest a stopped lot stayed open is 8.0 s; at `d9b832b17` it was
+  63.6 s, 22 lots over 15 s (made time, measured).
 - `countdownCancelAll` of 120 s for each coin with a resting entry, set again every 30 s while anything of ours rests there, switched
   off when nothing does (weight 10 each).
 - At the start every coin must be cross at 10x (`/fapi/v1/symbolConfig`, one request), else nothing is sent.
