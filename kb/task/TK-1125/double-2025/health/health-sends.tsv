@@ -1,0 +1,218 @@
+== sends and pictures
+month	cell	sends	picture
+202506	3503	36	36
+202506	3506	36	36
+202506	3508	36	36
+202506	3703	168	156
+202506	3704	168	156
+202506	3706	168	156
+202506	3708	168	156
+202507	3503	1369	1273
+202507	3506	1369	1273
+202507	3508	1369	1273
+202507	3703	5184	4967
+202507	3704	5192	4975
+202507	3706	5184	4967
+202507	3708	5184	4967
+202508	3503	2011	1888
+202508	3506	2011	1888
+202508	3508	2011	1888
+202508	3703	5882	5612
+202508	3704	5886	5616
+202508	3706	5882	5612
+202508	3708	5882	5612
+202509	3503	4034	3790
+202509	3506	4034	3790
+202509	3508	4035	3791
+202509	3703	14317	13842
+202509	3704	14325	13850
+202509	3706	14317	13842
+202509	3708	14318	13843
+202510	3503	45171	44784
+202510	3506	45172	44785
+202510	3508	45172	44785
+202510	3703	97083	96061
+202510	3704	97093	96071
+202510	3706	97086	96064
+202510	3708	97087	96065
+202511	3503	5605	5417
+202511	3506	5605	5417
+202511	3508	5605	5417
+202511	3703	19662	19154
+202511	3704	19674	19166
+202511	3706	19662	19154
+202511	3708	19662	19154
+202512	3503	1417	1343
+202512	3506	1417	1343
+202512	3508	1417	1343
+202512	3703	3921	3800
+202512	3704	3921	3800
+202512	3706	3921	3800
+202512	3708	3921	3800
+== vendor hours
+2025-06	coin_hours_asked	38
+2025-06	without_a_vendor_file	2
+2025-07	coin_hours_asked	856
+2025-07	without_a_vendor_file	2
+2025-08	coin_hours_asked	893
+2025-08	without_a_vendor_file	1
+2025-09	coin_hours_asked	1784
+2025-09	without_a_vendor_file	2
+2025-10	coin_hours_asked	3786
+2025-10	without_a_vendor_file	86
+2025-11	coin_hours_asked	2332
+2025-11	without_a_vendor_file	51
+2025-12	coin_hours_asked	529
+2025-12	without_a_vendor_file	1
+ok sends without a book	202506	3503	0.00 % of the sends; -6.56 % of those whose hour the vendor holds, its late starts (0) left out; its hours absent for 6.15 %
+old-form ok sends without a book	202506	3503	-6.56 % of those whose hour the vendor holds
+ok sends without a book	202506	3506	0.00 % of the sends; -6.56 % of those whose hour the vendor holds, its late starts (0) left out; its hours absent for 6.15 %
+old-form ok sends without a book	202506	3506	-6.56 % of those whose hour the vendor holds
+ok sends without a book	202506	3508	0.00 % of the sends; -6.56 % of those whose hour the vendor holds, its late starts (0) left out; its hours absent for 6.15 %
+old-form ok sends without a book	202506	3508	-6.56 % of those whose hour the vendor holds
+ok sends without a book	202506	3703	7.14 % of the sends; 1.05 % of those whose hour the vendor holds, its late starts (0) left out; its hours absent for 6.15 %
+old-form ok sends without a book	202506	3703	1.05 % of those whose hour the vendor holds
+ok sends without a book	202506	3704	7.14 % of the sends; 1.05 % of those whose hour the vendor holds, its late starts (0) left out; its hours absent for 6.15 %
+old-form ok sends without a book	202506	3704	1.05 % of those whose hour the vendor holds
+ok sends without a book	202506	3706	7.14 % of the sends; 1.05 % of those whose hour the vendor holds, its late starts (0) left out; its hours absent for 6.15 %
+old-form ok sends without a book	202506	3706	1.05 % of those whose hour the vendor holds
+ok sends without a book	202506	3708	7.14 % of the sends; 1.05 % of those whose hour the vendor holds, its late starts (0) left out; its hours absent for 6.15 %
+old-form ok sends without a book	202506	3708	1.05 % of those whose hour the vendor holds
+ok sends without a book	202507	3503	7.01 % of the sends; -0.09 % of those whose hour the vendor holds, its late starts (96) left out; its hours absent for 0.08 %
+old-form FAULT sends without a book	202507	3503	6.94 % of those whose hour the vendor holds
+ok sends without a book	202507	3506	7.01 % of the sends; -0.09 % of those whose hour the vendor holds, its late starts (96) left out; its hours absent for 0.08 %
+old-form FAULT sends without a book	202507	3506	6.94 % of those whose hour the vendor holds
+ok sends without a book	202507	3508	7.01 % of the sends; -0.09 % of those whose hour the vendor holds, its late starts (96) left out; its hours absent for 0.08 %
+old-form FAULT sends without a book	202507	3508	6.94 % of those whose hour the vendor holds
+ok sends without a book	202507	3703	4.19 % of the sends; 0.02 % of those whose hour the vendor holds, its late starts (212) left out; its hours absent for 0.08 %
+old-form ok sends without a book	202507	3703	4.11 % of those whose hour the vendor holds
+ok sends without a book	202507	3704	4.18 % of the sends; 0.02 % of those whose hour the vendor holds, its late starts (212) left out; its hours absent for 0.08 %
+old-form ok sends without a book	202507	3704	4.10 % of those whose hour the vendor holds
+ok sends without a book	202507	3706	4.19 % of the sends; 0.02 % of those whose hour the vendor holds, its late starts (212) left out; its hours absent for 0.08 %
+old-form ok sends without a book	202507	3706	4.11 % of those whose hour the vendor holds
+ok sends without a book	202507	3708	4.19 % of the sends; 0.02 % of those whose hour the vendor holds, its late starts (212) left out; its hours absent for 0.08 %
+old-form ok sends without a book	202507	3708	4.11 % of those whose hour the vendor holds
+ok sends without a book	202508	3503	6.12 % of the sends; -0.06 % of those whose hour the vendor holds, its late starts (123) left out; its hours absent for 0.05 %
+old-form FAULT sends without a book	202508	3503	6.07 % of those whose hour the vendor holds
+ok sends without a book	202508	3506	6.12 % of the sends; -0.06 % of those whose hour the vendor holds, its late starts (123) left out; its hours absent for 0.05 %
+old-form FAULT sends without a book	202508	3506	6.07 % of those whose hour the vendor holds
+ok sends without a book	202508	3508	6.12 % of the sends; -0.06 % of those whose hour the vendor holds, its late starts (123) left out; its hours absent for 0.05 %
+old-form FAULT sends without a book	202508	3508	6.07 % of those whose hour the vendor holds
+ok sends without a book	202508	3703	4.59 % of the sends; 0.01 % of those whose hour the vendor holds, its late starts (266) left out; its hours absent for 0.05 %
+old-form ok sends without a book	202508	3703	4.54 % of those whose hour the vendor holds
+ok sends without a book	202508	3704	4.59 % of the sends; 0.01 % of those whose hour the vendor holds, its late starts (266) left out; its hours absent for 0.05 %
+old-form ok sends without a book	202508	3704	4.54 % of those whose hour the vendor holds
+ok sends without a book	202508	3706	4.59 % of the sends; 0.01 % of those whose hour the vendor holds, its late starts (266) left out; its hours absent for 0.05 %
+old-form ok sends without a book	202508	3706	4.54 % of those whose hour the vendor holds
+ok sends without a book	202508	3708	4.59 % of the sends; 0.01 % of those whose hour the vendor holds, its late starts (266) left out; its hours absent for 0.05 %
+old-form ok sends without a book	202508	3708	4.54 % of those whose hour the vendor holds
+ok sends without a book	202509	3503	6.05 % of the sends; 0.02 % of those whose hour the vendor holds, its late starts (224) left out; its hours absent for 0.47 %
+old-form FAULT sends without a book	202509	3503	5.60 % of those whose hour the vendor holds
+ok sends without a book	202509	3506	6.05 % of the sends; 0.02 % of those whose hour the vendor holds, its late starts (224) left out; its hours absent for 0.47 %
+old-form FAULT sends without a book	202509	3506	5.60 % of those whose hour the vendor holds
+ok sends without a book	202509	3508	6.05 % of the sends; 0.02 % of those whose hour the vendor holds, its late starts (224) left out; its hours absent for 0.47 %
+old-form FAULT sends without a book	202509	3508	5.60 % of those whose hour the vendor holds
+ok sends without a book	202509	3703	3.32 % of the sends; -0.00 % of those whose hour the vendor holds, its late starts (408) left out; its hours absent for 0.47 %
+old-form ok sends without a book	202509	3703	2.86 % of those whose hour the vendor holds
+ok sends without a book	202509	3704	3.32 % of the sends; -0.01 % of those whose hour the vendor holds, its late starts (408) left out; its hours absent for 0.47 %
+old-form ok sends without a book	202509	3704	2.86 % of those whose hour the vendor holds
+ok sends without a book	202509	3706	3.32 % of the sends; -0.00 % of those whose hour the vendor holds, its late starts (408) left out; its hours absent for 0.47 %
+old-form ok sends without a book	202509	3706	2.86 % of those whose hour the vendor holds
+ok sends without a book	202509	3708	3.32 % of the sends; -0.00 % of those whose hour the vendor holds, its late starts (408) left out; its hours absent for 0.47 %
+old-form ok sends without a book	202509	3708	2.86 % of those whose hour the vendor holds
+ok sends without a book	202510	3503	0.86 % of the sends; -0.21 % of those whose hour the vendor holds, its late starts (247) left out; its hours absent for 0.52 %
+old-form ok sends without a book	202510	3503	0.34 % of those whose hour the vendor holds
+ok sends without a book	202510	3506	0.86 % of the sends; -0.21 % of those whose hour the vendor holds, its late starts (247) left out; its hours absent for 0.52 %
+old-form ok sends without a book	202510	3506	0.34 % of those whose hour the vendor holds
+ok sends without a book	202510	3508	0.86 % of the sends; -0.21 % of those whose hour the vendor holds, its late starts (247) left out; its hours absent for 0.52 %
+old-form ok sends without a book	202510	3508	0.34 % of those whose hour the vendor holds
+ok sends without a book	202510	3703	1.05 % of the sends; 0.07 % of those whose hour the vendor holds, its late starts (450) left out; its hours absent for 0.52 %
+old-form ok sends without a book	202510	3703	0.54 % of those whose hour the vendor holds
+ok sends without a book	202510	3704	1.05 % of the sends; 0.07 % of those whose hour the vendor holds, its late starts (450) left out; its hours absent for 0.52 %
+old-form ok sends without a book	202510	3704	0.54 % of those whose hour the vendor holds
+ok sends without a book	202510	3706	1.05 % of the sends; 0.07 % of those whose hour the vendor holds, its late starts (450) left out; its hours absent for 0.52 %
+old-form ok sends without a book	202510	3706	0.54 % of those whose hour the vendor holds
+ok sends without a book	202510	3708	1.05 % of the sends; 0.07 % of those whose hour the vendor holds, its late starts (450) left out; its hours absent for 0.52 %
+old-form ok sends without a book	202510	3708	0.54 % of those whose hour the vendor holds
+ok sends without a book	202511	3503	3.35 % of the sends; -0.42 % of those whose hour the vendor holds, its late starts (140) left out; its hours absent for 1.26 %
+old-form ok sends without a book	202511	3503	2.12 % of those whose hour the vendor holds
+ok sends without a book	202511	3506	3.35 % of the sends; -0.42 % of those whose hour the vendor holds, its late starts (140) left out; its hours absent for 1.26 %
+old-form ok sends without a book	202511	3506	2.12 % of those whose hour the vendor holds
+ok sends without a book	202511	3508	3.35 % of the sends; -0.42 % of those whose hour the vendor holds, its late starts (140) left out; its hours absent for 1.26 %
+old-form ok sends without a book	202511	3508	2.12 % of those whose hour the vendor holds
+ok sends without a book	202511	3703	2.58 % of the sends; 0.09 % of those whose hour the vendor holds, its late starts (244) left out; its hours absent for 1.26 %
+old-form ok sends without a book	202511	3703	1.34 % of those whose hour the vendor holds
+ok sends without a book	202511	3704	2.58 % of the sends; 0.09 % of those whose hour the vendor holds, its late starts (244) left out; its hours absent for 1.26 %
+old-form ok sends without a book	202511	3704	1.34 % of those whose hour the vendor holds
+ok sends without a book	202511	3706	2.58 % of the sends; 0.09 % of those whose hour the vendor holds, its late starts (244) left out; its hours absent for 1.26 %
+old-form ok sends without a book	202511	3706	1.34 % of those whose hour the vendor holds
+ok sends without a book	202511	3708	2.58 % of the sends; 0.09 % of those whose hour the vendor holds, its late starts (244) left out; its hours absent for 1.26 %
+old-form ok sends without a book	202511	3708	1.34 % of those whose hour the vendor holds
+ok sends without a book	202512	3503	5.22 % of the sends; 1.59 % of those whose hour the vendor holds, its late starts (16) left out; its hours absent for 2.56 %
+old-form ok sends without a book	202512	3503	2.73 % of those whose hour the vendor holds
+ok sends without a book	202512	3506	5.22 % of the sends; 1.59 % of those whose hour the vendor holds, its late starts (16) left out; its hours absent for 2.56 %
+old-form ok sends without a book	202512	3506	2.73 % of those whose hour the vendor holds
+ok sends without a book	202512	3508	5.22 % of the sends; 1.59 % of those whose hour the vendor holds, its late starts (16) left out; its hours absent for 2.56 %
+old-form ok sends without a book	202512	3508	2.73 % of those whose hour the vendor holds
+ok sends without a book	202512	3703	3.09 % of the sends; -0.43 % of those whose hour the vendor holds, its late starts (37) left out; its hours absent for 2.56 %
+old-form ok sends without a book	202512	3703	0.54 % of those whose hour the vendor holds
+ok sends without a book	202512	3704	3.09 % of the sends; -0.43 % of those whose hour the vendor holds, its late starts (37) left out; its hours absent for 2.56 %
+old-form ok sends without a book	202512	3704	0.54 % of those whose hour the vendor holds
+ok sends without a book	202512	3706	3.09 % of the sends; -0.43 % of those whose hour the vendor holds, its late starts (37) left out; its hours absent for 2.56 %
+old-form ok sends without a book	202512	3706	0.54 % of those whose hour the vendor holds
+ok sends without a book	202512	3708	3.09 % of the sends; -0.43 % of those whose hour the vendor holds, its late starts (37) left out; its hours absent for 2.56 %
+old-form ok sends without a book	202512	3708	0.54 % of those whose hour the vendor holds
+== PS-1575's pass
+ok sends without a book (PS-1575)	202506	2504	0.00 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (0) left out; its hours absent for 0.00 %
+old-form ok sends without a book (PS-1575)	202506	2504	0.00 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202506	9101	0.00 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (0) left out; its hours absent for 0.00 %
+old-form ok sends without a book (PS-1575)	202506	9101	0.00 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202507	2504	7.01 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (96) left out; its hours absent for 0.00 %
+old-form FAULT sends without a book (PS-1575)	202507	2504	7.01 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202507	9101	7.01 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (96) left out; its hours absent for 0.00 %
+old-form FAULT sends without a book (PS-1575)	202507	9101	7.01 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202508	2504	6.12 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (123) left out; its hours absent for 0.00 %
+old-form FAULT sends without a book (PS-1575)	202508	2504	6.12 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202508	9101	6.12 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (123) left out; its hours absent for 0.00 %
+old-form FAULT sends without a book (PS-1575)	202508	9101	6.12 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202509	2504	6.05 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (224) left out; its hours absent for 0.50 %
+old-form FAULT sends without a book (PS-1575)	202509	2504	5.58 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202509	9101	6.05 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (224) left out; its hours absent for 0.50 %
+old-form FAULT sends without a book (PS-1575)	202509	9101	5.58 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202510	2504	0.86 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (247) left out; its hours absent for 0.31 %
+old-form ok sends without a book (PS-1575)	202510	2504	0.55 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202510	9101	0.86 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (247) left out; its hours absent for 0.31 %
+old-form ok sends without a book (PS-1575)	202510	9101	0.55 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202511	2504	3.35 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (140) left out; its hours absent for 0.86 %
+old-form ok sends without a book (PS-1575)	202511	2504	2.52 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202511	9101	3.35 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (140) left out; its hours absent for 0.86 %
+old-form ok sends without a book (PS-1575)	202511	9101	2.52 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202512	2504	5.22 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (16) left out; its hours absent for 4.09 %
+old-form ok sends without a book (PS-1575)	202512	2504	1.18 % of those whose hour the vendor holds
+ok sends without a book (PS-1575)	202512	9101	5.22 % of the sends; 0.00 % of those whose hour the vendor holds, its late starts (16) left out; its hours absent for 4.09 %
+old-form ok sends without a book (PS-1575)	202512	9101	1.18 % of those whose hour the vendor holds
+ok stops without a print	grid 0	0 of 56838 stopped
+ok stops without a print	grid 250	0 of 56818 stopped
+ok stops without a print	grid 500	0 of 56771 stopped
+ok stops without a print	grid 750	0 of 56609 stopped
+== crossed and new sends
+LIST pass 1: judged 513 refused, new 503, first list 513
+LIST pass 2: judged 537 refused, new 24, first list 513
+== the gate, version 4 lot by lot
+gate pass 1 p0: stored 7645, here 7645, stored only 0, here only 0
+gate pass 1 p500: stored 7641, here 7641, stored only 0, here only 0
+gate pass 1 p250: stored 7636, here 7636, stored only 0, here only 0
+gate pass 1 p750: stored 7612, here 7612, stored only 0, here only 0
+gate pass 2 p0: stored 7645, here 7645, stored only 0, here only 0
+gate pass 2 p500: stored 7641, here 7641, stored only 0, here only 0
+gate pass 2 p250: stored 7636, here 7636, stored only 0, here only 0
+gate pass 2 p750: stored 7612, here 7612, stored only 0, here only 0
+== quotes
+quotes' walk equal, 401073 quotes
+== lots the tables' rules changed
+faults	2025-06-28_2025-12-11	3	empty book 0	open 0
+faults	2025-06-28_2025-12-11	4	empty book 0	open 0
+faults	2025-06-28_2025-12-11	6	empty book 0	open 0
+faults	2025-06-28_2025-12-11	8	empty book 0	open 0
+== C's still sticks on under 235 closes: month, sticks, of them in the contract's first 7 days
+still	2025-08	1	1

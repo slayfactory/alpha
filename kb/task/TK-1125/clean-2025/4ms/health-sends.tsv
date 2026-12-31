@@ -1,0 +1,57 @@
+== sends and pictures
+month	cell	sends	picture
+202506	2504	36	36
+202506	9101	36	36
+202507	2504	1369	1273
+202507	9101	1369	1273
+202508	2504	2011	1888
+202508	9101	2011	1888
+202509	2504	4034	3790
+202509	9101	4034	3790
+202510	2504	45172	44785
+202510	9101	45172	44785
+202511	2504	5605	5417
+202511	9101	5605	5417
+202512	2504	1417	1343
+202512	9101	1417	1343
+== vendor hours
+2025-06	coin_hours_asked	8
+2025-06	without_a_vendor_file	0
+2025-07	coin_hours_asked	240
+2025-07	without_a_vendor_file	0
+2025-08	coin_hours_asked	324
+2025-08	without_a_vendor_file	0
+2025-09	coin_hours_asked	584
+2025-09	without_a_vendor_file	2
+2025-10	coin_hours_asked	1612
+2025-10	without_a_vendor_file	24
+2025-11	coin_hours_asked	798
+2025-11	without_a_vendor_file	11
+2025-12	coin_hours_asked	186
+2025-12	without_a_vendor_file	1
+ok sends without a book	202506	2504	0.00 % of the sends; 0.00 % of those whose hour the vendor holds; its hours absent for 0.00 %
+ok sends without a book	202506	9101	0.00 % of the sends; 0.00 % of those whose hour the vendor holds; its hours absent for 0.00 %
+FAULT sends without a book	202507	2504	7.01 % of the sends; 7.01 % of those whose hour the vendor holds; its hours absent for 0.00 %
+FAULT sends without a book	202507	9101	7.01 % of the sends; 7.01 % of those whose hour the vendor holds; its hours absent for 0.00 %
+FAULT sends without a book	202508	2504	6.12 % of the sends; 6.12 % of those whose hour the vendor holds; its hours absent for 0.00 %
+FAULT sends without a book	202508	9101	6.12 % of the sends; 6.12 % of those whose hour the vendor holds; its hours absent for 0.00 %
+FAULT sends without a book	202509	2504	6.05 % of the sends; 5.58 % of those whose hour the vendor holds; its hours absent for 0.50 %
+FAULT sends without a book	202509	9101	6.05 % of the sends; 5.58 % of those whose hour the vendor holds; its hours absent for 0.50 %
+ok sends without a book	202510	2504	0.86 % of the sends; 0.55 % of those whose hour the vendor holds; its hours absent for 0.31 %
+ok sends without a book	202510	9101	0.86 % of the sends; 0.55 % of those whose hour the vendor holds; its hours absent for 0.31 %
+ok sends without a book	202511	2504	3.35 % of the sends; 2.52 % of those whose hour the vendor holds; its hours absent for 0.86 %
+ok sends without a book	202511	9101	3.35 % of the sends; 2.52 % of those whose hour the vendor holds; its hours absent for 0.86 %
+ok sends without a book	202512	2504	5.22 % of the sends; 1.18 % of those whose hour the vendor holds; its hours absent for 4.09 %
+ok sends without a book	202512	9101	5.22 % of the sends; 1.18 % of those whose hour the vendor holds; its hours absent for 4.09 %
+ok stops without a print	grid 0	0 of 13342 stopped
+ok stops without a print	grid 250	0 of 13324 stopped
+ok stops without a print	grid 500	0 of 13297 stopped
+ok stops without a print	grid 750	0 of 13250 stopped
+== crossed and new sends
+NEW-SENDS: list 36, second pass new 0
+CROSSED: 36 of 119288 sends, 0.03 % (seen 0.5 - 0.7 %)
+== crossed by cell, the first pass
+cell	sends	print_beyond	picture	crossed	beyond_no_picture	beyond_seen_crossed	beyond_later_crossed	beyond_old_picture
+3404	0	0	0	0	0	0	0	0
+2504	59644	1364	58532	80	36	56	72	728
+9101	59644	1925	58532	84	48	76	88	1068

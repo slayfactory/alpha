@@ -1,0 +1,39 @@
+sends	2025-06-28_2025-12-11	43713 orders	sends-2025-06-28_2025-12-11-4ms.tsv.zst
+check	range	flight	stream	lots	sends	filled	not_sent	other_fill	not_a_lot	smaller	larger
+check	2025-06-28_2025-12-11	4	V4	5845	13006	7145	0	0	40	2758	1022
+check	2025-06-28_2025-12-11	4	S	3574	24006	10011	0	0	16	1670	456
+check	2025-06-28_2025-12-11	4	C	664	6701	2309	0	0	0	164	92
+gate EQUAL 178 lines
+row	2025-06-28_2025-12-11	version 4 [send]	all	-	45.5	9.10	11.43	1.82	2105.6	421.1	1351.0	54.3
+row	2025-06-28_2025-12-11	C [send]	all	-	51.2	10.23	13.00	1.79	3119.9	624.0	2189.5	55.1
+row	2025-06-28_2025-12-11	version 4 cut [send]	all	-	45.5	9.10	11.36	1.75	1552.4	310.5	930.2	54.0
+row	2025-06-28_2025-12-11	C cut [send]	all	-	51.2	10.23	13.00	1.73	2369.6	473.9	1641.8	54.5
+row	2025-06-28_2025-12-11	version 4 blind [send]	all	-	44.4	8.87	9.11	1.93	2118.3	423.7	1265.8	54.4
+row	2025-06-28_2025-12-11	C blind [send]	all	-	46.4	9.28	10.09	1.89	3200.1	640.0	2058.0	55.3
+row	2025-06-28_2025-12-11	C rest [send]	all	-	51.2	10.23	13.00	1.77	2950.8	590.2	2126.5	55.0
+row	2025-06-28_2025-12-11	B [send]	all	-	50.8	10.17	12.97	1.76	3006.5	601.3	2197.0	55.1
+row	2025-06-28_2025-12-11	C rest cut [send]	all	-	51.2	10.23	13.00	1.71	2235.3	447.1	1614.5	54.3
+row	2025-06-28_2025-12-11	B cut [send]	all	-	50.8	10.17	12.97	1.69	2282.7	456.5	1680.0	54.5
+row	2025-06-28_2025-12-11	C first [send]	all	-	42.6	8.52	10.33	1.88	2884.6	576.9	1743.2	55.4
+row	2025-06-28_2025-12-11	B first [send]	all	-	42.4	8.49	10.31	1.87	2901.4	580.3	1765.0	55.5
+row	2025-06-28_2025-12-11	C first cut [send]	all	-	42.6	8.52	10.36	1.75	2103.3	420.7	1218.0	55.2
+row	2025-06-28_2025-12-11	B first cut [send]	all	-	42.4	8.49	10.34	1.74	2120.9	424.2	1237.8	55.4
+mark	2025-06-28_2025-12-11	charged	all lots	B [send]	C rest [send]	usd 3006.5	base 2950.8	x 1.019	over 55.7	fall_pct 10.167	base_fall_pct 10.231	bad_pct 12.969	base_bad_pct 12.997	risk_reward 1.759	base_risk_reward 1.769	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	charged	all lots	B cut [send]	C rest cut [send]	usd 2282.7	base 2235.3	x 1.021	over 47.3	fall_pct 10.167	base_fall_pct 10.231	bad_pct 12.971	base_bad_pct 12.997	risk_reward 1.688	base_risk_reward 1.705	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	charged	pictured	B [send]	C rest [send]	usd 3022.8	base 2955.5	x 1.023	over 67.2	fall_pct 9.284	base_fall_pct 9.284	bad_pct 10.088	base_bad_pct 10.088	risk_reward 1.830	base_risk_reward 1.841	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	charged	pictured	B cut [send]	C rest cut [send]	usd 2298.1	base 2239.2	x 1.026	over 58.9	fall_pct 9.284	base_fall_pct 9.284	bad_pct 10.220	base_bad_pct 10.214	risk_reward 1.753	base_risk_reward 1.772	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	at print	all lots	B [send]	C rest [send]	usd 3006.5	base 2950.8	x 1.019	over 55.7	fall_pct 10.167	base_fall_pct 10.231	bad_pct 12.969	base_bad_pct 12.997	risk_reward 1.759	base_risk_reward 1.769	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	at print	all lots	B cut [send]	C rest cut [send]	usd 2282.7	base 2235.3	x 1.021	over 47.3	fall_pct 10.167	base_fall_pct 10.231	bad_pct 12.971	base_bad_pct 12.997	risk_reward 1.688	base_risk_reward 1.705	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	at print	pictured	B [send]	C rest [send]	usd 3022.8	base 2955.5	x 1.023	over 67.2	fall_pct 9.284	base_fall_pct 9.284	bad_pct 10.088	base_bad_pct 10.088	risk_reward 1.830	base_risk_reward 1.841	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	at print	pictured	B cut [send]	C rest cut [send]	usd 2298.1	base 2239.2	x 1.026	over 58.9	fall_pct 9.284	base_fall_pct 9.284	bad_pct 10.220	base_bad_pct 10.214	risk_reward 1.753	base_risk_reward 1.772	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	charged	all lots	B first [send]	C first [send]	usd 2901.4	base 2884.6	x 1.006	over 16.8	fall_pct 8.486	base_fall_pct 8.516	bad_pct 10.308	base_bad_pct 10.327	risk_reward 1.871	base_risk_reward 1.882	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	charged	all lots	B first cut [send]	C first cut [send]	usd 2120.9	base 2103.3	x 1.008	over 17.6	fall_pct 8.486	base_fall_pct 8.516	bad_pct 10.339	base_bad_pct 10.362	risk_reward 1.740	base_risk_reward 1.751	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	charged	pictured	B first [send]	C first [send]	usd 2914.5	base 2905.0	x 1.003	over 9.5	fall_pct 8.486	base_fall_pct 8.516	bad_pct 9.551	base_bad_pct 9.581	risk_reward 1.966	base_risk_reward 1.979	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	charged	pictured	B first cut [send]	C first cut [send]	usd 2149.1	base 2138.8	x 1.005	over 10.3	fall_pct 8.486	base_fall_pct 8.516	bad_pct 9.597	base_bad_pct 9.627	risk_reward 1.838	base_risk_reward 1.850	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	at print	all lots	B first [send]	C first [send]	usd 2901.4	base 2884.6	x 1.006	over 16.8	fall_pct 8.486	base_fall_pct 8.516	bad_pct 10.308	base_bad_pct 10.327	risk_reward 1.871	base_risk_reward 1.882	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	at print	all lots	B first cut [send]	C first cut [send]	usd 2120.9	base 2103.3	x 1.008	over 17.6	fall_pct 8.486	base_fall_pct 8.516	bad_pct 10.339	base_bad_pct 10.362	risk_reward 1.740	base_risk_reward 1.751	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	at print	pictured	B first [send]	C first [send]	usd 2914.5	base 2905.0	x 1.003	over 9.5	fall_pct 8.486	base_fall_pct 8.516	bad_pct 9.551	base_bad_pct 9.581	risk_reward 1.966	base_risk_reward 1.979	no	under version 4 x 1.1
+mark	2025-06-28_2025-12-11	at print	pictured	B first cut [send]	C first cut [send]	usd 2149.1	base 2138.8	x 1.005	over 10.3	fall_pct 8.486	base_fall_pct 8.516	bad_pct 9.597	base_bad_pct 9.627	risk_reward 1.838	base_risk_reward 1.850	no	under version 4 x 1.1
+wall	beside	810
+DONE
+EXIT 0

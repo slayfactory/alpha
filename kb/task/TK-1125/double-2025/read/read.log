@@ -1,0 +1,137 @@
+row	2025-06-28_2025-12-11	version 4 [send]	all	-	45.5	9.10	11.43	1.82	2105.6	421.1	1351.0	54.3
+row	2025-06-28_2025-12-11	C [send]	all	-	51.2	10.23	13.00	1.79	3119.9	624.0	2189.5	55.1
+row	2025-06-28_2025-12-11	D4 [send]	all	-	58.0	11.61	13.62	1.82	3623.2	724.6	2207.5	55.0
+row	2025-06-28_2025-12-11	version 4, 3ms [send]	all	-	41.3	8.26	10.50	1.93	2588.6	517.7	1383.2	55.6
+row	2025-06-28_2025-12-11	C, 3ms [send]	all	-	51.1	10.23	11.85	1.90	4329.7	865.9	2353.8	58.0
+row	2025-06-28_2025-12-11	D4, 3ms [send]	all	-	51.1	10.23	12.09	1.97	5364.7	1072.9	2395.5	58.1
+row	2025-06-28_2025-12-11	version 4, 6ms [send]	all	-	68.1	13.62	13.62	1.76	1693.6	338.7	1315.0	52.8
+row	2025-06-28_2025-12-11	C, 6ms [send]	all	-	69.1	13.81	15.69	1.61	2086.5	417.3	2014.5	53.3
+row	2025-06-28_2025-12-11	version 4, 8ms [send]	all	-	75.2	15.04	15.04	1.68	1423.4	284.7	1300.2	52.1
+row	2025-06-28_2025-12-11	C, 8ms [send]	all	-	76.1	15.22	15.43	1.60	1664.5	332.9	1897.5	52.1
+row	2025-06-28_2025-12-11	version 4, life 0.6 [send]	all	-	51.3	10.26	14.67	1.86	2244.0	448.8	1355.3	54.6
+row	2025-06-28_2025-12-11	C, life 0.6 [send]	all	-	57.2	11.45	14.73	1.80	3392.6	678.5	2204.7	56.0
+row	2025-06-28_2025-12-11	D4, life 0.6 [send]	all	-	58.9	11.77	14.91	1.85	3994.0	798.8	2224.3	56.0
+row	2025-06-28_2025-12-11	version 4, life 1.5 [send]	all	-	57.5	11.49	14.57	1.81	1983.8	396.8	1337.1	53.8
+row	2025-06-28_2025-12-11	C, life 1.5 [send]	all	-	62.3	12.45	14.86	1.72	2711.9	542.4	2098.2	54.6
+row	2025-06-28_2025-12-11	D4, life 1.5 [send]	all	-	64.0	12.81	15.50	1.75	3085.2	617.0	2103.1	54.5
+row	2025-06-28_2025-12-11	version 4, life 3 [send]	all	-	66.6	13.31	15.11	1.76	1705.3	341.1	1317.7	52.9
+row	2025-06-28_2025-12-11	C, life 3 [send]	all	-	69.4	13.88	15.47	1.65	2116.0	423.2	1960.0	53.3
+row	2025-06-28_2025-12-11	D4, life 3 [send]	all	-	70.3	14.06	15.84	1.68	2304.6	460.9	1953.7	53.1
+row	2025-06-28_2025-12-11	version 4, half [send]	all	-	48.7	9.74	12.35	1.88	1651.3	330.3	1273.7	51.4
+row	2025-06-28_2025-12-11	C, half [send]	all	-	57.7	11.54	14.30	1.80	1923.5	384.7	1984.9	50.1
+row	2025-06-28_2025-12-11	D4, half [send]	all	-	61.9	12.37	15.07	1.82	2088.8	417.8	1987.4	49.9
+row	2025-06-28_2025-12-11	version 4, first ms [send]	all	-	42.6	8.52	11.37	2.05	2158.4	431.7	1167.2	54.1
+row	2025-06-28_2025-12-11	C, first ms [send]	all	-	42.6	8.52	10.33	1.88	2884.6	576.9	1743.2	55.4
+row	2025-06-28_2025-12-11	D4, first ms [send]	all	-	44.8	8.96	10.75	1.92	3340.6	668.1	1754.5	55.5
+row	2025-06-28_2025-12-11	version 4, market [send]	all	-	52.4	10.47	14.45	1.49	1338.1	267.6	1363.5	53.9
+row	2025-06-28_2025-12-11	C, market [send]	all	-	57.8	11.57	17.16	1.39	1884.5	376.9	2205.0	54.1
+row	2025-06-28_2025-12-11	D4, market [send]	all	-	73.0	14.61	17.83	1.41	1990.4	398.1	2213.0	54.0
+row	2025-06-28_2025-12-11	version 4 cut [send]	all	-	45.5	9.10	11.36	1.75	1552.4	310.5	930.2	54.0
+row	2025-06-28_2025-12-11	C cut [send]	all	-	51.2	10.23	13.00	1.73	2369.6	473.9	1641.8	54.5
+row	2025-06-28_2025-12-11	D4 cut [send]	all	-	58.0	11.61	13.62	1.73	2645.9	529.2	1639.5	54.5
+row	2025-06-28_2025-12-11	version 4, 3ms cut [send]	all	-	41.3	8.26	10.50	1.86	1946.3	389.3	961.8	55.3
+row	2025-06-28_2025-12-11	C, 3ms cut [send]	all	-	51.1	10.23	11.85	1.82	3489.1	697.8	1806.8	58.1
+row	2025-06-28_2025-12-11	D4, 3ms cut [send]	all	-	51.1	10.23	12.09	1.87	4237.3	847.5	1818.0	58.3
+row	2025-06-28_2025-12-11	version 4, 6ms cut [send]	all	-	48.0	9.60	12.26	1.73	1238.6	247.7	894.5	51.8
+row	2025-06-28_2025-12-11	C, 6ms cut [send]	all	-	62.4	12.48	15.77	1.57	1490.3	298.1	1464.0	52.0
+row	2025-06-28_2025-12-11	version 4, 8ms cut [send]	all	-	49.0	9.79	13.02	1.64	1010.3	202.1	880.8	51.3
+row	2025-06-28_2025-12-11	C, 8ms cut [send]	all	-	53.7	10.74	15.57	1.56	1120.4	224.1	1357.2	50.7
+row	2025-06-28_2025-12-11	version 4, life 0.6 cut [send]	all	-	43.9	8.79	11.12	1.80	1687.2	337.4	934.0	54.2
+row	2025-06-28_2025-12-11	C, life 0.6 cut [send]	all	-	51.9	10.39	12.55	1.74	2668.5	533.7	1657.8	55.7
+row	2025-06-28_2025-12-11	D4, life 0.6 cut [send]	all	-	55.1	11.02	14.33	1.76	3029.5	605.9	1655.8	55.9
+row	2025-06-28_2025-12-11	version 4, life 1.5 cut [send]	all	-	46.2	9.25	11.78	1.76	1474.6	294.9	916.3	53.3
+row	2025-06-28_2025-12-11	C, life 1.5 cut [send]	all	-	54.5	10.90	13.79	1.67	2056.1	411.2	1554.3	53.9
+row	2025-06-28_2025-12-11	D4, life 1.5 cut [send]	all	-	59.2	11.83	15.36	1.66	2206.7	441.3	1541.6	53.9
+row	2025-06-28_2025-12-11	version 4, life 3 cut [send]	all	-	47.4	9.47	12.45	1.72	1248.8	249.8	897.1	52.1
+row	2025-06-28_2025-12-11	C, life 3 cut [send]	all	-	57.3	11.46	14.89	1.60	1532.1	306.4	1424.7	52.3
+row	2025-06-28_2025-12-11	D4, life 3 cut [send]	all	-	60.0	12.00	15.94	1.58	1512.6	302.5	1403.4	52.1
+row	2025-06-28_2025-12-11	version 4, half cut [send]	all	-	48.8	9.76	12.44	1.85	1126.0	225.2	858.8	49.9
+row	2025-06-28_2025-12-11	C, half cut [send]	all	-	57.7	11.53	14.52	1.75	1232.2	246.4	1451.6	48.1
+row	2025-06-28_2025-12-11	D4, half cut [send]	all	-	61.8	12.37	15.47	1.72	1227.2	245.4	1437.1	47.9
+row	2025-06-28_2025-12-11	version 4, first ms cut [send]	all	-	42.6	8.52	11.40	1.91	1549.8	310.0	761.2	54.1
+row	2025-06-28_2025-12-11	C, first ms cut [send]	all	-	42.6	8.52	10.36	1.75	2103.3	420.7	1218.0	55.2
+row	2025-06-28_2025-12-11	D4, first ms cut [send]	all	-	44.8	8.96	10.77	1.76	2323.4	464.7	1210.8	55.5
+row	2025-06-28_2025-12-11	version 4, market cut [send]	all	-	52.4	10.47	14.49	1.37	854.3	170.9	941.0	53.7
+row	2025-06-28_2025-12-11	C, market cut [send]	all	-	57.8	11.57	17.30	1.30	1272.2	254.4	1655.8	53.8
+row	2025-06-28_2025-12-11	D4, market cut [send]	all	-	73.0	14.61	18.02	1.23	1072.0	214.4	1642.8	53.6
+row	2025-06-28_2025-12-11	version 4 [fill]	all	-	45.5	9.10	11.43	1.79	2097.0	419.4	1360.0	54.4
+row	2025-06-28_2025-12-11	C [fill]	all	-	51.2	10.23	12.97	1.78	3207.2	641.4	2230.2	55.1
+row	2025-06-28_2025-12-11	D4 [fill]	all	-	58.0	11.61	13.41	1.81	3730.1	746.0	2244.2	55.2
+row	2025-06-28_2025-12-11	version 4, life 3 [fill]	all	-	66.6	13.31	15.11	1.74	1695.6	339.1	1326.7	52.9
+row	2025-06-28_2025-12-11	C, life 3 [fill]	all	-	69.4	13.88	15.48	1.64	2156.2	431.2	1993.8	53.4
+row	2025-06-28_2025-12-11	D4, life 3 [fill]	all	-	70.3	14.06	15.77	1.67	2375.4	475.1	1982.9	53.4
+row	2025-06-28_2025-12-11	version 4 cut [fill]	all	-	45.5	9.10	11.36	1.73	1540.5	308.1	933.5	54.0
+row	2025-06-28_2025-12-11	C cut [fill]	all	-	51.2	10.23	12.97	1.73	2457.4	491.5	1674.0	54.5
+row	2025-06-28_2025-12-11	D4 cut [fill]	all	-	58.0	11.61	13.43	1.72	2755.9	551.2	1671.0	54.7
+row	2025-06-28_2025-12-11	version 4, life 3 cut [fill]	all	-	47.4	9.47	12.45	1.71	1238.4	247.7	901.2	52.1
+row	2025-06-28_2025-12-11	C, life 3 cut [fill]	all	-	57.2	11.44	14.63	1.60	1574.4	314.9	1452.6	52.5
+row	2025-06-28_2025-12-11	D4, life 3 cut [fill]	all	-	60.0	12.01	15.75	1.57	1573.2	314.6	1428.3	52.5
+mark	2025-06-28_2025-12-11	charged	all lots	C [send]	version 4 [send]	usd 3119.9	base 2105.6	x 1.482	over 1014.4	fall_pct 10.231	base_fall_pct 9.099	bad_pct 13.000	base_bad_pct 11.433	risk_reward 1.792	base_risk_reward 1.816	keep	
+mark	2025-06-28_2025-12-11	charged	all lots	C cut [send]	version 4 cut [send]	usd 2369.6	base 1552.4	x 1.526	over 817.2	fall_pct 10.231	base_fall_pct 9.099	bad_pct 13.000	base_bad_pct 11.364	risk_reward 1.726	base_risk_reward 1.749	keep	
+mark	2025-06-28_2025-12-11	charged	pictured	C [send]	version 4 [send]	usd 3200.1	base 2118.3	x 1.511	over 1081.8	fall_pct 9.284	base_fall_pct 8.875	bad_pct 10.091	base_bad_pct 9.106	risk_reward 1.891	base_risk_reward 1.929	keep	
+mark	2025-06-28_2025-12-11	charged	pictured	C cut [send]	version 4 cut [send]	usd 2448.9	base 1560.6	x 1.569	over 888.3	fall_pct 9.284	base_fall_pct 8.875	bad_pct 10.224	base_bad_pct 9.117	risk_reward 1.825	base_risk_reward 1.860	keep	
+mark	2025-06-28_2025-12-11	at print	all lots	C [send]	version 4 [send]	usd 3119.9	base 2105.6	x 1.482	over 1014.4	fall_pct 10.231	base_fall_pct 9.099	bad_pct 13.000	base_bad_pct 11.433	risk_reward 1.792	base_risk_reward 1.816	keep	
+mark	2025-06-28_2025-12-11	at print	all lots	C cut [send]	version 4 cut [send]	usd 2369.6	base 1552.4	x 1.526	over 817.2	fall_pct 10.231	base_fall_pct 9.099	bad_pct 13.000	base_bad_pct 11.364	risk_reward 1.726	base_risk_reward 1.749	keep	
+mark	2025-06-28_2025-12-11	at print	pictured	C [send]	version 4 [send]	usd 3200.1	base 2118.3	x 1.511	over 1081.8	fall_pct 9.284	base_fall_pct 8.875	bad_pct 10.091	base_bad_pct 9.106	risk_reward 1.891	base_risk_reward 1.929	keep	
+mark	2025-06-28_2025-12-11	at print	pictured	C cut [send]	version 4 cut [send]	usd 2448.9	base 1560.6	x 1.569	over 888.3	fall_pct 9.284	base_fall_pct 8.875	bad_pct 10.224	base_bad_pct 9.117	risk_reward 1.825	base_risk_reward 1.860	keep	
+word	2025-06-28_2025-12-11	C [send]	keep	more $, the fall is not small: fall over 8.5 % and bad case over 9 % on at print, all lots, C cut [send]; fall 10.23 vs version 4 9.10 %, bad case 13.00 vs 11.36 %: not a pass
+mark	2025-06-28_2025-12-11	charged	all lots	C, 3ms [send]	version 4, 3ms [send]	usd 4329.7	base 2588.6	x 1.673	over 1741.2	fall_pct 10.228	base_fall_pct 8.262	bad_pct 11.847	base_bad_pct 10.498	risk_reward 1.895	base_risk_reward 1.935	keep	
+mark	2025-06-28_2025-12-11	charged	all lots	C, 3ms cut [send]	version 4, 3ms cut [send]	usd 3489.1	base 1946.3	x 1.793	over 1542.7	fall_pct 10.228	base_fall_pct 8.262	bad_pct 11.847	base_bad_pct 10.498	risk_reward 1.816	base_risk_reward 1.860	near	
+mark	2025-06-28_2025-12-11	charged	pictured	C, 3ms [send]	version 4, 3ms [send]	usd 4410.0	base 2585.8	x 1.705	over 1824.2	fall_pct 8.130	base_fall_pct 8.239	bad_pct 8.902	base_bad_pct 8.619	risk_reward 2.017	base_risk_reward 2.061	near	
+mark	2025-06-28_2025-12-11	charged	pictured	C, 3ms cut [send]	version 4, 3ms cut [send]	usd 3568.5	base 1942.7	x 1.837	over 1625.8	fall_pct 8.130	base_fall_pct 8.239	bad_pct 8.921	base_bad_pct 8.621	risk_reward 1.929	base_risk_reward 1.983	near	
+mark	2025-06-28_2025-12-11	at print	all lots	C, 3ms [send]	version 4, 3ms [send]	usd 4329.7	base 2588.6	x 1.673	over 1741.2	fall_pct 10.228	base_fall_pct 8.262	bad_pct 11.847	base_bad_pct 10.498	risk_reward 1.895	base_risk_reward 1.935	keep	
+mark	2025-06-28_2025-12-11	at print	all lots	C, 3ms cut [send]	version 4, 3ms cut [send]	usd 3489.1	base 1946.3	x 1.793	over 1542.7	fall_pct 10.228	base_fall_pct 8.262	bad_pct 11.847	base_bad_pct 10.498	risk_reward 1.816	base_risk_reward 1.860	near	
+mark	2025-06-28_2025-12-11	at print	pictured	C, 3ms [send]	version 4, 3ms [send]	usd 4410.0	base 2585.8	x 1.705	over 1824.2	fall_pct 8.130	base_fall_pct 8.239	bad_pct 8.902	base_bad_pct 8.619	risk_reward 2.017	base_risk_reward 2.061	near	
+mark	2025-06-28_2025-12-11	at print	pictured	C, 3ms cut [send]	version 4, 3ms cut [send]	usd 3568.5	base 1942.7	x 1.837	over 1625.8	fall_pct 8.130	base_fall_pct 8.239	bad_pct 8.921	base_bad_pct 8.621	risk_reward 1.929	base_risk_reward 1.983	near	
+word	2025-06-28_2025-12-11	C, 3ms [send]	keep	more $, the fall is not small: fall over 8.5 % and bad case over 9 % on at print, all lots, C, 3ms cut [send]; fall 10.23 vs version 4 8.26 %, bad case 11.85 vs 10.50 %: not a pass
+mark	2025-06-28_2025-12-11	charged	all lots	C, 6ms [send]	version 4, 6ms [send]	usd 2086.5	base 1693.6	x 1.232	over 392.8	fall_pct 13.813	base_fall_pct 13.617	bad_pct 15.693	base_bad_pct 13.617	risk_reward 1.608	base_risk_reward 1.763	no	fall over 11 %
+mark	2025-06-28_2025-12-11	charged	all lots	C, 6ms cut [send]	version 4, 6ms cut [send]	usd 1490.3	base 1238.6	x 1.203	over 251.8	fall_pct 12.476	base_fall_pct 9.599	bad_pct 15.770	base_bad_pct 12.264	risk_reward 1.565	base_risk_reward 1.732	no	fall over 11 %
+mark	2025-06-28_2025-12-11	charged	pictured	C, 6ms [send]	version 4, 6ms [send]	usd 2117.1	base 1709.9	x 1.238	over 407.2	fall_pct 13.813	base_fall_pct 13.617	bad_pct 14.064	base_bad_pct 13.617	risk_reward 1.678	base_risk_reward 1.879	no	fall over 11 %
+mark	2025-06-28_2025-12-11	charged	pictured	C, 6ms cut [send]	version 4, 6ms cut [send]	usd 1494.1	base 1255.7	x 1.190	over 238.4	fall_pct 12.476	base_fall_pct 8.822	bad_pct 13.974	base_bad_pct 9.612	risk_reward 1.634	base_risk_reward 1.855	no	fall over 11 %
+mark	2025-06-28_2025-12-11	at print	all lots	C, 6ms [send]	version 4, 6ms [send]	usd 2086.5	base 1693.6	x 1.232	over 392.8	fall_pct 13.813	base_fall_pct 13.617	bad_pct 15.693	base_bad_pct 13.617	risk_reward 1.608	base_risk_reward 1.763	no	fall over 11 %
+mark	2025-06-28_2025-12-11	at print	all lots	C, 6ms cut [send]	version 4, 6ms cut [send]	usd 1490.3	base 1238.6	x 1.203	over 251.8	fall_pct 12.476	base_fall_pct 9.599	bad_pct 15.770	base_bad_pct 12.264	risk_reward 1.565	base_risk_reward 1.732	no	fall over 11 %
+mark	2025-06-28_2025-12-11	at print	pictured	C, 6ms [send]	version 4, 6ms [send]	usd 2117.1	base 1709.9	x 1.238	over 407.2	fall_pct 13.813	base_fall_pct 13.617	bad_pct 14.064	base_bad_pct 13.617	risk_reward 1.678	base_risk_reward 1.879	no	fall over 11 %
+mark	2025-06-28_2025-12-11	at print	pictured	C, 6ms cut [send]	version 4, 6ms cut [send]	usd 1494.1	base 1255.7	x 1.190	over 238.4	fall_pct 12.476	base_fall_pct 8.822	bad_pct 13.974	base_bad_pct 9.612	risk_reward 1.634	base_risk_reward 1.855	no	fall over 11 %
+word	2025-06-28_2025-12-11	C, 6ms [send]	no	fall over 11 %; version 4's fall 13.62 %
+mark	2025-06-28_2025-12-11	charged	all lots	C, 8ms [send]	version 4, 8ms [send]	usd 1664.5	base 1423.4	x 1.169	over 241.1	fall_pct 15.224	base_fall_pct 15.039	bad_pct 15.426	base_bad_pct 15.039	risk_reward 1.603	base_risk_reward 1.679	no	fall over 11 %
+mark	2025-06-28_2025-12-11	charged	all lots	C, 8ms cut [send]	version 4, 8ms cut [send]	usd 1120.4	base 1010.3	x 1.109	over 110.1	fall_pct 10.737	base_fall_pct 9.794	bad_pct 15.567	base_bad_pct 13.021	risk_reward 1.555	base_risk_reward 1.637	too few days	
+mark	2025-06-28_2025-12-11	charged	pictured	C, 8ms [send]	version 4, 8ms [send]	usd 1764.9	base 1360.4	x 1.297	over 404.5	fall_pct 15.224	base_fall_pct 15.039	bad_pct 15.224	base_bad_pct 15.039	risk_reward 1.692	base_risk_reward 1.741	no	fall over 11 %
+mark	2025-06-28_2025-12-11	charged	pictured	C, 8ms cut [send]	version 4, 8ms cut [send]	usd 1235.2	base 991.5	x 1.246	over 243.7	fall_pct 10.737	base_fall_pct 8.556	bad_pct 12.856	base_bad_pct 9.771	risk_reward 1.665	base_risk_reward 1.727	too few days	
+mark	2025-06-28_2025-12-11	at print	all lots	C, 8ms [send]	version 4, 8ms [send]	usd 1664.5	base 1423.4	x 1.169	over 241.1	fall_pct 15.224	base_fall_pct 15.039	bad_pct 15.426	base_bad_pct 15.039	risk_reward 1.603	base_risk_reward 1.679	no	fall over 11 %
+mark	2025-06-28_2025-12-11	at print	all lots	C, 8ms cut [send]	version 4, 8ms cut [send]	usd 1120.4	base 1010.3	x 1.109	over 110.1	fall_pct 10.737	base_fall_pct 9.794	bad_pct 15.567	base_bad_pct 13.021	risk_reward 1.555	base_risk_reward 1.637	too few days	
+mark	2025-06-28_2025-12-11	at print	pictured	C, 8ms [send]	version 4, 8ms [send]	usd 1764.9	base 1360.4	x 1.297	over 404.5	fall_pct 15.224	base_fall_pct 15.039	bad_pct 15.224	base_bad_pct 15.039	risk_reward 1.692	base_risk_reward 1.741	no	fall over 11 %
+mark	2025-06-28_2025-12-11	at print	pictured	C, 8ms cut [send]	version 4, 8ms cut [send]	usd 1235.2	base 991.5	x 1.246	over 243.7	fall_pct 10.737	base_fall_pct 8.556	bad_pct 12.856	base_bad_pct 9.771	risk_reward 1.665	base_risk_reward 1.727	too few days	
+word	2025-06-28_2025-12-11	C, 8ms [send]	no	fall over 11 %; version 4's fall 15.04 %
+mark	2025-06-28_2025-12-11	charged	all lots	C, life 0.6 [send]	version 4, life 0.6 [send]	usd 3392.6	base 2244.0	x 1.512	over 1148.6	fall_pct 11.446	base_fall_pct 10.257	bad_pct 14.730	base_bad_pct 14.670	risk_reward 1.803	base_risk_reward 1.863	no	fall over 11 %
+mark	2025-06-28_2025-12-11	charged	all lots	C, life 0.6 cut [send]	version 4, life 0.6 cut [send]	usd 2668.5	base 1687.2	x 1.582	over 981.3	fall_pct 10.387	base_fall_pct 8.789	bad_pct 12.553	base_bad_pct 11.117	risk_reward 1.742	base_risk_reward 1.803	keep	
+mark	2025-06-28_2025-12-11	charged	pictured	C, life 0.6 [send]	version 4, life 0.6 [send]	usd 3478.2	base 2223.9	x 1.564	over 1254.3	fall_pct 10.419	base_fall_pct 10.024	bad_pct 14.730	base_bad_pct 14.670	risk_reward 1.910	base_risk_reward 1.955	keep	
+mark	2025-06-28_2025-12-11	charged	pictured	C, life 0.6 cut [send]	version 4, life 0.6 cut [send]	usd 2753.2	base 1667.9	x 1.651	over 1085.3	fall_pct 8.970	base_fall_pct 8.470	bad_pct 10.326	base_bad_pct 8.952	risk_reward 1.846	base_risk_reward 1.891	keep	
+mark	2025-06-28_2025-12-11	at print	all lots	C, life 0.6 [send]	version 4, life 0.6 [send]	usd 3392.6	base 2244.0	x 1.512	over 1148.6	fall_pct 11.446	base_fall_pct 10.257	bad_pct 14.730	base_bad_pct 14.670	risk_reward 1.803	base_risk_reward 1.863	no	fall over 11 %
+mark	2025-06-28_2025-12-11	at print	all lots	C, life 0.6 cut [send]	version 4, life 0.6 cut [send]	usd 2668.5	base 1687.2	x 1.582	over 981.3	fall_pct 10.387	base_fall_pct 8.789	bad_pct 12.553	base_bad_pct 11.117	risk_reward 1.742	base_risk_reward 1.803	keep	
+mark	2025-06-28_2025-12-11	at print	pictured	C, life 0.6 [send]	version 4, life 0.6 [send]	usd 3478.2	base 2223.9	x 1.564	over 1254.3	fall_pct 10.419	base_fall_pct 10.024	bad_pct 14.730	base_bad_pct 14.670	risk_reward 1.910	base_risk_reward 1.955	keep	
+mark	2025-06-28_2025-12-11	at print	pictured	C, life 0.6 cut [send]	version 4, life 0.6 cut [send]	usd 2753.2	base 1667.9	x 1.651	over 1085.3	fall_pct 8.970	base_fall_pct 8.470	bad_pct 10.326	base_bad_pct 8.952	risk_reward 1.846	base_risk_reward 1.891	keep	
+word	2025-06-28_2025-12-11	C, life 0.6 [send]	too few days
+mark	2025-06-28_2025-12-11	charged	all lots	C, life 1.5 [send]	version 4, life 1.5 [send]	usd 2711.9	base 1983.8	x 1.367	over 728.1	fall_pct 12.451	base_fall_pct 11.491	bad_pct 14.864	base_bad_pct 14.566	risk_reward 1.719	base_risk_reward 1.807	no	fall over 11 %
+mark	2025-06-28_2025-12-11	charged	all lots	C, life 1.5 cut [send]	version 4, life 1.5 cut [send]	usd 2056.1	base 1474.6	x 1.394	over 581.6	fall_pct 10.901	base_fall_pct 9.246	bad_pct 13.786	base_bad_pct 11.777	risk_reward 1.666	base_risk_reward 1.758	keep	
+mark	2025-06-28_2025-12-11	charged	pictured	C, life 1.5 [send]	version 4, life 1.5 [send]	usd 2794.3	base 1975.9	x 1.414	over 818.3	fall_pct 12.047	base_fall_pct 11.148	bad_pct 14.629	base_bad_pct 14.566	risk_reward 1.817	base_risk_reward 1.900	no	fall over 11 %
+mark	2025-06-28_2025-12-11	charged	pictured	C, life 1.5 cut [send]	version 4, life 1.5 cut [send]	usd 2136.1	base 1466.2	x 1.457	over 669.9	fall_pct 10.116	base_fall_pct 8.627	bad_pct 12.174	base_bad_pct 9.278	risk_reward 1.765	base_risk_reward 1.849	keep	
+mark	2025-06-28_2025-12-11	at print	all lots	C, life 1.5 [send]	version 4, life 1.5 [send]	usd 2711.9	base 1983.8	x 1.367	over 728.1	fall_pct 12.451	base_fall_pct 11.491	bad_pct 14.864	base_bad_pct 14.566	risk_reward 1.719	base_risk_reward 1.807	no	fall over 11 %
+mark	2025-06-28_2025-12-11	at print	all lots	C, life 1.5 cut [send]	version 4, life 1.5 cut [send]	usd 2056.1	base 1474.6	x 1.394	over 581.6	fall_pct 10.901	base_fall_pct 9.246	bad_pct 13.786	base_bad_pct 11.777	risk_reward 1.666	base_risk_reward 1.758	keep	
+mark	2025-06-28_2025-12-11	at print	pictured	C, life 1.5 [send]	version 4, life 1.5 [send]	usd 2794.3	base 1975.9	x 1.414	over 818.3	fall_pct 12.047	base_fall_pct 11.148	bad_pct 14.629	base_bad_pct 14.566	risk_reward 1.817	base_risk_reward 1.900	no	fall over 11 %
+mark	2025-06-28_2025-12-11	at print	pictured	C, life 1.5 cut [send]	version 4, life 1.5 cut [send]	usd 2136.1	base 1466.2	x 1.457	over 669.9	fall_pct 10.116	base_fall_pct 8.627	bad_pct 12.174	base_bad_pct 9.278	risk_reward 1.765	base_risk_reward 1.849	keep	
+word	2025-06-28_2025-12-11	C, life 1.5 [send]	no	fall over 11 %; version 4's fall 11.49 %
+mark	2025-06-28_2025-12-11	charged	all lots	C, life 3 [send]	version 4, life 3 [send]	usd 2116.0	base 1705.3	x 1.241	over 410.7	fall_pct 13.878	base_fall_pct 13.315	bad_pct 15.475	base_bad_pct 15.107	risk_reward 1.649	base_risk_reward 1.755	no	fall over 11 %
+mark	2025-06-28_2025-12-11	charged	all lots	C, life 3 cut [send]	version 4, life 3 cut [send]	usd 1532.1	base 1248.8	x 1.227	over 283.3	fall_pct 11.457	base_fall_pct 9.474	bad_pct 14.893	base_bad_pct 12.450	risk_reward 1.601	base_risk_reward 1.717	no	fall over 11 %
+mark	2025-06-28_2025-12-11	charged	pictured	C, life 3 [send]	version 4, life 3 [send]	usd 2170.8	base 1680.2	x 1.292	over 490.7	fall_pct 13.802	base_fall_pct 13.171	bad_pct 15.303	base_bad_pct 15.107	risk_reward 1.731	base_risk_reward 1.831	no	fall over 11 %
+mark	2025-06-28_2025-12-11	charged	pictured	C, life 3 cut [send]	version 4, life 3 cut [send]	usd 1604.5	base 1227.8	x 1.307	over 376.7	fall_pct 10.908	base_fall_pct 8.586	bad_pct 13.079	base_bad_pct 9.509	risk_reward 1.697	base_risk_reward 1.794	keep	
+mark	2025-06-28_2025-12-11	at print	all lots	C, life 3 [send]	version 4, life 3 [send]	usd 2116.0	base 1705.3	x 1.241	over 410.7	fall_pct 13.878	base_fall_pct 13.315	bad_pct 15.475	base_bad_pct 15.107	risk_reward 1.649	base_risk_reward 1.755	no	fall over 11 %
+mark	2025-06-28_2025-12-11	at print	all lots	C, life 3 cut [send]	version 4, life 3 cut [send]	usd 1532.1	base 1248.8	x 1.227	over 283.3	fall_pct 11.457	base_fall_pct 9.474	bad_pct 14.893	base_bad_pct 12.450	risk_reward 1.601	base_risk_reward 1.717	no	fall over 11 %
+mark	2025-06-28_2025-12-11	at print	pictured	C, life 3 [send]	version 4, life 3 [send]	usd 2170.8	base 1680.2	x 1.292	over 490.7	fall_pct 13.802	base_fall_pct 13.171	bad_pct 15.303	base_bad_pct 15.107	risk_reward 1.731	base_risk_reward 1.831	no	fall over 11 %
+mark	2025-06-28_2025-12-11	at print	pictured	C, life 3 cut [send]	version 4, life 3 cut [send]	usd 1604.5	base 1227.8	x 1.307	over 376.7	fall_pct 10.908	base_fall_pct 8.586	bad_pct 13.079	base_bad_pct 9.509	risk_reward 1.697	base_risk_reward 1.794	keep	
+word	2025-06-28_2025-12-11	C, life 3 [send]	no	fall over 11 %; version 4's fall 13.31 %
+hard	2025-06-28_2025-12-11	C, life 3 [send]	version 4, life 3 [send]	usd 2116.0	base 1705.3	x 1.241	over 410.7	fall_pct 13.878	base_fall_pct 13.315	bad_pct 15.475	base_bad_pct 15.107	risk_reward 1.649	base_risk_reward 1.755
+hard	2025-06-28_2025-12-11	C, life 3 cut [send]	version 4, life 3 cut [send]	usd 1532.1	base 1248.8	x 1.227	over 283.3	fall_pct 11.457	base_fall_pct 9.474	bad_pct 14.893	base_bad_pct 12.450	risk_reward 1.601	base_risk_reward 1.717
+hard-word	2025-06-28_2025-12-11	C, life 3 [send]	does not hold on the slow road
+wall	read	1246
+DONE
+EXIT 0

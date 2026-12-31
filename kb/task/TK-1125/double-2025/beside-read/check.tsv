@@ -1,0 +1,4 @@
+check	range	flight	stream	lots	sends	filled	not_sent	other_fill	not_a_lot	smaller	larger
+check	2025-06-28_2025-12-11	4	V4	5845	13006	7145	0	0	40	2758	1022
+check	2025-06-28_2025-12-11	4	S	3574	24006	10011	0	0	16	1670	456
+check	2025-06-28_2025-12-11	4	C	664	6701	2309	0	0	0	164	92
