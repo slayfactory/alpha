@@ -190,6 +190,7 @@ fn parse(body: &str, coins: &Coins) -> Option<State> {
                     px: num(px)?,
                     qty: num(qty)?,
                     sig_ms: 0,
+                    at_ms: 0,
                 };
                 state
                     .ledger
@@ -259,6 +260,7 @@ mod tests {
             px: 100,
             qty: 500,
             sig_ms: 0,
+            at_ms: 0,
         };
         state.ledger.restore(&order, 7, 200);
         (state.run, state.written_ms, state.mark_ms) = (9, 8, 7);

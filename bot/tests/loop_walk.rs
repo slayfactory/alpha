@@ -127,7 +127,6 @@ impl Exchange {
 
     fn act(&mut self, act: &Act, ms: i64) {
         match *act {
-            Act::AskPosition { .. } => {}
             Act::Send(o) => {
                 let px = if o.kind == Kind::Market { E8 } else { o.px };
                 self.sent[o.id.0 as usize % 4_096] = (o.id, o.qty, 0, px);
@@ -147,6 +146,8 @@ impl Exchange {
                 }
                 self.live.push(Resting { o, left: o.qty });
             }
+            // this exchange never refuses a close as over the position
+            Act::AskPosition { .. } => {}
             Act::Ask { id, .. } => {
                 let (known, qty, filled, px) = self.sent[id.0 as usize % 4_096];
                 let said = if known == id {

@@ -127,6 +127,7 @@ mod tests {
             px: 1,
             qty: 1,
             sig_ms: 0,
+            at_ms: 0,
         })
     }
 

@@ -140,6 +140,7 @@ impl<B: Book> Sim<B> {
     pub fn act(&mut self, act: &Act) {
         match *act {
             Act::Send(o) => self.send(o),
+            // the replay has no account apart from the orders
             Act::AskPosition { .. } => {}
             Act::Ask { id, sig_ms, .. } => {
                 let said = self.state(id);

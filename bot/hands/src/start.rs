@@ -47,7 +47,10 @@ const NONE: Held = Held {
 
 #[derive(Clone, Copy, Debug)]
 pub struct Round {
+    /// On the monotonic clock: which round a list answers.
     pub asked: Ns,
+    /// The exchange's time of the same moment: what the core's words carry.
+    at: Ns,
     news: u64,
     orders: bool,
     positions: bool,
@@ -140,10 +143,11 @@ impl Account {
         self.wanted && now >= self.next
     }
 
-    pub fn asking(&mut self, now: Ns) {
+    pub fn asking(&mut self, now: Ns, at: Ns) {
         self.wanted = false;
         self.round = Some(Round {
             asked: now,
+            at,
             news: self.news,
             orders: false,
             positions: false,
@@ -211,7 +215,7 @@ impl Account {
         self.strange
     }
 
-    /// The round, once both its lists are in: `Some(asked)` if it is believed; if news came between, it is asked again.
+    /// The round, once both its lists are in: `Some(its exchange time)` if it is believed; if news came between, it is asked again.
     pub fn judge(&mut self, now: Ns) -> Option<Ns> {
         let r = self.round?;
         if !(r.orders && r.positions) {
@@ -222,7 +226,7 @@ impl Account {
             self.again(now);
             return None;
         }
-        Some(r.asked)
+        Some(r.at)
     }
 
     /// Every difference between `count` and the believed round's positions.

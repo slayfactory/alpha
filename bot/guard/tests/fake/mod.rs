@@ -297,6 +297,10 @@ impl Exchange {
             "userDataStream.start" => {
                 return self.reply(conn, &id, 200, r#"{"listenKey":"made"}"#);
             }
+            "v2/account.position" => {
+                let rows = self.list_positions();
+                return self.reply(conn, &id, 200, &rows);
+            }
             _ => {}
         }
         let f = self.faults;
@@ -474,6 +478,23 @@ impl Exchange {
         }
     }
 
+    /// The stream's word of one side's position, after a fill.
+    fn account_event(&mut self, coin: usize, long: bool) {
+        let now = self.now;
+        let due = now + self.road;
+        let qty = self.positions[coin][usize::from(!long)].qty;
+        let text = format!(
+            r#"{{"e":"ACCOUNT_UPDATE","E":{now},"T":{now},"a":{{"m":"ORDER","B":[],"P":[{{"s":"{}","pa":"{}{}","ep":"0","ps":"{}"}}]}}}}"#,
+            self.names[coin],
+            if long || qty == 0 { "" } else { "-" },
+            dec(qty),
+            if long { "LONG" } else { "SHORT" },
+        );
+        if let Some(s) = self.stream.as_mut() {
+            s.push_back((due, text));
+        }
+    }
+
     fn fill(&mut self, at: usize, qty: Qty, px: Px) {
         let o = &self.orders[at];
         let (coin, long, buy) = (o.coin, o.long, o.buy);
@@ -510,6 +531,7 @@ impl Exchange {
                 ms: self.now,
             });
             self.event(at, "TRADE", qty, px);
+            self.account_event(coin, long);
             let cost: i128 = self.positions.iter().flatten().map(|p| p.cost).sum();
             self.most_cost = self.most_cost.max(cost);
         }
@@ -617,6 +639,7 @@ impl Exchange {
             ("GET", "/fapi/v1/openOrders") => (200, self.list_open()),
             ("GET", "/fapi/v1/userTrades") => (200, self.list_trades(&param("symbol"))),
             ("GET", "/fapi/v3/positionRisk") => (200, self.list_positions()),
+            ("GET", "/fapi/v1/income") => (200, "[]".into()),
             ("DELETE", "/fapi/v1/allOpenOrders") => {
                 let coin = self.coin(&param("symbol"));
                 for at in self.live.clone() {

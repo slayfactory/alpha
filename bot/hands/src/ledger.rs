@@ -285,6 +285,7 @@ mod tests {
             px: 2 * E8,
             qty,
             sig_ms: 0,
+            at_ms: 0,
         }
     }
 

@@ -54,6 +54,10 @@ pub const DEAD_NS: Ns = 4_000 * NS_IN_MS;
 pub const PING_NS: Ns = 1_000 * NS_IN_MS;
 /// Beside an order's window and the clock's error, before it may be said not to exist.
 pub const LATE_NS: Ns = 500 * NS_IN_MS;
+/// Between two questions about the positions alone, however many lots ask.
+pub const ASK_EVERY_NS: Ns = 1_000 * NS_IN_MS;
+/// After a restart, once no order of the earlier run is left, the positions are asked this long: an old entry may have bought late.
+pub const POLL_NS: Ns = 60_000 * NS_IN_MS;
 /// A clock less certain than this opens nothing.
 pub const CLOCK_NS: Ns = 20 * NS_IN_MS;
 /// Coins found at the start and still held after this are not the bot's to the guard.
@@ -110,7 +114,8 @@ pub enum Trouble {
 pub enum Told {
     Answer(Answer),
     Alarm(Trouble),
-    /// The account's word, for `Event::Position`.
+    /// The account's word, for `Event::Position`. `asked` = the exchange's time when the question was written; 0 = a word of the
+    /// stream, which nobody asked for.
     Position {
         coin: Coin,
         side: Side,
@@ -235,6 +240,8 @@ impl Seat {
 #[derive(Clone, Copy)]
 struct Asking {
     n: u32,
+    /// Written at: the monotonic clock for the pace, the exchange's for the core.
+    sent: Ns,
     asked: Ns,
     news: u64,
 }
@@ -277,8 +284,16 @@ struct Desk<M: Maker, P: Pulse> {
     /// Coins of nobody's: found at the start, or seen since; whether the guard has been told they are not the bot's.
     leftovers: [Option<(Coin, Side, bool)>; HELD],
     started_at: Ns,
-    /// Positions the core asked for, not yet answered.
+    /// Positions the core asked for since the last question was written.
     wanted: [Option<(Coin, Side)>; HELD],
+    /// Those the question in the air will answer.
+    flying: [Option<(Coin, Side)>; HELD],
+    last_question: Ns,
+    /// An order of an earlier run may still stand: the core is told no coins yet.
+    held_back: bool,
+    /// There was a run before this one.
+    restarted: bool,
+    poll_until: Ns,
     asking: Option<Asking>,
     asks: u32,
     /// The rows of a positions reply being read.
@@ -346,6 +361,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 px: c.tick.saturating_mul(1_000),
                 qty: c.step.saturating_mul(10),
                 sig_ms: 0,
+                at_ms: 0,
             }))
         });
         Hands {
@@ -385,6 +401,11 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 leftovers: [None; HELD],
                 started_at: 0,
                 wanted: [None; HELD],
+                flying: [None; HELD],
+                last_question: NEVER,
+                held_back: true,
+                restarted: saved.is_some(),
+                poll_until: NEVER,
                 asking: None,
                 asks: 0,
                 rows: [None; HELD],
@@ -591,11 +612,16 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         })
     }
 
-    /// The question about the positions, if one is wanted and none is on its way.
+    /// The question about the positions alone, if one is wanted and none is on its way: one a second at most, its answer for every
+    /// lot that asked before it was written.
     fn ask_positions(&mut self, now: Tick) {
-        let d = &self.desk;
-        let flying = d.asking.is_some_and(|a| now.mono - a.asked < DEAD_NS);
-        if d.refused || flying || d.wanted.iter().all(Option::is_none) {
+        let d = &mut self.desk;
+        if d.asking.is_some_and(|a| now.mono - a.sent >= DEAD_NS) {
+            d.unanswered();
+        }
+        let wanted = d.wanted.iter().any(Option::is_some) || now.mono < d.poll_until;
+        let paced = now.mono - d.last_question >= ASK_EVERY_NS;
+        if d.refused || d.asking.is_some() || !wanted || !paced {
             return;
         }
         let Some(i) = self.route(true, now.mono) else {
@@ -617,9 +643,13 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             let d = &mut self.desk;
             d.asking = Some(Asking {
                 n: d.asks,
-                asked: now.mono,
+                sent: now.mono,
+                asked: now.at,
                 news: d.account.news,
             });
+            d.last_question = now.mono;
+            d.flying = d.wanted;
+            d.wanted = [None; HELD];
             d.rows = [None; HELD];
         } else {
             self.drop_seat(i, now);
@@ -818,7 +848,17 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             desk.account.settled =
                 desk.account.strange_order().is_none() && !old_open && (flat || equal);
         }
-        desk.words(asked, sig_ms);
+        let was = desk.held_back;
+        desk.held_back = old_open;
+        if !desk.held_back {
+            if was && desk.restarted {
+                desk.poll_until = now.mono + POLL_NS;
+            }
+            if was && !desk.account.positions().is_empty() {
+                desk.account.second_word(now.mono);
+            }
+            desk.words(asked, sig_ms);
+        }
         desk.dirty = true;
         let held = desk
             .leftovers
@@ -1036,7 +1076,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             d.account.not_before(now.mono + left * NS_IN_MS);
             return;
         }
-        d.account.asking(now.mono);
+        d.account.asking(now.mono, now.at);
         let ms = u64::try_from(at_ms).unwrap_or(0);
         if let Some(since) = d.check_since {
             let since = u64::try_from(since).unwrap_or(0).saturating_add(1);
@@ -1175,7 +1215,10 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                     }
                     self.tell(Told::Alarm(Trouble::Unreadable));
                 }
-                Setup::Positions => self.tell(Told::Alarm(Trouble::Unreadable)),
+                Setup::Positions => {
+                    self.unanswered();
+                    self.tell(Told::Alarm(Trouble::Unreadable));
+                }
             },
             Heard::Foreign { coin, .. } => {
                 self.account.news += 1;
@@ -1200,6 +1243,15 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                     if self.ledger.coins(p.coin, p.side) != p.coins {
                         // the fill may follow: looked at a second later
                         self.check_at.get_or_insert(now.mono + PING_NS);
+                    }
+                    if !self.held_back {
+                        self.tell(Told::Position {
+                            coin: p.coin,
+                            side: p.side,
+                            qty: p.coins,
+                            stamp_ms: p.stamp_ms,
+                            asked: 0,
+                        });
                     }
                 }
             }
@@ -1329,34 +1381,69 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         }
     }
 
+    /// The question in the air will not be answered: who waited for it waits for the next.
+    fn unanswered(&mut self) {
+        self.asking = None;
+        for i in 0..HELD {
+            if let Some((coin, side)) = self.flying.get_mut(i).and_then(Option::take) {
+                self.want_position(coin, side);
+            }
+        }
+    }
+
     /// The reply to question `n` about the positions: believed if no news came since it was written, else asked again.
     fn answered_positions(&mut self, n: u32, well: bool, now: Tick) {
         let Some(a) = self.asking.filter(|a| a.n == n) else {
             return;
         };
-        self.asking = None;
         if !well || a.news != self.account.news {
+            self.unanswered();
             return;
         }
+        self.asking = None;
         let stamp = now.at.div_euclid(NS_IN_MS);
+        let polled = now.mono < self.poll_until;
         for i in 0..HELD {
-            let Some((coin, side)) = self.wanted.get_mut(i).and_then(Option::take) else {
+            let Some((coin, side)) = self.flying.get_mut(i).and_then(Option::take) else {
                 continue;
             };
-            let row = self
-                .rows
-                .iter()
-                .flatten()
-                .find(|r| r.coin == coin && r.side == side)
-                .copied();
-            self.tell(Told::Position {
-                coin,
-                side,
-                qty: row.map_or(0, |r| r.qty),
-                stamp_ms: row.map_or(stamp, |r| r.stamp_ms),
-                asked: a.asked,
-            });
+            let listed = self.row(coin, side);
+            // a poll tells these below
+            let held = self.ledger.coins(coin, side) != 0;
+            if !self.held_back && !(polled && (listed.is_some() || held)) {
+                self.word(coin, side, listed, stamp, a.asked);
+            }
         }
+        if !polled || self.held_back {
+            return;
+        }
+        for i in 0..HELD {
+            if let Some(row) = self.rows.get(i).copied().flatten().filter(|r| r.qty != 0) {
+                self.word(row.coin, row.side, Some(row), stamp, a.asked);
+            }
+        }
+        let count = self.ledger;
+        for h in count.holdings() {
+            if self.row(h.coin, h.side).is_none() {
+                self.word(h.coin, h.side, None, stamp, a.asked);
+            }
+        }
+    }
+
+    fn row(&self, coin: Coin, side: Side) -> Option<Held> {
+        let mut rows = self.rows.iter().flatten();
+        rows.find(|r| r.coin == coin && r.side == side).copied()
+    }
+
+    /// One word of a positions reply: no row = nothing held.
+    fn word(&mut self, coin: Coin, side: Side, row: Option<Held>, stamp_ms: i64, asked: Ns) {
+        self.tell(Told::Position {
+            coin,
+            side,
+            qty: row.map_or(0, |r| r.qty),
+            stamp_ms: row.map_or(stamp_ms, |r| r.stamp_ms),
+            asked,
+        });
     }
 
     /// The believed round's words: every position it holds, and every one the count holds that it lacks.

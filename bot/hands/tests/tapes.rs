@@ -425,6 +425,7 @@ fn order(id: u32, kind: Kind, qty: i64) -> Act {
         px: if kind == Kind::Market { 0 } else { 100 * E8 },
         qty: qty * E8,
         sig_ms: T0,
+        at_ms: T0,
     })
 }
 fn text(run: u64, n: u32) -> String {
@@ -509,13 +510,31 @@ impl Ride {
             let at = self.h.at();
             while let Some((_, t)) = self.h.told.get(self.at).copied() {
                 self.at += 1;
-                if let Told::Answer(a) = t {
-                    // the main loop frees a done lot: later answers are strangers
-                    if self.done_at.is_none() {
+                // the main loop frees a done lot: later news are strangers
+                let free = self.done_at.is_some();
+                match t {
+                    Told::Answer(a) if !free => {
                         self.lot.on_answer(&a, at, &mut self.ids, &mut self.out);
                     }
-                    self.acts();
+                    Told::Position {
+                        side: Side::Long,
+                        qty,
+                        stamp_ms,
+                        asked,
+                        ..
+                    } if !free => {
+                        self.lot.on_position(
+                            qty,
+                            stamp_ms,
+                            asked,
+                            at,
+                            &mut self.ids,
+                            &mut self.out,
+                        );
+                    }
+                    _ => {}
                 }
+                self.acts();
             }
             for _ in 0..16 {
                 if self.done_at.is_some() || self.lot.deadline().is_none_or(|d| d > at) {
@@ -541,7 +560,7 @@ fn a_late_entry() {
     assert!(body.contains(r#""recvWindow":100,"#), "{body}");
     r.h.conn(0, |c| c.mute = true);
     let mut answered = 0;
-    for _ in 0..5_000 {
+    for _ in 0..9_000 {
         r.step(1);
         let asked: Vec<(Ns, String)> = r.h.w.borrow().sent[answered..]
             .iter()
@@ -561,9 +580,10 @@ fn a_late_entry() {
     let first = heard.iter().find(|a| a.2 == Said::Unknown).map(|a| a.0);
     assert!(first.is_some_and(|ms| ms >= 200 + 1_000), "{heard:?}");
     assert!(
-        r.done_at.is_some_and(|ms| ms >= 200 + 2_000),
-        "{:?}",
-        r.done_at
+        r.done_at.is_some_and(|ms| ms >= 200 + 4_000),
+        "{:?} {heard:?} {:?}",
+        r.done_at,
+        r.h.sent(0)
     );
     assert!(r.h.held().is_empty());
 }
@@ -856,6 +876,79 @@ fn positions_are_asked_for() {
     assert_eq!(h.words(), vec![(h.ms() - 2, 2, at)]);
 }
 
+/// One question about the positions a second at most, however many lots ask: its answer serves those that asked before it was
+/// written, the others wait for the next.
+#[test]
+fn many_lots_ask() {
+    let mut h = H::start(None, false);
+    h.calm();
+    let mut n = 0;
+    for k in 0..3_000 {
+        if k % 200 == 0 {
+            let side = if k % 400 == 0 {
+                Side::Long
+            } else {
+                Side::Short
+            };
+            h.act(&Act::AskPosition {
+                coin: Coin(0),
+                side,
+                sig_ms: T0,
+            });
+            n += 1;
+        }
+        h.step(1);
+    }
+    let questions: Vec<Ns> =
+        h.w.borrow()
+            .sent
+            .iter()
+            .filter(|s| s.2.contains("account.position"))
+            .map(|s| s.0)
+            .collect();
+    assert!(n == 15 && questions.len() <= 4, "{questions:?}");
+    assert!(
+        questions
+            .windows(2)
+            .all(|q| q[1] - q[0] >= 1_000 * NS_IN_MS),
+        "{questions:?}"
+    );
+    // the first, asked alone, is answered by the first question; the second lot's ask came after it was written
+    let words = h.words();
+    assert_eq!(words[0].2, questions[0], "{words:?}");
+    assert_eq!(words[1].2, questions[1], "{words:?}");
+}
+
+/// After a restart the core is told no coins while an order of the run before stands; then the positions are polled once a second
+/// for 60 s, so that what an old entry bought late is found.
+#[test]
+fn coins_wait_for_the_old_orders_and_are_polled() {
+    let mut h = H::new(Some(saved(Some(40), 0)), false);
+    h.w.borrow_mut().lists[0] = format!("[{}]", result("r6-40", "NEW", 3, 0, 0));
+    h.w.borrow_mut().lists[2] = position(2);
+    h.step(3_000);
+    assert!(h.words().is_empty(), "{:?}", h.words());
+    h.w.borrow_mut().lists[0] = "[]".into();
+    h.skip(6_000);
+    assert!(h.words().iter().any(|w| w.1 == 2), "{:?}", h.words());
+    h.w.borrow_mut().lists[2] = position(3);
+    let mark = h.words().len();
+    h.skip(3_000);
+    assert!(
+        h.words()[mark..].iter().any(|w| w.1 == 3),
+        "{:?}",
+        h.words()
+    );
+    h.skip(60_000);
+    let from = h.n_sent();
+    h.skip(10_000);
+    let polls = h.w.borrow().sent[from..]
+        .iter()
+        .filter(|s| s.2.contains("account.position"))
+        .count();
+    assert_eq!(polls, 0, "the poll ends");
+}
+
 /// A clock less certain than 20 ms opens nothing.
 #[test]
 fn an_uncertain_clock() {
@@ -937,7 +1030,12 @@ fn the_restarts_coins() {
         words.len() >= 2 && words.iter().all(|w| w.1 == 5),
         "{words:?}"
     );
-    assert!(words[1].2 - words[0].2 >= 500 * NS_IN_MS, "{words:?}");
+    assert!(
+        words
+            .last()
+            .is_some_and(|w| w.2 - words[0].2 >= 500 * NS_IN_MS),
+        "{words:?}"
+    );
     assert!(h.named("BTCUSDT"));
     h.skip(9_000);
     let left = h.alarms();
