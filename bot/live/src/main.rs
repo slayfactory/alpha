@@ -1,5 +1,6 @@
-//! `alpha-bot-live run --dir DIR [--conns 2] [--spin] [--cpu N] [--minutes M] [--coins N]` — the feed, the counts and the log;
-//! no key, no order. `alpha-bot-live joincheck SYMBOL YYYY-MM-DD` — the join of raw prints beside the exchange's aggregate
+//! `alpha-bot-live run --dir DIR [--conns 2] [--spin] [--cpu N] [--minutes M] [--coins N] [--no-warm]` — the feed, the counts
+//! and the log; no key, no order. `warm --dir DIR` — only fetches the past the core needs and says how far it got.
+//! `alpha-bot-live joincheck SYMBOL YYYY-MM-DD` — the join of raw prints beside the exchange's aggregate
 //! ones on a day of the public archive.
 
 use alpha_bot_live::clock::{now_ns, process_cpu_ns};
@@ -10,7 +11,8 @@ use alpha_bot_live::http::{tls_config, Client, ARCHIVE};
 use alpha_bot_live::join::Join;
 use alpha_bot_live::parse::{fixed, Symbols};
 use alpha_bot_live::ring::ring;
-use alpha_bot_live::slow::{list, Slow};
+use alpha_bot_live::slow::{list, offset, Slow};
+use alpha_bot_live::warm::Warm;
 use std::collections::HashSet;
 use std::error::Error;
 use std::path::PathBuf;
@@ -53,10 +55,11 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
     let cpu: Option<usize> = a.number("--cpu")?;
     let minutes: Option<u64> = a.number("--minutes")?;
     let config = tls_config()?;
-    let mut names = list(&config)?;
+    let mut contracts = list(&config)?;
     if let Some(n) = a.number::<usize>("--coins")? {
-        names.truncate(n);
+        contracts.truncate(n);
     }
+    let names: Vec<String> = contracts.iter().map(|c| c.name.clone()).collect();
     let mut sym = Symbols::default();
     for n in &names {
         sym.insert(n.as_bytes()).ok_or("the coin table is full")?;
@@ -85,6 +88,21 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
         .spawn(move || engine.run(cpu))?;
     let (started, cpu_at_start) = (now_ns(), process_cpu_ns());
 
+    if !a.0.iter().any(|x| x == "--no-warm") {
+        shared
+            .offset_ns
+            .store(offset(&config)?.0, Ordering::Relaxed);
+        let warm = Warm {
+            config: config.clone(),
+            contracts,
+            dir: dir.clone(),
+            shared: shared.clone(),
+            cmds: cmd_tx.clone(),
+        };
+        std::thread::Builder::new()
+            .name("bot-warm".into())
+            .spawn(move || warm.run())?;
+    }
     let slow = Slow {
         config,
         names: names.clone(),
@@ -137,6 +155,38 @@ fn run(a: &Args) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
+fn warm(a: &Args) -> Result<(), Box<dyn Error>> {
+    let dir = PathBuf::from(a.value("--dir").ok_or("--dir")?);
+    std::fs::create_dir_all(&dir)?;
+    let config = tls_config()?;
+    let shared = Arc::new(Shared::default());
+    shared
+        .offset_ns
+        .store(offset(&config)?.0, Ordering::Relaxed);
+    let (cmds, rx) = sync_channel(64);
+    let mut contracts = list(&config)?;
+    if let Some(n) = a.number::<usize>("--coins")? {
+        contracts.truncate(n);
+    }
+    let warm = Warm {
+        config,
+        contracts,
+        dir,
+        shared,
+        cmds,
+    };
+    let started = Instant::now();
+    let core = std::thread::spawn(move || rx.iter().count());
+    let got = warm.all()?;
+    drop(warm);
+    let told = core.join().map_err(|_| "the reader died")?;
+    println!(
+        "warm-up in {:.0} s: {got:?}, {told} messages to the core",
+        started.elapsed().as_secs_f64()
+    );
+    Ok(())
+}
+
 /// The one file of a day's zip as text.
 fn archive(c: &mut Client, kind: &str, symbol: &str, date: &str) -> Result<String, Box<dyn Error>> {
     let path = format!("/data/futures/um/daily/{kind}/{symbol}/{symbol}-{kind}-{date}.zip");
@@ -180,10 +230,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     let a = Args(std::env::args().skip(1).collect());
     match a.0.first().map(String::as_str) {
         Some("run") => run(&a),
+        Some("warm") => warm(&a),
         Some("joincheck") => match (a.0.get(1), a.0.get(2)) {
             (Some(s), Some(d)) => joincheck(s, d),
             _ => Err("joincheck SYMBOL YYYY-MM-DD".into()),
         },
-        _ => Err("run | joincheck".into()),
+        _ => Err("run | warm | joincheck".into()),
     }
 }

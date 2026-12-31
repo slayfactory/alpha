@@ -7,6 +7,7 @@
 use crate::clock::{date_of_day, DAY_MS};
 use crate::engine::{PrintRec, Rec, Shared, LATE, MARKET, TAKER_BUY};
 use crate::ring::Consumer;
+use crate::steps::{self, DayCount};
 use alpha_bot::types::Note;
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
@@ -135,6 +136,8 @@ pub struct Disk {
     history: Vec<VecDeque<PrintRec>>,
     windows: Vec<Window>,
     histogram: Vec<u64>,
+    /// Today's own count of the price steps, tomorrow's list.
+    count: DayCount,
     totals: Totals,
     closed_bytes: u64,
 }
@@ -166,6 +169,7 @@ impl Disk {
             history: Vec::new(),
             windows: Vec::new(),
             histogram: vec![0; BUCKETS],
+            count: DayCount::new(crate::clock::now_ns() / 1_000_000),
             totals: Totals::default(),
             closed_bytes: 0,
         })
@@ -282,6 +286,16 @@ impl Disk {
             self.history.resize_with(c + 1, VecDeque::new);
             self.hour_missing.resize(c + 1, 0);
         }
+        if p.flags & MARKET != 0 {
+            let taker_buy = p.flags & TAKER_BUY != 0;
+            if let Some((day, got)) = self.count.print(c, p.px, taker_buy, p.t_ms, p.id) {
+                let named: Vec<(String, i64)> = got
+                    .into_iter()
+                    .map(|(c, s)| (self.names.get(c).cloned().unwrap_or_default(), s))
+                    .collect();
+                steps::save(&self.dir, day, &named)?;
+            }
+        }
         let late = p.flags & LATE != 0;
         let gap = u64::from(p.gap);
         self.totals.prints += 1;
@@ -378,6 +392,7 @@ impl Disk {
                 at_ns,
             } => {
                 self.totals.holes += 1;
+                self.count.hole(usize::from(coin));
                 let name = self.name(coin).to_string();
                 self.day(at_ns)?
                     .events

@@ -8,6 +8,8 @@ use crate::clock::now_ns;
 use crate::conn::Conn;
 use crate::engine::{Cmd, Shared};
 use crate::http::{Client, REST, STREAM};
+use crate::parse::fixed;
+use alpha_bot::types::{Px, Qty, Usd};
 use rustls::ClientConfig;
 use std::io;
 use std::sync::atomic::Ordering::Relaxed;
@@ -27,8 +29,27 @@ const STAGGER: Duration = Duration::from_secs(1800);
 /// Perpetual contracts have their delivery date far in the future; a real one is a settlement date (spec 16A.4).
 const NO_SETTLEMENT_MS: i64 = 4_000_000_000_000;
 
-/// The symbols of `exchangeInfo` that are `TRADING` with no settlement date.
-pub fn trading(body: &[u8]) -> io::Result<Vec<String>> {
+/// A contract as `exchangeInfo` describes it, in 1e-8.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Contract {
+    pub name: String,
+    pub tick: Px,
+    pub lot: Qty,
+    pub min_usd: Usd,
+}
+
+/// One number of the filter of this type, 0 when there is none.
+fn filter(symbol: &serde_json::Value, kind: &str, field: &str) -> i64 {
+    symbol["filters"]
+        .as_array()
+        .and_then(|f| f.iter().find(|f| f["filterType"] == kind))
+        .and_then(|f| f[field].as_str())
+        .and_then(|v| fixed(v.as_bytes(), &mut 0))
+        .unwrap_or(0)
+}
+
+/// The contracts of `exchangeInfo` that are `TRADING` with no settlement date.
+pub fn trading(body: &[u8]) -> io::Result<Vec<Contract>> {
     let v: serde_json::Value = serde_json::from_slice(body)?;
     let list = v["symbols"]
         .as_array()
@@ -41,11 +62,18 @@ pub fn trading(body: &[u8]) -> io::Result<Vec<String>> {
                     .as_i64()
                     .is_some_and(|d| d >= NO_SETTLEMENT_MS)
         })
-        .filter_map(|s| s["symbol"].as_str().map(str::to_string))
+        .filter_map(|s| {
+            Some(Contract {
+                name: s["symbol"].as_str()?.to_string(),
+                tick: filter(s, "PRICE_FILTER", "tickSize"),
+                lot: filter(s, "LOT_SIZE", "stepSize"),
+                min_usd: filter(s, "MIN_NOTIONAL", "notional"),
+            })
+        })
         .collect())
 }
 
-pub fn list(config: &Arc<ClientConfig>) -> io::Result<Vec<String>> {
+pub fn list(config: &Arc<ClientConfig>) -> io::Result<Vec<Contract>> {
     trading(&Client::connect(REST, config.clone())?.ok("/fapi/v1/exchangeInfo")?)
 }
 
@@ -155,7 +183,7 @@ impl Slow {
             }
         };
         let mut added = false;
-        for name in new {
+        for Contract { name, .. } in new {
             if !self.names.contains(&name) {
                 eprintln!("new listing {name}");
                 let _ = self.cmds.send(Cmd::Coin(name.as_bytes().to_vec()));
@@ -208,9 +236,20 @@ mod tests {
     #[test]
     fn trading_without_a_settlement_date() {
         let body = br#"{"symbols":[
-            {"symbol":"AUSDT","status":"TRADING","deliveryDate":4133404800000},
+            {"symbol":"AUSDT","status":"TRADING","deliveryDate":4133404800000,"filters":[
+                {"filterType":"PRICE_FILTER","tickSize":"0.10"},{"filterType":"LOT_SIZE","stepSize":"0.001"},
+                {"filterType":"MIN_NOTIONAL","notional":"5"}]},
             {"symbol":"BUSDT","status":"SETTLING","deliveryDate":4133404800000},
             {"symbol":"CUSDT","status":"TRADING","deliveryDate":1813910400000}]}"#;
-        assert_eq!(trading(body).unwrap(), ["AUSDT"]);
+        let got = trading(body).unwrap();
+        assert_eq!(
+            got,
+            [Contract {
+                name: "AUSDT".into(),
+                tick: 10_000_000,
+                lot: 100_000,
+                min_usd: 500_000_000
+            }]
+        );
     }
 }

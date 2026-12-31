@@ -1,12 +1,14 @@
-//! One WebSocket over TLS. The unbuffered API of `rustls` decrypts into buffers made at the start, so a read on the first thread
-//! allocates nothing; connecting and subscribing (which do) happen on the slow thread, and the ready connection is handed over.
+//! One WebSocket over TLS. `rustls` makes the handshake and then hands its keys to [`crate::record`], which opens records in
+//! place in buffers made at the start: a read on the first thread allocates nothing. Connecting and subscribing (which do) happen
+//! on the slow thread, and the ready connection is handed over.
 
 use crate::clock::now_ns;
+use crate::record::{self, Half};
 use crate::ws;
 use rustls::client::UnbufferedClientConnection;
 use rustls::pki_types::ServerName;
 use rustls::unbuffered::{ConnectionState, UnbufferedStatus};
-use rustls::ClientConfig;
+use rustls::{ClientConfig, ProtocolVersion};
 use std::io;
 use std::net::{TcpStream, ToSocketAddrs};
 use std::os::fd::{AsRawFd, RawFd};
@@ -26,20 +28,17 @@ pub struct Stamp {
 
 pub struct Conn {
     sock: TcpStream,
-    tls: UnbufferedClientConnection,
+    /// Encrypted bytes not yet opened.
     inc: Box<[u8]>,
     inc_len: usize,
     plain: Box<[u8]>,
     plain_len: usize,
-    /// TLS bytes on their way out.
+    /// A client frame before and after sealing.
+    frame: Box<[u8]>,
     out: Box<[u8]>,
-    out_len: usize,
-    /// Plaintext waiting for the handshake to end, or for its turn.
-    app: Box<[u8]>,
-    app_len: usize,
+    rx: Half,
+    tx: Half,
     mask: u32,
-    /// Set once the handshake is done and application data may pass.
-    open: bool,
 }
 
 fn bad(e: impl std::fmt::Display) -> io::Error {
@@ -107,8 +106,70 @@ fn send_all(fd: RawFd, mut b: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
+/// The TLS handshake over the socket: what was read past it stays in `inc`; the keys of both directions.
+fn handshake(
+    sock: &TcpStream,
+    config: Arc<ClientConfig>,
+    host: &str,
+    inc: &mut [u8],
+    inc_len: &mut usize,
+    deadline: Instant,
+) -> io::Result<(Half, Half)> {
+    let name = ServerName::try_from(host.to_string()).map_err(bad)?;
+    let mut config = (*config).clone();
+    config.enable_secret_extraction = true;
+    let mut tls = UnbufferedClientConnection::new(Arc::new(config), name).map_err(bad)?;
+    let mut out = vec![0u8; OUT];
+    let mut out_len = 0;
+    loop {
+        let incoming = inc.get_mut(..*inc_len).unwrap_or(&mut []);
+        let UnbufferedStatus { discard, state } = tls.process_tls_records(incoming);
+        let (mut need, mut done) = (false, false);
+        match state.map_err(bad)? {
+            ConnectionState::EncodeTlsData(mut encode) => {
+                let free = out.get_mut(out_len..).unwrap_or(&mut []);
+                out_len += encode.encode(free).map_err(|e| bad(format!("{e:?}")))?;
+            }
+            ConnectionState::TransmitTlsData(transmit) => {
+                send_all(sock.as_raw_fd(), out.get(..out_len).unwrap_or(&[]))?;
+                out_len = 0;
+                transmit.done();
+            }
+            ConnectionState::BlockedHandshake => need = true,
+            ConnectionState::WriteTraffic(_) => done = true,
+            _ => return Err(bad("the handshake did not end as it should")),
+        }
+        if discard > 0 {
+            inc.copy_within(discard..*inc_len, 0);
+            *inc_len -= discard;
+        }
+        if done {
+            break;
+        }
+        if need {
+            if Instant::now() > deadline {
+                return Err(bad("no handshake in 10 s"));
+            }
+            let free = inc.get_mut(*inc_len..).unwrap_or(&mut []);
+            match receive(sock.as_raw_fd(), free)? {
+                None => std::thread::sleep(Duration::from_millis(1)),
+                Some((0, _)) => return Err(bad("closed in the handshake")),
+                Some((n, _)) => *inc_len += n,
+            }
+        }
+    }
+    if tls.protocol_version() != Some(ProtocolVersion::TLSv1_3) {
+        return Err(bad("not TLS 1.3"));
+    }
+    // The rest of the kernel-offload hand-over is not needed: tickets are passed over and new keys end the connection.
+    let (secrets, _) = tls.dangerous_into_kernel_connection().map_err(bad)?;
+    let (tx_seq, tx) = secrets.tx;
+    let (rx_seq, rx) = secrets.rx;
+    Ok((Half::new(rx_seq, &rx)?, Half::new(tx_seq, &tx)?))
+}
+
 impl Conn {
-    /// TCP, TLS and the upgrade to `path`, blocking up to 10 s. Allocates.
+    /// TCP, TLS 1.3 and the upgrade to `path`, blocking up to 10 s each. Allocates.
     pub fn open(
         host: &str,
         port: u16,
@@ -138,31 +199,31 @@ impl Conn {
                 return Err(io::Error::last_os_error());
             }
         }
-        let name = ServerName::try_from(host.to_string()).map_err(bad)?;
-        let tls = UnbufferedClientConnection::new(config, name).map_err(bad)?;
+        let mut inc = vec![0; IN].into_boxed_slice();
+        let mut inc_len = 0;
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let (rx, tx) = handshake(&sock, config, host, &mut inc, &mut inc_len, deadline)?;
         let mut c = Conn {
             sock,
-            tls,
-            inc: vec![0; IN].into_boxed_slice(),
-            inc_len: 0,
+            inc,
+            inc_len,
             plain: vec![0; PLAIN].into_boxed_slice(),
             plain_len: 0,
+            frame: vec![0; OUT].into_boxed_slice(),
             out: vec![0; OUT].into_boxed_slice(),
-            out_len: 0,
-            app: vec![0; OUT / 2].into_boxed_slice(),
-            app_len: 0,
+            rx,
+            tx,
             mask: now_ns() as u32 | 1,
-            open: false,
         };
         let request = format!(
             "GET {path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: alpha-bot\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
              Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n"
         );
-        c.queue(request.as_bytes())?;
+        let n = c.tx.seal(request.as_bytes(), &mut c.out)?;
+        send_all(c.sock.as_raw_fd(), c.out.get(..n).unwrap_or(&[]))?;
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
-            c.fill()?;
-            c.drive()?;
+            c.open_records()?;
             let got = c.plain.get(..c.plain_len).unwrap_or(&[]);
             if let Some(at) = got.windows(4).position(|w| w == b"\r\n\r\n") {
                 if !got.starts_with(b"HTTP/1.1 101") {
@@ -174,7 +235,9 @@ impl Conn {
             if Instant::now() > deadline {
                 return Err(bad("no answer to the upgrade in 10 s"));
             }
-            std::thread::sleep(Duration::from_millis(1));
+            if c.fill()?.is_none() {
+                std::thread::sleep(Duration::from_millis(1));
+            }
         }
     }
 
@@ -182,35 +245,26 @@ impl Conn {
         self.sock.as_raw_fd()
     }
 
-    fn queue(&mut self, b: &[u8]) -> io::Result<()> {
-        let end = self.app_len + b.len();
-        self.app
-            .get_mut(self.app_len..end)
-            .ok_or_else(|| bad("too much to send at once"))?
-            .copy_from_slice(b);
-        self.app_len = end;
-        Ok(())
-    }
-
-    fn queue_frame(&mut self, opcode: u8, payload: &[u8]) -> io::Result<()> {
+    /// One frame of ours, sealed and sent.
+    fn send_frame(&mut self, opcode: u8, payload: &[u8]) -> io::Result<()> {
         self.mask = self
             .mask
             .wrapping_mul(0x0019_660d)
             .wrapping_add(0x3c6e_f35f);
-        let free = self.app.get_mut(self.app_len..).unwrap_or(&mut []);
-        let n = ws::client(free, opcode, payload, self.mask)
+        let n = ws::client(&mut self.frame, opcode, payload, self.mask)
             .ok_or_else(|| bad("too much to send at once"))?;
-        self.app_len += n;
-        Ok(())
+        let n = self
+            .tx
+            .seal(self.frame.get(..n).unwrap_or(&[]), &mut self.out)?;
+        send_all(self.sock.as_raw_fd(), self.out.get(..n).unwrap_or(&[]))
     }
 
     /// A text message (a subscription).
     pub fn send_text(&mut self, text: &str) -> io::Result<()> {
-        self.queue_frame(ws::TEXT, text.as_bytes())?;
-        self.drive()
+        self.send_frame(ws::TEXT, text.as_bytes())
     }
 
-    /// One non-blocking read into the buffer of TLS bytes; `None` = nothing came.
+    /// One non-blocking read into the buffer of encrypted bytes; `None` = nothing came.
     fn fill(&mut self) -> io::Result<Option<Stamp>> {
         let free = self.inc.get_mut(self.inc_len..).unwrap_or(&mut []);
         if free.is_empty() {
@@ -233,61 +287,35 @@ impl Conn {
         }
     }
 
-    /// Runs TLS over what is in the buffer: plaintext is appended to `plain`, queued bytes leave.
-    fn drive(&mut self) -> io::Result<()> {
+    /// Opens every whole record in the buffer: application data is appended to `plain`.
+    fn open_records(&mut self) -> io::Result<()> {
         let mut from = 0;
         loop {
-            let fd = self.sock.as_raw_fd();
-            let incoming = self.inc.get_mut(from..self.inc_len).unwrap_or(&mut []);
-            let UnbufferedStatus { mut discard, state } = self.tls.process_tls_records(incoming);
-            let mut more = true;
-            match state.map_err(bad)? {
-                ConnectionState::ReadTraffic(mut read) => {
-                    while let Some(record) = read.next_record() {
-                        let record = record.map_err(bad)?;
-                        discard += record.discard;
-                        let end = self.plain_len + record.payload.len();
-                        self.plain
-                            .get_mut(self.plain_len..end)
-                            .ok_or_else(|| bad("a message larger than the buffer"))?
-                            .copy_from_slice(record.payload);
-                        self.plain_len = end;
-                    }
+            let rest = self.inc.get_mut(from..self.inc_len).unwrap_or(&mut []);
+            let Some(o) = self.rx.open(rest)? else { break };
+            let content = rest.get(o.start..o.end).unwrap_or(&[]);
+            match o.kind {
+                record::APPLICATION => {
+                    let end = self.plain_len + content.len();
+                    self.plain
+                        .get_mut(self.plain_len..end)
+                        .ok_or_else(|| bad("a message larger than the buffer"))?
+                        .copy_from_slice(content);
+                    self.plain_len = end;
                 }
-                ConnectionState::EncodeTlsData(mut encode) => {
-                    let free = self.out.get_mut(self.out_len..).unwrap_or(&mut []);
-                    self.out_len += encode.encode(free).map_err(|e| bad(format!("{e:?}")))?;
+                // Session tickets are passed over; new keys end the connection.
+                record::HANDSHAKE if content.first() == Some(&record::KEY_UPDATE) => {
+                    return Err(bad("the server changes its keys"));
                 }
-                ConnectionState::TransmitTlsData(transmit) => {
-                    send_all(fd, self.out.get(..self.out_len).unwrap_or(&[]))?;
-                    self.out_len = 0;
-                    transmit.done();
-                }
-                ConnectionState::WriteTraffic(mut write) => {
-                    self.open = true;
-                    if self.app_len > 0 {
-                        let app = self.app.get(..self.app_len).unwrap_or(&[]);
-                        let n = write
-                            .encrypt(app, &mut self.out)
-                            .map_err(|e| bad(format!("{e:?}")))?;
-                        send_all(fd, self.out.get(..n).unwrap_or(&[]))?;
-                        self.app_len = 0;
-                    }
-                    more = discard > 0;
-                }
-                ConnectionState::BlockedHandshake => more = false,
-                ConnectionState::PeerClosed | ConnectionState::Closed => {
+                record::ALERT => {
                     return Err(io::Error::new(
                         io::ErrorKind::UnexpectedEof,
                         "TLS closed by the other end",
                     ));
                 }
-                _ => more = false,
+                _ => {}
             }
-            from += discard;
-            if !more {
-                break;
-            }
+            from += o.used;
         }
         if from > 0 {
             self.inc.copy_within(from..self.inc_len, 0);
@@ -306,7 +334,7 @@ impl Conn {
         let Some(stamp) = self.fill()? else {
             return Ok(false);
         };
-        self.drive()?;
+        self.open_records()?;
         let mut at = 0;
         loop {
             let rest = self.plain.get(at..self.plain_len).unwrap_or(&[]);
@@ -320,10 +348,7 @@ impl Conn {
                     if let (Some(to), Some(src)) = (echo.get_mut(..n), payload.get(..n)) {
                         to.copy_from_slice(src);
                     }
-                    let n = echo.get(..n).map_or(0, <[u8]>::len);
-                    self.queue_frame(ws::PONG, echo.get(..n).unwrap_or(&[]))?;
-                    at += f.end;
-                    continue;
+                    self.send_frame(ws::PONG, echo.get(..n).unwrap_or(&[]))?;
                 }
                 ws::PONG => {}
                 ws::CLOSE => {
@@ -334,9 +359,6 @@ impl Conn {
             at += f.end;
         }
         self.consume(at);
-        if self.app_len > 0 && self.open {
-            self.drive()?;
-        }
         Ok(true)
     }
 }

@@ -10,7 +10,8 @@ use crate::core::Core;
 use crate::ids::{Ids, Seen};
 use crate::parse::{self, Parsed, Symbols, MAX_COINS};
 use crate::ring::Producer;
-use alpha_bot::types::{Coin, Event, Note, Out, Print, Timed, NS_IN_MS};
+use alpha_bot::coin::Rules;
+use alpha_bot::types::{Coin, Event, Note, Out, Print, Px, Timed, NS_IN_MS};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
@@ -95,6 +96,15 @@ pub enum Cmd {
     },
     /// A new listing: it takes the next index of the table.
     Coin(Vec<u8>),
+    Rules {
+        coin: Coin,
+        rules: Rules,
+    },
+    /// `(open time, close)` of past minutes.
+    Closes {
+        coin: Coin,
+        closes: Vec<(i64, Px)>,
+    },
 }
 
 #[derive(Clone, Copy, Default)]
@@ -297,6 +307,12 @@ impl<C: Core> Engine<C> {
         match cmd {
             Cmd::Coin(name) => {
                 self.hub.sym.insert(&name);
+            }
+            Cmd::Rules { coin, rules } => self.hub.core.rules(coin, rules),
+            Cmd::Closes { coin, closes } => {
+                for (open_ms, px) in closes {
+                    self.hub.core.minute_close(coin, open_ms, px);
+                }
             }
             Cmd::Link { slot, conn } => {
                 let now = now_ns();
