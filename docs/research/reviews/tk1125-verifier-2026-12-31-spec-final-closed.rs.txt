@@ -1,0 +1,1127 @@
+//! TK-1125: the second engine, written from `spec-v10.md` (v11), sections 0 - 16, alone. Version 4, one grid.
+//! `sfv --day 2026-04-14 --last 2026-12-30 --store D --m42 D --quotes F --out DIR [--phase 125] [--threads 6]`
+//! Each choice the text leaves is marked `CHOICE` and listed in the record.
+use std::collections::HashMap;
+use std::fmt::Write as _;
+use std::fs;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
+
+const DAY: i64 = 86_400_000;
+const ROAD: i64 = 4;
+const MAKER: f64 = 0.00014;
+const TAKER: f64 = 0.00035;
+const BANDS: [f64; 14] = [0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0];
+
+fn days_of(s: &str) -> i64 {
+    let v: Vec<i64> = s.split('-').map(|x| x.parse().unwrap()).collect();
+    let (y, m, d) = (if v[1] <= 2 { v[0] - 1 } else { v[0] }, v[1], v[2]);
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468
+}
+fn date_of(z: i64) -> String {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    format!("{:04}-{:02}-{:02}", yoe + era * 400 + i64::from(m <= 2), m, d)
+}
+
+#[derive(Default)]
+struct Tape {
+    t: Vec<i64>,
+    p: Vec<i64>,
+    q: Vec<f64>,
+    /// the taker sold (the buyer was the maker)
+    sell: Vec<bool>,
+}
+fn varint(b: &[u8], i: &mut usize) -> u64 {
+    let (mut r, mut s) = (0u64, 0u32);
+    loop {
+        let c = b[*i];
+        *i += 1;
+        r |= u64::from(c & 0x7f) << s;
+        if c < 0x80 {
+            return r;
+        }
+        s += 7;
+    }
+}
+/// One day of the tick store; returns the span of its prints, None = no file.
+fn load(tp: &mut Tape, store: &str, coin: &str, day: i64) -> Option<(usize, usize)> {
+    let f = fs::read(format!("{store}/{coin}/{coin}-{}.tk", date_of(day))).ok()?;
+    let u = |o: usize| u32::from_le_bytes(f[o..o + 4].try_into().unwrap()) as usize;
+    assert!(&f[..4] == b"TK42" && u(4) == 2, "{coin}: store version");
+    let (n, ra, ca, dec, rq, cq) = (u(28), u(64), u(68), u(76), u(88), u(92));
+    let step = u64::from_le_bytes(f[80..88].try_into().unwrap());
+    let a = zstd::bulk::decompress(&f[96..96 + ca], ra).unwrap();
+    let qb = zstd::bulk::decompress(&f[96 + ca..96 + ca + cq], rq).unwrap();
+    let mut px = i64::from_le_bytes(a[..8].try_into().unwrap());
+    let g = i64::from_le_bytes(a[8..16].try_into().unwrap());
+    let s0 = tp.t.len();
+    let (mut off, mut i, mut k) = (0i64, 16usize, 0usize);
+    let div = 10f64.powi(dec as i32);
+    for _ in 0..n {
+        let z = varint(&a, &mut i);
+        px += ((z >> 1) as i64 ^ -((z & 1) as i64)) * g;
+        let w = varint(&a, &mut i);
+        off += (w >> 1) as i64;
+        tp.t.push(day * DAY + off);
+        tp.p.push(px);
+        tp.sell.push(w & 1 == 1);
+        tp.q.push((varint(&qb, &mut k) * step) as f64 / div);
+    }
+    Some((s0, tp.t.len()))
+}
+
+/// 1.1: the coarsest of {1,2,5}x10^k, not over a tenth of the first print, with at most floor(n/5) prints off it.
+fn grid_step(p: &[i64]) -> Option<i64> {
+    let first = *p.first()?;
+    let allow = p.len() / 5;
+    let mut c = Vec::new();
+    let mut k = 1i64;
+    while k <= first {
+        for m in [1, 2, 5] {
+            if m * k * 10 <= first {
+                c.push(m * k);
+            }
+        }
+        k *= 10;
+    }
+    c.sort_unstable();
+    for &s in c.iter().rev() {
+        let mut off = 0usize;
+        if p.iter().all(|x| {
+            off += usize::from(x % s != 0);
+            off <= allow
+        }) {
+            return Some(s);
+        }
+    }
+    Some(1)
+}
+
+#[derive(Clone, Copy)]
+struct Quote {
+    bid: f64,
+    ask: f64,
+    age: f64,
+    b: [f64; 14],
+    a: [f64; 14],
+}
+type Quotes = HashMap<(String, i64), Quote>;
+fn read_quotes(path: &str) -> Quotes {
+    let mut h = Quotes::new();
+    let Ok(s) = fs::read_to_string(path) else { return h };
+    for l in s.lines() {
+        let sep = if l.contains('\t') { '\t' } else { ',' };
+        let v: Vec<&str> = l.split(sep).collect();
+        let Ok(t) = v[0].trim().parse::<f64>() else { continue };
+        let f = |i: usize| v[i].trim().parse::<f64>().unwrap_or(f64::NAN);
+        let mut q = Quote { bid: f(1), ask: f(2), age: f(3), b: [0.0; 14], a: [0.0; 14] };
+        for i in 0..14 {
+            q.b[i] = f(5 + i);
+            q.a[i] = f(19 + i);
+        }
+        h.insert((v[33].trim().to_string(), t as i64), q);
+    }
+    h
+}
+
+/// $ of the book inside the distance `d` (a share of the best), spread evenly between the kept distances.
+fn cum(c: &[f64; 14], d: f64) -> f64 {
+    let d = d * 100.0;
+    if d <= 0.0 {
+        return 0.0;
+    }
+    let (mut x0, mut y0) = (0.0, 0.0);
+    for i in 0..14 {
+        if d <= BANDS[i] {
+            return y0 + (c[i] - y0) * (d - x0) / (BANDS[i] - x0);
+        }
+        (x0, y0) = (BANDS[i], c[i]);
+    }
+    y0
+}
+/// The stored arithmetic of 11.4, `--walk top`: our coins are $ at the best price; what lies past 10 % is priced 12 % from it.
+fn walk_top(q: &Quote, side: i64, coins: f64, cap: f64) -> f64 {
+    let (best, c) = if side > 0 { (q.bid, &q.b) } else { (q.ask, &q.a) };
+    let sg = side as f64;
+    let gone = cum(c, (best - cap) * sg / best);
+    let lost = |usd: f64| {
+        let (mut x0, mut y0, mut sum) = (0.0, 0.0, 0.0);
+        for i in 0..14 {
+            let x1 = BANDS[i] / 100.0;
+            let g = (usd - y0).max(0.0).min(c[i] - y0);
+            if c[i] > y0 {
+                sum += g * (x0 + (x1 - x0) * g / (c[i] - y0) / 2.0);
+            }
+            (x0, y0) = (x1, c[i]);
+        }
+        sum + (usd - y0).max(0.0) * 0.12
+    };
+    let usd = coins * best;
+    let px = best * (1.0 - sg * (lost(gone + usd) - lost(gone)) / usd);
+    if side > 0 { px.min(cap) } else { px.max(cap) }
+}
+/// 11.4: `coins` sold (side = the lot's, +1 sells into the bids) into the book past the price `cap`; None = past 10 %.
+fn walk(q: &Quote, side: i64, coins: f64, cap: f64) -> Option<f64> {
+    let (best, c) = if side > 0 { (q.bid, &q.b) } else { (q.ask, &q.a) };
+    let sg = side as f64;
+    let d0 = ((best - cap) * sg / best).max(0.0);
+    if d0 > 0.10 {
+        return None;
+    }
+    let (mut left, mut got) = (coins, 0.0);
+    let (mut x0, mut y0) = (0.0, 0.0);
+    for i in 0..14 {
+        let (x1, y1) = (BANDS[i] / 100.0, c[i]);
+        if x1 > d0 && y1 > y0 {
+            let rho = (y1 - y0) / (x1 - x0);
+            let lo = x0.max(d0);
+            // the $ at a distance x stand at best x (1 - side x)
+            let have = if side > 0 { ((1.0 - lo) / (1.0 - x1)).ln() } else { ((1.0 + x1) / (1.0 + lo)).ln() } * rho / best;
+            if have >= left {
+                let k = left * best / rho;
+                let x = if side > 0 { 1.0 - (1.0 - lo) * (-k).exp() } else { (1.0 + lo) * k.exp() - 1.0 };
+                got += rho * (x - lo);
+                left = 0.0;
+                break;
+            }
+            got += rho * (x1 - lo);
+            left -= have;
+        }
+        (x0, y0) = (x1, y1);
+    }
+    (left <= 0.0).then(|| got / coins)
+}
+
+struct Coin<'a> {
+    name: &'a str,
+    tp: Tape,
+    step: i64,
+    phase: i64,
+    quotes: &'a Quotes,
+    levels: &'a HashMap<(String, i64), f64>,
+    /// second pass, `--sale print`: the hole closed (9A), see `sale`
+    by_print: bool,
+    top: bool,
+    /// `--binary`: the stored engine's rounding at exactly 5 and 2 % (R1)
+    binary: bool,
+    whole: bool,
+    /// when the last flight ended
+    gone: i64,
+    /// `--alt N`: the other reading of choice KN, one at a time
+    alt: u32,
+    asks: Vec<String>,
+    need: Vec<i64>,
+}
+impl Coin<'_> {
+    fn first_at(&self, ms: i64) -> usize {
+        self.tp.t.partition_point(|&x| x < ms)
+    }
+    /// strictly past by more than half a step (side +1: under)
+    fn beyond(&self, p: i64, x: i64, side: i64) -> bool {
+        2 * (x - p) * side > self.step
+    }
+    /// equal 2 % counts: exact integers (CHOICE: the rule of the text, not the binary rounding of R1)
+    fn back(&self, p: i64, ext: i64, side: i64) -> bool {
+        if self.binary {
+            return side as f64 * ((p as f64 / 1e8) / (ext as f64 / 1e8) - 1.0) >= 0.02;
+        }
+        (p - ext) * side * 50 >= ext
+    }
+    fn blown(&self, p: i64, q: i64, side: i64) -> bool {
+        if self.binary {
+            return side as f64 * ((p as f64 / 1e8) / (q as f64 / 1e8) - 1.0) <= -0.05;
+        }
+        (q - p) * side * 20 >= q
+    }
+    fn quote(&mut self, ms: i64) -> Option<Quote> {
+        match self.quotes.get(&(self.name.to_string(), ms)) {
+            Some(q) => (!q.bid.is_nan() && !q.ask.is_nan()).then_some(*q),
+            None => {
+                self.need.push(ms);
+                None
+            }
+        }
+    }
+    /// 11.1 - 11.3: the end of the bar after which a position opened at `ms` leaves; None = never on the tape.
+    fn wave_end(&self, ms: i64, side: i64, f: f64, s: f64, g: f64) -> Option<i64> {
+        let bar = |t: i64| (t - self.phase).div_euclid(250);
+        let b0 = bar(ms);
+        let mut b = (b0 - (40.0 * s) as i64).max(bar(self.tp.t[0]));
+        let end_of = |b: i64| (b + 1) * 250 + self.phase;
+        let mut i = self.first_at(end_of(b));
+        let last = bar(*self.tp.t.last()?);
+        let mut c = self.tp.p[i - 1] as f64;
+        let (mut ef, mut es, mut sg) = (c, c, 0.0);
+        let (kf, ks, kg) = (2.0 / (f + 1.0), 2.0 / (s + 1.0), 2.0 / (g + 1.0));
+        let (mut prev, mut crossed) = (0.0f64, false);
+        while b < last {
+            b += 1;
+            let e = end_of(b);
+            while i < self.tp.t.len() && self.tp.t[i] < e {
+                i += 1;
+            }
+            c = self.tp.p[i - 1] as f64;
+            ef += kf * (c - ef);
+            es += ks * (c - es);
+            let m = ef - es;
+            sg += kg * (m - sg);
+            let h = (m - sg) * side as f64;
+            if b >= b0 {
+                // CHOICE: a bar that falls from favour straight through zero is «lower than the one before» too
+                if crossed && prev > 0.0 && h < prev && (self.alt != 15 || h > 0.0) {
+                    return Some(e);
+                }
+                if prev <= 0.0 && h > 0.0 {
+                    crossed = true;
+                }
+            }
+            prev = h;
+        }
+        None
+    }
+}
+
+#[derive(Clone, Default)]
+struct Send {
+    coin: String,
+    side: i64,
+    blow: i64,
+    ms: i64,
+    px: i64,
+    ext: i64,
+    refp: i64,
+    attempt: u32,
+    refused: bool,
+    judged: bool,
+    listed: bool,
+}
+#[derive(Clone, Default)]
+struct Lot {
+    s: Send,
+    fill: i64,
+    fill_i: usize,
+    dist: f64,
+    listed: bool,
+    still: bool,
+    cap: f64,
+    grant: f64,
+    factor: f64,
+    b_usd: f64,
+    how: &'static str,
+    exit_ms: i64,
+    exit_px: f64,
+    raw_px: f64,
+    out_ms: i64,
+    take_share: f64,
+    take_px: f64,
+    take_ms: i64,
+    lim_share: f64,
+    book: &'static str,
+    level: f64,
+    usd: f64,
+    pnl: f64,
+    room: bool,
+    b_share: f64,
+    b_usd_lot: f64,
+    b_pnl: f64,
+    b_room: bool,
+}
+
+impl Coin<'_> {
+    /// 6.3: (refused, a picture was asked and answered).
+    fn refused(&mut self, a: i64, px: i64, side: i64) -> (bool, bool) {
+        let known = self.quotes.contains_key(&(self.name.to_string(), a));
+        let b = if self.alt == 60 { a - 1 } else { a };
+        let Some(q) = self.quote(b) else { return (false, known) };
+        if self.alt == 6 && q.age > 2000.0 {
+            return (false, known);
+        }
+        let stamp = b - q.age as i64;
+        let sg = side as f64;
+        let mut best = if side > 0 { q.ask } else { q.bid } * 1e8;
+        let mut tail: Option<f64> = None;
+        for j in self.first_at(stamp + 1)..self.first_at(a + 1) {
+            let past = if self.alt == 7 { sg * self.step as f64 } else { 0.0 };
+            let p = self.tp.p[j] as f64 + past;
+            if (p - best) * sg > 0.0 {
+                best = p;
+            }
+            let met = self.tp.sell[j] == (side < 0);
+            tail = if met { Some(p - past) } else { tail.map(|x| if (p - x) * sg > 0.0 { p } else { x }) };
+        }
+        let lim = px as f64 + sg * self.step as f64 / 2.0;
+        let hit = |x: f64| (lim - x) * sg >= -1e-6;
+        (hit(best) || tail.is_some_and(hit), true)
+    }
+
+    /// Sections 3 - 7 for one blow. `i0` = the blow's print, `r` = the reference print.
+    fn flight(&mut self, i0: usize, r: usize, side: i64, sends: &mut Vec<Send>) -> Option<Lot> {
+        let n = self.tp.t.len();
+        let refp = self.tp.p[r];
+        let (mut ext, mut ei) = (refp, r);
+        for j in r..=i0 {
+            if self.beyond(self.tp.p[j], ext, side) {
+                (ext, ei) = (self.tp.p[j], j);
+            }
+        }
+        let life = |c: &Self, i: usize| c.wave_end(c.tp.t[i], side, 6.0, 52.0, 21.0).map_or(i64::MAX, |e| e + ROAD);
+        let mut end = life(self, i0);
+        let (mut j, mut bounced, mut attempt) = (i0 + 1, false, 0u32);
+        loop {
+            // wait for a whole ms that ends 2 % back; a new extreme starts the life again
+            let mut ms = loop {
+                if j >= n || (self.tp.t[j] > end && self.alt != 5) {
+                    return None;
+                }
+                let m = self.tp.t[j];
+                let mut last = 0;
+                while j < n && self.tp.t[j] == m {
+                    if self.beyond(self.tp.p[j], ext, side) {
+                        (ext, ei, bounced) = (self.tp.p[j], j, false);
+                        end = life(self, j);
+                    }
+                    last = self.tp.p[j];
+                    j += 1;
+                }
+                if self.back(last, ext, side) {
+                    bounced = true;
+                    break m;
+                }
+            };
+            loop {
+                attempt += 1;
+                // 5.2
+                let v = ext as i128 * if side > 0 { 10_005 } else { 9_995 };
+                let d = 10_000 * self.step as i128;
+                let px = (if side > 0 { v.div_euclid(d) } else { -((-v).div_euclid(d)) }) as i64 * self.step;
+                let a = ms + ROAD;
+                let (refused, judged) = self.refused(a, px, side);
+                let s = Send { coin: self.name.to_string(), side, blow: self.tp.t[i0], ms, px, ext, refp, attempt, refused, judged, listed: false };
+                sends.push(s.clone());
+                if !refused {
+                    let mut k = self.first_at(a + 1);
+                    while k < n && self.tp.t[k] <= end {
+                        let m = self.tp.t[k];
+                        let (mut by, mut met) = (usize::MAX, false);
+                        while k < n && self.tp.t[k] == m {
+                            if by == usize::MAX && self.beyond(self.tp.p[k], px, side) {
+                                by = k;
+                            }
+                            met |= self.tp.sell[k] == (side > 0) && (px - self.tp.p[k]) * side >= 0;
+                            k += 1;
+                        }
+                        if by != usize::MAX && met {
+                            self.gone = m;
+                            let by = if self.alt == 9 { self.first_at(m) } else { by };
+                            return Some(Lot { s, fill: m, fill_i: by, ..Lot::default() });
+                        }
+                    }
+                    self.gone = end;
+                    return None;
+                }
+                // 6.4 - 6.5: the news at arrival + 4, that ms read whole
+                let news = a + ROAD;
+                while j < n && self.tp.t[j] <= news {
+                    let m = self.tp.t[j];
+                    let mut last = 0;
+                    while j < n && self.tp.t[j] == m {
+                        if self.beyond(self.tp.p[j], ext, side) {
+                            (ext, ei, bounced) = (self.tp.p[j], j, false);
+                        }
+                        last = self.tp.p[j];
+                        j += 1;
+                    }
+                    bounced |= self.back(last, ext, side);
+                }
+                let old = end;
+                end = life(self, ei.max(i0));
+                if self.alt == 8 && news > old {
+                    return None;
+                }
+                if news > end {
+                    return None;
+                }
+                if !bounced {
+                    break;
+                }
+                ms = news;
+            }
+        }
+    }
+
+    /// 11.4: the price a sale of `coins` pays when its print stands at ms `t`.
+    fn charge(&mut self, t: i64, coins: f64, side: i64, lot: &mut Lot) -> f64 {
+        let (a, b) = (self.first_at(t), self.first_at(t + 1));
+        let own = (a..b).rev().find(|&k| self.tp.sell[k] == (side > 0));
+        let any = self.tp.p[b - 1] as f64;
+        let sg = side as f64;
+        let first = (a..b).find(|&k| self.tp.sell[k] == (side > 0)).map_or(any, |k| self.tp.p[k] as f64);
+        let two = first - sg * 2.0 * self.step as f64;
+        match self.quote(t) {
+            Some(q) if q.age <= 2000.0 => {
+                let cap = match own {
+                    Some(k) if q.age > 0.0 => self.tp.p[k] as f64,
+                    _ => any,
+                };
+                lot.book = "book";
+                if self.top {
+                    return walk_top(&q, side, coins, cap / 1e8) * 1e8;
+                }
+                walk(&q, side, coins, cap / 1e8).map_or_else(
+                    || {
+                        lot.book = "deep";
+                        cap * (1.0 - sg * 0.12)
+                    },
+                    |x| x * 1e8,
+                )
+            }
+            _ => {
+                lot.book = "none";
+                two
+            }
+        }
+    }
+    /// 9A: the book's sale at the moment `m`, held to the tape's last print of any side.
+    fn sale(&mut self, m: i64, coins: f64, side: i64) -> Option<f64> {
+        // the sale's moment: `m` itself, or the first print of the exit's side at or after it
+        let m = if self.by_print { self.tp.t[(self.first_at(m)..self.tp.t.len()).find(|&k| self.tp.sell[k] == (side > 0))?] } else { m };
+        let last = self.tp.p[self.first_at(m + 1) - 1] as f64;
+        let q = self.quote(m)?;
+        if q.age > 2000.0 {
+            return None;
+        }
+        if self.top {
+            return Some(walk_top(&q, side, coins, last / 1e8) * 1e8);
+        }
+        walk(&q, side, coins, last / 1e8).map(|x| x * 1e8)
+    }
+
+    /// Sections 8 - 11 for one filled lot. `used` = $ of each print already granted (8.2).
+    fn close(&mut self, l: &mut Lot, used: &mut HashMap<usize, f64>) {
+        let (side, sg) = (l.s.side, l.s.side as f64);
+        let px = l.s.px as f64;
+        l.dist = (0.25 * (l.s.ext as f64 / l.s.refp as f64 - 1.0).abs()).clamp(0.003, 0.05);
+        l.level = px * (1.0 - sg * l.dist);
+        let want = (5.0 / (l.dist + 0.00049)).min(500.0);
+        for k in self.first_at(l.fill)..self.first_at(l.fill + 1000) {
+            if self.tp.sell[k] == (side > 0) && (l.s.px - self.tp.p[k]) * side >= 0 {
+                let u = used.entry(k).or_insert(0.0);
+                let free = if self.alt == 10 { px } else { self.tp.p[k] as f64 } / 1e8 * self.tp.q[k] - *u;
+                l.cap += free;
+                let g = free.min(want - l.grant).max(0.0);
+                *u += g;
+                l.grant += g;
+            }
+        }
+        // 8.3
+        l.factor = 1.0;
+        self.asks.push(format!("{}\t{side}\t{}\t{}\t{}", self.name, l.s.ms - 1, l.s.ext as f64 / 1e8, l.level / 1e8));
+        if let Some(q) = self.quote(l.s.ms - 1) {
+            let (best, c) = if side > 0 { (q.bid, &q.b) } else { (q.ask, &q.a) };
+            let d = |x: f64| (best - x / 1e8) * sg / best;
+            let (ds, de) = (d(l.level), d(l.s.ext as f64));
+            // CHOICE: a stop on the wrong side of the best price = a level the book cannot bound
+            if ds > 0.0 && ds <= 0.10 {
+                // `--levels`: the book's real levels, both ends counted, in place of the 14 distances
+                l.b_usd = self.levels.get(&(self.name.to_string(), l.s.ms - 1)).copied().unwrap_or_else(|| cum(c, ds) - cum(c, de));
+                l.factor = (l.b_usd / if side > 0 { 35_425.0 } else { 50_067.0 }).min(1.0);
+                if l.factor.is_nan() || !l.listed {
+                    l.factor = 1.0;
+                }
+            }
+        }
+        // 9 and 11
+        let n = self.tp.t.len();
+        let stop = (l.fill_i..n).find(|&k| (self.tp.p[k] as f64 - l.level) * sg <= l.level * 1e-12);
+        let turn = self.wave_end(l.fill, side, 12.0, 104.0, 42.0);
+        let coins = l.grant / (px / 1e8);
+        let ts = stop.map(|k| self.tp.t[k]);
+        let by_stop = ts.is_some_and(|t| turn.is_none_or(|e| t < e + if self.alt == 17 { ROAD } else { 0 }));
+        let go = if by_stop {
+            ts.unwrap_or(0).max(l.fill + ROAD)
+        } else if let Some(e) = turn {
+            e
+        } else {
+            l.how = "open";
+            return;
+        };
+        let at = go + ROAD;
+        let Some(x) = (self.first_at(at)..n).find(|&k| self.tp.sell[k] == (side > 0)) else {
+            l.how = "open";
+            return;
+        };
+        l.exit_ms = self.tp.t[x];
+        l.raw_px = self.tp.p[x] as f64;
+        l.exit_px = self.charge(l.exit_ms, coins, side, l);
+        l.out_ms = l.exit_ms;
+        l.how = if by_stop { "stop" } else { "colour" };
+        // 10: the third, before the stored exit
+        if l.listed {
+            let raw = px * (1.0 + sg * 0.025) / self.step as f64;
+            let tpx = if side > 0 { (raw - 1e-9).ceil() } else { (raw + 1e-9).floor() } * self.step as f64;
+            let mut got = 0.0;
+            for k in self.first_at(l.fill + 2 * ROAD)..self.first_at(l.exit_ms) {
+                if self.tp.sell[k] == (side < 0) && (self.tp.p[k] as f64 - tpx) * sg >= self.step as f64 - 1e-3 {
+                    got += self.tp.q[k];
+                    l.take_ms = self.tp.t[k];
+                    if got >= coins * if self.alt == 14 { 1.0 } else { l.factor } / 3.0 {
+                        break;
+                    }
+                }
+            }
+            l.take_px = tpx;
+            l.take_share = (got / (coins * l.factor).max(1e-300)).min(1.0 / 3.0 / if self.alt == 14 { l.factor.max(1.0 / 3.0) } else { 1.0 });
+        }
+        // 9A
+        if by_stop {
+            let tol = l.level * 1e-9;
+            let two = l.raw_px - sg * 2.0 * self.step as f64;
+            if (two - l.level) * sg < -tol || (l.exit_px - l.level) * sg < -tol {
+                // `--need engine`: the limit's share is counted on the size of 8.1 - 8.2, not on what is left of the lot's own
+                let left = if self.whole { coins } else { coins * l.factor * (1.0 - l.take_share) };
+                let (mut got, mut last_t) = (0.0, 0);
+                // CHOICE: the limit's 100 ms are [trigger + 4, trigger + 104)
+                for k in self.first_at(at + i64::from(self.alt == 12))..self.first_at(at + 100 + i64::from(self.alt == 120)) {
+                    if self.tp.sell[k] == (side < 0) && (self.tp.p[k] as f64 - l.level) * sg >= self.step as f64 - 1e-3 {
+                        got += self.tp.q[k];
+                        last_t = self.tp.t[k];
+                        if got >= left {
+                            break;
+                        }
+                    }
+                }
+                l.lim_share = (got / left.max(1e-300)).min(1.0) * (1.0 - l.take_share);
+                l.how = "stop9A";
+                l.out_ms = last_t;
+                let rest = (left - got).max(0.0);
+                if rest > 0.0 {
+                    let sold = if self.by_print { coins } else { rest };
+                    if let (Some(s1), Some(s2)) = (self.sale(at + 100 + ROAD, sold, side), self.sale(at, sold, side)) {
+                        l.exit_px += s1 - s2;
+                    }
+                    // the ms of the sale's print
+                    l.out_ms = (self.first_at(at + 100 + ROAD)..n).find(|&k| self.tp.sell[k] == (side > 0)).map_or(at + 104, |k| self.tp.t[k]);
+                }
+            }
+        }
+    }
+}
+
+/// $ of one lot of `usd`: the pieces (ms, $).
+fn pieces(l: &Lot, usd: f64) -> [(i64, f64); 2] {
+    let sg = l.s.side as f64;
+    let px = l.s.px as f64;
+    let leg = |share: f64, out: f64, fee: f64| usd * share * (sg * (out / px - 1.0) - MAKER - fee * out / px);
+    let rest = 1.0 - l.take_share - l.lim_share;
+    [
+        (l.take_ms, leg(l.take_share, l.take_px, MAKER)),
+        (l.out_ms, leg(l.lim_share, l.level, MAKER) + leg(rest.max(0.0), l.exit_px, TAKER)),
+    ]
+}
+
+/// 13 and 14: the deposit in the order of the fills; `brake` = the share set at the send.
+fn deal(lots: &mut [Lot], brake: bool) {
+    lots.sort_by(|a, b| (a.fill, &a.s.coin).cmp(&(b.fill, &b.s.coin)));
+    let mut done: Vec<(i64, f64)> = Vec::new();
+    let mut open: Vec<(i64, f64)> = Vec::new();
+    for l in lots.iter_mut() {
+        let mut share = 1.0;
+        if brake {
+            // CHOICE: the marks are walked piece by piece up to the send
+            let mut c: Vec<_> = done.iter().filter(|x| x.0 <= l.s.ms).copied().collect();
+            c.sort_by_key(|x| x.0);
+            let (mut sum, mut top, mut half, mut quarter) = (0.0f64, 0.0f64, false, false);
+            for (_, v) in c {
+                sum += v;
+                top = top.max(sum);
+                let f = (top - sum) / 500.0;
+                half = if half { f >= 0.02 } else { f >= 0.04 };
+                quarter = if quarter { f >= 0.035 } else { f >= 0.07 };
+            }
+            share = if quarter {
+                0.25
+            } else if half {
+                0.5
+            } else {
+                1.0
+            };
+        }
+        let want = (5.0 / (l.dist + 0.00049)).min(500.0) * share;
+        let usd = want.min(l.grant) * if l.listed { l.factor } else { 1.0 };
+        open.retain(|x| x.0 > l.fill);
+        let ok = usd > 0.0 && open.iter().map(|x| x.1).sum::<f64>() + usd <= 500.0 + 1e-9;
+        let ps = pieces(l, usd);
+        let pnl = ps[0].1 + ps[1].1;
+        if ok {
+            if l.take_share > 0.0 {
+                open.push((l.take_ms, usd * l.take_share));
+                done.push(ps[0]);
+            }
+            open.push((l.out_ms, usd * (1.0 - l.take_share)));
+            done.push(ps[1]);
+        }
+        if brake {
+            (l.b_share, l.b_usd_lot, l.b_pnl, l.b_room) = (share, usd, pnl, ok);
+        } else {
+            (l.usd, l.pnl, l.room) = (usd, pnl, ok);
+        }
+    }
+}
+
+/// 1.6: the still window; closes of the 240 whole minutes before the stick's minute.
+fn still(bars: &HashMap<i64, Vec<i64>>, tp: &Tape, blow: i64) -> bool {
+    let m1 = blow.div_euclid(60_000);
+    let (mut lo, mut hi) = (i64::MAX, 0i64);
+    for m in m1 - 240..m1 {
+        let c = match bars.get(&m.div_euclid(1440)) {
+            Some(d) => d[m.rem_euclid(1440) as usize],
+            None => {
+                let k = tp.t.partition_point(|&x| x < (m + 1) * 60_000);
+                if k > 0 && tp.t[k - 1] >= m * 60_000 {
+                    tp.p[k - 1]
+                } else {
+                    0
+                }
+            }
+        };
+        if c > 0 {
+            lo = lo.min(c);
+            hi = hi.max(c);
+        }
+    }
+    hi == 0 || (hi - lo) * 10 < lo
+}
+fn bars_of(path: &str, days: std::ops::RangeInclusive<i64>) -> HashMap<i64, Vec<i64>> {
+    let mut h = HashMap::new();
+    let Ok(f) = fs::read(path) else { return h };
+    let u = |o: usize| u32::from_le_bytes(f[o..o + 4].try_into().unwrap());
+    for k in 0..u(4) as usize {
+        let e = 12 + k * 12;
+        let d = i64::from(u(e) as i32);
+        if !days.contains(&d) {
+            continue;
+        }
+        let (o, n) = (u(e + 4) as usize, u(e + 8) as usize);
+        let raw = zstd::bulk::decompress(&f[o..o + n], 57_600).unwrap();
+        let g = |k: usize, i: usize| {
+            let mut x = 0u64;
+            for b in 0..8 {
+                x |= u64::from(raw[k * 11_520 + b * 1440 + i]) << (8 * b);
+            }
+            ((x >> 1) as i64) ^ -((x & 1) as i64)
+        };
+        let mut pc = 0i64;
+        let day = (0..1440)
+            .map(|i| {
+                pc += g(0, i) + g(3, i);
+                pc
+            })
+            .collect();
+        h.insert(d, day);
+    }
+    h
+}
+
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let get = |k: &str, d: &str| a.iter().position(|x| x == k).map_or(d.to_string(), |i| a[i + 1].clone());
+    let day = days_of(&get("--day", ""));
+    let last = days_of(&get("--last", "2026-12-30"));
+    let (store, m42, out) = (get("--store", ""), get("--m42", ""), get("--out", ""));
+    let phase: i64 = get("--phase", "125").parse().unwrap();
+    let threads: usize = get("--threads", "6").parse().unwrap();
+    // `--dump COIN:from:to` prints the tape of a span
+    let dump = get("--dump", "");
+    if !dump.is_empty() {
+        let v: Vec<&str> = dump.split(':').collect();
+        let mut tp = Tape::default();
+        load(&mut tp, &store, v[0], day - 1).unwrap();
+        println!("step of the day before {:?}", grid_step(&tp.p));
+        let mut tp = Tape::default();
+        load(&mut tp, &store, v[0], day).unwrap();
+        println!("step of the day {:?}", grid_step(&tp.p));
+        for k in 0..tp.t.len() {
+            if (v[1].parse().unwrap()..=v[2].parse().unwrap()).contains(&tp.t[k]) {
+                println!("{} {} {} {}", tp.t[k], tp.p[k] as f64 / 1e8, tp.q[k], if tp.sell[k] { "sell" } else { "buy" });
+            }
+        }
+        return;
+    }
+    let quotes = read_quotes(&get("--quotes", ""));
+    let levels: HashMap<(String, i64), f64> = fs::read_to_string(get("--levels", "")).unwrap_or_default().lines().map(|l| {
+        let v: Vec<&str> = l.split('\t').collect();
+        ((v[0].to_string(), v[2].parse().unwrap()), v[5].parse().unwrap())
+    }).collect();
+    let by_print = get("--sale", "clock") == "print";
+    let binary = get("--binary", "") == "yes";
+    let whole = get("--need", "") == "engine";
+    let alt: u32 = get("--alt", "0").parse().unwrap();
+    let top = get("--walk", "") == "top";
+    let mut coins: Vec<String> = fs::read_dir(&store).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+    coins.sort();
+    // the readable end; 0.1: nothing within 1 860 s of it (CHOICE: read off the blow's ms)
+    let end = (last + 1) * DAY - 1_860_000;
+    let next = AtomicUsize::new(0);
+    let all = Mutex::new((Vec::<Send>::new(), Vec::<Lot>::new(), Vec::<(String, i64)>::new(), 0usize, Vec::<String>::new()));
+    std::thread::scope(|sc| {
+        for _ in 0..threads {
+            sc.spawn(|| loop {
+                let k = next.fetch_add(1, Ordering::Relaxed);
+                let Some(name) = coins.get(k) else { break };
+                if name == "LYNUSDT" {
+                    continue;
+                }
+                let mut tp = Tape::default();
+                let before = load(&mut tp, &store, name, day - 1);
+                let Some(own) = load(&mut tp, &store, name, day) else { continue };
+                // 1.2: the step of the day before; its own where the day before has none
+                let span = before.filter(|x| x.0 < x.1).unwrap_or(own);
+                let Some(step) = grid_step(&tp.p[span.0..span.1]) else { continue };
+                if day < last {
+                    load(&mut tp, &store, name, day + 1);
+                }
+                let own_step = if alt == 2 { grid_step(&tp.p[own.0..own.1]).unwrap_or(step) } else { step };
+                let mut c = Coin { name, tp, step: own_step, phase, quotes: &quotes, levels: &levels, by_print, top, binary, whole, gone: 0, alt, asks: Vec::new(), need: Vec::new() };
+                let (mut sends, mut lots) = (Vec::new(), Vec::new());
+                let mut r = 0usize;
+                let mut lastb = [i64::MIN / 2; 2];
+                let mut busy = [0i64; 2];
+                for i in 0..own.1 {
+                    let t = c.tp.t[i];
+                    while r < i && c.tp.t[r + 1] <= t - 1000 {
+                        r += 1;
+                    }
+                    if c.tp.t[r] > t - 1000 {
+                        continue;
+                    }
+                    let (p, q) = (c.tp.p[i], c.tp.p[r]);
+                    for (z, side) in [(0usize, 1i64), (1, -1)] {
+                        if c.blown(p, q, side) && t - lastb[z] > 60_000 {
+                            lastb[z] = t;
+                            if i >= own.0 && t <= end && !(alt == 4 && t <= busy[z]) {
+                                let got = c.flight(i, r, side, &mut sends);
+                                busy[z] = c.gone;
+                                if let Some(l) = got {
+                                    lots.push(l);
+                                }
+                            }
+                        }
+                    }
+                }
+                if sends.is_empty() {
+                    all.lock().unwrap().3 += 1;
+                    continue;
+                }
+                let listed = |px: i64| (step as f64) / (px as f64) < 0.0001;
+                for s in &mut sends {
+                    s.listed = listed(s.px);
+                }
+                let bars = bars_of(&format!("{m42}/{name}.m42"), day - 1..=day);
+                lots.sort_by_key(|l| l.fill);
+                let mut used = [HashMap::new(), HashMap::new()];
+                let mut kept: Vec<Lot> = Vec::new();
+                for mut l in lots {
+                    l.listed = listed(l.s.px);
+                    l.still = l.s.side > 0 && !l.listed && still(&bars, &c.tp, l.s.blow);
+                    let z = usize::from(l.s.side < 0);
+                    c.close(&mut l, &mut used[z]);
+                    // 7.2
+                    if kept.iter().any(|k| k.s.side == l.s.side && (k.s.px - l.s.px).abs() * 2 <= step && k.exit_ms > l.fill) {
+                        continue;
+                    }
+                    kept.push(l);
+                }
+                let mut g = all.lock().unwrap();
+                g.0.extend(sends);
+                g.1.extend(kept);
+                g.2.extend(c.need.iter().map(|m| (name.clone(), *m)));
+                g.3 += 1;
+                g.4.append(&mut c.asks);
+            });
+        }
+    });
+    let (mut sends, lots, mut need, n, mut asks) = all.into_inner().unwrap();
+    sends.sort_by(|a, b| (a.ms, &a.coin, a.side).cmp(&(b.ms, &b.coin, b.side)));
+    need.sort();
+    need.dedup();
+    asks.sort();
+    fs::write(format!("{out}/asks.tsv"), asks.join("\n") + "\n").unwrap();
+    let mut s = String::new();
+    for (c, m) in &need {
+        let _ = writeln!(s, "{c}\t{m}");
+    }
+    fs::write(format!("{out}/need.tsv"), s).unwrap();
+    let mut s = String::from("coin\tside\tblow_ms\tsend_ms\tattempt\tpx\text\tref\trefused\tjudged\tlisted\n");
+    for x in &sends {
+        let _ = writeln!(s, "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", x.coin, x.side, x.blow, x.ms, x.attempt, x.px as f64 / 1e8, x.ext as f64 / 1e8, x.refp as f64 / 1e8, x.refused as u8, x.judged as u8, x.listed as u8);
+    }
+    fs::write(format!("{out}/sends.tsv"), s).unwrap();
+    // version 4: list lots within 1 000 ms of the last arrival, still coins' longs; nothing granted = no lot
+    let v4 = |l: &Lot| l.grant > 0.0 && l.how != "open" && ((l.listed && l.fill - l.s.ms - ROAD <= 1000) || l.still);
+    let mut mine: Vec<Lot> = lots.iter().filter(|l| v4(l)).cloned().collect();
+    deal(&mut mine, false);
+    deal(&mut mine, true);
+    let mut s = String::from("coin\tside\tkind\tblow_ms\tsend_ms\tattempt\tfill_ms\tpx\tdist\tlevel\tgrant\tfactor\tB\tusd\ttake_share\ttake_px\ttake_ms\thow\texit_ms\tout_ms\traw_px\texit_px\tlim_share\tbook\tpnl\troom\tbr_share\tbr_usd\tbr_pnl\tbr_room\n");
+    for l in &mine {
+        let _ = writeln!(
+            s,
+            "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.8}\t{:.10}\t{:.4}\t{:.6}\t{:.1}\t{:.4}\t{:.6}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.10}\t{:.6}\t{}\t{:.4}\t{}\t{}\t{:.4}\t{:.4}\t{}",
+            l.s.coin,
+            l.s.side,
+            if l.listed { "list" } else { "still" },
+            l.s.blow,
+            l.s.ms,
+            l.s.attempt,
+            l.fill,
+            l.s.px as f64 / 1e8,
+            l.dist,
+            l.level / 1e8,
+            l.grant,
+            l.factor,
+            l.b_usd,
+            l.usd,
+            l.take_share,
+            l.take_px / 1e8,
+            l.take_ms,
+            l.how,
+            l.exit_ms,
+            l.out_ms,
+            l.raw_px / 1e8,
+            l.exit_px / 1e8,
+            l.lim_share,
+            l.book,
+            l.pnl,
+            l.room as u8,
+            l.b_share,
+            l.b_usd_lot,
+            l.b_pnl,
+            l.b_room as u8
+        );
+    }
+    fs::write(format!("{out}/lots.tsv"), s).unwrap();
+    let sum = |f: fn(&Lot) -> (bool, f64)| mine.iter().map(f).filter(|x| x.0).map(|x| x.1).sum::<f64>();
+    println!(
+        "{} coins {} sends {} (refused {}, not judged {}) lots {} version 4 {} $ {:.2} with the brake {:.2}; pictures wanted {}",
+        date_of(day),
+        n,
+        sends.len(),
+        sends.iter().filter(|x| x.refused).count(),
+        sends.iter().filter(|x| !x.judged).count(),
+        lots.len(),
+        mine.len(),
+        sum(|l| (l.room, l.pnl)),
+        sum(|l| (l.b_room, l.b_pnl)),
+        need.len()
+    );
+}
+
+// ===== src/bin/cmp.rs =====
+//! TK-1125: my lots against the stored ones of version 4, grid 0.
+//! `cmp <stored lots> <stored sends> <rr-lots,…> <my out dir> <day> …` : one line a day, then every lot that differs.
+use std::collections::{HashMap, HashSet};
+use std::fs;
+
+type Rows = Vec<HashMap<String, String>>;
+fn table(path: &str, head: Option<&str>) -> Rows {
+    let s = fs::read_to_string(path).unwrap_or_else(|e| panic!("{path}: {e}"));
+    let mut it = s.lines();
+    let h: Vec<String> = head.map_or_else(|| it.next().unwrap(), |x| x).split('\t').map(str::to_string).collect();
+    it.map(|l| h.iter().cloned().zip(l.split('\t').map(str::to_string)).collect()).collect()
+}
+fn f(r: &HashMap<String, String>, k: &str) -> f64 {
+    r[k].parse().unwrap_or(f64::NAN)
+}
+
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let lots = table(&a[1], Some("stream\tgrid\tcoin\tsd\tsend\tarrive\tfill\tline\tsize\tp_in\tprice\tshare\tt_out\tnet\tt_market\tnet_market\tquals\tcap\tknots"));
+    let sends = table(&a[2], Some("stream\tgrid\tcoin\tsd\tsend\tarrive\tgone\tfilled\tline\tsize"));
+    let mut stop: HashMap<String, f64> = HashMap::new();
+    for p in a[3].split(',') {
+        for r in table(p, None) {
+            // 7101 is the run 9101 of rule bx=4
+            if r["cell"] == "9101" || r["cell"] == "7101" {
+                stop.insert(format!("{} {} {}", r["coin"], r["sd"], r["t_in_ms"]), f(&r, "r_pct"));
+            }
+        }
+    }
+    let mut tot = [0.0f64; 3];
+    let mut cnt = [0usize; 9];
+    for (i, day) in a[5..].iter().enumerate() {
+        let mine = table(&format!("{}/{day}/lots.tsv", a[4]), None);
+        let ms = table(&format!("{}/{day}/sends.tsv", a[4]), None);
+        // the day of a lot: the blow's; all my blows of the day
+        let (lo, hi) = (day_ms(day), day_ms(day) + 86_400_000);
+        let inside = |r: &&HashMap<String, String>| r["stream"] == "v4" && (lo..hi).contains(&(f(r, "send") as i64));
+        let key = |r: &HashMap<String, String>, s: &str, t: &str| format!("{} {} {}", r["coin"], r[s], r[t]);
+        let my: HashMap<String, &HashMap<String, String>> = mine.iter().map(|r| (key(r, "side", "send_ms"), r)).collect();
+        let mysend: HashMap<String, &HashMap<String, String>> = ms.iter().map(|r| (key(r, "side", "send_ms"), r)).collect();
+        let st_s: HashSet<String> = sends.iter().filter(inside).map(|r| key(r, "sd", "send")).collect();
+        let both_s = st_s.iter().filter(|k| mysend.contains_key(*k)).count();
+        let st: Vec<_> = lots.iter().filter(inside).collect();
+        let mut n = [0usize; 7];
+        let (mut a0, mut a1) = (0.0, 0.0);
+        let mut out = String::new();
+        for r in &st {
+            let k = key(r, "sd", "send");
+            let (sd, p, sz, sh) = (f(r, "sd"), f(r, "p_in"), f(r, "size"), f(r, "share"));
+            let q: f64 = r["quals"].split(',').filter_map(|x| x.split_once(':')?.1.parse::<f64>().ok()).sum();
+            let fr = if sh > 0.0 { sh.min(q / (sz / p)) } else { 0.0 };
+            let x = f(r, "price") / p;
+            // `net` = the $ per $ of what the take left (9A in it); `knots` are another variant's sizes, not used
+            let money = sz * ((1.0 - fr) * f(r, "net") + fr * (sd * (x - 1.0) - 0.000_14 * (1.0 + x)));
+            a0 += money;
+            let Some(m) = my.get(&k) else {
+                out += &format!("  stored only {k} $ {money:.3}\n");
+                continue;
+            };
+            a1 += f(m, "pnl");
+            let dist = f(m, "dist") * 100.0;
+            let eq = [
+                f(r, "fill") == f(m, "fill_ms"),
+                (f(m, "px") / p - 1.0).abs() < 1e-9,
+                (f(m, "usd") / sz - 1.0).abs() < 2e-4,
+                stop.get(&key(r, "sd", "fill")).is_some_and(|s| (s - dist).abs() < 1.1e-4),
+                f(r, "t_market") == f(m, "exit_ms"),
+                (fr - f(m, "take_share")).abs() < 1e-3,
+                (money - f(m, "pnl")).abs() < 0.02,
+            ];
+            n[0] += 1;
+            for (j, e) in eq.iter().enumerate().skip(1) {
+                n[j] += usize::from(*e);
+            }
+            if eq.iter().any(|e| !e) {
+                out += &format!(
+                    "  {k} {} fill {} px {} size {} stop {} exit {} take {} $ {} | size {sz:.3} {:.3} f {} B {} | stop% {:?} {dist:.4} | exit {} {} {} {} | $ {money:.3} {:.3} d {:+.3} | {}\n",
+                    m["kind"], eq[0] as u8, eq[1] as u8, eq[2] as u8, eq[3] as u8, eq[4] as u8, eq[5] as u8, eq[6] as u8,
+                    f(m, "usd"), m["factor"], m["B"], stop.get(&key(r, "sd", "fill")), r["t_market"], m["exit_ms"], r["t_out"], m["out_ms"],
+                    f(m, "pnl"), f(m, "pnl") - money, m["how"].clone() + " " + &m["book"]
+                );
+            }
+        }
+        for (k, m) in &my {
+            if !st.iter().any(|r| key(r, "sd", "send") == *k) {
+                a1 += f(m, "pnl");
+                out += &format!("  mine only {k} $ {}\n", m["pnl"]);
+            }
+        }
+        println!(
+            "{day} sends stored {} equal {both_s} | lots stored {} mine {} both {} price {} size {} stop {} exit {} take {} $ {} | $ stored {a0:.2} mine {a1:.2}",
+            st_s.len(), st.len(), mine.len(), n[0], n[1], n[2], n[3], n[4], n[5], n[6]
+        );
+        print!("{out}");
+        tot[0] += a0;
+        tot[1] += a1;
+        cnt[0] += st_s.len();
+        cnt[1] += both_s;
+        for j in 0..7 {
+            cnt[2 + j] += n[j];
+        }
+        let _ = i;
+    }
+    println!("ALL sends {} equal {} | lots {} price {} size {} stop {} exit {} take {} $ {} | $ {:.2} {:.2}", cnt[0], cnt[1], cnt[2], cnt[3], cnt[4], cnt[5], cnt[6], cnt[7], cnt[8], tot[0], tot[1]);
+}
+fn day_ms(s: &str) -> i64 {
+    let v: Vec<i64> = s.split('-').map(|x| x.parse().unwrap()).collect();
+    let (y, m) = if v[1] <= 2 { (v[0] - 1, v[1] + 9) } else { (v[0], v[1] - 3) };
+    (y / 400 * 146_097 + (y % 400) * 365 + y % 400 / 4 - y % 400 / 100 + (153 * m + 2) / 5 + v[2] - 1 - 719_468) * 86_400_000
+}
+
+// ===== src/bin/deal.rs =====
+//! TK-1125: sections 13 and 14 of the text dealt over the stored lots of version 4: four grids, $ and fall with and without the brake.
+//! `deal <lots.tsv of v4, all grids> <from ms> <to ms>`. The half and the quarter are taken of the lot's stored size.
+use std::fs;
+struct L { t: i64, send: i64, coin: String, size: f64, p: f64, sd: f64, price: f64, share: f64, out: i64, q: Vec<(i64, f64)>, k: Vec<(f64, f64)>, net: f64 }
+fn pairs(s: &str) -> Vec<(f64, f64)> {
+    s.split(',').filter_map(|x| x.split_once(':')).map(|(a, b)| (a.parse().unwrap(), b.parse().unwrap())).collect()
+}
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let (lo, hi): (i64, i64) = (a[2].parse().unwrap(), a[3].parse().unwrap());
+    let text = fs::read_to_string(&a[1]).unwrap();
+    for brake in [false, true] {
+        let (mut usd, mut fall, mut won, mut lost, mut lots, mut small) = (0.0, 0.0, (0.0, 0), (0.0, 0), 0, 0);
+        for grid in ["0", "250", "500", "750"] {
+            let mut v: Vec<L> = text.lines().map(|l| l.split('\t').collect::<Vec<_>>()).filter(|c| c[0] == "v4" && c[1] == grid).map(|c| {
+                let f = |i: usize| c[i].parse::<f64>().unwrap_or(0.0);
+                L { t: c[6].parse().unwrap(), send: c[4].parse().unwrap(), coin: c[2].into(), size: f(8), p: f(9), sd: f(3), price: f(10), share: f(11), out: c[12].parse().unwrap(), net: f(13),
+                    q: pairs(c[16]).iter().map(|x| (x.0 as i64, x.1)).collect(), k: pairs(c[18]) }
+            }).filter(|l| (lo..hi).contains(&l.send)).collect();
+            v.sort_by(|a, b| (a.t, &a.coin).cmp(&(b.t, &b.coin)));
+            let mut done: Vec<(i64, f64)> = Vec::new();
+            let mut open: Vec<(i64, f64)> = Vec::new();
+            // the marks, walked piece by piece in the order of the closes
+            for l in &v {
+                let mut share = 1.0;
+                if brake {
+                    done.sort_by_key(|x| x.0);
+                    let (mut s, mut top, mut half, mut quarter) = (0.0f64, 0.0f64, false, false);
+                    for (_, x) in done.iter().filter(|x| x.0 <= l.send) {
+                        s += x;
+                        top = top.max(s);
+                        let f = (top - s) / 500.0;
+                        half = if half { f >= 0.02 } else { f >= 0.04 };
+                        quarter = if quarter { f >= 0.035 } else { f >= 0.07 };
+                    }
+                    share = if quarter { 0.25 } else if half { 0.5 } else { 1.0 };
+                }
+                let sz = l.size * share;
+let net = l.net;
+                open.retain(|x| x.0 > l.t);
+                if open.iter().map(|x| x.1).sum::<f64>() + sz > 500.0 + 1e-9 { continue; }
+                lots += 1;
+                small += usize::from(share < 1.0);
+                let coins = sz / l.p;
+                let (mut left, mut got, mut at) = (coins * l.share, 0.0, 0);
+                for &(t, c) in &l.q {
+                    if left <= 0.0 { break; }
+                    let g = c.min(left);
+                    left -= g; got += g; at = t;
+                }
+                let part = got * (l.sd * (l.price - l.p) - 0.000_14 * (l.price + l.p));
+                let rest = (sz - got * l.p) * net;
+                if got > 0.0 { done.push((at, part)); open.push((at, got * l.p)); }
+                done.push((l.out, rest)); open.push((l.out, sz - got * l.p));
+                let x = part + rest;
+                usd += x;
+                if x > 0.0 { won = (won.0 + x, won.1 + 1) } else { lost = (lost.0 - x, lost.1 + 1) }
+            }
+            done.sort_by_key(|x| x.0);
+            let (mut s, mut top, mut worst) = (0.0f64, 0.0f64, 0.0f64);
+            for (_, x) in &done { s += x; top = top.max(s); worst = worst.max(top - s); }
+            fall += worst / 500.0 * 100.0 / 4.0;
+        }
+        println!("brake {brake}: largest fall {fall:.2} % risk-reward {:.3} $ {:.0} lots a grid {} under a mark {}", won.0 / won.1 as f64 / (lost.0 / lost.1 as f64), usd / 4.0, lots / 4, small / 4);
+    }
+}
+
+// ===== lv/src/main.rs (links the project's book store) =====
+//! TK-1125: the $ standing between the extreme and the stop, both ends counted, from the stored book's real levels (8.3).
+//! `lv <books dir> <asks: coin side ms extreme stop>` -> the same row and the $ (NaN = no book, or a level it does not bound).
+use alpha::wickentry::book::store::{self, LevelAsk, Stored};
+use std::path::Path;
+fn main() -> anyhow::Result<()> {
+    let a: Vec<String> = std::env::args().collect();
+    for l in std::fs::read_to_string(&a[2])?.lines() {
+        let v: Vec<&str> = l.split('\t').collect();
+        let (bid, ms, e, s) = (v[1] == "1", v[2].parse::<i64>()?, v[3].parse::<f64>()?, v[4].parse::<f64>()?);
+        let p = store::path(Path::new(&a[1]), v[0], ms.div_euclid(3_600_000))?;
+        let usd = Stored::open(&p).ok().filter(|b| store::covered(&b.cover, ms)).and_then(|b| {
+            let to = |price: f64| b.bound_usd(&[LevelAsk { t: ms, price, bid }]).ok()?.first().copied().flatten();
+            // up to and with the stop, less what stands strictly before the extreme
+            Some((to(s)? - to(e * (1.0 + if bid { 1e-9 } else { -1e-9 }))?).max(0.0))
+        });
+        println!("{l}\t{}", usd.unwrap_or(f64::NAN));
+    }
+    Ok(())
+}
