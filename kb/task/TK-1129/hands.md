@@ -58,7 +58,7 @@ a refused close goes again, the same, with the learned time. An answer that show
 opens at once; a moved or jumped clock stays shut until an answer within the limit, or the syncer's word 60 s after the answer.
 
 **One pause, one budget**: `429` / `418` / `503` on any REST question (lists, stops, countdowns, leverage, time) stop them all for
-`Retry-After` (10 s / 120 s / 5 s if none), with `Paused` once a minute. Countdowns are counted in the minute's weight, never held
+`Retry-After` (10 s / 120 s / 1 s if none), with `Paused` once a minute. Countdowns are counted in the minute's weight, never held
 back by it.
 
 **A restart while REST fails**: with coins in the state file their names go to the guard from the first turn; after 700 ms without
@@ -83,6 +83,26 @@ difference 2 s old is `Unguarded` / `Uncounted`, again each minute, and closes i
   the start and each hour.
 - `Hands::cancel_all` (for the program's stop) and the guard cancel by both roads; the guard takes a stop away only once its side is
   flat.
+
+**The verifier's walks, third reading** (measured in made worlds on srv; before = `7b0787b93`, after = this head; the walk's
+harness takes the new interfaces and stamps the made time). «Bare» = coins with no stop on the exchange.
+
+| walk (700 entries, made time) | lots | bare over 2 s (longest, s) | wrong level | stop with no lot over 15 s (longest, s) |
+|---|---|---|---|---|
+| 11: REST sound, 10 ms | 594 → 601 | 0 (0.0) → 0 (0.0) | 0 → 0 | 0 (0.0) → 0 (0.0) |
+| 12: order road HARD, REST sound | 325 → 267 | 0 (0.0) → 0 (0.0) | 0 → 0 | 0 (0.0) → 0 (0.0) |
+| 13: REST 1 % each of 4 faults, 30 ms | 605 → 613 | 5 (11.3) → 0 (0.0) | 0 → 0 | 0 (1.1) → 0 (2.2) |
+| 14: REST 5 % each of 4 faults, 60 ms | 619 → 579 | 29 (30.4) → 9 (3.6) | 3 → 0 | 10 (332.2) → 0 (3.7) |
+| 15: both: HARD and REST 5 % each, 30 ms | 285 → 327 | 23 (10.7) → 6 (4.1) | 0 → 0 | 0 (2.1) → 0 (2.6) |
+| 16: REST sound, 150 ms each | 608 → 615 | 10 (2.6) → 0 (0.0) | 0 → 0 | 0 (2.4) → 0 (1.3) |
+| 17: order road HARD and 6 % of the requests stall up to 6 s, REST sound | 143 → 208 | 0 (0.0) → 0 (0.0) | 0 → 0 | 0 (1.0) → 0 (0.8) |
+| 18: 8 coins only, REST sound, 30 ms | 699 → 698 | 0 (0.0) → 0 (0.0) | 0 → 0 | 0 (0.1) → 0 (0.1) |
+| 19: 8 coins only, REST 2 % each of 4 faults, 60 ms | 698 → 696 | 9 (10.3) → 0 (0.0) | 1 → 0 | 6 (238.9) → 0 (3.1) |
+| 20: order road HARD and 1 % of the requests stall up to 6 s, REST sound | 293 → 266 | 0 (0.0) → 0 (0.0) | 0 → 0 | 0 (0.1) → 0 (0.0) |
+
+With REST failing 5 % what is left bare is 9 and 6 spells of 4.1 s at worst. The walk counts an alarm as missing at its own 2nd
+second (7 and 5 spells), a road before the bot's 2nd second (a reading of the walk's code, not checked spell by spell). Jumps of the
+wall clock by -5 ... +5 s with coins held: all flat in every case (before: 4 of 6 jumps over 1 s never flat).
 
 **Speed** (measured, loopback on srv, 2 000 orders a run, load 1.8 - 2.3; frame in to the order's bytes written, us; before =
 `c5dee0ac6`, after = `2e7e3dc83`, cold = after without the text written each turn; p50 / p99 of three runs):
