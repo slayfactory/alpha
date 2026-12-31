@@ -1,0 +1,217 @@
+ 16:34:45 up 7 days,  7:14,  4 users,  load average: 1.30, 2.93, 3.23
+data: 517 coins, hour 23 UTC, 12929580 prints, 160 bytes a frame, busiest second 20073 prints
+clock: 0.4551 ns a tick, empty measurement 81 ticks (taken off)
+1 hand parser ns 50/99/99.9: [277, 648, 2911], allocations 0
+1 serde_json  ns 50/99/99.9: [884, 2485, 11126], allocations 0, equal on all frames
+2 decision ns 50/99/99.9: [39, 426, 891], allocations 0 on 12929580 events, blows 130, sends 129
+3 order text, signed form ns 50/99/99.9: [167, 429, 1501], allocations 0
+3 order text + HMAC-SHA256 ns 50/99/99.9: [2635, 6072, 16950], allocations 0
+3 order text + Ed25519 ns 50/99/99.9: [46872, 111724, 174699], allocations 0
+3 order text, session (no signature) ns 50/99/99.9: [243, 398, 740], allocations 0
+3 signed (HMAC): 377 bytes
+3 WebSocket mask, signed (HMAC) ns 50/99/99.9: [39, 63, 239], allocations 0
+3 TLS 1.3 record, signed (HMAC) ns 50/99/99.9: [581, 932, 3474], allocations 100000
+3 session: 222 bytes
+3 WebSocket mask, session ns 50/99/99.9: [13, 109, 418], allocations 0
+3 TLS 1.3 record, session ns 50/99/99.9: [434, 824, 3416], allocations 100000
+4 loopback: 802920 frames (40 seconds), 1 in 7 answered
+4 rare: 1 in 500, Hmac: n 1606, arrival -> written 60601 / 191849 / 529575 ns
+    socket -> read returns (wake-up, copy): 9052 / 59546 / 216608
+    TLS decrypt of what was read: 2722 / 19171 / 214758
+    wait behind earlier frames of the read: 98 / 4891 / 49171
+    frame -> trade: 480 / 1582 / 9053
+    trade -> decision: 135 / 1359 / 2200
+    order text + signature: 11835 / 25579 / 76533
+    WebSocket mask: 553 / 1378 / 9453
+    TLS encrypt: 6238 / 14687 / 62731
+    socket write: 27078 / 95385 / 184322
+4 rare: 1 in 500, Ed25519: n 1606, arrival -> written 152444 / 337599 / 631968 ns
+    socket -> read returns (wake-up, copy): 9340 / 46421 / 107089
+    TLS decrypt of what was read: 3097 / 28568 / 63117
+    wait behind earlier frames of the read: 105 / 6312 / 42326
+    frame -> trade: 503 / 1838 / 3650
+    trade -> decision: 146 / 1282 / 2358
+    order text + signature: 94799 / 179862 / 221198
+    WebSocket mask: 636 / 1323 / 1851
+    TLS encrypt: 5935 / 14093 / 45514
+    socket write: 33347 / 95151 / 410632
+4 rare: 1 in 500, Session: n 1606, arrival -> written 40588 / 124805 / 243058 ns
+    socket -> read returns (wake-up, copy): 7569 / 35999 / 109567
+    TLS decrypt of what was read: 2600 / 21820 / 111639
+    wait behind earlier frames of the read: 92 / 3747 / 10542
+    frame -> trade: 493 / 1462 / 3107
+    trade -> decision: 141 / 1273 / 1902
+    order text + signature: 2918 / 5282 / 12632
+    WebSocket mask: 574 / 1233 / 3468
+    TLS encrypt: 4147 / 7415 / 17566
+    socket write: 19609 / 55327 / 125290
+4 true pace  busy-poll  Hmac: n 114703, arrival -> written 30280 / 93019 / 182237 ns, server send -> written 37245 / 121016 / 240750 ns, sends decided 0
+    socket -> read returns (wake-up, copy): 8122 / 38798 / 82944
+    TLS decrypt of what was read: 2576 / 15969 / 29541
+    wait behind earlier frames of the read: 83 / 4090 / 33980
+    frame -> trade: 458 / 1543 / 12063
+    trade -> decision: 118 / 1091 / 7441
+    order text + signature: 3572 / 14661 / 21596
+    WebSocket mask: 170 / 437 / 2943
+    TLS encrypt: 1712 / 6064 / 16502
+    socket write: 11364 / 40874 / 77266
+4 true pace  busy-poll  Ed25519: n 114703, arrival -> written 131768 / 26369753 / 62623862 ns, server send -> written 161688 / 31002163 / 67416568 ns, sends decided 0
+    socket -> read returns (wake-up, copy): 19667 / 21819737 / 56918174
+    TLS decrypt of what was read: 8432 / 560019 / 826219
+    wait behind earlier frames of the read: 1878 / 5357893 / 9455540
+    frame -> trade: 432 / 1445 / 4003
+    trade -> decision: 108 / 1040 / 2446
+    order text + signature: 62237 / 155233 / 350296
+    WebSocket mask: 239 / 646 / 2386
+    TLS encrypt: 2278 / 5769 / 23841
+    socket write: 19887 / 65325 / 186441
+4 true pace  busy-poll  Session: n 114703, arrival -> written 28798 / 242833 / 1082375 ns, server send -> written 36549 / 430639 / 1939122 ns, sends decided 0
+    socket -> read returns (wake-up, copy): 8607 / 88205 / 564186
+    TLS decrypt of what was read: 2768 / 40912 / 248155
+    wait behind earlier frames of the read: 90 / 43450 / 538983
+    frame -> trade: 485 / 1544 / 9476
+    trade -> decision: 126 / 1083 / 3056
+    order text + signature: 759 / 2006 / 11394
+    WebSocket mask: 164 / 403 / 1777
+    TLS encrypt: 1681 / 4557 / 16505
+    socket write: 11831 / 48181 / 151144
+4 true pace  tokio      Hmac: n 114703, arrival -> written 101154 / 1579927 / 3810357 ns, server send -> written 139835 / 3304989 / 5188160 ns, sends decided 0
+    socket -> read returns (wake-up, copy): 35887 / 705975 / 2773561
+    TLS decrypt of what was read: 14609 / 334691 / 730010
+    wait behind earlier frames of the read: 2917 / 637386 / 2081169
+    frame -> trade: 781 / 3227 / 15755
+    trade -> decision: 200 / 1249 / 5763
+    order text + signature: 5799 / 17851 / 67001
+    WebSocket mask: 295 / 744 / 5500
+    TLS encrypt: 2907 / 10256 / 42912
+    socket write: 22594 / 97253 / 411140
+4 true pace  tokio      Ed25519: n 114703, arrival -> written 653809 / 60410707 / 70277888 ns, server send -> written 877741 / 65997874 / 73829652 ns, sends decided 0
+    socket -> read returns (wake-up, copy): 135495 / 54887743 / 64219729
+    TLS decrypt of what was read: 56659 / 726472 / 942976
+    wait behind earlier frames of the read: 221663 / 9074216 / 10860938
+    frame -> trade: 791 / 3326 / 26238
+    trade -> decision: 194 / 1232 / 6340
+    order text + signature: 118238 / 210383 / 565134
+    WebSocket mask: 445 / 1071 / 5723
+    TLS encrypt: 3945 / 11050 / 31212
+    socket write: 33452 / 91447 / 279448
+4 true pace  tokio      Session: n 114703, arrival -> written 92858 / 1085374 / 3392233 ns, server send -> written 128832 / 2408501 / 5135272 ns, sends decided 0
+    socket -> read returns (wake-up, copy): 35875 / 332653 / 2645307
+    TLS decrypt of what was read: 13763 / 277985 / 707264
+    wait behind earlier frames of the read: 2594 / 356289 / 1644649
+    frame -> trade: 861 / 3612 / 41591
+    trade -> decision: 216 / 1299 / 9101
+    order text + signature: 1191 / 4345 / 48516
+    WebSocket mask: 286 / 738 / 7512
+    TLS encrypt: 2887 / 12094 / 70555
+    socket write: 22832 / 124561 / 390850
+4 full speed busy-poll  Hmac: n 114703, arrival -> written 25931 / 95087 / 3518750 ns, server send -> written 32861 / 131185 / 5209513 ns, sends decided 0
+    socket -> read returns (wake-up, copy): 6869 / 39032 / 2162356
+    TLS decrypt of what was read: 2352 / 15067 / 533208
+    wait behind earlier frames of the read: 78 / 4017 / 1102315
+    frame -> trade: 411 / 1207 / 3441
+    trade -> decision: 106 / 879 / 2347
+    order text + signature: 3342 / 8156 / 18642
+    WebSocket mask: 158 / 437 / 1862
+    TLS encrypt: 1502 / 3961 / 14137
+    socket write: 9657 / 36505 / 75451
+4 full speed busy-poll  Ed25519: n 114703, arrival -> written 135706136 / 1325454624 / 1361800878 ns, server send -> written 138972994 / 2023529514 / 2047604837 ns, sends decided 0
+    socket -> read returns (wake-up, copy): 132901684 / 1324074465 / 1358911364
+    TLS decrypt of what was read: 248429 / 458455 / 743884
+    wait behind earlier frames of the read: 1303635 / 5565736 / 8443376
+    frame -> trade: 381 / 1011 / 3896
+    trade -> decision: 93 / 860 / 1951
+    order text + signature: 60366 / 116586 / 245264
+    WebSocket mask: 231 / 601 / 2403
+    TLS encrypt: 2100 / 5122 / 15506
+    socket write: 14669 / 53378 / 182828
+4 full speed busy-poll  Session: n 114703, arrival -> written 21886 / 75213 / 298736 ns, server send -> written 28238 / 104585 / 498054 ns, sends decided 0
+    socket -> read returns (wake-up, copy): 6061 / 31463 / 61682
+    TLS decrypt of what was read: 2443 / 12637 / 41731
+    wait behind earlier frames of the read: 80 / 3282 / 52214
+    frame -> trade: 438 / 1152 / 4220
+    trade -> decision: 109 / 896 / 2215
+    order text + signature: 621 / 1595 / 7916
+    WebSocket mask: 153 / 366 / 1438
+    TLS encrypt: 1426 / 4019 / 13281
+    socket write: 9109 / 34672 / 59047
+4 full speed tokio      Hmac: n 114703, arrival -> written 80236 / 20331472 / 37573939 ns, server send -> written 105443 / 23302032 / 39507228 ns, sends decided 0
+    socket -> read returns (wake-up, copy): 27520 / 19481798 / 36616593
+    TLS decrypt of what was read: 9150 / 700098 / 1658229
+    wait behind earlier frames of the read: 1491 / 2070870 / 3981676
+    frame -> trade: 881 / 2176 / 19382
+    trade -> decision: 205 / 1102 / 5216
+    order text + signature: 7034 / 19305 / 71771
+    WebSocket mask: 331 / 835 / 5466
+    TLS encrypt: 3046 / 9421 / 49737
+    socket write: 20698 / 88579 / 283606
+4 full speed tokio      Ed25519: n 114703, arrival -> written 120834301 / 522925177 / 543219897 ns, server send -> written 123934330 / 527119924 / 545823948 ns, sends decided 0
+    socket -> read returns (wake-up, copy): 118118913 / 520810848 / 539990303
+    TLS decrypt of what was read: 286210 / 683453 / 839498
+    wait behind earlier frames of the read: 2091575 / 7442463 / 9868556
+    frame -> trade: 396 / 1124 / 4156
+    trade -> decision: 97 / 828 / 1785
+    order text + signature: 63926 / 158523 / 210242
+    WebSocket mask: 237 / 647 / 2986
+    TLS encrypt: 2162 / 5851 / 17827
+    socket write: 15121 / 59157 / 109297
+4 full speed tokio      Session: n 114703, arrival -> written 67858 / 11016570 / 13211932 ns, server send -> written 89217 / 12844091 / 14803938 ns, sends decided 0
+    socket -> read returns (wake-up, copy): 25576 / 9532800 / 11471807
+    TLS decrypt of what was read: 8440 / 693050 / 965362
+    wait behind earlier frames of the read: 1281 / 1615116 / 3013586
+    frame -> trade: 881 / 2199 / 18702
+    trade -> decision: 204 / 1085 / 4061
+    order text + signature: 1094 / 2310 / 21274
+    WebSocket mask: 291 / 795 / 5267
+    TLS encrypt: 2647 / 8759 / 44375
+    socket write: 19895 / 84177 / 237455
+load 16:34:45 busy 13 %
+load 16:34:55 busy 15 %
+load 16:35:05 busy 12 %
+load 16:35:15 busy 13 %
+load 16:35:25 busy 13 %
+load 16:35:35 busy 24 %
+load 16:35:45 busy 25 %
+load 16:35:55 busy 25 %
+load 16:36:05 busy 25 %
+load 16:36:15 busy 25 %
+load 16:36:25 busy 25 %
+load 16:36:35 busy 26 %
+load 16:36:45 busy 25 %
+load 16:36:55 busy 25 %
+load 16:37:05 busy 25 %
+load 16:37:15 busy 25 %
+load 16:37:25 busy 26 %
+load 16:37:35 busy 25 %
+load 16:37:45 busy 27 %
+load 16:37:55 busy 30 %
+load 16:38:05 busy 27 %
+load 16:38:15 busy 27 %
+load 16:38:25 busy 27 %
+load 16:38:35 busy 26 %
+load 16:38:45 busy 26 %
+load 16:38:55 busy 26 %
+load 16:39:05 busy 26 %
+load 16:39:15 busy 27 %
+load 16:39:25 busy 26 %
+load 16:39:35 busy 22 %
+load 16:39:46 busy 21 %
+load 16:39:56 busy 21 %
+load 16:40:06 busy 21 %
+load 16:40:16 busy 20 %
+load 16:40:26 busy 20 %
+load 16:40:36 busy 20 %
+load 16:40:46 busy 20 %
+load 16:40:56 busy 16 %
+load 16:41:06 busy 16 %
+load 16:41:16 busy 15 %
+load 16:41:26 busy 16 %
+load 16:41:36 busy 25 %
+load 16:41:46 busy 27 %
+load 16:41:56 busy 26 %
+load 16:42:06 busy 28 %
+load 16:42:16 busy 26 %
+load 16:42:26 busy 26 %
+load 16:42:36 busy 28 %
+load 16:42:46 busy 25 %
+ 16:43:01 up 7 days,  7:22,  4 users,  load average: 2.36, 2.30, 2.76
