@@ -1,6 +1,6 @@
 # TK-1125 H-645: where C's small sticks lose
 
-**The sticks earn less a lot because each risks less: 2.6 | 2.7 $ against version 4's 4.2 | 4.3 (a stop of 0.97 | 0.95 % against 1.66 | 1.69, the same order in $). Per $ at risk they win more, 1.76 | 1.89 R against 1.63 | 1.72. The risk-reward gap to version 4 in R, 0.04 | 0.08, is inside its noise. No kind of exit carries it.**
+**The sticks earn less a lot because each risks less: 2.6 | 2.7 $ against version 4's 4.2 | 4.3 (a stop of 0.97 | 0.95 % against 1.66 | 1.69, the same order in $). Per $ at risk they win more, 1.76 | 1.89 R against 1.63 | 1.72. C's risk-reward gap to version 4 in R, 0.04 | 0.08, is inside its noise. No kind of exit carries it.**
 
 A better sale at the stop could give C + 95 | + 23 $ if its market-sold stops lost what version 4's lose, and + 394 | + 89 $ if no stop lost over 1.03 R (hindsight). Neither rule below is run.
 
@@ -34,7 +34,7 @@ Program (in the tag): `alpha-rows --lots` (the dealt lots) and `lost-sticks` (th
 
 ## The count (30.12)
 
-**The gap that matters is in stops sold at the market after 100 ms: in R they lose 0.27 | 0.25 more per losing lot than version 4's, and closing that alone gives 172 % | 59 % of the R gap; the gap itself is -0.04 [-0.14 .. +0.07] | -0.08 [-0.29 .. +0.11], so its shares say little; by the mark written above (two thirds on both ranges) the gap is therefore «spread», not «one kind».** Rested stops (+0.01 | +0.01) and colour exits (+0.01 | +0.08) lose a little more per lot in R too, worth +11 | +5 and +2 | +3 $. In $, C does not lose more per lot at all: its mean losing lot is 0.81 | 0.86 of version 4's and its mean winning lot 0.77 | 0.81, so in $ both the wins and the losses of the sticks are smaller: a smaller bet. In R their wins are larger (1.76 | 1.89 against 1.63 | 1.72) and so are their losses (0.92 | 0.91 against 0.83 | 0.83), the latter because version 4 has 75 | 31 lots that took the third and lost 0.25 R.
+**The largest difference by kind is in the stops sold at the market after 100 ms: in R they lose 0.27 | 0.25 more per losing lot than version 4's, and closing that alone gives 172 % | 59 % of the R gap; the gap itself is -0.04 [-0.14 .. +0.07] | -0.08 [-0.29 .. +0.11], so its shares say little; by the mark written above (two thirds on both ranges) the gap is therefore «spread», not «one kind».** Rested stops (+0.01 | +0.01) and colour exits (+0.01 | +0.08) lose a little more per lot in R too, worth +11 | +5 and +2 | +3 $. In $, C does not lose more per lot at all: its mean losing lot is 0.81 | 0.86 of version 4's and its mean winning lot 0.77 | 0.81, so in $ both the wins and the losses of the sticks are smaller: a smaller bet. In R their wins are larger (1.76 | 1.89 against 1.63 | 1.72) and so are their losses (0.92 | 0.91 against 0.83 | 0.83), the latter because version 4 has 75 | 31 lots that took the third and lost 0.25 R.
 
 C = 8 170 | 1 701 $, fall 7.17 | 5.88 %, judged at the send (the program's own line, as `double-days.md` has it). Every dealt lot (24 518 in four grids, both rows) was found in the engine's files; none was guessed. A rested limit's sale stands at most 100 ms after the trigger and a market sale at least 108 ms after it, so the two do not mix. Files: `lost-sticks/lost.tsv` (every group, side, both rows), rows and glue in the tag, `tools/p42/tk1125/lost-sticks/`.
 
