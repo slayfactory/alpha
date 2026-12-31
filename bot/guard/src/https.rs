@@ -13,6 +13,8 @@ use crate::{Answer, Lane, Rest, LANES};
 
 /// No wait (to connect, to write, to read) is longer than this.
 const WAIT: Duration = Duration::from_secs(2);
+/// An answer is whole within this of the request, or the line is dropped: one that comes byte by byte holds no lane.
+const WHOLE: Duration = Duration::from_secs(3);
 /// A connection idle this long is made anew: a kept one may have been closed, and a close is not sent twice.
 const IDLE: Duration = Duration::from_secs(5);
 
@@ -79,7 +81,8 @@ impl Lines {
                 Some((client, _)) => (client, false),
                 None => {
                     let tls = self.tls.clone();
-                    let client = Client::connect_within(&self.host, self.port, tls, WAIT)?;
+                    let mut client = Client::connect_within(&self.host, self.port, tls, WAIT)?;
+                    client.whole = Some(WHOLE);
                     (client, true)
                 }
             };

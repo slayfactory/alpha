@@ -27,7 +27,29 @@ struct Ex {
     /// Every request: when, its weight, what.
     asked: Vec<(i64, i64, String)>,
     closes: Vec<i64>,
+    faults: Vec<Fault>,
     answers: Vec<(i64, Lane, io::Result<Answer>)>,
+}
+
+/// Requests with `what` in them meet `status` (0: no answer) from `from` to `to`, `times` times.
+struct Fault {
+    what: &'static str,
+    from: i64,
+    to: i64,
+    times: u32,
+    status: u16,
+    retry_after: Option<u64>,
+}
+
+fn fault(what: &'static str, from: i64, ms: i64, times: u32, status: u16) -> Fault {
+    Fault {
+        what,
+        from: T0 + from,
+        to: T0 + from + ms,
+        times,
+        status,
+        retry_after: None,
+    }
 }
 
 impl Ex {
@@ -36,7 +58,12 @@ impl Ex {
             let after = path.split_once(k).map_or("", |p| p.1);
             after.split('&').next().unwrap_or("").to_string()
         };
+        if path == "/fapi/v1/time" {
+            self.asked.push((self.clock, 1, format!("{method} {path}")));
+            return Ok((200, format!(r#"{{"serverTime":{}}}"#, self.clock)));
+        }
         let ts: i64 = param("timestamp=").parse().unwrap();
+        let window: i64 = param("recvWindow=").parse().unwrap();
         let weight = match () {
             () if path.contains("/openOrders") || path.contains("/openAlgoOrders") => 40,
             () if path.contains("positionRisk") => 5,
@@ -45,7 +72,8 @@ impl Ex {
         };
         self.asked
             .push((self.clock, weight, format!("{method} {path}")));
-        if ts > self.clock + 1_000 || ts < self.clock - 5_000 {
+        // as Binance judges it: not a second ahead of its clock, and not older than the window the request names
+        if ts >= self.clock + 1_000 || self.clock - ts > window {
             return Ok((400, r#"{"code":-1021}"#.into()));
         }
         let list = |v: &[&str]| {
@@ -90,6 +118,30 @@ struct R(Rc<RefCell<Ex>>);
 impl Rest for R {
     fn start(&mut self, lane: Lane, method: &'static str, path: String) {
         let mut x = self.0.borrow_mut();
+        let request = format!("{method} {path}");
+        let now = x.clock;
+        let met = x
+            .faults
+            .iter_mut()
+            .find(|f| f.times > 0 && now >= f.from && now < f.to && request.contains(f.what));
+        if let Some(f) = met {
+            f.times -= 1;
+            let (status, retry_after) = (f.status, f.retry_after);
+            let weight = if method == "POST" { 0 } else { 1 };
+            x.asked.push((now, weight, request));
+            let answer = match status {
+                0 => Err(io::ErrorKind::TimedOut.into()),
+                _ => Ok(Answer {
+                    status,
+                    body: br#"{"code":-1}"#.to_vec(),
+                    retry_after,
+                    ..Answer::default()
+                }),
+            };
+            let due = now + if status == 0 { 2_000 } else { 5 };
+            x.answers.push((due, lane, answer));
+            return;
+        }
         let answer = x.take(method, &path).map(|(status, body)| Answer {
             status,
             body: body.into_bytes(),
@@ -122,6 +174,8 @@ struct W {
     x: Rc<RefCell<Ex>>,
     g: Guard<R>,
     said: Vec<(i64, Said)>,
+    /// Ms of the guard's turn.
+    turn: i64,
     /// The local wall clock against the exchange's.
     step: i64,
     /// What the guard's file holds.
@@ -143,6 +197,7 @@ impl W {
             g: Guard::new(R(x.clone()), account(), 500 * E8),
             x,
             said: Vec::new(),
+            turn: 20,
             step: 0,
             mark: None,
             last: None,
@@ -173,7 +228,7 @@ impl W {
                 self.mark = Some(m);
                 self.g.saved();
             }
-            self.x.borrow_mut().clock += 20;
+            self.x.borrow_mut().clock += self.turn;
         }
     }
 
@@ -364,4 +419,172 @@ fn the_mark_on_disk() {
     std::fs::write(&path, "alpha-bot guard 1\n12 0").unwrap();
     assert!(Mark::load(&path).unwrap().unwrap().fired);
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Two cancels refused or unanswered: `Flat` waits, the cancel goes again, and nothing stands at `Flat`.
+#[test]
+fn flat_is_not_said_while_an_order_stands() {
+    for status in [503, 429, 0] {
+        for held in [vec![], vec![A]] {
+            let mut w = W::new(|x| {
+                x.pos.clone_from(&held);
+                x.orders = vec!["BUSDT"];
+                x.faults = vec![fault("allOpenOrders", 0, 600_000, 3, status)];
+            });
+            w.run(3_000, true, &[b"AUSDT", b"BUSDT"]);
+            while !w.flat_said() {
+                w.run(100, false, &[]);
+                assert!(w.x.borrow().clock < T0 + 60_000, "{status}: never flat");
+            }
+            let x = w.x.borrow();
+            assert!(x.orders.is_empty() && x.pos.is_empty(), "{status}");
+        }
+    }
+}
+
+/// The read of the positions fails around the firing: the closes go from the last one.
+#[test]
+fn a_failing_read_holds_no_close() {
+    for (status, after) in [(0, None), (503, None), (429, Some(30)), (429, None)] {
+        for from in (3_400..4_500).step_by(100) {
+            let mut w = W::new(|x| {
+                x.pos = vec![A, ("BUSDT", "5", "SHORT")];
+                let mut f = fault("positionRisk", from, 60_000, u32::MAX, status);
+                f.retry_after = after;
+                x.faults = vec![f];
+            });
+            w.run(3_040, true, &[b"AUSDT", b"BUSDT"]);
+            w.run(20_000, false, &[]);
+            let ms = w.sold_after();
+            assert!(ms <= 1_500, "{status} from {from}: {ms}");
+        }
+    }
+}
+
+/// One close refused as too many: it goes again within a second or two, not after the time the reads are held.
+#[test]
+fn a_close_too_many_goes_again_soon() {
+    for after in [Some(30), None] {
+        let mut w = W::new(|x| {
+            x.pos = vec![A, ("BUSDT", "5", "LONG")];
+            let mut f = fault("POST", 0, 600_000, 1, 429);
+            f.retry_after = after;
+            x.faults = vec![f];
+        });
+        w.run(3_040, true, &[b"AUSDT", b"BUSDT"]);
+        w.run(20_000, false, &[]);
+        assert!(w.sold_after() <= 2_600, "{}", w.sold_after());
+    }
+}
+
+/// A ban holds every request until it ends.
+#[test]
+fn a_ban_holds_everything() {
+    let mut w = W::new(|x| {
+        x.pos = vec![A];
+        let mut f = fault("positionRisk", 3_500, 600_000, 1, 418);
+        f.retry_after = Some(20);
+        x.faults = vec![f];
+    });
+    w.run(3_040, true, &[b"AUSDT"]);
+    w.run(60_000, false, &[]);
+    let ms = w.sold_after();
+    assert!((19_000..=22_000).contains(&ms), "{ms}");
+    let x = w.x.borrow();
+    let banned = |a: &(i64, i64, String)| a.0 >= T0 + 3_500 && a.2.contains("positionRisk");
+    let at = x.asked.iter().position(banned).unwrap();
+    let from = x.asked[at].0;
+    let during = |a: &&(i64, i64, String)| a.0 < from + 20_000;
+    assert_eq!(x.asked[at + 1..].iter().filter(during).count(), 0);
+}
+
+/// The local clock off by more than the window: the exchange is asked for its time and the same close goes with it.
+#[test]
+fn a_clock_off_by_more_than_the_window_still_sells() {
+    for by in [-600_000, -4_000, -1_100, 1_100, 3_000, 600_000] {
+        let mut w = W::new(|x| x.pos = vec![A]);
+        w.run(5_040, true, &[b"AUSDT"]);
+        w.step = by;
+        w.run(2_000, true, &[b"AUSDT"]);
+        assert_eq!(w.last, Some(Reply::Well), "{by}");
+        w.run(20_000, false, &[]);
+        assert!(w.sold_after() <= 1_300, "{by}: {}", w.sold_after());
+        // the step again, after the guard has learned the first
+        w.x.borrow_mut().pos = vec![A];
+        w.step = 0;
+        w.run(30_000, false, &[]);
+        assert!(w.x.borrow().pos.is_empty(), "{by}: back");
+    }
+}
+
+/// Turns longer than a pause put the judgement off once, not each time.
+#[test]
+fn slow_turns_do_not_hide_a_dead_bot() {
+    for turn in [200, 260, 300, 500] {
+        let mut w = W::new(|x| x.pos = vec![A]);
+        w.run(3_100, true, &[b"AUSDT"]);
+        w.turn = turn;
+        w.run(30_000, false, &[]);
+        assert!(w.sold_after() <= 3_000, "{turn}: {}", w.sold_after());
+    }
+}
+
+/// Twenty lots, every close refused: inside the exchange's 300 orders in 10 s and 1 200 in a minute.
+#[test]
+fn refused_closes_of_twenty_lots_stay_inside_the_order_limit() {
+    const NAMES: [&str; 20] = [
+        "C00USDT", "C01USDT", "C02USDT", "C03USDT", "C04USDT", "C05USDT", "C06USDT", "C07USDT",
+        "C08USDT", "C09USDT", "C10USDT", "C11USDT", "C12USDT", "C13USDT", "C14USDT", "C15USDT",
+        "C16USDT", "C17USDT", "C18USDT", "C19USDT",
+    ];
+    for both in [false, true] {
+        let mut w = W::new(|x| {
+            x.pos = NAMES.iter().map(|&n| (n, "20", "LONG")).collect();
+            if both {
+                x.pos.extend(NAMES.iter().map(|&n| (n, "-20", "SHORT")));
+            }
+            x.refuse_close = true;
+        });
+        let names: Vec<&[u8]> = NAMES.iter().map(|n| n.as_bytes()).collect();
+        w.run(3_040, true, &names);
+        w.run(200_000, false, &[]);
+        let closes = w.x.borrow().closes.clone();
+        let most = |ms: i64| {
+            let within = |i: usize| {
+                closes[i..]
+                    .iter()
+                    .take_while(|&&t| t < closes[i] + ms)
+                    .count()
+            };
+            (0..closes.len()).map(within).max().unwrap_or(0)
+        };
+        assert!(most(10_000) <= 300, "{}", most(10_000));
+        assert!(most(60_000) <= 1_200, "{}", most(60_000));
+        // and all go once they are taken
+        w.x.borrow_mut().refuse_close = false;
+        w.run(10_000, false, &[]);
+        assert!(w.x.borrow().pos.is_empty());
+    }
+}
+
+/// A guard restored as fired asks its lists at the pace from the first second.
+#[test]
+fn a_fired_guard_started_again_keeps_the_pace() {
+    let mut w = W::new(|x| {
+        x.pos = vec![A];
+        x.refuse_close = true;
+    });
+    w.run(3_000, true, &[b"AUSDT"]);
+    w.run(3_000, false, &[]);
+    let mark = w.mark.unwrap();
+    w.g = Guard::new(R(w.x.clone()), account(), 500 * E8);
+    w.g.restore(mark, w.x.borrow().clock * NS_IN_MS);
+    let from = w.x.borrow().asked.len();
+    w.run(900, false, &[]);
+    let x = w.x.borrow();
+    let lists = x.asked[from..]
+        .iter()
+        .filter(|a| a.2.contains("Orders?"))
+        .count();
+    assert!(lists <= 2, "{lists}");
 }

@@ -8,7 +8,7 @@ use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use alpha_bot::types::{Ns, E8};
-use alpha_bot_guard::{serve, Answer, Guard, Lane, Rest};
+use alpha_bot_guard::{serve, Answer, Guard, Lane, Mark, Rest};
 use alpha_bot_hands::pulse::{self, Pulse, BEAT_MAX};
 use alpha_bot_hands::Tick;
 use alpha_bot_net::clock::mono_ns;
@@ -81,8 +81,14 @@ fn role_guard() {
         done: VecDeque::new(),
     };
     let mut guard = Guard::new(made, account(), 500 * E8);
+    // as `main` does
+    let mark = dir.join("mark");
+    if let Some(kept) = Mark::load(&mark).unwrap() {
+        guard.restore(kept, mono_ns());
+    }
+    let _ = std::fs::remove_file(dir.join("guard.sock"));
     let socket = UnixDatagram::bind(dir.join("guard.sock")).unwrap();
-    serve(&mut guard, &socket, &dir.join("mark"), now).unwrap();
+    serve(&mut guard, &socket, &mark, now).unwrap();
 }
 
 #[test]
@@ -101,7 +107,11 @@ fn role_bot() {
             let n = pulse::write(&mut b, last, 1, name);
             let _ = p.beat(&b[..n]);
         }
-        while p.reply().is_some() {}
+        while let Some(reply) = p.reply() {
+            if reply == pulse::Reply::Well {
+                let _ = std::fs::write(dir.join("well"), "1");
+            }
+        }
         std::thread::sleep(Duration::from_millis(1));
     }
 }
@@ -200,4 +210,47 @@ fn a_machine_that_stood_still_sells_nothing() {
         let sellers = pairs.iter().filter(|p| sold(p)).count();
         assert_eq!(sellers, 0, "both stopped: {both}");
     }
+}
+
+/// The guard replaced beside a living bot, at once and after a pause: the bot's socket finds the new one, nothing is sold.
+#[test]
+fn a_guard_started_again_beside_a_living_bot_sells_nothing() {
+    if std::env::var_os(GUARD).is_some() || std::env::var_os(BOT).is_some() {
+        return;
+    }
+    for pause in [0, 2_000] {
+        let mut p = pair(&format!("again{pause}"), Stdio::null());
+        p.guard.kill().unwrap();
+        p.guard.wait().unwrap();
+        std::thread::sleep(Duration::from_millis(pause));
+        std::fs::remove_file(p.dir.join("well")).unwrap();
+        p.guard = child("role_guard", GUARD, &p.dir, Stdio::null());
+        assert!(until(|| p.dir.join("well").exists()), "{pause}: not heard");
+        std::thread::sleep(Duration::from_millis(2_000));
+        assert!(!sold(&p), "{pause}: two sellers");
+        p.bot.kill().unwrap();
+        p.bot.wait().unwrap();
+        assert!(until(|| sold(&p)), "{pause}: not sold");
+    }
+}
+
+/// The disk under the mark does not come back (a pipe nobody reads in place of the file written beside): the sale goes on.
+#[test]
+fn a_disk_that_hangs_holds_no_close() {
+    if std::env::var_os(GUARD).is_some() || std::env::var_os(BOT).is_some() {
+        return;
+    }
+    let mut p = pair("disk", Stdio::null());
+    let fifo = p.dir.join("mark.new");
+    let _ = std::fs::remove_file(&fifo);
+    assert!(Command::new("mkfifo")
+        .arg(&fifo)
+        .status()
+        .unwrap()
+        .success());
+    let from = Instant::now();
+    p.bot.kill().unwrap();
+    p.bot.wait().unwrap();
+    assert!(until(|| sold(&p)), "not sold");
+    assert!(from.elapsed() < Duration::from_millis(2_000));
 }

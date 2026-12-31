@@ -300,6 +300,8 @@ struct Desk<M: Maker, P: Pulse> {
     fenced: bool,
     fired: bool,
     guard_gone: bool,
+    /// A guard was lost and none has answered since: no new entry.
+    guard_lost: bool,
     /// Each order sent: (number, when).
     born: Box<[(u32, Ns); BORN]>,
     /// When the question whose reply is being read was written.
@@ -428,6 +430,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 fenced: false,
                 fired: false,
                 guard_gone: false,
+                guard_lost: false,
                 born: Box::new([(0, 0); BORN]),
                 question_at: None,
                 leftovers: [None; HELD],
@@ -593,7 +596,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     pub fn open_for_entries(&self, now: Tick) -> bool {
         let d = &self.desk;
         let guard = !d.pulse.guarded()
-            || (!d.guard_gone && !d.fenced && now.mono - d.guard_said < pulse::SILENCE_NS);
+            || (!d.guard_lost && !d.fenced && now.mono - d.guard_said < pulse::SILENCE_NS);
         let account = d.account.settled && !d.account.foreign && !d.refused;
         let clock = d.clock_fine_at(now.mono);
         let sound = !d.stopped && d.disk_ok && clock && !d.fired;
@@ -1722,7 +1725,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                     self.tell(Told::Alarm(Trouble::Fired));
                 }
                 Reply::Fired => {}
-                Reply::Well => self.fenced = false,
+                Reply::Well => (self.fenced, self.guard_lost) = (false, false),
             }
         }
     }
@@ -1745,11 +1748,12 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         let leftovers = &self.leftovers;
         // a coin of nobody's is not named: the guard takes it for a stranger's and sells
         let ours = |c: &Coin| !leftovers.iter().flatten().any(|l| l.0 == *c && l.2);
+        // the coins held first: a pulse has room for a number of names
         let held = self
             .ledger
-            .open()
-            .map(|r| r.coin)
-            .chain(self.ledger.holdings().map(|h| h.coin))
+            .holdings()
+            .map(|h| h.coin)
+            .chain(self.ledger.open().map(|r| r.coin))
             .filter(ours);
         let n = pulse::write(
             &mut bytes,
@@ -1762,7 +1766,11 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 (self.last_beat, self.guard_gone) = (now, false);
             }
             // no one listens: nothing can be selling beside the bot; entries stop
-            Beat::Gone => (self.last_beat, self.guard_gone, self.fenced) = (now, true, false),
+            Beat::Gone => {
+                (self.last_beat, self.guard_gone, self.fenced) = (now, true, false);
+                // no new entry until a guard has answered again
+                self.guard_lost = true;
+            }
             Beat::Full => {}
         }
     }

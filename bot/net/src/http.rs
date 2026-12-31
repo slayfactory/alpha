@@ -5,7 +5,7 @@ use rustls::{ClientConfig, ClientConnection, RootCertStore, StreamOwned};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 pub const REST: &str = "fapi.binance.com";
 pub const STREAM: &str = "fstream.binance.com";
@@ -29,8 +29,40 @@ pub struct Client {
     pub retry_after: Option<u64>,
     /// The last answer's `X-MBX-USED-WEIGHT-1M`: what this address has used of the exchange's minute.
     pub used_weight: Option<u32>,
+    /// An answer not whole this long after its request left is given up; `None` = only each wait is bounded.
+    pub whole: Option<Duration>,
     host: String,
-    stream: BufReader<StreamOwned<ClientConnection, TcpStream>>,
+    stream: BufReader<StreamOwned<ClientConnection, Line>>,
+}
+
+/// The socket, with an end to the reading of one answer.
+struct Line {
+    sock: TcpStream,
+    wait: Duration,
+    until: Option<Instant>,
+}
+
+impl Read for Line {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if let Some(until) = self.until {
+            let left = until.saturating_duration_since(Instant::now());
+            if left.is_zero() {
+                return Err(io::ErrorKind::TimedOut.into());
+            }
+            self.sock.set_read_timeout(Some(left.min(self.wait)))?;
+        }
+        self.sock.read(buf)
+    }
+}
+
+impl Write for Line {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.sock.write(buf)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.sock.flush()
+    }
 }
 
 fn bad(e: impl std::fmt::Display) -> io::Error {
@@ -65,8 +97,16 @@ impl Client {
         Ok(Client {
             retry_after: None,
             used_weight: None,
+            whole: None,
             host: host.to_string(),
-            stream: BufReader::new(StreamOwned::new(tls, sock)),
+            stream: BufReader::new(StreamOwned::new(
+                tls,
+                Line {
+                    sock,
+                    wait,
+                    until: None,
+                },
+            )),
         })
     }
 
@@ -105,6 +145,7 @@ impl Client {
             "{method} {path} HTTP/1.1\r\nHost: {}\r\nUser-Agent: alpha-bot\r\nAccept: */*\r\n{length}{headers}\r\n",
             self.host
         );
+        self.stream.get_mut().sock.until = self.whole.map(|w| Instant::now() + w);
         self.stream.get_mut().write_all(request.as_bytes())?;
         let status: u16 = self
             .line()?
