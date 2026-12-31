@@ -1,0 +1,353 @@
+//! The bot's requests of the WebSocket API: `order.place`, `order.cancel`, `order.status`, `session.logon`, the listen key, positions.
+//!
+//! A request's id says what it asked, so that a reply without anything else (an error) still finds its order: `n<order>` new, `x<order>`
+//! cancel, `q<order>` question, `l` logon, `s` the listen key, `p` positions.
+
+use alpha_bot::types::{Act, Coin, Kind, Order, OrderId, Side};
+
+use crate::num::{self, Fixed, Sink};
+use crate::sign::{Account, Key};
+use crate::{Adopted, ClientId, Coins, Contract};
+
+/// Room for one request; a `Vec` of this capacity is never grown.
+pub const REQUEST_MAX: usize = 768;
+/// Parameters of one request, at most.
+const PARAMS: usize = 12;
+
+/// An act that cannot be written without changing a number: nothing was written.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unsendable {
+    UnknownCoin,
+    /// A coin of [`Coins::not_traded`].
+    NotTraded,
+    /// Not a positive multiple of `tickSize`.
+    Price,
+    /// Not a positive multiple of `stepSize`.
+    Quantity,
+    /// `session.logon` asks for an Ed25519 key.
+    Key,
+}
+
+/// The parameters of one request in the order of their names, as the signature wants them.
+#[derive(Default)]
+struct Params {
+    text: Fixed<384>,
+    /// (name, from, to, a JSON string)
+    list: [(&'static str, usize, usize, bool); PARAMS],
+    n: usize,
+}
+
+impl Params {
+    fn add(&mut self, name: &'static str, quoted: bool, value: impl FnOnce(&mut Fixed<384>)) {
+        let from = self.text.len();
+        value(&mut self.text);
+        if let Some(slot) = self.list.get_mut(self.n) {
+            *slot = (name, from, self.text.len(), quoted);
+            self.n += 1;
+        }
+    }
+
+    fn word(&mut self, name: &'static str, value: &[u8]) {
+        self.add(name, true, |t| t.put(value));
+    }
+
+    fn iter(&self) -> impl Iterator<Item = (&'static str, &[u8], bool)> {
+        self.list
+            .iter()
+            .take(self.n)
+            .map(|&(name, from, to, quoted)| {
+                (
+                    name,
+                    self.text.as_bytes().get(from..to).unwrap_or(&[]),
+                    quoted,
+                )
+            })
+    }
+
+    /// `a=1&b=2`: what is signed.
+    fn query(&self, out: &mut impl Sink) {
+        for (i, (name, value, _)) in self.iter().enumerate() {
+            if i > 0 {
+                out.put(b"&");
+            }
+            out.put(name.as_bytes());
+            out.put(b"=");
+            out.put(value);
+        }
+    }
+}
+
+/// Writes the requests of one run. Nothing is kept between calls but the run's number and the account.
+#[derive(Debug)]
+pub struct Writer {
+    start: u64,
+    account: Account,
+    adopted: Adopted,
+    /// `recvWindow`, ms; 0 = not sent (the exchange's 5 000).
+    pub recv_window: u64,
+}
+
+impl Writer {
+    pub fn new(start: u64, account: Account) -> Writer {
+        Writer {
+            start,
+            account,
+            adopted: Adopted::new(),
+            recv_window: 0,
+        }
+    }
+
+    pub fn start(&self) -> u64 {
+        self.start
+    }
+
+    pub fn account(&self) -> &Account {
+        &self.account
+    }
+
+    /// Cancel and question order `id` by this text from now on: an order of an earlier run. The [`crate::Hearer`] is told the same.
+    /// `false` = no room, or `id` 0. The core's new ids must start above every id taken over.
+    pub fn adopt(&mut self, id: OrderId, client: ClientId) -> bool {
+        self.adopted.add(id, client)
+    }
+
+    /// The text the exchange knows order `id` by: what a lot kept on disk is saved with.
+    pub fn client(&self, id: OrderId) -> ClientId {
+        self.adopted.text(self.start, id)
+    }
+
+    /// The request of one act; `now_ms` is the exchange's time as the bot reckons it. `out` is cleared first.
+    pub fn act(
+        &self,
+        act: &Act,
+        coins: &Coins,
+        now_ms: u64,
+        out: &mut Vec<u8>,
+    ) -> Result<(), Unsendable> {
+        out.clear();
+        match *act {
+            Act::Send(order) => {
+                let c = contract(coins, order.coin)?;
+                self.place(&order, c, now_ms, out)
+            }
+            Act::Cancel { id, coin, .. } => {
+                let c = contract(coins, coin)?;
+                self.by_id(b"x", "order.cancel", id, c, now_ms, out);
+                Ok(())
+            }
+            Act::Ask { id, coin, .. } => {
+                let c = contract(coins, coin)?;
+                self.by_id(b"q", "order.status", id, c, now_ms, out);
+                Ok(())
+            }
+        }
+    }
+
+    /// Hedge mode: the position's side is named and `reduceOnly` is never sent.
+    fn place(
+        &self,
+        o: &Order,
+        c: &Contract,
+        now_ms: u64,
+        out: &mut Vec<u8>,
+    ) -> Result<(), Unsendable> {
+        let market = o.kind == Kind::Market;
+        if !market && !whole(o.px, c.tick) {
+            return Err(Unsendable::Price);
+        }
+        if !whole(o.qty, c.step) {
+            return Err(Unsendable::Quantity);
+        }
+        let mut p = Params::default();
+        self.key(&mut p);
+        let client = ClientId::of(self.start, o.id);
+        p.add("newClientOrderId", true, |t| client.put(t));
+        let position: &[u8] = match o.side {
+            Side::Long => b"LONG",
+            Side::Short => b"SHORT",
+        };
+        p.word("positionSide", position);
+        if !market {
+            p.add("price", true, |t| {
+                num::put_dec(t, o.px, num::decimals(c.tick));
+            });
+        }
+        p.add("quantity", true, |t| {
+            num::put_dec(t, o.qty, num::decimals(c.step));
+        });
+        self.window(&mut p);
+        // a long opens by a buy and closes by a sale
+        let buys = (o.side == Side::Long) == (o.kind == Kind::Entry);
+        p.word("side", if buys { b"BUY" } else { b"SELL" });
+        p.word("symbol", c.symbol.as_bytes());
+        match o.kind {
+            Kind::Entry => p.word("timeInForce", b"GTX"),
+            Kind::Take | Kind::StopLimit => p.word("timeInForce", b"GTC"),
+            Kind::Market => {}
+        }
+        p.add("timestamp", false, |t| num::put_int(t, now_ms));
+        p.word("type", if market { b"MARKET" } else { b"LIMIT" });
+        self.emit(out, "order.place", &p, |id| {
+            id.put(b"n");
+            num::put_int(id, u64::from(o.id.0));
+        });
+        Ok(())
+    }
+
+    /// A cancel or a question by our own id.
+    fn by_id(
+        &self,
+        letter: &[u8],
+        method: &str,
+        id: OrderId,
+        c: &Contract,
+        now_ms: u64,
+        out: &mut Vec<u8>,
+    ) {
+        let mut p = Params::default();
+        self.key(&mut p);
+        let client = self.client(id);
+        p.add("origClientOrderId", true, |t| client.put(t));
+        self.window(&mut p);
+        p.word("symbol", c.symbol.as_bytes());
+        p.add("timestamp", false, |t| num::put_int(t, now_ms));
+        self.emit(out, method, &p, |t| {
+            t.put(letter);
+            num::put_int(t, u64::from(id.0));
+        });
+    }
+
+    /// `session.logon`: signed with the Ed25519 key, once a connection.
+    pub fn logon(&self, now_ms: u64, out: &mut Vec<u8>) -> Result<(), Unsendable> {
+        out.clear();
+        if !matches!(self.account.key, Key::Ed25519(_)) {
+            return Err(Unsendable::Key);
+        }
+        let mut p = Params::default();
+        p.word("apiKey", self.account.api_key());
+        self.window(&mut p);
+        p.add("timestamp", false, |t| num::put_int(t, now_ms));
+        self.signed(out, "session.logon", &p, |t| t.put(b"l"));
+        Ok(())
+    }
+
+    /// `userDataStream.start` (also keeps a living key alive, as `userDataStream.ping` does): the key alone, no signature.
+    pub fn listen_key(&self, out: &mut Vec<u8>) {
+        out.clear();
+        let mut p = Params::default();
+        p.word("apiKey", self.account.api_key());
+        write(out, "userDataStream.start", &p, |t| t.put(b"s"), None);
+    }
+
+    /// `v2/account.position` of every symbol.
+    pub fn positions(&self, now_ms: u64, out: &mut Vec<u8>) {
+        out.clear();
+        let mut p = Params::default();
+        self.key(&mut p);
+        self.window(&mut p);
+        p.add("timestamp", false, |t| num::put_int(t, now_ms));
+        self.emit(out, "v2/account.position", &p, |t| t.put(b"p"));
+    }
+
+    fn key(&self, p: &mut Params) {
+        if !self.account.session {
+            p.word("apiKey", self.account.api_key());
+        }
+    }
+
+    fn window(&self, p: &mut Params) {
+        if self.recv_window > 0 {
+            p.add("recvWindow", false, |t| num::put_int(t, self.recv_window));
+        }
+    }
+
+    /// Signed unless the session is logged on.
+    fn emit(&self, out: &mut Vec<u8>, method: &str, p: &Params, id: impl FnOnce(&mut Vec<u8>)) {
+        if self.account.session {
+            write(out, method, p, id, None);
+        } else {
+            self.signed(out, method, p, id);
+        }
+    }
+
+    fn signed(&self, out: &mut Vec<u8>, method: &str, p: &Params, id: impl FnOnce(&mut Vec<u8>)) {
+        let mut query = Fixed::<REQUEST_MAX>::default();
+        p.query(&mut query);
+        let mut signature = Fixed::<128>::default();
+        self.account.sign(query.as_bytes(), false, &mut signature);
+        write(out, method, p, id, Some(signature.as_bytes()));
+    }
+}
+
+fn contract(coins: &Coins, coin: Coin) -> Result<&Contract, Unsendable> {
+    coins.get(coin).ok_or_else(|| {
+        if coins.not_traded().iter().any(|n| n.0 == coin) {
+            Unsendable::NotTraded
+        } else {
+            Unsendable::UnknownCoin
+        }
+    })
+}
+
+fn whole(v: i64, step: i64) -> bool {
+    v > 0 && step > 0 && v % step == 0
+}
+
+/// `{"id":"..","method":"..","params":{..}}`.
+fn write(
+    out: &mut Vec<u8>,
+    method: &str,
+    p: &Params,
+    id: impl FnOnce(&mut Vec<u8>),
+    signature: Option<&[u8]>,
+) {
+    out.put(b"{\"id\":\"");
+    id(out);
+    out.put(b"\",\"method\":\"");
+    out.put(method.as_bytes());
+    out.put(b"\",\"params\":{");
+    for (i, (name, value, quoted)) in p.iter().enumerate() {
+        if i > 0 {
+            out.put(b",");
+        }
+        out.put(b"\"");
+        out.put(name.as_bytes());
+        out.put(b"\":");
+        if quoted {
+            out.put(b"\"");
+            out.put(value);
+            out.put(b"\"");
+        } else {
+            out.put(value);
+        }
+    }
+    if let Some(signature) = signature {
+        out.put(b",\"signature\":\"");
+        out.put(signature);
+        out.put(b"\"");
+    }
+    out.put(b"}}");
+}
+
+/// Is this act one that closes or takes back? Those go out before any entry, and no limit of ours holds them.
+pub fn urgent(act: &Act) -> bool {
+    !matches!(
+        act,
+        Act::Send(Order {
+            kind: Kind::Entry,
+            ..
+        })
+    )
+}
+
+/// The acts of one event in the order they are sent: every exit, cancel and question before any entry.
+pub fn in_send_order<'a>(
+    acts: impl Iterator<Item = &'a Act> + Clone,
+) -> impl Iterator<Item = &'a Act> {
+    acts.clone()
+        .filter(|a| urgent(a))
+        .chain(acts.filter(|a| !urgent(a)))
+}
+
+#[cfg(test)]
+mod tests;
