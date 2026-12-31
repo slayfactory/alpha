@@ -61,6 +61,8 @@ pub struct PrintRec {
     pub heard_ns: i64,
     /// From the kernel's receive stamp to the end of the core's work on it.
     pub wait_ns: u32,
+    /// The part of it inside our own thread: from the read's return.
+    pub own_ns: u32,
     /// Ids not heard just before this one.
     pub gap: u32,
 }
@@ -257,7 +259,8 @@ impl<C: LiveCore> Hub<C> {
         let flags = (u8::from(t.market) * MARKET)
             | (u8::from(!t.buyer_maker) * TAKER_BUY)
             | (u8::from(late) * LATE);
-        let wait = (now_ns() - stamp.rx_ns).clamp(0, i64::from(u32::MAX));
+        let done = now_ns();
+        let ns = |from: i64| (done - from).clamp(0, i64::from(u32::MAX)) as u32;
         self.push(Rec::Print(PrintRec {
             coin: t.coin,
             slot,
@@ -267,7 +270,8 @@ impl<C: LiveCore> Hub<C> {
             t_ms: t.t_ms,
             id: t.id,
             heard_ns: at,
-            wait_ns: wait as u32,
+            wait_ns: ns(stamp.rx_ns),
+            own_ns: ns(stamp.got_ns),
             gap,
         }));
         true
