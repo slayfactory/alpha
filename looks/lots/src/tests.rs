@@ -932,3 +932,18 @@ fn the_rows_say_what_went_beside_a_stick_and_what_was_known_at_its_send() {
         Some("list 4-4.5 0.2 0.2 -0.5 0.0")
     );
 }
+
+#[test]
+fn the_ten_best_added_sticks_are_of_the_same_quarter_as_the_sum() {
+    let coins = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"];
+    let mut lots = Vec::new();
+    for (ms, coin) in (0..).step_by(2_000).zip(coins) {
+        lots.push(lot(Stream::S, coin, ms, 0.0));
+        lots.push(lot(Stream::V4, coin, ms + 100, 0.01));
+    }
+    let spec = [parse("set life=40 beside=room").unwrap()];
+    let text = table(&one(lots), &spec, 1, true).unwrap();
+    let line = text.lines().find(|l| l.starts_with("beside\t")).unwrap();
+    // eleven added lots of 2 $ on one grid of the four: 5.5 $, the ten best 5 $
+    assert!(line.ends_with("\t2.8\t5.5\t0.0\t5.0"), "{line}");
+}

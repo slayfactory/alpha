@@ -21,7 +21,7 @@ for r in "${@:-rows rows-stress}"; do
     [ $x = rows-stress ] && long=rows-stress-72
     on $x $x-seen "" 2026-02-01 2026-10-01
     on $long $x-days72 --one-deposit 2026-08-01 2026-12-19
-    on $long $x-year --one-deposit 2026-02-01 2026-08-01 2026-10-01 2026-12-19
+    [ $x = rows ] && on $x $x-year --one-deposit 2026-02-01 2026-08-01 2026-10-01 2026-12-19 || true
   done
 done
 echo RUN-OK

@@ -227,7 +227,8 @@ fn added(out: &mut String, range: &str, row: &str, books: &[Book<'_>], room: &Ro
         let usd: f64 = v.iter().map(|t| t.pnl).sum();
         let [lots, all, cut, best] = &mut total;
         *all += usd * share;
-        *best += (usd - without_ten_sticks(&v)) * share;
+        // `without_ten_sticks` is already a quarter of the grids' sum
+        *best += (usd * 0.25 - without_ten_sticks(&v)) * share * 4.0;
         for t in &v {
             let Some(a) = t.beside else { continue };
             *lots += share;
