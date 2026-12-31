@@ -61,3 +61,15 @@ All coins in time order, one `Bot`, the simulator as exchange, no book reads, no
 - Market exits walk the book at the whole size, as the engine prices them.
 - The refused list is keyed by send = arrival - 4 ms.
 - Newer commits of the loop branch after 6f08c2467 (the account's word) are not in.
+
+## The dry run beside the backtest (step (a) of the ladder)
+
+On srv: `bash bot/replay/day.sh <alpha-bot-replay> DATE` (env `REC` = the record, `LOAD`, `OUT`, `COUNT`). It reads the record of the day from `/root/tk1129-dry`, replays the archive day (version 4, grid 0, 4 ms), makes the engine's rows, writes `live.txt` (live beside replay, live beside engine) and `replay-engine.txt`, and puts two lines a day into `dry-count.tsv`. A send is coin, side, price (the blow's extreme) and the stamp of the bounce print. It downloads nothing; 12 s on 28.12 (measured).
+
+- **Needed from the new-day chain** (`tools/p42/tk1125/new-day/`, `day.sh`, then `rows.sh`), in its run directory (searched: `/data/tk1125/newdays/*`, `/dev/shm/tk1125-day*`): `store/` with DATE and the day before, `rows/tables/{sends,lots}-*` covering DATE, `pass/all/sn/p0/blow-orders.tsv`, `pass/list1.tsv`; books if held. Else «DAY NOT LOADED».
+- **31 December on:** `--live` opens these days to the replay; the chain itself refuses days after 30.12 (`env.sh`), so it needs that line widened by its owner.
+- **Not listening:** the program down, 1 040 s after a start, 1 040 s after lost prints of the coin, a blow the live core refused as `Blind`. Other refusals of the live core are named by its word. Engine-only sends also take names 3, 5, 6, 7, 10 above.
+- **The two cores are not one build:** the live binary (`t3/tk1129-live`) also takes past closes (`Bot::past_closes`); the replay warms up on 261 min of tape instead.
+- **Tried (28.12, a record made from the replay** by `alpha-bot-replay made`): one send taken out, one price moved, hour 17 down. Found: those two unexplained, 6 sends of the hour not listening (7 against the engine), nothing else.
+- **The real record** (31.12, 20:03 UTC): read, 44 minutes run, 2 starts, 0 sends; not compared, the archive day is not published.
+

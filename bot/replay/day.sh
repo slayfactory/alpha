@@ -1,0 +1,87 @@
+#!/bin/bash
+# Glue (TK-1129, step (a) of the ladder), on srv: the dry run's record of one day, our replay of the same day over the store the new-day
+# chain loaded, the engine's rows of it; live beside replay, replay beside engine, live beside engine (version 4, grid 0, 4 ms).
+# Downloads nothing and writes only under OUT and COUNT. usage: day.sh <alpha-bot-replay> <DATE>
+# env: REC = the record (/root/tk1129-dry), LOAD = the chain's run directory (searched if unset), OUT, COUNT = the running total
+set -euo pipefail
+B=$1
+D=$2
+REC=${REC:-/root/tk1129-dry}
+OUT=${OUT:-/root/tk1129-day/$D}
+COUNT=${COUNT:-$(dirname "$0")/../../kb/task/TK-1129/dry-count.tsv}
+BEFORE=$(date -u -d "$D -1 day" +%F)
+AFTER=$(date -u -d "$D +1 day" +%F)
+
+# the chain's tables of sends or lots whose range holds the day
+tables() { # <load dir> <sends|lots>
+  local f r
+  for f in "$1"/rows/tables/"$2"-*-4ms.tsv.zst; do
+    r=${f##*/"$2"-}
+    r=${r%-4ms.tsv.zst}
+    [[ -f $f && ! $D < ${r%_*} && ! $D > ${r#*_} ]] && echo "$f"
+  done
+  return 0
+}
+loaded() { # <load dir>
+  [ -e "$1/store/BTCUSDT/BTCUSDT-$D.tk" ] && [ -e "$1/store/BTCUSDT/BTCUSDT-$BEFORE.tk" ] &&
+    [ -s "$1/pass/all/sn/p0/blow-orders.tsv" ] && [ -e "$1/pass/list1.tsv" ] &&
+    [ -n "$(tables "$1" sends)" ] && [ -n "$(tables "$1" lots)" ]
+}
+
+L=${LOAD:-}
+if [ -z "$L" ]; then
+  for d in /data/tk1125/newdays/* /dev/shm/tk1125-day*; do
+    if loaded "$d"; then L=$d; fi
+  done
+fi
+if [ -z "$L" ] || ! loaded "$L"; then
+  echo "DAY NOT LOADED: $D. Nothing compared. A run directory of the new-day chain (day.sh, then rows.sh) must hold:"
+  echo "  store/<COIN>/<COIN>-$D.tk and -$BEFORE.tk"
+  echo "  rows/tables/{sends,lots}-<first>_<last>-4ms.tsv.zst with $D in the range"
+  echo "  pass/all/sn/p0/blow-orders.tsv, pass/list1.tsv"
+  exit 3
+fi
+[ -s "$REC/events-$D.log" ] || { echo "NO RECORD: $REC/events-$D.log"; exit 3; }
+echo "day $D, loaded in $L, record $REC"
+
+mkdir -p "$OUT/record"
+events=()
+for f in "$REC/events-$BEFORE.log" "$REC/events-$D.log"; do
+  [ -f "$f" ] && cp "$f" "$OUT/record/" && events+=("$OUT/record/${f##*/}")
+done
+cp "$REC/sends-$D.tsv" "$OUT/record/"
+sends=("$OUT/record/sends-$D.tsv")
+# a blow of the last ms of the day is written into the next day's file
+[ -f "$REC/sends-$AFTER.tsv" ] && cp "$REC/sends-$AFTER.tsv" "$OUT/record/" && sends+=("$OUT/record/sends-$AFTER.tsv")
+# a made record holds the sends and the events only
+if [ -f "$REC/minutes-$D.tsv" ]; then
+  cp "$REC/minutes-$D.tsv" "$REC/missing-$D.tsv" "$OUT/record/"
+  awk -F'\t' 'FNR>1 {m++; p+=$2; lost+=$4} END {printf "minutes-: %d minutes, %d prints, %d ids missing after both connections\n", m, p, lost}' \
+    "$OUT/record/minutes-$D.tsv"
+fi
+
+books=()
+for d in "$L/rows/dd/dec/books" /data/tk1125/print-by-print/p/dec/books; do
+  [ -d "$d" ] && books+=("$d")
+done
+start=$(date +%s)
+"$B" run --live --day "$D" --grid 0 --store "$L/store" --books "${books[@]}" --refused "$L/pass/list1.tsv" --walk whole --threads 6 \
+  --out "$OUT/bot.tsv"
+# shellcheck disable=SC2046
+zstdcat $(tables "$L" sends) >"$OUT/sends0.tsv"
+# shellcheck disable=SC2046
+zstdcat $(tables "$L" lots) >"$OUT/lots0.tsv"
+"$B" engine --live --day "$D" --grid 0 --store "$L/store" --sends "$OUT/sends0.tsv" --lots "$OUT/lots0.tsv" \
+  --orders "$L/pass/all/sn/p0/blow-orders.tsv" --refused "$L/pass/list1.tsv" --out "$OUT/engine-all.tsv"
+day_ms=$(($(date -u -d "$D" +%s) * 1000))
+awk -F'\t' -v a=$day_ms 'NR==1 || ($9>=a && $9<a+86400000)' "$OUT/engine-all.tsv" >"$OUT/engine.tsv"
+rm "$OUT/sends0.tsv" "$OUT/lots0.tsv" "$OUT/engine-all.tsv"
+
+echo "== replay vs engine (whole report: $OUT/replay-engine.txt)"
+"$B" diff --engine "$OUT/engine.tsv" --bot "$OUT/bot.tsv" >"$OUT/replay-engine.txt" || echo "replay vs engine: not compared"
+head -n 8 "$OUT/replay-engine.txt"
+mkdir -p "$(dirname "$COUNT")"
+"$B" live --day "$D" --sends "${sends[@]}" --events "${events[@]}" --replay "$OUT/bot.tsv" --engine "$OUT/engine.tsv" \
+  --count "$COUNT" >"$OUT/live.txt"
+cat "$OUT/live.txt"
+echo "wall $(($(date +%s) - start)) s; running total: $COUNT"

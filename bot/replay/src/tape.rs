@@ -17,10 +17,12 @@ const MAX_AGE_MS: i64 = 2_000;
 /// Warm-up before midnight: over the 240 minutes of the still rule, which hold the 1 040 s of the MACD.
 const WARM_MS: i64 = 261 * 60_000;
 
-/// The epoch day of `2026-04-14`. Only days the study has seen are read: 1 February - 30 December 2026.
-pub fn day_of(date: &str) -> Result<i64> {
+/// The epoch day of `2026-04-14`. Only days the study has seen are read: 1 February - 30 December 2026. `live`: the dry run's own days,
+/// 31 December on, too (step (a) sets the robot's record beside the backtest of the same day).
+pub fn day_of(date: &str, live: bool) -> Result<i64> {
+    let dry = live && date >= "2026-12-31";
     ensure!(
-        ("2026-02-01"..="2026-12-30").contains(&date),
+        dry || ("2026-02-01"..="2026-12-30").contains(&date),
         "{date}: a closed day"
     );
     let d = chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").context("not a date")?;
