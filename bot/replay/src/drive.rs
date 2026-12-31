@@ -46,6 +46,9 @@ struct Run<'a> {
     sent: Vec<(OrderId, Sent)>,
     /// (entry, $ of a closed piece)
     closed: Vec<(OrderId, i64)>,
+    tape: &'a [Print],
+    /// The print the core is on.
+    at: Option<usize>,
     rows: Vec<Row>,
 }
 
@@ -132,6 +135,14 @@ impl Run<'_> {
                     };
                     self.rows.push(r);
                 }
+                Note::Bounce {
+                    coin,
+                    side,
+                    reference,
+                    extreme,
+                    sent: Ok(id),
+                    ..
+                } => self.border(id, coin, side, reference, extreme),
                 Note::Closed { entry, usd, .. } => self.closed.push((entry, usd)),
                 Note::Sized { id, full, .. } => self.full_size(id, full, sim),
                 _ => {}
@@ -153,12 +164,52 @@ impl Run<'_> {
         let coins = i128::from(full) * i128::from(E8) / i128::from(o.px.max(1));
         let coins = i64::try_from(coins / i128::from(lot) * i128::from(lot)).unwrap_or(0);
         sim.book.whole(o.side, coins);
-        let name = self.name(o.coin).to_string();
+        self.flag(o.coin, o.side, send_ms, &format!("full:{}", fixed(coins)));
+    }
+
+    fn flag(&mut self, coin: Coin, side: Side, send_ms: i64, word: &str) {
+        let name = self.name(coin).to_string();
         let row = self.rows.iter_mut().rev().find(|r| {
-            r.kind == RowKind::Send && r.send_ms == send_ms && r.side == o.side && r.coin == name
+            r.kind == RowKind::Send && r.send_ms == send_ms && r.side == side && r.coin == name
         });
         if let Some(r) = row {
-            r.flags = format!("full:{}", fixed(coins));
+            if !r.flags.is_empty() {
+                r.flags.push(' ');
+            }
+            r.flags.push_str(word);
+        }
+    }
+
+    /// A send that stands on a border to the price step, where the engine's `f64` may miss it (spec R1): `on2` = the print that fired is
+    /// exactly 2 % off the extreme, `on5` = the first print 5 % off the reference is exactly 5 % off.
+    fn border(&mut self, entry: OrderId, coin: Coin, side: Side, reference: i64, extreme: i64) {
+        let Some((_, s)) = self.sent.iter().rev().find(|(id, _)| *id == entry) else {
+            return;
+        };
+        let send_ms = s.send_ms;
+        let Some(upto) = self.at.and_then(|at| self.tape.get(..=at)) else {
+            return;
+        };
+        let mut back = upto.iter().rev().filter(|p| p.coin == coin);
+        let Some(fired) = back.clone().next() else {
+            return;
+        };
+        let on2 = (fired.px - extreme) * side.sign() * 50 == extreme;
+        let mut first = 0;
+        for p in &mut back {
+            let off = (reference - p.px) * side.sign();
+            if off <= 0 {
+                break;
+            }
+            if off * 20 >= reference {
+                first = off;
+            }
+        }
+        if on2 {
+            self.flag(coin, side, send_ms, "on2");
+        }
+        if first * 20 == reference {
+            self.flag(coin, side, send_ms, "on5");
         }
     }
 
@@ -247,6 +298,8 @@ pub fn run<B: Walk>(
         day,
         sent: Vec::new(),
         closed: Vec::new(),
+        tape: prints,
+        at: None,
         rows: Vec::new(),
     };
     let mut out = Out::default();
@@ -303,9 +356,11 @@ pub fn run<B: Walk>(
                 .take_while(|p| p.t_ms == t_ms && p.coin == coin)
                 .count();
             let (ms, rest) = left.split_at(n);
+            let before = prints.len() - left.len();
             left = rest;
             sim.tape(ms);
-            for &p in ms {
+            for (k, &p) in ms.iter().enumerate() {
+                run.at = Some(before + k);
                 let ev = Timed {
                     at: now,
                     ev: Event::Print(p),

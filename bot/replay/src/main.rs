@@ -1,9 +1,10 @@
-//! `alpha-bot-replay engine | run | market | diff`.
+//! `alpha-bot-replay engine | run | market | diff | prints`.
 //!
 //! - `engine --day D.. --grid N --store S --sends F --lots F --orders F.. [--refused F..] --out T`
 //! - `run    --day D --grid N --store S [--books B..] [--refused F..] [--threads N] [--core stub] [--walk whole] --out T`: a `Bot` a coin, over the tape
 //! - `market --day D --grid N --store S [--threads N]`: one `Bot` for all coins on one core, its speed
 //! - `diff   --engine T.. --bot T..`
+//! - `prints --day D --store S --coin C --from MS --to MS`
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -363,19 +364,52 @@ fn rate(events: u64, wall: Duration) -> f64 {
     events as f64 / wall.as_secs_f64().max(1e-9)
 }
 
+/// The tape of one coin between two ms: how a difference is read to the print.
+fn prints(f: &Flags) -> Result<()> {
+    let [day] = days(f)?[..] else {
+        bail!("--day: one day a run");
+    };
+    let store = PathBuf::from(one(f, "store")?);
+    let coin = one(f, "coin")?;
+    let (from, to): (i64, i64) = (one(f, "from")?.parse()?, one(f, "to")?.parse()?);
+    let found = tape::load(&store, coin, Coin(0), day).context("no such coin or day")?;
+    println!(
+        "step {} lot {}",
+        rows::fixed(found.step),
+        rows::fixed(found.lot)
+    );
+    for p in found
+        .prints
+        .iter()
+        .filter(|p| (from..=to).contains(&p.t_ms))
+    {
+        let taker = if p.taker_buy { "buy" } else { "sell" };
+        println!(
+            "{} {} {} {taker}",
+            p.t_ms,
+            rows::fixed(p.px),
+            rows::fixed(p.qty)
+        );
+    }
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let cmd = args.next().context("engine | run | market | diff")?;
+    let cmd = args
+        .next()
+        .context("engine | run | market | diff | prints")?;
     let f = flags(args)?;
     match cmd.as_str() {
         "engine" => engine_side(&f),
         "run" => run(&f),
         "market" => market(&f),
+        "prints" => prints(&f),
         "diff" => {
             let report = rows::diff(&table(many(&f, "engine"))?, &table(many(&f, "bot"))?)?;
             print!("{}", report.text());
             Ok(())
         }
-        other => bail!("{other}: engine | run | market | diff"),
+        other => bail!("{other}: engine | run | market | diff | prints"),
     }
 }

@@ -139,12 +139,13 @@ pub fn read(text: &str) -> Result<Vec<Row>> {
 
 /// The named allowed differences.
 /// The named allowed differences (`launch.md` section 5, `spec.md` 16A); 12 is the form the engine stores a stop's sale in.
-pub const NAMES: [(u8, &str); 11] = [
+pub const NAMES: [(u8, &str); 12] = [
     (1, "the engine's print cap cut the lot"),
     (2, "filled over 1 s after arrival: the engine drops the list lot"),
     (3, "no room at the send; the engine deals the 500 $ at the fill"),
     (5, "no whole day before: the engine takes the day's own step"),
     (6, "LYNUSDT / the hand-removed BABYUSDT fill"),
+    (7, "exactly 2 % or 5 %: the engine's f64 misses it, the bot counts in whole numbers (R1)"),
     (8, "exit priced without a book: ms and coins compared, not price"),
     (9, "the stop armed by our print: the sale before the news of the fill"),
     (10, "no second send"),
@@ -291,6 +292,11 @@ impl Sides<'_> {
         }
         if Self::of_send(self.engine, r).any(|x| x.attempt > 1) {
             return Some(10);
+        }
+        let on_border = b.is_some_and(|b| b.has("on2") || b.has("on5"));
+        if r.kind == RowKind::Send && on_border && e.zip(b).is_some_and(|(e, b)| price_equal(e, b))
+        {
+            return Some(7);
         }
         let lot_row = matches!(r.kind, RowKind::Fill | RowKind::Exit);
         match (e, b) {
@@ -486,6 +492,10 @@ pub fn diff(engine: &[Row], bot: &[Row]) -> Result<Report> {
         for same in [
             |e: &Row, b: &Row| e.ms == b.ms,
             |e: &Row, b: &Row| e.send_ms == b.send_ms,
+            // A border the engine missed: its send is the next print's.
+            |e: &Row, b: &Row| {
+                b.kind == RowKind::Send && b.has("on2") && (0..=5).contains(&(e.ms - b.ms))
+            },
         ] {
             es.retain(|&e| {
                 let Some(i) = bs.iter().position(|b| same(e, b)) else {

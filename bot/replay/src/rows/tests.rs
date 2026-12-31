@@ -125,3 +125,18 @@ fn a_blended_stop_the_early_sale_and_the_full_size() {
     bot[0].flags = format!("full:{}", fixed(10 * E8));
     assert_eq!(diff(&lot(), &bot).unwrap().equal, 3);
 }
+
+#[test]
+fn a_border_the_engine_missed_is_named() {
+    let mut bot = lot();
+    bot[0].ms -= 2;
+    bot[0].send_ms -= 2;
+    bot[0].flags = "full:10.00000000 on2".to_string();
+    let engine = vec![row(RowKind::Send, 100, 100)];
+    let r = diff(&engine, &bot[..1]);
+    assert!(r.is_ok_and(|r| r.other.is_empty() && named_7(&r.named)));
+}
+
+fn named_7(named: &[(u8, String)]) -> bool {
+    matches!(named, [(7, _)])
+}
