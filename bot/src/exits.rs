@@ -208,6 +208,11 @@ impl Lot {
         self.slot(ENTRY).id
     }
 
+    /// Coins the entry has bought, as far as we have heard.
+    pub fn filled(&self) -> Qty {
+        self.filled
+    }
+
     /// Coins held, as far as we have heard.
     pub fn open(&self) -> Qty {
         (self.filled - self.sold).max(0)

@@ -11,6 +11,9 @@
 //!
 //! The "side" of a blow is the side of the position it offers: [`Side::Long`] = the price fell.
 //!
+//! **The 3 - 5 % sticks** (spec «C», [`Blow::with_sticks`]): a second pair of lanes with a 3 % blow and its own 60 s of quiet, on the same ring.
+//! Their bounces are read by [`Blow::sticks`] and only written down; one whose extreme reached 5 % is the main lanes' and is dropped.
+//!
 //! **Order of calls:** every bar of 6/52/21 that a print closes goes to [`Blow::on_bar`] before the print goes to [`Blow::on_print`].
 //!
 //! **The ring** holds one slot for each millisecond that had a print: the reference's ms and the ms younger than t - 1 000. Older ones leave when a
@@ -161,13 +164,22 @@ struct OneSide {
     live: Option<Live>,
 }
 
-const SIDES: [Side; 2] = [Side::Long, Side::Short];
+/// Each lane's position side and the blow's size, per cent: the two main lanes, then the two of the sticks.
+const LANES: [(Side, i64); 4] = [
+    (Side::Long, 5),
+    (Side::Short, 5),
+    (Side::Long, 3),
+    (Side::Short, 3),
+];
 
 /// One coin's blows.
 #[derive(Debug)]
 pub struct Blow {
     ring: Ring,
-    sides: [OneSide; 2],
+    sides: [OneSide; 4],
+    /// 2, or 4 with the sticks.
+    lanes: usize,
+    sticks: Bounces,
     /// The two last bars of 6/52/21, the older first: what a new wave is seeded with.
     recent: [BarEnd; 2],
     /// When the last print was heard.
@@ -202,11 +214,40 @@ impl Blow {
                 tail: 0,
                 head: 0,
             },
-            sides: [OneSide::default(); 2],
+            sides: [OneSide::default(); 4],
+            lanes: 2,
+            sticks: [None; 2],
             recent: [none; 2],
             last_at: 0,
             judged: true,
         }
+    }
+
+    /// With the 3 - 5 % lanes of the record.
+    pub fn with_sticks() -> Self {
+        Blow {
+            lanes: 4,
+            ..Self::new()
+        }
+    }
+
+    /// Forgets everything (the warm-up starts again), without allocating.
+    pub fn reset(&mut self) {
+        self.ring.tail = 0;
+        self.ring.head = 0;
+        self.sides = [OneSide::default(); 4];
+        self.sticks = [None; 2];
+        let none = BarEnd {
+            end_ms: i64::MIN,
+            hist: None,
+        };
+        self.recent = [none; 2];
+        self.judged = true;
+    }
+
+    /// The sticks that turned back in the last [`Blow::on_print`] or [`Blow::on_clock`].
+    pub fn sticks(&self) -> Bounces {
+        self.sticks
     }
 
     /// One print, heard at `at`. A bounce it gives belongs to the millisecond **before** this print.
@@ -217,6 +258,7 @@ impl Blow {
         let own = print.t_ms == t;
         let later = newest.is_none_or(|n| t > n);
         let mut out = [None; 2];
+        self.sticks = [None; 2];
         if !self.judged && (later || at - self.last_at >= SILENCE_NS) {
             out = self.judge();
         }
@@ -229,7 +271,11 @@ impl Blow {
         self.last_at = at;
 
         let reference = self.ring.reference(t);
-        for (side, one) in SIDES.into_iter().zip(self.sides.iter_mut()) {
+        for ((side, percent), one) in LANES
+            .into_iter()
+            .zip(self.sides.iter_mut())
+            .take(self.lanes)
+        {
             if let Some(live) = one.live.as_mut() {
                 // 3.2; 12.2: a new extreme starts the wave again, if it has not ended before
                 if side.worse(print.px, live.extreme) {
@@ -246,9 +292,9 @@ impl Blow {
             let Some(reference) = reference else {
                 continue;
             };
-            // 2.2: (reference - px) / reference >= 5 % against the position's side
+            // 2.2: (reference - px) / reference >= the lane's per cent against the position's side
             let moved = (reference - print.px).saturating_mul(side.sign());
-            if moved.saturating_mul(20) < reference
+            if moved.saturating_mul(100) < reference.saturating_mul(percent)
                 || one.last_blow.is_some_and(|last| t - last <= QUIET_MS)
             {
                 continue;
@@ -268,6 +314,7 @@ impl Blow {
 
     /// Time alone: the newest millisecond is judged if 1 ms has passed since its last print.
     pub fn on_clock(&mut self, at: Ns) -> Bounces {
+        self.sticks = [None; 2];
         if self.judged || at - self.last_at < SILENCE_NS {
             return [None; 2];
         }
@@ -280,10 +327,11 @@ impl Blow {
             return None;
         }
         let slot = self.ring.newest()?;
-        SIDES
+        LANES
             .into_iter()
             .zip(self.sides.iter())
-            .any(|(side, one)| one.live.is_some_and(|l| l.bounces(side, slot)))
+            .take(self.lanes)
+            .any(|((side, _), one)| one.live.is_some_and(|l| l.bounces(side, slot)))
             .then(|| self.last_at + SILENCE_NS)
     }
 
@@ -306,20 +354,32 @@ impl Blow {
         let Some(slot) = self.ring.newest() else {
             return out;
         };
-        for ((side, one), made) in SIDES
-            .into_iter()
-            .zip(self.sides.iter_mut())
-            .zip(out.iter_mut())
-        {
-            if let Some(live) = one.live.filter(|l| l.bounces(side, slot)) {
-                *made = Some(Bounce {
-                    side,
-                    sig_ms: slot.ms,
-                    reference: live.reference,
-                    extreme: live.extreme,
-                    blow_ms: live.blow_ms,
-                });
-                one.live = None;
+        let lanes = LANES.into_iter().zip(self.sides.iter_mut());
+        for (lane, ((side, _), one)) in lanes.take(self.lanes).enumerate() {
+            let Some(live) = one.live.filter(|l| l.bounces(side, slot)) else {
+                continue;
+            };
+            one.live = None;
+            let bounce = Bounce {
+                side,
+                sig_ms: slot.ms,
+                reference: live.reference,
+                extreme: live.extreme,
+                blow_ms: live.blow_ms,
+            };
+            let made = if lane < 2 {
+                out.get_mut(lane)
+            } else if (live.extreme - live.reference)
+                .saturating_abs()
+                .saturating_mul(20)
+                < live.reference
+            {
+                self.sticks.get_mut(lane - 2)
+            } else {
+                None
+            };
+            if let Some(made) = made {
+                *made = Some(bounce);
             }
         }
         out
