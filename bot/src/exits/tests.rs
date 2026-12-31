@@ -125,7 +125,7 @@ fn sends(acts: &[Act]) -> Vec<(Kind, Px, Qty)> {
     acts.iter()
         .filter_map(|a| match a {
             Act::Send(o) => Some((o.kind, o.px, o.qty)),
-            Act::Cancel { .. } => None,
+            Act::Cancel { .. } | Act::Ask { .. } => None,
         })
         .collect()
 }
@@ -134,6 +134,7 @@ fn cancels(acts: &[Act]) -> Vec<u32> {
     acts.iter()
         .filter_map(|a| match a {
             Act::Cancel { id, .. } => Some(id.0),
+            Act::Ask { .. } => None,
             Act::Send(_) => None,
         })
         .collect()

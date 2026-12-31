@@ -136,6 +136,7 @@ impl Exchange {
                     }
                 }
             }
+            Act::Ask { .. } => {}
             Act::Cancel { id, .. } => match self.find(id) {
                 Some(i) if self.orders[i].live => self.kill(i),
                 _ => {
