@@ -119,8 +119,35 @@ fn integer(b: &[u8], i: &mut usize) -> Option<u64> {
     (*i > start).then_some(v)
 }
 
+/// A decimal string with an exponent (`4.475E-4`, as the archive writes small prices) to 1e-8 units; `e` = where its mantissa
+/// ends.
+fn with_exponent(b: &[u8], from: usize, e: usize, i: &mut usize) -> Option<i64> {
+    *i = e + 1;
+    let down = byte(b, *i) == b'-';
+    *i += usize::from(down || byte(b, *i) == b'+');
+    let exp = i32::try_from(integer(b, i)?).ok().filter(|&x| x <= 30)?;
+    let (mut v, mut places, mut after) = (0i128, 0i32, false);
+    for &c in b.get(from..e)? {
+        if c == b'.' {
+            after = true;
+        } else if places < 30 {
+            v = v.checked_mul(10)?.checked_add(i128::from(c - b'0'))?;
+            places += i32::from(after);
+        }
+    }
+    let scale = 8 - places + if down { -exp } else { exp };
+    let by = 10i128.checked_pow(scale.unsigned_abs());
+    let v = if scale >= 0 {
+        v.checked_mul(by?)?
+    } else {
+        by.map_or(0, |by| v / by)
+    };
+    i64::try_from(v).ok()
+}
+
 /// A decimal string to 1e-8 units, digits past the eighth place dropped.
 pub fn fixed(b: &[u8], i: &mut usize) -> Option<i64> {
+    let from = *i;
     let mut v = i64::try_from(integer(b, i)?).ok()?;
     let mut places = 0u32;
     if byte(b, *i) == b'.' {
@@ -134,6 +161,9 @@ pub fn fixed(b: &[u8], i: &mut usize) -> Option<i64> {
             }
             *i += 1;
         }
+    }
+    if byte(b, *i) | 0x20 == b'e' {
+        return with_exponent(b, from, *i, i);
     }
     v.checked_mul(10i64.pow(8 - places))
 }
@@ -247,6 +277,23 @@ mod tests {
             s.insert(n.as_bytes()).unwrap();
         }
         s
+    }
+
+    #[test]
+    fn exponents() {
+        for (text, e8) in [
+            ("4.475E-4", 44_750),
+            ("1e-7", 10),
+            ("1.2E+3", 120_000_000_000),
+            ("1.5e0", 150_000_000),
+            ("12345e-12", 1),
+            ("9e-10", 0),
+        ] {
+            let mut at = 0;
+            assert_eq!(fixed(text.as_bytes(), &mut at), Some(e8), "{text}");
+            assert_eq!(at, text.len(), "{text}");
+        }
+        assert_eq!(fixed(b"1e40", &mut 0), None);
     }
 
     #[test]

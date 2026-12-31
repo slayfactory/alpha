@@ -199,6 +199,8 @@ pub enum Why {
     WaveOver,
     /// The connections were silent, or the warm-up is not whole (16A.13).
     Blind,
+    /// An id of the coin's prints is missing: nothing is sent until it is in (`bot/live`).
+    Gap,
     /// The launch rule has switched the robot off (spec 15).
     Off,
 }

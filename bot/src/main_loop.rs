@@ -21,7 +21,7 @@
 use crate::bars::{Bars, Colour, Macd};
 use crate::blow::{Blow, Bounce};
 use crate::coin::{listed, toward_extreme, Rules, Still};
-use crate::exits::{Ids, Lot, Plan};
+use crate::exits::{Exit, Ids, Lot, Plan};
 use crate::size::{self, coins, fits, stop_share, Risk, StopShare};
 use crate::types::{
     usd_of, Act, Alarm, Answer, Coin, Event, Note, Ns, OrderId, Out, Print, Px, Qty, Said, Side,
@@ -117,6 +117,8 @@ struct CoinState {
     /// Long, short. Boxed once at the start: a lot is large and most prints meet none, so the coins stay close together.
     lots: Box<[Option<Held>; 2]>,
     warm: bool,
+    /// An id of its prints is missing.
+    gap: bool,
     /// The first print of this warm-up.
     since_ms: Option<i64>,
     /// The newest unbroken run of past minutes given by [`Bot::past_closes`]: (first, last).
@@ -154,6 +156,7 @@ impl CoinState {
             still: Still::default(),
             lots: Box::new([None, None]),
             warm: false,
+            gap: false,
             since_ms: None,
             past: None,
             blind_until_ms: i64::MIN,
@@ -297,6 +300,29 @@ impl<D: Depth> Bot<D> {
         if let Some(c) = self.coins.get_mut(usize::from(coin.0)) {
             c.rules = rules;
         }
+    }
+
+    /// `on` = an id of the coin's prints is missing: no send of it until this is taken back.
+    pub fn set_gap(&mut self, coin: Coin, on: bool) {
+        if let Some(c) = self.coins.get_mut(usize::from(coin.0)) {
+            c.gap = on;
+        }
+    }
+
+    /// Is a lot or a resting entry of the coin alive?
+    pub fn holds(&self, coin: Coin) -> bool {
+        self.coins
+            .get(usize::from(coin.0))
+            .is_some_and(|c| c.lots.iter().flatten().any(|h| !h.lot.done()))
+    }
+
+    /// Why the lot of this coin and side is closing, for the record.
+    pub fn closing(&self, coin: Coin, side: Side) -> Option<Exit> {
+        let lots = &self.coins.get(usize::from(coin.0))?.lots;
+        lots.get(usize::from(side == Side::Short))?
+            .as_ref()?
+            .lot
+            .exit()
     }
 
     /// A coin's past closes for 1.6, `(open time of the minute, close)` in any order, 0 = a minute with no print. Minutes from
@@ -636,6 +662,9 @@ impl<D: Depth> Bot<D> {
             .ok_or(Why::NotTraded)?;
         if self.silent || !c.warm || c.epoch != self.epoch || b.sig_ms < c.blind_until_ms {
             return Err(Why::Blind);
+        }
+        if c.gap {
+            return Err(Why::Gap);
         }
         let age = at.saturating_sub(b.sig_ms.saturating_mul(NS_IN_MS));
         if age > self.set.late_ms.saturating_mul(NS_IN_MS) {

@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::io;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Sender, SyncSender};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// Streams in one `SUBSCRIBE` message; the pause after it keeps under 10 messages a second.
@@ -28,6 +28,8 @@ const STAGGER: Duration = Duration::from_secs(1800);
 
 /// Perpetual contracts have their delivery date far in the future; a real one is a settlement date (spec 16A.4).
 const NO_SETTLEMENT_MS: i64 = 4_000_000_000_000;
+/// `exchangeInfo` is read again this often.
+const LIST_EVERY: Duration = Duration::from_secs(600);
 
 /// A contract as `exchangeInfo` describes it, in 1e-8.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -41,6 +43,10 @@ pub struct Contract {
     /// The price is in dollars (a dollar stablecoin). The core counts its sizes in dollars, so no other quote is traded.
     pub dollar: bool,
     pub quote: String,
+    /// The first trade's time (`onboardDate`).
+    pub onboard_ms: i64,
+    /// `TRADING` with no settlement date, at the last reading.
+    pub trading: bool,
 }
 
 const DOLLARS: [&str; 4] = ["USDT", "USDC", "USD1", "U"];
@@ -78,6 +84,8 @@ pub fn trading(body: &[u8]) -> io::Result<Vec<Contract>> {
                 market_max: filter(s, "MARKET_LOT_SIZE", "maxQty"),
                 dollar: DOLLARS.contains(&s["quoteAsset"].as_str().unwrap_or("")),
                 quote: s["quoteAsset"].as_str().unwrap_or("").to_string(),
+                onboard_ms: s["onboardDate"].as_i64().unwrap_or(0),
+                trading: true,
             })
         })
         .collect())
@@ -114,6 +122,27 @@ pub fn small_market_lot(address: &Address, usd: Usd) -> io::Result<(usize, Vec<(
         })
         .collect();
     Ok((contracts.len(), small))
+}
+
+/// Lays a new reading beside the table: a coin keeps its index, one no longer in the reading stops trading. The new names,
+/// and did anything change.
+pub fn relist(table: &mut Vec<Contract>, now: Vec<Contract>) -> (Vec<String>, bool) {
+    let mut now: HashMap<String, Contract> = now.into_iter().map(|c| (c.name.clone(), c)).collect();
+    let mut changed = false;
+    for c in table.iter_mut() {
+        let new = now.remove(&c.name).unwrap_or_else(|| Contract {
+            trading: false,
+            ..c.clone()
+        });
+        changed |= new != *c;
+        *c = new;
+    }
+    let mut added: Vec<Contract> = now.into_values().collect();
+    added.sort_by(|a, b| a.name.cmp(&b.name));
+    let names: Vec<String> = added.iter().map(|c| c.name.clone()).collect();
+    changed |= !added.is_empty();
+    table.extend(added);
+    (names, changed)
 }
 
 /// (exchange's clock minus ours, the round trip it was read on), ns: the best of five requests on one connection.
@@ -181,6 +210,8 @@ pub fn link(address: &Address, names: &[String]) -> io::Result<Box<Conn>> {
 
 pub struct Slow {
     pub address: Address,
+    /// The coin table, in the order of the indexes; the past's thread reads it.
+    pub contracts: Arc<Mutex<Vec<Contract>>>,
     pub names: Vec<String>,
     pub conns: usize,
     pub shared: Arc<Shared>,
@@ -213,6 +244,7 @@ impl Slow {
         }
     }
 
+    /// Reads `exchangeInfo` again; `true` = a new listing.
     fn listings(&mut self) -> bool {
         let new = match list(&self.address) {
             Ok(now) => now,
@@ -221,17 +253,21 @@ impl Slow {
                 return false;
             }
         };
-        let mut added = false;
-        for Contract { name, .. } in new {
-            if !self.names.contains(&name) {
-                eprintln!("new listing {name}");
-                let _ = self.cmds.send(Cmd::Coin(name.as_bytes().to_vec()));
-                let _ = self.disk_names.send(name.clone());
-                self.names.push(name);
-                added = true;
-            }
+        let (added, changed) = match self.contracts.lock() {
+            Ok(mut table) => relist(&mut table, new),
+            Err(_) => return false,
+        };
+        for name in &added {
+            eprintln!("new listing {name}");
+            let _ = self.cmds.send(Cmd::Coin(name.as_bytes().to_vec()));
+            let _ = self.disk_names.send(name.clone());
+            self.names.push(name.clone());
         }
-        added
+        if changed {
+            // after the new coins have their places
+            self.shared.listed.fetch_add(1, Relaxed);
+        }
+        !added.is_empty()
     }
 
     /// Until `shared.stop` or `until`.
@@ -257,7 +293,7 @@ impl Slow {
                 clock_at = Instant::now();
                 self.clock();
             }
-            if list_at.elapsed() > Duration::from_secs(3600) {
+            if list_at.elapsed() > LIST_EVERY {
                 list_at = Instant::now();
                 if self.listings() {
                     self.shared.want.fetch_or((1 << self.conns) - 1, Relaxed);
@@ -271,6 +307,38 @@ impl Slow {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_new_reading_keeps_the_places() {
+        let coin = |name: &str, tick| Contract {
+            name: name.into(),
+            tick,
+            lot: 1,
+            min_usd: 1,
+            market_max: 1,
+            dollar: true,
+            quote: "USDT".into(),
+            onboard_ms: 0,
+            trading: true,
+        };
+        let mut table = vec![coin("AUSDT", 10), coin("BUSDT", 10)];
+        let same = table.clone();
+        assert_eq!(relist(&mut table, same), (Vec::new(), false));
+        let (added, changed) = relist(&mut table, vec![coin("CUSDT", 1), coin("BUSDT", 100)]);
+        assert_eq!((added, changed), (vec!["CUSDT".to_string()], true));
+        let got: Vec<_> = table
+            .iter()
+            .map(|c| (&*c.name, c.tick, c.trading))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("AUSDT", 10, false),
+                ("BUSDT", 100, true),
+                ("CUSDT", 1, true)
+            ]
+        );
+    }
 
     #[test]
     fn trading_without_a_settlement_date() {
@@ -290,7 +358,9 @@ mod tests {
                 min_usd: 500_000_000,
                 market_max: 12_000_000_000,
                 dollar: true,
-                quote: "USDT".into()
+                quote: "USDT".into(),
+                onboard_ms: 0,
+                trading: true
             }]
         );
     }

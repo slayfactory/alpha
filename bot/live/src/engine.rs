@@ -9,8 +9,10 @@ use crate::clock::{now_ns, pin, thread_cpu_ns};
 use crate::conn::{Conn, Stamp};
 use crate::core::{LiveCore, Sink};
 use crate::ids::{Ids, Seen};
+use crate::line::{Line, Waiting};
 use crate::parse::{self, Parsed, Symbols, MAX_COINS};
 use crate::ring::Producer;
+use crate::trades::Row;
 use alpha_bot::coin::Rules;
 use alpha_bot::size::Risk;
 use alpha_bot::types::{Act, Coin, Event, Note, Out, Print, Px, Timed, Why as WhyNot, NS_IN_MS};
@@ -32,6 +34,10 @@ const CLOSE_NS: i64 = 10_000_000_000;
 const CENSUS_NS: i64 = 60_000_000_000;
 /// A connection that says nothing for this long, while another talks, is replaced.
 const SILENT_NS: i64 = 15_000_000_000;
+/// No word on any connection for this long: every one is replaced, and again after as long, until one talks.
+const DEAF_NS: i64 = 5_000_000_000;
+/// Prints the line lets go in one turn.
+const RELEASED: usize = 4_096;
 
 /// What the other threads read and write.
 #[derive(Default)]
@@ -46,10 +52,14 @@ pub struct Shared {
     pub bad: AtomicU64,
     /// Late prints older than the coin's newest: counted, not given to the core.
     pub withheld: AtomicU64,
+    /// Prints the full delay line let go before their time.
+    pub line_full: AtomicU64,
     /// Asked to stop: no new entry, and the run ends when nothing is held.
     pub closing: AtomicBool,
     /// The start is laid beside the account.
     pub settled: AtomicBool,
+    /// Counts the readings of `exchangeInfo` that changed something.
+    pub listed: AtomicU64,
     /// Records the ring had no room for.
     pub ring_lost: AtomicU64,
     /// CPU time of the first thread, ns.
@@ -111,6 +121,18 @@ pub enum LinkWhat {
 #[derive(Clone, Copy, Debug)]
 pub enum Rec {
     Print(PrintRec),
+    /// A send, a fill or a closed piece.
+    Row(Row),
+    /// No word on any connection: every one is being replaced.
+    Deaf {
+        secs: i64,
+        at_ns: i64,
+    },
+    /// The delay line was full: so many prints since the last word of it left early.
+    LineFull {
+        prints: u64,
+        at_ns: i64,
+    },
     Link {
         slot: u8,
         what: LinkWhat,
@@ -161,6 +183,8 @@ pub enum Cmd {
     Rules {
         coin: Coin,
         rules: Rules,
+        /// The price step of the day before yesterday stands.
+        old: bool,
     },
     /// The past of every coin has been given.
     PastIn,
@@ -178,6 +202,10 @@ struct CoinFeed {
     last_t: i64,
     open: u32,
     open_since: i64,
+    /// The newest print heard: its id and stamp.
+    newest: (u64, i64),
+    /// The newest before the gap.
+    before_gap: (u64, i64),
 }
 
 struct Hub<C> {
@@ -185,6 +213,8 @@ struct Hub<C> {
     coins: Box<[CoinFeed]>,
     /// Coins with a hole still open.
     holed: Vec<u16>,
+    /// The dry run's delay line; without it a gap stops the coin's sends.
+    line: Option<Line>,
     core: C,
     risk: Option<Risk>,
     out: Out,
@@ -271,6 +301,7 @@ impl<C: LiveCore> Hub<C> {
                 }
             }
         }
+        self.rows();
         let risk = self.core.risk();
         if risk != self.risk {
             self.risk = risk;
@@ -285,7 +316,9 @@ impl<C: LiveCore> Hub<C> {
             ring: &mut self.ring,
             shared: &self.shared,
         };
-        self.core.turn(at, &mut sink)
+        let any = self.core.turn(at, &mut sink);
+        self.rows();
+        any
     }
 
     /// The clock events that are due at `at`, before anything later.
@@ -325,84 +358,193 @@ impl<C: LiveCore> Hub<C> {
             Seen::New { gap } => (u32::try_from(gap).unwrap_or(u32::MAX), false),
             Seen::Late => (0, true),
         };
+        let mut opened = false;
         if gap > 0 {
             if c.open == 0 {
                 c.open_since = stamp.got_ns;
+                c.before_gap = c.newest;
+                opened = true;
                 if !self.holed.contains(&t.coin) && self.holed.len() < MAX_COINS {
                     self.holed.push(t.coin);
                 }
             }
             c.open = c.open.saturating_add(gap);
         }
+        let mut filled = false;
         if late {
+            filled = c.open == 1;
             c.open = c.open.saturating_sub(1);
+        } else {
+            c.newest = (t.id, t.t_ms);
         }
-        let in_order = t.t_ms >= c.last_t;
-        if in_order && t.market {
-            c.last_t = t.t_ms;
+        let flags = (u8::from(t.market) * MARKET)
+            | (u8::from(!t.buyer_maker) * TAKER_BUY)
+            | (u8::from(late) * LATE);
+        let now = now_ns();
+        let w = Waiting {
+            t_ms: t.t_ms,
+            coin: t.coin,
+            id: t.id,
+            px: t.px,
+            qty: t.qty,
+            slot,
+            flags,
+            gap,
+            got_ns: stamp.got_ns,
+            wait_ns: now - stamp.rx_ns,
+            own_ns: now - stamp.got_ns,
+        };
+        if let Some(line) = self.line.as_mut() {
+            if let Some(first) = line.push(w) {
+                self.shared.line_full.fetch_add(1, Relaxed);
+                self.give(first);
+            }
+            return true;
         }
-        let at = stamp.got_ns + self.shared.offset_ns.load(Relaxed);
-        if t.market {
+        // live: the coin sends nothing from the jump on, and this print is already judged so
+        if opened {
+            self.core.gap(Coin(t.coin), true);
+        }
+        let withheld = self.give(w);
+        if late {
+            if withheld
+                && self
+                    .coins
+                    .get(usize::from(t.coin))
+                    .is_some_and(|c| c.open > 0 || filled)
+            {
+                // a print the core will never see: as lost
+                self.lose(t.coin, stamp.got_ns, 1);
+            } else if filled {
+                self.core.gap(Coin(t.coin), false);
+            }
+        }
+        true
+    }
+
+    /// One print to the core and to the record. `true` = a market print older than the coin's newest, not given.
+    fn give(&mut self, w: Waiting) -> bool {
+        let Some(c) = self.coins.get_mut(usize::from(w.coin)) else {
+            return false;
+        };
+        let market = w.flags & MARKET != 0;
+        let in_order = w.t_ms >= c.last_t;
+        if in_order && market {
+            c.last_t = w.t_ms;
+        }
+        let at = w.got_ns + self.shared.offset_ns.load(Relaxed);
+        let began = now_ns();
+        if market {
             if in_order {
-                self.core.stamp(t.t_ms);
+                self.core.stamp(w.t_ms);
                 self.due(at);
                 self.ask(Timed {
                     at,
                     ev: Event::Print(Print {
-                        coin: Coin(t.coin),
-                        px: t.px,
-                        qty: t.qty,
-                        t_ms: t.t_ms,
-                        id: t.id,
-                        taker_buy: !t.buyer_maker,
+                        coin: Coin(w.coin),
+                        px: w.px,
+                        qty: w.qty,
+                        t_ms: w.t_ms,
+                        id: w.id,
+                        taker_buy: w.flags & TAKER_BUY != 0,
                     }),
                 });
             } else {
                 self.shared.withheld.fetch_add(1, Relaxed);
             }
         }
-        let flags = (u8::from(t.market) * MARKET)
-            | (u8::from(!t.buyer_maker) * TAKER_BUY)
-            | (u8::from(late) * LATE);
-        let done = now_ns();
-        let ns = |from: i64| (done - from).clamp(0, i64::from(u32::MAX)) as u32;
+        let spent = now_ns() - began;
+        let ns = |before: i64| (before + spent).clamp(0, i64::from(u32::MAX)) as u32;
         self.push(Rec::Print(PrintRec {
-            coin: t.coin,
-            slot,
-            flags,
-            px: t.px,
-            qty: t.qty,
-            t_ms: t.t_ms,
-            id: t.id,
+            coin: w.coin,
+            slot: w.slot,
+            flags: w.flags,
+            px: w.px,
+            qty: w.qty,
+            t_ms: w.t_ms,
+            id: w.id,
             heard_ns: at,
-            wait_ns: ns(stamp.rx_ns),
-            own_ns: ns(stamp.got_ns),
-            gap,
+            wait_ns: ns(w.wait_ns),
+            own_ns: ns(w.own_ns),
+            gap: w.gap,
         }));
-        true
+        market && !in_order
+    }
+
+    /// Lets go what has waited its time. A gap of a coin holds its later prints, and the other coins' from the stamp of its last
+    /// print before it on.
+    fn release(&mut self, now: i64) -> bool {
+        let mut any = false;
+        for _ in 0..RELEASED {
+            let Some(line) = self.line.as_mut() else {
+                break;
+            };
+            let hold = line.hold_ns;
+            let Some(&w) = line.first() else {
+                break;
+            };
+            if now - w.got_ns < hold {
+                break;
+            }
+            let held = self.holed.iter().any(|&coin| {
+                self.coins.get(usize::from(coin)).is_some_and(|c| {
+                    let (id, t_ms) = c.before_gap;
+                    c.open > 0
+                        && if coin == w.coin {
+                            w.id > id
+                        } else {
+                            w.t_ms > t_ms
+                        }
+                })
+            });
+            if held {
+                break;
+            }
+            line.pop();
+            self.give(w);
+            any = true;
+        }
+        any
+    }
+
+    /// Ids of a coin are lost: it is blind for a warm-up, and no longer held by its gap.
+    fn lose(&mut self, coin: u16, now: i64, missing: u32) {
+        if let Some(c) = self.coins.get_mut(usize::from(coin)) {
+            c.open = 0;
+        }
+        let at_ns = now + self.shared.offset_ns.load(Relaxed);
+        self.core.hole(Coin(coin), at_ns);
+        self.core.gap(Coin(coin), false);
+        self.push(Rec::Hole {
+            coin,
+            missing,
+            at_ns,
+        });
     }
 
     fn holes(&mut self, now: i64) {
+        let after = self.line.as_ref().map_or(HOLE_AFTER_NS, |l| l.gap_ns);
         let mut i = 0;
         while let Some(&coin) = self.holed.get(i) {
-            let Some(c) = self.coins.get_mut(usize::from(coin)) else {
+            let Some(c) = self.coins.get(usize::from(coin)) else {
                 break;
             };
-            if c.open > 0 && now - c.open_since < HOLE_AFTER_NS {
+            let (open, since) = (c.open, c.open_since);
+            if open > 0 && now - since < after {
                 i += 1;
                 continue;
             }
-            let missing = std::mem::take(&mut c.open);
             self.holed.swap_remove(i);
-            if missing > 0 {
-                let at_ns = now + self.shared.offset_ns.load(Relaxed);
-                self.core.hole(Coin(coin), at_ns);
-                self.push(Rec::Hole {
-                    coin,
-                    missing,
-                    at_ns,
-                });
+            if open > 0 {
+                self.lose(coin, now, open);
             }
+        }
+    }
+
+    /// The core's rows, to the record.
+    fn rows(&mut self) {
+        while let Some(r) = self.core.row() {
+            self.push(Rec::Row(r));
         }
     }
 }
@@ -424,6 +566,11 @@ pub struct Engine<C> {
     checked_ns: i64,
     counted_ns: i64,
     closing_since: i64,
+    /// When any connection last said anything; 0 = none has yet.
+    word_ns: i64,
+    /// When every one was last asked anew.
+    asked_ns: i64,
+    line_full: u64,
 }
 
 impl<C: LiveCore> Engine<C> {
@@ -442,6 +589,7 @@ impl<C: LiveCore> Engine<C> {
                 sym,
                 coins: vec![CoinFeed::default(); MAX_COINS].into_boxed_slice(),
                 holed: Vec::with_capacity(MAX_COINS),
+                line: None,
                 core,
                 risk,
                 out: Out::default(),
@@ -455,7 +603,16 @@ impl<C: LiveCore> Engine<C> {
             checked_ns: 0,
             counted_ns: 0,
             closing_since: 0,
+            word_ns: 0,
+            asked_ns: 0,
+            line_full: 0,
         }
+    }
+
+    /// The dry run: the prints wait in this line ([`crate::line`]).
+    pub fn with_line(mut self, line: Line) -> Engine<C> {
+        self.hub.line = Some(line);
+        self
     }
 
     fn link_event(hub: &mut Hub<C>, slot: usize, what: LinkWhat, now: i64) {
@@ -472,7 +629,7 @@ impl<C: LiveCore> Engine<C> {
             Cmd::Coin(name) => {
                 self.hub.sym.insert(&name);
             }
-            Cmd::Rules { coin, rules } => self.hub.core.rules(coin, rules),
+            Cmd::Rules { coin, rules, old } => self.hub.core.rules(coin, rules, old),
             Cmd::PastIn => self.hub.core.past_in(),
             Cmd::Closes {
                 coin,
@@ -485,6 +642,9 @@ impl<C: LiveCore> Engine<C> {
                     if l.now.is_none() {
                         l.now = Some(conn);
                         l.heard_ns = now;
+                        if self.word_ns == 0 {
+                            self.word_ns = now;
+                        }
                         Self::link_event(&mut self.hub, slot, LinkWhat::Up, now);
                     } else {
                         l.next = Some(conn);
@@ -505,7 +665,10 @@ impl<C: LiveCore> Engine<C> {
             if let Some(next) = link.next.as_mut() {
                 let mut ready = false;
                 let r = next.poll(|p, s| ready |= hub.message(slot as u8, p, s));
-                any |= matches!(r, Ok(true));
+                if matches!(r, Ok(true)) {
+                    any = true;
+                    self.word_ns = now_ns();
+                }
                 if ready {
                     link.now = link.next.take();
                     link.heard_ns = now_ns();
@@ -522,6 +685,7 @@ impl<C: LiveCore> Engine<C> {
                     Ok(true) => {
                         any = true;
                         link.heard_ns = now_ns();
+                        self.word_ns = link.heard_ns;
                     }
                     Ok(false) => {}
                     Err(e) => {
@@ -534,6 +698,7 @@ impl<C: LiveCore> Engine<C> {
         }
         let now = now_ns();
         let at = now + self.hub.shared.offset_ns.load(Relaxed);
+        any |= self.hub.release(now);
         self.hub.due(at);
         any |= self.hub.turn(at);
         if now - self.checked_ns > 100 * NS_IN_MS {
@@ -559,6 +724,24 @@ impl<C: LiveCore> Engine<C> {
                     self.hub.shared.want.fetch_or(1 << slot, Relaxed);
                     Self::link_event(&mut self.hub, slot, LinkWhat::Silent, now);
                 }
+            }
+            let deaf = self.word_ns > 0 && now - self.word_ns > DEAF_NS;
+            if deaf && now - self.asked_ns >= DEAF_NS {
+                self.asked_ns = now;
+                let all = (1u32 << self.links.len().min(31)) - 1;
+                self.hub.shared.want.fetch_or(all, Relaxed);
+                self.hub.push(Rec::Deaf {
+                    secs: (now - self.word_ns) / 1_000_000_000,
+                    at_ns: now + self.hub.shared.offset_ns.load(Relaxed),
+                });
+            }
+            let full = self.hub.shared.line_full.load(Relaxed);
+            if full > self.line_full {
+                let prints = full - std::mem::replace(&mut self.line_full, full);
+                self.hub.push(Rec::LineFull {
+                    prints,
+                    at_ns: now + self.hub.shared.offset_ns.load(Relaxed),
+                });
             }
             self.hub
                 .shared
@@ -615,3 +798,6 @@ impl<C: LiveCore> Engine<C> {
         self.hub.core
     }
 }
+
+#[cfg(test)]
+mod tests;

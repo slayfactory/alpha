@@ -10,6 +10,7 @@
 pub use alpha_bot::main_loop::Core;
 
 use crate::blind::{Blind, Census, Watch};
+use crate::trades::{Kept, Row};
 use alpha_bot_hands::Trouble;
 use std::io;
 
@@ -27,8 +28,14 @@ use alpha_bot::size::{self, Risk};
 use alpha_bot::types::{Act, Coin, Event, Note, Ns, Out, Print, Px, Timed, NS_IN_MS};
 
 pub trait LiveCore: Core {
-    /// The exchange's steps and yesterday's price step of a coin.
-    fn rules(&mut self, _coin: Coin, _rules: Rules) {}
+    /// The exchange's steps and yesterday's price step of a coin; `old` = the step of the day before yesterday stands.
+    fn rules(&mut self, _coin: Coin, _rules: Rules, _old: bool) {}
+    /// `on` = an id of the coin's prints is missing: it may not send (live; the dry run holds its prints instead).
+    fn gap(&mut self, _coin: Coin, _on: bool) {}
+    /// The next send, fill or closed piece for the record.
+    fn row(&mut self) -> Option<Row> {
+        None
+    }
     /// Past closes of a coin, `(open time of the minute, close; 0 = no print)`, asked for at `now_ms`.
     fn past_closes(&mut self, _coin: Coin, _now_ms: i64, _closes: &[(i64, Px)]) {}
     /// What holds a coin at `ms` of the exchange, for the log.
@@ -101,7 +108,7 @@ struct Replay {
 }
 
 pub struct Dry {
-    bot: Bot,
+    kept: Kept,
     sim: Sim<NoBook>,
     groups: Vec<Group>,
     used: usize,
@@ -129,10 +136,11 @@ impl Dry {
         };
         let mut bot = Bot::new(settings, &vec![Rules::default(); coins]);
         bot.set_risk(risk);
+        let kept = Kept::new(bot, coins);
         let mut sim = Sim::new(Road::default(), NoBook, Vec::new());
         sim.set_step(Coin(coins.saturating_sub(1) as u16), 0);
         Dry {
-            bot,
+            kept,
             sim,
             groups: (0..HELD)
                 .map(|_| Group {
@@ -185,7 +193,7 @@ impl Dry {
     }
 
     fn give(&mut self, t: Timed, out: &mut Out) {
-        self.bot.on(&t, out);
+        self.kept.on(t, out);
         for a in out.acts() {
             self.sim.act(a);
             if let Act::Send(o) = a {
@@ -203,7 +211,7 @@ impl Dry {
     /// The first thing the core, the simulator or a millisecond waiting wants done.
     fn due(&self) -> Option<Ns> {
         [
-            self.bot.deadline(),
+            self.kept.deadline(),
             self.sim.next_heard(),
             self.sim.deadline().map(|ms| ms * NS_IN_MS),
             self.flush_due(),
@@ -293,15 +301,23 @@ impl Core for Dry {
     fn hole(&mut self, coin: Coin, at: Ns) {
         let at = self.replay.as_ref().map_or(at, |r| r.now);
         self.watch.hole(usize::from(coin.0), at);
-        self.bot.hole(coin, at);
+        self.kept.hole(coin, at);
     }
 }
 
 impl LiveCore for Dry {
-    fn rules(&mut self, coin: Coin, rules: Rules) {
+    fn rules(&mut self, coin: Coin, rules: Rules, old: bool) {
         self.watch.rules(usize::from(coin.0), rules);
-        self.bot.set_rules(coin, rules);
+        self.kept.set_rules(coin, rules, old);
         self.sim.set_step(coin, rules.tick);
+    }
+
+    fn gap(&mut self, coin: Coin, on: bool) {
+        self.kept.bot.set_gap(coin, on);
+    }
+
+    fn row(&mut self) -> Option<Row> {
+        self.kept.row()
     }
 
     fn stamp(&mut self, t_ms: i64) {
@@ -312,7 +328,7 @@ impl LiveCore for Dry {
 
     fn past_closes(&mut self, coin: Coin, now_ms: i64, closes: &[(i64, Px)]) {
         self.watch.past(usize::from(coin.0), now_ms, closes);
-        self.bot.past_closes(coin, now_ms, closes);
+        self.kept.bot.past_closes(coin, now_ms, closes);
     }
 
     fn blind(&self, coin: Coin, ms: i64) -> Option<Blind> {
@@ -324,6 +340,6 @@ impl LiveCore for Dry {
     }
 
     fn risk(&self) -> Option<Risk> {
-        Some(self.bot.risk())
+        Some(self.kept.bot.risk())
     }
 }

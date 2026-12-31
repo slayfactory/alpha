@@ -390,6 +390,7 @@ impl<C: LiveCore> World<C> {
         let given = world.cmds.send(Cmd::Rules {
             coin: Coin(0),
             rules,
+            old: false,
         });
         assert!(given.is_ok() && world.cmds.send(Cmd::PastIn).is_ok());
         world.connect();
@@ -596,7 +597,7 @@ fn program(x: &World0, wire: &Arc<Mutex<Wire>>, start: u64, saved: &Saved) -> Pr
     let pulse = FakePulse(wire.clone());
     let hands = Hands::new(start, account(), coins, maker, pulse, was);
     let bot = Bot::new(Settings::default(), &[Rules::default()]);
-    Live::new(1, bot, hands, was, saved.clone())
+    Live::new(1, 1, bot, hands, was, saved.clone())
 }
 
 fn exchange() -> World0 {
@@ -720,8 +721,8 @@ impl Core for Written {
 }
 
 impl LiveCore for Written {
-    fn rules(&mut self, coin: Coin, rules: Rules) {
-        self.dry.rules(coin, rules);
+    fn rules(&mut self, coin: Coin, rules: Rules, old: bool) {
+        self.dry.rules(coin, rules, old);
     }
 
     fn stamp(&mut self, t_ms: i64) {

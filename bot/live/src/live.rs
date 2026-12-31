@@ -4,9 +4,10 @@
 
 use crate::blind::{Blind, Census, Watch};
 use crate::core::{Core, LiveCore, Sink};
+use crate::trades::{Kept, Row};
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::Bot;
-use alpha_bot::types::{Coin, Event, Note, Ns, Out, Px, Timed, Why, NS_IN_MS};
+use alpha_bot::types::{Coin, Event, Note, Ns, Out, Px, Qty, Timed, Why, NS_IN_MS};
 use alpha_bot_hands::link::Maker;
 use alpha_bot_hands::pulse::Pulse;
 use alpha_bot_hands::real;
@@ -71,11 +72,15 @@ impl Keep for OnDisk {
 }
 
 pub struct Live<M: Maker, P: Pulse, K: Keep> {
-    pub rig: Rig<Bot, M, P>,
+    pub rig: Rig<Kept, M, P>,
     watch: Watch,
+    /// The tick and lot of each coin at the start: what the hands write their numbers by.
+    first: Box<[Option<(Px, Qty)>]>,
     keep: K,
     /// The past of the coins is in: entries may go.
     past_in: bool,
+    /// Coins of the hands' table.
+    coins: usize,
     /// Stopping: no new entry.
     closing: bool,
     last_at: Ns,
@@ -120,9 +125,10 @@ impl<M: Maker, P: Pulse, K: Keep> Live<M, P, K>
 where
     M::Link: Waited,
 {
-    /// `coins` = the room of the core's table; `bot` made with the settings of the file.
+    /// `coins` = the room of the core's table, `listed` = the coins of the hands'; `bot` made with the settings of the file.
     pub fn new(
         coins: usize,
+        listed: usize,
         bot: Bot,
         hands: Hands<M, P>,
         saved: Option<State>,
@@ -130,10 +136,12 @@ where
     ) -> Live<M, P, K> {
         let risk = saved.map_or_else(Default::default, |s| s.risk);
         let mut live = Live {
-            rig: Rig::new(bot, hands, risk),
+            rig: Rig::new(Kept::new(bot, coins), hands, risk),
             watch: Watch::new(coins),
+            first: vec![None; coins].into_boxed_slice(),
             keep,
             past_in: false,
+            coins: listed,
             closing: false,
             last_at: 0,
         };
@@ -153,7 +161,7 @@ impl<M: Maker, P: Pulse, K: Keep> Core for Live<M, P, K> {
         if let Event::Print(p) = t.ev {
             self.watch.print(usize::from(p.coin.0), p.t_ms, p.px, t.at);
         }
-        self.rig.core.on(&t, out);
+        self.rig.core.on(t, out);
         for first in [true, false] {
             for act in out.acts().filter(|a| urgent(a) == first) {
                 self.rig.hands.act(act, t.at);
@@ -178,14 +186,29 @@ where
     P: Pulse + Send,
     K: Keep,
 {
-    fn rules(&mut self, coin: Coin, rules: Rules) {
+    fn rules(&mut self, coin: Coin, mut rules: Rules, old: bool) {
+        // The hands' table of names, ticks and lots is that of the start: a coin it lacks or has otherwise is not traded
+        // before a restart.
+        if let Some(first) = self.first.get_mut(usize::from(coin.0)) {
+            let first = *first.get_or_insert((rules.tick, rules.lot));
+            let listed = usize::from(coin.0) < self.coins;
+            rules.traded &= listed && first == (rules.tick, rules.lot);
+        }
         self.watch.rules(usize::from(coin.0), rules);
-        self.rig.core.set_rules(coin, rules);
+        self.rig.core.set_rules(coin, rules, old);
+    }
+
+    fn gap(&mut self, coin: Coin, on: bool) {
+        self.rig.core.bot.set_gap(coin, on);
+    }
+
+    fn row(&mut self) -> Option<Row> {
+        self.rig.core.row()
     }
 
     fn past_closes(&mut self, coin: Coin, now_ms: i64, closes: &[(i64, Px)]) {
         self.watch.past(usize::from(coin.0), now_ms, closes);
-        self.rig.core.past_closes(coin, now_ms, closes);
+        self.rig.core.bot.past_closes(coin, now_ms, closes);
     }
 
     fn blind(&self, coin: Coin, ms: i64) -> Option<Blind> {
@@ -236,7 +259,7 @@ where
 
     fn finish(&mut self) -> io::Result<()> {
         let state = State {
-            risk: self.rig.core.risk(),
+            risk: self.rig.core.bot.risk(),
             ledger: *self.rig.hands.ledger(),
         };
         self.keep.last(&state)

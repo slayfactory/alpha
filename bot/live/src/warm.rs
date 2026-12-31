@@ -17,7 +17,7 @@ use std::io;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::mpsc::SyncSender;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// Candles asked for: 240 whole minutes and the one under way. Weight 2 of the 2 400 a minute.
@@ -25,6 +25,8 @@ const CANDLES: usize = 241;
 /// Between two candle requests: 1 200 weight a minute, half of the allowance.
 const PACE: Duration = Duration::from_millis(100);
 const ARCHIVE_THREADS: usize = 4;
+/// A missing step of yesterday is asked for again this often.
+const ASK_AGAIN: Duration = Duration::from_secs(600);
 
 /// A symbol as it stands in a URL.
 fn encoded(s: &str) -> String {
@@ -120,10 +122,13 @@ fn from_archive(address: &Address, wanted: &[String], day: i64) -> Vec<(String, 
 
 pub struct Warm {
     pub address: Address,
-    pub contracts: Vec<Contract>,
+    /// The coin table in the order of the indexes; a new reading of `exchangeInfo` changes it.
+    pub contracts: Arc<Mutex<Vec<Contract>>>,
     pub dir: PathBuf,
     pub shared: Arc<Shared>,
     pub cmds: SyncSender<Cmd>,
+    /// Yesterday's step missing: the step of the day before stands (the dry run's setting). Without it, no trade (16A.3).
+    pub old_step: bool,
 }
 
 /// How far the past was had.
@@ -133,6 +138,29 @@ pub struct Warmed {
     pub with_step: usize,
     pub from_archive: usize,
     pub with_closes: usize,
+    /// Coins that stand on the step of the day before yesterday.
+    pub old_step: usize,
+}
+
+/// What a reading of the steps gave.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Steps {
+    /// The day whose steps were wanted.
+    pub day: i64,
+    pub have: usize,
+    pub fetched: usize,
+    pub old: usize,
+    /// Coins that could trade today and lack yesterday's step.
+    pub missing: usize,
+}
+
+/// Could the coin trade on the day after `day`, its step aside? Trading, with no settlement date, quoted in dollars, under a
+/// name the order's requests carry, and first traded no later than `day` began (16A.3, 16A.4).
+pub fn tradable(c: &Contract, day: i64) -> bool {
+    c.trading
+        && c.dollar
+        && c.onboard_ms <= day * DAY_MS
+        && alpha_bot_wire::Symbol::new(c.name.as_bytes()).is_some()
 }
 
 impl Warm {
@@ -140,45 +168,81 @@ impl Warm {
         (now_ns() + self.shared.offset_ns.load(Relaxed)) / 1_000_000
     }
 
-    /// Yesterday's steps: the file, then the archive for what it lacks; and the rules to the core.
-    pub fn steps(&self) -> io::Result<(usize, usize)> {
-        let day = self.now_ms().div_euclid(DAY_MS) - 1;
+    fn contracts(&self) -> io::Result<Vec<Contract>> {
+        self.contracts
+            .lock()
+            .map(|c| c.clone())
+            .map_err(|_| io::Error::other("the coin table is lost"))
+    }
+
+    /// The saved steps of `day` and what the archive adds for `names`; how many it added.
+    fn day_steps(&self, day: i64, names: &[&str]) -> io::Result<(HashMap<String, Px>, usize)> {
         let mut have: HashMap<String, Px> = steps::load(&self.dir, day)?.into_iter().collect();
-        let wanted: Vec<String> = self
-            .contracts
+        let wanted: Vec<String> = names
             .iter()
-            .filter(|c| !have.contains_key(&c.name))
-            .map(|c| c.name.clone())
+            .filter(|&&n| !have.contains_key(n))
+            .map(|&n| n.to_string())
             .collect();
         let got = from_archive(&self.address, &wanted, day);
         let fetched = got.len();
         have.extend(got);
-        let mut all: Vec<(String, Px)> = have.iter().map(|(n, s)| (n.clone(), *s)).collect();
-        all.sort();
-        steps::save(&self.dir, day, &all)?;
-        for (i, c) in self.contracts.iter().enumerate() {
-            let rules = Rules::new(
-                c.tick,
-                c.lot,
-                c.min_usd,
-                // a name the order's requests cannot carry is not traded either (the dry run as `live`)
-                c.dollar && alpha_bot_wire::Symbol::new(c.name.as_bytes()).is_some(),
-                false,
-                have.get(&c.name).copied(),
-            );
+        if fetched > 0 {
+            let mut all: Vec<(String, Px)> = have.iter().map(|(n, s)| (n.clone(), *s)).collect();
+            all.sort();
+            steps::save(&self.dir, day, &all)?;
+        }
+        Ok((have, fetched))
+    }
+
+    /// Yesterday's steps: the file, then the archive for what it lacks; and the rules to the core.
+    pub fn steps(&self) -> io::Result<Steps> {
+        let day = self.now_ms().div_euclid(DAY_MS) - 1;
+        let contracts = self.contracts()?;
+        let names = |lack: &HashMap<String, Px>| -> Vec<&str> {
+            contracts
+                .iter()
+                .filter(|c| tradable(c, day) && !lack.contains_key(&c.name))
+                .map(|c| c.name.as_str())
+                .collect()
+        };
+        let (have, fetched) = self.day_steps(day, &names(&HashMap::new()))?;
+        let lacking = names(&have);
+        let older = if self.old_step && !lacking.is_empty() {
+            self.day_steps(day - 1, &lacking)?.0
+        } else {
+            HashMap::new()
+        };
+        let mut old = 0;
+        for (i, c) in contracts.iter().enumerate() {
+            let fresh = have.get(&c.name).copied();
+            let step = fresh.or_else(|| older.get(&c.name).copied());
+            let is_old = fresh.is_none() && step.is_some() && tradable(c, day);
+            old += usize::from(is_old);
+            let rules = Rules::new(c.tick, c.lot, c.min_usd, tradable(c, day), false, step);
             let coin = Coin(u16::try_from(i).map_err(io::Error::other)?);
-            if self.cmds.send(Cmd::Rules { coin, rules }).is_err() {
+            let cmd = Cmd::Rules {
+                coin,
+                rules,
+                old: is_old,
+            };
+            if self.cmds.send(cmd).is_err() {
                 break;
             }
         }
-        Ok((have.len(), fetched))
+        Ok(Steps {
+            day,
+            have: have.len(),
+            fetched,
+            old,
+            missing: lacking.len(),
+        })
     }
 
     /// The 240 closes of every coin; how many coins had any.
     pub fn closes(&self) -> usize {
         let mut client: Option<Client> = None;
         let mut had = 0;
-        for (i, c) in self.contracts.iter().enumerate() {
+        for (i, c) in self.contracts().unwrap_or_default().iter().enumerate() {
             if self.shared.stop.load(Relaxed) {
                 break;
             }
@@ -221,42 +285,59 @@ impl Warm {
         had
     }
 
-    pub fn all(&self) -> io::Result<Warmed> {
+    pub fn all(&self) -> io::Result<(Warmed, Steps)> {
         let with_closes = self.closes();
-        let (with_step, from_archive) = self.steps()?;
-        Ok(Warmed {
-            coins: self.contracts.len(),
-            with_step,
-            from_archive,
+        let steps = self.steps()?;
+        let warmed = Warmed {
+            coins: self.contracts()?.len(),
+            with_step: steps.have,
+            from_archive: steps.fetched,
             with_closes,
-        })
+            old_step: steps.old,
+        };
+        Ok((warmed, steps))
     }
 
     /// The first thread is told only when the whole of it is in.
-    fn given(&self) -> io::Result<Warmed> {
+    fn given(&self) -> io::Result<(Warmed, Steps)> {
         let w = self.all()?;
         let _ = self.cmds.send(Cmd::PastIn);
         Ok(w)
     }
 
-    /// At the start, and again after each midnight (the day just ended is read once it is out: asked for every hour).
+    /// At the start, and again: after each midnight, every 10 minutes while a step of yesterday is missing, and when
+    /// `exchangeInfo` has changed.
     pub fn run(self) {
         let started = Instant::now();
+        let mut seen = self.shared.listed.load(Relaxed);
+        // a failed first reading is asked again like a missing step
+        let mut last = Steps {
+            day: self.now_ms().div_euclid(DAY_MS) - 1,
+            missing: 1,
+            ..Steps::default()
+        };
         match self.given() {
-            Ok(w) => eprintln!("warm-up in {:.0} s: {w:?}", started.elapsed().as_secs_f64()),
+            Ok((w, steps)) => {
+                eprintln!("warm-up in {:.0} s: {w:?}", started.elapsed().as_secs_f64());
+                last = steps;
+            }
             Err(e) => eprintln!("warm-up: {e}"),
         }
-        let (mut day, mut asked) = (self.now_ms().div_euclid(DAY_MS), Instant::now());
-        let mut missing = false;
+        let mut asked = Instant::now();
         while !self.shared.stop.load(Relaxed) {
             std::thread::sleep(Duration::from_secs(1));
-            let today = self.now_ms().div_euclid(DAY_MS);
+            let now = self.now_ms();
             // A minute for the disk thread to write what it counted.
-            let turned = today > day && self.now_ms() % DAY_MS > 60_000;
-            if turned || (missing && asked.elapsed() > Duration::from_secs(3600)) {
-                (day, asked) = (today, Instant::now());
+            let turned = now.div_euclid(DAY_MS) - 1 > last.day && now % DAY_MS > 60_000;
+            let again = last.missing > 0 && asked.elapsed() > ASK_AGAIN;
+            let listed = self.shared.listed.load(Relaxed);
+            if turned || again || listed != seen {
+                (seen, asked) = (listed, Instant::now());
                 match self.steps() {
-                    Ok((had, _)) => missing = had < self.contracts.len(),
+                    Ok(s) => {
+                        eprintln!("steps: {s:?}");
+                        last = s;
+                    }
                     Err(e) => eprintln!("steps: {e}"),
                 }
             }
@@ -276,6 +357,23 @@ mod tests {
         }
         assert_eq!(step_of_csv(&csv), Some(50_000));
         assert_eq!(step_of_csv("agg_trade_id,price\n"), None);
+    }
+
+    #[test]
+    fn small_prices_as_the_archive_writes_them() {
+        let csv =
+            "agg_trade_id,price,quantity\n1,4.475E-4,1\n2,4.476E-4,1\n3,4.475E-4,1\n4,4.477E-4,1\n";
+        assert_eq!(step_of_csv(csv), Some(10));
+    }
+
+    #[test]
+    fn a_coin_first_traded_after_yesterday_began_is_not_traded() {
+        let mut c = crate::slow::trading(br#"{"symbols":[{"symbol":"AUSDT","quoteAsset":"USDT","status":"TRADING","deliveryDate":4133404800000,"onboardDate":864000001}]}"#).unwrap().remove(0);
+        // yesterday = day 10, which began at 864 000 000 ms
+        assert!(!tradable(&c, 10));
+        assert!(tradable(&c, 11));
+        c.trading = false;
+        assert!(!tradable(&c, 11));
     }
 
     #[test]

@@ -92,8 +92,12 @@ pub fn path(dir: &Path, day: i64) -> PathBuf {
     dir.join(format!("steps-of-{}.tsv", date_of_day(day)))
 }
 
-/// Writes the whole file and then gives it its name, so that a reader never sees a half.
+/// Writes the whole file and then gives it its name, so that a reader never sees a half. An empty list is not written: it
+/// would stand for a day that was never read.
 pub fn save(dir: &Path, day: i64, steps: &[(String, Px)]) -> io::Result<()> {
+    if steps.is_empty() {
+        return Ok(());
+    }
     let tmp = dir.join("steps.tmp");
     let mut f = std::fs::File::create(&tmp)?;
     for (name, step) in steps {
@@ -168,6 +172,8 @@ mod tests {
         save(&dir, 20_000, &steps).unwrap();
         assert_eq!(load(&dir, 20_000).unwrap(), steps);
         assert!(load(&dir, 19_999).unwrap().is_empty());
+        save(&dir, 19_999, &[]).unwrap();
+        assert!(!path(&dir, 19_999).exists(), "an empty list is not saved");
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

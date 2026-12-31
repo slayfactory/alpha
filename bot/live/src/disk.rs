@@ -8,8 +8,9 @@ use crate::clock::{date_of_day, DAY_MS};
 use crate::engine::{PrintRec, Rec, Shared, LATE, MARKET, TAKER_BUY};
 use crate::ring::Consumer;
 use crate::steps::{self, DayCount};
+use crate::trades::{Row, What};
 use alpha_bot::main_loop::Settings;
-use alpha_bot::types::{Note, NS_IN_MS};
+use alpha_bot::types::{Note, Side, E8, NS_IN_MS};
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
 use std::io::{self, BufWriter, Write};
@@ -62,6 +63,16 @@ struct Minute {
 
 /// The silence rule's second (16A.13).
 const QUIET_NS: i64 = 1_000_000_000;
+
+/// The table of `bot/replay` (`rows::HEAD`).
+pub const ROWS_HEAD: &str =
+    "grid\tcoin\tside\tkind\tms\tprice\tcoins\tattempt\tsend_ms\tstep\tlot\tusd\tflags";
+
+fn eight(v: i64) -> String {
+    let sign = if v < 0 { "-" } else { "" };
+    let (v, e8) = (v.unsigned_abs(), E8.unsigned_abs());
+    format!("{sign}{}.{:08}", v / e8, v % e8)
+}
 
 struct Counted {
     out: BufWriter<File>,
@@ -420,11 +431,53 @@ impl Disk {
         Ok(())
     }
 
+    /// One row of a lot into the file of its send's day, on the disk at once: there are few.
+    fn row(&mut self, r: Row) -> io::Result<()> {
+        let of = if r.send_ms > 0 { r.send_ms } else { r.ms };
+        let date = date_of_day(of.div_euclid(DAY_MS));
+        let mut file = Counted::open(&self.dir, &format!("rows-{date}.tsv"), ROWS_HEAD)?;
+        let kind = match r.what {
+            What::Send => "send",
+            What::Refused => "refused",
+            What::Fill => "fill",
+            What::Exit => "exit",
+        };
+        file.line(format_args!(
+            "0\t{}\t{}\t{kind}\t{}\t{}\t{}\t1\t{}\t{}\t{}\t{}\t{}",
+            self.name(r.coin),
+            if r.side == Side::Long { 1 } else { -1 },
+            r.ms,
+            eight(r.px),
+            eight(r.qty),
+            r.send_ms,
+            eight(r.step),
+            eight(r.lot),
+            eight(r.usd),
+            r.flags
+        ))?;
+        file.out.flush()?;
+        self.closed_bytes += file.bytes;
+        Ok(())
+    }
+
     fn take(&mut self, r: Rec) -> io::Result<()> {
         match r {
             Rec::Print(p) => self.print(p),
             Rec::Note { note, at_ns } => self.note(note, at_ns),
             Rec::Risk(r) => crate::risk::save(&self.dir, &r),
+            Rec::Row(r) => self.row(r),
+            Rec::Deaf { secs, at_ns } => {
+                eprintln!("ALARM: no word on any connection for {secs} s");
+                self.day(at_ns)?.events.line(format_args!(
+                    "{at_ns}\talarm\tno word on any connection for {secs} s: every one is replaced"
+                ))
+            }
+            Rec::LineFull { prints, at_ns } => {
+                eprintln!("ALARM: the delay line is full, {prints} prints left early");
+                self.day(at_ns)?.events.line(format_args!(
+                    "{at_ns}\talarm\tthe delay line is full: {prints} prints left early"
+                ))
+            }
             Rec::Blind {
                 coin,
                 sig_ms,
@@ -507,9 +560,11 @@ impl Disk {
         engine_done: &std::sync::atomic::AtomicBool,
     ) -> io::Result<Totals> {
         let started = crate::clock::now_ns();
-        self.day(started)?
-            .events
-            .line(format_args!("{started}\tstart\tpid {}", std::process::id()))?;
+        self.day(started)?.events.line(format_args!(
+            "{started}\tstart\tpid {}\tcommit {}",
+            std::process::id(),
+            env!("BOT_COMMIT")
+        ))?;
         loop {
             let done = engine_done.load(std::sync::atomic::Ordering::Acquire);
             while let Ok(n) = self.new_names.try_recv() {

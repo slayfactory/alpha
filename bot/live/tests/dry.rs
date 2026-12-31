@@ -4,8 +4,9 @@
 #![cfg(target_os = "linux")]
 
 use alpha_bot::coin::Rules;
-use alpha_bot::types::{Act, Coin, Event, Note, Out, Print, Px, Timed, E8, NS_IN_MS};
+use alpha_bot::types::{Act, Coin, Event, Note, Out, Print, Px, Side, Timed, Why, E8, NS_IN_MS};
 use alpha_bot_live::core::{Core, Dry, LiveCore};
+use alpha_bot_live::trades::{Row, What};
 
 /// 17:42:00.000 of the told trade: a whole minute.
 const H: i64 = 60_000_000;
@@ -24,6 +25,10 @@ struct Run {
     sent: u32,
     closed: u32,
     acts: Vec<Act>,
+    /// The record's rows.
+    rows: Vec<Row>,
+    /// Sends refused for a missing id.
+    gapped: u32,
     /// The road of both connections jams from the first of these milliseconds to the second.
     stall: (i64, i64),
 }
@@ -34,10 +39,17 @@ impl Run {
         self.core.on(Timed { at, ev }, &mut self.out);
         assert!(!self.out.spilt);
         self.acts.extend(self.out.acts());
+        while let Some(row) = self.core.row() {
+            self.rows.push(row);
+        }
         for n in self.out.notes() {
             match n {
                 Note::Bounce { sent: Ok(_), .. } => self.sent += 1,
                 Note::Closed { .. } => self.closed += 1,
+                Note::Bounce {
+                    sent: Err(Why::Gap),
+                    ..
+                } => self.gapped += 1,
                 _ => {}
             }
         }
@@ -102,6 +114,35 @@ fn a_jam_of_five_seconds_changes_no_act_on_the_stamps() {
     assert_eq!(told_trade(None, 118, jam), whole);
 }
 
+#[test]
+fn a_missing_id_stops_the_send() {
+    let r = run(None, 0, (i64::MAX, 0), true);
+    assert_eq!((r.sent, r.gapped), (0, 1));
+    assert!(r.rows.is_empty());
+}
+
+/// The record holds what the replay's `send`, `fill` and `exit` rows hold.
+#[test]
+fn the_record_has_the_send_every_fill_and_every_closed_piece() {
+    let r = run(None, 0, (i64::MAX, 0), false);
+    let rows = &r.rows;
+    let send = rows[0];
+    assert_eq!(
+        (send.what, send.side, send.ms, send.send_ms),
+        (What::Send, Side::Short, send.send_ms, send.send_ms)
+    );
+    assert!(send.ms >= H + 53_196 && send.step == 1_000 && send.lot == E8 / 10);
+    let of = |what| rows.iter().filter(move |r| r.what == what);
+    assert!(rows.iter().all(|r| r.send_ms == send.send_ms));
+    let filled: i64 = of(What::Fill).map(|r| r.qty).sum();
+    let closed: i64 = of(What::Exit).map(|r| r.qty).sum();
+    assert!(filled > 0, "{rows:?}");
+    assert_eq!(filled, closed, "{rows:?}");
+    let flags: Vec<_> = of(What::Exit).map(|r| r.flags).collect();
+    assert_eq!(flags, ["take", "market colour"], "{rows:?}");
+    assert!(of(What::Exit).all(|r| r.usd != 0 && r.ms > send.ms && r.px > 0));
+}
+
 fn counts(late_ms: Option<i64>, delay_ms: i64) -> (u32, u32) {
     let (sent, closed, _) = told_trade(late_ms, delay_ms, (i64::MAX, 0));
     (sent, closed)
@@ -109,11 +150,18 @@ fn counts(late_ms: Option<i64>, delay_ms: i64) -> (u32, u32) {
 
 /// (entries sent, lots' parts closed, every act)
 fn told_trade(late_ms: Option<i64>, delay_ms: i64, stall: (i64, i64)) -> (u32, u32, Vec<Act>) {
+    let r = run(late_ms, delay_ms, stall, false);
+    (r.sent, r.closed, r.acts)
+}
+
+fn run(late_ms: Option<i64>, delay_ms: i64, stall: (i64, i64), gap: bool) -> Run {
     let mut core = Dry::new(1, Default::default(), late_ms);
     core.rules(
         Coin(0),
         Rules::new(1_000, E8 / 10, 5 * E8, true, false, Some(1_000)),
+        false,
     );
+    core.gap(Coin(0), gap);
     let mut r = Run {
         core,
         out: Out::default(),
@@ -122,6 +170,8 @@ fn told_trade(late_ms: Option<i64>, delay_ms: i64, stall: (i64, i64)) -> (u32, u
         sent: 0,
         closed: 0,
         acts: Vec::new(),
+        rows: Vec::new(),
+        gapped: 0,
         stall,
     };
     let mut t = r.now_ms;
@@ -158,5 +208,5 @@ fn told_trade(late_ms: Option<i64>, delay_ms: i64, stall: (i64, i64)) -> (u32, u
         };
         t += 250;
     }
-    (r.sent, r.closed, r.acts)
+    r
 }

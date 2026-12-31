@@ -1,6 +1,6 @@
 //! `alpha-bot-live run --dir DIR [--conns 2] [--spin] [--cpu N] [--minutes M]` starts in one of two modes, never switched while it
 //! runs. Dry (the default): the core on the live prints, its acts at the simulator; no key, no order; `[--coins N] [--late-ms N]
-//! [--feed-only] [--settings FILE]`. Live: `--live --settings FILE --key FILE`, the acts to the exchange by `bot/hands`;
+//! [--hold-ms N] [--no-old-step] [--feed-only] [--settings FILE]`. Live: `--live --settings FILE --key FILE`, the acts to the exchange by `bot/hands`;
 //! `kb/task/TK-1129/join.md`. `drill --settings FILE --key FILE --coin SYMBOL [--dir DIR] [--leave-a-lot]` is the ladder's step
 //! (a2), with the locks of live: `kb/task/TK-1129/first-day.md`. `warm --dir DIR` only fetches the past the core needs; `marketlot` names the contracts whose largest
 //! market order is under 500 $; `joincheck SYMBOL YYYY-MM-DD` lays the join of raw prints beside the exchange's aggregates.
@@ -20,6 +20,7 @@ use alpha_bot_live::drill::{Clock, Drill, Plan, Real, Record, Tap, ENTRY_USD, MA
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
 use alpha_bot_live::http::Client;
 use alpha_bot_live::join::Join;
+use alpha_bot_live::line;
 use alpha_bot_live::live::{Live, OnDisk};
 use alpha_bot_live::parse::{fixed, Symbols};
 use alpha_bot_live::preflight::{self, SELL_FLAG};
@@ -35,11 +36,13 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, sync_channel, Receiver};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 /// Places of the core's table over the coins listed at the start.
 const SPARE: usize = 64;
+/// The dry run's delay line, when the command line does not say: a print waits this long.
+const HOLD_MS: i64 = 2_000;
 /// Records the ring holds: some seconds of the busiest hour.
 const RING: usize = 1 << 18;
 
@@ -125,14 +128,16 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
         contracts.truncate(n);
     }
     if a.has("--feed-only") {
-        return drive(&o, address, contracts, |_| Ok(NoCore), false);
+        return drive(&o, address, contracts, |_| Ok(NoCore), None, Line::Off);
     }
     // Off unless asked for: a host far from the exchange sends nothing under it.
     let late_ms = a.number("--late-ms")?;
     let risk = risk::load(&o.dir)?;
     let size = settings.map_or_else(Default::default, |s| s.size());
     let core = |coins| Ok(Dry::sized(coins, risk, late_ms, size));
-    drive(&o, address, contracts, core, true)
+    let line = Line::Held(a.number("--hold-ms")?.unwrap_or(HOLD_MS));
+    let old_step = !a.has("--no-old-step");
+    drive(&o, address, contracts, core, Some(old_step), line)
 }
 
 /// What stands between a command line and an order: the settings file, the key file, and for an address that is not this machine's
@@ -261,8 +266,15 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     // Everything that can be refused without a connection is refused first.
     let o = options(a)?;
     let (settings, key) = locks(a, "--live")?;
-    if a.has("--feed-only") || a.has("--coins") || a.has("--late-ms") {
-        return Err("--feed-only, --coins and --late-ms are the dry run's".into());
+    let dry = [
+        "--feed-only",
+        "--coins",
+        "--late-ms",
+        "--hold-ms",
+        "--no-old-step",
+    ];
+    if dry.iter().any(|f| a.has(f)) {
+        return Err(format!("{} are the dry run's", dry.join(", ")).into());
     }
     if o.dir.join(risk::NAME).exists() {
         return Err(format!(
@@ -308,24 +320,34 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     let maker = Maker::start(hosts, &api_key)?;
     let hands = Hands::new(start, account, coins.clone(), maker, pulse, saved);
     let keep = OnDisk::new(o.dir.clone(), coins)?;
+    let listed = contracts.len();
     let core = |room: usize| {
         let set = alpha_bot::main_loop::Settings {
             size: settings.size(),
             ..Default::default()
         };
         let bot = Bot::new(set, &vec![Rules::default(); room]);
-        Ok(Live::new(room, bot, hands, saved, keep))
+        Ok(Live::new(room, listed, bot, hands, saved, keep))
     };
-    drive(&o, address, contracts, core, true)
+    drive(&o, address, contracts, core, Some(false), Line::Off)
 }
 
-/// The threads of a run around `core`: the feed, the log, the past of the coins.
+/// The dry run's delay line, or none: live, a gap stops the coin's sends instead.
+enum Line {
+    Off,
+    /// How long a print waits, ms.
+    Held(i64),
+}
+
+/// The threads of a run around `core`: the feed, the log, the past of the coins. `past` = none for the feed alone, else
+/// whether the step of the day before yesterday may stand.
 fn drive<C: LiveCore + Send + 'static>(
     o: &Options,
     address: Address,
     contracts: Vec<Contract>,
     core: impl FnOnce(usize) -> Result<C, Box<dyn Error>>,
-    warmed: bool,
+    past: Option<bool>,
+    line: Line,
 ) -> Result<(), Box<dyn Error>> {
     let (dir, conns, spin, cpu, minutes) = (&o.dir, o.conns, o.spin, o.cpu, o.minutes);
     let names: Vec<String> = contracts.iter().map(|c| c.name.clone()).collect();
@@ -359,16 +381,26 @@ fn drive<C: LiveCore + Send + 'static>(
             disk.run(consumer, &done)
         })?;
     let core = core(names.len() + SPARE)?;
-    let engine = first_thread(sym, core, producer, &shared, cmd_rx, (conns, spin, cpu))?;
+    let engine = first_thread(
+        sym,
+        core,
+        producer,
+        &shared,
+        cmd_rx,
+        (conns, spin, cpu),
+        line,
+    )?;
     let (started, cpu_at_start) = (now_ns(), process_cpu_ns());
 
-    if warmed {
+    let contracts = Arc::new(Mutex::new(contracts));
+    if let Some(old_step) = past {
         let warm = Warm {
             address: address.clone(),
-            contracts,
+            contracts: contracts.clone(),
             dir: dir.clone(),
             shared: shared.clone(),
             cmds: cmd_tx.clone(),
+            old_step,
         };
         std::thread::Builder::new()
             .name("bot-warm".into())
@@ -385,6 +417,7 @@ fn drive<C: LiveCore + Send + 'static>(
     }
     let slow = Slow {
         address,
+        contracts,
         names: names.clone(),
         conns,
         shared: shared.clone(),
@@ -456,14 +489,15 @@ fn warm(a: &Args) -> Result<(), Box<dyn Error>> {
     }
     let warm = Warm {
         address,
-        contracts,
+        contracts: Arc::new(Mutex::new(contracts)),
         dir,
         shared,
         cmds,
+        old_step: false,
     };
     let started = Instant::now();
     let core = std::thread::spawn(move || rx.iter().count());
-    let got = warm.all()?;
+    let (got, _) = warm.all()?;
     drop(warm);
     let told = core.join().map_err(|_| "the reader died")?;
     println!(
@@ -489,9 +523,13 @@ fn first_thread<C: LiveCore + Send + 'static>(
     shared: &Arc<Shared>,
     cmds: Receiver<Cmd>,
     (conns, spin, cpu): (usize, bool, Option<usize>),
+    line: Line,
 ) -> std::io::Result<std::thread::JoinHandle<std::io::Result<()>>> {
     // The core's memory is asked for here, before the start; the thread owns it to the end.
-    let engine = Engine::new(sym, core, ring, shared.clone(), cmds, conns, spin);
+    let mut engine = Engine::new(sym, core, ring, shared.clone(), cmds, conns, spin);
+    if let Line::Held(ms @ 1..) = line {
+        engine = engine.with_line(line::Line::new(ms, line::ROOM));
+    }
     let guard = StopOnExit(shared.clone());
     std::thread::Builder::new()
         .name("bot-engine".into())

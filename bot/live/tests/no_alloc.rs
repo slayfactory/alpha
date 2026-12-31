@@ -5,6 +5,7 @@ use alpha_bot::coin::Rules;
 use alpha_bot_live::conn::Conn;
 use alpha_bot_live::core::{Dry, LiveCore, NoCore};
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
+use alpha_bot_live::line::Line;
 use alpha_bot_live::parse::Symbols;
 use alpha_bot_live::ring::ring;
 use alpha_bot_live::ws;
@@ -96,7 +97,7 @@ fn frames(first: u64, n: u64) -> (Vec<u8>, u64) {
 
 #[test]
 fn a_turn_of_the_feed_allocates_nothing() {
-    run(NoCore);
+    run(NoCore, None);
 }
 
 #[test]
@@ -104,12 +105,25 @@ fn a_turn_with_the_core_and_the_simulator_allocates_nothing() {
     let mut core = Dry::new(COINS, Default::default(), None);
     for c in 0..COINS {
         let rules = Rules::new(10_000, 100_000_000, 500_000_000, true, false, Some(10_000));
-        core.rules(alpha_bot::types::Coin(c as u16), rules);
+        core.rules(alpha_bot::types::Coin(c as u16), rules, false);
     }
-    run(core);
+    run(core, None);
 }
 
-fn run<C: LiveCore>(core: C) {
+/// The dry run as it runs: the delay line, with a coin's gaps holding it.
+#[test]
+fn a_turn_with_the_delay_line_allocates_nothing() {
+    let mut core = Dry::new(COINS, Default::default(), None);
+    for c in 0..COINS {
+        let rules = Rules::new(10_000, 100_000_000, 500_000_000, true, false, Some(10_000));
+        core.rules(alpha_bot::types::Coin(c as u16), rules, false);
+    }
+    let mut line = Line::new(20, 1 << 15);
+    line.gap_ns = 200_000_000;
+    run(core, Some(line));
+}
+
+fn run<C: LiveCore>(core: C, line: Option<Line>) {
     let cert = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
     let der = cert.cert.der().clone();
     let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(cert.key_pair.serialize_der()));
@@ -161,6 +175,9 @@ fn run<C: LiveCore>(core: C) {
     let (producer, mut consumer) = ring::<Rec>(1 << 17);
     let (cmds, rx) = sync_channel(4);
     let mut engine = Engine::new(sym, core, producer, shared.clone(), rx, 1, false);
+    if let Some(line) = line {
+        engine = engine.with_line(line);
+    }
     let handed = cmds.send(Cmd::Link {
         slot: 0,
         conn: Box::new(conn),

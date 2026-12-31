@@ -233,8 +233,11 @@ impl Core for Driven {
 }
 
 impl LiveCore for Driven {
-    fn rules(&mut self, coin: Coin, rules: Rules) {
-        self.live.rules(coin, rules);
+    fn rules(&mut self, coin: Coin, rules: Rules, old: bool) {
+        self.live.rules(coin, rules, old);
+    }
+    fn gap(&mut self, coin: Coin, on: bool) {
+        self.live.gap(coin, on);
     }
     fn past_closes(&mut self, coin: Coin, now_ms: i64, closes: &[(i64, Px)]) {
         self.live.past_closes(coin, now_ms, closes);
@@ -287,7 +290,7 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
     let keep = OnDisk::new(dir.clone(), coins).unwrap();
     let bot = Bot::new(Settings::default(), &[Rules::default()]);
     let core = Driven {
-        live: Live::new(1, bot, hands, None, keep),
+        live: Live::new(1, 1, bot, hands, None, keep),
         sent: 0,
     };
 
@@ -303,6 +306,7 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
         Cmd::Rules {
             coin: Coin(0),
             rules,
+            old: false,
         },
         Cmd::PastIn,
         Cmd::Link {

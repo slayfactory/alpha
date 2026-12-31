@@ -7,7 +7,7 @@ the same on srv.
 
 | command | what it does |
 |---|---|
-| `alpha-bot-live run --dir D [--conns 2] [--spin] [--cpu N] [--minutes M] [--coins N] [--late-ms N]` | dry run: feed, core, orders to `sim`, record |
+| `alpha-bot-live run --dir D [--conns 2] [--spin] [--cpu N] [--minutes M] [--coins N] [--late-ms N] [--hold-ms 2000] [--no-old-step]` | dry run: feed, core, orders to `sim`, record |
 | `… run … --feed-only` | the feed, the counts and the log alone |
 | `alpha-bot-live warm --dir D` | only the past the core needs, and how far it got |
 | `alpha-bot-live marketlot` | contracts whose largest market order is under 500 $ |
@@ -32,8 +32,13 @@ the same on srv.
   result: the page itself answers automated fetches with an empty body).
 - `X` other than `MARKET` is not a print for the core. A print counts once, when first heard. A replaced connection is dropped
   only after the new one has shown a print; a connection silent for 15 s while another talks is replaced.
-- A hole not filled by another connection in 2 s makes the coin blind (`Core::hole`). A late print older than the coin's newest
-  is counted (`withheld`) and not given to the core.
+- **Dry, a delay line before the core** (`line.rs`, `--hold-ms`, 2 s): prints wait and leave in the order of stamp, then id. A
+  coin's gap of ids holds its later prints, and the other coins' from the stamp of its last print before the gap, up to 10 s;
+  then it is a hole (`Core::hole`, blind). The dry clock is the newest stamp that left the line, so the core sees no delay. Room:
+  524 288 prints; full = the first leaves early, counted, an `alarm` line.
+- **Live, no line.** The moment an id jumps the coin may not send (`Why::Gap`). Filled within 2 s with every print given to the
+  core in order: free again. A filled print that had to be withheld, or 2 s without it: a hole.
+- **No word on any connection for 5 s:** every one is replaced, again every 5 s until one talks, with an `alarm` line.
 - TLS: `rustls` makes the handshake, then our own TLS 1.3 record layer (`record.rs`) opens records in place: `rustls` 0.23
   allocates once per received record. A `KeyUpdate` ends the connection, and it is replaced.
 
@@ -41,10 +46,15 @@ the same on srv.
 
 | what | from where |
 |---|---|
-| yesterday's price step | own count of a whole day of raw prints, joined; else the public daily `aggTrades` zip of D-1 |
+| yesterday's price step | own count of a whole day of raw prints, joined; else the public daily `aggTrades` zip of D-1, asked again every 10 min while missing; an empty list is never saved |
+| D-1 not out yet | dry: the step of D-2 stands, the send's row says `oldstep` (`--no-old-step`: no trade); live: no trade (16A.3) |
+| contracts | `exchangeInfo` every 10 min: one that stops trading or gets a settlement date is not traded at once, new ticks and lots apply to the next lot (live: the coin is not traded before a restart, the hands' table is the start's), a new listing is fed; a coin first traded after the start of D-1 is not traded that day (`onboardDate`) |
 | 240 closes | `/fapi/v1/klines` 1m, 100 ms apart, into `Bot::past_closes`; a minute with no trade goes as 0 |
 | 1 040 s of bars | live prints |
 | brake and launch rule | `D/risk.tsv`, written on change, read at start; an unreadable file stops the start |
+
+Numbers with an exponent (`4.475E-4`, the archive's small prices) are read as such. A `steps-of-*.tsv` written by a build before
+that is wrong for those coins: delete it and it is made anew.
 
 Raw prints are joined as the exchange joins them before `StepCount` (same price and taker side, consecutive, within 100 ms:
 <https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams/Aggregate-Trade-Streams>).
