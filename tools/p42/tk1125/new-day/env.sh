@@ -20,8 +20,8 @@ lock() { . $A/engine-lock.sh; PRIORITY=research P42_LOCKPY=$A/engine_lock.py p42
 base_links() {
   local n
   [ -d $PREV/store ] && [ -d $PREV/pass/all/store ] || { echo "STOP: no base store in $PREV (set PREV)"; exit 1; }
-  n=$(find $PREV -xtype l | wc -l)
-  [ $n = 0 ] || { echo "STOP: $n dead links in the base $PREV"; find $PREV -xtype l -printf '  %p -> %l\n' | sed -n 1,3p; exit 1; }
+  n=$(find $PREV/ -xtype l | wc -l)
+  [ $n = 0 ] || { echo "STOP: $n dead links in the base $PREV"; find $PREV/ -xtype l -printf '  %p -> %l\n' | sed -n 1,3p; exit 1; }
 }
 unlock() { p42_lock_release; exec 9>&-; echo "lock released $(date -u +%T)"; }
 wall() { echo "wall $1 $(( $(date +%s) - s )) s"; }
