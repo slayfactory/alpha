@@ -1,0 +1,82 @@
+//! Critic, 31.12: version 4 of the feeds dealt by the page's own counter (fixed 500 $, the engine's fill cap); analysis only.
+//! usage: v4 <feed dir> <from day UTC> <to day, the last> <lots out> <draws>
+use sitecount::brake::{Replay, LAUNCH};
+use sitecount::count::{deal_ruled, Body, Counting, How, Lot, Money, Piece, Rule};
+use sitecount::feed;
+use std::fmt::Write as _;
+const DAY: i64 = 86_400_000;
+struct Stick { ahead: i64, behind: Option<f64>, scale: f64, sizes: bool }
+struct Grid { lots: Vec<Lot>, sticks: Vec<Stick>, coins: Vec<String> }
+struct Run<'a> { g: &'a Grid, wide: bool, brake: Option<Replay>, cut: f64, cuts: usize }
+impl Rule for Run<'_> {
+    fn order(&mut self, at: usize, t: i64, want: f64) -> f64 {
+        let s = &self.g.sticks[at];
+        self.cut = self.brake.as_mut().map_or(1.0, |b| b.size(t - s.ahead));
+        want
+    }
+    fn size(&mut self, at: usize, _b: &Body, got: f64) -> f64 {
+        let (l, s) = (&self.g.lots[at], &self.g.sticks[at]);
+        let got = got * self.cut;
+        if !self.wide { return got * if s.sizes { s.scale } else { 1.0 }; }
+        let border = 2.0 * if l.sd > 0 { 35_425.0 } else { 50_067.0 };
+        if s.sizes && s.scale >= 1.0 && s.behind.is_some_and(|b| b < border / 2.0) { return got; }
+        got * s.behind.map_or(1.0, |b| (b / border).min(1.0))
+    }
+    fn others(&mut self, _at: usize, b: &Body) -> f64 { b.others * self.cut }
+    fn took(&mut self, _at: usize, _w: f64, mine: &[Piece]) {
+        self.cuts += usize::from(self.cut < 1.0);
+        if let Some(b) = &mut self.brake { for p in mine { b.piece(p.0, p.2, 500.0); } }
+    }
+}
+fn deal(g: &Grid, order: Vec<(usize, i64)>, wide: bool, brake: bool) -> (Counting, usize) {
+    let how = How { period: 0, lev: 1.0, money: Money::Fixed, start: 500.0, half: 1.0 / 3.0, market: None };
+    let mut r = Run { g, wide, brake: brake.then(|| Replay::new(LAUNCH)), cut: 1.0, cuts: 0 };
+    let c = deal_ruled(&g.lots, order.into_iter(), &how, &mut r);
+    (c, r.cuts)
+}
+fn fall(p: &[Piece]) -> (f64, i64, i64) {
+    let mut v: Vec<_> = p.iter().map(|x| (x.0, x.2)).collect(); v.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let (mut s, mut top, mut at, mut best) = (0.0, 0.0, 0, (0.0, 0, 0));
+    for (t, x) in v { s += x; if s > top { top = s; at = t; } if top - s > best.0 { best = (top - s, at, t); } }
+    best
+}
+fn line(p: &[Piece], outs: &mut Vec<i64>) -> String {
+    outs.sort_unstable(); let mut v: Vec<_> = p.iter().map(|x| (x.0, x.2)).collect(); v.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
+    let (mut s, mut top, mut on, mut msg) = (0.0f64, 0.0f64, None, String::new());
+    for (t, x) in v { s += x; top = top.max(s); let f = (top - s) / 5.0; let n = outs.partition_point(|&o| o <= t);
+        match on { None if n >= 20 && f > 8.6 => { on = Some((n, s)); let _ = write!(msg, " call lot {n} ms {t} fall {f:.2}"); }
+            Some((m, was)) if f < 7.0 => { on = None; let _ = write!(msg, " back lot {n} ms {t} after {} lots {:.1}$;", n - m, s - was); } _ => {} } }
+    msg
+}
+fn main() {
+    let a: Vec<String> = std::env::args().skip(1).collect();
+    let day = |s: &str| { let v: Vec<i64> = s.split('-').map(|x| x.parse().unwrap()).collect(); let (y, m) = if v[1] <= 2 { (v[0] - 1, v[1] + 9) } else { (v[0], v[1] - 3) };
+        let e = y.div_euclid(400); let yo = y - e * 400; let doy = (153 * m + 2) / 5 + v[2] - 1; e * 146_097 + yo * 365 + yo / 4 - yo / 100 + doy - 719_468 };
+    let (from, to) = (day(&a[1]), day(&a[2])); let draws: usize = a[4].parse().unwrap();
+    let grids: Vec<Grid> = [0, 250, 500, 750].iter().map(|p| {
+        let f = feed::read(&std::fs::read_to_string(format!("{}/feed-{p}.tsv", a[0])).unwrap()).unwrap();
+        let s = std::fs::read_to_string(format!("{}/stick-{p}.tsv", a[0])).unwrap();
+        let sticks: Vec<Stick> = s.lines().skip(1).zip(&f.lots).map(|(x, l)| { let q: Vec<&str> = x.split('\t').collect(); assert_eq!(q[1].parse::<i64>().unwrap(), l.t_in);
+            Stick { ahead: l.t_in - q[2].parse::<i64>().unwrap(), behind: (!q[3].is_empty()).then(|| q[3].parse().unwrap()), scale: q[4].parse().unwrap(), sizes: q[5] == "1" } }).collect();
+        assert_eq!(sticks.len(), f.lots.len()); Grid { lots: f.lots, sticks, coins: f.coins } }).collect();
+    let within = |l: &Lot| { let d = l.t_in.div_euclid(DAY); d >= from && d <= to };
+    let keys: Vec<i64> = { let mut k: Vec<i64> = (from..=to).map(|d| d.div_euclid(3)).collect(); k.dedup(); k };
+    let blocks: Vec<Vec<Vec<usize>>> = grids.iter().map(|g| { let mut b = vec![Vec::new(); keys.len()]; for (at, l) in g.lots.iter().enumerate() { if within(l) { b[usize::try_from(l.t_in.div_euclid(DAY).div_euclid(3) - keys[0]).unwrap()].push(at); } } b }).collect();
+    let mut out = String::from("set\tgrid\tcoin\tsd\tt_in\tt_out\tsize\tpnl\tlisted\tstop\tbehind\n");
+    for (name, wide, brake) in [("v4", false, false), ("G", false, true), ("F", true, false), ("FG", true, true)] {
+        let (mut usd, mut f, mut n, mut cuts) = (0.0, 0.0, 0, 0); let (mut w, mut l, mut nw, mut nl) = (0.0, 0.0, 0.0, 0.0); let mut when = String::new();
+        for g in &grids {
+            let (c, k) = deal(g, g.lots.iter().enumerate().filter(|(_, l)| within(l)).map(|(i, _)| (i, 0)).collect(), wide, brake); cuts += k;
+            let x = fall(&c.pieces); f += x.0; let _ = write!(when, " {:.1}$ {}..{}", x.0, x.1, x.2); n += c.taken.len();
+            if name == "G" { let mut o: Vec<i64> = c.taken.iter().map(|t| t.t_out).collect(); println!("line{}", line(&c.pieces, &mut o)); }
+            for t in &c.taken { usd += t.pnl; if t.pnl > 0.0 { w += t.pnl; nw += 1.0 } else { l -= t.pnl; nl += 1.0 }
+                let q = &g.lots[t.at]; let _ = writeln!(out, "{name}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", q.grid, g.coins[q.coin as usize], q.sd, q.t_in, t.t_out, t.size, t.pnl, u8::from(q.body.as_ref().unwrap().listed), (q.stop_px / q.p_in - 1.0).abs(), g.sticks[t.at].behind.unwrap_or(-1.0)); }
+        }
+        let bad = if draws == 0 { 0.0 } else { let th = 4; let mut all: Vec<f64> = std::thread::scope(|s| { let h: Vec<_> = (0..th).map(|q| { let (grids, blocks, keys) = (&grids, &blocks, &keys); s.spawn(move || { let mut r = Vec::new(); let mut i = q; while i < draws {
+                let mut x: u64 = 0x9e37_79b9_7f4a_7c15 ^ (i as u64 + 1).wrapping_mul(0xBF58_476D_1CE4_E5B9); let pick: Vec<usize> = (0..keys.len()).map(|_| { x ^= x << 13; x ^= x >> 7; x ^= x << 17; (x % keys.len() as u64) as usize }).collect();
+                let mut m = 0.0; for (g, b) in grids.iter().zip(blocks) { let o: Vec<(usize, i64)> = pick.iter().enumerate().flat_map(|(place, &k)| b[k].iter().map(move |&at| (at, (place as i64 - k as i64) * 3 * DAY))).collect(); m += fall(&deal(g, o, wide, brake).0.pieces).0; }
+                r.push(m / 20.0); i += th; } r }) }).collect(); h.into_iter().flat_map(|x| x.join().unwrap()).collect() }); all.sort_by(f64::total_cmp); all[all.len() * 95 / 100] };
+        println!("{name}\t$ {:.1}\tfall {:.2} %\trr {:.3}\tbad {bad:.2} %\tlots {:.1}\tcut {:.1}\t|{when}", usd / 4.0, f / 20.0, (w / nw) / (l / nl), n as f64 / 4.0, cuts as f64 / 4.0);
+    }
+    std::fs::write(&a[3], out).unwrap();
+}
