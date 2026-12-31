@@ -7,7 +7,7 @@ the same on srv.
 
 | command | what it does |
 |---|---|
-| `alpha-bot-live run --dir D [--conns 2] [--spin] [--cpu N] [--minutes M] [--coins N]` | dry run: feed, core, orders to `sim`, record |
+| `alpha-bot-live run --dir D [--conns 2] [--spin] [--cpu N] [--minutes M] [--coins N] [--late-ms N]` | dry run: feed, core, orders to `sim`, record |
 | `… run … --feed-only` | the feed, the counts and the log alone |
 | `alpha-bot-live warm --dir D` | only the past the core needs, and how far it got |
 | `alpha-bot-live marketlot` | contracts whose largest market order is under 500 $ |
@@ -68,13 +68,24 @@ stablecoin (USDT, USDC, USD1, U) is fed and never traded.
 ## The dry run
 
 `core.rs`: `Dry` = `main_loop::Bot` + `sim::Sim` (road 4 ms and 4 ms, no book). The simulator gets the prints of coins that
-have had an order, one millisecond of a coin at a time: at its next millisecond, or 2 ms after it was first heard.
+have had an order, one millisecond of a coin at a time: at its next millisecond, 2 ms after it was first heard, or before a
+cancel that arrives later than it.
+
+**The late limit (16A.13, 16 ms) is a setting, off by default.** srv is in Europe and the exchange in Tokyo: news is about
+118 ms old when heard, and with the limit on no order can ever leave. With it off the core and `sim` run on the exchange's
+stamps, as the replay does (a print is heard 4 ms after its stamp; the clock is never more than 1 s behind the real one, so
+silence still shows), and each send in `sends-DATE.tsv` says «would have been late by N ms» in real time. Silence and blindness
+stay on. `--late-ms 16` gives the core the real time of hearing. So srv tests the logic and the feed; the time is tested later
+from a machine in Tokyo.
+
+`tests/dry.rs` takes spec 17's trade through this adapter: heard at once and 118 ms late with the limit off (entry, take and
+rest closed), 118 ms late with the limit on (nothing sent).
 
 ## The record (`D/`)
 
 | file | content |
 |---|---|
-| `minutes-DATE.tsv` | per minute: prints, repeats, missing, late, withheld, news delay 50/90/99, receive stamp to end of `Core::on` 50/99/99.9/max, ring lost |
+| `minutes-DATE.tsv` | per minute: prints, repeats, missing, late, withheld, news delay 50/90/99, receive stamp to end of `Core::on` 50/99/99.9/max, the same from the read's return 99.9/max, ring lost |
 | `missing-DATE.tsv` | lost trade ids per coin and hour |
 | `events-DATE.log` | connections, holes, every note of the core |
 | `sends-DATE.tsv` | per sent order: the coin's prints of 1 s before and 60 s after, heard time and connection |
