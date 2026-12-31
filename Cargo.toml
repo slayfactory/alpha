@@ -1,7 +1,7 @@
 # TK-1057: `looks/` holds the study readers (`alpha-look`), a crate of its own, so that a new study does not recompile this library. `default-members`: fmt, clippy, tests and `cargo build --bin alpha-look` cover it from the root.
 [workspace]
-members = ["looks", "looks/sitecount", "looks/lots"]
-default-members = [".", "looks", "looks/sitecount", "looks/lots"]
+members = ["looks", "looks/sitecount", "looks/lots", "bot"]
+default-members = [".", "looks", "looks/sitecount", "looks/lots", "bot"]
 
 [package]
 name = "alpha"

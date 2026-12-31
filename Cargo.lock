@@ -68,6 +68,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "alpha-bot"
+version = "0.1.0"
+
+[[package]]
 name = "alpha-looks"
 version = "0.1.0"
 dependencies = [
