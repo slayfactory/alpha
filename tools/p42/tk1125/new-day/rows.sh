@@ -8,7 +8,7 @@ set -euo pipefail
 . "$(dirname "$0")/env.sh"
 O=$W/rows; T=$O/tables; OLD=/tmp/tk1125-rl; DSET=/tmp/tk1125-dset; DD=$SRC/tools/p42/tk1125/double-days
 mkdir -p $O/out $T; s=$(date +%s)
-export DAY=$W LAST=$L BUILD W=$O/dd THREADS=4
+export DAY=$W LAST=$L BUILD W=$O/dd THREADS=4 WALK_THREADS=2 PAR=2
 day_W=$DAY
 [ -e $O/engine.done ] || { CELLS="3504 3704" JUDGED="3704" FLIGHTS=4 bash $DD/engine.sh dec; touch $O/engine.done; }
 echo "wall rows-engine $(( $(date +%s) - s )) s"; s=$(date +%s)

@@ -40,7 +40,7 @@ news() {
   room; rm -rf "${V:?}"; mkdir -p $V
   for c in $NEWCELLS; do f=$((10#${c:2:2})); copies="$copies --cell 8${c:1}:$c:$f:$f"; done
   local K=$(cat $S/last)
-  (cd $V && $NEW book stop-news --run $S/pass$K/p0 $S/pass$K/p500 $S/pass$K/p250 $S/pass$K/p750 $copies --ticks $TICKS --out sn --threads 6 > stop-news.tsv)
+  (cd $V && $NEW book stop-news --run $S/pass$K/p0 $S/pass$K/p500 $S/pass$K/p250 $S/pass$K/p750 $copies --ticks $TICKS --out sn --threads ${THREADS:-6} > stop-news.tsv)
   for p in $GRIDS; do
     for x in $V/sn/p$p/*.tsv; do
       at=$(column $x); at=${at:-1}; n=${x##*/}
@@ -69,7 +69,7 @@ walk() {
   for p in $GRIDS; do
     $WALK book walk --beyond-after --fills in/p$p/fills.tsv --store store --stored-only $TAPE \
       --stop-at 0,2,3,4,6,8,16,103,104,106,108,112,116,132 --ticks $TICKS --signal "$SIGNAL" \
-      --grid-mo $GRIDMO --threads 3 --out walk-p$p.tsv > walk-p$p.summary 2> walk-p$p.err &
+      --grid-mo $GRIDMO --threads ${WALK_THREADS:-3} --out walk-p$p.tsv > walk-p$p.summary 2> walk-p$p.err &
     pids="$pids $!"
     [ $(echo $pids | wc -w) -lt ${PAR:-4} ] || { for x in $pids; do wait $x || { tail -n 5 walk-p*.err; exit 1; }; done; pids=; }
   done
@@ -86,7 +86,7 @@ quotes() {
   local s=$(date +%s) a b Q=$W/q
   mkdir -p $Q; cd $V
   $QWALK book walk --beyond-after --fills in/p0/fills.tsv in/p500/fills.tsv in/p250/fills.tsv in/p750/fills.tsv \
-    --cells $QCELLS --store store --stored-only $TAPE --stop-at $QSTOP --ticks $TICKS --signal "$SIGNAL" --grid-mo $GRIDMO --threads 3 \
+    --cells $QCELLS --store store --stored-only $TAPE --stop-at $QSTOP --ticks $TICKS --signal "$SIGNAL" --grid-mo $GRIDMO --threads ${WALK_THREADS:-3} \
     --out $Q/walk-$R.tsv --quotes $Q/quotes-$R.tsv > $Q/$R.summary 2> $Q/$R.err || { echo FAIL $R; tail -5 $Q/$R.err; exit 1; }
   pick() { awk -F'\t' -v want="^(${QCELLS/,/|})\$" 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; next} $2~want{print $2,$3,$5,$8,$10,$h["real_px"],$h["own_px"]}' $1 | sort | md5sum | cut -c1-32; }
   a=$(pick $Q/walk-$R.tsv); b=$(pick walk.tsv)
