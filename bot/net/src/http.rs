@@ -27,6 +27,8 @@ pub fn tls_config() -> Result<Arc<ClientConfig>, rustls::Error> {
 pub struct Client {
     /// The last answer's `Retry-After`, seconds.
     pub retry_after: Option<u64>,
+    /// The last answer's `X-MBX-USED-WEIGHT-1M`: what this address has used of the exchange's minute.
+    pub used_weight: Option<u32>,
     host: String,
     stream: BufReader<StreamOwned<ClientConnection, TcpStream>>,
 }
@@ -62,6 +64,7 @@ impl Client {
         let tls = ClientConnection::new(config, name).map_err(bad)?;
         Ok(Client {
             retry_after: None,
+            used_weight: None,
             host: host.to_string(),
             stream: BufReader::new(StreamOwned::new(tls, sock)),
         })
@@ -110,7 +113,7 @@ impl Client {
             .and_then(|s| s.parse().ok())
             .ok_or_else(|| bad("no status"))?;
         let (mut length, mut chunked) = (None, false);
-        self.retry_after = None;
+        (self.retry_after, self.used_weight) = (None, None);
         loop {
             let l = self.line()?.to_ascii_lowercase();
             if l.is_empty() {
@@ -122,6 +125,9 @@ impl Client {
             chunked |= l.starts_with("transfer-encoding:") && l.contains("chunked");
             if let Some(v) = l.strip_prefix("retry-after:") {
                 self.retry_after = v.trim().parse().ok();
+            }
+            if let Some(v) = l.strip_prefix("x-mbx-used-weight-1m:") {
+                self.used_weight = v.trim().parse().ok();
             }
         }
         let body = if chunked {

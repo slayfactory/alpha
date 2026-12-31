@@ -1,48 +1,23 @@
-//! `alpha-bot-guard <socket>`: the safety program. The key file is named by `ALPHA_BINANCE_KEY_FILE`. It says what it does on
-//! stderr.
+//! `alpha-bot-guard <socket> <mark file> <room, $> [--clear-the-fired-mark]`: the safety program. `room` is what the bot's step
+//! lets it hold. The key file is named by `ALPHA_BINANCE_KEY_FILE`. It says what it does on stderr.
 
 use std::io;
 use std::os::unix::net::UnixDatagram;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use alpha_bot::types::Ns;
-use alpha_bot_guard::{Guard, Rest};
-use alpha_bot_hands::pulse::{Reply, BEAT_MAX};
+use alpha_bot::types::{Ns, Usd, E8};
+use alpha_bot_guard::{serve, Guard, Https, Mark};
 use alpha_bot_hands::{keys, Tick};
 use alpha_bot_net::clock::mono_ns;
-use alpha_bot_net::http::{tls_config, Client, REST};
+use alpha_bot_net::http::{tls_config, REST};
+use alpha_bot_wire::num::parse_dec_cut;
 use alpha_bot_wire::recover::KEY_HEADER;
+use alpha_bot_wire::say;
 
-struct Https {
-    header: String,
-    client: Option<Client>,
-}
-
-impl Rest for Https {
-    fn call(&mut self, method: &str, path: &str) -> io::Result<(u16, Vec<u8>)> {
-        let mut last = io::Error::other("no connection");
-        // a kept connection may have been closed: once more on a new one, but never twice an order
-        for _ in 0..if method == "POST" { 1 } else { 2 } {
-            if self.client.is_none() {
-                let tls = tls_config().map_err(io::Error::other)?;
-                self.client = Some(Client::connect(REST, tls)?);
-            }
-            let Some(client) = self.client.as_mut() else {
-                break;
-            };
-            match client.request(method, path, &self.header) {
-                Ok(answer) => return Ok(answer),
-                Err(e) => {
-                    self.client = None;
-                    last = e;
-                }
-            }
-        }
-        Err(last)
-    }
-}
+/// A person has looked at the account and lets the bot trade again.
+const CLEAR: &str = "--clear-the-fired-mark";
 
 /// The wall clock for the exchange's `timestamp`, the monotonic one for everything else.
 fn now() -> Tick {
@@ -53,48 +28,53 @@ fn now() -> Tick {
     }
 }
 
-fn run(path: PathBuf) -> io::Result<()> {
+fn run(path: PathBuf, mark: PathBuf, room: Usd, clear: bool) -> io::Result<()> {
     let account = keys::from_env()?;
     let header = format!(
         "{KEY_HEADER}: {}\r\n",
         String::from_utf8_lossy(account.api_key())
     );
-    let mut guard = Guard::new(
-        Https {
-            header,
-            client: None,
-        },
-        account,
-    );
+    let tls = tls_config().map_err(io::Error::other)?;
+    let mut guard = Guard::new(Https::start(REST, 443, tls, &header)?, account, room);
+    say!("guard: fires over {} $ and 1 %", room / E8);
+    if clear {
+        match std::fs::remove_file(&mark) {
+            Ok(()) => say!("guard: the mark is cleared"),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            Err(e) => return Err(e),
+        }
+    }
+    if let Some(kept) = Mark::load(&mark)? {
+        say!(
+            "guard: started again, run {} of the bot, fired {}, since {} ms",
+            kept.run,
+            kept.fired,
+            kept.since_ms
+        );
+        guard.restore(kept, mono_ns());
+    }
     let _ = std::fs::remove_file(&path);
     let socket = UnixDatagram::bind(&path)?;
-    socket.set_read_timeout(Some(Duration::from_millis(20)))?;
-    let mut beat = [0; BEAT_MAX];
-    loop {
-        // every pulse that waits is read before the silence is judged
-        while let Ok((n, from)) = socket.recv_from(&mut beat) {
-            if let Some(reply) = guard.beat(beat.get(..n).unwrap_or(&[]), mono_ns()) {
-                let byte = [u8::from(reply == Reply::Fired)];
-                if let Some(bot) = from.as_pathname() {
-                    let _ = socket.send_to(&byte, bot);
-                }
-            }
-            socket.set_nonblocking(true)?;
-        }
-        socket.set_nonblocking(false)?;
-        guard.tick(now(), &mut |said| eprintln!("guard: {said:?}"));
-    }
+    serve(&mut guard, &socket, &mark, now)
 }
 
 fn main() -> ExitCode {
-    let Some(path) = std::env::args_os().nth(1) else {
-        eprintln!("usage: alpha-bot-guard <socket path>");
+    let mut args = std::env::args_os().skip(1);
+    let (path, mark, room, flag) = (args.next(), args.next(), args.next(), args.next());
+    let clear = flag.as_ref().is_some_and(|f| f == CLEAR);
+    let room = room
+        .and_then(|r| parse_dec_cut(r.as_encoded_bytes()))
+        .filter(|&r| r > 0);
+    let good = clear || flag.is_none();
+    let (Some(path), Some(mark), Some(room), true, None) = (path, mark, room, good, args.next())
+    else {
+        say!("usage: alpha-bot-guard <socket path> <mark file> <room, $> [{CLEAR}]");
         return ExitCode::FAILURE;
     };
-    match run(path.into()) {
+    match run(path.into(), mark.into(), room, clear) {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("guard: {e}");
+            say!("guard: {e}");
             ExitCode::FAILURE
         }
     }

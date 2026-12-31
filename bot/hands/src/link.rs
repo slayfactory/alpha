@@ -69,6 +69,8 @@ pub enum Want {
     Stream(Text),
     /// A signed `GET` of the round written at this monotonic time; the text is the path with its query.
     Get(List, Text, Ns),
+    /// A signed `POST` (else `DELETE`) of a resting stop; `key` comes back with the answer.
+    Rest { post: bool, path: Text, key: u32 },
 }
 
 impl std::fmt::Debug for Want {
@@ -78,6 +80,7 @@ impl std::fmt::Debug for Want {
             Want::Api(i) => write!(f, "Api({i})"),
             Want::Stream(_) => f.write_str("Stream"),
             Want::Get(list, path, round) => write!(f, "Get({list:?}, {path:?}, {round})"),
+            Want::Rest { post, path, key } => write!(f, "Rest({post}, {path:?}, {key})"),
         }
     }
 }
@@ -89,6 +92,13 @@ pub enum Got<L> {
     Stream(L),
     /// The body of a `GET` of the round written at this time.
     List(List, Ns, Vec<u8>),
+    /// The exchange's answer to a [`Want::Rest`]: the HTTP status and, of a refusal, the exchange's code.
+    Rest {
+        key: u32,
+        post: bool,
+        status: u16,
+        code: i64,
+    },
     /// Not made; the exchange may have said how many ms to stay away (`Retry-After`).
     Failed(Want, i64),
 }

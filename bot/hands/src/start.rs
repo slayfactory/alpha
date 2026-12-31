@@ -54,6 +54,9 @@ pub struct Round {
     news: u64,
     orders: bool,
     positions: bool,
+    /// The list of conditional orders and the coins' margin: asked at the start only, `true` = in or not asked.
+    algos: bool,
+    mode: bool,
 }
 
 pub struct Account {
@@ -151,6 +154,8 @@ impl Account {
             news: self.news,
             orders: false,
             positions: false,
+            algos: self.started,
+            mode: self.started,
         });
         (self.n_found, self.strange, self.n_positions) = (0, None, 0);
     }
@@ -162,9 +167,22 @@ impl Account {
         }
     }
 
-    /// Are both lists of the round in?
+    /// Are all lists of the round in?
     pub fn complete(&self) -> bool {
-        self.round.is_some_and(|r| r.orders && r.positions)
+        self.round
+            .is_some_and(|r| r.orders && r.positions && r.algos && r.mode)
+    }
+
+    pub fn mode_in(&mut self) {
+        if let Some(r) = self.round.as_mut() {
+            r.mode = true;
+        }
+    }
+
+    pub fn algos_in(&mut self) {
+        if let Some(r) = self.round.as_mut() {
+            r.algos = true;
+        }
     }
 
     pub fn orders_in(&mut self) {
@@ -215,10 +233,10 @@ impl Account {
         self.strange
     }
 
-    /// The round, once both its lists are in: `Some(its exchange time)` if it is believed; if news came between, it is asked again.
+    /// The round, once its lists are in: `Some(its exchange time)` if it is believed; if news came between, it is asked again.
     pub fn judge(&mut self, now: Ns) -> Option<Ns> {
         let r = self.round?;
-        if !(r.orders && r.positions) {
+        if !(r.orders && r.positions && r.algos && r.mode) {
             return None;
         }
         self.round = None;

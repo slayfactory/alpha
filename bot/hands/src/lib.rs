@@ -30,6 +30,7 @@ pub mod real;
 pub mod rig;
 pub mod start;
 pub mod state;
+pub mod stops;
 
 use ledger::{Ledger, Row, HELD, ROWS};
 use link::{Got, Link, Maker, Text, Want};
@@ -58,8 +59,14 @@ pub const LATE_NS: Ns = 500 * NS_IN_MS;
 pub const ASK_EVERY_NS: Ns = 1_000 * NS_IN_MS;
 /// After a restart, once no order of the earlier run is left, the positions are asked this long: an old entry may have bought late.
 pub const POLL_NS: Ns = 60_000 * NS_IN_MS;
-/// A clock less certain than this opens nothing.
-pub const CLOCK_NS: Ns = 20 * NS_IN_MS;
+/// A clock less certain than this opens nothing, unless set otherwise ([`Hands::clock_limit`]).
+pub const CLOCK_NS: Ns = 2 * NS_IN_MS;
+/// No word about the clock for this long: it is not known, and nothing is opened.
+pub const CLOCK_SILENT_NS: Ns = 120_000 * NS_IN_MS;
+/// What every coin's margin is set to by hand, cross: another one is no start.
+pub const LEVERAGE: i64 = 10;
+/// What an order's end is waited for with, while the clock has not been measured at all.
+const UNMEASURED_NS: Ns = 20 * NS_IN_MS;
 /// Coins found at the start and still held after this are not the bot's to the guard.
 pub const LEFTOVER_NS: Ns = 10_000 * NS_IN_MS;
 /// Half of the exchange's 2 400 REST weight a minute: the rest is the guard's.
@@ -108,6 +115,10 @@ pub enum Trouble {
     Clock,
     /// A fixed table is full: the hands' count is not to be trusted.
     Spilt,
+    /// The exchange would not take the resting stop of a side held.
+    Unguarded(Coin),
+    /// The leverage or the margin mode of this coin is not what the bot is run with: nothing is sent at all.
+    Mode(Coin),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -267,7 +278,17 @@ struct Desk<M: Maker, P: Pulse> {
     key_len: usize,
     stopped: bool,
     disk_ok: bool,
+    clock_limit: Ns,
+    /// The uncertainty last told, whether a turn has yet to note the time of that word, and the time of it.
     clock_error: Ns,
+    clock_word: bool,
+    clock_heard: Ns,
+    clock_fine: bool,
+    /// The monotonic time of the turn.
+    turn_at: Ns,
+    /// The leverage every coin must have; `None` = not looked at.
+    leverage: Option<i64>,
+    resting: stops::Resting,
     /// Trades newer than this on the account would not be ours; `None` = asked and clear, or nothing to ask.
     check_since: Option<i64>,
     refused: bool,
@@ -388,7 +409,14 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 key_len: 0,
                 stopped: false,
                 disk_ok: true,
-                clock_error: 0,
+                clock_limit: CLOCK_NS,
+                clock_error: UNMEASURED_NS,
+                clock_word: false,
+                clock_heard: NEVER,
+                clock_fine: false,
+                turn_at: 0,
+                leverage: Some(LEVERAGE),
+                resting: stops::Resting::default(),
                 check_since: (since > 0).then_some(since),
                 refused: false,
                 last_beat: NEVER,
@@ -466,12 +494,36 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         self.desk.refused
     }
 
-    /// How uncertain the exchange's time is, as the one who syncs the clock says.
+    /// How uncertain the exchange's time is, as the one who syncs the clock says: half of the best round trip of the last minute.
+    /// Entries are closed while it is over the limit, and when nothing has been said for [`CLOCK_SILENT_NS`]; nothing else is.
     pub fn clock_error(&mut self, error: Ns) {
-        if error > CLOCK_NS && self.desk.clock_error <= CLOCK_NS {
-            self.desk.tell(Told::Alarm(Trouble::Clock));
-        }
-        self.desk.clock_error = error;
+        (self.desk.clock_error, self.desk.clock_word) = (error, true);
+    }
+
+    /// Entries are closed over this uncertainty ([`CLOCK_NS`] unless set).
+    pub fn clock_limit(&mut self, limit: Ns) {
+        self.desk.clock_limit = limit;
+    }
+
+    /// The resting stop's distance from the first fill in basis points ([`stops::STOP_BPS`] unless set), `None` = no stop.
+    pub fn resting_stop(&mut self, bps: Option<u32>) {
+        self.desk.resting.bps = bps;
+    }
+
+    /// The leverage every coin must have, cross ([`LEVERAGE`] unless set); `None` = not looked at.
+    pub fn leverage(&mut self, leverage: Option<i64>) {
+        self.desk.leverage = leverage;
+    }
+
+    /// The turn's last step, once the core has heard all and acted: what rests on the exchange for a dead bot ([`stops`]).
+    pub fn rest(&mut self, now: Tick) {
+        self.desk.rest(now);
+    }
+
+    /// Every order and every resting stop of ours cancelled, coin by coin, on both of the exchange's roads: for the program's
+    /// stop.
+    pub fn cancel_all(&mut self, now: Tick) {
+        self.desk.cancel_all(now);
     }
 
     /// Whether the last write of the state succeeded: with a failed one the file on disk is old, and nothing is opened.
@@ -494,7 +546,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         let guard = !d.pulse.guarded()
             || (!d.guard_gone && !d.fenced && now.mono - d.guard_said < pulse::SILENCE_NS);
         let account = d.account.settled && !d.account.foreign && !d.refused;
-        let sound = !d.stopped && d.disk_ok && d.clock_error <= CLOCK_NS && !d.fired;
+        let clock = d.clock_fine_at(now.mono);
+        let sound = !d.stopped && d.disk_ok && clock && !d.fired;
         sound && account && d.stream_up && guard
     }
 
@@ -658,6 +711,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
 
     /// Reads all that has come, keeps the connections, and pulses. Never waits.
     pub fn poll(&mut self, now: Tick) -> bool {
+        self.desk.turn_at = now.mono;
         let now_ms = now.at.div_euclid(NS_IN_MS);
         let mut any = false;
         while let Some(got) = self.desk.maker.got() {
@@ -744,6 +798,12 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 d.account.want();
             }
             Got::List(list, round, body) => self.list(list, round, &body, now),
+            Got::Rest {
+                key,
+                post,
+                status,
+                code,
+            } => self.desk.rest_answered(key, post, status, code, now.mono),
             Got::Failed(want, retry_after_ms) => {
                 let wait = Ns::try_from(retry_after_ms).unwrap_or(0) * NS_IN_MS;
                 let again = now.mono + RETRY_NS.max(wait);
@@ -756,6 +816,9 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                     Want::Stream(_) => {
                         self.desk.stream_asked = false;
                         self.desk.stream_retry = again;
+                    }
+                    Want::Rest { post, key, .. } => {
+                        self.desk.rest_answered(key, post, 0, 0, now.mono);
                     }
                     Want::Get(_, _, round) => {
                         self.desk.account.not_before(now.mono + wait);
@@ -792,6 +855,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             match list {
                 List::OpenOrders => desk.account.orders_in(),
                 List::Positions => desk.account.positions_in(),
+                List::OpenAlgo => desk.account.algos_in(),
+                List::SymbolConfig => desk.account.mode_in(),
                 _ => {}
             }
         }
@@ -1026,6 +1091,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         self.listen_key(now);
         self.ask_positions(now);
         self.desk.looks(mono);
+        self.desk.look_at_clock(mono);
         self.lists(now);
         self.desk.beat(mono);
     }
@@ -1069,7 +1135,11 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         // the weights of the exchange's pages: open orders of all symbols 40, a symbol's trades 5, positions 5, income 30
         let trades = u32::try_from(n).unwrap_or(u32::MAX).saturating_mul(5);
         let income = if d.check_since.is_some() { 30 } else { 0 };
-        let cost = trades.saturating_add(45 + income).min(WEIGHT_MINUTE);
+        // at the start the conditional orders (the list of open orders does not show them) and the coins' margin are asked too
+        let algos = if d.account.started { 0 } else { 45 };
+        let cost = trades
+            .saturating_add(45 + income + algos)
+            .min(WEIGHT_MINUTE);
         let at_ms = now.at.div_euclid(NS_IN_MS);
         if !d.weigh(cost, at_ms) {
             let left = 60_000 - at_ms.rem_euclid(60_000);
@@ -1091,12 +1161,34 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         }
         recover::open_orders(&d.writer, ms, &mut d.out);
         d.get(List::OpenOrders, now.mono);
+        if !d.account.started {
+            recover::open_algo_orders(&d.writer, ms, &mut d.out);
+            d.get(List::OpenAlgo, now.mono);
+            recover::symbol_config(&d.writer, ms, &mut d.out);
+            d.get(List::SymbolConfig, now.mono);
+        }
         recover::positions(&d.writer, ms, &mut d.out);
         d.get(List::Positions, now.mono);
     }
 }
 
 impl<M: Maker, P: Pulse> Desk<M, P> {
+    fn clock_fine_at(&self, now: Ns) -> bool {
+        self.clock_error <= self.clock_limit && now - self.clock_heard < CLOCK_SILENT_NS
+    }
+
+    /// Notes the time of a word about the clock; says once when the clock stops being good enough.
+    fn look_at_clock(&mut self, now: Ns) {
+        if std::mem::take(&mut self.clock_word) {
+            self.clock_heard = now;
+        }
+        let fine = self.clock_fine_at(now);
+        if self.clock_fine && !fine {
+            self.tell(Told::Alarm(Trouble::Clock));
+        }
+        self.clock_fine = fine;
+    }
+
     /// The request in `out`, asked over HTTPS for the round written at `round`.
     fn get(&mut self, list: List, round: Ns) {
         let asked =
@@ -1104,6 +1196,12 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         if !asked {
             self.account.failed(round);
         }
+    }
+
+    /// Counts `cost` of the minute's weight for what goes out whatever the count says.
+    fn spend(&mut self, cost: u32, at_ms: i64) {
+        let _ = self.weigh(0, at_ms);
+        self.weight = self.weight.saturating_add(cost);
     }
 
     /// Takes `cost` of the minute's weight; `false` = no room.
@@ -1166,8 +1264,13 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         if a.said == Said::Unknown && !self.surely_not_coming(a.id) {
             return;
         }
-        if let Said::Filled { .. } = a.said {
+        if let Said::Filled { px, .. } = a.said {
             self.mark_ms = self.mark_ms.max(a.stamp_ms);
+            let row = self.ledger.row(a.id).filter(|r| r.kind == Kind::Entry);
+            if let Some((coin, side)) = row.map(|r| (r.coin, r.side)) {
+                let now = self.turn_at;
+                self.first_fill(coin, side, px, now);
+            }
         }
         self.ledger.heard(a.id, a.said);
         self.dirty = true;
@@ -1201,6 +1304,21 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 self.limits.told(ten_s, minute, now.at.div_euclid(NS_IN_MS));
             }
             Heard::StreamLost => self.stream_up = false,
+            // closed by the stop that rests there: the count follows, the core learns it from the account's word
+            Heard::StopFill {
+                coin,
+                side,
+                px,
+                qty,
+                stamp_ms,
+            } => {
+                self.account.news += 1;
+                self.mark_ms = self.mark_ms.max(stamp_ms);
+                self.ledger.closed(coin, side, qty, px);
+                self.dirty = true;
+                self.want_position(coin, side);
+            }
+            Heard::Resting { .. } | Heard::Mode { .. } => {}
             Heard::Failed { what, .. } => match what {
                 Setup::Logon => {
                     if let Some(s) = self.seats.get_mut(seat) {
@@ -1294,6 +1412,22 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 self.answer(a);
             }
             (List::OpenOrders, Heard::Foreign { coin, .. }) => self.account.strange(coin),
+            (List::OpenAlgo, Heard::Resting { coin, side, id }) => {
+                self.stop_stands(coin, side, id, now.mono);
+            }
+            (
+                List::SymbolConfig,
+                Heard::Mode {
+                    coin,
+                    leverage,
+                    cross,
+                },
+            ) => {
+                if self.leverage.is_some_and(|l| l != leverage || !cross) && !self.refused {
+                    self.refused = true;
+                    self.tell(Told::Alarm(Trouble::Mode(coin)));
+                }
+            }
             (List::Positions, Heard::Position(p)) => self.account.position(Held {
                 coin: p.coin,
                 side: p.side,
@@ -1557,6 +1691,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         let n = pulse::write(
             &mut bytes,
             now,
+            self.writer.start(),
             held.filter_map(|c| coins.get(c).map(|c| c.symbol)),
         );
         match self.pulse.beat(bytes.get(..n).unwrap_or(&[])) {

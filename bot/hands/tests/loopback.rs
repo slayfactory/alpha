@@ -250,6 +250,7 @@ fn an_order_leaves_from_the_deciding_thread_without_an_allocation() {
     let _ = pin(2);
     let started = Instant::now();
     while !hands.open_for_entries(tick()) {
+        hands.clock_error(1_000_000);
         hands.poll(tick());
         while hands.told().is_some() {}
         assert!(started.elapsed() < Duration::from_secs(20), "no start");
@@ -263,6 +264,9 @@ fn an_order_leaves_from_the_deciding_thread_without_an_allocation() {
     while took.len() < n {
         ON.set(sent >= warm);
         let now = tick();
+        if took.len().is_multiple_of(64) {
+            hands.clock_error(1_000_000);
+        }
         hands.poll(now);
         while let Some(told) = hands.told() {
             troubles += u32::from(matches!(told, Told::Alarm(_)));

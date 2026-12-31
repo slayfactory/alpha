@@ -10,7 +10,7 @@ use std::time::Duration;
 use alpha_bot_net::conn::Conn;
 use alpha_bot_net::http::Client;
 use alpha_bot_wire::recover::KEY_HEADER;
-use alpha_bot_wire::Coins;
+use alpha_bot_wire::{json, say, Coins};
 use rustls::ClientConfig;
 
 use crate::link::{Got, Want};
@@ -87,7 +87,7 @@ fn make(
     let open = |(host, port): &(String, u16), path: &str| {
         let conn = Conn::open(host, *port, path, hosts.tls.clone(), false);
         // the path is not printed: a stream's is its key
-        conn.map_err(|e| eprintln!("hands: no connection to {host}: {e}"))
+        conn.map_err(|e| say!("hands: no connection to {host}: {e}"))
             .map(|mut c| {
                 c.set_send_wait(SEND_WAIT);
                 c
@@ -95,6 +95,19 @@ fn make(
             .map_err(|()| 0)
     };
     match want {
+        Want::Rest { post, path, key } => {
+            let path = std::str::from_utf8(path.as_bytes()).map_err(|_| 0_i64)?;
+            let (status, body) = ask(hosts, header, rest, post, path)?;
+            let code = json::parse(&body)
+                .and_then(|v| v.get(b"code")?.int())
+                .unwrap_or(0);
+            Ok(Got::Rest {
+                key,
+                post,
+                status,
+                code,
+            })
+        }
         Want::Api(i) => Ok(Got::Api(i, open(&hosts.api, API_PATH)?)),
         Want::Stream(path) => {
             let path = std::str::from_utf8(path.as_bytes()).map_err(|_| 0_i64)?;
@@ -115,7 +128,7 @@ fn make(
                 match client.request("GET", path, header) {
                     Ok((200, body)) => return Ok(Got::List(list, round, body)),
                     Ok((status, _)) => {
-                        eprintln!("hands: a list answered {status}");
+                        say!("hands: a list answered {status}");
                         let wait = client.retry_after.unwrap_or(0).saturating_mul(1_000);
                         return Err(i64::try_from(wait).unwrap_or(0));
                     }
@@ -133,12 +146,38 @@ fn make(
     }
 }
 
+/// A request of what rests: once more on a new connection, a kept one may have been closed. Each may arrive twice without harm: a
+/// stop carries its id, a countdown and a cancel say the same again.
+fn ask(
+    hosts: &Hosts,
+    header: &str,
+    rest: &mut Option<Client>,
+    post: bool,
+    path: &str,
+) -> Result<(u16, Vec<u8>), i64> {
+    let method = if post { "POST" } else { "DELETE" };
+    for _ in 0..2 {
+        if rest.is_none() {
+            let (host, port) = &hosts.rest;
+            *rest = Client::connect_within(host, *port, hosts.tls.clone(), LIST_WAIT).ok();
+        }
+        let Some(client) = rest.as_mut() else {
+            break;
+        };
+        match client.request(method, path, header) {
+            Ok(answer) => return Ok(answer),
+            Err(_) => *rest = None,
+        }
+    }
+    Err(0)
+}
+
 impl crate::link::Maker for Maker {
     type Link = Conn;
 
     fn want(&mut self, what: Want) -> bool {
         let to = match what {
-            Want::Get(..) => &self.lists,
+            Want::Get(..) | Want::Rest { .. } => &self.lists,
             Want::Api(_) | Want::Stream(_) => &self.connect,
         };
         to.try_send(what).is_ok()
@@ -170,7 +209,7 @@ impl Disk {
                     // a failed write is tried again with the next change
                     let written = state::save(&dir, &state, &coins);
                     if let Err(e) = &written {
-                        eprintln!("ALARM: the state is not on disk: {e}");
+                        say!("ALARM: the state is not on disk: {e}");
                     }
                     tell.store(written.is_ok(), Ordering::Relaxed);
                 }

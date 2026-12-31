@@ -147,6 +147,8 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
                 self.written = risk;
             }
         }
+        // last: the take and the closes of this turn are on their way
+        self.hands.rest(now);
         any
     }
 }

@@ -21,8 +21,10 @@ pub const SILENCE_NS: Ns = 1_000_000_000;
 /// Coins named in one pulse.
 pub const COINS: usize = 32;
 const NAME: usize = 24;
+/// Time, run, count.
+const HEAD: usize = 17;
 /// Bytes of a pulse at most.
-pub const BEAT_MAX: usize = 9 + COINS * NAME;
+pub const BEAT_MAX: usize = HEAD + COINS * NAME;
 
 /// What the guard answers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -69,9 +71,14 @@ impl Pulse for NoGuard {
     }
 }
 
-/// A pulse: the time of its sending and the names of the coins the bot has orders or coins in.
-pub fn write(out: &mut [u8; BEAT_MAX], at: Ns, coins: impl Iterator<Item = Symbol>) -> usize {
-    let (head, rest) = out.split_at_mut(9);
+/// A pulse: the time of its sending, the number of the bot's run and the names of the coins the bot has orders or coins in.
+pub fn write(
+    out: &mut [u8; BEAT_MAX],
+    at: Ns,
+    run: u64,
+    coins: impl Iterator<Item = Symbol>,
+) -> usize {
+    let (head, rest) = out.split_at_mut(HEAD);
     let mut n = 0_u8;
     for (to, symbol) in rest.chunks_exact_mut(NAME).zip(coins) {
         to.fill(0);
@@ -81,22 +88,26 @@ pub fn write(out: &mut [u8; BEAT_MAX], at: Ns, coins: impl Iterator<Item = Symbo
             n += 1;
         }
     }
-    if let Some((time, count)) = head.split_at_mut_checked(8) {
+    if let Some((time, rest)) = head.split_at_mut_checked(8) {
         time.copy_from_slice(&at.to_le_bytes());
-        count.fill(n);
+        if let Some((to, count)) = rest.split_at_mut_checked(8) {
+            to.copy_from_slice(&run.to_le_bytes());
+            count.fill(n);
+        }
     }
-    9 + usize::from(n) * NAME
+    HEAD + usize::from(n) * NAME
 }
 
-/// `(time, names)` of a pulse; `None` = not one.
-pub fn read(beat: &[u8]) -> Option<(Ns, impl Iterator<Item = &[u8]>)> {
+/// `(time, run, names)` of a pulse; `None` = not one.
+pub fn read(beat: &[u8]) -> Option<(Ns, u64, impl Iterator<Item = &[u8]>)> {
     let (time, rest) = beat.split_first_chunk::<8>()?;
+    let (run, rest) = rest.split_first_chunk::<8>()?;
     let (&n, names) = rest.split_first()?;
     (names.len() == usize::from(n) * NAME).then(|| {
         let names = names
             .chunks_exact(NAME)
             .map(|c| c.split(|&b| b == 0).next().unwrap_or(&[]));
-        (Ns::from_le_bytes(*time), names)
+        (Ns::from_le_bytes(*time), u64::from_le_bytes(*run), names)
     })
 }
 

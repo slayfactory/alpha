@@ -43,6 +43,26 @@ pub enum Setup {
 pub enum Heard<'a> {
     Answer(Answer),
     Position(Position),
+    /// A trade of a stop that rests on the exchange: coins closed by no order of the core's.
+    StopFill {
+        coin: Coin,
+        side: Side,
+        px: Px,
+        qty: Qty,
+        stamp_ms: i64,
+    },
+    /// How a coin's margin is set, by the list of them.
+    Mode {
+        coin: Coin,
+        leverage: i64,
+        cross: bool,
+    },
+    /// A resting stop of the bot's that stands, by the list of conditional orders.
+    Resting {
+        coin: Coin,
+        side: Side,
+        id: ClientId,
+    },
     /// Whether the request was carried out is not known: ask by our id.
     Ask(OrderId),
     /// A code after which the bot opens nothing more.
@@ -120,6 +140,10 @@ pub(crate) struct Told<'a> {
     stamp: Option<i64>,
     trade: Option<u64>,
     maker: Option<bool>,
+    /// The position's side; the order's first type; whether it closes a whole position.
+    position: &'a [u8],
+    kind: &'a [u8],
+    close_all: bool,
 }
 
 /// The message's own fields, read in one pass.
@@ -340,11 +364,20 @@ impl Hearer {
                 b"T" => t.stamp = Some(value.int()?),
                 b"t" => t.trade = Some(value.uint()?),
                 b"m" => t.maker = Some(value.flag()?),
+                b"ps" => t.position = value.text()?,
+                b"ot" => t.kind = value.text()?,
+                b"cp" => t.close_all = value.flag()?,
                 _ => {}
             }
         }
         let symbol = t.symbol?;
         let coin = self.coins.find(symbol);
+        // a resting stop: by its id, or by what it is, should the exchange give the order it makes another id
+        let stop =
+            ClientId::read_stop(t.client?).is_some() || (t.kind == b"STOP_MARKET" && t.close_all);
+        if let Some(coin) = coin.filter(|_| stop) {
+            return self.stop_trade(coin, &t, sink);
+        }
         let client = ClientId::read(t.client?);
         let ours = client.and_then(|c| self.order_of(c));
         let (Some(id), Some(coin)) = (ours, coin) else {
@@ -371,6 +404,62 @@ impl Hearer {
             // never asked for; a liquidation
             b"AMENDMENT" | b"CALCULATED" => {}
             _ => return None,
+        }
+        Some(())
+    }
+
+    fn stop_trade<'a>(
+        &mut self,
+        coin: Coin,
+        t: &Told<'_>,
+        sink: &mut impl FnMut(Heard<'a>),
+    ) -> Option<()> {
+        if t.exec != b"TRADE" {
+            return Some(());
+        }
+        let side = match t.position {
+            b"LONG" => Side::Long,
+            b"SHORT" => Side::Short,
+            _ => return None,
+        };
+        if !self.seen(coin, t.trade?) {
+            sink(Heard::StopFill {
+                coin,
+                side,
+                px: t.last_px.filter(|&p| p > 0)?,
+                qty: t.last.filter(|&q| q > 0)?,
+                stamp_ms: t.stamp?,
+            });
+        }
+        Some(())
+    }
+
+    /// One row of the coins' margin; coins the bot does not know are left out.
+    pub(crate) fn mode<'a>(&self, row: Val<'_>, sink: &mut impl FnMut(Heard<'a>)) -> Option<()> {
+        let leverage = row.get(b"leverage")?.int()?;
+        let cross = row.get(b"marginType")?.text()? == b"CROSSED";
+        if let Some(coin) = self.coins.find(row.get(b"symbol")?.text()?) {
+            sink(Heard::Mode {
+                coin,
+                leverage,
+                cross,
+            });
+        }
+        Some(())
+    }
+
+    /// One row of the list of conditional orders: told if it is a stop of the bot's.
+    pub(crate) fn resting<'a>(&self, row: Val<'_>, sink: &mut impl FnMut(Heard<'a>)) -> Option<()> {
+        let Some(id) = ClientId::read_stop(row.get(b"clientAlgoId")?.text()?) else {
+            return Some(());
+        };
+        let side = match row.get(b"positionSide")?.text()? {
+            b"LONG" => Side::Long,
+            b"SHORT" => Side::Short,
+            _ => return Some(()),
+        };
+        if let Some(coin) = self.coins.find(row.get(b"symbol")?.text()?) {
+            sink(Heard::Resting { coin, side, id });
         }
         Some(())
     }

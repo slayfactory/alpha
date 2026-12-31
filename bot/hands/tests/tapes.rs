@@ -46,7 +46,7 @@ struct World {
     rest_ok: bool,
     get_ms: i64,
     /// Open orders, trades, positions, commissions.
-    lists: [String; 4],
+    lists: [String; 6],
     /// `Retry-After` of a list that fails, ms.
     retry_ms: i64,
     key: &'static str,
@@ -72,7 +72,7 @@ fn world() -> W {
         net: true,
         rest_ok: true,
         get_ms: 10,
-        lists: ["[]".into(), "[]".into(), "[]".into(), "[]".into()],
+        lists: std::array::from_fn(|_| "[]".into()),
         retry_ms: 0,
         named: Vec::new(),
         key_fails: false,
@@ -169,7 +169,7 @@ impl Maker for FakeMaker {
     type Link = FakeLink;
     fn want(&mut self, what: Want) -> bool {
         let mut w = self.0.borrow_mut();
-        let list = usize::from(matches!(what, Want::Get(..)));
+        let list = usize::from(matches!(what, Want::Get(..) | Want::Rest { .. }));
         if w.queue[list].len() >= 64 {
             return false;
         }
@@ -218,9 +218,17 @@ impl Maker for FakeMaker {
                     List::Trades => 1,
                     List::Positions => 2,
                     List::Commissions => 3,
+                    List::OpenAlgo => 4,
+                    List::SymbolConfig => 5,
                 };
                 Got::List(kind, round, w.lists[at].clone().into_bytes())
             }
+            Want::Rest { post, key, .. } if w.rest_ok => Got::Rest {
+                key,
+                post,
+                status: 200,
+                code: 0,
+            },
             other => Got::Failed(other, w.retry_ms),
         })
     }
@@ -233,7 +241,7 @@ impl Pulse for FakePulse {
     }
     fn beat(&mut self, beat: &[u8]) -> Beat {
         let mut w = self.0.borrow_mut();
-        if let Some((_, names)) = pulse::read(beat) {
+        if let Some((_, _, names)) = pulse::read(beat) {
             w.named = names.map(<[u8]>::to_vec).collect();
         }
         let now = w.now;
@@ -268,6 +276,8 @@ struct H {
     hands: Hands<FakeMaker, FakePulse>,
     /// What the bot takes for the time, less the true one.
     skew: Ns,
+    /// The uncertainty the clock's syncer says, each turn; `None` = it says nothing.
+    clock: Option<Ns>,
     told: Vec<(i64, Told)>,
 }
 impl H {
@@ -286,6 +296,7 @@ impl H {
             w,
             hands,
             skew: 0,
+            clock: Some(NS_IN_MS),
             told: Vec::new(),
         }
     }
@@ -330,6 +341,9 @@ impl H {
     }
     fn turn(&mut self) {
         let at = self.tick();
+        if let Some(error) = self.clock {
+            self.hands.clock_error(error);
+        }
         self.hands.poll(at);
         let ms = self.ms();
         while let Some(t) = self.hands.told() {
@@ -949,17 +963,29 @@ fn coins_wait_for_the_old_orders_and_are_polled() {
     assert_eq!(polls, 0, "the poll ends");
 }
 
-/// A clock less certain than 20 ms opens nothing.
+/// A word over the limit, or no word for 2 minutes, closes entries and nothing else.
 #[test]
 fn an_uncertain_clock() {
-    let mut h = H::start(None, false);
-    assert!(h.open());
-    h.hands.clock_error(30 * NS_IN_MS);
-    assert!(!h.open());
-    h.turn();
-    assert!(h.alarms().iter().any(|a| a.1 == Trouble::Clock));
-    h.hands.clock_error(5 * NS_IN_MS);
-    assert!(h.open());
+    for (word, after) in [(Some(3 * NS_IN_MS), 10), (None, 121_000)] {
+        let mut h = H::start(None, false);
+        assert!(h.open());
+        h.clock = word;
+        h.step(after);
+        assert!(!h.open(), "{word:?}");
+        assert!(h.alarms().iter().any(|a| a.1 == Trouble::Clock));
+        // an exit still goes out
+        h.calm();
+        h.act(&order(2, Kind::Take, 1));
+        assert!(h
+            .w
+            .borrow()
+            .sent
+            .iter()
+            .any(|s| s.2.contains("order.place")));
+        h.clock = Some(2 * NS_IN_MS);
+        h.step(10);
+        assert!(h.open());
+    }
 }
 
 /// Trades on the account that the state file has not seen: nothing is sent, unless the flag is given.

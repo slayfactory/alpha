@@ -16,6 +16,7 @@ pub mod json;
 pub mod limits;
 pub mod num;
 pub mod recover;
+pub mod say;
 pub mod send;
 pub mod sign;
 
@@ -93,7 +94,7 @@ impl Coins {
             .collect();
         if !not_traded.is_empty() {
             let names: Vec<&str> = not_traded.iter().map(|(_, n)| n.as_str()).collect();
-            eprintln!(
+            say!(
                 "wire: NOT TRADED, {} of {} contracts, a name the requests cannot carry: {}",
                 names.len(),
                 rows.len(),
@@ -173,7 +174,16 @@ impl ClientId {
 
     /// `None` = not one of the bot's ids.
     pub fn read(text: &[u8]) -> Option<ClientId> {
-        let rest = text.strip_prefix(b"r")?;
+        ClientId::after(text, b"r")
+    }
+
+    /// The id of one of the bot's resting stops ([`recover::resting_stop`]).
+    pub fn read_stop(text: &[u8]) -> Option<ClientId> {
+        ClientId::after(text, b"s")
+    }
+
+    fn after(text: &[u8], head: &[u8]) -> Option<ClientId> {
+        let rest = text.strip_prefix(head)?;
         let dash = rest.iter().position(|&b| b == b'-')?;
         let start = num::parse_uint(rest.get(..dash)?)?;
         let n = u32::try_from(num::parse_uint(rest.get(dash + 1..)?)?).ok()?;

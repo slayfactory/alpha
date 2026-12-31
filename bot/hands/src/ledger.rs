@@ -232,6 +232,11 @@ impl Ledger {
         }
     }
 
+    /// Coins closed by no order of the hands': a stop that rests on the exchange.
+    pub fn closed(&mut self, coin: Coin, side: Side, qty: Qty, px: Px) {
+        self.moved(coin, side, false, qty, px);
+    }
+
     fn moved(&mut self, coin: Coin, side: Side, opens: bool, qty: Qty, px: Px) -> Usd {
         let found = self
             .held

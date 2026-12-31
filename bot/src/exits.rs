@@ -1561,9 +1561,11 @@ impl Lot {
             self.retry = Some(next);
             return;
         }
-        // refused as over the position: an order in doubt has likely sold these coins, and its fate or the account's word comes first
+        // refused as over the position: an order in doubt has likely sold these coins, and its fate or the account's word comes first.
+        // A word that differs is waited for: closes sent on would keep it from ever being believed (coins closed by no order of
+        // ours, as by the stop that rests on the exchange)
         let doubt = || self.slots.iter().any(|s| s.closes() && s.reserved() > 0);
-        if self.over && doubt() {
+        if self.over && (self.word.is_some() || doubt()) {
             return;
         }
         let standing = self

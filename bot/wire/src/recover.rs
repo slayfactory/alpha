@@ -6,7 +6,7 @@
 //!
 //! The builders write the path with its query; the caller sends it with [`KEY_HEADER`].
 
-use alpha_bot::types::Coin;
+use alpha_bot::types::{Coin, Px, Side};
 
 use crate::hear::{read_order, Heard, Hearer, Trade};
 use crate::json::{self, Val};
@@ -86,10 +86,94 @@ pub fn positions(w: &Writer, now_ms: u64, out: &mut Vec<u8>) {
     signed(w, b"/fapi/v3/positionRisk", now_ms, out, |_| {});
 }
 
+/// `GET`: every conditional order of the account. [`open_orders`] shows none of them.
+pub fn open_algo_orders(w: &Writer, now_ms: u64, out: &mut Vec<u8>) {
+    signed(w, b"/fapi/v1/openAlgoOrders", now_ms, out, |_| {});
+}
+
+/// The text of a resting stop's id: `s<run>-<n>`.
+fn put_stop_id(q: &mut impl Sink, id: ClientId) {
+    q.put(b"s");
+    num::put_int(q, id.start);
+    q.put(b"-");
+    num::put_int(q, u64::from(id.n));
+}
+
+/// A stop that rests on the exchange and closes the whole side of a position.
+#[derive(Clone, Copy, Debug)]
+pub struct RestingStop<'a> {
+    pub symbol: &'a crate::Symbol,
+    pub side: Side,
+    /// The last price that triggers it, and the decimals of the coin's tick.
+    pub trigger: Px,
+    pub places: u32,
+    pub id: ClientId,
+}
+
+/// `POST`: the stop.
+pub fn resting_stop(w: &Writer, stop: &RestingStop<'_>, now_ms: u64, out: &mut Vec<u8>) {
+    signed(w, b"/fapi/v1/algoOrder", now_ms, out, |q| {
+        q.put(b"algoType=CONDITIONAL&clientAlgoId=");
+        put_stop_id(q, stop.id);
+        q.put(match stop.side {
+            Side::Long => b"&closePosition=true&positionSide=LONG&side=SELL&symbol=",
+            Side::Short => b"&closePosition=true&positionSide=SHORT&side=BUY&symbol=",
+        });
+        q.put(stop.symbol.as_bytes());
+        q.put(b"&triggerPrice=");
+        num::put_dec(q, stop.trigger, stop.places);
+        q.put(b"&type=STOP_MARKET&workingType=CONTRACT_PRICE&");
+    });
+}
+
+/// `DELETE`: one resting stop by its id.
+pub fn cancel_resting_stop(w: &Writer, id: ClientId, now_ms: u64, out: &mut Vec<u8>) {
+    signed(w, b"/fapi/v1/algoOrder", now_ms, out, |q| {
+        q.put(b"clientAlgoId=");
+        put_stop_id(q, id);
+        q.put(b"&");
+    });
+}
+
+fn put_symbol(q: &mut impl Sink, symbol: &crate::Symbol) {
+    q.put(b"symbol=");
+    q.put(symbol.as_bytes());
+    q.put(b"&");
+}
+
+/// `DELETE`: every open order of one coin, the plain ones or (`algo`) the conditional ones.
+pub fn cancel_all(w: &Writer, symbol: &crate::Symbol, algo: bool, now_ms: u64, out: &mut Vec<u8>) {
+    let path: &[u8] = if algo {
+        b"/fapi/v1/algoOpenOrders"
+    } else {
+        b"/fapi/v1/allOpenOrders"
+    };
+    signed(w, path, now_ms, out, |q| put_symbol(q, symbol));
+}
+
+/// `POST`: the exchange cancels the coin's orders `ms` from now unless told again; 0 = no longer.
+pub fn countdown(w: &Writer, symbol: &crate::Symbol, ms: u64, now_ms: u64, out: &mut Vec<u8>) {
+    signed(w, b"/fapi/v1/countdownCancelAll", now_ms, out, |q| {
+        q.put(b"countdownTime=");
+        num::put_int(q, ms);
+        q.put(b"&");
+        put_symbol(q, symbol);
+    });
+}
+
+/// `GET`: the margin mode and the leverage of every coin.
+pub fn symbol_config(w: &Writer, now_ms: u64, out: &mut Vec<u8>) {
+    signed(w, b"/fapi/v1/symbolConfig", now_ms, out, |_| {});
+}
+
 /// Which list a reply body is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum List {
     OpenOrders,
+    /// The conditional orders: only the bot's resting stops are told.
+    OpenAlgo,
+    /// Each coin's margin mode and leverage.
+    SymbolConfig,
     Trades,
     Positions,
     /// The answer of [`commissions`]: rows mean trades.
@@ -108,6 +192,8 @@ impl Hearer {
         for (_, row) in rows.items() {
             let read = match list {
                 List::OpenOrders => self.open_order(row, sink),
+                List::OpenAlgo => self.resting(row, sink),
+                List::SymbolConfig => self.mode(row, sink),
                 List::Trades => self.listed_trade(row, sink),
                 // any row is a trade: the caller counts them
                 List::Commissions => Some(()),
