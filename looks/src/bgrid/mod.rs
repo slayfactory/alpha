@@ -55,7 +55,7 @@ fn allowed(from: NaiveDate, to: NaiveDate) -> bool {
         return true;
     }
     let day = |m, d| NaiveDate::from_ymd_opt(2026, m, d);
-    [((2, 1), (7, 31)), ((8, 1), (9, 30)), ((10, 1), (12, 29))]
+    [((2, 1), (7, 31)), ((8, 1), (9, 30)), ((10, 1), (12, 30))]
         .iter()
         .any(|&((m0, d0), (m1, d1))| {
             day(m0, d0).is_some_and(|a| from >= a) && day(m1, d1).is_some_and(|b| to <= b)
