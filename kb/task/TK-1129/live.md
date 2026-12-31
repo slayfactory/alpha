@@ -59,7 +59,7 @@ the same on srv.
 |---|---|
 | yesterday's price step | own count of a whole day of raw prints, joined; else the public daily `aggTrades` zip of D-1, asked again every 10 min while missing; an empty list is never saved |
 | what is traded | only a `PERPETUAL` on a crypto coin (`underlyingType` `COIN`) quoted in `USDT`, never `LYNUSDT` (В-175, В-356): 515 of the 833 on 31.12 less `LYNUSDT` if listed. The rest are fed; a blow of theirs is `NotCrypto` |
-| after a silence (16A.13) | the 240 closes are asked again; a dry run on the stamps has no silence rule |
+| after a silence (16A.13) or a hole | the 240 closes of the traded coins off the list are asked again, printed coins first, 100 ms apart; a dry run on the stamps has no silence rule |
 | a bar's end (11.4) | live: the clock closes it 5 ms after; dry: at once (stamps) |
 | D-1 not out yet | dry: the step of D-2 stands, the send's row says `oldstep` (`--no-old-step`: no trade); live: no trade (16A.3) |
 | contracts | `exchangeInfo` every 10 min: one that stops trading or gets a settlement date is not traded at once, new ticks and lots hold from the moment the coin has no lot (live: until then the core and the hands keep the old ones, then both take the new in the running program, `Hands::set_contract`), a new listing is fed at once and takes a row of the hands' table; a coin first traded after the start of D-1 is not traded that day (`onboardDate`) |
