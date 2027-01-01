@@ -265,6 +265,9 @@ impl<M: Maker, P: Pulse, K: Keep> Live<M, P, K> {
     /// is open the old tick and lot stand for both, and the new ones wait.
     fn apply(&mut self, coin: Coin, mut rules: Rules, old: bool) {
         let i = usize::from(coin.0);
+        if rules.foreign {
+            self.rig.hands.foreign(coin);
+        }
         let want = (rules.tick, rules.lot);
         let have = self.first.get(i).copied().flatten();
         let have = have.or_else(|| (i < self.coins).then_some(want));

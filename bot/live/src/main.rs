@@ -8,7 +8,7 @@
 
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::Bot;
-use alpha_bot::types::E8;
+use alpha_bot::types::{Coin, E8};
 use alpha_bot_hands::pulse::{NoGuard, Socket};
 use alpha_bot_hands::real::{Hosts, Maker};
 use alpha_bot_hands::ACCEPT_FLAG;
@@ -397,6 +397,10 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     if a.has(ACCEPT_FLAG) {
         // trades on the account that the state file has not seen are taken by a man's word
         hands.accept_newer_trades();
+    }
+    // the shares' margin mode is not ours to alarm at
+    for (i, _) in contracts.iter().enumerate().filter(|(_, c)| !c.crypto) {
+        hands.foreign(Coin(u16::try_from(i)?));
     }
     let keep = OnDisk::new(o.dir.clone(), coins)?;
     let listed = contracts.len();

@@ -2284,6 +2284,21 @@ fn a_coin_the_margin_list_lacks_is_not_traded() {
     assert_eq!(h.n_sent(), 0);
 }
 
+/// A share's contract in the account's margin list is not as the crypto ones are kept: nothing to alarm at.
+#[test]
+fn a_share_the_margin_list_lacks_is_no_alarm() {
+    let mut h = H::new(None, false);
+    h.hands.foreign(Coin(0));
+    h.w.borrow_mut().lists[5] =
+        r#"[{"symbol":"ADAUSDT","marginType":"CROSSED","leverage":10}]"#.into();
+    h.step(200);
+    let told = h.alarms();
+    assert!(
+        !told.iter().any(|a| matches!(a.1, Trouble::Mode(_))),
+        "{told:?}"
+    );
+}
+
 /// A restart with no list coming: the state file's coins are told within a second, with an alarm, and the guard hears pulses.
 #[test]
 fn a_restart_with_no_lists_sells_on_the_states_word() {

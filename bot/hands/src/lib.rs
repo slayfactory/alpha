@@ -383,6 +383,8 @@ struct Desk<M: Maker, P: Pulse> {
     mode: Vec<bool>,
     /// The rows of the margin list being read.
     mode_seen: Vec<bool>,
+    /// The contracts that are not on a crypto coin: never traded, so their margin mode says nothing.
+    foreign: Vec<bool>,
     mode_next: Ns,
     /// Trades newer than this on the account would not be ours; `None` = asked and clear, or nothing to ask.
     check_since: Option<i64>,
@@ -539,6 +541,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 first_turn: NEVER,
                 mode: vec![false; n_coins],
                 mode_seen: vec![false; n_coins],
+                foreign: vec![false; n_coins],
                 mode_next: NEVER,
                 check_since: (since > 0).then_some(since),
                 refused: false,
@@ -631,6 +634,17 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     /// and after a refusal for good, the state file is not written: its time and mark are what the next start looks from.
     pub fn checked(&self) -> bool {
         self.desk.check_since.is_none() && !self.desk.refused
+    }
+
+    /// `coin` is not a crypto contract: its margin mode is no alarm.
+    pub fn foreign(&mut self, coin: Coin) {
+        let i = usize::from(coin.0);
+        if i >= self.desk.foreign.len() {
+            self.desk.foreign.resize(i + 1, false);
+        }
+        if let Some(f) = self.desk.foreign.get_mut(i) {
+            *f = true;
+        }
     }
 
     /// The account was not ours: the program should end.
@@ -1682,7 +1696,8 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         for (i, (mode, seen)) in self.mode.iter_mut().zip(&self.mode_seen).enumerate() {
             *mode &= *seen;
             let coin = u16::try_from(i).ok().map(Coin);
-            let traded = coin.filter(|&c| self.coins.get(c).is_some());
+            let own = !self.foreign.get(i).copied().unwrap_or(false);
+            let traded = coin.filter(|&c| own && self.coins.get(c).is_some());
             if !*mode && first.is_none() {
                 first = traded;
             }
