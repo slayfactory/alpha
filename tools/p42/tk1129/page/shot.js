@@ -37,6 +37,8 @@ const U='http://5.231.25.224:8090/',CASES=process.argv[2],OUT=__dirname;
     await p.selectOption('#src','dry');await p.reload();await p.waitForTimeout(1500);
     check(w+' the chosen source is kept',await p.inputValue('#src')==='dry');
     check(w+' the compared day is there, preliminary',(await text(p,'#days')).includes('предв.'));
+    const dd=await text(p,'#days');
+    check(w+' the day: before commission, the engine\'s own $, no «Иначе»',dd.includes('до комиссии')&&dd.includes('+15,94')&&!dd.includes('Иначе'));
     await p.click('nav a[href="index.html#deals"]');await p.waitForTimeout(6000);
     check(w+' the link back opens the site',p.url().includes('index.html'));
     await p.click('header nav a[href="bot.html"]');await p.waitForTimeout(1000);
@@ -50,6 +52,7 @@ const U='http://5.231.25.224:8090/',CASES=process.argv[2],OUT=__dirname;
       check(w+' '+name+': no sideways scroll',!await wide(m.p));
       const red={made:false,open:false,empty:false,many:true,deadpull:true,nolive:false,stale:true,down:true}[name];
       check(w+' '+name+': red line '+(red?'shown':'absent'),!!bad===red);
+      if(name!=='nolive')check(w+' '+name+': no account sum with money',!(await text(m.p,'#state')).includes('$'));
       if(name==='open'){
         const o=await text(m.p,'#open');
         check(w+' open: two positions with a stop and what was taken',o.includes('MAGMAUSDT')&&o.includes('SOLUSDT')&&o.includes('2,64')&&o.includes('+2,72'));

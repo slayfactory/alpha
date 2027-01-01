@@ -39,6 +39,8 @@ fn pull(from: &str, key: &str, to: &Path) -> bool {
         "--exclude=sends-*",
         "--exclude=*.sock",
         "--exclude=*.tmp",
+        "--exclude=*.key",
+        "--exclude=*.pem",
     ];
     let whole = [
         "--include=*/",

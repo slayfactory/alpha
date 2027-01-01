@@ -436,6 +436,12 @@ fn a_compared_day_marks_the_trades_the_backtest_has() {
     assert!(Days::read(&cmp).0.is_empty(), "not finished");
     add(&day, "live.txt", "STEP (a) STOPS: none\n");
     add(&day, "bot.tsv", &lot("AAAUSDT", s));
+    // the backtest's own rows close the same lot at other prices: its $ are these
+    add(
+        &day,
+        "engine.tsv",
+        &lot("AAAUSDT", s).replace("2.10000000", "2.20000000"),
+    );
     let mut folder = Folder::new(&d);
     folder.refresh().unwrap();
     let j = report(
@@ -462,9 +468,13 @@ fn a_compared_day_marks_the_trades_the_backtest_has() {
     assert_eq!(c["ran_minutes"], 280);
     assert_eq!(
         (c["bot_usd"].as_f64(), c["bt_usd"].as_f64()),
-        (Some(-4.0), Some(-2.0))
+        (Some(-4.0), Some(2.0))
     );
     assert_eq!(c["both"], 1);
+    assert_eq!(
+        (c["both_bot_usd"].as_f64(), c["both_bt_usd"].as_f64()),
+        (Some(-2.0), Some(2.0))
+    );
     assert_eq!(c["preliminary"], true);
     let bt: Vec<_> = j["trades"]
         .as_array()

@@ -122,11 +122,13 @@ pub struct Day {
     ran_minutes: Option<i64>,
     /// `backtest, bot, equal, named apart, not explained` sends of «live vs replay».
     sends: [Option<i64>; 5],
-    /// The backtest's lots of the day: the replay of the bot's core over it.
+    /// The replay of the bot's core over the day: which sends the sends' count means.
     lots: BTreeMap<(i64, String, bool), Lot>,
+    /// The backtest's own lots of the day (the engine's rows): the day's $.
+    engine: BTreeMap<(i64, String, bool), Lot>,
 }
 
-/// The compared days: folders `DATE/` with `live.txt` and `bot.tsv`; `DATE.final` beside one = its numbers are checked.
+/// The compared days: folders `DATE/` with `live.txt`, `bot.tsv` and `engine.tsv`; `DATE.final` beside one = its numbers are checked.
 #[derive(Default)]
 pub struct Days(pub Vec<Day>);
 
@@ -144,17 +146,22 @@ impl Days {
                 continue;
             };
             let read = |name: &str| std::fs::read_to_string(entry.path().join(name));
-            let (Ok(text), Ok(replay)) = (read("live.txt"), read("bot.tsv")) else {
+            let (Ok(text), Ok(replay), Ok(engine)) =
+                (read("live.txt"), read("bot.tsv"), read("engine.tsv"))
+            else {
                 continue;
             };
             // a file still being written has not said its last word
             if !text.contains("\nSTEP (a)") {
                 continue;
             }
-            let mut run = Run::default();
-            for line in replay.lines() {
-                run.row(line);
-            }
+            let lots = |text: &str| {
+                let mut run = Run::default();
+                for line in text.lines() {
+                    run.row(line);
+                }
+                run.lots
+            };
             let preliminary = !dir.join(format!("{date}.final")).exists();
             let (ran_minutes, sends) = said(&text);
             days.push(Day {
@@ -163,7 +170,8 @@ impl Days {
                 preliminary,
                 ran_minutes,
                 sends,
-                lots: run.lots,
+                lots: lots(&replay),
+                engine: lots(&engine),
             });
         }
         days.sort_by(|a, b| b.date.cmp(&a.date));
@@ -409,7 +417,7 @@ fn compared(run: &Run, day: &Day) -> Value {
     };
     let (mut both, mut bot, mut bt) = (0_u32, 0.0, 0.0);
     for (key, lot) in run.lots.iter().filter(|(k, _)| of_day(k)) {
-        let Some(other) = day.lots.get(key) else {
+        let Some(other) = day.engine.get(key) else {
             continue;
         };
         if let (true, true, Some(a), Some(b)) =
@@ -425,7 +433,7 @@ fn compared(run: &Run, day: &Day) -> Value {
         "date": day.date, "preliminary": day.preliminary, "ran_minutes": day.ran_minutes,
         "bot_sends": bot_sends, "bt_sends": bt_sends, "equal": equal, "named": named,
         "unexplained": unexplained,
-        "bot_usd": cents(sum(&run.lots)), "bt_usd": cents(sum(&day.lots)),
+        "bot_usd": cents(sum(&run.lots)), "bt_usd": cents(sum(&day.engine)),
         "both": both, "both_bot_usd": cents(bot), "both_bt_usd": cents(bt),
     })
 }

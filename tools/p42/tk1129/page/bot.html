@@ -34,11 +34,11 @@ h2{font:inherit;color:var(--dim);margin:18px 0 0;padding-bottom:4px;border-botto
 .op{grid-template-columns:104px minmax(0,1fr) 40px 84px 62px 84px 110px}
 .head{color:var(--dim)}
 .pages{display:flex;gap:16px;align-items:center;padding-top:6px;color:var(--dim)}
-.dy{grid-template-columns:90px repeat(5,minmax(0,110px))}
+.dy{grid-template-columns:90px repeat(4,minmax(0,150px))}
 .al{display:flex;gap:10px}.al time{color:var(--dim);white-space:nowrap}
 @media (max-width:700px){
   #main b{font-size:24px}
-  .head{display:none}.dy.head{display:grid;white-space:normal;align-items:end}.dy{grid-template-columns:80px .7fr repeat(4,minmax(0,1fr));gap:0 6px}
+  .head{display:none}.dy.head{display:grid;white-space:normal;align-items:end}.dy{grid-template-columns:80px .7fr repeat(3,minmax(0,1fr));gap:0 6px}
   .tr{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"coin side net" "in px opx" "how bt usd"}
   .op{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"coin side usd" "in px stop" "taken taken taken"}
   .tr .t-coin,.op .t-coin{grid-area:coin}.tr .t-side,.op .t-side{grid-area:side}.t-in{grid-area:in;color:var(--dim)}.t-px{grid-area:px;text-align:right}
@@ -86,7 +86,7 @@ let data=null,age=0,page=0,src=null,failed=null;
 try{src=localStorage.getItem('bot-src')}catch{}
 
 function stats(j){
-  $('state').textContent=(j.alive?'Работает':j.stopped?'Остановлен':'Молчит')+' · '+num(j.account)+' $';
+  $('state').textContent=(j.alive?'Работает':j.stopped?'Остановлен':'Молчит')+(j.money?'':' · '+num(j.account)+' $');
   const box=(name,value,cl,small)=>{const d=el('div'),b=el('b',cl,value);d.append(el('span',null,name),b);if(small)b.append(el('i',null,' '+small));return d};
   $('main').replaceChildren(
     box('Падение',num(j.fall)+' $',null,num(j.fall_pct,1)+' %'),
@@ -123,9 +123,9 @@ function days(j){
   $('days-s').hidden=!j.days.length;
   const day=d=>{const[,m,n]=d.split('-');return +n+' '+MON[m-1]};
   const v=x=>x==null?'—':x;
-  $('days').replaceChildren(row('dy head',['День','Слушал','Совпало заявок','Иначе','Бот','Бектест'].map((t,i)=>cell(i?'n':'',t))),
+  $('days').replaceChildren(row('dy head',['День','Слушал','Совпало заявок','Бот, до комиссии','Бектест, до комиссии'].map((t,i)=>cell(i?'n':'',t))),
     ...j.days.map(d=>row('dy',[cell('',day(d.date)+(d.preliminary?' предв.':'')),cell('n',d.ran_minutes==null?'—':num(d.ran_minutes/60,1)+' ч'),cell('n',v(d.equal)+' из '+v(d.bot_sends)),
-      cell('n',v(d.unexplained)),cell('n '+cls(d.both_bot_usd),usd(d.both_bot_usd)),cell('n '+cls(d.both_bt_usd),usd(d.both_bt_usd))])));
+      cell('n '+cls(d.both_bot_usd),usd(d.both_bot_usd)),cell('n '+cls(d.both_bt_usd),usd(d.both_bt_usd))])));
 }
 
 function alarms(j){
