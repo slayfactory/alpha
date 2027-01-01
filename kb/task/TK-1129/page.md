@@ -38,7 +38,8 @@ book's breaks), and `index.html` is republished by another chain and had to stay
   `alpha_bot::bars` (1 040 s of warm-up), both trades' marks, the differences, the holes (a jump of the aggregate ids).
 - Prints: a tick store that holds the day (`--store`), else the public `aggTrades` asked from srv by `curl`, no key, one page
   in 3 s (a sixth of the address's weight), 10 min let be after 429 / 418, kept in `--tape`, asked for once.
-- A busy coin takes minutes: BICOUSDT's window was ~100 pages, ≈ 5 min at that pace. Till then the chart says so.
+- A busy coin: MAGMAUSDT's whole window was 400 000 prints, 400 pages, ≈ 20 min. So the shown window is asked first (the
+  chart is drawn after its first 20 pages, ≈ 1 min) and the 1 040 s of warm-up after it; the MACD pane appears with them.
 - The backtest's trades the bot does not have open from the compared day's row. Before the comparison the bot's trade alone
   and «бектест будет после архива дня»; when `cmp/<source>/<DATE>` is linked the same file gets both, no hand work.
 - Each result is % of its own order, before commission.
