@@ -35,10 +35,79 @@ rounds; lone: 1 000 prints a round, load 0.5 - 4.5; bursts of 500: 200 a round, 
 
 - **The first aim, 29 / 53 µs, is not met.** A lone print is ≈ 57 µs at the middle; ≈ 45 of it is the kernel's receive and
   send (loopback's own ≈ 23 µs inside), so the honest base without loopback is ≈ 34 µs, of which ≈ 10 µs is ours.
+- These lone figures are for a print every 0.25 ms. After silence the road is longer (verifier, whole / ours at p50):
+  0.25 ms 47 / 9, 2 ms 73 / 15, 10 ms 92 / 29; on 28.12 a print of any coin came every 1.7 ms on average.
 - With the hands' branch merged (`t3/tk1129-full` @ fdd93a231), lone, load 4.5 - 8.5: whole 56.7 → 57.4, hands 5.6 → 5.4: unchanged.
 - The tail (p99, p99.9) did not move over the noise: it is the kernel's and the shared machine's.
-- The queue in a burst (whole road minus the lone one's): 1st print ≈ 175 µs, 100th ≈ 205, 500th ≈ 815. The last print's
-  wait is the reading and judging of the 499 before it; nothing here shortened it.
+- Nothing stands before the 1st print of a burst: its ≈ 175 µs over a lone one are cold memory and one large read (record 16,
+  JSON 29, core 37, hands 18 µs against 1.2, 1.0, 1.5, 5.6). The 100th adds ≈ 30, the 500th ≈ 640 over the 100th: the
+  reading and judging of the prints before it.
+- The 500th row above is **one feed**. With two, as the program runs, it got slower: 914 → 1 023 µs (verifier, 10 of 12
+  pairs); the second pass below.
+
+## Second pass (1.01.2027, `t3/tk1129-road-2`)
+
+**Before a real send there is no silence.** Stored prints of all coins, the 27 sends of 28.12 and 41 of 14.04, exchange ms
+(`road-before.txt`): the print before the triggering ms came 1 ms earlier at the median, 2 ms at p90 (most 11); in that
+1 ms stood 24 / 13 prints (p90 147 / 93), and 26 / 12 others shared the trigger's ms (their order beside it is not stored).
+So the row that matters is **the 100th print of a burst**, not the lone one and not the last.
+
+**Whole road, kernel stamp → order written, µs p50 / p90 / p99** (srv, cores 5-7 of its own, variants in alternation, the
+median of 3 rounds; `road-timings.sh`, `road-timings.log`, `road-table.py`; bursts of 500, 100 orders a block; master without the marks):
+
+| case | master cc683640d | last pass bbb93d036 | head |
+|---|---|---|---|
+| two feeds, order on the 1st | 278 / 346 / 581 | 132 / 194 / 259 | **138 / 185 / 288** |
+| two feeds, on the 100th | 321 / 512 / 825 | 270 / 410 / 665 | **219 / 325 / 520** |
+| two feeds, on the 500th | 981 / 1 431 / 2 006 | 902 / 1 401 / 2 185 | **830 / 1 074 / 1 726** |
+| one feed, on the 1st | 443 / 754 / 1 155 | 137 / 192 / 363 | **91 / 133 / 202** |
+| one feed, on the 100th | 397 / 533 / 929 | 232 / 324 / 405 | 241 / 310 / 463 |
+| one feed, on the 500th | 800 / 1 111 / 1 734 | 731 / 1 112 / 2 040 | 753 / 1 067 / 1 968 |
+| one feed, a lone print every 0.25 ms | 62 / 95 / 196 | 61 / 89 / 121 (the run above) | **59 / 108 / 248** |
+| one feed, a lone print every 2 ms | 85 / 124 / 184 | 81 / 116 / 157 | **79 / 116 / 207** |
+| one feed, a lone print every 10 ms | 129 / 180 / 245 | 118 / 163 / 221 | **105 / 150 / 188** |
+
+In the three rounds, blocks whose deciding thread waited more than 30 ms for its core are left out (3). The 0.25 ms figures
+of master and head are six more rounds with marks in both, all kept (`road-stages-250.log`). "head" is the branch before
+master's hands changes of 1.01 were merged in; the merge is not timed.
+
+- **At the median head is not worse than master in any row.** p90 / p99 of the lone rows move both ways (0.25 ms: 95 / 196
+  against 108 / 248): the server was shared (load 2 - 17 on 8 cores), and the tail is the shared machine's.
+- Ours of a lone print (read → write asked), marks in both (`road-stages.sh`, `road-stages.log`, `road-stages.py`):
+
+| a lone print every | master p50 / p90 / p99 | head |
+|---|---|---|
+| 0.25 ms (six rounds) | 15 / 21 / 45 | 11 / 28 / 53 |
+| 2 ms (two rounds) | 17 / 23 / 37 | 12 / 18 / 44 |
+| 10 ms (two rounds) | 31 / 41 / 58 | 21 / 27 / 70 |
+
+- In a burst, from the first read's return to the write (queue included), p50 / p90 / p99: 1st 237 / 322 / 440 → 95 / 159 / 250;
+  100th 292 / 385 / 423 → 281 / 445 / 736 (the same case gained 100 µs whole in the alternation above: this row is noise);
+  500th 1 046 / 1 780 / 2 671 → 765 / 1 185 / 1 991.
+
+| cut of this pass | found | kept |
+|---|---|---|
+| a feed read until it has no more, before the next one's copies | with two feeds the second's copies of the whole burst stood before the end of the first: reads of 64 KB (first feed), 83 KB (second), then the first's last 18 KB | yes |
+| a read takes 16 KB at most | the 1st print: one feed 137 → 91; with two feeds no gain seen (132 → 138) | yes |
+| a dry print through record, frame and JSON on an idle feed, every 50 µs | after 10 ms of silence records 5.9 → 2.2, JSON 4.5 → 1.6 µs; after 2 ms ≈ 2 µs in all; after 0.25 ms nothing | yes |
+| the hands' checks read without writing, every turn | lone print 70 / 81 / 106 against 66 / 79 / 105: nothing | no |
+| the hands and the core take their turn every 10 µs while the feeds are quiet | no gain above the noise (lone 66 / 78 / 109) | no |
+
+- The dry print cannot change anything by its shape: it calls `parse::frame` (reads the symbol table only), never the core,
+  and writes only its own copy in the connection (tape `a_dry_print_is_the_first_print_and_leaves_the_connection_as_it_was`).
+- Both days' orders through a real connection (`road-days.sh`, the verifier's form): 27 and 41 sends, replay / dry / live
+  files the same as the last pass's, 124 and 172 requests.
+- Also in: a fresh connection that is dead already no longer replaces the living one; what came with the upgrade's answer
+  is given at once (tapes `bot/live/tests/handover.rs`, red before).
+
+**Left, for the case of the real sends** (gains over 1 µs; none taken):
+
+| cut | gain, µs | why not |
+|---|---|---|
+| a dry order through the whole of `act` → limits → put | not over what is kept warm already, by measurement | the order's text is written every turn (`desk.warm`), frame and seal every 50 µs, the checks read every turn gave nothing; what is left writes state. The stage `hands' checks + text` does not grow with silence: 6.2 - 6.4 µs at 0.25, 2 and 10 ms |
+| a dry print through the core too | ≈ 7 after 10 ms of silence, ≈ 1 after 2 ms (core 9.0 and 2.8 against 1.6) | no proof without a second core state |
+| a look at the feeds between the hands' three sockets | ≤ 1.25 (model: half a 5 µs turn) | the core is borrowed during its turn: the turn would have to be cut in three |
+| a second core that opens and parses | up to 200 on a burst's last print | needs a larger machine (the owner's decision) |
 
 ## The cuts kept
 
@@ -48,8 +117,9 @@ rounds; lone: 1 000 prints a round, load 0.5 - 4.5; bursts of 500: 200 a round, 
 | a connection with nothing to read frames and seals its last request by a key of zeros every 50 µs, writing nothing (`bot/net`) | frame + seal, p50 µs | 3.5 | 0.92 |
 | the WebSocket mask 8 bytes at a time | an order without a socket: instructions | 11 117 | 8 842 |
 
-- What is sent: the three-door day, master against the head with the hands' branch, 28.12 27 sends and 14.04 41 sends,
-  replay / dry / live files identical, 0 different. The masked bytes are checked for every length 0 - 39.
+- What is sent: the three-door day (28.12 27 sends, 14.04 41, files identical) does not pass through `bot/net`, so it is
+  no proof of these cuts. The proof is the verifier's form (`tk1129-verifier-2027-01-01-road.md` § 2): both days' orders sent
+  through the head's `Conn`, TLS and a socket, the same files (124 and 172 requests).
 - Without a socket, warm, after: a print record → core's judgement ≈ 0.85 µs (minimum 0.79), 4 589 instructions; an order
   ≈ 2.3 µs (minimum 1.75 - 2.25), 8 842 instructions.
 

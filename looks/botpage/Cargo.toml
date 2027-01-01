@@ -1,0 +1,19 @@
+[package]
+name = "alpha-botpage"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91.1"
+
+# TK-1129: the reader behind the site's page «Бот»: a run folder of the bot -> one JSON. It reads the bot's own files and no
+# exchange, holds no key; on srv it also pulls the Tokyo machine's run folders (`kb/task/TK-1129/page.md`).
+[dependencies]
+# the tick store's reader
+alpha = { path = "../.." }
+alpha-bot = { path = "../../bot" }
+chrono = "0.4"
+sitecount = { path = "../sitecount" }
+serde_json = "1"
+
+[[bin]]
+name = "alpha-botpage"
+path = "src/main.rs"

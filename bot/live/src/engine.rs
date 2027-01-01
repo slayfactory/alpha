@@ -46,6 +46,9 @@ const SILENT_NS: i64 = 15_000_000_000;
 const DEAF_NS: i64 = 5_000_000_000;
 /// Prints the line lets go in one turn.
 const RELEASED: usize = 4_096;
+/// Reads of one connection in one turn: 256 KB of it ([`crate::conn`] takes 16 KB a read). With 64 a jam of 20 000 prints kept the
+/// hands waiting 32 - 54 ms, with 16 it is 10 - 15 (the verifier, 1 January 2027); a burst of 500 is about 90 KB.
+const READS: usize = 16;
 
 /// What the other threads read and write.
 #[derive(Default)]
@@ -862,7 +865,8 @@ impl<C: LiveCore> Engine<C> {
                     any = true;
                     self.word_ns = now_ns();
                 }
-                if ready {
+                // a print and the end of the connection in one read: dead already
+                if ready && r.is_ok() {
                     link.now = link.next.take();
                     link.heard_ns = now_ns();
                     Self::link_event(hub, slot, LinkWhat::Replaced, link.heard_ns);
@@ -871,22 +875,40 @@ impl<C: LiveCore> Engine<C> {
                     hub.shared.want.fetch_or(1 << slot, Relaxed);
                 }
             }
+            // Until it has no more: the next connection says the same prints, and its copies of all of them are not to stand
+            // before the end of what this one has said.
+            let (mut came, mut lost) = (false, None);
             if let Some(c) = link.now.as_mut() {
-                match c.poll(|p, s| {
-                    hub.message(slot as u8, p, s);
-                }) {
-                    Ok(true) => {
-                        any = true;
-                        link.heard_ns = now_ns();
-                        self.word_ns = link.heard_ns;
-                    }
-                    Ok(false) => {}
-                    Err(e) => {
-                        link.now = link.next.take();
-                        hub.shared.want.fetch_or(1 << slot, Relaxed);
-                        Self::link_event(hub, slot, LinkWhat::Lost(Why::of(&e)), now_ns());
+                for _ in 0..READS {
+                    match c.poll(|p, s| {
+                        hub.message(slot as u8, p, s);
+                    }) {
+                        Ok(true) => came = true,
+                        Ok(false) => {
+                            // nothing at all: the receive path is gone through, so a silence does not make it cold
+                            if !came {
+                                c.dry(|p| {
+                                    std::hint::black_box(parse::frame(p, &hub.sym));
+                                });
+                            }
+                            break;
+                        }
+                        Err(e) => {
+                            lost = Some(e);
+                            break;
+                        }
                     }
                 }
+            }
+            if came {
+                any = true;
+                link.heard_ns = now_ns();
+                self.word_ns = link.heard_ns;
+            }
+            if let Some(e) = lost {
+                link.now = link.next.take();
+                hub.shared.want.fetch_or(1 << slot, Relaxed);
+                Self::link_event(hub, slot, LinkWhat::Lost(Why::of(&e)), now_ns());
             }
         }
         self.hub.core.wall_read(mono_ns());

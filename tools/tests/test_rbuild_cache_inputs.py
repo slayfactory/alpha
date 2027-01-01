@@ -46,7 +46,7 @@ def test_guard_no_build_script_or_cargo_config_surprise():
     """Every workspace member is a build input of the key (tools/rbuild-cache.sh) and of the archive the clients send; no path dependency leaves them."""
     toml = (REPO / "Cargo.toml").read_text(encoding="utf-8")
     members = re.findall(r'"([^"]+)"', re.search(r"^members = \[([^\]]*)\]", toml, re.M).group(1))
-    assert members == ["looks", "looks/sitecount", "looks/lots", "bot", "bot/wire", "bot/live", "bot/net", "bot/hands", "bot/guard", "bot/replay"]
+    assert members == ["looks", "looks/sitecount", "looks/lots", "looks/botpage", "bot", "bot/wire", "bot/live", "bot/net", "bot/hands", "bot/guard", "bot/replay"]
     helper = (REPO / "tools" / "rbuild-cache.sh").read_text(encoding="utf-8")
     inputs = re.search(r"RB_CACHE_INPUTS:-([^}]*)\}", helper).group(1).split()
     for m in members:
