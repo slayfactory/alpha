@@ -19,6 +19,7 @@ use alpha_bot::size::Risk;
 use alpha_bot::types::{Act, Coin, Event, Note, Out, Print, Px, Timed, Why as WhyNot, NS_IN_MS};
 use alpha_bot_hands::Trouble;
 use alpha_bot_hands::CLOCK_NS;
+use alpha_bot_net::probe;
 use std::io::Write as _;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::Receiver;
@@ -371,6 +372,7 @@ impl<C: LiveCore> Hub<C> {
             }
             Parsed::Other => return false,
         };
+        probe::mark(probe::PARSED);
         let Some(c) = self.coins.get_mut(usize::from(t.coin)) else {
             return true;
         };
