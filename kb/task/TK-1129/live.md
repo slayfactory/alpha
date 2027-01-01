@@ -243,12 +243,18 @@ The program holds one left-out name, `LYNUSDT`. The large coins that never move 
 - **The wake:** every 10 s `GET /fapi/v1/ticker/price` (weight 2); a left-out coin 2 % or more from one of its own readings of the
   last 60 s is in again until the next counted day's list (kept over a restart in `D/woken.tsv`). A failed reading, or one over 2 s,
   changes nothing. The price steps of yesterday are read for the left-out coins too, so a woken coin needs no download then; as
-  any coin, it is not traded while yesterday's archive file is not yet out (16A.3).
+  any coin, it is not traded while yesterday's archive file is not yet out (16A.3). The archive's day is unpacked as a
+  stream, 64 KB at a time, so only the packed file is held (`zip.rs`); after the start one thread reads, the left-out coins
+  last, and a left-out coin's missing step alone does not make it ask again.
 - **The record** (`events-*.log`): `left out <TAB> day=.. <TAB> names=..` (with `added=`, `dropped=` on a take; again at the head of
   each new day's file), `wake <TAB> COIN <TAB> why`, `wake reading failed`. `bot/replay` judges each blow by the list in force at its
   ms; with none said, the whole pool.
 
-### The way to Tokyo (not done: nothing on that machine was touched)
+### The way to Tokyo
+
+Done on 1 January 2027: the key `/root/.ssh/tk1129_list` on srv; the one-purpose line in `/home/bot/.ssh/authorized_keys`;
+`/home/bot/list/quiet.txt` of 31 December in place (sum `3b8a84607102…`). Not yet named in `settings`: the bot trades the
+whole pool until the restart below.
 
 srv holds only a reading key of the exchange; the writing way is one key that can do one thing, write one file.
 
@@ -272,6 +278,20 @@ ssh -i /root/.ssh/tk1129_list bot@18.178.158.100 < $W/quiet-$L.txt
 
 A file cut on the way fails its sum and is not taken. The chain is started by hand: a day not counted for 3 days raises the
 bot's alarm and the last list stays.
+
+### The restart with the list, one list
+As `bot` in `/home/bot`. No drill between the stop and the start; if there was one, the start needs `--accept-trades-not-in-the-state-file` once.
+1. Build on srv at the landed head: `cargo build --release -p alpha-bot-live -p alpha-bot-guard`; `sha256sum` of both; copy them in as `*.new`; the same sums there.
+2. Keep the way back: `cp alpha-bot-live alpha-bot-live.old; cp alpha-bot-guard alpha-bot-guard.old; cp settings settings.old`.
+3. The list (**done 1 January**: `list/quiet.txt` is there, sum `3b8a84607102…`): `mkdir -p list`, copy `quiet-2026-12-31.txt` to `list/quiet.txt`; the same `sha256sum`; `tail -n +2 list/quiet.txt | wc -l` says 30. It is taken through 3 January UTC; a start after that without a newer one trades the whole pool and says `alarm`.
+4. The settings: one line more, `quiet_list /home/bot/list/quiet.txt`.
+5. Flat: on the exchange's page no position and no order. With a lot open, wait.
+6. As root: `systemctl stop bot-live`, wait for `inactive` and its last line in `run/live.log`. The guard fires at the silence: that is normal. `systemctl stop bot-guard` (not `kill`: the unit starts it again in a second). The account: flat, no stop left.
+7. `mv alpha-bot-live.new alpha-bot-live; mv alpha-bot-guard.new alpha-bot-guard`.
+8. As root: `echo 'CLEAR=--clear-the-fired-mark' > /run/bot-guard.env; systemctl start bot-guard; rm /run/bot-guard.env`; `run/guard.log` ends with «the mark is cleared». Then `systemctl start bot-live`: the same command and the same `--dir run/live` as before (there are the state, yesterday's steps and `woken.tsv`).
+9. The first five minutes, only the lines after this start (both logs are appended to). `run/live.log`: «833 coins, 486 listened to» (515 of ours less 29; a few more or less if the exchange listed or stopped a coin); no `NotOurs`; no `ALARM` but `Mode(Coin(73))`, which is BTCDOMUSDT, not ours, at the start and once an hour. `events-*.log`: `left out day=2026-12-31` with 30 names, `connection 0 Up`, `connection 1 Up`; no `alarm` but the same one; no `wake reading failed`; `clock entries closed … None` once at the start, then `entries open` within two minutes (26 s on 1 January) and not closed again (the gate goes by the quickest print of each minute, and the large coins' are gone). `free -m`: some memory free.
+10. No entry for 17 min 20 s. On 2 January none from 00:00 UTC until ≈ 16 min at most after the exchange's files of 1 January are out (those of 31 December came at 06:40 - 07:30 UTC): a day begun in its middle has no steps of its own.
+11. The way back: steps 5 and 6, then the old settings first: `mv settings.old settings` (the old build refuses the unknown key `quiet_list` and does not start), then the two `.old` programs, step 8. If only the list is wrong: put a right one in its place, it is taken within 10 min with no restart.
 
 
 - **The silence rule with the smaller pool** (the verifier's count, not mine): over 328 days the 515 and the 515 less the dead

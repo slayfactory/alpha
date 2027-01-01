@@ -87,6 +87,7 @@ dependencies = [
  "alpha-bot-hands",
  "alpha-bot-net",
  "alpha-bot-wire",
+ "flate2",
  "libc",
  "libdeflater",
  "rcgen",
@@ -115,6 +116,7 @@ dependencies = [
  "alpha-bot-live",
  "anyhow",
  "chrono",
+ "serde_json",
  "sitecount",
 ]
 

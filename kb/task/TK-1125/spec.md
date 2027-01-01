@@ -1,10 +1,12 @@
-# TK-1125: the spec, v13 (1.01.2027) - built from the code, checked against two replays
+# TK-1125: the spec, v14 (1.01.2027) - built from the code, checked against two replays
 
 Owner: «не забывай проверять себя в спеке на хуйню» · «чек спеки. калибровка» · «нужна максимальная правдоподобность движка» · «пока собираешь параллельно спеку провалидируй» · «меня интересует всегда просадка и риск ревард».
 
 **Version 4 with the launch brake, whole road 4 ms, one 500 $ deposit, seen days: largest fall 7.1 % / risk-reward 1.98 / 4 362 $ (February - July) | 7.1 % / 2.15 / 1 366 $ (1 October - 18 December).**
 These are with the repaired charge of R5 (stored lots re-read; before it 4 366 and 1 372 $). Every other $ on this page, the neighbour rows and section 16 included, was counted before R5.
 The largest fall is one coin's evening on each range (TACUSDT 41.6 of 50.7 $, POWERUSDT 38.9 of 46.4 $); without that coin 6.9 | 6.7 % (version 4, 4 ms, **no brake**).
+
+v14 corrects C's section and adds its rows to «Ours, not the exchange's» (`tk1125-critic-2027-01-01-new-variant.md`, F1 - F6). Texts only: C stays frozen, nothing in its trade or version 4's changed.
 
 v13 adds 16A.15 - 27: what the written bot does that no sentence held (contracts, size by step, clock, lost prints, the resting stop, the guard). Nothing in version 4's trade changed.
 
@@ -239,17 +241,29 @@ MAGMAUSDT short, 28 December 2026, UTC; version 4, road 4 ms, no brake; price st
 
 `H-639`, `H-642`; the frozen cell `d4 life=40 caps=300 room=500`, launch brake, 4 ms, judged at the **send** (`double-set.md`, `double-days.md`). Code: master `af3c070d5` (the line numbers below are of it), `resting=on`: master `41972b5ec`; rows are replayed by `alpha-rows` (`looks/lots/src/`), the sticks' lots come from `looks/src/assembly/rows/sticks/`.
 
-**Figures (backtest).** February - July | 1 October - 18 December: 8 170 | 1 701 $ (version 4: 4 387 | 1 370), fall 7.17 | 5.88 %. 1 February - 29 December, one deposit: x 1.66 of version 4, fall 7.25 against 7.17 %; on the 72 days it was not chosen on x 1.44, fall 6.73 against 6.38 %. With every sent order holding its room, as a robot must: 8 143 | 1 643 $, falls the same; 1 February - 29 December 11 731 $ against version 4's 7 082 (x 1.66), the 72 days 1 950 against 1 404 (x 1.39). Version 4 stays the first robot.
+**Figures (backtest).** February - July | 1 October - 18 December: 8 170 | 1 701 $ (version 4: 4 387 | 1 370), fall 7.17 | 5.88 %. 1 February - 29 December, one deposit: x 1.66 of version 4, fall 7.25 against 7.17 %; on the 72 days it was not chosen on x 1.44, fall 6.73 against 6.38 %. With every sent order holding its room, as a robot must: 8 143 | 1 643 $, falls the same; 1 February - 29 December 11 731 $ against version 4's 7 082 (x 1.66), the 72 days 1 950 against 1 404 (x 1.39). **The bot trades version 4. C has no order code yet:** the bot only notes the 3 - 5 % sticks it sees (`Note::Stick`, `bot/src/main_loop.rs:740`); the 300 $ ceiling, the 40 ms cancel, the shared room and the refusal are not written. **C is not chosen by the owner:** whether it joins is his word, none is given (`launch.md`, «Ladder»). Before any order of C: a blind rebuild from this section alone (critic, F7).
+
+**The year to 31.12, as a robot must count it** (1 February - 31 December, one 500 $ deposit, mean of four grids, launch brake, 4 ms, every sent order holding its room):
+
+| | largest fall % | risk / reward | $ | February - August $ | September - December $ | source |
+|---|---|---|---|---|---|---|
+| **C** | 7.27 | 1.85 | **11 910** | 9 393 | 2 517 | `dec31.md`, table «all»; split: the critic's replay |
+| version 4 | 7.17 | 2.01 | 7 158 | 5 088 | 2 070 | the same |
+| B (registered; version 4 beside the stick) | 7.83 | 1.86 | 12 622 | - | - | the critic's replay; to 29.12 `room-left.md`: 7.83 / 1.85 / 12 442 against C's 11 731 |
+
+C over version 4: x 1.66 on the year, **x 1.85 February - August, x 1.22 September - December**.
+**The fall equals version 4's at 4 ms only** (C | version 4): 3 ms 7.2 | 6.1 %, 6 ms **13.5 | 8.3 %**, every stop at the market at once **10.4 | 7.7 %** (3 and 6 ms: filled orders only, to 29.12).
 
 **2025, read once 31.12 (PS-1576): keep, not a pass** (29 June - 11 December, 166 days, 4 ms, every sent order holding its room; `double-2025/result.md`, `tk1125-critic-2026-12-31-doubling-2025.md`). Read on version 4's borders of 8.3; with F's doubled borders not read.
 
 | 2025 | largest fall % | risk / reward | $ | bad case % |
 |---|---|---|---|---|
 | C | 10.23 | 1.77 | 2 951 | 13.0 |
+| B (registered; too few to judge) | 10.17 | 1.76 | 3 007 | 13.0 |
 | version 4 | 9.10 | 1.84 | 2 107 | 11.4 |
 
 ### What differs from version 4
-Version 4's orders go unchanged. Beside them a second stream, the **sticks**:
+Version 4's rules are unchanged; **about 550 of its 2 612 lots a grid are not taken beside the sticks** (in C version 4 earns 5 399 $ in place of 7 158). Beside it a second stream, the **sticks**:
 
 | step | the stick's order | code |
 |---|---|---|
@@ -291,6 +305,7 @@ Every input of a stick's send but one (the first row) is in hand at the send: th
 | the size cut by the prints of the second after the fill (8.2) | a lot: cuts only, 80 of 2 156 \| 32 of 584 sticks; in the room, which holds the cut size: for us, 0 \| 13 $ |
 | a coin's first day takes its own day's step (1.2) | version 4: 27 \| 3 lots a grid, for us 75 \| 14 $; not counted for C |
 | (not look-ahead) first-ms fills missed | C 6 918 \| 1 094 $ against 8 170 \| 1 701 |
+| (not look-ahead) **the year's largest lot is in neither fall**: 4 September 12:30:11 UTC, ROBOUSDT long, refused on all four grids because CFGUSDT held 366 of the 500 $: version 4's 380 $ order -15.1 % = -57.5 $, C's 300 $ stick -12.1 % = -36.2 $ | had it been taken: **largest fall C 9.34 %, version 4 13.21 %** (the critic's record). A re-run that lets only ROBOUSDT's orders in beside the full room gives 10.08 and 14.19 %; the record's way is not written down |
 
 Everything in version 4's list below holds for the sticks too; its $ are not counted for C.
 
@@ -337,6 +352,19 @@ Everything in version 4's list below holds for the sticks too; its $ are not cou
 | 10 % stop-from-best, no factor | 8.3 | us | neighbours not read |
 | brake 4 / 2 % | 14 | us | on at 3 - 6 %, let go at 1 - 3 %: fall 7.0 - 7.8 \| 6.7 - 8.2 % |
 | brake 7 / 3.5 % | 14 | us | does not move the fall on the seen days (20 \| 22 lots a grid at a quarter, -38 \| -40 $); on 2025 about 134 of 1 360 lots; kept for a broken robot |
+
+**C's own numbers** (the sticks and the shared room; C, 1 February - 31 December, 4 ms, brake, sent orders holding room; largest fall % / risk-reward / $, C as it stands 7.27 / 1.85 / 11 910; `tk1125-critic-2027-01-01-new-variant.md`, section 1):
+
+| number | who chose | neighbours read |
+|---|---|---|
+| sticks from **3 %** | us, invented; found on October - December (H-539). **Not checked as a detector** | 3.25: 7.67 / 1.86 / 11 135; 3.5: 7.24 / 1.89 / 10 656; 4: 7.43 / 1.92 / 9 338; under 3 not counted: an edge of the data, not a top |
+| **300 $** at most | us, invented as insurance, chosen on February - July | 250: 6.88 / 1.85 / 11 103; 350: 7.66 / 12 706; 400: 8.69 / 13 312; 500: 10.35 / 14 099 |
+| **40 ms** of life | us, invented after the $, then checked | 20: 7.38 / 11 753; 30: 7.38 / 11 822; 60: 7.24 / 11 921 |
+| the sticks' **60 s** quiet | us, against his «таймер мне совсем не нравится». **Not checked as a detector** | 120: 7.17 / 11 785; 300: 7.17 / 11 534; 900: 7.17 / 11 091; shorter not counted |
+| **500 $ shared** by both streams | his deposit, the sharing ours | 400: 7.17 / 11 798; 600: 7.32 / 12 010; 1 000: **10.71** / 12 082 |
+| **who waits for whom**: a stick for version 4's lot, version 4 for the stick | us. **Version 4 waiting is not checked as a detector**: it drops 534 filled version 4 orders a grid worth +1 984 $ | B (version 4 beside the stick) 7.83 / 12 622; A 8.70 / 13 104; who goes first in one ms: 7.27 / 11 918. C stays frozen, B is read beside it |
+
+The coin's step (1.3) for the sticks and «off the list longs only» are version 4's, carried over to C and **not checked as a detector** on the sticks.
 
 ## Known only afterwards: what the backtest uses that a robot does not have then
 | what | where | which way it errs, $ February - July \| October - 18 December |
