@@ -17,6 +17,7 @@ use std::sync::Mutex;
 use alpha::breakout::xgrid::xcols::{date_of_day, read_day_file, Day};
 use alpha::wickentry::blowlist::grid_step;
 use alpha::wickentry::macd::{bar_end, bar_of, MacdState};
+use alpha::wickwalk::num::f64_from_i64;
 use alpha_rows::table::{Exit, Lot, Stream, Table};
 use anyhow::{Context, Result};
 
@@ -45,10 +46,26 @@ struct Tape {
 
 impl Tape {
     fn extend(&mut self, d: &Day, from: usize, to: usize) {
-        self.t.extend_from_slice(&d.t[from..to]);
-        self.p.extend_from_slice(&d.p[from..to]);
-        self.v.extend_from_slice(&d.v[from..to]);
-        self.bm.extend_from_slice(&d.bm[from..to]);
+        self.t.extend(d.t.iter().take(to).skip(from));
+        self.p.extend(d.p.iter().take(to).skip(from));
+        self.v.extend(d.v.iter().take(to).skip(from));
+        self.bm.extend(d.bm.iter().take(to).skip(from));
+    }
+
+    fn ms(&self, i: usize) -> i64 {
+        self.t.get(i).copied().unwrap_or(i64::MAX)
+    }
+
+    fn e8(&self, i: usize) -> i64 {
+        self.p.get(i).copied().unwrap_or(0)
+    }
+
+    fn usd(&self, i: usize) -> f64 {
+        self.v.get(i).copied().unwrap_or(0.0)
+    }
+
+    fn maker(&self, i: usize) -> bool {
+        self.bm.get(i).copied().unwrap_or(false)
     }
 
     /// The first print at or after `ms`.
@@ -57,7 +74,7 @@ impl Tape {
     }
 
     fn px(&self, i: usize) -> f64 {
-        self.p[i] as f64
+        f64_from_i64(self.e8(i))
     }
 
     /// A market order of `usd` from print `from`: the next prints whose taker took our side (`sold` = the taker sold) until the
@@ -66,19 +83,19 @@ impl Tape {
         let mut i = from;
         let (mut got, mut coins, mut first) = (0.0, 0.0, None);
         while i < self.t.len() {
-            if self.bm[i] == sold {
-                let (t0, _) = *first.get_or_insert((self.t[i], i));
-                if self.t[i] >= t0 + 1_000 {
+            if self.maker(i) == sold {
+                let (t0, _) = *first.get_or_insert((self.ms(i), i));
+                if self.ms(i) >= t0 + 1_000 {
                     break;
                 }
-                let take = self.v[i].min(usd - got);
+                let take = self.usd(i).min(usd - got);
                 got += take;
                 coins += take / self.px(i);
                 if got >= usd - 1e-9 {
                     break;
                 }
             }
-            if first.is_none() && self.t[i] > self.t[from.min(self.t.len() - 1)] + 60_000 {
+            if first.is_none() && self.ms(i) > self.ms(from.min(self.t.len() - 1)) + 60_000 {
                 break;
             }
             i += 1;
@@ -87,7 +104,7 @@ impl Tape {
             Some((t, at)) if coins > 0.0 => (t, got / coins, got, at),
             _ => {
                 let last = from.min(self.t.len() - 1);
-                (self.t[last], self.px(last), 0.0, last)
+                (self.ms(last), self.px(last), 0.0, last)
             }
         }
     }
@@ -124,14 +141,14 @@ fn colour(tape: &Tape, fill: i64, sd: f64, off: i64) -> i64 {
     let k = tape.at(fill - WARM_MS);
     let end = fill + HOLD_MS;
     let mut i = k;
-    let mut b = bar_of(tape.t[k.min(tape.t.len() - 1)], off, BAR);
+    let mut b = bar_of(tape.ms(k.min(tape.t.len() - 1)), off, BAR);
     let fill_bar = bar_of(fill, off, BAR);
     let mut close = tape.px(k.min(tape.t.len() - 1));
     let mut macd = MacdState::new(12, 104, 42);
     let (mut prev, mut crossed) = (0.0, false);
     while bar_end(b, off, BAR) <= end {
         let be = bar_end(b, off, BAR);
-        while i < tape.t.len() && tape.t[i] < be {
+        while i < tape.t.len() && tape.ms(i) < be {
             close = tape.px(i);
             i += 1;
         }
@@ -154,15 +171,15 @@ fn colour(tape: &Tape, fill: i64, sd: f64, off: i64) -> i64 {
 fn exits(tape: &Tape, e: &Entry, g: Ground, coin: &str, grid: u32, off: i64) -> Lot {
     let sd = f64::from(e.sd);
     let level = e.p_in * (1.0 - sd * e.s);
-    let step = g.step as f64;
+    let step = f64_from_i64(g.step);
     // a long sells into takers who sell
     let sold = e.sd > 0;
     let decide = colour(tape, e.fill, sd, off);
     let mut stop = None;
     let mut i = e.from;
-    while i < tape.t.len() && tape.t[i] <= decide {
+    while i < tape.t.len() && tape.ms(i) <= decide {
         if sd * (tape.px(i) - level) <= level * 1e-12 {
-            stop = Some(tape.t[i]);
+            stop = Some(tape.ms(i));
             break;
         }
         i += 1;
@@ -192,10 +209,10 @@ fn exits(tape: &Tape, e: &Entry, g: Ground, coin: &str, grid: u32, off: i64) -> 
             } else {
                 // the limit at the level for 100 ms, filled by the other side's takers a whole step past it
                 let (mut j, mut got, mut last) = (tape.at(fired + g.x), 0.0, fired + g.x);
-                while j < tape.t.len() && tape.t[j] < fired + g.x + 100 && got < coins {
-                    if tape.bm[j] != sold && sd * (tape.px(j) - level) >= step - 1e-6 {
-                        got += tape.v[j] / (tape.px(j) / E8);
-                        last = tape.t[j];
+                while j < tape.t.len() && tape.ms(j) < fired + g.x + 100 && got < coins {
+                    if tape.maker(j) != sold && sd * (tape.px(j) - level) >= step - 1e-6 {
+                        got += tape.usd(j) / (tape.px(j) / E8);
+                        last = tape.ms(j);
                     }
                     j += 1;
                 }
@@ -232,12 +249,12 @@ fn exits(tape: &Tape, e: &Entry, g: Ground, coin: &str, grid: u32, off: i64) -> 
         share = 1.0 / 3.0;
         let mut left = 4.0 * 500.0 * share / (e.p_in / E8);
         let mut j = tape.at(e.fill + 2 * g.x);
-        while j < tape.t.len() && tape.t[j] < limit.t && left > 0.0 {
-            if tape.bm[j] != sold && sd * (tape.px(j) - price) >= step - 1e-6 {
-                let c = tape.v[j] / (tape.px(j) / E8);
+        while j < tape.t.len() && tape.ms(j) < limit.t && left > 0.0 {
+            if tape.maker(j) != sold && sd * (tape.px(j) - price) >= step - 1e-6 {
+                let c = tape.usd(j) / (tape.px(j) / E8);
                 let c = c.min(left);
                 left -= c;
-                quals.push((tape.t[j], c));
+                quals.push((tape.ms(j), c));
             }
             j += 1;
         }
@@ -279,18 +296,19 @@ fn blows(tape: &Tape, from: usize, to: usize, pct: i64, last: &mut [Option<i64>;
     let mut out = Vec::new();
     let mut j = 0;
     for i in from..to {
-        let t = tape.t[i];
-        while j < tape.t.len() && tape.t[j] <= t - 1_000 {
+        let t = tape.ms(i);
+        while j < tape.t.len() && tape.ms(j) <= t - 1_000 {
             j += 1;
         }
         let Some(r) = j.checked_sub(1) else { continue };
-        let (p, rp) = (tape.p[i], tape.p[r]);
-        for (side, sd, hit) in [
-            (0, 1_i8, p * 100 <= rp * (100 - pct)),
-            (1, -1_i8, p * 100 >= rp * (100 + pct)),
-        ] {
-            if hit && last[side].is_none_or(|x| t - x > QUIET_MS) {
-                last[side] = Some(t);
+        let (p, rp) = (tape.e8(i), tape.e8(r));
+        let hits = [
+            (1_i8, p * 100 <= rp * (100 - pct)),
+            (-1_i8, p * 100 >= rp * (100 + pct)),
+        ];
+        for (quiet, (sd, hit)) in last.iter_mut().zip(hits) {
+            if hit && quiet.is_none_or(|x| t - x > QUIET_MS) {
+                *quiet = Some(t);
                 out.push(Blow { sd, i, j: r });
             }
         }
@@ -300,18 +318,18 @@ fn blows(tape: &Tape, from: usize, to: usize, pct: i64, last: &mut [Option<i64>;
 
 /// The furthest price of the prints `a..=b` against the side.
 fn extreme(tape: &Tape, a: usize, b: usize, sd: i8) -> i64 {
-    let span = &tape.p[a..=b.max(a).min(tape.p.len() - 1)];
+    let span = &tape.e8(a..=b.max(a).min(tape.p.len() - 1));
     let x = if sd > 0 {
         span.iter().min()
     } else {
         span.iter().max()
     };
-    x.copied().unwrap_or(tape.p[a])
+    x.copied().unwrap_or(tape.e8(a))
 }
 
 /// (listed, still): the list by the day's price step, the still line by the 240 complete minutes before the stick's minute.
 fn class(tape: &Tape, t: i64, price: f64, step: i64, sd: i8) -> (bool, bool) {
-    let listed = step > 0 && (step as f64) / price < 0.000_1;
+    let listed = step > 0 && f64_from_i64(step) / price < 0.000_1;
     if listed || sd < 0 {
         return (listed, false);
     }
@@ -320,9 +338,9 @@ fn class(tape: &Tape, t: i64, price: f64, step: i64, sd: i8) -> (bool, bool) {
     let (mut lo, mut hi) = (i64::MAX, i64::MIN);
     for k in a..b {
         // the last print of its minute
-        if k + 1 >= b || tape.t[k + 1].div_euclid(60_000) != tape.t[k].div_euclid(60_000) {
-            lo = lo.min(tape.p[k]);
-            hi = hi.max(tape.p[k]);
+        if k + 1 >= b || tape.ms(k + 1).div_euclid(60_000) != tape.ms(k).div_euclid(60_000) {
+            lo = lo.min(tape.e8(k));
+            hi = hi.max(tape.e8(k));
         }
     }
     let still = lo <= hi && (hi - lo) * 10 < lo;
@@ -333,27 +351,27 @@ fn class(tape: &Tape, t: i64, price: f64, step: i64, sd: i8) -> (bool, bool) {
 fn matching(tape: &Tape, fill: i64, sold: bool, our: f64, sd: f64) -> f64 {
     let (a, b) = (tape.at(fill), tape.at(fill + 1_000));
     (a..b)
-        .filter(|&k| tape.bm[k] == sold && sd * (tape.px(k) - our) <= 0.0)
-        .map(|k| tape.v[k])
+        .filter(|&k| tape.maker(k) == sold && sd * (tape.px(k) - our) <= 0.0)
+        .map(|k| tape.usd(k))
         .sum()
 }
 
 /// H-650: the exchange's trailing order, alive `place` ms after the 5 % print, that buys at market `act` ms after its trigger.
 fn trailing(tape: &Tape, b: Blow, place: i64, act: i64, still: bool) -> Option<Entry> {
     let sd = f64::from(b.sd);
-    let (t5, rp) = (tape.t[b.i], tape.p[b.j]);
-    let level = rp as f64 * (1.0 - sd * 0.05);
+    let (t5, rp) = (tape.ms(b.i), tape.e8(b.j));
+    let level = f64_from_i64(rp) * (1.0 - sd * 0.05);
     let alive = t5 + place;
     let mut k = tape.at(alive + 1);
     let mut ext: Option<i64> = None;
     let fired = loop {
-        if k >= tape.t.len() || tape.t[k] > alive + ORDER_MS {
+        if k >= tape.t.len() || tape.ms(k) > alive + ORDER_MS {
             return None;
         }
-        let p = tape.p[k];
+        let p = tape.e8(k);
         match ext {
             None => {
-                if sd * (p as f64 - level) <= 0.0 {
+                if sd * (f64_from_i64(p) - level) <= 0.0 {
                     ext = Some(p);
                 }
             }
@@ -377,12 +395,13 @@ fn trailing(tape: &Tape, b: Blow, place: i64, act: i64, still: bool) -> Option<E
     let from = if act == 0 {
         fired + 1
     } else {
-        tape.at(tape.t[fired] + act)
+        tape.at(tape.ms(fired) + act)
     };
     if from >= tape.t.len() {
         return None;
     }
-    let stick = |upto: usize| (extreme(tape, b.j, upto, b.sd) as f64 / rp as f64 - 1.0).abs();
+    let stick =
+        |upto: usize| (f64_from_i64(extreme(tape, b.j, upto, b.sd)) / f64_from_i64(rp) - 1.0).abs();
     let s = (0.25 * stick(fired)).clamp(0.003, 0.05);
     let want = (5.0 / (s + 2.0 * TAKER)).min(500.0);
     let (fill, price, got, at) = tape.market(from, buyer_side, want);
@@ -412,9 +431,9 @@ enum Early {
 
 fn early(tape: &Tape, b: Blow, flight: i64, step: i64, still: bool) -> Early {
     let sd = f64::from(b.sd);
-    let (t4, rp) = (tape.t[b.i], tape.p[b.j]);
-    let raw = rp as f64 * (1.0 - sd * 0.05);
-    let st = step.max(1) as f64;
+    let (t4, rp) = (tape.ms(b.i), tape.e8(b.j));
+    let raw = f64_from_i64(rp) * (1.0 - sd * 0.05);
+    let st = f64_from_i64(step.max(1));
     // rounded towards the extreme: never nearer to the market than 5 %
     let level = if b.sd > 0 {
         (raw / st + 1e-9).floor() * st
@@ -429,19 +448,19 @@ fn early(tape: &Tape, b: Blow, flight: i64, step: i64, still: bool) -> Early {
     }
     let sold = b.sd > 0;
     let mut k = after;
-    while k < tape.t.len() && tape.t[k] <= arrive + ORDER_MS {
-        let ms = tape.t[k];
+    while k < tape.t.len() && tape.ms(k) <= arrive + ORDER_MS {
+        let ms = tape.ms(k);
         let mut end = k;
         let (mut beyond, mut met) = (None, false);
-        while end < tape.t.len() && tape.t[end] == ms {
+        while end < tape.t.len() && tape.ms(end) == ms {
             if beyond.is_none() && sd * (tape.px(end) - level) < 0.0 {
                 beyond = Some(end);
             }
-            met |= tape.bm[end] == sold && sd * (tape.px(end) - level) <= 0.0;
+            met |= tape.maker(end) == sold && sd * (tape.px(end) - level) <= 0.0;
             end += 1;
         }
         if let (Some(x), true) = (beyond, met) {
-            let stick = (extreme(tape, b.j, x, b.sd) as f64 / rp as f64 - 1.0).abs();
+            let stick = (f64_from_i64(extreme(tape, b.j, x, b.sd)) / f64_from_i64(rp) - 1.0).abs();
             let s = (0.25 * stick).clamp(0.003, 0.05);
             let size = (5.0 / (s + MAKER + TAKER))
                 .min(500.0)
@@ -452,8 +471,8 @@ fn early(tape: &Tape, b: Blow, flight: i64, step: i64, still: bool) -> Early {
             // the stick's end: the furthest price before the price is 2 % back from it, a minute at most
             let mut last = extreme(tape, b.j, x, b.sd);
             let mut m = x;
-            while m < tape.t.len() && tape.t[m] <= ms + 60_000 {
-                let p = tape.p[m];
+            while m < tape.t.len() && tape.ms(m) <= ms + 60_000 {
+                let p = tape.e8(m);
                 last = if b.sd > 0 { last.min(p) } else { last.max(p) };
                 let back = if b.sd > 0 {
                     p * 100 >= last * 102
@@ -465,7 +484,7 @@ fn early(tape: &Tape, b: Blow, flight: i64, step: i64, still: bool) -> Early {
                 }
                 m += 1;
             }
-            let flying = sd * (level - last as f64) > 0.01 * last as f64;
+            let flying = sd * (level - f64_from_i64(last)) > 0.01 * f64_from_i64(last);
             return Early::Filled(
                 Box::new(Entry {
                     sd: b.sd,
@@ -599,11 +618,11 @@ impl Job<'_> {
         let (from, to) = span;
         let five = blows(tape, from, to, 5, quiet.0);
         for &b in &five {
-            let t5 = tape.t[b.i];
+            let t5 = tape.ms(b.i);
             let Some(range) = self.range(t5) else {
                 continue;
             };
-            let level = tape.p[b.j] as f64 * (1.0 - f64::from(b.sd) * 0.05);
+            let level = tape.px(b.j) * (1.0 - f64::from(b.sd) * 0.05);
             let (listed, still) = class(tape, t5, level, step, b.sd);
             if !listed && !still {
                 continue;
@@ -632,11 +651,11 @@ impl Job<'_> {
             }
         }
         for b in blows(tape, from, to, 4, quiet.1) {
-            let t4 = tape.t[b.i];
+            let t4 = tape.ms(b.i);
             let Some(range) = self.range(t4) else {
                 continue;
             };
-            let level = tape.p[b.j] as f64 * (1.0 - f64::from(b.sd) * 0.05);
+            let level = tape.px(b.j) * (1.0 - f64::from(b.sd) * 0.05);
             let (listed, still) = class(tape, t4, level, step, b.sd);
             if !listed && !still {
                 continue;
@@ -675,11 +694,13 @@ impl Job<'_> {
         // the control: version 4's stored lots, their entries as they are, sold by the same model
         for (range, flight, l) in stored.iter().map(|s| (&s.0, s.1, &s.2)) {
             // the 5 % move this order answers, and the extreme known at the send
-            let k = five.partition_point(|b| tape.t[b.i] <= l.send);
-            let blow = five[..k]
+            let k = five.partition_point(|b| tape.ms(b.i) <= l.send);
+            let blow = five
+                .get(..k)
+                .unwrap_or_default()
                 .iter()
                 .rev()
-                .find(|b| b.sd == l.sd && l.send - tape.t[b.i] <= 120_000);
+                .find(|b| b.sd == l.sd && l.send - tape.ms(b.i) <= 120_000);
             let (j, own) = match blow {
                 Some(b) => (b.j, true),
                 None => {
@@ -695,7 +716,7 @@ impl Job<'_> {
             });
             let upto = tape.at(l.send + 1).saturating_sub(1);
             let ext = extreme(tape, j.min(upto), upto, l.sd);
-            let s = (0.25 * (ext as f64 / tape.p[j] as f64 - 1.0).abs()).clamp(0.003, 0.05);
+            let s = (0.25 * (f64_from_i64(ext) / tape.px(j) - 1.0).abs()).clamp(0.003, 0.05);
             let p_in = l.p_in * E8;
             let sd = f64::from(l.sd);
             let size = (5.0 / (s + MAKER + TAKER)).min(500.0).min(matching(
@@ -711,7 +732,7 @@ impl Job<'_> {
             }
             let mut first = tape.at(l.fill);
             while first + 1 < tape.t.len()
-                && tape.t[first] == l.fill
+                && tape.ms(first) == l.fill
                 && sd * (tape.px(first) - p_in) >= 0.0
             {
                 first += 1;
@@ -760,13 +781,12 @@ fn save(t: &Table, dir: &Path) -> Result<()> {
 
 fn main() -> Result<()> {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    anyhow::ensure!(
-        a.len() > 4,
-        "usage: xent OUT THREADS SYMBOLS ROOTS TABLES..."
-    );
-    let out_dir = PathBuf::from(&a[0]);
-    let threads: usize = a[1].parse()?;
-    let symbols = std::fs::read_to_string(&a[2]).context("symbols")?;
+    let [out, threads, symbols, roots, tables @ ..] = a.as_slice() else {
+        anyhow::bail!("usage: xent OUT THREADS SYMBOLS ROOTS TABLES...");
+    };
+    let out_dir = PathBuf::from(out);
+    let threads: usize = threads.parse()?;
+    let symbols = std::fs::read_to_string(symbols).context("symbols")?;
     let mut coins: Vec<&str> = symbols
         .split([',', '\n', ' '])
         .map(str::trim)
@@ -777,7 +797,7 @@ fn main() -> Result<()> {
     // the ranges and version 4's stored lots
     let mut grounds: Vec<(String, i64, usize)> = Vec::new();
     let mut stored: HashMap<String, Vec<Stored>> = HashMap::new();
-    for path in &a[4..] {
+    for path in tables {
         let t = Table::read(Path::new(path))?;
         let at = match grounds.iter().position(|g| g.0 == t.ground) {
             Some(i) => i,
@@ -794,7 +814,7 @@ fn main() -> Result<()> {
         }
     }
     let job = Job {
-        roots: a[3].split(',').map(PathBuf::from).collect(),
+        roots: roots.split(',').map(PathBuf::from).collect(),
         ranges: grounds
             .iter()
             .map(|g| (g.1, i64::try_from(g.2).unwrap_or(0)))
