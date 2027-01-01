@@ -1,0 +1,18 @@
+lots by the news' lateness at their send, days with arrival stamps 9 (sums are a quarter of the four grids)
+sticks	lots on those days 316	with the coin's day stored 316
+version 4	lots on those days 172	with the coin's day stored 172
+sticks	0 - 4 ms	lots 41.0	$ 19.2	of each $ sent, bps 10.4	lot's bps half -78.3	won 39%
+sticks	4 - 5 ms	lots 19.0	$ 18.2	of each $ sent, bps 22.5	lot's bps half -33.4	won 42%
+sticks	5 - 8 ms	lots 10.0	$ -7.1	of each $ sent, bps -15.9	lot's bps half -67.5	won 30%
+sticks	8 - 16 ms	lots 3.0	$ 9.5	of each $ sent, bps 85.0	lot's bps half 214.9	won 67%
+sticks	16 - inf ms	lots 6.0	$ 35.5	of each $ sent, bps 138.5	lot's bps half 170.3	won 83%
+version 4	0 - 4 ms	lots 22.0	$ 125.8	of each $ sent, bps 180.8	lot's bps half 218.9	won 73%
+version 4	4 - 5 ms	lots 14.0	$ 53.3	of each $ sent, bps 126.4	lot's bps half 151.5	won 64%
+version 4	5 - 8 ms	lots 5.0	$ 34.9	of each $ sent, bps 236.0	lot's bps half 295.9	won 100%
+version 4	8 - 16 ms	lots 1.0	$ -4.9	of each $ sent, bps -182.0	lot's bps half -182.0	won 0%
+version 4	16 - inf ms	lots 1.0	$ 16.6	of each $ sent, bps 1064.8	lot's bps half 1065.2	won 100%
+the lots of the busy minutes, every table given
+all lots	lots 6209.8	$ 17565.2	of each $ sent, bps 80.9	lot's bps half 80.7	won 62%
+sends of 3+ coins in the minute (50 minutes)	lots 531.5	$ 919.2	of each $ sent, bps 57.8	lot's bps half 29.3	won 55%
+sends of 5+ coins in the minute (19 minutes)	lots 416.5	$ 743.0	of each $ sent, bps 59.8	lot's bps half 31.0	won 56%
+sends of 10+ coins in the minute (8 minutes)	lots 338.5	$ 575.8	of each $ sent, bps 55.9	lot's bps half 37.0	won 57%

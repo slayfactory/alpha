@@ -8,6 +8,7 @@ mod bgrid;
 mod exit_ahead;
 mod fastturn;
 mod longline;
+mod queues;
 mod riskset;
 mod stepchange;
 
@@ -35,6 +36,8 @@ enum Cmd {
     BounceGrid(Box<bgrid::Args>),
     /// TK-1125 H-616: the levers in one deposit (`assembly/`)
     Assembly(Box<assembly::Args>),
+    /// TK-1129: whose queue a late print waited in (`queues/`)
+    Queues(queues::Args),
 }
 
 fn main() -> Result<()> {
@@ -44,5 +47,6 @@ fn main() -> Result<()> {
         Cmd::FastTurn(a) => fastturn::run(&a),
         Cmd::BounceGrid(a) => bgrid::run(&a),
         Cmd::Assembly(a) => assembly::run(&a),
+        Cmd::Queues(a) => queues::run(&a),
     }
 }
