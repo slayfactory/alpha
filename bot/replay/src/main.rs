@@ -1,12 +1,20 @@
-//! `alpha-bot-replay engine | run | market | diff | prints`.
+//! `alpha-bot-replay engine | run | market | diff | prints | live | start | total | made | spoil`. A day from 31 December on is closed: `run`
+//! and `engine` take one only with `--live` and the date in `TK1129_DRY_DAY` (`day.sh` sets it for its own call), grid 0, no $.
 //!
 //! - `engine --day D.. --grid N --store S --sends F --lots F --orders F.. [--refused F..] --out T`
 //! - `run    --day D --grid N --store S [--books B..] [--refused F..] [--threads N] [--core stub] [--walk whole] --out T`: a `Bot` a coin, over the tape
 //! - `market --day D --grid N --store S [--threads N]`: one `Bot` for all coins on one core, its speed
-//! - `diff   --engine T.. --bot T.. [--lots only]`: `--lots` keeps the sends that filled
+//! - `diff   --engine T.. --bot T.. [--lots only] [--store S [--books B..]] [--money no]`: `--lots` keeps the sends that filled; without a store
+//!   the names that are held to the tape are not given; with the replay's book stores a market exit is priced again, exactly
 //! - `prints --day D --store S --coin C --from MS --to MS`
+//! - `live   --day D --sends F.. --events F.. --store S [--books B..] --replay T [--engine T] [--rows F..] [--archive F..] [--money [--order-usd N]]
+//!   [--count F --builds F]`: the dry run's record beside our replay and the engine
+//! - `start  --count F --at MS --build SHA --why ..`: the count begins anew; the old lines stay, closed by the reason
+//! - `total  --count F --builds F`: the sends that count toward the 100 of step (a)
+//! - `made   --day D --replay T --drop N --spoil N --hour H --out DIR`: a record made from a table, spoiled in three places
+//! - `spoil  --day D --engine T --bot T --store S [--books B..]`: both comparisons over spoiled copies of the tables, what each kind finds
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
@@ -17,9 +25,9 @@ use alpha_bot::main_loop::{Bot, Settings};
 use alpha_bot::sim::{NoBook, Road, Sim};
 use alpha_bot::types::{Coin, Print, Side, E8};
 use alpha_bot_replay::drive::{run as run_loop, Meta, Watch};
-use alpha_bot_replay::rows::{self, Row, RowKind};
-use alpha_bot_replay::tape::{self, Books, CoinDay, StoreDepth};
-use alpha_bot_replay::{engine, Core, Stub};
+use alpha_bot_replay::rows::{self, NoTape, Row, RowKind, Tape};
+use alpha_bot_replay::tape::{self, Books, CoinDay, StoreDepth, StoreTape};
+use alpha_bot_replay::{engine, live, spoil, Core, Stub};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 
 type Flags = HashMap<String, Vec<String>>;
@@ -29,6 +37,7 @@ fn flags(args: impl Iterator<Item = String>) -> Result<Flags> {
     let mut name = None;
     for a in args {
         if let Some(n) = a.strip_prefix("--") {
+            out.entry(n.to_string()).or_default();
             name = Some(n.to_string());
         } else {
             let n = name.clone().with_context(|| format!("stray {a}"))?;
@@ -70,13 +79,31 @@ fn write(f: &Flags, rows: &[Row]) -> Result<()> {
     Ok(())
 }
 
-fn days(f: &Flags) -> Result<Vec<i64>> {
-    many(f, "day").iter().map(|d| tape::day_of(d)).collect()
+/// The one closed day the caller has named for this call.
+fn opened() -> Option<String> {
+    std::env::var("TK1129_DRY_DAY").ok()
+}
+
+/// The days of `--day`, and whether one of them is a closed day opened for step (a): then grid 0 alone, no other core, no $.
+fn days(f: &Flags) -> Result<(Vec<i64>, bool)> {
+    let named = f.contains_key("live").then(opened).flatten();
+    let mut dry = false;
+    let mut days = Vec::new();
+    for d in many(f, "day") {
+        days.push(tape::day_of(d, named.as_deref())?);
+        dry |= d.as_str() >= tape::CLOSED_FROM;
+    }
+    ensure!(
+        !dry || (one(f, "grid")? == "0" && many(f, "core").is_empty()),
+        "a closed day: grid 0 and the bot's core alone"
+    );
+    Ok((days, dry))
 }
 
 fn engine_side(f: &Flags) -> Result<()> {
-    let t = engine::build(&engine::Args {
-        days: days(f)?,
+    let (days, dry) = days(f)?;
+    let mut t = engine::build(&engine::Args {
+        days,
         grid: one(f, "grid")?.parse()?,
         store: one(f, "store")?.into(),
         sends: std::fs::read_to_string(one(f, "sends")?)?,
@@ -88,6 +115,9 @@ fn engine_side(f: &Flags) -> Result<()> {
         "refusals of coins the store does not hold: {}",
         t.refused_outside
     );
+    if dry {
+        t.rows.iter_mut().for_each(|r| r.usd = 0);
+    }
     write(f, &t.rows)
 }
 
@@ -98,6 +128,14 @@ struct Job<'a> {
     grid: u32,
     stub: bool,
     as_engine: bool,
+}
+
+/// The days of `--day`, seen ones alone.
+fn seen(f: &Flags) -> Result<Vec<i64>> {
+    many(f, "day")
+        .iter()
+        .map(|d| tape::day_of(d, None))
+        .collect()
 }
 
 /// The grid's bar start past the quarter second (spec 0.4).
@@ -227,7 +265,8 @@ fn spread<T: Send>(
 }
 
 fn run(f: &Flags) -> Result<()> {
-    let [day] = days(f)?[..] else {
+    let (days, dry) = days(f)?;
+    let [day] = days[..] else {
         bail!("--day: one day a run");
     };
     let store = PathBuf::from(one(f, "store")?);
@@ -258,6 +297,9 @@ fn run(f: &Flags) -> Result<()> {
     }
     ensure!(n > 0, "no coin has a print of that day");
     all.sort_by(|a, b| (&a.coin, a.ms).cmp(&(&b.coin, b.ms)));
+    if dry {
+        all.iter_mut().for_each(|r| r.usd = 0);
+    }
     let [prints, stood, absent, failed] = sum;
     println!(
         "coins: {n}, prints: {prints}, exits without a book: {stood}, book moments not held: {absent}, book reads failed: {failed}"
@@ -267,7 +309,7 @@ fn run(f: &Flags) -> Result<()> {
 
 /// The whole market of a day through one loop on one core, in the order of time: how fast it goes, and the hardest second.
 fn market(f: &Flags) -> Result<()> {
-    let [day] = days(f)?[..] else {
+    let [day] = seen(f)?[..] else {
         bail!("--day: one day a run");
     };
     let store = PathBuf::from(one(f, "store")?);
@@ -366,7 +408,7 @@ fn rate(events: u64, wall: Duration) -> f64 {
 
 /// The tape of one coin between two ms: how a difference is read to the print.
 fn prints(f: &Flags) -> Result<()> {
-    let [day] = days(f)?[..] else {
+    let [day] = seen(f)?[..] else {
         bail!("--day: one day a run");
     };
     let store = PathBuf::from(one(f, "store")?);
@@ -394,11 +436,139 @@ fn prints(f: &Flags) -> Result<()> {
     Ok(())
 }
 
+fn tape_of(f: &Flags) -> Result<Box<dyn Tape>> {
+    Ok(if f.contains_key("store") {
+        let books = many(f, "books").iter().map(PathBuf::from).collect();
+        Box::new(StoreTape::new(Path::new(one(f, "store")?), books))
+    } else {
+        Box::new(NoTape)
+    })
+}
+
+/// The dry run's record of a day beside our replay and the engine; the day's lines of the running total.
+fn live_day(f: &Flags) -> Result<()> {
+    let date = one(f, "day")?;
+    let day = tape::day_of(date, opened().as_deref())?;
+    let mut record = live::Record::read(
+        &texts(many(f, "sends"))?,
+        &texts(many(f, "events"))?,
+        &texts(many(f, "rows"))?,
+    )?;
+    for path in many(f, "archive") {
+        // `<SYM>-trades-<DATE>.csv` or `<SYM>-aggTrades-<DATE>.csv`
+        let name = Path::new(path).file_name().and_then(|n| n.to_str());
+        let coin = name
+            .and_then(|n| {
+                n.split_once("-trades-")
+                    .or_else(|| n.split_once("-aggTrades-"))
+            })
+            .with_context(|| format!("{path}: not <SYM>-trades- or -aggTrades-<DATE>.csv"))?
+            .0;
+        record.archive(coin, &std::fs::read_to_string(path)?)?;
+    }
+    record.of_day(day);
+    println!(
+        "lines of the sends and the events read {}, used {}",
+        record.read,
+        record.read - record.unused.len()
+    );
+    let (minutes, starts) = record.ran(day);
+    println!("record of {date}: the program ran {minutes} of 1440 minutes, {starts} starts");
+    println!(
+        "the latest send of the day would have been late by {} ms",
+        record.latest(day)
+    );
+    let money = money(f)?;
+    let mut tape = tape_of(f)?;
+    let ours = table(many(f, "replay"))?;
+    let replay = live::compare_replay(&ours, &record, day, tape.as_mut(), money);
+    print!("{}", replay.text("replay"));
+    if !record.rows.is_empty() {
+        // Step (a) asks of the sends alone: the fills and exits are shown, not counted.
+        let report = rows::diff(&ours, &record.rows, tape.as_mut());
+        match report {
+            Ok(r) => print!(
+                "== the live lots' rows beside our replay's, not counted\n{}",
+                r.text(false)
+            ),
+            Err(e) => println!("== the live lots' rows: {e}"),
+        }
+    }
+    if !f.contains_key("engine") {
+        return Ok(());
+    }
+    let engine = table(many(f, "engine"))?;
+    let engine = live::compare_engine(&engine, &ours, &record, tape.as_mut(), money);
+    print!("{}", engine.text("engine"));
+    let Some(path) = many(f, "count").first() else {
+        return Ok(());
+    };
+    let old = std::fs::read_to_string(path).unwrap_or_default();
+    let (from, ..) = live::since(&old).with_context(|| {
+        format!("{path}: no start of the count (alpha-bot-replay start --count .. --at MS --build SHA --why ..)")
+    })?;
+    let lines = live::count_lines(date, from, &record, &engine, &replay);
+    let text = live::with_day(&old, date, from, lines);
+    std::fs::write(path, &text).with_context(|| path.clone())?;
+    print!("{}", live::total(&text, &builds(f)?)?);
+    Ok(())
+}
+
+/// `--money` judges the size too; `--order-usd N` = every order is this flat one.
+fn money(f: &Flags) -> Result<Option<live::Money>> {
+    if !f.contains_key("money") {
+        return Ok(None);
+    }
+    let order_usd = many(f, "order-usd")
+        .first()
+        .map(|v| v.parse::<i64>().map(|usd| usd * E8))
+        .transpose()?;
+    Ok(Some(live::Money { order_usd }))
+}
+
+fn builds(f: &Flags) -> Result<BTreeSet<String>> {
+    let path = one(f, "builds")?;
+    let text = std::fs::read_to_string(path).with_context(|| path.to_string())?;
+    Ok(live::named_builds(&text))
+}
+
+fn start(f: &Flags) -> Result<()> {
+    let path = one(f, "count")?;
+    let old = std::fs::read_to_string(path).unwrap_or_default();
+    let why = many(f, "why").join(" ");
+    let text = live::with_start(&old, one(f, "at")?.parse()?, one(f, "build")?, &why)?;
+    std::fs::write(path, text).with_context(|| path.to_string())
+}
+
+fn total(f: &Flags) -> Result<()> {
+    let path = one(f, "count")?;
+    let text = std::fs::read_to_string(path).with_context(|| path.to_string())?;
+    print!("{}", live::total(&text, &builds(f)?)?);
+    Ok(())
+}
+
+fn made(f: &Flags) -> Result<()> {
+    let date = one(f, "day")?;
+    let harm = live::Harm {
+        drop: one(f, "drop")?.parse()?,
+        spoil: one(f, "spoil")?.parse()?,
+        hour: one(f, "hour")?.parse()?,
+    };
+    let day = tape::day_of(date, opened().as_deref())?;
+    let (sends, events, rows) = live::made(&table(many(f, "replay"))?, day, harm);
+    let dir = Path::new(one(f, "out")?);
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(dir.join(format!("sends-{date}.tsv")), sends)?;
+    std::fs::write(dir.join(format!("events-{date}.log")), events)?;
+    std::fs::write(dir.join(format!("rows-{date}.tsv")), rows)?;
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let cmd = args
         .next()
-        .context("engine | run | market | diff | prints")?;
+        .context("engine | run | market | diff | prints | live | start | total | made | spoil")?;
     let f = flags(args)?;
     match cmd.as_str() {
         "engine" => engine_side(&f),
@@ -410,10 +580,22 @@ fn main() -> Result<()> {
             if f.contains_key("lots") {
                 (engine, bot) = rows::filled_only(&engine, &bot);
             }
-            let report = rows::diff(&engine, &bot)?;
-            print!("{}", report.text());
+            let report = rows::diff(&engine, &bot, tape_of(&f)?.as_mut())?;
+            print!("{}", report.text(!f.contains_key("money")));
             Ok(())
         }
-        other => bail!("{other}: engine | run | market | diff | prints"),
+        "live" => live_day(&f),
+        "total" => total(&f),
+        "start" => start(&f),
+        "made" => made(&f),
+        "spoil" => spoil::run(
+            tape::day_of(one(&f, "day")?, None)?,
+            &table(many(&f, "engine"))?,
+            &table(many(&f, "bot"))?,
+            tape_of(&f)?.as_mut(),
+        ),
+        other => {
+            bail!("{other}: engine | run | market | diff | prints | live | start | total | made | spoil")
+        }
     }
 }

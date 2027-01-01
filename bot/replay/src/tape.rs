@@ -1,5 +1,6 @@
 //! The two stores, read by the engine's own readers: the tick store (a coin's day and the day before it) and the book store (spec 11.4).
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use alpha::wickentry::blowlist::grid_step;
@@ -11,16 +12,25 @@ use alpha_bot::types::{Coin, Print, Px, Qty, Side, Usd};
 use anyhow::{ensure, Context, Result};
 use sitecount::book::through_tape;
 
+use crate::rows::Tape;
+
 const HOUR_MS: i64 = 3_600_000;
 /// A book older than this is none (spec 11.4).
 const MAX_AGE_MS: i64 = 2_000;
+/// 16A.13: no print on any connection for this long.
+const SILENT_MS: i64 = 1_000;
 /// Warm-up before midnight: over the 240 minutes of the still rule, which hold the 1 040 s of the MACD.
 const WARM_MS: i64 = 261 * 60_000;
 
-/// The epoch day of `2026-04-14`. Only days the study has seen are read: 1 February - 30 December 2026.
-pub fn day_of(date: &str) -> Result<i64> {
+/// The first day the study has not seen: opened one at a time, by name, for step (a) alone.
+pub const CLOSED_FROM: &str = "2026-12-31";
+
+/// The epoch day of `2026-04-14`. Only days the study has seen are read: 1 February - 30 December 2026. `opened`: the one later
+/// day `day.sh` names for its own call (`TK1129_DRY_DAY`), to set the robot's record beside the backtest of the same day.
+pub fn day_of(date: &str, opened: Option<&str>) -> Result<i64> {
+    let dry = date >= CLOSED_FROM && opened == Some(date);
     ensure!(
-        ("2026-02-01"..="2026-12-30").contains(&date),
+        dry || ("2026-02-01"..CLOSED_FROM).contains(&date),
         "{date}: a closed day"
     );
     let d = chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").context("not a date")?;
@@ -115,6 +125,182 @@ pub fn load(tape: &Path, sym: &str, id: Coin, day: i64) -> Option<CoinDay> {
         whole: !prior.is_empty(),
         lot,
     })
+}
+
+/// The prints of the store as the names of `rows.rs` ask them, a coin's day loaded once.
+pub struct StoreTape {
+    store: PathBuf,
+    days: HashMap<(String, i64), Option<CoinDay>>,
+    books: Vec<PathBuf>,
+    walks: HashMap<String, Books>,
+    /// day -> the stretches of a second or more with no print of any coin, from the warm-up before it.
+    quiet: HashMap<i64, Vec<(i64, i64)>>,
+}
+
+impl StoreTape {
+    /// `books`: the book stores the replay priced with; none = market exits are held to the prints alone.
+    pub fn new(store: &Path, books: Vec<PathBuf>) -> Self {
+        StoreTape {
+            store: store.to_path_buf(),
+            days: HashMap::new(),
+            books,
+            walks: HashMap::new(),
+            quiet: HashMap::new(),
+        }
+    }
+
+    fn day(&mut self, coin: &str, ms: i64) -> Option<&CoinDay> {
+        let day = ms.div_euclid(DAY_MS);
+        self.days
+            .entry((coin.to_string(), day))
+            .or_insert_with(|| load(&self.store, coin, Coin(0), day))
+            .as_ref()
+    }
+
+    fn times(&mut self, coin: &str, from: i64, to: i64) -> Option<Vec<i64>> {
+        let prints = &self.day(coin, to)?.prints;
+        let first = prints.partition_point(|p| p.t_ms < from);
+        let inside = prints.iter().skip(first).take_while(|p| p.t_ms <= to);
+        Some(inside.map(|p| p.t_ms).collect())
+    }
+}
+
+impl StoreTape {
+    /// Every coin of the store read once a day, a bit a ms: the same claim asked a hundred times reads nothing again.
+    fn gaps(&mut self, day: i64) -> Option<&Vec<(i64, i64)>> {
+        if !self.quiet.contains_key(&day) {
+            let start = day * DAY_MS - WARM_MS;
+            let mut heard = vec![0u64; usize::try_from((DAY_MS + WARM_MS) / 64 + 1).ok()?];
+            for coin in coins(&self.store).ok()? {
+                let Some(d) = load(&self.store, &coin, Coin(0), day) else {
+                    continue;
+                };
+                for p in &d.prints {
+                    let at = usize::try_from(p.t_ms - start).unwrap_or(0);
+                    if let Some(word) = heard.get_mut(at / 64) {
+                        *word |= 1 << (at % 64);
+                    }
+                }
+            }
+            let mut gaps = Vec::new();
+            let mut last = None;
+            let mut ms = start;
+            for word in heard {
+                let mut left = word;
+                while left != 0 {
+                    let t = ms + i64::from(left.trailing_zeros());
+                    if let Some(l) = last.filter(|l| t - l >= SILENT_MS) {
+                        gaps.push((l, t));
+                    }
+                    last = Some(t);
+                    left &= left - 1;
+                }
+                ms += 64;
+            }
+            self.quiet.insert(day, gaps);
+        }
+        self.quiet.get(&day)
+    }
+}
+
+/// Whether the times hold a gap of a silence or more.
+fn quiet(times: &mut [i64]) -> bool {
+    times.sort_unstable();
+    times
+        .windows(2)
+        .any(|w| matches!(w, [a, b] if b - a >= SILENT_MS))
+}
+
+impl Tape for StoreTape {
+    fn range(&mut self, coin: &str, from: i64, to: i64) -> Option<(i64, i64)> {
+        let prints = &self.day(coin, to)?.prints;
+        let first = prints.partition_point(|p| p.t_ms < from);
+        prints
+            .iter()
+            .skip(first)
+            .take_while(|p| p.t_ms <= to)
+            .fold(None, |r, p| {
+                let (low, high) = r.unwrap_or((p.px, p.px));
+                Some((low.min(p.px), high.max(p.px)))
+            })
+    }
+
+    fn whole_before(&mut self, coin: &str, ms: i64) -> Option<bool> {
+        self.day(coin, ms).map(|d| d.whole)
+    }
+
+    fn first_from(&mut self, coin: &str, ms: i64) -> Option<i64> {
+        let prints = &self.day(coin, ms)?.prints;
+        let first = prints.partition_point(|p| p.t_ms < ms);
+        prints.get(first).map(|p| p.t_ms)
+    }
+
+    fn passed(&mut self, coin: &str, side: Side, px: i64, step: i64, ms: i64) -> Option<bool> {
+        let prints = &self.day(coin, ms)?.prints;
+        let first = prints.partition_point(|p| p.t_ms < ms);
+        let past = px + side.sign() * step;
+        Some(
+            prints
+                .iter()
+                .skip(first)
+                .take_while(|p| p.t_ms == ms)
+                .any(|p| p.taker_buy == (side == Side::Long) && !side.worse(p.px, past)),
+        )
+    }
+
+    fn silent(&mut self, from: i64, to: i64) -> Option<bool> {
+        let (from, to) = (from - SILENT_MS, to);
+        let mut heard = Vec::new();
+        for coin in ["BTCUSDT", "ETHUSDT", "SOLUSDT"] {
+            heard.extend(self.times(coin, from, to)?);
+        }
+        if !quiet(&mut heard) {
+            return Some(false);
+        }
+        // The three were quiet for a second: every other coin has to be too.
+        let gaps = self.gaps(to.div_euclid(DAY_MS))?;
+        Some(gaps.iter().any(|&(a, b)| a >= from && b <= to))
+    }
+
+    fn run_up(&mut self, coin: &str, ms: i64) -> Vec<(i64, i64, i64)> {
+        let Some(day) = self.day(coin, ms) else {
+            return Vec::new();
+        };
+        let to = day.prints.partition_point(|p| p.t_ms < ms);
+        let from = day.prints.partition_point(|p| p.t_ms < ms - 1_000);
+        let prints = day.prints.iter().enumerate().skip(from.saturating_sub(1));
+        prints
+            .take((to + 1).saturating_sub(from.saturating_sub(1)))
+            .map(|(n, p)| (i64::try_from(n).unwrap_or(0), p.t_ms, p.px))
+            .collect()
+    }
+
+    fn market(&mut self, coin: &str, side: Side, coins: i64, ms: i64) -> Option<Vec<i64>> {
+        if self.books.is_empty() {
+            return None;
+        }
+        // A long is sold to sellers' prints.
+        let tape = self
+            .day(coin, ms)?
+            .prints
+            .iter()
+            .rev()
+            .skip_while(|p| p.t_ms > ms)
+            .take_while(|p| p.t_ms == ms)
+            .find(|p| p.taker_buy != (side == Side::Long))?
+            .px;
+        let dirs = &self.books;
+        let walk = self
+            .walks
+            .entry(coin.to_string())
+            .or_insert_with(|| Books::new(dirs.clone(), coin));
+        let mut prices = vec![tape];
+        if let Some(px) = walk.sale(Coin(0), side, coins, ms, tape) {
+            // Never better than the print (`sim.rs`).
+            prices.push(if side.worse(px, tape) { px } else { tape });
+        }
+        Some(prices)
+    }
 }
 
 /// The book the replay prices with; `whole` hears the size of a sent order.
