@@ -88,9 +88,9 @@ impl Source {
             self.folder = None;
             json!({"absent": true, "generated_ms": now, "money": self.money})
         };
-        if self.pulled {
-            out["pulled"] = json!(true);
-            out["pulled_ms"] = json!(pulled_ms);
+        if let Some(o) = out.as_object_mut().filter(|_| self.pulled) {
+            o.insert("pulled".into(), json!(true));
+            o.insert("pulled_ms".into(), json!(pulled_ms));
         }
         Ok(out)
     }
