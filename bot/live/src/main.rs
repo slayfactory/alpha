@@ -566,8 +566,7 @@ fn drive<C: LiveCore + Send + 'static>(
         &shared,
         cmd_rx,
         (conns, spin, cpu),
-        line,
-        off,
+        (line, off),
     )?;
     let (started, cpu_at_start) = (now_ns(), process_cpu_ns());
 
@@ -718,8 +717,8 @@ fn first_thread<C: LiveCore + Send + 'static>(
     shared: &Arc<Shared>,
     cmds: Receiver<Cmd>,
     (conns, spin, cpu): (usize, bool, Option<usize>),
-    line: Line,
-    off: Option<Vec<u16>>,
+    // the dry run's delay line; the coins the full line hears and the core does not (`lines full+ours`)
+    (line, off): (Line, Option<Vec<u16>>),
 ) -> std::io::Result<std::thread::JoinHandle<std::io::Result<()>>> {
     // The core's memory is asked for here, before the start; the thread owns it to the end.
     let mut engine = Engine::new(sym, core, ring, shared.clone(), cmds, conns, spin);

@@ -86,10 +86,61 @@ What else used those prints:
 | census row | counts the 515 only (else some 320 would stand for ever as «no print») |
 | the day's record | no longer holds those contracts' prints; the public archive has them |
 
-## Next (state at 13:42 UTC, 1 January 2027)
+## 3. Results (1 January 2027; measured)
 
-- Runs on srv: run 1 (old sets) `/data/tk1129-lines/20270101-1302.csv`, ends about 14:02; run 2 (the 482 sets) starts by itself
-  (unit `tk1129-lines-next`), file `/data/tk1129-lines/<start>.csv`, ends about 15:05.
-- After both: `ssh srv /data/tk1129-lines/bin/lines-probe read <file>` for each; item 3 of the brief = its first lines and the table of
-  the busiest seconds, into this page. Then item 4 (b, the form of split lines) from those figures; item 5 only if splitting pays.
-- Tokyo: not started by this task; the command is in section 2, the binary is the one of run 2.
+Late = kernel stamp + clock offset − `T`, ms.
+
+**Run 1, Tokyo, 3 562 s, the busiest 1 % of seconds (36 s, ALL ≥ 8 119 prints), p50 / p99** (`lines-probe read`; the lines stand on
+different addresses):
+
+| set | p50 / p99 |
+|---|---|
+| ALL, 833 coins on one line | 2.31 / 11.31 |
+| W1, the 482 ours | 2.73 / 25.12 |
+| W2, the same | 3.98 / 43.47 |
+| S4 / S8, ours split | 2.60 / 35.05 · 2.53 / 34.35 |
+| W1+W2 | 2.53 / 25.12 |
+| S4+S8 | 2.31 / 24.66 |
+
+**Run 2, srv** (the coordinator's reading): splitting is no better; a second line helps.
+
+**Run 3, Tokyo, the same three addresses pairwise, 2 363 s** (`/root/lines3.csv`; A = all 833, B = the 482; seconds over 16 ms for the
+prints of our coins):
+
+| | A1 A2 A3 | B1 B2 B3 | A1+A2 | B1+B2 | A1+B2 |
+|---|---|---|---|---|---|
+| p90 of the second over 16 ms | 3 5 6 | 8 9 7 | 3 | 7 | 3 |
+| p99 of the second over 16 ms | 8 12 13 | 18 15 11 | 8 | 11 | 8 |
+
+| | A1 : B1 | A2 : B2 | A3 : B3 | pairs |
+|---|---|---|---|---|
+| seconds over 16 ms (p99) in which each was the quicker | 17 : 1 | 11 : 4 | 3 : 11 | 9 : 2 |
+
+| the largest burst (19 015 prints a second), p99 | A1+A2 71 | B1+B2 95 | B2 130 |
+|---|---|---|---|
+
+Calm (p50 under 3 ms): ours (B) quicker by about 0.12 ms on A1, A2 and the pairs (medians of the differences 0.13, 0.23, −0.01,
+0.13). Of the 22 seconds in which any of the six lines was over 16 ms at p99, A1 was at or under the six's median in all 22 and
+the quickest of six in 13; the coordinator's «quickest in 21 of 22» is not reproduced by this rule.
+
+**Reading:** hearing fewer coins gives no gain and may cost in a burst. A1's lead may be its connection or the order of
+connecting; not parted.
+
+## 4. The line log (`lines-DATE.tsv`) and `lines full+ours`
+
+A row a line and second (the exchange's second in which it was heard), nothing for an idle second: `prints` heard, `first` (of ours,
+this line's copy came first) and its share, `bytes` read, lateness 50 / 90 / 99 / max, kernel stamp → our read 50 / 99 / max (µs),
+the address, `reconnects`, `ooo` (out-of-order segments since the last row) and `rcv_space` from `TCP_INFO`. The percentiles are
+within 6 % (16 buckets to a doubling). A second ends with the first thread's turn, so a print read in that turn may stand in the
+second before. The longest silence of § 6 of `queues.md` and the 10 ms tick are not built (the tick would cost the first thread).
+Size, two lines: about 16 MB a day (model: 172 800 rows of about 95 bytes).
+
+Settings: `lines ours` (absent: the same) or `lines full+ours` — the first connection asks for every contract of the table, the others
+for ours; prints of the rest (and of a coin left out once it holds nothing) are counted in the line's row and dropped before the core.
+
+**A late second of a trade, how to read it:**
+1. Take the send's second from `sends-DATE.tsv`; find the same and the two seconds before it in `lines-DATE.tsv`.
+2. One line late, the other not: that connection or its address (compare `address`, `reconnects`, `ooo`); the first copy covers it.
+3. Both late, `sock_p99_us` small: the prints were old when they reached the machine — the exchange or the road, not us.
+4. `sock_p99_us` near the lateness: they waited in our socket — our own thread or core (`minutes-DATE.tsv`, `own`).
+5. `ooo` above 0 or `rcv_space` fallen: a lost segment or a full window held what came after; `prints` far over usual: a burst.

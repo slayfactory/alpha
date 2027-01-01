@@ -113,6 +113,7 @@ rest closed), 118 ms late with the limit on (nothing sent).
 |---|---|
 | `minutes-DATE.tsv` | per minute: prints, repeats, missing, late, withheld, news delay 50/90/99, receive stamp to end of `Core::on` 50/99/99.9/max, the same from the read's return 99.9/max, ring lost |
 | `missing-DATE.tsv` | lost trade ids per coin and hour |
+| `lines-DATE.tsv` | per feed line and second: prints, first copies, bytes, lateness, socket wait, address, reconnects, `TCP_INFO` ([lines.md](lines.md) § 4); ≈ 16 MB a day with two lines (model) |
 | `events-DATE.log` | connections, holes, every note of the core |
 | `sends-DATE.tsv` (older than two days: `.tsv.gz`) | per sent order: the coin's prints of 1 s before and 60 s after, heard time and connection |
 | `ticks-DATE.tsv` | each coin's public `tickSize`, saved once a day; the comparison holds «today's tick» to it and prints the `held` rows |
