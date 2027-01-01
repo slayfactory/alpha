@@ -454,6 +454,9 @@ fn live_day(f: &Flags) -> Result<()> {
         &texts(many(f, "events"))?,
         &texts(many(f, "rows"))?,
     )?;
+    for text in texts(many(f, "ticks"))? {
+        record.ticks(&text)?;
+    }
     for path in many(f, "archive") {
         // `<SYM>-trades-<DATE>.csv` or `<SYM>-aggTrades-<DATE>.csv`
         let name = Path::new(path).file_name().and_then(|n| n.to_str());
@@ -483,6 +486,7 @@ fn live_day(f: &Flags) -> Result<()> {
     let ours = table(many(f, "replay"))?;
     let replay = live::compare_replay(&ours, &record, day, tape.as_mut(), money);
     print!("{}", replay.text("replay"));
+    print!("{}", record.held_text(day));
     if !record.rows.is_empty() {
         // Step (a) asks of the sends alone: the fills and exits are shown, not counted.
         let report = rows::diff(&ours, &record.rows, tape.as_mut());

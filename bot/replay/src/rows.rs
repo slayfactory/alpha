@@ -20,7 +20,9 @@ pub enum RowKind {
     Exit,
     /// A bounce the bot did not send: not compared, read to name a difference.
     NoSend,
-    /// The live bot's last word of an order (held back, not filled) and sales beside the core: not compared.
+    /// The live bot's last word of an order the program held back: not compared, printed beside the count.
+    Held,
+    /// The live bot's last word of an order not filled, and sales beside the core: not compared.
     Word,
 }
 
@@ -31,7 +33,7 @@ impl RowKind {
         (RowKind::Fill, "fill"),
         (RowKind::Exit, "exit"),
         (RowKind::NoSend, "nosend"),
-        (RowKind::Word, "held"),
+        (RowKind::Held, "held"),
         (RowKind::Word, "unfilled"),
         (RowKind::Word, "sold"),
         (RowKind::Word, "would"),

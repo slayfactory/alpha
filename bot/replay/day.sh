@@ -77,6 +77,8 @@ fi
 mapfile -t sends < <(take sends-@.tsv "$D" "$AFTER")
 # the fills and exits of the dry run's lots, where it writes them
 mapfile -t rows < <(take rows-@.tsv "$D")
+# the exchange's tick of each coin as of the day
+mapfile -t ticks < <(take ticks-@.tsv "$D")
 # a made record holds the sends and the events only
 if [ -f "$REC/minutes-$D.tsv" ]; then
   cp "$REC/minutes-$D.tsv" "$REC/missing-$D.tsv" "$OUT/record/"
@@ -106,10 +108,11 @@ echo "== replay vs engine (whole report: $OUT/replay-engine.txt)"
   echo "replay vs engine: not compared"
 head -n 7 "$OUT/replay-engine.txt"
 grep -q $'^start\t' "$COUNT" 2>/dev/null ||
-  "$B" start --count "$COUNT" --at "${START_MS:-1798750172441}" \
-    --build "${START_BUILD:-f3b11dabf2e15e9c712e6a6883ddfd2090667ad8}" \
-    --why "${START_WHY:-the dry run of build f3b11dabf, as live.md counts it}"
-TK1129_DRY_DAY=$D "$B" live --day "$D" --sends "${sends[@]}" --events "${events[@]}" --rows "${rows[@]}" --store "$L/store" \
+  "$B" start --count "$COUNT" --at "${START_MS:-1798770373278}" \
+    --build "${START_BUILD:-271e21b7977be37c6df2e2ada6ea636491909e45}" \
+    --why "${START_WHY:-the joined program, its start line of 1.01 02:26:13 UTC}"
+TK1129_DRY_DAY=$D "$B" live --day "$D" --sends "${sends[@]}" --events "${events[@]}" --rows "${rows[@]}" \
+  --ticks "${ticks[@]}" --store "$L/store" \
   --books "${books[@]}" \
   --replay "$OUT/bot.tsv" --engine "$OUT/engine.tsv" --archive "${archive[@]}" --count "$COUNT" \
   --money --builds "${BUILDS:-$(dirname "$0")/builds.tsv}" >"$OUT/live.txt"

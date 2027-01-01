@@ -17,7 +17,7 @@ use alpha_bot_hands::state::State;
 use alpha_bot_hands::{Hands, Tick, Trouble, APART_NS};
 use alpha_bot_net::clock::mono_ns;
 use alpha_bot_wire::send::urgent;
-use alpha_bot_wire::Coins;
+use alpha_bot_wire::{say, Coins};
 use std::io;
 use std::os::fd::{AsRawFd, RawFd};
 use std::path::PathBuf;
@@ -106,6 +106,8 @@ pub struct Live<M: Maker, P: Pulse, K: Keep> {
     coins: usize,
     /// Stopping: no new entry.
     closing: bool,
+    /// When everything of ours was last asked to be cancelled, at the stop.
+    cancelled_at: Ns,
     /// The clock is not known well enough: no new entry.
     unsound: bool,
     /// The steady clock just before the wall clock of the turn under way was read.
@@ -176,6 +178,7 @@ where
             past_in: false,
             coins: listed,
             closing: false,
+            cancelled_at: 0,
             unsound: false,
             wall_read: 0,
             last_at: 0,
@@ -438,10 +441,13 @@ where
         self.hold();
         let flat = self.rig.hands.ledger().flat();
         // With nothing held, every order and resting stop of ours is taken down; with coins still held the stop stays.
-        if flat {
+        if flat && self.last_at - self.cancelled_at >= 1_000 * NS_IN_MS {
+            self.cancelled_at = self.last_at;
             self.rig.hands.cancel_all(self.tick(self.last_at));
         }
-        flat
+        // not before every order has its last row: a send still resting gets the word of its cancel
+        let tally = self.rig.core.tally();
+        flat && tally.ends == tally.acts
     }
 
     fn refused(&self) -> bool {
@@ -456,6 +462,11 @@ where
             written_ms: self.last_at.div_euclid(NS_IN_MS),
             mark_ms: self.rig.hands.mark_ms(),
         };
+        let tally = self.rig.core.tally();
+        if tally.acts > tally.ends {
+            let n = tally.acts - tally.ends;
+            say!("ALARM: {n} sends have no last row: the program ended before the exchange's word");
+        }
         self.keep.last(&state)
     }
 }

@@ -74,7 +74,18 @@ fn flags(mut args: impl Iterator<Item = String>) -> Result<(bool, To), String> {
     Ok((clear, To { host, port, tls }))
 }
 
+/// Two guards on one socket would leave one deaf, and a deaf one sells a living bot's lot. A socket's file with nobody behind
+/// it refuses the connection.
+fn alone(path: &std::path::Path) -> io::Result<()> {
+    if UnixDatagram::unbound()?.connect(path).is_ok() {
+        let what = "another guard answers on this socket: this one is not started";
+        return Err(io::Error::new(io::ErrorKind::AddrInUse, what));
+    }
+    Ok(())
+}
+
 fn run(path: PathBuf, mark: PathBuf, room: Usd, clear: bool, to: To) -> io::Result<()> {
+    alone(&path)?;
     let account = keys::from_env()?;
     let header = format!(
         "{KEY_HEADER}: {}\r\n",
@@ -131,6 +142,21 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_second_guard_is_not_started_while_the_first_answers() {
+        let path = std::env::temp_dir().join(format!("guard-alone-{}.sock", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        assert!(alone(&path).is_ok(), "no file");
+        let first = UnixDatagram::bind(&path).unwrap();
+        assert_eq!(
+            alone(&path).map_err(|e| e.kind()),
+            Err(io::ErrorKind::AddrInUse)
+        );
+        drop(first);
+        assert!(alone(&path).is_ok(), "the file of a dead one");
+        let _ = std::fs::remove_file(&path);
+    }
 
     #[test]
     fn another_address_needs_the_word_for_a_made_exchange() {
