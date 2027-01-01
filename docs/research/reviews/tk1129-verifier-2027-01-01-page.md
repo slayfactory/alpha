@@ -83,3 +83,90 @@ The live `bot.html` is this head's file. The running reader was put in at 11:42 
 
 - The percents and the fall's share are of a fixed 100 $; with 101 $ on the account that is 1 % of the number itself, nothing to see.
 - As in § 3: the stop and the alarms come up to a minute late, and `run/live` is never emptied in place.
+
+# Third reading
+
+**RETURN `t3/tk1129-page` @ `7b6af10cd8293856e64cdf991265292094f403be`, for one fault that can stop the page's reader and one rounded price.** Read against `9f2827874` (the second reading). The two live pages are this head's files (sums equal, 19:55 GMT+4) and may stay up: no lot of the kind in A1 stands in the runs now.
+
+- **Scope vs owner words:** the brief gives no words of the owner for this part; «Выкатывай дашборд» covers the page. The phone layout of `index.html` goes beyond that page; it changes no number there.
+- **Speed first:** n/a - reading, three live files and one chart file fetched; nothing run.
+
+## A. To repair
+
+**A1. The chart of a lot that no row ever closes never ends** (`looks/botpage/src/chart.rs`, `Job::window`). The page itself knows such lots: «оборвана перезапуском» (a run without money, after each restart with a lot open) and «закрыта мимо записи бота». For them the window runs to *now* for ever: the reader asks the exchange for the coin's prints without end, keeps them all in memory and in one file. At 10 pages a minute that is up to 10 000 prints a minute, ≈ 0.6 GB in a day for a busy coin (reckoned); the unit has `MemoryMax=1G`, so it is killed, starts again, reads the same file and is killed again: the numbers of the page stop with it. With money such a lot also goes before every other chart.
+
+```rust
+/// A lot no row ever closes (a restart, a sale beside the record) is drawn to this long after its last row.
+const OPEN_MOST_MS: i64 = 3_600_000;
+```
+
+and in `window`:
+
+```rust
+                if l.filled > 0 && l.open_coins() > 0 {
+                    now_ms.min(l.last_ms + OPEN_MOST_MS)
+                } else {
+```
+
+Test for `tests.rs`:
+
+```rust
+#[test]
+fn a_lot_no_row_closes_has_an_end_on_its_chart() {
+    let send = DAY + 3_600_000;
+    let mut run = crate::Run::default();
+    let text = lot("COINUSDT", send);
+    text.lines()
+        .filter(|l| !l.contains("\texit\t"))
+        .for_each(|l| run.row(l));
+    let jobs = jobs("dry", &run, &Days::default());
+    let (one, two) = (send + 86_400_000, send + 2 * 86_400_000);
+    assert_eq!(jobs[0].window(one), jobs[0].window(two));
+}
+```
+
+**A2. Prices on the chart are cut to five digits** (`bot.html`, `price_`). The first live trade: bought 3,33576, sold 3,34131 in the list; the chart's labels and its close-up say 3,3358 and 3,3413. 76 349 of that chart's 86 527 prints are shown rounded under the pointer (measured on its file). Replace:
+
+```js
+price_=v=>String(+v.toPrecision(9)).replace('.',',')
+```
+
+**A3. A lot sold in part reads as finished** (`bot.html`, `facts`): after the third is sold the line says «бот +0,80 % от своей заявки» while two thirds are open. In `chart.rs`, `marks`, after `"send_ms": l.send_ms,`: `"open": l.filled > 0 && l.open_coins() > 0,`. In `facts`:
+
+```js
+  const one=(name,m)=>m.pct==null?name+': не закрыта в записях':name+' '+pct(m.pct)+(m.open?' с проданного, остальное не закрыто':''),parts=[];
+```
+
+**A4. The price axis of `index.html` on a phone** has a fixed 56 px; a price of ten characters («0,00012345») loses its last digit at the edge of the screen (reckoned from the letter widths, not seen). As `bot.html` already does:
+
+```js
+R=W-(W<700?Math.max(56,g.measureText(price_(p[0])).width+16):80)
+```
+
+**A5. `page.md` says what is no longer so:**
+
+| now | replace by |
+|---|---|
+| «Staged `…/stage-bot/bot.html`; live (…) only after a verifier's PUBLISH.» | «Live: `http://5.231.25.224:8090/bot.html`; a new version is staged first at `/stage-bot/bot.html`.» |
+| «and `index.html` is republished by another chain and had to stay as it is» | «and `index.html` is republished by another chain» |
+| «must keep the link `<a href="bot.html">Бот</a>`: it is in …» | «must keep the link `<a href="bot.html">Бот</a>` and the phone layout (the `max-width:800px` block, the button «Настройки»): both are in …» |
+| «`same.js`: … `index.html` differs from the live one by one line.» | add «That was before the phone layout (`7b6af10cd`), which changes only what stands where under 800 px and the chart's labels under 700 px.» |
+| «74 checks, 0 failed» | add «(head `9f2827874`, before the charts and the phone layout)» |
+
+## B. Right
+
+- **The live chart against its own file:** 86 527 prints in time order, both fills on prints of their milliseconds' range, +0.166 % = 3.34131 / 3.33576 - 1, 17 ms, no hole, 960 bars of the MACD.
+- **The exchange is asked little:** one page of weight 20 in 6 s = 200 a minute of 2 400, 10 minutes of quiet after 429 / 418, no key, from srv's address and not the bot's.
+- **A slow exchange does not hold the numbers:** the charts have their own thread; files are written beside and renamed.
+- **Nothing foreign gets in:** a name from the address line is encoded, every text goes in as text, a coin's name is checked before it goes to `curl`.
+- **Differences** are bot minus backtest, each result in % of its own order, before commission, and the line says so.
+- **Merges into master `44f6f75b8` with no conflict;** no other unmerged branch with a commit since 30.12 touches `index.html`. Until this lands, a publication of the site from master takes the link «Бот» and the phone layout off.
+
+## C. To know, not to repair now
+
+- `tape/` and `charts/` are never cleaned: 1 MB a chart, some tens of MB of prints for a busy coin.
+- On a phone a chart can be moved but not stretched with two fingers; the buttons «Вся сделка», «Вход», «Выход» are the only zoom.
+- «MACD позже» stays for ever on a coin with no print in the first minute of the 1 040 s before the window.
+- Under 700 px of chart width the labels «стоп», «выход», «слом» are off in `index.html`; a desktop window under ≈ 1 040 px has such a chart too.
+
+**Not checked:** the MACD against the core's own log; the photographs; the click test on this head.
