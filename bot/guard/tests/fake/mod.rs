@@ -282,6 +282,8 @@ impl Exchange {
             let (coin, _) = self.countdowns.swap_remove(i);
             self.counted_out += 1;
             self.cancel_coin(Some(coin));
+            // the conditional ones go with it: seen on the exchange on 1 January 2027
+            self.algos.retain(|a| a.coin != coin);
         }
         if self.faults.stream_cut > 0 && self.rng.below(1_000_000) < self.faults.stream_cut {
             self.stream = None;

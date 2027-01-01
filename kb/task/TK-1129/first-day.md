@@ -20,6 +20,8 @@ exchange), then `( echo APIKEY; cat ed.pem ) > bot.key; chmod 600 bot.key; rm ed
 `prepare` (step 5); a coin whose maximum is under 10x is not traded. The live bot reads `symbolConfig` and the brackets: a coin that is otherwise takes
 no entry (one `Mode(coin)` alarm), the others do; a new listing comes with the exchange's default and passes the same check before its
 first trade (run `prepare` again for it, the bot stopped).
+Seen on 1 January 2027: `prepare` set 510 crypto perpetuals (0 refused), the shares and other contracts of the exchange's list stay as they
+were, so every start says one `Mode(coin)` that names the first of them. It is no fault: they are never traded.
 
 **Commands, from an empty machine:**
 1. `apt install build-essential git curl chrony`, rustup; `git clone`; `cargo build --release -p alpha-bot-live -p alpha-bot-guard`.
@@ -37,8 +39,9 @@ first trade (run `prepare` again for it, the bot stopped).
 6. The drill, one quiet coin: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --dir drill
    --send-orders-to-the-real-exchange`. Each step says «as written»; the first «DIFFERENT» stops with all cancelled and closed. At
    most 45 $ out. It also shows what rests on the exchange for a dead bot: (ix) the `STOP_MARKET` of each side, 10 % off, in the
-   exchange's own list; (x) a `countdownCancelAll` let run out: the resting order goes, the stop stays; (xi) flat, no stop left.
-   Whether the real countdown leaves the stop alone is known only from this run. Everything said is in `drill/drill-*.log`.
+   exchange's own list; (xi) flat, no stop left; (x) a `countdownCancelAll` let run out with nothing held: the resting order goes.
+   The real countdown takes the coin's stops too (1 January 2027): (ix) looks that none of the hands' runs over them.
+   Everything said is in `drill/drill-*.log`.
    **Then stop the safety program and start it with `--clear-the-fired-mark`.**
 7. Kill and restart. In one line. `--leave-a-lot` sends no pulse, so no safety program sells that long: until the start of the
    next command only its stop, 10 % off, holds it. The line kills the safety program to start it with a cleared mark: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --leave-a-lot --dir leave
