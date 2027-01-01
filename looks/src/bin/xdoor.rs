@@ -158,17 +158,25 @@ fn extreme_at(tape: &Tape, a: usize, b: usize, sd: i8) -> (i64, i64) {
 fn bounce(tape: &Tape, b: Blow) -> Option<Bounce> {
     let (mut ext, mut ext_ms) = extreme_at(tape, b.j, b.i, b.sd);
     let t5 = tape.ms(b.i);
-    let mut k = b.i;
+    let mut seen = false;
+    let mut k = b.i + 1;
+    // the blow's own ms may end in the bounce: it is decided at a ms's last print (`xstop`'s)
     while k < tape.t.len() && tape.ms(k) <= t5 + BOUNCE_MS {
         let p = tape.e8(k);
         if beyond(p, ext, b.sd) {
-            (ext, ext_ms) = (p, tape.ms(k));
+            (ext, ext_ms, seen) = (p, tape.ms(k), false);
         } else if back(p, ext, b.sd) {
-            return Some(Bounce {
-                t: tape.ms(k),
-                ext,
-                ext_ms,
-            });
+            seen = true;
+        }
+        if tape.ms(k + 1) != tape.ms(k) {
+            if seen && back(p, ext, b.sd) {
+                return Some(Bounce {
+                    t: tape.ms(k),
+                    ext,
+                    ext_ms,
+                });
+            }
+            seen = false;
         }
         k += 1;
     }

@@ -55,8 +55,12 @@ deal() {
     local files=""
     for p in "$@"; do files="$files $(ls $O/p$p/$set-$a/lots-*.tsv.zst)"; done
     printf 'V %s: v4 road=4\n' $a > $d/$a.rows
-    /dev/shm/tk1125-dec31/bin/alpha-rows --threads 4 --extra --one-deposit $B --rows $d/$a.rows $files > $d/$a.tsv 2> $d/$a.err \
-      || { tail -5 $d/$a.err; exit 1; }
+    /dev/shm/tk1125-dec31/bin/alpha-rows --threads 3 --extra --one-deposit $B --rows $d/$a.rows $files > $d/$a.tsv 2> $d/$a.err &
+    while [ $(jobs -rp | wc -l) -ge 3 ]; do wait -n; done
+  done
+  wait
+  for a in $ARMS; do
+    [ -s $d/$a.tsv ] || { tail -5 $d/$a.err; exit 1; }
     awk -F'\t' -v n=$name -v s=$set -v a=$a 'BEGIN{OFS="\t"} $1=="row" || $1=="month"{print n, s, $1, a, $4, $5, $7, $9, $10, $12}' $d/$a.tsv >> $O/rows.tsv
   done
 }
