@@ -39,8 +39,9 @@ were, so every start says one `Mode(coin)` that names the first of them. It is n
 6. The drill, one quiet coin: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --dir drill
    --send-orders-to-the-real-exchange`. Each step says «as written»; the first «DIFFERENT» stops with all cancelled and closed. At
    most 45 $ out. It also shows what rests on the exchange for a dead bot: (ix) the `STOP_MARKET` of each side, 10 % off, in the
-   exchange's own list; (x) a `countdownCancelAll` let run out: the resting order goes, the stop stays; (xi) flat, no stop left.
-   Whether the real countdown leaves the stop alone is known only from this run. Everything said is in `drill/drill-*.log`.
+   exchange's own list; (xi) flat, no stop left; (x) a `countdownCancelAll` let run out with nothing held: the resting order goes.
+   The real countdown takes the coin's stops too (1 January 2027): (ix) looks that none of the hands' runs over them.
+   Everything said is in `drill/drill-*.log`.
    **Then stop the safety program and start it with `--clear-the-fired-mark`.**
 7. Kill and restart. In one line. `--leave-a-lot` sends no pulse, so no safety program sells that long: until the start of the
    next command only its stop, 10 % off, holds it. The line kills the safety program to start it with a cleared mark: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --leave-a-lot --dir leave

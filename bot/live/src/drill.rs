@@ -436,9 +436,6 @@ where
             return Err(("(v)", "closing the short moved the long".into()));
         }
         self.line("(v)", "the short closed alone, the long untouched")?;
-        let what = self.countdown().map_err(|e| ("(x)", e))?;
-        self.check()?;
-        self.line("(x)", &what)?;
         let what = self.small().map_err(|e| ("(vi)", e))?;
         self.check()?;
         self.line("(vi)", &what)?;
@@ -451,6 +448,9 @@ where
             "(xi)",
             "flat: the exchange's list of conditional orders is empty",
         )?;
+        let what = self.countdown().map_err(|e| ("(x)", e))?;
+        self.check()?;
+        self.line("(x)", &what)?;
         self.line(
             "(vii)",
             "our ledger = the exchange's lists after every step",
@@ -1031,13 +1031,18 @@ where
             }
             said.push(format!("{name} {far} bps"));
         }
+        // it would take the stops with it
+        let coin = self.plan.coin;
+        if !self.until(REPLY_MS, |d| !d.hands.counted(coin)) {
+            return Err("the hands' countdown still runs over the stops".into());
+        }
         Ok(format!(
-            "a STOP_MARKET closing the whole side stands on the exchange for each: {}",
+            "a STOP_MARKET closing the whole side stands on the exchange for each, no countdown runs over them: {}",
             said.join(", ")
         ))
     }
 
-    /// (x): a countdown is let run out under the stop. The hands set one of 120 s on a coin with a resting order; the drill sets
+    /// (x): a countdown is let run out with nothing held: it takes the stops of a coin too (seen on 1 January 2027). The hands set one of 120 s on a coin with a resting order; the drill sets
     /// a short one in its place, which nobody renews for 30 s.
     fn countdown(&mut self) -> Result<String, String> {
         let (bid, _) = self.book()?;
@@ -1066,12 +1071,8 @@ where
         if !self.until(wait, |d| !d.resting(id)) {
             return Err("the countdown ran out and the order still rests".into());
         }
-        let symbol = self.plan.symbol.clone();
-        if !self.stops()?.iter().any(|s| s.0 == symbol && s.1 == "LONG") {
-            return Err("the countdown took the stop with it".into());
-        }
         Ok(format!(
-            "a countdownCancelAll of {} s ran out: the resting order is cancelled, the stop still stands",
+            "a countdownCancelAll of {} s ran out with nothing held: the resting order is cancelled",
             SHORT_MS / 1_000
         ))
     }
