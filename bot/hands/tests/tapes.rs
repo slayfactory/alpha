@@ -33,6 +33,9 @@ struct ConnS {
     inbox: VecDeque<String>,
 }
 
+/// (client id, coin, long)
+type Algos = Vec<(String, String, bool)>;
+
 struct World {
     now: Ns,
     conns: Vec<ConnS>,
@@ -64,10 +67,10 @@ struct World {
     guard: u8,
     /// The made exchange keeps the resting stops: (client id, coin, long); its list of them is what it keeps.
     exchange: bool,
-    algos: Vec<(String, String, bool)>,
+    algos: Algos,
     /// Its list of the stops shows what stood this long ago.
     lag_ms: i64,
-    past: Vec<(Ns, Vec<(String, String, bool)>)>,
+    past: Vec<(Ns, Algos)>,
     /// An answer given instead of doing the request, by (post, path).
     script: Option<Script>,
     /// Every request of what rests: (ms, post, path).
