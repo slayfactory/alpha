@@ -6,7 +6,7 @@
 
 It does not merge by itself, neither into `t3/tk1129-drill-mode` nor into master `8069c38aa`: one line of `road.rs`, given in § 4. The joined head is a new SHA: it needs its own green CI and a short look at that line.
 
-- **Scope vs owner words:** «сократить вдвое микросеки»: both passes together do it for a burst's first print only (executor's table: 278 → 138 us). The 100th print, the case of the real sends, went 321 → 219, a third less. «hft»: nothing was added beyond the road.
+- **Scope vs owner words:** «сократить вдвое микросеки»: both passes together do it for a burst's first print only (executor's table: 278 → 138 us). The 100th print, which the page takes for the real sends, went 321 → 219, a third less. «hft»: nothing was added beyond the road.
 - **Speed first:** my timings ran on srv cores 5-7, in alternation with master, beside other children's builds (load 2.7 - 7.2). Everything else ran on the other cores.
 
 Measured on srv unless marked «read» or «reckoned». No key, no request to the exchange. Probes: srv `/root/tk1129-verify-road2`.
