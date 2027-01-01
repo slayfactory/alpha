@@ -10,7 +10,7 @@
 //! entry's send + 4 ms, before any lot of an entry that arrives at 4 ms or later can stop.
 //! `xq xstop limit|market TICKS ENTRY S CELL D WALK AT BASE STAND DIR BLOWS...` - as `standing` (`market` takes WALK's sale D ms after
 //! the stop print: a table's market column is not timed by its dump's clock), but a lot whose stop level (a quarter of the
-//! stick, 0.3 - 5 %) is printed in [send + S, fill) keeps BASE's sale: the exchange rejects a stop that finds no position. ENTRY = the
+//! stick, 0.3 - 5 %) is printed in [send + S, arrival) keeps BASE's sale: the exchange rejects a stop that finds no position. ENTRY = the
 //! entry's flight (send = arrival - ENTRY), BLOWS = blow-orders.tsv files with the cell CELL.
 //! `xq flying TICKS TABLE...` - lots whose stick goes on more than 1 % past their price after the fill (the furthest print before the
 //! price is 2 % back from it, 60 s at most), by table and side.
@@ -96,7 +96,8 @@ fn flying(ticks: &str, tables: &[String]) -> Result<()> {
                     "{coin}: a fill after 31.12.2026"
                 );
                 let to = (l.fill + 60_000).min((LAST_DAY + 1) * DAY_MS);
-                let s = &mut said[usize::from(l.sd < 0)];
+                let [long, short] = &mut said;
+                let s = if l.sd < 0 { short } else { long };
                 match prints(&mut tape, l.fill, to) {
                     Some(after) => {
                         s[0] += 1;
@@ -150,7 +151,8 @@ fn stops(cell: &str, blows: &[String]) -> Result<HashMap<(String, i64), f64>> {
     Ok(out)
 }
 
-/// The lots whose stop level was printed in [send + s, fill): the exchange's stop fired on no position and is gone.
+/// The lots whose stop level was printed in [send + s, arrival): the exchange's stop fired on no position and is gone. From the
+/// arrival on, a print through the stop goes through our price first.
 fn touched(
     ticks: &str,
     (entry, s): (i64, i64),
@@ -167,7 +169,7 @@ fn touched(
         let mut tape = CoinTape::with_last_day(ticks, coin, LAST_DAY);
         for l in lots {
             let a = l.arrive - entry + s;
-            if a >= l.fill {
+            if a >= l.arrive {
                 continue;
             }
             ensure!(
@@ -176,7 +178,7 @@ fn touched(
             );
             let (Some(&d), Some(before)) = (
                 stop.get(&(coin.to_string(), l.arrive)),
-                prints(&mut tape, a, l.fill),
+                prints(&mut tape, a, l.arrive),
             ) else {
                 lost += 1;
                 continue;
@@ -197,6 +199,9 @@ fn touched(
     );
     Ok(out)
 }
+
+/// What `xstop` reads the touched lots from: the tape, (entry flight, stand delay), the cell, its blow-orders files.
+type Gone<'a> = (&'a str, (i64, i64), &'a str, &'a [String]);
 
 /// A sale by (grid, coin, side, fill).
 type Sales = HashMap<(u32, String, i8, i64), (i64, f64)>;
@@ -255,7 +260,7 @@ fn stop35(
     stand: &str,
     dir: &Path,
     (after, limit): (i64, bool),
-    gone: Option<(&str, (i64, i64), &str, &[String])>,
+    gone: Option<Gone<'_>>,
     at_market: Option<&Sales>,
 ) -> Result<()> {
     let (zero, mut out, stand) = (

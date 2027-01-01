@@ -147,7 +147,7 @@ judge() { # <k>
   local blind=$(awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) if($i=="beyond_no_picture") at=i; next} {n+=$at} END{print n+0}' $O/counts.tsv)
   if [ $blind != 0 ]; then
     echo "judge $R ${M:-all}: $blind sends beyond a print have no picture, warming"
-    $NEW book warm --list $O/moments.tsv --store $S/books --warm-min 90 --threads ${WARM_THREADS:-16} > $O/warm.tsv 2> $O/warm.err || { tail -20 $O/warm.err; exit 1; }
+    $NEW book warm --list $O/moments.tsv --store $S/books --warm-min 90 --threads ${WARM_THREADS:-32} > $O/warm.tsv 2> $O/warm.err || { tail -20 $O/warm.err; exit 1; }
     look $1 --books $S/books > $O/look.log 2>&1 || { tail -5 $O/look.log; exit 1; }
     echo "judge $R ${M:-all}: still without a picture: $(awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) if($i=="beyond_no_picture") at=i; next} $at>0{printf "%s:%d ", $1, $at}' $O/counts.tsv)"
   fi
@@ -180,12 +180,14 @@ walk() {
   cd $V
   ln -sfn $S/books store
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("coin" in h) || !("t_out_ms" in h)) exit 1; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/fills.tsv > exits.tsv
-  $NEW book warm --list exits.tsv --store $S/books --warm-min 90 --threads ${WARM_THREADS:-16} > warm.tsv 2> warm.err || { tail -20 warm.err; exit 1; }
+  $NEW book warm --list exits.tsv --store $S/books --warm-min 90 --threads ${WARM_THREADS:-32} > warm.tsv 2> warm.err || { tail -20 warm.err; exit 1; }
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("t_order_ms" in h) || !("gone" in h)) exit 1; next} $h["gone"]=="filled"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/blow-orders.tsv > sends.tsv
-  $NEW book warm --list sends.tsv --store $S/books --warm-min 90 --threads ${WARM_THREADS:-16} > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
+  $NEW book warm --list sends.tsv --store $S/books --warm-min 90 --threads ${WARM_THREADS:-32} > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
   wall warm; s=$(date +%s)
   $LOOK assembly --range $N $FROM $TO $V 0 0 0 --variants $(variants) --gaps --no-crossing-ok --tape $TICKS --out $V/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
   wall gaps; s=$(date +%s)
+  # the books at the exits are read beside the walk: both read the same `in/` fills and warmed books
+  rm -f $S/q/done; quotes & local quoting=$!; cd $V
   # the new cells alone are walked; the charge pool's lots (cell 1504, nine tenths of the fills) are the stored walk's rows
   local mine= c stored=
   for c in $POSTCELLS; do mine=$mine${mine:+,}8${c:1}; done
@@ -208,8 +210,10 @@ walk() {
   head -1 walk.tsv > walk.head
   awk -F'\t' 'BEGIN{OFS="\t"} NR==FNR{n=split($0,want,"\t"); next} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; for(i=1;i<=n;i++) if(!(want[i] in h)){a=want[i]; sub(/^s100_/, "s0_", a); if(!(a in h)){print "stored walk lacks " want[i] > "/dev/stderr"; exit 1}; h[want[i]]=h[a]}; next} $2=="1504"{r=$(h[want[1]]); for(i=2;i<=n;i++) r=r OFS $(h[want[i]]); print r}' walk.head $stored >> walk.tsv
   wc -l walk.tsv; wall walk
+  wait $quoting
 }
 quotes() {
+  [ ! -f $S/q/done ] || { echo "quotes: read beside the walk"; return 0; }
   local s=$(date +%s) c ids= stops= f
   for c in $POSTCELLS; do
     [ ${c:1:1} = 7 ] && continue
@@ -220,7 +224,7 @@ quotes() {
     --cells $ids --store store --stored-only $TAPE --stop-at ${QSTOPS:-4,8,11,16} --ticks $TICKS --signal "$SIGNAL" --grid-mo $GRIDMO --threads ${QUOTE_THREADS:-8} \
     --out $S/q/walk.tsv --quotes $S/q/quotes.tsv > $S/q/quotes.summary 2> $S/q/quotes.err || { tail -5 $S/q/quotes.err; exit 1; }
   rm -f $S/q/walk.tsv
-  wc -l $S/q/quotes.tsv; wall quotes
+  wc -l $S/q/quotes.tsv; touch $S/q/done; wall quotes
 }
 # <exit clock> <cell of version 4>:<cell of the sticks> <name>
 one_dump() {
