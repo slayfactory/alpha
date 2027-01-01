@@ -216,6 +216,74 @@ CI-green head `65b475cf1`: every row the same.
 **Next:** on February - July only, count whether anything known at the fill (the speed of the fall from 4 % to the level, the
 prints in it) tells a flying fill from one at the end in H-649; H-650 is not worth another cell as it is.
 
+## H-649 round 3: can the fall be told at 4 %, or the place be set deeper (1.01)
+
+Owner: «Какие реальные шансы снизить очередь или встать лучше» · «сделать так, чтобы палки брались либо целиком, либо не
+брались». `xent.rs` writes one line a 4 % fall (13 086, `falls.tsv` on srv `/root/tk1129-xq/ent3`): known at the print that
+reaches 4 % - **ms** since the last print that had not fallen, **prints** and **$** since it, **sweep** = the share of the
+biggest one taker order in those $, **gap** = ms since the print of an earlier ms, **still**, **side** - and the path after it
+(furthest price before 2 % back, when 5 / 6 / 7 / 8 / 10 % were passed, the lot at each level). The 5 % lots repeat round 2's
+file byte for byte.
+
+**February - July only** (7 141 falls). A cell = fall % / risk-reward / $ / share of fills flying / $ of the flying fills; each
+cell its own deposit and brake. **72 cells tried: 36 at F = 4 ms and at F = 11.** Same model's version 4 there: (4,8) 8.1 / 1.84 /
+4 793; (8,8) 9.4 / 1.72 / 3 152; (11,8) low 7.6 / 1.68 / 1 332.
+
+**(a) One feature, the order at 5 %** (thirds by February - July; cuts: ms 267 | 965, prints 267 | 758, $ 75k | 216k, sweep
+0.19 | 0.50; gap is 1 ms in 81 % of the falls, so it has two classes):
+
+| F = 4 ms | low third | middle | high third |
+|---|---|---|---|
+| ms | 8.5 / 1.49 / 1 334 / 44 % / -533 | 9.8 / 1.50 / 350 / 47 % / -1 513 | 9.6 / 1.57 / 796 / 52 % / -777 |
+| prints | 7.5 / 1.51 / 1 293 / 57 % / -120 | 8.8 / 1.39 / 754 / 45 % / -1 129 | 10.4 / 1.67 / 395 / 43 % / -1 574 |
+| usd | 7.8 / 1.66 / 1 565 / 53 % / -196 | 10.9 / 1.38 / 527 / 50 % / -1 165 | 10.8 / 1.67 / 606 / 41 % / -1 462 |
+| sweep | 10.3 / 1.61 / 347 / 46 % / -1 764 | 12.3 / 1.51 / 791 / 45 % / -1 043 | 7.9 / 1.57 / 1 558 / 55 % / -16 |
+| gap | 9.9 / 1.53 / 2 341 / 45 % / -2 163 | - | 8.4 / 1.73 / 248 / 60 % / -660 |
+| still (no / yes) | 9.3 / 1.53 / 1 440 / 46 % / -2 452 | - | 7.7 / 1.44 / 1 047 / 54 % / -371 |
+| side (long / short) | 9.5 / 1.49 / 1 833 / 49 % / -1 597 | - | 10.6 / 1.56 / 673 / 46 % / -1 226 |
+
+| F = 11 ms | low third | middle | high third |
+|---|---|---|---|
+| ms | 7.2 / 1.35 / 693 / 52 % / -488 | 9.3 / 1.54 / 273 / 51 % / -1 289 | 11.9 / 1.56 / 335 / 59 % / -796 |
+| prints | 9.2 / 1.11 / 380 / 65 % / -179 | 8.5 / 1.39 / 496 / 54 % / -878 | 8.9 / 1.61 / 258 / 48 % / -1 517 |
+| usd | 7.6 / 1.29 / 427 / 62 % / -326 | 10.9 / 1.34 / 203 / 58 % / -956 | 8.6 / 1.68 / 625 / 47 % / -1 291 |
+| sweep | 10.2 / 1.53 / 221 / 49 % / -1 660 | 9.1 / 1.46 / 493 / 54 % / -779 | 9.0 / 1.16 / 467 / 64 % / -134 |
+| gap | 8.8 / 1.46 / 1 418 / 51 % / -1 868 | - | 12.4 / 1.37 / -20 / 64 % / -705 |
+| still (no / yes) | 9.3 / 1.49 / 736 / 51 % / -2 342 | - | 7.0 / 1.33 / 529 / 63 % / -231 |
+| side (long / short) | 8.6 / 1.40 / 752 / 55 % / -1 441 | - | 8.2 / 1.46 / 350 / 52 % / -1 132 |
+
+**No feature parts them: the flying share is 41 - 60 % in every cell (all falls: 48 % at F = 4, 54 % at 11).**
+
+**(b) Depth by the speed to 4 %** (ms thirds):
+
+| F = 4 ms, level | fast (to 267 ms) | middle | slow (over 965) | every fall |
+|---|---|---|---|---|
+| 5 % | 8.5 / 1.49 / 1 334 / 44 % / -533 | 9.8 / 1.50 / 350 / 47 % / -1 513 | 9.6 / 1.57 / 796 / 52 % / -777 | 9.4 / 1.57 / 2 543 / 48 % / -2 823 |
+| 6 % | 5.7 / 1.56 / 1 000 / 40 % / -193 | 9.2 / 1.58 / 189 / 46 % / -583 | 7.4 / 1.72 / 803 / 49 % / -234 | 9.6 / 1.65 / 1 896 / 45 % / -1 010 |
+| 7 % | 6.3 / 1.80 / 744 / 39 % / 94 | 7.3 / 1.48 / 273 / 36 % / -193 | 6.0 / 1.60 / 560 / 44 % / -16 | 8.3 / 1.64 / 1 546 / 39 % / -115 |
+| 8 % | 5.1 / 1.93 / 526 / 42 % / 69 | 6.5 / 1.91 / 277 / 37 % / -115 | 3.1 / 2.05 / 495 / 42 % / 43 | 6.3 / 1.95 / 1 258 / 41 % / -3 |
+| 10 % | 4.6 / 2.31 / 421 / 35 % / 80 | 5.5 / 1.77 / 51 / 42 % / -20 | 3.9 / 1.43 / 208 / 44 % / 77 | 5.4 / 1.93 / 684 / 39 % / 137 |
+
+| F = 11 ms, level | fast | middle | slow | every fall |
+|---|---|---|---|---|
+| 5 % | 7.2 / 1.35 / 693 / 52 % / -488 | 9.3 / 1.54 / 273 / 51 % / -1 289 | 11.9 / 1.56 / 335 / 59 % / -796 | 10.4 / 1.47 / 1 168 / 54 % / -2 573 |
+| 6 % | 6.5 / 1.71 / 593 / 51 % / -158 | 9.1 / 1.55 / 193 / 50 % / -527 | 6.8 / 1.55 / 384 / 57 % / -254 | 7.8 / 1.62 / 1 146 / 52 % / -940 |
+| 7 % | 6.6 / 1.86 / 462 / 47 % / 48 | 6.9 / 1.44 / 180 / 42 % / -230 | 7.8 / 1.43 / 283 / 48 % / 2 | 8.3 / 1.60 / 917 / 46 % / -180 |
+| 8 % | 5.2 / 1.77 / 342 / 47 % / 26 | 5.0 / 1.67 / 218 / 46 % / -102 | 2.4 / 2.13 / 337 / 47 % / -10 | 6.3 / 1.87 / 916 / 47 % / -86 |
+| 10 % | 3.9 / 2.04 / 251 / 42 % / 54 | 5.9 / 1.57 / 33 / 51 % / -46 | 3.6 / 1.33 / 122 / 51 % / 30 | 6.2 / 1.72 / 354 / 47 % / 38 |
+
+Speed gives no depth rule: in all three thirds the $ and the fall go down together as the level goes deeper. What does change
+with depth, the same way at both flights: the flying fills stop losing - $ of the flying at 5 / 6 / 7 / 8 / 10 %: -2 823 / -1 010 /
+-115 / -3 / +137 (F = 4), -2 573 / -940 / -180 / -86 / +38 (F = 11). The price: 2 543 -> 1 258 $ (F = 4) from 5 to 8 %.
+
+### The rule, fixed here before any other period is read
+
+**At the print that reaches 4 % from the reference, every fall of the pool, no feature: a post-only limit 8 % from the
+reference; it stands 1 s; stop a quarter of the stick as it is at the fill.** Why 8: the middle of 7 - 10 %, where the flying fills
+cost about nothing and the fall is lowest at both flights. **It is not the $ maximum** (5 % earns twice as much on February -
+July). To be read once: 1 October - 18 December, F = 4 and 11; August - September and 19 - 29.12 as a picture only. Already seen
+before the rule: round 2's 5 % rows on all days, and the whole year's counts of fills and flying per level (no $).
+
 ## How
 
 srv `/root/tk1129-xq`, no engine pass, engine lock not taken. `tools/p42/tk1129/exchange-queue*.sh` + `.rows`:
