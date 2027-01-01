@@ -49,10 +49,22 @@ fn the_stop_fires_at_the_touching_print_and_not_before_it_is_alive() {
 
 #[test]
 fn a_trigger_at_or_behind_the_price_is_refused() {
-    // the price is back at the first trigger before the order is accepted, and only touches it again later
-    let (tape, b) = made(&[(2_000, 95_000), (2_002, 96_900), (2_003, 96_900)]);
+    // sent at 1900 at a 4 % fall; the price is over the trigger (96 900) before the order is taken at 1907: refused,
+    // and sent again at 1910; that one fires at 2030
+    let (tape, b) = made(&[
+        (1_900, 96_000),
+        (1_903, 96_950),
+        (1_910, 96_000),
+        (2_000, 95_000),
+        (2_030, 96_900),
+    ]);
+    let b = Blow { i: 4, ..b };
     let v = bounce(&tape, b).unwrap();
-    assert!(plain(&tape, b, v, 7).is_none());
+    let mut st = stick(&tape, b);
+    let rests = ahead(&mut st, v, 10, 0, 7, 4);
+    assert!(rests.iter().all(|r| r.fired == 2_030));
+    let first = rests.first().unwrap();
+    assert_eq!((first.src, first.d), ("reached", 50));
 }
 
 #[test]
@@ -73,6 +85,6 @@ fn a_level_never_reached_rests_under_the_extreme_and_is_cancelled() {
     let first = rests.first().unwrap();
     assert_eq!((first.src, first.d, first.fired), ("unreached", 50, 1_950));
     assert_eq!(first.cancel, 1_957);
-    // it would fill at 2005, after the cancel
+    // it would fill at 2000, after the cancel
     assert!(first.fill.is_some_and(|(ms, _)| ms > first.cancel));
 }
