@@ -6,6 +6,17 @@ Owner: «Надо просчитать риски роста бекпрешур�
 
 The case (1 January 2027, 12:47:22 UTC, Tokyo, two lines of 833 coins): first copies late 2.5 / 65.6 / 87.4 ms at 50 / 90 / 99.
 
+Public history, by contract (the coordinator's count, 1 January 2027). The bot's pool is 515 crypto perpetuals in USDT; 322 of 837
+contracts are outside it.
+
+| | all trades | outside the pool | the seven big coins | the other coins of the pool |
+|---|---|---|---|---|
+| a usual day | 139.5 M | 13.1 % | 9.8 % | 77.1 % |
+| 12:47:22 - 12:47:25, 150 busiest contracts | 38 802 | 8 489 (22 %) | 16 478 (42 %) | 13 835 (36 %) |
+
+So a line with the traded coins only (WT) loses about a fifth of the burst; with the seven on their own line (WB) 36 % stays on the
+line of the coins that give orders.
+
 ## 1. The probe
 
 `bot/live/src/bin/lines-probe.rs`, no key, no order; `bot/live/probe.sh build | run` on srv. 17 lines at once, each subscribed to
@@ -37,8 +48,7 @@ traded share). CPU and Mbit/s: item 2.
 Binary `srv:/data/tk1129-lines/bin/lines-probe` (md5 `ef8a19c6744fb4466c30bfe347285e91`, built on srv; the same glibc as Tokyo).
 srv run: unit `tk1129-lines`, cores 3-4, 60 min from 13:02 UTC, 1 January 2027, `/data/tk1129-lines/20270101-1302.csv`.
 
-Measured on srv in the first minutes: 11.0 % of a core, 24 MB of memory, 16 addresses; 515 traded contracts of 833 (the brief said
-510). The long road (REST round trip 270 ms) already cuts lines: «TLS closed by the other end» on W1 once and WT twice in the
+Measured on srv in the first minutes: 11.0 % of a core, 24 MB of memory, 16 addresses; 515 traded contracts of 833. The long road (REST round trip 270 ms) already cuts lines: «TLS closed by the other end» on W1 once and WT twice in the
 first half minute after the start, WT 3 - 9 s late before that in the two-minute try. Read in item 3, not here.
 
 Beside the live bot in Tokyo:
