@@ -82,7 +82,12 @@ impl Lane {
         }
         let free = self.flying.iter().position(Option::is_none)?;
         let flying = self.flying;
-        let may = |want: &Want| flying.iter().flatten().all(|f| f.0 != key_of(want));
+        // one trigger dummy in the air at most: the other connection is always the stops'
+        let dummy = flying.iter().flatten().any(|f| crate::trigger::is_key(f.0));
+        let may = |want: &Want| {
+            let key = key_of(want);
+            flying.iter().flatten().all(|f| f.0 != key) && !(dummy && crate::trigger::is_key(key))
+        };
         let first = self
             .waiting
             .iter_mut()
@@ -158,6 +163,20 @@ mod tests {
         assert_eq!((keys(&mut lane), keys(&mut lane)), (Some(0), None));
         lane.done(0);
         assert_eq!(keys(&mut lane), Some(3));
+    }
+
+    #[test]
+    fn two_trigger_dummies_never_hold_both_connections() {
+        let (path, one) = ("/fapi/v1/algoOrder?a=1&", crate::trigger::FIRST + 1);
+        let mut lane = Lane::default();
+        assert!(lane.push(of(path, one)) && lane.push(of(path, one + 1)));
+        let keys = |lane: &mut Lane| lane.take().map(|w| key_of(&w));
+        assert_eq!((keys(&mut lane), keys(&mut lane)), (Some(one), None));
+        // a stop that comes now has a connection at once
+        assert!(lane.push(of(path, 5)));
+        assert_eq!(keys(&mut lane), Some(5));
+        lane.done(one);
+        assert_eq!(keys(&mut lane), Some(one + 1));
     }
 
     #[test]

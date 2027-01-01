@@ -30,6 +30,8 @@ const EVERY_NS: Ns = 60_000 * NS_IN_MS;
 const AFTER_REAL_NS: Ns = 1_000 * NS_IN_MS;
 /// Not triggered by then: cancelled.
 const CANCEL_NS: Ns = 2_000 * NS_IN_MS;
+/// Cancels of one at most: at 2, 4, 6, 8 and 10 s.
+const CANCELS: u8 = 5;
 /// One whose end is not known by then is written down as it is: 10 s past the cancel.
 const WAIT_NS: Ns = CANCEL_NS + 10_000 * NS_IN_MS;
 /// One whose end is known is kept this long: its coin is named to the guard.
@@ -106,7 +108,8 @@ struct Pending {
     shot: TrigShot,
     sent: Ns,
     triggered: bool,
-    cancelled: bool,
+    /// Cancels sent: one without an answer, or refused, is sent again [`CANCEL_NS`] later.
+    cancels: u8,
     /// A real order of the coin, or a foreign position: cancel it now.
     cancel_now: bool,
     /// Its end is known, since when.
@@ -323,14 +326,15 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         }
     }
 
-    /// The exchange's answer to a trigger dummy's `POST` or `DELETE` on the lane; `status` 0 = none came (the stream tells).
+    /// The exchange's answer to a trigger dummy's `POST` or `DELETE` on the lane; `status` 0 = none came, a 5xx
+    /// says nothing of the order: the stream tells, and the cancel goes all the same.
     pub(crate) fn trigger_answered(&mut self, n: u32, post: bool, status: u16, code: i64) {
         let at = self.turn_at;
         let code = i32::try_from(code).unwrap_or(0);
         let Some(t) = self.trigger.as_deref_mut() else {
             return;
         };
-        if status == 0 {
+        if status == 0 || status >= 500 {
             return;
         }
         let taken = status == 200 || post && code == TWICE;
@@ -459,6 +463,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     ) -> Result<(), &'static str> {
         let (coin, side) = (Coin(shot.coin), fall.side);
         let open = self.open_for_entries(now) && self.desk.tradable(coin);
+        // the exchange has asked to be left alone: the stops wait too
+        let paused = now.mono < self.desk.rest_until;
         let now_ms = self.desk.exchange_ms(now);
         let skew_ns = self.desk.skew.ms().saturating_mul(NS_IN_MS);
         let ledger = &self.desk.ledger;
@@ -499,6 +505,9 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         if !under {
             return Err("order limit");
         }
+        if paused {
+            return Err("paused");
+        }
         let c = self.desk.coins.get(coin).copied().ok_or("no contract")?;
         let (trigger, limit) = prices(side, fall.last, fall.extreme, c.tick)?;
         let qty =
@@ -518,7 +527,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 shot: *shot,
                 sent: now.mono,
                 triggered: false,
-                cancelled: false,
+                cancels: 0,
                 cancel_now: false,
                 over: None,
                 written: false,
@@ -576,12 +585,15 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 p.sold = p.filled;
             }
             let age = now.mono.saturating_sub(p.sent);
-            if !p.cancelled
-                && !p.triggered
+            let due = CANCEL_NS * (1 + Ns::from(p.cancels));
+            if !p.triggered
                 && p.over.is_none()
-                && (p.cancel_now || age >= CANCEL_NS)
+                && p.cancels < CANCELS
+                && now.mono >= self.desk.rest_until
+                && (p.cancel_now || age >= due)
+                && self.cancel_trigger(&p, now)
             {
-                p.cancelled = self.cancel_trigger(&p, now);
+                (p.cancels, p.cancel_now) = (p.cancels + 1, false);
             }
             if !p.written && (p.over.is_some() || age >= WAIT_NS) {
                 if p.over.is_none() {

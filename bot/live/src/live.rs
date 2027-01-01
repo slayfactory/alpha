@@ -228,6 +228,7 @@ impl<M: Maker, P: Pulse, K: Keep> Core for Live<M, P, K> {
         }
         // after every act of the core: nothing stands before a real order
         rig::dummies(&mut self.rig.hands, &self.rig.core, out, now);
+        rig::triggers(&mut self.rig.hands, &self.rig.core, &t.ev, now);
     }
 
     fn deadline(&self) -> Option<Ns> {

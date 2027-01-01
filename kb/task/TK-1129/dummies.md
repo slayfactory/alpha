@@ -70,3 +70,8 @@ trigger.
 count, and the trigger is in no ledger, so neither stops the other. Both go into the same coin's queue: at a bounce the
 dummy is one more order there, about 1 ms at most in a crowd (estimate, not measured). A bounce
 the bot enters gives no dummy: the real order is the other half.
+
+**Repairs of the night verifier** (`tk1129-verifier-2027-01-01-night.md`): the live path (`Live::on`) calls the triggers
+(test `a_move_of_four_percent_through_the_live_path_sends_one_trigger_dummy`, Linux); one trigger dummy in the air on the
+lane at most; a cancel with no answer or refused goes again each 2 s, five in all; a 5xx to the `POST` is no refusal; none is
+sent or cancelled while the exchange asks for a pause (429, 418).
