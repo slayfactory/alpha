@@ -432,10 +432,10 @@ fn a_compared_day_marks_the_trades_the_backtest_has() {
     let cmp = dir("days-cmp");
     let day = cmp.join("2027-01-01");
     std::fs::create_dir_all(&day).unwrap();
-    add(&day, "live.txt", "record of 2027-01-01: the program ran 280 of 1440 minutes, 3 starts\n== live vs replay\nbacktest sends 5, live sends 2, equal 2, refused alike 0\nunexplained: 9\n== live vs engine\nbacktest sends 3, live sends 2, equal 1, refused alike 0\nnamed: 1\nunexplained: 0\n");
+    add(&day, "live.txt", "record of 2027-01-01: the program ran 280 of 1440 minutes, 3 starts\n== live vs engine\nbacktest sends 5, live sends 2, equal 2, refused alike 0\nunexplained: 9\n== live vs replay\nbacktest sends 3, live sends 2, equal 1, refused alike 0\nnamed: 1\nunexplained: 0\n");
     assert!(Days::read(&cmp).0.is_empty(), "not finished");
     add(&day, "live.txt", "STEP (a) STOPS: none\n");
-    add(&day, "engine.tsv", &lot("AAAUSDT", s));
+    add(&day, "bot.tsv", &lot("AAAUSDT", s));
     let mut folder = Folder::new(&d);
     folder.refresh().unwrap();
     let j = report(

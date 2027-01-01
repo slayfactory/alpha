@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Бот</title>
+<style>
+@font-face{font-family:"Roboto Condensed";font-weight:400 600;src:url(rc-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+2116}
+@font-face{font-family:"Roboto Condensed";font-weight:400 600;src:url(rc-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2212}
+:root{color-scheme:light;--bg:#fbfbfa;--ink:#17181a;--dim:#6a6d72;--line:#e2e2df;--up:#0b7a53;--dn:#c2362f}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b0c0d;--ink:#d9dadb;--dim:#7d8186;--line:#1d1f21;--up:#3fa780;--dn:#d8605a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/20px "Roboto Condensed","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:disabled{cursor:default;color:var(--line)}
+select option{background:var(--bg)}
+:focus-visible{outline:1px solid var(--ink);outline-offset:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}.dim{color:var(--dim)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:0 24px;padding:6px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+nav{display:flex;gap:16px}nav a{text-decoration:none;color:var(--dim)}nav a:hover,nav a[aria-current]{color:var(--ink)}
+main{padding:0 12px 24px;max-width:1100px}
+#state{padding:10px 0 2px;font-size:16px}
+#bad{color:var(--dn);font-size:16px;padding:8px 0 0}
+.old #data{opacity:.4}
+#main{display:flex;flex-wrap:wrap;gap:4px 32px;padding:10px 0 4px}
+#main span{display:block;color:var(--dim)}#main b{display:block;font-weight:400;font-size:28px;line-height:32px;white-space:nowrap}#main b i{font-style:normal;font-size:16px;color:var(--dim)}
+#sub{display:flex;flex-wrap:wrap;gap:0 24px;color:var(--dim)}#sub b{font-weight:400;color:var(--ink)}#sub b.up{color:var(--up)}#sub b.dn{color:var(--dn)}
+h2{font:inherit;color:var(--dim);margin:18px 0 0;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.r{display:grid;gap:0 10px;padding:2px 0;white-space:nowrap;border-bottom:1px solid var(--line)}
+.r>*{overflow:hidden;text-overflow:ellipsis}
+.n{text-align:right}
+.tr{grid-template-columns:104px minmax(0,1fr) 40px 74px 62px 74px 56px 40px 66px minmax(0,1.3fr) 44px}
+.op{grid-template-columns:104px minmax(0,1fr) 40px 84px 62px 84px 110px}
+.head{color:var(--dim)}
+.pages{display:flex;gap:16px;align-items:center;padding-top:6px;color:var(--dim)}
+.day{padding:6px 0;border-bottom:1px solid var(--line)}.day b{font-weight:400}
+.al{display:flex;gap:10px}.al time{color:var(--dim);white-space:nowrap}
+@media (max-width:700px){
+  #main b{font-size:24px}
+  .head{display:none}
+  .tr{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"coin side net" "in px usd" "out opx fee" "how how bt"}
+  .op{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"coin side usd" "in px stop" "taken taken taken"}
+  .tr .t-coin,.op .t-coin{grid-area:coin}.tr .t-side,.op .t-side{grid-area:side}.t-in{grid-area:in;color:var(--dim)}.t-px{grid-area:px;text-align:right}
+  .tr .t-usd{grid-area:usd}.op .t-usd{grid-area:usd}.t-out{grid-area:out;color:var(--dim)}.t-opx{grid-area:opx;text-align:right}.t-fee{grid-area:fee;color:var(--dim)}
+  .t-net{grid-area:net}.t-how{grid-area:how;color:var(--dim)}.t-bt{grid-area:bt;text-align:right}.t-stop{grid-area:stop}.t-taken{grid-area:taken;color:var(--dim)}
+  .r .lab::before{content:attr(data-l) " ";color:var(--dim)}
+}
+</style>
+</head>
+<body>
+<header>
+  <nav><a href="index.html#deals">Сделки</a><a href="index.html#equity">Эквити</a><a href="bot.html" aria-current="page">Бот</a></nav>
+  <select id="src" aria-label="Чей бот показывать"><option value="live">деньги</option><option value="dry">без денег</option><option value="tokyo">без денег, Токио</option></select>
+  <span class="dim">время GMT+4</span>
+</header>
+<main>
+  <div id="bad" role="alert" hidden></div>
+  <div id="none" hidden></div>
+  <div id="data" hidden>
+    <div id="state"></div>
+    <div id="main"></div>
+    <div id="sub"></div>
+    <h2>Открытые позиции</h2><div id="open"></div>
+    <h2>Сделки</h2><div id="trades"></div>
+    <div class="pages" id="pages"><button id="prev">← новее</button><span id="page"></span><button id="next">старее →</button></div>
+    <section id="al-s"><h2>Тревоги за сутки</h2><div id="alarms"></div></section>
+    <section id="days-s"><h2>Рядом с бектестом</h2><div id="days"></div></section>
+  </div>
+</main>
+<script>
+'use strict';
+const mq=matchMedia('(prefers-color-scheme:dark)'),theme=()=>document.documentElement.dataset.theme=mq.matches?'dark':'light';mq.addEventListener('change',theme);theme();
+const $=id=>document.getElementById(id),GMT=4*36e5,MON=['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const D=ms=>new Date(ms+GMT),p2=n=>String(n).padStart(2,'0');
+const hms=ms=>{const d=D(ms);return p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())+':'+p2(d.getUTCSeconds())};
+const when=ms=>ms==null?'—':D(ms).getUTCDate()+' '+MON[D(ms).getUTCMonth()]+' '+hms(ms);
+const num=(v,k=2)=>{const[i,f]=Math.abs(v).toFixed(k).split('.');return(v<0&&+Math.abs(v).toFixed(k)?'−':'')+i.replace(/\B(?=(\d{3})+$)/g,'\u202f')+(f?','+f:'')};
+const sgn=v=>(v>0&&+v.toFixed(2)?'+':'')+num(v),cls=v=>v>0?'up':v<0?'dn':'';
+const px=v=>v==null?'—':String(+v.toPrecision(6)).replace('.',',');
+const usd=v=>v==null?'—':sgn(v)+' $';
+const el=(tag,cl,text)=>{const n=document.createElement(tag);if(cl)n.className=cl;if(text!=null)n.textContent=text;return n};
+const cell=(cl,text,label)=>{const n=el('span',cl,text);if(label){n.classList.add('lab');n.dataset.l=label}return n};
+const row=(cl,cells)=>{const n=el('div','r '+cl);n.append(...cells);return n};
+const PAGE=50;
+let data=null,age=0,page=0,src=null,failed=null;
+try{src=localStorage.getItem('bot-src')}catch{}
+
+function stats(j){
+  const who=j.money?'с деньгами':'без денег';
+  $('state').textContent=(j.alive?'Бот работает':j.stopped?'Бот остановлен':'Бот молчит')+' · '+who+' · на счету '+num(j.account)+' $';
+  const box=(name,value,cl,small)=>{const d=el('div'),b=el('b',cl,value);d.append(el('span',null,name),b);if(small)b.append(el('i',null,' '+small));return d};
+  $('main').replaceChildren(
+    box('Падение',num(j.fall)+' $',null,num(j.fall_pct,1)+' %'),
+    box('Риск / ревард',j.reward==null?'—':num(j.reward)),
+    box('Сегодня',usd(j.today),cls(j.today),sgn(j.today/j.start*100)+' %'),
+    box('Всего',usd(j.total),cls(j.total),sgn(j.total/j.start*100)+' %'));
+  const s=(name,value)=>{const d=el('span',null,name+' ');d.append(el('b',null,value));return d};
+  $('sub').replaceChildren(
+    s('Сделок',j.n),s('в плюс',j.n?num(j.wins/j.n*100,0)+' %':'—'),
+    s('Заявки сегодня: отправлено',j.orders.sent),s('налито',j.orders.filled),s('не налито',j.orders.missed),
+    el('span',null,'Проценты — от '+num(j.start,0)+' $ на старте запуска. На счету — старт и результат сделок бота, биржу об этом не спрашиваем.'));
+}
+
+function open(j){
+  if(!j.open.length){$('open').replaceChildren(el('div','dim','Открытых позиций нет'));return}
+  $('open').replaceChildren(row('op head',['С какого времени','Монета','','Цена входа','$','Стоп','Уже снято'].map((t,i)=>cell(i>2?'n':'',t))),
+    ...j.open.map(o=>row('op',[cell('t-in',when(o.since_ms)),cell('t-coin',o.coin),cell('t-side',o.long?'лонг':'шорт'),
+      cell('t-px n',px(o.px),'вход'),cell('t-usd n',num(o.usd,0)+' $'),cell('t-stop n',px(o.stop),'стоп'),cell('t-taken n',o.taken==null?'':usd(o.taken),o.taken==null?'':'уже снято')])));
+}
+
+function trades(j){
+  const n=Math.max(1,Math.ceil(j.trades.length/PAGE));page=Math.min(page,n-1);
+  $('pages').hidden=n<2;$('page').textContent=(page+1)+' из '+n;$('prev').disabled=!page;$('next').disabled=page>=n-1;
+  if(!j.trades.length){$('trades').replaceChildren(el('div','dim','Сделок ещё не было'));return}
+  $('trades').replaceChildren(row('tr head',['Вход','Монета','','Цена входа','$','Цена выхода','Комиссия','Выход','Итог, $','Чем кончилась','Бектест'].map((t,i)=>cell([3,4,5,6,8].includes(i)?'n':'',t))),
+    ...j.trades.slice(page*PAGE,(page+1)*PAGE).map(t=>{
+      const how=t.how+(t.would?' · биржа бы не приняла заявку':'');
+      const r=row('tr',[cell('t-in',when(t.in_ms)),cell('t-coin',t.coin),cell('t-side',t.long?'лонг':'шорт'),
+        cell('t-px n',px(t.in_px),'вход'),cell('t-usd n',t.usd==null?'—':num(t.usd,0)+' $'),cell('t-opx n',px(t.out_px),'выход'),
+        cell('t-fee n',t.fee==null?'—':num(t.fee),'комиссия'),cell('t-out',t.out_ms?hms(t.out_ms):'—'),
+        cell('t-net n '+cls(t.net),t.net==null?'—':sgn(t.net)),cell('t-how',how),cell('t-bt '+(t.bt===false?'dn':'dim'),t.bt==null?'—':t.bt?'есть':'нет','бектест')]);
+      r.title=how;return r}));
+}
+
+function days(j){
+  $('days-s').hidden=!j.days.length;
+  const day=d=>{const[,m,n]=d.split('-');return +n+' '+MON[m-1]};
+  const v=x=>x==null?'—':x;
+  $('days').replaceChildren(...j.days.map(d=>{
+    const n=el('div','day');
+    n.append(el('div',null,day(d.date)+(d.preliminary?' · предварительно':'')+' · бот слушал '+v(d.ran_minutes)+' из 1440 минут'),
+      el('div',null,'Заявки: бот '+v(d.bot_sends)+' · бектест '+v(d.bt_sends)+' · одинаковых '+v(d.equal)+' · расхождения с названной причиной '+v(d.named)+', без причины '+v(d.unexplained)),
+      el('div',null,'$ за день по ценам, без комиссии: бот '+usd(d.bot_usd)+' · бектест '+usd(d.bt_usd)),
+      el('div',null,'В '+d.both+' общих сделках: бот '+usd(d.both_bot_usd)+' · бектест '+usd(d.both_bt_usd)));
+    return n}));
+}
+
+function alarms(j){
+  $('al-s').hidden=!j.alarms.length;
+  $('alarms').replaceChildren(...j.alarms.map(a=>{const n=el('div','al');n.append(el('time',null,when(a.ms)),el('span',null,a.text+(a.n>1?' (×'+a.n+')':'')));return n}));
+}
+
+function warn(){
+  const j=data,w=[];
+  if(failed!=null)w.push('Сервер страницы не отвечает с '+hms(failed)+'. Цифры старые.');
+  else if(j){
+    // by the server's clock, not the reader's: it is the one that wrote the file
+    if(age>20000)w.push('Страница не обновляется с '+when(j.generated_ms)+'. Цифры старые.');
+    if(j.pulled&&(j.pulled_ms==null||j.generated_ms-j.pulled_ms>15000))w.push('Нет новостей с машины бота '+(j.pulled_ms==null?'с запуска страницы':'с '+when(j.pulled_ms))+'. Цифры старые.');
+    if(!j.absent&&!j.alive)w.push((j.stopped?'Бот остановлен.':'Бот молчит.')+' Последняя запись: '+when(j.last_minute_ms)+'.');
+  }
+  $('bad').hidden=!w.length;$('bad').textContent=w.join(' ');
+  document.body.classList.toggle('old',failed!=null||!!j&&(age>20000||!!j.pulled&&(j.pulled_ms==null||j.generated_ms-j.pulled_ms>15000)));
+}
+
+function draw(){
+  warn();
+  const j=data;
+  $('data').hidden=!j||j.absent;$('none').hidden=!j||!j.absent;
+  if(!j)return;
+  if(j.absent){$('none').textContent=j.money?'Бот с деньгами ещё не запускался.':'Записей этого запуска нет.';$('none').className='dim';$('none').style.paddingTop='10px';return}
+  stats(j);open(j);trades(j);alarms(j);days(j);
+}
+
+async function get(name){
+  const r=await fetch('data/bot-run/'+name+'.json',{cache:'no-store'});
+  if(!r.ok)throw Error('HTTP '+r.status);
+  const j=await r.json(),now=Date.parse(r.headers.get('date'))||Date.now();
+  return[j,now-j.generated_ms];
+}
+
+let turn=0,timer=0;
+async function tick(){
+  const mine=++turn;clearTimeout(timer);
+  try{
+    if(!src){const[j]=await get('live');src=j.absent?'dry':'live'}
+    $('src').value=src;
+    const[j,a]=await get(src);
+    if(mine!==turn)return;
+    data=j;age=a;failed=null;
+  }catch{if(mine!==turn)return;failed=failed??Date.now()}
+  draw();
+  timer=setTimeout(tick,3000);
+}
+$('src').addEventListener('change',e=>{src=e.target.value;try{localStorage.setItem('bot-src',src)}catch{}data=null;failed=null;page=0;draw();tick()});
+$('prev').addEventListener('click',()=>{page--;draw()});
+$('next').addEventListener('click',()=>{page++;draw()});
+tick();
+</script>
+</body>
+</html>

@@ -120,13 +120,13 @@ pub struct Day {
     day_ms: i64,
     preliminary: bool,
     ran_minutes: Option<i64>,
-    /// `backtest, bot, equal, named apart, not explained` sends of «live vs engine».
+    /// `backtest, bot, equal, named apart, not explained` sends of «live vs replay».
     sends: [Option<i64>; 5],
-    /// The engine's lots of the day.
+    /// The backtest's lots of the day: the replay of the bot's core over it.
     lots: BTreeMap<(i64, String, bool), Lot>,
 }
 
-/// The compared days: folders `DATE/` with `live.txt` and `engine.tsv`; `DATE.final` beside one = its numbers are checked.
+/// The compared days: folders `DATE/` with `live.txt` and `bot.tsv`; `DATE.final` beside one = its numbers are checked.
 #[derive(Default)]
 pub struct Days(pub Vec<Day>);
 
@@ -144,7 +144,7 @@ impl Days {
                 continue;
             };
             let read = |name: &str| std::fs::read_to_string(entry.path().join(name));
-            let (Ok(text), Ok(engine)) = (read("live.txt"), read("engine.tsv")) else {
+            let (Ok(text), Ok(replay)) = (read("live.txt"), read("bot.tsv")) else {
                 continue;
             };
             // a file still being written has not said its last word
@@ -152,7 +152,7 @@ impl Days {
                 continue;
             }
             let mut run = Run::default();
-            for line in engine.lines() {
+            for line in replay.lines() {
                 run.row(line);
             }
             let preliminary = !dir.join(format!("{date}.final")).exists();
@@ -191,12 +191,12 @@ fn said(text: &str) -> (Option<i64>, [Option<i64>; 5]) {
     };
     let ran = text.lines().find_map(|l| after(l, "the program ran "));
     let mut sends = [None; 5];
-    let engine = text
+    let section = text
         .lines()
-        .skip_while(|l| *l != "== live vs engine")
+        .skip_while(|l| *l != "== live vs replay")
         .skip(1)
         .take_while(|l| !l.starts_with("== "));
-    for line in engine {
+    for line in section {
         if line.starts_with("backtest sends ") {
             sends[0] = after(line, "backtest sends ");
             sends[1] = after(line, "live sends ");
