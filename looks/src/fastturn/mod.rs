@@ -125,18 +125,27 @@ pub struct Args {
     pub stood: Option<PathBuf>,
 }
 
-/// A day the study may read: 1 February - 30 December 2026 (19 - 25.12 open by В-380, August and September by В-389,
-/// 26 - 28.12 by В-399, 29.12 and 30.12 by В-400, «по вчера»).
+/// A day the study may read: February - July 2026, August - September 2026 (В-389), and 1 October 2026 to yesterday (UTC),
+/// over the turn of the year (19 - 25.12 open by В-380, 26 - 28.12 by В-399, later days by В-400, «по вчера»).
 pub(crate) fn allowed(from: NaiveDate, to: NaiveDate) -> bool {
     if opened(from, to, alpha::wickentry::tape::first_readable_day()) {
         return true;
     }
+    let yesterday = i32::try_from(alpha::wickentry::tape::yesterday())
+        .ok()
+        .and_then(|d| NaiveDate::default().checked_add_signed(chrono::Duration::days(d.into())));
+    yesterday.is_some_and(|last| seen(from, to, last))
+}
+
+/// [`allowed`]'s ranges with `last` as yesterday.
+pub(crate) fn seen(from: NaiveDate, to: NaiveDate, last: NaiveDate) -> bool {
     let day = |m, d| NaiveDate::from_ymd_opt(2026, m, d);
-    [((2, 1), (7, 31)), ((8, 1), (9, 30)), ((10, 1), (12, 30))]
+    [((2, 1), (7, 31)), ((8, 1), (9, 30))]
         .iter()
         .any(|&((m0, d0), (m1, d1))| {
             day(m0, d0).is_some_and(|a| from >= a) && day(m1, d1).is_some_and(|b| to <= b)
         })
+        || (day(10, 1).is_some_and(|a| from >= a) && to <= last)
 }
 
 /// The days of the one reading of 2025 (TK-1125 `clean-2025.md`): inside 28 June - 11 December 2025, and only where the tape

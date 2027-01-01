@@ -31,7 +31,9 @@ def find(rows, kind, name, month="-"):
 
 
 print("### Sent orders hold room (`alpha-rows`, one deposit; fall % of 500 $ / risk-reward / $ / lots a grid)\n")
-print(f"| row | 1.02 - {last} | 1.12 - {last} | {last} alone |\n|---|---|---|---|")
+# `alpha-rows` has December as a month: after it the middle column is December alone
+dec = f"1.12 - {last}" if last.endswith(".12") else "December"
+print(f"| row | 1.02 - {last} | {dec} | {last} alone |\n|---|---|---|---|")
 for n in names:
     print(f"| {n} | {find(year, 'row', n)} | {find(year, 'month', n, '202612')} | {find(day, 'row', n)} |")
 
@@ -43,9 +45,9 @@ for b in (1, 2, 3, 4):
     cells = [f"{x[7]} % / {x[8]} / {money(x[5])} / {float(x[9]):.0f}" for x in (got[p] for p in (f"1.02-{last}", f"1.12-{last}", last))]
     print(f"| {b} | " + " | ".join(cells) + " |")
 
-print("\n### By month (fall % / risk-reward / $; December to the last day)\n")
+print("\n### By month (fall % / risk-reward / $; the last month to the last day)\n")
 shown = [n for n in ("version 4", "C", "B") if n in names]
 print("| month | " + " | ".join(shown) + " |\n|---|" + "---|" * len(shown))
 months = sorted({x[4] for x in year if x[0] == "month" and x[3] == "all"})
 for m in months:
-    print(f"| {m[4:]} | " + " | ".join(find(year, "month", n, m).rsplit(" / ", 1)[0] for n in shown) + " |")
+    print(f"| {m[4:] if m < '2027' else m[4:] + '.' + m[2:4]} | " + " | ".join(find(year, "month", n, m).rsplit(" / ", 1)[0] for n in shown) + " |")
