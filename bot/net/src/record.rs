@@ -72,6 +72,12 @@ impl Half {
         })
     }
 
+    /// A spare half's count back to its first record: the same record is opened again ([`crate::conn::Conn::dry`]). Only for a
+    /// key of zeros, whose nonces keep nothing secret.
+    pub(crate) fn again(&mut self) {
+        self.seq = 0;
+    }
+
     fn nonce(&mut self) -> Nonce {
         let mut n = self.iv;
         for (a, b) in n.iter_mut().skip(4).zip(self.seq.to_be_bytes()) {

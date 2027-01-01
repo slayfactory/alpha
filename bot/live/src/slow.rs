@@ -209,6 +209,12 @@ pub fn link(address: &Address, names: &[String]) -> io::Result<Box<Conn>> {
         address.tls.clone(),
         true,
     )?);
+    subscribe(&mut conn, names)?;
+    Ok(conn)
+}
+
+/// Asks for the raw-trade stream of every name on an open connection to `/public/stream`.
+pub fn subscribe(conn: &mut Conn, names: &[String]) -> io::Result<()> {
     for (i, chunk) in names.chunks(BATCH).enumerate() {
         let params: Vec<String> = chunk
             .iter()
@@ -233,7 +239,7 @@ pub fn link(address: &Address, names: &[String]) -> io::Result<Box<Conn>> {
             return Err(io::Error::other(e));
         }
     }
-    Ok(conn)
+    Ok(())
 }
 
 /// The living list and what the first thread has been told of it.

@@ -11,7 +11,7 @@ use rustls::pki_types::ServerName;
 use rustls::unbuffered::{ConnectionState, UnbufferedStatus};
 use rustls::{ClientConfig, ProtocolVersion};
 use std::io;
-use std::net::TcpStream;
+use std::net::{SocketAddr, TcpStream};
 use std::os::fd::{AsRawFd, RawFd};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -19,13 +19,19 @@ use std::time::{Duration, Instant};
 const IN: usize = 1 << 18;
 const PLAIN: usize = 1 << 20;
 const OUT: usize = 1 << 15;
+/// One read of the socket takes this at most: the first message of a long wait is not kept by the copy of all the rest.
+const READ: usize = 1 << 14;
 /// How long a write waits for room in the socket, unless [`Conn::set_send_wait`] says otherwise.
 const SEND_WAIT: Duration = Duration::from_secs(1);
 /// The send path is gone through this often between two sends ([`Conn::poll`]): often enough for it to stay in the caches,
 /// and about 1 us of work each time.
 const WARM_EVERY_NS: i64 = 50_000;
-/// The longest request kept for that: an order, a cancel, the logon.
+/// The longest request kept for that: an order, a cancel, the logon. The longest message kept for [`Conn::dry`] too.
 const KEPT: usize = 512;
+/// A message shorter than this is no print (a subscription's answer); it is also the shortest with a two-byte length.
+const PRINT: usize = 126;
+/// The record of that message: head, frame head, type byte, tag.
+const DRY: usize = KEPT + 32;
 
 /// The stamps of one read: the kernel's receive stamp of its last bytes and the read's return, local clock.
 #[derive(Clone, Copy, Debug)]
@@ -51,8 +57,15 @@ pub struct Conn {
     kept_len: usize,
     warmed_ns: i64,
     spare: Half,
+    /// For [`Conn::dry`]: the record of the first print heard, sealed by `heard`, a key of zeros (0 = none yet).
+    dry: [u8; DRY],
+    dry_len: usize,
+    dried_ns: i64,
+    heard: Half,
     mask: u32,
     send_wait: Duration,
+    /// Bytes that came with the upgrade's answer have not been given yet.
+    held: bool,
 }
 
 fn bad(e: impl std::fmt::Display) -> io::Error {
@@ -118,6 +131,24 @@ fn send_all(fd: RawFd, mut b: &[u8], wait: Duration) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+/// The first print of a connection for [`Conn::dry`], as a record of it would carry it; the record's length, 0 = not this one.
+fn keep(heard: &mut Half, dry: &mut [u8], payload: &[u8]) -> usize {
+    let n = payload.len();
+    let (Ok(long), true) = (u16::try_from(n), (PRINT..=KEPT).contains(&n)) else {
+        return 0;
+    };
+    let mut frame = [0u8; KEPT + 4];
+    let [hi, lo] = long.to_be_bytes();
+    let Some(to) = frame.get_mut(..n + 4) else {
+        return 0;
+    };
+    let (head, body) = to.split_at_mut(4);
+    head.copy_from_slice(&[0x80 | ws::TEXT, 126, hi, lo]);
+    body.copy_from_slice(payload);
+    heard.again();
+    heard.seal(to, dry).unwrap_or(0)
 }
 
 /// The TLS handshake over the socket: what was read past it stays in `inc`; the keys of both directions.
@@ -196,6 +227,17 @@ impl Conn {
         stamps: bool,
     ) -> io::Result<Conn> {
         let addr = crate::addr::of(host, port)?;
+        Conn::open_at(addr, host, path, config, stamps)
+    }
+
+    /// [`Conn::open`] to an address the caller has chosen.
+    pub fn open_at(
+        addr: SocketAddr,
+        host: &str,
+        path: &str,
+        config: Arc<ClientConfig>,
+        stamps: bool,
+    ) -> io::Result<Conn> {
         let sock = TcpStream::connect_timeout(&addr, Duration::from_secs(10))?;
         sock.set_nodelay(true)?;
         if stamps {
@@ -231,9 +273,14 @@ impl Conn {
             kept_len: 0,
             warmed_ns: 0,
             spare: tx.spare()?,
+            dry: [0; DRY],
+            dry_len: 0,
+            dried_ns: 0,
+            heard: tx.spare()?,
             tx,
             mask: now_ns() as u32 | 1,
             send_wait: SEND_WAIT,
+            held: false,
         };
         let request = format!(
             "GET {path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: alpha-bot\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
@@ -257,6 +304,7 @@ impl Conn {
                     return Err(bad(format!("the upgrade was refused: HTTP {status}")));
                 }
                 c.consume(at + 4);
+                c.held = c.plain_len > 0 || c.inc_len > 0;
                 return Ok(c);
             }
             if Instant::now() > deadline {
@@ -329,6 +377,29 @@ impl Conn {
         }
     }
 
+    /// The way of [`Conn::poll`] from the record to the message, over the first print heard, sealed by a key of zeros: the code
+    /// and the data of the receive path stay in the caches and the branch predictors through a silence. For a connection that
+    /// has nothing to read; now and then. Nothing of the connection but this copy is read or written.
+    pub fn dry(&mut self, on: impl FnOnce(&[u8])) {
+        let now = mono_ns();
+        if self.dry_len == 0 || now - self.dried_ns < WARM_EVERY_NS {
+            return;
+        }
+        self.dried_ns = now;
+        let mut record = self.dry;
+        let Some(record) = record.get_mut(..self.dry_len) else {
+            return;
+        };
+        self.heard.again();
+        let Ok(Some(o)) = self.heard.open(record) else {
+            return;
+        };
+        let content = record.get(o.start..o.end).unwrap_or(&[]);
+        if let Some(f) = ws::next(content) {
+            on(content.get(f.start..f.end).unwrap_or(&[]));
+        }
+    }
+
     /// A ping of ours; the answer is any bytes that [`Conn::poll`] reads.
     pub fn ping(&mut self) -> io::Result<()> {
         self.send_frame(ws::PING, b"")
@@ -341,7 +412,8 @@ impl Conn {
 
     /// One non-blocking read into the buffer of encrypted bytes; `None` = nothing came.
     fn fill(&mut self) -> io::Result<Option<Stamp>> {
-        let free = self.inc.get_mut(self.inc_len..).unwrap_or(&mut []);
+        let end = self.inc.len().min(self.inc_len + READ);
+        let free = self.inc.get_mut(self.inc_len..end).unwrap_or(&mut []);
         if free.is_empty() {
             return Err(bad("a TLS record larger than the buffer"));
         }
@@ -421,7 +493,16 @@ impl Conn {
     /// A record is opened when the messages before it are done with: the first of many waits for none behind it. With nothing
     /// to read, a connection that has sent a request goes through its send path now and then ([`Conn::warm`]).
     pub fn poll(&mut self, mut on: impl FnMut(&[u8], Stamp)) -> io::Result<bool> {
-        let Some(stamp) = self.fill()? else {
+        // what came with the upgrade's answer waits for no further bytes, and is heard now
+        let stamp = if std::mem::take(&mut self.held) {
+            let now = now_ns();
+            Stamp {
+                rx_ns: now,
+                got_ns: now,
+            }
+        } else if let Some(stamp) = self.fill()? {
+            stamp
+        } else {
             self.warm();
             return Ok(false);
         };
@@ -448,7 +529,12 @@ impl Conn {
             let Some(f) = ws::next(rest) else { break };
             let payload = rest.get(f.start..f.end).unwrap_or(&[]);
             match f.opcode {
-                ws::TEXT if f.fin => on(payload, stamp),
+                ws::TEXT if f.fin => {
+                    on(payload, stamp);
+                    if self.dry_len == 0 {
+                        self.dry_len = keep(&mut self.heard, &mut self.dry, payload);
+                    }
+                }
                 ws::PING => {
                     let mut echo = [0u8; 125];
                     let n = payload.len().min(125);

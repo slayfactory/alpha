@@ -1,0 +1,128 @@
+start 10:11 load 6.19 5.30 4.38, cores 5-7
+r1 burst conns 2 at 1 | m | load 6.19 | p50 266 p90 346 p99 581 max 614 (n 100 | waited 483
+r1 burst conns 2 at 1 | prev | load 5.93 | p50 140 p90 220 p99 246 max 268 (n 100 | waited 2735
+r1 burst conns 2 at 1 | h4 | load 5.71 | p50 109 p90 184 p99 497 max 520 (n 100 | waited 6111
+r1 burst conns 2 at 1 | turn | load 5.37 | p50 129 p90 218 p99 677 max 791 (n 100 | waited 7908
+r1 burst conns 2 at 100 | m | load 5.10 | p50 321 p90 422 p99 525 max 742 (n 100 | waited 3935
+r1 burst conns 2 at 100 | prev | load 4.69 | p50 245 p90 331 p99 665 max 1565 (n 100 | waited 4283
+r1 burst conns 2 at 100 | h4 | load 4.36 | p50 257 p90 414 p99 842 max 1160 (n 100 | waited 4681
+r1 burst conns 2 at 100 | turn | load 4.23 | p50 221 p90 333 p99 519 max 529 (n 100 | waited 584
+r1 burst conns 2 at 0 | m | load 4.35 | p50 981 p90 1431 p99 2249 max 2338 (n 100 | waited 636
+r1 burst conns 2 at 0 | prev | load 4.23 | p50 902 p90 1401 p99 1935 max 2327 (n 100 | waited 2002
+r1 burst conns 2 at 0 | h4 | load 4.05 | p50 581 p90 875 p99 1650 max 1839 (n 100 | waited 1379
+r1 burst conns 2 at 0 | turn | load 3.95 | p50 621 p90 951 p99 1946 max 2393 (n 100 | waited 1018
+r1 burst conns 1 at 1 | m | load 3.80 | p50 268 p90 340 p99 366 max 373 (n 100 | waited 1257
+r1 burst conns 1 at 1 | prev | load 3.68 | p50 109 p90 153 p99 233 max 236 (n 100 | waited 4144
+r1 burst conns 1 at 1 | h4 | load 3.72 | p50 88 p90 121 p99 206 max 207 (n 100 | waited 2900
+r1 burst conns 1 at 1 | turn | load 3.93 | p50 84 p90 120 p99 191 max 529 (n 100 | waited 3941
+r1 burst conns 1 at 100 | m | load 3.85 | p50 397 p90 531 p99 1065 max 1713 (n 100 | waited 1198
+r1 burst conns 1 at 100 | prev | load 3.87 | p50 214 p90 282 p99 332 max 335 (n 100 | waited 1748
+r1 burst conns 1 at 100 | h4 | load 3.74 | p50 237 p90 288 p99 342 max 371 (n 100 | waited 729
+r1 burst conns 1 at 100 | turn | load 3.78 | p50 181 p90 267 p99 448 max 1098 (n 100 | waited 2644
+r1 burst conns 1 at 0 | m | load 3.74 | p50 764 p90 1152 p99 1572 max 1618 (n 100 | waited 2240
+r1 burst conns 1 at 0 | prev | load 3.62 | p50 707 p90 1145 p99 2040 max 2269 (n 100 | waited 410
+r1 burst conns 1 at 0 | h4 | load 3.57 | p50 753 p90 1231 p99 2118 max 5533 (n 100 | waited 589
+r1 burst conns 1 at 0 | turn | load 3.40 | p50 860 p90 1328 p99 2193 max 16410 (n 100 | waited 12691
+r2 burst conns 2 at 1 | turn | load 3.66 | p50 122 p90 301 p99 540 max 867 (n 100 | waited 6779
+r2 burst conns 2 at 1 | h4 | load 3.79 | p50 138 p90 185 p99 242 max 301 (n 100 | waited 10760
+r2 burst conns 2 at 1 | prev | load 4.13 | p50 132 p90 194 p99 323 max 433 (n 100 | waited 8515
+r2 burst conns 2 at 1 | m | load 4.34 | p50 282 p90 329 p99 346 max 363 (n 100 | waited 1188
+r2 burst conns 2 at 100 | turn | load 4.40 | p50 190 p90 261 p99 395 max 1165 (n 100 | waited 982
+r2 burst conns 2 at 100 | h4 | load 4.03 | p50 219 p90 324 p99 520 max 785 (n 100 | waited 918
+r2 burst conns 2 at 100 | prev | load 3.72 | p50 296 p90 410 p99 547 max 835 (n 100 | waited 1769
+r2 burst conns 2 at 100 | m | load 3.92 | p50 318 p90 541 p99 825 max 860 (n 100 | waited 4993
+r2 burst conns 2 at 0 | turn | load 3.70 | p50 655 p90 1041 p99 1387 max 1725 (n 100 | waited 759
+r2 burst conns 2 at 0 | h4 | load 3.74 | p50 848 p90 1074 p99 1726 max 1876 (n 100 | waited 4259
+r2 burst conns 2 at 0 | prev | load 4.33 | p50 822 p90 1278 p99 2185 max 2510 (n 100 | waited 9162
+r2 burst conns 2 at 0 | m | load 5.20 | p50 899 p90 1295 p99 2006 max 2223 (n 100 | waited 15514
+r2 burst conns 1 at 1 | turn | load 5.94 | p50 85 p90 115 p99 179 max 202 (n 100 | waited 3616
+r2 burst conns 1 at 1 | h4 | load 6.64 | p50 91 p90 160 p99 202 max 213 (n 100 | waited 5576
+r2 burst conns 1 at 1 | prev | load 7.23 | p50 209 p90 323 p99 479 max 773 (n 100 | waited 11748
+r2 burst conns 1 at 1 | m | load 7.58 | p50 443 p90 754 p99 1155 max 1179 (n 100 | waited 22653
+r2 burst conns 1 at 100 | turn | load 7.88 | p50 226 p90 312 p99 796 max 1251 (n 100 | waited 5441
+r2 burst conns 1 at 100 | h4 | load 7.89 | p50 249 p90 356 p99 1147 max 1179 (n 100 | waited 2257
+r2 burst conns 1 at 100 | prev | load 8.06 | p50 257 p90 329 p99 431 max 677 (n 100 | waited 4595
+r2 burst conns 1 at 100 | m | load 8.21 | p50 364 p90 533 p99 869 max 1027 (n 100 | waited 7946
+r2 burst conns 1 at 0 | turn | load 7.71 | p50 726 p90 1095 p99 1972 max 10245 (n 100 | waited 13178
+r2 burst conns 1 at 0 | h4 | load 8.13 | p50 777 p90 997 p99 1968 max 2143 (n 100 | waited 12423
+r2 burst conns 1 at 0 | prev | load 8.26 | p50 731 p90 1112 p99 1809 max 3144 (n 100 | waited 13047
+r2 burst conns 1 at 0 | m | load 8.40 | p50 805 p90 1111 p99 1934 max 2197 (n 100 | waited 19028
+r3 burst conns 2 at 1 | m | load 8.65 | p50 278 p90 351 p99 794 max 819 (n 100 | waited 3694
+r3 burst conns 2 at 1 | prev | load 8.71 | p50 116 p90 161 p99 259 max 288 (n 100 | waited 5647
+r3 burst conns 2 at 1 | h4 | load 8.91 | p50 141 p90 201 p99 288 max 289 (n 100 | waited 10261
+r3 burst conns 2 at 1 | turn | load 9.07 | p50 124 p90 175 p99 214 max 226 (n 100 | waited 10862
+r3 burst conns 2 at 100 | m | load 8.98 | p50 392 p90 512 p99 852 max 929 (n 100 | waited 809
+r3 burst conns 2 at 100 | prev | load 9.06 | p50 270 p90 488 p99 1373 max 1386 (n 100 | waited 9638
+r3 burst conns 2 at 100 | h4 | load 8.97 | p50 217 p90 325 p99 508 max 1039 (n 100 | waited 7514
+r3 burst conns 2 at 100 | turn | load 8.75 | p50 273 p90 359 p99 728 max 3293 (n 100 | waited 3061
+r3 burst conns 2 at 0 | m | load 8.48 | p50 1040 p90 1452 p99 1900 max 3637 (n 100 | waited 2830
+r3 burst conns 2 at 0 | prev | load 9.11 | p50 1151 p90 1670 p99 2305 max 4195 (n 100 | waited 2876
+r3 burst conns 2 at 0 | h4 | load 9.71 | p50 830 p90 1505 p99 2163 max 4240 (n 100 | waited 4286
+r3 burst conns 2 at 0 | turn | load 10.22 | p50 624 p90 916 p99 1056 max 1069 (n 100 | waited 3332
+r3 burst conns 1 at 1 | m | load 11.34 | p50 571 p90 900 p99 1539 max 1562 (n 100 | waited 9162
+r3 burst conns 1 at 1 | prev | load 11.90 | p50 137 p90 192 p99 363 max 587 (n 100 | waited 3488
+r3 burst conns 1 at 1 | h4 | load 12.14 | p50 106 p90 133 p99 199 max 249 (n 100 | waited 4468
+r3 burst conns 1 at 1 | turn | load 12.19 | p50 96 p90 133 p99 180 max 353 (n 100 | waited 2734
+r3 burst conns 1 at 100 | m | load 12.47 | p50 436 p90 615 p99 929 max 983 (n 100 | waited 2110
+r3 burst conns 1 at 100 | prev | load 12.59 | p50 232 p90 324 p99 405 max 1029 (n 100 | waited 1521
+r3 burst conns 1 at 100 | h4 | load 12.97 | p50 241 p90 310 p99 463 max 516 (n 100 | waited 2443
+r3 burst conns 1 at 100 | turn | load 13.28 | p50 250 p90 327 p99 707 max 756 (n 100 | waited 733
+r3 burst conns 1 at 0 | m | load 13.56 | p50 800 p90 1086 p99 1734 max 1839 (n 100 | waited 6312
+r3 burst conns 1 at 0 | prev | load 13.86 | p50 825 p90 1056 p99 2487 max 3265 (n 100 | waited 581
+r3 burst conns 1 at 0 | h4 | load 14.19 | p50 653 p90 1067 p99 1651 max 1662 (n 100 | waited 2319
+r3 burst conns 1 at 0 | turn | load 14.42 | p50 603 p90 856 p99 1427 max 1830 (n 100 | waited 3907
+start 10:22 load 14.35 9.77 6.57, cores 5-7
+r1 lone gap 250 | m | load 14.35 | p50 88 p90 182 p99 355 max 923 (n 600 | waited 18901
+r1 lone gap 250 | prev | load 15.36 | p50 61 p90 88 p99 119 max 1010 (n 600 | waited 6701
+r1 lone gap 250 | h3 | load 15.57 | p50 65 p90 94 p99 194 max 520 (n 600 | waited 13851
+r1 lone gap 250 | h4 | load 16.96 | p50 70 p90 124 p99 335 max 1185 (n 600 | waited 8449
+r1 lone gap 250 | walk | load 17.63 | p50 67 p90 97 p99 192 max 959 (n 600 | waited 6092
+r1 lone gap 250 | turn | load 16.76 | p50 71 p90 106 p99 244 max 582 (n 600 | waited 10273
+r1 lone gap 2000 | m | load 15.79 | p50 85 p90 124 p99 190 max 430 (n 300 | waited 8211
+r1 lone gap 2000 | prev | load 16.04 | p50 87 p90 141 p99 305 max 601 (n 300 | waited 2557
+r1 lone gap 2000 | h3 | load 16.29 | p50 91 p90 149 p99 269 max 397 (n 300 | waited 4697
+r1 lone gap 2000 | h4 | load 16.50 | p50 80 p90 121 p99 237 max 308 (n 300 | waited 7860
+r1 lone gap 2000 | walk | load 16.99 | p50 87 p90 131 p99 203 max 1436 (n 300 | waited 6397
+r1 lone gap 2000 | turn | load 17.11 | p50 78 p90 113 p99 148 max 172 (n 300 | waited 4682
+r1 lone gap 10000 | m | load 14.87 | p50 129 p90 180 p99 245 max 353 (n 250 | waited 6696
+r1 lone gap 10000 | prev | load 13.57 | p50 115 p90 163 p99 377 max 602 (n 250 | waited 1988
+r1 lone gap 10000 | h3 | load 12.19 | p50 109 p90 148 p99 171 max 223 (n 250 | waited 2315
+r1 lone gap 10000 | h4 | load 11.32 | p50 103 p90 145 p99 188 max 264 (n 250 | waited 3185
+r1 lone gap 10000 | walk | load 10.97 | p50 109 p90 154 p99 313 max 901 (n 250 | waited 5324
+r1 lone gap 10000 | turn | load 10.21 | p50 127 p90 303 p99 491 max 585 (n 250 | waited 6751
+r2 lone gap 250 | turn | load 10.03 | p50 62 p90 121 p99 267 max 535 (n 600 | waited 12230
+r2 lone gap 250 | walk | load 9.19 | p50 72 p90 182 p99 422 max 1165 (n 600 | waited 24481
+r2 lone gap 250 | h4 | load 7.39 | p50 63 p90 91 p99 135 max 255 (n 600 | waited 9684
+r2 lone gap 250 | h3 | load 4.99 | p50 71 p90 106 p99 245 max 699 (n 600 | waited 15521
+r2 lone gap 250 | prev | load 4.03 | p50 69 p90 99 p99 149 max 648 (n 600 | waited 22147
+r2 lone gap 250 | m | load 2.91 | p50 62 p90 89 p99 121 max 211 (n 600 | waited 19770
+r2 lone gap 2000 | turn | load 2.15 | p50 82 p90 111 p99 146 max 2164 (n 300 | waited 8295
+r2 lone gap 2000 | walk | load 2.24 | p50 81 p90 120 p99 170 max 242 (n 300 | waited 8971
+r2 lone gap 2000 | h4 | load 2.03 | p50 79 p90 113 p99 207 max 517 (n 300 | waited 8383
+r2 lone gap 2000 | h3 | load 1.88 | p50 85 p90 129 p99 198 max 262 (n 300 | waited 12388
+r2 lone gap 2000 | prev | load 2.12 | p50 80 p90 116 p99 157 max 205 (n 300 | waited 11264
+r2 lone gap 2000 | m | load 3.01 | p50 83 p90 114 p99 184 max 489 (n 300 | waited 22576
+r2 lone gap 10000 | turn | load 3.78 | p50 109 p90 145 p99 231 max 501 (n 250 | waited 12198
+r2 lone gap 10000 | walk | load 3.13 | p50 106 p90 152 p99 179 max 212 (n 250 | waited 7288
+r2 lone gap 10000 | h4 | load 2.66 | p50 117 p90 191 p99 614 max 4140 (n 250 | waited 10325
+r2 lone gap 10000 | h3 | load 2.55 | p50 129 p90 189 p99 294 max 1549 (n 250 | waited 14232
+r2 lone gap 10000 | prev | load 2.38 | p50 120 p90 163 p99 221 max 255 (n 250 | waited 7463
+r2 lone gap 10000 | m | load 2.29 | p50 118 p90 165 p99 208 max 301 (n 250 | waited 7501
+r3 lone gap 250 | m | load 2.19 | p50 62 p90 89 p99 141 max 539 (n 600 | waited 9075
+r3 lone gap 250 | prev | load 3.43 | p50 60 p90 89 p99 121 max 272 (n 600 | waited 21679
+r3 lone gap 250 | h3 | load 2.30 | p50 66 p90 93 p99 139 max 1696 (n 600 | waited 22257
+r3 lone gap 250 | h4 | load 5.58 | p50 115 p90 216 p99 345 max 586 (n 600 | waited 57089
+r3 lone gap 250 | walk | load 5.72 | p50 92 p90 158 p99 306 max 836 (n 600 | waited 71063
+r3 lone gap 250 | turn | load 5.35 | p50 110 p90 195 p99 391 max 983 (n 600 | waited 43424
+r3 lone gap 2000 | m | load 5.89 | p50 90 p90 124 p99 161 max 207 (n 300 | waited 7645
+r3 lone gap 2000 | prev | load 6.10 | p50 81 p90 115 p99 154 max 177 (n 300 | waited 8119
+r3 lone gap 2000 | h3 | load 6.14 | p50 77 p90 116 p99 199 max 373 (n 300 | waited 7338
+r3 lone gap 2000 | h4 | load 5.56 | p50 78 p90 116 p99 200 max 553 (n 300 | waited 7261
+r3 lone gap 2000 | walk | load 4.89 | p50 75 p90 113 p99 221 max 367 (n 300 | waited 5186
+r3 lone gap 2000 | turn | load 4.71 | p50 75 p90 115 p99 176 max 188 (n 300 | waited 6293
+r3 lone gap 10000 | m | load 4.61 | p50 142 p90 210 p99 265 max 269 (n 250 | waited 6295
+r3 lone gap 10000 | prev | load 4.55 | p50 118 p90 173 p99 214 max 490 (n 250 | waited 5909
+r3 lone gap 10000 | h3 | load 4.82 | p50 117 p90 198 p99 437 max 598 (n 250 | waited 13308
+r3 lone gap 10000 | h4 | load 4.87 | p50 105 p90 150 p99 180 max 188 (n 250 | waited 2839
+r3 lone gap 10000 | walk | load 4.90 | p50 96 p90 137 p99 183 max 242 (n 250 | waited 2604
+r3 lone gap 10000 | turn | load 5.01 | p50 107 p90 160 p99 261 max 546 (n 250 | waited 1496
