@@ -1,10 +1,148 @@
 # H-658: a conditional STOP-LIMIT that already lies inside the exchange (1.01.2027)
 
-**Best working form: send the stop-limit ahead of its level (S2): one order a 0.5 % level from 5 %, sent 1 point before the level, cancelled 7 ms after a level the fall never reached. It pays because our limit is already in the book when the price comes back - not because its price is shallower - and only if the exchange puts a triggered limit in the book at once (D = 0): then 5 878 $ against 4 962 $ of the ordinary order at 4 ms and 3 805 $ against 2 022 $ at 11 ms (February - July), 1 630 against 1 379 and 1 253 against 749 (1 October - 18 December). At D = 11 ms nothing is gained on February - July. The price of it: the fall of the deposit on October - December nearly doubles (8.0 against 4.5 %).**
+**Round 2: sent ahead is not better than the ordinary order made larger to the same fall, except where our ordinary send is slow (11 ms) and the exchange puts a triggered limit in the book at once. Best form g = 1.9, every fired level whole, alive 11 ms, February - July: at fallback 11 ms, D = 0 | 1 | 2 | 3 it makes 1.04 | 1.05 | 0.94 | 0.88 of the enlarged ordinary order's $ (alive 7: 1.54 | 1.18 | 1.11 | 1.01; alive 15: under 1 at every D). At fallback 4 ms it is under 1 at every D and alive time (0.60 - 1.00). At the same order size it does make more: 2 753 against 1 732 $ (fallback 11, D 0), with the fall 13.8 against 7.8 %.** Model, not verified by a second reader. Round 1's «5 878 against 4 962» is at exit 4 and on blows only.
 
 Owner: «Ну в общем идеи чтобы хоть чут снизить очереди есть? Может виды заявок? Ищи что то» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
 Numbers: fall % / risk-reward / $ / lots on one 500 $ deposit, four grids, launch brake. **Model, not verified by a second reader.**
+
+## Round 2
+
+Owner: «То есть реально посланное заранее работает?» · «Блин ну прогнозы крутые. Делай».
+
+**What changed against round 1.** Alive 7 | 11 | 15 ms from the print that sent the order (round 1: 7). Every fall, not only those that became a blow (no look-ahead). The reference of the levels is the rolling one at the send (last print 1 s or older), not the stick's own. Exit flight 8 ms only. Rules: **a** - every order whole (500 $ / 5 $ at the stop), every fired level that fills counts, a filled level waits 60 s; **b3 | b10** - the first fill only, the rest cancelled 3 | 10 ms after the fill is heard. Levels 1 or 1.9 points ahead (g). An order not reached is cancelled 1 s after the send.
+
+**Chosen on February - July: g = 1.9, rule a** (mean ratio to the ordinary order of equal fall, alive 7 and 11, D 0 - 3: 1.09 at fallback 11, 0.87 at fallback 4; g 1 a: 1.00 | 0.85; b3 and b10 are below a).
+
+**Ordinary order of equal fall** = the same ordinary order with every size × 0.25 … 4, its $ interpolated at the send-ahead's fall. It stops growing on one 500 $ deposit (fallback 4: fall 12.0 % | 7 278 $; fallback 11: 10.4 % | 2 641 $, February - July). `*` = the send-ahead's fall is above the most the ordinary one reaches, so it stands beside that most. **The other direction reads worse:** the send-ahead made smaller to the ordinary fall does not lower its fall in proportion, and loses at every D (alive 11, February - July: D 0 fallback 11 571 against 1 732 $, D 1 1 490 against 1 732 $).
+
+**D at which the chosen form stops beating the ordinary order of equal fall** (February - July): fallback 4 - it never beats it; fallback 11 - D = 5 at alive 7, D = 2 at alive 11, every D at alive 15 (D 0 - 1 at alive 11 are +4 - 5 %, a tie). October - December reads D 0 at alive 11 under (0.92) and D 1 - 3 over (1.18 - 1.24): noise of the same size as the difference.
+
+Numbers: fall % / risk-reward / $ / lots. «alive, D, fallback» in ms.
+
+### February - July (chosen here)
+
+| alive, D, fallback | all | long | short | ordinary same door \$ \| ordinary of equal fall \$ \| ratio |
+|---|---|---|---|---|
+| 7, 0, 4 | 9.5 / 1.82 / 5161 / 2037 | 10.1 / 1.87 / 3414 / 1246 | 7.6 / 1.75 / 1747 / 790 | 4579 \| 5511 \| 0.94 |
+| 7, 0, 11 | 9.3 / 1.64 / 3504 / 1889 | 8.8 / 1.66 / 2219 / 1149 | 8.1 / 1.60 / 1285 / 740 | 1732 \| 2280 \| 1.54 |
+| 7, 1, 4 | 9.5 / 1.82 / 4676 / 1990 | 7.9 / 1.91 / 3180 / 1205 | 8.2 / 1.69 / 1496 / 785 | 4579 \| 5519 \| 0.85 |
+| 7, 1, 11 | 9.5 / 1.63 / 2819 / 1878 | 8.5 / 1.69 / 1830 / 1120 | 10.7 / 1.55 / 989 / 758 | 1732 \| 2384 \| 1.18 |
+| 7, 2, 4 | 9.5 / 1.77 / 4661 / 1941 | 9.0 / 1.86 / 3196 / 1184 | 7.4 / 1.65 / 1465 / 756 | 4579 \| 5488 \| 0.85 |
+| 7, 2, 11 | 10.2 / 1.58 / 2758 / 1822 | 9.0 / 1.62 / 1769 / 1082 | 10.5 / 1.53 / 989 / 739 | 1732 \| 2478 \| 1.11 |
+| 7, 3, 4 | 9.5 / 1.79 / 4385 / 1963 | 8.8 / 1.83 / 2978 / 1174 | 8.2 / 1.71 / 1408 / 789 | 4579 \| 5527 \| 0.79 |
+| 7, 3, 11 | 9.7 / 1.58 / 2580 / 1777 | 8.8 / 1.60 / 1669 / 1055 | 8.5 / 1.57 / 911 / 721 | 1732 \| 2554 \| 1.01 |
+| 11, 0, 4 | 10.2 / 1.90 / 4917 / 1838 | 8.7 / 1.90 / 3082 / 1086 | 10.4 / 1.90 / 1835 / 752 | 4579 \| 5888 \| 0.84 |
+| 11, 0, 11 | 13.8 / 1.70 / 2753 / 1662 | 9.1 / 1.68 / 1611 / 958 | 10.5 / 1.74 / 1142 / 704 | 1732 \| 2641 \| 1.04 * |
+| 11, 1, 4 | 9.7 / 1.87 / 4934 / 1757 | 7.2 / 1.82 / 3084 / 1036 | 8.5 / 1.95 / 1850 / 720 | 4579 \| 5629 \| 0.88 |
+| 11, 1, 11 | 10.4 / 1.69 / 2772 / 1547 | 8.8 / 1.58 / 1640 / 896 | 9.2 / 1.84 / 1131 / 650 | 1732 \| 2641 \| 1.05 * |
+| 11, 2, 4 | 9.2 / 1.86 / 4672 / 1750 | 7.5 / 1.81 / 2971 / 1042 | 7.7 / 1.93 / 1702 / 708 | 4579 \| 5303 \| 0.88 |
+| 11, 2, 11 | 11.0 / 1.70 / 2479 / 1560 | 9.7 / 1.63 / 1477 / 907 | 8.6 / 1.80 / 1002 / 652 | 1732 \| 2641 \| 0.94 * |
+| 11, 3, 4 | 8.9 / 1.84 / 4584 / 1740 | 8.4 / 1.84 / 2963 / 1025 | 7.7 / 1.84 / 1621 / 715 | 4579 \| 5072 \| 0.90 |
+| 11, 3, 11 | 11.5 / 1.68 / 2326 / 1553 | 9.1 / 1.64 / 1424 / 887 | 8.1 / 1.72 / 902 / 666 | 1732 \| 2641 \| 0.88 * |
+| 15, 0, 4 | 8.6 / 1.90 / 4789 / 1730 | 9.3 / 1.88 / 3029 / 1024 | 7.6 / 1.93 / 1760 / 705 | 4579 \| 4803 \| 1.00 |
+| 15, 0, 11 | 10.9 / 1.73 / 2466 / 1499 | 9.1 / 1.66 / 1472 / 864 | 7.8 / 1.83 / 994 / 634 | 1732 \| 2641 \| 0.93 * |
+| 15, 1, 4 | 9.3 / 1.88 / 4740 / 1639 | 7.9 / 1.87 / 2966 / 984 | 6.9 / 1.90 / 1774 / 655 | 4579 \| 5380 \| 0.88 |
+| 15, 1, 11 | 9.7 / 1.71 / 2419 / 1428 | 9.0 / 1.60 / 1386 / 834 | 8.5 / 1.86 / 1034 / 594 | 1732 \| 2554 \| 0.95 |
+| 15, 2, 4 | 12.1 / 1.89 / 4382 / 1667 | 9.4 / 1.86 / 2742 / 992 | 6.5 / 1.95 / 1640 / 674 | 4579 \| 7278 \| 0.60 * |
+| 15, 2, 11 | 13.7 / 1.69 / 2117 / 1443 | 9.9 / 1.61 / 1226 / 827 | 8.0 / 1.82 / 891 / 615 | 1732 \| 2641 \| 0.80 * |
+| 15, 3, 4 | 11.2 / 1.95 / 4492 / 1665 | 9.4 / 1.90 / 2871 / 981 | 6.7 / 2.02 / 1621 / 684 | 4579 \| 6531 \| 0.69 |
+| 15, 3, 11 | 12.8 / 1.74 / 2157 / 1423 | 9.8 / 1.66 / 1267 / 813 | 7.7 / 1.86 / 890 / 610 | 1732 \| 2641 \| 0.82 * |
+
+### 1 October - 18 December (read once)
+
+| alive, D, fallback | all | long | short | ordinary same door \$ \| ordinary of equal fall \$ \| ratio |
+|---|---|---|---|---|
+| 7, 0, 4 | 10.5 / 1.98 / 1717 / 719 | 7.1 / 1.96 / 984 / 365 | 7.4 / 1.99 / 733 / 353 | 1173 \| 1862 \| 0.92 * |
+| 7, 0, 11 | 10.5 / 1.96 / 1478 / 719 | 9.8 / 1.97 / 832 / 366 | 9.8 / 1.93 / 645 / 353 | 577 \| 803 \| 1.84 * |
+| 7, 1, 4 | 12.8 / 1.85 / 1427 / 680 | 8.6 / 1.74 / 851 / 342 | 9.6 / 1.93 / 576 / 338 | 1173 \| 1862 \| 0.77 * |
+| 7, 1, 11 | 12.2 / 1.85 / 1201 / 650 | 8.6 / 1.82 / 682 / 320 | 9.7 / 1.87 / 518 / 329 | 577 \| 803 \| 1.50 * |
+| 7, 2, 4 | 8.8 / 1.83 / 1466 / 674 | 11.3 / 1.69 / 785 / 340 | 6.3 / 1.99 / 681 / 333 | 1173 \| 1862 \| 0.79 * |
+| 7, 2, 11 | 9.5 / 1.87 / 1198 / 641 | 11.4 / 1.76 / 622 / 325 | 5.5 / 2.01 / 576 / 316 | 577 \| 803 \| 1.49 |
+| 7, 3, 4 | 12.3 / 1.81 / 1226 / 717 | 11.7 / 1.73 / 759 / 353 | 9.8 / 1.84 / 466 / 363 | 1173 \| 1862 \| 0.66 * |
+| 7, 3, 11 | 11.9 / 1.76 / 992 / 672 | 11.9 / 1.64 / 588 / 322 | 9.5 / 1.86 / 404 / 350 | 577 \| 803 \| 1.24 * |
+| 11, 0, 4 | 12.9 / 1.84 / 982 / 682 | 13.5 / 1.94 / 588 / 336 | 12.3 / 1.72 / 394 / 345 | 1173 \| 1862 \| 0.53 * |
+| 11, 0, 11 | 14.3 / 1.78 / 738 / 653 | 13.5 / 1.86 / 389 / 313 | 11.5 / 1.72 / 348 / 339 | 577 \| 803 \| 0.92 * |
+| 11, 1, 4 | 9.0 / 1.89 / 1360 / 548 | 11.2 / 1.91 / 724 / 269 | 7.8 / 1.87 / 636 / 278 | 1173 \| 1862 \| 0.73 * |
+| 11, 1, 11 | 10.6 / 1.87 / 988 / 536 | 10.2 / 1.79 / 464 / 257 | 6.5 / 1.96 / 524 / 279 | 577 \| 803 \| 1.23 * |
+| 11, 2, 4 | 15.8 / 2.02 / 1165 / 586 | 17.5 / 2.06 / 626 / 300 | 8.0 / 1.98 / 539 / 286 | 1173 \| 1862 \| 0.63 * |
+| 11, 2, 11 | 12.8 / 1.96 / 948 / 528 | 16.8 / 1.89 / 432 / 261 | 8.2 / 2.08 / 516 / 267 | 577 \| 803 \| 1.18 * |
+| 11, 3, 4 | 8.4 / 1.98 / 1256 / 557 | 9.4 / 2.02 / 712 / 267 | 8.9 / 1.91 / 544 / 290 | 1173 \| 1862 \| 0.67 * |
+| 11, 3, 11 | 10.2 / 1.85 / 995 / 504 | 10.0 / 1.89 / 529 / 235 | 7.0 / 1.81 / 466 / 269 | 577 \| 803 \| 1.24 * |
+| 15, 0, 4 | 13.8 / 1.93 / 1137 / 634 | 14.7 / 1.82 / 662 / 320 | 9.5 / 2.03 / 475 / 313 | 1173 \| 1862 \| 0.61 * |
+| 15, 0, 11 | 15.4 / 1.82 / 716 / 569 | 15.1 / 1.76 / 416 / 284 | 7.8 / 1.86 / 300 / 284 | 577 \| 803 \| 0.89 * |
+| 15, 1, 4 | 8.3 / 2.07 / 1192 / 550 | 8.2 / 2.00 / 738 / 278 | 7.6 / 2.09 / 454 / 271 | 1173 \| 1862 \| 0.64 * |
+| 15, 1, 11 | 8.3 / 1.92 / 877 / 469 | 9.2 / 1.83 / 566 / 238 | 5.3 / 1.95 / 311 / 230 | 577 \| 671 \| 1.31 |
+| 15, 2, 4 | 11.3 / 2.08 / 1210 / 532 | 10.3 / 1.88 / 722 / 265 | 6.6 / 2.24 / 488 / 266 | 1173 \| 1862 \| 0.65 * |
+| 15, 2, 11 | 12.1 / 1.96 / 803 / 465 | 12.4 / 1.79 / 501 / 233 | 4.0 / 2.09 / 302 / 231 | 577 \| 803 \| 1.00 * |
+| 15, 3, 4 | 9.1 / 2.30 / 1234 / 536 | 7.9 / 2.05 / 742 / 264 | 7.5 / 2.51 / 492 / 272 | 1173 \| 1862 \| 0.66 * |
+| 15, 3, 11 | 9.6 / 2.10 / 852 / 477 | 8.4 / 1.89 / 576 / 223 | 8.7 / 2.15 / 276 / 254 | 577 \| 803 \| 1.06 * |
+
+### Which step takes round 1's gain away (g = 1, D 0, fallback 11, exit 8; $ | fall % | ratio to ordinary of equal fall, February - July)
+
+| step | $ | fall | ratio | October - December |
+|---|---|---|---|---|
+| round 1: blows only, stick's reference, alive 7 | 2 802 | 10.7 | 1.06 | 1 000 / 9.8 / 1.25 |
+| + reference frozen at the send, first fill and cancel (b3), blows only | 2 786 | 11.5 | 1.05 | 878 / 10.9 / 1.09 |
+| + falls that never reach 5 % | 2 877 | 11.6 | 1.09 | 912 / 10.9 / 1.14 |
+| + later fills of one stick (a) | 3 111 | 11.6 | 1.18 | 1 076 / 10.0 / 1.34 |
+| **+ alive 11 instead of 7** | **2 549** | **18.6** | **0.96** | **695 / 14.1 / 0.87** |
+
+The alive time takes it: -562 $ and +7 points of fall. The rolling reference costs -16 $, the extra falls add +91 $, the later fills +234 $. Before these steps, exit 8 instead of 4 already took the send-ahead from 3 805 to 2 802 $ (ordinary 2 022 → 1 732 $), and equal fall by a real larger order leaves +6 %, not the +19 % of the linear scale.
+
+### Whose $ it is (g = 1.9, a, alive 11; lots / $ / fall % / risk-reward)
+
+Each group is summed alone on its own deposit, so groups do not add up. `both` = the send-ahead and the ordinary order filled on the same stick (sends 2 s apart at most); crowd = the coin's prints in the 10 ms before the send (quiet ≤ 83, middle 84 - 294, crowded > 294). Long and short: `stop-limit/parts-r2.tsv`.
+
+February - July:
+
+| group | D 0, fallback 11 | D 1, fallback 11 | D 0, fallback 4 | D 1, fallback 4 |
+|---|---|---|---|---|
+| both-ahead | 1090 / 1306 / 10.4 / 1.59 | 1048 / 1335 / 10.7 / 1.51 | 1340 / 3743 / 8.3 / 1.86 | 1336 / 3732 / 8.1 / 1.80 |
+| both-ord | 801 / 1552 / 7.4 / 1.56 | 796 / 1552 / 7.4 / 1.55 | 1150 / 4261 / 6.5 / 1.95 | 1147 / 4297 / 6.5 / 1.91 |
+| only | 608 / 1576 / 10.2 / 1.83 | 550 / 1545 / 6.9 / 1.86 | 475 / 1327 / 8.0 / 1.81 | 422 / 1206 / 6.8 / 1.87 |
+| only-ord | 118 / 229 / 4.6 / 1.65 | 123 / 213 / 5.0 / 1.73 | 144 / 346 / 6.3 / 1.74 | 147 / 266 / 6.8 / 1.80 |
+| only-first | 556 / 1419 / 7.7 / 1.70 | 510 / 1545 / 6.6 / 1.81 | 433 / 1215 / 6.5 / 1.74 | 398 / 1170 / 6.6 / 1.81 |
+| only-later | 125 / 204 / 7.5 / 1.59 | 102 / 82 / 6.8 / 1.24 | 96 / 92 / 7.9 / 1.35 | 72 / 31 / 7.0 / 1.14 |
+| only-quiet | 154 / 505 / 6.1 / 1.68 | 148 / 440 / 6.1 / 1.64 | 138 / 438 / 6.8 / 1.78 | 131 / 367 / 6.1 / 1.69 |
+| only-middle | 215 / 820 / 6.1 / 1.99 | 195 / 709 / 6.1 / 1.91 | 175 / 540 / 6.1 / 1.78 | 153 / 430 / 6.1 / 1.62 |
+| only-crowd | 264 / 460 / 12.7 / 1.68 | 220 / 477 / 9.3 / 1.81 | 158 / 491 / 4.9 / 1.81 | 142 / 459 / 4.4 / 2.10 |
+| first | 1392 / 2374 / 13.2 / 1.67 | 1331 / 2413 / 9.5 / 1.69 | 1590 / 4428 / 8.2 / 1.80 | 1553 / 4578 / 8.6 / 1.90 |
+| blow | 1575 / 2558 / 13.8 / 1.66 | 1467 / 2567 / 9.7 / 1.63 | 1751 / 4670 / 10.2 / 1.86 | 1682 / 4734 / 9.8 / 1.84 |
+| noblow | 95 / 223 / 5.9 / 2.50 | 79 / 194 / 5.9 / 2.65 | 97 / 223 / 5.9 / 2.49 | 81 / 194 / 5.9 / 2.64 |
+
+1 October - 18 December:
+
+| group | D 0, fallback 11 | D 1, fallback 11 | D 0, fallback 4 | D 1, fallback 4 |
+|---|---|---|---|---|
+| both-ahead | 326 / 366 / 12.6 / 1.96 | 284 / 495 / 12.0 / 1.95 | 399 / 754 / 12.3 / 1.99 | 367 / 843 / 8.0 / 2.04 |
+| both-ord | 236 / 566 / 5.9 / 2.14 | 233 / 557 / 6.3 / 2.14 | 300 / 1157 / 5.0 / 2.18 | 297 / 1097 / 5.2 / 2.14 |
+| only | 301 / 431 / 11.4 / 1.53 | 242 / 473 / 8.8 / 1.65 | 261 / 353 / 9.6 / 1.61 | 203 / 515 / 7.7 / 1.78 |
+| only-ord | 42 / 76 / 5.5 / 1.67 | 44 / 84 / 5.5 / 1.69 | 45 / 78 / 5.1 / 1.90 | 48 / 123 / 5.1 / 2.08 |
+| only-first | 251 / 377 / 9.4 / 1.43 | 213 / 383 / 7.7 / 1.60 | 211 / 470 / 7.2 / 1.62 | 197 / 418 / 7.7 / 1.89 |
+| only-later | 103 / 116 / 9.8 / 1.53 | 57 / 237 / 2.1 / 2.13 | 84 / 130 / 9.2 / 1.73 | 50 / 234 / 3.5 / 1.77 |
+| only-quiet | 70 / 190 / 4.3 / 1.96 | 64 / 119 / 5.2 / 1.80 | 58 / 189 / 4.1 / 2.16 | 54 / 142 / 4.1 / 2.12 |
+| only-middle | 44 / 126 / 2.9 / 2.32 | 34 / 112 / 3.8 / 2.46 | 39 / 61 / 2.8 / 1.85 | 29 / 48 / 3.6 / 1.94 |
+| only-crowd | 204 / 169 / 14.1 / 1.22 | 145 / 321 / 7.3 / 1.38 | 168 / 182 / 10.3 / 1.44 | 128 / 345 / 8.9 / 1.88 |
+| first | 491 / 740 / 12.0 / 1.74 | 436 / 1009 / 8.4 / 1.97 | 522 / 1112 / 11.8 / 1.86 | 490 / 1298 / 8.2 / 2.02 |
+| blow | 645 / 658 / 14.4 / 1.87 | 509 / 882 / 10.2 / 1.86 | 653 / 888 / 13.0 / 1.85 | 541 / 1249 / 9.0 / 1.90 |
+| noblow | 31 / 76 / 4.7 / 1.77 | 29 / 73 / 4.7 / 1.73 | 31 / 76 / 4.7 / 1.77 | 29 / 73 / 4.7 / 1.73 |
+
+On the sticks both have, the send-ahead makes LESS (fallback 11, D 0: 1 306 against 1 552 $, fall 10.4 against 7.4); its extra $ is the sticks only it has. No single group carries the extra fall: without the later fills (`first`) the fall is 13.2 against 13.8 at D 0, so no variant without a group is named.
+
+### Orders and the falls that never make a blow (g = 1.9, alive 11)
+
+| span | days | orders | a day | max day | peak in 10 s |
+|---|---|---|---|---|---|
+| February - July | 181 | 94 053 | 520 | 2 168 | 162 |
+| August - September (picture) | 61 | 39 402 | 646 | 5 115 | **758** |
+| 1 October - 18 December | 79 | 31 029 | 393 | 2 036 | **533** |
+
+The peak passes 300 orders in 10 s in August, September and October: the count above assumes every order goes out. g = 1 sends about a third (peak 341 a day in February, 37 in 10 s there; all months: `stop-limit/orders-r2.tsv`). Falls that came within 1.9 points of 5 % and never made a blow: 12 888 coin-side sends against 3 549 blows (February - July), 4 226 against 1 355 (October - December). The fills on them are few and pay: 95 lots, 223 $ (February - July), 31 lots, 76 $ (October - December), fall 5.9 | 4.7 %.
+
+Worst stick, $ at full size (alive 11): D 0 -185, D 1 -133, D 2 -147 … -152, D 3 -96 … -97 (alive 7: -122 … -216; alive 15: -108 … -133).
+
+Glue: `tools/p42/tk1129/stop-limit-{r2,eq,ord}.sh`, `stop-limit-{cmp,md}.awk`; `xstop split | scale` (`looks/src/xsplit.rs`). Rows: `stop-limit/{rows-r2,equal-fall-r2,ordinary-larger-r2,parts-r2,orders-r2}.tsv`. Tries: 216 cells on February - July (g 2, rule 3, alive 3, D 6, fallback 2); October - December read for the 36 cells of g 1.9, a.
 
 ## The plain form (S1) adds nothing
 
@@ -38,7 +176,7 @@ Where S2's $ come from (D 0, fallback 4, February - July, lots / $ of fills, no 
 - No stop alive and touched at the bounce: version 4's own send, F = 4 or 11 ms.
 - S2's levels hang on the stick's own reference; a robot has the rolling one. Only falls that became a 5 % blow are read.
 
-**Not counted:** the exchange's limits for S2 (conditional orders per falling coin, 300 orders in 10 s, their margin), the cancel's own flight for S1's old order, the number of orders sent.
+**Not counted in round 1** (round 2 counts the orders): the exchange's limits for S2 (conditional orders per falling coin, 300 orders in 10 s, their margin), the cancel's own flight for S1's old order, the number of orders sent.
 
 Tries: S1 12 cells, S2 24, each at two exit flights. g and C were chosen on February - July (they differ by about 2 % in $ at D = 0), October - December read once; g = 1.9 reads higher there (2 132 against 1 630 $) and was not chosen on it. August - September and after 18 December are pictures.
 

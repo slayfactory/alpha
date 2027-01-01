@@ -23,6 +23,8 @@ use anyhow::{bail, Context, Result};
 
 #[path = "../xrobot.rs"]
 mod xrobot;
+#[path = "../xsplit.rs"]
+mod xsplit;
 #[path = "../xtape.rs"]
 mod xtape;
 use xtape::{
@@ -923,6 +925,8 @@ fn main() -> Result<()> {
     match a.split_first() {
         Some((mode, rest)) if ["s1", "s2", "q", "r2"].contains(&mode.as_str()) => run(mode, rest),
         Some((word, rest)) if word == "sum" => sum(rest),
+        Some((word, rest)) if word == "split" => xsplit::split(rest),
+        Some((word, rest)) if word == "scale" => xsplit::scale(rest),
         _ => bail!("xstop s1|s2|sum ..."),
     }
 }
