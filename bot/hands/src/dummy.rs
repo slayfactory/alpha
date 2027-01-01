@@ -481,7 +481,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             return true;
         }
         let link = self.links.get_mut(i).and_then(Option::as_mut);
-        if !link.is_some_and(|l| l.send(&self.desk.out).is_ok()) {
+        if link.is_none_or(|l| l.send(&self.desk.out).is_err()) {
             self.drop_seat(i, now);
             return false;
         }

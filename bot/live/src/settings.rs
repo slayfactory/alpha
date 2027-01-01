@@ -53,7 +53,7 @@ fn host(value: &str) -> Option<Host> {
 
 impl Settings {
     pub fn parse(text: &str) -> Result<Settings, String> {
-        const KEYS: [&str; 12] = [
+        const KEYS: [&str; 13] = [
             "order_usd",
             "max_out_usd",
             "api",
