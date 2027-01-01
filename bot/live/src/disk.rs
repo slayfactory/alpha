@@ -14,6 +14,7 @@ use crate::trades::{Row, What};
 use alpha_bot::main_loop::Settings;
 use alpha_bot::types::{Note, Side, E8, NS_IN_MS};
 use alpha_bot_hands::dummy::{Moment, Shot};
+use alpha_bot_hands::trigger::TrigShot;
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
 use std::io::{self, BufWriter, Write};
@@ -108,12 +109,33 @@ const PRINTS_HEAD: &str =
 const DUMMY_BEFORE_NS: i64 = 100_000_000;
 const DUMMY_AFTER_NS: i64 = 1_000_000_000;
 
-/// How many dummies the record of the exchange's day `day` says were sent.
-pub fn dummies_sent(dir: &Path, day: i64) -> u32 {
-    let path = dir.join(format!("dummies-{}.tsv", date_of_day(day)));
+pub const TRIGGERS_HEAD: &str = "coin\tside\tblow_bps\twhy\tsig_ms\tsent_ns\toffset_ns\ttrigger_e8\tlimit_e8\tqty_e8\treply_ms\treply_ns\tnew_ms\tnew_ns\ttouch_ms\ttouch_heard_ns\ttriggered_ms\ttriggered_ns\torder_ms\texpired_ms\texpired_ns\tstatus\tcode\tcancel_code\tprints_10ms\treading\tconn";
+/// The prints in this long before the touch tell how busy the coin was; the words for it (the thirds of the crowd page, and
+/// under them the calm of the dummies' table).
+const BEFORE_TOUCH_MS: i64 = 10;
+fn reading(prints: usize) -> &'static str {
+    match prints {
+        0..=10 => "calm",
+        11..=83 => "quiet",
+        84..=294 => "middle",
+        _ => "crowd",
+    }
+}
+
+/// How many trigger dummies the record of the exchange's day `day` says were sent.
+pub fn triggers_sent(dir: &Path, day: i64) -> u32 {
+    sent_lines(&dir.join(format!("trigger-dummies-{}.tsv", date_of_day(day))))
+}
+
+fn sent_lines(path: &Path) -> u32 {
     let text = std::fs::read_to_string(path).unwrap_or_default();
     let sent = text.lines().filter(|l| l.split('\t').nth(3) == Some("-"));
     u32::try_from(sent.count()).unwrap_or(u32::MAX)
+}
+
+/// How many dummies the record of the exchange's day `day` says were sent.
+pub fn dummies_sent(dir: &Path, day: i64) -> u32 {
+    sent_lines(&dir.join(format!("dummies-{}.tsv", date_of_day(day))))
 }
 
 /// The table of `bot/replay` (`rows::HEAD`).
@@ -162,6 +184,8 @@ struct Day {
     /// Made at the first line: none without dummies.
     dummies: Option<Counted>,
     dummy_prints: Option<Counted>,
+    triggers: Option<Counted>,
+    trigger_prints: Option<Counted>,
 }
 
 impl Day {
@@ -175,11 +199,18 @@ impl Day {
             sends: Counted::open(dir, &format!("sends-{d}.tsv"), PRINTS_HEAD)?,
             dummies: None,
             dummy_prints: None,
+            triggers: None,
+            trigger_prints: None,
         })
     }
 
     fn bytes(&self) -> u64 {
-        let more = [&self.dummies, &self.dummy_prints];
+        let more = [
+            &self.dummies,
+            &self.dummy_prints,
+            &self.triggers,
+            &self.trigger_prints,
+        ];
         let more: u64 = more.into_iter().flatten().map(|c| c.bytes).sum();
         self.minutes.bytes + self.missing.bytes + self.events.bytes + self.sends.bytes + more
     }
@@ -193,7 +224,12 @@ impl Day {
         ] {
             f.out.flush()?;
         }
-        let more = [&mut self.dummies, &mut self.dummy_prints];
+        let more = [
+            &mut self.dummies,
+            &mut self.dummy_prints,
+            &mut self.triggers,
+            &mut self.trigger_prints,
+        ];
         for f in more.into_iter().flatten() {
             f.out.flush()?;
         }
@@ -201,12 +237,19 @@ impl Day {
     }
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum To {
+    Sends,
+    Dummy,
+    Trigger,
+}
+
 struct Window {
     coin: u16,
     order: u32,
     until_ns: i64,
-    /// A dummy's: its prints go to their own file.
-    dummy: bool,
+    /// A dummy's or a trigger dummy's: its prints go to their own file.
+    to: To,
 }
 
 pub struct Disk {
@@ -230,6 +273,8 @@ pub struct Disk {
     hour_missing: Vec<i64>,
     history: Vec<VecDeque<PrintRec>>,
     windows: Vec<Window>,
+    /// Coins of trigger dummies in the air and the moment from which their prints are not forgotten.
+    holds: Vec<(u16, i64)>,
     histogram: Vec<u64>,
     /// Today's own count of the price steps, tomorrow's list.
     count: DayCount,
@@ -267,6 +312,7 @@ impl Disk {
             hour_missing: Vec::new(),
             history: Vec::new(),
             windows: Vec::new(),
+            holds: Vec::new(),
             histogram: vec![0; BUCKETS],
             count: DayCount::new(crate::clock::now_ns() / 1_000_000),
             totals: Totals::default(),
@@ -480,7 +526,12 @@ impl Disk {
         self.minute.own_ns.push(p.own_ns);
         self.totals.max_inside_us = self.totals.max_inside_us.max(u64::from(p.wait_ns / 1000));
         if let Some(h) = self.history.get_mut(c) {
-            while h.front().is_some_and(|f| p.heard_ns - f.heard_ns > KEPT_NS) {
+            let held = self.holds.iter().filter(|h| h.0 == p.coin);
+            let held = held.map(|h| h.1).min().unwrap_or(i64::MAX);
+            while h
+                .front()
+                .is_some_and(|f| p.heard_ns - f.heard_ns > KEPT_NS && f.heard_ns < held)
+            {
                 h.pop_front();
             }
             h.push_back(p);
@@ -489,10 +540,13 @@ impl Disk {
         if let Some(day) = self.day.as_mut() {
             let name = self.names.get(c).map_or("?", String::as_str);
             for w in self.windows.iter().filter(|w| w.coin == p.coin) {
-                let to = match day.dummy_prints.as_mut() {
-                    Some(own) if w.dummy => own,
-                    _ if w.dummy => continue,
-                    _ => &mut day.sends,
+                let own = match w.to {
+                    To::Sends => Some(&mut day.sends),
+                    To::Dummy => day.dummy_prints.as_mut(),
+                    To::Trigger => day.trigger_prints.as_mut(),
+                };
+                let Some(to) = own else {
+                    continue;
                 };
                 Self::print_line(to, name, w.order, &p)?;
             }
@@ -536,7 +590,7 @@ impl Disk {
             coin: coin.0,
             order: order.0,
             until_ns: at_ns + AFTER_NS,
-            dummy: false,
+            to: To::Sends,
         });
         Ok(())
     }
@@ -601,7 +655,114 @@ impl Disk {
             coin: s.coin.0,
             order: 0,
             until_ns: sent.saturating_add(DUMMY_AFTER_NS),
-            dummy: true,
+            to: To::Dummy,
+        });
+        Ok(())
+    }
+
+    /// At the send, the coin's prints are held; at the end, one line of the record and the prints around the touch.
+    fn trigger(&mut self, s: TrigShot, at_ns: i64) -> io::Result<()> {
+        let sent = s.sent_ns.saturating_add(s.offset_ns);
+        if s.why.is_empty() && s.status == "sent" {
+            self.holds
+                .push((s.coin, sent.saturating_sub(DUMMY_BEFORE_NS)));
+            return Ok(());
+        }
+        let name = self.name(s.coin).to_string();
+        let dir = self.dir.clone();
+        self.day(at_ns)?;
+        // the print that reached the trigger after the exchange took it
+        let from_ms = if s.new_ms > 0 {
+            s.new_ms
+        } else {
+            sent / 1_000_000
+        };
+        let kept = self.history.get(usize::from(s.coin));
+        let prints = || kept.into_iter().flatten();
+        let reached = |px: i64| {
+            if s.short {
+                px <= s.trigger
+            } else {
+                px >= s.trigger
+            }
+        };
+        let touch = s
+            .why
+            .is_empty()
+            .then(|| prints().find(|p| p.t_ms >= from_ms && reached(p.px)))
+            .flatten()
+            .copied();
+        let before = touch.map(|t| {
+            let from = t.t_ms - BEFORE_TOUCH_MS;
+            prints().filter(|p| p.t_ms >= from && p.t_ms < t.t_ms).count()
+        });
+        let Some(day) = self.day.as_mut() else {
+            return Ok(());
+        };
+        let date = date_of_day(day.day);
+        if day.triggers.is_none() {
+            let file = format!("trigger-dummies-{date}.tsv");
+            day.triggers = Some(Counted::open(&dir, &file, TRIGGERS_HEAD)?);
+        }
+        let Some(file) = day.triggers.as_mut() else {
+            return Ok(());
+        };
+        let side = if s.short { "SHORT" } else { "LONG" };
+        let dash = |v: &'static str| if v.is_empty() { "-" } else { v };
+        file.line(format_args!(
+            "{name}\t{side}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            s.blow_bps,
+            dash(s.why),
+            s.sig_ms,
+            s.sent_ns,
+            s.offset_ns,
+            s.trigger,
+            s.limit,
+            s.qty,
+            s.reply_ms,
+            s.reply_ns,
+            s.new_ms,
+            s.new_ns,
+            touch.map_or(0, |t| t.t_ms),
+            touch.map_or(0, |t| t.heard_ns),
+            s.triggered_ms,
+            s.triggered_ns,
+            s.order_ms,
+            s.expired_ms,
+            s.expired_ns,
+            dash(s.status),
+            s.code,
+            s.cancel_code,
+            before.map_or(-1, |n| i64::try_from(n).unwrap_or(i64::MAX)),
+            before.map_or("-", reading),
+            s.conn,
+        ))?;
+        file.out.flush()?;
+        if !s.why.is_empty() {
+            return Ok(());
+        }
+        let held = sent.saturating_sub(DUMMY_BEFORE_NS);
+        if let Some(i) = self.holds.iter().position(|h| h == &(s.coin, held)) {
+            self.holds.swap_remove(i);
+        }
+        if day.trigger_prints.is_none() {
+            let file = format!("trigger-prints-{date}.tsv");
+            day.trigger_prints = Some(Counted::open(&dir, &file, PRINTS_HEAD)?);
+        }
+        let Some(out) = day.trigger_prints.as_mut() else {
+            return Ok(());
+        };
+        let around = touch.map_or(sent, |t| t.heard_ns);
+        for p in prints() {
+            if p.heard_ns >= around.saturating_sub(DUMMY_BEFORE_NS) {
+                Self::print_line(out, &name, 0, p)?;
+            }
+        }
+        self.windows.push(Window {
+            coin: s.coin,
+            order: 0,
+            until_ns: around.saturating_add(DUMMY_AFTER_NS),
+            to: To::Trigger,
         });
         Ok(())
     }
@@ -698,6 +859,7 @@ impl Disk {
                     .line(format_args!("{at_ns}\talarm\t{what:?}"))
             }
             Rec::Dummy { shot, at_ns } => self.dummy(shot, at_ns),
+            Rec::Trigger { shot, at_ns } => self.trigger(shot, at_ns),
             Rec::Listed {
                 coin,
                 ms,

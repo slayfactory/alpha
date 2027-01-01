@@ -29,9 +29,10 @@ use alpha_bot_net::skew::{self, Skew};
 use alpha_bot_wire::json::{self, Val};
 use alpha_bot_wire::recover::{self, List};
 use alpha_bot_wire::send::REQUEST_MAX;
-use alpha_bot_wire::{Account, ClientId, Coins, Heard, Hearer, Limits, Setup, Writer};
+use alpha_bot_wire::{Account, ClientId, Coins, DummyWord, Heard, Hearer, Limits, Setup, Writer};
 
 pub mod dummy;
+pub mod trigger;
 pub mod keys;
 pub mod lane;
 pub mod ledger;
@@ -185,6 +186,8 @@ pub enum Told {
     Alarm(Trouble),
     /// A line of the record of dummies ([`dummy`]).
     Dummy(dummy::Shot),
+    /// A line of the record of trigger dummies ([`trigger`]).
+    Trigger(trigger::TrigShot),
     /// How old the exchange's list of stops was: it was asked `ms` after a stop was taken and names it (`on`) or does not.
     /// For the log, which another thread writes; `ms` under 0 = the list was on its way as the stop was taken.
     Listed {
@@ -441,6 +444,7 @@ struct Desk<M: Maker, P: Pulse> {
     mark_ms: i64,
     /// `None` = no `dummies` setting.
     dummy: Option<Box<dummy::Dummies>>,
+    trigger: Option<Box<trigger::Triggers>>,
     /// Something to write to disk has changed.
     dirty: bool,
     told: Box<[Told; TOLD]>,
@@ -563,6 +567,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 pool_awaited: false,
                 mode_listed: false,
                 dummy: None,
+                trigger: None,
                 mode_next: NEVER,
                 check_since: (since > 0).then_some(since),
                 refused: false,
@@ -941,6 +946,13 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                         Act::Ask { .. } | Act::AskPosition { .. } => {}
                     }
                 }
+                if let Some(t) = self.desk.trigger.as_deref_mut() {
+                    match *act {
+                        Act::Send(Order { coin, .. }) => t.real(coin, true, now.mono),
+                        Act::Cancel { coin, .. } => t.real(coin, false, now.mono),
+                        Act::Ask { .. } | Act::AskPosition { .. } => {}
+                    }
+                }
                 let run = self.desk.writer.start();
                 self.desk.ledger.acted(act, run);
                 self.desk.changed();
@@ -1070,6 +1082,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             }
         }
         self.dummy_turn(now);
+        self.trigger_turn(now);
         if !self.desk.stream_up && self.stream.is_some() {
             // the key died, or was renewed as another one
             self.drop_stream();
@@ -1844,6 +1857,18 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 self.dummy_filled(n, qty, stamp_ms);
                 return;
             }
+            if let Some(n) = self.triggers_position(coin, side) {
+                self.trigger_filled(n, qty, stamp_ms);
+                return;
+            }
+            // someone else's lot where a trigger waits: the trigger dummies are over, the word goes on
+            if qty != 0 && !self.ours(coin, side) {
+                if let Some(t) = self.trigger.as_deref_mut() {
+                    if t.foreign(coin, side) {
+                        self.tell(Told::Alarm(Trouble::DummiesOff(coin)));
+                    }
+                }
+            }
         }
         if self.len == TOLD {
             // the oldest is kept: an answer lost is worse than a late alarm, and the core asks again
@@ -1859,10 +1884,19 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
     /// The dummy whose doing a position of `coin` and `side` is, with no lot and no order of ours there.
     fn dummys_position(&self, coin: Coin, side: Side) -> Option<u32> {
         let n = self.dummy.as_deref()?.behind(coin, side)?;
+        (!self.ours(coin, side)).then_some(n)
+    }
+
+    /// The same of a trigger dummy.
+    fn triggers_position(&self, coin: Coin, side: Side) -> Option<u32> {
+        let n = self.trigger.as_deref()?.mine(coin, side)?;
+        (!self.ours(coin, side)).then_some(n)
+    }
+
+    /// Is a lot or an order of ours on this coin and side?
+    fn ours(&self, coin: Coin, side: Side) -> bool {
         let mut open = self.ledger.open();
-        let ours =
-            self.ledger.coins(coin, side) != 0 || open.any(|r| r.coin == coin && r.side == side);
-        (!ours).then_some(n)
+        self.ledger.coins(coin, side) != 0 || open.any(|r| r.coin == coin && r.side == side)
     }
 
     fn held_back_why(&mut self, act: &Act, why: &'static str) {
@@ -1996,7 +2030,16 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 }
             }
             Heard::ListenKey(key) => self.listen_key_is(key),
+            Heard::Dummy(DummyWord::Sale { n, stamp_ms }) if n >= trigger::FIRST => {
+                if stamp_ms > self.mark_ms {
+                    (self.mark_ms, self.dirty) = (stamp_ms, true);
+                }
+            }
+            Heard::Dummy(DummyWord::SaleRefused { n, .. }) if n >= trigger::FIRST => {
+                self.trigger_sale_refused(n);
+            }
             Heard::Dummy(word) => self.dummy_heard(word),
+            Heard::Trigger(word) => self.trigger_heard(word),
             Heard::Stop(code) => {
                 self.stopped = true;
                 self.tell(Told::Alarm(Trouble::Stop(code)));
@@ -2075,6 +2118,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                     self.account.news += 1;
                     if self.ledger.coins(p.coin, p.side) != p.coins
                         && self.dummys_position(p.coin, p.side).is_none()
+                        && self.triggers_position(p.coin, p.side).is_none()
                     {
                         // the fill may follow: looked at a second later
                         self.check_at.get_or_insert(now.mono + PING_NS);
@@ -2409,7 +2453,11 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         let name_now = self
             .dummy
             .as_deref_mut()
-            .is_some_and(|d| std::mem::take(&mut d.name_now));
+            .is_some_and(|d| std::mem::take(&mut d.name_now))
+            | self
+                .trigger
+                .as_deref_mut()
+                .is_some_and(|t| std::mem::take(&mut t.name_now));
         let soon = since < pulse::BEAT_NS && !self.fenced || since < pulse::BEAT_NS / 10;
         if soon && !name_now || !able {
             return;
@@ -2426,7 +2474,8 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             .map(|h| h.coin)
             .chain(self.ledger.open().map(|r| r.coin))
             .filter(ours)
-            .chain(self.dummy.iter().flat_map(|d| d.coins()));
+            .chain(self.dummy.iter().flat_map(|d| d.coins()))
+            .chain(self.trigger.iter().flat_map(|t| t.coins()));
         let (n, whole) = pulse::write(
             &mut bytes,
             now,

@@ -113,21 +113,26 @@ fn held(prints: &Prints, o: &Order) -> i64 {
         .unwrap_or(0)
 }
 
-/// `rtt_us` = the calm round trip; without it the middle one of the dummies whose coin printed 10 times at most.
-pub fn table(text: &str, prints: &str, orders: &str, rtt_us: Option<i64>) -> Result<String> {
-    let (sent, other) = dummies(text)?;
-    let (_, prints) = record(prints)?;
-    let from = |d: &Dummy| d.send_us.div_euclid(1_000);
+/// The calm round trip, µs: `given`, or the middle one of the dummies whose coin printed 10 times at most.
+fn calm(sent: &[Dummy], prints: &Prints, given: Option<i64>) -> i64 {
     let mut rounds: Vec<i64> = sent
         .iter()
-        .filter(|d| busy(&prints, &d.coin, from(d)) <= 10)
+        .filter(|d| busy(prints, &d.coin, d.send_us.div_euclid(1_000)) <= 10)
         .filter_map(|d| d.round_us)
         .collect();
     if rounds.is_empty() {
         rounds = sent.iter().filter_map(|d| d.round_us).collect();
     }
     rounds.sort_unstable();
-    let rtt = rtt_us.unwrap_or_else(|| at(&rounds, 50));
+    given.unwrap_or_else(|| at(&rounds, 50))
+}
+
+/// `rtt_us` = the calm round trip; without it the middle one of the dummies whose coin printed 10 times at most.
+pub fn table(text: &str, prints: &str, orders: &str, rtt_us: Option<i64>) -> Result<String> {
+    let (sent, other) = dummies(text)?;
+    let (_, prints) = record(prints)?;
+    let from = |d: &Dummy| d.send_us.div_euclid(1_000);
+    let rtt = calm(&sent, &prints, rtt_us);
 
     let mut waits: BTreeMap<(usize, usize), Vec<i64>> = BTreeMap::new();
     let mut add = |kind: usize, n: usize, wait: i64| {
@@ -162,6 +167,112 @@ pub fn table(text: &str, prints: &str, orders: &str, rtt_us: Option<i64>) -> Res
     }
     for (word, n) in other {
         writeln!(out, "not in the table: {word} {n}")?;
+    }
+    Ok(out)
+}
+
+pub const TRIGGER_HEAD: &str = "reading\tn\tnew_p50_ms\tnew_p90_ms\tnew_max_ms\ttriggered_n\tengine_p50_ms\tengine_p90_ms\tengine_max_ms";
+const READINGS: [&str; 5] = ["calm", "quiet", "middle", "crowd", "-"];
+/// A dummy sent this long after a trigger of its coin is the other half of its pair.
+const PAIR_US: i64 = 12_000_000;
+
+/// The waits of one reading of the crowd.
+#[derive(Default)]
+struct Crowd {
+    new: Vec<i64>,
+    engine: Vec<i64>,
+}
+
+/// p50, p90 and max of a list, as columns.
+fn three(v: &mut [i64]) -> String {
+    v.sort_unstable();
+    if v.is_empty() {
+        return "-\t-\t-".into();
+    }
+    format!("{}\t{}\t{}", ms(at(v, 50)), ms(at(v, 90)), ms(at(v, 100)))
+}
+
+/// The trigger dummies of the day (`trigger-dummies-DATE.tsv`): the door's wait of the stop (send to `NEW`) and the wait from
+/// the touching print to the order's stamp in the matching engine, by how busy the coin was before the touch; then the
+/// pairs with an ordinary dummy of the same bounce. `shots` = the day's `dummies-DATE.tsv`, may be empty.
+pub fn triggers(text: &str, shots: &str, prints: &str, rtt_us: Option<i64>) -> Result<String> {
+    let (ordinary, _) = dummies(shots)?;
+    let (_, prints) = record(prints)?;
+    let rtt = calm(&ordinary, &prints, rtt_us);
+    let mut lines = text.lines();
+    let head: Vec<&str> = lines.next().unwrap_or("").split('\t').collect();
+    let mut by: Vec<Crowd> = READINGS.iter().map(|_| Crowd::default()).collect();
+    let mut other: BTreeMap<String, usize> = BTreeMap::new();
+    let mut pairs: Vec<(i64, i64)> = Vec::new();
+    for line in lines.filter(|l| !l.starts_with("coin\t")) {
+        let c: Vec<&str> = line.split('\t').collect();
+        let word = |name: &str| {
+            head.iter()
+                .position(|h| *h == name)
+                .and_then(|i| c.get(i).copied())
+                .with_context(|| format!("no {name} in: {line}"))
+        };
+        let number = |name: &str| -> Result<i64> {
+            word(name)?.parse().with_context(|| line.to_string())
+        };
+        let (why, status) = (word("why")?, word("status")?);
+        if why != "-" {
+            *other.entry(why.to_string()).or_insert(0) += 1;
+            continue;
+        }
+        let triggered = number("triggered_ms")? > 0 || number("order_ms")? > 0;
+        let label = match status {
+            "refused" => format!("refused {}", word("code")?),
+            "canceled" if !triggered => "never triggered".to_string(),
+            s => s.to_string(),
+        };
+        *other.entry(label).or_insert(0) += 1;
+        let reading = word("reading")?;
+        let at_reading = READINGS.iter().position(|r| *r == reading).unwrap_or(4);
+        let send_us = (number("sent_ns")? + number("offset_ns")?) / 1_000;
+        let Some(row) = by.get_mut(at_reading) else {
+            continue;
+        };
+        let new = number("new_ms")?;
+        if new > 0 {
+            row.new.push(new * 1_000 - (send_us + rtt / 2));
+        }
+        let (touch, order) = (number("touch_ms")?, number("order_ms")?);
+        if touch > 0 && order > 0 {
+            let engine = (order - touch) * 1_000;
+            row.engine.push(engine);
+            let coin = word("coin")?;
+            let pair = ordinary.iter().find(|d| {
+                d.coin == coin && (send_us..send_us + PAIR_US).contains(&d.send_us)
+            });
+            if let Some(d) = pair {
+                pairs.push((d.stamp_ms * 1_000 - (d.send_us + rtt / 2), engine));
+            }
+        }
+    }
+    let mut out = format!("trigger dummies (calm round trip {} ms)\n{TRIGGER_HEAD}\n", ms(rtt));
+    for (mut row, reading) in by.into_iter().zip(READINGS) {
+        if row.new.is_empty() && row.engine.is_empty() {
+            continue;
+        }
+        let (new_n, engine_n) = (row.new.len(), row.engine.len());
+        writeln!(
+            out,
+            "{reading}\t{new_n}\t{}\t{engine_n}\t{}",
+            three(&mut row.new),
+            three(&mut row.engine)
+        )?;
+    }
+    let (mut door, mut engine): (Vec<i64>, Vec<i64>) = pairs.iter().copied().unzip();
+    writeln!(
+        out,
+        "pairs of one bounce: {}\ta new order's door wait p50 p90 max {}\tafter a trigger {}",
+        pairs.len(),
+        three(&mut door),
+        three(&mut engine)
+    )?;
+    for (word, n) in other {
+        writeln!(out, "sent and not: {word} {n}")?;
     }
     Ok(out)
 }

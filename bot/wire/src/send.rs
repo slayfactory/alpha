@@ -13,7 +13,7 @@ use crate::{Adopted, ClientId, Coins, Contract};
 /// Room for one request; a `Vec` of this capacity is never grown.
 pub const REQUEST_MAX: usize = 768;
 /// Parameters of one request, at most.
-const PARAMS: usize = 12;
+const PARAMS: usize = 16;
 
 /// An act that cannot be written without changing a number: nothing was written.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -287,6 +287,85 @@ impl Writer {
             num::put_int(id, u64::from(n));
         });
         Ok(())
+    }
+
+    /// A trigger dummy (TK-1129, `dummies.md`): a conditional `STOP` with the limit `px`, `IOC`, by the algo door; it cannot
+    /// fill. `side` = the position's: a long is bought when the price rises to `trigger`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn trigger(
+        &self,
+        n: u32,
+        c: &Contract,
+        side: Side,
+        trigger: Px,
+        px: Px,
+        qty: Qty,
+        now_ms: u64,
+        out: &mut Vec<u8>,
+    ) -> Result<(), Unsendable> {
+        out.clear();
+        if !whole(trigger, c.tick) || !whole(px, c.tick) {
+            return Err(Unsendable::Price);
+        }
+        if !whole(qty, c.step) {
+            return Err(Unsendable::Quantity);
+        }
+        let mut p = Params::default();
+        // "algoType" sorts before "apiKey"
+        p.word("algoType", b"CONDITIONAL");
+        self.key(&mut p);
+        let client = ClientId {
+            start: self.start,
+            n,
+        };
+        p.add("clientAlgoId", true, |t| client.put_trigger(t));
+        let position: &[u8] = match side {
+            Side::Long => b"LONG",
+            Side::Short => b"SHORT",
+        };
+        p.word("positionSide", position);
+        p.add("price", true, |t| {
+            num::put_dec(t, px, num::decimals(c.tick));
+        });
+        p.add("quantity", true, |t| {
+            num::put_dec(t, qty, num::decimals(c.step));
+        });
+        window(&mut p, self.windows.close_ms);
+        p.word(
+            "side",
+            if side == Side::Long { b"BUY" } else { b"SELL" },
+        );
+        p.word("symbol", c.symbol.as_bytes());
+        p.word("timeInForce", b"IOC");
+        p.add("timestamp", false, |t| num::put_int(t, now_ms));
+        p.add("triggerPrice", true, |t| {
+            num::put_dec(t, trigger, num::decimals(c.tick));
+        });
+        p.word("type", b"STOP");
+        p.word("workingType", b"CONTRACT_PRICE");
+        self.emit(out, "algoOrder.place", &p, |id| {
+            id.put(b"t");
+            num::put_int(id, u64::from(n));
+        });
+        Ok(())
+    }
+
+    /// The cancel of a trigger dummy that has not triggered.
+    pub fn cancel_trigger(&self, n: u32, now_ms: u64, out: &mut Vec<u8>) {
+        out.clear();
+        let mut p = Params::default();
+        self.key(&mut p);
+        let client = ClientId {
+            start: self.start,
+            n,
+        };
+        p.add("clientAlgoId", true, |t| client.put_trigger(t));
+        window(&mut p, self.windows.other_ms);
+        p.add("timestamp", false, |t| num::put_int(t, now_ms));
+        self.emit(out, "algoOrder.cancel", &p, |id| {
+            id.put(b"u");
+            num::put_int(id, u64::from(n));
+        });
     }
 
     /// A cancel or a question by our own id.

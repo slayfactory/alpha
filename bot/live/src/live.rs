@@ -10,6 +10,7 @@ use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::Bot;
 use alpha_bot::types::{Coin, Note, Ns, Out, Px, Qty, Side, Timed, Why, NS_IN_MS};
 use alpha_bot_hands::dummy::Shot;
+use alpha_bot_hands::trigger::TrigShot;
 use alpha_bot_hands::link::Maker;
 use alpha_bot_hands::pulse::Pulse;
 use alpha_bot_hands::real;
@@ -152,6 +153,10 @@ impl<K: Keep> Record for Turned<'_, K> {
 
     fn dummy(&mut self, shot: Shot, at: Ns) {
         self.sink.dummy(shot, at);
+    }
+
+    fn trigger(&mut self, shot: TrigShot, at: Ns) {
+        self.sink.trigger(shot, at);
     }
 
     fn state(&mut self, state: &State) -> bool {

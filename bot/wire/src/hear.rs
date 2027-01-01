@@ -64,11 +64,62 @@ pub enum DummyWord {
     SaleRefused { n: u32, code: i32 },
 }
 
+/// Where a trigger dummy's conditional order stands, by the account's stream.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AlgoState {
+    New,
+    Triggering,
+    Triggered,
+    Canceled,
+    Expired,
+    Rejected,
+    Finished,
+}
+
+impl AlgoState {
+    fn read(word: &[u8]) -> Option<AlgoState> {
+        Some(match word {
+            b"NEW" => AlgoState::New,
+            b"TRIGGERING" => AlgoState::Triggering,
+            b"TRIGGERED" => AlgoState::Triggered,
+            b"CANCELED" => AlgoState::Canceled,
+            b"EXPIRED" => AlgoState::Expired,
+            b"REJECTED" => AlgoState::Rejected,
+            b"FINISHED" => AlgoState::Finished,
+            _ => return None,
+        })
+    }
+}
+
+/// A word about a trigger dummy (`n` = its number).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrigWord {
+    /// The reply to its placing: `code` 0 = taken, else refused; `stamp_ms` = the conditional order's `createTime`.
+    Placed { n: u32, code: i32, stamp_ms: i64 },
+    /// The reply to its cancel: `code` 0 = cancelled.
+    Cancelled { n: u32, code: i32 },
+    /// `ALGO_UPDATE`.
+    Algo {
+        n: u32,
+        state: AlgoState,
+        stamp_ms: i64,
+    },
+    /// An event of the order it became: `expired` = the exchange dropped it unfilled; `over` = it trades no more.
+    Order {
+        n: u32,
+        stamp_ms: i64,
+        filled: Qty,
+        over: bool,
+        expired: bool,
+    },
+}
+
 /// What one message told.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Heard<'a> {
     Answer(Answer),
     Dummy(DummyWord),
+    Trigger(TrigWord),
     Position(Position),
     /// A trade of a stop that rests on the exchange: coins closed by no order of the core's.
     StopFill {
@@ -155,7 +206,13 @@ pub struct Hearer {
     orders: Vec<Slot>,
     /// A ring a coin, made once.
     trades: Vec<Ring>,
+    /// The order numbers the last triggered trigger dummies became, with the dummies' numbers (0 = none).
+    became: [(u64, u32); BECAME],
+    became_at: usize,
 }
+
+/// Triggered orders remembered by their exchange number.
+const BECAME: usize = 8;
 
 /// The fields of an order in an event or a reply; `None` = not in the message.
 #[derive(Default)]
@@ -237,6 +294,8 @@ impl Hearer {
             adopted: Adopted::new(),
             orders: vec![Slot::default(); ORDERS],
             trades: rings.collect(),
+            became: [(0, 0); BECAME],
+            became_at: 0,
             coins,
         }
     }
@@ -267,6 +326,7 @@ impl Hearer {
         let top = Top::of(v);
         let read = match (top.event, top.id) {
             (Some(b"ORDER_TRADE_UPDATE"), _) => top.order.and_then(|o| self.order_event(o, sink)),
+            (Some(b"ALGO_UPDATE"), _) => top.order.and_then(|o| self.algo_event(&top, o, sink)),
             (Some(b"ACCOUNT_UPDATE"), _) => self.account_event(&top, sink),
             (Some(b"listenKeyExpired"), _) => {
                 sink(Heard::StreamLost);
@@ -415,6 +475,72 @@ impl Hearer {
         Some(t.stamp.map(|stamp_ms| DummyWord::Sale { n, stamp_ms }))
     }
 
+    /// `ALGO_UPDATE`: told only of our own trigger dummies; every other conditional order is as before (unread).
+    fn algo_event<'a>(
+        &mut self,
+        top: &Top<'a>,
+        o: Val<'a>,
+        sink: &mut impl FnMut(Heard<'a>),
+    ) -> Option<()> {
+        let n = o
+            .get(b"caid")
+            .and_then(Val::text)
+            .and_then(ClientId::read_trigger)
+            .filter(|c| c.start == self.start)
+            .map(|c| c.n);
+        let Some(n) = n else {
+            return Some(());
+        };
+        let state = AlgoState::read(o.get(b"X")?.text()?);
+        // the order's number, a string or a number; blank until it triggers
+        let became = o.get(b"ai").and_then(|v| {
+            let text = v.text();
+            text.map_or_else(|| v.uint(), crate::num::parse_uint)
+        });
+        if let Some(became) = became.filter(|&b| b > 0) {
+            let at = self.became.iter().position(|b| b.1 == n);
+            let at = at.unwrap_or_else(|| {
+                self.became_at = (self.became_at + 1) % BECAME;
+                self.became_at
+            });
+            if let Some(to) = self.became.get_mut(at) {
+                *to = (became, n);
+            }
+        }
+        if let Some(state) = state {
+            let stamp_ms = top.time?.int()?;
+            sink(Heard::Trigger(TrigWord::Algo { n, state, stamp_ms }));
+        }
+        Some(())
+    }
+
+    /// `Some` = an event of a trigger dummy's order, of this run or (unfilled) of an earlier one: of no order of the core's.
+    fn trigger_event<'a>(
+        &self,
+        t: &Told<'_>,
+        sink: &mut impl FnMut(Heard<'a>),
+    ) -> Option<Option<()>> {
+        let client = t.client.and_then(ClientId::read_trigger);
+        let n = match client {
+            Some(c) if c.start == self.start => c.n,
+            // one of an earlier run with nothing filled: nobody's business
+            Some(_) => return (t.cum == Some(0)).then_some(Some(())),
+            None => {
+                let number = t.exchange?;
+                self.became.iter().find(|b| b.1 != 0 && b.0 == number)?.1
+            }
+        };
+        Some(t.stamp.zip(t.cum).map(|(stamp_ms, filled)| {
+            sink(Heard::Trigger(TrigWord::Order {
+                n,
+                stamp_ms,
+                filled,
+                over: over(t.status),
+                expired: t.status.starts_with(b"EXPIRED"),
+            }));
+        }))
+    }
+
     fn order_event<'a>(&mut self, o: Val<'a>, sink: &mut impl FnMut(Heard<'a>)) -> Option<()> {
         let mut t = Told::default();
         for (key, value) in o.fields() {
@@ -439,6 +565,9 @@ impl Hearer {
             }
         }
         // a dummy of this run, or the sale of one: of no order of the core's and no stranger's
+        if let Some(done) = self.trigger_event(&t, sink) {
+            return done;
+        }
         if let Some(word) = self.dummy_event(&t) {
             sink(Heard::Dummy(word?));
             return Some(());
@@ -641,6 +770,21 @@ impl Hearer {
             }
             // the sale's own words come by the stream
             (b'e', _) => Some(()),
+            (b't', _) => {
+                let result = top.result?;
+                let stamp = result.get(b"createTime").or_else(|| result.get(b"updateTime"));
+                sink(Heard::Trigger(TrigWord::Placed {
+                    n: order?.0,
+                    code: 0,
+                    stamp_ms: stamp.and_then(Val::int).unwrap_or(0),
+                }));
+                Some(())
+            }
+            (b'u', _) => {
+                let n = order?.0;
+                sink(Heard::Trigger(TrigWord::Cancelled { n, code: 0 }));
+                Some(())
+            }
             (_, Asked::Place | Asked::Cancel | Asked::Status) => {
                 self.order_reply(top.result?, order?, asked, sink)
             }
@@ -685,7 +829,7 @@ impl Hearer {
             .or_else(|| matches!(status, 418 | 429).then_some(-1003));
         let known = code.unwrap_or(0);
         // a dummy's refusal (its margin, its coin) shuts no entry: a real order hears of it for itself
-        if STOPS.contains(&known) && letter != b'd' {
+        if STOPS.contains(&known) && !matches!(letter, b'd' | b't' | b'u') {
             sink(Heard::Stop(known));
         }
         if HOLDS.contains(&known) {
@@ -694,6 +838,19 @@ impl Hearer {
                 code: known,
                 until_ms,
             });
+        }
+        if let (b't' | b'u', Some(n)) = (letter, order) {
+            let code = if known == 0 { -1 } else { known };
+            sink(Heard::Trigger(if letter == b't' {
+                TrigWord::Placed {
+                    n: n.0,
+                    code,
+                    stamp_ms: 0,
+                }
+            } else {
+                TrigWord::Cancelled { n: n.0, code }
+            }));
+            return;
         }
         if let (b'd' | b'e', Some(n)) = (letter, order) {
             // a refusal with no code is still one
@@ -859,7 +1016,11 @@ impl Hearer {
 
     /// Is this row of a list a dummy of this run, or the sale of one?
     pub(crate) fn dummy(&self, t: &OrderText<'_>) -> bool {
-        let read = |c| ClientId::read_dummy(c).or_else(|| ClientId::read_dummy_close(c));
+        let read = |c| {
+            ClientId::read_dummy(c)
+                .or_else(|| ClientId::read_dummy_close(c))
+                .or_else(|| ClientId::read_trigger(c))
+        };
         t.client
             .and_then(read)
             .is_some_and(|c| c.start == self.start)

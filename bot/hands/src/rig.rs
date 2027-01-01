@@ -7,6 +7,7 @@ use alpha_bot::types::{Coin, Event, Note, Ns, OrderId, Out, Px, Said, Timed, Usd
 use alpha_bot_wire::send::urgent;
 
 use crate::dummy::{Moment, Shot};
+use crate::trigger::{Fall, TrigShot, BLOW_PCT};
 use crate::link::Maker;
 use crate::pulse::Pulse;
 use crate::state::State;
@@ -28,6 +29,27 @@ pub trait Driven: Core {
     /// For a dummy ([`crate::dummy`]): the coin's last print and least order, or why it gets none.
     fn dummy_view(&self, _coin: Coin) -> Result<(Px, Usd), &'static str> {
         Err("pool")
+    }
+    /// For a trigger dummy ([`crate::trigger`]): the coin's move, if it is one now and the coin is of the pool.
+    fn trigger_view(&self, _coin: Coin) -> Option<Fall> {
+        None
+    }
+}
+
+/// The trigger dummy of one print, once the core's acts have left.
+pub fn triggers<C: Driven, M: Maker, P: Pulse>(
+    hands: &mut Hands<M, P>,
+    core: &C,
+    ev: &Event,
+    now: Tick,
+) {
+    let Event::Print(print) = ev else {
+        return;
+    };
+    if hands.trigger_due(print.coin, now) {
+        if let Some(fall) = core.trigger_view(print.coin) {
+            hands.trigger(print.coin, fall, print.t_ms, now);
+        }
     }
 }
 
@@ -79,6 +101,17 @@ impl<D: Depth> Driven for Bot<D> {
             Some(view) => Ok(view),
         }
     }
+    fn trigger_view(&self, coin: Coin) -> Option<Fall> {
+        let (side, reference, extreme, last) = self.blow_of(coin, BLOW_PCT)?;
+        let (_, min_usd) = self.pooled(coin)?;
+        Some(Fall {
+            side,
+            reference,
+            extreme,
+            last,
+            min_usd,
+        })
+    }
 }
 
 /// What leaves the turn for other threads.
@@ -91,6 +124,8 @@ pub trait Record {
     fn listed(&mut self, _coin: Coin, _ms: i64, _on: bool, _at: Ns) {}
     /// [`Told::Dummy`].
     fn dummy(&mut self, _shot: Shot, _at: Ns) {}
+    /// [`Told::Trigger`].
+    fn trigger(&mut self, _shot: TrigShot, _at: Ns) {}
     /// Did the last write succeed? Entries wait while it did not.
     fn disk_ok(&mut self) -> bool {
         true
@@ -138,6 +173,7 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
             record.alarm(Trouble::Spilt, t.at);
         }
         dummies(&mut self.hands, &self.core, &self.out, now);
+        triggers(&mut self.hands, &self.core, &t.ev, now);
     }
 
     /// Reads the hands, gives the core what they heard and what is due, and offers the state if it changed. Never waits.
@@ -175,6 +211,10 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
                 }
                 Told::Dummy(shot) => {
                     record.dummy(shot, now.at);
+                    continue;
+                }
+                Told::Trigger(shot) => {
+                    record.trigger(shot, now.at);
                     continue;
                 }
             };

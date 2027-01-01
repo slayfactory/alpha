@@ -45,3 +45,38 @@ fn waits_by_how_busy_the_coin_was() {
          not in the table: coin pace 1\n"
     );
 }
+
+#[test]
+fn trigger_dummies_by_the_crowd_before_the_touch() {
+    let head = "coin\tside\tblow_bps\twhy\tsig_ms\tsent_ns\toffset_ns\ttrigger_e8\tlimit_e8\tqty_e8\treply_ms\treply_ns\tnew_ms\tnew_ns\ttouch_ms\ttouch_heard_ns\ttriggered_ms\ttriggered_ns\torder_ms\texpired_ms\texpired_ns\tstatus\tcode\tcancel_code\tprints_10ms\treading\tconn\n";
+    let sent = T * 1_000_000;
+    // taken 4 ms after the send, touched 1 s later, in the engine 7 ms after the touch
+    let line = |why: &str, new: i64, touch: i64, order: i64, status: &str, reading: &str| {
+        format!(
+            "AUSDT\tLONG\t420\t{why}\t{T}\t{sent}\t0\t1\t1\t1\t0\t0\t{new}\t0\t{touch}\t0\t{order}\t0\t{order}\t0\t0\t{status}\t0\t0\t5\t{reading}\t1\n"
+        )
+    };
+    let mut text = head.to_string();
+    text += &line("-", T + 6, T + 1_000, T + 1_007, "expired", "crowd");
+    text += &line("-", T + 5, 0, 0, "canceled", "-");
+    text += &line("trigger too near", 0, 0, 0, "-", "-");
+    // an ordinary dummy of the same coin at the bounce: sent 1 s later, done 11 ms after by the exchange
+    let at = (T + 1_001) * 1_000_000;
+    let shots = format!(
+        "AUSDT\tSHORT\tbounce\t-\t{T}\t{at}\t0\t{}\t{}\t0\t1\texpired\t0\n",
+        T + 1_012,
+        T + 1_012
+    );
+    let table = triggers(&text, &shots, "", Some(2_000)).unwrap();
+    assert_eq!(
+        table,
+        "trigger dummies (calm round trip 2.00 ms)\n\
+         reading\tn\tnew_p50_ms\tnew_p90_ms\tnew_max_ms\ttriggered_n\tengine_p50_ms\tengine_p90_ms\tengine_max_ms\n\
+         crowd\t1\t5.00\t5.00\t5.00\t1\t7.00\t7.00\t7.00\n\
+         -\t1\t4.00\t4.00\t4.00\t0\t-\t-\t-\n\
+         pairs of one bounce: 1\ta new order's door wait p50 p90 max 10.00\t10.00\t10.00\tafter a trigger 7.00\t7.00\t7.00\n\
+         sent and not: expired 1\n\
+         sent and not: never triggered 1\n\
+         sent and not: trigger too near 1\n"
+    );
+}
