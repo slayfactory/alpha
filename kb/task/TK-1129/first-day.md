@@ -44,8 +44,9 @@ were, so every start says one `Mode(coin)` that names the first of them. It is n
    for that long); (x) a `countdownCancelAll` let run out: the resting order goes, the stop stays; (xi) flat, no stop left.
    Whether the real countdown leaves the stop alone is known only from this run. Everything said is in `drill/drill-*.log`.
    **Then stop the safety program and start it with `--clear-the-fired-mark`.**
-   **How old the exchange's list of stops is:** the terminal (not the file) says for each stop `stop of coin N: on the list asked
-   M ms after taken`, or `not on the list asked M ms after taken` first; M near 1 000 with no `not` = the list is under 1 s old.
+   **How old the exchange's list of stops is:** for each stop the log says `on the list asked M ms after taken`, or
+   `not on the list asked M ms after taken` first (the bot: `stop list` lines of `events-*.log` with the coin; the drill: `the list
+   of stops asked M ms after taken, named true/false`); M under 0 = a list asked before the answer already shows it; M near 1 000 with no `not` = the list is under 1 s old.
 7. Kill and restart. In one line. `--leave-a-lot` sends no pulse, so no safety program sells that long: until the start of the
    next command only its stop, 10 % off, holds it. The line kills the safety program to start it with a cleared mark: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --leave-a-lot --dir leave
    --send-orders-to-the-real-exchange; pkill -KILL -x alpha-bot-guard`. A long of 20 $ stays open with its stop. Start the safety

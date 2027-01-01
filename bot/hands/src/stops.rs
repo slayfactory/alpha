@@ -10,8 +10,8 @@
 //!   cancels the coin's orders [`COUNTDOWN_MS`] later.
 //!
 //! A list that lacks a lot's stop replaces nothing: the exchange's list may be old. The stop is sent again under its own number:
-//! `-4116` = it stands, and the list is asked again much later; taken = it was not there, which is told; not there twice = its coin
-//! is shut until a list names it.
+//! taken = it was not there, which is told; not there twice = its coin is shut until a list names it. `-4116` = it stands, or it
+//! is gone and the number is spent: a new number goes at once, and `-4130` to it = the stop stands under the old one.
 //!
 //! A difference older than [`DIFFER_NS`] is one alarm, said again each minute; while it lives no new entry goes for its coin, and
 //! after [`ALL_NS`] for any coin. The requests go unsigned to the maker's lane of their own and are stamped when they are sent.

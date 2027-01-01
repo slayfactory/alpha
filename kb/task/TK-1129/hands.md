@@ -184,15 +184,24 @@ Allocations on the deciding thread 0. Series taken beside other builds scattered
 worlds on srv, no request to the exchange; seven tapes, each red on `c14eefff9` and green now).
 - A1, the old list: a list replaces nothing. A lot's stop it lacks (taken a second before it was asked) is sent again under its own
   number: `-4116` (or `-4130`) = it stands, asked again 10 s later, nothing told; taken = it was not there, told then. A stop with no
-  lot is left to its cancel, which an old list no longer stops. Whether a gone stop's number is taken again is not seen: refused, it
-  goes the way of any refusal (10 s, a new number).
+  lot is left to its cancel, which an old list no longer stops. The sixth pass changes what `-4116` means here (below).
 - Taken and never there: after the second time its coin is shut until a list names it, after 10 s every coin; tried each 10 s.
 - A2: the list's round carries the time it was asked at; an answer to an older question is dropped.
 - A dead run's late cancel: a stop taken up from a list is looked for after a second too.
 - The time has a thread of its own (`bot-time`): a hanging list holds no time.
 - A3: a write under way longer than 1 s counts as failed (entries shut, `Disk` told), sound again after a whole write. Not covered:
   `Disk::coins` waits for the write under way, so a new listing on a frozen disk stands the deciding thread still (the guard sells).
-- The drill's measure: two lines on stderr from the deciding thread per stop (`first-day.md`).
+- The drill's measure: a line per stop, how old the list was (`first-day.md`).
+
+**The sixth pass: the verifier's returns on the fifth** (1.01.2027, `t3/tk1129-stops-2`; `tk1129-verifier-2027-01-01-stops-2.md`).
+- A gone stop whose number is spent: the resend under the same number answered `-4116` is no longer read as «it stands». A new
+  number goes at once: taken = the lot was bare, and is covered again; `-4130` = the side's stop stands, the old number is kept and
+  checked again 10 s later; two lists that still do not name it: it is not ours (alarm, the list is asked). Tapes: put back at once;
+  a standing stop replaces nothing; another's stop does not pass for ours.
+- The list-age line goes to the record through the log's thread; a test holds the deciding thread's sources free of stream writes.
+- A refused first question of an order connection waits the longer of 1 s and the hold of `-1003`.
+- The drill's step (ix-b): the long's stop is cancelled and sent again under its old number; the line says the exchange's code and
+  what the hands did (`-4509` is asked once more). Made exchange only: the real code is read in the drill.
 
 | walk (700 entries, seeds n, 1n, 2n; sound list) | spells bare over 2 s, master `065f22f7a` → now | longest, s | entries shut, % |
 |---|---|---|---|
