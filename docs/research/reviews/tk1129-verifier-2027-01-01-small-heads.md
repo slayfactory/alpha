@@ -240,3 +240,11 @@ No test of the joined head has run yet; the CI of the repaired SHA is their firs
 
 Tokyo was not entered: the units' text was read in the coordinator's script, not on the machine. The time of a one-thread pass there is a
 bound, not a measurement. A real broken file from the exchange was not met.
+
+## 9. The repaired heads, 1 January ≈ 19:40 (GMT+4)
+
+- `t3/tk1129-quiet` @ 4a94a1f2a1996d8d3a7d72fac4397af2e7d36a54: against 816557a85 only steps 6, 8, 9, 10 of the list in `live.md`, word for word
+  the texts of § 6. The program is the one built at 816557a85. The list can be followed as it stands.
+- `t3/tk1129-first-trade` @ 63dc24e0eaf9cfc0867b792ba116228b1ad49f3b: against 5897ac789 only the line of § 8.
+
+Both are right in content; they land with GC + Quality green on these SHAs (the final report has the CI's word).
