@@ -144,3 +144,42 @@ The exchange's own pages (parameter names `activatePrice`, `callbackRate`, `pric
 
 `probe.rs` holds my texts for F2, F3, `c2`, `d` word for word and nothing else; fit to run with real 20 $ orders, all lines. Time: `e` stands **before** `d`; after `d` come a3, b, b-over, c. By the waits in the code `d` takes ≤ 55 s, and with every level untouched `c` still starts at ≈ 295 s of 360 (reckoned, not measured): the 6 min hold for every line. `bash /root/launch.sh guard` is in no file of the repository, and `live.md` on `t3/tk1129-quiet` starts the same program otherwise (`/run/bot-guard.env`): before step 3 `run/guard.log` must end with «the mark is cleared»; if it does not, the probe hears `Fired`, sends no order and ends.
 Texts only, before any code of the stop (not a reason to hold the head): three and six requests are right, «with this doubling» -> «with this»; Form A still says one stop with the entry's quantity -> «two `STOP_MARKET`s (1/3 and 2/3 of the entry's quantity, …)»; and the joined point lost the part fill beside a second lot -> add «An entry that ends part filled while another lot stands on the side: new stops of the filled coins first, then the two old ones are cancelled; until then the excess can sell the other lot.»
+
+# Third reading: the join `b86c931ac92a1b04ef868f2bc6cdffce147bdaf5` and the probe's answers
+
+Scope vs owner words: «Аааа нихуя себе прогрессивно. Делаем.» The page answers five mechanics from a real run and adds no code of the stop; nothing foreign in the join.
+Speed first: reading only. The gain in question: a stop stamped 3 - 9 ms after our send instead of a sale sent after the print; in calm it matched 2 ms before ours.
+
+## 1. The join
+
+The tree of `b86c931ac` equals git's own merge of `f7bb38572` and `d8959b7ba` byte for byte (`7667c4a16`); `d8959b7ba` is likewise git's own merge of its parents. `f7bb38572` changes `mechanics.md` only. No conflict with master `886de873e`. That `d8959b7ba` has a LAND is taken from the brief; I did not read that branch again.
+
+## 2. The numbers, recounted from `probe-1798820120.log` (1 492 lines, 275 s) and `probe.out`
+
+**As written:** every count of the table (5 of 5, 12 of 12, 4 of 4, 2 of 2, 25 of 25, 1 of 5); `NEW` stamped 3 - 9 ms after the send, middle 4, n = 53 (42 of them 3 or 4 ms); trigger +0 and match +0 from the touching print, ours +2, n = 3; the one double in `e` (53.4 coins, both stamped in one ms); all codes of refusal; the end flat.
+
+**To correct (texts; not a reason to hold the head, but before any code of the stop):**
+
+| where | now | replace by |
+|---|---|---|
+| a1, numbers | «(a plain order 1.1 - 1.5)» | «(a plain order by WebSocket 1.1 - 3.5, middle 1.2, n = 35; the conditional ones went by REST: two roads, not one comparison)» |
+| a4, numbers | «12 of 12 taken; 4 of 4 touched fired» | add «; 11 of the 12 were stamped 3 - 6 ms after the fill, one 10 ms before it (not touched)» |
+| c2, numbers | «n = 1» | «2 fired, 1 measured (the reader did not find the other's turning print)» |
+| «**Form A holds** (`a1`, `a2`, `a4`): the stop can leave with the entry, before the fill. By the exchange's own stamp of `NEW` it stands **4 ms after our send** … A fill earlier than that is bare for the difference.» | | «**Form A is taken** (`a1`, `a2`, `a4`): the stop can leave with the entry, before the fill. **Its whole road was not run:** no stop that stood before a fill was then touched. The exchange stamps `NEW` **4 ms after our send** (53 orders by REST: 3 - 9 ms, middle 4), but the word of it comes 7 ms after that stamp (all other news 1 - 2 ms), and no level was touched sooner than 535 ms after it: from which ms the stop acts is not shown, 4 to 11 ms. A fill earlier than that is bare for the difference.» |
+| «Also to read in the log: `rateLimits` …» | | «`ORDERS` counts a conditional order as one, like a plain one, a refused double too; a cancel counts nothing. Limits 300 in 10 s, 1 200 in a minute.» |
+| «Order limits» | «Whether a conditional order counts in `ORDERS` is read from the probe's log» | «Three of them count in `ORDERS` (300 in 10 s), cancels do not» |
+| «Our sale against the exchange's stop» | «is refused, cut or expired: not known (`wire.md`, open 3); `b-race` and `b-over` show it» | «is refused (`-2022`, our sale, n = 1) or cut to what is held (the stop, n = 2)» |
+| the same point | «the wait is a number, set from line `b` (its longest trigger to match), before any code» | «the wait is a number **not known yet**: line `b` gives 0 ms in calm, and a wait set from it would run out in a rush before the stop's own news» |
+
+**Left out of the page, and it matters:** in the same calm run two plain market orders (`-104`, `-106`, 16:17:18 UTC) were stamped **19 and 23 ms** after our send, the other 71 within 2 ms. The stop sent in the ms of the first was stamped at 9 ms, 10 ms before its entry was filled. So the stamp of a conditional order does not wait where a plain order waits (whether the 19 ms were the exchange or the road is not known). Two sides of it: the stop can stand before a held-up entry fills; and a level touched in between takes the stop away (`a3`) **before** the entry fills, which is the very case the mechanic is for. `REJECTED` comes 3 - 10 ms after the trigger.
+
+## 3. What these few calm orders do not show
+
+- **A rush.** The stop becomes a market order at the trigger, and that order may wait in the same queue as ours. +0 ms from the print is from four stops on a quiet coin (two more matched in their trigger's ms).
+- **The whole road of Form A** (resting entry, stop, fill, touch, sale): never run in one piece.
+- **The price.** 26.6 coins on a thick book: five of six at the level, one a tick under. Nothing about a thin book or many stops at one level.
+- **How often `e` doubles.** 1 of 5 is anything from 0.5 % to 72 % (95 %): it can happen, no rate.
+- **Shorts:** every stop of the probe closed a long. **Other coins, other hours, `algoOrder.place`:** not tried.
+- **Which book `QUEUE` takes:** not answered, as the page says.
+
+**Not checked:** the prints themselves against the archive (the log keeps no prints; the touching print's ms is the probe's own word); which binary ran (the page says `6e8c87613`, the log names no build).
