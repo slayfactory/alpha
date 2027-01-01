@@ -2,7 +2,7 @@
 
 Staged `http://5.231.25.224:8090/stage-bot/bot.html`; live (`/bot.html`, link in the site's head) only after a verifier's PUBLISH.
 
-Since `fa96d8ee0` (owner: «С дашборда воду прибери»; live, way back `/data/pages/ml/bot.html.pre-lean`) the page has no paragraph on percents, no empty sections and no starts and stops of a run without money among the alarms, a trade's exit time and commission are in its row's title, and a compared day is one row «День / Слушал / Совпало заявок / Иначе / Бот / Бектест», its $ of the common trades only.
+Since `fa96d8ee0` (owner: «С дашборда воду прибери»; live, way back `/data/pages/ml/bot.html.pre-lean`) the page has no paragraph on percents, no empty sections and no starts and stops of a run without money among the alarms, a trade's exit time and commission are in its row's title, and a compared day is one row «День / Слушал / Совпало заявок / Бот, до комиссии / Бектест, до комиссии», its $ of the common trades only, «Бектест» the engine's own rows (`engine.tsv`; no file of the day holds $ after commission); with money the first line shows no account sum.
 
 ## How it runs
 
@@ -35,7 +35,7 @@ Tokyo `drill/` and `leave/` are pulled and not shown. The bot's machine gets not
 - «Сегодня» and the clock are GMT+4; the bot's files are cut by UTC days.
 - The stop = `stop_order_px(first fill, stop_share(reference, extreme), tick)` of the bot's core on its own note of the blow.
 - Beside the backtest: sends as `live.txt` «live vs replay» says; $ of both sides by the prices of the rows (`bot.tsv` carries
-  none), without fees — as `day-2026-12-31.md` counts. The backtest here is the replay of the bot's core, not the site's engine.
+  none), without fees. The sends' count is against the replay of the bot's core; the $ shown against the engine's rows (+15.94 $ for the 8 common fills of 31.12, the replay's +18.50 $).
 
 ## What it does not show
 
