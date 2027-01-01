@@ -1,0 +1,22 @@
+sticks	under 4	sends 41	lots 41	$ 19.2	bps 10
+sticks	4 - 5	sends 19	lots 19	$ 18.2	bps 22
+sticks	5 - 8	sends 10	lots 10	$ -7.1	bps -16
+sticks	8 - 16	sends 3	lots 3	$ 9.5	bps 85
+sticks	16+	sends 6	lots 6	$ 35.5	bps 139
+version 4	under 4	sends 22	lots 22	$ 125.8	bps 181
+version 4	4 - 5	sends 14	lots 14	$ 53.3	bps 126
+version 4	5 - 8	sends 5	lots 5	$ 34.9	bps 236
+version 4	8 - 16	sends 1	lots 1	$ -4.9	bps -182
+version 4	16+	sends 1	lots 1	$ 16.6	bps 1065
+sticks	ARIAUSDT	1793890619759	late 23.7	grids 4	$ 10.83
+sticks	BRUSDT	1794174951237	late 28.8	grids 4	$ -4.53
+sticks	CUSDT	1794174945348	late 1584.2	grids 4	$ 5.58
+sticks	FHEUSDT	1794174950290	late 13.2	grids 4	$ -4.78
+sticks	IDOLUSDT	1793892530083	late 14.3	grids 4	$ 9.70
+sticks	POWRUSDT	1794174940767	late 34.4	grids 4	$ 7.46
+sticks	QUSDT	1793927836250	late 26.5	grids 4	$ 5.18
+sticks	ZKUSDT	1794174943073	late 10.3	grids 4	$ 4.55
+sticks	牛来USDT	1794174950200	late 24.0	grids 4	$ 10.99
+version 4	AEROUSDT	1793927656870	late 26.1	grids 4	$ 16.55
+version 4	AINUSDT	1793554604945	late 8.1	grids 4	$ -4.94
+8 ms+ $ 56.6, of it 16 ms+ $ 52.1

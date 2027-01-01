@@ -1,0 +1,12 @@
+silences 15 ms+ ending 10 ms+ late, by line [242, 117, 113]
+of them (a line's silence each) on 1 / 2 / 3 lines within 2 ms at both ends: 177 / 40 / 255
+order line, every request: n 26845, answer ms at 50 / 90 / 99: 0.73 / 0.86 / 1.61
+sent inside a common silence, 3 ms+ before its end: n 1, answered before it ended 1, answer ms [0.692]
+	08:20:00	silent 59.1 ms on all three, first print 31.0 ms late
+	07:25:58	silent 58.5 ms on all three, first print 10.6 ms late
+	07:50:16	silent 57.7 ms on all three, first print 22.5 ms late
+	08:23:00	silent 56.1 ms on all three, first print 36.7 ms late
+	08:30:00	silent 47.3 ms on all three, first print 22.9 ms late
+	08:45:51	silent 43.7 ms on all three, first print 21.3 ms late
+	08:27:00	silent 43.5 ms on all three, first print 14.2 ms late
+	08:28:00	silent 42.9 ms on all three, first print 26.5 ms late
