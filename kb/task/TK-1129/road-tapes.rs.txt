@@ -1,0 +1,1210 @@
+// Verifier's tapes of `t3/tk1129-road` @ bbb93d036 (docs/research/reviews/tk1129-verifier-2027-01-01-road.md). Not compiled here.
+// Crate vfuzz: net-new = bot/net of the head with a count of the dry frames, net-old = bot/net of master cc683640d, renamed.
+// ===== fuzz/src/peer.rs
+//! Verifier (TK-1129 road): the other end of a connection, written apart from the bot's code: rustls for the handshake, then the
+//! records sealed and opened here, so that their kind, size, padding and order are the script's.
+#![allow(dead_code)]
+use ring::aead::{Aad, LessSafeKey, Nonce, UnboundKey, AES_128_GCM, AES_256_GCM, CHACHA20_POLY1305};
+use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
+use rustls::{ClientConfig, ConnectionTrafficSecrets, RootCertStore, ServerConfig, ServerConnection, StreamOwned};
+use std::io::{Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::sync::Arc;
+
+pub struct Keyed {
+    key: LessSafeKey,
+    iv: Vec<u8>,
+    pub seq: u64,
+}
+impl Keyed {
+    fn new(seq: u64, s: &ConnectionTrafficSecrets) -> Keyed {
+        let (a, k, iv) = match s {
+            ConnectionTrafficSecrets::Aes128Gcm { key, iv } => (&AES_128_GCM, key, iv),
+            ConnectionTrafficSecrets::Aes256Gcm { key, iv } => (&AES_256_GCM, key, iv),
+            ConnectionTrafficSecrets::Chacha20Poly1305 { key, iv } => (&CHACHA20_POLY1305, key, iv),
+            _ => panic!("cipher"),
+        };
+        Keyed { key: LessSafeKey::new(UnboundKey::new(a, k.as_ref()).unwrap()), iv: iv.as_ref().to_vec(), seq }
+    }
+    fn nonce(&mut self) -> Nonce {
+        let s = (u128::from(self.seq)).to_be_bytes();
+        let mut n = [0u8; 12];
+        for i in 0..12 {
+            n[i] = self.iv[i] ^ s[4 + i];
+        }
+        self.seq += 1;
+        Nonce::assume_unique_for_key(n)
+    }
+    pub fn seal(&mut self, kind: u8, content: &[u8], pad: usize, out: &mut Vec<u8>) {
+        let mut body = content.to_vec();
+        body.push(kind);
+        body.resize(body.len() + pad, 0);
+        let n = (body.len() + 16) as u16;
+        let head = [23, 3, 3, (n >> 8) as u8, n as u8];
+        let nonce = self.nonce();
+        self.key.seal_in_place_append_tag(nonce, Aad::from(head), &mut body).unwrap();
+        out.extend_from_slice(&head);
+        out.extend_from_slice(&body);
+    }
+    /// The first record of `b`: (content, its kind, bytes used). `Err` = it does not open with the next number of the real key.
+    pub fn open(&mut self, b: &[u8]) -> Result<Option<(Vec<u8>, u8, usize)>, String> {
+        if b.len() < 5 {
+            return Ok(None);
+        }
+        let n = usize::from(b[3]) << 8 | usize::from(b[4]);
+        if b.len() < 5 + n {
+            return Ok(None);
+        }
+        let head: [u8; 5] = b[..5].try_into().unwrap();
+        let mut body = b[5..5 + n].to_vec();
+        let seq = self.seq;
+        let nonce = self.nonce();
+        let plain = self.key.open_in_place(nonce, Aad::from(head), &mut body).map_err(|_| format!("record {seq} does not open"))?;
+        let mut v = plain.to_vec();
+        while v.last() == Some(&0) {
+            v.pop();
+        }
+        let kind = v.pop().ok_or("empty")?;
+        Ok(Some((v, kind, 5 + n)))
+    }
+}
+
+pub struct Peer {
+    pub sock: TcpStream,
+    pub tx: Keyed,
+    pub rx: Keyed,
+    pub raw: Vec<u8>,
+    pub plain: Vec<u8>,
+    /// All bytes that came after the upgrade's request.
+    pub bytes: u64,
+    pub records: u64,
+}
+impl Peer {
+    /// Whatever has come, without waiting; `false` = nothing.
+    pub fn take(&mut self) -> bool {
+        self.sock.set_nonblocking(true).unwrap();
+        let mut b = vec![0u8; 1 << 16];
+        let mut any = false;
+        while let Ok(n) = self.sock.read(&mut b) {
+            if n == 0 {
+                break;
+            }
+            any = true;
+            self.bytes += n as u64;
+            self.raw.extend_from_slice(&b[..n]);
+        }
+        self.sock.set_nonblocking(false).unwrap();
+        any
+    }
+    /// Whole frames of the client that are here: (opcode, payload unmasked by RFC 6455 5.3, one byte at a time).
+    pub fn frames(&mut self) -> Result<Vec<(u8, Vec<u8>)>, String> {
+        let mut at = 0;
+        while let Some((content, kind, used)) = self.rx.open(&self.raw[at..])? {
+            at += used;
+            self.records += 1;
+            if kind != 23 {
+                return Err(format!("a record of kind {kind}"));
+            }
+            self.plain.extend_from_slice(&content);
+        }
+        self.raw.drain(..at);
+        let mut out = vec![];
+        let mut at = 0;
+        loop {
+            let b = &self.plain[at..];
+            if b.len() < 2 {
+                break;
+            }
+            if b[0] & 0xf0 != 0x80 || b[1] & 0x80 == 0 {
+                return Err(format!("a bad head {:02x}{:02x}", b[0], b[1]));
+            }
+            let (n, h) = match b[1] & 0x7f {
+                126 if b.len() >= 4 => (usize::from(b[2]) << 8 | usize::from(b[3]), 4),
+                127 if b.len() >= 10 => (u64::from_be_bytes(b[2..10].try_into().unwrap()) as usize, 10),
+                126 | 127 => break,
+                n => (usize::from(n), 2),
+            };
+            if b.len() < h + 4 + n {
+                break;
+            }
+            let mask = [b[h], b[h + 1], b[h + 2], b[h + 3]];
+            let p = (0..n).map(|i| b[h + 4 + i] ^ mask[i % 4]).collect();
+            out.push((b[0] & 15, p));
+            at += h + 4 + n;
+        }
+        self.plain.drain(..at);
+        Ok(out)
+    }
+}
+
+pub struct World {
+    listener: TcpListener,
+    server: Arc<ServerConfig>,
+    pub client: Arc<ClientConfig>,
+    pub port: u16,
+}
+impl World {
+    /// `suite`: 0, 1, 2 = one of the three ciphers only.
+    pub fn new(suite: usize) -> World {
+        use rustls::crypto::ring::cipher_suite as cs;
+        let made = rcgen::generate_simple_self_signed(vec!["127.0.0.1".into()]).unwrap();
+        let cert = made.cert.der().clone();
+        let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(made.key_pair.serialize_der()));
+        let mut p = rustls::crypto::ring::default_provider();
+        p.cipher_suites = vec![[cs::TLS13_AES_256_GCM_SHA384, cs::TLS13_AES_128_GCM_SHA256, cs::TLS13_CHACHA20_POLY1305_SHA256][suite]];
+        let p = Arc::new(p);
+        let v = [&rustls::version::TLS13];
+        let mut server = ServerConfig::builder_with_provider(p.clone())
+            .with_protocol_versions(&v)
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(vec![cert.clone()], key)
+            .unwrap();
+        server.enable_secret_extraction = true;
+        let mut roots = RootCertStore::empty();
+        roots.add(cert).unwrap();
+        let client = ClientConfig::builder_with_provider(p).with_protocol_versions(&v).unwrap().with_root_certificates(roots).with_no_client_auth();
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        World { listener, server: Arc::new(server), client: Arc::new(client), port }
+    }
+    /// A connection of `open` and its other end; `tail` = frames sent in the very record of the upgrade's answer.
+    pub fn pair<C>(&self, tail: &[u8], open: impl FnOnce(u16, Arc<ClientConfig>) -> C) -> (C, Peer) {
+        std::thread::scope(|s| {
+            let h = s.spawn(|| {
+                let (sock, _) = self.listener.accept().unwrap();
+                sock.set_nodelay(true).unwrap();
+                let conn = ServerConnection::new(self.server.clone()).unwrap();
+                let mut t = StreamOwned::new(conn, sock);
+                let mut head = vec![];
+                let mut one = [0];
+                while !head.ends_with(b"\r\n\r\n") {
+                    t.read_exact(&mut one).unwrap();
+                    head.push(one[0]);
+                }
+                let mut answer = b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n".to_vec();
+                answer.extend_from_slice(tail);
+                t.write_all(&answer).unwrap();
+                t.flush().unwrap();
+                let (conn, sock) = t.into_parts();
+                let s = conn.dangerous_extract_secrets().unwrap();
+                Peer { sock, tx: Keyed::new(s.tx.0, &s.tx.1), rx: Keyed::new(s.rx.0, &s.rx.1), raw: vec![], plain: vec![], bytes: 0, records: 0 }
+            });
+            let c = open(self.port, self.client.clone());
+            (c, h.join().unwrap())
+        })
+    }
+}
+// ===== fuzz/src/main.rs
+//! Verifier (TK-1129 road): the head's connection beside the master's, the same script to both.
+//! vfuzz reader <seed> <scripts> | mask | wire | stuck | idle
+mod peer;
+use peer::{Peer, World};
+use std::collections::BTreeMap;
+use std::io::Write;
+use std::os::fd::AsRawFd;
+use std::time::{Duration, Instant};
+
+struct Rng(u64);
+impl Rng {
+    fn n(&mut self, n: u64) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        self.0.wrapping_mul(0x2545_f491_4f6c_dd1d) >> 20 & 0xfff_ffff_ffff
+    }
+    fn below(&mut self, n: u64) -> u64 {
+        self.n(0) % n.max(1)
+    }
+    fn of(&mut self, v: &[usize]) -> usize {
+        v[self.below(v.len() as u64) as usize]
+    }
+}
+
+type On<'a> = &'a mut dyn FnMut(&[u8], i64, i64);
+trait C {
+    fn poll(&mut self, on: On) -> std::io::Result<bool>;
+    fn bytes(&mut self, b: &[u8]) -> std::io::Result<()>;
+    fn text(&mut self, b: &str) -> std::io::Result<()>;
+    fn ping(&mut self) -> std::io::Result<()>;
+    fn wait(&mut self, d: Duration);
+    fn fd(&self) -> i32;
+}
+macro_rules! c {
+    ($t:ty) => {
+        impl C for $t {
+            fn poll(&mut self, on: On) -> std::io::Result<bool> {
+                <$t>::poll(self, |p, s| on(p, s.rx_ns, s.got_ns))
+            }
+            fn bytes(&mut self, b: &[u8]) -> std::io::Result<()> {
+                self.send_bytes(b)
+            }
+            fn text(&mut self, b: &str) -> std::io::Result<()> {
+                self.send_text(b)
+            }
+            fn ping(&mut self) -> std::io::Result<()> {
+                <$t>::ping(self)
+            }
+            fn wait(&mut self, d: Duration) {
+                self.set_send_wait(d)
+            }
+            fn fd(&self) -> i32 {
+                <$t>::fd(self)
+            }
+        }
+    };
+}
+type New = alpha_bot_net_new::conn::Conn;
+type Old = alpha_bot_net_old::conn::Conn;
+c!(New);
+c!(Old);
+fn new(w: &World, tail: &[u8]) -> (New, Peer) {
+    w.pair(tail, |p, c| New::open("127.0.0.1", p, "/x", c, true).unwrap())
+}
+fn old(w: &World, tail: &[u8]) -> (Old, Peer) {
+    w.pair(tail, |p, c| Old::open("127.0.0.1", p, "/x", c, true).unwrap())
+}
+
+/// A server's frame.
+fn frame(op: u8, fin: bool, p: &[u8], out: &mut Vec<u8>) {
+    out.push(if fin { 0x80 } else { 0 } | op);
+    if p.len() < 126 {
+        out.push(p.len() as u8);
+    } else if p.len() < 65536 {
+        out.push(126);
+        out.extend_from_slice(&(p.len() as u16).to_be_bytes());
+    } else {
+        out.push(127);
+        out.extend_from_slice(&(p.len() as u64).to_be_bytes());
+    }
+    out.extend_from_slice(p);
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum End {
+    None,
+    Close,
+    Binary,
+    Cut,
+    Alert,
+    Keys,
+    Torn,
+    Long,
+    Drop,
+}
+
+/// What one client heard and did.
+#[derive(Default)]
+struct Side {
+    got: Vec<Vec<u8>>,
+    /// (poll number, rx, got) of each message
+    at: Vec<(u32, i64, i64)>,
+    polls: u32,
+    end: Option<String>,
+    sent: Vec<(u8, Vec<u8>)>,
+}
+impl Side {
+    fn poll(&mut self, c: &mut dyn C) -> bool {
+        if self.end.is_some() {
+            return false;
+        }
+        self.polls += 1;
+        let (got, at, n) = (&mut self.got, &mut self.at, self.polls);
+        match c.poll(&mut |p, rx, t| {
+            got.push(p.to_vec());
+            at.push((n, rx, t));
+        }) {
+            Ok(x) => x,
+            Err(e) => {
+                self.end = Some(format!("{:?}: {e}", e.kind()));
+                false
+            }
+        }
+    }
+    fn drain(&mut self, c: &mut dyn C) {
+        let mut dry = 0;
+        while dry < 3 && self.end.is_none() {
+            dry = if self.poll(c) { 0 } else { dry + 1 };
+        }
+    }
+}
+
+#[derive(Default)]
+struct Sum {
+    scripts: u64,
+    messages: u64,
+    records: u64,
+    writes: u64,
+    requests: u64,
+    pings: u64,
+    /// of the scripts that ended by a fault: how many, messages the head gave that the master did not
+    ends: BTreeMap<End, (u64, u64, u64)>,
+    bad: Vec<String>,
+}
+
+fn script(seed: u64, w: &World, sum: &mut Sum) {
+    let mut r = Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
+    for _ in 0..5 {
+        r.n(0);
+    }
+    let end = match r.below(16) {
+        0 => End::Close,
+        1 => End::Binary,
+        2 => End::Cut,
+        3 => End::Alert,
+        4 => End::Keys,
+        5 => End::Torn,
+        6 => End::Long,
+        7 => End::Drop,
+        _ => End::None,
+    };
+    let count = 1 + r.below(r.0 % 300 + 1) as usize;
+    let end_at = r.below(count as u64) as usize;
+    // the frames: what must be heard, in order, and where each ends in the plain bytes
+    let (mut plain, mut truth, mut pings) = (vec![], vec![], vec![]);
+    let size = r.below(4);
+    let mut stop_at = usize::MAX;
+    for i in 0..count {
+        if i == end_at {
+            match end {
+                End::Close => {
+                    stop_at = plain.len();
+                    frame(8, true, b"\x03\xe8bye", &mut plain)
+                }
+                End::Binary => {
+                    stop_at = plain.len();
+                    frame(2, true, b"xx", &mut plain)
+                }
+                End::Cut => {
+                    stop_at = plain.len();
+                    frame(1, false, b"half", &mut plain)
+                }
+                _ => {}
+            }
+        }
+        match r.below(12) {
+            0 => {
+                let p: Vec<u8> = (0..r.below(126)).map(|_| r.below(256) as u8).collect();
+                frame(9, true, &p, &mut plain);
+                pings.push((plain.len(), p));
+            }
+            1 => frame(10, true, b"", &mut plain),
+            _ => {
+                let n = match size {
+                    0 => 150 + r.below(100),
+                    1 => r.below(300),
+                    2 => r.of(&[0, 1, 125, 126, 127, 200, 1000, 16000, 16384, 17000]) as u64,
+                    _ => if r.below(40) == 0 { 65530 + r.below(12) } else { r.below(2000) },
+                };
+                let mut p = format!("{i}:").into_bytes();
+                p.resize(n as usize, 0);
+                for b in p.iter_mut().skip(6) {
+                    *b = r.below(256) as u8;
+                }
+                frame(1, true, &p, &mut plain);
+                truth.push((plain.len(), p));
+            }
+        }
+    }
+    // the first frames may come in the record of the upgrade's answer
+    let tail = if r.below(5) == 0 { (r.below(600) as usize).min(plain.len()).min(stop_at) } else { 0 };
+    let suiteless = &plain[tail..];
+    if suiteless.is_empty() {
+        // heard by neither until something more comes: counted by hand, seeds 103 and 385
+        return;
+    }
+    // the records
+    let mode = r.below(5);
+    let mut recs: Vec<(u8, usize, usize, usize)> = vec![]; // kind (0 = a plain change-cipher), from, to, padding
+    let mut at = 0;
+    let mut ends: Vec<usize> = truth.iter().map(|t| t.0).chain(pings.iter().map(|p| p.0)).filter(|e| *e > tail).map(|e| e - tail).collect();
+    ends.sort_unstable();
+    let mut k = 0;
+    while at < suiteless.len() {
+        match r.below(60) {
+            0 => recs.push((22, 0, 0, 0)),
+            1 => recs.push((0, 0, 0, 0)),
+            2 => recs.push((23, at, at, r.below(50) as usize)),
+            _ => {}
+        }
+        while k < ends.len() && ends[k] <= at {
+            k += 1;
+        }
+        let to = match mode {
+            0 => ends.get(k).copied().unwrap_or(suiteless.len()), // one record a message, as the exchange
+            1 => at + 1 + r.below(40) as usize,
+            2 => at + 1 + r.below(16384) as usize,
+            3 => at + r.of(&[1, 2, 3, 200, 16384]),
+            _ => ends.get(k + r.below(6) as usize).copied().unwrap_or(suiteless.len()),
+        };
+        let to = to.min(at + 16384).min(suiteless.len());
+        let pad = if r.below(10) == 0 { r.below((16384 - (to - at)) as u64 + 1).min(300) as usize } else { 0 };
+        recs.push((23, at, to, pad));
+        at = to;
+    }
+    let fault = if matches!(end, End::Alert | End::Keys | End::Torn | End::Long | End::Drop) { Some(r.below(recs.len() as u64 + 1) as usize) } else { None };
+    let (mut a, mut pa) = new(w, &plain[..tail]);
+    let (mut b, mut pb) = old(w, &plain[..tail]);
+    let build = |p: &mut Peer| {
+        let (mut wire, mut last) = (vec![], 0);
+        for (i, rec) in recs.iter().enumerate() {
+            if Some(i) == fault {
+                break;
+            }
+            match rec.0 {
+                0 => wire.extend_from_slice(&[20, 3, 3, 0, 1, 1]),
+                22 => p.tx.seal(22, &[4, 0, 0, 1, 0], 0, &mut wire),
+                _ => {
+                    p.tx.seal(23, &suiteless[rec.1..rec.2], rec.3, &mut wire);
+                    last = rec.2;
+                }
+            }
+        }
+        if fault.is_some() {
+            match end {
+                End::Alert => p.tx.seal(21, &[2, 40], 0, &mut wire),
+                End::Keys => p.tx.seal(22, &[24, 0, 0, 1, 0], 0, &mut wire),
+                End::Torn => {
+                    let from = wire.len();
+                    p.tx.seal(23, &suiteless[last..(last + 300).min(suiteless.len())], 0, &mut wire);
+                    wire[from + 7] ^= 1;
+                }
+                End::Long => wire.extend_from_slice(&[23, 3, 3, 0xff, 0xff, 1, 2, 3]),
+                _ => {}
+            }
+            // records behind the fault, never to be heard
+            if end != End::Drop {
+                p.tx.seal(23, b"\x81\x05never", 0, &mut wire);
+            }
+        }
+        (wire, last)
+    };
+    let (wa, heard_to) = build(&mut pa);
+    let (wb, _) = build(&mut pb);
+    assert_eq!(wa.len(), wb.len());
+    if end == End::Drop && wa.is_empty() {
+        // as above: what came with the upgrade's answer alone is heard by neither
+        return;
+    }
+    let stop = if fault.is_some() { tail + heard_to } else { plain.len() }.min(stop_at);
+    let want: Vec<&Vec<u8>> = truth.iter().filter(|t| t.0 <= stop).map(|t| &t.1).collect();
+    let pongs: Vec<&Vec<u8>> = pings.iter().filter(|t| t.0 <= stop).map(|t| &t.1).collect();
+
+    let (mut sa, mut sb) = (Side::default(), Side::default());
+    let cut = r.below(5);
+    let (mut from, mut unread) = (0, 0);
+    let mut note = |s: String| {
+        if sum.bad.len() < 40 {
+            sum.bad.push(format!("seed {seed} {end:?} mode {mode} cut {cut}: {s}"));
+        }
+    };
+    while from < wa.len() {
+        let n = match cut {
+            0 => wa.len(),
+            1 => 1 + r.below((wa.len() as u64 / 300).max(30)) as usize,
+            2 => 1 + r.below(3000) as usize,
+            3 => 1 + r.below(60_000) as usize,
+            _ => r.of(&[1, 4, 5, 6, 300, 4096, 20_000]).max(wa.len() / 3_000),
+        };
+        let to = (from + n.min(60_000)).min(wa.len());
+        if sa.end.is_none() {
+            let _ = pa.sock.write_all(&wa[from..to]);
+        }
+        if sb.end.is_none() {
+            let _ = pb.sock.write_all(&wb[from..to]);
+        }
+        if sa.end.is_some() && sb.end.is_some() {
+            break;
+        }
+        sum.writes += 1;
+        unread += to - from;
+        from = to;
+        if r.below(3) == 0 || unread > 60_000 {
+            sa.drain(&mut a);
+            sb.drain(&mut b);
+            unread = 0;
+            // nothing is heard before it has wholly come, and both have heard the same
+            if sa.end.is_none() && sb.end.is_none() && sa.got.len() != sb.got.len() {
+                std::thread::sleep(Duration::from_millis(2));
+                sa.drain(&mut a);
+                sb.drain(&mut b);
+                if sa.got.len() != sb.got.len() {
+                    note(format!("heard {} and {} on the way", sa.got.len(), sb.got.len()));
+                }
+            }
+        }
+        // requests of ours between, as the hands do; then sometimes silence long enough for the dry frames
+        if r.below(6) == 0 && sa.end.is_none() && sb.end.is_none() {
+            let n = r.of(&[0, 1, 7, 8, 9, 120, 125, 126, 230, 300, 511, 512, 513, 2000, 16_000]);
+            let p: Vec<u8> = (0..n).map(|_| 32 + r.below(90) as u8).collect();
+            let op = match r.below(5) {
+                0 => 9,
+                1 => 0,
+                _ => 1,
+            };
+            for (c, s) in [(&mut a as &mut dyn C, &mut sa), (&mut b as &mut dyn C, &mut sb)] {
+                let done = match op {
+                    9 => c.ping(),
+                    0 => c.text(std::str::from_utf8(&p).unwrap()),
+                    _ => c.bytes(&p),
+                };
+                if done.is_ok() {
+                    s.sent.push(if op == 9 { (9, vec![]) } else { (1, p.clone()) });
+                }
+            }
+            sum.requests += 1;
+        }
+        if r.below(12) == 0 {
+            let t = Instant::now();
+            while t.elapsed() < Duration::from_micros(120) {
+                sa.poll(&mut a);
+                sb.poll(&mut b);
+            }
+        }
+    }
+    if end == End::Drop {
+        // the other end goes away with records still unread: what had wholly come must be heard
+        let _ = pa.sock.shutdown(std::net::Shutdown::Write);
+        let _ = pb.sock.shutdown(std::net::Shutdown::Write);
+    }
+    let until = Instant::now() + Duration::from_millis(300);
+    loop {
+        sa.drain(&mut a);
+        sb.drain(&mut b);
+        let whole = |s: &Side| if end == End::None { s.got.len() >= want.len() } else { s.end.is_some() };
+        if whole(&sa) && whole(&sb) || Instant::now() > until {
+            break;
+        }
+    }
+    // the head: exactly the truth up to the fault; the master: the same, or less of it at a fault
+    if sa.got.len() != want.len() || sa.got.iter().zip(&want).any(|(g, w)| g != *w) {
+        note(format!("the head heard {} of {} messages, or others", sa.got.len(), want.len()));
+    }
+    if end == End::None && sb.got.len() != want.len() || sb.got.len() > want.len() || sb.got.iter().zip(&want).any(|(g, w)| g != *w) {
+        note(format!("the master heard {} of {} messages, or others", sb.got.len(), want.len()));
+    }
+    if sa.end != sb.end {
+        note(format!("ends {:?} and {:?}", sa.end, sb.end));
+    }
+    if (end == End::None) != sa.end.is_none() {
+        note(format!("end {:?}", sa.end));
+    }
+    for s in [&sa, &sb] {
+        if s.at.windows(2).any(|x| x[1].1 < x[0].1 || x[1].2 < x[0].2 || x[0].0 == x[1].0 && x[0] != x[1]) || s.at.iter().any(|x| x.1 > x.2 + 1_000) {
+            note("stamps out of order, or two of one read".into());
+        }
+    }
+    // what each sent: every record opens by the real key with the next number, nothing is left over
+    for (name, p, s) in [("head", &mut pa, &sa), ("master", &mut pb, &sb)] {
+        std::thread::sleep(Duration::from_micros(50));
+        p.take();
+        match p.frames() {
+            Err(e) => note(format!("{name} sent: {e}")),
+            Ok(f) => {
+                let asked: Vec<&(u8, Vec<u8>)> = f.iter().filter(|x| x.0 != 10).collect();
+                if asked.len() != s.sent.len() || asked.iter().zip(&s.sent).any(|(a, b)| **a != *b) {
+                    note(format!("{name}: {} requests came of {}", asked.len(), s.sent.len()));
+                }
+                let answered: Vec<&Vec<u8>> = f.iter().filter(|x| x.0 == 10).map(|x| &x.1).collect();
+                let all = answered.len() == pongs.len() || name == "master" && end != End::None;
+                if !all || answered.iter().zip(&pongs).any(|(a, b)| a != b) {
+                    note(format!("{name}: {} pongs of {}", answered.len(), pongs.len()));
+                }
+                if !p.raw.is_empty() || !p.plain.is_empty() || p.records != f.len() as u64 {
+                    note(format!("{name}: {} bytes left over", p.raw.len() + p.plain.len()));
+                }
+            }
+        }
+    }
+    if end == End::None && pa.bytes != pb.bytes {
+        note(format!("bytes on the wire {} and {}", pa.bytes, pb.bytes));
+    }
+    sum.scripts += 1;
+    sum.messages += want.len() as u64;
+    sum.records += recs.len() as u64;
+    sum.pings += pongs.len() as u64;
+    let e = sum.ends.entry(end).or_default();
+    e.0 += 1;
+    e.1 += want.len() as u64;
+    e.2 += (want.len() - sb.got.len().min(want.len())) as u64;
+}
+
+fn mask() {
+    let mut r = Rng(77);
+    let text: Vec<u8> = (0..70_100).map(|_| r.below(256) as u8).collect();
+    let masks = [0, 1, 0x80, 0xffff_ffff, 0x8877_6655, 0x0102_0304, 0xff00_0000, 0xdead_beef];
+    let (mut x, mut y) = (vec![0u8; 70_300], vec![0u8; 70_300]);
+    let mut n_done = 0u64;
+    let lens: Vec<usize> = (0..=2100).chain(4090..4110).chain(16_370..16_400).chain(65_515..65_560).chain([70_000]).collect();
+    for &n in &lens {
+        for p_at in 0..8 {
+            for o_at in 0..8 {
+                for &m in if n < 300 { &masks[..] } else { &masks[3..5] } {
+                    let p = &text[p_at..p_at + n];
+                    let op = if n % 2 == 0 { 1 } else { 9 };
+                    x[o_at..].iter_mut().take(n + 20).for_each(|b| *b = 0xa5);
+                    let a = alpha_bot_net_new::ws::client(&mut x[o_at..], op, p, m).unwrap();
+                    let b = alpha_bot_net_old::ws::client(&mut y[o_at..], op, p, m).unwrap();
+                    assert!(a == b && x[o_at..o_at + a] == y[o_at..o_at + b], "length {n} at {p_at} {o_at} mask {m:x}");
+                    assert!(x[o_at + a..o_at + n + 20].iter().all(|b| *b == 0xa5) || a >= n + 20 - 0, "past the end");
+                    // the exchange's side, by the standard: octet i XOR key[i mod 4]
+                    let f = &x[o_at..o_at + a];
+                    let h = a - n - 4;
+                    let k = m.to_le_bytes();
+                    assert_eq!(f[h..h + 4], k);
+                    assert!((0..n).all(|i| f[h + 4 + i] ^ f[h + i % 4] == p[i]), "length {n}");
+                    // the room is exact: one byte less and it does not fit
+                    assert!(alpha_bot_net_new::ws::client(&mut x[o_at..o_at + a - 1], op, p, m).is_none());
+                    n_done += 1;
+                }
+            }
+        }
+    }
+    println!("mask: {n_done} frames, {} lengths, 8 x 8 offsets: the same bytes as the master's, unmasked by the standard to the text", lens.len());
+}
+
+/// Requests and long silences: every byte on the wire, with the dry frames (head) and without (master).
+fn wire() {
+    for suite in 0..3 {
+        let w = World::new(suite);
+        let (mut a, mut pa) = new(&w, b"");
+        let (mut b, mut pb) = old(&w, b"");
+        let before = alpha_bot_net_new::conn::WARMED.load(std::sync::atomic::Ordering::Relaxed);
+        let none = Instant::now();
+        while none.elapsed() < Duration::from_millis(50) {
+            a.poll(|_, _| {}).unwrap();
+        }
+        let first = alpha_bot_net_new::conn::WARMED.load(std::sync::atomic::Ordering::Relaxed) - before;
+        let mut sent = vec![];
+        let mut r = Rng(5 + suite as u64);
+        for i in 0..400 {
+            let n = r.of(&[1, 8, 100, 126, 235, 300, 511, 512, 513, 5000, 16_300]);
+            let t: Vec<u8> = (0..n).map(|_| 32 + r.below(90) as u8).collect();
+            for (c, _) in [(&mut a as &mut dyn C, 0), (&mut b as &mut dyn C, 1)] {
+                c.bytes(&t).unwrap();
+            }
+            sent.push(t);
+            let t = Instant::now();
+            while t.elapsed() < Duration::from_micros(if i % 50 == 0 { 20_000 } else { 400 }) {
+                a.poll(|_, _| {}).unwrap();
+                b.poll(|_, _| {}).unwrap();
+            }
+            pa.take();
+            pb.take();
+        }
+        std::thread::sleep(Duration::from_millis(5));
+        pa.take();
+        pb.take();
+        let warmed = alpha_bot_net_new::conn::WARMED.load(std::sync::atomic::Ordering::Relaxed) - before;
+        for p in [&mut pa, &mut pb] {
+            let f = p.frames().unwrap();
+            assert!(f.len() == sent.len() && f.iter().zip(&sent).all(|(a, b)| a.0 == 1 && a.1 == *b), "what came is not what was sent");
+            assert!(p.raw.is_empty() && p.plain.is_empty());
+        }
+        println!("wire, cipher {suite}: 400 requests, dry frames before the first {first}, in all {warmed}; bytes {} and {}, records {} and {}", pa.bytes, pb.bytes, pa.records, pb.records);
+        assert_eq!(pa.bytes, pb.bytes);
+    }
+}
+
+/// The other end does not read: a request is half written when the time runs out.
+fn stuck() {
+    let mut r = Rng(99);
+    let (mut runs, mut torn, mut whole_all, mut dry) = ([0u32; 2], [0u32; 2], [0u64; 2], 0);
+    let t = Instant::now();
+    while t.elapsed() < Duration::from_secs(25) {
+        let w = World::new(runs[0] as usize % 3);
+        for _ in 0..8 {
+            if t.elapsed() > Duration::from_secs(25) {
+                break;
+            }
+            let (size, seed) = (20_000 + r.below(300_000) as libc::c_int, r.below(1 << 30) | 1);
+            for head in [true, false] {
+                let (mut c, mut p): (Box<dyn C>, Peer) = if head {
+                    let (c, p) = new(&w, b"");
+                    (Box::new(c), p)
+                } else {
+                    let (c, p) = old(&w, b"");
+                    (Box::new(c), p)
+                };
+                let small: libc::c_int = 6_000;
+                unsafe {
+                    libc::setsockopt(c.fd(), libc::SOL_SOCKET, libc::SO_SNDBUF, (&size as *const libc::c_int).cast(), 4);
+                    libc::setsockopt(p.sock.as_raw_fd(), libc::SOL_SOCKET, libc::SO_RCVBUF, (&small as *const libc::c_int).cast(), 4);
+                }
+                c.wait(Duration::from_millis(5));
+                let mut q = Rng(seed);
+                let mut sent = vec![];
+                let last = loop {
+                    let n = 200 + q.below(312) as usize;
+                    let t: Vec<u8> = (0..n).map(|_| 32 + q.below(90) as u8).collect();
+                    let at = Instant::now();
+                    match c.bytes(&t) {
+                        Ok(()) => sent.push(t),
+                        Err(_) => {
+                            assert!(at.elapsed() < Duration::from_millis(40), "held {:?}", at.elapsed());
+                            break t;
+                        }
+                    }
+                };
+                // asked on for 3 ms: the dry frames go over the buffer the torn request was written from
+                let before = alpha_bot_net_new::conn::WARMED.load(std::sync::atomic::Ordering::Relaxed);
+                let t = Instant::now();
+                while t.elapsed() < Duration::from_millis(3) {
+                    c.poll(&mut |_, _, _| {}).unwrap();
+                }
+                dry += alpha_bot_net_new::conn::WARMED.load(std::sync::atomic::Ordering::Relaxed) - before;
+                // until the kernel holds nothing more of ours
+                let large: libc::c_int = 4_000_000;
+                unsafe { libc::setsockopt(p.sock.as_raw_fd(), libc::SOL_SOCKET, libc::SO_RCVBUF, (&large as *const libc::c_int).cast(), 4) };
+                p.take();
+                loop {
+                    let mut left: libc::c_int = 0;
+                    unsafe { libc::ioctl(c.fd(), libc::TIOCOUTQ, &mut left) };
+                    if !p.take() && left == 0 {
+                        break;
+                    }
+                    std::thread::sleep(Duration::from_micros(100));
+                }
+                p.take();
+                let f = p.frames().unwrap();
+                assert!(f.len() == sent.len() && f.iter().zip(&sent).all(|(a, b)| a.1 == *b), "came {} of {}", f.len(), sent.len());
+                let i = usize::from(!head);
+                runs[i] += 1;
+                whole_all[i] += sent.len() as u64;
+                if !p.raw.is_empty() {
+                    torn[i] += 1;
+                    // the torn one is the beginning of one record of the right length, and nothing follows it
+                    let n = last.len() + 4 + if last.len() < 126 { 2 } else { 4 } + 17;
+                    assert!(p.raw.len() < n + 5 && p.raw[..3] == [23, 3, 3]);
+                    assert!(p.raw.len() < 5 || usize::from(p.raw[3]) << 8 | usize::from(p.raw[4]) == n);
+                }
+            }
+        }
+    }
+    println!("stuck: head / master: connections {runs:?}, whole requests {whole_all:?} all came, torn {torn:?}, dry frames after the tear {dry}, nothing behind a torn one");
+}
+
+/// What a turn of the reader costs with nothing to read.
+fn idle() {
+    let w = World::new(0);
+    let show = |name: &str, mut v: Vec<u64>| {
+        v.sort_unstable();
+        if !v.is_empty() {
+            println!("idle {name}: n {} p50 {} p99 {} p99.9 {} max {} ns", v.len(), v[v.len() / 2], v[v.len() * 99 / 100], v[v.len() * 999 / 1000], v[v.len() - 1]);
+        }
+    };
+    for len in [0usize, 235, 512] {
+        let (mut a, _pa) = new(&w, b"");
+        let (mut b, _pb) = old(&w, b"");
+        if len > 0 {
+            let t = vec![b'x'; len];
+            a.send_bytes(&t).unwrap();
+            b.send_bytes(&t).unwrap();
+        }
+        let (mut dry, mut still, mut master) = (vec![], vec![], vec![]);
+        let count = || alpha_bot_net_new::conn::WARMED.load(std::sync::atomic::Ordering::Relaxed);
+        for _ in 0..400_000 {
+            let (c, t) = (count(), Instant::now());
+            a.poll(|_, _| {}).unwrap();
+            let d = t.elapsed().as_nanos() as u64;
+            if count() > c { dry.push(d) } else { still.push(d) }
+            let t = Instant::now();
+            b.poll(|_, _| {}).unwrap();
+            master.push(t.elapsed().as_nanos() as u64);
+        }
+        show(&format!("request {len}, head, no dry frame"), still);
+        show(&format!("request {len}, head, a dry frame "), dry);
+        show(&format!("request {len}, master            "), master);
+    }
+}
+
+/// 500 records of one print each are waiting: from the first read to the first, the 100th and the last message, the callback does next to nothing.
+fn drain() {
+    let w = World::new(0);
+    let (mut a, mut pa) = new(&w, b"");
+    let (mut b, mut pb) = old(&w, b"");
+    let big: libc::c_int = 1 << 21;
+    for c in [a.fd(), b.fd()] {
+        unsafe { libc::setsockopt(c, libc::SOL_SOCKET, libc::SO_RCVBUF, (&big as *const libc::c_int).cast(), 4) };
+    }
+    let text = vec![b'7'; 190];
+    let mut f = vec![];
+    frame(1, true, &text, &mut f);
+    let mut v = [[vec![], vec![], vec![]], [vec![], vec![], vec![]]];
+    for i in 0..3_000 {
+        for who in if i % 2 == 0 { [0, 1] } else { [1, 0] } {
+            let (c, p): (&mut dyn C, &mut Peer) = if who == 0 { (&mut a, &mut pa) } else { (&mut b, &mut pb) };
+            let mut wire = vec![];
+            for _ in 0..500 {
+                p.tx.seal(23, &f, 0, &mut wire);
+            }
+            p.sock.write_all(&wire).unwrap();
+            let (mut n, mut sum) = (0u32, 0u64);
+            let t = Instant::now();
+            let mut at = [0u64; 3];
+            while n < 500 {
+                c.poll(&mut |m, _, _| {
+                    sum += m.iter().map(|x| u64::from(*x)).sum::<u64>();
+                    n += 1;
+                    match n {
+                        1 => at[0] = t.elapsed().as_nanos() as u64,
+                        100 => at[1] = t.elapsed().as_nanos() as u64,
+                        500 => at[2] = t.elapsed().as_nanos() as u64,
+                        _ => {}
+                    }
+                })
+                .unwrap();
+            }
+            std::hint::black_box(sum);
+            for k in 0..3 {
+                v[who][k].push(at[k]);
+            }
+        }
+    }
+    for (who, name) in ["head", "master"].iter().enumerate() {
+        for (k, at) in ["1st", "100th", "500th"].iter().enumerate() {
+            let x = &mut v[who][k];
+            x.sort_unstable();
+            println!("drain {name} {at}: p10 {} p50 {} p90 {} ns", x[300], x[1500], x[2700]);
+        }
+    }
+}
+
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    match a.get(1).map(String::as_str) {
+        Some("mask") => mask(),
+        Some("wire") => wire(),
+        Some("stuck") => stuck(),
+        Some("idle") => idle(),
+        Some("drain") => drain(),
+        Some("reader") => {
+            let (seed, n): (u64, u64) = (a[2].parse().unwrap(), a[3].parse().unwrap());
+            let worlds: Vec<World> = (0..3).map(World::new).collect();
+            let mut sum = Sum::default();
+            let t = Instant::now();
+            // n = seconds
+            let mut s = seed;
+            while t.elapsed() < Duration::from_secs(n) {
+                script(s, &worlds[(s % 3) as usize], &mut sum);
+                s += 1;
+            }
+            println!(
+                "reader: {} scripts, {} messages, {} records, {} writes, {} requests, {} pings answered, dry frames {}, {} s; faults found {}",
+                sum.scripts, sum.messages, sum.records, sum.writes, sum.requests, sum.pings,
+                alpha_bot_net_new::conn::WARMED.load(std::sync::atomic::Ordering::Relaxed), t.elapsed().as_secs(), sum.bad.len()
+            );
+            for (e, v) in &sum.ends {
+                println!("  end {e:?}: {} scripts, {} messages to be heard, {} of them lost by the master", v.0, v.1, v.2);
+            }
+            for b in &sum.bad {
+                println!("  BAD {b}");
+            }
+        }
+        _ => println!("?"),
+    }
+}
+// ===== doors_wire.rs, as a change of doors.rs: the live door's orders and answers through the real connection
+34c34,105
+< struct L(X, Option<usize>);
+---
+> #[path = "../../../../fuzz/src/peer.rs"]
+> mod peer;
+> use alpha_bot_net::conn::Conn as Real;
+> thread_local! {
+>     static WORLD: peer::World = peer::World::new(0);
+> }
+> /// What went over the wires: requests, answers, records of answers, bytes of ours, turns with nothing.
+> static WIRE: [std::sync::atomic::AtomicU64; 5] = [const { std::sync::atomic::AtomicU64::new(0) }; 5];
+> fn add(i: usize, n: u64) {
+>     WIRE[i].fetch_add(n, std::sync::atomic::Ordering::Relaxed);
+> }
+> struct Line {
+>     c: Box<Real>,
+>     p: peer::Peer,
+>     n: u64,
+> }
+> impl Line {
+>     fn new() -> Line {
+>         let (c, p) = WORLD.with(|w| w.pair(b"", |port, tls| Real::open("127.0.0.1", port, "/x", tls, false).unwrap()));
+>         Line { c: Box::new(c), p, n: 0 }
+>     }
+>     /// The one frame that was sent, as the other end reads it.
+>     fn came(&mut self) -> (u8, Vec<u8>) {
+>         loop {
+>             let before = self.p.bytes;
+>             self.p.take();
+>             add(3, self.p.bytes - before);
+>             let mut f = self.p.frames().unwrap();
+>             if let Some(x) = f.pop() {
+>                 assert!(f.is_empty() && self.p.raw.is_empty() && self.p.plain.is_empty());
+>                 return x;
+>             }
+>         }
+>     }
+>     /// The answers in records cut by a count, read by the real connection; `on` gets what it read.
+>     fn carry(&mut self, got: &[String], on: &mut dyn FnMut(&[u8])) {
+>         let mut plain = vec![];
+>         for t in got {
+>             let n = t.len();
+>             plain.push(0x81);
+>             if n < 126 {
+>                 plain.push(n as u8);
+>             } else {
+>                 assert!(n < 65536);
+>                 plain.push(126);
+>                 plain.extend_from_slice(&(n as u16).to_be_bytes());
+>             }
+>             plain.extend_from_slice(t.as_bytes());
+>         }
+>         let mut wire = vec![];
+>         self.n += 1;
+>         let step = [16_000, 100, 333, 7, 1_000][(self.n % 5) as usize];
+>         for c in plain.chunks(step) {
+>             self.p.tx.seal(23, c, 0, &mut wire);
+>             add(2, 1);
+>         }
+>         use std::io::Write as _;
+>         self.p.sock.write_all(&wire).unwrap();
+>         let mut heard = 0;
+>         while heard < got.len() {
+>             self.c
+>                 .poll(|p, _| {
+>                     assert_eq!(p, got[heard].as_bytes());
+>                     heard += 1;
+>                     on(p);
+>                 })
+>                 .unwrap();
+>         }
+>         add(1, heard as u64);
+>     }
+> }
+> struct L(X, Option<usize>, Line);
+42c113,117
+<         lock(&self.0).send(self.1.unwrap(), std::str::from_utf8(text).unwrap());
+---
+>         self.2.c.send_bytes(text)?;
+>         let (op, came) = self.2.came();
+>         assert_eq!((op, came.as_slice()), (1, text));
+>         add(0, 1);
+>         lock(&self.0).send(self.1.unwrap(), std::str::from_utf8(&came).unwrap());
+45a121,122
+>         self.2.c.ping()?;
+>         assert_eq!(self.2.came(), (9, vec![]));
+68,69c145,151
+<         for t in &got {
+<             on(t.as_bytes());
+---
+>         if got.is_empty() {
+>             self.2.n += 1;
+>             if self.2.n % 8 == 0 {
+>                 add(4, 1);
+>                 assert!(!self.2.c.poll(|_, _| unreachable!()).unwrap());
+>             }
+>             return Ok(false);
+71c153,154
+<         Ok(!got.is_empty())
+---
+>         self.2.carry(&got, &mut on);
+>         Ok(true)
+95c178
+<                 Got::Api(i, L(self.0.clone(), Some(c)))
+---
+>                 Got::Api(i, L(self.0.clone(), Some(c), Line::new()))
+99c182
+<                 Got::Stream(L(self.0.clone(), None))
+---
+>                 Got::Stream(L(self.0.clone(), None, Line::new()))
+203a287,294
+>     struct Said;
+>     impl Drop for Said {
+>         fn drop(&mut self) {
+>             let v: Vec<u64> = WIRE.iter().map(|x| x.load(std::sync::atomic::Ordering::Relaxed)).collect();
+>             println!("the wires: requests {}, answers {} in {} records, bytes of ours {}, turns with nothing {}", v[0], v[1], v[2], v[3], v[4]);
+>         }
+>     }
+>     let _said = Said;
+// ===== the road tests (two feeds: b6.sh; gaps: mkgap.sh; raw values: b7.sh) and the timings
+# ----- mkgap.sh
+# roadgap.rs: the road test with the gap of lone prints and the spacing of the orders from the environment
+for t in r m; do
+python3 -I - $t/bot/live/tests/road.rs $t/bot/live/tests/roadgap.rs <<'P'
+import sys
+s=open(sys.argv[1]).read()
+a="const EVERY: u64 = 200;"; assert s.count(a)==1
+s=s.replace(a,'''static EVERY_: OnceLock<u64> = OnceLock::new();
+fn every() -> u64 { *EVERY_.get_or_init(|| std::env::var("ROAD_EVERY").ok().and_then(|v| v.parse().ok()).unwrap_or(200)) }
+fn gap() -> u64 { std::env::var("ROAD_GAP_US").ok().and_then(|v| v.parse().ok()).unwrap_or(250) }''')
+s=s.replace("is_multiple_of(EVERY)","is_multiple_of(every())").replace("[`EVERY`]","every")
+b="std::thread::sleep(Duration::from_micros(250));"; assert s.count(b)==1
+s=s.replace(b,"std::thread::sleep(Duration::from_micros(gap()));")
+assert "EVERY)" not in s and "EVERY " not in s.replace("EVERY_ ","")
+open(sys.argv[2],'w').write(s)
+P
+done
+# ----- b6.sh
+# road2.rs: the gap test with ROAD_CONNS feeds that send the same prints at the same moment, as the program runs (`--conns 2`)
+set -e
+export PATH=/root/.cargo/bin:$PATH CARGO_TARGET_DIR=/root/tk1129-verify-road/target CARGO_BUILD_JOBS=2
+V=/root/tk1129-verify-road; cd $V
+until grep -q B4-BUILT out/b4.log; do sleep 2; done
+exe() { sed -n "s/.*Executable tests\/$1.rs (\(.*\))/\1/p" $2; }
+for t in m r; do
+  python3 -I - bot-$t/live/tests/roadgap.rs bot-$t/live/tests/road2.rs <<'P'
+import sys
+s=open(sys.argv[1]).read()
+def rep(a,b):
+    global s
+    assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+rep("type Tls = ","""fn conns() -> usize { std::env::var("ROAD_CONNS").ok().and_then(|v| v.parse().ok()).unwrap_or(1) }
+static TOGETHER: OnceLock<std::sync::Barrier> = OnceLock::new();
+fn together() { TOGETHER.get_or_init(|| std::sync::Barrier::new(conns())).wait(); }
+type Tls = """)
+rep("            tls.sock.write_all(&wire)?;","            together();\n            tls.sock.write_all(&wire)?;")
+rep("        if k == 1 {\n","        if k == 1 {\n            together();\n")
+rep("rx, 1, spin)","rx, conns(), spin)")
+rep("""    let conn = Conn::open("127.0.0.1", port, "/feed", tls, true).unwrap();""","""    let mut more: Vec<Conn> = (1..conns()).map(|_| Conn::open("127.0.0.1", port, "/feed", tls.clone(), true).unwrap()).collect();
+    let conn = Conn::open("127.0.0.1", port, "/feed", tls, true).unwrap();""")
+rep("""        assert!(cmds.send(cmd).is_ok());
+    }
+""","""        assert!(cmds.send(cmd).is_ok());
+    }
+    for (i, c) in more.drain(..).enumerate() {
+        assert!(cmds.send(Cmd::Link { slot: 1 + i, conn: Box::new(c) }).is_ok());
+    }
+""")
+open(sys.argv[2],'w').write(s)
+P
+  rm -rf r/bot; cp -r bot-$t r/bot; find r/bot -name '*.rs' -exec touch {} +
+  ( cd r; nice cargo test --release -p alpha-bot-live --test road2 --no-run 2>$V/out/b6-$t.log || { grep -A9 "^error" $V/out/b6-$t.log | head -50; exit 1; }
+    cp "$(exe road2 $V/out/b6-$t.log)" $V/bin/$t-two )
+  echo "b6 $t"
+done
+( cd r; nice cargo test --release -p alpha-bot-live --features probe --test road2 --no-run 2>$V/out/b6-rp.log; cp "$(exe road2 $V/out/b6-rp.log)" $V/bin/rp-two )
+echo B6-BUILT
+# ----- b7.sh
+# Behind the timings: raw values kept, the two builds in short blocks in turn, and how long the deciding thread waited for its core
+set -e
+export PATH=/root/.cargo/bin:$PATH CARGO_TARGET_DIR=/root/tk1129-verify-road/target CARGO_BUILD_JOBS=3
+V=/root/tk1129-verify-road; cd $V
+until grep -q TIMES-DONE out/times.log; do sleep 2; done
+exe() { sed -n "s/.*Executable tests\/$1.rs (\(.*\))/\1/p" $2; }
+for t in m r; do
+  python3 -I - bot-$t/live/tests/road2.rs bot-$t/live/tests/road3.rs <<'P'
+import sys
+s=open(sys.argv[1]).read()
+def rep(a,b):
+    global s
+    assert s.count(a)==1,(a,s.count(a)); s=s.replace(a,b)
+rep("std::thread::spawn(move || engine.run(Some(2)));","std::thread::spawn(move || { let c = engine.run(Some(2)); (c, std::fs::read_to_string(\"/proc/thread-self/schedstat\").unwrap()) });")
+rep("    let core = thread.join().unwrap();","    let (core, sched) = thread.join().unwrap();")
+rep("    took.sort_unstable();\n    let at","    if let Ok(f) = std::env::var(\"ROAD_DUMP\") {\n        let mut o = std::fs::OpenOptions::new().append(true).create(true).open(f).unwrap();\n        for t in &took { writeln!(o, \"{t}\").unwrap(); }\n    }\n    println!(\"sched {sched}\");\n    took.sort_unstable();\n    let at")
+open(sys.argv[2],'w').write(s)
+P
+  rm -rf r/bot; cp -r bot-$t r/bot; find r/bot -name '*.rs' -exec touch {} +
+  ( cd r; nice cargo test --release -p alpha-bot-live --test road3 --no-run 2>$V/out/b7-$t.log || { grep -A9 "^error" $V/out/b7-$t.log | head -50; exit 1; }
+    cp "$(exe road3 $V/out/b7-$t.log)" $V/bin/$t-raw )
+  echo "b7 $t"
+done
+sleep 5; mkdir -p raw; rm -f raw/*
+pairs() { # tag pairs env...
+  tag=$1; n=$2; shift 2
+  for i in $(seq $n); do
+    [ $((i%2)) = 1 ] && o="r m" || o="m r"
+    for b in $o; do
+      echo "$tag $i $b load $(cut -d' ' -f1 /proc/loadavg) $(env ROAD_SPIN=1 ROAD_DUMP=raw/$tag-$b "$@" timeout 100 taskset -c 3,4 bin/$b-raw --nocapture 2>&1 | grep -oE 'p50 .*|sched .*|.*panicked.*' | tr '\n' ' ')"
+    done
+  done
+}
+pairs lone 12 ROAD_N=250
+pairs first 6 ROAD_N=100 ROAD_BURST=500 ROAD_AT=1 ROAD_CONNS=2
+pairs hundredth 6 ROAD_N=100 ROAD_BURST=500 ROAD_AT=100 ROAD_CONNS=2
+pairs last 6 ROAD_N=100 ROAD_BURST=500 ROAD_AT=0 ROAD_CONNS=2
+echo RAW-DONE
+# ----- time.sh
+# The two builds in turn, the order swapped each round. time.sh <tag> <rounds> <n> <burst> <at> [gap us] [every]
+cd /root/tk1129-verify-road
+tag=$1; R=$2; export ROAD_N=$3 ROAD_BURST=$4 ROAD_AT=$5 ROAD_SPIN=1 ROAD_GAP_US=${6:-250} ROAD_EVERY=${7:-200}
+for i in $(seq "$R"); do
+  [ $((i%2)) = 1 ] && set -- r m || set -- m r
+  for b in "$@"; do
+    l=$(cut -d" " -f1-2 /proc/loadavg)
+    echo "$tag round $i $b load $l $(timeout 200 taskset -c ${CPUS:-3,4} bin/$b-gap --nocapture 2>&1 | grep -oE 'p50 .*|.*panicked.*' | head -1)"
+  done
+done
+# ----- tchain.sh
+# The timings, one after another and alone. Engine on cpu 2, the made exchange on 3 and 4.
+cd /root/tk1129-verify-road
+until grep -q DAYS-DONE out/chain.log && grep -q B6-BUILT out/b6.log; do sleep 2; done; sleep 5
+echo "start $(date -u +%H:%M) load $(cat /proc/loadavg)"
+bin/vfuzz idle
+bash time.sh lone 3 1000 1 0
+for at in 1 100 0; do bash time.sh burst-at-$at 3 200 500 $at; done
+bash time.sh after-60ms-silence 2 300 2 1
+# two feeds with the same prints at the same moment, as the program runs
+two() { for i in 1 2 3; do [ $((i%2)) = 1 ] && set -- $1 r m || set -- $1 m r; for b in $2 $3; do
+  echo "two-feeds burst-at-$1 round $i $b load $(cut -d' ' -f1 /proc/loadavg) $(ROAD_CONNS=2 ROAD_SPIN=1 ROAD_N=200 ROAD_BURST=500 ROAD_AT=$1 timeout 100 taskset -c 3,4 bin/$b-two --nocapture 2>&1 | grep -oE 'p50 .*|.*panicked.*' | head -1)"; done; done; }
+two 1; two 0
+P() { echo "== head's stages: $1, load $(cut -d' ' -f1 /proc/loadavg)"; shift; env ROAD_SPIN=1 ROAD_N=300 "$@" timeout 100 taskset -c 3,4 bin/rp-gap --nocapture 2>&1 | grep -E "^stage|panicked" | cut -c1-90; }
+P "a print every 0.25 ms" ROAD_GAP_US=250 ROAD_EVERY=200
+P "a print every 2 ms" ROAD_GAP_US=2000 ROAD_EVERY=30
+P "a print every 10 ms" ROAD_GAP_US=10000 ROAD_EVERY=6
+P "two prints every 60 ms, the order on the 1st" ROAD_BURST=2 ROAD_AT=1
+P "500 prints every 60 ms, the order on the 1st" ROAD_BURST=500 ROAD_AT=1
+echo "== head's stages: two feeds, 500 prints, the order on the last"; ROAD_CONNS=2 ROAD_SPIN=1 ROAD_N=200 ROAD_BURST=500 timeout 100 taskset -c 3,4 bin/rp-two --nocapture 2>&1 | grep -E "^stage|panicked" | cut -c1-90
+python3 -I - <<'X'
+import socket,time
+l=socket.socket(); l.bind(('127.0.0.1',0)); l.listen(1)
+a=socket.create_connection(l.getsockname()); b,_=l.accept(); a.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1)
+b.setsockopt(socket.SOL_SOCKET,socket.SO_RCVBUF,1<<21)
+buf=bytearray(1<<18); m=memoryview(buf); out=bytes(118000)
+def one(k):
+    a.sendall(out); time.sleep(0.02); t=time.perf_counter_ns(); n=b.recv_into(m[:k]); d=time.perf_counter_ns()-t
+    while n<len(out): n+=b.recv_into(m)
+    return d
+for k in (1<<18,1<<15,1<<14,1<<12):
+    v=sorted(one(k) for _ in range(200)); print('first read of 118 000 waiting bytes, at most',k,': p50',v[100]/1000,'us p99',v[197]/1000)
+X
+echo "end $(date -u +%H:%M) load $(cat /proc/loadavg)"
+echo TIMES-DONE
+# ----- b8.sh
+cd /root/tk1129-verify-road
+bin/vfuzz drain; bin/vfuzz drain
+mkdir -p raw8; rm -f raw8/*
+pairs() { tag=$1; n=$2; shift 2
+  for i in $(seq $n); do [ $((i%2)) = 1 ] && o="r m" || o="m r"
+    for b in $o; do
+      echo "$tag $i $b load $(cut -d' ' -f1 /proc/loadavg) $(env ROAD_SPIN=1 ROAD_DUMP=raw8/$tag-$b-$i "$@" timeout 100 taskset -c 3,4 bin/$b-raw --nocapture 2>&1 | grep -oE 'p50 .*|sched .*|.*panicked.*' | tr '\n' ' ')"
+    done; done; }
+pairs last1 12 ROAD_N=100 ROAD_BURST=500 ROAD_AT=0
+pairs last2 12 ROAD_N=100 ROAD_BURST=500 ROAD_AT=0 ROAD_CONNS=2
+pairs lone 12 ROAD_N=250
+pairs first 6 ROAD_N=100 ROAD_BURST=500 ROAD_AT=1 ROAD_CONNS=2
+P() { echo "== head's stages: $1, load $(cut -d' ' -f1 /proc/loadavg)"; shift
+  env ROAD_SPIN=1 ROAD_N=300 "$@" timeout 100 taskset -c 3,4 bin/rp-gap --nocapture >out/p.tmp 2>&1 & sleep 6
+  pid=$(pgrep -nx rp-gap); w() { cat /proc/$pid/task/*/schedstat 2>/dev/null | sort -n | tail -1; }; a=$(w); sleep 5; b=$(w); wait
+  echo "the deciding thread in 5 s: ran $(( (${b%% *}-${a%% *})/1000000 )) ms, waited $(( ($(echo $b | cut -d' ' -f2)-$(echo $a | cut -d' ' -f2))/1000000 )) ms"
+  grep -E "^stage|panicked" out/p.tmp | cut -c1-90; }
+P "a print every 0.25 ms" ROAD_GAP_US=250 ROAD_EVERY=200
+P "a print every 2 ms" ROAD_GAP_US=2000 ROAD_EVERY=30
+P "a print every 10 ms" ROAD_GAP_US=10000 ROAD_EVERY=6
+P "two prints every 60 ms, the order on the 1st" ROAD_BURST=2 ROAD_AT=1
+echo B8-DONE
+# ----- pool8.py
+import re,random,statistics as st
+d='/root/tk1129-verify-road/'
+def q(v,p): v=sorted(v); return v[int((len(v)-1)*p)]/1000
+random.seed(1); wait={}
+for l in open(d+'out/b8.log'):
+    m=re.match(r'(\S+) (\d+) ([rm]) load (\S+) sched (\d+) (\d+)',l)
+    if m: wait[m[1],m[3],int(m[2])]=int(m[6])/1e6
+for t,n in (('last1',12),('last2',12),('lone',12),('first',6)):
+    b={w:[[int(x) for x in open(f'{d}raw8/{t}-{w}-{i}')] for i in range(1,n+1)] for w in 'mr'}
+    ok=[i for i in range(n) if max(wait[t,'m',i+1],wait[t,'r',i+1])<100]
+    print(t,'pairs with the core to itself',len(ok),'of',n)
+    if len(ok)<2: ok=list(range(n)); print('  (all taken)')
+    f={w:sum((b[w][i] for i in ok),[]) for w in 'mr'}
+    for w,nm in (('m','master'),('r','head')): print('  ',nm,len(f[w]),' '.join(f'p{p*100:g} {q(f[w],p):.0f}' for p in (.1,.5,.9,.99)),'| block p50',[round(q(b[w][i],.5)) for i in ok])
+    for p in (.5,.9,.99):
+        ds=sorted(q(sum((b['r'][i] for i in ix),[]),p)-q(sum((b['m'][i] for i in ix),[]),p) for ix in ([random.choice(ok) for _ in ok] for _ in range(1000)))
+        print(f'   head - master p{p*100:g}: {q(f["r"],p)-q(f["m"],p):.0f}, 95 % {ds[25]:.0f} .. {ds[975]:.0f}')

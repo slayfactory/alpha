@@ -235,3 +235,14 @@ fn a_day_before_the_stores_first_opens_only_with_the_owners_word() {
     assert!(open_from(None, None).is_ok());
     assert!(open_from(chrono::NaiveDate::from_ymd_opt(2026, 2, 1), None).is_ok());
 }
+
+#[test]
+fn the_first_day_of_2027_is_read_once_it_is_yesterday() {
+    let day = |y, m, d| chrono::NaiveDate::from_ymd_opt(y, m, d).unwrap_or_default();
+    let (oct, first) = (day(2026, 10, 1), day(2027, 1, 1));
+    assert!(super::seen(oct, first, first));
+    assert!(!super::seen(oct, first, day(2026, 12, 31)));
+    // the sealed days and the days before 2026 stay shut
+    assert!(!super::seen(day(2025, 12, 12), day(2026, 1, 31), first));
+    assert!(!super::seen(day(2026, 1, 1), day(2026, 2, 28), first));
+}

@@ -176,6 +176,13 @@ pub enum Told {
     Sold(Sold),
     Answer(Answer),
     Alarm(Trouble),
+    /// How old the exchange's list of stops was: it was asked `ms` after a stop was taken and names it (`on`) or does not.
+    /// For the log, which another thread writes; `ms` under 0 = the list was on its way as the stop was taken.
+    Listed {
+        coin: Coin,
+        ms: i64,
+        on: bool,
+    },
     /// The account's word, for `Event::Position`. `asked` = the exchange's time when the question was written; 0 = a word of the
     /// stream, which nobody asked for.
     Position {
@@ -376,6 +383,8 @@ struct Desk<M: Maker, P: Pulse> {
     mode: Vec<bool>,
     /// The rows of the margin list being read.
     mode_seen: Vec<bool>,
+    /// The contracts that are not on a crypto coin: never traded, so their margin mode says nothing.
+    foreign: Vec<bool>,
     mode_next: Ns,
     /// Trades newer than this on the account would not be ours; `None` = asked and clear, or nothing to ask.
     check_since: Option<i64>,
@@ -532,6 +541,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 first_turn: NEVER,
                 mode: vec![false; n_coins],
                 mode_seen: vec![false; n_coins],
+                foreign: vec![false; n_coins],
                 mode_next: NEVER,
                 check_since: (since > 0).then_some(since),
                 refused: false,
@@ -618,6 +628,23 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     /// The user's word ([`ACCEPT_FLAG`]): trades newer than the state file are taken.
     pub fn accept_newer_trades(&mut self) {
         self.desk.check_since = None;
+    }
+
+    /// Is the account known to be ours: the trades since the state file have been looked at and none is a stranger's. Until then,
+    /// and after a refusal for good, the state file is not written: its time and mark are what the next start looks from.
+    pub fn checked(&self) -> bool {
+        self.desk.check_since.is_none() && !self.desk.refused
+    }
+
+    /// `coin` is not a crypto contract: its margin mode is no alarm.
+    pub fn foreign(&mut self, coin: Coin) {
+        let i = usize::from(coin.0);
+        if i >= self.desk.foreign.len() {
+            self.desk.foreign.resize(i + 1, false);
+        }
+        if let Some(f) = self.desk.foreign.get_mut(i) {
+            *f = true;
+        }
     }
 
     /// The account was not ours: the program should end.
@@ -1079,7 +1106,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                     }
                     Want::Get(_, _, round) => {
                         self.desk.pause(retry_after_ms, now.mono);
-                        if round == stops::AUDIT_STOPS {
+                        if self.desk.resting.listing.map(stops::round_of) == Some(round) {
                             self.desk.not_audited();
                         }
                         self.desk.account.not_before(now.mono + wait);
@@ -1094,7 +1121,11 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
 
     fn list(&mut self, list: List, round: Ns, body: &[u8], now: Tick) {
         // an answer to a round that was given up says nothing
-        let audit = round == stops::AUDIT_STOPS || round == AUDIT_MODE;
+        let stops = stops::is_stops(round) && round != AUDIT_MODE;
+        if stops && self.desk.resting.listing.map(stops::round_of) != Some(round) {
+            return;
+        }
+        let audit = stops || round == AUDIT_MODE;
         if !audit && self.desk.account.round.is_none_or(|r| r.asked != round) {
             return;
         }
@@ -1665,7 +1696,8 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         for (i, (mode, seen)) in self.mode.iter_mut().zip(&self.mode_seen).enumerate() {
             *mode &= *seen;
             let coin = u16::try_from(i).ok().map(Coin);
-            let traded = coin.filter(|&c| self.coins.get(c).is_some());
+            let own = !self.foreign.get(i).copied().unwrap_or(false);
+            let traded = coin.filter(|&c| own && self.coins.get(c).is_some());
             if !*mode && first.is_none() {
                 first = traded;
             }
@@ -1977,11 +2009,13 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         }
     }
 
-    /// The first request of order connection `seat` was refused: it takes nothing, and is made again in a second, unless the
-    /// code says that the key itself is no good.
+    /// The first request of order connection `seat` was refused: it takes nothing, and is made again in a second, or once the
+    /// exchange's hold is over (too many requests), unless the code says that the key itself is no good.
     fn refused_at_opening(&mut self, seat: usize, now: Tick) {
+        let held = self.limits.held_ms(self.exchange_ms(now));
+        let wait = PING_NS.max(Ns::try_from(held).unwrap_or(0).saturating_mul(NS_IN_MS));
         if let Some(s) = self.seats.get_mut(seat) {
-            (s.ready, s.refused, s.retry) = (false, true, now.mono + PING_NS);
+            (s.ready, s.refused, s.retry) = (false, true, now.mono + wait);
         }
     }
 
