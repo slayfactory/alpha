@@ -637,6 +637,34 @@ fn pct_f(v: &mut [f64], pct: usize) -> f64 {
     v.get(i).copied().unwrap_or(f64::NAN)
 }
 
+/// The burst seconds (W1's p99 [`LATE_MS`] or more over its usual p50) on the full list and on the line without the contracts our
+/// rules never trade, in one line: the medians over those seconds of the lateness itself, then of the same prints (ours, without
+/// the big) on both.
+fn without_the_never_traded(secs: &BTreeMap<i64, HashMap<String, Vec<String>>>) -> String {
+    let num = |m: &HashMap<String, Vec<String>>, w: &str, at: usize| {
+        m.get(w)?.get(at)?.parse::<f64>().ok()
+    };
+    let usual = median(secs.values().filter_map(|m| num(m, "W1", 4)).collect());
+    let burst: Vec<_> = secs
+        .values()
+        .filter(|m| num(m, "W1", 6).is_some_and(|p99| p99 - usual >= LATE_MS))
+        .collect();
+    let of = |w: &str, at: usize| median(burst.iter().filter_map(|m| num(m, w, at)).collect());
+    format!(
+        "Burst seconds (W1's p99 {LATE_MS} ms or more over its usual): {}. Lateness p50 / p99, ms: the full list (W1) \
+{:.2} / {:.2}, without the never-traded (WT) {:.2} / {:.2}; our coins alone, on W1 {:.2} / {:.2}, on WT {:.2} / {:.2}.",
+        burst.len(),
+        of("W1", 4),
+        of("W1", 6),
+        of("WT", 4),
+        of("WT", 6),
+        of("W1", 19),
+        of("W1", 21),
+        of("WT", 19),
+        of("WT", 21),
+    )
+}
+
 /// The seconds in which the line `by` was late, and what each of [`WHOS`] had in the same seconds. A line's usual is the median
 /// over all seconds of its own p50 of the class, so that a longer road of one address is not counted as lateness.
 fn read(input: impl BufRead, out: &mut impl Write) -> Result<(), Box<dyn Error>> {
@@ -662,6 +690,7 @@ fn read(input: impl BufRead, out: &mut impl Write) -> Result<(), Box<dyn Error>>
     });
     writeln!(out, "Seconds with every set heard: {}.", secs.len())?;
     let num = |f: &[String], at: usize| f.get(at).and_then(|v| v.parse::<f64>().ok());
+    writeln!(out, "{}", without_the_never_traded(&secs))?;
     for (stat, n_at, at) in STATS {
         // p50 stands two columns before p90 and three before p99
         let p50_at = at - if stat.ends_with("p90") { 1 } else { 2 };
@@ -825,6 +854,8 @@ mod tests {
         read(&csv[..], &mut out).unwrap();
         let out = String::from_utf8(out).unwrap();
         assert!(out.contains("Seconds with every set heard: 5."), "{out}");
+        let one = "the full list (W1) 60.00 / 60.00, without the never-traded (WT) 2.00 / 2.00";
+        assert!(out.contains(one), "{out}");
         for stat in ["all p90", "btc p99", "quiet p90", "ours p99"] {
             let head = format!("{stat}: seconds in which W1 is 10 ms or more over its usual: 1");
             assert!(out.contains(&head), "{out}");

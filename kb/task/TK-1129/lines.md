@@ -35,7 +35,9 @@ copy that came first): prints, bytes, lateness 50 / 90 / 99 / max of all, BTC, q
 `TCP_INFO` the out-of-order segments, segments and receive window. Lateness = kernel stamp + clock offset - `T`.
 
 `lines-probe read FILE`: the seconds in which W1 (and, mirrored, W2) is 10 ms or more over its usual (the median of its p50), and what
-every set had in the same seconds, each against its own usual (a longer road of one address is not lateness).
+every set had in the same seconds, each against its own usual (a longer road of one address is not lateness). Its second line is
+the never-traded contracts' share of it: the burst seconds' p50 / p99 on the full list (W1) beside the line without them (WT), and
+of the same prints on both.
 
 **What it does not see:** the sender's retransmits as such (the receiver has only out-of-order segments); the bot's own threads;
 a line of the probe may stand on a door of the exchange the bot's line does not.
@@ -45,7 +47,7 @@ traded share). CPU and Mbit/s: item 2.
 
 ## 2. The run
 
-Binary `srv:/data/tk1129-lines/bin/lines-probe` (md5 `ef8a19c6744fb4466c30bfe347285e91`, built on srv; the same glibc as Tokyo).
+Binary `srv:/data/tk1129-lines/bin/lines-probe` (md5 `d346ace066b9dff9c3a075b8a88ca0da`, built on srv; the same glibc as Tokyo).
 srv run: unit `tk1129-lines`, cores 3-4, 60 min from 13:02 UTC, 1 January 2027, `/data/tk1129-lines/20270101-1302.csv`.
 
 Measured on srv in the first minutes: 11.0 % of a core, 24 MB of memory, 16 addresses; 515 traded contracts of 833. The long road (REST round trip 270 ms) already cuts lines: «TLS closed by the other end» on W1 once and WT twice in the
