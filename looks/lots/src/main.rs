@@ -15,7 +15,7 @@ use anyhow::{bail, ensure, Context, Result};
 const USAGE: &str = "alpha-rows [--gate] [--one-deposit] [--against] [--check-sends] [--extra] [--trades] [--rows FILE] [--row SPEC]... \
 [--blows DIR]... [--mark ROW|BASE[|ROW|BASE]]... [--print TABLE|DIR]... [--hard ROW|BASE[|ROW|BASE]]... [--threads N] TABLE|SENDS|DIR...\n\
 SPEC: [name:] [v4|set|d4|dc|f] streams=v4,s,c life=20 room=1000 caps=S,C big=2 under=1 bigmax=500 brake=on|off \
-marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B cut=2025-10-10,2025-10-11 \
+marks=4,2,7,3.5 coin=off|4,-8 stop=limit|now road=4|3|life:0.6 missed=50 first=1 drop=A,B cut=2025-10-10,2025-10-11 busy=3:8|won \
 blind=drop|keep judge=send|fill apart=on|off resting=on|off rests=refuse|cancel beside=off|room|pair\n\
 beside= (default off): version 4 goes beside a stick of its coin and side at the room left (pair: and the two risk no more \
 than its own order); needs --blows, the directories of the engine's order lists (`sn/p<grid>/blow-orders.tsv`)\n\

@@ -94,3 +94,20 @@ Worth a later branch, not this one: `Books::sale` by spec 11.4; `exit_pieces` to
 Also true: 2 610 $ filled of 2 610; 280 minutes, 3 starts; on 1.01 three `oldstep` flags, and 510 of 510 steps equal in the lists of 30.12 and 31.12.
 
 Not checked: the live form with real orders; the census of the old builds by another source; why the engine's row of 15:04:26 is stamped ..309.
+
+# Second reading: `93c5ae5ff510912addb6964d9a3531d5f3b135f5` over `5a6bccc7d`
+
+**LAND `t3/tk1129-first-day` @ `93c5ae5ff510912addb6964d9a3531d5f3b135f5`, on condition that GC 53126723644 and Quality 53126723670 end green on this SHA** (both queued when I read them; the coordinator looks before landing). A reading, no run.
+
+- **Scope vs owner words:** «Если готов писать бота то начинай» · «Делаем. Как на ключ денег закину сообщу.»: the four changes of § 7, the machine's card and the decision, nothing beyond them.
+- **Speed first:** n/a - a reading, nothing ran.
+
+1. **The page is as the record.** All eight figures of the engine's column, the sums +20.87 / +18.50 / +15.94 and with commission +19.62 / +17.25 / +14.69 (+19.74 by the program's own rows), 3.35 $ and -0.98 $, 19:21:18, the five rows with their causes, sides and $. The line kept from before, +32.85 $ for the three not sent, is the same in the engine. The card's line gives the same numbers in the right order.
+2. **The code:** against `origin/master` (inside this head) `bot/` differs in `grid.rs`, `live.rs` and `live/tests.rs` of `bot/replay` only, and they are byte for byte those of `3481010ee`. Nothing in `src/`, `tools/`, `.claude/` or the manifests.
+3. **`В-408.md`:** both sentences of his are verbatim, held against the thread's own messages (10:11:09 and 10:12:01 UTC), and so are the two quotes of the question he answered; «Our reading» is marked «ours, not his». **`tokyo.md`:** no secret: an address, user names, a profile's name and the path of the private key, not its text. `kb.py check` on this head: no broken link of its own.
+
+**To know before landing:** GitHub shows this repository as PUBLIC, and the branch is pushed already. So `tokyo.md` tells anyone the address of the machine that will hold the key, its user names, where the private key lies and that the road in is srv. No secret, and the address of srv is public the same way, but srv is now the one door to the money. Whether the repository stays open is the owner's to say.
+
+Small, for the next commit, none holds the landing:
+- The card still waits for «100 $ on the account's futures wallet»; he wrote «деньги на тестовый ключ перевел» at 10:30 UTC. Only the key is open.
+- The card's «Next» 2 still counts 100 sends and 5 still asks «whether (a) may be one day»; В-408 answers both. `launch.md` § 5 (a) says 100 as well: one line there with В-408.

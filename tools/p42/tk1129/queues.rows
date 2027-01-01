@@ -1,0 +1,25 @@
+# TK-1129 queues: version 4 and C over the year on one deposit, launch brake, by road. Filled orders only (sends are stored at
+# 4 ms alone): the two `resting` rows say what that is worth.
+V 4ms: v4 road=4
+V 3ms: v4 road=3
+V 6ms: v4 road=6
+V 8ms: v4 road=8
+V life06: v4 road=life:0.6
+V busy10-8: v4 road=4 busy=10:8
+V busy5-8: v4 road=4 busy=5:8
+V busy3-8: v4 road=4 busy=3:8
+V busy10-won: v4 road=4 busy=10:won
+V busy5-won: v4 road=4 busy=5:won
+V busy3-won: v4 road=4 busy=3:won
+C rest 4ms: d4 life=40 caps=300 room=500 road=4 resting=on
+C 4ms: d4 life=40 caps=300 room=500 road=4
+C 3ms: d4 life=40 caps=300 room=500 road=3
+C 6ms: d4 life=40 caps=300 room=500 road=6
+C 8ms: d4 life=40 caps=300 room=500 road=8
+C life06: d4 life=40 caps=300 room=500 road=life:0.6
+C busy10-8: d4 life=40 caps=300 room=500 road=4 busy=10:8
+C busy5-8: d4 life=40 caps=300 room=500 road=4 busy=5:8
+C busy3-8: d4 life=40 caps=300 room=500 road=4 busy=3:8
+C busy10-won: d4 life=40 caps=300 room=500 road=4 busy=10:won
+C busy5-won: d4 life=40 caps=300 room=500 road=4 busy=5:won
+C busy3-won: d4 life=40 caps=300 room=500 road=4 busy=3:won

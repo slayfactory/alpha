@@ -1,0 +1,31 @@
+cut off at the end, read to there	/dev/shm/tk1129-queues/tokyo/b/prints-1798528082059.tsv.zst
+lines 3	coins 174	hours 1.44	prints 4714534 / 4730929 / 4730929
+E - T, every coin-ms	half 0.00	90% 1.00	99% 1.00
+late 8 ms, 0+ prints, all lines	n 52822	overtaken 0%	stood 97%	alone 3%	overtaken by ms half 3	same ms others 271277 late too 97%	before E half 0.00 90% 1.00	after E half 18.16 90% 93.18	another line on time meanwhile 18% of 52777	prints a ms while out, half: stood 6.7 overtaken 21.3	stood: longest silence over the time out, half 0.17, over half of it in 13% of 51354
+late 8 ms, 300+ prints, all lines	n 3011	overtaken 0%	stood 97%	alone 3%	overtaken by ms half NaN	same ms others 14659 late too 97%	before E half 1.00 90% 1.00	after E half 16.39 90% 70.66	another line on time meanwhile 5% of 3011	prints a ms while out, half: stood 15.6 overtaken NaN	stood: longest silence over the time out, half 0.16, over half of it in 7% of 2917
+late 16 ms, 0+ prints, all lines	n 29987	overtaken 0%	stood 100%	alone 0%	overtaken by ms half 3	same ms others 188209 late too 99%	before E half 0.00 90% 1.00	after E half 41.00 90% 121.87	another line on time meanwhile 17% of 29942	prints a ms while out, half: stood 9.0 overtaken 21.3	stood: longest silence over the time out, half 0.08, over half of it in 4% of 29856
+late 16 ms, 300+ prints, all lines	n 1605	overtaken 0%	stood 100%	alone 0%	overtaken by ms half NaN	same ms others 9541 late too 97%	before E half 1.00 90% 1.00	after E half 25.76 90% 87.84	another line on time meanwhile 6% of 1605	prints a ms while out, half: stood 19.1 overtaken NaN	stood: longest silence over the time out, half 0.12, over half of it in 2% of 1601
+late 50 ms, 0+ prints, all lines	n 12823	overtaken 0%	stood 100%	alone 0%	overtaken by ms half 3	same ms others 96433 late too 99%	before E half 0.00 90% 1.00	after E half 84.97 90% 157.23	another line on time meanwhile 18% of 12808	prints a ms while out, half: stood 11.5 overtaken 22.0	stood: longest silence over the time out, half 0.04, over half of it in 0% of 12800
+late 5 ms, 0+ prints, all lines	n 79214	overtaken 0%	stood 87%	alone 13%	overtaken by ms half 3	same ms others 348053 late too 96%	before E half 0.00 90% 1.00	after E half 11.12 90% 79.16	another line on time meanwhile 18% of 67547	prints a ms while out, half: stood 6.0 overtaken 21.3	stood: longest silence over the time out, half 0.23, over half of it in 21% of 66736
+late 8 ms, line 1	n 14892	overtaken 0%	stood 96%	alone 4%	overtaken by ms half 3	same ms others 70216 late too 97%	before E half 0.00 90% 1.00	after E half 15.40 90% 53.96	another line on time meanwhile 16% of 14877	prints a ms while out, half: stood 6.5 overtaken 15.8	stood: longest silence over the time out, half 0.21, over half of it in 17% of 14329
+late 8 ms, line 2	n 22331	overtaken 0%	stood 97%	alone 2%	overtaken by ms half 3	same ms others 111748 late too 97%	before E half 0.00 90% 1.00	after E half 20.60 90% 137.98	another line on time meanwhile 28% of 22316	prints a ms while out, half: stood 6.2 overtaken 22.0	stood: longest silence over the time out, half 0.18, over half of it in 12% of 21759
+late 8 ms, line 3	n 15599	overtaken 0%	stood 98%	alone 2%	overtaken by ms half 3	same ms others 89313 late too 98%	before E half 0.00 90% 1.00	after E half 19.62 90% 90.55	another line on time meanwhile 7% of 15584	prints a ms while out, half: stood 7.9 overtaken 24.1	stood: longest silence over the time out, half 0.13, over half of it in 9% of 15266
+across	over 8 ms, 0+ prints	coin-ms late on some line 22123	1 lines 8209	2 lines 3268	3 lines 10646	late on all: overtaken on all 15, on none 10631, on some 0
+across	over 8 ms, 300+ prints	coin-ms late on some line 1143	1 lines 212	2 lines 132	3 lines 799	late on all: overtaken on all 0, on none 799, on some 0
+across	over 16 ms, 0+ prints	coin-ms late on some line 11522	1 lines 4521	2 lines 1524	3 lines 5477	late on all: overtaken on all 15, on none 5462, on some 0
+across	over 50 ms, 0+ prints	coin-ms late on some line 4573	1 lines 2644	2 lines 635	3 lines 1294	late on all: overtaken on all 0, on none 1294, on some 0
+minutes	88	99% of a minute: half 5.19, 9 in 10 under 16.29, worst 83.43
+worst minute	07:42	prints 69403	half 1.81	90% 8.79	99% 83.43
+worst minute	07:57	prints 67477	half 1.74	90% 38.99	99% 80.90
+worst minute	08:07	prints 99268	half 1.95	90% 17.31	99% 49.50
+worst minute	07:32	prints 66292	half 1.72	90% 4.92	99% 34.28
+worst minute	07:33	prints 55964	half 1.69	90% 3.83	99% 24.83
+machine	14176392 prints on all lines in 5195 s, 4.72 Mbit/s at 216 B a print
+bin 10 ms	prints half 15, 99.9% 835, most 5766	kB half 3.2, 99.9% 180, most 1245	kernel stamps 99.9% 61, most 119
+bin 100 ms	prints half 198, 99.9% 3381, most 15719	kB half 42.8, 99.9% 730, most 3395	kernel stamps 99.9% 394, most 961
+bin 1 s	prints half 2382, 99.9% 17420, most 33401	kB half 514.5, 99.9% 3763, most 7215	kernel stamps 99.9% 3095, most 4457
+load of the 10 ms of the trade, 0 - 15 prints on all lines	coin-ms of the first line 292895	8 ms late 0.2%
+load of the 10 ms of the trade, 15 - 81 prints on all lines	coin-ms of the first line 626953	8 ms late 0.3%
+load of the 10 ms of the trade, 81 - 282 prints on all lines	coin-ms of the first line 236042	8 ms late 2.6%
+load of the 10 ms of the trade, 282 - 835 prints on all lines	coin-ms of the first line 34289	8 ms late 13.3%
+load of the 10 ms of the trade, 835 - inf prints on all lines	coin-ms of the first line 5323	8 ms late 28.0%

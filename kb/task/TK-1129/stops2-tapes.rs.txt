@@ -1,0 +1,378 @@
+// TK-1129, the verifier's tapes of `t3/tk1129-stops-2` @ ec77c50f4 (2027-01-01); record: docs/research/reviews/tk1129-verifier-2027-01-01-stops-2.md.
+// Not a crate of the repository. Parts, cut at the lines «//==== <file>». The harnesses hands3.rs / whole3.rs are those of stops-tapes.rs.txt.
+//   1. w_tapes.rs: W1 - W6, appended to hands3.rs   2. g_tapes.rs: G1 - G3, appended to the guard's tapes.rs   3. mut.py: each repair behind a switch
+//   4. prop.py: the repair of W1 tried in a copy   5. tty.py: the held terminal   6. mutants.sh, walks.sh, tab.py, days.sh, speed.sh
+//==== w_tapes.rs
+
+// ---- the verifier's tapes of t3/tk1129-stops-2 ----
+fn id_of(path: &str) -> String { path.split("clientAlgoId=").nth(1).unwrap_or("").split('&').next().unwrap_or("").to_string() }
+struct Run { bare: i64, longest: i64, orphan: i64, own: u32, other: u32, asked: u32, sent: usize, now_bare: bool }
+/// One lot of C000: opened at 0, at each ms of `at` what the exchange holds of it is changed by `change`; closed after `hold`.
+fn lot_with(h: &mut H, hold: i64, after: i64, mut each: impl FnMut(&mut H, i64)) -> Run {
+    let f = h.hands.floor();
+    let side = [(cname(0), true)];
+    copen(h, f + 1, 0, 100.0, 1);
+    let mut c = Cover::new();
+    let (mut own, mut other, mut asked, mut k) = (0, 0, 0, 10);
+    for t in 0..hold {
+        each(h, t);
+        h.step(1);
+        c.look(h, &side);
+        if t % 1_000 == 999 { asked += 1; k += 2; own += u32::from(!lets(h, f + k, 0)); other += u32::from(!lets(h, f + k + 1, 7)); }
+    }
+    let now_bare = h.w.borrow().algos.is_empty();
+    cclose(h, f + 2, 0, 100.0, 2);
+    let mut orphan = 0;
+    for _ in 0..after { h.step(1); orphan += i64::from(!h.w.borrow().algos.is_empty()); }
+    Run { bare: *c.total.get(&side[0]).unwrap_or(&0), longest: *c.most.get(&side[0]).unwrap_or(&0), orphan, own, other, asked, sent: lane_counts(h).0, now_bare }
+}
+fn row(h: &H, r: &Run) -> String {
+    format!("bare {} ms in all, {} at once{}; entries refused of {}: own {}, another {}; stops sent {}; a stop after the lot {} ms; alarms {:?}", r.bare, r.longest, if r.now_bare { " AND AT THE END" } else { "" }, r.asked, r.own, r.other, r.sent, r.orphan, kinds(h))
+}
+
+/// W1. The stop goes at AT ms with nothing said; what the exchange answers to a number it has had before.
+#[test]
+fn w1_gone_and_its_number() {
+    p!("== W1 a stop goes at AT ms with nothing said, a sound list; one lot held 240 s");
+    for (name, code) in [("its number is free again", 0_i64), ("-4116 to a number it has had", -4116), ("-1102 to a number it has had", -1102)] {
+        for at in [300_i64, 30_000] {
+            let mut h = crowd(20, 10);
+            h.w.borrow_mut().rest_ms = 10;
+            let used = RefCell::new(std::collections::BTreeSet::<String>::new());
+            script(&h, move |_, post, path| {
+                if post && path.contains("algoOrder?") && !used.borrow_mut().insert(id_of(path)) && code != 0 { return Do::Status(400, code); }
+                Do::Serve
+            });
+            let r = lot_with(&mut h, 240_000, 20_000, |h, t| if t == at { h.w.borrow_mut().algos.clear(); });
+            p!("{name}, gone at {at}: {}", row(&h, &r));
+        }
+    }
+}
+
+/// W2. The same on lists that are old: is a stop that IS missing put back as fast as on a sound one?
+#[test]
+fn w2_gone_on_an_old_list() {
+    p!("== W2 a stop goes at AT ms, the list LAG ms old, its number free; one lot held 180 s");
+    for lag in [0_i64, 300, 1_100, 3_000, 5_000, 9_000] {
+        for at in [20_i64, 300, 950, 2_000, 30_000, 62_000] {
+            let mut h = crowd(20, 10);
+            { let mut w = h.w.borrow_mut(); w.rest_ms = 10; w.lag_ms = lag; }
+            let r = lot_with(&mut h, 180_000, 20_000, |h, t| if t == at { h.w.borrow_mut().algos.clear(); });
+            p!("list {lag}, gone at {at}: {}", row(&h, &r));
+        }
+    }
+}
+
+/// W3. Can a coin stay shut for good? A stop twice not there, then a sound one, while the lists fail, are old, or never name it.
+#[test]
+fn w3_shut_for_good() {
+    p!("== W3 the first two takings vanish, the third stands; what the lists do after; one lot held 300 s");
+    for (name, which) in [("sound", 0), ("old by 5 s", 1), ("old by 12 s", 2), ("fail (503) from 1.5 s to 60 s", 3), ("hang 2 s from 1.5 s to 60 s", 4), ("fail for good from 11.5 s", 5)] {
+        let mut h = crowd(20, 10);
+        { let mut w = h.w.borrow_mut(); w.rest_ms = 10; if which == 1 { w.lag_ms = 5_000; } if which == 2 { w.lag_ms = 12_000; } }
+        let n = std::cell::Cell::new(0);
+        let from = h.ms();
+        script(&h, move |_, post, path| if post && path.contains("algoOrder?") { n.set(n.get() + 1); if n.get() <= 2 { Do::Status(200, 0) } else { Do::Serve } } else { Do::Serve });
+        h.w.borrow_mut().lscript = Some(Box::new(move |ms, path| {
+            let t = ms - from;
+            if !path.contains("openAlgo") { return 10; }
+            match which { 3 if (1_500..60_000).contains(&t) => -10, 4 if (1_500..60_000).contains(&t) => -2_000, 5 if t > 11_500 => -10, _ => 10 }
+        }));
+        let r = lot_with(&mut h, 300_000, 20_000, |_, _| {});
+        p!("{name}: {}", row(&h, &r));
+    }
+    p!("-- a good stop that no list ever names (the exchange holds it)");
+    let mut h = crowd(20, 10);
+    { let mut w = h.w.borrow_mut(); w.rest_ms = 10; w.lag_ms = 100_000_000; }
+    let r = lot_with(&mut h, 300_000, 20_000, |_, _| {});
+    p!("never named: {}", row(&h, &r));
+}
+
+/// W4. A lot that closes while its coin is doubted, and the next lot of the same coin.
+#[test]
+fn w4_the_next_lot() {
+    p!("== W4 a lot whose stop was twice not there closes at 15 s; the next opens 3 s later and its stop stands");
+    let mut h = crowd(20, 10);
+    h.w.borrow_mut().rest_ms = 10;
+    let n = std::cell::Cell::new(0);
+    script(&h, move |_, post, path| if post && path.contains("algoOrder?") { n.set(n.get() + 1); if n.get() <= 3 { Do::Status(200, 0) } else { Do::Serve } } else { Do::Serve });
+    let f = h.hands.floor();
+    copen(&mut h, f + 1, 0, 100.0, 1);
+    h.step(15_000);
+    cclose(&mut h, f + 2, 0, 100.0, 2);
+    let mut open_at = None;
+    for t in 0..3_000 { h.step(1); if open_at.is_none() && t % 20 == 0 && lets(&mut h, f + 100 + t as u32, 0) { open_at = Some(t); } }
+    copen(&mut h, f + 5_001, 0, 100.0, 3);
+    let (mut shut, mut stood) = (0, None);
+    for t in 0..30_000 { h.step(1); if stood.is_none() && !h.w.borrow().algos.is_empty() { stood = Some(t); } if t % 1_000 == 999 { shut += u32::from(!lets(&mut h, f + 6_000 + t as u32, 0)); } }
+    p!("own coin let out {open_at:?} ms after the close; the next lot's stop stands after {stood:?} ms; entries refused in its 30 s {shut}; alarms {:?}", kinds(&h));
+}
+
+/// W5. In the place of the lot's stop another's stands, at a far level.
+#[test]
+fn w5_another_in_its_place() {
+    p!("== W5 at 30 s the lot's stop is gone and another of the side stands 50 % off, not ours; one lot held 240 s");
+    let mut h = crowd(20, 10);
+    h.w.borrow_mut().rest_ms = 10;
+    let mut level = Vec::new();
+    let r = lot_with(&mut h, 240_000, 1_000, |h, t| {
+        if t == 30_000 { let mut w = h.w.borrow_mut(); for a in &mut w.algos { a.client = "web_1".into(); a.trigger = 50.0; } }
+        if t % 1_000 == 0 { let now = h.w.borrow().algos.first().map(|a| (a.client.clone(), a.trigger)); if level.last().map(|l: &(i64, _)| &l.1) != Some(&now) { level.push((t, now)); } }
+    });
+    p!("what stands from ms: {level:?}; {}", row(&h, &r));
+}
+
+/// W6. The disk of questions: the re-sent number meets each refusal once, then a sound exchange.
+#[test]
+fn w6_the_question_meets_a_refusal() {
+    p!("== W6 a good stop on a list 3 s old; the first question under its number is answered so; one lot held 60 s");
+    for (name, a) in [("429", Do::Status(429, 0)), ("-1021", Do::Status(400, -1021)), ("503", Do::Status(503, 0)), ("no answer, done", Do::HangTaken), ("no answer, not done", Do::Hang), ("-4130", Do::Status(400, -4130)), ("-2021", Do::Status(400, -2021)), ("-1003", Do::Status(429, -1003))] {
+        let mut h = crowd(20, 10);
+        { let mut w = h.w.borrow_mut(); w.rest_ms = 10; w.lag_ms = 3_000; }
+        let n = std::cell::Cell::new(0);
+        let a = std::cell::RefCell::new(Some(a));
+        script(&h, move |_, post, path| { if post && path.contains("algoOrder?") { n.set(n.get() + 1); if n.get() == 2 { return a.borrow_mut().take().unwrap(); } } Do::Serve });
+        let r = lot_with(&mut h, 60_000, 20_000, |_, _| {});
+        p!("{name}: {}", row(&h, &r));
+    }
+}
+//==== g_tapes.rs
+
+// ---- the verifier's tapes of t3/tk1129-stops-2 ----
+/// G1. The bot is well, the clock is off or jumps, the time is refused or hangs for ten minutes: nothing is sold, nothing is stamped blind.
+#[test]
+fn v_a_well_bot_is_not_sold() {
+    for status in [0, 418, 429, 503] {
+        for by in [-130_000, -59_500, -4_000, 900, 1_100, 3_000, 59_500, 130_000] {
+            let mut w = W::new(|x| {
+                x.pos = vec![A];
+                x.faults.push(fault("/fapi/v1/time", 0, 900_000, u32::MAX, status));
+            });
+            w.run(5_040, true, &[b"AUSDT"]);
+            w.step = by;
+            w.run(300_000, true, &[b"AUSDT"]);
+            w.step = 0;
+            w.run(60_000, true, &[b"AUSDT"]);
+            let x = w.x.borrow();
+            let posts = x.asked.iter().filter(|a| a.2.starts_with("POST")).count();
+            let wide = x.asked.iter().filter(|a| a.2.contains("recvWindow=60000")).count();
+            println!("G1 time {status}, clock {by}: fired {:?}, closes {}, POST {posts}, wide windows {wide}, weight {}", w.g.fired(), x.closes.len(), 0);
+            assert!(x.closes.is_empty() && posts == 0 && wide == 0 && !w.g.fired());
+        }
+    }
+}
+/// G2. The bot dies: how long until the lot is sold, by the clock's fault and the way the time fails.
+#[test]
+fn v_how_long_until_it_is_sold() {
+    for (status, after) in [(0_u16, None), (418, Some(60)), (429, Some(60)), (429, None), (503, None)] {
+        let mut row = Vec::new();
+        for by in [-178_000, -130_000, -119_500, -100_000, -60_500, -50_000, -4_000, 900, 1_100, 3_000, 50_000, 59_500, 100_000, 118_900, 125_000, 600_000] {
+            let mut w = W::new(|x| {
+                x.pos = vec![A];
+                let mut f = fault("/fapi/v1/time", 0, 60_000, u32::MAX, status);
+                f.retry_after = after;
+                x.faults.push(f);
+            });
+            w.run(5_040, true, &[b"AUSDT"]);
+            w.step = by;
+            w.run(1_000, true, &[b"AUSDT"]);
+            w.run(120_000, false, &[]);
+            let sold = if w.x.borrow().pos.is_empty() { w.sold_after() } else { -1 };
+            let posts = w.x.borrow().asked.iter().filter(|a| a.2.starts_with("POST")).count();
+            row.push((by, sold, posts));
+        }
+        println!("G2 time {status} {after:?} for 55 s: (clock off ms, sold after ms, closes sent) {row:?}");
+    }
+}
+/// G3. Forty sides, the clock off, the time refused: all sold, and the pace of the closes inside the exchange's limits.
+#[test]
+fn v_forty_sides() {
+    const N: [&str; 40] = ["A0","A1","A2","A3","A4","A5","A6","A7","A8","A9","B0","B1","B2","B3","B4","B5","B6","B7","B8","B9","C0","C1","C2","C3","C4","C5","C6","C7","C8","C9","D0","D1","D2","D3","D4","D5","D6","D7","D8","D9"];
+    for by in [-100_000, -4_000, 3_000, 100_000] {
+        let mut w = W::new(|x| {
+            x.pos = N.iter().map(|n| (*n, "1.0", "LONG")).collect();
+            let mut f = fault("/fapi/v1/time", 0, 600_000, u32::MAX, 429);
+            f.retry_after = Some(60);
+            x.faults.push(f);
+        });
+        let names: Vec<&[u8]> = N.iter().map(|n| n.as_bytes()).collect();
+        w.run(5_040, true, &names);
+        w.step = by;
+        w.run(1_000, true, &names);
+        w.run(60_000, false, &[]);
+        let x = w.x.borrow();
+        let t: Vec<i64> = x.asked.iter().filter(|a| a.2.starts_with("POST")).map(|a| a.0).collect();
+        let most = (0..t.len()).map(|i| t[i..].iter().take_while(|&&u| u < t[i] + 10_000).count()).max().unwrap_or(0);
+        println!("G3 clock {by}: left {}, the last sold after {} ms, closes sent {}, most in 10 s {most}", x.pos.len(), x.closes.last().map_or(-1, |c| c - w.spoke), t.len());
+    }
+}
+//==== mut.py
+# The head's sources with each repair behind a switch: HMUT=<n> (hands), GMUT=<n> (guard) takes one out; TRACE=1 says why each alarm was given.
+import sys
+root = sys.argv[1]
+class F:
+    def __init__(s, p): s.p, s.s = p, open(p).read()
+    def sub(s, a, b, n=1):
+        assert s.s.count(a) == n, (s.p, a[:80], s.s.count(a)); s.s = s.s.replace(a, b)
+    def save(s): open(s.p, "w").write(s.s)
+SW = '''
+pub fn mutant(k: u32) -> bool {
+    static M: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *M.get_or_init(|| std::env::var("%s").ok().and_then(|v| v.parse().ok()).unwrap_or(0)) == k
+}
+pub fn trace() -> bool {
+    static M: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *M.get_or_init(|| std::env::var_os("TRACE").is_some())
+}
+'''
+l = F(root + "/hands/src/lib.rs")
+l.s += SW % "HMUT"
+l.sub("if stops && self.desk.resting.listing.map(stops::round_of) != Some(round) {", "if stops && !mutant(3) && self.desk.resting.listing.map(stops::round_of) != Some(round) {")
+l.sub("if self.desk.resting.listing.map(stops::round_of) == Some(round) {", "if self.desk.resting.listing.map(stops::round_of) == Some(round) || mutant(14) && stops::is_stops(round) && round != AUDIT_MODE {")
+l.save()
+s = F(root + "/hands/src/stops.rs")
+s.sub("&& s.lot == h.lot && !h.doubted,", "&& s.lot == h.lot && (!h.doubted || crate::mutant(2)),")
+s.sub("                    (s.state, s.at, s.missed) = (State::Unknown, now, true);", "                    if crate::mutant(1) { (h.stop, h.refusals) = (None, 0); } else { (s.state, s.at, s.missed) = (State::Unknown, now, true); }")
+s.sub("&& asked - s.at >= CHECK_NS =>", "&& asked - s.at >= if crate::mutant(7) { 1 } else { CHECK_NS } =>")
+s.sub("h.check = (lot == h.lot).then_some(now + CHECK_NS);", "h.check = (lot == h.lot && !crate::mutant(4)).then_some(now + CHECK_NS);")
+s.sub("                    if later {", "                    if later && !crate::mutant(8) {")
+s.sub("(h.vanished, bare) = (true, Some(h.coin));", "h.vanished = true; if !crate::mutant(9) { bare = Some(h.coin); }")
+s.sub("if status == 200 || code == -4116 || missed =>", "if status == 200 || code == -4116 || missed && !crate::mutant(10) =>")
+s.sub("OUT_OF_TIME) if missed =>", "OUT_OF_TIME) if missed && !crate::mutant(11) =>")
+s.sub("self.resting.n = self.resting.n.max(id.n);", "if !crate::mutant(12) { self.resting.n = self.resting.n.max(id.n); }")
+s.sub("            h.doubted = false;\n", "            if !crate::mutant(13) { h.doubted = false; }\n")
+s.sub("""            if due {
+                self.tell(Told::Alarm(Trouble::Unguarded(h.coin)));
+            }""", """            if due {
+                if crate::trace() { eprintln!("TRACE two-seconds coin {} stop {:?} doubted {} conflict {:?}", h.coin.0, h.stop.map(|s| (s.state, s.missed)), h.doubted, h.conflict.is_some()); }
+                self.tell(Told::Alarm(Trouble::Unguarded(h.coin)));
+            }""")
+s.sub("""        if let Some(coin) = bare {
+""", """        if let Some(coin) = bare {
+            if crate::trace() { eprintln!("TRACE answer coin {} status {status} code {code}", coin.0); }
+""")
+s.save()
+r = F(root + "/hands/src/real.rs")
+r.sub("Want::Rest { .. } => &self.time,", "Want::Rest { .. } => if crate::mutant(6) { &self.lists } else { &self.time },")
+r.sub("let late = since > 0", "let late = !crate::mutant(5) && since > 0")
+r.save()
+g = F(root + "/guard/src/lib.rs")
+g.s += SW % "GMUT"
+g.sub("Asked::Close(..) => self.blind.0.checked_sub(1),", "Asked::Close(..) if !mutant(1) => self.blind.0.checked_sub(1),")
+g.sub("BLIND_MS[n % BLIND_MS.len()]", "if mutant(2) { 0 } else { BLIND_MS[n % BLIND_MS.len()] }")
+g.sub("if sent >= self.blind.1 {", "if sent >= self.blind.1 || mutant(3) {")
+g.sub("self.blind.0 = 0;", "if !mutant(4) { self.blind.0 = 0; }")
+g.save()
+//==== prop.py
+# The repair tried in a copy: a stop that «stands» by the exchange's word and that a second list, asked 10 s later, lacks again is
+# told and placed under a new number.
+import sys
+p = sys.argv[1] + "/hands/src/stops.rs"; s = open(p).read()
+def sub(a, b, n=1):
+    global s
+    assert s.count(a) == n, (a[:70], s.count(a)); s = s.replace(a, b)
+sub("    missed: bool,\n    /// When", "    missed: bool,\n    /// It stands, said the exchange of a stop that a list lacked, and no list has named it since.\n    absent: bool,\n    /// When")
+sub("                    missed: h.stop.is_some_and(|s| s.missed),\n", "                    missed: h.stop.is_some_and(|s| s.missed),\n                    absent: h.stop.is_some_and(|s| s.absent),\n")
+sub("                    let mut later = missed && status != 200;\n", "                    let mut later = missed && status != 200;\n                    s.absent = later;\n")
+sub("            h.doubted = false;\n            if !s.named {", "            (h.doubted, s.absent) = (false, false);\n            if !s.named {")
+sub("                    missed: false,\n", "                    missed: false,\n                    absent: false,\n")
+sub("        for h in self.resting.held.iter_mut() {\n            let Some(h) = h.as_mut().filter(|h| only", "        let mut bare = [None; HELD];\n        for (h, bare) in self.resting.held.iter_mut().zip(&mut bare) {\n            let Some(h) = h.as_mut().filter(|h| only")
+sub("                    (s.state, s.at, s.missed) = (State::Unknown, now, true);\n", "                    if s.absent {\n                        (h.stop, h.refusals, h.vanished, *bare) = (None, 0, true, Some(h.coin));\n                    } else {\n                        (s.state, s.at, s.missed) = (State::Unknown, now, true);\n                    }\n")
+sub("                _ => {}\n            }\n        }\n    }\n\n    /// The list of stops did not come.", "                _ => {}\n            }\n        }\n        for coin in bare.into_iter().flatten() {\n            self.tell(Told::Alarm(Trouble::Unguarded(coin)));\n        }\n    }\n\n    /// The list of stops did not come.")
+open(p, "w").write(s)
+//==== tty.py
+# The terminal is held (Ctrl-S) while the bot's hands run: does the deciding thread stand still at the line of the list's age?
+import os, pty, subprocess, sys, termios, threading, time
+V = "/root/tk1129-verify-stops2/"
+def run(tree, hold):
+    m, s = pty.openpty()
+    if hold: termios.tcflow(s, termios.TCOOFF)
+    t = time.time()
+    p = subprocess.Popen([V + f"bin/{tree}-hands3", "--exact", "w5_another_in_its_place", "--nocapture"], stdout=subprocess.DEVNULL, stderr=s)
+    got = []
+    def read():
+        try:
+            while True: got.append(os.read(m, 4096))
+        except OSError: pass
+    threading.Thread(target=read, daemon=True).start()
+    held = None
+    while p.poll() is None:
+        if hold and time.time() - t > hold:
+            held = open(f"/proc/{p.pid}/task/{max(os.listdir(f'/proc/{p.pid}/task'), key=int)}/wchan").read()
+            termios.tcflow(s, termios.TCOON); hold = 0
+        time.sleep(0.05)
+    print(tree, "terminal held" if held is not None else "terminal free", "took %.1f s" % (time.time() - t), "waits in", held, "exit", p.returncode, "lines", b"".join(got).decode(errors="replace").count("stop of coin"))
+for tree in ("h", "m"):
+    run(tree, 0); run(tree, 15)
+//==== mutants.sh
+#!/bin/bash
+# Each repair taken out (HMUT / GMUT), the branch's own tapes run: which turn red? Three side by side.
+cd /root/tk1129-verify-stops2; mkdir -p out/mut
+one() { k=$1; w=$2
+  if [ $w = h ]; then
+    HMUT=$k bin/u-tapes --test-threads 2 > out/mut/h$k.txt 2>&1
+    [ $k = 0 ] || [ $k = 6 ] && HMUT=$k bin/u-loopback a_hanging_list --test-threads 2 > out/mut/h$k-loop.txt 2>&1
+    echo "hands switch $k: $(grep -hE "^test .*FAILED|^test result" out/mut/h$k.txt out/mut/h$k-loop.txt 2>/dev/null | sed 's/^test //; s/ \.\.\. FAILED/ RED/; s/; 0 ignored.*//' | tr '\n' ';')"
+  else
+    GMUT=$k bin/u-gtapes --skip v_ --test-threads 2 > out/mut/g$k.txt 2>&1
+    echo "guard switch $k: $(grep -hE "^test .*FAILED|^test result" out/mut/g$k.txt | sed 's/^test //; s/ \.\.\. FAILED/ RED/; s/; 0 ignored.*//' | tr '\n' ';')"
+  fi; }
+export -f one
+t0=$(date +%s)
+{ for k in $(seq 0 14); do echo "$k h"; done; for k in 0 1 2 3 4; do echo "$k g"; done; } | xargs -P 3 -n 2 bash -c 'one $0 $1'
+echo "MUT-DONE $(( $(date +%s) - t0 )) s"
+//==== walks.sh
+#!/bin/bash
+# walks.sh <tag> <tree> <LHANG> <L503> <LLAG> <walk:seed>...   three side by side
+cd /root/tk1129-verify-stops2
+tag=$1 tree=$2; export LHANG=$3 L503=$4 LLAG=$5 SHOWN=100000 TRACE=1; shift 5; mkdir -p out/$tag
+declare -A N=([13]=x3_rest_faults [14]=x4_rest_bad [15]=x5_both_bad [19]=x9_few_coins_bad [16]=x6_rest_far)
+t0=$(date +%s)
+for a in "$@"; do echo "$tag $tree ${N[${a%:*}]} ${a#*:}"; done | xargs -P ${P:-3} -n 4 sh -c 'SEED=$3 nice -n 5 bin/$1-whole3 --exact $2 --nocapture > out/$0/$2-$3.txt 2>&1'
+echo "$tag wall $(( $(date +%s) - t0 )) s"; grep -l panicked out/$tag/*.txt
+//==== tab.py
+import glob, os, re, sys
+os.chdir("/root/tk1129-verify-stops2/out")
+K = [("lots", r"lots (\d+)"), ("bare>2s", r"bare over 2 s: (\d+)"), ("neversaid", r"never said: (\d+)"), ("longest", r"bare over 2 s: \d+ \(never said: \d+\), longest (\d+)"), ("wrong", r"at another lot's level \(over 1 %\): (\d+)"),
+     ("nolot>15s", r"a stop with no lot over 15 s: (\d+)"), ("flat", r"flat (\w+)"), ("fired", r"guard fired (\S+)"), ("unguarded", r'"Unguarded": (\d+)'), ("allOk", r"Unguarded said with all in order (\d+)"), ("shut%", r"entries shut ([0-9.]+) %"),
+     ("w60", r"REST weight in the worst 60 s (\d+)"), ("wmin", r"worst minute of the clock (\d+)"), ("twice", r"arrived twice (\d+)"), ("untold", r"not told by 2.3 s (\d+)")]
+print("set walk " + " ".join(k for k, _ in K) + " | reasons")
+for tag in sys.argv[1:]:
+    for p in sorted(glob.glob(tag + "/x*.txt")):
+        t = open(p).read(); row = [(re.search(r, t) or [0, "-"])[1] for _, r in K]
+        why = {}
+        for a, b, c in re.findall(r"TRACE (two-seconds|answer) coin \d+ (?:stop (.*?) doubted|(status \d+ code -?\d+))", t): why[(a[:3], b or c)] = why.get((a[:3], b or c), 0) + 1
+        print(tag, os.path.basename(p)[:-4], " ".join(row), "|", "; ".join(f"{k[0]} {k[1]} x{n}" for k, n in sorted(why.items(), key=lambda x: -x[1])))
+//==== days.sh
+#!/bin/bash
+# The doors of the head and of master 5a6bccc7d, then the two days of each; every file compared. Two builds, then four days on three cores.
+export HOME=/root PATH=/root/.cargo/bin:/usr/bin:/bin CARGO_BUILD_JOBS=1
+V=/root/tk1129-verify-stops2; cd $V
+for t in h m; do mkdir -p $t/bot/replay/examples days-$t; cp /root/tk1129-verify-stops/r/bot/replay/examples/doors.rs $t/bot/replay/examples/; cp /root/tk1129-verify-stops/r/bot/replay/Cargo.toml $t/bot/replay/Cargo.toml
+( cd $t; CARGO_TARGET_DIR=$V/target-$t nice cargo build --release -p alpha-bot-replay --example doors 2>$V/out/build-doors-$t.log || { grep -A12 "^error" $V/out/build-doors-$t.log | head -30; exit 1; }; cp $V/target-$t/release/examples/doors $V/bin/$t-doors; echo "doors $t" ) &
+done; wait
+for d in 2026-12-28 2026-04-14; do for t in h m; do echo "$t $d"; done; done | xargs -P 3 -n 2 sh -c 'nice bin/$0-doors /dev/shm/tk1125-day30/store $1 flat days-$0 > days-$0/$1.log 2>&1; echo "$0 $1 exit $?"'
+for f in days-h/*.tsv; do cmp -s $f days-m/$(basename $f) && echo "same $(basename $f) $(wc -l < $f)" || echo "DIFFERS $(basename $f)"; done
+echo DAYS-DONE
+//==== speed.sh
+#!/bin/bash
+# The send path, head beside master 5a6bccc7d, in turn, the order of the two swapped each pair.  speed.sh <pairs> <orders> <cores> <out>
+cd /root/tk1129-verify-stops2
+T=an_order_leaves_from_the_deciding_thread_without_an_allocation
+for p in $(seq 1 $1); do
+  [ $((p%2)) = 1 ] && o="h m" || o="m h"
+  l=$(cut -d" " -f1 /proc/loadavg)
+  for t in $o; do echo "pair $p load $l $t $(LOOPBACK_N=$2 taskset -c $3 bin/$t-loopback --exact $T --nocapture 2>&1 | grep -oE 'p50.*|.*panicked.*' | head -2 | tr '\n' ' ')"; done
+done > $4
+python3 -I - $4 <<'P'
+import re, statistics, sys
+rows = {}
+for l in open(sys.argv[1]):
+    m = re.match(r"pair (\d+) load \S+ (h|m) p50 (\d+) p99 (\d+)", l)
+    if m: rows.setdefault(int(m[1]), {})[m[2]] = (int(m[3]), int(m[4]))
+both = [r for r in rows.values() if len(r) == 2]
+for name, k in (("p50", 0), ("p99", 1)):
+    p = [(r["h"][k], r["m"][k]) for r in both]
+    print(name, "median head", statistics.median(a for a, _ in p), "master", statistics.median(b for _, b in p), "| head lower", sum(a < b for a, b in p), "higher", sum(a > b for a, b in p), "of", len(p))
+P
+echo "panics $(grep -c panicked $4); SPEED-DONE"

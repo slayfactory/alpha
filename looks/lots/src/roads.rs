@@ -7,10 +7,11 @@ use std::sync::Arc;
 use anyhow::{ensure, Context, Result};
 
 use crate::blows::Blows;
-use crate::spec::Spec;
+use crate::spec::{Busy, Spec};
 use crate::table::{Lot, Sends, Stream, Table};
 
 pub const HOUR_MS: i64 = 3_600_000;
+const MINUTE_MS: i64 = 60_000;
 pub const DAY_MS: i64 = 86_400_000;
 pub const GRIDS: [u32; 4] = [0, 250, 500, 750];
 /// The draws of «as in life» and of «a share of the fast winners missed».
@@ -337,6 +338,23 @@ impl Ground {
             .with_context(|| format!("{}: no table of {flight} ms", self.name))
     }
 
+    /// The minutes in which sends on `coins` coins and more were made (by the 4 ms lots of every stream).
+    fn busy(&self, coins: usize) -> Result<HashSet<i64>> {
+        let mut by: HashMap<i64, HashSet<&str>> = HashMap::new();
+        for l in &self.at(4)?.lots {
+            if l.stream == Stream::V4 || l.wait() <= LIFE {
+                by.entry(l.send.div_euclid(MINUTE_MS))
+                    .or_default()
+                    .insert(l.coin.as_str());
+            }
+        }
+        Ok(by
+            .into_iter()
+            .filter(|x| x.1.len() >= coins)
+            .map(|x| x.0)
+            .collect())
+    }
+
     /// The seconds in which sends on four coins and more were made (by the 4 ms lots of every stream).
     fn crowded(&self) -> Result<HashSet<i64>> {
         let mut by: HashMap<i64, HashSet<&str>> = HashMap::new();
@@ -412,6 +430,26 @@ impl Ground {
                     .collect::<Result<Vec<_>>>()?
             }
         };
+        if let Some((coins, what)) = spec.busy {
+            let minutes = self.busy(coins)?;
+            let busy = |l: &&Lot| minutes.contains(&l.send.div_euclid(MINUTE_MS));
+            for set in &mut sets {
+                match what {
+                    Busy::Won => set.retain(|l| {
+                        !busy(l)
+                            || l.pieces(l.base(), spec.market)
+                                .iter()
+                                .map(|p| p.pnl)
+                                .sum::<f64>()
+                                <= 0.0
+                    }),
+                    Busy::Ms(flight) => {
+                        set.retain(|l| !busy(l));
+                        set.extend(of(self.at(flight)?, spec).into_iter().filter(busy));
+                    }
+                }
+            }
+        }
         if let Some(ms) = spec.first {
             for set in &mut sets {
                 set.retain(|l| l.wait() > ms);
