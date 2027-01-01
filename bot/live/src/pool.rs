@@ -234,7 +234,7 @@ mod tests {
     fn each_bad_file_keeps_what_is_in_force() {
         let (mut pool, path) = taken("bad", &["AUSDT"]);
         let good = std::fs::read_to_string(&path).unwrap();
-        let mut refused = |pool: &mut Pool, today: i64| {
+        let refused = |pool: &mut Pool, today: i64| {
             let (took, words) = pool.take(today);
             assert!(words.is_none() && pool.out("AUSDT") && pool.out("LYNUSDT"));
             took
