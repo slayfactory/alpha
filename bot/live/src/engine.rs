@@ -781,7 +781,8 @@ impl<C: LiveCore> Engine<C> {
                     any = true;
                     self.word_ns = now_ns();
                 }
-                if ready {
+                // a print and the end of the connection in one read: dead already
+                if ready && r.is_ok() {
                     link.now = link.next.take();
                     link.heard_ns = now_ns();
                     Self::link_event(hub, slot, LinkWhat::Replaced, link.heard_ns);

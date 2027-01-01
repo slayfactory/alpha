@@ -53,6 +53,8 @@ pub struct Conn {
     spare: Half,
     mask: u32,
     send_wait: Duration,
+    /// Bytes that came with the upgrade's answer have not been given yet.
+    held: bool,
 }
 
 fn bad(e: impl std::fmt::Display) -> io::Error {
@@ -235,6 +237,7 @@ impl Conn {
             tx,
             mask: now_ns() as u32 | 1,
             send_wait: SEND_WAIT,
+            held: false,
         };
         let request = format!(
             "GET {path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: alpha-bot\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\
@@ -258,6 +261,7 @@ impl Conn {
                     return Err(bad(format!("the upgrade was refused: HTTP {status}")));
                 }
                 c.consume(at + 4);
+                c.held = c.plain_len > 0 || c.inc_len > 0;
                 return Ok(c);
             }
             if Instant::now() > deadline {
@@ -422,7 +426,16 @@ impl Conn {
     /// A record is opened when the messages before it are done with: the first of many waits for none behind it. With nothing
     /// to read, a connection that has sent a request goes through its send path now and then ([`Conn::warm`]).
     pub fn poll(&mut self, mut on: impl FnMut(&[u8], Stamp)) -> io::Result<bool> {
-        let Some(stamp) = self.fill()? else {
+        // what came with the upgrade's answer waits for no further bytes, and is heard now
+        let stamp = if std::mem::take(&mut self.held) {
+            let now = now_ns();
+            Stamp {
+                rx_ns: now,
+                got_ns: now,
+            }
+        } else if let Some(stamp) = self.fill()? {
+            stamp
+        } else {
             self.warm();
             return Ok(false);
         };
