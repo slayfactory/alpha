@@ -10,6 +10,7 @@ mod fake;
 
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::{Bot, Settings};
+use alpha_bot::size::Risk;
 use alpha_bot::types::{Act, Coin, Kind, Note, Out, Px, Qty, Side, Timed, E8, NS_IN_MS};
 use alpha_bot_guard::{Answer, Guard, Lane, Rest, Said};
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
@@ -21,7 +22,7 @@ use alpha_bot_live::clock::now_ns;
 use alpha_bot_live::conn::Conn;
 use alpha_bot_live::core::{Core, Dry, LiveCore};
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
-use alpha_bot_live::live::{Keep, Live, Waited};
+use alpha_bot_live::live::{Keep, Live, OnDisk, Waited};
 use alpha_bot_live::parse::Symbols;
 use alpha_bot_live::ring::{ring, Consumer};
 use alpha_bot_live::trades::{Row, What};
@@ -34,6 +35,7 @@ use std::cell::Cell;
 use std::collections::VecDeque;
 use std::io::{self, Read, Write};
 use std::net::TcpListener;
+use std::path::Path;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{channel, sync_channel, Sender, SyncSender};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -555,9 +557,13 @@ impl<C: LiveCore> World<C> {
 
     /// Spec 17's trade up to the fall that fills its take, told as `bot/guard/tests/whole.rs` tells it: the lot is open.
     fn open_the_lot(&mut self) -> i64 {
+        self.open_at(START_MS + 1_200_000 - 52_196)
+    }
+
+    /// The same trade with its rise from `h`.
+    fn open_at(&mut self, h: i64) -> i64 {
         // the tape was told with no road: with one the post-only entry arrives after the price is back above it
         lock(&self.x).road = 0;
-        let h = START_MS + 1_200_000 - 52_196;
         let mut t = self.now + 250;
         while t < h + 52_196 {
             self.at(t, p(98_501));
@@ -944,4 +950,133 @@ fn a_held_entry_says_why_the_program_held_it() {
             "{why}: {held:?}"
         );
     }
+}
+
+/// 14, from the signal to the order's text: the closed results summed cut the order to a half from a fall of 4 % of the deposit
+/// and to a quarter from 7 %; the half is left under 2 %, the quarter under 3.5 %.
+#[test]
+fn the_brake_in_force_cuts_the_order_the_exchange_gets() {
+    // (the next closed result, cents of $; the divisor of the full order then)
+    let walk = [
+        (0, 1),
+        (-1_999, 1),
+        (-1, 2),
+        (999, 2),
+        (2, 1),
+        (-2_500, 2),
+        (-1, 4),
+        (1_750, 4),
+        (1, 2),
+        (749, 2),
+        (1, 1),
+    ];
+    let deposit = Settings::default().size.deposit;
+    let mut risk = Risk::default();
+    let mut full = 0;
+    for (cents, part) in walk {
+        risk.brake.closed(cents * E8 / 100, deposit);
+        let (x, wire, saved) = (exchange(), Arc::default(), Saved::default());
+        *lock(&saved.0) = Some(State {
+            risk,
+            ..State::default()
+        });
+        let core = program(&x, &wire, 7, &saved);
+        let mut w = World::new(x, wire, core, START_MS, 0);
+        w.open_the_lot();
+        let orders = w.orders();
+        let (market, buy, _, qty) = *orders.first().expect("an entry");
+        assert!(!market && !buy);
+        if full == 0 {
+            full = qty;
+        }
+        // to the quantity step
+        assert!(
+            (qty - full / part).abs() < E8 / 10,
+            "fall {}: {qty} for a {part}th of {full}",
+            risk.brake.fall()
+        );
+    }
+    assert_eq!(full, 36_450_000_000);
+}
+
+fn on_disk(x: &World0, wire: &Arc<Mutex<Wire>>, dir: &Path) -> Live<FakeMaker, FakePulse, OnDisk> {
+    let coins = Coins::new(vec![Contract {
+        symbol: Symbol::new(NAME.as_bytes()).unwrap(),
+        tick: TICK,
+        step: E8 / 10,
+    }]);
+    let maker = FakeMaker {
+        x: x.clone(),
+        asked: VecDeque::new(),
+    };
+    let pulse = FakePulse(wire.clone());
+    let hands = Hands::new(7, account(), coins.clone(), maker, pulse, None);
+    let bot = Bot::new(Settings::default(), &[Rules::default()]);
+    let keep = OnDisk::new(dir.to_path_buf(), coins).unwrap();
+    let mut live = Live::new(1, 1, bot, hands, None, keep);
+    live.one_clock();
+    live
+}
+
+/// The disk's thread has done what it was given, and the program has seen how it went.
+fn disk_turns<C: LiveCore>(w: &mut World<C>) {
+    std::thread::sleep(Duration::from_millis(200));
+    w.run_ms(5);
+}
+
+type OnDiskWorld = World<Live<FakeMaker, FakePulse, OnDisk>>;
+
+fn held_for_the_disk(w: &OnDiskWorld) -> usize {
+    let disk = |r: &&Row| r.what == What::Held && r.flags == "the state is not on disk";
+    w.told.rows.iter().filter(disk).count()
+}
+
+/// The joined program with the state file of a directory of its own: the disk fills with spec 17's lot open (the state's new
+/// file is the system's `/dev/full`, every write of it ends in `ENOSPC`), the trade ends, the next signal comes. Its rise's `h`.
+fn a_disk_filled_with_a_lot_open(name: &str) -> (OnDiskWorld, std::path::PathBuf, i64) {
+    let dir = std::env::temp_dir().join(format!("join-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let (x, wire) = (exchange(), Arc::default());
+    let core = on_disk(&x, &wire, &dir);
+    let mut w = World::new(x, wire, core, START_MS, 0);
+    let h = w.open_the_lot();
+    assert!(w.held(), "{:?}", w.orders());
+    disk_turns(&mut w);
+    // the disk's thread may be between the file's making and its renaming this instant: tried until the name is free
+    let full = dir.join("state.tmp");
+    let linked = (0..1_000).any(|_| {
+        std::thread::sleep(Duration::from_millis(1));
+        std::os::unix::fs::symlink("/dev/full", &full).is_ok()
+    });
+    assert!(linked, "the state's new file never free");
+    w.end_the_trade(h);
+    disk_turns(&mut w);
+    assert!(!w.held(), "the lot is closed");
+    let told = &w.told.alarms;
+    assert!(told.contains(&Trouble::Disk), "{told:?}");
+    assert_eq!(held_for_the_disk(&w), 0);
+    let sent = w.orders().len();
+    let h = w.open_at(h + 1_200_000);
+    assert_eq!(w.orders().len(), sent, "no entry on a full disk");
+    assert_eq!(held_for_the_disk(&w), 1, "{:?}", w.told.rows);
+    (w, dir, h)
+}
+
+#[test]
+fn with_a_full_disk_no_entry_goes_out_and_the_held_lot_is_closed() {
+    let (_, dir, _) = a_disk_filled_with_a_lot_open("full-disk");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn entries_open_again_when_the_disk_has_room() {
+    let (mut w, dir, h) = a_disk_filled_with_a_lot_open("room-again");
+    let sent = w.orders().len();
+    std::fs::remove_file(dir.join("state.tmp")).unwrap();
+    disk_turns(&mut w);
+    w.end_the_trade(h);
+    let _ = w.open_at(h + 1_200_000);
+    assert!(w.orders().len() > sent, "{:?}", w.told.rows);
+    let _ = std::fs::remove_dir_all(&dir);
 }

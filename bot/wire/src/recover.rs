@@ -109,6 +109,13 @@ pub fn open_algo_orders(w: &Writer, now_ms: u64, out: &mut Vec<u8>) {
     signed(w, b"/fapi/v1/openAlgoOrders", now_ms, out, |_| {});
 }
 
+/// `GET`: the conditional orders of one coin.
+pub fn open_algo_orders_of(w: &Writer, symbol: &crate::Symbol, now_ms: u64, out: &mut Vec<u8>) {
+    signed(w, b"/fapi/v1/openAlgoOrders", now_ms, out, |q| {
+        put_symbol(q, symbol)
+    });
+}
+
 /// The text of a resting stop's id: `s<run>-<n>`.
 fn put_stop_id(q: &mut impl Sink, id: ClientId) {
     q.put(b"s");

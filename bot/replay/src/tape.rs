@@ -12,6 +12,7 @@ use alpha_bot::types::{Coin, Print, Px, Qty, Side, Usd};
 use anyhow::{ensure, Context, Result};
 use sitecount::book::through_tape;
 
+use crate::grid::{self, Grid};
 use crate::rows::Tape;
 
 const HOUR_MS: i64 = 3_600_000;
@@ -212,6 +213,15 @@ fn quiet(times: &mut [i64]) -> bool {
 }
 
 impl Tape for StoreTape {
+    /// Read and dropped: every coin of the exchange's file is asked once, and kept days would not fit.
+    fn grid(&mut self, coin: &str, ms: i64, tick: Option<i64>) -> Option<Grid> {
+        let day = ms.div_euclid(DAY_MS);
+        let d = load(&self.store, coin, Coin(0), day)?;
+        let own = d.prints.iter().filter(|p| p.t_ms >= day * DAY_MS);
+        let prints: Vec<(i64, i64)> = own.map(|p| (p.t_ms, p.px)).collect();
+        (!prints.is_empty()).then(|| grid::read(&prints, tick))
+    }
+
     fn range(&mut self, coin: &str, from: i64, to: i64) -> Option<(i64, i64)> {
         let prints = &self.day(coin, to)?.prints;
         let first = prints.partition_point(|p| p.t_ms < from);
