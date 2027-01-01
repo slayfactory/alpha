@@ -244,7 +244,8 @@ quotes() {
 one_dump() {
   local s=$(date +%s)
   rm -rf $S/t/$3; mkdir -p $S/t/$3
-  $LOOK assembly --range $N $FROM $TO $V 0 0 0 --second-range $N $FROM $TO $V 0 0 0 --sticks double-dump --stick-cells $1:$2 \
+  # the reader that knows `double-dump` is the later build; the judge's and the gaps' stay the range's own
+  $BUILD/bin/alpha-look assembly --range $N $FROM $TO $V 0 0 0 --second-range $N $FROM $TO $V 0 0 0 --sticks double-dump --stick-cells $1:$2 \
     --quotes $S/q/quotes.tsv --tape $TICKS --threads ${THREADS:-4} --out $S/t/$3 > $S/t/$3.log 2>&1 || { tail -20 $S/t/$3.log; return 1; }
   wall dump-$3
 }
