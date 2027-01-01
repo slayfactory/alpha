@@ -13,7 +13,8 @@ in a rush; calm is 0 - 2 ms**, so these are the bad-moment figures, not the aver
 - Flying fills (after the fill the price goes over 1 % past ours before turning 2 % back, 60 s at most; share of filled orders, four
   grids): February - April 38.5 % version 4, 40.9 first print, 41.7 at 1.5 %, 45.6 at 1 %; October 36.9 / 39.6 / 39.4 / 42.1.
 - The exchange's stop: its level was already printed before our order arrived in 11 - 20 % of filled orders; there it is rejected and
-  the bot's own sale stays. With it standing only from send + 11 every such case is gone, and it still pays over our sale.
+  the bot's own sale stays. With it standing only from send + 11 every such case is gone: the limit stop still pays over our sale (608
+  against 439 $, 341 against 243 $), the market stop only on March - April (503 $; October 244 $ = our sale).
 - **It does not survive a slow exchange as a market stop in October**: acting 6 / 8 ms late gives 207 / 202 $ against 243 $; March -
   April stays above (463 / 482 against 439). The limit stop 6 ms late stays above in both (557, 265 $).
 - Control: the exchange-stop chain fed our own clock returns version 4's row to the dollar (limit, 8 ms).
