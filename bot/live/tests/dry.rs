@@ -179,6 +179,8 @@ enum Held {
     Nothing,
     Gap,
     Foreign,
+    /// The price is back under the entry by the time it arrives.
+    Back,
 }
 
 fn run(late_ms: Option<i64>, delay_ms: i64, stall: (i64, i64), held: Held) -> Run {
@@ -213,6 +215,9 @@ fn run(late_ms: Option<i64>, delay_ms: i64, stall: (i64, i64), held: Held) -> Ru
     r.one(H + 53_197, p(103_530), 1, true);
     r.one(H + 53_197, p(96_600), 1, false);
     r.one(H + 53_198, p(104_000), 1_000, true);
+    if held == Held::Back {
+        r.one(H + 53_198, p(103_000), 1, false);
+    }
     for (ms, px, buy) in [
         (53_200, 104_060, true),
         (53_201, 104_130, true),
@@ -333,4 +338,16 @@ fn after_a_silence_the_closes_read_again_leave_the_coin_whole_with_its_bars() {
     past(&mut core, back + 1_000);
     feed(&mut core, back + 1_000, back + WARM_MS + 2_000);
     assert_eq!(held(&core), (1, 0, 0, 0, 1));
+}
+
+/// A send the price had passed on its arrival is marked; one it came back to by then is not.
+#[test]
+fn a_dry_send_the_price_had_passed_is_marked() {
+    let marked = |held| {
+        let r = run(None, 0, (i64::MAX, 0), held);
+        let would = r.rows.iter().filter(|r| r.flags == "would be refused");
+        (would.count(), r.sent, r.closed)
+    };
+    assert_eq!(marked(Held::Nothing), (1, 1, 2));
+    assert_eq!(marked(Held::Back), (0, 1, 2));
 }

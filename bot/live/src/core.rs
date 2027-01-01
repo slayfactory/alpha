@@ -45,6 +45,9 @@ pub trait LiveCore: Core {
         Tally::default()
     }
 
+    /// The steady clock read just before the wall clock of the next [`LiveCore::turn`].
+    fn wall_read(&mut self, _before: Ns) {}
+
     /// Why the core refused the last send of a coin and side `Blind`.
     fn blind(&self, _coin: Coin, _side: Side) -> Option<Blind> {
         None
@@ -132,6 +135,9 @@ struct Replay {
     now: Ns,
 }
 
+/// 11.4: a bar closes this long after its end, so that prints still on the road are in it: live by the clock, dry by the stamps.
+pub const BAR_CLOSE_MS: i64 = 5;
+
 pub struct Dry {
     kept: Kept,
     sim: Sim<NoBook>,
@@ -156,11 +162,13 @@ impl Dry {
             late_ms: late_ms.unwrap_or(i64::MAX),
             silence_ms: late_ms.and(Settings::default().silence_ms),
             size,
+            bar_close_ms: BAR_CLOSE_MS,
             ..Settings::default()
         };
         let mut bot = Bot::new(settings, &vec![Rules::default(); coins]);
         bot.set_risk(risk);
-        let kept = Kept::new(bot, coins);
+        let mut kept = Kept::new(bot, coins);
+        kept.mark_passed();
         let mut sim = Sim::new(Road::default(), NoBook, Vec::new());
         sim.set_step(Coin(coins.saturating_sub(1) as u16), 0);
         Dry {

@@ -5,7 +5,7 @@
 //! the core judges a ms at the first print of a later one (spec 4.2), whichever connection brought it.
 
 use crate::blind::{Blind, Census};
-use crate::clock::{now_ns, pin, thread_cpu_ns};
+use crate::clock::{mono_ns, now_ns, pin, thread_cpu_ns};
 use crate::conn::{Conn, Stamp};
 use crate::core::{LiveCore, Sink};
 use crate::ids::{Ids, Seen};
@@ -25,6 +25,9 @@ use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering::R
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 use std::sync::Mutex;
+
+/// A print at a hole's edge: its id, the exchange's ms and its price.
+pub type Edge = (u64, i64, i64);
 
 /// A hole not filled by another connection in this time is a lost print.
 const HOLE_AFTER_NS: i64 = 2_000_000_000;
@@ -77,6 +80,8 @@ pub struct Shared {
     pub clock_error_ns: AtomicI64,
     /// Records the ring had no room for.
     pub ring_lost: AtomicU64,
+    /// Of them the lines of holes: the comparison cannot do without them.
+    pub holes_lost: AtomicU64,
     /// CPU time of the first thread, ns.
     pub engine_cpu_ns: AtomicI64,
 }
@@ -173,9 +178,11 @@ pub enum Rec {
         why: Option<Blind>,
         at_ns: i64,
     },
+    /// Ids of a coin are lost: the last print heard before them and the first after, `(id, T, price)`.
     Hole {
         coin: u16,
-        missing: u32,
+        from: Edge,
+        to: Edge,
         at_ns: i64,
     },
     /// The brake and the launch rule have changed: to be written.
@@ -226,10 +233,11 @@ struct CoinFeed {
     last_t: i64,
     open: u32,
     open_since: i64,
-    /// The newest print heard: its id and stamp.
-    newest: (u64, i64),
-    /// The newest before the gap.
-    before_gap: (u64, i64),
+    /// The newest print heard.
+    newest: Edge,
+    /// The newest before the open gap, and the first after its last jump.
+    before_gap: Edge,
+    after_gap: Edge,
 }
 
 struct Hub<C> {
@@ -387,13 +395,14 @@ impl<C: LiveCore> Hub<C> {
                 }
             }
             c.open = c.open.saturating_add(gap);
+            c.after_gap = (t.id, t.t_ms, t.px);
         }
         let mut filled = false;
         if late {
             filled = c.open == 1;
             c.open = c.open.saturating_sub(1);
         } else {
-            c.newest = (t.id, t.t_ms);
+            c.newest = (t.id, t.t_ms, t.px);
         }
         let flags = (u8::from(t.market) * MARKET)
             | (u8::from(!t.buyer_maker) * TAKER_BUY)
@@ -432,7 +441,7 @@ impl<C: LiveCore> Hub<C> {
                     .is_some_and(|c| c.open > 0 || filled)
             {
                 // a print the core will never see: as lost
-                self.lose(t.coin, stamp.got_ns, 1);
+                self.lose(t.coin, stamp.got_ns);
             } else if filled {
                 self.core.gap(Coin(t.coin), false);
             }
@@ -451,7 +460,8 @@ impl<C: LiveCore> Hub<C> {
             c.last_t = w.t_ms;
         }
         let at = w.got_ns + self.shared.offset_ns.load(Relaxed);
-        if market && self.line.is_none() {
+        // the dry form's line too: `at` is when the print was heard, not when it left the line
+        if market {
             self.sound.print(at - w.t_ms * NS_IN_MS);
         }
         let began = now_ns();
@@ -509,7 +519,7 @@ impl<C: LiveCore> Hub<C> {
             }
             let held = self.holed.iter().any(|&coin| {
                 self.coins.get(usize::from(coin)).is_some_and(|c| {
-                    let (id, t_ms) = c.before_gap;
+                    let (id, t_ms, _) = c.before_gap;
                     c.open > 0
                         && if coin == w.coin {
                             w.id > id
@@ -529,10 +539,12 @@ impl<C: LiveCore> Hub<C> {
     }
 
     /// Ids of a coin are lost: it is blind for a warm-up, and no longer held by its gap.
-    fn lose(&mut self, coin: u16, now: i64, missing: u32) {
-        if let Some(c) = self.coins.get_mut(usize::from(coin)) {
-            c.open = 0;
-        }
+    fn lose(&mut self, coin: u16, now: i64) {
+        let Some(c) = self.coins.get_mut(usize::from(coin)) else {
+            return;
+        };
+        c.open = 0;
+        let (from, to) = (c.before_gap, c.after_gap);
         let at_ns = now + self.shared.offset_ns.load(Relaxed);
         self.core.hole(Coin(coin), at_ns);
         self.core.gap(Coin(coin), false);
@@ -543,11 +555,16 @@ impl<C: LiveCore> Hub<C> {
                 }
             }
         }
-        self.push(Rec::Hole {
+        let line = Rec::Hole {
             coin,
-            missing,
+            from,
+            to,
             at_ns,
-        });
+        };
+        if !self.ring.push(line) {
+            self.shared.ring_lost.fetch_add(1, Relaxed);
+            self.shared.holes_lost.fetch_add(1, Relaxed);
+        }
     }
 
     fn holes(&mut self, now: i64) {
@@ -564,7 +581,7 @@ impl<C: LiveCore> Hub<C> {
             }
             self.holed.swap_remove(i);
             if open > 0 {
-                self.lose(coin, now, open);
+                self.lose(coin, now);
             }
         }
     }
@@ -714,6 +731,41 @@ impl<C: LiveCore> Engine<C> {
         }
     }
 
+    /// The clock's gate, by the feed's word and the offset's age.
+    fn judge_clock(&mut self, now: i64) {
+        if self.hub.shared.rtt_limit_ns.load(Relaxed) > 0 {
+            let offset_at = self.hub.shared.offset_at_ns.load(Relaxed);
+            let (sound, quickest_ns) = self.hub.sound.judge(now, offset_at);
+            let error = self.hub.shared.clock_error_ns.load(Relaxed);
+            self.hub.core.clock(sound, error);
+            if self.hub.shared.judged_only.load(Relaxed) {
+                // each minute the gate would have been shut, by the feed's word or by the hands' own limit
+                let minute = now / 60_000_000_000;
+                if (!sound || error > CLOCK_NS) && minute != self.shut_minute {
+                    self.shut_minute = minute;
+                    let at_ns = now + self.hub.shared.offset_ns.load(Relaxed);
+                    self.hub.push(Rec::WouldShut {
+                        quickest_ns,
+                        error_ns: error,
+                        at_ns,
+                    });
+                }
+            } else if self.sound != Some(sound) {
+                self.sound = Some(sound);
+                let at_ns = now + self.hub.shared.offset_ns.load(Relaxed);
+                self.hub.push(Rec::Clock {
+                    sound,
+                    quickest_ns,
+                    at_ns,
+                });
+            }
+        } else {
+            // not judged (dry, and the tests' made time): live settings always give a limit
+            let error = self.hub.shared.clock_error_ns.load(Relaxed);
+            self.hub.core.clock(true, error);
+        }
+    }
+
     /// One turn over every connection. `true` = something had come.
     pub fn step(&mut self) -> bool {
         while let Ok(cmd) = self.cmds.try_recv() {
@@ -756,6 +808,7 @@ impl<C: LiveCore> Engine<C> {
                 }
             }
         }
+        self.hub.core.wall_read(mono_ns());
         let now = now_ns();
         let at = now + self.hub.shared.offset_ns.load(Relaxed);
         any |= self.hub.release(now);
@@ -799,37 +852,7 @@ impl<C: LiveCore> Engine<C> {
                     at_ns: now + self.hub.shared.offset_ns.load(Relaxed),
                 });
             }
-            if self.hub.shared.rtt_limit_ns.load(Relaxed) > 0 {
-                let offset_at = self.hub.shared.offset_at_ns.load(Relaxed);
-                let (sound, quickest_ns) = self.hub.sound.judge(now, offset_at);
-                let error = self.hub.shared.clock_error_ns.load(Relaxed);
-                self.hub.core.clock(sound, error);
-                if self.hub.shared.judged_only.load(Relaxed) {
-                    // each minute the gate would have been shut, by the feed's word or by the hands' own limit
-                    let minute = now / 60_000_000_000;
-                    if (!sound || error > CLOCK_NS) && minute != self.shut_minute {
-                        self.shut_minute = minute;
-                        let at_ns = now + self.hub.shared.offset_ns.load(Relaxed);
-                        self.hub.push(Rec::WouldShut {
-                            quickest_ns,
-                            error_ns: error,
-                            at_ns,
-                        });
-                    }
-                } else if self.sound != Some(sound) {
-                    self.sound = Some(sound);
-                    let at_ns = now + self.hub.shared.offset_ns.load(Relaxed);
-                    self.hub.push(Rec::Clock {
-                        sound,
-                        quickest_ns,
-                        at_ns,
-                    });
-                }
-            } else {
-                // not judged (dry, and the tests' made time): live settings always give a limit
-                let error = self.hub.shared.clock_error_ns.load(Relaxed);
-                self.hub.core.clock(true, error);
-            }
+            self.judge_clock(now);
             // once the feed is heard again: the closes must reach the minute the listening began in
             let silences = self.hub.core.silences();
             if silences != self.silences && self.hub.core.heard() {

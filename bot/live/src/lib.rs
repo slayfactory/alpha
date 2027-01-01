@@ -16,6 +16,7 @@ pub mod ids;
 pub mod join;
 pub mod line;
 pub mod live;
+pub mod pack;
 pub mod parse;
 pub mod preflight;
 pub mod prepare;

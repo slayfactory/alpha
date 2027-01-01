@@ -15,6 +15,7 @@ use alpha_bot::types::{Act, Coin, Kind, Order, OrderId, Side, E8, NS_IN_MS};
 use alpha_bot_hands::link::{Got, Maker as _, Text, Want};
 use alpha_bot_hands::pulse::NoGuard;
 use alpha_bot_hands::real::{Hosts, Maker};
+use alpha_bot_hands::APART_NS;
 use alpha_bot_hands::{Hands, Tick, Told};
 use alpha_bot_net::clock::{mono_ns, now_ns, pin};
 use alpha_bot_net::conn::Conn;
@@ -211,10 +212,14 @@ fn exchange() -> (u16, Arc<ClientConfig>) {
     (port, Arc::new(client))
 }
 
+/// The steady clock on both sides of the wall one: a thread held between them reads again.
 fn tick() -> Tick {
-    Tick {
-        at: now_ns(),
-        mono: mono_ns(),
+    loop {
+        let before = mono_ns();
+        let (at, mono) = (now_ns(), mono_ns());
+        if mono - before <= APART_NS {
+            return Tick { at, mono };
+        }
     }
 }
 

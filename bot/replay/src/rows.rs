@@ -22,7 +22,7 @@ pub enum RowKind {
 }
 
 impl RowKind {
-    const NAMES: [(RowKind, &'static str); 8] = [
+    const NAMES: [(RowKind, &'static str); 9] = [
         (RowKind::Send, "send"),
         (RowKind::Refused, "refused"),
         (RowKind::Fill, "fill"),
@@ -31,6 +31,7 @@ impl RowKind {
         (RowKind::Word, "held"),
         (RowKind::Word, "unfilled"),
         (RowKind::Word, "sold"),
+        (RowKind::Word, "would"),
     ];
 
     fn name(self) -> &'static str {

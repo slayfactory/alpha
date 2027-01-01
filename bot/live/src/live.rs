@@ -13,8 +13,8 @@ use alpha_bot_hands::link::Maker;
 use alpha_bot_hands::pulse::Pulse;
 use alpha_bot_hands::real;
 use alpha_bot_hands::rig::{Record, Rig};
-use alpha_bot_hands::state::{self, State};
-use alpha_bot_hands::{Hands, Tick, Trouble};
+use alpha_bot_hands::state::State;
+use alpha_bot_hands::{Hands, Tick, Trouble, APART_NS};
 use alpha_bot_net::clock::mono_ns;
 use alpha_bot_wire::send::urgent;
 use alpha_bot_wire::Coins;
@@ -56,16 +56,12 @@ pub trait Keep: Send {
 /// The state file of a directory, written by a thread of its own.
 pub struct OnDisk {
     disk: real::Disk,
-    dir: PathBuf,
-    coins: Coins,
 }
 
 impl OnDisk {
     pub fn new(dir: PathBuf, coins: Coins) -> io::Result<OnDisk> {
         Ok(OnDisk {
-            disk: real::Disk::start(dir.clone(), coins.clone())?,
-            dir,
-            coins,
+            disk: real::Disk::start(dir, coins)?,
         })
     }
 }
@@ -80,12 +76,11 @@ impl Keep for OnDisk {
     }
 
     fn listed(&mut self, coins: &Coins) {
-        self.coins = coins.clone();
         self.disk.coins(coins);
     }
 
     fn last(&mut self, state: &State) -> io::Result<()> {
-        state::save(&self.dir, state, &self.coins)
+        self.disk.last(state)
     }
 }
 
@@ -113,6 +108,8 @@ pub struct Live<M: Maker, P: Pulse, K: Keep> {
     closing: bool,
     /// The clock is not known well enough: no new entry.
     unsound: bool,
+    /// The steady clock just before the wall clock of the turn under way was read.
+    wall_read: Ns,
     last_at: Ns,
     /// The hands' waits are counted on it, by the exchange's time of what is under way.
     mono: fn(Ns) -> Ns,
@@ -180,17 +177,23 @@ where
             coins: listed,
             closing: false,
             unsound: false,
+            wall_read: 0,
             last_at: 0,
             mono: monotonic,
         };
-        live.rig.hands.hold_entries(true);
+        live.hold();
         live
     }
 
     fn hold(&mut self) {
-        self.rig
-            .hands
-            .hold_entries(!self.past_in || self.closing || self.unsound);
+        let why = if self.closing {
+            Some("the program is stopping")
+        } else if !self.past_in {
+            Some("the past is not in yet")
+        } else {
+            self.unsound.then_some("clock")
+        };
+        self.rig.hands.hold_entries(why);
     }
 }
 
@@ -380,6 +383,10 @@ where
             .then(|| blind::census(&self.rig.core.bot, self.last_at.div_euclid(NS_IN_MS)))
     }
 
+    fn wall_read(&mut self, before: Ns) {
+        self.wall_read = before;
+    }
+
     fn past_in(&mut self) {
         self.past_in = true;
         self.hold();
@@ -391,6 +398,10 @@ where
 
     fn turn(&mut self, now: Ns, sink: &mut dyn Sink) -> bool {
         let now = self.tick(now);
+        // the steady clock on both sides of the wall one: before it by the thread, after it here
+        if self.wall_read > 0 && now.mono - self.wall_read > APART_NS {
+            self.rig.hands.pair_apart();
+        }
         let mut record = Turned {
             sink,
             held: &mut self.held,

@@ -1,6 +1,6 @@
 //! Public GET requests over HTTPS, one connection kept: `exchangeInfo`, the server's time, the daily archive.
 
-use rustls::pki_types::ServerName;
+use rustls::pki_types::{CertificateDer, ServerName};
 use rustls::{ClientConfig, ClientConnection, RootCertStore, StreamOwned};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::TcpStream;
@@ -13,9 +13,19 @@ pub const ARCHIVE: &str = "data.binance.vision";
 
 /// TLS with the public roots and `ring`.
 pub fn tls_config() -> Result<Arc<ClientConfig>, rustls::Error> {
-    let roots = RootCertStore {
+    tls_with(RootCertStore {
         roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
-    };
+    })
+}
+
+/// TLS that trusts one certificate (DER) and no other: a made exchange.
+pub fn tls_trusting(der: Vec<u8>) -> Result<Arc<ClientConfig>, rustls::Error> {
+    let mut roots = RootCertStore::empty();
+    roots.add(CertificateDer::from(der))?;
+    tls_with(roots)
+}
+
+fn tls_with(roots: RootCertStore) -> Result<Arc<ClientConfig>, rustls::Error> {
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let config = ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()?

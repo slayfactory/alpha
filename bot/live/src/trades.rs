@@ -17,6 +17,10 @@ const MAKER_PPM: i128 = 140;
 const TAKER_PPM: i128 = 350;
 /// Orders remembered: far over what lives at once.
 const SENT: usize = 1024;
+/// Entries sent whose arrival is not yet past.
+const FRESH: usize = 16;
+/// An order is on the exchange 0.6 ms after its blow; stamps are whole ms: a print of the blow's or the next one is before it.
+const ARRIVES_MS: i64 = 1;
 /// Rows that may wait to be written.
 const ROOM: usize = 256;
 
@@ -32,6 +36,8 @@ pub enum What {
     Unfilled,
     /// Coins closed by no order of the core's: `flags` = `guard` or `stop` (a start adds `bot`).
     Sold,
+    /// Dry: the price had passed the entry sent before it could reach the exchange, which would have refused it. A mark only.
+    Would,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -86,6 +92,9 @@ struct Sent {
 struct Meta {
     rules: Rules,
     old: bool,
+    /// Dry: the latest print (stamp, price), and the latest of an earlier millisecond.
+    last: (i64, Px),
+    before: (i64, Px),
 }
 
 struct Rows {
@@ -96,6 +105,8 @@ struct Rows {
     /// Rows the queue had no room for.
     lost: u64,
     tally: Tally,
+    /// Dry only: the entries just sent.
+    fresh: Option<[Option<(Sent, Px)>; FRESH]>,
 }
 
 impl Rows {
@@ -205,6 +216,16 @@ impl Rows {
                     flags,
                     (o.id.0, 0),
                 );
+                let met = self.met(coin, send_ms.saturating_add(ARRIVES_MS));
+                let found = self.sent.iter().flatten().find(|s| s.id == o.id);
+                let sent = found.map(|s| (*s, met));
+                if let Some(free) = self
+                    .fresh
+                    .as_mut()
+                    .and_then(|f| f.iter_mut().find(|s| s.is_none()))
+                {
+                    *free = sent;
+                }
             }
         }
     }
@@ -290,6 +311,56 @@ impl Rows {
         }
     }
 
+    /// Dry: the price an entry would have met, from what was heard of its coin when it was sent.
+    fn met(&self, coin: u16, arrival_ms: i64) -> Px {
+        let m = self
+            .meta
+            .get(usize::from(coin))
+            .copied()
+            .unwrap_or_default();
+        if m.last.0 <= arrival_ms {
+            m.last.1
+        } else {
+            m.before.1
+        }
+    }
+
+    /// Dry: a print moves the price the entries just sent would meet; one stamped after their arrival decides them.
+    fn passed(&mut self, coin: u16, px: Px, t_ms: i64) {
+        for i in 0..FRESH {
+            let Some(Some((s, met))) = self.fresh.as_ref().and_then(|f| f.get(i)).copied() else {
+                continue;
+            };
+            if s.coin != coin {
+                continue;
+            }
+            let late = t_ms > s.send_ms.saturating_add(ARRIVES_MS);
+            if let Some(to) = self.fresh.as_mut().and_then(|f| f.get_mut(i)) {
+                *to = (!late).then_some((s, px));
+            }
+            let beyond = match s.side {
+                Side::Long => met != 0 && met < s.px,
+                Side::Short => met > s.px,
+            };
+            if late && beyond {
+                let tag = (s.id.0, 0);
+                let flags = "would be refused";
+                self.row(
+                    What::Would,
+                    coin,
+                    s.side,
+                    t_ms,
+                    s.px,
+                    s.qty,
+                    s.send_ms,
+                    0,
+                    flags,
+                    tag,
+                );
+            }
+        }
+    }
+
     fn see(&mut self, bot: &mut Bot, t: Timed, out: &Out) {
         let mut ms = t.at.div_euclid(NS_IN_MS);
         let mut answer = None;
@@ -300,8 +371,19 @@ impl Rows {
         } else if let Event::Position { stamp_ms, .. } = t.ev {
             ms = stamp_ms;
         }
+        if let Event::Print(p) = t.ev {
+            if let Some(m) = self.meta.get_mut(usize::from(p.coin.0)) {
+                if p.t_ms > m.last.0 {
+                    m.before = m.last;
+                }
+                m.last = (p.t_ms, p.px);
+            }
+        }
         // before the closes: an exit may be sent and filled by one event
         self.sent(bot, out);
+        if let Event::Print(p) = t.ev {
+            self.passed(p.coin.0, p.px, p.t_ms);
+        }
         for note in out.notes() {
             let Note::Closed {
                 entry,
@@ -400,6 +482,7 @@ impl Kept {
                 out: VecDeque::with_capacity(ROOM),
                 lost: 0,
                 tally: Tally::default(),
+                fresh: None,
             },
         }
     }
@@ -408,12 +491,17 @@ impl Kept {
     pub fn set_rules(&mut self, coin: Coin, rules: Rules, old: bool) {
         self.bot.set_rules(coin, rules);
         if let Some(m) = self.rows.meta.get_mut(usize::from(coin.0)) {
-            *m = Meta { rules, old };
+            (m.rules, m.old) = (rules, old);
         }
     }
 
     pub fn row(&mut self) -> Option<Row> {
         self.rows.out.pop_front()
+    }
+
+    /// Dry: mark the entries the price had passed on their arrival.
+    pub fn mark_passed(&mut self) {
+        self.rows.fresh = Some([None; FRESH]);
     }
 
     /// Orders the core gave, and those of them with their last row.

@@ -213,7 +213,12 @@ fn parse(body: &str, coins: &Coins) -> Option<State> {
 }
 
 pub fn save(dir: &Path, state: &State, coins: &Coins) -> io::Result<()> {
-    let tmp = dir.join("state.tmp");
+    save_through(dir, "state.tmp", state, coins)
+}
+
+/// The same through a temporary file of the caller's own: two writers never share one.
+pub fn save_through(dir: &Path, tmp: &str, state: &State, coins: &Coins) -> io::Result<()> {
+    let tmp = dir.join(tmp);
     let mut f = std::fs::File::create(&tmp)?;
     f.write_all(write(state, coins).as_bytes())?;
     f.sync_all()?;
