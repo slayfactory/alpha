@@ -895,6 +895,39 @@ fn a_kill_and_a_restart_with_a_lot_open_end_flat_with() {
     assert!(sold > 0, "{:?}", w.told.restart_rows);
 }
 
+#[test]
+fn a_refused_start_leaves_the_state_file_as_it_was() {
+    made_key::in_use(a_refused_start_leaves_the_state_file_as_it_was_with);
+}
+
+fn a_refused_start_leaves_the_state_file_as_it_was_with() {
+    let before = State {
+        run: 3,
+        written_ms: START_MS - 1_000,
+        ..State::default()
+    };
+    // refused for a stranger's trade, and ended before anything was heard
+    for stranger in [true, false] {
+        let (x, wire, saved) = (exchange(), Arc::default(), Saved::default());
+        *lock(&saved.0) = Some(before);
+        if stranger {
+            lock(&x).income = format!(r#"[{{"symbol":"{NAME}","time":{START_MS}}}]"#);
+        }
+        let core = program(&x, &wire, 8, &saved);
+        let mut w = World::new(x, wire, core, START_MS, 0);
+        if stranger {
+            w.run_ms(500);
+            assert!(w.engine.core().refused(), "{:?}", w.told.alarms);
+        }
+        let World { engine, shared, .. } = w;
+        shared.stop.store(true, Relaxed);
+        engine.run(None).finish().expect("finished");
+        let after = lock(&saved.0).expect("a state");
+        let kept = (after.run, after.written_ms, after.mark_ms);
+        assert_eq!(kept, (3, before.written_ms, 0), "stranger {stranger}");
+    }
+}
+
 /// (market, buy, price, quantity) of an order, in the order sent.
 type Sent = Arc<Mutex<Vec<(bool, bool, Px, Qty)>>>;
 

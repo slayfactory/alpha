@@ -127,6 +127,8 @@ pub struct Exchange {
     pub last: Vec<Px>,
     pub orders: Vec<Order>,
     pub algos: Vec<Algo>,
+    /// The rows of the account's commissions.
+    pub income: String,
     /// Whether a stop's number once taken is refused for ever (-4116), and the numbers taken.
     pub spent: bool,
     pub had: Vec<String>,
@@ -181,6 +183,7 @@ impl Exchange {
             last: vec![0; n],
             orders: Vec::new(),
             algos: Vec::new(),
+            income: "[]".into(),
             spent: false,
             had: Vec::new(),
             countdowns: Vec::new(),
@@ -778,7 +781,7 @@ impl Exchange {
             ("GET", "/fapi/v1/openOrders") => (200, self.list_open()),
             ("GET", "/fapi/v1/userTrades") => (200, self.list_trades(&param("symbol"))),
             ("GET", "/fapi/v3/positionRisk") => (200, self.list_positions()),
-            ("GET", "/fapi/v1/income") => (200, "[]".into()),
+            ("GET", "/fapi/v1/income") => (200, self.income.clone()),
             ("GET", "/fapi/v1/openAlgoOrders") => (200, self.list_algos()),
             ("POST", "/fapi/v1/algoOrder") => {
                 let coin = self.coin(&param("symbol")).expect("a symbol");

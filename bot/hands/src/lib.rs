@@ -627,6 +627,12 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         self.desk.check_since = None;
     }
 
+    /// Is the account known to be ours: the trades since the state file have been looked at and none is a stranger's. Until then,
+    /// and after a refusal for good, the state file is not written: its time and mark are what the next start looks from.
+    pub fn checked(&self) -> bool {
+        self.desk.check_since.is_none() && !self.desk.refused
+    }
+
     /// The account was not ours: the program should end.
     pub fn refused(&self) -> bool {
         self.desk.refused

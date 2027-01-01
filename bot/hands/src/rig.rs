@@ -158,7 +158,7 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
             self.event(clock, now.mono, record);
         }
         let risk = self.core.risk();
-        if self.hands.unwritten() || risk != self.written {
+        if self.hands.checked() && (self.hands.unwritten() || risk != self.written) {
             let state = State {
                 risk,
                 ledger: *self.hands.ledger(),

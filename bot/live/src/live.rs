@@ -459,6 +459,11 @@ where
     }
 
     fn finish(&mut self) -> io::Result<()> {
+        // a start that was refused, or ended before it heard anything, leaves the file as it found it: a time of 0 written
+        // there would switch the check of strangers' trades off
+        if !self.rig.hands.checked() || self.last_at == 0 {
+            return Ok(());
+        }
         let state = State {
             risk: self.rig.core.bot.risk(),
             ledger: *self.rig.hands.ledger(),
