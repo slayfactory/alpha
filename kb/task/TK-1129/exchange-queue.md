@@ -213,8 +213,8 @@ our reading of the exchange's order, its page not opened; H-649's refusal is jud
 Data: `exchange-queue/entries.tsv`, `entries-full.tsv`, `entries-count.tsv`; glue `tools/p42/tk1129/xent.sh` (srv, 22 min). Run again on the
 CI-green head `65b475cf1`: every row the same.
 
-**Next:** on February - July only, count whether anything known at the fill (the speed of the fall from 4 % to the level, the
-prints in it) tells a flying fill from one at the end in H-649; H-650 is not worth another cell as it is.
+**Next (done in round 3 below):** what is known at the send does not tell a flying fill; H-650 is not worth another cell as it
+is.
 
 ## H-649 round 3: can the fall be told at 4 %, or the place be set deeper (1.01)
 
@@ -284,6 +284,98 @@ cost about nothing and the fall is lowest at both flights. **It is not the $ max
 July). To be read once: 1 October - 18 December, F = 4 and 11; August - September and 19 - 29.12 as a picture only. Already seen
 before the rule: round 2's 5 % rows on all days, and the whole year's counts of fills and flying per level (no $).
 
+### The rule read (once, 1 October - 18 December); the other periods are pictures
+
+Fall % / risk-reward / $ / lots, each period its own deposit and brake. February - July is where the rule was fixed.
+
+**1 October - 18 December (the reading)**
+
+| | all | long | short |
+|---|---|---|---|
+| **rule, 8 %, F = 4** | 7.0 / 1.64 / 594 / 190 | 5.1 / 1.87 / 330 / 102 | 5.8 / 1.40 / 264 / 88 |
+| **rule, 8 %, F = 11** | 6.4 / 1.70 / 433 / 160 | 3.8 / 1.92 / 205 / 84 | 4.1 / 1.48 / 228 / 76 |
+| before: 5 %, F = 4 | 9.3 / 1.82 / 1 047 / 751 | 9.7 / 1.56 / 440 / 390 | 5.8 / 2.14 / 607 / 361 |
+| before: 5 %, F = 11 | 15.1 / 1.62 / 398 / 618 | 11.0 / 1.54 / 225 / 339 | 6.8 / 1.71 / 173 / 280 |
+| version 4 (4,8) | 7.2 / 1.99 / 1 482 / 472 | 4.4 / 2.08 / 877 / 229 | 8.4 / 1.89 / 605 / 242 |
+| version 4 (8,8) | 8.1 / 1.87 / 862 / 398 | 4.9 / 2.04 / 590 / 194 | 8.7 / 1.67 / 272 / 203 |
+| version 4 (11,8) low | 6.5 / 1.89 / 452 / 200 | 5.5 / 2.22 / 357 / 118 | 6.8 / 1.43 / 95 / 82 |
+
+**February - July (where it was fixed)**
+
+| | all | long | short |
+|---|---|---|---|
+| **rule, 8 %, F = 4** | 6.3 / 1.95 / 1 258 / 532 | 8.1 / 1.88 / 873 / 312 | 5.9 / 2.02 / 385 / 220 |
+| **rule, 8 %, F = 11** | 6.3 / 1.87 / 916 / 452 | 7.5 / 1.94 / 641 / 260 | 5.0 / 1.76 / 274 / 192 |
+| before: 5 %, F = 4 | 9.4 / 1.57 / 2 543 / 2 580 | 9.1 / 1.53 / 1 729 / 1 571 | 11.1 / 1.63 / 814 / 1 009 |
+| before: 5 %, F = 11 | 10.4 / 1.47 / 1 168 / 1 998 | 10.2 / 1.42 / 734 / 1 181 | 10.3 / 1.55 / 434 / 817 |
+| version 4 (4,8) | 8.1 / 1.84 / 4 793 / 1 479 | 8.0 / 1.87 / 3 118 / 897 | 7.7 / 1.80 / 1 675 / 582 |
+| version 4 (8,8) | 9.4 / 1.72 / 3 152 / 1 287 | 7.8 / 1.72 / 1 954 / 766 | 7.2 / 1.71 / 1 198 / 521 |
+| version 4 (11,8) low | 7.6 / 1.68 / 1 332 / 620 | 5.5 / 1.71 / 839 / 368 | 8.5 / 1.63 / 493 / 252 |
+
+**August - September and 19 - 29.12 (picture)**
+
+| | all | long | short |
+|---|---|---|---|
+| **rule, 8 %, F = 4** | 6.1 / 1.90 / 488 / 250 | 4.9 / 2.02 / 306 / 147 | 6.6 / 1.74 / 183 / 103 |
+| **rule, 8 %, F = 11** | 8.3 / 1.45 / 119 / 224 | 8.1 / 1.41 / 39 / 129 | 5.2 / 1.50 / 80 / 95 |
+| before: 5 %, F = 4 | 8.2 / 1.57 / 469 / 984 | 15.4 / 1.60 / 252 / 599 | 6.4 / 1.53 / 218 / 386 |
+| before: 5 %, F = 11 | 10.8 / 1.60 / 268 / 820 | 14.1 / 1.55 / 131 / 498 | 4.8 / 1.70 / 136 / 323 |
+| version 4 (4,8) | 7.6 / 1.87 / 1 754 / 617 | 4.8 / 1.90 / 1 248 / 403 | 7.3 / 1.80 / 507 / 214 |
+| version 4 (8,8) | 7.9 / 1.91 / 1 125 / 530 | 6.3 / 1.92 / 786 / 338 | 5.9 / 1.90 / 339 / 191 |
+| version 4 (11,8) low | 6.1 / 1.81 / 791 / 302 | 6.3 / 1.69 / 528 / 208 | 3.2 / 2.10 / 263 / 94 |
+
+**1 February - 29.12 (picture)**
+
+| | all | long | short |
+|---|---|---|---|
+| **rule, 8 %, F = 4** | 7.0 / 1.88 / 2 320 / 972 | 8.1 / 1.92 / 1 496 / 561 | 6.6 / 1.81 / 824 / 411 |
+| **rule, 8 %, F = 11** | 8.3 / 1.79 / 1 442 / 835 | 8.1 / 1.90 / 878 / 472 | 5.8 / 1.64 / 564 / 363 |
+| before: 5 %, F = 4 | 9.4 / 1.63 / 4 052 / 4 316 | 15.4 / 1.57 / 2 423 / 2 560 | 11.1 / 1.72 / 1 628 / 1 756 |
+| before: 5 %, F = 11 | 15.1 / 1.54 / 1 811 / 3 437 | 13.6 / 1.48 / 1 069 / 2 018 | 10.3 / 1.62 / 742 / 1 420 |
+| version 4 (4,8) | 8.1 / 1.88 / 8 008 / 2 568 | 8.0 / 1.92 / 5 239 / 1 530 | 8.4 / 1.82 / 2 769 / 1 038 |
+| version 4 (8,8) | 9.4 / 1.78 / 5 091 / 2 215 | 7.8 / 1.82 / 3 318 / 1 300 | 8.7 / 1.72 / 1 773 / 915 |
+| version 4 (11,8) low | 7.6 / 1.75 / 2 556 / 1 122 | 6.3 / 1.79 / 1 710 / 694 | 8.5 / 1.68 / 846 / 428 |
+
+By month, all sides (one deposit, 1.02 - 29.12):
+
+| month | rule F = 4 | rule F = 11 | 5 %, F = 4 | version 4 (4,8) | (8,8) | (11,8) low |
+|---|---|---|---|---|---|---|
+| 02 | 5.8 / 1.91 / 39 / 40 | 5.3 / 1.76 / 55 / 37 | 7.4 / 1.64 / 110 / 201 | 5.1 / 1.77 / 257 / 96 | 6.2 / 1.79 / 194 / 84 | 3.1 / 1.89 / 170 / 56 |
+| 03 | 3.6 / 2.04 / 175 / 58 | 2.4 / 2.39 / 108 / 45 | 8.4 / 1.90 / 283 / 260 | 7.0 / 1.68 / 459 / 157 | 7.1 / 1.68 / 225 / 125 | 7.5 / 1.34 / 34 / 66 |
+| 04 | 5.2 / 1.84 / 404 / 146 | 4.9 / 1.70 / 340 / 124 | 9.4 / 1.58 / 612 / 695 | 5.2 / 1.89 / 1 401 / 448 | 8.0 / 1.76 / 958 / 391 | 6.0 / 1.71 / 495 / 182 |
+| 05 | 3.8 / 1.37 / 219 / 67 | 3.5 / 1.23 / 136 / 52 | 6.5 / 1.39 / 515 / 340 | 5.9 / 1.58 / 955 / 187 | 5.9 / 1.67 / 677 / 161 | 4.2 / 1.56 / 246 / 63 |
+| 06 | 5.3 / 2.16 / 326 / 137 | 4.8 / 2.02 / 219 / 120 | 8.8 / 1.54 / 775 / 672 | 7.1 / 1.73 / 1 148 / 366 | 9.4 / 1.55 / 769 / 326 | 7.3 / 1.48 / 284 / 147 |
+| 07 | 6.3 / 2.31 / 96 / 84 | 6.3 / 2.29 / 58 / 74 | 7.7 / 1.45 / 248 / 413 | 8.1 / 2.14 / 562 / 225 | 8.3 / 1.77 / 318 / 200 | 7.2 / 1.67 / 90 / 105 |
+| 08 | 6.1 / 1.78 / 252 / 105 | 7.0 / 1.46 / 90 / 83 | 8.0 / 1.60 / 327 / 442 | 5.6 / 2.00 / 898 / 300 | 6.4 / 1.90 / 633 / 257 | 6.1 / 2.03 / 438 / 147 |
+| 09 | 5.6 / 1.87 / 120 / 121 | 8.3 / 1.26 / -19 / 116 | 8.2 / 1.43 / 63 / 446 | 7.6 / 1.80 / 640 / 263 | 7.9 / 1.91 / 330 / 225 | 4.8 / 1.72 / 323 / 138 |
+| 10 | 3.4 / 1.96 / 322 / 87 | 3.2 / 1.74 / 163 / 66 | 6.5 / 1.93 / 726 / 370 | 7.2 / 2.25 / 820 / 243 | 8.1 / 2.19 / 429 / 199 | 5.0 / 2.14 / 285 / 102 |
+| 11 | 2.3 / 1.56 / 189 / 40 | 2.3 / 1.65 / 134 / 34 | 4.4 / 1.72 / 289 / 181 | 3.0 / 2.06 / 443 / 100 | 4.6 / 1.71 / 267 / 82 | 2.3 / 1.72 / 80 / 31 |
+| 12 | 7.0 / 1.44 / 179 / 87 | 6.4 / 1.52 / 158 / 84 | 9.3 / 1.48 / 104 / 297 | 6.8 / 1.59 / 425 / 184 | 7.0 / 1.50 / 290 / 166 | 6.5 / 1.50 / 110 / 85 |
+
+**Flying fills, before (5 %) -> after (8 %)**, share of fills and their $ (per lot, no deposit):
+
+| | February - July | 1.10 - 18.12 | August - September, 19 - 29.12 | worst lot, $ |
+|---|---|---|---|---|
+| F = 4 | 48 % (-2 823) -> 41 % (-3) | 45 % (-707) -> 32 % (-9) | 48 % (-1 240) -> 42 % (28) | -38.44 -> -17.04 |
+| F = 11 | 54 % (-2 573) -> 47 % (-86) | 60 % (-747) -> 42 % (-2) | 58 % (-1 062) -> 53 % (-55) | -33.59 -> -17.04 |
+
+Worst lot of version 4 in the same model: -27.21 $ at (4,8), -29.64 at (8,8).
+
+**What is read.** On 1 October - 18 December the flying fills under the rule cost about nothing (-9 | -2 $, against -707 | -747 at
+5 %), as on the days it was fixed on; the fills are still flying in 32 | 42 % of cases (39 | 47 % on February - July), so **his
+"whole or not at all" is not reached: what changes is that a flying fill no longer loses**, likely because it fills deeper and
+its stop is a quarter of a longer stick (a guess, not traced). The price is the money: the rule's 594 | 433 $ against 1 047 |
+398 at 5 % and 1 482 (4,8), 862 (8,8), 452 (11,8) low. Its fall (7.0 | 6.4 %) is about version 4's (6.5 - 8.1); its worst lot is the
+smallest of all the rows. The August - September picture at F = 11 is weak: 119 $, September -19 $.
+
+**What a resting order cannot see:** anything after the print that sent it - the prints and $ between 4 % and its level, how
+fast the book is being eaten, whether other coins fall with it, the extreme it will reach. It is filled by whatever reaches it;
+the only choices are the place, made at 4 %, and the 1 s it stands (a cancel needs the road again and was not counted).
+
+Data: `exchange-queue/grid-feb-jul.tsv`, `rule-read.tsv`; `tools/p42/tk1129/xent3.sh` (`pass` 27 min, `feb-jul` 4 min),
+`xent pick` / `xent worst`. The rule was committed (`46fd87eb0`) before October - December was dealt. Not verified by a second
+reader; exit model without a book; **H-649's refusal by the last print, not the quotes.**
+
 ## How
 
 srv `/root/tk1129-xq`, no engine pass, engine lock not taken. `tools/p42/tk1129/exchange-queue*.sh` + `.rows`:
@@ -298,7 +390,8 @@ Open:
 - 3c on February - July: unit `tk1129-xqx-fj2` writes `x6/`, then `xq stop35` over all four ranges (`-final.sh c`, its `RS`
   without 19 - 29.12: books of that block miss a moment, `MAVIAUSDT hour 499547`); the 0 ms bound needs a walk with stop 100.
 - 3a under (11,8): needs lots of a send at the first 2 % back.
-- H-650, H-649: counted (section above).
+- H-650, H-649: counted, three rounds (sections above). Next for H-649: a critic reads round 3; then the cancel of the resting
+  order by what is seen after the send (the speed of the prints toward the level), February - July.
 - Item 6, H-653 (owner: «Слушай а ты уверен что у нас стоп должен был быть там в реальной сделке?»): stop s = 0.25 x
   |extreme known at the news of the FILL / reference - 1| against today's (extreme at the send), size unchanged, same lots,
   (4,4) and (11,8), version 4 to 31.12: fall, R:R, $, long / short; stick's growth during the wait (0, < 0.5, 0.5 - 1, > 1
