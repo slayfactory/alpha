@@ -2716,6 +2716,7 @@ fn an_old_list_replaces_no_good_stop() {
         ));
         let mut bare = 0;
         h.step(500);
+        let stood = h.w.borrow().algos.clone();
         for _ in 0..180_000 {
             h.step(1);
             bare += i32::from(!h.w.borrow().stands("BTCUSDT", true));
@@ -2727,7 +2728,10 @@ fn an_old_list_replaces_no_good_stop() {
             ids.map(String::from).collect()
         };
         assert_eq!(bare, 0, "lag {lag}: {:?}", h.w.borrow().rest);
-        assert!(ids.windows(2).all(|p| p[0] == p[1]), "lag {lag}: {ids:?}");
+        // at most one new number was tried, and refused for the side's standing stop
+        let other = ids.iter().filter(|&id| *id != ids[0]).count();
+        assert!(other <= 1, "lag {lag}: {ids:?}");
+        assert_eq!(h.w.borrow().algos, stood, "lag {lag}: {ids:?}");
         assert!(bare_alarms(&h).is_empty(), "lag {lag}: {:?}", h.alarms());
         assert_eq!(posts(&h, "algoOpenOrders"), 0);
         h.act(&order(f + 2, Kind::Market, 1));

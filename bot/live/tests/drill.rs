@@ -396,7 +396,7 @@ impl Around for Made {
     }
 
     fn post(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
-        if self.0.spoils(Spoil::CountdownDead) {
+        if path.contains("countdown") && self.0.spoils(Spoil::CountdownDead) {
             return Ok((200, b"{}".to_vec()));
         }
         let (status, body) = self.0.x.borrow_mut().rest("POST", path);

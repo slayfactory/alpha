@@ -1107,9 +1107,8 @@ where
             self.until(5_000, |_| false);
         };
         if status == 200 {
-            return Ok(format!(
-                "a cancelled stop's number is taken again (the exchange answered 200); the long's stop stands"
-            ));
+            let text = "a cancelled stop's number is taken again (the exchange answered 200); the long's stop stands";
+            return Ok(text.into());
         }
         let bare = (self.now() - from) / NS_IN_MS;
         // the hands tell that it was not there: expected here, and no alarm of the drill's
