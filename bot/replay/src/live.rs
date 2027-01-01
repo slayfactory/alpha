@@ -702,9 +702,20 @@ impl<'a> Reader<'a> {
         if saved.is_none() && off < near(r) {
             return None;
         }
-        let tick = match self.grid_of(&r.coin, r.ms) {
-            Some(grid) => Some(grid.at(r.ms)),
-            None => saved,
+        // A file finer than the day's grid is not believed: the price is held to the grid. `held` says whose tick it is.
+        let (tick, held) = match self.grid_of(&r.coin, r.ms) {
+            Some(g) if saved.is_some() && g.changed().is_none() && g.day > g.tick => {
+                (Some(g.day), "the day's grid, coarser than the saved tick,")
+            }
+            Some(g) => {
+                let held = match g.at(r.ms) {
+                    t if saved == Some(t) => "the saved tick",
+                    _ if saved.is_some() => "the tick in force by the prints",
+                    _ => "the day's grid",
+                };
+                (Some(g.at(r.ms)), held)
+            }
+            None => (saved, "the saved tick"),
         };
         let by_it = tick.filter(|&t| theirs.price == toward_extreme(r.side, s.extreme, t));
         match by_it {
@@ -717,12 +728,15 @@ impl<'a> Reader<'a> {
                 };
                 Some(Verdict::Named(why.to_string()))
             }
-            None if saved.is_some() => {
-                let why = "the order's price: not by the exchange's tick of that day";
-                Some(Verdict::Unexplained(why.to_string()))
-            }
             _ => {
-                let why = "the order's price differs".to_string();
+                let why = match tick.filter(|_| by_it.is_none()) {
+                    Some(t) => format!(
+                        "the order's price differs: by {held} {} it is {}; look up the coin's tick of that day",
+                        rows::fixed(t),
+                        rows::fixed(toward_extreme(r.side, s.extreme, t))
+                    ),
+                    None => "the order's price differs".to_string(),
+                };
                 Some(Verdict::Unexplained(why))
             }
         }
@@ -1410,7 +1424,7 @@ pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
             s,
             "{date}: {kept}, {not} of {of} sends not listened to ({share} %){}",
             if unticked.contains(date) {
-                ", NO TICK FILE: its prices are held to our replay alone"
+                ", NO TICK FILE: a price off ours is held to the prints' grid"
             } else {
                 ""
             }
