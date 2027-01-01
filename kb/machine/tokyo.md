@@ -28,6 +28,12 @@ ssh -i $K -o UserKnownHostsFile=$H -o "ProxyCommand=ssh -i $K -o UserKnownHostsF
 `admin` has `sudo`; the bot is the user `bot` (`/home/bot`, closed to others). Binaries are built on srv and copied in.
 Amazon from the PC: profile `claude`, region `ap-northeast-1`, instance tag `Name=bot`.
 
+The run without money is the unit `bot-dry` (started with the machine); every run has its folder under `/home/bot/run/`. srv reads that roof, and
+only it, by a key of its own: `rsync -a --append -e "ssh -i /root/.ssh/bot-read" bot@18.178.158.100:/ /root/bot-page/run/`.
+
+Measured in the first minutes (1.01.2027, 10:31 - 10:32 UTC, build 5a6bccc7d): a print is 1.6 - 1.9 ms old when it arrives (99 of 100 under 4.5 ms),
+52 s of warm-up, 70 MB of memory, 7 % of one core.
+
 ## Pitfalls
 
 - The key's private half was made here (`/home/bot/ed.pem`) and never leaves the machine; only the public text goes to the exchange.
