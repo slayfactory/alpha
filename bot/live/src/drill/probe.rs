@@ -604,7 +604,9 @@ where
 
     /// Never more than two orders' worth.
     fn may_open(&mut self, cid: &str, qty: Qty) -> Result<(), String> {
-        let limit = 2 * self.size()? + self.plan.step;
+        // a tenth over: one order is counted in coins at each send, and the price moves between two of them
+        let one = self.size()?;
+        let limit = 2 * one + one / 10;
         if self.open_coins() + qty > limit {
             return Err(format!(
                 "this order would put more than two orders out ({} coins open)",
@@ -1108,10 +1110,16 @@ where
         }
     }
 
-    /// The first print at or under the level read after `from`.
-    fn touch(&self, trigger: Px, from: Ns) -> Option<Print> {
-        let new = self.prints.iter().filter(|p| p.at >= from);
-        new.copied().find(|p| p.px <= trigger)
+    /// The first print at or under the level that the stop could see: stamped after the stream's word that it was taken, or,
+    /// without that word, read after its `POST` was answered.
+    fn touch(&self, trigger: Px, stop: &Algo) -> Option<Print> {
+        let taken = self.state_t(&stop.cid, "NEW");
+        let seen = |p: &&Print| match taken {
+            Some(t) => p.t > t,
+            None => p.at >= stop.back,
+        };
+        let found = self.prints.iter().filter(seen).find(|p| p.px <= trigger);
+        found.copied()
     }
 
     fn fires_bare(&mut self) -> Result<(), String> {
@@ -1128,9 +1136,8 @@ where
                     told = Some((format!("not taken: {}", stop.word()), String::new()));
                     break;
                 }
-                let from = stop.sent;
-                self.until(TOUCH_MS, |p| p.touch(trigger, from).is_some());
-                let Some(print) = self.touch(trigger, from) else {
+                self.until(TOUCH_MS, |p| p.touch(trigger, &stop).is_some());
+                let Some(print) = self.touch(trigger, &stop) else {
                     self.drop_algo(&stop.cid)?;
                     continue;
                 };
@@ -1203,9 +1210,8 @@ where
                         break;
                     }
                 }
-                let from = stop.sent;
-                self.until(TOUCH_MS, |p| p.touch(trigger, from).is_some());
-                let Some(print) = self.touch(trigger, from) else {
+                self.until(TOUCH_MS, |p| p.touch(trigger, &stop).is_some());
+                let Some(print) = self.touch(trigger, &stop) else {
                     self.flatten()?;
                     continue;
                 };
@@ -1287,9 +1293,8 @@ where
             let (trigger, stop) = self.arm(2 * qty)?;
             let mut word = format!("not taken: {}", stop.word());
             if stop.taken() {
-                let from = stop.sent;
-                self.until(TOUCH_MS, |p| p.touch(trigger, from).is_some());
-                if self.touch(trigger, from).is_some() {
+                self.until(TOUCH_MS, |p| p.touch(trigger, &stop).is_some());
+                if self.touch(trigger, &stop).is_some() {
                     self.wait(NEWS_MS);
                     let filled = self.fills(&stop.cid).len();
                     word = format!(
@@ -1502,6 +1507,7 @@ where
                 let got = self.answer(&o.id).map(|a| a.v["result"].clone());
                 let got = got.unwrap_or(Value::Null);
                 let price = number(&got["price"]).filter(|&p| p > 0);
+                let price = price.or_else(|| self.price_told(&o.cid));
                 let t = got["updateTime"].as_i64();
                 let at_book = t.map(|t| self.book_at(t)).unwrap_or_default();
                 // QUEUE joins our side, OPPONENT_5 takes the other one's fifth level: four ticks past its best on a full book
@@ -1546,6 +1552,14 @@ where
             self.tell(&line);
         }
         Ok(())
+    }
+
+    /// The price the account's stream names for an order.
+    fn price_told(&self, cid: &str) -> Option<Px> {
+        self.events
+            .iter()
+            .filter(|e| e.v["e"] == "ORDER_TRADE_UPDATE" && e.v["o"]["c"] == cid)
+            .find_map(|e| number(&e.v["o"]["p"]).filter(|&p| p > 0))
     }
 
     // ---- (e) one name, two connections
