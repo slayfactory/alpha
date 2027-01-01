@@ -30,19 +30,19 @@ h2{font:inherit;color:var(--dim);margin:18px 0 0;padding-bottom:4px;border-botto
 .r{display:grid;gap:0 10px;padding:2px 0;white-space:nowrap;border-bottom:1px solid var(--line)}
 .r>*{overflow:hidden;text-overflow:ellipsis}
 .n{text-align:right}
-.tr{grid-template-columns:104px minmax(0,.8fr) 40px 76px 52px 82px 70px 60px 58px minmax(0,1.4fr) 50px}
+.tr{grid-template-columns:104px minmax(0,.8fr) 40px 76px 52px 76px 58px minmax(0,1.4fr) 54px}
 .op{grid-template-columns:104px minmax(0,1fr) 40px 84px 62px 84px 110px}
 .head{color:var(--dim)}
 .pages{display:flex;gap:16px;align-items:center;padding-top:6px;color:var(--dim)}
-.day{padding:6px 0;border-bottom:1px solid var(--line)}.day b{font-weight:400}
+.dy{grid-template-columns:90px repeat(5,minmax(0,110px))}
 .al{display:flex;gap:10px}.al time{color:var(--dim);white-space:nowrap}
 @media (max-width:700px){
   #main b{font-size:24px}
-  .head{display:none}
-  .tr{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"coin side net" "in px usd" "out opx fee" "how how bt"}
+  .head{display:none}.dy.head{display:grid;white-space:normal;align-items:end}.dy{grid-template-columns:80px .7fr repeat(4,minmax(0,1fr));gap:0 6px}
+  .tr{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"coin side net" "in px opx" "how bt usd"}
   .op{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"coin side usd" "in px stop" "taken taken taken"}
   .tr .t-coin,.op .t-coin{grid-area:coin}.tr .t-side,.op .t-side{grid-area:side}.t-in{grid-area:in;color:var(--dim)}.t-px{grid-area:px;text-align:right}
-  .tr .t-usd{grid-area:usd}.op .t-usd{grid-area:usd}.t-out{grid-area:out;color:var(--dim)}.t-opx{grid-area:opx;text-align:right}.t-fee{grid-area:fee;color:var(--dim)}
+  .tr .t-usd{grid-area:usd}.op .t-usd{grid-area:usd}.t-opx{grid-area:opx;text-align:right}
   .t-net{grid-area:net}.t-how{grid-area:how;color:var(--dim)}.t-bt{grid-area:bt;text-align:right}.t-stop{grid-area:stop}.t-taken{grid-area:taken;color:var(--dim)}
   .r .lab::before{content:attr(data-l) " ";color:var(--dim)}
 }
@@ -52,7 +52,6 @@ h2{font:inherit;color:var(--dim);margin:18px 0 0;padding-bottom:4px;border-botto
 <header>
   <nav><a href="index.html#deals">Сделки</a><a href="index.html#equity">Эквити</a><a href="bot.html" aria-current="page">Бот</a></nav>
   <select id="src" aria-label="Чей бот показывать"><option value="live">деньги</option><option value="dry">без денег</option><option value="tokyo">без денег, Токио</option></select>
-  <span class="dim">время GMT+4</span>
 </header>
 <main>
   <div id="bad" role="alert" hidden></div>
@@ -61,11 +60,11 @@ h2{font:inherit;color:var(--dim);margin:18px 0 0;padding-bottom:4px;border-botto
     <div id="state"></div>
     <div id="main"></div>
     <div id="sub"></div>
-    <h2>Открытые позиции</h2><div id="open"></div>
+    <section id="op-s"><h2>Открыто</h2><div id="open"></div></section>
     <h2>Сделки</h2><div id="trades"></div>
     <div class="pages" id="pages"><button id="prev">← новее</button><span id="page"></span><button id="next">старее →</button></div>
-    <section id="al-s"><h2>Тревоги за сутки</h2><div id="alarms"></div></section>
-    <section id="days-s"><h2>Рядом с бектестом</h2><div id="days"></div></section>
+    <section id="al-s"><h2>Тревоги</h2><div id="alarms"></div></section>
+    <section id="days-s"><h2>Бектест</h2><div id="days"></div></section>
   </div>
 </main>
 <script>
@@ -87,8 +86,7 @@ let data=null,age=0,page=0,src=null,failed=null;
 try{src=localStorage.getItem('bot-src')}catch{}
 
 function stats(j){
-  const who=j.money?'с деньгами':'без денег';
-  $('state').textContent=(j.alive?'Бот работает':j.stopped?'Бот остановлен':'Бот молчит')+' · '+who+' · на счету '+num(j.account)+' $';
+  $('state').textContent=(j.alive?'Работает':j.stopped?'Остановлен':'Молчит')+' · '+num(j.account)+' $';
   const box=(name,value,cl,small)=>{const d=el('div'),b=el('b',cl,value);d.append(el('span',null,name),b);if(small)b.append(el('i',null,' '+small));return d};
   $('main').replaceChildren(
     box('Падение',num(j.fall)+' $',null,num(j.fall_pct,1)+' %'),
@@ -98,59 +96,55 @@ function stats(j){
   const s=(name,value)=>{const d=el('span',null,name+' ');d.append(el('b',null,value));return d};
   $('sub').replaceChildren(
     s('Сделок',j.n),s('в плюс',j.n?num(j.wins/j.n*100,0)+' %':'—'),
-    s('Заявки сегодня: отправлено',j.orders.sent),s('налито',j.orders.filled),s('не налито',j.orders.missed),
-    el('span',null,'Проценты — от '+num(j.start,0)+' $ на старте запуска. На счету — старт и результат сделок бота, биржу об этом не спрашиваем.'));
+    s('заявок сегодня',j.orders.sent),s('налито',j.orders.filled));
 }
 
 function open(j){
-  if(!j.open.length){$('open').replaceChildren(el('div','dim','Открытых позиций нет'));return}
-  $('open').replaceChildren(row('op head',['С какого времени','Монета','','Цена входа','$','Стоп','Уже снято'].map((t,i)=>cell(i>2?'n':'',t))),
+  $('op-s').hidden=!j.open.length;
+  $('open').replaceChildren(row('op head',['Вход','Монета','','Цена','$','Стоп','Снято'].map((t,i)=>cell(i>2?'n':'',t))),
     ...j.open.map(o=>row('op',[cell('t-in',when(o.since_ms)),cell('t-coin',o.coin),cell('t-side',o.long?'лонг':'шорт'),
-      cell('t-px n',px(o.px),'вход'),cell('t-usd n',num(o.usd,0)+' $'),cell('t-stop n',px(o.stop),'стоп'),cell('t-taken n',o.taken==null?'':usd(o.taken),o.taken==null?'':'уже снято')])));
+      cell('t-px n',px(o.px),'вход'),cell('t-usd n',num(o.usd,0)+' $'),cell('t-stop n',px(o.stop),'стоп'),cell('t-taken n',o.taken==null?'':usd(o.taken),o.taken==null?'':'снято')])));
 }
 
 function trades(j){
   const n=Math.max(1,Math.ceil(j.trades.length/PAGE));page=Math.min(page,n-1);
   $('pages').hidden=n<2;$('page').textContent=(page+1)+' из '+n;$('prev').disabled=!page;$('next').disabled=page>=n-1;
-  if(!j.trades.length){$('trades').replaceChildren(el('div','dim','Сделок ещё не было'));return}
-  $('trades').replaceChildren(row('tr head',['Вход','Монета','','Цена входа','$','Цена выхода','Комиссия','Выход','Итог, $','Чем кончилась','Бектест'].map((t,i)=>cell([3,4,5,6,8].includes(i)?'n':'',t))),
+  if(!j.trades.length){$('trades').replaceChildren(el('div','dim','Сделок нет'));return}
+  $('trades').replaceChildren(row('tr head',['Вход','Монета','','Цена','$','Выход','Итог, $','Чем','Бектест'].map((t,i)=>cell([3,4,5,6].includes(i)?'n':'',t))),
     ...j.trades.slice(page*PAGE,(page+1)*PAGE).map(t=>{
-      const how=t.how+(t.would?' · биржа бы не приняла заявку':'');
+      const how=t.how+(t.would?' · отказ биржи':'');
       const r=row('tr',[cell('t-in',when(t.in_ms)),cell('t-coin',t.coin),cell('t-side',t.long?'лонг':'шорт'),
         cell('t-px n',px(t.in_px),'вход'),cell('t-usd n',t.usd==null?'—':num(t.usd,0)+' $'),cell('t-opx n',px(t.out_px),'выход'),
-        cell('t-fee n',t.fee==null?'—':num(t.fee),'комиссия'),cell('t-out',t.out_ms?hms(t.out_ms):'—'),
         cell('t-net n '+cls(t.net),t.net==null?'—':sgn(t.net)),cell('t-how',how),cell('t-bt '+(t.bt===false?'dn':'dim'),t.bt==null?'—':t.bt?'есть':'нет','бектест')]);
-      r.title=how;return r}));
+      r.title=how+(t.out_ms?' · '+hms(t.out_ms):'')+(t.fee==null?'':' · комиссия '+num(t.fee)+' $');return r}));
 }
 
 function days(j){
   $('days-s').hidden=!j.days.length;
   const day=d=>{const[,m,n]=d.split('-');return +n+' '+MON[m-1]};
   const v=x=>x==null?'—':x;
-  $('days').replaceChildren(...j.days.map(d=>{
-    const n=el('div','day');
-    n.append(el('div',null,day(d.date)+(d.preliminary?' · предварительно':'')+' · бот слушал '+v(d.ran_minutes)+' из 1440 минут'),
-      el('div',null,'Заявки: бот '+v(d.bot_sends)+' · бектест '+v(d.bt_sends)+' · одинаковых '+v(d.equal)+' · расхождения с названной причиной '+v(d.named)+', без причины '+v(d.unexplained)),
-      el('div',null,'$ за день по ценам, без комиссии: бот '+usd(d.bot_usd)+' · бектест '+usd(d.bt_usd)),
-      el('div',null,'В '+d.both+' общих сделках: бот '+usd(d.both_bot_usd)+' · бектест '+usd(d.both_bt_usd)));
-    return n}));
+  $('days').replaceChildren(row('dy head',['День','Слушал','Совпало заявок','Иначе','Бот','Бектест'].map((t,i)=>cell(i?'n':'',t))),
+    ...j.days.map(d=>row('dy',[cell('',day(d.date)+(d.preliminary?' предв.':'')),cell('n',d.ran_minutes==null?'—':num(d.ran_minutes/60,1)+' ч'),cell('n',v(d.equal)+' из '+v(d.bot_sends)),
+      cell('n',v(d.unexplained)),cell('n '+cls(d.both_bot_usd),usd(d.both_bot_usd)),cell('n '+cls(d.both_bt_usd),usd(d.both_bt_usd))])));
 }
 
 function alarms(j){
-  $('al-s').hidden=!j.alarms.length;
-  $('alarms').replaceChildren(...j.alarms.map(a=>{const n=el('div','al');n.append(el('time',null,when(a.ms)),el('span',null,a.text+(a.n>1?' (×'+a.n+')':'')));return n}));
+  // a start or a stop of a run without money is ours, not an alarm
+  const list=j.alarms.filter(a=>j.money||!/^бот (запущен|остановлен)/.test(a.text));
+  $('al-s').hidden=!list.length;
+  $('alarms').replaceChildren(...list.map(a=>{const n=el('div','al');n.append(el('time',null,when(a.ms)),el('span',null,a.text+(a.n>1?' (×'+a.n+')':'')));return n}));
 }
 
 function warn(){
   const j=data,w=[];
-  if(failed!=null)w.push('Сервер страницы не отвечает с '+hms(failed)+'. Цифры старые.');
+  if(failed!=null)w.push('Страница не отвечает с '+hms(failed));
   else if(j){
     // by the server's clock, not the reader's: it is the one that wrote the file
-    if(age>20000)w.push('Страница не обновляется с '+when(j.generated_ms)+'. Цифры старые.');
-    if(j.pulled&&(j.pulled_ms==null||j.generated_ms-j.pulled_ms>15000))w.push('Нет новостей с машины бота '+(j.pulled_ms==null?'с запуска страницы':'с '+when(j.pulled_ms))+'. Цифры старые.');
-    if(!j.absent&&!j.alive)w.push((j.stopped?'Бот остановлен.':'Бот молчит.')+' Последняя запись: '+when(j.last_minute_ms)+'.');
+    if(age>20000)w.push('Цифры старые: '+when(j.generated_ms));
+    if(j.pulled&&(j.pulled_ms==null||j.generated_ms-j.pulled_ms>15000))w.push('Нет связи с ботом'+(j.pulled_ms==null?'':' с '+when(j.pulled_ms)));
+    if(!j.absent&&!j.alive)w.push((j.stopped?'Остановлен':'Молчит')+' с '+when(j.last_minute_ms));
   }
-  $('bad').hidden=!w.length;$('bad').textContent=w.join(' ');
+  $('bad').hidden=!w.length;$('bad').textContent=w.join(' · ');
   document.body.classList.toggle('old',failed!=null||!!j&&(age>20000||!!j.pulled&&(j.pulled_ms==null||j.generated_ms-j.pulled_ms>15000)));
 }
 
@@ -159,7 +153,7 @@ function draw(){
   const j=data;
   $('data').hidden=!j||j.absent;$('none').hidden=!j||!j.absent;
   if(!j)return;
-  if(j.absent){$('none').textContent=j.money?'Бот с деньгами ещё не запускался.':'Записей этого запуска нет.';$('none').className='dim';$('none').style.paddingTop='10px';return}
+  if(j.absent){$('none').textContent=j.money?'Ещё не запускался':'Записей нет';$('none').className='dim';$('none').style.paddingTop='10px';return}
   stats(j);open(j);trades(j);alarms(j);days(j);
 }
 

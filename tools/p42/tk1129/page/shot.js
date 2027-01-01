@@ -33,10 +33,10 @@ const U='http://5.231.25.224:8090/',CASES=process.argv[2],OUT=__dirname;
       check(w+' '+s+': no red line',!await text(p,'#bad'));
       await p.screenshot({path:`${OUT}/${w}-${s}.png`,fullPage:s==='dry'});
     }
-    check(w+' money: one line, no zeros',(await text(p,'#none'))==='Бот с деньгами ещё не запускался.'&&!await text(p,'#data'));
+    check(w+' money: one line, no zeros',(await text(p,'#none'))==='Ещё не запускался'&&!await text(p,'#data'));
     await p.selectOption('#src','dry');await p.reload();await p.waitForTimeout(1500);
     check(w+' the chosen source is kept',await p.inputValue('#src')==='dry');
-    check(w+' the compared day is there, preliminary',(await text(p,'#days')).includes('предварительно'));
+    check(w+' the compared day is there, preliminary',(await text(p,'#days')).includes('предв.'));
     await p.click('nav a[href="index.html#deals"]');await p.waitForTimeout(6000);
     check(w+' the link back opens the site',p.url().includes('index.html'));
     await p.click('header nav a[href="bot.html"]');await p.waitForTimeout(1000);
@@ -53,9 +53,9 @@ const U='http://5.231.25.224:8090/',CASES=process.argv[2],OUT=__dirname;
       if(name==='open'){
         const o=await text(m.p,'#open');
         check(w+' open: two positions with a stop and what was taken',o.includes('MAGMAUSDT')&&o.includes('SOLUSDT')&&o.includes('2,64')&&o.includes('+2,72'));
-        check(w+' open: the half line is not a trade',(await text(m.p,'#trades')).includes('Сделок ещё не было'));
+        check(w+' open: the half line is not a trade',(await text(m.p,'#trades')).includes('Сделок нет'));
       }
-      if(name==='empty')check(w+' empty: says so, no reward',body.includes('Сделок ещё не было')&&body.includes('Открытых позиций нет'));
+      if(name==='empty')check(w+' empty: says so, no reward',body.includes('Сделок нет')&&!body.includes('Открыто'));
       if(name==='many'){
         check(w+' many: 3 pages',(await text(m.p,'#page'))==='1 из 3');
         await m.p.click('#next');await m.p.click('#next');
@@ -63,7 +63,7 @@ const U='http://5.231.25.224:8090/',CASES=process.argv[2],OUT=__dirname;
         await m.p.click('#prev');check(w+' many: back',(await text(m.p,'#page'))==='2 из 3');
         check(w+' many: alarms',(await text(m.p,'#alarms')).includes('заявки не отправляются'));
       }
-      if(name==='deadpull')check(w+' deadpull: says since when',bad.includes('Нет новостей с машины бота'));
+      if(name==='deadpull')check(w+' deadpull: says since when',bad.includes('Нет связи с ботом'));
       if(name==='stale'||name==='down')check(w+' '+name+': the old numbers are dimmed',await m.p.evaluate(()=>document.body.classList.contains('old')));
       await m.p.screenshot({path:`${OUT}/${w}-made-${name}.png`});
     }
