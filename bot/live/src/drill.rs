@@ -49,14 +49,17 @@ const QUESTIONS: u32 = 20;
 const STOP_FAR: std::ops::RangeInclusive<i64> = 900..=1_100;
 /// The drill's own countdown.
 const SHORT_MS: u64 = 5_000;
+/// A cancelled stop is back this soon: the hands' list is a minute apart.
+const STOP_BACK_MS: i64 = 75_000;
 
 /// What stands around the drill: the wait for the next message and the exchange's `GET`s.
 pub trait Around {
     /// Until a link in `fds` has something, or about a millisecond.
     fn idle(&mut self, fds: &mut Vec<libc::pollfd>);
     fn get(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)>;
-    /// Used once: the drill's own short countdown.
+    /// The drill's own short countdown and its own stop.
     fn post(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)>;
+    fn delete(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)>;
 }
 
 /// The exchange itself: its `GET`s with the key's header on a kept connection, and a sleep on the links.
@@ -89,6 +92,10 @@ impl Around for Real {
 
     fn post(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
         self.ask("POST", path)
+    }
+
+    fn delete(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
+        self.ask("DELETE", path)
     }
 }
 
@@ -428,6 +435,9 @@ where
         self.line("(v)", "a long and a short of the coin at once")?;
         let what = self.stops_stand().map_err(|e| ("(ix)", e))?;
         self.line("(ix)", &what)?;
+        let what = self.stop_again().map_err(|e| ("(ix-b)", e))?;
+        self.check()?;
+        self.line("(ix-b)", &what)?;
         let long = self.held(Side::Long);
         self.close(Side::Short, self.held(Side::Short))
             .map_err(|e| ("(v)", e))?;
@@ -1037,6 +1047,100 @@ where
             "a STOP_MARKET closing the whole side stands on the exchange for each: {}",
             said.join(", ")
         ))
+    }
+
+    /// (ix-b): the exchange's word on a client number it has had. The long's stop is cancelled behind the hands' back and sent
+    /// again as it was; if the exchange does not take it, the hands are left to find the long bare on their list.
+    fn stop_again(&mut self) -> Result<String, String> {
+        let symbol = Symbol::new(self.plan.symbol.as_bytes()).ok_or("the symbol is too long")?;
+        let row = self.stop_of_long()?.ok_or("no stop of the long")?;
+        let old = row["clientAlgoId"]
+            .as_str()
+            .and_then(|t| ClientId::read_stop(t.as_bytes()))
+            .ok_or_else(|| format!("the long's stop is not under a number of the bot's: {row}"))?;
+        let trigger = number(&row["triggerPrice"])
+            .ok_or_else(|| format!("the long's stop has no trigger price: {row}"))?;
+        let mut path = Vec::new();
+        recover::cancel_resting_stop(&self.signer, old, &mut path);
+        let (status, body) = self.sent_signed(path, false)?;
+        if status != 200 {
+            return Err(format!("the cancel of the stop answered {status}: {body}"));
+        }
+        let from = self.now();
+        let stop = recover::RestingStop {
+            symbol: &symbol,
+            side: Side::Long,
+            trigger,
+            places: alpha_bot_wire::num::decimals(self.plan.tick),
+            id: old,
+        };
+        let mut path = Vec::new();
+        recover::resting_stop(&self.signer, &stop, &mut path);
+        let (status, body) = self.sent_signed(path, true)?;
+        let code = serde_json::from_str::<Value>(&body)
+            .ok()
+            .and_then(|v| v["code"].as_i64())
+            .unwrap_or(0);
+        // the hands read their list of the stops a minute apart
+        let end = from + STOP_BACK_MS * NS_IN_MS;
+        let row = loop {
+            if let Some(row) = self.stop_of_long()? {
+                break row;
+            }
+            if self.now() >= end {
+                return Err(format!(
+                    "the stop sent again answered {status} {code}, and no stop of the long {} s later",
+                    STOP_BACK_MS / 1_000
+                ));
+            }
+            self.until(5_000, |_| false);
+        };
+        if status == 200 {
+            return Ok(format!(
+                "a cancelled stop's number is taken again (the exchange answered 200); the long's stop stands"
+            ));
+        }
+        let bare = (self.now() - from) / NS_IN_MS;
+        // the hands tell that it was not there: expected here, and no alarm of the drill's
+        self.until(2_000, |_| false);
+        self.alarms
+            .retain(|a| !matches!(a, Trouble::Unguarded(_)));
+        let new = row["clientAlgoId"].as_str().unwrap_or("?");
+        Ok(format!(
+            "a cancelled stop's number is not taken again ({status}, code {code}); the hands put the long's stop back as {new}, \
+             seen {bare} ms after the cancel"
+        ))
+    }
+
+    /// The long's stop of the drill's coin, as the exchange's list of that coin has it.
+    fn stop_of_long(&mut self) -> Result<Option<Value>, String> {
+        let symbol = Symbol::new(self.plan.symbol.as_bytes()).ok_or("the symbol is too long")?;
+        let mut out = Vec::new();
+        recover::open_algo_orders_of(&self.signer, &symbol, self.stamp(), &mut out);
+        let path = String::from_utf8(out).map_err(|e| e.to_string())?;
+        let body = self.get(&path)?;
+        let rows = body.as_array().ok_or("conditional orders are not a list")?;
+        let long = |r: &&Value| {
+            r["symbol"].as_str() == Some(self.plan.symbol.as_str())
+                && r["positionSide"].as_str() == Some("LONG")
+        };
+        Ok(rows.iter().find(long).cloned())
+    }
+
+    /// A `POST` or a `DELETE` of the drill's own, stamped and signed now: the status and the body, both kept in the record.
+    fn sent_signed(&mut self, mut path: Vec<u8>, post: bool) -> Result<(u16, String), String> {
+        recover::stamp(self.signer.account(), self.stamp(), &mut path);
+        let path = String::from_utf8(path).map_err(|e| e.to_string())?;
+        let (name, got) = if post {
+            ("post", self.around.post(&path))
+        } else {
+            ("delete", self.around.delete(&path))
+        };
+        let (status, body) = got.map_err(|e| format!("{name}: {e}"))?;
+        let body = String::from_utf8_lossy(&body).into_owned();
+        let text = format!("{} {status} {body}", scrub(&path, ""));
+        self.record.borrow_mut().add(name, text.as_bytes());
+        Ok((status, body))
     }
 
     /// (x): a countdown is let run out under the stop. The hands set one of 120 s on a coin with a resting order; the drill sets

@@ -37,7 +37,9 @@ first trade (run `prepare` again for it, the bot stopped).
 6. The drill, one quiet coin: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --dir drill
    --send-orders-to-the-real-exchange`. Each step says «as written»; the first «DIFFERENT» stops with all cancelled and closed. At
    most 45 $ out. It also shows what rests on the exchange for a dead bot: (ix) the `STOP_MARKET` of each side, 10 % off, in the
-   exchange's own list; (x) a `countdownCancelAll` let run out: the resting order goes, the stop stays; (xi) flat, no stop left.
+   exchange's own list; (ix-b) the long's stop is cancelled and sent again under its old number: the line says the exchange's
+   code and what the hands did (a number not taken again: they put the stop back under a new one, within 75 s; the long is bare
+   for that long); (x) a `countdownCancelAll` let run out: the resting order goes, the stop stays; (xi) flat, no stop left.
    Whether the real countdown leaves the stop alone is known only from this run. Everything said is in `drill/drill-*.log`.
    **Then stop the safety program and start it with `--clear-the-fired-mark`.**
    **How old the exchange's list of stops is:** the terminal (not the file) says for each stop `stop of coin N: on the list asked

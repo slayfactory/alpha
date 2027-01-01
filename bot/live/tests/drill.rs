@@ -327,8 +327,11 @@ impl Maker for FakeMaker {
                     let at = u64::try_from(at_ms).unwrap();
                     recover::stamp(self.signer.unwrap(), at, &mut signed);
                     let signed = String::from_utf8(signed).unwrap();
-                    let status = self.w.x.borrow_mut().rest(method, &signed).0;
-                    (status, if status == 200 { 0 } else { -1 })
+                    let (status, body) = self.w.x.borrow_mut().rest(method, &signed);
+                    let code = serde_json::from_str::<serde_json::Value>(&body)
+                        .ok()
+                        .and_then(|v| v["code"].as_i64());
+                    (status, if status == 200 { 0 } else { code.unwrap_or(-1) })
                 };
                 Got::Rest {
                     key,
@@ -397,6 +400,11 @@ impl Around for Made {
             return Ok((200, b"{}".to_vec()));
         }
         let (status, body) = self.0.x.borrow_mut().rest("POST", path);
+        Ok((status, body.into_bytes()))
+    }
+
+    fn delete(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
+        let (status, body) = self.0.x.borrow_mut().rest("DELETE", path);
         Ok((status, body.into_bytes()))
     }
 }
@@ -495,7 +503,12 @@ fn all_steps_as_written_end_flat_and_no_key_is_written() {
 fn all_steps_as_written_end_flat_and_no_key_is_written_with() {
     let r = drill(Spoil::Nothing);
     assert_eq!(r.result, Ok(()), "{:#?}", r.lines);
-    assert_eq!(r.lines.len(), 12, "{:#?}", r.lines);
+    assert_eq!(r.lines.len(), 13, "{:#?}", r.lines);
+    assert!(
+        r.lines.iter().any(|l| l.contains("is taken again")),
+        "{:#?}",
+        r.lines
+    );
     for line in &r.lines {
         println!("{line}");
     }
@@ -520,6 +533,27 @@ fn all_steps_as_written_end_flat_and_no_key_is_written_with() {
         let signed = m.split("signature").nth(1);
         assert!(signed.is_none_or(|s| s.contains("***")), "{m}");
     }
+}
+
+#[test]
+fn a_number_the_exchange_has_had_leaves_the_long_bare_until_the_hands_put_it_back() {
+    made_key::in_use(
+        a_number_the_exchange_has_had_leaves_the_long_bare_until_the_hands_put_it_back_with,
+    );
+}
+
+fn a_number_the_exchange_has_had_leaves_the_long_bare_until_the_hands_put_it_back_with() {
+    let w = world(Spoil::Nothing);
+    w.x.borrow_mut().spent = true;
+    let pulse = FakePulse(w.clone());
+    let r = drill_with(w, pulse, false);
+    assert_eq!(r.result, Ok(()), "{:#?}", r.lines);
+    let step = r.lines.iter().find(|l| l.starts_with("(ix-b)"));
+    let step = step.expect("the step");
+    println!("{step}");
+    assert!(step.contains("is not taken again"), "{step}");
+    assert!(step.contains("code -4116"), "{step}");
+    assert!(r.w.x.borrow().flat());
 }
 
 #[test]

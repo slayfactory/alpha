@@ -127,6 +127,9 @@ pub struct Exchange {
     pub last: Vec<Px>,
     pub orders: Vec<Order>,
     pub algos: Vec<Algo>,
+    /// Whether a stop's number once taken is refused for ever (-4116), and the numbers taken.
+    pub spent: bool,
+    pub had: Vec<String>,
     /// Stops placed, and stops that triggered with coins to close.
     /// The coins whose countdown runs: (the coin, when it runs out); how often one was set and ran out.
     pub countdowns: Vec<(usize, i64)>,
@@ -178,6 +181,8 @@ impl Exchange {
             last: vec![0; n],
             orders: Vec::new(),
             algos: Vec::new(),
+            spent: false,
+            had: Vec::new(),
             countdowns: Vec::new(),
             countdowns_set: 0,
             counted_out: 0,
@@ -782,7 +787,9 @@ impl Exchange {
                 assert_eq!(param("quantity"), "", "closePosition takes none");
                 let client = param("clientAlgoId");
                 let trigger = parse_dec_cut(param("triggerPrice").as_bytes()).expect("a price");
-                if self.algos.iter().any(|a| a.client == client) {
+                if self.algos.iter().any(|a| a.client == client)
+                    || self.spent && self.had.contains(&client)
+                {
                     return (400, r#"{"code":-4116}"#.into());
                 }
                 if self.algos.iter().any(|a| a.coin == coin && a.long == long) {
@@ -799,6 +806,7 @@ impl Exchange {
                     return (400, r#"{"code":-2021}"#.into());
                 }
                 self.stops_placed += 1;
+                self.had.push(client.clone());
                 self.algos.push(Algo {
                     client,
                     coin,
