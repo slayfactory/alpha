@@ -30,7 +30,7 @@ use alpha_bot_live::prepare::{Prepare, PACE_MS};
 use alpha_bot_live::ring::{ring, Producer};
 use alpha_bot_live::risk;
 use alpha_bot_live::settings::{Settings, CLOCK_RTT_MS, REAL_FLAG};
-use alpha_bot_live::slow::{list, offset, small_market_lot, Contract, Slow};
+use alpha_bot_live::slow::{heard, list, offset, small_market_lot, Contract, Slow};
 use alpha_bot_live::warm::Warm;
 use alpha_bot_wire::{Coins, Writer};
 use std::collections::HashSet;
@@ -441,7 +441,12 @@ fn drive<C: LiveCore + Send + 'static>(
     for n in &names {
         sym.insert(n.as_bytes()).ok_or("the coin table is full")?;
     }
-    eprintln!("{} coins, {conns} connections, spin {spin}", names.len());
+    let listened = heard(&contracts);
+    eprintln!(
+        "{} coins, {} listened to, {conns} connections, spin {spin}",
+        names.len(),
+        listened.len()
+    );
 
     // SAFETY: the handler only stores to an atomic.
     unsafe {
@@ -508,7 +513,7 @@ fn drive<C: LiveCore + Send + 'static>(
     let slow = Slow {
         address,
         contracts,
-        names: names.clone(),
+        names: listened,
         conns,
         shared: shared.clone(),
         cmds: cmd_tx,
