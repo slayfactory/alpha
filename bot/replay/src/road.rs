@@ -20,33 +20,33 @@ const ENTRY_WITHIN_MS: i64 = 1_000;
 pub const HEAD: &str = "coin\torder\twhat\tstatus\tsignal_ms\tprint\theard\treceived\tbook_from\tmatched\tanswer\troad\tqueue";
 
 #[derive(Clone, Copy)]
-struct Print {
-    t_ms: i64,
+pub(crate) struct Print {
+    pub(crate) t_ms: i64,
     heard_ns: i64,
-    px: i64,
-    taker_buy: bool,
+    pub(crate) px: i64,
+    pub(crate) taker_buy: bool,
 }
 
-struct Send {
+pub(crate) struct Send {
     coin: String,
     sig_ms: i64,
     at_ns: i64,
 }
 
-struct Order {
-    coin: String,
+pub(crate) struct Order {
+    pub(crate) coin: String,
     /// The bot's own number: the tail of `clientOrderId`.
     id: u32,
-    status: String,
-    buy: bool,
+    pub(crate) status: String,
+    pub(crate) buy: bool,
     long: bool,
-    exit: bool,
-    post_only: bool,
-    px: i64,
-    avg: i64,
-    executed: i64,
-    received: i64,
-    updated: i64,
+    pub(crate) exit: bool,
+    pub(crate) post_only: bool,
+    pub(crate) px: i64,
+    pub(crate) avg: i64,
+    pub(crate) executed: i64,
+    pub(crate) received: i64,
+    pub(crate) updated: i64,
 }
 
 /// A decimal of the exchange in 1e-8.
@@ -61,7 +61,7 @@ fn e8(text: &str) -> Result<i64> {
     Ok(v)
 }
 
-fn order(line: &str) -> Result<Order> {
+pub(crate) fn order(line: &str) -> Result<Order> {
     let v: Value = serde_json::from_str(line).with_context(|| line.to_string())?;
     let text = |name: &str| {
         v.get(name)
@@ -95,10 +95,10 @@ fn order(line: &str) -> Result<Order> {
 }
 
 /// Each coin's prints by trade id: the windows of two sends hold the same prints.
-type Prints = BTreeMap<(String, u64), Print>;
+pub(crate) type Prints = BTreeMap<(String, u64), Print>;
 
 /// The `send` rows and the prints.
-fn record(sends: &str) -> Result<(Vec<Send>, Prints)> {
+pub(crate) fn record(sends: &str) -> Result<(Vec<Send>, Prints)> {
     let mut sent = Vec::new();
     let mut prints = BTreeMap::new();
     for line in sends.lines() {
