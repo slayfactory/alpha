@@ -1,0 +1,356 @@
+### load.py
+import zstandard, glob, io, os, sys, collections, datetime as dt
+B=os.path.join(os.path.dirname(os.path.abspath(__file__)),'lots')
+SP={'fj':('02','03','04','05','06','07'),'as':('08','09'),'od':('10','11','12')}
+def load(arm,span):
+    d=os.path.join(B,'s1' if arm.startswith('m') else 's2',arm)
+    out=[]
+    for f in sorted(glob.glob(d+'/lots-*.zst')):
+        b=os.path.basename(f); m=b[10:12]
+        if m not in SP[span] or b.startswith('lots-2026-12-19'): continue
+        t=zstandard.ZstdDecompressor().stream_reader(open(f,'rb')).read().decode().split('\n')
+        h=t[2].split('\t')
+        for l in t[3:]:
+            if not l: continue
+            r=dict(zip(h,l.split('\t')))
+            for k in ('grid','sd','send','arrive','fill','line','t_out','t_market'): r[k]=int(r[k])
+            for k in ('size','p_in','price','share','net','net_market'): r[k]=float(r[k])
+            r['usd']=usd(r); out.append(r)
+    return out
+def usd(r):
+    s=min(r['size'],500.0); take=0.0
+    if r['share']>0 and r['quals']:
+        coins=s/r['p_in']*r['share']; got=0
+        for q in r['quals'].replace(';',',').split(','):
+            p=q.split(':')
+            if len(p)>1: got+=float(p[1])
+        f=min(got/coins,1.0)*r['share']
+        g=r['sd']*(r['price']-r['p_in'])/r['p_in']-0.00014-0.00014*r['price']/r['p_in']
+        return s*(f*g+(1-f)*r['net'])
+    return s*r['net']
+### an1.py
+from load import *
+def sticks(L):
+    by=collections.defaultdict(list)
+    for l in L: by[(l['grid'],l['coin'],l['sd'])].append(l)
+    out=[]
+    for k,v in by.items():
+        v.sort(key=lambda l:l['send']); cur=[v[0]]
+        for l in v[1:]:
+            if l['send']-cur[0]['send']<30000: cur.append(l)
+            else: out.append((k,cur)); cur=[l]
+        out.append((k,cur))
+    return out
+def risk(l):  # $ lost at the stop: recover s from size where the 5 $ rule binds
+    return l
+if __name__=="__main__":
+  for x in ('x4','x8'):
+    for s in ('fj','od'):
+      M=load('m-11-'+x,s); S=load('s2-10-0-7-11-'+x,s)
+      sm,ss=sticks(M),sticks(S)
+      print('==',x,s,'sticks/grid base %.0f S2 %.0f; lots per stick %.2f %.2f; $ put in per stick %.0f %.0f'%(len(sm)/4,len(ss)/4,len(M)/len(sm),len(S)/len(ss),sum(l['size'] for l in M)/len(sm),sum(l['size'] for l in S)/len(ss)))
+      print('   $ per 1000 $ put in: base %.2f  S2 %.2f'%(1000*sum(l['usd'] for l in M)/sum(l['size'] for l in M),1000*sum(l['usd'] for l in S)/sum(l['size'] for l in S)))
+      print('   worst lot %.2f | %.2f ; worst stick %.2f | %.2f; best stick %.2f | %.2f'%(min(l['usd'] for l in M),min(l['usd'] for l in S),min(sum(l['usd'] for l in v) for k,v in sm),min(sum(l['usd'] for l in v) for k,v in ss),max(sum(l['usd'] for l in v) for k,v in sm),max(sum(l['usd'] for l in v) for k,v in ss)))
+      n=collections.Counter(len(v) for k,v in ss); print('   S2 lots in a stick:',dict(sorted(n.items())), '$ by it', {c:round(sum(sum(l['usd'] for l in v) for k,v in ss if len(v)==c)/4,0) for c in sorted(n)})
+      # first lot only / one risk a stick
+      print('   S2 keeping only the first lot of a stick: %.0f $; first 5$ risk'%(sum(min(v,key=lambda l:l['fill'])['usd'] for k,v in ss)/4))
+  ### an2.py
+from load import *
+for s in ('fj','od'):
+  for x in ('x4','x8'):
+    S=load('s2-10-0-7-11-'+x,s)
+    stop=[l for l in S if l['arrive']==l['send']]; 
+    b=[1,2,3,4,6,8,11,15,25,50,100,1001]; prev=0; row=[]
+    for e in b:
+        q=[l for l in stop if prev<l['fill']-l['send']<=e]; row.append('%d-%d ms: n%.0f $%.0f'%(prev+1,e,len(q)/4,sum(l['usd'] for l in q)/4)); prev=e
+    print(s,x,'stop lots n%.0f $%.0f |'%(len(stop)/4,sum(l['usd'] for l in stop)/4),' | '.join(row))
+### an3.py
+from load import *
+from an1 import sticks
+import math
+def day(ms): return dt.datetime.fromtimestamp(ms/1000+4*3600,dt.timezone.utc).strftime('%m-%d')
+def conc(name,L):
+    T=sum(l['usd'] for l in L)/4
+    c=collections.Counter(); d=collections.Counter(); m=collections.Counter()
+    for l in L: c[l['coin']]+=l['usd']/4; d[day(l['fill'])]+=l['usd']/4; m[day(l['fill'])[:2]]+=l['usd']/4
+    print(name,'T %.0f'%T,'top5 coins',[(a,round(b)) for a,b in c.most_common(5)],'top5 days',[(a,round(b)) for a,b in d.most_common(5)],'months',{a:round(b) for a,b in sorted(m.items())})
+    return c,d,T
+for s in ('fj','od'):
+  for x in ('x4','x8'):
+    M=load('m-11-'+x,s); S=load('s2-10-0-7-11-'+x,s)
+    c1,d1,T1=conc('base '+s+x,M); c2,d2,T2=conc('S2   '+s+x,S)
+    g=collections.Counter(c2); g.subtract(c1); h=collections.Counter(d2); h.subtract(d1)
+    print('  GAIN %.0f: top5 coins %s ; top5 days %s ; coins up %d down %d ; days up %d down %d'%(T2-T1,[(a,round(b)) for a,b in g.most_common(5)],[(a,round(b)) for a,b in h.most_common(5)],sum(v>0.01 for v in g.values()),sum(v<-0.01 for v in g.values()),sum(v>0.01 for v in h.values()),sum(v<-0.01 for v in h.values())))
+    print('  gain without its top 5 coins %.0f, without top 5 days %.0f'%(T2-T1-sum(b for a,b in g.most_common(5)),T2-T1-sum(b for a,b in h.most_common(5))))
+    # cap
+    ss=sticks(S); cap=[v for k,v in ss if len(v)>1 and abs(sum(l['size'] for l in v)-500)<0.01]; multi=[v for k,v in ss if len(v)>1]
+    one=[v for k,v in ss if len(v)==1]
+    print('  sticks with >1 lot %d of %d (x4 grids), total exactly 500 $ %d ; single-lot sticks at 500 $ %d'%(len(multi),len(ss),len(cap),sum(abs(v[0]['size']-500)<0.01 for v in one)))
+    same=sum(1 for v in multi if max(l['fill'] for l in v)-min(l['fill'] for l in v)==0); print('  multi: both lots in the same ms %d'%same)
+### an4.py
+from load import *
+from an1 import sticks
+F=0.00049
+def depth(l): return 4*(5/l['size']-F)          # from a whole 5 $ lot
+def full(d): return min(500.0,5/(min(max(.25*d,.003),.05)+F))
+def scaled(l,size):
+    m=dict(l); k=size/l['size']; m['size']=size; m['usd']=l['usd']*k; return m
+def variants(S):
+    A,B,C,D=[],[],[],[]; bad=0; expo=collections.Counter(); over=[]
+    for k,v in sticks(S):
+        A+=v
+        if len(v)==1: B+=v;C+=v;D+=v; continue
+        # the first in the count's order is the one with a whole size: the largest 5$-rule consistent lot
+        w=sorted(v,key=lambda l:(l['fill'],-l['sd']*0))
+        # find a whole lot: total 500 -> the cut one is the last; try each as whole and check the others' depth is consistent (levels 0.5 % apart)
+        best=None
+        for a in v:
+            d=depth(a)
+            if not .045<d<.21: continue
+            ok=True; ds=[]
+            for b in v:
+                db=1-(1-a['sd']*d)*b['p_in']/a['p_in']; db=db*a['sd']
+                ds.append(db)
+                if b['size']>full(db)*1.02: ok=False
+            lv=d*200
+            sc=abs(lv-round(lv))
+            if ok and (best is None or sc<best[0]): best=(sc,ds)
+        if best is None: bad+=1; B+=v;C+=v;D+=v; continue
+        ds=best[1]
+        fs=[scaled(l,max(l['size'],full(d))) for l,d in zip(v,ds)]
+        C+=fs; over.append(sum(l['size'] for l in fs))
+        o=sorted(fs,key=lambda l:(l['fill'],-l['sd']*l['p_in'])) # within a ms the shallower (higher for a long) first
+        left=500.0
+        for i,l in enumerate(o):
+            s=min(l['size'],left)
+            if s<5: break
+            B.append(scaled(l,s)); left-=s
+            if i==0: D.append(l)
+    return A,B,C,D,bad,over
+if __name__=="__main__":
+  for s in ('fj','od'):
+    for x in ('x4','x8'):
+      for arm in ('s2-10-0-7-11-','s2-10-2-7-11-'):
+        S=load(arm+x,s); A,B,C,D,bad,over=variants(S)
+        f=lambda L:sum(l['usd'] for l in L)/4
+        w=lambda L:min(sum(l['usd'] for l in v) for k,v in sticks(L))
+        over.sort()
+        print(s,x,arm,'as counted %.0f | shallower first, cut to 500: %.0f | each lot whole: %.0f | first lot only: %.0f ; unread sticks %d ; $ in a multi stick uncut: mid %.0f, top decile %.0f, max %.0f; over 500: %d of %d; worst stick %.1f %.1f %.1f %.1f'%(f(A),f(B),f(C),f(D),bad,over[len(over)//2],over[int(len(over)*.9)],over[-1],sum(o>500.01 for o in over),len(over),w(A),w(B),w(C),w(D)))
+### an5.py
+from load import *
+from an1 import sticks
+# the same sticks: what both arms have, what only one has
+for s in ('fj','od'):
+  for x in ('x4','x8'):
+    M={};S={}
+    def key(k,v): return (k[0],k[1],k[2],v[0]['send']//20000)
+    for k,v in sticks(load('m-11-'+x,s)): M[key(k,v)]=sum(l['usd'] for l in v)
+    for k,v in sticks(load('s2-10-0-7-11-'+x,s)): S[key(k,v)]=sum(l['usd'] for l in v)
+    b=set(M)&set(S); om=set(M)-b; os_=set(S)-b
+    print(s,x,'both %.0f sticks: base %.0f S2 %.0f | only S2 %.0f sticks %.0f $ | only base %.0f sticks %.0f $'%(len(b)/4,sum(M[k] for k in b)/4,sum(S[k] for k in b)/4,len(os_)/4,sum(S[k] for k in os_)/4,len(om)/4,sum(M[k] for k in om)/4))
+# gain before the deposit by D, and the lots by ms of waiting (D 0): share of the D0 stop lots' $ that fill within x ms
+for s in ('fj','od'):
+  for x in ('x4','x8'):
+    b=sum(l['usd'] for l in load('m-11-'+x,s))/4
+    g=[sum(l['usd'] for l in load('s2-10-%s-7-11-%s'%(d,x),s))/4-b for d in ('0','2','11')]
+    st=[l for l in load('s2-10-0-7-11-'+x,s) if l['arrive']==l['send']]
+    c=lambda a,z:sum(l['usd'] for l in st if a<l['fill']-l['send']<=z)
+    w=[c(2,e)/c(2,11) for e in (3,4,5,6,7,8,9)]
+    print(s,x,'base %.0f gain D0 %+.0f D2 %+.0f D11 %+.0f'%(b,*g),'| between, by the lots waiting: D3 %+.0f D4 %+.0f D5 %+.0f D6 %+.0f D7 %+.0f D8 %+.0f'%tuple(g[1]+(g[2]-g[1])*f for f in w[:6]), '| D1 by the lots %+.0f'%(g[0]+(g[1]-g[0])*c(0,1)/c(0,2)))
+### an7.py
+from load import *
+from an1 import sticks
+import io,contextlib
+for arm in ('m-11-x8','s2-10-0-7-11-x8'):
+    L=load(arm,'fj')+load(arm,'as')+load(arm,'od'); T=sum(l['usd'] for l in L)/4
+    mo=collections.Counter(); st=collections.Counter()
+    for l in L: mo[dt.datetime.fromtimestamp(l['fill']/1000+14400,dt.timezone.utc).strftime('%m')]+=l['usd']/4
+    for k,v in sticks(L): st[(k[1],k[2],v[0]['send']//60000)]+=sum(l['usd'] for l in v)/4
+    b=mo.most_common(1)[0]
+    print(arm,'T %.0f'%T,'last quarter %.0f%%'%(100*sum(mo[m] for m in('10','11','12'))/T),'best month',b[0],'%.0f%%'%(100*b[1]/T),'top-10 sticks %.0f%%'%(100*sum(x for _,x in st.most_common(10))/T),{m:round(x) for m,x in sorted(mo.items())})
+### mk.py
+import zstandard, glob, os, sys
+import load as Lo
+from an4 import depth, full
+from an1 import sticks
+OUT='var'
+def rows(arm):
+    d=os.path.join(Lo.B,'s1' if arm.startswith('m') else 's2',arm)
+    for f in sorted(glob.glob(d+'/lots-*.zst')):
+        b=os.path.basename(f)
+        if b.startswith('lots-2026-12-19') or b[10:12] in('08','09'): continue
+        t=zstandard.ZstdDecompressor().stream_reader(open(f,'rb')).read().decode().split('\n')
+        h=t[2].split('\t'); L=[]
+        for i,l in enumerate(t[3:]):
+            if not l: continue
+            r=dict(zip(h,l.split('\t'))); r['_i']=i; r['_l']=l.split('\t')
+            for k in ('grid','sd','send','arrive','fill'): r[k]=int(r[k])
+            for k in ('size','p_in'): r[k]=float(r[k])
+            L.append(r)
+        yield b,t[:3],h,L
+def write(name,b,head,h,keep):
+    d=os.path.join(OUT,name); os.makedirs(d,exist_ok=True); si=h.index('size'); out=list(head)
+    for r,s in sorted(keep,key=lambda x:x[0]['_i']):
+        c=list(r['_l']); c[si]=repr(s); out.append('\t'.join(c))
+    open(os.path.join(d,b),'wb').write(zstandard.ZstdCompressor(3).compress(('\n'.join(out)+'\n').encode()))
+def forms(L):
+    B,C,D=[],[],[]
+    for k,v in sticks(L):
+        if len(v)==1: B.append((v[0],v[0]['size']));C.append((v[0],v[0]['size']));D.append((v[0],v[0]['size']));continue
+        best=None
+        for a in v:
+            d=depth(a)
+            if not .045<d<.21: continue
+            ds=[(1-(1-a['sd']*d)*x['p_in']/a['p_in'])*a['sd'] for x in v]
+            if all(x['size']<=full(z)*1.02 for x,z in zip(v,ds)):
+                sc=abs(d*200-round(d*200))
+                if best is None or sc<best[0]: best=(sc,ds)
+        if best is None:
+            for x in v: B.append((x,x['size']));C.append((x,x['size']));D.append((x,x['size']))
+            continue
+        fs=[(x,min(500.0,max(x['size'],full(z)))) for x,z in zip(v,best[1])]
+        C+=fs; left=500.0
+        for i,(x,s) in enumerate(sorted(fs,key=lambda q:(q[0]['fill'],-q[0]['sd']*q[0]['p_in']))):
+            s2=min(s,left)
+            if s2<5: break
+            B.append((x,s2)); left-=s2
+            if i==0: D.append((x,s))
+    return B,C,D
+if __name__=='__main__':
+  for x in ('x4','x8'):
+      for b,hd,h,L in rows('m-11-'+x):
+          for g in (1.0,1.25,1.5,1.65): write('m11g%d-%s'%(g*100,x),b,hd,h,[(r,min(500.0,r['size']*g)) for r in L])
+      for dd in ('0','2','11'):
+          for b,hd,h,L in rows('s2-10-%s-7-11-%s'%(dd,x)):
+              B,C,D=forms(L)
+              write('s2d%s-cut-%s'%(dd,x),b,hd,h,B); write('s2d%s-whole-%s'%(dd,x),b,hd,h,C); write('s2d%s-first-%s'%(dd,x),b,hd,h,D)
+              write('s2d%s-asis-%s'%(dd,x),b,hd,h,[(r,r['size']) for r in L])
+  ### mk2.py
+import os
+from mk import rows, write
+from an1 import sticks
+def key(k,v): return (k[0],k[1],k[2],int(v[0]['send'])//20000)
+import sys
+for x in ('x4','x8'):
+    base={b:(hd,h,L) for b,hd,h,L in rows('m-11-'+x)}
+    for dd in ('0','2'):
+        T=0
+        for b,hd,h,L in rows('s2-10-%s-7-11-%s'%(dd,x)):
+            bhd,bh,BL=base[b]; assert bh==h
+            M={key(k,v):v for k,v in sticks(BL)}; keep=[]; used=set(); n=0
+            for k,v in sticks(L):
+                kk=key(k,v)
+                q=[l for l in v if l['arrive']-l['send']==int(dd) and l['fill']-l['send']<=11]
+                # a level filled before the ordinary order lands: its lots; else the ordinary order's own
+                if q: keep+=[(l,l['size']) for l in q]; used.add(kk)
+            for kk,v in M.items():
+                if kk not in used and (kk[0],kk[1],kk[2],kk[3]-1) not in used and (kk[0],kk[1],kk[2],kk[3]+1) not in used:
+                    keep+=[(l,l['size']) for l in v]
+            for i,(r,s) in enumerate(keep): r['_i']=int(r['fill'])
+            write('both-d%s-%s'%(dd,x),b,hd,h,keep)
+### mk3.py
+import io,contextlib
+with contextlib.redirect_stdout(io.StringIO()):
+    from st2 import tab
+STOP={}
+for m in ('fj-2026-03','fj-2026-04','oct-2026-10'):
+    o,a,b=tab(m,'w20'),tab(m,'market-d0-s11'),tab(m,'limit-d0-s11')
+    STOP[m]={(k[1],k[2],k[3],k[0]) for k in o if o[k]['net']!=o[k]['net_market'] or a[k]['net']!=o[k]['net'] or b[k]['net']!=o[k]['net']}
+import zstandard,glob,os
+F=.00049
+for a in ('w20','market-d0-s4','market-d0-s11','market-d6-s4','limit-d0-s4','limit-d0-s11','limit-d6-s4'):
+    for m in ('fj-2026-03','fj-2026-04','oct-2026-10'):
+        for f in glob.glob('q/%s/t/%s/lots-*'%(m,a)):
+            t=zstandard.ZstdDecompressor().stream_reader(open(f,'rb')).read().decode().split('\n'); h=t[2].split('\t'); i=h.index
+            #base=zstandard.ZstdDecompressor().stream_reader(open(glob.glob('q/%s/t/w20/%s'%(m,'lots-*'+os.path.basename(f)[4:25]+'*'))[0],'rb')).read().decode().split('\n') if 0 else None
+            out=t[:3]
+            for l in t[3:]:
+                if not l: continue
+                c=l.split('\t'); net=float(c[i('net')]); L=-(5/float(c[i('size')])-F)-F
+                if c[i('stream')]=='v4' and net>L and (c[i('coin')],c[i('sd')],c[i('arrive')],c[i('grid')]) in STOP[m]:
+                    c[i('net')]=repr(min(net,L+(0.00021 if not a.startswith('market') else 0)))
+                out.append('\t'.join(c))
+            for kind,rows in (('cap',out),('raw',t[:-1] if t[-1]=='' else t)):
+                d='qv/%s-%s'%(kind,a); os.makedirs(d,exist_ok=True)
+                open(d+'/'+os.path.basename(f),'wb').write(zstandard.ZstdCompressor(3).compress(('\n'.join(rows)+'\n').encode()))
+### st2.py
+import zstandard,glob,csv,collections
+def tab(m,a):
+    o={}
+    for f in glob.glob('q/%s/t/%s/lots-*'%(m,a)):
+        t=zstandard.ZstdDecompressor().stream_reader(open(f,'rb')).read().decode().split('\n'); h=t[2].split('\t')
+        for l in t[3:]:
+            if l:
+                r=dict(zip(h,l.split('\t')))
+                if r['stream']=='v4': o[(r['grid'],r['coin'],r['sd'],r['arrive'])]=r
+    return o
+def walk(m):
+    o={}
+    for r in csv.DictReader(open('q/%s.walk.tsv'%m),delimiter='\t'):
+        o[(r['phase'],r['coin'],'1' if r['sd'].startswith('1') else '-1',r['t_in_ms'])]=r
+    return o
+F=.00049
+for name,ms in (('Mar-Apr',('fj-2026-03','fj-2026-04')),('Oct',('oct-2026-10',))):
+    base={};arm=collections.defaultdict(dict);wk={}
+    for m in ms:
+        base.update(tab(m,'w20')); wk.update(walk(m))
+        for a in ('market-d0-s4','market-d0-s11','market-d6-s4','market-d8-s4','limit-d0-s4','limit-d0-s11','limit-d6-s4'): arm[a].update(tab(m,a))
+    st=[k for k,r in base.items() if r['net']!=r['net_market'] or arm['market-d0-s4'][k]['net']!=r['net'] or arm['limit-d0-s4'][k]['net']!=r['net']]
+    print(name,'lots/grid %.0f, read by the stop arms %.0f'%(len(base)/4,len(st)/4))
+    def lvl(r):
+        s=5/float(r['size'])-F
+        return -(s+F)   # net at the stop level, fees in (taker)
+    bind=[k for k in st if float(base[k]['size'])>=99]
+    print('   $ of stopped lots, our own sale %.0f'%(sum(float(base[k]['size'])*float(base[k]['net']) for k in st)/4))
+    for a in ('market-d0-s4','market-d0-s11','market-d6-s4','market-d8-s4','limit-d0-s4','limit-d0-s11','limit-d6-s4'):
+        u=c=e=0.0; ab=0; mo=0.0; nm=0
+        for k in st:
+            r=arm[a][k]; z=float(r['size']); n=float(r['net']); L=lvl(r)
+            u+=z*n
+            m=min(n,L+ (0.00021 if a.startswith('limit') else 0)); c+=z*m
+            if n>L+.0003: ab+=1; e+=z*(n-L)
+        print('   %-14s $ %.0f | no sale better than the stop level: $ %.0f | better than the level: %d of %d lots, worth %.0f $'%(a,u/4,c/4,ab,len(st),e/4))
+    # the same walk rows: d 0, touching print
+    nn=0;x=0.0;y=0.0;w=0.0
+    for k in st:
+        r=base[k]; q=wk.get((r['grid'],r['coin'],r['sd'],r['fill']))
+        if not q or not q['s0_model_bps']: continue
+        nn+=1; z=float(r['size']); mo=float(q['s0_model_bps'])*1e-4; re=float(q['s0_real_bps'])*1e-4 if q['s0_real_bps'] else mo
+        x+=z*re; y+=z*mo; w+=z*min(re,mo)
+    print('   matched to the walk %d: d0 real %.0f, touching print %.0f, worse of two %.0f'%(nn,x/4,y/4,w/4))
+print('--- symmetric cap, concentration, by month')
+for name,ms in (('Mar-Apr',('fj-2026-03','fj-2026-04')),('Mar',('fj-2026-03',)),('Apr',('fj-2026-04',)),('Oct',('oct-2026-10',))):
+    T={}
+    for a in ('w20','market-d0-s4','market-d0-s11','market-d6-s4','limit-d0-s4','limit-d0-s11','limit-d6-s4'):
+        T[a]={}
+        for m in ms: T[a].update(tab(m,a))
+    K=[k for k in T['w20'] if T['w20'][k]['net']!=T['w20'][k]['net_market'] or T['market-d0-s4'][k]['net']!=T['w20'][k]['net'] or T['limit-d0-s4'][k]['net']!=T['w20'][k]['net']]
+    cap=lambda r,lim: min(float(r['net']),-(5/float(r['size'])-F)-F+(0.00021 if lim else 0))
+    own=sum(float(T['w20'][k]['size'])*float(T['w20'][k]['net']) for k in K)/4; ownc=sum(float(T['w20'][k]['size'])*cap(T['w20'][k],True) for k in K)/4
+    print(name,'own sale %.0f, capped %.0f'%(own,ownc))
+    for a in list(T)[1:]:
+        lim=a.startswith('limit'); g=collections.Counter(); gc=0.0; up=dn=0
+        for k in K:
+            r,o=T[a][k],T['w20'][k]; z=float(r['size']); d=z*(float(r['net'])-float(o['net']))/4; g[k[1:]]+=d; gc+=z*(cap(r,lim)-cap(o,True))/4
+        v=sorted(g.values(),reverse=True); tot=sum(v)
+        print('   %-14s gain %+.0f $, with the cap on both %+.0f $ | better %d worse %d sticks | best 5 %+.0f, worst 5 %+.0f'%(a,tot,gc,sum(x>.01 for x in v),sum(x<-.01 for x in v),sum(v[:5]),sum(v[-5:])))
+### deal.sh
+set -euo pipefail; export LC_ALL=C
+W=/root/tk1129-critic; cd $W; rm -rf g; mkdir -p g
+ROWS=/dev/shm/tk1125-dec31/bin/alpha-rows; DD=/tmp/tk1125-dset
+B="--blows $DD/fj/v --blows $DD/oct/v --blows /tmp/tk1125-rl/dd/as/v --blows /dev/shm/tk1125-day31/rows/dd/dec/v"
+one() { a=$1; for sp in fj od; do case $sp in fj) F=$(ls var/$a/lots-2026-0[2-7]-*);; od) F=$(ls var/$a/lots-2026-1*);; esac
+ echo "$a: v4 road=4" > g/$a.$sp.rows; nice -n 15 $ROWS --threads 1 --extra --one-deposit $B --rows g/$a.$sp.rows $F > g/$a.$sp.tsv 2> g/$a.$sp.err || { echo FAIL $a $sp; tail -3 g/$a.$sp.err; }; done; }
+export -f one; export ROWS B
+ls var | xargs -P 2 -I{} bash -c 'one {}'
+for f in g/*.tsv; do n=${f#g/}; awk -F"\t" -v n="${n%.tsv}" '$1=="row"&&$4=="all"{print n,$7,$9,$10,$12}' $f; done
+### deal3.sh
+set -euo pipefail; export LC_ALL=C
+cd /root/tk1129-critic; rm -rf g3; mkdir g3
+ROWS=/dev/shm/tk1125-dec31/bin/alpha-rows; DD=/tmp/tk1125-dset
+B="--blows $DD/fj/v --blows $DD/oct/v --blows /tmp/tk1125-rl/dd/as/v --blows /dev/shm/tk1125-day31/rows/dd/dec/v"
+one() { a=$1; for sp in ma oct; do case $sp in ma) F=$(ls qv/$a/lots-2026-0[34]-*);; oct) F=$(ls qv/$a/lots-2026-10-*);; esac
+ echo "V $a: v4 road=8" > g3/$a.$sp.rows; nice -n 15 $ROWS --threads 1 --extra --one-deposit $B --rows g3/$a.$sp.rows $F > g3/$a.$sp.tsv 2> g3/$a.$sp.err || tail -2 g3/$a.$sp.err; done; }
+export -f one; export ROWS B
+ls qv | xargs -P 3 -I{} bash -c 'one {}'
+for f in g3/*.tsv; do n=${f#g3/}; awk -F"\t" -v n="${n%.tsv}" '$1=="row"&&$4=="all"{printf "%-26s %5.2f%% / %.2f / %6.1f / %.0f\n",n,$7,$9,$10,$12}' $f; done
