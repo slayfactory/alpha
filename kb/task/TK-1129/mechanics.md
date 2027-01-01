@@ -58,18 +58,18 @@ out: `probe/probe-<run>.log`.
 
 | line | answer | numbers |
 |---|---|---|
-| a1 `STOP_MARKET` | taken before any position | 5 of 5; answered 9.7 - 16.0 ms after the send (a plain order 1.1 - 1.5) |
+| a1 `STOP_MARKET` | taken before any position | 5 of 5; answered 9.7 - 16.0 ms after the send (a plain order by WebSocket 1.1 - 3.5, middle 1.2, n = 35; the conditional ones went by REST: two roads, not one comparison) |
 | a1 `STOP` | taken | 5 of 5; 10.5 - 12.7 ms |
 | a1 `TAKE_PROFIT` | taken | 5 of 5; 9.9 - 11.3 ms |
 | a2 | taken in one ms with the resting entry (33 - 56 us after it); **stays after the entry's cancel** | 5 of 5, 5 of 5 |
 | a3 | fires and is rejected («Reduce only reject»), no fill, **gone** | 4 of 4 touched; trigger +0, +0, +0, +1 ms |
-| a4 | taken in the ms of the market entry, fires | 12 of 12 taken; 4 of 4 touched fired |
+| a4 | taken in the ms of the market entry, fires | 12 of 12 taken; 4 of 4 touched fired; 11 of the 12 were stamped 3 - 6 ms after the fill, one 10 ms before it (not touched) |
 | a5 | both stand when the spare is taken; the spare itself refused `-4509` right after the fill | spare 2 of 5 taken, the stop with a quantity 5 of 5 |
 | b trigger / stop match / our sale match | **+0 / +0 / +2 ms** from the touching print | 3 of 3 each |
 | b-race | the exchange's stop filled, our sale refused `-2022`, nothing left | n = 1 |
 | b-over | a stop of twice what is held fills what is there, nothing left, no short opened | 2 of 2 touched |
 | c1 | smallest `callbackRate` 0.1 %; `activatePrice` not needed | 0.05 and 0.01 refused `-2007` |
-| c2 | match +1 ms from the turning print | n = 1 |
+| c2 | match +1 ms from the turning print | 2 fired, 1 measured (the reader did not find the other's turning print) |
 | d `QUEUE` | taken with `GTX` and `GTC`, the best price of our side | 25 of 25; the book did not move between send and stamp in any: **which book it takes is not answered** |
 | d `OPPONENT_5` | `GTC` taken at the fifth price of the other side; `GTX` refused `-5022` | 5 of 5, 5 of 5; the book did not move either |
 | e resting | the second refused `-4116`, one order | 5 of 5; the answers 27 - 216 us apart |
@@ -77,9 +77,15 @@ out: `probe/probe-<run>.log`.
 
 What follows from them:
 
-- **Form A holds** (`a1`, `a2`, `a4`): the stop can leave with the entry, before the fill. By the exchange's own stamp of
-  `NEW` it stands **4 ms after our send** (53 orders by REST: 3 - 9 ms, middle 4); the 10 - 16 ms above is until we hear the answer.
-  A fill earlier than that is bare for the difference. The WebSocket's `algoOrder.place` was not tried.
+- **Form A is taken** (`a1`, `a2`, `a4`): the stop can leave with the entry, before the fill. **Its whole road was not run:** no stop
+  that stood before a fill was then touched. The exchange stamps `NEW` **4 ms after our send** (53 orders by REST: 3 - 9 ms, middle
+  4), but the word of it comes 7 ms after that stamp (all other news 1 - 2 ms), and no level was touched sooner than 535 ms after it:
+  from which ms the stop acts is not shown, 4 to 11 ms. A fill earlier than that is bare for the difference. The WebSocket's
+  `algoOrder.place` was not tried.
+- **Two plain market orders of the same calm run were stamped 19 and 23 ms after our send** (the other 71 within 2 ms); the stop
+  sent with the first was stamped at 9 ms, 10 ms before its entry filled. So a conditional order does not wait where a plain one
+  waits: the stop can stand before a held-up entry fills, and a level touched in between takes it away (`a3`) before the fill, the
+  very case the mechanic is for. `REJECTED` comes 3 - 10 ms after the trigger.
 - The stop on the exchange acts in the print's own ms; ours 2 ms later, in calm. **How long it waits in a rush is not measured.**
 - `a3`: a level touched before the fill takes the stop away: the bot must hear `REJECTED` and keep its own sale for that lot.
 - `b-over`, `b-race`: two sales of one lot do not open a short; with a second lot of the coin and side they could sell it (design below).
@@ -87,7 +93,11 @@ What follows from them:
   only, never for a sale or a market order.
 - `-4509` of the spare `closePosition` stop right after a fill: 3 of 5 here; the bot asks again, as today.
 
-Also to read in the log: `rateLimits` of the WebSocket answers before and after a conditional order (does it count in `ORDERS`).
+`ORDERS` counts a conditional order as one, like a plain one, a refused double too; a cancel counts nothing. Limits 300 in 10 s,
+1 200 in a minute.
+
+**Not shown by these few calm orders:** a rush (the fired stop becomes a market order and may wait in the same queue as ours); Form A
+in one piece; the price on a thin book; how often `e` doubles (1 of 5 = 0.5 - 72 %); shorts; which book `QUEUE` takes.
 
 ## Design of the own stop (paper; no code until the answers)
 
@@ -121,18 +131,18 @@ before the stop goes live.
   answered. Cost: one more order per entry; a third of 20 $ is above the 5 $ minimum. What a stop larger than a part-filled lot does is
   `b-over`.
 - **Our sale against the exchange's stop.** In hedge mode a `SELL` with `positionSide=LONG` only reduces the long: it never opens a
-  short, and what is over the position is refused, cut or expired: not known (`wire.md`, open 3); `b-race` and `b-over` show it. **That is not enough**: the side's position is one sum, so with a second lot
+  short, and what is over the position is refused (`-2022`, our sale, n = 1)
+  or cut to what is held (the stop, n = 2). **That is not enough**: the side's position is one sum, so with a second lot
   of the coin on the same side the stop and our own sale of one lot can both fill and sell the other lot. Therefore while the exchange
   stop of a lot stands the bot sends no sale of its own for the same reason (the level): it waits for the stop's news. For any other
   exit (colour, silence) it cancels the stop and sells after the cancel is answered; `-2011` to the cancel = the stop has fired, the
-  fill is waited for. A wait without news ends in: cancel, then market sale; the wait is a number, set from line `b`
-  (its longest trigger to match), before any code. When the lot is the side's only one, cancel and sale may
+  fill is waited for. A wait without news ends in: cancel, then market sale; the wait is a number **not known yet**: line `b`
+  gives 0 ms in calm, and a wait set from it would run out in a rush before the stop's own news. When the lot is the side's only one, cancel and sale may
   leave together.
 - **A dead bot.** The 10 % `closePosition` stop stays as it is if `a5` says both stand; else the own stop replaces it. A countdown that
   runs out takes conditional orders too: the rule of today (it runs over a side held only while an entry rests) holds for both.
 - **A start** cancels the bot's old conditional orders of its runs, as it learns them from its list now.
-- **Order limits.** An entry becomes three requests (order, two stops) and a cancelled one six. Whether a conditional order counts in
-  `ORDERS` is read from the probe's log; the peak of entries in 10 s with this doubling is **not counted** yet.
+- **Order limits.** An entry becomes three requests (order, two stops) and a cancelled one six. Three of them count in `ORDERS` (300 in 10 s), cancels do not; the peak of entries in 10 s with this doubling is **not counted** yet.
 
 ## Tonight, as commands (on the Tokyo machine, user `bot`, `/home/bot`)
 
