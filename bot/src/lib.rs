@@ -10,6 +10,7 @@ pub mod coin;
 
 pub mod exits;
 pub mod main_loop;
+pub mod quiet;
 pub mod sim;
 pub mod size;
 pub mod types;

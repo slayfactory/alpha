@@ -13,6 +13,7 @@
 //! - `total  --count F --builds F`: the sends that count toward the 100 of step (a)
 //! - `made   --day D --replay T --drop N --spoil N --hour H --out DIR`: a record made from a table, spoiled in three places
 //! - `spoil  --day D --engine T --bot T --store S [--books B..]`: both comparisons over spoiled copies of the tables, what each kind finds
+//! - `quiet  --day D --store S.. --symbols F --blows F --lots F [--why F] --out T`: the living list of coins left out (В-409)
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -27,7 +28,7 @@ use alpha_bot::types::{Coin, Print, Side, E8};
 use alpha_bot_replay::drive::{run as run_loop, Meta, Watch};
 use alpha_bot_replay::rows::{self, NoTape, Row, RowKind, Tape};
 use alpha_bot_replay::tape::{self, Books, CoinDay, StoreDepth, StoreTape};
-use alpha_bot_replay::{engine, live, spoil, Core, Stub};
+use alpha_bot_replay::{engine, live, quiet, spoil, Core, Stub};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 
 type Flags = HashMap<String, Vec<String>>;
@@ -568,11 +569,37 @@ fn made(f: &Flags) -> Result<()> {
     Ok(())
 }
 
+/// The list is counted on days the study has seen or on any day past: it reads no price and no result of one.
+fn quiet_day(f: &Flags) -> Result<()> {
+    let symbols = std::fs::read_to_string(one(f, "symbols")?)?;
+    let (text, seen) = quiet::count(&quiet::Args {
+        day: one(f, "day")?.to_string(),
+        stores: many(f, "store").iter().map(PathBuf::from).collect(),
+        coins: symbols
+            .split([',', '\n', '\r'])
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .collect(),
+        blows: std::fs::read_to_string(one(f, "blows")?)?,
+        lots: std::fs::read_to_string(one(f, "lots")?)?,
+    })?;
+    if f.contains_key("why") {
+        std::fs::write(one(f, "why")?, quiet::why(&seen))?;
+    }
+    // whole or not at all: the bot's machine may read the file while it is written
+    let out = PathBuf::from(one(f, "out")?);
+    let part = out.with_extension("part");
+    std::fs::write(&part, &text)?;
+    std::fs::rename(&part, &out)?;
+    println!("{}", text.lines().next().unwrap_or_default());
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let cmd = args
-        .next()
-        .context("engine | run | market | diff | prints | live | start | total | made | spoil")?;
+    let cmd = args.next().context(
+        "engine | run | market | diff | prints | live | start | total | made | spoil | quiet",
+    )?;
     let f = flags(args)?;
     match cmd.as_str() {
         "engine" => engine_side(&f),
@@ -588,6 +615,7 @@ fn main() -> Result<()> {
             print!("{}", report.text(!f.contains_key("money")));
             Ok(())
         }
+        "quiet" => quiet_day(&f),
         "live" => live_day(&f),
         "total" => total(&f),
         "start" => start(&f),
@@ -599,7 +627,7 @@ fn main() -> Result<()> {
             tape_of(&f)?.as_mut(),
         ),
         other => {
-            bail!("{other}: engine | run | market | diff | prints | live | start | total | made | spoil")
+            bail!("{other}: engine | run | market | diff | prints | live | start | total | made | spoil | quiet")
         }
     }
 }
