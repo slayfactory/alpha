@@ -1,0 +1,34 @@
+== 1 before lone load 2.66
+joined, frame to the order's bytes written, us: p50 76.2 p90 157 p99 228 max 985 (n 1000, spin true, HMAC false)
+joined, frame to the order's bytes written, us: p50 74.6 p90 171 p99 241 max 364 (n 1000, spin true, HMAC true)
+== 1 before burst load 3.79
+joined, frame to the order's bytes written, us: p50 864.6 p90 1374 p99 2025 max 11903 (n 200, spin true, HMAC false)
+joined, frame to the order's bytes written, us: p50 785.6 p90 1016 p99 1984 max 5243 (n 200, spin true, HMAC true)
+== 1 after lone load 4.38
+joined, frame to the order's bytes written, us: p50 73.1 p90 166 p99 236 max 6646 (n 1000, spin true, HMAC false)
+joined, frame to the order's bytes written, us: p50 70.0 p90 172 p99 251 max 334 (n 1000, spin true, HMAC true)
+== 1 after burst load 4.34
+joined, frame to the order's bytes written, us: p50 787.6 p90 956 p99 1429 max 1762 (n 200, spin true, HMAC false)
+joined, frame to the order's bytes written, us: p50 653.9 p90 946 p99 1298 max 1709 (n 200, spin true, HMAC true)
+== 2 before lone load 3.95
+joined, frame to the order's bytes written, us: p50 76.6 p90 162 p99 239 max 917 (n 1000, spin true, HMAC false)
+== 2 before burst load 3.13
+joined, frame to the order's bytes written, us: p50 701.7 p90 1029 p99 3734 max 7886 (n 200, spin true, HMAC false)
+joined, frame to the order's bytes written, us: p50 742.4 p90 1094 p99 1939 max 6750 (n 200, spin true, HMAC true)
+== 2 after lone load 2.91
+joined, frame to the order's bytes written, us: p50 129.3 p90 198 p99 270 max 757 (n 1000, spin true, HMAC false)
+joined, frame to the order's bytes written, us: p50 170.2 p90 249 p99 530 max 8009 (n 1000, spin true, HMAC true)
+== 2 after burst load 9.15
+joined, frame to the order's bytes written, us: p50 942.0 p90 1131 p99 3068 max 20864 (n 200, spin true, HMAC false)
+joined, frame to the order's bytes written, us: p50 1038.8 p90 1683 p99 4120 max 13546 (n 200, spin true, HMAC true)
+== 3 before lone load 8.99
+joined, frame to the order's bytes written, us: p50 140.5 p90 192 p99 2141 max 22138 (n 1000, spin true, HMAC false)
+== 3 before burst load 9.35
+joined, frame to the order's bytes written, us: p50 906.6 p90 1296 p99 8451 max 17614 (n 200, spin true, HMAC false)
+joined, frame to the order's bytes written, us: p50 1049.4 p90 1555 p99 4275 max 10360 (n 200, spin true, HMAC true)
+== 3 after lone load 10.36
+joined, frame to the order's bytes written, us: p50 144.0 p90 220 p99 2933 max 13857 (n 1000, spin true, HMAC false)
+joined, frame to the order's bytes written, us: p50 105.7 p90 234 p99 469 max 13043 (n 1000, spin true, HMAC true)
+== 3 after burst load 7.34
+joined, frame to the order's bytes written, us: p50 779.1 p90 1113 p99 1628 max 9701 (n 200, spin true, HMAC false)
+joined, frame to the order's bytes written, us: p50 757.7 p90 970 p99 1763 max 12971 (n 200, spin true, HMAC true)
