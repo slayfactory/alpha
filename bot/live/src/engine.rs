@@ -19,6 +19,7 @@ use alpha_bot::coin::Rules;
 use alpha_bot::size::Risk;
 use alpha_bot::types::{Act, Coin, Event, Note, Out, Print, Px, Timed, Why as WhyNot, NS_IN_MS};
 use alpha_bot_hands::dummy::Shot;
+use alpha_bot_hands::trigger::TrigShot;
 use alpha_bot_hands::Trouble;
 use alpha_bot_hands::CLOCK_NS;
 use alpha_bot_net::probe;
@@ -217,6 +218,11 @@ pub enum Rec {
         shot: Shot,
         at_ns: i64,
     },
+    /// A line of the record of trigger dummies, or its send.
+    Trigger {
+        shot: TrigShot,
+        at_ns: i64,
+    },
     /// The core asked what the account holds: the simulator keeps no account, so nothing answers.
     PositionAsked {
         coin: u16,
@@ -320,6 +326,10 @@ impl Sink for Ring<'_> {
 
     fn dummy(&mut self, shot: Shot, at: i64) {
         self.push(Rec::Dummy { shot, at_ns: at });
+    }
+
+    fn trigger(&mut self, shot: TrigShot, at: i64) {
+        self.push(Rec::Trigger { shot, at_ns: at });
     }
 
     fn listed(&mut self, coin: Coin, ms: i64, on: bool, at: i64) {

@@ -625,9 +625,16 @@ fn dummies_day(f: &Flags) -> Result<()> {
         let p = dir.join(name);
         std::fs::read_to_string(&p).with_context(|| p.display().to_string())
     };
-    let shots = read(format!("dummies-{date}.tsv"))?;
+    let triggers = read(format!("trigger-dummies-{date}.tsv")).ok();
+    let shots = read(format!("dummies-{date}.tsv"));
+    // trigger dummies alone are a day too
+    let shots = match shots {
+        Err(_) if triggers.is_some() => String::new(),
+        shots => shots?,
+    };
     // no dummy sent: no prints kept
     let mut prints = read(format!("dummy-prints-{date}.tsv")).unwrap_or_default();
+    prints += &read(format!("trigger-prints-{date}.tsv")).unwrap_or_default();
     prints += &read(format!("sends-{date}.tsv"))?;
     let orders = texts(many(f, "orders"))?.concat();
     let rtt = match many(f, "rtt-ms") {
@@ -635,6 +642,9 @@ fn dummies_day(f: &Flags) -> Result<()> {
         _ => Some(sticks::ns_of_ms(one(f, "rtt-ms")?)? / 1_000),
     };
     print!("{}", dummies::table(&shots, &prints, &orders, rtt)?);
+    if let Some(triggers) = triggers {
+        print!("{}", dummies::triggers(&triggers, &shots, &prints, rtt)?);
+    }
     Ok(())
 }
 

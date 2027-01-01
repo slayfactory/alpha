@@ -5,6 +5,7 @@ use crate::address::{Address, Host};
 use alpha_bot::size;
 use alpha_bot::types::{Usd, E8};
 use alpha_bot_hands::dummy::CEILING;
+use alpha_bot_hands::trigger::CEILING as TRIGGER_CEILING;
 use rustls::ClientConfig;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -37,6 +38,8 @@ pub struct Settings {
     pub root_cert: Option<PathBuf>,
     /// Dummy orders a UTC day at most (`dummies.md`); 0 = the key is absent, none.
     pub dummies: u32,
+    /// Trigger dummies a UTC day at most (`dummies.md`); 0 = the key is absent, none.
+    pub trigger_dummies: u32,
     /// `size rule`: the step's deposit; `None` = `size flat`.
     pub deposit_usd: Option<i64>,
     /// Live: the longest round trip an offset of the clock is taken from, ms.
@@ -55,7 +58,7 @@ fn host(value: &str) -> Option<Host> {
 
 impl Settings {
     pub fn parse(text: &str) -> Result<Settings, String> {
-        const KEYS: [&str; 14] = [
+        const KEYS: [&str; 15] = [
             "order_usd",
             "max_out_usd",
             "api",
@@ -70,8 +73,9 @@ impl Settings {
             "quiet_list",
             "lines",
             "dummies",
+            "trigger_dummies",
         ];
-        let mut values: [Option<&str>; 14] = [None; 14];
+        let mut values: [Option<&str>; 15] = [None; 15];
         for line in text.lines().map(str::trim) {
             if line.is_empty() || line.starts_with('#') {
                 continue;
@@ -88,7 +92,7 @@ impl Settings {
                 return Err(format!("settings: {key} twice"));
             }
         }
-        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt, quiet, lines, dummies] =
+        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt, quiet, lines, dummies, triggers] =
             values;
         let full_line = match lines {
             None | Some("ours") => false,
@@ -153,6 +157,12 @@ impl Settings {
                 .map_err(|_| "settings: dummies is not a number".to_string())?;
             within("dummies", v, 1, i64::from(CEILING))
         })?;
+        let triggers = triggers.map_or(Ok(0), |v| {
+            let v = v
+                .parse()
+                .map_err(|_| "settings: trigger_dummies is not a number".to_string())?;
+            within("trigger_dummies", v, 1, i64::from(TRIGGER_CEILING))
+        })?;
         let address = |key: &str, value: Option<&str>| {
             value
                 .and_then(host)
@@ -172,6 +182,7 @@ impl Settings {
             quiet_list: quiet.map(Into::into),
             full_line,
             dummies: u32::try_from(dummies).map_err(|_| "settings: dummies")?,
+            trigger_dummies: u32::try_from(triggers).map_err(|_| "settings: trigger_dummies")?,
         })
     }
 
@@ -292,6 +303,10 @@ mod tests {
         assert!(with("dummies 301").is_err());
         assert!(with("dummies 0").is_err());
         assert!(with("dummies many").is_err());
+        assert_eq!(s.trigger_dummies, 0);
+        assert_eq!(with("trigger_dummies 200").unwrap().trigger_dummies, 200);
+        assert!(with("trigger_dummies 201").is_err());
+        assert!(with("trigger_dummies 0").is_err());
         assert!(Settings::parse(&WHOLE.replace("max_out_usd 100", "max_out_usd 501")).is_err());
         for line in WHOLE.lines() {
             assert!(Settings::parse(&WHOLE.replace(line, "")).is_err(), "{line}");

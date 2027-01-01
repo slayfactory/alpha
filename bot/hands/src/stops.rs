@@ -734,7 +734,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
     }
 
     /// A request of the lane's into `out`, with the lane's window.
-    fn on_lane(&mut self, build: impl FnOnce(&Writer, &mut Vec<u8>)) {
+    pub(crate) fn on_lane(&mut self, build: impl FnOnce(&Writer, &mut Vec<u8>)) {
         let other = std::mem::replace(&mut self.writer.windows.other_ms, lane::WINDOW_MS);
         build(&self.writer, &mut self.out);
         self.writer.windows.other_ms = other;
@@ -782,6 +782,10 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
 
     /// The exchange's answer to a request of what rests; `status` 0 = no answer came.
     pub(crate) fn rest_answered(&mut self, key: u32, post: bool, status: u16, code: i64, now: Ns) {
+        if crate::trigger::is_key(key) {
+            self.trigger_answered(key, post, status, code);
+            return;
+        }
         self.resting.stir = true;
         let code = i32::try_from(code).unwrap_or(0);
         if code == alpha_bot_net::skew::OUT_OF_TIME {

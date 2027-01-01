@@ -9,6 +9,7 @@ use alpha_bot::types::{
     Act, Coin, Event, Kind, Note, Ns, OrderId, Out, Px, Qty, Said, Side, Timed, Usd, E8, NS_IN_MS,
 };
 use alpha_bot_hands::rig::Driven;
+use alpha_bot_hands::trigger::Fall;
 use alpha_bot_hands::Sold;
 use alpha_bot_wire::say;
 use std::collections::VecDeque;
@@ -560,6 +561,10 @@ impl Driven for Kept {
 
     fn dummy_view(&self, coin: Coin) -> Result<(Px, Usd), &'static str> {
         self.bot.dummy_view(coin)
+    }
+
+    fn trigger_view(&self, coin: Coin) -> Option<Fall> {
+        self.bot.trigger_view(coin)
     }
 
     fn held_back(&mut self, id: OrderId, why: &'static str) {

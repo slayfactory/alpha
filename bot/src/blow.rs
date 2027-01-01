@@ -286,6 +286,18 @@ impl Blow {
         self.sticks
     }
 
+    /// The newest print is `percent` % or more from the reference of its millisecond (2.1 - 2.2): the side of the position the
+    /// move offers, the reference, the furthest print from it on, and that print. Reads only.
+    pub fn moved(&self, percent: i64) -> Option<(Side, Px, Px, Px)> {
+        let newest = self.ring.newest()?;
+        let reference = self.ring.reference(newest.ms)?;
+        [Side::Long, Side::Short].into_iter().find_map(|side| {
+            let moved = (reference - newest.last).saturating_mul(side.sign());
+            (moved.saturating_mul(100) >= reference.saturating_mul(percent))
+                .then(|| (side, reference, self.ring.extreme(side), newest.last))
+        })
+    }
+
     /// One print, heard at `at`. A bounce it gives belongs to the millisecond **before** this print.
     pub fn on_print(&mut self, print: &Print, at: Ns) -> Bounces {
         let newest = self.ring.newest().map(|s| s.ms);

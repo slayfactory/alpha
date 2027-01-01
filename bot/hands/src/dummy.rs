@@ -121,6 +121,11 @@ fn since(at: &[Ns], coin: Coin, now: Ns) -> Ns {
 }
 
 impl Dummies {
+    /// Shut until a person starts the program again: a trigger dummy has filled.
+    pub(crate) fn shut(&mut self) {
+        self.off = true;
+    }
+
     pub(crate) fn real(&mut self, coin: Coin, now: Ns) {
         mark(&mut self.last_real, coin, now);
     }
@@ -249,6 +254,9 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         p.shot.status = "filled";
         let coin = p.shot.coin;
         d.off = true;
+        if let Some(t) = self.trigger.as_deref_mut() {
+            t.off = true;
+        }
         self.mark_ms = self.mark_ms.max(stamp_ms);
         self.dirty = true;
         if first {
@@ -286,6 +294,9 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     pub fn dummy_offset(&mut self, offset_ns: i64) {
         if let Some(d) = self.desk.dummy.as_deref_mut() {
             d.offset_ns = offset_ns;
+        }
+        if let Some(t) = self.desk.trigger.as_deref_mut() {
+            t.offset(offset_ns);
         }
     }
 

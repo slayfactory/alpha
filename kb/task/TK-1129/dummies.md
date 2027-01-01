@@ -33,3 +33,40 @@ price (a lower bound). The exchange's stamps are whole ms and our clock is good 
 A dummy's wait reads 0.5 ms short on average (the exchange cuts its stamp to the ms, our offset allows for that cut); a real
 order's does not. `unanswered` below the table = held over 3 s or lost: read them as the longest waits. With no calm dummy in the
 day give `--rtt-ms`, else half of the wait itself is taken off.
+
+## Trigger dummies (`trigger_dummies N`, 1 - 200 a UTC day; no line = off)
+
+**What.** A coin that has moved 4 % inside the blow window (the core's stick ring), with no lot or order of ours on that
+coin and side, gets one conditional order: `STOP` BUY after a fall (position `LONG`, SELL `SHORT` after a rise), trigger =
+furthest print 2 % back (at least two ticks beyond the last print, else `trigger too near`), limit = furthest print 3 %
+further, `IOC`, 5 - 25 $; triggered at 2 % back, a buy priced 3 % under the low finds nothing and expires. It is not
+updated if the price goes further. Not triggered in 2 s: cancelled. One a coin in 60 s, one alive a coin, 8 at once; no
+dummy 1 s after a real order, and a real entry of the coin cancels it.
+
+**Door.** The resting stop's and the probe's: `POST` / `DELETE /fapi/v1/algoOrder`, signed by the lane of what rests,
+behind the real stops and countdowns. Nothing of the road is new; the one value the probe never sent is `timeInForce=IOC`
+(it sent `GTC`, which would leave a limit resting after the trigger). Refused for it, two in a row end the triggers.
+
+**Safety**, as the dummies': a fill is sold at once by market and ends both kinds; two refusals in a row end the triggers
+(`-2021`, would trigger at once, is no refusal); a position of the coin and side while one waits untriggered is someone
+else's: triggers off, cancelled, the word goes to the core; held ones make no connection suspect; the guard is told the
+coin first; with no setting no byte differs. The dummies' two repairs hold: a filled one hides its position word for 10 s,
+an empty one 2 s; a word of nothing held is never the trigger's. A trigger left on the exchange by a crash cannot fill (a buy under its trigger,
+a sale above it).
+
+**Files** (`run/`): `trigger-dummies-DATE.tsv`, one line when its end is known (10 s past the cancel at most): coin, side (of
+the lot), blow bps at the send, why (`-` = sent), signal ms, our send ns (the hand-off to the lane), offset, trigger, limit, size, the reply
+(heard; the lane tells no exchange stamp), `NEW` (stamp, heard), the touching print (first at or past the trigger after `NEW`: stamp, heard),
+`TRIGGERED`, the order's first stamp in the matching engine, `EXPIRED`, status, code, the cancel's code, the coin's prints in
+the 10 ms before the touch and the reading (`calm` up to 10, `quiet` to 83, `middle` to 294, `crowd` over).
+`trigger-prints-DATE.tsv`: the prints from 0.1 s before the touch (the send if none) to 1 s after.
+
+**Read:** `alpha-bot-replay dummies` prints a second table by reading: `new` = send to the `NEW` stamp (less half the calm
+round trip of the ordinary dummies' road, not the lane's: read `new` only against itself), `engine` = touch to the order's stamp (two exchange stamps, whole ms), p50 / p90 / max, n; then the pairs of one
+bounce (an ordinary dummy of the coin sent in the 12 s after the trigger): a new order's door wait beside the wait after a
+trigger.
+
+**The pair.** The ordinary dummy's rule is untouched: it goes on the stick's or the unentered bounce's own signal, within its
+count, and the trigger is in no ledger, so neither stops the other. Both go into the same coin's queue: at a bounce the
+dummy is one more order there, about 1 ms at most in a crowd (estimate, not measured). A bounce
+the bot enters gives no dummy: the real order is the other half.

@@ -20,9 +20,10 @@ pub fn apart(want: &Want) -> bool {
     matches!(want, Want::Rest { path, .. } if path.as_bytes() == skew::PATH.as_bytes())
 }
 
-/// The stops and their cancels first, then the countdowns.
+/// The stops and their cancels first, then the countdowns, then the trigger dummies.
 fn class(want: &Want) -> u8 {
     match want {
+        Want::Rest { key, .. } if crate::trigger::is_key(*key) => 3,
         Want::Rest { path, .. } if path.as_bytes().starts_with(b"/fapi/v1/countdownCancelAll") => 2,
         _ => 1,
     }
