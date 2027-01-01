@@ -21,7 +21,7 @@ use alpha_bot_hands::start::Difference;
 use alpha_bot_hands::state::{self, State};
 use alpha_bot_hands::{Hands, Tick, Told, Trouble};
 use alpha_bot_wire::recover::List;
-use alpha_bot_wire::{Coins, Contract, Heard, Hearer, Symbol};
+use alpha_bot_wire::{Account, Coins, Contract, Heard, Hearer, Symbol};
 
 const T0: i64 = 1_798_000_000_000;
 const RUN: u64 = 7;
@@ -1729,6 +1729,9 @@ fn the_key_file() {
     ];
     let whole = files[0].clone();
     files.extend((0..whole.len()).map(|n| whole[..n].to_vec()));
+    // the same of a system-generated key: the file and every cut of it
+    let hmac = format!("SECRETAPIKEY\n{}\n", made_key::SECRET).into_bytes();
+    files.extend((0..=hmac.len()).map(|n| hmac[..n].to_vec()));
     let (mut errors, mut leaks) = (BTreeMap::<String, u32>::new(), 0);
     let mut fine = 0;
     for f in &files {
@@ -1761,7 +1764,7 @@ fn the_key_file() {
         "{errors:?} of {} files, {fine} taken",
         files.len()
     );
-    let shown = format!("{:?}", account());
+    let shown = format!("{:?}", made_key::account());
     assert!(!shown.contains("MADEUPKEY"), "{shown}");
     let path = alpha_bot_hands::link::Text::new(b"/private/ws/LISTENKEY").unwrap();
     let shown = format!("{:?}", Want::Stream(path));
