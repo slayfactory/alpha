@@ -473,6 +473,10 @@ where
                 // the first pulse has not been answered yet at a start
                 Told::Alarm(Trouble::Fenced) if !self.started => {}
                 Told::Alarm(what) => self.alarms.push(what),
+                Told::Listed { ms, on, .. } => {
+                    let line = format!("the list of stops asked {ms} ms after taken, named {on}");
+                    self.record.borrow_mut().add("line", line.as_bytes());
+                }
                 Told::Position { .. } => {}
                 // the drill reads the positions itself
                 Told::Sold(_) => {}

@@ -21,7 +21,7 @@
 use std::time::Instant;
 
 use alpha_bot::types::{Coin, Kind, Ns, Px, Side, E8, NS_IN_MS};
-use alpha_bot_wire::{recover, say, ClientId, Writer};
+use alpha_bot_wire::{recover, ClientId, Writer};
 
 use crate::lane;
 use crate::ledger::HELD;
@@ -100,6 +100,12 @@ struct Stop {
     at: Ns,
     /// A list did not name it: sent again under its own number to learn whether it stands.
     missed: bool,
+    /// The exchange answers that it has had the number: sent under a new one next.
+    fresh: bool,
+    /// While the new number is in the air, the one it was.
+    replaces: Option<ClientId>,
+    /// A new number was refused for another close-all of the side: ours, under the old one, unless a list denies it again.
+    refused: bool,
     /// When the exchange last took it, and whether a list has named it since: the log's measure of how old the lists are.
     taken: Ns,
     named: bool,
@@ -569,6 +575,11 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 else {
                     return;
                 };
+                // the number it was may stand too: its answer is matched by no row
+                if let Some(old) = s.replaces {
+                    self.on_lane(|w, out| recover::cancel_resting_stop(w, old, out));
+                    let _ = self.send_rest(false, old.n, now);
+                }
                 self.on_lane(|w, out| recover::cancel_resting_stop(w, s.id, out));
                 if self.send_rest(false, s.id.n, now) {
                     self.set_stop(i, State::Cancelling, now.mono + LOST_NS);
@@ -648,8 +659,8 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         };
         // an unknown one is sent again as it was: the exchange takes an id once
         let id = match h.stop {
-            Some(s) => s.id,
-            None => {
+            Some(s) if !s.fresh => s.id,
+            _ => {
                 self.resting.n += 1;
                 ClientId {
                     start: self.writer.start(),
@@ -677,6 +688,11 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                     state: State::Placing,
                     at: now.mono + LOST_NS,
                     missed: h.stop.is_some_and(|s| s.missed),
+                    fresh: false,
+                    replaces: h
+                        .stop
+                        .and_then(|s| if s.fresh { Some(s.id) } else { s.replaces }),
+                    refused: false,
                     taken: now.mono,
                     named: false,
                 });
@@ -787,8 +803,22 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             // by the exchange's pages: a duplicate id (-4116) = it stands already
             let missed = s.missed;
             match (status, code) {
+                // it has had the number: it stands, or it is gone and the number is spent; a new one at once tells which
+                (_, -4116) if missed && status != 200 && s.replaces.is_none() && !s.refused => {
+                    (s.state, s.at, s.fresh) = (State::Unknown, now, true);
+                }
+                // a close-all of the side stands, as it said: ours, under the number it was
+                (_, -4130) if status != 200 && s.replaces.is_some() => {
+                    if let Some(old) = s.replaces.take() {
+                        (s.id, h.made) = (old, Some((old.n, h.lot)));
+                    }
+                    (s.state, s.at) = (State::Stands, now + REFUSED_NS - CHECK_NS);
+                    (s.missed, s.refused, h.late) = (false, true, false);
+                    h.check = Some(s.at + CHECK_NS);
+                }
                 (200, _) | (_, -4116 | -4130) if status == 200 || code == -4116 || missed => {
                     (s.state, s.at, h.late, s.missed) = (State::Stands, now, false, false);
+                    s.replaces = None;
                     (s.taken, s.named) = (now, false);
                     // it stands, says the exchange: the list that lacked it was old, asked again much later
                     let mut later = missed && status != 200;
@@ -849,15 +879,14 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             return;
         }
         h.listed = true;
+        let mut age = None;
         if let Some(s) = h.stop.as_mut().filter(|s| s.id == id) {
             h.doubted = false;
+            // it stands: no new number for it
+            (s.fresh, s.refused) = (false, false);
             if !s.named {
                 s.named = true;
-                let ms = (asked - s.taken) / NS_IN_MS;
-                say!(
-                    "stop of coin {}: on the list asked {ms} ms after taken",
-                    coin.0
-                );
+                age = Some((asked - s.taken) / NS_IN_MS);
             }
         }
         // the side's stop is on the list: a refusal of another for it is answered, however old the list
@@ -883,12 +912,18 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                     state: State::Stands,
                     at: now,
                     missed: false,
+                    fresh: false,
+                    replaces: None,
+                    refused: false,
                     taken: now,
                     named: true,
                 });
                 // the dead run's own cancel of it may still be on its way: looked for after a second, as one just taken
                 h.check = (lot == h.lot).then_some(now + CHECK_NS);
             }
+        }
+        if let Some(ms) = age {
+            self.tell(Told::Listed { coin, ms, on: true });
         }
     }
 
@@ -960,7 +995,8 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         };
         self.resting.stir = true;
         let only = self.resting.only;
-        for h in self.resting.held.iter_mut() {
+        let (mut ages, mut bare) = ([None; HELD], [None; HELD]);
+        for (at, h) in self.resting.held.iter_mut().enumerate() {
             let Some(h) = h.as_mut().filter(|h| only.is_none_or(|c| c == h.coin)) else {
                 continue;
             };
@@ -986,18 +1022,34 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                         && Some(s.lot) == lot
                         && asked - s.at >= CHECK_NS =>
                 {
-                    let ms = (asked - s.taken) / NS_IN_MS;
-                    say!(
-                        "stop of coin {}: not on the list asked {ms} ms after taken",
-                        h.coin.0
-                    );
-                    (s.state, s.at, s.missed) = (State::Unknown, now, true);
+                    if let Some(to) = ages.get_mut(at) {
+                        *to = Some((h.coin, (asked - s.taken) / NS_IN_MS));
+                    }
+                    if s.refused {
+                        // one stands, said the exchange, and two lists do not name ours: it is not ours
+                        (h.stop, h.conflict, h.unnamed) = (None, Some(now), true);
+                        if let Some(to) = bare.get_mut(at) {
+                            *to = Some(h.coin);
+                        }
+                    } else {
+                        (s.state, s.at, s.missed) = (State::Unknown, now, true);
+                    }
                 }
                 Some(s) if s.state == State::Cancelling && stuck => {
                     (h.stop, h.refusals) = (None, 0)
                 }
                 _ => {}
             }
+        }
+        for (coin, ms) in ages.into_iter().flatten() {
+            self.tell(Told::Listed {
+                coin,
+                ms,
+                on: false,
+            });
+        }
+        for coin in bare.into_iter().flatten() {
+            self.tell(Told::Alarm(Trouble::Unguarded(coin)));
         }
     }
 

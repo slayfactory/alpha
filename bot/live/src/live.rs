@@ -145,6 +145,10 @@ impl<K: Keep> Record for Turned<'_, K> {
         self.sink.alarm(what, at);
     }
 
+    fn listed(&mut self, coin: Coin, ms: i64, on: bool, at: Ns) {
+        self.sink.listed(coin, ms, on, at);
+    }
+
     fn state(&mut self, state: &State) -> bool {
         self.keep.offer(state)
     }

@@ -174,6 +174,13 @@ pub enum Told {
     Sold(Sold),
     Answer(Answer),
     Alarm(Trouble),
+    /// How old the exchange's list of stops was: it was asked `ms` after a stop was taken and names it (`on`) or does not.
+    /// For the log, which another thread writes; `ms` under 0 = the list was on its way as the stop was taken.
+    Listed {
+        coin: Coin,
+        ms: i64,
+        on: bool,
+    },
     /// The account's word, for `Event::Position`. `asked` = the exchange's time when the question was written; 0 = a word of the
     /// stream, which nobody asked for.
     Position {

@@ -47,6 +47,8 @@ pub trait Record {
     fn alarm(&mut self, what: Trouble, at: Ns);
     /// The state to write; `false` = not taken now, offered again.
     fn state(&mut self, state: &State) -> bool;
+    /// [`Told::Listed`].
+    fn listed(&mut self, _coin: Coin, _ms: i64, _on: bool, _at: Ns) {}
     /// Did the last write succeed? Entries wait while it did not.
     fn disk_ok(&mut self) -> bool {
         true
@@ -122,6 +124,10 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
                 }
                 Told::Alarm(what) => {
                     record.alarm(what, now.at);
+                    continue;
+                }
+                Told::Listed { coin, ms, on } => {
+                    record.listed(coin, ms, on, now.at);
                     continue;
                 }
             };
