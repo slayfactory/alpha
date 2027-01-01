@@ -14,13 +14,13 @@ use alpha_bot::exits::{Ids, Lot, Plan};
 use alpha_bot::size::stop_share;
 use alpha_bot::types::{Act, Coin, Kind, Ns, Order, OrderId, Out, Print, Said, Side, E8, NS_IN_MS};
 use alpha_bot_hands::dummy::{Moment, Shot};
-use alpha_bot_hands::trigger::{self, Fall, TrigShot};
 use alpha_bot_hands::lane;
 use alpha_bot_hands::ledger::{Holding, Ledger};
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::{self, Beat, Pulse, Reply};
 use alpha_bot_hands::start::Difference;
 use alpha_bot_hands::state::{self, State};
+use alpha_bot_hands::trigger::{self, Fall, TrigShot};
 use alpha_bot_hands::{Hands, Tick, Told, Trouble};
 use alpha_bot_wire::recover::List;
 use alpha_bot_wire::{Account, Coins, Contract, Heard, Hearer, Symbol};
@@ -3488,7 +3488,12 @@ fn a_trigger_dummy_is_triggered_and_expires_and_is_written_down() {
     let last = *trig_shots(&h).last().unwrap();
     assert_eq!((last.why, last.status, last.conn), ("", "expired", 1));
     assert_eq!(
-        (last.new_ms, last.triggered_ms, last.order_ms, last.expired_ms),
+        (
+            last.new_ms,
+            last.triggered_ms,
+            last.order_ms,
+            last.expired_ms
+        ),
         (T0 + 204, T0 + 300, T0 + 301, T0 + 302)
     );
     assert_eq!(last.reply_ms, created);
@@ -3554,7 +3559,11 @@ fn a_real_entry_of_the_coin_wins_and_a_foreign_lot_shuts_the_triggers() {
     h.step(5);
     let off = Trouble::DummiesOff(Coin(0));
     assert!(h.alarms().iter().any(|a| a.1 == off), "{:?}", h.alarms());
-    assert_eq!(sent_with(&h, &format!("dc{RUN}")), 0, "a foreign lot was sold");
+    assert_eq!(
+        sent_with(&h, &format!("dc{RUN}")),
+        0,
+        "a foreign lot was sold"
+    );
     assert_eq!(sent_with(&h, "algoOrder.cancel"), 1);
     trigger(&mut h, 1);
     assert_eq!(trig_shots(&h).last().map(|s| s.why), Some("off"));
@@ -3567,5 +3576,9 @@ fn without_the_trigger_setting_there_is_no_byte_of_one() {
     let now = h.tick();
     assert!(!h.hands.trigger_due(Coin(0), now));
     trigger(&mut h, 0);
-    assert!(h.sent(0).is_empty() && trig_shots(&h).is_empty(), "{:?}", h.sent(0));
+    assert!(
+        h.sent(0).is_empty() && trig_shots(&h).is_empty(),
+        "{:?}",
+        h.sent(0)
+    );
 }

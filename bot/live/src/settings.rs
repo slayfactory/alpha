@@ -72,7 +72,7 @@ impl Settings {
             "dummies",
             "trigger_dummies",
         ];
-        let mut values: [Option<&str>; 13] = [None; 14];
+        let mut values: [Option<&str>; 14] = [None; 14];
         for line in text.lines().map(str::trim) {
             if line.is_empty() || line.starts_with('#') {
                 continue;

@@ -212,9 +212,8 @@ pub fn triggers(text: &str, shots: &str, prints: &str, rtt_us: Option<i64>) -> R
                 .and_then(|i| c.get(i).copied())
                 .with_context(|| format!("no {name} in: {line}"))
         };
-        let number = |name: &str| -> Result<i64> {
-            word(name)?.parse().with_context(|| line.to_string())
-        };
+        let number =
+            |name: &str| -> Result<i64> { word(name)?.parse().with_context(|| line.to_string()) };
         let (why, status) = (word("why")?, word("status")?);
         if why != "-" {
             *other.entry(why.to_string()).or_insert(0) += 1;
@@ -242,15 +241,18 @@ pub fn triggers(text: &str, shots: &str, prints: &str, rtt_us: Option<i64>) -> R
             let engine = (order - touch) * 1_000;
             row.engine.push(engine);
             let coin = word("coin")?;
-            let pair = ordinary.iter().find(|d| {
-                d.coin == coin && (send_us..send_us + PAIR_US).contains(&d.send_us)
-            });
+            let pair = ordinary
+                .iter()
+                .find(|d| d.coin == coin && (send_us..send_us + PAIR_US).contains(&d.send_us));
             if let Some(d) = pair {
                 pairs.push((d.stamp_ms * 1_000 - (d.send_us + rtt / 2), engine));
             }
         }
     }
-    let mut out = format!("trigger dummies (calm round trip {} ms)\n{TRIGGER_HEAD}\n", ms(rtt));
+    let mut out = format!(
+        "trigger dummies (calm round trip {} ms)\n{TRIGGER_HEAD}\n",
+        ms(rtt)
+    );
     for (mut row, reading) in by.into_iter().zip(READINGS) {
         if row.new.is_empty() && row.engine.is_empty() {
             continue;

@@ -772,7 +772,9 @@ impl Hearer {
             (b'e', _) => Some(()),
             (b't', _) => {
                 let result = top.result?;
-                let stamp = result.get(b"createTime").or_else(|| result.get(b"updateTime"));
+                let stamp = result
+                    .get(b"createTime")
+                    .or_else(|| result.get(b"updateTime"));
                 sink(Heard::Trigger(TrigWord::Placed {
                     n: order?.0,
                     code: 0,

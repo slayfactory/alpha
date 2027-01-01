@@ -694,7 +694,9 @@ impl Disk {
             .copied();
         let before = touch.map(|t| {
             let from = t.t_ms - BEFORE_TOUCH_MS;
-            prints().filter(|p| p.t_ms >= from && p.t_ms < t.t_ms).count()
+            prints()
+                .filter(|p| p.t_ms >= from && p.t_ms < t.t_ms)
+                .count()
         });
         let Some(day) = self.day.as_mut() else {
             return Ok(());

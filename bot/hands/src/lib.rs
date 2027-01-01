@@ -32,7 +32,6 @@ use alpha_bot_wire::send::REQUEST_MAX;
 use alpha_bot_wire::{Account, ClientId, Coins, DummyWord, Heard, Hearer, Limits, Setup, Writer};
 
 pub mod dummy;
-pub mod trigger;
 pub mod keys;
 pub mod lane;
 pub mod ledger;
@@ -43,6 +42,7 @@ pub mod rig;
 pub mod start;
 pub mod state;
 pub mod stops;
+pub mod trigger;
 
 use ledger::{Ledger, Row, HELD, ROWS};
 use link::{Got, Link, Maker, Text, Want};

@@ -184,7 +184,9 @@ impl Triggers {
     pub(crate) fn mine(&self, coin: Coin, side: Side) -> Option<u32> {
         let mut all = self.pending.iter().flatten();
         all.find(|p| {
-            p.coin() == coin && p.side() == side && (p.filled > 0 || p.triggered && p.over.is_none())
+            p.coin() == coin
+                && p.side() == side
+                && (p.filled > 0 || p.triggered && p.over.is_none())
         })
         .map(|p| p.n)
     }

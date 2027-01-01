@@ -331,10 +331,7 @@ impl Writer {
             num::put_dec(t, qty, num::decimals(c.step));
         });
         window(&mut p, self.windows.close_ms);
-        p.word(
-            "side",
-            if side == Side::Long { b"BUY" } else { b"SELL" },
-        );
+        p.word("side", if side == Side::Long { b"BUY" } else { b"SELL" });
         p.word("symbol", c.symbol.as_bytes());
         p.word("timeInForce", b"IOC");
         p.add("timestamp", false, |t| num::put_int(t, now_ms));

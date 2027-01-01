@@ -7,10 +7,10 @@ use alpha_bot::types::{Coin, Event, Note, Ns, OrderId, Out, Px, Said, Timed, Usd
 use alpha_bot_wire::send::urgent;
 
 use crate::dummy::{Moment, Shot};
-use crate::trigger::{Fall, TrigShot, BLOW_PCT};
 use crate::link::Maker;
 use crate::pulse::Pulse;
 use crate::state::State;
+use crate::trigger::{Fall, TrigShot, BLOW_PCT};
 use crate::{Hands, Sold, Tick, Told, Trouble};
 
 /// What the hands need of the core besides its events.

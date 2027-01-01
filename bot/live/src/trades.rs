@@ -8,8 +8,8 @@ use alpha_bot::size::Risk;
 use alpha_bot::types::{
     Act, Coin, Event, Kind, Note, Ns, OrderId, Out, Px, Qty, Said, Side, Timed, Usd, E8, NS_IN_MS,
 };
-use alpha_bot_hands::trigger::Fall;
 use alpha_bot_hands::rig::Driven;
+use alpha_bot_hands::trigger::Fall;
 use alpha_bot_hands::Sold;
 use alpha_bot_wire::say;
 use std::collections::VecDeque;
