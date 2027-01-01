@@ -26,7 +26,8 @@ the same on srv.
 ## The feed
 
 - `wss://fstream.binance.com/public/stream`, `<symbol>@trade`, every contract `TRADING` without a settlement date (833 on
-  31.12), all coins on each of N connections. `SUBSCRIBE` in batches of 200, 250 ms apart.
+  31.12), all coins on each of N connections. `SUBSCRIBE` in batches of 200, 250 ms apart. Each line to one name takes an address
+  none of the last four got (`bot/net/src/addr.rs`): on 1 January 2027 both price lines and the account's stood on one of the eight.
 - Limits: 1 024 streams a connection, 10 incoming messages a second, 24 h a connection, ping every 3 min
   (<https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams>; read through a search
   result: the page itself answers automated fetches with an empty body).

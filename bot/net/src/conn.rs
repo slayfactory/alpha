@@ -227,8 +227,7 @@ impl Conn {
         stamps: bool,
     ) -> io::Result<Conn> {
         let addr = crate::addr::of(host, port)?;
-        let sock = TcpStream::connect_timeout(&addr, Duration::from_secs(10))
-            .inspect_err(|_| crate::addr::failed(host, port))?;
+        let sock = TcpStream::connect_timeout(&addr, Duration::from_secs(10))?;
         sock.set_nodelay(true)?;
         if stamps {
             let on: libc::c_int = 1;

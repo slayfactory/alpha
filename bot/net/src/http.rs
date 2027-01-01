@@ -96,8 +96,7 @@ impl Client {
         wait: Duration,
     ) -> io::Result<Client> {
         let addr = crate::addr::of(host, port)?;
-        let sock = TcpStream::connect_timeout(&addr, wait)
-            .inspect_err(|_| crate::addr::failed(host, port))?;
+        let sock = TcpStream::connect_timeout(&addr, wait)?;
         sock.set_read_timeout(Some(wait))?;
         sock.set_write_timeout(Some(wait))?;
         let name = ServerName::try_from(host.to_string()).map_err(bad)?;
