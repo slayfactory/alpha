@@ -622,3 +622,16 @@ fn a_window_with_a_hole_says_where() {
     // the deltas add up to the last print inside the window
     assert_eq!(ms + j["from"].as_i64().unwrap(), send + AFTER_MS);
 }
+
+#[test]
+fn a_lot_no_row_closes_has_an_end_on_its_chart() {
+    let send = DAY + 3_600_000;
+    let mut run = crate::Run::default();
+    let text = lot("COINUSDT", send);
+    text.lines()
+        .filter(|l| !l.contains("\texit\t"))
+        .for_each(|l| run.row(l));
+    let jobs = jobs("dry", &run, &Days::default());
+    let (one, two) = (send + 86_400_000, send + 2 * 86_400_000);
+    assert_eq!(jobs[0].window(one), jobs[0].window(two));
+}

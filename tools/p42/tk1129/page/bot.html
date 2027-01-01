@@ -206,7 +206,7 @@ function spread(t){const n=t.length,o=new Float64Array(n);for(let i=0,j;i<n;i=j)
 /* scale the window [a, b] by k around c, the width kept within [min, max] */
 function zoom(a,b,c,k,min,max){const w=Math.min(max,Math.max(min,(b-a)*k)),f=w/(b-a);return[c-(c-a)*f,c+(b-c)*f]}
 function niceStep(raw){const p=10**Math.floor(Math.log10(raw));return[1,2,5,10].find(k=>k*p>=raw*(1-1e-9))*p}
-const hmsm=ms=>hms(ms)+'.'+String(Math.floor(((ms%1e3)+1e3)%1e3)).padStart(3,'0'),price_=v=>String(+v.toPrecision(5)).replace('.',','),pct=(v,k=2)=>(v>0&&+v.toFixed(k)?'+':'')+num(v,k)+' %';
+const hmsm=ms=>hms(ms)+'.'+String(Math.floor(((ms%1e3)+1e3)%1e3)).padStart(3,'0'),price_=v=>String(+v.toPrecision(9)).replace('.',','),pct=(v,k=2)=>(v>0&&+v.toFixed(k)?'+':'')+num(v,k)+' %';
 let cur=null,tr=null,body='',box=null,ys=null,hov=null,drag=null,lim=true,openDay=null,asked=0;
 try{lim=localStorage.getItem('bot-lim')!=='0'}catch{}
 
@@ -246,7 +246,7 @@ async function load(){
   // not made yet: the reader builds the newest first
   if(text==null){if(!tr)$('msg').textContent='Лента этой сделки ещё готовится';return}
   if(text===body)return;
-  body=text;const first=!tr,cu=tr?.cu;tr=ready(JSON.parse(text));tr.cu=cu;
+  body=text;const first=!tr,cu=tr?.cu;tr=ready(JSON.parse(text));tr.cu=cu;tr.at=my;
   $('msg').textContent=tr.n?'':'Для этой сделки нет ленты тиков';
   facts();if(first)whole();redraw();
 }
@@ -269,7 +269,7 @@ function ready(j){
 function facts(){
   const j=tr.j,own=j.bot||j.bt,ms=own.buys[0]?.[0]??own.send_ms,f=(name,v)=>{const d=el('span',null,name?name+' ':'');d.append(el('b',null,v));return d};
   $('head').replaceChildren(f('',j.coin+' '+(j.long?'лонг':'шорт')),f('',when(ms)),...(own.stop==null?[]:[f('стоп',price_(own.stop))]));
-  const one=(name,m)=>m.pct==null?name+': ещё открыта':name+' '+pct(m.pct),parts=[];
+  const one=(name,m)=>m.pct==null?name+': ещё открыта':name+' '+pct(m.pct)+(m.open?' с проданного, остальное не закрыто':''),parts=[];
   if(j.bot&&j.bt){
     const d=j.diff,both=(t,ms,p)=>ms==null?t+': —':t+' '+(ms>0?'+':'')+num(ms,0)+' мс, цена '+pct(p,3);
     parts.push('бот к бектесту',both('вход',d.in_ms,d.in_pct),both('выход',d.out_ms,d.out_pct),'итог от своей заявки: '+one('бот',j.bot)+', '+one('бектест',j.bt));
@@ -387,7 +387,7 @@ const shot=document.createElement('canvas');
 function closeup(g,sides,x0,y0,w,h){
   const{n,x,p,u,s}=tr,d=Math.max(tr.out-tr.in,1),pad=Math.max(d*.5,4),[a,b]=tr.cw=tr.cu||[tr.in-pad,tr.out+pad+1],k=$('cv').width/$('cv').getBoundingClientRect().width;
   tr.cr={x:x0+8,y:y0,w:w-16,h};
-  const key=[body.length,cur,a,b,w,h,k,C.bg].join();
+  const key=[tr.at,cur,a,b,w,h,k,C.bg].join();
   if(shot.key!==key){shot.key=key;shot.width=Math.ceil((w+1)*k);shot.height=Math.ceil((h+1)*k);const q=shot.getContext('2d');q.setTransform(k,0,0,k,0,0);q.font=g.font;q.textBaseline='middle';closeup_(q,sides,0,0,w,h,a,b)}
   g.drawImage(shot,x0,y0,shot.width/k,shot.height/k);
   /* the print under the pointer */

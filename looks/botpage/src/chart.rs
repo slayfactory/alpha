@@ -10,6 +10,8 @@ use crate::tape::Print;
 
 /// The bars' grid of the core (`main_loop::Settings::bar_off_ms`).
 const OFF_MS: i64 = 125;
+/// A lot no row ever closes (a restart, a sale beside the record) is drawn to this long after its last row.
+const OPEN_MOST_MS: i64 = 3_600_000;
 /// Shown before the blow and after the last sale.
 pub const BEFORE_MS: i64 = 60_000;
 pub const AFTER_MS: i64 = 180_000;
@@ -97,7 +99,7 @@ impl Job {
             .lots()
             .map(|l| {
                 if l.filled > 0 && l.open_coins() > 0 {
-                    now_ms
+                    now_ms.min(l.last_ms + OPEN_MOST_MS)
                 } else {
                     l.last_ms.max(l.send_ms)
                 }
@@ -161,7 +163,7 @@ fn marks(l: &Lot, stop: Option<f64>) -> Value {
         .map(|s| json!([s.0, px(s.1), word(&s.3)]))
         .collect();
     json!({
-        "send_ms": l.send_ms, "limit": px(l.limit), "buys": buys, "sales": sales, "stop": stop.map(price),
+        "send_ms": l.send_ms, "open": l.filled > 0 && l.open_coins() > 0, "limit": px(l.limit), "buys": buys, "sales": sales, "stop": stop.map(price),
         "pct": result(l).map(pct),
     })
 }

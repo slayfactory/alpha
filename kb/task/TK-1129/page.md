@@ -1,6 +1,6 @@
 # The bot's page «Бот» (TK-1129)
 
-Staged `http://5.231.25.224:8090/stage-bot/bot.html`; live (`/bot.html`, link in the site's head) only after a verifier's PUBLISH.
+Live: `http://5.231.25.224:8090/bot.html`; a new version is staged first at `/stage-bot/bot.html`.
 
 Since `fa96d8ee0` (owner: «С дашборда воду прибери»; live, way back `/data/pages/ml/bot.html.pre-lean`) the page has no paragraph on percents, no empty sections and no starts and stops of a run without money among the alarms, a trade's exit time and commission are in its row's title, and a compared day is one row «День / Слушал / Совпало заявок / Бот, до комиссии / Бектест, до комиссии», its $ of the common trades only, «Бектест» the engine's own rows (`engine.tsv`; no file of the day holds $ after commission); with money the first line shows no account sum.
 
@@ -22,7 +22,8 @@ Tokyo `drill/` and `leave/` are pulled and not shown. The bot's machine gets not
 - Publish (after PUBLISH): `bash stage.sh <dir with bot.html> publish` on srv; the replaced files are kept as `.pre-tk1129`
   (`bot.html` there was the TK-855 mock-up).
 - **Way back, one command:** `bash /root/tk1129-page-build/tools/p42/tk1129/page/stage.sh x back` (unit: `systemctl disable --now bot-page`).
-- Another publication of `index.html` (the site's chain) must keep the link `<a href="bot.html">Бот</a>`: it is in
+- Another publication of `index.html` (the site's chain) must keep the link `<a href="bot.html">Бот</a>` and the phone layout
+  (the `max-width:800px` block, the button «Настройки»): both are in
   `tools/p42/tk1125/macd_site/index.html` on this branch.
 - A compared day: `ln -s <day.sh's OUT> /root/bot-page/cmp/<dry|tokyo|live>/<DATE>`; it is marked «предварительно» until a
   file `/root/bot-page/cmp/<source>/<DATE>.final` exists. Linked now: `dry/2026-12-31` -> `/root/tk1129-gt/day31-cmp`.
@@ -36,7 +37,7 @@ minute = 180 weight, 7.5 % of 2 400 (measured); the whole srv address showed 480
 
 A click on a trade (or a link `bot.html#t=<name>`) opens it as the block «Сделки» does. The drawing code of `index.html` is
 **copied** into `bot.html`, not shared: there it is bound to the books' own state (resting orders, MACD settings, the third
-book's breaks), and `index.html` is republished by another chain and had to stay as it is.
+book's breaks), and `index.html` is republished by another chain.
 
 - One file a trade, `data/bot-run/charts/<source>/<send ms>-<L|S>-<coin>.json`, made by the reader in its own thread: the
   prints of 60 s before the send to 180 s after the last sale, the MACD 12 / 104 / 42 on 0.25-s bars by the bot core's
@@ -76,9 +77,10 @@ book's breaks), and `index.html` is republished by another chain and had to stay
 - The first day: the page's 8 common fills give +20.87 $ (bot) and +18.50 $ (backtest), as `day-2026-12-31.md`.
 - `shot.js` on Sofia, 1440 and 390, three sources, made states by the reader itself (`cases.sh`: the made exchange's
   `leave/` rows, open position with a half line, empty day, 130 trades, dead pull, no `live/`, stale file, server down):
-  74 checks, 0 failed, 0 page errors.
+  74 checks (head `9f2827874`, before the charts and the phone layout), 0 failed, 0 page errors.
 - `same.js`: the live page and the staged one, four books x (сделки, эквити) — the text under the head is equal in 8 of 8;
-  `index.html` differs from the live one by one line.
+  `index.html` differs from the live one by one line. That was before the phone layout (`7b6af10cd`), which changes only what stands
+  where under 800 px and the chart's labels under 700 px.
 
 ![390, open positions (made)](page-390-open.png)
 ![1440, the reader stopped (made)](page-1440-stale.png)

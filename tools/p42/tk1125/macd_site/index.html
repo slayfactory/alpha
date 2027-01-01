@@ -519,7 +519,7 @@ const TSTEP=[.1,.2,.5,1,2,5,10,20,50,100,200,500,1e3,2e3,5e3,1e4,15e3,3e4,6e4,12
 function tag(g,x,y,rows,W){const w=Math.max(...rows.map(r=>g.measureText(r).width))+16,h=rows.length*18+8;x=Math.min(x,W-w-4);g.fillStyle=C.hi;g.fillRect(x,y,w,h);g.fillStyle=C.ink;rows.forEach((r,i)=>g.fillText(r,x+8,y+13+i*18))}
 function draw(){
   const[g,W,H]=size($('#cv'));if(!W||!tr||!tr.n||!box)return;
-  const{n,x,p,u,s,e}=tr,R=W-(W<700?56:80),hM=tr.H.length?Math.max(70,H*.18):0,hP=H-hM-24,[a,b]=box,kx=R/(b-a),X=t=>(t-a)*kx,cx=t=>Math.max(-20,Math.min(R+20,(t-a)*kx));
+  const{n,x,p,u,s,e}=tr,R=W-(W<700?Math.max(56,g.measureText(price_(p[0])).width+16):80),hM=tr.H.length?Math.max(70,H*.18):0,hP=H-hM-24,[a,b]=box,kx=R/(b-a),X=t=>(t-a)*kx,cx=t=>Math.max(-20,Math.min(R+20,(t-a)*kx));
   const i0=lb(x,a,n),i1=lb(x,b,n),vis=i1-i0;
   let lo,hi;
   if(ys)[lo,hi]=ys;else{lo=Infinity;hi=-Infinity;const add=v=>{if(v<lo)lo=v;if(v>hi)hi=v};
