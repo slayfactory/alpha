@@ -1,0 +1,540 @@
+#### w-x3_rest_faults
+REST 1 % each of 4 faults, 30 ms [the real lane] seed 13: 798 s, entries 700, lots 601 | bare over 2 s: 0 (never said: 0), longest 0 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 1840 ms, left at the end 0 | stops hit 0 | flat true orders open 0 guard fired [] | alarms {"Clock": 8, "Paused": 9}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 0; entries shut 0.2 % of the time; the bot's REST weight in the worst 60 s 1248
+   longest wait in the lane's queue 998 ms; stamps too old at the exchange 0
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9903 $, most held 257 $, ledger flat true, lots in the core 0
+#### w-x4_rest_bad
+REST 5 % each of 4 faults, 60 ms [the real lane] seed 14: 788 s, entries 701, lots 552 | bare over 2 s: 39 (never said: 19), longest 9108 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 6935 ms, left at the end 0 | stops hit 2 | flat true orders open 0 guard fired [] | alarms {"Clock": 10, "Paused": 10, "Unguarded": 115}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 23; entries shut 7.5 % of the time; the bot's REST weight in the worst 60 s 1359
+   longest wait in the lane's queue 9094 ms; stamps too old at the exchange 0
+   SPELL C016USDT long false at 1124620 for 3609 ms, told after Some(2012), a stop stood
+   SPELL C022USDT long false at 1171068 for 3110 ms, told after Some(2008), a stop stood
+   SPELL C037USDT long false at 1179898 for 2546 ms, told after Some(2008), a stop stood
+   SPELL C006USDT long false at 1181880 for 3714 ms, told after Some(2006), a stop stood
+   SPELL C033USDT long true at 1182002 for 3652 ms, told after Some(2008), a stop stood
+   SPELL C055USDT long false at 1183944 for 2830 ms, told after Some(2009), a stop stood
+   SPELL C015USDT long false at 1203534 for 2670 ms, told after Some(2011), a stop stood
+   SPELL C058USDT long true at 1275866 for 2148 ms, told after Some(2008), a stop stood
+   SPELL C004USDT long true at 1276043 for 2851 ms, told after Some(2012), a stop stood
+   SPELL C017USDT long false at 1282090 for 3539 ms, told after Some(2011), the lot went
+   SPELL C042USDT long false at 1284063 for 2742 ms, told after Some(2012), a stop stood
+   SPELL C017USDT long true at 1284634 for 2291 ms, told after Some(2013), a stop stood
+   SPELL C038USDT long true at 1322509 for 2702 ms, told after Some(2005), a stop stood
+   SPELL C058USDT long false at 1321808 for 3463 ms, told after Some(2008), a stop stood
+   SPELL C050USDT long false at 1332142 for 2738 ms, told after Some(2009), a stop stood
+   SPELL C008USDT long true at 1377102 for 6796 ms, told after Some(2013), a stop stood
+   SPELL C059USDT long true at 1383892 for 2306 ms, told after Some(2013), a stop stood
+   SPELL C047USDT long false at 1377269 for 9109 ms, told after Some(2006), a stop stood
+   SPELL C056USDT long true at 1386522 for 2516 ms, told after Some(2008), a stop stood
+   SPELL C049USDT long false at 1399344 for 2204 ms, told after Some(2005), a stop stood
+   SPELL C024USDT long true at 1423402 for 2116 ms, told after Some(2006), a stop stood
+   SPELL C047USDT long true at 1440893 for 2532 ms, told after Some(2014), a stop stood
+   SPELL C020USDT long true at 1462519 for 3185 ms, told after Some(2006), a stop stood
+   SPELL C048USDT long true at 1471671 for 3609 ms, told after Some(2013), a stop stood
+   SPELL C027USDT long true at 1472550 for 2850 ms, told after Some(2005), a stop stood
+   SPELL C021USDT long true at 1473178 for 2402 ms, told after Some(2007), a stop stood
+   SPELL C007USDT long true at 1486483 for 2325 ms, told after Some(2006), a stop stood
+   SPELL C057USDT long true at 1504015 for 3210 ms, told after Some(2006), a stop stood
+   SPELL C037USDT long false at 1507884 for 2869 ms, told after Some(2010), a stop stood
+   SPELL C009USDT long false at 1517131 for 3646 ms, told after Some(2014), a stop stood
+   SPELL C047USDT long true at 1516771 for 5306 ms, told after Some(2006), a stop stood
+   SPELL C057USDT long false at 1569709 for 2035 ms, told after Some(2007), a stop stood
+   SPELL C032USDT long false at 1594991 for 2502 ms, told after Some(2010), a stop stood
+   SPELL C009USDT long true at 1596229 for 2264 ms, told after Some(2008), a stop stood
+   SPELL C056USDT long true at 1638269 for 2560 ms, told after Some(2007), a stop stood
+   SPELL C001USDT long false at 1640362 for 2347 ms, told after Some(2014), a stop stood
+   SPELL C043USDT long false at 1648476 for 3411 ms, told after Some(2010), a stop stood
+   SPELL C016USDT long true at 1656313 for 2504 ms, told after Some(2011), a stop stood
+   SPELL C011USDT long true at 1683311 for 2273 ms, told after Some(2009), a stop stood
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9902 $, most held 254 $, ledger flat true, lots in the core 0
+#### w-x5_both_bad
+both: HARD and REST 5 % each, 30 ms [the real lane] seed 15: 799 s, entries 700, lots 312 | bare over 2 s: 18 (never said: 17), longest 7119 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 3300 ms, left at the end 0 | stops hit 0 | flat true orders open 0 guard fired [] | alarms {"Clock": 9, "Lost": 57, "Paused": 9, "Unguarded": 37}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 5; entries shut 2.9 % of the time; the bot's REST weight in the worst 60 s 1418
+   longest wait in the lane's queue 3645 ms; stamps too old at the exchange 0
+   SPELL C057USDT long false at 1108562 for 3247 ms, told after Some(2008), a stop stood
+   SPELL C059USDT long true at 1108671 for 3168 ms, told after Some(2009), a stop stood
+   SPELL C056USDT long true at 1109238 for 2631 ms, told after Some(2008), a stop stood
+   SPELL C006USDT long true at 1108245 for 4541 ms, told after Some(2008), a stop stood
+   SPELL C018USDT long true at 1134051 for 2035 ms, told after Some(2011), a stop stood
+   SPELL C039USDT long false at 1133261 for 4832 ms, told after Some(2011), a stop stood
+   SPELL C022USDT long false at 1148138 for 2596 ms, told after Some(2011), a stop stood
+   SPELL C030USDT long false at 1167368 for 2016 ms, told after Some(2013), a stop stood
+   SPELL C015USDT long false at 1249333 for 4833 ms, told after Some(2010), a stop stood
+   SPELL C020USDT long true at 1262654 for 2013 ms, told after Some(2010), a stop stood
+   SPELL C024USDT long false at 1288766 for 2647 ms, told after Some(2009), a stop stood
+   SPELL C002USDT long true at 1384038 for 7120 ms, told after Some(2012), a stop stood
+   SPELL C032USDT long false at 1391925 for 2128 ms, told after Some(2010), a stop stood
+   SPELL C025USDT long false at 1532044 for 2290 ms, told after Some(2013), a stop stood
+   SPELL C049USDT long false at 1532342 for 2052 ms, told after Some(2008), a stop stood
+   SPELL C031USDT long false at 1605609 for 2504 ms, told after Some(2012), a stop stood
+   SPELL C015USDT long true at 1607595 for 2218 ms, told after Some(2010), a stop stood
+   SPELL C017USDT long false at 1649162 for 2528 ms, told after Some(2012), a stop stood
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9899 $, most held 280 $, ledger flat true, lots in the core 0
+#### w-x9_few_coins_bad
+8 coins only, REST 2 % each of 4 faults, 60 ms [the real lane] seed 19: 2937 s, entries 700, lots 696 | bare over 2 s: 0 (never said: 0), longest 0 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 2165 ms, left at the end 0 | stops hit 17 | flat true orders open 0 guard fired [] | alarms {"Clock": 21, "Paused": 22, "Unguarded": 2}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 0; entries shut 0.2 % of the time; the bot's REST weight in the worst 60 s 302
+   longest wait in the lane's queue 909 ms; stamps too old at the exchange 0
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9904 $, most held 135 $, ledger flat true, lots in the core 0
+#### w-x6_rest_far
+REST sound, 230 ms each [the real lane] seed 16: 790 s, entries 700, lots 597 | bare over 2 s: 0 (never said: 0), longest 0 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 1210 ms, left at the end 0 | stops hit 1 | flat true orders open 0 guard fired [] | alarms {}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 0; entries shut 0.0 % of the time; the bot's REST weight in the worst 60 s 1215
+   longest wait in the lane's queue 8920 ms; stamps too old at the exchange 0
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9901 $, most held 295 $, ledger flat true, lots in the core 0
+#### m14-114
+REST 5 % each of 4 faults, 60 ms [the real lane] seed 114: 793 s, entries 701, lots 553 | bare over 2 s: 43 (never said: 22), longest 4579 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 6365 ms, left at the end 0 | stops hit 3 | flat true orders open 0 guard fired [] | alarms {"Clock": 9, "Paused": 10, "Unguarded": 110}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 16; entries shut 6.2 % of the time; the bot's REST weight in the worst 60 s 1323
+   longest wait in the lane's queue 17015 ms; stamps too old at the exchange 0
+   SPELL C046USDT long false at 1117140 for 2225 ms, told after Some(2014), a stop stood
+   SPELL C052USDT long true at 1125755 for 2529 ms, told after Some(2013), a stop stood
+   SPELL C053USDT long false at 1126356 for 2108 ms, told after Some(1528), a stop stood
+   SPELL C050USDT long true at 1127460 for 2664 ms, told after Some(2014), a stop stood
+   SPELL C014USDT long true at 1127469 for 3535 ms, told after Some(2005), a stop stood
+   SPELL C020USDT long false at 1128230 for 3014 ms, told after Some(2005), a stop stood
+   SPELL C013USDT long true at 1155826 for 2802 ms, told after Some(2009), a stop stood
+   SPELL C018USDT long false at 1156557 for 4322 ms, told after Some(2009), a stop stood
+   SPELL C038USDT long true at 1163820 for 2444 ms, told after Some(2005), a stop stood
+   SPELL C056USDT long true at 1165279 for 2167 ms, told after Some(2007), a stop stood
+   SPELL C055USDT long false at 1168983 for 2254 ms, told after Some(2011), a stop stood
+   SPELL C025USDT long true at 1169245 for 2052 ms, told after Some(2013), a stop stood
+   SPELL C004USDT long true at 1170908 for 2629 ms, told after Some(2007), a stop stood
+   SPELL C011USDT long true at 1227545 for 2219 ms, told after Some(2013), a stop stood
+   SPELL C045USDT long true at 1228432 for 3212 ms, told after Some(2006), a stop stood
+   SPELL C018USDT long true at 1232700 for 2034 ms, told after Some(2005), a stop stood
+   SPELL C047USDT long true at 1233457 for 2157 ms, told after Some(2013), a stop stood
+   SPELL C002USDT long true at 1250222 for 2741 ms, told after Some(2013), a stop stood
+   SPELL C003USDT long true at 1312922 for 2149 ms, told after Some(2010), a stop stood
+   SPELL C008USDT long true at 1318037 for 2857 ms, told after Some(2006), a stop stood
+   SPELL C000USDT long false at 1353907 for 2097 ms, told after Some(2005), a stop stood
+   SPELL C059USDT long true at 1355024 for 2302 ms, told after Some(2011), a stop stood
+   SPELL C033USDT long true at 1353933 for 3467 ms, told after Some(2008), the lot went
+   SPELL C046USDT long false at 1400750 for 2735 ms, told after Some(2011), a stop stood
+   SPELL C018USDT long true at 1498393 for 2751 ms, told after Some(2012), a stop stood
+   SPELL C026USDT long false at 1503068 for 2532 ms, told after Some(2008), a stop stood
+   SPELL C053USDT long false at 1503191 for 2529 ms, told after Some(2006), a stop stood
+   SPELL C012USDT long false at 1504169 for 2491 ms, told after Some(2009), a stop stood
+   SPELL C029USDT long true at 1525865 for 2286 ms, told after Some(2007), a stop stood
+   SPELL C050USDT long false at 1586909 for 2495 ms, told after Some(2009), a stop stood
+   SPELL C007USDT long true at 1643471 for 2574 ms, told after Some(2008), the lot went
+   SPELL C037USDT long true at 1645349 for 2225 ms, told after Some(2010), a stop stood
+   SPELL C015USDT long true at 1645393 for 2901 ms, told after Some(2006), a stop stood
+   SPELL C016USDT long true at 1658113 for 2065 ms, told after Some(2005), a stop stood
+   SPELL C041USDT long true at 1677252 for 2323 ms, told after Some(2005), a stop stood
+   SPELL C055USDT long false at 1676928 for 2887 ms, told after Some(2008), a stop stood
+   SPELL C008USDT long false at 1680048 for 2617 ms, told after Some(2005), a stop stood
+   SPELL C023USDT long false at 1685927 for 3248 ms, told after Some(2014), a stop stood
+   SPELL C030USDT long false at 1684655 for 4580 ms, told after Some(2012), a stop stood
+   SPELL C015USDT long false at 1686252 for 3043 ms, told after Some(2014), a stop stood
+   SPELL C022USDT long false at 1686982 for 3193 ms, told after Some(2013), a stop stood
+   SPELL C053USDT long true at 1689457 for 2598 ms, told after Some(2009), a stop stood
+   SPELL C046USDT long false at 1689478 for 3997 ms, told after Some(2008), a stop stood
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9903 $, most held 277 $, ledger flat true, lots in the core 0
+#### m14-214
+REST 5 % each of 4 faults, 60 ms [the real lane] seed 214: 788 s, entries 701, lots 538 | bare over 2 s: 59 (never said: 21), longest 5555 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 6894 ms, left at the end 0 | stops hit 2 | flat true orders open 0 guard fired [] | alarms {"Clock": 10, "Paused": 10, "Unguarded": 136}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 22; entries shut 8.4 % of the time; the bot's REST weight in the worst 60 s 1389
+   longest wait in the lane's queue 12668 ms; stamps too old at the exchange 0
+   SPELL C051USDT long false at 1101276 for 2354 ms, told after Some(2012), the lot went
+   SPELL C010USDT long false at 1101238 for 5556 ms, told after Some(2010), a stop stood
+   SPELL C049USDT long false at 1104687 for 2227 ms, told after Some(2008), a stop stood
+   SPELL C057USDT long false at 1112456 for 2868 ms, told after Some(2010), a stop stood
+   SPELL C006USDT long false at 1112646 for 2738 ms, told after Some(2010), a stop stood
+   SPELL C046USDT long true at 1112896 for 2668 ms, told after Some(2010), a stop stood
+   SPELL C028USDT long true at 1113557 for 2067 ms, told after Some(2008), a stop stood
+   SPELL C051USDT long true at 1119330 for 2473 ms, told after Some(2014), a stop stood
+   SPELL C008USDT long true at 1147382 for 2754 ms, told after Some(2013), a stop stood
+   SPELL C047USDT long true at 1154823 for 2525 ms, told after Some(2007), a stop stood
+   SPELL C042USDT long false at 1191043 for 3132 ms, told after Some(2008), the lot went
+   SPELL C025USDT long true at 1192843 for 2015 ms, told after Some(2007), a stop stood
+   SPELL C032USDT long false at 1190960 for 5198 ms, told after Some(2011), a stop stood
+   SPELL C010USDT long true at 1194579 for 2759 ms, told after Some(2010), a stop stood
+   SPELL C015USDT long true at 1222392 for 2487 ms, told after Some(2007), a stop stood
+   SPELL C043USDT long false at 1274609 for 2307 ms, told after Some(2014), the lot went
+   SPELL C004USDT long true at 1282383 for 2511 ms, told after Some(2012), a stop stood
+   SPELL C024USDT long true at 1293941 for 2453 ms, told after Some(2010), a stop stood
+   SPELL C025USDT long true at 1294124 for 2330 ms, told after Some(2007), a stop stood
+   SPELL C005USDT long true at 1294270 for 3324 ms, told after Some(2008), a stop stood
+   SPELL C034USDT long false at 1311072 for 2502 ms, told after Some(2013), a stop stood
+   SPELL C022USDT long false at 1311332 for 2362 ms, told after Some(2013), a stop stood
+   SPELL C033USDT long false at 1311712 for 2042 ms, told after Some(2011), a stop stood
+   SPELL C006USDT long true at 1311074 for 3700 ms, told after Some(2011), a stop stood
+   SPELL C009USDT long true at 1330225 for 2099 ms, told after Some(2010), a stop stood
+   SPELL C032USDT long true at 1328909 for 4475 ms, told after Some(2013), a stop stood
+   SPELL C037USDT long true at 1368672 for 3102 ms, told after Some(2013), a stop stood
+   SPELL C020USDT long true at 1376467 for 2143 ms, told after Some(2014), a stop stood
+   SPELL C027USDT long false at 1392667 for 3539 ms, told after Some(2009), a stop stood
+   SPELL C036USDT long false at 1422212 for 2716 ms, told after Some(2013), a stop stood
+   SPELL C009USDT long true at 1424169 for 3719 ms, told after Some(2011), a stop stood
+   SPELL C058USDT long true at 1433086 for 4919 ms, told after Some(2007), a stop stood
+   SPELL C041USDT long true at 1439367 for 2420 ms, told after Some(2010), a stop stood
+   SPELL C040USDT long false at 1454426 for 2848 ms, told after Some(2009), a stop stood
+   SPELL C043USDT long true at 1454989 for 2345 ms, told after Some(2006), a stop stood
+   SPELL C010USDT long true at 1473652 for 5227 ms, told after Some(2014), the lot went
+   SPELL C015USDT long true at 1476422 for 3852 ms, told after Some(2014), a stop stood
+   SPELL C050USDT long true at 1476570 for 3764 ms, told after Some(2006), a stop stood
+   SPELL C049USDT long true at 1476759 for 4455 ms, told after Some(2009), a stop stood
+   SPELL C051USDT long false at 1476802 for 4472 ms, told after Some(2006), a stop stood
+   SPELL C017USDT long true at 1480154 for 2180 ms, told after Some(2011), a stop stood
+   SPELL C004USDT long true at 1481498 for 2196 ms, told after Some(2010), a stop stood
+   SPELL C037USDT long false at 1484989 for 3575 ms, told after Some(2006), a stop stood
+   SPELL C054USDT long true at 1532316 for 2060 ms, told after Some(2011), a stop stood
+   SPELL C057USDT long true at 1532149 for 3467 ms, told after Some(2008), a stop stood
+   SPELL C025USDT long false at 1547073 for 2275 ms, told after Some(2006), a stop stood
+   SPELL C002USDT long false at 1555662 for 2852 ms, told after Some(2005), a stop stood
+   SPELL C056USDT long true at 1556146 for 2428 ms, told after Some(2006), a stop stood
+   SPELL C051USDT long true at 1556267 for 2367 ms, told after Some(2005), a stop stood
+   SPELL C021USDT long false at 1559517 for 3237 ms, told after Some(2008), a stop stood
+   SPELL C015USDT long true at 1568948 for 2618 ms, told after Some(2014), a stop stood
+   SPELL C023USDT long true at 1575523 for 2593 ms, told after Some(2014), a stop stood
+   SPELL C022USDT long true at 1575960 for 2216 ms, told after Some(2007), a stop stood
+   SPELL C049USDT long true at 1576924 for 2312 ms, told after Some(2013), a stop stood
+   SPELL C055USDT long false at 1574318 for 5098 ms, told after Some(2005), a stop stood
+   SPELL C038USDT long false at 1609684 for 4072 ms, told after Some(2005), a stop stood
+   SPELL C045USDT long true at 1615560 for 2286 ms, told after Some(2005), a stop stood
+   SPELL C029USDT long false at 1643993 for 2753 ms, told after Some(2007), a stop stood
+   SPELL C051USDT long true at 1671598 for 2275 ms, told after Some(2012), a stop stood
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9902 $, most held 238 $, ledger flat true, lots in the core 0
+#### m15-115
+both: HARD and REST 5 % each, 30 ms [the real lane] seed 115: 795 s, entries 700, lots 311 | bare over 2 s: 13 (never said: 11), longest 6504 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 4312 ms, left at the end 0 | stops hit 0 | flat true orders open 0 guard fired [] | alarms {"Clock": 9, "Lost": 53, "Paused": 8, "Uncounted": 1, "Unguarded": 45}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 10; entries shut 2.5 % of the time; the bot's REST weight in the worst 60 s 1445
+   longest wait in the lane's queue 8487 ms; stamps too old at the exchange 0
+   SPELL C038USDT long true at 1130292 for 2632 ms, told after Some(2008), a stop stood
+   SPELL C027USDT long false at 1130427 for 2557 ms, told after Some(2007), a stop stood
+   SPELL C040USDT long true at 1140648 for 3796 ms, told after Some(2006), a stop stood
+   SPELL C036USDT long false at 1148762 for 2164 ms, told after Some(2007), a stop stood
+   SPELL C032USDT long false at 1150804 for 2762 ms, told after Some(2011), a stop stood
+   SPELL C050USDT long true at 1148821 for 6505 ms, told after Some(2009), a stop stood
+   SPELL C028USDT long false at 1172747 for 2782 ms, told after Some(2009), a stop stood
+   SPELL C020USDT long true at 1662030 for 2403 ms, told after Some(2005), a stop stood
+   SPELL C051USDT long false at 1662425 for 2038 ms, told after Some(2014), a stop stood
+   SPELL C041USDT long true at 1663282 for 2031 ms, told after Some(2007), a stop stood
+   SPELL C039USDT long false at 1664074 for 5055 ms, told after Some(2008), the lot went
+   SPELL C032USDT long false at 1666542 for 2606 ms, told after Some(2012), a stop stood
+   SPELL C040USDT long true at 1666872 for 2306 ms, told after Some(2012), a stop stood
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9902 $, most held 323 $, ledger flat true, lots in the core 0
+#### m15-215
+both: HARD and REST 5 % each, 30 ms [the real lane] seed 215: 781 s, entries 700, lots 340 | bare over 2 s: 32 (never said: 23), longest 8750 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 7903 ms, left at the end 0 | stops hit 1 | flat true orders open 0 guard fired [] | alarms {"Clock": 8, "Lost": 41, "Paused": 8, "Unguarded": 70}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 10; entries shut 3.3 % of the time; the bot's REST weight in the worst 60 s 1539
+   longest wait in the lane's queue 14009 ms; stamps too old at the exchange 0
+   SPELL C000USDT long false at 1104444 for 2624 ms, told after Some(2011), a stop stood
+   SPELL C012USDT long false at 1104679 for 2419 ms, told after Some(2007), a stop stood
+   SPELL C005USDT long true at 1106518 for 2310 ms, told after Some(2012), a stop stood
+   SPELL C033USDT long true at 1106797 for 2518 ms, told after Some(2008), the lot went
+   SPELL C041USDT long true at 1108444 for 2533 ms, told after Some(2012), the lot went
+   SPELL C020USDT long true at 1109582 for 3871 ms, told after Some(1557), a stop stood
+   SPELL C025USDT long false at 1110000 for 3513 ms, told after Some(2014), a stop stood
+   SPELL C055USDT long false at 1110800 for 4293 ms, told after Some(2009), a stop stood
+   SPELL C032USDT long false at 1111319 for 4684 ms, told after Some(2007), a stop stood
+   SPELL C023USDT long false at 1111454 for 4579 ms, told after Some(1430), a stop stood
+   SPELL C045USDT long false at 1111988 for 4105 ms, told after Some(2007), a stop stood
+   SPELL C047USDT long false at 1108162 for 8751 ms, told after Some(2014), a stop stood
+   SPELL C006USDT long false at 1114468 for 2625 ms, told after Some(2011), a stop stood
+   SPELL C026USDT long false at 1114564 for 2559 ms, told after Some(2008), a stop stood
+   SPELL C014USDT long true at 1114599 for 2554 ms, told after Some(2013), a stop stood
+   SPELL C057USDT long false at 1114628 for 2555 ms, told after Some(2014), a stop stood
+   SPELL C048USDT long false at 1111153 for 6940 ms, told after Some(779), a stop stood
+   SPELL C024USDT long false at 1151882 for 2337 ms, told after Some(2008), a stop stood
+   SPELL C054USDT long false at 1245871 for 2656 ms, told after Some(2007), a stop stood
+   SPELL C046USDT long true at 1246373 for 2184 ms, told after Some(2009), a stop stood
+   SPELL C034USDT long true at 1246397 for 2190 ms, told after Some(2005), a stop stood
+   SPELL C036USDT long false at 1246527 for 2090 ms, told after Some(2006), a stop stood
+   SPELL C020USDT long true at 1246760 for 2947 ms, told after Some(2013), a stop stood
+   SPELL C009USDT long true at 1274146 for 2245 ms, told after Some(2005), a stop stood
+   SPELL C043USDT long true at 1274334 for 2087 ms, told after Some(2007), a stop stood
+   SPELL C001USDT long false at 1325744 for 3794 ms, told after Some(2005), a stop stood
+   SPELL C039USDT long true at 1326923 for 2675 ms, told after Some(2011), a stop stood
+   SPELL C051USDT long true at 1327348 for 2280 ms, told after Some(2012), a stop stood
+   SPELL C017USDT long true at 1354149 for 2271 ms, told after Some(2008), a stop stood
+   SPELL C023USDT long false at 1467642 for 2048 ms, told after Some(2011), a stop stood
+   SPELL C057USDT long false at 1501108 for 2039 ms, told after Some(2008), a stop stood
+   SPELL C034USDT long false at 1524079 for 3134 ms, told after Some(2014), a stop stood
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9902 $, most held 239 $, ledger flat true, lots in the core 0
+m14-114.txt spells 43 ms [2034] [2574] [3997, 4322, 4580] | untold 0 | seconds by what held the lane {'countdown': 40.4, 'cancel-stop': 34.9, 'another stop': 30.7, 'own stop': 8.4, 'time': 1.3} | mostly {'another stop': 11, 'cancel-stop': 13, 'countdown': 17, 'own stop': 2} | over 1 s of the time's question in 0
+m14-214.txt spells 59 ms [2015] [2618] [5198, 5227, 5556] | untold 0 | seconds by what held the lane {'cancel-stop': 68.9, 'countdown': 43.0, 'another stop': 41.8, 'own stop': 16.5, 'time': 5.8} | mostly {'own stop': 4, 'another stop': 13, 'cancel-stop': 25, 'countdown': 16, 'time': 1} | over 1 s of the time's question in 1
+m15-115.txt spells 13 ms [2031] [2606] [3796, 5055, 6505] | untold 0 | seconds by what held the lane {'another stop': 16.1, 'cancel-stop': 13.2, 'countdown': 4.6, 'own stop': 2.9, 'time': 2.5} | mostly {'cancel-stop': 5, 'own stop': 1, 'countdown': 1, 'another stop': 6} | over 1 s of the time's question in 0
+m15-215.txt spells 32 ms [2039] [2559] [4684, 6940, 8751] | untold 0 | seconds by what held the lane {'cancel-stop': 42.1, 'another stop': 32.0, 'countdown': 21.5, 'own stop': 2.4, 'time': 1.1} | mostly {'another stop': 8, 'cancel-stop': 13, 'countdown': 10, 'time': 1} | over 1 s of the time's question in 0
+#### n3a_oscillate
+== A the loop against one stop, 60 s: requests, bare time, the other side, entries
+sound: 2 requests ["P 200:0", "Pcd 200:0"]; long bare 15 ms in all, 15 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 0, another 0; standing ["s7-1 BTCUSDT S at 110", "s7-2 BTCUSDT L at 90"]; alarms {}
+the first POST taken, its answer hangs: 3 requests ["P 200:0", "P 400:-4116", "Pcd 200:0"]; long bare 15 ms in all, 15 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 0, another 0; standing ["s7-1 BTCUSDT S at 110", "s7-2 BTCUSDT L at 90"]; alarms {}
+the first POST hangs, never arrived: 3 requests ["P 0:0", "P 200:0", "Pcd 200:0"]; long bare 775 ms in all, 775 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 0, another 0; standing ["s7-1 BTCUSDT S at 110", "s7-2 BTCUSDT L at 90"]; alarms {}
+each POST taken, its answer hangs, for 20 s: 14 requests ["P 200:0", "P 400:-4116", "P 400:-4116", "P 400:-4116", "P 400:-4116", "P 400:-4116", "P 400:-4116"]; long bare 15 ms in all, 15 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 21, another 13; standing ["s7-1 BTCUSDT S at 110", "s7-2 BTCUSDT L at 90"]; alarms {"Unguarded(Coin(0))": (3215, 1)}
+-4130 to each POST of the long, for good: 10 requests ["P 400:-4130", "Dall 200:0", "P 400:-4130", "P 200:0", "P 400:-4130", "P 400:-4130", "Pcd 200:0"]; long bare 60000 ms in all, 60000 at once; SHORT bare 60 ms in all, 60 at once; entries refused, s of 60: this coin 58, another 50; standing ["s7-4 BTCUSDT S at 110"]; alarms {"Unguarded(Coin(0))": (1325, 7)}
+-4130 to each POST of the long and the cancel-all answers 400, for good: 12 requests ["P 400:-4130", "Dall 400:-1000", "P 400:-4130", "P 400:-4130", "D 200:0", "P 200:0", "P 400:-4130"]; long bare 60000 ms in all, 60000 at once; SHORT bare 31 ms in all, 31 at once; entries refused, s of 60: this coin 58, another 50; standing ["s7-5 BTCUSDT S at 110"]; alarms {"Unguarded(Coin(0))": (1325, 7)}
+each DELETE of one stop answers 400 -1000 for good, after the lot: 61 requests ["P 200:0", "D 400:-1000", "D 400:-1000", "D 400:-1000", "D 400:-1000", "D 400:-1000", "D 400:-1000"]; long bare 0 ms in all, 0 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 58, another 50; standing ["s7-1 BTCUSDT S at 110", "s7-2 BTCUSDT L at 90"]; alarms {"Unguarded(Coin(0))": (3721, 1)}
+DELETE answers 404 for good, after the lot: 61 requests ["P 200:0", "D 404:0", "D 404:0", "D 404:0", "D 404:0", "D 404:0", "D 404:0"]; long bare 0 ms in all, 0 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 58, another 50; standing ["s7-1 BTCUSDT S at 110", "s7-2 BTCUSDT L at 90"]; alarms {"Unguarded(Coin(0))": (3721, 1)}
+200 to each POST, but nothing stands: 3 requests ["P 200:0", "Pcd 200:0", "P 200:0"]; long bare 60000 ms in all, 60000 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 0, another 0; standing ["s7-1 BTCUSDT S at 110"]; alarms {"Unguarded(Coin(0))": (60224, 1)}
+-4116 to each POST, nothing stands: 3 requests ["P 400:-4116", "Pcd 200:0", "P 400:-4116"]; long bare 60000 ms in all, 60000 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 0, another 0; standing ["s7-1 BTCUSDT S at 110"]; alarms {"Unguarded(Coin(0))": (60224, 1)}
+-2021 for good: 13 requests ["P 400:-2021", "P 400:-2021", "P 400:-2021", "P 400:-2021", "P 400:-2021", "P 400:-2021", "Pcd 200:0"]; long bare 60000 ms in all, 60000 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 58, another 50; standing ["s7-1 BTCUSDT S at 110"]; alarms {"Unguarded(Coin(0))": (1243, 13)}
+-2010 for good: 7 requests ["P 400:-2010", "P 400:-2010", "P 400:-2010", "Pcd 200:0", "P 400:-2010", "P 400:-2010", "P 400:-2010"]; long bare 60000 ms in all, 60000 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 58, another 50; standing ["s7-1 BTCUSDT S at 110"]; alarms {"Unguarded(Coin(0))": (1243, 7)}
+500 for good: 60 requests ["P 500:0", "P 500:0", "P 500:0", "P 500:0", "P 500:0", "P 500:0", "P 500:0"]; long bare 60000 ms in all, 60000 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 58, another 50; standing ["s7-1 BTCUSDT S at 110"]; alarms {"Unguarded(Coin(0))": (3215, 1)}
+502 for 5 s: 7 requests ["P 502:0", "P 502:0", "P 502:0", "P 502:0", "P 502:0", "P 200:0", "Pcd 200:0"]; long bare 5207 ms in all, 5207 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 4, another 0; standing ["s7-1 BTCUSDT S at 110", "s7-2 BTCUSDT L at 90"]; alarms {"Unguarded(Coin(0))": (3215, 1)}
+#### n3b_starve
+== B twenty lots opened at once: when the last stop of the others stands
+rtt 10 sound: the other 19 stand after Some(147) ms (stops standing at {500: 20, 1000: 20, 2000: 20, 5000: 20, 10000: 20, 30000: 20}); requests 60, queue at most 34, longest wait 334 ms; a 31st coin refused 0 s of 60; Unguarded 0, others []
+rtt 10 C000 400 -2010: the other 19 stand after Some(147) ms (stops standing at {500: 19, 1000: 19, 2000: 19, 5000: 19, 10000: 19, 30000: 19}); requests 65, queue at most 34, longest wait 334 ms; a 31st coin refused 50 s of 60; Unguarded 7, others []
+rtt 10 C000 500: the other 19 stand after Some(147) ms (stops standing at {500: 19, 1000: 19, 2000: 19, 5000: 19, 10000: 19, 30000: 19}); requests 119, queue at most 34, longest wait 334 ms; a 31st coin refused 50 s of 60; Unguarded 1, others []
+rtt 10 C000 503: the other 19 stand after Some(1052) ms (stops standing at {500: 9, 1000: 13, 2000: 19, 5000: 19, 10000: 19, 30000: 19}); requests 93, queue at most 12, longest wait 123 ms; a 31st coin refused 50 s of 60; Unguarded 1, others [("Paused", (222, 1))]
+rtt 10 C000 hangs each time: the other 19 stand after Some(2862) ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 19, 10000: 19, 30000: 19}); requests 92, queue at most 38, longest wait 3049 ms; a 31st coin refused 50 s of 60; Unguarded 20, others []
+rtt 10 C000 429 each time: the other 19 stand after Some(20009) ms (stops standing at {500: 6, 1000: 6, 2000: 6, 5000: 6, 10000: 9, 30000: 19}); requests 39, queue at most 12, longest wait 113 ms; a 31st coin refused 50 s of 60; Unguarded 14, others [("Paused", (222, 1))]
+rtt 10 one in five hangs: the other 19 stand after Some(14102) ms (stops standing at {500: 0, 1000: 0, 2000: 2, 5000: 7, 10000: 15, 30000: 20}); requests 85, queue at most 39, longest wait 19894 ms; a 31st coin refused 5 s of 60; Unguarded 18, others []
+rtt 10 C000 -1021 each time: the other 19 stand after None ms (stops standing at {500: 13, 1000: 13, 2000: 13, 5000: 13, 10000: 13, 30000: 13}); requests 163, queue at most 24, longest wait 244 ms; a 31st coin refused 50 s of 60; Unguarded 1, others [("Clock", (222, 1))]
+rtt 60 sound: the other 19 stand after Some(1172) ms (stops standing at {500: 8, 1000: 17, 2000: 20, 5000: 20, 10000: 20, 30000: 20}); requests 60, queue at most 39, longest wait 2284 ms; a 31st coin refused 0 s of 60; Unguarded 0, others []
+rtt 60 C000 400 -2010: the other 19 stand after Some(1172) ms (stops standing at {500: 7, 1000: 16, 2000: 19, 5000: 19, 10000: 19, 30000: 19}); requests 65, queue at most 39, longest wait 2284 ms; a 31st coin refused 50 s of 60; Unguarded 7, others []
+rtt 60 C000 500: the other 19 stand after Some(1172) ms (stops standing at {500: 7, 1000: 16, 2000: 19, 5000: 19, 10000: 19, 30000: 19}); requests 116, queue at most 39, longest wait 2404 ms; a 31st coin refused 50 s of 60; Unguarded 1, others []
+rtt 60 C000 503: the other 19 stand after Some(1172) ms (stops standing at {500: 7, 1000: 16, 2000: 19, 5000: 19, 10000: 19, 30000: 19}); requests 116, queue at most 39, longest wait 2404 ms; a 31st coin refused 50 s of 60; Unguarded 1, others [("Paused", (322, 1))]
+rtt 60 C000 hangs each time: the other 19 stand after Some(3962) ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 19, 10000: 19, 30000: 19}); requests 91, queue at most 39, longest wait 10774 ms; a 31st coin refused 50 s of 60; Unguarded 20, others []
+rtt 60 C000 429 each time: the other 19 stand after Some(1172) ms (stops standing at {500: 7, 1000: 16, 2000: 19, 5000: 19, 10000: 19, 30000: 19}); requests 65, queue at most 39, longest wait 2284 ms; a 31st coin refused 50 s of 60; Unguarded 1, others [("Paused", (322, 1))]
+rtt 60 one in five hangs: the other 19 stand after Some(16402) ms (stops standing at {500: 0, 1000: 0, 2000: 2, 5000: 7, 10000: 15, 30000: 20}); requests 86, queue at most 39, longest wait 23704 ms; a 31st coin refused 7 s of 60; Unguarded 18, others []
+rtt 60 C000 -1021 each time: the other 19 stand after Some(1232) ms (stops standing at {500: 6, 1000: 15, 2000: 19, 5000: 19, 10000: 19, 30000: 19}); requests 173, queue at most 39, longest wait 2584 ms; a 31st coin refused 50 s of 60; Unguarded 1, others [("Clock", (322, 1))]
+rtt 150 sound: the other 19 stand after Some(3017) ms (stops standing at {500: 3, 1000: 6, 2000: 13, 5000: 20, 10000: 20, 30000: 20}); requests 60, queue at most 39, longest wait 5794 ms; a 31st coin refused 0 s of 60; Unguarded 8, others []
+rtt 150 C000 400 -2010: the other 19 stand after Some(3017) ms (stops standing at {500: 2, 1000: 5, 2000: 12, 5000: 19, 10000: 19, 30000: 19}); requests 65, queue at most 39, longest wait 5794 ms; a 31st coin refused 50 s of 60; Unguarded 15, others []
+rtt 150 C000 500: the other 19 stand after Some(3017) ms (stops standing at {500: 2, 1000: 5, 2000: 12, 5000: 19, 10000: 19, 30000: 19}); requests 110, queue at most 39, longest wait 6244 ms; a 31st coin refused 50 s of 60; Unguarded 9, others []
+rtt 150 C000 503: the other 19 stand after Some(3017) ms (stops standing at {500: 2, 1000: 5, 2000: 12, 5000: 19, 10000: 19, 30000: 19}); requests 110, queue at most 39, longest wait 6244 ms; a 31st coin refused 50 s of 60; Unguarded 9, others [("Paused", (502, 1))]
+rtt 150 C000 hangs each time: the other 19 stand after Some(5942) ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 12, 10000: 19, 30000: 19}); requests 89, queue at most 39, longest wait 17944 ms; a 31st coin refused 50 s of 60; Unguarded 20, others []
+rtt 150 C000 429 each time: the other 19 stand after Some(3017) ms (stops standing at {500: 2, 1000: 5, 2000: 12, 5000: 19, 10000: 19, 30000: 19}); requests 65, queue at most 39, longest wait 5794 ms; a 31st coin refused 50 s of 60; Unguarded 9, others [("Paused", (502, 1))]
+rtt 150 one in five hangs: the other 19 stand after Some(20992) ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 6, 10000: 12, 30000: 20}); requests 90, queue at most 39, longest wait 31144 ms; a 31st coin refused 12 s of 60; Unguarded 20, others []
+rtt 150 C000 -1021 each time: the other 19 stand after Some(3167) ms (stops standing at {500: 1, 1000: 4, 2000: 11, 5000: 19, 10000: 19, 30000: 19}); requests 159, queue at most 39, longest wait 6994 ms; a 31st coin refused 52 s of 60; Unguarded 10, others [("Clock", (502, 1))]
+rtt 300 sound: the other 19 stand after Some(6092) ms (stops standing at {500: 1, 1000: 3, 2000: 6, 5000: 16, 10000: 20, 30000: 20}); requests 60, queue at most 39, longest wait 11644 ms; a 31st coin refused 0 s of 60; Unguarded 15, others []
+rtt 300 C000 400 -2010: the other 19 stand after Some(6092) ms (stops standing at {500: 0, 1000: 2, 2000: 5, 5000: 15, 10000: 19, 30000: 19}); requests 65, queue at most 39, longest wait 11944 ms; a 31st coin refused 50 s of 60; Unguarded 22, others []
+rtt 300 C000 500: the other 19 stand after Some(6092) ms (stops standing at {500: 0, 1000: 2, 2000: 5, 5000: 15, 10000: 19, 30000: 19}); requests 100, queue at most 39, longest wait 13144 ms; a 31st coin refused 50 s of 60; Unguarded 16, others []
+rtt 300 C000 503: the other 19 stand after Some(6092) ms (stops standing at {500: 0, 1000: 2, 2000: 5, 5000: 15, 10000: 19, 30000: 19}); requests 100, queue at most 39, longest wait 13144 ms; a 31st coin refused 50 s of 60; Unguarded 16, others [("Paused", (802, 1))]
+rtt 300 C000 hangs each time: the other 19 stand after Some(9242) ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 4, 10000: 19, 30000: 19}); requests 86, queue at most 39, longest wait 32044 ms; a 31st coin refused 50 s of 60; Unguarded 20, others []
+rtt 300 C000 429 each time: the other 19 stand after Some(6092) ms (stops standing at {500: 0, 1000: 2, 2000: 5, 5000: 15, 10000: 19, 30000: 19}); requests 65, queue at most 39, longest wait 11944 ms; a 31st coin refused 50 s of 60; Unguarded 16, others [("Paused", (802, 1))]
+rtt 300 one in five hangs: the other 19 stand after Some(31142) ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 3, 10000: 7, 30000: 18}); requests 102, queue at most 50, longest wait 50344 ms; a 31st coin refused 22 s of 60; Unguarded 21, others []
+rtt 300 C000 -1021 each time: the other 19 stand after Some(6392) ms (stops standing at {500: 0, 1000: 1, 2000: 4, 5000: 14, 10000: 19, 30000: 19}); requests 140, queue at most 39, longest wait 15844 ms; a 31st coin refused 52 s of 60; Unguarded 17, others [("Clock", (802, 1))]
+#### n3c_one_lost_answer
+== C one answer lost (both tries hang, or are cut), each kind of request, with a lot held, an entry resting
+the stop's POST, hang, never arrived: entries refused BTC 2100 ms, ADA 600 ms in all, the last at [Some(4006), Some(2806)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Uncounted(Coin(1))": (2208, 1), "Unguarded(Coin(0))": (2208, 1)}
+the stop's POST, hang, carried out: entries refused BTC 2100 ms, ADA 600 ms in all, the last at [Some(4006), Some(2806)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Uncounted(Coin(1))": (2208, 1), "Unguarded(Coin(0))": (2208, 1)}
+the stop's POST, cut, never arrived: entries refused BTC 0 ms, ADA 0 ms in all, the last at [None, None]; standing ["s7-1 BTCUSDT L at 90"]; alarms {}
+the stop's POST, cut, carried out: entries refused BTC 0 ms, ADA 0 ms in all, the last at [None, None]; standing ["s7-1 BTCUSDT L at 90"]; alarms {}
+the stop's DELETE, hang, never arrived: entries refused BTC 1800 ms, ADA 0 ms in all, the last at [Some(4312), None]; standing []; alarms {"Unguarded(Coin(0))": (2714, 1)}
+the stop's DELETE, hang, carried out: entries refused BTC 1800 ms, ADA 0 ms in all, the last at [Some(4312), None]; standing []; alarms {"Unguarded(Coin(0))": (2714, 1)}
+the stop's DELETE, cut, never arrived: entries refused BTC 0 ms, ADA 0 ms in all, the last at [None, None]; standing []; alarms {}
+the stop's DELETE, cut, carried out: entries refused BTC 0 ms, ADA 0 ms in all, the last at [None, None]; standing []; alarms {}
+the countdown's setting, hang, never arrived: entries refused BTC 900 ms, ADA 600 ms in all, the last at [Some(2806), Some(2806)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Uncounted(Coin(1))": (2208, 1), "Unguarded(Coin(0))": (2208, 1)}
+the countdown's setting, hang, carried out: entries refused BTC 900 ms, ADA 600 ms in all, the last at [Some(2806), Some(2806)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Uncounted(Coin(1))": (2208, 1), "Unguarded(Coin(0))": (2208, 1)}
+the countdown's setting, cut, never arrived: entries refused BTC 0 ms, ADA 0 ms in all, the last at [None, None]; standing ["s7-1 BTCUSDT L at 90"]; alarms {}
+the countdown's setting, cut, carried out: entries refused BTC 0 ms, ADA 0 ms in all, the last at [None, None]; standing ["s7-1 BTCUSDT L at 90"]; alarms {}
+the time, hang, never arrived: entries refused BTC 62700 ms, ADA 62700 ms in all, the last at [Some(63406), Some(63406)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Clock": (707, 1)}
+the time, hang, carried out: entries refused BTC 62700 ms, ADA 62700 ms in all, the last at [Some(63406), Some(63406)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Clock": (707, 1)}
+the time, cut, never arrived: entries refused BTC 60000 ms, ADA 60000 ms in all, the last at [Some(60706), Some(60706)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Clock": (707, 1)}
+the time, cut, carried out: entries refused BTC 60000 ms, ADA 60000 ms in all, the last at [Some(60706), Some(60706)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Clock": (707, 1)}
+#### n3d_budget
+== D twenty coins with a resting entry, 5 more held: weight that arrives in the worst 60 s, of 2 400
+sound, rtt 10: worst minute 490, 128 requests in 180 s (130 countdowns), entries open at the end true; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+sound, rtt 60: worst minute 490, 128 requests in 180 s (130 countdowns), entries open at the end true; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+400 -1000, rtt 10: worst minute 880, 207 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+400 -1000, rtt 60: worst minute 880, 207 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+400 -1021, rtt 10: worst minute 951, 398 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Clock", (3255, 3)), ("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+400 -1021, rtt 60: worst minute 951, 398 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Clock", (3295, 3)), ("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+401 -2015, rtt 10: worst minute 880, 207 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+401 -2015, rtt 60: worst minute 880, 207 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+403, rtt 10: worst minute 880, 207 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+403, rtt 60: worst minute 880, 207 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+500, rtt 10: worst minute 880, 207 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+500, rtt 60: worst minute 880, 207 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+502, rtt 10: worst minute 880, 207 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+502, rtt 60: worst minute 880, 207 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+504, rtt 10: worst minute 880, 207 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+504, rtt 60: worst minute 880, 207 requests in 180 s (209 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+503, rtt 10: worst minute 860, 202 requests in 180 s (204 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(740) ms; alarms [("Lost(0)", (188075, 9)), ("Lost(1)", (192085, 8)), ("Lost(2)", (183225, 1)), ("Paused", (3255, 3))]
+503, rtt 60: worst minute 830, 194 requests in 180 s (196 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(140) ms; alarms [("Lost(0)", (187475, 9)), ("Lost(1)", (191485, 8)), ("Lost(2)", (183225, 1)), ("Paused", (3295, 3))]
+429, none named, rtt 10: worst minute 220, 44 requests in 180 s (47 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(1030) ms; alarms [("Lost(0)", (188365, 9)), ("Lost(1)", (192375, 8)), ("Lost(2)", (183225, 1)), ("Paused", (3255, 3))]
+429, none named, rtt 60: worst minute 300, 44 requests in 180 s (47 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(2710) ms; alarms [("Lost(0)", (190045, 8)), ("Lost(1)", (194055, 8)), ("Lost(2)", (183225, 1)), ("Paused", (3295, 3))]
+429, 5 s, rtt 10: worst minute 380, 62 requests in 180 s (65 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(1570) ms; alarms [("Lost(0)", (188905, 9)), ("Lost(1)", (192915, 8)), ("Lost(2)", (183225, 1)), ("Paused", (3255, 3))]
+429, 5 s, rtt 60: worst minute 400, 63 requests in 180 s (65 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(3970) ms; alarms [("Lost(0)", (191305, 8)), ("Lost(1)", (195315, 8)), ("Lost(2)", (183225, 1)), ("Paused", (3295, 3))]
+418, rtt 10: worst minute 70, 7 requests in 180 s (11 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(60150) ms; alarms [("Lost(0)", (247485, 1)), ("Lost(1)", (251495, 1)), ("Lost(2)", (183225, 1)), ("Paused", (3255, 2))]
+418, rtt 60: worst minute 110, 15 requests in 180 s (19 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(60870) ms; alarms [("Lost(0)", (248205, 1)), ("Lost(1)", (252215, 1)), ("Lost(2)", (183225, 1)), ("Paused", (3295, 2))]
+#### n3g_no_level
+== G a coin whose price nobody told, held beside a sound one
+entry price 0: false; standing ["s7-1 BTCUSDT L at 90", "s7-2 ADAUSDT L at 90"], requests 2, alarms {"Differs(Coins(Coin(0), Long, 0, 100000000))": (110, 1), "Differs(Coins(Coin(1), Long, 0, 100000000))": (110, 1), "Leftover(Coin(0))": (10110, 1), "Leftover(Coin(1))": (10110, 1)}
+entry price 0: true; standing ["s7-1 ADAUSDT L at 90"], requests 1, alarms {"Differs(Coins(Coin(0), Long, 0, 100000000))": (110, 1), "Differs(Coins(Coin(1), Long, 0, 100000000))": (110, 1), "Leftover(Coin(0))": (10110, 1), "Leftover(Coin(1))": (10110, 1), "Unguarded(Coin(0))": (120, 3)}
+#### n3h_same_number
+== H an old run's stop 1 is being cancelled while this run's stop 1 is placed
+sound, rtt 30: open from Some(101); BTC bare Some(70) ms in all, Some(39) at once; requests [(117, "D", 200, 0), (147, "P", 200, 0), (177, "P", 400, -4130), (207, "P", 200, 0), (237, "D", 200, 0), (268, "P", 200, 0)]; standing ["s7-3 BTCUSDT L at 90"]; alarms {}
+sound, rtt 300: open from Some(101); BTC bare Some(745) ms in all, Some(444) at once; requests [(252, "D", 200, 0), (552, "P", 200, 0), (852, "P", 400, -4130), (1152, "P", 200, 0), (1452, "D", 200, 0), (1753, "P", 200, 0)]; standing ["s7-3 BTCUSDT L at 90"]; alarms {}
+the cancels answer 500 for 4 s, rtt 30: open from Some(101); BTC bare Some(70) ms in all, Some(39) at once; requests [(117, "D", 500, 0), (147, "P", 200, 0), (177, "P", 200, 0), (207, "D", 500, 0), (1238, "D", 500, 0), (2269, "D", 500, 0), (3300, "D", 500, 0), (4331, "D", 200, 0), (4362, "P", 400, -4130), (4403, "D", 200, 0), (4434, "P", 200, 0)]; standing ["s7-3 BTCUSDT L at 90"]; alarms {"Unguarded(Coin(0))": (2224
+the cancels answer 500 for 4 s, rtt 300: open from Some(101); BTC bare Some(745) ms in all, Some(444) at once; requests [(252, "D", 500, 0), (552, "P", 200, 0), (852, "P", 200, 0), (1152, "D", 500, 0), (2453, "D", 500, 0), (3754, "D", 500, 0), (5055, "D", 200, 0), (5356, "P", 400, -4130), (5667, "D", 200, 0), (5968, "P", 200, 0)]; standing ["s7-3 BTCUSDT L at 90"]; alarms {"Unguarded(Coin(0))": (3304, 1), "Unguarded(
+#### n3i_audit
+== I the exchange's own list of the stops, read each minute
+the stop is gone at 30 s, nothing said: bare Some(30016) ms at once; requests [(216, true, 200, 0), (236, true, 200, 0), (30212, true, 200, 0), (60223, true, 200, 0)]; standing ["s7-2 BTCUSDT L at 90"]; alarms {"Unguarded(Coin(0))": (60217, 1)}
+the list shows a stop of a hand on the same side: bare Some(10) ms at once; requests [(216, true, 200, 0), (236, true, 200, 0), (30212, true, 200, 0), (60223, true, 400, -4130), (60244, false, 200, 0), (60254, true, 200, 0)]; standing ["s7-3 BTCUSDT L at 90"]; alarms {"Unguarded(Coin(0))": (60217, 1)}
+the list is empty for 5 minutes though it stands: bare None ms at once; requests [(216, true, 200, 0), (236, true, 200, 0), (30212, true, 200, 0)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {}
+#### n6l_audit_short_lots
+== L the list of stops beside short lots, 15 min: when the forgotten stop of C005 goes, and how often the list is asked
+lots of 5000 ms, 5000 ms between: gone at Some(60053) ms; the list asked 15 times in 15 min; DELETEs [(5022, "/algoOrder?clientAlgoId=s7-1&recvWindow=1000&tim", 200, 0), (15028, "/algoOrder?clientAlgoId=s7-2&recvWindow=1000&tim", 200, 0), (25034, "/algoOrder?clientAlgoId=s7-3&recvWindow=1000&tim", 200, 0), (35040, "/algoOrder?clientAlgoId=s7-4&recvWindow=1000&tim", 200, 0), (45046, "/algoOrder?clientAlgoId=s7-5&recvW
+lots of 30000 ms, 1000 ms between: gone at Some(60056) ms; the list asked 15 times in 15 min; DELETEs [(30050, "/algoOrder?clientAlgoId=s7-1&recvWindow=1000&tim", 200, 0), (60056, "/algoOrder?clientAlgoId=s7-9001&recvWindow=1000&", 200, 0), (61056, "/algoOrder?clientAlgoId=s7-2&recvWindow=1000&tim", 200, 0), (92062, "/algoOrder?clientAlgoId=s7-3&recvWindow=1000&tim", 200, 0), (123068, "/algoOrder?clientAlgoId=s7-4&re
+lots of 50000 ms, 500 ms between: gone at Some(60054) ms; the list asked 15 times in 15 min; DELETEs [(50022, "/algoOrder?clientAlgoId=s7-1&recvWindow=1000&tim", 200, 0), (60054, "/algoOrder?clientAlgoId=s7-9001&recvWindow=1000&", 200, 0), (100528, "/algoOrder?clientAlgoId=s7-2&recvWindow=1000&tim", 200, 0), (151034, "/algoOrder?clientAlgoId=s7-3&recvWindow=1000&tim", 200, 0), (201540, "/algoOrder?clientAlgoId=s7-4&r
+lots of 70000 ms, 5000 ms between: gone at Some(60049) ms; the list asked 14 times in 15 min; DELETEs [(60049, "/algoOrder?clientAlgoId=s7-9001&recvWindow=1000&", 200, 0), (70022, "/algoOrder?clientAlgoId=s7-1&recvWindow=1000&tim", 200, 0), (145028, "/algoOrder?clientAlgoId=s7-2&recvWindow=1000&tim", 200, 0), (220034, "/algoOrder?clientAlgoId=s7-3&recvWindow=1000&tim", 200, 0), (295040, "/algoOrder?clientAlgoId=s7-4&
+lots of 0 ms, 1 ms between: gone at None ms; the list asked 0 times in 15 min; DELETEs []; standing ["s7-9001 C005USDT L at 90"]; alarms {}
+#### n6m_taken_and_hung
+== M the first POST of a stop is taken, its answer hangs 2 s
+the lot stays: bare at once Some(43) ms; the stop left after the lot for None ms; entries shut 0 ms; requests [(17, "POST", 200, 0), (47, "POST", 200, 0), (807, "POST", 400, -4116), (30028, "POST", 200, 0)]; standing at 90 s ["s7-1 C000USDT L at 90"]; alarms {}
+the lot closes at 1 s: bare at once None ms; the stop left after the lot for Some(16) ms; entries shut 0 ms; requests [(17, "POST", 200, 0), (47, "POST", 200, 0), (807, "POST", 400, -4116), (1023, "DEL", 200, 0), (31024, "POST", 200, 0)]; standing at 90 s []; alarms {}
+the lot closes at 1 s, the DELETE answers 503 once: bare at once None ms; the stop left after the lot for Some(1047) ms; entries shut 0 ms; requests [(17, "POST", 200, 0), (47, "POST", 200, 0), (807, "POST", 400, -4116), (1023, "DEL", 503, 0), (2054, "DEL", 200, 0), (31025, "POST", 200, 0)]; standing at 90 s []; alarms {"Paused": (1238, 1)}
+the lot closes at 1 s, the DELETE hangs: bare at once None ms; the stop left after the lot for Some(776) ms; entries shut 0 ms; requests [(17, "POST", 200, 0), (47, "POST", 200, 0), (807, "POST", 400, -4116), (1023, "DEL", 0, 0), (1783, "DEL", 200, 0), (31024, "POST", 200, 0)]; standing at 90 s []; alarms {}
+#### K
+rtt 10 lists 10: 150 histories, bare over 2.3 s with no word 0 (longest 0 ms), the stop at another lot's level after 70 s 0
+rtt 30 lists 30: 150 histories, bare over 2.3 s with no word 0 (longest 0 ms), the stop at another lot's level after 70 s 0
+rtt 230 lists 230: 150 histories, bare over 2.3 s with no word 0 (longest 0 ms), the stop at another lot's level after 70 s 0
+rtt 30 lists 400: 150 histories, bare over 2.3 s with no word 0 (longest 0 ms), the stop at another lot's level after 70 s 0
+#### N O P
+== N the first try given up at 700 ms arrives at the exchange after the second (ms after it left)
+the POST of a stop, the lot closed at once after the second's answer, 750 ms: carried out Some((750, (200, 0))); a stop with no lot 59259 ms in all; bare at most {}; standing []; alarms {}; [(207, "cd", 200, 0), (217, "POST", 0, 0), (937, "POST", 200, 0), (947, "DEL", 200, 0), (957, "DEL", 400, -2011), (30948, "cd", 200, 0), (60219, "DEL", 200, 0)]
+the POST of a stop, the lot closed at once after the second's answer, 850 ms: carried out Some((850, (200, 0))); a stop with no lot 59159 ms in all; bare at most {}; standing []; alarms {}; [(207, "cd", 200, 0), (217, "POST", 0, 0), (937, "POST", 200, 0), (947, "DEL", 200, 0), (957, "DEL", 400, -2011), (30948, "cd", 200, 0), (60219, "DEL", 200, 0)]
+the POST of a stop, the lot closed at once after the second's answer, 950 ms: carried out Some((950, (200, 0))); a stop with no lot 59059 ms in all; bare at most {}; standing []; alarms {}; [(207, "cd", 200, 0), (217, "POST", 0, 0), (937, "POST", 200, 0), (947, "DEL", 200, 0), (957, "DEL", 400, -2011), (30948, "cd", 200, 0), (60219, "DEL", 200, 0)]
+the POST of a stop, the lot closed at once after the second's answer, 990 ms: carried out Some((990, (200, 0))); a stop with no lot 59019 ms in all; bare at most {}; standing []; alarms {}; [(207, "cd", 200, 0), (217, "POST", 0, 0), (937, "POST", 200, 0), (947, "DEL", 200, 0), (957, "DEL", 400, -2011), (30948, "cd", 200, 0), (60219, "DEL", 200, 0)]
+the POST of a stop, the lot closed at once after the second's answer, 1050 ms: carried out Some((1050, (400, -1021))); a stop with no lot 7 ms in all; bare at most {}; standing []; alarms {}; [(207, "cd", 200, 0), (217, "POST", 0, 0), (937, "POST", 200, 0), (947, "DEL", 200, 0), (957, "DEL", 400, -2011), (30948, "cd", 200, 0)]
+the cancel of all a coin's stops, both sides held, 750 ms: carried out Some((750, (200, 0))); a stop with no lot 0 ms in all; bare at most {("C000USDT", false): 59252, ("C000USDT", true): 59262}; standing ["s7-5 C000USDT S at 110", "s7-6 C000USDT L at 90"]; alarms {"Unguarded(Coin(0))": (60428, 2)}; [(207, "cd", 200, 0), (217, "POST", 200, 0), (411, "POST", 400, -4130), (432, "ALL", 0, 0), (1152, "ALL", 200, 0), (116
+the cancel of all a coin's stops, both sides held, 850 ms: carried out Some((850, (200, 0))); a stop with no lot 0 ms in all; bare at most {("C000USDT", false): 59152, ("C000USDT", true): 59162}; standing ["s7-5 C000USDT S at 110", "s7-6 C000USDT L at 90"]; alarms {"Unguarded(Coin(0))": (60428, 2)}; [(207, "cd", 200, 0), (217, "POST", 200, 0), (411, "POST", 400, -4130), (432, "ALL", 0, 0), (1152, "ALL", 200, 0), (116
+the cancel of all a coin's stops, both sides held, 950 ms: carried out Some((950, (200, 0))); a stop with no lot 0 ms in all; bare at most {("C000USDT", false): 59052, ("C000USDT", true): 59062}; standing ["s7-5 C000USDT S at 110", "s7-6 C000USDT L at 90"]; alarms {"Unguarded(Coin(0))": (60428, 2)}; [(207, "cd", 200, 0), (217, "POST", 200, 0), (411, "POST", 400, -4130), (432, "ALL", 0, 0), (1152, "ALL", 200, 0), (116
+the cancel of all a coin's stops, both sides held, 990 ms: carried out Some((990, (200, 0))); a stop with no lot 0 ms in all; bare at most {("C000USDT", false): 59012, ("C000USDT", true): 59022}; standing ["s7-5 C000USDT S at 110", "s7-6 C000USDT L at 90"]; alarms {"Unguarded(Coin(0))": (60428, 2)}; [(207, "cd", 200, 0), (217, "POST", 200, 0), (411, "POST", 400, -4130), (432, "ALL", 0, 0), (1152, "ALL", 200, 0), (116
+the cancel of all a coin's stops, both sides held, 1050 ms: carried out Some((1050, (400, -1021))); a stop with no lot 0 ms in all; bare at most {("C000USDT", false): 20, ("C000USDT", true): 756}; standing ["s7-3 C000USDT L at 90", "s7-4 C000USDT S at 110"]; alarms {}; [(207, "cd", 200, 0), (217, "POST", 200, 0), (411, "POST", 400, -4130), (432, "ALL", 0, 0), (1152, "ALL", 200, 0), (1162, "POST", 200, 0), (1172, "POS
+== O a stop left over whose cancel answers 400 -1000 for good: entries of other coins
+40 s: said open and let out 9, said open and REFUSED 31, said shut and refused 0; the first refused at Some(9) s; alarms {"Unguarded(Coin(0))": (3208, 1)}
+== P twenty lots at once; one stop is refused -1021, and the time then hangs k times
+the time hangs 0 times: the twentieth stop stands after None ms; alarms 1
+the time hangs 1 times: the twentieth stop stands after None ms; alarms 1
+the time hangs 2 times: the twentieth stop stands after None ms; alarms 12
+the time hangs 4 times: the twentieth stop stands after None ms; alarms 12
+the time hangs 6 times: the twentieth stop stands after None ms; alarms 12
+#### guard
+ROW V1 3000 histories of 1 - 8 standstills of 0.26 - 3.26 s, the bot speaks at once: the guard fired 0; the first None
+ROW V1 3000 histories of 1 - 8 standstills of 0.26 - 3.26 s, the bot speaks within 60 ms: the guard fired 16; the first Some(([(2898, 184, 27), (886, 245, 16), (3188, 231, 55), (2204, 94, 0), (3048, 302, 16)], Some((16044, "Fired(Silence)", -216))))
+ROW V1 3000 histories of 1 - 8 standstills of 0.26 - 3.26 s, the bot speaks within 150 ms, runs of 160 - 400: the guard fired 0; the first None
+ROW V1 3000 histories of 1 - 8 standstills of 0.26 - 3.26 s, the bot speaks within 60 ms, runs of 5 - 60: may not get to speak: the guard fired 1855; the first Some(([(1572, 8, 46), (1008, 6, 23), (866, 20, 9), (1344, 15, 15)], Some((6484, "Fired(Silence)", -1
+ROW V1 the bot dead, the guard stands still 300 ms and runs 10 ms for ever: last close at most 2276 ms after the last pulse
+ROW V1 the bot dead, the guard stands still 300 ms and runs 100 ms for ever: last close at most 2118 ms after the last pulse
+ROW V1 the bot dead, the guard stands still 300 ms and runs 900 ms for ever: last close at most 2818 ms after the last pulse
+ROW V1 the bot dead, the guard stands still 1200 ms and runs 10 ms for ever: last close at most 4946 ms after the last pulse
+ROW V1 the bot dead, the guard stands still 1200 ms and runs 50 ms for ever: last close at most 3868 ms after the last pulse
+ROW V1 the bot dead, the guard stands still 5000 ms and runs 10 ms for ever: last close at most 15136 ms after the last pulse
+ROW V1 the bot dead, the guard stands still 260 ms and runs 999 ms for ever: last close at most 2780 ms after the last pulse
+ROW V2 clock +3000 ms, the time answered 503 once: last close at most 1142 ms after the last pulse, the time asked 2, most weight in 60 s 225, left 0; in the first minute {"algolist": 2, "cancel": 6, "close": 6, "list": 2, "pos": 9, "time": 2}
+ROW V2 clock +3000 ms, the time answered 503 twice: last close at most 2154 ms after the last pulse, the time asked 3, most weight in 60 s 227, left 0; in the first minute {"algolist": 2, "cancel": 9, "close": 9, "list": 2, "pos": 9, "time": 3}
+ROW V2 clock +3000 ms, the time answered 503 RA1 once: last close at most 1142 ms after the last pulse, the time asked 2, most weight in 60 s 225, left 0; in the first minute {"algolist": 2, "cancel": 6, "close": 6, "list": 2, "pos": 9, "time": 2}
+ROW V2 clock +3000 ms, the time answered 500 once: last close at most 1130 ms after the last pulse, the time asked 2, most weight in 60 s 358, left 0; in the first minute {"algolist": 3, "cancel": 6, "close": 6, "list": 4, "pos": 12, "time": 2}
+ROW V2 clock +3000 ms, the time answered 429 none named, once: last close at most 1142 ms after the last pulse, the time asked 2, most weight in 60 s 225, left 0; in the first minute {"algolist": 2, "cancel": 6, "close": 6, "list": 2, "pos": 9, "time": 2}
+ROW V2 clock +3000 ms, the time answered no answer 2 s, once: last close at most 2154 ms after the last pulse, the time asked 2, most weight in 60 s 266, left 0; in the first minute {"algolist": 2, "cancel": 4, "close": 6, "list": 3, "pos": 10, "time": 2}
+ROW V2 clock +3000 ms, the time answered 503 for 60 s: last close at most 60850 ms after the last pulse, the time asked 61, most weight in 60 s 416, left 0; in the first minute {"cancel": 177, "close": 177, "pos": 1, "time": 60}
+ROW V2 clock +3000 ms, the time answered 500 for 60 s: last close at most 60130 ms after the last pulse, the time asked 61, most weight in 60 s 1597, left 0; in the first minute {"algolist": 9, "cancel": 177, "close": 177, "list": 9, "pos": 120, "time": 60}
+ROW V2 clock +3000 ms, the time answered 429 RA5 for 60 s: last close at most 60274 ms after the last pulse, the time asked 13, most weight in 60 s 361, left 0; in the first minute {"cancel": 177, "close": 177, "pos": 1, "time": 12}
+ROW V2 clock +3000 ms, the time answered 418 RA30 once: last close at most 30154 ms after the last pulse, the time asked 2, most weight in 60 s 251, left 0; in the first minute {"algolist": 2, "cancel": 4, "close": 6, "list": 3, "pos": 7, "time": 2}
+ROW V2 clock -4000 ms, the time answered 503 once: last close at most 1142 ms after the last pulse, the time asked 2, most weight in 60 s 225, left 0; in the first minute {"algolist": 2, "cancel": 6, "close": 6, "list": 2, "pos": 9, "time": 2}
+ROW V2 clock -4000 ms, the time answered 503 twice: last close at most 2154 ms after the last pulse, the time asked 3, most weight in 60 s 227, left 0; in the first minute {"algolist": 2, "cancel": 9, "close": 9, "list": 2, "pos": 9, "time": 3}
+ROW V2 clock -4000 ms, the time answered 503 RA1 once: last close at most 1142 ms after the last pulse, the time asked 2, most weight in 60 s 225, left 0; in the first minute {"algolist": 2, "cancel": 6, "close": 6, "list": 2, "pos": 9, "time": 2}
+ROW V2 clock -4000 ms, the time answered 500 once: last close at most 1130 ms after the last pulse, the time asked 2, most weight in 60 s 358, left 0; in the first minute {"algolist": 3, "cancel": 6, "close": 6, "list": 4, "pos": 12, "time": 2}
+ROW V2 clock -4000 ms, the time answered 429 none named, once: last close at most 1142 ms after the last pulse, the time asked 2, most weight in 60 s 225, left 0; in the first minute {"algolist": 2, "cancel": 6, "close": 6, "list": 2, "pos": 9, "time": 2}
+ROW V2 clock -4000 ms, the time answered no answer 2 s, once: last close at most 2154 ms after the last pulse, the time asked 2, most weight in 60 s 266, left 0; in the first minute {"algolist": 2, "cancel": 4, "close": 6, "list": 3, "pos": 10, "time": 2}
+ROW V2 clock -4000 ms, the time answered 503 for 60 s: last close at most 60850 ms after the last pulse, the time asked 61, most weight in 60 s 416, left 0; in the first minute {"cancel": 177, "close": 177, "pos": 1, "time": 60}
+ROW V2 clock -4000 ms, the time answered 500 for 60 s: last close at most 60130 ms after the last pulse, the time asked 61, most weight in 60 s 1557, left 0; in the first minute {"algolist": 8, "cancel": 177, "close": 177, "list": 8, "pos": 120, "time": 60}
+ROW V2 clock -4000 ms, the time answered 429 RA5 for 60 s: last close at most 60274 ms after the last pulse, the time asked 13, most weight in 60 s 361, left 0; in the first minute {"cancel": 177, "close": 177, "pos": 1, "time": 12}
+ROW V2 clock -4000 ms, the time answered 418 RA30 once: last close at most 30154 ms after the last pulse, the time asked 2, most weight in 60 s 251, left 0; in the first minute {"algolist": 2, "cancel": 4, "close": 6, "list": 3, "pos": 7, "time": 2}
+ROW V2 clock +1050 ms, the time answered 503 once: last close at most 1142 ms after the last pulse, the time asked 2, most weight in 60 s 225, left 0; in the first minute {"algolist": 2, "cancel": 6, "close": 6, "list": 2, "pos": 9, "time": 2}
+ROW V2 clock +1050 ms, the time answered 503 twice: last close at most 2154 ms after the last pulse, the time asked 3, most weight in 60 s 227, left 0; in the first minute {"algolist": 2, "cancel": 9, "close": 9, "list": 2, "pos": 9, "time": 3}
+ROW V2 clock +1050 ms, the time answered 503 RA1 once: last close at most 1142 ms after the last pulse, the time asked 2, most weight in 60 s 225, left 0; in the first minute {"algolist": 2, "cancel": 6, "close": 6, "list": 2, "pos": 9, "time": 2}
+ROW V2 clock +1050 ms, the time answered 500 once: last close at most 1130 ms after the last pulse, the time asked 2, most weight in 60 s 358, left 0; in the first minute {"algolist": 3, "cancel": 6, "close": 6, "list": 4, "pos": 12, "time": 2}
+ROW V2 clock +1050 ms, the time answered 429 none named, once: last close at most 1142 ms after the last pulse, the time asked 2, most weight in 60 s 225, left 0; in the first minute {"algolist": 2, "cancel": 6, "close": 6, "list": 2, "pos": 9, "time": 2}
+ROW V2 clock +1050 ms, the time answered no answer 2 s, once: last close at most 2154 ms after the last pulse, the time asked 2, most weight in 60 s 266, left 0; in the first minute {"algolist": 2, "cancel": 4, "close": 6, "list": 3, "pos": 10, "time": 2}
+ROW V2 clock +1050 ms, the time answered 503 for 60 s: last close at most 60850 ms after the last pulse, the time asked 61, most weight in 60 s 416, left 0; in the first minute {"cancel": 177, "close": 177, "pos": 1, "time": 60}
+ROW V2 clock +1050 ms, the time answered 500 for 60 s: last close at most 60130 ms after the last pulse, the time asked 61, most weight in 60 s 1593, left 0; in the first minute {"algolist": 8, "cancel": 177, "close": 177, "list": 8, "pos": 120, "time": 60}
+ROW V2 clock +1050 ms, the time answered 429 RA5 for 60 s: last close at most 60274 ms after the last pulse, the time asked 13, most weight in 60 s 361, left 0; in the first minute {"cancel": 177, "close": 177, "pos": 1, "time": 12}
+ROW V2 clock +1050 ms, the time answered 418 RA30 once: last close at most 30154 ms after the last pulse, the time asked 2, most weight in 60 s 251, left 0; in the first minute {"algolist": 2, "cancel": 4, "close": 6, "list": 3, "pos": 7, "time": 2}
+ROW T11 clock +3 s, the time answered 503 for 60 s, 1 coins: the time asked 61 times, most weight in 60 s Some(294): Fired(Silence)@1002, Flat@61868, failing x181 | sold 1 first@Some(60850) last@Some(60850) over-the-position 0 | left pos 0 orders 0 stops 0 | 1
+ROW T11 clock +3 s, the time answered 503 for 60 s, 20 coins: the time asked 61 times, most weight in 60 s Some(1418): Fired(Silence)@1002, Flat@61868, failing x2452 | sold 20 first@Some(60850) last@Some(60898) over-the-position 0 | left pos 0 orders 0 stops 0
+ROW T11 clock +3 s, the time answered 429 RA30 for 60 s, 3 coins: the time asked 3 times, most weight in 60 s Some(352): Fired(Silence)@1002, Flat@61172, failing x357 | sold 3 first@Some(60154) last@Some(60154) over-the-position 0 | left pos 0 orders 0 stops 0
+ROW T11 clock +3 s, the time answered no answer 3 s for 60 s, 3 coins: the time asked 21 times, most weight in 60 s Some(1054): Fired(Silence)@1002, Flat@68640, failing x137 | sold 3 first@Some(60610) last@Some(60610) over-the-position 0 | left pos 0 orders 0 
+#### ticks
+the program rounds by the tick: unexplained 0;   the order's price: today's tick, one step: 1 |     AUSDT long ms 1728003600000 price 2.00000000
+by a finer one than the tick: unexplained 1;   the order's price: rounded by a step that is not the exchange's tick: 1 |     AUSDT long ms 1728003600000 price 2.00000000
+by the replay's step, the exchange's tick is another (ten times finer): unexplained 0; 
+by the replay's step, the exchange's tick is coarser: the order would be refused: unexplained 0; 
+no ticks file: unexplained 0;   the order's price: today's tick, one step, the exchange's tick of that day not saved: 1 |     AUSDT long ms 1728003600000 price 2.00000000
+the file lacks the coin: unexplained 0;   the order's price: today's tick, one step, the exchange's tick of that day not saved: 1 |     AUSDT long ms 1728003600000 price 2.00000000
+#### packing
+1. five days of 140 MB:
+first plain 2024-10-02
+Ok(Some("/dev/shm/tk1129-vf-pk/sends-2024-09-30.tsv")) 6.64 s VmHWM:	  400340 kB
+Ok(Some("/dev/shm/tk1129-vf-pk/sends-2024-10-01.tsv")) 7.39 s VmHWM:	  400340 kB
+Ok(None) 0.00 s VmHWM:	  400340 kB
+  lost: [] ['sends-2024-09-30.tsv.gz', 'sends-2024-10-01.tsv.gz', 'sends-2024-10-02.tsv', 'sends-2024-10-03.tsv', 'sends-2024-10-04.tsv']
+2. killed at a random moment, 150 times over, 4 due days of 6 MB
+  lost 0 | both files there 0 | a torn temporary file left 0
+3. killed between the rename and the removal (made by hand): the plain and the packed of day 4 both there, day 3 due
+first plain 2024-10-02
+Ok(Some("/dev/shm/tk1129-vf-pk/sends-2024-09-30.tsv")) 0.01 s VmHWM:	    4596 kB
+Ok(Some("/dev/shm/tk1129-vf-pk/sends-2024-10-01.tsv")) 0.08 s VmHWM:	    5376 kB
+Ok(None) 0.00 s VmHWM:	    5376 kB
+first plain 2024-10-02
+Ok(None) 0.00 s VmHWM:	    2172 kB
+   ['sends-2024-09-30.tsv.gz', 'sends-2024-10-01.tsv.gz', 'sends-2024-10-02.tsv', 'sends-2024-10-03.tsv', 'sends-2024-10-04.tsv'] lost []
+4. an empty file, a strange name, a directory of that name
+first plain 2024-10-02
+Ok(Some("/dev/shm/tk1129-vf-pk/sends-1.tsv")) 0.00 s VmHWM:	    2240 kB
+Ok(Some("/dev/shm/tk1129-vf-pk/sends-2024-09-30.tsv")) 0.00 s VmHWM:	    2256 kB
+Ok(Some("/dev/shm/tk1129-vf-pk/sends-2024-10-01.tsv")) 0.09 s VmHWM:	    5364 kB
+Ok(None) 0.00 s VmHWM:	    5364 kB
+   ['sends-1.tsv.gz', 'sends-2024-09-30.tsv.gz', 'sends-2024-10-01.tsv.gz', 'sends-2024-10-04.tsv', 'sends-old.tsv']
+kills 137, files packed between them 284, kills in mid-work after a pack 60; lost 0; both there 0; torn temporary files left 7
+#### builds
+436d29d1c7bb2a7ccc4d352cf9954c71  ../bin/replay-f3b11dabf
+7a0a559bf0fdc2147a4912dd1ea53f84  ../bin/replay-271e21b79
+e4de6359ee48c15e83947cc65ae372df  ../bin/replay-head
+d67a24c22c3ed2bf5b2d8875cf95946c  out/rows-271e21b79-2026-12-28.tsv
+d67a24c22c3ed2bf5b2d8875cf95946c  out/rows-f3b11dabf-2026-12-28.tsv
+47dab34b08d4b5a24e5381cf53a7f2dd  out/rows-head-2026-12-28.tsv
+f3b11dabf 2026-12-28:      20 exit      11 fill       1 kind      10 nosend      26 send 
+271e21b79 2026-12-28:      20 exit      11 fill       1 kind      10 nosend      26 send 
+head 2026-12-28:      20 exit      11 fill       1 kind      10 nosend      26 send 
+14f5bd382bcfb23c14013f99d119090e  out/rows-271e21b79-2026-04-14.tsv
+14f5bd382bcfb23c14013f99d119090e  out/rows-f3b11dabf-2026-04-14.tsv
+d806d1eec2876426ee2ed307935a276d  out/rows-head-2026-04-14.tsv
+f3b11dabf 2026-04-14:      44 exit      23 fill       1 kind     109 nosend      47 send 
+271e21b79 2026-04-14:      44 exit      23 fill       1 kind     109 nosend      47 send 
+head 2026-04-14:      44 exit      23 fill       1 kind     109 nosend      47 send 
+compared
+#### doors 28.12
+2026-12-28 flat: 510 coins, 50581446 prints, loaded in 16 s
+replay: 27 sends, 18 s, deposit left Risk { brake: Brake { sum: 378250498, peak: 378250498, half: false, quarter: false }, launch: Launch { lots: 11, small_lots: 0, small: false, off: false } }
+dry: rows {"Exit": 20, "Fill": 11, "Send": 28, "Unfilled": 21, "Would": 1}; sends 28, without one last word 0; tally Tally { acts: 52, ends: 52 }
+dry: 27 sends, 20 s, Some(Risk { brake: Brake { sum: 302505018, peak: 302505018, half: false, quarter: false }, launch: Launch { lots: 11, small_lots: 0, small: false, off: false } })
+live: rows {"Exit": 16, "Fill": 9, "Refused": 2, "Send": 28, "Unfilled": 19}; sends 28, without one last word 0; tally Tally { acts: 46, ends: 46 }
+live: 27 sends, 275 s, Risk { brake: Brake { sum: 337326322, peak: 337326322, half: false, quarter: false }, launch: Launch { lots: 9, small_lots: 0, small: false, off: false } }; the exchange: orders 44, entries 26, flat true, most out 19.97 $, stops placed 9 hit 0, alarms {}, most orders at once 2
+replay / dry: sends 27 / 27, the same order 27, the same to the last closed piece 25, only replay 0, only dry 0
+replay / live: sends 27 / 27, the same order 27, the same to the last closed piece 16, only replay 0, only live 0
+
+
+===== the send path (speed2.sh stopped in round 3, speed3.sh) =====
+round 1 at 3.09 4.33 4.17
+bin/loopback frame to the order's bytes written, us: p50 68 p99 2090 max 4170 (n 2000)
+/root/tk1129-verify-hands3/bin/loopback frame to the order's bytes written, us: p50 69 p99 265 max 814 (n 2000)
+round 2 at 3.99 4.06 4.08
+bin/loopback frame to the order's bytes written, us: p50 89 p99 322 max 1487 (n 2000)
+/root/tk1129-verify-hands3/bin/loopback frame to the order's bytes written, us: p50 68 p99 279 max 618 (n 2000)
+round 3 at 3.90 4.35 4.23
+
+pair 1 load 3.74 new p50 59 p99 108 max 653 (n 300)
+pair 1 load 3.74 old p50 61 p99 143 max 508 (n 300)
+pair 2 load 3.61 old p50 63 p99 179 max 324 (n 300)
+pair 2 load 3.61 new p50 58 p99 113 max 156 (n 300)
+pair 3 load 3.54 new p50 67 p99 172 max 531 (n 300)
+pair 3 load 3.54 old p50 65 p99 107 max 131 (n 300)
+pair 4 load 3.16 old p50 85 p99 516 max 1723 (n 300)
+pair 4 load 3.16 new p50 61 p99 125 max 160 (n 300)
+pair 5 load 3.10 new p50 60 p99 104 max 114 (n 300)
+pair 5 load 3.10 old p50 63 p99 132 max 290 (n 300)
+pair 6 load 2.95 old p50 75 p99 122 max 153 (n 300)
+pair 6 load 2.95 new p50 64 p99 143 max 582 (n 300)
+pair 7 load 3.27 new p50 61 p99 127 max 265 (n 300)
+pair 7 load 3.27 old p50 62 p99 128 max 162 (n 300)
+pair 8 load 4.08 old p50 65 p99 104 max 123 (n 300)
+pair 8 load 4.08 new p50 60 p99 156 max 225 (n 300)
+pair 9 load 3.38 new p50 61 p99 106 max 131 (n 300)
+pair 9 load 3.38 old p50 61 p99 122 max 131 (n 300)
+pair 10 load 3.23 old p50 71 p99 166 max 784 (n 300)
+pair 10 load 3.23 new p50 63 p99 118 max 258 (n 300)
+finished at 3.15 3.63 3.94 2/218 3655992
+
+RESULT allocations on the deciding thread 0, alarms 0, entries held back 0; rest() a turn, us: p50 0.0 p99.9 1.1 max 393.1 (n 4000000), turns over 10 us 2573
+RESULT frame to the order's bytes written, us: p50 74 p99 161 max 172 (n 100)
+test entries_with_what_rests ... ok
