@@ -750,7 +750,8 @@ mod tests {
                 .map(|(n, t)| (n.to_string(), t))
                 .to_vec();
         let lines = deal(&coins, 3);
-        assert_eq!(lines, [vec!["BTC"], vec!["ETH", "B"], vec!["SOL", "A"]]);
+        // both small ones to the lightest line: 80, then 85, against 90
+        assert_eq!(lines, [vec!["BTC"], vec!["ETH"], vec!["SOL", "A", "B"]]);
         assert_eq!(deal(&coins, 1)[0].len(), 5);
         let coins: Vec<(String, u64)> = ["BTCUSDT", "BTCUSDC", "AUSDT"]
             .map(|n| (n.to_string(), 1))
