@@ -1,4 +1,4 @@
-//! `alpha-bot-replay engine | run | market | diff | prints | live | start | total | made | spoil`. A day from 31 December on is closed: `run`
+//! `alpha-bot-replay engine | run | market | diff | prints | live | start | total | made | spoil | sticks`. A day from 31 December on is closed: `run`
 //! and `engine` take one only with `--live` and the date in `TK1129_DRY_DAY` (`day.sh` sets it for its own call), grid 0, no $.
 //!
 //! - `engine --day D.. --grid N --store S --sends F --lots F --orders F.. [--refused F..] --out T`
@@ -12,6 +12,8 @@
 //! - `start  --count F --at MS --build SHA --why ..`: the count begins anew; the old lines stay, closed by the reason
 //! - `total  --count F --builds F`: the sends that count toward the 100 of step (a)
 //! - `made   --day D --replay T --drop N --spoil N --hour H --out DIR`: a record made from a table, spoiled in three places
+//! - `sticks --events F.. --way-ms X --offset-ms Y [--not-c N|N:Long|N:Short ..] [--busy N]`: the share of the noted 3 - 5 % sticks an order
+//!   would have reached at 5 ms or later; Y is what is LEFT of the clock's error (the log's stamps already carry the measured offset)
 //! - `spoil  --day D --engine T --bot T --store S [--books B..]`: both comparisons over spoiled copies of the tables, what each kind finds
 
 use std::collections::{BTreeSet, HashMap};
@@ -27,7 +29,7 @@ use alpha_bot::types::{Coin, Print, Side, E8};
 use alpha_bot_replay::drive::{run as run_loop, Meta, Watch};
 use alpha_bot_replay::rows::{self, NoTape, Row, RowKind, Tape};
 use alpha_bot_replay::tape::{self, Books, CoinDay, StoreDepth, StoreTape};
-use alpha_bot_replay::{engine, live, spoil, Core, Stub};
+use alpha_bot_replay::{engine, live, spoil, sticks, Core, Stub};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 
 type Flags = HashMap<String, Vec<String>>;
@@ -568,11 +570,26 @@ fn made(f: &Flags) -> Result<()> {
     Ok(())
 }
 
+fn late_sticks(f: &Flags) -> Result<()> {
+    let ask = sticks::Ask {
+        way_ns: sticks::ns_of_ms(one(f, "way-ms")?)?,
+        offset_ns: sticks::ns_of_ms(one(f, "offset-ms")?)?,
+        busy: match many(f, "busy") {
+            [] => 3,
+            _ => one(f, "busy")?.parse()?,
+        },
+        skip: sticks::skip_of(many(f, "not-c"))?,
+    };
+    let count = sticks::count(&texts(many(f, "events"))?, &ask)?;
+    print!("{}", count.text(&ask));
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let cmd = args
-        .next()
-        .context("engine | run | market | diff | prints | live | start | total | made | spoil")?;
+    let cmd = args.next().context(
+        "engine | run | market | diff | prints | live | start | total | made | spoil | sticks",
+    )?;
     let f = flags(args)?;
     match cmd.as_str() {
         "engine" => engine_side(&f),
@@ -592,6 +609,7 @@ fn main() -> Result<()> {
         "total" => total(&f),
         "start" => start(&f),
         "made" => made(&f),
+        "sticks" => late_sticks(&f),
         "spoil" => spoil::run(
             tape::day_of(one(&f, "day")?, None)?,
             &table(many(&f, "engine"))?,
@@ -599,7 +617,7 @@ fn main() -> Result<()> {
             tape_of(&f)?.as_mut(),
         ),
         other => {
-            bail!("{other}: engine | run | market | diff | prints | live | start | total | made | spoil")
+            bail!("{other}: engine | run | market | diff | prints | live | start | total | made | spoil | sticks")
         }
     }
 }

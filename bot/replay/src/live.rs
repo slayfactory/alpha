@@ -119,13 +119,13 @@ fn side_of(word: &str) -> Result<Side> {
 }
 
 /// The value after `name` in a `Note` or a column, up to the next comma, space or brace.
-fn after<'a>(line: &'a str, name: &str) -> Option<&'a str> {
+pub(crate) fn after<'a>(line: &'a str, name: &str) -> Option<&'a str> {
     let rest = line.split_once(name)?.1;
     rest.split([',', ' ', '}', ')', '\t']).next()
 }
 
 /// A price as a number of 1e-8, or written with a point.
-fn price(text: &str) -> Result<i64> {
+pub(crate) fn price(text: &str) -> Result<i64> {
     let Some((whole, part)) = text.split_once('.') else {
         return text.parse().with_context(|| format!("not a price: {text}"));
     };
@@ -152,7 +152,7 @@ fn gap(coin: &str, fields: &str) -> Result<Gap> {
     })
 }
 
-fn number(line: &str, name: &str) -> Result<i64> {
+pub(crate) fn number(line: &str, name: &str) -> Result<i64> {
     after(line, name)
         .with_context(|| format!("no {name}in: {line}"))?
         .parse()
