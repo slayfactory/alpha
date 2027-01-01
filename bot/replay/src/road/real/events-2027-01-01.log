@@ -1,0 +1,2 @@
+1798812480792738807	note	Bounce { coin: Coin(500), side: Long, sig_ms: 1798812480790, reference: 350971000, extreme: 333410000, sent: Ok(OrderId(1)) }
+1798812480822783061	note	Closed { entry: OrderId(1), exit: OrderId(2), qty: 500000000, px: 334131000, usd: 1956768 }

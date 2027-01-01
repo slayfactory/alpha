@@ -1,0 +1,212 @@
+--- bot/live/tests/road.rs	2027-01-01 18:26:38.915588100 +0400
++++ data/tk1129-first-trade/road-burst.rs	2027-01-01 18:32:18.275028400 +0400
+@@ -172,6 +172,9 @@
+ /// A trade about every 300 us, in the combined stream's form.
+ fn feed(mut tls: Tls) -> io::Result<()> {
+     std::thread::sleep(Duration::from_millis(300));
++    if let Ok(path) = std::env::var("BURST_TAPE") {
++        return tape_feed(tls, &path);
++    }
+     let k = burst();
+     tls.conn.set_buffer_limit(None);
+     let mut wire = Vec::new();
+@@ -202,6 +205,83 @@
+     Ok(())
+ }
+ 
++/// The id of the print that arms the order, the first of a pass: ids are `pass * PASS + n`.
++const PASS: u64 = 4096;
++
++fn tape_feed(mut tls: Tls, path: &str) -> io::Result<()> {
++    // `read px_e8 qty_e8 taker_buy`, a print a line
++    let mut reads: Vec<Vec<(i64, i64, u8)>> = Vec::new();
++    let mut last = String::new();
++    for line in std::fs::read_to_string(path)?.lines() {
++        let c: Vec<&str> = line.split(' ').collect();
++        if c[0] != last {
++            last = c[0].to_string();
++            reads.push(Vec::new());
++        }
++        let p = (c[1].parse().unwrap(), c[2].parse().unwrap(), c[3].parse().unwrap());
++        reads.last_mut().unwrap().push(p);
++    }
++    tls.conn.set_buffer_limit(None);
++    let mut wire = Vec::new();
++    let mut id = 0_u64;
++    let mut put = |tls: &mut Tls, wire: &mut Vec<u8>, px: i64, qty: i64, buy: u8| -> io::Result<()> {
++        id += 1;
++        let m = buy == 0;
++        let trade = format!(
++            r#"{{"stream":"btcusdt@trade","data":{{"e":"trade","E":{id},"T":{id},"s":"BTCUSDT","t":{id},"p":"{}.{:08}","q":"{}.{:08}","X":"MARKET","m":{m}}}}}"#,
++            px / E8, px % E8, qty / E8, qty % E8
++        );
++        let mut out = vec![0x81, 126];
++        out.extend_from_slice(&(trade.len() as u16).to_be_bytes());
++        out.extend_from_slice(trade.as_bytes());
++        tls.conn.writer().write_all(&out)?;
++        while tls.conn.wants_write() {
++            tls.conn.write_tls(wire)?;
++        }
++        Ok(())
++    };
++    let mut count = 0_u64;
++    // settle, then to the start of a pass
++    loop {
++        for _ in 0..600 {
++            put(&mut tls, &mut wire, 4_318_700_000_000, E8 / 100, 1)?;
++            count += 1;
++            tls.sock.write_all(&wire)?;
++            wire.clear();
++            std::thread::sleep(Duration::from_millis(1));
++        }
++        loop {
++            while count % PASS != 0 {
++                put(&mut tls, &mut wire, 4_318_700_000_000, E8 / 100, 1)?;
++                count += 1;
++                if count % 64 == 0 {
++                    tls.sock.write_all(&wire)?;
++                    wire.clear();
++                    std::thread::sleep(Duration::from_millis(1));
++                }
++            }
++            tls.sock.write_all(&wire)?;
++            wire.clear();
++            std::thread::sleep(Duration::from_millis(100));
++            // the arming print, alone
++            put(&mut tls, &mut wire, 4_318_700_000_000, E8 / 100, 1)?;
++            count += 1;
++            tls.sock.write_all(&wire)?;
++            wire.clear();
++            std::thread::sleep(Duration::from_micros(300));
++            for read in &reads {
++                for &(px, qty, buy) in read {
++                    put(&mut tls, &mut wire, px, qty, buy)?;
++                    count += 1;
++                }
++                tls.sock.write_all(&wire)?;
++                wire.clear();
++                std::thread::sleep(Duration::from_millis(3));
++            }
++        }
++    }
++}
++
+ fn serve(sock: TcpStream, config: Arc<ServerConfig>) -> io::Result<()> {
+     sock.set_nodelay(true)?;
+     let tls = ServerConnection::new(config).map_err(io::Error::other)?;
+@@ -289,7 +369,13 @@
+         if burst() > 1 && p.id % burst() == 1 {
+             self.first_at = t.at;
+         }
+-        if !ordered(p.id) || !self.live.rig.hands.settled() {
++        let tape = std::env::var_os("BURST_TAPE").is_some();
++        let armed = if tape {
++            p.id % PASS == 1 && p.id > PASS && std::env::var_os("BURST_ORDER").is_some()
++        } else {
++            ordered(p.id)
++        };
++        if !armed || !self.live.rig.hands.settled() {
+             return;
+         }
+         self.sent += 1;
+@@ -298,7 +384,7 @@
+             coin: Coin(0),
+             side: Side::Long,
+             kind: Kind::Take,
+-            px: p.px,
++            px: if tape { 4_318_700_000_000 } else { p.px },
+             qty: E8 / 10,
+             sig_ms: t.at / NS_IN_MS,
+             at_ms: t.at / NS_IN_MS,
+@@ -487,3 +573,91 @@
+         made_key::hmac()
+     );
+ }
++
++/// TK-1129: the recorded reads of one burst, each one write; how long the first thread took over each.
++#[test]
++#[ignore = "timing, run by hand"]
++fn the_recorded_burst() {
++    let (port, tls) = exchange();
++    let host = ("127.0.0.1".to_string(), port);
++    let hosts = Hosts { api: host.clone(), stream: host.clone(), rest: host.clone(), tls: tls.clone() };
++    let coins = Coins::new(vec![Contract { symbol: Symbol::new(b"BTCUSDT").unwrap(), tick: 1_000_000, step: 100_000 }]);
++    let maker = Maker::start(hosts, made_key::api_key()).unwrap();
++    let hands = Hands::new(7, made_key::account(), coins.clone(), maker, NoGuard, None);
++    let dir = std::env::temp_dir().join(format!("alpha-bot-burst-{}", std::process::id()));
++    std::fs::create_dir_all(&dir).unwrap();
++    let keep = OnDisk::new(dir, coins).unwrap();
++    let bot = Bot::new(Settings::default(), &[Rules::default()]);
++    let core = Driven { live: Live::new(1, 1, bot, hands, None, keep), sent: 0, roads: Vec::new(), first_at: 0 };
++    let mut sym = Symbols::default();
++    sym.insert(b"BTCUSDT").unwrap();
++    let shared = Arc::new(Shared::default());
++    let (producer, mut log) = ring::<Rec>(1 << 18);
++    let (cmds, rx) = sync_channel(8);
++    let engine = Engine::new(sym, core, producer, shared.clone(), rx, 1, true);
++    let rules = Rules::new(1_000_000, 100_000, 5 * E8, true, false, Some(1_000_000));
++    let conn = Conn::open("127.0.0.1", port, "/feed", tls, true).unwrap();
++    for cmd in [
++        Cmd::Rules { coin: Coin(0), rules, old: false },
++        Cmd::PastIn,
++        Cmd::Link { slot: 0, conn: Box::new(conn) },
++    ] {
++        assert!(cmds.send(cmd).is_ok());
++    }
++    let thread = std::thread::spawn(move || engine.run(Some(2)));
++    let sizes: Vec<usize> = {
++        let text = std::fs::read_to_string(std::env::var("BURST_TAPE").unwrap()).unwrap();
++        let mut v: Vec<usize> = Vec::new();
++        let mut last = "";
++        for l in text.lines() {
++            let r = l.split(' ').next().unwrap();
++            if r != last {
++                last = r;
++                v.push(0);
++            }
++            *v.last_mut().unwrap() += 1;
++        }
++        v
++    };
++    let total: u64 = sizes.iter().map(|&n| n as u64).sum();
++    const PASSES: usize = 60;
++    // (heard, done) of every print of each pass, by its place in the pass
++    let mut passes: Vec<Vec<(i64, i64)>> = Vec::new();
++    let started = Instant::now();
++    while passes.len() < PASSES && started.elapsed() < Duration::from_secs(120) {
++        match log.pop() {
++            Some(Rec::Print(r)) if r.id > PASS => {
++                let at = r.id % PASS;
++                if at == 1 {
++                    passes.push(Vec::new());
++                }
++                if at >= 2 && at < 2 + total {
++                    if let Some(p) = passes.last_mut() {
++                        p.push((r.heard_ns, r.heard_ns + i64::from(r.own_ns)));
++                    }
++                }
++            }
++            Some(_) => {}
++            None => std::thread::sleep(Duration::from_micros(100)),
++        }
++    }
++    shared.stop.store(true, Relaxed);
++    let core = thread.join().unwrap();
++    passes.pop();
++    passes.retain(|p| p.len() as u64 == total);
++    let mid = |mut v: Vec<i64>| {
++        v.sort_unstable();
++        (v[v.len() / 2] as f64 / 1e3, v[v.len() * 99 / 100] as f64 / 1e3)
++    };
++    println!("order {} passes {} sent {}", std::env::var_os("BURST_ORDER").is_some(), passes.len(), core.sent);
++    let mut from = 0;
++    for (k, &n) in sizes.iter().enumerate() {
++        // the read's first return to the last print's judgement
++        let v: Vec<i64> = passes.iter().map(|p| p[from..from + n].iter().map(|x| x.1).max().unwrap() - p[from].0).collect();
++        let (p50, p99) = mid(v);
++        println!("read {} prints {n} us p50 {p50:.0} p99 {p99:.0}", k + 1);
++        from += n;
++    }
++    let (p50, p99) = mid(passes.iter().map(|p| p.iter().map(|x| x.1 - x.0).max().unwrap()).collect());
++    println!("worst print of a pass: read to judged, us p50 {p50:.0} p99 {p99:.0}");
++}
