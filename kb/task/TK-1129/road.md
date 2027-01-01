@@ -35,10 +35,15 @@ rounds; lone: 1 000 prints a round, load 0.5 - 4.5; bursts of 500: 200 a round, 
 
 - **The first aim, 29 / 53 µs, is not met.** A lone print is ≈ 57 µs at the middle; ≈ 45 of it is the kernel's receive and
   send (loopback's own ≈ 23 µs inside), so the honest base without loopback is ≈ 34 µs, of which ≈ 10 µs is ours.
+- These lone figures are for a print every 0.25 ms. After silence the road is longer (verifier, whole / ours at p50):
+  0.25 ms 47 / 9, 2 ms 73 / 15, 10 ms 92 / 29; on 28.12 a print of any coin came every 1.7 ms on average.
 - With the hands' branch merged (`t3/tk1129-full` @ fdd93a231), lone, load 4.5 - 8.5: whole 56.7 → 57.4, hands 5.6 → 5.4: unchanged.
 - The tail (p99, p99.9) did not move over the noise: it is the kernel's and the shared machine's.
-- The queue in a burst (whole road minus the lone one's): 1st print ≈ 175 µs, 100th ≈ 205, 500th ≈ 815. The last print's
-  wait is the reading and judging of the 499 before it; nothing here shortened it.
+- Nothing stands before the 1st print of a burst: its ≈ 175 µs over a lone one are cold memory and one large read (record 16,
+  JSON 29, core 37, hands 18 µs against 1.2, 1.0, 1.5, 5.6). The 100th adds ≈ 30, the 500th ≈ 640 over the 100th: the
+  reading and judging of the prints before it.
+- The 500th row above is **one feed**. With two, as the program runs, it got slower: 914 → 1 023 µs (verifier, 10 of 12
+  pairs); the second pass below.
 
 ## The cuts kept
 
@@ -48,8 +53,9 @@ rounds; lone: 1 000 prints a round, load 0.5 - 4.5; bursts of 500: 200 a round, 
 | a connection with nothing to read frames and seals its last request by a key of zeros every 50 µs, writing nothing (`bot/net`) | frame + seal, p50 µs | 3.5 | 0.92 |
 | the WebSocket mask 8 bytes at a time | an order without a socket: instructions | 11 117 | 8 842 |
 
-- What is sent: the three-door day, master against the head with the hands' branch, 28.12 27 sends and 14.04 41 sends,
-  replay / dry / live files identical, 0 different. The masked bytes are checked for every length 0 - 39.
+- What is sent: the three-door day (28.12 27 sends, 14.04 41, files identical) does not pass through `bot/net`, so it is
+  no proof of these cuts. The proof is the verifier's form (`tk1129-verifier-2027-01-01-road.md` § 2): both days' orders sent
+  through the head's `Conn`, TLS and a socket, the same files (124 and 172 requests).
 - Without a socket, warm, after: a print record → core's judgement ≈ 0.85 µs (minimum 0.79), 4 589 instructions; an order
   ≈ 2.3 µs (minimum 1.75 - 2.25), 8 842 instructions.
 

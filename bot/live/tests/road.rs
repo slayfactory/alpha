@@ -507,8 +507,9 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
     let at = |q: usize| f64::from(took[(took.len() - 1) * q / 100]) / 1_000.0;
     stages(&core.roads);
     println!(
-        "joined, frame to the order's bytes written, us: p50 {:.0} p99 {:.0} max {:.0} (n {}, spin {spin})",
+        "joined, frame to the order's bytes written, us: p50 {:.0} p90 {:.0} p99 {:.0} max {:.0} (n {}, spin {spin})",
         at(50),
+        at(90),
         at(99),
         at(100),
         took.len()
