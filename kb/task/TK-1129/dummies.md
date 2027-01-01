@@ -13,9 +13,10 @@ A real order that comes within 1 s *after* a dummy is not held: nothing waits fo
 
 **Safety.** Any fill: market sale at once, alarm `DummyFilled`, dummies off. Two refusals in a row: `DummiesOff`.
 A refused sale: `DummyStuck`. Off lasts until the program starts again (an automatic restart too).
-The guard is told the coin in the pulse before the write. Position words of that coin are kept from the core for 2 s.
+The guard is told the coin in the pulse before the write. A position word of that coin with no lot
+of ours is the dummy's fill: it is sold by it. A refusal of a dummy shuts no entry, a held one makes no connection suspect.
 
-**Worst case in money:** one fill sold at market: a few per cent of 5 $ (BTC-like minimum 100 $: a few $).
+**Worst case in money:** one fill sold at market: a few per cent of 5 $; a coin whose smallest order is over 25 $ gets none.
 And: lots filling the whole room plus a filled dummy can pass the guard's 101 %: it then sells everything.
 
 **Files** (`run/`): `dummies-DATE.tsv`, one line a moment: coin, side (of the dummy's position), stick|bounce, why (`-` =

@@ -94,6 +94,14 @@ pub(crate) fn order(line: &str) -> Result<Order> {
     })
 }
 
+/// Is this line of `allOrders` a dummy or the sale of one (`d<run>-<n>`, `dc<run>-<n>`)? It is no order of a lot.
+pub(crate) fn of_dummy(line: &str) -> bool {
+    let v: Option<Value> = serde_json::from_str(line).ok();
+    v.as_ref()
+        .and_then(|v| v.get("clientOrderId")?.as_str())
+        .is_some_and(|id| id.starts_with('d'))
+}
+
 /// Each coin's prints by trade id: the windows of two sends hold the same prints.
 pub(crate) type Prints = BTreeMap<(String, u64), Print>;
 
@@ -152,7 +160,8 @@ fn after(ns: i64, base_ms: i64) -> String {
 pub fn table(sends: &str, events: &str, orders: &str) -> Result<String> {
     let (sent, prints) = record(sends)?;
     let mut all = Vec::new();
-    for line in orders.lines().filter(|l| !l.trim().is_empty()) {
+    let real = |l: &&str| !l.trim().is_empty() && !of_dummy(l);
+    for line in orders.lines().filter(real) {
         all.push(order(line)?);
     }
     all.sort_by_key(|o| (o.received, o.id));

@@ -1831,8 +1831,17 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
 
     fn tell(&mut self, what: Told) {
         // the account's word of a dummy that filled is no news to the core: it would take the coins for a lot of its own
-        if let Told::Position { coin, side, .. } = what {
-            if self.dummys_position(coin, side) {
+        if let Told::Position {
+            coin,
+            side,
+            qty,
+            stamp_ms,
+            ..
+        } = what
+        {
+            if let Some(n) = self.dummys_position(coin, side) {
+                // hidden means sold: the dummy's own word may be late or lost
+                self.dummy_filled(n, qty, stamp_ms);
                 return;
             }
         }
@@ -1847,13 +1856,13 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         }
     }
 
-    /// Is a position of `coin` and `side` a dummy's, with no lot and no order of ours there?
-    fn dummys_position(&self, coin: Coin, side: Side) -> bool {
-        self.dummy
-            .as_deref()
-            .is_some_and(|d| d.hides(coin, side, self.turn_at))
-            && self.ledger.coins(coin, side) == 0
-            && !self.ledger.open().any(|r| r.coin == coin && r.side == side)
+    /// The dummy whose doing a position of `coin` and `side` is, with no lot and no order of ours there.
+    fn dummys_position(&self, coin: Coin, side: Side) -> Option<u32> {
+        let n = self.dummy.as_deref()?.behind(coin, side)?;
+        let mut open = self.ledger.open();
+        let ours =
+            self.ledger.coins(coin, side) != 0 || open.any(|r| r.coin == coin && r.side == side);
+        (!ours).then_some(n)
     }
 
     fn held_back_why(&mut self, act: &Act, why: &'static str) {
@@ -2065,7 +2074,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 } else {
                     self.account.news += 1;
                     if self.ledger.coins(p.coin, p.side) != p.coins
-                        && !self.dummys_position(p.coin, p.side)
+                        && self.dummys_position(p.coin, p.side).is_none()
                     {
                         // the fill may follow: looked at a second later
                         self.check_at.get_or_insert(now.mono + PING_NS);

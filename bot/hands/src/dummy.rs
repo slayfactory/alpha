@@ -21,10 +21,13 @@ const LEAST_USD: Usd = 5 * E8;
 const AFTER_REAL_NS: Ns = 1_000 * NS_IN_MS;
 /// One a coin in this long.
 const EVERY_NS: Ns = 10_000 * NS_IN_MS;
-/// An account's word of a position in the coin of a dummy is the dummy's for this long.
+/// A dummy whose end is known is kept this long, one whose end is not for [`EVERY_NS`]: its coin is named to the guard, and the
+/// account's word of a position there is the dummy's.
 const HIDE_NS: Ns = 2_000 * NS_IN_MS;
 /// A dummy with no word this long is written down as it is.
 const WAIT_NS: Ns = 3_000 * NS_IN_MS;
+/// The most one may cost: beside `max_out_usd` 420 it stays under the guard's 505 $.
+const MOST_USD: Usd = 25 * E8;
 /// Half of the exchange's 300 orders in 10 s and of its 1 200 in a minute.
 const HALF_TEN_S: u32 = 150;
 const HALF_MINUTE: u32 = 600;
@@ -127,13 +130,12 @@ impl Dummies {
         self.pending.iter().flatten().map(|p| p.shot.coin)
     }
 
-    /// Is an account's word of a position here a dummy's doing?
-    pub(crate) fn hides(&self, coin: Coin, side: Side, now: Ns) -> bool {
-        self.pending.iter().flatten().any(|p| {
-            p.shot.coin == coin
-                && p.shot.side == side
-                && (now.saturating_sub(p.sent) < HIDE_NS || p.filled > p.sold)
-        })
+    /// The dummy an account's word of a position here can be about: one whose end is not known, or one that has filled.
+    pub(crate) fn behind(&self, coin: Coin, side: Side) -> Option<u32> {
+        let mut all = self.pending.iter().flatten();
+        let here = |p: &&Pending| p.shot.coin == coin && p.shot.side == side;
+        all.find(|p| here(p) && (!p.over || p.filled > 0))
+            .map(|p| p.n)
     }
 
     fn slot(&mut self, n: u32) -> Option<&mut Pending> {
@@ -160,6 +162,9 @@ fn price_and_size(side: Side, last: Px, tick: Px, step: Qty, min_usd: Usd) -> Op
     let usd = i128::from(LEAST_USD.max(min_usd));
     let coins = (usd * i128::from(E8) + low - 1) / low;
     let qty = up(coins, i128::from(step));
+    if qty * px.max(i128::from(last)) / i128::from(E8) > i128::from(MOST_USD) {
+        return None;
+    }
     Some((Px::try_from(px).ok()?, Qty::try_from(qty).ok()?))
 }
 
@@ -186,7 +191,8 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 let two = *refusals >= 2 && !d.off;
                 d.off |= two;
                 if let Some(p) = d.slot(n) {
-                    (p.answered, p.over) = (true, true);
+                    // a refusal can be a 5xx, which says nothing of the order: its end is the stream's to tell
+                    (p.answered, p.over) = (true, p.over || code == 0);
                     p.shot.answer_ns = now_ns();
                     p.shot.ack_ms = stamp_ms;
                     p.shot.code = code;
@@ -231,7 +237,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
     }
 
     /// `cum` coins of dummy `n` have filled: they are to be sold, and no more are sent.
-    fn dummy_filled(&mut self, n: u32, cum: Qty, stamp_ms: i64) {
+    pub(crate) fn dummy_filled(&mut self, n: u32, cum: Qty, stamp_ms: i64) {
         let Some(d) = self.dummy.as_deref_mut() else {
             return;
         };
@@ -376,7 +382,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         });
         let other = other.ok_or("no second connection")?;
         let c = self.desk.coins.get(coin).copied().ok_or("no contract")?;
-        let (px, qty) = price_and_size(side, last, c.tick, c.step, min_usd).ok_or("no price")?;
+        let (px, qty) =
+            price_and_size(side, last, c.tick, c.step, min_usd).ok_or("no price or too big")?;
         let free = d.pending.iter().position(Option::is_none);
         let free = free.ok_or("too many unanswered")?;
         let n = d.n.wrapping_add(1);
@@ -421,9 +428,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         }
         d.used += 1;
         mark(&mut d.last_dummy, coin, now.mono);
-        if let Some(seat) = self.desk.seats.get_mut(other) {
-            seat.waits(b'd', n, now.mono);
-        }
+        // not in the seat's waiting: an order the exchange holds over STUCK_NS would make the connection suspect, and a real entry
+        // would find none
         self.desk.limits.count_one(now_ms);
         Ok(())
     }
@@ -447,7 +453,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 self.desk.tell(Told::Dummy(p.shot));
             }
             let written = p.written || write;
-            let free = written && p.filled <= sold && age >= HIDE_NS;
+            let kept = if p.over { HIDE_NS } else { EVERY_NS };
+            let free = written && p.filled <= sold && age >= kept;
             if let Some(to) = self
                 .desk
                 .dummy

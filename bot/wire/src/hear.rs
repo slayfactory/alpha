@@ -684,7 +684,8 @@ impl Hearer {
             .and_then(Val::code)
             .or_else(|| matches!(status, 418 | 429).then_some(-1003));
         let known = code.unwrap_or(0);
-        if STOPS.contains(&known) {
+        // a dummy's refusal (its margin, its coin) shuts no entry: a real order hears of it for itself
+        if STOPS.contains(&known) && letter != b'd' {
             sink(Heard::Stop(known));
         }
         if HOLDS.contains(&known) {

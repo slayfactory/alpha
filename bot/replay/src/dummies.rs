@@ -11,7 +11,7 @@ use std::fmt::Write as _;
 
 use anyhow::{Context, Result};
 
-use crate::road::{order, record, Order, Prints};
+use crate::road::{of_dummy, order, record, Order, Prints};
 
 pub const HEAD: &str = "kind\tprints_10ms\tn\twait_p50_ms\twait_p90_ms\twait_max_ms";
 
@@ -48,7 +48,8 @@ fn dummies(text: &str) -> Result<(Vec<Dummy>, BTreeMap<String, usize>)> {
         let number = |v: &str| v.parse::<i64>().with_context(|| line.to_string());
         let (ack, stream) = (number(ack_ms)?, number(stream_ms)?);
         let stamp_ms = if stream > 0 { stream } else { ack };
-        if why != "-" || stamp_ms == 0 {
+        // an unanswered one may have the stamp of its `NEW` only: that is no end
+        if why != "-" || stamp_ms == 0 || status == "unanswered" {
             let word = if why == "-" { status } else { why };
             *other.entry(word.to_string()).or_insert(0) += 1;
             continue;
@@ -137,7 +138,8 @@ pub fn table(text: &str, prints: &str, orders: &str, rtt_us: Option<i64>) -> Res
         let n = busy(&prints, &d.coin, from(d));
         add(d.kind, n, d.stamp_ms * 1_000 - (d.send_us + rtt / 2));
     }
-    for line in orders.lines().filter(|l| !l.trim().is_empty()) {
+    let real = |l: &&str| !l.trim().is_empty() && !of_dummy(l);
+    for line in orders.lines().filter(real) {
         let o = order(line)?;
         let sent_ms = (o.received * 1_000 - rtt / 2).div_euclid(1_000);
         let n = busy(&prints, &o.coin, sent_ms);

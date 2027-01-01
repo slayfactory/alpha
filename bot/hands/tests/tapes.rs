@@ -3358,3 +3358,43 @@ fn a_coin_outside_the_pool_raises_no_mode_alarm() {
         assert_eq!(told, mode, "{pooled:?}");
     }
 }
+
+/// The exchange holds a dummy for seconds: its connection stays good, and the account's word alone sells what it bought.
+#[test]
+fn a_dummy_held_for_seconds_shuts_no_connection_and_its_fill_is_not_lost() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.dummies(10, 0);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    h.step(4_500);
+    assert!(h.alarms().is_empty(), "{:?}", h.alarms());
+    let t = T0 + h.ms();
+    h.stream(format!(
+        r#"{{"e":"ACCOUNT_UPDATE","E":{t},"T":{t},"a":{{"P":[{{"s":"BTCUSDT","pa":"-1","ps":"SHORT","ep":"103"}}]}}}}"#
+    ));
+    h.step(1);
+    let sale = format!("dc{RUN}-1");
+    let sales =
+        h.w.borrow()
+            .sent
+            .iter()
+            .filter(|s| s.2.contains(&sale))
+            .count();
+    assert_eq!(sales, 1, "{:?}", h.sent(0));
+    assert!(h.words().is_empty(), "the core was told: {:?}", h.words());
+    assert_eq!(h.alarms().iter().map(|a| a.1).collect::<Vec<_>>(), {
+        vec![Trouble::DummyFilled(Coin(0))]
+    });
+}
+
+#[test]
+fn a_dummy_refused_for_its_margin_shuts_no_entry() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.dummies(10, 0);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    h.api(1, error("d1", 400, -2019));
+    h.step(2);
+    assert!(h.alarms().is_empty(), "{:?}", h.alarms());
+    assert!(h.open(), "a dummy's refusal shut the entries");
+}

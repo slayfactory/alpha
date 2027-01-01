@@ -27,6 +27,13 @@ fn waits_by_how_busy_the_coin_was() {
         T + 104,
         T + 110
     );
+    // the account's list has the dummies too: no real order
+    let of_dummy = format!(
+        r#"{{"symbol":"BUSDT","clientOrderId":"d1-1","status":"EXPIRED","side":"SELL","positionSide":"SHORT","timeInForce":"IOC","price":"1.03","avgPrice":"0","executedQty":"0","time":{},"updateTime":{}}}"#,
+        T + 104,
+        T + 104
+    );
+    let orders = format!("{orders}\n{of_dummy}\n");
     let table = table(&text, &prints, &orders, None).unwrap();
     assert_eq!(
         table,

@@ -25,6 +25,8 @@ use std::sync::Arc;
 const MINUTE_NS: i64 = 60_000_000_000;
 const BEFORE_NS: i64 = 1_000_000_000;
 const AFTER_NS: i64 = 60_000_000_000;
+/// A coin's prints are kept in memory this long: a dummy is written down when its end is known, 3 s after its send at most.
+const KEPT_NS: i64 = 4_000_000_000;
 /// Delay histogram of the whole run: buckets of 0.1 ms up to 10 s.
 const BUCKETS: usize = 100_000;
 
@@ -478,10 +480,7 @@ impl Disk {
         self.minute.own_ns.push(p.own_ns);
         self.totals.max_inside_us = self.totals.max_inside_us.max(u64::from(p.wait_ns / 1000));
         if let Some(h) = self.history.get_mut(c) {
-            while h
-                .front()
-                .is_some_and(|f| p.heard_ns - f.heard_ns > BEFORE_NS)
-            {
+            while h.front().is_some_and(|f| p.heard_ns - f.heard_ns > KEPT_NS) {
                 h.pop_front();
             }
             h.push_back(p);
