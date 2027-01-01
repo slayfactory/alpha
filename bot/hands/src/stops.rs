@@ -41,6 +41,15 @@ const COUNTDOWN_WEIGHT: u32 = 10;
 const AGAIN_NS: Ns = 1_000 * NS_IN_MS;
 const PAST_NS: Ns = 5_000 * NS_IN_MS;
 const REFUSED_NS: Ns = 10_000 * NS_IN_MS;
+/// Another stop of the side stands, says the exchange: the coin's are cancelled for it no more often than this.
+const CLEAR_NS: Ns = 60_000 * NS_IN_MS;
+/// The list of stops that would name it is waited for this long.
+const LOOK_FOR_NS: Ns = 5_000 * NS_IN_MS;
+/// So many cancels of one stop refused in a row, and the list is asked whether it is there at all.
+const REFUSALS: u8 = 3;
+/// A pause no longer than this is the exchange's own trouble, not a word against the address: the stops go on, one this often.
+pub(crate) const SHORT_NS: Ns = 1_000 * NS_IN_MS;
+const STOP_PACE_NS: Ns = 200 * NS_IN_MS;
 /// A request with no answer for this long is taken as lost.
 const LOST_NS: Ns = 10_000 * NS_IN_MS;
 /// While a stop stands the exchange's own list of them is read this often: one may be gone with nothing said.
@@ -89,8 +98,21 @@ struct Held {
     stop: Option<Stop>,
     /// No new stop before this.
     again: Ns,
-    /// The exchange has a stop of the side that is not ours to name: both sides' are cancelled by the coin.
-    conflict: bool,
+    /// Since when: the exchange has a stop of the side that is not known to us. Its list is asked; one of ours is taken up,
+    /// else both sides' are cancelled by the coin.
+    conflict: Option<Ns>,
+    /// A list asked since has been read and does not name it.
+    unnamed: bool,
+    /// When the coin was last cancelled for it.
+    cleared: Ns,
+    /// The stop last sent: its number and the lot it was made for.
+    made: Option<(u32, u32)>,
+    /// When a stop of the side was last known to be gone: a list asked before says nothing of it.
+    gone: Ns,
+    /// The last placing was refused for its stamp.
+    late: bool,
+    /// Cancels refused in a row.
+    refusals: u8,
     /// Shown by the list being read.
     listed: bool,
     off: Option<Ns>,
@@ -109,12 +131,16 @@ struct Count {
     /// In the air: when, and whether it switches on.
     sent: Option<(Ns, bool)>,
     again: Ns,
+    /// Settings refused in a row.
+    fails: u8,
     off: Option<Ns>,
     told: Ns,
 }
 
 #[derive(Clone, Copy, Debug)]
 enum Job {
+    /// Ask the exchange's list of the stops, for side `i`.
+    Look(usize),
     /// Cancel every conditional order of the coin of side `i`.
     All(usize),
     Cancel(usize),
@@ -132,8 +158,15 @@ pub(crate) struct Resting {
     n: u32,
     /// The last setting of a countdown that was one of a row of them.
     renewed: Ns,
-    /// The list of stops being read, or last read: when it was asked.
+    /// When the list of stops was last asked.
     audit: Ns,
+    /// A list is on its way, asked at this time: one at a time, so that an answer is judged by its own.
+    pub(crate) listing: Option<Ns>,
+    /// A stop has been sent since the last list.
+    owed: bool,
+    /// No stop goes before this while the exchange is in trouble, and no refused countdown before `count_next`.
+    stop_next: Ns,
+    count_next: Ns,
     /// Something has changed: looked at this turn.
     pub(crate) stir: bool,
     looked: Ns,
@@ -148,6 +181,10 @@ impl Default for Resting {
             n: 0,
             renewed: NEVER,
             audit: NEVER,
+            listing: None,
+            owed: false,
+            stop_next: NEVER,
+            count_next: NEVER,
             stir: false,
             looked: NEVER,
         }
@@ -169,7 +206,13 @@ impl Resting {
             fill: 0,
             stop: None,
             again: NEVER,
-            conflict: false,
+            conflict: None,
+            unnamed: false,
+            cleared: NEVER,
+            made: None,
+            gone: NEVER,
+            late: false,
+            refusals: 0,
             listed: false,
             off: None,
             told: NEVER,
@@ -187,7 +230,9 @@ impl Resting {
 
     /// Does a difference close every coin?
     pub(crate) fn closes_all(&self, now: Ns) -> bool {
-        let held = self.held.iter().flatten().map(|h| h.off);
+        // a stop left over where nothing is held harms no other coin
+        let bears = |h: &&Held| h.has || h.conflict.is_some();
+        let held = self.held.iter().flatten().filter(bears).map(|h| h.off);
         let counts = self.counts.iter().flatten().map(|c| c.off);
         held.chain(counts)
             .any(|off| off.is_some_and(|t| now - t >= ALL_NS))
@@ -233,17 +278,27 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         (self.resting.stir, self.resting.looked) = (false, now.mono);
         self.rows_follow(now.mono);
         self.differences(now.mono);
-        if now.mono < self.rest_until {
+        if now.mono < self.ban_until {
+            return;
+        }
+        // in a short pause of the exchange's only the stops go, and slowly
+        let paused = now.mono < self.rest_until;
+        if paused && now.mono < self.resting.stop_next {
             return;
         }
         // a bot that the guard has taken over places nothing and lets its countdowns run out
         let alive = !self.fired && !self.fenced;
-        if let Some(job) = self.most_urgent(alive, now.mono) {
+        if let Some(job) = self.most_urgent(alive, paused, now.mono) {
             // there may be another behind it
             self.resting.stir = true;
             self.send_job(job, now);
+            if paused {
+                self.resting.stop_next = now.mono + STOP_PACE_NS;
+            }
         }
-        self.audit_stops(now);
+        if !paused {
+            self.audit_stops(now);
+        }
     }
 
     /// A row for every side held and every coin with a resting entry; none for what is over. One pass over each table.
@@ -267,7 +322,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             }
         }
         for slot in &mut self.resting.held {
-            if slot.is_some_and(|h| h.stop.is_none() && !h.conflict && !h.has) {
+            if slot.is_some_and(|h| h.stop.is_none() && h.conflict.is_none() && !h.has) {
                 *slot = None;
             }
         }
@@ -287,6 +342,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                     armed: None,
                     sent: None,
                     again: now,
+                    fails: 0,
                     off: None,
                     told: NEVER,
                 });
@@ -318,7 +374,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 Some(s) => h.has && s.state == State::Stands && s.lot == h.lot,
                 None => !h.has,
             };
-            let off = (on && !good || h.conflict).then(|| h.off.unwrap_or(now));
+            let off = (on && !good || h.conflict.is_some()).then(|| h.off.unwrap_or(now));
             let due = off.is_some_and(|t| now - t >= DIFFER_NS) && now - h.told >= TELL_NS;
             h.off = off;
             h.told = match (off, due) {
@@ -359,7 +415,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
     }
 
     /// The request whose lack costs most now: a wrong stop, a bare side, an entry with no countdown, what is left over, a renewal.
-    fn most_urgent(&mut self, alive: bool, now: Ns) -> Option<Job> {
+    fn most_urgent(&mut self, alive: bool, paused: bool, now: Ns) -> Option<Job> {
         let mut best: Option<((u8, Ns), Job)> = None;
         let mut offer = |class: u8, since: Option<Ns>, job: Job| {
             let rank = (class, since.unwrap_or(now));
@@ -368,14 +424,19 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             }
         };
         let on = self.resting.bps.is_some();
+        let listing = self.resting.listing.is_some_and(|t| now - t < LOST_NS);
         for (i, slot) in self.resting.held.iter_mut().enumerate() {
             let Some(h) = slot.as_mut() else {
                 continue;
             };
             let held = h.has;
-            if h.conflict {
+            if let Some(since) = h.conflict {
                 if now >= h.again {
-                    offer(0, h.off, Job::All(i));
+                    if h.unnamed || now - since >= LOOK_FOR_NS {
+                        offer(0, h.off, Job::All(i));
+                    } else if !listing && !paused {
+                        offer(0, h.off, Job::Look(i));
+                    }
                 }
                 continue;
             }
@@ -406,7 +467,11 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             let Some(c) = c else {
                 continue;
             };
-            if now < c.again || c.sent.is_some_and(|s| now - s.0 < LOST_NS) {
+            if paused || now < c.again || c.sent.is_some_and(|s| now - s.0 < LOST_NS) {
+                continue;
+            }
+            // refused ones of all coins together go once a second
+            if c.fails > 0 && now < self.resting.count_next {
                 continue;
             }
             if !c.rests {
@@ -436,6 +501,15 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
 
     fn send_job(&mut self, job: Job, now: Tick) {
         match job {
+            Job::Look(i) => {
+                self.ask_stops(now);
+                // no room in the minute for the list: the others' stops are not held up by the asking
+                if self.resting.listing.is_none() {
+                    if let Some(h) = self.resting.held.get_mut(i).and_then(Option::as_mut) {
+                        h.again = now.mono + AGAIN_NS;
+                    }
+                }
+            }
             Job::Place(i) => self.place(i, now),
             Job::Cancel(i) => {
                 let Some(s) = self
@@ -460,14 +534,25 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 let Some(symbol) = self.coins.get(h.coin).map(|c| c.symbol) else {
                     return;
                 };
+                // done lately and it stands again: it is a stop of the side whoever's it is, and the other side keeps its own
+                if now.mono - h.cleared < CLEAR_NS {
+                    if let Some(h) = self.resting.held.get_mut(i).and_then(Option::as_mut) {
+                        (h.conflict, h.again) = (None, now.mono + REFUSED_NS);
+                    }
+                    self.tell(Told::Alarm(Trouble::Unguarded(h.coin)));
+                    return;
+                }
                 recover::cancel_all(&self.writer, &symbol, true, &mut self.out);
                 if self.send_rest(false, 0, now) {
-                    // both sides' stops are gone with it, ours too
+                    // both sides' stops are gone with it, ours too; the placings go after it, in this order
                     for other in self.resting.held.iter_mut().flatten() {
                         if other.coin == h.coin {
-                            (other.stop, other.conflict) = (None, false);
-                            other.again = now.mono + AGAIN_NS;
+                            (other.stop, other.conflict, other.unnamed) = (None, None, false);
+                            (other.again, other.gone) = (now.mono, now.mono);
                         }
+                    }
+                    if let Some(h) = self.resting.held.get_mut(i).and_then(Option::as_mut) {
+                        h.cleared = now.mono;
                     }
                 }
             }
@@ -481,6 +566,9 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 let ms = if on { COUNTDOWN_MS } else { 0 };
                 recover::countdown(&self.writer, &symbol, ms, &mut self.out);
                 if self.send_rest(true, COUNTDOWN | u32::from(c.coin.0), now) {
+                    if c.fails > 0 {
+                        self.resting.count_next = now.mono + AGAIN_NS;
+                    }
                     // counted in the minute, never held back by it: it is what stands for a dead bot
                     self.spend(COUNTDOWN_WEIGHT, self.exchange_ms(now));
                     if c.armed.is_some() {
@@ -501,10 +589,14 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         ) else {
             return;
         };
-        let Some(contract) = self.coins.get(h.coin).copied() else {
-            return;
-        };
-        let Some(trigger) = level(h.fill, h.side, bps, contract.tick) else {
+        let contract = self.coins.get(h.coin).copied();
+        let level = contract.and_then(|c| level(h.fill, h.side, bps, c.tick));
+        // a coin whose price nobody told has no level: told, and out of the others' way
+        let (Some(contract), Some(trigger)) = (contract, level) else {
+            if let Some(row) = self.resting.held.get_mut(i).and_then(Option::as_mut) {
+                row.again = now.mono + REFUSED_NS;
+            }
+            self.tell(Told::Alarm(Trouble::Unguarded(h.coin)));
             return;
         };
         // an unknown one is sent again as it was: the exchange takes an id once
@@ -529,7 +621,9 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         if self.send_rest(true, id.n, now) {
             // an algo order counts in the order limits
             self.limits.count_one(self.exchange_ms(now));
+            self.resting.owed = true;
             if let Some(h) = self.resting.held.get_mut(i).and_then(Option::as_mut) {
+                h.made = Some((id.n, h.lot));
                 h.stop = Some(Stop {
                     id,
                     lot: h.lot,
@@ -583,7 +677,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             }
         }
         for h in self.resting.held.iter_mut().flatten() {
-            h.stop = None;
+            (h.stop, h.gone) = (None, now.mono);
         }
     }
 
@@ -604,9 +698,13 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                     continue;
                 };
                 match (status, on) {
-                    (200, true) => c.armed = Some(at),
-                    (200, false) => c.armed = None,
-                    _ => c.again = now + AGAIN_NS,
+                    (200, true) => (c.armed, c.fails) = (Some(at), 0),
+                    (200, false) => (c.armed, c.fails) = (None, 0),
+                    _ => {
+                        let wait = AGAIN_NS.saturating_mul(1 << c.fails.min(4));
+                        c.again = now + wait.min(REFUSED_NS);
+                        c.fails = c.fails.saturating_add(1);
+                    }
                 }
             }
             return;
@@ -618,21 +716,32 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             };
             if !post {
                 match (status, code) {
-                    (200, _) | (_, -2011 | -2013) => (h.stop, h.again) = (None, now),
-                    _ => (s.state, s.at) = (State::Cancelling, now + AGAIN_NS),
+                    (200, _) | (_, -2011 | -2013) => {
+                        (h.stop, h.again, h.gone, h.refusals) = (None, now, now, 0);
+                    }
+                    _ => {
+                        (s.state, s.at) = (State::Cancelling, now + AGAIN_NS);
+                        h.refusals = h.refusals.saturating_add(1);
+                    }
                 }
                 continue;
             }
             // by the exchange's pages: a duplicate id (-4116) = it stands already
             match (status, code) {
-                (200, _) | (_, -4116) => (s.state, s.at) = (State::Stands, now),
-                (0, _) => (s.state, s.at) = (State::Unknown, now + AGAIN_NS),
-                (500.., _) => (s.state, s.at) = (State::Unknown, now + AGAIN_NS),
-                (429 | 418, _) | (_, alpha_bot_net::skew::OUT_OF_TIME) => {
-                    (h.stop, h.again) = (None, now);
+                (200, _) | (_, -4116) => {
+                    (s.state, s.at, h.late) = (State::Stands, now, false);
+                }
+                (0, _) | (500.., _) => (s.state, s.at) = (State::Unknown, now + AGAIN_NS),
+                (429 | 418, _) => (h.stop, h.again) = (None, now),
+                // at once the first time, then no faster than any refusal
+                (_, alpha_bot_net::skew::OUT_OF_TIME) => {
+                    let again = if h.late { now + AGAIN_NS } else { now };
+                    (h.stop, h.again, h.late) = (None, again, true);
                 }
                 // another close-all of the side stands, one whose answer was lost or a hand's
-                (_, -4130) => (h.stop, h.conflict, h.again) = (None, true, now),
+                (_, -4130) => {
+                    (h.stop, h.conflict, h.unnamed, h.again) = (None, Some(now), false, now);
+                }
                 // the price is past the level already
                 (_, -2021) => {
                     (h.stop, h.again, bare) = (None, now + PAST_NS, Some(h.coin));
@@ -646,13 +755,20 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         }
     }
 
-    /// A stop of the bot's that the exchange's list shows.
-    pub(crate) fn stop_stands(&mut self, coin: Coin, side: Side, id: ClientId, now: Ns) {
+    /// A stop of the bot's that the exchange's list shows; the list was asked at `asked`.
+    pub(crate) fn stop_stands(&mut self, coin: Coin, side: Side, id: ClientId, now: Ns, asked: Ns) {
         let held = self.ledger.coins(coin, side) > 0;
+        let run = self.writer.start();
         let Some(h) = self.resting.row(coin, side) else {
             return;
         };
+        // a list older than the cancel of it shows what is no longer there
+        if asked <= h.gone {
+            return;
+        }
         h.listed = true;
+        // the side's stop is on the list: a refusal of another for it is answered, however old the list
+        h.conflict = None;
         match h.stop.as_mut() {
             Some(s) if s.id == id => {
                 if s.state != State::Cancelling {
@@ -661,9 +777,13 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             }
             // ours to the side's lot is told by its answer; a second one cannot stand
             Some(_) => {}
-            // of the run before: it is this lot's if the side is held, else it goes
+            // one this run forgot is its own lot's; one of the run before is this lot's if the side is held; else it goes
             None => {
-                let lot = if held { h.lot } else { 0 };
+                let lot = match h.made {
+                    Some((n, lot)) if id.start == run && n == id.n => lot,
+                    _ if id.start != run && held => h.lot,
+                    _ => 0,
+                };
                 h.stop = Some(Stop {
                     id,
                     lot,
@@ -674,23 +794,14 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         }
     }
 
-    /// While a stop stands, the exchange's list of them, once a minute.
-    fn audit_stops(&mut self, now: Tick) {
-        let standing = self
-            .resting
-            .held
-            .iter()
-            .flatten()
-            .any(|h| h.stop.is_some_and(|s| s.state == State::Stands));
-        if !standing {
-            // the first read is a minute after the first stop
-            self.resting.audit = now.mono;
+    /// The exchange's list of the stops, unless one is on its way or the address's minute has no room.
+    fn ask_stops(&mut self, now: Tick) {
+        let on_its_way = self.resting.listing.is_some_and(|t| now.mono - t < LOST_NS);
+        if on_its_way || !self.weigh(40, self.exchange_ms(now)) {
             return;
         }
-        if now.mono - self.resting.audit < AUDIT_NS || !self.weigh(40, self.exchange_ms(now)) {
-            return;
-        }
-        self.resting.audit = now.mono;
+        (self.resting.audit, self.resting.listing) = (now.mono, Some(now.mono));
+        self.resting.owed = false;
         for h in self.resting.held.iter_mut().flatten() {
             h.listed = false;
         }
@@ -699,17 +810,65 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         self.get(alpha_bot_wire::recover::List::OpenAlgo, AUDIT_STOPS);
     }
 
+    /// A minute after a stop was sent or while one stands, the exchange's list of them; sooner for one that will not be
+    /// cancelled.
+    fn audit_stops(&mut self, now: Tick) {
+        let rows = || self.resting.held.iter().flatten();
+        let standing = rows().any(|h| h.stop.is_some_and(|s| s.state == State::Stands));
+        let stuck = rows().any(|h| h.refusals >= REFUSALS);
+        if !(standing || stuck || self.resting.owed) {
+            return;
+        }
+        if self.resting.audit == NEVER {
+            // the first read is a minute after the first stop
+            self.resting.audit = now.mono;
+            return;
+        }
+        let every = if stuck { REFUSED_NS } else { AUDIT_NS };
+        if now.mono - self.resting.audit < every {
+            return;
+        }
+        self.ask_stops(now);
+    }
+
     /// The list is read: a stop that stood before it was asked and is not on it is gone.
     pub(crate) fn audited(&mut self) {
-        let asked = self.resting.audit;
-        for h in self.resting.held.iter_mut().flatten() {
-            let gone = h
-                .stop
-                .is_some_and(|s| s.state == State::Stands && s.at < asked && !h.listed);
+        let Some(asked) = self.resting.listing.take() else {
+            return;
+        };
+        self.resting.stir = true;
+        let mut bare = [None; HELD];
+        for (h, bare) in self.resting.held.iter_mut().zip(&mut bare) {
+            let Some(h) = h else {
+                continue;
+            };
+            if h.conflict.is_some_and(|since| since <= asked) {
+                if h.stop.is_some() {
+                    h.conflict = None;
+                } else {
+                    h.unnamed = true;
+                }
+            }
+            let stuck = h.refusals >= REFUSALS;
+            let gone = !h.listed
+                && h.stop.is_some_and(|s| {
+                    s.state == State::Stands && s.at < asked
+                        || s.state == State::Cancelling && stuck
+                });
             if gone {
-                h.stop = None;
+                // the lot it was for has lost it and nobody said so
+                *bare = (h.has && h.stop.is_some_and(|s| s.lot == h.lot)).then_some(h.coin);
+                (h.stop, h.refusals) = (None, 0);
             }
         }
+        for coin in bare.into_iter().flatten() {
+            self.tell(Told::Alarm(Trouble::Unguarded(coin)));
+        }
+    }
+
+    /// The list of stops did not come.
+    pub(crate) fn not_audited(&mut self) {
+        self.resting.listing = None;
     }
 }
 
