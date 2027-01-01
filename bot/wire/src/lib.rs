@@ -20,7 +20,7 @@ pub mod say;
 pub mod send;
 pub mod sign;
 
-pub use hear::{Heard, Hearer, Position, Setup};
+pub use hear::{DummyWord, Heard, Hearer, Position, Setup};
 pub use limits::Limits;
 pub use send::{Unsendable, Windows, Writer};
 pub use sign::{Account, Key};

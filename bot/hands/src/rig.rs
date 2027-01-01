@@ -35,13 +35,13 @@ pub trait Driven: Core {
 pub fn dummies<C: Driven, M: Maker, P: Pulse>(
     hands: &mut Hands<M, P>,
     core: &C,
-    notes: &[Note],
+    out: &Out,
     now: Tick,
 ) {
     if !hands.has_dummies() {
         return;
     }
-    for &note in notes {
+    for &note in out.notes() {
         let (coin, side, sig_ms, moment) = match note {
             Note::Stick {
                 coin, side, sig_ms, ..
@@ -137,7 +137,7 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
         if self.out.spilt {
             record.alarm(Trouble::Spilt, t.at);
         }
-        dummies(&mut self.hands, &self.core, self.out.notes(), now);
+        dummies(&mut self.hands, &self.core, &self.out, now);
     }
 
     /// Reads the hands, gives the core what they heard and what is due, and offers the state if it changed. Never waits.
