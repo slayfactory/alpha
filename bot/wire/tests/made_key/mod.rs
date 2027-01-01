@@ -34,6 +34,13 @@ pub fn both(test: impl Fn()) {
     use_hmac(false);
 }
 
+/// A long walk runs with one kind alone, the one in use: [`both`] would double it.
+pub fn in_use(test: impl Fn()) {
+    use_hmac(true);
+    test();
+    use_hmac(false);
+}
+
 pub fn use_hmac(hmac: bool) {
     HMAC.set(hmac);
 }

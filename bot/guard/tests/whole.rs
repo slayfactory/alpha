@@ -572,6 +572,7 @@ fn walk(stops: Option<u32>) -> (World, String) {
     assert!(lots >= 1_000, "{lots}");
     assert!(x.cuts > 0);
     assert!(w.fired.is_empty() && x.guard_orders == 0, "{:?}", w.fired);
+    assert!(x.refused_keys.is_empty(), "{:?}", x.refused_keys);
     assert!(x.flat(), "open: {} orders", x.open_orders());
     assert_eq!(w.rig.core.lots(), 0);
     assert!(w.rig.hands.ledger().flat());
@@ -583,7 +584,7 @@ fn walk(stops: Option<u32>) -> (World, String) {
 
 #[test]
 fn a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet() {
-    made_key::both(a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet_with);
+    made_key::in_use(a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet_with);
 }
 
 fn a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet_with() {
@@ -611,7 +612,7 @@ fn a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet_with() {
 /// The machine and its network are dead: neither the bot nor the guard. The price runs against every side held.
 #[test]
 fn a_dead_machine_is_sold_out_by_the_resting_stops() {
-    made_key::both(a_dead_machine_is_sold_out_by_the_resting_stops_with);
+    made_key::in_use(a_dead_machine_is_sold_out_by_the_resting_stops_with);
 }
 
 fn a_dead_machine_is_sold_out_by_the_resting_stops_with() {
@@ -662,7 +663,7 @@ fn a_dead_machine_is_sold_out_by_the_resting_stops_with() {
 /// The bot killed with coins open: the guard cancels and sells all, once, a second later.
 #[test]
 fn a_killed_bot_is_sold_out_by_the_guard_and_stays_fenced() {
-    made_key::both(a_killed_bot_is_sold_out_by_the_guard_and_stays_fenced_with);
+    made_key::in_use(a_killed_bot_is_sold_out_by_the_guard_and_stays_fenced_with);
 }
 
 fn a_killed_bot_is_sold_out_by_the_guard_and_stays_fenced_with() {
@@ -731,8 +732,11 @@ fn the_guard_fires_on_what_it_does_not_know_and_on_too_much_with() {
                 let (n, _) = pulse::write(&mut beat, at, 1, [name].into_iter());
                 guard.beat(&beat[..n], at);
             }
+            // the exchange stamps by the same clock as the guard: nothing is refused for its age
+            x.borrow_mut().now = START_MS + ms;
             guard.tick(tick(START_MS + ms), &mut |s| said.push(s));
         }
+        assert!(x.borrow().refused_keys.is_empty());
         assert_eq!(said, [Said::Fired(why), Said::Flat]);
         assert!(x.borrow().flat());
     }
@@ -741,7 +745,7 @@ fn the_guard_fires_on_what_it_does_not_know_and_on_too_much_with() {
 /// A restart: whatever the exchange holds is told to the core, which sells it; what differs from the disk is said.
 #[test]
 fn a_restart_hands_the_coins_to_the_core() {
-    made_key::both(a_restart_hands_the_coins_to_the_core_with);
+    made_key::in_use(a_restart_hands_the_coins_to_the_core_with);
 }
 
 fn a_restart_hands_the_coins_to_the_core_with() {
@@ -815,7 +819,7 @@ fn a_restart_hands_the_coins_to_the_core_with() {
 /// each way).
 #[test]
 fn an_order_lost_on_its_way_is_settled_in_a_known_time() {
-    made_key::both(an_order_lost_on_its_way_is_settled_in_a_known_time_with);
+    made_key::in_use(an_order_lost_on_its_way_is_settled_in_a_known_time_with);
 }
 
 fn an_order_lost_on_its_way_is_settled_in_a_known_time_with() {

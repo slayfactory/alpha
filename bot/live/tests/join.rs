@@ -768,7 +768,7 @@ fn at_3_ms_of_clock_error_an_entry_is_held_back_and_a_close_is_not_with() {
 
 #[test]
 fn a_new_tick_waits_for_the_lot_and_a_new_contract_is_taken_while_running() {
-    made_key::both(a_new_tick_waits_for_the_lot_and_a_new_contract_is_taken_while_running_with);
+    made_key::in_use(a_new_tick_waits_for_the_lot_and_a_new_contract_is_taken_while_running_with);
 }
 
 fn a_new_tick_waits_for_the_lot_and_a_new_contract_is_taken_while_running_with() {
@@ -822,7 +822,7 @@ fn a_new_tick_waits_for_the_lot_and_a_new_contract_is_taken_while_running_with()
 
 #[test]
 fn a_cut_of_the_feed_with_a_lot_open_ends_flat() {
-    made_key::both(a_cut_of_the_feed_with_a_lot_open_ends_flat_with);
+    made_key::in_use(a_cut_of_the_feed_with_a_lot_open_ends_flat_with);
 }
 
 fn a_cut_of_the_feed_with_a_lot_open_ends_flat_with() {
@@ -845,7 +845,7 @@ fn a_cut_of_the_feed_with_a_lot_open_ends_flat_with() {
 
 #[test]
 fn a_cut_of_the_orders_connections_with_a_lot_open_ends_flat() {
-    made_key::both(a_cut_of_the_orders_connections_with_a_lot_open_ends_flat_with);
+    made_key::in_use(a_cut_of_the_orders_connections_with_a_lot_open_ends_flat_with);
 }
 
 fn a_cut_of_the_orders_connections_with_a_lot_open_ends_flat_with() {
@@ -866,7 +866,7 @@ fn a_cut_of_the_orders_connections_with_a_lot_open_ends_flat_with() {
 
 #[test]
 fn a_kill_and_a_restart_with_a_lot_open_end_flat() {
-    made_key::both(a_kill_and_a_restart_with_a_lot_open_end_flat_with);
+    made_key::in_use(a_kill_and_a_restart_with_a_lot_open_end_flat_with);
 }
 
 fn a_kill_and_a_restart_with_a_lot_open_end_flat_with() {
@@ -1110,7 +1110,7 @@ fn a_disk_filled_with_a_lot_open(name: &str) -> (OnDiskWorld, std::path::PathBuf
 
 #[test]
 fn with_a_full_disk_no_entry_goes_out_and_the_held_lot_is_closed() {
-    made_key::both(with_a_full_disk_no_entry_goes_out_and_the_held_lot_is_closed_with);
+    made_key::in_use(with_a_full_disk_no_entry_goes_out_and_the_held_lot_is_closed_with);
 }
 
 fn with_a_full_disk_no_entry_goes_out_and_the_held_lot_is_closed_with() {
@@ -1120,7 +1120,7 @@ fn with_a_full_disk_no_entry_goes_out_and_the_held_lot_is_closed_with() {
 
 #[test]
 fn entries_open_again_when_the_disk_has_room() {
-    made_key::both(entries_open_again_when_the_disk_has_room_with);
+    made_key::in_use(entries_open_again_when_the_disk_has_room_with);
 }
 
 fn entries_open_again_when_the_disk_has_room_with() {

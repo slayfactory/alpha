@@ -158,7 +158,7 @@ fn the_page_says_what_is_walked_here() {
 
 #[test]
 fn the_first_day_from_step_3_to_8() {
-    made_key::both(the_first_day_from_step_3_to_8_with);
+    made_key::in_use(the_first_day_from_step_3_to_8_with);
 }
 
 fn the_first_day_from_step_3_to_8_with() {
