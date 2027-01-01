@@ -197,10 +197,10 @@ From the critic's record of 31.12 (`tk1125-critic-2026-12-31-spec-final.md`). Pr
 23. A print number missing: no entry on that coin until it comes; after 2 s it is lost, no entry for 1 040 s. An open lot goes on.
 24. A bar is closed 5 ms after its end.
 25. At the news of the first fill a market stop rests on the exchange 10 % from that fill, for the whole position, by the last price; it is cancelled when the lot is flat. A coin with a resting entry carries `countdownCancelAll`. *0 of 8 033 stored lots touched.*
-26. The guard cancels and sells all after 1 s without a pulse, at more held than the step's room and 1 %, or on a coin the bot did not name; then both stay off until a person starts them. Leverage and margin mode are read at the start, a wrong one is no start.
+26. The guard cancels and sells all after 1 s without a pulse, at more held than the step's room and 1 %, or on a coin the bot did not name; then both stay off until a person starts them. Leverage and margin mode are set by a command of its own before the first day (cross, 10x or the coin's maximum where lower) and read at the start: a coin that is otherwise is not traded, a wrong position mode is no start.
 27. An unsold close goes again after 50 ms, doubling to 1 s, at most 80 a minute. A coin the account holds and the bot does not know is sold after two equal words 500 ms apart.
 
-Decided by the coordinator on them: 18 leaves the border of 8.3 out of the bot, so the choice x1 / x2 (8.3, 16A.7) falls away until somebody orders a depth feed; the 0.6 points of fall are his to know. In 26 a wrong leverage is no start; the guard and the bot live on one machine, which is why 25 rests on the exchange.
+Decided by the coordinator on them: 18 leaves the border of 8.3 out of the bot, so the choice x1 / x2 (8.3, 16A.7) falls away until somebody orders a depth feed; the 0.6 points of fall are his to know. In 26 one wrong coin does not stop the others (nobody sets 515 by hand); the guard and the bot live on one machine, which is why 25 rests on the exchange.
 
 **The verifier's three questions** (room at the send; the orders at the stop; the cancel and a part fill): answered by 5, 6, 9, 10 and 12; the rounding of the stop's price in 12 is the verifier's (`tk1125-verifier-2026-12-31-spec-v12.md`), not the critic's.
 

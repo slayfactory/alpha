@@ -976,3 +976,723 @@ fn c3_sold_by_the_resting_stop() {
 +      println!("OPEN after the stop: {n} spells, p99 {} p99.9 {} worst {} ms, over 5 s {} over 15 s {} over 60 s {} | with no close standing: worst {} ms, worst with no alarm yet {} ms | sold by nobody's order {}", at(990), at(999), o.last().unwrap_or(&0), o.iter().filter(|x| **x > 5_000).count(), o.iter().filter(|x| **x > 15_000).count(), o.iter().filter(|x| **x > 60_000).count(), i.last().map_or(0, |x| x.0), quiet.last().unwrap_or(&0), EXTN.load(Relaxed)); }
 +    println!("DEAD the core calls an order over at an `unknown`: {} times, the exchange has had it {}, and it still stands {}", DEAD[0].load(Relaxed), DEAD[1].load(Relaxed), DEAD[2].load(Relaxed));
      println!("account asked {} times, at most {} a lot; orders asked {}", ASKP.load(Relaxed), ASKMAX.load(Relaxed), ASKN.load(Relaxed));
+
+// ===== THIRD READING (record: tk1129-verifier-2027-01-01-guard-3.md, @ 7b0787b93), run on srv in /root/tk1129-verify-guard3
+
+// ===== mk1.py: g2.rs, h2.rs, p2.rs above -> g3.rs, h3.rs, p3.rs (they learn /fapi/v1/time) + the new tests below
+# g2.rs / h2.rs / p2.rs of the second reading -> the same tapes for the new head (the `time` request), and new ones
+import io, sys
+d = sys.argv[1]
+r = lambda n: io.open(f"{d}/g2/{n}", encoding="utf-8").read()
+def w(n, s): io.open(f"{d}/g3/{n}", "w", encoding="utf-8", newline="\n").write(s)
+def sub(s, a, b, n=1):
+    assert s.count(a) >= 1, a
+    return s.replace(a, b) if n == 0 else s.replace(a, b, n)
+g = r("g2.rs")
+g = sub(g, '("DELETE", p) if p.contains("algo")', '(_, "/fapi/v1/time") => ("time", 1),\n            ("DELETE", p) if p.contains("algo")')
+g = sub(g, "        let ts: i64 = param(path", "        if what == \"time\" { let b = format!(\"{{\\\"serverTime\\\":{now}}}\"); return (0, ok(b)); }\n        let ts: i64 = param(path")
+g += io.open(f"{d}/g3/more.rs", encoding="utf-8").read()
+w("g3.rs", g)
+h = r("h2.rs")
+h = sub(h, 'if path.contains("positionRisk") {\n', 'if path == "/fapi/v1/time" { (200, format!("{{\\"serverTime\\":{}}}", now().at / 1_000_000)) } else if path.contains("positionRisk") {\n')
+w("h3.rs", h)
+p = r("p2.rs")
+p = sub(p, 'let body = if path.contains', 'if path == "/fapi/v1/time" { let b = format!("{{\\"serverTime\\":{}}}", now().at / 1_000_000); self.done.push_back((lane, Ok(Answer { status: 200, body: b.into(), ..Answer::default() }))); return; }\n        let body = if path.contains')
+p += io.open(f"{d}/g3/morep.rs", encoding="utf-8").read()
+w("p3.rs", p)
+print("made")
+
+// ===== more.rs: added to g3.rs (made time)
+
+// ---- third reading: each with other timing ----
+#[test]
+fn t2_cancels_other_timing() {
+    // failures of the cancel (its kind, how often, the road, coins held): what stands at Flat
+    let (mut n, mut bad, mut noflat, mut worst) = (0, 0, 0, 0); let mut bads: Vec<String> = vec![];
+    for (name, how) in [("503", How::Status(503, None)), ("500 done", How::DoneButHang(2_000)), ("hang 2 s", How::Hang(2_000)), ("hang 4 s", How::Hang(4_000)), ("429 RA1", How::Status(429, Some(1))), ("429 RA5", How::Status(429, Some(5))), ("429 RA30", How::Status(429, Some(30))), ("429", How::Status(429, None))] {
+        for what in ["cancel", "list", "cancel|list", "pos|cancel"] { for times in [1, 2, 3, 5, 8] { for held_n in [0, 1, 5] { for road in [10, 40, 200, 700] {
+            let mut w = W::new(|x| { x.road = road; x.pos = held(held_n, "long"); x.orders = vec![coin(25), coin(26)]; x.stops = vec![(coin(25), true)];
+                x.faults = vec![f(what, 3_900, 10_000_000, times, how)]; });
+            let mut nm = names(held_n); nm.push(coin(25)); nm.push(coin(26));
+            w.run(3_050, Some(&nm)); w.run(300_000, None);
+            n += 1;
+            match w.left_at_flat { None => { noflat += 1; if bads.len() < 6 { bads.push(format!("NO FLAT {name} {what} x{times} held {held_n} road {road}: {}", w.words())); } }
+                Some((o, p)) => { if o + p > 0 { bad += 1; if bads.len() < 6 { bads.push(format!("AT FLAT {o} orders {p} pos: {name} {what} x{times} held {held_n} road {road}")); } }
+                    let t = w.said.iter().find(|s| s.1 == Said::Flat).unwrap().0 - w.spoke; worst = worst.max(t); } }
+        } } } }
+    }
+    println!("ROW T2 cancels / lists fail in 8 ways: {n} runs, something standing at Flat {bad}, never Flat in 300 s {noflat}, Flat at most {worst} ms; {bads:?}");
+}
+#[test]
+fn t3_reads_other_timing() {
+    for (name, how, ms) in [("hang 2 s", How::Hang(2_000), 500), ("hang 6 s", How::Hang(6_000), 500), ("hang 6 s, 5 s long", How::Hang(6_000), 5_000), ("503 10 s", How::Status(503, None), 10_000), ("503 60 s", How::Status(503, None), 60_000), ("429 RA30 once", How::Status(429, Some(30)), 100), ("418 RA120 once", How::Status(418, Some(120)), 100)] {
+        for road in [10, 200] {
+            let (mut worst, mut words, mut n, mut over1, mut left) = (0, String::new(), 0, 0, 0);
+            for from in (2_600..4_600).step_by(25) {
+                let mut w = W::new(|x| { x.road = road; x.pos = held(3, "both"); x.orders = vec![coin(0)]; x.faults = vec![f("pos", from, from + ms, -1, how)]; });
+                w.run(3_050, Some(&names(3))); w.run(200_000, None);
+                let x = w.x.borrow(); n += 1; left += x.pos.len() + x.orders.len();
+                let t = x.posts.iter().filter(|p| p.4 == 200).map(|p| p.0 - w.spoke).max().unwrap_or(i64::MAX);
+                if t > 2_000 { over1 += 1; }
+                if t > worst { worst = t; words = format!("fault from {} | {}", from - 3_050, w.words()); }
+            }
+            println!("ROW T3 reads fail around the firing ({name}, road {road}): {n} runs, last close over 2 s in {over1}, left {left}, worst {worst} ms; {words}");
+        }
+    }
+    // the reads fail from BEFORE the bot's death: how old may the read be that the closes go from
+    for before in [300, 1_000, 5_000, 30_000] {
+        let mut w = W::new(|x| { x.pos = held(3, "both"); x.faults = vec![f("pos", 40_000 - before, 40_000 + 60_000, -1, How::Status(503, None))]; });
+        w.run(40_050, Some(&names(3))); w.run(120_000, None);
+        println!("ROW T3 reads 503 from {before} ms before the last pulse for 60 s: {}", w.words());
+    }
+    // a coin filled while the reads fail: the old read does not hold it
+    let mut w = W::new(|x| { x.pos = held(1, "long"); x.orders = vec![coin(9)]; x.fills = vec![(T0 + 3_600, Pos { sym: coin(9), long: true, qty: 20, px: 1.0 })]; x.faults = vec![f("pos", 3_550, 13_550, -1, How::Status(503, None))]; });
+    w.run(3_050, Some(&{ let mut n = names(1); n.push(coin(9)); n })); w.run(60_000, None);
+    println!("ROW T3 an entry fills after the last good read, reads 503 for 10 s: {}", w.words());
+    // everything silent
+    for (ms, how) in [(5_000, How::Hang(3_000)), (30_000, How::Hang(3_000))] {
+        let mut w = W::new(|x| { x.pos = held(3, "both"); x.orders = vec![coin(0)]; x.faults = vec![f("pos|list|algolist|cancel|algocancel|close|time", 3_050, 3_050 + ms, -1, how)]; });
+        w.run(3_050, Some(&names(3))); w.run(120_000, None);
+        println!("ROW T3 the whole exchange silent for {ms} ms from the last pulse: {}", w.words());
+        let mut w = W::new(|x| { x.pos = held(3, "both"); x.orders = vec![coin(0)]; x.faults = vec![f("pos|list|algolist|cancel|algocancel|close|time", 3_050, 3_050 + ms, -1, How::DoneButHang(3_000))]; });
+        w.run(3_050, Some(&names(3))); w.run(120_000, None);
+        println!("ROW T3 the same, but it does what it is asked: {}", w.words());
+    }
+}
+#[test]
+fn t3b_status_to_each_kind() {
+    // 418 / 429 to each kind at each moment of the firing
+    for (status, after) in [(429, Some(30)), (429, None), (418, Some(120)), (418, None), (403, None), (500, None)] {
+        for what in ["pos", "list", "cancel", "close", "algolist"] {
+            let what: &'static str = what;
+            let (mut worst, mut words, mut left) = (0, String::new(), 0);
+            for from in (3_850..4_500).step_by(10) {
+                let mut w = W::new(|x| { x.pos = held(6, "long"); x.orders = vec![coin(0)]; x.faults = vec![f(what, from, 10_000_000, 1, How::Status(status, after))]; });
+                w.run(3_050, Some(&names(6))); w.run(200_000, None);
+                let x = w.x.borrow(); left += x.pos.len() + x.orders.len();
+                let t = x.posts.iter().filter(|p| p.4 == 200).map(|p| p.0 - w.spoke).max().unwrap_or(i64::MAX);
+                if t > worst { worst = t; words = w.words(); }
+            }
+            println!("ROW T3b one {status} RA {after:?} to `{what}` at each 10 ms around the firing: worst last close {worst} ms, left {left}; {}", if worst > 2_500 { words } else { String::new() });
+        }
+    }
+}
+#[test]
+fn t4_turns() {
+    for turn in [200, 250, 300, 500, 700, 990, 1_000, 1_100, 1_500, 2_000, 3_000] {
+        let mut w = W::new(|x| x.pos = held(3, "both"));
+        w.run(3_100, Some(&names(3)));
+        w.turn = turn; w.run(120_000, None);
+        println!("ROW T4 a turn each {turn} ms, bot dead 120 s: {}", w.words());
+    }
+}
+#[test]
+fn t5_clock_other_timing() {
+    for by in [1_100, 3_000, -4_000, -600_000, 86_400_000] {
+        for (when, at) in [("while alive", 5_050), ("0.5 s after the last pulse", 550), ("at the firing", 1_000), ("20 ms after the firing", 1_020)] {
+            for road in [10, 200] {
+                let mut w = W::new(|x| { x.road = road; x.pos = held(3, "both"); x.orders = vec![coin(0)]; });
+                w.run(5_050, Some(&names(3)));
+                if when == "while alive" { w.step = by; w.run(10_000, Some(&names(3))); } else { w.run(at, None); w.step = by; }
+                let alive = w.x.borrow().posts.len();
+                w.run(60_000, None);
+                let x = w.x.borrow();
+                let t = x.posts.iter().filter(|p| p.4 == 200).map(|p| p.0 - w.spoke).max();
+                println!("ROW T5 clock {by:+} ms {when}, road {road}: closes while alive {}, last close {t:?} ms, left {} | reply {:?}", if when == "while alive" { alive } else { 0 }, x.pos.len() + x.orders.len(), w.last);
+            }
+        }
+    }
+    // the time itself is refused, hangs, or comes late on one side of the road
+    for (name, how, ms) in [("503 for 10 s", How::Status(503, None), 10_000), ("hang 3 s once", How::Hang(3_000), 200), ("hang 3 s for 30 s", How::Hang(3_000), 30_000), ("429 RA30 once", How::Status(429, Some(30)), 200), ("418 RA120 once", How::Status(418, Some(120)), 200)] {
+        let mut w = W::new(|x| { x.pos = held(3, "both"); x.orders = vec![coin(0)]; x.faults = vec![f("time", 6_000, 6_000 + ms, -1, how)]; });
+        w.run(5_950, Some(&names(3))); w.step = 3_000; w.run(200_000, None);
+        println!("ROW T5 clock +3 s, the time is asked and answered so: {name}: {}", w.words());
+    }
+    // clock well, one spurious -1021 (a request held up on the road): what the time asked costs
+    for road in [10, 200, 900, 1_900] {
+        let mut w = W::new(|x| { x.road = road; x.pos = held(3, "both"); x.orders = vec![coin(0)]; });
+        w.run(8_050, Some(&names(3))); let r = w.last; w.run(60_000, None);
+        println!("ROW T5 road {road} ms, clock well: alive reply {r:?}; {}", w.words());
+    }
+    // the clock is corrected back after the skew was learned (a step +3 s, 20 s later -3 s), the bot alive, then dead
+    let mut w = W::new(|x| x.pos = held(2, "long"));
+    w.run(3_050, Some(&names(2))); w.step = 3_000; w.run(20_000, Some(&names(2))); w.step = 0; w.run(20_000, Some(&names(2))); let r = w.last; let a = w.x.borrow().posts.len(); w.run(60_000, None);
+    println!("ROW T5 +3 s then back, bot alive: reply {r:?} closes {a}; then dead: {}", w.words());
+    // the clock steps each 700 ms by turns after the death
+    let mut w = W::new(|x| x.pos = held(3, "both"));
+    w.run(3_050, Some(&names(3))); for i in 0..60 { w.step = if i % 2 == 0 { 3_000 } else { -3_000 }; w.run(700, None); } w.run(30_000, None);
+    println!("ROW T5 the clock steps +3 / -3 s each 0.7 s after the death: {}", w.words());
+}
+#[test]
+fn t6_restored() {
+    for (cut, name) in [(1_050, "right after the firing"), (1_100, "60 ms after"), (2_500, "1.5 s after")] {
+        for n in [1, 20] {
+            let mut w = W::new(|x| { x.pos = held(n, "both"); x.orders = vec![coin(0)]; x.faults = vec![f("close", 0, 7_000, -1, How::Status(400, None))]; });
+            w.run(3_050, Some(&names(n))); w.run(cut, None); w.again(); w.said.clear(); let from = w.x.borrow().clock; let k = w.x.borrow().log.len();
+            w.run(60_000, None);
+            let x = w.x.borrow();
+            let lists = x.log[k..].iter().filter(|l| l.1.contains("list") && l.0 < from + 1_000).count();
+            println!("ROW T6 killed {name}, {n} coins both sides, started again: lists in its first second {lists}; {}", w.words());
+        }
+    }
+}
+#[test]
+fn t7_small_ones() {
+    for n in [20, 40] {
+        let mut w = W::new(|x| { x.pos = held(n, "both"); x.orders = vec![coin(0)]; x.faults = vec![f("close", 0, 10_000_000, -1, How::Status(400, None))]; });
+        w.room = 5_000; w.g = Guard::new(R(w.x.clone()), account(), w.room * E8);
+        w.run(3_050, Some(&names(n.min(32)))); w.run(200_000, None);
+        println!("ROW T7 {} positions, every close refused, 200 s: {}", 2 * n, w.words());
+    }
+    // a rest under 5 $: this close alone is refused (-4164), the others go
+    let mut w = W::new(|x| { x.pos = held(3, "long"); x.pos[1].qty = 3; x.orders = vec![coin(0)]; x.faults = vec![Fault { what: "close", sym: "C1USDT", from: T0, to: T0 + 10_000_000, times: -1, how: How::Status(400, None) }]; });
+    w.run(3_050, Some(&names(3))); w.run(600_000, None);
+    println!("ROW T7 a rest of 3 $ whose close is refused, 10 min: {}", w.words());
+    let x = w.x.borrow();
+    let per: Vec<usize> = (0..10).map(|m| x.posts.iter().filter(|p| p.0 - w.spoke >= m * 60_000 && p.0 - w.spoke < (m + 1) * 60_000).count()).collect();
+    println!("ROW T7 closes sent in each minute {per:?}, weight in the last minute {}, words said {}", x.weight.iter().filter(|a| a.0 > x.clock - 60_000).map(|a| a.1).sum::<i64>(), w.said.len());
+    drop(x);
+    w.run(1_000, Some(&names(3)));
+    println!("ROW T7 a bot started again meanwhile hears {:?}", w.last);
+    // names: 33 other coins, the held one first (as the new hands name) and last
+    for first in [true, false] {
+        let mut nm: Vec<String> = (20..53).map(coin).collect(); if first { nm.insert(0, coin(0)); } else { nm.push(coin(0)); }
+        let mut w = W::new(|x| x.pos = held(1, "long"));
+        w.run(10_050, Some(&nm));
+        println!("ROW T7 33 names, the held one {}: {}", if first { "first" } else { "last" }, w.words());
+    }
+}
+#[test]
+fn t8_promise_beside_faults() {
+    // one close hangs 3 s (done or lost) at each place among 10: the last of the OTHERS
+    for (name, how) in [("lost", How::Hang(3_000)), ("done, unanswered", How::DoneButHang(3_000)), ("503", How::Status(503, None)), ("429 RA30", How::Status(429, Some(30)))] {
+        let (mut others, mut own, mut twice, mut over) = (0, 0, 0, 0);
+        for i in 0..10 { for road in [10, 100] {
+            let c: &'static str = Box::leak(coin(i).into_boxed_str());
+            let mut w = W::new(|x| { x.road = road; x.pos = held(10, "long"); x.orders = vec![coin(0)]; x.faults = vec![Fault { what: "close", sym: c, from: T0, to: T0 + 10_000_000, times: 1, how }]; });
+            w.run(3_050, Some(&names(10))); w.run(60_000, None);
+            let x = w.x.borrow();
+            for p in x.posts.iter().filter(|p| p.4 == 200) { let t = p.0 - w.spoke; if p.1 == c { own = own.max(t); } else { others = others.max(t); } }
+            twice += x.sold.values().filter(|&&q| q != 20).count(); over += x.posts.iter().filter(|p| p.4 == 400).count();
+            assert!(x.pos.is_empty());
+        } }
+        println!("ROW T8 one close of ten {name}: the others' last {others} ms, its own {own} ms, sold wrong {twice}, refused as over {over}");
+    }
+}
+#[test]
+fn t9_two_firings_of_the_stop_and_partial() {
+    // the resting stop sells a PART in the middle: qty shrinks between the read and the close
+    let (mut n, mut over, mut worst, mut left) = (0, 0, 0, 0);
+    for road in [10, 40, 200] { for at in (940..1_500).step_by(5) {
+        let mut w = W::new(|x| { x.road = road; x.pos = held(5, "both"); x.orders = vec![coin(0)]; });
+        w.run(3_050, Some(&names(5)));
+        let mut cut = false;
+        while w.x.borrow().clock < T0 + 60_000 {
+            w.run(2, None);
+            let mut x = w.x.borrow_mut();
+            if !cut && x.clock >= T0 + 3_000 + at { cut = true; for p in &mut x.pos { if p.sym == coin(1) || p.sym == coin(3) { p.qty = (p.qty - 8).max(0); } } x.pos.retain(|p| p.qty > 0); }
+        }
+        let x = w.x.borrow(); n += 1; left += x.pos.len() + x.orders.len(); over += x.posts.iter().filter(|p| p.4 == 400).count();
+        worst = worst.max(x.posts.iter().filter(|p| p.4 == 200).map(|p| p.0 - w.spoke).max().unwrap_or(0));
+    } }
+    println!("ROW T9 a part of two coins is sold by another in the middle: {n} runs, over {over}, last close at most {worst} ms, left {left}");
+}
+
+#[test]
+fn t10_the_pulse_read_in_the_turn_that_notices_the_pause() {
+    // bot and guard stand still together `stop` ms, run `run` ms, stand again: the bot speaks at once when it wakes (and each 100 ms)
+    for (stop, run) in [(1_200, 50), (1_200, 90), (1_200, 110), (900, 50), (3_000, 50)] { for order in ["in the guard's first turn", "in its second turn", "in its first turn, the next time in its second"] {
+        let mut w = W::new(|x| x.pos = held(1, "long")); let nm = names(1);
+        w.run(3_050, Some(&nm));
+        for k in 0..4 {
+            let bot_first = match order { "in the guard's first turn" => true, "in its second turn" => false, _ => k % 2 == 0 };
+            w.x.borrow_mut().clock += stop;
+            let woke = w.x.borrow().clock; let mut spoke = i64::MIN;
+            while w.x.borrow().clock < woke + run {
+                let c = w.x.borrow().clock;
+                if c >= spoke + 100 && (bot_first || c > woke) || spoke == i64::MIN && (bot_first || c > woke) {
+                    let mut b = [0; pulse::BEAT_MAX]; let mono = c * NS_IN_MS;
+                    let n = pulse::write(&mut b, mono, 9, nm.iter().map(|n| Symbol::new(n.as_bytes()).unwrap()));
+                    w.last = w.g.beat(&b[..n], mono); spoke = c; w.spoke = c;
+                }
+                w.run(2, None);
+            }
+        }
+        println!("ROW T10 both stand still {stop} ms, run {run} ms, four times; the bot's pulse is read {}: {}", order, w.words());
+    } }
+}
+#[test]
+fn t11_the_clock_is_wrong_and_the_time_is_refused_for_a_minute() {
+    for (n, how, name) in [(1, How::Status(503, None), "503"), (20, How::Status(503, None), "503"), (3, How::Status(429, Some(30)), "429 RA30"), (3, How::Hang(3_000), "no answer 3 s")] {
+        let mut w = W::new(|x| { x.pos = held(n, "long"); x.orders = vec![coin(0)]; x.faults = vec![f("time", 6_000, 66_000, -1, how)]; });
+        w.run(5_950, Some(&names(n))); w.step = 3_000; w.run(120_000, None);
+        let x = w.x.borrow();
+        let worst = (0..120).map(|s| { let a = T0 + 6_000 + s * 1_000; x.weight.iter().filter(|q| q.0 >= a && q.0 < a + 60_000).map(|q| q.1).sum::<i64>() }).max();
+        let times = x.log.iter().filter(|l| l.1.starts_with("time")).count();
+        drop(x);
+        println!("ROW T11 clock +3 s, the time answered {name} for 60 s, {n} coins: the time asked {times} times, most weight in 60 s {worst:?}: {}", w.words());
+    }
+}
+
+// ===== morep.rs: added to p3.rs (processes)
+
+// ---- third reading ----
+#[test]
+fn q5_stopped_again_and_again() {
+    if role() { return }
+    // the machine stands still 1.2 s, runs 50 ms, stands again, five times: the bot lives all the while
+    let made: Vec<_> = (0..10).map(|i| std::thread::spawn(move || { wait(13 * i); pair(&format!("rep{i}"), Stdio::null(), vec![]) })).collect();
+    let mut ps: Vec<Pair> = made.into_iter().map(|t| t.join().unwrap()).collect();
+    let ids: Vec<u32> = ps.iter().flat_map(|p| [p.guard.id(), p.bot.id()]).collect();
+    for _ in 0..5 { ps[0].signal("-STOP", &ids); wait(1_200); ps[0].signal("-CONT", &ids); wait(50); }
+    wait(1_600);
+    println!("ROW Q5 both stopped 1.2 s five times with 50 ms between, 10 pairs, the bot lives: sold by {}", ps.iter().filter(|p| !p.sales().is_empty()).count());
+    let at: Vec<i64> = ps.iter_mut().map(Pair::kill_bot).collect(); wait(1_500);
+    all("Q5 then the bot is killed", ps.iter().zip(at).map(|(p, t)| p.sales().first().map_or("NOT SOLD".to_string(), |s| format!("within 1.2 s {}", (s - t) / 1_000_000 <= 1_200))).collect());
+}
+#[test]
+fn q4_starved_other_shares() {
+    if role() { return }
+    let t: Vec<_> = [(500_u64, 4_u64), (900, 4), (1_100, 4), (2_000, 10)].into_iter().map(|(stop, run)| std::thread::spawn(move || {
+        let mut p = pair(&format!("sh{stop}"), Stdio::null(), vec![]);
+        let t = p.kill_bot(); let id = [p.guard.id()]; let from = mono_ns();
+        while mono_ns() - from < 12_000_000_000 { p.signal("-STOP", &id); wait(stop); p.signal("-CONT", &id); wait(run); }
+        println!("ROW Q4 the guard runs {run} ms of each {}, bot dead 12 s: {}", stop + run, p.after(t));
+    })).collect();
+    for t in t { t.join().unwrap(); }
+}
+#[test]
+fn q3_the_mark_after_a_kill_at_the_firing() {
+    if role() { return }
+    // killed by -9 within ms of the firing: does the guard started again know that it had fired (closes refused so that the coin stays)
+    let made: Vec<_> = (0..12_u64).map(|i| std::thread::spawn(move || {
+        let mut p = pair(&format!("mk{i}"), Stdio::null(), vec![("P2_REFUSE", "1".into())]);
+        p.kill_bot(); wait(930 + 12 * i);
+        p.guard.kill().unwrap(); p.guard.wait().unwrap(); p.env.clear();
+        let t = mono_ns(); p.guard = child("role_guard", "P2_GUARD", &p.dir, Stdio::null(), &p.env); wait(2_500);
+        p.sales().first().map_or("NOT SOLD".to_string(), |s| format!("sold within 1.2 s of its start {}", (s - t) / 1_000_000 <= 1_200))
+    })).collect();
+    all("Q3 the bot dead, the guard killed 0.93 - 1.06 s after the last pulse and started again", made.into_iter().map(|t| t.join().unwrap()).collect());
+}
+#[test]
+fn q1_killed_beside_a_living_bot_other_gaps() {
+    if role() { return }
+    let made: Vec<_> = [0_u64, 100, 500, 900, 1_000, 1_100, 5_000, 12_000].into_iter().map(|gap| std::thread::spawn(move || {
+        let mut p = pair(&format!("gap{gap}"), Stdio::null(), vec![]);
+        p.guard.kill().unwrap(); p.guard.wait().unwrap(); wait(gap);
+        p.guard = child("role_guard", "P2_GUARD", &p.dir, Stdio::null(), &p.env); wait(4_000);
+        let alive = p.sales().len();
+        let t = p.kill_bot(); wait(1_500);
+        println!("ROW Q1 the guard away {gap} ms, the bot lives: sold {alive} in 4 s, told fired {}; then the bot is killed: {}", p.dir.join("heard-fired").exists(), p.after(t));
+    })).collect();
+    for t in made { t.join().unwrap(); }
+}
+#[test]
+fn q6_the_words_of_the_stops() {
+    if role() { return }
+    let t: Vec<_> = [(1_200_u64, 50_u64, 1), (1_200, 50, 2), (1_200, 50, 3), (1_200, 50, 5), (1_200, 100, 5), (1_200, 200, 5), (1_200, 400, 5), (1_200, 1_000, 5), (900, 50, 5), (600, 50, 8), (3_000, 50, 3)].into_iter().map(|(stop, run, times)| std::thread::spawn(move || {
+        let mut n = 0; let mut words = String::new();
+        let mut ps: Vec<Pair> = (0..4).map(|i| { let e = format!("/dev/shm/tk1129-vg-err-{}-{stop}-{run}-{times}-{i}", std::process::id()); let f = std::fs::File::create(&e).unwrap(); pair(&format!("w{stop}{run}{times}{i}"), f.into(), vec![("P3_ERR", e)]) }).collect();
+        let ids: Vec<u32> = ps.iter().flat_map(|p| [p.guard.id(), p.bot.id()]).collect();
+        for _ in 0..times { ps[0].signal("-STOP", &ids); wait(stop); ps[0].signal("-CONT", &ids); wait(run); }
+        wait(1_600);
+        for p in &mut ps { let e = &p.env[0].1; if !p.sales().is_empty() { n += 1; words = std::fs::read_to_string(e).unwrap_or_default().replace('\n', "; "); } let _ = std::fs::remove_file(e); }
+        println!("ROW Q6 both stopped {stop} ms, run {run} ms, x{times}, 4 pairs, the bot lives: sold by {n} {words}");
+    })).collect();
+    for t in t { t.join().unwrap(); }
+}
+
+// ===== mkrig.py: bot/guard/tests/whole.rs of the branch -> rig3.rs, the real hands as a process
+# rig3.rs = the executor's joined world (whole.rs: core + hands + made exchange) as a PROCESS of the real clock, over the real `Socket`,
+# with the guard's real loop as another process that reaches the exchange over a stream socket.
+import io, sys, re
+root, out, extra = sys.argv[1:4]
+s = io.open(root + "/bot/guard/tests/whole.rs", encoding="utf-8").read()
+cut = s.index("#[test]\nfn the_told_trade_of_spec_17_ends_flat")
+s = s[:cut]
+def sub(a, b, n=1):
+    global s
+    assert a in s, a
+    s = s.replace(a, b) if n == 0 else s.replace(a, b, n)
+sub("//! The whole path: core + hands + a made exchange + the guard, in made time. The exchange's own count judges.\n", "//! TK-1129 verifier, third reading: the real hands' process beside a guard that is killed and started again. Real clocks, real sockets.\n#![allow(dead_code)]\n")
+sub("impl Pulse for FakePulse {\n    fn beat(&mut self, beat: &[u8]) -> Beat {\n", "impl Pulse for FakePulse {\n    fn beat(&mut self, beat: &[u8]) -> Beat {\n        if let Some(s) = SOCK.with(|s| s.borrow_mut().as_mut().map(|s| s.beat(beat))) { BEATS.with(|b| b.borrow_mut()[match s { Beat::Sent => 0, Beat::Full => 1, Beat::Gone => 2 }] += 1); return s; }\n        self.0.borrow_mut().replies.push_back(Reply::Well);\n        return Beat::Sent;\n        #[allow(unreachable_code)]\n")
+sub("    fn reply(&mut self) -> Option<Reply> {\n        self.0.borrow_mut().replies.pop_front()", "    fn reply(&mut self) -> Option<Reply> {\n        if let Some(r) = SOCK.with(|s| s.borrow_mut().as_mut().map(|s| s.reply())) { return r; }\n        self.0.borrow_mut().replies.pop_front()")
+# clocks: made ms -> the machine's wall ms; mono beside it
+sub("const START_MS: i64 = 1_800_000_000_000;\n", "")
+sub("""        at: ms * NS_IN_MS,
+        mono: ms * NS_IN_MS,
+""", """        at: ms * NS_IN_MS,
+        mono: mono_of(ms),
+""")
+s = s.replace("- START_MS", "- start_ms()").replace("= START_MS;", "= start_ms();").replace("now: START_MS", "now: start_ms()")
+sub("                self.rig.event(t, at, &mut self.log);", "                self.rig.event(t, mono_of(self.now), &mut self.log);")
+sub("        self.guard_turn();\n    }\n\n    fn run_ms", "    }\n\n    fn run_ms")
+s += io.open(extra, encoding="utf-8").read()
+io.open(out, "w", encoding="utf-8", newline="\n").write(s)
+print("made", len(s))
+
+// ===== rigx.rs: added to rig3.rs; R3_JUMP=1 = after a pause one turn at the present time, as the live loop
+// ---- the processes ----
+use std::io::{BufRead, BufReader, Write};
+use std::os::unix::net::{UnixDatagram, UnixListener, UnixStream};
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::OnceLock;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use alpha_bot_guard::{serve, Mark};
+use alpha_bot_net::clock::mono_ns;
+
+static BASE: OnceLock<(i64, i64)> = OnceLock::new();
+thread_local! {
+    static SOCK: RefCell<Option<pulse::Socket>> = const { RefCell::new(None) };
+    static BEATS: RefCell<[u64; 3]> = const { RefCell::new([0; 3]) };
+}
+fn wall_ms() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as i64 }
+/// The made past is laid before a moment 12 s ahead: (its first wall ms, the monotonic clock there).
+fn base() -> (i64, i64) { *BASE.get_or_init(|| (wall_ms() + 12_000 - WARM_MS, mono_ns() + (12_000 - WARM_MS) * NS_IN_MS)) }
+fn start_ms() -> i64 { base().0 }
+fn mono_of(ms: i64) -> i64 { base().1 + (ms - base().0) * NS_IN_MS }
+fn now() -> Tick { Tick { at: Ns::try_from(SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos()).unwrap(), mono: mono_ns() } }
+fn wait(ms: u64) { std::thread::sleep(Duration::from_millis(ms)); }
+
+type Asked = (u64, String, String, UnixStream);
+fn exchange_door(path: &Path) -> Receiver<Asked> {
+    let (to, from) = channel();
+    let l = UnixListener::bind(path).unwrap();
+    std::thread::spawn(move || for s in l.incoming() {
+        let (s, to): (UnixStream, Sender<Asked>) = (s.unwrap(), to.clone());
+        std::thread::spawn(move || {
+            let back = s.try_clone().unwrap();
+            for line in BufReader::new(s).lines() {
+                let Ok(line) = line else { return };
+                let mut w = line.splitn(3, ' ');
+                let (id, method, path) = (w.next().unwrap().parse().unwrap(), w.next().unwrap().to_string(), w.next().unwrap().to_string());
+                if to.send((id, method, path, back.try_clone().unwrap())).is_err() { return; }
+            }
+        });
+    });
+    from
+}
+
+/// The bot: core + hands + the made exchange, 1 ms of the real clock at a time. It writes what changes into `log`.
+#[test]
+fn role_rig() {
+    let Some(dir) = std::env::var_os("R3_RIG").map(PathBuf::from) else { return };
+    let num = |k: &str, d: i64| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+    let (stick, small) = (num("R3_STICK", 60) as u64, num("R3_SMALL", 0) > 0);
+    let mut w = World::new(names(COINS), flat_20(), 0x1129 + num("R3_SEED", 0) as u64, None);
+    let mut tape = Tape::new(0x2545_f491_4f6c_dd1d ^ num("R3_SEED", 0) as u64);
+    let door = exchange_door(&dir.join("ex.sock"));
+    warm(&mut w, &mut tape);
+    let mut log = std::fs::File::create(dir.join("log")).unwrap();
+    while mono_ns() < mono_of(w.now) { wait(1); }
+    SOCK.with(|s| *s.borrow_mut() = Some(pulse::Socket::open(&dir.join("bot.sock"), &dir.join("guard.sock")).unwrap()));
+    writeln!(log, "{} live 0", mono_ns() / NS_IN_MS).unwrap();
+    let (mut entries, mut guard, mut open, mut alarms, mut held, mut beats, mut closed) = (0_u64, 0, true, w.log.alarms.len(), 0, [0; 3], w.log.closed);
+    let _ = small; let mut quiet = false; let jump = std::env::var_os("R3_JUMP").is_some();
+    loop {
+        let real = base().0 + (mono_ns() - base().1) / NS_IN_MS;
+        if w.now >= real { std::thread::sleep(Duration::from_micros(200)); }
+        // as the live loop: after a pause one turn at the present time, no turns made up
+        if real - w.now > 20 && jump { w.now = real - 1; }
+        if w.now < real {
+            if w.now % 50 == 0 { quiet = dir.join("quiet").exists(); }
+            let p = tape.next(if quiet { 0 } else { stick });
+            w.ms(&p, true);
+        }
+        while let Ok((id, method, path, mut back)) = door.try_recv() {
+            let (status, body) = w.x.borrow_mut().rest(&method, &path);
+            let _ = back.write_all(format!("{id} {status} {body}\n").as_bytes());
+        }
+        let t = mono_ns() / NS_IN_MS;
+        let may = w.rig.hands.open_for_entries(tick(w.now));
+        if may != open { open = may; writeln!(log, "{t} may_enter {may}").unwrap(); }
+        { let n = w.x.borrow().orders.iter().filter(|o| o.gtx).count() as u64; if n != entries { entries = n; writeln!(log, "{t} entry {entries}").unwrap(); } }
+        if w.log.closed != closed { closed = w.log.closed; writeln!(log, "{t} closed {closed}").unwrap(); }
+        for a in &w.log.alarms[alarms..] { writeln!(log, "{t} alarm {a:?}").unwrap(); }
+        alarms = w.log.alarms.len();
+        let x = w.x.borrow();
+        if x.guard_orders != guard { guard = x.guard_orders; writeln!(log, "{t} GUARD_ORDER {guard}").unwrap(); }
+        let n: usize = x.positions.iter().flatten().filter(|p| p.qty > 0).count();
+        if n != held { held = n; writeln!(log, "{t} held {n}").unwrap(); }
+        let b = BEATS.with(|b| *b.borrow());
+        if b[1] != beats[1] || b[2] != beats[2] { beats = b; writeln!(log, "{t} beats {b:?}").unwrap(); }
+    }
+}
+
+/// The guard's road to that exchange.
+struct Far { path: PathBuf, line: Option<UnixStream>, to: Sender<(u64, u16, String)>, from: Receiver<(u64, u16, String)>, flying: Vec<(u64, Lane)>, id: u64, bad: VecDeque<Lane> }
+impl Rest for Far {
+    fn start(&mut self, lane: Lane, method: &'static str, path: String) {
+        self.id += 1;
+        if self.line.is_none() {
+            if let Ok(s) = UnixStream::connect(&self.path) {
+                let (r, to) = (s.try_clone().unwrap(), self.to.clone());
+                std::thread::spawn(move || for l in BufReader::new(r).lines() {
+                    let Ok(l) = l else { return };
+                    let mut w = l.splitn(3, ' ');
+                    let _ = to.send((w.next().unwrap().parse().unwrap(), w.next().unwrap().parse().unwrap(), w.next().unwrap().to_string()));
+                });
+                self.line = Some(s);
+            }
+        }
+        let text = format!("{} {method} {path}\n", self.id);
+        if self.line.as_mut().is_some_and(|l| l.write_all(text.as_bytes()).is_ok()) { self.flying.push((self.id, lane)); } else { self.line = None; self.bad.push_back(lane); }
+    }
+    fn done(&mut self) -> Option<(Lane, io::Result<Answer>)> {
+        if let Some(l) = self.bad.pop_front() { return Some((l, Err(io::ErrorKind::BrokenPipe.into()))); }
+        let (id, status, body) = self.from.try_recv().ok()?;
+        let at = self.flying.iter().position(|f| f.0 == id)?;
+        let (_, lane) = self.flying.swap_remove(at);
+        Some((lane, Ok(Answer { status, body: body.into_bytes(), ..Answer::default() })))
+    }
+}
+#[test]
+fn role_guard() {
+    let Some(dir) = std::env::var_os("R3_GUARD").map(PathBuf::from) else { return };
+    let mark = dir.join("mark");
+    let (to, from) = channel();
+    let far = Far { path: dir.join("ex.sock"), line: None, to, from, flying: vec![], id: 0, bad: VecDeque::new() };
+    let mut guard = Guard::new(far, account(), 500 * E8);
+    if let Some(kept) = Mark::load(&mark).unwrap() { guard.restore(kept, mono_ns()); }
+    let _ = std::fs::remove_file(dir.join("guard.sock"));
+    let socket = UnixDatagram::bind(dir.join("guard.sock")).unwrap();
+    serve(&mut guard, &socket, &mark, now).unwrap();
+}
+fn role() -> bool { std::env::var_os("R3_GUARD").is_some() || std::env::var_os("R3_RIG").is_some() }
+struct Pair { dir: PathBuf, guard: Child, rig: Child }
+impl Drop for Pair { fn drop(&mut self) { for c in [&mut self.guard, &mut self.rig] { let _ = c.kill(); let _ = c.wait(); } let _ = std::fs::remove_dir_all(&self.dir); } }
+fn child(role: &str, key: &str, dir: &Path, seed: u64) -> Child {
+    let err = std::fs::OpenOptions::new().create(true).append(true).open(dir.join(format!("{role}.err"))).unwrap();
+    Command::new(std::env::current_exe().unwrap()).args([role, "--exact", "--nocapture", "--test-threads=1"]).env(key, dir).env("R3_SEED", seed.to_string()).stdout(Stdio::null()).stderr(err).spawn().unwrap()
+}
+impl Pair {
+    fn new(name: &str, seed: u64) -> Pair {
+        let dir = PathBuf::from(format!("/dev/shm/tk1129-vg-r-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let guard = child("role_guard", "R3_GUARD", &dir, seed);
+        while !dir.join("guard.sock").exists() { wait(5); }
+        let rig = child("role_rig", "R3_RIG", &dir, seed);
+        let p = Pair { dir, guard, rig };
+        for _ in 0..4_000 { if p.log().iter().any(|l| l.1 == "live") { break; } wait(10); }
+        p
+    }
+    fn log(&self) -> Vec<(i64, String, String)> {
+        std::fs::read_to_string(self.dir.join("log")).unwrap_or_default().lines().filter_map(|l| { let mut w = l.splitn(3, ' '); Some((w.next()?.parse().ok()?, w.next()?.to_string(), w.next()?.to_string())) }).collect()
+    }
+    fn held(&self) -> i64 { self.log().iter().rev().find(|l| l.1 == "held").map_or(0, |l| l.2.parse().unwrap()) }
+    fn count(&self, what: &str, from: i64, to: i64) -> usize { self.log().iter().filter(|l| l.1 == what && l.0 >= from && l.0 < to).count() }
+    /// Waits until the bot holds `n` positions at least.
+    fn hold(&self, n: i64) { for _ in 0..3_000 { if self.held() >= n { return; } wait(10); } }
+    fn signal(&self, sig: &str, who: u32) { assert!(Command::new("kill").arg(sig).arg(who.to_string()).status().unwrap().success()); }
+    fn err(&self, role: &str) -> String { let s = std::fs::read_to_string(self.dir.join(format!("{role}.err"))).unwrap_or_default(); s.replace('\n', "; ").chars().take(300).collect() }
+}
+fn ms() -> i64 { mono_ns() / NS_IN_MS }
+/// What the log says of a time the guard was away from `from` to `to`, and of the 10 s after.
+fn told(p: &Pair, from: i64, to: i64) -> String {
+    let log = p.log(); let end = to + 10_000;
+    let shut = log.iter().find(|l| l.1 == "may_enter" && l.2 == "false" && l.0 >= from).map(|l| l.0 - from);
+    let open = log.iter().find(|l| l.1 == "may_enter" && l.2 == "true" && l.0 >= to).map(|l| l.0 - to);
+    let first = log.iter().find(|l| l.1 == "entry" && l.0 >= to).map(|l| l.0 - to);
+    let mut al = std::collections::BTreeMap::new(); for l in log.iter().filter(|l| l.1 == "alarm" && l.0 >= from && l.0 < end) { *al.entry(l.2.clone()).or_insert(0) += 1; }
+    format!("sold by the guard {}; entries shut after {shut:?} ms, open again {open:?} ms after its start, first entry {first:?} ms; entries before (5 s) {}, away {}, after (10 s) {}; pieces closed by the bot while away {}; alarms {al:?}; may enter at the end {}; entries by 5 s from the start of the live part {:?}; held at the end {}", p.count("GUARD_ORDER", 0, i64::MAX), p.count("entry", from - 5_000, from), p.count("entry", from, to), p.count("entry", to, end), p.count("closed", from, to), log.iter().rev().find(|l| l.1 == "may_enter" && l.0 < end).map_or("true", |l| &l.2), by5(p, end), p.held())
+}
+fn by5(p: &Pair, end: i64) -> Vec<usize> {
+    let Some(l) = p.log().iter().find(|l| l.1 == "live").map(|l| l.0) else { return vec![] };
+    (0..(end - l) / 5_000).map(|k| p.count("entry", l + k * 5_000, l + (k + 1) * 5_000)).collect()
+}
+#[test]
+fn r0_nothing_happens() {
+    if role() { return }
+    let t: Vec<_> = [9_u64, 10].into_iter().map(|seed| std::thread::spawn(move || {
+        let p = Pair::new(&format!("n{seed}"), seed); wait(50_000);
+        println!("ROW R0 nothing is killed, seed {seed}: entries by 5 s {:?}, sold by the guard {}, pieces closed {}", by5(&p, ms()), p.count("GUARD_ORDER", 0, i64::MAX), p.count("closed", 0, i64::MAX));
+    })).collect();
+    for t in t { t.join().unwrap(); }
+}
+fn away(gap: u64, seeds: std::ops::Range<u64>) {
+    if role() { return }
+    let t: Vec<_> = seeds.map(|seed| std::thread::spawn(move || {
+        let mut p = Pair::new(&format!("a{gap}-{seed}"), seed);
+        wait(5_200); p.hold(2);
+        let from = ms(); let held = p.held();
+        p.guard.kill().unwrap(); p.guard.wait().unwrap();
+        if gap > 10_000 { wait(3_000); std::fs::write(p.dir.join("quiet"), "").unwrap(); wait(gap - 4_000); std::fs::remove_file(p.dir.join("quiet")).unwrap(); wait(1_000); } else { wait(gap); }
+        let to = ms(); p.guard = child("role_guard", "R3_GUARD", &p.dir, seed); wait(10_300);
+        let s = told(&p, from, to);
+        let dead = p.rig.try_wait().unwrap().is_some();
+        println!("ROW R1 the guard killed by -9 with {held} positions held and started again {gap} ms later (seed {seed}): {s}; the bot's process dead {dead} {}", if dead { p.err("role_rig") } else { String::new() });
+        // and the new guard is armed: the hands stop for 3 s (as if dead), the exchange stands with them, so only the firing is read
+        p.signal("-STOP", p.rig.id()); wait(1_600);
+        println!("ROW R1b then the bot stands still 1.6 s: the guard says: {}", p.err("role_guard"));
+        p.signal("-CONT", p.rig.id()); wait(1_500);
+        println!("ROW R1c and goes on (seed {seed}, gap {gap}): sold by the guard {}, alarms {:?}, held {}", p.count("GUARD_ORDER", 0, i64::MAX), p.log().iter().rev().filter(|l| l.1 == "alarm").take(3).map(|l| l.2.clone()).collect::<Vec<_>>(), p.held());
+    })).collect();
+    for t in t { t.join().unwrap(); }
+}
+#[test]
+fn r1_100() { away(100, 0..3) }
+#[test]
+fn r1_1000() { away(1_000, 3..6) }
+#[test]
+fn r1_5000() { away(5_000, 6..9) }
+#[test]
+fn r1_30000() { away(30_000, 9..11) }
+#[test]
+fn r2_the_guard_stands_still() {
+    if role() { return }
+    let t: Vec<_> = [(600_u64, 20_u64), (1_500, 21), (3_000, 22)].into_iter().map(|(stop, seed)| std::thread::spawn(move || {
+        let p = Pair::new(&format!("s{stop}"), seed);
+        wait(5_200); p.hold(2); let held = p.held(); let from = ms();
+        p.signal("-STOP", p.guard.id()); wait(stop); p.signal("-CONT", p.guard.id()); let to = ms(); wait(10_300);
+        println!("ROW R2 the guard stands still {stop} ms with {held} positions held: {}", told(&p, from, to));
+    })).collect();
+    for t in t { t.join().unwrap(); }
+}
+#[test]
+fn r3_again_and_again() {
+    if role() { return }
+    // the guard dies each 1.5 s and is started again at once, ten times
+    let mut p = Pair::new("again", 30);
+    wait(5_200); p.hold(2); let held = p.held(); let from = ms();
+    for _ in 0..10 { p.guard.kill().unwrap(); p.guard.wait().unwrap(); p.guard = child("role_guard", "R3_GUARD", &p.dir, 30); wait(1_500); }
+    let to = ms(); wait(10_300);
+    println!("ROW R3 the guard killed and started again ten times in 15 s, {held} held: {}", told(&p, from, to));
+}
+#[test]
+fn r4_both_killed() {
+    if role() { return }
+    // the bot stands still past the silence, the guard fires and is killed at once; the bot goes on while no guard runs; the guard comes back
+    let mut p = Pair::new("fired", 31);
+    wait(5_200); p.hold(2); let held = p.held(); let from = ms();
+    p.signal("-STOP", p.rig.id()); wait(1_250); p.guard.kill().unwrap(); p.guard.wait().unwrap(); p.signal("-CONT", p.rig.id());
+    wait(3_000); let to = ms(); let mid = p.count("entry", from, to);
+    p.guard = child("role_guard", "R3_GUARD", &p.dir, 31); wait(10_300);
+    println!("ROW R4 the bot still 1.25 s, the guard fired and killed, no guard 3 s, started again; {held} held, entries without a guard {mid}: {}; guard said: {}", told(&p, from, to), p.err("role_guard"));
+}
+#[test]
+fn r6_both_stand_still_again_and_again() {
+    if role() { return }
+    // the machine stands still 1.2 s, runs 50 ms, stands again, six times: the real hands live all the while
+    let t: Vec<_> = (40..46_u64).map(|seed| std::thread::spawn(move || {
+        let run = if seed % 2 == 0 { 50 } else { 300 };
+        let p = Pair::new(&format!("both{seed}"), seed);
+        wait(2_000); p.hold(1); let held = p.held();
+        for _ in 0..6 { for sig in ["-STOP", "-CONT"] { assert!(Command::new("kill").arg(sig).arg(p.guard.id().to_string()).arg(p.rig.id().to_string()).status().unwrap().success()); wait(if sig == "-STOP" { 1_200 } else { run }); } }
+        wait(2_500);
+        println!("ROW R6 bot and guard stand still 1.2 s six times with {run} ms between, {held} held at first: sold by the guard {}, the guard says {}", p.count("GUARD_ORDER", 0, i64::MAX), p.err("role_guard"));
+    })).collect();
+    for t in t { t.join().unwrap(); }
+}
+
+// ===== core6.py: core5.rs above -> core6.rs (a rest under 5 $), h3.rs -> h4.rs (the name server)
+# core6.rs = core5.rs's bench + a rest under 5 $ whose close the exchange refuses (-4164), and lots over 20 orders when sold by nobody's order
+import io, sys
+d = sys.argv[1]
+s = io.open(d + "/g2/core5.rs", encoding="utf-8").read()
+s = s.replace("#[test]\nfn c1_an_old", "#[allow(dead_code)]\nfn c1_an_old").replace("#[test]\nfn c2_the", "#[allow(dead_code)]\nfn c2_the").replace("#[test]\nfn c3_sold", "#[allow(dead_code)]\nfn c3_sold")
+s += r'''
+/// An entry of 1 000 coins fills `got` coins; the stop is crossed; every close is answered by `code`; the lists tell the truth.
+fn rest(code: i32, got: i64, ms: i64, free: i64) -> String {
+    let mut b = B::new();
+    b.say(1, 4, Said::Accepted); b.fill(1, 10, got);
+    let mut v = b.print(100, LOW);
+    let (mut to, mut at, mut left): (Vec<(i64, u32, i64)>, Vec<i64>, i64) = (vec![], vec![], got);
+    let (mut entry_gone, mut done, mut hush) = (false, None, 0_i64);
+    for t in 101..ms {
+        for a in v.drain(..).collect::<Vec<_>>() {
+            match a {
+                Act::Cancel { .. } if !entry_gone => { entry_gone = true; let x = b.say(1, t, Said::Cancelled { left: (1_000 - got) * E8 }); for s in sends(&x) { at.push(t); to.push((t + 4, s.0, s.2)); } }
+                Act::AskPosition { .. } => { let x = b.word(t, t - 1, left); for s in sends(&x) { at.push(t); to.push((t + 4, s.0, s.2)); } }
+                Act::Ask { id, .. } => { let x = b.lot_unknown(id, t); for s in sends(&x) { at.push(t); to.push((t + 4, s.0, s.2)); } }
+                _ => {}
+            }
+            for s in sends(&[a]) { at.push(t); to.push((t + 4, s.0, s.2)); }
+        }
+        while let Some(i) = to.iter().position(|x| x.0 <= t) {
+            let (_, id, q) = to.remove(i);
+            if t >= free { if q <= left { left -= q; v.extend(b.fill(id, t, q)); } else { v.extend(b.say(id, t, Said::Rejected { code: -2022 })); } }
+            else { hush += 1; v.extend(b.say(id, t, Said::Rejected { code })); }
+        }
+        // the price goes on far below the stop, a print each second
+        if t % 1_000 == 0 { v.extend(b.print(t, LOW)); }
+        v.extend(b.clock(t));
+        if b.lot.done() { done = Some(t); break; }
+    }
+    let per: Vec<usize> = (0..(ms / 60_000).min(10)).map(|m| at.iter().filter(|&&t| t / 60_000 == m).count()).collect();
+    let mut kinds = std::collections::BTreeMap::new();
+    for a in &b.alarms { kinds.entry(a.1.split(' ').next().unwrap().to_string() + if a.1.contains(&code.to_string()) { " code" } else { "" }).or_insert((0, a.0)).0 += 1; }
+    format!("closes sent {} (each minute {per:?}), refused {hush}, last {:?} ms, alarms (count, first at) {kinds:?}, done {done:?}, left at the exchange {left}, in the lot's books {}", at.len(), at.last(), b.lot.open() / E8)
+}
+#[test]
+fn c4_a_rest_under_5_dollars() {
+    for code in [-4164, -2010, -1111] { println!("ROW C4 a rest of 3 coins (3 $), each close refused {code}, 10 min: {}", rest(code, 3, 600_000, i64::MAX)); }
+    println!("ROW C4 the same, 6 h: {}", rest(-4164, 3, 21_600_000, i64::MAX));
+    println!("ROW C4 the same, closes pass from 10 min on: {}", rest(-4164, 3, 1_200_000, 600_000));
+    println!("ROW C4 a whole lot refused -4164 for 10 min, then closes pass: {}", rest(-4164, 1_000, 1_200_000, 600_000));
+}
+'''
+io.open(d + "/g3/core6.rs", "w", encoding="utf-8", newline="\n").write(s)
+
+# h4.rs = h3.rs with the exchange behind a NAME that my own small name server answers, until it falls silent
+h = io.open(d + "/g3/h3.rs", encoding="utf-8").read()
+def sub(a, b):
+    global h
+    assert a in h, a
+    h = h.replace(a, b)
+sub('vec!["localhost".to_string()]', 'vec!["localhost".to_string(), "fapi.test".to_string()]')
+sub('TcpListener::bind("localhost:0")', 'TcpListener::bind("127.0.0.1:0")')
+sub('Https::start("localhost"', 'Https::start("fapi.test"')
+h = h.replace("#[test]\nfn h1_", "#[allow(dead_code)]\nfn h1_").replace("#[test]\nfn h2_", "#[allow(dead_code)]\nfn h2_").replace("#[test]\nfn h3_", "#[allow(dead_code)]\nfn h3_")
+h += r'''
+use std::sync::atomic::{AtomicI64, AtomicU32, Ordering::Relaxed};
+static DEAF: [AtomicI64; 2] = [AtomicI64::new(i64::MAX), AtomicI64::new(i64::MAX)];
+static ASKED: [AtomicU32; 2] = [AtomicU32::new(0), AtomicU32::new(0)];
+/// Answers every `A` with 127.0.0.1 and every other question with nothing; silent between the two moments of `DEAF`. `SERVFAIL=1`: refuses instead.
+fn names_server() {
+    let s = std::net::UdpSocket::bind("127.77.0.1:53").unwrap();
+    std::thread::spawn(move || { let mut b = [0_u8; 512]; loop {
+        let Ok((n, from)) = s.recv_from(&mut b) else { continue };
+        let t = mono_ns();
+        let deaf = t >= DEAF[0].load(Relaxed) && t < DEAF[1].load(Relaxed);
+        ASKED[usize::from(deaf)].fetch_add(1, Relaxed);
+        let fail = std::env::var_os("SERVFAIL").is_some();
+        if deaf && !fail { continue; }
+        let mut end = 12; while b[end] != 0 { end += usize::from(b[end]) + 1; }
+        let a = b[end + 1..end + 3] == [0, 1]; let q = end + 5;
+        let _ = n;
+        let mut r = b[..q].to_vec(); r[2] = 0x81; r[3] = if deaf { 0x82 } else { 0x80 }; r[4..12].copy_from_slice(&[0, 1, 0, u8::from(a && !deaf), 0, 0, 0, 0]);
+        if a && !deaf { r.extend([0xc0, 0x0c, 0, 1, 0, 1, 0, 0, 0, 0, 0, 4, 127, 0, 0, 1]); }
+        let _ = s.send_to(&r, from);
+    } });
+}
+#[test]
+fn h4_the_name_server_falls_silent() {
+    let num = |k: &str, d: i64| std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(d);
+    let (from, to, after) = (num("DEAF_FROM", -1_000), num("DEAF_TO", 60_000), num("AFTER", 40_000));
+    names_server();
+    let r = play("h4", 3, true, 5, after as u64, move |_, last| { DEAF[1].store(last + to * 1_000_000, Relaxed); DEAF[0].store(last + from * 1_000_000, Relaxed); });
+    println!("ROW H4 the name server silent from {from} to {to} ms after the last pulse (servfail {}): {r}; asked {} times, unanswered {}", std::env::var_os("SERVFAIL").is_some(), ASKED[0].load(Relaxed), ASKED[1].load(Relaxed));
+}
+'''
+io.open(d + "/g3/h4.rs", "w", encoding="utf-8", newline="\n").write(h)
+print("made")
+
+// ===== n1.sh: the name server's runs, each in its own mount and network namespace
+cd /root/tk1129-verify-guard3; export PATH=/root/.cargo/bin:$PATH; rm -f n1.done
+cp h4.rs new/bot/guard/tests/; cp core6.rs w/bot/tests/
+(cd new; CARGO_BUILD_JOBS=2 timeout 110 cargo test --offline --release -p alpha-bot-guard --no-run --test h4 > ../h4.log 2>&1 || grep -E "^error" -A12 ../h4.log | head -50) & (cd w; CARGO_BUILD_JOBS=2 timeout 110 cargo test --offline --release -p alpha-bot --no-run --test core6 > ../c6.log 2>&1 || grep -E "^error" -A12 ../c6.log | head -50) & wait
+cp $(ls -t new/target/release/deps/h4-* | grep -v '\.d$' | head -1) h4.bin; cp $(ls -t w/target/release/deps/core6-* | grep -v '\.d$' | head -1) c6.bin
+timeout 60 ./c6.bin --nocapture > c6.out 2>&1 &
+# each run in its own mount AND network namespace: its own /etc/resolv.conf, /etc/nsswitch.conf and port 53; nothing of the machine changes
+printf 'nameserver 127.77.0.1\n' > my.resolv; printf 'hosts: files dns\n' > my.nss
+cat > ns.sh <<'EOF'
+mount --bind my.resolv /etc/resolv.conf; mount --bind my.nss /etc/nsswitch.conf; ip link set lo up; exec timeout 100 ./h4.bin h4_the_name --nocapture
+EOF
+run() { n=$1; shift; env "$@" unshare -m -n bash ns.sh > h4-$n.out 2>&1; }
+run well DEAF_FROM=50000 AFTER=5000 & run hang DEAF_FROM=-1000 DEAF_TO=60000 AFTER=70000 & run late DEAF_FROM=500 DEAF_TO=3000 AFTER=30000 & run fail SERVFAIL=1 DEAF_FROM=-1000 DEAF_TO=10000 AFTER=20000 & wait
+echo done > n1.done
+
+// walk7.rs, MUTE=600000: the settling loop is `0..1_200 + env("MUTE") / 100`
