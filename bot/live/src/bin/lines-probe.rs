@@ -20,21 +20,10 @@ use std::sync::mpsc::{channel, Sender};
 use std::sync::Arc;
 use std::time::Duration;
 
-/// The sets: a name and its lines. The first two are one whole copy each, on two addresses; S4 and S8 are whole copies split by
-/// load; WT has only the contracts our rules trade; WB the same without [`BIG`] on one line, and [`BIG`] on a line of their own.
-const SETS: [(&str, usize); 6] = [
-    ("W1", 1),
-    ("W2", 1),
-    ("S4", 4),
-    ("S8", 8),
-    ("WT", 1),
-    ("WB", 2),
-];
-const LINES: usize = 17;
-/// The busiest contracts with no order in the year's tables.
-const BIG: [&str; 7] = [
-    "BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT", "BNBUSDT", "HYPEUSDT",
-];
+/// The sets: a name and its lines. Our coins (the ones the bot listens to) on one line (W1), on a second such line (W2), split by
+/// load over 4 and 8 lines; ALL is every contract on one line, as the bot was before.
+const SETS: [(&str, usize); 5] = [("W1", 1), ("W2", 1), ("S4", 4), ("S8", 8), ("ALL", 1)];
+const LINES: usize = 15;
 /// Two whole copies, and two split ones: each print by the line that had it first.
 const PAIRS: [(&str, usize, usize); 2] = [("W1+W2", 0, 1), ("S4+S8", 2, 3)];
 /// A second is written this long after it ended: later prints of it are only counted.
@@ -49,7 +38,7 @@ const READS: usize = 16;
 
 const BTC: u8 = 1;
 const QUIET: u8 = 2;
-/// A coin we trade that is not one of [`BIG`]: the same prints in every set.
+/// A coin we trade: the same prints in every set.
 const OURS: u8 = 4;
 
 const HEAD: &str = "sec,who,n,bytes,p50,p90,p99,max,btc_n,btc_p50,btc_p90,btc_p99,btc_max,\
@@ -211,19 +200,11 @@ fn groups(
     coins: &[(String, u64)],
     traded: &HashSet<String>,
 ) -> Vec<Vec<String>> {
-    let names = |keep: &dyn Fn(&str) -> bool| -> Vec<String> {
-        let all = coins.iter().map(|(name, _)| name);
-        all.filter(|n| keep(n)).cloned().collect()
-    };
-    let big = |n: &str| BIG.contains(&n);
-    match set {
-        "WT" => vec![names(&|n| traded.contains(n))],
-        "WB" => vec![
-            names(&|n| traded.contains(n) && !big(n)),
-            names(&|n| traded.contains(n) && big(n)),
-        ],
-        _ => deal(coins, n),
+    if set == "ALL" {
+        return deal(coins, n);
     }
+    let ours = coins.iter().filter(|(name, _)| traded.contains(name));
+    deal(&ours.cloned().collect::<Vec<_>>(), n)
 }
 
 fn plans(
@@ -257,7 +238,7 @@ fn plans(
 struct Row {
     n: usize,
     bytes: u64,
-    /// (count, p50, p90, p99, max) of all, of BTC, of the quiet coins, of ours without the big; us.
+    /// (count, p50, p90, p99, max) of all, of BTC, of the quiet coins, of ours; us.
     classes: [(usize, [i32; 4]); 4],
     pre: [i32; 2],
 }
@@ -474,7 +455,7 @@ fn run(out: &str, minutes: u64) -> Result<(), Box<dyn Error>> {
     let mut heard = [0i64; LINES];
     let mut seen = [Tcp::default(); LINES];
     let mut ours = vec![false; coins.len()];
-    for name in traded.iter().filter(|n| !BIG.contains(&n.as_str())) {
+    for name in &traded {
         let at = sym.get(name.as_bytes()).map(usize::from);
         if let Some(v) = at.and_then(|c| ours.get_mut(c)) {
             *v = true;
@@ -621,7 +602,10 @@ const STATS: [(&str, usize, usize); 8] = [
     ("quiet p90", 13, 15),
     ("quiet p99", 13, 16),
 ];
-const WHOS: [&str; 8] = ["W1", "W2", "WT", "WB", "S4", "S8", "W1+W2", "S4+S8"];
+/// Sets a file may hold, in the order they are said in; WT and WB are of the first run's files.
+const WHOS: [&str; 9] = ["ALL", "W1", "W2", "WT", "WB", "S4", "S8", "W1+W2", "S4+S8"];
+/// The busiest seconds: so many of a hundred, by the prints of the full list.
+const BUSIEST_OF_100: usize = 1;
 /// A second is late when the line's statistic stands this much over its usual, ms.
 const LATE_MS: f64 = 10.0;
 
@@ -637,39 +621,84 @@ fn pct_f(v: &mut [f64], pct: usize) -> f64 {
     v.get(i).copied().unwrap_or(f64::NAN)
 }
 
-/// The burst seconds (W1's p99 [`LATE_MS`] or more over its usual p50) on the full list and on the line without the contracts our
-/// rules never trade, in one line: the medians over those seconds of the lateness itself, then of the same prints (ours, without
-/// the big) on both.
-fn without_the_never_traded(secs: &BTreeMap<i64, HashMap<String, Vec<String>>>) -> String {
-    let num = |m: &HashMap<String, Vec<String>>, w: &str, at: usize| {
-        m.get(w)?.get(at)?.parse::<f64>().ok()
+type Secs = BTreeMap<i64, HashMap<String, Vec<String>>>;
+
+fn field(m: &HashMap<String, Vec<String>>, who: &str, at: usize) -> Option<f64> {
+    m.get(who)?.get(at)?.parse::<f64>().ok()
+}
+
+/// The burst seconds (the full list's p99 [`LATE_MS`] or more over its usual p50) on the full list and on a line without the
+/// contracts our rules never trade, in one line: the medians over those seconds of the lateness itself, then of the same prints
+/// (ours) on both. The full list is ALL (in the first run's files W1, and the line without them WT).
+fn without_the_never_traded(secs: &Secs, whos: &[&str]) -> String {
+    let (full, less) = if whos.contains(&"ALL") {
+        ("ALL", "W1")
+    } else {
+        ("W1", "WT")
     };
-    let usual = median(secs.values().filter_map(|m| num(m, "W1", 4)).collect());
+    let usual = median(secs.values().filter_map(|m| field(m, full, 4)).collect());
     let burst: Vec<_> = secs
         .values()
-        .filter(|m| num(m, "W1", 6).is_some_and(|p99| p99 - usual >= LATE_MS))
+        .filter(|m| field(m, full, 6).is_some_and(|p99| p99 - usual >= LATE_MS))
         .collect();
-    let of = |w: &str, at: usize| median(burst.iter().filter_map(|m| num(m, w, at)).collect());
+    let of = |w: &str, at: usize| median(burst.iter().filter_map(|m| field(m, w, at)).collect());
     format!(
-        "Burst seconds (W1's p99 {LATE_MS} ms or more over its usual): {}. Lateness p50 / p99, ms: the full list (W1) \
-{:.2} / {:.2}, without the never-traded (WT) {:.2} / {:.2}; our coins alone, on W1 {:.2} / {:.2}, on WT {:.2} / {:.2}.",
+        "Burst seconds ({full}'s p99 {LATE_MS} ms or more over its usual): {}. Lateness p50 / p99, ms: the full list ({full}) \
+{:.2} / {:.2}, without the never-traded ({less}) {:.2} / {:.2}; our coins alone, on {full} {:.2} / {:.2}, on {less} {:.2} / {:.2}.",
         burst.len(),
-        of("W1", 4),
-        of("W1", 6),
-        of("WT", 4),
-        of("WT", 6),
-        of("W1", 19),
-        of("W1", 21),
-        of("WT", 19),
-        of("WT", 21),
+        of(full, 4),
+        of(full, 6),
+        of(less, 4),
+        of(less, 6),
+        of(full, 19),
+        of(full, 21),
+        of(less, 19),
+        of(less, 21),
     )
+}
+
+/// What every set had in the seconds with the most prints of the full list.
+fn busiest_seconds(secs: &Secs, whos: &[&str], out: &mut impl Write) -> io::Result<()> {
+    let full = if whos.contains(&"ALL") { "ALL" } else { "W1" };
+    let mut by_prints: Vec<_> = secs.values().collect();
+    by_prints.sort_by(|a, b| {
+        let n = |m| field(m, full, 2).unwrap_or(0.0);
+        n(b).total_cmp(&n(a))
+    });
+    by_prints.truncate((secs.len() * BUSIEST_OF_100).div_ceil(100));
+    let fewest = by_prints.last().and_then(|m| field(m, full, 2));
+    writeln!(
+        out,
+        "\nThe busiest seconds ({BUSIEST_OF_100} of 100 by {full}'s prints): {}, {} prints or more each.",
+        by_prints.len(),
+        fewest.unwrap_or(0.0)
+    )?;
+    writeln!(
+        out,
+        "| who | prints a second (median) | p50, ms | p99, ms | worst print, ms | usual p50, ms |"
+    )?;
+    writeln!(out, "|---|---|---|---|---|---|")?;
+    for &w in whos {
+        let of = |at: usize| by_prints.iter().filter_map(|m| field(m, w, at)).collect();
+        let usual = secs.values().filter_map(|m| field(m, w, 4)).collect();
+        writeln!(
+            out,
+            "| {w} | {:.0} | {:.2} | {:.2} | {:.2} | {:.2} |",
+            median(of(2)),
+            median(of(4)),
+            median(of(6)),
+            pct_f(&mut of(7), 100),
+            median(usual),
+        )?;
+    }
+    Ok(())
 }
 
 /// The seconds in which the line `by` was late, and what each of [`WHOS`] had in the same seconds. A line's usual is the median
 /// over all seconds of its own p50 of the class, so that a longer road of one address is not counted as lateness.
 fn read(input: impl BufRead, out: &mut impl Write) -> Result<(), Box<dyn Error>> {
     // sec -> who -> the row's fields
-    let mut secs: BTreeMap<i64, HashMap<String, Vec<String>>> = BTreeMap::new();
+    let mut secs = Secs::new();
     for line in input.lines() {
         let line = line?;
         if line.starts_with('#') || line.starts_with("sec,") {
@@ -683,18 +712,23 @@ fn read(input: impl BufRead, out: &mut impl Write) -> Result<(), Box<dyn Error>>
             secs.entry(sec).or_default().insert(who.clone(), f);
         }
     }
+    let whos: Vec<&str> = WHOS
+        .into_iter()
+        .filter(|w| secs.values().any(|m| m.contains_key(*w)))
+        .collect();
     // only seconds in which all have prints: a line away is no comparison
     secs.retain(|_, m| {
-        WHOS.iter()
+        whos.iter()
             .all(|w| m.get(*w).and_then(|f| f.get(2)).is_some_and(|n| n != "0"))
     });
     writeln!(out, "Seconds with every set heard: {}.", secs.len())?;
     let num = |f: &[String], at: usize| f.get(at).and_then(|v| v.parse::<f64>().ok());
-    writeln!(out, "{}", without_the_never_traded(&secs))?;
+    writeln!(out, "{}", without_the_never_traded(&secs, &whos))?;
+    busiest_seconds(&secs, &whos, out)?;
     for (stat, n_at, at) in STATS {
         // p50 stands two columns before p90 and three before p99
         let p50_at = at - if stat.ends_with("p90") { 1 } else { 2 };
-        let usual: HashMap<&str, f64> = WHOS
+        let usual: HashMap<&str, f64> = whos
             .iter()
             .map(|&w| {
                 let v = secs.values().filter_map(|m| num(m.get(w)?, p50_at));
@@ -726,7 +760,7 @@ fn read(input: impl BufRead, out: &mut impl Write) -> Result<(), Box<dyn Error>>
                 "| who | seconds | usual p50, ms | median over usual, ms | 90 of 100 over usual, ms | still {LATE_MS} ms over | half of {by}'s or less |"
             )?;
             writeln!(out, "|---|---|---|---|---|---|---|")?;
-            for w in WHOS {
+            for &w in &whos {
                 let pairs: Vec<(f64, f64)> = bad
                     .iter()
                     .filter_map(|m| Some((excess(m, w)?, excess(m, by)?)))
@@ -785,11 +819,10 @@ mod tests {
         let coins: Vec<(String, u64)> = ["BTCUSDT", "BTCUSDC", "AUSDT"]
             .map(|n| (n.to_string(), 1))
             .to_vec();
-        let traded = ["BTCUSDT", "AUSDT"].map(String::from).into();
-        let wt = groups("WT", 1, &coins, &traded);
-        assert_eq!(wt, [vec!["BTCUSDT", "AUSDT"]]);
-        let wb = groups("WB", 2, &coins, &traded);
-        assert_eq!(wb, [vec!["AUSDT"], vec!["BTCUSDT"]]);
+        let traded = ["BTCUSDC", "AUSDT"].map(String::from).into();
+        let w1 = groups("W1", 1, &coins, &traded);
+        assert_eq!(w1, [vec!["BTCUSDC", "AUSDT"]]);
+        assert_eq!(groups("ALL", 1, &coins, &traded)[0].len(), 3);
     }
 
     #[test]
@@ -818,51 +851,49 @@ mod tests {
         assert_eq!(event_ms(br#"{"result":null,"id":1}"#), None);
     }
 
-    /// Rows as `run` writes them go back through `read`: W1 is late in one second, S4 is not.
+    /// Rows as `run` writes them go back through `read`: in one second the full list is late, W1 less, S4 not.
     #[test]
     fn a_late_second_is_counted() {
-        let sample = |late_us, flags| Sample {
-            key: 1,
+        let sample = |key, late_us| Sample {
+            key,
             late_us,
             pre_ms: 2,
             len: 100,
-            flags,
+            flags: OURS,
         };
         let mut csv = Vec::new();
         writeln!(csv, "{HEAD}").unwrap();
         for sec in 0..5 {
-            for who in WHOS {
-                let late = if sec == 3 && who == "W1" {
-                    60_000
-                } else {
-                    2_000
-                };
-                let samples = [sample(late, BTC), sample(late, QUIET | OURS)];
+            for (who, in_it) in [
+                ("ALL", 60_000),
+                ("W1", 30_000),
+                ("W2", 2_000),
+                ("S4", 2_000),
+            ] {
+                let late = if sec == 3 { in_it } else { 2_000 };
+                let mut samples = vec![sample(1, late), sample(2, late)];
+                if sec == 3 {
+                    samples.push(sample(3, late));
+                }
                 let r = row(&samples, &mut Vec::new());
                 write_row(&mut csv, sec, who, &r, None).unwrap();
             }
         }
-        assert_eq!(
-            csv.split(|&c| c == b'\n')
-                .next()
-                .map(|h| h.split(|&c| c == b',').count()),
-            csv.split(|&c| c == b'\n')
-                .nth(1)
-                .map(|r| r.split(|&c| c == b',').count()),
-        );
+        let text = String::from_utf8(csv.clone()).unwrap();
+        let fields: Vec<usize> = text.lines().map(|l| l.split(',').count()).collect();
+        assert!(fields.iter().all(|&n| n == fields[0]), "{text}");
         let mut out = Vec::new();
         read(&csv[..], &mut out).unwrap();
         let out = String::from_utf8(out).unwrap();
-        assert!(out.contains("Seconds with every set heard: 5."), "{out}");
-        let one = "the full list (W1) 60.00 / 60.00, without the never-traded (WT) 2.00 / 2.00";
-        assert!(out.contains(one), "{out}");
-        for stat in ["all p90", "btc p99", "quiet p90", "ours p99"] {
-            let head = format!("{stat}: seconds in which W1 is 10 ms or more over its usual: 1");
-            assert!(out.contains(&head), "{out}");
+        for line in [
+            "Seconds with every set heard: 5.",
+            "the full list (ALL) 60.00 / 60.00, without the never-traded (W1) 30.00 / 30.00",
+            "| ALL | 3 | 60.00 | 60.00 | 60.00 | 2.00 |",
+            "| S4 | 3 | 2.00 | 2.00 | 2.00 | 2.00 |",
+            "ours p99: seconds in which W1 is 10 ms or more over its usual: 1",
+            "| S4 | 1 | 2.00 | 0.00 | 0.00 | 0 | 1 |",
+        ] {
+            assert!(out.contains(line), "{line}\n{out}");
         }
-        assert!(
-            out.contains("| S4 | 1 | 2.00 | 0.00 | 0.00 | 0 | 1 |"),
-            "{out}"
-        );
     }
 }

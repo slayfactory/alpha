@@ -177,6 +177,10 @@ mod tests {
             Ok((200, body.into_bytes()))
         }
 
+        fn delete(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
+            panic!("{path}");
+        }
+
         fn post(&mut self, path: &str) -> io::Result<(u16, Vec<u8>)> {
             assert!(!path.contains("order"), "{path}");
             let at = path.find("recvWindow=").or_else(|| path.find("timestamp="));

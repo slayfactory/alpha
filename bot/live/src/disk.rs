@@ -555,6 +555,18 @@ impl Disk {
                     .events
                     .line(format_args!("{at_ns}\talarm\t{what:?}"))
             }
+            Rec::Listed {
+                coin,
+                ms,
+                on,
+                at_ns,
+            } => {
+                let name = self.name(coin.0).to_string();
+                let not = if on { "" } else { "not " };
+                self.day(at_ns)?.events.line(format_args!(
+                    "{at_ns}\tstop list\t{name}\t{not}on the list asked {ms} ms after taken"
+                ))
+            }
             Rec::PositionAsked { coin, at_ns } => {
                 let name = self.name(coin).to_string();
                 self.day(at_ns)?.events.line(format_args!(

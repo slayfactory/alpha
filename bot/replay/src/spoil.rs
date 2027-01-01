@@ -35,7 +35,7 @@ const ROW_SPOILS: [(&str, Spoil); 16] = [
             };
         })
     }),
-    ("coin", |r| with(r, |r| r.coin = "BTCUSDT".to_string())),
+    ("coin", |r| with(r, |r| r.coin = "OTHERUSDT".to_string())),
     ("price +1 step", |r| with(r, |r| r.price += r.step)),
     ("price -1 step", |r| with(r, |r| r.price -= r.step)),
     ("price -1 %", |r| with(r, |r| r.price = r.price / 100 * 99)),
@@ -358,7 +358,7 @@ fn live_spoiled(day: i64, engine: &[Row], bot: &[Row], tape: &mut dyn Tape) -> R
                         Side::Long
                     }
                 }
-                1 => s.coin = "BTCUSDT".to_string(),
+                1 => s.coin = "OTHERUSDT".to_string(),
                 2 => s.extreme += step(&s.coin),
                 3 => s.extreme -= step(&s.coin),
                 4 => s.ms += 1,

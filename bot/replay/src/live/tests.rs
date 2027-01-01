@@ -137,6 +137,19 @@ fn not_crypto_is_named_for_lynusdt_alone() {
 }
 
 #[test]
+fn a_left_out_coin_is_named_and_a_live_send_on_it_is_not() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let table = [send("BTCUSDT", at), send("AUSDT", at + 10)];
+    let mut record = read(&table, NONE);
+    let out = compare_replay(&table, &record, DAY, &mut NoTape, None);
+    assert_eq!(out.unexplained(), 1, "{}", out.text("replay"));
+    record.sends.remove(0);
+    let out = compare_replay(&table, &record, DAY, &mut NoTape, None);
+    assert_eq!(out.unexplained(), 0, "{}", out.text("replay"));
+    assert!(out.text("replay").contains("left out of the live pool"));
+}
+
+#[test]
 fn no_room_is_named_only_where_the_open_lots_fill_the_500() {
     let at = DAY * DAY_MS + 3_600_000;
     // 200 $ filled and open, 200 $ more, then 200 $ that do not fit

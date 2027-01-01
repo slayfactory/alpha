@@ -39,10 +39,15 @@ were, so every start says one `Mode(coin)` that names the first of them. It is n
 6. The drill, one quiet coin: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --dir drill
    --send-orders-to-the-real-exchange`. Each step says «as written»; the first «DIFFERENT» stops with all cancelled and closed. At
    most 45 $ out. It also shows what rests on the exchange for a dead bot: (ix) the `STOP_MARKET` of each side, 10 % off, in the
-   exchange's own list; (xi) flat, no stop left; (x) a `countdownCancelAll` let run out with nothing held: the resting order goes.
+   exchange's own list; (ix-b) the long's stop is cancelled and sent again under its old number: the line says the exchange's
+   code and what the hands did (a number not taken again: they put the stop back under a new one, within 75 s; the long is bare
+   for that long); (xi) flat, no stop left; (x) a `countdownCancelAll` let run out with nothing held: the resting order goes.
    The real countdown takes the coin's stops too (1 January 2027): (ix) looks that none of the hands' runs over them.
    Everything said is in `drill/drill-*.log`.
    **Then stop the safety program and start it with `--clear-the-fired-mark`.**
+   **How old the exchange's list of stops is:** for each stop the log says `on the list asked M ms after taken`, or
+   `not on the list asked M ms after taken` first (the bot: `stop list` lines of `events-*.log` with the coin; the drill: `the list
+   of stops asked M ms after taken, named true/false`); M under 0 = a list asked before the answer already shows it; M near 1 000 with no `not` = the list is under 1 s old.
 7. Kill and restart. In one line. `--leave-a-lot` sends no pulse, so no safety program sells that long: until the start of the
    next command only its stop, 10 % off, holds it. The line kills the safety program to start it with a cleared mark: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --leave-a-lot --dir leave
    --send-orders-to-the-real-exchange; pkill -KILL -x alpha-bot-guard`. A long of 20 $ stays open with its stop. Start the safety

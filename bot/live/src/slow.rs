@@ -13,7 +13,7 @@ use crate::engine::{Cmd, Shared};
 use crate::pack;
 use crate::parse::fixed;
 use crate::sound::{keep, Trip};
-use alpha_bot::types::{usd_of, Px, Qty, Usd, E8};
+use alpha_bot::types::{left_out, usd_of, Px, Qty, Usd, E8};
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::io;
@@ -53,7 +53,7 @@ pub struct Contract {
     pub onboard_ms: i64,
     /// `TRADING` with no settlement date, at the last reading.
     pub trading: bool,
-    /// A perpetual on a crypto coin, quoted in USDT, and not `LYNUSDT`: the only ones traded (В-175, В-356).
+    /// A perpetual on a crypto coin, quoted in USDT, and not left out (`alpha_bot::types::LEFT_OUT`): the only ones traded (В-175, В-356, В-409).
     pub crypto: bool,
 }
 
@@ -97,7 +97,7 @@ pub fn trading(body: &[u8]) -> io::Result<Vec<Contract>> {
                 crypto: s["contractType"] == "PERPETUAL"
                     && s["underlyingType"] == "COIN"
                     && s["quoteAsset"] == "USDT"
-                    && s["symbol"] != "LYNUSDT",
+                    && !s["symbol"].as_str().is_some_and(left_out),
             })
         })
         .collect())
@@ -178,7 +178,7 @@ pub fn offset(address: &Address) -> io::Result<(i64, i64)> {
     Ok(best)
 }
 
-/// The names the feed asks for: a contract our rules never trade (`crypto`, В-175, В-356) is not listened to. The coin table,
+/// The names the feed asks for: a contract our rules never trade (`crypto`, В-175, В-356, В-409) is not listened to. The coin table,
 /// and with it each coin's index, holds every contract.
 pub fn heard(table: &[Contract]) -> Vec<String> {
     let traded = table.iter().filter(|c| c.crypto);
@@ -452,8 +452,9 @@ mod tests {
             )
         };
         let body = format!(
-            r#"{{"symbols":[{},{},{},{},{}]}}"#,
+            r#"{{"symbols":[{},{},{},{},{},{}]}}"#,
             one("AUSDT", "PERPETUAL", "COIN", "USDT"),
+            one("BTCUSDT", "PERPETUAL", "COIN", "USDT"),
             one("LYNUSDT", "PERPETUAL", "COIN", "USDT"),
             one("AUSDC", "PERPETUAL", "COIN", "USDC"),
             one("BTCDOMUSDT", "PERPETUAL", "INDEX", "USDT"),
@@ -464,7 +465,7 @@ mod tests {
             .into_iter()
             .map(|c| (c.name, c.crypto))
             .collect();
-        assert_eq!(got.len(), 5, "all are fed");
+        assert_eq!(got.len(), 6, "all have a place in the table");
         assert!(got
             .iter()
             .all(|(name, crypto)| *crypto == (name == "AUSDT")));

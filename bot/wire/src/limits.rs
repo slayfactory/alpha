@@ -109,6 +109,11 @@ impl Limits {
         self.held_until = self.held_until.max(until_ms);
     }
 
+    /// How much of a hold is left, ms.
+    pub fn held_ms(&self, now_ms: i64) -> i64 {
+        self.held_until.saturating_sub(now_ms).max(0)
+    }
+
     /// The counts of a reply's `rateLimits` (they hold the orders of every program on the account).
     pub fn told(&mut self, ten_s: Option<u32>, minute: Option<u32>, now_ms: i64) {
         if let Some(n) = ten_s {

@@ -355,6 +355,50 @@ pub fn usd_of(px: Px, qty: Qty) -> Usd {
     i64::try_from(v).unwrap_or(i64::MAX)
 }
 
+/// Crypto perpetuals in USDT that are not traded: `LYNUSDT` (В-356), and those over 10 M$ a day that gave no trade in February -
+/// December 2026 and no blow of 5 % but in the market's flash of 22 August, while they filled half of a burst (В-409).
+/// The bot neither hears nor trades them; its comparison names a blow of theirs by the coin.
+pub const LEFT_OUT: [&str; 34] = [
+    "LYNUSDT",
+    "BTCUSDT",
+    "ETHUSDT",
+    "SOLUSDT",
+    "HYPEUSDT",
+    "XRPUSDT",
+    "BNBUSDT",
+    "DOGEUSDT",
+    "1000PEPEUSDT",
+    "ADAUSDT",
+    "SUIUSDT",
+    "LINKUSDT",
+    "AVAXUSDT",
+    "ONDOUSDT",
+    "LTCUSDT",
+    "ARBUSDT",
+    "BCHUSDT",
+    "INJUSDT",
+    "ALGOUSDT",
+    "PROVEUSDT",
+    "PAXGUSDT",
+    "XLMUSDT",
+    "DOTUSDT",
+    "XMRUSDT",
+    "1000SHIBUSDT",
+    "HBARUSDT",
+    "FETUSDT",
+    "TRXUSDT",
+    "OPUSDT",
+    "APTUSDT",
+    "ETCUSDT",
+    "AVNTUSDT",
+    "ZENUSDT",
+    "JUPUSDT",
+];
+
+pub fn left_out(coin: &str) -> bool {
+    LEFT_OUT.contains(&coin)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

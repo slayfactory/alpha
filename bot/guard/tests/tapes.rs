@@ -625,3 +625,22 @@ fn a_bare_refusal_of_the_time_holds_no_sale_long() {
         assert!(w.sold_after() <= 2_600, "{status}: {}", w.sold_after());
     }
 }
+
+/// The clock off and the time refused for a minute: the sale does not wait for it, a close asks a wider window and other times.
+#[test]
+fn a_clock_off_with_the_time_refused_sells_at_once() {
+    for by in [-100_000, -50_000, -4_000, 1_100, 3_000, 50_000, 100_000] {
+        let mut w = W::new(|x| {
+            x.pos = vec![A];
+            let mut refused = fault("/fapi/v1/time", 0, 600_000, u32::MAX, 429);
+            refused.retry_after = Some(60);
+            x.faults.push(refused);
+        });
+        w.run(5_040, true, &[b"AUSDT"]);
+        w.step = by;
+        w.run(2_000, true, &[b"AUSDT"]);
+        w.run(20_000, false, &[]);
+        assert!(w.x.borrow().pos.is_empty(), "{by}: not sold");
+        assert!(w.sold_after() <= 7_000, "{by}: {}", w.sold_after());
+    }
+}

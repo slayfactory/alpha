@@ -10,8 +10,9 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::io::{self, Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::channel;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use alpha_bot::types::{Act, Coin, Kind, Order, OrderId, Side, E8, NS_IN_MS};
@@ -23,8 +24,8 @@ use alpha_bot_hands::{Hands, Tick, Told};
 use alpha_bot_net::clock::{mono_ns, now_ns, pin};
 use alpha_bot_net::conn::Conn;
 use alpha_bot_wire::json::{self, Val};
-use alpha_bot_wire::recover::List;
-use alpha_bot_wire::{Coins, Contract, Symbol};
+use alpha_bot_wire::recover::{self, List};
+use alpha_bot_wire::{Coins, Contract, Symbol, Writer};
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
 use rustls::{ClientConfig, RootCertStore, ServerConfig, ServerConnection, StreamOwned};
 
@@ -568,4 +569,116 @@ fn a_hanging_list_holds_no_connection() {
         failed.is_some_and(|d| d < Duration::from_secs(5)),
         "{failed:?}"
     );
+}
+
+/// A list that hangs holds no question about the exchange's time: a stop refused for its stamp waits for that answer.
+#[test]
+fn a_hanging_list_holds_no_time() {
+    let (port, tls) = server(|mut t| {
+        let head = request(&mut t).unwrap_or_default();
+        if head.contains("/fapi/v1/time") {
+            let body = r#"{"serverTime":1}"#;
+            let n = body.len();
+            let _ = write!(t, "HTTP/1.1 200 OK\r\nContent-Length: {n}\r\n\r\n{body}");
+            let _ = t.flush();
+        }
+        std::thread::sleep(Duration::from_secs(60));
+    });
+    let host = ("127.0.0.1".to_string(), port);
+    let hosts = Hosts {
+        api: host.clone(),
+        stream: host.clone(),
+        rest: host,
+        tls,
+    };
+    let mut m = Maker::start(hosts, b"MADEUPKEY").unwrap();
+    let list = Text::new(b"/fapi/v1/openOrders?x").unwrap();
+    let time = Text::new(b"/fapi/v1/time").unwrap();
+    let t = Instant::now();
+    assert!(m.want(Want::Get(List::OpenOrders, list, 1)));
+    assert!(m.want(Want::Rest {
+        post: false,
+        path: time,
+        key: 1 << 30,
+        at_ms: 0,
+        queued: t,
+    }));
+    let mut told = None;
+    while told.is_none() && t.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(5));
+        if let Some(Got::Rest { .. }) = m.got() {
+            told = Some(t.elapsed());
+        }
+    }
+    assert!(told.is_some_and(|d| d < Duration::from_secs(1)), "{told:?}");
+}
+
+/// A kept connection that died holds a list's first try for a while: the second one is signed again as it leaves, not sent with
+/// the time of its queueing.
+#[test]
+fn a_list_asked_again_is_signed_when_it_leaves() {
+    const DEAD_MS: u64 = 1_200;
+    let seen: Arc<Mutex<Vec<(u32, String)>>> = Arc::default();
+    let (connections, paths) = (Arc::new(AtomicU32::new(0)), seen.clone());
+    let (port, tls) = server(move |mut t| {
+        let conn = connections.fetch_add(1, Ordering::Relaxed);
+        loop {
+            let Ok(head) = request(&mut t) else {
+                return;
+            };
+            let path = head.split(' ').nth(1).unwrap_or_default().to_string();
+            let asked = {
+                let mut paths = paths.lock().unwrap();
+                paths.push((conn, path));
+                paths.len()
+            };
+            // the second request is not answered: its connection dies under it
+            if asked == 2 {
+                std::thread::sleep(Duration::from_millis(DEAD_MS));
+                return;
+            }
+            let _ = t.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n[]");
+            let _ = t.flush();
+        }
+    });
+    let host = ("127.0.0.1".to_string(), port);
+    let hosts = Hosts {
+        api: host.clone(),
+        stream: host.clone(),
+        rest: host,
+        tls,
+    };
+    let writer = Writer::new(1, made_key::account());
+    let account = Box::leak(Box::new(made_key::account()));
+    let mut m = Maker::start(hosts, made_key::api_key()).unwrap();
+    m.signer(account);
+    let mut out = Vec::new();
+    let now = u64::try_from(wall_ms()).unwrap();
+    recover::open_orders(&writer, now, &mut out);
+    let path = Text::new(&out).unwrap();
+    let mut answered = 0;
+    for round in 1..=2 {
+        assert!(m.want(Want::Get(List::OpenOrders, path, round)));
+        let t = Instant::now();
+        while answered < round && t.elapsed() < Duration::from_secs(10) {
+            std::thread::sleep(Duration::from_millis(5));
+            if let Some(Got::List(..)) = m.got() {
+                answered += 1;
+            }
+        }
+    }
+    assert_eq!(answered, 2);
+    let seen = seen.lock().unwrap();
+    let last = seen.last().unwrap();
+    assert!(last.0 > 0, "{seen:?}");
+    let time = |path: &str| {
+        let after = path.split("timestamp=").nth(1).unwrap();
+        after.split('&').next().unwrap().parse::<u64>().unwrap()
+    };
+    assert!(
+        time(&last.1) >= now + DEAD_MS,
+        "{} queued at {now}",
+        time(&last.1)
+    );
+    made_key::check_rest(&last.1, wall_ms()).expect("the signature");
 }

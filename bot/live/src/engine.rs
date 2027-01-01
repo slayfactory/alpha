@@ -199,6 +199,13 @@ pub enum Rec {
         what: Trouble,
         at_ns: i64,
     },
+    /// How old the exchange's list of stops was.
+    Listed {
+        coin: Coin,
+        ms: i64,
+        on: bool,
+        at_ns: i64,
+    },
     /// The core asked what the account holds: the simulator keeps no account, so nothing answers.
     PositionAsked {
         coin: u16,
@@ -283,6 +290,15 @@ impl Sink for Ring<'_> {
 
     fn alarm(&mut self, what: Trouble, at: i64) {
         self.push(Rec::Alarm { what, at_ns: at });
+    }
+
+    fn listed(&mut self, coin: Coin, ms: i64, on: bool, at: i64) {
+        self.push(Rec::Listed {
+            coin,
+            ms,
+            on,
+            at_ns: at,
+        });
     }
 }
 

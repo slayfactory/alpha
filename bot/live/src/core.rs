@@ -19,6 +19,8 @@ pub trait Sink {
     /// `why` = the core's reason of a send refused `Blind`.
     fn note(&mut self, note: Note, why: Option<Blind>, at: Ns);
     fn alarm(&mut self, what: Trouble, at: Ns);
+    /// How old the exchange's list of stops was (`bot/hands`, `Told::Listed`).
+    fn listed(&mut self, coin: Coin, ms: i64, on: bool, at: Ns);
 }
 
 use alpha_bot::coin::Rules;
