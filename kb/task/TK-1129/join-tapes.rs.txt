@@ -1,0 +1,1427 @@
+// TK-1129 verifier, 1 January 2027: the tapes of the joined program (record tk1129-verifier-2027-01-01-join.md), head 69d9dc6b5.
+// Not built by the crate. doors.rs = an example of bot/replay; mex.rs = an example of bot/live (needs bot/guard/tests/fake); jv_tail.rs = appended to bot/live/tests/join.rs;
+// lg_*.rs = the tapes L1 - L7 of tk1129-verifier-2026-12-31-live-guard.md on today's interfaces; *.py drive the built binaries on srv.
+
+
+// ===== doors.rs
+//! Verifier (join, item 2): one day of the whole market through three doors with one set of settings: the replay's loop (`drive::run`),
+//! the dry form (`Dry` on the exchange's stamps) and the live form (`Live`: core + hands) against the made exchange, 4 ms each way.
+//! doors <store> <yyyy-mm-dd> <flat|rule> <out dir>
+#[path = "../../guard/tests/fake/mod.rs"]
+mod fake;
+
+use alpha_bot::coin::Rules;
+use alpha_bot::main_loop::{Bot, Settings};
+use alpha_bot::sim::{NoBook, Road, Sim};
+use alpha_bot::size;
+use alpha_bot::types::{Coin, Event, Out, Print, Side, Timed, E8, NS_IN_MS};
+use alpha_bot_hands::link::{Got, Link, Maker, Want};
+use alpha_bot_hands::pulse::NoGuard;
+use alpha_bot_hands::state::State;
+use alpha_bot_hands::{Hands, Trouble};
+use alpha_bot_live::core::{Core, Dry, LiveCore, Sink};
+use alpha_bot_live::live::{Keep, Live, Waited};
+use alpha_bot_live::trades::{Row, What};
+use alpha_bot_replay::drive::{self, Meta};
+use alpha_bot_replay::rows::RowKind;
+use alpha_bot_replay::tape;
+use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
+use fake::Exchange;
+use std::collections::{BTreeMap, VecDeque};
+use std::fmt::Write as _;
+use std::io;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Instant;
+
+type X = Arc<Mutex<Exchange>>;
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap()
+}
+struct L(X, Option<usize>);
+impl Waited for L {
+    fn waited(&self) -> Option<std::os::fd::RawFd> {
+        None
+    }
+}
+impl Link for L {
+    fn send(&mut self, text: &[u8]) -> io::Result<()> {
+        lock(&self.0).send(self.1.unwrap(), std::str::from_utf8(text).unwrap());
+        Ok(())
+    }
+    fn ping(&mut self) -> io::Result<()> {
+        if let Some(c) = self.1 {
+            lock(&self.0).ping(c);
+        }
+        Ok(())
+    }
+    fn poll(&mut self, mut on: impl FnMut(&[u8])) -> io::Result<bool> {
+        let got = {
+            let mut x = lock(&self.0);
+            match self.1 {
+                Some(c) => x.receive(c),
+                None => {
+                    let now = x.now;
+                    x.events().map(|mut e| {
+                        if now % 500 == 0 {
+                            e.push("{\"e\":\"pong\"}".into());
+                        }
+                        e
+                    })
+                }
+            }
+        };
+        let got = got.ok_or(io::ErrorKind::ConnectionReset)?;
+        for t in &got {
+            on(t.as_bytes());
+        }
+        Ok(!got.is_empty())
+    }
+}
+struct M(X, VecDeque<(i64, Want)>);
+impl Maker for M {
+    type Link = L;
+    fn want(&mut self, what: Want) -> bool {
+        let wait = if matches!(what, Want::Get(..) | Want::Rest { .. }) { 10 } else { 20 };
+        let due = lock(&self.0).now + wait;
+        self.1.push_back((due, what));
+        true
+    }
+    fn got(&mut self) -> Option<Got<L>> {
+        if self.1.is_empty() {
+            return None;
+        }
+        let now = lock(&self.0).now;
+        let at = self.1.iter().position(|a| a.0 <= now)?;
+        let (_, want) = self.1.remove(at)?;
+        let mut x = lock(&self.0);
+        Some(match want {
+            Want::Api(i) => {
+                let c = x.connect();
+                Got::Api(i, L(self.0.clone(), Some(c)))
+            }
+            Want::Stream(_) => {
+                x.open_stream();
+                Got::Stream(L(self.0.clone(), None))
+            }
+            Want::Get(list, path, round) => {
+                let (s, body) = x.rest("GET", std::str::from_utf8(path.as_bytes()).unwrap());
+                assert_eq!(s, 200);
+                Got::List(list, round, body.into_bytes())
+            }
+            Want::Rest { post, path, key } => {
+                let m = if post { "POST" } else { "DELETE" };
+                let status = x.rest(m, std::str::from_utf8(path.as_bytes()).unwrap()).0;
+                Got::Rest { key, post, status, code: if status == 200 { 0 } else { -1 } }
+            }
+        })
+    }
+}
+#[derive(Clone, Default)]
+struct Saved(Arc<Mutex<Option<State>>>);
+impl Keep for Saved {
+    fn offer(&mut self, s: &State) -> bool {
+        *lock(&self.0) = Some(*s);
+        true
+    }
+    fn last(&mut self, s: &State) -> io::Result<()> {
+        *lock(&self.0) = Some(*s);
+        Ok(())
+    }
+}
+#[derive(Default)]
+struct Log {
+    alarms: BTreeMap<String, u32>,
+    notes: Vec<String>,
+}
+impl Sink for Log {
+    fn note(&mut self, n: alpha_bot::types::Note, why: Option<alpha_bot::main_loop::Blind>, at: i64) {
+        let t = format!("{n:?}");
+        if t.starts_with("Bounce") && t.contains("Err(") {
+            self.notes.push(format!("{}\t{t}\t{why:?}", at / NS_IN_MS));
+        }
+    }
+    fn alarm(&mut self, what: Trouble, at: i64) {
+        let t = format!("{what:?}");
+        let k: String = t.chars().take_while(|c| c.is_alphanumeric()).collect();
+        *self.alarms.entry(k).or_default() += 1;
+        self.notes.push(format!("{}\tALARM {t}", at / NS_IN_MS));
+    }
+}
+fn account() -> Account {
+    let mut der = vec![0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20];
+    der.extend([7; 32]);
+    Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap()
+}
+
+/// kind, coin, side, ms, px, qty, send_ms, how
+type R = (char, usize, char, i64, i64, i64, i64, String);
+fn side(s: Side) -> char {
+    if s == Side::Long { 'L' } else { 'S' }
+}
+fn of(r: &Row) -> R {
+    let k = match r.what {
+        What::Send => 's',
+        What::Refused => 'r',
+        What::Fill => 'f',
+        What::Exit => 'x',
+    };
+    (k, usize::from(r.coin), side(r.side), r.ms, r.px, r.qty, r.send_ms, r.flags.to_string())
+}
+fn write(path: &str, rows: &[R], names: &[String]) {
+    let mut t = String::new();
+    for r in rows {
+        writeln!(t, "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}", r.0, names[r.1], r.2, r.3, r.4, r.5, r.6, r.7).unwrap();
+    }
+    std::fs::write(path, t).unwrap();
+}
+
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let (store, day, how, out) = (std::path::PathBuf::from(&a[1]), tape::day_of(&a[2]).unwrap(), a[3].as_str(), &a[4]);
+    let size: size::Settings = if how == "flat" {
+        alpha_bot_live::settings::sizes(20, 420)
+    } else {
+        size::Settings::default()
+    };
+    let t0 = Instant::now();
+    let coins = tape::coins(&store).unwrap();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let got: Mutex<Vec<(usize, tape::CoinDay)>> = Mutex::new(Vec::new());
+    std::thread::scope(|s| {
+        for _ in 0..3 {
+            s.spawn(|| loop {
+                let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let Some(c) = coins.get(i) else { return };
+                if let Some(d) = tape::load(&store, c, Coin(0), day) {
+                    lock(&got).push((i, d));
+                }
+            });
+        }
+    });
+    let mut got = got.into_inner().unwrap();
+    got.sort_by_key(|g| g.0);
+    let (mut names, mut metas, mut rules, mut prints) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for (i, d) in got {
+        if Symbol::new(coins[i].as_bytes()).is_none() || !d.whole || d.lot <= 0 {
+            continue;
+        }
+        let id = Coin(names.len() as u16);
+        names.push(coins[i].clone());
+        metas.push(Meta { coin: coins[i].clone(), step: d.step, lot: d.lot });
+        rules.push(Rules::new(d.step, d.lot, 5 * E8, true, false, Some(d.step)));
+        prints.extend(d.prints.into_iter().map(|p| Print { coin: id, ..p }));
+    }
+    prints.sort_by_key(|p| p.t_ms);
+    let n = names.len();
+    let span = day * 86_400_000..(day + 1) * 86_400_000;
+    println!("{} {how}: {n} coins, {} prints, loaded in {:.0} s", a[2], prints.len(), t0.elapsed().as_secs_f64());
+
+    // door 1: the replay's loop
+    let t0 = Instant::now();
+    let set = |live: bool| Settings {
+        size,
+        silence_ms: live.then_some(1_000),
+        bar_close_ms: if live { 5 } else { 0 },
+        ..Settings::default()
+    };
+    let mut sim = Sim::new(Road::default(), NoBook, Vec::new());
+    let mut bot = Bot::new(set(false), &rules);
+    let rows = drive::run(&mut bot, &mut sim, 0, &metas, &prints, span.clone(), None).unwrap();
+    let at: BTreeMap<&str, usize> = names.iter().enumerate().map(|(i, n)| (n.as_str(), i)).collect();
+    let r1: Vec<R> = rows
+        .iter()
+        .filter_map(|r| {
+            let k = match r.kind {
+                RowKind::Send => 's',
+                RowKind::Refused => 'r',
+                RowKind::Fill => 'f',
+                RowKind::Exit => 'x',
+                RowKind::NoSend => 'n',
+            };
+            Some((k, *at.get(r.coin.as_str())?, side(r.side), r.ms, r.price, r.coins, r.send_ms, r.flags.clone()))
+        })
+        .collect();
+    write(&format!("{out}/{}-{how}-replay.tsv", a[2]), &r1, &names);
+    println!("replay: {} sends, {:.0} s, deposit left {:?}", r1.iter().filter(|r| r.0 == 's').count(), t0.elapsed().as_secs_f64(), bot.risk());
+
+    // door 2: the dry form
+    let t0 = Instant::now();
+    let mut dry = Dry::sized(n, Default::default(), None, size);
+    for (i, r) in rules.iter().enumerate() {
+        dry.rules(Coin(i as u16), *r, false);
+    }
+    dry.past_in();
+    let (mut r2, mut o): (Vec<R>, Out) = (Vec::new(), Out::default());
+    let mut give = |dry: &mut Dry, at: i64, ev: Event, o: &mut Out| {
+        o.clear();
+        dry.on(Timed { at, ev }, o);
+        assert!(!o.spilt);
+        while let Some(r) = dry.row() {
+            if span.contains(&r.send_ms) {
+                r2.push(of(&r));
+            }
+        }
+    };
+    for p in &prints {
+        let at = (p.t_ms + 4) * NS_IN_MS;
+        dry.stamp(p.t_ms);
+        let mut k = 0;
+        while dry.deadline().is_some_and(|d| d <= at) {
+            give(&mut dry, at, Event::Clock, &mut o);
+            k += 1;
+            assert!(k < 100_000);
+        }
+        give(&mut dry, at, Event::Print(*p), &mut o);
+    }
+    write(&format!("{out}/{}-{how}-dry.tsv", a[2]), &r2, &names);
+    println!("dry: {} sends, {:.0} s, {:?}", r2.iter().filter(|r| r.0 == 's').count(), t0.elapsed().as_secs_f64(), LiveCore::risk(&dry));
+
+    let hear: i64 = std::env::var("HEAR").map_or(4, |v| v.parse().unwrap());
+    // door 3: the live form
+    let t0 = Instant::now();
+    let first = prints[0].t_ms;
+    let mut x = Exchange::new(names.clone(), 1);
+    x.now = first - 1;
+    x.road = 4;
+    let x = Arc::new(Mutex::new(x));
+    let table = Coins::new(
+        metas.iter().map(|m| Contract { symbol: Symbol::new(m.coin.as_bytes()).unwrap(), tick: m.step, step: m.lot }).collect(),
+    );
+    let hands = Hands::new(7, account(), table, M(x.clone(), VecDeque::new()), NoGuard, None);
+    let saved = Saved::default();
+    let mut live = Live::new(n, n, Bot::new(set(true), &vec![Rules::default(); n]), hands, None, saved);
+    live.one_clock();
+    for (i, r) in rules.iter().enumerate() {
+        LiveCore::rules(&mut live, Coin(i as u16), *r, false);
+    }
+    live.past_in();
+    let mut log = Log::default();
+    let mut r3: Vec<R> = Vec::new();
+    let (mut a0, mut a1) = (0, 0);
+    let last = prints.last().unwrap().t_ms;
+    let mut worst = 0;
+    for t in first..=last + 10 {
+        {
+            let mut x = lock(&x);
+            x.advance(t);
+            while a0 < prints.len() && prints[a0].t_ms <= t {
+                x.print(usize::from(prints[a0].coin.0), prints[a0].px);
+                a0 += 1;
+            }
+        }
+        let at = t * NS_IN_MS;
+        if t % 100 == 0 {
+            live.clock(true, NS_IN_MS);
+        }
+        let clocks = |live: &mut Live<M, NoGuard, Saved>, o: &mut Out, log: &mut Log| {
+            let mut k = 0;
+            while live.deadline().is_some_and(|d| d <= at) && k < 1_000 {
+                o.clear();
+                live.on(Timed { at, ev: Event::Clock }, o);
+                for note in o.notes() {
+                    log.note(*note, None, at);
+                }
+                k += 1;
+            }
+        };
+        while a1 < prints.len() && prints[a1].t_ms + hear <= t {
+            live.stamp(prints[a1].t_ms);
+            clocks(&mut live, &mut o, &mut log);
+            o.clear();
+            live.on(Timed { at, ev: Event::Print(prints[a1]) }, &mut o);
+            assert!(!o.spilt);
+            for note in o.notes() {
+                log.note(*note, None, at);
+            }
+            a1 += 1;
+        }
+        clocks(&mut live, &mut o, &mut log);
+        live.turn(at, &mut log);
+        while let Some(r) = live.row() {
+            if span.contains(&r.send_ms) {
+                r3.push(of(&r));
+            }
+        }
+        worst = worst.max(live.rig.hands.ledger().open().count());
+    }
+    write(&format!("{out}/{}-{how}-live.tsv", a[2]), &r3, &names);
+    std::fs::write(format!("{out}/{}-{how}-live-notes.tsv", a[2]), log.notes.join("\n")).unwrap();
+    {
+        let x = lock(&x);
+        println!(
+            "live: {} sends, {:.0} s, {:?}; the exchange: orders {}, entries {}, flat {}, most out {:.2} $, stops placed {} hit {}, alarms {:?}, most orders at once {worst}",
+            r3.iter().filter(|r| r.0 == 's').count(),
+            t0.elapsed().as_secs_f64(),
+            live.rig.core.bot.risk(),
+            x.orders.len(),
+            x.orders.iter().filter(|o| o.buy == o.long).count(),
+            x.flat(),
+            x.most_cost as f64 / 1e8,
+            x.stops_placed,
+            x.stops_hit,
+            log.alarms
+        );
+    }
+
+    // lot by lot
+    for (name, other) in [("dry", &r2), ("live", &r3)] {
+        type T = BTreeMap<(usize, char, i64), Vec<R>>;
+        let lots = |rows: &[R]| -> T {
+            let mut m = T::new();
+            for r in rows.iter().filter(|r| "sfxr".contains(r.0)) {
+                m.entry((r.1, r.2, r.6)).or_default().push(r.clone());
+            }
+            m
+        };
+        let (a, b) = (lots(&r1), lots(other));
+        let (mut same_send, mut same_all, mut only_a, mut only_b, mut diff) = (0, 0, 0, 0, String::new());
+        let pick = |v: &[R], k: char| -> Vec<(i64, i64, i64)> { v.iter().filter(|r| r.0 == k).map(|r| (r.3, r.4, r.5)).collect() };
+        for (k, v) in &a {
+            let Some(w) = b.get(k) else {
+                only_a += 1;
+                writeln!(diff, "only replay {} {} {}", names[k.0], k.1, k.2).unwrap();
+                continue;
+            };
+            let send = pick(v, 's') == pick(w, 's');
+            same_send += u32::from(send);
+            let all = send && pick(v, 'f') == pick(w, 'f') && pick(v, 'x') == pick(w, 'x');
+            same_all += u32::from(all);
+            if !all {
+                let show = |v: &[R]| -> String { v.iter().map(|r| format!(" {}{}@{}x{}{}", r.0, r.3 - k.2, r.4, r.5, if r.0 == 'x' { format!("({})", r.7) } else { String::new() })).collect() };
+                writeln!(diff, "{} {} {}\n   replay{}\n   {name}  {}", names[k.0], k.1, k.2, show(v), show(w)).unwrap();
+            }
+        }
+        for k in b.keys().filter(|k| !a.contains_key(k)) {
+            only_b += 1;
+            writeln!(diff, "only {name} {} {} {}", names[k.0], k.1, k.2).unwrap();
+        }
+        println!("replay / {name}: sends {} / {}, the same order {same_send}, the same to the last closed piece {same_all}, only replay {only_a}, only {name} {only_b}", a.len(), b.len());
+        std::fs::write(format!("{out}/diff-{day}-{how}-{name}.txt"), diff).unwrap();
+    }
+}
+
+// ===== mex.rs
+//! Verifier (join, items 3 and 5): a made exchange as a process on loopback for the real binaries: HTTPS lists, the feed, the order road,
+//! the account's stream, the archive; its own count of orders and positions judges. Wall clock, optionally shifted.
+//! mex <port> <cert.der> <coins> <clock shift, ms>; commands, one a line, on <port + 1>.
+#[path = "../../guard/tests/fake/mod.rs"]
+mod fake;
+use alpha_bot::types::E8;
+use fake::Exchange;
+use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
+use rustls::{ServerConfig, ServerConnection};
+use std::collections::HashMap;
+use std::io::{self, BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+const TICK: i64 = 1_000;
+#[derive(Clone)]
+struct C { name: String, tick: i64, kind: &'static str, under: &'static str, quote: &'static str, onboard: i64, status: &'static str, lev: i64, cross: bool, id: u64, blow: i64, at: usize, skip: u64 }
+struct W { x: Exchange, coins: Vec<C>, shift: i64, hedge: bool, subs: Vec<Sender<Arc<Vec<u8>>>>, mute: i64, jam: i64, held: Vec<Arc<Vec<u8>>>, archive: bool, rest: HashMap<String, u64>, rest_slow: i64, lines: Vec<String>, feed_ms: i64, time_off: bool, most_open: usize, late: i64, queue: std::collections::VecDeque<(i64, Arc<Vec<u8>>)>, seen: usize }
+type S = Arc<Mutex<W>>;
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> { m.lock().unwrap_or_else(|e| e.into_inner()) }
+fn wall() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as i64 }
+fn dec(v: i64) -> String { format!("{}.{:08}", v / E8, v % E8) }
+/// Spec 17's trade in steps, ms after the whole minute + 1 s (the entry has 7 ms more to arrive than in the told tape).
+const TOLD: &[(i64, i64, bool)] = &[(-14, 99_000, true), (-1, 102_350, true), (0, 103_510, true), (1, 103_530, true), (1, 96_600, false), (10, 104_000, true), (11, 104_060, true), (12, 104_130, true), (15, 104_338, true), (17, 104_487, true), (23, 100_187, false), (27, 100_100, false), (41, 100_100, false)];
+fn told(k: usize) -> Option<(i64, i64, bool)> {
+    if let Some(t) = TOLD.get(k) { return Some(*t); }
+    let n = (k - TOLD.len()) as i64;
+    let t = 60 + 250 * n;
+    if t > 17_000 { return None; }
+    let mut px = 100_000;
+    for i in 0..n { px = if 53_250 + 250 * i < 56_600 { px - 380 } else { (px + 150).min(96_600) }; }
+    Some((t, px, (53_250 + 250 * n) % 500 == 0))
+}
+fn coin(name: &str) -> C { C { name: name.into(), tick: TICK, kind: "PERPETUAL", under: "COIN", quote: "USDT", onboard: 1_600_000_000_000, status: "TRADING", lev: 10, cross: true, id: 0, blow: 0, at: 0, skip: 0 } }
+fn text(payload: &str) -> Vec<u8> {
+    let mut out = vec![0x81];
+    if payload.len() < 126 { out.push(payload.len() as u8) } else if payload.len() < 65_536 { out.push(126); out.extend((payload.len() as u16).to_be_bytes()) } else { out.push(127); out.extend((payload.len() as u64).to_be_bytes()) }
+    out.extend(payload.as_bytes());
+    out
+}
+impl W {
+    fn now(&self) -> i64 { wall() + self.shift }
+    fn info(&self) -> String {
+        let rows: Vec<String> = self.coins.iter().map(|c| format!(r#"{{"symbol":"{}","contractType":"{}","underlyingType":"{}","quoteAsset":"{}","status":"{}","deliveryDate":4133404800000,"onboardDate":{},"filters":[{{"filterType":"PRICE_FILTER","tickSize":"{}"}},{{"filterType":"LOT_SIZE","stepSize":"0.1"}},{{"filterType":"MIN_NOTIONAL","notional":"5"}},{{"filterType":"MARKET_LOT_SIZE","maxQty":"1000000"}}]}}"#, c.name, c.kind, c.under, c.quote, c.status, c.onboard, dec(c.tick))).collect();
+        format!(r#"{{"symbols":[{}]}}"#, rows.join(","))
+    }
+    fn say(&mut self, l: String) { let t = self.now(); self.lines.push(format!("{t} {l}")); }
+    fn status(&self) -> String {
+        let x = &self.x;
+        let entries = x.orders.iter().filter(|o| o.buy == o.long).count();
+        let held: f64 = x.positions.iter().flat_map(|p| p.iter()).map(|p| p.cost as f64 / 1e8 / 1e8).sum::<f64>();
+        let heldq: Vec<String> = x.positions.iter().enumerate().filter(|p| p.1[0].qty + p.1[1].qty != 0).map(|(i, p)| format!("{}:{}/{}", self.coins[i].name, p[0].qty as f64 / 1e8, p[1].qty as f64 / 1e8)).collect();
+        format!("orders {} entries {} placed {} open {} algos {} (placed {} hit {}) countdowns {} held {:?} cost {held:.2} most {:.2} flat {} guard {} | rest {:?}", x.orders.len(), entries, x.placed, x.orders.iter().filter(|o| o.open()).count(), x.algos.len(), x.stops_placed, x.stops_hit, x.countdowns.len(), heldq, x.most_cost as f64 / 1e8, x.flat(), x.guard_orders, { let mut v: Vec<_> = self.rest.iter().collect(); v.sort(); v })
+    }
+    fn command(&mut self, l: &str) -> String {
+        let a: Vec<&str> = l.split_whitespace().collect();
+        let n = |i: usize| a.get(i).and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
+        let now = self.now();
+        self.say(format!("CMD {l}"));
+        let at = a.get(1).and_then(|c| self.coins.iter().position(|k| k.name == *c));
+        match (a[0], at) {
+            ("status", _) => return self.status(),
+            ("orders", _) => return self.x.orders.iter().map(|o| format!("{} {} {} {} px {} qty {} filled {} {} cost {:.2}", o.client, self.coins[o.coin].name, if o.long { "L" } else { "S" }, if o.buy { "buy" } else { "sell" }, o.px, o.qty, o.filled, o.status, o.cost as f64 / 1e16)).collect::<Vec<_>>().join("\n"),
+            ("log", _) => return self.lines.join("\n"),
+            ("mute", _) => self.mute = now + n(1),
+            ("jam", _) => self.jam = now + n(1),
+            ("late", _) => self.late = n(1),
+            ("hole", Some(i)) => self.coins[i].skip = n(2) as u64,
+            ("blow", Some(i)) => { let m = (now + 15) / 60_000 * 60_000 + 61_000; self.coins[i].blow = m; self.coins[i].at = 0; return format!("blow at {m}"); }
+            ("blowin", Some(i)) => { let m = (now + 15 + 60_000 * n(2)) / 60_000 * 60_000 + 61_000; self.coins[i].blow = m; self.coins[i].at = 0; return format!("blow at {m}"); }
+            ("tick", Some(i)) => self.coins[i].tick = n(2),
+            ("lev", Some(i)) => self.coins[i].lev = n(2),
+            ("isolated", Some(i)) => self.coins[i].cross = false,
+            ("status_of", Some(i)) => self.coins[i].status = "SETTLING",
+            ("list", None) => { let mut c = coin(a[1]); c.onboard = now - 86_400_000 * n(2); self.coins.push(c); self.x.names.push(a[1].into()); self.x.last.push(0); self.x.positions.push(Default::default()); }
+            ("archive", _) => self.archive = n(1) != 0,
+            ("oneway", _) => self.hedge = false,
+            ("cut", _) => { self.x.conns.iter_mut().for_each(|c| c.cut = true); self.x.stream = None; }
+            ("cutfeed", _) => self.subs.clear(),
+            ("restslow", _) => self.rest_slow = n(1),
+            ("shift", _) => self.shift += n(1),
+            _ => return "?".into(),
+        }
+        "ok".into()
+    }
+    /// One turn of the made market.
+    fn turn(&mut self) {
+        let now = self.now();
+        if now <= self.x.now { return; }
+        let from = self.x.now.max(now - 50);
+        for t in from + 1..=now {
+            self.x.advance(t);
+            if t < self.mute { continue; }
+            let mut out: Vec<(usize, i64, bool)> = Vec::new();
+            for (i, c) in self.coins.iter_mut().enumerate() {
+                let telling = c.blow > 0 && t >= c.blow - 100;
+                if !telling && (t + 7 * i as i64) % self.feed_ms == 0 {
+                    // both sides of the book are gone through, so that a drill's entries fill
+                    let side = if (t + 7 * i as i64) / self.feed_ms % 2 == 0 { 3 } else { -3 };
+                    out.push((i, 98_501 + side, side > 0));
+                }
+                while telling {
+                    let Some((ms, px, buy)) = told(c.at) else { c.blow = 0; break };
+                    if c.blow + ms > t { break; }
+                    out.push((i, px, buy));
+                    c.at += 1;
+                }
+            }
+            for (i, px, buy) in out {
+                self.x.print(i, px * TICK);
+                let c = &mut self.coins[i];
+                c.id += 1 + std::mem::take(&mut c.skip);
+                let f = Arc::new(text(&format!(r#"{{"stream":"{}@trade","data":{{"e":"trade","E":{t},"T":{t},"s":"{}","t":{},"p":"{}","q":"1000","X":"MARKET","m":{}}}}}"#, c.name.to_lowercase(), c.name, c.id, dec(px * TICK), !buy)));
+                if self.late > 0 { self.queue.push_back((t + self.late, f)); } else { self.held.push(f); }
+            }
+        }
+        while self.queue.front().is_some_and(|q| q.0 <= now) { let q = self.queue.pop_front().unwrap(); self.held.push(q.1); }
+        if now >= self.jam {
+            for f in std::mem::take(&mut self.held) { self.subs.retain(|s| s.send(f.clone()).is_ok()); }
+        }
+        while self.seen < self.x.orders.len() {
+            let o = &self.x.orders[self.seen];
+            let l = format!("ORDER {} {} {} {} px {} qty {} {}", o.client, self.coins[o.coin].name, if o.long { "L" } else { "S" }, if o.buy == o.long { "ENTRY" } else { "close" }, o.px, o.qty, o.status);
+            self.say(l);
+            self.seen += 1;
+        }
+        self.most_open = self.most_open.max(self.x.orders.iter().rev().take(64).filter(|o| o.open()).count());
+    }
+    fn http(&mut self, method: &str, path: &str) -> (u16, String) {
+        let (p, q) = path.split_once('?').unwrap_or((path, ""));
+        *self.rest.entry(format!("{method} {p}")).or_default() += 1;
+        let par = |k: &str| q.split('&').find_map(|x| x.strip_prefix(k)?.strip_prefix('=')).unwrap_or("").to_string();
+        let now = self.now();
+        if method != "GET" { self.say(format!("REST {method} {}", path.split("&signature").next().unwrap_or(path))); }
+        let i = self.coins.iter().position(|c| c.name == par("symbol"));
+        match (method, p) {
+            ("GET", "/fapi/v1/time") => (200, format!(r#"{{"serverTime":{now}}}"#)),
+            ("GET", "/fapi/v1/exchangeInfo") => (200, self.info()),
+            ("GET", "/fapi/v1/klines") => {
+                let m = now / 60_000 * 60_000;
+                let rows: Vec<String> = (0..241).rev().map(|k| { let o = m - k * 60_000; format!(r#"[{o},"0.98501","0.98501","0.98501","0.98501","9",{},"9",5,"1","1","0"]"#, o + 59_999) }).collect();
+                (200, format!("[{}]", rows.join(",")))
+            }
+            ("GET", "/fapi/v1/ticker/price") => (200, format!("[{}]", self.coins.iter().map(|c| format!(r#"{{"symbol":"{}","price":"0.98501"}}"#, c.name)).collect::<Vec<_>>().join(","))),
+            ("GET", "/fapi/v1/ticker/bookTicker") => (200, format!(r#"{{"symbol":"{}","bidPrice":"0.98499","askPrice":"0.98503"}}"#, par("symbol"))),
+            ("GET", "/fapi/v1/positionSide/dual") => (200, format!(r#"{{"dualSidePosition":{}}}"#, self.hedge)),
+            ("POST", "/fapi/v1/positionSide/dual") => { self.hedge = par("dualSidePosition") == "true"; (200, r#"{"code":200,"msg":"success"}"#.into()) }
+            ("POST", "/fapi/v1/leverage") => { if let Some(i) = i { self.coins[i].lev = par("leverage").parse().unwrap_or(0); } (200, "{}".into()) }
+            ("POST", "/fapi/v1/marginType") => { if let Some(i) = i { self.coins[i].cross = par("marginType") == "CROSSED"; } (200, r#"{"code":200,"msg":"success"}"#.into()) }
+            ("GET", "/fapi/v1/symbolConfig") => (200, format!("[{}]", self.coins.iter().filter(|c| par("symbol").is_empty() || par("symbol") == c.name).map(|c| format!(r#"{{"symbol":"{}","marginType":"{}","isAutoAddMargin":"false","leverage":{},"maxNotionalValue":"1000000"}}"#, c.name, if c.cross { "CROSSED" } else { "ISOLATED" }, c.lev)).collect::<Vec<_>>().join(","))),
+            ("GET", "/fapi/v3/balance") => (200, r#"[{"asset":"USDT","availableBalance":"100.0"}]"#.into()),
+            _ if p.starts_with("/data/") => {
+                if !self.archive { return (404, "none".into()); }
+                (200, "ZIP".into())
+            }
+            _ => { let (method, path) = (method.to_string(), path.to_string()); self.x.rest(&method, &path) }
+        }
+    }
+}
+fn zip() -> Vec<u8> {
+    let mut csv = String::from("agg_trade_id,price,quantity,first_trade_id,last_trade_id,transact_time,is_buyer_maker\n");
+    for i in 0..200 { csv += &format!("{i},0.98{:03},1,1,1,1,true\n", 400 + (i * 7) % 90); }
+    let b = csv.as_bytes();
+    let mut z = Vec::new();
+    z.extend(b"PK\x03\x04"); z.extend([0; 22]); z.extend(1u16.to_le_bytes()); z.extend(0u16.to_le_bytes()); z.push(b'a'); z.extend(b);
+    let dir = z.len() as u32;
+    z.extend(b"PK\x01\x02"); z.extend([0; 6]); z.extend(0u16.to_le_bytes()); z.extend([0; 8]); z.extend((b.len() as u32).to_le_bytes()); z.extend((b.len() as u32).to_le_bytes());
+    z.extend(1u16.to_le_bytes()); z.extend([0; 12]); z.extend(0u32.to_le_bytes()); z.push(b'a');
+    z.extend(b"PK\x05\x06"); z.extend([0; 8]); z.extend(0u32.to_le_bytes()); z.extend(dir.to_le_bytes()); z.extend([0; 2]);
+    z
+}
+struct Nb { tls: ServerConnection, sock: TcpStream, buf: Vec<u8> }
+impl Nb {
+    /// `false` = the peer is gone.
+    fn pull(&mut self) -> io::Result<bool> {
+        let mut any = false;
+        loop {
+            match self.tls.read_tls(&mut self.sock) {
+                Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
+                Ok(_) => { self.tls.process_new_packets().map_err(io::Error::other)?; any = true; let mut b = [0u8; 16_384]; loop { match self.tls.reader().read(&mut b) { Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()), Ok(n) => self.buf.extend(&b[..n]), Err(e) if e.kind() == io::ErrorKind::WouldBlock => break, Err(e) => return Err(e) } } }
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => break,
+                Err(e) => return Err(e),
+            }
+        }
+        self.flush()?;
+        Ok(any)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        while self.tls.wants_write() { match self.tls.write_tls(&mut self.sock) { Ok(_) => {} Err(e) if e.kind() == io::ErrorKind::WouldBlock => std::thread::sleep(Duration::from_micros(50)), Err(e) => return Err(e) } }
+        Ok(())
+    }
+    fn send(&mut self, b: &[u8]) -> io::Result<()> { self.tls.writer().write_all(b)?; self.flush() }
+    fn head(&mut self) -> io::Result<Option<String>> {
+        let Some(at) = self.buf.windows(4).position(|w| w == b"\r\n\r\n") else { return Ok(None) };
+        let h: Vec<u8> = self.buf.drain(..at + 4).collect();
+        Ok(Some(String::from_utf8_lossy(&h).into_owned()))
+    }
+    fn frame(&mut self) -> Option<(u8, Vec<u8>)> {
+        let b = &self.buf;
+        if b.len() < 6 { return None; }
+        let (mut n, mut at) = (usize::from(b[1] & 0x7f), 2);
+        if n == 126 { n = usize::from(u16::from_be_bytes([b[2], b[3]])); at = 4; } else if n == 127 { n = u64::from_be_bytes(b.get(2..10)?.try_into().ok()?) as usize; at = 10; }
+        if b.len() < at + 4 + n { return None; }
+        let mask = [b[at], b[at + 1], b[at + 2], b[at + 3]];
+        let op = b[0] & 15;
+        let body = b[at + 4..at + 4 + n].iter().enumerate().map(|(i, v)| v ^ mask[i % 4]).collect();
+        self.buf.drain(..at + 4 + n);
+        Some((op, body))
+    }
+}
+fn serve(s: S, sock: TcpStream, config: Arc<ServerConfig>) -> io::Result<()> {
+    sock.set_nodelay(true)?;
+    sock.set_nonblocking(true)?;
+    let mut c = Nb { tls: ServerConnection::new(config).map_err(io::Error::other)?, sock, buf: Vec::new() };
+    let nap = || std::thread::sleep(Duration::from_micros(150));
+    let head = loop {
+        if !c.pull()? { nap(); }
+        let Some(h) = c.head()? else { continue };
+        if h.contains("pgrade: websocket") { break h; }
+        let mut words = h.split_whitespace();
+        let (method, path) = (words.next().unwrap_or("").to_string(), words.next().unwrap_or("").to_string());
+        let slow = lock(&s).rest_slow;
+        if slow > 0 && !path.starts_with("/fapi/v1/time") { std::thread::sleep(Duration::from_millis(slow as u64)); }
+        let (status, body) = lock(&s).http(&method, &path);
+        let body = if body == "ZIP" { zip() } else { body.into_bytes() };
+        let mut out = format!("HTTP/1.1 {status} X\r\nContent-Length: {}\r\nX-MBX-USED-WEIGHT-1M: 1\r\n\r\n", body.len()).into_bytes();
+        out.extend(body);
+        c.send(&out)?;
+    };
+    c.send(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n")?;
+    let path = head.split_whitespace().nth(1).unwrap_or("").to_string();
+    lock(&s).say(format!("WS {}", path.chars().take(24).collect::<String>()));
+    if path.contains("ws-fapi") {
+        let conn = lock(&s).x.connect();
+        loop {
+            let mut any = c.pull()?;
+            while let Some((op, body)) = c.frame() {
+                any = true;
+                match op { 1 => { let mut w = lock(&s); w.turn(); w.x.send(conn, &String::from_utf8_lossy(&body)); let t = w.x.now; w.x.advance(t); } 9 => { let mut f = vec![0x8a, body.len() as u8]; f.extend(&body); c.send(&f)?; } 8 => return Ok(()), _ => {} }
+            }
+            let got = { let mut w = lock(&s); w.turn(); w.x.receive(conn) };
+            let Some(got) = got else { return Ok(()) };
+            for t in got { any = true; c.send(&text(&t))?; }
+            if !any { nap(); }
+        }
+    } else if path.starts_with("/public/stream") {
+        let (tx, rx): (Sender<Arc<Vec<u8>>>, Receiver<_>) = channel();
+        let mut tx = Some(tx);
+        loop {
+            let mut any = c.pull()?;
+            while let Some((op, body)) = c.frame() {
+                match op { 1 => { c.send(&text(r#"{"result":null,"id":1}"#))?; if let Some(tx) = tx.take() { lock(&s).subs.push(tx); } } 9 => { let mut f = vec![0x8a, body.len() as u8]; f.extend(&body); c.send(&f)?; } 8 => return Ok(()), _ => {} }
+            }
+            loop { match rx.try_recv() { Ok(f) => { any = true; c.send(&f)?; } Err(std::sync::mpsc::TryRecvError::Disconnected) if tx.is_none() => return Ok(()), Err(_) => break } }
+            if !any { nap(); }
+        }
+    } else {
+        lock(&s).x.open_stream();
+        loop {
+            let mut any = c.pull()?;
+            while let Some((op, body)) = c.frame() { if op == 9 { let mut f = vec![0x8a, body.len() as u8]; f.extend(&body); c.send(&f)?; } else if op == 1 { c.send(&text(r#"{"result":[],"id":1}"#))?; } else if op == 8 { return Ok(()); } }
+            let got = lock(&s).x.events();
+            let Some(got) = got else { return Ok(()) };
+            for t in got { any = true; c.send(&text(&t))?; }
+            if !any { nap(); }
+        }
+    }
+}
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let (port, n, shift): (u16, usize, i64) = (a[1].parse().unwrap(), a[3].parse().unwrap(), a[4].parse().unwrap());
+    let made = rcgen::generate_simple_self_signed(vec!["127.0.0.1".into(), "localhost".into()]).unwrap();
+    std::fs::write(&a[2], made.cert.der()).unwrap();
+    let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(made.key_pair.serialize_der()));
+    let config = Arc::new(ServerConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider())).with_safe_default_protocol_versions().unwrap().with_no_client_auth().with_single_cert(vec![made.cert.der().clone()], key).unwrap());
+    let mut coins: Vec<C> = (0..n).map(|i| coin(&format!("C{i:03}USDT"))).collect();
+    let mut odd = |name: &str, kind: &'static str, under: &'static str, quote: &'static str| { let mut c = coin(name); (c.kind, c.under, c.quote) = (kind, under, quote); coins.push(c); };
+    odd("TSLAUSDT", "TRADIFI_PERPETUAL", "EQUITY", "USDT");
+    odd("C000USDC", "PERPETUAL", "COIN", "USDC");
+    odd("LYNUSDT", "PERPETUAL", "COIN", "USDT");
+    let mut x = Exchange::new(coins.iter().map(|c| c.name.clone()).collect(), 1);
+    x.road = 0;
+    x.now = wall() + shift;
+    let feed_ms = std::env::var("FEED_MS").ok().and_then(|v| v.parse().ok()).unwrap_or(100);
+    let s: S = Arc::new(Mutex::new(W { x, coins, shift, hedge: std::env::var_os("ONEWAY").is_none(), subs: vec![], mute: 0, jam: 0, held: vec![], archive: true, rest: HashMap::new(), rest_slow: 0, lines: vec![], feed_ms, time_off: false, most_open: 0, late: 0, queue: Default::default(), seen: 0 }));
+    let l = TcpListener::bind(("127.0.0.1", port)).unwrap();
+    let ctl = TcpListener::bind(("127.0.0.1", port + 1)).unwrap();
+    { let s = s.clone(); std::thread::spawn(move || loop { lock(&s).turn(); std::thread::sleep(Duration::from_micros(200)); }); }
+    { let s = s.clone(); std::thread::spawn(move || for sock in ctl.incoming().flatten() { let mut out = sock.try_clone().unwrap(); for line in BufReader::new(sock).lines().map_while(Result::ok) { let r = if line.trim().is_empty() { String::new() } else { lock(&s).command(line.trim()) }; if writeln!(out, "{r}").is_err() { break; } } }); }
+    println!("ready {:?}", Instant::now().elapsed());
+    for sock in l.incoming().flatten() { let (s, config) = (s.clone(), config.clone()); std::thread::spawn(move || drop(serve(s, sock, config))); }
+}
+
+// ===== jv_tail.rs
+
+// ===== verifier's tapes (join, item 3): the live form in made time
+fn say(s: String) {
+    use std::io::Write as _;
+    let mut f = std::fs::OpenOptions::new().create(true).append(true).open("/root/tk1129-verify-join/jv.out").unwrap();
+    writeln!(f, "{s}").unwrap();
+}
+fn rss() -> u64 {
+    let t = std::fs::read_to_string("/proc/self/statm").unwrap();
+    t.split_whitespace().nth(1).unwrap().parse::<u64>().unwrap() * 4
+}
+impl<C: LiveCore> World<C> {
+    /// Quiet time in steps of 20 ms, a print every 250 ms.
+    fn quiet(&mut self, to: i64, px: Px) {
+        while self.now < to {
+            for k in 0..12 {
+                self.now += 20;
+                lock(&self.x).advance(self.now);
+                self.step(NS_IN_MS / 2);
+                if k % 4 == 0 {
+                    self.guard_turn();
+                }
+            }
+            self.now += 9;
+            self.ms(&[(px, true)]);
+        }
+    }
+    fn told_trade(&mut self, h: i64) {
+        for (ms, px) in [(52_196, 98_501), (53_182, 99_000), (53_195, 102_350), (53_196, 103_510)] {
+            self.at(h + ms, p(px));
+        }
+        self.ms(&[(p(103_530), true), (p(96_600), false)]);
+        for (ms, px) in [(53_199, 104_000), (53_200, 104_060), (53_201, 104_130), (53_204, 104_338)] {
+            self.at(h + ms, p(px));
+        }
+    }
+}
+/// 48 h of made time, a told trade every 40 min, two midnights with new rules, a second of silence every 6 h.
+#[test]
+fn jv_two_days() {
+    let t0 = Instant::now();
+    let (mut w, saved) = live();
+    lock(&w.x).road = 0;
+    let end = START_MS + 48 * 3_600_000;
+    let mut next = START_MS + 1_200_000;
+    let (mut n, mut held, mut allocs_first, mut late) = (0u64, 0u64, 0, Vec::new());
+    let (mut r0, mut day) = (0, START_MS / 86_400_000);
+    let mut silent = 0;
+    while next < end {
+        let h = next - 52_196;
+        w.quiet(h + 51_700, p(98_501));
+        w.at(w.now + 200, p(98_501));
+        if w.now / 86_400_000 != day {
+            day = w.now / 86_400_000;
+            let rules = Rules::new(TICK, E8 / 10, 5 * E8, true, false, Some(TICK));
+            assert!(w.cmds.send(Cmd::Rules { coin: Coin(0), rules, old: false }).is_ok());
+        }
+        let before = w.orders().len();
+        w.told_trade(h);
+        held += u64::from(w.held());
+        n += 1;
+        w.end_the_trade(h);
+        if w.orders().len() == before {
+            late.push(n);
+        }
+        if n == 1 {
+            allocs_first = ASKED.replace(0);
+            r0 = rss();
+        }
+        if n % 9 == 0 {
+            // silence: nothing is printed for 1.5 s
+            w.run_ms(1_500);
+            silent += 1;
+        }
+        // the price comes back a step at a time
+        let mut px = p(96_600);
+        while px < p(98_501) {
+            px += p(20);
+            w.now += 200;
+            lock(&w.x).advance(w.now);
+            w.ms(&[(px.min(p(98_501)), true)]);
+        }
+        next += 2_400_000;
+    }
+    w.quiet(w.now + 20_000, p(98_501));
+    let x = lock(&w.x);
+    let state = lock(&saved.0).map(|s| s.ledger.flat());
+    say(format!(
+        "48h: {:.0} s of wall, trades told {n}, lots opened {held}, trades with no order {late:?}, silences {silent}; allocations of the first thread before the first trade's end {allocs_first}, after {}; ring lost {}; rss {} -> {} KB (the made exchange's lists in it: {} orders); flat {} state flat {state:?} guard fired {} guard orders {}, alarms {:?}, most out {:.2}",
+        t0.elapsed().as_secs_f64(), ASKED.get(), w.shared.ring_lost.load(Relaxed), r0, rss(), x.orders.len(), x.flat(), w.fired, x.guard_orders,
+        { let mut m = std::collections::BTreeMap::new(); for a in &w.told.alarms { *m.entry(format!("{a:?}")).or_insert(0) += 1; } m }, x.most_cost as f64 / 1e16
+    ));
+}
+
+// ===== lg_deaf.rs
+#![cfg(target_os = "linux")]
+
+use alpha_bot_live::conn::Conn;
+use alpha_bot_live::core::NoCore;
+use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
+use alpha_bot_live::parse::Symbols;
+use alpha_bot_live::ring::ring;
+use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
+use rustls::{ClientConfig, RootCertStore, ServerConfig, ServerConnection, StreamOwned};
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::sync::atomic::Ordering::Relaxed;
+use std::sync::mpsc::sync_channel;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+fn frame(id: u64) -> Vec<u8> {
+    let p = format!(r#"{{"stream":"a","data":{{"e":"trade","E":{id},"T":{id},"s":"AUSDT","t":{id},"p":"1.2","q":"10","X":"MARKET","m":false}}}}"#);
+    let mut b = vec![0x81, 126];
+    b.extend_from_slice(&(p.len() as u16).to_be_bytes());
+    b.extend_from_slice(p.as_bytes());
+    b
+}
+/// `talks[i]` = connection `i` goes on talking.
+fn run(talks: &'static [bool]) -> (u32, usize) {
+    let cert = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
+    let der = cert.cert.der().clone();
+    let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(cert.key_pair.serialize_der()));
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let server = Arc::new(ServerConfig::builder_with_provider(provider.clone()).with_safe_default_protocol_versions().unwrap().with_no_client_auth().with_single_cert(vec![der.clone()], key).unwrap());
+    let mut roots = RootCertStore::empty();
+    roots.add(der).unwrap();
+    let client = Arc::new(ClientConfig::builder_with_provider(provider).with_safe_default_protocol_versions().unwrap().with_root_certificates(roots).with_no_client_auth());
+    let listener = TcpListener::bind("localhost:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        let mut held = Vec::new();
+        for &talk in talks {
+            let (sock, _) = listener.accept().unwrap();
+            let mut s = StreamOwned::new(ServerConnection::new(server.clone()).unwrap(), sock);
+            held.push(std::thread::spawn(move || {
+                let (mut request, mut byte) = (Vec::new(), [0u8; 1]);
+                while !request.ends_with(b"\r\n\r\n") { s.read_exact(&mut byte).unwrap(); request.push(byte[0]); }
+                s.write_all(b"HTTP/1.1 101 Switching Protocols\r\n\r\n").unwrap();
+                for id in 1..2_000 {
+                    if id <= 5 || talk { let _ = s.write_all(&frame(id)); let _ = s.flush(); }
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+            }));
+        }
+        for h in held { let _ = h.join(); }
+    });
+    let mut sym = Symbols::default();
+    sym.insert(b"AUSDT").unwrap();
+    let shared = Arc::new(Shared::default());
+    let (producer, mut consumer) = ring::<Rec>(1 << 17);
+    let (cmds, rx) = sync_channel(8);
+    for slot in 0..talks.len() {
+        let conn = Conn::open("localhost", port, "/stream", client.clone(), true).unwrap();
+        assert!(cmds.send(Cmd::Link { slot, conn: Box::new(conn) }).is_ok());
+    }
+    let mut engine = Engine::new(sym, NoCore, producer, shared.clone(), rx, talks.len(), false);
+    let started = Instant::now();
+    let mut prints = 0;
+    while started.elapsed() < Duration::from_secs(20) {
+        if !engine.step() { std::thread::sleep(Duration::from_millis(1)); }
+        while let Some(r) = consumer.pop() { prints += usize::from(matches!(r, Rec::Print(_))); }
+    }
+    (shared.want.load(Relaxed), prints)
+}
+fn out(s: String) {
+    let mut f = std::fs::OpenOptions::new().create(true).append(true).open("/root/tk1129-verify-join/L.out").unwrap();
+    writeln!(f, "{s}").unwrap();
+}
+#[test]
+fn both_silent() { let r = run(&[false, false]); out(format!("D both of 2 connections silent 20 s: slots to replace {:#b}, prints {}", r.0, r.1)); }
+#[test]
+fn one_silent() { let r = run(&[false, true]); out(format!("D one of 2 silent 20 s: slots to replace {:#b}, prints {}", r.0, r.1)); }
+#[test]
+fn a_single_silent() { let r = run(&[false]); out(format!("D the only connection silent 20 s: slots to replace {:#b}, prints {}", r.0, r.1)); }
+
+
+// ===== lg_engine.rs
+
+#[cfg(test)]
+mod lg {
+    //! Verifier's tapes: two connections, one behind, one cut and made again; made time.
+    use super::*;
+    use crate::core::{Core, Dry};
+    use crate::ring::{ring, Consumer};
+
+
+    const MS: i64 = 1_000_000;
+    #[derive(Default)]
+    struct Ear {
+        ids: Vec<(u16, u64)>,
+        holes: usize,
+        gaps: usize,
+        shut: usize,
+        on: bool,
+    }
+    impl Core for Ear {
+        fn on(&mut self, t: Timed, _: &mut Out) {
+            if let Event::Print(p) = t.ev {
+                self.ids.push((p.coin.0, p.id));
+                self.shut += usize::from(self.on);
+            }
+        }
+        fn hole(&mut self, _: Coin, _: i64) {
+            self.holes += 1;
+        }
+    }
+    impl LiveCore for Ear {
+        fn gap(&mut self, _: Coin, on: bool) {
+            self.gaps += usize::from(on && !self.on);
+            self.on = on;
+        }
+    }
+
+    fn out(s: String) {
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open("/root/tk1129-verify-join/L.out").unwrap();
+        writeln!(f, "{s}").unwrap();
+    }
+    fn hub<C: LiveCore>(core: C) -> (Hub<C>, Consumer<Rec>) {
+        let mut sym = Symbols::default();
+        for n in ["AUSDT", "BUSDT"] {
+            sym.insert(n.as_bytes()).unwrap();
+        }
+        let (ring, reader) = ring::<Rec>(1 << 18);
+        let h = Hub {
+            sym,
+            coins: vec![CoinFeed::default(); MAX_COINS].into_boxed_slice(),
+            holed: Vec::with_capacity(MAX_COINS),
+            line: None,
+            sound: Sound::default(),
+            risk: core.risk(),
+            core,
+            out: Out::default(),
+            ring,
+            shared: Arc::new(Shared::default()),
+        };
+        (h, reader)
+    }
+    #[derive(Clone, Copy)]
+    struct T {
+        coin: usize,
+        id: u64,
+        t: i64,
+        /// Steps of 0.00001.
+        px: i64,
+        buy: bool,
+    }
+    fn say<C: LiveCore>(h: &mut Hub<C>, slot: u8, p: T, heard: i64) {
+        let name = ["AUSDT", "BUSDT"][p.coin];
+        let text = format!(
+            r#"{{"stream":"x","data":{{"e":"trade","E":{0},"T":{0},"s":"{name}","t":{1},"p":"{2}.{3:05}","q":"1000","X":"MARKET","m":{4}}}}}"#,
+            p.t, p.id, p.px / 100_000, p.px % 100_000, !p.buy
+        );
+        h.message(slot, text.as_bytes(), Stamp { rx_ns: heard, got_ns: heard });
+    }
+    /// Slot 0 is 4 ms behind the exchange and cut in `cut`; slot 1 is `behind` ms behind it. Both hear every print of `tape`.
+    fn play<C: LiveCore>(h: &mut Hub<C>, tape: &[T], behind: i64, cut: (i64, i64)) {
+        let mut all: Vec<(i64, u8, T)> = Vec::new();
+        for &p in tape {
+            if !(cut.0..cut.1).contains(&p.t) {
+                all.push((p.t + 4, 0, p));
+            }
+            all.push((p.t + behind, 1, p));
+        }
+        all.sort_by_key(|a| (a.0, a.1));
+        let mut now = all[0].0;
+        for (at, slot, p) in all {
+            // the engine's turns: a clock each ms while something is due, the holes every 100 ms
+            while now < at {
+                now += 1;
+                h.due(now * MS);
+                if now % 100 == 0 {
+                    h.holes(now * MS);
+                }
+            }
+            say(h, slot, p, at * MS);
+        }
+        for _ in 0..5_000 {
+            now += 1;
+            h.due(now * MS);
+            if now % 100 == 0 {
+                h.holes(now * MS);
+            }
+        }
+    }
+
+    #[test]
+    fn a_hole_filled_late_is_no_hole_to_the_core() {
+        let t0 = 1_800_000_000_000;
+        let tape: Vec<T> = (0..1_200).map(|i| T { coin: 0, id: 100 + i, t: t0 + 10 * i as i64, px: 100_000, buy: true }).collect();
+        for behind in [4, 50, 900, 1_900, 3_000] {
+            let (mut h, _r) = hub(Ear::default());
+            play(&mut h, &tape, behind, (t0 + 4_000, t0 + 6_000));
+            let given = h.core.ids.len();
+            out(format!(
+                "A other connection {behind} ms behind, 2 s to come back: prints {} given {given} withheld {} holes told {} gaps told {} prints given while the coin is shut by a gap {}",
+                tape.len(), h.shared.withheld.load(Relaxed), h.core.holes, h.core.gaps, h.core.shut
+            ));
+        }
+        // one ms, three prints, the middle one late
+        let (mut h, _r) = hub(Ear::default());
+        for id in [10, 12, 11] {
+            say(&mut h, 0, T { coin: 0, id, t: t0, px: 100_000, buy: true }, (t0 + 5) * MS);
+        }
+        out(format!("A2 ids of one ms heard 10, 12, 11 are given {:?}", h.core.ids));
+    }
+
+    const H: i64 = 1_800_000_000_000;
+    fn blow(late: Option<i64>, cut: (i64, i64), behind: i64) -> String {
+        let mut core = Dry::new(2, Risk::default(), late);
+        let e8 = 100_000_000;
+        core.rules(Coin(0), Rules::new(1_000, e8 / 10, 5 * e8, true, false, Some(1_000)), false);
+        let (mut h, mut r) = hub(core);
+        let mut tape = Vec::new();
+        let mut t = H - 1_100_000;
+        let mut id = 1;
+        let mut put = |coin, t, px, buy| {
+            tape.push(T { coin, id, t, px, buy });
+            id += 1;
+        };
+        while t < H {
+            put(0, t, 98_501, true);
+            t += 250;
+        }
+        // up from 0.985 to 1.10 in 100 ms, back through 1.05 and on
+        for (ms, px, buy) in [
+            (20, 101_000, true), (40, 104_000, true), (60, 107_000, true), (80, 109_000, true), (100, 110_000, true),
+            (130, 109_000, false), (160, 107_500, false), (190, 106_200, false), (220, 105_000, true), (225, 105_000, true),
+            (240, 102_500, false), (260, 102_300, false), (300, 104_000, true), (360, 105_100, true), (400, 105_300, true),
+        ] {
+            put(0, H + ms, px, buy);
+        }
+        let mut a: Vec<T> = tape;
+        for (i, p) in a.iter_mut().enumerate() {
+            p.id = i as u64 + 1;
+        }
+        // the other coin keeps the whole feed alive
+        for i in 0..112_000 {
+            a.push(T { coin: 1, id: i as u64 + 1, t: H - 1_100_000 + 10 * i, px: 100_000, buy: true });
+        }
+        a.sort_by_key(|p| p.t);
+        play(&mut h, &a, behind, cut);
+        let mut v = Vec::new();
+        while let Some(x) = r.pop() {
+            match x {
+                Rec::Note { note: Note::Bounce { sig_ms, reference, extreme, sent, side, .. }, .. } => {
+                    v.push(format!("{side:?} at +{} ms, reference {}, extreme {}, sent {sent:?}", sig_ms - H, reference / 1_000, extreme / 1_000));
+                }
+                Rec::Hole { coin, missing, .. } => v.push(format!("hole of coin {coin}: {missing}")),
+                _ => {}
+            }
+        }
+        format!("{v:?}, withheld {}", h.shared.withheld.load(Relaxed))
+    }
+
+    #[test]
+    fn a_blow_with_its_top_withheld() {
+        let whole = (i64::MAX, i64::MAX);
+        // the connection comes back 0.2 s after the blow began, 2 s after its cut
+        let cut = (H - 1_790, H + 210);
+        for (what, late) in [("exchange's stamps", None), ("live rule, 16 ms", Some(16))] {
+            out(format!("B {what}, nothing cut: {}", blow(late, whole, 4)));
+            out(format!("B {what}, cut 2 s, the other 0.9 s behind: {}", blow(late, cut, 900)));
+        }
+    }
+
+    #[test]
+    fn digits() {
+        let mut sym = Symbols::default();
+        sym.insert(b"AUSDT").unwrap();
+        for (p, q) in [("0.000000123456789", "1"), ("1.5", "92233720369"), ("1.5", "92233720368"), ("1e-7", "1"), ("-1.5", "1"), ("", "1"), ("99999999999.1", "1")] {
+            let text = format!(r#"{{"data":{{"e":"trade","E":1,"T":1,"s":"AUSDT","t":5,"p":"{p}","q":"{q}","X":"MARKET","m":true}}}}"#);
+            out(format!("C px {p:?} qty {q}: {:?}", parse::frame(text.as_bytes(), &sym)));
+        }
+    }
+}
+
+// ===== adapt.py
+import sys
+s = open(sys.argv[1], encoding='utf-8').read(); d = sys.argv[2]
+OUT = '/root/tk1129-verify-join/L.out'
+k = '// ===== bot/live/tests/lg_deaf.rs'
+a = s[s.index(k) + len(k):s.index('// ===== bot/live/tests/lg_raw.rs')].replace('/root/tk1129-verify-lg/live.txt', OUT)
+a = '#![cfg(target_os = "linux")]\n' + a.replace('//! Verifier: connections that stand and say nothing.\n', '')
+open(d + '/lg_deaf.rs', 'w', encoding='utf-8', newline='\n').write(a)
+k = '// ===== appended to bot/live/src/engine.rs'
+b = s[s.index(k) + len(k):].replace('/root/tk1129-verify-lg/live.txt', OUT)
+b = b.replace('            holed: Vec::with_capacity(MAX_COINS),\n', '            holed: Vec::with_capacity(MAX_COINS),\n            line: None,\n            sound: Sound::default(),\n')
+b = b.replace('        holes: usize,\n    }', '        holes: usize,\n        gaps: usize,\n        shut: usize,\n        on: bool,\n    }')
+b = b.replace('self.ids.push((p.coin.0, p.id));', 'self.ids.push((p.coin.0, p.id));\n                self.shut += usize::from(self.on);')
+b = b.replace('impl LiveCore for Ear {}', 'impl LiveCore for Ear {\n        fn gap(&mut self, _: Coin, on: bool) {\n            self.gaps += usize::from(on && !self.on);\n            self.on = on;\n        }\n    }')
+b = b.replace('withheld {} holes told {}",\n                tape.len(), h.shared.withheld.load(Relaxed), h.core.holes\n', 'withheld {} holes told {} gaps told {} prints given while the coin is shut by a gap {}",\n                tape.len(), h.shared.withheld.load(Relaxed), h.core.holes, h.core.gaps, h.core.shut\n')
+b = b.replace('Some(1_000)));\n        let (mut h', 'Some(1_000)), false);\n        let (mut h')
+if '#[cfg(test)]\nmod lg' not in b:
+    b = b.replace('\nmod lg {', '\n#[cfg(test)]\nmod lg {', 1)
+open(d + '/lg_engine.rs', 'w', encoding='utf-8', newline='\n').write(b)
+print('gaps told' in b, 'line: None' in b)
+
+// ===== ctl.py
+import socket, sys
+def cmd(port, line):
+    s = socket.create_connection(("127.0.0.1", port + 1), timeout=20)
+    s.sendall((line + "\n\n").encode()); f = s.makefile()
+    out = []
+    while True:
+        l = f.readline()
+        if not l or l == "\n": break
+        out.append(l.rstrip("\n"))
+    return "\n".join(out)
+if __name__ == "__main__": print(cmd(int(sys.argv[1]), " ".join(sys.argv[2:])))
+
+// ===== day.py
+# Verifier (join, item 5): the first day word by word on the made exchange, and a kill at each step of the drill.
+import subprocess, time, os, sys, shutil, signal, re
+sys.path.insert(0, "/root/tk1129-verify-join")
+from ctl import cmd
+V = "/root/tk1129-verify-join"; T = V + "/t2/release"
+PORT = int(sys.argv[1]); W = f"{V}/w{PORT}"; which = sys.argv[2]
+shutil.rmtree(W, ignore_errors=True); os.makedirs(W); os.chdir(W)
+LIVE = V + "/j/target/release/alpha-bot-live"; GUARD = T + "/examples/mguard"; MEX = T + "/examples/mex"
+def say(*a): print(*a, flush=True)
+def sh(c, t=60):
+    r = subprocess.run(c, shell=True, capture_output=True, text=True, timeout=t); return r.returncode, (r.stdout + r.stderr).strip()
+env = dict(os.environ, MADE_PORT=str(PORT), MADE_CERT=W + "/cert.der", ALPHA_BINANCE_KEY_FILE="bot.key")
+mexenv = dict(os.environ); 
+if which == "page": mexenv["ONEWAY"] = "1"
+mex = subprocess.Popen([MEX, str(PORT), W + "/cert.der", "6", "0"], stdout=open("mex.log", "w"), stderr=subprocess.STDOUT, env=mexenv)
+time.sleep(1.5)
+# the page's own key commands
+say("key:", sh("openssl genpkey -algorithm ed25519 -out ed.pem; openssl pkey -in ed.pem -pubout | wc -l; ( echo APIKEY; cat ed.pem ) > bot.key; chmod 600 bot.key; rm ed.pem"))
+def settings(name="settings", **k):
+    d = dict(order_usd=20, max_out_usd=420, api=f"127.0.0.1:{PORT}", stream=f"127.0.0.1:{PORT}", rest=f"127.0.0.1:{PORT}", archive=f"127.0.0.1:{PORT}", guard=W + "/guard.sock", root_cert=W + "/cert.der"); d.update(k)
+    open(name, "w").write("".join(f"{a} {b}\n" for a, b in d.items() if b is not None))
+settings()
+guards = []
+def guard(*extra):
+    p = subprocess.Popen([GUARD, W + "/guard.sock", W + "/guard.mark", "500", *extra], env=env, stdout=open("guard.out", "a"), stderr=subprocess.STDOUT)
+    guards.append(p); time.sleep(0.5); return p
+def short(s): return re.sub(r" \| rest.*", "", s)
+def st(): return short(cmd(PORT, "status"))
+def run(args, t=120):
+    t0 = time.time()
+    try: r = subprocess.run([LIVE, *args], capture_output=True, text=True, timeout=t); return r.returncode, r.stdout + r.stderr, time.time() - t0
+    except subprocess.TimeoutExpired as e: return "timeout", (e.stdout or b"").decode() + (e.stderr or b"").decode(), t
+L = ["--settings", "settings", "--key", "bot.key"]; F = "--send-orders-to-the-real-exchange"
+D = ["drill", *L, "--coin", "C001USDT", "--dir", "drill", F]
+def killdrill(line_no, both=False, extra=()):
+    """A drill killed right after its line `line_no` (0 = 0.3 s after its start)."""
+    shutil.rmtree("drill", ignore_errors=True)
+    p = subprocess.Popen(["stdbuf", "-oL", LIVE, *D, *extra], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    last = ""
+    if line_no == 0: time.sleep(0.3)
+    else:
+        for i, l in enumerate(p.stdout, 1):
+            last = l.strip()
+            if i == line_no: break
+    p.kill(); p.wait(); return last
+try:
+    if which == "page":
+        settings("far", api="192.0.2.1:443"); settings("far2", archive="192.0.2.1:443"); settings("big", order_usd=25); settings("bigout", max_out_usd=501); settings("noout", max_out_usd=None); settings("dep", deposit_usd=250); settings("rule", size="rule", deposit_usd=250, order_usd=None, max_out_usd=None); settings("rule2", size="rule", order_usd=None, max_out_usd=None); settings("rule3", size="rule", deposit_usd=501, order_usd=None, max_out_usd=None)
+        before = cmd(PORT, "status")
+        for name in ["far", "far2"]:
+            for c in (["prepare"], ["drill", "--coin", "C001USDT"], ["run", "--live", "--dir", "live"]):
+                r = run([*c, "--settings", name, "--key", "bot.key"], 8); say("no flag", name, c[0], "->", r[0], r[1].strip()[-120:], f"{r[2]:.2f}s")
+        for name in ["big", "bigout", "noout", "dep", "rule2", "rule3"]:
+            r = run(["run", "--live", "--dir", "live", "--settings", name, "--key", "bot.key"], 8); say("settings", name, "->", r[0], r[1].strip()[-130:])
+        os.chmod("bot.key", 0o644); r = run(["prepare", *L], 8); say("key 644 ->", r[0], r[1].strip()[-120:]); os.chmod("bot.key", 0o600)
+        r = run(["drill", *L, "--coin", "C001USDT", "--dir", "drill"], 20); say("drill without a guard, one-way ->", r[0], r[1].strip()[-300:])
+        guard()
+        r = run(["run", "--live", "--dir", "live", *L], 20); say("live on a one-way account ->", r[0], r[1].strip()[-200:])
+        cmd(PORT, "lev C002USDT 20"); cmd(PORT, "isolated C003USDT")
+        r = run(["prepare", *L, F]); say("prepare ->", r[0], f"{r[2]:.1f}s", r[1].strip())
+        r = run(["prepare", *L, F]); say("prepare again ->", r[0], r[1].strip())
+        say("exchange after prepare:", st())
+        r = run(["run", "--dir", "dry", "--spin", "--settings", "settings", "--minutes", "1"], 90); say("dry 1 min ->", r[0], r[1].strip()[-500:]); say(st())
+        r = run(D, 200); say("drill ->", r[0], f"{r[2]:.1f}s\n" + r[1].strip()); say(st()); time.sleep(2); say("guard:", open("guard.out").read().strip()[-400:])
+        say("log holds the key:", sh("grep -c APIKEY drill/*.log; grep -o 'signature=[^*]' drill/*.log | wc -l; grep -c 'signature' drill/*.log"))
+        r = run(D, 60); say("a second drill, the guard not started anew ->", r[0], r[1].strip()[-300:]); say(st())
+        guards[-1].kill(); guard(); time.sleep(0.5)
+        r = run(D, 60); say("guard started anew WITHOUT the flag ->", r[0], r[1].strip()[-300:]); say(st())
+        guards[-1].kill(); guard("--clear-the-fired-mark")
+        r = run(["drill", *L, "--coin", "C001USDT", "--leave-a-lot", "--dir", "leave", F], 60); say("leave a lot ->", r[0], r[1].strip()[-500:]); say(st())
+        p = subprocess.Popen([LIVE, "run", "--live", "--spin", "--dir", "leave", *L, F], stdout=open("leave.out", "w"), stderr=subprocess.STDOUT)
+        for k in range(24):
+            time.sleep(0.5)
+            if "flat true" in st(): break
+        say(f"the start after the lot: flat after {0.5 * (k + 1):.1f} s:", st())
+        time.sleep(3); p.send_signal(signal.SIGINT); t0 = time.time(); p.wait(30); say("Ctrl-C: ended in %.1f s, code %s" % (time.time() - t0, p.returncode)); say(open("leave.out").read()[-900:]); time.sleep(2.5); say(st())
+        say("guard after the bot's own stop:", open("guard.out").read().strip()[-300:])
+        r = run(["run", "--live", "--dir", "dry", *L, F], 10); say("live in the dry run's directory ->", r[0], r[1].strip()[-160:])
+        r = run(["run", "--dir", "leave", "--settings", "settings"], 10); say("dry in live's directory ->", r[0], r[1].strip()[-160:])
+        r = run(["run", "--live", "--dir", "leave", "--settings", "rule", "--key", "bot.key", F], 10); say("size rule in a directory of flat orders ->", r[0], r[1].strip()[-200:])
+        say(cmd(PORT, "status"))
+    else:
+        steps = [int(x) for x in which.split(",")]
+        for n in steps:
+            for g in guards: g.kill()
+            guard("--clear-the-fired-mark")
+            last = killdrill(n); a = st(); time.sleep(3.5); b = st()
+            say(f"killed after line {n} «{last[:70]}»\n   at once: {a}\n   3.5 s on: {b}")
+            r = run([*D], 60) if False else None
+            if "flat true" not in b or "algos 0" not in b or "open 0" not in b: say("   LEFT:", cmd(PORT, "orders").splitlines()[-4:])
+            # both killed at once: the machine is gone
+            cmd(PORT, "log")
+            for g in guards: g.kill()
+            guard("--clear-the-fired-mark")
+            g = guards[-1]
+            shutil.rmtree("drill", ignore_errors=True)
+            p = subprocess.Popen(["stdbuf", "-oL", LIVE, *D], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); last = ""
+            if n == 0: time.sleep(0.3)
+            else:
+                for i, l in enumerate(p.stdout, 1):
+                    last = l.strip()
+                    if i == n: break
+            g.kill(); p.kill(); p.wait(); time.sleep(1); a = st(); time.sleep(12); b = st()
+            say(f"machine gone after line {n} «{last[:60]}»\n   1 s: {a}\n   13 s: {b}")
+            # what a man does then: the bot's start in an own directory, and with the selling flag
+            guard("--clear-the-fired-mark"); shutil.rmtree("again", ignore_errors=True)
+            r = run(["run", "--live", "--dir", "again", *L, F, "--minutes", "0"], 25); say("   start after it ->", r[0], r[1].strip().replace("\n", " | ")[-200:])
+            if "flat true" not in st():
+                r = run(["run", "--live", "--dir", "again", *L, F, "--sell-the-coins-the-state-file-does-not-know", "--minutes", "1"], 90); say("   with the selling flag ->", r[0], r[1].strip().replace("\n", " | ")[-160:], "\n  ", st())
+finally:
+    for g in guards: g.kill()
+    mex.kill()
+say("done")
+
+// ===== worlds.py
+# Verifier (join, item 3): the live binary beside the made exchange, wall clock. worlds.py <port> <A|B|C>
+import subprocess, time, os, sys, shutil, signal, re, threading
+sys.path.insert(0, "/root/tk1129-verify-join")
+from ctl import cmd
+V = "/root/tk1129-verify-join"; EX = V + "/t2/release/examples"
+PORT = int(sys.argv[1]); which = sys.argv[2]; W = f"{V}/w{PORT}"
+shutil.rmtree(W, ignore_errors=True); os.makedirs(W); os.chdir(W)
+LIVE = V + "/j/target/release/alpha-bot-live"
+t0 = time.time()
+def say(*a): print(f"[{(time.time() - t0) / 60:.1f}]", *a, flush=True)
+shift = 0
+if which == "B":  # midnight UTC of the made exchange 21 min after the start
+    now = int(time.time() * 1000); day = 86_400_000; shift = (now // day + 1) * day - 21 * 60_000 - now
+env = dict(os.environ, MADE_PORT=str(PORT), MADE_CERT=W + "/cert.der", ALPHA_BINANCE_KEY_FILE="bot.key")
+mex = subprocess.Popen([EX + "/mex", str(PORT), W + "/cert.der", "16", str(shift)], stdout=open("mex.log", "w"), stderr=subprocess.STDOUT)
+time.sleep(1.5)
+subprocess.run("openssl genpkey -algorithm ed25519 -out ed.pem; ( echo APIKEY; cat ed.pem ) > bot.key; chmod 600 bot.key", shell=True)
+maxout = 45 if which in "AE" else 420
+A = f"127.0.0.1:{PORT}"
+open("settings", "w").write(f"order_usd 20\nmax_out_usd {maxout}\napi {A}\nstream {A}\nrest {A}\narchive {A}\nguard {W}/guard.sock\nroot_cert {W}/cert.der\nclock_rtt_ms 5\n")
+def c(l): return cmd(PORT, l)
+g = None
+def guard(*x):
+    global g
+    g = subprocess.Popen([EX + "/mguard", W + "/guard.sock", W + "/guard.mark", "500", *x], env=env, stdout=open("guard.out", "a"), stderr=subprocess.STDOUT); time.sleep(0.5)
+def start(d="live", *x):
+    return subprocess.Popen([LIVE, "run", "--live", "--dir", d, "--settings", "settings", "--key", "bot.key", *x], stdout=open("live.out", "a"), stderr=subprocess.STDOUT)
+def st(): return re.sub(r" \| rest.*", "", c("status"))
+def orders(since): return [l for l in c("log").splitlines() if "ORDER" in l][since:]
+def ev(pat, n=12):
+    r = subprocess.run(f"cat live/events-*.log | grep -E '{pat}' | cut -c1-230 | tail -n {n}", shell=True, capture_output=True, text=True).stdout; return r.strip()
+def until(m):
+    d = t0 + 60 * m - time.time()
+    if d > 0: time.sleep(d)
+def blow(coins, wait=22):
+    n = len(orders(0)); r = [c(f"blow {x}") for x in coins]; ms = int(r[0].split()[-1]); d = ms / 1000 - shift / 1000 - time.time(); time.sleep(max(0, d) + wait)
+    o = orders(n); say(f"blow {coins}: {len(o)} orders"); [print("     ", l) for l in o]; print("     ", st(), flush=True); return o
+try:
+    guard()
+    if which == "A": c("lev C004USDT 20"); c("isolated C010USDT")
+    p = start()
+    if which == "A":
+        until(18.6); print(ev("clock|coins", 3))
+        blow(["C000USDT"])
+        blow(["C001USDT", "C002USDT", "C003USDT"])      # 45 $ of room: two of three
+        blow(["C004USDT", "C010USDT", "LYNUSDT", "TSLAUSDT", "C000USDC"])   # wrong leverage, wrong margin, not traded
+        print(ev("alarm|Mode", 6)); print(ev("C004|Coin.4.|NotCrypto|Err", 8))
+        c("late 8"); time.sleep(125); blow(["C005USDT"]); print(ev("clock", 4)); c("late 0"); time.sleep(65); blow(["C006USDT"]); print(ev("clock", 4))
+        c("late 20"); blow(["C007USDT"]); c("late 0")
+        c("tick C008USDT 10000"); c("list NEWAUSDT 0"); c("list NEWBUSDT 9"); c("status_of C011USDT")
+        say("tick x10 on C008, NEWA listed today, NEWB nine days ago, C011 leaves; waiting for the list"); 
+        t = time.time()
+        while time.time() - t < 660 and "NEWBUSDT" not in open("live.out").read(): time.sleep(2)
+        say("list read again after %.0f s" % (time.time() - t)); time.sleep(20)
+        blow(["C008USDT", "C011USDT"]); print(open("live.out").read()[-1500:])
+        until(56); blow(["NEWAUSDT", "NEWBUSDT", "C012USDT"])
+    if which == "B":
+        until(18.2); blow(["C000USDT"]); until(19.9)
+        c("archive 0"); blow(["C001USDT"], 10)
+        say("midnight is at 21.0"); r = c("blowin C002USDT 0"); print(r); until(21.7); print("  00:00:01 blow:", st())
+        until(23.2); blow(["C003USDT"]); print(ev("Err|coins", 5)); print(open("live.out").read()[-700:]); print(sorted(os.listdir("live")))
+        c("archive 1"); t = time.time(); n0 = open("live.out").read().count("steps:")
+        while time.time() - t < 700 and "missing: 0" not in open("live.out").read()[-400:]: time.sleep(2)
+        say("steps in after %.0f s" % (time.time() - t)); blow(["C004USDT"]); print(open("live.out").read()[-900:])
+    c("late 2")
+    if which == "E":
+        # one world instead of A and D: the list read again, the room, the coins of another mode, the clock, a jam with a lot open, TERM with a lot open
+        c("lev C004USDT 20"); c("isolated C010USDT"); until(1)
+        c("tick C008USDT 10000"); c("list NEWAUSDT 0"); c("list NEWBUSDT 9"); c("status_of C011USDT"); t = time.time()
+        while time.time() - t < 700 and "NEWBUSDT" not in open("live.out").read(): time.sleep(2)
+        say("list read again after %.0f s" % (time.time() - t))
+        until(18.3); blow(["C001USDT", "C002USDT", "C003USDT"]); blow(["C004USDT", "C010USDT", "LYNUSDT", "TSLAUSDT", "C000USDC"]); blow(["C008USDT", "C011USDT", "C005USDT"]); print(ev("note.*Bounce", 14), flush=True)
+        c("late 20"); time.sleep(100); blow(["C006USDT"]); c("late 2"); time.sleep(100); blow(["C007USDT"]); print(ev("clock", 6), flush=True)
+        until((t - t0) / 60 + 30.5); blow(["NEWAUSDT", "NEWBUSDT", "C012USDT"]); print(ev("note.*Bounce", 5), flush=True)
+        n = c("blow C013USDT"); ms = int(n.split()[-1]) / 1000; time.sleep(max(0, ms + 0.1 - time.time())); say("lot:", st()); c("jam 1500"); time.sleep(1.3); say("1.4 s into the jam:", st()); time.sleep(3); say("jam of 1.5 s with a lot open:", st()); time.sleep(60); print(ev("Silent|Deaf|alarm|silence|Bounce", 8), flush=True)
+        subprocess.run("cat live/rows-*.tsv | cut -f2-9", shell=True)
+    if which == "D":
+        until(18.3); n = c("blow C000USDT"); ms = int(n.split()[-1]) / 1000; time.sleep(max(0, ms + 0.1 - time.time())); say("lot:", st()); c("jam 1500"); time.sleep(1.3); say("1.4 s into the jam:", st()); time.sleep(3); say("jam of 1.5 s with a lot open:", st()); print(ev("Silent|Deaf|alarm|silence|Bounce", 8), flush=True)
+    if which == "C":
+        until(18.3); n = c("blow C000USDT"); ms = int(n.split()[-1]) / 1000; time.sleep(max(0, ms + 0.1 - time.time())); print("lot:", st()); c("jam 1500"); time.sleep(1.3); print("1.4 s into the jam:", st()); time.sleep(3); say("jam of 1.5 s with a lot open:", st()); print(ev("Silent|Deaf|alarm|silence", 6))
+        time.sleep(62); blow(["C001USDT"]); print(ev("Err|coins", 3)); 
+        r = c("blow C002USDT"); print(r); print(open("live.out").read()[-600:])
+        until(38.6); blow(["C003USDT"]); print("(expected again: 1 040 s after the jam)")
+        # a hole on one coin, filled by nothing
+        c("hole C004USDT 3"); time.sleep(5); blow(["C004USDT", "C005USDT"]); print(ev("hole|Err", 4))
+        # killed with a lot open; started again; TERM with a lot open
+        ms = int(c("blow C006USDT").split()[-1]) / 1000; time.sleep(max(0, ms + 0.1 - time.time())); a = st(); p.kill(); p.wait(); time.sleep(0.5); b = st(); time.sleep(3); say("KILL with a lot open:", a, "\n      0.5 s:", b, "\n      3.5 s:", st()); print(open("guard.out").read()[-300:])
+        g.kill(); guard("--clear-the-fired-mark"); p = start(); time.sleep(15); say("started again:", st(), p.poll()); print(open("live.out").read()[-500:])
+    p.send_signal(signal.SIGTERM); t = time.time()
+    try: p.wait(40)
+    except Exception as e: say("no end in 40 s")
+    say("TERM: %.1f s, code %s" % (time.time() - t, p.returncode)); print(open("live.out").read()[-1300:]); time.sleep(3); say(st()); print(open("guard.out").read()[-400:]); print(c("status").split("| rest")[-1])
+    print(subprocess.run("ls -la live; cat live/events-*.log | cut -f2 | sort | uniq -c | sort -rn | head -12; grep -h alarm live/events-*.log | cut -f3 | sort | uniq -c", shell=True, capture_output=True, text=True).stdout)
+finally:
+    for x in (g, mex): x.kill()
+    try: p.kill()
+    except Exception: pass
+say("done")
+
+// ===== race.py
+# Verifier: the last write of the state beside the state thread's own: N starts stopped at once, N stopped by TERM after 3 s.
+import subprocess, time, os, sys, shutil, signal
+sys.path.insert(0, "/root/tk1129-verify-join")
+from ctl import cmd
+V = "/root/tk1129-verify-join"; EX = V + "/t2/release/examples"; LIVE = V + "/j/target/release/alpha-bot-live"
+PORT = 7300; W = f"{V}/w{PORT}"; shutil.rmtree(W, ignore_errors=True); os.makedirs(W); os.chdir(W)
+mex = subprocess.Popen([EX + "/mex", str(PORT), W + "/cert.der", "3", "0"], stdout=subprocess.DEVNULL); time.sleep(1.5)
+subprocess.run("openssl genpkey -algorithm ed25519 -out ed.pem; ( echo APIKEY; cat ed.pem ) > bot.key; chmod 600 bot.key", shell=True)
+A = f"127.0.0.1:{PORT}"
+open("settings", "w").write(f"order_usd 20\nmax_out_usd 420\napi {A}\nstream {A}\nrest {A}\narchive {A}\nguard {W}/guard.sock\nroot_cert {W}/cert.der\n")
+env = dict(os.environ, MADE_PORT=str(PORT), MADE_CERT=W + "/cert.der", ALPHA_BINANCE_KEY_FILE="bot.key")
+g = subprocess.Popen([EX + "/mguard", W + "/guard.sock", W + "/guard.mark", "500"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.5)
+def one(i, how):
+    a = [LIVE, "run", "--live", "--dir", f"d{i}", "--settings", "settings", "--key", "bot.key"]
+    if how == "at once": r = subprocess.run([*a, "--minutes", "0"], capture_output=True, text=True, timeout=30); code, err = r.returncode, r.stderr
+    else:
+        p = subprocess.Popen(a, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True); time.sleep(3); p.send_signal(signal.SIGTERM); err = p.communicate(timeout=30)[1]; code = p.returncode
+    ok = os.path.exists(f"d{i}/state.txt")
+    return code, "NotFound" in err, "ALARM: the state is not on disk" in err, ok
+for how, n in (("at once", 20), ("TERM after 3 s", 8)):
+    got = [one(f"{how[0]}{i}", how) for i in range(n)]
+    print(how, n, "runs: code 1 with NotFound", sum(x[0] == 1 and x[1] for x in got), ", the state thread's alarm", sum(x[2] for x in got), ", no state.txt left", sum(not x[3] for x in got), flush=True)
+g.kill(); mex.kill()
+
+// ===== race2.py
+# Verifier: a stop (TERM) while the lot of an earlier run is being sold: the last write of the state beside the state thread's own. race2.py <port> <n>
+import subprocess, time, os, sys, shutil, signal, re
+sys.path.insert(0, "/root/tk1129-verify-join")
+from ctl import cmd
+V = "/root/tk1129-verify-join"; EX = V + "/t2/release/examples"; LIVE = V + "/j/target/release/alpha-bot-live"
+PORT = int(sys.argv[1]); N = int(sys.argv[2]); W = f"{V}/w{PORT}"; shutil.rmtree(W, ignore_errors=True); os.makedirs(W); os.chdir(W)
+mex = subprocess.Popen([EX + "/mex", str(PORT), W + "/cert.der", "3", "0"], stdout=subprocess.DEVNULL); time.sleep(1.5)
+subprocess.run("openssl genpkey -algorithm ed25519 -out ed.pem; ( echo APIKEY; cat ed.pem ) > bot.key; chmod 600 bot.key", shell=True)
+A = f"127.0.0.1:{PORT}"
+open("settings", "w").write(f"order_usd 20\nmax_out_usd 420\napi {A}\nstream {A}\nrest {A}\narchive {A}\nguard {W}/guard.sock\nroot_cert {W}/cert.der\n")
+env = dict(os.environ, MADE_PORT=str(PORT), MADE_CERT=W + "/cert.der", ALPHA_BINANCE_KEY_FILE="bot.key"); g = None
+def guard():
+    global g
+    if g: g.kill()
+    g = subprocess.Popen([EX + "/mguard", W + "/guard.sock", W + "/guard.mark", "500", "--clear-the-fired-mark"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.4)
+def st(): return re.sub(r" \| rest.*", "", cmd(PORT, "status"))
+L = ["--settings", "settings", "--key", "bot.key"]
+try:
+    subprocess.run([LIVE, "prepare", *L], capture_output=True)
+    for i in range(N):
+        guard(); d = f"d{i}"
+        r = subprocess.run([LIVE, "drill", *L, "--coin", "C001USDT", "--leave-a-lot", "--dir", d], capture_output=True, text=True, timeout=60); a = st(); held0 = [l for l in open(d + "/state.txt") if l.startswith("held")]
+        guard(); err = open(f"err{i}", "w")
+        p = subprocess.Popen([LIVE, "run", "--live", "--dir", d, *L], stdout=err, stderr=err)
+        t = time.time()
+        while "flat true" not in st() and time.time() - t < 8: time.sleep(0.005)
+        time.sleep(0.004 * i); p.send_signal(signal.SIGTERM); code = p.wait(30); e = open(f"err{i}").read()
+        s = open(d + "/state.txt").read(); held = [l.strip() for l in s.splitlines() if l.startswith("held")]
+        guard(); r2 = subprocess.run([LIVE, "run", "--live", "--dir", d, *L, "--minutes", "0"], capture_output=True, text=True, timeout=30)
+        print(i, "left", len(held0), a[:60], "| TERM", f"{4 * i} ms after flat: code", code, "alarm", "not on disk" in e, "NotFound" in e, "| state still holds", held, "| at the exchange", st()[:60], "| next start", r2.returncode, (r2.stdout + r2.stderr).strip().replace("\n", " / ")[-140:], flush=True)
+finally:
+    g.kill(); mex.kill()
+print("done")
+
+// ===== spin.py
+# Verifier (join, item 4): who else runs on the deciding core. The live binary with --spin --cpu N for a minute, sampled every 20 ms.
+import subprocess, time, os, sys, shutil, signal, collections
+sys.path.insert(0, "/root/tk1129-verify-join")
+V = "/root/tk1129-verify-join"; EX = V + "/t2/release/examples"; LIVE = V + "/j/target/release/alpha-bot-live"
+PORT = 7400; CPU = int(sys.argv[1]); W = f"{V}/w{PORT}"; shutil.rmtree(W, ignore_errors=True); os.makedirs(W); os.chdir(W)
+mex = subprocess.Popen([EX + "/mex", str(PORT), W + "/cert.der", "12", "0"], stdout=subprocess.DEVNULL); time.sleep(1.5)
+subprocess.run("openssl genpkey -algorithm ed25519 -out ed.pem; ( echo APIKEY; cat ed.pem ) > bot.key; chmod 600 bot.key", shell=True)
+A = f"127.0.0.1:{PORT}"
+open("settings", "w").write(f"order_usd 20\nmax_out_usd 420\napi {A}\nstream {A}\nrest {A}\narchive {A}\nguard {W}/guard.sock\nroot_cert {W}/cert.der\n")
+env = dict(os.environ, MADE_PORT=str(PORT), MADE_CERT=W + "/cert.der", ALPHA_BINANCE_KEY_FILE="bot.key")
+g = subprocess.Popen([EX + "/mguard", W + "/guard.sock", W + "/guard.mark", "500"], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(0.5)
+p = subprocess.Popen([LIVE, "run", "--live", "--spin", "--cpu", str(CPU), "--dir", "live", "--settings", "settings", "--key", "bot.key"], stdout=open("out", "w"), stderr=subprocess.STDOUT)
+time.sleep(5)
+D = f"/proc/{p.pid}/task"
+def stat(t):
+    s = open(f"{D}/{t}/stat").read(); name = s[s.index("(") + 1:s.rindex(")")]; f = s[s.rindex(")") + 2:].split(); return name, f[0], int(f[36])
+def switches(t): return [int(l.split()[-1]) for l in open(f"{D}/{t}/status") if "ctxt" in l]
+eng = [t for t in os.listdir(D) if stat(t)[0] == "bot-engine"][0]
+a = {t: switches(t) for t in os.listdir(D)}; on = collections.Counter(); run = collections.Counter(); t0 = time.time()
+while time.time() - t0 < 45:
+    for t in os.listdir(D):
+        try: n, st, cpu = stat(t)
+        except Exception: continue
+        if cpu == CPU and n != "bot-engine": on[n] += 1; run[n] += st == "R"
+    time.sleep(0.02)
+b = {t: switches(t) for t in os.listdir(D)}
+print("threads:", collections.Counter(stat(t)[0] for t in os.listdir(D)))
+print("affinity of the others:", {stat(t)[0]: open(f"{D}/{t}/status").read().split("Cpus_allowed_list:")[1].split()[0] for t in os.listdir(D)})
+print(f"engine thread, 45 s on cpu {CPU}: put off the core {b[eng][1] - a[eng][1]} times against its will, {b[eng][0] - a[eng][0]} by its own; load {open('/proc/loadavg').read().split()[0]}")
+print("samples in which another thread of the bot last ran on this core:", dict(on), "running there:", {k: v for k, v in run.items() if v})
+p.send_signal(signal.SIGTERM); p.wait(30); print(open("out").read()[-520:]); g.kill(); mex.kill()
+
+// ===== r4.sh
+# the road pair, only while the machine is quiet (load under 4)
+cd /root/tk1129-verify-join/j; R=$(ls -t target/release/deps/road-* | grep -v '\.d$' | head -n 1); L=../t2/release/deps/loopback-0c2103657441af02
+n=0; t=$(date +%s)
+while [ $n -lt 4 ] && [ $(( $(date +%s) - t )) -lt 3600 ]; do
+  l=$(cut -d' ' -f1 /proc/loadavg); if [ ${l%.*} -ge 4 ]; then sleep 10; continue; fi
+  n=$((n+1)); echo "round $n load $l"
+  LOOPBACK_N=1000 $L --nocapture 2>&1 | grep -E "bytes written"; ROAD_N=1000 ROAD_SPIN=1 $R --nocapture 2>&1 | grep joined; ROAD_N=1000 $R --nocapture 2>&1 | grep joined
+done; echo "done after $n rounds, load $(cut -d' ' -f1 /proc/loadavg)"

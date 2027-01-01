@@ -1,0 +1,696 @@
+// Verifier's tapes of 31.12 (record: docs/research/reviews/tk1129-verifier-2026-12-31-live-guard.md). Four files in one; results went to /root/tk1129-verify-lg on srv.
+
+// ===== bot/guard/tests/lg.rs
+//! Verifier's tapes for the guard, made time.
+use alpha_bot::types::{Ns, NS_IN_MS};
+use alpha_bot_guard::{Guard, Rest, Said};
+use alpha_bot_hands::pulse::{self, Reply};
+use alpha_bot_wire::{Account, Key, Symbol};
+use std::cell::RefCell;
+use std::io::{self, Write};
+use std::rc::Rc;
+
+#[derive(Default)]
+struct Ex {
+    /// The exchange's own clock, ms.
+    clock: i64,
+    pos: Vec<(&'static str, &'static str, &'static str)>,
+    orders: Vec<&'static str>,
+    refuse_list: bool,
+    refuse_close: bool,
+    hang_delete: i64,
+    weight: Vec<(i64, i64)>,
+    posts: Vec<(i64, String, u16)>,
+    refused_time: u32,
+}
+struct R(Rc<RefCell<Ex>>);
+impl Rest for R {
+    fn call(&mut self, method: &str, path: &str) -> io::Result<(u16, Vec<u8>)> {
+        let mut x = self.0.borrow_mut();
+        let ts: i64 = path.split("timestamp=").nth(1).unwrap().split('&').next().unwrap().parse().unwrap();
+        let at = x.clock;
+        let w = if path.contains("openOrders") { 40 } else if path.contains("positionRisk") { 5 } else { 1 };
+        x.weight.push((at, w));
+        if ts > x.clock + 1_000 || ts < x.clock - 5_000 {
+            x.refused_time += 1;
+            return Ok((400, br#"{"code":-1021}"#.to_vec()));
+        }
+        if path.contains("/openOrders") {
+            if x.refuse_list { return Ok((503, b"{}".to_vec())); }
+            let b: Vec<String> = x.orders.iter().map(|s| format!(r#"{{"symbol":"{s}"}}"#)).collect();
+            return Ok((200, format!("[{}]", b.join(",")).into_bytes()));
+        }
+        if path.contains("positionRisk") {
+            let b: Vec<String> = x.pos.iter().map(|(s, a, side)| format!(r#"{{"symbol":"{s}","positionSide":"{side}","positionAmt":"{a}","entryPrice":"1.0"}}"#)).collect();
+            return Ok((200, format!("[{}]", b.join(",")).into_bytes()));
+        }
+        if method == "DELETE" {
+            if x.hang_delete > 0 { x.clock += x.hang_delete; return Err(io::ErrorKind::TimedOut.into()); }
+            let s = path.split("symbol=").nth(1).unwrap().split('&').next().unwrap().to_string();
+            x.orders.retain(|o| *o != s);
+            return Ok((200, b"{}".to_vec()));
+        }
+        let status = if x.refuse_close { 400 } else { 200 };
+        x.posts.push((at, path.to_string(), status));
+        if status == 200 {
+            let get = |k: &str| path.split(k).nth(1).unwrap().split('&').next().unwrap().to_string();
+            let (s, side) = (get("symbol="), get("positionSide="));
+            x.pos.retain(|p| !(p.0 == s && p.2 == side));
+        }
+        Ok((status, b"{}".to_vec()))
+    }
+}
+fn account() -> Account {
+    let mut der = vec![0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20];
+    der.extend([7; 32]);
+    Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap()
+}
+fn out(s: String) {
+    let mut f = std::fs::OpenOptions::new().create(true).append(true).open("/root/tk1129-verify-lg/guard.txt").unwrap();
+    writeln!(f, "{s}").unwrap();
+}
+const T0: i64 = 1_800_000_000_000;
+struct W { x: Rc<RefCell<Ex>>, g: Guard<R>, said: Vec<(i64, Said)>, step: i64, last: Option<Reply> }
+impl W {
+    fn new(f: impl FnOnce(&mut Ex)) -> W {
+        let mut e = Ex { clock: T0, ..Ex::default() };
+        f(&mut e);
+        let x = Rc::new(RefCell::new(e));
+        W { g: Guard::new(R(x.clone()), account()), x, said: vec![], step: 0, last: None }
+    }
+    /// As `main`: a pulse every 100 ms if `alive`, the guard's turn every 20 ms. `step` = the local clock against the exchange's.
+    fn run(&mut self, ms: i64, alive: bool, names: &[&[u8]]) {
+        let end = self.x.borrow().clock + ms;
+        let mut i = 0;
+        while self.x.borrow().clock < end {
+            let now: Ns = (self.x.borrow().clock + self.step) * NS_IN_MS;
+            if alive && i % 5 == 0 {
+                let mut b = [0; pulse::BEAT_MAX];
+                let n = pulse::write(&mut b, now, names.iter().map(|n| Symbol::new(n).unwrap()));
+                self.last = self.g.beat(&b[..n], now);
+            }
+            let at = self.x.borrow().clock - T0;
+            let said = &mut self.said;
+            self.g.tick(now, &mut |s| said.push((at, s)));
+            self.x.borrow_mut().clock += 20;
+            i += 1;
+        }
+    }
+    fn words(&self) -> String {
+        let mut v: Vec<String> = self.said.iter().filter(|s| !matches!(s.1, Said::Failing(_))).map(|s| format!("{} ms {:?}", s.0, s.1)).collect();
+        let f = self.said.iter().filter(|s| matches!(s.1, Said::Failing(_))).count();
+        v.push(format!("failing x{f}"));
+        let x = self.x.borrow();
+        format!("{}; closes sent {} (accepted {}), refused for time {}, positions left {}", v.join(", "), x.posts.len(), x.posts.iter().filter(|p| p.2 == 200).count(), x.refused_time, x.pos.len())
+    }
+}
+#[test]
+fn clock_forward_between_two_pulses() {
+    for (by, sync) in [(900, false), (1_100, false), (1_100, true), (3_000, true)] {
+        let mut w = W::new(|x| x.pos = vec![A]);
+        w.run(5_040, true, &[b"AUSDT"]);
+        // the last pulse was 20 ms ago or more; `sync` = the clock was behind the exchange's and the step sets it right
+        if sync { w.x.borrow_mut().clock += by; } else { w.step = by; }
+        w.run(20, false, &[]);
+        w.run(10_000, true, &[b"AUSDT"]);
+        out(format!("1b clock +{by} ms between two pulses (sets it right: {sync}), bot alive: {}", w.words()));
+    }
+}
+const A: (&str, &str, &str) = ("AUSDT", "20.0", "LONG");
+#[test]
+fn clock_forward_while_the_bot_lives() {
+    for by in [900, 1_100, 3_000] {
+        let mut w = W::new(|x| x.pos = vec![A]);
+        w.run(5_050, true, &[b"AUSDT"]);
+        w.step = by;
+        w.run(10_000, true, &[b"AUSDT"]);
+        out(format!("1 clock +{by} ms, bot alive and pulsing: {} reply {:?}", w.words(), w.last));
+    }
+}
+#[test]
+fn clock_back_then_the_bot_dies() {
+    let mut w = W::new(|x| x.pos = vec![A]);
+    w.run(5_050, true, &[b"AUSDT"]);
+    w.step = -4_000;
+    w.run(500, true, &[b"AUSDT"]);
+    let r = w.last;
+    w.run(20_000, false, &[]);
+    out(format!("2 clock -4 s, then the bot dies at 5550 ms: {} (reply while blind {r:?})", w.words()));
+    let mut w = W::new(|x| x.pos = vec![A]);
+    w.run(5_050, true, &[b"AUSDT"]);
+    let reads = w.x.borrow().weight.len();
+    w.step = -600_000;
+    w.run(60_000, true, &[b"AUSDT"]);
+    let r = w.last;
+    let more = w.x.borrow().weight.len() - reads;
+    w.run(120_000, false, &[]);
+    out(format!("2b clock -10 min: reads in the next 60 s {more}, reply {r:?}; the bot then dies, 120 s later: {}", w.words()));
+}
+#[test]
+fn list_refused() {
+    let mut w = W::new(|x| { x.pos = vec![A]; x.refuse_list = true; });
+    w.run(3_000, true, &[b"AUSDT"]);
+    w.run(60_000, false, &[]);
+    out(format!("3 open orders' list answers 503, positions readable, bot dead 60 s: {}", w.words()));
+}
+#[test]
+fn close_refused_and_flat_weight() {
+    for refuse in [true, false] {
+        let mut w = W::new(|x| { x.pos = vec![A]; x.refuse_close = refuse; });
+        w.run(3_000, true, &[b"AUSDT"]);
+        w.run(63_000, false, &[]);
+        let x = w.x.borrow();
+        let from = w.said.iter().find(|s| matches!(s.1, Said::Fired(_))).unwrap().0 + T0;
+        let (mut sum, mut over) = (0, None);
+        for &(at, k) in &x.weight { if at >= from && at < from + 60_000 { sum += k; if sum > 2_400 && over.is_none() { over = Some(at - from); } } }
+        out(format!("4 close refused {refuse}: weight in the first minute after firing {sum}, over 2400 after {over:?} ms"));
+    }
+}
+#[test]
+fn delete_hangs() {
+    let mut w = W::new(|x| { x.pos = vec![A]; x.orders = vec!["BUSDT"]; x.hang_delete = 40_000; });
+    w.run(3_000, true, &[b"AUSDT", b"BUSDT"]);
+    w.run(600_000, false, &[]);
+    out(format!("5 cancel answered by nothing (20 s, asked twice), bot dead 10 min: {}", w.words()));
+}
+#[test]
+fn restarted_guard() {
+    let mut w = W::new(|x| { x.pos = vec![A]; x.refuse_close = true; });
+    w.run(3_000, true, &[b"AUSDT"]);
+    w.run(3_000, false, &[]);
+    let first = w.words();
+    // the guard's process is started again, the bot is dead
+    w.g = Guard::new(R(w.x.clone()), account());
+    w.x.borrow_mut().refuse_close = false;
+    w.said.clear();
+    w.run(600_000, false, &[]);
+    out(format!("6 fired and unsold ({first}); guard started again, bot dead, 10 min: {}", w.words()));
+    w.run(1_000, true, &[b"AUSDT"]);
+    out(format!("6b and the bot started again hears {:?}", w.last));
+}
+#[test]
+fn two_coins_two_sides() {
+    let mut w = W::new(|x| { x.pos = vec![A, ("AUSDT", "-10.0", "SHORT"), ("BUSDT", "5", "LONG")]; x.orders = vec!["AUSDT", "CUSDT"]; });
+    w.run(3_000, true, &[b"AUSDT", b"BUSDT"]);
+    w.run(5_000, false, &[]);
+    let p: Vec<String> = w.x.borrow().posts.iter().map(|p| format!("{}@{}", p.1.split("positionSide=").nth(1).unwrap().split("&type").next().unwrap(), p.0 - T0)).collect();
+    out(format!("7 two coins, both sides: {} {p:?}", w.words()));
+}
+#[test]
+fn more_names_than_a_pulse_holds() {
+    // open orders are named first and each by its coin: 33 orders on few coins push a held coin with no order out of the pulse
+    let mut names: Vec<&[u8]> = Vec::new();
+    for i in 0..33 { names.push(if i % 2 == 0 { b"BUSDT" } else { b"CUSDT" }); }
+    names.push(b"AUSDT");
+    let mut w = W::new(|x| x.pos = vec![A]);
+    w.run(10_000, true, &names);
+    out(format!("8 33 open orders on two coins and one held coin without an order, bot alive: {}", w.words()));
+}
+
+// ===== bot/guard/tests/lg_proc.rs
+//! Verifier: the guard's loop of `main.rs` as a process of its own (made exchange, real socket): a full log, a paused machine.
+use alpha_bot::types::Ns;
+use alpha_bot_guard::{Guard, Rest};
+use alpha_bot_hands::pulse::{self, Pulse, Reply, BEAT_MAX};
+use alpha_bot_wire::{Account, Key, Symbol};
+use std::io::{self, Write};
+use std::os::unix::net::UnixDatagram;
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+const DIR: &str = "/root/tk1129-verify-lg/proc";
+fn now() -> Ns { SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos() as Ns }
+struct R { log: std::fs::File, held: bool }
+impl Rest for R {
+    fn call(&mut self, method: &str, path: &str) -> io::Result<(u16, Vec<u8>)> {
+        if method == "POST" { self.held = false; writeln!(self.log, "SOLD").unwrap(); }
+        let body = if path.contains("positionRisk") && self.held { r#"[{"symbol":"AUSDT","positionSide":"LONG","positionAmt":"5","entryPrice":"1"}]"# } else { "[]" };
+        Ok((200, body.as_bytes().to_vec()))
+    }
+}
+fn account() -> Account {
+    let mut der = vec![0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20];
+    der.extend([7; 32]);
+    Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap()
+}
+/// The body of `main.rs`'s `run`, word for word but for the exchange.
+#[test]
+fn role_guard() {
+    let Ok(n) = std::env::var("LG_GUARD") else { return };
+    let path = format!("{DIR}/g{n}.sock");
+    let log = std::fs::OpenOptions::new().create(true).append(true).open(format!("{DIR}/g{n}.log")).unwrap();
+    let mut guard = Guard::new(R { log, held: true }, account());
+    let _ = std::fs::remove_file(&path);
+    let socket = UnixDatagram::bind(&path).unwrap();
+    socket.set_read_timeout(Some(Duration::from_millis(20))).unwrap();
+    let mut beat = [0; BEAT_MAX];
+    loop {
+        while let Ok((n, from)) = socket.recv_from(&mut beat) {
+            if let Some(reply) = guard.beat(beat.get(..n).unwrap_or(&[]), now()) {
+                let byte = [u8::from(reply == Reply::Fired)];
+                if let Some(bot) = from.as_pathname() { let _ = socket.send_to(&byte, bot); }
+            }
+            socket.set_nonblocking(true).unwrap();
+        }
+        socket.set_nonblocking(false).unwrap();
+        guard.tick(now(), &mut |said| eprintln!("guard: {said:?}"));
+    }
+}
+#[test]
+fn role_bot() {
+    let Ok(n) = std::env::var("LG_BOT") else { return };
+    let mut p = pulse::Socket::open(format!("{DIR}/b{n}.sock").as_ref(), format!("{DIR}/g{n}.sock").as_ref()).unwrap();
+    let mut last = 0;
+    loop {
+        // as the hands: a turn a ms, a pulse when the last is 100 ms old
+        if now() - last >= pulse::BEAT_NS {
+            last = now();
+            let mut b = [0; BEAT_MAX];
+            let k = pulse::write(&mut b, last, [Symbol::new(b"AUSDT").unwrap()].into_iter());
+            let _ = p.beat(&b[..k]);
+        }
+        while p.reply().is_some() {}
+        std::thread::sleep(Duration::from_millis(1));
+    }
+}
+fn child(role: &str, key: &str, n: &str, err: Stdio) -> Child {
+    Command::new(std::env::current_exe().unwrap()).args([role, "--exact", "--nocapture", "--test-threads=1"]).env(key, n).stdout(Stdio::null()).stderr(err).spawn().unwrap()
+}
+fn sold(n: &str) -> usize { std::fs::read_to_string(format!("{DIR}/g{n}.log")).unwrap_or_default().lines().count() }
+fn out(s: String) {
+    let mut f = std::fs::OpenOptions::new().create(true).append(true).open("/root/tk1129-verify-lg/guard.txt").unwrap();
+    writeln!(f, "{s}").unwrap();
+}
+fn start(n: &str, err: Stdio) -> (Child, Child) {
+    std::fs::create_dir_all(DIR).unwrap();
+    let _ = std::fs::remove_file(format!("{DIR}/g{n}.log"));
+    let g = child("role_guard", "LG_GUARD", n, err);
+    std::thread::sleep(Duration::from_millis(400));
+    (g, child("role_bot", "LG_BOT", n, Stdio::null()))
+}
+#[test]
+fn a_full_log() {
+    if std::env::var("LG_GUARD").is_ok() || std::env::var("LG_BOT").is_ok() { return; }
+    for (n, file) in [("full", "/dev/full"), ("well", "/dev/null")] {
+        let err = std::fs::OpenOptions::new().write(true).open(file).unwrap();
+        let (mut g, mut b) = start(n, err.into());
+        std::thread::sleep(Duration::from_millis(1_500));
+        let alive = g.try_wait().unwrap().is_none();
+        b.kill().unwrap(); b.wait().unwrap();
+        std::thread::sleep(Duration::from_millis(2_500));
+        let still = g.try_wait().unwrap();
+        out(format!("9r guard's stderr on {file}: alive before {alive}, the bot killed, 2.5 s later the guard {}, coins sold {}", still.map_or("lives".into(), |s| format!("is dead ({s})")), sold(n)));
+        let _ = g.kill(); let _ = g.wait();
+    }
+}
+#[test]
+fn a_paused_machine() {
+    if std::env::var("LG_GUARD").is_ok() || std::env::var("LG_BOT").is_ok() { return; }
+    for (what, both) in [("guard and bot", true), ("the guard alone", false)] {
+        let pairs: Vec<_> = (0..20).map(|i| { let n = format!("p{both}{i}"); let c = start_quick(&n); (n, c) }).collect();
+        std::thread::sleep(Duration::from_millis(1_500));
+        let sig = |s: &str| {
+            let ids: Vec<String> = pairs.iter().flat_map(|(_, (g, b))| if both { vec![g.id().to_string(), b.id().to_string()] } else { vec![g.id().to_string()] }).collect();
+            Command::new("kill").arg(s).args(ids).status().unwrap();
+        };
+        let before: usize = pairs.iter().map(|(n, _)| sold(n)).sum();
+        sig("-STOP");
+        std::thread::sleep(Duration::from_millis(3_000));
+        sig("-CONT");
+        std::thread::sleep(Duration::from_millis(1_500));
+        let after = pairs.iter().filter(|(n, _)| sold(n) > 0).count();
+        out(format!("10r {what} stopped 3 s and let go, both alive after: sold before {before}, sold after {after} of 20"));
+        for (_, (mut g, mut b)) in pairs { let _ = g.kill(); let _ = b.kill(); let _ = g.wait(); let _ = b.wait(); }
+    }
+}
+fn start_quick(n: &str) -> (Child, Child) { start(n, Stdio::null()) }
+
+// ===== bot/live/tests/lg_deaf.rs
+//! Verifier: connections that stand and say nothing.
+use alpha_bot_live::conn::Conn;
+use alpha_bot_live::core::NoCore;
+use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
+use alpha_bot_live::parse::Symbols;
+use alpha_bot_live::ring::ring;
+use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
+use rustls::{ClientConfig, RootCertStore, ServerConfig, ServerConnection, StreamOwned};
+use std::io::{Read, Write};
+use std::net::TcpListener;
+use std::sync::atomic::Ordering::Relaxed;
+use std::sync::mpsc::sync_channel;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+fn frame(id: u64) -> Vec<u8> {
+    let p = format!(r#"{{"stream":"a","data":{{"e":"trade","E":{id},"T":{id},"s":"AUSDT","t":{id},"p":"1.2","q":"10","X":"MARKET","m":false}}}}"#);
+    let mut b = vec![0x81, 126];
+    b.extend_from_slice(&(p.len() as u16).to_be_bytes());
+    b.extend_from_slice(p.as_bytes());
+    b
+}
+/// `talks[i]` = connection `i` goes on talking.
+fn run(talks: &'static [bool]) -> (u32, usize) {
+    let cert = rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).unwrap();
+    let der = cert.cert.der().clone();
+    let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(cert.key_pair.serialize_der()));
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let server = Arc::new(ServerConfig::builder_with_provider(provider.clone()).with_safe_default_protocol_versions().unwrap().with_no_client_auth().with_single_cert(vec![der.clone()], key).unwrap());
+    let mut roots = RootCertStore::empty();
+    roots.add(der).unwrap();
+    let client = Arc::new(ClientConfig::builder_with_provider(provider).with_safe_default_protocol_versions().unwrap().with_root_certificates(roots).with_no_client_auth());
+    let listener = TcpListener::bind("localhost:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        let mut held = Vec::new();
+        for &talk in talks {
+            let (sock, _) = listener.accept().unwrap();
+            let mut s = StreamOwned::new(ServerConnection::new(server.clone()).unwrap(), sock);
+            held.push(std::thread::spawn(move || {
+                let (mut request, mut byte) = (Vec::new(), [0u8; 1]);
+                while !request.ends_with(b"\r\n\r\n") { s.read_exact(&mut byte).unwrap(); request.push(byte[0]); }
+                s.write_all(b"HTTP/1.1 101 Switching Protocols\r\n\r\n").unwrap();
+                for id in 1..2_000 {
+                    if id <= 5 || talk { let _ = s.write_all(&frame(id)); let _ = s.flush(); }
+                    std::thread::sleep(Duration::from_millis(20));
+                }
+            }));
+        }
+        for h in held { let _ = h.join(); }
+    });
+    let mut sym = Symbols::default();
+    sym.insert(b"AUSDT").unwrap();
+    let shared = Arc::new(Shared::default());
+    let (producer, mut consumer) = ring::<Rec>(1 << 17);
+    let (cmds, rx) = sync_channel(8);
+    for slot in 0..talks.len() {
+        let conn = Conn::open("localhost", port, "/stream", client.clone(), true).unwrap();
+        assert!(cmds.send(Cmd::Link { slot, conn: Box::new(conn) }).is_ok());
+    }
+    let mut engine = Engine::new(sym, NoCore, producer, shared.clone(), rx, talks.len(), false);
+    let started = Instant::now();
+    let mut prints = 0;
+    while started.elapsed() < Duration::from_secs(20) {
+        if !engine.step() { std::thread::sleep(Duration::from_millis(1)); }
+        while let Some(r) = consumer.pop() { prints += usize::from(matches!(r, Rec::Print(_))); }
+    }
+    (shared.want.load(Relaxed), prints)
+}
+fn out(s: String) {
+    let mut f = std::fs::OpenOptions::new().create(true).append(true).open("/root/tk1129-verify-lg/live.txt").unwrap();
+    writeln!(f, "{s}").unwrap();
+}
+#[test]
+fn both_silent() { let r = run(&[false, false]); out(format!("D both of 2 connections silent 20 s: slots to replace {:#b}, prints {}", r.0, r.1)); }
+#[test]
+fn one_silent() { let r = run(&[false, true]); out(format!("D one of 2 silent 20 s: slots to replace {:#b}, prints {}", r.0, r.1)); }
+#[test]
+fn a_single_silent() { let r = run(&[false]); out(format!("D the only connection silent 20 s: slots to replace {:#b}, prints {}", r.0, r.1)); }
+
+// ===== bot/live/tests/lg_raw.rs
+//! Verifier: the same coin-day through `Dry` from the raw prints (what the feed gives) and from the exchange's aggregates (what the
+//! replay reads). Step and lot as in the replay's own rows; no limit, so the exchange's stamps, one coin at a time.
+use alpha_bot::coin::Rules;
+use alpha_bot::types::{Act, Coin, Event, Kind, Note, Out, Print, Timed, E8, NS_IN_MS};
+use alpha_bot_live::core::{Core, Dry, LiveCore};
+use alpha_bot_live::parse::fixed;
+use std::collections::BTreeMap;
+use std::io::Write;
+
+fn print_of(l: &str, raw: bool) -> Option<Print> {
+    let f: Vec<&str> = l.split(',').collect();
+    let (id, px, qty, t, m) = if raw { (f.first()?, f.get(1)?, f.get(2)?, f.get(4)?, f.get(5)?) } else { (f.first()?, f.get(1)?, f.get(2)?, f.get(5)?, f.get(6)?) };
+    Some(Print { coin: Coin(0), px: fixed(px.as_bytes(), &mut 0)?, qty: fixed(qty.as_bytes(), &mut 0)?, t_ms: t.parse().ok()?, id: id.parse().ok()?, taker_buy: !m.trim().eq_ignore_ascii_case("true") })
+}
+#[derive(Default)]
+struct Got { sticks: Vec<String>, sends: Vec<String>, closed: Vec<String>, usd: i64, prints: usize }
+fn day(tape: impl Iterator<Item = Print>, step: i64, lot: i64) -> Got {
+    let mut core = Dry::new(1, Default::default(), None);
+    core.rules(Coin(0), Rules::new(step, lot, 5 * E8, true, false, Some(step)));
+    let (mut out, mut g, mut last) = (Out::default(), Got::default(), 0);
+    let mut kinds: BTreeMap<u32, Kind> = BTreeMap::new();
+    let mut give = |core: &mut Dry, g: &mut Got, at: i64, ev| {
+        out.clear();
+        core.on(Timed { at, ev }, &mut out);
+        for a in out.acts() { if let Act::Send(o) = a { kinds.insert(o.id.0, o.kind); } }
+        for n in out.notes() {
+            match *n {
+                Note::Bounce { side, sig_ms, reference, extreme, sent, .. } => {
+                    let s = format!("{side:?} {sig_ms} {reference} {extreme}");
+                    if sent.is_ok() { g.sends.push(s.clone()); }
+                    g.sticks.push(s);
+                }
+                Note::Closed { qty, px, usd, exit, .. } => { g.usd += usd; g.closed.push(format!("{:?} {qty} {px}", kinds.get(&exit.0))); }
+                _ => {}
+            }
+        }
+    };
+    let mut buffered = tape.peekable();
+    while let Some(p) = buffered.next() {
+        g.prints += 1;
+        // other coins of the market move the clock each ms while something is waited for
+        let mut ms = last + 1;
+        while ms <= p.t_ms && last > 0 {
+            if core.deadline().is_none() { break; }
+            core.stamp(ms);
+            let at = (ms + 118) * NS_IN_MS;
+            for _ in 0..1_000 { if core.deadline().is_none_or(|d| d > at) { break; } give(&mut core, &mut g, at, Event::Clock); }
+            ms += 1;
+        }
+        core.stamp(p.t_ms);
+        let at = (p.t_ms + 118) * NS_IN_MS;
+        for _ in 0..1_000 { if core.deadline().is_none_or(|d| d > at) { break; } give(&mut core, &mut g, at, Event::Clock); }
+        give(&mut core, &mut g, at, Event::Print(p));
+        last = p.t_ms;
+    }
+    g
+}
+#[test]
+fn raw_beside_aggregate() {
+    let dir = "/root/tk1129-verify-lg/zips";
+    let mut rules: BTreeMap<(String, String), (i64, i64)> = BTreeMap::new();
+    for d in ["2026-12-04", "2026-04-14", "2026-12-28"] {
+        let text = std::fs::read_to_string(format!("/root/tk1129-tape/out/bot-{d}.tsv")).unwrap();
+        for l in text.lines().skip(1) {
+            let f: Vec<&str> = l.split('\t').collect();
+            let n = |i: usize| fixed(f[i].as_bytes(), &mut 0).unwrap();
+            rules.insert((f[1].into(), d.into()), (n(9), n(10)));
+        }
+    }
+    let jobs: Vec<_> = rules.into_iter().filter(|((s, d), _)| ["trades", "aggTrades"].iter().all(|k| std::path::Path::new(&format!("{dir}/{s}-{k}-{d}.zip")).exists())).collect();
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let rows = std::sync::Mutex::new(Vec::new());
+    std::thread::scope(|s| {
+        for _ in 0..4 {
+            s.spawn(|| loop {
+                let Some(((sym, d), (step, lot))) = jobs.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) else { return };
+                let read = |k: &str| alpha_bot_live::zip::first_file(&std::fs::read(format!("{dir}/{sym}-{k}-{d}.zip")).unwrap()).unwrap();
+                let go = |csv: Vec<u8>, raw| { let t = String::from_utf8(csv).unwrap(); day(t.lines().filter_map(|l| print_of(l, raw)), *step, *lot) };
+                let (r, a) = (go(read("trades"), true), go(read("aggTrades"), false));
+                rows.lock().unwrap().push((d.clone(), sym.clone(), r, a));
+            });
+        }
+    });
+    let mut rows = rows.into_inner().unwrap();
+    rows.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
+    let mut f = std::fs::File::create("/root/tk1129-verify-lg/raw.txt").unwrap();
+    let common = |a: &[String], b: &[String]| a.iter().filter(|x| b.contains(x)).count();
+    let mut t = [0usize; 9];
+    let (mut ur, mut ua) = (0, 0);
+    for (d, s, r, a) in &rows {
+        let v = [r.sticks.len(), a.sticks.len(), common(&r.sticks, &a.sticks), r.sends.len(), a.sends.len(), common(&r.sends, &a.sends), r.closed.len(), a.closed.len(), common(&r.closed, &a.closed)];
+        for (x, y) in t.iter_mut().zip(v) { *x += y; }
+        ur += r.usd; ua += a.usd;
+        writeln!(f, "{d} {s} prints {} / {} bounces/sends/closed raw,agg,same {v:?} $ {:.2} / {:.2}", r.prints, a.prints, r.usd as f64 / 1e8, a.usd as f64 / 1e8).unwrap();
+        for x in r.sends.iter().filter(|x| !a.sends.contains(x)) { writeln!(f, "   only raw: {x}").unwrap(); }
+        for x in a.sends.iter().filter(|x| !r.sends.contains(x)) { writeln!(f, "   only agg: {x}").unwrap(); }
+        if r.closed != a.closed { writeln!(f, "   closed raw {:?}\n   closed agg {:?}", r.closed, a.closed).unwrap(); }
+    }
+    writeln!(f, "ALL {} coin-days bounces/sends/closed raw,agg,same {t:?} $ {:.2} / {:.2}", rows.len(), ur as f64 / 1e8, ua as f64 / 1e8).unwrap();
+}
+
+// ===== appended to bot/live/src/engine.rs
+mod lg {
+    //! Verifier's tapes: two connections, one behind, one cut and made again; made time.
+    use super::*;
+    use crate::core::{Core, Dry};
+    use crate::ring::{ring, Consumer};
+
+
+    const MS: i64 = 1_000_000;
+    #[derive(Default)]
+    struct Ear {
+        ids: Vec<(u16, u64)>,
+        holes: usize,
+    }
+    impl Core for Ear {
+        fn on(&mut self, t: Timed, _: &mut Out) {
+            if let Event::Print(p) = t.ev {
+                self.ids.push((p.coin.0, p.id));
+            }
+        }
+        fn hole(&mut self, _: Coin, _: i64) {
+            self.holes += 1;
+        }
+    }
+    impl LiveCore for Ear {}
+
+    fn out(s: String) {
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open("/root/tk1129-verify-lg/live.txt").unwrap();
+        writeln!(f, "{s}").unwrap();
+    }
+    fn hub<C: LiveCore>(core: C) -> (Hub<C>, Consumer<Rec>) {
+        let mut sym = Symbols::default();
+        for n in ["AUSDT", "BUSDT"] {
+            sym.insert(n.as_bytes()).unwrap();
+        }
+        let (ring, reader) = ring::<Rec>(1 << 18);
+        let h = Hub {
+            sym,
+            coins: vec![CoinFeed::default(); MAX_COINS].into_boxed_slice(),
+            holed: Vec::with_capacity(MAX_COINS),
+            risk: core.risk(),
+            core,
+            out: Out::default(),
+            ring,
+            shared: Arc::new(Shared::default()),
+        };
+        (h, reader)
+    }
+    #[derive(Clone, Copy)]
+    struct T {
+        coin: usize,
+        id: u64,
+        t: i64,
+        /// Steps of 0.00001.
+        px: i64,
+        buy: bool,
+    }
+    fn say<C: LiveCore>(h: &mut Hub<C>, slot: u8, p: T, heard: i64) {
+        let name = ["AUSDT", "BUSDT"][p.coin];
+        let text = format!(
+            r#"{{"stream":"x","data":{{"e":"trade","E":{0},"T":{0},"s":"{name}","t":{1},"p":"{2}.{3:05}","q":"1000","X":"MARKET","m":{4}}}}}"#,
+            p.t, p.id, p.px / 100_000, p.px % 100_000, !p.buy
+        );
+        h.message(slot, text.as_bytes(), Stamp { rx_ns: heard, got_ns: heard });
+    }
+    /// Slot 0 is 4 ms behind the exchange and cut in `cut`; slot 1 is `behind` ms behind it. Both hear every print of `tape`.
+    fn play<C: LiveCore>(h: &mut Hub<C>, tape: &[T], behind: i64, cut: (i64, i64)) {
+        let mut all: Vec<(i64, u8, T)> = Vec::new();
+        for &p in tape {
+            if !(cut.0..cut.1).contains(&p.t) {
+                all.push((p.t + 4, 0, p));
+            }
+            all.push((p.t + behind, 1, p));
+        }
+        all.sort_by_key(|a| (a.0, a.1));
+        let mut now = all[0].0;
+        for (at, slot, p) in all {
+            // the engine's turns: a clock each ms while something is due, the holes every 100 ms
+            while now < at {
+                now += 1;
+                h.due(now * MS);
+                if now % 100 == 0 {
+                    h.holes(now * MS);
+                }
+            }
+            say(h, slot, p, at * MS);
+        }
+        for _ in 0..5_000 {
+            now += 1;
+            h.due(now * MS);
+            if now % 100 == 0 {
+                h.holes(now * MS);
+            }
+        }
+    }
+
+    #[test]
+    fn a_hole_filled_late_is_no_hole_to_the_core() {
+        let t0 = 1_800_000_000_000;
+        let tape: Vec<T> = (0..1_200).map(|i| T { coin: 0, id: 100 + i, t: t0 + 10 * i as i64, px: 100_000, buy: true }).collect();
+        for behind in [4, 50, 900, 1_900, 3_000] {
+            let (mut h, _r) = hub(Ear::default());
+            play(&mut h, &tape, behind, (t0 + 4_000, t0 + 6_000));
+            let given = h.core.ids.len();
+            out(format!(
+                "A other connection {behind} ms behind, 2 s to come back: prints {} given {given} withheld {} holes told {}",
+                tape.len(), h.shared.withheld.load(Relaxed), h.core.holes
+            ));
+        }
+        // one ms, three prints, the middle one late
+        let (mut h, _r) = hub(Ear::default());
+        for id in [10, 12, 11] {
+            say(&mut h, 0, T { coin: 0, id, t: t0, px: 100_000, buy: true }, (t0 + 5) * MS);
+        }
+        out(format!("A2 ids of one ms heard 10, 12, 11 are given {:?}", h.core.ids));
+    }
+
+    const H: i64 = 1_800_000_000_000;
+    fn blow(late: Option<i64>, cut: (i64, i64), behind: i64) -> String {
+        let mut core = Dry::new(2, Risk::default(), late);
+        let e8 = 100_000_000;
+        core.rules(Coin(0), Rules::new(1_000, e8 / 10, 5 * e8, true, false, Some(1_000)));
+        let (mut h, mut r) = hub(core);
+        let mut tape = Vec::new();
+        let mut t = H - 1_100_000;
+        let mut id = 1;
+        let mut put = |coin, t, px, buy| {
+            tape.push(T { coin, id, t, px, buy });
+            id += 1;
+        };
+        while t < H {
+            put(0, t, 98_501, true);
+            t += 250;
+        }
+        // up from 0.985 to 1.10 in 100 ms, back through 1.05 and on
+        for (ms, px, buy) in [
+            (20, 101_000, true), (40, 104_000, true), (60, 107_000, true), (80, 109_000, true), (100, 110_000, true),
+            (130, 109_000, false), (160, 107_500, false), (190, 106_200, false), (220, 105_000, true), (225, 105_000, true),
+            (240, 102_500, false), (260, 102_300, false), (300, 104_000, true), (360, 105_100, true), (400, 105_300, true),
+        ] {
+            put(0, H + ms, px, buy);
+        }
+        let mut a: Vec<T> = tape;
+        for (i, p) in a.iter_mut().enumerate() {
+            p.id = i as u64 + 1;
+        }
+        // the other coin keeps the whole feed alive
+        for i in 0..112_000 {
+            a.push(T { coin: 1, id: i as u64 + 1, t: H - 1_100_000 + 10 * i, px: 100_000, buy: true });
+        }
+        a.sort_by_key(|p| p.t);
+        play(&mut h, &a, behind, cut);
+        let mut v = Vec::new();
+        while let Some(x) = r.pop() {
+            match x {
+                Rec::Note { note: Note::Bounce { sig_ms, reference, extreme, sent, side, .. }, .. } => {
+                    v.push(format!("{side:?} at +{} ms, reference {}, extreme {}, sent {sent:?}", sig_ms - H, reference / 1_000, extreme / 1_000));
+                }
+                Rec::Hole { coin, missing, .. } => v.push(format!("hole of coin {coin}: {missing}")),
+                _ => {}
+            }
+        }
+        format!("{v:?}, withheld {}", h.shared.withheld.load(Relaxed))
+    }
+
+    #[test]
+    fn a_blow_with_its_top_withheld() {
+        let whole = (i64::MAX, i64::MAX);
+        // the connection comes back 0.2 s after the blow began, 2 s after its cut
+        let cut = (H - 1_790, H + 210);
+        for (what, late) in [("exchange's stamps", None), ("live rule, 16 ms", Some(16))] {
+            out(format!("B {what}, nothing cut: {}", blow(late, whole, 4)));
+            out(format!("B {what}, cut 2 s, the other 0.9 s behind: {}", blow(late, cut, 900)));
+        }
+    }
+
+    #[test]
+    fn digits() {
+        let mut sym = Symbols::default();
+        sym.insert(b"AUSDT").unwrap();
+        for (p, q) in [("0.000000123456789", "1"), ("1.5", "92233720369"), ("1.5", "92233720368"), ("1e-7", "1"), ("-1.5", "1"), ("", "1"), ("99999999999.1", "1")] {
+            let text = format!(r#"{{"data":{{"e":"trade","E":1,"T":1,"s":"AUSDT","t":5,"p":"{p}","q":"{q}","X":"MARKET","m":true}}}}"#);
+            out(format!("C px {p:?} qty {q}: {:?}", parse::frame(text.as_bytes(), &sym)));
+        }
+    }
+}

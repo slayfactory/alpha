@@ -1,0 +1,137 @@
+Changes of the fourth reading against the third's files: the new signature of on_position, words heard late in the loop, the stream's words (POS=3) and the counts of questions in the walk.
+--- again.rs
++++ again.rs
+@@ -269,7 +269,7 @@
+ fn stand(cross_after: i64, req: Req, ans: Ans) -> (Option<i64>, u32, String) {
+     let mut b = B::new();
+     let cross = T0 + cross_after;
+-    let entry = Order { id: OrderId(1), coin: Coin(1), side: Side::Long, kind: Kind::Entry, px: OURS, qty: Q, sig_ms: T0 };
++    let entry = Order { id: OrderId(1), coin: Coin(1), side: Side::Long, kind: Kind::Entry, px: OURS, qty: Q, sig_ms: T0, at_ms: T0 };
+     let mut x = X { now: T0, orders: vec![], held: 0, to: vec![(T0 + 4, Act::Send(entry))], back: vec![], sends: 0 };
+     let mut alarms: Vec<i64> = vec![];
+     for t in T0..T0 + 200_000 {
+--- third.rs
++++ third.rs
+@@ -35,7 +35,7 @@
+         self.got()
+     }
+     fn fill(&mut self, id: u32, at: i64, stamp: i64, px: Px, coins: i64) -> Vec<Act> { self.say(id, at, stamp, Said::Filled { px, qty: coins * E8, maker: true }) }
+-    fn pos(&mut self, at: i64, stamp: i64, coins: i64) -> Vec<Act> { self.lot.on_position(coins * E8, stamp, ns(at), &mut self.ids, &mut self.out); self.got() }
++    fn pos(&mut self, at: i64, stamp: i64, coins: i64) -> Vec<Act> { self.lot.on_position(coins * E8, stamp, ns(stamp), ns(at), &mut self.ids, &mut self.out); self.got() }
+     fn print(&mut self, ms: i64, px: Px) -> Vec<Act> {
+         let p = Print { coin: Coin(1), px, qty: E8, t_ms: ms, id: 0, taker_buy: false };
+         self.lot.on_print(&p, ns(ms), &mut self.ids, &mut self.out);
+@@ -275,7 +275,7 @@
+         v
+     }
+     fn print(&mut self, ms: i64, coin: u16, px: Px) -> Vec<Act> { self.on(ms, Event::Print(Print { coin: Coin(coin), px, qty: E8, t_ms: ms, id: 0, taker_buy: false })) }
+-    fn pos(&mut self, ms: i64, side: Side, coins: i64) -> Vec<Act> { self.on(ms, Event::Position { coin: Coin(1), side, qty: coins * E8, stamp_ms: ms - 4 }) }
++    fn pos(&mut self, ms: i64, side: Side, coins: i64) -> Vec<Act> { self.on(ms, Event::Position { coin: Coin(1), side, qty: coins * E8, stamp_ms: ms - 4, asked: ns(ms - 4) }) }
+ }
+ /// P6. A position nobody of ours opened (a hand's trade, another program): what does the bot do, and what enters the brake?
+ fn foreign(side: Side, printed: bool) -> (Vec<(Kind, Side, i64)>, i64, String) {
+--- walk_counted.rs
++++ walk_counted.rs
+@@ -8,6 +8,9 @@
+ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+ pub static ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+ fn say(f: impl FnOnce() -> String) { if ON.load(Relaxed) { println!("T {}", f()); } }
++pub static ASKP: AtomicU64 = AtomicU64::new(0);
++pub static ASKN: AtomicU64 = AtomicU64::new(0);
++pub static ASKMAX: AtomicU64 = AtomicU64::new(0);
+ pub static GAP: AtomicU64 = AtomicU64::new(0);
+ pub static CUT: AtomicU64 = AtomicU64::new(0);
+ pub static TWO: AtomicU64 = AtomicU64::new(0);
+@@ -56,7 +59,9 @@
+     lie: u64,
+     whole: bool,
+     /// The account's word: (heard at, coins, stamp). `pos` 0 = never, 1 = when asked, 2 = also every 5 s.
+-    words: Vec<(i64, Qty, i64)>,
++    words: Vec<(i64, Qty, i64, i64)>,
++    askp: u32,
++    askn: u32,
+     pos: u64,
+     next_poll: i64,
+     sold_more: bool,
+@@ -95,10 +100,10 @@
+         self.answers.push_back(a);
+     }
+ 
+-    fn word(&mut self) {
++    fn word(&mut self, asked: i64) {
+         if self.faults && self.chance(12) { return; }
+         let after = if self.faults && self.chance(12) { 1_500 } else { 4 };
+-        self.words.push((self.now_ms + after, self.bought - self.sold, self.now_ms));
++        self.words.push((self.now_ms + after, self.bought - self.sold, self.now_ms, asked));
+     }
+ 
+     fn find(&self, id: OrderId) -> Option<usize> {
+@@ -121,6 +126,7 @@
+             qty = qty.min(self.bought - self.sold);
+         }
+         let px = if o.order.px > 0 { o.order.px } else { OURS };
++        if qty > 0 && self.pos == 3 { let b = self.bought - self.sold + if entry { qty } else { -qty }; let after = i64::from(self.chance(2)) * 3; self.words.push((self.now_ms + after, b, self.now_ms, 0)); }
+         if qty > 0 {
+             { let t = self.now_ms - T0; say(|| format!("{t} == trade {id:?} {qty}")); }
+             self.orders[i].done += qty;
+@@ -189,8 +195,9 @@
+                     self.answer(o.id, Said::Accepted);
+                 }
+             }
+-            Act::AskPosition { .. } => if self.pos > 0 { self.word() },
++            Act::AskPosition { sig_ms, .. } => { self.askp += 1; if self.pos > 0 { self.word(sig_ms) } }
+             Act::Ask { id, .. } => {
++                self.askn += 1;
+                 if !calm && rng.one_in(16) {
+                     return self.answer(id, Said::Rejected { code: -1003 });
+                 }
+@@ -289,12 +296,12 @@
+ 
+     fn deliver(&mut self) {
+         let now = self.now();
+-        if self.x.pos == 2 && now >= self.x.next_poll { self.x.next_poll = now + 5_000; self.x.word(); }
++        if self.x.pos >= 2 && now >= self.x.next_poll { self.x.next_poll = now + 5_000; self.x.word(now); }
+         while let Some(i) = self.x.words.iter().position(|w| w.0 <= now) {
+-            let (_, qty, stamp) = self.x.words.remove(i);
++            let (_, qty, stamp, asked) = self.x.words.remove(i);
+             say(|| format!("{} <- WORD {qty} stamp {}", now - T0, stamp - T0));
+             self.b.out.clear();
+-            self.b.lot.on_position(qty, stamp, ns(now), &mut self.b.ids, &mut self.b.out);
++            self.b.lot.on_position(qty, stamp, ns(asked), ns(now), &mut self.b.ids, &mut self.b.out);
+             let acts = self.b.keep();
+             self.check(&acts);
+         }
+@@ -447,11 +454,13 @@
+         if lot.cut == 0 { assert_eq!((lot.filled, lot.sold), (w.x.bought, w.x.sold), "lot {n}"); } else { CUT.fetch_add(1, Relaxed); }
+         assert_eq!(lot.deadline(), None, "lot {n}");
+         assert!(w.sends <= 20, "lot {n}: {} orders", w.sends);
++            ASKP.fetch_add(u64::from(w.x.askp), Relaxed); ASKMAX.fetch_max(u64::from(w.x.askp), Relaxed); ASKN.fetch_add(u64::from(w.x.askn), Relaxed);
+             (w.sends, lot.filled > 0, lot.exit == Some(Exit::Stop) && lot.filled > 0)
+         });
+         let Ok((sends, h, st)) = res else { let e = res.err().unwrap(); let m = e.downcast_ref::<String>().cloned().unwrap_or_default(); if bad.values().sum::<u32>() < 3 { println!("BROKEN {}", m.replace('\n', " ").chars().take(300).collect::<String>()); } *bad.entry(m.split(|c: char| c.is_ascii_digit()).next().unwrap_or("").trim().chars().take(40).collect::<String>() + if m.contains("never flat") { "" } else if m.contains("not flat") { "the exchange is not flat" } else if m.contains("orders") { "orders" } else { "" }).or_insert(0u32) += 1; continue };
+         most = most.max(sends); held += u32::from(h); stopped += u32::from(st);
+     }
++    println!("account asked {} times, at most {} a lot; orders asked {}", ASKP.load(Relaxed), ASKMAX.load(Relaxed), ASKN.load(Relaxed));
+     println!("two live closes, more than held: {} | lots ended with a cut {} | lots that were done with coins at the exchange {}", TWO.load(Relaxed), CUT.load(Relaxed), GAP.load(Relaxed));
+     println!("WALK lie 1 of {} whole {} | held {held}, stopped {stopped}, most orders {most} | broken {bad:?} | answers {} lost {} twice {} late {} | cancels {} refused {} | questions {} lied {}", env("LIE"), env("WHOLE"), C[0].load(Relaxed), C[1].load(Relaxed), C[2].load(Relaxed), C[3].load(Relaxed), C[4].load(Relaxed), C[5].load(Relaxed), C[6].load(Relaxed), C[7].load(Relaxed));
+ }
+--- room.rs
++++ room.rs
+@@ -147,7 +147,7 @@
+     fn word(&mut self, coin: Coin, side: Side, ms: i64) {
+         if self.pos == 0 || (self.faults && self.rng.next(12) == 0) { return; }
+         let q = self.held[usize::from(coin.0)][usize::from(side == Side::Short)];
+-        self.words.push_back((ms + 4, coin, side, q, ms));
++        let at = ms + if self.faults && self.rng.next(12) == 0 { 1_500 } else { 4 }; let i = self.words.partition_point(|w| w.0 <= at); self.words.insert(i, (at, coin, side, q, ms));
+     }
+ 
+     fn say(&mut self, id: OrderId, ms: i64, said: Said) {
+@@ -359,7 +359,7 @@
+             for c in 0..self.ex.held.len() { for side in [Side::Long, Side::Short] { self.ex.word(Coin(c as u16), side, self.now_ms); } }
+         }
+         while self.ex.words.front().is_some_and(|w| w.0 <= self.now_ms) {
+-            if let Some((_, coin, side, qty, stamp_ms)) = self.ex.words.pop_front() { self.give(Event::Position { coin, side, qty, stamp_ms }); }
++            if let Some((_, coin, side, qty, stamp_ms)) = self.ex.words.pop_front() { self.give(Event::Position { coin, side, qty, stamp_ms, asked: stamp_ms * NS_IN_MS }); }
+         }
+         if let Some(p) = print {
+             self.give(Event::Print(p));

@@ -1,0 +1,17 @@
+[package]
+name = "alpha-bot-guard"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91.1"
+
+# TK-1129: the safety program, a process of its own with its own connection. It only cancels and closes. Linux only, outside
+# `default-members`. Its tests hold the whole path: core + hands + a made exchange + this.
+[dependencies]
+alpha-bot = { path = ".." }
+alpha-bot-hands = { path = "../hands" }
+alpha-bot-net = { path = "../net" }
+alpha-bot-wire = { path = "../wire" }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+
+[dev-dependencies]
+rcgen = { version = "0.13", default-features = false, features = ["crypto", "pem", "ring"] }
