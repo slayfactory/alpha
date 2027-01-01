@@ -44,7 +44,7 @@ jobs:
       # Без этого джоб зелён, ничего не проверив: с тёплым кэшем clippy не
       # переиспускает диагностику. Чистится только наш крейт — зависимости
       # остаются в кэше, поэтому цена секунды, а не минуты.
-      - run: cargo clean -p alpha -p alpha-looks -p sitecount -p alpha-rows -p alpha-bot -p alpha-bot-replay
+      - run: cargo clean -p alpha -p alpha-looks -p sitecount -p alpha-rows -p alpha-bot -p alpha-bot-wire -p alpha-bot-replay
       - run: |
           cargo clippy --lib --bins -- \
             -D clippy::float_cmp \
@@ -76,7 +76,7 @@ jobs:
           set -o pipefail
           # См. комментарий в strict-lints: без чистки своего крейта clippy
           # молчит на тёплом кэше и счёт выходит нулевым.
-          cargo clean -p alpha -p alpha-looks -p sitecount -p alpha-rows -p alpha-bot -p alpha-bot-replay
+          cargo clean -p alpha -p alpha-looks -p sitecount -p alpha-rows -p alpha-bot -p alpha-bot-wire -p alpha-bot-replay
           cargo clippy --lib --bins --message-format short -- \
             -W clippy::unwrap_used \
             -W clippy::expect_used \

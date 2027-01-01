@@ -23,6 +23,12 @@ The rule is `kb/task/TK-1125/spec.md`; its section 16A wins over 0 - 15. This pa
 | 8 | `bot/replay/` (crate `alpha-bot-replay`, may depend on `alpha`, `alpha-looks`) | the tick store, the engine's stored sends, fills, exits of the same days | runs the core over the tape, writes the table of differences: `send`, `fill`, `exit`, each named allowed difference counted apart (`launch.md` §5 and spec 16A.8, .9, .11) |
 | 9 | `main_loop.rs` | `Timed` | the table of coins, order and lot slots of fixed number, who is asked in which order: answers before prints before clock at one `at`; the checks before a send in this order: blind, late, not traded, not ours, busy, room, too small; `deadline()` |
 
+## The account (what `exits.rs` asks of it)
+
+- Closes of orders in doubt may add up to more than the lot holds; the exchange in hedge mode is what refuses the excess (`-2022`). A one-way account would take it and turn the position round: it must be refused at the start.
+- A coin on the account that the bot did not buy is sold by market after two words of the account that say the same, asked at least 500 ms apart. The account must be the bot's own.
+- `Event::Position.asked` = our clock when the question was written, 0 for a word of the stream: that one only starts `AskPosition`. The row's `updateTime` is the last change, not the time of asking. Every fill message is passed on, also after the `State` / `Cancelled` that already counted it.
+
 In the comparison the feed has no delay (`at` = the print's ms), the order's way is 4 ms and the news 4 ms: the engine's 4 ms row.
 
 ## Branches

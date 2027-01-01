@@ -24,6 +24,7 @@ impl Core for OneLot {
                 px: E8,
                 qty: 10 * E8,
                 sig_ms,
+                at_ms: sig_ms,
             })
         };
         match ev.ev {

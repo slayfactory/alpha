@@ -22,6 +22,7 @@ fn order(id: u32, side: Side, kind: Kind, price: f64, qty: f64, sig_ms: i64) -> 
         px: px(price),
         qty: coins(qty),
         sig_ms,
+        at_ms: sig_ms,
     })
 }
 

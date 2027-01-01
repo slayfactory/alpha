@@ -83,6 +83,8 @@ pub struct Rules {
     pub min_usd: Usd,
     /// May a send be made (16A.3, 16A.4)?
     pub traded: bool,
+    /// Not a perpetual on a crypto coin in USDT: fed, never traded (В-175, В-356).
+    pub foreign: bool,
 }
 
 impl Rules {
@@ -102,6 +104,7 @@ impl Rules {
             lot,
             min_usd,
             traded: trading && !settles && step80 > 0 && tick > 0 && lot > 0,
+            foreign: false,
         }
     }
 }
@@ -133,6 +136,17 @@ impl Still {
         if let Some(slot) = self.slots.get_mut(at) {
             if slot.0 <= minute {
                 *slot = (minute, px);
+            }
+        }
+    }
+
+    /// The close of a past minute from the exchange's candle; 0 = the minute had no print. What the prints gave for the minute
+    /// stands.
+    pub fn past(&mut self, minute: i64, close: Px) {
+        let at = usize::try_from(minute.rem_euclid(241)).unwrap_or(0);
+        if let Some(slot) = self.slots.get_mut(at) {
+            if slot.0 < minute {
+                *slot = (minute, close);
             }
         }
     }

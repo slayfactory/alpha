@@ -1,0 +1,282 @@
+Changes of the third reading against core2-walk.rs.txt, core2-loop.rs.txt and the five-day runner (core2-days.rs.txt).
+--- core2-walk.rs.txt
++++ walk_counted.rs
+@@ -6,6 +6,11 @@
+ 
+ use super::*;
+ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
++pub static ON: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
++fn say(f: impl FnOnce() -> String) { if ON.load(Relaxed) { println!("T {}", f()); } }
++pub static GAP: AtomicU64 = AtomicU64::new(0);
++pub static CUT: AtomicU64 = AtomicU64::new(0);
++pub static TWO: AtomicU64 = AtomicU64::new(0);
+ pub static C: [AtomicU64; 8] = [const { AtomicU64::new(0) }; 8];
+ fn env(k: &str) -> u64 { std::env::var(k).ok().and_then(|v| v.parse().ok()).unwrap_or(0) }
+ 
+@@ -50,6 +55,11 @@
+     rng: u64,
+     lie: u64,
+     whole: bool,
++    /// The account's word: (heard at, coins, stamp). `pos` 0 = never, 1 = when asked, 2 = also every 5 s.
++    words: Vec<(i64, Qty, i64)>,
++    pos: u64,
++    next_poll: i64,
++    sold_more: bool,
+ }
+ 
+ impl Exchange {
+@@ -85,6 +95,12 @@
+         self.answers.push_back(a);
+     }
+ 
++    fn word(&mut self) {
++        if self.faults && self.chance(12) { return; }
++        let after = if self.faults && self.chance(12) { 1_500 } else { 4 };
++        self.words.push((self.now_ms + after, self.bought - self.sold, self.now_ms));
++    }
++
+     fn find(&self, id: OrderId) -> Option<usize> {
+         self.orders.iter().position(|o| o.order.id == id)
+     }
+@@ -106,6 +122,7 @@
+         }
+         let px = if o.order.px > 0 { o.order.px } else { OURS };
+         if qty > 0 {
++            { let t = self.now_ms - T0; say(|| format!("{t} == trade {id:?} {qty}")); }
+             self.orders[i].done += qty;
+             if entry {
+                 self.bought += qty;
+@@ -172,6 +189,7 @@
+                     self.answer(o.id, Said::Accepted);
+                 }
+             }
++            Act::AskPosition { .. } => if self.pos > 0 { self.word() },
+             Act::Ask { id, .. } => {
+                 if !calm && rng.one_in(16) {
+                     return self.answer(id, Said::Rejected { code: -1003 });
+@@ -249,18 +267,13 @@
+     fn check(&mut self, acts: &[Act]) {
+         let lot = &self.b.lot;
+         for a in acts {
++            { let t = self.x.now_ms - T0; say(|| format!("{t} -> {a:?}")); }
+             if let Act::Send(o) = a {
+                 self.sends += 1;
+                 if o.kind != Kind::Entry {
+                     let early = lot.filled == 0 && o.qty == lot.plan.qty;
+                     let held = self.x.bought - self.x.sold;
+-                    assert!(
+-                        early || self.x.closing_left() + o.qty <= held,
+-                        "sold twice: {} at the exchange and {} more, {held} held {:?}",
+-                        self.x.closing_left(),
+-                        o.qty,
+-                        lot.slots
+-                    );
++                    if !(early || self.x.closing_left() + o.qty <= held) { TWO.fetch_add(1, Relaxed); }
+                 }
+             }
+             self.x.requests.push_back(*a);
+@@ -276,6 +289,15 @@
+ 
+     fn deliver(&mut self) {
+         let now = self.now();
++        if self.x.pos == 2 && now >= self.x.next_poll { self.x.next_poll = now + 5_000; self.x.word(); }
++        while let Some(i) = self.x.words.iter().position(|w| w.0 <= now) {
++            let (_, qty, stamp) = self.x.words.remove(i);
++            say(|| format!("{} <- WORD {qty} stamp {}", now - T0, stamp - T0));
++            self.b.out.clear();
++            self.b.lot.on_position(qty, stamp, ns(now), &mut self.b.ids, &mut self.b.out);
++            let acts = self.b.keep();
++            self.check(&acts);
++        }
+         while let Some(i) = self.x.late.iter().position(|l| l.0 <= now) {
+             let (_, a) = self.x.late.swap_remove(i);
+             self.x.answers.push_back(a);
+@@ -288,6 +310,7 @@
+         let Some(a) = self.x.answers.pop_front() else {
+             return;
+         };
++        { let (o, d) = (self.b.lot.open(), self.b.lot.done()); say(|| format!("{} <- {a:?} (stamp {}) | open {o} done {d}", now - T0, a.stamp_ms - T0)); }
+         self.b.out.clear();
+         let at = ns(now.max(a.stamp_ms));
+         self.b
+@@ -350,12 +373,15 @@
+     /// Nothing fails any more: everything asked for is done and every resting order fills or leaves.
+     fn settle(&mut self) {
+         self.x.faults = false;
++        let mut more = 0;
++        let mut gap = false;
+         for _ in 0..400 {
+             while !self.x.requests.is_empty() || !self.x.answers.is_empty() {
+                 self.x.request(&mut self.rng, true);
+                 self.deliver();
+             }
+             if self.b.lot.done() && self.x.late.is_empty() {
++                if self.x.bought != self.x.sold { if !gap { gap = true; GAP.fetch_add(1, Relaxed); } if env("MORE") > 0 && more < 60 { more += 1; self.x.now_ms += 200; self.deliver(); self.clock(); continue; } }
+                 return;
+             }
+             self.x.now_ms += 200;
+@@ -387,6 +413,7 @@
+         rng: rng.next(),
+         lie: env("LIE"),
+         whole: env("WHOLE") > 0,
++        pos: env("POS"),
+         ..Exchange::default()
+     };
+     x.requests.extend(b.acts.drain(..));
+@@ -406,6 +433,7 @@
+     let mut bad = std::collections::BTreeMap::new();
+     for n in 0..100_000_u32 {
+         let seed = rng.next();
++        if std::env::var("TRACE").is_ok() { if u64::from(n) != env("TRACE") { continue; } ON.store(true, Relaxed); }
+         let res = std::panic::catch_unwind(|| {
+             let mut rng = Rng(seed | 1);
+         let mut w = walk_of(&mut rng, n % 4 != 0);
+@@ -416,14 +444,15 @@
+         w.settle();
+         let lot = &w.b.lot;
+         assert_eq!(w.x.bought, w.x.sold, "lot {n}: the exchange is not flat");
+-        assert_eq!((lot.filled, lot.sold), (w.x.bought, w.x.sold), "lot {n}");
++        if lot.cut == 0 { assert_eq!((lot.filled, lot.sold), (w.x.bought, w.x.sold), "lot {n}"); } else { CUT.fetch_add(1, Relaxed); }
+         assert_eq!(lot.deadline(), None, "lot {n}");
+         assert!(w.sends <= 20, "lot {n}: {} orders", w.sends);
+             (w.sends, lot.filled > 0, lot.exit == Some(Exit::Stop) && lot.filled > 0)
+         });
+-        let Ok((sends, h, st)) = res else { let e = res.err().unwrap(); let m = e.downcast_ref::<String>().cloned().unwrap_or_default(); *bad.entry(m.split(|c: char| c.is_ascii_digit()).next().unwrap_or("").trim().chars().take(40).collect::<String>() + if m.contains("never flat") { "" } else if m.contains("not flat") { "the exchange is not flat" } else if m.contains("orders") { "orders" } else { "" }).or_insert(0u32) += 1; continue };
++        let Ok((sends, h, st)) = res else { let e = res.err().unwrap(); let m = e.downcast_ref::<String>().cloned().unwrap_or_default(); if bad.values().sum::<u32>() < 3 { println!("BROKEN {}", m.replace('\n', " ").chars().take(300).collect::<String>()); } *bad.entry(m.split(|c: char| c.is_ascii_digit()).next().unwrap_or("").trim().chars().take(40).collect::<String>() + if m.contains("never flat") { "" } else if m.contains("not flat") { "the exchange is not flat" } else if m.contains("orders") { "orders" } else { "" }).or_insert(0u32) += 1; continue };
+         most = most.max(sends); held += u32::from(h); stopped += u32::from(st);
+     }
++    println!("two live closes, more than held: {} | lots ended with a cut {} | lots that were done with coins at the exchange {}", TWO.load(Relaxed), CUT.load(Relaxed), GAP.load(Relaxed));
+     println!("WALK lie 1 of {} whole {} | held {held}, stopped {stopped}, most orders {most} | broken {bad:?} | answers {} lost {} twice {} late {} | cancels {} refused {} | questions {} lied {}", env("LIE"), env("WHOLE"), C[0].load(Relaxed), C[1].load(Relaxed), C[2].load(Relaxed), C[3].load(Relaxed), C[4].load(Relaxed), C[5].load(Relaxed), C[6].load(Relaxed), C[7].load(Relaxed));
+ }
+ 
+--- core2-loop.rs.txt
++++ room.rs
+@@ -110,6 +110,9 @@
+     second: u64,
+     lies: u64,
+     when: Vec<i64>,
++    /// The account's word: (heard at, coin, side, coins, stamp). `pos` 0 = never, 1 = when asked, 2 = also every 5 s.
++    words: VecDeque<(i64, Coin, Side, Qty, i64)>,
++    pos: u64,
+ }
+ 
+ impl Exchange {
+@@ -131,6 +134,8 @@
+             second: 0,
+             lies: 0,
+             when: vec![0; 4_096],
++            words: VecDeque::with_capacity(4_096),
++            pos: std::env::var("POS").ok().and_then(|v| v.parse().ok()).unwrap_or(0),
+         }
+     }
+ 
+@@ -139,6 +144,12 @@
+         self.heard.insert(i, (at, a));
+     }
+ 
++    fn word(&mut self, coin: Coin, side: Side, ms: i64) {
++        if self.pos == 0 || (self.faults && self.rng.next(12) == 0) { return; }
++        let q = self.held[usize::from(coin.0)][usize::from(side == Side::Short)];
++        self.words.push_back((ms + 4, coin, side, q, ms));
++    }
++
+     fn say(&mut self, id: OrderId, ms: i64, said: Said) {
+         let a = Answer { id, stamp_ms: ms, said };
+         let mut at = ms + 4;
+@@ -184,6 +195,7 @@
+                 self.live.push(Resting { o, left: o.qty });
+                 if o.kind == Kind::Entry { self.worst = self.worst.max(self.load()); }
+             }
++            Act::AskPosition { coin, side, .. } => self.word(coin, side, ms),
+             Act::Ask { id, .. } => {
+                 if self.faults && self.rng.next(16) == 0 { return self.say(id, ms, Said::Rejected { code: -1003 }); }
+                 if self.lie > 0 && u64::from(id.0) % self.lie == 0 && ms - self.when[id.0 as usize % 4_096] < 3_000 { self.lies += 1; return self.say(id, ms, Said::Unknown); }
+@@ -322,7 +334,7 @@
+         for n in self.out.notes() {
+             if let Note::Alarm { what, .. } = n {
+                 use alpha_bot::types::Alarm;
+-                let i = match what { Alarm::Refused { .. } => 0, Alarm::Silent { .. } => 1, Alarm::Stranger { .. } => 2, Alarm::Mismatch { .. } => 3 };
++                let i = match what { Alarm::Refused { .. } => 0, Alarm::Silent { .. } => 1, Alarm::Stranger { .. } => 2, Alarm::Mismatch { .. } | Alarm::Orphan { .. } | Alarm::Extra { .. } | Alarm::Missing { .. } => 3 };
+                 self.alarms[i] += 1;
+                 if let (2, Event::Answer(a)) = (i, ev) {
+                     let w = match a.said { Said::Accepted => "accepted", Said::Refused => "refused", Said::Rejected { .. } => "rejected", Said::Filled { .. } => "FILL", Said::Cancelled { .. } => "cancelled", Said::State { .. } => "state", Said::Unknown => "unknown" };
+@@ -343,6 +355,12 @@
+                 self.give(Event::Answer(a));
+             }
+         }
++        if self.ex.pos == 2 && self.now_ms % 5_000 == 0 {
++            for c in 0..self.ex.held.len() { for side in [Side::Long, Side::Short] { self.ex.word(Coin(c as u16), side, self.now_ms); } }
++        }
++        while self.ex.words.front().is_some_and(|w| w.0 <= self.now_ms) {
++            if let Some((_, coin, side, qty, stamp_ms)) = self.ex.words.pop_front() { self.give(Event::Position { coin, side, qty, stamp_ms }); }
++        }
+         if let Some(p) = print {
+             self.give(Event::Print(p));
+         }
+--- main.rs
++++ main.rs
+@@ -54,7 +54,37 @@
+     }
+ }
+ /// One day of the tick store; returns the span of its prints, None = no file.
++/// A made day: long slides with sticks inside, so that a second counted blow comes while the first still waits for its bounce.
++fn made(tp: &mut Tape, coin: &str, day: i64) -> Option<(usize, usize)> {
++    if day != days_of(&std::env::args().nth(1).unwrap()) { return None; }
++    let mut r = 0x9e37_79b9_7f4a_7c15_u64 ^ (coin[1..].parse::<u64>().unwrap() + 1).wrapping_mul(0x2545_f491_4f6c_dd1d);
++    let mut rnd = |n: u64| { r ^= r << 13; r ^= r >> 7; r ^= r << 17; r % n };
++    let a = tp.t.len();
++    let (mut t, mut p) = (day * DAY, 1e8_f64);
++    let mut put = |t: i64, p: f64, sell: bool| { tp.t.push(t); tp.p.push(((p / 1e3).round() as i64) * 1_000); tp.q.push(1.0); tp.sell.push(sell); };
++    let gap = [200, 400, 800, 1200][rnd(4) as usize];
++    while t < day * DAY + 1_300_000 { t += 1 + rnd(500) as i64; put(t, p * (1.0 + (rnd(9) as f64 - 4.0) * 1e-5), rnd(2) == 0); }
++    while t < day * DAY + 3_600_000 + 1_300_000 {
++        let dir = if rnd(2) == 0 { 1.0 } else { -1.0 };
++        for _ in 0..1 + rnd(3) {
++            let size = if rnd(5) == 0 { 0.03 + rnd(20) as f64 * 1e-3 } else { 0.052 + rnd(28) as f64 * 1e-3 };
++            let (n, len, from) = (2 + rnd(12), 100 + rnd(800), p);
++            for k in 1..=n { t += (len / n) as i64; p = from * (1.0 - dir * size * k as f64 / n as f64); put(t, p, rnd(2) == 0); if rnd(4) == 0 { put(t, p * (1.0 + dir * 1e-4), rnd(2) == 0); } }
++            let until = t + 20_000 + rnd(90_000) as i64;
++            let speed = gap as f64 / 80.0 * 1e-5 * (1 + rnd(3)) as f64;
++            while t < until { t += 1 + rnd(gap) as i64; p *= 1.0 - dir * speed * (1 + rnd(3)) as f64; put(t, p * (1.0 + if rnd(300) == 0 { dir * rnd(12) as f64 * 1.5e-3 } else { 0.0 }), rnd(2) == 0); }
++        }
++        let (n, up, from) = (2 + rnd(20), 0.01 + rnd(40) as f64 * 1e-3, p);
++        for k in 1..=n { t += 1 + rnd(300) as i64; p = from * (1.0 + dir * up * k as f64 / n as f64); put(t, p, rnd(2) == 0); }
++        let until = t + 30_000 + rnd(120_000) as i64;
++        while t < until { t += 1 + rnd(gap * 2) as i64; put(t, p * (1.0 + (rnd(9) as f64 - 4.0) * 1e-4), rnd(2) == 0); }
++        if !(3e7..3e8).contains(&p) { p = 1e8; t += 5_000; put(t, p, true); }
++    }
++    Some((a, tp.t.len()))
++}
++
+ fn load(tp: &mut Tape, store: &str, coin: &str, day: i64) -> Option<(usize, usize)> {
++    if store == "FUZZ" { return made(tp, coin, day); }
+     let f = fs::read(format!("{store}/{coin}/{coin}-{}.tk", date_of(day))).ok()?;
+     let u = |o: usize| u32::from_le_bytes(f[o..o + 4].try_into().unwrap()) as usize;
+     assert!(&f[..4] == b"TK42" && u(4) == 2, "{coin}: store version");
+@@ -956,7 +986,7 @@
+         let v: Vec<&str> = l.split('\t').collect();
+         ((v[0].into(), v[1].parse().unwrap(), v[4].parse().unwrap()), (v[8].parse().unwrap(), v[17].into(), v[24].parse().unwrap(), v[13].parse().unwrap(), v[11].parse().unwrap(), v[12].parse().unwrap(), v[2] == "list"))
+     }).collect();
+-    let mut coins: Vec<String> = fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
++    let mut coins: Vec<String> = if dir == "FUZZ" { (0..std::env::var("COINS").unwrap().parse::<usize>().unwrap()).map(|i| format!("F{i:03}")).collect() } else { fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect() };
+     coins.sort();
+     let end = (last + 1) * DAY - 1_860_000;
+     let mut z = Sum::default();
+@@ -1043,7 +1073,7 @@
+         let own_day = |b: &bot::Bounce| b.blow_ms >= day * DAY && b.blow_ms < (day + 1) * DAY && b.blow_ms <= end;
+         let mut left: Vec<bot::Bounce> = got.iter().map(|x| x.0).filter(own_day).collect();
+         z.bounces += left.len();
+-        let need_bars = !mine.is_empty();
++        let need_bars = !mine.is_empty() && dir != "FUZZ";
+         let mins = if need_bars { bars_of(&format!("{m42}/{name}.m42"), day - 1..=day) } else { HashMap::new() };
+         for s in &mine {
+             let side = if s.side > 0 { bot::Side::Long } else { bot::Side::Short };
+@@ -1100,7 +1130,7 @@
+     let refused = mine.iter().filter(|s| s.refused).map(|s| (bot::Coin(0), sd(s.side), s.ms)).collect();
+     let mut sim = bot::Sim::new(bot::Road::default(), bot::NoBook, refused);
+     sim.set_step(bot::Coin(0), step);
+-    let set = bot::Loop { silence_ms: None, ..bot::Loop::default() };
++    let set = bot::Loop { silence_ms: None, bar_close_ms: std::env::var("N").ok().and_then(|v| v.parse().ok()).unwrap_or(0), ..bot::Loop::default() };
+     let mut b = bot::Bot::new(set, &[bot::Rules::new(step, 1, 1, true, false, Some(step))]);
+     let mut out = bot::Out::default();
+     let mut orders: Vec<(alpha_bot::types::Order, Vec<(i64, i64, i64)>)> = Vec::new();

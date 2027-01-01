@@ -1,0 +1,447 @@
+//! TK-1129 verifier, fourth reading: attacks on the lot and the loop @ 3ed09c65f. A failing `p` test = the fault stands; `c` = a control.
+#![allow(dead_code)]
+use alpha_bot::bars::Colour;
+use alpha_bot::coin::Rules;
+use alpha_bot::exits::{Exit, Ids, Lot, Plan};
+use alpha_bot::main_loop::{Bot, Settings};
+use alpha_bot::size::stop_share;
+use alpha_bot::types::*;
+
+const T0: i64 = 1_798_479_773_197;
+const Q: Qty = 1_000 * E8;
+const OURS: Px = 100_050_000;
+const LOW: Px = 98_000_000;
+const HIGH: Px = 101_000_000;
+
+struct B { lot: Lot, ids: Ids, out: Out, alarms: Vec<String> }
+fn ns(ms: i64) -> Ns { ms * NS_IN_MS }
+fn plan() -> Plan {
+    let rules = Rules::new(1_000, E8, 5 * E8, true, false, Some(1_000));
+    Plan { coin: Coin(1), side: Side::Long, px: OURS, qty: Q, stop: stop_share(106_000_000, 100_000_000), rules, takes: false, sig_ms: T0 }
+}
+impl B {
+    fn new() -> B {
+        let (mut ids, mut out) = (Ids::default(), Out::default());
+        let lot = Lot::send(plan(), Colour::new(Side::Long, i64::MAX), &mut ids, &mut out);
+        out.clear();
+        B { lot, ids, out, alarms: Vec::new() }
+    }
+    fn got(&mut self) -> Vec<Act> {
+        for n in self.out.notes() { if let Note::Alarm { what, .. } = n { self.alarms.push(format!("{what:?}")); } }
+        let v = self.out.acts().copied().collect(); self.out.clear(); v
+    }
+    fn say(&mut self, id: u32, at: i64, stamp: i64, said: Said) -> Vec<Act> {
+        self.lot.on_answer(&Answer { id: OrderId(id), stamp_ms: stamp, said }, ns(at), &mut self.ids, &mut self.out);
+        self.got()
+    }
+    fn fill(&mut self, id: u32, at: i64, stamp: i64, px: Px, coins: i64) -> Vec<Act> { self.say(id, at, stamp, Said::Filled { px, qty: coins * E8, maker: true }) }
+    /// The account's word heard at `at`, its question written at `asked`; 0 = the stream's.
+    fn word(&mut self, at: i64, asked: i64, coins: i64) -> Vec<Act> { self.lot.on_position(coins * E8, at - 4, ns(asked), ns(at), &mut self.ids, &mut self.out); self.got() }
+    fn pos(&mut self, at: i64, stamp: i64, coins: i64) -> Vec<Act> { self.lot.on_position(coins * E8, stamp, ns(stamp), ns(at), &mut self.ids, &mut self.out); self.got() }
+    fn print(&mut self, ms: i64, px: Px) -> Vec<Act> {
+        let p = Print { coin: Coin(1), px, qty: E8, t_ms: ms, id: 0, taker_buy: false };
+        self.lot.on_print(&p, ns(ms), &mut self.ids, &mut self.out);
+        self.got()
+    }
+    /// Every deadline up to `ms`, nobody answers.
+    fn run(&mut self, ms: i64) -> Vec<Act> {
+        let mut all = Vec::new();
+        for _ in 0..200 {
+            let Some(d) = self.lot.deadline().filter(|d| *d <= ns(ms)) else { break };
+            self.lot.on_clock(d, &mut self.ids, &mut self.out);
+            all.extend(self.got());
+        }
+        all
+    }
+    fn open(&self) -> i64 { self.lot.open() / E8 }
+    fn lived(&mut self) { self.say(1, T0 + 8, T0 + 4, Said::Accepted); }
+}
+fn kinds(v: &[Act]) -> Vec<(Kind, Qty)> { v.iter().filter_map(|a| if let Act::Send(o) = a { Some((o.kind, o.qty / E8)) } else { None }).collect() }
+
+
+/// Who answers what. Times are ms from T0; `held` = what the exchange holds.
+struct X { held: i64, wire: Vec<(i64, W)>, log: Vec<(i64, String)>, sends: Vec<(i64, Kind, i64)>, asked_orders: Vec<i64>, asked_account: Vec<i64> }
+#[derive(Clone, Copy)]
+enum W { Say(u32, i64, Said), Word(i64, i64) }
+impl X {
+    fn new(held: i64) -> X { X { held, wire: Vec::new(), log: Vec::new(), sends: Vec::new(), asked_orders: Vec::new(), asked_account: Vec::new() } }
+    /// Runs lot and exchange to `until`; `f` is asked for every act: what to put on the wire.
+    fn run(&mut self, b: &mut B, first: Vec<Act>, from: i64, until: i64, mut f: impl FnMut(&mut X, i64, Act)) {
+        let (mut t, mut acts) = (from, first);
+        for _ in 0..200_000 {
+            for a in std::mem::take(&mut acts) {
+                match a { Act::Send(o) => self.sends.push((t, o.kind, o.qty / E8)), Act::Ask { .. } => self.asked_orders.push(t), Act::AskPosition { .. } => self.asked_account.push(t), Act::Cancel { .. } => {} }
+                f(self, t, a);
+            }
+            let d = b.lot.deadline().map_or(i64::MAX, |d| d / NS_IN_MS - T0);
+            self.wire.sort_by_key(|w| w.0);
+            let n = self.wire.first().map_or(i64::MAX, |w| w.0);
+            if d.min(n) > until { return; }
+            if n <= d { t = n.max(t); acts = match self.wire.remove(0).1 { W::Say(id, s, w) => b.say(id, T0 + t, T0 + s, w), W::Word(asked, c) => b.word(T0 + t, if asked == 0 { 0 } else { T0 + asked }, c) }; }
+            else { t = d.max(t); b.lot.on_clock(ns(T0 + t), &mut b.ids, &mut b.out); acts = b.got(); }
+        }
+        panic!("no end of steps");
+    }
+}
+fn pace(v: &[i64]) -> (usize, usize, usize) {
+    let w = |ms: i64| v.iter().map(|&s| v.iter().filter(|&&x| x >= s && x < s + ms).count()).max().unwrap_or(0);
+    (v.len(), w(1_000), w(60_000))
+}
+fn opened() -> B { let mut b = B::new(); b.lived(); b.fill(1, T0 + 14, T0 + 10, OURS, 1_000); b }
+
+/// Q1. A close ends as `Cancelled { left: 200 }`; its fill messages and every later question about orders are lost for `mute` ms; the
+/// account answers honestly. When does the lot end?
+fn q1(mute: i64, code: Option<i32>) -> (Option<i64>, X, Vec<String>, i64) {
+    let mut b = opened();
+    b.lot.flatten(ns(T0 + 100), &mut b.ids, &mut b.out);
+    let a = b.got();
+    let mut x = X::new(1_000);
+    let mut end = None;
+    let mut told: Vec<(u32, i64, i64)> = Vec::new();
+    let mut until = 1_000;
+    let mut first = a; let mut from = 100;
+    while until <= 300_000 {
+        x.run(&mut b, std::mem::take(&mut first), from, until, |x, t, a| match a {
+            Act::Send(o) => {
+                let c = o.qty / E8;
+                if c > x.held { x.wire.push((t + 8, W::Say(o.id.0, t + 4, Said::Rejected { code: -2022 }))); return; }
+                let f = if o.id.0 == 2 { 800 } else { c };
+                x.held -= f; told.push((o.id.0, c, f));
+                x.wire.push((t + 8, W::Say(o.id.0, t + 4, Said::Cancelled { left: (c - f) * E8 })));
+                if o.id.0 != 2 { x.wire.push((t + 8, W::Say(o.id.0, t + 4, Said::Filled { px: OURS, qty: f * E8, maker: false }))); }
+            }
+            Act::Ask { id, .. } => {
+                if t < mute { if let Some(code) = code { x.wire.push((t + 8, W::Say(id.0, t + 4, Said::Rejected { code }))); } return; }
+                let said = told.iter().find(|x| x.0 == id.0).map_or(Said::Unknown, |&(_, q, f)| Said::State { filled: f * E8, left: (q - f) * E8, px: OURS, open: false });
+                x.wire.push((t + 8, W::Say(id.0, t + 4, said)));
+            }
+            Act::AskPosition { .. } => { let h = x.held; x.wire.push((t + 8, W::Word(t, h))); }
+            Act::Cancel { id, .. } => x.wire.push((t + 8, W::Say(id.0, t + 4, Said::Rejected { code: -2011 }))),
+        });
+        if b.lot.done() && end.is_none() { end = Some(until); break; }
+        from = until; until += 1_000;
+    }
+    (end, x, b.alarms.clone(), b.lot.held_usd() / E8)
+}
+#[test]
+fn q1_a_cancelled_total_whose_price_never_comes() {
+    for (mute, code, name) in [(0, None, "the State answers"), (30_000, None, "questions silent for 30 s"), (30_000, Some(-1003), "questions refused for 30 s"), (i64::MAX, None, "silent for ever"), (i64::MAX, Some(-1003), "refused for ever")] {
+        let (end, x, alarms, room) = q1(mute, code);
+        println!("ROW Q1 {name}: held at the exchange {}, the lot ends by {end:?} ms, closes {:?}, order questions (all, worst s, worst min) {:?}, account questions {:?}, alarms {}, the lot holds {room} $ of the room", x.held, x.sends, pace(&x.asked_orders), pace(&x.asked_account), alarms.len());
+        assert_eq!(x.held, 0);
+        if mute < 100_000 { assert!(end.is_some_and(|e| e < mute + 5_000)); }
+    }
+}
+
+/// Q3. Words that never agree with each other while the coins are all there: does the stop work, is a man told, at what pace are the questions?
+fn q3(words: &[i64], take: bool) -> (B, X) {
+    let mut b = opened();
+    let _ = take;
+    let mut x = X::new(1_000);
+    let a = b.word(T0 + 100, 0, words[0]);
+    let mut n = 0;
+    let words = words.to_vec();
+    x.run(&mut b, a, 100, 120_000, |x, t, a| match a {
+        Act::AskPosition { .. } => { n += 1; x.wire.push((t + 8, W::Word(t, words[n % words.len()]))); }
+        Act::Ask { id, .. } => x.wire.push((t + 8, W::Say(id.0, t + 4, Said::State { filled: Q, left: 0, px: OURS, open: false }))),
+        _ => {}
+    });
+    (b, x)
+}
+#[test]
+fn q3_words_that_never_agree() {
+    for w in [&[900_i64, 800][..], &[1_100, 1_200], &[1_100, 900], &[900, 1_000], &[1_200, 1_000]] {
+        let (mut b, mut x) = q3(w, false);
+        let open = b.open();
+        let a = b.print(T0 + 120_100, LOW);
+        let s = kinds(&a);
+        // the exchange refuses whole a close over the position
+        let mut out = None;
+        x.sends.clear();
+        x.run(&mut b, a, 120_100, 130_000, |x, t, a| match a {
+            Act::Send(o) => { let c = o.qty / E8; if c > x.held { x.wire.push((t + 8, W::Say(o.id.0, t + 4, Said::Rejected { code: -2022 }))); } else { x.held -= c; if x.held == 0 && out.is_none() { out = Some(t - 120_100); }
+                x.wire.push((t + 8, W::Say(o.id.0, t + 4, Said::Filled { px: LOW, qty: o.qty, maker: false }))); } }
+            Act::AskPosition { .. } => { let h = x.held; x.wire.push((t + 8, W::Word(t, h))); }
+            Act::Ask { id, .. } => x.wire.push((t + 8, W::Say(id.0, t + 4, Said::Unknown))),
+            Act::Cancel { .. } => {}
+        });
+        println!("ROW Q3 words {w:?}: open {open}, account questions in 2 min (all, worst s, worst min) {:?}, alarms {:?}; the stop sends {s:?}, all sold {out:?} ms after the cross, sends {:?}", pace(&x.asked_account), b.alarms, x.sends);
+        assert_eq!(open, 1_000);
+        assert!(w.contains(&1_000) || !b.alarms.is_empty(), "nobody told");
+        assert!(out.is_some_and(|o| o < 1_000), "{out:?}");
+    }
+}
+
+/// Q4. A normal life with the stream speaking after every fill, before (`ahead`) or behind the fill's own message: how many questions?
+#[test]
+fn q4_the_streams_words_in_a_normal_life() {
+    for (ahead, same_ms, take) in [(true, false, false), (false, false, false), (true, true, false), (false, true, false), (false, true, true)] {
+        let mut p = plan(); p.takes = take;
+        let (mut ids, mut out) = (Ids::default(), Out::default());
+        let lot = Lot::send(p, Colour::new(Side::Long, i64::MAX), &mut ids, &mut out);
+        out.clear();
+        let mut b = B { lot, ids, out, alarms: Vec::new() };
+        b.lived();
+        let mut x = X::new(0);
+        // 20 fills of 50 coins, one each 5 ms, or all in one ms with the words one message behind
+        for n in 1..=20_i64 {
+            let t = if same_ms { 20 } else { 10 + 5 * n };
+            x.wire.push((t, W::Say(1, t - 4, Said::Filled { px: OURS, qty: 50 * E8, maker: true })));
+            let w = if ahead { t } else { t + i64::from(same_ms) };
+            let at = if ahead { x.wire.len() - 1 } else { x.wire.len() };
+            // the exchange numbers the pieces: another price keeps them from being copies
+            if let (true, Some((_, W::Say(_, _, Said::Filled { px, .. })))) = (same_ms, x.wire.last_mut()) { *px -= n * 1_000; }
+            x.wire.insert(at, (w, W::Word(0, 50 * n)));
+        }
+        x.held = 1_000;
+        x.run(&mut b, Vec::new(), 10, 60_000, |x, t, a| match a {
+            Act::AskPosition { .. } => { let h = x.held; x.wire.push((t + 8, W::Word(t, h))); }
+            Act::Ask { id, .. } if id.0 == 1 => { let f = if same_ms { 1_000 } else { (((t - 10).max(0) / 5).min(20)) * 50 }; x.wire.push((t + 8, W::Say(1, t + 4, Said::State { filled: f * E8, left: Q - f * E8, px: OURS, open: f < 1_000 }))); }
+            Act::Ask { id, .. } => x.wire.push((t + 8, W::Say(id.0, t + 4, Said::State { filled: 0, left: 333 * E8, px: HIGH, open: true }))),
+            Act::Send(o) => x.wire.push((t + 8, W::Say(o.id.0, t + 4, Said::Accepted))),
+            Act::Cancel { .. } => {}
+        });
+        println!("ROW Q4 word {} the fill, {}, take {take}: open {}, account questions in 1 min (all, worst s, worst min) {:?}, order questions {:?}, alarms {:?}", if ahead { "before" } else { "behind" }, if same_ms { "20 fills in one ms" } else { "a fill each 5 ms" }, b.open(), pace(&x.asked_account), pace(&x.asked_orders), b.alarms);
+        assert_eq!((b.open(), b.lot.exit()), (1_000, None));
+    }
+}
+
+/// Q1b. The first `State` of a close carries no price (0), as an answer read before the exchange averaged it: what enters the result?
+#[test]
+fn q1b_a_total_with_price_zero() {
+    let mut b = opened();
+    b.lot.flatten(ns(T0 + 100), &mut b.ids, &mut b.out);
+    b.got();
+    b.lot.on_answer(&Answer { id: OrderId(2), stamp_ms: T0 + 104, said: Said::State { filled: Q, left: 0, px: 0, open: false } }, ns(T0 + 108), &mut b.ids, &mut b.out);
+    let usd: i64 = b.out.notes().map(|n| if let Note::Closed { usd, .. } = n { *usd } else { 0 }).sum();
+    b.got();
+    println!("ROW Q1b State {{ filled: all, px: 0 }}: open {}, result {:.2} $ of a lot of 1 000 $ sold at its own price", b.open(), usd as f64 / 1e8);
+    assert!(usd.abs() < 5 * E8, "{:.2} $", usd as f64 / 1e8);
+}
+/// Q1c. A close given up, its slot taken; then its `Cancelled` alone, and its fill at a far worse price after it: what result is booked?
+#[test]
+fn q1c_a_given_up_close_is_booked_at_the_entrys_price() {
+    let mut b = opened();
+    b.lot.flatten(ns(T0 + 100), &mut b.ids, &mut b.out);
+    let mut a = b.got();
+    // nobody answers until the first close's slot is given to another
+    let mut ids: Vec<u32> = Vec::new();
+    for _ in 0..4_000 {
+        for x in &a { if let Act::Send(o) = x { ids.push(o.id.0); } }
+        if ids.len() >= 8 { break; }
+        let Some(d) = b.lot.deadline() else { break };
+        b.lot.on_clock(d, &mut b.ids, &mut b.out);
+        a = b.got();
+        for x in a.clone() { if let Act::Ask { id, .. } = x { a.extend(b.say(id.0, d / NS_IN_MS + 1, d / NS_IN_MS, Said::Unknown)); } }
+    }
+    println!("ROW Q1c closes sent {ids:?}");
+    let t = T0 + 100_000;
+    let mut usd = 0;
+    for said in [Said::Cancelled { left: 0 }, Said::Filled { px: LOW, qty: Q, maker: false }] {
+        b.lot.on_answer(&Answer { id: OrderId(2), stamp_ms: t, said }, ns(t), &mut b.ids, &mut b.out);
+        usd += b.out.notes().map(|n| if let Note::Closed { usd, .. } = n { *usd } else { 0 }).sum::<i64>();
+        b.got();
+    }
+    println!("ROW Q1c open {}, booked {:.2} $; true about -20.98 $", b.open(), usd as f64 / 1e8);
+    assert!(usd < -15 * E8, "booked {:.2} $", usd as f64 / 1e8);
+}
+/// A4b. My A4 (the first close filled and told by State, every later close refused as over the position) with an account that says 0.
+#[test]
+fn a4b_the_account_ends_it() {
+    let mut b = opened();
+    b.lot.flatten(ns(T0 + 100), &mut b.ids, &mut b.out);
+    let a = b.got();
+    let mut x = X::new(0);
+    x.run(&mut b, a, 100, 60_000, |x, t, a| match a {
+        Act::Send(o) if o.id.0 == 2 => {}
+        Act::Send(o) => x.wire.push((t + 8, W::Say(o.id.0, t + 4, Said::Rejected { code: -2022 }))),
+        Act::Ask { id, .. } => { let s = if id.0 == 2 { Said::State { filled: 667 * E8, left: 0, px: HIGH, open: false } } else { Said::Unknown }; x.wire.push((t + 8, W::Say(id.0, t + 4, s))); }
+        Act::AskPosition { .. } => x.wire.push((t + 8, W::Word(t, 0))),
+        Act::Cancel { .. } => {}
+    });
+    println!("ROW A4b closes {}, done {}, alarms {:?}", x.sends.len(), b.lot.done(), b.alarms);
+    assert!(b.lot.done() && x.sends.len() < 20);
+}
+
+/// Q5. One wrong larger word that counts, then the stop: the close goes for the larger number and is refused whole.
+#[test]
+fn q5_the_stop_beside_one_larger_word() {
+    let mut b = opened();
+    b.word(T0 + 1_000, T0 + 992, 1_500);
+    let a = b.print(T0 + 1_100, LOW);
+    let first = kinds(&a);
+    let mut x = X::new(1_000);
+    let mut out = None;
+    x.run(&mut b, a, 1_100, 30_000, |x, t, a| match a {
+        Act::Send(o) => { let c = o.qty / E8; if c > x.held { x.wire.push((t + 8, W::Say(o.id.0, t + 4, Said::Rejected { code: -2022 }))); } else { x.held -= c; if x.held == 0 && out.is_none() { out = Some(t - 1_100); }
+            x.wire.push((t + 8, W::Say(o.id.0, t + 4, Said::Filled { px: LOW, qty: o.qty, maker: false }))); } }
+        Act::AskPosition { .. } => { let h = x.held; x.wire.push((t + 8, W::Word(t, h))); }
+        Act::Ask { id, .. } => x.wire.push((t + 8, W::Say(id.0, t + 4, Said::Unknown))),
+        Act::Cancel { .. } => {}
+    });
+    println!("ROW Q5 the stop sends {first:?}; all sold {out:?} ms after the cross; sends {:?}, done {}", x.sends, b.lot.done());
+    assert!(out.is_some_and(|o| o < 200), "{out:?}");
+}
+
+/// Q7. A dead entry's fill comes late: coins with a stop at once; and one that stands after all is cancelled.
+#[test]
+fn q7_a_dead_entrys_coins_have_a_stop() {
+    let mut quiet = Vec::new();
+    for how in 0..4 {
+        let mut b = B::new();
+        let mut t = T0;
+        for _ in 0..60 {
+            let Some(d) = b.lot.deadline() else { break };
+            t = d / NS_IN_MS;
+            b.lot.on_clock(d, &mut b.ids, &mut b.out);
+            for x in b.got() { match x { Act::Ask { .. } => { b.say(1, t + 8, t + 4, Said::Unknown); } Act::Cancel { .. } => { b.say(1, t + 8, t + 4, Said::Rejected { code: -2011 }); } _ => {} } }
+            if b.lot.done() { break; }
+        }
+        assert!(b.lot.done());
+        let a = match how {
+            0 => b.fill(1, t + 50, t + 46, OURS, 600),
+            1 => b.say(1, t + 50, t + 46, Said::Cancelled { left: 400 * E8 }),
+            2 => b.say(1, t + 50, t + 46, state(600, false)),
+            _ => b.say(1, t + 50, t + 46, state(600, true)),
+        };
+        let cancels = a.iter().filter(|a| matches!(a, Act::Cancel { .. })).count();
+        let more = b.run(t + 1_300);
+        let cancels = cancels + more.iter().filter(|a| matches!(a, Act::Cancel { .. })).count();
+        let s = b.print(t + 1_400, LOW);
+        println!("ROW Q7 {}: open {}, cancels {cancels}, alarms {:?}, the stop sends {:?}", ["a fill", "Cancelled", "State, over", "State, it stands"][how], b.open(), b.alarms, kinds(&s));
+        if b.alarms.is_empty() { quiet.push(how); }
+        assert!(b.open() == 600 && kinds(&s).iter().map(|k| k.1).sum::<i64>() >= 600);
+        if how == 0 || how == 3 { assert!(cancels > 0, "it may stand and is not cancelled"); }
+    }
+    assert!(quiet.is_empty(), "coins of a dead entry come back and nobody is told: {quiet:?} (2 = State, over)");
+}
+fn state(filled: i64, open: bool) -> Said { Said::State { filled: filled * E8, left: Q - filled * E8, px: OURS, open } }
+
+/// Q8. 40 closes one after another, each told by its total alone, the fill messages of all heard at the end: more than the store of 16 keeps.
+#[test]
+fn q8_more_closes_than_the_store_keeps() {
+    let mut b = opened();
+    b.lot.flatten(ns(T0 + 100), &mut b.ids, &mut b.out);
+    let mut a = b.got();
+    let mut t = 100;
+    let mut left = 1_000;
+    for _ in 0..40 {
+        let id = a.iter().chain(b.run(T0 + t).iter()).find_map(|a| if let Act::Send(o) = a { Some(o.id.0) } else { None }).unwrap();
+        left -= 10;
+        a = b.say(id, T0 + t + 8, T0 + t + 4, Said::State { filled: 10 * E8, left: left * E8, px: OURS, open: false });
+        a.extend(b.run(T0 + t + 1_100));
+        t += 1_100;
+    }
+    assert_eq!(b.open(), 600);
+    let mut foreign = 0;
+    for id in 2..42 { b.lot.on_answer(&Answer { id: OrderId(id), stamp_ms: T0 + t, said: Said::Filled { px: OURS, qty: 10 * E8, maker: false } }, ns(T0 + t), &mut b.ids, &mut b.out).then_some(()).unwrap_or_else(|| foreign += 1); b.got(); }
+    println!("ROW Q8 open {} of 600, fills no lot knows {foreign}, alarms {}", b.open(), b.alarms.len());
+    assert_eq!(b.open(), 600);
+}
+
+// ---- the loop
+struct L { bot: Bot, out: Out, notes: Vec<String>, closed: i64 }
+impl L {
+    fn new() -> L { let r = Rules::new(1_000, E8, 5 * E8, true, false, Some(1_000)); L { bot: Bot::new(Settings { silence_ms: None, ..Settings::default() }, &[r; 3]), out: Out::default(), notes: Vec::new(), closed: 0 } }
+    fn on(&mut self, ms: i64, ev: Event) -> Vec<Act> {
+        self.out.clear();
+        self.bot.on(&Timed { at: ns(ms), ev }, &mut self.out);
+        for n in self.out.notes() { match n { Note::Alarm { what, .. } => self.notes.push(format!("{what:?}")), Note::Closed { usd, .. } => self.closed += usd, _ => {} } }
+        self.out.acts().copied().collect()
+    }
+    fn run(&mut self, ms: i64) -> Vec<(i64, Act)> {
+        let mut v = Vec::new();
+        for _ in 0..1_000 { let Some(d) = self.bot.deadline().filter(|d| *d <= ns(ms)) else { break }; let t = d / NS_IN_MS; v.extend(self.on(t, Event::Clock).into_iter().map(|a| (t, a))); }
+        v
+    }
+    fn print(&mut self, ms: i64, coin: u16, px: Px) -> Vec<Act> { self.on(ms, Event::Print(Print { coin: Coin(coin), px, qty: E8, t_ms: ms, id: 0, taker_buy: false })) }
+    fn pos(&mut self, ms: i64, side: Side, coins: i64) -> Vec<Act> { self.on(ms, Event::Position { coin: Coin(1), side, qty: coins * E8, stamp_ms: ms - 4, asked: ns(ms - 4) }) }
+}
+
+/// R. The restart: `held` coins on the account; the hands' word at 0; closes refused with `code` for `mute` ms; `add` = (when, coins) an old
+/// entry still buys; the coin's first print at `print` ms (none: never) at `px`; the hands poll the account every 5 s (`poll`).
+fn restart(side: Side, mute: i64, code: i32, add: &[(i64, i64)], print: Option<i64>, poll: bool) -> (i64, Option<i64>, Vec<(i64, i64)>, L, usize) {
+    let mut l = L::new();
+    let mut held = 1_000_i64;
+    let mut wire: Vec<(i64, Event)> = vec![(0, Event::Position { coin: Coin(1), side, qty: held * E8, stamp_ms: T0, asked: 0 })];
+    if let Some(p) = print { for k in 0..100 { wire.push((p + 100 * k, Event::Print(Print { coin: Coin(1), px: OURS, qty: E8, t_ms: T0 + p + 100 * k - 4, id: 0, taker_buy: false }))); } }
+    let (mut sends, mut flat, mut asked, mut added) = (Vec::new(), None, 0, 0);
+    let mut next_poll = 5_000;
+    for _ in 0..100_000 {
+        let d = l.bot.deadline().map_or(i64::MAX, |d| d / NS_IN_MS - T0);
+        wire.sort_by_key(|w| w.0);
+        let n = wire.first().map_or(i64::MAX, |w| w.0);
+        let t = d.min(n).min(if poll { next_poll } else { i64::MAX });
+        if t > 60_000 { break; }
+        while added < add.len() && add[added].0 <= t { held += add[added].1; added += 1; flat = None; }
+        let acts = if poll && t == next_poll { next_poll += 5_000; wire.push((t + 8, Event::Position { coin: Coin(1), side, qty: held * E8, stamp_ms: T0, asked: ns(T0 + t) })); Vec::new() }
+            else if n <= d { let e = wire.remove(0).1; l.on(T0 + t, e) } else { l.on(T0 + t, Event::Clock) };
+        for a in acts { match a {
+            Act::AskPosition { coin, side, .. } => { asked += 1; wire.push((t + 8, Event::Position { coin, side, qty: held * E8, stamp_ms: T0, asked: ns(T0 + t) })); }
+            Act::Send(o) => {
+                let c = o.qty / E8; sends.push((t, c));
+                let said = if t < mute { Said::Rejected { code } } else if c > held { Said::Rejected { code: -2022 } } else { held -= c; if held == 0 { flat = Some(t); } wire.push((t + 9, Event::Answer(Answer { id: o.id, stamp_ms: T0 + t + 4, said: Said::Filled { px: OURS, qty: c * E8, maker: false } }))); Said::State { filled: c * E8, left: 0, px: OURS, open: false } };
+                wire.push((t + 8, Event::Answer(Answer { id: o.id, stamp_ms: T0 + t + 4, said })));
+            }
+            Act::Ask { id, .. } => wire.push((t + 8, Event::Answer(Answer { id, stamp_ms: T0 + t + 4, said: Said::Unknown }))),
+            Act::Cancel { .. } => {}
+        } }
+    }
+    (held, flat, sends, l, asked)
+}
+#[test]
+fn r_the_restart_road() {
+    let mut bad = Vec::new();
+    for side in [Side::Long, Side::Short] {
+        for (name, mute, code, add, print) in [
+            ("nothing wrong, no print", 0, 0, &[][..], None),
+            ("closes refused 10 s -1003, no print", 10_000, -1003, &[], None),
+            ("closes refused 10 s -2022, no print", 10_000, -2022, &[], None),
+            ("closes refused 10 s -1007, no print", 10_000, -1007, &[], None),
+            ("closes refused 10 s -1003, first print at 300 ms", 10_000, -1003, &[], Some(300)),
+            ("first print at 5 s, refused 10 s -2022", 10_000, -2022, &[], Some(5_000)),
+            ("an old entry fills at 200, 507 and 520 ms", 0, 0, &[(200, 100), (507, 100), (520, 100)], None),
+            ("an old entry fills at 200 ms and 3 s, refused 10 s -1003", 10_000, -1003, &[(200, 400), (3_000, 200)], None),
+            ("an old entry fills each 300 ms for 3 s", 0, 0, &[(300, 50), (600, 50), (900, 50), (1_200, 50), (1_500, 50), (1_800, 50), (2_100, 50), (2_400, 50), (2_700, 50), (3_000, 50)], None),
+        ] {
+            let (held, flat, sends, l, asked) = restart(side, mute, code, add, print, true);
+            println!("ROW R {side:?} {name}: held at 60 s {held}, flat at {flat:?} ms, closes {} (first {:?}, last {:?}), account asked {asked}, closed {:.2} $, lots {}, alarms {}, {}", sends.len(), sends.first(), sends.last(), l.closed as f64 / 1e8, l.bot.lots(), l.notes.len(), format!("{:?}", l.bot.risk()).chars().take(80).collect::<String>());
+            if held != 0 || l.bot.lots() != 0 || l.closed.abs() > 5 * E8 { bad.push(format!("{side:?} {name}")); }
+        }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+
+/// R2. As R, but nobody polls: only the core's own questions are answered. What is left at 60 s?
+#[test]
+fn r2_the_restart_road_without_a_poll() {
+    let mut bad = Vec::new();
+    for (name, mute, code, add) in [
+        ("refused 10 s -1003", 10_000, -1003, &[][..]), ("refused 10 s -2022", 10_000, -2022, &[]),
+        ("an old entry fills at 200 and 520 ms", 0, 0, &[(200, 100), (520, 100)]),
+        ("an old entry fills at 3 s, refused 10 s -1003", 10_000, -1003, &[(3_000, 200)]),
+        ("an old entry fills at 3 s, refused 10 s -2022", 10_000, -2022, &[(3_000, 200)]),
+        ("an old entry fills at 3 s, after the sale", 0, 0, &[(3_000, 200)]),
+    ] {
+        let (held, flat, sends, l, asked) = restart(Side::Long, mute, code, add, None, false);
+        println!("ROW R2 {name}: held at 60 s {held}, flat {flat:?}, closes {} last {:?}, account asked {asked}, lots {}, alarms {:?}", sends.len(), sends.last(), l.bot.lots(), l.notes);
+        if held != 0 { bad.push(format!("{name}: {held} left")); }
+    }
+    assert!(bad.is_empty(), "{bad:?}");
+}
+/// R3. The writer drops the old rule «an answer below what was heard is taken back». A `State` of another order's smaller total, or a lagging
+/// one (over, 300 of the 1 000 heard): the coins stay, a man is told, and the later true total changes nothing.
+#[test]
+fn r3_a_total_below_what_was_heard() {
+    let mut b = opened();
+    b.say(1, T0 + 40, T0 + 36, state(300, false));
+    assert_eq!((b.open(), b.alarms.len()), (1_000, 1), "{:?}", b.alarms);
+    b.say(1, T0 + 50, T0 + 46, state(1_000, false));
+    assert_eq!(b.open(), 1_000);
+    b.lot.flatten(ns(T0 + 100), &mut b.ids, &mut b.out);
+    b.got();
+    b.fill(2, T0 + 110, T0 + 106, OURS, 700);
+    b.say(2, T0 + 111, T0 + 106, Said::Cancelled { left: 1_000 * E8 });
+    let c = b.run(T0 + 3_000);
+    assert_eq!(b.open(), 300, "{c:?}");
+}

@@ -90,6 +90,9 @@ pub struct Order {
     /// The exchange's millisecond this order rests on: the judged ms of a bounce, the print that crossed the stop, the bar's end, or the
     /// millisecond at which the news of a fill was heard. The simulator counts the road from here.
     pub sig_ms: i64,
+    /// When the core decided it (`Timed::at`, whole ms), beside `sig_ms`: at a colour turn the bar's end may lie `bar_close_ms` behind.
+    /// The entry's is its `sig_ms`; the time of its decision is that of `Note::Bounce`.
+    pub at_ms: i64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -153,12 +156,14 @@ pub enum Event {
     Answer(Answer),
     /// Nothing but time: sent when a deadline the core asked for has come.
     Clock,
-    /// The account's own word: the coins of one side it holds at the exchange's `stamp_ms`.
+    /// The account's own word: the coins of one side it holds. `stamp_ms` = the exchange's time of the row's last change (for the log);
+    /// `asked` = our clock when the question was written, 0 for a word of the stream that nobody asked for.
     Position {
         coin: Coin,
         side: Side,
         qty: Qty,
         stamp_ms: i64,
+        asked: Ns,
     },
 }
 
@@ -194,6 +199,10 @@ pub enum Why {
     WaveOver,
     /// The connections were silent, or the warm-up is not whole (16A.13).
     Blind,
+    /// An id of the coin's prints is missing: nothing is sent until it is in (`bot/live`).
+    Gap,
+    /// Not a perpetual on a crypto coin in USDT, or `LYNUSDT` (В-175, В-356).
+    NotCrypto,
     /// The launch rule has switched the robot off (spec 15).
     Off,
 }
