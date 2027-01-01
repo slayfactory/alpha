@@ -135,8 +135,11 @@ says only that neither side is worse.
     said `CANCELED` in the same ms). So over a side held it runs only while an entry of ours rests and is switched off at once after;
     left: a machine that dies while an entry rests on a coin already held loses that coin's stop 120 s later, and a bot started within
     120 s of such a death finds the stop gone by the list of each minute.
+    Two more: an entry that fills after the machine's death (no stop is ever sent for it), and a death in the first ms after a fill,
+    before the stop is taken. In all three the coins stand without a stop until somebody looks.
 11. The round trip to the clock from the bot's machine: over 4 ms and nothing is opened.
-12. The code of a close under 5 $ (`-4164` assumed): the core and the guard try it once in 10 s, with the alarm each minute.
+12. A close under 5 $ is taken in hedge mode (3.97 $, the drill of 1 January 2027); were it refused (`-4164` assumed), the core and the
+    guard try it once in 10 s, with the alarm each minute.
 
 **Not covered**
 - Machine or network dead: neither the bot nor the guard sells; the resting stop holds the coins, the countdown takes the entries.

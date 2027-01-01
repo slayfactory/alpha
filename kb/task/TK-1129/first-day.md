@@ -49,7 +49,7 @@ were, so every start says one `Mode(coin)` that names the first of them. It is n
    program with `--clear-the-fired-mark`, then `./alpha-bot-live run --live --spin --dir leave --settings settings --key bot.key
    --send-orders-to-the-real-exchange`. Look at the account: the start hands the long to the core, which sells it (rows
    `market restart`). Ctrl-C within a few minutes (no entry goes before 17 minutes of warm-up).
-8. The first 20 $ orders: start the safety program with `--clear-the-fired-mark`, then the command of 7 with `--dir live`.
+8. The first 20 $ orders: start the safety program with `--clear-the-fired-mark`, then the command of 7 with `--dir run/live`, without `--spin` on the small machine.
 
 **Stop everything, one command:** `pkill -KILL -x alpha-bot-live` — the safety program cancels and sells within a second of the
 silence. It must be running and have heard the bot. If it is not: «cancel all» and «close all» on the exchange by hand.
@@ -69,5 +69,14 @@ silence. It must be running and have heard the bot. If it is not: «cancel all»
 - `Unsendable`, `Unreadable`, `Spilt`, `Disk` («the state is not on disk»): the bot's own fault: stop, keep the logs, do not restart
   before it is understood.
 
-**Not known until now:** whether a close under 5 $ is taken in hedge mode (step (vi) answers it; «DIFFERENT» there is a finding,
-not a fault of the drill); the shapes of `symbolConfig` and `balance` are read as the documentation writes them.
+**Learnt on 1 January 2027:** a close under 5 $ is taken in hedge mode (3.97 $, step (vi)).
+**Not known until now:** the shapes of `symbolConfig` and `balance` are read as the documentation writes them.
+
+## The trial day's start (1 January 2027)
+
+- The drill walked «as written» from (i) to (xi) on build a5d746674; kill and restart on c5b132d00: the start sold the left long
+  0.6 s after it began, the account flat, 100.88 $.
+- 12:20:34 UTC: `bot-live` on build c5b132d00, all coins, orders of 20 $, `max_out_usd` 420, version 4 of the spec; entries after the
+  1 040 s of warm-up. One `Mode` alarm at the start is a share (TradFi), not a coin of ours.
+- A start that ends with `NotOurs` in a folder whose mark is still 0: do not start again (the second start skips the check); look at
+  the account first.
