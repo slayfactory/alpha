@@ -43,6 +43,57 @@ pub enum Setup {
 /// A word about a dummy or the sale of one (`n` = the dummy's number).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DummyWord {
+    /// The reply to its placing: `code` 0 = taken, else refused; `stamp_ms` = the order's `updateTime`; `filled` = all it has
+    /// filled.
+    Reply {
+        n: u32,
+        code: i32,
+        stamp_ms: i64,
+        filled: Qty,
+    },
+    /// An event of the account's stream: `over` = it trades no more.
+    Event {
+        n: u32,
+        stamp_ms: i64,
+        filled: Qty,
+        over: bool,
+    },
+    /// A trade of the sale of what it filled.
+    Sale { n: u32, stamp_ms: i64 },
+    /// The sale was refused.
+    SaleRefused { n: u32, code: i32 },
+}
+
+/// Where a trigger dummy's conditional order stands, by the account's stream.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AlgoState {
+    New,
+    Triggering,
+    Triggered,
+    Canceled,
+    Expired,
+    Rejected,
+    Finished,
+}
+
+impl AlgoState {
+    fn read(word: &[u8]) -> Option<AlgoState> {
+        Some(match word {
+            b"NEW" => AlgoState::New,
+            b"TRIGGERING" => AlgoState::Triggering,
+            b"TRIGGERED" => AlgoState::Triggered,
+            b"CANCELED" => AlgoState::Canceled,
+            b"EXPIRED" => AlgoState::Expired,
+            b"REJECTED" => AlgoState::Rejected,
+            b"FINISHED" => AlgoState::Finished,
+            _ => return None,
+        })
+    }
+}
+
+/// A word about a trigger dummy (`n` = its number).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TrigWord {
     /// `ALGO_UPDATE`.
     Algo {
         n: u32,
