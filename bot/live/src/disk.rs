@@ -2,7 +2,8 @@
 //!
 //! Files of a day (UTC), tab separated: `minutes-*.tsv` one line a minute for all coins; `missing-*.tsv` the lost ids of a coin
 //! in an hour; `events-*.log` connections, holes and every note of the core; `sends-*.tsv` for each order sent the coin's prints
-//! of the second before it and of the 60 s after, with the time each was heard and the connection.
+//! of the second before it and of the 60 s after, with the time each was heard and the connection; with dummies on, `dummies-*.tsv`
+//! one line a moment and `dummy-prints-*.tsv` the coin's prints around each one sent (`dummies.md`).
 
 use crate::blind::Blind;
 use crate::clock::{date_of_day, DAY_MS};
@@ -13,6 +14,7 @@ use crate::steps::{self, DayCount};
 use crate::trades::{Row, What};
 use alpha_bot::main_loop::Settings;
 use alpha_bot::types::{Note, Side, E8, NS_IN_MS};
+use alpha_bot_hands::dummy::{Moment, Shot};
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
 use std::io::{self, BufWriter, Write};
@@ -24,6 +26,8 @@ use std::sync::Arc;
 const MINUTE_NS: i64 = 60_000_000_000;
 const BEFORE_NS: i64 = 1_000_000_000;
 const AFTER_NS: i64 = 60_000_000_000;
+/// A coin's prints are kept in memory this long: a dummy is written down when its end is known, 3 s after its send at most.
+const KEPT_NS: i64 = 4_000_000_000;
 /// Delay histogram of the whole run: buckets of 0.1 ms up to 10 s.
 const BUCKETS: usize = 100_000;
 
@@ -99,6 +103,22 @@ struct Minute {
 /// The silence rule's second (16A.13).
 const QUIET_NS: i64 = 1_000_000_000;
 
+pub const DUMMIES_HEAD: &str =
+    "coin\tside\tmoment\twhy\tsig_ms\tsent_ns\toffset_ns\tack_ms\tstream_ms\tanswer_ns\tconn\tstatus\tcode";
+const PRINTS_HEAD: &str =
+    "kind\torder\tcoin\tt_ms\theard_ns\tconn\tpx_e8\tqty_e8\ttrade_id\ttaker_buy";
+/// A dummy's prints are kept from this long before its send.
+const DUMMY_BEFORE_NS: i64 = 100_000_000;
+const DUMMY_AFTER_NS: i64 = 1_000_000_000;
+
+/// How many dummies the record of the exchange's day `day` says were sent.
+pub fn dummies_sent(dir: &Path, day: i64) -> u32 {
+    let path = dir.join(format!("dummies-{}.tsv", date_of_day(day)));
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    let sent = text.lines().filter(|l| l.split('\t').nth(3) == Some("-"));
+    u32::try_from(sent.count()).unwrap_or(u32::MAX)
+}
+
 /// The table of `bot/replay` (`rows::HEAD`).
 pub const ROWS_HEAD: &str =
     "grid\tcoin\tside\tkind\tms\tprice\tcoins\tattempt\tsend_ms\tstep\tlot\tusd\tflags";
@@ -143,6 +163,9 @@ struct Day {
     events: Counted,
     sends: Counted,
     lines: Counted,
+    /// Made at the first line: none without dummies.
+    dummies: Option<Counted>,
+    dummy_prints: Option<Counted>,
 }
 
 impl Day {
@@ -153,18 +176,18 @@ impl Day {
             minutes: Counted::open(dir, &format!("minutes-{d}.tsv"), MINUTES_HEAD)?,
             missing: Counted::open(dir, &format!("missing-{d}.tsv"), "hour_utc\tcoin\tmissing")?,
             events: Counted::open(dir, &format!("events-{d}.log"), "")?,
-            sends: Counted::open(
-                dir,
-                &format!("sends-{d}.tsv"),
-                "kind\torder\tcoin\tt_ms\theard_ns\tconn\tpx_e8\tqty_e8\ttrade_id\ttaker_buy",
-            )?,
+            sends: Counted::open(dir, &format!("sends-{d}.tsv"), PRINTS_HEAD)?,
             lines: Counted::open(dir, &format!("lines-{d}.tsv"), lines::HEAD)?,
+            dummies: None,
+            dummy_prints: None,
         })
     }
 
     fn bytes(&self) -> u64 {
-        let rows = self.minutes.bytes + self.missing.bytes + self.events.bytes;
-        rows + self.sends.bytes + self.lines.bytes
+        let more = [&self.dummies, &self.dummy_prints];
+        let more: u64 = more.into_iter().flatten().map(|c| c.bytes).sum();
+        let rows = self.minutes.bytes + self.missing.bytes + self.events.bytes + self.sends.bytes;
+        rows + self.lines.bytes + more
     }
 
     fn flush(&mut self) -> io::Result<()> {
@@ -177,6 +200,10 @@ impl Day {
         ] {
             f.out.flush()?;
         }
+        let more = [&mut self.dummies, &mut self.dummy_prints];
+        for f in more.into_iter().flatten() {
+            f.out.flush()?;
+        }
         Ok(())
     }
 }
@@ -185,6 +212,8 @@ struct Window {
     coin: u16,
     order: u32,
     until_ns: i64,
+    /// A dummy's: its prints go to their own file.
+    dummy: bool,
 }
 
 pub struct Disk {
@@ -461,10 +490,7 @@ impl Disk {
         self.minute.own_ns.push(p.own_ns);
         self.totals.max_inside_us = self.totals.max_inside_us.max(u64::from(p.wait_ns / 1000));
         if let Some(h) = self.history.get_mut(c) {
-            while h
-                .front()
-                .is_some_and(|f| p.heard_ns - f.heard_ns > BEFORE_NS)
-            {
+            while h.front().is_some_and(|f| p.heard_ns - f.heard_ns > KEPT_NS) {
                 h.pop_front();
             }
             h.push_back(p);
@@ -473,7 +499,12 @@ impl Disk {
         if let Some(day) = self.day.as_mut() {
             let name = self.names.get(c).map_or("?", String::as_str);
             for w in self.windows.iter().filter(|w| w.coin == p.coin) {
-                Self::print_line(&mut day.sends, name, w.order, &p)?;
+                let to = match day.dummy_prints.as_mut() {
+                    Some(own) if w.dummy => own,
+                    _ if w.dummy => continue,
+                    _ => &mut day.sends,
+                };
+                Self::print_line(to, name, w.order, &p)?;
             }
         }
         Ok(())
@@ -515,6 +546,72 @@ impl Disk {
             coin: coin.0,
             order: order.0,
             until_ns: at_ns + AFTER_NS,
+            dummy: false,
+        });
+        Ok(())
+    }
+
+    /// One line of the record of dummies and, for one that was sent, the coin's prints around the send.
+    fn dummy(&mut self, s: Shot, at_ns: i64) -> io::Result<()> {
+        let name = self.name(s.coin.0).to_string();
+        let dash = |v: &'static str| if v.is_empty() { "-" } else { v };
+        let moment = match s.moment {
+            Moment::Stick => "stick",
+            Moment::Bounce => "bounce",
+        };
+        let side = match s.side {
+            Side::Long => "LONG",
+            Side::Short => "SHORT",
+        };
+        let dir = self.dir.clone();
+        self.day(at_ns)?;
+        let Some(day) = self.day.as_mut() else {
+            return Ok(());
+        };
+        let date = date_of_day(day.day);
+        if day.dummies.is_none() {
+            let name = format!("dummies-{date}.tsv");
+            day.dummies = Some(Counted::open(&dir, &name, DUMMIES_HEAD)?);
+        }
+        let Some(file) = day.dummies.as_mut() else {
+            return Ok(());
+        };
+        file.line(format_args!(
+            "{name}\t{side}\t{moment}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}",
+            dash(s.why),
+            s.sig_ms,
+            s.sent_ns,
+            s.offset_ns,
+            s.ack_ms,
+            s.stream_ms,
+            s.answer_ns,
+            s.conn,
+            dash(s.status),
+            s.code,
+        ))?;
+        file.out.flush()?;
+        if !s.why.is_empty() {
+            return Ok(());
+        }
+        if day.dummy_prints.is_none() {
+            let file = format!("dummy-prints-{date}.tsv");
+            day.dummy_prints = Some(Counted::open(&dir, &file, PRINTS_HEAD)?);
+        }
+        let Some(prints) = day.dummy_prints.as_mut() else {
+            return Ok(());
+        };
+        let sent = s.sent_ns.saturating_add(s.offset_ns);
+        let kept = self.history.get(usize::from(s.coin.0));
+        for p in kept.into_iter().flatten() {
+            if p.heard_ns >= sent.saturating_sub(DUMMY_BEFORE_NS) {
+                Self::print_line(prints, &name, 0, p)?;
+            }
+        }
+        self.windows.push(Window {
+            coin: s.coin.0,
+            order: 0,
+            until_ns: sent.saturating_add(DUMMY_AFTER_NS),
+            dummy: true,
         });
         Ok(())
     }
@@ -624,6 +721,7 @@ impl Disk {
                     .events
                     .line(format_args!("{at_ns}\talarm\t{what:?}"))
             }
+            Rec::Dummy { shot, at_ns } => self.dummy(shot, at_ns),
             Rec::Listed {
                 coin,
                 ms,

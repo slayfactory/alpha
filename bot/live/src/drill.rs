@@ -504,7 +504,7 @@ where
                 }
                 Told::Position { .. } => {}
                 // the drill reads the positions itself
-                Told::Sold(_) => {}
+                Told::Sold(_) | Told::Dummy(_) => {}
             }
         }
         // the stop of a side held, the countdown of what rests

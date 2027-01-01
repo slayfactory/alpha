@@ -18,6 +18,7 @@ use crate::trades::Row;
 use alpha_bot::coin::Rules;
 use alpha_bot::size::Risk;
 use alpha_bot::types::{Act, Coin, Event, Note, Out, Print, Px, Timed, Why as WhyNot, NS_IN_MS};
+use alpha_bot_hands::dummy::Shot;
 use alpha_bot_hands::Trouble;
 use alpha_bot_hands::CLOCK_NS;
 use alpha_bot_net::probe;
@@ -211,6 +212,11 @@ pub enum Rec {
         on: bool,
         at_ns: i64,
     },
+    /// A line of the record of dummies.
+    Dummy {
+        shot: Shot,
+        at_ns: i64,
+    },
     /// The core asked what the account holds: the simulator keeps no account, so nothing answers.
     PositionAsked {
         coin: u16,
@@ -310,6 +316,10 @@ impl Sink for Ring<'_> {
 
     fn alarm(&mut self, what: Trouble, at: i64) {
         self.push(Rec::Alarm { what, at_ns: at });
+    }
+
+    fn dummy(&mut self, shot: Shot, at: i64) {
+        self.push(Rec::Dummy { shot, at_ns: at });
     }
 
     fn listed(&mut self, coin: Coin, ms: i64, on: bool, at: i64) {
@@ -892,6 +902,8 @@ impl<C: LiveCore> Engine<C> {
 
     /// The clock's gate, by the feed's word and the offset's age.
     fn judge_clock(&mut self, now: i64) {
+        let offset = self.hub.shared.offset_ns.load(Relaxed);
+        self.hub.core.offset(offset);
         if self.hub.shared.rtt_limit_ns.load(Relaxed) > 0 {
             let offset_at = self.hub.shared.offset_at_ns.load(Relaxed);
             let error = self.hub.shared.clock_error_ns.load(Relaxed);

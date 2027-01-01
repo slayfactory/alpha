@@ -20,7 +20,7 @@ pub mod say;
 pub mod send;
 pub mod sign;
 
-pub use hear::{Heard, Hearer, Position, Setup};
+pub use hear::{DummyWord, Heard, Hearer, Position, Setup};
 pub use limits::Limits;
 pub use send::{Unsendable, Windows, Writer};
 pub use sign::{Account, Key};
@@ -195,6 +195,30 @@ impl ClientId {
         num::put_int(out, self.start);
         out.put(b"-");
         num::put_int(out, u64::from(self.n));
+    }
+
+    /// The id of a dummy (`d<start>-<n>`): no order of the core's, of no lot.
+    pub fn put_dummy(self, out: &mut impl num::Sink) {
+        out.put(b"d");
+        num::put_int(out, self.start);
+        out.put(b"-");
+        num::put_int(out, u64::from(self.n));
+    }
+
+    /// The id of the market sale of a dummy that filled (`dc<start>-<n>`).
+    pub fn put_dummy_close(self, out: &mut impl num::Sink) {
+        out.put(b"dc");
+        num::put_int(out, self.start);
+        out.put(b"-");
+        num::put_int(out, u64::from(self.n));
+    }
+
+    pub fn read_dummy(text: &[u8]) -> Option<ClientId> {
+        ClientId::after(text, b"d")
+    }
+
+    pub fn read_dummy_close(text: &[u8]) -> Option<ClientId> {
+        ClientId::after(text, b"dc")
     }
 
     /// `None` = not one of the bot's ids.

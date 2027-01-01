@@ -1,4 +1,4 @@
-//! `alpha-bot-replay engine | run | market | diff | prints | live | start | total | made | spoil | sticks | road`. A day from 31 December on is closed: `run`
+//! `alpha-bot-replay engine | run | market | diff | prints | live | start | total | made | spoil | sticks | road | dummies`. A day from 31 December on is closed: `run`
 //! and `engine` take one only with `--live` and the date in `TK1129_DRY_DAY` (`day.sh` sets it for its own call), grid 0, no $.
 //!
 //! - `engine --day D.. --grid N --store S --sends F --lots F --orders F.. [--refused F..] --out T`
@@ -14,6 +14,8 @@
 //! - `made   --day D --replay T --drop N --spoil N --hour H --out DIR`: a record made from a table, spoiled in three places
 //! - `sticks --events F.. --way-ms X --offset-ms Y [--not-c N|N:Long|N:Short ..] [--busy N]`: the share of the noted 3 - 5 % sticks an order
 //!   would have reached at 5 ms or later; Y is what is LEFT of the clock's error (the log's stamps already carry the measured offset)
+//! - `dummies --live DIR --day D [--orders F..] [--rtt-ms X]`: the exchange's wait by the day's dummies and real orders
+//!   ([`alpha_bot_replay::dummies`])
 //! - `road   --live DIR --day D --orders F..`: each live order's road and the exchange's queue ([`alpha_bot_replay::road`])
 //! - `spoil  --day D --engine T --bot T --store S [--books B..]`: both comparisons over spoiled copies of the tables, what each kind finds
 //! - `quiet  --day D --store S.. --symbols F --blows F --lots F [--why F] --out T`: the living list of coins left out (В-409)
@@ -31,7 +33,7 @@ use alpha_bot::types::{Coin, Print, Side, E8};
 use alpha_bot_replay::drive::{run as run_loop, Meta, Watch};
 use alpha_bot_replay::rows::{self, NoTape, Row, RowKind, Tape};
 use alpha_bot_replay::tape::{self, Books, CoinDay, StoreDepth, StoreTape};
-use alpha_bot_replay::{engine, live, quiet, road, spoil, sticks, Core, Stub};
+use alpha_bot_replay::{dummies, engine, live, quiet, road, spoil, sticks, Core, Stub};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 
 type Flags = HashMap<String, Vec<String>>;
@@ -615,6 +617,27 @@ fn road_day(f: &Flags) -> Result<()> {
     Ok(())
 }
 
+/// The day's dummies, and the real orders if given: the record is the live bot's own, as in [`road_day`].
+fn dummies_day(f: &Flags) -> Result<()> {
+    let dir = Path::new(one(f, "live")?);
+    let date = one(f, "day")?;
+    let read = |name: String| {
+        let p = dir.join(name);
+        std::fs::read_to_string(&p).with_context(|| p.display().to_string())
+    };
+    let shots = read(format!("dummies-{date}.tsv"))?;
+    // no dummy sent: no prints kept
+    let mut prints = read(format!("dummy-prints-{date}.tsv")).unwrap_or_default();
+    prints += &read(format!("sends-{date}.tsv"))?;
+    let orders = texts(many(f, "orders"))?.concat();
+    let rtt = match many(f, "rtt-ms") {
+        [] => None,
+        _ => Some(sticks::ns_of_ms(one(f, "rtt-ms")?)? / 1_000),
+    };
+    print!("{}", dummies::table(&shots, &prints, &orders, rtt)?);
+    Ok(())
+}
+
 fn late_sticks(f: &Flags) -> Result<()> {
     let ask = sticks::Ask {
         way_ns: sticks::ns_of_ms(one(f, "way-ms")?)?,
@@ -633,7 +656,7 @@ fn late_sticks(f: &Flags) -> Result<()> {
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let cmd = args.next().context(
-        "engine | run | market | diff | prints | live | start | total | made | spoil | sticks | road | quiet",
+        "engine | run | market | diff | prints | live | start | total | made | spoil | sticks | road | quiet | dummies",
     )?;
     let f = flags(args)?;
     match cmd.as_str() {
@@ -654,6 +677,7 @@ fn main() -> Result<()> {
         "live" => live_day(&f),
         "total" => total(&f),
         "road" => road_day(&f),
+        "dummies" => dummies_day(&f),
         "start" => start(&f),
         "made" => made(&f),
         "sticks" => late_sticks(&f),
@@ -664,7 +688,7 @@ fn main() -> Result<()> {
             tape_of(&f)?.as_mut(),
         ),
         other => {
-            bail!("{other}: engine | run | market | diff | prints | live | start | total | made | spoil | sticks | road | quiet")
+            bail!("{other}: engine | run | market | diff | prints | live | start | total | made | spoil | sticks | road | quiet | dummies")
         }
     }
 }

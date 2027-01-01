@@ -31,6 +31,7 @@ use alpha_bot_wire::recover::{self, List};
 use alpha_bot_wire::send::REQUEST_MAX;
 use alpha_bot_wire::{Account, ClientId, Coins, Heard, Hearer, Limits, Setup, Writer};
 
+pub mod dummy;
 pub mod keys;
 pub mod lane;
 pub mod ledger;
@@ -152,6 +153,12 @@ pub enum Trouble {
     Blind,
     /// The exchange says to stay away (429, 418, 503): nothing is asked over REST for a while.
     Paused,
+    /// A dummy has filled: it is sold at once, and no more dummies until a person starts the program again.
+    DummyFilled(Coin),
+    /// Two refusals in a row: no more dummies until a person starts the program again.
+    DummiesOff(Coin),
+    /// The sale of what a dummy filled was refused: a man looks (the guard sells an unnamed position).
+    DummyStuck(Coin),
 }
 
 /// Coins closed by no order of the core's.
@@ -176,6 +183,8 @@ pub enum Told {
     Sold(Sold),
     Answer(Answer),
     Alarm(Trouble),
+    /// A line of the record of dummies ([`dummy`]).
+    Dummy(dummy::Shot),
     /// How old the exchange's list of stops was: it was asked `ms` after a stop was taken and names it (`on`) or does not.
     /// For the log, which another thread writes; `ms` under 0 = the list was on its way as the stop was taken.
     Listed {
@@ -385,6 +394,12 @@ struct Desk<M: Maker, P: Pulse> {
     mode_seen: Vec<bool>,
     /// The contracts that are not on a crypto coin: never traded, so their margin mode says nothing.
     foreign: Vec<bool>,
+    /// The coins the bot's pool has not: their margin mode says nothing either.
+    unpooled: Vec<bool>,
+    /// The pool is not yet known: the margin mode is judged once it is.
+    pool_awaited: bool,
+    /// A margin list has been read.
+    mode_listed: bool,
     mode_next: Ns,
     /// Trades newer than this on the account would not be ours; `None` = asked and clear, or nothing to ask.
     check_since: Option<i64>,
@@ -424,6 +439,8 @@ struct Desk<M: Maker, P: Pulse> {
     weight: u32,
     /// The exchange's time of the last trade heard.
     mark_ms: i64,
+    /// `None` = no `dummies` setting.
+    dummy: Option<Box<dummy::Dummies>>,
     /// Something to write to disk has changed.
     dirty: bool,
     told: Box<[Told; TOLD]>,
@@ -542,6 +559,10 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 mode: vec![false; n_coins],
                 mode_seen: vec![false; n_coins],
                 foreign: vec![false; n_coins],
+                unpooled: vec![false; n_coins],
+                pool_awaited: false,
+                mode_listed: false,
+                dummy: None,
                 mode_next: NEVER,
                 check_since: (since > 0).then_some(since),
                 refused: false,
@@ -644,6 +665,28 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         }
         if let Some(f) = self.desk.foreign.get_mut(i) {
             *f = true;
+        }
+    }
+
+    /// Is `coin` in the bot's pool? A coin outside it raises no [`Trouble::Mode`].
+    pub fn pool(&mut self, coin: Coin, pooled: bool) {
+        let i = usize::from(coin.0);
+        if i >= self.desk.unpooled.len() {
+            self.desk.unpooled.resize(i + 1, false);
+        }
+        if let Some(u) = self.desk.unpooled.get_mut(i) {
+            *u = !pooled;
+        }
+    }
+
+    /// The pool is not yet known: the margin mode is judged at [`Hands::pool_known`].
+    pub fn pool_later(&mut self) {
+        self.desk.pool_awaited = true;
+    }
+
+    pub fn pool_known(&mut self) {
+        if std::mem::take(&mut self.desk.pool_awaited) && self.desk.mode_listed {
+            self.desk.mode_alarm();
         }
     }
 
@@ -890,6 +933,14 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                         *b = (o.id.0, now.mono);
                     }
                 }
+                if let Some(d) = self.desk.dummy.as_deref_mut() {
+                    match *act {
+                        Act::Send(Order { coin, .. }) | Act::Cancel { coin, .. } => {
+                            d.real(coin, now.mono);
+                        }
+                        Act::Ask { .. } | Act::AskPosition { .. } => {}
+                    }
+                }
                 let run = self.desk.writer.start();
                 self.desk.ledger.acted(act, run);
                 self.desk.changed();
@@ -1018,6 +1069,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 Err(_) => self.drop_stream(),
             }
         }
+        self.dummy_turn(now);
         if !self.desk.stream_up && self.stream.is_some() {
             // the key died, or was renewed as another one
             self.drop_stream();
@@ -1692,16 +1744,23 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
     /// The margin list is read: a coin it lacks is not known. One alarm for all that are not as assumed.
     fn mode_read(&mut self, now: Ns) {
         self.mode_next = now + MODE_EVERY_NS;
-        let mut first = None;
-        for (i, (mode, seen)) in self.mode.iter_mut().zip(&self.mode_seen).enumerate() {
+        for (mode, seen) in self.mode.iter_mut().zip(&self.mode_seen) {
             *mode &= *seen;
-            let coin = u16::try_from(i).ok().map(Coin);
-            let own = !self.foreign.get(i).copied().unwrap_or(false);
-            let traded = coin.filter(|&c| own && self.coins.get(c).is_some());
-            if !*mode && first.is_none() {
-                first = traded;
-            }
         }
+        self.mode_listed = true;
+        if !self.pool_awaited {
+            self.mode_alarm();
+        }
+    }
+
+    /// One alarm, naming the first coin of the pool whose margin is not as assumed.
+    fn mode_alarm(&mut self) {
+        let off = |row: &[bool], i: usize| row.get(i).copied().unwrap_or(false);
+        let first = self.mode.iter().enumerate().find_map(|(i, &mode)| {
+            let coin = Coin(u16::try_from(i).ok()?);
+            let pooled = !off(&self.foreign, i) && !off(&self.unpooled, i);
+            (!mode && pooled && self.coins.get(coin).is_some()).then_some(coin)
+        });
         if let Some(coin) = first.filter(|_| self.leverage.is_some()) {
             self.tell(Told::Alarm(Trouble::Mode(coin)));
         }
@@ -1771,6 +1830,21 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
     }
 
     fn tell(&mut self, what: Told) {
+        // the account's word of a dummy that filled is no news to the core: it would take the coins for a lot of its own
+        if let Told::Position {
+            coin,
+            side,
+            qty,
+            stamp_ms,
+            ..
+        } = what
+        {
+            if let Some(n) = self.dummys_position(coin, side) {
+                // hidden means sold: the dummy's own word may be late or lost
+                self.dummy_filled(n, qty, stamp_ms);
+                return;
+            }
+        }
         if self.len == TOLD {
             // the oldest is kept: an answer lost is worse than a late alarm, and the core asks again
             return;
@@ -1780,6 +1854,15 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             *to = what;
             self.len += 1;
         }
+    }
+
+    /// The dummy whose doing a position of `coin` and `side` is, with no lot and no order of ours there.
+    fn dummys_position(&self, coin: Coin, side: Side) -> Option<u32> {
+        let n = self.dummy.as_deref()?.behind(coin, side)?;
+        let mut open = self.ledger.open();
+        let ours =
+            self.ledger.coins(coin, side) != 0 || open.any(|r| r.coin == coin && r.side == side);
+        (!ours).then_some(n)
     }
 
     fn held_back_why(&mut self, act: &Act, why: &'static str) {
@@ -1913,6 +1996,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 }
             }
             Heard::ListenKey(key) => self.listen_key_is(key),
+            Heard::Dummy(word) => self.dummy_heard(word),
             Heard::Stop(code) => {
                 self.stopped = true;
                 self.tell(Told::Alarm(Trouble::Stop(code)));
@@ -1989,7 +2073,9 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                     }
                 } else {
                     self.account.news += 1;
-                    if self.ledger.coins(p.coin, p.side) != p.coins {
+                    if self.ledger.coins(p.coin, p.side) != p.coins
+                        && self.dummys_position(p.coin, p.side).is_none()
+                    {
                         // the fill may follow: looked at a second later
                         self.check_at.get_or_insert(now.mono + PING_NS);
                     }
@@ -2320,7 +2406,12 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         // with no connection to sell by, a bot with something open goes silent and the guard takes over
         let able = self.seats.iter().any(|s| s.ready) || self.ledger.flat();
         let since = now - self.last_beat;
-        if since < pulse::BEAT_NS && !self.fenced || since < pulse::BEAT_NS / 10 || !able {
+        let name_now = self
+            .dummy
+            .as_deref_mut()
+            .is_some_and(|d| std::mem::take(&mut d.name_now));
+        let soon = since < pulse::BEAT_NS && !self.fenced || since < pulse::BEAT_NS / 10;
+        if soon && !name_now || !able {
             return;
         }
         let mut bytes = [0; pulse::BEAT_MAX];
@@ -2334,7 +2425,8 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             .holdings()
             .map(|h| h.coin)
             .chain(self.ledger.open().map(|r| r.coin))
-            .filter(ours);
+            .filter(ours)
+            .chain(self.dummy.iter().flat_map(|d| d.coins()));
         let (n, whole) = pulse::write(
             &mut bytes,
             now,

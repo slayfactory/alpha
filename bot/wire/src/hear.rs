@@ -40,10 +40,35 @@ pub enum Setup {
     Positions,
 }
 
+/// A word about a dummy or the sale of one (`n` = the dummy's number).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DummyWord {
+    /// The reply to its placing: `code` 0 = taken, else refused; `stamp_ms` = the order's `updateTime`; `filled` = all it has
+    /// filled.
+    Reply {
+        n: u32,
+        code: i32,
+        stamp_ms: i64,
+        filled: Qty,
+    },
+    /// An event of the account's stream: `over` = it trades no more.
+    Event {
+        n: u32,
+        stamp_ms: i64,
+        filled: Qty,
+        over: bool,
+    },
+    /// A trade of the sale of what it filled.
+    Sale { n: u32, stamp_ms: i64 },
+    /// The sale was refused.
+    SaleRefused { n: u32, code: i32 },
+}
+
 /// What one message told.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Heard<'a> {
     Answer(Answer),
+    Dummy(DummyWord),
     Position(Position),
     /// A trade of a stop that rests on the exchange: coins closed by no order of the core's.
     StopFill {
@@ -370,6 +395,26 @@ impl Hearer {
         ));
     }
 
+    /// `None` = not a dummy's; `Some(None)` = a dummy's that cannot be read.
+    fn dummy_event(&self, t: &Told<'_>) -> Option<Option<DummyWord>> {
+        let client = t.client?;
+        let mine = |c: ClientId| (c.start == self.start).then_some(c.n);
+        if let Some(n) = ClientId::read_dummy(client).and_then(mine) {
+            let word = t
+                .stamp
+                .zip(t.cum)
+                .map(|(stamp_ms, filled)| DummyWord::Event {
+                    n,
+                    stamp_ms,
+                    filled,
+                    over: over(t.status),
+                });
+            return Some(word);
+        }
+        let n = ClientId::read_dummy_close(client).and_then(mine)?;
+        Some(t.stamp.map(|stamp_ms| DummyWord::Sale { n, stamp_ms }))
+    }
+
     fn order_event<'a>(&mut self, o: Val<'a>, sink: &mut impl FnMut(Heard<'a>)) -> Option<()> {
         let mut t = Told::default();
         for (key, value) in o.fields() {
@@ -392,6 +437,11 @@ impl Hearer {
                 b"cp" => t.close_all = value.flag()?,
                 _ => {}
             }
+        }
+        // a dummy of this run, or the sale of one: of no order of the core's and no stranger's
+        if let Some(word) = self.dummy_event(&t) {
+            sink(Heard::Dummy(word?));
+            return Some(());
         }
         let symbol = t.symbol?;
         let coin = self.coins.find(symbol);
@@ -579,6 +629,18 @@ impl Hearer {
             return Some(());
         }
         match (letter, asked) {
+            (b'd', _) => {
+                let t = read_order(top.result?)?;
+                sink(Heard::Dummy(DummyWord::Reply {
+                    n: order?.0,
+                    code: 0,
+                    stamp_ms: t.stamp?,
+                    filled: t.cum?,
+                }));
+                Some(())
+            }
+            // the sale's own words come by the stream
+            (b'e', _) => Some(()),
             (_, Asked::Place | Asked::Cancel | Asked::Status) => {
                 self.order_reply(top.result?, order?, asked, sink)
             }
@@ -622,7 +684,8 @@ impl Hearer {
             .and_then(Val::code)
             .or_else(|| matches!(status, 418 | 429).then_some(-1003));
         let known = code.unwrap_or(0);
-        if STOPS.contains(&known) {
+        // a dummy's refusal (its margin, its coin) shuts no entry: a real order hears of it for itself
+        if STOPS.contains(&known) && letter != b'd' {
             sink(Heard::Stop(known));
         }
         if HOLDS.contains(&known) {
@@ -631,6 +694,21 @@ impl Hearer {
                 code: known,
                 until_ms,
             });
+        }
+        if let (b'd' | b'e', Some(n)) = (letter, order) {
+            // a refusal with no code is still one
+            let code = if known == 0 { -1 } else { known };
+            sink(Heard::Dummy(if letter == b'd' {
+                DummyWord::Reply {
+                    n: n.0,
+                    code,
+                    stamp_ms: 0,
+                    filled: 0,
+                }
+            } else {
+                DummyWord::SaleRefused { n: n.0, code }
+            }));
+            return;
         }
         let Some(order) = order.filter(|_| asked != Asked::Other) else {
             let what = match letter {
@@ -777,6 +855,14 @@ impl Hearer {
     /// Events and lists that carry this text are order `id`'s from now on (see [`crate::Writer::adopt`]).
     pub fn adopt(&mut self, id: OrderId, client: ClientId) -> bool {
         self.adopted.add(id, client)
+    }
+
+    /// Is this row of a list a dummy of this run, or the sale of one?
+    pub(crate) fn dummy(&self, t: &OrderText<'_>) -> bool {
+        let read = |c| ClientId::read_dummy(c).or_else(|| ClientId::read_dummy_close(c));
+        t.client
+            .and_then(read)
+            .is_some_and(|c| c.start == self.start)
     }
 
     /// Our order behind an id's text.

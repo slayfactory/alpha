@@ -4,7 +4,7 @@
 //! A request's id says what it asked, so that a reply without anything else (an error) still finds its order: `n<order>` new, `x<order>`
 //! cancel, `q<order>` question, `l` a connection's first request, `s` the listen key, `p` positions.
 
-use alpha_bot::types::{Act, Coin, Kind, Order, OrderId, Side};
+use alpha_bot::types::{Act, Coin, Kind, Order, OrderId, Px, Qty, Side};
 
 use crate::num::{self, Fixed, Sink};
 use crate::sign::Account;
@@ -221,6 +221,70 @@ impl Writer {
         self.emit(out, "order.place", &p, |id| {
             id.put(b"n");
             num::put_int(id, u64::from(o.id.0));
+        });
+        Ok(())
+    }
+
+    /// A dummy (TK-1129, `dummies.md`): `px` given = the opening `LIMIT IOC` of it, priced where it cannot match, answered with
+    /// its end (`RESULT`); `None` = the market sale of what of it did fill. `side` = the position's.
+    #[allow(clippy::too_many_arguments)]
+    pub fn dummy(
+        &self,
+        n: u32,
+        c: &Contract,
+        side: Side,
+        px: Option<Px>,
+        qty: Qty,
+        now_ms: u64,
+        out: &mut Vec<u8>,
+    ) -> Result<(), Unsendable> {
+        out.clear();
+        if px.is_some_and(|px| !whole(px, c.tick)) {
+            return Err(Unsendable::Price);
+        }
+        if !whole(qty, c.step) {
+            return Err(Unsendable::Quantity);
+        }
+        let mut p = Params::default();
+        self.key(&mut p);
+        let client = ClientId {
+            start: self.start,
+            n,
+        };
+        p.add("newClientOrderId", true, |t| match px {
+            Some(_) => client.put_dummy(t),
+            None => client.put_dummy_close(t),
+        });
+        if px.is_some() {
+            p.word("newOrderRespType", b"RESULT");
+        }
+        let position: &[u8] = match side {
+            Side::Long => b"LONG",
+            Side::Short => b"SHORT",
+        };
+        p.word("positionSide", position);
+        if let Some(px) = px {
+            p.add("price", true, |t| {
+                num::put_dec(t, px, num::decimals(c.tick));
+            });
+        }
+        p.add("quantity", true, |t| {
+            num::put_dec(t, qty, num::decimals(c.step));
+        });
+        window(&mut p, self.windows.close_ms);
+        let buys = (side == Side::Long) == px.is_some();
+        p.word("side", if buys { b"BUY" } else { b"SELL" });
+        p.word("symbol", c.symbol.as_bytes());
+        if px.is_some() {
+            p.word("timeInForce", b"IOC");
+        }
+        p.add("timestamp", false, |t| num::put_int(t, now_ms));
+        let market: &[u8] = if px.is_some() { b"LIMIT" } else { b"MARKET" };
+        p.word("type", market);
+        let letter: &[u8] = if px.is_some() { b"d" } else { b"e" };
+        self.emit(out, "order.place", &p, |id| {
+            id.put(letter);
+            num::put_int(id, u64::from(n));
         });
         Ok(())
     }

@@ -11,6 +11,7 @@ pub use alpha_bot::main_loop::Core;
 
 use crate::blind::{self, Blind, Census};
 use crate::trades::{Kept, Row, Tally};
+use alpha_bot_hands::dummy::Shot;
 use alpha_bot_hands::Trouble;
 use std::io;
 
@@ -21,6 +22,8 @@ pub trait Sink {
     fn alarm(&mut self, what: Trouble, at: Ns);
     /// How old the exchange's list of stops was (`bot/hands`, `Told::Listed`).
     fn listed(&mut self, coin: Coin, ms: i64, on: bool, at: Ns);
+    /// A line of the record of dummies.
+    fn dummy(&mut self, _shot: Shot, _at: Ns) {}
 }
 
 use alpha_bot::coin::Rules;
@@ -70,6 +73,8 @@ pub trait LiveCore: Core {
     fn heard(&self) -> bool {
         false
     }
+    /// The exchange's clock less ours, as the feed reckons it.
+    fn offset(&mut self, _ns: i64) {}
     /// Live: may entries go by the clock, and what the offset may be wrong by.
     fn clock(&mut self, _sound: bool, _error_ns: Ns) {}
     /// Silences the core has heard since the start.
