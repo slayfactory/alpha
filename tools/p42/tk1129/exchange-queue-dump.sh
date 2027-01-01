@@ -17,7 +17,7 @@ case $R in
   oct) N=/data/tk1125/newdays/2026-10-01_2026-12-18-warm; FROM=2026-10-01; TO=2026-12-18; A=$S/oct/v; B=$S/oct/v; Q=$SITE ;;
   *) echo "range $R"; exit 2 ;;
 esac
-mkdir -p $W/q $W/x8 $W/x16 $W/x0
+mkdir -p $W/q $W/x8 $W/x16
 quotes() { # <v dir> <cells> <stops> <name>
   [ -f $W/q/done-$4 ] && return 0
   local s=$(date +%s)
@@ -35,7 +35,6 @@ dump() { # <v dir> <out> <quotes name> <clock>
 }
 quotes $A 8504 8,116 $R-a
 dump $A $W/x8 $R-a 8:8504:8704
-quotes $B 8508 0,16,132 $R-b
+quotes $B 8508 16,132 $R-b
 dump $B $W/x16 $R-b 16:8508:8708
-dump $B $W/x0 $R-b 0:8508:8708
 echo DONE $R
