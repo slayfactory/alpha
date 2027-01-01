@@ -1,6 +1,7 @@
 # TK-1129: five mechanics of the exchange, and the lot's own stop (В-410)
 
-Status: probe written, **not yet run on the exchange**; no answer below is filled in; no code of the stop.
+Status: **probe run on the exchange 1.01.2027 20:15 - 20:19 GMT+4** (XRPUSDT, calm, 20 $ orders, ended flat; build 6e8c87613);
+answers below; no code of the stop.
 
 Owner: «Аааа нихуя себе прогрессивно. Делаем. Поищи еще прогрессивные механик вот такого рода взлома» · «Понимаешь же что не взлом
 бинанса а взлом механик да?». Why: in the first live trade the exchange held our entry 8 - 11 ms and our sale 6 ms between receipt
@@ -53,26 +54,38 @@ The safety program must be running (it hears the probe's pulse and sells all if 
 or its network dies, nobody sells: up to 40 $ of the coin and its orders stay until a person closes them. Everything sent and heard, keys left
 out: `probe/probe-<run>.log`.
 
-## Answers (to fill from the log)
+## Answers (1.01.2027, `/home/bot/run/probe/probe-1798820120.log` in Tokyo; a calm coin, small n)
 
 | line | answer | numbers |
 |---|---|---|
-| a1 `STOP_MARKET` | | |
-| a1 `STOP` | | |
-| a1 `TAKE_PROFIT` | | |
-| a2 | | |
-| a3 | | |
-| a4 | | |
-| a5 | | |
-| b trigger / stop match / our sale match | | |
-| b-race | | |
-| b-over | | |
-| c1 | | |
-| c2 | | |
-| d `QUEUE` | | |
-| d `OPPONENT_5` | | |
-| e resting | | |
-| e crossing | | |
+| a1 `STOP_MARKET` | taken before any position | 5 of 5; answered 9.7 - 16.0 ms after the send (a plain order 1.1 - 1.5) |
+| a1 `STOP` | taken | 5 of 5; 10.5 - 12.7 ms |
+| a1 `TAKE_PROFIT` | taken | 5 of 5; 9.9 - 11.3 ms |
+| a2 | taken in one ms with the resting entry (33 - 56 us after it); **stays after the entry's cancel** | 5 of 5, 5 of 5 |
+| a3 | fires and is rejected («Reduce only reject»), no fill, **gone** | 4 of 4 touched; trigger +0, +0, +0, +1 ms |
+| a4 | taken in the ms of the market entry, fires | 12 of 12 taken; 4 of 4 touched fired |
+| a5 | both stand when the spare is taken; the spare itself refused `-4509` right after the fill | spare 2 of 5 taken, the stop with a quantity 5 of 5 |
+| b trigger / stop match / our sale match | **+0 / +0 / +2 ms** from the touching print | 3 of 3 each |
+| b-race | the exchange's stop filled, our sale refused `-2022`, nothing left | n = 1 |
+| b-over | a stop of twice what is held fills what is there, nothing left, no short opened | 2 of 2 touched |
+| c1 | smallest `callbackRate` 0.1 %; `activatePrice` not needed | 0.05 and 0.01 refused `-2007` |
+| c2 | match +1 ms from the turning print | n = 1 |
+| d `QUEUE` | taken with `GTX` and `GTC`, the best price of our side | 25 of 25; the book did not move between send and stamp in any: **which book it takes is not answered** |
+| d `OPPONENT_5` | `GTC` taken at the fifth price of the other side; `GTX` refused `-5022` | 5 of 5, 5 of 5; the book did not move either |
+| e resting | the second refused `-4116`, one order | 5 of 5; the answers 27 - 216 us apart |
+| e crossing | **once both were taken: two orders under one name, double the coins** | 1 of 5; the other 4 one order |
+
+What follows from them:
+
+- **Form A holds** (`a1`, `a2`, `a4`): the stop can leave with the entry, before the fill. By the exchange's own stamp of
+  `NEW` it stands **4 ms after our send** (53 orders by REST: 3 - 9 ms, middle 4); the 10 - 16 ms above is until we hear the answer.
+  A fill earlier than that is bare for the difference. The WebSocket's `algoOrder.place` was not tried.
+- The stop on the exchange acts in the print's own ms; ours 2 ms later, in calm. **How long it waits in a rush is not measured.**
+- `a3`: a level touched before the fill takes the stop away: the bot must hear `REJECTED` and keep its own sale for that lot.
+- `b-over`, `b-race`: two sales of one lot do not open a short; with a second lot of the coin and side they could sell it (design below).
+- `e`: one name on two lines is safe only for an order that rests (`GTX`); one that fills at once can be doubled. H-652 for the entry
+  only, never for a sale or a market order.
+- `-4509` of the spare `closePosition` stop right after a fill: 3 of 5 here; the bot asks again, as today.
 
 Also to read in the log: `rateLimits` of the WebSocket answers before and after a conditional order (does it count in `ORDERS`).
 
