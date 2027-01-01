@@ -2,7 +2,8 @@
 //! place in buffers made at the start: a read on the first thread allocates nothing. Connecting and subscribing (which do) happen
 //! on the slow thread, and the ready connection is handed over.
 
-use crate::clock::now_ns;
+use crate::clock::{mono_ns, now_ns};
+use crate::probe;
 use crate::record::{self, Half};
 use crate::ws;
 use rustls::client::UnbufferedClientConnection;
@@ -20,6 +21,11 @@ const PLAIN: usize = 1 << 20;
 const OUT: usize = 1 << 15;
 /// How long a write waits for room in the socket, unless [`Conn::set_send_wait`] says otherwise.
 const SEND_WAIT: Duration = Duration::from_secs(1);
+/// The send path is gone through this often between two sends ([`Conn::poll`]): often enough for it to stay in the caches,
+/// and about 1 us of work each time.
+const WARM_EVERY_NS: i64 = 50_000;
+/// The longest request kept for that: an order, a cancel, the logon.
+const KEPT: usize = 512;
 
 /// The stamps of one read: the kernel's receive stamp of its last bytes and the read's return, local clock.
 #[derive(Clone, Copy, Debug)]
@@ -40,6 +46,11 @@ pub struct Conn {
     out: Box<[u8]>,
     rx: Half,
     tx: Half,
+    /// The last request sent and its length (0 = none), for [`Conn::warm`]: sealed by `spare`, a key of zeros.
+    kept: [u8; KEPT],
+    kept_len: usize,
+    warmed_ns: i64,
+    spare: Half,
     mask: u32,
     send_wait: Duration,
 }
@@ -217,6 +228,10 @@ impl Conn {
             frame: vec![0; OUT].into_boxed_slice(),
             out: vec![0; OUT].into_boxed_slice(),
             rx,
+            kept: [0; KEPT],
+            kept_len: 0,
+            warmed_ns: 0,
+            spare: tx.spare()?,
             tx,
             mask: now_ns() as u32 | 1,
             send_wait: SEND_WAIT,
@@ -260,6 +275,7 @@ impl Conn {
 
     /// One frame of ours, sealed and sent.
     fn send_frame(&mut self, opcode: u8, payload: &[u8]) -> io::Result<()> {
+        probe::mark(probe::TEXT);
         self.mask = self
             .mask
             .wrapping_mul(0x0019_660d)
@@ -269,11 +285,14 @@ impl Conn {
         let n = self
             .tx
             .seal(self.frame.get(..n).unwrap_or(&[]), &mut self.out)?;
-        send_all(
+        probe::mark(probe::SEALED);
+        let sent = send_all(
             self.sock.as_raw_fd(),
             self.out.get(..n).unwrap_or(&[]),
             self.send_wait,
-        )
+        );
+        probe::mark(probe::SENT);
+        sent
     }
 
     /// A write that finds no room for this long fails, and the connection is of no more use: the orders' connection does not let a
@@ -284,7 +303,31 @@ impl Conn {
 
     /// A text message already in bytes (a request).
     pub fn send_bytes(&mut self, text: &[u8]) -> io::Result<()> {
-        self.send_frame(ws::TEXT, text)
+        let sent = self.send_frame(ws::TEXT, text);
+        // kept after the write: nothing of this is on the road of the request itself
+        self.kept_len = self.kept.get_mut(..text.len()).map_or(0, |to| {
+            to.copy_from_slice(text);
+            text.len()
+        });
+        sent
+    }
+
+    /// The way of [`Conn::send_bytes`] up to the write, with the last request, a key of its own and nothing written: the code
+    /// and the data of the send path stay in the caches and the branch predictors between two sends.
+    fn warm(&mut self) {
+        let now = mono_ns();
+        if self.kept_len == 0 || now - self.warmed_ns < WARM_EVERY_NS {
+            return;
+        }
+        self.warmed_ns = now;
+        let text = self.kept.get(..self.kept_len).unwrap_or(&[]);
+        let Some(n) = ws::client(&mut self.frame, ws::TEXT, text, self.mask) else {
+            return;
+        };
+        let frame = self.frame.get(..n).unwrap_or(&[]);
+        if let Ok(n) = self.spare.seal(frame, &mut self.out) {
+            std::hint::black_box(self.out.get(..n));
+        }
     }
 
     /// A ping of ours; the answer is any bytes that [`Conn::poll`] reads.
@@ -320,40 +363,53 @@ impl Conn {
         }
     }
 
-    /// Opens every whole record in the buffer: application data is appended to `plain`.
+    /// Opens the record at `from` of the buffer: application data is appended to `plain`. The bytes it took; `None` = no
+    /// whole record is there.
+    fn open_record(&mut self, from: usize) -> io::Result<Option<usize>> {
+        let rest = self.inc.get_mut(from..self.inc_len).unwrap_or(&mut []);
+        let Some(o) = self.rx.open(rest)? else {
+            return Ok(None);
+        };
+        let content = rest.get(o.start..o.end).unwrap_or(&[]);
+        match o.kind {
+            record::APPLICATION => {
+                let end = self.plain_len + content.len();
+                self.plain
+                    .get_mut(self.plain_len..end)
+                    .ok_or_else(|| bad("a message larger than the buffer"))?
+                    .copy_from_slice(content);
+                self.plain_len = end;
+            }
+            // Session tickets are passed over; new keys end the connection.
+            record::HANDSHAKE if content.first() == Some(&record::KEY_UPDATE) => {
+                return Err(bad("the server changes its keys"));
+            }
+            record::ALERT => {
+                return Err(io::Error::new(
+                    io::ErrorKind::UnexpectedEof,
+                    "TLS closed by the other end",
+                ));
+            }
+            _ => {}
+        }
+        Ok(Some(o.used))
+    }
+
+    /// The first `used` bytes of the buffer have been opened.
+    fn discard(&mut self, used: usize) {
+        if used > 0 {
+            self.inc.copy_within(used..self.inc_len, 0);
+            self.inc_len -= used;
+        }
+    }
+
+    /// Opens every whole record in the buffer.
     fn open_records(&mut self) -> io::Result<()> {
         let mut from = 0;
-        loop {
-            let rest = self.inc.get_mut(from..self.inc_len).unwrap_or(&mut []);
-            let Some(o) = self.rx.open(rest)? else { break };
-            let content = rest.get(o.start..o.end).unwrap_or(&[]);
-            match o.kind {
-                record::APPLICATION => {
-                    let end = self.plain_len + content.len();
-                    self.plain
-                        .get_mut(self.plain_len..end)
-                        .ok_or_else(|| bad("a message larger than the buffer"))?
-                        .copy_from_slice(content);
-                    self.plain_len = end;
-                }
-                // Session tickets are passed over; new keys end the connection.
-                record::HANDSHAKE if content.first() == Some(&record::KEY_UPDATE) => {
-                    return Err(bad("the server changes its keys"));
-                }
-                record::ALERT => {
-                    return Err(io::Error::new(
-                        io::ErrorKind::UnexpectedEof,
-                        "TLS closed by the other end",
-                    ));
-                }
-                _ => {}
-            }
-            from += o.used;
+        while let Some(used) = self.open_record(from)? {
+            from += used;
         }
-        if from > 0 {
-            self.inc.copy_within(from..self.inc_len, 0);
-            self.inc_len -= from;
-        }
+        self.discard(from);
         Ok(())
     }
 
@@ -363,11 +419,30 @@ impl Conn {
     }
 
     /// Reads what has come and gives each whole text message to `on`; pings are answered. `Ok(false)` = nothing had come.
+    /// A record is opened when the messages before it are done with: the first of many waits for none behind it. With nothing
+    /// to read, a connection that has sent a request goes through its send path now and then ([`Conn::warm`]).
     pub fn poll(&mut self, mut on: impl FnMut(&[u8], Stamp)) -> io::Result<bool> {
         let Some(stamp) = self.fill()? else {
+            self.warm();
             return Ok(false);
         };
-        self.open_records()?;
+        probe::set(probe::STAMP, stamp.rx_ns);
+        probe::set(probe::READ, stamp.got_ns);
+        let mut from = 0;
+        loop {
+            self.messages(stamp, &mut on)?;
+            let Some(used) = self.open_record(from)? else {
+                break;
+            };
+            probe::mark(probe::OPENED);
+            from += used;
+        }
+        self.discard(from);
+        Ok(true)
+    }
+
+    /// Every whole frame opened so far.
+    fn messages(&mut self, stamp: Stamp, on: &mut impl FnMut(&[u8], Stamp)) -> io::Result<()> {
         let mut at = 0;
         loop {
             let rest = self.plain.get(at..self.plain_len).unwrap_or(&[]);
@@ -397,7 +472,9 @@ impl Conn {
             }
             at += f.end;
         }
-        self.consume(at);
-        Ok(true)
+        if at > 0 {
+            self.consume(at);
+        }
+        Ok(())
     }
 }
