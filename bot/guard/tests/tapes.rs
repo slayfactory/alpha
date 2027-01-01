@@ -24,6 +24,8 @@ struct Ex {
     refuse_lists: bool,
     refuse_close: bool,
     cancel_hangs: bool,
+    /// Every cancel is refused for its stamp, whatever it is.
+    cancel_late: bool,
     /// Every request: when, its weight, what.
     asked: Vec<(i64, i64, String)>,
     closes: Vec<i64>,
@@ -95,6 +97,9 @@ impl Ex {
         if method == "DELETE" {
             if self.cancel_hangs {
                 return Err(io::ErrorKind::TimedOut.into());
+            }
+            if self.cancel_late {
+                return Ok((400, r#"{"code":-1021}"#.into()));
             }
             if path.contains("algo") {
                 self.stops.retain(|o| *o != symbol);
@@ -587,4 +592,36 @@ fn a_fired_guard_started_again_keeps_the_pace() {
         .filter(|a| a.2.contains("Orders?"))
         .count();
     assert!(lists <= 2, "{lists}");
+}
+
+/// Cancels refused for their stamp for good, the bot dead: each waits for the time or a second, none loops.
+#[test]
+fn cancels_refused_for_their_stamp_are_paced() {
+    let mut w = W::new(|x| {
+        x.pos = vec![A];
+        x.orders = vec!["AUSDT", "BUSDT"];
+        x.cancel_late = true;
+    });
+    w.run(3_040, true, &[b"AUSDT", b"BUSDT"]);
+    w.run(60_000, false, &[]);
+    let x = w.x.borrow();
+    let cancels = x.asked.iter().filter(|a| a.2.starts_with("DELETE")).count();
+    assert!(cancels <= 200, "{cancels} cancels in a minute");
+    drop(x);
+    assert!(w.weight() <= 2_400, "{}", w.weight());
+}
+
+/// The local clock is off and the one question of the time meets a bare 503 or 429: the sale waits a second, not ten.
+#[test]
+fn a_bare_refusal_of_the_time_holds_no_sale_long() {
+    for status in [503, 429] {
+        let mut w = W::new(|x| {
+            x.pos = vec![A];
+            x.faults = vec![fault("/time", 3_100, 600_000, 1, status)];
+        });
+        w.run(3_040, true, &[b"AUSDT"]);
+        w.step = 3_000;
+        w.run(20_000, false, &[]);
+        assert!(w.sold_after() <= 2_600, "{status}: {}", w.sold_after());
+    }
 }

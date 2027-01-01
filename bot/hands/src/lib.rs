@@ -32,6 +32,7 @@ use alpha_bot_wire::send::REQUEST_MAX;
 use alpha_bot_wire::{Account, ClientId, Coins, Heard, Hearer, Limits, Setup, Writer};
 
 pub mod keys;
+pub mod lane;
 pub mod ledger;
 pub mod link;
 pub mod pulse;
@@ -359,6 +360,8 @@ struct Desk<M: Maker, P: Pulse> {
     reply: Option<u8>,
     /// Nothing is asked over REST before this.
     rest_until: Ns,
+    /// Nothing at all before this: the exchange has told the address to stay away.
+    ban_until: Ns,
     paused_told: Ns,
     /// How many words of the state file's coins have been told since the restart, and when the last.
     blind: u8,
@@ -517,6 +520,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 realized: [(0, 0); WORDS],
                 reply: None,
                 rest_until: NEVER,
+                ban_until: NEVER,
                 paused_told: NEVER,
                 blind: 0,
                 blind_at: NEVER,
@@ -1059,6 +1063,9 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                     }
                     Want::Get(_, _, round) => {
                         self.desk.pause(retry_after_ms, now.mono);
+                        if round == stops::AUDIT_STOPS {
+                            self.desk.not_audited();
+                        }
                         self.desk.account.not_before(now.mono + wait);
                         if self.desk.account.round.is_some_and(|r| r.asked == round) {
                             self.desk.account.failed(now.mono);
@@ -1090,8 +1097,9 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         }
         if audit {
             let desk = &mut self.desk;
+            let asked = desk.resting.listing.unwrap_or(0);
             self.hearer
-                .list(list, body, &mut |h| desk.listed(list, h, now));
+                .list(list, body, &mut |h| desk.listed(list, h, now, asked));
             match list {
                 List::SymbolConfig => self.desk.mode_read(now.mono),
                 _ => self.desk.audited(),
@@ -1107,7 +1115,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         } else {
             let desk = &mut self.desk;
             self.hearer
-                .list(list, body, &mut |h| desk.listed(list, h, now));
+                .list(list, body, &mut |h| desk.listed(list, h, now, round));
             match list {
                 List::OpenOrders => desk.account.orders_in(),
                 List::Positions => desk.account.positions_in(),
@@ -1573,6 +1581,9 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         }
         let wait = Ns::try_from(ms).unwrap_or(0).saturating_mul(NS_IN_MS);
         self.rest_until = self.rest_until.max(now.saturating_add(wait));
+        if wait > stops::SHORT_NS {
+            self.ban_until = self.ban_until.max(now.saturating_add(wait));
+        }
         if now - self.paused_told >= AGAIN_TOLD_NS {
             self.paused_told = now;
             self.tell(Told::Alarm(Trouble::Paused));
@@ -1972,7 +1983,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
     }
 
     /// A row of a REST list: what it says of an order goes on as news does, but it does not count as news against its own round.
-    fn listed(&mut self, list: List, heard: Heard<'_>, now: Tick) {
+    fn listed(&mut self, list: List, heard: Heard<'_>, now: Tick, asked: Ns) {
         match (list, heard) {
             (List::OpenOrders, Heard::Answer(a)) => {
                 self.account.found(a.id);
@@ -1980,7 +1991,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             }
             (List::OpenOrders, Heard::Foreign { coin, .. }) => self.account.strange(coin),
             (List::OpenAlgo, Heard::Resting { coin, side, id }) => {
-                self.stop_stands(coin, side, id, now.mono);
+                self.stop_stands(coin, side, id, now.mono, asked);
             }
             (
                 List::SymbolConfig,

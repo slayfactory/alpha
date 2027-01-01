@@ -473,6 +473,9 @@ impl<R: Rest> Guard<R> {
                 }
                 // what was refused for its stamp goes again at once
                 self.tried.retain(|t| !t.late);
+                for cancel in &mut self.cancels {
+                    cancel.not_before = now;
+                }
                 self.next_positions = now;
                 for list in &mut self.lists {
                     list.next = list.next.min(now);
@@ -490,7 +493,12 @@ impl<R: Rest> Guard<R> {
     /// A request that was not done, or of which we do not know (`status` 0).
     fn failed(&mut self, asked: Asked, status: u16, code: i32, retry_after: Option<u64>, now: Ns) {
         let too_many = status == 429 || status == 418;
-        let wait = retry_after.map_or(AWAY_NS, |s| Ns::try_from(s).unwrap_or(0) * 1_000 * NS_IN_MS);
+        // a bare refusal of the time costs no sale more than one more try of it
+        let unnamed = match asked {
+            Asked::Time if status != 418 => TIME_AGAIN_NS,
+            _ => AWAY_NS,
+        };
+        let wait = retry_after.map_or(unnamed, |s| Ns::try_from(s).unwrap_or(0) * 1_000 * NS_IN_MS);
         let late = code == OUT_OF_TIME;
         if status == 418 {
             self.banned = now + wait;
@@ -509,7 +517,8 @@ impl<R: Rest> Guard<R> {
             Asked::Positions(_) => self.read_failed = true,
             Asked::Orders(..) => {}
             Asked::Cancel(which, coin) => {
-                let not_before = now + if late { 0 } else { REFUSED_AGAIN_NS };
+                // one refused for its stamp waits for the time, or a second without it
+                let not_before = now + REFUSED_AGAIN_NS;
                 self.cancels.retain(|c| c.which != which || c.coin != coin);
                 self.cancels.push(Cancel {
                     which,

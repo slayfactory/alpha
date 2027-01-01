@@ -114,6 +114,7 @@ rest closed), 118 ms late with the limit on (nothing sent).
 | `missing-DATE.tsv` | lost trade ids per coin and hour |
 | `events-DATE.log` | connections, holes, every note of the core |
 | `sends-DATE.tsv` (older than two days: `.tsv.gz`) | per sent order: the coin's prints of 1 s before and 60 s after, heard time and connection |
+| `ticks-DATE.tsv` | each coin's public `tickSize`, saved once a day; the comparison holds «today's tick» to it and prints the `held` rows |
 | `steps-of-DATE.tsv`, `risk.tsv` | state |
 
 A hole of a coin's trade ids that is given up (not filled in 2 s, or filled by a print too late for the core) is one line:
@@ -195,7 +196,7 @@ are those of `bot/replay`'s own table (`rows::HEAD`, `rows::read` takes it as it
 | `step`, `lot` | the price step the send was judged with (D-1's) and the lot step |
 | `usd` | **on `exit` rows**: that piece's result, fees in (paper in a dry run), 0 elsewhere; the replay's puts a lot's sum on its first fill row |
 | `flags` | `exit`: `take`, `limit`, `market stop`, `market colour`, `market silence`, `market restart`; `send`: `oldstep` = D-1's step was missing and D-2's stood |
-| `flags` of the new ones | `held`: why (`clock`, `the past is not in yet`, `the program is stopping`, `guard fired`, …); `refused`: the exchange's code (0 = post-only); `sold`: `guard`, `stop`, `bot` |
+| `flags` of the new ones | `held`: why (`clock`, `the past is not in yet`, `the program is stopping`, `guard fired`, …); `refused`: the exchange's code; empty = post-only; `sold`: `guard`, `stop`, `bot` |
 
 Each send the core gives ends in exactly one of: `held`, `refused`, `unfilled`, filled in full by `fill` rows (entry) or `exit`
 rows (close). A cancel or a question about a position is no order and has no row. `rows::read` of `bot/replay` takes the new

@@ -735,8 +735,8 @@ impl<C: LiveCore> Engine<C> {
     fn judge_clock(&mut self, now: i64) {
         if self.hub.shared.rtt_limit_ns.load(Relaxed) > 0 {
             let offset_at = self.hub.shared.offset_at_ns.load(Relaxed);
-            let (sound, quickest_ns) = self.hub.sound.judge(now, offset_at);
             let error = self.hub.shared.clock_error_ns.load(Relaxed);
+            let (sound, quickest_ns) = self.hub.sound.judge(now, offset_at, error);
             self.hub.core.clock(sound, error);
             if self.hub.shared.judged_only.load(Relaxed) {
                 // each minute the gate would have been shut, by the feed's word or by the hands' own limit

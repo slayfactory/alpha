@@ -39,9 +39,11 @@ struct World {
     /// (when, connection, text)
     sent: Vec<(Ns, usize, String)>,
     asked: Vec<(Ns, String)>,
-    /// The real maker is two threads, one for connections and one for lists, each one job at a time.
-    queue: [VecDeque<(Ns, Want)>; 2],
-    free_at: [Ns; 2],
+    /// The real maker is three threads, for connections, for lists and for what rests, each one job at a time.
+    queue: [VecDeque<(Ns, Want)>; 3],
+    free_at: [Ns; 3],
+    /// The time one request of what rests takes; 0 = it shares the lists' thread and time, as the older tapes have it.
+    rest_ms: i64,
     net: bool,
     rest_ok: bool,
     get_ms: i64,
@@ -59,6 +61,67 @@ struct World {
     guarded: bool,
     /// The safety program: 0 answers, 1 is not there, 2 takes pulses and says nothing.
     guard: u8,
+    /// The made exchange keeps the resting stops: (client id, coin, long); its list of them is what it keeps.
+    exchange: bool,
+    algos: Vec<(String, String, bool)>,
+    /// An answer given instead of doing the request, by (post, path).
+    script: Option<Script>,
+    /// Every request of what rests: (ms, post, path).
+    rest: Vec<(i64, bool, String)>,
+}
+type Script = Box<dyn FnMut(bool, &str) -> Option<(u16, i64)>>;
+
+impl World {
+    /// The exchange's rules of a resting stop and its cancels.
+    fn serve(&mut self, post: bool, path: &str) -> (u16, i64) {
+        let (name, query) = path.split_once('?').unwrap_or((path, ""));
+        let p = |k: &str| {
+            let mut words = query.split('&').filter_map(|w| w.split_once('='));
+            words.find(|w| w.0 == k).map_or("", |w| w.1).to_string()
+        };
+        match (name, post) {
+            ("/fapi/v1/algoOrder", true) => {
+                let (id, coin, long) =
+                    (p("clientAlgoId"), p("symbol"), p("positionSide") == "LONG");
+                if self.algos.iter().any(|a| a.0 == id) {
+                    return (400, -4116);
+                }
+                if self.algos.iter().any(|a| a.1 == coin && a.2 == long) {
+                    return (400, -4130);
+                }
+                self.algos.push((id, coin, long));
+            }
+            ("/fapi/v1/algoOrder", false) => {
+                let (id, before) = (p("clientAlgoId"), self.algos.len());
+                self.algos.retain(|a| a.0 != id);
+                if self.algos.len() == before {
+                    return (400, -2011);
+                }
+            }
+            ("/fapi/v1/algoOpenOrders", false) => {
+                let coin = p("symbol");
+                self.algos.retain(|a| a.1 != coin);
+            }
+            _ => {}
+        }
+        (200, 0)
+    }
+
+    fn stands(&self, coin: &str, long: bool) -> bool {
+        self.algos.iter().any(|a| a.1 == coin && a.2 == long)
+    }
+
+    fn algo_list(&self) -> String {
+        let rows: Vec<String> = self
+            .algos
+            .iter()
+            .map(|a| {
+                let side = if a.2 { "LONG" } else { "SHORT" };
+                format!(r#"{{"symbol":"{}","clientAlgoId":"{}","positionSide":"{side}","closePosition":true,"orderType":"STOP_MARKET","algoStatus":"NEW"}}"#, a.1, a.0)
+            })
+            .collect();
+        format!("[{}]", rows.join(","))
+    }
 }
 type W = Rc<RefCell<World>>;
 
@@ -69,8 +132,9 @@ fn world() -> W {
         streams: Vec::new(),
         sent: Vec::new(),
         asked: Vec::new(),
-        queue: [VecDeque::new(), VecDeque::new()],
-        free_at: [0, 0],
+        queue: [VecDeque::new(), VecDeque::new(), VecDeque::new()],
+        free_at: [0, 0, 0],
+        rest_ms: 0,
         net: true,
         rest_ok: true,
         get_ms: 10,
@@ -87,6 +151,10 @@ fn world() -> W {
         replies: VecDeque::new(),
         guarded: false,
         guard: 0,
+        exchange: false,
+        algos: Vec::new(),
+        script: None,
+        rest: Vec::new(),
     }))
 }
 
@@ -176,12 +244,20 @@ impl Maker for FakeMaker {
     fn signer(&mut self, _: &'static Account) {}
     fn want(&mut self, what: Want) -> bool {
         let mut w = self.0.borrow_mut();
-        let list = usize::from(matches!(what, Want::Get(..) | Want::Rest { .. }));
+        let list = match what {
+            Want::Rest { .. } if w.rest_ms > 0 => 2,
+            Want::Get(..) | Want::Rest { .. } => 1,
+            _ => 0,
+        };
         if w.queue[list].len() >= 64 {
             return false;
         }
         // the real one gives a list up after 2 s
-        let ms = if list == 1 { w.get_ms.min(2_000) } else { 20 };
+        let ms = match list {
+            1 => w.get_ms.min(2_000),
+            2 => w.rest_ms,
+            _ => 20,
+        };
         let due = w.free_at[list].max(w.now) + ms * NS_IN_MS;
         w.free_at[list] = due;
         let now = w.now;
@@ -192,7 +268,7 @@ impl Maker for FakeMaker {
     fn got(&mut self) -> Option<Got<FakeLink>> {
         let mut w = self.0.borrow_mut();
         let now = w.now;
-        let list = (0..2).find(|&i| w.queue[i].front().is_some_and(|j| j.0 <= now))?;
+        let list = (0..3).find(|&i| w.queue[i].front().is_some_and(|j| j.0 <= now))?;
         let (_, want) = w.queue[list].pop_front()?;
         Some(match want {
             Want::Api(i) if w.net => {
@@ -228,7 +304,28 @@ impl Maker for FakeMaker {
                     List::OpenAlgo => 4,
                     List::SymbolConfig => 5,
                 };
-                Got::List(kind, round, w.lists[at].clone().into_bytes())
+                let body = if at == 4 && w.exchange {
+                    w.algo_list()
+                } else {
+                    w.lists[at].clone()
+                };
+                Got::List(kind, round, body.into_bytes())
+            }
+            Want::Rest {
+                post, path, key, ..
+            } if w.rest_ok && w.exchange && path.as_bytes() != b"/fapi/v1/time" => {
+                let text = String::from_utf8(path.as_bytes().to_vec()).unwrap();
+                w.rest.push((now / NS_IN_MS - T0, post, text.clone()));
+                let mut script = w.script.take();
+                let said = script.as_mut().and_then(|f| f(post, &text));
+                w.script = script;
+                let (status, code) = said.unwrap_or_else(|| w.serve(post, &text));
+                Got::Rest {
+                    key,
+                    post,
+                    status,
+                    code,
+                }
             }
             Want::Rest {
                 post, path, key, ..
@@ -364,6 +461,10 @@ impl H {
             self.hands.clock_error(error);
         }
         self.hands.poll(at);
+        // the tapes of what rests take the loop's last step too
+        if self.w.borrow().exchange {
+            self.hands.rest(at);
+        }
         let ms = self.ms();
         while let Some(t) = self.hands.told() {
             self.told.push((ms, t));
@@ -2190,4 +2291,211 @@ fn a_429_stops_every_rest_question() {
             .collect();
     assert!(asked.is_empty(), "{asked:?}");
     assert!(h.alarms().is_empty(), "{:?}", h.alarms());
+}
+
+/// A start with these coins held (coin, long, entry price) as the state and the exchange say, beside an exchange that keeps stops.
+fn held_start(
+    held: &[(usize, bool, &str)],
+    stops: &[(&str, &str, bool)],
+    f: impl FnOnce(&mut World),
+) -> H {
+    const NAMES: [&str; 2] = ["BTCUSDT", "ADAUSDT"];
+    let mut before = saved(None, 0);
+    for (i, &(coin, long, px)) in held.iter().enumerate() {
+        before.ledger.held[i] = Holding {
+            coin: Coin(coin as u16),
+            side: if long { Side::Long } else { Side::Short },
+            qty: E8,
+            cost: px.parse::<i64>().unwrap_or(0) * E8,
+        };
+    }
+    let h = H::new((!held.is_empty()).then_some(before), false);
+    {
+        let mut w = h.w.borrow_mut();
+        let rows: Vec<String> = held
+            .iter()
+            .map(|&(coin, long, px)| {
+                let (side, qty) = if long { ("LONG", "1") } else { ("SHORT", "-1") };
+                format!(r#"{{"symbol":"{}","positionSide":"{side}","positionAmt":"{qty}","entryPrice":"{px}","updateTime":{T0}}}"#, NAMES[coin])
+            })
+            .collect();
+        w.lists[2] = format!("[{}]", rows.join(","));
+        w.exchange = true;
+        w.algos = stops
+            .iter()
+            .map(|&(id, coin, long)| (id.to_string(), coin.to_string(), long))
+            .collect();
+        f(&mut w);
+    }
+    h
+}
+
+fn posts(h: &H, what: &str) -> usize {
+    h.w.borrow()
+        .rest
+        .iter()
+        .filter(|r| r.2.contains(what))
+        .count()
+}
+
+/// Third reading, fault 2: lists slower than the start waits for; the old stops stand all the way.
+#[test]
+fn a_restart_takes_no_good_stop_off() {
+    let stops = [("s6-1", "BTCUSDT", true), ("s6-2", "ADAUSDT", true)];
+    for ms in [300, 700, 1_200] {
+        let mut h = held_start(&[(0, true, "100"), (1, true, "100")], &stops, |w| {
+            (w.get_ms, w.rest_ms) = (ms, 30);
+        });
+        let mut bare = 0;
+        for _ in 0..75_000 {
+            h.step(1);
+            let w = h.w.borrow();
+            bare += i32::from(!w.stands("BTCUSDT", true) || !w.stands("ADAUSDT", true));
+        }
+        assert_eq!(bare, 0, "lists {ms} ms");
+    }
+}
+
+/// Third reading, fault 3: a countdown refused for good, and a stop refused for its stamp for good, go at a pace.
+#[test]
+fn refusals_are_paced() {
+    let mut h = held_start(&[], &[], |w| {
+        w.script = Some(Box::new(|_, path| {
+            path.contains("countdown").then_some((500, 0))
+        }));
+    });
+    h.step(3_000);
+    let f = h.hands.floor();
+    h.act(&order(f + 1, Kind::Entry, 1));
+    h.skip(60_000);
+    assert!(
+        (1..=20).contains(&posts(&h, "countdown")),
+        "{}",
+        posts(&h, "countdown")
+    );
+
+    let mut h = held_start(&[(0, true, "100")], &[], |w| {
+        w.script = Some(Box::new(|post, path| {
+            (post && path.contains("algoOrder")).then_some((400, -1021))
+        }));
+    });
+    h.skip(60_000);
+    assert!(
+        (1..=70).contains(&posts(&h, "algoOrder")),
+        "{}",
+        posts(&h, "algoOrder")
+    );
+}
+
+/// Third reading, fault 4: a stop that stands and is not known, beside lots too short for a minute of one standing.
+#[test]
+fn a_forgotten_stop_is_found_beside_short_lots() {
+    let mut h = held_start(&[], &[], |_| {});
+    h.step(3_000);
+    // the start's own list is behind: this one was never heard of
+    let forgotten = ("s7-9001".to_string(), "ADAUSDT".to_string(), true);
+    h.w.borrow_mut().algos.push(forgotten);
+    let mut id = h.hands.floor();
+    for lot in 0..30_u64 {
+        for (kind, held) in [(Kind::Entry, 5_000), (Kind::Market, 1_000)] {
+            id += 1;
+            h.act(&order(id, kind, 1));
+            h.step(2);
+            let trade = 2 * lot + u64::from(kind == Kind::Market) + 1;
+            h.stream(event(
+                &text(RUN, id),
+                "TRADE",
+                "FILLED",
+                [1, 1, 1],
+                trade,
+                h.ms(),
+            ));
+            h.step(held);
+        }
+    }
+    assert!(
+        !h.w.borrow().stands("ADAUSDT", true),
+        "{:?}",
+        h.w.borrow().algos
+    );
+}
+
+/// Third reading, fault 5: another stop of the long for good leaves the short's alone; taken and not standing is told.
+#[test]
+fn a_side_the_exchange_refuses_leaves_the_other_guarded() {
+    let mut h = held_start(&[(0, true, "100"), (0, false, "100")], &[], |w| {
+        w.script = Some(Box::new(|post, path| {
+            (post && path.contains("algoOrder") && path.contains("LONG")).then_some((400, -4130))
+        }));
+    });
+    h.step(5_000);
+    let mut bare = 0;
+    for _ in 0..55_000 {
+        h.step(1);
+        bare += i32::from(!h.w.borrow().stands("BTCUSDT", false));
+    }
+    assert!(bare <= 1_500, "the short bare {bare} ms of 55 s");
+    assert!(
+        h.alarms()
+            .iter()
+            .any(|a| a.1 == Trouble::Unguarded(Coin(0))),
+        "{:?}",
+        h.alarms()
+    );
+}
+
+#[test]
+fn a_stop_taken_that_does_not_stand_is_told() {
+    let mut h = held_start(&[(0, true, "100")], &[], |w| {
+        w.script = Some(Box::new(|post, path| {
+            (post && path.contains("algoOrder")).then_some((200, 0))
+        }));
+    });
+    h.skip(130_000);
+    assert!(
+        h.alarms()
+            .iter()
+            .any(|a| a.1 == Trouble::Unguarded(Coin(0))),
+        "{:?}",
+        h.alarms()
+    );
+}
+
+/// Third reading, fault 7: a stop left over whose cancel answers an unknown code for good closes no other coin.
+#[test]
+fn a_cancel_refused_for_good_closes_its_coin_alone() {
+    let mut h = held_start(&[], &[("s6-1", "ADAUSDT", true)], |w| {
+        w.script = Some(Box::new(|post, path| {
+            (!post && path.contains("algoOrder")).then_some((400, -1000))
+        }));
+    });
+    h.skip(40_000);
+    assert!(h.open(), "{:?}", h.alarms());
+}
+
+/// Third reading, fault 8: a coin whose price nobody told has no stop, and holds up no other coin's.
+#[test]
+fn a_coin_without_a_price_holds_no_stop_back() {
+    let mut h = held_start(&[(0, true, "0"), (1, true, "100")], &[], |_| {});
+    h.skip(10_000);
+    assert!(h.w.borrow().stands("ADAUSDT", true), "{:?}", h.alarms());
+}
+
+/// Third reading, fault 9: a stop that is gone with nothing said is placed again and told.
+#[test]
+fn a_vanished_stop_is_told() {
+    let mut h = held_start(&[(0, true, "100")], &[], |_| {});
+    h.skip(30_000);
+    assert!(h.w.borrow().stands("BTCUSDT", true));
+    h.w.borrow_mut().algos.clear();
+    h.calm();
+    h.skip(100_000);
+    assert!(h.w.borrow().stands("BTCUSDT", true));
+    assert!(
+        h.alarms()
+            .iter()
+            .any(|a| a.1 == Trouble::Unguarded(Coin(0))),
+        "{:?}",
+        h.alarms()
+    );
 }

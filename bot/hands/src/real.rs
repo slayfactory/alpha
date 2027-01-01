@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -14,6 +14,7 @@ use alpha_bot_wire::recover::{self, KEY_HEADER};
 use alpha_bot_wire::{json, say, Account, Coins};
 use rustls::ClientConfig;
 
+use crate::lane::{self, Lane, FIRST_WAIT_MS};
 use crate::link::{Got, Want};
 use crate::state::{self, State};
 
@@ -53,20 +54,67 @@ pub(crate) fn away_ms(status: u16) -> i64 {
     }
 }
 
-/// What the lane of what rests is given.
-// a request is moved whole, not boxed: nothing is allocated after the start
-#[allow(clippy::large_enum_variant)]
-enum Job {
-    Signer(&'static Account),
-    Rest(Want),
+/// What the threads of what rests share.
+#[derive(Default)]
+struct Queue {
+    lane: Lane,
+    account: Option<&'static Account>,
+    /// The program is ending.
+    closed: bool,
+}
+
+#[derive(Default)]
+struct Rest {
+    queue: Mutex<Queue>,
+    wake: Condvar,
+}
+
+impl Rest {
+    fn queue(&self) -> MutexGuard<'_, Queue> {
+        self.queue.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Takes what is next, sends it, tells the answer.
+    fn serve(&self, hosts: &Hosts, header: &str, give: &SyncSender<Got<Conn>>) {
+        let mut kept: Option<Client> = None;
+        loop {
+            let mut queue = self.queue();
+            let want = loop {
+                if queue.closed {
+                    return;
+                }
+                if let Some(want) = queue.lane.take() {
+                    break want;
+                }
+                queue = self
+                    .wake
+                    .wait(queue)
+                    .unwrap_or_else(PoisonError::into_inner);
+            };
+            let account = queue.account;
+            drop(queue);
+            let made = rest_call(hosts, header, &mut kept, account, want);
+            let made = made.unwrap_or_else(|wait| Got::Failed(want, wait));
+            if give.send(made).is_err() {
+                return;
+            }
+        }
+    }
 }
 
 /// Connections are made by one thread, lists asked by another, what rests sent by a third: none waits behind another.
 pub struct Maker {
     connect: SyncSender<Want>,
     lists: SyncSender<Want>,
-    rest: SyncSender<Job>,
+    rest: Arc<Rest>,
     got: Receiver<Got<Conn>>,
+}
+
+impl Drop for Maker {
+    fn drop(&mut self) {
+        self.rest.queue().closed = true;
+        self.rest.wake.notify_all();
+    }
 }
 
 impl Maker {
@@ -74,7 +122,6 @@ impl Maker {
     pub fn start(hosts: Hosts, api_key: &[u8]) -> std::io::Result<Maker> {
         let (connect, to_connect) = sync_channel::<Want>(16);
         let (lists, to_list) = sync_channel::<Want>(64);
-        let (rest, to_rest) = sync_channel::<Job>(256);
         let (give, got) = sync_channel::<Got<Conn>>(64);
         // the names are asked now, not when there is something to sell
         for (host, port) in [&hosts.api, &hosts.stream, &hosts.rest] {
@@ -94,26 +141,11 @@ impl Maker {
                 }
             })?;
         }
+        let rest = Arc::new(Rest::default());
+        let serving = rest.clone();
         thread::Builder::new()
             .name("bot-rest".into())
-            .spawn(move || {
-                let mut kept: Option<Client> = None;
-                let mut account = None;
-                for job in to_rest {
-                    let want = match job {
-                        Job::Signer(a) => {
-                            account = Some(a);
-                            continue;
-                        }
-                        Job::Rest(want) => want,
-                    };
-                    let made = rest_call(&hosts, &header, &mut kept, account, want);
-                    let made = made.unwrap_or_else(|wait| Got::Failed(want, wait));
-                    if give.send(made).is_err() {
-                        return;
-                    }
-                }
-            })?;
+            .spawn(move || serving.serve(&hosts, &header, &give))?;
         Ok(Maker {
             connect,
             lists,
@@ -123,7 +155,9 @@ impl Maker {
     }
 }
 
-/// One request of what rests, stamped now.
+/// One request of what rests. Each try is stamped when it leaves; it goes once more on a new connection if it has no answer
+/// (a kept one may have been closed). Each may arrive twice without harm: a stop carries its id, a countdown and a cancel say
+/// the same again.
 fn rest_call(
     hosts: &Hosts,
     header: &str,
@@ -142,35 +176,56 @@ fn rest_call(
         return Err(0);
     };
     let time = path.as_bytes() == skew::PATH.as_bytes();
-    let mut signed = path.as_bytes().to_vec();
-    if !time {
-        let waited = i64::try_from(queued.elapsed().as_millis()).unwrap_or(0);
-        let now = u64::try_from(at_ms.saturating_add(waited)).unwrap_or(0);
-        recover::stamp(account.ok_or(0_i64)?, now, &mut signed);
-    }
-    let signed = std::str::from_utf8(&signed).map_err(|_| 0_i64)?;
     let method = match (time, post) {
         (true, _) => "GET",
         (_, true) => "POST",
         (_, false) => "DELETE",
     };
-    let (status, body, retry_after) = ask(hosts, header, rest, method, signed)?;
-    if away_ms(status) > 0 {
-        return Err(retry_after.unwrap_or_else(|| away_ms(status)));
+    let mut unanswered = false;
+    for first in [true, false] {
+        let mut signed = path.as_bytes().to_vec();
+        if !time {
+            let waited = i64::try_from(queued.elapsed().as_millis()).unwrap_or(0);
+            let now = u64::try_from(at_ms.saturating_add(waited)).unwrap_or(0);
+            recover::stamp(account.ok_or(0_i64)?, now, &mut signed);
+        }
+        let signed = std::str::from_utf8(&signed).map_err(|_| 0_i64)?;
+        if rest.is_none() {
+            let (host, port) = &hosts.rest;
+            *rest = Client::connect_within(host, *port, hosts.tls.clone(), LIST_WAIT).ok();
+        }
+        let Some(client) = rest.as_mut() else {
+            break;
+        };
+        client.whole = first.then_some(Duration::from_millis(FIRST_WAIT_MS));
+        let Ok((status, body)) = client.request(method, signed, header) else {
+            *rest = None;
+            unanswered = true;
+            continue;
+        };
+        if away_ms(status) > 0 {
+            let told = client.retry_after.and_then(|s| i64::try_from(s).ok());
+            let told = told.map(|s| s.saturating_mul(1_000));
+            return Err(told.unwrap_or_else(|| away_ms(status)));
+        }
+        let field: &[u8] = if time { b"serverTime" } else { b"code" };
+        let code = json::parse(&body)
+            .and_then(|v| {
+                let v = v.get(field)?;
+                v.int().or_else(|| v.code().map(i64::from))
+            })
+            .unwrap_or(0);
+        if !lane::says(post, unanswered, code) {
+            return Err(0);
+        }
+        return Ok(Got::Rest {
+            key,
+            post,
+            status,
+            code,
+        });
     }
-    let field: &[u8] = if time { b"serverTime" } else { b"code" };
-    let code = json::parse(&body)
-        .and_then(|v| {
-            let v = v.get(field)?;
-            v.int().or_else(|| v.code().map(i64::from))
-        })
-        .unwrap_or(0);
-    Ok(Got::Rest {
-        key,
-        post,
-        status,
-        code,
-    })
+    Err(0)
 }
 
 /// `Err` = not made, with the ms the exchange said to stay away (0 = it said nothing).
@@ -232,44 +287,20 @@ fn make(
     }
 }
 
-/// Once more on a new connection, a kept one may have been closed. Each request may arrive twice without harm: a stop carries its
-/// id, a countdown and a cancel say the same again. With the answer, its `Retry-After`, ms.
-fn ask(
-    hosts: &Hosts,
-    header: &str,
-    rest: &mut Option<Client>,
-    method: &str,
-    path: &str,
-) -> Result<(u16, Vec<u8>, Option<i64>), i64> {
-    for _ in 0..2 {
-        if rest.is_none() {
-            let (host, port) = &hosts.rest;
-            *rest = Client::connect_within(host, *port, hosts.tls.clone(), LIST_WAIT).ok();
-        }
-        let Some(client) = rest.as_mut() else {
-            break;
-        };
-        match client.request(method, path, header) {
-            Ok((status, body)) => {
-                let after = client.retry_after.and_then(|s| i64::try_from(s).ok());
-                return Ok((status, body, after.map(|s| s.saturating_mul(1_000))));
-            }
-            Err(_) => *rest = None,
-        }
-    }
-    Err(0)
-}
-
 impl crate::link::Maker for Maker {
     type Link = Conn;
 
     fn signer(&mut self, account: &'static Account) {
-        let _ = self.rest.try_send(Job::Signer(account));
+        self.rest.queue().account = Some(account);
     }
 
     fn want(&mut self, what: Want) -> bool {
         let to = match what {
-            Want::Rest { .. } => return self.rest.try_send(Job::Rest(what)).is_ok(),
+            Want::Rest { .. } => {
+                let taken = self.rest.queue().lane.push(what);
+                self.rest.wake.notify_one();
+                return taken;
+            }
             Want::Get(..) => &self.lists,
             Want::Api(_) | Want::Stream(_) => &self.connect,
         };

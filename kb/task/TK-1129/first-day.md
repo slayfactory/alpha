@@ -22,7 +22,8 @@ first trade (run `prepare` again for it, the bot stopped).
    **Every end of the drill or of the bot fires it** (the pulse stops): it sells what is held and its mark stands. So before the
    next command of steps 6 - 8, stop it (Ctrl-C) and start it again with `--clear-the-fired-mark` added. After a firing in live
    trading do that only once a man has looked at the account.
-4. No key, no order: `./alpha-bot-live run --dir dry --spin` (step (a)). Ctrl-C ends it.
+4. No key, no order: `./alpha-bot-live run --dir dry --spin --settings settings` (step (a); with the settings the sizes are the
+   flat 20 $). Ctrl-C ends it. A live run is never given a directory of a dry one: their rows would be in one file.
 5. The account: `./alpha-bot-live prepare --settings settings --key bot.key --send-orders-to-the-real-exchange`. It sends no
    order; it prints each change and each refusal. A refused hedge mode stops it (open orders or positions: close them).
 6. The drill, one quiet coin: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --dir drill
@@ -31,8 +32,8 @@ first trade (run `prepare` again for it, the bot stopped).
    exchange's own list; (x) a `countdownCancelAll` let run out: the resting order goes, the stop stays; (xi) flat, no stop left.
    Whether the real countdown leaves the stop alone is known only from this run. Everything said is in `drill/drill-*.log`.
    **Then stop the safety program and start it with `--clear-the-fired-mark`.**
-7. Kill and restart. In one line, so that the safety program is gone before its second of silence is over (else it sells the
-   long itself): `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --leave-a-lot --dir leave
+7. Kill and restart. In one line. `--leave-a-lot` sends no pulse, so no safety program sells that long: until the start of the
+   next command only its stop, 10 % off, holds it. The line kills the safety program to start it with a cleared mark: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --leave-a-lot --dir leave
    --send-orders-to-the-real-exchange; pkill -KILL -x alpha-bot-guard`. A long of 20 $ stays open with its stop. Start the safety
    program with `--clear-the-fired-mark`, then `./alpha-bot-live run --live --spin --dir leave --settings settings --key bot.key
    --send-orders-to-the-real-exchange`. Look at the account: the start hands the long to the core, which sells it (rows
