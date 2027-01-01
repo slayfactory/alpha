@@ -144,7 +144,8 @@ pub struct Warm {
     pub dir: PathBuf,
     pub shared: Arc<Shared>,
     pub cmds: SyncSender<Cmd>,
-    /// Yesterday's step missing: the step of the day before stands (the dry run's setting). Without it, no trade (16A.3).
+    /// Yesterday's step missing: the step of the day before stands, never finer than the tick now, until yesterday's is out
+    /// (16A.3); off by `--no-old-step`: no trade.
     pub old_step: bool,
 }
 
@@ -256,7 +257,8 @@ impl Warm {
         let mut old = 0;
         for (i, c) in contracts.iter().enumerate() {
             let fresh = have.get(&c.name).copied();
-            let step = fresh.or_else(|| older.get(&c.name).copied());
+            // a coin the exchange has made coarser since is judged by the coarse grid at once
+            let step = fresh.or_else(|| older.get(&c.name).map(|&s| s.max(c.tick)));
             let is_old = fresh.is_none() && step.is_some() && tradable(c, day);
             old += usize::from(is_old);
             let mut rules = Rules::new(c.tick, c.lot, c.min_usd, tradable(c, day), false, step);
@@ -415,6 +417,60 @@ impl Warm {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The rules `steps()` gives two coins at day `D`, with the file of D-2 alone saved and no archive to ask.
+    fn told(old_step: bool, dir: &str) -> Vec<(u16, Rules, bool)> {
+        let dir = std::env::temp_dir().join(format!("alpha-warm-{}-{dir}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let shared = Arc::new(Shared::default());
+        let day = (now_ns() / 1_000_000).div_euclid(DAY_MS) - 1;
+        // AUSDT's tick is finer than its step of D-2, BUSDT's has been made coarser than it
+        let older = [("AUSDT".to_string(), 50_000), ("BUSDT".to_string(), 10_000)];
+        steps::save(&dir, day - 1, &older).unwrap();
+        let body = br#"{"symbols":[
+            {"symbol":"AUSDT","contractType":"PERPETUAL","underlyingType":"COIN","quoteAsset":"USDT","status":"TRADING","deliveryDate":4133404800000,"onboardDate":0,"filters":[{"filterType":"PRICE_FILTER","tickSize":"0.00010"},{"filterType":"LOT_SIZE","stepSize":"1"}]},
+            {"symbol":"BUSDT","contractType":"PERPETUAL","underlyingType":"COIN","quoteAsset":"USDT","status":"TRADING","deliveryDate":4133404800000,"onboardDate":0,"filters":[{"filterType":"PRICE_FILTER","tickSize":"0.00100"},{"filterType":"LOT_SIZE","stepSize":"1"}]}]}"#;
+        let mut address = Address::binance().unwrap();
+        address.archive = ("127.0.0.1".to_string(), 1);
+        let (cmds, rx) = std::sync::mpsc::sync_channel(8);
+        let warm = Warm {
+            address,
+            contracts: Arc::new(Mutex::new(crate::slow::trading(body).unwrap())),
+            dir: dir.clone(),
+            shared,
+            cmds,
+            old_step,
+        };
+        let steps = warm.steps(1).unwrap();
+        assert_eq!((steps.have, steps.missing), (0, 2));
+        assert_eq!(steps.old, if old_step { 2 } else { 0 });
+        drop(warm);
+        let _ = std::fs::remove_dir_all(&dir);
+        rx.iter()
+            .filter_map(|c| match c {
+                Cmd::Rules { coin, rules, old } => Some((coin.0, rules, old)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn with_d1_not_out_the_step_of_d2_stands_never_finer_than_the_tick() {
+        let got: Vec<(u16, i64, bool, bool)> = told(true, "on")
+            .into_iter()
+            .map(|(c, r, old)| (c, r.step80, r.traded, old))
+            .collect();
+        // BUSDT's step of D-2 is 0.0001, its tick now 0.001
+        assert_eq!(got, [(0, 50_000, true, true), (1, 100_000, true, true)]);
+    }
+
+    #[test]
+    fn with_no_old_step_a_missing_d1_is_no_trade() {
+        for (_, rules, old) in told(false, "off") {
+            assert!(!rules.traded && !old && rules.step80 == 0, "{rules:?}");
+        }
+    }
 
     #[test]
     fn a_step_from_the_archives_csv() {

@@ -1,6 +1,6 @@
 //! `alpha-bot-live run --dir DIR [--conns 2] [--spin] [--cpu N] [--minutes M]` starts in one of two modes, never switched while it
 //! runs. Dry (the default): the core on the live prints, its acts at the simulator; no key, no order; `[--coins N] [--late-ms N]
-//! [--hold-ms N] [--no-old-step] [--feed-only] [--settings FILE]`. Live: `--live --settings FILE --key FILE`, the acts to the exchange by `bot/hands`;
+//! [--hold-ms N] [--no-old-step] [--feed-only] [--settings FILE]`. Live: `--live --settings FILE --key FILE [--no-old-step]`, the acts to the exchange by `bot/hands`;
 //! `kb/task/TK-1129/join.md`. `prepare --settings FILE --key FILE` sets hedge mode, cross and 10x and sends no order;
 //! `drill --settings FILE --key FILE --coin SYMBOL [--dir DIR] [--leave-a-lot]` is the ladder's step
 //! (a2), with the locks of live: `kb/task/TK-1129/first-day.md`; `probe` (the same flags) measures five mechanics of the exchange with
@@ -343,13 +343,7 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     // Everything that can be refused without a connection is refused first.
     let o = options(a)?;
     let (settings, key) = locks(a, "--live")?;
-    let dry = [
-        "--feed-only",
-        "--coins",
-        "--late-ms",
-        "--hold-ms",
-        "--no-old-step",
-    ];
+    let dry = ["--feed-only", "--coins", "--late-ms", "--hold-ms"];
     if dry.iter().any(|f| a.has(f)) {
         return Err(format!("{} are the dry run's", dry.join(", ")).into());
     }
@@ -472,7 +466,7 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
         address,
         contracts,
         core,
-        Some(false),
+        Some(!a.has("--no-old-step")),
         Line::Off,
         rtt,
         quiet,
