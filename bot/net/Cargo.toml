@@ -1,0 +1,18 @@
+[package]
+name = "alpha-bot-net"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91.1"
+
+# TK-1129: one code for every connection of the bot - the feed, the orders and the safety program. Socket, TLS 1.3 records opened and
+# sealed in place, WebSocket, the public REST client, the clocks. Linux only (kernel receive stamps): a workspace member outside
+# `default-members`; the job `live` of `gc.yml` builds, lints and tests it.
+[features]
+# the road's stage marks (`probe.rs`); never in the binary that trades
+probe = []
+
+[dependencies]
+libc = "0.2"
+ring = "0.17"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+webpki-roots = "1"

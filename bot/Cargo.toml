@@ -1,0 +1,9 @@
+[package]
+name = "alpha-bot"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91.1"
+
+# TK-1129 (В-406): the core of the live bot. No dependency, no file, no thread, no clock of its own: events in, orders out.
+# The replay against the engine is `bot/replay`; the exchange's connections come later in a crate of their own.
+[dependencies]

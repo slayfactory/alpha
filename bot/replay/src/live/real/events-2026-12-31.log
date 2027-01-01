@@ -1,0 +1,332 @@
+1798744741630425046	start	pid 3008515
+1798744746839250102	coins	Census { coins: 19, not_traded: 19, no_print: 0, hole: 0, hole_left_s: 0, warm_up: 19, warm_up_left_s: 1040, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798744806874734940	coins	Census { coins: 702, not_traded: 702, no_print: 0, hole: 0, hole_left_s: 0, warm_up: 702, warm_up_left_s: 1040, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798744866916250658	coins	Census { coins: 751, not_traded: 751, no_print: 0, hole: 0, hole_left_s: 0, warm_up: 751, warm_up_left_s: 1037, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798744926944913451	coins	Census { coins: 681, not_traded: 681, no_print: 0, hole: 0, hole_left_s: 0, warm_up: 681, warm_up_left_s: 1039, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798744986980418110	coins	Census { coins: 833, not_traded: 1, no_print: 95, hole: 0, hole_left_s: 0, warm_up: 738, warm_up_left_s: 1037, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745047005389591	coins	Census { coins: 833, not_traded: 1, no_print: 86, hole: 0, hole_left_s: 0, warm_up: 747, warm_up_left_s: 1037, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745107051506186	coins	Census { coins: 833, not_traded: 1, no_print: 76, hole: 0, hole_left_s: 0, warm_up: 757, warm_up_left_s: 1036, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745167080018901	coins	Census { coins: 833, not_traded: 1, no_print: 69, hole: 0, hole_left_s: 0, warm_up: 764, warm_up_left_s: 1029, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745227123072882	coins	Census { coins: 833, not_traded: 1, no_print: 62, hole: 0, hole_left_s: 0, warm_up: 771, warm_up_left_s: 1040, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745287152322853	coins	Census { coins: 833, not_traded: 1, no_print: 52, hole: 0, hole_left_s: 0, warm_up: 781, warm_up_left_s: 1039, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745347182392068	coins	Census { coins: 833, not_traded: 1, no_print: 50, hole: 0, hole_left_s: 0, warm_up: 783, warm_up_left_s: 995, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745407209953280	coins	Census { coins: 833, not_traded: 1, no_print: 47, hole: 0, hole_left_s: 0, warm_up: 786, warm_up_left_s: 1035, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745467265048315	coins	Census { coins: 833, not_traded: 1, no_print: 43, hole: 0, hole_left_s: 0, warm_up: 790, warm_up_left_s: 1034, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745527357683955	coins	Census { coins: 833, not_traded: 1, no_print: 36, hole: 0, hole_left_s: 0, warm_up: 797, warm_up_left_s: 1036, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745587447542247	coins	Census { coins: 833, not_traded: 1, no_print: 35, hole: 0, hole_left_s: 0, warm_up: 798, warm_up_left_s: 991, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745647505209024	coins	Census { coins: 833, not_traded: 1, no_print: 35, hole: 0, hole_left_s: 0, warm_up: 798, warm_up_left_s: 931, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745707528833847	coins	Census { coins: 833, not_traded: 1, no_print: 31, hole: 0, hole_left_s: 0, warm_up: 802, warm_up_left_s: 1010, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745767593915143	coins	Census { coins: 833, not_traded: 1, no_print: 30, hole: 0, hole_left_s: 0, warm_up: 803, warm_up_left_s: 1020, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745827687157710	coins	Census { coins: 833, not_traded: 1, no_print: 28, hole: 0, hole_left_s: 0, warm_up: 805, warm_up_left_s: 1039, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745871532619438	note	Bounce { coin: Coin(500), side: Long, sig_ms: 1798745871406, reference: 242130000, extreme: 224555000, sent: Err(Blind) }
+1798745871532619438	blind	MAGMAUSDT	sig_ms 1798745871406	Some(WarmUp { left_s: 47 })
+1798745887710923919	coins	Census { coins: 833, not_traded: 1, no_print: 27, hole: 0, hole_left_s: 0, warm_up: 806, warm_up_left_s: 990, minutes: 0, minutes_left: 0, open: 0, silences: 6 }
+1798745947744831533	coins	Census { coins: 833, not_traded: 1, no_print: 23, hole: 0, hole_left_s: 0, warm_up: 209, warm_up_left_s: 1035, minutes: 383, minutes_left: 223, open: 218, silences: 6 }
+1798746007804991954	coins	Census { coins: 833, not_traded: 1, no_print: 21, hole: 0, hole_left_s: 0, warm_up: 89, warm_up_left_s: 988, minutes: 439, minutes_left: 223, open: 284, silences: 6 }
+1798746067832595125	coins	Census { coins: 833, not_traded: 1, no_print: 213, hole: 0, hole_left_s: 0, warm_up: 620, warm_up_left_s: 1040, minutes: 0, minutes_left: 0, open: 0, silences: 28 }
+1798746127887149164	coins	Census { coins: 833, not_traded: 1, no_print: 768, hole: 0, hole_left_s: 0, warm_up: 65, warm_up_left_s: 1039, minutes: 0, minutes_left: 0, open: 0, silences: 50 }
+1798746187916541965	coins	Census { coins: 833, not_traded: 1, no_print: 208, hole: 0, hole_left_s: 0, warm_up: 625, warm_up_left_s: 1040, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798746247947395440	coins	Census { coins: 833, not_traded: 1, no_print: 96, hole: 0, hole_left_s: 0, warm_up: 737, warm_up_left_s: 1037, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798746307982810626	coins	Census { coins: 833, not_traded: 1, no_print: 74, hole: 0, hole_left_s: 0, warm_up: 759, warm_up_left_s: 1040, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798746368014039677	coins	Census { coins: 833, not_traded: 1, no_print: 63, hole: 0, hole_left_s: 0, warm_up: 770, warm_up_left_s: 1040, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798746428042500784	coins	Census { coins: 833, not_traded: 1, no_print: 60, hole: 0, hole_left_s: 0, warm_up: 773, warm_up_left_s: 1028, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798746488068115508	coins	Census { coins: 833, not_traded: 1, no_print: 50, hole: 0, hole_left_s: 0, warm_up: 783, warm_up_left_s: 1035, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798746548105278700	coins	Census { coins: 833, not_traded: 1, no_print: 46, hole: 0, hole_left_s: 0, warm_up: 787, warm_up_left_s: 1027, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798746557972690771	note	Bounce { coin: Coin(500), side: Long, sig_ms: 1798746557564, reference: 229652000, extreme: 217790000, sent: Err(Blind) }
+1798746557972690771	blind	MAGMAUSDT	sig_ms 1798746557564	Some(WarmUp { left_s: 646 })
+1798746608166520990	coins	Census { coins: 833, not_traded: 1, no_print: 37, hole: 0, hole_left_s: 0, warm_up: 796, warm_up_left_s: 1034, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798746668217546530	coins	Census { coins: 833, not_traded: 1, no_print: 32, hole: 0, hole_left_s: 0, warm_up: 801, warm_up_left_s: 1035, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798746728243875915	coins	Census { coins: 833, not_traded: 1, no_print: 18, hole: 0, hole_left_s: 0, warm_up: 815, warm_up_left_s: 1022, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798746788274754256	coins	Census { coins: 833, not_traded: 1, no_print: 16, hole: 0, hole_left_s: 0, warm_up: 817, warm_up_left_s: 1005, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798746848301198532	coins	Census { coins: 833, not_traded: 1, no_print: 13, hole: 0, hole_left_s: 0, warm_up: 820, warm_up_left_s: 1030, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798746908309849515	coins	Census { coins: 833, not_traded: 1, no_print: 10, hole: 0, hole_left_s: 0, warm_up: 823, warm_up_left_s: 1023, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798746968373788564	coins	Census { coins: 833, not_traded: 1, no_print: 10, hole: 0, hole_left_s: 0, warm_up: 823, warm_up_left_s: 963, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798747028426478749	coins	Census { coins: 833, not_traded: 1, no_print: 7, hole: 0, hole_left_s: 0, warm_up: 826, warm_up_left_s: 1018, minutes: 0, minutes_left: 0, open: 0, silences: 86 }
+1798747054791075299	unit stopped	success, exited 0
+1798747055332955000	start	pid 3038852
+1798747060406103764	coins	Census { coins: 8, not_traded: 8, no_print: 0, hole: 0, hole_left_s: 0, warm_up: 8, warm_up_left_s: 1040, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747120443975221	coins	Census { coins: 695, not_traded: 695, no_print: 0, hole: 0, hole_left_s: 0, warm_up: 695, warm_up_left_s: 1040, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747180506975873	coins	Census { coins: 728, not_traded: 728, no_print: 0, hole: 0, hole_left_s: 0, warm_up: 728, warm_up_left_s: 1040, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747240531767855	coins	Census { coins: 774, not_traded: 774, no_print: 0, hole: 0, hole_left_s: 0, warm_up: 774, warm_up_left_s: 1037, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747300563085043	coins	Census { coins: 833, not_traded: 1, no_print: 50, hole: 0, hole_left_s: 0, warm_up: 783, warm_up_left_s: 1037, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747360575466983	coins	Census { coins: 833, not_traded: 1, no_print: 35, hole: 0, hole_left_s: 0, warm_up: 798, warm_up_left_s: 1033, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747420599447050	coins	Census { coins: 833, not_traded: 1, no_print: 34, hole: 0, hole_left_s: 0, warm_up: 799, warm_up_left_s: 982, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747480630330921	coins	Census { coins: 833, not_traded: 1, no_print: 31, hole: 0, hole_left_s: 0, warm_up: 802, warm_up_left_s: 1036, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747540672190521	coins	Census { coins: 833, not_traded: 1, no_print: 27, hole: 0, hole_left_s: 0, warm_up: 806, warm_up_left_s: 1032, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747600701007513	coins	Census { coins: 833, not_traded: 1, no_print: 25, hole: 0, hole_left_s: 0, warm_up: 808, warm_up_left_s: 1007, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747660740410946	coins	Census { coins: 833, not_traded: 1, no_print: 17, hole: 0, hole_left_s: 0, warm_up: 816, warm_up_left_s: 1034, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747720789811042	coins	Census { coins: 833, not_traded: 1, no_print: 16, hole: 0, hole_left_s: 0, warm_up: 817, warm_up_left_s: 1013, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747780836582554	coins	Census { coins: 833, not_traded: 1, no_print: 13, hole: 0, hole_left_s: 0, warm_up: 820, warm_up_left_s: 1029, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747840859647705	coins	Census { coins: 833, not_traded: 1, no_print: 12, hole: 0, hole_left_s: 0, warm_up: 821, warm_up_left_s: 997, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747900894904852	coins	Census { coins: 833, not_traded: 1, no_print: 10, hole: 0, hole_left_s: 0, warm_up: 823, warm_up_left_s: 1040, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798747960936516860	coins	Census { coins: 833, not_traded: 1, no_print: 10, hole: 0, hole_left_s: 0, warm_up: 823, warm_up_left_s: 980, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798748020963179162	coins	Census { coins: 833, not_traded: 1, no_print: 10, hole: 0, hole_left_s: 0, warm_up: 823, warm_up_left_s: 920, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798748081000267113	coins	Census { coins: 833, not_traded: 1, no_print: 8, hole: 0, hole_left_s: 0, warm_up: 825, warm_up_left_s: 1007, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798748141033541620	coins	Census { coins: 833, not_traded: 1, no_print: 8, hole: 0, hole_left_s: 0, warm_up: 149, warm_up_left_s: 947, minutes: 0, minutes_left: 0, open: 676, silences: 0 }
+1798748201046078863	coins	Census { coins: 833, not_traded: 1, no_print: 7, hole: 0, hole_left_s: 0, warm_up: 104, warm_up_left_s: 1011, minutes: 0, minutes_left: 0, open: 722, silences: 0 }
+1798748242708633569	note	Bounce { coin: Coin(272), side: Long, sig_ms: 1798748242591, reference: 1440100, extreme: 1323300, sent: Ok(OrderId(1)) }
+1798748242708633569	note	Sized { id: OrderId(1), full: 24077390863, sent: 24077390863, beside_book: None, brake: Full }
+1798748261063938461	coins	Census { coins: 833, not_traded: 1, no_print: 7, hole: 0, hole_left_s: 0, warm_up: 63, warm_up_left_s: 951, minutes: 0, minutes_left: 0, open: 763, silences: 0 }
+1798748321096266884	coins	Census { coins: 833, not_traded: 1, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 46, warm_up_left_s: 1007, minutes: 0, minutes_left: 0, open: 781, silences: 0 }
+1798748381122638479	coins	Census { coins: 833, not_traded: 1, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 30, warm_up_left_s: 947, minutes: 0, minutes_left: 0, open: 797, silences: 0 }
+1798748441168633419	coins	Census { coins: 833, not_traded: 1, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 28, warm_up_left_s: 887, minutes: 0, minutes_left: 0, open: 799, silences: 0 }
+1798748501191601559	coins	Census { coins: 833, not_traded: 1, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 27, warm_up_left_s: 827, minutes: 0, minutes_left: 0, open: 800, silences: 0 }
+1798748561221290021	coins	Census { coins: 833, not_traded: 1, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 22, warm_up_left_s: 767, minutes: 0, minutes_left: 0, open: 805, silences: 0 }
+1798748621268980165	coins	Census { coins: 833, not_traded: 1, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 19, warm_up_left_s: 707, minutes: 0, minutes_left: 0, open: 808, silences: 0 }
+1798748681314128747	coins	Census { coins: 833, not_traded: 1, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 13, warm_up_left_s: 647, minutes: 0, minutes_left: 0, open: 814, silences: 0 }
+1798748741348874109	coins	Census { coins: 833, not_traded: 1, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 10, warm_up_left_s: 587, minutes: 0, minutes_left: 0, open: 817, silences: 0 }
+1798748801403912097	coins	Census { coins: 833, not_traded: 1, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 8, warm_up_left_s: 527, minutes: 0, minutes_left: 0, open: 819, silences: 0 }
+1798748861462948047	coins	Census { coins: 833, not_traded: 1, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 6, warm_up_left_s: 466, minutes: 0, minutes_left: 0, open: 821, silences: 0 }
+1798748921536636191	coins	Census { coins: 833, not_traded: 1, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 6, warm_up_left_s: 406, minutes: 0, minutes_left: 0, open: 821, silences: 0 }
+1798748981538408998	coins	Census { coins: 833, not_traded: 1, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 4, warm_up_left_s: 346, minutes: 0, minutes_left: 0, open: 823, silences: 0 }
+1798749041566113601	coins	Census { coins: 833, not_traded: 1, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 6, warm_up_left_s: 999, minutes: 0, minutes_left: 0, open: 823, silences: 0 }
+1798749101636725084	coins	Census { coins: 833, not_traded: 1, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 4, warm_up_left_s: 939, minutes: 0, minutes_left: 0, open: 825, silences: 0 }
+1798749161699482995	coins	Census { coins: 833, not_traded: 1, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 4, warm_up_left_s: 879, minutes: 0, minutes_left: 0, open: 825, silences: 0 }
+1798749221752487017	coins	Census { coins: 833, not_traded: 1, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 819, minutes: 0, minutes_left: 0, open: 826, silences: 0 }
+1798749281785917064	coins	Census { coins: 833, not_traded: 1, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 759, minutes: 0, minutes_left: 0, open: 826, silences: 0 }
+1798749341809587557	coins	Census { coins: 833, not_traded: 1, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 2, warm_up_left_s: 699, minutes: 0, minutes_left: 0, open: 827, silences: 0 }
+1798749401834037662	coins	Census { coins: 833, not_traded: 1, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 990, minutes: 0, minutes_left: 0, open: 827, silences: 0 }
+1798749461863199606	coins	Census { coins: 833, not_traded: 1, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 930, minutes: 0, minutes_left: 0, open: 827, silences: 0 }
+1798749521902275885	coins	Census { coins: 833, not_traded: 1, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 870, minutes: 0, minutes_left: 0, open: 827, silences: 0 }
+1798749581945901779	coins	Census { coins: 833, not_traded: 1, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 810, minutes: 0, minutes_left: 0, open: 827, silences: 0 }
+1798749642044150657	coins	Census { coins: 833, not_traded: 1, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 749, minutes: 0, minutes_left: 0, open: 827, silences: 0 }
+1798749702077594967	coins	Census { coins: 833, not_traded: 1, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 689, minutes: 0, minutes_left: 0, open: 827, silences: 0 }
+1798749762097214903	coins	Census { coins: 833, not_traded: 1, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 629, minutes: 0, minutes_left: 0, open: 827, silences: 0 }
+1798749822133667437	coins	Census { coins: 833, not_traded: 1, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 569, minutes: 0, minutes_left: 0, open: 827, silences: 0 }
+1798749882165019537	coins	Census { coins: 833, not_traded: 1, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 509, minutes: 0, minutes_left: 0, open: 827, silences: 0 }
+1798749942235744204	coins	Census { coins: 833, not_traded: 1, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 449, minutes: 0, minutes_left: 0, open: 827, silences: 0 }
+1798749980815188362	note	Bounce { coin: Coin(353), side: Short, sig_ms: 1798749980698, reference: 51880000, extreme: 54590000, sent: Err(NotOurs) }
+1798750002277384467	coins	Census { coins: 833, not_traded: 1, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 389, minutes: 0, minutes_left: 0, open: 827, silences: 0 }
+1798750062310896941	coins	Census { coins: 833, not_traded: 1, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 329, minutes: 0, minutes_left: 0, open: 829, silences: 0 }
+1798750122337852904	coins	Census { coins: 833, not_traded: 1, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 269, minutes: 0, minutes_left: 0, open: 829, silences: 0 }
+1798750169459149539	unit stopped	success, exited 0
+1798750172441806162	start	pid 3094019	commit f3b11dabf2e15e9c712e6a6883ddfd2090667ad8
+1798750178230765046	coins	Census { coins: 26, not_traded: 26, no_print: 0, hole: 0, hole_left_s: 0, warm_up: 26, warm_up_left_s: 1040, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798750238323131266	coins	Census { coins: 789, not_traded: 789, no_print: 0, hole: 0, hole_left_s: 0, warm_up: 789, warm_up_left_s: 1038, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798750298344290624	coins	Census { coins: 816, not_traded: 816, no_print: 0, hole: 0, hole_left_s: 0, warm_up: 816, warm_up_left_s: 1040, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798750358361517649	coins	Census { coins: 833, not_traded: 323, no_print: 13, hole: 0, hole_left_s: 0, warm_up: 820, warm_up_left_s: 1036, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798750418372919850	coins	Census { coins: 833, not_traded: 323, no_print: 12, hole: 0, hole_left_s: 0, warm_up: 821, warm_up_left_s: 1013, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798750478400326389	coins	Census { coins: 833, not_traded: 323, no_print: 11, hole: 0, hole_left_s: 0, warm_up: 822, warm_up_left_s: 1037, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798750535876181054	note	Bounce { coin: Coin(185), side: Short, sig_ms: 1798750535758, reference: 2636000, extreme: 2801000, sent: Err(Blind) }
+1798750535876181054	blind	RONINUSDT	sig_ms 1798750535758	Some(WarmUp { left_s: 687 })
+1798750538407191107	coins	Census { coins: 833, not_traded: 323, no_print: 8, hole: 0, hole_left_s: 0, warm_up: 825, warm_up_left_s: 1008, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798750559169757339	note	Bounce { coin: Coin(259), side: Long, sig_ms: 1798750559051, reference: 622000, extreme: 585300, sent: Err(Blind) }
+1798750559169757339	blind	DRIFTUSDT	sig_ms 1798750559051	Some(WarmUp { left_s: 659 })
+1798750598419887059	coins	Census { coins: 833, not_traded: 323, no_print: 8, hole: 0, hole_left_s: 0, warm_up: 825, warm_up_left_s: 948, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798750658508789404	coins	Census { coins: 833, not_traded: 323, no_print: 7, hole: 0, hole_left_s: 0, warm_up: 826, warm_up_left_s: 990, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798750718516960691	coins	Census { coins: 833, not_traded: 323, no_print: 7, hole: 0, hole_left_s: 0, warm_up: 826, warm_up_left_s: 929, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798750778549071726	coins	Census { coins: 833, not_traded: 323, no_print: 7, hole: 0, hole_left_s: 0, warm_up: 826, warm_up_left_s: 869, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798750838574882750	coins	Census { coins: 833, not_traded: 323, no_print: 7, hole: 0, hole_left_s: 0, warm_up: 826, warm_up_left_s: 809, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798750898573654343	coins	Census { coins: 833, not_traded: 323, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 827, warm_up_left_s: 982, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798750958587728934	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 830, warm_up_left_s: 1018, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798751018646338687	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 830, warm_up_left_s: 958, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798751078651569388	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 830, warm_up_left_s: 898, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798751138745471672	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 830, warm_up_left_s: 838, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798751198789955402	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 830, warm_up_left_s: 778, minutes: 0, minutes_left: 0, open: 0, silences: 0 }
+1798751258858635338	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 56, warm_up_left_s: 718, minutes: 161, minutes_left: 224, open: 613, silences: 0 }
+1798751318880443170	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 22, warm_up_left_s: 658, minutes: 168, minutes_left: 223, open: 640, silences: 0 }
+1798751378893933685	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 11, warm_up_left_s: 598, minutes: 173, minutes_left: 223, open: 646, silences: 0 }
+1798751388267566635	note	Bounce { coin: Coin(505), side: Short, sig_ms: 1798751388145, reference: 843700, extreme: 899000, sent: Err(NotOurs) }
+1798751438904657528	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 9, warm_up_left_s: 538, minutes: 175, minutes_left: 224, open: 646, silences: 0 }
+1798751498998500015	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 9, warm_up_left_s: 478, minutes: 175, minutes_left: 223, open: 646, silences: 0 }
+1798751559013803767	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 5, warm_up_left_s: 418, minutes: 177, minutes_left: 224, open: 648, silences: 0 }
+1798751619041411582	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 5, warm_up_left_s: 358, minutes: 177, minutes_left: 223, open: 648, silences: 0 }
+1798751679064796433	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 4, warm_up_left_s: 298, minutes: 178, minutes_left: 223, open: 648, silences: 0 }
+1798751704476911588	note	Bounce { coin: Coin(75), side: Long, sig_ms: 1798751704354, reference: 1122700, extreme: 1064800, sent: Ok(OrderId(1)) }
+1798751704476911588	note	Sized { id: OrderId(1), full: 37360759043, sent: 37360759043, beside_book: None, brake: Full }
+1798751739102977600	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 5, warm_up_left_s: 982, minutes: 178, minutes_left: 222, open: 648, silences: 0 }
+1798751799114703695	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 5, warm_up_left_s: 922, minutes: 178, minutes_left: 221, open: 648, silences: 0 }
+1798751859158049997	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 5, warm_up_left_s: 862, minutes: 178, minutes_left: 220, open: 648, silences: 0 }
+1798751864175416102	note	Bounce { coin: Coin(75), side: Long, sig_ms: 1798751864056, reference: 1072600, extreme: 981200, sent: Err(NotOurs) }
+1798751919166638411	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 4, warm_up_left_s: 802, minutes: 179, minutes_left: 223, open: 648, silences: 0 }
+1798751950148852638	note	Bounce { coin: Coin(261), side: Short, sig_ms: 1798751950028, reference: 8789000, extreme: 9247000, sent: Err(NotOurs) }
+1798751979194271014	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 742, minutes: 179, minutes_left: 222, open: 651, silences: 0 }
+1798752039223049564	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 688, minutes: 179, minutes_left: 221, open: 651, silences: 0 }
+1798752064688711986	hole	KASUSDT	13 ids lost
+1798752064688711986	hole	SOPHUSDT	11 ids lost
+1798752064789212919	hole	ZECUSDT	20612 ids lost
+1798752064789212919	hole	BNBUSDT	560 ids lost
+1798752064789212919	hole	1000PEPEUSDT	1069 ids lost
+1798752064789212919	hole	STRKUSDT	300 ids lost
+1798752064789212919	hole	C98USDT	1823 ids lost
+1798752064789212919	hole	MAGMAUSDT	405 ids lost
+1798752064789212919	hole	AINUSDT	15 ids lost
+1798752064789212919	hole	DODOXUSDT	22 ids lost
+1798752064789212919	hole	ATUSDT	25 ids lost
+1798752064789212919	hole	COMPUSDT	21 ids lost
+1798752064789212919	hole	CRVUSDT	103 ids lost
+1798752064789212919	hole	HYPEUSDT	1127 ids lost
+1798752064789212919	hole	BTCUSDT	5265 ids lost
+1798752064890137902	hole	SLPUSDT	15 ids lost
+1798752064890137902	hole	NOMUSDT	10 ids lost
+1798752064890137902	hole	ENJUSDT	130 ids lost
+1798752064890137902	hole	INITUSDT	47 ids lost
+1798752064890137902	hole	ALGOUSDT	133 ids lost
+1798752099288279815	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 666, hole_left_s: 1040, warm_up: 0, warm_up_left_s: 0, minutes: 89, minutes_left: 221, open: 76, silences: 0 }
+1798752060000000000	silence	would have been silent 1 times
+1798752126145363041	note	Bounce { coin: Coin(75), side: Long, sig_ms: 1798752126026, reference: 1051900, extreme: 992700, sent: Err(Blind) }
+1798752126145363041	blind	C98USDT	sig_ms 1798752126026	Some(Hole { left_s: 959 })
+1798752159303932874	coins	Census { coins: 833, not_traded: 323, no_print: 89, hole: 683, hole_left_s: 1013, warm_up: 61, warm_up_left_s: 1030, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752219343941264	coins	Census { coins: 833, not_traded: 323, no_print: 79, hole: 688, hole_left_s: 1040, warm_up: 66, warm_up_left_s: 1030, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752279372582408	coins	Census { coins: 833, not_traded: 323, no_print: 64, hole: 690, hole_left_s: 997, warm_up: 79, warm_up_left_s: 1024, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752335942774532	note	Bounce { coin: Coin(122), side: Short, sig_ms: 1798752335823, reference: 229900000, extreme: 241900000, sent: Err(Blind) }
+1798752335942774532	blind	XVSUSDT	sig_ms 1798752335823	Some(Hole { left_s: 749 })
+1798752339378590476	coins	Census { coins: 833, not_traded: 323, no_print: 63, hole: 690, hole_left_s: 937, warm_up: 80, warm_up_left_s: 1008, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752352535478372	note	Bounce { coin: Coin(239), side: Short, sig_ms: 1798752352417, reference: 3627000, extreme: 3857000, sent: Err(Blind) }
+1798752352535478372	blind	FLUXUSDT	sig_ms 1798752352417	Some(Hole { left_s: 733 })
+1798752357803109073	note	Bounce { coin: Coin(395), side: Short, sig_ms: 1798752357685, reference: 8163000, extreme: 8613000, sent: Err(Blind) }
+1798752357803109073	blind	TAUSDT	sig_ms 1798752357685	Some(Hole { left_s: 728 })
+1798752399411740629	coins	Census { coins: 833, not_traded: 323, no_print: 56, hole: 692, hole_left_s: 1027, warm_up: 85, warm_up_left_s: 1024, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752420900359093	note	Bounce { coin: Coin(53), side: Short, sig_ms: 1798752420777, reference: 229400, extreme: 253500, sent: Err(Blind) }
+1798752420900359093	blind	SKLUSDT	sig_ms 1798752420777	Some(Hole { left_s: 664 })
+1798752459446588981	coins	Census { coins: 833, not_traded: 323, no_print: 52, hole: 692, hole_left_s: 967, warm_up: 89, warm_up_left_s: 1034, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752519510115688	coins	Census { coins: 833, not_traded: 323, no_print: 43, hole: 694, hole_left_s: 996, warm_up: 96, warm_up_left_s: 1038, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752579518507185	coins	Census { coins: 833, not_traded: 323, no_print: 41, hole: 695, hole_left_s: 1013, warm_up: 97, warm_up_left_s: 981, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752624916049848	note	Bounce { coin: Coin(75), side: Long, sig_ms: 1798752624797, reference: 934800, extreme: 850100, sent: Err(Blind) }
+1798752624916049848	blind	C98USDT	sig_ms 1798752624797	Some(Hole { left_s: 460 })
+1798752639562188221	coins	Census { coins: 833, not_traded: 323, no_print: 37, hole: 695, hole_left_s: 953, warm_up: 101, warm_up_left_s: 999, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752699588584592	coins	Census { coins: 833, not_traded: 323, no_print: 37, hole: 695, hole_left_s: 893, warm_up: 101, warm_up_left_s: 939, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752759686672346	coins	Census { coins: 833, not_traded: 323, no_print: 35, hole: 695, hole_left_s: 833, warm_up: 103, warm_up_left_s: 1035, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752819722939833	coins	Census { coins: 833, not_traded: 323, no_print: 35, hole: 695, hole_left_s: 773, warm_up: 103, warm_up_left_s: 975, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752879741639350	coins	Census { coins: 833, not_traded: 323, no_print: 34, hole: 695, hole_left_s: 713, warm_up: 104, warm_up_left_s: 1015, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752939757554083	coins	Census { coins: 833, not_traded: 323, no_print: 33, hole: 695, hole_left_s: 653, warm_up: 105, warm_up_left_s: 981, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798752942536025229	note	Bounce { coin: Coin(244), side: Short, sig_ms: 1798752942417, reference: 1070000, extreme: 1176000, sent: Err(Blind) }
+1798752942536025229	blind	FIDAUSDT	sig_ms 1798752942417	Some(Hole { left_s: 143 })
+1798752999781178265	coins	Census { coins: 833, not_traded: 323, no_print: 33, hole: 695, hole_left_s: 593, warm_up: 105, warm_up_left_s: 921, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798753059804277895	coins	Census { coins: 833, not_traded: 323, no_print: 31, hole: 695, hole_left_s: 533, warm_up: 107, warm_up_left_s: 1031, minutes: 0, minutes_left: 0, open: 0, silences: 1 }
+1798753119841409430	coins	Census { coins: 833, not_traded: 323, no_print: 28, hole: 14, hole_left_s: 1008, warm_up: 109, warm_up_left_s: 1038, minutes: 560, minutes_left: 224, open: 122, silences: 1 }
+1798753146563276478	note	Bounce { coin: Coin(358), side: Long, sig_ms: 1798753146444, reference: 169900000, extreme: 159500000, sent: Ok(OrderId(5)) }
+1798753146563276478	note	Sized { id: OrderId(5), full: 31659356504, sent: 31659356504, beside_book: None, brake: Full }
+1798753179862456397	coins	Census { coins: 833, not_traded: 323, no_print: 28, hole: 13, hole_left_s: 948, warm_up: 52, warm_up_left_s: 978, minutes: 597, minutes_left: 224, open: 143, silences: 1 }
+1798753239880356645	coins	Census { coins: 833, not_traded: 323, no_print: 25, hole: 7, hole_left_s: 888, warm_up: 49, warm_up_left_s: 1036, minutes: 605, minutes_left: 224, open: 147, silences: 1 }
+1798753299930500314	coins	Census { coins: 833, not_traded: 323, no_print: 23, hole: 6, hole_left_s: 828, warm_up: 37, warm_up_left_s: 1024, minutes: 612, minutes_left: 223, open: 155, silences: 1 }
+1798753337838360380	note	Bounce { coin: Coin(354), side: Short, sig_ms: 1798753337718, reference: 19720000, extreme: 21670000, sent: Err(NotOurs) }
+1798753359957440969	coins	Census { coins: 833, not_traded: 323, no_print: 22, hole: 6, hole_left_s: 768, warm_up: 35, warm_up_left_s: 984, minutes: 613, minutes_left: 224, open: 157, silences: 1 }
+1798753359116328170	note	Bounce { coin: Coin(165), side: Short, sig_ms: 1798753358997, reference: 12610000, extreme: 13420000, sent: Err(NotOurs) }
+1798753383385441997	note	Bounce { coin: Coin(292), side: Short, sig_ms: 1798753383266, reference: 614200, extreme: 668800, sent: Err(NotOurs) }
+1798753384399371537	note	Bounce { coin: Coin(292), side: Long, sig_ms: 1798753384279, reference: 668800, extreme: 617700, sent: Ok(OrderId(6)) }
+1798753384399371537	note	Sized { id: OrderId(6), full: 25521434035, sent: 25521434035, beside_book: None, brake: Full }
+1798753419969469854	coins	Census { coins: 833, not_traded: 323, no_print: 21, hole: 6, hole_left_s: 1040, warm_up: 32, warm_up_left_s: 934, minutes: 616, minutes_left: 224, open: 158, silences: 1 }
+1798753479991233016	coins	Census { coins: 833, not_traded: 323, no_print: 20, hole: 5, hole_left_s: 970, warm_up: 29, warm_up_left_s: 1003, minutes: 620, minutes_left: 224, open: 159, silences: 1 }
+1798753514879421253	note	Bounce { coin: Coin(431), side: Long, sig_ms: 1798753514761, reference: 71670, extreme: 66830, sent: Ok(OrderId(8)) }
+1798753514879421253	note	Sized { id: OrderId(8), full: 28780397814, sent: 28780397814, beside_book: None, brake: Full }
+1798753540017750220	coins	Census { coins: 833, not_traded: 323, no_print: 20, hole: 3, hole_left_s: 910, warm_up: 21, warm_up_left_s: 943, minutes: 624, minutes_left: 224, open: 165, silences: 1 }
+1798753600035880730	coins	Census { coins: 833, not_traded: 323, no_print: 19, hole: 2, hole_left_s: 850, warm_up: 20, warm_up_left_s: 992, minutes: 625, minutes_left: 224, open: 167, silences: 1 }
+1798753647633123737	note	Bounce { coin: Coin(237), side: Short, sig_ms: 1798753647514, reference: 1311700, extreme: 1390500, sent: Ok(OrderId(9)) }
+1798753647633123737	note	Sized { id: OrderId(9), full: 32240014161, sent: 32240014161, beside_book: None, brake: Full }
+1798753653369346522	note	Bounce { coin: Coin(240), side: Short, sig_ms: 1798753653250, reference: 99400000, extreme: 105400000, sent: Err(NotOurs) }
+1798753660041778543	coins	Census { coins: 833, not_traded: 323, no_print: 18, hole: 2, hole_left_s: 790, warm_up: 17, warm_up_left_s: 1039, minutes: 628, minutes_left: 223, open: 168, silences: 1 }
+1798753705316373828	note	Bounce { coin: Coin(295), side: Short, sig_ms: 1798753705196, reference: 1640000, extreme: 1798000, sent: Err(NotOurs) }
+1798753706922923887	note	Bounce { coin: Coin(295), side: Long, sig_ms: 1798753706796, reference: 1695000, extreme: 1603000, sent: Ok(OrderId(12)) }
+1798753706922923887	note	Sized { id: OrderId(12), full: 35563593790, sent: 35563593790, beside_book: None, brake: Full }
+1798753711524077819	note	Bounce { coin: Coin(304), side: Short, sig_ms: 1798753711405, reference: 203400, extreme: 220300, sent: Err(NotOurs) }
+1798753713121288529	note	Bounce { coin: Coin(304), side: Long, sig_ms: 1798753713002, reference: 214700, extreme: 198100, sent: Ok(OrderId(14)) }
+1798753713121288529	note	Sized { id: OrderId(14), full: 25227938596, sent: 25227938596, beside_book: None, brake: Full }
+1798753720070944202	coins	Census { coins: 833, not_traded: 323, no_print: 18, hole: 2, hole_left_s: 730, warm_up: 17, warm_up_left_s: 979, minutes: 628, minutes_left: 222, open: 168, silences: 1 }
+1798753745633023830	note	Bounce { coin: Coin(510), side: Short, sig_ms: 1798753745514, reference: 874000, extreme: 961300, sent: Err(NotOurs) }
+1798753769721942232	note	Bounce { coin: Coin(145), side: Short, sig_ms: 1798753769603, reference: 303300, extreme: 321800, sent: Err(NotOurs) }
+1798753771328979396	note	Bounce { coin: Coin(145), side: Long, sig_ms: 1798753771211, reference: 309400, extreme: 291200, sent: Ok(OrderId(16)) }
+1798753771328979396	note	Sized { id: OrderId(16), full: 32903650369, sent: 32903650369, beside_book: None, brake: Full }
+1798753780078977483	coins	Census { coins: 833, not_traded: 323, no_print: 18, hole: 2, hole_left_s: 670, warm_up: 16, warm_up_left_s: 919, minutes: 628, minutes_left: 221, open: 169, silences: 1 }
+1798753832061867417	note	Bounce { coin: Coin(249), side: Short, sig_ms: 1798753831941, reference: 117600, extreme: 123900, sent: Err(NotOurs) }
+1798753837768810166	note	Bounce { coin: Coin(53), side: Short, sig_ms: 1798753837648, reference: 228900, extreme: 245100, sent: Err(NotOurs) }
+1798753840110300974	coins	Census { coins: 833, not_traded: 323, no_print: 18, hole: 2, hole_left_s: 610, warm_up: 15, warm_up_left_s: 859, minutes: 627, minutes_left: 220, open: 171, silences: 1 }
+1798753839365590874	note	Bounce { coin: Coin(53), side: Long, sig_ms: 1798753839246, reference: 231600, extreme: 215900, sent: Ok(OrderId(17)) }
+1798753839365590874	note	Sized { id: OrderId(17), full: 28674126231, sent: 28674126231, beside_book: None, brake: Full }
+1798753867767698329	note	Bounce { coin: Coin(350), side: Long, sig_ms: 1798753867648, reference: 1534000, extreme: 1449000, sent: Ok(OrderId(19)) }
+1798753867767698329	note	Sized { id: OrderId(19), full: 34861005942, sent: 34861005942, beside_book: None, brake: Full }
+1798753872422697420	note	Bounce { coin: Coin(353), side: Short, sig_ms: 1798753872303, reference: 52080000, extreme: 56240000, sent: Err(NotOurs) }
+1798753900122412870	coins	Census { coins: 833, not_traded: 323, no_print: 15, hole: 2, hole_left_s: 550, warm_up: 17, warm_up_left_s: 1035, minutes: 629, minutes_left: 224, open: 170, silences: 1 }
+1798753926220453978	note	Bounce { coin: Coin(353), side: Long, sig_ms: 1798753926103, reference: 54990000, extreme: 52230000, sent: Ok(OrderId(20)) }
+1798753926220453978	note	Sized { id: OrderId(20), full: 38350216773, sent: 38350216773, beside_book: None, brake: Full }
+1798753943693992573	note	Bounce { coin: Coin(254), side: Short, sig_ms: 1798753943576, reference: 26200000, extreme: 28220000, sent: Err(NotOurs) }
+1798753948821872321	note	Bounce { coin: Coin(505), side: Short, sig_ms: 1798753948703, reference: 856600, extreme: 940200, sent: Err(NotOurs) }
+1798753960138500479	coins	Census { coins: 833, not_traded: 323, no_print: 12, hole: 2, hole_left_s: 490, warm_up: 19, warm_up_left_s: 983, minutes: 629, minutes_left: 223, open: 171, silences: 1 }
+1798753992130881564	note	Bounce { coin: Coin(293), side: Short, sig_ms: 1798753992011, reference: 2173000, extreme: 2338000, sent: Err(NotOurs) }
+1798753996900408984	note	Bounce { coin: Coin(185), side: Short, sig_ms: 1798753996781, reference: 2667000, extreme: 2814000, sent: Err(NotOurs) }
+1798754020165251123	coins	Census { coins: 833, not_traded: 323, no_print: 12, hole: 2, hole_left_s: 430, warm_up: 19, warm_up_left_s: 923, minutes: 629, minutes_left: 222, open: 171, silences: 1 }
+1798754080229583903	coins	Census { coins: 833, not_traded: 323, no_print: 12, hole: 2, hole_left_s: 370, warm_up: 18, warm_up_left_s: 863, minutes: 630, minutes_left: 224, open: 171, silences: 1 }
+1798754140240550258	coins	Census { coins: 833, not_traded: 323, no_print: 11, hole: 1, hole_left_s: 310, warm_up: 17, warm_up_left_s: 994, minutes: 631, minutes_left: 224, open: 173, silences: 1 }
+1798754158815137069	note	Bounce { coin: Coin(259), side: Short, sig_ms: 1798754158697, reference: 599700, extreme: 633100, sent: Err(NotOurs) }
+1798754200257889715	coins	Census { coins: 833, not_traded: 323, no_print: 11, hole: 1, hole_left_s: 250, warm_up: 16, warm_up_left_s: 934, minutes: 631, minutes_left: 223, open: 174, silences: 1 }
+1798754260261947287	coins	Census { coins: 833, not_traded: 323, no_print: 9, hole: 1, hole_left_s: 190, warm_up: 16, warm_up_left_s: 1000, minutes: 632, minutes_left: 223, open: 175, silences: 1 }
+1798754320305753089	coins	Census { coins: 833, not_traded: 323, no_print: 9, hole: 1, hole_left_s: 130, warm_up: 14, warm_up_left_s: 940, minutes: 633, minutes_left: 223, open: 176, silences: 1 }
+1798754380314212546	coins	Census { coins: 833, not_traded: 323, no_print: 8, hole: 1, hole_left_s: 70, warm_up: 13, warm_up_left_s: 997, minutes: 635, minutes_left: 223, open: 176, silences: 1 }
+1798754409686128155	note	Bounce { coin: Coin(277), side: Short, sig_ms: 1798754409564, reference: 439100, extreme: 461900, sent: Err(NotOurs) }
+1798754440395893994	coins	Census { coins: 833, not_traded: 323, no_print: 7, hole: 1, hole_left_s: 10, warm_up: 14, warm_up_left_s: 1009, minutes: 635, minutes_left: 222, open: 176, silences: 1 }
+1798754500491705364	coins	Census { coins: 833, not_traded: 323, no_print: 7, hole: 0, hole_left_s: 0, warm_up: 13, warm_up_left_s: 949, minutes: 637, minutes_left: 224, open: 176, silences: 1 }
+1798754560590855869	coins	Census { coins: 833, not_traded: 323, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 14, warm_up_left_s: 1021, minutes: 637, minutes_left: 223, open: 176, silences: 1 }
+1798754620670267802	coins	Census { coins: 833, not_traded: 323, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 13, warm_up_left_s: 961, minutes: 638, minutes_left: 223, open: 176, silences: 1 }
+1798754680679294800	coins	Census { coins: 833, not_traded: 323, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 13, warm_up_left_s: 901, minutes: 638, minutes_left: 222, open: 176, silences: 1 }
+1798754740774897057	coins	Census { coins: 833, not_traded: 323, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 12, warm_up_left_s: 840, minutes: 638, minutes_left: 221, open: 177, silences: 1 }
+1798754800833933478	coins	Census { coins: 833, not_traded: 323, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 12, warm_up_left_s: 780, minutes: 638, minutes_left: 220, open: 177, silences: 1 }
+1798754860861385820	coins	Census { coins: 833, not_traded: 323, no_print: 6, hole: 0, hole_left_s: 0, warm_up: 12, warm_up_left_s: 720, minutes: 637, minutes_left: 219, open: 178, silences: 1 }
+1798754920882205010	coins	Census { coins: 833, not_traded: 323, no_print: 5, hole: 0, hole_left_s: 0, warm_up: 13, warm_up_left_s: 1036, minutes: 637, minutes_left: 218, open: 178, silences: 1 }
+1798754980895022874	coins	Census { coins: 833, not_traded: 323, no_print: 5, hole: 0, hole_left_s: 0, warm_up: 7, warm_up_left_s: 976, minutes: 642, minutes_left: 223, open: 179, silences: 1 }
+1798755040902670893	coins	Census { coins: 833, not_traded: 323, no_print: 5, hole: 0, hole_left_s: 0, warm_up: 7, warm_up_left_s: 916, minutes: 641, minutes_left: 222, open: 180, silences: 1 }
+1798755100921789277	coins	Census { coins: 833, not_traded: 323, no_print: 5, hole: 0, hole_left_s: 0, warm_up: 7, warm_up_left_s: 856, minutes: 641, minutes_left: 221, open: 180, silences: 1 }
+1798755160956599017	coins	Census { coins: 833, not_traded: 323, no_print: 5, hole: 0, hole_left_s: 0, warm_up: 6, warm_up_left_s: 796, minutes: 641, minutes_left: 220, open: 181, silences: 1 }
+1798755220971925439	coins	Census { coins: 833, not_traded: 323, no_print: 5, hole: 0, hole_left_s: 0, warm_up: 6, warm_up_left_s: 736, minutes: 641, minutes_left: 219, open: 181, silences: 1 }
+1798755280998292909	coins	Census { coins: 833, not_traded: 323, no_print: 5, hole: 0, hole_left_s: 0, warm_up: 4, warm_up_left_s: 676, minutes: 641, minutes_left: 218, open: 183, silences: 1 }
+1798755341022345168	coins	Census { coins: 833, not_traded: 323, no_print: 5, hole: 0, hole_left_s: 0, warm_up: 4, warm_up_left_s: 616, minutes: 641, minutes_left: 217, open: 183, silences: 1 }
+1798755401061909050	coins	Census { coins: 833, not_traded: 323, no_print: 5, hole: 0, hole_left_s: 0, warm_up: 3, warm_up_left_s: 556, minutes: 642, minutes_left: 223, open: 183, silences: 1 }
+1798755461100648720	coins	Census { coins: 833, not_traded: 323, no_print: 5, hole: 0, hole_left_s: 0, warm_up: 2, warm_up_left_s: 496, minutes: 643, minutes_left: 224, open: 183, silences: 1 }
+1798755472988606171	note	Bounce { coin: Coin(500), side: Long, sig_ms: 1798755472867, reference: 284349000, extreme: 270000000, sent: Ok(OrderId(22)) }
+1798755472988606171	note	Sized { id: OrderId(22), full: 38151458298, sent: 38151458298, beside_book: None, brake: Full }
+1798755521181348300	coins	Census { coins: 833, not_traded: 323, no_print: 5, hole: 0, hole_left_s: 0, warm_up: 2, warm_up_left_s: 436, minutes: 643, minutes_left: 223, open: 183, silences: 1 }
+1798755581192760668	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 2, warm_up_left_s: 1010, minutes: 643, minutes_left: 224, open: 184, silences: 1 }
+1798755641270710903	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 2, warm_up_left_s: 950, minutes: 644, minutes_left: 223, open: 183, silences: 1 }
+1798755701289917695	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 2, warm_up_left_s: 890, minutes: 644, minutes_left: 222, open: 183, silences: 1 }
+1798755761328098916	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 2, warm_up_left_s: 830, minutes: 644, minutes_left: 221, open: 183, silences: 1 }
+1798755821379374548	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 2, warm_up_left_s: 770, minutes: 644, minutes_left: 220, open: 183, silences: 1 }
+1798755827744100634	note	Bounce { coin: Coin(500), side: Long, sig_ms: 1798755827485, reference: 258400000, extreme: 245231000, sent: Ok(OrderId(26)) }
+1798755827744100634	note	Sized { id: OrderId(26), full: 37790308248, sent: 37790308248, beside_book: None, brake: Full }
+1798755881451030652	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 2, warm_up_left_s: 710, minutes: 643, minutes_left: 219, open: 184, silences: 1 }
+1798755941492799201	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 2, warm_up_left_s: 650, minutes: 644, minutes_left: 218, open: 183, silences: 1 }
+1798756001518079505	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 590, minutes: 644, minutes_left: 217, open: 184, silences: 1 }
+1798756061531443188	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 530, minutes: 644, minutes_left: 216, open: 184, silences: 1 }
+1798756121631103679	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 470, minutes: 644, minutes_left: 215, open: 184, silences: 1 }
+1798756181661094378	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 410, minutes: 644, minutes_left: 214, open: 184, silences: 1 }
+1798756241680126598	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 350, minutes: 644, minutes_left: 213, open: 184, silences: 1 }
+1798756301689144359	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 290, minutes: 644, minutes_left: 212, open: 184, silences: 1 }
+1798756361747586934	coins	Census { coins: 833, not_traded: 323, no_print: 4, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 230, minutes: 643, minutes_left: 211, open: 185, silences: 1 }
+1798756421753107000	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 2, warm_up_left_s: 1011, minutes: 643, minutes_left: 210, open: 185, silences: 1 }
+1798756481785668531	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 2, warm_up_left_s: 951, minutes: 643, minutes_left: 209, open: 185, silences: 1 }
+1798756541816802996	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 2, warm_up_left_s: 891, minutes: 643, minutes_left: 208, open: 185, silences: 1 }
+1798756601829856543	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 831, minutes: 644, minutes_left: 224, open: 185, silences: 1 }
+1798756661845295770	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 771, minutes: 644, minutes_left: 223, open: 185, silences: 1 }
+1798756721871617762	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 711, minutes: 644, minutes_left: 222, open: 185, silences: 1 }
+1798756781935016224	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 651, minutes: 644, minutes_left: 221, open: 185, silences: 1 }
+1798756842002269492	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 591, minutes: 644, minutes_left: 220, open: 185, silences: 1 }
+1798756902035359938	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 531, minutes: 644, minutes_left: 219, open: 185, silences: 1 }
+1798756962039806839	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 471, minutes: 644, minutes_left: 218, open: 185, silences: 1 }
+1798757022070961212	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 411, minutes: 644, minutes_left: 217, open: 185, silences: 1 }
+1798757082077240604	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 351, minutes: 644, minutes_left: 216, open: 185, silences: 1 }
+1798757142099281053	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 291, minutes: 644, minutes_left: 215, open: 185, silences: 1 }
+1798757202144752974	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 231, minutes: 644, minutes_left: 214, open: 185, silences: 1 }
+1798757262199169886	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 171, minutes: 644, minutes_left: 213, open: 185, silences: 1 }
+1798757322237605969	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 110, minutes: 644, minutes_left: 212, open: 185, silences: 1 }
+1798757382256466929	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 50, minutes: 644, minutes_left: 211, open: 185, silences: 1 }
+1798757442303368793	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 0, warm_up_left_s: 0, minutes: 645, minutes_left: 224, open: 185, silences: 1 }
+1798757502395417795	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 0, warm_up_left_s: 0, minutes: 645, minutes_left: 223, open: 185, silences: 1 }
+1798757562424715037	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 0, warm_up_left_s: 0, minutes: 645, minutes_left: 222, open: 185, silences: 1 }
+1798757622471380461	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 0, warm_up_left_s: 0, minutes: 645, minutes_left: 221, open: 185, silences: 1 }
+1798757682493168019	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 0, warm_up_left_s: 0, minutes: 645, minutes_left: 220, open: 185, silences: 1 }
+1798757742565682606	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 0, warm_up_left_s: 0, minutes: 645, minutes_left: 219, open: 185, silences: 1 }
+1798757802616515315	coins	Census { coins: 833, not_traded: 323, no_print: 3, hole: 0, hole_left_s: 0, warm_up: 0, warm_up_left_s: 0, minutes: 645, minutes_left: 218, open: 185, silences: 1 }
+1798757862668756990	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 988, minutes: 645, minutes_left: 217, open: 185, silences: 1 }
+1798757922754195611	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 928, minutes: 645, minutes_left: 216, open: 185, silences: 1 }
+1798757982845599389	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 868, minutes: 645, minutes_left: 215, open: 185, silences: 1 }
+1798758042857888253	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 808, minutes: 645, minutes_left: 214, open: 185, silences: 1 }
+1798758102864940234	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 748, minutes: 645, minutes_left: 213, open: 185, silences: 1 }
+1798758162937516288	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 688, minutes: 645, minutes_left: 212, open: 185, silences: 1 }
+1798758223021638773	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 628, minutes: 645, minutes_left: 211, open: 185, silences: 1 }
+1798758283023367291	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 568, minutes: 645, minutes_left: 210, open: 185, silences: 1 }
+1798758343068883775	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 508, minutes: 645, minutes_left: 209, open: 185, silences: 1 }
+1798758403121729309	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 448, minutes: 645, minutes_left: 208, open: 185, silences: 1 }
+1798758463123487604	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 388, minutes: 645, minutes_left: 207, open: 185, silences: 1 }
+1798758523137790113	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 328, minutes: 645, minutes_left: 206, open: 185, silences: 1 }
+1798758583173066008	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 267, minutes: 645, minutes_left: 205, open: 185, silences: 1 }
+1798758643199206645	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 207, minutes: 645, minutes_left: 204, open: 185, silences: 1 }
+1798758703234789847	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 147, minutes: 645, minutes_left: 203, open: 185, silences: 1 }
+1798758763291235145	coins	Census { coins: 833, not_traded: 323, no_print: 2, hole: 0, hole_left_s: 0, warm_up: 1, warm_up_left_s: 87, minutes: 645, minutes_left: 202, open: 185, silences: 1 }

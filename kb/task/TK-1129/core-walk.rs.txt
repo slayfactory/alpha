@@ -1,0 +1,158 @@
+// ---- TK-1129: the bot's blow, step, stillness, stop and lot beside this engine ----
+mod bot {
+    pub use alpha_bot::bars::{Bars, Colour, Macd};
+    pub use alpha_bot::blow::{Blow, Bounce};
+    pub use alpha_bot::coin::{listed, toward_extreme, Rules, StepCount, Still};
+    pub use alpha_bot::exits::{Exit, Ids, Lot, Plan};
+    pub use alpha_bot::size::{beside_book, coins, full_usd, stop_share, Border, Settings};
+    pub use alpha_bot::types::{BarEnd, Coin, Print, Side, NS_IN_MS};
+    pub use alpha_bot::types::Out;
+}
+#[derive(Default)]
+struct Sum { coins: usize, prints: u64, core_ns: u64, step_ns: u64, step_prints: u64, step_diff: usize, bounces: usize, sends: usize, same: usize,
+    diff: Vec<String>, blows: usize, over: usize, over_rows: Vec<String>, still_n: usize, still_diff: Vec<String>, early: Vec<String>, dist: Vec<String>, dist_n: usize, px_diff: usize, list_diff: usize }
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let (ds, dir, m42, sfv) = (a[1].clone(), a[2].clone(), a[3].clone(), a[4].clone());
+    let day = days_of(&ds);
+    let last = days_of("2026-12-30");
+    let quotes = read_quotes(&format!("{sfv}/quotes.tsv"));
+    let levels: HashMap<(String, i64), f64> = HashMap::new();
+    // my lots of the closed run: (coin, side, send) -> (dist, how, pnl, usd, factor, B, listed)
+    type Mine = (f64, String, f64, f64, f64, f64, bool);
+    let lots: HashMap<(String, i64, i64), Mine> = fs::read_to_string(format!("{sfv}/out5/{ds}/lots.tsv")).unwrap().lines().skip(1).map(|l| {
+        let v: Vec<&str> = l.split('\t').collect();
+        ((v[0].into(), v[1].parse().unwrap(), v[4].parse().unwrap()), (v[8].parse().unwrap(), v[17].into(), v[24].parse().unwrap(), v[13].parse().unwrap(), v[11].parse().unwrap(), v[12].parse().unwrap(), v[2] == "list"))
+    }).collect();
+    let mut coins: Vec<String> = fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().into_string().unwrap()).collect();
+    coins.sort();
+    let end = (last + 1) * DAY - 1_860_000;
+    let mut z = Sum::default();
+    for name in &coins {
+        if name == "LYNUSDT" { continue; }
+        let mut tp = Tape::default();
+        let before = load(&mut tp, &dir, name, day - 1);
+        let Some(own) = load(&mut tp, &dir, name, day) else { continue };
+        let span = before.filter(|x| x.0 < x.1).unwrap_or(own);
+        let Some(step) = grid_step(&tp.p[span.0..span.1]) else { continue };
+        z.coins += 1;
+        // the step
+        let clock = std::time::Instant::now();
+        let mut sc = bot::StepCount::default();
+        for &p in &tp.p[span.0..span.1] { sc.print(p); }
+        z.step_ns += clock.elapsed().as_nanos() as u64;
+        z.step_prints += (span.1 - span.0) as u64;
+        if sc.finish() != Some(step) { z.step_diff += 1; z.diff.push(format!("STEP {name} bot {:?} mine {step}", sc.finish())); }
+        // the bot's bounces
+        let (mut bars, mut macd, mut blow) = (bot::Bars::new(125), bot::Macd::new(6, 52, 21), bot::Blow::new());
+        let mut got: Vec<(bot::Bounce, usize)> = Vec::with_capacity(4096);
+        let clock = std::time::Instant::now();
+        for i in 0..own.1 {
+            let (t, px) = (tp.t[i], tp.p[i]);
+            let at = t * bot::NS_IN_MS;
+            if blow.deadline().is_some_and(|d| d <= at) {
+                for b in blow.on_clock(blow.deadline().unwrap()).into_iter().flatten() { got.push((b, i)); }
+            }
+            bars.on_print(t, px, |e, c| { let b: bot::BarEnd = macd.push(e, c); blow.on_bar(&b); });
+            let p = bot::Print { coin: bot::Coin(1), px, qty: 1, t_ms: t, id: i as u64, taker_buy: !tp.sell[i] };
+            for b in blow.on_print(&p, at).into_iter().flatten() { got.push((b, i)); }
+        }
+        z.core_ns += clock.elapsed().as_nanos() as u64;
+        z.prints += own.1 as u64;
+        if day < last { load(&mut tp, &dir, name, day + 1); }
+        let mut c = Coin { name, tp, step, phase: 125, quotes: &quotes, levels: &levels, by_print: false, top: false, binary: false, whole: false, gone: 0, alt: 0, asks: Vec::new(), need: Vec::new() };
+        // my blows, each with its own flight; which counted blow met an older one still waiting for its bounce?
+        let mut mine: Vec<Send> = Vec::new();
+        let mut r = 0usize;
+        let mut lastb = [i64::MIN / 2; 2];
+        let mut older: [Option<(i64, i64, i64, i64)>; 2] = [None; 2]; // blow, the ms it waits until, ref, its send
+        for i in 0..own.1 {
+            let t = c.tp.t[i];
+            while r < i && c.tp.t[r + 1] <= t - 1000 { r += 1; }
+            if c.tp.t[r] > t - 1000 { continue; }
+            let (p, q) = (c.tp.p[i], c.tp.p[r]);
+            for (k, side) in [(0usize, 1i64), (1, -1)] {
+                if !c.blown(p, q, side) || t - lastb[k] <= 60_000 { continue; }
+                lastb[k] = t;
+                if i < own.0 || t > end { continue; }
+                z.blows += 1;
+                let mut v = Vec::new();
+                c.gone = 0;
+                c.flight(i, r, side, &mut v);
+                let first = v.first().cloned();
+                // how long it waits without a send: to its first bounce, else to the end of its wave (walked again from its extremes)
+                let until = match &first { Some(s) => s.ms, None => {
+                    let (mut ext, mut e) = (q, c.wave_end(t, side, 6.0, 52.0, 21.0).map_or(i64::MAX, |e| e + ROAD));
+                    for j in r..=i { if c.beyond(c.tp.p[j], ext, side) { ext = c.tp.p[j]; } }
+                    let mut j = i + 1;
+                    while j < c.tp.t.len() && c.tp.t[j] <= e {
+                        if c.beyond(c.tp.p[j], ext, side) { ext = c.tp.p[j]; e = c.wave_end(c.tp.t[j], side, 6.0, 52.0, 21.0).map_or(i64::MAX, |e| e + ROAD); }
+                        j += 1;
+                    }
+                    e
+                } };
+                if let Some(o) = older[k] {
+                    if t <= o.1 {
+                        z.over += 1;
+                        let s = |x: i64, e: i64| { let d = bot::stop_share(x, e); d.num as f64 / d.den as f64 * 100.0 };
+                        z.over_rows.push(format!("OVER {name} {side} old blow {} ref {} its send {} | new blow {t} ref {q} its send {} | stops % {:?}", o.0, o.2, o.3, first.as_ref().map_or(0, |s| s.ms),
+                            first.as_ref().map(|f| (s(o.2, f.ext), s(f.refp, f.ext)))));
+                    }
+                }
+                older[k] = Some((t, until, q, first.as_ref().map_or(0, |s| s.ms)));
+                if let Some(s) = first { mine.push(s); }
+            }
+        }
+        z.sends += mine.len();
+        // the match, exact integers
+        let own_day = |b: &bot::Bounce| b.blow_ms >= day * DAY && b.blow_ms < (day + 1) * DAY && b.blow_ms <= end;
+        let mut left: Vec<bot::Bounce> = got.iter().map(|x| x.0).filter(own_day).collect();
+        z.bounces += left.len();
+        let need_bars = !mine.is_empty();
+        let mins = if need_bars { bars_of(&format!("{m42}/{name}.m42"), day - 1..=day) } else { HashMap::new() };
+        for s in &mine {
+            let side = if s.side > 0 { bot::Side::Long } else { bot::Side::Short };
+            let k = left.iter().position(|b| b.side == side && b.sig_ms == s.ms && b.reference == s.refp && b.extreme == s.ext && b.blow_ms == s.blow);
+            if let Some(k) = k { left.swap_remove(k); z.same += 1; } else { z.diff.push(format!("MINE {name} {} blow {} send {} ref {} ext {}", s.side, s.blow, s.ms, s.refp, s.ext)); }
+            let px = bot::toward_extreme(side, s.ext, step);
+            z.px_diff += usize::from(px != s.px);
+            z.list_diff += usize::from(bot::listed(step, px) != ((step as f64) / (s.px as f64) < 0.0001));
+            // 1.6
+            let mut st = bot::Still::default();
+            let from = c.first_at((s.blow.div_euclid(60_000) - 241) * 60_000);
+            for j in from..c.first_at(s.blow + 1) { st.print(c.tp.t[j], c.tp.p[j]); }
+            z.still_n += 1;
+            let (b, m) = (st.quiet(s.blow), still(&mins, &c.tp, s.blow));
+            if b != m { z.still_diff.push(format!("STILL {name} blow {} bot {b} mine {m}", s.blow)); }
+            // a print through the stop's level while the order still flies
+            let stop = bot::stop_share(s.refp, s.ext);
+            let set = bot::Settings::default();
+            let usd = bot::full_usd(&set, stop);
+            let rules = bot::Rules::new(step, 1, 1, true, false, Some(step));
+            let (mut ids, mut out) = (bot::Ids::default(), bot::Out::default());
+            let plan = bot::Plan { coin: bot::Coin(1), side, px, qty: bot::coins(usd, px, 1), stop, rules, takes: true, sig_ms: s.ms };
+            let mut lot = bot::Lot::send(plan, bot::Colour::new(side, i64::MAX), &mut ids, &mut out);
+            for j in c.first_at(s.ms + 1)..c.first_at(s.ms + 5) {
+                let p = bot::Print { coin: bot::Coin(1), px: c.tp.p[j], qty: 1, t_ms: c.tp.t[j], id: 0, taker_buy: !c.tp.sell[j] };
+                out.clear();
+                lot.on_print(&p, c.tp.t[j] * bot::NS_IN_MS, &mut ids, &mut out);
+            }
+            let my = lots.get(&(name.clone(), s.side, s.ms));
+            if lot.exit() == Some(bot::Exit::Stop) {
+                z.early.push(format!("EARLY {name} {} send {} refused {} my lot {:?}", s.side, s.ms, s.refused, my.map(|l| (l.1.clone(), l.2, l.3))));
+            }
+            if let Some(l) = my {
+                z.dist_n += 1;
+                let d = stop.num as f64 / stop.den as f64;
+                let full = usd as f64 / 1e8;
+                let f = bot::beside_book(&bot::Border::X1, side, l.6, usd, (l.5 > 0.0).then_some((l.5 * 1e8) as i64)) as f64 / usd as f64;
+                let want = (5.0 / (l.0 + 0.00049)).min(500.0);
+                if (d - l.0).abs() > 1e-8 || (full - want).abs() > 1e-2 || (f - l.4).abs() > 1e-5 { z.dist.push(format!("SIZE {name} send {} dist {d} {} full {full} {want} factor {f} {}", s.ms, l.0, l.4)); }
+            }
+        }
+        for b in left { z.diff.push(format!("BOT {name} {:?}", b)); }
+    }
+    println!("{ds} coins {} prints {} | bars+macd+blow {:.1} ns a print | 80 % step {:.1} ns a print, other step {} | blows {} my first sends {} bot bounces {} the same {} | price differs {} list differs {} | new blow over a waiting one {} | still asked {} differs {} | early stop {} | size asked {} differs {}",
+        z.coins, z.prints, z.core_ns as f64 / z.prints as f64, z.step_ns as f64 / z.step_prints as f64, z.step_diff, z.blows, z.sends, z.bounces, z.same, z.px_diff, z.list_diff, z.over, z.still_n, z.still_diff.len(), z.early.len(), z.dist_n, z.dist.len());
+    for v in [&z.diff, &z.over_rows, &z.still_diff, &z.early, &z.dist] { for l in v { println!("{ds} {l}"); } }
+}

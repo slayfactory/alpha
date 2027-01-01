@@ -1,0 +1,467 @@
+//! The joined program on loopback: the time from the kernel's receive stamp of a trade's frame to the return of the order's write,
+//! through the first thread as it runs (feed, core and hands on one thread), the figure beside the hands' alone
+//! (`bot/hands/tests/loopback.rs`). `cargo test --release -p alpha-bot-live --test road -- --nocapture`; `ROAD_N=1000` for the
+//! figures, `ROAD_SPIN=1` for the thread that never sleeps. `ROAD_BURST=k`: the trades come `k` at once in one write and the
+//! order is made on the last of them (`ROAD_AT=j`: on the j-th). With `--features probe` the road is also printed stage by stage (`bot/net/src/probe.rs`).
+
+#![cfg(target_os = "linux")]
+
+use std::io::{self, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
+use std::sync::mpsc::sync_channel;
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
+
+use alpha_bot::coin::Rules;
+use alpha_bot::main_loop::{Bot, Settings};
+use alpha_bot::types::{
+    Act, Coin, Event, Kind, Ns, Order, OrderId, Out, Px, Side, Timed, E8, NS_IN_MS,
+};
+use alpha_bot_hands::pulse::NoGuard;
+use alpha_bot_hands::real::{Hosts, Maker};
+use alpha_bot_hands::Hands;
+use alpha_bot_hands::Tick;
+use alpha_bot_live::conn::Conn;
+use alpha_bot_live::core::{Core, LiveCore, Sink};
+use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
+use alpha_bot_live::live::{Live, OnDisk};
+use alpha_bot_live::parse::Symbols;
+use alpha_bot_live::ring::ring;
+use alpha_bot_net::clock::mono_ns;
+use alpha_bot_net::probe;
+use alpha_bot_wire::json::{self, Val};
+use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
+use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
+use rustls::{ClientConfig, RootCertStore, ServerConfig, ServerConnection, StreamOwned};
+
+/// Orders the made exchange got.
+static PLACED: AtomicU32 = AtomicU32::new(0);
+
+/// An order on every this many trades: under the exchange's 1 200 a minute.
+const EVERY: u64 = 200;
+/// The first orders are not counted.
+const WARM: u32 = 40;
+
+/// The marks of one order's road, and the read's return of the first print of its burst.
+type Marks = ([i64; probe::N], i64);
+
+/// Trades of one burst; 1 = a lone trade every 250 us.
+fn burst() -> u64 {
+    // read once: a look at the environment on every print would be a part of the road
+    static BURST: OnceLock<u64> = OnceLock::new();
+    *BURST.get_or_init(|| {
+        std::env::var("ROAD_BURST")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(1)
+    })
+}
+
+/// The print that gets an order: every [`EVERY`]th of the lone ones; of a burst the `ROAD_AT`th, else the last.
+fn ordered(id: u64) -> bool {
+    static AT: OnceLock<u64> = OnceLock::new();
+    let k = burst();
+    let at = *AT.get_or_init(|| {
+        std::env::var("ROAD_AT")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(0)
+    });
+    match k {
+        1 => id.is_multiple_of(EVERY),
+        _ => id % k == at % k,
+    }
+}
+
+type Tls = StreamOwned<ServerConnection, TcpStream>;
+
+fn frame(tls: &mut Tls, opcode: u8, payload: &[u8]) -> io::Result<()> {
+    let mut out = vec![0x80 | opcode];
+    if payload.len() < 126 {
+        out.push(payload.len() as u8);
+    } else {
+        out.push(126);
+        out.extend_from_slice(&(payload.len() as u16).to_be_bytes());
+    }
+    out.extend_from_slice(payload);
+    tls.write_all(&out)?;
+    tls.flush()
+}
+
+/// One frame of the client: (opcode, payload).
+fn read_frame(tls: &mut Tls) -> io::Result<(u8, Vec<u8>)> {
+    let mut head = [0; 2];
+    tls.read_exact(&mut head)?;
+    let mut n = usize::from(head[1] & 0x7f);
+    if n == 126 {
+        let mut long = [0; 2];
+        tls.read_exact(&mut long)?;
+        n = usize::from(u16::from_be_bytes(long));
+    }
+    let mut mask = [0; 4];
+    tls.read_exact(&mut mask)?;
+    let mut body = vec![0; n];
+    tls.read_exact(&mut body)?;
+    for (i, b) in body.iter_mut().enumerate() {
+        *b ^= mask[i % 4];
+    }
+    Ok((head[0] & 0x0f, body))
+}
+
+/// The head of an HTTP request.
+fn request(tls: &mut Tls) -> io::Result<String> {
+    let mut head = Vec::new();
+    let mut one = [0];
+    while !head.ends_with(b"\r\n\r\n") {
+        tls.read_exact(&mut one)?;
+        head.push(one[0]);
+    }
+    Ok(String::from_utf8_lossy(&head).into_owned())
+}
+
+/// The order road: logon, listen key, orders (each dies at once, so that the hands' tables never fill).
+fn orders(mut tls: Tls) -> io::Result<()> {
+    loop {
+        let (opcode, body) = read_frame(&mut tls)?;
+        if opcode == 9 {
+            frame(&mut tls, 10, &body)?;
+            continue;
+        }
+        let Some(v) = json::parse(&body) else {
+            continue;
+        };
+        let get = |k: &[u8]| v.get(k).and_then(Val::text).unwrap_or(b"");
+        let id = String::from_utf8_lossy(get(b"id")).into_owned();
+        let result = match get(b"method") {
+            b"order.place" => {
+                PLACED.fetch_add(1, Relaxed);
+                let client = v
+                    .get(b"params")
+                    .and_then(|p| p.get(b"newClientOrderId"))
+                    .and_then(Val::text)
+                    .unwrap_or(b"");
+                format!(
+                    r#"{{"orderId":1,"symbol":"BTCUSDT","status":"EXPIRED","clientOrderId":"{}","avgPrice":"0","origQty":"0.100","executedQty":"0","timeInForce":"GTC","updateTime":1}}"#,
+                    String::from_utf8_lossy(client)
+                )
+            }
+            b"userDataStream.start" => r#"{"listenKey":"made"}"#.into(),
+            _ => "{}".into(),
+        };
+        let reply = format!(r#"{{"id":"{id}","status":200,"result":{result}}}"#);
+        frame(&mut tls, 1, reply.as_bytes())?;
+    }
+}
+
+/// A trade about every 300 us, in the combined stream's form.
+fn feed(mut tls: Tls) -> io::Result<()> {
+    std::thread::sleep(Duration::from_millis(300));
+    let k = burst();
+    tls.conn.set_buffer_limit(None);
+    let mut wire = Vec::new();
+    for id in 1_u64.. {
+        let trade = format!(
+            r#"{{"stream":"btcusdt@trade","data":{{"e":"trade","E":{id},"T":{id},"s":"BTCUSDT","t":{id},"p":"43187.00","q":"0.010","X":"MARKET","m":false}}}}"#
+        );
+        if k == 1 {
+            frame(&mut tls, 1, trade.as_bytes())?;
+            std::thread::sleep(Duration::from_micros(250));
+            continue;
+        }
+        // one record a frame, as the lone ones, all of the burst in one write
+        let mut out = vec![0x81, 126];
+        out.extend_from_slice(&(trade.len() as u16).to_be_bytes());
+        out.extend_from_slice(trade.as_bytes());
+        tls.conn.writer().write_all(&out)?;
+        while tls.conn.wants_write() {
+            tls.conn.write_tls(&mut wire)?;
+        }
+        if id % k == 0 {
+            tls.sock.write_all(&wire)?;
+            wire.clear();
+            // an order a burst, under the exchange's 1 200 a minute
+            std::thread::sleep(Duration::from_millis(60));
+        }
+    }
+    Ok(())
+}
+
+fn serve(sock: TcpStream, config: Arc<ServerConfig>) -> io::Result<()> {
+    sock.set_nodelay(true)?;
+    let tls = ServerConnection::new(config).map_err(io::Error::other)?;
+    let mut tls = StreamOwned::new(tls, sock);
+    let mut head = request(&mut tls)?;
+    if !head.contains("Upgrade: websocket") {
+        // the lists: nothing is open and nothing is held
+        loop {
+            assert!(head.starts_with("GET /fapi/"), "{head}");
+            tls.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n[]")?;
+            tls.flush()?;
+            head = request(&mut tls)?;
+        }
+    }
+    tls.write_all(b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n\r\n")?;
+    tls.flush()?;
+    if head.starts_with("GET /feed") {
+        feed(tls)
+    } else if head.starts_with("GET /ws-fapi") {
+        orders(tls)
+    } else {
+        loop {
+            let (opcode, body) = read_frame(&mut tls)?;
+            if opcode == 9 {
+                frame(&mut tls, 10, &body)?;
+            }
+        }
+    }
+}
+
+fn exchange() -> (u16, Arc<ClientConfig>) {
+    let made = rcgen::generate_simple_self_signed(vec!["127.0.0.1".into()]).unwrap();
+    let cert = made.cert.der().clone();
+    let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(made.key_pair.serialize_der()));
+    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let server = ServerConfig::builder_with_provider(provider.clone())
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(vec![cert.clone()], key)
+        .unwrap();
+    let server = Arc::new(server);
+    let mut roots = RootCertStore::empty();
+    roots.add(cert).unwrap();
+    let client = ClientConfig::builder_with_provider(provider)
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = listener.local_addr().unwrap().port();
+    std::thread::spawn(move || {
+        for sock in listener.incoming().flatten() {
+            let server = server.clone();
+            std::thread::spawn(move || drop(serve(sock, server)));
+        }
+    });
+    (port, Arc::new(client))
+}
+
+type Program = Live<Maker, NoGuard, OnDisk>;
+
+/// The joined program, and on every [`EVERY`]th print an order of its own: a plain limit, which no limit of ours holds.
+struct Driven {
+    live: Program,
+    sent: u32,
+    roads: Vec<Marks>,
+    first_at: i64,
+}
+
+impl Core for Driven {
+    fn on(&mut self, t: Timed, out: &mut Out) {
+        self.live.on(t, out);
+        probe::mark(probe::CORE);
+        let Event::Print(p) = t.ev else {
+            return;
+        };
+        if burst() > 1 && p.id % burst() == 1 {
+            self.first_at = t.at;
+        }
+        if !ordered(p.id) || !self.live.rig.hands.settled() {
+            return;
+        }
+        self.sent += 1;
+        let act = Act::Send(Order {
+            id: OrderId(1_000 + self.sent),
+            coin: Coin(0),
+            side: Side::Long,
+            kind: Kind::Take,
+            px: p.px,
+            qty: E8 / 10,
+            sig_ms: t.at / NS_IN_MS,
+            at_ms: t.at / NS_IN_MS,
+        });
+        let now = Tick {
+            at: t.at,
+            mono: mono_ns(),
+        };
+        self.live.rig.hands.act(&act, now);
+        #[cfg(feature = "probe")]
+        if self.roads.len() < self.roads.capacity() {
+            self.roads.push((probe::marks(), self.first_at));
+        }
+    }
+
+    fn deadline(&self) -> Option<Ns> {
+        self.live.deadline()
+    }
+
+    fn hole(&mut self, coin: Coin, at: Ns) {
+        self.live.hole(coin, at);
+    }
+}
+
+impl LiveCore for Driven {
+    fn rules(&mut self, coin: Coin, rules: Rules, old: bool) {
+        self.live.rules(coin, rules, old);
+    }
+    fn gap(&mut self, coin: Coin, on: bool) {
+        self.live.gap(coin, on);
+    }
+    fn past_closes(&mut self, coin: Coin, now_ms: i64, closes: &[(i64, Px)]) {
+        self.live.past_closes(coin, now_ms, closes);
+    }
+    fn past_in(&mut self) {
+        self.live.past_in();
+    }
+    fn settled(&self) -> bool {
+        self.live.settled()
+    }
+    fn clock(&mut self, sound: bool, error_ns: Ns) {
+        self.live.clock(sound, error_ns);
+    }
+
+    fn turn(&mut self, now: Ns, sink: &mut dyn Sink) -> bool {
+        self.live.turn(now, sink)
+    }
+    fn waits(&self, fds: &mut Vec<libc::pollfd>) {
+        self.live.waits(fds);
+    }
+}
+
+/// Each stage of the road, and the sums that matter, us.
+fn stages(roads: &[Marks]) {
+    let roads = roads.get(WARM as usize..).unwrap_or(&[]);
+    if roads.is_empty() {
+        return;
+    }
+    let show = |name: &str, of: &dyn Fn(&Marks) -> i64| {
+        let mut v: Vec<i64> = roads.iter().map(of).collect();
+        v.sort_unstable();
+        let at = |q: usize| v[(v.len() - 1) * q / 1000] as f64 / 1_000.0;
+        println!(
+            "stage {name:<28} p50 {:>8.2} p99 {:>8.2} p99.9 {:>8.2} max {:>8.2} (n {})",
+            at(500),
+            at(990),
+            at(999),
+            at(1000),
+            v.len()
+        );
+    };
+    use probe::{CORE, OPENED, PARSED, READ, SEALED, SENT, STAMP, TEXT};
+    show("stamp -> read returns", &|r| r.0[READ] - r.0[STAMP]);
+    show("records opened", &|r| r.0[OPENED] - r.0[READ]);
+    show("websocket + json, queue", &|r| r.0[PARSED] - r.0[OPENED]);
+    show("core", &|r| r.0[CORE] - r.0[PARSED]);
+    show("hands' checks + order text", &|r| r.0[TEXT] - r.0[CORE]);
+    show("frame + seal", &|r| r.0[SEALED] - r.0[TEXT]);
+    show("write syscall", &|r| r.0[SENT] - r.0[SEALED]);
+    show("whole: stamp -> written", &|r| r.0[SENT] - r.0[STAMP]);
+    show("ours: read -> write asked", &|r| r.0[SEALED] - r.0[READ]);
+    if burst() > 1 {
+        show("burst: 1st read -> written", &|r| r.0[SENT] - r.1);
+    }
+}
+
+#[test]
+fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
+    let n: usize = std::env::var("ROAD_N")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(100);
+    let spin = std::env::var_os("ROAD_SPIN").is_some();
+    let (port, tls) = exchange();
+    let host = ("127.0.0.1".to_string(), port);
+    let hosts = Hosts {
+        api: host.clone(),
+        stream: host.clone(),
+        rest: host.clone(),
+        tls: tls.clone(),
+    };
+    let coins = Coins::new(vec![Contract {
+        symbol: Symbol::new(b"BTCUSDT").unwrap(),
+        tick: 1_000_000,
+        step: 100_000,
+    }]);
+    // a PKCS#8 of a made-up seed: the logon takes Ed25519 only
+    let mut der = vec![
+        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04,
+        0x20,
+    ];
+    der.extend([7; 32]);
+    let account = Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap();
+    let maker = Maker::start(hosts, b"MADEUPKEY").unwrap();
+    let hands = Hands::new(7, account, coins.clone(), maker, NoGuard, None);
+    let dir = std::env::temp_dir().join(format!("alpha-bot-road-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let keep = OnDisk::new(dir.clone(), coins).unwrap();
+    let bot = Bot::new(Settings::default(), &[Rules::default()]);
+    let core = Driven {
+        live: Live::new(1, 1, bot, hands, None, keep),
+        sent: 0,
+        roads: Vec::with_capacity(n + WARM as usize),
+        first_at: 0,
+    };
+
+    let mut sym = Symbols::default();
+    sym.insert(b"BTCUSDT").unwrap();
+    let shared = Arc::new(Shared::default());
+    let (producer, mut log) = ring::<Rec>(1 << 17);
+    let (cmds, rx) = sync_channel(8);
+    let engine = Engine::new(sym, core, producer, shared.clone(), rx, 1, spin);
+    let rules = Rules::new(1_000_000, 100_000, 5 * E8, true, false, Some(1_000_000));
+    let conn = Conn::open("127.0.0.1", port, "/feed", tls, true).unwrap();
+    for cmd in [
+        Cmd::Rules {
+            coin: Coin(0),
+            rules,
+            old: false,
+        },
+        Cmd::PastIn,
+        Cmd::Link {
+            slot: 0,
+            conn: Box::new(conn),
+        },
+    ] {
+        assert!(cmds.send(cmd).is_ok());
+    }
+    // cpu 0 takes the machine's interrupts
+    let thread = std::thread::spawn(move || engine.run(Some(2)));
+
+    let mut took: Vec<u32> = Vec::with_capacity(n);
+    let (mut orders, started) = (0, Instant::now());
+    while took.len() < n {
+        match log.pop() {
+            Some(Rec::Print(r)) if ordered(r.id) && shared.settled.load(Relaxed) => {
+                orders += 1;
+                if orders > WARM {
+                    took.push(r.wait_ns);
+                }
+            }
+            Some(_) => {}
+            None => std::thread::sleep(Duration::from_millis(1)),
+        }
+        assert!(started.elapsed() < Duration::from_secs(300), "no prints");
+    }
+    shared.stop.store(true, Relaxed);
+    let core = thread.join().unwrap();
+    // the last requests
+    std::thread::sleep(Duration::from_millis(200));
+    assert!(
+        PLACED.load(Relaxed) >= WARM + n as u32,
+        "{} orders arrived of {} sent",
+        PLACED.load(Relaxed),
+        core.sent
+    );
+    std::fs::remove_dir_all(dir).ok();
+    took.sort_unstable();
+    let at = |q: usize| f64::from(took[(took.len() - 1) * q / 100]) / 1_000.0;
+    stages(&core.roads);
+    println!(
+        "joined, frame to the order's bytes written, us: p50 {:.0} p99 {:.0} max {:.0} (n {}, spin {spin})",
+        at(50),
+        at(99),
+        at(100),
+        took.len()
+    );
+}

@@ -51,7 +51,7 @@
 ^tools/vps-check\.sh$                              => tools/tests/test_alpha_hooks.py tools/tests/test_alpha_one_build.py tools/tests/test_rbuild_cache.py tools/tests/test_rbuild_cache_inputs.py
 # TK-1057: the srv build cache; its test runs build-srv.sh and vps-check.sh against fake ssh; the guard of the key's input list only reads src/ and the manifest
 ^tools/(rbuild-cache|rbuild-look|p42/build-srv)\.sh$ => tools/tests/test_rbuild_cache.py tools/tests/test_rbuild_cache_inputs.py
-^(tools/rbuild-cache\.sh$|src/|looks/|Cargo\.toml$) => tools/tests/test_rbuild_cache_inputs.py
+^(tools/rbuild-cache\.sh$|src/|looks/|bot/|Cargo\.toml$) => tools/tests/test_rbuild_cache_inputs.py
 
 # ---- landing scripts ----
 ^tools/land\.sh$                                   => tools/tests/test_land.py tools/tests/test_portable_land.py tools/tests/test_child_limit.py tools/tests/test_workflow_hooks.py tools/tests/test_land_select.py

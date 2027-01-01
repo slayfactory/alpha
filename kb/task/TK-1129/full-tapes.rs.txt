@@ -1,0 +1,577 @@
+// TK-1129, the verifier's tapes of `t3/tk1129-full` @ fdd93a231 (2027-01-01); record: docs/research/reviews/tk1129-verifier-2027-01-01-full.md.
+// Not a crate of the repository. Parts, cut at the lines «//==== <path>»:
+//   1, 2. hands3.rs and whole3.rs of hands-3-probe.rs.txt, moved to the new lane (the branch's own `lane::Lane`, `says`, FIRST_WAIT_MS; a stamp for
+//         each try), with the tapes N (carried out late), O (a cancel refused for good, by what an entry meets), P (the time's question hangs)
+//   3. added to bot/replay/src/live/tests.rs: which wrong ticks are seen        4. guards.py: real guard processes on one socket
+//   5. spells.py: what held the lane in each bare spell (walks run with SHOWN=0)  6. cmp.sh: the sends of three builds   7. speed.sh
+//   whole3 x4_rest_bad / x5_both_bad take SEED and SHOWN; hands3 n5k_audit_crosses takes KCFG=0..3 (150 histories each)
+//==== 1 hands3.patch
+--- hands3.rs
++++ hands3.rs
+@@ -67,6 +67,8 @@
+ 
+ struct Lane {
+     want: Want,
++    enq: Ns,
++    left: Ns,
+     text: String,
+     attempt: u8,
+     arrive: Ns,
+@@ -75,7 +77,8 @@
+ }
+ struct World {
+     account: Option<&'static Account>,
+-    rest_q: VecDeque<(Ns, Want)>,
++    rest_q: alpha_bot_hands::lane::Lane,
++    enq: VecDeque<(Ns, u32, Vec<u8>)>,
+     lane: Option<Lane>,
+     rest_ms: i64,
+     /// The longest the lane's queue has been, and the longest wait in it.
+@@ -121,7 +124,8 @@
+ fn world() -> W {
+     Rc::new(RefCell::new(World {
+         account: None,
+-        rest_q: VecDeque::new(),
++        rest_q: Default::default(),
++        enq: VecDeque::new(),
+         lane: None,
+         rest_ms: -1,
+         q_most: 0,
+@@ -162,21 +166,30 @@
+ }
+ 
+ impl World {
+-    /// The third thread of `real.rs`: one request at a time, stamped when it is begun; a try that fails goes once more, the same
+-    /// text, on a new connection.
++    /// `real.rs` @ fdd93a231: the branch's own queue, a stamp for each try as it leaves, 700 ms for the first answer, a new connection
++    /// of two roads, 2 s for the second.
+     fn pump(&mut self) -> Option<Got<FakeLink>> {
++        use alpha_bot_hands::lane::{says, FIRST_WAIT_MS};
+         let now = self.now;
+         let road = if self.rest_ms >= 0 { self.rest_ms } else { self.get_ms.min(2_000) };
+-        if self.lane.is_none() {
+-            let (enq, want) = self.rest_q.pop_front()?;
+-            self.q_wait = self.q_wait.max(now - enq);
++        let account = self.account;
++        let stamped = |want: &Want, enq: Ns| {
+             let Want::Rest { path, at_ms, .. } = want else { unreachable!() };
+             let mut bytes = path.as_bytes().to_vec();
+             if path.as_bytes() != alpha_bot_net::skew::PATH.as_bytes() {
+                 let at = at_ms + (now - enq) / NS_IN_MS;
+-                alpha_bot_wire::recover::stamp(self.account.unwrap(), at as u64, &mut bytes);
++                alpha_bot_wire::recover::stamp(account.unwrap(), at as u64, &mut bytes);
+             }
+-            self.lane = Some(Lane { want, text: String::from_utf8(bytes).unwrap(), attempt: 1, arrive: now + road * NS_IN_MS / 2, end: None });
++            String::from_utf8(bytes).unwrap()
++        };
++        if self.lane.is_none() {
++            let want = self.rest_q.take()?;
++            let Want::Rest { path, key, .. } = &want else { unreachable!() };
++            let i = self.enq.iter().position(|e| e.1 == *key && e.2 == path.as_bytes()).unwrap();
++            let enq = self.enq.remove(i).unwrap().0;
++            self.q_wait = self.q_wait.max(now - enq);
++            let text = stamped(&want, enq);
++            self.lane = Some(Lane { want, text, enq, left: now, attempt: 1, arrive: now + road * NS_IN_MS / 2, end: None });
+         }
+         let mut lane = self.lane.take()?;
+         let Want::Rest { post, key, .. } = lane.want else { unreachable!() };
+@@ -195,21 +208,21 @@
+             let short = lane.text.split("&signature=").next().unwrap().to_string();
+             self.rest.push(RestLog { attempt: lane.attempt, ms, post, path: short, status: got.0, code: got.1 });
+             let back = now + road * NS_IN_MS / 2;
++            let give_up = if lane.attempt == 1 { lane.left + FIRST_WAIT_MS as i64 * NS_IN_MS } else { now + 2_000 * NS_IN_MS };
+             lane.end = Some(match what {
+                 Do::Lost | Do::LostAnswer => (back, None),
+-                Do::Hang | Do::HangTaken => (now + 2_000 * NS_IN_MS, None),
++                Do::Hang | Do::HangTaken => (give_up, None),
+                 _ => (back, Some(got)),
+             });
+         }
+-        let Some((at, got)) = lane.end.filter(|e| now >= e.0) else {
++        let Some((_, got)) = lane.end.filter(|e| now >= e.0) else {
+             self.lane = Some(lane);
+             return None;
+         };
+-        let _ = at;
+         match got {
+             None if lane.attempt == 1 => {
+-                // a new connection costs about two roads
+-                (lane.attempt, lane.arrive, lane.end) = (2, now + road * 5 / 2 * NS_IN_MS, None);
++                lane.text = stamped(&lane.want, lane.enq);
++                (lane.attempt, lane.left, lane.arrive, lane.end) = (2, now, now + road * 5 / 2 * NS_IN_MS, None);
+                 self.lane = Some(lane);
+                 None
+             }
+@@ -219,6 +232,7 @@
+                     let own = match status { 429 => 10_000, 418 => 120_000, _ => 1_000 };
+                     Got::Failed(lane.want, if self.retry_ms > 0 { self.retry_ms } else { own })
+                 }
++                _ if !says(post, lane.attempt == 2, code) => Got::Failed(lane.want, 0),
+                 _ => Got::Rest { key, post, status, code },
+             }),
+         }
+@@ -366,12 +380,12 @@
+         let mut w = self.0.borrow_mut();
+         let now = w.now;
+         if matches!(what, Want::Rest { .. }) {
+-            if w.rest_q.len() >= 256 {
+-                return false;
+-            }
+             w.asked.push((now, format!("{what:?}")));
+-            w.rest_q.push_back((now, what));
+-            w.q_most = w.q_most.max(w.rest_q.len());
++            let Want::Rest { path, key, .. } = &what else { unreachable!() };
++            let e = (now, *key, path.as_bytes().to_vec());
++            if !w.rest_q.push(what) { return false; }
++            w.enq.push_back(e);
++            w.q_most = w.q_most.max(w.enq.len());
+             return true;
+         }
+         let list = usize::from(matches!(what, Want::Get(..)));
+@@ -700,7 +714,7 @@
+ }
+ 
+ 
+-const OUT: &str = "/root/tk1129-verify-hands3/out/hands3.log";
++const OUT: &str = "/root/tk1129-verify-full/out/hands3.log";
+ macro_rules! p {
+     ($($t:tt)*) => {{
+         use std::io::Write;
+@@ -2003,9 +2017,11 @@
+     p!("== K the list of stops on the road while a lot ends and the next begins, all sound");
+     let mut rng = 0x1234_5678_9abc_def1_u64;
+     let mut below = move |n: u64| { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; (rng % n) as i64 };
+-    for (rtt, get) in [(10_i64, 10_i64), (30, 30), (230, 230), (30, 400)] {
++    let only = std::env::var("KCFG").ok().and_then(|v| v.parse::<usize>().ok());
++    for (i, (rtt, get)) in [(10_i64, 10_i64), (30, 30), (230, 230), (30, 400)].into_iter().enumerate() {
++        if only.is_some_and(|o| o != i) { continue; }
+         let (mut n, mut silent, mut bad, mut wrong) = (0, 0_i64, 0, 0);
+-        for _ in 0..400 {
++        for _ in 0..150 {
+             let mut h = H::start(None, false);
+             h.calm();
+             (h.w.borrow_mut().rest_ms, h.w.borrow_mut().get_ms) = (rtt, get);
+@@ -2084,3 +2100,87 @@
+         p!("{name}: bare at once {:?} ms; the stop left after the lot for {free:?} ms; entries shut {shut} ms; requests {:?}; standing at 90 s {:?}; alarms {:?}", c.most.values().next(), &rows[..rows.len().min(12)], stops(&h), kinds(&h));
+     }
+ }
++
++// ======== fourth reading (fdd93a231) ========
++/// N. The first try of a request is given up at 700 ms and is carried out later all the same, its stamp still good (under 1 s).
++#[test]
++fn n7n_carried_out_late() {
++    p!("== N the first try given up at 700 ms arrives at the exchange after the second (ms after it left)");
++    for (name, which) in [("the POST of a stop, the lot closed at once after the second's answer", 0), ("the cancel of all a coin's stops, both sides held", 1)] {
++        for late in [750_i64, 850, 950, 990, 1_050] {
++            let mut h = crowd(20, 10);
++            h.calm();
++            h.w.borrow_mut().rest_ms = 10;
++            let f = h.hands.floor();
++            let first: Rc<RefCell<Option<(i64, String)>>> = Rc::default();
++            let n = Rc::new(std::cell::Cell::new(0));
++            let (fi, nn) = (first.clone(), n.clone());
++            script(&h, move |ms, post, path| {
++                let hit = match which { 0 => post && path.contains("algoOrder?"), _ => !post && path.contains("algoOpenOrders") };
++                if which == 1 && post && path.contains("algoOrder?") && path.contains("LONG") && nn.get() == 0 { nn.set(10); return Do::Status(400, -4130); }
++                if hit && fi.borrow().is_none() { *fi.borrow_mut() = Some((ms, path.to_string())); return Do::Hang; }
++                Do::Serve
++            });
++            if which == 1 { h.act(&ord(f + 9, 0, Side::Short, Kind::Entry, 100, 1)); h.step(2); cfill(&h, f + 9, 0, Side::Short, false, 1, 100.0, 9); h.step(200); }
++            copen(&mut h, f + 1, 0, 100.0, 1);
++            let sides: Vec<_> = if which == 1 { vec![(cname(0), true), (cname(0), false)] } else { vec![] };
++            let (mut c, mut done, mut closed, mut orphan, mut from) = (Cover::new(), None, false, 0_i64, h.ms());
++            let _ = &mut from;
++            for _ in 0..130_000 {
++                h.step(1);
++                let at = first.borrow().clone();
++                if let Some((t, path)) = at {
++                    if done.is_none() && h.ms() >= t + late { let got = h.w.borrow_mut().serve(which == 0, &path); done = Some((h.ms() - t, got)); }
++                    if which == 0 && !closed && h.ms() > t && !h.w.borrow().algos.is_empty() { closed = true; cclose(&mut h, f + 2, 0, 100.0, 2); }
++                }
++                c.look(&h, &sides);
++                if which == 0 && closed && !h.w.borrow().algos.is_empty() { orphan += 1; }
++            }
++            p!("{name}, {late} ms: carried out {done:?}; a stop with no lot {orphan} ms in all; bare at most {:?}; standing {:?}; alarms {:?}; {:?}", c.most, stops(&h), kinds(&h),
++                h.w.borrow().rest.iter().map(|r| (r.ms, if r.path.contains("algoOpen") { "ALL" } else if r.path.contains("countdown") { "cd" } else if r.post { "POST" } else { "DEL" }, r.status, r.code)).take(9).collect::<Vec<_>>());
++        }
++    }
++}
++
++/// O. Fault 7 again, by what an entry meets: a flat coin's stop whose cancel is refused for good; an entry on another coin each second.
++#[test]
++fn n7o_a_cancel_refused_for_good() {
++    p!("== O a stop left over whose cancel answers 400 -1000 for good: entries of other coins");
++    let mut h = crowd(20, 10);
++    h.calm();
++    h.w.borrow_mut().rest_ms = 10;
++    let f = h.hands.floor();
++    script(&h, |_, post, path| if !post && path.contains("algoOrder?") { Do::Status(400, -1000) } else { Do::Serve });
++    copen(&mut h, f + 1, 0, 100.0, 1);
++    h.step(1_000);
++    cclose(&mut h, f + 2, 0, 100.0, 2);
++    let mut by = Vec::new();
++    for s in 0..40_u32 {
++        h.step(1_000);
++        by.push((h.hands.open_for_entries(h.tick()), lets(&mut h, f + 10 + s, 7)));
++    }
++    let n = |o: bool, l: bool| by.iter().filter(|b| **b == (o, l)).count();
++    p!("40 s: said open and let out {}, said open and REFUSED {}, said shut and refused {}; the first refused at {:?} s; alarms {:?}", n(true, true), n(true, false), n(false, false), by.iter().position(|b| !b.1), kinds(&h));
++}
++
++/// P. The time's question hangs while twenty lots have no stop: who waits for it?
++#[test]
++fn n7p_the_time_hangs_before_the_stops() {
++    p!("== P twenty lots at once; one stop is refused -1021, and the time then hangs k times");
++    for hangs in [0_u32, 1, 2, 4, 6] {
++        let mut h = crowd(40, 5);
++        h.w.borrow_mut().rest_ms = 10;
++        let (n, t) = (std::cell::Cell::new(0_u32), std::cell::Cell::new(0_u32));
++        script(&h, move |_, post, path| {
++            if post && path.contains("algoOrder") { n.set(n.get() + 1); if n.get() == 3 { return Do::Status(400, -1021); } }
++            if path.contains("v1/time") { t.set(t.get() + 1); if t.get() <= hangs { return Do::Hang; } }
++            Do::Serve
++        });
++        let f = h.hands.floor();
++        for i in 0..20 { copen(&mut h, f + 1 + i, i as usize, 100.0, 1 + u64::from(i)); }
++        let from = h.ms();
++        let mut at = None;
++        for _ in 0..40_000 { h.step(1); if at.is_none() && h.w.borrow().algos.len() == 20 { at = Some(h.ms() - from); } }
++        p!("the time hangs {hangs} times: the twentieth stop stands after {at:?} ms, at the end {}; alarms {:?}; {:?}", h.w.borrow().algos.len(), kinds(&h), h.w.borrow().rest.iter().map(|r| (r.ms - from, if r.path.contains("v1/time") { "time" } else if r.path.contains("countdown") { "cd" } else if r.post { "POST" } else { "DEL" }, r.status, r.code)).filter(|r| r.1 != "cd").take(34).collect::<Vec<_>>());
++    }
++}
+//==== 2 whole3.patch
+--- whole3.rs
++++ whole3.rs
+@@ -79,15 +79,19 @@
+     asked: VecDeque<(i64, Want)>,
+     /// One lists' thread: free from this ms on.
+     free: i64,
+-    rest: VecDeque<(i64, Want)>,
++    queue: alpha_bot_hands::lane::Lane,
++    enq: VecDeque<(i64, u32, Vec<u8>)>,
+     lane: Option<LaneJob>,
+ }
+ /// One request on the third thread of `real.rs`: a try that hangs takes 2 s and goes once more, the same text.
+-struct LaneJob { want: Want, text: String, attempt: u8, arrive: i64, end: Option<(i64, Option<(u16, i64)>)> }
++struct LaneJob { want: Want, enq: i64, text: String, attempt: u8, left: i64, arrive: i64, end: Option<(i64, Option<(u16, i64)>)> }
+ thread_local! {
+     static SIGNER: std::cell::Cell<Option<&'static Account>> = const { std::cell::Cell::new(None) };
+     /// Out of 1 000 requests of what rests: the answer lost, never arrived, 503, 400 -1021; the time one takes, ms.
+     /// The lane of what rests as `real.rs` has it, its failures as hangs of 2 s.
++    static QWAIT: std::cell::Cell<i64> = const { std::cell::Cell::new(0) };
++    static LATE: std::cell::Cell<i64> = const { std::cell::Cell::new(0) };
++    static SHOWN: std::cell::Cell<i64> = const { std::cell::Cell::new(i64::MAX) };
+     static LANE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+     /// Every setting of a countdown answers this.
+     static COUNT_FAILS: std::cell::Cell<u16> = const { std::cell::Cell::new(0) };
+@@ -115,17 +119,29 @@
+     body.trim_matches(|c: char| !c.is_ascii_digit() && c != '-').rsplit(':').next().and_then(|c| c.parse().ok()).unwrap_or(0)
+ }
+ impl FakeMaker {
++    /// `real.rs` @ fdd93a231: the branch's own queue (stops before countdowns), a stamp for each try as it leaves, 700 ms for the first
++    /// answer, a new connection of two roads, 2 s for the second.
+     fn pump(&mut self, now: i64) -> Option<Got<FakeLink>> {
++        use alpha_bot_hands::lane::{says, FIRST_WAIT_MS};
+         let r = REST.get();
+-        let half = (r[4] as i64 / 2).max(1);
+-        if self.lane.is_none() {
+-            let (enq, want) = self.rest.pop_front()?;
++        let road = r[4] as i64;
++        let half = (road / 2).max(1);
++        let stamped = |want: &Want, enq: i64| {
+             let Want::Rest { path, at_ms, .. } = want else { unreachable!() };
+             let mut bytes = path.as_bytes().to_vec();
+             if path.as_bytes() != alpha_bot_net::skew::PATH.as_bytes() {
+                 alpha_bot_wire::recover::stamp(SIGNER.get().unwrap(), (at_ms + now - enq) as u64, &mut bytes);
+             }
+-            self.lane = Some(LaneJob { want, text: String::from_utf8(bytes).unwrap(), attempt: 1, arrive: now + half, end: None });
++            String::from_utf8(bytes).unwrap()
++        };
++        if self.lane.is_none() {
++            let want = self.queue.take()?;
++            let Want::Rest { path, key, .. } = &want else { unreachable!() };
++            let i = self.enq.iter().position(|e| e.1 == *key && e.2 == path.as_bytes()).unwrap();
++            let enq = self.enq.remove(i).unwrap().0;
++            QWAIT.set(QWAIT.get().max(now - enq));
++            let text = stamped(&want, enq);
++            self.lane = Some(LaneJob { want, enq, text, attempt: 1, left: now, arrive: now + half, end: None });
+         }
+         let mut j = self.lane.take()?;
+         let Want::Rest { post, key, .. } = j.want else { unreachable!() };
+@@ -135,13 +151,14 @@
+             let mut serve = || {
+                 if time { return (200, self.x.borrow().now); }
+                 let stamp: i64 = j.text.split("timestamp=").nth(1).unwrap().split('&').next().unwrap().parse().unwrap();
+-                if now > stamp + 1_000 || stamp > now + 1_000 { return (400, -1021); }
++                if now > stamp + 1_000 || stamp > now + 1_000 { LATE.set(LATE.get() + 1); return (400, -1021); }
+                 if COUNT_FAILS.get() > 0 && j.text.contains("countdown") { return (COUNT_FAILS.get(), 0); }
+                 let (s, b) = self.x.borrow_mut().rest(if post { "POST" } else { "DELETE" }, &j.text);
+                 (s, code_of(s, &b))
+             };
+-            j.end = Some(if roll < r[0] { let _ = serve(); (now + 2_000, None) }
+-                else if roll < r[0] + r[1] { (now + 2_000, None) }
++            let give_up = if j.attempt == 1 { j.left + FIRST_WAIT_MS as i64 } else { now + 2_000 };
++            j.end = Some(if roll < r[0] { let _ = serve(); (give_up, None) }
++                else if roll < r[0] + r[1] { (give_up, None) }
+                 else if roll < r[0] + r[1] + r[2] { (now + half, Some((503, 0))) }
+                 else if roll < r[0] + r[1] + r[2] + r[3] { (now + half, Some((400, -1021))) }
+                 else { (now + half, Some(serve())) });
+@@ -152,12 +169,14 @@
+         match j.end {
+             Some((at, got)) if now >= at => match got {
+                 None if j.attempt == 1 => {
+-                    (j.attempt, j.arrive, j.end) = (2, now + 5 * half, None);
++                    (j.attempt, j.left, j.arrive, j.end) = (2, now, now + 5 * half, None);
++                    j.text = stamped(&j.want, j.enq);
+                     self.lane = Some(j);
+                     None
+                 }
+                 None => Some(Got::Failed(j.want, 0)),
+                 Some((503, _)) => Some(Got::Failed(j.want, 1_000)),
++                Some((_, code)) if !says(post, j.attempt == 2, code) => Some(Got::Failed(j.want, 0)),
+                 Some((status, code)) => Some(Got::Rest { key, post, status, code }),
+             },
+             _ => { self.lane = Some(j); None }
+@@ -175,8 +194,11 @@
+     fn want(&mut self, what: Want) -> bool {
+         let now = self.x.borrow().now;
+         if LANE.get() && matches!(what, Want::Rest { .. }) {
+-            self.rest.push_back((now, what));
+-            return true;
++            let Want::Rest { path, key, .. } = &what else { unreachable!() };
++            let e = (now, *key, path.as_bytes().to_vec());
++            let taken = self.queue.push(what);
++            if taken { self.enq.push_back(e); }
++            return taken;
+         }
+         let due = if matches!(what, Want::Get(..) | Want::Rest { .. }) {
+             let d = self.free.max(now) + REST.get()[4] as i64;
+@@ -411,7 +433,8 @@
+             x: x.clone(),
+             asked: VecDeque::new(),
+             free: 0,
+-            rest: VecDeque::new(),
++            queue: Default::default(),
++            enq: VecDeque::new(),
+             lane: None,
+         };
+         let hands = Hands::new(7, account(), coins, maker, FakePulse(wire.clone()), saved);
+@@ -571,7 +594,7 @@
+ }
+ 
+ 
+-const OUT: &str = "/root/tk1129-verify-hands3/out/whole3.log";
++const OUT: &str = "/root/tk1129-verify-full/out/whole3.log";
+ macro_rules! p {
+     ($($t:tt)*) => {{
+         use std::io::Write;
+@@ -612,6 +635,9 @@
+     wrong_seen: std::collections::BTreeSet<(usize, bool, i64)>,
+     worst: f64,
+     hits: u64,
++    /// Every bare spell over 2 s: coin, long, began, told after, ended after, closed by the lot's end.
++    told_at: std::collections::BTreeMap<(usize, bool), i64>,
++    spells: Vec<(usize, bool, i64, Option<i64>, i64, bool)>,
+     hits_wrong: u64,
+     seen_orders: usize,
+ }
+@@ -654,8 +680,9 @@
+                     match algo {
+                         None => {
+                             let b = *self.bare.entry(k).or_insert(now);
+-                            if b == now { self.mark.insert(k, w.log.alarms.len()); }
++                            if b == now { self.mark.insert(k, w.log.alarms.len()); self.told_at.remove(&k); }
+                             let told = w.log.alarms[self.mark[&k]..].iter().any(|a| *a == Trouble::Unguarded(Coin(c as u16)));
++                            if told { self.told_at.entry(k).or_insert(now - b); }
+                             if now - b == 2_300 && !told { self.late_23 += 1; }
+                             if now - b == 5_000 && !told { self.late_50 += 1; self.said_list.push((b - START_MS, c as i64)); }
+                             if now - b >= 2_300 && !told { self.silent_ms = self.silent_ms.max(now - b); }
+@@ -670,7 +697,7 @@
+                             }
+                         }
+                         Some(a) => {
+-                            self.bare.remove(&k);
++                            if let Some(b) = self.bare.remove(&k) { if now - b >= 2_000 { self.spells.push((c, long, b, self.told_at.get(&k).copied(), now - b, false)); } }
+                             let own = if long { first as f64 * 0.9 } else { first as f64 * 1.1 };
+                             let off = (a.trigger as f64 / own - 1.0).abs() * 100.0;
+                             if off > 1.0 && now - since > 1_000 && self.wrong_seen.insert((c, long, since)) {
+@@ -683,7 +710,7 @@
+                     }
+                 } else {
+                     self.since.remove(&k);
+-                    self.bare.remove(&k);
++                    if let Some(b) = self.bare.remove(&k) { if now - b >= 2_000 { self.spells.push((c, long, b, self.told_at.get(&k).copied(), now - b, true)); } }
+                     let entry = x.orders.iter().rev().take(200).any(|o| o.open() && o.coin == c && o.long == long && o.long == o.buy);
+                     if algo.is_some() && !entry {
+                         let b = *self.orphan.entry(k).or_insert(now);
+@@ -706,6 +733,9 @@
+ }
+ 
+ fn long_walk(name: &str, rest: [u64; 5], hard: bool, seed: u64) {
++    let env = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<i64>().ok());
++    if let Some(ms) = env("SHOWN") { SHOWN.set(ms); }
++    let seed = env("SEED").map_or(seed, |s| s as u64);
+     REST.set([0, 0, 0, 0, 10]);
+     let mut w = World::new(names(coins_n()), flat_20(), seed, None);
+     let mut tape = Tape::new(seed ^ 0x2545_f491_4f6c_dd1d);
+@@ -768,6 +798,16 @@
+     );
+     p!("   spells not told by 2.3 s {}, by 5 s {} ({:?}), longest untold {} ms; entries that came to a coin bare over 2.6 s {}, to any with one bare over 10.6 s {}; Unguarded said with all in order {}; entries shut {:.1} % of the time; the bot's REST weight in the worst 60 s {}",
+         j.late_23, j.late_50, j.said_list.iter().take(5).collect::<Vec<_>>(), j.silent_ms, j.entry_coin, j.entry_any, j.false_said, j.shut_ms as f64 * 100.0 / j.all_ms as f64, worst_minute());
++    p!("   longest wait in the lane's queue {} ms; stamps too old at the exchange {}", QWAIT.get(), LATE.get());
++    for (c, long, b, told, len, closed) in &j.spells {
++        p!("   SPELL {} long {long} at {} for {len} ms, told after {told:?}, {}", x.names[*c], b - START_MS, if *closed { "the lot went" } else { "a stop stood" });
++        if *len >= SHOWN.get() {
++            TRACE.with(|t| for (at, l) in t.borrow().iter().filter(|e| e.0 > b - 1_500 && e.0 <= b + len + 300) {
++                let own = l.contains(&format!("symbol={}&", x.names[*c]));
++                p!("      {}{} {}", if own { "* " } else { "  " }, at - START_MS, &l[..l.len().min(200)]);
++            });
++        }
++    }
+     if LANE.get() {
+         TRACE.with(|t| {
+             let mut k: std::collections::BTreeMap<String, u32> = Default::default();
+//==== 3 added to bot/replay/src/live/tests.rs
+
+/// The verifier, fourth reading: which wrong ticks are seen. `their` = the step the program rounded by; the price is what that step gives.
+#[test]
+fn v_wrong_ticks() {
+    let at = DAY * DAY_MS + 3_600_000;
+    for (name, ours, their, extreme_off, ticks) in [
+        ("the program rounds by the tick", 150_000_i64, 1_000_i64, 0_i64, "AUSDT\t1000\n"),
+        ("by a finer one than the tick", 150_000, 1_000, 0, "AUSDT\t10000\n"),
+        ("by the replay's step, the exchange's tick is another (ten times finer)", 150_000, 150_000, 0, "AUSDT\t15000\n"),
+        ("by the replay's step, the exchange's tick is coarser: the order would be refused", 100_000, 100_000, 0, "AUSDT\t1000000\n"),
+        ("no ticks file", 150_000, 1_000, 0, ""),
+        ("the file lacks the coin", 150_000, 1_000, 0, "BUSDT\t1000\n"),
+    ] {
+        let _ = extreme_off;
+        let mut sent = send("AUSDT", at);
+        sent.step = ours;
+        let table = [sent];
+        let (sends, events, rows) = made(&table, DAY, NONE);
+        let mut theirs = rows::read(&rows).unwrap();
+        theirs[0].step = their;
+        if their != ours { theirs[0].price = 2 * E8 + 100_000; }
+        let mut r = Record::read(std::slice::from_ref(&sends), std::slice::from_ref(&events), &[]).unwrap();
+        r.rows = theirs;
+        r.ticks(ticks).unwrap();
+        r.of_day(DAY);
+        let out = compare_replay(&table, &r, DAY, &mut NoTape, None);
+        let text = out.text("replay");
+        println!("{name}: unexplained {}; {}", out.unexplained(), text.lines().filter(|l| l.contains("tick") || l.contains("price")).collect::<Vec<_>>().join(" | "));
+    }
+}
+//==== 4 guards.py
+# The guard's own process: a second beside the first, dead sockets, restarts in the same instant, kill -9 and start, a mark of an armed one.
+import subprocess, os, sys, time, shutil, socket, signal
+V = "/root/tk1129-verify-full"; G = V + "/bin/alpha-bot-guard"; W = V + "/wg"
+shutil.rmtree(W, ignore_errors=True); os.makedirs(W); os.chdir(W)
+shutil.copy("/root/tk1129-verify-join2/w43140/bot.key", "bot.key"); os.chmod("bot.key", 0o600)
+cert = sys.argv[1]
+env = dict(os.environ, ALPHA_BINANCE_KEY_FILE="bot.key")
+def start(log, *x):
+    return subprocess.Popen([G, W + "/g.sock", W + "/g.mark", "500", *x, "--made-exchange", "--rest", "127.0.0.1:9", "--root-cert", cert], env=env, stdout=open(log, "w"), stderr=subprocess.STDOUT)
+def answers():
+    s = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+    try: s.connect(W + "/g.sock"); return True
+    except OSError as e: return e.__class__.__name__
+    finally: s.close()
+def end(*ps):
+    for p in ps:
+        if p.poll() is None: p.kill()
+        p.wait()
+a = start("a.log"); time.sleep(.3); print("first alone:", a.poll(), "answers", answers())
+if a.poll() is not None: print(open("a.log").read()); sys.exit(1)
+b = start("b.log"); time.sleep(.3); print("second beside it: exit", b.poll(), "|", open("b.log").read().strip(), "| the first lives", a.poll() is None, answers())
+b = start("b.log", "--clear-the-fired-mark"); time.sleep(.3); print("second with the word: exit", b.poll(), "| first lives", a.poll() is None)
+os.kill(a.pid, signal.SIGSTOP); b = start("b.log"); time.sleep(.3); print("the first stands still (SIGSTOP), a second: exit", b.poll()); os.kill(a.pid, signal.SIGCONT)
+end(a); print("after kill -9 the file is there", os.path.exists("g.sock"), "answers", answers())
+ok = 0
+for i in range(200):
+    a = start("a.log"); 
+    for _ in range(200):
+        if answers() is True: break
+        time.sleep(.002)
+    a.kill(); n = start("n.log")                      # as `pkill -KILL; start` in one line: the old one may not be gone yet
+    for _ in range(300):
+        if n.poll() is not None or answers() is True and a.poll() is not None: break
+        time.sleep(.002)
+    time.sleep(.01)
+    ok += n.poll() is None and answers() is True; end(a, n)
+print("killed and started in the same instant: the new one stands in", ok, "of 200")
+two = none = one = 0; deaf = 0
+for i in range(200):
+    if os.path.exists("g.sock"): os.remove("g.sock")
+    a = start("a.log"); b = start("b.log"); time.sleep(.06)
+    n = (a.poll() is None) + (b.poll() is None); two += n == 2; one += n == 1; none += n == 0; end(a, b)
+print("two started in the same instant: one stands", one, "two", two, "none", none)
+ok = 0
+for i in range(100):
+    a = start("a.log"); time.sleep(.03); a.terminate(); n = start("n.log"); time.sleep(.06)
+    ok += n.poll() is None; end(a, n)
+print("TERM and start in the same instant: stands", ok, "of 100")
+//==== 5 spells.py
+# What held the lane during each bare spell over 2 s: seconds of the spell taken by each kind of request (from the walk's own trace).
+import re, sys, collections
+for f in sys.argv[1:]:
+    txt = open(f).read().splitlines()
+    spells, cur = [], None
+    for l in txt:
+        m = re.match(r"   SPELL (\S+) long (\S+) at (\d+) for (\d+) ms, told after (\S+), (.*)", l)
+        if m:
+            cur = dict(coin=m[1], at=int(m[3]), len=int(m[4]), told=m[5], end=m[6], req=[]); spells.append(cur); continue
+        m = re.match(r"      ([* ]) (\d+) (.*)", l)
+        if m and cur is not None:
+            cur["req"].append((int(m[2]), m[3], m[1] == "*"))
+    tot = collections.Counter(); lens = sorted(s["len"] for s in spells); own = collections.Counter(); withtime = 0
+    for s in spells:
+        r = s["req"]; a, b = s["at"], s["at"] + s["len"]; t = collections.Counter()
+        for i, (at, what, mine) in enumerate(r):
+            nxt = r[i + 1][0] if i + 1 < len(r) else b
+            d = max(0, min(nxt, b) - max(at, a))
+            k = "time" if "/time" in what else "countdown" if "countdown" in what else "own stop" if mine else "cancel-stop" if what.startswith("DELETE") else "another stop"
+            t[k] += d
+        tot.update(t); withtime += t["time"] > 1000; own[max(t, key=t.get) if t else "?"] += 1
+    print(f, "spells", len(spells), "ms", lens[:1], lens[len(lens) // 2: len(lens) // 2 + 1], lens[-3:], "| untold", sum(s["told"] == "None" for s in spells),
+          "| seconds by what held the lane", {k: round(v / 1000, 1) for k, v in tot.most_common()}, "| mostly", dict(own), "| over 1 s of the time's question in", withtime)
+//==== 6 cmp.sh
+# The sends of three builds, each really compiled, on two stored days; then the day through three doors.
+cd /root/tk1129-verify-full; S=/dev/shm/tk1125-day30/store; export D
+for D in 2026-12-28 2026-04-14; do
+  for b in f3b11dabf 271e21b79 head; do
+    [ -x bin/replay-$b ] || { echo "no $b"; continue; }
+    nice -n 5 bin/replay-$b run --day $D --grid 0 --store $S --threads 2 --out out/rows-$b-$D.tsv > out/rows-$b-$D.err 2>&1 || tail -2 out/rows-$b-$D.err
+  done
+  md5sum out/rows-*-$D.tsv; for b in f3b11dabf 271e21b79 head; do echo "$b $D: $(cut -f4 out/rows-$b-$D.tsv | sort | uniq -c | tr '\n' ' ')"; done
+  diff out/rows-f3b11dabf-$D.tsv out/rows-271e21b79-$D.tsv | head -12; diff out/rows-271e21b79-$D.tsv out/rows-head-$D.tsv | head -12
+done
+echo compared
+//==== 7 speed.sh
+# The send path, one test alone, the head and the older hands (ab08f2eee) in turn, only while the machine is under 4.
+cd /root/tk1129-verify-full; n=0; t0=$(date +%s)
+T=an_order_leaves_from_the_deciding_thread_without_an_allocation
+while [ $n -lt 4 ] && [ $(( $(date +%s) - t0 )) -lt 600 ]; do
+  l=$(cut -d" " -f1 /proc/loadavg); [ ${l%.*} -ge 4 ] && { sleep 3; continue; }
+  n=$((n+1)); echo "round $n at $(cut -d" " -f1-3 /proc/loadavg)"
+  for b in bin/loopback /root/tk1129-verify-hands3/bin/loopback; do
+    echo "$b $(LOOPBACK_N=2000 $b --exact $T --nocapture 2>&1 | grep -E 'bytes written|panicked')"
+  done
+done
+LOOPBACK_N=200 bin/loop2 --exact entries_with_what_rests --nocapture 2>&1 | grep -E "bytes written|RESULT|panicked"
+echo "finished at $(cat /proc/loadavg)"
+
+
+// ===== speed3.sh =====
+# The send path in short blocks, the head and the older hands in turn, the order of the two swapped each pair.
+cd /root/tk1129-verify-full
+T=an_order_leaves_from_the_deciding_thread_without_an_allocation
+N=bin/loopback; O=/root/tk1129-verify-hands3/bin/loopback
+for p in 1 2 3 4 5 6 7 8 9 10; do
+  [ $((p%2)) = 1 ] && set -- new $N old $O || set -- old $O new $N
+  l=$(cut -d" " -f1 /proc/loadavg)
+  for k in 1 2; do
+    echo "pair $p load $l $1 $(LOOPBACK_N=300 $2 --exact $T --nocapture 2>&1 | grep -oE 'p50.*|.*panicked.*')"; shift 2
+  done
+done
+echo "finished at $(cat /proc/loadavg)"
