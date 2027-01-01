@@ -152,9 +152,11 @@ judge() { # <k>
     find $S/books -mindepth 2 -name '*.*' -printf '%P\n' | sed 's/\.[a-z]*$//' | sort -u > $O/have.txt
     TZ=UTC awk -F'\t' 'NR==FNR{h[$0]=1; next} FNR==1{print; next} !(($1 "/" strftime("%Y-%m-%d-%H", int($2/1000))) in h)' $O/have.txt $O/moments.tsv > $O/moments.new.tsv
     echo "judge $R ${M:-all}: $(($(wc -l < $O/moments.new.tsv) - 1)) moments in hours the store lacks"
+    [ $(wc -l < $O/moments.new.tsv) -le 1 ] || {
     $NEW book warm --list $O/moments.new.tsv --store $S/books --warm-min 90 --threads ${THREADS:-6} > $O/warm.tsv 2> $O/warm.err || { tail -20 $O/warm.err; exit 1; }
     look $1 --books $S/books > $O/look.log 2>&1 || { tail -5 $O/look.log; exit 1; }
     echo "judge $R ${M:-all}: still without a picture: $(awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) if($i=="beyond_no_picture") at=i; next} $at>0{printf "%s:%d ", $1, $at}' $O/counts.tsv)"
+    }
   fi
   comm -23 <(grep -v '^#' $O/crossed.tsv | sort -u) $S/L$(($1 - 1)).tsv > $S/add$1.tsv
   sort -u $S/L$(($1 - 1)).tsv $S/add$1.tsv > $S/L$1.tsv
@@ -220,8 +222,9 @@ walk() {
     [ "$(head -1 walk-p$p.tsv)" = "$(head -1 walk.tsv)" ] || { echo "walk headers differ: p$p"; exit 1; }
     tail -n +2 walk-p$p.tsv >> walk.tsv; rm walk-p$p.tsv
   done
-  [ "$(head -1 $stored)" = "$(head -1 walk.tsv)" ] || { echo "walk headers differ: stored $stored"; exit 1; }
-  awk -F'\t' 'FNR>1 && $2=="1504"' $stored >> walk.tsv
+  # the stored walk holds more exit delays: its columns are taken by name, in this walk's order
+  head -1 walk.tsv > walk.head
+  awk -F'\t' 'BEGIN{OFS="\t"} NR==FNR{n=split($0,want,"\t"); next} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; for(i=1;i<=n;i++) if(!(want[i] in h)){print "stored walk lacks " want[i] > "/dev/stderr"; exit 1}; next} $2=="1504"{r=$(h[want[1]]); for(i=2;i<=n;i++) r=r OFS $(h[want[i]]); print r}' walk.head $stored >> walk.tsv
   wc -l walk.tsv; wall walk
 }
 quotes() {
@@ -254,6 +257,8 @@ dump() {
 }
 # the passes of `queue-exact-year.sh` leave the post stages to `queue-exact-post.sh` (`POSTNOW=1`): the walk needs memory of its own
 if [ "${1:-}" = news ] && [ -z "${POSTNOW:-}" ]; then echo "post left to queue-exact-post.sh: $R ${M:-all}"; exit 0; fi
+# judge2 only reports what pass 2 left unjudged; the stored rule makes no third pass under a tenth (October: 11 of 305)
+if [ "${1:-}" = judge2 ] && [ -z "${JUDGE2:-}" ]; then echo "judge2 skipped $R ${M:-all}"; exit 0; fi
 for STAGE in "$@"; do
   case $STAGE in
     pass*) pass ${STAGE#pass}; echo ${STAGE#pass} > $S/last ;;
