@@ -12,6 +12,7 @@ pub use alpha_bot::main_loop::Core;
 use crate::blind::{self, Blind, Census};
 use crate::trades::{Kept, Row, Tally};
 use alpha_bot_hands::dummy::Shot;
+use alpha_bot_hands::own::OwnShot;
 use alpha_bot_hands::trigger::TrigShot;
 use alpha_bot_hands::Trouble;
 use std::io;
@@ -27,6 +28,8 @@ pub trait Sink {
     fn dummy(&mut self, _shot: Shot, _at: Ns) {}
     /// A line of the record of trigger dummies, or its send.
     fn trigger(&mut self, _shot: TrigShot, _at: Ns) {}
+    /// The line of a lot's own stop that has ended.
+    fn own(&mut self, _shot: OwnShot, _at: Ns) {}
 }
 
 use alpha_bot::coin::Rules;

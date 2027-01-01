@@ -12,7 +12,9 @@ use alpha_bot::bars::Colour;
 use alpha_bot::coin::Rules;
 use alpha_bot::exits::{Ids, Lot, Plan};
 use alpha_bot::size::stop_share;
-use alpha_bot::types::{Act, Coin, Kind, Ns, Order, OrderId, Out, Print, Said, Side, E8, NS_IN_MS};
+use alpha_bot::types::{
+    Act, Coin, Kind, Ns, Order, OrderId, Out, OwnStop, Print, Said, Side, E8, NS_IN_MS,
+};
 use alpha_bot_hands::dummy::{Moment, Shot};
 use alpha_bot_hands::lane;
 use alpha_bot_hands::ledger::{Holding, Ledger};
@@ -75,6 +77,8 @@ struct World {
     /// The made exchange keeps the resting stops: (client id, coin, long); its list of them is what it keeps.
     exchange: bool,
     algos: Algos,
+    /// The own stops it keeps, by client id.
+    owns: Vec<String>,
     /// A number it has had is not taken again; those it has had.
     once: bool,
     had: Vec<String>,
@@ -97,6 +101,19 @@ impl World {
             words.find(|w| w.0 == k).map_or("", |w| w.1).to_string()
         };
         match (name, post) {
+            // an own stop of the bot's has a quantity and closes nothing whole
+            ("/fapi/v1/algoOrder", true) if p("clientAlgoId").starts_with('r') => {
+                self.owns.push(p("clientAlgoId"));
+            }
+            ("/fapi/v1/algoOrder", false) if p("clientAlgoId").starts_with('r') => {
+                let (id, before) = (p("clientAlgoId"), self.owns.len());
+                let listed = self.algos.len();
+                self.owns.retain(|o| *o != id);
+                self.algos.retain(|a| a.0 != id);
+                if self.owns.len() == before && self.algos.len() == listed {
+                    return (400, -2011);
+                }
+            }
             ("/fapi/v1/algoOrder", true) => {
                 let (id, coin, long) =
                     (p("clientAlgoId"), p("symbol"), p("positionSide") == "LONG");
@@ -180,6 +197,7 @@ fn world() -> W {
         guard: 0,
         exchange: false,
         algos: Vec::new(),
+        owns: Vec::new(),
         once: false,
         had: Vec::new(),
         lag_ms: 0,
@@ -3613,5 +3631,183 @@ fn without_the_trigger_setting_there_is_no_byte_of_one() {
         h.sent(0).is_empty() && trig_shots(&h).is_empty(),
         "{:?}",
         h.sent(0)
+    );
+}
+
+// ---- the lot's own stops (`own_stop`, В-410; TK-1129) ----
+
+fn own_order(id: u32, qty: i64) -> Act {
+    order(id, Kind::OwnStop, qty)
+}
+
+/// The hands with the setting on, an entry of 3 coins gone and its stop of 1: (hands, entry, stop).
+fn with_an_own_stop(kind: OwnStop) -> (H, u32, u32) {
+    let mut h = H::new(None, false);
+    h.w.borrow_mut().exchange = true;
+    h.step(200);
+    h.calm();
+    h.hands.own_stop(Some(kind));
+    let entry = h.hands.floor() + 1;
+    h.act(&order(entry, Kind::Entry, 3));
+    h.act(&own_order(entry + 1, 1));
+    h.step(30);
+    (h, entry, entry + 1)
+}
+
+fn own_algo(id: u32, state: &str, ms: i64) -> String {
+    let t = T0 + ms;
+    format!(
+        r#"{{"e":"ALGO_UPDATE","E":{t},"T":{t},"o":{{"s":"BTCUSDT","caid":"r{RUN}-{id}","X":"{state}","ai":"7","rm":""}}}}"#
+    )
+}
+
+/// The requests about own stops: the `POST`s or the `DELETE`s.
+fn own_said(h: &H, post: bool) -> Vec<String> {
+    let w = h.w.borrow();
+    let ours = |r: &&(i64, bool, String)| r.1 == post && r.2.contains(&format!("=r{RUN}-"));
+    w.rest.iter().filter(ours).map(|r| r.2.clone()).collect()
+}
+
+fn own_answers(h: &H, id: u32) -> Vec<Said> {
+    let all = h.answers().into_iter();
+    all.filter_map(|a| (a.1 == id).then_some(a.2)).collect()
+}
+
+fn own_ends(h: &H) -> Vec<&'static str> {
+    h.told
+        .iter()
+        .filter_map(|(_, t)| match t {
+            Told::Own(s) => Some(s.status),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn an_own_stop_goes_by_the_resting_stops_door_and_the_streams_words_are_told() {
+    let (mut h, _, id) = with_an_own_stop(OwnStop::Limit);
+    let text = own_said(&h, true).pop().expect("no POST");
+    for part in [
+        "/fapi/v1/algoOrder?".to_string(),
+        "algoType=CONDITIONAL&".into(),
+        format!("clientAlgoId=r{RUN}-{id}&"),
+        "positionSide=LONG&side=SELL&symbol=BTCUSDT&".into(),
+        "price=100".into(),
+        "quantity=1".into(),
+        "triggerPrice=100".into(),
+        "type=STOP&workingType=CONTRACT_PRICE&".into(),
+        "recvWindow=".into(),
+    ] {
+        assert!(text.contains(&part), "{part} in {text}");
+    }
+    assert!(own_answers(&h, id).is_empty(), "the 200 says nothing");
+    h.stream(own_algo(id, "NEW", 300));
+    h.stream(own_algo(id, "TRIGGERED", 400));
+    h.step(5);
+    assert_eq!(own_answers(&h, id), [Said::Accepted, Said::Triggered]);
+}
+
+#[test]
+fn an_own_market_stop_has_no_price() {
+    let (h, _, _) = with_an_own_stop(OwnStop::Market);
+    let text = own_said(&h, true).pop().expect("no POST");
+    assert!(text.contains("type=STOP_MARKET&"), "{text}");
+    assert!(!text.contains("&price="), "{text}");
+}
+
+#[test]
+fn a_stop_touched_with_nothing_held_is_over_with_all_it_had() {
+    let (mut h, _, id) = with_an_own_stop(OwnStop::Market);
+    h.stream(own_algo(id, "NEW", 300));
+    h.stream(own_algo(id, "REJECTED", 400));
+    h.step(5);
+    assert_eq!(
+        own_answers(&h, id),
+        [Said::Accepted, Said::Cancelled { left: E8 }]
+    );
+    assert_eq!(own_ends(&h), ["rejected"]);
+}
+
+#[test]
+fn the_cancel_of_a_stop_goes_by_delete_and_a_429_is_waited_out() {
+    let (mut h, _, id) = with_an_own_stop(OwnStop::Market);
+    let mut refused = false;
+    h.w.borrow_mut().script = Some(Box::new(move |post, _| {
+        (!post && !std::mem::replace(&mut refused, true)).then_some((429, -1003))
+    }));
+    let cancel = Act::Cancel {
+        coin: Coin(0),
+        id: OrderId(id),
+        sig_ms: T0,
+    };
+    h.act(&cancel);
+    h.step(20);
+    assert_eq!(own_said(&h, false).len(), 1);
+    // the exchange said to stay away: said again by the core, nothing leaves
+    h.act(&cancel);
+    h.step(20);
+    assert_eq!(own_said(&h, false).len(), 1, "sent during the pause");
+    h.skip(130_000);
+    h.act(&cancel);
+    h.step(20);
+    assert_eq!(own_said(&h, false).len(), 2);
+    assert_eq!(own_answers(&h, id), [Said::Cancelled { left: E8 }]);
+}
+
+#[test]
+fn unknown_order_to_a_stops_cancel_says_it_has_fired_and_twice_says_it_is_gone() {
+    let (mut h, _, id) = with_an_own_stop(OwnStop::Market);
+    h.w.borrow_mut().owns.clear();
+    let cancel = Act::Cancel {
+        coin: Coin(0),
+        id: OrderId(id),
+        sig_ms: T0,
+    };
+    h.act(&cancel);
+    h.step(20);
+    assert_eq!(own_answers(&h, id), [Said::Rejected { code: -2011 }]);
+    assert!(own_ends(&h).is_empty());
+    h.step(1_100);
+    h.act(&cancel);
+    h.step(20);
+    assert_eq!(
+        own_answers(&h, id).last(),
+        Some(&Said::Cancelled { left: E8 })
+    );
+    assert_eq!(own_ends(&h), ["gone"]);
+}
+
+#[test]
+fn a_dead_runs_own_stop_is_cancelled_at_the_start() {
+    let mut h = H::new(None, false);
+    {
+        let mut w = h.w.borrow_mut();
+        w.exchange = true;
+        w.algos.push(("r3-5".into(), "BTCUSDT".into(), true));
+    }
+    h.step(500);
+    let sent: Vec<String> = {
+        let w = h.w.borrow();
+        let ours = |r: &&(i64, bool, String)| !r.1 && r.2.contains("clientAlgoId=r3-5&");
+        w.rest.iter().filter(ours).map(|r| r.2.clone()).collect()
+    };
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    assert!(h.w.borrow().algos.is_empty());
+}
+
+#[test]
+fn without_the_setting_no_own_stop_leaves() {
+    let mut h = H::new(None, false);
+    h.w.borrow_mut().exchange = true;
+    h.step(200);
+    h.calm();
+    let entry = h.hands.floor() + 1;
+    h.act(&order(entry, Kind::Entry, 3));
+    h.act(&own_order(entry + 1, 1));
+    h.step(30);
+    assert!(own_said(&h, true).is_empty());
+    assert_eq!(
+        own_answers(&h, entry + 1),
+        [Said::Rejected { code: 0 }]
     );
 }

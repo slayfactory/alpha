@@ -430,6 +430,7 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
         let day = i64::try_from(now_ms)? / DAY_MS;
         hands.dummies(settings.dummies, dummies_sent(&o.dir, day));
     }
+    hands.own_stop(settings.own_stop);
     if settings.trigger_dummies > 0 {
         let day = i64::try_from(now_ms)? / DAY_MS;
         hands.trigger_dummies(settings.trigger_dummies, triggers_sent(&o.dir, day));
@@ -457,6 +458,7 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
             size: settings.size(),
             // 11.4: a bar closes on its time, the last prints of the road let in
             bar_close_ms: BAR_CLOSE_MS,
+            own_stop: settings.own_stop,
             ..Default::default()
         };
         let bot = Bot::new(set, &vec![Rules::default(); room]);

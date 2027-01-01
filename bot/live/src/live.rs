@@ -15,6 +15,7 @@ use alpha_bot_hands::pulse::Pulse;
 use alpha_bot_hands::real;
 use alpha_bot_hands::rig::{self, Record, Rig};
 use alpha_bot_hands::state::State;
+use alpha_bot_hands::own::OwnShot;
 use alpha_bot_hands::trigger::TrigShot;
 use alpha_bot_hands::{Hands, Tick, Trouble, APART_NS};
 use alpha_bot_net::clock::mono_ns;
@@ -157,6 +158,10 @@ impl<K: Keep> Record for Turned<'_, K> {
 
     fn trigger(&mut self, shot: TrigShot, at: Ns) {
         self.sink.trigger(shot, at);
+    }
+
+    fn own(&mut self, shot: OwnShot, at: Ns) {
+        self.sink.own(shot, at);
     }
 
     fn state(&mut self, state: &State) -> bool {

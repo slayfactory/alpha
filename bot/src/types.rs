@@ -76,6 +76,17 @@ pub enum Kind {
     StopLimit,
     /// Closes at once.
     Market,
+    /// Closes: a conditional order at the stop's level that rests on the exchange from the entry on (`own_stop`, В-410).
+    OwnStop,
+}
+
+/// What a lot's own stop on the exchange becomes when the last price touches its level.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OwnStop {
+    /// `STOP_MARKET`.
+    Market,
+    /// `STOP` with the limit at the level; what is left 100 ms after the trigger goes by market (9A).
+    Limit,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -140,6 +151,8 @@ pub enum Said {
     },
     /// The exchange knows no such order (never had it, or not yet).
     Unknown,
+    /// An own stop ([`Kind::OwnStop`]) has been touched: the order it becomes is on its way.
+    Triggered,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

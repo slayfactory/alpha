@@ -292,6 +292,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
 
     /// The exchange's clock less ours, for the record of dummies.
     pub fn dummy_offset(&mut self, offset_ns: i64) {
+        self.desk.own.offset_ns = offset_ns;
         if let Some(d) = self.desk.dummy.as_deref_mut() {
             d.offset_ns = offset_ns;
         }

@@ -181,6 +181,57 @@ pub fn resting_stop(w: &Writer, stop: &RestingStop<'_>, out: &mut Vec<u8>) {
     });
 }
 
+/// A lot's own stop (`own_stop`, В-410): a conditional order of the coins given, under the id of the core's order. The order it
+/// becomes when touched carries that id too.
+#[derive(Clone, Copy, Debug)]
+pub struct OwnStop<'a> {
+    pub symbol: &'a crate::Symbol,
+    /// The position's side: a long is sold when the last price falls to `trigger`.
+    pub side: Side,
+    pub trigger: Px,
+    /// `Some` = `STOP` with this limit (`GTC`); `None` = `STOP_MARKET`.
+    pub limit: Option<Px>,
+    pub qty: Qty,
+    pub price_places: u32,
+    pub qty_places: u32,
+    pub id: ClientId,
+}
+
+/// `POST`: a lot's own stop, by the door and with the signing of the resting stop.
+pub fn own_stop(w: &Writer, stop: &OwnStop<'_>, out: &mut Vec<u8>) {
+    unsigned(w, b"/fapi/v1/algoOrder", out, |q| {
+        q.put(b"algoType=CONDITIONAL&clientAlgoId=");
+        stop.id.put(q);
+        q.put(match stop.side {
+            Side::Long => b"&positionSide=LONG&side=SELL&symbol=",
+            Side::Short => b"&positionSide=SHORT&side=BUY&symbol=",
+        });
+        q.put(stop.symbol.as_bytes());
+        if let Some(limit) = stop.limit {
+            q.put(b"&price=");
+            num::put_dec(q, limit, stop.price_places);
+            q.put(b"&timeInForce=GTC");
+        }
+        q.put(b"&quantity=");
+        num::put_dec(q, stop.qty, stop.qty_places);
+        q.put(b"&triggerPrice=");
+        num::put_dec(q, stop.trigger, stop.price_places);
+        q.put(match stop.limit {
+            Some(_) => b"&type=STOP&workingType=CONTRACT_PRICE&",
+            None => b"&type=STOP_MARKET&workingType=CONTRACT_PRICE&",
+        });
+    });
+}
+
+/// `DELETE`: one own stop by its id.
+pub fn cancel_own_stop(w: &Writer, id: ClientId, out: &mut Vec<u8>) {
+    unsigned(w, b"/fapi/v1/algoOrder", out, |q| {
+        q.put(b"clientAlgoId=");
+        id.put(q);
+        q.put(b"&");
+    });
+}
+
 /// A trigger dummy (TK-1129, `dummies.md`): a conditional `STOP` with a limit, `IOC`, priced so that it cannot fill.
 #[derive(Clone, Copy, Debug)]
 pub struct TriggerDummy<'a> {
@@ -332,7 +383,7 @@ pub fn set_leverage(w: &Writer, symbol: &crate::Symbol, n: u64, now_ms: u64, out
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum List {
     OpenOrders,
-    /// The conditional orders: only the bot's resting stops are told.
+    /// The conditional orders: only the bot's resting stops and its lots' own stops are told.
     OpenAlgo,
     /// Each coin's margin mode and leverage.
     SymbolConfig,

@@ -19,6 +19,7 @@ use alpha_bot::coin::Rules;
 use alpha_bot::size::Risk;
 use alpha_bot::types::{Act, Coin, Event, Note, Out, Print, Px, Timed, Why as WhyNot, NS_IN_MS};
 use alpha_bot_hands::dummy::Shot;
+use alpha_bot_hands::own::OwnShot;
 use alpha_bot_hands::trigger::TrigShot;
 use alpha_bot_hands::Trouble;
 use alpha_bot_hands::CLOCK_NS;
@@ -223,6 +224,11 @@ pub enum Rec {
         shot: TrigShot,
         at_ns: i64,
     },
+    /// The line of a lot's own stop.
+    Own {
+        shot: OwnShot,
+        at_ns: i64,
+    },
     /// The core asked what the account holds: the simulator keeps no account, so nothing answers.
     PositionAsked {
         coin: u16,
@@ -330,6 +336,10 @@ impl Sink for Ring<'_> {
 
     fn trigger(&mut self, shot: TrigShot, at: i64) {
         self.push(Rec::Trigger { shot, at_ns: at });
+    }
+
+    fn own(&mut self, shot: OwnShot, at: i64) {
+        self.push(Rec::Own { shot, at_ns: at });
     }
 
     fn listed(&mut self, coin: Coin, ms: i64, on: bool, at: i64) {

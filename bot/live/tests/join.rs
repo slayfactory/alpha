@@ -13,7 +13,9 @@ mod made_key;
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::{Bot, Settings};
 use alpha_bot::size::Risk;
-use alpha_bot::types::{Act, Coin, Kind, Note, Out, Px, Qty, Side, Timed, E8, NS_IN_MS};
+use alpha_bot::types::{
+    Act, Coin, Kind, Note, Out, OwnStop, Px, Qty, Side, Timed, E8, NS_IN_MS,
+};
 use alpha_bot_guard::{Answer, Guard, Lane, Rest, Said};
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::{Beat, Pulse, Reply};
@@ -383,6 +385,8 @@ struct Told {
     /// Rows of the record that say a lot of the run before was sold.
     restart_rows: Vec<(What, Qty)>,
     rows: Vec<Row>,
+    /// How each own stop ended.
+    own_ends: Vec<&'static str>,
 }
 
 /// The program's first thread with `C` in it, its feed, the exchange and the safety program, one millisecond at a time.
@@ -485,6 +489,7 @@ impl<C: LiveCore> World<C> {
                     ..
                 } => self.told.closed += 1,
                 Rec::Alarm { what, .. } => self.told.alarms.push(what),
+                Rec::Own { shot, .. } => self.told.own_ends.push(shot.status),
                 Rec::Row(r) => {
                     if r.flags == "market restart" {
                         self.told.restart_rows.push((r.what, r.qty));
@@ -675,6 +680,17 @@ const fn p(steps: i64) -> Px {
 type Program = Live<FakeMaker, FakePulse, Saved>;
 
 fn program(x: &World0, wire: &Arc<Mutex<Wire>>, start: u64, saved: &Saved) -> Program {
+    program_with(x, wire, start, saved, None)
+}
+
+/// [`program`] with the setting `own_stop`, given to the hands and to the core as `main` gives it.
+fn program_with(
+    x: &World0,
+    wire: &Arc<Mutex<Wire>>,
+    start: u64,
+    saved: &Saved,
+    own_stop: Option<OwnStop>,
+) -> Program {
     let coins = Coins::new(vec![Contract {
         symbol: Symbol::new(NAME.as_bytes()).unwrap(),
         tick: TICK,
@@ -687,8 +703,13 @@ fn program(x: &World0, wire: &Arc<Mutex<Wire>>, start: u64, saved: &Saved) -> Pr
     };
     let was = *lock(&saved.0);
     let pulse = FakePulse(wire.clone());
-    let hands = Hands::new(start, made_key::account(), coins, maker, pulse, was);
-    let bot = Bot::new(Settings::default(), &[Rules::default()]);
+    let mut hands = Hands::new(start, made_key::account(), coins, maker, pulse, was);
+    hands.own_stop(own_stop);
+    let set = Settings {
+        own_stop,
+        ..Settings::default()
+    };
+    let bot = Bot::new(set, &[Rules::default()]);
     let mut live = Live::new(1, 1, bot, hands, was, saved.clone());
     live.one_clock();
     live
@@ -731,6 +752,31 @@ fn the_told_trade_of_spec_17_goes_from_frame_to_flat_without_an_allocation_with(
         (p(103_479), 36_450_000_000)
     );
     assert_eq!(w.told.closed, 2);
+}
+
+/// `own_stop` on the live program's own path (TK-1129, В-410): the core's two stops reach the exchange behind the entry, it says
+/// `NEW`, and they come off as the third is sold and the rest is closed.
+#[test]
+fn own_stops_lie_on_the_exchange_and_come_off_with_the_trade() {
+    made_key::both(own_stops_lie_on_the_exchange_and_come_off_with_the_trade_with);
+}
+
+fn own_stops_lie_on_the_exchange_and_come_off_with_the_trade_with() {
+    let (x, wire, saved) = (exchange(), Arc::default(), Saved::default());
+    let core = program_with(&x, &wire, 7, &saved, Some(OwnStop::Market));
+    let mut w: World<Program> = World::new(x, wire, core, START_MS, 0);
+    let h = w.open_the_lot();
+    assert!(w.held(), "{:?}", w.orders());
+    {
+        let x = lock(&w.x);
+        assert_eq!((x.owns_placed, x.owns.len()), (2, 2), "{:?}", w.told.alarms);
+    }
+    w.end_the_trade(h);
+    assert_eq!(ASKED.get(), 0, "allocations on the first thread");
+    w.assert_flat_and_unfired();
+    assert!(lock(&w.x).owns.is_empty(), "a stop left on the exchange");
+    assert_eq!(w.orders().len(), 3, "{:?}", w.orders());
+    assert_eq!(w.told.own_ends, ["canceled", "canceled"]);
 }
 
 #[test]

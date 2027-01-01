@@ -127,6 +127,9 @@ pub struct Exchange {
     pub last: Vec<Px>,
     pub orders: Vec<Order>,
     pub algos: Vec<Algo>,
+    /// The bot's own stops, with a quantity: (client id, coin). None of them triggers here. And how many were placed.
+    pub owns: Vec<(String, usize)>,
+    pub owns_placed: u64,
     /// The rows of the account's commissions.
     pub income: String,
     /// Whether a stop's number once taken is refused for ever (-4116), and the numbers taken.
@@ -183,6 +186,8 @@ impl Exchange {
             last: vec![0; n],
             orders: Vec::new(),
             algos: Vec::new(),
+            owns: Vec::new(),
+            owns_placed: 0,
             income: "[]".into(),
             spent: false,
             had: Vec::new(),
@@ -292,6 +297,7 @@ impl Exchange {
             self.cancel_coin(Some(coin));
             // the conditional ones go with it: seen on the exchange on 1 January 2027
             self.algos.retain(|a| a.coin != coin);
+            self.drop_owns(|o| o.1 == coin);
         }
         if self.faults.stream_cut > 0 && self.rng.below(1_000_000) < self.faults.stream_cut {
             self.stream = None;
@@ -595,6 +601,25 @@ impl Exchange {
         }
     }
 
+    /// `ALGO_UPDATE` of one of the bot's own stops.
+    fn algo_event(&mut self, client: &str, coin: usize, state: &str) {
+        let (now, due) = (self.now, self.now + self.road);
+        let text = format!(
+            r#"{{"e":"ALGO_UPDATE","E":{now},"T":{now},"o":{{"s":"{}","caid":"{client}","X":"{state}","ai":"7","rm":""}}}}"#,
+            self.names[coin]
+        );
+        if let Some(s) = self.stream.as_mut() {
+            s.push_back((due, text));
+        }
+    }
+
+    fn drop_owns(&mut self, which: impl Fn(&(String, usize)) -> bool) {
+        while let Some(i) = self.owns.iter().position(&which) {
+            let (client, coin) = self.owns.remove(i);
+            self.algo_event(&client, coin, "CANCELED");
+        }
+    }
+
     pub fn list_algos(&self) -> String {
         let rows: Vec<String> = self
             .algos
@@ -786,6 +811,15 @@ impl Exchange {
             ("POST", "/fapi/v1/algoOrder") => {
                 let coin = self.coin(&param("symbol")).expect("a symbol");
                 let long = param("positionSide") == "LONG";
+                if param("closePosition").is_empty() {
+                    assert!(matches!(&*param("type"), "STOP_MARKET" | "STOP"));
+                    assert_ne!(param("quantity"), "");
+                    let client = param("clientAlgoId");
+                    self.owns.push((client.clone(), coin));
+                    self.owns_placed += 1;
+                    self.algo_event(&client, coin, "NEW");
+                    return (200, "{}".into());
+                }
                 assert_eq!(param("closePosition"), "true");
                 assert_eq!(param("type"), "STOP_MARKET");
                 assert_eq!(param("side"), if long { "SELL" } else { "BUY" });
@@ -822,6 +856,10 @@ impl Exchange {
             }
             ("DELETE", "/fapi/v1/algoOrder") => {
                 let client = param("clientAlgoId");
+                if self.owns.iter().any(|o| o.0 == client) {
+                    self.drop_owns(|o| o.0 == client);
+                    return (200, "{}".into());
+                }
                 let before = self.algos.len();
                 self.algos.retain(|a| a.client != client);
                 if self.algos.len() == before {
@@ -832,6 +870,7 @@ impl Exchange {
             ("DELETE", "/fapi/v1/algoOpenOrders") => {
                 let coin = self.coin(&param("symbol"));
                 self.algos.retain(|a| Some(a.coin) != coin);
+                self.drop_owns(|o| Some(o.1) == coin);
                 (200, "{}".into())
             }
             ("DELETE", "/fapi/v1/allOpenOrders") => {

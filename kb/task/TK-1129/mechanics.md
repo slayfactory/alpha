@@ -144,6 +144,32 @@ before the stop goes live.
 - **A start** cancels the bot's old conditional orders of its runs, as it learns them from its list now.
 - **Order limits.** An entry becomes three requests (order, two stops) and a cancelled one six. Three of them count in `ORDERS` (300 in 10 s), cancels do not; the peak of entries in 10 s with this doubling is **not counted** yet.
 
+## Built (1.01.2027, branch `t3/tk1129-own-stop`, setting `own_stop off|market|limit`, absent = off)
+
+Form A, on the made-up exchange only: nothing of it has run on the exchange. Off = no own stop is made, the bytes sent are as before.
+
+- **Send.** With the entry the core makes two closing orders `OwnStop` at the level (1/3 and 2/3; one where a third is under the
+  smallest order). `market` = `STOP_MARKET`, `limit` = `STOP` with the limit at the level and the market sale 100 ms after the
+  trigger. `clientAlgoId` = the order's id `r<run>-<n>`. **They go by REST (`/fapi/v1/algoOrder`, the resting 10 % stop's door and
+  signing), behind the entry, not by the order connections**: the brief names both, and only the REST door was probed;
+  `algoOrder.place` over WebSocket was never tried.
+- **Level.** Until the stream says `NEW` the bot's sale at the level is armed. After it the bot waits; after `OWN_STOP_WAIT_MS` = 60
+  (not measured in a rush) it cancels, and sells on the answer. `-2011` to the cancel = it has fired, the fill is waited for. A cancel
+  with no answer holds the coins 60 ms more, then the sale goes anyway (added here: the exchange refuses what is over).
+- **Nothing filled**: both cancelled, again until confirmed; while a 429 / 418 pause runs nothing leaves. **Rejected or expired before
+  the fill**: the bot's sale is armed again, one new stop per part at the first fill.
+- **Third sold**: only the 1/3 stop is cancelled. **Any other exit**: both cancelled, the sale leaves beside the cancel (the core holds
+  one lot a coin and side, so no lot sells another's coins).
+- **Around.** Guard: its `algoOpenOrders` of a coin takes them too. Spare stop: they are not counted as it. Start: a dead run's are
+  cancelled as the list shows them. `cancel_all` and the countdown take them. Limits: each stop counts one order; none leaves when the
+  entries' room (240 in 10 s, 960 a minute) is gone, the entry still goes.
+- **Record.** `own-stops-DATE.tsv`: our send, answer, `NEW`, the first print through the level and when heard, trigger, match, cancel
+  and its answer, status. The reader `road` shows an own stop's exit as `stop`, its print the touching one.
+
+**Not measured:** the triggered order's `clientOrderId` (taken to be the `clientAlgoId`; the stop's `ai` number is the second way to
+it); REST `DELETE` under load; the 60 ms wait in a rush; Form A's whole road (send to fill) on the exchange; the money of a market
+order at the level against version 4's limit.
+
 ## Tonight, as commands (on the Tokyo machine, user `bot`, `/home/bot`)
 
 Build on srv from the branch head, copy beside the running binary, do not overwrite it:

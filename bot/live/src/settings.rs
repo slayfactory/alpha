@@ -3,7 +3,7 @@
 
 use crate::address::{Address, Host};
 use alpha_bot::size;
-use alpha_bot::types::{Usd, E8};
+use alpha_bot::types::{OwnStop, Usd, E8};
 use alpha_bot_hands::dummy::CEILING;
 use alpha_bot_hands::trigger::CEILING as TRIGGER_CEILING;
 use rustls::ClientConfig;
@@ -40,6 +40,9 @@ pub struct Settings {
     pub dummies: u32,
     /// Trigger dummies a UTC day at most (`dummies.md`); 0 = the key is absent, none.
     pub trigger_dummies: u32,
+    /// `own_stop market|limit`: every lot's stop lies on the exchange from its entry on (`mechanics.md`). Absent or `off` = the
+    /// bot sells at the level itself.
+    pub own_stop: Option<OwnStop>,
     /// `size rule`: the step's deposit; `None` = `size flat`.
     pub deposit_usd: Option<i64>,
     /// Live: the longest round trip an offset of the clock is taken from, ms.
@@ -58,7 +61,7 @@ fn host(value: &str) -> Option<Host> {
 
 impl Settings {
     pub fn parse(text: &str) -> Result<Settings, String> {
-        const KEYS: [&str; 15] = [
+        const KEYS: [&str; 16] = [
             "order_usd",
             "max_out_usd",
             "api",
@@ -74,8 +77,9 @@ impl Settings {
             "lines",
             "dummies",
             "trigger_dummies",
+            "own_stop",
         ];
-        let mut values: [Option<&str>; 15] = [None; 15];
+        let mut values: [Option<&str>; 16] = [None; 16];
         for line in text.lines().map(str::trim) {
             if line.is_empty() || line.starts_with('#') {
                 continue;
@@ -92,8 +96,18 @@ impl Settings {
                 return Err(format!("settings: {key} twice"));
             }
         }
-        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt, quiet, lines, dummies, triggers] =
+        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt, quiet, lines, dummies, triggers, own] =
             values;
+        let own_stop = match own {
+            None | Some("off") => None,
+            Some("market") => Some(OwnStop::Market),
+            Some("limit") => Some(OwnStop::Limit),
+            Some(other) => {
+                return Err(format!(
+                    "settings: own_stop {other} is neither off, market nor limit"
+                ))
+            }
+        };
         let full_line = match lines {
             None | Some("ours") => false,
             Some("full+ours") => true,
@@ -181,6 +195,7 @@ impl Settings {
             clock_rtt_ms,
             quiet_list: quiet.map(Into::into),
             full_line,
+            own_stop,
             dummies: u32::try_from(dummies).map_err(|_| "settings: dummies")?,
             trigger_dummies: u32::try_from(triggers).map_err(|_| "settings: trigger_dummies")?,
         })
@@ -303,6 +318,17 @@ mod tests {
         assert!(with("dummies 301").is_err());
         assert!(with("dummies 0").is_err());
         assert!(with("dummies many").is_err());
+        assert_eq!(s.own_stop, None);
+        assert_eq!(with("own_stop off").unwrap().own_stop, None);
+        assert_eq!(
+            with("own_stop market").unwrap().own_stop,
+            Some(OwnStop::Market)
+        );
+        assert_eq!(
+            with("own_stop limit").unwrap().own_stop,
+            Some(OwnStop::Limit)
+        );
+        assert!(with("own_stop on").is_err());
         assert_eq!(s.trigger_dummies, 0);
         assert_eq!(with("trigger_dummies 200").unwrap().trigger_dummies, 200);
         assert!(with("trigger_dummies 201").is_err());

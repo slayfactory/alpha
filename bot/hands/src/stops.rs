@@ -782,6 +782,10 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
 
     /// The exchange's answer to a request of what rests; `status` 0 = no answer came.
     pub(crate) fn rest_answered(&mut self, key: u32, post: bool, status: u16, code: i64, now: Ns) {
+        if crate::own::is_key(key) {
+            self.own_answered(key, post, status, code);
+            return;
+        }
         if crate::trigger::is_key(key) {
             self.trigger_answered(key, post, status, code);
             return;
