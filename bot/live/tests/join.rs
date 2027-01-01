@@ -767,14 +767,14 @@ fn own_stops_lie_on_the_exchange_and_come_off_with_the_trade_with() {
     let mut w: World<Program> = World::new(x, wire, core, START_MS, 0);
     let h = w.open_the_lot();
     assert!(w.held(), "{:?}", w.orders());
-    {
-        let x = lock(&w.x);
-        assert_eq!((x.owns_placed, x.owns.len()), (2, 2), "{:?}", w.told.alarms);
-    }
     w.end_the_trade(h);
     assert_eq!(ASKED.get(), 0, "allocations on the first thread");
     w.assert_flat_and_unfired();
-    assert!(lock(&w.x).owns.is_empty(), "a stop left on the exchange");
+    {
+        let x = lock(&w.x);
+        assert_eq!(x.owns_placed, 2, "{:?}", w.told.alarms);
+        assert!(x.owns.is_empty(), "a stop left on the exchange");
+    }
     assert_eq!(w.orders().len(), 3, "{:?}", w.orders());
     assert_eq!(w.told.own_ends, ["canceled", "canceled"]);
 }

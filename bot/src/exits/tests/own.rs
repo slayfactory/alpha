@@ -7,6 +7,8 @@ const ENTRY: u32 = 1;
 const THIRD: u32 = 2;
 const REST: u32 = 3;
 const TAKE_ID: u32 = 4;
+/// The magma contract's tick: the stop's price is rounded towards the fill, a print that far beyond is through the level.
+const TICK: Px = 1_000;
 
 /// The magma lot with its two stops out: the bench, and their level.
 fn armed() -> (Bench, Px) {
@@ -16,7 +18,7 @@ fn armed() -> (Bench, Px) {
 fn armed_as(kind: OwnStop) -> (Bench, Px) {
     let mut b = Bench::new(magma());
     b.out.clear();
-    b.lot.arm(OwnStop::Market, ns(T0), &mut b.ids, &mut b.out);
+    b.lot.arm(kind, ns(T0), &mut b.ids, &mut b.out);
     let acts = b.keep();
     let sent = sends(&acts);
     assert_eq!(sent.len(), 2, "{sent:?}");
@@ -70,7 +72,7 @@ fn filled(b: &mut Bench) -> Vec<Act> {
 fn before_the_exchange_has_taken_them_the_bot_sells_at_the_level_itself() {
     let (mut b, level) = armed();
     filled(&mut b);
-    let acts = b.print(T0 + 100, level);
+    let acts = b.print(T0 + 100, level + TICK);
     // the take's coins come with its cancel's answer
     assert_eq!(sales(&acts), vec![coins(243.0)], "{acts:?}");
     assert_eq!(cancels(&acts), vec![THIRD, REST, TAKE_ID], "{acts:?}");
@@ -81,7 +83,7 @@ fn a_taken_stop_is_waited_for_and_given_up_after_its_wait() {
     let (mut b, level) = armed();
     taken(&mut b);
     filled(&mut b);
-    let acts = b.print(T0 + 100, level);
+    let acts = b.print(T0 + 100, level + TICK);
     assert!(sales(&acts).is_empty(), "{acts:?}");
     assert_eq!(cancels(&acts), vec![TAKE_ID], "{acts:?}");
     assert!(sales(&take_off(&mut b, T0 + 105)).is_empty());
@@ -110,7 +112,7 @@ fn a_cancel_with_no_answer_holds_the_coins_one_wait_more() {
     let (mut b, level) = armed();
     taken(&mut b);
     filled(&mut b);
-    b.print(T0 + 100, level);
+    b.print(T0 + 100, level + TICK);
     take_off(&mut b, T0 + 105);
     let first = T0 + 100 + OWN_STOP_WAIT_MS + 10;
     assert_eq!(cancels(&b.clock(first)), vec![THIRD, REST]);
@@ -150,7 +152,7 @@ fn a_stop_refused_before_the_fill_arms_the_sale_again_and_a_new_one_follows_the_
     stops.sort_unstable();
     assert_eq!(stops, vec![coins(121.5), coins(243.0)], "{acts:?}");
     // the new ones are not taken yet: the level is the bot's
-    let acts = b.print(T0 + 100, level);
+    let acts = b.print(T0 + 100, level + TICK);
     assert_eq!(sales(&acts), vec![coins(243.0)], "{acts:?}");
 }
 
