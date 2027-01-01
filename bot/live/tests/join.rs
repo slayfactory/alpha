@@ -1063,7 +1063,6 @@ fn with_a_full_disk_no_entry_goes_out_and_the_held_lot_is_closed() {
 }
 
 #[test]
-#[ignore = "a fault of bot/hands/src/real.rs: a failed write waits for a change of the state, and a held entry makes none (TK-1129)"]
 fn entries_open_again_when_the_disk_has_room() {
     let (mut w, dir, h) = a_disk_filled_with_a_lot_open("room-again");
     let sent = w.orders().len();

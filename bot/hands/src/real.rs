@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
+use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, SyncSender};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
@@ -41,6 +41,8 @@ impl Hosts {
 const API_PATH: &str = "/ws-fapi/v1";
 /// A full socket holds the deciding thread no longer than this; then the other connection takes the act.
 const SEND_WAIT: Duration = Duration::from_millis(5);
+/// A state whose write failed is written again this often.
+const DISK_AGAIN: Duration = Duration::from_millis(100);
 /// A list without an answer is dropped after this, its connection with it.
 const LIST_WAIT: Duration = Duration::from_secs(2);
 
@@ -348,19 +350,33 @@ impl Disk {
         thread::Builder::new()
             .name("bot-state".into())
             .spawn(move || {
-                while let Ok(mut state) = states.recv() {
+                // the state whose write failed: tried again until written or a newer one comes
+                let mut failed: Option<State> = None;
+                loop {
+                    let next = match failed {
+                        None => states.recv().ok(),
+                        Some(old) => match states.recv_timeout(DISK_AGAIN) {
+                            Ok(newer) => Some(newer),
+                            Err(RecvTimeoutError::Timeout) => Some(old),
+                            Err(RecvTimeoutError::Disconnected) => None,
+                        },
+                    };
+                    let Some(mut state) = next else {
+                        break;
+                    };
                     while let Ok(newer) = states.try_recv() {
                         state = newer;
                     }
-                    // a failed write is tried again with the next change
                     let coins = coins.lock().unwrap_or_else(PoisonError::into_inner);
                     if over.load(Ordering::Relaxed) {
                         break;
                     }
                     let written = state::save(&own, &state, &coins);
-                    if let Err(e) = &written {
+                    // said once a row of failures
+                    if let (Err(e), None) = (&written, failed) {
                         say!("ALARM: the state is not on disk: {e}");
                     }
+                    failed = written.is_err().then_some(state);
                     tell.store(written.is_ok(), Ordering::Relaxed);
                 }
             })?;
