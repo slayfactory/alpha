@@ -210,7 +210,8 @@ stick win 72 - 76 %. Why it does not win: a resting order cannot know whether th
 
 **Not checked:** no second reader; the exit model has no book; H-650's turning on (first print at the level) and its 1 s life are
 our reading of the exchange's order, its page not opened; H-649's refusal is judged by the last print, not the quotes (spec 6.3).
-Data: `exchange-queue/entries.tsv`, `entries-full.tsv`, `entries-count.tsv`; glue `tools/p42/tk1129/xent.sh` (srv, 22 min).
+Data: `exchange-queue/entries.tsv`, `entries-full.tsv`, `entries-count.tsv`; glue `tools/p42/tk1129/xent.sh` (srv, 22 min). Run again on the
+CI-green head `65b475cf1`: every row the same.
 
 **Next:** on February - July only, count whether anything known at the fill (the speed of the fall from 4 % to the level, the
 prints in it) tells a flying fill from one at the end in H-649; H-650 is not worth another cell as it is.
