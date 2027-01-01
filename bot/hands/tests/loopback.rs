@@ -548,3 +548,45 @@ fn a_hanging_list_holds_no_connection() {
         "{failed:?}"
     );
 }
+
+/// A list that hangs holds no question about the exchange's time: a stop refused for its stamp waits for that answer.
+#[test]
+fn a_hanging_list_holds_no_time() {
+    let (port, tls) = server(|mut t| {
+        let head = request(&mut t).unwrap_or_default();
+        if head.contains("/fapi/v1/time") {
+            let body = r#"{"serverTime":1}"#;
+            let n = body.len();
+            let _ = write!(t, "HTTP/1.1 200 OK\r\nContent-Length: {n}\r\n\r\n{body}");
+            let _ = t.flush();
+        }
+        std::thread::sleep(Duration::from_secs(60));
+    });
+    let host = ("127.0.0.1".to_string(), port);
+    let hosts = Hosts {
+        api: host.clone(),
+        stream: host.clone(),
+        rest: host,
+        tls,
+    };
+    let mut m = Maker::start(hosts, b"MADEUPKEY").unwrap();
+    let list = Text::new(b"/fapi/v1/openOrders?x").unwrap();
+    let time = Text::new(b"/fapi/v1/time").unwrap();
+    let t = Instant::now();
+    assert!(m.want(Want::Get(List::OpenOrders, list, 1)));
+    assert!(m.want(Want::Rest {
+        post: false,
+        path: time,
+        key: 1 << 30,
+        at_ms: 0,
+        queued: t,
+    }));
+    let mut told = None;
+    while told.is_none() && t.elapsed() < Duration::from_secs(10) {
+        std::thread::sleep(Duration::from_millis(5));
+        if let Some(Got::Rest { .. }) = m.got() {
+            told = Some(t.elapsed());
+        }
+    }
+    assert!(told.is_some_and(|d| d < Duration::from_secs(1)), "{told:?}");
+}

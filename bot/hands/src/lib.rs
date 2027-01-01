@@ -1063,7 +1063,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                     }
                     Want::Get(_, _, round) => {
                         self.desk.pause(retry_after_ms, now.mono);
-                        if round == stops::AUDIT_STOPS {
+                        if self.desk.resting.listing.map(stops::round_of) == Some(round) {
                             self.desk.not_audited();
                         }
                         self.desk.account.not_before(now.mono + wait);
@@ -1078,7 +1078,11 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
 
     fn list(&mut self, list: List, round: Ns, body: &[u8], now: Tick) {
         // an answer to a round that was given up says nothing
-        let audit = round == stops::AUDIT_STOPS || round == AUDIT_MODE;
+        let stops = stops::is_stops(round) && round != AUDIT_MODE;
+        if stops && self.desk.resting.listing.map(stops::round_of) != Some(round) {
+            return;
+        }
+        let audit = stops || round == AUDIT_MODE;
         if !audit && self.desk.account.round.is_none_or(|r| r.asked != round) {
             return;
         }

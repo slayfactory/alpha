@@ -32,6 +32,8 @@ first trade (run `prepare` again for it, the bot stopped).
    exchange's own list; (x) a `countdownCancelAll` let run out: the resting order goes, the stop stays; (xi) flat, no stop left.
    Whether the real countdown leaves the stop alone is known only from this run. Everything said is in `drill/drill-*.log`.
    **Then stop the safety program and start it with `--clear-the-fired-mark`.**
+   **How old the exchange's list of stops is:** the terminal (not the file) says for each stop `stop of coin N: on the list asked
+   M ms after taken`, or `not on the list asked M ms after taken` first; M near 1 000 with no `not` = the list is under 1 s old.
 7. Kill and restart. In one line. `--leave-a-lot` sends no pulse, so no safety program sells that long: until the start of the
    next command only its stop, 10 % off, holds it. The line kills the safety program to start it with a cleared mark: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --leave-a-lot --dir leave
    --send-orders-to-the-real-exchange; pkill -KILL -x alpha-bot-guard`. A long of 20 $ stays open with its stop. Start the safety

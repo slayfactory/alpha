@@ -1,11 +1,11 @@
 //! The real [`Maker`](crate::link::Maker) and the disk: threads of their own, so that nothing that waits is on the deciding one.
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, SyncSender};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use alpha_bot_net::conn::Conn;
 use alpha_bot_net::http::Client;
@@ -43,6 +43,8 @@ const API_PATH: &str = "/ws-fapi/v1";
 const SEND_WAIT: Duration = Duration::from_millis(5);
 /// A state whose write failed is written again this often.
 const DISK_AGAIN: Duration = Duration::from_millis(100);
+/// A write under way longer than this counts as failed: a disk that stands still says nothing.
+const DISK_LATE: Duration = Duration::from_secs(1);
 /// A list without an answer is dropped after this, its connection with it.
 const LIST_WAIT: Duration = Duration::from_secs(2);
 
@@ -109,11 +111,12 @@ impl Rest {
     }
 }
 
-/// Connections are made by one thread, lists asked by another, what rests sent by [`lane::CONNECTIONS`] more: none waits
-/// behind another.
+/// Connections are made by one thread, lists asked by another, the exchange's time by a third, what rests sent by
+/// [`lane::CONNECTIONS`] more: none waits behind another.
 pub struct Maker {
     connect: SyncSender<Want>,
     lists: SyncSender<Want>,
+    time: SyncSender<Want>,
     rest: Arc<Rest>,
     got: Receiver<Got<Conn>>,
 }
@@ -130,13 +133,19 @@ impl Maker {
     pub fn start(hosts: Hosts, api_key: &[u8]) -> std::io::Result<Maker> {
         let (connect, to_connect) = sync_channel::<Want>(16);
         let (lists, to_list) = sync_channel::<Want>(64);
+        let (time, to_ask) = sync_channel::<Want>(4);
         let (give, got) = sync_channel::<Got<Conn>>(64);
         // the names are asked now, not when there is something to sell
         for (host, port) in [&hosts.api, &hosts.stream, &hosts.rest] {
             let _ = alpha_bot_net::addr::of(host, *port);
         }
         let header = format!("{KEY_HEADER}: {}\r\n", String::from_utf8_lossy(api_key));
-        for (name, asked) in [("bot-connect", to_connect), ("bot-lists", to_list)] {
+        let asks = [
+            ("bot-connect", to_connect),
+            ("bot-lists", to_list),
+            ("bot-time", to_ask),
+        ];
+        for (name, asked) in asks {
             let (hosts, header, give) = (hosts.clone(), header.clone(), give.clone());
             thread::Builder::new().name(name.into()).spawn(move || {
                 let mut rest: Option<Client> = None;
@@ -160,6 +169,7 @@ impl Maker {
         Ok(Maker {
             connect,
             lists,
+            time,
             rest,
             got,
         })
@@ -316,7 +326,8 @@ impl crate::link::Maker for Maker {
                 self.rest.wake.notify_one();
                 return taken;
             }
-            Want::Get(..) | Want::Rest { .. } => &self.lists,
+            Want::Get(..) => &self.lists,
+            Want::Rest { .. } => &self.time,
             Want::Api(_) | Want::Stream(_) => &self.connect,
         };
         to.try_send(what).is_ok()
@@ -336,6 +347,10 @@ pub struct Disk {
     dir: PathBuf,
     /// The last write is done: the thread writes no older state over it.
     closed: Arc<AtomicBool>,
+    /// The clock of `writing`.
+    from: Instant,
+    /// Since when a write is under way, ns of `from`; 0 = none.
+    writing: Arc<AtomicU64>,
 }
 
 impl Disk {
@@ -347,6 +362,8 @@ impl Disk {
         let coins = names.clone();
         let closed = Arc::new(AtomicBool::new(false));
         let (over, own) = (closed.clone(), dir.clone());
+        let writing = Arc::new(AtomicU64::new(0));
+        let (from, since) = (Instant::now(), writing.clone());
         thread::Builder::new()
             .name("bot-state".into())
             .spawn(move || {
@@ -371,6 +388,8 @@ impl Disk {
                     if over.load(Ordering::Relaxed) {
                         break;
                     }
+                    let begun = u64::try_from(from.elapsed().as_nanos()).unwrap_or(u64::MAX);
+                    since.store(begun.max(1), Ordering::Release);
                     let written = state::save(&own, &state, &coins);
                     // said once a row of failures
                     if let (Err(e), None) = (&written, failed) {
@@ -378,6 +397,8 @@ impl Disk {
                     }
                     failed = written.is_err().then_some(state);
                     tell.store(written.is_ok(), Ordering::Relaxed);
+                    // after its word: a late write that failed is never seen as sound
+                    since.store(0, Ordering::Release);
                 }
             })?;
         Ok(Disk {
@@ -386,6 +407,8 @@ impl Disk {
             names,
             dir,
             closed,
+            from,
+            writing,
         })
     }
 
@@ -406,8 +429,15 @@ impl Disk {
         self.states.try_send(*state).is_ok()
     }
 
-    /// Did the last write succeed?
+    /// Did the last write succeed, and is the one under way not late?
     pub fn healthy(&self) -> bool {
-        self.well.load(Ordering::Relaxed)
+        let since = self.writing.load(Ordering::Acquire);
+        let late = since > 0
+            && self
+                .from
+                .elapsed()
+                .saturating_sub(Duration::from_nanos(since))
+                > DISK_LATE;
+        !late && self.well.load(Ordering::Relaxed)
     }
 }
