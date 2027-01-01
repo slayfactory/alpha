@@ -1,17 +1,17 @@
 # TK-1129 verifier: the second build of the night, 1 January 2027
 
-**Interim, parts 1 - 3, no LAND yet.** Parts 1 and 2 may land as they are. Part 3 needs the repairs A, B and C of `kb/task/TK-1129/night-repairs.diff.txt`; it applies to the night head `d7492af5a`, is formatted, and is **not compiled and its tests have not run**.
+**LAND `t3/tk1129-night` @ `fab8f4f7297e127a37c86f52753f666dd0c65453`.** GC and Quality are green on exactly this head (runs 53187922457, 53187922559). All three settings may be on tonight (part 4). Parts 1 - 3 were read before the join; the repairs A - C asked for there are in.
 
 - Scope vs owner words: «Почему 3 40 а не через час например» · «Ищи что то»: a line log, a setting of the lines, the step of D-2, a dummy that measures the exchange's own trigger. No rule of an entry or an exit is changed; the step of D-2 opens trading after midnight where there was none.
 - Speed first: n/a — reading only.
-- How checked: reading of the diffs and the CI result of each head; one read-only look at srv's copy of the probe's log. Nothing built or run.
+- How checked: reading of the diffs and the CI result of each head; read-only looks at srv's copies of the probe's log and of today's live files. Nothing built or run by me. The merge into master gives exactly the tree that CI tested.
 
 | part | head | GC, Quality | word |
 |---|---|---|---|
 | 1 line log | `1e7be4085` | green, green | may land |
 | 2 step of D-2 | `1e7be4085` | green, green | may land |
 | 3 trigger dummy | `060ead461` | green, green | repairs A - C |
-| the join | `d7492af5a` | both running at 22:31 | not read as a whole; holds 1, 2, 3, quiet and mechanics; lacks repair A |
+| 4 the join | `fab8f4f72` | green, green | **LAND** |
 
 ## 1. Line log and `lines`
 - Setting absent: every line asks for the same coins as now, nothing is dropped. New are counts per print in the first thread, one pass a second over them, and the file `lines-DATE.tsv`, which is written with the setting absent too.
@@ -45,3 +45,28 @@
 - **B** (`bot/hands/src/lane.rs`, `take`): one trigger dummy in the air at most, so one connection is always the stops'. With a test.
 - **C** (`bot/hands/src/trigger.rs`): a cancel without an answer, or refused, goes again each 2 s, five in all; none goes, and no dummy is sent, while the exchange has asked for a pause (429, 418); a 5xx to the `POST` no longer counts as a refusal. No test of its own yet.
 - Optional, not in the patch: `cancel_all` could cancel the dummies at a clean stop; the program may end before the lane sends them, so the gain is doubtful.
+
+## 4. The night head `fab8f4f72`
+- **The repairs** stand in it byte for byte as given (`diff` of the three code files against the patch: empty). The later three commits touch tests and one page only.
+- **The joins:** it holds all of line log, dummies, mechanics, quiet and the trigger dummies. Every place resolved by hand was read: the 15 settings keys and their order; the files of the day, all opened, counted and flushed; the trigger dummy moved from the order connections to the REST lane. No conflict was settled by dropping a side, but for the dummies' word enum, lost in `343a481a6` and put back in `d7492af5a`.
+- **The trading path since the build that runs (`ba5c29b6d`)**, both new settings absent: one test for "no trigger" an event; a position word of 0 no longer goes to a dummy; a filled dummy hides 10 s. Real orders are sent as before. The guard's own code is not touched: its program need not be replaced.
+- **The Live-level test** is in `bot/live/tests/road.rs`: 1.2 s of prints and a fall of 4.1 % through `Core::on`, 0 requests with no setting, 1 with it. It failed on the two heads before for its own made exchange (no margin list), on the proof branch too, so those runs prove nothing of the call. **Now they do:** `ok` on this head; on the proof branch `b51402dd0`, which differs by that one line only, it alone fails: 0 requests where 1 is due, with entries open and the move seen.
+
+### The three settings for tonight
+| setting | word | why |
+|---|---|---|
+| `dummies 200` | **yes** | it runs so since 17:55 UTC: 4 sent in 94 minutes, 4 expired, 0 filled, 0 refused; the day's cap is far |
+| `lines full+ours` | **yes** | needs `--conns 2` (the program runs with 2). Until 16:20 UTC today both lines heard all 833 coins on this machine, so the load is known and under that. In the day's 428 minutes, the busiest of 463 552 prints included: 0 records lost, 0 prints missing, our own part 7.4 ms at worst (47 ms in the first minute of the first start) |
+| `trigger_dummies 200` | **yes** | 5 - 25 $ each, one a coin, 8 alive at most, behind the real stops on the lane. New to the exchange is only `IOC` on a conditional order: refused twice, they end by themselves |
+
+- **The one thing to know of the full line:** the exchange cut connection 0 twice today in a rush (14:34:47, 15:00:31 UTC, `TLS closed by the other end`), when both heard all coins; it was back in 1 s and the other line covered it: 0 prints missing. Since both hear ours only (16:20) no cut, but no rush either, so it is not known whether fewer coins help.
+- **Memory:** 70 MB was measured for the old build, both lines with all coins. The new record's ring adds up to 25 MB once it has gone round, about 5 - 7 minutes after the start at today's 40 000 - 50 000 prints a minute (estimate by reading). The machine has 943 MB and 2 GB swap; the peak is the warm-up, and it is as before.
+- **Way back:** the build of 17:55 does not know `lines` and `trigger_dummies` and will not start with them in the file. Take both lines out before going back to it.
+
+### The first 10 minutes
+1. `live.log`: `833 coins, 48x listened to, 2 connections, spin false, the first hears every contract`. `events`: `start` with the right commit, both connections `Up`, `entries open` at the next whole minute.
+2. `lines-2027-01-01.tsv`: two rows a second, `full` and `ours`; `full` has more prints; `sock_p99_us` well under 1 000; `reconnects` 0.
+3. `minutes-2027-01-01.tsv`: `ring_lost`, `bad`, `unknown`, `missing` 0; `inside_p99_us` mostly 170 - 300 as tonight; `prints` as tonight (40 000 - 50 000), for the foreign ones are not counted there.
+4. `events`: no `DummiesOff`, `DummyFilled`, `DummyStuck`.
+5. Memory of the program under 120 MB and swap not growing after the warm-up (`free -m` twice, 5 minutes apart).
+6. `trigger-dummies-2027-01-01.tsv` may not be there yet: a move of 4 % is rare, and no file means no move. At the first line with `why` = `-`: status `expired` (triggered) or `canceled` (not triggered in 2 s), `code` 0. If the first says `refused`, take its `code` and the setting out; nothing else is harmed.
