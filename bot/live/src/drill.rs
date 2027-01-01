@@ -472,6 +472,8 @@ where
                 Told::Answer(a) => self.answers.push(a),
                 // the first pulse has not been answered yet at a start
                 Told::Alarm(Trouble::Fenced) if !self.started => {}
+                // another contract's leverage (a share, a coin never prepared) is not this drill's; its own is read in (i)
+                Told::Alarm(Trouble::Mode(c)) if c != self.plan.coin => {}
                 Told::Alarm(what) => self.alarms.push(what),
                 Told::Position { .. } => {}
                 // the drill reads the positions itself

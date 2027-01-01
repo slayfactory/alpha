@@ -20,6 +20,8 @@ exchange), then `( echo APIKEY; cat ed.pem ) > bot.key; chmod 600 bot.key; rm ed
 `prepare` (step 5); a coin whose maximum is under 10x is not traded. The live bot reads `symbolConfig` and the brackets: a coin that is otherwise takes
 no entry (one `Mode(coin)` alarm), the others do; a new listing comes with the exchange's default and passes the same check before its
 first trade (run `prepare` again for it, the bot stopped).
+Seen on 1 January 2027: `prepare` set 510 crypto perpetuals (0 refused), the shares and other contracts of the exchange's list stay as they
+were, so every start says one `Mode(coin)` that names the first of them. It is no fault: they are never traded.
 
 **Commands, from an empty machine:**
 1. `apt install build-essential git curl chrony`, rustup; `git clone`; `cargo build --release -p alpha-bot-live -p alpha-bot-guard`.
