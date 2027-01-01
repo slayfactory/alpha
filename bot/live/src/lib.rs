@@ -6,6 +6,7 @@
 //! makes connections, reads `exchangeInfo` and measures the clock's offset against the exchange.
 
 pub mod address;
+pub mod away;
 pub mod blind;
 pub mod core;
 pub mod disk;

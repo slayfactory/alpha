@@ -480,6 +480,11 @@ impl<D: Depth> Bot<D> {
         self.risk = risk;
     }
 
+    /// A result the core did not book goes to the brake (14): a sale by the guard or a resting stop, or what a restart closed.
+    pub fn brake_takes(&mut self, usd: Usd) {
+        self.risk.beside(&self.set.size, usd);
+    }
+
     /// New orders are numbered after `last`: the numbers of an earlier run's orders are not used again (the hands give it at the start).
     pub fn set_last_id(&mut self, last: u32) {
         self.ids.0 = self.ids.0.max(last);

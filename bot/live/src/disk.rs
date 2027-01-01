@@ -445,7 +445,17 @@ impl Disk {
             What::Refused => "refused",
             What::Fill => "fill",
             What::Exit => "exit",
+            What::Held => "held",
+            What::Unfilled => "unfilled",
+            What::Sold => "sold",
         };
+        // a refusal says the exchange's code
+        let code = if r.code == 0 {
+            String::new()
+        } else {
+            r.code.to_string()
+        };
+        let flags = if r.code == 0 { r.flags } else { code.as_str() };
         file.line(format_args!(
             "0\t{}\t{}\t{kind}\t{}\t{}\t{}\t1\t{}\t{}\t{}\t{}\t{}",
             self.name(r.coin),
@@ -457,7 +467,7 @@ impl Disk {
             eight(r.step),
             eight(r.lot),
             eight(r.usd),
-            r.flags
+            flags
         ))?;
         file.out.flush()?;
         self.closed_bytes += file.bytes;
@@ -470,6 +480,17 @@ impl Disk {
             Rec::Note { note, why, at_ns } => self.note(note, why, at_ns),
             Rec::Risk(r) => crate::risk::save(&self.dir, &r),
             Rec::Row(r) => self.row(r),
+            Rec::WouldShut {
+                quickest_ns,
+                error_ns,
+                at_ns,
+            } => {
+                let quickest = quickest_ns.map(|q| q as f64 / 1e6);
+                let error = error_ns as f64 / 1e6;
+                self.day(at_ns)?.events.line(format_args!(
+                    "{at_ns}\tclock\tentries would be closed: quickest print of the last minute {quickest:?} ms, offset within {error:.2} ms"
+                ))
+            }
             Rec::Clock {
                 sound,
                 quickest_ns,

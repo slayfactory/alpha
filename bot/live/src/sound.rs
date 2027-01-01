@@ -7,6 +7,32 @@ const QUICKEST_MOST_NS: i64 = 4_000_000;
 const OFFSET_NS: i64 = 180_000_000_000;
 const MINUTE_NS: i64 = 60_000_000_000;
 
+/// A round trip over this may be 2 ms wrong: no better than a shorter one before it, for [`KEPT_NS`].
+const POOR_NS: i64 = 4_000_000;
+const KEPT_NS: i64 = 600_000_000_000;
+
+/// One measured offset: (exchange's clock less ours), the round trip it was read on, and when.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Trip {
+    pub offset_ns: i64,
+    pub rtt_ns: i64,
+    pub at_ns: i64,
+}
+
+/// The offset to use once `new` is read, and whether it counts as read now. A trip over 4 ms never replaces a better one younger
+/// than 10 min; the better one counts as read again if the two agree within the new trip's half.
+pub fn keep(best: Option<Trip>, new: Trip) -> (Trip, bool) {
+    match best {
+        Some(b)
+            if new.rtt_ns > POOR_NS && b.rtt_ns < new.rtt_ns && new.at_ns - b.at_ns < KEPT_NS =>
+        {
+            let agree = (new.offset_ns - b.offset_ns).abs() <= new.rtt_ns / 2;
+            (b, agree)
+        }
+        _ => (new, true),
+    }
+}
+
 #[derive(Default)]
 pub struct Sound {
     minute: i64,
@@ -42,6 +68,26 @@ impl Sound {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_poor_trip_does_not_replace_a_better_young_one() {
+        let trip = |offset_ms: i64, rtt_ms: i64, minute: i64| Trip {
+            offset_ns: offset_ms * 1_000_000,
+            rtt_ns: rtt_ms * 1_000_000,
+            at_ns: minute * MINUTE_NS,
+        };
+        let good = trip(7, 1, 100);
+        assert_eq!(keep(None, good), (good, true));
+        // 4.5 ms: the good one stays; confirmed if they agree
+        assert_eq!(keep(Some(good), trip(8, 5, 101)), (good, true));
+        assert_eq!(keep(Some(good), trip(11, 5, 101)), (good, false));
+        // under the poor mark, a shorter one, or a good one older than 10 min: the new one
+        for new in [trip(8, 4, 101), trip(8, 5, 110)] {
+            assert_eq!(keep(Some(good), new), (new, true));
+        }
+        let shorter = trip(8, 5, 101);
+        assert_eq!(keep(Some(trip(7, 6, 100)), shorter), (shorter, true));
+    }
 
     #[test]
     fn entries_go_only_with_a_short_round_trip_and_a_quickest_print_of_0_to_4_ms() {

@@ -154,6 +154,12 @@ fn the_record_has_the_send_every_fill_and_every_closed_piece() {
     let flags: Vec<_> = of(What::Exit).map(|r| r.flags).collect();
     assert_eq!(flags, ["take", "market colour"], "{rows:?}");
     assert!(of(What::Exit).all(|r| r.usd != 0 && r.ms > send.ms && r.px > 0));
+    // every order the core gave has its last row
+    let tally = r.core.tally();
+    assert!(
+        tally.acts >= 3 && tally.acts == tally.ends,
+        "{tally:?} {rows:?}"
+    );
 }
 
 fn counts(late_ms: Option<i64>, delay_ms: i64) -> (u32, u32) {

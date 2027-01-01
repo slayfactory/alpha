@@ -39,6 +39,9 @@ const REPLY_MS: i64 = 5_000;
 /// An entry that waits to be filled moves to the new price this often, and gives up after this long.
 const REPRICE_MS: i64 = 10_000;
 const FILL_MS: i64 = 600_000;
+/// A post-only entry the exchange refused: the pause before the new price, and how many in a row end the drill.
+const POST_ONLY_PAUSE_MS: i64 = 1_000;
+const POST_ONLY_TRIES: u32 = 5;
 /// The ids of the questions that measure the road: orders that do not exist.
 const ASK_FROM: u32 = 900_000;
 const QUESTIONS: u32 = 20;
@@ -471,6 +474,8 @@ where
                 Told::Alarm(Trouble::Fenced) if !self.started => {}
                 Told::Alarm(what) => self.alarms.push(what),
                 Told::Position { .. } => {}
+                // the drill reads the positions itself
+                Told::Sold(_) => {}
             }
         }
         // the stop of a side held, the countdown of what rests
@@ -865,6 +870,7 @@ where
     fn open(&mut self, sides: &[Side]) -> Result<(), String> {
         let end = self.now() + FILL_MS * NS_IN_MS;
         let mut want: Vec<(Side, Qty)> = Vec::new();
+        let mut refused = 0;
         loop {
             let (bid, ask) = self.book()?;
             let tick = self.plan.tick;
@@ -901,13 +907,28 @@ where
                 return Err("a cancel was not heard of".into());
             }
             for &id in &out {
-                // refused as post-only: the price moved, the next round asks again
                 if let Some(code) = self.about(id).find_map(|s| match s {
                     Said::Rejected { code } => Some(code),
                     _ => None,
                 }) {
                     return Err(format!("an entry was refused with code {code}"));
                 }
+            }
+            // refused as post-only: the price moved. A pause and a new price, not at once again
+            if out
+                .iter()
+                .any(|&id| self.about(id).any(|s| s == Said::Refused))
+            {
+                refused += 1;
+                if refused >= POST_ONLY_TRIES {
+                    return Err(format!(
+                        "{refused} entries in a row were refused as post-only (-5022): the price leaves no room inside the \
+                         spread, take a quieter coin"
+                    ));
+                }
+                self.until(POST_ONLY_PAUSE_MS, |_| false);
+            } else {
+                refused = 0;
             }
             if self.now() >= end {
                 return Err("the entries were not filled in 10 minutes: take a busier coin".into());

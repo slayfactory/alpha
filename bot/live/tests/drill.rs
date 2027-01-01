@@ -50,6 +50,8 @@ enum Spoil {
     OtherStop,
     /// (x): the countdown is taken and never runs out.
     CountdownDead,
+    /// (v): from the crossing step on every post-only is refused.
+    PostOnlyAlways,
 }
 
 struct World {
@@ -60,6 +62,9 @@ struct World {
     replies: RefCell<VecDeque<Reply>>,
     guard: RefCell<Guard<GuardRest>>,
     fired: Cell<u32>,
+    /// The made time of each post-only refused, once the crossing step has had its own.
+    refused: RefCell<Vec<i64>>,
+    crossed: Cell<bool>,
 }
 
 struct GuardRest(
@@ -103,6 +108,8 @@ fn world(spoil: Spoil) -> Rc<World> {
         x: RefCell::new(x),
         now: Cell::new(START_MS * NS_IN_MS),
         spoil: Cell::new(spoil),
+        refused: RefCell::new(Vec::new()),
+        crossed: Cell::new(false),
         beats: RefCell::default(),
         replies: RefCell::default(),
         guard: RefCell::new(Guard::new(
@@ -190,6 +197,24 @@ impl Link for FakeLink {
             ));
             return Ok(());
         }
+        if self.w.spoil.get() == Spoil::PostOnlyAlways
+            && self.w.crossed.get()
+            && text.contains("\"timeInForce\":\"GTX\"")
+        {
+            let id = text
+                .split("\"id\":\"")
+                .nth(1)
+                .and_then(|r| r.split('"').next());
+            self.w
+                .refused
+                .borrow_mut()
+                .push(self.w.now.get() / NS_IN_MS);
+            self.made.push_back(format!(
+                r#"{{"id":"{}","status":400,"error":{{"code":-5022,"msg":"made"}}}}"#,
+                id.unwrap()
+            ));
+            return Ok(());
+        }
         self.w.x.borrow_mut().send(conn, text);
         Ok(())
     }
@@ -229,6 +254,9 @@ impl Link for FakeLink {
             }
             if text.contains("\"id\":\"q900003\"") && self.w.spoils(Spoil::RoadCode) {
                 text = text.replace("-2013", "-1021");
+            }
+            if text.contains("-5022") {
+                self.w.crossed.set(true);
             }
             if text.contains("-5022") && self.w.spoils(Spoil::OtherCode) {
                 text = text.replace("-5022", "-2010");
@@ -295,7 +323,9 @@ impl Maker for FakeMaker {
                 let (status, code) = if path == alpha_bot_net::skew::PATH {
                     (200, self.w.x.borrow().now)
                 } else {
-                    let status = self.w.x.borrow_mut().rest(method, &path).0;
+                    // the real maker stamps and signs as it sends
+                    let signed = format!("{path}timestamp=1&signature=made");
+                    let status = self.w.x.borrow_mut().rest(method, &signed).0;
                     (status, if status == 200 { 0 } else { -1 })
                 };
                 Got::Rest {
@@ -551,4 +581,20 @@ fn a_lot_left_open_is_told_to_the_next_start() {
         hands.rest(tick(w.now.get()));
     }
     assert!(hands.settled() && told > 0, "the long is not told");
+}
+
+/// A post-only refused again and again: a second between tries, five of them, then the drill says so and ends flat.
+#[test]
+fn a_refused_post_only_waits_a_second_and_is_given_up_after_five() {
+    let r = drill(Spoil::PostOnlyAlways);
+    let why = r.result.clone().expect_err("a difference");
+    assert!(
+        why.starts_with("(v) DIFFERENT: ") && why.contains("-5022"),
+        "{why}"
+    );
+    let at = r.w.refused.borrow().clone();
+    // two sides of a step may be refused in one round
+    assert!((5..=10).contains(&at.len()), "{at:?}");
+    assert!(at[at.len() - 1] - at[0] >= 4_000, "{at:?}");
+    assert!(r.w.x.borrow().flat(), "{:#?}", r.lines);
 }

@@ -3,13 +3,13 @@
 
 use alpha_bot::main_loop::{Bot, Core, Depth};
 use alpha_bot::size::Risk;
-use alpha_bot::types::{Event, Note, Ns, OrderId, Out, Said, Timed, NS_IN_MS};
+use alpha_bot::types::{Event, Note, Ns, OrderId, Out, Said, Timed, Usd, NS_IN_MS};
 use alpha_bot_wire::send::urgent;
 
 use crate::link::Maker;
 use crate::pulse::Pulse;
 use crate::state::State;
-use crate::{Hands, Tick, Told, Trouble};
+use crate::{Hands, Sold, Tick, Told, Trouble};
 
 /// What the hands need of the core besides its events.
 pub trait Driven: Core {
@@ -18,6 +18,12 @@ pub trait Driven: Core {
     fn set_last_id(&mut self, last: u32);
     /// Is order `id` over for the core?
     fn dead(&self, id: OrderId) -> bool;
+    /// The hands did not send order `id`: told before the core hears of it.
+    fn held_back(&mut self, _id: OrderId, _why: &'static str) {}
+    /// The $ result by the price of what closing order `id` has filled, told before the core hears of the fill.
+    fn realized(&mut self, _id: OrderId, _usd: Usd) {}
+    /// Coins closed by no order of the core's.
+    fn sold(&mut self, _sold: Sold) {}
 }
 
 impl<D: Depth> Driven for Bot<D> {
@@ -110,11 +116,23 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
                     stamp_ms,
                     asked,
                 },
+                Told::Sold(sold) => {
+                    self.core.sold(sold);
+                    continue;
+                }
                 Told::Alarm(what) => {
                     record.alarm(what, now.at);
                     continue;
                 }
             };
+            if let Told::Answer(a) = told {
+                if let Some(why) = self.hands.why_held(a.id) {
+                    self.core.held_back(a.id, why);
+                }
+                if let Some(usd) = self.hands.realized(a.id) {
+                    self.core.realized(a.id, usd);
+                }
+            }
             self.event(Timed { at: now.at, ev }, now.mono, record);
             if let Told::Answer(a) = told {
                 // only the core's word lets the count forget an order the exchange does not know

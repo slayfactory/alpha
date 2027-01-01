@@ -186,6 +186,12 @@ pub struct Risk {
 }
 
 impl Risk {
+    /// A result of coins that no lot of the core's carried out.
+    pub fn beside(&mut self, set: &Settings, result: Usd) {
+        self.brake.closed(result, set.deposit);
+        self.judge(set.deposit);
+    }
+
     /// A piece closed. `sent` = the $ its order went out at, `paper` = what it would have gone out at without the launch rule: the count
     /// goes on as if that had been sent.
     pub fn piece(&mut self, set: &Settings, result: Usd, sent: Usd, paper: Usd) {

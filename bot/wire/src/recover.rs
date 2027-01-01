@@ -179,6 +179,40 @@ pub fn countdown(w: &Writer, symbol: &crate::Symbol, ms: u64, out: &mut Vec<u8>)
     });
 }
 
+/// `GET`: the account's trades of one coin from `since_ms` on.
+pub fn trades_since(
+    w: &Writer,
+    symbol: &crate::Symbol,
+    since_ms: u64,
+    now_ms: u64,
+    out: &mut Vec<u8>,
+) {
+    signed(w, b"/fapi/v1/userTrades", now_ms, out, |q| {
+        q.put(b"startTime=");
+        num::put_int(q, since_ms);
+        q.put(b"&limit=");
+        num::put_int(q, PAGE);
+        q.put(b"&");
+        put_symbol(q, symbol);
+    });
+}
+
+/// `GET`: one order by the exchange's own number: whose it was is in its `clientOrderId`.
+pub fn order_by_number(
+    w: &Writer,
+    symbol: &crate::Symbol,
+    number: u64,
+    now_ms: u64,
+    out: &mut Vec<u8>,
+) {
+    signed(w, b"/fapi/v1/order", now_ms, out, |q| {
+        q.put(b"orderId=");
+        num::put_int(q, number);
+        q.put(b"&");
+        put_symbol(q, symbol);
+    });
+}
+
 /// `GET`: the margin mode and the leverage of every coin.
 pub fn symbol_config(w: &Writer, now_ms: u64, out: &mut Vec<u8>) {
     signed(w, b"/fapi/v1/symbolConfig", now_ms, out, |_| {});

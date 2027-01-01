@@ -15,6 +15,7 @@ use alpha_bot_hands::state::State;
 use alpha_bot_hands::ACCEPT_FLAG;
 use alpha_bot_hands::{keys, state, Hands};
 use alpha_bot_live::address::Address;
+use alpha_bot_live::away;
 use alpha_bot_live::clock::{now_ns, process_cpu_ns};
 use alpha_bot_live::core::{Dry, LiveCore, NoCore};
 use alpha_bot_live::disk::Disk;
@@ -29,7 +30,7 @@ use alpha_bot_live::preflight::{self, SELL_FLAG};
 use alpha_bot_live::prepare::{Prepare, PACE_MS};
 use alpha_bot_live::ring::{ring, Producer};
 use alpha_bot_live::risk;
-use alpha_bot_live::settings::{Settings, REAL_FLAG};
+use alpha_bot_live::settings::{Settings, CLOCK_RTT_MS, REAL_FLAG};
 use alpha_bot_live::slow::{list, offset, small_market_lot, Contract, Slow};
 use alpha_bot_live::warm::Warm;
 use alpha_bot_wire::{Coins, Writer};
@@ -146,11 +147,16 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
     // Off unless asked for: a host far from the exchange sends nothing under it.
     let late_ms = a.number("--late-ms")?;
     let risk = risk::load(&o.dir)?;
+    // the clock's gate is judged here as live would, and holds nothing back
+    let rtt = Some((
+        settings.as_ref().map_or(CLOCK_RTT_MS, |s| s.clock_rtt_ms),
+        true,
+    ));
     let size = settings.map_or_else(Default::default, |s| s.size());
     let core = |coins| Ok(Dry::sized(coins, risk, late_ms, size));
     let line = Line::Held(a.number("--hold-ms")?.unwrap_or(HOLD_MS));
     let old_step = !a.has("--no-old-step");
-    drive(&o, address, contracts, core, Some(old_step), line, None)
+    drive(&o, address, contracts, core, Some(old_step), line, rtt)
 }
 
 /// What stands between a command line and an order: the settings file, the key file, and for an address that is not this machine's
@@ -356,6 +362,30 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     let start = state::next_run(saved.as_ref(), now_ms / 1_000);
     let writer = Writer::new(start, keys::load(&key)?);
     let (hedge, held) = preflight::account(&address, &writer, &api_key, &coins, now_ms)?;
+    // what was sold while no bot listened, before the state is laid beside the account
+    let gone = match &saved {
+        Some(s) => {
+            let mut get = preflight::reader(&address, &api_key)?;
+            away::sold(&mut get, &writer, &coins, s, &held, now_ms)?
+        }
+        None => Vec::new(),
+    };
+    if let Some(s) = saved.as_mut().filter(|_| !gone.is_empty()) {
+        let size = settings.size();
+        for g in &gone {
+            println!(
+                "sold while no bot listened: coin {} {:?} by {}, $ {:.2}",
+                g.coin.0,
+                g.side,
+                g.by,
+                g.usd as f64 / 1e8
+            );
+            s.risk.beside(&size, g.usd);
+            // counted once: the next start reads from here
+            s.mark_ms = s.mark_ms.max(g.ms);
+        }
+        state::save(&o.dir, s, &coins)?;
+    }
     if preflight::judge(hedge, &held, &mut saved, a.has(SELL_FLAG))? > 0 {
         if let Some(s) = &saved {
             state::save(&o.dir, s, &coins)?;
@@ -389,9 +419,11 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
             ..Default::default()
         };
         let bot = Bot::new(set, &vec![Rules::default(); room]);
-        Ok(Live::new(room, listed, bot, hands, saved, keep))
+        let mut live = Live::new(room, listed, bot, hands, saved, keep);
+        live.sold_before(&gone);
+        Ok(live)
     };
-    let rtt = Some(settings.clock_rtt_ms);
+    let rtt = Some((settings.clock_rtt_ms, false));
     drive(&o, address, contracts, core, Some(false), Line::Off, rtt)
 }
 
@@ -411,8 +443,8 @@ fn drive<C: LiveCore + Send + 'static>(
     core: impl FnOnce(usize) -> Result<C, Box<dyn Error>>,
     past: Option<bool>,
     line: Line,
-    // live: the longest round trip an offset of the clock is taken from, ms
-    rtt_ms: Option<i64>,
+    // the longest round trip an offset of the clock is taken from, ms, and whether the gate only is written
+    rtt_ms: Option<(i64, bool)>,
 ) -> Result<(), Box<dyn Error>> {
     let (dir, conns, spin, cpu, minutes) = (&o.dir, o.conns, o.spin, o.cpu, o.minutes);
     let names: Vec<String> = contracts.iter().map(|c| c.name.clone()).collect();
@@ -432,7 +464,8 @@ fn drive<C: LiveCore + Send + 'static>(
     shared
         .offset_ns
         .store(offset(&address)?.0, Ordering::Relaxed);
-    if let Some(ms) = rtt_ms {
+    if let Some((ms, only)) = rtt_ms {
+        shared.judged_only.store(only, Ordering::Relaxed);
         shared.rtt_limit_ns.store(ms * 1_000_000, Ordering::Relaxed);
     }
     let (producer, consumer) = ring::<Rec>(RING);
@@ -491,6 +524,7 @@ fn drive<C: LiveCore + Send + 'static>(
         shared: shared.clone(),
         cmds: cmd_tx,
         disk_names: name_tx,
+        best: Default::default(),
     };
     let stopper = shared.clone();
     let until = minutes.map(|m| Instant::now() + Duration::from_secs(60 * m));

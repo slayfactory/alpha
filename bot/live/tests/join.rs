@@ -24,7 +24,7 @@ use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
 use alpha_bot_live::live::{Keep, Live, Waited};
 use alpha_bot_live::parse::Symbols;
 use alpha_bot_live::ring::{ring, Consumer};
-use alpha_bot_live::trades::What;
+use alpha_bot_live::trades::{Row, What};
 use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
 use fake::Exchange;
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
@@ -205,7 +205,9 @@ impl Maker for FakeMaker {
                 let (status, code) = if path == alpha_bot_net::skew::PATH {
                     (200, lock(&self.x).now)
                 } else {
-                    let status = lock(&self.x).rest(method, &path).0;
+                    // the real maker stamps and signs as it sends
+                    let signed = format!("{path}timestamp=1&signature=made");
+                    let status = lock(&self.x).rest(method, &signed).0;
                     (status, if status == 200 { 0 } else { -1 })
                 };
                 Got::Rest {
@@ -376,6 +378,7 @@ struct Told {
     alarms: Vec<Trouble>,
     /// Rows of the record that say a lot of the run before was sold.
     restart_rows: Vec<(What, Qty)>,
+    rows: Vec<Row>,
 }
 
 /// The program's first thread with `C` in it, its feed, the exchange and the safety program, one millisecond at a time.
@@ -459,8 +462,11 @@ impl<C: LiveCore> World<C> {
                     ..
                 } => self.told.closed += 1,
                 Rec::Alarm { what, .. } => self.told.alarms.push(what),
-                Rec::Row(r) if r.flags == "market restart" => {
-                    self.told.restart_rows.push((r.what, r.qty));
+                Rec::Row(r) => {
+                    if r.flags == "market restart" {
+                        self.told.restart_rows.push((r.what, r.qty));
+                    }
+                    self.told.rows.push(r);
                 }
                 _ => {}
             }
@@ -611,6 +617,27 @@ impl<C: LiveCore> World<C> {
             .collect();
         assert!(x.flat(), "{kinds:?} {:?}", self.told.alarms);
         assert!(self.fired == 0 && x.guard_orders == 0, "the guard sold");
+        drop(x);
+        self.assert_every_order_in_one_row();
+    }
+
+    /// Each order the core gave has its last row, and one only: filled, not filled, refused or held back.
+    fn assert_every_order_in_one_row(&self) {
+        let rows = &self.told.rows;
+        let tally = self.engine.core().tally();
+        assert_eq!(tally.acts, tally.ends, "{rows:?}");
+        for send in rows.iter().filter(|r| r.what == What::Send) {
+            let of = |what: What| {
+                rows.iter()
+                    .filter(move |r| r.id == send.id && r.what == what)
+            };
+            let filled: Qty = of(What::Fill).map(|r| r.qty).sum();
+            let last = of(What::Held).count()
+                + of(What::Refused).count()
+                + of(What::Unfilled).count()
+                + usize::from(filled >= send.qty);
+            assert_eq!(last, 1, "order {}: {rows:?}", send.id);
+        }
     }
 }
 
@@ -680,6 +707,19 @@ fn at_3_ms_of_clock_error_an_entry_is_held_back_and_a_close_is_not() {
     w.shared.clock_error_ns.store(3 * NS_IN_MS, Relaxed);
     w.open_the_lot();
     assert!(w.orders().is_empty() && !w.held(), "{:?}", w.orders());
+    // the send that never left says why
+    let held: Vec<_> = w
+        .told
+        .rows
+        .iter()
+        .filter(|r| r.what == What::Held)
+        .collect();
+    assert!(
+        !held.is_empty() && held.iter().all(|r| r.flags == "clock"),
+        "{:?}",
+        w.told.rows
+    );
+    w.assert_every_order_in_one_row();
 
     let (mut w, _) = live();
     let h = w.open_the_lot();

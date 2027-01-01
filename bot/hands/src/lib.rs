@@ -23,7 +23,7 @@
 //! - **A restart while REST fails**: the coins the state file names are told to the core on its word, to be sold.
 
 use alpha_bot::types::{
-    Act, Answer, Coin, Kind, Ns, Order, OrderId, Px, Qty, Said, Side, NS_IN_MS,
+    Act, Answer, Coin, Kind, Ns, Order, OrderId, Px, Qty, Said, Side, Usd, NS_IN_MS,
 };
 use alpha_bot_net::skew::{self, Skew};
 use alpha_bot_wire::json::{self, Val};
@@ -149,8 +149,26 @@ pub enum Trouble {
     Paused,
 }
 
+/// Coins closed by no order of the core's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Sold {
+    pub coin: Coin,
+    pub side: Side,
+    pub px: Px,
+    pub qty: Qty,
+    /// The $ result by the price against what was paid, fees not in.
+    pub usd: Usd,
+    pub stamp_ms: i64,
+    /// By the safety program; else by a resting stop.
+    pub guard: bool,
+}
+
+/// The last words about orders that an answer cannot carry.
+const WORDS: usize = 64;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Told {
+    Sold(Sold),
     Answer(Answer),
     Alarm(Trouble),
     /// The account's word, for `Event::Position`. `asked` = the exchange's time when the question was written; 0 = a word of the
@@ -331,6 +349,9 @@ struct Desk<M: Maker, P: Pulse> {
     last_tick: Option<Tick>,
     /// Closes refused for their stamp, to go again: (id, refused at).
     again: [Option<(OrderId, Ns)>; HELD],
+    /// Why an order was held back, and the $ result its closing fills had by the price: by id, the newest.
+    held_why: [(u32, &'static str); WORDS],
+    realized: [(u32, Usd); WORDS],
     /// The letter of the request whose reply is being read.
     reply: Option<u8>,
     /// Nothing is asked over REST before this.
@@ -488,6 +509,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 time_next: NEVER,
                 last_tick: None,
                 again: [None; HELD],
+                held_why: [(0, ""); WORDS],
+                realized: [(0, 0); WORDS],
                 reply: None,
                 rest_until: NEVER,
                 paused_told: NEVER,
@@ -675,6 +698,47 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         told
     }
 
+    /// Why the hands did not send order `id`, if they did not.
+    pub fn why_held(&self, id: OrderId) -> Option<&'static str> {
+        let (n, why) = *self.desk.held_why.get(id.0 as usize % WORDS)?;
+        (n == id.0 && !why.is_empty()).then_some(why)
+    }
+
+    /// The $ result by the price of what closing order `id` has filled.
+    pub fn realized(&self, id: OrderId) -> Option<Usd> {
+        let (n, usd) = *self.desk.realized.get(id.0 as usize % WORDS)?;
+        (n == id.0).then_some(usd)
+    }
+
+    /// The first thing that shuts the door on an entry of `coin`.
+    fn shut_why(&self, coin: Coin, now: Tick) -> Option<&'static str> {
+        let d = &self.desk;
+        let why = if d.held {
+            "the program is stopping"
+        } else if d.stopped {
+            "the exchange said stop"
+        } else if !d.disk_ok {
+            "the state is not on disk"
+        } else if !d.clock_fine_at(now.mono) || d.clock_doubt {
+            "clock"
+        } else if d.fired {
+            "guard fired"
+        } else if !d.account.settled || d.account.foreign {
+            "account"
+        } else if !d.stream_up {
+            "account stream down"
+        } else if d.resting.closes_all(now.mono) || d.resting.closes(coin, now.mono) {
+            "resting stop"
+        } else if !self.desk.tradable(coin) {
+            "margin or leverage"
+        } else if !self.open_for_entries(now) {
+            "guard silent"
+        } else {
+            return None;
+        };
+        Some(why)
+    }
+
     /// One act of the core, on the wire before this returns.
     pub fn act(&mut self, act: &Act, now: Tick) {
         let now_ms = now.at.div_euclid(NS_IN_MS);
@@ -696,6 +760,14 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             self.desk.release(Some(id), now.mono);
         }
         if self.desk.fired || self.desk.fenced || self.desk.refused {
+            let why = if self.desk.fired {
+                "guard fired"
+            } else if self.desk.fenced {
+                "fenced off by the guard"
+            } else {
+                "not our account"
+            };
+            self.desk.held_back_why(act, why);
             self.desk.refuse(act, now_ms, BLOCKED);
             return;
         }
@@ -709,18 +781,16 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 coin,
                 kind: Kind::Entry,
                 ..
-            }) => {
-                !self.open_for_entries(now)
-                    || self.desk.resting.closes(coin, now.mono)
-                    || !self.desk.tradable(coin)
-            }
-            _ => false,
+            }) => self.shut_why(coin, now),
+            _ => None,
         };
-        if shut {
+        if let Some(why) = shut {
+            self.desk.held_back_why(act, why);
             self.desk.refuse(act, now_ms, BLOCKED);
             return;
         }
         if !self.desk.limits.take(act, self.desk.exchange_ms(now)) {
+            self.desk.held_back_why(act, "our order limit");
             self.desk.refuse(act, now_ms, -1015);
             return;
         }
@@ -744,6 +814,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             .is_err()
         {
             self.desk.tell(Told::Alarm(Trouble::Unsendable(id)));
+            self.desk.held_back_why(act, "cannot be written");
             self.desk.refuse(act, now_ms, BLOCKED);
             return;
         }
@@ -776,6 +847,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 .writer
                 .act(act, &self.desk.coins, ms, &mut self.desk.out);
         }
+        self.desk.held_back_why(act, "no order connection");
         self.desk.refuse(act, now_ms, BLOCKED);
     }
 
@@ -1384,6 +1456,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             if self.desk.limits.take(&act, self.desk.exchange_ms(now)) {
                 self.put(&act, now);
             } else {
+                self.desk.held_back_why(&act, "our order limit");
                 self.desk.refuse(&act, sig_ms, -1015);
             }
         }
@@ -1623,6 +1696,14 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         }
     }
 
+    fn held_back_why(&mut self, act: &Act, why: &'static str) {
+        if let Act::Send(o) = act {
+            if let Some(to) = self.held_why.get_mut(o.id.0 as usize % WORDS) {
+                *to = (o.id.0, why);
+            }
+        }
+    }
+
     /// An act that did not go out: the core hears it of a placing; a cancel and a question it asks again by its own clock.
     fn refuse(&mut self, act: &Act, stamp_ms: i64, code: i32) {
         if let Act::Send(o) = act {
@@ -1682,7 +1763,13 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         let entry = self.ledger.row(a.id).filter(|r| r.kind == Kind::Entry);
         let entry = entry.map(|r| (r.coin, r.side));
         let before = entry.map_or(0, |(c, s)| self.ledger.coins(c, s));
-        self.ledger.heard(a.id, a.said);
+        let usd = self.ledger.heard(a.id, a.said);
+        if entry.is_none() && usd != 0 {
+            if let Some(to) = self.realized.get_mut(a.id.0 as usize % WORDS) {
+                let had = if to.0 == a.id.0 { to.1 } else { 0 };
+                *to = (a.id.0, had.saturating_add(usd));
+            }
+        }
         // coins where there were none: a new lot
         if let Some((coin, side)) = entry {
             if before <= 0 && self.ledger.coins(coin, side) > 0 {
@@ -1700,6 +1787,31 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         if a.id.0 > self.account.floor {
             self.tell(Told::Answer(a));
         }
+    }
+
+    fn sold_beside(
+        &mut self,
+        coin: Coin,
+        side: Side,
+        px: Px,
+        qty: Qty,
+        stamp_ms: i64,
+        guard: bool,
+    ) {
+        self.account.news += 1;
+        self.mark_ms = self.mark_ms.max(stamp_ms);
+        let usd = self.ledger.closed(coin, side, qty, px);
+        self.changed();
+        self.want_position(coin, side);
+        self.tell(Told::Sold(Sold {
+            coin,
+            side,
+            px,
+            qty,
+            usd,
+            stamp_ms,
+            guard,
+        }));
     }
 
     /// News of the account on either road.
@@ -1724,20 +1836,22 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 self.limits.told(ten_s, minute, self.exchange_ms(now));
             }
             Heard::StreamLost => self.stream_up = false,
-            // closed by the stop that rests there: the count follows, the core learns it from the account's word
+            // closed by the stop that rests there or by the safety program: the count follows, the core learns it from the
+            // account's word, the record and the brake from this
             Heard::StopFill {
                 coin,
                 side,
                 px,
                 qty,
                 stamp_ms,
-            } => {
-                self.account.news += 1;
-                self.mark_ms = self.mark_ms.max(stamp_ms);
-                self.ledger.closed(coin, side, qty, px);
-                self.changed();
-                self.want_position(coin, side);
-            }
+            } => self.sold_beside(coin, side, px, qty, stamp_ms, false),
+            Heard::GuardFill {
+                coin,
+                side,
+                px,
+                qty,
+                stamp_ms,
+            } => self.sold_beside(coin, side, px, qty, stamp_ms, true),
             Heard::Resting { .. } | Heard::Mode { .. } => {}
             Heard::Failed {
                 what,

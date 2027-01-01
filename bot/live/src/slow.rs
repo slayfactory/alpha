@@ -9,7 +9,9 @@ use crate::clock::now_ns;
 use crate::conn::Conn;
 use crate::engine::{Cmd, Shared};
 use crate::parse::fixed;
+use crate::sound::{keep, Trip};
 use alpha_bot::types::{usd_of, Px, Qty, Usd, E8};
+use std::cell::Cell;
 use std::collections::HashMap;
 use std::io;
 use std::sync::atomic::Ordering::Relaxed;
@@ -223,6 +225,8 @@ pub struct Slow {
     pub shared: Arc<Shared>,
     pub cmds: SyncSender<Cmd>,
     pub disk_names: Sender<String>,
+    /// The offset in use, by the round trip it was read on.
+    pub best: Cell<Option<Trip>>,
 }
 
 impl Slow {
@@ -240,18 +244,35 @@ impl Slow {
         match offset(&self.address) {
             Ok((o, rtt)) => {
                 let limit = self.shared.rtt_limit_ns.load(Relaxed);
+                // the dry form judges the gate and holds nothing: it keeps its own offset whatever the trip
+                let judged_only = self.shared.judged_only.load(Relaxed);
+                if judged_only {
+                    self.shared.offset_ns.store(o, Relaxed);
+                }
                 if limit > 0 && rtt >= limit {
                     // the last one from a short round trip stays
                     eprintln!("clock: round trip {:.2} ms, not taken", rtt as f64 / 1e6);
                     return;
                 }
-                self.shared.offset_ns.store(o, Relaxed);
-                self.shared.clock_error_ns.store(rtt / 2, Relaxed);
-                self.shared.offset_at_ns.store(now_ns(), Relaxed);
+                let new = Trip {
+                    offset_ns: o,
+                    rtt_ns: rtt,
+                    at_ns: now_ns(),
+                };
+                let (used, read_now) = keep(self.best.get(), new);
+                self.best.set(Some(used));
+                if !judged_only {
+                    self.shared.offset_ns.store(used.offset_ns, Relaxed);
+                }
+                self.shared.clock_error_ns.store(used.rtt_ns / 2, Relaxed);
+                if read_now {
+                    self.shared.offset_at_ns.store(new.at_ns, Relaxed);
+                }
                 eprintln!(
-                    "clock offset {:.2} ms (round trip {:.2} ms)",
-                    o as f64 / 1e6,
-                    rtt as f64 / 1e6
+                    "clock offset {:.2} ms (round trip {:.2} ms){}",
+                    used.offset_ns as f64 / 1e6,
+                    used.rtt_ns as f64 / 1e6,
+                    if used == new { "" } else { ", kept" }
                 );
             }
             Err(e) => eprintln!("clock: {e}"),

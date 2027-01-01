@@ -53,6 +53,14 @@ pub enum Heard<'a> {
         qty: Qty,
         stamp_ms: i64,
     },
+    /// A trade of the safety program's own sale.
+    GuardFill {
+        coin: Coin,
+        side: Side,
+        px: Px,
+        qty: Qty,
+        stamp_ms: i64,
+    },
     /// How a coin's margin is set, by the list of them.
     Mode {
         coin: Coin,
@@ -396,6 +404,10 @@ impl Hearer {
         let client = ClientId::read(t.client?);
         let ours = client.and_then(|c| self.order_of(c));
         let (Some(id), Some(coin)) = (ours, coin) else {
+            // the safety program names its orders `g<start>-<n>`
+            if let (Some(coin), true) = (coin, t.client.is_some_and(|c| c.starts_with(b"g"))) {
+                self.sold_beside(coin, &t, true, sink);
+            }
             sink(Heard::Foreign { coin, client });
             return Some(());
         };
@@ -429,6 +441,17 @@ impl Hearer {
         t: &Told<'_>,
         sink: &mut impl FnMut(Heard<'a>),
     ) -> Option<()> {
+        self.sold_beside(coin, t, false, sink)
+    }
+
+    /// A trade that closed coins by no order of the core's: a resting stop, or (`guard`) the safety program.
+    fn sold_beside<'a>(
+        &mut self,
+        coin: Coin,
+        t: &Told<'_>,
+        guard: bool,
+        sink: &mut impl FnMut(Heard<'a>),
+    ) -> Option<()> {
         if t.exec != b"TRADE" {
             return Some(());
         }
@@ -438,12 +461,25 @@ impl Hearer {
             _ => return None,
         };
         if !self.seen(coin, t.trade?) {
-            sink(Heard::StopFill {
-                coin,
-                side,
-                px: t.last_px.filter(|&p| p > 0)?,
-                qty: t.last.filter(|&q| q > 0)?,
-                stamp_ms: t.stamp?,
+            let px = t.last_px.filter(|&p| p > 0)?;
+            let qty = t.last.filter(|&q| q > 0)?;
+            let stamp_ms = t.stamp?;
+            sink(if guard {
+                Heard::GuardFill {
+                    coin,
+                    side,
+                    px,
+                    qty,
+                    stamp_ms,
+                }
+            } else {
+                Heard::StopFill {
+                    coin,
+                    side,
+                    px,
+                    qty,
+                    stamp_ms,
+                }
             });
         }
         Some(())

@@ -18,6 +18,7 @@ use alpha_bot::coin::Rules;
 use alpha_bot::size::Risk;
 use alpha_bot::types::{Act, Coin, Event, Note, Out, Print, Px, Timed, Why as WhyNot, NS_IN_MS};
 use alpha_bot_hands::Trouble;
+use alpha_bot_hands::CLOCK_NS;
 use std::io::Write as _;
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::Receiver;
@@ -65,8 +66,10 @@ pub struct Shared {
     /// Coins whose past closes are to be read again: after a silence every coin the core reads them of, printed ones first;
     /// after a hole its coin.
     pub wanted: Mutex<Vec<u16>>,
-    /// Live: the longest round trip an offset is taken from, ns; 0 = the clock is not judged (dry).
+    /// The longest round trip an offset is taken from, ns; 0 = the clock is not judged.
     pub rtt_limit_ns: AtomicI64,
+    /// The dry form: the clock's gate is judged and written, and holds nothing back.
+    pub judged_only: AtomicBool,
     /// When the offset in use was read from a round trip within the limit, ns of our clock; 0 = never.
     pub offset_at_ns: AtomicI64,
     /// What that offset may be wrong by: half its round trip, ns.
@@ -152,6 +155,12 @@ pub enum Rec {
         at_ns: i64,
     },
     /// The clock has opened or closed the entries; the quickest print of the last whole minute after its stamp.
+    /// Dry: a minute in which the clock's gate would have been shut.
+    WouldShut {
+        quickest_ns: Option<i64>,
+        error_ns: i64,
+        at_ns: i64,
+    },
     Clock {
         sound: bool,
         quickest_ns: Option<i64>,
@@ -587,6 +596,8 @@ pub struct Engine<C> {
     word_ns: i64,
     /// The clock's last judgement, live.
     sound: Option<bool>,
+    /// The last minute written as one the gate would have been shut.
+    shut_minute: i64,
     /// When every one was last asked anew.
     asked_ns: i64,
     /// Silences after which the closes have been asked.
@@ -631,6 +642,7 @@ impl<C: LiveCore> Engine<C> {
             closing_since: 0,
             word_ns: 0,
             sound: None,
+            shut_minute: 0,
             asked_ns: 0,
             silences: 0,
             line_full: 0,
@@ -790,7 +802,19 @@ impl<C: LiveCore> Engine<C> {
                 let (sound, quickest_ns) = self.hub.sound.judge(now, offset_at);
                 let error = self.hub.shared.clock_error_ns.load(Relaxed);
                 self.hub.core.clock(sound, error);
-                if self.sound != Some(sound) {
+                if self.hub.shared.judged_only.load(Relaxed) {
+                    // each minute the gate would have been shut, by the feed's word or by the hands' own limit
+                    let minute = now / 60_000_000_000;
+                    if (!sound || error > CLOCK_NS) && minute != self.shut_minute {
+                        self.shut_minute = minute;
+                        let at_ns = now + self.hub.shared.offset_ns.load(Relaxed);
+                        self.hub.push(Rec::WouldShut {
+                            quickest_ns,
+                            error_ns: error,
+                            at_ns,
+                        });
+                    }
+                } else if self.sound != Some(sound) {
                     self.sound = Some(sound);
                     let at_ns = now + self.hub.shared.offset_ns.load(Relaxed);
                     self.hub.push(Rec::Clock {

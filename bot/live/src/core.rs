@@ -10,7 +10,7 @@
 pub use alpha_bot::main_loop::Core;
 
 use crate::blind::{self, Blind, Census};
-use crate::trades::{Kept, Row};
+use crate::trades::{Kept, Row, Tally};
 use alpha_bot_hands::Trouble;
 use std::io;
 
@@ -40,6 +40,11 @@ pub trait LiveCore: Core {
     fn coin(&mut self, _coin: Coin, _name: &[u8]) {}
     /// Past closes of a coin, `(open time of the minute, close; 0 = no print)`, asked for at `now_ms`.
     fn past_closes(&mut self, _coin: Coin, _now_ms: i64, _closes: &[(i64, Px)]) {}
+    /// Orders the core gave, and those of them with their last row.
+    fn tally(&self) -> Tally {
+        Tally::default()
+    }
+
     /// Why the core refused the last send of a coin and side `Blind`.
     fn blind(&self, _coin: Coin, _side: Side) -> Option<Blind> {
         None
@@ -322,6 +327,10 @@ impl Core for Dry {
 }
 
 impl LiveCore for Dry {
+    fn tally(&self) -> Tally {
+        self.kept.tally()
+    }
+
     fn rules(&mut self, coin: Coin, rules: Rules, old: bool) {
         self.kept.set_rules(coin, rules, old);
         self.sim.set_step(coin, rules.tick);

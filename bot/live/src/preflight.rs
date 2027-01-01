@@ -24,17 +24,14 @@ pub struct Held {
     pub cost: Usd,
 }
 
-/// The account's word: (hedge mode, positions). `now_ms` is the exchange's time.
-pub fn account(
+/// One signed `GET` after another on a connection of the start's own.
+pub fn reader(
     address: &Address,
-    writer: &Writer,
     api_key: &[u8],
-    coins: &Coins,
-    now_ms: u64,
-) -> Result<(bool, Vec<Held>), String> {
+) -> Result<impl FnMut(&[u8]) -> Result<serde_json::Value, String>, String> {
     let header = format!("{KEY_HEADER}: {}\r\n", String::from_utf8_lossy(api_key));
     let mut client = address.rest().map_err(|e| format!("account: {e}"))?;
-    let mut get = |path: &[u8]| -> Result<serde_json::Value, String> {
+    Ok(move |path: &[u8]| {
         let path = std::str::from_utf8(path).map_err(|e| e.to_string())?;
         let (status, body) = client
             .request("GET", path, &header)
@@ -43,7 +40,18 @@ pub fn account(
             return Err(format!("account: the exchange answered {status}"));
         }
         serde_json::from_slice(&body).map_err(|e| format!("account: {e}"))
-    };
+    })
+}
+
+/// The account's word: (hedge mode, positions). `now_ms` is the exchange's time.
+pub fn account(
+    address: &Address,
+    writer: &Writer,
+    api_key: &[u8],
+    coins: &Coins,
+    now_ms: u64,
+) -> Result<(bool, Vec<Held>), String> {
+    let mut get = reader(address, api_key)?;
     let mut out = Vec::new();
     recover::position_side(writer, now_ms, &mut out);
     let dual = get(&out)?["dualSidePosition"]

@@ -6,11 +6,15 @@ use alpha_bot::exits::Exit;
 use alpha_bot::main_loop::{Bot, Core};
 use alpha_bot::size::Risk;
 use alpha_bot::types::{
-    Act, Coin, Event, Kind, Note, Ns, OrderId, Out, Px, Qty, Said, Side, Timed, Usd, NS_IN_MS,
+    Act, Coin, Event, Kind, Note, Ns, OrderId, Out, Px, Qty, Said, Side, Timed, Usd, E8, NS_IN_MS,
 };
 use alpha_bot_hands::rig::Driven;
+use alpha_bot_hands::Sold;
 use std::collections::VecDeque;
 
+/// The exchange's fees, in millionths (`bot/src/exits.rs`).
+const MAKER_PPM: i128 = 140;
+const TAKER_PPM: i128 = 350;
 /// Orders remembered: far over what lives at once.
 const SENT: usize = 1024;
 /// Rows that may wait to be written.
@@ -22,6 +26,12 @@ pub enum What {
     Refused,
     Fill,
     Exit,
+    /// The order did not go out: `flags` = why.
+    Held,
+    /// The order is over with coins not filled.
+    Unfilled,
+    /// Coins closed by no order of the core's: `flags` = `guard` or `stop` (a start adds `bot`).
+    Sold,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,6 +48,17 @@ pub struct Row {
     pub lot: Qty,
     pub usd: Usd,
     pub flags: &'static str,
+    /// The order of the row; 0 = none.
+    pub id: u32,
+    /// The exchange's code of a refusal.
+    pub code: i32,
+}
+
+/// How many orders the core has given and how many have their last row.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Tally {
+    pub acts: u64,
+    pub ends: u64,
 }
 
 #[derive(Clone, Copy)]
@@ -49,9 +70,16 @@ struct Sent {
     send_ms: i64,
     px: Px,
     qty: Qty,
-    /// Of an entry: the coins written as filled.
+    /// The coins written as filled (an entry) or as closed (a close).
     filled: Qty,
     how: &'static str,
+    /// Why the hands held it back; empty = they did not.
+    why: &'static str,
+    /// It has its last row.
+    done: bool,
+    /// The $ result by the price the hands say its fills had, and what of it the brake has.
+    realized: Usd,
+    taken: Usd,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -67,6 +95,7 @@ struct Rows {
     out: VecDeque<Row>,
     /// Rows the queue had no room for.
     lost: u64,
+    tally: Tally,
 }
 
 impl Rows {
@@ -93,6 +122,7 @@ impl Rows {
         send_ms: i64,
         usd: Usd,
         flags: &'static str,
+        (id, code): (u32, i32),
     ) {
         if self.out.len() >= ROOM {
             self.lost += 1;
@@ -115,6 +145,8 @@ impl Rows {
             lot: meta.rules.lot,
             usd,
             flags,
+            id,
+            code,
         });
     }
 
@@ -150,7 +182,12 @@ impl Rows {
                     qty: o.qty,
                     filled: 0,
                     how,
+                    why: "",
+                    done: false,
+                    realized: 0,
+                    taken: 0,
                 });
+                self.tally.acts += 1;
             }
             self.next = (self.next + 1) % SENT;
             if o.kind == Kind::Entry {
@@ -166,42 +203,100 @@ impl Rows {
                     send_ms,
                     0,
                     flags,
+                    (o.id.0, 0),
                 );
             }
         }
     }
 
-    /// What the exchange said of an entry: its fills and its refusal. A closed piece comes with the core's note.
-    fn heard(&mut self, id: OrderId, ms: i64, said: Said) {
+    /// A fill of an entry: a row of its own. A close's coins come with the core's notes.
+    fn filled(&mut self, id: OrderId, ms: i64, said: Said) {
         let Some(s) = self.find(id) else {
             return;
         };
         if s.kind != Kind::Entry {
             return;
         }
-        let (what, px, qty) = match said {
-            Said::Refused => (What::Refused, s.px, s.qty),
+        let (px, qty) = match said {
             Said::Filled { px, qty, .. } => {
                 s.filled = s.filled.saturating_add(qty);
-                (What::Fill, px, qty)
+                (px, qty)
             }
             // coins learned of by a question alone, at the average of all of them
             Said::State { filled, px, .. } if filled > s.filled => {
                 let more = filled - s.filled;
                 s.filled = filled;
-                (What::Fill, px, more)
+                (px, more)
             }
             _ => return,
         };
         let s = *s;
-        self.row(what, s.coin, s.side, ms, px, qty, s.send_ms, 0, "");
+        let tag = (s.id.0, 0);
+        self.row(
+            What::Fill,
+            s.coin,
+            s.side,
+            ms,
+            px,
+            qty,
+            s.send_ms,
+            0,
+            "",
+            tag,
+        );
     }
 
-    fn see(&mut self, bot: &Bot, t: Timed, out: &Out) {
+    /// Filled whole: the fill or exit rows are its last word.
+    fn whole(&mut self, id: OrderId) {
+        let Some(s) = self.find(id) else {
+            return;
+        };
+        if !s.done && s.filled >= s.qty {
+            s.done = true;
+            self.tally.ends += 1;
+        }
+    }
+
+    /// Every order the core holds dead that has no last row gets it: held back, refused, or not filled.
+    fn ended(&mut self, bot: &Bot, ms: i64, answer: Option<(OrderId, Said)>) {
+        for i in 0..SENT {
+            let Some(Some(s)) = self.sent.get(i).copied() else {
+                continue;
+            };
+            if s.done || !bot.dead(s.id) {
+                continue;
+            }
+            let said = answer.filter(|a| a.0 == s.id).map(|a| a.1);
+            let (what, code) = match said {
+                _ if !s.why.is_empty() => (What::Held, 0),
+                // post-only that would have traded: no code, as the replay writes it
+                Some(Said::Refused) => (What::Refused, 0),
+                Some(Said::Rejected { code }) => (What::Refused, code),
+                _ => (What::Unfilled, 0),
+            };
+            if let Some(Some(s)) = self.sent.get_mut(i) {
+                s.done = true;
+            }
+            self.tally.ends += 1;
+            let left = s.qty.saturating_sub(s.filled).max(0);
+            let flags = match what {
+                What::Held => s.why,
+                _ => s.how,
+            };
+            let tag = (s.id.0, code);
+            self.row(
+                what, s.coin, s.side, ms, s.px, left, s.send_ms, 0, flags, tag,
+            );
+        }
+    }
+
+    fn see(&mut self, bot: &mut Bot, t: Timed, out: &Out) {
         let mut ms = t.at.div_euclid(NS_IN_MS);
+        let mut answer = None;
         if let Event::Answer(a) = t.ev {
             ms = a.stamp_ms;
-            self.heard(a.id, a.stamp_ms, a.said);
+            answer = Some((a.id, a.said));
+            self.filled(a.id, a.stamp_ms, a.said);
         } else if let Event::Position { stamp_ms, .. } = t.ev {
             ms = stamp_ms;
         }
@@ -213,22 +308,77 @@ impl Rows {
                 exit,
                 qty,
                 px,
-                usd,
+                mut usd,
             } = *note
             else {
                 continue;
             };
-            let Some(x) = self.find(exit).map(|x| *x) else {
+            let send_ms = self.find(entry).map_or(0, |e| e.send_ms);
+            let Some(x) = self.find(exit) else {
                 continue;
             };
-            let send_ms = self.find(entry).map_or(0, |e| e.send_ms);
-            let flags = if send_ms == 0 && x.kind == Kind::Market {
-                "market restart"
-            } else {
-                x.how
-            };
-            self.row(What::Exit, x.coin, x.side, ms, px, qty, send_ms, usd, flags);
+            x.filled = x.filled.saturating_add(qty);
+            let restart = send_ms == 0 && x.kind == Kind::Market;
+            if restart {
+                // the core had no price for what a restart found: its result is the account's
+                let more = x.realized.saturating_sub(x.taken);
+                x.taken = x.realized;
+                usd = usd.saturating_add(more);
+                bot.brake_takes(more);
+            }
+            let x = *x;
+            let flags = if restart { "market restart" } else { x.how };
+            let tag = (exit.0, 0);
+            self.row(
+                What::Exit,
+                x.coin,
+                x.side,
+                ms,
+                px,
+                qty,
+                send_ms,
+                usd,
+                flags,
+                tag,
+            );
+            self.whole(exit);
         }
+        if let Some((id, _)) = answer {
+            self.whole(id);
+        }
+        // a print ends no order
+        if !matches!(t.ev, Event::Print(_)) && self.tally.ends < self.tally.acts {
+            self.ended(bot, ms, answer);
+        }
+    }
+
+    /// Coins sold by the resting stop or the safety program: a row, and its result to the brake.
+    fn beside(&mut self, bot: &mut Bot, sold: &Sold) {
+        let coins = |px: Px, qty: Qty| {
+            let usd = i128::from(px) * i128::from(qty) / i128::from(E8);
+            i64::try_from(usd).unwrap_or(0)
+        };
+        let out = coins(sold.px, sold.qty);
+        let paid = out.saturating_sub(sold.usd.saturating_mul(sold.side.sign()));
+        let fees = (i128::from(out) * TAKER_PPM + i128::from(paid) * MAKER_PPM) / 1_000_000;
+        let usd = sold.usd.saturating_sub(i64::try_from(fees).unwrap_or(0));
+        bot.brake_takes(usd);
+        let coin = sold.coin.0;
+        let send_ms = self.entry_of(coin, sold.side).map_or(0, |e| e.send_ms);
+        let flags = if sold.guard { "guard" } else { "stop" };
+        let (ms, px, qty) = (sold.stamp_ms, sold.px, sold.qty);
+        self.row(
+            What::Sold,
+            coin,
+            sold.side,
+            ms,
+            px,
+            qty,
+            send_ms,
+            usd,
+            flags,
+            (0, 0),
+        );
     }
 }
 
@@ -249,6 +399,7 @@ impl Kept {
                 meta: vec![Meta::default(); coins].into_boxed_slice(),
                 out: VecDeque::with_capacity(ROOM),
                 lost: 0,
+                tally: Tally::default(),
             },
         }
     }
@@ -264,12 +415,22 @@ impl Kept {
     pub fn row(&mut self) -> Option<Row> {
         self.rows.out.pop_front()
     }
+
+    /// Orders the core gave, and those of them with their last row.
+    pub fn tally(&self) -> Tally {
+        self.rows.tally
+    }
+
+    /// A row made before the run's first event: what a start found sold.
+    pub fn put(&mut self, row: Row) {
+        self.rows.out.push_back(row);
+    }
 }
 
 impl Core for Kept {
     fn on(&mut self, t: Timed, out: &mut Out) {
         self.bot.on(&t, out);
-        self.rows.see(&self.bot, t, out);
+        self.rows.see(&mut self.bot, t, out);
     }
 
     fn deadline(&self) -> Option<Ns> {
@@ -296,5 +457,21 @@ impl Driven for Kept {
 
     fn dead(&self, id: OrderId) -> bool {
         self.bot.dead(id)
+    }
+
+    fn held_back(&mut self, id: OrderId, why: &'static str) {
+        if let Some(s) = self.rows.find(id) {
+            s.why = why;
+        }
+    }
+
+    fn realized(&mut self, id: OrderId, usd: Usd) {
+        if let Some(s) = self.rows.find(id) {
+            s.realized = usd;
+        }
+    }
+
+    fn sold(&mut self, sold: Sold) {
+        self.rows.beside(&mut self.bot, &sold);
     }
 }

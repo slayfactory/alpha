@@ -2,9 +2,10 @@
 //! and the order it makes meet no channel. The hands answer the core, keep their state on a thread of their own and pulse to the
 //! safety program from here.
 
+use crate::away::Gone;
 use crate::blind::{self, Blind, Census};
 use crate::core::{Core, LiveCore, Sink};
-use crate::trades::{Kept, Row};
+use crate::trades::{Kept, Row, Tally, What};
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::Bot;
 use alpha_bot::types::{Coin, Note, Ns, Out, Px, Qty, Side, Timed, Why, NS_IN_MS};
@@ -216,6 +217,27 @@ impl<M: Maker, P: Pulse, K: Keep> Core for Live<M, P, K> {
 }
 
 impl<M: Maker, P: Pulse, K: Keep> Live<M, P, K> {
+    /// The record's rows of what was sold while no bot listened.
+    pub fn sold_before(&mut self, gone: &[Gone]) {
+        for g in gone {
+            self.rig.core.put(Row {
+                what: What::Sold,
+                coin: g.coin.0,
+                side: g.side,
+                ms: g.ms,
+                px: g.px,
+                qty: g.qty,
+                send_ms: 0,
+                step: 0,
+                lot: 0,
+                usd: g.usd,
+                flags: g.by,
+                id: 0,
+                code: 0,
+            });
+        }
+    }
+
     /// A made world: its one clock is the exchange's, the hands' waits are counted on it too (the tests' made time).
     pub fn one_clock(&mut self) {
         self.mono = |at| at;
@@ -321,6 +343,10 @@ where
 
     fn past_closes(&mut self, coin: Coin, now_ms: i64, closes: &[(i64, Px)]) {
         self.rig.core.bot.past_closes(coin, now_ms, closes);
+    }
+
+    fn tally(&self) -> Tally {
+        self.rig.core.tally()
     }
 
     fn blind(&self, coin: Coin, side: Side) -> Option<Blind> {
