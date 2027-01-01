@@ -85,3 +85,11 @@ What else used those prints:
 | minute row (`minutes-*.tsv`) | `prints` lower by 13 % on a usual day, 22 % in a burst like 12:47; delay percentiles and the other figures are of traded coins only |
 | census row | counts the 515 only (else some 320 would stand for ever as «no print») |
 | the day's record | no longer holds those contracts' prints; the public archive has them |
+
+## Next (state at 13:42 UTC, 1 January 2027)
+
+- Runs on srv: run 1 (old sets) `/data/tk1129-lines/20270101-1302.csv`, ends about 14:02; run 2 (the 482 sets) starts by itself
+  (unit `tk1129-lines-next`), file `/data/tk1129-lines/<start>.csv`, ends about 15:05.
+- After both: `ssh srv /data/tk1129-lines/bin/lines-probe read <file>` for each; item 3 of the brief = its first lines and the table of
+  the busiest seconds, into this page. Then item 4 (b, the form of split lines) from those figures; item 5 only if splitting pays.
+- Tokyo: not started by this task; the command is in section 2, the binary is the one of run 2.
