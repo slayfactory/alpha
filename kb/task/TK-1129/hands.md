@@ -210,7 +210,7 @@ worlds on srv, no request to the exchange; seven tapes, each red on `c14eefff9` 
 - The state file is written only once the account is known to be ours; a refused start, or one that heard nothing, leaves it.
 - Sold while no bot listened: every trade since the state's mark is looked for among the sales counted (the account's commission
   rows). One that is none of them (a lot the state does not know) is said with `ALARM` and the mark stays before it, so the start
-  stops there (`--accept-newer-trades` takes it; its result is in no brake).
+  stops there (`--accept-trades-not-in-the-state-file` takes it; its result is in no brake).
 - A contract not on a crypto coin raises no margin-mode alarm.
 
 | walk (700 entries, seeds n, 1n, 2n; sound list) | spells bare over 2 s, master `065f22f7a` → now | longest, s | entries shut, % |
