@@ -376,6 +376,183 @@ Data: `exchange-queue/grid-feb-jul.tsv`, `rule-read.tsv`; `tools/p42/tk1129/xent
 `xent pick` / `xent worst`. The rule was committed (`46fd87eb0`) before October - December was dealt. Not verified by a second
 reader; exit model without a book; **H-649's refusal by the last print, not the quotes.**
 
+## The crowd known at the send (1.01, fourth round)
+
+Owner: «На тихих палках как будто идея не плохая но надо тестить да все остальное тоже». The thirds of (d) above were cut by the
+prints **after** the send; here only by what is known at it. Code `looks/src/bin/xcrowd.rs`, glue `tools/p42/tk1129/xcrowd.sh`
+(count 10 min, rows 4 min, 3 threads, one read of the tick store's days, no engine pass). 19 244 moments: version 4's sends and
+the 4 % falls.
+
+### 1. What foretells the crowd
+
+A window of w ms **ends with the send's own ms**, by the exchange's stamps. Rank = correlation of ranks with the coin's prints in
+the 10 ms after that ms (no shared print). Thirds right = the share of the sends put into the same third as (d)'s cut (up to 52 |
+53 - 213 | over 213, prints of [send, send + 10 ms): it shares the send's ms with the window); chance 33 %. Each window's thirds
+are cut on February - July. What the bot has heard by its send (the stream's lag) is not in this count.
+
+| at the send | Feb - Jul rank / thirds right | 1.10 - 18.12 | quiet called quiet, crowded called crowded (Feb - Jul) |
+|---|---|---|---|
+| coin, prints, 1 ms | 0.30 / 47 % | 0.57 / 62 % | 52 % , 52 % |
+| **coin, prints, 10 ms** | 0.86 / 72 % | 0.86 / 76 % | 80 % , 71 % |
+| coin, prints, 50 ms | 0.78 / 66 % | 0.83 / 70 % | 72 % , 66 % |
+| coin, prints, 200 ms | 0.58 / 54 % | 0.69 / 61 % | 57 % , 58 % |
+| coin, $, 1 ms | 0.32 / 46 % | 0.59 / 61 % | 51 % , 52 % |
+| coin, $, 10 ms | 0.82 / 66 % | 0.82 / 71 % | 78 % , 63 % |
+| coin, $, 50 ms | 0.77 / 63 % | 0.80 / 68 % | 72 % , 61 % |
+| coin, $, 200 ms | 0.66 / 55 % | 0.72 / 64 % | 62 % , 56 % |
+| all coins, prints, 10 ms | 0.82 / 70 % | 0.76 / 68 % | 77 % , 69 % |
+| all coins, $, 10 ms | 0.74 / 64 % | 0.59 / 65 % | 74 % , 60 % |
+
+Taken: the coin's prints in the last 10 ms; **quiet up to 83, middle 84 - 294, crowded over 294.**
+
+### 2. Version 4 by the third
+
+Fall % / risk-reward / $ / lots; every row its own 500 $ deposit and brake, so «quiet alone» stands on the same deposit as
+«all». The all-sticks rows of the year repeat the stored ones to the dollar (7 151 | 3 628 | 2 042). Exits as stored (the
+engine's lots, with the book).
+
+**February - July**
+
+| pair, sticks | all | long | short |
+|---|---|---|---|
+| (4,4), all | 7.1 / 1.98 / 4 387 / 1 482 | 7.0 / 1.97 / 2 922 / 898 | 6.6 / 1.97 / 1 465 / 583 |
+| (4,4), **quiet alone** | 6.1 / 1.59 / 279 / 212 | 5.9 / 1.66 / 173 / 137 | 3.6 / 1.50 / 105 / 74 |
+| (4,4), middle alone | 6.5 / 2.13 / 1 838 / 498 | 7.0 / 2.04 / 1 516 / 376 | 9.8 / 2.30 / 322 / 122 |
+| (4,4), crowded alone | 6.6 / 1.93 / 2 251 / 787 | 6.0 / 1.95 / 1 229 / 400 | 6.5 / 1.91 / 1 022 / 388 |
+| (8,8) = (11,8) high, all | 10.1 / 1.75 / 2 376 / 1 292 | 9.8 / 1.79 / 1 534 / 770 | 7.5 / 1.70 / 842 / 522 |
+| (8,8) = (11,8) high, **quiet alone** | 7.2 / 1.43 / 157 / 203 | 9.2 / 1.45 / 72 / 131 | 3.8 / 1.47 / 85 / 72 |
+| (8,8) = (11,8) high, middle alone | 7.2 / 1.80 / 949 / 406 | 10.3 / 1.77 / 727 / 297 | 12.5 / 1.88 / 222 / 108 |
+| (8,8) = (11,8) high, crowded alone | 8.2 / 1.58 / 1 175 / 691 | 7.6 / 1.56 / 609 / 350 | 7.4 / 1.61 / 566 / 342 |
+| (11,8) low, all | 7.4 / 1.66 / 1 098 / 620 | 5.6 / 1.65 / 676 / 368 | 7.1 / 1.68 / 423 / 252 |
+| (11,8) low, **quiet alone** | 6.5 / 1.48 / 172 / 178 | 8.0 / 1.53 / 76 / 110 | 2.9 / 1.52 / 96 / 68 |
+| (11,8) low, middle alone | 7.3 / 1.87 / 447 / 217 | 5.5 / 1.93 / 339 / 149 | 9.0 / 1.72 / 108 / 68 |
+| (11,8) low, crowded alone | 5.1 / 1.53 / 469 / 230 | 4.1 / 1.68 / 317 / 115 | 6.1 / 1.38 / 152 / 115 |
+
+**1 October - 18 December**
+
+| pair, sticks | all | long | short |
+|---|---|---|---|
+| (4,4), all | 7.1 / 2.15 / 1 370 / 474 | 6.3 / 2.19 / 809 / 230 | 5.2 / 2.07 / 562 / 244 |
+| (4,4), **quiet alone** | 3.6 / 2.64 / 246 / 65 | 2.6 / 3.75 / 239 / 43 | 4.5 / 1.15 / 7 / 22 |
+| (4,4), middle alone | 5.0 / 1.83 / 160 / 72 | 4.0 / 2.17 / 139 / 50 | 5.8 / 1.20 / 21 / 22 |
+| (4,4), crowded alone | 7.2 / 2.09 / 994 / 339 | 7.3 / 1.72 / 446 / 139 | 4.0 / 2.39 / 548 / 200 |
+| (8,8) = (11,8) high, all | 6.4 / 1.84 / 689 / 400 | 7.2 / 1.94 / 474 / 195 | 7.7 / 1.70 / 215 / 205 |
+| (8,8) = (11,8) high, **quiet alone** | 4.7 / 2.13 / 197 / 67 | 3.5 / 3.21 / 215 / 46 | 4.8 / 0.77 / -18 / 21 |
+| (8,8) = (11,8) high, middle alone | 5.1 / 1.56 / 147 / 70 | 4.2 / 1.73 / 114 / 46 | 5.6 / 1.23 / 33 / 24 |
+| (8,8) = (11,8) high, crowded alone | 7.2 / 1.78 / 321 / 264 | 7.7 / 1.39 / 134 / 104 | 5.3 / 2.10 / 187 / 160 |
+| (11,8) low, all | 6.3 / 1.80 / 416 / 203 | 5.2 / 2.13 / 339 / 120 | 8.0 / 1.33 / 77 / 83 |
+| (11,8) low, **quiet alone** | 4.6 / 2.14 / 185 / 62 | 2.8 / 3.22 / 196 / 42 | 3.8 / 0.80 / -11 / 20 |
+| (11,8) low, middle alone | 3.4 / 1.58 / 142 / 50 | 3.4 / 1.85 / 95 / 32 | 4.9 / 1.20 / 47 / 19 |
+| (11,8) low, crowded alone | 6.3 / 1.69 / 107 / 92 | 4.8 / 1.48 / 51 / 48 | 3.6 / 2.01 / 56 / 44 |
+
+**1 February - 29.12 (picture)**
+
+| pair, sticks | all | long | short |
+|---|---|---|---|
+| (4,4), all | 7.2 / 1.99 / 7 151 / 2 598 | 7.0 / 1.99 / 4 709 / 1 547 | 6.6 / 1.97 / 2 442 / 1 051 |
+| (4,4), **quiet alone** | 6.1 / 1.67 / 711 / 398 | 5.9 / 1.85 / 571 / 269 | 4.8 / 1.28 / 140 / 130 |
+| (4,4), middle alone | 6.9 / 2.06 / 2 190 / 701 | 7.0 / 2.00 / 1 828 / 532 | 9.8 / 2.15 / 362 / 169 |
+| (4,4), crowded alone | 7.5 / 2.00 / 4 348 / 1 526 | 7.3 / 1.96 / 2 342 / 771 | 6.9 / 2.04 / 2 006 / 756 |
+| (8,8) = (11,8) high, all | 10.9 / 1.77 / 3 628 / 2 249 | 9.8 / 1.84 / 2 456 / 1 320 | 8.7 / 1.66 / 1 172 / 928 |
+| (8,8) = (11,8) high, **quiet alone** | 7.2 / 1.55 / 534 / 394 | 9.2 / 1.78 / 436 / 268 | 5.6 / 1.10 / 98 / 126 |
+| (8,8) = (11,8) high, middle alone | 7.2 / 1.75 / 1 111 / 589 | 10.3 / 1.70 / 840 / 432 | 12.5 / 1.91 / 271 / 156 |
+| (8,8) = (11,8) high, crowded alone | 10.8 / 1.72 / 1 908 / 1 287 | 7.7 / 1.67 / 1 026 / 639 | 10.2 / 1.78 / 881 / 648 |
+| (11,8) low, all | 7.4 / 1.68 / 2 042 / 1 148 | 6.7 / 1.73 / 1 369 / 712 | 8.0 / 1.58 / 672 / 436 |
+| (11,8) low, **quiet alone** | 6.5 / 1.56 / 524 / 352 | 8.0 / 1.79 / 403 / 230 | 4.1 / 1.16 / 121 / 121 |
+| (11,8) low, middle alone | 7.3 / 1.78 / 585 / 354 | 6.3 / 1.73 / 408 / 248 | 9.0 / 1.88 / 176 / 106 |
+| (11,8) low, crowded alone | 6.7 / 1.63 / 872 / 456 | 6.6 / 1.69 / 556 / 246 | 6.1 / 1.54 / 316 / 211 |
+
+By month, all sides (months 02 - 07 from the February - July deposit, 10 - 12 from October - 18.12):
+
+| (4,4) | all | quiet | middle | crowded |
+|---|---|---|---|---|
+| 02 | 4.9 / 1.75 / 271 / 96 | 3.0 / 1.61 / 54 / 22 | 3.9 / 1.88 / 54 / 28 | 2.7 / 1.74 / 174 / 46 |
+| 03 | 5.1 / 2.15 / 485 / 157 | 5.4 / 1.52 / 6 / 28 | 2.0 / 2.94 / 210 / 43 | 4.4 / 1.93 / 271 / 87 |
+| 04 | 5.9 / 1.84 / 1 201 / 449 | 4.9 / 1.40 / 98 / 55 | 6.5 / 1.86 / 414 / 146 | 5.2 / 1.86 / 646 / 256 |
+| 05 | 4.5 / 1.85 / 834 / 187 | 3.4 / 1.57 / 41 / 22 | 3.0 / 1.62 / 449 / 82 | 3.5 / 2.05 / 341 / 88 |
+| 06 | 4.6 / 2.07 / 1 061 / 366 | 6.1 / 1.22 / 22 / 54 | 3.0 / 2.82 / 467 / 117 | 3.8 / 1.94 / 571 / 196 |
+| 07 | 7.1 / 2.12 / 523 / 226 | 2.1 / 2.47 / 46 / 30 | 4.7 / 1.98 / 245 / 82 | 6.6 / 2.01 / 248 / 115 |
+| 10 | 5.7 / 2.38 / 775 / 242 | 3.6 / 2.67 / 141 / 42 | 2.2 / 1.95 / 86 / 34 | 4.3 / 2.30 / 561 / 167 |
+| 11 | 3.6 / 2.56 / 417 / 100 | 1.6 / 1.87 / 10 / 6 | 2.0 / 2.10 / 74 / 20 | 1.6 / 2.84 / 341 / 75 |
+| 12 | 7.1 / 1.47 / 178 / 131 | 2.1 / 2.90 / 94 / 16 | 5.0 / 1.31 / 0 / 18 | 7.2 / 1.25 / 92 / 97 |
+
+| (8,8) = (11,8) high | all | quiet | middle | crowded |
+|---|---|---|---|---|
+| 02 | 6.3 / 1.71 / 166 / 84 | 3.9 / 1.28 / 42 / 20 | 3.9 / 2.05 / 44 / 27 | 4.2 / 1.59 / 80 / 37 |
+| 03 | 7.2 / 1.94 / 201 / 125 | 4.4 / 1.56 / 2 / 27 | 5.0 / 2.06 / 93 / 35 | 5.8 / 1.75 / 118 / 64 |
+| 04 | 10.1 / 1.79 / 640 / 394 | 4.5 / 1.16 / 68 / 54 | 7.2 / 1.47 / 190 / 118 | 8.2 / 1.59 / 299 / 226 |
+| 05 | 8.4 / 1.57 / 510 / 161 | 5.1 / 1.30 / 31 / 20 | 3.9 / 1.57 / 292 / 64 | 7.6 / 1.48 / 192 / 79 |
+| 06 | 8.1 / 1.65 / 600 / 326 | 7.2 / 0.98 / 1 / 53 | 5.2 / 2.38 / 264 / 93 | 7.0 / 1.48 / 314 / 180 |
+| 07 | 8.0 / 1.81 / 251 / 201 | 1.6 / 2.72 / 9 / 28 | 5.6 / 1.49 / 66 / 69 | 6.8 / 1.72 / 171 / 105 |
+| 10 | 6.3 / 2.18 / 339 / 200 | 4.7 / 1.94 / 101 / 46 | 2.1 / 1.99 / 83 / 31 | 5.5 / 2.23 / 162 / 123 |
+| 11 | 4.7 / 1.77 / 232 / 82 | 1.6 / 1.77 / 2 / 5 | 3.4 / 1.34 / 54 / 18 | 4.8 / 1.79 / 179 / 60 |
+| 12 | 6.0 / 1.38 / 119 / 118 | 2.2 / 2.83 / 94 / 16 | 5.1 / 1.14 / 10 / 22 | 7.2 / 0.84 / -20 / 81 |
+
+| (11,8) low | all | quiet | middle | crowded |
+|---|---|---|---|---|
+| 02 | 3.1 / 1.82 / 160 / 56 | 3.9 / 1.39 / 33 / 18 | 1.8 / 2.50 / 63 / 22 | 1.6 / 1.71 / 63 / 16 |
+| 03 | 6.6 / 1.62 / 53 / 66 | 2.1 / 1.43 / 3 / 20 | 5.5 / 2.19 / 28 / 22 | 4.7 / 1.26 / 28 / 24 |
+| 04 | 7.3 / 1.50 / 352 / 182 | 4.5 / 1.14 / 68 / 50 | 7.3 / 1.10 / 68 / 64 | 4.7 / 1.60 / 147 / 72 |
+| 05 | 4.3 / 1.49 / 186 / 63 | 4.4 / 1.47 / 40 / 18 | 1.0 / 1.57 / 107 / 22 | 2.8 / 1.43 / 44 / 23 |
+| 06 | 6.1 / 1.61 / 264 / 147 | 6.0 / 1.20 / 11 / 45 | 3.0 / 2.57 / 137 / 47 | 3.2 / 1.58 / 146 / 56 |
+| 07 | 6.5 / 1.76 / 74 / 105 | 3.1 / 2.53 / 10 / 26 | 4.5 / 1.86 / 44 / 40 | 5.1 / 1.50 / 40 / 39 |
+| 10 | 5.0 / 2.05 / 259 / 103 | 4.6 / 1.98 / 99 / 42 | 2.0 / 2.06 / 77 / 21 | 3.3 / 2.19 / 83 / 40 |
+| 11 | 2.5 / 1.60 / 72 / 31 | 1.3 / 1.26 / -5 / 4 | 1.0 / 1.89 / 50 / 13 | 1.7 / 1.42 / 36 / 15 |
+| 12 | 6.3 / 1.50 / 85 / 68 | 2.2 / 2.39 / 91 / 15 | 3.4 / 0.94 / 15 / 16 | 6.3 / 1.10 / -11 / 37 |
+
+**What is read.** Quiet alone makes far less than all at every pair (year: 711 | 534 | 524 $ against 7 151 | 3 628 | 2 042), its
+falls are a point or more smaller and its risk-reward lower. It does keep its money through the queue: (11,8) low / (4,4) is 74 %
+for the quiet third, 27 % for the middle, 20 % for the crowded; the crowded third carries 4 348 of the 7 151 $.
+
+### 3. The mixed rows (**a what-if**: the wait by crowd is not measured, the dummy orders' count is not in)
+
+A quiet send taken as (4,4), a crowded one as (11,8). The middle third had no word: both ways. Low / high = (11,8)'s two bounds.
+
+| row (what-if) | Feb - Jul | 1.10 - 18.12 | 1.02 - 29.12 |
+|---|---|---|---|
+| every send at (4,4) | 7.1 / 1.98 / 4 387 / 1 482 | 7.1 / 2.15 / 1 370 / 474 | 7.2 / 1.99 / 7 151 / 2 598 |
+| every send at (11,8) low | 7.4 / 1.66 / 1 098 / 620 | 6.3 / 1.80 / 416 / 203 | 7.4 / 1.68 / 2 042 / 1 148 |
+| every send at (11,8) high | 10.1 / 1.75 / 2 376 / 1 292 | 6.4 / 1.84 / 689 / 400 | 10.9 / 1.77 / 3 628 / 2 249 |
+| what-if A: quiet (4,4), middle and crowded (11,8) low | 7.4 / 1.65 / 1 181 / 652 | 6.3 / 2.02 / 483 / 205 | 7.4 / 1.70 / 2 196 / 1 193 |
+| what-if A, high | 10.0 / 1.78 / 2 467 / 1 298 | 6.4 / 1.94 / 748 / 397 | 11.8 / 1.81 / 3 779 / 2 262 |
+| what-if B: quiet and middle (4,4), crowded (11,8) low | 7.2 / 1.85 / 2 579 / 925 | 6.8 / 2.09 / 485 / 226 | 7.4 / 1.88 / 3 693 / 1 538 |
+| what-if B, high | 9.2 / 1.83 / 3 289 / 1 388 | 7.0 / 2.00 / 751 / 398 | 12.2 / 1.88 / 4 795 / 2 372 |
+
+**What is read.** What-if A (only the quiet third fast) is worth +154 $ a year over every send at (11,8) low; B (quiet and middle
+fast) +1 651 $, and rests on the middle third waiting as little as a quiet one, which nothing has measured.
+
+### 4. Crowded sticks only: the standing limit (8 %, round 3) against version 4's own entry
+
+**One exit model (no book) in every row of these tables**, so they do not compare with sections 2 and 3. (a) = the sticks whose
+version 4 send was crowded (1 529): known only after the limit would have been placed, **so (a) is not a row anyone can trade**.
+(b) = the sticks crowded at the 4 % print, by the same cut: known when the limit is placed. The earlier sends: not counted (the
+page `queue-exact.md` has no row of them).
+
+**(b) crowded at the 4 % print**
+
+| | Feb - Jul | 1.10 - 18.12 | 1.02 - 29.12 | long, year | short, year |
+|---|---|---|---|---|---|
+| limit 8 %, F = 4 | 6.3 / 2.03 / 618 / 246 | 8.1 / 1.51 / 363 / 120 | 8.1 / 1.85 / 1 145 / 498 | 4.9 / 1.99 / 559 / 225 | 7.9 / 1.74 / 586 / 273 |
+| limit 8 %, F = 11 | 5.9 / 1.85 / 479 / 217 | 7.5 / 1.31 / 270 / 94 | 7.5 / 1.76 / 734 / 426 | 6.8 / 1.87 / 320 / 182 | 5.9 / 1.68 / 413 / 244 |
+| version 4 (4,8) | 8.1 / 1.77 / 2 240 / 684 | 7.7 / 2.10 / 976 / 314 | 8.1 / 1.85 / 4 251 / 1 367 | 8.0 / 1.80 / 2 196 / 650 | 9.5 / 1.89 / 2 056 / 717 |
+| version 4 (8,8) | 8.1 / 1.68 / 1 706 / 612 | 7.8 / 2.04 / 472 / 253 | 9.1 / 1.79 / 2 695 / 1 176 | 8.0 / 1.78 / 1 386 / 544 | 7.1 / 1.79 / 1 310 / 632 |
+| version 4 (11,8) low | 4.9 / 1.78 / 710 / 216 | 8.8 / 1.97 / 162 / 87 | 8.8 / 1.74 / 1 108 / 431 | 9.6 / 1.71 / 570 / 210 | 5.1 / 1.79 / 539 / 221 |
+
+**(a) crowded at version 4's send**
+
+| | Feb - Jul | 1.10 - 18.12 | 1.02 - 29.12 | long, year | short, year |
+|---|---|---|---|---|---|
+| limit 8 %, F = 4 | 3.9 / 2.14 / 716 / 253 | 6.4 / 1.56 / 292 / 102 | 6.4 / 1.95 / 1 202 / 466 | 5.8 / 1.88 / 596 / 220 | 6.6 / 2.02 / 605 / 246 |
+| limit 8 %, F = 11 | 4.7 / 2.07 / 608 / 220 | 6.9 / 1.39 / 216 / 89 | 7.0 / 1.81 / 881 / 411 | 6.2 / 1.70 / 389 / 190 | 5.8 / 1.92 / 492 / 221 |
+| version 4 (4,8) | 7.4 / 1.77 / 2 439 / 786 | 6.8 / 2.06 / 1 074 / 339 | 8.0 / 1.84 / 4 666 / 1 525 | 10.3 / 1.80 / 2 523 / 770 | 9.1 / 1.87 / 2 144 / 755 |
+| version 4 (8,8) | 8.0 / 1.66 / 1 651 / 690 | 7.9 / 1.79 / 443 / 264 | 8.5 / 1.73 / 2 714 / 1 285 | 9.0 / 1.70 / 1 478 / 638 | 7.0 / 1.75 / 1 235 / 647 |
+| version 4 (11,8) low | 4.9 / 1.60 / 590 / 230 | 6.5 / 1.80 / 122 / 92 | 6.5 / 1.68 / 1 073 / 456 | 7.1 / 1.69 / 665 / 246 | 6.4 / 1.64 / 408 / 211 |
+
+**What is read.** In (b), the tradeable cut, the limit at F = 4 makes 1 145 $ against version 4's 1 108 at (11,8) low, 734 at F = 11;
+against (4,8) it is 27 | 17 %. Its falls are the smaller ones (8.1 | 7.5 against 8.8).
+
+Month rows of every table: `exchange-queue/crowd-rows.tsv`; the counts: `crowd-thirds.tsv`. Not verified by a second reader.
+
 ## How
 
 srv `/root/tk1129-xq`, no engine pass, engine lock not taken. `tools/p42/tk1129/exchange-queue*.sh` + `.rows`:
@@ -390,6 +567,8 @@ Open:
 - 3c on February - July: unit `tk1129-xqx-fj2` writes `x6/`, then `xq stop35` over all four ranges (`-final.sh c`, its `RS`
   without 19 - 29.12: books of that block miss a moment, `MAVIAUSDT hour 499547`); the 0 ms bound needs a walk with stop 100.
 - 3a under (11,8): needs lots of a send at the first 2 % back.
+- The crowd at the send: counted (section above); next, the wait by crowd from the dummy orders (`t3/tk1129-dummy`), then
+  what-if A / B read with it.
 - H-650, H-649: counted, three rounds (sections above). Next for H-649: a critic reads round 3; then the cancel of the resting
   order by what is seen after the send (the speed of the prints toward the level), February - July.
 - Item 6, H-653 (owner: «Слушай а ты уверен что у нас стоп должен был быть там в реальной сделке?»): stop s = 0.25 x
