@@ -1839,7 +1839,8 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             ..
         } = what
         {
-            if let Some(n) = self.dummys_position(coin, side) {
+            // a word of nothing held is no dummy's doing: the core hears of a lot a stop has closed
+            if let Some(n) = self.dummys_position(coin, side).filter(|_| qty > 0) {
                 // hidden means sold: the dummy's own word may be late or lost
                 self.dummy_filled(n, qty, stamp_ms);
                 return;

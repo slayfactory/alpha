@@ -21,7 +21,7 @@ const LEAST_USD: Usd = 5 * E8;
 const AFTER_REAL_NS: Ns = 1_000 * NS_IN_MS;
 /// One a coin in this long.
 const EVERY_NS: Ns = 10_000 * NS_IN_MS;
-/// A dummy whose end is known is kept this long, one whose end is not for [`EVERY_NS`]: its coin is named to the guard, and the
+/// A dummy that ended with nothing is kept this long, one that filled or whose end is not known for [`EVERY_NS`]: its coin is named to the guard, and the
 /// account's word of a position there is the dummy's.
 const HIDE_NS: Ns = 2_000 * NS_IN_MS;
 /// A dummy with no word this long is written down as it is.
@@ -453,7 +453,12 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 self.desk.tell(Told::Dummy(p.shot));
             }
             let written = p.written || write;
-            let kept = if p.over { HIDE_NS } else { EVERY_NS };
+            // one that filled hides as long as one whose end is not known: the account's word of it may come late
+            let kept = if p.over && p.filled == 0 {
+                HIDE_NS
+            } else {
+                EVERY_NS
+            };
             let free = written && p.filled <= sold && age >= kept;
             if let Some(to) = self
                 .desk

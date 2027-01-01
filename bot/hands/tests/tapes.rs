@@ -3398,3 +3398,37 @@ fn a_dummy_refused_for_its_margin_shuts_no_entry() {
     assert!(h.alarms().is_empty(), "{:?}", h.alarms());
     assert!(h.open(), "a dummy's refusal shut the entries");
 }
+
+/// The account's word of a filled dummy's position may come after the two seconds an empty one is kept.
+#[test]
+fn a_late_word_of_a_filled_dummy_shows_the_core_no_lot() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.dummies(10, 0);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    let client = format!("d{RUN}-1");
+    h.api(1, ok("d1", result(&client, "FILLED", 1, 1, 205)));
+    h.step(3_000);
+    let t = T0 + h.ms();
+    h.stream(format!(
+        r#"{{"e":"ACCOUNT_UPDATE","E":{t},"T":{t},"a":{{"P":[{{"s":"BTCUSDT","pa":"-1","ps":"SHORT","ep":"103"}}]}}}}"#
+    ));
+    h.step(1);
+    assert!(h.words().is_empty(), "the core was told: {:?}", h.words());
+}
+
+/// A word that nothing is held is the core's, a dummy in the air or not: a stop may have closed a lot there.
+#[test]
+fn a_word_of_nothing_held_is_not_hidden_behind_a_dummy() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.dummies(10, 0);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    let t = T0 + h.ms();
+    h.stream(format!(
+        r#"{{"e":"ACCOUNT_UPDATE","E":{t},"T":{t},"a":{{"P":[{{"s":"BTCUSDT","pa":"0","ps":"SHORT","ep":"0"}}]}}}}"#
+    ));
+    h.step(1);
+    let words: Vec<i64> = h.words().iter().map(|w| w.1).collect();
+    assert_eq!(words, [0]);
+}
