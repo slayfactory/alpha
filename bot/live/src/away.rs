@@ -40,6 +40,12 @@ fn share(usd: i128, ppm: i128) -> i64 {
     i64::try_from(usd * ppm / 1_000_000).unwrap_or(0)
 }
 
+/// Coins of a lot that are gone with no sale to count them by: their result is in no record and in no brake.
+fn unsold(coin: u16, name: &str, missing: Qty) {
+    let coins = missing as f64 / E8 as f64;
+    eprintln!("ALARM: {coins} coins gone, no sale found: coin {coin}, {name}");
+}
+
 /// `get` asks one signed `GET`.
 pub fn sold(
     get: &mut dyn FnMut(&[u8]) -> Result<Value, String>,
@@ -64,7 +70,11 @@ pub fn sold(
             .map(|h| h.qty)
             .sum();
         let mut missing = kept.qty - there;
-        let (true, Some(contract)) = (missing > 0, coins.get(kept.coin)) else {
+        if missing <= 0 {
+            continue;
+        }
+        let Some(contract) = coins.get(kept.coin) else {
+            unsold(kept.coin.0, "a coin not listed", missing);
             continue;
         };
         let mut out = Vec::new();
@@ -146,6 +156,13 @@ pub fn sold(
                 }
             }
             all.push(gone);
+        }
+        if missing > 0 {
+            unsold(
+                kept.coin.0,
+                &String::from_utf8_lossy(contract.symbol.as_bytes()),
+                missing,
+            );
         }
     }
     all.sort_by_key(|g| g.ms);
