@@ -310,14 +310,11 @@ impl Slow {
         !added.is_empty()
     }
 
-    /// A day of sends a call, so that the clock and the connections are not kept waiting.
+    /// The oldest day of sends that is due, packed on a thread of its own: it takes seconds, and the clock and the connections
+    /// wait for none of them.
     fn pack(&self) {
         let today = now_ns().div_euclid(DAY_MS * 1_000_000);
-        match pack::one_old_day(&self.record, today) {
-            Ok(Some(file)) => eprintln!("packed {}", file.display()),
-            Ok(None) => {}
-            Err(e) => eprintln!("sends not packed: {e}"),
-        }
+        pack::in_background(self.record.clone(), today);
     }
 
     /// Until `shared.stop` or `until`.

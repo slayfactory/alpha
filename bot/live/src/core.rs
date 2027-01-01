@@ -335,6 +335,12 @@ impl Core for Dry {
 }
 
 impl LiveCore for Dry {
+    /// A send still on its way when the program is asked to stop gets its last word first.
+    fn close_down(&mut self) -> bool {
+        let tally = self.kept.tally();
+        tally.ends == tally.acts
+    }
+
     fn tally(&self) -> Tally {
         self.kept.tally()
     }

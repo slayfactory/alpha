@@ -10,6 +10,7 @@ use alpha_bot::types::{
 };
 use alpha_bot_hands::rig::Driven;
 use alpha_bot_hands::Sold;
+use alpha_bot_wire::say;
 use std::collections::VecDeque;
 
 /// The exchange's fees, in millionths (`bot/src/exits.rs`).
@@ -102,8 +103,9 @@ struct Rows {
     next: usize,
     meta: Box<[Meta]>,
     out: VecDeque<Row>,
-    /// Rows the queue had no room for.
+    /// Rows the queue had no room for, and how many of them have been told.
     lost: u64,
+    told: u64,
     tally: Tally,
     /// Dry only: the entries just sent.
     fresh: Option<[Option<(Sent, Px)>; FRESH]>,
@@ -481,6 +483,7 @@ impl Kept {
                 meta: vec![Meta::default(); coins].into_boxed_slice(),
                 out: VecDeque::with_capacity(ROOM),
                 lost: 0,
+                told: 0,
                 tally: Tally::default(),
                 fresh: None,
             },
@@ -496,7 +499,15 @@ impl Kept {
     }
 
     pub fn row(&mut self) -> Option<Row> {
-        self.rows.out.pop_front()
+        let next = self.rows.out.pop_front();
+        // said once the queue has been emptied, and again if more are lost
+        let rows = &mut self.rows;
+        if next.is_none() && rows.lost > rows.told {
+            let n = rows.lost - rows.told;
+            say!("ALARM: {n} rows of the record lost: their queue of {ROOM} was full");
+            rows.told = rows.lost;
+        }
+        next
     }
 
     /// Dry: mark the entries the price had passed on their arrival.
