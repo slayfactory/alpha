@@ -183,8 +183,8 @@ impl StoreTape {
             let start = day * DAY_MS - WARM_MS;
             let mut heard = vec![0u64; usize::try_from((DAY_MS + WARM_MS) / 64 + 1).ok()?];
             let all = coins(&self.store).ok()?;
-            let heard = |c: &String| !left_out(c) && !self.deaf_to.contains(c);
-            for coin in all.into_iter().filter(heard) {
+            let listened = |c: &String| !left_out(c) && !self.deaf_to.contains(c);
+            for coin in all.into_iter().filter(listened) {
                 let Some(d) = load(&self.store, &coin, Coin(0), day) else {
                     continue;
                 };

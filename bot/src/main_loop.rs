@@ -369,6 +369,10 @@ impl<D: Depth> Bot<D> {
         }
     }
 
+    pub fn is_out(&self, coin: Coin) -> bool {
+        self.coins.get(usize::from(coin.0)).is_some_and(|c| c.out)
+    }
+
     /// A coin that was not heard is again: it warms up as a new listing does. Call it only for a coin with no lot alive.
     pub fn renew(&mut self, coin: Coin) {
         let epoch = self.epoch;

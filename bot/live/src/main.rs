@@ -495,7 +495,7 @@ fn drive<C: LiveCore + Send + 'static>(
     // The list is read before the first connection: what it leaves out is never asked for.
     let skew = offset(&address)?.0;
     let quiet = quiet.map(|(file, held)| {
-        let mut pool = Pool::new(file);
+        let mut pool = Pool::new(file).remembering(dir.join("woken.tsv"));
         let today = (now_ns() + skew).div_euclid(DAY_MS * 1_000_000);
         let alarm = match pool.take(today) {
             (Took::Bad(words), _) => Some(words),

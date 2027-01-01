@@ -157,9 +157,14 @@ pub struct Steps {
 /// Could the coin trade on the day after `day`, its step aside? A crypto perpetual in USDT, trading, with no settlement date,
 /// under a name the order's requests carry, and first traded no later than `day` began (16A.3, 16A.4).
 pub fn tradable(c: &Contract, day: i64) -> bool {
+    !c.out && stepped(c, day)
+}
+
+/// The same, the living list aside: a left-out coin's step is read with the others, so that one that wakes is traded without a
+/// download of its day in the middle of its burst.
+fn stepped(c: &Contract, day: i64) -> bool {
     c.trading
         && c.crypto
-        && !c.out
         && c.onboard_ms <= day * DAY_MS
         && alpha_bot_wire::Symbol::new(c.name.as_bytes()).is_some()
 }
@@ -202,7 +207,7 @@ impl Warm {
         let names = |lack: &HashMap<String, Px>| -> Vec<&str> {
             contracts
                 .iter()
-                .filter(|c| tradable(c, day) && !lack.contains_key(&c.name))
+                .filter(|c| stepped(c, day) && !lack.contains_key(&c.name))
                 .map(|c| c.name.as_str())
                 .collect()
         };

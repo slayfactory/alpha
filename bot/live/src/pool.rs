@@ -30,6 +30,8 @@ pub enum Took {
 #[derive(Debug, Default)]
 pub struct Pool {
     file: PathBuf,
+    /// Where the woken coins are kept over a restart: `day <TAB> coin`.
+    memory: Option<PathBuf>,
     /// The counted list in force, and its day; before the first good file there is none and the whole pool is in.
     counted: BTreeSet<String>,
     day: Option<i64>,
@@ -55,6 +57,40 @@ impl Pool {
         Pool {
             file,
             ..Pool::default()
+        }
+    }
+
+    /// The woken coins live in `file` too: a restart of the program does not put them out again.
+    #[must_use]
+    pub fn remembering(mut self, file: PathBuf) -> Pool {
+        self.memory = Some(file);
+        self
+    }
+
+    /// The coins woken under the list of `day`, as the file has them.
+    fn remembered(&self, day: i64) -> BTreeSet<String> {
+        let text = self
+            .memory
+            .as_ref()
+            .and_then(|f| std::fs::read_to_string(f).ok());
+        let day = date(day);
+        text.iter()
+            .flat_map(|t| t.lines())
+            .filter_map(|l| l.split_once('\t'))
+            .filter(|l| l.0 == day)
+            .map(|l| l.1.to_string())
+            .collect()
+    }
+
+    /// Writes them anew; a failure is said and costs a restart its memory, no more.
+    fn remember(&self) {
+        let (Some(file), Some(day)) = (self.memory.as_ref(), self.day) else {
+            return;
+        };
+        let day = date(day);
+        let text: String = self.woken.iter().map(|c| format!("{day}\t{c}\n")).collect();
+        if let Err(e) = std::fs::write(file, text) {
+            eprintln!("the woken coins are not kept: {e}");
         }
     }
 
@@ -92,7 +128,7 @@ impl Pool {
                 }
                 let before = self.names();
                 if self.day != Some(list.day) {
-                    self.woken.clear();
+                    self.woken = self.remembered(list.day);
                 }
                 (self.day, self.counted) = (Some(list.day), list.names);
                 let after = self.names();
@@ -153,6 +189,9 @@ impl Pool {
             } else {
                 seen.push_back((now_ms, px));
             }
+        }
+        if !woke.is_empty() {
+            self.remember();
         }
         woke
     }
@@ -257,6 +296,23 @@ mod tests {
             words.unwrap(),
             "day=2027-01-01\tnames=AUSDT,LYNUSDT\tadded=AUSDT\tdropped=BUSDT"
         );
+    }
+
+    #[test]
+    fn a_restart_keeps_the_woken_in() {
+        let path = file("restart");
+        list(&path, DAY, &["AUSDT"]);
+        let start = || Pool::new(path.clone()).remembering(file("woken"));
+        let mut pool = start();
+        pool.take(today());
+        pool.reading(0, &at("AUSDT", 100));
+        pool.reading(1, &at("AUSDT", 103));
+        let mut pool = start();
+        pool.take(today());
+        assert!(!pool.out("AUSDT"));
+        list(&path, "2027-01-01", &["AUSDT"]);
+        pool.take(today() + 1);
+        assert!(pool.out("AUSDT"));
     }
 
     /// A reading that does not come changes nothing: the memory of the last minute stands.

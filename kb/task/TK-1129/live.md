@@ -241,7 +241,9 @@ The program holds one left-out name, `LYNUSDT`. The large coins that never move 
   is written; no stop. A coin that leaves gets no new entry at once and stays in the feed while it has a lot or an order; one that
   comes back is asked for and warms up as a new listing does.
 - **The wake:** every 10 s `GET /fapi/v1/ticker/price` (weight 2); a left-out coin 2 % or more from one of its own readings of the
-  last 60 s is in again until the next counted day's list. A failed reading, or one over 2 s, changes nothing.
+  last 60 s is in again until the next counted day's list (kept over a restart in `D/woken.tsv`). A failed reading, or one over 2 s,
+  changes nothing. The price steps of yesterday are read for the left-out coins too, so a woken coin needs no download then; as
+  any coin, it is not traded while yesterday's archive file is not yet out (16A.3).
 - **The record** (`events-*.log`): `left out <TAB> day=.. <TAB> names=..` (with `added=`, `dropped=` on a take; again at the head of
   each new day's file), `wake <TAB> COIN <TAB> why`, `wake reading failed`. `bot/replay` judges each blow by the list in force at its
   ms; with none said, the whole pool.

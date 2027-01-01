@@ -477,7 +477,10 @@ impl Slow {
         q.read_at = Instant::now();
         let read = (|| -> io::Result<HashMap<String, Px>> {
             if q.client.is_none() {
-                q.client = Some(self.address.rest()?);
+                let (host, port) = &self.address.rest;
+                // no wait of it is long: the clock and the connections are on this thread
+                let tls = self.address.tls.clone();
+                q.client = Some(Client::connect_within(host, *port, tls, PRICES_WITHIN)?);
             }
             let Some(c) = q.client.as_mut() else {
                 return Err(io::Error::other("no connection"));
