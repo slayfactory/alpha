@@ -204,3 +204,20 @@ minutes lose (up to 600 … 1 000 $).
 `tools/p42/tk1129/queues.sh` (srv): `build fetch tapes sends raw lots rows`; readers `looks/src/queues/` (9 tests + 1), the
 `busy=` key of `alpha-rows` (`looks/lots/src/roads.rs`, 1 test). Each tape read once a pass: tapes 34 s, sends 3 min, lots 3 min,
 rows 4 min. Outputs in `queues/`.
+
+## State and Next (1.01, the executor stopped at its context limit)
+
+Done: the count above; the verifier's 12 texts (b599b7a7f). Not started: the two items of the brief that followed the RETURN.
+
+- **Next A, an open lot on late news** (the brief: exits alone 16 / 65 / 250 / 1 000 ms late in the 5+ and 3+ minutes and
+  always; version 4 and C, 1.02 - 31.12; fall, risk / reward, $, worst lot; cures: nothing, a resting stop at the lot's own
+  stop when the line's news is over N ms late for M ms, sell at once). Seen while counting above, not checked further: the
+  `alpha-rows` tables hold one exit time and price a lot (limit and market), no later price, so a later exit needs the walk
+  of the stored lots (`tools/p42/tk1125/delay-tail/`, walks with sales at 0 / 4 / 8 / 16 ms and the silent robot's
+  1 / 10 / 60 s; lots and books: `delay-tail.md` «Where the real 7 ms lots lie»). The `busy=` key (`looks/lots/src/roads.rs`)
+  picks the crowded minutes. Tables of 29 - 31.12: `/tmp/tk1125-rl/tables` (to 29.12), `/dev/shm/tk1125-day31/rows/tables`
+  (4 ms, to 31.12).
+- **Next B, the line log of the bot** on its own branch `t3/tk1129-line-log` from `t3/tk1129-quiet` (do not push to that
+  one): the list of § 6, a 10 ms tick, written by the slow thread, nothing new on the hot path; the bench before and after as
+  in `road.md`. Places: `bot/live/src/engine.rs` (links, `heard_ns`), `slow.rs` (the slow thread), `disk.rs` (writes),
+  `bot/net/src/conn.rs` (`poll`, kernel stamps). Not for tonight's restart.
