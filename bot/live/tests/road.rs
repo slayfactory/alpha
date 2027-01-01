@@ -366,10 +366,10 @@ fn stages(roads: &[Marks]) {
         v.sort_unstable();
         let at = |q: usize| v[(v.len() - 1) * q / 1000] as f64 / 1_000.0;
         println!(
-            "stage {name:<28} p50 {:>8.2} p99 {:>8.2} p99.9 {:>8.2} max {:>8.2} (n {})",
+            "stage {name:<28} p50 {:>8.2} p90 {:>8.2} p99 {:>8.2} max {:>8.2} (n {})",
             at(500),
+            at(900),
             at(990),
-            at(999),
             at(1000),
             v.len()
         );
