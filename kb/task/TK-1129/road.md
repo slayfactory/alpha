@@ -5,3 +5,78 @@
 - stamp → read 12.3 / 45 · record opened 1.5 / 4.3 · WebSocket + JSON 1.1 / 2.9 · core 1.4 / 4.3
 - hands' checks + order text 7.7 / 31 · frame + seal 3.2 / 6.4 · write syscall 29 / 132 · **whole 59 / 177**
 - Loopback's own receiving side, inside the write, no network card has it: ≈ 23 µs (write 38.5 → 15.5 with it moved to another CPU).
+
+All road figures are **under load** (4 - 9, later over 40; one build's runs differ up to twice). Also measured: one turn of the
+spinning thread 5.0 µs (6.2 with a warm-up in every turn); a read of a socket with nothing 0.63 µs, one `poll` of five 0.90 µs.
+Tools: `bot/live/tests/road.rs` (`--features probe` = stages; `ROAD_BURST`, `ROAD_AT`), `bot/live/tests/cost.rs`.
+
+## The cuts kept
+
+| cut | measure | before | after |
+|---|---|---|---|
+| one record opened, its messages done, then the next | 1st print of a burst of 500 → written, p50 / p99 µs | 222 / 609 | 65 / 576 |
+| | 100th print of it | 288 / 4 298 | 175 / 338 |
+| | 500th (last) | 661 / 2 937 | 673 / 1 517 (no change at p50) |
+| every 50 µs the next order is framed and sealed by a key of zeros, thrown away | frame + seal, p50 / p99 µs, three alternated rounds | 3.4 / 6 | 1.4 / 3.4 |
+| the WebSocket mask 8 bytes at a time | an order without a socket: instructions; ns minimum | 11 135; 2 020 | 8 857; 1 735 |
+
+- What is sent: the three-door day before and after, 28.12 27 sends and 14.04 41 sends, replay / dry / live files identical,
+  0 different. The masked bytes are checked for every length 0 - 39.
+- Without a socket, warm, after: a print record → core's judgement 605 ns, 4 450 instructions; an order 1.7 µs.
+
+## Tried and dropped (no gain over the noise, or under 1 µs)
+
+| tried | found |
+|---|---|
+| 8 bytes at a time for the parser's next quote | parse alone 244 → 237 ns (minimum), 60 instructions a print: nothing |
+| locked memory / huge pages | 0 page faults and 0 preemptions in the order calls sampled (10 of 500): nothing to take |
+| the free row of the requests' table without a pass over all 64 | ≈ 0.1 µs |
+| a parser that stops at the last field | the last field is the message's last: nothing behind it |
+| one `poll` for the two order links and the account's stream | ≈ 1.4 µs off a turn, ≈ 0.7 µs off the wait on average (estimate): under 1 |
+| AES-128 asked for in place of AES-256 | tens of ns a record (estimate); the server picks |
+
+## What needs a machine of ours in Tokyo (offers: nothing rented, nothing built)
+
+«угу все верно ничего дополнительного без согласования не берем». Gains are **estimates** unless marked.
+
+| step | what it takes off | gain, µs | source of the number |
+|---|---|---|---|
+| a newer CPU, no shared host load | every stage of ours and the kernel's send | 30 - 60 % of the figures above | estimate: this srv is a 2016 Broadwell with PTI + MDS clearing, load 4 - 9 |
+| cores of our own (`isolcpus`, `nohz_full`), interrupts moved away | the 4 ms spikes in p99.9 and the worst | the tail only: ms → tens of µs | measured here: spikes of 4 - 8 ms under load; their removal estimate |
+| C-states off (`processor_state_control`: bare metal, some virtual sizes) | the wake of a sleeping core | 0 - 50 on a wake | estimate; the spinning thread does not sleep |
+| `mitigations=off` | the price of each system call (5 in a turn, 1 in the write) | 2 - 5 | estimate from 0.6 µs a call measured here |
+| `SO_BUSY_POLL` on ENA | the wait for the card's interrupt | 2 - 10 on the read | estimate; **not measurable on loopback** |
+| AF_XDP zero-copy, or DPDK on ENA, with our own TCP and TLS over it | the kernel's receive and send paths | 10 - 20 of the road | estimate: the send alone is ≈ 15 µs here (measured); weeks of work, our own TCP |
+
+- AF_XDP zero-copy: the [ENA driver README](https://github.com/amzn/amzn-drivers/blob/master/kernel/linux/ena/README.rst) says
+  native AF_XDP with zero copy; older drivers lack it. DPDK: the [ENA poll mode driver](https://doc.dpdk.org/guides/nics/ena.html)
+  covers the ENA virtual function, which the Nitro sizes have (SR-IOV on all current families but T2).
+
+| Tokyo, Linux, on demand | vCPU | $ an hour | $ a month (730 h) |
+|---|---|---|---|
+| c7i.large | 2 | 0.1124 | 82 |
+| c6in.large (network-optimised) | 2 | 0.1428 | 104 |
+| c7i.xlarge (two cores to spare for isolation) | 4 | 0.2247 | 164 |
+| c7i.metal-24xl (bare metal: C-states and interrupts ours) | 96 | 5.3928 | 3 937 |
+
+Prices read 1.01.2027 from Amazon's public list ([on-demand page](https://aws.amazon.com/ec2/pricing/on-demand/), its data file
+`b0.p.awsstatic.com/pricing/2.0/meteredUnitMaps/ec2/...`, measured).
+
+## The network: what we already know (no new probe)
+
+The whole road is about 2.3 ms at the middle (news 1.6, order 0.6 one way, our program with the kernel's send and receive 0.06).
+From `TK-1125/delay-tail.md`, AWS Tokyo `apne1-az4`, 29.12, three connections, measured, ms from the trade to heard:
+
+| prints of the coin in 24 ms | lines | p50 | p99 |
+|---|---|---|---|
+| all | one | 1.65 | 10.6 |
+| all | the first of three | 1.60 | 7.1 |
+| 300 and more (a blow) | one | 2.13 | 75.8 |
+| 300 and more | the first of three | 2.04 | 57.7 |
+
+- So copies give **0.05 ms at the middle and 3.5 ms (all prints) / 18 ms (blows) at p99**. Most lateness is common to all three:
+  83 % of the crowd's coin-ms over 8 ms late on one line are late on all.
+- Nearest: only one place was measured, zone `apne1-az4` (order to the gate 0.37 ms one way in bursts, 0.6 in quiet; feed 1.60).
+  No other zone and no choice of the exchange's address has been compared.
+- Unknown without a machine: whether another zone or address is nearer; the order's way in a blow at the touch; the account's
+  stream; whether the late line is the exchange's sending (no place takes it away) or the road.
