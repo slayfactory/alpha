@@ -87,5 +87,5 @@ silence. It must be running and have heard the bot. If it is not: «cancel all»
   the account first.
 - **The first trade, 14:08:00 UTC:** MAGMAUSDT long, 5 coins at 3.33576, sold at 3.34131 after the stop's print, +0.0161 $ by the exchange's fees
   (the bot's own record says +0.0196: it counts the fee after the broker's share). On the exchange's stamps, signal print = 0: entry
-  received +2, not in the book before +10, filled +13; stop print +22, sale received +24, matched +30. The queue inside the
-  exchange (8 - 11 and 6 ms) is counted over the year on `t3/tk1129-exchange-queue`.
+  received +2, not in the book before +10, filled +13; stop print +22, sale received +24, matched +30. The wait at the exchange
+  (8 - 11 and 6 ms; one trade, a queue by our reading) is counted over the year on `t3/tk1129-exchange-queue`.

@@ -20,6 +20,13 @@ pub enum Road {
     Life(f64),
 }
 
+/// What the lots sent in a busy minute take: the slow road's own lot, or none where the lot won.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Busy {
+    Ms(i64),
+    Won,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Spec {
     pub name: String,
@@ -47,6 +54,8 @@ pub struct Spec {
     pub missed: Option<f64>,
     /// the fills of the first this many ms after the arrival are missed
     pub first: Option<i64>,
+    /// (coins, what): the minutes in which sends of that many coins and more were made are late together
+    pub busy: Option<(usize, Busy)>,
     /// coins left out
     pub drop: Vec<String>,
     /// UTC days, since 1970, whose filled lots are left out
@@ -85,6 +94,7 @@ impl Default for Spec {
             road: Road::Ms(4),
             missed: None,
             first: None,
+            busy: None,
             drop: Vec::new(),
             cut: Vec::new(),
             blind: false,
@@ -260,6 +270,21 @@ fn set(spec: &mut Spec, key: &str, value: &str) -> Result<()> {
                 0..=LIFE_MAX,
             )?)
         }
+        "busy" => {
+            const TAKES: &str = "busy=COINS:3|4|6|8|won, COINS from 1 to 1000";
+            let (coins, what) = value.split_once(':').context(TAKES)?;
+            let coins = coins.parse::<usize>().ok().context(TAKES)?;
+            ensure!((1..=1_000).contains(&coins), TAKES);
+            let what = match what {
+                "won" => Busy::Won,
+                "3" => Busy::Ms(3),
+                "4" => Busy::Ms(4),
+                "6" => Busy::Ms(6),
+                "8" => Busy::Ms(8),
+                _ => bail!(TAKES),
+            };
+            spec.busy = Some((coins, what));
+        }
         "drop" => {
             let coins: Vec<String> = value.split(',').map(str::to_owned).collect();
             ensure!(coins.iter().all(|c| !c.is_empty()), "drop=COIN[,COIN]");
@@ -371,6 +396,10 @@ fn together(spec: &Spec, given: &[(&str, &str)]) -> Result<()> {
         "missed= goes with road=3|4|6|8 only"
     );
     ensure!(
+        spec.busy.is_none() || (matches!(spec.road, Road::Ms(_)) && spec.missed.is_none()),
+        "busy= goes with road=3|4|6|8 only, without missed="
+    );
+    ensure!(
         spec.resting || !has("rests"),
         "rests= is read with resting=on only"
     );
@@ -385,7 +414,8 @@ fn together(spec: &Spec, given: &[(&str, &str)]) -> Result<()> {
                 && spec.apart
                 && matches!(spec.road, Road::Ms(_))
                 && spec.missed.is_none()
-                && spec.first.is_none()),
+                && spec.first.is_none()
+                && spec.busy.is_none()),
         "resting=on holds the orders from their send on a flight: judge=send, apart=on, road=3|4|6|8, no missed= or first="
     );
     Ok(())
