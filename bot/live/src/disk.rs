@@ -42,6 +42,21 @@ pub fn hole_line(at_ns: i64, coin: &str, from: Edge, to: Edge) -> String {
     )
 }
 
+/// What the slow thread hands the disk thread beside the ring.
+pub enum Word {
+    /// A new listing: it takes the next index of the table.
+    Coin(String),
+    /// A line of the events file.
+    Line {
+        at_ns: i64,
+        kind: &'static str,
+        words: String,
+    },
+    /// The living list as it stands: written again at the head of each new day's file. `broken` = coins that have left the feed
+    /// or come back to it, so their day's count of price steps is not whole.
+    Pool { standing: String, broken: Vec<u16> },
+}
+
 pub const MINUTES_HEAD: &str = "minute_utc\tprints\tagain\tmissing\tfilled_late\twithheld\tunknown\tbad\tdelay_p50_ms\tdelay_p90_ms\tdelay_p99_ms\tinside_p50_us\tinside_p99_us\tinside_p999_us\tinside_max_us\town_p999_us\town_max_us\tring_lost";
 
 /// How far over the limit of 16A.13 the news of a send was, in real time; 0 = in time.
@@ -168,7 +183,11 @@ struct Window {
 pub struct Disk {
     dir: PathBuf,
     names: Vec<String>,
-    new_names: Receiver<String>,
+    new_names: Receiver<Word>,
+    /// The living list's words, for each new day.
+    standing: Option<String>,
+    /// The time of the `start` line: no line of the list stands before it.
+    started_ns: i64,
     shared: Arc<Shared>,
     day: Option<Day>,
     minute: Minute,
@@ -199,7 +218,7 @@ impl Disk {
     pub fn new(
         dir: &Path,
         names: Vec<String>,
-        new_names: Receiver<String>,
+        new_names: Receiver<Word>,
         shared: Arc<Shared>,
     ) -> io::Result<Disk> {
         std::fs::create_dir_all(dir)?;
@@ -207,6 +226,8 @@ impl Disk {
             dir: dir.to_path_buf(),
             names,
             new_names,
+            standing: None,
+            started_ns: 0,
             shared,
             day: None,
             minute: Minute::default(),
@@ -237,11 +258,35 @@ impl Disk {
                 old.flush()?;
                 self.closed_bytes += old.bytes();
             }
-            self.day = Some(Day::open(&self.dir, day)?);
+            let mut new = Day::open(&self.dir, day)?;
+            if let Some(standing) = &self.standing {
+                new.events
+                    .line(format_args!("{t_ns}\tleft out\t{standing}"))?;
+            }
+            self.day = Some(new);
         }
         self.day
             .as_mut()
             .ok_or_else(|| io::Error::other("no day file"))
+    }
+
+    fn word(&mut self, word: Word) -> io::Result<()> {
+        match word {
+            Word::Coin(name) => self.names.push(name),
+            Word::Line { at_ns, kind, words } => {
+                let at_ns = at_ns.max(self.started_ns + NS_IN_MS);
+                let events = &mut self.day(at_ns)?.events;
+                events.line(format_args!("{at_ns}\t{kind}\t{words}"))?;
+                events.out.flush()?;
+            }
+            Word::Pool { standing, broken } => {
+                self.standing = Some(standing);
+                for coin in broken {
+                    self.count.hole(usize::from(coin));
+                }
+            }
+        }
+        Ok(())
     }
 
     fn close_hour(&mut self, t_ns: i64) -> io::Result<()> {
@@ -628,6 +673,7 @@ impl Disk {
         engine_done: &std::sync::atomic::AtomicBool,
     ) -> io::Result<Totals> {
         let started = crate::clock::now_ns();
+        self.started_ns = started;
         self.day(started)?.events.line(format_args!(
             "{started}\tstart\tpid {}\tcommit {}",
             std::process::id(),
@@ -635,8 +681,11 @@ impl Disk {
         ))?;
         loop {
             let done = engine_done.load(std::sync::atomic::Ordering::Acquire);
-            while let Ok(n) = self.new_names.try_recv() {
-                self.names.push(n);
+            while let Ok(w) = self.new_names.try_recv() {
+                if let Err(e) = self.word(w) {
+                    self.shared.stop.store(true, Relaxed);
+                    return Err(e);
+                }
             }
             let mut any = false;
             while let Some(r) = ring.pop() {

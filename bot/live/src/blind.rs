@@ -36,7 +36,7 @@ pub fn census(bot: &Bot, ms: i64) -> Census {
             continue;
         };
         // not listened to ([`crate::slow::heard`]): it would stand for ever among the coins with no print
-        if rules.foreign {
+        if rules.foreign || bot.is_out(coin) {
             continue;
         }
         s.coins += 1;

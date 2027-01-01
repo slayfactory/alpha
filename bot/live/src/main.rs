@@ -15,9 +15,9 @@ use alpha_bot_hands::ACCEPT_FLAG;
 use alpha_bot_hands::{keys, state, Hands};
 use alpha_bot_live::address::Address;
 use alpha_bot_live::away;
-use alpha_bot_live::clock::{now_ns, process_cpu_ns};
+use alpha_bot_live::clock::{now_ns, process_cpu_ns, DAY_MS};
 use alpha_bot_live::core::{Dry, LiveCore, NoCore, BAR_CLOSE_MS};
-use alpha_bot_live::disk::Disk;
+use alpha_bot_live::disk::{Disk, Word};
 use alpha_bot_live::drill::{Clock, Drill, Plan, Real, Record, Tap, ENTRY_USD, MAX_OUT_USD};
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
 use alpha_bot_live::http::Client;
@@ -25,15 +25,16 @@ use alpha_bot_live::join::Join;
 use alpha_bot_live::line;
 use alpha_bot_live::live::{Live, OnDisk};
 use alpha_bot_live::parse::{fixed, Symbols};
+use alpha_bot_live::pool::{Pool, Took};
 use alpha_bot_live::preflight::{self, SELL_FLAG};
 use alpha_bot_live::prepare::{Prepare, PACE_MS};
 use alpha_bot_live::ring::{ring, Producer};
 use alpha_bot_live::risk;
 use alpha_bot_live::settings::{Settings, CLOCK_RTT_MS, REAL_FLAG};
-use alpha_bot_live::slow::{heard, list, offset, small_market_lot, Contract, Slow};
+use alpha_bot_live::slow::{heard, list, offset, small_market_lot, Contract, Quiet, Slow};
 use alpha_bot_live::warm::Warm;
 use alpha_bot_wire::{Coins, Writer};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::error::Error;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -139,6 +140,7 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
             None,
             Line::Off,
             None,
+            None,
         );
     }
     // Off unless asked for: a host far from the exchange sends nothing under it.
@@ -149,11 +151,23 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
         settings.as_ref().map_or(CLOCK_RTT_MS, |s| s.clock_rtt_ms),
         true,
     ));
+    // nothing is held at a dry run's start
+    let quiet = settings.as_ref().and_then(|s| s.quiet_list.clone());
+    let quiet = quiet.map(|file| (file, BTreeSet::new()));
     let size = settings.map_or_else(Default::default, |s| s.size());
     let core = |coins| Ok(Dry::sized(coins, risk, late_ms, size));
     let line = Line::Held(a.number("--hold-ms")?.unwrap_or(HOLD_MS));
     let old_step = !a.has("--no-old-step");
-    drive(&o, address, contracts, core, Some(old_step), line, rtt)
+    drive(
+        &o,
+        address,
+        contracts,
+        core,
+        Some(old_step),
+        line,
+        rtt,
+        quiet,
+    )
 }
 
 /// What stands between a command line and an order: the settings file, the key file, and for an address that is not this machine's
@@ -412,6 +426,14 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     for (i, _) in contracts.iter().enumerate().filter(|(_, c)| !c.crypto) {
         hands.foreign(Coin(u16::try_from(i)?));
     }
+    // a coin the state holds something of is heard until the first thread says it holds nothing
+    let held: BTreeSet<u16> = hands
+        .ledger()
+        .open()
+        .map(|r| r.coin.0)
+        .chain(hands.ledger().holdings().map(|h| h.coin.0))
+        .collect();
+    let quiet = settings.quiet_list.clone().map(|file| (file, held));
     let keep = OnDisk::new(o.dir.clone(), coins)?;
     let listed = contracts.len();
     let core = |room: usize| {
@@ -427,7 +449,16 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
         Ok(live)
     };
     let rtt = Some((settings.clock_rtt_ms, false));
-    drive(&o, address, contracts, core, Some(false), Line::Off, rtt)
+    drive(
+        &o,
+        address,
+        contracts,
+        core,
+        Some(false),
+        Line::Off,
+        rtt,
+        quiet,
+    )
 }
 
 /// The dry run's delay line, or none: live, a gap stops the coin's sends instead.
@@ -439,15 +470,21 @@ enum Line {
 
 /// The threads of a run around `core`: the feed, the log, the past of the coins. `past` = none for the feed alone, else
 /// whether the step of the day before yesterday may stand.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the run's parts, each asked once"
+)]
 fn drive<C: LiveCore + Send + 'static>(
     o: &Options,
     address: Address,
-    contracts: Vec<Contract>,
+    mut contracts: Vec<Contract>,
     core: impl FnOnce(usize) -> Result<C, Box<dyn Error>>,
     past: Option<bool>,
     line: Line,
     // the longest round trip an offset of the clock is taken from, ms, and whether the gate only is written
     rtt_ms: Option<(i64, bool)>,
+    // the living list's file and the coins held at the start (В-409)
+    quiet: Option<(PathBuf, BTreeSet<u16>)>,
 ) -> Result<(), Box<dyn Error>> {
     let (dir, conns, spin, cpu, minutes) = (&o.dir, o.conns, o.spin, o.cpu, o.minutes);
     let names: Vec<String> = contracts.iter().map(|c| c.name.clone()).collect();
@@ -455,6 +492,17 @@ fn drive<C: LiveCore + Send + 'static>(
     for n in &names {
         sym.insert(n.as_bytes()).ok_or("the coin table is full")?;
     }
+    // The list is read before the first connection: what it leaves out is never asked for.
+    let skew = offset(&address)?.0;
+    let quiet = quiet.map(|(file, held)| {
+        let mut pool = Pool::new(file).remembering(dir.join("woken.tsv"));
+        let today = (now_ns() + skew).div_euclid(DAY_MS * 1_000_000);
+        let alarm = match pool.take(today) {
+            (Took::Bad(words), _) => Some(words),
+            _ => None,
+        };
+        (Quiet::new(pool, &mut contracts, &held), alarm)
+    });
     let listened = heard(&contracts);
     eprintln!(
         "{} coins, {} listened to, {conns} connections, spin {spin}",
@@ -469,9 +517,7 @@ fn drive<C: LiveCore + Send + 'static>(
         libc::signal(libc::SIGINT, handler);
     }
     let shared = Arc::new(Shared::default());
-    shared
-        .offset_ns
-        .store(offset(&address)?.0, Ordering::Relaxed);
+    shared.offset_ns.store(skew, Ordering::Relaxed);
     if let Some((ms, only)) = rtt_ms {
         shared.judged_only.store(only, Ordering::Relaxed);
         shared.rtt_limit_ns.store(ms * 1_000_000, Ordering::Relaxed);
@@ -524,6 +570,18 @@ fn drive<C: LiveCore + Send + 'static>(
                 warm.run()
             })?;
     }
+    let quiet = quiet.map(|(q, alarm)| {
+        if let Some(words) = alarm {
+            eprintln!("alarm: {words}");
+            let at_ns = now_ns() + skew;
+            let _ = name_tx.send(Word::Line {
+                at_ns,
+                kind: "alarm",
+                words,
+            });
+        }
+        q
+    });
     let slow = Slow {
         address,
         contracts,
@@ -532,6 +590,7 @@ fn drive<C: LiveCore + Send + 'static>(
         shared: shared.clone(),
         cmds: cmd_tx,
         disk_names: name_tx,
+        quiet,
         best: Default::default(),
         record: dir.clone(),
     };

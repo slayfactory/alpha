@@ -14,10 +14,11 @@ enum Heard {
     Print(u16, u64),
     Gap(u16, bool),
     Hole(u16),
+    Renewed(u16),
 }
 
 #[derive(Default)]
-struct Ear(Vec<Heard>);
+struct Ear(Vec<Heard>, Option<u16>);
 
 impl crate::core::Core for Ear {
     fn on(&mut self, t: Timed, _: &mut Out) {
@@ -31,6 +32,12 @@ impl crate::core::Core for Ear {
 }
 
 impl LiveCore for Ear {
+    fn renew(&mut self, coin: Coin) {
+        self.0.push(Heard::Renewed(coin.0));
+    }
+    fn busy(&self, coin: Coin) -> bool {
+        self.1 == Some(coin.0)
+    }
     fn gap(&mut self, coin: Coin, on: bool) {
         self.0.push(Heard::Gap(coin.0, on));
     }
@@ -387,4 +394,30 @@ fn the_contracts_we_never_trade_change_nothing_of_ours() {
     for ((_, with), (_, alone)) in with_notes.iter().zip(&notes) {
         assert!((0..250 * MS).contains(&(alone - with)), "{alone} {with}");
     }
+}
+
+/// В-409: a left-out coin is given up only when it holds nothing; one that never left the feed keeps what it knows, one
+/// that did starts anew and its next print is no gap.
+#[test]
+fn a_left_out_coin_is_given_up_when_it_holds_nothing() {
+    let mut w = World::new(None);
+    let freed = |w: &World| w.engine.hub.shared.freed.lock().unwrap().clone();
+    let out = |w: &mut World, out| {
+        w.engine.command(Cmd::Out { coin: Coin(0), out });
+        w.engine.let_go();
+    };
+    w.say(0, 1, 0, 1);
+    w.engine.hub.core.1 = Some(0);
+    out(&mut w, true);
+    assert!(freed(&w).is_empty(), "a lot is open");
+    out(&mut w, false);
+    assert!(!w.heard().contains(&Heard::Renewed(0)));
+    out(&mut w, true);
+    w.engine.hub.core.1 = None;
+    w.engine.let_go();
+    assert_eq!(freed(&w), [0]);
+    out(&mut w, false);
+    assert_eq!(w.heard().last(), Some(&Heard::Renewed(0)));
+    w.say(0, 900, 5_000, 5_001);
+    assert!(!w.heard().contains(&Heard::Gap(0, true)), "{:?}", w.heard());
 }

@@ -36,5 +36,7 @@ beside walk run.sh bars bars.sh
 step count count.sh
 step read read.sh
 step export export.sh
+# the bot's left-out coins, counted on the last new day (TK-1129)
+step quiet quiet.sh
 step stage stage.sh
 say "STAGED: http://5.231.25.224:8090/stage-$L/ ; nothing published"

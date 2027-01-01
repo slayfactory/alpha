@@ -533,3 +533,43 @@ fn fetched_closes_answer_as_the_prints_of_the_same_minutes_do() {
     // too short a history
     assert_eq!(still_long(flat_price, Some(-239..0)), [Err(Why::Blind)]);
 }
+
+/// В-409: a coin the living list takes out with a lot open gets no new entry while the lot runs on to its end; back in the
+/// pool without having been heard, it is blind as a new listing is.
+#[test]
+fn a_left_out_coin_exits_its_lot_and_returns_blind() {
+    let mut r = Rig::new(Settings::default(), &[rules(1_000)], NoBook, Vec::new());
+    let t = two_fall(&mut r, 1);
+    r.bot.set_out(Coin(0), true);
+    assert!(r.bot.holds(Coin(0)), "the entry stands");
+    r.one(t + 10, 0, p(93_000), false);
+    let mut at = t + 250;
+    while at < t + 60_000 && r.bot.holds(Coin(0)) {
+        r.one(at, 0, p(88_000), false);
+        at += 250;
+    }
+    assert!(
+        !r.bot.holds(Coin(0)) && !r.closed().is_empty(),
+        "its exits ran"
+    );
+    // a blow of it while it is out: no entry
+    let blow = |r: &mut Rig<NoBook>, t: i64| {
+        r.one(t, 0, p(82_000), false);
+        r.one(t + 1, 0, p(84_000), true);
+        r.pump((t + 3) * NS_IN_MS);
+        r.whys().last().copied()
+    };
+    r.flat(at, at + 300_000, 1, p(88_000));
+    assert_eq!(blow(&mut r, at + 300_000), Some(Err(Why::NotTraded)));
+    r.bot.set_out(Coin(0), false);
+    r.bot.renew(Coin(0));
+    let t = at + 400_000;
+    assert_eq!(r.bot.blind_at(Coin(0), t), Some(Blind::NoPrint));
+    r.one(t, 0, p(88_000), true);
+    let warm_up = r.bot.blind_at(Coin(0), t);
+    assert!(matches!(warm_up, Some(Blind::WarmUp { .. })), "{warm_up:?}");
+    // no bars of its own yet: the fall is not even judged, and nothing is sent
+    let (sends, whys) = (r.sends().len(), r.whys().len());
+    blow(&mut r, t + 500);
+    assert_eq!((r.sends().len(), r.whys().len()), (sends, whys));
+}

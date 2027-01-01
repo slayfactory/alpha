@@ -7,6 +7,7 @@ pub mod drive;
 pub mod engine;
 pub mod grid;
 pub mod live;
+pub mod quiet;
 pub mod road;
 pub mod rows;
 pub mod spoil;

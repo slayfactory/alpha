@@ -106,6 +106,8 @@ pub struct Record {
     archive: BTreeMap<String, Vec<Filed>>,
     /// Counts with coins held by the 240 minutes: (when).
     still: Vec<i64>,
+    /// (when, the names of the living list in force from then): empty after each start, until a list is said (В-409).
+    lists: Vec<(i64, BTreeSet<String>)>,
     /// Lines of the sends and the events the reader was given, and those it could not use.
     pub read: usize,
     pub unused: Vec<String>,
@@ -201,6 +203,22 @@ impl Record {
                 "start" => {
                     let build = after(rest, "commit ").unwrap_or("unknown");
                     r.starts.push((ms, build.to_string()));
+                    r.lists.push((ms, BTreeSet::new()));
+                }
+                // `day=.. <TAB> names=A,B <TAB> ..`
+                "left out" => {
+                    let names = words
+                        .find_map(|w| w.strip_prefix("names="))
+                        .with_context(|| format!("a list with no names: {rest}"))?;
+                    let names = names.split(',').filter(|n| !n.is_empty());
+                    r.lists.push((ms, names.map(str::to_string).collect()));
+                }
+                // `<COIN> <TAB> why`: the coin is in the pool again
+                "wake" => {
+                    let coin = words.next().context("a wake with no coin")?;
+                    let mut names = r.lists.last().map(|l| l.1.clone()).unwrap_or_default();
+                    names.remove(coin);
+                    r.lists.push((ms, names));
                 }
                 "hole" => {
                     let word = words.next().context("a hole with no coin")?;
@@ -410,6 +428,38 @@ impl Record {
         self.sends.retain(|s| s.ms.div_euclid(DAY_MS) == day);
     }
 
+    /// Was the coin left out of the pool at `ms`? With no list said by then the whole pool was in, the program's own names aside.
+    pub fn left_out(&self, coin: &str, ms: i64) -> bool {
+        let said = self.lists.iter().take_while(|l| l.0 <= ms).last();
+        left_out(coin) || said.is_some_and(|l| l.1.contains(coin))
+    }
+
+    /// When the coin last came back into the pool, by `ms`.
+    fn back_at(&self, coin: &str, ms: i64) -> Option<i64> {
+        let lists = self.lists.iter().take_while(|l| l.0 <= ms);
+        let mut was = false;
+        let mut back = None;
+        for (at, names) in lists {
+            let is = names.contains(coin);
+            // a start says nothing: the start's own warm-up holds there
+            if was && !is && !self.starts.iter().any(|s| s.0 == *at) {
+                back = Some(*at);
+            }
+            was = is;
+        }
+        back
+    }
+
+    /// The coins left out the whole of `day`: the program did not hear them, so its silences are judged without them.
+    pub fn out_all_day(&self, day: i64) -> BTreeSet<String> {
+        let (from, to) = (day * DAY_MS, (day + 1) * DAY_MS);
+        let before = self.lists.iter().take_while(|l| l.0 <= from).last();
+        let during = self.lists.iter().filter(|l| l.0 > from && l.0 < to);
+        let mut said = before.into_iter().chain(during).map(|l| &l.1);
+        let first = said.next().cloned().unwrap_or_default();
+        said.fold(first, |all, l| all.intersection(l).cloned().collect())
+    }
+
     /// The largest «would have been late by» of the day's sends.
     pub fn latest(&self, day: i64) -> i64 {
         let of_day = self.sends.iter().filter(|s| s.ms.div_euclid(DAY_MS) == day);
@@ -439,6 +489,13 @@ impl Record {
                 return Some(("warm-up after a start", true));
             }
         }
+        // A coin that came back warms up as a new listing does.
+        if self
+            .back_at(coin, ms)
+            .is_some_and(|back| ms < back + WARM_MS)
+        {
+            return Some(("warm-up after a return to the pool", false));
+        }
         // A closed hole: from its last print heard to the core's blind time after the first one heard again.
         let mut gaps = self.gaps.iter().filter(|g| g.coin == coin);
         if let Some(g) =
@@ -462,14 +519,11 @@ impl Record {
 
     /// A long on a coin off the list within 241 minutes of a start, at a time the record says coins are held by that clock.
     fn still_held(&self, r: &Row) -> bool {
+        let start = self.starts.iter().rev().find(|s| s.0 <= r.ms).map(|s| s.0);
+        let since = start.max(self.back_at(&r.coin, r.ms));
         r.side == Side::Long
             && !listed(r.step, r.price)
-            && self
-                .starts
-                .iter()
-                .rev()
-                .find(|s| s.0 <= r.ms)
-                .is_some_and(|s| r.ms < s.0 + STILL_MS)
+            && since.is_some_and(|s| r.ms < s + STILL_MS)
             && self
                 .still
                 .iter()
@@ -898,7 +952,7 @@ impl<'a> Reader<'a> {
             let deaf = self.record.deaf(&r.coin, r.ms, self.tape);
             let against = if engine { r.coins } else { coins_of(r) };
             let over = !engine && self.no_room(r);
-            let verdict = if left_out(&r.coin) {
+            let verdict = if self.record.left_out(&r.coin, r.ms) {
                 Verdict::Unexplained("sent on a coin left out of the pool".to_string())
             } else if over {
                 Verdict::Unexplained("sent with no room for it (16A.5)".to_string())
@@ -925,7 +979,7 @@ impl<'a> Reader<'a> {
             out.add(r.ms, line, verdict, Some(n), true);
             return;
         }
-        if left_out(&r.coin) {
+        if self.record.left_out(&r.coin, r.ms) {
             // A record of a day when the coin was still heard has the live core's word for the blow.
             self.word_of(r);
             out.add(
@@ -1006,7 +1060,7 @@ impl<'a> Reader<'a> {
             out.add(r.ms, line, verdict, Some(n), false);
             return;
         }
-        if left_out(&r.coin) {
+        if self.record.left_out(&r.coin, r.ms) {
             // A record of a day when the coin was still heard has the live core's word for the blow.
             self.word_of(r);
             out.add(

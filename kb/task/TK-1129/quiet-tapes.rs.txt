@@ -1,0 +1,162 @@
+// The verifier's tapes of t3/tk1129-quiet @ 91815e56c. Part 1 goes at the end of bot/live/tests/join.rs, part 2 is bot/tests/pool_own.rs.
+
+// ---- the verifier's tapes: the living list with the real core, hands and a made exchange ----
+fn told_out(w: &World<Program>, out: bool) {
+    assert!(w.cmds.send(Cmd::Out { coin: Coin(0), out }).is_ok());
+}
+fn freed(w: &World<Program>) -> bool {
+    !w.shared.freed.lock().unwrap().is_empty()
+}
+/// The engine looks at the leaving coins every 100 ms of the real clock: wait for it in the same made ms. If the coin is given
+/// up, the exchange must hold nothing of ours and no open order at that moment.
+fn look(w: &mut World<Program>, seen: &mut bool) {
+    std::thread::sleep(Duration::from_millis(110));
+    w.step(0);
+    if !*seen && freed(w) {
+        *seen = true;
+        assert!(lock(&w.x).flat(), "given up while the exchange has something of ours");
+    }
+}
+/// Spec 17's trade with the list coming just before the ms `cut`; after each ms from there on the leaving is looked at.
+fn leaves_at(cut: i64) -> (Vec<(bool, bool, Px, Qty)>, Vec<(i64, bool, bool)>) {
+    let (mut w, _) = live();
+    lock(&w.x).road = 0;
+    let h = START_MS + 1_200_000 - 52_196;
+    let mut t = w.now + 250;
+    while t < h + 52_196 {
+        w.at(t, p(98_501));
+        t += 250;
+    }
+    ASKED.set(0);
+    let (mut seen, mut told, mut steps) = (false, false, Vec::new());
+    let tape: [(i64, &[(i64, bool)]); 14] = [
+        (52_196, &[(98_501, true)]), (53_182, &[(99_000, true)]), (53_195, &[(102_350, true)]), (53_196, &[(103_510, true)]),
+        (53_197, &[(103_530, true), (96_600, false)]), (53_199, &[(104_000, true)]), (53_200, &[(104_060, true)]),
+        (53_201, &[(104_130, true)]), (53_204, &[(104_338, true)]), (53_206, &[(104_487, true)]), (53_212, &[(100_187, false)]),
+        (53_216, &[(100_100, false)]), (53_230, &[(100_100, false)]), (53_250, &[(100_000, true)]),
+    ];
+    for (ms, prints) in tape {
+        while w.now < h + ms - 1 {
+            w.ms(&[]);
+        }
+        if !told && ms >= cut {
+            told_out(&w, true);
+            told = true;
+        }
+        let prints: Vec<(Px, bool)> = prints.iter().map(|&(px, b)| (p(px), b)).collect();
+        w.ms(&prints);
+        if told {
+            look(&mut w, &mut seen);
+            steps.push((ms, !lock(&w.x).flat(), seen));
+        }
+    }
+    let mut px = p(99_600);
+    let mut t = h + 53_500;
+    while t < h + 90_000 {
+        w.print_at(t, px, t % 500 == 0);
+        px = (px - p(200)).max(p(92_000));
+        t += 250;
+        if t % 5_000 == 0 {
+            look(&mut w, &mut seen);
+        }
+    }
+    w.run_ms(1_000);
+    look(&mut w, &mut seen);
+    assert_eq!(ASKED.get(), 0, "allocations");
+    w.assert_flat_and_unfired();
+    assert!(seen, "never given up");
+    (w.orders(), steps)
+}
+macro_rules! cuts {
+    ($($name:ident $cut:expr, $entry:expr;)*) => {$(
+        #[test]
+        fn $name() {
+            made_key::in_use(|| {
+                let (orders, steps) = leaves_at($cut);
+                println!("cut {}: orders {orders:?}; (ms, ours on the exchange, given up) {steps:?}", $cut);
+                assert_eq!(!orders.is_empty(), $entry);
+            });
+        }
+    )*};
+}
+cuts! {
+    v_cut_before_the_blow 53_182, false;
+    v_cut_as_the_entry_would_go 53_197, false;
+    v_cut_entry_sent 53_199, true;
+    v_cut_entry_resting 53_201, true;
+    v_cut_entry_filled 53_206, true;
+    v_cut_take_filled 53_216, true;
+}
+
+/// Left out and given up; back in the pool: no order before its own warm-up is over, however the coin blows; after it, as any.
+fn back_after(quiet_ms: i64) -> usize {
+    let (mut w, _) = live();
+    lock(&w.x).road = 0;
+    let begun = w.now;
+    let mut t = w.now + 250;
+    while t < begun + 20_000 {
+        w.at(t, p(98_501));
+        t += 250;
+    }
+    told_out(&w, true);
+    let mut seen = false;
+    look(&mut w, &mut seen);
+    look(&mut w, &mut seen);
+    assert!(seen);
+    told_out(&w, false);
+    let h = w.now + quiet_ms - 52_196;
+    w.open_at(h);
+    w.end_the_trade(h);
+    w.orders().len()
+}
+#[test]
+fn v_back_too_soon() {
+    made_key::in_use(|| {
+        let n = back_after(1_000_000);
+        println!("back 1 000 s: orders {n}");
+        assert_eq!(n, 0);
+    });
+}
+#[test]
+fn v_back_and_warm() {
+    made_key::in_use(|| {
+        let n = back_after(1_200_000);
+        println!("back 1 200 s: orders {n}");
+        assert!(n > 0);
+    });
+}
+
+// ---- part 2 ----
+//! The verifier's own cases of a bad list file.
+use alpha_bot::quiet::{day_of, read, write, Bad};
+use std::collections::BTreeSet;
+fn n(of: &[&str]) -> BTreeSet<String> { of.iter().map(|s| s.to_string()).collect() }
+// a text with its right sum, whatever its body
+fn summed(head: &str, body: &str) -> String {
+    let whole = format!("{head}\n{body}");
+    let h = whole.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x100_0000_01b3));
+    format!("{head}\tsum={h:016x}\n{body}")
+}
+#[test]
+fn v_bad_files() {
+    let d = day_of("2026-12-31").unwrap();
+    let t = Some(d + 1);
+    let good = write("2026-12-31", "x=1", &n(&["AUSDT", "BUSDT"]));
+    assert_eq!(good, summed("quiet\tday=2026-12-31\tx=1\tnames=2", "AUSDT\nBUSDT\n"));
+    assert!(read(&good, t).is_ok());
+    // every cut of the file
+    for cut in 0..good.len() { assert!(read(&good[..cut], t).is_err(), "cut {cut}"); }
+    // every byte spoiled
+    for i in 0..good.len() {
+        let mut b = good.clone().into_bytes(); b[i] ^= 1;
+        if let Ok(s) = String::from_utf8(b) { let r = read(&s, t); assert!(r.is_err(), "byte {i} {r:?}"); }
+    }
+    assert_eq!(read(&summed("quiet\tday=2026-12-31\tx=1\tnames=2", "AUSDT\nAUSDT\n"), t), Err(Bad::Names), "a double");
+    assert_eq!(read(&summed("quiet\tday=2026-12-31\tx=1\tnames=3", "AUSDT\nBUSDT\n"), t), Err(Bad::Names), "count");
+    assert_eq!(read(&summed("quiet\tday=2026-12-31\tx=1\tnames=1", "A USDT\n"), t), Err(Bad::Names));
+    assert_eq!(read(&summed("quiet\tday=2026-12-31\tx=1\tnames=1", "AUSDT\r\n"), t).map(|l| l.names), Ok(n(&["AUSDT"])), "CRLF body");
+    assert_eq!(read(&summed("quiet\tday=2026-12-28\tx=1\tnames=1", "AUSDT\n"), t), Err(Bad::Old));
+    let zero = read(&summed("quiet\tday=2026-12-31\tx=1\tnames=0", ""), t);
+    println!("a list of no names: {zero:?}");
+    println!("twice the file: {:?}", read(&format!("{good}{good}"), t));
+}

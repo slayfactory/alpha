@@ -16,6 +16,7 @@
 //!   would have reached at 5 ms or later; Y is what is LEFT of the clock's error (the log's stamps already carry the measured offset)
 //! - `road   --live DIR --day D --orders F..`: each live order's road and the exchange's queue ([`alpha_bot_replay::road`])
 //! - `spoil  --day D --engine T --bot T --store S [--books B..]`: both comparisons over spoiled copies of the tables, what each kind finds
+//! - `quiet  --day D --store S.. --symbols F --blows F --lots F [--why F] --out T`: the living list of coins left out (В-409)
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
@@ -30,7 +31,7 @@ use alpha_bot::types::{Coin, Print, Side, E8};
 use alpha_bot_replay::drive::{run as run_loop, Meta, Watch};
 use alpha_bot_replay::rows::{self, NoTape, Row, RowKind, Tape};
 use alpha_bot_replay::tape::{self, Books, CoinDay, StoreDepth, StoreTape};
-use alpha_bot_replay::{engine, live, road, spoil, sticks, Core, Stub};
+use alpha_bot_replay::{engine, live, quiet, road, spoil, sticks, Core, Stub};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 
 type Flags = HashMap<String, Vec<String>>;
@@ -440,9 +441,14 @@ fn prints(f: &Flags) -> Result<()> {
 }
 
 fn tape_of(f: &Flags) -> Result<Box<dyn Tape>> {
+    tape_deaf_to(f, BTreeSet::new())
+}
+
+/// The store's tape for a record of a program that did not hear `deaf` that day.
+fn tape_deaf_to(f: &Flags, deaf: BTreeSet<String>) -> Result<Box<dyn Tape>> {
     Ok(if f.contains_key("store") {
         let books = many(f, "books").iter().map(PathBuf::from).collect();
-        Box::new(StoreTape::new(Path::new(one(f, "store")?), books))
+        Box::new(StoreTape::new(Path::new(one(f, "store")?), books).deaf_to(deaf))
     } else {
         Box::new(NoTape)
     })
@@ -485,7 +491,7 @@ fn live_day(f: &Flags) -> Result<()> {
         record.latest(day)
     );
     let money = money(f)?;
-    let mut tape = tape_of(f)?;
+    let mut tape = tape_deaf_to(f, record.out_all_day(day))?;
     let ours = table(many(f, "replay"))?;
     let replay = live::compare_replay(&ours, &record, day, tape.as_mut(), money);
     print!("{}", replay.text("replay"));
@@ -571,6 +577,32 @@ fn made(f: &Flags) -> Result<()> {
     Ok(())
 }
 
+/// The list is counted on days the study has seen or on any day past: it reads no price and no result of one.
+fn quiet_day(f: &Flags) -> Result<()> {
+    let symbols = std::fs::read_to_string(one(f, "symbols")?)?;
+    let (text, seen) = quiet::count(&quiet::Args {
+        day: one(f, "day")?.to_string(),
+        stores: many(f, "store").iter().map(PathBuf::from).collect(),
+        coins: symbols
+            .split([',', '\n', '\r'])
+            .filter(|s| !s.is_empty())
+            .map(str::to_string)
+            .collect(),
+        blows: std::fs::read_to_string(one(f, "blows")?)?,
+        lots: std::fs::read_to_string(one(f, "lots")?)?,
+    })?;
+    if f.contains_key("why") {
+        std::fs::write(one(f, "why")?, quiet::why(&seen))?;
+    }
+    // whole or not at all: the bot's machine may read the file while it is written
+    let out = PathBuf::from(one(f, "out")?);
+    let part = out.with_extension("part");
+    std::fs::write(&part, &text)?;
+    std::fs::rename(&part, &out)?;
+    println!("{}", text.lines().next().unwrap_or_default());
+    Ok(())
+}
+
 /// The record is the live bot's own, no tape is read: the closed days' rule is not asked.
 fn road_day(f: &Flags) -> Result<()> {
     let dir = Path::new(one(f, "live")?);
@@ -601,7 +633,7 @@ fn late_sticks(f: &Flags) -> Result<()> {
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let cmd = args.next().context(
-        "engine | run | market | diff | prints | live | start | total | made | spoil | sticks | road",
+        "engine | run | market | diff | prints | live | start | total | made | spoil | sticks | road | quiet",
     )?;
     let f = flags(args)?;
     match cmd.as_str() {
@@ -618,6 +650,7 @@ fn main() -> Result<()> {
             print!("{}", report.text(!f.contains_key("money")));
             Ok(())
         }
+        "quiet" => quiet_day(&f),
         "live" => live_day(&f),
         "total" => total(&f),
         "road" => road_day(&f),
@@ -631,7 +664,7 @@ fn main() -> Result<()> {
             tape_of(&f)?.as_mut(),
         ),
         other => {
-            bail!("{other}: engine | run | market | diff | prints | live | start | total | made | spoil | sticks | road")
+            bail!("{other}: engine | run | market | diff | prints | live | start | total | made | spoil | sticks | road | quiet")
         }
     }
 }
