@@ -5,7 +5,7 @@ use ring::signature::Ed25519KeyPair;
 
 use crate::num::Sink;
 
-/// HMAC (the system's secret) or Ed25519 (the only kind `session.logon` takes).
+/// HMAC (the system's secret: each request is signed) or Ed25519 (the only kind `session.logon` takes).
 pub enum Key {
     Hmac(hmac::Key),
     Ed25519(Ed25519KeyPair),
@@ -129,6 +129,27 @@ mod tests {
         assert_eq!(
             out,
             b"3c661234138461fcc7a7d8746c6558c9842d4e10870d2ecbedf7777cad694af9"
+        );
+    }
+
+    #[test]
+    fn the_documentations_hmac_example_of_the_websocket_api() {
+        // websocket-api, «SIGNED request example (HMAC)»: the parameters sorted by name, its own made-up secret.
+        let account = Account::new(
+            b"vmPUZE6mv9SD5VNHk4HlWFsOr6aKE2zvsw0MuIgwCIPy6utIco14y7Ju91duEh8A",
+            Key::hmac(b"NhqPtmdSJYdKjVHjA7PZj4Mge3R5YNiP1e3UZjInClVN65XAbvqqM6A7H5fATj0j"),
+            false,
+        )
+        .unwrap();
+        let mut out = Vec::new();
+        account.sign(
+            b"apiKey=vmPUZE6mv9SD5VNHk4HlWFsOr6aKE2zvsw0MuIgwCIPy6utIco14y7Ju91duEh8A&price=52000.00&quantity=0.01000000&recvWindow=100&side=SELL&symbol=BTCUSDT&timeInForce=GTC&timestamp=1645423376532&type=LIMIT",
+            false,
+            &mut out,
+        );
+        assert_eq!(
+            out,
+            b"aa1b5712c094bc4e57c05a1a5c1fd8d88dcd628338ea863fec7b88e59fe2db24"
         );
     }
 

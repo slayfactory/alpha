@@ -3,6 +3,9 @@
 //! `cargo test --release -p alpha-bot-hands --test loopback -- --nocapture`; `LOOPBACK_N=2000` for the figures. Below it, the
 //! verifier's tapes against `bot/net` and the real maker.
 
+#[path = "../../wire/tests/made_key/mod.rs"]
+mod made_key;
+
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::io::{self, Read, Write};
@@ -21,7 +24,7 @@ use alpha_bot_net::clock::{mono_ns, now_ns, pin};
 use alpha_bot_net::conn::Conn;
 use alpha_bot_wire::json::{self, Val};
 use alpha_bot_wire::recover::List;
-use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
+use alpha_bot_wire::{Coins, Contract, Symbol};
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
 use rustls::{ClientConfig, RootCertStore, ServerConfig, ServerConnection, StreamOwned};
 
@@ -103,8 +106,14 @@ fn request(tls: &mut Tls) -> io::Result<String> {
     Ok(String::from_utf8_lossy(&head).into_owned())
 }
 
+fn wall_ms() -> i64 {
+    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    since.map_or(0, |d| d.as_millis() as i64)
+}
+
 /// The order road: logon, listen key, orders (each dies at once, so that the hands' tables never fill).
 fn orders(mut tls: Tls) -> io::Result<()> {
+    let mut logged = false;
     loop {
         let (opcode, body) = read_frame(&mut tls)?;
         if opcode == 9 {
@@ -116,6 +125,12 @@ fn orders(mut tls: Tls) -> io::Result<()> {
         };
         let get = |k: &[u8]| v.get(k).and_then(Val::text).unwrap_or(b"");
         let id = String::from_utf8_lossy(get(b"id")).into_owned();
+        if let Err(code) = made_key::check_ws(&v, wall_ms(), logged) {
+            let reply = format!(r#"{{"id":"{id}","status":401,"error":{{"code":{code}}}}}"#);
+            frame(&mut tls, 1, reply.as_bytes())?;
+            continue;
+        }
+        logged |= get(b"method") == b"session.logon";
         let result = match get(b"method") {
             b"order.place" => {
                 let client = v
@@ -161,7 +176,14 @@ fn serve(sock: TcpStream, config: Arc<ServerConfig>) -> io::Result<()> {
         // the lists: nothing is open and nothing is held
         loop {
             assert!(head.starts_with("GET /fapi/"), "{head}");
-            tls.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n[]")?;
+            let path = head.split_whitespace().nth(1).unwrap_or("");
+            // a refused list keeps the hands from coming up: the test says «no start»
+            let good = made_key::check_head(&head, path)
+                .and_then(|()| made_key::check_rest(path, wall_ms()));
+            tls.write_all(match good {
+                Ok(()) => b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n[]",
+                Err(_) => b"HTTP/1.1 401 X\r\nContent-Length: 2\r\n\r\n{}",
+            })?;
             tls.flush()?;
             head = request(&mut tls)?;
         }
@@ -225,6 +247,10 @@ fn tick() -> Tick {
 
 #[test]
 fn an_order_leaves_from_the_deciding_thread_without_an_allocation() {
+    made_key::both(an_order_leaves_from_the_deciding_thread_without_an_allocation_with);
+}
+
+fn an_order_leaves_from_the_deciding_thread_without_an_allocation_with() {
     let n: usize = std::env::var("LOOPBACK_N")
         .ok()
         .and_then(|v| v.parse().ok())
@@ -242,14 +268,8 @@ fn an_order_leaves_from_the_deciding_thread_without_an_allocation() {
         tick: 1_000_000,
         step: 100_000,
     }]);
-    // a PKCS#8 of a made-up seed: the logon takes Ed25519 only
-    let mut der = vec![
-        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04,
-        0x20,
-    ];
-    der.extend([7; 32]);
-    let account = Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap();
-    let maker = Maker::start(hosts, b"MADEUPKEY").unwrap();
+    let account = made_key::account();
+    let maker = Maker::start(hosts, made_key::api_key()).unwrap();
     let mut hands = Hands::new(7, account, coins, maker, NoGuard, None);
     // cpu 0 takes the machine's interrupts
     let _ = pin(2);
@@ -319,11 +339,12 @@ fn an_order_leaves_from_the_deciding_thread_without_an_allocation() {
     took.sort_unstable();
     let at = |q: usize| took[(took.len() - 1) * q / 100] as f64 / 1_000.0;
     println!(
-        "frame to the order's bytes written, us: p50 {:.0} p99 {:.0} max {:.0} (n {})",
+        "frame to the order's bytes written, us: p50 {:.0} p99 {:.0} max {:.0} (n {}, HMAC {})",
         at(50),
         at(99),
         at(100),
-        took.len()
+        took.len(),
+        made_key::hmac()
     );
 }
 
@@ -528,7 +549,7 @@ fn a_hanging_list_holds_no_connection() {
         rest: host,
         tls,
     };
-    let mut m = Maker::start(hosts, b"MADEUPKEY").unwrap();
+    let mut m = Maker::start(hosts, made_key::api_key()).unwrap();
     let path = Text::new(b"/fapi/v1/openOrders?x").unwrap();
     let t = Instant::now();
     assert!(m.want(Want::Get(List::OpenOrders, path, 1)));

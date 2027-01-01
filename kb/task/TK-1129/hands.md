@@ -216,3 +216,16 @@ in walk 15 (order road and REST both failing), and at 0 s `c14eefff9` reads the 
 The two days through the three doors: eight files byte for byte those of `c14eefff9`. Send path (loopback, 30 pairs of 300 orders on
 cores 3-4, load 3.1 - 8.7, beside `c14eefff9` merged with `6f1666fd7`): p50 60.5 µs beside 61.0, p99 144.5 beside 150.0;
 allocations 0.
+
+## The system-generated key (1.01.2027, `t3/tk1129-plain-key`; owner: В-408)
+
+- Key file: the API key, then the secret (64 letters and digits: HMAC) or the Ed25519 PEM; told by the form (`hands/src/keys.rs`).
+- HMAC: no `session.logon`. An order connection is ready by the 200 of a signed `v2/account.balance` (weight 5: the exchange
+  checks key, signature, address and stamp; it changes nothing). It does not show the trading right: the drill's first order does.
+- Every order, cancel, status and positions question carries `apiKey`, `timestamp`, `recvWindow`, `signature` (hex, over the
+  parameters sorted by name). The listen key, REST, algo orders, countdown and the guard's closes sign with the same account.
+- A refused first request (either kind) is asked again on a new connection after 1 s (before: the connection stayed unready
+  until the exchange dropped it); not after a code that stops the bot (`-1022`, `-2014`, `-2015`).
+- Made exchanges check key, signature and stamp (`wire/tests/made_key`); loopback, drill, join, day and the guard's whole-path
+  tests run with both kinds.
+

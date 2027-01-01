@@ -3,10 +3,18 @@
 **Machine:** Linux, 2 cores or more (one is the bot's: `--spin --cpu 1`), clock kept by `chrony`, a fixed public address.
 **Nothing else runs on the bot's machine:** beside other work `--spin` is the slower one (pauses up to 50 ms).
 
-**Key:** made on the machine, only the public half leaves it. Rights: futures only, **no withdrawal**, bound to the machine's
-address, self-generated **Ed25519** (`session.logon` takes no other).
-`openssl genpkey -algorithm ed25519 -out ed.pem; openssl pkey -in ed.pem -pubout` (that text goes to the exchange), then
-`( echo APIKEY; cat ed.pem ) > bot.key; chmod 600 bot.key; rm ed.pem`.
+**Key: system generated** (an API key and a secret, signed by HMAC; what an account without VIP / Pro can make, В-408). On
+the exchange: create a «system generated» key; rights **reading and futures, no withdrawal**; access bound to the machine's
+address **18.178.158.100**. The secret is shown once. On the machine, no step «make the key»:
+`(umask 077; cat > /home/bot/bot.key)`, paste the API key, Enter, the secret (64 letters and digits), Enter, Ctrl-D (nothing goes into
+the shell's history). The file is `/home/bot/bot.key`, **never under `/home/bot/run/`**: the page's puller copies that folder to srv (the commands
+below are run in `/home/bot`, so `bot.key` names that file). The program tells the kind of key by the file's form and refuses anything else, or a file others may read.
+With this key no `session.logon` is sent: each order connection first asks `v2/account.balance` (signed, weight 5), each request
+is signed. A refusal (`Stop(-1022 | -2014 | -2015)`: signature, key, address or rights) opens nothing.
+
+**Key: self-generated Ed25519** (kept ready for a VIP / Pro account): made on the machine, only the public half leaves it, the
+same rights. `openssl genpkey -algorithm ed25519 -out ed.pem; openssl pkey -in ed.pem -pubout` (that text goes to the
+exchange), then `( echo APIKEY; cat ed.pem ) > bot.key; chmod 600 bot.key; rm ed.pem`.
 
 **Account:** a sub-account with 100 USDT in USD-M futures, made by hand. Hedge mode and **10x, cross on every coin** are set by
 `prepare` (step 5); a coin whose maximum is under 10x is not traded. The live bot reads `symbolConfig` and the brackets: a coin that is otherwise takes

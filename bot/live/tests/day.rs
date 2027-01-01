@@ -7,6 +7,8 @@
 
 #[path = "../../guard/tests/fake/mod.rs"]
 mod fake;
+#[path = "../../wire/tests/made_key/mod.rs"]
+mod made_key;
 #[path = "made/mex.rs"]
 mod mex;
 
@@ -134,6 +136,7 @@ impl Machine {
 #[test]
 fn the_page_says_what_is_walked_here() {
     for words in [
+        "(umask 077; cat > /home/bot/bot.key)",
         "openssl genpkey -algorithm ed25519 -out ed.pem",
         "( echo APIKEY; cat ed.pem ) > bot.key; chmod 600 bot.key; rm ed.pem",
         "order_usd 20",
@@ -155,18 +158,31 @@ fn the_page_says_what_is_walked_here() {
 
 #[test]
 fn the_first_day_from_step_3_to_8() {
-    let dir = std::env::temp_dir().join(format!("alpha-day-{}", std::process::id()));
+    made_key::in_use(the_first_day_from_step_3_to_8_with);
+}
+
+fn the_first_day_from_step_3_to_8_with() {
+    let dir = std::env::temp_dir().join(format!(
+        "alpha-day-{}-{}",
+        std::process::id(),
+        made_key::hmac()
+    ));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let (port, made) = mex::start(&dir, 3);
     let m = Machine { dir, port };
-    // the key, as the page makes it
-    let key = "openssl genpkey -algorithm ed25519 -out ed.pem && ( echo APIKEY; cat ed.pem ) > bot.key && chmod 600 bot.key && rm ed.pem";
-    let made_key = Command::new("sh")
-        .args(["-c", key])
+    // the key file of this kind, made as the page does: 600, the API key's line first
+    let lines = if made_key::hmac() {
+        format!("{}\n{}", made_key::HMAC_API_KEY, made_key::SECRET)
+    } else {
+        format!("{}\n{}", made_key::ED_API_KEY, made_key::ED_PEM.join("\n"))
+    };
+    let key = "umask 077; printf '%s\\n' \"$1\" > bot.key";
+    let written = Command::new("sh")
+        .args(["-c", key, "sh", &lines])
         .current_dir(&m.dir)
         .status();
-    assert!(made_key.unwrap().success());
+    assert!(written.unwrap().success());
     // step 2
     let at = format!("127.0.0.1:{port}");
     let settings = format!(

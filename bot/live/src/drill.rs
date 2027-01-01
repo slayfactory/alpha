@@ -785,7 +785,7 @@ where
         let keyed = self.heard("reply", &["\"id\":\"s\"", "\"status\":200"]);
         if !up || !logged || !keyed {
             let why = if !logged {
-                "session.logon was not taken (see the file for the code)"
+                "the key was not taken on an order connection (see the file for the code)"
             } else if !keyed {
                 "the account's stream has no listen key"
             } else {
@@ -831,7 +831,7 @@ where
         let tenth =
             |v: Option<&i64>| v.map_or_else(String::new, |&v| format!("{}.{}", v / 10, v % 10));
         let text = format!(
-            "logon taken, the stream up, clock offset {} ms, the road there and back of {QUESTIONS}: {} ms median, {} ms worst",
+            "the key taken, the stream up, clock offset {} ms, the road there and back of {QUESTIONS}: {} ms median, {} ms worst",
             self.plan.offset_ms,
             tenth(roads.get(roads.len() / 2)),
             tenth(roads.last()),

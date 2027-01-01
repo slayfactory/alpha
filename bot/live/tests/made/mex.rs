@@ -418,7 +418,22 @@ fn serve(s: S, sock: TcpStream, config: Arc<ServerConfig>) -> io::Result<()> {
         if slow > 0 && !path.starts_with("/fapi/v1/time") {
             std::thread::sleep(Duration::from_millis(slow as u64));
         }
-        let (status, body) = lock(&s).http(&method, &path);
+        let public = [
+            "/fapi/v1/time",
+            "/fapi/v1/exchangeInfo",
+            "/fapi/v1/klines",
+            "/fapi/v1/ticker/",
+        ];
+        let good = if path.starts_with("/fapi/") && !public.iter().any(|p| path.starts_with(p)) {
+            crate::made_key::check_head(&h, &path)
+                .and_then(|()| crate::made_key::check_rest(&path, wall()))
+        } else {
+            Ok(())
+        };
+        let (status, body) = match good {
+            Ok(()) => lock(&s).http(&method, &path),
+            Err(code) => (401, format!(r#"{{"code":{code},"msg":"made"}}"#)),
+        };
         let body = if body == "ZIP" {
             zip()
         } else {
