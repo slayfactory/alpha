@@ -73,6 +73,9 @@ struct World {
     /// The made exchange keeps the resting stops: (client id, coin, long); its list of them is what it keeps.
     exchange: bool,
     algos: Algos,
+    /// A number it has had is not taken again; those it has had.
+    once: bool,
+    had: Vec<String>,
     /// Its list of the stops shows what stood this long ago.
     lag_ms: i64,
     past: Vec<(Ns, Algos)>,
@@ -95,12 +98,13 @@ impl World {
             ("/fapi/v1/algoOrder", true) => {
                 let (id, coin, long) =
                     (p("clientAlgoId"), p("symbol"), p("positionSide") == "LONG");
-                if self.algos.iter().any(|a| a.0 == id) {
+                if self.algos.iter().any(|a| a.0 == id) || (self.once && self.had.contains(&id)) {
                     return (400, -4116);
                 }
                 if self.algos.iter().any(|a| a.1 == coin && a.2 == long) {
                     return (400, -4130);
                 }
+                self.had.push(id.clone());
                 self.algos.push((id, coin, long));
             }
             ("/fapi/v1/algoOrder", false) => {
@@ -174,6 +178,8 @@ fn world() -> W {
         guard: 0,
         exchange: false,
         algos: Vec::new(),
+        once: false,
+        had: Vec::new(),
         lag_ms: 0,
         past: Vec::new(),
         script: None,
@@ -2883,4 +2889,113 @@ fn a_late_stamp_at_the_opening_is_asked_again() {
     let openings = asked.iter().filter(|t| t.contains("v2/account.balance"));
     assert_eq!(openings.count(), 4, "{asked:?}");
     assert!(h.open(), "{:?}", h.told);
+}
+
+/// A first request refused for too many requests: asked again when the exchange's hold is over, not a second later.
+#[test]
+fn a_held_opening_waits_for_the_hold() {
+    made_key::use_hmac(true);
+    let mut h = H::new(None, false);
+    h.w.borrow_mut().refuse = [-1003, -1003].into();
+    h.skip(3_000);
+    let openings = |h: &H| {
+        let asked = whole_text(h);
+        asked
+            .iter()
+            .filter(|t| t.contains("v2/account.balance"))
+            .count()
+    };
+    assert_eq!(openings(&h), 2, "{:?}", h.told);
+    h.skip(70_000);
+    assert_eq!(openings(&h), 4);
+    assert!(h.open(), "{:?}", h.told);
+}
+
+/// A lot of one coin long, its stop standing, against an exchange that takes no number twice.
+fn a_lot_with_its_stop(lag: i64) -> H {
+    let mut h = held_start(&[], &[], |w| {
+        (w.once, w.lag_ms, w.rest_ms) = (true, lag, 10);
+    });
+    h.step(3_000);
+    h.calm();
+    let id = h.hands.floor() + 1;
+    h.act(&order(id, Kind::Entry, 1));
+    h.step(2);
+    h.stream(event(
+        &text(RUN, id),
+        "TRADE",
+        "FILLED",
+        [1, 1, 1],
+        1,
+        h.ms(),
+    ));
+    h.step(300);
+    assert!(h.w.borrow().stands("BTCUSDT", true));
+    h
+}
+
+/// Ms of the next minute without a stop.
+fn bare_ms(h: &mut H) -> i32 {
+    (0..60_000)
+        .map(|_| {
+            h.step(1);
+            i32::from(!h.w.borrow().stands("BTCUSDT", true))
+        })
+        .sum()
+}
+
+/// The verifier's fault 1 (stops-2): a stop gone whose number is spent (-4116) goes under a new one at once, and is told.
+#[test]
+fn a_gone_stop_with_a_spent_number_is_put_back_at_once() {
+    let mut h = a_lot_with_its_stop(0);
+    h.w.borrow_mut().algos.clear();
+    let bare = bare_ms(&mut h);
+    assert!(bare < 2_000, "bare {bare} ms: {:?}", h.w.borrow().rest);
+    assert_eq!(bare_alarms(&h).len(), 1, "{:?}", h.alarms());
+}
+
+/// The same answer from an old list of a stop that stands: the new number is refused (-4130), nothing is replaced or told.
+#[test]
+fn a_spent_number_of_a_standing_stop_replaces_nothing() {
+    let mut h = a_lot_with_its_stop(3_000);
+    let stood = h.w.borrow().algos.clone();
+    assert_eq!(bare_ms(&mut h), 0);
+    assert_eq!(h.w.borrow().algos, stood);
+    assert!(bare_alarms(&h).is_empty(), "{:?}", h.alarms());
+    assert_eq!(posts(&h, "algoOpenOrders"), 0);
+}
+
+/// Another's close-all in the place of a gone stop of ours: ours is put back, and it is told.
+#[test]
+fn anothers_stop_does_not_pass_for_a_spent_one() {
+    let mut h = a_lot_with_its_stop(0);
+    h.w.borrow_mut().algos = vec![("web-1".into(), "BTCUSDT".into(), true)];
+    h.step(60_000);
+    let algos = h.w.borrow().algos.clone();
+    assert!(
+        algos.len() == 1 && algos[0].0 != "web-1",
+        "{algos:?} {:?}",
+        h.w.borrow().rest
+    );
+    assert!(!bare_alarms(&h).is_empty(), "{:?}", h.alarms());
+}
+
+/// The deciding thread writes to no stream: a held terminal would stop it, and the guard would sell. Its words go to the log's
+/// thread (`Told`); the threads of `real.rs` may write.
+#[test]
+fn the_deciding_thread_writes_to_no_stream() {
+    for (file, source) in [
+        ("lib", include_str!("../src/lib.rs")),
+        ("stops", include_str!("../src/stops.rs")),
+        ("start", include_str!("../src/start.rs")),
+        ("ledger", include_str!("../src/ledger.rs")),
+        ("lane", include_str!("../src/lane.rs")),
+        ("link", include_str!("../src/link.rs")),
+        ("pulse", include_str!("../src/pulse.rs")),
+        ("rig", include_str!("../src/rig.rs")),
+    ] {
+        for word in ["say!", "println!", "eprint", "stderr()", "stdout()"] {
+            assert!(!source.contains(word), "{file}.rs has {word}");
+        }
+    }
 }

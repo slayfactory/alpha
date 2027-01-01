@@ -1983,11 +1983,13 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         }
     }
 
-    /// The first request of order connection `seat` was refused: it takes nothing, and is made again in a second, unless the
-    /// code says that the key itself is no good.
+    /// The first request of order connection `seat` was refused: it takes nothing, and is made again in a second, or once the
+    /// exchange's hold is over (too many requests), unless the code says that the key itself is no good.
     fn refused_at_opening(&mut self, seat: usize, now: Tick) {
+        let held = self.limits.held_ms(self.exchange_ms(now));
+        let wait = PING_NS.max(Ns::try_from(held).unwrap_or(0).saturating_mul(NS_IN_MS));
         if let Some(s) = self.seats.get_mut(seat) {
-            (s.ready, s.refused, s.retry) = (false, true, now.mono + PING_NS);
+            (s.ready, s.refused, s.retry) = (false, true, now.mono + wait);
         }
     }
 
