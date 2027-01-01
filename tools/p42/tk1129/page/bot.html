@@ -30,7 +30,7 @@ h2{font:inherit;color:var(--dim);margin:18px 0 0;padding-bottom:4px;border-botto
 .r{display:grid;gap:0 10px;padding:2px 0;white-space:nowrap;border-bottom:1px solid var(--line)}
 .r>*{overflow:hidden;text-overflow:ellipsis}
 .n{text-align:right}
-.tr{grid-template-columns:104px minmax(0,1fr) 40px 74px 62px 74px 56px 40px 66px minmax(0,1.3fr) 44px}
+.tr{grid-template-columns:104px minmax(0,.8fr) 40px 76px 52px 82px 70px 60px 58px minmax(0,1.4fr) 50px}
 .op{grid-template-columns:104px minmax(0,1fr) 40px 84px 62px 84px 110px}
 .head{color:var(--dim)}
 .pages{display:flex;gap:16px;align-items:center;padding-top:6px;color:var(--dim)}
@@ -181,7 +181,7 @@ async function tick(){
     data=j;age=a;failed=null;
   }catch{if(mine!==turn)return;failed=failed??Date.now()}
   draw();
-  timer=setTimeout(tick,3000);
+  timer=setTimeout(tick,2000);
 }
 $('src').addEventListener('change',e=>{src=e.target.value;try{localStorage.setItem('bot-src',src)}catch{}data=null;failed=null;page=0;draw();tick()});
 $('prev').addEventListener('click',()=>{page--;draw()});

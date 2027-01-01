@@ -46,15 +46,17 @@ fn pull(from: &str, key: &str, to: &Path) -> bool {
         "--include=risk.tsv",
         "--exclude=*",
     ];
-    [&tails[..], &whole[..]].iter().all(|filter| {
+    // side by side: each is some ten trips to Tokyo and back
+    let started = [&tails[..], &whole[..]].map(|filter| {
         Command::new("rsync")
             .args(["-a", "--timeout=8", "-e", &ssh])
-            .args(*filter)
+            .args(filter)
             .arg(from)
             .arg(to)
-            .status()
-            .is_ok_and(|s| s.success())
-    })
+            .spawn()
+    });
+    let done = started.map(|c| c.and_then(|mut c| c.wait()).is_ok_and(|s| s.success()));
+    done.iter().all(|&ok| ok)
 }
 
 /// Written beside and renamed: a reader of the page never sees half a file.
@@ -117,7 +119,7 @@ fn run() -> Result<(), String> {
         path("--out")?,
         path("--cmp")?,
     );
-    let every = args.get("--every").map_or(Ok(3), |v| v.parse::<u64>());
+    let every = args.get("--every").map_or(Ok(1), |v| v.parse::<u64>());
     let every = Duration::from_secs(every.map_err(|e| format!("--every: {e}"))?);
     let from = args.get("--pull").zip(args.get("--key"));
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
