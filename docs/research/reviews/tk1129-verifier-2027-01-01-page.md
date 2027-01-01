@@ -172,3 +172,17 @@ R=W-(W<700?Math.max(56,g.measureText(price_(p[0])).width+16):80)
 - Under 700 px of chart width the labels «стоп», «выход», «слом» are off in `index.html`; a desktop window under ≈ 1 040 px has such a chart too.
 
 **Not checked:** the MACD against the core's own log; the photographs; the click test on this head.
+
+# Fourth reading: `61e4a978342042151745c0c792277bc0ff001f7c` against `c026afcbe`
+
+One commit, five files, nothing beside A1 - A5:
+
+- **A1 closed.** The window ends at the last row + 1 h, and the new test holds it. An exit row that comes later changes the job's mark, so the chart is made anew with the whole window (`maker.rs`, `step`).
+- **A2 closed** (`toPrecision(9)`). **A4 closed** (the measured width). **A5 closed**, all five texts.
+- **A3 closed but for one word:** a lot with no sale and no end still reads «ещё открыта», also when a restart cut it off; my text was «не закрыта в записях». Not a reason to hold.
+- The kept close-up picture now goes by a counter of loads, so marks that change with the same file length show at once (the second point of C).
+
+Both live pages equal this head by sha256 (20:13). Not tried on a phone; the reader on srv was not compared with this head's build.
+
+Scope vs owner words: as in the third reading; this commit adds nothing of its own.
+Speed first: n/a, the commit changes no run; the cap takes the endless requests away.
