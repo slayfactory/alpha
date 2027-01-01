@@ -350,6 +350,51 @@ impl Writer {
         });
     }
 
+    /// A request of any method with any parameters (name, value, whether a JSON string): what the bot itself never asks, the probe's
+    /// (В-410). The key and the time are added, the signature as for every other. Allocates.
+    pub fn any(
+        &self,
+        id: &str,
+        method: &str,
+        params: &[(&str, &str, bool)],
+        now_ms: u64,
+        out: &mut Vec<u8>,
+    ) {
+        let (key, time) = (
+            String::from_utf8_lossy(self.account.api_key()),
+            now_ms.to_string(),
+        );
+        let window = self.windows.other_ms.to_string();
+        let mut all = params.to_vec();
+        if !self.account.session {
+            all.push(("apiKey", &key, true));
+        }
+        all.push(("recvWindow", &window, false));
+        all.push(("timestamp", &time, false));
+        all.sort_by_key(|p| p.0);
+        let (mut query, mut body) = (String::new(), String::new());
+        for (name, value, quoted) in &all {
+            let (amp, comma) = if query.is_empty() {
+                ("", "")
+            } else {
+                ("&", ",")
+            };
+            let mark = if *quoted { "\"" } else { "" };
+            query.push_str(&format!("{amp}{name}={value}"));
+            body.push_str(&format!("{comma}\"{name}\":{mark}{value}{mark}"));
+        }
+        if !self.account.session {
+            let mut signature = Vec::new();
+            self.account.sign(query.as_bytes(), false, &mut signature);
+            let signature = String::from_utf8_lossy(&signature);
+            body.push_str(&format!(",\"signature\":\"{signature}\""));
+        }
+        out.clear();
+        out.extend_from_slice(
+            format!(r#"{{"id":"{id}","method":"{method}","params":{{{body}}}}}"#).as_bytes(),
+        );
+    }
+
     fn key(&self, p: &mut Params) {
         if !self.account.session {
             p.word("apiKey", self.account.api_key());
