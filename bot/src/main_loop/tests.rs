@@ -124,7 +124,7 @@ impl<B: Book> Rig<B> {
             .iter()
             .filter_map(|a| match a {
                 Act::Send(o) => Some(*o),
-                Act::Cancel { .. } | Act::Ask { .. } => None,
+                Act::Cancel { .. } | Act::Ask { .. } | Act::AskPosition { .. } => None,
             })
             .collect()
     }
@@ -278,17 +278,51 @@ fn an_answer_no_lot_holds_is_told_and_a_fill_is_asked_about() {
         })
     };
     let at = (H + 2_100_004) * NS_IN_MS;
+    // the done lot kept its place: the fill brings it back, with its coin
     r.give(at, fill(id));
-    let alarm = |coin, id| Note::Alarm {
-        coin,
-        what: Alarm::Stranger { id },
-    };
-    assert_eq!(r.notes.last(), Some(&alarm(Coin(0), id)));
-    assert!(matches!(r.acts.last(), Some(Act::Ask { id: asked, .. }) if *asked == id));
+    assert_eq!(r.bot.lots(), 1);
+    assert!(r.bot.held_usd() > 0);
     let acts = r.acts.len();
     r.give(at, fill(OrderId(999)));
-    assert_eq!(r.notes.last(), Some(&alarm(NO_COIN, OrderId(999))));
+    assert_eq!(
+        r.notes.last(),
+        Some(&Note::Alarm {
+            coin: NO_COIN,
+            what: Alarm::Orphan { id: OrderId(999) },
+        })
+    );
     assert_eq!(r.acts.len(), acts);
+}
+
+#[test]
+fn the_accounts_word_of_unheard_coins_sells_them() {
+    let mut r = Rig::new(Settings::default(), &[rules(1_000)], NoBook, Vec::new());
+    two_fall(&mut r, 1);
+    r.pump((H + 2_100_000) * NS_IN_MS);
+    assert_eq!(r.bot.lots(), 0);
+    let word = |asked_ms: i64| Event::Position {
+        coin: Coin(0),
+        side: Side::Long,
+        qty: 7 * E8,
+        stamp_ms: H,
+        asked: asked_ms * NS_IN_MS,
+    };
+    // the stream's word sells nothing and starts the questions
+    r.give((H + 2_100_000) * NS_IN_MS, word(0));
+    assert_eq!(r.bot.lots(), 1);
+    assert!(r.acts.iter().any(|a| matches!(a, Act::AskPosition { .. })));
+    let sends = r.sends().len();
+    r.give((H + 2_100_008) * NS_IN_MS, word(H + 2_100_001));
+    r.give((H + 2_100_408) * NS_IN_MS, word(H + 2_100_401));
+    assert_eq!(r.sends().len(), sends, "asked 400 ms apart");
+    r.give((H + 2_100_508) * NS_IN_MS, word(H + 2_100_501));
+    let close = r.sends()[sends..].to_vec();
+    assert_eq!(close.len(), 1);
+    assert_eq!((close[0].kind, close[0].qty), (Kind::Market, 7 * E8));
+    assert!(r.notes.iter().any(|n| matches!(
+        n,
+        Note::Alarm { what: Alarm::Extra { qty, .. }, .. } if *qty == 7 * E8
+    )));
 }
 
 #[test]
@@ -444,4 +478,58 @@ fn a_bar_end_many_lots_wait_for_is_served_one_coin_a_clock() {
         at += 250;
     }
     assert_eq!(r.bot.lots(), 0);
+}
+
+/// The told blow of one coin off the list at `T`, after the prices of `price` for the minutes before it: from prints since 250
+/// minutes before (`fetched` = `None`), or from prints of the last 1 100 s and the closes `fetched` gives for the older minutes.
+fn still_long(price: fn(i64) -> Px, fetched: Option<std::ops::Range<i64>>) -> Vec<Result<(), Why>> {
+    const T: i64 = H + 24_000_000;
+    let off = Rules::new(1_000, E8 / 10, 5 * E8, true, false, Some(p(100)));
+    let mut r = Rig::new(Settings::default(), &[off], NoBook, Vec::new());
+    let live = if fetched.is_some() {
+        T - 1_100_000
+    } else {
+        T - 250 * 60_000
+    };
+    let mut t = live;
+    while t < T {
+        r.one(t, 0, price(t - T), false);
+        t += 250;
+    }
+    if let Some(minutes) = fetched {
+        // newest first; the minute that runs at the asking is offered with a price that is not quiet
+        let mut closes: Vec<(i64, Px)> = minutes
+            .rev()
+            .map(|m| (T + m * 60_000, price(m * 60_000 + 59_750)))
+            .collect();
+        closes.push((T, p(50_000)));
+        r.bot.past_closes(Coin(0), T, &closes);
+    }
+    r.one(T, 0, p(94_000), false);
+    r.one(T + 1, 0, p(95_900), true);
+    r.pump((T + 3) * NS_IN_MS);
+    r.whys()
+}
+
+/// Flat at 1.0: quiet.
+fn flat_price(_: i64) -> Px {
+    p(100_000)
+}
+
+/// 0.89 until 200 minutes before the blow, then up to 1.0 over 5 minutes, too slow to be a blow: not quiet.
+fn moved_price(t: i64) -> Px {
+    let up = (t + 200 * 60_000).clamp(0, 5 * 60_000);
+    p(89_000 + 11_000 * up / (5 * 60_000))
+}
+
+#[test]
+fn fetched_closes_answer_as_the_prints_of_the_same_minutes_do() {
+    assert_eq!(still_long(flat_price, None), [Ok(())]);
+    assert_eq!(still_long(flat_price, Some(-250..0)), [Ok(())]);
+    assert_eq!(still_long(moved_price, None), [Err(Why::NotOurs)]);
+    assert_eq!(still_long(moved_price, Some(-250..0)), [Err(Why::NotOurs)]);
+    // ten minutes missing before the listening began: the history does not reach it
+    assert_eq!(still_long(flat_price, Some(-250..-29)), [Err(Why::Blind)]);
+    // too short a history
+    assert_eq!(still_long(flat_price, Some(-239..0)), [Err(Why::Blind)]);
 }

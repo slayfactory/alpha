@@ -83,7 +83,10 @@ name = "alpha-bot-live"
 version = "0.1.0"
 dependencies = [
  "alpha-bot",
+ "alpha-bot-guard",
+ "alpha-bot-hands",
  "alpha-bot-net",
+ "alpha-bot-wire",
  "libc",
  "libdeflater",
  "rcgen",
@@ -101,6 +104,18 @@ dependencies = [
  "ring",
  "rustls",
  "webpki-roots",
+]
+
+[[package]]
+name = "alpha-bot-replay"
+version = "0.1.0"
+dependencies = [
+ "alpha",
+ "alpha-bot",
+ "alpha-bot-live",
+ "anyhow",
+ "chrono",
+ "sitecount",
 ]
 
 [[package]]

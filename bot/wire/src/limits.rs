@@ -81,6 +81,14 @@ impl Limits {
         true
     }
 
+    /// An order that is not an act of the core: a stop that rests on the exchange.
+    pub fn count_one(&mut self, now_ms: i64) {
+        if let Some(to) = self.sent.get_mut(self.next) {
+            *to = now_ms;
+        }
+        self.next = (self.next + 1) % KEPT;
+    }
+
     fn entry_fits(&self, now_ms: i64) -> bool {
         let told = |(n, at): (u32, i64), window: i64| {
             if now_ms.saturating_sub(at) < window {
@@ -127,6 +135,7 @@ mod tests {
             px: 1,
             qty: 1,
             sig_ms: 0,
+            at_ms: 0,
         })
     }
 

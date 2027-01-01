@@ -22,6 +22,7 @@ fn order(id: u32, side: Side, kind: Kind, price: f64, qty: f64, sig_ms: i64) -> 
         px: px(price),
         qty: coins(qty),
         sig_ms,
+        at_ms: sig_ms,
     })
 }
 
@@ -33,9 +34,12 @@ fn cancel(id: u32, sig_ms: i64) -> Act {
     }
 }
 
+/// A sim that holds 10 coins of each side, for the orders that close.
 fn sim() -> Sim<NoBook> {
     let mut s = Sim::new(Road::default(), NoBook, Vec::new());
     s.set_step(C, STEP);
+    s.hold(C, Side::Long, coins(10.0));
+    s.hold(C, Side::Short, coins(10.0));
     s
 }
 
@@ -221,10 +225,17 @@ fn a_market_order_takes_the_first_ms_with_a_print_of_its_side() {
     );
     assert_eq!(said(&mut s), [(1, 110, filled(0.92, 10.0, false))]);
     assert_eq!(s.stood_in(), [OrderId(1)]);
-    // a market order cannot be cancelled
+    // a market order cannot be cancelled: its fill is the only answer, and after it the order is unknown
+    let mut s = sim();
     s.act(&order(2, Side::Long, Kind::Market, 0.0, 10.0, 200));
     s.act(&cancel(2, 200));
-    assert_eq!(said(&mut s), [(2, 204, UNKNOWN)]);
+    assert_eq!(said(&mut s), []);
+    ms(&mut s, 300, &[(0.9, 1.0, false)]);
+    s.act(&cancel(2, 300));
+    assert_eq!(
+        said(&mut s),
+        [(2, 300, filled(0.9, 10.0, false)), (2, 304, UNKNOWN)]
+    );
 }
 
 #[test]
@@ -274,6 +285,7 @@ fn the_book_never_pays_better_than_the_print() {
         (Side::Short, 0.9, 1.0),
     ] {
         let mut s = Sim::new(Road::default(), Flat(px(book)), Vec::new());
+        s.hold(C, side, coins(10.0));
         s.act(&order(1, side, Kind::Market, 0.0, 10.0, 100));
         ms(&mut s, 104, &[(1.0, 1.0, side == Side::Short)]);
         assert_eq!(said(&mut s), [(1, 104, filled(got, 10.0, false))]);
@@ -284,9 +296,34 @@ fn the_book_never_pays_better_than_the_print() {
 #[test]
 fn an_exit_with_no_step_is_loud() {
     let mut s = Sim::new(Road::default(), NoBook, Vec::new());
+    s.hold(C, Side::Long, coins(10.0));
     s.act(&order(1, Side::Long, Kind::Take, 1.0, 10.0, 100));
     ms(&mut s, 104, &[(2.0, 1.0, true)]);
     assert!(s.broken);
+}
+
+#[test]
+fn a_close_needs_a_position_and_takes_no_more_than_it() {
+    let mut s = Sim::new(Road::default(), NoBook, Vec::new());
+    s.set_step(C, STEP);
+    s.act(&order(1, Side::Long, Kind::StopLimit, 1.0, 10.0, 100));
+    ms(&mut s, 104, &[(1.01, 50.0, true)]);
+    assert_eq!(
+        said(&mut s),
+        [
+            (1, 104, Said::Accepted),
+            (1, 104, Said::Rejected { code: REDUCE_ONLY })
+        ]
+    );
+    assert_eq!(s.open(), 0);
+    s.hold(C, Side::Long, coins(4.0));
+    s.act(&order(2, Side::Long, Kind::Market, 0.0, 10.0, 200));
+    ms(&mut s, 204, &[(0.99, 1.0, false)]);
+    assert_eq!(
+        said(&mut s),
+        [(2, 204, filled(0.99, 4.0, false)), (2, 204, cancelled(6.0))]
+    );
+    assert_eq!(s.open(), 0);
 }
 
 /// Spec 17: MAGMAUSDT short, 28 December 2026. Times in ms from 17:42:52.000; step 0.00001.

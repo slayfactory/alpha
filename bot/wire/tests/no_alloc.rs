@@ -91,6 +91,7 @@ fn nothing_is_allocated_after_the_start() {
             },
             qty: 4_000_000,
             sig_ms: 0,
+            at_ms: 0,
         })
     };
     let mut told = 0_u64;
@@ -125,7 +126,7 @@ fn nothing_is_allocated_after_the_start() {
             }
             let _ = w.logon(1, &mut out);
             w.listen_key(&mut out);
-            w.positions(1, &mut out);
+            w.positions(1, 0, &mut out);
             alpha_bot_wire::recover::open_orders(w, 1, &mut out);
         }
         for doc in &docs {

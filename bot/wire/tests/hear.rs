@@ -133,7 +133,7 @@ fn a_post_only_refusal_by_either_road() {
 }
 
 #[test]
-fn a_questions_reply_is_a_state_and_its_trades_are_not_told_again() {
+fn a_questions_reply_is_a_state_and_hides_no_trade() {
     let mut h = hearer();
     let got = answers(&mut h, &[STATUS_REPLY]);
     let state = Said::State {
@@ -143,7 +143,8 @@ fn a_questions_reply_is_a_state_and_its_trades_are_not_told_again() {
         open: true,
     };
     assert_eq!(got, [(5, 1_702_555_534_480, state)]);
-    // the trade the state held, late on the stream: silent. The next one: told.
+    // the trade the state holds, late on the stream: told all the same, once
+    assert_eq!(answers(&mut h, &[&trade(11, "0.040")]).len(), 1);
     assert!(answers(&mut h, &[&trade(11, "0.040")]).is_empty());
     assert_eq!(answers(&mut h, &[&trade(12, "0.080")]).len(), 1);
 }
@@ -192,24 +193,28 @@ fn positions_of_the_stream_and_of_the_reply() {
     let mut h = hearer();
     let mut got = Vec::new();
     h.feed(ACCOUNT_UPDATE.as_bytes(), 0, &mut |x| got.push(x));
-    let held = |side, coins, stamp_ms| {
+    let held = |side, coins, stamp_ms, px| {
         Heard::Position(Position {
             coin: Coin(0),
             side,
             coins,
             stamp_ms,
+            px,
         })
     };
     assert_eq!(
         got,
         [
-            held(Side::Long, 20 * E8, 1_564_745_798_938),
-            held(Side::Short, 10 * E8, 1_564_745_798_938)
+            held(Side::Long, 20 * E8, 1_564_745_798_938, 656_366_500_000),
+            held(Side::Short, 10 * E8, 1_564_745_798_938, 656_386_000_000)
         ]
     );
     let mut got = Vec::new();
     h.feed(POSITIONS_REPLY.as_bytes(), 0, &mut |x| got.push(x));
-    assert_eq!(got, [held(Side::Short, 30 * E8, 1_720_736_417_660)]);
+    assert_eq!(
+        got,
+        [held(Side::Short, 30 * E8, 1_720_736_417_660, 38_500_000)]
+    );
 }
 
 #[test]
@@ -270,8 +275,16 @@ fn after_a_gap_the_lists_give_the_same_answers() {
         qty: 200_000,
         maker: true,
     };
-    // older than the state's stamp 1579276756075: it was in the state
-    assert!(got.is_empty(), "{got:?}");
+    // older than the state, and told all the same, once: the state hides nothing
+    assert_eq!(
+        got,
+        [Heard::Answer(Answer {
+            id: OrderId(5),
+            stamp_ms: 1_569_514_978_020,
+            said: fill
+        })]
+    );
+    got.clear();
     let later = list
         .replace("1569514978020", "1579276756076")
         .replace("698759", "698760");
@@ -306,7 +319,8 @@ fn after_a_gap_the_lists_give_the_same_answers() {
 #[test]
 fn the_questions_after_a_restart() {
     let account = Account::new(b"MADEUPKEY", Key::hmac(b"made-up"), false).unwrap();
-    let w = Writer::new(START, account);
+    let mut w = Writer::new(START, account);
+    w.windows.other_ms = 0;
     let symbol = Symbol::new(b"BTCUSDT").unwrap();
     let mut out = Vec::new();
     let check = |out: &[u8], path: &str, query: &str| {

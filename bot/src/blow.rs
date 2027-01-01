@@ -8,7 +8,8 @@
 //!   heard of it ([`Blow::deadline`]); it is judged once.
 //! - **Wave** (12.1 - 12.2): colour exit on MACD 6/52/21 from the blow's print, started again by every new extreme; no bounce of a ms later than
 //!   its bar's end + 4 ms. One bounce a blow (16A.8): after it the order's life belongs to `exits`.
-//! - **Two waiting** (16A.8): a new counted blow does not replace a waiting one. Both wait; the older sends first, as the engine does.
+//! - **Two waiting** (16A.8): a new counted blow does not replace a waiting one. Both wait; the older sends first, as the engine does. The
+//!   second is rare and kept beside: what a print reads is as if there were one.
 //!
 //! The "side" of a blow is the side of the position it offers: [`Side::Long`] = the price fell.
 //!
@@ -146,21 +147,6 @@ struct Live {
 }
 
 impl Live {
-    /// 3.2; 12.2: a new extreme starts the wave again, if it has not ended before.
-    #[inline(always)]
-    fn print(&mut self, side: Side, px: Px, t: i64, own: bool, recent: &[BarEnd; 2]) {
-        if side.worse(px, self.extreme) {
-            self.extreme = px;
-            if self.wave_alive(t) {
-                self.wave = wave_from(side, t, recent);
-                self.wave_end = None;
-            }
-        }
-        if own {
-            self.after_ms = t;
-        }
-    }
-
     fn wave_alive(&self, ms: i64) -> bool {
         self.wave_end.is_none_or(|end| ms <= end + CANCEL_MS)
     }
@@ -177,36 +163,33 @@ impl Live {
 #[derive(Clone, Copy, Debug, Default)]
 struct OneSide {
     last_blow: Option<i64>,
-    /// The blow that sends first.
     live: Option<Live>,
 }
 
-impl OneSide {
-    /// A new counted blow waits behind an older one whose wave has not ended.
-    fn add(&mut self, spare: &mut Option<Live>, new: Live, ms: i64) {
-        if self.live.is_none_or(|l| !l.wave_alive(ms)) {
-            self.live = spare.take().filter(|l| l.wave_alive(ms));
-        }
-        if self.live.is_none() {
-            self.live = Some(new);
-        } else {
-            *spare = Some(new);
-        }
+/// A new counted blow where one waits already: it goes behind, unless the first one's wave is over.
+#[cold]
+#[inline(never)]
+fn wait(
+    one: &mut OneSide,
+    spare: &mut [Option<Live>; 4],
+    seconds: &mut u8,
+    lane: usize,
+    new: Live,
+    ms: i64,
+) {
+    let Some(spare) = spare.get_mut(lane) else {
+        return;
+    };
+    if one.live.is_none_or(|l| !l.wave_alive(ms)) {
+        one.live = spare.take().filter(|l| l.wave_alive(ms));
     }
-
-    /// With two waiting: the blow that sends at this millisecond. It is over, and so is one that would send with it (a second lot is
-    /// refused, 7.2).
-    fn take(&mut self, spare: &mut Option<Live>, side: Side, slot: Slot) -> Option<Live> {
-        let older = self.live.filter(|l| l.bounces(side, slot));
-        let newer = spare.filter(|l| l.bounces(side, slot));
-        if older.is_some() {
-            self.live = spare.take().filter(|_| newer.is_none());
-            *spare = None;
-        } else if newer.is_some() {
-            *spare = None;
-        }
-        older.or(newer)
+    if one.live.is_none() {
+        one.live = Some(new);
+    } else {
+        *spare = Some(new);
     }
+    let bit = 1_u8 << lane;
+    *seconds = (*seconds & !bit) | if spare.is_some() { bit } else { 0 };
 }
 
 /// Each lane's position side and the blow's size, per cent: the two main lanes, then the two of the sticks.
@@ -222,7 +205,7 @@ const LANES: [(Side, i64); 4] = [
 pub struct Blow {
     ring: Ring,
     sides: [OneSide; 4],
-    /// The second waiting blow of each lane: rare, boxed once at the start, away from what every print reads.
+    /// The second waiting blow of each lane, behind `sides`' one; boxed once at the start.
     spare: Box<[Option<Live>; 4]>,
     /// The lanes whose `spare` holds one, a bit each.
     seconds: u8,
@@ -325,11 +308,7 @@ impl Blow {
 
         let reference = self.ring.reference(t);
         if self.seconds != 0 {
-            for ((side, _), live) in LANES.into_iter().zip(self.spare.iter_mut()) {
-                if let Some(live) = live {
-                    live.print(side, print.px, t, own, &self.recent);
-                }
-            }
+            self.print_spare(print.px, t, own);
         }
         for (lane, ((side, percent), one)) in LANES
             .into_iter()
@@ -338,7 +317,17 @@ impl Blow {
             .enumerate()
         {
             if let Some(live) = one.live.as_mut() {
-                live.print(side, print.px, t, own, &self.recent);
+                // 3.2; 12.2: a new extreme starts the wave again, if it has not ended before
+                if side.worse(print.px, live.extreme) {
+                    live.extreme = print.px;
+                    if live.wave_alive(t) {
+                        live.wave = wave_from(side, t, &self.recent);
+                        live.wave_end = None;
+                    }
+                }
+                if own {
+                    live.after_ms = t;
+                }
             }
             let Some(reference) = reference else {
                 continue;
@@ -359,15 +348,96 @@ impl Blow {
                 wave_end: None,
                 after_ms: i64::MIN,
             };
-            let bit = 1_u8 << lane;
-            if self.seconds & bit == 0 && one.live.is_none_or(|l| !l.wave_alive(t)) {
+            if one.live.is_some_and(|l| l.wave_alive(t)) || self.seconds != 0 {
+                wait(one, &mut self.spare, &mut self.seconds, lane, new, t);
+            } else {
                 one.live = Some(new);
-            } else if let Some(spare) = self.spare.get_mut(lane) {
-                one.add(spare, new, t);
-                self.seconds = (self.seconds & !bit) | if spare.is_some() { bit } else { 0 };
             }
         }
         out
+    }
+
+    /// The second blows see the print too.
+    #[cold]
+    #[inline(never)]
+    fn print_spare(&mut self, px: Px, t: i64, own: bool) {
+        for ((side, _), live) in LANES.into_iter().zip(self.spare.iter_mut()) {
+            let Some(live) = live else {
+                continue;
+            };
+            if side.worse(px, live.extreme) {
+                live.extreme = px;
+                if live.wave_alive(t) {
+                    live.wave = wave_from(side, t, &self.recent);
+                    live.wave_end = None;
+                }
+            }
+            if own {
+                live.after_ms = t;
+            }
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn spare_bounces(&self, slot: Slot) -> bool {
+        LANES
+            .into_iter()
+            .zip(self.spare.iter())
+            .any(|((side, _), live)| live.is_some_and(|l| l.bounces(side, slot)))
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn bar_spare(&mut self, bar: &BarEnd) {
+        for live in self.spare.iter_mut().flatten() {
+            if live.wave_end.is_none() && live.wave.on_bar(bar) {
+                live.wave_end = Some(bar.end_ms);
+            }
+        }
+    }
+
+    /// Before the judging of a millisecond: a second blow that would send with the first is dropped (a second lot is refused, 7.2), one
+    /// that would send alone takes the first place.
+    #[cold]
+    #[inline(never)]
+    fn before_two(&mut self, slot: Slot) {
+        for (((side, _), one), spare) in LANES
+            .into_iter()
+            .zip(self.sides.iter_mut())
+            .zip(self.spare.iter_mut())
+        {
+            if !spare.is_some_and(|l| l.bounces(side, slot)) {
+                continue;
+            }
+            if one.live.is_some_and(|l| l.bounces(side, slot)) {
+                *spare = None;
+            } else if one.live.is_some_and(|l| l.wave_alive(slot.ms)) {
+                std::mem::swap(&mut one.live, spare);
+            } else {
+                one.live = spare.take();
+            }
+        }
+        self.count_seconds();
+    }
+
+    /// After it: where the first has sent, the second takes its place.
+    #[cold]
+    #[inline(never)]
+    fn after_two(&mut self) {
+        for (one, spare) in self.sides.iter_mut().zip(self.spare.iter_mut()) {
+            if one.live.is_none() {
+                one.live = spare.take();
+            }
+        }
+        self.count_seconds();
+    }
+
+    fn count_seconds(&mut self) {
+        self.seconds = (0..)
+            .zip(self.spare.iter())
+            .filter(|(_, s)| s.is_some())
+            .fold(0, |bits, (lane, _)| bits | (1_u8 << lane));
     }
 
     /// Time alone: the newest millisecond is judged if 1 ms has passed since its last print.
@@ -385,35 +455,28 @@ impl Blow {
             return None;
         }
         let slot = self.ring.newest()?;
-        LANES
+        let first = LANES
             .into_iter()
             .zip(self.sides.iter())
             .take(self.lanes)
-            .enumerate()
-            .any(|(lane, ((side, _), one))| {
-                one.live.is_some_and(|l| l.bounces(side, slot))
-                    || (self.seconds & (1 << lane) != 0
-                        && matches!(self.spare.get(lane), Some(Some(l)) if l.bounces(side, slot)))
-            })
+            .any(|((side, _), one)| one.live.is_some_and(|l| l.bounces(side, slot)));
+        (first || (self.seconds != 0 && self.spare_bounces(slot)))
             .then(|| self.last_at + SILENCE_NS)
     }
 
     /// One closed bar of MACD 6/52/21.
     pub fn on_bar(&mut self, bar: &BarEnd) {
+        if self.seconds != 0 {
+            self.bar_spare(bar);
+        }
         let [_, last] = self.recent;
         self.recent = [last, *bar];
-        let ended = |live: &mut Live| {
-            if live.wave_end.is_none() && live.wave.on_bar(bar) {
-                live.wave_end = Some(bar.end_ms);
-            }
-        };
         for one in &mut self.sides {
             if let Some(live) = one.live.as_mut() {
-                ended(live);
+                if live.wave_end.is_none() && live.wave.on_bar(bar) {
+                    live.wave_end = Some(bar.end_ms);
+                }
             }
-        }
-        if self.seconds != 0 {
-            self.spare.iter_mut().flatten().for_each(ended);
         }
     }
 
@@ -423,25 +486,15 @@ impl Blow {
         let Some(slot) = self.ring.newest() else {
             return out;
         };
+        if self.seconds != 0 {
+            self.before_two(slot);
+        }
         let lanes = LANES.into_iter().zip(self.sides.iter_mut());
         for (lane, ((side, _), one)) in lanes.take(self.lanes).enumerate() {
-            let bit = 1_u8 << lane;
-            let sends = if self.seconds & bit == 0 {
-                let live = one.live.filter(|l| l.bounces(side, slot));
-                if live.is_some() {
-                    one.live = None;
-                }
-                live
-            } else if let Some(spare) = self.spare.get_mut(lane) {
-                let live = one.take(spare, side, slot);
-                self.seconds = (self.seconds & !bit) | if spare.is_some() { bit } else { 0 };
-                live
-            } else {
-                None
-            };
-            let Some(live) = sends else {
+            let Some(live) = one.live.filter(|l| l.bounces(side, slot)) else {
                 continue;
             };
+            one.live = None;
             let bounce = Bounce {
                 side,
                 sig_ms: slot.ms,
@@ -463,6 +516,9 @@ impl Blow {
             if let Some(made) = made {
                 *made = Some(bounce);
             }
+        }
+        if self.seconds != 0 {
+            self.after_two();
         }
         out
     }

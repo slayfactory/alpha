@@ -9,6 +9,8 @@
 //!   A stop's limit that arrives while the market is still at its level or better takes at once (9A).
 //! - Market: the first print of its side at or after the arrival, priced by the [`Book`] in that ms and never better than the last such print;
 //!   with no book the print itself stands in and the order is marked ([`Sim::stood_in`]).
+//! - Reduce only (hedge mode): a closing order that finds no position is refused ([`REDUCE_ONLY`], 16A.11); what it asks over the position
+//!   expires with the fill that empties it.
 //! - A cancel loses to every fill of a print up to its arrival; the stop's limit's window ends before that ms (9A), the others' includes it
 //!   (12.1).
 //!
@@ -20,6 +22,8 @@ use crate::types::{Timed, NS_IN_MS};
 
 /// The exchange's code for a cancel of an order it does not hold.
 pub const UNKNOWN_ORDER: i32 = -2011;
+/// The exchange's code for a closing order with nothing to close.
+pub const REDUCE_ONLY: i32 = -2022;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Road {
@@ -94,6 +98,8 @@ pub struct Sim<B> {
     live: Vec<Live>,
     /// Answers not yet heard, the latest first.
     heard: Vec<Timed>,
+    /// What is held of each coin, long and short.
+    held: Vec<[Qty; 2]>,
     stood_in: Vec<OrderId>,
     /// Every order sent: (id, coins, filled, price x coins), for [`Act::Ask`].
     book_of: Vec<(OrderId, Qty, Qty, i128)>,
@@ -111,6 +117,7 @@ impl<B: Book> Sim<B> {
             steps: Vec::new(),
             live: Vec::with_capacity(64),
             heard: Vec::with_capacity(64),
+            held: Vec::new(),
             stood_in: Vec::new(),
             book_of: Vec::new(),
             broken: false,
@@ -127,6 +134,23 @@ impl<B: Book> Sim<B> {
         }
     }
 
+    /// A position that stands before the first order.
+    pub fn hold(&mut self, coin: Coin, side: Side, qty: Qty) {
+        if let Some(h) = self.holding(coin, side) {
+            *h = qty;
+        }
+    }
+
+    fn holding(&mut self, coin: Coin, side: Side) -> Option<&mut Qty> {
+        let i = usize::from(coin.0);
+        if self.held.len() <= i {
+            self.held.resize(i + 1, [0, 0]);
+        }
+        self.held
+            .get_mut(i)
+            .and_then(|h| h.get_mut(usize::from(side == Side::Short)))
+    }
+
     /// The market orders priced by the print for want of a book.
     pub fn stood_in(&self) -> &[OrderId] {
         &self.stood_in
@@ -140,17 +164,17 @@ impl<B: Book> Sim<B> {
     pub fn act(&mut self, act: &Act) {
         match *act {
             Act::Send(o) => self.send(o),
+            // the replay has no account apart from the orders
+            Act::AskPosition { .. } => {}
             Act::Ask { id, sig_ms, .. } => {
                 let said = self.state(id);
                 self.say(id, sig_ms + self.road.order_ms, said);
             }
             Act::Cancel { id, sig_ms, .. } => {
                 let at = sig_ms + self.road.order_ms;
-                let held = self
-                    .live
-                    .iter_mut()
-                    .find(|l| l.o.id == id && l.o.kind != Kind::Market);
-                match held {
+                match self.live.iter_mut().find(|l| l.o.id == id) {
+                    // A market order is done when it lands: the tape only has not shown yet at what price. Its fill is the answer.
+                    Some(l) if l.o.kind == Kind::Market => {}
                     Some(l) => l.cancel = Some(l.cancel.map_or(at, |c| c.min(at))),
                     None => self.say(
                         id,
@@ -281,7 +305,13 @@ impl<B: Book> Sim<B> {
 
     /// The order at `i` meets the prints of a millisecond. True = nothing of it is left.
     fn meet(&mut self, i: usize, l: Live, ms: i64, step: Px, prints: &[Print]) -> bool {
-        let Order { side, px, .. } = l.o;
+        let Order {
+            id, coin, side, px, ..
+        } = l.o;
+        if l.o.kind != Kind::Entry && self.holding(coin, side).is_none_or(|h| *h <= 0) {
+            self.say(id, l.arrival, Said::Rejected { code: REDUCE_ONLY });
+            return true;
+        }
         match l.o.kind {
             Kind::Entry => {
                 let beyond = prints.iter().any(|p| side.worse(p.px, px));
@@ -359,8 +389,21 @@ impl<B: Book> Sim<B> {
     }
 
     fn fill(&mut self, i: usize, l: Live, ms: i64, px: Px, qty: Qty, maker: bool) -> bool {
-        self.say(l.o.id, ms, Said::Filled { px, qty, maker });
-        if let Some(o) = self.book_of.iter_mut().rev().find(|o| o.0 == l.o.id) {
+        let Order { id, coin, side, .. } = l.o;
+        let entry = l.o.kind == Kind::Entry;
+        let mut qty = qty;
+        let mut emptied = false;
+        if let Some(h) = self.holding(coin, side) {
+            if entry {
+                *h = h.saturating_add(qty);
+            } else {
+                qty = qty.min(*h);
+                *h -= qty;
+                emptied = *h <= 0;
+            }
+        }
+        self.say(id, ms, Said::Filled { px, qty, maker });
+        if let Some(o) = self.book_of.iter_mut().rev().find(|o| o.0 == id) {
             o.2 += qty;
             o.3 += i128::from(px) * i128::from(qty);
         }
@@ -368,7 +411,12 @@ impl<B: Book> Sim<B> {
             return false;
         };
         held.left -= qty;
-        held.left <= 0
+        let left = held.left;
+        if emptied && left > 0 {
+            self.say(id, ms, Said::Cancelled { left });
+            return true;
+        }
+        left <= 0
     }
 }
 

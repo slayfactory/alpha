@@ -2,9 +2,12 @@
 //! HTTPS ([`crate::real::Maker`]); the tests have theirs.
 
 use std::io;
+use std::time::Instant;
 
+use alpha_bot::types::Ns;
 use alpha_bot_net::conn::Conn;
 use alpha_bot_wire::recover::List;
+use alpha_bot_wire::Account;
 
 /// One WebSocket, ready.
 pub trait Link {
@@ -60,14 +63,39 @@ impl std::fmt::Debug for Text {
 }
 
 /// What the deciding thread asks of the other one.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy)]
 pub enum Want {
     /// The order connection of this seat (0 or 1).
     Api(usize),
     /// The account's stream; the text is the path with the listen key.
     Stream(Text),
-    /// A signed `GET`; the text is the path with its query.
-    Get(List, Text),
+    /// A signed `GET` of the round written at this monotonic time; the text is the path with its query.
+    Get(List, Text, Ns),
+    /// A `POST` (else `DELETE`) of what rests, on a lane of its own; `key` comes back with the answer. The path is **not signed**:
+    /// the lane stamps it when it sends it (`recover::stamp`) with `at_ms`, the exchange's time when it was queued, and what has
+    /// passed since `queued`. A path that is [`alpha_bot_net::skew::PATH`] is a `GET`, not signed at all; its answer's `code` is
+    /// the exchange's time.
+    Rest {
+        post: bool,
+        path: Text,
+        key: u32,
+        at_ms: i64,
+        queued: Instant,
+    },
+}
+
+impl std::fmt::Debug for Want {
+    /// The stream's path is its listen key: never printed.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Want::Api(i) => write!(f, "Api({i})"),
+            Want::Stream(_) => f.write_str("Stream"),
+            Want::Get(list, path, round) => write!(f, "Get({list:?}, {path:?}, {round})"),
+            Want::Rest {
+                post, path, key, ..
+            } => write!(f, "Rest({post}, {path:?}, {key})"),
+        }
+    }
 }
 
 /// What comes back.
@@ -75,14 +103,24 @@ pub enum Want {
 pub enum Got<L> {
     Api(usize, L),
     Stream(L),
-    /// The body of a `GET`.
-    List(List, Vec<u8>),
-    Failed(Want),
+    /// The body of a `GET` of the round written at this time.
+    List(List, Ns, Vec<u8>),
+    /// The exchange's answer to a [`Want::Rest`]: the HTTP status and, of a refusal, the exchange's code.
+    Rest {
+        key: u32,
+        post: bool,
+        status: u16,
+        code: i64,
+    },
+    /// Not made; the exchange may have said how many ms to stay away (`Retry-After`).
+    Failed(Want, i64),
 }
 
 /// Makes the links and asks over HTTPS, off the deciding thread. Neither call waits.
 pub trait Maker {
     type Link: Link;
+    /// The account that signs what [`Want::Rest`] carries, told once, before any want.
+    fn signer(&mut self, account: &'static Account);
     /// `false` = not taken now; asked again later.
     fn want(&mut self, what: Want) -> bool;
     fn got(&mut self) -> Option<Got<Self::Link>>;

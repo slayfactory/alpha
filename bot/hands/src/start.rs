@@ -1,114 +1,202 @@
-//! The start (item 3 of the task): what the disk says is laid beside the exchange's open orders and positions. **Any difference is an
-//! alarm and no new entry until settled**: settled = the exchange is flat and has no open order (a man or the guard does it). With no
-//! difference, what an earlier run left is closed (16A.14) and entries open once the exchange is flat.
+//! The account as it says it is, laid beside what the bot counts. Asked in **rounds**: the list of open orders and the positions,
+//! each question written with our clock (`asked`). A pair is **believed only when no news of the account was heard between its first
+//! question and its last answer**; else it is asked again, [`FIRST_NS`] later, then twice that, to [`LAST_NS`].
+//!
+//! - **At the start** there is no close of the hands' own: coins found on the account go to the core as words of the account (two,
+//!   [`WORD_NS`] apart), and the core's close with its questions and resends sells them. Orders an earlier run left open are cancelled.
+//!   Entries stay closed until the account is flat or equal to the state on disk.
+//! - **In mid-run** an order of nobody, or coins that the hands' count does not explain in two believed rounds in a row, close entries
+//!   until a believed round shows them gone.
 
-use alpha_bot::types::{Coin, Ns, OrderId, Qty, Side, NS_IN_MS};
-use alpha_bot_wire::recover::List;
+use alpha_bot::types::{Coin, Ns, OrderId, Px, Qty, Side, NS_IN_MS};
 
 use crate::ledger::{Ledger, HELD, ROWS};
-use crate::ID_GAP;
 
-/// Between two looks while not settled: the list of open orders weighs 40 of the minute's 2 400.
-const AGAIN_NS: Ns = 3_000 * NS_IN_MS;
+/// The first pause before a round is asked again, and the longest.
+pub const FIRST_NS: Ns = 250 * NS_IN_MS;
+pub const LAST_NS: Ns = 5_000 * NS_IN_MS;
+/// Between the two words the core gets of coins found at the start.
+pub const WORD_NS: Ns = 500 * NS_IN_MS;
+/// A round not answered whole in this time is given up.
+const ROUND_NS: Ns = 10_000 * NS_IN_MS;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Difference {
     /// The disk has an open order that the exchange does not.
     OrderGone(OrderId),
-    /// The exchange has an open order that the disk does not.
+    /// The exchange has an open order that is nobody's of ours.
     StrangeOrder(Option<Coin>),
-    /// Coins held: (coin, side, on disk, on the exchange).
+    /// Coins held: (coin, side, on disk or counted, on the exchange).
     Coins(Coin, Side, Qty, Qty),
 }
 
-#[allow(clippy::large_enum_variant)] // returned once a start
-pub enum Verdict {
-    /// The lists are not both in.
-    Wait,
-    /// Nothing to do.
-    Settled,
-    /// The exchange is flat: the hands' count is to be emptied, and entries open.
-    Flat,
-    /// The exchange has exactly what the disk says: close it.
-    Close(Ledger),
+#[derive(Clone, Copy, Debug)]
+pub struct Held {
+    pub coin: Coin,
+    pub side: Side,
+    pub qty: Qty,
+    pub stamp_ms: i64,
+    /// The account's entry price, 0 = not told.
+    pub px: Px,
 }
 
-pub struct Settle {
+const NONE: Held = Held {
+    coin: Coin(0),
+    side: Side::Long,
+    qty: 0,
+    stamp_ms: 0,
+    px: 0,
+};
+
+#[derive(Clone, Copy, Debug)]
+pub struct Round {
+    /// On the monotonic clock: which round a list answers.
+    pub asked: Ns,
+    /// The exchange's time of the same moment: what the core's words carry.
+    at: Ns,
+    news: u64,
+    orders: bool,
+    positions: bool,
+    /// The list of conditional orders and the coins' margin: asked at the start only, `true` = in or not asked.
+    algos: bool,
+    mode: bool,
+}
+
+pub struct Account {
     /// The disk's word, as read.
-    saved: Ledger,
+    pub saved: Ledger,
     /// The core's order numbers start after this.
     pub floor: u32,
-    settled: bool,
-    /// The first comparison is made.
-    judged: bool,
-    /// A stream was (re)opened: ask the lists.
-    pub recover: bool,
-    /// The ledger or the brake may differ from what is on disk.
-    pub dirty: bool,
+    /// Counts every piece of news of the account that came by itself or in a reply.
+    pub news: u64,
+    pub round: Option<Round>,
+    pause: Ns,
     next: Ns,
-    /// Lists of the round under way: open orders, positions.
-    seen: [bool; 2],
+    /// A round is wanted: the start, a stream (re)opened, something strange.
+    wanted: bool,
+    /// The first believed pair has been seen.
+    pub started: bool,
+    /// The account was flat or equal to the disk since the start.
+    pub settled: bool,
+    /// Something of nobody's is there.
+    pub foreign: bool,
+    /// The last believed pair showed coins that the count does not explain.
+    pub odd: bool,
     found: [u32; ROWS],
     n_found: usize,
     strange: Option<Option<Coin>>,
-    positions: [(Coin, Side, Qty); HELD],
+    positions: [Held; HELD],
     n_positions: usize,
 }
 
-impl Settle {
-    pub fn new(saved: Ledger) -> Settle {
-        Settle {
+impl Account {
+    pub fn new(saved: Ledger) -> Account {
+        Account {
             saved,
-            floor: saved.last_id.saturating_add(ID_GAP),
-            settled: false,
-            judged: false,
-            recover: false,
-            dirty: true,
+            floor: saved.last_id,
+            news: 0,
+            round: None,
+            pause: FIRST_NS,
             next: Ns::MIN,
-            seen: [false; 2],
+            wanted: true,
+            started: false,
+            settled: false,
+            foreign: false,
+            odd: false,
             found: [0; ROWS],
             n_found: 0,
             strange: None,
-            positions: [(Coin(0), Side::Long, 0); HELD],
+            positions: [NONE; HELD],
             n_positions: 0,
         }
     }
 
-    pub fn settled(&self) -> bool {
-        self.settled
+    /// Ask again, at `at` at the earliest.
+    pub fn again(&mut self, now: Ns) {
+        self.wanted = true;
+        self.next = self.next.max(now + self.pause);
+        self.pause = (self.pause * 2).min(LAST_NS);
     }
 
-    /// Ask the lists now?
+    /// A round wanted as soon as may be (a new stream): the pauses start over.
+    pub fn want(&mut self) {
+        self.wanted = true;
+        self.pause = FIRST_NS;
+        self.next = Ns::MIN;
+    }
+
+    /// Ask in `WORD_NS`: the second word of the coins found at the start.
+    pub fn second_word(&mut self, now: Ns) {
+        self.wanted = true;
+        self.pause = FIRST_NS;
+        self.next = now + WORD_NS;
+    }
+
+    /// Nothing may be asked before `at` (`Retry-After`, the weight of the minute).
+    pub fn not_before(&mut self, at: Ns) {
+        self.next = self.next.max(at);
+    }
+
+    /// Is a round to be asked now?
     pub fn due(&mut self, now: Ns) -> bool {
-        let due = self.recover || (!self.settled && now >= self.next);
-        if due {
-            self.recover = false;
-            self.next = now + AGAIN_NS;
-            self.seen = [false; 2];
+        if let Some(r) = self.round {
+            if now - r.asked < ROUND_NS {
+                return false;
+            }
+            self.round = None;
+            self.wanted = true;
         }
-        due
+        self.wanted && now >= self.next
     }
 
+    pub fn asking(&mut self, now: Ns, at: Ns) {
+        self.wanted = false;
+        self.round = Some(Round {
+            asked: now,
+            at,
+            news: self.news,
+            orders: false,
+            positions: false,
+            algos: self.started,
+            mode: self.started,
+        });
+        (self.n_found, self.strange, self.n_positions) = (0, None, 0);
+    }
+
+    /// A list of the round did not come.
     pub fn failed(&mut self, now: Ns) {
-        if self.settled {
-            self.recover = true;
-        }
-        self.next = now + NS_IN_MS * 200;
-    }
-
-    pub fn begin(&mut self, list: List) {
-        match list {
-            List::OpenOrders => (self.n_found, self.strange) = (0, None),
-            List::Positions => self.n_positions = 0,
-            List::Trades => {}
+        if self.round.take().is_some() {
+            self.again(now);
         }
     }
 
-    pub fn end(&mut self, list: List) {
-        match list {
-            List::OpenOrders => self.seen[0] = true,
-            List::Positions => self.seen[1] = true,
-            List::Trades => {}
+    /// Are all lists of the round in?
+    pub fn complete(&self) -> bool {
+        self.round
+            .is_some_and(|r| r.orders && r.positions && r.algos && r.mode)
+    }
+
+    pub fn mode_in(&mut self) {
+        if let Some(r) = self.round.as_mut() {
+            r.mode = true;
+        }
+    }
+
+    pub fn algos_in(&mut self) {
+        if let Some(r) = self.round.as_mut() {
+            r.algos = true;
+        }
+    }
+
+    pub fn orders_in(&mut self) {
+        if let Some(r) = self.round.as_mut() {
+            r.orders = true;
+        }
+    }
+
+    pub fn positions_in(&mut self) {
+        if let Some(r) = self.round.as_mut() {
+            r.positions = true;
         }
     }
 
@@ -123,77 +211,66 @@ impl Settle {
         self.strange = Some(coin);
     }
 
-    pub fn position(&mut self, coin: Coin, side: Side, qty: Qty) {
-        if qty == 0 {
+    pub fn position(&mut self, held: Held) {
+        if held.qty == 0 {
             return;
         }
         match self.positions.get_mut(self.n_positions) {
             Some(to) => {
-                *to = (coin, side, qty);
+                *to = held;
                 self.n_positions += 1;
             }
-            None => self.strange = Some(Some(coin)),
+            None => self.strange = Some(Some(held.coin)),
         }
     }
 
-    pub fn judge(&mut self, differs: &mut impl FnMut(Difference)) -> Verdict {
-        if self.settled {
-            return Verdict::Settled;
-        }
-        if !(self.seen[0] && self.seen[1]) {
-            return Verdict::Wait;
-        }
-        self.seen = [false; 2];
-        let found = self.found.get(..self.n_found).unwrap_or(&[]);
-        let positions = self.positions.get(..self.n_positions).unwrap_or(&[]);
-        if found.is_empty() && positions.is_empty() && self.strange.is_none() {
-            // flat now; if the disk said otherwise and this is the first look, say so
-            if !self.judged && !self.saved.flat() {
-                self.report(differs);
-            }
-            (self.settled, self.judged, self.dirty) = (true, true, true);
-            return Verdict::Flat;
-        }
-        if self.judged {
-            return Verdict::Wait;
-        }
-        self.judged = true;
-        if self.report(differs) {
-            Verdict::Wait
-        } else {
-            Verdict::Close(self.saved)
-        }
+    pub fn positions(&self) -> &[Held] {
+        self.positions.get(..self.n_positions).unwrap_or(&[])
     }
 
-    /// Every difference between the disk and the round's lists; `true` = there is one.
-    fn report(&self, differs: &mut impl FnMut(Difference)) -> bool {
+    pub fn open_order(&self, id: u32) -> bool {
+        self.found.get(..self.n_found).unwrap_or(&[]).contains(&id)
+    }
+
+    pub fn strange_order(&self) -> Option<Option<Coin>> {
+        self.strange
+    }
+
+    /// The round, once its lists are in: `Some(its exchange time)` if it is believed; if news came between, it is asked again.
+    pub fn judge(&mut self, now: Ns) -> Option<Ns> {
+        let r = self.round?;
+        if !(r.orders && r.positions && r.algos && r.mode) {
+            return None;
+        }
+        self.round = None;
+        if r.news != self.news {
+            self.again(now);
+            return None;
+        }
+        Some(r.at)
+    }
+
+    /// Every difference between `count` and the believed round's positions.
+    pub fn differences(&self, count: &Ledger, differs: &mut impl FnMut(Difference)) -> bool {
         let mut any = false;
-        let mut say = |d| {
-            any = true;
-            differs(d);
-        };
-        let found = self.found.get(..self.n_found).unwrap_or(&[]);
-        let positions = self.positions.get(..self.n_positions).unwrap_or(&[]);
-        for r in self.saved.open().filter(|r| !found.contains(&r.id)) {
-            say(Difference::OrderGone(OrderId(r.id)));
-        }
-        if let Some(coin) = self.strange {
-            say(Difference::StrangeOrder(coin));
-        }
-        for h in self.saved.holdings() {
-            let there = positions.iter().find(|p| p.0 == h.coin && p.1 == h.side);
-            let there = there.map_or(0, |p| p.2);
+        let positions = self.positions();
+        for h in count.holdings() {
+            let there = positions
+                .iter()
+                .find(|p| p.coin == h.coin && p.side == h.side);
+            let there = there.map_or(0, |p| p.qty);
             if there != h.qty {
-                say(Difference::Coins(h.coin, h.side, h.qty, there));
+                any = true;
+                differs(Difference::Coins(h.coin, h.side, h.qty, there));
             }
         }
-        for &(coin, side, qty) in positions {
-            if !self
-                .saved
+        for p in positions {
+            if !count
                 .holdings()
-                .any(|h| h.coin == coin && h.side == side)
+                .any(|h| h.coin == p.coin && h.side == p.side)
             {
-                say(Difference::Coins(coin, side, 0, qty));
+                any = true;
+                differs(Difference::Coins(p.coin, p.side, 0, p.qty));
             }
         }
         any
