@@ -11,6 +11,7 @@ use alpha_bot::coin::{listed, toward_extreme};
 use alpha_bot::types::{Side, E8};
 use anyhow::{Context, Result};
 
+use crate::grid::Grid;
 use crate::rows::{self, coins_of, held_usd, usd, word, Row, RowKind, Tape, ROOM};
 
 /// The bars a coin needs after a start of the program, lost prints or a silence.
@@ -515,6 +516,10 @@ pub struct Outcome {
     pub refused_alike: usize,
     /// Beside our replay alone: how often the 500 $ had no room for the blow, and the sends made over it all the same.
     pub room: Option<(usize, usize)>,
+    /// Beside our replay alone: (coins of the saved tick file of the day, of them held to the store's prints).
+    pub ticks: Option<(usize, usize)>,
+    /// What is said of the saved ticks and stops nothing.
+    pub remarks: Vec<String>,
 }
 
 impl Outcome {
@@ -553,6 +558,23 @@ impl Outcome {
         );
         if let Some((tried, over)) = self.room {
             let _ = writeln!(s, "room tried {tried} times: {over} sent over it");
+        }
+        match self.ticks {
+            Some((0, _)) => {
+                s.push_str(
+                    "the exchange's tick of that day: NOT SAVED, a price off ours is held to the prints' grid\n",
+                )
+            }
+            Some((saved, held)) => {
+                let _ = writeln!(
+                    s,
+                    "the exchange's tick of that day: {saved} coins saved, {held} held to the store's prints"
+                );
+            }
+            None => {}
+        }
+        for remark in &self.remarks {
+            let _ = writeln!(s, "  remark: {remark}");
         }
         for (head, pick) in [("named", 0), ("not listening", 1), ("unexplained", 2)] {
             let mut by: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
@@ -645,6 +667,8 @@ struct Reader<'a> {
     said: Vec<bool>,
     money: Option<Money>,
     tried: usize,
+    /// coin -> its grid of the day, read once.
+    grids: BTreeMap<String, Option<Grid>>,
 }
 
 impl<'a> Reader<'a> {
@@ -657,12 +681,14 @@ impl<'a> Reader<'a> {
             said: vec![false; record.kept.len()],
             money: None,
             tried: 0,
+            grids: BTreeMap::new(),
         }
     }
 
     /// The order's price where the record's rows hold it: the live program rounds by today's tick, the replay by the 80 % step.
-    fn order_price(&self, r: &Row, s: &Sent) -> Option<Verdict> {
-        let row = self.record.rows.iter().find(|x| {
+    fn order_price(&mut self, r: &Row, s: &Sent) -> Option<Verdict> {
+        let record = self.record;
+        let row = record.rows.iter().find(|x| {
             x.kind == RowKind::Send && x.coin == r.coin && x.side == r.side && x.ms == r.ms
         });
         let Some(theirs) = row else {
@@ -670,27 +696,113 @@ impl<'a> Reader<'a> {
             return Some(Verdict::Unexplained(why));
         };
         let off = (theirs.price - r.price).abs();
-        let tick = self.record.ticks.get(&r.coin).copied();
-        // One step is today's tick only where the program says it rounds by another step, and did.
-        let by_tick =
-            theirs.step != r.step && theirs.price == toward_extreme(r.side, s.extreme, theirs.step);
-        if off < near(r) {
-            None
-        } else if off <= r.step && by_tick && tick.is_some_and(|t| t != theirs.step) {
-            let why = "the order's price: rounded by a step that is not the exchange's tick";
-            Some(Verdict::Unexplained(why.to_string()))
-        } else if off <= r.step && by_tick {
-            let unsaved = if tick.is_none() {
-                ", the exchange's tick of that day not saved"
-            } else {
-                ""
-            };
-            let why = format!("the order's price: today's tick, one step{unsaved}");
-            Some(Verdict::Named(why))
-        } else {
-            let why = "the order's price differs".to_string();
-            Some(Verdict::Unexplained(why))
+        // With the exchange's tick of the day saved the price has one right value (16A.2), however near ours another is. With
+        // no file the day's grid of the prints stands for it, and is asked only where the price is not ours.
+        let saved = self.record.ticks.get(&r.coin).copied();
+        if saved.is_none() && off < near(r) {
+            return None;
         }
+        // A file finer than the day's grid is not believed: the price is held to the grid. `held` says whose tick it is.
+        let (tick, held) = match self.grid_of(&r.coin, r.ms) {
+            Some(g) if saved.is_some() && g.changed().is_none() && g.day > g.tick => {
+                (Some(g.day), "the day's grid, coarser than the saved tick,")
+            }
+            Some(g) => {
+                let held = match g.at(r.ms) {
+                    t if saved == Some(t) => "the saved tick",
+                    _ if saved.is_some() => "the tick in force by the prints",
+                    _ => "the day's grid",
+                };
+                (Some(g.at(r.ms)), held)
+            }
+            None => (saved, "the saved tick"),
+        };
+        let by_it = tick.filter(|&t| theirs.price == toward_extreme(r.side, s.extreme, t));
+        match by_it {
+            Some(_) if off < near(r) => None,
+            Some(tick) if off <= r.step.max(tick) => {
+                let why = if saved.is_some() {
+                    "the order's price: today's tick, one step"
+                } else {
+                    "the order's price: the grid of the day's prints, one step, no tick file"
+                };
+                Some(Verdict::Named(why.to_string()))
+            }
+            _ => {
+                let why = match tick.filter(|_| by_it.is_none()) {
+                    Some(t) => format!(
+                        "the order's price differs: by {held} {} it is {}; look up the coin's tick of that day",
+                        rows::fixed(t),
+                        rows::fixed(toward_extreme(r.side, s.extreme, t))
+                    ),
+                    None => "the order's price differs".to_string(),
+                };
+                Some(Verdict::Unexplained(why))
+            }
+        }
+    }
+
+    fn grid_of(&mut self, coin: &str, ms: i64) -> Option<Grid> {
+        if let Some(grid) = self.grids.get(coin) {
+            return *grid;
+        }
+        let grid = self
+            .tape
+            .grid(coin, ms, self.record.ticks.get(coin).copied());
+        self.grids.insert(coin.to_string(), grid);
+        grid
+    }
+
+    /// The saved tick of each coin beside the store's prints of the day, another reading of the exchange than the one that wrote
+    /// the file. A share of strays off it is a remark, a tick the exchange changed within the day is named, and a tick the
+    /// prints do not stand on is unexplained. A finer tick than the exchange's is only remarked: a still coin looks so too.
+    fn ticks_off(&mut self, day: i64, out: &mut Outcome) {
+        let mut held = 0;
+        // the day's last ms: inside every count that has the day
+        let end = (day + 1) * DAY_MS - 1;
+        let record = self.record;
+        for (coin, &tick) in &record.ticks {
+            let Some(grid) = self.grid_of(coin, day * DAY_MS) else {
+                continue;
+            };
+            held += 1;
+            let saved = format!("{coin} saved tick {}", rows::fixed(tick));
+            // the share in hundredths of a per cent, rounded to the nearest
+            let n = grid.prints.max(1);
+            let share = (grid.off * 10_000 + n / 2) / n;
+            let off = format!(
+                "{} of {} prints ({}.{:02} %) off it",
+                grid.off,
+                grid.prints,
+                share / 100,
+                share % 100
+            );
+            if let Some(c) = grid.changed() {
+                let minute = c.at.rem_euclid(DAY_MS) / MINUTE_MS;
+                let line = format!(
+                    "{saved}: changed by the exchange at {:02}:{:02}, {} to {}",
+                    minute / 60,
+                    minute % 60,
+                    rows::fixed(c.before),
+                    rows::fixed(c.after)
+                );
+                let why =
+                    "a tick the exchange changed within the day, sends after it held to the new";
+                out.add(end, line, Verdict::Named(why.to_string()), None, false);
+            } else if !grid.holds() {
+                let line = format!("{saved}: {off}, the day's grid {}", rows::fixed(grid.day));
+                let why = "the saved tick of the day is not the grid of the exchange's prints";
+                let verdict = Verdict::Unexplained(why.to_string());
+                out.add(end, line, verdict, None, false);
+            } else if grid.off > 0 {
+                out.remarks.push(format!("{saved}: {off}"));
+            } else if grid.day > tick {
+                let coarser = rows::fixed(grid.day);
+                out.remarks
+                    .push(format!("{saved}: finer than the day's grid {coarser}"));
+            }
+        }
+        out.ticks = Some((self.record.ticks.len(), held));
     }
 
     /// The sent $ where money is asked: of the size of 8.1 or of the flat order, a book's cut apart (`size_differs` holds that).
@@ -951,6 +1063,7 @@ pub fn compare_replay(
         }
     }
     reader.only_live(&mut out, false);
+    reader.ticks_off(day, &mut out);
     let today = day * DAY_MS..(day + 1) * DAY_MS;
     for (n, k) in record.kept.iter().enumerate() {
         if reader.said.get(n).copied().unwrap_or(true) || !today.contains(&k.ms) {
@@ -1053,6 +1166,9 @@ pub fn compare_engine(
     reader.only_live(&mut out, true);
     out
 }
+
+/// Stands beside a day's named reasons in the count where the day had no tick file.
+const NO_TICKS: &str = "no tick file of the day";
 
 pub const COUNT_HEAD: &str = "date\tfrom\tbuild\tbacktest_sends\tlive_sends\tequal\tnamed\tnot_listening\tunexplained_engine\tunexplained_replay\tcounted\tnamed_by_reason\tnot_listening_by_reason";
 
@@ -1157,13 +1273,17 @@ pub fn count_lines(
                 .filter(|i| matches!(i.verdict, Verdict::Equal | Verdict::Named(_)))
                 .filter(|i| i.live.is_some_and(|n| !bad.contains(&n)))
                 .count();
+            let mut names = reasons(named.clone());
+            if record.ticks.is_empty() {
+                names = format!("{names}; {NO_TICKS}");
+            }
             format!(
                 "{date}\t{from}\t{build}\t{sends}\t{live}\t{equal}\t{}\t{}\t{}\t{}\t{counted}\t{}\t{}",
                 named.clone().count(),
                 deaf.clone().count(),
                 unexplained(&engine),
                 unexplained(&replay),
-                reasons(named),
+                names,
                 reasons(deaf)
             )
         })
@@ -1255,6 +1375,7 @@ pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
     let from = from.to_string();
     // date -> (backtest sends, not listened, counted)
     let mut days: BTreeMap<&str, [usize; 3]> = BTreeMap::new();
+    let mut unticked = BTreeSet::new();
     let mut live_sends = 0;
     let mut unexplained = [0usize; 2];
     let mut others: BTreeMap<&str, [usize; 2]> = BTreeMap::new();
@@ -1263,7 +1384,7 @@ pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
             continue;
         }
         let c: Vec<&str> = line.split('\t').collect();
-        let [date, of, commit, sends, live, _, _, deaf, engine, replay, counted, _, _] = c[..]
+        let [date, of, commit, sends, live, _, _, deaf, engine, replay, counted, names, _] = c[..]
         else {
             anyhow::bail!("bad line of the total: {line}");
         };
@@ -1282,6 +1403,9 @@ pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
             *s += v.parse::<usize>()?;
         }
         live_sends += live.parse::<usize>()?;
+        if names.contains(NO_TICKS) {
+            unticked.insert(date);
+        }
         unexplained.iter_mut().zip(bad).for_each(|(a, v)| *a += v);
     }
     let mut s = format!("count from {from} (build {build}): {why}\n");
@@ -1298,7 +1422,12 @@ pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
         };
         let _ = writeln!(
             s,
-            "{date}: {kept}, {not} of {of} sends not listened to ({share} %)"
+            "{date}: {kept}, {not} of {of} sends not listened to ({share} %){}",
+            if unticked.contains(date) {
+                ", NO TICK FILE: a price off ours is held to the prints' grid"
+            } else {
+                ""
+            }
         );
     }
     for (commit, [live, bad]) in others {
@@ -1314,6 +1443,9 @@ pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
         "not listened to: {deaf} of {sends} sends ({share} %)\nlive sends {live_sends}; count toward {WANTED}: {counted}; left: {}",
         WANTED.saturating_sub(counted)
     );
+    if !unticked.is_empty() {
+        let _ = writeln!(s, "days with no tick file: {}", unticked.len());
+    }
     let [engine, replay] = unexplained;
     if engine + replay > 0 {
         let _ = writeln!(

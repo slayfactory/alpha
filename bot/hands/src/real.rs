@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
+use std::sync::mpsc::{sync_channel, Receiver, RecvTimeoutError, SyncSender};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
@@ -41,6 +41,8 @@ impl Hosts {
 const API_PATH: &str = "/ws-fapi/v1";
 /// A full socket holds the deciding thread no longer than this; then the other connection takes the act.
 const SEND_WAIT: Duration = Duration::from_millis(5);
+/// A state whose write failed is written again this often.
+const DISK_AGAIN: Duration = Duration::from_millis(100);
 /// A list without an answer is dropped after this, its connection with it.
 const LIST_WAIT: Duration = Duration::from_secs(2);
 
@@ -98,11 +100,17 @@ impl Rest {
             if give.send(made).is_err() {
                 return;
             }
+            // after its word is given: the next of its key is answered after it
+            if let Want::Rest { key, .. } = want {
+                self.queue().lane.done(key);
+                self.wake.notify_all();
+            }
         }
     }
 }
 
-/// Connections are made by one thread, lists asked by another, what rests sent by a third: none waits behind another.
+/// Connections are made by one thread, lists asked by another, what rests sent by [`lane::CONNECTIONS`] more: none waits
+/// behind another.
 pub struct Maker {
     connect: SyncSender<Want>,
     lists: SyncSender<Want>,
@@ -142,10 +150,13 @@ impl Maker {
             })?;
         }
         let rest = Arc::new(Rest::default());
-        let serving = rest.clone();
-        thread::Builder::new()
-            .name("bot-rest".into())
-            .spawn(move || serving.serve(&hosts, &header, &give))?;
+        for i in 0..lane::CONNECTIONS {
+            let (serving, hosts, header, give) =
+                (rest.clone(), hosts.clone(), header.clone(), give.clone());
+            thread::Builder::new()
+                .name(format!("bot-rest-{i}"))
+                .spawn(move || serving.serve(&hosts, &header, &give))?;
+        }
         Ok(Maker {
             connect,
             lists,
@@ -183,6 +194,11 @@ fn rest_call(
     };
     let mut unanswered = false;
     for first in [true, false] {
+        if rest.is_none() {
+            let (host, port) = &hosts.rest;
+            *rest = Client::connect_within(host, *port, hosts.tls.clone(), LIST_WAIT).ok();
+        }
+        // stamped once the connection stands: its making is no part of the request's window
         let mut signed = path.as_bytes().to_vec();
         if !time {
             let waited = i64::try_from(queued.elapsed().as_millis()).unwrap_or(0);
@@ -190,10 +206,6 @@ fn rest_call(
             recover::stamp(account.ok_or(0_i64)?, now, &mut signed);
         }
         let signed = std::str::from_utf8(&signed).map_err(|_| 0_i64)?;
-        if rest.is_none() {
-            let (host, port) = &hosts.rest;
-            *rest = Client::connect_within(host, *port, hosts.tls.clone(), LIST_WAIT).ok();
-        }
         let Some(client) = rest.as_mut() else {
             break;
         };
@@ -246,6 +258,7 @@ fn make(
             .map_err(|()| 0)
     };
     match want {
+        Want::Rest { .. } if lane::apart(&want) => rest_call(hosts, header, rest, None, want),
         // the lane of its own has these
         Want::Rest { .. } => Err(0),
         Want::Api(i) => Ok(Got::Api(i, open(&hosts.api, API_PATH)?)),
@@ -265,6 +278,8 @@ fn make(
                 let Some(client) = rest.as_mut() else {
                     break;
                 };
+                // not the limit a first try of the time left
+                client.whole = None;
                 match client.request("GET", path, header) {
                     Ok((200, body)) => return Ok(Got::List(list, round, body)),
                     Ok((status, _)) => {
@@ -296,12 +311,12 @@ impl crate::link::Maker for Maker {
 
     fn want(&mut self, what: Want) -> bool {
         let to = match what {
-            Want::Rest { .. } => {
+            Want::Rest { .. } if !lane::apart(&what) => {
                 let taken = self.rest.queue().lane.push(what);
                 self.rest.wake.notify_one();
                 return taken;
             }
-            Want::Get(..) => &self.lists,
+            Want::Get(..) | Want::Rest { .. } => &self.lists,
             Want::Api(_) | Want::Stream(_) => &self.connect,
         };
         to.try_send(what).is_ok()
@@ -335,19 +350,33 @@ impl Disk {
         thread::Builder::new()
             .name("bot-state".into())
             .spawn(move || {
-                while let Ok(mut state) = states.recv() {
+                // the state whose write failed: tried again until written or a newer one comes
+                let mut failed: Option<State> = None;
+                loop {
+                    let next = match failed {
+                        None => states.recv().ok(),
+                        Some(old) => match states.recv_timeout(DISK_AGAIN) {
+                            Ok(newer) => Some(newer),
+                            Err(RecvTimeoutError::Timeout) => Some(old),
+                            Err(RecvTimeoutError::Disconnected) => None,
+                        },
+                    };
+                    let Some(mut state) = next else {
+                        break;
+                    };
                     while let Ok(newer) = states.try_recv() {
                         state = newer;
                     }
-                    // a failed write is tried again with the next change
                     let coins = coins.lock().unwrap_or_else(PoisonError::into_inner);
                     if over.load(Ordering::Relaxed) {
                         break;
                     }
                     let written = state::save(&own, &state, &coins);
-                    if let Err(e) = &written {
+                    // said once a row of failures
+                    if let (Err(e), None) = (&written, failed) {
                         say!("ALARM: the state is not on disk: {e}");
                     }
+                    failed = written.is_err().then_some(state);
                     tell.store(written.is_ok(), Ordering::Relaxed);
                 }
             })?;

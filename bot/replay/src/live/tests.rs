@@ -1,6 +1,7 @@
 use alpha_bot::types::{Side, E8};
 
 use super::*;
+use crate::grid::{Change, Grid};
 use crate::rows::NoTape;
 
 /// A store that holds a silence wherever it is asked, and nothing else.
@@ -572,11 +573,13 @@ fn held_rows_are_printed_and_a_tick_that_is_not_the_exchanges_is_unexplained() {
         r.rows = theirs.clone();
         r.ticks(ticks).unwrap();
         r.of_day(DAY);
-        compare_replay(&table, &r, DAY, &mut NoTape, None).unexplained()
+        // with no file the grid of the day's prints is the program's 1000
+        compare_replay(&table, &r, DAY, &mut says(0), None).unexplained()
     };
     assert_eq!(got(""), 0);
     assert_eq!(got("AUSDT\t1000\n"), 0);
-    assert_eq!(got("AUSDT\t150000\n"), 1);
+    // the record's rows name the 80 % step, not the tick: the price alone says which tick it was rounded by
+    assert_eq!(got("AUSDT\t1000000\n"), 1);
 
     let mut r = Record::read(&[sends], &[events], &[]).unwrap();
     let mut no = row(RowKind::Held, "AUSDT", at);
@@ -585,4 +588,219 @@ fn held_rows_are_printed_and_a_tick_that_is_not_the_exchanges_is_unexplained() {
     let said = r.held_text(DAY);
     assert!(said.starts_with("held by the program: 1\n"), "{said}");
     assert!(said.contains("AUSDT") && said.contains("NoBook"), "{said}");
+}
+
+/// A store that says one thing of every coin's grid.
+struct Says(Grid);
+
+impl Tape for Says {
+    fn grid(&mut self, _: &str, _: i64, tick: Option<i64>) -> Option<Grid> {
+        let tick = tick.unwrap_or(self.0.day);
+        Some(Grid { tick, ..self.0 })
+    }
+    fn range(&mut self, _: &str, _: i64, _: i64) -> Option<(i64, i64)> {
+        None
+    }
+    fn whole_before(&mut self, _: &str, _: i64) -> Option<bool> {
+        None
+    }
+    fn first_from(&mut self, _: &str, _: i64) -> Option<i64> {
+        None
+    }
+}
+
+/// A day of 1 000 prints on a grid of 1000, `off` of them off the saved tick.
+fn says(off: usize) -> Says {
+    Says(Grid {
+        day: 1_000,
+        off,
+        prints: 1_000,
+        ..Grid::default()
+    })
+}
+
+/// A program that rounds by the replay's own step while the exchange's tick of the day is another: its price is ours, and wrong.
+#[test]
+fn a_price_by_our_step_and_not_by_the_saved_tick_is_unexplained() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let mut sent = send("AUSDT", at);
+    sent.price = toward_extreme(Side::Long, 2 * E8, sent.step);
+    let table = [sent];
+    let (sends, events, rows) = made(&table, DAY, NONE);
+    let got = |ticks: &str| {
+        let mut r = Record::read(
+            std::slice::from_ref(&sends),
+            std::slice::from_ref(&events),
+            std::slice::from_ref(&rows),
+        )
+        .unwrap();
+        r.ticks(ticks).unwrap();
+        compare_replay(&table, &r, DAY, &mut NoTape, None).unexplained()
+    };
+    assert_eq!(got("AUSDT\t1000\n"), 0);
+    assert_eq!(got("AUSDT\t1000000\n"), 1);
+}
+
+#[test]
+fn a_day_with_no_tick_file_is_said_in_its_line_of_the_total() {
+    let mut record = read(&table(), NONE);
+    let start = with_start("", DAY * DAY_MS, "made", "the first").unwrap();
+    let count = |record: &Record| {
+        let replay = compare_replay(&table(), record, DAY, &mut NoTape, None);
+        let engine = compare_engine(&table()[..16], &table(), record, &mut NoTape, None);
+        let lines = count_lines("2027-01-02", DAY * DAY_MS, record, &engine, &replay);
+        let text = with_day(&start, "2027-01-02", DAY * DAY_MS, lines);
+        total(&text, &all_named()).unwrap()
+    };
+    let said = count(&record);
+    assert!(
+        said.contains("16 counted, 0 of 16 sends not listened to (0 %), NO TICK FILE"),
+        "{said}"
+    );
+    assert!(said.contains("days with no tick file: 1"), "{said}");
+    record.ticks("AUSDT\t1000\nBUSDT\t1000\n").unwrap();
+    let said = count(&record);
+    assert!(!said.contains("TICK FILE"), "{said}");
+}
+
+#[test]
+fn strays_are_a_remark_and_a_twentieth_off_the_saved_tick_is_unexplained() {
+    let mut record = read(&table(), NONE);
+    record.ticks("CUSDT\t1000\n").unwrap();
+    let run = |record: &Record, off| compare_replay(&table(), record, DAY, &mut says(off), None);
+    let out = run(&record, 49);
+    assert_eq!(out.unexplained(), 0);
+    let said = out.text("replay");
+    assert!(said.contains("1 coins saved, 1 held"), "{said}");
+    assert!(
+        said.contains("remark: CUSDT saved tick 0.00001000: 49 of 1000 prints (4.90 %)"),
+        "{said}"
+    );
+    let out = run(&record, 50);
+    assert_eq!(out.unexplained(), 1, "{}", out.text("replay"));
+    let lines = count_lines("2027-01-02", DAY * DAY_MS, &record, &out, &out);
+    assert_eq!(lines[0].split('\t').nth(9), Some("1"), "{lines:?}");
+    // finer than the grid: said, and stops nothing
+    record.ticks("CUSDT\t100\n").unwrap();
+    let out = run(&record, 0);
+    assert_eq!(out.unexplained(), 0);
+    assert!(out.text("replay").contains("finer than the day's grid"));
+}
+
+/// The exchange made the tick coarser before the send: the file of the day's start holds the old one.
+#[test]
+fn a_send_after_a_change_is_held_to_the_new_tick_and_the_change_is_named() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let price = |tick| toward_extreme(Side::Long, 2 * E8, tick);
+    let mut sent = send("AUSDT", at);
+    sent.price = price(1_000);
+    let table = [sent];
+    let (sends, events, rows) = made(&table, DAY, NONE);
+    let run = |theirs: i64, ticks: &str, changed_at: i64| {
+        let mut ours = rows::read(&rows).unwrap();
+        ours[0].price = price(theirs);
+        let mut record = Record::read(
+            std::slice::from_ref(&sends),
+            std::slice::from_ref(&events),
+            &[],
+        )
+        .unwrap();
+        record.rows = ours;
+        record.ticks(ticks).unwrap();
+        let change = Change {
+            at: changed_at,
+            before: 1_000,
+            after: 1_000_000,
+        };
+        let mut tape = Says(Grid {
+            change: Some(change),
+            ..says(0).0
+        });
+        compare_replay(&table, &record, DAY, &mut tape, None)
+    };
+    let before = at - 60_000;
+    let out = run(1_000_000, "AUSDT\t1000\n", before);
+    assert_eq!(out.unexplained(), 0, "{}", out.text("replay"));
+    let said = out.text("replay");
+    assert!(
+        said.contains("changed by the exchange at 00:59, 0.00001000 to 0.01000000"),
+        "{said}"
+    );
+    // the old tick after the change, and the new one before it
+    assert_eq!(run(1_000, "AUSDT\t1000\n", before).unexplained(), 1);
+    assert_eq!(
+        run(1_000_000, "AUSDT\t1000\n", at + 60_000).unexplained(),
+        1
+    );
+}
+
+/// No tick file: a price by the day's grid of the prints is named, any other is not.
+#[test]
+fn with_no_tick_file_a_price_by_the_grid_of_the_day_is_named() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let price = |tick| toward_extreme(Side::Long, 2 * E8, tick);
+    let mut sent = send("AUSDT", at);
+    sent.price = price(1_000);
+    let table = [sent];
+    let (sends, events, rows) = made(&table, DAY, NONE);
+    let run = |theirs: i64| {
+        let mut ours = rows::read(&rows).unwrap();
+        ours[0].price = theirs;
+        let mut record = Record::read(
+            std::slice::from_ref(&sends),
+            std::slice::from_ref(&events),
+            &[],
+        )
+        .unwrap();
+        record.rows = ours;
+        let mut tape = Says(Grid {
+            day: 1_000_000,
+            ..says(0).0
+        });
+        // our replay's price is by 1000, the grid of the day 0.01
+        let mut table = table.clone();
+        table[0].step = 100_000;
+        compare_replay(&table, &record, DAY, &mut tape, None)
+    };
+    assert_eq!(run(price(1_000)).unexplained(), 0);
+    let out = run(price(1_000_000));
+    assert_eq!(out.unexplained(), 0, "{}", out.text("replay"));
+    assert!(out.text("replay").contains("the grid of the day's prints"));
+    assert_eq!(run(price(1_000) + 2_000_000).unexplained(), 1);
+}
+
+#[test]
+fn behind_a_file_finer_than_the_grid_the_price_is_held_to_the_grid() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let price = |tick| toward_extreme(Side::Long, 2 * E8, tick);
+    let mut sent = send("AUSDT", at);
+    sent.price = price(1_000);
+    let table = [sent];
+    let (sends, events, rows) = made(&table, DAY, NONE);
+    let run = |theirs: i64| {
+        let mut ours = rows::read(&rows).unwrap();
+        ours[0].price = theirs;
+        let mut record = Record::read(
+            std::slice::from_ref(&sends),
+            std::slice::from_ref(&events),
+            &[],
+        )
+        .unwrap();
+        record.rows = ours;
+        record.ticks("AUSDT\t1000\n").unwrap();
+        let mut tape = Says(Grid {
+            day: 1_000_000,
+            ..says(0).0
+        });
+        compare_replay(&table, &record, DAY, &mut tape, None)
+    };
+    let fine = run(price(1_000));
+    assert_eq!(fine.unexplained(), 1, "{}", fine.text("replay"));
+    let said = "by the day's grid, coarser than the saved tick, 0.01000000 it is";
+    assert!(
+        fine.text("replay").contains(said),
+        "{}",
+        fine.text("replay")
+    );
+    assert_eq!(run(price(1_000_000)).unexplained(), 0);
 }

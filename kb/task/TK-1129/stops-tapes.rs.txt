@@ -1,0 +1,811 @@
+// TK-1129, the verifier's tapes of `t3/tk1129-stops` @ c14eefff9 (2027-01-01); record: docs/research/reviews/tk1129-verifier-2027-01-01-stops.md.
+// Not a crate of the repository. Parts, cut at the lines «//==== <path>». The harnesses hands3.rs / whole3.rs are those of full-tapes.rs.txt moved
+// by the executor's walkpatch.py (read, right), then by mypatch.py: the lists and the time's question on ONE thread as in real.rs, a first try cut
+// at 700 ms on any road, the second stamped once its connection stands, lists that hang (LHANG), answer 503 (L503) or are old (LLAG ms).
+//   1. mypatch.py   2. tapes_add.rs: V1 - V7, appended to hands3.rs   3. real3.rs: the real maker over TLS, order and twenty stops at once
+//   4. disk3.rs, disk.sh: the real disk thread on a small disk, kills, a frozen disk   5. propose.py: the repair of the old list tried in a copy
+//   6. walks.sh, speed.sh
+//==== 1 mypatch.py
+# After walkpatch.py: the lists' thread as real.rs has it (the time's question and the lists one behind another), a first try cut at
+# 700 ms whatever the road, the second stamped once its connection stands, lists that hang, answer 503 or are old by LLAG ms.
+# usage: mypatch.py <bot dir> <lanes> <apart|none>
+import sys
+root, LANES, APART = sys.argv[1], int(sys.argv[2]), sys.argv[3] == "apart"
+
+class File:
+    def __init__(self, path):
+        self.path, self.s = path, open(path).read()
+    def sub(self, old, new, n=1):
+        assert self.s.count(old) == n, (self.path, old[:90], self.s.count(old))
+        self.s = self.s.replace(old, new)
+    def save(self):
+        open(self.path, "w").write(self.s)
+
+h = File(root + "/hands/tests/hands3.rs")
+if not APART:
+    h.sub("alpha_bot_hands::lane::apart(&what)", "false")
+h.sub("    apart_now: bool,\n", "    apart_now: bool,\n    tbusy: bool,\n    lend: Option<(Ns, bool)>,\n    /// (ms, path) -> how long a list takes; under 0 = it fails after that long.\n    lscript: Option<Box<dyn Fn(i64, &str) -> i64>>,\n    lag_ms: i64,\n    hist: VecDeque<(Ns, Vec<Algo>)>,\n    lists_seen: Vec<(i64, String)>,\n")
+h.sub("        apart_now: false,\n", "        apart_now: false,\n        tbusy: false,\n        lend: None,\n        lscript: None,\n        lag_ms: 0,\n        hist: VecDeque::new(),\n        lists_seen: Vec::new(),\n")
+h.sub("""            if got.is_some() {
+                return got;
+            }
+        }
+        None
+    }
+
+    fn pump(""", """            if got.is_some() {
+                if self.apart_now {
+                    self.queue[1].pop_front();
+                    (self.tbusy, self.free_at[1]) = (false, self.now);
+                }
+                return got;
+            }
+        }
+        None
+    }
+
+    fn pump(""")
+h.sub("        let stamped = |want: &Want, enq: Ns| {", "        let stamped = |want: &Want, enq: Ns, now: Ns| {")
+h.sub("            let text = stamped(&want, enq);", "            let text = stamped(&want, enq, now);")
+h.sub("                lane.text = stamped(&lane.want, lane.enq);", "                lane.text = stamped(&lane.want, lane.enq, now + 2 * road * NS_IN_MS);")
+h.sub("""                _ => (back, Some(got)),
+            });
+        }
+        let Some((_, got))""", """                _ => (back, Some(got)),
+            });
+            let cut = lane.left + FIRST_WAIT_MS as i64 * NS_IN_MS;
+            if lane.attempt == 1 && lane.end.unwrap().0 > cut { lane.end = Some((cut, None)); }
+        }
+        let Some((_, got))""")
+if APART:
+    h.sub("            w.apart_q.push_back((now, what));\n", "            w.queue[1].push_back((now, what));\n")
+h.sub("""        // the real one gives a list up after 2 s
+""", """        if list == 1 {
+            w.asked.push((now, format!("{what:?}")));
+            w.queue[1].push_back((now, what));
+            return true;
+        }
+        // the real one gives a list up after 2 s
+""")
+h.sub("""        let list = (0..2).find(|&i| w.queue[i].front().is_some_and(|j| j.0 <= now))?;
+        let (_, want) = w.queue[list].pop_front()?;
+""", """        if w.hist.back().is_none_or(|b| b.1.len() != w.algos.len() || b.1.iter().zip(&w.algos).any(|(a, b)| a.client != b.client)) {
+            let snap = w.algos.clone();
+            w.hist.push_back((now, snap));
+        }
+        let ready = match w.queue[1].front().copied() {
+            Some((enq, want @ Want::Rest { .. })) => {
+                if !w.tbusy && now >= w.free_at[1] { w.tbusy = true; w.apart_q.push_back((enq, want)); }
+                false
+            }
+            Some((_, Want::Get(_, path, _))) => {
+                if w.lend.is_none() && now >= w.free_at[1] {
+                    let text = String::from_utf8(path.as_bytes().to_vec()).unwrap();
+                    let ms = now / NS_IN_MS - T0;
+                    let d = match &w.lscript { Some(f) => f(ms, &text), None if w.get_ms > 2_000 => -2_000, None => w.get_ms };
+                    w.lend = Some((now + d.abs() * NS_IN_MS, d >= 0));
+                }
+                w.lend.is_some_and(|e| now >= e.0)
+            }
+            _ => false,
+        };
+        let list = if ready { 1 } else if w.queue[0].front().is_some_and(|j| j.0 <= now) { 0 } else { return None };
+        let (_, want) = w.queue[list].pop_front()?;
+        let mut fine = true;
+        if list == 1 { fine = w.lend.take().unwrap().1; w.free_at[1] = now; }
+""")
+h.sub("Want::Get(kind, path, round) if w.rest_ok && w.get_ms <= 2_000 => {", "Want::Get(kind, path, round) if w.rest_ok && fine => {")
+h.sub("let rows: Vec<String> = w.algos.iter().filter(", """let old: Vec<Algo> = { let t = now - w.lag_ms * NS_IN_MS; w.hist.iter().rev().find(|e| e.0 <= t).map(|e| e.1.clone()).unwrap_or_default() };
+                    let ms = now / NS_IN_MS - T0;
+                    w.lists_seen.push((ms, only.unwrap_or("").to_string()));
+                    let rows: Vec<String> = old.iter().filter(""")
+h.s += open(sys.argv[4]).read()
+h.save()
+
+w = File(root + "/guard/tests/whole3.rs")
+if not APART:
+    w.sub("alpha_bot_hands::lane::apart(&what)", "false")
+w.sub("    apart_now: bool,\n", "    apart_now: bool,\n    tbusy: bool,\n    lq: VecDeque<(i64, Want)>,\n    lend: Option<(i64, u8)>,\n    hist: VecDeque<(i64, Vec<fake::Algo>)>,\n")
+w.sub("            apart_now: false,\n", "            apart_now: false,\n            tbusy: false,\n            lq: VecDeque::new(),\n            lend: None,\n            hist: VecDeque::new(),\n")
+w.sub("    static QWAIT:", "    /// Of 1 000 lists: hang, 503; how old the list of the stops is, ms; lists asked, failed.\n    static LISTS: std::cell::Cell<[i64; 3]> = const { std::cell::Cell::new([0, 0, 0]) };\n    static LROLL: std::cell::Cell<u64> = const { std::cell::Cell::new(0x9e37_79b9_7f4a_7c15) };\n    static LSEEN: std::cell::Cell<[u64; 3]> = const { std::cell::Cell::new([0, 0, 0]) };\n    static QWAIT:")
+w.sub("fn weigh(now: i64, w: u32)", "fn lroll() -> i64 { let mut x = LROLL.get(); x ^= x << 13; x ^= x >> 7; x ^= x << 17; LROLL.set(x); (x >> 20) as i64 % 1_000 }\nfn weigh(now: i64, w: u32)")
+w.sub("""            if got.is_some() {
+                return got;
+            }
+        }
+        None
+    }
+
+    fn pump(""", """            if got.is_some() {
+                if self.apart_now {
+                    self.lq.pop_front();
+                    (self.tbusy, self.free) = (false, now);
+                }
+                return got;
+            }
+        }
+        None
+    }
+
+    fn pump(""")
+w.sub("        let stamped = |want: &Want, enq: i64| {", "        let stamped = |want: &Want, enq: i64, now: i64| {")
+w.sub("            let text = stamped(&want, enq);", "            let text = stamped(&want, enq, now);")
+w.sub("                    j.text = stamped(&j.want, j.enq);", "                    j.text = stamped(&j.want, j.enq, now + 4 * half);")
+w.sub("            weigh(now, if j.text.contains(\"countdown\") { 10 } else { 1 });\n            let line", "            if j.attempt == 1 && j.end.unwrap().0 > j.left + FIRST_WAIT_MS as i64 { j.end = Some((j.left + FIRST_WAIT_MS as i64, None)); }\n            weigh(now, if j.text.contains(\"countdown\") { 10 } else { 1 });\n            let line")
+if APART:
+    w.sub("            self.apart_q.push_back((now, what));\n", "            self.lq.push_back((now, what));\n")
+w.sub("        let due = if matches!(what, Want::Get(..) | Want::Rest { .. }) {", "        if matches!(what, Want::Get(..)) { self.lq.push_back((now, what)); return true; }\n        let due = if matches!(what, Want::Get(..) | Want::Rest { .. }) {")
+w.sub("""        let at = self.asked.iter().position(|a| a.0 <= now)?;
+        let (_, want) = self.asked.remove(at)?;
+""", """        {
+            let x = self.x.borrow();
+            if self.hist.back().is_none_or(|b| b.1.len() != x.algos.len() || b.1.iter().zip(&x.algos).any(|(a, b)| a.client != b.client)) {
+                self.hist.push_back((now, x.algos.clone()));
+                if self.hist.len() > 4_000 { self.hist.pop_front(); }
+            }
+        }
+        let road = REST.get()[4] as i64;
+        let ready = match self.lq.front().copied() {
+            Some((enq, want @ Want::Rest { .. })) => {
+                if !self.tbusy && now >= self.free { self.tbusy = true; self.apart_q.push_back((enq, want)); }
+                false
+            }
+            Some(_) => {
+                if self.lend.is_none() && now >= self.free {
+                    let [hang, far, _] = LISTS.get();
+                    let r = lroll();
+                    self.lend = Some(if r < hang { if lroll() < hang { (now + 4_000 + 2 * road, 1) } else { (now + 2_000 + 3 * road, 0) } }
+                        else if r < hang + far { (now + road, 2) } else { (now + road, 0) });
+                }
+                self.lend.is_some_and(|e| now >= e.0)
+            }
+            None => false,
+        };
+        let want = if ready {
+            let how = self.lend.take().unwrap().1;
+            self.free = now;
+            let want = self.lq.pop_front().unwrap().1;
+            let mut n = LSEEN.get(); n[usize::from(how)] += 1; LSEEN.set(n);
+            if how > 0 { return Some(Got::Failed(want, if how == 2 { 1_000 } else { 0 })); }
+            want
+        } else {
+            let at = self.asked.iter().position(|a| a.0 <= now)?;
+            self.asked.remove(at)?.1
+        };
+""")
+w.sub("""                let (status, body) = self.x.borrow_mut().rest("GET", &path);
+""", """                let lag = LISTS.get()[2];
+                let (status, body) = if lag > 0 && path.contains("openAlgo") {
+                    let old = self.hist.iter().rev().find(|e| e.0 <= now - lag).map(|e| e.1.clone()).unwrap_or_default();
+                    let mut x = self.x.borrow_mut();
+                    let kept = std::mem::replace(&mut x.algos, old);
+                    let r = x.rest("GET", &path);
+                    x.algos = kept;
+                    r
+                } else { self.x.borrow_mut().rest("GET", &path) };
+""")
+w.sub("    REST.set(rest);\n    let mut j = Judge::default();", "    REST.set(rest);\n    LISTS.set([env(\"LHANG\").unwrap_or(0), env(\"L503\").unwrap_or(0), env(\"LLAG\").unwrap_or(0)]);\n    LROLL.set(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);\n    let mut j = Judge::default();")
+w.sub("    REST.set([0, 0, 0, 0, rest[4]]);\n", "    REST.set([0, 0, 0, 0, rest[4]]);\n    LISTS.set([0, 0, 0]);\n")
+w.sub("""    p!("   longest wait in the lane's queue {} ms; stamps too old at the exchange {}", QWAIT.get(), LATE.get());
+""", """    p!("   longest wait in the lane's queue {} ms; stamps too old at the exchange {}; lists answered, hung, 503: {:?}", QWAIT.get(), LATE.get(), LSEEN.get());
+    for k in &j.wrong_seen { p!("   WRONG LEVEL {k:?}"); }
+""")
+w.save()
+print("patched too")
+//==== 2 tapes_add.rs (V5 as repaired by fix5.py)
+
+// ---- the verifier's tapes of t3/tk1129-stops ----
+struct Seen { bare: i64, longest: i64, orphan: i64 }
+/// One lot of C000 opened at 0, held `hold` ms, closed; then `after` ms more.
+fn one_lot(h: &mut H, f: u32, hold: i64, after: i64) -> (Seen, i64, i64, u32, u32) {
+    let side = [(cname(0), true)];
+    copen(h, f + 1, 0, 100.0, 1);
+    let mut c = Cover::new();
+    let (mut own, mut other, mut asked, mut k) = (0, 0, 0, 10);
+    for t in 0..hold {
+        h.step(1);
+        c.look(h, &side);
+        if t % 1_000 == 999 { asked += 1; k += 2; own += u32::from(!lets(h, f + k, 0)); other += u32::from(!lets(h, f + k + 1, 7)); }
+    }
+    cclose(h, f + 2, 0, 100.0, 2);
+    let mut orphan = 0;
+    for _ in 0..after { h.step(1); orphan += i64::from(!h.w.borrow().algos.is_empty()); }
+    (Seen { bare: *c.total.get(&side[0]).unwrap_or(&0), longest: *c.most.get(&side[0]).unwrap_or(&0), orphan }, asked as i64, 0, own, other)
+}
+fn lane_counts(h: &H) -> (usize, usize, usize) {
+    let w = h.w.borrow();
+    let n = |f: &dyn Fn(&RestLog) -> bool| w.rest.iter().filter(|r| f(r)).count();
+    (n(&|r| r.post && r.path.contains("algoOrder?")), n(&|r| !r.post && r.path.contains("algoOrder?")), n(&|r| r.path.contains("algoOpenOrders")))
+}
+
+/// V1. The exchange's list of the stops shows what stood LAG ms ago: what becomes of a good stop?
+#[test]
+fn v1_an_old_list() {
+    p!("== V1 the list of the stops is old; one lot held 180 s, its coin alone");
+    for road in [10_i64, 60] {
+        for lag in [0_i64, 300, 900, 1_100, 1_500, 3_000, 5_000, 12_000] {
+            let mut h = crowd(20, road);
+            { let mut w = h.w.borrow_mut(); w.rest_ms = road; w.lag_ms = lag; }
+            let f = h.hands.floor();
+            let (s, asked, _, own, other) = one_lot(&mut h, f, 180_000, 20_000);
+            let n = lane_counts(&h);
+            p!("road {road}, list {lag} ms old: bare {} ms in all, {} at once; stop after the lot {} ms; entries refused of {asked}: own coin {own}, another {other}; stops sent {}, cancels {}, cancels of all {}; lists {}; alarms {:?}", s.bare, s.longest, s.orphan, n.0, n.1, n.2, h.w.borrow().lists_seen.len(), kinds(&h));
+        }
+    }
+    p!("-- the same with both sides of the coin held, the short 950 ms after the long");
+    for lag in [0_i64, 30, 300, 900, 1_500, 3_000] {
+        let mut h = crowd(20, 10);
+        { let mut w = h.w.borrow_mut(); w.rest_ms = 10; w.lag_ms = lag; }
+        let f = h.hands.floor();
+        let sides = [(cname(0), true), (cname(0), false)];
+        copen(&mut h, f + 1, 0, 100.0, 1);
+        h.step(950);
+        h.act(&ord(f + 2, 0, Side::Short, Kind::Entry, 100, 1)); h.step(2); cfill(&h, f + 2, 0, Side::Short, false, 1, 100.0, 2); h.step(1);
+        let mut c = Cover::new();
+        for _ in 0..60_000 { h.step(1); c.look(&h, &sides); }
+        let n = lane_counts(&h);
+        p!("list {lag} ms old: bare {:?} in all, {:?} at once; stops sent {}, cancels {}, cancels of all {}; alarms {:?}", c.total, c.most, n.0, n.1, n.2, kinds(&h));
+    }
+}
+
+/// V2. The lists' thread is held for HELD ms (lists that hang before): an answer comes after the hands gave it up.
+#[test]
+fn v2_a_late_list() {
+    p!("== V2 the lists' thread is held from 500 ms after the first stop; two to six coins with lots opened 2 s apart");
+    for held in [3_000_i64, 9_000, 10_500, 12_000, 16_000, 24_000] {
+        for coins in [2_usize, 6] {
+            let mut h = crowd(20, 10);
+            h.w.borrow_mut().rest_ms = 10;
+            let f = h.hands.floor();
+            let sides: Vec<_> = (0..coins).map(|i| (cname(i), true)).collect();
+            let mut c = Cover::new();
+            let from = h.ms();
+            let first = std::cell::Cell::new(false);
+            h.w.borrow_mut().lscript = Some(Box::new(move |ms, path| if path.contains("openAlgo") && !first.get() && ms > from + 400 { first.set(true); held } else { 10 }));
+            let mut opened = 0;
+            for t in 0..90_000_i64 {
+                if opened < coins && t == opened as i64 * 2_000 { copen(&mut h, f + 1 + opened as u32, opened, 100.0, 1 + opened as u64); opened += 1; }
+                h.step(1);
+                c.look(&h, &sides[..opened]);
+            }
+            let n = lane_counts(&h);
+            p!("held {held} ms, {coins} coins: bare at once {:?}; stops sent {}, cancels {}, cancels of all {}; alarms {:?}", c.most.values().collect::<Vec<_>>(), n.0, n.1, n.2, kinds(&h));
+        }
+    }
+}
+
+/// V3. The weight: 20 and 60 lots a minute on 60 coins with refusals of the stops and failures of the lists, 6 minutes.
+#[test]
+fn v3_the_weight() {
+    p!("== V3 the minute's weight, lots a minute x what fails, 6 min, each lot held 30 s");
+    for per in [20_i64, 60] {
+        for (name, refuse, lists_fail) in [("sound", 0_u64, 0_i64), ("each 3rd stop refused -1021", 3, 0), ("each 3rd stop answers 400 -4130", 4, 0), ("each list fails at once", 0, 1), ("each list of stops hangs 2 s and fails", 0, 2), ("taken, stands never", 9, 0)] {
+            let mut h = crowd(60, 10);
+            h.w.borrow_mut().rest_ms = 10;
+            let n = std::cell::Cell::new(0_u64);
+            script(&h, move |_, post, path| {
+                if post && path.contains("algoOrder?") {
+                    n.set(n.get() + 1);
+                    if refuse == 9 { return Do::Status(200, 0); }
+                    if refuse == 3 && n.get() % 3 == 0 { return Do::Status(400, -1021); }
+                    if refuse == 4 && n.get() % 3 == 0 { return Do::Status(400, -4130); }
+                }
+                Do::Serve
+            });
+            if lists_fail > 0 { h.w.borrow_mut().lscript = Some(Box::new(move |_, path| if path.contains("openAlgo") { if lists_fail == 1 { -10 } else { -2_000 } } else { 10 })); }
+            let f = h.hands.floor();
+            let (mut id, mut lots, mut open) = (0_u32, 0_usize, VecDeque::new());
+            let mut refused = 0;
+            for t in 0..360_000_i64 {
+                if t % (60_000 / per) == 0 {
+                    let i = lots % 60; lots += 1; id += 1;
+                    let from = h.n_sent();
+                    h.act(&ord(f + id, i as u16, Side::Long, Kind::Entry, 100, 1));
+                    if h.n_sent() == from { refused += 1; } else {
+                        h.step(2); cfill(&h, f + id, i, Side::Long, true, 1, 100.0, u64::from(id)); open.push_back((t + 30_000, i));
+                    }
+                }
+                if open.front().is_some_and(|o| o.0 <= t) { let (_, i) = open.pop_front().unwrap(); id += 1; cclose(&mut h, f + id, i, 100.0, u64::from(id)); }
+                h.step(1);
+            }
+            let (worst, all) = weigh_minute(&h);
+            let lists = h.w.borrow().lists_seen.iter().filter(|l| !l.1.is_empty()).count();
+            p!("{per} a minute, {name}: worst 60 s {worst} of 2400, requests {all}, lists of one coin answered {lists}, of all {}; entries refused {refused} of {lots}; alarms {:?}", h.w.borrow().lists_seen.len() - lists, kinds(&h));
+        }
+    }
+}
+
+/// V4. Taken, and then gone from the exchange with nothing said, k times: how long is the lot bare?
+#[test]
+fn v4_taken_and_gone() {
+    p!("== V4 a stop is taken and is not there, the first k of them; one lot held 120 s");
+    for k in [1_u32, 2, 3, 5, 1_000] {
+        let mut h = crowd(20, 10);
+        h.w.borrow_mut().rest_ms = 10;
+        let n = std::cell::Cell::new(0);
+        script(&h, move |_, post, path| if post && path.contains("algoOrder?") { n.set(n.get() + 1); if n.get() <= k { Do::Status(200, 0) } else { Do::Serve } } else { Do::Serve });
+        let f = h.hands.floor();
+        let (s, asked, _, own, other) = one_lot(&mut h, f, 120_000, 10_000);
+        let c = lane_counts(&h);
+        p!("first {k}: bare {} ms in all, {} at once; entries refused of {asked}: own {own}, another {other}; stops sent {}; alarms {:?}", s.bare, s.longest, c.0, kinds(&h));
+    }
+}
+
+/// V5. The clock is truly wrong (the exchange refuses every stamp till the time is learned) and the lists' thread is held.
+#[test]
+fn v5_the_clock_behind_the_lists() {
+    p!("== V5 the clock jumps by 3 s as ten lots fill; the lists' thread is held for HELD ms at that moment");
+    for held in [0_i64, 500, 2_000, 4_000, 8_000] {
+        let mut h = crowd(40, 10);
+        h.w.borrow_mut().rest_ms = 10;
+        let f = h.hands.floor();
+        let from = h.ms();
+        h.w.borrow_mut().lscript = Some(Box::new(move |ms, _| if ms >= from && ms < from + 5 { held.max(1) } else { 10 }));
+        // a list is asked at this moment
+        { let mut w = h.w.borrow_mut(); let now = w.now; w.free_at[1] = w.free_at[1].max(now + held * NS_IN_MS); }
+        h.skew = -3_000 * NS_IN_MS;
+        for i in 0..10 { copen(&mut h, f + 1 + i, i as usize, 100.0, 1 + u64::from(i)); }
+        let (mut most, mut at) = (0, None);
+        for _ in 0..40_000 { h.step(1); let n = h.w.borrow().algos.len(); if n > most { (most, at) = (n, Some(h.ms() - from)); } }
+        p!("lists held {held} ms: {most} of 10 stops stand, the last after {at:?} ms; alarms {:?}", kinds(&h));
+    }
+}
+
+/// V6. The road: one way D ms, sound; one lot, then ten at once, closed after 30 s; the clock off by 2 ms either way.
+#[test]
+fn v6_slow_roads() {
+    p!("== V6 the road one way, a sound exchange, the lane's window and the 700 ms");
+    for oneway in [5_i64, 75, 150, 250, 300, 340, 360, 500, 590, 610] {
+        for skew in [0_i64, 2, -2] {
+            if skew != 0 && oneway != 150 && oneway != 590 { continue; }
+            let mut h = crowd(40, oneway * 2);
+            { let mut w = h.w.borrow_mut(); w.rest_ms = oneway * 2; }
+            h.skew = skew * NS_IN_MS;
+            let f = h.hands.floor();
+            let from = h.ms();
+            for i in 0..10 { copen(&mut h, f + 1 + i, i as usize, 100.0, 1 + u64::from(i)); }
+            let (mut most, mut at, mut first) = (0, 0, 0);
+            for _ in 0..60_000 { h.step(1); let n = h.w.borrow().algos.len(); if n > most { if most == 0 { first = h.ms() - from; } (most, at) = (n, h.ms() - from); } }
+            let t = h.ms();
+            for i in 0..10 { cclose(&mut h, f + 20 + i, i as usize, 100.0, 50 + u64::from(i)); }
+            let (mut left, mut gone) = (10, 0);
+            for _ in 0..60_000 { h.step(1); let n = h.w.borrow().algos.len(); if n < left { (left, gone) = (n, h.ms() - t); } }
+            let late = h.w.borrow().rest.iter().filter(|r| r.code == -1021).count();
+            let second = h.w.borrow().rest.iter().filter(|r| r.attempt == 2).count();
+            let n = lane_counts(&h);
+            p!("one way {oneway} ms, clock {skew:+} ms: {most} of 10 stand, the first after {first} ms, the last after {at}; after the lots {left} left, the last gone after {gone} ms; stops sent {}, cancels {}, of all {}; second tries {second}, refused for the stamp {late}; alarms {:?}", n.0, n.1, n.2, kinds(&h));
+        }
+    }
+}
+
+/// V7. Restart with requests of the dead run in the air: a stop or a cancel of it arrives LATE ms after the new run's first turn.
+#[test]
+fn v7_a_restart_with_requests_in_the_air() {
+    p!("== V7 the dead run's request arrives after the new run's first turn; the side is held");
+    for (name, what) in [("its POST of the stop, none stood", 0), ("its cancel of the older stop that stands", 1), ("its cancel, then its POST 20 ms later", 2)] {
+        let mut row = Vec::new();
+        for late in [0_i64, 20, 60, 100, 150, 200, 250, 300, 400, 600] {
+            let mut h = H::new(Some(state(3, 300)), false);
+            { let mut w = h.w.borrow_mut(); w.rest_ms = 10; w.get_ms = 10; w.lists[2] = position_of(3); if what > 0 { w.algos.push(Algo { client: "s6-1".into(), coin: "BTCUSDT".into(), long: true, trigger: 90.0 }); } }
+            let side = [("BTCUSDT".to_string(), true)];
+            let mut c = Cover::new();
+            let from = h.ms();
+            for _ in 0..120_000 {
+                h.step(1);
+                let t = h.ms() - from;
+                if what >= 1 && t == late.max(1) { h.w.borrow_mut().algos.retain(|a| a.client != "s6-1"); }
+                let put = if what == 0 { late.max(1) } else { late.max(1) + 20 };
+                if what != 1 && t == put && !h.w.borrow().algos.iter().any(|a| a.long) { h.w.borrow_mut().algos.push(Algo { client: "s6-2".into(), coin: "BTCUSDT".into(), long: true, trigger: 90.0 }); }
+                c.look(&h, &side);
+            }
+            row.push((late, *c.most.get(&side[0]).unwrap_or(&0), stops(&h).len(), kinds(&h).len()));
+        }
+        p!("{name}: (late ms, bare at once ms, stops at the end, kinds of alarm) {row:?}");
+    }
+}
+//==== 2b fix5.py
+import sys
+for t in ("r", "m"):
+    p = f"/root/tk1129-verify-stops/{t}/bot/hands/tests/hands3.rs"
+    s = open(p).read()
+    a = "        h.skew = -3_000 * NS_IN_MS;\n        for i in 0..10 { copen(&mut h, f + 1 + i, i as usize, 100.0, 1 + u64::from(i)); }\n"
+    assert s.count(a) == 1
+    s = s.replace(a, "        for i in 0..10 { h.act(&ord(f + 1 + i, i as u16, Side::Long, Kind::Entry, 100, 1)); h.step(1); }\n        h.skew = JUMP.get() * NS_IN_MS;\n        for i in 0..10 { cfill(&mut h, f + 1 + i, i as usize, Side::Long, true, 1, 100.0, 1 + u64::from(i)); h.step(1); }\n")
+    s = s.replace("    p!(\"== V5 the clock jumps by 3 s as ten lots fill;", "    for jump in [-3_000_i64, 3_000] { JUMP.set(jump);\n    p!(\"== V5 the clock jumps by {jump} ms as ten lots fill;")
+    b = "        p!(\"lists held {held} ms: {most} of 10 stops stand, the last after {at:?} ms; alarms {:?}\", kinds(&h));\n    }\n"
+    assert s.count(b) == 1
+    s = s.replace(b, b + "    }\n")
+    s = s.replace("/// V5. The clock", "thread_local! { static JUMP: std::cell::Cell<i64> = const { std::cell::Cell::new(0) }; }\n/// V5. The clock")
+    open(p, "w").write(s)
+p = "/root/tk1129-verify-stops/r/bot/hands/tests/disk3.rs"
+s = open(p).read()
+a = "    disk.offer(&mark(n + 1));\n"
+assert s.count(a) == 1
+s = s.replace(a, "    while !disk.offer(&mark(n + 1)) { std::thread::sleep(Duration::from_millis(1)); }\n")
+open(p, "w").write(s)
+p = "/root/tk1129-verify-stops/disk.sh"
+s = open(p).read()
+s = s.replace('s/^STATE //p', 's/.*STATE //p').replace("SMALL=$V/tiny bin/r-disk3 --exact d1_full --nocapture > out/d1.txt 2>&1\n", "")
+open(p, "w").write(s)
+p = "/root/tk1129-verify-stops/build.sh"
+s = open(p).read()
+i = s.index("go r h/hands3")
+open("/root/tk1129-verify-stops/build2.sh", "w").write(s[:i] + "go r h/hands3 h/disk3 || exit 1\ngo m h/hands3 || exit 1\necho BUILD2-DONE\n")
+//==== 3 real3.rs
+//! The verifier, t3/tk1129-stops: the real maker (`real.rs`, its two threads on the lane) against a made HTTPS server with a road, failures
+//! and the exchange's window. What is carried out, and in which order.
+#![allow(clippy::all)]
+use std::collections::HashMap;
+use std::io::{self, Read, Write};
+use std::net::{TcpListener, TcpStream};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use alpha_bot_hands::link::{Got, Maker as _, Text, Want};
+use alpha_bot_hands::real::{Hosts, Maker};
+use alpha_bot_net::clock::now_ns;
+use alpha_bot_wire::{Account, Key};
+use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
+use rustls::{ClientConfig, RootCertStore, ServerConfig, ServerConnection, StreamOwned};
+
+type Tls = StreamOwned<ServerConnection, TcpStream>;
+fn server(on: impl Fn(Tls, usize) + Send + Sync + 'static, dead: Arc<AtomicBool>) -> (u16, Arc<ClientConfig>) {
+    let made = rcgen::generate_simple_self_signed(vec!["127.0.0.1".into()]).unwrap();
+    let cert = made.cert.der().clone();
+    let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(made.key_pair.serialize_der()));
+    let p = Arc::new(rustls::crypto::ring::default_provider());
+    let config = Arc::new(ServerConfig::builder_with_provider(p.clone()).with_safe_default_protocol_versions().unwrap().with_no_client_auth().with_single_cert(vec![cert.clone()], key).unwrap());
+    let mut roots = RootCertStore::empty();
+    roots.add(cert).unwrap();
+    let client = ClientConfig::builder_with_provider(p).with_safe_default_protocol_versions().unwrap().with_root_certificates(roots).with_no_client_auth();
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let on = Arc::new(on);
+    std::thread::spawn(move || for (i, sock) in l.incoming().flatten().enumerate() {
+        if dead.load(Ordering::Relaxed) { drop(sock); continue; }
+        let (on, config) = (on.clone(), config.clone());
+        std::thread::spawn(move || { sock.set_nodelay(true).unwrap(); on(StreamOwned::new(ServerConnection::new(config).unwrap(), sock), i); });
+    });
+    (port, Arc::new(client))
+}
+fn head(tls: &mut Tls) -> io::Result<String> {
+    let (mut head, mut one) = (Vec::new(), [0]);
+    while !head.ends_with(b"\r\n\r\n") { tls.read_exact(&mut one)?; head.push(one[0]); }
+    Ok(String::from_utf8_lossy(&head).into_owned())
+}
+fn account() -> &'static Account {
+    let mut der = vec![0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04, 0x20];
+    der.extend([7; 32]);
+    Box::leak(Box::new(Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap()))
+}
+struct Rng(u64);
+impl Rng { fn next(&mut self, n: u64) -> u64 { self.0 ^= self.0 << 13; self.0 ^= self.0 >> 7; self.0 ^= self.0 << 17; (self.0 >> 11) % n } }
+
+/// (us since the start, the request's ordinal, connection)
+type Log = Arc<Mutex<Vec<(u128, u64, usize)>>>;
+fn param(s: &str, name: &str) -> Option<i64> { s.split(name).nth(1)?.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok() }
+fn answer(t: &mut Tls, status: u16, body: &str) -> io::Result<()> {
+    t.write_all(format!("HTTP/1.1 {status} X\r\nContent-Length: {}\r\n\r\n{body}", body.len()).as_bytes())?;
+    t.flush()
+}
+const DAY: Duration = Duration::from_millis(1);
+
+fn want(key: u32, post: bool, path: &str, ord: u64) -> Want {
+    Want::Rest { post, path: Text::new(format!("{path}ord={ord}&recvWindow=600&").as_bytes()).unwrap(), key, at_ms: now_ns() / 1_000_000, queued: Instant::now() }
+}
+fn hosts(port: u16, tls: Arc<ClientConfig>) -> Hosts {
+    let at = ("127.0.0.1".to_string(), port);
+    Hosts { api: at.clone(), stream: at.clone(), rest: at, tls }
+}
+
+/// R1. Random requests of few keys on a road with random delays and failures. Carried out = in its window when the server comes to it.
+#[test]
+fn r1_order() {
+    let n: u64 = std::env::var("R1_N").ok().and_then(|v| v.parse().ok()).unwrap_or(400);
+    let rows: Vec<_> = (0..6_u64).map(|w| std::thread::spawn(move || {
+        let t0 = Instant::now();
+        let log: Log = Arc::default();
+        let roll = Arc::new(Mutex::new(Rng(0x9e37_79b9 + w * 7_919)));
+        let late = Arc::new(AtomicU64::new(0));
+        let (l, r, la) = (log.clone(), roll.clone(), late.clone());
+        let (port, tls) = server(move |mut t, conn| loop {
+            let Ok(text) = head(&mut t) else { return };
+            let ord = param(&text, "ord=").unwrap() as u64;
+            let (stamp, window) = (param(&text, "timestamp=").unwrap(), param(&text, "recvWindow=").unwrap());
+            let (kind, ms) = { let mut r = r.lock().unwrap(); (r.next(100), r.next(1_000)) };
+            // the road there: usually 2 ms, now and then up to 1.2 s, or never
+            let there = if kind < 12 { ms + 200 } else { 2 };
+            if kind >= 96 { return; }
+            std::thread::sleep(Duration::from_millis(there));
+            if now_ns() / 1_000_000 - stamp > window { la.fetch_add(1, Ordering::Relaxed); let _ = answer(&mut t, 400, r#"{"code":-1021}"#); continue; }
+            l.lock().unwrap().push((t0.elapsed().as_micros(), ord, conn));
+            if (92..96).contains(&kind) { return; }
+            if (85..92).contains(&kind) { std::thread::sleep(Duration::from_millis(ms * 2)); }
+            if answer(&mut t, 200, "{}").is_err() { return; }
+        }, Arc::default());
+        let mut m = Maker::start(hosts(port, tls), b"K").unwrap();
+        m.signer(account());
+        let mut r = Rng(77 + w);
+        // ordinal -> (key, class, alone)
+        let mut made: HashMap<u64, (u32, u8, bool)> = HashMap::new();
+        let (mut sent, mut back, mut heard) = (0, 0, Vec::new());
+        let end = Instant::now() + Duration::from_secs(400);
+        while back < n && Instant::now() < end {
+            if sent < n && sent - back < 12 {
+                sent += 1;
+                let k = r.next(10);
+                let (key, post, path, class, alone) = match k {
+                    0 => (0, false, "/fapi/v1/algoOpenOrders?symbol=A&", 1, true),
+                    1 | 2 => { let c = r.next(2) as u32; ((1 << 31) | c, true, "/fapi/v1/countdownCancelAll?symbol=A&", 2, false) }
+                    _ => { let s = 1 + r.next(4) as u32; (s, r.next(2) == 0, "/fapi/v1/algoOrder?a=1&", 1, false) }
+                };
+                made.insert(sent, (key, class, alone));
+                assert!(m.want(want(key, post, path, sent)));
+            }
+            while let Some(g) = m.got() {
+                back += 1;
+                let ord = match g { Got::Failed(Want::Rest { key, .. }, _) => key, Got::Rest { key, .. } => key, _ => panic!() };
+                heard.push(ord);
+            }
+            std::thread::sleep(DAY);
+        }
+        let log = log.lock().unwrap();
+        let (mut same_key, mut round_all, mut twice) = (0, 0, 0);
+        let mut times: HashMap<u64, (u128, u128, u32)> = HashMap::new();
+        for &(t, o, _) in log.iter() { let e = times.entry(o).or_insert((t, t, 0)); e.1 = t; e.2 += 1; }
+        twice += times.values().filter(|t| t.2 > 1).count();
+        for (&a, ta) in &times { for (&b, tb) in &times {
+            if a < b && ta.1 > tb.0 {
+                let (x, y) = (made[&a], made[&b]);
+                if x.0 == y.0 { same_key += 1; }
+                else if (x.2 || y.2) && x.1 == 1 && y.1 == 1 { round_all += 1; }
+            }
+        } }
+        let conns: std::collections::BTreeSet<usize> = log.iter().map(|l| l.2).collect();
+        format!("world {w}: asked {sent}, answered {back}, carried out {} (of them twice {twice}), refused as too old {}, connections {}; out of order: same key {same_key}, round a cancel of all {round_all}; {} s", times.len(), late.load(Ordering::Relaxed), conns.len(), t0.elapsed().as_secs())
+    })).collect();
+    for r in rows { println!("R1 {}", r.join().unwrap()); }
+}
+
+/// R2. Twenty stops at once on a road of ONE ms there; the first K requests hang; or both kept connections are dead; or the host refuses.
+#[test]
+fn r2_twenty_at_once() {
+    for (name, road, hang, closed) in [("sound", 5_u64, 0_u64, false), ("one hangs", 5, 1, false), ("two hang", 5, 2, false), ("three hang", 5, 3, false), ("four hang", 5, 4, false), ("both kept connections closed by the far end", 5, 0, true), ("one answers 2 s late", 5, 101, false), ("sound", 75, 0, false), ("one hangs", 75, 1, false)] {
+        let t0 = Instant::now();
+        let log: Log = Arc::default();
+        let (armed, n) = (Arc::new(AtomicBool::new(false)), Arc::new(AtomicU64::new(0)));
+        let (l, a) = (log.clone(), armed.clone());
+        let (port, tls) = server(move |mut t, conn| loop {
+            if closed && conn < 2 && a.load(Ordering::Relaxed) { return; }
+            let Ok(text) = head(&mut t) else { return };
+            let ord = param(&text, "ord=").unwrap() as u64;
+            std::thread::sleep(Duration::from_millis(road));
+            if ord < 100 && a.load(Ordering::Relaxed) {
+                let k = n.fetch_add(1, Ordering::Relaxed);
+                if hang < 100 && k < hang { std::thread::sleep(Duration::from_secs(30)); return; }
+                l.lock().unwrap().push((t0.elapsed().as_micros(), ord, conn));
+                if hang > 100 && k < hang - 100 { std::thread::sleep(Duration::from_secs(2)); }
+            }
+            std::thread::sleep(Duration::from_millis(road));
+            if answer(&mut t, 200, "{}").is_err() { return; }
+            if closed && conn < 2 { return; }
+        }, Arc::default());
+        let mut m = Maker::start(hosts(port, tls), b"K").unwrap();
+        m.signer(account());
+        // both connections stand
+        for k in 0..2 { assert!(m.want(want(900 + k, true, "/fapi/v1/algoOrder?a=1&", 900))); }
+        let mut back = 0;
+        while back < 2 { if m.got().is_some() { back += 1; } std::thread::sleep(DAY); }
+        std::thread::sleep(Duration::from_millis(100));
+        armed.store(true, Ordering::Relaxed);
+        let from = t0.elapsed().as_micros();
+        for k in 1..=20 { assert!(m.want(want(k, true, "/fapi/v1/algoOrder?a=1&", u64::from(k)))); }
+        let (mut back, mut failed) = (0, 0);
+        while back < 20 { match m.got() { Some(Got::Failed(..)) => { back += 1; failed += 1; } Some(_) => back += 1, None => std::thread::sleep(DAY) } }
+        let log = log.lock().unwrap();
+        let mut firsts: HashMap<u64, u128> = HashMap::new();
+        for &(t, o, _) in log.iter() { firsts.entry(o).or_insert(t); }
+        let mut at: Vec<u128> = firsts.values().map(|t| (t - from) / 1_000).collect();
+        at.sort();
+        println!("R2 road {road} ms one way, {name}: {} of 20 carried out, the 1st / 10th / last after {} / {} / {} ms, failed {failed}, twice {}", at.len(), at[0], at[at.len() / 2], at[at.len() - 1], log.len() - firsts.len());
+    }
+}
+
+/// R3. The far end refuses every new connection for 6 s, then comes back: does the lane come back, and what waits?
+#[test]
+fn r3_both_dead() {
+    let t0 = Instant::now();
+    let dead = Arc::new(AtomicBool::new(false));
+    let log: Log = Arc::default();
+    let (l, d) = (log.clone(), dead.clone());
+    let (port, tls) = server(move |mut t, conn| loop {
+        let Ok(text) = head(&mut t) else { return };
+        if d.load(Ordering::Relaxed) { return; }
+        l.lock().unwrap().push((t0.elapsed().as_micros(), param(&text, "ord=").unwrap() as u64, conn));
+        if answer(&mut t, 200, "{}").is_err() { return; }
+    }, dead.clone());
+    let mut m = Maker::start(hosts(port, tls), b"K").unwrap();
+    m.signer(account());
+    dead.store(true, Ordering::Relaxed);
+    let from = Instant::now();
+    let (mut ok, mut failed, mut sent, mut first_ok) = (0, 0, 0_u32, None);
+    while from.elapsed() < Duration::from_secs(9) {
+        if from.elapsed() > Duration::from_secs(6) { dead.store(false, Ordering::Relaxed); }
+        if u128::from(sent) * 200 <= from.elapsed().as_millis() { sent += 1; assert!(m.want(want(sent, true, "/fapi/v1/algoOrder?a=1&", u64::from(sent)))); }
+        while let Some(g) = m.got() { match g { Got::Failed(..) => failed += 1, _ => { ok += 1; first_ok.get_or_insert(from.elapsed().as_millis()); } } }
+        std::thread::sleep(DAY);
+    }
+    println!("R3 the host refuses connections for 6 s: asked {sent}, failed {failed}, answered {ok}, the first at {first_ok:?} ms");
+}
+//==== 4 disk3.rs
+//! The verifier, t3/tk1129-stops: the real disk thread on a small disk of its own that fills. DIRS: SMALL = a mount of some 100 KB.
+#![allow(clippy::all)]
+use std::path::PathBuf;
+use std::time::{Duration, Instant};
+use alpha_bot_hands::real::Disk;
+use alpha_bot_hands::state::{self, State};
+use alpha_bot_wire::{Coins, Contract, Symbol};
+
+fn coins() -> Coins { Coins::new(vec![Contract { symbol: Symbol::new(b"BTCUSDT").unwrap(), tick: 1_000_000, step: 100_000 }]) }
+fn small() -> PathBuf { PathBuf::from(std::env::var("SMALL").unwrap()) }
+fn mark(n: u32) -> State { let mut s = State::default(); s.last_id = n; s }
+fn on_disk(dir: &PathBuf) -> String { match state::load(dir, &coins()) { Ok(Some(s)) => format!("{}", s.last_id), other => format!("{:?}", other.map(|o| o.is_some())) } }
+fn fill(dir: &PathBuf) { let _ = std::process::Command::new("dd").args(["if=/dev/zero", "bs=512", &format!("of={}/ballast", dir.display())]).output(); }
+fn free(dir: &PathBuf) { let _ = std::fs::remove_file(dir.join("ballast")); }
+
+#[test]
+fn d1_full() {
+    let dir = small();
+    for (name, rows) in [("10 s", vec![10_u64]), ("60 s", vec![60]), ("twice 5 s", vec![5, 5])] {
+        free(&dir);
+        let disk = Disk::start(dir.clone(), coins()).unwrap();
+        let mut n = 1;
+        assert!(disk.offer(&mark(n)));
+        std::thread::sleep(Duration::from_millis(50));
+        let (mut slowest, mut not_taken) = (Duration::ZERO, 0);
+        let mut offer = |n: u32, disk: &Disk| { let t = Instant::now(); let ok = disk.offer(&mark(n)); let _ = disk.healthy(); slowest = slowest.max(t.elapsed()); if !ok { not_taken += 1; } };
+        for secs in rows {
+            fill(&dir);
+            let t = Instant::now();
+            n += 1; offer(n, &disk);
+            while disk.healthy() && t.elapsed() < Duration::from_secs(3) { std::thread::sleep(Duration::from_micros(200)); }
+            let seen = t.elapsed();
+            let before = on_disk(&dir);
+            while t.elapsed() < Duration::from_secs(secs) { n += 1; offer(n, &disk); std::thread::sleep(Duration::from_millis(7)); }
+            let still = disk.healthy();
+            // the last state is offered a second before room is made: nothing new comes after it
+            std::thread::sleep(Duration::from_secs(1));
+            free(&dir);
+            let t = Instant::now();
+            while !disk.healthy() && t.elapsed() < Duration::from_secs(5) { std::thread::sleep(Duration::from_micros(200)); }
+            println!("D1 full {name}: known after {seen:?}, the file then {before}, healthy while full {still}; healthy again {:?} after room; offered last {n}, on disk {}", t.elapsed(), on_disk(&dir));
+        }
+        println!("D1 full {name}: an offer and the question took at most {slowest:?}, not taken {not_taken}");
+        drop(disk);
+        std::thread::sleep(Duration::from_millis(300));
+    }
+}
+
+/// Run alone as a process of its own, killed from outside: writes ever newer states while the disk fills and empties.
+#[test]
+fn d2_child() {
+    if std::env::var("D2").is_err() { return; }
+    let dir = small();
+    let disk = Disk::start(dir, coins()).unwrap();
+    let from: u32 = std::env::var("D2").unwrap().parse().unwrap();
+    for n in from.. { while !disk.offer(&mark(n)) { std::thread::sleep(Duration::from_micros(300)); } std::thread::sleep(Duration::from_micros(500)); }
+}
+#[test]
+fn d2_read() { println!("STATE {}", on_disk(&small())); }
+
+/// A disk that stands still (frozen): how long is the deciding thread held, and does it know?
+#[test]
+fn d3_frozen() {
+    let dir = small();
+    let disk = Disk::start(dir.clone(), coins()).unwrap();
+    disk.offer(&mark(1)); std::thread::sleep(Duration::from_millis(100));
+    let mount = std::env::var("MOUNT").unwrap();
+    assert!(std::process::Command::new("fsfreeze").args(["-f", &mount]).status().unwrap().success());
+    let (t, mut slowest, mut refused_at) = (Instant::now(), Duration::ZERO, None);
+    let mut n = 1;
+    while t.elapsed() < Duration::from_secs(5) { n += 1; let a = Instant::now(); if !disk.offer(&mark(n)) { refused_at.get_or_insert(t.elapsed()); } let _ = disk.healthy(); slowest = slowest.max(a.elapsed()); std::thread::sleep(Duration::from_millis(5)); }
+    let well = disk.healthy();
+    assert!(std::process::Command::new("fsfreeze").args(["-u", &mount]).status().unwrap().success());
+    disk.offer(&mark(n + 1));
+    std::thread::sleep(Duration::from_millis(300));
+    println!("D3 frozen 5 s: says healthy {well}, an offer at most {slowest:?}, first not taken after {refused_at:?}; after the thaw offered {}, on disk {}", n + 1, on_disk(&dir));
+}
+//==== 4b disk.sh
+#!/bin/bash
+# The disk thread on two small disks of its own: a tmpfs for «full», a loop image for «frozen» and for the kills.
+cd /root/tk1129-verify-stops; V=$PWD; mkdir -p tiny ice
+mount -t tmpfs -o size=96k tmpfs $V/tiny
+SMALL=$V/tiny bin/r-disk3 --exact d1_full --nocapture > out/d1.txt 2>&1
+# kills: 60 children that write ever newer states while the disk fills and empties; after each the file must read whole, never older
+rm -f tiny/*; last=0; bad=0; older=0; full=0
+for i in $(seq 60); do
+  D2=$((last+1)) SMALL=$V/tiny bin/r-disk3 --exact d2_child > /dev/null 2>&1 & p=$!
+  sleep 0.0$((RANDOM%9+1)); [ $((i%2)) = 0 ] && { dd if=/dev/zero of=tiny/ballast bs=512 2>/dev/null; full=$((full+1)); }
+  sleep 0.1$((RANDOM%9)); kill -9 $p 2>/dev/null; wait $p 2>/dev/null
+  s=$(SMALL=$V/tiny bin/r-disk3 --exact d2_read --nocapture 2>/dev/null | sed -n "s/^STATE //p")
+  case "$s" in ''|*[!0-9]*) bad=$((bad+1)); echo "kill $i: $s";; *) [ $s -lt $last ] && older=$((older+1)); last=$s;; esac
+  rm -f tiny/ballast
+done
+echo "D2 kills 60 (full in $full): unreadable $bad, older than the one before $older, last $last; left in the directory: $(ls tiny | tr '\n' ' ')" > out/d2.txt
+umount tiny
+dd if=/dev/zero of=ice.img bs=1M count=16 2>/dev/null; mkfs.ext4 -q ice.img; mount -o loop ice.img $V/ice
+SMALL=$V/ice MOUNT=$V/ice timeout 30 bin/r-disk3 --exact d3_frozen --nocapture > out/d3.txt 2>&1 || { fsfreeze -u $V/ice; }
+umount ice; rm -f ice.img
+echo DISK-DONE
+//==== 5 propose.py
+# A proposal tried in a copy: a stop missing on a list is first sent again under its own number (the exchange says -4116 if it stands);
+# a list judges only a stop taken a second before it was asked.
+p = "/root/tk1129-verify-stops/p/bot/hands/src/stops.rs"
+s = open(p).read()
+def sub(a, b):
+    global s
+    assert s.count(a) == 1, (s.count(a), a)
+    s = s.replace(a, b)
+sub("""                (200, _) | (_, -4116) => {
+                    (s.state, s.at, h.late) = (State::Stands, now, false);
+                    h.check = Some(now + CHECK_NS);
+                }""", """                (200, _) | (_, -4116) => {
+                    // missed by a list, and the exchange says it stands: the list is old, asked again much later
+                    let sure = if code == -4116 && h.vanished { REFUSED_NS - CHECK_NS } else { 0 };
+                    (s.state, s.at, h.late) = (State::Stands, now + sure, false);
+                    h.check = Some(now + sure + CHECK_NS);
+                }""")
+sub("""                    s.state == State::Stands && s.at < asked
+""", """                    s.state == State::Stands && asked - s.at >= CHECK_NS
+""")
+sub("""                (h.stop, h.refusals) = (None, 0);
+                // placed again at once; one that vanishes twice waits like any refused
+""", """                if !h.vanished && !stuck {
+                    // its own number again: -4116 if it stands after all
+                    if let Some(s) = h.stop.as_mut() {
+                        (s.state, s.at) = (State::Unknown, now);
+                    }
+                    h.vanished = true;
+                    continue;
+                }
+                (h.stop, h.refusals) = (None, 0);
+                // placed again at once; one that vanishes twice waits like any refused
+""")
+open(p, "w").write(s)
+b = open("/root/tk1129-verify-stops/build2.sh").read().replace("go m h/hands3 || exit 1\n", "go m h/hands3 || exit 1\ngo p h/hands3 g/whole3 || exit 1\n")
+open("/root/tk1129-verify-stops/build2.sh", "w").write(b)
+print("ok")
+//==== 6 walks.sh
+#!/bin/bash
+# walks.sh <tag> <tree r|m> <LHANG> <L503> <LLAG> <walk:seed>...   three side by side
+cd /root/tk1129-verify-stops
+tag=$1 tree=$2; export LHANG=$3 L503=$4 LLAG=$5 SHOWN=100000; shift 5
+mkdir -p out/$tag
+declare -A N=([13]=x3_rest_faults [14]=x4_rest_bad [15]=x5_both_bad [19]=x9_few_coins_bad [16]=x6_rest_far)
+t0=$(date +%s)
+for a in "$@"; do echo "$tag $tree ${N[${a%:*}]} ${a#*:}"; done | xargs -P 3 -n 4 sh -c 'SEED=$3 nice -n 5 bin/$1-whole3 --exact $2 --nocapture > out/$0/$2-$3.txt 2>&1'
+echo "$tag wall $(( $(date +%s) - t0 )) s"; grep -l panicked out/$tag/*.txt
+//==== 6b speed.sh
+#!/bin/bash
+# The send path, head beside master, in turn, the order of the two swapped each pair; 300 orders a run.
+cd /root/tk1129-verify-stops
+T=an_order_leaves_from_the_deciding_thread_without_an_allocation
+: > out/speed.rows
+for p in $(seq 1 ${1:-16}); do
+  [ $((p%2)) = 1 ] && set -- new bin/r-loopback old bin/m-loopback || set -- old bin/m-loopback new bin/r-loopback
+  l=$(cut -d" " -f1 /proc/loadavg)
+  for k in 1 2; do echo "pair $p load $l $1 $(LOOPBACK_N=300 taskset -c 5,6,7 $2 --exact $T --nocapture 2>&1 | grep -oE 'p50.*|.*panicked.*' | head -2 | tr '\n' ' ')" >> out/speed.rows; shift 2; done
+done
+python3 -I - <<'P'
+import re, statistics
+rows = {}
+for l in open("out/speed.rows"):
+    m = re.match(r"pair (\d+) load \S+ (new|old) p50 (\d+) p99 (\d+)", l)
+    if m: rows.setdefault(int(m[1]), {})[m[2]] = (int(m[3]), int(m[4]))
+both = [r for r in rows.values() if len(r) == 2]
+for name, k in (("p50", 0), ("p99", 1)):
+    p = [(r["new"][k], r["old"][k]) for r in both]
+    print(name, "median new", statistics.median(a for a, _ in p), "old", statistics.median(b for _, b in p), "| new lower", sum(a < b for a, b in p), "higher", sum(a > b for a, b in p), "of", len(p))
+P
+grep -c panicked out/speed.rows

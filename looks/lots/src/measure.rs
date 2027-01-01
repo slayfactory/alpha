@@ -18,7 +18,7 @@ pub const DRAWS: usize = 4_000;
 /// The redraws' block, days.
 const BLOCK: usize = 3;
 /// Lots of one coin and side filled at most this far apart are one stick in the worst lots.
-const STICK_MS: i64 = 60_000;
+pub const STICK_MS: i64 = 60_000;
 
 struct Grid<'t> {
     cards: Vec<Card<'t>>,

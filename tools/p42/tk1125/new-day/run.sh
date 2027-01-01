@@ -10,8 +10,9 @@ stage=${3:?list|engine|gate|merge|walk}
 OCTX=/data/tk1125/retune-v3/ctx/one; U=/data/p42-tk621/universe
 ENGINE=/tmp/tk1125-br/bin-engine/alpha-wickentry; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a; LOOK=$BIN/alpha-look
 CELLS=/data/tk1125/newdays/2026-10-01_2026-12-18-warm/run; OLD=/tmp/tk1125-exam2/A
-BLOCKS=2026-10:2026-10-01:2026-10-31,2026-11:2026-11-01:2026-11-30,2026-12:2026-12-01:$L
-DEC=2026-12:2026-12-01:$L; GRIDS="0 500 250 750"
+# DEC = the blocks this run makes anew: December, and every month after it up to `last`
+BLOCKS=$(month_blocks 2026-10-01 $L)
+DEC=$(month_blocks 2026-12-01 $L); GRIDS="0 500 250 750"
 # grids of one pass side by side under the one lock (8 cores, 8 - 10 GB a run)
 AT_ONCE=${AT_ONCE:-2}
 mkdir -p $R/list $S; cd $W
@@ -100,7 +101,12 @@ news() { # the rows 2504 as 1504 and 9101 as 6101, then the stop news with live'
 # not fill, or come from a window the run before dropped at the end of its range: its own window list names them (coin, start). Those
 # rows are printed. The episode's number (column 4 of the fills) is a count and not compared
 gate() {
-  local p f t drop bad=0 gone early late list=$PREV/range/ctx-db/2026-12/windows.tsv
+  local p f t drop m bad=0 gone early late list=$W/g.windows
+  : > $list
+  # the window lists of December and the months after it, under one head
+  for m in $PREV/range/ctx-db/2026-12 $PREV/range/ctx-db/202[7-9]-??; do
+    [ ! -s $m/windows.tsv ] || awk -v all=$([ -s $list ] && echo 0 || echo 1) 'NR>1 || all' $m/windows.tsv >> $list
+  done
   [ -s $list ] || { echo "STOP: no window list of the run before: $list"; return 3; }
   awk -F'\t' -v cut=$CUT 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("sym" in h) || !("D" in h) || !("wend" in h)) exit 1; next} $h["wend"]>cut{print $h["sym"] "\t" $h["D"]}' $list > g.dropped
   echo "windows of the run before past the cut: $(wc -l < g.dropped)"
@@ -110,7 +116,7 @@ gate() {
       t=t_in_ms; [ $f = blow-orders ] && t=t_blow_ms
       drop=0; [ $f = fills ] && drop=4
       # a row of the three cells, its coin and time put last
-      pick() { awk -F'\t' -v t=$t -v drop=$drop 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!(t in h) || !("coin" in h)) exit 1; next} ($h["cell"]==1504 || $h["cell"]==3404 || $h["cell"]==7101) && $h["job"]=="2026-12"{r=""; for(i=1;i<=NF;i++) if(i!=drop) r=r $i "\t"; print r $h["coin"] "\t" $h[t]}' $1 | sort; }
+      pick() { awk -F'\t' -v t=$t -v drop=$drop 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!(t in h) || !("coin" in h)) exit 1; next} ($h["cell"]==1504 || $h["cell"]==3404 || $h["cell"]==7101) && $h["job"]>="2026-12"{r=""; for(i=1;i<=NF;i++) if(i!=drop) r=r $i "\t"; print r $h["coin"] "\t" $h[t]}' $1 | sort; }
       pick $PREV/pass/new/sn/p$p/$f.tsv > g.a; pick $S/new/sn/p$p/$f.tsv > g.b
       comm -13 g.a g.b > g.new
       # the new rows under the cut: from a dropped window of their coin, or not
@@ -126,7 +132,7 @@ gate() {
   done
   local c ms names=
   while IFS=$'\t' read -r c ms; do names="$names $c $(date -u -d @$((ms / 1000)) '+%d.%m %T');"; done < <(sort -u g.allowed)
-  rm -f g.a g.b g.new g.early g.other g.dropped g.allowed
+  rm -f g.a g.b g.new g.early g.other g.dropped g.allowed g.windows
   [ $bad = 0 ] || { echo "gate: DIFFER"; return 3; }
   echo "gate: EQUAL; new rows of windows the old end cut (UTC):${names:- none}" | tee -a $W/day.log
 }
@@ -136,7 +142,7 @@ merge() { # October - November of the stored pass beside the new December
   for p in $GRIDS; do
     mkdir -p $S/all/sn/p$p; cp $OLD/all/sn/p$p/cells.tsv $S/all/sn/p$p/
     for f in fills fills-parts rr-lots blow-orders; do
-      { awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; print; next} $h["job"]!="2026-12"' $OLD/all/sn/p$p/$f.tsv
+      { awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) h[$i]=i; print; next} $h["job"]<"2026-12"' $OLD/all/sn/p$p/$f.tsv
         awk 'NR>1' $S/new/sn/p$p/$f.tsv; } > $S/all/sn/p$p/$f.tsv
     done
   done
