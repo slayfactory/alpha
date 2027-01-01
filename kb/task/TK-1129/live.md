@@ -273,3 +273,7 @@ ssh -i /root/.ssh/tk1129_list bot@18.178.158.100 < $W/quiet-$L.txt
 A file cut on the way fails its sum and is not taken. The chain is started by hand: a day not counted for 3 days raises the
 bot's alarm and the last list stays.
 
+
+- **The silence rule with the smaller pool** (the verifier's count, not mine): over 328 days the 515 and the 515 less the dead
+  names had the same 40 stretches of 1 000 ms with no print, so the smaller pool adds none
+  (`docs/research/reviews/tk1129-verifier-2027-01-01-stops-3.md`, on `t3/tk1129-evening`).
