@@ -1,0 +1,173 @@
+2026-02-01_2026-02-28	11 ms lot	level not printed before arrival	311
+2026-02-01_2026-02-28	11 ms lot	level printed in arrival - 7 .. arrival	32
+2026-02-01_2026-02-28	control	m11x8	same	339
+2026-02-01_2026-02-28	control	m4x8	same	403
+2026-02-01_2026-02-28	lot	h	347
+2026-02-01_2026-02-28	lot	hm	363
+2026-02-01_2026-02-28	lot	m	347
+2026-02-01_2026-02-28	send	calm	206
+2026-02-01_2026-02-28	send	crowded	102
+2026-02-01_2026-02-28	stop rejected before the fill	h	4
+2026-02-01_2026-02-28	stop rejected before the fill	hm	4
+2026-02-01_2026-02-28	stop share by the price	within 2 % of the engine's	380
+2026-02-01_2026-02-28	stopped	h	170
+2026-02-01_2026-02-28	stopped	hm	166
+2026-02-01_2026-02-28	stopped	m	170
+2026-03-01_2026-03-31	11 ms lot	level not printed before arrival	408
+2026-03-01_2026-03-31	11 ms lot	level printed in arrival - 7 .. arrival	52
+2026-03-01_2026-03-31	control	m11x8	same	364
+2026-03-01_2026-03-31	control	m4x8	same	508
+2026-03-01_2026-03-31	lot	h	512
+2026-03-01_2026-03-31	lot	hm	460
+2026-03-01_2026-03-31	lot	m	424
+2026-03-01_2026-03-31	send	calm	245
+2026-03-01_2026-03-31	send	crowded	117
+2026-03-01_2026-03-31	stop rejected before the fill	h	4
+2026-03-01_2026-03-31	stop rejected before the fill	hm	8
+2026-03-01_2026-03-31	stop rejected before the fill	m	8
+2026-03-01_2026-03-31	stop share by the price	within 2 % of the engine's	640
+2026-03-01_2026-03-31	stopped	h	268
+2026-03-01_2026-03-31	stopped	hm	220
+2026-03-01_2026-03-31	stopped	m	200
+2026-04-01_2026-04-30	11 ms lot	level not printed before arrival	1215
+2026-04-01_2026-04-30	11 ms lot	level printed in arrival - 7 .. arrival	168
+2026-04-01_2026-04-30	control	m11x8	same	1099
+2026-04-01_2026-04-30	control	m4x8	same	1463
+2026-04-01_2026-04-30	lot	h	1581
+2026-04-01_2026-04-30	lot	hm	1401
+2026-04-01_2026-04-30	lot	m	1255
+2026-04-01_2026-04-30	send	calm	634
+2026-04-01_2026-04-30	send	crowded	341
+2026-04-01_2026-04-30	stop rejected before the fill	h	28
+2026-04-01_2026-04-30	stop rejected before the fill	hm	60
+2026-04-01_2026-04-30	stop rejected before the fill	m	44
+2026-04-01_2026-04-30	stop share by the price	within 2 % of the engine's	1848
+2026-04-01_2026-04-30	stopped	h	756
+2026-04-01_2026-04-30	stopped	hm	644
+2026-04-01_2026-04-30	stopped	m	575
+2026-05-01_2026-05-31	control	m11x8	same	435
+2026-05-01_2026-05-31	control	m4x8	same	723
+2026-05-01_2026-05-31	lot	h	653
+2026-05-01_2026-05-31	lot	hm	653
+2026-05-01_2026-05-31	lot	m	607
+2026-05-01_2026-05-31	send	calm	321
+2026-05-01_2026-05-31	send	crowded	150
+2026-05-01_2026-05-31	stop rejected before the fill	h	8
+2026-05-01_2026-05-31	stop rejected before the fill	hm	8
+2026-05-01_2026-05-31	stop rejected before the fill	m	4
+2026-05-01_2026-05-31	stop share by the price	within 2 % of the engine's	789
+2026-05-01_2026-05-31	stopped	h	237
+2026-05-01_2026-05-31	stopped	hm	237
+2026-05-01_2026-05-31	stopped	m	209
+2026-06-01_2026-06-30	control	m11x8	same	912
+2026-06-01_2026-06-30	control	m4x8	same	1356
+2026-06-01_2026-06-30	lot	h	1160
+2026-06-01_2026-06-30	lot	hm	1160
+2026-06-01_2026-06-30	lot	m	1104
+2026-06-01_2026-06-30	send	calm	646
+2026-06-01_2026-06-30	send	crowded	265
+2026-06-01_2026-06-30	stop rejected before the fill	h	16
+2026-06-01_2026-06-30	stop rejected before the fill	hm	16
+2026-06-01_2026-06-30	stop rejected before the fill	m	16
+2026-06-01_2026-06-30	stop share by the price	within 2 % of the engine's	1471
+2026-06-01_2026-06-30	stopped	h	468
+2026-06-01_2026-06-30	stopped	hm	468
+2026-06-01_2026-06-30	stopped	m	436
+2026-07-01_2026-07-31	control	m11x8	same	592
+2026-07-01_2026-07-31	control	m4x8	same	800
+2026-07-01_2026-07-31	lot	h	748
+2026-07-01_2026-07-31	lot	hm	748
+2026-07-01_2026-07-31	lot	m	708
+2026-07-01_2026-07-31	send	calm	364
+2026-07-01_2026-07-31	send	crowded	162
+2026-07-01_2026-07-31	stop rejected before the fill	h	8
+2026-07-01_2026-07-31	stop rejected before the fill	hm	8
+2026-07-01_2026-07-31	stop rejected before the fill	m	8
+2026-07-01_2026-07-31	stop share by the price	within 2 % of the engine's	904
+2026-07-01_2026-07-31	stopped	h	386
+2026-07-01_2026-07-31	stopped	hm	386
+2026-07-01_2026-07-31	stopped	m	362
+2026-08-01_2026-08-31	control	m11x8	same	982
+2026-08-01_2026-08-31	control	m4x8	same	1230
+2026-08-01_2026-08-31	lot	h	1276
+2026-08-01_2026-08-31	lot	hm	1276
+2026-08-01_2026-08-31	lot	m	1066
+2026-08-01_2026-08-31	send	calm	575
+2026-08-01_2026-08-31	send	crowded	264
+2026-08-01_2026-08-31	stop rejected before the fill	h	24
+2026-08-01_2026-08-31	stop rejected before the fill	hm	24
+2026-08-01_2026-08-31	stop rejected before the fill	m	20
+2026-08-01_2026-08-31	stop share by the price	within 2 % of the engine's	1518
+2026-08-01_2026-08-31	stopped	h	586
+2026-08-01_2026-08-31	stopped	hm	586
+2026-08-01_2026-08-31	stopped	m	494
+2026-09-01_2026-09-30	control	m11x8	same	788
+2026-09-01_2026-09-30	control	m4x8	same	900
+2026-09-01_2026-09-30	lot	h	925
+2026-09-01_2026-09-30	lot	hm	925
+2026-09-01_2026-09-30	lot	m	792
+2026-09-01_2026-09-30	send	calm	447
+2026-09-01_2026-09-30	send	crowded	363
+2026-09-01_2026-09-30	stop rejected before the fill	h	44
+2026-09-01_2026-09-30	stop rejected before the fill	hm	44
+2026-09-01_2026-09-30	stop rejected before the fill	m	40
+2026-09-01_2026-09-30	stop share by the price	within 2 % of the engine's	1243
+2026-09-01_2026-09-30	stopped	h	515
+2026-09-01_2026-09-30	stopped	hm	515
+2026-09-01_2026-09-30	stopped	m	422
+2026-10-01_2026-10-31	11 ms lot	level not printed before arrival	624
+2026-10-01_2026-10-31	11 ms lot	level printed in arrival - 7 .. arrival	152
+2026-10-01_2026-10-31	control	m11x8	same	608
+2026-10-01_2026-10-31	control	m4x8	same	776
+2026-10-01_2026-10-31	lot	h	788
+2026-10-01_2026-10-31	lot	hm	692
+2026-10-01_2026-10-31	lot	m	644
+2026-10-01_2026-10-31	send	calm	362
+2026-10-01_2026-10-31	send	crowded	318
+2026-10-01_2026-10-31	stop rejected before the fill	h	8
+2026-10-01_2026-10-31	stop rejected before the fill	hm	56
+2026-10-01_2026-10-31	stop rejected before the fill	m	56
+2026-10-01_2026-10-31	stop share by the price	within 2 % of the engine's	1032
+2026-10-01_2026-10-31	stopped	h	447
+2026-10-01_2026-10-31	stopped	hm	387
+2026-10-01_2026-10-31	stopped	m	351
+2026-11-01_2026-11-30	control	m11x8	same	216
+2026-11-01_2026-11-30	control	m4x8	same	292
+2026-11-01_2026-11-30	lot	h	260
+2026-11-01_2026-11-30	lot	hm	260
+2026-11-01_2026-11-30	lot	m	232
+2026-11-01_2026-11-30	send	calm	182
+2026-11-01_2026-11-30	send	crowded	133
+2026-11-01_2026-11-30	stop rejected before the fill	h	20
+2026-11-01_2026-11-30	stop rejected before the fill	hm	20
+2026-11-01_2026-11-30	stop rejected before the fill	m	16
+2026-11-01_2026-11-30	stop share by the price	within 2 % of the engine's	404
+2026-11-01_2026-11-30	stopped	h	120
+2026-11-01_2026-11-30	stopped	hm	120
+2026-11-01_2026-11-30	stopped	m	112
+2026-12-01_2026-12-18	control	m11x8	same	350
+2026-12-01_2026-12-18	control	m4x8	same	390
+2026-12-01_2026-12-18	lot	h	403
+2026-12-01_2026-12-18	lot	hm	403
+2026-12-01_2026-12-18	lot	m	346
+2026-12-01_2026-12-18	send	calm	186
+2026-12-01_2026-12-18	send	crowded	173
+2026-12-01_2026-12-18	stop rejected before the fill	h	28
+2026-12-01_2026-12-18	stop rejected before the fill	hm	28
+2026-12-01_2026-12-18	stop rejected before the fill	m	20
+2026-12-01_2026-12-18	stop share by the price	further	4
+2026-12-01_2026-12-18	stop share by the price	within 2 % of the engine's	546
+2026-12-01_2026-12-18	stopped	h	205
+2026-12-01_2026-12-18	stopped	hm	205
+2026-12-01_2026-12-18	stopped	m	181
+2026-12-19_2026-12-31	control	m11x8	same	168
+2026-12-19_2026-12-31	control	m4x8	same	216
+2026-12-19_2026-12-31	lot	h	216
+2026-12-19_2026-12-31	lot	hm	216
+2026-12-19_2026-12-31	lot	m	164
+2026-12-19_2026-12-31	send	calm	126
+2026-12-19_2026-12-31	send	crowded	94
+2026-12-19_2026-12-31	stop share by the price	within 2 % of the engine's	340
+2026-12-19_2026-12-31	stopped	h	84
+2026-12-19_2026-12-31	stopped	hm	84
+2026-12-19_2026-12-31	stopped	m	60
