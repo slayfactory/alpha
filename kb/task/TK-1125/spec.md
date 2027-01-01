@@ -241,7 +241,7 @@ MAGMAUSDT short, 28 December 2026, UTC; version 4, road 4 ms, no brake; price st
 
 `H-639`, `H-642`; the frozen cell `d4 life=40 caps=300 room=500`, launch brake, 4 ms, judged at the **send** (`double-set.md`, `double-days.md`). Code: master `af3c070d5` (the line numbers below are of it), `resting=on`: master `41972b5ec`; rows are replayed by `alpha-rows` (`looks/lots/src/`), the sticks' lots come from `looks/src/assembly/rows/sticks/`.
 
-**Figures (backtest).** February - July | 1 October - 18 December: 8 170 | 1 701 $ (version 4: 4 387 | 1 370), fall 7.17 | 5.88 %. 1 February - 29 December, one deposit: x 1.66 of version 4, fall 7.25 against 7.17 %; on the 72 days it was not chosen on x 1.44, fall 6.73 against 6.38 %. With every sent order holding its room, as a robot must: 8 143 | 1 643 $, falls the same; 1 February - 29 December 11 731 $ against version 4's 7 082 (x 1.66), the 72 days 1 950 against 1 404 (x 1.39). Version 4 stays the first robot.
+**Figures (backtest).** February - July | 1 October - 18 December: 8 170 | 1 701 $ (version 4: 4 387 | 1 370), fall 7.17 | 5.88 %. 1 February - 29 December, one deposit: x 1.66 of version 4, fall 7.25 against 7.17 %; on the 72 days it was not chosen on x 1.44, fall 6.73 against 6.38 %. With every sent order holding its room, as a robot must: 8 143 | 1 643 $, falls the same; 1 February - 29 December 11 731 $ against version 4's 7 082 (x 1.66), the 72 days 1 950 against 1 404 (x 1.39). **The bot trades version 4. C has no order code yet:** the bot only notes the 3 - 5 % sticks it sees (`Note::Stick`, `bot/src/main_loop.rs:740`); the 300 $ ceiling, the 40 ms cancel, the shared room and the refusal are not written. **C is not chosen by the owner:** whether it joins is his word, none is given (`launch.md`, «Ladder»). Before any order of C: a blind rebuild from this section alone (critic, F7).
 
 **The year to 31.12, as a robot must count it** (1 February - 31 December, one 500 $ deposit, mean of four grids, launch brake, 4 ms, every sent order holding its room):
 
@@ -259,6 +259,7 @@ C over version 4: x 1.66 on the year, **x 1.85 February - August, x 1.22 Septemb
 | 2025 | largest fall % | risk / reward | $ | bad case % |
 |---|---|---|---|---|
 | C | 10.23 | 1.77 | 2 951 | 13.0 |
+| B (registered; too few to judge) | 10.17 | 1.76 | 3 007 | 13.0 |
 | version 4 | 9.10 | 1.84 | 2 107 | 11.4 |
 
 ### What differs from version 4
