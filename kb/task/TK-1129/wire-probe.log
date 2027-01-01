@@ -1,0 +1,80 @@
+   Compiling alpha-bot-wire v0.1.0 (/root/tk1129-wire-verify/bot/wire)
+    Finished `release` profile [optimized] target(s) in 3.34s
+     Running tests/probe.rs (target/release/deps/probe-7b529a928317c429)
+question refused -1003: heard [Accepted, Rejected { code: -1003 }]; the order rests, the core's lot done = true
+   the fill that follows: Filled { px: 4318700000000, qty: 4000000, maker: false }
+question refused -1001: heard [Accepted, Rejected { code: -1001 }]; the order rests, the core's lot done = true
+   the fill that follows: Filled { px: 4318700000000, qty: 4000000, maker: false }
+question refused -1008: heard [Accepted, Rejected { code: -1008 }]; the order rests, the core's lot done = true
+   the fill that follows: Filled { px: 4318700000000, qty: 4000000, maker: false }
+question refused -1021: heard [Accepted, Rejected { code: -1021 }]; the order rests, the core's lot done = true
+   the fill that follows: Filled { px: 4318700000000, qty: 4000000, maker: false }
+cancel refused -1003 3 times in 111 ms: the core's lot done = true, the order rests
+open orders after a restart: Foreign { coin: Some(Coin(0)), client: Some(ClientId { start: 6, n: 5 }) }
+this run's cancel of number 5: {"id":"x5","method":"order.cancel","params":{"apiKey":"MADEUPKEY","origClientOrderId":"r7-5","symbol":"BTCUSDT","timestamp":1,"signature":"26ced7a57c363b1d67b49405413101c063905871cfc6ba5b8ba5c4164bdfbf21"}}
+a second writer with the old start: {"id":"x5","method":"order.cancel","params":{"apiKey":"MADEUPKEY","origClientOrderId":"r6-5","symbol":"BTCUSDT","timestamp":1,"signature":"0276d128d4d5d9a1dd215d0c4c6c2d300b501ba99c47924de3ef154cb216db33"}}
+   its reply, while this run's own number 5 rests: ["Answer(Answer { id: OrderId(5), stamp_ms: 1702555534500, said: Cancelled { left: 6000000 } })"]
+8 s of 250 orders a second, half exits: entries out 124, held 873; exits out 1003, held 0; 1127 of the exchange's 300
+one event's order of sending, true = the entry: [false, false, false, true]
+币安人生USDT: false
+龙虾USDT: false
+1000SHIBUSDT: true
+BTCUSDT_270326: true
+BTCUSD\u0054: false
+龙虾USDT: ["Foreign { coin: None, client: Some(ClientId { start: 7, n: 5 }) }"]
+\u9f99\u867eUSDT: ["Foreign { coin: None, client: Some(ClientId { start: 7, n: 5 }) }"]
+BTC\u0055SDT: ["Foreign { coin: None, client: Some(ClientId { start: 7, n: 5 }) }"]
+cancel   Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Refused })
+      [-5022]
+cancel   Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Rejected { code: c } })
+      [-1001, -1002, -1008, -1010, -1013, -1015, -1016, -1099, -2010, -2011, -2013, -2017, -2022, -2023, -2025, -4087, -4088, -4118, -4131, -4164, -4189, -4192, -4401, -5028]
+cancel   Ask(OrderId(5))
+      [-1000, -1006, -1007, -4116]
+cancel   Stop(c) + Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Rejected { code: c } })
+      [-1003, -1021, -1022, -2014, -2015, -2018, -2019, -4061, -4400]
+place    Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Refused })
+      [-5022]
+place    Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Rejected { code: c } })
+      [-1001, -1002, -1008, -1010, -1013, -1015, -1016, -1099, -2010, -2011, -2013, -2017, -2022, -2023, -2025, -4087, -4088, -4118, -4131, -4164, -4189, -4192, -4401, -5028]
+place    Ask(OrderId(5))
+      [-1000, -1006, -1007, -4116]
+place    Stop(c) + Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Rejected { code: c } })
+      [-1003, -1021, -1022, -2014, -2015, -2018, -2019, -4061, -4400]
+question Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Refused })
+      [-5022]
+question Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Rejected { code: c } })
+      [-1001, -1002, -1008, -1010, -1013, -1015, -1016, -1099, -2010, -2011, -2017, -2022, -2023, -2025, -4087, -4088, -4118, -4131, -4164, -4189, -4192, -4401, -5028]
+question Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Unknown })
+      [-2013]
+question Ask(OrderId(5))
+      [-1000, -1006, -1007, -4116]
+question Stop(c) + Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Rejected { code: c } })
+      [-1003, -1021, -1022, -2014, -2015, -2018, -2019, -4061, -4400]
+{"id":"n5","status":408} -> ["Broken"]
+{"id":"n5","status":408,"error":{"code":-1,"msg":"timeout"}} -> ["Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Rejected { code: -1 } })"]
+{"id":"n5","status":504,"error":{"code":-1010,"msg":"x"}} -> ["Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Rejected { code: -1010 } })"]
+{"id":"n5","status":503,"error":{"code":0,"msg":"Unknown error, please check your request or try again later."}} -> ["Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Rejected { code: 0 } })"]
+{"id":"n5","status":503,"error":{"msg":"Unknown error, please check your request or try again later."}} -> ["Ask(OrderId(5))"]
+{"id":"l","status":400,"error":{"code":-4056,"msg":"Invalid api key type."}} -> []
+{"id":"s","status":503,"error":{"code":-1001,"msg":"x"}} -> []
+{"id":"p","status":408,"error":{"code":-1007,"msg":"x"}} -> []
+{"id":"n5","status":200,"result":{"orderId":1}} -> ["Broken"]
+NEW, then -1001 to the place: ["Answer(Answer { id: OrderId(5), stamp_ms: 1568879465651, said: Accepted })"] ["Answer(Answer { id: OrderId(5), stamp_ms: 999, said: Rejected { code: -1001 } })"]
+state: ["Answer(Answer { id: OrderId(5), stamp_ms: 1702555534480, said: State { filled: 4000000, left: 6000000, px: 4318700000000, open: true } })"]
+a second trade of the state's ms from the list: []
+death, then an older state: ["Answer(Answer { id: OrderId(5), stamp_ms: 1568879465651, said: Cancelled { left: 6000000 } })"] ["Answer(Answer { id: OrderId(5), stamp_ms: 1702555534480, said: State { filled: 4000000, left: 6000000, px: 4318700000000, open: true } })"]
+question, status missing: ["Answer(Answer { id: OrderId(5), stamp_ms: 1702555534480, said: State { filled: 4000000, left: 6000000, px: 4318700000000, open: true } })"]
+question, status unheard of: ["Answer(Answer { id: OrderId(5), stamp_ms: 1702555534480, said: State { filled: 4000000, left: 6000000, px: 4318700000000, open: true } })"]
+place, status missing: ["Answer(Answer { id: OrderId(5), stamp_ms: 1702555534435, said: Accepted })"]
+event, x missing: []
+event, x unheard of: []
+2000 fills, each told once: 2000; the last 1 000 asked again, told a second time: 0
+6000 fills, each told once: 6000; the last 1 000 asked again, told a second time: 0
+8000 fills, each told once: 8000; the last 1 000 asked again, told a second time: 0
+12000 fills, each told once: 12000; the last 1 000 asked again, told a second time: 0
+20000 fills, each told once: 20000; the last 1 000 asked again, told a second time: 0
+single cuts 1115788: a number told after 49840; another number: 315 cut digits of one number, 10590 joined two places, by what was told: {"Cancelled": 57, "Filled": 13, "Position": 10422, "State": 98}
+two roads: 317115 runs, each fact at most once in all, each fill of a run without a question told exactly once
+   accepted never told though a NEW or the place's reply came: 876 (a trade or the death was first)
+   a question's reply that says open after the death was told: 67068; with fewer coins than told: 51030
+random cuts, flips and joins 3000000: no panic, 11829755 things heard

@@ -106,7 +106,7 @@ SRC=$B/src-srv$SL
 rm -rf "$SRC" && mv "$PRE" "$SRC" && cd "$SRC" || exit 70
 # E-011: tar хранит mtime файлов, cargo считает крейт свежим, если исходники не новее прежней сборки в общем target, —
 # результат должен зависеть только от содержимого дерева: исходникам своего крейта mtime = сейчас
-find src looks -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e "$f" ] && touch "$f"; done   # touch без проверки создал бы пустой build.rs
+find src looks bot -name '*.rs' -exec touch {} + 2>/dev/null; for f in build.rs Cargo.toml; do [ -e "$f" ] && touch "$f"; done   # touch без проверки создал бы пустой build.rs
 echo "rbuild: слот ${SL:-1}, ядер $JOBS (сосед $([ $ALONE = 1 ] && echo свободен || echo занят)), свободно ${FREE}G, target $(du -sm "$SLOT_TGT" 2>/dev/null | cut -f1) МБ"
 OUT=$B/out-srv$SL.log
 START=$(date +%s.%N)

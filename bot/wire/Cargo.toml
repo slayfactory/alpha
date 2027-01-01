@@ -1,0 +1,11 @@
+[package]
+name = "alpha-bot-wire"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91.1"
+
+# TK-1129: the bot's mouth - the core's `Act`s as Binance's messages and Binance's messages as the core's `Answer`s. No socket, no thread, no
+# clock of its own: bytes in, bytes out. What the exchange's documentation says is on `kb/task/TK-1129/wire.md`.
+[dependencies]
+alpha-bot = { path = ".." }
+ring = "0.17"

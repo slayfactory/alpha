@@ -1,0 +1,27 @@
+[package]
+name = "alpha-bot-live"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.91.1"
+
+# TK-1129: the bot's ears on the exchange and the program that carries the core (`alpha-bot`). Linux only (kernel receive stamps,
+# thread pinning): a workspace member outside `default-members`; the job `live` of `gc.yml` builds, lints and tests it.
+[features]
+probe = ["alpha-bot-net/probe"]
+
+[dependencies]
+alpha-bot = { path = ".." }
+alpha-bot-hands = { path = "../hands" }
+alpha-bot-wire = { path = "../wire" }
+alpha-bot-net = { path = "../net" }
+libc = "0.2"
+libdeflater = "1"
+ring = "0.17"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde_json = "1"
+webpki-roots = "1"
+
+[dev-dependencies]
+# the whole path's tests: the joined program beside the safety program
+alpha-bot-guard = { path = "../guard" }
+rcgen = { version = "0.13", default-features = false, features = ["crypto", "pem", "ring"] }

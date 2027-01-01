@@ -1,0 +1,468 @@
+//! The third thread: makes and replaces connections, reads `exchangeInfo`, measures the clock against the exchange.
+//!
+//! A connection is replaced before it must be: a new one is subscribed while the old one reads, and the first thread drops the
+//! old one when the new one has shown a print. The exchange cuts a connection at 24 hours; ours are renewed a little before,
+//! each at its own hour.
+
+use crate::address::Address;
+use crate::clock::date_of_day;
+use crate::clock::now_ns;
+use crate::clock::DAY_MS;
+use crate::conn::Conn;
+use crate::engine::{Cmd, Shared};
+use crate::pack;
+use crate::parse::fixed;
+use crate::sound::{keep, Trip};
+use alpha_bot::types::{usd_of, Px, Qty, Usd, E8};
+use std::cell::Cell;
+use std::collections::HashMap;
+use std::io;
+use std::path::PathBuf;
+use std::sync::atomic::Ordering::Relaxed;
+use std::sync::mpsc::{Sender, SyncSender};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+/// Streams in one `SUBSCRIBE` message; the pause after it keeps under 10 messages a second.
+const BATCH: usize = 200;
+const BATCH_PAUSE: Duration = Duration::from_millis(250);
+/// Streams one connection may carry.
+pub const MAX_STREAMS: usize = 1024;
+/// A connection is renewed at this age, the next slot half an hour earlier.
+const RENEW: Duration = Duration::from_secs(23 * 3600);
+const STAGGER: Duration = Duration::from_secs(1800);
+
+/// Perpetual contracts have their delivery date far in the future; a real one is a settlement date (spec 16A.4).
+const NO_SETTLEMENT_MS: i64 = 4_000_000_000_000;
+/// `exchangeInfo` is read again this often.
+const LIST_EVERY: Duration = Duration::from_secs(600);
+
+/// A contract as `exchangeInfo` describes it, in 1e-8.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Contract {
+    pub name: String,
+    pub tick: Px,
+    pub lot: Qty,
+    pub min_usd: Usd,
+    /// The most coins one market order may carry (`MARKET_LOT_SIZE`).
+    pub market_max: Qty,
+    /// The price is in dollars (a dollar stablecoin). The core counts its sizes in dollars, so no other quote is traded.
+    pub dollar: bool,
+    pub quote: String,
+    /// The first trade's time (`onboardDate`).
+    pub onboard_ms: i64,
+    /// `TRADING` with no settlement date, at the last reading.
+    pub trading: bool,
+    /// A perpetual on a crypto coin, quoted in USDT, and not `LYNUSDT`: the only ones traded (В-175, В-356).
+    pub crypto: bool,
+}
+
+const DOLLARS: [&str; 4] = ["USDT", "USDC", "USD1", "U"];
+
+/// One number of the filter of this type, 0 when there is none.
+fn filter(symbol: &serde_json::Value, kind: &str, field: &str) -> i64 {
+    symbol["filters"]
+        .as_array()
+        .and_then(|f| f.iter().find(|f| f["filterType"] == kind))
+        .and_then(|f| f[field].as_str())
+        .and_then(|v| fixed(v.as_bytes(), &mut 0))
+        .unwrap_or(0)
+}
+
+/// The contracts of `exchangeInfo` that are `TRADING` with no settlement date.
+pub fn trading(body: &[u8]) -> io::Result<Vec<Contract>> {
+    let v: serde_json::Value = serde_json::from_slice(body)?;
+    let list = v["symbols"]
+        .as_array()
+        .ok_or_else(|| io::Error::other("exchangeInfo without symbols"))?;
+    Ok(list
+        .iter()
+        .filter(|s| {
+            s["status"] == "TRADING"
+                && s["deliveryDate"]
+                    .as_i64()
+                    .is_some_and(|d| d >= NO_SETTLEMENT_MS)
+        })
+        .filter_map(|s| {
+            Some(Contract {
+                name: s["symbol"].as_str()?.to_string(),
+                tick: filter(s, "PRICE_FILTER", "tickSize"),
+                lot: filter(s, "LOT_SIZE", "stepSize"),
+                min_usd: filter(s, "MIN_NOTIONAL", "notional"),
+                market_max: filter(s, "MARKET_LOT_SIZE", "maxQty"),
+                dollar: DOLLARS.contains(&s["quoteAsset"].as_str().unwrap_or("")),
+                quote: s["quoteAsset"].as_str().unwrap_or("").to_string(),
+                onboard_ms: s["onboardDate"].as_i64().unwrap_or(0),
+                trading: true,
+                crypto: s["contractType"] == "PERPETUAL"
+                    && s["underlyingType"] == "COIN"
+                    && s["quoteAsset"] == "USDT"
+                    && s["symbol"] != "LYNUSDT",
+            })
+        })
+        .collect())
+}
+
+pub fn list(address: &Address) -> io::Result<Vec<Contract>> {
+    trading(&address.rest()?.ok("/fapi/v1/exchangeInfo")?)
+}
+
+/// Contracts whose largest market order is under `usd` at the last price: (name, the dollars it can carry).
+pub fn small_market_lot(address: &Address, usd: Usd) -> io::Result<(usize, Vec<(String, Usd)>)> {
+    let mut c = address.rest()?;
+    let contracts = trading(&c.ok("/fapi/v1/exchangeInfo")?)?;
+    let v: serde_json::Value = serde_json::from_slice(&c.ok("/fapi/v1/ticker/price")?)?;
+    let prices: HashMap<&str, Px> = v
+        .as_array()
+        .ok_or_else(|| io::Error::other("prices are not a list"))?
+        .iter()
+        .filter_map(|p| {
+            let px = fixed(p["price"].as_str()?.as_bytes(), &mut 0)?;
+            Some((p["symbol"].as_str()?, px))
+        })
+        .collect();
+    let small = contracts
+        .iter()
+        .filter_map(|k| {
+            let mut px = *prices.get(k.name.as_str())?;
+            if !k.dollar {
+                let rate = *prices.get(format!("{}USDT", k.quote).as_str())?;
+                px = (i128::from(px) * i128::from(rate) / i128::from(E8)) as Px;
+            }
+            let most = usd_of(px, k.market_max);
+            (most < usd).then(|| (k.name.clone(), most))
+        })
+        .collect();
+    Ok((contracts.len(), small))
+}
+
+/// Lays a new reading beside the table: a coin keeps its index, one no longer in the reading stops trading. The new names,
+/// and did anything change.
+pub fn relist(table: &mut Vec<Contract>, now: Vec<Contract>) -> (Vec<String>, bool) {
+    let mut now: HashMap<String, Contract> = now.into_iter().map(|c| (c.name.clone(), c)).collect();
+    let mut changed = false;
+    for c in table.iter_mut() {
+        let new = now.remove(&c.name).unwrap_or_else(|| Contract {
+            trading: false,
+            ..c.clone()
+        });
+        changed |= new != *c;
+        *c = new;
+    }
+    let mut added: Vec<Contract> = now.into_values().collect();
+    added.sort_by(|a, b| a.name.cmp(&b.name));
+    let names: Vec<String> = added.iter().map(|c| c.name.clone()).collect();
+    changed |= !added.is_empty();
+    table.extend(added);
+    (names, changed)
+}
+
+/// (exchange's clock minus ours, the round trip it was read on), ns: the best of five requests on one connection.
+pub fn offset(address: &Address) -> io::Result<(i64, i64)> {
+    let mut c = address.rest()?;
+    c.ok("/fapi/v1/time")?;
+    let mut best = (0, i64::MAX);
+    for _ in 0..5 {
+        let t0 = now_ns();
+        let body = c.ok("/fapi/v1/time")?;
+        let t1 = now_ns();
+        let v: serde_json::Value = serde_json::from_slice(&body)?;
+        let server = v["serverTime"]
+            .as_i64()
+            .ok_or_else(|| io::Error::other("no serverTime"))?;
+        if t1 - t0 < best.1 {
+            // The server cuts its clock to the millisecond: the middle of it is half a ms later.
+            best = (server * 1_000_000 + 500_000 - (t0 + t1) / 2, t1 - t0);
+        }
+    }
+    Ok(best)
+}
+
+/// A connection with the raw-trade stream of every name, ready to be read.
+pub fn link(address: &Address, names: &[String]) -> io::Result<Box<Conn>> {
+    if names.len() > MAX_STREAMS {
+        return Err(io::Error::other(format!(
+            "{} coins do not fit one connection of {MAX_STREAMS} streams: split them",
+            names.len()
+        )));
+    }
+    let mut conn = Box::new(Conn::open(
+        &address.stream.0,
+        address.stream.1,
+        "/public/stream",
+        address.tls.clone(),
+        true,
+    )?);
+    for (i, chunk) in names.chunks(BATCH).enumerate() {
+        let params: Vec<String> = chunk
+            .iter()
+            .map(|s| format!("{}@trade", s.to_lowercase()))
+            .collect();
+        let message = serde_json::json!({"method": "SUBSCRIBE", "params": params, "id": i + 1});
+        conn.send_text(&message.to_string())?;
+        // Prints of the batches already asked for come meanwhile: read and dropped, the other connection carries them.
+        let until = Instant::now() + BATCH_PAUSE;
+        let mut refused = None;
+        while Instant::now() < until {
+            let came = conn.poll(|text, _| {
+                if text.starts_with(b"{\"error\"") {
+                    refused = Some(String::from_utf8_lossy(text).into_owned());
+                }
+            })?;
+            if !came {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        }
+        if let Some(e) = refused {
+            return Err(io::Error::other(e));
+        }
+    }
+    Ok(conn)
+}
+
+pub struct Slow {
+    pub address: Address,
+    /// The coin table, in the order of the indexes; the past's thread reads it.
+    pub contracts: Arc<Mutex<Vec<Contract>>>,
+    pub names: Vec<String>,
+    pub conns: usize,
+    pub shared: Arc<Shared>,
+    pub cmds: SyncSender<Cmd>,
+    pub disk_names: Sender<String>,
+    /// The offset in use, by the round trip it was read on.
+    pub best: Cell<Option<Trip>>,
+    /// The record's directory.
+    pub record: PathBuf,
+}
+
+impl Slow {
+    fn open(&self, slot: usize) -> bool {
+        match link(&self.address, &self.names) {
+            Ok(conn) => self.cmds.send(Cmd::Link { slot, conn }).is_ok(),
+            Err(e) => {
+                eprintln!("connection {slot}: {e}");
+                false
+            }
+        }
+    }
+
+    fn clock(&self) {
+        match offset(&self.address) {
+            Ok((o, rtt)) => {
+                let limit = self.shared.rtt_limit_ns.load(Relaxed);
+                // the dry form judges the gate and holds nothing: it keeps its own offset whatever the trip
+                let judged_only = self.shared.judged_only.load(Relaxed);
+                if judged_only {
+                    self.shared.offset_ns.store(o, Relaxed);
+                }
+                if limit > 0 && rtt >= limit {
+                    // the last one from a short round trip stays
+                    eprintln!("clock: round trip {:.2} ms, not taken", rtt as f64 / 1e6);
+                    return;
+                }
+                let new = Trip {
+                    offset_ns: o,
+                    rtt_ns: rtt,
+                    at_ns: now_ns(),
+                };
+                let (used, read_now) = keep(self.best.get(), new);
+                self.best.set(Some(used));
+                if !judged_only {
+                    self.shared.offset_ns.store(used.offset_ns, Relaxed);
+                }
+                self.shared.clock_error_ns.store(used.rtt_ns / 2, Relaxed);
+                if read_now {
+                    self.shared.offset_at_ns.store(new.at_ns, Relaxed);
+                }
+                eprintln!(
+                    "clock offset {:.2} ms (round trip {:.2} ms){}",
+                    used.offset_ns as f64 / 1e6,
+                    used.rtt_ns as f64 / 1e6,
+                    if used == new { "" } else { ", kept" }
+                );
+            }
+            Err(e) => eprintln!("clock: {e}"),
+        }
+    }
+
+    /// Reads `exchangeInfo` again; `true` = a new listing.
+    fn listings(&mut self) -> bool {
+        let new = match list(&self.address) {
+            Ok(now) => now,
+            Err(e) => {
+                eprintln!("exchangeInfo: {e}");
+                return false;
+            }
+        };
+        let (added, changed) = match self.contracts.lock() {
+            Ok(mut table) => relist(&mut table, new),
+            Err(_) => return false,
+        };
+        for name in &added {
+            eprintln!("new listing {name}");
+            let _ = self.cmds.send(Cmd::Coin(name.as_bytes().to_vec()));
+            let _ = self.disk_names.send(name.clone());
+            self.names.push(name.clone());
+        }
+        if changed {
+            // after the new coins have their places
+            self.shared.listed.fetch_add(1, Relaxed);
+        }
+        !added.is_empty()
+    }
+
+    /// Once a day, the exchange's public tick of each coin, for the comparison to hold its names to.
+    fn ticks(&self) {
+        let today = now_ns().div_euclid(DAY_MS * 1_000_000);
+        let file = self
+            .record
+            .join(format!("ticks-{}.tsv", date_of_day(today)));
+        if file.exists() {
+            return;
+        }
+        let saved = list(&self.address).and_then(|contracts| {
+            let rows: String = contracts
+                .iter()
+                .map(|c| format!("{}\t{}\n", c.name, c.tick))
+                .collect();
+            let tmp = self.record.join("ticks.tmp");
+            std::fs::write(&tmp, rows)?;
+            std::fs::rename(&tmp, &file)
+        });
+        if let Err(e) = saved {
+            eprintln!("the day's ticks not saved: {e}");
+        }
+    }
+
+    /// The oldest day of sends that is due, packed on a thread of its own: it takes seconds, and the clock and the connections
+    /// wait for none of them.
+    fn pack(&self) {
+        let today = now_ns().div_euclid(DAY_MS * 1_000_000);
+        pack::in_background(self.record.clone(), today);
+    }
+
+    /// Until `shared.stop` or `until`.
+    pub fn run(mut self, until: Option<Instant>) {
+        self.clock();
+        let mut born: Vec<Option<Instant>> = vec![None; self.conns];
+        self.shared.want.fetch_or((1 << self.conns) - 1, Relaxed);
+        let (mut clock_at, mut list_at) = (Instant::now(), Instant::now());
+        while !self.shared.stop.load(Relaxed) && until.is_none_or(|u| Instant::now() < u) {
+            let want = self.shared.want.swap(0, Relaxed);
+            for (slot, born) in born.iter_mut().enumerate() {
+                let age = RENEW.saturating_sub(STAGGER * slot as u32);
+                if want & (1 << slot) != 0 || born.is_some_and(|b| b.elapsed() > age) {
+                    if self.open(slot) {
+                        *born = Some(Instant::now());
+                    } else {
+                        self.shared.want.fetch_or(1 << slot, Relaxed);
+                        std::thread::sleep(Duration::from_secs(1));
+                    }
+                }
+            }
+            if clock_at.elapsed() > Duration::from_secs(60) {
+                clock_at = Instant::now();
+                self.clock();
+                self.pack();
+                self.ticks();
+            }
+            if list_at.elapsed() > LIST_EVERY {
+                list_at = Instant::now();
+                if self.listings() {
+                    self.shared.want.fetch_or((1 << self.conns) - 1, Relaxed);
+                }
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_reading_keeps_the_places() {
+        let coin = |name: &str, tick| Contract {
+            name: name.into(),
+            tick,
+            lot: 1,
+            min_usd: 1,
+            market_max: 1,
+            dollar: true,
+            quote: "USDT".into(),
+            onboard_ms: 0,
+            trading: true,
+            crypto: true,
+        };
+        let mut table = vec![coin("AUSDT", 10), coin("BUSDT", 10)];
+        let same = table.clone();
+        assert_eq!(relist(&mut table, same), (Vec::new(), false));
+        let (added, changed) = relist(&mut table, vec![coin("CUSDT", 1), coin("BUSDT", 100)]);
+        assert_eq!((added, changed), (vec!["CUSDT".to_string()], true));
+        let got: Vec<_> = table
+            .iter()
+            .map(|c| (&*c.name, c.tick, c.trading))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("AUSDT", 10, false),
+                ("BUSDT", 100, true),
+                ("CUSDT", 1, true)
+            ]
+        );
+    }
+
+    #[test]
+    fn only_a_crypto_perpetual_in_usdt_is_traded() {
+        let one = |name: &str, kind: &str, under: &str, quote: &str| {
+            format!(
+                r#"{{"symbol":"{name}","contractType":"{kind}","underlyingType":"{under}","quoteAsset":"{quote}","status":"TRADING","deliveryDate":4133404800000}}"#
+            )
+        };
+        let body = format!(
+            r#"{{"symbols":[{},{},{},{},{}]}}"#,
+            one("AUSDT", "PERPETUAL", "COIN", "USDT"),
+            one("LYNUSDT", "PERPETUAL", "COIN", "USDT"),
+            one("AUSDC", "PERPETUAL", "COIN", "USDC"),
+            one("BTCDOMUSDT", "PERPETUAL", "INDEX", "USDT"),
+            one("TSLAUSDT", "TRADIFI_PERPETUAL", "EQUITY", "USDT"),
+        );
+        let got: Vec<_> = trading(body.as_bytes())
+            .unwrap()
+            .into_iter()
+            .map(|c| (c.name, c.crypto))
+            .collect();
+        assert_eq!(got.len(), 5, "all are fed");
+        assert!(got
+            .iter()
+            .all(|(name, crypto)| *crypto == (name == "AUSDT")));
+    }
+
+    #[test]
+    fn trading_without_a_settlement_date() {
+        let body = br#"{"symbols":[
+            {"symbol":"AUSDT","quoteAsset":"USDT","status":"TRADING","deliveryDate":4133404800000,"filters":[
+                {"filterType":"PRICE_FILTER","tickSize":"0.10"},{"filterType":"LOT_SIZE","stepSize":"0.001"},
+                {"filterType":"MIN_NOTIONAL","notional":"5"},{"filterType":"MARKET_LOT_SIZE","maxQty":"120"}]},
+            {"symbol":"BUSDT","status":"SETTLING","deliveryDate":4133404800000},
+            {"symbol":"CUSDT","status":"TRADING","deliveryDate":1813910400000}]}"#;
+        let got = trading(body).unwrap();
+        assert_eq!(
+            got,
+            [Contract {
+                name: "AUSDT".into(),
+                tick: 10_000_000,
+                lot: 100_000,
+                min_usd: 500_000_000,
+                market_max: 12_000_000_000,
+                dollar: true,
+                quote: "USDT".into(),
+                onboard_ms: 0,
+                trading: true,
+                crypto: false
+            }]
+        );
+    }
+}

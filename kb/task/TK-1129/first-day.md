@@ -1,0 +1,62 @@
+# TK-1129: the first day on a real account
+
+**Machine:** Linux, 2 cores or more (one is the bot's: `--spin --cpu 1`), clock kept by `chrony`, a fixed public address.
+**Nothing else runs on the bot's machine:** beside other work `--spin` is the slower one (pauses up to 50 ms).
+
+**Key:** made on the machine, only the public half leaves it. Rights: futures only, **no withdrawal**, bound to the machine's
+address, self-generated **Ed25519** (`session.logon` takes no other).
+`openssl genpkey -algorithm ed25519 -out ed.pem; openssl pkey -in ed.pem -pubout` (that text goes to the exchange), then
+`( echo APIKEY; cat ed.pem ) > bot.key; chmod 600 bot.key; rm ed.pem`.
+
+**Account:** a sub-account with 100 USDT in USD-M futures, made by hand. Hedge mode and **10x, cross on every coin** are set by
+`prepare` (step 5); a coin whose maximum is under 10x is not traded. The live bot reads `symbolConfig` and the brackets: a coin that is otherwise takes
+no entry (one `Mode(coin)` alarm), the others do; a new listing comes with the exchange's default and passes the same check before its
+first trade (run `prepare` again for it, the bot stopped).
+
+**Commands, from an empty machine:**
+1. `apt install build-essential git curl chrony`, rustup; `git clone`; `cargo build --release -p alpha-bot-live -p alpha-bot-guard`.
+2. `settings`: `order_usd 20`, `max_out_usd 420` (step (b) of the ladder: 16 entries resting and 5 orders of open lots), `api`, `stream`, `rest`, `archive` (each `name:port`, the four hosts of the
+   exchange's USD-M documentation), `guard /home/bot/guard.sock`.
+3. The safety program, in its own terminal, kept running: `ALPHA_BINANCE_KEY_FILE=bot.key ./alpha-bot-guard /home/bot/guard.sock /home/bot/guard.mark 500` (the last: the
+   room in $ it lets the bot hold).
+   **Every end of the drill or of the bot fires it** (the pulse stops): it sells what is held and its mark stands. So before the
+   next command of steps 6 - 8, stop it (Ctrl-C) and start it again with `--clear-the-fired-mark` added. After a firing in live
+   trading do that only once a man has looked at the account.
+4. No key, no order: `./alpha-bot-live run --dir dry --spin --settings settings` (step (a); with the settings the sizes are the
+   flat 20 $). Ctrl-C ends it. A live run is never given a directory of a dry one: their rows would be in one file.
+5. The account: `./alpha-bot-live prepare --settings settings --key bot.key --send-orders-to-the-real-exchange`. It sends no
+   order; it prints each change and each refusal. A refused hedge mode stops it (open orders or positions: close them).
+6. The drill, one quiet coin: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --dir drill
+   --send-orders-to-the-real-exchange`. Each step says «as written»; the first «DIFFERENT» stops with all cancelled and closed. At
+   most 45 $ out. It also shows what rests on the exchange for a dead bot: (ix) the `STOP_MARKET` of each side, 10 % off, in the
+   exchange's own list; (x) a `countdownCancelAll` let run out: the resting order goes, the stop stays; (xi) flat, no stop left.
+   Whether the real countdown leaves the stop alone is known only from this run. Everything said is in `drill/drill-*.log`.
+   **Then stop the safety program and start it with `--clear-the-fired-mark`.**
+7. Kill and restart. In one line. `--leave-a-lot` sends no pulse, so no safety program sells that long: until the start of the
+   next command only its stop, 10 % off, holds it. The line kills the safety program to start it with a cleared mark: `./alpha-bot-live drill --settings settings --key bot.key --coin SYMBOL --leave-a-lot --dir leave
+   --send-orders-to-the-real-exchange; pkill -KILL -x alpha-bot-guard`. A long of 20 $ stays open with its stop. Start the safety
+   program with `--clear-the-fired-mark`, then `./alpha-bot-live run --live --spin --dir leave --settings settings --key bot.key
+   --send-orders-to-the-real-exchange`. Look at the account: the start hands the long to the core, which sells it (rows
+   `market restart`). Ctrl-C within a few minutes (no entry goes before 17 minutes of warm-up).
+8. The first 20 $ orders: start the safety program with `--clear-the-fired-mark`, then the command of 7 with `--dir live`.
+
+**Stop everything, one command:** `pkill -KILL -x alpha-bot-live` — the safety program cancels and sells within a second of the
+silence. It must be running and have heard the bot. If it is not: «cancel all» and «close all» on the exchange by hand.
+
+**Alarms** (`live/events-*.log` and the terminal):
+- `Fired` / guard `Fired(Silence | Over | Unknown)`: the safety program sold all (no pulse; over 500 $ held; a coin the bot did not
+  name). Nothing more is sent. Look at the account, then start both anew.
+- guard `Failing(..)`: its own requests fail: it cannot protect; the bot opens nothing while it says so.
+- `Fenced`: the bot stalled, or the safety program is gone: no new order until it answers (once at every start is normal).
+- `Stop(code)`: the exchange gave a code after which nothing is opened. `Foreign`: an order or fill the bot did not make.
+- `Differs`: the account is not what the state file or the bot's count says: nothing is opened until they agree. An account that
+  is flat with no order settles itself; else settle it by hand.
+- `NotOurs` (trades the state file has not seen; `--accept-trades-not-in-the-state-file` takes them): nothing is sent, the program
+  ends. `Mode(coin)` (leverage or margin of this coin and maybe others): no entry in them. `Leftover(coin)`: a coin of before the start still held, the guard will sell.
+  `Unguarded(coin)`: the exchange would not take its resting stop. `Clock`: the time is not known within 2 ms.
+- `Lost(0 | 1 | 2)`: an order connection or the account's stream dropped; it is made again.
+- `Unsendable`, `Unreadable`, `Spilt`, `Disk` («the state is not on disk»): the bot's own fault: stop, keep the logs, do not restart
+  before it is understood.
+
+**Not known until now:** whether a close under 5 $ is taken in hedge mode (step (vi) answers it; «DIFFERENT» there is a finding,
+not a fault of the drill); the shapes of `symbolConfig` and `balance` are read as the documentation writes them.
