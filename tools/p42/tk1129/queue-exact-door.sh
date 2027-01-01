@@ -37,13 +37,13 @@ run() {
   piece 03 20513 20543 fj-2026-03
   piece 04 20544 20573 fj-2026-04
   piece 10 20727 20757 oct-2026-10
-  piece 05 20574 20604
-  piece 06 20605 20634
-  piece 07 20635 20665
+  piece 05 20574 20604 fj-2026-05
+  piece 06 20605 20634 fj-2026-06
+  piece 07 20635 20665 fj-2026-07
   piece 08 20666 20696
   piece 09 20697 20726
-  piece 11 20758 20787
-  piece 12a 20788 20805
+  piece 11 20758 20787 oct-2026-11
+  piece 12a 20788 20805 oct-2026-12
   piece 12b 20806 20818
 }
 
@@ -73,7 +73,7 @@ rows() {
     deal feb-jul $set 02 03 04 05 06 07
     deal oct-18dec $set 10 11 12a
   done
-  for set in h hm; do deal exact $set 02 03 04 10; done
+  for set in h hm; do deal exact $set 02 03 04 05 06 07 10 11 12a; done
   cat $O/p*/count-*.tsv > $O/count.tsv
   for a in lim1 lim9 leg1 leg2 leg3 mkt1 rules; do $W/xdoor top $a $O/p*/usd-*.tsv; done > $O/top.tsv
   # the control: the model's lots at a constant 8 ms against `xstop s1`'s stored tables, line by line
