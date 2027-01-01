@@ -10,6 +10,10 @@ use serde_json::Value;
 use crate::parse::fixed;
 use crate::preflight::Held;
 
+/// Binance's fees, millionths (`bot/src/exits.rs`).
+const MAKER_PPM: i128 = 140;
+const TAKER_PPM: i128 = 350;
+
 /// One order's sales of coins the state still held.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Gone {
@@ -20,7 +24,7 @@ pub struct Gone {
     /// The average.
     pub px: Px,
     pub qty: Qty,
-    /// Realized by the exchange's count, less its commission.
+    /// Realized by the exchange's count, less both commissions.
     pub usd: Usd,
     /// `guard`, `stop`, `bot` (an order of the bot's) or `unknown`.
     pub by: &'static str,
@@ -30,6 +34,10 @@ fn number(v: &Value) -> Option<i64> {
     let text = v.as_str()?;
     let size = fixed(text.trim_start_matches('-').as_bytes(), &mut 0)?;
     Some(if text.starts_with('-') { -size } else { size })
+}
+
+fn share(usd: i128, ppm: i128) -> i64 {
+    i64::try_from(usd * ppm / 1_000_000).unwrap_or(0)
 }
 
 /// `get` asks one signed `GET`.
@@ -77,7 +85,12 @@ pub fn sold(
             let field =
                 |k: &str| number(&row[k]).ok_or_else(|| format!("account: a trade without {k}"));
             let (px, qty) = (field("price")?, field("qty")?);
-            let usd = field("realizedPnl")?.saturating_sub(field("commission")?);
+            // A commission taken in BNB is no count of $: the taker's rate then, no cheaper than what is taken.
+            let fee = match row["commissionAsset"].as_str() {
+                Some("USDT") => field("commission")?,
+                _ => share(i128::from(px) * i128::from(qty) / i128::from(E8), TAKER_PPM),
+            };
+            let usd = field("realizedPnl")?.saturating_sub(fee);
             let ms = row["time"]
                 .as_i64()
                 .ok_or("account: a trade without time")?;
@@ -113,6 +126,10 @@ pub fn sold(
             if missing <= 0 {
                 break;
             }
+            // the entry's commission of the coins counted here, at the maker's rate as the bot counts its own lots
+            let paid_in = i128::from(kept.cost) * i128::from(gone.qty.min(missing))
+                / i128::from(kept.qty.max(1));
+            gone.usd = gone.usd.saturating_sub(share(paid_in, MAKER_PPM));
             missing -= gone.qty;
             gone.px = i64::try_from(paid * i128::from(E8) / i128::from(gone.qty.max(1)))
                 .unwrap_or(gone.px);
@@ -168,13 +185,13 @@ mod tests {
         }
         let trades = serde_json::json!([
             // an earlier lot's sale, older than the 30 missing
-            {"positionSide":"LONG","side":"SELL","price":"9","qty":"5","realizedPnl":"99","commission":"0","time":600,"orderId":1},
-            {"positionSide":"LONG","side":"SELL","price":"1.8","qty":"10","realizedPnl":"-2","commission":"0.01","time":700,"orderId":2},
-            {"positionSide":"LONG","side":"SELL","price":"1.9","qty":"10","realizedPnl":"-1","commission":"0.01","time":701,"orderId":2},
-            {"positionSide":"LONG","side":"SELL","price":"1.7","qty":"10","realizedPnl":"-3","commission":"0.01","time":800,"orderId":3},
+            {"positionSide":"LONG","side":"SELL","price":"9","qty":"5","realizedPnl":"99","commission":"0","commissionAsset":"USDT","time":600,"orderId":1},
+            {"positionSide":"LONG","side":"SELL","price":"1.8","qty":"10","realizedPnl":"-2","commission":"0.01","commissionAsset":"USDT","time":700,"orderId":2},
+            {"positionSide":"LONG","side":"SELL","price":"1.9","qty":"10","realizedPnl":"-1","commission":"0.01","commissionAsset":"USDT","time":701,"orderId":2},
+            {"positionSide":"LONG","side":"SELL","price":"1.7","qty":"10","realizedPnl":"-3","commission":"0.00001","commissionAsset":"BNB","time":800,"orderId":3},
             // an entry and the other side
-            {"positionSide":"LONG","side":"BUY","price":"2","qty":"30","realizedPnl":"0","commission":"0.01","time":900,"orderId":4},
-            {"positionSide":"SHORT","side":"SELL","price":"2","qty":"30","realizedPnl":"0","commission":"0.01","time":900,"orderId":5}
+            {"positionSide":"LONG","side":"BUY","price":"2","qty":"30","realizedPnl":"0","commission":"0.01","commissionAsset":"USDT","time":900,"orderId":4},
+            {"positionSide":"SHORT","side":"SELL","price":"2","qty":"30","realizedPnl":"0","commission":"0.01","commissionAsset":"USDT","time":900,"orderId":5}
         ]);
         let mut asked = Vec::new();
         let mut get = |path: &[u8]| {
@@ -194,8 +211,10 @@ mod tests {
         assert_eq!(
             brief,
             [
-                ("stop", 20 * E8, 185 * E8 / 100, -302 * E8 / 100),
-                ("guard", 10 * E8, 170 * E8 / 100, -301 * E8 / 100),
+                // -2 - 0.01 - 1 - 0.01, and the entry: 40 $ of the 60 paid at 0.014 %
+                ("stop", 20 * E8, 185 * E8 / 100, -302_560_000),
+                // -3 less 17 $ sold at 0.035 % (the commission was in BNB), and 20 $ of the entry at 0.014 %
+                ("guard", 10 * E8, 170 * E8 / 100, -300_875_000),
             ]
         );
     }

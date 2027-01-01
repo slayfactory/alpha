@@ -212,6 +212,18 @@ fn quiet(times: &mut [i64]) -> bool {
 }
 
 impl Tape for StoreTape {
+    /// Read and dropped: every coin of the exchange's file is asked once, and kept days would not fit.
+    fn off_tick(&mut self, coin: &str, ms: i64, tick: i64) -> Option<i64> {
+        let day = ms.div_euclid(DAY_MS);
+        let d = load(&self.store, coin, Coin(0), day)?;
+        let off = d
+            .prints
+            .iter()
+            .filter(|p| p.t_ms >= day * DAY_MS)
+            .find(|p| p.px % tick.max(1) != 0);
+        Some(off.map_or(0, |p| p.px))
+    }
+
     fn range(&mut self, coin: &str, from: i64, to: i64) -> Option<(i64, i64)> {
         let prints = &self.day(coin, to)?.prints;
         let first = prints.partition_point(|p| p.t_ms < from);

@@ -515,6 +515,8 @@ pub struct Outcome {
     pub refused_alike: usize,
     /// Beside our replay alone: how often the 500 $ had no room for the blow, and the sends made over it all the same.
     pub room: Option<(usize, usize)>,
+    /// Beside our replay alone: (coins of the saved tick file of the day, of them held to the store's prints).
+    pub ticks: Option<(usize, usize)>,
 }
 
 impl Outcome {
@@ -553,6 +555,18 @@ impl Outcome {
         );
         if let Some((tried, over)) = self.room {
             let _ = writeln!(s, "room tried {tried} times: {over} sent over it");
+        }
+        match self.ticks {
+            Some((0, _)) => {
+                s.push_str("the exchange's tick of that day: NOT SAVED, no price is held to it\n")
+            }
+            Some((saved, held)) => {
+                let _ = writeln!(
+                    s,
+                    "the exchange's tick of that day: {saved} coins saved, {held} held to the store's prints"
+                );
+            }
+            None => {}
         }
         for (head, pick) in [("named", 0), ("not listening", 1), ("unexplained", 2)] {
             let mut by: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
@@ -670,27 +684,60 @@ impl<'a> Reader<'a> {
             return Some(Verdict::Unexplained(why));
         };
         let off = (theirs.price - r.price).abs();
-        let tick = self.record.ticks.get(&r.coin).copied();
+        let differs = || {
+            let why = "the order's price differs".to_string();
+            Some(Verdict::Unexplained(why))
+        };
+        // With the exchange's tick of the day saved the price has one right value (16A.2), however near ours another is.
+        if let Some(&tick) = self.record.ticks.get(&r.coin) {
+            return if theirs.price != toward_extreme(r.side, s.extreme, tick) {
+                let why = "the order's price: not by the exchange's tick of that day";
+                Some(Verdict::Unexplained(why.to_string()))
+            } else if off < near(r) {
+                None
+            } else if off <= r.step.max(tick) {
+                let why = "the order's price: today's tick, one step".to_string();
+                Some(Verdict::Named(why))
+            } else {
+                differs()
+            };
+        }
         // One step is today's tick only where the program says it rounds by another step, and did.
         let by_tick =
             theirs.step != r.step && theirs.price == toward_extreme(r.side, s.extreme, theirs.step);
         if off < near(r) {
             None
-        } else if off <= r.step && by_tick && tick.is_some_and(|t| t != theirs.step) {
-            let why = "the order's price: rounded by a step that is not the exchange's tick";
-            Some(Verdict::Unexplained(why.to_string()))
         } else if off <= r.step && by_tick {
-            let unsaved = if tick.is_none() {
-                ", the exchange's tick of that day not saved"
-            } else {
-                ""
-            };
-            let why = format!("the order's price: today's tick, one step{unsaved}");
-            Some(Verdict::Named(why))
+            let why = "the order's price: today's tick, one step, the exchange's tick of that day not saved";
+            Some(Verdict::Named(why.to_string()))
         } else {
-            let why = "the order's price differs".to_string();
-            Some(Verdict::Unexplained(why))
+            differs()
         }
+    }
+
+    /// The saved tick of each coin beside the store's prints of the day, another reading of the exchange than the one that wrote
+    /// the file: a print off the tick's grid says the file is wrong. A finer tick than the exchange's is not seen so.
+    fn ticks_off(&mut self, day: i64, out: &mut Outcome) {
+        let mut held = 0;
+        // the day's last ms: inside every count that has the day
+        let end = (day + 1) * DAY_MS - 1;
+        for (coin, &tick) in &self.record.ticks {
+            let Some(px) = self.tape.off_tick(coin, day * DAY_MS, tick) else {
+                continue;
+            };
+            held += 1;
+            if px > 0 {
+                let line = format!(
+                    "{coin} saved tick {}, a print at {}",
+                    rows::fixed(tick),
+                    rows::fixed(px)
+                );
+                let why = "the saved tick of the day is coarser than the exchange's prints";
+                let verdict = Verdict::Unexplained(why.to_string());
+                out.add(end, line, verdict, None, false);
+            }
+        }
+        out.ticks = Some((self.record.ticks.len(), held));
     }
 
     /// The sent $ where money is asked: of the size of 8.1 or of the flat order, a book's cut apart (`size_differs` holds that).
@@ -951,6 +998,7 @@ pub fn compare_replay(
         }
     }
     reader.only_live(&mut out, false);
+    reader.ticks_off(day, &mut out);
     let today = day * DAY_MS..(day + 1) * DAY_MS;
     for (n, k) in record.kept.iter().enumerate() {
         if reader.said.get(n).copied().unwrap_or(true) || !today.contains(&k.ms) {
@@ -1053,6 +1101,9 @@ pub fn compare_engine(
     reader.only_live(&mut out, true);
     out
 }
+
+/// Stands beside a day's named reasons in the count where the day had no tick file.
+const NO_TICKS: &str = "no tick file of the day";
 
 pub const COUNT_HEAD: &str = "date\tfrom\tbuild\tbacktest_sends\tlive_sends\tequal\tnamed\tnot_listening\tunexplained_engine\tunexplained_replay\tcounted\tnamed_by_reason\tnot_listening_by_reason";
 
@@ -1157,13 +1208,17 @@ pub fn count_lines(
                 .filter(|i| matches!(i.verdict, Verdict::Equal | Verdict::Named(_)))
                 .filter(|i| i.live.is_some_and(|n| !bad.contains(&n)))
                 .count();
+            let mut names = reasons(named.clone());
+            if record.ticks.is_empty() {
+                names = format!("{names}; {NO_TICKS}");
+            }
             format!(
                 "{date}\t{from}\t{build}\t{sends}\t{live}\t{equal}\t{}\t{}\t{}\t{}\t{counted}\t{}\t{}",
                 named.clone().count(),
                 deaf.clone().count(),
                 unexplained(&engine),
                 unexplained(&replay),
-                reasons(named),
+                names,
                 reasons(deaf)
             )
         })
@@ -1255,6 +1310,7 @@ pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
     let from = from.to_string();
     // date -> (backtest sends, not listened, counted)
     let mut days: BTreeMap<&str, [usize; 3]> = BTreeMap::new();
+    let mut unticked = BTreeSet::new();
     let mut live_sends = 0;
     let mut unexplained = [0usize; 2];
     let mut others: BTreeMap<&str, [usize; 2]> = BTreeMap::new();
@@ -1263,7 +1319,7 @@ pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
             continue;
         }
         let c: Vec<&str> = line.split('\t').collect();
-        let [date, of, commit, sends, live, _, _, deaf, engine, replay, counted, _, _] = c[..]
+        let [date, of, commit, sends, live, _, _, deaf, engine, replay, counted, names, _] = c[..]
         else {
             anyhow::bail!("bad line of the total: {line}");
         };
@@ -1282,6 +1338,9 @@ pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
             *s += v.parse::<usize>()?;
         }
         live_sends += live.parse::<usize>()?;
+        if names.contains(NO_TICKS) {
+            unticked.insert(date);
+        }
         unexplained.iter_mut().zip(bad).for_each(|(a, v)| *a += v);
     }
     let mut s = format!("count from {from} (build {build}): {why}\n");
@@ -1298,7 +1357,12 @@ pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
         };
         let _ = writeln!(
             s,
-            "{date}: {kept}, {not} of {of} sends not listened to ({share} %)"
+            "{date}: {kept}, {not} of {of} sends not listened to ({share} %){}",
+            if unticked.contains(date) {
+                ", NO TICK FILE: its prices are held to our replay alone"
+            } else {
+                ""
+            }
         );
     }
     for (commit, [live, bad]) in others {
@@ -1314,6 +1378,9 @@ pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
         "not listened to: {deaf} of {sends} sends ({share} %)\nlive sends {live_sends}; count toward {WANTED}: {counted}; left: {}",
         WANTED.saturating_sub(counted)
     );
+    if !unticked.is_empty() {
+        let _ = writeln!(s, "days with no tick file: {}", unticked.len());
+    }
     let [engine, replay] = unexplained;
     if engine + replay > 0 {
         let _ = writeln!(

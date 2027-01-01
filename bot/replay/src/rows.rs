@@ -150,6 +150,10 @@ pub fn read(text: &str) -> Result<Vec<Row>> {
 
 /// What the prints say, to hold a name to them. `None` = the reader has no prints: the name is then not given.
 pub trait Tape {
+    /// The first print of the coin's day at `ms` that is no multiple of `tick`; `Some(0)` = every one is, `None` = no print.
+    fn off_tick(&mut self, _coin: &str, _ms: i64, _tick: i64) -> Option<i64> {
+        None
+    }
     /// The lowest and the highest print of `[from, to]`, ms.
     fn range(&mut self, coin: &str, from: i64, to: i64) -> Option<(i64, i64)>;
     /// Whether the day before `ms`'s day has prints.
