@@ -136,7 +136,7 @@ impl Machine {
 #[test]
 fn the_page_says_what_is_walked_here() {
     for words in [
-        "(umask 077; cat > bot.key)",
+        "(umask 077; cat > /home/bot/bot.key)",
         "openssl genpkey -algorithm ed25519 -out ed.pem",
         "( echo APIKEY; cat ed.pem ) > bot.key; chmod 600 bot.key; rm ed.pem",
         "order_usd 20",

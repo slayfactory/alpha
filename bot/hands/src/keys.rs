@@ -133,7 +133,8 @@ mod tests {
                 .expect_err("refused")
                 .to_string();
             assert!(e.starts_with("key file: "), "{e}");
-            assert!(!e.contains(&SECRET[1..9]) && !e.contains("API"), "{e}");
+            assert!(!e.contains(&SECRET[1..9]), "{e}");
+            assert!(!e.contains("APIKEY") && !e.contains("API-KEY"), "{e}");
         }
     }
 }

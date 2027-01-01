@@ -6,8 +6,9 @@
 **Key: system generated** (an API key and a secret, signed by HMAC; what an account without VIP / Pro can make, В-408). On
 the exchange: create a «system generated» key; rights **reading and futures, no withdrawal**; access bound to the machine's
 address **18.178.158.100**. The secret is shown once. On the machine, no step «make the key»:
-`(umask 077; cat > bot.key)`, paste the API key, Enter, the secret (64 letters and digits), Enter, Ctrl-D (nothing goes into
-the shell's history). The program tells the kind of key by the file's form and refuses anything else, or a file others may read.
+`(umask 077; cat > /home/bot/bot.key)`, paste the API key, Enter, the secret (64 letters and digits), Enter, Ctrl-D (nothing goes into
+the shell's history). The file is `/home/bot/bot.key`, **never under `/home/bot/run/`**: the page's puller copies that folder to srv (the commands
+below are run in `/home/bot`, so `bot.key` names that file). The program tells the kind of key by the file's form and refuses anything else, or a file others may read.
 With this key no `session.logon` is sent: each order connection first asks `v2/account.balance` (signed, weight 5), each request
 is signed. A refusal (`Stop(-1022 | -2014 | -2015)`: signature, key, address or rights) opens nothing.
 

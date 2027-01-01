@@ -2613,13 +2613,19 @@ fn a_vanished_stop_is_told() {
     );
 }
 
+/// The requests in their own words, not the short form of `H::sent`.
+fn whole_text(h: &H) -> Vec<String> {
+    let w = h.w.borrow();
+    w.sent.iter().map(|x| x.2.clone()).collect()
+}
+
 /// With a key that takes no session a connection is ready by the answer to a signed question, and what follows is signed.
 #[test]
 fn a_key_without_a_session_signs_each_request() {
     made_key::use_hmac(true);
     let mut h = H::new(None, false);
     h.step(200);
-    let asked = h.sent(0);
+    let asked = whole_text(&h);
     let opening: Vec<&String> = asked
         .iter()
         .filter(|t| t.contains("v2/account.balance"))
@@ -2633,7 +2639,7 @@ fn a_key_without_a_session_signs_each_request() {
     h.calm();
     let id = h.hands.floor() + 1;
     h.act(&order(id, Kind::Entry, 3));
-    let placed = h.sent(0);
+    let placed = whole_text(&h);
     assert!(
         placed[0].contains("\"method\":\"order.place\"")
             && placed[0].contains("\"signature\":\"")
@@ -2657,7 +2663,7 @@ fn a_refused_key_shuts_the_entries() {
         "{:?}",
         h.told
     );
-    let asked = h.sent(0);
+    let asked = whole_text(&h);
     let openings = asked.iter().filter(|t| t.contains("v2/account.balance"));
     assert_eq!(openings.count(), 2, "{asked:?}");
 }
@@ -2669,7 +2675,7 @@ fn a_late_stamp_at_the_opening_is_asked_again() {
     let mut h = H::new(None, false);
     h.w.borrow_mut().refuse = [-1021, -1021].into();
     h.skip(15_000);
-    let asked = h.sent(0);
+    let asked = whole_text(&h);
     let openings = asked.iter().filter(|t| t.contains("v2/account.balance"));
     assert_eq!(openings.count(), 4, "{asked:?}");
     assert!(h.open(), "{:?}", h.told);
