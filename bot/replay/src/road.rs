@@ -94,8 +94,11 @@ fn order(line: &str) -> Result<Order> {
     })
 }
 
-/// The `send` rows and each coin's prints by trade id (the windows of two sends hold the same prints).
-fn record(sends: &str) -> Result<(Vec<Send>, BTreeMap<(String, u64), Print>)> {
+/// Each coin's prints by trade id: the windows of two sends hold the same prints.
+type Prints = BTreeMap<(String, u64), Print>;
+
+/// The `send` rows and the prints.
+fn record(sends: &str) -> Result<(Vec<Send>, Prints)> {
     let mut sent = Vec::new();
     let mut prints = BTreeMap::new();
     for line in sends.lines() {
@@ -136,8 +139,13 @@ fn answer_ns(events: &str, id: u32, around_ms: i64) -> Option<i64> {
 
 /// `ns` of our clock as ms after `base_ms` of the exchange.
 fn after(ns: i64, base_ms: i64) -> String {
-    let hundredths = (ns - base_ms * 1_000_000) as f64 / 1e6;
-    format!("{hundredths:.2}")
+    let d = (ns - base_ms * 1_000_000 + 5_000).div_euclid(10_000);
+    let sign = if d < 0 { "-" } else { "" };
+    format!(
+        "{sign}{}.{:02}",
+        d.unsigned_abs() / 100,
+        d.unsigned_abs() % 100
+    )
 }
 
 /// The table: [`HEAD`] and a row an order, in the order the exchange received them.
