@@ -53,13 +53,11 @@ fn kept() -> MutexGuard<'static, Vec<Kept>> {
 /// Every address the name has now, one kind.
 pub fn resolve(host: &str, port: u16) -> io::Result<Vec<SocketAddr>> {
     let mut addrs: Vec<SocketAddr> = (host, port).to_socket_addrs()?.collect();
-    // each address is used in its turn: one of a kind the machine has no road to must not come between
-    if addrs.iter().any(SocketAddr::is_ipv4) {
-        addrs.retain(SocketAddr::is_ipv4);
-    }
-    if addrs.is_empty() {
+    let Some(v4) = addrs.first().map(SocketAddr::is_ipv4) else {
         return Err(io::Error::new(io::ErrorKind::NotFound, "no address"));
-    }
+    };
+    // each address is used in its turn: only those of the first one's kind (v4, v6), the machine may have no road to the other
+    addrs.retain(|a| a.is_ipv4() == v4);
     Ok(addrs)
 }
 
