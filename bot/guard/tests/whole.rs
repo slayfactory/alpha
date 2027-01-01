@@ -632,12 +632,19 @@ fn a_dead_machine_is_sold_out_by_the_resting_stops_with() {
     for _ in 0..2_000_000 {
         let p = tape.next(400);
         w.ms(&p, true);
-        if held(&w).len() >= 2 {
+        // with no entry left on a held coin: what closes may rest
+        let sides = held(&w);
+        let enters = |c: usize| {
+            let x = w.x.borrow();
+            let mut orders = x.orders.iter();
+            orders.any(|o| o.coin == c && o.open() && o.gtx)
+        };
+        if sides.len() >= 2 && !sides.iter().any(|s| enters(s.0)) {
             break;
         }
     }
-    // the last entries end, the requests of the stops and of the countdowns arrive
-    w.run_ms(1_300);
+    // the requests of the stops and of the countdowns arrive
+    w.run_ms(50);
     let sides = held(&w);
     assert!(sides.len() >= 2);
     for &(coin, long) in &sides {
