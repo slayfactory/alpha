@@ -52,3 +52,34 @@ My own count of the raw rows (76 rows, all of 13 fields, none skipped):
 - `quality.yml`, `Cargo.toml`, `Cargo.lock`: only the new crate. No file of the bot is touched. The live `bot.html` is this head's.
 - The link «Бот» is in the site's head on this branch alone. A publication of the site from master before this lands would take it off.
 - Not measured: the weight of the pulls on the Tokyo machine beside the running bot.
+
+# Second reading
+
+**LAND `t3/tk1129-page` @ `9f282787437fcdaa955954f4dd50ef201f08e705`.** The four points of § 1 are closed in the code and on the live page; the repair brought nothing wrong. GC and Quality are green on this head; it merges into master `e9071cd5c` with no conflict.
+
+- **Scope vs owner words:** «С дашборда воду прибери»: one column and one number fewer, no new part.
+- **Speed first:** a small diff read, the live files compared by hash, my made folder of § 3 run again with the new reader.
+
+## A. The four points
+The live `bot.html` is this head's file. The running reader was put in at 11:42 UTC and carries the new lines.
+
+| point | now | checked |
+|---|---|---|
+| «Иначе» | gone from the page (the JSON keeps `unexplained`, not shown) | live file |
+| the day's $ | «Бот, до комиссии» +20,87, «Бектест, до комиссии» **+15,94** | my own count from `rows-2026-12-31.tsv` and `engine.tsv`: +20.872 and +15.944 over the same 8 trades, the same $ bought in each |
+| the sum with money | not shown; without money 538,05 as before | live file |
+| key files | `--exclude=*.key`, `--exclude=*.pem` in the running program | read from the running program; none was ever pulled |
+
+- «Совпало заявок 13 из 14» still counts against the replay of the bot's core, the $ against the engine: the card says so. On 31.12 both hold all 14.
+- The other numbers of the run without money stay as in § 2. My made money folder gives the same five results to the cent.
+- The two fails of the click test are true: Tokyo's dry run wrote its last minute at 11:33 UTC and the page says «Молчит» since then.
+
+## B. When the money run starts
+**The page needs no edit.** The reader looks for `run/live` at each round. Lots, fall and age come from that folder alone (made folder, this reader). By hand:
+1. Start it with `--dir run/live` from `/home/bot`. `first-day.md` still says `--dir live` (also `drill`, `leave`) on every branch; with that the page stays at «Ещё не запускался».
+2. In a tab open from before, or a browser where «без денег» was chosen once, choose «деньги». A new visitor gets it by himself.
+3. For the first two minutes or so the page says «Молчит с —» in red: the first minute is not written yet. Not a fault.
+4. **Do not link a compared day into `cmp/live` as it is:** `day.sh` has no setting for 20 $ orders, so the row would set 20 $ trades beside the engine's of 250 - 380 $.
+
+- The percents and the fall's share are of a fixed 100 $; with 101 $ on the account that is 1 % of the number itself, nothing to see.
+- As in § 3: the stop and the alarms come up to a minute late, and `run/live` is never emptied in place.
