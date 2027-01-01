@@ -4,6 +4,8 @@
 //! `xq relabel TABLE FLIGHT DIR` - the table under another flight's name (the exit's flight is not one a row knows).
 //! `xq stop35 AT BASE STAND DIR` - BASE with each lot whose stop print (BASE's market sale less its flight) came later than fill + 35 ms sold
 //! as STAND sells it at market: the lot's own stop on the exchange, standing from 35 ms after the fill.
+//! `xq limitstop MIN_MS AT BASE STAND DIR` - BASE with each lot whose stop print came later than fill + MIN_MS leaving as STAND leaves it,
+//! the limit at the stop included: the lot's own limit stop on the exchange (`queue-exact.md`); `-1` = standing from the fill.
 //! `xq crowd TICKS DIR SENDS... -- TABLE...` - version 4's sends: prints of the coin in [send, send + 10 ms); each TABLE's
 //! version 4 lots cut into thirds of that count (`DIR/c1`, `c2`, `c3`), the thirds' bounds from the sends.
 
@@ -38,7 +40,15 @@ fn by_key(t: &Table) -> HashMap<Key, &Lot> {
     t.lots.iter().map(|l| (key(l), l)).collect()
 }
 
-fn stop35(at0: &str, base: &str, stand: &str, dir: &Path) -> Result<()> {
+/// `after` = the exchange's stop stands from fill + this many ms; `limit` = it is a limit stop (STAND's sale with the limit of 9A), else
+/// STAND's market sale.
+fn stop35(
+    at0: &str,
+    base: &str,
+    stand: &str,
+    dir: &Path,
+    (after, limit): (i64, bool),
+) -> Result<()> {
     let (zero, mut out, stand) = (
         Table::read(Path::new(at0))?,
         Table::read(Path::new(base))?,
@@ -68,11 +78,11 @@ fn stop35(at0: &str, base: &str, stand: &str, dir: &Path) -> Result<()> {
         let usd = l.size.min(500.0) * l.limit.net;
         s.0 += 1;
         s.1 += usd;
-        if l.market.t - lag - l.fill <= STAND_MS {
+        if l.market.t - lag - l.fill <= after {
             s.2 += 1;
             s.3 += usd;
         } else {
-            l.limit = x.market;
+            l.limit = if limit { x.limit } else { x.market };
         }
     }
     for (stream, (n, usd, soon, soon_usd, lost)) in said {
@@ -154,7 +164,12 @@ fn main() -> Result<()> {
             t.flight = flight.parse()?;
             save(&t, Path::new(dir))
         }
-        ["stop35", at0, base, stand, dir] => stop35(at0, base, stand, Path::new(dir)),
+        ["stop35", at0, base, stand, dir] => {
+            stop35(at0, base, stand, Path::new(dir), (STAND_MS, false))
+        }
+        ["limitstop", after, at0, base, stand, dir] => {
+            stop35(at0, base, stand, Path::new(dir), (after.parse()?, true))
+        }
         ["crowd", ticks, dir, ..] => {
             let rest = a.get(3..).context("sends")?;
             let cut = rest
@@ -169,6 +184,6 @@ fn main() -> Result<()> {
                 tables.get(1..).unwrap_or(&[]),
             )
         }
-        _ => bail!("xq relabel|stop35|crowd ..."),
+        _ => bail!("xq relabel|stop35|limitstop|crowd ..."),
     }
 }

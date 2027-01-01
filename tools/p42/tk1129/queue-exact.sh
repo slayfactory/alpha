@@ -30,34 +30,51 @@ case $R in
       CHARGE=/tmp/tk1125-po/oct/new4/sn; STORED=/tmp/tk1125-dset/oct/pass2
       LISTS=/tmp/tk1125-dset/oct-L2.tsv; BOOKS=/tmp/tk1125-dset/oct/books-read ;;
   dec) DAY=/dev/shm/tk1125-day31; N=$DAY/range; FROM=2026-12-19; TO=2026-12-31; SINCE=1797638400000
-      TICKS=$DAY/store; TAPE="--tape $DAY/store"; LOOK=$BUILD/bin/alpha-look; WALK=$BUILD/bin/alpha-wickentry; QWALK=$WALK
+      TICKS=$DAY/store; TAPE="--tape $DAY/store"; BLOWS="$DAY/rows/dd/dec/pass2/p*/blow-orders.tsv /tmp/tk1125-dd/f68/dec/pass2/p*/blow-orders.tsv"; LOOK=$BUILD/bin/alpha-look; WALK=$BUILD/bin/alpha-wickentry; QWALK=$WALK
       CHARGE=$DAY/pass/new/sn; STORED=$DAY/rows/dd/dec/pass2
       LISTS="$DAY/rows/dd/dec/L2.tsv /tmp/tk1125-dd/f68/dec/L2.tsv"; BOOKS="$DAY/rows/dd/dec/books /tmp/tk1125-dd/f68/dec/books" ;;
   *) echo "range $R"; exit 2 ;;
 esac
 # one month of the range
 if [ -n "${M:-}" ]; then
-  FROM=$M-01; TO=$(date -u -d "$M-01 +1 month -1 day" +%F); S=$W/$R-$M
+  FROM=$M-01; end=$(date -u -d "$M-01 +1 month -1 day" +%F); [[ $end > $TO ]] || TO=$end; S=$W/$R-$M
 else S=$W/$R; fi
 BLOCKS=; a=$FROM
 while [[ ! $a > $TO ]]; do
   end=$(date -u -d "${a:0:7}-01 +1 month -1 day" +%F); [[ ! $end > $TO ]] || end=$TO
   BLOCKS=$BLOCKS${BLOCKS:+,}${a:0:7}:$a:$end; a=$(date -u -d "$end +1 day" +%F)
 done
+BLOWS=${BLOWS:-"$STORED/p*/blow-orders.tsv"}
+# the cells the exit news, the walk and the tables read (the engine pass may hold more)
+POSTCELLS=${POSTCELLS:-$CELLS}
+case $R in dec) SEEN="$DAY/rows/dd/dec/v /tmp/tk1125-dd/f68/dec/v" ;; as) SEEN=/tmp/tk1125-dd/f68/as/v ;; *) SEEN=/tmp/tk1125-dset/$R/v ;; esac
 V=$S/v
 wall() { echo "wall $R ${M:-all} $1 $(( $(date +%s) - s )) s"; }
 column() { head -1 $1 | awk -F'\t' '{for(i=1;i<=NF;i++) if($i=="cell"){print i; exit}}'; }
-copies_of() { local c f; for c in $CELLS; do f=$((10#${c:2:2})); printf -- '--cell 8%s:%s:%s:%s ' "${c:1}" $c $f $f; done; }
+copies_of() { local c f; for c in $POSTCELLS; do f=$((10#${c:2:2})); printf -- '--cell 8%s:%s:%s:%s ' "${c:1}" $c $f $f; done; }
 prep() {
   local x
   mkdir -p $S/books
   for x in $BOOKS; do cp -asn $x/. $S/books/ 2>/dev/null || true; done
   cat $LISTS | grep -v '^#' | sort -u > $S/L0.tsv
   echo "$R list 0: $(wc -l < $S/L0.tsv) refused sends, blocks $BLOCKS"
+  cut_ctx
+}
+# the context cut to the windows that hold a blow of the stored run (every blow of a 3 % or 5 % move, filled or not), with a minute's
+# margin each side: the cells are the blow entry alone, so the other windows hold no lot; `gate` proves it at 4 ms
+cut_ctx() {
+  local m d k
+  for d in ${BLOCKS//,/ }; do
+    k=${d%%:*}; m=$S/ctx-db/$k; mkdir -p $m
+    for d in $N/ctx-db/$k/*; do [ ${d##*/} = windows.tsv ] || ln -sfn $d $m/${d##*/}; done
+    cat $BLOWS | awk -F'\t' 'BEGIN{OFS="\t"} $4!="coin" && $7+0>0 {print $4, $7}' | sort -u > $S/blows.tsv
+    awk -F'\t' 'NR==FNR{b[$1]=b[$1] " " $2; next} FNR==1{print; next} {n=split(b[$2],t," "); for(i=1;i<=n;i++) if(t[i]+0>=$3-60000 && t[i]+0<=$4+60000){print; next}}' $S/blows.tsv $N/ctx-db/$k/windows.tsv > $m/windows.tsv
+    echo "ctx $k: $(($(wc -l < $m/windows.tsv) - 1)) of $(($(wc -l < $N/ctx-db/$k/windows.tsv) - 1)) windows"
+  done
 }
 headed() { { local f; for f in $FLIGHTS; do printf '#\t%s\t%s\t%s\n' $FROM $TO $f; done; grep -v '^#' $1 || true; } > $2; }
 one_grid() { # <k> <grid>
-  local G=$S/pass$1/p$2 first=
+  local G=${OUT:-$S}/pass$1/p$2 first=
   [ $1 != 1 ] || first=--crossed-first-pass
   mkdir -p $G
   awk -F'\t' -v ids="$CELLS" 'BEGIN{OFS="\t"}
@@ -71,7 +88,7 @@ one_grid() { # <k> <grid>
       $1=id; $3=k; $4=q; $7="xq2-" id; print }
     NR==1{print} $1==1504{row=$0; n=split(ids, c, " "); for(i=1;i<=n;i++) cell(c[i])}' $CELLSDIR/p$2/cells.in > $G/cells.in
   [ $(wc -l < $G/cells.in) = $(($(echo $CELLS | wc -w) + 1)) ] || { echo "cells.in: $(wc -l < $G/cells.in) lines"; return 1; }
-  $ENGINE retune run --root $TICKS --stage dump-site --cells $G/cells.in --ctx-root $N/ctx-db --blocks $BLOCKS --phases $2 --threads ${THREADS:-4} --d0 10000 --marks --dump-fills --no-overlays --crossed-file $S/L$(($1 - 1)).h.tsv $first --timeout-s 3600 --out $G > $G/stdout.json 2> $G/stderr.log ||
+  $ENGINE retune run --root $TICKS --stage dump-site --cells $G/cells.in --ctx-root ${CTX:-$S/ctx-db} --blocks $BLOCKS --phases $2 --threads ${THREADS:-4} --d0 10000 --marks --dump-fills --no-overlays --crossed-file $S/L$(($1 - 1)).h.tsv $first --timeout-s 3600 --out $G > $G/stdout.json 2> $G/stderr.log ||
     { tail -5 $G/stderr.log; return 1; }
   find $G -maxdepth 1 -type f ! -name fills.tsv ! -name fills-parts.tsv ! -name blow-orders.tsv ! -name rr-lots.tsv ! -name macd-shape.tsv ! -name run.json ! -name cells.tsv ! -name cells.in ! -name stderr.log -delete
   echo "grid $2 lots $(awk -F'\t' 'NR>1{c[$1]++} END{for(k in c)printf "%s:%d ", k, c[k]}' $G/fills.tsv)"
@@ -85,6 +102,24 @@ pass() { # <k>
   done
   for x in $pids; do wait $x; done
   wall pass$1
+}
+splice2() {
+  local p f s=$(date +%s) coins=$S/coins2.txt m k
+  cut -f1 $S/add1.tsv | sort -u > $coins
+  rm -rf $S/pass2; cp -r $S/pass1 $S/pass2
+  if [ -s $coins ]; then
+    rm -rf $S/ctx2; cp -r $S/ctx-db $S/ctx2
+    for m in $S/ctx2/*; do k=${m##*/}; awk -F'\t' 'NR==FNR{c[$1]=1; next} FNR==1 || ($2 in c)' $coins $S/ctx-db/$k/windows.tsv > $m/windows.tsv; done
+    CTX=$S/ctx2 OUT=$S/part2 pass 2
+    for p in $GRIDS; do
+      for f in fills.tsv blow-orders.tsv fills-parts.tsv rr-lots.tsv; do
+        [ -f $S/pass1/p$p/$f ] || continue
+        awk -F'\t' 'NR==FNR{c[$1]=1; next} FNR==1{at=0; for(i=1;i<=NF;i++) if($i=="coin") at=i; if(!at){print "no coin column: " FILENAME > "/dev/stderr"; exit 1}; seen++; if(seen==1) print; next} seen==1{if(!($at in c)) print; next} {print}' $coins $S/pass1/p$p/$f $S/part2/pass2/p$p/$f > $S/pass2/p$p/$f
+      done
+    done
+  fi
+  echo "splice $R ${M:-all}: $(wc -l < $coins) coins rerun"
+  wall splice2
 }
 # version 4's lots at 4 ms here against the stored run's, every column but the cell's and the episode's numbers
 lots() { # <file> <cell>
@@ -106,9 +141,18 @@ judge() { # <k>
   mkdir -p $O
   for id in $JUDGED; do case " $CELLS " in *" $id "*) cells="$cells $id:2:-0.05" ;; esac; done
   look() { $LOOK bounce-grid --stage crossed --dir $N --from $FROM --to $TO --runs $S/pass$1/p0 $S/pass$1/p500 $S/pass$1/p250 $S/pass$1/p750 --cell $cells --tape $TICKS --out $O "${@:2}"; }
-  look $1 > $O/look1.log 2>&1 || { tail -5 $O/look1.log; exit 1; }
-  $NEW book warm --list $O/moments.tsv --store $S/books --warm-min 90 --threads ${THREADS:-6} > $O/warm.tsv 2> $O/warm.err || { tail -20 $O/warm.err; exit 1; }
-  look $1 --books $S/books > $O/look2.log 2>&1 || { tail -5 $O/look2.log; exit 1; }
+  look $1 --books $S/books > $O/look.log 2>&1 || { tail -5 $O/look.log; exit 1; }
+  local blind=$(awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) if($i=="beyond_no_picture") at=i; next} {n+=$at} END{print n+0}' $O/counts.tsv)
+  if [ $blind != 0 ]; then
+    echo "judge $R ${M:-all}: $blind sends beyond a print have no picture, warming"
+    # the moments of the coin-hours the store lacks alone
+    find $S/books -mindepth 2 -name '*.*' -printf '%P\n' | sed 's/\.[a-z]*$//' | sort -u > $O/have.txt
+    TZ=UTC awk -F'\t' 'NR==FNR{h[$0]=1; next} FNR==1{print; next} !(($1 "/" strftime("%Y-%m-%d-%H", int($2/1000))) in h)' $O/have.txt $O/moments.tsv > $O/moments.new.tsv
+    echo "judge $R ${M:-all}: $(($(wc -l < $O/moments.new.tsv) - 1)) moments in hours the store lacks"
+    $NEW book warm --list $O/moments.new.tsv --store $S/books --warm-min 90 --threads ${THREADS:-6} > $O/warm.tsv 2> $O/warm.err || { tail -20 $O/warm.err; exit 1; }
+    look $1 --books $S/books > $O/look.log 2>&1 || { tail -5 $O/look.log; exit 1; }
+    echo "judge $R ${M:-all}: still without a picture: $(awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) if($i=="beyond_no_picture") at=i; next} $at>0{printf "%s:%d ", $1, $at}' $O/counts.tsv)"
+  fi
   comm -23 <(grep -v '^#' $O/crossed.tsv | sort -u) $S/L$(($1 - 1)).tsv > $S/add$1.tsv
   sort -u $S/L$(($1 - 1)).tsv $S/add$1.tsv > $S/L$1.tsv
   echo "LIST $R ${M:-all} pass $1: judged $(grep -vc '^#' $O/crossed.tsv || true) refused, new $(wc -l < $S/add$1.tsv)"
@@ -131,15 +175,23 @@ news() {
   done
   wall news
 }
-variants() { local c f out=; for c in $CELLS; do f=$((10#${c:2:2})); out="$out 8${c:1}:$f:2"; done; echo $out; }
+variants() { local c f out=; for c in $POSTCELLS; do f=$((10#${c:2:2})); out="$out 8${c:1}:$f:2"; done; echo $out; }
+new_moments() { # <exits|sends> in $V: the lines the stored runs' lists of this range lack (their books are in the store)
+  local d old=
+  for d in $SEEN; do [ ! -f $d/$1.tsv ] || old="$old $d/$1.tsv"; done
+  { head -1 $1.tsv; comm -23 <(tail -n +2 $1.tsv | sort -u) <(cat $old | sort -u); } > $1.new.tsv
+  echo "$1: $(($(wc -l < $1.new.tsv) - 1)) new moments of $(($(wc -l < $1.tsv) - 1))"
+}
 walk() {
   local s=$(date +%s) p x pids=
   cd $V
   ln -sfn $S/books store
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("coin" in h) || !("t_out_ms" in h)) exit 1; next} {k=$h["coin"] OFS $h["t_out_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/fills.tsv > exits.tsv
-  $NEW book warm --list exits.tsv --store $S/books --warm-min 90 --threads ${THREADS:-6} > warm.tsv 2> warm.err || { tail -20 warm.err; exit 1; }
+  new_moments exits
+  $NEW book warm --list exits.new.tsv --store $S/books --warm-min 90 --threads ${THREADS:-6} > warm.tsv 2> warm.err || { tail -20 warm.err; exit 1; }
   awk -F'\t' 'BEGIN{OFS="\t"; print "coin\tms"} FNR==1{for(i=1;i<=NF;i++) h[$i]=i; if(!("t_order_ms" in h) || !("gone" in h)) exit 1; next} $h["gone"]=="filled"{k=$h["coin"] OFS $h["t_order_ms"]; if(!(k in seen)){seen[k]=1; print k}}' sn/p*/blow-orders.tsv > sends.tsv
-  $NEW book warm --list sends.tsv --store $S/books --warm-min 90 --threads ${THREADS:-6} > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
+  new_moments sends
+  $NEW book warm --list sends.new.tsv --store $S/books --warm-min 90 --threads ${THREADS:-6} > warm-sends.tsv 2> warm-sends.err || { tail -20 warm-sends.err; exit 1; }
   wall warm; s=$(date +%s)
   $LOOK assembly --range $N $FROM $TO $V 0 0 0 --variants $(variants) --gaps --no-crossing-ok --tape $TICKS --out $V/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
   wall gaps; s=$(date +%s)
@@ -159,7 +211,7 @@ walk() {
 }
 quotes() {
   local s=$(date +%s) c ids= stops= f
-  for c in $CELLS; do
+  for c in $POSTCELLS; do
     [ ${c:1:1} = 7 ] && continue
     ids=$ids${ids:+,}8${c:1}
   done
@@ -181,7 +233,7 @@ one_dump() {
 dump() {
   local x pids=
   while read -r clock pair name; do
-    case " $CELLS " in *" 35${pair:2:2} "*) one_dump $clock $pair $name & pids="$pids $!" ;; esac
+    case " $POSTCELLS " in *" 3${pair:1:1}${pair:2:2} "*) one_dump $clock $pair $name & pids="$pids $!" ;; esac
   done <<<"${DUMPS:-$'4 8504:8704 e4x4\n8 8511:8711 e11x8\n4 8511:8711 e11x4\n8 8504:8704 e4x8\n8 8516:8716 e16x8'}"
   for x in $pids; do wait $x; done
 }
