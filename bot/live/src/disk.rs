@@ -6,6 +6,7 @@
 
 use crate::blind::Blind;
 use crate::clock::{date_of_day, DAY_MS};
+use crate::lines;
 use crate::engine::{Edge, PrintRec, Rec, Shared, LATE, MARKET, TAKER_BUY};
 use crate::ring::Consumer;
 use crate::steps::{self, DayCount};
@@ -55,6 +56,8 @@ pub enum Word {
     /// The living list as it stands: written again at the head of each new day's file. `broken` = coins that have left the feed
     /// or come back to it, so their day's count of price steps is not whole.
     Pool { standing: String, broken: Vec<u16> },
+    /// A new connection of the feed.
+    Socket(lines::Socket),
 }
 
 pub const MINUTES_HEAD: &str = "minute_utc\tprints\tagain\tmissing\tfilled_late\twithheld\tunknown\tbad\tdelay_p50_ms\tdelay_p90_ms\tdelay_p99_ms\tinside_p50_us\tinside_p99_us\tinside_p999_us\tinside_max_us\town_p999_us\town_max_us\tring_lost";
@@ -139,6 +142,7 @@ struct Day {
     missing: Counted,
     events: Counted,
     sends: Counted,
+    lines: Counted,
 }
 
 impl Day {
@@ -154,11 +158,13 @@ impl Day {
                 &format!("sends-{d}.tsv"),
                 "kind\torder\tcoin\tt_ms\theard_ns\tconn\tpx_e8\tqty_e8\ttrade_id\ttaker_buy",
             )?,
+            lines: Counted::open(dir, &format!("lines-{d}.tsv"), lines::HEAD)?,
         })
     }
 
     fn bytes(&self) -> u64 {
-        self.minutes.bytes + self.missing.bytes + self.events.bytes + self.sends.bytes
+        let rows = self.minutes.bytes + self.missing.bytes + self.events.bytes;
+        rows + self.sends.bytes + self.lines.bytes
     }
 
     fn flush(&mut self) -> io::Result<()> {
@@ -167,6 +173,7 @@ impl Day {
             &mut self.missing,
             &mut self.events,
             &mut self.sends,
+            &mut self.lines,
         ] {
             f.out.flush()?;
         }
@@ -189,6 +196,7 @@ pub struct Disk {
     /// The time of the `start` line: no line of the list stands before it.
     started_ns: i64,
     shared: Arc<Shared>,
+    sockets: lines::Sockets,
     day: Option<Day>,
     minute: Minute,
     /// Lines of holes lost, as last told.
@@ -229,6 +237,7 @@ impl Disk {
             standing: None,
             started_ns: 0,
             shared,
+            sockets: lines::Sockets::default(),
             day: None,
             minute: Minute::default(),
             last: [0; 5],
@@ -279,6 +288,7 @@ impl Disk {
                 events.line(format_args!("{at_ns}\t{kind}\t{words}"))?;
                 events.out.flush()?;
             }
+            Word::Socket(socket) => self.sockets.add(socket),
             Word::Pool { standing, broken } => {
                 self.standing = Some(standing);
                 for coin in broken {
@@ -549,9 +559,23 @@ impl Disk {
         Ok(())
     }
 
+    fn line(&mut self, l: lines::LineSec) -> io::Result<()> {
+        // its socket was handed over before the first thread had the line: at most a word not yet read
+        if !self.sockets.knows(l.slot, l.port) {
+            while let Ok(w) = self.new_names.try_recv() {
+                self.word(w)?;
+            }
+        }
+        let kernel = self.sockets.ask(l.slot, l.port);
+        let row = lines::row(&l, kernel);
+        let day = self.day(l.sec.saturating_mul(1_000_000_000))?;
+        day.lines.line(format_args!("{row}"))
+    }
+
     fn take(&mut self, r: Rec) -> io::Result<()> {
         match r {
             Rec::Print(p) => self.print(p),
+            Rec::Line(l) => self.line(l),
             Rec::Note { note, why, at_ns } => self.note(note, why, at_ns),
             Rec::Risk(r) => crate::risk::save(&self.dir, &r),
             Rec::Row(r) => self.row(r),

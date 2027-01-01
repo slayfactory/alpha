@@ -40,6 +40,8 @@ pub struct Settings {
     pub clock_rtt_ms: i64,
     /// The living list of left-out coins (В-409); without it the program's own names alone are left out.
     pub quiet_list: Option<PathBuf>,
+    /// `lines full+ours`: the first connection of the feed hears every contract, the others ours. Absent = `lines ours`.
+    pub full_line: bool,
 }
 
 fn host(value: &str) -> Option<Host> {
@@ -50,7 +52,7 @@ fn host(value: &str) -> Option<Host> {
 
 impl Settings {
     pub fn parse(text: &str) -> Result<Settings, String> {
-        const KEYS: [&str; 12] = [
+        const KEYS: [&str; 13] = [
             "order_usd",
             "max_out_usd",
             "api",
@@ -63,8 +65,9 @@ impl Settings {
             "deposit_usd",
             "clock_rtt_ms",
             "quiet_list",
+            "lines",
         ];
-        let mut values: [Option<&str>; 12] = [None; 12];
+        let mut values: [Option<&str>; 13] = [None; 13];
         for line in text.lines().map(str::trim) {
             if line.is_empty() || line.starts_with('#') {
                 continue;
@@ -81,8 +84,15 @@ impl Settings {
                 return Err(format!("settings: {key} twice"));
             }
         }
-        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt, quiet] =
+        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt, quiet, lines] =
             values;
+        let full_line = match lines {
+            None | Some("ours") => false,
+            Some("full+ours") => true,
+            Some(other) => {
+                return Err(format!("settings: lines {other} is neither ours nor full+ours"))
+            }
+        };
         let dollars = |key: &str, value: &str| {
             value
                 .parse::<i64>()
@@ -148,6 +158,7 @@ impl Settings {
             deposit_usd,
             clock_rtt_ms,
             quiet_list: quiet.map(Into::into),
+            full_line,
         })
     }
 
@@ -260,6 +271,9 @@ mod tests {
         assert!(with("order_usd many").is_err());
         assert!(with("max_out_usd 100").is_err(), "twice");
         assert!(with("leverage 20").is_err());
+        assert!(!s.full_line && !with("lines ours").unwrap().full_line);
+        assert!(with("lines full+ours").unwrap().full_line);
+        assert!(with("lines all").is_err());
         assert!(Settings::parse(&WHOLE.replace("max_out_usd 100", "max_out_usd 501")).is_err());
         for line in WHOLE.lines() {
             assert!(Settings::parse(&WHOLE.replace(line, "")).is_err(), "{line}");

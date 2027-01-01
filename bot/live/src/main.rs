@@ -31,7 +31,7 @@ use alpha_bot_live::prepare::{Prepare, PACE_MS};
 use alpha_bot_live::ring::{ring, Producer};
 use alpha_bot_live::risk;
 use alpha_bot_live::settings::{Settings, CLOCK_RTT_MS, REAL_FLAG};
-use alpha_bot_live::slow::{heard, list, offset, small_market_lot, Contract, Quiet, Slow};
+use alpha_bot_live::slow::{every, heard, list, offset, small_market_lot, Contract, Quiet, Slow};
 use alpha_bot_live::warm::Warm;
 use alpha_bot_wire::{Coins, Writer};
 use std::collections::{BTreeSet, HashSet};
@@ -141,6 +141,7 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
             Line::Off,
             None,
             None,
+            settings.is_some_and(|s| s.full_line),
         );
     }
     // Off unless asked for: a host far from the exchange sends nothing under it.
@@ -154,6 +155,7 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
     // nothing is held at a dry run's start
     let quiet = settings.as_ref().and_then(|s| s.quiet_list.clone());
     let quiet = quiet.map(|file| (file, BTreeSet::new()));
+    let full = settings.as_ref().is_some_and(|s| s.full_line);
     let size = settings.map_or_else(Default::default, |s| s.size());
     let core = |coins| Ok(Dry::sized(coins, risk, late_ms, size));
     let line = Line::Held(a.number("--hold-ms")?.unwrap_or(HOLD_MS));
@@ -167,6 +169,7 @@ fn dry(a: &Args) -> Result<(), Box<dyn Error>> {
         line,
         rtt,
         quiet,
+        full,
     )
 }
 
@@ -458,6 +461,7 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
         Line::Off,
         rtt,
         quiet,
+        settings.full_line,
     )
 }
 
@@ -485,6 +489,8 @@ fn drive<C: LiveCore + Send + 'static>(
     rtt_ms: Option<(i64, bool)>,
     // the living list's file and the coins held at the start (В-409)
     quiet: Option<(PathBuf, BTreeSet<u16>)>,
+    // `lines full+ours`: the first connection hears every contract
+    full: bool,
 ) -> Result<(), Box<dyn Error>> {
     let (dir, conns, spin, cpu, minutes) = (&o.dir, o.conns, o.spin, o.cpu, o.minutes);
     let names: Vec<String> = contracts.iter().map(|c| c.name.clone()).collect();
@@ -504,10 +510,27 @@ fn drive<C: LiveCore + Send + 'static>(
         (Quiet::new(pool, &mut contracts, &held), alarm)
     });
     let listened = heard(&contracts);
+    if full && conns < 2 {
+        return Err("lines full+ours needs --conns 2 or more".into());
+    }
+    let all = full.then(|| every(&contracts));
+    // what the full line hears and we do not trade, or have left out
+    let off: Option<Vec<u16>> = full.then(|| {
+        let coins = (0u16..).zip(&contracts);
+        coins
+            .filter(|(_, c)| !c.crypto || c.out)
+            .map(|(i, _)| i)
+            .collect()
+    });
     eprintln!(
-        "{} coins, {} listened to, {conns} connections, spin {spin}",
+        "{} coins, {} listened to, {conns} connections, spin {spin}{}",
         names.len(),
-        listened.len()
+        listened.len(),
+        if full {
+            ", the first hears every contract"
+        } else {
+            ""
+        }
     );
 
     // SAFETY: the handler only stores to an atomic.
@@ -544,6 +567,7 @@ fn drive<C: LiveCore + Send + 'static>(
         cmd_rx,
         (conns, spin, cpu),
         line,
+        off,
     )?;
     let (started, cpu_at_start) = (now_ns(), process_cpu_ns());
 
@@ -586,6 +610,7 @@ fn drive<C: LiveCore + Send + 'static>(
         address,
         contracts,
         names: listened,
+        full: all,
         conns,
         shared: shared.clone(),
         cmds: cmd_tx,
@@ -694,11 +719,15 @@ fn first_thread<C: LiveCore + Send + 'static>(
     cmds: Receiver<Cmd>,
     (conns, spin, cpu): (usize, bool, Option<usize>),
     line: Line,
+    off: Option<Vec<u16>>,
 ) -> std::io::Result<std::thread::JoinHandle<std::io::Result<()>>> {
     // The core's memory is asked for here, before the start; the thread owns it to the end.
     let mut engine = Engine::new(sym, core, ring, shared.clone(), cmds, conns, spin);
     if let Line::Held(ms @ 1..) = line {
         engine = engine.with_line(line::Line::new(ms, line::ROOM));
+    }
+    if let Some(off) = off {
+        engine = engine.with_full(off);
     }
     let guard = StopOnExit(shared.clone());
     std::thread::Builder::new()

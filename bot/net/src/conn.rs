@@ -42,6 +42,11 @@ pub struct Stamp {
 
 pub struct Conn {
     sock: TcpStream,
+    /// The other end, and our end's port: a socket's name in the record.
+    peer: SocketAddr,
+    port: u16,
+    /// Bytes read since [`Conn::take_read`].
+    read: u64,
     /// Encrypted bytes not yet opened.
     inc: Box<[u8]>,
     inc_len: usize,
@@ -131,6 +136,32 @@ fn send_all(fd: RawFd, mut b: &[u8], wait: Duration) -> io::Result<()> {
         }
     }
     Ok(())
+}
+
+/// The kernel's word of a socket: segments that came out of order since it was opened, and the receive window it counts on.
+pub fn tcp_info(sock: &TcpStream) -> Option<(u32, u32)> {
+    // `struct tcp_info` of linux/tcp.h: `tcpi_rcv_space` at 96, `tcpi_rcv_ooopack` at 224.
+    let mut raw = [0u8; 232];
+    let mut len: libc::socklen_t = 232;
+    // SAFETY: the buffer is live and as long as said.
+    let r = unsafe {
+        libc::getsockopt(
+            sock.as_raw_fd(),
+            libc::IPPROTO_TCP,
+            libc::TCP_INFO,
+            raw.as_mut_ptr().cast(),
+            &mut len,
+        )
+    };
+    let word = |at: usize| {
+        raw.get(at..at + 4)
+            .and_then(|b| <[u8; 4]>::try_from(b).ok())
+            .map(u32::from_ne_bytes)
+    };
+    if r != 0 || len < 228 {
+        return None;
+    }
+    Some((word(224)?, word(96)?))
 }
 
 /// The first print of a connection for [`Conn::dry`], as a record of it would carry it; the record's length, 0 = not this one.
@@ -260,8 +291,12 @@ impl Conn {
         let mut inc_len = 0;
         let deadline = Instant::now() + Duration::from_secs(10);
         let (rx, tx) = handshake(&sock, config, host, &mut inc, &mut inc_len, deadline)?;
+        let port = sock.local_addr()?.port();
         let mut c = Conn {
             sock,
+            peer: addr,
+            port,
+            read: 0,
             inc,
             inc_len,
             plain: vec![0; PLAIN].into_boxed_slice(),
@@ -318,6 +353,24 @@ impl Conn {
 
     pub fn fd(&self) -> RawFd {
         self.sock.as_raw_fd()
+    }
+
+    pub fn peer(&self) -> SocketAddr {
+        self.peer
+    }
+
+    pub fn port(&self) -> u16 {
+        self.port
+    }
+
+    /// A second handle of the socket, for another thread to ask the kernel of ([`tcp_info`]). Allocates nothing of ours.
+    pub fn second(&self) -> io::Result<TcpStream> {
+        self.sock.try_clone()
+    }
+
+    /// The bytes read from the socket since the last call.
+    pub fn take_read(&mut self) -> u64 {
+        std::mem::take(&mut self.read)
     }
 
     /// One frame of ours, sealed and sent.
@@ -425,6 +478,7 @@ impl Conn {
             )),
             Some((n, rx)) => {
                 self.inc_len += n;
+                self.read += u64::try_from(n).unwrap_or(0);
                 let got_ns = now_ns();
                 Ok(Some(Stamp {
                     rx_ns: if rx == 0 { got_ns } else { rx },
