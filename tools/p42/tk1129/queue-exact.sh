@@ -7,6 +7,8 @@ set -euo pipefail
 export LC_ALL=C
 R=$1; shift
 W=${W:-/root/tk1129-xq2}
+# one month alone on the server: its four grids and six dumps side by side (peaks ~11 GB under the unit's 22)
+PAR=4; DUMP_PAR=${DUMP_PAR:-6}
 CELLS=${CELLS:-"3504 3704 3511 3711 3516 3716"}
 JUDGED=${JUDGED:-"3511 3711 3516 3716 3504 3704"}
 FLIGHTS=${FLIGHTS:-"3 4 6 8 11 16"}
@@ -18,7 +20,7 @@ GRIDS="0 500 250 750"
 SIGNAL="mx=1;mr=P;mi=0;mo=0;mw=250;ml=4;mt=2;mf=12;ms=104;mg=42"
 GRIDMO=0:125,250:187,500:0,750:62
 TICKS=/data/p42-tk599/tick-store; TAPE=; SINCE=0
-LOOK=/tmp/tk1125-ss/bin/alpha-look; WALK=$NEW; QWALK=/tmp/tk1125-site/bin/alpha-wickentry
+LOOK=/tmp/tk1125-ss/bin/alpha-look; WALK=$NEW; [ ! -x /root/tk1129-xq2/alpha-look.missing ] || LOOKM=/root/tk1129-xq2/alpha-look.missing; QWALK=/tmp/tk1125-site/bin/alpha-wickentry
 case $R in
   fj) N=/data/tk1125/newdays/2026-02-01_2026-07-31; FROM=2026-02-01; TO=2026-07-31
       CHARGE=/tmp/tk1125-po/fj/new4/sn; STORED=/tmp/tk1125-dset/fj/pass2
@@ -143,11 +145,14 @@ judge() { # <k>
   mkdir -p $O
   for id in $JUDGED; do case " $CELLS " in *" $id "*) cells="$cells $id:2:-0.05" ;; esac; done
   look() { $LOOK bounce-grid --stage crossed --dir $N --from $FROM --to $TO --runs $S/pass$1/p0 $S/pass$1/p500 $S/pass$1/p250 $S/pass$1/p750 --cell $cells --tape $TICKS --out $O "${@:2}"; }
-  look $1 --books $S/books > $O/look.log 2>&1 || { tail -5 $O/look.log; exit 1; }
+  # the first look by the build that also names the sends without a picture; after a warm the verdicts are the stored reader's
+  rm -f $O/missing.tsv
+  LOOK=${LOOKM:-$LOOK} look $1 --books $S/books > $O/look.log 2>&1 || { tail -5 $O/look.log; exit 1; }
   local blind=$(awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) if($i=="beyond_no_picture") at=i; next} {n+=$at} END{print n+0}' $O/counts.tsv)
   if [ $blind != 0 ]; then
     echo "judge $R ${M:-all}: $blind sends beyond a print have no picture, warming"
-    $NEW book warm --list $O/moments.tsv --store $S/books --warm-min 90 --threads ${WARM_THREADS:-32} > $O/warm.tsv 2> $O/warm.err || { tail -20 $O/warm.err; exit 1; }
+    local list=$O/moments.tsv; [ ! -f $O/missing.tsv ] || list=$O/missing.tsv
+    $NEW book warm --list $list --store $S/books --warm-min 90 --threads ${WARM_THREADS:-32} > $O/warm.tsv 2> $O/warm.err || { tail -20 $O/warm.err; exit 1; }
     look $1 --books $S/books > $O/look.log 2>&1 || { tail -5 $O/look.log; exit 1; }
     echo "judge $R ${M:-all}: still without a picture: $(awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) if($i=="beyond_no_picture") at=i; next} $at>0{printf "%s:%d ", $1, $at}' $O/counts.tsv)"
   fi
@@ -232,14 +237,14 @@ one_dump() {
   rm -rf $S/t/$3; mkdir -p $S/t/$3
   # the reader that knows `double-dump` is the later build; the judge's and the gaps' stay the range's own
   $BUILD/bin/alpha-look assembly --range $N $FROM $TO $V 0 0 0 --second-range $N $FROM $TO $V 0 0 0 --sticks double-dump --stick-cells $1:$2 \
-    --quotes $S/q/quotes.tsv --tape $TICKS --threads ${THREADS:-4} --out $S/t/$3 > $S/t/$3.log 2>&1 || { tail -20 $S/t/$3.log; return 1; }
+    --quotes $S/q/quotes.tsv --tape $TICKS --threads 2 --out $S/t/$3 > $S/t/$3.log 2>&1 || { tail -20 $S/t/$3.log; return 1; }
   wall dump-$3
 }
 dump() {
   local x pids=
   while read -r clock pair name; do
     case " $POSTCELLS " in *" 3${pair:1:1}${pair:2:2} "*) one_dump $clock $pair $name & pids="$pids $!" ;; esac
-    [ $(echo $pids | wc -w) -lt 3 ] || { for x in $pids; do wait $x; done; pids=; }
+    [ $(echo $pids | wc -w) -lt $DUMP_PAR ] || { for x in $pids; do wait $x; done; pids=; }
   done <<<"${DUMPS:-$'4 8504:8704 e4x4\n8 8511:8711 e11x8\n4 8511:8711 e11x4\n8 8504:8704 e4x8\n8 8516:8716 e16x8'}"
   for x in $pids; do wait $x; done
 }
