@@ -14,7 +14,7 @@ A real order that comes within 1 s *after* a dummy is not held: nothing waits fo
 **Safety.** Any fill: market sale at once, alarm `DummyFilled`, dummies off. Two refusals in a row: `DummiesOff`.
 A refused sale: `DummyStuck`. Off lasts until the program starts again (an automatic restart too).
 The guard is told the coin in the pulse before the write. Until a dummy's end is known
-(10 s at most) a position of its coin and side is the dummy's: sold at once, not told to the core. A refusal of a dummy shuts no entry, a held one makes no connection suspect.
+(10 s at most), and for 10 s after one that filled, a position of its coin and side is the dummy's: sold at once, not told to the core; a word that nothing is held is always the core's. A refusal of a dummy shuts no entry, a held one makes no connection suspect.
 
 **Worst case in money:** one fill sold at market: a few per cent of 5 - 25 $. A sale that is refused or lost is not sent again: the
 guard finds a coin nobody names about 7 s later, sells **everything**, and the bot stays shut until a person starts it.
