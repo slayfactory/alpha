@@ -881,6 +881,19 @@ fn save(t: &Table, dir: &Path) -> Result<()> {
         .with_context(|| path.display().to_string())
 }
 
+/// What a group of ranges gave in one cell: falls, orders, fills, flying ones, $ of the fills at the end and of the flying, the
+/// worst lot's $.
+#[derive(Default)]
+struct Said {
+    falls: u32,
+    orders: u32,
+    fills: u32,
+    flying: u32,
+    end_usd: f64,
+    fly_usd: f64,
+    worst: f64,
+}
+
 /// One cell of the grids: the falls cut by `feature` (thirds by the bounds of February - July's falls; `still` and `side` are
 /// two classes), each class's order at its level of `levels` (0 = none), as lot tables for `alpha-rows` in OUT. Prints, for each
 /// group of ranges, the fills, the flying ones, their $ and the worst lot.
@@ -929,8 +942,7 @@ fn pick(a: &[String]) -> Result<()> {
         }
     };
     let mut chosen: HashMap<(String, i8, i64), i64> = HashMap::new();
-    // per group: falls, orders, fills, flying, $ of the fills at the end, $ of the flying, the worst lot
-    let mut said: BTreeMap<&str, (u32, u32, u32, u32, f64, f64, f64)> = BTreeMap::new();
+    let mut said: BTreeMap<&str, Said> = BTreeMap::new();
     for row in &rows {
         let class = class_of(value(row)?);
         let depth = levels.get(class).copied().context("a level a class")?;
@@ -940,11 +952,11 @@ fn pick(a: &[String]) -> Result<()> {
             _ => "other",
         };
         let g = said.entry(group).or_default();
-        g.0 += 1;
+        g.falls += 1;
         if depth == 0 {
             continue;
         }
-        g.1 += 1;
+        g.orders += 1;
         chosen.insert(
             (
                 cell(row, coin_at),
@@ -956,13 +968,13 @@ fn pick(a: &[String]) -> Result<()> {
         let tag = format!("{depth}-{flight}");
         if cell(row, col(&format!("state{tag}"))?) == "2" {
             let usd: f64 = cell(row, col(&format!("usd{tag}"))?).parse()?;
-            g.2 += 1;
-            g.6 = g.6.min(usd);
+            g.fills += 1;
+            g.worst = g.worst.min(usd);
             if cell(row, col(&format!("fly{tag}"))?) == "1" {
-                g.3 += 1;
-                g.5 += usd;
+                g.flying += 1;
+                g.fly_usd += usd;
             } else {
-                g.4 += usd;
+                g.end_usd += usd;
             }
         }
     }
@@ -970,7 +982,7 @@ fn pick(a: &[String]) -> Result<()> {
     for (group, g) in said {
         println!(
             "cell\t{group}\tfalls {}\torders {}\tfills {}\tflying {}\tat-end$ {:.0}\tflying$ {:.0}\tworst$ {:.2}",
-            g.0, g.1, g.2, g.3, g.4, g.5, g.6
+            g.falls, g.orders, g.fills, g.flying, g.end_usd, g.fly_usd, g.worst
         );
     }
     let mut out_tables: BTreeMap<String, Table> = BTreeMap::new();
