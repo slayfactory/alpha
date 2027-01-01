@@ -29,6 +29,11 @@ Tokyo `drill/` and `leave/` are pulled and not shown. The bot's machine gets not
 
 ## A trade's chart
 
+Live since 1.01 18:33 GMT+4 (head `7acb5c4d3`, CI green; published on the coordinator's order, no verifier's reading of
+this part yet). On `/bot.html` under «деньги» the 18:08:00 MAGMAUSDT trade opens with entry, stop, exit and its 17 ms close
+up ([screenshot](chart-live-1440.png)); click to chart 250 – 333 ms (measured, Sofia). The reader's own requests: 9 a
+minute = 180 weight, 7.5 % of 2 400 (measured); the whole srv address showed 480 – 543 then, other jobs included.
+
 A click on a trade (or a link `bot.html#t=<name>`) opens it as the block «Сделки» does. The drawing code of `index.html` is
 **copied** into `bot.html`, not shared: there it is bound to the books' own state (resting orders, MACD settings, the third
 book's breaks), and `index.html` is republished by another chain and had to stay as it is.
