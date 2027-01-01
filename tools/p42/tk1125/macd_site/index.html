@@ -246,8 +246,9 @@ const oldMonth=()=>!SETS(book)&&idx?.pairs&&shown()[0]==='f'&&(fj?cnt.month>=2&&
 const monthAt=m=>Date.UTC(2026,m-1,1)-GMT;
 /* months go on over the turn of the year, as the counter has them: 2 = February 2026, 13 = January 2027 */
 const monthNo=ms=>{const d=new Date(ms+GMT);return (d.getUTCFullYear()-2026)*12+d.getUTCMonth()+1};
-/* the last month a book holds, its last day of it, and a month's name and year */
-const lastM=j=>monthNo(utcDay(j.hi)), lastD=j=>new Date(utcDay(j.hi)).getUTCDate(), monthName=m=>MONF[(m-1)%12], monthYear=m=>m>12?2027:2026;
+/* the month of a book's last day (the labels), the last month its GMT+4 clock reaches (the picker: after 20:00 UTC of the last
+   day it is the next month), the day, and a month's name and year */
+const lastM=j=>monthNo(utcDay(j.hi)), reachM=j=>monthNo(utcDay(j.hi)+DAY-1), lastD=j=>new Date(utcDay(j.hi)).getUTCDate(), monthName=m=>MONF[(m-1)%12], monthYear=m=>m>12?2027:2026;
 /* «Меньше риска» has two runs: with the take on half and without; `src` is the run of the index on screen */
 let takeOn=store.get('macd-take',true),src=book;
 /* the books with the trades of February - July beside October - December (`<run>-fj`); a link to a trade opens its own period */
@@ -349,7 +350,7 @@ $('#part').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==cnt.part)setSet({par
 $('#mode').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==cnt.mode)setSet({mode:v})};
 $('#month').onchange=e=>{const v=+e.target.value;e.target.blur();if(SETS(book))return setSet({month:v});cnt.month=v;store.set('macd-month',v);store.set('macd-count',cnt);const was=cur;build();pick(was?same(was):view[0],true);if(sheet==='equity')equity()};
 function monthPaint(){const q=$('#month'),sets=SETS(book);q.hidden=!(sets||(TWO(book)&&idx?.pairs));if(q.hidden)return;
-  const list=sets?[0,...Array.from({length:Math.max(12,lastM(idx))-1},(_,i)=>i+2)]:fj?[0,2,3,4,5,6,7]:[0,10,11,12];
+  const list=sets?[0,...Array.from({length:Math.max(12,reachM(idx))-1},(_,i)=>i+2)]:fj?[0,2,3,4,5,6,7]:[0,10,11,12];
   q.replaceChildren(...list.map(m=>new Option(m?monthName(m).toLowerCase()+(m===lastM(idx)?' по '+lastD(idx)+'-е':''):'все месяцы',m)));q.value=sets?cnt.month:oldMonth();
   q.disabled=!sets&&shown()[0]==='r';q.title=q.disabled?'С реинвестом отдельный месяц этой книги не посчитан':sets?'Все месяцы или один из них':'Сделки одного месяца, депозит 500 $'}
 $('#months').onclick=e=>{const v=e.target.dataset.v;if(v==null||(v==='1')===fj)return;fj=v==='1';store.set('macd-months',fj);open_(book)};
