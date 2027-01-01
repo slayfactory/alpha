@@ -140,3 +140,34 @@ says only that neither side is worse.
 - Lots are not restored: the core sells what it finds (two words of the account).
 - A whole message read from the socket together with the end of TLS is dropped; the lists asked after a gap tell it again.
 - Keys: `ALPHA_BINANCE_KEY_FILE`, mode 600, API key then the PEM. State: one file, whole or refused; a failed write stops entries.
+
+**The fourth pass: the hands before larger orders** (1.01.2027, `t3/tk1129-stops`; faults of `tk1129-verifier-2027-01-01-full.md` § 7;
+measured in made worlds on srv; no request to the exchange).
+- Fault 7: an entry is shut by its own coin's difference at 2 s, by another's only at 10 s and only if that coin has coins.
+- N1: what goes on the lane carries `recvWindow` 600, under the 700 ms of the first wait; stamped once the connection stands. Closes by
+  market keep 1 000. Tape N, 750 - 990 ms: a stop with no lot 59 s → 7 ms.
+- N2: the time's question goes by the lists' thread; a stop refused for its stamp goes again as the new time is learned. Fourteen lots
+  filled at once, one stop refused, the time hanging 0/1/2/4/6 times, the last stop stands after: 163/883/2898/5633/8368 ms → 83 ms each.
+- 5b: 1 s after a stop was taken its coin's list is asked once (weight 1 by the exchange's page; 40 without a symbol); absent = placed
+  again and told, a second time for the same lot waits 10 s. At 20 lots a minute: +20 weight a minute of 2 400.
+- Two connections serve the lane (`lane::CONNECTIONS`): one key at a time in the air, a cancel of all a coin's orders goes alone.
+  Taken because with one connection walks 14 and 15 stayed at 48 - 82 and 10 - 38 spells a seed (nine seeds).
+
+| walk (700 entries; seeds n, 1n, 2n) | spells bare over 2 s, before → now | longest, s | entries shut, % | sent twice | wrong level | above size | flat |
+|---|---|---|---|---|---|---|---|
+| 13: REST 1 % each of 4 faults, 30 ms | 0 / 1 / 0 → 0 / 0 / 0 | 2.1 → - | 0.1 - 0.2 → 0.1 - 0.4 | 0 | 0 → 0 | 0 | 3 of 3 |
+| 14: REST 5 %, 60 ms | 39 / 43 / 59 → 3 / 2 / 3 | 9.1 → 5.0 | 6.2 - 8.4 → 4.6 - 7.6 | 0 | 0 → 1 | 0 | 3 of 3 |
+| 15: order road and REST 5 %, 30 ms | 18 / 13 / 32 → 1 / 1 / 1 | 8.8 → 3.2 | 2.5 - 3.3 → 2.0 - 3.3 | 0 | 0 → 0 | 0 | 3 of 3 |
+| 19: 8 coins, REST 2 %, 60 ms | 0 / 1 / 3 → 1 / 0 / 0 | 2.8 → 3.5 | 0.2 - 0.3 → 0.1 - 0.3 | 0 | 0 → 0 | 0 | 3 of 3 |
+| 16: sound, 230 ms | 0 / 0 / 0 → 0 / 0 / 0 | - | 0 → 0 | 0 | 0 → 0 | 0 | 3 of 3 |
+
+Nine seeds of walks 14 and 15: 503 → 44 spells of 4 909 → 5 077 lots (longest 10.6 → 5.0 s), 167 → 15 of 2 857 → 3 049 (8.8 → 4.8 s);
+wrong level 2 → 1; the weight's worst minute 1 615 → 1 697 of 2 400. Before = `c3b205255` with the verifier's harness (his first three
+seeds give his 39 / 43 / 59 and 18 / 13 / 32).
+
+Full disk: a state whose write failed is written again every 100 ms (the newest wins, said once a row of failures); the joined
+program's tape `entries_open_again_when_the_disk_has_room` is red before and green now.
+
+Send path (loopback on srv, 300 orders a run, frame in to the order's bytes written; before = `c3b205255`, both built into one
+target, 20 pairs in turn on three idle cores): p50 61 us beside 64 (lower in 13 of 20), p99 146 beside 158 (lower in 14).
+Allocations on the deciding thread 0. Series taken beside other builds scattered both ways (one: p99 158 beside 140 in ten pairs).
