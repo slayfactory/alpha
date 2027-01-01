@@ -632,7 +632,7 @@ fn dummies_day(f: &Flags) -> Result<()> {
     let orders = texts(many(f, "orders"))?.concat();
     let rtt = match many(f, "rtt-ms") {
         [] => None,
-        _ => Some(one(f, "rtt-ms")?.parse()?),
+        _ => Some(sticks::ns_of_ms(one(f, "rtt-ms")?)? / 1_000),
     };
     print!("{}", dummies::table(&shots, &prints, &orders, rtt)?);
     Ok(())

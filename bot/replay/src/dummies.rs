@@ -29,9 +29,10 @@ const KINDS: [&str; 4] = ["stick", "bounce", "real entry", "real exit"];
 struct Dummy {
     coin: String,
     kind: usize,
-    send_ms: f64,
+    /// On the exchange's scale, µs; all times below are µs too.
+    send_us: i64,
     stamp_ms: i64,
-    round_ms: Option<f64>,
+    round_us: Option<i64>,
 }
 
 /// The sent dummies that have a stamp, and how many of the other lines there are of each word.
@@ -56,18 +57,29 @@ fn dummies(text: &str) -> Result<(Vec<Dummy>, BTreeMap<String, usize>)> {
         sent.push(Dummy {
             coin: coin.to_string(),
             kind: usize::from(moment == "bounce"),
-            send_ms: (at + number(offset_ns)?) as f64 / 1e6,
+            send_us: (at + number(offset_ns)?) / 1_000,
             stamp_ms,
-            round_ms: (answer > 0).then(|| (answer - at) as f64 / 1e6),
+            round_us: (answer > 0).then(|| (answer - at) / 1_000),
         });
     }
     Ok((sent, other))
 }
 
-/// The value under which `q` of the sorted list lies.
-fn at(v: &[f64], q: f64) -> f64 {
-    let i = (v.len().saturating_sub(1) as f64 * q).round() as usize;
-    v.get(i).copied().unwrap_or(f64::NAN)
+/// The value under which `q` per cent of the sorted list lie.
+fn at(v: &[i64], q: usize) -> i64 {
+    let i = (v.len().saturating_sub(1) * q + 50) / 100;
+    v.get(i).copied().unwrap_or(0)
+}
+
+/// µs as ms to two places.
+fn ms(us: i64) -> String {
+    let d = (us + 5).div_euclid(10);
+    let sign = if d < 0 { "-" } else { "" };
+    format!(
+        "{sign}{}.{:02}",
+        d.unsigned_abs() / 100,
+        d.unsigned_abs() % 100
+    )
 }
 
 /// The coin's prints stamped in the [`AFTER_MS`] from `from_ms`.
@@ -100,49 +112,50 @@ fn held(prints: &Prints, o: &Order) -> i64 {
         .unwrap_or(0)
 }
 
-/// `rtt_ms` = the calm round trip; without it the middle one of the dummies whose coin printed 10 times at most.
-pub fn table(text: &str, prints: &str, orders: &str, rtt_ms: Option<f64>) -> Result<String> {
+/// `rtt_us` = the calm round trip; without it the middle one of the dummies whose coin printed 10 times at most.
+pub fn table(text: &str, prints: &str, orders: &str, rtt_us: Option<i64>) -> Result<String> {
     let (sent, other) = dummies(text)?;
     let (_, prints) = record(prints)?;
-    let mut rounds: Vec<f64> = sent
+    let from = |d: &Dummy| d.send_us.div_euclid(1_000);
+    let mut rounds: Vec<i64> = sent
         .iter()
-        .filter(|d| busy(&prints, &d.coin, d.send_ms.floor() as i64) <= 10)
-        .filter_map(|d| d.round_ms)
+        .filter(|d| busy(&prints, &d.coin, from(d)) <= 10)
+        .filter_map(|d| d.round_us)
         .collect();
     if rounds.is_empty() {
-        rounds = sent.iter().filter_map(|d| d.round_ms).collect();
+        rounds = sent.iter().filter_map(|d| d.round_us).collect();
     }
-    rounds.sort_by(f64::total_cmp);
-    let rtt = rtt_ms.unwrap_or_else(|| at(&rounds, 0.5));
-    let rtt = if rtt.is_finite() { rtt } else { 0.0 };
+    rounds.sort_unstable();
+    let rtt = rtt_us.unwrap_or_else(|| at(&rounds, 50));
 
-    let mut waits: BTreeMap<(usize, usize), Vec<f64>> = BTreeMap::new();
-    let mut add = |kind: usize, n: usize, wait: f64| {
+    let mut waits: BTreeMap<(usize, usize), Vec<i64>> = BTreeMap::new();
+    let mut add = |kind: usize, n: usize, wait: i64| {
         let bucket = BUCKETS.iter().position(|b| n <= b.0).unwrap_or(0);
         waits.entry((kind, bucket)).or_default().push(wait);
     };
     for d in &sent {
-        let n = busy(&prints, &d.coin, d.send_ms.floor() as i64);
-        add(d.kind, n, d.stamp_ms as f64 - (d.send_ms + rtt / 2.0));
+        let n = busy(&prints, &d.coin, from(d));
+        add(d.kind, n, d.stamp_ms * 1_000 - (d.send_us + rtt / 2));
     }
     for line in orders.lines().filter(|l| !l.trim().is_empty()) {
         let o = order(line)?;
-        let n = busy(&prints, &o.coin, (o.received as f64 - rtt / 2.0) as i64);
-        add(2 + usize::from(o.exit), n, held(&prints, &o) as f64);
+        let sent_ms = (o.received * 1_000 - rtt / 2).div_euclid(1_000);
+        let n = busy(&prints, &o.coin, sent_ms);
+        add(2 + usize::from(o.exit), n, held(&prints, &o) * 1_000);
     }
 
-    let mut out = format!("calm round trip {rtt:.2} ms\n{HEAD}\n");
+    let mut out = format!("calm round trip {} ms\n{HEAD}\n", ms(rtt));
     for ((kind, bucket), mut v) in waits {
-        v.sort_by(f64::total_cmp);
+        v.sort_unstable();
         let kind = KINDS.get(kind).copied().unwrap_or("?");
         let prints = BUCKETS.get(bucket).map_or("?", |b| b.1);
         writeln!(
             out,
-            "{kind}\t{prints}\t{}\t{:.2}\t{:.2}\t{:.2}",
+            "{kind}\t{prints}\t{}\t{}\t{}\t{}",
             v.len(),
-            at(&v, 0.5),
-            at(&v, 0.9),
-            at(&v, 1.0)
+            ms(at(&v, 50)),
+            ms(at(&v, 90)),
+            ms(at(&v, 100))
         )?;
     }
     for (word, n) in other {
