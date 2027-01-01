@@ -152,8 +152,9 @@ enum Job {
 pub(crate) struct Resting {
     /// The distance of the stop, bps; `None` = none is placed.
     pub(crate) bps: Option<u32>,
-    held: [Option<Held>; HELD],
-    counts: [Option<Count>; HELD],
+    /// On the heap: the hands are moved by value onto the first thread's stack.
+    held: Box<[Option<Held>]>,
+    counts: Box<[Option<Count>]>,
     /// The stops' numbers of this run.
     n: u32,
     /// The last setting of a countdown that was one of a row of them.
@@ -176,8 +177,8 @@ impl Default for Resting {
     fn default() -> Resting {
         Resting {
             bps: Some(STOP_BPS),
-            held: [None; HELD],
-            counts: [None; HELD],
+            held: vec![None; HELD].into_boxed_slice(),
+            counts: vec![None; HELD].into_boxed_slice(),
             n: 0,
             renewed: NEVER,
             audit: NEVER,

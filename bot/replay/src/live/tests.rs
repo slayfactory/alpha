@@ -563,7 +563,12 @@ fn held_rows_are_printed_and_a_tick_that_is_not_the_exchanges_is_unexplained() {
     theirs[0].step = 1_000;
     theirs[0].price = 2 * E8 + 100_000;
     let got = |ticks: &str| {
-        let mut r = Record::read(&[sends.clone()], std::slice::from_ref(&events), &[]).unwrap();
+        let mut r = Record::read(
+            std::slice::from_ref(&sends),
+            std::slice::from_ref(&events),
+            &[],
+        )
+        .unwrap();
         r.rows = theirs.clone();
         r.ticks(ticks).unwrap();
         r.of_day(DAY);
