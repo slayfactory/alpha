@@ -139,3 +139,8 @@ pkill -x alpha-bot-guard                       # 4. the probe's silence has fire
 ## Not checked
 
 The exchange's own pages (parameter names `activatePrice`, `callbackRate`, `priceMatch`); the units on the Tokyo machine; that the replacement code compiles.
+
+# Second reading: `6e8c87613d013927bc1257905f0c6e2213d40f01` against `599365660`
+
+`probe.rs` holds my texts for F2, F3, `c2`, `d` word for word and nothing else; fit to run with real 20 $ orders, all lines. Time: `e` stands **before** `d`; after `d` come a3, b, b-over, c. By the waits in the code `d` takes ≤ 55 s, and with every level untouched `c` still starts at ≈ 295 s of 360 (reckoned, not measured): the 6 min hold for every line. `bash /root/launch.sh guard` is in no file of the repository, and `live.md` on `t3/tk1129-quiet` starts the same program otherwise (`/run/bot-guard.env`): before step 3 `run/guard.log` must end with «the mark is cleared»; if it does not, the probe hears `Fired`, sends no order and ends.
+Texts only, before any code of the stop (not a reason to hold the head): three and six requests are right, «with this doubling» -> «with this»; Form A still says one stop with the entry's quantity -> «two `STOP_MARKET`s (1/3 and 2/3 of the entry's quantity, …)»; and the joined point lost the part fill beside a second lot -> add «An entry that ends part filled while another lot stands on the side: new stops of the filled coins first, then the two old ones are cancelled; until then the excess can sell the other lot.»
