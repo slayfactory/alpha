@@ -926,6 +926,8 @@ impl<'a> Reader<'a> {
             return;
         }
         if left_out(&r.coin) {
+            // A record of a day when the coin was still heard has the live core's word for the blow.
+            self.word_of(r);
             out.add(
                 r.ms,
                 line,
@@ -1005,6 +1007,8 @@ impl<'a> Reader<'a> {
             return;
         }
         if left_out(&r.coin) {
+            // A record of a day when the coin was still heard has the live core's word for the blow.
+            self.word_of(r);
             out.add(
                 r.ms,
                 line,
