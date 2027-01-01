@@ -53,3 +53,20 @@ Exits, dry against replay: 2 of 27 sends on 28.12 (MAGMAUSDT 1798480505269, TAKE
 | C1 | The gate shuts under 0 ms too: on loopback, offset known within 0.3 ms, the quickest print read -0.07 to -0.30 ms and a good minute was shut. In Tokyo a print needs about 1 ms, so look at the dry log's lines before (b). | (b), to look at |
 
 **Not checked:** the real exchange's answers (the shapes of `userTrades`, `symbolConfig`, `balance`, its post-only refusal, its countdown): the drill is there for that; the size rule with the brake in force; a full disk.
+
+## 5. The way to the landing: two small diffs, 1 January 2027, 02:35 UTC
+
+**LAND `t3/tk1129-land-map` @ `94dad19f257ee524f836d3efa713143183e00170`.** **LAND `t3/tk1129-bot` @ `ec8959d9527a46977e0892312063dc89775e6d56`**, after the first. GC and Quality are green on both. The comparison tool (`bot/replay`) has its own reading and is not judged here.
+
+- **Scope vs owner words:** «Если готов писать бота то начинай» · «Все равно долго ускорь»: only what opens the landing. **Speed first:** read and run in minutes, no engine run.
+- **The map:** one row. With the trunk's map the selector refuses the bot's branch (133 paths without a row); with the new one it takes it: 199 paths, 10 test files. `test_map_covers.py` 8 passed.
+- **The merge:** `bot/hands`, `live`, `net`, `wire`, `guard` are `271e21b79` byte for byte; `bot/src` differs by the one `pub` of `stop_order_px`; `bot/replay` is `7ed9dc205` and one line of `builds.tsv`. It merges into master without a conflict; no file of `src/` or `looks/` is touched.
+- **A branch without `bot/`, the new scripts:** the packed list is the same file for file (`git ls-files`, `tar` end with 0); `find` ends with 1 for the missing directory, after touching the others, and no script stops on it (`srv-build-run.sh` has no `-e`, the remote lines go on after `;`); the cache key of master's tree is the same by the old and the new script, so the stored binaries are still found. `test_rbuild_cache_inputs.py` 3, `test_alpha_one_build.py` 6, `test_rbuild_cache.py` 24 passed (1 skipped).
+- **The engine's binary:** `cargo build --bin alpha` now also selects `bot`, `bot/wire`, `bot/replay`, so their features could have reached it: the 157 packages of `alpha` have the same versions and the same features in both trees (`cargo tree`). The profile and the sources are untouched. Not built twice and compared.
+- **The cards** say what the records say (hands-3, replay-3, this one).
+
+**List, blocks nothing:**
+1. Two more senders leave `bot/` out: `tools/p42/tk1125/fast-rows/send.sh:7,12` (named in `docs/COMMANDS.md`) and `tools/p42/tk1125/second-order/push.sh:6`. After the landing their builds end with a missing member, aloud. One word each.
+2. `builds.tsv`: «the same sends as f3b11dabf on 28.12 and 14.04» is more than was measured. Measured: `271e21b79` against its own replay on 28.12, `33dee3074` on both days. `f3b11dabf` was not run by me; the files that find a blow (`coin.rs`, `types.rs`, `sim.rs`) are the same in both, `main_loop.rs` and `exits.rs` are not. Say it so, or run it.
+3. The count: `day.sh` still starts it at `f3b11dabf` by default. For the card's word (the count begins with the joined program) a start line with the new build's ms must be written (`alpha-bot-replay start`, or `START_MS` / `START_BUILD` / `START_WHY`), else the 14 sends before are in it, for both builds are named.
+4. A change of `bot/` alone now makes a new key for the engine's stored binary: a rebuild for nothing, no wrong binary.
