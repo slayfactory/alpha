@@ -171,3 +171,16 @@ program's tape `entries_open_again_when_the_disk_has_room` is red before and gre
 Send path (loopback on srv, 300 orders a run, frame in to the order's bytes written; before = `c3b205255`, both built into one
 target, 20 pairs in turn on three idle cores): p50 61 us beside 64 (lower in 13 of 20), p99 146 beside 158 (lower in 14).
 Allocations on the deciding thread 0. Series taken beside other builds scattered both ways (one: p99 158 beside 140 in ten pairs).
+
+## The system-generated key (1.01.2027, `t3/tk1129-plain-key`; owner: В-408)
+
+- Key file: the API key, then the secret (64 letters and digits: HMAC) or the Ed25519 PEM; told by the form (`hands/src/keys.rs`).
+- HMAC: no `session.logon`. An order connection is ready by the 200 of a signed `v2/account.balance` (weight 5: the exchange
+  checks key, signature, address and stamp; it changes nothing). It does not show the trading right: the drill's first order does.
+- Every order, cancel, status and positions question carries `apiKey`, `timestamp`, `recvWindow`, `signature` (hex, over the
+  parameters sorted by name). The listen key, REST, algo orders, countdown and the guard's closes sign with the same account.
+- A refused first request (either kind) is asked again on a new connection after 1 s (before: the connection stayed unready
+  until the exchange dropped it); not after a code that stops the bot (`-1022`, `-2014`, `-2015`).
+- Made exchanges check key, signature and stamp (`wire/tests/made_key`); loopback, drill, join, day and the guard's whole-path
+  tests run with both kinds.
+

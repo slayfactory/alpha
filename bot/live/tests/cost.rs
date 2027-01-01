@@ -5,6 +5,9 @@
 
 #![cfg(target_os = "linux")]
 
+#[path = "../../wire/tests/made_key/mod.rs"]
+mod made_key;
+
 use std::collections::VecDeque;
 use std::hint::black_box;
 use std::io;
@@ -25,7 +28,7 @@ use alpha_bot_live::live::{Keep, Live, Waited};
 use alpha_bot_live::parse::{self, Parsed, Symbols};
 use alpha_bot_net::record::Half;
 use alpha_bot_net::ws;
-use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
+use alpha_bot_wire::{Account, Coins, Contract, Symbol};
 use rustls::crypto::cipher::{AeadKey, Iv};
 use rustls::ConnectionTrafficSecrets;
 
@@ -132,7 +135,7 @@ fn hands() -> Hands<Made, NoGuard> {
         0x20,
     ];
     der.extend([7; 32]);
-    let account = Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap();
+    let account = made_key::account();
     Hands::new(7, account, coins, Made::default(), NoGuard, None)
 }
 
@@ -173,6 +176,10 @@ fn show(name: &str, n: usize, mut pass: impl FnMut()) {
 #[test]
 #[ignore = "timing, run by hand"]
 fn the_road_without_a_socket() {
+    made_key::both(the_road_without_a_socket_with);
+}
+
+fn the_road_without_a_socket_with() {
     let only = std::env::var("COST").ok();
     let n: usize = std::env::var("COST_N")
         .ok()
