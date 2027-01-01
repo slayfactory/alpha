@@ -11,8 +11,9 @@ and match, our own road 2 ms each (`kb/decision/В-410.md`).
 The pages of developers.binance.com answer 202 and empty to us and were not worked around. The repository holds only this
 (`hands.md`, `wire.md`):
 
-- A `STOP_MARKET` with `closePosition` is taken (`GTE_GTC` in the stream); one sent before the exchange's stops have heard of the
-  position is refused `-4509` (measured, drill of 1.01, 13 ms after the fill).
+- A `STOP_MARKET` with `closePosition` is taken (`GTE_GTC` in the stream); one sent 13 ms after the fill was refused
+  `-4509` («Time in Force (TIF) GTE can only be used with open positions»), the next, also 13 ms after its fill, was taken (n = 2).
+  The words are about `GTE`, which a stop with a quantity and `GTC` does not use.
 - A `countdownCancelAll` that runs out cancels the conditional orders of the coin too (measured, same drill).
 - `-4116` duplicate number, `-4130` the side's `closePosition` stop stands, `-2021` would trigger at once: from pages and third
   parties, not seen.
@@ -37,8 +38,7 @@ The pages of developers.binance.com answer 202 and empty to us and were not work
 
 Each question is asked 5 times (`b-race` 2). Orders of 20 $, never more than two orders' worth open; every end cancels all, closes
 all and says so (`probe end: flat …` or `NOT FLAT`). A refusal with its code is a result. Code: `bot/live/src/drill/probe.rs`; made
-exchange: `bot/live/tests/probe.rs`. A run is under 6 min by its own clock (no new repetition after that); aim 3 min (estimate, not
-measured).
+exchange: `bot/live/tests/probe.rs`. No new repetition starts after 6 min; the last one and the closing come on top.
 
 What the probe cannot see: the exchange gives no stamp of receipt, so (e)'s spread is between our two answers and, when both are
 taken, between the two order stamps. The print's stamp is whole ms.
@@ -49,7 +49,8 @@ taken, between the two order stamps. The print's stamp is whole ms.
 ./alpha-bot-live probe --coin XRPUSDT --settings settings --key bot.key --dir probe --send-orders-to-the-real-exchange
 ```
 
-The safety program must be running (it hears the probe's pulse and sells all if the probe dies). Everything sent and heard, keys left
+The safety program must be running (it hears the probe's pulse and sells all if the probe dies). If the machine
+or its network dies, nobody sells: up to 40 $ of the coin and its orders stay until a person closes them. Everything sent and heard, keys left
 out: `probe/probe-<run>.log`.
 
 ## Answers (to fill from the log)
@@ -92,6 +93,8 @@ before the stop goes live.
 - **Level touched with nothing held**: our post-only rests on the near side of the level, so a print that reaches the level has gone
   through our price and filled us; the bare touch is the refused or just-cancelled entry. By `a3` the order is then gone; if an entry
   fills after that, the hands hear `ALGO_UPDATE` and send the stop again.
+- **The stop is refused or unanswered while the entry is taken** (`-2021`, a cut answer, a limit): until the stream says `NEW` for the
+  stop, the bot's own sale at the level stays armed; a stop refused or unheard is sent again on the first news of a fill, as in Form B.
 
 ### Form B, if it is taken only with a position (`-4509` or the like)
 
@@ -100,22 +103,22 @@ before the stop goes live.
 
 ### Both forms
 
-- **Part fill.** Form A stands for the whole entry. When the entry ends with less: if `b-over` says the exchange fills what is there,
-  nothing is sent while the side holds this lot only; else a new stop for the filled coins goes first and the old is cancelled after
-  its answer (never bare).
-- **Third sold at +2.5 %.** On the news of the take's fill: new stop for the remaining two thirds first, then cancel the old. Same
-  exception as above by `b-over`.
+- **Part fill and the third sold at +2.5 %.** Two stops leave with the entry, 1/3 and 2/3 of it, at the same level. When the third is
+  sold, only the 1/3 stop is cancelled: the lot is never bare, and at most a third of another lot is at risk until the cancel is
+  answered. Cost: one more order per entry; a third of 20 $ is above the 5 $ minimum. What a stop larger than a part-filled lot does is
+  `b-over`.
 - **Our sale against the exchange's stop.** In hedge mode a `SELL` with `positionSide=LONG` only reduces the long: it never opens a
-  short, and what is over the position is refused (`-2022`). **That is not enough**: the side's position is one sum, so with a second lot
+  short, and what is over the position is refused, cut or expired: not known (`wire.md`, open 3); `b-race` and `b-over` show it. **That is not enough**: the side's position is one sum, so with a second lot
   of the coin on the same side the stop and our own sale of one lot can both fill and sell the other lot. Therefore while the exchange
   stop of a lot stands the bot sends no sale of its own for the same reason (the level): it waits for the stop's news. For any other
   exit (colour, silence) it cancels the stop and sells after the cancel is answered; `-2011` to the cancel = the stop has fired, the
-  fill is waited for. A wait without news ends in: cancel, then market sale. When the lot is the side's only one, cancel and sale may
-  leave together (the excess is refused).
+  fill is waited for. A wait without news ends in: cancel, then market sale; the wait is a number, set from line `b`
+  (its longest trigger to match), before any code. When the lot is the side's only one, cancel and sale may
+  leave together.
 - **A dead bot.** The 10 % `closePosition` stop stays as it is if `a5` says both stand; else the own stop replaces it. A countdown that
   runs out takes conditional orders too: the rule of today (it runs over a side held only while an entry rests) holds for both.
 - **A start** cancels the bot's old conditional orders of its runs, as it learns them from its list now.
-- **Order limits.** An entry becomes two requests (order, stop) and a cancelled one four. Whether a conditional order counts in
+- **Order limits.** An entry becomes three requests (order, two stops) and a cancelled one six. Whether a conditional order counts in
   `ORDERS` is read from the probe's log; the peak of entries in 10 s with this doubling is **not counted** yet.
 
 ## Tonight, as commands (on the Tokyo machine, user `bot`, `/home/bot`)
@@ -124,15 +127,15 @@ Build on srv from the branch head, copy beside the running binary, do not overwr
 
 ```
 cargo build --release -p alpha-bot-live        # on srv; copy target/release/alpha-bot-live to Tokyo as alpha-bot-live-probe
-pkill -INT -x alpha-bot-live                   # 1. the bot stops; its silence fires the safety program: all cancelled and sold
-pkill -x alpha-bot-guard                       # 2. the safety program anew, its mark cleared
-ALPHA_BINANCE_KEY_FILE=bot.key ./alpha-bot-guard /home/bot/guard.sock /home/bot/guard.mark 500 --clear-the-fired-mark   # own terminal or unit
+# before 1: if state.txt in the bot's directory names XRPUSDT, take another quiet coin for the probe
+systemctl stop bot-live                        # 1. the bot stops; its silence fires the safety program: all cancelled and sold
+#    WAIT for the line «guard: Flat» of the safety program. Without it do not go on: the bot's lots are still being sold
+bash /root/launch.sh guard                     # 2. only after «guard: Flat»: the safety program anew, its mark cleared
 ./alpha-bot-live-probe probe --coin XRPUSDT --settings settings --key bot.key --dir probe --send-orders-to-the-real-exchange   # 3.
-pkill -x alpha-bot-guard                       # 4. the probe's silence has fired it: anew, as in 2
-ALPHA_BINANCE_KEY_FILE=bot.key ./alpha-bot-guard /home/bot/guard.sock /home/bot/guard.mark 500 --clear-the-fired-mark
-# 5. the bot as it was started, plus, this once: --accept-trades-not-in-the-state-file
+#    WAIT for «guard: Flat» again, also after «probe end: flat»
+# 4. the probe's silence has fired the safety program: anew, as in 2
+# 5. the bot as it was started, plus, at every start until the bot's first own fill: --accept-trades-not-in-the-state-file
 ```
 
 The flag of 5 is needed because the probe's trades are of no lot the bot's state knows: without it the start stops. The probe itself
-refuses to start unless the account is flat with no order. If the processes run as units, the unit's stop and start stand for the
-`pkill` lines (the units' names are not on any page of the repository).
+refuses to start unless the account is flat with no order.

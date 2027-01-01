@@ -26,8 +26,7 @@ const ANSWER_MS: i64 = 3_000;
 /// A level one tick off is waited for this long, then the stop is put at the new price.
 const TOUCH_MS: i64 = 5_000;
 const TOUCH_TRIES: u32 = 2;
-/// One pair of trailing orders is waited for this long, and all of them this long.
-const TRAIL_MS: i64 = 15_000;
+/// All pairs of trailing orders together are waited for this long; one pair may stand for the whole of it.
 const TRAIL_ALL_MS: i64 = 75_000;
 /// After the level is touched or an order is sent, the rest of its news.
 const NEWS_MS: i64 = 1_500;
@@ -415,6 +414,15 @@ where
         self.until(ms, |_| false);
     }
 
+    /// Waits the whole of `ms`, a connection lost or not: an order sent just before the loss has its time to match.
+    fn sit(&mut self, ms: i64) {
+        let end = self.now() + ms * NS_IN_MS;
+        while self.now() < end {
+            self.pump();
+            self.idle();
+        }
+    }
+
     fn alive(&self) -> Result<(), String> {
         match &self.dead {
             Some(why) => Err(why.clone()),
@@ -604,6 +612,8 @@ where
 
     /// Never more than two orders' worth.
     fn may_open(&mut self, cid: &str, qty: Qty) -> Result<(), String> {
+        // after a lost connection or a firing nothing opens, in the middle of a repetition too
+        self.alive()?;
         // a tenth over: one order is counted in coins at each send, and the price moves between two of them
         let one = self.size()?;
         let limit = 2 * one + one / 10;
@@ -863,7 +873,7 @@ where
             let coin = self.of_coin();
             self.rest("DELETE", "/fapi/v1/algoOpenOrders", &coin)?;
             self.rest("DELETE", "/fapi/v1/allOpenOrders", &coin)?;
-            self.wait(150);
+            self.sit(150);
             let held: Vec<_> = self
                 .positions()?
                 .into_iter()
@@ -898,7 +908,7 @@ where
                     ],
                 )?;
             }
-            self.wait(400);
+            self.sit(400);
         }
         Err(left)
     }
@@ -1419,7 +1429,8 @@ where
             let sell = self.trail(false, rate, activate.then_some(over), qty)?;
             let done =
                 |p: &Self, c: &str| p.state_t(c, "TRIGGER").is_some() || !p.fills(c).is_empty();
-            self.until(TRAIL_MS, |p| done(p, &buy.cid) || done(p, &sell.cid));
+            let left = TRAIL_ALL_MS - (self.now() - from) / NS_IN_MS;
+            self.until(left, |p| done(p, &buy.cid) || done(p, &sell.cid));
             for (algo, long) in [(&buy, true), (&sell, false)] {
                 let side = if long { "buy" } else { "sell" };
                 if !algo.taken() {
@@ -1486,11 +1497,19 @@ where
             ("OPPONENT_5", "GTX"),
         ] {
             let (mut words, mut moved, mut by_match, mut by_send) = (Vec::new(), 0, 0, 0);
-            for rep in 1..=REPS {
+            // the one that never takes is asked more often: the book must move while the order is in the queue
+            let reps = if (how, tif) == ("QUEUE", "GTX") {
+                4 * REPS
+            } else {
+                REPS
+            };
+            for rep in 1..=reps {
                 if !self.time()? {
                     break;
                 }
-                self.wait(50);
+                // sent on a move of the bid: the next one is likeliest then
+                let was = self.book_now().bid;
+                self.until(1_000, |p| p.book_now().bid != was);
                 let qty = self.size()?;
                 let sent_book = self.book_now();
                 let o = self.order(&Order {
