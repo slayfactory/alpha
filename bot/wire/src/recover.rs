@@ -330,6 +330,10 @@ impl Hearer {
 
     fn open_order<'a>(&mut self, row: Val<'a>, sink: &mut impl FnMut(Heard<'a>)) -> Option<()> {
         let t = read_order(row)?;
+        // a dummy still on its way is no order of anyone's to wait for
+        if self.dummy(&t) {
+            return Some(());
+        }
         let client: Option<ClientId> = t.client();
         match client.and_then(|c| self.order_of(c)) {
             Some(id) => {

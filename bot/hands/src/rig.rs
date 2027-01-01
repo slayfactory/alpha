@@ -3,9 +3,10 @@
 
 use alpha_bot::main_loop::{Bot, Core, Depth};
 use alpha_bot::size::Risk;
-use alpha_bot::types::{Coin, Event, Note, Ns, OrderId, Out, Said, Timed, Usd, NS_IN_MS};
+use alpha_bot::types::{Coin, Event, Note, Ns, OrderId, Out, Px, Said, Timed, Usd, NS_IN_MS};
 use alpha_bot_wire::send::urgent;
 
+use crate::dummy::{Moment, Shot};
 use crate::link::Maker;
 use crate::pulse::Pulse;
 use crate::state::State;
@@ -24,6 +25,38 @@ pub trait Driven: Core {
     fn realized(&mut self, _id: OrderId, _usd: Usd) {}
     /// Coins closed by no order of the core's.
     fn sold(&mut self, _sold: Sold) {}
+    /// For a dummy ([`crate::dummy`]): the coin's last print and least order, or why it gets none.
+    fn dummy_view(&self, _coin: Coin) -> Result<(Px, Usd), &'static str> {
+        Err("pool")
+    }
+}
+
+/// The dummies of one event's notes, once its acts have left: every 3 - 5 % stick, and every bounce with no entry.
+pub fn dummies<C: Driven, M: Maker, P: Pulse>(
+    hands: &mut Hands<M, P>,
+    core: &C,
+    notes: &[Note],
+    now: Tick,
+) {
+    if !hands.has_dummies() {
+        return;
+    }
+    for &note in notes {
+        let (coin, side, sig_ms, moment) = match note {
+            Note::Stick {
+                coin, side, sig_ms, ..
+            } => (coin, side, sig_ms, Moment::Stick),
+            Note::Bounce {
+                coin,
+                side,
+                sig_ms,
+                sent: Err(_),
+                ..
+            } => (coin, side, sig_ms, Moment::Bounce),
+            _ => continue,
+        };
+        hands.dummy(coin, side, moment, sig_ms, core.dummy_view(coin), now);
+    }
 }
 
 impl<D: Depth> Driven for Bot<D> {
@@ -39,6 +72,13 @@ impl<D: Depth> Driven for Bot<D> {
     fn dead(&self, id: OrderId) -> bool {
         Bot::dead(self, id)
     }
+    fn dummy_view(&self, coin: Coin) -> Result<(Px, Usd), &'static str> {
+        match self.pooled(coin) {
+            None => Err("pool"),
+            Some(_) if self.holds(coin) => Err("lot"),
+            Some(view) => Ok(view),
+        }
+    }
 }
 
 /// What leaves the turn for other threads.
@@ -49,6 +89,8 @@ pub trait Record {
     fn state(&mut self, state: &State) -> bool;
     /// [`Told::Listed`].
     fn listed(&mut self, _coin: Coin, _ms: i64, _on: bool, _at: Ns) {}
+    /// [`Told::Dummy`].
+    fn dummy(&mut self, _shot: Shot, _at: Ns) {}
     /// Did the last write succeed? Entries wait while it did not.
     fn disk_ok(&mut self) -> bool {
         true
@@ -95,6 +137,7 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
         if self.out.spilt {
             record.alarm(Trouble::Spilt, t.at);
         }
+        dummies(&mut self.hands, &self.core, self.out.notes(), now);
     }
 
     /// Reads the hands, gives the core what they heard and what is due, and offers the state if it changed. Never waits.
@@ -128,6 +171,10 @@ impl<C: Driven, M: Maker, P: Pulse> Rig<C, M, P> {
                 }
                 Told::Listed { coin, ms, on } => {
                     record.listed(coin, ms, on, now.at);
+                    continue;
+                }
+                Told::Dummy(shot) => {
+                    record.dummy(shot, now.at);
                     continue;
                 }
             };

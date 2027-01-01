@@ -558,6 +558,10 @@ impl Driven for Kept {
         self.bot.dead(id)
     }
 
+    fn dummy_view(&self, coin: Coin) -> Result<(Px, Usd), &'static str> {
+        self.bot.dummy_view(coin)
+    }
+
     fn held_back(&mut self, id: OrderId, why: &'static str) {
         if let Some(s) = self.rows.find(id) {
             s.why = why;
