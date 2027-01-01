@@ -1,0 +1,36 @@
+# TK-1129 exchange queue: version 4 and C, entry E ms / exit X ms. `road=R first=E-R` keeps the lots of the R ms tables that
+# filled later than send+E (arrive = send+R, first=E-R drops waits of E-R and less): the lower bound of an entry at E; without
+# first= the upper one.
+V 4,4: v4 road=4
+V 4,4 send: v4 road=4 judge=send
+V 4,4 resting: v4 road=4 resting=on
+V 4,4 rest send: v4 road=4 resting=on judge=send
+V 8,8: v4 road=8
+V 11,8 hi: v4 road=8
+V 11,8 lo: v4 road=8 first=3
+V 13,8 lo: v4 road=8 first=5
+V 11,4 lo: v4 road=4 first=7
+V 13,4 lo: v4 road=4 first=9
+V 16,16 fills8: v4 road=8 first=8
+V 4,4 now: v4 road=4 stop=now
+V 11,8 lo now: v4 road=8 first=3 stop=now
+V 11,8 hi now: v4 road=8 stop=now
+V 11,6 lo now: v4 road=6 first=5 stop=now
+V 11,6 hi now: v4 road=6 stop=now
+V 11,4 lo now: v4 road=4 first=7 stop=now
+C 4,4: d4 life=40 caps=300 room=500 road=4
+C 4,4 send: d4 life=40 caps=300 room=500 road=4 judge=send
+C 4,4 resting: d4 life=40 caps=300 room=500 road=4 resting=on
+C 4,4 rest send: d4 life=40 caps=300 room=500 road=4 resting=on judge=send
+C 8,8: d4 life=40 caps=300 room=500 road=8
+C 11,8 lo: d4 life=40 caps=300 room=500 road=8 first=3
+C 13,8 lo: d4 life=40 caps=300 room=500 road=8 first=5
+C 11,4 lo: d4 life=40 caps=300 room=500 road=4 first=7
+C 13,4 lo: d4 life=40 caps=300 room=500 road=4 first=9
+C 16,16 fills8: d4 life=40 caps=300 room=500 road=8 first=8
+C 4,4 now: d4 life=40 caps=300 room=500 road=4 stop=now
+C 11,8 lo now: d4 life=40 caps=300 room=500 road=8 first=3 stop=now
+C 11,8 hi now: d4 life=40 caps=300 room=500 road=8 stop=now
+C 11,6 lo now: d4 life=40 caps=300 room=500 road=6 first=5 stop=now
+C 11,6 hi now: d4 life=40 caps=300 room=500 road=6 stop=now
+C 11,4 lo now: d4 life=40 caps=300 room=500 road=4 first=7 stop=now
