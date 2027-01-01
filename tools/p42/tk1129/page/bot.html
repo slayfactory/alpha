@@ -363,6 +363,10 @@ function draw_(){
   if(hov&&hov[0]<R){g.strokeStyle=C.dim;g.lineWidth=1;line(g,hov[0],0,hov[0],hP+hM);if(hov[1]<hP)line(g,0,hov[1],R,hov[1])}
   g.restore();
   if(hM){g.fillStyle=C.dim;g.fillText('MACD',R+6,hP+18);g.fillText('0,25 с  12 / 104 / 42',6,hP+16)}
+  else{g.fillStyle=C.dim;g.fillText('MACD позже',6,hP-8)}
+  /* a trade a few pixels wide is shown once more, its milliseconds apart */
+  tr.close=tr.out!=null&&(tr.out-tr.in)*kx<40&&tr.in>=a&&tr.in<=b;
+  if(tr.close)closeup(g,R,hP,X(tr.in),tr.entry==null?0:Y(tr.entry),sides);
   if(hov&&hov[0]<R){
     if(hov[1]<hP){g.fillStyle=C.hi;g.fillRect(R+1,hov[1]-9,79,18);g.fillStyle=C.ink;g.fillText(price(hov[1]).toFixed(Math.min(12,dec+1)).replace('.',','),R+6,hov[1])}
     const t=a+hov[0]/kx;let k=lb(x,t,n)-1;if(k+1<n&&X(x[k+1])-hov[0]<4)k++;
@@ -374,6 +378,29 @@ function draw_(){
       out.push(`${hmsm(ms)}${z-f>1?`  ${k-f+1}-й из ${z-f} в этой мс`:''}`,`${price_(p[k])}  ${s[k]==='1'?'продажа':'покупка'} ${num(u[k],0)} $${tr.entry?'  '+pct(tr.d*(p[k]/tr.entry-1)*100,3)+' от входа':''}`);
       if(vis<=R*1.2&&k>=i0&&k<i1){g.strokeStyle=C.ink;g.lineWidth=1.5;g.beginPath();g.arc(X(x[k]),Y(p[k]),6,0,6.2832);g.stroke()}}
     if(out.length)tag(g,hov[0]>R/2?6:R,6,out,R-4)}
+}
+
+function closeup(g,R,hP,qx,qy,sides){
+  const{x,p,s,n,j}=tr,d=Math.max(tr.out-tr.in,1),pad=Math.max(d*.5,4),a=tr.in-pad,b=tr.out+pad+1,w=Math.min(440,R-16),h=Math.min(230,Math.round(hP*.55));
+  const x0=qx>R/2?8:R-w-8,y0=qy>hP/2?8:hP-h-22,i0=lb(x,a,n),i1=lb(x,b,n),marks=sides.flatMap(S=>[...S.ins.map(q=>[S,q,true]),...S.outs.map(q=>[S,q,false])]);
+  let lo=Infinity,hi=-Infinity;for(let i=Math.max(0,i0-1);i<i1;i++){lo=Math.min(lo,p[i]);hi=Math.max(hi,p[i])}for(const[,q]of marks){lo=Math.min(lo,q.p);hi=Math.max(hi,q.p)}
+  const m=Math.max((hi-lo)*.16,tr.step*2);lo-=m;hi+=m;
+  const X=t=>x0+8+(t-a)/(b-a)*(w-16),Y=v=>y0+24+(hi-v)/(hi-lo)*(h-46);
+  g.save();g.fillStyle=C.bg;g.fillRect(x0,y0,w,h);g.strokeStyle=C.dim;g.lineWidth=1;g.strokeRect(x0+.5,y0+.5,w,h);
+  g.beginPath();g.rect(x0,y0,w,h);g.clip();
+  g.fillStyle=C.dim;g.fillText('крупно: '+num(tr.out-tr.in,0)+' мс · '+hms(tr.base+tr.in),x0+8,y0+12);
+  g.strokeStyle=C.tape;g.beginPath();for(let i=Math.max(0,i0-1);i<i1;i++){const q=X(x[i]);if(i>=i0&&i>0){g.lineTo(q,Y(p[i-1]));g.lineTo(q,Y(p[i]))}else g.moveTo(q,Y(p[i]))}g.stroke();
+  for(let i=i0;i<i1;i++){g.fillStyle=s[i]==='1'?C.dn:C.up;g.beginPath();g.arc(X(x[i]),Y(p[i]),2.4,0,6.2832);g.fill()}
+  const step=[1,2,5,10,20,50,100,200,500].find(k=>k*(w-16)/(b-a)>=46)||1000;g.textAlign='center';
+  for(let k=Math.ceil((tr.base+a)/step)*step;k<tr.base+b;k+=step){const q=X(k-tr.base);if(q<x0+22||q>x0+w-22)continue;g.strokeStyle=C.line;line(g,q,y0+22,q,y0+h-20);g.fillStyle=C.dim;g.fillText('.'+String(k%1000).padStart(3,'0'),q,y0+h-10)}
+  g.textAlign='left';
+  for(const[S,q,isBuy]of marks){const bot=S===tr.bot,qx_=X(q.x),y=Y(q.p);
+    if(bot){const dir=(isBuy?j.long:!j.long)?1:-1;g.fillStyle=dir>0?C.buy:C.sell;g.beginPath();g.moveTo(qx_,y);g.lineTo(qx_-5,y+9*dir);g.lineTo(qx_+5,y+9*dir);g.closePath();g.fill()}
+    else{g.strokeStyle=C.mid;g.lineWidth=2;g.beginPath();g.arc(qx_,y,8,0,6.2832);g.stroke();g.lineWidth=1}
+    const t=(bot?'':'бектест: ')+verb(j.long,isBuy)+' '+price_(q.p)+' · .'+String(q.ms%1000).padStart(3,'0'),tw=g.measureText(t).width;
+    const lx=Math.max(x0+4,Math.min(x0+w-tw-4,isBuy?qx_-tw-8:qx_+8)),ly=Math.max(y0+30,Math.min(y0+h-28,y+((bot?isBuy:!isBuy)===j.long?13:-13)));
+    g.fillStyle=C.bg;g.fillRect(lx-2,ly-8,tw+4,16);g.fillStyle=bot?C.ink:C.mid;g.fillText(t,lx,ly)}
+  g.restore();
 }
 
 const P=$('cv');

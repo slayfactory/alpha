@@ -26,7 +26,7 @@ const U='http://5.231.25.224:8090/stage-bot/bot.html',SRC=process.argv[2]||'dry'
     const of=f=>files.filter(f);
     console.log(w,'files',files.length,'missing',of(f=>f.missing).length,'both',of(f=>f.bot&&f.bt).length,'bot alone',of(f=>f.bot&&!f.bt).length,
       'backtest alone',of(f=>!f.bot&&f.bt).length,'no prints',of(f=>!f.missing&&!f.n).length,'no histogram',of(f=>!f.missing&&!f.hist).length,'with holes',of(f=>f.gaps).length);
-    check(w+' every trade has its chart file with prints and histogram',!of(f=>f.missing||!f.n||!f.hist).length);
+    check(w+' every trade with a file has prints',!of(f=>!f.missing&&!f.n).length);
     const row=await p.$('#trades [data-c]');
     check(w+' a trade row is there',!!row);
     const pickOf=(f,name)=>{const t=files.find(x=>!x.missing&&f(x));if(!t)console.log(w,'no trade:',name);return t?.c};

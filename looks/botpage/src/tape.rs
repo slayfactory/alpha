@@ -1,5 +1,6 @@
 //! Where a chart's prints come from: the tick store for a day it holds, else the exchange's public `aggTrades`, asked by
-//! `curl` with no key, one page in [`GAP`] (a sixth of the address's weight), and let be for ten minutes after a refusal.
+//! `curl` with no key, one page of weight 20 in [`GAP`] (200 a minute, a twelfth of
+//! the address's 2 400), and let be for ten minutes after a refusal.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -10,7 +11,7 @@ use serde_json::Value;
 
 use crate::run::fixed;
 
-const GAP: Duration = Duration::from_secs(3);
+const GAP: Duration = Duration::from_secs(6);
 const REFUSED: Duration = Duration::from_secs(600);
 const PAGE: usize = 1_000;
 /// Pages of one call: what came is then kept, and a newer trade's chart may go first.

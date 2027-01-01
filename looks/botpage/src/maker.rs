@@ -164,8 +164,8 @@ impl Maker {
         });
     }
 
-    /// Makes one chart that wants it; false = none does. First those a tick store holds, then those with no window shown
-    /// yet, the money's, the newest.
+    /// Makes one chart that wants it; false = none does. First those a tick store holds, then the money's, then those
+    /// with no window shown yet, the newest.
     pub fn step(&mut self, jobs: &[Job], now: i64) -> bool {
         let wants = |job: &&Job| {
             self.made
@@ -177,7 +177,7 @@ impl Maker {
             let at_hand = holding(&self.stores, &j.coin, from - WARM_MS - SPARE_MS, to).is_some();
             let seen = self.made.get(&(j.source, j.name()));
             let unseen = seen.is_none_or(|m| !m.shown);
-            (at_hand, unseen, j.source == "live", j.send_ms)
+            (at_hand, j.source == "live", unseen, j.send_ms)
         };
         let Some(job) = jobs.iter().filter(wants).max_by_key(rank) else {
             return false;
