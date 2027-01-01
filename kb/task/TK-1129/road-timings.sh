@@ -13,7 +13,7 @@ block() { # label name env..
     shift 2
     l=$(load)
     out=$(env ROAD_SPIN=1 ROAD_CPU=5 "$@" timeout 150 taskset -c 5-7 $D/bin2/$name --nocapture 2>&1)
-    echo "$label | $name | load $l | $(echo "$out" | grep -oE 'p50 [0-9].*\(n [0-9]+|panicked.*' | head -1) | waited $(echo "$out" | sed -n 's/^waited for the core, us: //p')"
+    echo "$label | $name | load $l | $(echo "$out" | grep -E 'HMAC true|panicked' | grep -oE 'p50 [0-9].*\(n [0-9]+|panicked.*' | head -1) | waited $(echo "$out" | sed -n 's/^waited for the core, us: //p')"
 }
 for i in $(seq $R); do
     if [ $((i % 2)) = 0 ]; then order=$(printf '%s\n' "$@" | tac); else order=$(printf '%s\n' "$@"); fi

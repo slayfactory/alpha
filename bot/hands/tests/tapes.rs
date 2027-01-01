@@ -1,5 +1,8 @@
 //! TK-1129: the verifier's tapes against the hands, in made time, each with what must hold.
 
+#[path = "../../wire/tests/made_key/mod.rs"]
+mod made_key;
+
 use std::cell::RefCell;
 use std::collections::{BTreeMap, VecDeque};
 use std::io;
@@ -18,7 +21,7 @@ use alpha_bot_hands::start::Difference;
 use alpha_bot_hands::state::{self, State};
 use alpha_bot_hands::{Hands, Tick, Told, Trouble};
 use alpha_bot_wire::recover::List;
-use alpha_bot_wire::{Account, Coins, Contract, Heard, Hearer, Key, Symbol};
+use alpha_bot_wire::{Account, Coins, Contract, Heard, Hearer, Symbol};
 
 const T0: i64 = 1_798_000_000_000;
 const RUN: u64 = 7;
@@ -58,6 +61,8 @@ struct World {
     /// The coins the last pulse named.
     named: Vec<Vec<u8>>,
     key_fails: bool,
+    /// The codes the next first requests of an order connection are refused with.
+    refuse: VecDeque<i32>,
     replies: VecDeque<Reply>,
     guarded: bool,
     /// The safety program: 0 answers, 1 is not there, 2 takes pulses and says nothing.
@@ -147,6 +152,7 @@ fn world() -> W {
         retry_ms: 0,
         named: Vec::new(),
         key_fails: false,
+        refuse: VecDeque::new(),
         key: "KEYONE",
         keys: 0,
         beats: Vec::new(),
@@ -174,10 +180,13 @@ impl Link for FakeLink {
         let text = String::from_utf8(text.to_vec()).unwrap();
         let now = w.now;
         let mute = w.conns[self.i].mute;
-        if text.contains("session.logon") && !mute {
-            w.conns[self.i]
-                .inbox
-                .push_back(r#"{"id":"l","status":200,"result":{}}"#.into());
+        // an order connection's first request: a session's logon, or the signed question of a key that takes none
+        if text.starts_with(r#"{"id":"l","#) && !mute {
+            let doc = match w.refuse.pop_front() {
+                Some(code) => error("l", 401, code),
+                None => r#"{"id":"l","status":200,"result":{}}"#.into(),
+            };
+            w.conns[self.i].inbox.push_back(doc);
         }
         if text.contains("userDataStream.start") {
             w.keys += 1;
@@ -387,15 +396,6 @@ fn coins() -> Coins {
     };
     Coins::new(vec![c(b"BTCUSDT"), c(b"ADAUSDT")])
 }
-fn account() -> Account {
-    let mut der = vec![
-        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04,
-        0x20,
-    ];
-    der.extend([7; 32]);
-    Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap()
-}
-
 struct H {
     w: W,
     hands: Hands<FakeMaker, FakePulse>,
@@ -411,7 +411,7 @@ impl H {
         w.borrow_mut().guarded = guarded;
         let hands = Hands::new(
             RUN,
-            account(),
+            made_key::account(),
             coins(),
             FakeMaker(w.clone()),
             FakePulse(w.clone()),
@@ -1729,6 +1729,9 @@ fn the_key_file() {
     ];
     let whole = files[0].clone();
     files.extend((0..whole.len()).map(|n| whole[..n].to_vec()));
+    // the same of a system-generated key: the file and every cut of it
+    let hmac = format!("SECRETAPIKEY\n{}\n", made_key::SECRET).into_bytes();
+    files.extend((0..=hmac.len()).map(|n| hmac[..n].to_vec()));
     let (mut errors, mut leaks) = (BTreeMap::<String, u32>::new(), 0);
     let mut fine = 0;
     for f in &files {
@@ -1761,7 +1764,7 @@ fn the_key_file() {
         "{errors:?} of {} files, {fine} taken",
         files.len()
     );
-    let shown = format!("{:?}", account());
+    let shown = format!("{:?}", made_key::account());
     assert!(!shown.contains("MADEUPKEY"), "{shown}");
     let path = alpha_bot_hands::link::Text::new(b"/private/ws/LISTENKEY").unwrap();
     let shown = format!("{:?}", Want::Stream(path));
@@ -2549,6 +2552,94 @@ fn a_stop_refused_for_its_stamp_goes_with_the_new_time() {
     );
 }
 
+/// The drill of 1 January: the exchange refuses a stop that comes before its own stops have heard of the fill (-4509, 13 ms
+/// after it). It goes again within tens of ms and nobody is alarmed.
+#[test]
+fn a_stop_ahead_of_its_position_goes_again_at_once() {
+    let mut refused = 0;
+    let mut h = held_start(&[(0, true, "100")], &[], move |w| {
+        w.script = Some(Box::new(move |post, path| {
+            let stop = post && path.contains("algoOrder");
+            refused += u32::from(stop);
+            (stop && refused <= 2).then_some((400, -4509))
+        }));
+    });
+    let (mut first, mut stood) = (None, None);
+    for ms in 0..3_000 {
+        h.step(1);
+        if first.is_none() && posts(&h, "algoOrder?algoType") > 0 {
+            first = Some(ms);
+        }
+        if stood.is_none() && h.w.borrow().stands("BTCUSDT", true) {
+            stood = Some(ms);
+        }
+    }
+    let bare = stood.expect("no stop") - first.expect("never asked");
+    assert!(bare <= 150, "bare {bare} ms after the first refusal");
+    assert!(
+        !h.alarms()
+            .iter()
+            .any(|a| a.1 == Trouble::Unguarded(Coin(0))),
+        "{:?}",
+        h.alarms()
+    );
+}
+
+/// The drill of 1 January: a countdown that runs out takes the resting stop too. It is off as soon as the entry has filled, and
+/// what closes the lot sets none.
+#[test]
+fn no_countdown_runs_over_a_lot() {
+    let mut h = held_start(&[], &[], |_| {});
+    h.step(3_000);
+    let id = h.hands.floor() + 1;
+    h.act(&order(id, Kind::Entry, 1));
+    h.step(5);
+    h.step(40);
+    assert_eq!(posts(&h, "countdownTime=120000&"), 1);
+    assert_eq!(posts(&h, "countdownTime=0&"), 0);
+    let row = r#"[{"symbol":"BTCUSDT","positionSide":"LONG","positionAmt":"1","entryPrice":"100","updateTime":"#;
+    h.w.borrow_mut().lists[2] = format!("{row}{}}}]", T0 + h.ms());
+    let ms = h.ms();
+    h.stream(event(&text(RUN, id), "NEW", "NEW", [1, 0, 0], 0, ms));
+    h.stream(event(
+        &text(RUN, id),
+        "TRADE",
+        "FILLED",
+        [1, 1, 1],
+        1,
+        ms + 1,
+    ));
+    h.step(1);
+    h.act(&order(id + 1, Kind::Take, 1));
+    for _ in 0..100 {
+        h.step(1);
+    }
+    assert!(h.w.borrow().stands("BTCUSDT", true));
+    assert_eq!(posts(&h, "countdownTime=0&"), 1, "{:?}", h.w.borrow().rest);
+    assert_eq!(posts(&h, "countdownTime=120000&"), 1);
+}
+
+/// The same refusal for good: told as any bare lot is, and asked ever more rarely.
+#[test]
+fn a_position_the_stops_never_hear_of_is_told() {
+    let mut h = held_start(&[(0, true, "100")], &[], |w| {
+        w.script = Some(Box::new(|post, path| {
+            (post && path.contains("algoOrder")).then_some((400, -4509))
+        }));
+    });
+    h.skip(5_000);
+    assert!(
+        h.alarms()
+            .iter()
+            .any(|a| a.1 == Trouble::Unguarded(Coin(0))),
+        "{:?}",
+        h.alarms()
+    );
+    h.skip(55_000);
+    let asked = posts(&h, "algoOrder?algoType");
+    assert!((8..=20).contains(&asked), "{asked} asked in a minute");
+}
+
 /// Fourth reading, fault 5b: a stop answered «taken» that does not stand is found on its coin's list, placed again and told;
 /// the other coin's stop is not judged by that list.
 #[test]
@@ -2608,4 +2699,72 @@ fn a_vanished_stop_is_told() {
         "{:?}",
         h.alarms()
     );
+}
+
+/// The requests in their own words, not the short form of `H::sent`.
+fn whole_text(h: &H) -> Vec<String> {
+    let w = h.w.borrow();
+    w.sent.iter().map(|x| x.2.clone()).collect()
+}
+
+/// With a key that takes no session a connection is ready by the answer to a signed question, and what follows is signed.
+#[test]
+fn a_key_without_a_session_signs_each_request() {
+    made_key::use_hmac(true);
+    let mut h = H::new(None, false);
+    h.step(200);
+    let asked = whole_text(&h);
+    let opening: Vec<&String> = asked
+        .iter()
+        .filter(|t| t.contains("v2/account.balance"))
+        .collect();
+    assert_eq!(opening.len(), 2, "{asked:?}");
+    assert!(opening
+        .iter()
+        .all(|t| t.contains("\"signature\":\"") && t.contains("\"apiKey\":\"")));
+    assert!(!asked.iter().any(|t| t.contains("session.logon")));
+    assert!(h.open(), "{:?}", h.told);
+    h.calm();
+    let id = h.hands.floor() + 1;
+    h.act(&order(id, Kind::Entry, 3));
+    let placed = whole_text(&h);
+    assert!(
+        placed[0].contains("\"method\":\"order.place\"")
+            && placed[0].contains("\"signature\":\"")
+            && placed[0].contains("\"apiKey\":\""),
+        "{placed:?}"
+    );
+}
+
+/// A refused signature at a connection's opening shuts the entries, says so, and is not asked again.
+#[test]
+fn a_refused_key_shuts_the_entries() {
+    made_key::use_hmac(true);
+    let mut h = H::new(None, false);
+    h.w.borrow_mut().refuse = [-1022, -1022].into();
+    h.skip(5_000);
+    assert!(!h.open());
+    assert!(
+        h.told
+            .iter()
+            .any(|t| t.1 == Told::Alarm(Trouble::Stop(-1022))),
+        "{:?}",
+        h.told
+    );
+    let asked = whole_text(&h);
+    let openings = asked.iter().filter(|t| t.contains("v2/account.balance"));
+    assert_eq!(openings.count(), 2, "{asked:?}");
+}
+
+/// A stamp refused at a connection's opening: the connection is made again and asks again.
+#[test]
+fn a_late_stamp_at_the_opening_is_asked_again() {
+    made_key::use_hmac(true);
+    let mut h = H::new(None, false);
+    h.w.borrow_mut().refuse = [-1021, -1021].into();
+    h.skip(15_000);
+    let asked = whole_text(&h);
+    let openings = asked.iter().filter(|t| t.contains("v2/account.balance"));
+    assert_eq!(openings.count(), 4, "{asked:?}");
+    assert!(h.open(), "{:?}", h.told);
 }

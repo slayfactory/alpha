@@ -76,7 +76,8 @@ difference 2 s old is `Unguarded` / `Uncounted`, again each minute, and closes i
   the lists failing 60 s from the first refusal (account polled) the longest a stopped lot stayed open is 8.0 s; at `d9b832b17` it was
   63.6 s, 22 lots over 15 s (made time, measured).
 - `countdownCancelAll` of 120 s for each coin with a resting entry, set again every 30 s while anything of ours rests there, the
-  coins spread over the 30 s; switched off once nothing has rested for 30 s (weight 10 each).
+  coins spread over the 30 s; switched off once nothing has rested for 30 s (weight 10 each). It takes the coin's stops with it: over
+  a side held only a resting entry keeps it, and it is switched off at once after.
 - The stop is of a lot: a lot that opens where another closed gets its own level; a stop with no lot is cancelled; a code that leaves
   a lot bare is told at once. The exchange's list of stops is read each minute while one stands.
 - A coin that is not cross at 10x in `/fapi/v1/symbolConfig`, or is not in it, takes no entry (`Mode`, one alarm a reading); read at
@@ -126,8 +127,14 @@ says only that neither side is worse.
 8. The guard's market close on a real position: rounding, `-2022`, a coin that does not trade.
 9. **The resting stop**: that the account takes it; its parameters and codes (`-4116`, `-4130`, `-2011`, `-2021`) are read from the
    pages and third parties, not seen; which client id the order it makes carries (we also know it by `STOP_MARKET` + close-all).
-10. **Whether `countdownCancelAll` leaves the resting stop alone: not known.** If it cancels it, the stop of a dead bot is gone 120 s
-    after the last heartbeat.
+   Seen on 1 January 2027 (the drill, 20 $ of XRPUSDT): the account takes it (`GTE_GTC` in the stream); one that reaches the exchange
+   before its stops have heard of the fill is refused with `-4509` («Time in Force (TIF) GTE can only be used with open positions»),
+   13 ms after the fill; the next one, 13 ms after its fill, was taken. Asked again after 20 ms, then twice as long each time; a lot
+   bare for 2 s is an alarm as before.
+10. **`countdownCancelAll` takes the resting stop with it** (the drill of 1 January 2027: one of 5 s ran out, the stop's `ALGO_UPDATE`
+    said `CANCELED` in the same ms). So over a side held it runs only while an entry of ours rests and is switched off at once after;
+    left: a machine that dies while an entry rests on a coin already held loses that coin's stop 120 s later, and a bot started within
+    120 s of such a death finds the stop gone by the list of each minute.
 11. The round trip to the clock from the bot's machine: over 4 ms and nothing is opened.
 12. The code of a close under 5 $ (`-4164` assumed): the core and the guard try it once in 10 s, with the alarm each minute.
 
@@ -171,3 +178,16 @@ program's tape `entries_open_again_when_the_disk_has_room` is red before and gre
 Send path (loopback on srv, 300 orders a run, frame in to the order's bytes written; before = `c3b205255`, both built into one
 target, 20 pairs in turn on three idle cores): p50 61 us beside 64 (lower in 13 of 20), p99 146 beside 158 (lower in 14).
 Allocations on the deciding thread 0. Series taken beside other builds scattered both ways (one: p99 158 beside 140 in ten pairs).
+
+## The system-generated key (1.01.2027, `t3/tk1129-plain-key`; owner: В-408)
+
+- Key file: the API key, then the secret (64 letters and digits: HMAC) or the Ed25519 PEM; told by the form (`hands/src/keys.rs`).
+- HMAC: no `session.logon`. An order connection is ready by the 200 of a signed `v2/account.balance` (weight 5: the exchange
+  checks key, signature, address and stamp; it changes nothing). It does not show the trading right: the drill's first order does.
+- Every order, cancel, status and positions question carries `apiKey`, `timestamp`, `recvWindow`, `signature` (hex, over the
+  parameters sorted by name). The listen key, REST, algo orders, countdown and the guard's closes sign with the same account.
+- A refused first request (either kind) is asked again on a new connection after 1 s (before: the connection stayed unready
+  until the exchange dropped it); not after a code that stops the bot (`-1022`, `-2014`, `-2015`).
+- Made exchanges check key, signature and stamp (`wire/tests/made_key`); loopback, drill, join, day and the guard's whole-path
+  tests run with both kinds.
+

@@ -7,6 +7,8 @@
 
 #[path = "../../guard/tests/fake/mod.rs"]
 mod fake;
+#[path = "../../wire/tests/made_key/mod.rs"]
+mod made_key;
 
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::{Bot, Settings};
@@ -26,7 +28,7 @@ use alpha_bot_live::live::{Keep, Live, OnDisk, Waited};
 use alpha_bot_live::parse::Symbols;
 use alpha_bot_live::ring::{ring, Consumer};
 use alpha_bot_live::trades::{Row, What};
-use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
+use alpha_bot_wire::{recover, Account, Coins, Contract, Symbol};
 use fake::Exchange;
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
 use rustls::{ClientConfig, RootCertStore, ServerConfig, ServerConnection, StreamOwned};
@@ -153,6 +155,7 @@ impl Link for FakeLink {
 
 /// Connections take 20 ms to make, lists 10 ms to come.
 struct FakeMaker {
+    signer: Option<&'static Account>,
     x: World0,
     asked: VecDeque<(i64, Want)>,
 }
@@ -160,7 +163,9 @@ struct FakeMaker {
 impl Maker for FakeMaker {
     type Link = FakeLink;
 
-    fn signer(&mut self, _: &'static Account) {}
+    fn signer(&mut self, account: &'static Account) {
+        self.signer = Some(account);
+    }
 
     fn want(&mut self, what: Want) -> bool {
         let _off = Off::new();
@@ -199,7 +204,11 @@ impl Maker for FakeMaker {
                 Got::List(list, round, body.into_bytes())
             }
             Want::Rest {
-                post, path, key, ..
+                post,
+                path,
+                key,
+                at_ms,
+                ..
             } => {
                 let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
                 let method = if post { "POST" } else { "DELETE" };
@@ -208,7 +217,10 @@ impl Maker for FakeMaker {
                     (200, lock(&self.x).now)
                 } else {
                     // the real maker stamps and signs as it sends
-                    let signed = format!("{path}timestamp=1&signature=made");
+                    let mut signed = path.clone().into_bytes();
+                    let at = u64::try_from(at_ms).unwrap();
+                    recover::stamp(self.signer.unwrap(), at, &mut signed);
+                    let signed = String::from_utf8(signed).unwrap();
                     let status = lock(&self.x).rest(method, &signed).0;
                     (status, if status == 200 { 0 } else { -1 })
                 };
@@ -280,16 +292,6 @@ impl Keep for Saved {
 const TICK: Px = 1_000;
 const NAME: &str = "C000USDT";
 const START_MS: i64 = 1_800_000_000_000;
-
-fn account() -> Account {
-    // a PKCS#8 of a made-up seed: the logon takes Ed25519 only
-    let mut der = vec![
-        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04,
-        0x20,
-    ];
-    der.extend([7; 32]);
-    Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap()
-}
 
 /// A feed over TLS on loopback: each connection serves what its sender gives, and dies with its sender.
 struct Feed {
@@ -422,7 +424,11 @@ impl<C: LiveCore> World<C> {
         let engine = Engine::new(sym, core, producer, shared.clone(), rx, 1, false);
         let server = Feed::new();
         let mut world = World {
-            guard: Guard::new(GuardRest(x.clone(), VecDeque::new()), account(), 500 * E8),
+            guard: Guard::new(
+                GuardRest(x.clone(), VecDeque::new()),
+                made_key::account(),
+                500 * E8,
+            ),
             x,
             engine,
             log,
@@ -675,12 +681,13 @@ fn program(x: &World0, wire: &Arc<Mutex<Wire>>, start: u64, saved: &Saved) -> Pr
         step: E8 / 10,
     }]);
     let maker = FakeMaker {
+        signer: None,
         x: x.clone(),
         asked: VecDeque::new(),
     };
     let was = *lock(&saved.0);
     let pulse = FakePulse(wire.clone());
-    let hands = Hands::new(start, account(), coins, maker, pulse, was);
+    let hands = Hands::new(start, made_key::account(), coins, maker, pulse, was);
     let bot = Bot::new(Settings::default(), &[Rules::default()]);
     let mut live = Live::new(1, 1, bot, hands, was, saved.clone());
     live.one_clock();
@@ -701,6 +708,10 @@ fn live() -> (World<Program>, Saved) {
 
 #[test]
 fn the_told_trade_of_spec_17_goes_from_frame_to_flat_without_an_allocation() {
+    made_key::both(the_told_trade_of_spec_17_goes_from_frame_to_flat_without_an_allocation_with);
+}
+
+fn the_told_trade_of_spec_17_goes_from_frame_to_flat_without_an_allocation_with() {
     let (mut w, _) = live();
     let h = w.open_the_lot();
     assert!(w.held(), "{:?}", w.orders());
@@ -724,6 +735,10 @@ fn the_told_trade_of_spec_17_goes_from_frame_to_flat_without_an_allocation() {
 
 #[test]
 fn at_3_ms_of_clock_error_an_entry_is_held_back_and_a_close_is_not() {
+    made_key::both(at_3_ms_of_clock_error_an_entry_is_held_back_and_a_close_is_not_with);
+}
+
+fn at_3_ms_of_clock_error_an_entry_is_held_back_and_a_close_is_not_with() {
     let (mut w, _) = live();
     w.shared.clock_error_ns.store(3 * NS_IN_MS, Relaxed);
     w.open_the_lot();
@@ -753,6 +768,10 @@ fn at_3_ms_of_clock_error_an_entry_is_held_back_and_a_close_is_not() {
 
 #[test]
 fn a_new_tick_waits_for_the_lot_and_a_new_contract_is_taken_while_running() {
+    made_key::in_use(a_new_tick_waits_for_the_lot_and_a_new_contract_is_taken_while_running_with);
+}
+
+fn a_new_tick_waits_for_the_lot_and_a_new_contract_is_taken_while_running_with() {
     let (x, wire, saved) = (exchange(), Arc::default(), Saved::default());
     let coins = Coins::new(vec![Contract {
         symbol: Symbol::new(NAME.as_bytes()).unwrap(),
@@ -760,11 +779,12 @@ fn a_new_tick_waits_for_the_lot_and_a_new_contract_is_taken_while_running() {
         step: E8 / 10,
     }]);
     let maker = FakeMaker {
+        signer: None,
         x: x.clone(),
         asked: VecDeque::new(),
     };
     let pulse = FakePulse(Arc::clone(&wire));
-    let hands = Hands::new(7, account(), coins, maker, pulse, None);
+    let hands = Hands::new(7, made_key::account(), coins, maker, pulse, None);
     // room for one coin more than the start's list
     let bot = Bot::new(Settings::default(), &[Rules::default(); 2]);
     let mut core = Live::new(2, 1, bot, hands, None, saved);
@@ -802,6 +822,10 @@ fn a_new_tick_waits_for_the_lot_and_a_new_contract_is_taken_while_running() {
 
 #[test]
 fn a_cut_of_the_feed_with_a_lot_open_ends_flat() {
+    made_key::in_use(a_cut_of_the_feed_with_a_lot_open_ends_flat_with);
+}
+
+fn a_cut_of_the_feed_with_a_lot_open_ends_flat_with() {
     let (mut w, _) = live();
     w.open_the_lot();
     assert!(w.held(), "{:?}", w.orders());
@@ -821,6 +845,10 @@ fn a_cut_of_the_feed_with_a_lot_open_ends_flat() {
 
 #[test]
 fn a_cut_of_the_orders_connections_with_a_lot_open_ends_flat() {
+    made_key::in_use(a_cut_of_the_orders_connections_with_a_lot_open_ends_flat_with);
+}
+
+fn a_cut_of_the_orders_connections_with_a_lot_open_ends_flat_with() {
     let (mut w, _) = live();
     let h = w.open_the_lot();
     assert!(w.held(), "{:?}", w.orders());
@@ -838,6 +866,10 @@ fn a_cut_of_the_orders_connections_with_a_lot_open_ends_flat() {
 
 #[test]
 fn a_kill_and_a_restart_with_a_lot_open_end_flat() {
+    made_key::in_use(a_kill_and_a_restart_with_a_lot_open_end_flat_with);
+}
+
+fn a_kill_and_a_restart_with_a_lot_open_end_flat_with() {
     let (mut w, saved) = live();
     w.open_the_lot();
     assert!(w.held(), "{:?}", w.orders());
@@ -906,6 +938,10 @@ impl LiveCore for Written {
 
 #[test]
 fn dry_and_live_over_the_same_tape_send_the_same_orders() {
+    made_key::both(dry_and_live_over_the_same_tape_send_the_same_orders_with);
+}
+
+fn dry_and_live_over_the_same_tape_send_the_same_orders_with() {
     let (mut live, _) = live();
     let h = live.open_the_lot();
     live.end_the_trade(h);
@@ -925,6 +961,10 @@ fn dry_and_live_over_the_same_tape_send_the_same_orders() {
 /// An entry the program itself holds back says which of its reasons held it.
 #[test]
 fn a_held_entry_says_why_the_program_held_it() {
+    made_key::both(a_held_entry_says_why_the_program_held_it_with);
+}
+
+fn a_held_entry_says_why_the_program_held_it_with() {
     for (past, stop, unsound, why) in [
         (false, false, false, "the past is not in yet"),
         (true, true, false, "the program is stopping"),
@@ -956,6 +996,10 @@ fn a_held_entry_says_why_the_program_held_it() {
 /// and to a quarter from 7 %; the half is left under 2 %, the quarter under 3.5 %.
 #[test]
 fn the_brake_in_force_cuts_the_order_the_exchange_gets() {
+    made_key::both(the_brake_in_force_cuts_the_order_the_exchange_gets_with);
+}
+
+fn the_brake_in_force_cuts_the_order_the_exchange_gets_with() {
     // (the next closed result, cents of $; the divisor of the full order then)
     let walk = [
         (0, 1),
@@ -1006,11 +1050,12 @@ fn on_disk(x: &World0, wire: &Arc<Mutex<Wire>>, dir: &Path) -> Live<FakeMaker, F
         step: E8 / 10,
     }]);
     let maker = FakeMaker {
+        signer: None,
         x: x.clone(),
         asked: VecDeque::new(),
     };
     let pulse = FakePulse(wire.clone());
-    let hands = Hands::new(7, account(), coins.clone(), maker, pulse, None);
+    let hands = Hands::new(7, made_key::account(), coins.clone(), maker, pulse, None);
     let bot = Bot::new(Settings::default(), &[Rules::default()]);
     let keep = OnDisk::new(dir.to_path_buf(), coins).unwrap();
     let mut live = Live::new(1, 1, bot, hands, None, keep);
@@ -1065,12 +1110,20 @@ fn a_disk_filled_with_a_lot_open(name: &str) -> (OnDiskWorld, std::path::PathBuf
 
 #[test]
 fn with_a_full_disk_no_entry_goes_out_and_the_held_lot_is_closed() {
+    made_key::in_use(with_a_full_disk_no_entry_goes_out_and_the_held_lot_is_closed_with);
+}
+
+fn with_a_full_disk_no_entry_goes_out_and_the_held_lot_is_closed_with() {
     let (_, dir, _) = a_disk_filled_with_a_lot_open("full-disk");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn entries_open_again_when_the_disk_has_room() {
+    made_key::in_use(entries_open_again_when_the_disk_has_room_with);
+}
+
+fn entries_open_again_when_the_disk_has_room_with() {
     let (mut w, dir, h) = a_disk_filled_with_a_lot_open("room-again");
     let sent = w.orders().len();
     std::fs::remove_file(dir.join("state.tmp")).unwrap();

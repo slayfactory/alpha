@@ -2,7 +2,7 @@
 //! clock: the caller owns the connections and gives the time. After the start nothing here allocates. The exchange's rules this rests on, each
 //! with its link, and what only a first live send can settle: `kb/task/TK-1129/wire.md`.
 //!
-//! - [`Writer`]: an act as a WebSocket API request (a logged-on session, or signed one by one); [`Writer::logon`], the listen key, positions.
+//! - [`Writer`]: an act as a WebSocket API request (a logged-on session, or signed one by one); [`Writer::opening`], the listen key, positions.
 //! - [`Hearer`]: a reply or an event of the account's stream as [`Heard`].
 //! - [`recover`]: what is asked over REST after a lost stream or a restart, and its replies.
 //! - [`Limits`]: our own count of orders; an exit always passes.

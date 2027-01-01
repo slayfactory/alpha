@@ -10,6 +10,9 @@
 
 #![cfg(target_os = "linux")]
 
+#[path = "../../wire/tests/made_key/mod.rs"]
+mod made_key;
+
 use std::io::{self, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
@@ -35,7 +38,7 @@ use alpha_bot_live::ring::ring;
 use alpha_bot_net::clock::mono_ns;
 use alpha_bot_net::probe;
 use alpha_bot_wire::json::{self, Val};
-use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
+use alpha_bot_wire::{Coins, Contract, Symbol};
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
 use rustls::{ClientConfig, RootCertStore, ServerConfig, ServerConnection, StreamOwned};
 
@@ -144,8 +147,14 @@ fn request(tls: &mut Tls) -> io::Result<String> {
     Ok(String::from_utf8_lossy(&head).into_owned())
 }
 
+fn wall_ms() -> i64 {
+    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    since.map_or(0, |d| d.as_millis() as i64)
+}
+
 /// The order road: logon, listen key, orders (each dies at once, so that the hands' tables never fill).
 fn orders(mut tls: Tls) -> io::Result<()> {
+    let mut logged = false;
     loop {
         let (opcode, body) = read_frame(&mut tls)?;
         if opcode == 9 {
@@ -157,6 +166,12 @@ fn orders(mut tls: Tls) -> io::Result<()> {
         };
         let get = |k: &[u8]| v.get(k).and_then(Val::text).unwrap_or(b"");
         let id = String::from_utf8_lossy(get(b"id")).into_owned();
+        if let Err(code) = made_key::check_ws(&v, wall_ms(), logged) {
+            let reply = format!(r#"{{"id":"{id}","status":401,"error":{{"code":{code}}}}}"#);
+            frame(&mut tls, 1, reply.as_bytes())?;
+            continue;
+        }
+        logged |= get(b"method") == b"session.logon";
         let result = match get(b"method") {
             b"order.place" => {
                 PLACED.fetch_add(1, Relaxed);
@@ -222,7 +237,14 @@ fn serve(sock: TcpStream, config: Arc<ServerConfig>) -> io::Result<()> {
         // the lists: nothing is open and nothing is held
         loop {
             assert!(head.starts_with("GET /fapi/"), "{head}");
-            tls.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n[]")?;
+            let path = head.split_whitespace().nth(1).unwrap_or("");
+            // a refused list keeps the hands from coming up: the test says «no start»
+            let good = made_key::check_head(&head, path)
+                .and_then(|()| made_key::check_rest(path, wall_ms()));
+            tls.write_all(match good {
+                Ok(()) => b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n[]",
+                Err(_) => b"HTTP/1.1 401 X\r\nContent-Length: 2\r\n\r\n{}",
+            })?;
             tls.flush()?;
             head = request(&mut tls)?;
         }
@@ -391,11 +413,16 @@ fn stages(roads: &[Marks]) {
 
 #[test]
 fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
+    made_key::both(an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print_with);
+}
+
+fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print_with() {
     let n: usize = std::env::var("ROAD_N")
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(100);
     let spin = std::env::var_os("ROAD_SPIN").is_some();
+    let before = PLACED.load(Relaxed);
     let (port, tls) = exchange();
     let host = ("127.0.0.1".to_string(), port);
     let hosts = Hosts {
@@ -409,14 +436,8 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
         tick: 1_000_000,
         step: 100_000,
     }]);
-    // a PKCS#8 of a made-up seed: the logon takes Ed25519 only
-    let mut der = vec![
-        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04,
-        0x20,
-    ];
-    der.extend([7; 32]);
-    let account = Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap();
-    let maker = Maker::start(hosts, b"MADEUPKEY").unwrap();
+    let account = made_key::account();
+    let maker = Maker::start(hosts, made_key::api_key()).unwrap();
     let hands = Hands::new(7, account, coins.clone(), maker, NoGuard, None);
     let dir = std::env::temp_dir().join(format!("alpha-bot-road-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
@@ -485,7 +506,7 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
     // the last requests
     std::thread::sleep(Duration::from_millis(200));
     assert!(
-        PLACED.load(Relaxed) >= WARM + n as u32,
+        PLACED.load(Relaxed) - before >= WARM + n as u32,
         "{} orders arrived of {} sent",
         PLACED.load(Relaxed),
         core.sent
@@ -511,11 +532,12 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
     let at = |q: usize| f64::from(took[(took.len() - 1) * q / 100]) / 1_000.0;
     stages(&core.roads);
     println!(
-        "joined, frame to the order's bytes written, us: p50 {:.0} p90 {:.0} p99 {:.0} max {:.0} (n {}, spin {spin})",
+        "joined, frame to the order's bytes written, us: p50 {:.1} p90 {:.0} p99 {:.0} max {:.0} (n {}, spin {spin}, HMAC {})",
         at(50),
         at(90),
         at(99),
         at(100),
-        took.len()
+        took.len(),
+        made_key::hmac()
     );
 }
