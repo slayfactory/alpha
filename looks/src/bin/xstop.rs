@@ -52,6 +52,11 @@ const LEVEL_FIRST: i64 = 50;
 const LEVEL_STEP: i64 = 5;
 const LEVELS: i64 = 31;
 
+/// The one fill the count removes by hand (spec 0.3): a broken print of BABYUSDT on 5 June.
+fn broken(coin: &str, fill: i64) -> bool {
+    coin == "BABYUSDT" && (fill - 1_780_651_800_842).abs() <= 1_500
+}
+
 /// The price has come 2 % back from the extreme `x` (whole numbers: exactly 2 % counts).
 fn back(p: i64, x: i64, sd: i8) -> bool {
     if sd > 0 {
@@ -296,7 +301,7 @@ impl Out {
         };
         let fly = flying(tape, st.b.j, x, level, sd);
         let e = st.entry(level, f64_from_i64(ext), send, arrive, x);
-        if e.size < 5.0 {
+        if e.size < 5.0 || broken(st.coin, fill) {
             return;
         }
         for (grid, off) in GRIDS {
@@ -586,7 +591,9 @@ fn s2(st: &mut Stick, out: &mut Out) {
                         let (mut total, mut first) = (0.0, None::<i64>);
                         for r in &rests {
                             let Some((fill, x)) = r.fill else { continue };
-                            if r.life.is_some_and(|l| fill > st.end(l, off)) {
+                            if broken(st.coin, fill)
+                                || r.life.is_some_and(|l| fill > st.end(l, off))
+                            {
                                 continue;
                             }
                             // after the first fill the others are cancelled, and no new one is sent
