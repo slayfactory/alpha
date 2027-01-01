@@ -115,6 +115,7 @@ dependencies = [
  "alpha-bot-live",
  "anyhow",
  "chrono",
+ "serde_json",
  "sitecount",
 ]
 
