@@ -1,6 +1,8 @@
 //! The whole path: core + hands + a made exchange + the guard, in made time. The exchange's own count judges.
 
 mod fake;
+#[path = "../../wire/tests/made_key/mod.rs"]
+mod made_key;
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -20,7 +22,7 @@ use alpha_bot_hands::stops::STOP_BPS;
 use alpha_bot_hands::{Hands, Tick, Trouble};
 use alpha_bot_net::skew;
 use alpha_bot_wire::recover;
-use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
+use alpha_bot_wire::{Account, Coins, Contract, Symbol};
 use fake::{Exchange, Faults, Rng, HARD};
 
 type Shared = Rc<RefCell<Exchange>>;
@@ -241,16 +243,6 @@ impl Record for Log {
 
 const TICK: Px = 1_000;
 
-fn account() -> Account {
-    // a PKCS#8 of a made-up seed: the logon takes Ed25519 only
-    let mut der = vec![
-        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04,
-        0x20,
-    ];
-    der.extend([7; 32]);
-    Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap()
-}
-
 fn coins(names: &[String]) -> Coins {
     Coins::new(
         names
@@ -300,11 +292,18 @@ impl World {
             asked: VecDeque::new(),
             signer: None,
         };
-        let hands = Hands::new(7, account(), coins, maker, FakePulse(wire.clone()), saved);
+        let hands = Hands::new(
+            7,
+            made_key::account(),
+            coins,
+            maker,
+            FakePulse(wire.clone()),
+            saved,
+        );
         let risk = saved.map_or_else(Risk::default, |s| s.risk);
         World {
             rig: Rig::new(Bot::new(set, &rules), hands, risk),
-            guard: Guard::new(GuardRest::new(x.clone()), account(), 500 * E8),
+            guard: Guard::new(GuardRest::new(x.clone()), made_key::account(), 500 * E8),
             x,
             wire,
             log: Log::default(),
@@ -450,6 +449,10 @@ fn warm(world: &mut World, tape: &mut Tape) {
 
 #[test]
 fn the_told_trade_of_spec_17_ends_flat() {
+    made_key::both(the_told_trade_of_spec_17_ends_flat_with);
+}
+
+fn the_told_trade_of_spec_17_ends_flat_with() {
     let mut w = World::new(names(1), Settings::default(), 1, None);
     // the tape was told with no road: with one the post-only entry arrives after the price is back above it
     w.x.borrow_mut().road = 0;
@@ -580,6 +583,10 @@ fn walk(stops: Option<u32>) -> (World, String) {
 
 #[test]
 fn a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet() {
+    made_key::both(a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet_with);
+}
+
+fn a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet_with() {
     let (_, without) = walk(None);
     // with a resting stop that the made tape's jumps do not reach: our own stop is first in every lot, the results are the same
     let (w, with) = walk(Some(2 * STOP_BPS));
@@ -604,6 +611,10 @@ fn a_thousand_lots_with_cuts_end_flat_and_the_guard_stays_quiet() {
 /// The machine and its network are dead: neither the bot nor the guard. The price runs against every side held.
 #[test]
 fn a_dead_machine_is_sold_out_by_the_resting_stops() {
+    made_key::both(a_dead_machine_is_sold_out_by_the_resting_stops_with);
+}
+
+fn a_dead_machine_is_sold_out_by_the_resting_stops_with() {
     let mut w = World::new(names(COINS), flat_20(), 3, None);
     let mut tape = Tape::new(99);
     warm(&mut w, &mut tape);
@@ -651,6 +662,10 @@ fn a_dead_machine_is_sold_out_by_the_resting_stops() {
 /// The bot killed with coins open: the guard cancels and sells all, once, a second later.
 #[test]
 fn a_killed_bot_is_sold_out_by_the_guard_and_stays_fenced() {
+    made_key::both(a_killed_bot_is_sold_out_by_the_guard_and_stays_fenced_with);
+}
+
+fn a_killed_bot_is_sold_out_by_the_guard_and_stays_fenced_with() {
     let mut w = World::new(names(COINS), flat_20(), 3, None);
     let mut tape = Tape::new(99);
     warm(&mut w, &mut tape);
@@ -691,6 +706,10 @@ fn a_killed_bot_is_sold_out_by_the_guard_and_stays_fenced() {
 
 #[test]
 fn the_guard_fires_on_what_it_does_not_know_and_on_too_much() {
+    made_key::both(the_guard_fires_on_what_it_does_not_know_and_on_too_much_with);
+}
+
+fn the_guard_fires_on_what_it_does_not_know_and_on_too_much_with() {
     for (qty, why) in [(E8 / 10, Why::Unknown), (6 * E8, Why::Over)] {
         let x = Rc::new(RefCell::new(Exchange::new(names(2), 1)));
         {
@@ -701,7 +720,7 @@ fn the_guard_fires_on_what_it_does_not_know_and_on_too_much() {
                 cost: i128::from(HOME) * i128::from(qty) / i128::from(E8),
             };
         }
-        let mut guard = Guard::new(GuardRest::new(x.clone()), account(), 500 * E8);
+        let mut guard = Guard::new(GuardRest::new(x.clone()), made_key::account(), 500 * E8);
         let mut beat = [0; pulse::BEAT_MAX];
         // the bot names coin 0 only
         let name = Symbol::new(b"C000USDT").unwrap();
@@ -722,6 +741,10 @@ fn the_guard_fires_on_what_it_does_not_know_and_on_too_much() {
 /// A restart: whatever the exchange holds is told to the core, which sells it; what differs from the disk is said.
 #[test]
 fn a_restart_hands_the_coins_to_the_core() {
+    made_key::both(a_restart_hands_the_coins_to_the_core_with);
+}
+
+fn a_restart_hands_the_coins_to_the_core_with() {
     let mut w = World::new(names(COINS), flat_20(), 5, None);
     let mut tape = Tape::new(7);
     warm(&mut w, &mut tape);
@@ -792,6 +815,10 @@ fn a_restart_hands_the_coins_to_the_core() {
 /// each way).
 #[test]
 fn an_order_lost_on_its_way_is_settled_in_a_known_time() {
+    made_key::both(an_order_lost_on_its_way_is_settled_in_a_known_time_with);
+}
+
+fn an_order_lost_on_its_way_is_settled_in_a_known_time_with() {
     let cut = Faults {
         cut: 1_000,
         ..Faults::default()
@@ -830,4 +857,45 @@ fn an_order_lost_on_its_way_is_settled_in_a_known_time() {
         assert!(at <= bound, "{what}: {at}");
         assert!(w.fired.is_empty(), "{:?}", w.fired);
     }
+}
+
+/// What the made exchange refuses, as the real one does, with either kind of key.
+#[test]
+fn the_made_exchange_refuses_a_wrong_signature_no_key_and_an_old_stamp() {
+    made_key::both(|| {
+        let now = 1_800_000_000_000_i64;
+        let account = made_key::account();
+        let logged = false;
+        let writer = alpha_bot_wire::Writer::new(1, account);
+        let mut out = Vec::new();
+        writer.opening(u64::try_from(now).unwrap(), &mut out);
+        let good = String::from_utf8(out).unwrap();
+        let ws = |t: &str, at: i64| made_key::check_ws_text(t, at, logged);
+        assert_eq!(ws(&good, now), Ok(()));
+        assert_eq!(ws(&good, now + 5_001), Err(-1021));
+        let spoiled = good.replace(&now.to_string(), &(now + 1).to_string());
+        assert_eq!(ws(&spoiled, now), Err(-1022));
+        let key = std::str::from_utf8(made_key::api_key()).unwrap();
+        assert_eq!(ws(&good.replace(key, "OTHER"), now), Err(-2015));
+        let none = good.replace(&format!("\"apiKey\":\"{key}\","), "");
+        assert_eq!(ws(&none, now), Err(-2014));
+
+        let mut out = Vec::new();
+        recover::positions(&writer, u64::try_from(now).unwrap(), &mut out);
+        let path = String::from_utf8(out).unwrap();
+        let mut x = Exchange::new(names(1), 1);
+        x.now = now;
+        assert_eq!(x.rest("GET", &path).0, 200);
+        assert_eq!(made_key::check_rest(&path, now + 5_001), Err(-1021));
+        assert_eq!(made_key::check_rest(&format!("{path}0"), now), Err(-1022));
+        let bare = path.split("&signature").next().unwrap();
+        assert_eq!(made_key::check_rest(bare, now), Err(-1022));
+        let head = format!("X-MBX-APIKEY: {key}\r\n");
+        assert_eq!(made_key::check_head(&head, &path), Ok(()));
+        assert_eq!(made_key::check_head("Host: x\r\n", &path), Err(-2014));
+        assert_eq!(
+            made_key::check_head("X-MBX-APIKEY: OTHER\r\n", &path),
+            Err(-2015)
+        );
+    });
 }

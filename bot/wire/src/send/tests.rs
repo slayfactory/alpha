@@ -1,7 +1,7 @@
 use alpha_bot::types::{Act, Coin, Kind, Order, OrderId, Side};
 
 use super::*;
-use crate::{json, Symbol};
+use crate::{json, Key, Symbol};
 
 fn coins() -> Coins {
     Coins::new(vec![Contract {
@@ -135,16 +135,16 @@ fn cancel_and_question_by_our_own_id() {
 }
 
 #[test]
-fn logon_listen_key_and_positions() {
+fn opening_listen_key_and_positions() {
     let mut out = Vec::new();
-    writer(true).logon(7, &mut out).unwrap();
-    let v = json::parse(&out).unwrap();
-    assert_eq!(
-        v.get(b"method").and_then(json::Val::text),
-        Some(&b"session.logon"[..])
-    );
-    assert!(v.get(b"params").and_then(|p| p.get(b"signature")).is_some());
-    assert_eq!(writer(false).logon(7, &mut out), Err(Unsendable::Key));
+    for (session, method) in [(true, "session.logon"), (false, "v2/account.balance")] {
+        writer(session).opening(7, &mut out);
+        let v = json::parse(&out).unwrap();
+        let word = |name: &[u8]| v.get(name).and_then(json::Val::text);
+        assert_eq!(word(b"id"), Some(&b"l"[..]));
+        assert_eq!(word(b"method"), Some(method.as_bytes()));
+        assert!(v.get(b"params").and_then(|p| p.get(b"signature")).is_some());
+    }
     writer(true).listen_key(&mut out);
     assert_eq!(
         out,
@@ -154,6 +154,24 @@ fn logon_listen_key_and_positions() {
     assert_eq!(
         out,
         br#"{"id":"p0","method":"v2/account.position","params":{"timestamp":7}}"#
+    );
+}
+
+/// The made-up key and secret of the exchange's «SIGNED request example (HMAC)» of its WebSocket API; the signature of this
+/// request of ours is `openssl dgst -sha256 -hmac` of `apiKey=..&recvWindow=1000&timestamp=1645423376532`.
+#[test]
+fn an_hmac_request_of_the_websocket_api_is_the_fixed_text() {
+    let account = Account::new(
+        b"vmPUZE6mv9SD5VNHk4HlWFsOr6aKE2zvsw0MuIgwCIPy6utIco14y7Ju91duEh8A",
+        Key::hmac(b"NhqPtmdSJYdKjVHjA7PZj4Mge3R5YNiP1e3UZjInClVN65XAbvqqM6A7H5fATj0j"),
+        false,
+    )
+    .unwrap();
+    let mut out = Vec::new();
+    Writer::new(1, account).opening(1_645_423_376_532, &mut out);
+    assert_eq!(
+        String::from_utf8(out).unwrap(),
+        r#"{"id":"l","method":"v2/account.balance","params":{"apiKey":"vmPUZE6mv9SD5VNHk4HlWFsOr6aKE2zvsw0MuIgwCIPy6utIco14y7Ju91duEh8A","recvWindow":1000,"timestamp":1645423376532,"signature":"fd71e8786b7240c5101696037545210b5a91c021e0e01f1dd5cb18be2a460f95"}}"#
     );
 }
 

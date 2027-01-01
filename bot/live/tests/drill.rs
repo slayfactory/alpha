@@ -5,6 +5,8 @@
 
 #[path = "../../guard/tests/fake/mod.rs"]
 mod fake;
+#[path = "../../wire/tests/made_key/mod.rs"]
+mod made_key;
 
 use alpha_bot::types::{Coin, Ns, Px, Qty, Side, E8, NS_IN_MS};
 use alpha_bot_guard::{Answer, Guard, Lane, Rest, Said};
@@ -89,16 +91,6 @@ impl Rest for GuardRest {
     }
 }
 
-fn account() -> Account {
-    // a PKCS#8 of a made-up seed: the logon takes Ed25519 only
-    let mut der = vec![
-        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04,
-        0x20,
-    ];
-    der.extend([7; 32]);
-    Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap()
-}
-
 fn world(spoil: Spoil) -> Rc<World> {
     let mut x = Exchange::new(vec![NAME.to_string()], 1);
     x.now = START_MS;
@@ -114,7 +106,7 @@ fn world(spoil: Spoil) -> Rc<World> {
         replies: RefCell::default(),
         guard: RefCell::new(Guard::new(
             GuardRest(back.clone(), VecDeque::new()),
-            account(),
+            made_key::account(),
             500 * E8,
         )),
         fired: Cell::new(0),
@@ -270,6 +262,7 @@ impl Link for FakeLink {
 
 /// Connections take 20 ms to make, lists 10 ms to come.
 struct FakeMaker {
+    signer: Option<&'static Account>,
     w: Rc<World>,
     asked: VecDeque<(i64, Want)>,
 }
@@ -277,7 +270,9 @@ struct FakeMaker {
 impl Maker for FakeMaker {
     type Link = FakeLink;
 
-    fn signer(&mut self, _: &'static Account) {}
+    fn signer(&mut self, account: &'static Account) {
+        self.signer = Some(account);
+    }
 
     fn want(&mut self, what: Want) -> bool {
         let wait = if matches!(what, Want::Get(..) | Want::Rest { .. }) {
@@ -315,7 +310,11 @@ impl Maker for FakeMaker {
                 Got::List(list, round, body.into_bytes())
             }
             Want::Rest {
-                post, path, key, ..
+                post,
+                path,
+                key,
+                at_ms,
+                ..
             } => {
                 let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
                 let method = if post { "POST" } else { "DELETE" };
@@ -324,7 +323,10 @@ impl Maker for FakeMaker {
                     (200, self.w.x.borrow().now)
                 } else {
                     // the real maker stamps and signs as it sends
-                    let signed = format!("{path}timestamp=1&signature=made");
+                    let mut signed = path.clone().into_bytes();
+                    let at = u64::try_from(at_ms).unwrap();
+                    recover::stamp(self.signer.unwrap(), at, &mut signed);
+                    let signed = String::from_utf8(signed).unwrap();
                     let status = self.w.x.borrow_mut().rest(method, &signed).0;
                     (status, if status == 200 { 0 } else { -1 })
                 };
@@ -422,7 +424,7 @@ struct Ran {
 fn drill_with<P: Pulse>(w: Rc<World>, pulse: P, leave: bool) -> Ran {
     let at = w.clone();
     let clock: Clock = Rc::new(move || at.now.get());
-    let record = Record::new(None, clock.clone(), b"MADEUPKEY");
+    let record = Record::new(None, clock.clone(), made_key::api_key());
     let maker = FakeMaker {
         w: w.clone(),
         asked: VecDeque::new(),
@@ -430,7 +432,7 @@ fn drill_with<P: Pulse>(w: Rc<World>, pulse: P, leave: bool) -> Ran {
     let start = 7;
     let hands = Hands::new(
         start,
-        account(),
+        made_key::account(),
         coins(),
         Tap::new(maker, record.clone()),
         pulse,
@@ -450,7 +452,7 @@ fn drill_with<P: Pulse>(w: Rc<World>, pulse: P, leave: bool) -> Ran {
     let lines: Rc<RefCell<Vec<String>>> = Rc::default();
     let told = lines.clone();
     let say = Box::new(move |line: &str| told.borrow_mut().push(line.to_string()));
-    let signer = Writer::new(start, account());
+    let signer = Writer::new(start, made_key::account());
     let mut drill = Drill::new(
         hands,
         Made(w.clone()),
@@ -486,6 +488,10 @@ fn drill(spoil: Spoil) -> Ran {
 
 #[test]
 fn all_steps_as_written_end_flat_and_no_key_is_written() {
+    made_key::both(all_steps_as_written_end_flat_and_no_key_is_written_with);
+}
+
+fn all_steps_as_written_end_flat_and_no_key_is_written_with() {
     let r = drill(Spoil::Nothing);
     assert_eq!(r.result, Ok(()), "{:#?}", r.lines);
     assert_eq!(r.lines.len(), 12, "{:#?}", r.lines);
@@ -508,7 +514,8 @@ fn all_steps_as_written_end_flat_and_no_key_is_written() {
     assert_eq!((x.guard_orders, r.w.fired.get()), (0, 0));
     assert!(r.messages.len() > 40);
     for m in &r.messages {
-        assert!(!m.contains("MADEUPKEY"), "{m}");
+        let key = std::str::from_utf8(made_key::api_key()).unwrap();
+        assert!(!m.contains(key) && !m.contains(made_key::SECRET), "{m}");
         let signed = m.split("signature").nth(1);
         assert!(signed.is_none_or(|s| s.contains("***")), "{m}");
     }
@@ -516,6 +523,10 @@ fn all_steps_as_written_end_flat_and_no_key_is_written() {
 
 #[test]
 fn a_spoiled_answer_of_any_step_is_found_and_ends_flat() {
+    made_key::both(a_spoiled_answer_of_any_step_is_found_and_ends_flat_with);
+}
+
+fn a_spoiled_answer_of_any_step_is_found_and_ends_flat_with() {
     for (spoil, step) in [
         (Spoil::OneWay, "(i)"),
         (Spoil::RoadCode, "(ii)"),
@@ -550,6 +561,10 @@ fn a_spoiled_answer_of_any_step_is_found_and_ends_flat() {
 /// `--leave-a-lot`, then a start on the state it wrote: the long is told to the core.
 #[test]
 fn a_lot_left_open_is_told_to_the_next_start() {
+    made_key::both(a_lot_left_open_is_told_to_the_next_start_with);
+}
+
+fn a_lot_left_open_is_told_to_the_next_start_with() {
     let w = world(Spoil::Nothing);
     let r = drill_with(w, NoGuard, true);
     assert_eq!(r.result, Ok(()), "{:#?}", r.lines);
@@ -566,7 +581,7 @@ fn a_lot_left_open_is_told_to_the_next_start() {
         w: w.clone(),
         asked: VecDeque::new(),
     };
-    let mut hands = Hands::new(8, account(), coins(), maker, NoGuard, Some(saved));
+    let mut hands = Hands::new(8, made_key::account(), coins(), maker, NoGuard, Some(saved));
     // The start sells nothing itself: the long is told to the core, which sells it (`bot/guard/tests/whole.rs`).
     let mut told = 0;
     for _ in 0..5_000 {
@@ -586,6 +601,10 @@ fn a_lot_left_open_is_told_to_the_next_start() {
 /// A post-only refused again and again: a second between tries, five of them, then the drill says so and ends flat.
 #[test]
 fn a_refused_post_only_waits_a_second_and_is_given_up_after_five() {
+    made_key::both(a_refused_post_only_waits_a_second_and_is_given_up_after_five_with);
+}
+
+fn a_refused_post_only_waits_a_second_and_is_given_up_after_five_with() {
     let r = drill(Spoil::PostOnlyAlways);
     let why = r.result.clone().expect_err("a difference");
     assert!(

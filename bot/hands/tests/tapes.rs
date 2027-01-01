@@ -1,5 +1,8 @@
 //! TK-1129: the verifier's tapes against the hands, in made time, each with what must hold.
 
+#[path = "../../wire/tests/made_key/mod.rs"]
+mod made_key;
+
 use std::cell::RefCell;
 use std::collections::{BTreeMap, VecDeque};
 use std::io;
@@ -18,7 +21,7 @@ use alpha_bot_hands::start::Difference;
 use alpha_bot_hands::state::{self, State};
 use alpha_bot_hands::{Hands, Tick, Told, Trouble};
 use alpha_bot_wire::recover::List;
-use alpha_bot_wire::{Account, Coins, Contract, Heard, Hearer, Key, Symbol};
+use alpha_bot_wire::{Coins, Contract, Heard, Hearer, Symbol};
 
 const T0: i64 = 1_798_000_000_000;
 const RUN: u64 = 7;
@@ -58,6 +61,8 @@ struct World {
     /// The coins the last pulse named.
     named: Vec<Vec<u8>>,
     key_fails: bool,
+    /// The codes the next first requests of an order connection are refused with.
+    refuse: VecDeque<i32>,
     replies: VecDeque<Reply>,
     guarded: bool,
     /// The safety program: 0 answers, 1 is not there, 2 takes pulses and says nothing.
@@ -147,6 +152,7 @@ fn world() -> W {
         retry_ms: 0,
         named: Vec::new(),
         key_fails: false,
+        refuse: VecDeque::new(),
         key: "KEYONE",
         keys: 0,
         beats: Vec::new(),
@@ -174,10 +180,13 @@ impl Link for FakeLink {
         let text = String::from_utf8(text.to_vec()).unwrap();
         let now = w.now;
         let mute = w.conns[self.i].mute;
-        if text.contains("session.logon") && !mute {
-            w.conns[self.i]
-                .inbox
-                .push_back(r#"{"id":"l","status":200,"result":{}}"#.into());
+        // an order connection's first request: a session's logon, or the signed question of a key that takes none
+        if text.starts_with(r#"{"id":"l","#) && !mute {
+            let doc = match w.refuse.pop_front() {
+                Some(code) => error("l", 401, code),
+                None => r#"{"id":"l","status":200,"result":{}}"#.into(),
+            };
+            w.conns[self.i].inbox.push_back(doc);
         }
         if text.contains("userDataStream.start") {
             w.keys += 1;
@@ -387,15 +396,6 @@ fn coins() -> Coins {
     };
     Coins::new(vec![c(b"BTCUSDT"), c(b"ADAUSDT")])
 }
-fn account() -> Account {
-    let mut der = vec![
-        0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04, 0x22, 0x04,
-        0x20,
-    ];
-    der.extend([7; 32]);
-    Account::new(b"MADEUPKEY", Key::ed25519_pkcs8(&der).unwrap(), true).unwrap()
-}
-
 struct H {
     w: W,
     hands: Hands<FakeMaker, FakePulse>,
@@ -411,7 +411,7 @@ impl H {
         w.borrow_mut().guarded = guarded;
         let hands = Hands::new(
             RUN,
-            account(),
+            made_key::account(),
             coins(),
             FakeMaker(w.clone()),
             FakePulse(w.clone()),
@@ -2608,4 +2608,66 @@ fn a_vanished_stop_is_told() {
         "{:?}",
         h.alarms()
     );
+}
+
+/// With a key that takes no session a connection is ready by the answer to a signed question, and what follows is signed.
+#[test]
+fn a_key_without_a_session_signs_each_request() {
+    made_key::use_hmac(true);
+    let mut h = H::new(None, false);
+    h.step(200);
+    let asked = h.sent(0);
+    let opening: Vec<&String> = asked
+        .iter()
+        .filter(|t| t.contains("v2/account.balance"))
+        .collect();
+    assert_eq!(opening.len(), 2, "{asked:?}");
+    assert!(opening
+        .iter()
+        .all(|t| t.contains("\"signature\":\"") && t.contains("\"apiKey\":\"")));
+    assert!(!asked.iter().any(|t| t.contains("session.logon")));
+    assert!(h.open(), "{:?}", h.told);
+    h.calm();
+    let id = h.hands.floor() + 1;
+    h.act(&order(id, Kind::Entry, 3));
+    let placed = h.sent(0);
+    assert!(
+        placed[0].contains("\"method\":\"order.place\"")
+            && placed[0].contains("\"signature\":\"")
+            && placed[0].contains("\"apiKey\":\""),
+        "{placed:?}"
+    );
+}
+
+/// A refused signature at a connection's opening shuts the entries, says so, and is not asked again.
+#[test]
+fn a_refused_key_shuts_the_entries() {
+    made_key::use_hmac(true);
+    let mut h = H::new(None, false);
+    h.w.borrow_mut().refuse = [-1022, -1022].into();
+    h.skip(5_000);
+    assert!(!h.open());
+    assert!(
+        h.told
+            .iter()
+            .any(|t| t.1 == Told::Alarm(Trouble::Stop(-1022))),
+        "{:?}",
+        h.told
+    );
+    let asked = h.sent(0);
+    let openings = asked.iter().filter(|t| t.contains("v2/account.balance"));
+    assert_eq!(openings.count(), 2, "{asked:?}");
+}
+
+/// A stamp refused at a connection's opening: the connection is made again and asks again.
+#[test]
+fn a_late_stamp_at_the_opening_is_asked_again() {
+    made_key::use_hmac(true);
+    let mut h = H::new(None, false);
+    h.w.borrow_mut().refuse = [-1021, -1021].into();
+    h.skip(15_000);
+    let asked = h.sent(0);
+    let openings = asked.iter().filter(|t| t.contains("v2/account.balance"));
+    assert_eq!(openings.count(), 4, "{asked:?}");
+    assert!(h.open(), "{:?}", h.told);
 }
