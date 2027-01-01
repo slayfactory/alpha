@@ -74,7 +74,10 @@ fn world() -> W {
         net: true,
         rest_ok: true,
         get_ms: 10,
-        lists: std::array::from_fn(|_| "[]".into()),
+        lists: std::array::from_fn(|i| {
+            let mode = r#"[{"symbol":"BTCUSDT","marginType":"CROSSED","leverage":10},{"symbol":"ADAUSDT","marginType":"CROSSED","leverage":10}]"#;
+            if i == 5 { mode } else { "[]" }.into()
+        }),
         retry_ms: 0,
         named: Vec::new(),
         key_fails: false,
@@ -170,6 +173,7 @@ impl Link for FakeLink {
 struct FakeMaker(W);
 impl Maker for FakeMaker {
     type Link = FakeLink;
+    fn signer(&mut self, _: &'static Account) {}
     fn want(&mut self, what: Want) -> bool {
         let mut w = self.0.borrow_mut();
         let list = usize::from(matches!(what, Want::Get(..) | Want::Rest { .. }));
@@ -226,11 +230,18 @@ impl Maker for FakeMaker {
                 };
                 Got::List(kind, round, w.lists[at].clone().into_bytes())
             }
-            Want::Rest { post, key, .. } if w.rest_ok => Got::Rest {
+            Want::Rest {
+                post, path, key, ..
+            } if w.rest_ok => Got::Rest {
                 key,
                 post,
                 status: 200,
-                code: 0,
+                // the exchange's time is what the one unsigned question asks
+                code: if path.as_bytes() == b"/fapi/v1/time" {
+                    now / NS_IN_MS
+                } else {
+                    0
+                },
             },
             other => Got::Failed(other, w.retry_ms),
         })
@@ -244,8 +255,8 @@ impl Pulse for FakePulse {
     }
     fn beat(&mut self, beat: &[u8]) -> Beat {
         let mut w = self.0.borrow_mut();
-        if let Some((_, _, names)) = pulse::read(beat) {
-            w.named = names.map(<[u8]>::to_vec).collect();
+        if let Some(said) = pulse::read(beat) {
+            w.named = said.names().map(<[u8]>::to_vec).collect();
         }
         if w.guard == 1 {
             return Beat::Gone;
@@ -2075,4 +2086,93 @@ fn a_bot_that_lost_its_guard_waits_for_its_answer() {
     h.w.borrow_mut().guard = 0;
     h.step(150);
     assert!(h.open());
+}
+
+/// A close refused for its stamp is not given up: the exchange's time is asked and the same order goes again, the core not told.
+#[test]
+fn a_close_refused_for_its_stamp_goes_again() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.act(&order(41, Kind::Market, 3));
+    h.api(0, error(&format!("n{}", 41), 400, -1021));
+    h.step(100);
+    let placed = h.sent(0).iter().filter(|t| t.ends_with(" n41")).count();
+    assert_eq!(placed, 2, "{:?}", h.sent(0));
+    assert!(h.answers().is_empty(), "{:?}", h.answers());
+    assert!(
+        h.alarms().iter().any(|a| a.1 == Trouble::Clock),
+        "{:?}",
+        h.alarms()
+    );
+}
+
+/// A coin the margin list does not name is not traded, one alarm; the others are.
+#[test]
+fn a_coin_the_margin_list_lacks_is_not_traded() {
+    let mut h = H::new(None, false);
+    h.w.borrow_mut().lists[5] =
+        r#"[{"symbol":"ADAUSDT","marginType":"CROSSED","leverage":10}]"#.into();
+    h.step(200);
+    let told = h.alarms();
+    let mode = told
+        .iter()
+        .filter(|a| a.1 == Trouble::Mode(Coin(0)))
+        .count();
+    assert_eq!(mode, 1, "{told:?}");
+    h.calm();
+    h.act(&order(41, Kind::Entry, 3));
+    let blocked = Said::Rejected {
+        code: alpha_bot_hands::BLOCKED,
+    };
+    assert_eq!(h.answers().first().map(|a| a.2), Some(blocked));
+    assert_eq!(h.n_sent(), 0);
+}
+
+/// A restart with no list coming: the state file's coins are told within a second, with an alarm, and the guard hears pulses.
+#[test]
+fn a_restart_with_no_lists_sells_on_the_states_word() {
+    let mut ledger = Ledger::default();
+    ledger.held[0] = Holding {
+        coin: Coin(0),
+        side: Side::Long,
+        qty: 3 * E8,
+        cost: 300 * E8,
+    };
+    let saved = State {
+        risk: Default::default(),
+        ledger,
+        run: RUN - 1,
+        written_ms: T0 - 1_000,
+        mark_ms: T0 - 2_000,
+    };
+    let mut h = H::new(Some(saved), true);
+    h.w.borrow_mut().rest_ok = false;
+    h.step(1_500);
+    let words: Vec<i64> = h.words().iter().map(|w| w.1).collect();
+    assert_eq!(words, [3, 3], "{:?}", h.words());
+    assert!(h.words()[0].0 <= 1_000, "{:?}", h.words());
+    assert!(h.alarms().iter().any(|a| a.1 == Trouble::Blind));
+    assert!(h.named("BTCUSDT") && !h.w.borrow().beats.is_empty());
+}
+
+/// Told to stay away, nothing is asked over REST until the time is out, a new stream or not.
+#[test]
+fn a_429_stops_every_rest_question() {
+    let mut h = H::new(None, false);
+    {
+        let mut w = h.w.borrow_mut();
+        (w.rest_ok, w.retry_ms) = (false, 30_000);
+    }
+    h.step(100);
+    h.calm();
+    h.skip(20_000);
+    let asked: Vec<String> =
+        h.w.borrow()
+            .asked
+            .iter()
+            .map(|a| a.1.clone())
+            .filter(|a| a.starts_with("Get") || a.starts_with("Rest"))
+            .collect();
+    assert!(asked.is_empty(), "{asked:?}");
+    assert!(h.alarms().is_empty(), "{:?}", h.alarms());
 }

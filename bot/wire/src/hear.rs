@@ -28,6 +28,8 @@ pub struct Position {
     /// Held, never negative.
     pub coins: Qty,
     pub stamp_ms: i64,
+    /// What a coin of it cost, as the exchange says; 0 = it did not.
+    pub px: Px,
 }
 
 /// A request of the start that the exchange did not serve.
@@ -481,7 +483,7 @@ impl Hearer {
     fn account_event<'a>(&self, top: &Top<'a>, sink: &mut impl FnMut(Heard<'a>)) -> Option<()> {
         let stamp_ms = top.time?.int()?;
         for (_, p) in top.account?.get(b"P")?.items() {
-            self.position(p, b"s", b"pa", b"ps", stamp_ms, sink)?;
+            self.position(p, [b"s", b"pa", b"ps", b"ep"], stamp_ms, sink)?;
         }
         Some(())
     }
@@ -490,9 +492,7 @@ impl Hearer {
     pub(crate) fn position<'a>(
         &self,
         v: Val<'a>,
-        symbol: &[u8],
-        amount: &[u8],
-        side: &[u8],
+        [symbol, amount, side, price]: [&[u8]; 4],
         stamp_ms: i64,
         sink: &mut impl FnMut(Heard<'a>),
     ) -> Option<()> {
@@ -508,6 +508,7 @@ impl Hearer {
                 side,
                 coins,
                 stamp_ms,
+                px: v.get(price).and_then(Val::dec).unwrap_or(0),
             }));
         }
         Some(())
@@ -557,7 +558,9 @@ impl Hearer {
             (b'p', _) => {
                 for (_, p) in top.result?.items() {
                     let stamp = p.get(b"updateTime")?.int()?;
-                    self.position(p, b"symbol", b"positionAmt", b"positionSide", stamp, sink)?;
+                    let keys: [&[u8]; 4] =
+                        [b"symbol", b"positionAmt", b"positionSide", b"entryPrice"];
+                    self.position(p, keys, stamp, sink)?;
                 }
                 Some(())
             }

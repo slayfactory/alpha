@@ -8,7 +8,7 @@
 //! - **In mid-run** an order of nobody, or coins that the hands' count does not explain in two believed rounds in a row, close entries
 //!   until a believed round shows them gone.
 
-use alpha_bot::types::{Coin, Ns, OrderId, Qty, Side, NS_IN_MS};
+use alpha_bot::types::{Coin, Ns, OrderId, Px, Qty, Side, NS_IN_MS};
 
 use crate::ledger::{Ledger, HELD, ROWS};
 
@@ -36,6 +36,8 @@ pub struct Held {
     pub side: Side,
     pub qty: Qty,
     pub stamp_ms: i64,
+    /// The account's entry price, 0 = not told.
+    pub px: Px,
 }
 
 const NONE: Held = Held {
@@ -43,6 +45,7 @@ const NONE: Held = Held {
     side: Side::Long,
     qty: 0,
     stamp_ms: 0,
+    px: 0,
 };
 
 #[derive(Clone, Copy, Debug)]

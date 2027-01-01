@@ -14,7 +14,7 @@ use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::Pulse;
 use alpha_bot_hands::{Hands, Tick, Told, Trouble};
 use alpha_bot_wire::recover::{self, KEY_HEADER};
-use alpha_bot_wire::{ClientId, Symbol, Writer};
+use alpha_bot_wire::{Account, ClientId, Symbol, Writer};
 use serde_json::Value;
 use std::cell::RefCell;
 use std::fs::File;
@@ -220,6 +220,10 @@ impl<L: Link> Link for TapLink<L> {
 
 impl<M: Maker> Maker for Tap<M> {
     type Link = TapLink<M::Link>;
+
+    fn signer(&mut self, account: &'static Account) {
+        self.inner.signer(account);
+    }
 
     fn want(&mut self, what: Want) -> bool {
         self.inner.want(what)
@@ -1022,7 +1026,8 @@ where
         self.until(1_000, |_| false);
         let symbol = Symbol::new(self.plan.symbol.as_bytes()).ok_or("the symbol is too long")?;
         let mut path = Vec::new();
-        recover::countdown(&self.signer, &symbol, SHORT_MS, self.stamp(), &mut path);
+        recover::countdown(&self.signer, &symbol, SHORT_MS, &mut path);
+        recover::stamp(self.signer.account(), self.stamp(), &mut path);
         let path = String::from_utf8(path).map_err(|e| e.to_string())?;
         let (status, body) = self
             .around

@@ -10,7 +10,7 @@ use rustls::pki_types::ServerName;
 use rustls::unbuffered::{ConnectionState, UnbufferedStatus};
 use rustls::{ClientConfig, ProtocolVersion};
 use std::io;
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::TcpStream;
 use std::os::fd::{AsRawFd, RawFd};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -184,11 +184,9 @@ impl Conn {
         config: Arc<ClientConfig>,
         stamps: bool,
     ) -> io::Result<Conn> {
-        let addr = (host, port)
-            .to_socket_addrs()?
-            .next()
-            .ok_or_else(|| bad("no address"))?;
-        let sock = TcpStream::connect_timeout(&addr, Duration::from_secs(10))?;
+        let addr = crate::addr::of(host, port)?;
+        let sock = TcpStream::connect_timeout(&addr, Duration::from_secs(10))
+            .inspect_err(|_| crate::addr::failed(host, port))?;
         sock.set_nodelay(true)?;
         if stamps {
             let on: libc::c_int = 1;

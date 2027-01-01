@@ -3,7 +3,7 @@
 use rustls::pki_types::ServerName;
 use rustls::{ClientConfig, ClientConnection, RootCertStore, StreamOwned};
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::net::{TcpStream, ToSocketAddrs};
+use std::net::TcpStream;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -85,11 +85,9 @@ impl Client {
         config: Arc<ClientConfig>,
         wait: Duration,
     ) -> io::Result<Client> {
-        let addr = (host, port)
-            .to_socket_addrs()?
-            .next()
-            .ok_or_else(|| bad("no address"))?;
-        let sock = TcpStream::connect_timeout(&addr, wait)?;
+        let addr = crate::addr::of(host, port)?;
+        let sock = TcpStream::connect_timeout(&addr, wait)
+            .inspect_err(|_| crate::addr::failed(host, port))?;
         sock.set_read_timeout(Some(wait))?;
         sock.set_write_timeout(Some(wait))?;
         let name = ServerName::try_from(host.to_string()).map_err(bad)?;

@@ -18,6 +18,8 @@ use alpha_bot_hands::rig::{Record, Rig};
 use alpha_bot_hands::state::State;
 use alpha_bot_hands::stops::STOP_BPS;
 use alpha_bot_hands::{Hands, Tick, Trouble};
+use alpha_bot_net::skew;
+use alpha_bot_wire::recover;
 use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
 use fake::{Exchange, Faults, Rng, HARD};
 
@@ -74,10 +76,15 @@ impl Link for FakeLink {
 struct FakeMaker {
     x: Shared,
     asked: VecDeque<(i64, Want)>,
+    signer: Option<&'static Account>,
 }
 
 impl Maker for FakeMaker {
     type Link = FakeLink;
+
+    fn signer(&mut self, account: &'static Account) {
+        self.signer = Some(account);
+    }
 
     fn want(&mut self, what: Want) -> bool {
         let wait = if matches!(what, Want::Get(..) | Want::Rest { .. }) {
@@ -113,11 +120,27 @@ impl Maker for FakeMaker {
                 assert_eq!(status, 200);
                 Got::List(list, round, body.into_bytes())
             }
-            Want::Rest { post, path, key } => {
-                let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
-                let method = if post { "POST" } else { "DELETE" };
+            Want::Rest {
+                post,
+                path,
+                key,
+                at_ms,
+                ..
+            } => {
+                let time = path.as_bytes() == skew::PATH.as_bytes();
+                let mut signed = path.as_bytes().to_vec();
+                if !time {
+                    let at = u64::try_from(at_ms).unwrap();
+                    recover::stamp(self.signer.unwrap(), at, &mut signed);
+                }
+                let path = String::from_utf8(signed).unwrap();
+                let method = match (time, post) {
+                    (true, _) => "GET",
+                    (_, true) => "POST",
+                    (_, false) => "DELETE",
+                };
                 let (status, body) = self.x.borrow_mut().rest(method, &path);
-                let code = if status == 200 {
+                let code = if status == 200 && !time {
                     0
                 } else {
                     body.trim_matches(|c: char| !c.is_ascii_digit() && c != '-')
@@ -275,6 +298,7 @@ impl World {
         let maker = FakeMaker {
             x: x.clone(),
             asked: VecDeque::new(),
+            signer: None,
         };
         let hands = Hands::new(7, account(), coins, maker, FakePulse(wire.clone()), saved);
         let risk = saved.map_or_else(Risk::default, |s| s.risk);
@@ -685,7 +709,7 @@ fn the_guard_fires_on_what_it_does_not_know_and_on_too_much() {
         for ms in 0..3_000 {
             let at = (START_MS + ms) * NS_IN_MS;
             if ms % 100 == 0 {
-                let n = pulse::write(&mut beat, at, 1, [name].into_iter());
+                let (n, _) = pulse::write(&mut beat, at, 1, [name].into_iter());
                 guard.beat(&beat[..n], at);
             }
             guard.tick(tick(START_MS + ms), &mut |s| said.push(s));

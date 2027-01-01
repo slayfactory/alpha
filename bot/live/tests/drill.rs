@@ -249,6 +249,8 @@ struct FakeMaker {
 impl Maker for FakeMaker {
     type Link = FakeLink;
 
+    fn signer(&mut self, _: &'static Account) {}
+
     fn want(&mut self, what: Want) -> bool {
         let wait = if matches!(what, Want::Get(..) | Want::Rest { .. }) {
             10
@@ -284,11 +286,18 @@ impl Maker for FakeMaker {
                 assert_eq!(status, 200);
                 Got::List(list, round, body.into_bytes())
             }
-            Want::Rest { post, path, key } => {
+            Want::Rest {
+                post, path, key, ..
+            } => {
                 let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
                 let method = if post { "POST" } else { "DELETE" };
-                let status = self.w.x.borrow_mut().rest(method, &path).0;
-                let code = if status == 200 { 0 } else { -1 };
+                // the exchange's time is asked unsigned, its answer comes as the code
+                let (status, code) = if path == alpha_bot_net::skew::PATH {
+                    (200, self.w.x.borrow().now)
+                } else {
+                    let status = self.w.x.borrow_mut().rest(method, &path).0;
+                    (status, if status == 200 { 0 } else { -1 })
+                };
                 Got::Rest {
                     key,
                     post,

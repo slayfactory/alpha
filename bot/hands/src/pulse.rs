@@ -18,11 +18,11 @@ pub const BEAT_NS: Ns = 100_000_000;
 pub const FENCE_NS: Ns = 700_000_000;
 /// The guard's limit (spec 16A.13).
 pub const SILENCE_NS: Ns = 1_000_000_000;
-/// Coins named in one pulse.
-pub const COINS: usize = 32;
+/// Coins named in one pulse: 64 lots and 64 entries, each on a coin of its own.
+pub const COINS: usize = 128;
 const NAME: usize = 24;
-/// Time, run, count.
-const HEAD: usize = 17;
+/// Time, run, count, and whether names were left out.
+const HEAD: usize = 18;
 /// Bytes of a pulse at most.
 pub const BEAT_MAX: usize = HEAD + COINS * NAME;
 
@@ -71,19 +71,22 @@ impl Pulse for NoGuard {
     }
 }
 
-/// A pulse: the time of its sending, the number of the bot's run and the names of the coins the bot has orders or coins in.
+/// A pulse: the time of its sending, the number of the bot's run and the names of the coins the bot has orders or coins in, each
+/// once. Returns its bytes and whether it is **whole**: a pulse that had no room for a name says so, and the guard takes no coin
+/// for a stranger's by it.
 pub fn write(
     out: &mut [u8; BEAT_MAX],
     at: Ns,
     run: u64,
     coins: impl Iterator<Item = Symbol>,
-) -> usize {
+) -> (usize, bool) {
     let (head, rest) = out.split_at_mut(HEAD);
-    let mut n = 0_u8;
+    let (mut n, mut whole) = (0_u8, true);
     for symbol in coins {
         let mut one = [0; NAME];
         let name = symbol.as_bytes();
         let Some(to) = one.get_mut(..name.len()) else {
+            whole = false;
             continue;
         };
         to.copy_from_slice(name);
@@ -96,31 +99,51 @@ pub fn write(
             continue;
         }
         let Some(to) = rest.get_mut(at..at + NAME) else {
-            break;
+            whole = false;
+            continue;
         };
         to.copy_from_slice(&one);
         n += 1;
     }
     if let Some((time, rest)) = head.split_at_mut_checked(8) {
         time.copy_from_slice(&at.to_le_bytes());
-        if let Some((to, count)) = rest.split_at_mut_checked(8) {
+        if let Some((to, last)) = rest.split_at_mut_checked(8) {
             to.copy_from_slice(&run.to_le_bytes());
-            count.fill(n);
+            if let [count, cut] = last {
+                (*count, *cut) = (n, u8::from(!whole));
+            }
         }
     }
-    HEAD + usize::from(n) * NAME
+    (HEAD + usize::from(n) * NAME, whole)
 }
 
-/// `(time, run, names)` of a pulse; `None` = not one.
-pub fn read(beat: &[u8]) -> Option<(Ns, u64, impl Iterator<Item = &[u8]>)> {
+/// What a pulse says.
+pub struct Said<'a> {
+    pub at: Ns,
+    pub run: u64,
+    /// Every coin of the bot's is named.
+    pub whole: bool,
+    names: &'a [u8],
+}
+
+impl<'a> Said<'a> {
+    pub fn names(&self) -> impl Iterator<Item = &'a [u8]> {
+        self.names
+            .chunks_exact(NAME)
+            .map(|c| c.split(|&b| b == 0).next().unwrap_or(&[]))
+    }
+}
+
+/// `None` = not a pulse.
+pub fn read(beat: &[u8]) -> Option<Said<'_>> {
     let (time, rest) = beat.split_first_chunk::<8>()?;
     let (run, rest) = rest.split_first_chunk::<8>()?;
-    let (&n, names) = rest.split_first()?;
-    (names.len() == usize::from(n) * NAME).then(|| {
-        let names = names
-            .chunks_exact(NAME)
-            .map(|c| c.split(|&b| b == 0).next().unwrap_or(&[]));
-        (Ns::from_le_bytes(*time), u64::from_le_bytes(*run), names)
+    let (&[n, cut], names) = rest.split_first_chunk::<2>()?;
+    (names.len() == usize::from(n) * NAME).then(|| Said {
+        at: Ns::from_le_bytes(*time),
+        run: u64::from_le_bytes(*run),
+        whole: cut == 0,
+        names,
     })
 }
 

@@ -148,18 +148,18 @@ impl Coins {
         }
     }
 
-    /// The coins the caller keeps out of the core's feed.
-    pub fn not_traded(&self) -> &[(Coin, String)] {
-        &self.not_traded
-    }
-
-    /// Rows of the table.
+    /// Rows of the table, traded or not: every [`Coin`] is under it.
     pub fn len(&self) -> usize {
         self.list.len()
     }
 
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
+    }
+
+    /// The coins the caller keeps out of the core's feed.
+    pub fn not_traded(&self) -> &[(Coin, String)] {
+        &self.not_traded
     }
 
     /// `None` for a coin out of the table and for one not traded.

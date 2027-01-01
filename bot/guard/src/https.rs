@@ -36,6 +36,8 @@ struct Lines {
 impl Https {
     pub fn start(host: &str, port: u16, tls: Arc<ClientConfig>, header: &str) -> io::Result<Https> {
         let (give, done) = channel::<Done>();
+        // the name is asked now, not when there is something to sell
+        let _ = alpha_bot_net::addr::of(host, port);
         let mut lanes = Vec::new();
         for i in 0..LANES {
             let (to, asked) = sync_channel::<(&'static str, String)>(1);

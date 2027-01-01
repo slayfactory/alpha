@@ -73,6 +73,9 @@ const ALARM_AT: u8 = 3;
 const UNKNOWN_ORDER: i32 = -2011;
 /// A close over the position, refused whole (hedge mode).
 const OVER_POSITION: i32 = -2022;
+/// A close under the exchange's least order: refused as long as it stands, so it is tried rarely.
+const BELOW_LEAST: i32 = -4164;
+const LEAST_AGAIN_MS: i64 = 10_000;
 /// Refusals that say nothing of the order: it may stand.
 const NO_STATUS: [i32; 2] = [-1006, -1007];
 /// Binance's fees, millionths.
@@ -326,10 +329,11 @@ pub struct Lot {
     retry: Option<Ns>,
     close_fails: u8,
     /// A close was refused as over the position, and the account has not spoken since; the closes wait for it until
-    /// `over_until`. When a man was last told of such refusals.
+    /// `over_until`.
     over: bool,
     over_until: Option<Ns>,
-    over_told: Option<Ns>,
+    /// When a man was last told of closes refused.
+    refused_told: Option<Ns>,
     /// Closing orders of the current minute, and the last one's time.
     minute_from: Ns,
     minute_closes: u32,
@@ -399,7 +403,7 @@ impl Lot {
             close_fails: 0,
             over: false,
             over_until: None,
-            over_told: None,
+            refused_told: None,
             minute_from: 0,
             minute_closes: 0,
             last_close: 0,
@@ -1237,20 +1241,23 @@ impl Lot {
             return;
         }
         self.close_fails = self.close_fails.saturating_add(1);
-        self.retry = Some(at + pause(self.close_fails));
+        let wait = if code == BELOW_LEAST {
+            ns(LEAST_AGAIN_MS)
+        } else {
+            pause(self.close_fails)
+        };
+        self.retry = Some(at + wait);
         self.limit_spent |= s.kind == Kind::StopLimit;
+        let due = self.refused_told.is_none_or(|t| at - t >= ns(NAG_MS));
+        if self.close_fails >= ALARM_AT && due {
+            self.refused_told = Some(at);
+            self.alarm(Alarm::Refused { id: s.id, code }, out);
+        }
         if code == OVER_POSITION {
             // not a loss: we may hold less than our books say
             self.over = true;
             self.over_until = Some(at + ns(OVER_WAIT_MS));
             self.ask_position(at, out);
-            let due = self.over_told.is_none_or(|t| at - t >= ns(NAG_MS));
-            if self.close_fails >= ALARM_AT && due {
-                self.over_told = Some(at);
-                self.alarm(Alarm::Refused { id: s.id, code }, out);
-            }
-        } else if self.close_fails == ALARM_AT {
-            self.alarm(Alarm::Refused { id: s.id, code }, out);
         }
     }
 

@@ -2,10 +2,12 @@
 //! HTTPS ([`crate::real::Maker`]); the tests have theirs.
 
 use std::io;
+use std::time::Instant;
 
 use alpha_bot::types::Ns;
 use alpha_bot_net::conn::Conn;
 use alpha_bot_wire::recover::List;
+use alpha_bot_wire::Account;
 
 /// One WebSocket, ready.
 pub trait Link {
@@ -69,8 +71,17 @@ pub enum Want {
     Stream(Text),
     /// A signed `GET` of the round written at this monotonic time; the text is the path with its query.
     Get(List, Text, Ns),
-    /// A signed `POST` (else `DELETE`) of a resting stop; `key` comes back with the answer.
-    Rest { post: bool, path: Text, key: u32 },
+    /// A `POST` (else `DELETE`) of what rests, on a lane of its own; `key` comes back with the answer. The path is **not signed**:
+    /// the lane stamps it when it sends it (`recover::stamp`) with `at_ms`, the exchange's time when it was queued, and what has
+    /// passed since `queued`. A path that is [`alpha_bot_net::skew::PATH`] is a `GET`, not signed at all; its answer's `code` is
+    /// the exchange's time.
+    Rest {
+        post: bool,
+        path: Text,
+        key: u32,
+        at_ms: i64,
+        queued: Instant,
+    },
 }
 
 impl std::fmt::Debug for Want {
@@ -80,7 +91,9 @@ impl std::fmt::Debug for Want {
             Want::Api(i) => write!(f, "Api({i})"),
             Want::Stream(_) => f.write_str("Stream"),
             Want::Get(list, path, round) => write!(f, "Get({list:?}, {path:?}, {round})"),
-            Want::Rest { post, path, key } => write!(f, "Rest({post}, {path:?}, {key})"),
+            Want::Rest {
+                post, path, key, ..
+            } => write!(f, "Rest({post}, {path:?}, {key})"),
         }
     }
 }
@@ -106,6 +119,8 @@ pub enum Got<L> {
 /// Makes the links and asks over HTTPS, off the deciding thread. Neither call waits.
 pub trait Maker {
     type Link: Link;
+    /// The account that signs what [`Want::Rest`] carries, told once, before any want.
+    fn signer(&mut self, account: &'static Account);
     /// `false` = not taken now; asked again later.
     fn want(&mut self, what: Want) -> bool;
     fn got(&mut self) -> Option<Got<Self::Link>>;

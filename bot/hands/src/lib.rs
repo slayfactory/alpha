@@ -15,10 +15,17 @@
 //!   something of nobody's on it, no stream, no guard, a state that would not be written, a clock too uncertain. Exits, cancels and
 //!   questions go whenever a connection takes them.
 //! - An act not sent is answered `Said::Rejected`: -1015 for a limit's hold, [`BLOCKED`] otherwise.
+//! - **A stamp refused** (-1021), or a clock that jumps: the exchange's time is asked and a refused close goes again, the same, with
+//!   the time learned. Entries wait. If the answer shows the clock where it was, the request was late on its way and they go on;
+//!   a clock found moved, or seen to jump, holds them until it is known within the limit: by an answer that close, or by the
+//!   syncer's word [`SURE_NS`] after the answer, when a minute's best round trip is all of the new clock.
+//! - **One pause** for all that asks over REST (lists, stops, countdowns, the time): after 429, 418 or 503, for `Retry-After`.
+//! - **A restart while REST fails**: the coins the state file names are told to the core on its word, to be sold.
 
 use alpha_bot::types::{
     Act, Answer, Coin, Kind, Ns, Order, OrderId, Px, Qty, Said, Side, NS_IN_MS,
 };
+use alpha_bot_net::skew::{self, Skew};
 use alpha_bot_wire::json::{self, Val};
 use alpha_bot_wire::recover::{self, List};
 use alpha_bot_wire::send::REQUEST_MAX;
@@ -87,6 +94,18 @@ const WAITING: usize = 64;
 const TOLD: usize = 512;
 const BORN: usize = 512;
 const KEY_MAX: usize = 128;
+/// A restart whose lists have not come by now tells the state file's coins.
+const BLIND_NS: Ns = 700 * NS_IN_MS;
+/// An alarm that goes on is said again this often.
+const AGAIN_TOLD_NS: Ns = 60_000 * NS_IN_MS;
+/// The wall clock moved this much apart from the monotonic one between two turns: it has jumped.
+const JUMP_NS: Ns = 20 * NS_IN_MS;
+/// A refused close waits this long for the exchange's time; then the core is told of the refusal.
+const HELD_NS: Ns = 1_000 * NS_IN_MS;
+pub const SURE_NS: Ns = 60_000 * NS_IN_MS;
+/// The coins' margin is read again this often, and the round of that read: no round of the account has this time.
+const MODE_EVERY_NS: Ns = 3_600 * 1_000 * NS_IN_MS;
+const AUDIT_MODE: Ns = Ns::MAX - 1;
 const NEVER: Ns = Ns::MIN / 2;
 
 /// Something a man must see.
@@ -119,8 +138,15 @@ pub enum Trouble {
     Spilt,
     /// The exchange would not take the resting stop of a side held.
     Unguarded(Coin),
-    /// The leverage or the margin mode of this coin is not what the bot is run with: nothing is sent at all.
+    /// The leverage or the margin mode of this coin, the first of those, is not what the bot is run with, or is not told: no
+    /// entry for them.
     Mode(Coin),
+    /// The exchange would not take the countdown of a coin with a resting entry.
+    Uncounted(Coin),
+    /// The lists have not come since the restart: the state file's coins are sold on its word.
+    Blind,
+    /// The exchange says to stay away (429, 418, 503): nothing is asked over REST for a while.
+    Paused,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -291,6 +317,34 @@ struct Desk<M: Maker, P: Pulse> {
     /// The leverage every coin must have; `None` = not looked at.
     leverage: Option<i64>,
     resting: stops::Resting,
+    /// The exchange's clock less the bot's, learned after a refused stamp.
+    skew: Skew,
+    /// A stamp was refused or the clock jumped, and the time is not yet known closely enough: no entry.
+    clock_doubt: bool,
+    /// The doubt is of a jump seen, not of one refused stamp.
+    jumped: bool,
+    /// When the exchange's time was last learned while in doubt.
+    learned_at: Ns,
+    clock_told: Ns,
+    time_next: Ns,
+    /// The two clocks of the last turn.
+    last_tick: Option<Tick>,
+    /// Closes refused for their stamp, to go again: (id, refused at).
+    again: [Option<(OrderId, Ns)>; HELD],
+    /// The letter of the request whose reply is being read.
+    reply: Option<u8>,
+    /// Nothing is asked over REST before this.
+    rest_until: Ns,
+    paused_told: Ns,
+    /// How many words of the state file's coins have been told since the restart, and when the last.
+    blind: u8,
+    blind_at: Ns,
+    first_turn: Ns,
+    /// By coin: may it be traded by the margin the exchange tells.
+    mode: Vec<bool>,
+    /// The rows of the margin list being read.
+    mode_seen: Vec<bool>,
+    mode_next: Ns,
     /// Trades newer than this on the account would not be ours; `None` = asked and clear, or nothing to ask.
     check_since: Option<i64>,
     refused: bool,
@@ -391,6 +445,9 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 at_ms: 0,
             }))
         });
+        let mut maker = maker;
+        maker.signer(writer.account());
+        let n_coins = coins.len();
         Hands {
             hearer,
             links: [None, None],
@@ -423,6 +480,23 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 turn_at: 0,
                 leverage: Some(LEVERAGE),
                 resting: stops::Resting::default(),
+                skew: Skew::default(),
+                clock_doubt: false,
+                jumped: false,
+                learned_at: NEVER,
+                clock_told: NEVER,
+                time_next: NEVER,
+                last_tick: None,
+                again: [None; HELD],
+                reply: None,
+                rest_until: NEVER,
+                paused_told: NEVER,
+                blind: 0,
+                blind_at: NEVER,
+                first_turn: NEVER,
+                mode: vec![false; n_coins],
+                mode_seen: vec![false; n_coins],
+                mode_next: NEVER,
                 check_since: (since > 0).then_some(since),
                 refused: false,
                 last_beat: NEVER,
@@ -558,7 +632,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     /// The core calls the order dead: the count forgets it.
     pub fn dead(&mut self, id: OrderId) {
         self.desk.ledger.forget(id);
-        self.desk.dirty = true;
+        self.desk.changed();
     }
 
     /// No entry goes out while held; exits, cancels and questions do.
@@ -585,8 +659,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             || (!d.guard_lost && !d.fenced && now.mono - d.guard_said < pulse::SILENCE_NS);
         let account = d.account.settled && !d.account.foreign && !d.refused;
         let clock = d.clock_fine_at(now.mono);
-        let sound = !d.stopped && d.disk_ok && clock && !d.fired;
-        !d.held && sound && account && d.stream_up && guard
+        let sound = !d.stopped && d.disk_ok && clock && !d.fired && !d.clock_doubt;
+        !d.held && sound && account && d.stream_up && guard && !d.resting.closes_all(now.mono)
     }
 
     /// What has been told since the last call.
@@ -604,6 +678,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     /// One act of the core, on the wire before this returns.
     pub fn act(&mut self, act: &Act, now: Tick) {
         let now_ms = now.at.div_euclid(NS_IN_MS);
+        self.desk.watch_clock(now);
         self.desk.watch_guard(now.mono);
         let entry = matches!(
             act,
@@ -616,6 +691,10 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         if entry {
             self.desk.hear_guard(now.mono);
         }
+        // a close still held back is let go as refused once the core asks or cancels it
+        if let Act::Cancel { id, .. } | Act::Ask { id, .. } = *act {
+            self.desk.release(Some(id), now.mono);
+        }
         if self.desk.fired || self.desk.fenced || self.desk.refused {
             self.desk.refuse(act, now_ms, BLOCKED);
             return;
@@ -625,11 +704,23 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             self.ask_positions(now);
             return;
         }
-        if entry && !self.open_for_entries(now) {
+        let shut = match *act {
+            Act::Send(Order {
+                coin,
+                kind: Kind::Entry,
+                ..
+            }) => {
+                !self.open_for_entries(now)
+                    || self.desk.resting.closes(coin, now.mono)
+                    || !self.desk.tradable(coin)
+            }
+            _ => false,
+        };
+        if shut {
             self.desk.refuse(act, now_ms, BLOCKED);
             return;
         }
-        if !self.desk.limits.take(act, now_ms) {
+        if !self.desk.limits.take(act, self.desk.exchange_ms(now)) {
             self.desk.refuse(act, now_ms, -1015);
             return;
         }
@@ -645,7 +736,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             Act::AskPosition { .. } => return,
         };
         let now_ms = now.at.div_euclid(NS_IN_MS);
-        let ms = u64::try_from(now_ms).unwrap_or(0);
+        let ms = u64::try_from(self.desk.exchange_ms(now)).unwrap_or(0);
         if self
             .desk
             .writer
@@ -675,7 +766,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 }
                 let run = self.desk.writer.start();
                 self.desk.ledger.acted(act, run);
-                self.desk.dirty = true;
+                self.desk.changed();
                 return;
             }
             self.drop_seat(i, now);
@@ -718,10 +809,11 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         let Some(i) = self.route(true, now.mono) else {
             return;
         };
-        if !self.desk.weigh(5, now.at.div_euclid(NS_IN_MS)) {
+        let at_ms = self.desk.exchange_ms(now);
+        if !self.desk.weigh(5, at_ms) {
             return;
         }
-        let ms = u64::try_from(now.at.div_euclid(NS_IN_MS)).unwrap_or(0);
+        let ms = u64::try_from(at_ms).unwrap_or(0);
         let d = &mut self.desk;
         d.asks = d.asks.wrapping_add(1).max(1);
         d.writer.positions(ms, d.asks, &mut d.out);
@@ -750,6 +842,10 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     /// Reads all that has come, keeps the connections, and pulses. Never waits.
     pub fn poll(&mut self, now: Tick) -> bool {
         self.desk.turn_at = now.mono;
+        self.desk.watch_clock(now);
+        if self.desk.first_turn == NEVER {
+            self.desk.first_turn = now.mono;
+        }
         let now_ms = now.at.div_euclid(NS_IN_MS);
         let mut any = false;
         while let Some(got) = self.desk.maker.got() {
@@ -763,11 +859,12 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             let (hearer, desk) = (&mut self.hearer, &mut self.desk);
             let read = link.poll(|doc| {
                 let reply = reply_id(doc);
+                desk.reply = reply.map(|r| r.0);
                 desk.question_at = reply.and_then(|(letter, id)| {
                     desk.seats.get_mut(i).and_then(|s| s.replied(letter, id))
                 });
                 hearer.feed(doc, now_ms, &mut |h| desk.heard(i, h, now));
-                desk.question_at = None;
+                (desk.question_at, desk.reply) = (None, None);
                 if let Some((b'p', n)) = reply {
                     desk.answered_positions(n, answered_well(doc), now);
                 }
@@ -799,6 +896,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             self.drop_stream();
         }
         self.keep(now);
+        self.send_again(now);
         // the next order's text, written while there is nothing else to do
         if let Some(act) = self.desk.warm {
             let ms = u64::try_from(now_ms).unwrap_or(0);
@@ -812,7 +910,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     fn got(&mut self, got: Got<M::Link>, now: Tick) {
         match got {
             Got::Api(i, mut link) => {
-                let ms = u64::try_from(now.at.div_euclid(NS_IN_MS)).unwrap_or(0);
+                let ms = u64::try_from(self.desk.exchange_ms(now)).unwrap_or(0);
                 let logon = self.desk.writer.logon(ms, &mut self.desk.out);
                 let Some(seat) = self.desk.seats.get_mut(i) else {
                     return;
@@ -837,11 +935,21 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             }
             Got::List(list, round, body) => self.list(list, round, &body, now),
             Got::Rest {
+                key: stops::TIME,
+                status,
+                code,
+                ..
+            } => self.desk.time_answered(status, code, now.mono),
+            Got::Rest {
                 key,
                 post,
                 status,
                 code,
-            } => self.desk.rest_answered(key, post, status, code, now.mono),
+            } => {
+                let away = real::away_ms(status);
+                self.desk.pause(away, now.mono);
+                self.desk.rest_answered(key, post, status, code, now.mono);
+            }
             Got::Failed(want, retry_after_ms) => {
                 let wait = Ns::try_from(retry_after_ms).unwrap_or(0) * NS_IN_MS;
                 let again = now.mono + RETRY_NS.max(wait);
@@ -855,10 +963,16 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                         self.desk.stream_asked = false;
                         self.desk.stream_retry = again;
                     }
+                    Want::Rest { key, .. } if key == stops::TIME => {
+                        self.desk.pause(retry_after_ms, now.mono);
+                        self.desk.skew.lost();
+                    }
                     Want::Rest { post, key, .. } => {
+                        self.desk.pause(retry_after_ms, now.mono);
                         self.desk.rest_answered(key, post, 0, 0, now.mono);
                     }
                     Want::Get(_, _, round) => {
+                        self.desk.pause(retry_after_ms, now.mono);
                         self.desk.account.not_before(now.mono + wait);
                         if self.desk.account.round.is_some_and(|r| r.asked == round) {
                             self.desk.account.failed(now.mono);
@@ -871,15 +985,33 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
 
     fn list(&mut self, list: List, round: Ns, body: &[u8], now: Tick) {
         // an answer to a round that was given up says nothing
-        if self.desk.account.round.is_none_or(|r| r.asked != round) {
+        let audit = round == stops::AUDIT_STOPS || round == AUDIT_MODE;
+        if !audit && self.desk.account.round.is_none_or(|r| r.asked != round) {
             return;
         }
         let rows = json::parse(body).filter(|_| body.trim_ascii_start().starts_with(b"["));
         let Some(rows) = rows else {
+            let code = json::parse(body).and_then(|v| v.get(b"code").and_then(Val::code));
+            if code == Some(skew::OUT_OF_TIME) {
+                self.desk.out_of_time();
+            }
             self.desk.tell(Told::Alarm(Trouble::Unreadable));
             self.desk.account.failed(now.mono);
             return;
         };
+        if list == List::SymbolConfig {
+            self.desk.mode_seen.fill(false);
+        }
+        if audit {
+            let desk = &mut self.desk;
+            self.hearer
+                .list(list, body, &mut |h| desk.listed(list, h, now));
+            match list {
+                List::SymbolConfig => self.desk.mode_read(now.mono),
+                _ => self.desk.audited(),
+            }
+            return;
+        }
         if list == List::Commissions {
             if rows.items().next().is_some() {
                 self.desk.refused = true;
@@ -894,7 +1026,10 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 List::OpenOrders => desk.account.orders_in(),
                 List::Positions => desk.account.positions_in(),
                 List::OpenAlgo => desk.account.algos_in(),
-                List::SymbolConfig => desk.account.mode_in(),
+                List::SymbolConfig => {
+                    desk.mode_read(now.mono);
+                    desk.account.mode_in();
+                }
                 _ => {}
             }
         }
@@ -962,7 +1097,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             }
             desk.words(asked, sig_ms);
         }
-        desk.dirty = true;
+        desk.changed();
         let held = desk
             .leftovers
             .iter()
@@ -992,8 +1127,9 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             desk.tell(Told::Alarm(Trouble::Differs(d)));
         }
         let account = &desk.account;
+        let held = account.positions().iter();
         desk.ledger
-            .hold(account.positions().iter().map(|p| (p.coin, p.side, p.qty)));
+            .hold(held.map(|p| (p.coin, p.side, p.qty, p.px)));
         if !account.positions().is_empty() {
             desk.account.second_word(now.mono);
         }
@@ -1128,6 +1264,9 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         }
         self.listen_key(now);
         self.ask_positions(now);
+        self.desk.ask_time(now);
+        self.desk.go_blind(now);
+        self.desk.release(None, mono);
         self.desk.looks(mono);
         self.desk.look_at_clock(mono);
         self.lists(now);
@@ -1157,6 +1296,13 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     /// A round of lists, when one is due and the minute's weight has room for it.
     fn lists(&mut self, now: Tick) {
         let d = &mut self.desk;
+        if d.stream_up && !d.refused && now.mono >= d.rest_until {
+            d.read_mode_again(now);
+        }
+        if now.mono < d.rest_until {
+            d.account.not_before(d.rest_until);
+            return;
+        }
         if !d.stream_up || d.refused || !d.account.due(now.mono) {
             return;
         }
@@ -1178,7 +1324,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         let cost = trades
             .saturating_add(45 + income + algos)
             .min(WEIGHT_MINUTE);
-        let at_ms = now.at.div_euclid(NS_IN_MS);
+        let at_ms = d.exchange_ms(now);
         if !d.weigh(cost, at_ms) {
             let left = 60_000 - at_ms.rem_euclid(60_000);
             d.account.not_before(now.mono + left * NS_IN_MS);
@@ -1210,7 +1356,213 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
     }
 }
 
+impl<M: Maker, P: Pulse> Hands<M, P> {
+    /// The closes whose stamp was refused go again, once the exchange's time is learned.
+    fn send_again(&mut self, now: Tick) {
+        if self.desk.skew.wanted() || self.desk.fired || self.desk.fenced || self.desk.refused {
+            return;
+        }
+        let sig_ms = now.at.div_euclid(NS_IN_MS);
+        for i in 0..HELD {
+            let Some((id, _)) = self.desk.again.get_mut(i).and_then(Option::take) else {
+                continue;
+            };
+            let Some(r) = self.desk.ledger.row(id).copied().filter(|r| r.open) else {
+                continue;
+            };
+            let act = Act::Send(Order {
+                id,
+                coin: r.coin,
+                side: r.side,
+                kind: r.kind,
+                px: r.px,
+                qty: r.qty.saturating_sub(r.filled),
+                sig_ms,
+                at_ms: sig_ms,
+            });
+            self.desk.ledger.unsent(id);
+            if self.desk.limits.take(&act, self.desk.exchange_ms(now)) {
+                self.put(&act, now);
+            } else {
+                self.desk.refuse(&act, sig_ms, -1015);
+            }
+        }
+    }
+}
+
 impl<M: Maker, P: Pulse> Desk<M, P> {
+    /// The exchange's time as a request is stamped with it, ms.
+    fn exchange_ms(&self, now: Tick) -> i64 {
+        now.at.div_euclid(NS_IN_MS).saturating_add(self.skew.ms())
+    }
+
+    /// A stamp was refused, or the clock has jumped.
+    fn out_of_time(&mut self) {
+        if !self.clock_doubt && self.turn_at - self.clock_told >= AGAIN_TOLD_NS {
+            self.clock_told = self.turn_at;
+            self.tell(Told::Alarm(Trouble::Clock));
+        }
+        self.clock_doubt = true;
+        self.skew.refused();
+    }
+
+    fn watch_clock(&mut self, now: Tick) {
+        let Some(last) = self.last_tick.replace(now) else {
+            return;
+        };
+        if (now.at - last.at - (now.mono - last.mono)).abs() > JUMP_NS {
+            (self.jumped, self.learned_at) = (true, NEVER);
+            self.out_of_time();
+        }
+    }
+
+    fn ask_time(&mut self, now: Tick) {
+        let paused = now.mono < self.rest_until;
+        let wall = now.at.div_euclid(NS_IN_MS);
+        if paused || now.mono < self.time_next || !self.skew.ask(wall, now.mono) {
+            return;
+        }
+        self.out.clear();
+        self.out.extend_from_slice(skew::PATH.as_bytes());
+        if !self.send_rest(false, stops::TIME, now) {
+            self.skew.lost();
+        }
+    }
+
+    fn time_answered(&mut self, status: u16, server_ms: i64, now: Ns) {
+        self.pause(real::away_ms(status), now);
+        let before = self.skew.ms();
+        let learned = (status == 200)
+            .then(|| self.skew.learned(server_ms, now))
+            .flatten();
+        let Some(error) = learned else {
+            self.skew.lost();
+            self.time_next = now + PING_NS;
+            return;
+        };
+        // one late request is no wrong clock
+        let moved = (self.skew.ms() - before).abs() > error / NS_IN_MS + 2;
+        if !moved {
+            self.skew.keep(before);
+        }
+        self.learned_at = now;
+        if error <= self.clock_limit || !moved && !self.jumped {
+            (self.clock_doubt, self.jumped) = (false, false);
+        }
+    }
+
+    /// Lets the held closes go as refused: the one asked about, else those that have waited too long.
+    fn release(&mut self, asked: Option<OrderId>, now: Ns) {
+        for i in 0..HELD {
+            let Some((id, since)) = self.again.get(i).copied().flatten() else {
+                continue;
+            };
+            if asked.map_or(now - since < HELD_NS, |a| a != id) {
+                continue;
+            }
+            if let Some(to) = self.again.get_mut(i) {
+                *to = None;
+            }
+            let said = Said::Rejected {
+                code: skew::OUT_OF_TIME,
+            };
+            self.ledger.heard(id, said);
+            self.changed();
+            if id.0 > self.account.floor {
+                let stamp_ms = self.last_tick.map_or(0, |t| t.at.div_euclid(NS_IN_MS));
+                self.tell(Told::Answer(Answer { id, stamp_ms, said }));
+            }
+        }
+    }
+
+    /// Nothing is asked over REST for `ms`.
+    fn pause(&mut self, ms: i64, now: Ns) {
+        if ms <= 0 {
+            return;
+        }
+        let wait = Ns::try_from(ms).unwrap_or(0).saturating_mul(NS_IN_MS);
+        self.rest_until = self.rest_until.max(now.saturating_add(wait));
+        if now - self.paused_told >= AGAIN_TOLD_NS {
+            self.paused_told = now;
+            self.tell(Told::Alarm(Trouble::Paused));
+        }
+    }
+
+    /// A restart whose lists do not come: the coins the state file names are told on its word, twice, as the lists' would be.
+    fn go_blind(&mut self, now: Tick) {
+        if self.account.started || self.refused || self.first_turn == NEVER {
+            return;
+        }
+        let held = self.ledger.holdings().any(|h| h.qty > 0);
+        let due = match self.blind {
+            0 => now.mono - self.first_turn >= BLIND_NS,
+            1 => now.mono - self.blind_at >= start::WORD_NS,
+            _ => now.mono - self.blind_at >= AGAIN_TOLD_NS,
+        };
+        if !held || !due {
+            return;
+        }
+        if self.blind != 1 {
+            self.tell(Told::Alarm(Trouble::Blind));
+        }
+        if self.blind < 2 {
+            let stamp_ms = now.at.div_euclid(NS_IN_MS);
+            let count = self.ledger;
+            for h in count.holdings().filter(|h| h.qty > 0) {
+                self.tell(Told::Position {
+                    coin: h.coin,
+                    side: h.side,
+                    qty: h.qty,
+                    stamp_ms,
+                    asked: now.at,
+                });
+            }
+        }
+        self.blind = self.blind.saturating_add(1).min(2);
+        self.blind_at = now.mono;
+    }
+
+    /// Orders or coins have changed: the disk and what must rest follow.
+    fn changed(&mut self) {
+        (self.dirty, self.resting.stir) = (true, true);
+    }
+
+    fn tradable(&self, coin: Coin) -> bool {
+        self.leverage.is_none() || self.mode.get(usize::from(coin.0)) == Some(&true)
+    }
+
+    /// The margin list is read: a coin it lacks is not known. One alarm for all that are not as assumed.
+    fn mode_read(&mut self, now: Ns) {
+        self.mode_next = now + MODE_EVERY_NS;
+        let mut first = None;
+        for (i, (mode, seen)) in self.mode.iter_mut().zip(&self.mode_seen).enumerate() {
+            *mode &= *seen;
+            let coin = u16::try_from(i).ok().map(Coin);
+            let traded = coin.filter(|&c| self.coins.get(c).is_some());
+            if !*mode && first.is_none() {
+                first = traded;
+            }
+        }
+        if let Some(coin) = first.filter(|_| self.leverage.is_some()) {
+            self.tell(Told::Alarm(Trouble::Mode(coin)));
+        }
+    }
+
+    fn read_mode_again(&mut self, now: Tick) {
+        if !self.account.started || self.leverage.is_none() || now.mono < self.mode_next {
+            return;
+        }
+        let at_ms = self.exchange_ms(now);
+        if !self.weigh(5, at_ms) {
+            return;
+        }
+        // a lost one is asked again in a minute
+        self.mode_next = now.mono + AGAIN_TOLD_NS;
+        let ms = u64::try_from(at_ms).unwrap_or(0);
+        recover::symbol_config(&self.writer, ms, &mut self.out);
+        self.get(List::SymbolConfig, AUDIT_MODE);
+    }
+
     fn clock_fine_at(&self, now: Ns) -> bool {
         self.clock_error <= self.clock_limit && now - self.clock_heard < CLOCK_SILENT_NS
     }
@@ -1219,6 +1571,10 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
     fn look_at_clock(&mut self, now: Ns) {
         if std::mem::take(&mut self.clock_word) {
             self.clock_heard = now;
+            let fresh = self.learned_at != NEVER && now - self.learned_at >= SURE_NS;
+            if fresh && !self.skew.wanted() && self.clock_error <= self.clock_limit {
+                (self.clock_doubt, self.jumped) = (false, false);
+            }
         }
         let fine = self.clock_fine_at(now);
         if self.clock_fine && !fine {
@@ -1302,16 +1658,42 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         if a.said == Said::Unknown && !self.surely_not_coming(a.id) {
             return;
         }
-        if let Said::Filled { px, .. } = a.said {
-            self.mark_ms = self.mark_ms.max(a.stamp_ms);
-            let row = self.ledger.row(a.id).filter(|r| r.kind == Kind::Entry);
-            if let Some((coin, side)) = row.map(|r| (r.coin, r.side)) {
-                let now = self.turn_at;
-                self.first_fill(coin, side, px, now);
+        let late = Said::Rejected {
+            code: skew::OUT_OF_TIME,
+        };
+        if a.said == late {
+            self.out_of_time();
+            // a close is not given up for its stamp: it goes again, and the core hears of that one
+            let row = self.ledger.row(a.id).filter(|r| r.kind != Kind::Entry);
+            if self.reply == Some(b'n') && row.is_some_and(|r| r.open) {
+                let held = self.again.iter().flatten().any(|h| h.0 == a.id);
+                if held {
+                    return;
+                }
+                if let Some(to) = self.again.iter_mut().find(|h| h.is_none()) {
+                    *to = Some((a.id, self.turn_at));
+                    return;
+                }
             }
         }
+        if let Said::Filled { .. } = a.said {
+            self.mark_ms = self.mark_ms.max(a.stamp_ms);
+        }
+        let entry = self.ledger.row(a.id).filter(|r| r.kind == Kind::Entry);
+        let entry = entry.map(|r| (r.coin, r.side));
+        let before = entry.map_or(0, |(c, s)| self.ledger.coins(c, s));
         self.ledger.heard(a.id, a.said);
-        self.dirty = true;
+        // coins where there were none: a new lot
+        if let Some((coin, side)) = entry {
+            if before <= 0 && self.ledger.coins(coin, side) > 0 {
+                let px: Px = match a.said {
+                    Said::Filled { px, .. } | Said::State { px, .. } => px,
+                    _ => 0,
+                };
+                self.lot_opened(coin, side, px);
+            }
+        }
+        self.changed();
         if self.ledger.spilt {
             self.tell(Told::Alarm(Trouble::Spilt));
         }
@@ -1339,7 +1721,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             }
             Heard::Hold { until_ms, .. } => self.limits.hold(until_ms),
             Heard::Count { ten_s, minute } => {
-                self.limits.told(ten_s, minute, now.at.div_euclid(NS_IN_MS));
+                self.limits.told(ten_s, minute, self.exchange_ms(now));
             }
             Heard::StreamLost => self.stream_up = false,
             // closed by the stop that rests there: the count follows, the core learns it from the account's word
@@ -1353,10 +1735,24 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 self.account.news += 1;
                 self.mark_ms = self.mark_ms.max(stamp_ms);
                 self.ledger.closed(coin, side, qty, px);
-                self.dirty = true;
+                self.changed();
                 self.want_position(coin, side);
             }
             Heard::Resting { .. } | Heard::Mode { .. } => {}
+            Heard::Failed {
+                what,
+                code: skew::OUT_OF_TIME,
+            } => {
+                self.out_of_time();
+                if what == Setup::Positions {
+                    self.unanswered();
+                }
+                if what == Setup::Logon {
+                    if let Some(s) = self.seats.get_mut(seat) {
+                        s.ready = false;
+                    }
+                }
+            }
             Heard::Failed { what, .. } => match what {
                 Setup::Logon => {
                     if let Some(s) = self.seats.get_mut(seat) {
@@ -1392,6 +1788,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                             side: p.side,
                             qty: p.coins,
                             stamp_ms: p.stamp_ms,
+                            px: p.px,
                         });
                     }
                 } else {
@@ -1461,9 +1858,11 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                     cross,
                 },
             ) => {
-                if self.leverage.is_some_and(|l| l != leverage || !cross) && !self.refused {
-                    self.refused = true;
-                    self.tell(Told::Alarm(Trouble::Mode(coin)));
+                let good = self.leverage.is_none_or(|l| l == leverage && cross);
+                let at = usize::from(coin.0);
+                if let (Some(to), Some(seen)) = (self.mode.get_mut(at), self.mode_seen.get_mut(at))
+                {
+                    (*to, *seen) = (good, true);
                 }
             }
             (List::Positions, Heard::Position(p)) => self.account.position(Held {
@@ -1471,6 +1870,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 side: p.side,
                 qty: p.coins,
                 stamp_ms: p.stamp_ms,
+                px: p.px,
             }),
             (List::Trades, Heard::Answer(a)) => self.answer(a),
             // a trade of an order the run does not know is told by the positions
@@ -1513,9 +1913,9 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                     }
                 }
             }
-            let account = &self.account;
+            let held = self.account.positions().iter();
             self.ledger
-                .hold(account.positions().iter().map(|p| (p.coin, p.side, p.qty)));
+                .hold(held.map(|p| (p.coin, p.side, p.qty, p.px)));
         }
         let strangers = !first
             && self
@@ -1704,7 +2104,9 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
 
     fn beat(&mut self, now: Ns) {
         // until the account is known to be ours the guard is not armed
-        if !self.pulse.guarded() || self.refused || self.check_since.is_some() {
+        // with coins that the state file names, the guard hears of them from the first turn
+        let unknown = self.check_since.is_some() && self.ledger.holdings().next().is_none();
+        if !self.pulse.guarded() || self.refused || unknown {
             return;
         }
         self.watch_guard(now);
@@ -1720,19 +2122,22 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         let leftovers = &self.leftovers;
         // a coin of nobody's is not named: the guard takes it for a stranger's and sells
         let ours = |c: &Coin| !leftovers.iter().flatten().any(|l| l.0 == *c && l.2);
-        // the coins held first: a pulse has room for a number of names
+        // the coins held first
         let held = self
             .ledger
             .holdings()
             .map(|h| h.coin)
             .chain(self.ledger.open().map(|r| r.coin))
             .filter(ours);
-        let n = pulse::write(
+        let (n, whole) = pulse::write(
             &mut bytes,
             now,
             self.writer.start(),
             held.filter_map(|c| coins.get(c).map(|c| c.symbol)),
         );
+        if !whole {
+            self.tell(Told::Alarm(Trouble::Spilt));
+        }
         match self.pulse.beat(bytes.get(..n).unwrap_or(&[])) {
             Beat::Sent => {
                 (self.last_beat, self.guard_gone) = (now, false);

@@ -193,24 +193,28 @@ fn positions_of_the_stream_and_of_the_reply() {
     let mut h = hearer();
     let mut got = Vec::new();
     h.feed(ACCOUNT_UPDATE.as_bytes(), 0, &mut |x| got.push(x));
-    let held = |side, coins, stamp_ms| {
+    let held = |side, coins, stamp_ms, px| {
         Heard::Position(Position {
             coin: Coin(0),
             side,
             coins,
             stamp_ms,
+            px,
         })
     };
     assert_eq!(
         got,
         [
-            held(Side::Long, 20 * E8, 1_564_745_798_938),
-            held(Side::Short, 10 * E8, 1_564_745_798_938)
+            held(Side::Long, 20 * E8, 1_564_745_798_938, 656_366_500_000),
+            held(Side::Short, 10 * E8, 1_564_745_798_938, 656_386_000_000)
         ]
     );
     let mut got = Vec::new();
     h.feed(POSITIONS_REPLY.as_bytes(), 0, &mut |x| got.push(x));
-    assert_eq!(got, [held(Side::Short, 30 * E8, 1_720_736_417_660)]);
+    assert_eq!(
+        got,
+        [held(Side::Short, 30 * E8, 1_720_736_417_660, 38_500_000)]
+    );
 }
 
 #[test]

@@ -13,6 +13,7 @@ use std::io;
 use alpha_bot::types::{Ns, Usd, E8, NS_IN_MS};
 use alpha_bot_hands::pulse::{self, Reply};
 use alpha_bot_hands::Tick;
+use alpha_bot_net::skew::{self, Skew, OUT_OF_TIME};
 use alpha_bot_wire::json::{self, Val};
 use alpha_bot_wire::num::parse_dec_cut;
 use alpha_bot_wire::Account;
@@ -46,7 +47,6 @@ const SAME_READ_NS: Ns = 2_000 * NS_IN_MS;
 /// A close refused goes again no sooner than this times the sides held: 40 sides make 200 orders in 10 s, the exchange takes 300.
 const PER_SIDE_NS: Ns = 60 * NS_IN_MS;
 /// The exchange's code for a stamp outside its window.
-const OUT_OF_TIME: i32 = -1021;
 /// Its code for a cancel of what it does not hold.
 const UNKNOWN_ORDER: i32 = -2011;
 /// Weight used by the whole address (the reply's header) above which no list of orders is asked in that minute.
@@ -59,8 +59,15 @@ const KNOWN_NS: Ns = 5_000 * NS_IN_MS;
 const ABLE_NS: Ns = 5_000 * NS_IN_MS;
 /// A turn this much after the one before: the guard itself stood still.
 const PAUSE_NS: Ns = 250 * NS_IN_MS;
+/// All the waiting for such pauses since the bot's last word, from the first of them.
+const MOST_NS: Ns = 1_500 * NS_IN_MS;
+/// Between two questions about the exchange's time.
+const TIME_AGAIN_NS: Ns = 1_000 * NS_IN_MS;
+/// A close under the exchange's least order: it will be refused as long as it stands.
+const BELOW_LEAST: i32 = -4164;
+const LEAST_AGAIN_NS: Ns = 10_000 * NS_IN_MS;
 /// After such a pause the silence is judged only when a live bot has had time to speak.
-const HEAR_NS: Ns = 300 * NS_IN_MS;
+const HEAR_NS: Ns = 1_000 * NS_IN_MS;
 /// The `recvWindow` of every request: a close that reaches the exchange later than this is refused, not done.
 const WINDOW_MS: u32 = 1_000;
 /// Closes that may be in the air at once.
@@ -158,8 +165,7 @@ enum Asked {
     Cancel(usize, Vec<u8>),
     /// The coin, the side and when it left.
     Close(Vec<u8>, bool, Ns),
-    /// The wall clock, ms, and the monotonic one at the send.
-    Time(i64, Ns),
+    Time,
 }
 
 /// What one list of orders said.
@@ -234,16 +240,19 @@ pub struct Guard<R: Rest> {
     away: Ns,
     turned: Option<Ns>,
     deaf: Ns,
-    /// One delay of the judgement has been given since the last pulse.
-    delayed: bool,
+    /// The first such pause since the bot's last pulse.
+    paused_from: Option<Ns>,
+    /// The time is not asked before this.
+    time_next: Ns,
     fired_at: Ns,
     /// The last read of the positions failed.
     read_failed: bool,
     /// The exchange's ban (418): nothing is sent before this.
     banned: Ns,
     /// The exchange's clock less ours, ms; asked for when a stamp is refused.
-    skew: i64,
-    time_wanted: bool,
+    skew: Skew,
+    /// The last pulse named all it had to.
+    whole: bool,
 }
 
 impl<R: Rest> Guard<R> {
@@ -278,12 +287,13 @@ impl<R: Rest> Guard<R> {
             away: Ns::MIN,
             turned: None,
             deaf: Ns::MIN,
-            delayed: false,
+            paused_from: None,
+            time_next: Ns::MIN,
             fired_at: Ns::MIN / 2,
             read_failed: false,
             banned: Ns::MIN,
-            skew: 0,
-            time_wanted: false,
+            skew: Skew::default(),
+            whole: false,
         }
     }
 
@@ -316,15 +326,18 @@ impl<R: Rest> Guard<R> {
 
     /// One pulse, at `now` of the monotonic clock; the answer to send back, or none while the guard's own reads do not work.
     pub fn beat(&mut self, beat: &[u8], now: Ns) -> Option<Reply> {
-        let (_, run, names) = pulse::read(beat)?;
+        let said = pulse::read(beat)?;
+        let run = said.run;
+        self.whole = said.whole;
         self.known.retain(|k| now - k.1 < KNOWN_NS);
-        for name in names {
+        for name in said.names() {
             match self.known.iter_mut().find(|k| k.0 == name) {
                 Some(k) => k.1 = now,
                 None => self.known.push((name.to_vec(), now)),
             }
         }
-        (self.last_beat, self.heard, self.delayed) = (Some(now), true, false);
+        (self.last_beat, self.heard) = (Some(now), true);
+        (self.deaf, self.paused_from) = (Ns::MIN, None);
         if self.fired() {
             return Some(Reply::Fired);
         }
@@ -346,9 +359,11 @@ impl<R: Rest> Guard<R> {
         while let Some((lane, answer)) = self.rest.done() {
             self.answered(lane, answer, at, say);
         }
-        // the guard stood still itself: a bot that stood with it has not had time to speak; once, until it speaks
-        if self.turned.is_some_and(|t| now - t > PAUSE_NS) && !self.delayed {
-            (self.deaf, self.delayed) = (now + HEAR_NS, true);
+        // the guard stood still itself: a bot that stood with it has not had time to speak. The silence is judged once the guard
+        // has run HEAR_NS with no such pause, and MOST_NS after the first of them at the latest
+        if self.turned.is_some_and(|t| now - t > PAUSE_NS) {
+            let from = *self.paused_from.get_or_insert(now);
+            self.deaf = (now + HEAR_NS).min(from + MOST_NS);
         }
         self.turned = Some(now);
         if let Some(m) = self.mark.as_mut().filter(|m| m.since_ms == 0) {
@@ -451,14 +466,11 @@ impl<R: Rest> Guard<R> {
                 same_read: now,
                 not_before: now,
             }),
-            Asked::Time(wall_ms, sent) => {
-                self.time_wanted = false;
-                let Some(server) =
-                    json::parse(&body).and_then(|v| v.get(b"serverTime").and_then(Val::int))
-                else {
+            Asked::Time => {
+                if self.skew.answered(&body, now).is_none() {
+                    self.skew.give_up();
                     return say(Said::Failing("the time unreadable".into()));
-                };
-                self.skew = server - (wall_ms + (now - sent) / NS_IN_MS / 2);
+                }
                 // what was refused for its stamp goes again at once
                 self.tried.retain(|t| !t.late);
                 self.next_positions = now;
@@ -483,11 +495,14 @@ impl<R: Rest> Guard<R> {
         if status == 418 {
             self.banned = now + wait;
         }
-        if late && !matches!(asked, Asked::Time(..)) {
-            self.time_wanted = true;
+        if late && !matches!(asked, Asked::Time) {
+            self.skew.refused();
         }
         // a close too many says nothing of the reads; theirs does
         if too_many && !matches!(asked, Asked::Close(..) | Asked::Cancel(..)) {
+            self.away = now + wait;
+        }
+        if status == 503 && matches!(asked, Asked::Time) {
             self.away = now + wait;
         }
         match asked {
@@ -504,7 +519,9 @@ impl<R: Rest> Guard<R> {
             }
             Asked::Close(symbol, long, sent) => {
                 let sides = Ns::try_from(self.positions.len()).unwrap_or(0);
-                let (same_read, not_before) = if status == 429 {
+                let (same_read, not_before) = if code == BELOW_LEAST {
+                    (now + LEAST_AGAIN_NS, now + LEAST_AGAIN_NS)
+                } else if status == 429 {
                     (now + REFUSED_AGAIN_NS, now + REFUSED_AGAIN_NS)
                 } else if late {
                     (now + REFUSED_AGAIN_NS, now)
@@ -523,7 +540,7 @@ impl<R: Rest> Guard<R> {
                     not_before,
                 });
             }
-            Asked::Time(..) => self.time_wanted = false,
+            Asked::Time => self.skew.give_up(),
         }
     }
 
@@ -544,7 +561,8 @@ impl<R: Rest> Guard<R> {
             .filter(|p| !self.known.iter().any(|k| k.0 == p.symbol))
             .map(|p| p.symbol.clone())
             .collect();
-        if self.heard && strange.iter().any(|s| self.strange.contains(s)) {
+        // a pulse that was cut says nothing of what it does not name
+        if self.heard && self.whole && strange.iter().any(|s| self.strange.contains(s)) {
             return self.fire(Why::Unknown, at, after, say);
         }
         self.strange = strange;
@@ -560,8 +578,11 @@ impl<R: Rest> Guard<R> {
             return;
         }
         // nothing signed leaves until the exchange has told its time
-        if self.time_wanted {
-            if self.free(Lane::Time) {
+        // once a second and not in a pause; what cannot be asked holds nothing back
+        let flying = !self.free(Lane::Time);
+        if self.skew.wanted() && (flying || now >= self.away && now >= self.time_next) {
+            if !flying {
+                self.time_next = now + TIME_AGAIN_NS;
                 self.ask_time(at);
             }
             return;
@@ -740,10 +761,12 @@ impl<R: Rest> Guard<R> {
 
     /// The one request that is not signed.
     fn ask_time(&mut self, at: Tick) {
-        let asked = Asked::Time(at.at.div_euclid(NS_IN_MS), at.mono);
+        if !self.skew.ask(at.at.div_euclid(NS_IN_MS), at.mono) {
+            return;
+        }
         if let Some(to) = self.flying.get_mut(Lane::Time.index()) {
-            *to = Some(asked);
-            self.rest.start(Lane::Time, "GET", "/fapi/v1/time".into());
+            *to = Some(Asked::Time);
+            self.rest.start(Lane::Time, "GET", skew::PATH.into());
         }
     }
 
@@ -769,7 +792,7 @@ impl<R: Rest> Guard<R> {
     ) {
         let query = format!(
             "{params}recvWindow={WINDOW_MS}&timestamp={}",
-            wall.div_euclid(NS_IN_MS) + self.skew
+            wall.div_euclid(NS_IN_MS) + self.skew.ms()
         );
         let mut signature = Vec::new();
         self.account.sign(query.as_bytes(), true, &mut signature);
@@ -791,7 +814,7 @@ fn what(asked: &Asked) -> String {
         Asked::Orders(PLAIN, _) => "the open orders".into(),
         Asked::Orders(..) => "the conditional orders".into(),
         Asked::Cancel(..) => "a cancel".into(),
-        Asked::Time(..) => "the time".into(),
+        Asked::Time => "the time".into(),
         Asked::Close(symbol, ..) => format!("a close of {}", String::from_utf8_lossy(symbol)),
     }
 }
