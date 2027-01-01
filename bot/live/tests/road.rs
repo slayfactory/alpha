@@ -592,6 +592,8 @@ fn a_fall_with(most: u32, dir: &str) -> u32 {
     }]);
     let maker = Maker::start(hosts, made_key::api_key()).unwrap();
     let mut hands = Hands::new(7, made_key::account(), coins.clone(), maker, NoGuard, None);
+    // the made exchange tells no margin list: no coin would be open with one asked for
+    hands.leverage(None);
     if most > 0 {
         hands.trigger_dummies(most, 0);
     }
