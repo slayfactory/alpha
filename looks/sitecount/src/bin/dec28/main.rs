@@ -22,8 +22,9 @@ pub const OCT1: i64 = 20_727;
 pub const NOV1: i64 = 20_758;
 pub const DEC1: i64 = 20_788;
 pub const DEC19: i64 = 20_806;
+pub const JAN1: i64 = 20_819;
 
-/// The new days of a reading, both in December 2026.
+/// The new days of a reading, from 19.12.2026 on.
 #[derive(Clone, Copy)]
 pub struct New {
     pub first: i64,
@@ -37,21 +38,38 @@ impl New {
             first: day(first)?,
             last: day(last)?,
         };
-        if DEC19 <= new.first && new.first <= new.last && new.last < DEC1 + 31 {
+        if DEC19 <= new.first && new.first <= new.last {
             Ok(new)
         } else {
-            Err(format!("new days {first} .. {last}: not 19 - 31.12.2026"))
+            Err(format!(
+                "new days {first} .. {last}: not from 19.12.2026 on"
+            ))
         }
     }
 }
 
-/// `28.12` of one day of December 2026, `19-28.12` of several.
+/// (month, day) of a day since 1970.
+fn date(day: i64) -> (i64, i64) {
+    let z = day + 719_468;
+    let doe = z - z.div_euclid(146_097) * 146_097;
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    (
+        if mp < 10 { mp + 3 } else { mp - 9 },
+        doy - (153 * mp + 2) / 5 + 1,
+    )
+}
+
+/// `28.12` of one day, `19-28.12` of several of one month, `26.12-1.01` over two.
 pub fn label(from: i64, last: i64) -> String {
-    let day = |d: i64| d - DEC1 + 1;
+    let ((m0, d0), (m1, d1)) = (date(from), date(last));
     if from == last {
-        format!("{}.12", day(last))
+        format!("{d1}.{m1:02}")
+    } else if m0 == m1 {
+        format!("{d0}-{d1}.{m1:02}")
     } else {
-        format!("{}-{}.12", day(from), day(last))
+        format!("{d0}.{m0:02}-{d1}.{m1:02}")
     }
 }
 
@@ -100,5 +118,19 @@ fn main() -> ExitCode {
             eprintln!("{e}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{label, New, DEC1, DEC19, JAN1};
+
+    #[test]
+    fn the_first_day_of_2027_is_a_new_day() {
+        assert_eq!(label(JAN1, JAN1), "1.01");
+        assert_eq!(label(DEC19, JAN1 - 1), "19-31.12");
+        assert_eq!(label(DEC1, JAN1), "1.12-1.01");
+        let day = JAN1.to_string();
+        assert!(New::parse(&day, &day).is_ok());
     }
 }

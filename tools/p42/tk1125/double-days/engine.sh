@@ -12,6 +12,7 @@ set -euo pipefail
 export LC_ALL=C
 W=${W:-/tmp/tk1125-dd}; A=/data/tk1125/all-coins; NEW=/data/tk1125/newdays/alpha-wickentry.b48be59a
 ENGINE=/tmp/tk1125-ss/bin/alpha-wickentry
+. "$(dirname "$0")/../new-day/days.sh"
 CELLSDIR=/data/tk1125/newdays/2026-10-01_2026-12-18-warm/run; DAY=${DAY:-/dev/shm/tk1125-day29}; AS=/data/tk1125/augsep
 # the `dec` block ends on LAST (a later day run: its DAY and the programs of BUILD)
 LAST=${LAST:-2026-12-29}; BUILD=${BUILD:-/dev/shm/tk1125-dec29}
@@ -25,7 +26,7 @@ mkdir -p $W
 block() {
   R=$1
   case $R in
-    dec) N=$DAY/range; TICKS=$DAY/store; FROM=2026-12-19; TO=$LAST; BLOCKS=2026-12:2026-12-19:$LAST
+    dec) N=$DAY/range; TICKS=$DAY/store; FROM=2026-12-19; TO=$LAST; BLOCKS=$(month_blocks 2026-12-19 $LAST)
       LOOK=$BUILD/bin/alpha-look; QUOTES=$DAY/pass/all/store; LIST=$DAY/pass/list1.tsv
       STORED=$DAY/pass/$(cat $DAY/pass/last); SINCE=1797638400000 ;;
     as) N=$AS; TICKS=/data/p42-tk599/tick-store; FROM=2026-08-01; TO=2026-09-30

@@ -23,6 +23,12 @@ pub fn last_day_for(month_ms1: i64) -> i64 {
     DAY1.max((month_ms1 - 1).div_euclid(DAY_MS))
 }
 
+/// Yesterday (UTC) as an epoch day: the last day a study may open (В-400, the owner's word «по вчера»).
+pub fn yesterday() -> i64 {
+    let since = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    since.map_or(0, |d| i64::try_from(d.as_secs() / 86_400).unwrap_or(0) - 1)
+}
+
 /// The first readable day of this process: `DAY0`, or an earlier one the run names (`--tape-from`, TK-1125's reading of 2025).
 static FIRST_DAY: AtomicI64 = AtomicI64::new(DAY0);
 

@@ -19,7 +19,7 @@ use super::store::LevelAsk;
 use super::taker::{self, Entry};
 use super::{entry, pipeline, stopat, tsv, Book, BANDS_PCT, HOUR_MS};
 use crate::breakout::xgrid::xcols::date_of_day;
-use crate::wickentry::tape::{CoinTape, DAY_MS};
+use crate::wickentry::tape::{yesterday, CoinTape, DAY_MS};
 use crate::wickwalk::num::f64_from_i64;
 
 mod quotes;
@@ -74,8 +74,6 @@ pub struct Args {
     pub count_only: bool,
 }
 
-/// 30 Dec 2026, the last day whose tape may be opened (19 - 25.12 open by В-380, 26 - 28.12 by В-399, 29.12 and 30.12 by В-400)
-pub(super) const LAST_TAPE_DAY: i64 = 20_817;
 /// how far back the last print is looked for, ms, and the reaches after a moment for the first book after it
 const PRINT_BACK_MS: [i64; 2] = [60_000, 3_600_000];
 const AFTER_MS: [i64; 3] = [50, 250, 1000];
@@ -1010,18 +1008,20 @@ pub(super) fn tape_at(lots: &[Lot], exit_add_ms: i64, root: &Path) -> Result<Vec
     }
     let mut out = vec![Printed::default(); lots.len()];
     let price = |p: i64| f64_from_i64(p) / 1e8;
+    // the last day whose tape may be opened: yesterday (В-400, «по вчера»)
+    let last = yesterday();
     for (coin, mut at) in by {
         at.sort_unstable();
-        let mut tape = CoinTape::with_last_day(root, coin, LAST_TAPE_DAY);
+        let mut tape = CoinTape::with_last_day(root, coin, last);
         for (t, i) in at {
             let sale = lots.get(i).is_some_and(|l| l.sd > 0);
             let [near, far] = PRINT_BACK_MS;
             let day = t.div_euclid(DAY_MS);
             ensure!(
-                day <= LAST_TAPE_DAY,
+                day <= last,
                 "{coin}: an exit on {}, after {}, the last day whose tape may be opened",
                 date_of_day(day),
-                date_of_day(LAST_TAPE_DAY)
+                date_of_day(last)
             );
             let (slice, _, maker) = tape.slice_usd_bm(t - near, t + 1, t);
             ensure!(
