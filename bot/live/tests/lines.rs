@@ -64,7 +64,14 @@ fn run(lines: &str) -> (Vec<Line>, u64, u64) {
     std::fs::write(dir.join("settings"), settings).unwrap();
     let said = std::fs::File::create(dir.join("out")).unwrap();
     let mut child = Command::new(BOT)
-        .args(["run", "--dir", "rec", "--settings", "settings", "--feed-only"])
+        .args([
+            "run",
+            "--dir",
+            "rec",
+            "--settings",
+            "settings",
+            "--feed-only",
+        ])
         .current_dir(&dir)
         .stdout(Stdio::from(said.try_clone().unwrap()))
         .stderr(said)

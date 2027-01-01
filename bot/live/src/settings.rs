@@ -90,7 +90,9 @@ impl Settings {
             None | Some("ours") => false,
             Some("full+ours") => true,
             Some(other) => {
-                return Err(format!("settings: lines {other} is neither ours nor full+ours"))
+                return Err(format!(
+                    "settings: lines {other} is neither ours nor full+ours"
+                ))
             }
         };
         let dollars = |key: &str, value: &str| {

@@ -6,8 +6,8 @@
 
 use crate::blind::Blind;
 use crate::clock::{date_of_day, DAY_MS};
-use crate::lines;
 use crate::engine::{Edge, PrintRec, Rec, Shared, LATE, MARKET, TAKER_BUY};
+use crate::lines;
 use crate::ring::Consumer;
 use crate::steps::{self, DayCount};
 use crate::trades::{Row, What};
