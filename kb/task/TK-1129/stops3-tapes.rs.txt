@@ -1,0 +1,288 @@
+// TK-1129, verifier's tapes of stops-3 (2027-01-01). Part 1: appended to bot/live/src/away.rs. Part 2: appended to bot/hands/tests/tapes.rs,
+// SIDE_FIRST = the made exchange looks at the side before the number. Bench: loopback.rs, each key in a process of its own (KEY=hmac).
+
+// ---- the verifier's tapes: the block of `live()` in main.rs, word for word, over a made account
+#[cfg(test)]
+mod v_restart {
+    use super::*;
+    use alpha_bot::size::Settings as Size;
+    use alpha_bot_hands::ledger::Holding;
+    use alpha_bot_wire::{Account, Contract, Key, Symbol};
+    use serde_json::json;
+
+    #[derive(Clone)]
+    struct T { sym: &'static str, id: u64, ms: i64, side: &'static str, ps: &'static str, px: f64, qty: f64, pnl: f64, order: u64, by: &'static str, income_late: i64 }
+
+    fn answer(trades: &[T], path: &str) -> Value {
+        let q = |k: &str| path.split(['?', '&']).find_map(|p| p.strip_prefix(k)?.strip_prefix('=')).map(str::to_string);
+        let from: i64 = q("startTime").and_then(|v| v.parse().ok()).unwrap_or(0);
+        if path.contains("/income?") {
+            Value::from(trades.iter().filter(|t| t.ms + t.income_late >= from).map(|t| json!({"symbol":t.sym,"tradeId":t.id.to_string(),"time":t.ms + t.income_late,"incomeType":"COMMISSION"})).collect::<Vec<_>>())
+        } else if path.contains("userTrades") {
+            let s = q("symbol").unwrap();
+            Value::from(trades.iter().filter(|t| t.sym == s && t.ms >= from).map(|t| json!({"id":t.id,"positionSide":t.ps,"side":t.side,"price":t.px.to_string(),"qty":t.qty.to_string(),"realizedPnl":t.pnl.to_string(),"commission":"0","commissionAsset":"USDT","time":t.ms,"orderId":t.order})).collect::<Vec<_>>())
+        } else {
+            let o: u64 = q("orderId").unwrap().parse().unwrap();
+            json!({"clientOrderId": trades.iter().find(|t| t.order == o).unwrap().by})
+        }
+    }
+
+    /// One start: (is it refused, the brake's sum in the file after it, the mark in the file, lines).
+    fn start(file: &mut State, trades: &[T], held: &[Held], accept: bool) -> (bool, f64, i64, String) {
+        let account = Account::new(b"k", Key::hmac(b"s"), false).unwrap();
+        let writer = Writer::new(9, account);
+        let coins = coins();
+        let mut saved = Some(*file);
+        let mut get = |p: &[u8]| Ok(answer(trades, &String::from_utf8_lossy(p)));
+        let away = sold(&mut get, &writer, &coins, saved.as_ref().unwrap(), held, 10_000_000).expect("read");
+        let (gone, unseen_ms) = (away.gone, away.unseen_ms);
+        let mut said = String::new();
+        if let Some(s) = saved.as_mut().filter(|_| !gone.is_empty()) {
+            let size = Size { deposit: 10_000 * E8, ..Size::default() };
+            for g in &gone {
+                said += &format!("[sold coin {} by {} {:.2}] ", g.coin.0, g.by, g.usd as f64 / 1e8);
+                s.risk.beside(&size, g.usd);
+                s.mark_ms = s.mark_ms.max(g.ms);
+            }
+            if let Some(at) = unseen_ms {
+                said += &format!("[ALARM a trade at {at}] ");
+                if !accept { s.mark_ms = s.mark_ms.min(at - 1); }
+            }
+            *file = *s;
+        }
+        // Hands::new: since = the mark, else the time written; the list of commissions from since + 1; any row = NotOurs
+        let s = saved.unwrap();
+        let since = if s.mark_ms > 0 { s.mark_ms } else { s.written_ms };
+        let refused = !accept && trades.iter().any(|t| t.ms + t.income_late >= since + 1);
+        (refused, file.risk.brake.sum as f64 / 1e8, file.mark_ms, said)
+    }
+
+    fn coins() -> Coins {
+        Coins::new(["AUSDT", "BUSDT"].iter().map(|n| Contract { symbol: Symbol::new(n.as_bytes()).unwrap(), tick: 1_000_000, step: 100_000 }).collect())
+    }
+
+    fn state(lots: &[(u16, f64, f64)], mark: i64) -> State {
+        let mut s = State { run: 3, written_ms: 900, mark_ms: mark, ..State::default() };
+        for (i, &(c, q, px)) in lots.iter().enumerate() {
+            s.ledger.held[i] = Holding { coin: Coin(c), side: Side::Long, qty: (q * 1e8) as i64, cost: (q * px * 1e8) as i64 };
+        }
+        s
+    }
+    fn buy(sym: &'static str, id: u64, ms: i64, qty: f64) -> T { T { sym, id, ms, side: "BUY", ps: "LONG", px: 2.0, qty, pnl: 0.0, order: id * 10, by: "r3-1", income_late: 0 } }
+    fn sell(sym: &'static str, id: u64, ms: i64, qty: f64, pnl: f64, by: &'static str) -> T { T { sym, id, ms, side: "SELL", ps: "LONG", px: 1.9, qty, pnl, order: id * 10, by, income_late: 0 } }
+
+    #[test]
+    fn v_what_a_start_does_after_the_guard() {
+        let run = |name: &str, lots: &[(u16, f64, f64)], mark: i64, trades: &[T], flags: &[bool]| {
+            let mut f = state(lots, mark);
+            println!("== {name}");
+            for (n, &a) in flags.iter().enumerate() {
+                let (r, sum, m, said) = start(&mut f, trades, &[], a);
+                println!("  start {}{}: {} | brake {:.2} | mark {} | {}", n + 1, if a { " with the flag" } else { "" }, if r { "REFUSED" } else { "goes on" }, sum, m, said);
+            }
+        };
+        let known = [(0, 10.0, 2.0)];
+        run("1 flat, nothing since", &[], 1_000, &[buy("AUSDT", 1, 900, 10.0), sell("AUSDT", 2, 1_000, 10.0, -1.0, "r3-2")], &[false, false]);
+        run("2 the guard sold the one lot the state knows", &known, 1_000, &[buy("AUSDT", 1, 1_000, 10.0), sell("AUSDT", 2, 2_000, 10.0, -1.0, "g1-1")], &[false, false]);
+        run("3 the same in three trades of two orders, a take of the bot's among them", &known, 1_000, &[buy("AUSDT", 1, 1_000, 10.0), sell("AUSDT", 2, 1_500, 3.0, 0.2, "r3-2"), sell("AUSDT", 3, 2_000, 4.0, -0.5, "g1-1"), sell("AUSDT", 4, 2_000, 3.0, -0.4, "g1-1")], &[false, false]);
+        run("4 two lots the state knows", &[(0, 10.0, 2.0), (1, 10.0, 2.0)], 1_000, &[buy("AUSDT", 1, 900, 10.0), buy("BUSDT", 2, 1_000, 10.0), sell("AUSDT", 3, 2_000, 10.0, -1.0, "g1-1"), sell("BUSDT", 4, 2_001, 10.0, -2.0, "g1-2")], &[false, false]);
+        run("5 Hole A: lot A known, B's entry filled unheard, the guard sold both", &known, 1_000, &[buy("AUSDT", 1, 1_000, 10.0), buy("BUSDT", 2, 1_500, 10.0), sell("BUSDT", 3, 1_990, 10.0, -2.0, "g1-2"), sell("AUSDT", 4, 2_000, 10.0, -1.0, "g1-1")], &[false, false, false, true, false]);
+        run("6 the same, the man gives the flag at once", &known, 1_000, &[buy("AUSDT", 1, 1_000, 10.0), buy("BUSDT", 2, 1_500, 10.0), sell("BUSDT", 3, 1_990, 10.0, -2.0, "g1-2"), sell("AUSDT", 4, 2_000, 10.0, -1.0, "g1-1")], &[true, false]);
+        run("7 a second part of the same entry unheard (10 of 15 known)", &known, 1_000, &[buy("AUSDT", 1, 1_000, 10.0), buy("AUSDT", 2, 1_400, 5.0), sell("AUSDT", 3, 2_000, 15.0, -1.5, "g1-1")], &[false, false, true, false]);
+        run("8 only an unknown lot, sold by the guard", &[], 1_000, &[buy("BUSDT", 2, 1_500, 10.0), sell("BUSDT", 3, 1_990, 10.0, -2.0, "g1-2")], &[false, false, true, false]);
+        let mut late = buy("AUSDT", 1, 1_000, 10.0);
+        late.income_late = 1;
+        run("9 as 2, the entry's commission row stamped 1 ms after its trade", &known, 1_000, &[late, sell("AUSDT", 2, 2_000, 10.0, -1.0, "g1-1")], &[false, false, true]);
+        run("10 another program's trades (the drill) after the bot's clean end, flat", &[], 0, &[buy("AUSDT", 1, 5_000, 10.0), sell("AUSDT", 2, 6_000, 10.0, -1.0, "r8-2")], &[false, false, true, false]);
+    }
+}
+
+// Part 2
+
+// ---- the verifier's tapes of stops-3 ----
+/// The side of the coin is looked at before the number: -4130 to any stop of a side that has one.
+fn side_first(h: &H) {
+    let w = Rc::clone(&h.w);
+    h.w.borrow_mut().script = Some(Box::new(move |post, path| {
+        // the world is borrowed while it asks: its stops are read by a raw look
+        let algos = unsafe { &(*w.as_ptr()).algos };
+        (post && path.contains("algoOrder?") && algos.iter().any(|a| path.contains(&a.1) && a.2 == path.contains("LONG"))).then_some((400, -4130))
+    }));
+}
+
+#[test]
+fn x1_anothers_stop_where_the_side_is_looked_at_first() {
+    for once in [true, false] {
+        for first in [false, true] {
+            let mut h = a_lot_with_its_stop(0);
+            h.w.borrow_mut().once = once;
+            if first { side_first(&h); }
+            h.w.borrow_mut().algos = vec![("web-1".into(), "BTCUSDT".into(), true)];
+            let (mut others, mut none) = (0, 0);
+            for _ in 0..240_000 {
+                h.step(1);
+                let w = h.w.borrow();
+                match w.algos.first() { None => none += 1, Some(a) if a.0 == "web-1" => others += 1, _ => {} }
+            }
+            println!("X1 numbers spent {once}, the side looked at first {first}: another's stands {others} ms of 240 000, none {none} ms, told {}, asked {}", bare_alarms(&h).len(), posts(&h, "algoOrder?"));
+        }
+    }
+}
+
+#[test]
+fn x2_a_standing_stop_on_an_old_list_side_first() {
+    for lag in [1_100, 3_000, 12_000] {
+        let mut h = a_lot_with_its_stop(lag);
+        side_first(&h);
+        let stood = h.w.borrow().algos.clone();
+        let bare = bare_ms(&mut h);
+        println!("X2 list {lag} ms old: bare {bare} ms, replaced {}, told {}, coin cancels {}", h.w.borrow().algos != stood, bare_alarms(&h).len(), posts(&h, "algoOpenOrders"));
+    }
+}
+
+/// A full house: every row of the table loses its stop at once; are the alarms told or lost in the ring?
+#[test]
+fn x3_gone_with_each_answer_to_the_new_number() {
+    for (name, code) in [("-4509", -4509_i64), ("-2021", -2021), ("-1021", -1021), ("-4130", -4130), ("-4116", -4116), ("-1102", -1102)] {
+        let mut h = a_lot_with_its_stop(0);
+        h.w.borrow_mut().algos.clear();
+        let mut n = 0;
+        h.w.borrow_mut().script = Some(Box::new(move |post, path| {
+            if !(post && path.contains("algoOrder?")) { return None; }
+            n += 1;
+            // the first question (the old number) is answered by the exchange, the second (a new one) so
+            (n == 2).then_some((400, code))
+        }));
+        let bare: i32 = (0..120_000).map(|_| { h.step(1); i32::from(!h.w.borrow().stands("BTCUSDT", true)) }).sum();
+        println!("X3 the new number meets {name}: bare {bare} ms of 120 000, told {}, stops sent {}", bare_alarms(&h).len(), posts(&h, "algoOrder?"));
+    }
+}
+
+// Part 3: appended to bot/live/src/slow.rs (what a new reading of the contracts asks for)
+
+#[cfg(test)]
+mod v_names {
+    use super::*;
+    fn c(name: &str, crypto: bool) -> Contract {
+        Contract { name: name.into(), tick: 1, lot: 1, min_usd: 1, market_max: 1, dollar: true, quote: "USDT".into(), onboard_ms: 0, trading: true, crypto }
+    }
+    #[test]
+    fn v_what_a_new_reading_asks_for() {
+        let start = vec![c("B", true), c("X", false), c("A", true), c("Y", false), c("D", true)];
+        let say = |what: &str, now: Vec<Contract>| {
+            let mut table = start.clone();
+            let was = heard(&table);
+            let (added, changed) = relist(&mut table, now);
+            let names = heard(&table);
+            let places: Vec<&str> = table.iter().map(|c| c.name.as_str()).collect();
+            println!("{what}: added {added:?} changed {changed} reconnect {} asks {names:?} places {places:?}", names != was);
+        };
+        say("the same", start.clone());
+        say("the same, the exchange's order turned", start.iter().rev().cloned().collect());
+        say("another tick", start.iter().map(|k| Contract { tick: 2, ..k.clone() }).collect());
+        say("A settled (gone from the reading)", start.iter().filter(|k| k.name != "A").cloned().collect());
+        say("X gone (never traded)", start.iter().filter(|k| k.name != "X").cloned().collect());
+        say("a new listing never traded", [start.clone(), vec![c("Z", false)]].concat());
+        say("a new listing of ours", [start.clone(), vec![c("C", true)]].concat());
+        say("X becomes ours", start.iter().map(|k| if k.name == "X" { c("X", true) } else { k.clone() }).collect());
+        say("A stops being ours", start.iter().map(|k| if k.name == "A" { c("A", false) } else { k.clone() }).collect());
+        say("an empty reading", Vec::new());
+        // the order never turns by itself over a hundred readings
+        let mut table = start.clone();
+        let mut turns = 0;
+        for n in 0..100_usize {
+            let was = heard(&table);
+            let mut now = start.clone();
+            now.rotate_left(n % 5);
+            relist(&mut table, now);
+            turns += usize::from(heard(&table) != was);
+        }
+        println!("100 readings in turned orders: {turns} needless reconnects");
+    }
+}
+
+// Part 4: appended to bot/replay/src/live/tests.rs (a left-out coin in the comparison; run at afaf6a30e with its 34 names)
+
+/// A coin the live core does not listen to: our replay's send and its refusal, with and without a word or a send of the live core.
+#[test]
+fn v_a_coin_not_listened_to() {
+    let at = DAY * DAY_MS + 3_600_000;
+    for coin in ["LYNUSDT", "BTCUSDT", "JUPUSDT", "AUSDT"] {
+        for kind in [RowKind::Send, RowKind::NoSend] {
+            let mut r = send(coin, at);
+            let full = read(&[r.clone()], NONE);
+            r.kind = kind;
+            let table = [r];
+            let mut bare = read(&table, NONE);
+            bare.sends.clear();
+            bare.kept.clear();
+            let sent = compare_replay(&table, &full, DAY, &mut NoTape, None).unexplained();
+            let silent = compare_replay(&table, &bare, DAY, &mut NoTape, None).unexplained();
+            println!("{coin} {kind:?} in the replay: live sent it -> unexplained {sent}; live says nothing -> unexplained {silent}");
+        }
+    }
+}
+
+// Part 5: bot/replay/tests/gaps.rs (silent stretches by day; DAYS=2026-12-25,..; built at afaf6a30e, whose LEFT_OUT held the 33)
+//! Stretches with no print of any coin, by day: the pool without `LEFT_OUT`, and the same with them (`LYNUSDT` in neither).
+//! Coins are added busiest first, and no more once no stretch of 300 ms is left: more prints only cut stretches.
+use alpha_bot::types::{left_out, Coin};
+use std::path::Path;
+
+fn stretches(on: &[u64], of: [i64; 4]) -> (i64, f64, [usize; 4]) {
+    let (mut last, mut worst, mut n) = (0i64, (0i64, 0i64), [0; 4]);
+    for (w, &word) in on.iter().enumerate() {
+        let mut left = word;
+        while left != 0 {
+            let ms = w as i64 * 64 + i64::from(left.trailing_zeros());
+            let gap = ms - last;
+            if gap > worst.0 {
+                worst = (gap, ms);
+            }
+            for (k, o) in n.iter_mut().zip(of) {
+                *k += usize::from(gap >= o);
+            }
+            last = ms;
+            left &= left - 1;
+        }
+    }
+    (worst.0, worst.1 as f64 / 3.6e6, n)
+}
+
+#[test]
+fn v_longest_silence() {
+    let store = std::env::var("STORE").unwrap_or("/data/p42-tk599/tick-store".into());
+    let store = Path::new(&store);
+    for date in std::env::var("DAYS").unwrap().split(',') {
+        let day = alpha_bot_replay::tape::day_of(date, None).unwrap();
+        let size = |n: &str| Some(std::fs::metadata(store.join(n).join(format!("{n}-{date}.tk"))).ok()?.len());
+        let mut names: Vec<(u64, String)> = alpha_bot_replay::tape::coins(store).unwrap().into_iter().filter(|n| n != "LYNUSDT").filter_map(|n| Some((size(&n)?, n))).collect();
+        names.sort_by(|a, b| b.cmp(a));
+        let (out, ours): (Vec<_>, Vec<_>) = names.into_iter().partition(|n| left_out(&n.1));
+        let start = day * 86_400_000;
+        let of = [250, 300, 500, 1_000];
+        let add = |on: &mut Vec<u64>, sym: &str| {
+            let Some(d) = alpha_bot_replay::tape::load(store, sym, Coin(0), day) else { return };
+            for t in d.prints.iter().map(|p| p.t_ms - start).filter(|t| *t >= 0) {
+                on[t as usize / 64] |= 1 << (t % 64);
+            }
+        };
+        let (mut on, mut used) = (vec![0u64; 86_400_000 / 64], 0);
+        for (_, n) in &ours {
+            add(&mut on, n);
+            used += 1;
+            if used % 10 == 0 && stretches(&on, of).2[1] == 0 {
+                break;
+            }
+        }
+        let a = stretches(&on, of);
+        // with the left-out ones: only worth asking while ours have a stretch left
+        if a.2[1] > 0 {
+            for (_, n) in &out {
+                add(&mut on, n);
+            }
+        }
+        let b = stretches(&on, of);
+        println!("GAP {date} ours {} (read {used}) longest {} ms at {:.3} h, over 250 / 300 / 500 / 1000: {:?} | with the {} left out: longest {} at {:.3} h {:?}", ours.len(), a.0, a.1, a.2, out.len(), b.0, b.1, b.2);
+    }
+}
