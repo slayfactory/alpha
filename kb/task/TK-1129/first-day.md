@@ -49,7 +49,7 @@ were, so every start says one `Mode(coin)` that names the first of them. It is n
    program with `--clear-the-fired-mark`, then `./alpha-bot-live run --live --spin --dir leave --settings settings --key bot.key
    --send-orders-to-the-real-exchange`. Look at the account: the start hands the long to the core, which sells it (rows
    `market restart`). Ctrl-C within a few minutes (no entry goes before 17 minutes of warm-up).
-8. The first 20 $ orders: start the safety program with `--clear-the-fired-mark`, then the command of 7 with `--dir run/live`, without `--spin` on the small machine.
+8. The first 20 $ orders: start the safety program with `--clear-the-fired-mark`, then the command of 7 with `--dir live` (on the small machine `--dir run/live` and without `--spin`).
 
 **Stop everything, one command:** `pkill -KILL -x alpha-bot-live` — the safety program cancels and sells within a second of the
 silence. It must be running and have heard the bot. If it is not: «cancel all» and «close all» on the exchange by hand.
@@ -76,7 +76,11 @@ silence. It must be running and have heard the bot. If it is not: «cancel all»
 
 - The drill walked «as written» from (i) to (xi) on build a5d746674; kill and restart on c5b132d00: the start sold the left long
   0.6 s after it began, the account flat, 100.88 $.
-- 12:20:34 UTC: `bot-live` on build c5b132d00, all coins, orders of 20 $, `max_out_usd` 420, version 4 of the spec; entries after the
-  1 040 s of warm-up. One `Mode` alarm at the start is a share (TradFi), not a coin of ours.
+- 12:20:34 UTC: `bot-live` on build c5b132d00, all coins of ours but the five with Chinese names, which the requests cannot carry (510 of 515), orders of 20 $, `max_out_usd` 420, version 4 of the spec; entries after the
+  1 040 s of warm-up. One `Mode` alarm at the start and again an hour later is BTCDOMUSDT (an index), not a coin of ours.
 - A start that ends with `NotOurs` in a folder whose mark is still 0: do not start again (the second start skips the check); look at
   the account first.
+- **The first trade, 14:08:00 UTC:** MAGMAUSDT long, 5 coins at 3.33576, sold at 3.34131 after the stop's print, +0.0161 $ by the exchange's fees
+  (the bot's own record says +0.0196: it counts the fee after the broker's share). On the exchange's stamps, signal print = 0: entry
+  received +2, not in the book before +10, filled +13; stop print +22, sale received +24, matched +30. The queue inside the
+  exchange (8 - 11 and 6 ms) is counted over the year on `t3/tk1129-exchange-queue`.
