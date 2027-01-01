@@ -2,6 +2,8 @@
 
 Staged `http://5.231.25.224:8090/stage-bot/bot.html`; live (`/bot.html`, link in the site's head) only after a verifier's PUBLISH.
 
+Since `fa96d8ee0` (owner: «С дашборда воду прибери»; live, way back `/data/pages/ml/bot.html.pre-lean`) the page has no paragraph on percents, no empty sections and no starts and stops of a run without money among the alarms, a trade's exit time and commission are in its row's title, and a compared day is one row «День / Слушал / Совпало заявок / Иначе / Бот / Бектест», its $ of the common trades only.
+
 ## How it runs
 
 | what | where |
