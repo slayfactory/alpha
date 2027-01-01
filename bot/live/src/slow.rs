@@ -9,13 +9,16 @@ use crate::clock::date_of_day;
 use crate::clock::now_ns;
 use crate::clock::DAY_MS;
 use crate::conn::Conn;
+use crate::disk::Word;
 use crate::engine::{Cmd, Shared};
+use crate::http::Client;
 use crate::pack;
 use crate::parse::fixed;
+use crate::pool::{Pool, Took, READ_EVERY_MS};
 use crate::sound::{keep, Trip};
 use alpha_bot::types::{left_out, usd_of, Px, Qty, Usd, E8};
 use std::cell::Cell;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::io;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering::Relaxed;
@@ -53,8 +56,11 @@ pub struct Contract {
     pub onboard_ms: i64,
     /// `TRADING` with no settlement date, at the last reading.
     pub trading: bool,
-    /// A perpetual on a crypto coin, quoted in USDT, and not left out (`alpha_bot::types::LEFT_OUT`): the only ones traded (В-175, В-356, В-409).
+    /// A perpetual on a crypto coin, quoted in USDT, and not left out by the program itself (`alpha_bot::types::LEFT_OUT`): the
+    /// only ones ever traded (В-175, В-356).
     pub crypto: bool,
+    /// Left out by the living list (В-409) and holding nothing of ours: neither listened to nor traded.
+    pub out: bool,
 }
 
 const DOLLARS: [&str; 4] = ["USDT", "USDC", "USD1", "U"];
@@ -98,6 +104,7 @@ pub fn trading(body: &[u8]) -> io::Result<Vec<Contract>> {
                     && s["underlyingType"] == "COIN"
                     && s["quoteAsset"] == "USDT"
                     && !s["symbol"].as_str().is_some_and(left_out),
+                out: false,
             })
         })
         .collect())
@@ -142,10 +149,12 @@ pub fn relist(table: &mut Vec<Contract>, now: Vec<Contract>) -> (Vec<String>, bo
     let mut now: HashMap<String, Contract> = now.into_iter().map(|c| (c.name.clone(), c)).collect();
     let mut changed = false;
     for c in table.iter_mut() {
-        let new = now.remove(&c.name).unwrap_or_else(|| Contract {
+        let mut new = now.remove(&c.name).unwrap_or_else(|| Contract {
             trading: false,
             ..c.clone()
         });
+        // the exchange's reading says nothing of the living list
+        new.out = c.out;
         changed |= new != *c;
         *c = new;
     }
@@ -178,10 +187,10 @@ pub fn offset(address: &Address) -> io::Result<(i64, i64)> {
     Ok(best)
 }
 
-/// The names the feed asks for: a contract our rules never trade (`crypto`, В-175, В-356, В-409) is not listened to. The coin table,
-/// and with it each coin's index, holds every contract.
+/// The names the feed asks for: a contract our rules never trade (`crypto`, В-175, В-356) or one left out now (`out`, В-409) is
+/// not listened to. The coin table, and with it each coin's index, holds every contract.
 pub fn heard(table: &[Contract]) -> Vec<String> {
-    let traded = table.iter().filter(|c| c.crypto);
+    let traded = table.iter().filter(|c| c.crypto && !c.out);
     traded.map(|c| c.name.clone()).collect()
 }
 
@@ -227,6 +236,55 @@ pub fn link(address: &Address, names: &[String]) -> io::Result<Box<Conn>> {
     Ok(conn)
 }
 
+/// The living list and what the first thread has been told of it.
+pub struct Quiet {
+    pub pool: Pool,
+    /// Coins the core is told are left out.
+    told: BTreeSet<u16>,
+    /// Of them those that hold nothing of ours: they may leave the feed.
+    freed: BTreeSet<u16>,
+    /// The kept connection the prices are read on.
+    client: Option<Client>,
+    read_at: Instant,
+}
+
+impl Quiet {
+    /// The list as the start found it, with `held` = the coins the state file holds something of: they are heard until the
+    /// first thread says otherwise. The contracts of the others are marked.
+    pub fn new(pool: Pool, contracts: &mut [Contract], held: &BTreeSet<u16>) -> Quiet {
+        let mut freed = BTreeSet::new();
+        for (i, c) in (0u16..).zip(contracts.iter_mut()) {
+            c.out = c.crypto && pool.out(&c.name) && !held.contains(&i);
+            if c.out {
+                freed.insert(i);
+            }
+        }
+        Quiet {
+            pool,
+            told: BTreeSet::new(),
+            freed,
+            client: None,
+            read_at: Instant::now(),
+        }
+    }
+}
+
+/// A reading of the prices that took longer is not believed.
+const PRICES_WITHIN: Duration = Duration::from_secs(2);
+
+/// The prices of `/fapi/v1/ticker/price`, every symbol.
+pub fn prices(body: &[u8]) -> io::Result<HashMap<String, Px>> {
+    let v: serde_json::Value = serde_json::from_slice(body)?;
+    Ok(v.as_array()
+        .ok_or_else(|| io::Error::other("prices are not a list"))?
+        .iter()
+        .filter_map(|p| {
+            let px = fixed(p["price"].as_str()?.as_bytes(), &mut 0)?;
+            Some((p["symbol"].as_str()?.to_string(), px))
+        })
+        .collect())
+}
+
 pub struct Slow {
     pub address: Address,
     /// The coin table, in the order of the indexes; the past's thread reads it.
@@ -236,7 +294,9 @@ pub struct Slow {
     pub conns: usize,
     pub shared: Arc<Shared>,
     pub cmds: SyncSender<Cmd>,
-    pub disk_names: Sender<String>,
+    pub disk_names: Sender<Word>,
+    /// The living list of left-out coins; `None` = the settings name none.
+    pub quiet: Option<Quiet>,
     /// The offset in use, by the round trip it was read on.
     pub best: Cell<Option<Trip>>,
     /// The record's directory.
@@ -312,7 +372,7 @@ impl Slow {
         for name in &added {
             eprintln!("new listing {name}");
             let _ = self.cmds.send(Cmd::Coin(name.as_bytes().to_vec()));
-            let _ = self.disk_names.send(name.clone());
+            let _ = self.disk_names.send(Word::Coin(name.clone()));
         }
         if changed {
             // after the new coins have their places
@@ -321,6 +381,139 @@ impl Slow {
         let grew = names != self.names;
         self.names = names;
         grew
+    }
+
+    /// The exchange's time, ns.
+    fn exchange_ns(&self) -> i64 {
+        now_ns() + self.shared.offset_ns.load(Relaxed)
+    }
+
+    fn say(&self, kind: &'static str, words: String) {
+        eprintln!("{kind}: {words}");
+        let at_ns = self.exchange_ns();
+        let _ = self.disk_names.send(Word::Line { at_ns, kind, words });
+    }
+
+    /// Reads the list's file again.
+    fn take_list(&mut self) {
+        let today = self.exchange_ns().div_euclid(DAY_MS * 1_000_000);
+        let Some(q) = self.quiet.as_mut() else {
+            return;
+        };
+        match q.pool.take(today) {
+            (Took::New, Some(words)) => self.say("left out", words),
+            (Took::Bad(words), _) => self.say("alarm", words),
+            _ => {}
+        }
+    }
+
+    /// Lays the list beside the coin table: the first thread is told of each coin that changed, and a coin that holds nothing
+    /// of ours leaves the feed or comes back to it. `true` = the connections have other names to ask for.
+    fn settle(&mut self) -> bool {
+        let Some(q) = self.quiet.as_mut() else {
+            return false;
+        };
+        let freed = self
+            .shared
+            .freed
+            .lock()
+            .map(|mut f| f.drain(..).collect::<Vec<u16>>())
+            .unwrap_or_default();
+        q.freed
+            .extend(freed.into_iter().filter(|c| q.told.contains(c)));
+        let (mut tell, mut moved) = (Vec::new(), Vec::new());
+        let names = match self.contracts.lock() {
+            Ok(mut table) => {
+                for (i, c) in (0u16..).zip(table.iter_mut()) {
+                    let left = c.crypto && q.pool.out(&c.name);
+                    if left && q.told.insert(i) {
+                        tell.push((i, true));
+                    }
+                    if !left {
+                        q.freed.remove(&i);
+                        if q.told.remove(&i) || c.out {
+                            tell.push((i, false));
+                        }
+                    }
+                    let out = left && q.freed.contains(&i);
+                    if c.out != out {
+                        c.out = out;
+                        moved.push(i);
+                    }
+                }
+                heard(&table)
+            }
+            Err(_) => return false,
+        };
+        for (coin, out) in tell {
+            let coin = alpha_bot::types::Coin(coin);
+            let _ = self.cmds.send(Cmd::Out { coin, out });
+        }
+        if moved.is_empty() {
+            return false;
+        }
+        // a day's count of a coin heard only in part is not whole; the words stand at the head of each new day's file
+        let _ = self.disk_names.send(Word::Pool {
+            standing: q.pool.standing(),
+            broken: moved,
+        });
+        // the past's thread gives the rules anew
+        self.shared.listed.fetch_add(1, Relaxed);
+        let changed = names != self.names;
+        self.names = names;
+        changed
+    }
+
+    /// A coin that wakes comes back at once: the left-out coins' prices, every 10 s.
+    fn wake(&mut self) {
+        let Some(q) = self.quiet.as_mut() else {
+            return;
+        };
+        if q.read_at.elapsed() < Duration::from_millis(READ_EVERY_MS.unsigned_abs())
+            || q.pool.asleep().next().is_none()
+        {
+            return;
+        }
+        q.read_at = Instant::now();
+        let read = (|| -> io::Result<HashMap<String, Px>> {
+            if q.client.is_none() {
+                q.client = Some(self.address.rest()?);
+            }
+            let Some(c) = q.client.as_mut() else {
+                return Err(io::Error::other("no connection"));
+            };
+            c.whole = Some(PRICES_WITHIN);
+            prices(&c.ok("/fapi/v1/ticker/price")?)
+        })();
+        let read = read.and_then(|p| {
+            (q.read_at.elapsed() <= PRICES_WITHIN)
+                .then_some(p)
+                .ok_or_else(|| io::Error::other("the answer came late"))
+        });
+        let now_ms = self.exchange_ns() / 1_000_000;
+        let Some(q) = self.quiet.as_mut() else {
+            return;
+        };
+        match read {
+            Ok(prices) => {
+                let woke = q.pool.reading(now_ms, &prices);
+                for (name, was, px) in woke {
+                    let e8 = E8 as f64;
+                    let why = format!(
+                        "{name}\t2 % within 60 s: {} to {}",
+                        was as f64 / e8,
+                        px as f64 / e8
+                    );
+                    self.say("wake", why);
+                }
+            }
+            Err(e) => {
+                q.client = None;
+                q.pool.failed += 1;
+                let words = format!("{e}; {} readings failed since the start", q.pool.failed);
+                self.say("wake reading failed", words);
+            }
+        }
     }
 
     /// Once a day, the exchange's public tick of each coin, for the comparison to hold its names to.
@@ -358,6 +551,16 @@ impl Slow {
         self.clock();
         let mut born: Vec<Option<Instant>> = vec![None; self.conns];
         self.shared.want.fetch_or((1 << self.conns) - 1, Relaxed);
+        // the start's list into the record, and the first thread told of it
+        if let Some(q) = self.quiet.as_ref() {
+            let standing = q.pool.standing();
+            self.say("left out", standing.clone());
+            let _ = self.disk_names.send(Word::Pool {
+                standing,
+                broken: Vec::new(),
+            });
+        }
+        self.settle();
         let (mut clock_at, mut list_at) = (Instant::now(), Instant::now());
         while !self.shared.stop.load(Relaxed) && until.is_none_or(|u| Instant::now() < u) {
             let want = self.shared.want.swap(0, Relaxed);
@@ -378,11 +581,16 @@ impl Slow {
                 self.pack();
                 self.ticks();
             }
+            let mut anew = false;
             if list_at.elapsed() > LIST_EVERY {
                 list_at = Instant::now();
-                if self.listings() {
-                    self.shared.want.fetch_or((1 << self.conns) - 1, Relaxed);
-                }
+                anew = self.listings();
+                self.take_list();
+            }
+            self.wake();
+            anew |= self.settle();
+            if anew {
+                self.shared.want.fetch_or((1 << self.conns) - 1, Relaxed);
             }
             std::thread::sleep(Duration::from_millis(100));
         }
@@ -392,6 +600,7 @@ impl Slow {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::mpsc::{channel, sync_channel, Receiver};
 
     #[test]
     fn only_what_our_rules_trade_is_listened_to() {
@@ -418,6 +627,7 @@ mod tests {
             onboard_ms: 0,
             trading: true,
             crypto: true,
+            out: false,
         };
         let mut table = vec![coin("AUSDT", 10), coin("BUSDT", 10)];
         let same = table.clone();
@@ -486,8 +696,110 @@ mod tests {
                 quote: "USDT".into(),
                 onboard_ms: 0,
                 trading: true,
-                crypto: false
+                crypto: false,
+                out: false
             }]
         );
+    }
+
+    /// The thread with no exchange behind it: the list's file, two coins and what it tells the others.
+    fn with_list(name: &str, held: &[u16], out: &[&str]) -> (Slow, Receiver<Cmd>, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("tk1129-slow-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("quiet.txt");
+        write_list(&file, 0, out);
+        let body = br#"{"symbols":[
+            {"symbol":"AUSDT","status":"TRADING","deliveryDate":4133404800000,"contractType":"PERPETUAL","underlyingType":"COIN","quoteAsset":"USDT","filters":[]},
+            {"symbol":"BUSDT","status":"TRADING","deliveryDate":4133404800000,"contractType":"PERPETUAL","underlyingType":"COIN","quoteAsset":"USDT","filters":[]}]}"#;
+        let mut contracts = trading(body).unwrap();
+        let shared = Arc::new(Shared::default());
+        let mut pool = Pool::new(file.clone());
+        let today = now_ns().div_euclid(DAY_MS * 1_000_000);
+        assert_eq!(pool.take(today).0, Took::New);
+        let quiet = Quiet::new(pool, &mut contracts, &held.iter().copied().collect());
+        let (cmds, heard_by_the_first) = sync_channel(16);
+        let (disk_names, _disk) = channel();
+        // a port nothing listens on
+        let closed = ("127.0.0.1".to_string(), 1);
+        let address = Address {
+            rest: closed.clone(),
+            stream: closed.clone(),
+            archive: closed,
+            tls: crate::http::tls_config().unwrap(),
+        };
+        let slow = Slow {
+            address,
+            names: super::heard(&contracts),
+            contracts: Arc::new(Mutex::new(contracts)),
+            conns: 2,
+            shared,
+            cmds,
+            disk_names,
+            quiet: Some(quiet),
+            best: Default::default(),
+            record: dir,
+        };
+        (slow, heard_by_the_first, file)
+    }
+
+    /// A list counted on the day `back` days before today.
+    fn write_list(file: &PathBuf, back: i64, out: &[&str]) {
+        let day = now_ns().div_euclid(DAY_MS * 1_000_000) - back;
+        let names = out.iter().map(|n| n.to_string()).collect();
+        let text = alpha_bot::quiet::write(&date_of_day(day), "x=1", &names);
+        std::fs::write(file, text).unwrap();
+    }
+
+    fn told(rx: &Receiver<Cmd>) -> Vec<(u16, bool)> {
+        std::iter::from_fn(|| rx.try_recv().ok())
+            .filter_map(|c| match c {
+                Cmd::Out { coin, out } => Some((coin.0, out)),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_coin_with_a_lot_stays_in_the_feed_until_it_holds_nothing() {
+        let (mut slow, rx, _) = with_list("held", &[0], &["AUSDT"]);
+        assert_eq!(slow.names, ["AUSDT", "BUSDT"]);
+        assert!(!slow.settle());
+        assert_eq!(told(&rx), [(0, true)], "no new entry from now on");
+        assert!(!slow.settle() && slow.names.len() == 2);
+        slow.shared.freed.lock().unwrap().push(0);
+        assert!(slow.settle());
+        assert_eq!(slow.names, ["BUSDT"]);
+    }
+
+    #[test]
+    fn a_coin_the_next_list_lacks_comes_back() {
+        let (mut slow, rx, file) = with_list("back", &[], &["AUSDT"]);
+        assert_eq!(slow.names, ["BUSDT"]);
+        slow.settle();
+        assert_eq!(told(&rx), [(0, true)]);
+        write_list(&file, 0, &[]);
+        slow.take_list();
+        assert!(slow.settle());
+        assert_eq!((slow.names.len(), told(&rx)), (2, vec![(0, false)]));
+        assert!(!slow.contracts.lock().unwrap()[0].out);
+    }
+
+    #[test]
+    fn a_failed_reading_of_the_prices_changes_nothing_and_is_counted() {
+        let (mut slow, _rx, _) = with_list("fail", &[], &["AUSDT"]);
+        slow.settle();
+        if let Some(q) = slow.quiet.as_mut() {
+            q.read_at = Instant::now() - Duration::from_millis(READ_EVERY_MS.unsigned_abs());
+        }
+        slow.wake();
+        let q = slow.quiet.as_ref().unwrap();
+        assert!(q.pool.failed == 1 && q.pool.out("AUSDT"));
+        assert!(!slow.settle() && slow.names == ["BUSDT"]);
+    }
+
+    #[test]
+    fn the_exchanges_prices() {
+        let body = br#"[{"symbol":"AUSDT","price":"1.02","time":1}]"#;
+        assert_eq!(prices(body).unwrap().get("AUSDT"), Some(&102_000_000));
     }
 }

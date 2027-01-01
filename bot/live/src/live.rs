@@ -346,6 +346,21 @@ where
         self.new_names.push((coin, name.to_vec()));
     }
 
+    fn set_out(&mut self, coin: Coin, out: bool) {
+        self.rig.core.bot.set_out(coin, out);
+    }
+
+    fn renew(&mut self, coin: Coin) {
+        self.rig.core.bot.renew(coin);
+    }
+
+    fn busy(&self, coin: Coin) -> bool {
+        let ledger = self.rig.hands.ledger();
+        self.rig.core.bot.holds(coin)
+            || ledger.open().any(|r| r.coin == coin)
+            || ledger.holdings().any(|h| h.coin == coin)
+    }
+
     fn gap(&mut self, coin: Coin, on: bool) {
         self.rig.core.bot.set_gap(coin, on);
     }

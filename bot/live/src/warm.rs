@@ -159,6 +159,7 @@ pub struct Steps {
 pub fn tradable(c: &Contract, day: i64) -> bool {
     c.trading
         && c.crypto
+        && !c.out
         && c.onboard_ms <= day * DAY_MS
         && alpha_bot_wire::Symbol::new(c.name.as_bytes()).is_some()
 }
@@ -254,7 +255,7 @@ impl Warm {
                 continue;
             };
             // what is never traded needs no past
-            if !c.crypto {
+            if !c.crypto || c.out {
                 continue;
             }
             let started = Instant::now();

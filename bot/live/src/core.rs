@@ -32,6 +32,14 @@ use alpha_bot::types::{Act, Coin, Event, Note, Ns, Out, Print, Px, Side, Timed, 
 pub trait LiveCore: Core {
     /// The exchange's steps and yesterday's price step of a coin; `old` = the step of the day before yesterday stands.
     fn rules(&mut self, _coin: Coin, _rules: Rules, _old: bool) {}
+    /// `out` = the coin is left out of the pool (В-409): no new entry, whatever its rules say.
+    fn set_out(&mut self, _coin: Coin, _out: bool) {}
+    /// The coin was not heard and is again: all it knew of its prints is forgotten.
+    fn renew(&mut self, _coin: Coin) {}
+    /// Is a lot or an order of the coin alive? While one is, the coin stays in the feed.
+    fn busy(&self, _coin: Coin) -> bool {
+        false
+    }
     /// `on` = an id of the coin's prints is missing: it may not send (live; the dry run holds its prints instead).
     fn gap(&mut self, _coin: Coin, _on: bool) {}
     /// The next send, fill or closed piece for the record.
@@ -350,6 +358,18 @@ impl LiveCore for Dry {
     fn rules(&mut self, coin: Coin, rules: Rules, old: bool) {
         self.kept.set_rules(coin, rules, old);
         self.sim.set_step(coin, rules.tick);
+    }
+
+    fn set_out(&mut self, coin: Coin, out: bool) {
+        self.kept.bot.set_out(coin, out);
+    }
+
+    fn renew(&mut self, coin: Coin) {
+        self.kept.bot.renew(coin);
+    }
+
+    fn busy(&self, coin: Coin) -> bool {
+        self.kept.bot.holds(coin)
     }
 
     fn gap(&mut self, coin: Coin, on: bool) {

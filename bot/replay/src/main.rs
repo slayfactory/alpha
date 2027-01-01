@@ -438,9 +438,14 @@ fn prints(f: &Flags) -> Result<()> {
 }
 
 fn tape_of(f: &Flags) -> Result<Box<dyn Tape>> {
+    tape_deaf_to(f, BTreeSet::new())
+}
+
+/// The store's tape for a record of a program that did not hear `deaf` that day.
+fn tape_deaf_to(f: &Flags, deaf: BTreeSet<String>) -> Result<Box<dyn Tape>> {
     Ok(if f.contains_key("store") {
         let books = many(f, "books").iter().map(PathBuf::from).collect();
-        Box::new(StoreTape::new(Path::new(one(f, "store")?), books))
+        Box::new(StoreTape::new(Path::new(one(f, "store")?), books).deaf_to(deaf))
     } else {
         Box::new(NoTape)
     })
@@ -483,7 +488,7 @@ fn live_day(f: &Flags) -> Result<()> {
         record.latest(day)
     );
     let money = money(f)?;
-    let mut tape = tape_of(f)?;
+    let mut tape = tape_deaf_to(f, record.out_all_day(day))?;
     let ours = table(many(f, "replay"))?;
     let replay = live::compare_replay(&ours, &record, day, tape.as_mut(), money);
     print!("{}", replay.text("replay"));

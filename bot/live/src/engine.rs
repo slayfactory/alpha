@@ -67,6 +67,8 @@ pub struct Shared {
     pub settled: AtomicBool,
     /// Counts the readings of `exchangeInfo` that changed something.
     pub listed: AtomicU64,
+    /// Coins left out of the pool that hold nothing of ours any more: the slow thread takes them off the feed.
+    pub freed: Mutex<Vec<u16>>,
     /// Coins whose past closes are to be read again: after a silence every coin the core reads them of, printed ones first;
     /// after a hole its coin.
     pub wanted: Mutex<Vec<u16>>,
@@ -215,6 +217,11 @@ pub enum Cmd {
     Link {
         slot: usize,
         conn: Box<Conn>,
+    },
+    /// The living list (В-409): the coin is left out of the pool, or is in it again.
+    Out {
+        coin: Coin,
+        out: bool,
     },
     /// A new listing: it takes the next index of the table.
     Coin(Vec<u8>),
@@ -635,6 +642,8 @@ pub struct Engine<C> {
     shut_minute: i64,
     /// When every one was last asked anew.
     asked_ns: i64,
+    /// Coins left out of the pool and still in the feed.
+    leaving: Vec<u16>,
     /// Silences after which the closes have been asked.
     silences: u64,
     line_full: u64,
@@ -653,6 +662,9 @@ impl<C: LiveCore> Engine<C> {
         if let Ok(mut wanted) = shared.wanted.lock() {
             // no allocation on this thread when a hole or a silence asks
             wanted.reserve(usize::from(ASKED_MOST));
+        }
+        if let Ok(mut freed) = shared.freed.lock() {
+            freed.reserve(MAX_COINS);
         }
         let risk = core.risk();
         Engine {
@@ -679,6 +691,7 @@ impl<C: LiveCore> Engine<C> {
             sound: None,
             shut_minute: 0,
             asked_ns: 0,
+            leaving: Vec::with_capacity(MAX_COINS),
             silences: 0,
             line_full: 0,
         }
@@ -717,6 +730,7 @@ impl<C: LiveCore> Engine<C> {
 
     fn command(&mut self, cmd: Cmd) {
         match cmd {
+            Cmd::Out { coin, out } => self.leave(coin, out),
             Cmd::Coin(name) => {
                 if let Some(i) = self.hub.sym.insert(&name) {
                     self.hub.core.coin(Coin(i), &name);
@@ -744,6 +758,45 @@ impl<C: LiveCore> Engine<C> {
                     }
                 }
             }
+        }
+    }
+
+    fn leave(&mut self, coin: Coin, out: bool) {
+        self.hub.core.set_out(coin, out);
+        let at = self.leaving.iter().position(|&c| c == coin.0);
+        match (out, at) {
+            (true, None) if self.leaving.len() < self.leaving.capacity() => {
+                self.leaving.push(coin.0)
+            }
+            // it never left the feed: what it knows of its prints stands
+            (false, Some(at)) => {
+                self.leaving.swap_remove(at);
+            }
+            (false, None) => {
+                self.hub.core.renew(coin);
+                self.hub.holed.retain(|&c| c != coin.0);
+                if let Some(c) = self.hub.coins.get_mut(usize::from(coin.0)) {
+                    *c = CoinFeed::default();
+                }
+            }
+            _ => {}
+        }
+    }
+
+    /// The left-out coins with nothing of ours any more, told to the slow thread.
+    fn let_go(&mut self) {
+        if self.leaving.is_empty() || !self.hub.core.settled() {
+            return;
+        }
+        let core = &self.hub.core;
+        if let Ok(mut freed) = self.hub.shared.freed.lock() {
+            self.leaving.retain(|&c| {
+                let stays = core.busy(Coin(c)) || freed.len() == freed.capacity();
+                if !stays {
+                    freed.push(c);
+                }
+                stays
+            });
         }
     }
 
@@ -833,6 +886,7 @@ impl<C: LiveCore> Engine<C> {
         if now - self.checked_ns > 100 * NS_IN_MS {
             self.checked_ns = now;
             self.hub.holes(now);
+            self.let_go();
             let settled = self.hub.core.settled();
             self.hub.shared.settled.store(settled, Relaxed);
             if self.hub.shared.closing.load(Relaxed) {

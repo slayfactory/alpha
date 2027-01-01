@@ -132,6 +132,8 @@ struct CoinState {
     warm: bool,
     /// An id of its prints is missing.
     gap: bool,
+    /// Left out of the pool by the living list (В-409): no new entry.
+    out: bool,
     /// The first print of this warm-up.
     since_ms: Option<i64>,
     /// The newest unbroken run of past minutes given by [`Bot::past_closes`]: (first, last).
@@ -172,6 +174,7 @@ impl CoinState {
             lots: Box::new([None, None]),
             warm: false,
             gap: false,
+            out: false,
             since_ms: None,
             past: None,
             blind_until_ms: i64::MIN,
@@ -356,6 +359,28 @@ impl<D: Depth> Bot<D> {
     pub fn set_rules(&mut self, coin: Coin, rules: Rules) {
         if let Some(c) = self.coins.get_mut(usize::from(coin.0)) {
             c.rules = rules;
+        }
+    }
+
+    /// `out` = the coin is left out of the pool: no new entry of it until this is taken back. Its lots run on.
+    pub fn set_out(&mut self, coin: Coin, out: bool) {
+        if let Some(c) = self.coins.get_mut(usize::from(coin.0)) {
+            c.out = out;
+        }
+    }
+
+    /// A coin that was not heard is again: it warms up as a new listing does. Call it only for a coin with no lot alive.
+    pub fn renew(&mut self, coin: Coin) {
+        let epoch = self.epoch;
+        if let Some(c) = self.coins.get_mut(usize::from(coin.0)) {
+            c.forget(&self.set);
+            c.epoch = epoch;
+            c.gap = false;
+            c.pending = false;
+            c.last_px = 0;
+            c.why = [None; 2];
+            c.blind_until_ms = i64::MIN;
+            drop_from(&mut self.pending, coin.0);
         }
     }
 
@@ -796,7 +821,7 @@ impl<D: Depth> Bot<D> {
             return Err(Why::Late);
         }
         let rules = c.rules;
-        if !rules.traded {
+        if !rules.traded || c.out {
             return Err(Why::NotTraded);
         }
         let px = toward_extreme(b.side, b.extreme, rules.tick);

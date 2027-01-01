@@ -225,3 +225,49 @@ What jams: the road, not our traffic. `sar -n DEV` on srv: eth0 takes about 1 MB
 to a quarter and less of the usual, where our own downloads would have raised them. The builds of those minutes
 (`rbuild-*.scope`, nice 19) use no network and the unit's CPU weight is 1 000.
 
+
+## The living list of left-out coins (В-409)
+
+The program holds one left-out name, `LYNUSDT`. The large coins that never move are a file, named by the `settings` key
+`quiet_list <path>`; without the key nothing changes.
+
+- **The count** (`alpha-bot-replay quiet`, `bot/replay/src/quiet.rs`): the tick store, the site chain's whole-range
+  `blow-orders.tsv` and version 4's `lots.tsv`. Out of the pool: median turnover of the last 7 loaded days over 10 M$, no lot and
+  no blow of 5 % (a minute with 30 coins or more aside) in the last 330 days, at least 300 of them loaded. The daily chain calls it
+  after the export (`tools/p42/tk1125/new-day/day.sh`, step `quiet`, `quiet.sh`): `W/quiet-<day>.txt` and `W/quiet-why-<day>.tsv`.
+- **The file:** `quiet day=.. .. names=N sum=..` and a name a line (`bot/src/quiet.rs`).
+- **The bot** reads it at the start and with each `exchangeInfo` (10 min), on the slow thread. Absent, counted more than 3 days
+  ago, a wrong sum, over 80 names: the list in force stays (before the first good one the whole pool is traded) and one `alarm` line
+  is written; no stop. A coin that leaves gets no new entry at once and stays in the feed while it has a lot or an order; one that
+  comes back is asked for and warms up as a new listing does.
+- **The wake:** every 10 s `GET /fapi/v1/ticker/price` (weight 2); a left-out coin 2 % or more from one of its own readings of the
+  last 60 s is in again until the next counted day's list. A failed reading, or one over 2 s, changes nothing.
+- **The record** (`events-*.log`): `left out <TAB> day=.. <TAB> names=..` (with `added=`, `dropped=` on a take; again at the head of
+  each new day's file), `wake <TAB> COIN <TAB> why`, `wake reading failed`. `bot/replay` judges each blow by the list in force at its
+  ms; with none said, the whole pool.
+
+### The way to Tokyo (not done: nothing on that machine was touched)
+
+srv holds only a reading key of the exchange; the writing way is one key that can do one thing, write one file.
+
+Once, by hand:
+
+```bash
+# on srv
+ssh-keygen -t ed25519 -N '' -C tk1129-list -f /root/.ssh/tk1129_list
+# on Tokyo: the directory, and one line in /home/bot/.ssh/authorized_keys with the public part
+sudo -u bot mkdir -p /home/bot/list
+restrict,from="5.231.25.224",command="head -c 8192 > /home/bot/list/quiet.new && mv /home/bot/list/quiet.new /home/bot/list/quiet.txt" ssh-ed25519 <the public part> tk1129-list
+# in the bot's settings
+quiet_list /home/bot/list/quiet.txt
+```
+
+Each day, after the chain's step `quiet`, on srv (`W` = the run's directory, `L` = the day counted):
+
+```bash
+ssh -i /root/.ssh/tk1129_list bot@18.178.158.100 < $W/quiet-$L.txt
+```
+
+A file cut on the way fails its sum and is not taken. The chain is started by hand: a day not counted for 3 days raises the
+bot's alarm and the last list stays.
+

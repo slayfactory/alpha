@@ -38,6 +38,8 @@ pub struct Settings {
     pub deposit_usd: Option<i64>,
     /// Live: the longest round trip an offset of the clock is taken from, ms.
     pub clock_rtt_ms: i64,
+    /// The living list of left-out coins (В-409); without it the program's own names alone are left out.
+    pub quiet_list: Option<PathBuf>,
 }
 
 fn host(value: &str) -> Option<Host> {
@@ -48,7 +50,7 @@ fn host(value: &str) -> Option<Host> {
 
 impl Settings {
     pub fn parse(text: &str) -> Result<Settings, String> {
-        const KEYS: [&str; 11] = [
+        const KEYS: [&str; 12] = [
             "order_usd",
             "max_out_usd",
             "api",
@@ -60,8 +62,9 @@ impl Settings {
             "size",
             "deposit_usd",
             "clock_rtt_ms",
+            "quiet_list",
         ];
-        let mut values: [Option<&str>; 11] = [None; 11];
+        let mut values: [Option<&str>; 12] = [None; 12];
         for line in text.lines().map(str::trim) {
             if line.is_empty() || line.starts_with('#') {
                 continue;
@@ -78,7 +81,7 @@ impl Settings {
                 return Err(format!("settings: {key} twice"));
             }
         }
-        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt] =
+        let [order, max_out, api, stream, rest, archive, guard, root_cert, size, deposit, rtt, quiet] =
             values;
         let dollars = |key: &str, value: &str| {
             value
@@ -144,6 +147,7 @@ impl Settings {
             root_cert: root_cert.map(Into::into),
             deposit_usd,
             clock_rtt_ms,
+            quiet_list: quiet.map(Into::into),
         })
     }
 

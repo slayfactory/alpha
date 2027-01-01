@@ -136,6 +136,35 @@ fn not_crypto_is_named_for_lynusdt_alone() {
     assert_eq!(out.unexplained(), 1, "{}", out.text("replay"));
 }
 
+/// A day whose record has two lists and a wake: each blow is judged by the list in force at its own ms, and with no list
+/// said the whole pool is in.
+#[test]
+fn a_day_of_two_lists_is_judged_by_each_in_its_time() {
+    let at = DAY * DAY_MS;
+    let events = format!(
+        "{s}000000\tstart\tpid 1 commit abc\n\
+         {a}000000\tleft out\tday=2026-12-31\tnames=AUSDT,LYNUSDT\tadded=AUSDT\tdropped=\n\
+         {w}000000\twake\tAUSDT\t2 % within 60 s: 1 to 1.02\n\
+         {b}000000\tleft out\tday=2027-01-01\tnames=BUSDT,LYNUSDT\tadded=BUSDT\tdropped=\n\
+         {r}000000\tstart\tpid 2 commit abc\n",
+        s = at + 1,
+        a = at + 1_000,
+        w = at + 2_000,
+        b = at + 3_000,
+        r = at + 4_000,
+    );
+    let record = Record::read(&[], &[events], &[]).unwrap();
+    let out = |coin: &str, ms: i64| record.left_out(coin, at + ms);
+    assert!(!out("AUSDT", 999) && out("AUSDT", 1_000) && out("AUSDT", 1_999));
+    assert!(!out("AUSDT", 2_000) && !out("BUSDT", 2_999));
+    assert!(out("BUSDT", 3_000) && !out("AUSDT", 3_000));
+    assert!(!out("BUSDT", 4_000), "a start says nothing of the list");
+    assert!(out("LYNUSDT", 0));
+    assert_eq!(record.back_at("AUSDT", at + 2_500), Some(at + 2_000));
+    assert_eq!(record.back_at("BUSDT", at + 4_500), None);
+    assert!(record.out_all_day(DAY).is_empty());
+}
+
 #[test]
 fn a_left_out_coin_is_named_and_a_live_send_on_it_is_not() {
     let at = DAY * DAY_MS + 3_600_000;

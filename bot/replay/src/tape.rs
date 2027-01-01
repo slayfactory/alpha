@@ -1,6 +1,6 @@
 //! The two stores, read by the engine's own readers: the tick store (a coin's day and the day before it) and the book store (spec 11.4).
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
 use alpha::wickentry::blowlist::grid_step;
@@ -134,6 +134,8 @@ pub struct StoreTape {
     days: HashMap<(String, i64), Option<CoinDay>>,
     books: Vec<PathBuf>,
     walks: HashMap<String, Books>,
+    /// The coins the program did not hear that day, beside its own names.
+    deaf_to: BTreeSet<String>,
     /// day -> the stretches of a second or more with no print of any coin, from the warm-up before it.
     quiet: HashMap<i64, Vec<(i64, i64)>>,
 }
@@ -146,8 +148,16 @@ impl StoreTape {
             days: HashMap::new(),
             books,
             walks: HashMap::new(),
+            deaf_to: BTreeSet::new(),
             quiet: HashMap::new(),
         }
+    }
+
+    /// The coins of the living list the program did not hear: no silence is judged by their prints.
+    #[must_use]
+    pub fn deaf_to(mut self, coins: BTreeSet<String>) -> Self {
+        self.deaf_to = coins;
+        self
     }
 
     fn day(&mut self, coin: &str, ms: i64) -> Option<&CoinDay> {
@@ -173,7 +183,8 @@ impl StoreTape {
             let start = day * DAY_MS - WARM_MS;
             let mut heard = vec![0u64; usize::try_from((DAY_MS + WARM_MS) / 64 + 1).ok()?];
             let all = coins(&self.store).ok()?;
-            for coin in all.into_iter().filter(|c| !left_out(c)) {
+            let heard = |c: &String| !left_out(c) && !self.deaf_to.contains(c);
+            for coin in all.into_iter().filter(heard) {
                 let Some(d) = load(&self.store, &coin, Coin(0), day) else {
                     continue;
                 };
