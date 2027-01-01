@@ -166,7 +166,7 @@ impl W {
                     };
                     out.push((i, 98_501 + side, side > 0));
                 }
-                while telling {
+                while c.blow > 0 && telling {
                     let Some((ms, px, buy)) = told(c.at) else {
                         c.blow = 0;
                         break;
