@@ -28,7 +28,7 @@ use alpha_bot_live::live::{Keep, Live, Waited};
 use alpha_bot_live::parse::{self, Parsed, Symbols};
 use alpha_bot_net::record::Half;
 use alpha_bot_net::ws;
-use alpha_bot_wire::{Coins, Contract, Symbol};
+use alpha_bot_wire::{Account, Coins, Contract, Symbol};
 use rustls::crypto::cipher::{AeadKey, Iv};
 use rustls::ConnectionTrafficSecrets;
 

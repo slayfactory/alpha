@@ -28,7 +28,7 @@ use alpha_bot_live::live::{Keep, Live, OnDisk, Waited};
 use alpha_bot_live::parse::Symbols;
 use alpha_bot_live::ring::{ring, Consumer};
 use alpha_bot_live::trades::{Row, What};
-use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
+use alpha_bot_wire::{recover, Account, Coins, Contract, Symbol};
 use fake::Exchange;
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
 use rustls::{ClientConfig, RootCertStore, ServerConfig, ServerConnection, StreamOwned};
@@ -681,6 +681,7 @@ fn program(x: &World0, wire: &Arc<Mutex<Wire>>, start: u64, saved: &Saved) -> Pr
         step: E8 / 10,
     }]);
     let maker = FakeMaker {
+        signer: None,
         x: x.clone(),
         asked: VecDeque::new(),
     };
@@ -778,6 +779,7 @@ fn a_new_tick_waits_for_the_lot_and_a_new_contract_is_taken_while_running_with()
         step: E8 / 10,
     }]);
     let maker = FakeMaker {
+        signer: None,
         x: x.clone(),
         asked: VecDeque::new(),
     };
@@ -1048,6 +1050,7 @@ fn on_disk(x: &World0, wire: &Arc<Mutex<Wire>>, dir: &Path) -> Live<FakeMaker, F
         step: E8 / 10,
     }]);
     let maker = FakeMaker {
+        signer: None,
         x: x.clone(),
         asked: VecDeque::new(),
     };
