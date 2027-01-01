@@ -211,3 +211,8 @@ lot's stop whose cancel hangs, as on `c14eefff9`).
 
 On `c14eefff9` with 1.1 s: spells 2 / 13 / 6, no lot over 15 s 8 / 7 / 10, 323 alarms, 2 104 of weight. The weight is over 1 500 only
 in walk 15 (order road and REST both failing), and at 0 s `c14eefff9` reads the same 1 619 there; at 0.3 s it read 1 413.
+`Unguarded` said with all in order, walks 13 / 14 / 15: 0 / 10 / 6 (list 0 s), 0 / 18 / 5, 2 / 17 / 13, 0 / 32 / 13, 2 / 25 / 9.
+
+The two days through the three doors: eight files byte for byte those of `c14eefff9`. Send path (loopback, 30 pairs of 300 orders on
+cores 3-4, load 3.1 - 8.7, beside `c14eefff9` merged with `6f1666fd7`): p50 60.5 µs beside 61.0, p99 144.5 beside 150.0;
+allocations 0.
