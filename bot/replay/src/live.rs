@@ -89,6 +89,8 @@ pub struct Record {
     up: Vec<(i64, i64)>,
     /// (when, the build)
     starts: Vec<(i64, String)>,
+    /// (coin) -> the exchange's public `tickSize` of the day, as the dry run saved it.
+    ticks: BTreeMap<String, i64>,
     /// (coin, when it was written)
     holes: Vec<(String, i64)>,
     gaps: Vec<Gap>,
@@ -282,6 +284,31 @@ impl Record {
             });
         }
         Ok(r)
+    }
+
+    /// `SYMBOL` tab `tickSize` in 1e-8, a line a coin: the dry run's `ticks-DATE.tsv`.
+    pub fn ticks(&mut self, text: &str) -> Result<()> {
+        for line in text.lines() {
+            let (coin, tick) = line.split_once('\t').with_context(|| line.to_string())?;
+            self.ticks.insert(coin.to_string(), tick.parse()?);
+        }
+        Ok(())
+    }
+
+    /// The sends the program held back on `day`, each with why: they are in no count, so they are all printed.
+    pub fn held_text(&self, day: i64) -> String {
+        let today = day * DAY_MS..(day + 1) * DAY_MS;
+        let held: Vec<&Row> = self
+            .rows
+            .iter()
+            .filter(|r| r.kind == RowKind::Held && today.contains(&r.ms))
+            .collect();
+        let mut s = format!("held by the program: {}\n", held.len());
+        for r in held {
+            let shown = show(&r.coin, r.side, r.ms, r.price);
+            let _ = writeln!(s, "  {shown}: {}", r.flags);
+        }
+        s
     }
 
     fn census(&mut self, ms: i64, line: &str, before: &mut Option<(i64, i64)>) {
@@ -643,13 +670,22 @@ impl<'a> Reader<'a> {
             return Some(Verdict::Unexplained(why));
         };
         let off = (theirs.price - r.price).abs();
+        let tick = self.record.ticks.get(&r.coin).copied();
         // One step is today's tick only where the program says it rounds by another step, and did.
         let by_tick =
             theirs.step != r.step && theirs.price == toward_extreme(r.side, s.extreme, theirs.step);
         if off < near(r) {
             None
+        } else if off <= r.step && by_tick && tick.is_some_and(|t| t != theirs.step) {
+            let why = "the order's price: rounded by a step that is not the exchange's tick";
+            Some(Verdict::Unexplained(why.to_string()))
         } else if off <= r.step && by_tick {
-            let why = "the order's price: today's tick, one step".to_string();
+            let unsaved = if tick.is_none() {
+                ", the exchange's tick of that day not saved"
+            } else {
+                ""
+            };
+            let why = format!("the order's price: today's tick, one step{unsaved}");
             Some(Verdict::Named(why))
         } else {
             let why = "the order's price differs".to_string();

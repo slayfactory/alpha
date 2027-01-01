@@ -5,6 +5,7 @@
 //! each at its own hour.
 
 use crate::address::Address;
+use crate::clock::date_of_day;
 use crate::clock::now_ns;
 use crate::clock::DAY_MS;
 use crate::conn::Conn;
@@ -310,6 +311,29 @@ impl Slow {
         !added.is_empty()
     }
 
+    /// Once a day, the exchange's public tick of each coin, for the comparison to hold its names to.
+    fn ticks(&self) {
+        let today = now_ns().div_euclid(DAY_MS * 1_000_000);
+        let file = self
+            .record
+            .join(format!("ticks-{}.tsv", date_of_day(today)));
+        if file.exists() {
+            return;
+        }
+        let saved = list(&self.address).and_then(|contracts| {
+            let rows: String = contracts
+                .iter()
+                .map(|c| format!("{}\t{}\n", c.name, c.tick))
+                .collect();
+            let tmp = self.record.join("ticks.tmp");
+            std::fs::write(&tmp, rows)?;
+            std::fs::rename(&tmp, &file)
+        });
+        if let Err(e) = saved {
+            eprintln!("the day's ticks not saved: {e}");
+        }
+    }
+
     /// The oldest day of sends that is due, packed on a thread of its own: it takes seconds, and the clock and the connections
     /// wait for none of them.
     fn pack(&self) {
@@ -340,6 +364,7 @@ impl Slow {
                 clock_at = Instant::now();
                 self.clock();
                 self.pack();
+                self.ticks();
             }
             if list_at.elapsed() > LIST_EVERY {
                 list_at = Instant::now();

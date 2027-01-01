@@ -550,3 +550,34 @@ fn an_exact_two_per_cent_beside_our_replay_is_name_7() {
     let out = compare_engine(&[send("AUSDT", at + 3)], &ours, &record, &mut NoTape, None);
     assert_eq!(out.unexplained(), 0, "{}", out.text("engine"));
 }
+
+#[test]
+fn held_rows_are_printed_and_a_tick_that_is_not_the_exchanges_is_unexplained() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let mut sent = send("AUSDT", at);
+    sent.step = 150_000;
+    let table = [sent];
+    let (sends, events, rows) = made(&table, DAY, NONE);
+    let mut theirs = rows::read(&rows).unwrap();
+    // rounded by another step than ours, and the price that step gives
+    theirs[0].step = 1_000;
+    theirs[0].price = 2 * E8 + 100_000;
+    let got = |ticks: &str| {
+        let mut r = Record::read(&[sends.clone()], std::slice::from_ref(&events), &[]).unwrap();
+        r.rows = theirs.clone();
+        r.ticks(ticks).unwrap();
+        r.of_day(DAY);
+        compare_replay(&table, &r, DAY, &mut NoTape, None).unexplained()
+    };
+    assert_eq!(got(""), 0);
+    assert_eq!(got("AUSDT\t1000\n"), 0);
+    assert_eq!(got("AUSDT\t150000\n"), 1);
+
+    let mut r = Record::read(&[sends], &[events], &[]).unwrap();
+    let mut no = row(RowKind::Held, "AUSDT", at);
+    no.flags = "NoBook".to_string();
+    r.rows = vec![row(RowKind::Held, "BUSDT", at - DAY_MS), no];
+    let said = r.held_text(DAY);
+    assert!(said.starts_with("held by the program: 1\n"), "{said}");
+    assert!(said.contains("AUSDT") && said.contains("NoBook"), "{said}");
+}
