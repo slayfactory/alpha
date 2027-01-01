@@ -97,7 +97,7 @@ cancel that arrives later than it.
 
 **The late limit (16A.13, 16 ms) is a setting, off by default.** srv is in Europe and the exchange in Tokyo: news is about
 118 ms old when heard, and with the limit on no order can ever leave. With it off the core and `sim` run on the exchange's
-stamps, as the replay does (a print is heard 4 ms after its stamp; the clock is never more than 1 s behind the real one, so
+stamps, as the replay does (a print is heard 4 ms after its stamp; with no print at all for 60 s real time moves the clock on, so
 silence still shows), and each send in `sends-DATE.tsv` says «would have been late by N ms» in real time. Silence and blindness
 stay on. **Dry never refuses a post-only, the exchange does:** an entry the price has passed on its arrival (the last print of the
 blow's millisecond or the next) gets a row `would`, flags `would be refused`; dry still fills it. `--late-ms 16` gives the core the real time of hearing. So srv tests the logic and the feed; the time is tested later
@@ -113,7 +113,7 @@ rest closed), 118 ms late with the limit on (nothing sent).
 | `minutes-DATE.tsv` | per minute: prints, repeats, missing, late, withheld, news delay 50/90/99, receive stamp to end of `Core::on` 50/99/99.9/max, the same from the read's return 99.9/max, ring lost |
 | `missing-DATE.tsv` | lost trade ids per coin and hour |
 | `events-DATE.log` | connections, holes, every note of the core |
-| `sends-DATE.tsv` | per sent order: the coin's prints of 1 s before and 60 s after, heard time and connection |
+| `sends-DATE.tsv` (older than two days: `.tsv.gz`) | per sent order: the coin's prints of 1 s before and 60 s after, heard time and connection |
 | `steps-of-DATE.tsv`, `risk.tsv` | state |
 
 `events-DATE.log` also says: each `start`, each stop of the unit, `coins` once a minute (how many are held by which clock),
@@ -139,7 +139,8 @@ rest closed), 118 ms late with the limit on (nothing sent).
 - **No order was made live.** In the 45-minute run the core noted 2 blows, both refused `Blind`, and 1 stick. The chain
   send - `sim` - lot - close is shown by `tests/dry.rs` only.
 - **Record size:** 0.2 MB a day without sends (measured, a clean run; 9.3 with the holes of the first run). Sends add the
-  coin's prints of 61 s each: at the spec's 31 sends a day, under 30 MB a day (model, not measured).
+  coin's prints of 61 s each: some 140 MB a day. A day of
+  them older than two days is packed to `sends-DATE.tsv.gz` by the slow thread, one file a minute.
 
 ## What is not there
 

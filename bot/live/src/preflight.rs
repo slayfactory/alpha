@@ -112,7 +112,7 @@ pub fn judge(
 ) -> Result<usize, String> {
     if !dual {
         return Err(
-            "the account is one-way: hedge mode (long and short apart) is set by hand".into(),
+            "the account is one-way: `prepare` turns hedge mode (long and short apart) on".into(),
         );
     }
     let known = |s: &Option<State>, h: &Held| -> Qty {

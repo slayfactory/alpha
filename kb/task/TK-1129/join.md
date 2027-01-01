@@ -6,8 +6,10 @@ Tried only against a made exchange. No key of Binance, no signed request, no ord
 - dry (default): `alpha-bot-live run --dir DIR` — the core's acts go to the simulator. `--settings FILE` gives it live's sizes.
 - live: first `ALPHA_BINANCE_KEY_FILE=KEY alpha-bot-guard SOCKET MARK ROOM_USD`, then
   `alpha-bot-live run --live --dir DIR2 --settings FILE --key KEY`.
-- Settings, a `key value` a line: `order_usd` (20; 5 - 500), `max_out_usd` (required, to 500), `api`, `stream`, `rest`, `archive`
-  (`name:port`), `guard` (the socket), `root_cert` (a made exchange only). 500 $ is the ceiling in code.
+- Settings, a `key value` a line: `size` (`flat`, the default, or `rule`: the size by 8.1 on `deposit_usd`, 20 - 500, then no
+  `order_usd`), `order_usd` (flat; 20; 5 - 20), `max_out_usd` (flat: required, to 500), `api`, `stream`, `rest`, `archive`
+  (`name:port`), `guard` (the socket), `root_cert` (a made exchange only), `clock_rtt_ms` (5; 1 - 1000: an offset of the clock is
+  taken only from a shorter round trip). 500 $ is the ceiling in code.
 - An address that is not 127.0.0.1 also needs `--send-orders-to-the-real-exchange`.
 
 **Refused before the first connection:** no settings or key file; a key others may read; a line unknown, doubled, missing or out of
@@ -15,7 +17,7 @@ bounds; a real address without the flag; a directory with `risk.tsv` (a dry run'
 directory with live's `state.txt`.
 
 **The account first:** `alpha-bot-live prepare --settings FILE --key KEY` (with the flag below) turns hedge mode on and sets cross and
-10x (or the coin's maximum where lower) on every traded coin, five changes a second; it prints what it changed and what was refused
+10x on every traded coin (a coin whose maximum is lower is not traded), five changes a second; it prints what it changed and what was refused
 and sends no order. At a start and at a new listing a coin of another margin or leverage takes no entry (one `Mode(coin)` alarm), the
 others do.
 

@@ -117,6 +117,8 @@ pub struct Conn {
 }
 
 pub struct Exchange {
+    /// Half of the book's spread: 0 = a post-only is judged by the last print.
+    pub half: Px,
     pub names: Vec<String>,
     pub last: Vec<Px>,
     pub orders: Vec<Order>,
@@ -165,6 +167,7 @@ impl Exchange {
     pub fn new(names: Vec<String>, seed: u64) -> Exchange {
         let n = names.len();
         Exchange {
+            half: 0,
             names,
             last: vec![0; n],
             orders: Vec::new(),
@@ -402,7 +405,14 @@ impl Exchange {
                     return self.error(conn, id, 400, -2022);
                 }
                 let last = self.last[coin];
-                let marketable = market || (if buy { px >= last } else { px <= last });
+                // a post-only meets the other side of the book, `half` from the last print
+                let half = if gtx { self.half } else { 0 };
+                let marketable = market
+                    || (if buy {
+                        px >= last + half
+                    } else {
+                        px <= last - half
+                    });
                 if gtx && marketable {
                     return self.error(conn, id, 400, -5022);
                 }
