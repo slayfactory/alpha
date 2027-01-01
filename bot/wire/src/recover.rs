@@ -99,6 +99,17 @@ pub fn commissions(w: &Writer, since_ms: u64, now_ms: u64, out: &mut Vec<u8>) {
     });
 }
 
+/// `GET`: the account's commissions from `since_ms` on, a page of them: one row a trade, of every symbol.
+pub fn commissions_since(w: &Writer, since_ms: u64, now_ms: u64, out: &mut Vec<u8>) {
+    signed(w, b"/fapi/v1/income", now_ms, out, |q| {
+        q.put(b"incomeType=COMMISSION&limit=");
+        num::put_int(q, PAGE);
+        q.put(b"&startTime=");
+        num::put_int(q, since_ms);
+        q.put(b"&");
+    });
+}
+
 /// `GET`: the positions of every symbol.
 pub fn positions(w: &Writer, now_ms: u64, out: &mut Vec<u8>) {
     signed(w, b"/fapi/v3/positionRisk", now_ms, out, |_| {});

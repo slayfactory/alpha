@@ -352,12 +352,13 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
     let writer = Writer::new(start, keys::load(&key)?);
     let (hedge, held) = preflight::account(&address, &writer, &api_key, &coins, now_ms)?;
     // what was sold while no bot listened, before the state is laid beside the account
-    let gone = match &saved {
+    let (gone, unseen_ms) = match &saved {
         Some(s) => {
             let mut get = preflight::reader(&address, &api_key)?;
-            away::sold(&mut get, &writer, &coins, s, &held, now_ms)?
+            let away = away::sold(&mut get, &writer, &coins, s, &held, now_ms)?;
+            (away.gone, away.unseen_ms)
         }
-        None => Vec::new(),
+        None => (Vec::new(), None),
     };
     if let Some(s) = saved.as_mut().filter(|_| !gone.is_empty()) {
         let size = settings.size();
@@ -372,6 +373,15 @@ fn live(a: &Args) -> Result<(), Box<dyn Error>> {
             s.risk.beside(&size, g.usd);
             // counted once: the next start reads from here
             s.mark_ms = s.mark_ms.max(g.ms);
+        }
+        if let Some(at) = unseen_ms {
+            eprintln!(
+                "ALARM: a trade at {at} ms is of no lot the state knows: its result is in no brake; the start stops at it unless \
+                 {ACCEPT_FLAG}"
+            );
+            if !a.has(ACCEPT_FLAG) {
+                s.mark_ms = s.mark_ms.min(at - 1);
+            }
         }
         state::save(&o.dir, s, &coins)?;
     }
