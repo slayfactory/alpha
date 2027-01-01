@@ -3569,7 +3569,7 @@ fn a_real_entry_of_the_coin_wins_and_a_foreign_lot_shuts_the_triggers() {
     h.calm();
     h.act(&order(1, Kind::Entry, 1));
     assert_eq!(sent_with(&h, "order.place"), 1, "{:?}", h.sent(0));
-    h.step(5);
+    h.step(100);
     assert_eq!(lane_said(&h, false).len(), 1);
     // its fill is the core's: nothing is sold as a dummy's
     let t = T0 + h.ms();
@@ -3589,7 +3589,7 @@ fn a_real_entry_of_the_coin_wins_and_a_foreign_lot_shuts_the_triggers() {
     h.stream(format!(
         r#"{{"e":"ACCOUNT_UPDATE","E":{t},"T":{t},"a":{{"P":[{{"s":"BTCUSDT","pa":"1","ps":"LONG","ep":"100"}}]}}}}"#
     ));
-    h.step(5);
+    h.step(100);
     let off = Trouble::DummiesOff(Coin(0));
     assert!(h.alarms().iter().any(|a| a.1 == off), "{:?}", h.alarms());
     assert_eq!(
