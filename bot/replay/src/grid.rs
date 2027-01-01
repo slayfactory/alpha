@@ -2,7 +2,7 @@
 //! writes once at the day's start. A few prints off a right tick are ordinary, and the exchange changes ticks inside a day.
 
 /// A print in [`STRAY`] off a grid is a stray of it. The largest share of a right tick's strays on twelve days of 515 - 524 coins
-/// was 1.22 %; a tick twice too coarse leaves about half of the prints off.
+/// was 2.55 %; a tick twice too coarse leaves about half of the prints off.
 const STRAY: usize = 20;
 /// A side of a change has to have so many prints,
 const SIDE: usize = 100;
@@ -116,8 +116,34 @@ fn split(prints: &[(i64, i64)], a: i64, b: i64) -> Option<usize> {
     (at > 0 && differ && clean(before, a) && clean(after, b)).then_some(at)
 }
 
+/// A coin that leaves the exchange ends its last day in a burst of settlement prints, all at one price off its grid.
+const BURST: usize = 20;
+
+/// The prints without that burst: it is not a tick.
+fn living(prints: &[(i64, i64)]) -> &[(i64, i64)] {
+    let Some(&(_, last)) = prints.last() else {
+        return prints;
+    };
+    let from = prints
+        .iter()
+        .rposition(|p| p.1 != last)
+        .map_or(0, |i| i + 1);
+    let (head, burst) = prints.split_at(from);
+    let off_it = || {
+        steps()
+            .find(|&s| clean(head, s))
+            .is_some_and(|s| last % s != 0)
+    };
+    if burst.len() >= BURST && head.len() >= SIDE && off_it() {
+        head
+    } else {
+        prints
+    }
+}
+
 /// `prints` = (ms, price) of one coin's day in the order of time; `tick` = the saved one, where there is one.
 pub fn read(prints: &[(i64, i64)], tick: Option<i64>) -> Grid {
+    let prints = living(prints);
     let day = steps().find(|&s| clean(prints, s)).unwrap_or(1);
     let tick = tick.unwrap_or(day).max(1);
     // the change to or from the coarsest other step that both sides of it stand on
@@ -208,6 +234,16 @@ mod tests {
         p.extend((n..n + 300).map(|k| (k * 1_000, 1_000_000)));
         assert_eq!(read(&p, Some(100)).change, None);
         assert_eq!(read(&p, None).change, None);
+    }
+
+    #[test]
+    fn the_settlement_burst_of_a_delisting_is_no_change() {
+        let mut p = day(&[1_000]);
+        let n = p.len() as i64;
+        p.extend((n..n + 600).map(|k| (k * 1_000, 1_234_560)));
+        let g = read(&p, Some(1_000));
+        assert_eq!((g.off, g.holds(), g.change, g.day), (0, true, None, 1_000));
+        assert_eq!(read(&p, None).tick, 1_000);
     }
 
     #[test]

@@ -9,7 +9,7 @@ use crate::blows;
 use crate::deal::{Beside, Held, Room};
 use crate::measure::{
     against, bad, book, civil, extra, measure, month, on_threads, pct, rests, room, trades,
-    without_ten_sticks, Against, Book, Figures, Measure, Trade,
+    without_ten_sticks, Against, Book, Figures, Measure, Trade, STICK_MS,
 };
 use crate::roads::{known, Ground, DAY_MS, HOUR_MS};
 use crate::spec::{parse, Spec};
@@ -123,6 +123,51 @@ pub fn read(g: &Ground, spec: &Spec, threads: usize) -> Result<Read> {
         measure: measure(&real),
         bad: bad(&books, &room, threads)?,
     })
+}
+
+/// `--trades`: a row's lots on every range one by one, the grids of one stick as one line (same coin and side, filled within
+/// [`STICK_MS`] of the first): `trade range row coin side time(GMT+4) lots usd`, `lots` the grid lots of the line, `usd` their
+/// sum with each grid a quarter, so that a row's lines add up to its `usd`.
+pub fn listed(grounds: &[Ground], specs: &[Spec], threads: usize) -> Result<String> {
+    let mut out = String::new();
+    for spec in specs {
+        let room = room(spec);
+        for g in grounds {
+            let books = books(g, spec, threads)?;
+            // each grid a quarter of its book, the books a mean (as `measure`)
+            let n = 4.0 * f64::from(u32::try_from(books.len().max(1)).unwrap_or(1));
+            let mut all: Vec<Trade<'_>> = books.iter().flat_map(|b| trades(b, &room)).collect();
+            all.sort_by(|a, b| (a.coin, a.sd, a.t_in).cmp(&(b.coin, b.sd, b.t_in)));
+            // (first fill, coin, side, lots, $)
+            let mut sticks: Vec<(i64, &str, i8, u32, f64)> = Vec::new();
+            for t in &all {
+                match sticks.last_mut() {
+                    Some(s) if s.1 == t.coin && s.2 == t.sd && t.t_in - s.0 <= STICK_MS => {
+                        s.3 += 1;
+                        s.4 += t.pnl;
+                    }
+                    _ => sticks.push((t.t_in, t.coin, t.sd, 1, t.pnl)),
+                }
+            }
+            sticks.sort_by_key(|s| s.0);
+            for (t_in, coin, sd, lots, usd) in sticks {
+                let day = (t_in + 4 * HOUR_MS).div_euclid(DAY_MS);
+                let (y, mo, d) = civil(day);
+                let ms = (t_in + 4 * HOUR_MS).rem_euclid(DAY_MS);
+                let _ = writeln!(
+                    out,
+                    "trade\t{}\t{}\t{coin}\t{sd}\t{y}-{mo:02}-{d:02} {:02}:{:02}:{:02}\t{lots}\t{:.2}",
+                    g.name,
+                    spec.name,
+                    ms / HOUR_MS,
+                    ms / 60_000 % 60,
+                    ms / 1_000 % 60,
+                    usd / n
+                );
+            }
+        }
+    }
+    Ok(out)
 }
 
 /// The table of the rows: each on every range, and on all of them together where there are several (the brake starts anew at

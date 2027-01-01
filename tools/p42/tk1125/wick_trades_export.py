@@ -54,7 +54,7 @@ START = os.environ.get("WICK_START", "2026-10-01")   # their first day; another 
 START_RU = ".".join(START.split("-")[:0:-1])
 SUFFIX = os.environ.get("WICK_SUFFIX", "")
 TICK_GZ = ".gz" if os.environ.get("WICK_GZ") == "1" else ""   # tick files written as `<name>.json.gz` (gzip -6), the page reads either: the disk is small
-LAST_DAY = 20_818                  # 2026-12-31 as an epoch day: the tick store of month C (14.11 - 18.12.2026) is read past coin_fit.DAY1 (13.11.2026); a day with no file stays missing
+LAST_DAY = int(time.time()) // 86_400 - 1  # yesterday UTC (В-400): the tick store is read past coin_fit.DAY1 (13.11.2026); a day with no file stays missing
 CTR_WARM_MS = 7_200_000          # coin_fit.WARM: the kernel starts each window's filter this long before the window start D
 CTR_STEP_MS = 1000               # coin_fit.STEP
 CTR_LAT_MS = 4                   # coin_fit.LAT: the level decided at second u rests from u + 4 ms; a fill at t_in uses the second of t_in - 4 ms

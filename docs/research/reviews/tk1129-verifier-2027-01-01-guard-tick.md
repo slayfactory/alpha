@@ -57,3 +57,43 @@ One print off the saved tick's grid makes the file «coarser than the exchange's
 - **Beyond the brief:** nothing in the code. Two merges bring my earlier records, a log and a text of tapes.
 
 Not checked: a send after a change inside the day; the exchange's answers; a tick file written by a running program; the repair of `real.rs` tried by the executor; the whole count run to its printed stop (the column and the line are read, the executor's test holds the column).
+
+# Second reading: `736223e90f00607acc9a893e67f43bc16d3a75c1` over `065f22f7a`
+
+**LAND `t3/tk1129-guard-tick` @ `736223e90f00607acc9a893e67f43bc16d3a75c1`.** The fault is gone: 0 false stops on eight real days and on the last day of 14 coins that left the exchange. What is left is words and rare cases, all on the safe side but the finer file (2). GC 53107593902 and Quality 53107593905 are green on this SHA. Everything here ran on the branch merged with master.
+
+- **Scope vs owner words:** «раз мы делаем супер бота то давай выжимать максимум»: the one fault of the first reading and two small lines, no more.
+- **Speed first:** the first three builds in 145 s, days beside tapes in two lanes. Slow: eight days one after another, 694 s; my first made-sends pass was too fine and was cut from twelve hours of the day to two.
+
+## 1. False lines and changes
+| day | the file | unexplained | named | remarks |
+|---|---|---|---|---|
+| 26, 27, 28, 29.12 | the exchange's list of 25.12 | 0, 0, 0, 0 | 0 | 3, 3, 3, 2 |
+| 12.12, 16.12 | its list of 9.12 | 0, 0 | 0, 14 | 5, 3 |
+| 23.12 | its list of 22.12 | 0 | 8 | 4 |
+| 4.12 | the list of 9.12 with the later changes taken back | 0 | 8 | 13 |
+
+- **The 5 % line holds, with less room than the text says.** Strays of a living coin reach **2.55 %** (币安人生USDT on 4.12, its tick the same in three lists), not 1.22 % (`grid.rs:4`, the card). Over 91 days none of eight stray coins passed 5 % off its tick of the time (three had a ten times finer one in October, by their prints). A file x2 leaves at least 37.4 % off.
+- **The minute:** of 16 changes (4.12, 23.12) ten are found at the very print, six 12 - 119 s late. 320 made sends round them: the old tick kept and the new one too early are caught, a right one passes, except inside those seconds (28 false, 28 missed, all within two minutes; I aimed at them).
+- **Delisting is called a tick change:** 11 of 14 coins that left since October end in a burst of settlement prints off the tick, as PNUTUSDT on 16.12, «changed by the exchange at 11:30, 0.00001000 to 0.00000020». No stop and no send after it; the words mislead.
+- The program reads the list again every **600 s** (`slow.rs:38`), not «in the seconds» as the card says: an order by the old tick in that time is unexplained. By the rate of sends about 0.01 of a send in 76 days (reckoned).
+
+## 2. Wrong files and programs
+- Files x2, x5, x10 on 28.12: 515 of 515 coins unexplained each, nothing named.
+- Made sends, all 515 coins, file right: by ten ticks 1 865 of 1 865 wrong prices caught, by a tenth 1 838 of 1 838, right ones 0 of 2 060 flagged.
+- **Yes, wrong prices pass behind a finer file:** file AND program by a tenth of the tick: 1 838 wrong prices, **0 caught**, only a remark for each coin, and the total does not repeat remarks. As before this branch. It needs the one reader of the list to be wrong, and the exchange refuses the first such order of step (b). Repair, one condition: behind a file finer than the day's grid hold the price to the grid; the grid was the tick in 515 of 515 coins, so nothing false comes of it.
+
+## 3. The day with no file (the count that runs now)
+- **The «3 of 515 with a coarse grid» are not found.** On 28.12 the day's grid is the exchange's tick in 515 of 515, and no coin was «finer than the day's grid» on the seven days with the exchange's own list. The three that differ are BRUSDT, QUSDT and 币安人生USDT: their strays make the grid FINER only if every print counts, and the 5 % rule sets that right. They made 82 of 1 425 sends in 91 days (QUSDT 67).
+- False: 0 of 2 060 made sends; 6 of 320 round a change, inside two minutes of it.
+- Passes, as on master: a wrong price under half a step from ours (by a tenth of the tick 794 of 1 838), and the old tick kept after a change (182 of 182).
+- **The words do not tell the reader what to do:** «the order's price differs» names neither the grid nor the price it gives; the total still says «held to our replay alone» (`live.rs:1413`) while the day says «held to the prints' grid». Better: «differs: by the day's grid G it is P; look up the coin's tick of that day».
+
+## 4. The two small lines
+- The brake: **8 of 8** moved borders red, the walk as written green. The quarter's mark one step lower is now caught at 34.99 $.
+- «ALARM: 10 coins gone, no sale found: coin 0, AUSDT» with no sale, 5 where half was found, nothing where all was. A lot opened AND sold unheard stays silent: the state never knew it.
+
+## 5. Merge
+No conflict with `065f22f7a`; only the card was touched on both sides. The merged tree builds (replay, live, the tapes).
+
+Not checked: 31.12 with its prints (a closed day, opened by the coordinator's `day.sh`); the whole test set of the merged tree; a tick file written by a running program.

@@ -210,7 +210,7 @@ const hashSet=()=>{const h=location.hash;let m=h.match(/~k(\d+)_([fpc])_([\d.]+)
 const COUNT={month:0,money:'p',lev:1,part:'t',mkt:10,dep:500,cap:1000,re:100,mode:'m'};
 const cnt={...COUNT,month:+store.get('macd-month',0)||0,part:store.get('macd-part','t'),...store.get('macd-count',{})};
 function fix(){
-  if(![0,2,3,4,5,6,7,8,9,10,11,12].includes(cnt.month))cnt.month=0;if(!'fpc'.includes(cnt.money)||!cnt.money)cnt.money='p';
+  if(!(cnt.month>=2&&cnt.month<=24))cnt.month=0;if(!'fpc'.includes(cnt.money)||!cnt.money)cnt.money='p';
   const clamp=(k,lo,hi)=>{const v=+cnt[k];cnt[k]=v>=lo?Math.min(hi,Math.round(v*1e4)/1e4):v>0?lo:COUNT[k]};
   clamp('lev',.1,125);clamp('dep',1,1e9);clamp('cap',1,1e9);clamp('re',10,100);
   if(!PARTS.some(x=>x[0]===cnt.part))cnt.part='t';if(![10,25,100].includes(cnt.mkt))cnt.mkt=10;if(cnt.mode!=='a')cnt.mode='m';
@@ -244,8 +244,11 @@ const gone=t=>'депозит кончился '+day(t);
 /* the month a book of the old kind shows: one of its period's, with the fixed deposit alone */
 const oldMonth=()=>!SETS(book)&&idx?.pairs&&shown()[0]==='f'&&(fj?cnt.month>=2&&cnt.month<=7:cnt.month>=10)&&TWO(book)?cnt.month:0;
 const monthAt=m=>Date.UTC(2026,m-1,1)-GMT;
-/* the last day of December a book holds */
-const decEnd=j=>new Date(utcDay(j.hi)).getUTCDate();
+/* months go on over the turn of the year, as the counter has them: 2 = February 2026, 13 = January 2027 */
+const monthNo=ms=>{const d=new Date(ms+GMT);return (d.getUTCFullYear()-2026)*12+d.getUTCMonth()+1};
+/* the month of a book's last day (the labels), the last month its GMT+4 clock reaches (the picker: after 20:00 UTC of the last
+   day it is the next month), the day, and a month's name and year */
+const lastM=j=>monthNo(utcDay(j.hi)), reachM=j=>monthNo(utcDay(j.hi)+DAY-1), lastD=j=>new Date(utcDay(j.hi)).getUTCDate(), monthName=m=>MONF[(m-1)%12], monthYear=m=>m>12?2027:2026;
 /* «Меньше риска» has two runs: with the take on half and without; `src` is the run of the index on screen */
 let takeOn=store.get('macd-take',true),src=book;
 /* the books with the trades of February - July beside October - December (`<run>-fj`); a link to a trade opens its own period */
@@ -308,13 +311,13 @@ function build(){
   const last=new Map();
   for(const e of eps){const k=e.sym+e.lg;const p=last.get(k);e.gap=p!=null&&e.open_ms>=p?e.open_ms-p:null;last.set(k,Math.max(p??0,e.close_ms))}
   const m=sets?cnt.month:oldMonth(),moving=paired&&(sets?cnt.money!=='f':at[0]==='r');
-  const d0=m?monthAt(m):sets?monthAt(2):utcDay(j.lo),end=m?Math.min(monthAt(m+1),monthAt(12)+decEnd(j)*DAY+(sets?GMT:DAY)):sets?monthAt(12)+decEnd(j)*DAY+GMT:utcDay(j.hi)+DAY;
-  per={d0,n:Math.round((end-d0)/DAY),lot:sets?cnt.dep:j.margin||500,moving,acc:moving?eps:null,skip:null,own,end,dead:sets&&SET.dead_at<end?SET.dead_at:null};per.base=per.lot;
+  const d0=m?monthAt(m):sets?monthAt(2):utcDay(j.lo),end=m?Math.min(monthAt(m+1),utcDay(j.hi)+DAY-GMT+(sets?GMT:DAY)):sets?utcDay(j.hi)+DAY:utcDay(j.hi)+DAY;
+  per={d0,n:Math.max(1,Math.round((end-d0)/DAY)),lot:sets?cnt.dep:j.margin||500,moving,acc:moving?eps:null,skip:null,own,end,dead:sets&&SET.dead_at<end?SET.dead_at:null};per.base=per.lot;
   if(sets&&m&&!own){if(moving)per.base+=eps.reduce((v,e)=>v+(e.close_ms<d0?e.pnl:0),0);eps=eps.filter(e=>e.close_ms>=d0&&e.close_ms<end)}
   const a=new Date(d0),b=new Date(utcDay(j.hi)),y=a.getUTCFullYear()===b.getUTCFullYear();
   $('#period').textContent=`${a.getUTCDate()} ${MON[a.getUTCMonth()]}${y?'':' '+a.getUTCFullYear()} – ${b.getUTCDate()} ${MON[b.getUTCMonth()]}${y?'':' '+b.getUTCFullYear()}`;
-  if(m)$('#period').textContent=MONF[m-1]+' 2026'+(m===12?', по '+decEnd(j)+'-е':'');
-  if(sets&&!m)$('#period').textContent='1 фев – '+decEnd(j)+' дек';
+  if(m)$('#period').textContent=monthName(m)+' '+monthYear(m)+(m===lastM(j)?', по '+lastD(j)+'-е':'');
+  if(sets&&!m)$('#period').textContent=lastM(j)>12?'1 фев 2026 – '+lastD(j)+' '+MON[(lastM(j)-1)%12]+' '+monthYear(lastM(j)):'1 фев – '+lastD(j)+' дек';
   if((moving||sets)&&eps.length)$('#period').textContent+=` · самая большая заявка ${num(sets&&!m?SET.max_order:Math.max(...eps.map(e=>e.maxsz)),0)} $`;
   if(sets&&!m&&SET.beyond)$('#period').textContent+=` · выходов глубже стакана: ${SET.beyond}`;
   if(per.dead!=null)$('#period').textContent+=' · '+gone(per.dead);
@@ -347,8 +350,8 @@ $('#part').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==cnt.part)setSet({par
 $('#mode').onclick=e=>{const v=e.target.dataset.v;if(v&&v!==cnt.mode)setSet({mode:v})};
 $('#month').onchange=e=>{const v=+e.target.value;e.target.blur();if(SETS(book))return setSet({month:v});cnt.month=v;store.set('macd-month',v);store.set('macd-count',cnt);const was=cur;build();pick(was?same(was):view[0],true);if(sheet==='equity')equity()};
 function monthPaint(){const q=$('#month'),sets=SETS(book);q.hidden=!(sets||(TWO(book)&&idx?.pairs));if(q.hidden)return;
-  const list=sets?[0,2,3,4,5,6,7,8,9,10,11,12]:fj?[0,2,3,4,5,6,7]:[0,10,11,12];
-  q.replaceChildren(...list.map(m=>new Option(m?MONF[m-1].toLowerCase()+(m===12?' по '+decEnd(idx)+'-е':''):'все месяцы',m)));q.value=sets?cnt.month:oldMonth();
+  const list=sets?[0,...Array.from({length:Math.max(12,reachM(idx))-1},(_,i)=>i+2)]:fj?[0,2,3,4,5,6,7]:[0,10,11,12];
+  q.replaceChildren(...list.map(m=>new Option(m?monthName(m).toLowerCase()+(m===lastM(idx)?' по '+lastD(idx)+'-е':''):'все месяцы',m)));q.value=sets?cnt.month:oldMonth();
   q.disabled=!sets&&shown()[0]==='r';q.title=q.disabled?'С реинвестом отдельный месяц этой книги не посчитан':sets?'Все месяцы или один из них':'Сделки одного месяца, депозит 500 $'}
 $('#months').onclick=e=>{const v=e.target.dataset.v;if(v==null||(v==='1')===fj)return;fj=v==='1';store.set('macd-months',fj);open_(book)};
 $('#late').onclick=e=>{const v=e.target.dataset.v;if(v==null||v===late)return;late=v;store.set('macd-late',v);for(const b of $('#late').querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===late);
@@ -619,10 +622,10 @@ function equity(){
     /* a month's rows are that month's own counting when the switch says so, else its part of what is on screen */
     const whole=name==='Весь период',alone=SETS(book)&&!cnt.month&&!whole&&cnt.mode==='m';
     let m,acc=per.acc,over=null;
-    if(alone){const T=count(FD,new Date(a+GMT).getUTCMonth()+1),all=positions(T).list;m=all.filter(e=>volOk(e)&&lateOk(e));acc=per.moving?all:null;over=T.dead_at<z?T.dead_at:null}
+    if(alone){const T=count(FD,monthNo(a)),all=positions(T).list;m=all.filter(e=>volOk(e)&&lateOk(e));acc=per.moving?all:null;over=T.dead_at<z?T.dead_at:null}
     else{m=pool.filter(e=>per.own||e.close_ms>=a&&e.close_ms<z);over=SETS(book)&&SET.dead_at<z?SET.dead_at:null}
     const t_=cut()&&whole?name+', '+cut():name;
-    return[['все',m],['лонг',m.filter(e=>e.lg)],['шорт',m.filter(e=>!e.lg)]].map(([k,l],i)=>{const s=stats(l,a,Math.round((z-a)/DAY),per.lot,acc,per.skip);return[i?'':t_,k,...cols(s,i?null:over),money(s.avgWin),money(s.avgLoss),money(s.mfeMed),money(s.maeMed),money(s.worstDay,0)+' / '+money(s.bestDay,0)]})});
+    return[['все',m],['лонг',m.filter(e=>e.lg)],['шорт',m.filter(e=>!e.lg)]].map(([k,l],i)=>{const s=stats(l,a,Math.max(1,Math.round((z-a)/DAY)),per.lot,acc,per.skip);return[i?'':t_,k,...cols(s,i?null:over),money(s.avgWin),money(s.avgLoss),money(s.mfeMed),money(s.maeMed),money(s.worstDay,0)+' / '+money(s.bestDay,0)]})});
   table('#mt',head,rows);
   $('#eqsum').textContent=cut()?num(pool.length,0)+' из '+num(eps.length,0)+', '+cut():'';
   drawEq();
@@ -631,7 +634,7 @@ let eqv=null,eqh=null;
 function drawEq(){
   const[g,W,H]=size($('#eq'));if(!W||!per||!eps.length)return;
   if(!eqv)eqv={all:curve(pool),lg:curve(pool.filter(e=>e.lg)),sh:curve(pool.filter(e=>!e.lg))};
-  const{all,lg,sh}=eqv,R=W-70,a=per.d0,b=per.d0+per.n*DAY,X=t=>(t-a)/(b-a)*R;
+  const{all,lg,sh}=eqv,R=W-70,a=per.d0,b=per.end,X=t=>(t-a)/(b-a)*R;
   const top=16,h1=(H-24)*.7,h2=H-24-h1-20;
   let lo=0,hi=0,dd=1;for(const L of[all,lg,sh])for(const q of L){lo=Math.min(lo,q.sum);hi=Math.max(hi,q.sum)}for(const q of all)dd=Math.max(dd,q.dd);
   const pad=(hi-lo)*.04||1;hi+=pad;if(lo<0)lo-=pad;

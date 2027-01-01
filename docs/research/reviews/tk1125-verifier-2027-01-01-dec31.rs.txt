@@ -1,0 +1,252 @@
+// TK-1125 verifier, 31 December 2026 (record: tk1125-verifier-2027-01-01-dec31.md). Three parts: the change of the second engine
+// (base: tk1125-verifier-2026-12-31-spec-final-closed.rs.txt), the comparison with the stored lots and the page's feed, the deal of version 4 and C.
+
+// ===== src/main.rs, the diff =====
+// 221a222,225
+// >     /// the blow, per cent (5; 3 = the sticks of C)
+// >     be: i64,
+// >     /// version 1: the limit at the extreme itself
+// >     edge: bool,
+// 242c246
+// <             return side as f64 * ((p as f64 / 1e8) / (q as f64 / 1e8) - 1.0) <= -0.05;
+// ---
+// >             return side as f64 * ((p as f64 / 1e8) / (q as f64 / 1e8) - 1.0) <= -(self.be as f64) / 100.0;
+// 244c248
+// <         (q - p) * side * 20 >= q
+// ---
+// >         (q - p) * side * 100 >= q * self.be
+// 322a327,328
+// >     /// the market exit before 9A (versions 1 - 3)
+// >     px0: f64,
+// 406a413
+// >                 let px = if self.edge { ext } else { px };
+// 566a574
+// >         l.px0 = l.exit_px;
+// 741d748
+// <     let phase: i64 = get("--phase", "125").parse().unwrap();
+// 769a777,781
+// >     // `--runs phase:be:near|edge,...`: all of them over one reading of the tape, each into its own directory
+// >     let runs: Vec<(i64, i64, bool)> = get("--runs", "125:5:near").split(',').map(|x| {
+// >         let v: Vec<&str> = x.split(':').collect();
+// >         (v[0].parse().unwrap(), v[1].parse().unwrap(), v[2] == "edge")
+// >     }).collect();
+// 770a783,787
+// >     // `--coins FILE`: these alone (the coins that sent an order in the first pass; a book changes no blow)
+// >     if let Ok(t) = fs::read_to_string(get("--coins", "")) {
+// >         let want: std::collections::HashSet<&str> = t.lines().collect();
+// >         coins.retain(|c| want.contains(c.as_str()));
+// >     }
+// 775c792
+// <     let all = Mutex::new((Vec::<Send>::new(), Vec::<Lot>::new(), Vec::<(String, i64)>::new(), 0usize, Vec::<String>::new()));
+// ---
+// >     let all: Vec<_> = runs.iter().map(|_| Mutex::new((Vec::<Send>::new(), Vec::<Lot>::new(), Vec::<(String, i64)>::new(), 0usize, Vec::<String>::new()))).collect();
+// 794c811,814
+// <                 let mut c = Coin { name, tp, step: own_step, phase, quotes: &quotes, levels: &levels, by_print, top, binary, whole, gone: 0, alt, asks: Vec::new(), need: Vec::new() };
+// ---
+// >                 let bars = bars_of(&format!("{m42}/{name}.m42"), day - 1..=day);
+// >                 for (ri, &(phase, be, edge)) in runs.iter().enumerate() {
+// >                 let all = &all[ri];
+// >                 let mut c = Coin { name, tp: std::mem::take(&mut tp), step: own_step, phase, quotes: &quotes, levels: &levels, by_print, top, binary, whole, gone: 0, alt, be, edge, asks: Vec::new(), need: Vec::new() };
+// 822a843
+// >                     tp = c.tp;
+// 829d849
+// <                 let bars = bars_of(&format!("{m42}/{name}.m42"), day - 1..=day);
+// 849a870,871
+// >                 tp = c.tp;
+// >                 }
+// 852a875,877
+// >     for (all, &(phase, be, edge)) in all.into_iter().zip(&runs) {
+// >     let out = format!("{out}/{phase}-{be}-{}", if edge { "edge" } else { "near" });
+// >     fs::create_dir_all(&out).unwrap();
+// 868a894,898
+// >     let mut s = String::from("coin\tside\tlisted\tstill\tsend_ms\tattempt\tfill_ms\tpx\tpct\tdist\tgrant\tfactor\ttake_share\ttake_px\ttake_ms\thow\texit_ms\tpx0\tout_ms\texit_px\tlim_share\tlevel\tbook\n");
+// >     for l in &lots {
+// >         let _ = writeln!(s, "{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{:.6}\t{:.8}\t{:.6}\t{:.6}\t{:.6}\t{}\t{}\t{}\t{}\t{:.12}\t{}\t{:.12}\t{:.6}\t{:.12}\t{}", l.s.coin, l.s.side, u8::from(l.listed), u8::from(l.still), l.s.ms, l.s.attempt, l.fill, l.s.px as f64 / 1e8, 100.0 * (l.s.ext as f64 / l.s.refp as f64 - 1.0).abs(), l.dist, l.grant, l.factor, l.take_share, l.take_px / 1e8, l.take_ms, l.how, l.exit_ms, l.px0 / 1e8, l.out_ms, l.exit_px / 1e8, l.lim_share, l.level / 1e8, l.book);
+// >     }
+// >     fs::write(format!("{out}/all.tsv"), s).unwrap();
+// 914c944
+// <         "{} coins {} sends {} (refused {}, not judged {}) lots {} version 4 {} $ {:.2} with the brake {:.2}; pictures wanted {}",
+// ---
+// >         "{phase}:{be}:{edge} {} coins {} sends {} (refused {}, not judged {}) lots {} version 4 {} $ {:.2} with the brake {:.2}; pictures wanted {}",
+// 925a956
+// >     }
+// 926a958
+// > 
+
+// ===== src/bin/cmp31.rs =====
+//! TK-1125 verifier, 31 December: my lots (four grids) beside the stored table of `alpha-rows`, and beside the page's feed.
+//! `cmp31 <my out dir> <lots table, text> <feeds dir: v1..v4.tsv> <from ms> <to ms> <days,...>`
+use std::collections::{BTreeMap, HashMap};
+use std::fs;
+type Row = HashMap<String, String>;
+fn f(r: &Row, k: &str) -> f64 { r[k].parse().unwrap_or(f64::NAN) }
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let (lo, hi): (i64, i64) = (a[4].parse().unwrap(), a[5].parse().unwrap());
+    let days: Vec<&str> = a[6].split(',').collect();
+    let grids = [("0", "125"), ("250", "187"), ("500", "0"), ("750", "62")];
+    let mine = |phase: &str, mode: &str| -> Vec<Row> {
+        let mut v = Vec::new();
+        for d in &days {
+            let s = fs::read_to_string(format!("{}/{d}/{phase}-{mode}/all.tsv", a[1])).unwrap();
+            let mut it = s.lines();
+            let h: Vec<&str> = it.next().unwrap().split('\t').collect();
+            v.extend(it.map(|l| h.iter().map(|x| x.to_string()).zip(l.split('\t').map(str::to_string)).collect::<Row>()));
+        }
+        v.retain(|r| (lo..hi).contains(&(f(r, "fill_ms") as i64)) && r["how"] != "open" && f(r, "grant") > 0.0);
+        v
+    };
+    let (maker, taker) = (0.000_14, 0.000_35);
+    // net of the whole lot, share of its $: the market exit, and the one with the limit at the stop (of what the take left)
+    let plain = |r: &Row| { let (s, p) = (f(r, "side"), f(r, "px")); s * (f(r, "px0") / p - 1.0) - maker - taker * f(r, "px0") / p };
+    let rest = |r: &Row| {
+        let (s, p, lv, x) = (f(r, "side"), f(r, "px"), f(r, "level"), f(r, "exit_px"));
+        let left = 1.0 - f(r, "take_share");
+        let l = f(r, "lim_share") / left;
+        l * (s * (lv / p - 1.0) - maker - maker * lv / p) + (1.0 - l) * (s * (x / p - 1.0) - maker - taker * x / p)
+    };
+    // 1. the stored table
+    let text = fs::read_to_string(&a[2]).unwrap();
+    let head: Vec<&str> = "stream\tgrid\tcoin\tsd\tsend\tarrive\tfill\tline\tsize\tp_in\tprice\tshare\tt_out\tnet\tt_market\tnet_market\tquals".split('\t').collect();
+    let stored: Vec<Row> = text.lines().filter(|l| !l.starts_with('#') && !l.starts_with("stream")).map(|l| head.iter().map(|x| x.to_string()).zip(l.split('\t').map(str::to_string)).collect::<Row>())
+        .filter(|r| (lo..hi).contains(&(f(r, "fill") as i64))).collect();
+    for (stream, mode) in [("v4", "5-near"), ("s", "3-near"), ("c", "3-near")] {
+        let (mut n, mut hit, mut extra, mut miss) = (0, 0, 0, 0);
+        let mut eq: BTreeMap<&str, usize> = BTreeMap::new();
+        let (mut mu, mut su) = (0.0, 0.0);
+        for (g, phase) in grids {
+            let my: Vec<Row> = mine(phase, mode).into_iter().filter(|r| {
+                let late = f(r, "fill_ms") - f(r, "send_ms") - 4.0;
+                match stream {
+                    "v4" => (r["listed"] == "1" && late <= 1000.0) || r["still"] == "1",
+                    "s" => r["listed"] == "1" && f(r, "pct") < 5.0 && late <= 40.0,
+                    _ => r["still"] == "1" && f(r, "pct") < 5.0 && late <= 40.0,
+                }
+            }).collect();
+            let key = |r: &Row, s: &str, t: &str| format!("{} {} {}", r["coin"], r[s], r[t]);
+            let m: HashMap<String, &Row> = my.iter().map(|r| (key(r, "side", "fill_ms"), r)).collect();
+            let st: Vec<&Row> = stored.iter().filter(|r| r["stream"] == stream && r["grid"] == g).collect();
+            let keys: Vec<String> = st.iter().map(|r| key(r, "sd", "fill")).collect();
+            for r in &my { if !keys.contains(&key(r, "side", "fill_ms")) { extra += 1; println!("  EXTRA mine {stream} grid {g} {} pct {} book {}", key(r, "side", "fill_ms"), r["pct"], r["book"]); } }
+            for (r, k) in st.iter().zip(&keys) {
+                n += 1;
+                let Some(x) = m.get(k) else { miss += 1; println!("  MISSING {stream} grid {g} {k} $ {:.2}", f(r, "size") * f(r, "net")); continue };
+                hit += 1;
+                let size = f(x, "grant").min((5.0 / (f(x, "dist") + 0.00049)).min(500.0)) * if r["line"] == "0" && stream != "c" { f(x, "factor") } else { 1.0 };
+                let take = if stream == "c" || x["listed"] == "0" { 0.0 } else { f(x, "take_share") };
+                let tpx = f(x, "take_px");
+                let sd = f(x, "side");
+                // the stored third as its prints fill it
+                let coins = f(r, "size").min(500.0) / f(r, "p_in");
+                let got = (r["quals"].split(',').filter_map(|x| x.split_once(':')).map(|q| q.1.parse::<f64>().unwrap()).sum::<f64>() / coins).min(f(r, "share"));
+                let part = |sh: f64, p: f64, s: f64| s * sh * (sd * (p / f(x, "px") - 1.0) - maker - maker * p / f(x, "px"));
+                let (my_usd, st_usd) = (part(take, tpx, size) + size * (1.0 - take) * rest(x), part(got, f(r, "price"), f(r, "size")) + f(r, "size") * (1.0 - got) * f(r, "net"));
+                mu += my_usd; su += st_usd;
+                let mut c = |name: &'static str, ok: bool| { if ok { *eq.entry(name).or_default() += 1 }; ok };
+                let all = [c("send", x["send_ms"] == r["send"]), c("entry", (f(x, "px") / f(r, "p_in") - 1.0).abs() < 1e-9), c("size", (size / f(r, "size") - 1.0).abs() < 2e-4),
+                    c("market ms", x["exit_ms"] == r["t_market"]), c("market net", (plain(x) - f(r, "net_market")).abs() < 2e-5), c("out ms", x["out_ms"] == r["t_out"] || f(x, "lim_share") > 0.0), c("net", (rest(x) - f(r, "net")).abs() < 2e-5),
+                    c("take", (take - got).abs() < 2e-3), c("$", (my_usd - st_usd).abs() < 0.02)];
+                if all.contains(&false) && g == "0" { println!("  differs {stream} {k} {}: size {:.2} | {:.2}, out {} | {}, net {:.5} | {:.5}, market {:.5} | {:.5}, take {:.3} | {:.3}, $ {:.2} | {:.2} ({} {})", x["still"], size, f(r, "size"), x["out_ms"], r["t_out"], rest(x), f(r, "net"), plain(x), f(r, "net_market"), take, got, my_usd, st_usd, x["how"], x["book"]); }
+            }
+        }
+        println!("{stream}: stored {n}, mine {hit}, missing {miss}, extra {extra}; equal {eq:?}; $ a grid mine {:.2} stored {:.2}", mu / 4.0, su / 4.0);
+    }
+    // 2. the page's feeds, grid 0: every order the version takes
+    for (b, mode) in [("v1", "5-edge"), ("v2", "5-near"), ("v3", "5-near"), ("v4", "5-near")] {
+        let feed = fs::read_to_string(format!("{}/{b}.tsv", a[3])).unwrap();
+        let rows: Vec<Vec<&str>> = feed.lines().skip(1).map(|l| l.split('\t').collect::<Vec<_>>()).filter(|c| c.len() > 11 && (lo..hi).contains(&c[3].parse().unwrap())).collect();
+        let my: Vec<Row> = mine("125", mode).into_iter().filter(|r| r["listed"] == "1" && (b != "v4" || f(r, "fill_ms") - f(r, "send_ms") - 4.0 <= 1000.0) || (b == "v3" || b == "v4") && r["still"] == "1").collect();
+        let taken = |c: &&Vec<&str>| b != "v4" || c[12] == "1" || c[13] == "0";
+        let (mut hit, mut same, mut usd, mut stu) = (0, [0usize; 5], 0.0, 0.0);
+        let st: Vec<&Vec<&str>> = rows.iter().filter(taken).collect();
+        for c in &st {
+            let Some(x) = my.iter().find(|r| r["coin"] == c[1] && r["side"] == c[2] && r["fill_ms"] == c[3]) else { println!("  {b} page only: {} {} {}", c[1], c[2], c[3]); continue };
+            hit += 1;
+            let n = |i: usize| c[i].parse::<f64>().unwrap();
+            let size = f(x, "grant").min((5.0 / (f(x, "dist") + 0.00049)).min(500.0));
+            let ok = [x["exit_ms"] == c[4], (f(x, "px") / n(5) - 1.0).abs() < 1e-9, (f(x, "level") / n(6) - 1.0).abs() < 1e-6, (size / n(8) - 1.0).abs() < 2e-4, (plain(x) - n(7)).abs() < 2e-5];
+            for (k, o) in ok.iter().enumerate() { same[k] += usize::from(*o); }
+            usd += size * plain(x); stu += n(8) * n(7);
+            if ok.contains(&false) { println!("  {b} differs {} {} {}: out {} | {}, level {} | {}, size {size:.2} | {:.2}, net {:.5} | {:.5}", c[1], c[2], c[3], x["exit_ms"], c[4], x["level"], c[6], n(8), plain(x), n(7)); }
+        }
+        for r in &my { if !st.iter().any(|c| r["coin"] == c[1] && r["side"] == c[2] && r["fill_ms"] == c[3]) { println!("  {b} mine only: {} {} {} pct {}", r["coin"], r["side"], r["fill_ms"], r["pct"]); } }
+        println!("{b} page, grid 0: orders taken {}, mine {} found {hit}; equal exit ms {} entry {} stop {} size {} net {}; $ at the engine's size, market exits: mine {usd:.2} page {stu:.2}", st.len(), my.len(), same[0], same[1], same[2], same[3], same[4]);
+    }
+}
+
+// ===== src/bin/dealc.rs =====
+//! TK-1125 verifier: version 4 and C dealt from the spec's words (13, 14, section C) over the tables of lots and sent orders.
+//! `dealc <lots> <sends> <from ms> <to ms> [list]`: four grids, fall % of 500 $ / risk-reward / $ / lots a grid, by GMT+4 month.
+use std::collections::{BTreeMap, HashMap};
+use std::fs;
+#[derive(Clone)]
+struct O { st: u8, grid: u32, coin: String, sd: i64, send: i64, arrive: i64, gone: i64, line: bool, size: f64, lot: Option<L> }
+#[derive(Clone)]
+struct L { fill: i64, p: f64, price: f64, share: f64, out: i64, net: f64, q: Vec<(i64, f64)> }
+fn pairs(s: &str) -> Vec<(f64, f64)> { s.split(',').filter_map(|x| x.split_once(':')).map(|(a, b)| (a.parse().unwrap(), b.parse().unwrap())).collect() }
+fn month(t: i64) -> i64 {
+    let z = (t + 14_400_000).div_euclid(86_400_000) + 719_468; let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365; let doy = doe - (365 * yoe + yoe / 4 - yoe / 100); let mp = (5 * doy + 2) / 153;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 }; ((yoe + z.div_euclid(146_097) * 400 + i64::from(m <= 2)) * 100 + m).min(if std::env::var("MERGE").is_ok() { 202_612 } else { 999_999 })
+}
+fn main() {
+    let a: Vec<String> = std::env::args().collect();
+    let (lo, hi): (i64, i64) = (a[3].parse().unwrap(), a[4].parse().unwrap());
+    let st = |s: &str| match s { "v4" => 0u8, "s" => 1, _ => 2 };
+    let mut lots: HashMap<(u8, u32, String, i64, i64), L> = HashMap::new();
+    for l in fs::read_to_string(&a[1]).unwrap().lines() {
+        let c: Vec<&str> = l.split('\t').collect(); if c.len() < 19 || c[1].parse::<u32>().is_err() { continue; }
+        let f = |i: usize| c[i].parse::<f64>().unwrap(); let n = |i: usize| c[i].parse::<i64>().unwrap();
+        lots.insert((st(c[0]), c[1].parse().unwrap(), c[2].into(), n(3), n(4)), L { fill: n(6), p: f(9), price: f(10), share: f(11), out: n(12), net: f(13), q: pairs(c[16]).iter().map(|x| (x.0 as i64, x.1)).collect() });
+    }
+    let sizes: HashMap<(u8, u32, String, i64, i64), f64> = fs::read_to_string(&a[1]).unwrap().lines().filter_map(|l| { let c: Vec<&str> = l.split('\t').collect(); Some(((st(c[0]), c[1].parse().ok()?, c[2].into(), c[3].parse().ok()?, c[4].parse().ok()?), c[8].parse().ok()?)) }).collect();
+    let mut all: Vec<O> = fs::read_to_string(&a[2]).unwrap().lines().filter_map(|l| {
+        let c: Vec<&str> = l.split('\t').collect(); let grid: u32 = c[1].parse().ok()?; let n = |i: usize| c[i].parse::<i64>().unwrap();
+        let key = (st(c[0]), grid, c[2].to_string(), n(3), n(4)); let lot = lots.get(&key).filter(|l| key.0 == 0 || l.fill - n(5) <= 40).cloned(); // a stick's order lives 40 ms
+        let size = sizes.get(&key).copied().unwrap_or(c[9].parse().unwrap());
+        Some(O { st: key.0, grid, coin: key.2, sd: key.3, send: key.4, arrive: n(5), gone: n(6), line: c[8] == "1", size, lot })
+    }).filter(|o| (lo..hi).contains(&o.send)).collect();
+    all.sort_by(|x, y| (x.grid, x.send, x.st, &x.coin).cmp(&(y.grid, y.send, y.st, &y.coin)));
+    let met = all.iter().filter(|o| o.lot.is_some()).count();
+    println!("orders {} with a lot {met} (lots in the span {})", all.len(), lots.iter().filter(|(k, _)| (lo..hi).contains(&k.4)).count());
+    for (name, sticks, rest, brake) in [("version 4, unfilled orders hold nothing", false, false, true), ("version 4, every sent order holds room", false, true, true), ("version 4, nothing held, no brake", false, false, false), ("C, every sent order holds room", true, true, true), ("C, unfilled hold nothing", true, false, true)] {
+        let mut by: BTreeMap<i64, [f64; 7]> = BTreeMap::new();
+        for g in [0u32, 250, 500, 750] {
+            let mut done: Vec<(i64, f64, i64)> = Vec::new(); // closed piece: ms, $, month of the fill
+            let mut held: Vec<(i64, f64)> = Vec::new(); let mut coin: Vec<(i64, String, i64, bool)> = Vec::new();
+            let mut took: Vec<(i64, f64)> = Vec::new();
+            for o in all.iter().filter(|o| o.grid == g && (sticks || o.st == 0) && (rest || o.lot.is_some())) {
+                let mut f = 1.0;
+                if brake {
+                    done.sort_by_key(|x| x.0);
+                    let (mut s, mut top, mut h, mut q) = (0.0f64, 0.0f64, false, false);
+                    for x in done.iter().take_while(|x| x.0 <= o.send) { s += x.1; top = top.max(s); let d = (top - s) / 500.0; h = if h { d >= 0.02 } else { d >= 0.04 }; q = if q { d >= 0.035 } else { d >= 0.07 }; }
+                    f = if q { 0.25 } else if h { 0.5 } else { 1.0 };
+                }
+                let stick = o.st > 0; let mut usd = o.size.min(500.0) * f; if stick { usd = usd.min(300.0); }
+                held.retain(|x| x.0 > o.send); coin.retain(|x| x.0 > o.send);
+                if sticks && coin.iter().any(|x| x.1 == o.coin && x.2 == o.sd && (stick || x.3)) { continue; }
+                if held.iter().map(|x| x.1).sum::<f64>() + usd > 500.0 + 1e-9 { continue; }
+                let Some(l) = &o.lot else {
+                    let end = 4 + match (stick, o.line) { (true, _) => o.gone.min(o.arrive + 40), (_, false) => o.gone.min(o.arrive + 1000), _ => o.gone };
+                    held.push((end, usd)); coin.push((end, o.coin.clone(), o.sd, stick)); continue;
+                };
+                let (need, mut got) = (usd * l.share / l.p, 0.0); let m = month(l.fill); let one = o.sd as f64 * (l.price - l.p) - 0.000_14 * (l.price + l.p);
+                for &(ms, c) in &l.q { if got >= need { break; } let x = c.min(need - got); got += x; done.push((ms, x * one, m)); held.push((ms, x * l.p)); }
+                let net = l.net;
+                let part = got * one; let left = usd - got * l.p;
+                done.push((l.out, left * net, m)); held.push((l.out, left)); coin.push((l.out, o.coin.clone(), o.sd, stick)); took.push((l.fill, part + left * net));
+                if a.len() > 5 && brake && rest { println!("  {name}\t{}\t{}\t{}\t{}\t{usd:.1}\t{:.2}", ["v4", "s", "c"][o.st as usize], o.coin, o.sd, l.fill, part + left * net); }
+            }
+            done.sort_by_key(|x| x.0);
+            let months: Vec<i64> = std::iter::once(0).chain(took.iter().map(|x| month(x.0))).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+            for m in months {
+                let (mut s, mut top, mut w) = (0.0f64, 0.0f64, 0.0f64);
+                for x in done.iter().filter(|x| m == 0 || x.2 == m) { s += x.1; top = top.max(s); w = w.max(top - s); }
+                let e = by.entry(m).or_default(); e[0] += w / 20.0; 
+                for x in took.iter().filter(|x| m == 0 || month(x.0) == m) { e[1] += x.1 / 4.0; e[2] += 0.25; if x.1 > 0.0 { e[3] += x.1; e[4] += 1.0 } else { e[5] -= x.1; e[6] += 1.0 } }
+            }
+        }
+        for (m, e) in &by { println!("{name}\t{}\t{:.2} % / {:.2} / {:.0} / {:.0}", if *m == 0 { "whole".into() } else { m.to_string() }, e[0], (e[3] / e[4]) / (e[5] / e[6]), e[1], e[2]); }
+    }
+}

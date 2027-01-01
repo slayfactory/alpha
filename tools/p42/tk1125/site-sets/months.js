@@ -7,7 +7,7 @@
 const {chromium}=require('/root/arb-settings-test/node_modules/playwright-core');
 const fs=require('fs'),zlib=require('zlib'),os=require('os'),path=require('path'),{execFileSync}=require('child_process');
 const BASE='http://5.231.25.224:8090/',U=BASE+(process.argv[2]||'next.html'),CLI=process.argv[3],BOOKS=process.argv.length>4?process.argv.slice(4):['wk-v4','wk-v1'];
-const MF=['','','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+const MF=['','','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь','Январь'];
 (async()=>{
   const br=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}),errors=[];let seen=0,bad=0,mix=0,mixBad=0,slowest=0,clicks=0,clickBad=0;
   const p=await(await br.newContext({viewport:{width:1600,height:900},colorScheme:'dark'})).newPage();
@@ -15,14 +15,16 @@ const MF=['','','Февраль','Март','Апрель','Май','Июнь','
   const wait=ms=>p.waitForTimeout(ms);
   const rows=()=>p.evaluate(()=>{const o={};let k='';for(const r of[...document.querySelector('#mt').rows].slice(1)){const c=[...r.cells].map(x=>x.textContent);if(c[0])k=c[0];(o[k]??=[]).push(c.slice(1).join(' | '))}return o});
   const side=()=>p.evaluate(()=>{const o={};let k='';for(const e of document.querySelector('#stats').children){if(e.tagName==='DT')k=e.textContent;else if(e.tagName==='DD'&&k)(o[k]??=[]).push(e.textContent)}return o});
+  /* the months the picker offers: 2 = February 2026 ... 13 = January 2027 */
+  const months=()=>p.evaluate(()=>[...document.querySelector('#month').options].map(o=>+o.value).filter(v=>v));
   await p.goto(U+'#equity',{waitUntil:'load'});await wait(5000);
   for(const book of BOOKS){
     await p.selectOption('#book',book);await wait(3000);
     for(const mode of['m','a'])for(const money of['p','c','f']){
       await p.click(`#money button[data-v="${money}"]`);await p.click(`#mode button[data-v="${mode}"]`);await p.selectOption('#month','0');await wait(300);
-      const all=await rows(),keys=Object.keys(all);
-      if(keys.at(-1)!=='Весь период'||keys.length!==12){bad++;console.log(book,mode,money,'table order',keys.join(','))}
-      for(let m=2;m<13;m++){
+      const all=await rows(),keys=Object.keys(all),ms=await months();
+      if(keys.at(-1)!=='Весь период'||keys.length!==ms.length+1){bad++;console.log(book,mode,money,'table order',keys.join(','))}
+      for(const m of ms){
         await p.selectOption('#month',''+m);await wait(150);const one=await rows(),s=await side(),a=JSON.stringify(all[MF[m]]),b=JSON.stringify(one[MF[m]]);seen++;
         const t=all[MF[m]][0].split(' | '),same=Object.keys(one).length===1&&a===b&&s['Просадка'][0]===t[1]&&s['Просадка'][1]===t[2]&&s['Риск / ревард'][0]===t[3]&&s['Итог'][0]===t[4]&&(t[4].startsWith('депозит')||s['Итог'][1]===t[5]);
         if(!same){bad++;console.log(book,mode,money,MF[m],'\n  all  ',(a||'').slice(0,260),'\n  month',(b||'').slice(0,260),'\n  side ',JSON.stringify([s['Просадка'],s['Риск / ревард'],s['Итог']]))}
@@ -38,11 +40,11 @@ const MF=['','','Февраль','Март','Апрель','Май','Июнь','
     const tagOf=(c,book)=>`k${c.month}_${c.money}_${c.lev}_${book==='wk-v4'?c.part:'-'}_${c.mkt}_${c.dep}_${c.cap}_${c.re}_${c.mode}`;
     /* every row of the table against the native rows of the same setting */
     async function table(book,c){
-      const periods=[0,2,3,4,5,6,7,8,9,10,11,12],half=book==='wk-v4'?{n:0,t:1/3,h:.5}[c.part]:.5;
+      const ms=await months(),periods=[0,...ms],half=book==='wk-v4'?{n:0,t:1/3,h:.5}[c.part]:.5;
       fs.writeFileSync(path.join(dir,'spec'),periods.map(m=>`p${m} ${m} ${c.lev} ${c.money} ${c.cap} ${c.re} ${c.dep} ${c.mkt} ${half}\n`).join(''));
       execFileSync(CLI,[await feedOf(book),path.join(dir,'spec'),dir]);
       const native=m=>JSON.parse(fs.readFileSync(path.join(dir,`p${m}.json`))),t=await rows(),wrong=[];
-      const names=c.month?[MF[c.month]]:[...MF.slice(2),'Весь период'];
+      const names=c.month?[MF[c.month]]:[...ms.map(m=>MF[m]),'Весь период'];
       if(Object.keys(t).join()!==names.join())return['rows '+Object.keys(t).join()];
       for(const name of names){
         const m=name==='Весь период'?0:MF.indexOf(name),T=native(c.mode==='m'?m:0),at=Date.UTC(2026,m-1,1)-4*36e5,next=Date.UTC(2026,m,1)-4*36e5;
@@ -87,7 +89,7 @@ const MF=['','','Февраль','Март','Апрель','Май','Июнь','
       await p.selectOption('#book',book);await wait(3000);
       const feed=await feedOf(book);
       for(let i=0;i<40;i++){
-        const c={month:pick([0,0,2,3,4,5,6,7,8,9,10,11,12]),money:pick(['f','p','c']),lev:pick([0.1,0.7,1,1.5,2,3,5,12.5,125]),part:book==='wk-v4'?pick(['n','t','h']):'-',mkt:pick([10,25,100]),dep:pick([50,500,3000]),cap:pick([100,1000,7000]),re:pick([10,30,50,100]),mode:pick(['m','a'])};
+        const c={month:pick([0,0,...await months()]),money:pick(['f','p','c']),lev:pick([0.1,0.7,1,1.5,2,3,5,12.5,125]),part:book==='wk-v4'?pick(['n','t','h']):'-',mkt:pick([10,25,100]),dep:pick([50,500,3000]),cap:pick([100,1000,7000]),re:pick([10,30,50,100]),mode:pick(['m','a'])};
         const tag=`k${c.month}_${c.money}_${c.lev}_${c.part}_${c.mkt}_${c.dep}_${c.cap}_${c.re}_${c.mode}`;
         const ms=await p.evaluate(h=>new Promise(done=>{const t=performance.now();addEventListener('hashchange',()=>done(performance.now()-t),{once:true});location.hash=h}),'#equity~'+tag);slowest=Math.max(slowest,ms);
         const period=c.month&&c.mode==='m'?c.month:0,half=book==='wk-v4'?{n:0,t:1/3,h:.5}[c.part]:.5;

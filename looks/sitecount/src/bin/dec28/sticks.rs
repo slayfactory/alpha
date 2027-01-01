@@ -72,7 +72,14 @@ struct Day {
 /// (coin, day) -> listed, and a range of 50 % and more, for every coin-day of the daily table from 1 October.
 fn days(ctx: &str, daily: &str) -> Result<HashMap<(String, i64), Day>, String> {
     let mut steps: HashMap<(String, i64), f64> = HashMap::new();
-    for month in ["2026-10", "2026-11", "2026-12"] {
+    // every month of the context from October 2026 on
+    let mut months: Vec<String> = std::fs::read_dir(ctx)
+        .map_err(|e| format!("{ctx}: {e}"))?
+        .filter_map(|x| x.ok()?.file_name().into_string().ok())
+        .filter(|m| m.len() == 7 && m.as_str() >= "2026-10")
+        .collect();
+    months.sort();
+    for month in months {
         let path = format!("{ctx}/{month}/ticks.tsv");
         // no header: coin, day, step
         for line in read(&path)?.lines() {
