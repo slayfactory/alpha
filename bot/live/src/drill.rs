@@ -1113,8 +1113,7 @@ where
         let bare = (self.now() - from) / NS_IN_MS;
         // the hands tell that it was not there: expected here, and no alarm of the drill's
         self.until(2_000, |_| false);
-        self.alarms
-            .retain(|a| !matches!(a, Trouble::Unguarded(_)));
+        self.alarms.retain(|a| !matches!(a, Trouble::Unguarded(_)));
         let new = row["clientAlgoId"].as_str().unwrap_or("?");
         Ok(format!(
             "a cancelled stop's number is not taken again ({status}, code {code}); the hands put the long's stop back as {new}, \
