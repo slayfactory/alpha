@@ -2,7 +2,11 @@
 //! through the first thread as it runs (feed, core and hands on one thread), the figure beside the hands' alone
 //! (`bot/hands/tests/loopback.rs`). `cargo test --release -p alpha-bot-live --test road -- --nocapture`; `ROAD_N=1000` for the
 //! figures, `ROAD_SPIN=1` for the thread that never sleeps. `ROAD_BURST=k`: the trades come `k` at once in one write and the
-//! order is made on the last of them (`ROAD_AT=j`: on the j-th). With `--features probe` the road is also printed stage by stage (`bot/net/src/probe.rs`).
+//! order is made on the last of them (`ROAD_AT=j`: on the j-th). `ROAD_CONNS=2`: two feeds say the same prints at the same
+//! moment, as the program runs. `ROAD_GAP_US`: the silence between lone trades (250), `ROAD_EVERY`: an order on every this many
+//! of them (200). `ROAD_DUMP=file`: every order's time appended, ns. The last line says how long the deciding thread waited for
+//! its core (a block where it did is not the program's). With `--features probe` the road is also printed stage by stage
+//! (`bot/net/src/probe.rs`).
 
 #![cfg(target_os = "linux")]
 
@@ -10,7 +14,7 @@ use std::io::{self, Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::mpsc::sync_channel;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Barrier, OnceLock};
 use std::time::{Duration, Instant};
 
 use alpha_bot::coin::Rules;
@@ -38,38 +42,58 @@ use rustls::{ClientConfig, RootCertStore, ServerConfig, ServerConnection, Stream
 /// Orders the made exchange got.
 static PLACED: AtomicU32 = AtomicU32::new(0);
 
-/// An order on every this many trades: under the exchange's 1 200 a minute.
-const EVERY: u64 = 200;
+/// A number from the environment, read once: a look at it on every print would be a part of the road.
+fn env(at: &'static OnceLock<u64>, name: &str, or: u64) -> u64 {
+    *at.get_or_init(|| {
+        std::env::var(name)
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(or)
+    })
+}
+
+/// An order on every this many lone trades: under the exchange's 1 200 a minute.
+fn every() -> u64 {
+    static AT: OnceLock<u64> = OnceLock::new();
+    env(&AT, "ROAD_EVERY", 200)
+}
+
+/// The silence after a lone trade, us.
+fn gap_us() -> u64 {
+    static AT: OnceLock<u64> = OnceLock::new();
+    env(&AT, "ROAD_GAP_US", 250)
+}
+
+/// Feeds that say the same prints.
+fn conns() -> usize {
+    static AT: OnceLock<u64> = OnceLock::new();
+    env(&AT, "ROAD_CONNS", 1) as usize
+}
+
+/// The feeds write at the same moment.
+fn together() {
+    static AT: OnceLock<Barrier> = OnceLock::new();
+    AT.get_or_init(|| Barrier::new(conns())).wait();
+}
 /// The first orders are not counted.
 const WARM: u32 = 40;
 
 /// The marks of one order's road, and the read's return of the first print of its burst.
 type Marks = ([i64; probe::N], i64);
 
-/// Trades of one burst; 1 = a lone trade every 250 us.
+/// Trades of one burst; 1 = lone trades.
 fn burst() -> u64 {
-    // read once: a look at the environment on every print would be a part of the road
-    static BURST: OnceLock<u64> = OnceLock::new();
-    *BURST.get_or_init(|| {
-        std::env::var("ROAD_BURST")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(1)
-    })
+    static AT: OnceLock<u64> = OnceLock::new();
+    env(&AT, "ROAD_BURST", 1)
 }
 
-/// The print that gets an order: every [`EVERY`]th of the lone ones; of a burst the `ROAD_AT`th, else the last.
+/// The print that gets an order: every [`every`]th of the lone ones; of a burst the `ROAD_AT`th, else the last.
 fn ordered(id: u64) -> bool {
     static AT: OnceLock<u64> = OnceLock::new();
     let k = burst();
-    let at = *AT.get_or_init(|| {
-        std::env::var("ROAD_AT")
-            .ok()
-            .and_then(|v| v.parse().ok())
-            .unwrap_or(0)
-    });
+    let at = env(&AT, "ROAD_AT", 0);
     match k {
-        1 => id.is_multiple_of(EVERY),
+        1 => id.is_multiple_of(every()),
         _ => id % k == at % k,
     }
 }
@@ -154,7 +178,7 @@ fn orders(mut tls: Tls) -> io::Result<()> {
     }
 }
 
-/// A trade about every 300 us, in the combined stream's form.
+/// Lone trades or bursts of them, in the combined stream's form.
 fn feed(mut tls: Tls) -> io::Result<()> {
     std::thread::sleep(Duration::from_millis(300));
     let k = burst();
@@ -165,8 +189,9 @@ fn feed(mut tls: Tls) -> io::Result<()> {
             r#"{{"stream":"btcusdt@trade","data":{{"e":"trade","E":{id},"T":{id},"s":"BTCUSDT","t":{id},"p":"43187.00","q":"0.010","X":"MARKET","m":false}}}}"#
         );
         if k == 1 {
+            together();
             frame(&mut tls, 1, trade.as_bytes())?;
-            std::thread::sleep(Duration::from_micros(250));
+            std::thread::sleep(Duration::from_micros(gap_us()));
             continue;
         }
         // one record a frame, as the lone ones, all of the burst in one write
@@ -178,6 +203,7 @@ fn feed(mut tls: Tls) -> io::Result<()> {
             tls.conn.write_tls(&mut wire)?;
         }
         if id % k == 0 {
+            together();
             tls.sock.write_all(&wire)?;
             wire.clear();
             // an order a burst, under the exchange's 1 200 a minute
@@ -249,7 +275,7 @@ fn exchange() -> (u16, Arc<ClientConfig>) {
 
 type Program = Live<Maker, NoGuard, OnDisk>;
 
-/// The joined program, and on every [`EVERY`]th print an order of its own: a plain limit, which no limit of ours holds.
+/// The joined program, and on every [`every`]th print an order of its own: a plain limit, which no limit of ours holds.
 struct Driven {
     live: Program,
     sent: u32,
@@ -407,10 +433,12 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
     sym.insert(b"BTCUSDT").unwrap();
     let shared = Arc::new(Shared::default());
     let (producer, mut log) = ring::<Rec>(1 << 17);
-    let (cmds, rx) = sync_channel(8);
-    let engine = Engine::new(sym, core, producer, shared.clone(), rx, 1, spin);
+    let (cmds, rx) = sync_channel(16);
+    let engine = Engine::new(sym, core, producer, shared.clone(), rx, conns(), spin);
     let rules = Rules::new(1_000_000, 100_000, 5 * E8, true, false, Some(1_000_000));
-    let conn = Conn::open("127.0.0.1", port, "/feed", tls, true).unwrap();
+    let feeds: Vec<Conn> = (0..conns())
+        .map(|_| Conn::open("127.0.0.1", port, "/feed", tls.clone(), true).unwrap())
+        .collect();
     for cmd in [
         Cmd::Rules {
             coin: Coin(0),
@@ -418,15 +446,20 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
             old: false,
         },
         Cmd::PastIn,
-        Cmd::Link {
-            slot: 0,
-            conn: Box::new(conn),
-        },
     ] {
         assert!(cmds.send(cmd).is_ok());
     }
+    for (slot, conn) in feeds.into_iter().enumerate() {
+        let conn = Box::new(conn);
+        assert!(cmds.send(Cmd::Link { slot, conn }).is_ok());
+    }
     // cpu 0 takes the machine's interrupts
-    let thread = std::thread::spawn(move || engine.run(Some(2)));
+    let thread = std::thread::spawn(move || {
+        let core = engine.run(Some(2));
+        // on the cpu, waited for one (both ns), slices
+        let sched = std::fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
+        (core, sched)
+    });
 
     let mut took: Vec<u32> = Vec::with_capacity(n);
     let (mut orders, started) = (0, Instant::now());
@@ -444,7 +477,7 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
         assert!(started.elapsed() < Duration::from_secs(300), "no prints");
     }
     shared.stop.store(true, Relaxed);
-    let core = thread.join().unwrap();
+    let (core, sched) = thread.join().unwrap();
     // the last requests
     std::thread::sleep(Duration::from_millis(200));
     assert!(
@@ -454,6 +487,22 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
         core.sent
     );
     std::fs::remove_dir_all(dir).ok();
+    if let Ok(file) = std::env::var("ROAD_DUMP") {
+        let mut out = std::fs::OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open(file)
+            .unwrap();
+        for t in &took {
+            writeln!(out, "{t}").unwrap();
+        }
+    }
+    let waited: u64 = sched
+        .split_whitespace()
+        .nth(1)
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
+    println!("waited for the core, us: {}", waited / 1_000);
     took.sort_unstable();
     let at = |q: usize| f64::from(took[(took.len() - 1) * q / 100]) / 1_000.0;
     stages(&core.roads);
