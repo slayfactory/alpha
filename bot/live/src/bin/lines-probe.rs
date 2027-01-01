@@ -471,21 +471,17 @@ fn run(out: &str, minutes: u64) -> Result<(), Box<dyn Error>> {
     let mut conns: Vec<Option<Conn>> = (0..LINES).map(|_| None).collect();
     let mut heard = [0i64; LINES];
     let mut seen = [Tcp::default(); LINES];
+    let mut ours = vec![false; coins.len()];
+    for name in traded.iter().filter(|n| !BIG.contains(&n.as_str())) {
+        let at = sym.get(name.as_bytes()).map(usize::from);
+        if let Some(v) = at.and_then(|c| ours.get_mut(c)) {
+            *v = true;
+        }
+    }
     let mut feed = Feed {
         sym,
         btc,
-        ours: {
-            let mut ours = vec![false; coins.len()];
-            for name in &traded {
-                let at = sym
-                    .get(name.as_bytes())
-                    .filter(|_| !BIG.contains(&name.as_str()));
-                if let Some(v) = at.and_then(|c| ours.get_mut(usize::from(c))) {
-                    *v = true;
-                }
-            }
-            ours
-        },
+        ours,
         offset: clock,
         last: vec![vec![0; coins.len()]; LINES],
         seconds: BTreeMap::new(),
