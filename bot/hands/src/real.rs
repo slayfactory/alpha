@@ -114,12 +114,15 @@ impl Rest {
 /// Connections are made by one thread, lists asked by another, the exchange's time by a third, what rests sent by
 /// [`lane::CONNECTIONS`] more: none waits behind another.
 pub struct Maker {
-    connect: SyncSender<Want>,
-    lists: SyncSender<Want>,
-    time: SyncSender<Want>,
+    connect: SyncSender<Asked>,
+    lists: SyncSender<Asked>,
+    time: SyncSender<Asked>,
     rest: Arc<Rest>,
     got: Receiver<Got<Conn>>,
 }
+
+/// A want and when it was queued.
+type Asked = (Want, Instant);
 
 impl Drop for Maker {
     fn drop(&mut self) {
@@ -131,15 +134,16 @@ impl Drop for Maker {
 impl Maker {
     /// `api_key` goes into the header of the REST requests; it is written to no log.
     pub fn start(hosts: Hosts, api_key: &[u8]) -> std::io::Result<Maker> {
-        let (connect, to_connect) = sync_channel::<Want>(16);
-        let (lists, to_list) = sync_channel::<Want>(64);
-        let (time, to_ask) = sync_channel::<Want>(4);
+        let (connect, to_connect) = sync_channel::<Asked>(16);
+        let (lists, to_list) = sync_channel::<Asked>(64);
+        let (time, to_ask) = sync_channel::<Asked>(4);
         let (give, got) = sync_channel::<Got<Conn>>(64);
         // the names are asked now, not when there is something to sell
         for (host, port) in [&hosts.api, &hosts.stream, &hosts.rest] {
             let _ = alpha_bot_net::addr::of(host, *port);
         }
         let header = format!("{KEY_HEADER}: {}\r\n", String::from_utf8_lossy(api_key));
+        let rest = Arc::new(Rest::default());
         let asks = [
             ("bot-connect", to_connect),
             ("bot-lists", to_list),
@@ -147,10 +151,13 @@ impl Maker {
         ];
         for (name, asked) in asks {
             let (hosts, header, give) = (hosts.clone(), header.clone(), give.clone());
+            let shared = rest.clone();
             thread::Builder::new().name(name.into()).spawn(move || {
-                let mut rest: Option<Client> = None;
-                for want in asked {
-                    let made = make(&hosts, &header, &mut rest, want);
+                let mut kept: Option<Client> = None;
+                for (want, queued) in asked {
+                    // told before any want
+                    let account = shared.queue().account;
+                    let made = make(&hosts, &header, &mut kept, account, queued, want);
                     let made = made.unwrap_or_else(|wait| Got::Failed(want, wait));
                     if give.send(made).is_err() {
                         return;
@@ -158,7 +165,6 @@ impl Maker {
                 }
             })?;
         }
-        let rest = Arc::new(Rest::default());
         for i in 0..lane::CONNECTIONS {
             let (serving, hosts, header, give) =
                 (rest.clone(), hosts.clone(), header.clone(), give.clone());
@@ -255,6 +261,8 @@ fn make(
     hosts: &Hosts,
     header: &str,
     rest: &mut Option<Client>,
+    account: Option<&Account>,
+    queued: Instant,
     want: Want,
 ) -> Result<Got<Conn>, i64> {
     let open = |(host, port): &(String, u16), path: &str| {
@@ -277,7 +285,7 @@ fn make(
             Ok(Got::Stream(open(&hosts.stream, path)?))
         }
         Want::Get(list, path, round) => {
-            let path = std::str::from_utf8(path.as_bytes()).map_err(|_| 0_i64)?;
+            let mut signed = Vec::new();
             // a kept connection may have been closed: once more on a new one
             for _ in 0..2 {
                 let kept = rest.is_some();
@@ -288,12 +296,27 @@ fn make(
                 let Some(client) = rest.as_mut() else {
                     break;
                 };
+                // signed as it leaves: a dead connection's try before it has taken its seconds
+                match account {
+                    Some(account) => {
+                        let waited = u64::try_from(queued.elapsed().as_millis()).unwrap_or(0);
+                        recover::restamp(account, path.as_bytes(), waited, &mut signed);
+                    }
+                    None => {
+                        signed.clear();
+                        signed.extend_from_slice(path.as_bytes());
+                    }
+                }
+                let path = std::str::from_utf8(&signed).map_err(|_| 0_i64)?;
                 // not the limit a first try of the time left
                 client.whole = None;
                 match client.request("GET", path, header) {
                     Ok((200, body)) => return Ok(Got::List(list, round, body)),
-                    Ok((status, _)) => {
-                        say!("hands: a list answered {status}");
+                    Ok((status, body)) => {
+                        let code = json::parse(&body)
+                            .and_then(|v| v.get(b"code").and_then(json::Val::code));
+                        let code = code.unwrap_or(0);
+                        say!("hands: the list {list:?} answered {status}, code {code}");
                         let told = client.retry_after.and_then(|s| i64::try_from(s).ok());
                         let wait = told.map(|s| s.saturating_mul(1_000));
                         return Err(wait.unwrap_or_else(|| away_ms(status)));
@@ -330,7 +353,7 @@ impl crate::link::Maker for Maker {
             Want::Rest { .. } => &self.time,
             Want::Api(_) | Want::Stream(_) => &self.connect,
         };
-        to.try_send(what).is_ok()
+        to.try_send((what, Instant::now())).is_ok()
     }
 
     fn got(&mut self) -> Option<Got<Conn>> {

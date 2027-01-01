@@ -46,6 +46,25 @@ pub fn stamp(account: &crate::Account, now_ms: u64, out: &mut Vec<u8>) {
     account.sign(signed.as_bytes(), true, out);
 }
 
+/// A signed `GET` that waited `waited_ms` to leave, signed again: its time moved by the wait. A path with no time is left as it is.
+pub fn restamp(account: &crate::Account, path: &[u8], waited_ms: u64, out: &mut Vec<u8>) {
+    const TIME: &[u8] = b"timestamp=";
+    out.clear();
+    let at = path.windows(TIME.len()).rposition(|w| w == TIME);
+    let time = at.and_then(|at| {
+        let digits = path.get(at + TIME.len()..)?;
+        let end = digits.iter().position(|b| !b.is_ascii_digit());
+        num::parse_uint(digits.get(..end.unwrap_or(digits.len()))?)
+    });
+    match (at.and_then(|at| path.get(..at)), time) {
+        (Some(head), Some(time)) => {
+            out.put(head);
+            stamp(account, time.saturating_add(waited_ms), out);
+        }
+        _ => out.put(path),
+    }
+}
+
 fn signed(
     w: &Writer,
     path: &[u8],
