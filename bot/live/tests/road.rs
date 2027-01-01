@@ -4,7 +4,7 @@
 //! figures, `ROAD_SPIN=1` for the thread that never sleeps. `ROAD_BURST=k`: the trades come `k` at once in one write and the
 //! order is made on the last of them (`ROAD_AT=j`: on the j-th). `ROAD_CONNS=2`: two feeds say the same prints at the same
 //! moment, as the program runs. `ROAD_GAP_US`: the silence between lone trades (250), `ROAD_EVERY`: an order on every this many
-//! of them (200). `ROAD_DUMP=file`: every order's time appended, ns. The last line says how long the deciding thread waited for
+//! of them (200). `ROAD_CPU`: the deciding thread's core (2). `ROAD_DUMP=file`: every order's time appended, ns. The last line says how long the deciding thread waited for
 //! its core (a block where it did is not the program's). With `--features probe` the road is also printed stage by stage
 //! (`bot/net/src/probe.rs`).
 
@@ -454,8 +454,12 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
         assert!(cmds.send(Cmd::Link { slot, conn }).is_ok());
     }
     // cpu 0 takes the machine's interrupts
+    let cpu = std::env::var("ROAD_CPU")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(2);
     let thread = std::thread::spawn(move || {
-        let core = engine.run(Some(2));
+        let core = engine.run(Some(cpu));
         // on the cpu, waited for one (both ns), slices
         let sched = std::fs::read_to_string("/proc/thread-self/schedstat").unwrap_or_default();
         (core, sched)

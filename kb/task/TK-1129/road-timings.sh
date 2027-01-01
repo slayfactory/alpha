@@ -1,24 +1,18 @@
 #!/bin/sh
 # TK-1129, second pass of the road, on srv: the road test's binaries bin2/NAME in alternation, one line a block.
-# usage: road-timings.sh <rounds> <part: burst|lone> NAME..   (engine on cpu 2, the made exchange beside it on 3 and 4)
-# Waits first for five quiet minutes in a row (load under 3), 100 minutes at most; each line carries the load and the time the
-# deciding thread waited for its core: a block where it waited is not the program's.
+# usage: road-timings.sh <rounds> <part: burst|lone> NAME..   in a unit with AllowedCPUs=5-7: the deciding thread on core 5, the
+# made exchange on 6 and 7 (srv is shared; the other work keeps off them). Each line carries the load and the time the deciding
+# thread waited for its core: a block where it waited is not the program's.
 D=/root/tk1129-road
 R=$1 part=$2
 shift 2
 load() { cut -d' ' -f1 /proc/loadavg; }
-quiet=0 tries=0
-while [ $quiet -lt 5 ] && [ $tries -lt 100 ]; do
-    if awk "BEGIN{exit !($(load) < 3)}"; then quiet=$((quiet + 1)); else quiet=0; fi
-    tries=$((tries + 1))
-    sleep 60
-done
-echo "start $(date -u +%H:%M) load $(cut -d' ' -f1-3 /proc/loadavg), quiet minutes in a row $quiet"
+echo "start $(date -u +%H:%M) load $(cut -d' ' -f1-3 /proc/loadavg), cores $(grep Cpus_allowed_list /proc/self/status | cut -f2)"
 block() { # label name env..
     label=$1 name=$2
     shift 2
     l=$(load)
-    out=$(env ROAD_SPIN=1 "$@" timeout 150 taskset -c 2,3,4 $D/bin2/$name --nocapture 2>&1)
+    out=$(env ROAD_SPIN=1 ROAD_CPU=5 "$@" timeout 150 taskset -c 5-7 $D/bin2/$name --nocapture 2>&1)
     echo "$label | $name | load $l | $(echo "$out" | grep -oE 'p50 [0-9].*\(n [0-9]+|panicked.*' | head -1) | waited $(echo "$out" | sed -n 's/^waited for the core, us: //p')"
 }
 for i in $(seq $R); do
