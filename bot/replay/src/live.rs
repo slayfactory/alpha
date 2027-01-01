@@ -753,10 +753,15 @@ impl<'a> Reader<'a> {
             };
             held += 1;
             let saved = format!("{coin} saved tick {}", rows::fixed(tick));
-            let share = grid.off as f64 * 100.0 / grid.prints.max(1) as f64;
+            // the share in hundredths of a per cent, rounded to the nearest
+            let n = grid.prints.max(1);
+            let share = (grid.off * 10_000 + n / 2) / n;
             let off = format!(
-                "{} of {} prints ({share:.2} %) off it",
-                grid.off, grid.prints
+                "{} of {} prints ({}.{:02} %) off it",
+                grid.off,
+                grid.prints,
+                share / 100,
+                share % 100
             );
             if let Some(c) = grid.changed() {
                 let minute = c.at.rem_euclid(DAY_MS) / MINUTE_MS;
