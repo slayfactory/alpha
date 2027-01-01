@@ -559,9 +559,14 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print_with
     );
 }
 
-struct Unheard;
+/// Hears what the trigger dummies wrote.
+#[derive(Default)]
+struct Unheard(Vec<(&'static str, &'static str)>);
 
 impl Sink for Unheard {
+    fn trigger(&mut self, shot: alpha_bot_hands::trigger::TrigShot, _: Ns) {
+        self.0.push((shot.why, shot.status));
+    }
     fn note(&mut self, _: Note, _: Option<Blind>, _: Ns) {}
     fn alarm(&mut self, what: Trouble, _: Ns) {
         eprintln!("alarm: {what:?}");
@@ -587,6 +592,8 @@ fn a_fall_with(most: u32, dir: &str) -> u32 {
     }]);
     let maker = Maker::start(hosts, made_key::api_key()).unwrap();
     let mut hands = Hands::new(7, made_key::account(), coins.clone(), maker, NoGuard, None);
+    // the made exchange tells no margin list: no coin would be open with one asked for
+    hands.leverage(None);
     if most > 0 {
         hands.trigger_dummies(most, 0);
     }
@@ -601,9 +608,10 @@ fn a_fall_with(most: u32, dir: &str) -> u32 {
 
     let wall_ns = || wall_ms() * 1_000_000;
     let started = Instant::now();
+    let mut heard = Unheard::default();
     loop {
         live.clock(true, 0);
-        live.turn(wall_ns(), &mut Unheard);
+        live.turn(wall_ns(), &mut heard);
         let tick = Tick {
             at: wall_ns(),
             mono: mono_ns(),
@@ -640,9 +648,20 @@ fn a_fall_with(most: u32, dir: &str) -> u32 {
     let sent = Instant::now();
     while sent.elapsed() < Duration::from_millis(700) {
         live.clock(true, 0);
-        live.turn(wall_ns(), &mut Unheard);
+        live.turn(wall_ns(), &mut heard);
         std::thread::sleep(Duration::from_millis(1));
     }
+    let bot = &live.rig.core.bot;
+    eprintln!(
+        "heard {:?}, pooled {:?}, moved {:?}, open {}",
+        heard.0,
+        bot.pooled(Coin(0)),
+        bot.blow_of(Coin(0), 4),
+        live.rig.hands.open_for_entries(Tick {
+            at: wall_ns(),
+            mono: mono_ns(),
+        })
+    );
     std::fs::remove_dir_all(dir).ok();
     TRIGGERS.load(Relaxed) - before
 }
