@@ -6,6 +6,9 @@ rust-version = "1.91.1"
 
 # TK-1129: the bot's ears on the exchange and the program that carries the core (`alpha-bot`). Linux only (kernel receive stamps,
 # thread pinning): a workspace member outside `default-members`; the job `live` of `gc.yml` builds, lints and tests it.
+[features]
+probe = ["alpha-bot-net/probe"]
+
 [dependencies]
 alpha-bot = { path = ".." }
 alpha-bot-hands = { path = "../hands" }

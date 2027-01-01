@@ -10,6 +10,7 @@ use alpha_bot::coin::Rules;
 use alpha_bot::exits::{Ids, Lot, Plan};
 use alpha_bot::size::stop_share;
 use alpha_bot::types::{Act, Coin, Kind, Ns, Order, OrderId, Out, Print, Said, Side, E8, NS_IN_MS};
+use alpha_bot_hands::lane;
 use alpha_bot_hands::ledger::{Holding, Ledger};
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::{self, Beat, Pulse, Reply};
@@ -111,10 +112,11 @@ impl World {
         self.algos.iter().any(|a| a.1 == coin && a.2 == long)
     }
 
-    fn algo_list(&self) -> String {
+    fn algo_list(&self, coin: Option<&str>) -> String {
         let rows: Vec<String> = self
             .algos
             .iter()
+            .filter(|a| coin.is_none_or(|c| a.1 == c))
             .map(|a| {
                 let side = if a.2 { "LONG" } else { "SHORT" };
                 format!(r#"{{"symbol":"{}","clientAlgoId":"{}","positionSide":"{side}","closePosition":true,"orderType":"STOP_MARKET","algoStatus":"NEW"}}"#, a.1, a.0)
@@ -245,7 +247,7 @@ impl Maker for FakeMaker {
     fn want(&mut self, what: Want) -> bool {
         let mut w = self.0.borrow_mut();
         let list = match what {
-            Want::Rest { .. } if w.rest_ms > 0 => 2,
+            Want::Rest { .. } if w.rest_ms > 0 && !lane::apart(&what) => 2,
             Want::Get(..) | Want::Rest { .. } => 1,
             _ => 0,
         };
@@ -295,7 +297,7 @@ impl Maker for FakeMaker {
                     stream: true,
                 })
             }
-            Want::Get(kind, _, round) if w.rest_ok && w.get_ms <= 2_000 => {
+            Want::Get(kind, path, round) if w.rest_ok && w.get_ms <= 2_000 => {
                 let at = match kind {
                     List::OpenOrders => 0,
                     List::Trades => 1,
@@ -305,7 +307,14 @@ impl Maker for FakeMaker {
                     List::SymbolConfig => 5,
                 };
                 let body = if at == 4 && w.exchange {
-                    w.algo_list()
+                    // one symbol's list names only its own
+                    let asked = String::from_utf8(path.as_bytes().to_vec()).unwrap();
+                    w.algo_list(
+                        asked
+                            .split("symbol=")
+                            .nth(1)
+                            .and_then(|s| s.split('&').next()),
+                    )
                 } else {
                     w.lists[at].clone()
                 };
@@ -2471,6 +2480,107 @@ fn a_cancel_refused_for_good_closes_its_coin_alone() {
     });
     h.skip(40_000);
     assert!(h.open(), "{:?}", h.alarms());
+    // the entry itself: another coin's goes out, the coin's own stays shut
+    let f = h.hands.floor();
+    h.act(&order(f + 1, Kind::Entry, 1));
+    assert_eq!(h.hands.why_held(OrderId(f + 1)), None, "{:?}", h.answers());
+    let Act::Send(mut own) = order(f + 2, Kind::Entry, 1) else {
+        unreachable!()
+    };
+    own.coin = Coin(1);
+    h.act(&Act::Send(own));
+    assert_eq!(h.hands.why_held(OrderId(f + 2)), Some("resting stop"));
+}
+
+/// Fourth reading, N1: what goes on the lane is dead at the exchange before its first try is given up; a close by market keeps
+/// its second.
+#[test]
+fn a_request_of_the_lane_dies_before_it_is_given_up() {
+    let mut h = held_start(&[(0, true, "100")], &[("s6-1", "ADAUSDT", true)], |_| {});
+    h.step(3_000);
+    let f = h.hands.floor();
+    h.act(&order(f + 1, Kind::Entry, 1));
+    h.step(3_000);
+    h.act(&order(f + 2, Kind::Market, 1));
+    let w = h.w.borrow();
+    for (post, what) in [
+        (true, "algoOrder?"),
+        (false, "algoOrder?"),
+        (true, "countdown"),
+    ] {
+        let mut of = w
+            .rest
+            .iter()
+            .filter(|r| r.1 == post && r.2.contains(what))
+            .peekable();
+        assert!(of.peek().is_some(), "none {what} {post}");
+        assert!(of.all(|r| r.2.contains("recvWindow=600&")), "{:?}", w.rest);
+    }
+    let close = &w
+        .sent
+        .iter()
+        .rev()
+        .find(|s| s.2.contains("order.place"))
+        .unwrap()
+        .2;
+    assert!(close.contains(r#""recvWindow":1000,"#), "{close}");
+}
+
+/// Fourth reading, N2: a stop refused for its stamp goes again as the new time is learned, not a second later.
+#[test]
+fn a_stop_refused_for_its_stamp_goes_with_the_new_time() {
+    let mut refused = 0;
+    let mut h = held_start(&[(0, true, "100")], &[], move |w| {
+        w.script = Some(Box::new(move |post, path| {
+            let stop = post && path.contains("algoOrder");
+            refused += u32::from(stop);
+            (stop && refused <= 2).then_some((400, -1021))
+        }));
+    });
+    // the bot's clock is 5 s ahead: the time learned moves it
+    h.skew = 5_000 * NS_IN_MS;
+    for _ in 0..900 {
+        h.step(1);
+    }
+    assert!(
+        h.w.borrow().stands("BTCUSDT", true),
+        "{:?}",
+        h.w.borrow().rest
+    );
+}
+
+/// Fourth reading, fault 5b: a stop answered «taken» that does not stand is found on its coin's list, placed again and told;
+/// the other coin's stop is not judged by that list.
+#[test]
+fn a_stop_that_is_not_on_its_coins_list_is_placed_again() {
+    let mut lied = false;
+    let mut h = held_start(&[(0, true, "100"), (1, true, "100")], &[], move |w| {
+        w.script = Some(Box::new(move |post, path| {
+            let hit = !lied && post && path.contains("algoOrder") && path.contains("BTCUSDT");
+            lied |= hit;
+            hit.then_some((200, 0))
+        }));
+    });
+    for _ in 0..6_000 {
+        h.step(1);
+    }
+    assert!(
+        h.w.borrow().stands("BTCUSDT", true) && h.w.borrow().stands("ADAUSDT", true),
+        "{:?}",
+        h.w.borrow().rest
+    );
+    assert_eq!(
+        h.alarms()
+            .iter()
+            .filter(|a| a.1 == Trouble::Unguarded(Coin(0)))
+            .count(),
+        1
+    );
+    assert!(!h
+        .alarms()
+        .iter()
+        .any(|a| a.1 == Trouble::Unguarded(Coin(1))));
+    assert_eq!(posts(&h, "symbol=ADAUSDT&triggerPrice"), 1);
 }
 
 /// Third reading, fault 8: a coin whose price nobody told has no stop, and holds up no other coin's.

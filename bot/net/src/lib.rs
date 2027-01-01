@@ -7,6 +7,7 @@ pub mod addr;
 pub mod clock;
 pub mod conn;
 pub mod http;
+pub mod probe;
 pub mod record;
 pub mod skew;
 pub mod ws;

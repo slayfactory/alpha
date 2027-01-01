@@ -1043,7 +1043,13 @@ fn a_disk_filled_with_a_lot_open(name: &str) -> (OnDiskWorld, std::path::PathBuf
     let h = w.open_the_lot();
     assert!(w.held(), "{:?}", w.orders());
     disk_turns(&mut w);
-    std::os::unix::fs::symlink("/dev/full", dir.join("state.tmp")).unwrap();
+    // the disk's thread may be between the file's making and its renaming this instant: tried until the name is free
+    let full = dir.join("state.tmp");
+    let linked = (0..1_000).any(|_| {
+        std::thread::sleep(Duration::from_millis(1));
+        std::os::unix::fs::symlink("/dev/full", &full).is_ok()
+    });
+    assert!(linked, "the state's new file never free");
     w.end_the_trade(h);
     disk_turns(&mut w);
     assert!(!w.held(), "the lot is closed");
@@ -1064,7 +1070,6 @@ fn with_a_full_disk_no_entry_goes_out_and_the_held_lot_is_closed() {
 }
 
 #[test]
-#[ignore = "a fault of bot/hands/src/real.rs: a failed write waits for a change of the state, and a held entry makes none (TK-1129)"]
 fn entries_open_again_when_the_disk_has_room() {
     let (mut w, dir, h) = a_disk_filled_with_a_lot_open("room-again");
     let sent = w.orders().len();
