@@ -123,7 +123,7 @@ Already proven, not repeated: all 13 rows of «What differs» against the code, 
 | as the page | 7.27 / 1.85 / 11 910 | 7.17 / 2.01 / 7 158 | 1.66 |
 | first-ms fills missed | 7.21 / 1.85 / 8 930 | 7.61 / 1.97 / 4 986 | 1.79 |
 | only the won ones of them missed | 11.45 / 2.07 / 6 252 | 9.09 / 2.10 / 3 407 | 1.83 |
-| half of the fast winners (4 ms and under) missed, 12 draws | **9.54** / 1.91 / 5 528 | 8.34 / 2.00 / 3 691 | 1.50 |
+| half of the fast won lots (4 ms and under) missed, 12 draws | **9.54** / 1.91 / 5 528 | 8.34 / 2.00 / 3 691 | 1.50 |
 | 70 % of them missed | **13.03** / 1.99 / 3 007 | 9.02 / 1.99 / 2 253 | 1.33 |
 | every stop at the market at once | **10.43** / 1.50 / 9 799 | 7.65 / 1.68 / 6 197 | 1.58 |
 | 3 ms | 7.16 / 1.92 / 14 085 | 6.06 / 2.05 / 8 345 | 1.69 |
