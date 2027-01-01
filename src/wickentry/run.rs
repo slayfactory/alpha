@@ -557,6 +557,10 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
             "bt" => ex.blow.take_ms = ms(k, v.parse()?, 1)?,
             "bk" => ex.blow.break_ms = ms(k, v.parse()?, 0)?,
             "bx" => ex.blow.bx = v.parse()?,
+            "xf" => {
+                ensure!(v == "1", "extras xf: 1, the stop reads the extreme known at the fill");
+                ex.blow.stop_at_fill = true;
+            }
             "br" => {
                 ensure!(v == "w", "extras br: w, the whole ms of the bounce is read");
                 ex.blow.whole = true;
@@ -624,7 +628,7 @@ pub(crate) fn parse_extras(s: &str) -> Result<Extras> {
             _ if ex.macd.rr.set(k, v)? => {}
             _ if ex.macd.ev.set(k, v)? => {}
             _ => bail!(
-                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bh, bb, ba, bf, bx, br, bn, hd, bm, nr, ma, bi, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
+                "extras {k:?}: kd, kw, kl, rt, rx, rs, rsl, rsh, rq, rd, rw, rn3, rp, be, bw, bd, bl, bo, b2, bq, bh, bb, ba, bf, bx, br, xf, bn, hd, bm, nr, ma, bi, bs, bg, bt, bk, pa, wf, ws, wg, kg, cl, nw, sf, taux, topn, rg, dmax, ls, lk, ln, np, nlo, nhi, nsrc, lr, ihs, sr, sg, sp, mx, mk, mr, mf, ms, mg, mb, mo, mw, mn, mp, ml, md, mt, mi, zf, zs, zg, zx, zn, zq, mq, pn, hs, hh, hx, hl, rn, cb, fc, fs"
             ),
         }
     }
@@ -1005,6 +1009,9 @@ fn extras_suffix(e: &Extras) -> String {
         }
         if b.whole {
             s.push_str(";br=w");
+        }
+        if b.stop_at_fill {
+            s.push_str(";xf=1");
         }
         if b.wait_ms > 0 {
             s.push_str(&format!(";bn={}", b.wait_ms));
