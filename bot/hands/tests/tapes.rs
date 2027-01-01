@@ -13,12 +13,14 @@ use alpha_bot::coin::Rules;
 use alpha_bot::exits::{Ids, Lot, Plan};
 use alpha_bot::size::stop_share;
 use alpha_bot::types::{Act, Coin, Kind, Ns, Order, OrderId, Out, Print, Said, Side, E8, NS_IN_MS};
+use alpha_bot_hands::dummy::{Moment, Shot};
 use alpha_bot_hands::lane;
 use alpha_bot_hands::ledger::{Holding, Ledger};
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::{self, Beat, Pulse, Reply};
 use alpha_bot_hands::start::Difference;
 use alpha_bot_hands::state::{self, State};
+use alpha_bot_hands::trigger::{self, Fall, TrigShot};
 use alpha_bot_hands::{Hands, Tick, Told, Trouble};
 use alpha_bot_wire::recover::List;
 use alpha_bot_wire::{Account, Coins, Contract, Heard, Hearer, Symbol};
@@ -3100,9 +3102,516 @@ fn the_deciding_thread_writes_to_no_stream() {
         ("link", include_str!("../src/link.rs")),
         ("pulse", include_str!("../src/pulse.rs")),
         ("rig", include_str!("../src/rig.rs")),
+        ("dummy", include_str!("../src/dummy.rs")),
+        ("trigger", include_str!("../src/trigger.rs")),
     ] {
         for word in ["say!", "println!", "eprint", "stderr()", "stdout()"] {
             assert!(!source.contains(word), "{file}.rs has {word}");
         }
     }
+}
+
+// TK-1129: the dummies (`kb/task/TK-1129/dummies.md`) and the margin alarm of a coin outside the pool.
+
+/// A dummy of `coin` for the lot side `lot` at a print of 100 $.
+fn dummy(h: &mut H, coin: u16, lot: Side, view: Result<(i64, i64), &'static str>) {
+    let now = h.tick();
+    h.hands
+        .dummy(Coin(coin), lot, Moment::Stick, T0 + h.ms(), view, now);
+    let ms = h.ms();
+    while let Some(t) = h.hands.told() {
+        h.told.push((ms, t));
+    }
+}
+
+const AT_100: Result<(i64, i64), &str> = Ok((100 * E8, 5 * E8));
+
+fn shots(h: &H) -> Vec<Shot> {
+    h.told
+        .iter()
+        .filter_map(|(_, t)| match t {
+            Told::Dummy(s) => Some(*s),
+            _ => None,
+        })
+        .collect()
+}
+
+fn whys(h: &H) -> Vec<&'static str> {
+    shots(h).iter().map(|s| s.why).collect()
+}
+
+/// The text of the request `n` back from the last.
+fn last_text(h: &H, back: usize) -> String {
+    let w = h.w.borrow();
+    w.sent.iter().rev().nth(back).unwrap().2.clone()
+}
+
+#[test]
+fn a_dummy_goes_by_the_other_connection_far_from_the_market_and_is_written_down() {
+    let mut h = H::start(None, true);
+    h.calm();
+    h.hands.dummies(10, 0);
+    h.hands.dummy_offset(7);
+    // a falling stick: a sale of a short, 3 % above
+    dummy(&mut h, 0, Side::Long, AT_100);
+    assert_eq!(h.sent(0).len(), 1, "{:?}", h.sent(0));
+    assert!(h.sent(0)[0].ends_with("c1 d1"), "{:?}", h.sent(0));
+    let text = last_text(&h, 0);
+    for part in [
+        format!(r#""newClientOrderId":"d{RUN}-1""#),
+        r#""newOrderRespType":"RESULT""#.into(),
+        r#""positionSide":"SHORT""#.into(),
+        r#""price":"103.00""#.into(),
+        r#""quantity":"0.050""#.into(),
+        r#""side":"SELL""#.into(),
+        r#""timeInForce":"IOC""#.into(),
+        r#""type":"LIMIT""#.into(),
+    ] {
+        assert!(text.contains(&part), "{part} in {text}");
+    }
+    assert!(h.named("BTCUSDT"), "the guard was not told of the coin");
+    // a rising one: a buy of a long, 3 % below
+    dummy(&mut h, 1, Side::Short, AT_100);
+    let text = last_text(&h, 0);
+    for part in [
+        r#""positionSide":"LONG""#,
+        r#""price":"97.00""#,
+        r#""quantity":"0.052""#,
+        r#""side":"BUY""#,
+        r#""symbol":"ADAUSDT""#,
+    ] {
+        assert!(text.contains(part), "{part} in {text}");
+    }
+    let client = format!("d{RUN}-1");
+    h.api(1, ok("d1", result(&client, "EXPIRED", 1, 0, 205)));
+    h.stream(event(&client, "NEW", "NEW", [1, 0, 0], 0, 204));
+    h.stream(event(&client, "EXPIRED", "EXPIRED", [1, 0, 0], 0, 205));
+    h.step(2);
+    let first = shots(&h).into_iter().find(|s| s.coin == Coin(0)).unwrap();
+    assert_eq!(
+        (first.why, first.status, first.conn, first.side),
+        ("", "expired", 1, Side::Short)
+    );
+    assert_eq!((first.ack_ms, first.stream_ms), (T0 + 205, T0 + 205));
+    assert_eq!(first.offset_ns, 7);
+    assert!(first.sent_ns > 0 && first.answer_ns >= first.sent_ns);
+    assert!(h.answers().is_empty(), "the core heard of a dummy");
+    assert!(h.alarms().is_empty(), "{:?}", h.alarms());
+    assert!(h.open(), "a dummy's events shut the entries");
+    // the other had no word at all: written down after three seconds
+    h.step(3_100);
+    let second = shots(&h).into_iter().find(|s| s.coin == Coin(1)).unwrap();
+    assert_eq!(second.status, "unanswered");
+}
+
+#[test]
+fn a_dummy_keeps_its_pace_its_cap_and_off_our_coins() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.dummies(2, 0);
+    dummy(&mut h, 0, Side::Long, Err("pool"));
+    dummy(&mut h, 0, Side::Long, AT_100);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    // a real order of the other coin a moment ago
+    h.act(&order(41, Kind::Entry, 3));
+    dummy(&mut h, 0, Side::Long, AT_100);
+    h.conn(1, |c| c.cut = true);
+    h.step(1);
+    dummy(&mut h, 1, Side::Long, AT_100);
+    h.step(200);
+    dummy(&mut h, 1, Side::Long, AT_100);
+    dummy(&mut h, 1, Side::Long, AT_100);
+    assert_eq!(
+        whys(&h)[..4],
+        ["pool", "coin pace", "lot", "no second connection"],
+        "{:?}",
+        h.sent(0)
+    );
+    assert_eq!(whys(&h).last(), Some(&"day cap"), "{:?}", whys(&h));
+    let dummies = h.sent(0).iter().filter(|t| t.contains(" d")).count();
+    assert_eq!(dummies, 2, "{:?}", h.sent(0));
+}
+
+#[test]
+fn no_dummy_within_a_second_of_a_real_order() {
+    let mut h = H::start(None, false);
+    h.hands.dummies(10, 0);
+    h.act(&order(41, Kind::Entry, 3));
+    // the entry is gone: no lot and no order, only the second
+    h.api(0, error("n41", 400, -2010));
+    h.step(2);
+    h.calm();
+    dummy(&mut h, 0, Side::Long, AT_100);
+    h.step(1_000);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    assert_eq!(whys(&h), ["real order"]);
+    assert_eq!(h.sent(0).iter().filter(|t| t.contains(" d")).count(), 1);
+}
+
+#[test]
+fn a_dummy_that_fills_is_sold_at_once_and_ends_the_dummies() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.dummies(10, 0);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    let client = format!("d{RUN}-1");
+    // the account's word may come before the order's
+    let t = T0 + h.ms();
+    h.stream(format!(
+        r#"{{"e":"ACCOUNT_UPDATE","E":{t},"T":{t},"a":{{"P":[{{"s":"BTCUSDT","pa":"-1","ps":"SHORT","ep":"103"}}]}}}}"#
+    ));
+    h.stream(event(&client, "TRADE", "FILLED", [1, 1, 1], 5, 205));
+    h.api(1, ok("d1", result(&client, "FILLED", 1, 1, 205)));
+    h.step(5);
+    let mut sales: Vec<String> = h.w.borrow().sent.iter().map(|s| s.2.clone()).collect();
+    sales.retain(|t| t.contains(&format!("dc{RUN}-1")));
+    assert_eq!(sales.len(), 1, "{:?}", h.sent(0));
+    for part in [
+        r#""positionSide":"SHORT""#,
+        r#""quantity":"1.000""#,
+        r#""side":"BUY""#,
+        r#""type":"MARKET""#,
+    ] {
+        assert!(sales[0].contains(part), "{part} in {}", sales[0]);
+    }
+    assert!(h.words().is_empty(), "the core was told: {:?}", h.words());
+    assert!(h.answers().is_empty());
+    assert_eq!(h.alarms().iter().map(|a| a.1).collect::<Vec<_>>(), {
+        vec![Trouble::DummyFilled(Coin(0))]
+    });
+    assert_eq!(shots(&h).first().map(|s| s.status), Some("filled"));
+    h.step(11_000);
+    h.told.clear();
+    dummy(&mut h, 1, Side::Long, AT_100);
+    assert_eq!(whys(&h), ["off"]);
+}
+
+#[test]
+fn two_refusals_in_a_row_end_the_dummies() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.dummies(10, 0);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    h.api(1, error("d1", 400, -2010));
+    h.step(2);
+    assert!(h.alarms().is_empty(), "{:?}", h.alarms());
+    dummy(&mut h, 1, Side::Long, AT_100);
+    h.api(1, error("d2", 400, -4164));
+    h.step(2);
+    assert_eq!(h.alarms().iter().map(|a| a.1).collect::<Vec<_>>(), {
+        vec![Trouble::DummiesOff(Coin(1))]
+    });
+    h.step(11_000);
+    h.told.clear();
+    dummy(&mut h, 0, Side::Long, AT_100);
+    assert_eq!(whys(&h), ["off"]);
+}
+
+/// With no `dummies` setting nothing goes and nothing is told; with it the real order's bytes are the same.
+#[test]
+fn without_the_setting_there_is_no_byte_of_a_dummy() {
+    let run = |most: Option<u32>| {
+        let mut h = H::start(None, true);
+        h.calm();
+        if let Some(most) = most {
+            h.hands.dummies(most, 0);
+        }
+        dummy(&mut h, 1, Side::Long, AT_100);
+        h.act(&order(41, Kind::Entry, 3));
+        h.step(20);
+        let w = h.w.borrow();
+        let sent: Vec<String> = w.sent.iter().map(|s| s.2.clone()).collect();
+        (sent, h.told.len())
+    };
+    let (off, told_off) = run(None);
+    let (zero, _) = run(Some(0));
+    let (on, _) = run(Some(10));
+    let real = |v: &[String]| -> Vec<String> {
+        let real = v.iter().filter(|t| !t.starts_with(r#"{"id":"d"#));
+        real.cloned().collect()
+    };
+    assert_eq!(off, zero);
+    assert_eq!(real(&on), off);
+    assert_eq!(on.len(), off.len() + 1);
+    assert_eq!(told_off, 0);
+}
+
+/// A coin outside the bot's pool raises no margin alarm; a pooled one after it still does.
+#[test]
+fn a_coin_outside_the_pool_raises_no_mode_alarm() {
+    let none = r#"[]"#;
+    for (pooled, alarm) in [
+        ([false, true], Some(Coin(1))),
+        ([true, true], Some(Coin(0))),
+        ([false, false], None),
+    ] {
+        let mut h = H::new(None, false);
+        h.w.borrow_mut().lists[5] = none.into();
+        h.hands.pool_later();
+        h.step(200);
+        assert!(h.alarms().is_empty(), "before the pool: {:?}", h.alarms());
+        for (i, &p) in pooled.iter().enumerate() {
+            h.hands.pool(Coin(u16::try_from(i).unwrap()), p);
+        }
+        h.hands.pool_known();
+        h.step(1);
+        let told: Vec<Trouble> = h.alarms().iter().map(|a| a.1).collect();
+        let mode: Vec<Trouble> = alarm.map(Trouble::Mode).into_iter().collect();
+        assert_eq!(told, mode, "{pooled:?}");
+    }
+}
+
+/// The exchange holds a dummy for seconds: its connection stays good, and the account's word alone sells what it bought.
+#[test]
+fn a_dummy_held_for_seconds_shuts_no_connection_and_its_fill_is_not_lost() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.dummies(10, 0);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    h.step(4_500);
+    assert!(h.alarms().is_empty(), "{:?}", h.alarms());
+    let t = T0 + h.ms();
+    h.stream(format!(
+        r#"{{"e":"ACCOUNT_UPDATE","E":{t},"T":{t},"a":{{"P":[{{"s":"BTCUSDT","pa":"-1","ps":"SHORT","ep":"103"}}]}}}}"#
+    ));
+    h.step(1);
+    let sale = format!("dc{RUN}-1");
+    let sales =
+        h.w.borrow()
+            .sent
+            .iter()
+            .filter(|s| s.2.contains(&sale))
+            .count();
+    assert_eq!(sales, 1, "{:?}", h.sent(0));
+    assert!(h.words().is_empty(), "the core was told: {:?}", h.words());
+    assert_eq!(h.alarms().iter().map(|a| a.1).collect::<Vec<_>>(), {
+        vec![Trouble::DummyFilled(Coin(0))]
+    });
+}
+
+#[test]
+fn a_dummy_refused_for_its_margin_shuts_no_entry() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.dummies(10, 0);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    h.api(1, error("d1", 400, -2019));
+    h.step(2);
+    assert!(h.alarms().is_empty(), "{:?}", h.alarms());
+    assert!(h.open(), "a dummy's refusal shut the entries");
+}
+
+/// The account's word of a filled dummy's position may come after the two seconds an empty one is kept.
+#[test]
+fn a_late_word_of_a_filled_dummy_shows_the_core_no_lot() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.dummies(10, 0);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    let client = format!("d{RUN}-1");
+    h.api(1, ok("d1", result(&client, "FILLED", 1, 1, 205)));
+    h.step(3_000);
+    let t = T0 + h.ms();
+    h.stream(format!(
+        r#"{{"e":"ACCOUNT_UPDATE","E":{t},"T":{t},"a":{{"P":[{{"s":"BTCUSDT","pa":"-1","ps":"SHORT","ep":"103"}}]}}}}"#
+    ));
+    h.step(1);
+    assert!(h.words().is_empty(), "the core was told: {:?}", h.words());
+}
+
+/// A word that nothing is held is the core's, a dummy in the air or not: a stop may have closed a lot there.
+#[test]
+fn a_word_of_nothing_held_is_not_hidden_behind_a_dummy() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.dummies(10, 0);
+    dummy(&mut h, 0, Side::Long, AT_100);
+    let t = T0 + h.ms();
+    h.stream(format!(
+        r#"{{"e":"ACCOUNT_UPDATE","E":{t},"T":{t},"a":{{"P":[{{"s":"BTCUSDT","pa":"0","ps":"SHORT","ep":"0"}}]}}}}"#
+    ));
+    h.step(1);
+    let words: Vec<i64> = h.words().iter().map(|w| w.1).collect();
+    assert_eq!(words, [0]);
+}
+
+// TK-1129: the trigger dummies (`kb/task/TK-1129/dummies.md`).
+
+/// A coin that fell from 105 to 100 and stands at 100.5: the stop to buy at 102, the limit 97.
+fn fall() -> Fall {
+    Fall {
+        side: Side::Long,
+        reference: 105 * E8,
+        extreme: 100 * E8,
+        last: 100 * E8 + E8 / 2,
+        min_usd: 5 * E8,
+    }
+}
+
+fn trigger(h: &mut H, coin: u16) {
+    let now = h.tick();
+    h.hands.trigger(Coin(coin), fall(), T0 + h.ms(), now);
+    let ms = h.ms();
+    while let Some(t) = h.hands.told() {
+        h.told.push((ms, t));
+    }
+}
+
+fn trig_shots(h: &H) -> Vec<TrigShot> {
+    h.told
+        .iter()
+        .filter_map(|(_, t)| match t {
+            Told::Trigger(s) => Some(*s),
+            _ => None,
+        })
+        .collect()
+}
+
+fn first_n() -> u32 {
+    trigger::FIRST + 1
+}
+
+/// The requests of trigger dummies the lane of what rests has carried: the `POST`s or the `DELETE`s.
+fn lane_said(h: &H, post: bool) -> Vec<String> {
+    let w = h.w.borrow();
+    let ours = |r: &&(i64, bool, String)| r.1 == post && r.2.contains(&format!("=dt{RUN}-"));
+    w.rest.iter().filter(ours).map(|r| r.2.clone()).collect()
+}
+
+fn sent_with(h: &H, part: &str) -> usize {
+    let w = h.w.borrow();
+    w.sent.iter().filter(|s| s.2.contains(part)).count()
+}
+
+fn algo(state: &str, ai: &str, ms: i64) -> String {
+    let t = T0 + ms;
+    format!(
+        r#"{{"e":"ALGO_UPDATE","E":{t},"T":{t},"o":{{"s":"BTCUSDT","caid":"dt{RUN}-{}","X":"{state}","ai":"{ai}","rm":""}}}}"#,
+        first_n()
+    )
+}
+
+#[test]
+fn a_trigger_dummy_is_triggered_and_expires_and_is_written_down() {
+    let mut h = H::start(None, true);
+    h.calm();
+    h.hands.trigger_dummies(5, 0);
+    h.w.borrow_mut().exchange = true;
+    trigger(&mut h, 0);
+    h.step(50);
+    assert_eq!(h.sent(0).len(), 0, "{:?}", h.sent(0));
+    let text = lane_said(&h, true).pop().unwrap();
+    // the door and the signing of the resting stop: a signed POST to /fapi/v1/algoOrder
+    for part in [
+        "/fapi/v1/algoOrder?".to_string(),
+        "algoType=CONDITIONAL&".into(),
+        format!("clientAlgoId=dt{RUN}-{}&", first_n()),
+        "positionSide=LONG&side=BUY&symbol=BTCUSDT&".into(),
+        "price=97.00&quantity=0.052&triggerPrice=102.00&".into(),
+        "timeInForce=IOC&type=STOP&workingType=CONTRACT_PRICE&".into(),
+    ] {
+        assert!(text.contains(&part), "{part} in {text}");
+    }
+    assert!(h.named("BTCUSDT"), "the guard was not told of the coin");
+    h.stream(algo("NEW", "", 204));
+    h.stream(algo("TRIGGERED", "9001", 300));
+    let client = format!("dt{RUN}-{}", first_n());
+    h.stream(event(&client, "NEW", "NEW", [1, 0, 0], 0, 301));
+    h.stream(event(&client, "EXPIRED", "EXPIRED", [1, 0, 0], 0, 302));
+    h.step(3_000);
+    let last = *trig_shots(&h).last().unwrap();
+    assert_eq!((last.why, last.status), ("", "expired"));
+    assert_eq!(
+        (
+            last.new_ms,
+            last.triggered_ms,
+            last.order_ms,
+            last.expired_ms
+        ),
+        (T0 + 204, T0 + 300, T0 + 301, T0 + 302)
+    );
+    assert!(last.reply_ns > 0);
+    assert!(lane_said(&h, false).is_empty());
+    assert!(h.words().is_empty() && h.answers().is_empty() && h.alarms().is_empty());
+    assert!(h.open(), "a trigger dummy's events shut the entries");
+}
+
+#[test]
+fn one_never_triggered_is_cancelled_after_two_seconds_and_a_refused_one_shuts_nothing() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.trigger_dummies(5, 0);
+    h.w.borrow_mut().exchange = true;
+    trigger(&mut h, 0);
+    h.step(1_900);
+    assert!(lane_said(&h, false).is_empty());
+    h.step(200);
+    assert_eq!(lane_said(&h, false).len(), 1);
+    assert_eq!(trig_shots(&h).last().map(|s| s.status), Some("canceled"));
+    // another coin: the exchange refuses one that would trigger at once, and that is no fault
+    h.calm();
+    h.w.borrow_mut().script = Some(Box::new(|_, _| Some((400, -2021))));
+    trigger(&mut h, 1);
+    h.step(50);
+    let last = *trig_shots(&h).last().unwrap();
+    assert_eq!((last.status, last.code), ("refused", -2021));
+    assert!(h.alarms().is_empty(), "{:?}", h.alarms());
+    assert!(h.open(), "a trigger dummy's refusal shut the entries");
+}
+
+#[test]
+fn a_real_entry_of_the_coin_wins_and_a_foreign_lot_shuts_the_triggers() {
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.trigger_dummies(5, 0);
+    h.w.borrow_mut().exchange = true;
+    trigger(&mut h, 0);
+    h.calm();
+    h.act(&order(1, Kind::Entry, 1));
+    assert_eq!(sent_with(&h, "order.place"), 1, "{:?}", h.sent(0));
+    h.step(100);
+    assert_eq!(lane_said(&h, false).len(), 1);
+    // its fill is the core's: nothing is sold as a dummy's
+    let t = T0 + h.ms();
+    h.stream(format!(
+        r#"{{"e":"ACCOUNT_UPDATE","E":{t},"T":{t},"a":{{"P":[{{"s":"BTCUSDT","pa":"1","ps":"LONG","ep":"100"}}]}}}}"#
+    ));
+    h.step(5);
+    assert_eq!(sent_with(&h, &format!("dc{RUN}")), 0);
+    assert!(h.alarms().is_empty(), "{:?}", h.alarms());
+
+    let mut h = H::start(None, false);
+    h.calm();
+    h.hands.trigger_dummies(5, 0);
+    h.w.borrow_mut().exchange = true;
+    trigger(&mut h, 0);
+    let t = T0 + h.ms();
+    h.stream(format!(
+        r#"{{"e":"ACCOUNT_UPDATE","E":{t},"T":{t},"a":{{"P":[{{"s":"BTCUSDT","pa":"1","ps":"LONG","ep":"100"}}]}}}}"#
+    ));
+    h.step(100);
+    let off = Trouble::DummiesOff(Coin(0));
+    assert!(h.alarms().iter().any(|a| a.1 == off), "{:?}", h.alarms());
+    assert_eq!(
+        sent_with(&h, &format!("dc{RUN}")),
+        0,
+        "a foreign lot was sold"
+    );
+    assert_eq!(lane_said(&h, false).len(), 1);
+    trigger(&mut h, 1);
+    assert_eq!(trig_shots(&h).last().map(|s| s.why), Some("off"));
+}
+
+#[test]
+fn without_the_trigger_setting_there_is_no_byte_of_one() {
+    let mut h = H::start(None, false);
+    h.calm();
+    let now = h.tick();
+    assert!(!h.hands.trigger_due(Coin(0), now));
+    trigger(&mut h, 0);
+    assert!(
+        h.sent(0).is_empty() && trig_shots(&h).is_empty(),
+        "{:?}",
+        h.sent(0)
+    );
 }

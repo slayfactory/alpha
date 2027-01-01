@@ -62,7 +62,7 @@ the same on srv.
 | what is traded | only a `PERPETUAL` on a crypto coin (`underlyingType` `COIN`) quoted in `USDT`, never a coin of `LEFT_OUT` (`bot/src/types.rs`: `LYNUSDT`, В-356): 515 of the 837 on 1 January 2027; the large coins that never move (В-409) go by a list counted each day, not built yet. The rest are not listened to |
 | after a silence (16A.13) or a hole | the 240 closes of the traded coins off the list are asked again, printed coins first, 100 ms apart; a dry run on the stamps has no silence rule |
 | a bar's end (11.4) | both close it 5 ms after its end: live by the clock, dry on the exchange's stamps |
-| D-1 not out yet | dry: the step of D-2 stands, the send's row says `oldstep` (`--no-old-step`: no trade); live: no trade (16A.3) |
+| D-1 not out yet | dry and live: the step of D-2 stands, never finer than the exchange's tick now, until D-1's is out (asked every 10 min); the send's row says `oldstep`. `--no-old-step`: no trade. No D-2 either: no trade (16A.3). A step differs from the day before in 191 of 96 245 coin-days February - July, 56 of 41 073 October - December (the coordinator's count) |
 | contracts | `exchangeInfo` every 10 min: one that stops trading or gets a settlement date is not traded at once, new ticks and lots hold from the moment the coin has no lot (live: until then the core and the hands keep the old ones, then both take the new in the running program, `Hands::set_contract`), a new listing is fed at once and takes a row of the hands' table; a coin first traded after the start of D-1 is not traded that day (`onboardDate`) |
 | 240 closes | `/fapi/v1/klines` 1m, 100 ms apart, into `Bot::past_closes`; a minute with no trade goes as 0 |
 | 1 040 s of bars | live prints |
@@ -113,6 +113,7 @@ rest closed), 118 ms late with the limit on (nothing sent).
 |---|---|
 | `minutes-DATE.tsv` | per minute: prints, repeats, missing, late, withheld, news delay 50/90/99, receive stamp to end of `Core::on` 50/99/99.9/max, the same from the read's return 99.9/max, ring lost |
 | `missing-DATE.tsv` | lost trade ids per coin and hour |
+| `lines-DATE.tsv` | per feed line and second: prints, first copies, bytes, lateness, socket wait, address, reconnects, `TCP_INFO` ([lines.md](lines.md) § 4); ≈ 16 MB a day with two lines (model) |
 | `events-DATE.log` | connections, holes, every note of the core |
 | `sends-DATE.tsv` (older than two days: `.tsv.gz`) | per sent order: the coin's prints of 1 s before and 60 s after, heard time and connection |
 | `ticks-DATE.tsv` | each coin's public `tickSize`, saved once a day; the comparison holds «today's tick» to it and prints the `held` rows |

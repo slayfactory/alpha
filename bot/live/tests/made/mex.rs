@@ -37,6 +37,8 @@ pub struct W {
     shift: i64,
     hedge: bool,
     subs: Vec<Sender<Arc<Vec<u8>>>>,
+    /// A connection of the feed is sent only what it has asked for, as the exchange does.
+    only_asked: bool,
     mute: i64,
     jam: i64,
     held: Vec<Arc<Vec<u8>>>,
@@ -492,11 +494,15 @@ fn serve(s: S, sock: TcpStream, config: Arc<ServerConfig>) -> io::Result<()> {
     } else if path.starts_with("/public/stream") {
         let (tx, rx): (Sender<Arc<Vec<u8>>>, Receiver<_>) = channel();
         let mut tx = Some(tx);
+        let mut asked: Vec<Vec<u8>> = Vec::new();
         loop {
             let mut any = c.pull()?;
             while let Some((op, body)) = c.frame() {
                 match op {
                     1 => {
+                        let words = String::from_utf8_lossy(&body);
+                        let streams = words.split('"').filter(|w| w.ends_with("@trade"));
+                        asked.extend(streams.map(|w| format!(r#""stream":"{w}""#).into_bytes()));
                         c.send(&text(r#"{"result":null,"id":1}"#))?;
                         if let Some(tx) = tx.take() {
                             lock(&s).subs.push(tx);
@@ -515,7 +521,10 @@ fn serve(s: S, sock: TcpStream, config: Arc<ServerConfig>) -> io::Result<()> {
                 match rx.try_recv() {
                     Ok(f) => {
                         any = true;
-                        c.send(&f)?;
+                        let mine = |s: &Vec<u8>| f.windows(s.len()).any(|w| w == s);
+                        if !lock(&s).only_asked || asked.iter().any(mine) {
+                            c.send(&f)?;
+                        }
                     }
                     Err(std::sync::mpsc::TryRecvError::Disconnected) if tx.is_none() => {
                         return Ok(())
@@ -582,6 +591,7 @@ pub fn start(dir: &std::path::Path, coins: usize) -> (u16, S) {
         shift: 0,
         hedge: true,
         subs: vec![],
+        only_asked: false,
         mute: 0,
         jam: 0,
         held: vec![],
@@ -611,6 +621,23 @@ pub fn start(dir: &std::path::Path, coins: usize) -> (u16, S) {
         }
     });
     (port, s)
+}
+
+/// Coin `i` is no crypto contract from here on, and the feed sends a connection only what it asked for.
+pub fn not_ours(s: &S, i: usize) {
+    let mut w = lock(s);
+    w.only_asked = true;
+    if let Some(c) = w.coins.get_mut(i) {
+        c.under = "EQUITY";
+    }
+}
+
+/// The feed's first connection still standing is cut.
+pub fn cut_first(s: &S) {
+    let mut w = lock(s);
+    if !w.subs.is_empty() {
+        w.subs.remove(0);
+    }
 }
 
 pub fn flat(s: &S) -> bool {

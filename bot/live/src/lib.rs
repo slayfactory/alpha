@@ -15,6 +15,7 @@ pub mod engine;
 pub mod ids;
 pub mod join;
 pub mod line;
+pub mod lines;
 pub mod live;
 pub mod pack;
 pub mod parse;

@@ -442,3 +442,16 @@ fn two_waiting_blows() {
         assert_eq!(b.seconds, 0);
     }
 }
+
+/// The move a trigger dummy asks for: 4 % from the reference of the newest ms, with the furthest print since.
+#[test]
+fn moved_reads_the_window() {
+    let mut b = Blow::with_sticks();
+    hear(&mut b, 0, 100_000 * E8);
+    hear(&mut b, 1_500, 96_100 * E8);
+    assert_eq!(b.moved(4), None);
+    hear(&mut b, 1_600, 95_000 * E8);
+    hear(&mut b, 1_700, 95_500 * E8);
+    let want = (Side::Long, 100_000 * E8, 95_000 * E8, 95_500 * E8);
+    assert_eq!(b.moved(4), Some(want));
+}

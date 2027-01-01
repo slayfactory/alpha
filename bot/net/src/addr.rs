@@ -50,7 +50,8 @@ fn kept() -> MutexGuard<'static, Vec<Kept>> {
     KEPT.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn resolve(host: &str, port: u16) -> io::Result<Vec<SocketAddr>> {
+/// Every address the name has now, one kind.
+pub fn resolve(host: &str, port: u16) -> io::Result<Vec<SocketAddr>> {
     let mut addrs: Vec<SocketAddr> = (host, port).to_socket_addrs()?.collect();
     let Some(v4) = addrs.first().map(SocketAddr::is_ipv4) else {
         return Err(io::Error::new(io::ErrorKind::NotFound, "no address"));

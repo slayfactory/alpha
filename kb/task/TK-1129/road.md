@@ -187,3 +187,16 @@ From `TK-1125/delay-tail.md`, AWS Tokyo `apne1-az4`, 29.12, three connections, m
   No other zone and no choice of the exchange's address has been compared.
 - Unknown without a machine: whether another zone or address is nearer; the order's way in a blow at the touch; the account's
   stream; whether the late line is the exchange's sending (no place takes it away) or the road.
+
+## With the line log (1.01.2027, `road-lines.log`)
+
+srv, cores 5 - 7, spinning, two feeds, whole road frame → written, µs p50 / p99, measured; before = ac2cdd8be, after = 090aeea18
+(the hot path the same in the head). Quiet round 1 (load 2.7 - 4.4), ed25519 / hmac:
+
+| | before | after |
+|---|---|---|
+| lone print (1 000) | 76 / 228 · 75 / 241 | 73 / 236 · 70 / 251 |
+| the 500th of a burst (200) | 865 / 2 025 · 786 / 1 984 | 788 / 1 429 · 654 / 1 298 |
+
+No slowdown is seen. Rounds 2 and 3 ran beside other work (load up to 10): round 3, both under it, lone p50 140 before, 144 / 106
+after; round 2 after (170 against 77) met a rising load and says nothing.

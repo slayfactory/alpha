@@ -23,12 +23,14 @@ use std::time::{Duration, Instant};
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::{Bot, Settings};
 use alpha_bot::types::{
-    Act, Coin, Event, Kind, Ns, Order, OrderId, Out, Px, Side, Timed, E8, NS_IN_MS,
+    Act, Coin, Event, Kind, Note, Ns, Order, OrderId, Out, Px, Side, Timed, E8, NS_IN_MS,
 };
 use alpha_bot_hands::pulse::NoGuard;
 use alpha_bot_hands::real::{Hosts, Maker};
 use alpha_bot_hands::Hands;
 use alpha_bot_hands::Tick;
+use alpha_bot_hands::Trouble;
+use alpha_bot_live::blind::Blind;
 use alpha_bot_live::conn::Conn;
 use alpha_bot_live::core::{Core, LiveCore, Sink};
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
@@ -236,8 +238,20 @@ fn serve(sock: TcpStream, config: Arc<ServerConfig>) -> io::Result<()> {
     if !head.contains("Upgrade: websocket") {
         // the lists: nothing is open and nothing is held
         loop {
-            assert!(head.starts_with("GET /fapi/"), "{head}");
             let path = head.split_whitespace().nth(1).unwrap_or("");
+            assert!(path.starts_with("/fapi/"), "{head}");
+            if path == "/fapi/v1/time" {
+                let body = format!(r#"{{"serverTime":{}}}"#, wall_ms());
+                let len = body.len();
+                let said = format!("HTTP/1.1 200 OK\r\nContent-Length: {len}\r\n\r\n{body}");
+                tls.write_all(said.as_bytes())?;
+                tls.flush()?;
+                head = request(&mut tls)?;
+                continue;
+            }
+            if head.starts_with("POST /fapi/v1/algoOrder?") && path.contains("clientAlgoId=dt") {
+                TRIGGERS.fetch_add(1, Relaxed);
+            }
             // a refused list keeps the hands from coming up: the test says «no start»
             let good = made_key::check_head(&head, path)
                 .and_then(|()| made_key::check_rest(path, wall_ms()));
@@ -296,6 +310,9 @@ fn exchange() -> (u16, Arc<ClientConfig>) {
 }
 
 type Program = Live<Maker, NoGuard, OnDisk>;
+
+/// Trigger dummies the made exchange has received.
+static TRIGGERS: AtomicU32 = AtomicU32::new(0);
 
 /// The joined program, and on every [`every`]th print an order of its own: a plain limit, which no limit of ours holds.
 struct Driven {
@@ -540,4 +557,117 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print_with
         took.len(),
         made_key::hmac()
     );
+}
+
+/// Hears what the trigger dummies wrote.
+#[derive(Default)]
+struct Unheard(Vec<(&'static str, &'static str)>);
+
+impl Sink for Unheard {
+    fn trigger(&mut self, shot: alpha_bot_hands::trigger::TrigShot, _: Ns) {
+        self.0.push((shot.why, shot.status));
+    }
+    fn note(&mut self, _: Note, _: Option<Blind>, _: Ns) {}
+    fn alarm(&mut self, what: Trouble, _: Ns) {
+        eprintln!("alarm: {what:?}");
+    }
+    fn listed(&mut self, _: Coin, _: i64, _: bool, _: Ns) {}
+}
+
+/// A fall of 4 % through the live program's own path, [`Core::on`] (TK-1129): how many trigger dummies the exchange received.
+fn a_fall_with(most: u32, dir: &str) -> u32 {
+    let before = TRIGGERS.load(Relaxed);
+    let (port, tls) = exchange();
+    let host = ("127.0.0.1".to_string(), port);
+    let hosts = Hosts {
+        api: host.clone(),
+        stream: host.clone(),
+        rest: host.clone(),
+        tls,
+    };
+    let coins = Coins::new(vec![Contract {
+        symbol: Symbol::new(b"BTCUSDT").unwrap(),
+        tick: 1_000_000,
+        step: 100_000,
+    }]);
+    let maker = Maker::start(hosts, made_key::api_key()).unwrap();
+    let mut hands = Hands::new(7, made_key::account(), coins.clone(), maker, NoGuard, None);
+    // the made exchange tells no margin list: no coin would be open with one asked for
+    hands.leverage(None);
+    if most > 0 {
+        hands.trigger_dummies(most, 0);
+    }
+    let dir = std::env::temp_dir().join(format!("alpha-bot-{dir}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let keep = OnDisk::new(dir.clone(), coins).unwrap();
+    let bot = Bot::new(Settings::default(), &[Rules::default()]);
+    let mut live: Program = Live::new(1, 1, bot, hands, None, keep);
+    let rules = Rules::new(1_000_000, 100_000, 5 * E8, true, false, Some(1_000_000));
+    live.rules(Coin(0), rules, false);
+    live.past_in();
+
+    let wall_ns = || wall_ms() * 1_000_000;
+    let started = Instant::now();
+    let mut heard = Unheard::default();
+    loop {
+        live.clock(true, 0);
+        live.turn(wall_ns(), &mut heard);
+        let tick = Tick {
+            at: wall_ns(),
+            mono: mono_ns(),
+        };
+        if live.rig.hands.open_for_entries(tick) {
+            break;
+        }
+        assert!(started.elapsed() < Duration::from_secs(20), "no start");
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    // 1.2 s of prints at 100, then 95.9
+    let (t0, mut out) = (wall_ms(), Out::default());
+    for i in 0..=12 {
+        let t_ms = t0 + i * 100;
+        let px = if i == 12 { 959 * E8 / 10 } else { 100 * E8 };
+        let print = alpha_bot::types::Print {
+            coin: Coin(0),
+            px,
+            qty: E8,
+            t_ms,
+            id: u64::try_from(i).unwrap() + 1,
+            taker_buy: false,
+        };
+        let ev = Event::Print(print);
+        live.on(
+            Timed {
+                at: t_ms * 1_000_000,
+                ev,
+            },
+            &mut out,
+        );
+        out.clear();
+    }
+    let sent = Instant::now();
+    while sent.elapsed() < Duration::from_millis(700) {
+        live.clock(true, 0);
+        live.turn(wall_ns(), &mut heard);
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    let bot = &live.rig.core.bot;
+    eprintln!(
+        "heard {:?}, pooled {:?}, moved {:?}, open {}",
+        heard.0,
+        bot.pooled(Coin(0)),
+        bot.blow_of(Coin(0), 4),
+        live.rig.hands.open_for_entries(Tick {
+            at: wall_ns(),
+            mono: mono_ns(),
+        })
+    );
+    std::fs::remove_dir_all(dir).ok();
+    TRIGGERS.load(Relaxed) - before
+}
+
+#[test]
+fn a_move_of_four_percent_through_the_live_path_sends_one_trigger_dummy() {
+    assert_eq!(a_fall_with(0, "no-trigger"), 0, "sent with no setting");
+    assert_eq!(a_fall_with(5, "trigger"), 1);
 }

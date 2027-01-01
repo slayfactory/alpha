@@ -9,11 +9,13 @@ use crate::trades::{Kept, Row, Tally, What};
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::Bot;
 use alpha_bot::types::{Coin, Note, Ns, Out, Px, Qty, Side, Timed, Why, NS_IN_MS};
+use alpha_bot_hands::dummy::Shot;
 use alpha_bot_hands::link::Maker;
 use alpha_bot_hands::pulse::Pulse;
 use alpha_bot_hands::real;
-use alpha_bot_hands::rig::{Record, Rig};
+use alpha_bot_hands::rig::{self, Record, Rig};
 use alpha_bot_hands::state::State;
+use alpha_bot_hands::trigger::TrigShot;
 use alpha_bot_hands::{Hands, Tick, Trouble, APART_NS};
 use alpha_bot_net::clock::mono_ns;
 use alpha_bot_wire::send::urgent;
@@ -149,6 +151,14 @@ impl<K: Keep> Record for Turned<'_, K> {
         self.sink.listed(coin, ms, on, at);
     }
 
+    fn dummy(&mut self, shot: Shot, at: Ns) {
+        self.sink.dummy(shot, at);
+    }
+
+    fn trigger(&mut self, shot: TrigShot, at: Ns) {
+        self.sink.trigger(shot, at);
+    }
+
     fn state(&mut self, state: &State) -> bool {
         self.keep.offer(state)
     }
@@ -189,6 +199,7 @@ where
             mono: monotonic,
         };
         live.hold();
+        live.rig.hands.pool_later();
         live
     }
 
@@ -215,6 +226,9 @@ impl<M: Maker, P: Pulse, K: Keep> Core for Live<M, P, K> {
                 self.rig.hands.act(act, now);
             }
         }
+        // after every act of the core: nothing stands before a real order
+        rig::dummies(&mut self.rig.hands, &self.rig.core, out, now);
+        rig::triggers(&mut self.rig.hands, &self.rig.core, &t.ev, now);
     }
 
     fn deadline(&self) -> Option<Ns> {
@@ -261,6 +275,12 @@ impl<M: Maker, P: Pulse, K: Keep> Live<M, P, K> {
         }
     }
 
+    /// Tells the hands whether the coin is in the pool.
+    fn pooled(&mut self, coin: Coin) {
+        let pooled = self.rig.core.bot.pooled(coin).is_some();
+        self.rig.hands.pool(coin, pooled);
+    }
+
     /// The rules go to the core; a new tick, lot or contract goes to the hands' table first (16A.16). While a lot of the coin
     /// is open the old tick and lot stand for both, and the new ones wait.
     fn apply(&mut self, coin: Coin, mut rules: Rules, old: bool) {
@@ -291,6 +311,7 @@ impl<M: Maker, P: Pulse, K: Keep> Live<M, P, K> {
             }
         }
         self.rig.core.set_rules(coin, rules, old);
+        self.pooled(coin);
     }
 
     fn set_first(&mut self, i: usize, to: (Px, Qty)) {
@@ -348,6 +369,7 @@ where
 
     fn set_out(&mut self, coin: Coin, out: bool) {
         self.rig.core.bot.set_out(coin, out);
+        self.pooled(coin);
     }
 
     fn renew(&mut self, coin: Coin) {
@@ -389,6 +411,10 @@ where
         self.rig.core.bot.heard()
     }
 
+    fn offset(&mut self, ns: i64) {
+        self.rig.hands.dummy_offset(ns);
+    }
+
     fn clock(&mut self, sound: bool, error_ns: Ns) {
         // Over 2 ms of it the hands close the entries themselves, and after two minutes without a word; the print's word of
         // [`crate::sound`] is held here.
@@ -415,6 +441,7 @@ where
     fn past_in(&mut self) {
         self.past_in = true;
         self.hold();
+        self.rig.hands.pool_known();
     }
 
     fn settled(&self) -> bool {

@@ -447,6 +447,19 @@ impl<D: Depth> Bot<D> {
         self.coins.len()
     }
 
+    /// A coin of the traded pool, as a dummy order asks (`bot/hands`): its last print and its least order, $.
+    pub fn pooled(&self, coin: Coin) -> Option<(Px, Usd)> {
+        let c = self.coins.get(usize::from(coin.0))?;
+        (c.rules.traded && !c.rules.foreign && !c.out).then_some((c.last_px, c.rules.min_usd))
+    }
+
+    /// A move of `percent` or more inside the blow window as the sticks read it, as a trigger dummy asks (`bot/hands`): the
+    /// lot side it offers, the reference, the furthest print and the last one. Reads only.
+    pub fn blow_of(&self, coin: Coin, percent: i64) -> Option<(Side, Px, Px, Px)> {
+        let c = self.coins.get(usize::from(coin.0))?;
+        (c.epoch == self.epoch).then(|| c.blow.moved(percent))?
+    }
+
     pub fn holds(&self, coin: Coin) -> bool {
         self.coins
             .get(usize::from(coin.0))

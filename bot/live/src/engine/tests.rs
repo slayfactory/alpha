@@ -285,7 +285,7 @@ fn the_dry_gate_with_the_line_hears_its_prints() {
 
 /// Spec 17's told trade of one coin through the first thread and the dry core, with the prints of a contract our rules never
 /// trade beside it (one a millisecond round the trade) or not: the rows, and the notes as (what, when written).
-fn told(others: bool) -> (Vec<String>, Vec<(String, i64)>) {
+fn told(others: bool, full: bool) -> (Vec<String>, Vec<(String, i64)>) {
     const H: i64 = 60_000_000;
     // (T, coin, price in 1e-5, qty, taker buys)
     let mut tape: Vec<(i64, usize, i64, i64, bool)> = Vec::new();
@@ -339,6 +339,9 @@ fn told(others: bool) -> (Vec<String>, Vec<(String, i64)>) {
     let (_cmds, rx) = sync_channel(4);
     let core = crate::core::Dry::new(2, Default::default(), None);
     let mut engine = Engine::new(sym, core, producer, Arc::default(), rx, 2, false);
+    if full {
+        engine = engine.with_full([1]);
+    }
     let mut rules = Rules::new(1_000, E8 / 10, 5 * E8, true, false, Some(1_000));
     engine.hub.core.rules(Coin(0), rules, false);
     rules.foreign = true;
@@ -370,7 +373,8 @@ fn told(others: bool) -> (Vec<String>, Vec<(String, i64)>) {
             match r {
                 Rec::Note { note, why, at_ns } => notes.push((format!("{note:?} {why:?}"), at_ns)),
                 Rec::Row(row) => rows.push(format!("{row:?}")),
-                Rec::Print(_) | Rec::Risk(_) => {}
+                Rec::Print(p) => assert!(!full || p.coin == 0, "dropped before the core"),
+                Rec::Risk(_) => {}
                 other => rows.push(format!("{other:?}")),
             }
         }
@@ -380,11 +384,18 @@ fn told(others: bool) -> (Vec<String>, Vec<(String, i64)>) {
 
 #[test]
 fn the_contracts_we_never_trade_change_nothing_of_ours() {
-    let (rows, notes) = told(false);
+    // `lines ours` with the contract's prints reaching the core, and `lines full+ours`, where they are dropped before it
+    for full in [false, true] {
+        change_nothing(full);
+    }
+}
+
+fn change_nothing(full: bool) {
+    let (rows, notes) = told(false, full);
     let sends = rows.iter().filter(|l| l.contains("what: Send")).count();
     let exits = rows.iter().filter(|l| l.contains("what: Exit")).count();
     assert!(sends > 0 && exits > 0, "the tape trades: {rows:?}");
-    let (with_rows, with_notes) = told(true);
+    let (with_rows, with_notes) = told(true, full);
     // every send, fill and exit, to the byte
     assert_eq!(with_rows, rows);
     let what = |n: &[(String, i64)]| n.iter().map(|(w, _)| w.clone()).collect::<Vec<_>>();

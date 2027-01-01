@@ -104,6 +104,19 @@ impl Limits {
             && told(self.told_minute, MINUTE) < self.room.minute
     }
 
+    /// Are fewer than `ten_s` orders in the last 10 s and fewer than `minute` in the last minute, ours and as the exchange
+    /// counts them, and no hold on? What the dummies ask (`bot/hands`).
+    pub fn under(&self, now_ms: i64, ten_s: u32, minute: u32) -> bool {
+        let told = |(n, at): (u32, i64), window: i64, most: u32| {
+            n < most || now_ms.saturating_sub(at) >= window
+        };
+        now_ms >= self.held_until
+            && self.count(now_ms, TEN_S, ten_s) < ten_s
+            && self.count(now_ms, MINUTE, minute) < minute
+            && told(self.told_ten, TEN_S, ten_s)
+            && told(self.told_minute, MINUTE, minute)
+    }
+
     /// No entry before `until_ms` (`Heard::Hold`).
     pub fn hold(&mut self, until_ms: i64) {
         self.held_until = self.held_until.max(until_ms);

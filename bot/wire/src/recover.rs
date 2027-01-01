@@ -6,7 +6,7 @@
 //!
 //! The builders write the path with its query; the caller sends it with [`KEY_HEADER`].
 
-use alpha_bot::types::{Coin, Px, Side};
+use alpha_bot::types::{Coin, Px, Qty, Side};
 
 use crate::hear::{read_order, Heard, Hearer, Trade};
 use crate::json::{self, Val};
@@ -21,8 +21,8 @@ pub const KEY_HEADER: &str = "X-MBX-APIKEY";
 const PAGE: u64 = 1_000;
 
 /// The path and its query without the time and the signature: [`stamp`] finishes it, at the moment it is sent.
-fn unsigned(w: &Writer, path: &[u8], out: &mut Vec<u8>, params: impl FnOnce(&mut Fixed<256>)) {
-    let mut query = Fixed::<256>::default();
+fn unsigned(w: &Writer, path: &[u8], out: &mut Vec<u8>, params: impl FnOnce(&mut Fixed<360>)) {
+    let mut query = Fixed::<360>::default();
     params(&mut query);
     if w.windows.other_ms > 0 {
         query.put(b"recvWindow=");
@@ -70,7 +70,7 @@ fn signed(
     path: &[u8],
     now_ms: u64,
     out: &mut Vec<u8>,
-    params: impl FnOnce(&mut Fixed<256>),
+    params: impl FnOnce(&mut Fixed<360>),
 ) {
     unsigned(w, path, out, params);
     stamp(w.account(), now_ms, out);
@@ -178,6 +178,49 @@ pub fn resting_stop(w: &Writer, stop: &RestingStop<'_>, out: &mut Vec<u8>) {
         q.put(b"&triggerPrice=");
         num::put_dec(q, stop.trigger, stop.places);
         q.put(b"&type=STOP_MARKET&workingType=CONTRACT_PRICE&");
+    });
+}
+
+/// A trigger dummy (TK-1129, `dummies.md`): a conditional `STOP` with a limit, `IOC`, priced so that it cannot fill.
+#[derive(Clone, Copy, Debug)]
+pub struct TriggerDummy<'a> {
+    pub symbol: &'a crate::Symbol,
+    /// The position's side: a long is bought when the last price rises to `trigger`.
+    pub side: Side,
+    pub trigger: Px,
+    pub limit: Px,
+    pub qty: Qty,
+    pub price_places: u32,
+    pub qty_places: u32,
+    pub id: ClientId,
+}
+
+/// `POST`: a trigger dummy, by the door and with the signing of the resting stop.
+pub fn trigger_dummy(w: &Writer, d: &TriggerDummy<'_>, out: &mut Vec<u8>) {
+    unsigned(w, b"/fapi/v1/algoOrder", out, |q| {
+        q.put(b"algoType=CONDITIONAL&clientAlgoId=");
+        d.id.put_trigger(q);
+        q.put(match d.side {
+            Side::Long => b"&positionSide=LONG&side=BUY&symbol=",
+            Side::Short => b"&positionSide=SHORT&side=SELL&symbol=",
+        });
+        q.put(d.symbol.as_bytes());
+        q.put(b"&price=");
+        num::put_dec(q, d.limit, d.price_places);
+        q.put(b"&quantity=");
+        num::put_dec(q, d.qty, d.qty_places);
+        q.put(b"&triggerPrice=");
+        num::put_dec(q, d.trigger, d.price_places);
+        q.put(b"&timeInForce=IOC&type=STOP&workingType=CONTRACT_PRICE&");
+    });
+}
+
+/// `DELETE`: one trigger dummy by its id.
+pub fn cancel_trigger_dummy(w: &Writer, id: ClientId, out: &mut Vec<u8>) {
+    unsigned(w, b"/fapi/v1/algoOrder", out, |q| {
+        q.put(b"clientAlgoId=");
+        id.put_trigger(q);
+        q.put(b"&");
     });
 }
 
@@ -330,6 +373,10 @@ impl Hearer {
 
     fn open_order<'a>(&mut self, row: Val<'a>, sink: &mut impl FnMut(Heard<'a>)) -> Option<()> {
         let t = read_order(row)?;
+        // a dummy still on its way is no order of anyone's to wait for
+        if self.dummy(&t) {
+            return Some(());
+        }
         let client: Option<ClientId> = t.client();
         match client.and_then(|c| self.order_of(c)) {
             Some(id) => {

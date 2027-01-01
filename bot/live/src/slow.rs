@@ -12,6 +12,7 @@ use crate::conn::Conn;
 use crate::disk::Word;
 use crate::engine::{Cmd, Shared};
 use crate::http::Client;
+use crate::lines::Socket;
 use crate::pack;
 use crate::parse::fixed;
 use crate::pool::{Pool, Took, READ_EVERY_MS};
@@ -194,6 +195,11 @@ pub fn heard(table: &[Contract]) -> Vec<String> {
     traded.map(|c| c.name.clone()).collect()
 }
 
+/// What the full line asks for: every contract of the table.
+pub fn every(table: &[Contract]) -> Vec<String> {
+    table.iter().map(|c| c.name.clone()).collect()
+}
+
 /// A connection with the raw-trade stream of every name, ready to be read.
 pub fn link(address: &Address, names: &[String]) -> io::Result<Box<Conn>> {
     if names.len() > MAX_STREAMS {
@@ -209,6 +215,12 @@ pub fn link(address: &Address, names: &[String]) -> io::Result<Box<Conn>> {
         address.tls.clone(),
         true,
     )?);
+    subscribe(&mut conn, names)?;
+    Ok(conn)
+}
+
+/// Asks for the raw-trade stream of every name on an open connection to `/public/stream`.
+pub fn subscribe(conn: &mut Conn, names: &[String]) -> io::Result<()> {
     for (i, chunk) in names.chunks(BATCH).enumerate() {
         let params: Vec<String> = chunk
             .iter()
@@ -233,7 +245,7 @@ pub fn link(address: &Address, names: &[String]) -> io::Result<Box<Conn>> {
             return Err(io::Error::other(e));
         }
     }
-    Ok(conn)
+    Ok(())
 }
 
 /// The living list and what the first thread has been told of it.
@@ -291,6 +303,8 @@ pub struct Slow {
     pub contracts: Arc<Mutex<Vec<Contract>>>,
     /// What the connections ask for ([`heard`]).
     pub names: Vec<String>,
+    /// `lines full+ours`: what the first connection asks for instead ([`every`]).
+    pub full: Option<Vec<String>>,
     pub conns: usize,
     pub shared: Arc<Shared>,
     pub cmds: SyncSender<Cmd>,
@@ -304,9 +318,30 @@ pub struct Slow {
 }
 
 impl Slow {
+    /// The slots that ask for ours: all, but the full line's.
+    fn ours_slots(&self) -> u32 {
+        let all = (1 << self.conns) - 1;
+        all & !u32::from(self.full.is_some())
+    }
+
     fn open(&self, slot: usize) -> bool {
-        match link(&self.address, &self.names) {
-            Ok(conn) => self.cmds.send(Cmd::Link { slot, conn }).is_ok(),
+        let full = self.full.as_ref().filter(|_| slot == 0);
+        match link(&self.address, full.unwrap_or(&self.names)) {
+            Ok(conn) => {
+                // before the first thread has the line: the disk thread knows it by the first second written of it
+                match conn.second() {
+                    Ok(sock) => {
+                        let _ = self.disk_names.send(Word::Socket(Socket {
+                            slot: u8::try_from(slot).unwrap_or(u8::MAX),
+                            port: conn.port(),
+                            address: conn.peer(),
+                            sock,
+                        }));
+                    }
+                    Err(e) => eprintln!("connection {slot}: no second handle: {e}"),
+                }
+                self.cmds.send(Cmd::Link { slot, conn }).is_ok()
+            }
             Err(e) => {
                 eprintln!("connection {slot}: {e}");
                 false
@@ -353,34 +388,55 @@ impl Slow {
         }
     }
 
-    /// Reads `exchangeInfo` again; `true` = the connections have a new name to ask for.
-    fn listings(&mut self) -> bool {
+    /// Reads `exchangeInfo` again; a bit for each slot that has a new name to ask for.
+    fn listings(&mut self) -> u32 {
         let new = match list(&self.address) {
             Ok(now) => now,
             Err(e) => {
                 eprintln!("exchangeInfo: {e}");
-                return false;
+                return 0;
             }
         };
-        let (added, changed, names) = match self.contracts.lock() {
+        let (added, changed, names, all, foreign) = match self.contracts.lock() {
             Ok(mut table) => {
                 let (added, changed) = relist(&mut table, new);
-                (added, changed, heard(&table))
+                let first_new = table.len() - added.len();
+                let foreign: Vec<u16> = (0u16..)
+                    .zip(table.iter())
+                    .skip(first_new)
+                    .filter(|(_, c)| !c.crypto)
+                    .map(|(i, _)| i)
+                    .collect();
+                let all = self.full.as_ref().map(|_| every(&table));
+                (added, changed, heard(&table), all, foreign)
             }
-            Err(_) => return false,
+            Err(_) => return 0,
         };
         for name in &added {
             eprintln!("new listing {name}");
             let _ = self.cmds.send(Cmd::Coin(name.as_bytes().to_vec()));
             let _ = self.disk_names.send(Word::Coin(name.clone()));
         }
+        // after the new coins have their places
+        if self.full.is_some() {
+            for coin in foreign {
+                let _ = self.cmds.send(Cmd::Foreign(alpha_bot::types::Coin(coin)));
+            }
+        }
         if changed {
             // after the new coins have their places
             self.shared.listed.fetch_add(1, Relaxed);
         }
-        let grew = names != self.names;
+        let mut renew = 0;
+        if names != self.names {
+            renew |= self.ours_slots();
+        }
         self.names = names;
-        grew
+        if all != self.full {
+            renew |= 1;
+        }
+        self.full = all;
+        renew
     }
 
     /// The exchange's time, ns.
@@ -584,16 +640,19 @@ impl Slow {
                 self.pack();
                 self.ticks();
             }
-            let mut anew = false;
+            let mut anew = 0;
             if list_at.elapsed() > LIST_EVERY {
                 list_at = Instant::now();
                 anew = self.listings();
                 self.take_list();
             }
             self.wake();
-            anew |= self.settle();
-            if anew {
-                self.shared.want.fetch_or((1 << self.conns) - 1, Relaxed);
+            // the living list changes what is ours: the full line's list stands
+            if self.settle() {
+                anew |= self.ours_slots();
+            }
+            if anew != 0 {
+                self.shared.want.fetch_or(anew, Relaxed);
             }
             std::thread::sleep(Duration::from_millis(100));
         }
@@ -733,6 +792,7 @@ mod tests {
         let slow = Slow {
             address,
             names: super::heard(&contracts),
+            full: None,
             contracts: Arc::new(Mutex::new(contracts)),
             conns: 2,
             shared,

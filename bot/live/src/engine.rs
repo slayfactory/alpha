@@ -10,6 +10,7 @@ use crate::conn::{Conn, Stamp};
 use crate::core::{LiveCore, Sink};
 use crate::ids::{Ids, Seen};
 use crate::line::{Line, Waiting};
+use crate::lines::{self, LineSec, Tally};
 use crate::parse::{self, Parsed, Symbols, MAX_COINS};
 use crate::ring::Producer;
 use crate::sound::Sound;
@@ -17,6 +18,8 @@ use crate::trades::Row;
 use alpha_bot::coin::Rules;
 use alpha_bot::size::Risk;
 use alpha_bot::types::{Act, Coin, Event, Note, Out, Print, Px, Timed, Why as WhyNot, NS_IN_MS};
+use alpha_bot_hands::dummy::Shot;
+use alpha_bot_hands::trigger::TrigShot;
 use alpha_bot_hands::Trouble;
 use alpha_bot_hands::CLOCK_NS;
 use alpha_bot_net::probe;
@@ -150,6 +153,8 @@ pub enum Rec {
     Print(PrintRec),
     /// A send, a fill or a closed piece.
     Row(Row),
+    /// What one line of the feed brought in one second.
+    Line(LineSec),
     /// No word on any connection: every one is being replaced.
     Deaf {
         secs: i64,
@@ -208,6 +213,16 @@ pub enum Rec {
         on: bool,
         at_ns: i64,
     },
+    /// A line of the record of dummies.
+    Dummy {
+        shot: Shot,
+        at_ns: i64,
+    },
+    /// A line of the record of trigger dummies, or its send.
+    Trigger {
+        shot: TrigShot,
+        at_ns: i64,
+    },
     /// The core asked what the account holds: the simulator keeps no account, so nothing answers.
     PositionAsked {
         coin: u16,
@@ -228,6 +243,8 @@ pub enum Cmd {
     },
     /// A new listing: it takes the next index of the table.
     Coin(Vec<u8>),
+    /// `lines full+ours`: a new listing our rules never trade.
+    Foreign(Coin),
     Rules {
         coin: Coin,
         rules: Rules,
@@ -270,6 +287,14 @@ struct Hub<C> {
     out: Out,
     ring: Producer<Rec>,
     shared: Arc<Shared>,
+    /// Each slot's second; the second being counted, and where it ends on the exchange's scale, ns.
+    tally: Box<[Tally]>,
+    sec: i64,
+    sec_end: i64,
+    /// `lines full+ours`: slot 0 hears every contract.
+    full: bool,
+    /// Coins whose prints are dropped before the core: heard on the full line only.
+    off: Box<[bool]>,
 }
 
 /// The thread's log as the hands write it.
@@ -297,6 +322,14 @@ impl Sink for Ring<'_> {
 
     fn alarm(&mut self, what: Trouble, at: i64) {
         self.push(Rec::Alarm { what, at_ns: at });
+    }
+
+    fn dummy(&mut self, shot: Shot, at: i64) {
+        self.push(Rec::Dummy { shot, at_ns: at });
+    }
+
+    fn trigger(&mut self, shot: TrigShot, at: i64) {
+        self.push(Rec::Trigger { shot, at_ns: at });
     }
 
     fn listed(&mut self, coin: Coin, ms: i64, on: bool, at: i64) {
@@ -399,6 +432,14 @@ impl<C: LiveCore> Hub<C> {
             Parsed::Other => return false,
         };
         probe::mark(probe::PARSED);
+        let road = stamp.rx_ns + self.shared.offset_ns.load(Relaxed);
+        let road = road.saturating_sub(t.t_ms.saturating_mul(NS_IN_MS));
+        if let Some(n) = self.tally.get_mut(usize::from(slot)) {
+            n.print(lines::us(road), lines::us(stamp.got_ns - stamp.rx_ns));
+        }
+        if self.off.get(usize::from(t.coin)) == Some(&true) {
+            return true;
+        }
         let Some(c) = self.coins.get_mut(usize::from(t.coin)) else {
             return true;
         };
@@ -410,6 +451,9 @@ impl<C: LiveCore> Hub<C> {
             Seen::New { gap } => (u32::try_from(gap).unwrap_or(u32::MAX), false),
             Seen::Late => (0, true),
         };
+        if let Some(n) = self.tally.get_mut(usize::from(slot)) {
+            n.first();
+        }
         let mut opened = false;
         if gap > 0 {
             if c.open == 0 {
@@ -682,6 +726,11 @@ impl<C: LiveCore> Engine<C> {
                 out: Out::default(),
                 ring,
                 shared,
+                tally: (0..conns).map(|_| Tally::default()).collect(),
+                sec: 0,
+                sec_end: 0,
+                full: false,
+                off: vec![false; MAX_COINS].into_boxed_slice(),
             },
             links: (0..conns).map(|_| Link::default()).collect(),
             cmds,
@@ -722,7 +771,42 @@ impl<C: LiveCore> Engine<C> {
         self
     }
 
+    /// `lines full+ours`: slot 0 hears every contract, and the prints of `off` (those that are not ours) are dropped before the
+    /// core.
+    pub fn with_full(mut self, off: impl IntoIterator<Item = u16>) -> Engine<C> {
+        self.hub.full = true;
+        for coin in off {
+            if let Some(o) = self.hub.off.get_mut(usize::from(coin)) {
+                *o = true;
+            }
+        }
+        self
+    }
+
+    /// Each line's second to the record; `at` is on the exchange's scale, in the second that begins.
+    fn second(&mut self, at: i64) {
+        let first_all = self.hub.tally.iter().map(Tally::firsts).sum();
+        let mut slot = 0u8;
+        for (n, l) in self.hub.tally.iter_mut().zip(&self.links) {
+            let port = l.now.as_ref().map_or(0, |c| c.port());
+            let full = self.hub.full && slot == 0;
+            if let Some(r) = n.take(self.hub.sec, slot, full, port, first_all) {
+                if !self.hub.ring.push(Rec::Line(r)) {
+                    self.hub.shared.ring_lost.fetch_add(1, Relaxed);
+                }
+            }
+            slot = slot.wrapping_add(1);
+        }
+        self.hub.sec = at.div_euclid(1_000_000_000);
+        self.hub.sec_end = (self.hub.sec + 1) * 1_000_000_000;
+    }
+
     fn link_event(hub: &mut Hub<C>, slot: usize, what: LinkWhat, now: i64) {
+        if !matches!(what, LinkWhat::Up) {
+            if let Some(n) = hub.tally.get_mut(slot) {
+                n.change();
+            }
+        }
         let at_ns = now + hub.shared.offset_ns.load(Relaxed);
         hub.push(Rec::Link {
             slot: slot as u8,
@@ -739,6 +823,11 @@ impl<C: LiveCore> Engine<C> {
                     self.hub.core.coin(Coin(i), &name);
                 }
             }
+            Cmd::Foreign(coin) => {
+                if let Some(o) = self.hub.off.get_mut(usize::from(coin.0)) {
+                    *o = self.hub.full;
+                }
+            }
             Cmd::Rules { coin, rules, old } => self.hub.core.rules(coin, rules, old),
             Cmd::PastIn => self.hub.core.past_in(),
             Cmd::Closes {
@@ -746,7 +835,9 @@ impl<C: LiveCore> Engine<C> {
                 now_ms,
                 closes,
             } => self.hub.core.past_closes(coin, now_ms, &closes),
-            Cmd::Link { slot, conn } => {
+            Cmd::Link { slot, mut conn } => {
+                // what the subscriptions' wait read is no second's
+                conn.take_read();
                 let now = now_ns();
                 if let Some(l) = self.links.get_mut(slot) {
                     if l.now.is_none() {
@@ -771,15 +862,19 @@ impl<C: LiveCore> Engine<C> {
             (true, None) if self.leaving.len() < self.leaving.capacity() => {
                 self.leaving.push(coin.0)
             }
-            // it never left the feed: what it knows of its prints stands
-            (false, Some(at)) => {
-                self.leaving.swap_remove(at);
-            }
-            (false, None) => {
-                self.hub.core.renew(coin);
-                self.hub.holed.retain(|&c| c != coin.0);
-                if let Some(c) = self.hub.coins.get_mut(usize::from(coin.0)) {
-                    *c = CoinFeed::default();
+            (false, at) => {
+                if let Some(at) = at {
+                    self.leaving.swap_remove(at);
+                }
+                let off = self.hub.off.get_mut(usize::from(coin.0));
+                let dropped = off.is_some_and(std::mem::take);
+                // one that never left the feed, and whose prints were not dropped, keeps what it knows of them
+                if at.is_none() || dropped {
+                    self.hub.core.renew(coin);
+                    self.hub.holed.retain(|&c| c != coin.0);
+                    if let Some(c) = self.hub.coins.get_mut(usize::from(coin.0)) {
+                        *c = CoinFeed::default();
+                    }
                 }
             }
             _ => {}
@@ -792,11 +887,23 @@ impl<C: LiveCore> Engine<C> {
             return;
         }
         let core = &self.hub.core;
+        let (full, off, holed) = (self.hub.full, &mut self.hub.off, &mut self.hub.holed);
+        let coins = &mut self.hub.coins;
         if let Ok(mut freed) = self.hub.shared.freed.lock() {
             self.leaving.retain(|&c| {
                 let stays = core.busy(Coin(c)) || freed.len() == freed.capacity();
                 if !stays {
                     freed.push(c);
+                    // the full line goes on hearing it: dropped from here on, its open gap with it
+                    if full {
+                        if let Some(o) = off.get_mut(usize::from(c)) {
+                            *o = true;
+                        }
+                        holed.retain(|&h| h != c);
+                        if let Some(feed) = coins.get_mut(usize::from(c)) {
+                            feed.open = 0;
+                        }
+                    }
                 }
                 stays
             });
@@ -805,6 +912,8 @@ impl<C: LiveCore> Engine<C> {
 
     /// The clock's gate, by the feed's word and the offset's age.
     fn judge_clock(&mut self, now: i64) {
+        let offset = self.hub.shared.offset_ns.load(Relaxed);
+        self.hub.core.offset(offset);
         if self.hub.shared.rtt_limit_ns.load(Relaxed) > 0 {
             let offset_at = self.hub.shared.offset_at_ns.load(Relaxed);
             let error = self.hub.shared.clock_error_ns.load(Relaxed);
@@ -842,6 +951,10 @@ impl<C: LiveCore> Engine<C> {
     pub fn step(&mut self) -> bool {
         while let Ok(cmd) = self.cmds.try_recv() {
             self.command(cmd);
+        }
+        if self.hub.sec_end == 0 {
+            // the first turn: nothing is counted yet, the second is named
+            self.second(now_ns() + self.hub.shared.offset_ns.load(Relaxed));
         }
         let mut any = false;
         for (slot, link) in self.links.iter_mut().enumerate() {
@@ -892,6 +1005,9 @@ impl<C: LiveCore> Engine<C> {
                 any = true;
                 link.heard_ns = now_ns();
                 self.word_ns = link.heard_ns;
+                if let (Some(c), Some(n)) = (link.now.as_mut(), hub.tally.get_mut(slot)) {
+                    n.bytes(c.take_read());
+                }
             }
             if let Some(e) = lost {
                 link.now = link.next.take();
@@ -902,6 +1018,9 @@ impl<C: LiveCore> Engine<C> {
         self.hub.core.wall_read(mono_ns());
         let now = now_ns();
         let at = now + self.hub.shared.offset_ns.load(Relaxed);
+        if at >= self.hub.sec_end {
+            self.second(at);
+        }
         any |= self.hub.release(now);
         self.hub.due(at);
         any |= self.hub.turn(at);
@@ -1007,6 +1126,8 @@ impl<C: LiveCore> Engine<C> {
                 }
             }
         }
+        // the last second, begun and not ended
+        self.second(now_ns() + self.hub.shared.offset_ns.load(Relaxed));
         self.hub
             .shared
             .engine_cpu_ns
