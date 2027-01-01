@@ -6,14 +6,17 @@
 
 use crate::address::Address;
 use crate::clock::now_ns;
+use crate::clock::DAY_MS;
 use crate::conn::Conn;
 use crate::engine::{Cmd, Shared};
+use crate::pack;
 use crate::parse::fixed;
 use crate::sound::{keep, Trip};
 use alpha_bot::types::{usd_of, Px, Qty, Usd, E8};
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::io;
+use std::path::PathBuf;
 use std::sync::atomic::Ordering::Relaxed;
 use std::sync::mpsc::{Sender, SyncSender};
 use std::sync::{Arc, Mutex};
@@ -227,6 +230,8 @@ pub struct Slow {
     pub disk_names: Sender<String>,
     /// The offset in use, by the round trip it was read on.
     pub best: Cell<Option<Trip>>,
+    /// The record's directory.
+    pub record: PathBuf,
 }
 
 impl Slow {
@@ -305,6 +310,16 @@ impl Slow {
         !added.is_empty()
     }
 
+    /// A day of sends a call, so that the clock and the connections are not kept waiting.
+    fn pack(&self) {
+        let today = now_ns().div_euclid(DAY_MS * 1_000_000);
+        match pack::one_old_day(&self.record, today) {
+            Ok(Some(file)) => eprintln!("packed {}", file.display()),
+            Ok(None) => {}
+            Err(e) => eprintln!("sends not packed: {e}"),
+        }
+    }
+
     /// Until `shared.stop` or `until`.
     pub fn run(mut self, until: Option<Instant>) {
         self.clock();
@@ -327,6 +342,7 @@ impl Slow {
             if clock_at.elapsed() > Duration::from_secs(60) {
                 clock_at = Instant::now();
                 self.clock();
+                self.pack();
             }
             if list_at.elapsed() > LIST_EVERY {
                 list_at = Instant::now();

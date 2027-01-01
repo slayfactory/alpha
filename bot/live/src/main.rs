@@ -523,6 +523,7 @@ fn drive<C: LiveCore + Send + 'static>(
         cmds: cmd_tx,
         disk_names: name_tx,
         best: Default::default(),
+        record: dir.clone(),
     };
     let stopper = shared.clone();
     let until = minutes.map(|m| Instant::now() + Duration::from_secs(60 * m));
