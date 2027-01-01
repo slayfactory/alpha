@@ -1042,7 +1042,13 @@ fn a_disk_filled_with_a_lot_open(name: &str) -> (OnDiskWorld, std::path::PathBuf
     let h = w.open_the_lot();
     assert!(w.held(), "{:?}", w.orders());
     disk_turns(&mut w);
-    std::os::unix::fs::symlink("/dev/full", dir.join("state.tmp")).unwrap();
+    // the disk's thread may be between the file's making and its renaming this instant: tried until the name is free
+    let full = dir.join("state.tmp");
+    let linked = (0..1_000).any(|_| {
+        std::thread::sleep(Duration::from_millis(1));
+        std::os::unix::fs::symlink("/dev/full", &full).is_ok()
+    });
+    assert!(linked, "the state's new file never free");
     w.end_the_trade(h);
     disk_turns(&mut w);
     assert!(!w.held(), "the lot is closed");
