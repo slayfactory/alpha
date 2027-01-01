@@ -1,0 +1,25 @@
+kind	range	row	side	month	fall_usd	fall_pct	bad_pct	risk_reward	usd	usd_pct	lots	won_pct
+row	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	all	-	35.7	7.14	8.15	2.00	2622.9	524.6	1061.8	58.4
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	all	202608	28.6	5.71	-	1.88	719.9	144.0	318.0	60.5
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	all	202609	31.6	6.33	-	1.84	517.7	103.5	269.2	55.6
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	all	202610	28.4	5.68	-	2.39	790.2	158.0	243.2	56.8
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	all	202611	17.8	3.57	-	2.56	417.2	83.4	100.0	65.8
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	all	202612	35.7	7.14	-	1.47	178.0	35.6	131.2	56.2
+row	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	long	-	32.1	6.42	7.47	2.01	1703.0	340.6	614.8	59.5
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	long	202608	23.4	4.68	-	2.03	573.4	114.7	210.0	61.1
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	long	202609	29.2	5.84	-	1.68	305.8	61.2	174.2	55.7
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	long	202610	31.8	6.35	-	2.67	505.0	101.0	123.2	59.4
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	long	202611	9.9	1.98	-	2.34	210.7	42.1	50.0	69.5
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	long	202612	27.5	5.50	-	1.46	108.1	21.6	57.2	57.2
+row	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	short	-	26.1	5.23	6.51	1.97	919.9	184.0	447.0	56.8
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	short	202608	16.7	3.33	-	1.51	146.5	29.3	108.0	59.3
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	short	202609	18.8	3.76	-	2.22	211.9	42.4	95.0	55.5
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	short	202610	26.1	5.23	-	2.09	285.2	57.0	120.0	54.2
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	short	202611	13.8	2.76	-	2.79	206.5	41.3	50.0	62.0
+month	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	short	202612	16.3	3.27	-	1.44	69.9	14.0	74.0	55.4
+worst	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	1	CYSUSDT	1	2026-09-05 11:36:30	order 377 $	-17.1 $
+worst	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	2	POWERUSDT	1	2026-12-10 21:26:22	order 310 $	-15.7 $
+worst	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	3	LSKUSDT	-1	2026-09-13 07:33:16	order 270 $	-13.5 $
+worst	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	4	MITOUSDT	1	2026-08-22 09:11:24	order 208 $	-12.8 $
+worst	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	5	BULLAUSDT	-1	2026-09-05 06:59:14	order 336 $	-10.5 $
+extra	2026-08-01_2026-12-18 one deposit	V 4,4 [send]	10	2382.3	2382.9	500	7.1445
