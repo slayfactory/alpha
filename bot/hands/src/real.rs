@@ -285,8 +285,11 @@ impl crate::link::Maker for Maker {
 pub struct Disk {
     states: SyncSender<State>,
     well: Arc<AtomicBool>,
-    /// The names the file is written with.
+    /// The names the file is written with; held while the file is written.
     names: Arc<Mutex<Coins>>,
+    dir: PathBuf,
+    /// The last write is done: the thread writes no older state over it.
+    closed: Arc<AtomicBool>,
 }
 
 impl Disk {
@@ -296,6 +299,8 @@ impl Disk {
         let tell = well.clone();
         let names = Arc::new(Mutex::new(coins));
         let coins = names.clone();
+        let closed = Arc::new(AtomicBool::new(false));
+        let (over, own) = (closed.clone(), dir.clone());
         thread::Builder::new()
             .name("bot-state".into())
             .spawn(move || {
@@ -305,7 +310,10 @@ impl Disk {
                     }
                     // a failed write is tried again with the next change
                     let coins = coins.lock().unwrap_or_else(PoisonError::into_inner);
-                    let written = state::save(&dir, &state, &coins);
+                    if over.load(Ordering::Relaxed) {
+                        break;
+                    }
+                    let written = state::save(&own, &state, &coins);
                     if let Err(e) = &written {
                         say!("ALARM: the state is not on disk: {e}");
                     }
@@ -316,7 +324,16 @@ impl Disk {
             states: give,
             well,
             names,
+            dir,
+            closed,
         })
+    }
+
+    /// The state written at the end, after any write of the thread under way; the thread writes nothing after it.
+    pub fn last(&self, state: &State) -> std::io::Result<()> {
+        let coins = self.names.lock().unwrap_or_else(PoisonError::into_inner);
+        self.closed.store(true, Ordering::Relaxed);
+        state::save_through(&self.dir, "state.last.tmp", state, &coins)
     }
 
     /// The list of coins has changed: a new listing has its name in the file before anything of it is.

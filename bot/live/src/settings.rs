@@ -4,8 +4,7 @@
 use crate::address::{Address, Host};
 use alpha_bot::size;
 use alpha_bot::types::{Usd, E8};
-use rustls::pki_types::CertificateDer;
-use rustls::{ClientConfig, RootCertStore};
+use rustls::ClientConfig;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -160,17 +159,7 @@ impl Settings {
             return crate::http::tls_config().map_err(|e| e.to_string());
         };
         let der = std::fs::read(path).map_err(|e| format!("root_cert: {e}"))?;
-        let mut roots = RootCertStore::empty();
-        roots
-            .add(CertificateDer::from(der))
-            .map_err(|e| format!("root_cert: {e}"))?;
-        let provider = Arc::new(rustls::crypto::ring::default_provider());
-        let config = ClientConfig::builder_with_provider(provider)
-            .with_safe_default_protocol_versions()
-            .map_err(|e| e.to_string())?
-            .with_root_certificates(roots)
-            .with_no_client_auth();
-        Ok(Arc::new(config))
+        alpha_bot_net::http::tls_trusting(der).map_err(|e| format!("root_cert: {e}"))
     }
 
     pub fn address(&self, tls: Arc<ClientConfig>) -> Address {

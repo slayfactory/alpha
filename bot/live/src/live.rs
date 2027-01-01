@@ -13,7 +13,7 @@ use alpha_bot_hands::link::Maker;
 use alpha_bot_hands::pulse::Pulse;
 use alpha_bot_hands::real;
 use alpha_bot_hands::rig::{Record, Rig};
-use alpha_bot_hands::state::{self, State};
+use alpha_bot_hands::state::State;
 use alpha_bot_hands::{Hands, Tick, Trouble};
 use alpha_bot_net::clock::mono_ns;
 use alpha_bot_wire::send::urgent;
@@ -56,16 +56,12 @@ pub trait Keep: Send {
 /// The state file of a directory, written by a thread of its own.
 pub struct OnDisk {
     disk: real::Disk,
-    dir: PathBuf,
-    coins: Coins,
 }
 
 impl OnDisk {
     pub fn new(dir: PathBuf, coins: Coins) -> io::Result<OnDisk> {
         Ok(OnDisk {
-            disk: real::Disk::start(dir.clone(), coins.clone())?,
-            dir,
-            coins,
+            disk: real::Disk::start(dir, coins)?,
         })
     }
 }
@@ -80,12 +76,11 @@ impl Keep for OnDisk {
     }
 
     fn listed(&mut self, coins: &Coins) {
-        self.coins = coins.clone();
         self.disk.coins(coins);
     }
 
     fn last(&mut self, state: &State) -> io::Result<()> {
-        state::save(&self.dir, state, &self.coins)
+        self.disk.last(state)
     }
 }
 
