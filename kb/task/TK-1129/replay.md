@@ -92,4 +92,29 @@ On srv: `bash bot/replay/day.sh <alpha-bot-replay> DATE` (env `REC` = the record
 
 **Exits are held to bounds** (they are not counted in step (a)): a take or a stop's limit at its own level (`ref:`, `ext:`, the fill) in a ms where the tape met it, a market exit at the price of its ms; name 9 = sold before the news of the fill and the engine at exactly 8 ms; name 12 = the last piece within 150 ms.
 
-SPOILS
+### Spoils (`alpha-bot-replay spoil`, the three days replayed again with `ref:`/`ext:`; 28.12 / 14.04 / 04.12)
+
+Unspoiled: replay beside engine 0 / 1 (TRUUSDT) / 0 unexplained; the live record 0 / 0 on all three; the rows as the stored ones, flags apart.
+
+Reported unexplained, every send (26 / 47 / 55): all 9 refusal words (54 of 55 beside the engine on 04.12); no send made all day under a silence each 15 min, a hole line a coin, «no coin open» each minute; no `Sized` line, sent ten times, sent half (with `--money`). First lot never closed and every later send refused `NoRoom` (24 / 33 / 26 sends): 25 / 34 / 25 lines unexplained, one of them the lot itself; on 04.12 two of the 26 are cleared because our replay's own lots fill the 500 $. Sends equal to the backtest's made while down / warming up: 7/6, 2/2, 43/35. Found on every lot (LYNUSDT on 04.12 apart): all sold 1 ms after the fill, exits 1 / 5 / 20 / 200 ms late and 5 ms early (1 ms and 20 ms: one lot missed on 14.04), stop 0.2 / 0.5 / 2 % farther and 0.5 % nearer, price 0.2 % / 1 % worse.
+
+**Still not found** (not found of all; $ = the whole sale value of the lot's rows that moved, not a loss):
+
+| spoil | not found | worst $ | why it passes |
+|---|---|---|---|
+| send ms shifted | 1 of 26 / 3 of 47 / 2 of 55 | - | `on2` / `on5` rows (name 7), LYNUSDT (6) |
+| send coins /2, x2 | 15 / 25 / 36 | - | unfilled sends: only one side has a size |
+| send gone or doubled | 0 / 1 (ONUSDT) / 1 (LYNUSDT) | - | a true room or LYN reason remains |
+| fill ms | 0 / 0 / 1 of 19 (LYNUSDT) | - | the engine has no LYN row |
+| one exit row's price ±1 step | 6 of 20 / 15 of 40 / 9 of 35 | one step | within a step of the level or of the ms's market price |
+| one exit row's ms ±1 - 50 | up to 2 of 20 / 6 of 40 / 5 of 35 | 0 (price unchanged) | the same price was met in that ms too, inside names 9 / 12 |
+| exit coins /2, gone | 0 / 0 / 1 | - | LYNUSDT: no engine row |
+| a lot of LYNUSDT, any spoil | 0 / 0 / 1 of 19 | 219 | the engine has no LYN row |
+| lot's send marked `noroom` | 6 of 11 / 4 of 22 / 1 of 19 | 376 / 339 / 219 | our replay's lots really fill the 500 $ |
+| live price ±1 step beside the engine | 0 / 1 / 1 | one step | name 7 and LYN; found beside the replay |
+| live size /2 beside the engine | 1 / 4 / 2 | - | names 7 and 13; found beside the replay |
+
+**Made record of 28 December, `day.sh` end to end** (measured, 18 s at a load of 7): the send taken out and the price moved found; hour 17 down, 8 of 27 sends not listened to, 29 %: the day does not count; lot rows equal.
+
+**The real record of 31 December** (read only; the archive is not out, so «our replay» = the program's own lot rows with each send's blow added, no store): 13 sends from the start, 13 equal, 33 of 33 lot rows equal; the 27 refusals it logged after the start have nothing to stand beside there. **For the first real day:** 7 of them are `Blind` by a claimed hole (C98, XVS, FLUX, TAU, SKL, FIDA). No archive file can show the program's lost ids without its own prints around them, so wherever our replay sends there, or refuses with another word, the line is unexplained and step (a) stops on it.
+
