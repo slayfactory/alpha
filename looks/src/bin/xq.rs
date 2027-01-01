@@ -6,6 +6,8 @@
 //! as STAND sells it at market: the lot's own stop on the exchange, standing from 35 ms after the fill.
 //! `xq limitstop MIN_MS AT BASE STAND DIR` - BASE with each lot whose stop print came later than fill + MIN_MS leaving as STAND leaves it,
 //! the limit at the stop included: the lot's own limit stop on the exchange (`queue-exact.md`); `-1` = standing from the fill.
+//! `xq standing limit|market AT BASE STAND DIR` - every stopped lot leaves as STAND leaves it: the exchange's stop is in place from the
+//! entry's send + 4 ms, before any lot of an entry that arrives at 4 ms or later can stop.
 //! `xq crowd TICKS DIR SENDS... -- TABLE...` - version 4's sends: prints of the coin in [send, send + 10 ms); each TABLE's
 //! version 4 lots cut into thirds of that count (`DIR/c1`, `c2`, `c3`), the thirds' bounds from the sends.
 
@@ -166,6 +168,9 @@ fn main() -> Result<()> {
         }
         ["stop35", at0, base, stand, dir] => {
             stop35(at0, base, stand, Path::new(dir), (STAND_MS, false))
+        }
+        ["standing", how @ ("limit" | "market"), at0, base, stand, dir] => {
+            stop35(at0, base, stand, Path::new(dir), (-1, *how == "limit"))
         }
         ["limitstop", after, at0, base, stand, dir] => {
             stop35(at0, base, stand, Path::new(dir), (after.parse()?, true))

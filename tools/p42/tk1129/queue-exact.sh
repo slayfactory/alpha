@@ -112,7 +112,7 @@ splice2() {
     for m in $S/ctx2/*; do k=${m##*/}; awk -F'\t' 'NR==FNR{c[$1]=1; next} FNR==1 || ($2 in c)' $coins $S/ctx-db/$k/windows.tsv > $m/windows.tsv; done
     CTX=$S/ctx2 OUT=$S/part2 pass 2
     for p in $GRIDS; do
-      for f in fills.tsv blow-orders.tsv fills-parts.tsv rr-lots.tsv; do
+      for f in fills.tsv blow-orders.tsv fills-parts.tsv rr-lots.tsv macd-shape.tsv; do
         [ -f $S/pass1/p$p/$f ] || continue
         awk -F'\t' 'NR==FNR{c[$1]=1; next} FNR==1{at=0; for(i=1;i<=NF;i++) if($i=="coin") at=i; if(!at){print "no coin column: " FILENAME > "/dev/stderr"; exit 1}; seen++; if(seen==1) print; next} seen==1{if(!($at in c)) print; next} {print}' $coins $S/pass1/p$p/$f $S/part2/pass2/p$p/$f > $S/pass2/p$p/$f
       done
@@ -143,7 +143,10 @@ judge() { # <k>
   look() { $LOOK bounce-grid --stage crossed --dir $N --from $FROM --to $TO --runs $S/pass$1/p0 $S/pass$1/p500 $S/pass$1/p250 $S/pass$1/p750 --cell $cells --tape $TICKS --out $O "${@:2}"; }
   look $1 --books $S/books > $O/look.log 2>&1 || { tail -5 $O/look.log; exit 1; }
   local blind=$(awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) if($i=="beyond_no_picture") at=i; next} {n+=$at} END{print n+0}' $O/counts.tsv)
-  if [ $blind != 0 ]; then
+  # `3811` (the first print, item 4) has sends in hours no stored book holds: counted and said, not fetched
+  local need=$(awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) if($i=="beyond_no_picture") at=i; next} $1!="3811"{n+=$at} END{print n+0}' $O/counts.tsv)
+  [ $blind = 0 ] || echo "judge $R ${M:-all}: sends beyond a print without a picture: $blind, outside 3811: $need"
+  if [ $need != 0 ]; then
     echo "judge $R ${M:-all}: $blind sends beyond a print have no picture, warming"
     # the moments of the coin-hours the store lacks alone
     find $S/books -mindepth 2 -name '*.*' -printf '%P\n' | sed 's/\.[a-z]*$//' | sort -u > $O/have.txt
@@ -180,7 +183,11 @@ new_moments() { # <exits|sends> in $V: the lines the stored runs' lists of this 
   local d old=
   for d in $SEEN; do [ ! -f $d/$1.tsv ] || old="$old $d/$1.tsv"; done
   { head -1 $1.tsv; comm -23 <(tail -n +2 $1.tsv | sort -u) <(cat $old | sort -u); } > $1.new.tsv
-  echo "$1: $(($(wc -l < $1.new.tsv) - 1)) new moments of $(($(wc -l < $1.tsv) - 1))"
+  # and of those the ones in a coin-hour the store lacks
+  find $S/books -mindepth 2 -name '*.*' -printf '%P\n' | sed 's/\.[a-z]*$//' | sort -u > have.txt
+  TZ=UTC awk -F'\t' 'NR==FNR{h[$0]=1; next} FNR==1{print; next} !(($1 "/" strftime("%Y-%m-%d-%H", int($2/1000))) in h)' have.txt $1.new.tsv > $1.hours.tsv
+  mv $1.hours.tsv $1.new.tsv
+  echo "$1: $(($(wc -l < $1.new.tsv) - 1)) moments in hours the store lacks, of $(($(wc -l < $1.tsv) - 1))"
 }
 walk() {
   local s=$(date +%s) p x pids=
@@ -195,11 +202,17 @@ walk() {
   wall warm; s=$(date +%s)
   $LOOK assembly --range $N $FROM $TO $V 0 0 0 --variants $(variants) --gaps --no-crossing-ok --tape $TICKS --out $V/gaps > gaps.log 2>&1 || { tail -5 gaps.log; exit 1; }
   wall gaps; s=$(date +%s)
+  # the new cells alone are walked; the charge pool's lots (cell 1504, nine tenths of the fills) are the stored walk's rows
+  local mine= c stored=
+  for c in $POSTCELLS; do mine=$mine${mine:+,}8${c:1}; done
+  for c in $SEEN; do [ ! -f $c/walk.tsv ] || { stored=$c/walk.tsv; break; }; done
   for p in $GRIDS; do
-    $WALK book walk --beyond-after --fills in/p$p/fills.tsv --store store --stored-only $TAPE \
+    $WALK book walk --beyond-after --fills in/p$p/fills.tsv --cells $mine --store store --stored-only $TAPE \
       --stop-at ${STOPS:-0,4,6,8,11,16,100,104,106,108,111,116} --ticks $TICKS --signal "$SIGNAL" \
       --grid-mo $GRIDMO --threads ${WALK_THREADS:-2} --out walk-p$p.tsv > walk-p$p.summary 2> walk-p$p.err &
     pids="$pids $!"
+    # a walk holds 2 GB and more: two grids at a time
+    [ $(echo $pids | wc -w) -lt ${WALK_PAR:-2} ] || { for x in $pids; do wait $x || { tail -n 5 walk-p*.err; exit 1; }; done; pids=; }
   done
   for x in $pids; do wait $x || { tail -n 5 walk-p*.err; exit 1; }; done
   head -1 walk-p0.tsv > walk.tsv
@@ -207,6 +220,8 @@ walk() {
     [ "$(head -1 walk-p$p.tsv)" = "$(head -1 walk.tsv)" ] || { echo "walk headers differ: p$p"; exit 1; }
     tail -n +2 walk-p$p.tsv >> walk.tsv; rm walk-p$p.tsv
   done
+  [ "$(head -1 $stored)" = "$(head -1 walk.tsv)" ] || { echo "walk headers differ: stored $stored"; exit 1; }
+  awk -F'\t' 'FNR>1 && $2=="1504"' $stored >> walk.tsv
   wc -l walk.tsv; wall walk
 }
 quotes() {
@@ -237,6 +252,8 @@ dump() {
   done <<<"${DUMPS:-$'4 8504:8704 e4x4\n8 8511:8711 e11x8\n4 8511:8711 e11x4\n8 8504:8704 e4x8\n8 8516:8716 e16x8'}"
   for x in $pids; do wait $x; done
 }
+# the passes of `queue-exact-year.sh` leave the post stages to `queue-exact-post.sh` (`POSTNOW=1`): the walk needs memory of its own
+if [ "${1:-}" = news ] && [ -z "${POSTNOW:-}" ]; then echo "post left to queue-exact-post.sh: $R ${M:-all}"; exit 0; fi
 for STAGE in "$@"; do
   case $STAGE in
     pass*) pass ${STAGE#pass}; echo ${STAGE#pass} > $S/last ;;
