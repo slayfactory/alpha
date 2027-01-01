@@ -3,6 +3,9 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+use crate::chart::{self, jobs, AFTER_MS, BEFORE_MS, WARM_MS};
+use crate::tape::joined;
+
 use crate::report::{day_ms, Folder, State};
 use crate::run::DAY_MS;
 use crate::{report, Days};
@@ -484,4 +487,138 @@ fn a_compared_day_marks_the_trades_the_backtest_has() {
         .collect();
     assert!(bt.contains(&("AAAUSDT".into(), true.into())));
     assert!(bt.contains(&("BUSDT".into(), false.into())));
+}
+
+/// Prints every 100 ms from before the warm-up to after the window, ids in a row.
+fn prints(send: i64) -> Vec<(u64, crate::tape::Print)> {
+    let from = send - BEFORE_MS - WARM_MS;
+    (0..(BEFORE_MS + WARM_MS + AFTER_MS) / 100 + 10)
+        .map(|i| {
+            let print = crate::tape::Print {
+                ms: from + i * 100,
+                px: 200_000_000 + (i % 40) * 10_000,
+                qty: 500_000_000,
+                sell: i % 2 == 0,
+            };
+            (u64::try_from(i).unwrap(), print)
+        })
+        .collect()
+}
+
+/// A compared day whose backtest has `engine` and whose comparison gives `down` as the reason of `COINUSDT`'s send.
+fn compared_day(name: &str, engine: &str, send: i64) -> Days {
+    let d = dir(name);
+    let day = d.join("2027-01-01");
+    std::fs::create_dir_all(&day).unwrap();
+    let live = format!(
+        "== live vs engine\nnot listening: 1\n  down: 1\n    COINUSDT long ms {send} price 2.0\n\nSTEP (a) HOLDS\n"
+    );
+    add(&day, "live.txt", &live);
+    add(&day, "bot.tsv", "");
+    add(&day, "engine.tsv", engine);
+    Days::read(&d)
+}
+
+#[test]
+fn a_chart_with_both_trades_says_their_differences_in_each_order() {
+    let send = DAY + 3_600_000;
+    let mut run = crate::Run::default();
+    lot("COINUSDT", send).lines().for_each(|l| run.row(l));
+    // the backtest: 250 coins at 2, filled 3 ms sooner, all sold at 2.04
+    let engine = [
+        row(
+            "COINUSDT",
+            1,
+            "send",
+            send,
+            "2.00000000",
+            "250.00000000",
+            send,
+        ),
+        row(
+            "COINUSDT",
+            1,
+            "fill",
+            send + 2,
+            "2.00000000",
+            "250.00000000",
+            send,
+        ),
+        row(
+            "COINUSDT",
+            1,
+            "exit",
+            send + 30,
+            "2.04000000",
+            "250.00000000",
+            send,
+        ),
+    ]
+    .concat();
+    let days = compared_day("both", &engine, send);
+    let jobs = jobs("live", &run, &days);
+    assert_eq!(jobs.len(), 1);
+    let (p, gaps) = joined(&prints(send));
+    let j = chart::file(&jobs[0], &p, &gaps, send + 600_000);
+    assert_eq!(j["bot"]["buys"][0][0], send + 5);
+    assert_eq!(j["bot"]["sales"][0][2], "тейк");
+    assert_eq!(j["bt"]["sales"][0][1], 2.04);
+    assert_eq!(j["diff"]["in_ms"], 3);
+    assert_eq!(j["diff"]["out_ms"], -10);
+    // -2 $ of the bot's 200 $ order, +10 $ of the backtest's 500 $
+    assert_eq!(j["diff"]["bot"], -1.0);
+    assert_eq!(j["diff"]["bt"], 2.0);
+    assert!(j["h"]["v"].as_array().unwrap().len() > 400);
+    assert!(j["gaps"].as_array().unwrap().is_empty());
+}
+
+#[test]
+fn a_chart_of_one_side_carries_its_reason() {
+    let send = DAY + 3_600_000;
+    let mut run = crate::Run::default();
+    lot("COINUSDT", send).lines().for_each(|l| run.row(l));
+    // the day is not compared: the bot's trade alone, no word of a backtest
+    let alone = jobs("live", &run, &Days::default());
+    let (p, gaps) = joined(&prints(send));
+    let j = chart::file(&alone[0], &p, &gaps, send + 600_000);
+    assert_eq!(j["compared"], false);
+    assert!(j["bt"].is_null() && j["why"].is_null() && j["diff"].is_null());
+    // the backtest's trade while the bot was down
+    let engine = lot("COINUSDT", send);
+    let days = compared_day("one", &engine, send);
+    let only = jobs("live", &crate::Run::default(), &days);
+    assert_eq!(only.len(), 1);
+    let j = chart::file(&only[0], &p, &gaps, send + 600_000);
+    assert!(j["bot"].is_null());
+    assert_eq!(j["why"], "бот был выключен");
+    // and the day's row names it, to be opened
+    let page = report(&crate::Run::default(), None, true, 100.0, send, &days);
+    assert_eq!(page["days"][0]["bt_only"][0]["c"], only[0].name());
+    // the bot's trade the backtest does not have
+    let days = compared_day("theirs", "", send);
+    let mine = jobs("live", &run, &days);
+    assert_eq!(mine[0].why.as_deref(), Some("бот был выключен"));
+}
+
+#[test]
+fn a_window_with_a_hole_says_where() {
+    let send = DAY + 3_600_000;
+    let mut run = crate::Run::default();
+    lot("COINUSDT", send).lines().for_each(|l| run.row(l));
+    let mut rows = prints(send);
+    let (a, b) = (send + 1_000, send + 9_000);
+    rows.retain(|r| r.1.ms <= a || r.1.ms >= b);
+    let (p, gaps) = joined(&rows);
+    assert_eq!(gaps, vec![(a, b)]);
+    let jobs = jobs("live", &run, &Days::default());
+    let j = chart::file(&jobs[0], &p, &gaps, send + 600_000);
+    assert_eq!(j["gaps"][0][1], b);
+    let ms: i64 = j["t"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_i64().unwrap())
+        .sum();
+    // the deltas add up to the last print inside the window
+    assert_eq!(ms + j["from"].as_i64().unwrap(), send + AFTER_MS);
 }

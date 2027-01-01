@@ -2,9 +2,12 @@
 //! «Бот» reads it. Only whole lines are read: a half written one waits for its end. Nothing is guessed: a line that does not
 //! parse is left out.
 
+pub mod chart;
 pub mod follow;
+pub mod maker;
 pub mod report;
 pub mod run;
+pub mod tape;
 
 pub use report::{report, Days};
 pub use run::Run;

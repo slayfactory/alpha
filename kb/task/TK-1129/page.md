@@ -9,7 +9,7 @@ Since `fa96d8ee0` (owner: «С дашборда воду прибери»; live,
 | what | where |
 |---|---|
 | reader | `looks/botpage` (`alpha-botpage`): a run folder -> one JSON; tests `looks/botpage/src/tests.rs` |
-| unit on srv | `bot-page` (`tools/p42/tk1129/page/bot-page.service`, enabled): nice 10, CPUWeight 50, MemoryMax 300M |
+| unit on srv | `bot-page` (`tools/p42/tk1129/page/bot-page.service`, enabled): nice 10, CPUWeight 50, MemoryMax 1G |
 | its folder | `/root/bot-page/`: binary, `run/` (pulled from Tokyo by `bot-read`, read only), `cmp/` |
 | JSON | `/data/pages/ml/data/bot-run/{dry,tokyo,live}.json`, written by rename |
 | page | `tools/p42/tk1129/page/bot.html`; stage / publish / way back: `stage.sh` |
@@ -26,6 +26,22 @@ Tokyo `drill/` and `leave/` are pulled and not shown. The bot's machine gets not
   `tools/p42/tk1125/macd_site/index.html` on this branch.
 - A compared day: `ln -s <day.sh's OUT> /root/bot-page/cmp/<dry|tokyo|live>/<DATE>`; it is marked «предварительно» until a
   file `/root/bot-page/cmp/<source>/<DATE>.final` exists. Linked now: `dry/2026-12-31` -> `/root/tk1129-gt/day31-cmp`.
+
+## A trade's chart
+
+A click on a trade (or a link `bot.html#t=<name>`) opens it as the block «Сделки» does. The drawing code of `index.html` is
+**copied** into `bot.html`, not shared: there it is bound to the books' own state (resting orders, MACD settings, the third
+book's breaks), and `index.html` is republished by another chain and had to stay as it is.
+
+- One file a trade, `data/bot-run/charts/<source>/<send ms>-<L|S>-<coin>.json`, made by the reader in its own thread: the
+  prints of 60 s before the send to 180 s after the last sale, the MACD 12 / 104 / 42 on 0.25-s bars by the bot core's
+  `alpha_bot::bars` (1 040 s of warm-up), both trades' marks, the differences, the holes (a jump of the aggregate ids).
+- Prints: a tick store that holds the day (`--store`), else the public `aggTrades` asked from srv by `curl`, no key, one page
+  in 3 s (a sixth of the address's weight), 10 min let be after 429 / 418, kept in `--tape`, asked for once.
+- A busy coin takes minutes: BICOUSDT's window was ~100 pages, ≈ 5 min at that pace. Till then the chart says so.
+- The backtest's trades the bot does not have open from the compared day's row. Before the comparison the bot's trade alone
+  and «бектест будет после архива дня»; when `cmp/<source>/<DATE>` is linked the same file gets both, no hand work.
+- Each result is % of its own order, before commission.
 
 ## How the numbers are counted
 

@@ -21,6 +21,15 @@ for f in "$P"/*; do
   case $n in index.html | bot.html | stage*) ;; *) ln -s "$f" "$T/$n" ;; esac
 done
 cp "$S/bot.html" "$T/bot.html"
+# a reader beside the live one (`data/bot-run-stage`) feeds the staged page
+if [ -d "$P/data/bot-run-stage" ] && [ "${2:-}" != publish ]; then
+  rm "$T/data"
+  mkdir "$T/data"
+  for f in "$P/data"/*; do
+    [ "${f##*/}" = bot-run ] || ln -s "$f" "$T/data/${f##*/}"
+  done
+  ln -s "$P/data/bot-run-stage" "$T/data/bot-run"
+fi
 if grep -qF 'href="bot.html"' "$P/index.html"; then
   cp "$P/index.html" "$T/index.html"
 else

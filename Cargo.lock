@@ -130,7 +130,9 @@ dependencies = [
 name = "alpha-botpage"
 version = "0.1.0"
 dependencies = [
+ "alpha",
  "alpha-bot",
+ "chrono",
  "serde_json",
  "sitecount",
 ]

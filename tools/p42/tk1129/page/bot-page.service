@@ -1,16 +1,17 @@
 # TK-1129: the page «Бот» on srv. Pulls the Tokyo machine's run folders by a key that can only read them, reads them and the
-# check without money on srv, writes the page's JSON. No key of the exchange, asks the exchange nothing.
+# check without money on srv, writes the page's JSON. No key of the exchange; of the exchange it asks only the public
+# aggTrades of a trade's window, once, for its chart.
 [Unit]
 Description=bot page: pull and read the bot's files
 After=network-online.target
 
 [Service]
-ExecStart=/root/bot-page/alpha-botpage --srv /root/tk1129-dry --run /root/bot-page/run --out /data/pages/ml/data/bot-run --cmp /root/bot-page/cmp --pull bot@18.178.158.100:/ --key /root/.ssh/bot-read
+ExecStart=/root/bot-page/alpha-botpage --srv /root/tk1129-dry --run /root/bot-page/run --out /data/pages/ml/data/bot-run --cmp /root/bot-page/cmp --tape /root/bot-page/tape --store /data/p42-tk599/tick-store,/dev/shm/tk1125-day31/store --pull bot@18.178.158.100:/ --key /root/.ssh/bot-read
 Restart=always
 RestartSec=3
 Nice=10
 CPUWeight=50
-MemoryMax=300M
+MemoryMax=1G
 
 [Install]
 WantedBy=multi-user.target

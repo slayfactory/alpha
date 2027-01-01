@@ -20,6 +20,12 @@ pub struct Lot {
     pub long: bool,
     pub send_ms: i64,
     pub sent: bool,
+    /// The entry's limit price, 1e-8, and what it asked for, px(1e-8) x coins(1e-8).
+    pub limit: i64,
+    pub ordered: i128,
+    /// `(ms, px, coins)` of each buy and `(ms, px, coins, flags)` of each closed piece, 1e-8.
+    pub buys: Vec<(i64, i64, i64)>,
+    pub sales: Vec<(i64, i64, i64, String)>,
     /// Coins bought, 1e-8; what they cost, px(1e-8) x coins(1e-8).
     pub filled: i128,
     pub cost: i128,
@@ -165,11 +171,15 @@ impl Run {
                 ..Lot::default()
             });
         match *kind {
-            "send" => lot.sent = true,
+            "send" => {
+                (lot.sent, lot.limit) = (true, px);
+                lot.ordered = i128::from(px) * i128::from(qty);
+            }
             "fill" => {
                 if lot.filled == 0 {
                     (lot.first_px, lot.first_ms) = (px, ms);
                 }
+                lot.buys.push((ms, px, qty));
                 lot.filled += i128::from(qty);
                 lot.cost += i128::from(px) * i128::from(qty);
                 lot.last_ms = lot.last_ms.max(ms);
@@ -180,6 +190,7 @@ impl Run {
                 lot.net += i128::from(usd);
                 lot.last_ms = lot.last_ms.max(ms);
                 lot.how.insert((*flags).to_string());
+                lot.sales.push((ms, px, qty, (*flags).to_string()));
             }
             // of a lot with coins this is a take or a stop that did not fill
             "unfilled" | "refused" | "held" => lot.missed = lot.filled == 0,

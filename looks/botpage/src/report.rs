@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use serde_json::{json, Value};
 use sitecount::count::{count, falls, Piece};
 
+use crate::chart;
 use crate::follow::{dated, Follow};
 use crate::run::{Lot, Run, DAY_MS, E8};
 
@@ -125,7 +126,70 @@ pub struct Day {
     /// The replay of the bot's core over the day: which sends the sends' count means.
     lots: BTreeMap<(i64, String, bool), Lot>,
     /// The backtest's own lots of the day (the engine's rows): the day's $.
-    engine: BTreeMap<(i64, String, bool), Lot>,
+    pub(crate) engine: BTreeMap<(i64, String, bool), Lot>,
+    /// `(coin, long, send ms) -> why` of the sends of one side alone, «live vs engine».
+    why: BTreeMap<(String, bool, i64), String>,
+}
+
+impl Day {
+    /// Why a send of one side has no pair, in a man's words.
+    pub(crate) fn why(&self, key: &(i64, String, bool)) -> String {
+        self.why
+            .get(&(key.1.clone(), key.2, key.0))
+            .map_or_else(|| "причина не названа".to_string(), |w| reason(w))
+    }
+}
+
+/// A reason of the comparison, in a man's words.
+fn reason(why: &str) -> String {
+    const KNOWN: [(&str, &str); 14] = [
+        ("down", "бот был выключен"),
+        ("warm-up", "бот прогревался после запуска"),
+        ("hole proven", "у бота был пробел в ленте"),
+        ("lost prints", "бот потерял сделки этой монеты"),
+        ("silence", "биржа молчала"),
+        ("240 minutes", "монета ещё не в списке после запуска"),
+        ("no room", "не было свободных денег"),
+        ("live never trades", "бот не торгует эту монету"),
+        ("no whole day", "у монеты нет целого дня истории"),
+        ("busy", "по монете уже была открыта сделка"),
+        ("the live core refused it", "бот отказался от входа"),
+        ("refusals differ", "бот отказался от входа"),
+        ("only the backtest", "причина не названа"),
+        ("only live", "бектест эту заявку не отправил"),
+    ];
+    let known = KNOWN.iter().find(|k| why.starts_with(k.0));
+    // the comparison's own word stays beside ours where ours does not say it all
+    match known {
+        Some(k) if why.contains(':') => format!("{} ({why})", k.1),
+        Some(k) => k.1.to_string(),
+        None => why.to_string(),
+    }
+}
+
+/// `(coin, long, send ms) -> reason` of the items of «== live vs engine».
+fn reasons(text: &str) -> BTreeMap<(String, bool, i64), String> {
+    let mut out = BTreeMap::new();
+    let mut why = "";
+    let section = text
+        .lines()
+        .skip_while(|l| *l != "== live vs engine")
+        .skip(1)
+        .take_while(|l| !l.starts_with("== "));
+    for line in section {
+        if let Some(item) = line.strip_prefix("    ") {
+            let mut f = item.split_whitespace();
+            let (Some(coin), Some(side), Some("ms"), Some(Ok(ms))) =
+                (f.next(), f.next(), f.next(), f.next().map(str::parse))
+            else {
+                continue;
+            };
+            out.insert((coin.to_string(), side == "long", ms), why.to_string());
+        } else if let Some(head) = line.strip_prefix("  ") {
+            why = head.rsplit_once(": ").map_or(head, |h| h.0);
+        }
+    }
+    out
 }
 
 /// The compared days: folders `DATE/` with `live.txt`, `bot.tsv` and `engine.tsv`; `DATE.final` beside one = its numbers are checked.
@@ -172,19 +236,23 @@ impl Days {
                 sends,
                 lots: lots(&replay),
                 engine: lots(&engine),
+                why: reasons(&text),
             });
         }
         days.sort_by(|a, b| b.date.cmp(&a.date));
         Days(days)
     }
 
+    /// The compared day of a send.
+    pub(crate) fn day(&self, send_ms: i64) -> Option<&Day> {
+        self.0
+            .iter()
+            .find(|d| send_ms >= d.day_ms && send_ms < d.day_ms + DAY_MS)
+    }
+
     /// Does the backtest have the send of this lot? `None` = the day is not compared.
     fn has(&self, key: &(i64, String, bool)) -> Option<bool> {
-        let day = self
-            .0
-            .iter()
-            .find(|d| key.0 >= d.day_ms && key.0 < d.day_ms + DAY_MS)?;
-        Some(day.lots.get(key).is_some_and(|l| l.sent))
+        Some(self.day(key.0)?.lots.get(key).is_some_and(|l| l.sent))
     }
 }
 
@@ -268,6 +336,7 @@ fn trade(key: &(i64, String, bool), lot: &Lot, net: Option<f64>, how: &str, days
         net,
         json: json!({
             "coin": lot.coin, "long": lot.long,
+            "c": known.then(|| chart::name(key.0, &lot.coin, lot.long)),
             "in_ms": known.then_some(lot.first_ms), "out_ms": lot.last_ms,
             "in_px": known.then(|| price(lot.entry_px() / E8)), "out_px": exit,
             "usd": known.then(|| cents(lot.usd_in())), "fee": fee, "net": net.map(cents),
@@ -322,6 +391,7 @@ pub fn report(
                 |(_, cost)| dollars(cost),
             );
             open.push(json!({
+                "c": chart::name(key.0, &lot.coin, lot.long),
                 "coin": lot.coin, "long": lot.long, "px": price(px), "usd": cents(coins),
                 "stop": run.stop(lot).map(price), "since_ms": lot.first_ms,
                 "taken": done.map(cents),
@@ -429,10 +499,19 @@ fn compared(run: &Run, day: &Day) -> Value {
         }
     }
     let [bt_sends, bot_sends, equal, named, unexplained] = day.sends;
+    // the backtest's trades the bot does not have: they open from the day
+    let bt_only: Vec<Value> = day
+        .engine
+        .iter()
+        .filter(|(k, l)| l.filled > 0 && run.lots.get(k).is_none_or(|m| m.filled == 0))
+        .map(|(k, l)| {
+            json!({"c": chart::name(k.0, &l.coin, l.long), "coin": l.coin, "long": l.long, "ms": l.first_ms})
+        })
+        .collect();
     json!({
         "date": day.date, "preliminary": day.preliminary, "ran_minutes": day.ran_minutes,
         "bot_sends": bot_sends, "bt_sends": bt_sends, "equal": equal, "named": named,
-        "unexplained": unexplained,
+        "unexplained": unexplained, "bt_only": bt_only,
         "bot_usd": cents(sum(&run.lots)), "bt_usd": cents(sum(&day.engine)),
         "both": both, "both_bot_usd": cents(bot), "both_bt_usd": cents(bt),
     })

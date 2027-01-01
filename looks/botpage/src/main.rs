@@ -3,13 +3,18 @@
 //! `--srv DIR` the check without money at full size (read only); `--run DIR` the Tokyo machine's run folders (`dry/`, `live/`),
 //! filled by `--pull user@host:/` with `--key FILE` when given; `--cmp DIR` the compared days (`dry/DATE/`, `tokyo/DATE/`,
 //! `live/DATE/`); `--out DIR` beside the page; `--every SEC`; `--once` = one round.
+//! The trades' chart files (`--out`/charts) are made from `--store A,B` tick stores, else from the exchange's public
+//! `aggTrades`, kept in `--tape DIR`.
 
 use std::collections::BTreeMap;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use alpha_botpage::chart::{jobs, Job};
+use alpha_botpage::maker::Maker;
 use alpha_botpage::report::Folder;
 use alpha_botpage::{report, Days};
 use serde_json::{json, Value};
@@ -74,6 +79,7 @@ struct Source {
     money: bool,
     pulled: bool,
     folder: Option<Folder>,
+    charts: Vec<Job>,
 }
 
 impl Source {
@@ -85,9 +91,11 @@ impl Source {
             let start = if self.money { LIVE_USD } else { FULL_USD };
             let state = folder.state();
             let days = Days::read(&cmp.join(self.name));
+            self.charts = jobs(self.name, &folder.run, &days);
             report(&folder.run, state.as_ref(), self.money, start, now, &days)
         } else {
             self.folder = None;
+            self.charts.clear();
             json!({"absent": true, "generated_ms": now, "money": self.money})
         };
         if let Some(o) = out.as_object_mut().filter(|_| self.pulled) {
@@ -136,7 +144,16 @@ fn run() -> Result<(), String> {
         money,
         pulled,
         folder: None,
+        charts: Vec::new(),
     });
+    let todo = Arc::new(Mutex::new(Vec::new()));
+    if !once {
+        let tape = path("--tape")?;
+        let stores = args
+            .get("--store")
+            .map_or_else(Vec::new, |s| s.split(',').map(PathBuf::from).collect());
+        Maker::new(out.join("charts"), tape, stores).spawn(Arc::clone(&todo));
+    }
     let mut pulled_ms = None;
     loop {
         if let Some((from, key)) = from {
@@ -153,6 +170,9 @@ fn run() -> Result<(), String> {
                 }
                 Err(e) => eprintln!("{}: {e}", s.dir.display()),
             }
+        }
+        if let Ok(mut todo) = todo.lock() {
+            *todo = sources.iter().flat_map(|s| s.charts.clone()).collect();
         }
         if once {
             return Ok(());
