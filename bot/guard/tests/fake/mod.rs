@@ -801,13 +801,6 @@ impl Exchange {
                 let rows: Vec<String> = self.names.iter().map(row).collect();
                 (200, format!("[{}]", rows.join(",")))
             }
-            ("GET", "/fapi/v1/leverageBracket") => {
-                let row = |n: &String| {
-                    format!(r#"{{"symbol":"{n}","brackets":[{{"initialLeverage":125}}]}}"#)
-                };
-                let rows: Vec<String> = self.names.iter().map(row).collect();
-                (200, format!("[{}]", rows.join(",")))
-            }
             ("POST", "/fapi/v1/countdownCancelAll") => {
                 let coin = self.coin(&param("symbol")).expect("a symbol");
                 let ms: i64 = param("countdownTime").parse().expect("ms");

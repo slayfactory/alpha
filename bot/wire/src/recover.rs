@@ -209,8 +209,6 @@ pub enum List {
     OpenAlgo,
     /// Each coin's margin mode and leverage.
     SymbolConfig,
-    /// Each coin's leverage brackets.
-    Brackets,
     Trades,
     Positions,
     /// The answer of [`commissions`]: rows mean trades.
@@ -231,7 +229,6 @@ impl Hearer {
                 List::OpenOrders => self.open_order(row, sink),
                 List::OpenAlgo => self.resting(row, sink),
                 List::SymbolConfig => self.mode(row, sink),
-                List::Brackets => self.brackets(row, sink),
                 List::Trades => self.listed_trade(row, sink),
                 // any row is a trade: the caller counts them
                 List::Commissions => Some(()),

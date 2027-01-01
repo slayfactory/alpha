@@ -46,7 +46,7 @@ struct World {
     rest_ok: bool,
     get_ms: i64,
     /// Open orders, trades, positions, commissions.
-    lists: [String; 7],
+    lists: [String; 6],
     /// `Retry-After` of a list that fails, ms.
     retry_ms: i64,
     key: &'static str,
@@ -223,7 +223,6 @@ impl Maker for FakeMaker {
                     List::Commissions => 3,
                     List::OpenAlgo => 4,
                     List::SymbolConfig => 5,
-                    List::Brackets => 6,
                 };
                 Got::List(kind, round, w.lists[at].clone().into_bytes())
             }
@@ -2060,67 +2059,6 @@ fn two_trades_of_one_ms() {
         });
     }
     assert_eq!(told, 2, "each trade once");
-}
-
-/// 16A.26: a coin that is not cross at 10x (or its own maximum where lower) takes no entry, the others do, one word of it. A new
-/// listing is closed until its row is read.
-#[test]
-fn a_coin_with_another_margin_takes_no_entry_and_the_others_do() {
-    let rows = |ada: &str, x: &str| {
-        format!(
-            r#"[{{"symbol":"BTCUSDT","marginType":"CROSSED","leverage":10}},{{"symbol":"ADAUSDT",{ada}}},{{"symbol":"XUSDT",{x}}}]"#
-        )
-    };
-    let max = |ada: i64| {
-        format!(
-            r#"[{{"symbol":"ADAUSDT","brackets":[{{"initialLeverage":{ada}}},{{"initialLeverage":2}}]}}]"#
-        )
-    };
-    let entry = |id, coin| {
-        let Act::Send(o) = order(id, Kind::Entry, 1) else {
-            unreachable!()
-        };
-        Act::Send(Order { coin, ..o })
-    };
-    let blocked = |h: &mut H, id: u32, coin: Coin| {
-        h.calm();
-        h.act(&entry(id, coin));
-        h.answers().iter().any(|a| a.1 == id)
-    };
-    // cross at 5x: the maximum of the coin, then not
-    for (most, row, closed) in [
-        (5, r#""marginType":"CROSSED","leverage":5"#, false),
-        (20, r#""marginType":"CROSSED","leverage":5"#, true),
-        (20, r#""marginType":"ISOLATED","leverage":10"#, true),
-        (20, r#""marginType":"CROSSED","leverage":10"#, false),
-    ] {
-        let mut h = H::new(None, false);
-        h.w.borrow_mut().lists[5] = rows(row, r#""marginType":"CROSSED","leverage":10"#);
-        h.w.borrow_mut().lists[6] = max(most);
-        h.step(200);
-        let modes = h
-            .alarms()
-            .iter()
-            .filter(|a| matches!(a.1, Trouble::Mode(_)))
-            .count();
-        assert_eq!(modes, usize::from(closed), "{row}");
-        assert!(h.open(), "{row}: the others are traded");
-        assert_eq!(
-            h.hands.closed_coins().collect::<Vec<_>>(),
-            if closed { vec![Coin(1)] } else { vec![] },
-        );
-        assert!(!blocked(&mut h, 1, Coin(0)), "{row}: BTC");
-        assert_eq!(blocked(&mut h, 2, Coin(1)), closed, "{row}: ADA");
-        // a new listing: nothing before its row, and its row decides
-        h.w.borrow_mut().lists[5] = "[]".into();
-        assert!(h.hands.set_contract(Coin(2), b"XUSDT", 1_000_000, 100_000));
-        assert!(blocked(&mut h, 3, Coin(2)), "unseen");
-        h.step(200);
-        assert!(blocked(&mut h, 4, Coin(2)), "no row yet");
-        h.w.borrow_mut().lists[5] = rows(row, r#""marginType":"CROSSED","leverage":10"#);
-        h.step(6_000);
-        assert!(!blocked(&mut h, 5, Coin(2)), "its row");
-    }
 }
 
 /// A guard lost and found again: no entry until it has answered, however lately it spoke before.

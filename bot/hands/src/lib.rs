@@ -27,7 +27,6 @@ use alpha_bot_wire::{Account, ClientId, Coins, Heard, Hearer, Limits, Setup, Wri
 pub mod keys;
 pub mod ledger;
 pub mod link;
-mod mode;
 pub mod pulse;
 pub mod real;
 pub mod rig;
@@ -120,7 +119,7 @@ pub enum Trouble {
     Spilt,
     /// The exchange would not take the resting stop of a side held.
     Unguarded(Coin),
-    /// The leverage or the margin mode of this coin (and maybe others) is not what the bot is run with: no entry in them.
+    /// The leverage or the margin mode of this coin is not what the bot is run with: nothing is sent at all.
     Mode(Coin),
 }
 
@@ -289,7 +288,8 @@ struct Desk<M: Maker, P: Pulse> {
     clock_fine: bool,
     /// The monotonic time of the turn.
     turn_at: Ns,
-    mode: mode::Modes,
+    /// The leverage every coin must have; `None` = not looked at.
+    leverage: Option<i64>,
     resting: stops::Resting,
     /// Trades newer than this on the account would not be ours; `None` = asked and clear, or nothing to ask.
     check_since: Option<i64>,
@@ -421,7 +421,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 clock_heard: NEVER,
                 clock_fine: false,
                 turn_at: 0,
-                mode: mode::Modes::new(LEVERAGE),
+                leverage: Some(LEVERAGE),
                 resting: stops::Resting::default(),
                 check_since: (since > 0).then_some(since),
                 refused: false,
@@ -478,16 +478,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         if !self.hearer.set_coin(coin, name, tick, step) {
             return false;
         }
-        let new = self.desk.coins.get(coin).is_none();
-        if !self.desk.coins.set(coin, name, tick, step) {
-            return false;
-        }
-        if new {
-            // its margin is read before its first entry
-            self.desk.mode.unseen(coin);
-            self.desk.account.look_at_mode();
-        }
-        true
+        self.desk.coins.set(coin, name, tick, step)
     }
 
     /// The core numbers its new orders after this.
@@ -542,12 +533,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
 
     /// The leverage every coin must have, cross ([`LEVERAGE`] unless set); `None` = not looked at.
     pub fn leverage(&mut self, leverage: Option<i64>) {
-        self.desk.mode.want(leverage);
-    }
-
-    /// The coins that are not traded because their leverage or margin is another (or, for a new listing, not yet seen).
-    pub fn closed_coins(&self) -> impl Iterator<Item = Coin> + '_ {
-        self.desk.mode.closed()
+        self.desk.leverage = leverage;
     }
 
     /// The turn's last step, once the core has heard all and acted: what rests on the exchange for a dead bot ([`stops`]).
@@ -639,8 +625,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             self.ask_positions(now);
             return;
         }
-        let closed = matches!(act, Act::Send(o) if entry && !self.desk.mode.tradable(o.coin));
-        if closed || entry && !self.open_for_entries(now) {
+        if entry && !self.open_for_entries(now) {
             self.desk.refuse(act, now_ms, BLOCKED);
             return;
         }
@@ -910,7 +895,6 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
                 List::Positions => desk.account.positions_in(),
                 List::OpenAlgo => desk.account.algos_in(),
                 List::SymbolConfig => desk.account.mode_in(),
-                List::Brackets => desk.account.brackets_in(),
                 _ => {}
             }
         }
@@ -919,18 +903,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             return;
         }
         let complete = self.desk.account.complete();
-        if complete {
-            // one word for all that closed by these lists
-            if let Some(coin) = self.desk.mode.newly_closed() {
-                self.desk.tell(Told::Alarm(Trouble::Mode(coin)));
-            }
-        }
         if let Some(asked) = self.desk.account.judge(now.mono) {
             self.judged(asked, now);
-        }
-        // a new listing the lists did not name yet: asked again, the pauses growing
-        if complete && self.desk.mode.waits() {
-            self.desk.account.look_again(now.mono);
         }
         // after the judging, so that the answers are not news against this round
         if complete && self.desk.account.started {
@@ -1201,10 +1175,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         let income = if d.check_since.is_some() { 30 } else { 0 };
         // at the start the conditional orders (the list of open orders does not show them) and the coins' margin are asked too
         let algos = if d.account.started { 0 } else { 45 };
-        let wants_mode = d.account.wants_mode();
-        let mode = if wants_mode { 6 } else { 0 };
         let cost = trades
-            .saturating_add(45 + income + algos + mode)
+            .saturating_add(45 + income + algos)
             .min(WEIGHT_MINUTE);
         let at_ms = now.at.div_euclid(NS_IN_MS);
         if !d.weigh(cost, at_ms) {
@@ -1230,12 +1202,8 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         if !d.account.started {
             recover::open_algo_orders(&d.writer, ms, &mut d.out);
             d.get(List::OpenAlgo, now.mono);
-        }
-        if wants_mode {
             recover::symbol_config(&d.writer, ms, &mut d.out);
             d.get(List::SymbolConfig, now.mono);
-            recover::leverage_brackets(&d.writer, ms, &mut d.out);
-            d.get(List::Brackets, now.mono);
         }
         recover::positions(&d.writer, ms, &mut d.out);
         d.get(List::Positions, now.mono);
@@ -1388,7 +1356,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 self.dirty = true;
                 self.want_position(coin, side);
             }
-            Heard::Resting { .. } | Heard::Mode { .. } | Heard::Max { .. } => {}
+            Heard::Resting { .. } | Heard::Mode { .. } => {}
             Heard::Failed { what, .. } => match what {
                 Setup::Logon => {
                     if let Some(s) = self.seats.get_mut(seat) {
@@ -1492,8 +1460,12 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                     leverage,
                     cross,
                 },
-            ) => self.mode.row(coin, leverage, cross),
-            (List::Brackets, Heard::Max { coin, leverage }) => self.mode.max(coin, leverage),
+            ) => {
+                if self.leverage.is_some_and(|l| l != leverage || !cross) && !self.refused {
+                    self.refused = true;
+                    self.tell(Told::Alarm(Trouble::Mode(coin)));
+                }
+            }
             (List::Positions, Heard::Position(p)) => self.account.position(Held {
                 coin: p.coin,
                 side: p.side,
