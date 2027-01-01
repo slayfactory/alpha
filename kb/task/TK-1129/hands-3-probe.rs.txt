@@ -1,0 +1,1611 @@
+// TK-1129, the verifier's third attacks on `bot/hands` and `bot/guard` @ ab08f2eee (2027-01-01). Not a crate of the repository. Five parts,
+// cut at the lines «//==== <path>»; made time but for loop2. Nothing asserts that the code is right: each tape prints what the made exchange saw.
+//   1. hands3.patch: over `hands2.rs` of hands-2-probe.rs.txt -> bot/hands/tests/hands3.rs (the new interface; the lane of what rests as
+//      `real.rs` has it: one request at a time, stamped when begun, 2 s, the same text once more); part 2 is added to its end
+//   3. whole3.patch: over `whole2.rs` of hands-2-probe.rs.txt -> bot/guard/tests/whole3.rs, beside bot/guard/tests/fake2/mod.rs of this head
+//   4. g3-new.rs: the new tapes of bot/guard/tests/g3.rs (the rest of it and h3, h4, p3, rig3: guard-2-tapes.rs.txt, moved to the new interface)
+//   5. loop2.patch: over bot/hands/tests/loopback.rs of this head -> bot/hands/tests/loop2.rs
+//   cargo test --release -p alpha-bot-hands --test hands3 -- --nocapture --test-threads 2      (n3a_ .. n6m_ = tapes A - M)
+//   cargo test --release -p alpha-bot-guard --test whole3 -- --nocapture --test-threads 3      (w, x = the real lane, y, k_, z_five_held; 5 min)
+//   LOOPBACK_N=200 cargo test --release -p alpha-bot-hands --test loop2 -- --nocapture          (Linux, the loopback's sockets)
+//==== 1 hands3.patch
+--- hands2.rs
++++ hands3.rs
+@@ -39,6 +39,9 @@
+ #[derive(Clone, Copy, Debug, PartialEq)]
+ enum Do {
+     Serve,
++    /// The connection says nothing for 2 s: never arrived, or carried out.
++    Hang,
++    HangTaken,
+     /// Carried out, the answer lost.
+     LostAnswer,
+     /// Never arrived.
+@@ -53,6 +56,8 @@
+     trigger: f64,
+ }
+ struct RestLog {
++    /// Which try of the lane, and how old its stamp was.
++    attempt: u8,
+     ms: i64,
+     post: bool,
+     path: String,
+@@ -60,7 +65,24 @@
+     code: i64,
+ }
+ 
++struct Lane {
++    want: Want,
++    text: String,
++    attempt: u8,
++    arrive: Ns,
++    /// The answer: when, and what; `None` inside = the try failed.
++    end: Option<(Ns, Option<(u16, i64)>)>,
++}
+ struct World {
++    account: Option<&'static Account>,
++    rest_q: VecDeque<(Ns, Want)>,
++    lane: Option<Lane>,
++    rest_ms: i64,
++    /// The longest the lane's queue has been, and the longest wait in it.
++    q_most: usize,
++    q_wait: Ns,
++    /// Weight of what arrived at the exchange: (ms, weight).
++    weight: Vec<(i64, u32)>,
+     /// Placings are answered `NEW`.
+     auto: bool,
+     algos: Vec<Algo>,
+@@ -98,6 +120,13 @@
+ 
+ fn world() -> W {
+     Rc::new(RefCell::new(World {
++        account: None,
++        rest_q: VecDeque::new(),
++        lane: None,
++        rest_ms: -1,
++        q_most: 0,
++        q_wait: 0,
++        weight: Vec::new(),
+         auto: true,
+         algos: Vec::new(),
+         script: Box::new(|_, _, _| Do::Serve),
+@@ -113,7 +142,7 @@
+         net: true,
+         rest_ok: true,
+         get_ms: 10,
+-        lists: std::array::from_fn(|_| "[]".into()),
++        lists: std::array::from_fn(|i| if i == 5 { modes() } else { "[]".into() }),
+         retry_ms: 0,
+         named: Vec::new(),
+         key_fails: false,
+@@ -125,7 +154,76 @@
+     }))
+ }
+ 
++/// Every coin of the tapes, cross at 10x.
++fn modes() -> String {
++    let names = ["BTCUSDT".to_string(), "ADAUSDT".to_string()].into_iter().chain((0..200).map(|i| format!("C{i:03}USDT")));
++    let rows: Vec<String> = names.map(|n| format!(r#"{{"symbol":"{n}","marginType":"CROSSED","leverage":10}}"#)).collect();
++    format!("[{}]", rows.join(","))
++}
++
+ impl World {
++    /// The third thread of `real.rs`: one request at a time, stamped when it is begun; a try that fails goes once more, the same
++    /// text, on a new connection.
++    fn pump(&mut self) -> Option<Got<FakeLink>> {
++        let now = self.now;
++        let road = if self.rest_ms >= 0 { self.rest_ms } else { self.get_ms.min(2_000) };
++        if self.lane.is_none() {
++            let (enq, want) = self.rest_q.pop_front()?;
++            self.q_wait = self.q_wait.max(now - enq);
++            let Want::Rest { path, at_ms, .. } = want else { unreachable!() };
++            let mut bytes = path.as_bytes().to_vec();
++            if path.as_bytes() != alpha_bot_net::skew::PATH.as_bytes() {
++                let at = at_ms + (now - enq) / NS_IN_MS;
++                alpha_bot_wire::recover::stamp(self.account.unwrap(), at as u64, &mut bytes);
++            }
++            self.lane = Some(Lane { want, text: String::from_utf8(bytes).unwrap(), attempt: 1, arrive: now + road * NS_IN_MS / 2, end: None });
++        }
++        let mut lane = self.lane.take()?;
++        let Want::Rest { post, key, .. } = lane.want else { unreachable!() };
++        if lane.end.is_none() && now >= lane.arrive {
++            let ms = now / NS_IN_MS - T0;
++            let what = (self.script)(ms, post, &lane.text);
++            let time = lane.text == alpha_bot_net::skew::PATH;
++            let got = match what {
++                Do::Status(s, c) => (s, c),
++                Do::Lost | Do::Hang => (0, 0),
++                _ if time => (200, now / NS_IN_MS),
++                _ => self.serve(post, &lane.text),
++            };
++            let w = if lane.text.contains("countdown") { 10 } else { 1 };
++            if !matches!(what, Do::Lost | Do::Hang) { self.weight.push((ms, w)); }
++            let short = lane.text.split("&signature=").next().unwrap().to_string();
++            self.rest.push(RestLog { attempt: lane.attempt, ms, post, path: short, status: got.0, code: got.1 });
++            let back = now + road * NS_IN_MS / 2;
++            lane.end = Some(match what {
++                Do::Lost | Do::LostAnswer => (back, None),
++                Do::Hang | Do::HangTaken => (now + 2_000 * NS_IN_MS, None),
++                _ => (back, Some(got)),
++            });
++        }
++        let Some((at, got)) = lane.end.filter(|e| now >= e.0) else {
++            self.lane = Some(lane);
++            return None;
++        };
++        let _ = at;
++        match got {
++            None if lane.attempt == 1 => {
++                // a new connection costs about two roads
++                (lane.attempt, lane.arrive, lane.end) = (2, now + road * 5 / 2 * NS_IN_MS, None);
++                self.lane = Some(lane);
++                None
++            }
++            None => Some(Got::Failed(lane.want, 0)),
++            Some((status, code)) => Some(match status {
++                429 | 418 | 503 => {
++                    let own = match status { 429 => 10_000, 418 => 120_000, _ => 1_000 };
++                    Got::Failed(lane.want, if self.retry_ms > 0 { self.retry_ms } else { own })
++                }
++                _ => Got::Rest { key, post, status, code },
++            }),
++        }
++    }
++
+     /// The exchange's rules of a resting stop, a countdown and a cancel.
+     fn serve(&mut self, post: bool, text: &str) -> (u16, i64) {
+         let (path, query) = text.split_once('?').unwrap();
+@@ -142,6 +240,10 @@
+         if stamp + window < at || stamp > at + 1_000 {
+             return (400, -1021);
+         }
++        if path == "/fapi/v1/algoOpenOrders" {
++            let coin = p("symbol");
++            self.algos.retain(|a| a.coin != coin);
++        }
+         if path != "/fapi/v1/algoOrder" {
+             return (200, 0);
+         }
+@@ -257,9 +359,22 @@
+ struct FakeMaker(W);
+ impl Maker for FakeMaker {
+     type Link = FakeLink;
++    fn signer(&mut self, account: &'static Account) {
++        self.0.borrow_mut().account = Some(account);
++    }
+     fn want(&mut self, what: Want) -> bool {
+         let mut w = self.0.borrow_mut();
+-        let list = usize::from(matches!(what, Want::Get(..) | Want::Rest { .. }));
++        let now = w.now;
++        if matches!(what, Want::Rest { .. }) {
++            if w.rest_q.len() >= 256 {
++                return false;
++            }
++            w.asked.push((now, format!("{what:?}")));
++            w.rest_q.push_back((now, what));
++            w.q_most = w.q_most.max(w.rest_q.len());
++            return true;
++        }
++        let list = usize::from(matches!(what, Want::Get(..)));
+         if w.queue[list].len() >= 64 {
+             return false;
+         }
+@@ -275,6 +390,9 @@
+     fn got(&mut self) -> Option<Got<FakeLink>> {
+         let mut w = self.0.borrow_mut();
+         let now = w.now;
++        if let Some(got) = w.pump() {
++            return Some(got);
++        }
+         let list = (0..2).find(|&i| w.queue[i].front().is_some_and(|j| j.0 <= now))?;
+         let (_, want) = w.queue[list].pop_front()?;
+         Some(match want {
+@@ -311,25 +429,16 @@
+                     List::OpenAlgo => 4,
+                     List::SymbolConfig => 5,
+                 };
+-                Got::List(kind, round, w.lists[at].clone().into_bytes())
+-            }
+-            Want::Rest { post, path, key } => {
+-                let text = String::from_utf8(path.as_bytes().to_vec()).unwrap();
+-                let ms = now / NS_IN_MS - T0;
+-                let what = (w.script)(ms, post, &text);
+-                let (status, code) = match what {
+-                    Do::Status(s, c) => (s, c),
+-                    Do::Lost => (0, 0),
+-                    Do::Serve | Do::LostAnswer => w.serve(post, &text),
+-                };
+-                let lost = matches!(what, Do::Lost | Do::LostAnswer);
+-                let short = text.split("&signature=").next().unwrap().to_string();
+-                w.rest.push(RestLog { ms, post, path: short, status, code });
+-                if lost {
+-                    Got::Failed(want, w.retry_ms)
++                let body = if at == 4 {
++                    let rows: Vec<String> = w.algos.iter().map(|a| format!(r#"{{"symbol":"{}","clientAlgoId":"{}","positionSide":"{}","closePosition":true,"orderType":"STOP_MARKET","algoStatus":"NEW"}}"#, a.coin, a.client, if a.long { "LONG" } else { "SHORT" })).collect();
++                    format!("[{}]", rows.join(","))
+                 } else {
+-                    Got::Rest { key, post, status, code }
+-                }
++                    w.lists[at].clone()
++                };
++                let cost = match kind { List::OpenOrders | List::OpenAlgo => 40, List::Commissions => 30, _ => 5 };
++                let ms = now / NS_IN_MS - T0;
++                w.weight.push((ms, cost));
++                Got::List(kind, round, body.into_bytes())
+             }
+             other => Got::Failed(other, w.retry_ms),
+         })
+@@ -343,8 +452,8 @@
+     }
+     fn beat(&mut self, beat: &[u8]) -> Beat {
+         let mut w = self.0.borrow_mut();
+-        if let Some((_, _, names)) = pulse::read(beat) {
+-            w.named = names.map(<[u8]>::to_vec).collect();
++        if let Some(said) = pulse::read(beat) {
++            w.named = said.names().map(<[u8]>::to_vec).collect();
+         }
+         let now = w.now;
+         w.beats.push(now);
+@@ -591,7 +700,7 @@
+ }
+ 
+ 
+-const OUT: &str = "/root/tk1129-verify-hands/out/hands2.log";
++const OUT: &str = "/root/tk1129-verify-hands3/out/hands3.log";
+ macro_rules! p {
+     ($($t:tt)*) => {{
+         use std::io::Write;
+@@ -1134,7 +1243,8 @@
+         for (trigger, places) in [(123_456_700_000_i64, 1_u32), (1_234_567, 8), (1_234_567_890_123, 8)] {
+             let mut out = Vec::new();
+             let s = recover::RestingStop { symbol: &symbol, side: Side::Short, trigger, places, id: ClientId { start: 1_800_000_000, n: 4_000_000_000 } };
+-            recover::resting_stop(&w, &s, 1_800_000_000_000, &mut out);
++            recover::resting_stop(&w, &s, &mut out);
++            recover::stamp(w.account(), 1_800_000_000_000, &mut out);
+             let t = String::from_utf8(out).unwrap();
+             let q = t.split_once('?').unwrap().1.split("&signature=").next().unwrap();
+             p!("{name} {places}: query {} bytes, whole {}, all {} bytes, ends {:?}", q.len(), q.contains("timestamp=1800000000000") && q.contains(name), t.len(), &q[q.len() - 24..]);
+//==== 2 added to bot/hands/tests/hands3.rs
+
+// ======== third reading: the loop of what rests, as a subject of its own ========
+fn cname(i: usize) -> String { format!("C{i:03}USDT") }
+/// A trade that fills the whole order of coin C`i`; the last price is the fill's.
+fn cfill(h: &H, id: u32, i: usize, side: Side, buy: bool, qty: i64, px: f64, trade: u64) {
+    let t = T0 + h.ms();
+    let ps = if side == Side::Long { "LONG" } else { "SHORT" };
+    h.w.borrow_mut().last.insert(cname(i), px);
+    h.stream(format!(
+        r#"{{"e":"ORDER_TRADE_UPDATE","E":{t},"T":{t},"o":{{"s":"{}","c":"{}","S":"{}","ps":"{ps}","ot":"LIMIT","cp":false,"f":"GTX","q":"{qty}","p":"100","x":"TRADE","X":"FILLED","i":{},"l":"{qty}","z":"{qty}","L":"{px}","T":{t},"t":{trade},"m":true}}}}"#,
+        cname(i), text(RUN, id), if buy { "BUY" } else { "SELL" }, 9_000 + id,
+    ));
+}
+fn copen(h: &mut H, id: u32, i: usize, px: f64, trade: u64) {
+    h.act(&ord(id, i as u16, Side::Long, Kind::Entry, px as i64, 1));
+    h.step(2);
+    cfill(h, id, i, Side::Long, true, 1, px, trade);
+    h.step(1);
+}
+fn cclose(h: &mut H, id: u32, i: usize, px: f64, trade: u64) {
+    h.act(&ord(id, i as u16, Side::Long, Kind::Market, 0, 1));
+    h.step(2);
+    cfill(h, id, i, Side::Long, false, 1, px, trade);
+    h.step(1);
+}
+/// Is an entry of this coin let out now? The order is not followed up.
+fn lets(h: &mut H, id: u32, coin: u16) -> bool {
+    let from = h.n_sent();
+    h.act(&ord(id, coin, Side::Short, Kind::Entry, 100, 1));
+    let out = h.n_sent() > from;
+    if out { h.hands.dead(OrderId(id)); }
+    out
+}
+struct Cover { bare: BTreeMap<(String, bool), i64>, most: BTreeMap<(String, bool), i64>, total: BTreeMap<(String, bool), i64> }
+impl Cover {
+    fn new() -> Cover { Cover { bare: BTreeMap::new(), most: BTreeMap::new(), total: BTreeMap::new() } }
+    fn look(&mut self, h: &H, sides: &[(String, bool)]) {
+        let w = h.w.borrow();
+        for s in sides {
+            if w.algos.iter().any(|a| a.coin == s.0 && a.long == s.1) { self.bare.remove(s); }
+            else {
+                let b = self.bare.entry(s.clone()).or_insert(0); *b += 1;
+                let m = self.most.entry(s.clone()).or_insert(0); *m = (*m).max(*b);
+                *self.total.entry(s.clone()).or_insert(0) += 1;
+            }
+        }
+    }
+}
+fn weigh_minute(h: &H) -> (u32, usize) {
+    // the most in any 60 s, and the number of requests in all
+    let w = h.w.borrow();
+    let most = w.weight.iter().map(|a| w.weight.iter().filter(|b| b.0 >= a.0 && b.0 < a.0 + 60_000).map(|b| b.1).sum()).max().unwrap_or(0);
+    (most, w.weight.len())
+}
+fn kinds(h: &H) -> BTreeMap<String, (i64, u32)> {
+    let mut k: BTreeMap<String, (i64, u32)> = BTreeMap::new();
+    for (ms, a) in h.alarms() { let e = k.entry(format!("{a:?}")).or_insert((ms, 0)); e.1 += 1; }
+    k
+}
+
+/// A. Does it oscillate? Each way in which the exchange and the hands may disagree about one stop.
+#[test]
+fn n3a_oscillate() {
+    p!("== A the loop against one stop, 60 s: requests, bare time, the other side, entries");
+    for (name, which) in [
+        ("sound", 0), ("the first POST taken, its answer hangs", 1), ("the first POST hangs, never arrived", 2), ("each POST taken, its answer hangs, for 20 s", 3),
+        ("-4130 to each POST of the long, for good", 4), ("-4130 to each POST of the long and the cancel-all answers 400, for good", 5),
+        ("each DELETE of one stop answers 400 -1000 for good, after the lot", 6), ("DELETE answers 404 for good, after the lot", 7),
+        ("200 to each POST, but nothing stands", 8), ("-4116 to each POST, nothing stands", 9), ("-2021 for good", 10), ("-2010 for good", 11), ("500 for good", 12), ("502 for 5 s", 13),
+    ] {
+        let mut h = H::start(None, false);
+        h.calm();
+        h.w.borrow_mut().rest_ms = 30;
+        let f = h.hands.floor();
+        // the short of the coin has its stop already
+        open(&mut h, f + 1, Side::Short, 100.0, 3, 1, 5);
+        h.step(1_000);
+        let from = h.ms();
+        h.w.borrow_mut().rest.clear();
+        let n = std::cell::Cell::new(0);
+        script(&h, move |ms, post, path| {
+            let (algo, long) = (path.contains("algoOrder?"), path.contains("positionSide=LONG"));
+            match which {
+                1 if algo && post && long && n.get() == 0 => { n.set(1); Do::HangTaken }
+                2 if algo && post && long && n.get() == 0 => { n.set(1); Do::Hang }
+                3 if algo && post && long && ms < from + 20_000 => Do::HangTaken,
+                4 | 5 if algo && post && long => Do::Status(400, -4130),
+                5 if path.contains("algoOpenOrders") => Do::Status(400, -1000),
+                6 if algo && !post => Do::Status(400, -1000),
+                7 if algo && !post => Do::Status(404, 0),
+                8 if algo && post && long => Do::Status(200, 0),
+                9 if algo && post && long => Do::Status(400, -4116),
+                10 if algo && post && long => Do::Status(400, -2021),
+                11 if algo && post && long => Do::Status(400, -2010),
+                12 if algo && post && long => Do::Status(500, 0),
+                13 if algo && ms < from + 5_000 => Do::Status(502, 0),
+                _ => Do::Serve,
+            }
+        });
+        open(&mut h, f + 2, Side::Long, 100.0, 3, 2, 5);
+        if which == 6 || which == 7 { h.step(500); close(&mut h, f + 3, Side::Long, 101.0, 3, 3, 5); }
+        let sides = [("BTCUSDT".to_string(), true), ("BTCUSDT".to_string(), false)];
+        let mut c = Cover::new();
+        let (mut shut_btc, mut shut_ada) = (0, 0);
+        for k in 0..60_000_u32 {
+            h.step(1);
+            c.look(&h, &sides);
+            if k % 1_000 == 0 {
+                shut_btc += u32::from(!lets(&mut h, f + 100 + k * 2, 0));
+                shut_ada += u32::from(!lets(&mut h, f + 101 + k * 2, 1));
+            }
+        }
+        let n = h.w.borrow().rest.len();
+        p!("{name}: {n} requests {:?}; long bare {} ms in all, {} at once; SHORT bare {} ms in all, {} at once; entries refused, s of 60: this coin {shut_btc}, another {shut_ada}; standing {:?}; alarms {:?}",
+            h.w.borrow().rest.iter().take(7).map(|r| format!("{}{} {}:{}", if r.post { "P" } else { "D" }, if r.path.contains("algoOpen") { "all" } else if r.path.contains("countdown") { "cd" } else if r.path.contains("time?") || r.path.ends_with("time") { "t" } else { "" }, r.status, r.code)).collect::<Vec<_>>(),
+            c.total.get(&sides[0]).unwrap_or(&0), c.most.get(&sides[0]).unwrap_or(&0), c.total.get(&sides[1]).unwrap_or(&0), c.most.get(&sides[1]).unwrap_or(&0), stops(&h), kinds(&h));
+    }
+}
+
+/// B. Does one coin's fault stop the stops of the others? Twenty lots opened within 60 ms.
+#[test]
+fn n3b_starve() {
+    p!("== B twenty lots opened at once: when the last stop of the others stands");
+    for rtt in [10_i64, 60, 150, 300] {
+        for (name, which) in [("sound", 0), ("C000 400 -2010", 1), ("C000 500", 2), ("C000 503", 3), ("C000 hangs each time", 4), ("C000 429 each time", 5), ("one in five hangs", 6), ("C000 -1021 each time", 7)] {
+            let mut h = crowd(40, 5);
+            h.w.borrow_mut().rest_ms = rtt;
+            let mut k = 0_u32;
+            let c0 = std::cell::Cell::new(0_u32);
+            script(&h, move |_, post, path| {
+                let first = path.contains("C000") && path.contains("algoOrder") && post;
+                c0.set(c0.get().wrapping_mul(1_103_515_245).wrapping_add(12_345));
+                match which {
+                    1 if first => Do::Status(400, -2010),
+                    2 if first => Do::Status(500, 0),
+                    3 if first => Do::Status(503, 0),
+                    4 if first => Do::Hang,
+                    5 if first => Do::Status(429, -1003),
+                    6 if c0.get() >> 16 & 0xff < 51 => Do::Hang,
+                    7 if first => Do::Status(400, -1021),
+                    _ => Do::Serve,
+                }
+            });
+            let f = h.hands.floor();
+            for i in 0..20 { copen(&mut h, f + 1 + i, i as usize, 100.0, 1 + u64::from(i)); k += 1; }
+            let from = h.ms();
+            let sides: Vec<_> = (1..20).map(|i| (cname(i), true)).collect();
+            let mut at = None;
+            let mut c = Cover::new();
+            let mut stood: BTreeMap<i64, usize> = BTreeMap::new();
+            let mut shut = [0_u32; 2];
+            for t in 0..60_000_i64 {
+                h.step(1);
+                c.look(&h, &sides);
+                let n = h.w.borrow().algos.len();
+                if [500, 1_000, 2_000, 5_000, 10_000, 30_000].contains(&t) { stood.insert(t, n); }
+                if at.is_none() && sides.iter().all(|s| h.w.borrow().algos.iter().any(|a| a.coin == s.0)) { at = Some(h.ms() - from); }
+                if t % 1_000 == 0 {
+                    shut[0] += u32::from(!lets(&mut h, f + 1_000 + t as u32 * 2, 30));
+                }
+            }
+            let _ = k;
+            let un = h.alarms().iter().filter(|a| matches!(a.1, Trouble::Unguarded(_))).count();
+            p!("rtt {rtt} {name}: the other 19 stand after {at:?} ms (stops standing at {stood:?}); requests {}, queue at most {}, longest wait {} ms; a 31st coin refused {} s of 60; Unguarded {un}, others {:?}",
+                h.w.borrow().rest.len(), h.w.borrow().q_most, h.w.borrow().q_wait / NS_IN_MS, shut[0], kinds(&h).iter().filter(|k| !k.0.contains("Unguarded")).collect::<Vec<_>>());
+        }
+    }
+}
+
+/// C. One lost answer of each kind: when may entries go again?
+#[test]
+fn n3c_one_lost_answer() {
+    p!("== C one answer lost (both tries hang, or are cut), each kind of request, with a lot held, an entry resting");
+    for (what, post, path) in [("the stop's POST", true, "algoOrder?"), ("the stop's DELETE", false, "algoOrder?"), ("the countdown's setting", true, "countdownCancelAll"), ("the time", false, "/fapi/v1/time")] {
+        for (how, hang, taken) in [("hang, never arrived", true, false), ("hang, carried out", true, true), ("cut, never arrived", false, false), ("cut, carried out", false, true)] {
+            let mut h = H::start(None, false);
+            h.calm();
+            h.w.borrow_mut().rest_ms = 30;
+            let n = std::cell::Cell::new(0);
+            script(&h, move |_, p, t| {
+                if p == post && t.contains(path) && n.get() < 2 {
+                    n.set(n.get() + 1);
+                    return match (hang, taken) { (true, false) => Do::Hang, (true, true) => Do::HangTaken, (false, false) => Do::Lost, (false, true) => Do::LostAnswer };
+                }
+                Do::Serve
+            });
+            let f = h.hands.floor();
+            open(&mut h, f + 1, Side::Long, 100.0, 3, 1, 5);
+            h.act(&ord(f + 2, 1, Side::Long, Kind::Entry, 90, 1));
+            h.step(500);
+            if what == "the stop's DELETE" { close(&mut h, f + 3, Side::Long, 101.0, 3, 3, 5); }
+            if what == "the time" { h.skew += 50 * NS_IN_MS; }
+            let (mut last, mut refused) = ([None; 2], [0_u32; 2]);
+            for k in 0..300_u32 {
+                h.step(300);
+                for c in 0..2_u16 {
+                    if !lets(&mut h, f + 100 + k * 2 + u32::from(c), c) { last[usize::from(c)] = Some(h.ms()); refused[usize::from(c)] += 1; }
+                }
+            }
+            p!("{what}, {how}: entries refused BTC {} ms, ADA {} ms in all, the last at {last:?}; standing {:?}; alarms {:?}", refused[0] * 300, refused[1] * 300, stops(&h), kinds(&h));
+        }
+    }
+}
+
+/// D. The address's minute with 20 coins that have a resting entry, and 5 of them a lot, under each answer.
+#[test]
+fn n3d_budget() {
+    p!("== D twenty coins with a resting entry, 5 more held: weight that arrives in the worst 60 s, of 2 400");
+    for (name, st, code, retry) in [("sound", 200_u16, 0_i64, 0_i64), ("400 -1000", 400, -1000, 0), ("400 -1021", 400, -1021, 0), ("401 -2015", 401, -2015, 0), ("403", 403, 0, 0), ("500", 500, 0, 0), ("502", 502, 0, 0), ("504", 504, 0, 0), ("503", 503, 0, 0), ("429, none named", 429, -1003, 0), ("429, 5 s", 429, -1003, 5_000), ("418", 418, -1003, 0)] {
+        for rtt in [10_i64, 60] {
+            let mut h = crowd(40, 5);
+            h.w.borrow_mut().rest_ms = rtt;
+            h.w.borrow_mut().retry_ms = retry;
+            let f = h.hands.floor();
+            for i in 0..5 { copen(&mut h, f + 1 + i, 30 + i as usize, 100.0, 1 + u64::from(i)); }
+            h.step(3_000);
+            let from = h.ms();
+            h.w.borrow_mut().weight.clear();
+            script(&h, move |ms, _, path| if st != 200 && ms < from + 180_000 && !path.contains("v1/time") { Do::Status(st, code) } else { Do::Serve });
+            for i in 0..20 { h.act(&ord(f + 50 + i, i as u16, Side::Long, Kind::Entry, 100, 1)); }
+            // one countdown after another dies in 120 s if it is not set: nothing of ours is told
+            h.skip(180_000);
+            let (most, n) = weigh_minute(&h);
+            let cd = posts(&h, "countdown").len();
+            // the lists: a gap of the stream now
+            let open = h.open();
+            let cut = h.ms();
+            let m = h.w.borrow().asked.len();
+            h.w.borrow_mut().streams.last_mut().unwrap().cut = true;
+            h.skip(70_000);
+            let first = h.w.borrow().asked[m..].iter().find(|a| a.1.starts_with("Get")).map(|a| a.0 / NS_IN_MS - T0 - cut);
+            p!("{name}, rtt {rtt}: worst minute {most}, {n} requests in 180 s ({cd} countdowns), entries open at the end {open}; after a cut of the stream then the lists go out after {first:?} ms; alarms {:?}", kinds(&h).iter().filter(|k| !k.0.contains("Uncounted") && !k.0.contains("Unguarded") && !k.0.contains("Differs")).collect::<Vec<_>>());
+        }
+    }
+}
+
+/// E. The first 10 s after a start with 5 held coins.
+#[test]
+fn n3e_five_held() {
+    p!("== E a start with 5 coins held, as on the disk; each way of the old stops");
+    for (rtt, get) in [(30_i64, 30_i64), (100, 100), (150, 400)] {
+        for (name, old, fails) in [("their old stops stand", 5_usize, 0_i64), ("none stands", 0, 0), ("3 of 5 stand, and one of a coin not held", 6, 0), ("none stands, REST 503 for 5 s", 0, 5_000), ("stand, REST silent for 5 s", 5, -5_000)] {
+            let mut st = State { risk: Default::default(), ledger: Ledger::default(), run: 6, written_ms: T0 - 1_000, mark_ms: T0 - 2_000 };
+            st.ledger.last_id = 40;
+            for i in 0..5 { st.ledger.held[i] = Holding { coin: Coin(i as u16), side: Side::Long, qty: E8, cost: 100 * E8 }; }
+            let mut h = H::new(Some(st), true);
+            h.hands = Hands::new(RUN, account(), many(40), FakeMaker(h.w.clone()), FakePulse(h.w.clone()), Some(st));
+            {
+                let mut w = h.w.borrow_mut();
+                let rows: Vec<String> = (0..5).map(|i| format!(r#"{{"symbol":"{}","positionSide":"LONG","positionAmt":"1","entryPrice":"100","updateTime":{T0}}}"#, cname(i))).collect();
+                w.lists[2] = format!("[{}]", rows.join(","));
+                let which: Vec<usize> = match old { 5 => (0..5).collect(), 6 => vec![0, 1, 2, 9], _ => vec![] };
+                for (n, i) in which.into_iter().enumerate() { w.algos.push(Algo { client: format!("s6-{}", n + 1), coin: cname(i), long: true, trigger: 90.0 }); }
+                w.rest_ms = rtt;
+                w.get_ms = get;
+                w.rest_ok = fails == 0;
+                w.retry_ms = if fails > 0 { 1_000 } else { 0 };
+            }
+            let f = fails.abs();
+            script(&h, move |ms, _, _| if ms < f { if fails > 0 { Do::Status(503, 0) } else { Do::Hang } } else { Do::Serve });
+            let sides: Vec<_> = (0..5).map(|i| (cname(i), true)).collect();
+            let mut c = Cover::new();
+            let (mut firstpulse, mut stood) = (None, None);
+            for _ in 0..10_000 {
+                h.step(1);
+                if fails != 0 && h.ms() == f { h.w.borrow_mut().rest_ok = true; }
+                c.look(&h, &sides);
+                let named = (0..5).filter(|&i| h.named(&cname(i))).count();
+                if firstpulse.is_none() && named > 0 { firstpulse = Some((h.ms(), named)); }
+                if stood.is_none() && h.w.borrow().algos.iter().filter(|a| a.trigger == 90.0).count() >= 5 && c.bare.is_empty() { stood = Some(h.ms()); }
+            }
+            let words = h.words();
+            let w = h.w.borrow();
+            p!("rtt {rtt}, lists {get} ms, {name}: words of the coins at {:?} ms; pulse names them from {firstpulse:?}; all five guarded from {stood:?}; longest bare {} ms; requests {:?}; standing {}; entries open {}; alarms {:?}",
+                words.iter().map(|x| x.0).collect::<std::collections::BTreeSet<_>>(), c.most.values().max().unwrap_or(&0),
+                w.rest.iter().take(8).map(|r| (r.ms, if r.post { "P" } else { "D" }, r.status, r.code)).collect::<Vec<_>>(), w.algos.len(), h.hands.open_for_entries(Tick { at: w.now, mono: w.now }), h.alarms());
+        }
+    }
+}
+
+/// F. 64 held sides and 64 entries on other coins; then one more of each.
+#[test]
+fn n4f_sixty_four() {
+    p!("== F 64 held coins and entries on other coins");
+    for (held, entries) in [(20_usize, 64_usize), (64, 64), (64, 65), (65, 10), (63, 70), (20, 80)] {
+        let mut h = crowd(180, 5);
+        h.w.borrow_mut().guarded = true;
+        h.w.borrow_mut().rest_ms = 5;
+        h.skip(300);
+        let f = h.hands.floor();
+        for i in 0..held as u32 { copen(&mut h, f + 1 + i, i as usize, 100.0, 1 + u64::from(i)); h.skip(250); }
+        h.skip(3_000);
+        let refused = h.answers().iter().filter(|a| matches!(a.2, Said::Rejected { .. })).count();
+        for i in 0..entries as u32 { h.act(&ord(f + 200 + i, (100 + i) as u16, Side::Long, Kind::Entry, 100, 1)); h.skip(250); }
+        h.skip(5_000);
+        let bare: Vec<usize> = (0..held).filter(|&i| !h.w.borrow().algos.iter().any(|a| a.coin == cname(i))).collect();
+        let out: Vec<usize> = (0..entries).filter(|&i| h.w.borrow().sent.iter().any(|s| s.2.contains(&format!("\"symbol\":\"{}\"", cname(100 + i))) && s.2.contains("order.place"))).collect();
+        let uncounted: Vec<usize> = out.iter().copied().filter(|&i| !h.w.borrow().rest.iter().any(|r| r.path.contains("countdown") && r.path.contains(&cname(100 + i)))).collect();
+        let not_named: Vec<usize> = (0..held).filter(|&i| !h.named(&cname(i))).collect();
+        let named = h.w.borrow().named.len();
+        p!("{held} held, {entries} entries: refused before {refused}, entries out {}; held with no stop {bare:?}; entries with no countdown {uncounted:?}; names in the pulse {named}, held not named {not_named:?}; alarms {:?}",
+            out.len(), kinds(&h));
+    }
+}
+
+/// G. A row whose stop cannot be written: an entry price of 0.
+#[test]
+fn n3g_no_level() {
+    p!("== G a coin whose price nobody told, held beside a sound one");
+    for zero in [false, true] {
+        let mut h = H::new(None, false);
+        h.w.borrow_mut().lists[2] = format!(r#"[{{"symbol":"BTCUSDT","positionSide":"LONG","positionAmt":"1","entryPrice":"{}","updateTime":{T0}}},{{"symbol":"ADAUSDT","positionSide":"LONG","positionAmt":"1","entryPrice":"100","updateTime":{T0}}}]"#, if zero { "0" } else { "100" });
+        h.skip(20_000);
+        p!("entry price 0: {zero}; standing {:?}, requests {}, alarms {:?}", stops(&h), h.w.borrow().rest.len(), kinds(&h));
+    }
+}
+
+/// H. Two runs' stops with the same number: the old run's are being cancelled while this run's first is placed.
+#[test]
+fn n3h_same_number() {
+    p!("== H an old run's stop 1 is being cancelled while this run's stop 1 is placed");
+    for (name, st) in [("sound", 200_u16), ("the cancels answer 500 for 4 s", 500)] {
+        for rtt in [30_i64, 300] {
+            let mut h = H::new(None, false);
+            { let mut w = h.w.borrow_mut(); w.algos.push(Algo { client: "s6-1".into(), coin: "ADAUSDT".into(), long: true, trigger: 90.0 }); w.rest_ms = rtt; }
+            script(&h, move |ms, post, _| if !post && st != 200 && ms < 4_200 { Do::Status(st, 0) } else { Do::Serve });
+            let mut at = None;
+            for _ in 0..3_000 { h.step(1); if h.open() { at = Some(h.ms()); break; } }
+            let f = h.hands.floor();
+            open(&mut h, f + 1, Side::Long, 100.0, 3, 1, 5);
+            let mut c = Cover::new();
+            for _ in 0..30_000 { h.step(1); c.look(&h, &[("BTCUSDT".to_string(), true)]); }
+            let r: Vec<_> = h.w.borrow().rest.iter().map(|r| (r.ms, if r.post { "P" } else if r.path.contains("Open") { "Dall" } else { "D" }, r.status, r.code)).collect();
+            p!("{name}, rtt {rtt}: open from {at:?}; BTC bare {:?} ms in all, {:?} at once; requests {r:?}; standing {:?}; alarms {:?}", c.total.values().next(), c.most.values().next(), stops(&h), kinds(&h));
+        }
+    }
+}
+
+/// I. A stop that is gone and nobody says it; the list of stops wrong or lost.
+#[test]
+fn n3i_audit() {
+    p!("== I the exchange's own list of the stops, read each minute");
+    for (name, which) in [("the stop is gone at 30 s, nothing said", 0), ("the list shows a stop of a hand on the same side", 1), ("the list is empty for 5 minutes though it stands", 2)] {
+        let mut h = H::start(None, false);
+        h.calm();
+        let f = h.hands.floor();
+        open(&mut h, f + 1, Side::Long, 100.0, 3, 1, 5);
+        h.skip(30_000);
+        if which == 0 { h.w.borrow_mut().algos.clear(); }
+        if which == 1 { h.w.borrow_mut().algos[0].client = "web-7".into(); }
+        let mut c = Cover::new();
+        for _ in 0..200_000 { h.step(1); c.look(&h, &[("BTCUSDT".to_string(), true)]); }
+        p!("{name}: bare {:?} ms at once; requests {:?}; standing {:?}; alarms {:?}", c.most.values().next(), h.w.borrow().rest.iter().map(|r| (r.ms, r.post, r.status, r.code)).collect::<Vec<_>>(), stops(&h), kinds(&h));
+    }
+}
+
+/// J. A restart with 5 held whose old stops stand, over roads and list times: how long a coin is bare with nobody told.
+#[test]
+fn n5j_restart_silent() {
+    p!("== J a restart with 5 held, their old stops stand, all sound: bare time and alarms in 75 s");
+    for rtt in [5_i64, 10, 30, 60, 100, 150, 230] {
+        for get in [5_i64, 20, 60, 100, 130, 150, 200, 230, 300, 400] {
+            let mut st = State { risk: Default::default(), ledger: Ledger::default(), run: 6, written_ms: T0 - 1_000, mark_ms: T0 - 2_000 };
+            st.ledger.last_id = 40;
+            for i in 0..5 { st.ledger.held[i] = Holding { coin: Coin(i as u16), side: Side::Long, qty: E8, cost: 100 * E8 }; }
+            let mut h = H::new(Some(st), true);
+            h.hands = Hands::new(RUN, account(), many(40), FakeMaker(h.w.clone()), FakePulse(h.w.clone()), Some(st));
+            {
+                let mut w = h.w.borrow_mut();
+                let rows: Vec<String> = (0..5).map(|i| format!(r#"{{"symbol":"{}","positionSide":"LONG","positionAmt":"1","entryPrice":"100","updateTime":{T0}}}"#, cname(i))).collect();
+                w.lists[2] = format!("[{}]", rows.join(","));
+                for i in 0..5 { w.algos.push(Algo { client: format!("s6-{}", i + 1), coin: cname(i), long: true, trigger: 90.0 }); }
+                (w.rest_ms, w.get_ms) = (rtt, get);
+            }
+            let sides: Vec<_> = (0..5).map(|i| (cname(i), true)).collect();
+            let mut c = Cover::new();
+            for _ in 0..75_000 { h.step(1); c.look(&h, &sides); }
+            let worst = *c.most.values().max().unwrap_or(&0);
+            let long: usize = c.most.values().filter(|&&m| m > 2_300).count();
+            let un = h.alarms().iter().filter(|a| matches!(a.1, Trouble::Unguarded(_))).count();
+            let blind = h.alarms().iter().any(|a| a.1 == Trouble::Blind);
+            if blind || worst > 0 { p!("rtt {rtt} lists {get}: blind {blind}, longest bare {worst} ms, coins bare over 2.3 s {long}, Unguarded said {un}, requests {}", h.w.borrow().rest.len()); }
+        }
+    }
+    p!("J done: silence above = the old stops stood all the time");
+}
+
+/// K. The minute's list of the stops crosses a close and a new lot: is a stop believed that is gone?
+#[test]
+fn n5k_audit_crosses() {
+    p!("== K the list of stops on the road while a lot ends and the next begins, all sound");
+    let mut rng = 0x1234_5678_9abc_def1_u64;
+    let mut below = move |n: u64| { rng ^= rng << 13; rng ^= rng >> 7; rng ^= rng << 17; (rng % n) as i64 };
+    for (rtt, get) in [(10_i64, 10_i64), (30, 30), (230, 230), (30, 400)] {
+        let (mut n, mut silent, mut bad, mut wrong) = (0, 0_i64, 0, 0);
+        for _ in 0..400 {
+            let mut h = H::start(None, false);
+            h.calm();
+            (h.w.borrow_mut().rest_ms, h.w.borrow_mut().get_ms) = (rtt, get);
+            let f = h.hands.floor();
+            open(&mut h, f + 1, Side::Long, 100.0, 3, 1, 5);
+            // the audit goes out a minute after the stop stands
+            h.skip(59_000);
+            h.step(900 + below(2 * get as u64 + 300));
+            close(&mut h, f + 2, Side::Long, 99.0, 3, 2, 3);
+            h.step(1 + below(2 * rtt as u64 + 50));
+            open(&mut h, f + 3, Side::Long, 96.0, 3, 3, 3);
+            let mut bare = 0_i64; let mut most = 0;
+            for _ in 0..70_000 {
+                h.step(1);
+                if h.w.borrow().algos.is_empty() { bare += 1; most = most.max(bare); } else { bare = 0; }
+            }
+            let un = h.alarms().iter().any(|a| matches!(a.1, Trouble::Unguarded(_)));
+            n += 1;
+            if most > 2_300 && !un { bad += 1; silent = silent.max(most); }
+            if h.w.borrow().algos.iter().any(|a| (a.trigger - 86.4).abs() > 0.05) { wrong += 1; }
+        }
+        p!("rtt {rtt} lists {get}: {n} histories, bare over 2.3 s with no word {bad} (longest {silent} ms), the stop at another lot's level after 70 s {wrong}");
+    }
+}
+
+/// L. A stop of this run that the hands have forgotten, while lots are short: when does the list of stops find it, and the same for a hand's.
+#[test]
+fn n6l_audit_short_lots() {
+    p!("== L the list of stops beside short lots, 15 min: when the forgotten stop of C005 goes, and how often the list is asked");
+    for (held, flat) in [(5_000_i64, 5_000_i64), (30_000, 1_000), (50_000, 500), (70_000, 5_000), (0, 1)] {
+        let mut h = crowd(20, 30);
+        h.calm();
+        h.w.borrow_mut().algos.push(Algo { client: format!("s{RUN}-9001"), coin: cname(5), long: true, trigger: 90.0 });
+        let f = h.hands.floor();
+        let (from, mut n, mut trade, mut gone) = (h.ms(), 0, 1, None);
+        let asked = h.w.borrow().asked.len();
+        while h.ms() - from < 900_000 {
+            if held > 0 { n += 1; trade += 1; copen(&mut h, f + n, 0, 100.0, trade); }
+            for _ in 0..held { h.step(1); if gone.is_none() && !h.w.borrow().algos.iter().any(|a| a.coin == cname(5)) { gone = Some(h.ms() - from); } }
+            if held > 0 { n += 1; trade += 1; cclose(&mut h, f + n, 0, 100.0, trade); }
+            for _ in 0..flat.max(1) { h.step(1); }
+        }
+        let lists = h.w.borrow().asked[asked..].iter().filter(|a| a.1.contains("OpenAlgo")).count();
+        p!("lots of {held} ms, {flat} ms between: gone at {gone:?} ms; the list asked {lists} times in 15 min; DELETEs {:?}; standing {:?}; alarms {:?}", h.w.borrow().rest.iter().filter(|r| !r.post).map(|r| (r.ms - from, r.path.chars().skip(8).take(48).collect::<String>(), r.status, r.code)).take(6).collect::<Vec<_>>(), stops(&h), kinds(&h));
+    }
+}
+
+/// M. The first POST is carried out and its answer hangs; the second try goes with the old stamp. The lot closes at once, or not.
+#[test]
+fn n6m_taken_and_hung() {
+    p!("== M the first POST of a stop is taken, its answer hangs 2 s");
+    for (name, close_at, del) in [("the lot stays", 0_i64, false), ("the lot closes at 1 s", 1_000, false), ("the lot closes at 1 s, the DELETE answers 503 once", 1_000, true), ("the lot closes at 1 s, the DELETE hangs", 1_000, true)] {
+        let mut h = crowd(20, 30);
+        h.calm();
+        let hang = name.contains("DELETE hangs");
+        let (a, b) = (std::cell::Cell::new(0), std::cell::Cell::new(0));
+        script(&h, move |_, post, path| {
+            if post && path.contains("algoOrder") { a.set(a.get() + 1); if a.get() == 1 { return Do::HangTaken; } }
+            if !post && del { b.set(b.get() + 1); if b.get() == 1 { return if hang { Do::Hang } else { Do::Status(503, 0) }; } }
+            Do::Serve
+        });
+        let f = h.hands.floor();
+        let from = h.ms();
+        let sent = h.w.borrow().rest.len();
+        copen(&mut h, f + 1, 0, 100.0, 1);
+        let mut c = Cover::new();
+        let (mut shut, mut free) = (0, None);
+        for ms in 0..90_000_i64 {
+            h.step(1);
+            if close_at > 0 && ms == close_at { cclose(&mut h, f + 2, 0, 100.0, 2); }
+            if close_at == 0 { c.look(&h, &[(cname(0), true)]); }
+            if !h.hands.open_for_entries(h.tick()) { shut += 1; }
+            if close_at > 0 && ms > close_at && free.is_none() && h.w.borrow().algos.is_empty() { free = Some(ms - close_at); }
+        }
+        let rows: Vec<_> = h.w.borrow().rest[sent..].iter().map(|r| (r.ms - from, if r.path.contains("algoOpen") { "ALL" } else if r.post { "POST" } else { "DEL" }, r.status, r.code)).collect();
+        p!("{name}: bare at once {:?} ms; the stop left after the lot for {free:?} ms; entries shut {shut} ms; requests {:?}; standing at 90 s {:?}; alarms {:?}", c.most.values().next(), &rows[..rows.len().min(12)], stops(&h), kinds(&h));
+    }
+}
+//==== 3 whole3.patch
+--- whole2.rs
++++ whole3.rs
+@@ -79,17 +79,105 @@
+     asked: VecDeque<(i64, Want)>,
+     /// One lists' thread: free from this ms on.
+     free: i64,
++    rest: VecDeque<(i64, Want)>,
++    lane: Option<LaneJob>,
+ }
++/// One request on the third thread of `real.rs`: a try that hangs takes 2 s and goes once more, the same text.
++struct LaneJob { want: Want, text: String, attempt: u8, arrive: i64, end: Option<(i64, Option<(u16, i64)>)> }
+ thread_local! {
++    static SIGNER: std::cell::Cell<Option<&'static Account>> = const { std::cell::Cell::new(None) };
+     /// Out of 1 000 requests of what rests: the answer lost, never arrived, 503, 400 -1021; the time one takes, ms.
++    /// The lane of what rests as `real.rs` has it, its failures as hangs of 2 s.
++    static LANE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
++    /// Every setting of a countdown answers this.
++    static COUNT_FAILS: std::cell::Cell<u16> = const { std::cell::Cell::new(0) };
++    static TRACE: RefCell<Vec<(i64, String)>> = const { RefCell::new(Vec::new()) };
++    /// (ms, weight) of the bot's REST.
++    static WEIGHT: RefCell<Vec<(i64, u32)>> = const { RefCell::new(Vec::new()) };
+     static REST: std::cell::Cell<[u64; 5]> = const { std::cell::Cell::new([0, 0, 0, 0, 10]) };
+ }
+ 
++fn weigh(now: i64, w: u32) { WEIGHT.with(|v| v.borrow_mut().push((now, w))); }
++fn worst_minute() -> u32 {
++    WEIGHT.with(|v| {
++        let v = v.borrow();
++        let (mut from, mut sum, mut most) = (0, 0_u32, 0);
++        for x in v.iter() {
++            sum += x.1;
++            while v[from].0 <= x.0 - 60_000 { sum -= v[from].1; from += 1; }
++            most = most.max(sum);
++        }
++        most
++    })
++}
++fn code_of(status: u16, body: &str) -> i64 {
++    if status == 200 { return 0; }
++    body.trim_matches(|c: char| !c.is_ascii_digit() && c != '-').rsplit(':').next().and_then(|c| c.parse().ok()).unwrap_or(0)
++}
++impl FakeMaker {
++    fn pump(&mut self, now: i64) -> Option<Got<FakeLink>> {
++        let r = REST.get();
++        let half = (r[4] as i64 / 2).max(1);
++        if self.lane.is_none() {
++            let (enq, want) = self.rest.pop_front()?;
++            let Want::Rest { path, at_ms, .. } = want else { unreachable!() };
++            let mut bytes = path.as_bytes().to_vec();
++            if path.as_bytes() != alpha_bot_net::skew::PATH.as_bytes() {
++                alpha_bot_wire::recover::stamp(SIGNER.get().unwrap(), (at_ms + now - enq) as u64, &mut bytes);
++            }
++            self.lane = Some(LaneJob { want, text: String::from_utf8(bytes).unwrap(), attempt: 1, arrive: now + half, end: None });
++        }
++        let mut j = self.lane.take()?;
++        let Want::Rest { post, key, .. } = j.want else { unreachable!() };
++        if j.end.is_none() && now >= j.arrive {
++            let time = j.text == alpha_bot_net::skew::PATH;
++            let roll = self.x.borrow_mut().rng.below(1_000);
++            let mut serve = || {
++                if time { return (200, self.x.borrow().now); }
++                let stamp: i64 = j.text.split("timestamp=").nth(1).unwrap().split('&').next().unwrap().parse().unwrap();
++                if now > stamp + 1_000 || stamp > now + 1_000 { return (400, -1021); }
++                if COUNT_FAILS.get() > 0 && j.text.contains("countdown") { return (COUNT_FAILS.get(), 0); }
++                let (s, b) = self.x.borrow_mut().rest(if post { "POST" } else { "DELETE" }, &j.text);
++                (s, code_of(s, &b))
++            };
++            j.end = Some(if roll < r[0] { let _ = serve(); (now + 2_000, None) }
++                else if roll < r[0] + r[1] { (now + 2_000, None) }
++                else if roll < r[0] + r[1] + r[2] { (now + half, Some((503, 0))) }
++                else if roll < r[0] + r[1] + r[2] + r[3] { (now + half, Some((400, -1021))) }
++                else { (now + half, Some(serve())) });
++            weigh(now, if j.text.contains("countdown") { 10 } else { 1 });
++            let line = format!("{} try {} key {key} {} -> {:?}", if post { "POST" } else { "DELETE" }, j.attempt, j.text.split("&signature").next().unwrap_or(""), j.end);
++            TRACE.with(|t| t.borrow_mut().push((now, line)));
++        }
++        match j.end {
++            Some((at, got)) if now >= at => match got {
++                None if j.attempt == 1 => {
++                    (j.attempt, j.arrive, j.end) = (2, now + 5 * half, None);
++                    self.lane = Some(j);
++                    None
++                }
++                None => Some(Got::Failed(j.want, 0)),
++                Some((503, _)) => Some(Got::Failed(j.want, 1_000)),
++                Some((status, code)) => Some(Got::Rest { key, post, status, code }),
++            },
++            _ => { self.lane = Some(j); None }
++        }
++    }
++}
++
+ impl Maker for FakeMaker {
+     type Link = FakeLink;
+ 
++    fn signer(&mut self, account: &'static Account) {
++        SIGNER.set(Some(account));
++    }
++
+     fn want(&mut self, what: Want) -> bool {
+         let now = self.x.borrow().now;
++        if LANE.get() && matches!(what, Want::Rest { .. }) {
++            self.rest.push_back((now, what));
++            return true;
++        }
+         let due = if matches!(what, Want::Get(..) | Want::Rest { .. }) {
+             let d = self.free.max(now) + REST.get()[4] as i64;
+             self.free = d;
+@@ -103,6 +191,9 @@
+ 
+     fn got(&mut self) -> Option<Got<FakeLink>> {
+         let now = self.x.borrow().now;
++        if let Some(g) = self.pump(now) {
++            return Some(g);
++        }
+         let at = self.asked.iter().position(|a| a.0 <= now)?;
+         let (_, want) = self.asked.remove(at)?;
+         let link = |conn| FakeLink {
+@@ -120,17 +211,29 @@
+             }
+             Want::Get(list, path, round) => {
+                 let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
++                weigh(now, if path.contains("openOrders") || path.contains("openAlgo") { 40 } else if path.contains("income") { 30 } else { 5 });
+                 let (status, body) = self.x.borrow_mut().rest("GET", &path);
+                 assert_eq!(status, 200);
+                 Got::List(list, round, body.into_bytes())
+             }
+-            Want::Rest { post, path, key } => {
+-                let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
++            Want::Rest { post, path, key, at_ms, .. } => {
++                let time = path.as_bytes() == alpha_bot_net::skew::PATH.as_bytes();
++                let mut signed = path.as_bytes().to_vec();
++                if !time {
++                    alpha_bot_wire::recover::stamp(SIGNER.get().unwrap(), at_ms as u64, &mut signed);
++                }
++                let path = String::from_utf8(signed).unwrap();
+                 let method = if post { "POST" } else { "DELETE" };
++                weigh(now, if path.contains("countdown") { 10 } else { 1 });
++                if COUNT_FAILS.get() > 0 && path.contains("countdown") {
++                    return Some(Got::Rest { key, post, status: COUNT_FAILS.get(), code: 0 });
++                }
+                 let r = REST.get();
+                 let roll = self.x.borrow_mut().rng.below(1_000);
+                 if roll < r[0] {
+-                    let _ = self.x.borrow_mut().rest(method, &path);
++                    if !time {
++                        let _ = self.x.borrow_mut().rest(method, &path);
++                    }
+                     return Some(Got::Failed(want, 0));
+                 }
+                 if roll < r[0] + r[1] {
+@@ -142,6 +245,9 @@
+                 if roll < r[0] + r[1] + r[2] + r[3] {
+                     return Some(Got::Rest { key, post, status: 400, code: -1021 });
+                 }
++                if time {
++                    return Some(Got::Rest { key, post, status: 200, code: self.x.borrow().now });
++                }
+                 let (status, body) = self.x.borrow_mut().rest(method, &path);
+                 let code = if status == 200 {
+                     0
+@@ -305,6 +411,8 @@
+             x: x.clone(),
+             asked: VecDeque::new(),
+             free: 0,
++            rest: VecDeque::new(),
++            lane: None,
+         };
+         let hands = Hands::new(7, account(), coins, maker, FakePulse(wire.clone()), saved);
+         let risk = saved.map_or_else(Risk::default, |s| s.risk);
+@@ -326,7 +434,8 @@
+         let at = self.now * NS_IN_MS;
+         let beats: Vec<Vec<u8>> = self.wire.borrow_mut().beats.drain(..).collect();
+         for beat in beats {
+-            if let Some((_, _, names)) = pulse::read(&beat) {
++            if let Some(said) = pulse::read(&beat) {
++                let names = said.names();
+                 self.named = names.map(<[u8]>::to_vec).collect();
+             }
+             if let Some(reply) = self.guard.beat(&beat, at) {
+@@ -462,7 +571,7 @@
+ }
+ 
+ 
+-const OUT: &str = "/root/tk1129-verify-hands/out/whole2.log";
++const OUT: &str = "/root/tk1129-verify-hands3/out/whole3.log";
+ macro_rules! p {
+     ($($t:tt)*) => {{
+         use std::io::Write;
+@@ -483,6 +592,19 @@
+     lots: u64,
+     bare_lots: u64,
+     bare_unsaid: u64,
++    /// Alarms heard when the spell began; spells not told by 2.3 s, by 5 s, never; entries let out in a spell.
++    mark: std::collections::BTreeMap<(usize, bool), usize>,
++    late_23: u64,
++    late_50: u64,
++    unsaid: u64,
++    silent_ms: i64,
++    entry_coin: u64,
++    entry_any: u64,
++    false_said: u64,
++    said: usize,
++    shut_ms: i64,
++    all_ms: i64,
++    said_list: Vec<(i64, i64)>,
+     bare_ms: i64,
+     orphans: u64,
+     orphan_ms: i64,
+@@ -498,6 +620,26 @@
+     fn look(&mut self, w: &World) {
+         let x = w.x.borrow();
+         let now = w.now;
++        self.all_ms += 1;
++        if now % 10 == 0 && !w.rig.hands.open_for_entries(tick(now)) { self.shut_ms += 10; }
++        // alarms of this turn: is the coin really without its stop, or has it one too many?
++        for a in &w.log.alarms[self.said.min(w.log.alarms.len())..] {
++            if let Trouble::Unguarded(c) = a {
++                let c = usize::from(c.0);
++                let good = [true, false].iter().all(|&l| (x.positions[c][usize::from(!l)].qty > 0) == x.algos.iter().any(|a| a.coin == c && a.long == l));
++                self.false_said += u64::from(good);
++            }
++        }
++        self.said = w.log.alarms.len();
++        // an entry that has come to the exchange while its coin, or any, has been bare for long
++        for o in &x.orders[self.seen_orders.min(x.orders.len())..] {
++            if o.gtx && o.buy == o.long && o.client.starts_with("r7") {
++                let age = |k: &(usize, bool)| self.bare.get(k).map_or(0, |b| now - b);
++                if age(&(o.coin, true)).max(age(&(o.coin, false))) > 2_600 { self.entry_coin += 1; }
++                if self.bare.values().any(|b| now - b > 10_600) { self.entry_any += 1; }
++            }
++        }
++        self.seen_orders = x.orders.len();
+         for (c, p) in x.positions.iter().enumerate() {
+             for long in [true, false] {
+                 let k = (c, long);
+@@ -512,6 +654,11 @@
+                     match algo {
+                         None => {
+                             let b = *self.bare.entry(k).or_insert(now);
++                            if b == now { self.mark.insert(k, w.log.alarms.len()); }
++                            let told = w.log.alarms[self.mark[&k]..].iter().any(|a| *a == Trouble::Unguarded(Coin(c as u16)));
++                            if now - b == 2_300 && !told { self.late_23 += 1; }
++                            if now - b == 5_000 && !told { self.late_50 += 1; self.said_list.push((b - START_MS, c as i64)); }
++                            if now - b >= 2_300 && !told { self.silent_ms = self.silent_ms.max(now - b); }
+                             if now - b == 2_000 {
+                                 self.bare_lots += 1;
+                                 if !w.log.alarms.iter().any(|a| *a == Trouble::Unguarded(Coin(c as u16))) {
+@@ -540,8 +687,13 @@
+                     let entry = x.orders.iter().rev().take(200).any(|o| o.open() && o.coin == c && o.long == long && o.long == o.buy);
+                     if algo.is_some() && !entry {
+                         let b = *self.orphan.entry(k).or_insert(now);
+-                        if now - b == 15_000 {
+-                            self.orphans += 1;
++                        if now - b == 15_000 || now - b == 250_000 {
++                            self.orphans += u64::from(now - b == 15_000);
++                            let client = algo.map(|a| a.client.clone()).unwrap_or_default();
++                            p!("   ORPHAN {} {} long {long} since {} (now {}), stop {client}", x.names[c], c, b - START_MS, now - START_MS);
++                            TRACE.with(|t| for (at, l) in t.borrow().iter().filter(|e| e.0 > b - 30_000 && (e.1.contains(&format!("symbol={}&", x.names[c])) || e.1.contains(&format!("{client}&")) || e.1.contains(&format!("{client} ")))) {
++                                p!("      {} {}", at - START_MS, &l[..l.len().min(260)]);
++                            });
+                         }
+                         self.orphan_ms = self.orphan_ms.max(now - b);
+                     } else {
+@@ -609,11 +761,26 @@
+         *kinds.entry(t.split('(').next().unwrap().to_string()).or_default() += 1;
+     }
+     p!(
+-        "{name} seed {seed}: {} s, entries {}, lots {} | bare over 2 s: {} (never said: {}), longest {} ms | at another lot's level (over 1 %): {}, worst {:.1} % off | a stop with no lot over 15 s: {}, longest {} ms, left at the end {} | stops hit {} | flat {} orders open {} guard fired {:?} | alarms {kinds:?}",
+-        (w.now - from) / 1_000, w.log.entries, j.lots, j.bare_lots, j.bare_unsaid, j.bare_ms, j.wrong, j.worst, j.orphans, j.orphan_ms,
++        "{name}{} seed {seed}: {} s, entries {}, lots {} | bare over 2 s: {} (never said: {}), longest {} ms | at another lot's level (over 1 %): {}, worst {:.1} % off | a stop with no lot over 15 s: {}, longest {} ms, left at the end {} | stops hit {} | flat {} orders open {} guard fired {:?} | alarms {kinds:?}",
++        if LANE.get() { " [the real lane]" } else { "" }, (w.now - from) / 1_000, w.log.entries, j.lots, j.bare_lots, j.bare_unsaid, j.bare_ms, j.wrong, j.worst, j.orphans, j.orphan_ms,
+         x.algos.iter().filter(|a| x.positions[a.coin][usize::from(!a.long)].qty == 0).count(),
+         x.stops_hit, x.flat(), x.open_orders(), w.fired
+     );
++    p!("   spells not told by 2.3 s {}, by 5 s {} ({:?}), longest untold {} ms; entries that came to a coin bare over 2.6 s {}, to any with one bare over 10.6 s {}; Unguarded said with all in order {}; entries shut {:.1} % of the time; the bot's REST weight in the worst 60 s {}",
++        j.late_23, j.late_50, j.said_list.iter().take(5).collect::<Vec<_>>(), j.silent_ms, j.entry_coin, j.entry_any, j.false_said, j.shut_ms as f64 * 100.0 / j.all_ms as f64, worst_minute());
++    if LANE.get() {
++        TRACE.with(|t| {
++            let mut k: std::collections::BTreeMap<String, u32> = Default::default();
++            for (_, l) in t.borrow().iter() {
++                let what = if l.contains("countdownTime=0") { "countdown off" } else if l.contains("countdown") { "countdown on" } else if l.contains("algoOpen") { "cancel-all" } else if l.contains("algoOrder") { &l[..4] } else { "time" };
++                let end = if l.ends_with("None))") { "hang".to_string() } else { l.rsplit("Some((").next().unwrap_or("").trim_end_matches(')').to_string() };
++                let end = if what == "time" { "-".to_string() } else { end.replace(|c: char| c == ' ', "") };
++                let end = if end.len() > 12 { end[..3].to_string() } else { end };
++                *k.entry(format!("{what} {end}")).or_default() += 1;
++            }
++            p!("   the lane's requests: {k:?}");
++        });
++    }
+     p!("   orders: a number that arrived twice {}, arrived too late {}, the largest entry {:.4} $, most held {} $, ledger flat {}, lots in the core {}",
+         x.clients.values().filter(|&&n| n > 1).count(), x.late, x.most_entry as f64 / E8 as f64, x.most_cost / i128::from(E8), w.rig.hands.ledger().flat(), w.rig.core.lots());
+ }
+@@ -816,3 +983,73 @@
+     f.stall = 10;
+     walk_with("order road HARD and 1 % of the requests stall up to 6 s, REST sound", f, [0, 0, 0, 0, 10], 20);
+ }
++
++/// The same walks over the lane as `real.rs` has it: a failure is a hang of 2 s, the same text goes once more.
++#[test]
++fn x3_rest_faults() { LANE.set(true); walk_with("REST 1 % each of 4 faults, 30 ms", FILLS, [10, 10, 10, 10, 30], 13); LANE.set(false); }
++#[test]
++fn x4_rest_bad() { LANE.set(true); walk_with("REST 5 % each of 4 faults, 60 ms", FILLS, [50, 50, 50, 50, 60], 14); LANE.set(false); }
++#[test]
++fn x5_both_bad() { LANE.set(true); long_walk("both: HARD and REST 5 % each, 30 ms", [50, 50, 50, 50, 30], true, 15); LANE.set(false); }
++#[test]
++fn x6_rest_far() { LANE.set(true); walk_with("REST sound, 230 ms each", FILLS, [0, 0, 0, 0, 230], 16); LANE.set(false); }
++#[test]
++fn x9_few_coins_bad() { LANE.set(true); N.set(8); walk_with("8 coins only, REST 2 % each of 4 faults, 60 ms", FILLS, [20, 20, 20, 20, 60], 19); N.set(60); LANE.set(false); }
++#[test]
++fn y1_countdown_500() { LANE.set(true); COUNT_FAILS.set(500); walk_with("each countdown answers 500, REST 10 ms", FILLS, [0, 0, 0, 0, 10], 21); COUNT_FAILS.set(0); LANE.set(false); }
++
++/// Z. The first 10 s after a start with 5 held coins, the core selling them: the exchange's own count.
++#[test]
++fn z_five_held() {
++    use alpha_bot_hands::ledger::{Holding, Ledger};
++    p!("== Z a start with 5 held coins as on the disk, the core sells them; old stops stand or not");
++    LANE.set(true);
++    for (road, rest) in [(4_i64, 10_u64), (4, 30), (4, 150), (115, 230), (115, 400)] {
++        for (name, old, bad) in [("all sound", true, 0_i64), ("no old stop", false, 0), ("closes refused -2010 for 20 s", true, 20_000), ("order road 429 for 20 s", true, -20_000)] {
++            REST.set([0, 0, 0, 0, rest]);
++            let mut ledger = Ledger::default();
++            ledger.last_id = 40;
++            for c in 0..5 { ledger.held[c] = Holding { coin: Coin(c as u16), side: Side::Long, qty: 2 * E8 / 10, cost: 20 * E8 }; }
++            let saved = State { risk: Risk::default(), ledger, run: 6, written_ms: START_MS - 1_000, mark_ms: START_MS - 2_000 };
++            let mut w = World::new(names(5), flat_20(), 5, Some(saved));
++            {
++                let mut x = w.x.borrow_mut();
++                x.road = road;
++                for c in 0..5 {
++                    x.print(c, 101 * E8);
++                    x.positions[c][0] = fake::Position { qty: 2 * E8 / 10, cost: i128::from(20 * E8) };
++                    if old { x.algos.push(fake::Algo { client: format!("s6-{}", c + 1), coin: c, long: true, trigger: 90 * E8 }); }
++                }
++                if bad > 0 { x.faults = Faults { refuse: 1_000, ..Faults::default() }; }
++                if bad < 0 { x.faults = Faults { too_many: 1_000, ..Faults::default() }; }
++            }
++            let (mut flat, mut open, mut bare, mut most, mut untold, mut orphan_end) = ([None; 5], None, [0_i64; 5], 0_i64, 0_i64, None);
++            for ms in 0..75_000_i64 {
++                if ms == bad.abs() && bad != 0 { w.x.borrow_mut().faults = Faults::default(); }
++                let (al, nm) = (w.log.alarms.len(), w.named.len());
++                w.ms(&[], true);
++                if std::env::var_os("DBZ").is_some() && (w.log.alarms.len() > al || w.named.len() != nm) && ms < 25_000 {
++                    eprintln!("DBZ {name} {rest} at {ms}: alarms {:?}; names in the pulse {nm} -> {}; fired {:?}", &w.log.alarms[al..], w.named.len(), w.fired);
++                }
++                let x = w.x.borrow();
++                for c in 0..5 {
++                    let held = x.positions[c][0].qty > 0;
++                    if !held && flat[c].is_none() { flat[c] = Some(ms); }
++                    if held && !x.algos.iter().any(|a| a.coin == c) {
++                        bare[c] += 1; most = most.max(bare[c]);
++                        if !w.log.alarms.iter().any(|a| *a == Trouble::Unguarded(Coin(c as u16))) { untold = untold.max(bare[c]); }
++                    } else { bare[c] = 0; }
++                }
++                let held = x.positions.iter().any(|p| p[0].qty > 0);
++                if !held && orphan_end.is_none() && x.algos.is_empty() { orphan_end = Some(ms); }
++                if open.is_none() && w.rig.hands.open_for_entries(tick(w.now)) { open = Some((ms, x.positions.iter().filter(|p| p[0].qty > 0).count())); }
++            }
++            let x = w.x.borrow();
++            let mut kinds: std::collections::BTreeMap<String, u32> = Default::default();
++            for a in &w.log.alarms { *kinds.entry(format!("{a:?}").split('(').next().unwrap().to_string()).or_default() += 1; }
++            p!("road {road} ms each way, REST {rest} ms, {name}: flat at {:?}; entries open from (ms, coins held then) {open:?}; longest bare {most} ms, with no word {untold}; no stop left from {orphan_end:?}; guard {:?}; twice {}; alarms {kinds:?}",
++                flat.iter().map(|f| f.unwrap_or(-1)).collect::<Vec<_>>(), w.fired, x.clients.values().filter(|&&n| n > 1).count());
++        }
++    }
++    LANE.set(false);
++}
+//==== 4 added to bot/guard/tests/g3.rs
+#[test]
+fn t10_the_pulse_read_in_the_turn_that_notices_the_pause() {
+    // bot and guard stand still together `stop` ms, run `run` ms, stand again: the bot speaks at once when it wakes (and each 100 ms)
+    for (stop, run) in [(1_200, 50), (1_200, 90), (1_200, 110), (900, 50), (3_000, 50)] { for order in ["in the guard's first turn", "in its second turn", "in its first turn, the next time in its second"] {
+        let mut w = W::new(|x| x.pos = held(1, "long")); let nm = names(1);
+        w.run(3_050, Some(&nm));
+        for k in 0..4 {
+            let bot_first = match order { "in the guard's first turn" => true, "in its second turn" => false, _ => k % 2 == 0 };
+            w.x.borrow_mut().clock += stop;
+            let woke = w.x.borrow().clock; let mut spoke = i64::MIN;
+            while w.x.borrow().clock < woke + run {
+                let c = w.x.borrow().clock;
+                if c >= spoke + 100 && (bot_first || c > woke) || spoke == i64::MIN && (bot_first || c > woke) {
+                    let mut b = [0; pulse::BEAT_MAX]; let mono = c * NS_IN_MS;
+                    let (n, _) = pulse::write(&mut b, mono, 9, nm.iter().map(|n| Symbol::new(n.as_bytes()).unwrap()));
+                    w.last = w.g.beat(&b[..n], mono); spoke = c; w.spoke = c;
+                }
+                w.run(2, None);
+            }
+        }
+        println!("ROW T10 both stand still {stop} ms, run {run} ms, four times; the bot's pulse is read {}: {}", order, w.words());
+    } }
+}
+#[test]
+fn t11_the_clock_is_wrong_and_the_time_is_refused_for_a_minute() {
+    for (n, how, name) in [(1, How::Status(503, None), "503"), (20, How::Status(503, None), "503"), (3, How::Status(429, Some(30)), "429 RA30"), (3, How::Hang(3_000), "no answer 3 s")] {
+        let mut w = W::new(|x| { x.pos = held(n, "long"); x.orders = vec![coin(0)]; x.faults = vec![f("time", 6_000, 66_000, -1, how)]; });
+        w.run(5_950, Some(&names(n))); w.step = 3_000; w.run(120_000, None);
+        let x = w.x.borrow();
+        let worst = (0..120).map(|s| { let a = T0 + 6_000 + s * 1_000; x.weight.iter().filter(|q| q.0 >= a && q.0 < a + 60_000).map(|q| q.1).sum::<i64>() }).max();
+        let times = x.log.iter().filter(|l| l.1.starts_with("time")).count();
+        drop(x);
+        println!("ROW T11 clock +3 s, the time answered {name} for 60 s, {n} coins: the time asked {times} times, most weight in 60 s {worst:?}: {}", w.words());
+    }
+}
+
+
+// ======== the hands' third reading (ab08f2eee): F2, F3, the pulse ========
+#[allow(dead_code)]
+#[path = "fake/old_pulse.rs"]
+mod old_pulse;
+
+fn rnd(s: &mut u64, n: i64) -> i64 { *s ^= *s << 13; *s ^= *s >> 7; *s ^= *s << 17; (*s % n as u64) as i64 }
+
+/// F2 with any timing: both stand still together k times; the bot speaks `lag` ms after it wakes, then each 100 ms.
+#[test]
+fn v1_standstills_at_random() {
+    for (name, lag_max, run_lo, run_hi) in [("speaks at once", 1, 5, 400), ("speaks within 60 ms", 60, 70, 400), ("speaks within 150 ms, runs of 160 - 400", 150, 160, 400), ("speaks within 60 ms, runs of 5 - 60: may not get to speak", 60, 5, 60)] {
+        let (mut fired, mut n, mut first) = (0, 0, None); let mut s = 88_172_645_463_325_252_u64;
+        for _ in 0..3_000 {
+            let mut w = W::new(|x| x.pos = held(1, "long")); let nm = names(1);
+            w.run(3_000 + rnd(&mut s, 50) * 2, Some(&nm));
+            let k = 1 + rnd(&mut s, 8); let mut story = vec![];
+            for _ in 0..k {
+                let stop = 260 + rnd(&mut s, 3_000) / 2 * 2; let run = run_lo + rnd(&mut s, run_hi - run_lo); let lag = rnd(&mut s, lag_max);
+                story.push((stop, run, lag));
+                w.x.borrow_mut().clock += stop;
+                let woke = w.x.borrow().clock; let mut spoke = i64::MIN;
+                while w.x.borrow().clock < woke + run {
+                    let c = w.x.borrow().clock;
+                    if spoke == i64::MIN && c >= woke + lag || spoke != i64::MIN && c >= spoke + 100 {
+                        let mut b = [0; pulse::BEAT_MAX]; let mono = c * NS_IN_MS;
+                        let (n, _) = pulse::write(&mut b, mono, 9, nm.iter().map(|n| Symbol::new(n.as_bytes()).unwrap()));
+                        w.last = w.g.beat(&b[..n], mono); spoke = c; w.spoke = c;
+                    }
+                    w.run(2, None);
+                }
+            }
+            n += 1;
+            if w.said.iter().any(|s| matches!(s.1, Said::Fired(_))) { fired += 1; if first.is_none() { first = Some((story, w.said.iter().find(|s| matches!(s.1, Said::Fired(_))).map(|s| (s.0 - T0, format!("{:?}", s.1), s.0 - w.spoke)))); } }
+        }
+        println!("ROW V1 {n} histories of 1 - 8 standstills of 0.26 - 3.26 s, the bot {name}: the guard fired {fired}; the first {first:?}");
+    }
+    // the bot is dead while the guard stands still again and again: when is it sold
+    for (stop, run) in [(300, 10), (300, 100), (300, 900), (1_200, 10), (1_200, 50), (5_000, 10), (260, 999)] {
+        let mut worst = 0;
+        for phase in 0..40 {
+            let mut w = W::new(|x| x.pos = held(3, "long"));
+            w.run(3_000 + phase * 26, Some(&names(3)));
+            for _ in 0..200 { w.run(run, None); if w.x.borrow().pos.is_empty() { break; } w.x.borrow_mut().clock += stop; }
+            let t = w.x.borrow().posts.iter().filter(|p| p.4 == 200).map(|p| p.0 - w.spoke).max().unwrap_or(i64::MAX);
+            worst = worst.max(if w.x.borrow().pos.is_empty() { t } else { i64::MAX });
+        }
+        println!("ROW V1 the bot dead, the guard stands still {stop} ms and runs {run} ms for ever: last close at most {worst} ms after the last pulse");
+    }
+}
+
+/// F3 with other timing: the clock wrong, the time refused a few times or for a while; requests, weight, when sold.
+#[test]
+fn v2_the_time_refused() {
+    for by in [3_000_i64, -4_000, 1_050] {
+        for (what, times, until, how) in [("503 once", 1_i64, 600_000_i64, How::Status(503, None)), ("503 twice", 2, 600_000, How::Status(503, None)), ("503 RA1 once", 1, 600_000, How::Status(503, Some(1))), ("500 once", 1, 600_000, How::Status(500, None)), ("429 none named, once", 1, 600_000, How::Status(429, None)), ("no answer 2 s, once", 1, 600_000, How::Hang(2_000)), ("503 for 60 s", -1, 60_000, How::Status(503, None)), ("500 for 60 s", -1, 60_000, How::Status(500, None)), ("429 RA5 for 60 s", -1, 60_000, How::Status(429, Some(5))), ("418 RA30 once", 1, 600_000, How::Status(418, Some(30)))] {
+            let (mut worst, mut asked, mut weight, mut left) = (0, 0, 0, 0); let mut kinds = String::new();
+            for from in [4_000_i64, 4_300, 5_950, 6_950] {
+                let mut w = W::new(|x| { x.pos = held(3, "long"); x.faults = vec![f("time", from, from + until, times, how)]; });
+                // the clock goes wrong at `from`, the bot dies at 5 950
+                w.run(from.min(5_950), Some(&names(3))); w.step = by; w.run((5_950 - from).max(0), Some(&names(3))); w.run(120_000, None);
+                let x = w.x.borrow();
+                let t = x.posts.iter().filter(|p| p.4 == 200).map(|p| p.0 - w.spoke).max().unwrap_or(i64::MAX);
+                worst = worst.max(t); left += x.pos.len();
+                let mut by: BTreeMap<String, usize> = BTreeMap::new();
+                for l in x.log.iter().filter(|l| l.0 >= T0 + 5_950 && l.0 < T0 + 65_950) { *by.entry(l.1.split(' ').next().unwrap().to_string()).or_default() += 1; }
+                if from == 5_950 { kinds = format!("{by:?}"); }
+                asked = asked.max(x.log.iter().filter(|l| l.1.starts_with("time")).count());
+                weight = weight.max((0..120).map(|s| { let a = T0 + 4_000 + s * 1_000; x.weight.iter().filter(|q| q.0 >= a && q.0 < a + 60_000).map(|q| q.1).sum::<i64>() }).max().unwrap());
+            }
+            println!("ROW V2 clock {by:+} ms, the time answered {what}: last close at most {worst} ms after the last pulse, the time asked {asked}, most weight in 60 s {weight}, left {left}; in the first minute {kinds}");
+        }
+    }
+}
+
+fn old_beat(mono: i64, run: u64, nm: &[String]) -> Vec<u8> {
+    let mut b = [0; old_pulse::BEAT_MAX];
+    let n = old_pulse::write(&mut b, mono, run, nm.iter().map(|n| Symbol::new(n.as_bytes()).unwrap()));
+    b[..n].to_vec()
+}
+/// The new pulse: 64 sides and 64 entries; cut pieces; a stranger; the old form beside the new guard and the other way.
+#[test]
+fn v3_the_pulse() {
+    for (sides, entries) in [(64_usize, 64_usize), (64, 70), (20, 64)] {
+        let nm: Vec<String> = (0..sides + entries).map(coin).collect();
+        let mut w = W::new(|x| { x.pos = held(sides, "long"); x.orders = (sides..sides + entries).map(coin).collect(); });
+        w.run(20_050, Some(&nm));
+        let alive = w.said.iter().filter(|s| matches!(s.1, Said::Fired(_))).count();
+        w.run(60_000, None);
+        println!("ROW V3 {sides} held, {entries} with an entry: fired beside the living bot {alive}; then dead: {}", w.words());
+    }
+    // a stranger's coin beside a whole pulse, and beside a cut one
+    for n in [3_usize, 128, 129] {
+        let nm: Vec<String> = (0..n).map(coin).collect();
+        let mut w = W::new(|x| { x.pos = held(2, "long"); x.pos.push(Pos { sym: "ZZZUSDT".into(), long: true, qty: 20, px: 1.0 }); });
+        w.run(20_050, Some(&nm));
+        println!("ROW V3 a stranger's coin, {n} names in the pulse: {:?}", w.said.iter().take(2).collect::<Vec<_>>());
+    }
+    // every cut of a pulse of 3 coins, and every other length's tail
+    let mut b = [0; pulse::BEAT_MAX];
+    let (n, _) = pulse::write(&mut b, 5, 9, (0..3).map(|i| Symbol::new(coin(i).as_bytes()).unwrap()));
+    let read: Vec<usize> = (0..n).filter(|&k| pulse::read(&b[..k]).is_some()).collect();
+    let tails: Vec<usize> = (1..n).filter(|&k| pulse::read(&b[k..n]).is_some()).collect();
+    println!("ROW V3 a pulse of {n} bytes cut at each byte: taken for a pulse at {read:?}; its tails taken {tails:?}");
+    // pulses lost in a row
+    for lost in 1..=11_i64 {
+        let mut w = W::new(|x| x.pos = held(1, "long")); let nm = names(1);
+        for _ in 0..30 { w.run(100, Some(&nm)); w.run(lost * 100, None); }
+        println!("ROW V3 {lost} pulses lost after each one that comes: fired {}", w.said.iter().filter(|s| matches!(s.1, Said::Fired(_))).count());
+    }
+    // the old bot's pulse beside the new guard
+    let nm = names(2);
+    for k in [0_usize, 1, 2, 32] {
+        let many: Vec<String> = (0..k).map(coin).collect();
+        let old = old_beat(7, 9, &many);
+        let mut b = [0; pulse::BEAT_MAX];
+        let (n, _) = pulse::write(&mut b, 7, 9, many.iter().map(|n| Symbol::new(n.as_bytes()).unwrap()));
+        println!("ROW V3 {k} names: the new guard reads the old pulse {}, the old guard reads the new pulse {}", pulse::read(&old).is_some(), old_pulse::read(&b[..n]).is_some());
+    }
+    for (name, armed) in [("a fresh new guard", false), ("a new guard with an armed mark", true)] {
+        let mut w = W::new(|x| x.pos = held(2, "long"));
+        if armed { w.mark = Some(Mark { run: 9, fired: false, since_ms: T0 - 5_000 }); w.again(); }
+        let mut replies = 0;
+        for k in 0..300_i64 {
+            let c = w.x.borrow().clock;
+            replies += u32::from(w.g.beat(&old_beat(c * NS_IN_MS, 9, &nm), c * NS_IN_MS).is_some());
+            w.spoke = c; let _ = k; w.run(100, None);
+        }
+        println!("ROW V3 {name}, the old bot alive for 30 s: answers {replies}, {}", w.words());
+    }
+}
+//==== 5 loop2.patch
+--- loopback.rs
++++ loop2.rs
+@@ -1,7 +1,8 @@
+-//! The real connections against a made exchange over TLS on loopback: the start settles, orders go out from the deciding thread
+-//! without an allocation, and the time from a trade's frame (the kernel's receive stamp) to the return of the order's write is taken.
+-//! `cargo test --release -p alpha-bot-hands --test loopback -- --nocapture`; `LOOPBACK_N=2000` for the figures. Below it, the
+-//! verifier's tapes against `bot/net` and the real maker.
++#![allow(dead_code, unused_imports, unused_mut, clippy::all)]
++// The real connections against a made exchange over TLS on loopback: the start settles, orders go out from the deciding thread
++// without an allocation, and the time from a trade's frame (the kernel's receive stamp) to the return of the order's write is taken.
++// `cargo test --release -p alpha-bot-hands --test loopback -- --nocapture`; `LOOPBACK_N=2000` for the figures. Below it, the
++// verifier's tapes against `bot/net` and the real maker.
+ 
+ use std::alloc::{GlobalAlloc, Layout, System};
+ use std::cell::Cell;
+@@ -136,7 +137,7 @@
+ }
+ 
+ /// An order on every this many trades, as the bench does (`kb/task/TK-1125/robot-speed.md`): about 40 a second among warm frames.
+-const EVERY: u32 = 200;
++const EVERY: u32 = 1_500;
+ 
+ /// A trade about every 100 us.
+ fn feed(mut tls: Tls) -> io::Result<()> {
+@@ -159,8 +160,8 @@
+     if !head.contains("Upgrade: websocket") {
+         // the lists: nothing is open and nothing is held
+         loop {
+-            assert!(head.starts_with("GET /fapi/"), "{head}");
+-            tls.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n[]")?;
++            let body: &str = if head.contains("symbolConfig") { r#"[{"symbol":"BTCUSDT","marginType":"CROSSED","leverage":10}]"# } else { "[]" };
++            tls.write_all(format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{body}", body.len()).as_bytes())?;
+             tls.flush()?;
+             head = request(&mut tls)?;
+         }
+@@ -219,7 +220,7 @@
+ }
+ 
+ #[test]
+-fn an_order_leaves_from_the_deciding_thread_without_an_allocation() {
++fn entries_with_what_rests() {
+     let n: usize = std::env::var("LOOPBACK_N")
+         .ok()
+         .and_then(|v| v.parse().ok())
+@@ -257,7 +258,9 @@
+     }
+     let mut feed = Conn::open("127.0.0.1", port, "/feed", tls, true).unwrap();
+     let mut took: Vec<i64> = Vec::with_capacity(n);
+-    let warm = 40;
++    let warm = 12;
++    let mut rests: Vec<i64> = Vec::with_capacity(4_000_000);
++    let mut held_back = 0;
+     let mut trades = 0_u32;
+     let mut sent = 0_u32;
+     let mut troubles = 0;
+@@ -271,6 +274,12 @@
+         while let Some(told) = hands.told() {
+             troubles += u32::from(matches!(told, Told::Alarm(_)));
+         }
++        let t0 = mono_ns();
++        hands.rest(now);
++        let dt = mono_ns() - t0;
++        if ON.get() && rests.len() < rests.capacity() {
++            rests.push(dt);
++        }
+         feed.poll(|payload, stamp| {
+             let trade = json::parse(payload).expect("a trade");
+             let px = trade.get(b"p").and_then(Val::dec).expect("a price");
+@@ -284,12 +293,14 @@
+                 id: OrderId(1_000 + sent),
+                 coin: Coin(0),
+                 side: Side::Long,
+-                kind: Kind::Take,
++                kind: Kind::Entry,
+                 px,
+                 qty: E8 / 10,
+                 sig_ms: now.at / NS_IN_MS,
+                 at_ms: now.at / NS_IN_MS,
+             });
++            let open = hands.open_for_entries(tick());
++            held_back += u32::from(!open);
+             hands.act(&act, tick());
+             if sent > warm && took.len() < took.capacity() {
+                 took.push(now_ns() - stamp.rx_ns);
+@@ -304,17 +315,14 @@
+         hands.poll(tick());
+         while hands.told().is_some() {}
+     }
+-    assert_eq!(
+-        ASKED.with(Cell::get),
+-        0,
+-        "allocations on the deciding thread"
+-    );
+-    assert_eq!(troubles, 0);
+-    assert!(hands.ledger().flat());
++    rests.sort_unstable();
++    let r = |q: usize| rests[(rests.len() - 1) * q / 10_000] as f64 / 1_000.0;
++    println!("RESULT allocations on the deciding thread {}, alarms {troubles}, entries held back {held_back}; rest() a turn, us: p50 {:.1} p99.9 {:.1} max {:.1} (n {}), turns over 10 us {}",
++        ASKED.with(Cell::get), r(5_000), r(9_990), r(10_000), rests.len(), rests.iter().filter(|&&x| x > 10_000).count());
+     took.sort_unstable();
+     let at = |q: usize| took[(took.len() - 1) * q / 100] as f64 / 1_000.0;
+     println!(
+-        "frame to the order's bytes written, us: p50 {:.0} p99 {:.0} max {:.0} (n {})",
++        "RESULT frame to the order's bytes written, us: p50 {:.0} p99 {:.0} max {:.0} (n {})",
+         at(50),
+         at(99),
+         at(100),
+@@ -322,224 +330,3 @@
+     );
+ }
+ 
+-/// A TLS server that gives each connection to `on`.
+-fn server(on: impl Fn(Tls) + Send + Sync + 'static) -> (u16, Arc<ClientConfig>) {
+-    let made = rcgen::generate_simple_self_signed(vec!["127.0.0.1".into()]).unwrap();
+-    let cert = made.cert.der().clone();
+-    let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(made.key_pair.serialize_der()));
+-    let p = Arc::new(rustls::crypto::ring::default_provider());
+-    let config = Arc::new(
+-        ServerConfig::builder_with_provider(p.clone())
+-            .with_safe_default_protocol_versions()
+-            .unwrap()
+-            .with_no_client_auth()
+-            .with_single_cert(vec![cert.clone()], key)
+-            .unwrap(),
+-    );
+-    let mut roots = RootCertStore::empty();
+-    roots.add(cert).unwrap();
+-    let client = ClientConfig::builder_with_provider(p)
+-        .with_safe_default_protocol_versions()
+-        .unwrap()
+-        .with_root_certificates(roots)
+-        .with_no_client_auth();
+-    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+-    let port = l.local_addr().unwrap().port();
+-    let on = Arc::new(on);
+-    std::thread::spawn(move || {
+-        for sock in l.incoming().flatten() {
+-            let (on, config) = (on.clone(), config.clone());
+-            std::thread::spawn(move || {
+-                sock.set_nodelay(true).unwrap();
+-                on(StreamOwned::new(
+-                    ServerConnection::new(config).unwrap(),
+-                    sock,
+-                ));
+-            });
+-        }
+-    });
+-    (port, Arc::new(client))
+-}
+-
+-const UPGRADE: &[u8] = b"HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\n\r\n";
+-
+-fn wait(c: &mut Conn, ms: u64) -> (Vec<String>, Option<String>) {
+-    let (mut got, end) = (Vec::new(), Instant::now() + Duration::from_millis(ms));
+-    while Instant::now() < end {
+-        if let Err(e) = c.poll(|p, _| got.push(String::from_utf8_lossy(p).into_owned())) {
+-            return (got, Some(e.to_string()));
+-        }
+-    }
+-    (got, None)
+-}
+-
+-/// An order written on a connection the far end does not read; the bot drops the connection; then the far end reads on.
+-#[test]
+-fn an_order_outlives_its_connection() {
+-    let (tell, told) = channel::<Vec<String>>();
+-    let tell = std::sync::Mutex::new(tell);
+-    let (port, tls) = server(move |mut t| {
+-        request(&mut t).unwrap();
+-        t.write_all(UPGRADE).unwrap();
+-        t.flush().unwrap();
+-        std::thread::sleep(Duration::from_millis(500));
+-        let mut got = Vec::new();
+-        while let Ok((_, body)) = read_frame(&mut t) {
+-            got.push(String::from_utf8_lossy(&body).into_owned());
+-        }
+-        tell.lock().unwrap().send(got).unwrap();
+-    });
+-    let mut c = Conn::open("127.0.0.1", port, "/ws-fapi/v1", tls, false).unwrap();
+-    c.send_bytes(b"{\"id\":\"n1\"}").unwrap();
+-    drop(c);
+-    // so an order written is not an order stopped: its `recvWindow` is what ends it
+-    assert_eq!(
+-        told.recv_timeout(Duration::from_secs(5)).unwrap(),
+-        ["{\"id\":\"n1\"}"]
+-    );
+-}
+-
+-/// The far end stops reading: sends until one fails; then it reads all that came. The failed one must not be whole there.
+-#[test]
+-fn a_failed_write_is_never_whole() {
+-    let (tell, told) = channel::<Vec<usize>>();
+-    let tell = std::sync::Mutex::new(tell);
+-    let (port, tls) = server(move |mut t| {
+-        request(&mut t).unwrap();
+-        t.write_all(UPGRADE).unwrap();
+-        t.flush().unwrap();
+-        std::thread::sleep(Duration::from_millis(1_500));
+-        let mut got = Vec::new();
+-        while let Ok((_, body)) = read_frame(&mut t) {
+-            got.push(
+-                String::from_utf8_lossy(&body)
+-                    .split(' ')
+-                    .next()
+-                    .unwrap()
+-                    .parse()
+-                    .unwrap(),
+-            );
+-        }
+-        tell.lock().unwrap().send(got).unwrap();
+-    });
+-    let mut wrong = 0;
+-    let mut stuck = Vec::new();
+-    for size in [230_usize, 1_000, 7_001, 16_000] {
+-        let mut c = Conn::open("127.0.0.1", port, "/ws-fapi/v1", tls.clone(), false).unwrap();
+-        c.set_send_wait(Duration::from_millis(5));
+-        let mut k = 0;
+-        let t = loop {
+-            let text = format!("{k} {}", "x".repeat(size));
+-            let t = Instant::now();
+-            if c.send_bytes(text.as_bytes()).is_err() {
+-                break t.elapsed();
+-            }
+-            k += 1;
+-        };
+-        drop(c);
+-        let got = told.recv_timeout(Duration::from_secs(8)).unwrap();
+-        wrong += u32::from(got.contains(&k));
+-        assert!(
+-            t < Duration::from_millis(200),
+-            "{size} bytes held the thread {t:?}"
+-        );
+-        stuck.push((size, k, got.len()));
+-    }
+-    assert_eq!(wrong, 0, "a failed send arrived whole: {stuck:?}");
+-}
+-
+-/// Half a frame, then the end; and a whole message in one read with the end of TLS.
+-#[test]
+-fn cuts() {
+-    let (port, tls) = server(|mut t| {
+-        let head = request(&mut t).unwrap();
+-        t.write_all(UPGRADE).unwrap();
+-        t.flush().unwrap();
+-        std::thread::sleep(Duration::from_millis(100));
+-        if head.starts_with("GET /half") {
+-            t.write_all(&[0x81, 40]).unwrap();
+-            t.write_all(b"{\"id\":\"n1\",\"sta").unwrap();
+-            t.flush().unwrap();
+-            let _ = t.sock.shutdown(std::net::Shutdown::Both);
+-        } else {
+-            let mut f = vec![0x81, 11];
+-            f.extend(b"{\"fill\":\"1\"}"[..11].iter());
+-            t.conn.writer().write_all(&f).unwrap();
+-            t.conn.send_close_notify();
+-            let mut all = Vec::new();
+-            while t.conn.wants_write() {
+-                t.conn.write_tls(&mut all).unwrap();
+-            }
+-            t.sock.write_all(&all).unwrap();
+-            std::thread::sleep(Duration::from_millis(300));
+-        }
+-    });
+-    for path in ["/half", "/last"] {
+-        let mut c = Conn::open("127.0.0.1", port, path, tls.clone(), false).unwrap();
+-        let (got, error) = wait(&mut c, 400);
+-        let whole = usize::from(path == "/last");
+-        // never half a message; a whole one read together with the end of TLS is left to the lists asked after a gap
+-        assert!(got.len() <= whole, "{path}: {got:?}");
+-        assert!(error.is_some(), "{path}: the end of the link is not said");
+-    }
+-}
+-
+-/// What the error of a refused upgrade says of the path (it holds the listen key).
+-#[test]
+-fn a_refused_upgrade() {
+-    let (port, tls) = server(|mut t| {
+-        let head = request(&mut t).unwrap();
+-        let path = head.split(' ').nth(1).unwrap().to_string();
+-        let _ = t.write_all(
+-            format!("HTTP/1.1 301 Moved\r\nLocation: https://elsewhere{path}\r\n\r\n").as_bytes(),
+-        );
+-        let _ = t.flush();
+-        std::thread::sleep(Duration::from_millis(200));
+-    });
+-    let e = Conn::open("127.0.0.1", port, "/private/ws/LISTENKEY", tls, false)
+-        .err()
+-        .map(|e| e.to_string());
+-    assert!(
+-        e.as_deref().is_some_and(|e| !e.contains("LISTENKEY")),
+-        "{e:?}"
+-    );
+-}
+-
+-/// The real maker: a list that never answers holds no order connection back, and is given up.
+-#[test]
+-fn a_hanging_list_holds_no_connection() {
+-    let (port, tls) = server(|mut t| {
+-        let head = request(&mut t).unwrap_or_default();
+-        if head.contains("Upgrade: websocket") {
+-            t.write_all(UPGRADE).unwrap();
+-            t.flush().unwrap();
+-        }
+-        std::thread::sleep(Duration::from_secs(60));
+-    });
+-    let host = ("127.0.0.1".to_string(), port);
+-    let hosts = Hosts {
+-        api: host.clone(),
+-        stream: host.clone(),
+-        rest: host,
+-        tls,
+-    };
+-    let mut m = Maker::start(hosts, b"MADEUPKEY").unwrap();
+-    let path = Text::new(b"/fapi/v1/openOrders?x").unwrap();
+-    let t = Instant::now();
+-    assert!(m.want(Want::Get(List::OpenOrders, path, 1)));
+-    assert!(m.want(Want::Api(0)));
+-    let (mut made, mut failed) = (None, None);
+-    while (made.is_none() || failed.is_none()) && t.elapsed() < Duration::from_secs(20) {
+-        std::thread::sleep(Duration::from_millis(5));
+-        match m.got() {
+-            Some(Got::Api(..)) => made = Some(t.elapsed()),
+-            Some(Got::Failed(..)) => failed = Some(t.elapsed()),
+-            _ => {}
+-        }
+-    }
+-    assert!(made.is_some_and(|d| d < Duration::from_secs(1)), "{made:?}");
+-    assert!(
+-        failed.is_some_and(|d| d < Duration::from_secs(5)),
+-        "{failed:?}"
+-    );
+-}

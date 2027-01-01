@@ -1,0 +1,613 @@
+TK-1129, the verifier, third reading of the hands and the guard @ ab08f2eee, 2027-01-01, srv. Tapes: hands-3-probe.rs.txt.
+
+#### whole3.rs w1 - w10, x (the lane as in real.rs), y (each countdown 500)
+== K the wall clock jumps with lots held, the syncer silent about it for 60 s; the price runs 6 % against the lots
+jump 0 ms, 3 sides held: flat after Some(2766) ms, orders written 6, refused -1021 0, alarms {}, guard fired [], guard's orders 0, stops hit 0, entries open true
+jump -900 ms, 3 sides held: flat after Some(3666) ms, orders written 5, refused -1021 0, alarms {"Clock"}, guard fired [], guard's orders 0, stops hit 0, entries open false
+jump -1500 ms, 3 sides held: flat after Some(4266) ms, orders written 5, refused -1021 0, alarms {"Clock"}, guard fired [], guard's orders 0, stops hit 0, entries open false
+jump -5000 ms, 3 sides held: flat after Some(7766) ms, orders written 5, refused -1021 0, alarms {"Clock"}, guard fired [], guard's orders 0, stops hit 0, entries open false
+jump 900 ms, 3 sides held: flat after Some(2663) ms, orders written 5, refused -1021 0, alarms {"Clock"}, guard fired [], guard's orders 0, stops hit 0, entries open false
+jump 1500 ms, 3 sides held: flat after Some(35) ms, orders written 8, refused -1021 5, alarms {"Clock"}, guard fired [], guard's orders 0, stops hit 0, entries open false
+jump 5000 ms, 3 sides held: flat after Some(35) ms, orders written 8, refused -1021 5, alarms {"Clock"}, guard fired [], guard's orders 0, stops hit 0, entries open false
+order road HARD and 1 % of the requests stall up to 6 s, REST sound seed 20: 798 s, entries 700, lots 266 | bare over 2 s: 0 (never said: 0), longest 0 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 43 ms, left at the end 0 | stops hit 0 | flat true orders open 0 guard fired [] | alarms {"Clock": 5, "Lost": 53}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 0; entries shut 0.1 % of the time; the bot's REST weight in the worst 60 s 1197
+   orders: a number that arrived twice 0, arrived too late 76, the largest entry 19.9901 $, most held 248 $, ledger flat true, lots in the core 0
+REST sound, 10 ms seed 11: 780 s, entries 700, lots 601 | bare over 2 s: 0 (never said: 0), longest 0 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 33 ms, left at the end 0 | stops hit 3 | flat true orders open 0 guard fired [] | alarms {}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 0; entries shut 0.0 % of the time; the bot's REST weight in the worst 60 s 1275
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9903 $, most held 270 $, ledger flat true, lots in the core 0
+order road HARD, REST sound seed 12: 801 s, entries 700, lots 267 | bare over 2 s: 0 (never said: 0), longest 0 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 25 ms, left at the end 0 | stops hit 2 | flat true orders open 0 guard fired [] | alarms {"Lost": 56}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 0; entries shut 0.1 % of the time; the bot's REST weight in the worst 60 s 1336
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9903 $, most held 301 $, ledger flat true, lots in the core 0
+REST 5 % each of 4 faults, 60 ms seed 14: 787 s, entries 700, lots 579 | bare over 2 s: 9 (never said: 7), longest 3558 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 3733 ms, left at the end 0 | stops hit 2 | flat true orders open 0 guard fired [] | alarms {"Clock": 10, "Paused": 10, "Unguarded": 44}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 20; entries shut 2.8 % of the time; the bot's REST weight in the worst 60 s 1274
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9902 $, most held 288 $, ledger flat true, lots in the core 0
+REST 1 % each of 4 faults, 30 ms seed 13: 799 s, entries 700, lots 613 | bare over 2 s: 0 (never said: 0), longest 0 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 2213 ms, left at the end 0 | stops hit 1 | flat true orders open 0 guard fired [] | alarms {"Clock": 7, "Paused": 7, "Unguarded": 2}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 0; entries shut 0.1 % of the time; the bot's REST weight in the worst 60 s 1190
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9903 $, most held 279 $, ledger flat true, lots in the core 0
+both: HARD and REST 5 % each, 30 ms seed 15: 800 s, entries 701, lots 327 | bare over 2 s: 6 (never said: 5), longest 4086 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 2555 ms, left at the end 0 | stops hit 1 | flat true orders open 0 guard fired [] | alarms {"Clock": 9, "Lost": 50, "Paused": 8, "Unguarded": 23}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 4; entries shut 2.0 % of the time; the bot's REST weight in the worst 60 s 1522
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9863 $, most held 287 $, ledger flat true, lots in the core 0
+order road HARD and 6 % of the requests stall up to 6 s, REST sound seed 17: 797 s, entries 700, lots 208 | bare over 2 s: 0 (never said: 0), longest 0 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 848 ms, left at the end 0 | stops hit 0 | flat true orders open 0 guard fired [] | alarms {"Clock": 7, "Lost": 101}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 0; entries shut 1.6 % of the time; the bot's REST weight in the worst 60 s 1268
+   orders: a number that arrived twice 0, arrived too late 1406, the largest entry 19.9902 $, most held 258 $, ledger flat true, lots in the core 0
+REST sound, 150 ms each seed 16: 790 s, entries 700, lots 615 | bare over 2 s: 0 (never said: 0), longest 0 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 1313 ms, left at the end 0 | stops hit 0 | flat true orders open 0 guard fired [] | alarms {}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 0; entries shut 0.0 % of the time; the bot's REST weight in the worst 60 s 1264
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9901 $, most held 295 $, ledger flat true, lots in the core 0
+8 coins only, REST sound, 30 ms seed 18: 2946 s, entries 700, lots 698 | bare over 2 s: 0 (never said: 0), longest 0 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 63 ms, left at the end 0 | stops hit 14 | flat true orders open 0 guard fired [] | alarms {}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 0; entries shut 0.0 % of the time; the bot's REST weight in the worst 60 s 226
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9904 $, most held 145 $, ledger flat true, lots in the core 0
+8 coins only, REST 2 % each of 4 faults, 60 ms seed 19: 2937 s, entries 700, lots 696 | bare over 2 s: 0 (never said: 0), longest 0 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 3111 ms, left at the end 0 | stops hit 16 | flat true orders open 0 guard fired [] | alarms {"Clock": 22, "Paused": 24, "Unguarded": 8}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 6; entries shut 0.2 % of the time; the bot's REST weight in the worst 60 s 247
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9904 $, most held 125 $, ledger flat true, lots in the core 0
+REST 1 % each of 4 faults, 30 ms [the real lane] seed 13: 799 s, entries 700, lots 574 | bare over 2 s: 13 (never said: 8), longest 6694 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 4559 ms, left at the end 0 | stops hit 1 | flat true orders open 0 guard fired [] | alarms {"Clock": 9, "Paused": 9, "Unguarded": 42}
+   spells not told by 2.3 s 1, by 5 s 0 ([]), longest untold 2850 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 6; entries shut 2.2 % of the time; the bot's REST weight in the worst 60 s 1230
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9903 $, most held 254 $, ledger flat true, lots in the core 0
+REST 5 % each of 4 faults, 60 ms [the real lane] seed 14: 785 s, entries 700, lots 326 | bare over 2 s: 139 (never said: 33), longest 15717 ms | at another lot's level (over 1 %): 1, worst 1.3 % off | a stop with no lot over 15 s: 6, longest 296707 ms, left at the end 1 | stops hit 0 | flat true orders open 0 guard fired [] | alarms {"Clock": 10, "Paused": 9, "Unguarded": 307}
+   spells not told by 2.3 s 2, by 5 s 0 ([]), longest untold 3884 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 24; entries shut 35.7 % of the time; the bot's REST weight in the worst 60 s 991
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9902 $, most held 255 $, ledger flat true, lots in the core 0
+both: HARD and REST 5 % each, 30 ms [the real lane] seed 15: 799 s, entries 701, lots 220 | bare over 2 s: 71 (never said: 29), longest 12995 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 2, longest 168599 ms, left at the end 0 | stops hit 0 | flat true orders open 0 guard fired [] | alarms {"Clock": 9, "Lost": 38, "Paused": 8, "Uncounted": 1, "Unguarded": 173}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 14; entries shut 15.2 % of the time; the bot's REST weight in the worst 60 s 966
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9899 $, most held 236 $, ledger flat true, lots in the core 0
+8 coins only, REST 2 % each of 4 faults, 60 ms [the real lane] seed 19: 2937 s, entries 700, lots 680 | bare over 2 s: 31 (never said: 1), longest 4563 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 1, longest 65160 ms, left at the end 0 | stops hit 19 | flat true orders open 0 guard fired [] | alarms {"Clock": 31, "Paused": 23, "Unguarded": 89}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 27; entries shut 1.4 % of the time; the bot's REST weight in the worst 60 s 289
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9904 $, most held 135 $, ledger flat true, lots in the core 0
+REST sound, 230 ms each [the real lane] seed 16: 790 s, entries 700, lots 602 | bare over 2 s: 37 (never said: 24), longest 3280 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 3259 ms, left at the end 0 | stops hit 1 | flat true orders open 0 guard fired [] | alarms {"Unguarded": 111}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 21; entries shut 0.0 % of the time; the bot's REST weight in the worst 60 s 1228
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9901 $, most held 287 $, ledger flat true, lots in the core 0
+each countdown answers 500, REST 10 ms [the real lane] seed 21: 779 s, entries 701, lots 625 | bare over 2 s: 0 (never said: 0), longest 0 ms | at another lot's level (over 1 %): 0, worst 0.0 % off | a stop with no lot over 15 s: 0, longest 29 ms, left at the end 0 | stops hit 3 | flat true orders open 0 guard fired [] | alarms {}
+   spells not told by 2.3 s 0, by 5 s 0 ([]), longest untold 0 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 0; entries shut 0.0 % of the time; the bot's REST weight in the worst 60 s 1069
+   orders: a number that arrived twice 0, arrived too late 0, the largest entry 19.9902 $, most held 322 $, ledger flat true, lots in the core 0
+
+#### whole3.rs x4 again: the stops left with no lot
+   ORPHAN C000USDT 0 long false since 1112129 (now 1127129), stop s7-5
+      1102563 POST try 1 key 2147483648 /fapi/v1/countdownCancelAll?countdownTime=120000&symbol=C000USDT&timestamp=1800001102533 -> Some((1800001102593, Some((200, 0))))
+      1102767 POST try 1 key 5 /fapi/v1/algoOrder?algoType=CONDITIONAL&clientAlgoId=s7-5&closePosition=true&positionSide=SHORT&side=BUY&symbol=C000USDT&triggerPrice=120.93835&type=STOP_MARKET&workingType=CONTRACT_PRICE&timestamp=1800001102737 -> Some((180000
+      1112971 DELETE try 1 key 5 /fapi/v1/algoOrder?clientAlgoId=s7-5&timestamp=1800001112941 -> Some((1800001114971, None))
+      1115121 DELETE try 2 key 5 /fapi/v1/algoOrder?clientAlgoId=s7-5&timestamp=1800001112941 -> Some((1800001115151, Some((400, -1021))))
+      1124381 DELETE try 1 key 5 /fapi/v1/algoOrder?clientAlgoId=s7-5&timestamp=1800001124351 -> Some((1800001126381, None))
+      1126531 DELETE try 2 key 5 /fapi/v1/algoOrder?clientAlgoId=s7-5&timestamp=1800001124351 -> Some((1800001126561, Some((400, -1021))))
+   ORPHAN C019USDT 19 long false since 1290379 (now 1305379), stop s7-115
+      1280965 POST try 1 key 2147483667 /fapi/v1/countdownCancelAll?countdownTime=120000&symbol=C019USDT&timestamp=1800001280935 -> Some((1800001282965, None))
+      1283115 POST try 2 key 2147483667 /fapi/v1/countdownCancelAll?countdownTime=120000&symbol=C019USDT&timestamp=1800001280935 -> Some((1800001283145, Some((400, -1021))))
+      1283175 POST try 1 key 115 /fapi/v1/algoOrder?algoType=CONDITIONAL&clientAlgoId=s7-115&closePosition=true&positionSide=SHORT&side=BUY&symbol=C019USDT&triggerPrice=121.41825&type=STOP_MARKET&workingType=CONTRACT_PRICE&timestamp=1800001283145 -> Some((18
+      1297555 DELETE try 1 key 115 /fapi/v1/algoOrder?clientAlgoId=s7-115&timestamp=1800001297525 -> Some((1800001297585, Some((400, -1021))))
+   ORPHAN C024USDT 24 long false since 1294622 (now 1309622), stop s7-104
+      1266606 POST try 1 key 2147483672 /fapi/v1/countdownCancelAll?countdownTime=120000&symbol=C024USDT&timestamp=1800001266576 -> Some((1800001268606, None))
+      1268756 POST try 2 key 2147483672 /fapi/v1/countdownCancelAll?countdownTime=120000&symbol=C024USDT&timestamp=1800001266576 -> Some((1800001268786, Some((400, -1021))))
+      1268816 POST try 1 key 104 /fapi/v1/algoOrder?algoType=CONDITIONAL&clientAlgoId=s7-104&closePosition=true&positionSide=SHORT&side=BUY&symbol=C024USDT&triggerPrice=109.92454&type=STOP_MARKET&workingType=CONTRACT_PRICE&timestamp=1800001268786 -> Some((18
+      1307355 DELETE try 1 key 104 /fapi/v1/algoOrder?clientAlgoId=s7-104&timestamp=1800001307325 -> Some((1800001309355, None))
+      1309505 DELETE try 2 key 104 /fapi/v1/algoOrder?clientAlgoId=s7-104&timestamp=1800001307325 -> Some((1800001309535, Some((400, -1021))))
+   ORPHAN C016USDT 16 long true since 1395629 (now 1410629), stop s7-174
+      1394559 POST try 1 key 2147483664 /fapi/v1/countdownCancelAll?countdownTime=120000&symbol=C016USDT&timestamp=1800001394529 -> Some((1800001394589, Some((200, 0))))
+      1394739 POST try 1 key 174 /fapi/v1/algoOrder?algoType=CONDITIONAL&clientAlgoId=s7-174&closePosition=true&positionSide=LONG&side=SELL&symbol=C016USDT&triggerPrice=80.44034&type=STOP_MARKET&workingType=CONTRACT_PRICE&timestamp=1800001394709 -> Some((180
+      1400599 DELETE try 1 key 174 /fapi/v1/algoOrder?clientAlgoId=s7-174&timestamp=1800001400569 -> Some((1800001402599, None))
+      1402749 DELETE try 2 key 174 /fapi/v1/algoOrder?clientAlgoId=s7-174&timestamp=1800001400569 -> Some((1800001404749, None))
+   ORPHAN C048USDT 48 long false since 1453129 (now 1468129), stop s7-206
+      1444402 POST try 1 key 2147483696 /fapi/v1/countdownCancelAll?countdownTime=120000&symbol=C048USDT&timestamp=1800001444372 -> Some((1800001444432, Some((200, 0))))
+      1444702 POST try 1 key 206 /fapi/v1/algoOrder?algoType=CONDITIONAL&clientAlgoId=s7-206&closePosition=true&positionSide=SHORT&side=BUY&symbol=C048USDT&triggerPrice=117.64132&type=STOP_MARKET&workingType=CONTRACT_PRICE&timestamp=1800001444672 -> Some((18
+      1459162 DELETE try 1 key 206 /fapi/v1/algoOrder?clientAlgoId=s7-206&timestamp=1800001459132 -> Some((1800001461162, None))
+      1461312 DELETE try 2 key 206 /fapi/v1/algoOrder?clientAlgoId=s7-206&timestamp=1800001459132 -> Some((1800001461342, Some((400, -1021))))
+   ORPHAN C045USDT 45 long false since 1589025 (now 1604025), stop s7-303
+      1589025 POST try 1 key 303 /fapi/v1/algoOrder?algoType=CONDITIONAL&clientAlgoId=s7-303&closePosition=true&positionSide=SHORT&side=BUY&symbol=C045USDT&triggerPrice=115.63530&type=STOP_MARKET&workingType=CONTRACT_PRICE&timestamp=1800001588995 -> Some((18
+      1591175 POST try 2 key 303 /fapi/v1/algoOrder?algoType=CONDITIONAL&clientAlgoId=s7-303&closePosition=true&positionSide=SHORT&side=BUY&symbol=C045USDT&triggerPrice=115.63530&type=STOP_MARKET&workingType=CONTRACT_PRICE&timestamp=1800001588995 -> Some((18
+      1592075 DELETE try 1 key 303 /fapi/v1/algoOrder?clientAlgoId=s7-303&timestamp=1800001592045 -> Some((1800001592105, Some((400, -1021))))
+   ORPHAN C045USDT 45 long false since 1589025 (now 1839025), stop s7-303
+      1589025 POST try 1 key 303 /fapi/v1/algoOrder?algoType=CONDITIONAL&clientAlgoId=s7-303&closePosition=true&positionSide=SHORT&side=BUY&symbol=C045USDT&triggerPrice=115.63530&type=STOP_MARKET&workingType=CONTRACT_PRICE&timestamp=1800001588995 -> Some((18
+      1591175 POST try 2 key 303 /fapi/v1/algoOrder?algoType=CONDITIONAL&clientAlgoId=s7-303&closePosition=true&positionSide=SHORT&side=BUY&symbol=C045USDT&triggerPrice=115.63530&type=STOP_MARKET&workingType=CONTRACT_PRICE&timestamp=1800001588995 -> Some((18
+      1592075 DELETE try 1 key 303 /fapi/v1/algoOrder?clientAlgoId=s7-303&timestamp=1800001592045 -> Some((1800001592105, Some((400, -1021))))
+      1614908 POST try 1 key 2147483693 /fapi/v1/countdownCancelAll?countdownTime=0&symbol=C045USDT&timestamp=1800001614878 -> Some((1800001614938, Some((503, 0))))
+      1616271 POST try 1 key 2147483693 /fapi/v1/countdownCancelAll?countdownTime=0&symbol=C045USDT&timestamp=1800001616241 -> Some((1800001616301, Some((200, 0))))
+      1627240 POST try 1 key 2147483693 /fapi/v1/countdownCancelAll?countdownTime=120000&symbol=C045USDT&timestamp=1800001627210 -> Some((1800001627270, Some((400, -1021))))
+      1627528 POST try 1 key 332 /fapi/v1/algoOrder?algoType=CONDITIONAL&clientAlgoId=s7-332&closePosition=true&positionSide=LONG&side=SELL&symbol=C045USDT&triggerPrice=86.15468&type=STOP_MARKET&workingType=CONTRACT_PRICE&timestamp=1800001627498 -> Some((180
+REST 5 % each of 4 faults, 60 ms [the real lane] seed 14: 785 s, entries 700, lots 326 | bare over 2 s: 139 (never said: 33), longest 15717 ms | at another lot's level (over 1 %): 1, worst 1.3 % off | a stop with no lot over 15 s: 6, longest 296707 ms, left at the end 1 | stops hit 0 | flat true orders open 0 guard fired [] | al
+   spells not told by 2.3 s 2, by 5 s 0 ([]), longest untold 3884 ms; entries that came to a coin bare over 2.6 s 0, to any with one bare over 10.6 s 0; Unguarded said with all in order 24; entries shut 35.7 % of the time; the bot's REST weight in the worst 60 s 991
+
+#### whole3.rs z: a start with 5 held
+== Z a start with 5 held coins as on the disk, the core sells them; old stops stand or not
+road 4 ms each way, REST 10 ms, all sound: flat at [630, 630, 630, 630, 630]; entries open from (ms, coins held then) Some((106, 5)); longest bare 0 ms, with no word 0; no stop left from Some(680); guard []; twice 0; alarms {}
+road 4 ms each way, REST 10 ms, no old stop: flat at [630, 630, 630, 630, 630]; entries open from (ms, coins held then) Some((106, 5)); longest bare 152 ms, with no word 152; no stop left from Some(680); guard []; twice 0; alarms {}
+road 4 ms each way, REST 10 ms, closes refused -2010 for 20 s: flat at [17001, 17001, 17001, 17001, 17002]; entries open from (ms, coins held then) Some((106, 5)); longest bare 0 ms, with no word 0; no stop left from Some(17341); guard [Unknown]; twice 0; alarms {"Differs": 5, "Fired": 1, "Foreign": 5, "Leftover": 5}
+road 4 ms each way, REST 10 ms, order road 429 for 20 s: flat at [17001, 17001, 17001, 17001, 17002]; entries open from (ms, coins held then) Some((106, 5)); longest bare 0 ms, with no word 0; no stop left from Some(17341); guard [Unknown]; twice 0; alarms {"Differs": 5, "Fired": 1, "Foreign": 5, "Leftover": 5}
+road 4 ms each way, REST 30 ms, all sound: flat at [770, 770, 770, 770, 770]; entries open from (ms, coins held then) Some((206, 5)); longest bare 0 ms, with no word 0; no stop left from Some(910); guard []; twice 0; alarms {}
+road 4 ms each way, REST 30 ms, no old stop: flat at [770, 770, 770, 770, 770]; entries open from (ms, coins held then) Some((206, 5)); longest bare 342 ms, with no word 342; no stop left from Some(910); guard []; twice 0; alarms {}
+road 4 ms each way, REST 30 ms, closes refused -2010 for 20 s: flat at [17001, 17001, 17001, 17001, 17002]; entries open from (ms, coins held then) Some((206, 5)); longest bare 0 ms, with no word 0; no stop left from Some(17502); guard [Unknown]; twice 0; alarms {"Differs": 5, "Fired": 1, "Foreign": 5, "Leftover": 5}
+road 4 ms each way, REST 30 ms, order road 429 for 20 s: flat at [17001, 17001, 17001, 17001, 17002]; entries open from (ms, coins held then) Some((206, 5)); longest bare 0 ms, with no word 0; no stop left from Some(17502); guard [Unknown]; twice 0; alarms {"Differs": 5, "Fired": 1, "Foreign": 5, "Leftover": 5}
+road 4 ms each way, REST 150 ms, all sound: flat at [1610, 1610, 1610, 1610, 1610]; entries open from (ms, coins held then) Some((806, 5)); longest bare 0 ms, with no word 0; no stop left from Some(2290); guard []; twice 0; alarms {"Blind": 1}
+road 4 ms each way, REST 150 ms, no old stop: flat at [1610, 1610, 1610, 1610, 1610]; entries open from (ms, coins held then) Some((806, 5)); longest bare 1376 ms, with no word 1376; no stop left from Some(2290); guard []; twice 0; alarms {"Blind": 1}
+road 4 ms each way, REST 150 ms, closes refused -2010 for 20 s: flat at [17001, 17001, 17001, 17001, 17002]; entries open from (ms, coins held then) Some((806, 5)); longest bare 0 ms, with no word 0; no stop left from Some(17502); guard [Unknown]; twice 0; alarms {"Blind": 1, "Differs": 5, "Fired": 1, "Foreign": 5, "Leftover": 5}
+road 4 ms each way, REST 150 ms, order road 429 for 20 s: flat at [17001, 17001, 17001, 17001, 17002]; entries open from (ms, coins held then) Some((806, 5)); longest bare 0 ms, with no word 0; no stop left from Some(17502); guard [Unknown]; twice 0; alarms {"Blind": 1, "Differs": 5, "Fired": 1, "Foreign": 5, "Leftover": 5}
+road 115 ms each way, REST 230 ms, all sound: flat at [1315, 1315, 1315, 1315, 1315]; entries open from (ms, coins held then) Some((2820, 0)); longest bare 0 ms, with no word 0; no stop left from Some(3806); guard []; twice 0; alarms {"Blind": 1, "Differs": 5, "Unguarded": 1}
+road 115 ms each way, REST 230 ms, no old stop: flat at [1315, 1315, 1315, 1315, 1315]; entries open from (ms, coins held then) Some((2820, 0)); longest bare 1315 ms, with no word 1315; no stop left from Some(2886); guard []; twice 0; alarms {"Blind": 1, "Differs": 5}
+road 115 ms each way, REST 230 ms, closes refused -2010 for 20 s: flat at [20055, 20055, 20055, 20055, 20055]; entries open from (ms, coins held then) Some((11380, 5)); longest bare 18089 ms, with no word 18089; no stop left from Some(21206); guard []; twice 0; alarms {"Blind": 1, "Unguarded": 3}
+road 115 ms each way, REST 230 ms, order road 429 for 20 s: flat at [20055, 20055, 20055, 20055, 20055]; entries open from (ms, coins held then) Some((11380, 5)); longest bare 18089 ms, with no word 18089; no stop left from Some(21206); guard []; twice 0; alarms {"Blind": 1, "Unguarded": 3}
+road 115 ms each way, REST 400 ms, all sound: flat at [1315, 1315, 1315, 1315, 1315]; entries open from (ms, coins held then) Some((4350, 0)); longest bare 0 ms, with no word 0; no stop left from Some(6901); guard []; twice 0; alarms {"Blind": 1, "Differs": 5, "Unguarded": 3}
+road 115 ms each way, REST 400 ms, no old stop: flat at [1315, 1315, 1315, 1315, 1315]; entries open from (ms, coins held then) Some((4350, 0)); longest bare 1315 ms, with no word 1315; no stop left from Some(4501); guard []; twice 0; alarms {"Blind": 1, "Differs": 5, "Unguarded": 5}
+road 115 ms each way, REST 400 ms, closes refused -2010 for 20 s: flat at [20055, 20055, 20055, 20055, 20055]; entries open from (ms, coins held then) Some((24850, 0)); longest bare 17154 ms, with no word 17154; no stop left from Some(21571); guard []; twice 0; alarms {"Blind": 1, "Differs": 5, "Unguarded": 3}
+road 115 ms each way, REST 400 ms, order road 429 for 20 s: flat at [20055, 20055, 20055, 20055, 20055]; entries open from (ms, coins held then) Some((24850, 0)); longest bare 17154 ms, with no word 17154; no stop left from Some(21571); guard []; twice 0; alarms {"Blind": 1, "Differs": 5, "Unguarded": 3}
+
+#### hands3.rs: the old tapes on ab08f2eee
+== C1 countdowns of 20 coins at once
+== C2 REST answers 429 for 60 s
+429, 1 coins: 6 requests in 60 s, weight 60, alarms [(240, Paused), (2220, Uncounted(Coin(0)))], entries open false
+418, 1 coins: 1 requests in 60 s, weight 10, alarms [(240, Paused), (2220, Uncounted(Coin(0)))], entries open false
+503, 1 coins: 59 requests in 60 s, weight 590, alarms [(240, Paused), (2220, Uncounted(Coin(0)))], entries open false
+road 5 ms: 116 settings in 180 s, weight a minute {0: 400, 1: 380, 2: 380}, refused 0 (first codes []); the fill at 320, its stop [(350, true, 200, 0)], alarms []
+429, 5 coins: 18 requests in 60 s, weight 180, alarms [(240, Paused), (2220, Uncounted(Coin(0))), (2220, Uncounted(Coin(1))), (2220, Uncounted(Coin(2))), (2220, Uncounted(Coin(3))), (2220, Uncounted(Coin(4)))], entries open false
+418, 5 coins: 3 requests in 60 s, weight 30, alarms [(240, Paused), (2220, Uncounted(Coin(0))), (2220, Uncounted(Coin(1))), (2220, Uncounted(Coin(2))), (2220, Uncounted(Coin(3))), (2220, Uncounted(Coin(4)))], entries open false
+503, 5 coins: 171 requests in 60 s, weight 1710, alarms [(240, Paused), (2220, Uncounted(Coin(0))), (2220, Uncounted(Coin(1))), (2220, Uncounted(Coin(2))), (2220, Uncounted(Coin(3))), (2220, Uncounted(Coin(4)))], entries open false
+road 20 ms: 116 settings in 180 s, weight a minute {0: 400, 1: 380, 2: 380}, refused 0 (first codes []); the fill at 320, its stop [(620, true, 200, 0)], alarms []
+429, 20 coins: 18 requests in 60 s, weight 180, alarms [(240, Paused), (2220, Uncounted(Coin(0))), (2220, Uncounted(Coin(1))), (2220, Uncounted(Coin(2))), (2220, Uncounted(Coin(3))), (2220, Uncounted(Coin(4))), (2220, Uncounted(Coin(5))), (2220, Uncounted(Coin(6))), (2220, Uncounted(Coin(7))), (2220
+418, 20 coins: 3 requests in 60 s, weight 30, alarms [(240, Paused), (2220, Uncounted(Coin(0))), (2220, Uncounted(Coin(1))), (2220, Uncounted(Coin(2))), (2220, Uncounted(Coin(3))), (2220, Uncounted(Coin(4))), (2220, Uncounted(Coin(5))), (2220, Uncounted(Coin(6))), (2220, Uncounted(Coin(7))), (2220,
+503, 20 coins: 171 requests in 60 s, weight 1710, alarms [(240, Paused), (2220, Uncounted(Coin(0))), (2220, Uncounted(Coin(1))), (2220, Uncounted(Coin(2))), (2220, Uncounted(Coin(3))), (2220, Uncounted(Coin(4))), (2220, Uncounted(Coin(5))), (2220, Uncounted(Coin(6))), (2220, Uncounted(Coin(7))), (22
+road 60 ms: 116 settings in 180 s, weight a minute {0: 400, 1: 380, 2: 380}, refused 0 (first codes []); the fill at 320, its stop [(1440, true, 200, 0)], alarms []
+== C3 the clock
+error 1 ms: sent ["202ms c0 n1", "202ms c0 n2"] alarms []
+error 2 ms: sent ["202ms c0 n1", "202ms c0 n2"] alarms []
+error 2 ms + 1 ns: sent ["202ms c0 n2"] alarms []
+error 40 ms: sent ["202ms c0 n2"] alarms []
+road 120 ms: 116 settings in 180 s, weight a minute {0: 400, 1: 380, 2: 380}, refused 0 (first codes []); the fill at 320, its stop [(2670, true, 200, 0)], alarms [(2220, Uncounted(Coin(16))), (2220, Uncounted(Coin(17))), (2220, Uncounted(Coin(18))), (2220, Uncounted(Coin(19))), (2340, Unguarded(Coi
+nothing said: open after 119 s true, after 121 s false, alarms [(120200, Clock)]
+the wall clock jumps -5000 ms, the syncer still says 1 ms: open false; ["close -1021 (alive -4000 ms)"] alarms [(201, Clock)]
+the wall clock jumps -1500 ms, the syncer still says 1 ms: open false; ["close -1021 (alive -500 ms)"] alarms [(201, Clock)]
+the wall clock jumps -900 ms, the syncer still says 1 ms: open false; ["close taken (alive 100 ms)"] alarms [(201, Clock)]
+the wall clock jumps -120 ms, the syncer still says 1 ms: open false; ["close taken (alive 880 ms)"] alarms [(201, Clock)]
+the wall clock jumps -90 ms, the syncer still says 1 ms: open false; ["close taken (alive 910 ms)"] alarms [(201, Clock)]
+the wall clock jumps -20 ms, the syncer still says 1 ms: open true; ["entry taken (alive 80 ms)", "close taken (alive 980 ms)"] alarms []
+120 entries in 60 s, one after another: 120 settings = weight 1200 (of the address's 2 400), entries rejected 0
+the wall clock jumps 20 ms, the syncer still says 1 ms: open true; ["entry taken (alive 120 ms)", "close taken (alive 1020 ms)"] alarms []
+the wall clock jumps 90 ms, the syncer still says 1 ms: open false; ["close taken (alive 1090 ms)"] alarms [(201, Clock)]
+the wall clock jumps 900 ms, the syncer still says 1 ms: open false; ["close taken (alive 1900 ms)"] alarms [(201, Clock)]
+the wall clock jumps 1500 ms, the syncer still says 1 ms: open false; ["close -1021 (alive 2500 ms)"] alarms [(201, Clock)]
+the wall clock jumps 5000 ms, the syncer still says 1 ms: open false; ["close -1021 (alive 6000 ms)"] alarms [(201, Clock)]
+a gap of the stream after them: the lists are asked Some(40) ms later
+30 closes refused -1021 in 30 s: hands' alarms [(211, Clock), (4233, Lost(0)), (4734, Lost(1)), (8708, Lost(0)), (9223, Lost(1)), (13223, Lost(0)), (13724, Lost(1)), (17708, Lost(0)), (18223, Lost(1)), (22224, Lost(0)), (26225, Lost(1))], entries open true, pulses 301 naming BTC true
+== F1b a restart with 3 held, REST failing for 60 s
+== C4 the turn in which 20 countdowns are signed and handed over: median 22 us, largest 60 us (30 turns)
+== L1 leverage and margin at the start
+both right, 0 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [], alarms []
+both right, 3 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [3, 3, 3, 3, 3, 3, 3, 3, 3, 3], alarms []
+no list comes (503 / silence), 3 on disk: the core's first word of the coins Some(710) ms, alarms [(710, Blind)], pulses 600, the last names BTC true, entries open false
+an empty list, 0 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [], alarms [Mode(Coin(0))]
+an empty list, 3 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [3, 3, 3, 3, 3, 3, 3, 3, 3, 3], alarms [Mode(Coin(0))]
+ADA not in the list, 0 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [], alarms [Mode(Coin(1))]
+ADA not in the list, 3 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [3, 3, 3, 3, 3, 3, 3, 3, 3, 3], alarms [Mode(Coin(1))]
+ADA 20x, 0 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [], alarms [Mode(Coin(1))]
+no list comes (503 / silence), 0 on disk: the core's first word of the coins None ms, alarms [], pulses 0, the last names BTC false, entries open false
+ADA 20x, 3 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [3, 3, 3, 3, 3, 3, 3, 3, 3, 3], alarms [Mode(Coin(1))]
+ADA isolated, 0 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [], alarms [Mode(Coin(1))]
+ADA isolated, 3 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [3, 3, 3, 3, 3, 3, 3, 3, 3, 3], alarms [Mode(Coin(1))]
+a strange coin 20x, 0 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [], alarms []
+a strange coin 20x, 3 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [3, 3, 3, 3, 3, 3, 3, 3, 3, 3], alarms []
+a row not read, 0 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [], alarms [Unreadable]
+a row not read, 3 held: refused false, open true, a close goes out true, pulses in 5 s 50, words [3, 3, 3, 3, 3, 3, 3, 3, 3, 3], alarms [Unreadable]
+an error's object, 0 held: refused false, open false, a close goes out true, pulses in 5 s 50, words [], alarms [Unreadable, Unreadable, Unreadable, Unreadable, Unreadable]
+an error's object, 3 held: refused false, open false, a close goes out true, pulses in 5 s 50, words [3, 3], alarms [Unreadable, Unreadable, Blind, Unreadable, Unreadable, Unreadable]
+== N10 the page of the last 1 000 trades of a coin after a gap
+the lists take 1.9 s each, 3 on disk: the core's first word of the coins Some(710) ms, alarms [(710, Blind), (19570, Leftover(Coin(0)))], pulses 600, the last names BTC false, entries open false
+2000 trades, ids up to 5000 apart, out of order false: told by news 2000 of 2000, missed 0 -> told by the page 0, by the page asked again 0; as trades of orders this run has never heard of 0
+the lists take 1.9 s each, 0 on disk: the core's first word of the coins Some(9570) ms, alarms [(9570, Differs(Coins(Coin(0), Long, 0, 300000000))), (19570, Leftover(Coin(0)))], pulses 581, the last names BTC false, entries open false
+== N8 an order of the run before in mid-run
+old 51 on the list: 5 s later entries open false, alarms [(214, Lost(2)), (274, Differs(StrangeOrder(Some(Coin(0))))), (549, Differs(Coins(Coin(0), Long, 300000000, 0))), (4279, Lost(0))], sent of it 0
+8000 trades, ids up to 5000 apart, out of order true: told by news 7940 of 7940, missed 60 -> told by the page 0, by the page asked again 0; as trades of orders this run has never heard of 60
+old 5000 on the list: 5 s later entries open false, alarms [(214, Lost(2)), (274, Differs(StrangeOrder(Some(Coin(0))))), (549, Differs(Coins(Coin(0), Long, 300000000, 0))), (4279, Lost(0))], sent of it 0
+40000 trades, ids up to 3 apart, out of order true: told by news 39400 of 39400, missed 600 -> told by the page 0, by the page asked again 0; as trades of orders this run has never heard of 600
+160 tries (list, NEW, a part, a whole fill of the old order; 10 numbers; 0 - 700 ms before ours fills): our fill not told or the floor moved 0; the old order on the list not cancelled by then 40 of 40
+== O3 the lists: Retry-After 30 s, and news that want a round
+40000 trades, ids up to 900000 apart, out of order true: told by news 39010 of 39010, missed 990 -> told by the page 2, by the page asked again 0; as trades of orders this run has never heard of 988
+nothing else: rounds asked in the 30 s 1 (at [222])
+the stream cut each 2 s: rounds asked in the 30 s 1 (at [222])
+a strange fill each second: rounds asked in the 30 s 1 (at [222])
+a position not explained each second: rounds asked in the 30 s 1 (at [222])
+200000 trades, ids up to 40 apart, out of order true: told by news 199700 of 199700, missed 300 -> told by the page 0, by the page asked again 0; as trades of orders this run has never heard of 300
+== O7 strange things in the middle of a run
+6 coins, the position's word alone: entries closed after Some(1291) ms, still closed at 20 s true, named to the guard false, open again after they are gone true, held [], standing [], alarms [Differs(Coins(Coin(0), Long, 0, 600000000)), Differs(Coins(Coin(0), Long, 600000000, 0))]
+6 coins with their fill: entries closed after Some(1) ms, still closed at 20 s true, named to the guard false, open again after they are gone true, held [], standing [], alarms [Foreign(Some(Coin(0))), Differs(Coins(Coin(0), Long, 0, 600000000)), Differs(Coins(Coin(0), Long, 600000000, 0))]
+1 of our 3 sold by a hand: entries closed after Some(1) ms, still closed at 20 s false, named to the guard false, open again after they are gone true, held [], standing [], alarms [Foreign(Some(Coin(0))), Differs(Coins(Coin(0), Long, 300000000, 200000000)), Differs(Coins(Coin(0), Long, 200000000, 0)
+our 3 sold by a hand, no fill told: entries closed after None ms, still closed at 20 s false, named to the guard false, open again after they are gone true, held [], standing [], alarms [Differs(Coins(Coin(0), Long, 300000000, 0))]
+== O9 40 jumps of the wall clock in 120 s: longest time without a pulse 100 ms, alarms [(201, Clock)], entries open false
+== P1 a pulse has 32 names, one an open order and one a held coin
+takes only: first (lots, held, held coins not named): None
+takes, and 5 coins with a fresh entry: first (lots, held, held coins not named): None
+== S1 the first fill in two pieces (100 then 99.5)
+gap 0: POSTs [(217, true, 200, 0)] standing ["s7-1 BTCUSDT L at 90"] alarms []
+gap 1: POSTs [(217, true, 200, 0)] standing ["s7-1 BTCUSDT L at 90"] alarms []
+gap 5: POSTs [(217, true, 200, 0)] standing ["s7-1 BTCUSDT L at 90"] alarms []
+gap 40: POSTs [(217, true, 200, 0)] standing ["s7-1 BTCUSDT L at 90"] alarms []
+gap 900: POSTs [(217, true, 200, 0)] standing ["s7-1 BTCUSDT L at 90"] alarms []
+== S2 closed and opened again; B's own level is 0.9 x its fill
+road 1000 held 30 gap 1 rest 5 B at 88: standing [] (own 79.20) alarms after B [(2202, Unguarded(Coin(0))), (2213, Unguarded(Coin(0)))] posts [(1702, true, 400, -2021), (2702, false, 400, -2011)]
+road 1000 held 30 gap 50 rest 300 B at 88: standing [] (own 79.20) alarms after B [(2202, Unguarded(Coin(0))), (2213, Unguarded(Coin(0)))] posts [(1702, true, 400, -2021), (2702, false, 400, -2011)]
+road 1000 held 300 gap 1 rest 5 B at 88: standing [] (own 79.20) alarms after B [(2202, Unguarded(Coin(0))), (2213, Unguarded(Coin(0)))] posts [(1702, true, 400, -2021), (2702, false, 400, -2011)]
+road 1000 held 300 gap 50 rest 900 B at 88: standing [] (own 79.20) alarms after B [(2202, Unguarded(Coin(0))), (2213, Unguarded(Coin(0)))] posts [(1702, true, 400, -2021), (2702, false, 400, -2011)]
+road 2000 held 30 gap 1 rest 5 B at 92: standing [] (own 82.80) alarms after B [(2213, Unguarded(Coin(0)))] posts [(3202, true, 200, 0), (5202, false, 200, 0)]
+road 2000 held 30 gap 1 rest 5 B at 88: standing [] (own 79.20) alarms after B [(2213, Unguarded(Coin(0))), (4202, Unguarded(Coin(0)))] posts [(3202, true, 400, -2021), (5202, false, 400, -2011)]
+road 2000 held 30 gap 50 rest 300 B at 92: standing [] (own 82.80) alarms after B [(2213, Unguarded(Coin(0)))] posts [(3202, true, 200, 0), (5202, false, 200, 0)]
+road 2000 held 30 gap 50 rest 300 B at 88: standing [] (own 79.20) alarms after B [(2213, Unguarded(Coin(0))), (4202, Unguarded(Coin(0)))] posts [(3202, true, 400, -2021), (5202, false, 400, -2011)]
+road 2000 held 300 gap 1 rest 5 B at 92: standing [] (own 82.80) alarms after B [(2213, Unguarded(Coin(0)))] posts [(3202, true, 200, 0), (5202, false, 200, 0)]
+road 2000 held 300 gap 1 rest 5 B at 88: standing [] (own 79.20) alarms after B [(2213, Unguarded(Coin(0))), (4202, Unguarded(Coin(0)))] posts [(3202, true, 400, -2021), (5202, false, 400, -2011)]
+road 2000 held 300 gap 50 rest 900 B at 92: standing [] (own 82.80) alarms after B [(2213, Unguarded(Coin(0)))] posts [(3202, true, 200, 0), (5202, false, 200, 0), (7202, false, 400, -2011)]
+road 2000 held 300 gap 50 rest 900 B at 88: standing [] (own 79.20) alarms after B [(2213, Unguarded(Coin(0))), (4202, Unguarded(Coin(0)))] posts [(3202, true, 400, -2021), (5202, false, 400, -2011)]
+road 2000 held 3000 gap 1 rest 5 B at 92: standing [] (own 82.80) alarms after B [] posts [(3202, true, 200, 0), (5202, false, 200, 0), (7202, false, 400, -2011)]
+road 2000 held 3000 gap 1 rest 5 B at 88: standing [] (own 79.20) alarms after B [] posts [(3202, true, 200, 0), (5202, false, 200, 0), (7202, false, 400, -2011)]
+road 2000 held 3000 gap 100 rest 900 B at 92: standing [] (own 82.80) alarms after B [] posts [(3202, true, 200, 0), (5202, false, 200, 0), (7202, false, 400, -2011)]
+road 2000 held 3000 gap 100 rest 900 B at 88: standing [] (own 79.20) alarms after B [] posts [(3202, true, 200, 0), (5202, false, 200, 0), (7202, false, 400, -2011)]
+S2 done: silence above = right level each time
+== S3 the placing fails for 60 s; the lot is held
+== O6 60000 orders told in random order: the count wrong 0 , entries not sent 42212
+== S3b a first fill while the lists hang (a gap of the stream before it)
+a list takes 300 ms: posts [(716, true, 200, 0), (1636, false, 200, 0)] standing [] alarms [(201, Lost(2)), (1616, Differs(Coins(Coin(0), Long, 300000000, 0)))]
+a list takes 600 ms: posts [(876, true, 200, 0), (2236, false, 200, 0)] standing [] alarms [(201, Lost(2)), (2216, Differs(Coins(Coin(0), Long, 300000000, 0)))]
+400 -2021: 12 POSTs in 60 s, standing 0, alarms [(246, Unguarded(Coin(0))), (2216, Unguarded(Coin(0))), (5276, Unguarded(Coin(0))), (10306, Unguarded(Coin(0))), (15336, Unguarded(Coin(0))), (20366, Unguarded(Coin(0))), (25396, Unguarded(Coin(0))), (30426, Unguarded(Coin(0))), (35456, Unguarded(Coin(
+a list takes 1100 ms: posts [(836, true, 200, 0), (3236, false, 200, 0)] standing [] alarms [(201, Lost(2)), (3216, Differs(Coins(Coin(0), Long, 300000000, 0)))]
+a list takes 1900 ms: posts [(1236, true, 200, 0), (4836, false, 200, 0)] standing [] alarms [(201, Lost(2)), (4816, Differs(Coins(Coin(0), Long, 300000000, 0)))]
+== S4 a lot closed before the answer of its stop's placing; the answer never comes
+road 10 held 5 POST carried out, answer lost: left standing 120 s after the lot [] alarms []
+400 -1021: 1200 POSTs in 60 s, standing 0, alarms [(246, Clock), (2216, Unguarded(Coin(0)))], entries open false
+road 10 held 5 DELETE lost for 6 s: left standing 120 s after the lot [] alarms [(2217, Unguarded(Coin(0)))]
+400 -4130: 59 POSTs in 60 s, standing 0, alarms [(2216, Unguarded(Coin(0)))], entries open false
+road 200 held 50 POST carried out, answer lost: left standing 120 s after the lot [] alarms []
+400 -1001: 6 POSTs in 60 s, standing 0, alarms [(246, Unguarded(Coin(0))), (2216, Unguarded(Coin(0))), (10276, Unguarded(Coin(0))), (20306, Unguarded(Coin(0))), (30336, Unguarded(Coin(0))), (40366, Unguarded(Coin(0))), (50396, Unguarded(Coin(0)))], entries open false
+401 -2015: 6 POSTs in 60 s, standing 0, alarms [(246, Unguarded(Coin(0))), (2216, Unguarded(Coin(0))), (10276, Unguarded(Coin(0))), (20306, Unguarded(Coin(0))), (30336, Unguarded(Coin(0))), (40366, Unguarded(Coin(0))), (50396, Unguarded(Coin(0)))], entries open false
+road 200 held 50 DELETE lost for 6 s: left standing 120 s after the lot [] alarms [(2222, Unguarded(Coin(0)))]
+403: 6 POSTs in 60 s, standing 0, alarms [(246, Unguarded(Coin(0))), (2216, Unguarded(Coin(0))), (10276, Unguarded(Coin(0))), (20306, Unguarded(Coin(0))), (30336, Unguarded(Coin(0))), (40366, Unguarded(Coin(0))), (50396, Unguarded(Coin(0)))], entries open false
+road 2000 held 500 POST carried out, answer lost: left standing 120 s after the lot [] alarms [(2222, Unguarded(Coin(0))), (10202, Clock)]
+429 -1003: 6 POSTs in 60 s, standing 0, alarms [(246, Paused), (2216, Unguarded(Coin(0)))], entries open false
+road 2000 held 500 DELETE lost for 6 s: left standing 120 s after the lot [] alarms [(2222, Unguarded(Coin(0))), (12202, Clock)]
+503: 59 POSTs in 60 s, standing 0, alarms [(246, Paused), (2216, Unguarded(Coin(0)))], entries open false
+road 10 held 3000 POST carried out, answer lost: left standing 120 s after the lot [] alarms [(2214, Unguarded(Coin(0)))]
+lost: 114 POSTs in 60 s, standing 0, alarms [(2216, Unguarded(Coin(0)))], entries open false
+road 10 held 3000 DELETE lost for 6 s: left standing 120 s after the lot [] alarms [(5222, Unguarded(Coin(0)))]
+== S5 REST gone for a while under trading
+answer lost: 114 POSTs in 60 s, standing 1, alarms [(2216, Unguarded(Coin(0)))], entries open false
+-1021 once: [(236, true, 400, -1021), (286, true, 200, 0)] standing ["s7-2 BTCUSDT L at 90"] alarms [(246, Clock)]
+== S6 both sides of one coin
+outage 2000 B at 96: 60 s after REST is back standing ["s7-2 BTCUSDT L at 86.4"], B's own level 86.40, held [3], alarms [(323, Paused), (2323, Unguarded(Coin(0)))], entries open trueboth held: ["s7-1 BTCUSDT L at 90", "s7-2 BTCUSDT S at 113.3"]
+
+the long closed: ["s7-2 BTCUSDT S at 113.3"]
+both closed: [] alarms [] ledger flat true
+== S7 a restart (nothing is sold here: the core is not in this tape)
+flat, an old stop stands: standing [] alarms []
+no file, flat, an old stop stands: standing [] alarms []
+3 held as on disk, the old stop stands: standing ["s6-1 BTCUSDT L at 90"] alarms [Leftover(Coin(0))]
+outage 2000 B at 88: 60 s after REST is back standing ["s7-2 BTCUSDT L at 79.2"], B's own level 79.20, held [3], alarms [(323, Paused), (2323, Unguarded(Coin(0)))], entries open true
+3 held as on disk, no stop stands: standing ["s7-1 BTCUSDT L at 90"] alarms [Leftover(Coin(0))]
+5 held, 3 on disk, no stop stands: standing ["s7-1 BTCUSDT L at 90"] alarms [Differs(Coins(Coin(0), Long, 300000000, 500000000)), Leftover(Coin(0))]
+3 held, flat on disk, no stop stands: standing ["s7-1 BTCUSDT L at 90"] alarms [Differs(Coins(Coin(0), Long, 0, 300000000)), Leftover(Coin(0))]
+outage 10000 B at 96: 60 s after REST is back standing ["s7-2 BTCUSDT L at 86.4"], B's own level 86.40, held [3], alarms [(323, Paused), (2323, Unguarded(Coin(0)))], entries open true
+3 held, no file, no stop stands: standing ["s7-1 BTCUSDT L at 90"] alarms [Differs(Coins(Coin(0), Long, 0, 300000000)), Leftover(Coin(0))]
+== S8 the stop goes off while our close is on the road
+outage 10000 B at 88: 60 s after REST is back standing ["s7-2 BTCUSDT L at 79.2"], B's own level 79.20, held [3], alarms [(323, Paused), (2323, Unguarded(Coin(0)))], entries open true
+our id, 0 by our close: ledger [] open orders 0 words [0] answers [Accepted, Filled { px: 10000000000, qty: 300000000, maker: true }, Rejected { code: -2022 }] alarms [] entries open true deletes [(315, false, 400, -2011)]
+our id, 1 by our close: ledger [] open orders 0 words [0] answers [Accepted, Filled { px: 10000000000, qty: 300000000, maker: true }, Filled { px: 9000000000, qty: 100000000, maker: true }, Cancelled { left: 200000000 }] alarms [(4307, Lost(0))] entries open true deletes [(315, false, 400, -2011)]
+another id, by its kind, 0 by our close: ledger [] open orders 0 words [0] answers [Accepted, Filled { px: 10000000000, qty: 300000000, maker: true }, Rejected { code: -2022 }] alarms [] entries open true deletes [(315, false, 400, -2011)]
+outage 60000 B at 96: 60 s after REST is back standing ["s7-2 BTCUSDT L at 86.4"], B's own level 86.40, held [3], alarms [(323, Paused), (2323, Unguarded(Coin(0)))], entries open true
+another id, by its kind, 1 by our close: ledger [] open orders 0 words [0] answers [Accepted, Filled { px: 10000000000, qty: 300000000, maker: true }, Filled { px: 9000000000, qty: 100000000, maker: true }, Cancelled { left: 200000000 }] alarms [(4307, Lost(0))] entries open true deletes [(315, fals
+another id, kind MARKET, 0 by our close: ledger [] open orders 0 words [] answers [Accepted, Filled { px: 10000000000, qty: 300000000, maker: true }, Rejected { code: -2022 }] alarms [(309, Foreign(Some(Coin(0)))), (609, Differs(Coins(Coin(0), Long, 300000000, 0)))] entries open true deletes [(615,
+another id, kind MARKET, 1 by our close: ledger [] open orders 0 words [] answers [Accepted, Filled { px: 10000000000, qty: 300000000, maker: true }, Filled { px: 9000000000, qty: 100000000, maker: true }, Cancelled { left: 200000000 }] alarms [(309, Foreign(Some(Coin(0)))), (609, Differs(Coins(Coin
+== T1 the text of a stop with the longest names
+BTCUSDT 1: query 222 bytes, whole true, all 352 bytes, ends "&timestamp=1800000000000"
+BTCUSDT 8: query 226 bytes, whole true, all 352 bytes, ends "&timestamp=1800000000000"
+BTCUSDT 8: query 230 bytes, whole true, all 358 bytes, ends "&timestamp=1800000000000"
+1000000BABYDOGEUSDT 1: query 234 bytes, whole true, all 362 bytes, ends "&timestamp=1800000000000"
+1000000BABYDOGEUSDT 8: query 238 bytes, whole true, all 366 bytes, ends "&timestamp=1800000000000"
+1000000BABYDOGEUSDT 8: query 242 bytes, whole true, all 366 bytes, ends "&timestamp=1800000000000"
+BROCCOLIF3BUSDT 1: query 230 bytes, whole true, all 358 bytes, ends "&timestamp=1800000000000"
+BROCCOLIF3BUSDT 8: query 234 bytes, whole true, all 356 bytes, ends "&timestamp=1800000000000"
+BROCCOLIF3BUSDT 8: query 238 bytes, whole true, all 364 bytes, ends "&timestamp=1800000000000"
+ABCDEFGHIJKLMNOPQRST 1: query 235 bytes, whole true, all 361 bytes, ends "&timestamp=1800000000000"
+ABCDEFGHIJKLMNOPQRST 8: query 239 bytes, whole true, all 365 bytes, ends "&timestamp=1800000000000"
+ABCDEFGHIJKLMNOPQRST 8: query 243 bytes, whole true, all 375 bytes, ends "&timestamp=1800000000000"
+outage 60000 B at 88: 60 s after REST is back standing ["s7-2 BTCUSDT L at 79.2"], B's own level 79.20, held [3], alarms [(323, Paused), (2323, Unguarded(Coin(0)))], entries open true
+
+#### hands3.rs: the new tapes A - I, F
+== A the loop against one stop, 60 s: requests, bare time, the other side, entries
+== B twenty lots opened at once: when the last stop of the others stands
+== C one answer lost (both tries hang, or are cut), each kind of request, with a lot held, an entry resting
+== D twenty coins with a resting entry, 5 more held: weight that arrives in the worst 60 s, of 2 400
+sound: 2 requests ["P 200:0", "Pcd 200:0"]; long bare 15 ms in all, 15 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 0, another 0; standing ["s7-1 BTCUSDT S at 110", "s7-2 BTCUSDT L at 90"]; alarms {}
+the stop's POST, hang, never arrived: entries refused BTC 3300 ms, ADA 2100 ms in all, the last at [Some(5206), Some(4306)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Uncounted(Coin(1))": (2208, 1), "Unguarded(Coin(0))": (2208, 1)}
+sound, rtt 10: worst minute 490, 128 requests in 180 s (130 countdowns), entries open at the end true; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+the first POST taken, its answer hangs: 8 requests ["P 200:0", "P 400:-1021", "Dt 200:1798000003334", "P 400:-4130", "Dall 200:0", "P 200:0", "P 200:0"]; long bare 1020 ms in all, 1005 at once; SHORT bare 1035 ms in all, 1035 at once; entries refused, s of 60: this coin 2, another 0; standing ["s7-4
+rtt 10 sound: the other 19 stand after Some(337) ms (stops standing at {500: 20, 1000: 20, 2000: 20, 5000: 20, 10000: 20, 30000: 20}); requests 60, queue at most 34, longest wait 332 ms; a 31st coin refused 0 s of 60; Unguarded 0, others []
+the first POST hangs, never arrived: 5 requests ["P 0:0", "P 400:-1021", "Dt 200:1798000003334", "P 200:0", "Pcd 200:0"]; long bare 2151 ms in all, 2151 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 1, another 0; standing ["s7-1 BTCUSDT S at 110", "s7-3 BTCUSDT L at
+each POST taken, its answer hangs, for 20 s: 10 requests ["P 200:0", "P 400:-1021", "P 400:-4116", "P 400:-1021", "P 400:-4116", "P 400:-1021", "P 400:-4116"]; long bare 15 ms in all, 15 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 19, another 11; standing ["s7-1 B
+the stop's POST, hang, carried out: entries refused BTC 3300 ms, ADA 2100 ms in all, the last at [Some(5206), Some(4306)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Uncounted(Coin(1))": (2208, 1), "Unguarded(Coin(0))": (2208, 1)}
+sound, rtt 60: worst minute 490, 128 requests in 180 s (130 countdowns), entries open at the end true; after a cut of the stream then the lists go out after Some(40) ms; alarms [("Lost(0)", (187375, 9)), ("Lost(1)", (191385, 8)), ("Lost(2)", (183225, 1))]
+-4130 to each POST of the long, for good: 177 requests ["P 400:-4130", "Dall 200:0", "P 400:-4130", "P 200:0", "Dall 200:0", "P 400:-4130", "P 200:0"]; long bare 60000 ms in all, 60000 at once; SHORT bare 58214 ms in all, 1031 at once; entries refused, s of 60: this coin 58, another 50; standing [];
+-4130 to each POST of the long and the cancel-all answers 400, for good: 177 requests ["P 400:-4130", "Dall 400:-1000", "P 400:-4130", "P 400:-4130", "Dall 400:-1000", "P 400:-4130", "P 400:-4130"]; long bare 60000 ms in all, 60000 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60
+each DELETE of one stop answers 400 -1000 for good, after the lot: 61 requests ["P 200:0", "D 400:-1000", "D 400:-1000", "D 400:-1000", "D 400:-1000", "D 400:-1000", "D 400:-1000"]; long bare 0 ms in all, 0 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 58, another 5
+the stop's POST, cut, never arrived: entries refused BTC 0 ms, ADA 0 ms in all, the last at [None, None]; standing ["s7-1 BTCUSDT L at 90"]; alarms {}
+rtt 10 C000 400 -2010: the other 19 stand after Some(337) ms (stops standing at {500: 19, 1000: 19, 2000: 19, 5000: 19, 10000: 19, 30000: 19}); requests 65, queue at most 34, longest wait 332 ms; a 31st coin refused 50 s of 60; Unguarded 7, others []
+DELETE answers 404 for good, after the lot: 61 requests ["P 200:0", "D 404:0", "D 404:0", "D 404:0", "D 404:0", "D 404:0", "D 404:0"]; long bare 0 ms in all, 0 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 58, another 50; standing ["s7-1 BTCUSDT S at 110", "s7-2 BTC
+200 to each POST, but nothing stands: 3 requests ["P 200:0", "Pcd 200:0", "P 200:0"]; long bare 60000 ms in all, 60000 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 0, another 0; standing ["s7-1 BTCUSDT S at 110"]; alarms {}
+the stop's POST, cut, carried out: entries refused BTC 0 ms, ADA 0 ms in all, the last at [None, None]; standing ["s7-1 BTCUSDT L at 90"]; alarms {}
+rtt 10 C000 500: the other 19 stand after Some(337) ms (stops standing at {500: 19, 1000: 19, 2000: 19, 5000: 19, 10000: 19, 30000: 19}); requests 119, queue at most 34, longest wait 332 ms; a 31st coin refused 50 s of 60; Unguarded 1, others []
+-4116 to each POST, nothing stands: 3 requests ["P 400:-4116", "Pcd 200:0", "P 400:-4116"]; long bare 60000 ms in all, 60000 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 0, another 0; standing ["s7-1 BTCUSDT S at 110"]; alarms {}
+400 -1000, rtt 10: worst minute 14670, 4247 requests in 180 s (4250 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+rtt 10 C000 503: the other 19 stand after Some(2009) ms (stops standing at {500: 6, 1000: 9, 2000: 18, 5000: 19, 10000: 19, 30000: 19}); requests 93, queue at most 12, longest wait 111 ms; a 31st coin refused 50 s of 60; Unguarded 3, others [("Paused", (222, 1))]
+-2021 for good: 13 requests ["P 400:-2021", "P 400:-2021", "P 400:-2021", "P 400:-2021", "P 400:-2021", "P 400:-2021", "Pcd 200:0"]; long bare 60000 ms in all, 60000 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 58, another 50; standing ["s7-1 BTCUSDT S at 110"]; al
+the stop's DELETE, hang, never arrived: entries refused BTC 3300 ms, ADA 0 ms in all, the last at [Some(5812), None]; standing []; alarms {"Unguarded(Coin(0))": (2714, 1)}
+-2010 for good: 7 requests ["P 400:-2010", "P 400:-2010", "P 400:-2010", "Pcd 200:0", "P 400:-2010", "P 400:-2010", "P 400:-2010"]; long bare 60000 ms in all, 60000 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 58, another 50; standing ["s7-1 BTCUSDT S at 110"]; ala
+rtt 10 C000 hangs each time: the other 19 stand after Some(4357) ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 19, 10000: 19, 30000: 19}); requests 83, queue at most 38, longest wait 4352 ms; a 31st coin refused 50 s of 60; Unguarded 20, others []
+400 -1000, rtt 60: worst minute 10040, 3002 requests in 180 s (3005 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+the stop's DELETE, hang, carried out: entries refused BTC 3300 ms, ADA 0 ms in all, the last at [Some(5812), None]; standing []; alarms {"Unguarded(Coin(0))": (2714, 1)}
+500 for good: 60 requests ["P 500:0", "P 500:0", "P 500:0", "P 500:0", "P 500:0", "P 500:0", "P 500:0"]; long bare 60000 ms in all, 60000 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 58, another 50; standing ["s7-1 BTCUSDT S at 110"]; alarms {"Unguarded(Coin(0))":
+rtt 10 C000 429 each time: the other 19 stand after Some(20009) ms (stops standing at {500: 6, 1000: 6, 2000: 6, 5000: 6, 10000: 9, 30000: 19}); requests 39, queue at most 12, longest wait 111 ms; a 31st coin refused 50 s of 60; Unguarded 14, others [("Paused", (222, 1))]
+the stop's DELETE, cut, never arrived: entries refused BTC 0 ms, ADA 0 ms in all, the last at [None, None]; standing []; alarms {}
+502 for 5 s: 7 requests ["P 502:0", "P 502:0", "P 502:0", "P 502:0", "P 502:0", "P 200:0", "Pcd 200:0"]; long bare 5207 ms in all, 5207 at once; SHORT bare 0 ms in all, 0 at once; entries refused, s of 60: this coin 4, another 0; standing ["s7-1 BTCUSDT S at 110", "s7-2 BTCUSDT L at 90"]; alarms {"U
+== E a start with 5 coins held, as on the disk; each way of the old stops
+400 -1021, rtt 10: worst minute 15388, 6419 requests in 180 s (4250 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Clock", (3255, 3)), ("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+the stop's DELETE, cut, carried out: entries refused BTC 0 ms, ADA 0 ms in all, the last at [None, None]; standing []; alarms {}
+rtt 30, lists 30 ms, their old stops stand: words of the coins at {211, 212, 771, 1212, 1331, 2212, 2391, 3212, 4212, 4451, 5212, 6212, 7212, 8212, 8511, 9212} ms; pulse names them from Some((21, 5)); all five guarded from Some(1); longest bare 0 ms; requests []; standing 5; entries open true; alarm
+rtt 10 one in five hangs: the other 19 stand after Some(49097) ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 0, 10000: 2, 30000: 10}); requests 118, queue at most 88, longest wait 37010 ms; a 31st coin refused 58 s of 60; Unguarded 23, others [("Clock", (2237, 1))]
+the countdown's setting, hang, never arrived: entries refused BTC 2400 ms, ADA 2100 ms in all, the last at [Some(4306), Some(4306)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Uncounted(Coin(1))": (2208, 1), "Unguarded(Coin(0))": (2208, 1)}
+rtt 30, lists 30 ms, none stands: words of the coins at {211, 212, 771, 1212, 1331, 2212, 2391, 3212, 4212, 4451, 5212, 6212, 7212, 8212, 8511, 9212} ms; pulse names them from Some((21, 5)); all five guarded from Some(347); longest bare 346 ms; requests [(227, "P", 200, 0), (257, "P", 200, 0), (287,
+rtt 30, lists 30 ms, 3 of 5 stand, and one of a coin not held: words of the coins at {211, 212, 771, 1212, 1331, 2212, 2391, 3212, 4212, 4451, 5212, 6212, 7212, 8212, 8511, 9212} ms; pulse names them from Some((21, 5)); all five guarded from Some(257); longest bare 256 ms; requests [(227, "P", 200,
+rtt 30, lists 30 ms, none stands, REST 503 for 5 s: words of the coins at {701, 1201, 5965, 5966, 6525, 6966, 7085, 7966, 8145, 8966, 9966} ms; pulse names them from Some((21, 5)); all five guarded from Some(5951); longest bare 5950 ms; requests [(1227, "P", 503, 0), (1257, "P", 503, 0), (1287, "P",
+rtt 30, lists 30 ms, stand, REST silent for 5 s: words of the coins at {701, 1201, 8111, 8112, 8671, 9112, 9231} ms; pulse names them from Some((21, 5)); all five guarded from Some(1); longest bare 885 ms; requests [(717, "P", 0, 0), (2792, "P", 0, 0), (4807, "P", 0, 0), (6882, "P", 400, -1021), (69
+400 -1021, rtt 60: worst minute 9293, 3002 requests in 180 s (2735 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Clock", (3295, 3)), ("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+the countdown's setting, hang, carried out: entries refused BTC 2400 ms, ADA 2100 ms in all, the last at [Some(4306), Some(4306)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Uncounted(Coin(1))": (2208, 1), "Unguarded(Coin(0))": (2208, 1)}
+rtt 100, lists 100 ms, their old stops stand: words of the coins at {561, 562, 1261, 1562, 1961, 2562, 3161, 3562, 4562, 5361, 5562, 6562, 7562, 8562, 9561, 9562} ms; pulse names them from Some((21, 5)); all five guarded from Some(1); longest bare 0 ms; requests []; standing 5; entries open true; al
+rtt 100, lists 100 ms, none stands: words of the coins at {561, 562, 1261, 1562, 1961, 2562, 3161, 3562, 4562, 5361, 5562, 6562, 7562, 8562, 9561, 9562} ms; pulse names them from Some((21, 5)); all five guarded from Some(1012); longest bare 1011 ms; requests [(612, "P", 200, 0), (712, "P", 200, 0),
+rtt 100, lists 100 ms, 3 of 5 stand, and one of a coin not held: words of the coins at {561, 562, 1261, 1562, 1961, 2562, 3161, 3562, 4562, 5361, 5562, 6562, 7562, 8562, 9561, 9562} ms; pulse names them from Some((21, 5)); all five guarded from Some(712); longest bare 711 ms; requests [(612, "P", 20
+rtt 100, lists 100 ms, none stands, REST 503 for 5 s: words of the coins at {701, 1201, 7163, 7164, 7863, 8164, 8563, 9164, 9763} ms; pulse names them from Some((21, 5)); all five guarded from Some(6315); longest bare 6314 ms; requests [(1612, "P", 503, 0), (1712, "P", 503, 0), (1812, "P", 503, 0),
+rtt 100, lists 100 ms, stand, REST silent for 5 s: words of the coins at {701, 1201, 8961, 8962, 9661, 9962} ms; pulse names them from Some((21, 5)); all five guarded from Some(1); longest bare 1001 ms; requests [(752, "P", 0, 0), (3002, "P", 0, 0), (5052, "P", 400, -4130), (5152, "P", 400, -4130),
+rtt 10 C000 -1021 each time: the other 19 stand after None ms (stops standing at {500: 7, 1000: 7, 2000: 7, 5000: 7, 10000: 7, 30000: 7}); requests 5721, queue at most 15, longest wait 148 ms; a 31st coin refused 57 s of 60; Unguarded 1, others [("Clock", (222, 2))]
+the countdown's setting, cut, never arrived: entries refused BTC 0 ms, ADA 0 ms in all, the last at [None, None]; standing ["s7-1 BTCUSDT L at 90"]; alarms {}
+rtt 150, lists 400 ms, their old stops stand: words of the coins at {701, 1201, 2061, 2062, 3062, 3361, 4062, 4661, 5062, 6062, 6461, 7062, 8062, 9062, 9261} ms; pulse names them from Some((21, 5)); all five guarded from Some(1); longest bare 8474 ms; requests [(777, "P", 400, -4130), (927, "P", 400
+rtt 150, lists 400 ms, none stands: words of the coins at {701, 1201, 2061, 2062, 3062, 3361, 4062, 4661, 5062, 6062, 6461, 7062, 8062, 9062, 9261} ms; pulse names them from Some((21, 5)); all five guarded from Some(1377); longest bare 1376 ms; requests [(777, "P", 200, 0), (927, "P", 200, 0), (1077
+401 -2015, rtt 10: worst minute 14670, 4247 requests in 180 s (4250 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+rtt 150, lists 400 ms, 3 of 5 stand, and one of a coin not held: words of the coins at {701, 1201, 2061, 2062, 3062, 3361, 4062, 4661, 5062, 6062, 6461, 7062, 8062, 9062, 9261} ms; pulse names them from Some((21, 5)); all five guarded from Some(1377); longest bare 8474 ms; requests [(777, "P", 400,
+rtt 60 sound: the other 19 stand after Some(2312) ms (stops standing at {500: 4, 1000: 9, 2000: 17, 5000: 20, 10000: 20, 30000: 20}); requests 60, queue at most 39, longest wait 2282 ms; a 31st coin refused 0 s of 60; Unguarded 3, others []
+rtt 150, lists 400 ms, none stands, REST 503 for 5 s: words of the coins at {701, 1201, 7661, 7662, 8662, 8961, 9662} ms; pulse names them from Some((21, 5)); all five guarded from Some(6338); longest bare 6337 ms; requests [(3137, "P", 503, 0), (3287, "P", 503, 0), (3437, "P", 503, 0), (3587, "P",
+rtt 150, lists 400 ms, stand, REST silent for 5 s: words of the coins at {701, 1201, 8061, 8062, 9062, 9361} ms; pulse names them from Some((21, 5)); all five guarded from Some(1); longest bare 900 ms; requests [(777, "P", 0, 0), (3152, "P", 0, 0), (5227, "P", 400, -4130), (5377, "P", 400, -4130), (
+== G a coin whose price nobody told, held beside a sound one
+entry price 0: false; standing ["s7-1 BTCUSDT L at 90", "s7-2 ADAUSDT L at 90"], requests 2, alarms {"Differs(Coins(Coin(0), Long, 0, 100000000))": (110, 1), "Differs(Coins(Coin(1), Long, 0, 100000000))": (110, 1), "Leftover(Coin(0))": (10110, 1), "Leftover(Coin(1))": (10110, 1)}
+entry price 0: true; standing [], requests 0, alarms {"Differs(Coins(Coin(0), Long, 0, 100000000))": (110, 1), "Differs(Coins(Coin(1), Long, 0, 100000000))": (110, 1), "Leftover(Coin(0))": (10110, 1), "Leftover(Coin(1))": (10110, 1), "Unguarded(Coin(0))": (2120, 1), "Unguarded(Coin(1))": (2120, 1)}
+== H an old run's stop 1 is being cancelled while this run's stop 1 is placed
+401 -2015, rtt 60: worst minute 10040, 3002 requests in 180 s (3005 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+the countdown's setting, cut, carried out: entries refused BTC 0 ms, ADA 0 ms in all, the last at [None, None]; standing ["s7-1 BTCUSDT L at 90"]; alarms {}
+sound, rtt 30: open from Some(101); BTC bare Some(1070) ms in all, Some(1001) at once; requests [(117, "D", 200, 0), (147, "P", 200, 0), (177, "P", 200, 0), (207, "P", 400, -4130), (238, "Dall", 200, 0), (1239, "P", 200, 0)]; standing ["s7-3 BTCUSDT L at 90"]; alarms {}
+rtt 60 C000 400 -2010: the other 19 stand after Some(2312) ms (stops standing at {500: 3, 1000: 8, 2000: 16, 5000: 19, 10000: 19, 30000: 19}); requests 65, queue at most 39, longest wait 2282 ms; a 31st coin refused 50 s of 60; Unguarded 10, others []
+sound, rtt 300: open from Some(101); BTC bare Some(1745) ms in all, Some(1001) at once; requests [(252, "D", 200, 0), (552, "P", 200, 0), (852, "P", 200, 0), (1152, "P", 400, -4130), (1453, "Dall", 200, 0), (2454, "P", 200, 0)]; standing ["s7-3 BTCUSDT L at 90"]; alarms {"Unguarded(Coin(0))": (2114,
+403, rtt 10: worst minute 14670, 4247 requests in 180 s (4250 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+the cancels answer 500 for 4 s, rtt 30: open from Some(101); BTC bare Some(1070) ms in all, Some(1001) at once; requests [(117, "D", 500, 0), (147, "P", 200, 0), (177, "P", 200, 0), (208, "D", 500, 0), (1239, "D", 500, 0), (2270, "D", 500, 0), (3301, "D", 500, 0), (4332, "D", 200, 0), (4363, "P", 40
+the cancels answer 500 for 4 s, rtt 300: open from Some(101); BTC bare Some(1745) ms in all, Some(1001) at once; requests [(252, "D", 500, 0), (552, "P", 200, 0), (852, "P", 200, 0), (1153, "D", 500, 0), (2454, "D", 500, 0), (3755, "D", 500, 0), (5056, "D", 200, 0), (5357, "P", 400, -4130), (5658, "
+== I the exchange's own list of the stops, read each minute
+the time, hang, never arrived: entries refused BTC 63900 ms, ADA 63900 ms in all, the last at [Some(64606), Some(64606)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Clock": (707, 1)}
+403, rtt 60: worst minute 10040, 3002 requests in 180 s (3005 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+rtt 60 C000 500: the other 19 stand after Some(2312) ms (stops standing at {500: 3, 1000: 8, 2000: 16, 5000: 19, 10000: 19, 30000: 19}); requests 114, queue at most 39, longest wait 2282 ms; a 31st coin refused 50 s of 60; Unguarded 4, others []
+the time, hang, carried out: entries refused BTC 63900 ms, ADA 63900 ms in all, the last at [Some(64606), Some(64606)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Clock": (707, 1)}
+500, rtt 10: worst minute 14670, 4247 requests in 180 s (4250 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+500, rtt 60: worst minute 10040, 3002 requests in 180 s (3005 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+the time, cut, never arrived: entries refused BTC 60000 ms, ADA 60000 ms in all, the last at [Some(60706), Some(60706)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Clock": (707, 1)}
+the stop is gone at 30 s, nothing said: bare Some(30046) ms at once; requests [(216, true, 200, 0), (236, true, 200, 0), (30212, true, 200, 0), (60253, true, 200, 0)]; standing ["s7-2 BTCUSDT L at 90"]; alarms {}
+rtt 60 C000 503: the other 19 stand after Some(2312) ms (stops standing at {500: 3, 1000: 8, 2000: 16, 5000: 19, 10000: 19, 30000: 19}); requests 115, queue at most 39, longest wait 2282 ms; a 31st coin refused 50 s of 60; Unguarded 4, others [("Paused", (322, 1))]
+rtt 60 C000 hangs each time: the other 19 stand after Some(6432) ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 7, 10000: 19, 30000: 19}); requests 82, queue at most 39, longest wait 6402 ms; a 31st coin refused 50 s of 60; Unguarded 20, others []
+the time, cut, carried out: entries refused BTC 60000 ms, ADA 60000 ms in all, the last at [Some(60706), Some(60706)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {"Clock": (707, 1)}
+== F 64 held coins and entries on other coins
+20 held, 64 entries: refused before 0, entries out 64; held with no stop []; entries with no countdown []; names in the pulse 84, held not named []; alarms {}
+rtt 60 C000 429 each time: the other 19 stand after Some(2312) ms (stops standing at {500: 3, 1000: 8, 2000: 16, 5000: 19, 10000: 19, 30000: 19}); requests 65, queue at most 39, longest wait 2282 ms; a 31st coin refused 50 s of 60; Unguarded 4, others [("Paused", (322, 1))]
+502, rtt 10: worst minute 14670, 4247 requests in 180 s (4250 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+64 held, 64 entries: refused before 0, entries out 64; held with no stop []; entries with no countdown []; names in the pulse 128, held not named []; alarms {}
+the list shows a stop of a hand on the same side: bare Some(1001) ms at once; requests [(216, true, 200, 0), (236, true, 200, 0), (30212, true, 200, 0), (60253, true, 400, -4130), (60264, false, 200, 0), (61265, true, 200, 0)]; standing ["s7-3 BTCUSDT L at 90"]; alarms {}
+64 held, 65 entries: refused before 0, entries out 65; held with no stop []; entries with no countdown []; names in the pulse 128, held not named []; alarms {"Spilt": (35702, 53)}
+65 held, 10 entries: refused before 0, entries out 10; held with no stop []; entries with no countdown []; names in the pulse 75, held not named []; alarms {}
+63 held, 70 entries: refused before 0, entries out 70; held with no stop []; entries with no countdown []; names in the pulse 128, held not named []; alarms {"Spilt": (35699, 63)}
+20 held, 80 entries: refused before 0, entries out 80; held with no stop []; entries with no countdown []; names in the pulse 100, held not named []; alarms {}
+rtt 60 one in five hangs: the other 19 stand after None ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 0, 10000: 2, 30000: 6}); requests 103, queue at most 95, longest wait 42325 ms; a 31st coin refused 57 s of 60; Unguarded 22, others [("Clock", (2412, 1))]
+502, rtt 60: worst minute 10040, 3002 requests in 180 s (3005 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+the list is empty for 5 minutes though it stands: bare None ms at once; requests [(216, true, 200, 0), (236, true, 200, 0), (30212, true, 200, 0)]; standing ["s7-1 BTCUSDT L at 90"]; alarms {}
+rtt 60 C000 -1021 each time: the other 19 stand after Some(2312) ms (stops standing at {500: 3, 1000: 8, 2000: 16, 5000: 19, 10000: 19, 30000: 19}); requests 993, queue at most 39, longest wait 2340 ms; a 31st coin refused 57 s of 60; Unguarded 4, others [("Clock", (322, 1))]
+rtt 150 sound: the other 19 stand after Some(5867) ms (stops standing at {500: 2, 1000: 3, 2000: 7, 5000: 17, 10000: 20, 30000: 20}); requests 60, queue at most 39, longest wait 5792 ms; a 31st coin refused 0 s of 60; Unguarded 14, others []
+504, rtt 10: worst minute 14670, 4247 requests in 180 s (4250 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+rtt 150 C000 400 -2010: the other 19 stand after Some(5867) ms (stops standing at {500: 1, 1000: 2, 2000: 6, 5000: 16, 10000: 19, 30000: 19}); requests 65, queue at most 39, longest wait 5792 ms; a 31st coin refused 50 s of 60; Unguarded 21, others []
+rtt 150 C000 500: the other 19 stand after Some(5867) ms (stops standing at {500: 1, 1000: 2, 2000: 6, 5000: 16, 10000: 19, 30000: 19}); requests 105, queue at most 39, longest wait 5792 ms; a 31st coin refused 50 s of 60; Unguarded 15, others []
+504, rtt 60: worst minute 10040, 3002 requests in 180 s (3005 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1))]
+503, rtt 10: worst minute 1750, 509 requests in 180 s (512 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1)), ("Paused", (3255, 3))]
+rtt 150 C000 503: the other 19 stand after Some(5867) ms (stops standing at {500: 1, 1000: 2, 2000: 6, 5000: 16, 10000: 19, 30000: 19}); requests 106, queue at most 39, longest wait 5792 ms; a 31st coin refused 50 s of 60; Unguarded 15, others [("Paused", (502, 1))]
+503, rtt 60: worst minute 2980, 884 requests in 180 s (887 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(16790) ms; alarms [("Lost(0)", (204125, 7)), ("Lost(1)", (208135, 6)), ("Lost(2)", (183225, 1)), ("Paused", (3295, 3))]
+429, none named, rtt 10: worst minute 220, 56 requests in 180 s (59 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(1270) ms; alarms [("Lost(0)", (188605, 9)), ("Lost(1)", (192615, 8)), ("Lost(2)", (183225, 1)), ("Paused", (3255, 3))]
+rtt 150 C000 hangs each time: the other 19 stand after Some(10167) ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 1, 10000: 18, 30000: 19}); requests 80, queue at most 39, longest wait 10092 ms; a 31st coin refused 50 s of 60; Unguarded 20, others []
+429, none named, rtt 60: worst minute 460, 128 requests in 180 s (131 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(7750) ms; alarms [("Lost(0)", (195085, 8)), ("Lost(1)", (199095, 7)), ("Lost(2)", (183225, 1)), ("Paused", (3295, 3))]
+rtt 150 C000 429 each time: the other 19 stand after Some(5867) ms (stops standing at {500: 1, 1000: 2, 2000: 6, 5000: 16, 10000: 19, 30000: 19}); requests 65, queue at most 39, longest wait 5792 ms; a 31st coin refused 50 s of 60; Unguarded 15, others [("Paused", (502, 1))]
+429, 5 s, rtt 10: worst minute 400, 110 requests in 180 s (113 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(2530) ms; alarms [("Lost(0)", (189865, 8)), ("Lost(1)", (193875, 8)), ("Lost(2)", (183225, 1)), ("Paused", (3255, 3))]
+429, 5 s, rtt 60: worst minute 860, 240 requests in 180 s (243 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(4630) ms; alarms [("Lost(0)", (191965, 8)), ("Lost(1)", (195975, 8)), ("Lost(2)", (183225, 1)), ("Paused", (3295, 3))]
+418, rtt 10: worst minute 70, 7 requests in 180 s (11 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(60150) ms; alarms [("Lost(0)", (247485, 1)), ("Lost(1)", (251495, 1)), ("Lost(2)", (183225, 1)), ("Paused", (3255, 2))]
+rtt 150 one in five hangs: the other 19 stand after None ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 0, 10000: 0, 30000: 6}); requests 74, queue at most 111, longest wait 48665 ms; a 31st coin refused 57 s of 60; Unguarded 20, others [("Clock", (2727, 1))]
+418, rtt 60: worst minute 110, 15 requests in 180 s (19 countdowns), entries open at the end false; after a cut of the stream then the lists go out after Some(60870) ms; alarms [("Lost(0)", (248205, 1)), ("Lost(1)", (252215, 1)), ("Lost(2)", (183225, 1)), ("Paused", (3295, 2))]
+rtt 150 C000 -1021 each time: the other 19 stand after Some(5867) ms (stops standing at {500: 1, 1000: 2, 2000: 6, 5000: 16, 10000: 19, 30000: 19}); requests 399, queue at most 39, longest wait 5850 ms; a 31st coin refused 58 s of 60; Unguarded 15, others [("Clock", (502, 1))]
+rtt 300 sound: the other 19 stand after Some(11792) ms (stops standing at {500: 1, 1000: 2, 2000: 3, 5000: 8, 10000: 17, 30000: 20}); requests 64, queue at most 39, longest wait 11642 ms; a 31st coin refused 2 s of 60; Unguarded 17, others []
+rtt 300 C000 400 -2010: the other 19 stand after Some(11792) ms (stops standing at {500: 0, 1000: 1, 2000: 2, 5000: 7, 10000: 16, 30000: 19}); requests 69, queue at most 39, longest wait 11642 ms; a 31st coin refused 50 s of 60; Unguarded 24, others []
+rtt 300 C000 500: the other 19 stand after Some(11792) ms (stops standing at {500: 0, 1000: 1, 2000: 2, 5000: 7, 10000: 16, 30000: 19}); requests 98, queue at most 39, longest wait 11642 ms; a 31st coin refused 50 s of 60; Unguarded 18, others []
+rtt 300 C000 503: the other 19 stand after Some(11792) ms (stops standing at {500: 0, 1000: 1, 2000: 2, 5000: 7, 10000: 16, 30000: 19}); requests 98, queue at most 39, longest wait 11642 ms; a 31st coin refused 50 s of 60; Unguarded 18, others [("Paused", (802, 1))]
+rtt 300 C000 hangs each time: the other 19 stand after Some(16392) ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 0, 10000: 8, 30000: 19}); requests 88, queue at most 39, longest wait 16242 ms; a 31st coin refused 50 s of 60; Unguarded 20, others []
+rtt 300 C000 429 each time: the other 19 stand after Some(11792) ms (stops standing at {500: 0, 1000: 1, 2000: 2, 5000: 7, 10000: 16, 30000: 19}); requests 68, queue at most 39, longest wait 11642 ms; a 31st coin refused 50 s of 60; Unguarded 18, others [("Paused", (802, 1))]
+rtt 300 one in five hangs: the other 19 stand after None ms (stops standing at {500: 0, 1000: 0, 2000: 0, 5000: 0, 10000: 0, 30000: 5}); requests 57, queue at most 132, longest wait 53150 ms; a 31st coin refused 57 s of 60; Unguarded 20, others [("Clock", (3252, 1))]
+rtt 300 C000 -1021 each time: the other 19 stand after Some(11792) ms (stops standing at {500: 0, 1000: 1, 2000: 2, 5000: 7, 10000: 16, 30000: 19}); requests 200, queue at most 39, longest wait 11700 ms; a 31st coin refused 59 s of 60; Unguarded 18, others [("Clock", (802, 1))]
+
+#### hands3.rs: J, K
+== K the list of stops on the road while a lot ends and the next begins, all sound
+== J a restart with 5 held, their old stops stand, all sound: bare time and alarms in 75 s
+rtt 5 lists 230: blind true, longest bare 60232 ms, coins bare over 2.3 s 2, Unguarded said 0, requests 15
+rtt 10 lists 230: blind true, longest bare 60230 ms, coins bare over 2.3 s 4, Unguarded said 0, requests 15
+rtt 30 lists 230: blind true, longest bare 60130 ms, coins bare over 2.3 s 1, Unguarded said 0, requests 15
+rtt 30 lists 300: blind true, longest bare 60290 ms, coins bare over 2.3 s 1, Unguarded said 0, requests 15
+rtt 60 lists 300: blind true, longest bare 60260 ms, coins bare over 2.3 s 4, Unguarded said 0, requests 15
+rtt 60 lists 400: blind true, longest bare 60420 ms, coins bare over 2.3 s 1, Unguarded said 0, requests 15
+rtt 100 lists 300: blind true, longest bare 60060 ms, coins bare over 2.3 s 2, Unguarded said 0, requests 15
+rtt 100 lists 400: blind true, longest bare 60360 ms, coins bare over 2.3 s 4, Unguarded said 0, requests 15
+rtt 150 lists 300: blind true, longest bare 59810 ms, coins bare over 2.3 s 1, Unguarded said 1, requests 15
+rtt 150 lists 400: blind true, longest bare 60210 ms, coins bare over 2.3 s 3, Unguarded said 0, requests 15
+rtt 230 lists 300: blind true, longest bare 59410 ms, coins bare over 2.3 s 1, Unguarded said 4, requests 15
+rtt 230 lists 400: blind true, longest bare 59810 ms, coins bare over 2.3 s 2, Unguarded said 3, requests 15
+J done: silence above = the old stops stood all the time
+rtt 10 lists 10: 400 histories, bare over 2.3 s with no word 0 (longest 0 ms), the stop at another lot's level after 70 s 0
+rtt 30 lists 30: 400 histories, bare over 2.3 s with no word 0 (longest 0 ms), the stop at another lot's level after 70 s 0
+rtt 230 lists 230: 400 histories, bare over 2.3 s with no word 0 (longest 0 ms), the stop at another lot's level after 70 s 0
+rtt 30 lists 400: 400 histories, bare over 2.3 s with no word 0 (longest 0 ms), the stop at another lot's level after 70 s 0
+== M the first POST of a stop is taken, its answer hangs 2 s== L the list of stops beside short lots, 15 min: when the forgotten stop of C005 goes, and how often the list is asked
+== L the list of stops beside short lots, 15 min: when the forgotten stop of C005 goes, and how often the list is asked
+== L the list of stops beside short lots, 15 min: when the forgotten stop of C005 goes, and how often the list is asked
+lots of 70000 ms, 5000 ms between: gone at Some(60099) ms; the list asked 12 times in 15 min; DELETEs [(60099, "/algoOrder?clientAlgoId=s7-9001&recvWindow=1000&", 200, 0), (70022, "/algoOrder?clientAlgoId=s7-1&recvWindow=1000&tim", 200, 0), (145028, "/algoOrde
+== F 64 held coins and entries on other coins
+
+#### g3.rs: T10, V1 - V3
+ROW T10 both stand still 1200 ms, run 110 ms, four times; the bot's pulse is read in its first turn, the next time in its second: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) N
+ROW T10 both stand still 1200 ms, run 110 ms, four times; the bot's pulse is read in its second turn: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) None
+ROW T10 both stand still 1200 ms, run 110 ms, four times; the bot's pulse is read in the guard's first turn: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) None
+ROW T10 both stand still 1200 ms, run 50 ms, four times; the bot's pulse is read in its first turn, the next time in its second: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) No
+ROW T10 both stand still 1200 ms, run 50 ms, four times; the bot's pulse is read in its second turn: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) None
+ROW T10 both stand still 1200 ms, run 50 ms, four times; the bot's pulse is read in the guard's first turn: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) None
+ROW T10 both stand still 1200 ms, run 90 ms, four times; the bot's pulse is read in its first turn, the next time in its second: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) No
+ROW T10 both stand still 1200 ms, run 90 ms, four times; the bot's pulse is read in its second turn: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) None
+ROW T10 both stand still 1200 ms, run 90 ms, four times; the bot's pulse is read in the guard's first turn: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) None
+ROW T10 both stand still 3000 ms, run 50 ms, four times; the bot's pulse is read in its first turn, the next time in its second: Fired(Silence)@-6102, Flat@-3040, failing x0 | sold 1 first@Some(-6084) last@Some(-6084) over-the-position 0 | left pos 0 orders 0 stops 0 | 1st min: weight 131 orders 1 (
+ROW T10 both stand still 3000 ms, run 50 ms, four times; the bot's pulse is read in its second turn: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) None
+ROW T10 both stand still 3000 ms, run 50 ms, four times; the bot's pulse is read in the guard's first turn: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) None
+ROW T10 both stand still 900 ms, run 50 ms, four times; the bot's pulse is read in its first turn, the next time in its second: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) Non
+ROW T10 both stand still 900 ms, run 50 ms, four times; the bot's pulse is read in its second turn: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) None
+ROW T10 both stand still 900 ms, run 50 ms, four times; the bot's pulse is read in the guard's first turn: failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 1 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) None
+ROW V1 3000 histories of 1 - 8 standstills of 0.26 - 3.26 s, the bot speaks at once: the guard fired 0; the first None
+ROW V1 3000 histories of 1 - 8 standstills of 0.26 - 3.26 s, the bot speaks within 150 ms, runs of 160 - 400: the guard fired 0; the first None
+ROW V1 3000 histories of 1 - 8 standstills of 0.26 - 3.26 s, the bot speaks within 60 ms, runs of 5 - 60: may not get to speak: the guard fired 1855; the first Some(([(1572, 8, 46), (1008, 6, 23), (866, 20, 9), (1344, 15, 15)], Some((6484, "Fired(Silence)", -10))))
+ROW V1 3000 histories of 1 - 8 standstills of 0.26 - 3.26 s, the bot speaks within 60 ms, runs of 5 - 60: may not get to speak: the guard fired 1855; the first Some([(1572, 8, 46), (1008, 6, 23), (866, 20, 9), (1344, 15, 15)])
+ROW V1 3000 histories of 1 - 8 standstills of 0.26 - 3.26 s, the bot speaks within 60 ms: the guard fired 16; the first Some(([(2898, 184, 27), (886, 245, 16), (3188, 231, 55), (2204, 94, 0), (3048, 302, 16)], Some((16044, "Fired(Silence)", -216))))
+ROW V1 3000 histories of 1 - 8 standstills of 0.26 - 3.26 s, the bot speaks within 60 ms: the guard fired 16; the first Some([(2898, 184, 27), (886, 245, 16), (3188, 231, 55), (2204, 94, 0), (3048, 302, 16)])
+ROW V1 the bot dead, the guard stands still 1200 ms and runs 10 ms for ever: last close at most 4946 ms after the last pulse
+ROW V1 the bot dead, the guard stands still 1200 ms and runs 50 ms for ever: last close at most 3868 ms after the last pulse
+ROW V1 the bot dead, the guard stands still 260 ms and runs 999 ms for ever: last close at most 2780 ms after the last pulse
+ROW V1 the bot dead, the guard stands still 300 ms and runs 10 ms for ever: last close at most 2276 ms after the last pulse
+ROW V1 the bot dead, the guard stands still 300 ms and runs 100 ms for ever: last close at most 2118 ms after the last pulse
+ROW V1 the bot dead, the guard stands still 300 ms and runs 900 ms for ever: last close at most 2818 ms after the last pulse
+ROW V1 the bot dead, the guard stands still 5000 ms and runs 10 ms for ever: last close at most 15136 ms after the last pulse
+ROW V2 clock +1050 ms, the time answered 418 RA30 once: last close at most 30154 ms after the last pulse, the time asked 2, most weight in 60 s 251, left 0
+ROW V2 clock +1050 ms, the time answered 429 RA5 for 60 s: last close at most 60274 ms after the last pulse, the time asked 13, most weight in 60 s 4948, left 0
+ROW V2 clock +1050 ms, the time answered 429 none named, once: last close at most 10142 ms after the last pulse, the time asked 2, most weight in 60 s 976, left 0
+ROW V2 clock +1050 ms, the time answered 500 for 60 s: last close at most 60130 ms after the last pulse, the time asked 61, most weight in 60 s 6005, left 0
+ROW V2 clock +1050 ms, the time answered 500 once: last close at most 1130 ms after the last pulse, the time asked 2, most weight in 60 s 365, left 0
+ROW V2 clock +1050 ms, the time answered 503 RA1 once: last close at most 1142 ms after the last pulse, the time asked 2, most weight in 60 s 231, left 0
+ROW V2 clock +1050 ms, the time answered 503 for 60 s: last close at most 60202 ms after the last pulse, the time asked 7, most weight in 60 s 4942, left 0
+ROW V2 clock +1050 ms, the time answered 503 once: last close at most 10142 ms after the last pulse, the time asked 2, most weight in 60 s 976, left 0
+ROW V2 clock +1050 ms, the time answered 503 twice: last close at most 20154 ms after the last pulse, the time asked 3, most weight in 60 s 1806, left 0
+ROW V2 clock +1050 ms, the time answered no answer 2 s, once: last close at most 2154 ms after the last pulse, the time asked 2, most weight in 60 s 266, left 0
+ROW V2 clock +3000 ms, the time answered 418 RA30 once: last close at most 30154 ms after the last pulse, the time asked 2, most weight in 60 s 251, left 0
+ROW V2 clock +3000 ms, the time answered 429 RA5 for 60 s: last close at most 60274 ms after the last pulse, the time asked 13, most weight in 60 s 4948, left 0
+ROW V2 clock +3000 ms, the time answered 429 none named, once: last close at most 10142 ms after the last pulse, the time asked 2, most weight in 60 s 976, left 0
+ROW V2 clock +3000 ms, the time answered 500 for 60 s: last close at most 60130 ms after the last pulse, the time asked 61, most weight in 60 s 6005, left 0
+ROW V2 clock +3000 ms, the time answered 500 once: last close at most 1130 ms after the last pulse, the time asked 2, most weight in 60 s 365, left 0
+ROW V2 clock +3000 ms, the time answered 503 RA1 once: last close at most 1142 ms after the last pulse, the time asked 2, most weight in 60 s 231, left 0
+ROW V2 clock +3000 ms, the time answered 503 for 60 s: last close at most 60202 ms after the last pulse, the time asked 7, most weight in 60 s 4942, left 0
+ROW V2 clock +3000 ms, the time answered 503 once: last close at most 10142 ms after the last pulse, the time asked 2, most weight in 60 s 976, left 0
+ROW V2 clock +3000 ms, the time answered 503 twice: last close at most 20154 ms after the last pulse, the time asked 3, most weight in 60 s 1806, left 0
+ROW V2 clock +3000 ms, the time answered no answer 2 s, once: last close at most 2154 ms after the last pulse, the time asked 2, most weight in 60 s 266, left 0
+ROW V2 clock -4000 ms, the time answered 418 RA30 once: last close at most 30154 ms after the last pulse, the time asked 2, most weight in 60 s 251, left 0
+ROW V2 clock -4000 ms, the time answered 429 RA5 for 60 s: last close at most 60274 ms after the last pulse, the time asked 13, most weight in 60 s 5030, left 0
+ROW V2 clock -4000 ms, the time answered 429 none named, once: last close at most 10142 ms after the last pulse, the time asked 2, most weight in 60 s 976, left 0
+ROW V2 clock -4000 ms, the time answered 500 for 60 s: last close at most 60130 ms after the last pulse, the time asked 61, most weight in 60 s 6047, left 0
+ROW V2 clock -4000 ms, the time answered 500 once: last close at most 1130 ms after the last pulse, the time asked 2, most weight in 60 s 365, left 0
+ROW V2 clock -4000 ms, the time answered 503 RA1 once: last close at most 1142 ms after the last pulse, the time asked 2, most weight in 60 s 231, left 0
+ROW V2 clock -4000 ms, the time answered 503 for 60 s: last close at most 60202 ms after the last pulse, the time asked 7, most weight in 60 s 5024, left 0
+ROW V2 clock -4000 ms, the time answered 503 once: last close at most 10142 ms after the last pulse, the time asked 2, most weight in 60 s 976, left 0
+ROW V2 clock -4000 ms, the time answered 503 twice: last close at most 20154 ms after the last pulse, the time asked 3, most weight in 60 s 1806, left 0
+ROW V2 clock -4000 ms, the time answered no answer 2 s, once: last close at most 2154 ms after the last pulse, the time asked 2, most weight in 60 s 266, left 0
+ROW V3 0 names: the new guard reads the old pulse false, the old guard reads the new pulse false
+ROW V3 1 names: the new guard reads the old pulse false, the old guard reads the new pulse false
+ROW V3 1 pulses lost after each one that comes: fired 0
+ROW V3 10 pulses lost after each one that comes: fired 1
+ROW V3 11 pulses lost after each one that comes: fired 1
+ROW V3 2 names: the new guard reads the old pulse false, the old guard reads the new pulse false
+ROW V3 2 pulses lost after each one that comes: fired 0
+ROW V3 20 held, 64 with an entry: fired beside the living bot 0; then dead: Fired(Silence)@1002, Flat@3014, failing x0 | sold 20 first@Some(1030) last@Some(1078) over-the-position 0 | left pos 0 orders 0 stops 0 | 1st min: weight 339 orders 20 (max in 10 s 20) | standing at Flat (orders, pos) Some((
+ROW V3 3 pulses lost after each one that comes: fired 0
+ROW V3 32 names: the new guard reads the old pulse false, the old guard reads the new pulse false
+ROW V3 4 pulses lost after each one that comes: fired 0
+ROW V3 5 pulses lost after each one that comes: fired 0
+ROW V3 6 pulses lost after each one that comes: fired 0
+ROW V3 64 held, 64 with an entry: fired beside the living bot 1; then dead: Fired(Over)@-19988, Flat@-16964, failing x0 | sold 64 first@Some(-19982) last@Some(-19802) over-the-position 0 | left pos 0 orders 0 stops 0 | 1st min: weight 468 orders 64 (max in 10 s 64) | standing at Flat (orders, pos) S
+ROW V3 64 held, 70 with an entry: fired beside the living bot 1; then dead: Fired(Over)@-19988, Flat@-16964, failing x0 | sold 64 first@Some(-19982) last@Some(-19802) over-the-position 0 | left pos 0 orders 0 stops 0 | 1st min: weight 474 orders 64 (max in 10 s 64) | standing at Flat (orders, pos) S
+ROW V3 7 pulses lost after each one that comes: fired 0
+ROW V3 8 pulses lost after each one that comes: fired 0
+ROW V3 9 pulses lost after each one that comes: fired 0
+ROW V3 a fresh new guard, the old bot alive for 30 s: answers 0, failing x0 | sold 0 first@None last@None over-the-position 0 | left pos 2 orders 0 stops 0 | 1st min: weight 0 orders 0 (max in 10 s 0) | standing at Flat (orders, pos) None
+ROW V3 a new guard with an armed mark, the old bot alive for 30 s: answers 0, Fired(Silence)@-28898, Flat@-28376, failing x0 | sold 2 first@Some(-28870) last@Some(-28870) over-the-position 0 | left pos 0 orders 0 stops 0 | 1st min: weight 105 orders 2 (max in 10 s 2) | standing at Flat (orders, pos)
+ROW V3 a pulse of 90 bytes cut at each byte: taken for a pulse at []; its tails taken [72]
+ROW V3 a stranger's coin, 128 names in the pulse: [(1800000001012, Fired(Unknown)), (1800000004036, Flat)]
+ROW V3 a stranger's coin, 129 names in the pulse: []
+ROW V3 a stranger's coin, 3 names in the pulse: [(1800000001012, Fired(Unknown)), (1800000002036, Flat)]
+
+#### h4.rs
+ROW H4 the name server silent from -1000 to 10000 ms after the last pulse (servfail true): sold 6 first Some(1060) last Some(1068) ms, left 0, orders left 0, refused as over 0, lines opened 8; asked 2 times, unanswered 0
+ROW H4 the name server silent from -1000 to 60000 ms after the last pulse (servfail false): sold 6 first Some(1060) last Some(1071) ms, left 0, orders left 0, refused as over 0, lines opened 13; asked 2 times, unanswered 4
+ROW H4 the name server silent from 500 to 3000 ms after the last pulse (servfail false): sold 6 first Some(1057) last Some(1064) ms, left 0, orders left 0, refused as over 0, lines opened 9; asked 2 times, unanswered 0
+ROW H4 the name server silent from -2500 to 90000 ms after the last pulse (servfail false): sold 6 first Some(1063) last Some(1069) ms, left 0, orders left 0, refused as over 0, lines opened 10; asked 2 times, unanswered 4
+ROW H4 the name server silent from 50000 to 60000 ms after the last pulse (servfail false): sold 6 first Some(1059) last Some(1069) ms, left 0, orders left 0, refused as over 0, lines opened 7; asked 2 times, unanswered 0
+
+#### rig3.rs, p3.rs
+ROW R6 bot and guard stand still 1.2 s six times with 50 ms between, 1 held at first: sold by the guard 0, the guard says guard: Failing("the positions: broken pipe");
+ROW R6 bot and guard stand still 1.2 s six times with 50 ms between, 1 held at first: sold by the guard 0, the guard says guard: Failing("the positions: broken pipe");
+ROW R6 bot and guard stand still 1.2 s six times with 50 ms between, 1 held at first: sold by the guard 0, the guard says guard: Failing("the positions: broken pipe");
+ROW R6 bot and guard stand still 1.2 s six times with 300 ms between, 1 held at first: sold by the guard 0, the guard says guard: Failing("the positions: broken pipe");
+ROW R6 bot and guard stand still 1.2 s six times with 300 ms between, 1 held at first: sold by the guard 0, the guard says guard: Failing("the positions: broken pipe");
+ROW R6 bot and guard stand still 1.2 s six times with 300 ms between, 1 held at first: sold by the guard 0, the guard says guard: Failing("the positions: broken pipe");
+ROW R4 the bot still 1.25 s, the guard fired and killed, no guard 3 s, started again; 2 held, entries without a guard 0: sold by the guard 1; entries shut after Some(1265) ms, open again None ms after its start, first entry None ms; entries before (5 s) 26, away 0, after (10 s) 0; pieces closed by t
+ROW R2 the guard stands still 1500 ms with 2 positions held: sold by the guard 0; entries shut after Some(981) ms, open again Some(0) ms after its start, first entry Some(102) ms; entries before (5 s) 56, away 9, after (10 s) 34; pieces closed by the bot while away 1; alarms {}; may enter at the end
+ROW R2 the guard stands still 3000 ms with 3 positions held: sold by the guard 0; entries shut after Some(992) ms, open again Some(0) ms after its start, first entry Some(243) ms; entries before (5 s) 63, away 3, after (10 s) 30; pieces closed by the bot while away 3; alarms {}; may enter at the end
+ROW R2 the guard stands still 600 ms with 2 positions held: sold by the guard 0; entries shut after None ms, open again None ms after its start, first entry Some(172) ms; entries before (5 s) 13, away 0, after (10 s) 8; pieces closed by the bot while away 1; alarms {}; may enter at the end true; ent
+ROW R1 the guard killed by -9 with 2 positions held and started again 100 ms later (seed 1): sold by the guard 0; entries shut after Some(57) ms, open again Some(156) ms after its start, first entry Some(181) ms; entries before (5 s) 46, away 0, after (10 s) 32; pieces closed by the bot while away 0
+ROW R1b then the bot stands still 1.6 s: the guard says: guard: Failing("the positions: broken pipe"); guard: Fired(Silence);
+ROW R1 the guard killed by -9 with 3 positions held and started again 1000 ms later (seed 4): sold by the guard 0; entries shut after Some(77) ms, open again Some(174) ms after its start, first entry Some(265) ms; entries before (5 s) 48, away 0, after (10 s) 16; pieces closed by the bot while away
+ROW R1c and goes on (seed 1, gap 100): sold by the guard 1, alarms ["Fired", "Differs(Coins(Coin(16), Long, 20000000, 0))", "Foreign(Some(Coin(16)))"], held 0
+ROW R1b then the bot stands still 1.6 s: the guard says: guard: Failing("the positions: broken pipe"); guard: Fired(Silence);
+ROW R1c and goes on (seed 4, gap 1000): sold by the guard 1, alarms ["Differs(Coins(Coin(14), Short, 10000000, 0))", "Foreign(Some(Coin(14)))", "Fired"], held 0
+ROW R1 the guard killed by -9 with 2 positions held and started again 100 ms later (seed 2): sold by the guard 0; entries shut after Some(99) ms, open again Some(198) ms after its start, first entry Some(559) ms; entries before (5 s) 22, away 0, after (10 s) 13; pieces closed by the bot while away 1
+ROW R1b then the bot stands still 1.6 s: the guard says: guard: Failing("the positions: broken pipe"); guard: Fired(Silence);
+ROW R1 the guard killed by -9 with 2 positions held and started again 1000 ms later (seed 3): sold by the guard 0; entries shut after Some(7) ms, open again Some(203) ms after its start, first entry Some(592) ms; entries before (5 s) 16, away 0, after (10 s) 7; pieces closed by the bot while away 1;
+ROW R1c and goes on (seed 2, gap 100): sold by the guard 0, alarms ["Fired"], held 0
+ROW R1b then the bot stands still 1.6 s: the guard says: guard: Failing("the positions: broken pipe"); guard: Fired(Silence);
+ROW R1c and goes on (seed 3, gap 1000): sold by the guard 0, alarms ["Fired"], held 0
+ROW R1 the guard killed by -9 with 2 positions held and started again 1000 ms later (seed 4): sold by the guard 0; entries shut after Some(82) ms, open again Some(183) ms after its start, first entry Some(193) ms; entries before (5 s) 58, away 1, after (10 s) 25; pieces closed by the bot while away
+ROW R1b then the bot stands still 1.6 s: the guard says: guard: Failing("the positions: broken pipe"); guard: Fired(Silence);
+ROW R1c and goes on (seed 4, gap 1000): sold by the guard 1, alarms ["Differs(Coins(Coin(58), Short, 20000000, 0))", "Foreign(Some(Coin(58)))", "Fired"], held 0
+ROW R1 the guard killed by -9 with 2 positions held and started again 1000 ms later (seed 3): sold by the guard 0; entries shut after Some(100) ms, open again Some(200) ms after its start, first entry Some(590) ms; entries before (5 s) 16, away 0, after (10 s) 7; pieces closed by the bot while away
+ROW R1b then the bot stands still 1.6 s: the guard says: guard: Failing("the positions: broken pipe"); guard: Fired(Silence);
+ROW R1c and goes on (seed 3, gap 1000): sold by the guard 0, alarms ["Fired"], held 0
+ROW R1 the guard killed by -9 with 0 positions held and started again 1000 ms later (seed 5): sold by the guard 0; entries shut after Some(35) ms, open again Some(135) ms after its start, first entry Some(741) ms; entries before (5 s) 2, away 0, after (10 s) 1; pieces closed by the bot while away 0;
+ROW R1b then the bot stands still 1.6 s: the guard says: guard: Failing("the positions: broken pipe"); guard: Fired(Silence);
+ROW R1c and goes on (seed 5, gap 1000): sold by the guard 0, alarms ["Fired"], held 0
+test s4_killed_and_started_again ... ROW P4 the guard killed by -9 and started again, the bot dies while no guard runs: {"bot told it has fired false; sold within 1.2 s of its start true": 3}
+ROW P4 the guard killed by -9 and started again, the bot lives: {"bot told it has fired false; not sold": 3}
+test s4s_the_socket_alone ... ROW P4s the bot's own `Socket`: before Sent; no guard [Gone, Gone, Gone]; 20 pulses to a new guard on the same path: {"Gone", "Sent"}; heard by it true
+ROW P4s replaced between two pulses: [Gone, Sent, Sent, Sent, Sent]; heard true
+
+#### hands3.rs: L, M
+lots of 5000 ms, 5000 ms between: gone at None ms; the list asked 0 times in 15 min; DELETEs [(5022, "/algoOrder?clientAlgoId=s7-1&recvWindow=1000&tim", 200, 0), (15028, "/algoOrder?clientAlgoId=s7-2&recvWindow=1000&tim", 200, 0), (25034, "/algoOrder?clientAlgoId=s7-3&recvWindow=1000&tim", 200, 0), (35040, "/algoOrder?clientAlgoId=s7-4&recvWindow=1000&tim", 200, 0), (45046, "/algoOrder?clientAlgoId=s7-5&recvWindow=1000&tim", 200, 0), (55052, "/algoOrder?clientAlgoId=s7-6&recvWindow=1000&tim", 200, 0)]; standing ["s7-9001 C005USDT L at 90"]; alarms {}
+lots of 30000 ms, 1000 ms between: gone at None ms; the list asked 0 times in 15 min; DELETEs [(30050, "/algoOrder?clientAlgoId=s7-1&recvWindow=1000&tim", 200, 0), (61056, "/algoOrder?clientAlgoId=s7-2&recvWindow=1000&tim", 200, 0), (92062, "/algoOrder?clientAlgoId=s7-3&recvWindow=1000&tim", 200, 0), (123068, "/algoOrder?clientAlgoId=s7-4&recvWindow=1000&tim", 200, 0), (154074, "/algoOrder?clientAlgoId=s7-5&recvWindow=1000&tim", 200, 0), (185080, "/algoOrder?clientAlgoId=s7-6&recvWindow=1000&tim", 200, 0)]; standing ["s7-9001 C005USDT L at 90"]; alarms {
+lots of 50000 ms, 500 ms between: gone at None ms; the list asked 0 times in 15 min; DELETEs [(50022, "/algoOrder?clientAlgoId=s7-1&recvWindow=1000&tim", 200, 0), (100528, "/algoOrder?clientAlgoId=s7-2&recvWindow=1000&tim", 200, 0), (151034, "/algoOrder?clientAlgoId=s7-3&recvWindow=1000&tim", 200, 0), (201540, "/algoOrder?clientAlgoId=s7-4&recvWindow=1000&tim", 200, 0), (252046, "/algoOrder?clientAlgoId=s7-5&recvWindow=1000&tim", 200, 0), (302552, "/algoOrder?clientAlgoId=s7-6&recvWindow=1000&tim", 200, 0)]; standing ["s7-9001 C005USDT L at 90"]; alarms
+lots of 70000 ms, 5000 ms between: gone at Some(60099) ms; the list asked 12 times in 15 min; DELETEs [(60099, "/algoOrder?clientAlgoId=s7-9001&recvWindow=1000&", 200, 0), (70022, "/algoOrder?clientAlgoId=s7-1&recvWindow=1000&tim", 200, 0), (145028, "/algoOrder?clientAlgoId=s7-2&recvWindow=1000&tim", 200, 0), (220034, "/algoOrder?clientAlgoId=s7-3&recvWindow=1000&tim", 200, 0), (295040, "/algoOrder?clientAlgoId=s7-4&recvWindow=1000&tim", 200, 0), (370046, "/algoOrder?clientAlgoId=s7-5&recvWindow=1000&tim", 200, 0)]; standing []; alarms {}
+lots of 0 ms, 1 ms between: gone at None ms; the list asked 0 times in 15 min; DELETEs []; standing ["s7-9001 C005USDT L at 90"]; alarms {}
+ok
+the lot stays: bare at once Some(1001) ms; the stop left after the lot for None ms; entries shut 31 ms; requests [(17, "POST", 200, 0), (47, "POST", 200, 0), (2122, "POST", 400, -1021), (2153, "DEL", 200, 1798000002353), (2183, "POST", 400, -4130), (2214, "ALL", 200, 0), (3215, "POST", 200, 0), (30026, "POST", 200, 0)]; standing at 90 s ["s7-3 C000USDT L at 90"]; alarms {"Clock": (2337, 1), "Unguarded(Coin(0))": (2213, 1)}
+the lot closes at 1 s: bare at once None ms; the stop left after the lot for Some(1145) ms; entries shut 60 ms; requests [(17, "POST", 200, 0), (47, "POST", 200, 0), (2122, "POST", 400, -1021), (2152, "DEL", 200, 0), (2182, "DEL", 200, 1798000002382), (31023, "POST", 200, 0)]; standing at 90 s []; alarms {"Clock": (2337, 1), "Unguarded(Coin(0))": (2209, 1)}
+the lot closes at 1 s, the DELETE answers 503 once: bare at once None ms; the stop left after the lot for None ms; entries shut 60 ms; requests [(17, "POST", 200, 0), (47, "POST", 200, 0), (2122, "POST", 400, -1021), (2152, "DEL", 503, 0), (2182, "DEL", 200, 1798000002382), (31023, "POST", 200, 0)]; standing at 90 s ["s7-1 C000USDT L at 90"]; alarms {"Clock": (2337, 1), "Paused": (2367, 1), "Unguarded(Coin(0))": (2209, 1)}
+the lot closes at 1 s, the DELETE hangs: bare at once None ms; the stop left after the lot for None ms; entries shut 2135 ms; requests [(17, "POST", 200, 0), (47, "POST", 200, 0), (2122, "POST", 400, -1021), (2152, "DEL", 0, 0), (4227, "DEL", 400, -1021), (4257, "DEL", 200, 1798000004457), (4287, "DEL", 200, 1798000004487), (31028, "POST", 200, 0)]; standing at 90 s ["s7-1 C000USDT L at 90"]; alarms {"Clock": (2337, 1), "Unguarded(Coin(0))": (2209, 1)}
+ok
+
+#### the send path: loopback (2 000 orders), loop2 (200); the line before each pair = the load
+3.99 6.30 6.62
+frame to the order's bytes written, us: p50 61 p99 196 max 461 (n 2000)
+RESULT allocations on the deciding thread 0, alarms 0, entries held back 0; rest() a turn, us: p50 0.0 p99.9 8.2 max 8042.0 (n 4000000), turns over 10 us 2096
+RESULT frame to the order's bytes written, us: p50 96 p99 2573 max 6293 (n 200)
+4.36 5.47 6.25
+frame to the order's bytes written, us: p50 82 p99 5145 max 8256 (n 2000)
+RESULT allocations on the deciding thread 0, alarms 0, entries held back 0; rest() a turn, us: p50 0.0 p99.9 9.3 max 8099.8 (n 4000000), turns over 10 us 3077
+RESULT frame to the order's bytes written, us: p50 111 p99 5650 max 8110 (n 200)
+4.93 5.17 6.02
+frame to the order's bytes written, us: p50 93 p99 5985 max 6610 (n 2000)
+RESULT allocations on the deciding thread 0, alarms 0, entries held back 0; rest() a turn, us: p50 0.0 p99.9 9.1 max 16036.2 (n 3873164), turns over 10 us 2684
+RESULT frame to the order's bytes written, us: p50 94 p99 8114 max 12086 (n 200)
+8.66 6.62 6.43
+
+#### loopback.rs beside other work on its core, its alarms printed
+twelve runs, two at a time, load 9.5: 7 failed at loopback.rs:312 (troubles 1, not 0), 1 at :256 (no start)
+eight runs, two spinners on the core, load 7.4 - 8.2: 4 failed at :312; the alarm: Clock after 75 orders, open false; Clock after 0 orders, open false
