@@ -1,6 +1,8 @@
 # H-658: a conditional STOP-LIMIT that already lies inside the exchange (1.01.2027)
 
-**Round 2: sent ahead is not better than the ordinary order made larger to the same fall, except where our ordinary send is slow (11 ms) and the exchange puts a triggered limit in the book at once. Best form g = 1.9, every fired level whole, alive 11 ms, February - July: at fallback 11 ms, D = 0 | 1 | 2 | 3 it makes 1.04 | 1.05 | 0.94 | 0.88 of the enlarged ordinary order's $ (alive 7: 1.54 | 1.18 | 1.11 | 1.01; alive 15: under 1 at every D). At fallback 4 ms it is under 1 at every D and alive time (0.60 - 1.00). At the same order size it does make more: 2 753 against 1 732 $ (fallback 11, D 0), with the fall 13.8 against 7.8 %.** Model, not verified by a second reader. Round 1's «5 878 against 4 962» is at exit 4 and on blows only.
+**Best way to send ahead: form A - the ordinary order always goes, as today, and every level stands beside it. With the ordinary order's wait set by the crowd it makes 4 078 $ at a 9.8 % fall (February - July) and 1 146 $ at 9.9 % (1 October - 18 December): 0.94 | 1.12 of a larger ordinary order of the same fall, a tie. What stops it now: a conditional order can fire only 8 - 11 ms after the print that sent it, and at 20 $ an order the cheaper lever is a larger ordinary order. One measurement decides: the age at which an order first fires («What decides» below).**
+
+**The send-ahead in place of the ordinary order (Round 2, g = 1.9, alive 11) is not better than the ordinary order made larger.** At full size, D 1, fallback 11 ms it makes 1.05 - 1.22 of the larger order's $ (by the point of the larger order's curve); with the wait by the crowd 0.90 | 1.00. At fallback 4 ms it is under 1 at every D and alive time (0.60 - 1.00). At the same order size it does make more (2 753 against 1 732 $, D 0, fallback 11), with the fall 13.8 against 7.8 %. Model. Round 1's «5 878 against 4 962» is at exit 4 and on blows only.
 
 Owner: «Ну в общем идеи чтобы хоть чут снизить очереди есть? Может виды заявок? Ищи что то» · «напоминаю что мы ищем взлом а не опровержение предыдущей версии».
 
@@ -14,7 +16,7 @@ Owner: «То есть реально посланное заранее рабо
 
 **Chosen on February - July: g = 1.9, rule a** (mean ratio to the ordinary order of equal fall, alive 7 and 11, D 0 - 3: 1.09 at fallback 11, 0.87 at fallback 4; g 1 a: 1.00 | 0.85; b3 and b10 are below a).
 
-**Ordinary order of equal fall** = the same ordinary order with every size × 0.25 … 4, its $ interpolated at the send-ahead's fall. It stops growing on one 500 $ deposit (fallback 4: fall 12.0 % | 7 278 $; fallback 11: 10.4 % | 2 641 $, February - July). `*` = the send-ahead's fall is above the most the ordinary one reaches, so it stands beside that most. **The other direction reads worse:** the send-ahead made smaller to the ordinary fall does not lower its fall in proportion, and loses at every D (alive 11, February - July: D 0 fallback 11 571 against 1 732 $, D 1 1 490 against 1 732 $).
+**Ordinary order of equal fall** = the same ordinary order with every size × 0.25 … 4, its $ interpolated at the send-ahead's fall. It stops growing on one 500 $ deposit (fallback 4: fall 12.0 % | 7 278 $; fallback 11: 10.4 % | 2 641 $, February - July). `*` = the send-ahead's fall is above the most the ordinary one reaches, so it stands beside that most. **The other direction** (the send-ahead made smaller to the ordinary order's fall) depends on the point, because its fall does not drop in proportion to its size: see «Size and point» below.
 
 **D at which the chosen form stops beating the ordinary order of equal fall** (February - July): fallback 4 - it never beats it; fallback 11 - D = 5 at alive 7, D = 2 at alive 11, every D at alive 15 (D 0 - 1 at alive 11 are +4 - 5 %, a tie). October - December reads D 0 at alive 11 under (0.92) and D 1 - 3 over (1.18 - 1.24): noise of the same size as the difference.
 
@@ -78,6 +80,55 @@ Numbers: fall % / risk-reward / $ / lots. «alive, D, fallback» in ms.
 | 15, 3, 4 | 9.1 / 2.30 / 1234 / 536 | 7.9 / 2.05 / 742 / 264 | 7.5 / 2.51 / 492 / 272 | 1173 \| 1862 \| 0.66 * |
 | 15, 3, 11 | 9.6 / 2.10 / 852 / 477 | 8.4 / 1.89 / 576 / 223 | 8.7 / 2.15 / 276 / 254 | 577 \| 803 \| 1.06 * |
 
+### Size and point of comparison (D 1, alive 11, fallback 11, February - July)
+
+| size of the send-ahead | its fall % \| $ | ordinary order of the same fall, $ | ratio |
+|---|---|---|---|
+| x0.24 | 6.6 \| 1 002 | about 1 450 | 0.69 |
+| x0.40 | 7.7 \| 1 490 | about 1 730 | 0.86 |
+| x0.83 | 8.9 \| 2 404 | about 2 000 | 1.20 |
+| x1 | 10.4 \| 2 772 | 2 641 (x4) or 2 270 (x1.5, fall 9.8) | 1.05 or 1.22 |
+
+At small sizes it loses; it leads only near full size, where the deposit has no room for all its lots. The ordinary curve is flat from x1.5 to x4 (fall 9.7 - 10.4 %, 2 270 - 2 641 $), so 0.94 - 1.05 is a tie.
+
+### The wait of the ordinary order by the crowd
+
+A fallback of 11 ms is not the usual one: live, 16 - 290 prints in the 10 ms before gave a wait of about 0, 917 - 1 246 prints 3 - 8 ms. Here the ordinary order waits 4 ms at up to 294 prints and 11 ms above (300 - 900 prints are not measured live). Fall % / risk-reward / $ / lots.
+
+| door by the crowd | February - July | 1 October - 18 December |
+|---|---|---|
+| ordinary order | 7.9 / 1.79 / 3 168 / 1 091 | 6.4 / 1.96 / 653 / 282 |
+| ordinary order x1.5 | 9.9 / 1.81 / 4 381 / 1 087 | 7.2 / 1.97 / 816 / 280 |
+| ordinary order x4 (all at 500 $) | 10.4 / 1.82 / 4 961 / 1 087 | 7.5 / 2.07 / 1 026 / 281 |
+| send-ahead of this page (D 1, alive 11) | 9.8 / 1.78 / 3 878 / 1 633 | 10.3 / 1.89 / 1 028 / 544 |
+
+The ordinary order makes 3 168 $ here, not 1 732 $: that takes the send-ahead's gain away.
+
+### Form A, the best way to send ahead
+
+**A** = the ordinary order always, plus all levels. **B** = the same, levels only where the 4 % print had over 294 prints in its 10 ms. Chosen on February - July, October - December read once; D 1, alive 11, every order whole. Nothing known at the fill tells a stick only the levels get from one both get, so the rule is not to choose.
+
+| door by the crowd | all | long | short | $ against the ordinary order of equal fall |
+|---|---|---|---|---|
+| A, February - July | 9.8 / 1.77 / 4 078 / 1 864 | 8.1 / 1.73 / 2 708 / 1 102 | 8.9 / 1.80 / 1 370 / 761 | 0.94 |
+| B, February - July | 10.4 / 1.82 / 3 666 / 1 486 | 8.7 / 1.82 / 2 433 / 856 | 8.2 / 1.79 / 1 232 / 631 | 0.75 |
+| A, 1 October - 18 December | 9.9 / 1.86 / 1 146 / 588 | 11.2 / 1.90 / 636 / 283 | 9.1 / 1.81 / 510 / 305 | 1.12 * |
+| B, 1 October - 18 December | 9.9 / 1.84 / 1 055 / 508 | 11.8 / 1.89 / 553 / 224 | 8.5 / 1.79 / 502 / 285 | 1.03 * |
+
+- Were every wait 11 ms, A makes 9.8 / 1.66 / 2 981 / 1 745 (February - July) and 9.9 / 1.81 / 1 096 / 579 (October - December): 1.20 and 1.36 of the larger order.
+- Under the door by the crowd it is a tie: without any one month 0.89 - 0.99 of the x1.5 order's $.
+- **Its price is the single stick:** the worst one costs at least 108 | 134 $ (-108 | -134 $) against 25 | 30 $ of the ordinary order, because several whole orders stand on one fall.
+- At 20 $ an order the larger ordinary order is the cheaper lever. A earns its place once that order stands at its cap: x1.5 plus the levels is 10.8 / 1.85 / 5 148 / 1 840 against 4 961 $ at 10.4 % (February - July only).
+- Alive 7 instead of 11: 9.3 / 4 237 $ (1.03) and 10.7 / 1 379 $ (1.34 *).
+
+### What decides
+
+The alive time counts from the exchange's stamp of the print that made us send to the ms the order can fire: news 2 - 3 ms, then 6 - 8 ms to `NEW`, so 8 - 11 ms. Read the alive 11 rows with D 1; 7 is right only if the exchange fires an order before it stamps `NEW`.
+
+**The one measurement:** the age at which an order first fires = exchange stamp of the touching print minus exchange stamp of the print that made us send. Put the dummy's trigger one step ahead of the price, so that the touch comes 4 - 15 ms after the source print; record for each: fired on that print, fired on a later one, or `-2021`. About 20 touches aged 7 - 11 ms decide: most fired -> 7, most missed -> 11. A trigger 2 % back almost never gives a touch that young.
+
+Source: `docs/research/reviews/tk1129-critic-2027-01-02-send-ahead-2.md` (recounts from the written lots, analysis code beside it).
+
 ### Which step takes round 1's gain away (g = 1, D 0, fallback 11, exit 8; $ | fall % | ratio to ordinary of equal fall, February - July)
 
 | step | $ | fall | ratio | October - December |
@@ -88,7 +139,7 @@ Numbers: fall % / risk-reward / $ / lots. «alive, D, fallback» in ms.
 | + later fills of one stick (a) | 3 111 | 11.6 | 1.18 | 1 076 / 10.0 / 1.34 |
 | **+ alive 11 instead of 7** | **2 549** | **18.6** | **0.96** | **695 / 14.1 / 0.87** |
 
-The alive time takes it: -562 $ and +7 points of fall. The rolling reference costs -16 $, the extra falls add +91 $, the later fills +234 $. Before these steps, exit 8 instead of 4 already took the send-ahead from 3 805 to 2 802 $ (ordinary 2 022 → 1 732 $), and equal fall by a real larger order leaves +6 %, not the +19 % of the linear scale.
+The alive time takes it: at D 0 -562 $ and +7 points of fall (D 0 only; D 1: -290 $, fall 10.0 -> 12.8; D 3: +98 $, 11.0 -> 11.7; so -560 to +100 $ and +1 to +7 points). The rolling reference costs -16 $, the extra falls add +91 $, the later fills +234 $. Before these steps, exit 8 instead of 4 already took the send-ahead from 3 805 to 2 802 $ (ordinary 2 022 → 1 732 $), and equal fall by a real larger order leaves +6 %, not the +19 % of the linear scale.
 
 ### Whose $ it is (g = 1.9, a, alive 11; lots / $ / fall % / risk-reward)
 

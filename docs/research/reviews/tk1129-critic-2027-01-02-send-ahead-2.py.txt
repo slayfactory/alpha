@@ -1,0 +1,170 @@
+### load.py
+import zstandard, glob, io, os, sys, collections, datetime as dt
+B=os.path.join(os.path.dirname(os.path.abspath(__file__)),'lots')
+SP={'fj':('02','03','04','05','06','07'),'as':('08','09'),'od':('10','11','12')}
+def load(arm,span):
+    d=os.path.join(B,'s1' if arm.startswith('m') else 's2',arm)
+    out=[]
+    for f in sorted(glob.glob(d+'/lots-*.zst')):
+        b=os.path.basename(f); m=b[10:12]
+        if m not in SP[span] or b.startswith('lots-2026-12-19'): continue
+        t=zstandard.ZstdDecompressor().stream_reader(open(f,'rb')).read().decode().split('\n')
+        h=t[2].split('\t')
+        for l in t[3:]:
+            if not l: continue
+            r=dict(zip(h,l.split('\t')))
+            for k in ('grid','sd','send','arrive','fill','line','t_out','t_market'): r[k]=int(r[k])
+            for k in ('size','p_in','price','share','net','net_market'): r[k]=float(r[k])
+            r['usd']=usd(r); out.append(r)
+    return out
+def usd(r):
+    s=min(r['size'],500.0); take=0.0
+    if r['share']>0 and r['quals']:
+        coins=s/r['p_in']*r['share']; got=0
+        for q in r['quals'].replace(';',',').split(','):
+            p=q.split(':')
+            if len(p)>1: got+=float(p[1])
+        f=min(got/coins,1.0)*r['share']
+        g=r['sd']*(r['price']-r['p_in'])/r['p_in']-0.00014-0.00014*r['price']/r['p_in']
+        return s*(f*g+(1-f)*r['net'])
+    return s*r['net']
+### r2an.py
+import zstandard,glob,os,collections,datetime as dt
+H=os.path.dirname(os.path.abspath(__file__))
+from load import usd
+FJ=('02','03','04','05','06','07'); OD=('10','11','12')
+def rd(path,span):
+    out=[]
+    for f in sorted(glob.glob(os.path.join(H,'r2',path,'lots-*'))):
+        b=os.path.basename(f)
+        if b[10:12] not in span or b.startswith('lots-2026-12-19'): continue
+        t=zstandard.ZstdDecompressor().stream_reader(open(f,'rb')).read().decode().split('\n'); h=t[2].split('\t')
+        for l in t[3:]:
+            if not l: continue
+            r=dict(zip(h,l.split('\t')))
+            for k in('grid','sd','send','arrive','fill','line','t_out'): r[k]=int(r[k])
+            for k in('size','p_in','price','share','net','net_market'): r[k]=float(r[k])
+            r['usd']=usd(r); r['_l']=l; r['_b']=b; out.append(r)
+    return out
+def near(O):
+    by=collections.defaultdict(list)
+    for l in O: by[(l['grid'],l['coin'],l['sd'])].append(l)
+    return lambda l:[o for o in by.get((l['grid'],l['coin'],l['sd']),()) if abs(o['send']-l['send'])<=2000]
+### r2b.py
+from r2an import *
+import bisect,csv
+MO=collections.defaultdict(list)
+for r in csv.DictReader(open(os.path.join(H,'r2/moments.tsv'),encoding='utf8'),delimiter='\t'):
+    if r['read']=='1': MO[r['coin']].append((int(r['t']),int(r['n10']),int(r['stored']),int(r['after'])))
+for v in MO.values(): v.sort()
+def crowd(l,win=2000):
+    v=MO.get(l['coin']); 
+    if not v: return None
+    i=bisect.bisect_left(v,(l['send']-win,)); best=None
+    while i<len(v) and v[i][0]<=l['send']+win:
+        d=abs(v[i][0]-l['send'])
+        if best is None or d<best[0]: best=(d,v[i][1],v[i][3])
+        i+=1
+    return best
+T=lambda L:(len(L)/4,round(sum(l['usd'] for l in L)/4))
+if __name__=='__main__':
+    S=rd('r2/r-19-11-1-11-a-x8',FJ); O=rd('s1/m-11-x8',FJ); O4=rd('s1/m-4-x8',FJ); nr=near(O)
+    A=[l for l in S if l['arrive']-l['send']==1]; B=[l for l in S if l['arrive']-l['send']==11]
+    print('levels',T(A),'own ordinary sends',T(B),'ordinary arm',T(O))
+    e=[1,2,3,4,6,8,11,15,30,100,1100]
+    for nm,f in (('both',lambda l:bool(nr(l))),('only',lambda l:not nr(l))):
+        L=[l for l in A if f(l)]; p=0; r=[]
+        for x in e:
+            q=[l for l in L if p<l['fill']-l['arrive']<=x]; r.append('%d-%d:%d/%d$'%((p+1,x)+tuple(map(round,T(q))))); p=x
+        print(nm,'level lots',T(L),'long',T([l for l in L if l['sd']>0]),'short',T([l for l in L if l['sd']<0]),'| ms from the book:',' '.join(r))
+        print('    own ordinary sends',T([l for l in B if f(l)]))
+    for nm,L in (('ordinary 4',O4),('ordinary 11',O),('levels both',[l for l in A if nr(l)]),('levels only',[l for l in A if not nr(l)])):
+        c=[(crowd(l),l) for l in L]; un=[l for x,l in c if x is None]; ex=sum(1 for x,l in c if x and x[0]==0)
+        b=lambda a,z:T([l for x,l in c if x and a<=x[1]<=z])
+        print('%-12s no moment %s exact %d%% | <=83 %s | 84-294 %s | 295-600 %s | 601-900 %s | >900 %s'%(nm,T(un),100*ex/len(L),b(0,83),b(84,294),b(295,600),b(601,900),b(901,10**9)))
+### r2c.py
+import sys
+from r2b import *
+FALL=collections.defaultdict(list); SENT=collections.defaultdict(list)
+for r in csv.DictReader(open(os.path.join(H,'r2/moments.tsv'),encoding='utf8'),delimiter='\t'):
+    if r['read']!='1': continue
+    if r['fall']=='1': FALL[r['coin']].append((int(r['t']),int(r['n10'])))
+    if r['stored']=='1': SENT[r['coin']].append((int(r['t']),int(r['n10'])))
+for d in(FALL,SENT):
+    for v in d.values(): v.sort()
+def last(d,l,win=2000):
+    v=d.get(l['coin'],[]); i=bisect.bisect_right(v,(l['send'],10**9))-1
+    return v[i][1] if i>=0 and l['send']-v[i][0]<=win else None
+CUT=294
+def c4(l):   # the crowd the bot knows at the 4 % print of this fall
+    x=last(FALL,l)
+    if x is None: y=crowd(l); x=y[1] if y else None
+    return x
+def cs(l):   # the crowd at the ordinary order's own send
+    x=crowd(l,5) or crowd(l); return x[1] if x else None
+slow=lambda l:(cs(l) or 0)>CUT
+busy=lambda l:(c4(l) or 0)>CUT
+def write(name,L,k=lambda l:1.0):
+    by=collections.defaultdict(list)
+    for l in L: by[l['_b']].append(l)
+    d=os.path.join(H,'w',name); os.makedirs(d,exist_ok=True)
+    for b,v in by.items():
+        src=[g for g in glob.glob(os.path.join(H,'r2','s1/m-11-x8',b))][0]
+        t=zstandard.ZstdDecompressor().stream_reader(open(src,'rb')).read().decode().split('\n')
+        h=t[2].split('\t'); si=h.index('size'); out=t[:3]
+        for l in sorted(v,key=lambda l:(l['fill'],l['coin'],l['grid'])):
+            c=l['_l'].split('\t'); c[si]=repr(min(500.0,l['size'])*k(l)); out.append('\t'.join(c))
+        open(os.path.join(d,b),'wb').write(zstandard.ZstdCompressor(3).compress(('\n'.join(out)+'\n').encode()))
+def sets(span,alive='11',D='1'):
+    S11=rd('r2/r-19-%s-%s-11-a-x8'%(alive,D),span); S4=rd('r2/r-19-%s-%s-4-a-x8'%(alive,D),span) if D=='1' else None
+    O11=rd('s1/m-11-x8',span); O4=rd('s1/m-4-x8',span)
+    lv=[l for l in S11 if l['arrive']-l['send']==int(D)]
+    own=[l for l in S4 if l['arrive']-l['send']==4 and not slow(l)]+[l for l in S11 if l['arrive']-l['send']==11 and slow(l)]
+    O=[l for l in O4 if not slow(l)]+[l for l in O11 if slow(l)]
+    return S11,O11,lv,own,O
+if __name__=='__main__':
+    span,tag=(FJ,'fj') if sys.argv[1]=='fj' else (OD,'od')
+    S11,O11,lv,own,O=sets(span); want=sys.argv[2:]
+    L7=sets(span,'7')[2]
+    lvid=set(map(id,lv))
+    F={
+     'ctl-s2-f11':(S11,lambda l:1.0),
+     'ord':(O,lambda l:1.0),'ord125':(O,lambda l:1.25),'ord15':(O,lambda l:1.5),'ord2':(O,lambda l:2.0),'ord4':(O,lambda l:4.0),
+     's2':(lv+own,lambda l:1.0),
+     'both':(O+lv,lambda l:1.0),
+     'bothhalf':(O+lv,lambda l:.5 if id(l) in lvid else 1.0),
+     'crowd-s2':([l for l in lv+own if busy(l)]+[l for l in O if not busy(l)],lambda l:1.0),
+     'crowd-both':([l for l in lv if busy(l)]+O,lambda l:1.0),
+     'f11-both':(O11+lv,lambda l:1.0),
+     'f11-bothhalf':(O11+lv,lambda l:.5 if id(l) in lvid else 1.0),
+    }
+    F['calm-both']=([l for l in lv if not busy(l)]+O,lambda l:1.0)
+    for z in (.33,.5,.75):
+        F['ord-z%d'%(z*100)]=(O,lambda l,z=z:z); F['both-z%d'%(z*100)]=(O+lv,lambda l,z=z:z)
+    F['both7']=(O+L7,lambda l:1.0)
+    F['calm-both7']=([l for l in L7 if not busy(l)]+O,lambda l:1.0)
+    F['f11-both7']=(O11+L7,lambda l:1.0)
+    F['f11-calm-both']=([l for l in lv if not busy(l)]+O11,lambda l:1.0)
+    F['both15']=(O+lv,lambda l:1.0 if id(l) in lvid else 1.5)
+    for n,(L,k) in F.items():
+        if want and n not in want: continue
+        write(tag+'-'+n,L,k); print(tag,n,T(L),'x size $ %.0f'%(sum(l['usd']*min(k(l),500/min(500,l['size'])) for l in L)/4))
+### r2j.py
+from r2c import *
+import shutil
+S11,O11,lv,own,O=sets(FJ)
+base={'both':(O+lv,1.0),'ord15':(O,1.5),'s2f11':(S11,1.0),'o11x15':(O11,1.5)}
+shutil.rmtree('w',ignore_errors=True)
+for n,(L,k) in base.items():
+    for m in FJ:
+        write('jk-%s-no%s'%(n,m),[l for l in L if l['_b'][10:12]!=m],lambda l,k=k:k)
+small=sum(1 for l in O11 if l['size']<98)/4; print('ordinary 11: lots the takers surely bind (<98 $) %.0f of %.0f; at x1.5 over 500: %d%%'%(small,len(O11)/4,100*sum(l['size']*1.5>500 for l in O11)/len(O11)))
+print('$ of them x4 over x1: %.0f'%(sum(l['usd']*3 for l in O11 if l['size']<98)/4))
+### deal4.sh
+set -euo pipefail; export LC_ALL=C
+cd /root/tk1129-critic; mkdir -p g4
+export ROWS=/dev/shm/tk1125-dec31/bin/alpha-rows
+one() { a=$1; echo "$a: v4 road=4" > g4/$a.rows; nice -n 15 $ROWS --threads 1 --extra --one-deposit --rows g4/$a.rows $(ls w/$a/lots-*) > g4/$a.tsv 2> g4/$a.err || { echo FAIL $a; tail -2 g4/$a.err; }; }
+export -f one
+ls w | grep "$1" | xargs -P 4 -I{} bash -c 'one {}'
+for f in g4/*.tsv; do n=${f#g4/}; n=${n%.tsv}; echo $n | grep -q "$1" || continue; awk -F"\t" -v n="$n" '$1=="row"{printf "%-22s %-5s %5.2f%% / %.2f / %6.0f / %.0f\n",n,$4,$7,$9,$10,$12}' $f; done
