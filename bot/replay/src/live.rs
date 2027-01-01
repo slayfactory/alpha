@@ -57,6 +57,26 @@ pub struct Money {
     pub order_usd: Option<i64>,
 }
 
+/// The blind time of a closed hole as the program writes it: the last print heard before it and the first after, and the ids lost.
+#[derive(Clone, Debug)]
+struct Gap {
+    coin: String,
+    /// (trade id, its ms, its price)
+    from: (i64, i64, i64),
+    to: (i64, i64, i64),
+    lost: i64,
+}
+
+/// A line of the archive: the trade ids it holds, its ms and price, and how much later a print of it may be stamped.
+#[derive(Clone, Copy, Debug)]
+struct Filed {
+    first: i64,
+    last: i64,
+    ms: i64,
+    px: i64,
+    later: i64,
+}
+
 #[derive(Debug, Default)]
 pub struct Record {
     pub sends: Vec<Sent>,
@@ -69,12 +89,15 @@ pub struct Record {
     starts: Vec<(i64, String)>,
     /// (coin, when it was written)
     holes: Vec<(String, i64)>,
+    gaps: Vec<Gap>,
+    /// (coin, the blow's ms) of the sends the program held back as blind: the `Bounce` note names no coin.
+    blind: Vec<(String, i64)>,
     /// Between two counts of which the second holds more silences.
     silences: Vec<(i64, i64)>,
     /// (coin) -> (the order whose window it was, trade id, its ms): the bot's own prints.
     prints: BTreeMap<String, Vec<(u32, i64, i64)>>,
-    /// (coin) -> (first trade id, last) of the archive's aggregated trades, where the caller gives them.
-    archive: BTreeMap<String, Vec<(i64, i64)>>,
+    /// (coin) -> the archive's trades, by id, where the caller gives them.
+    archive: BTreeMap<String, Vec<Filed>>,
     /// Counts with coins held by the 240 minutes: (when).
     still: Vec<i64>,
 }
@@ -91,6 +114,34 @@ fn side_of(word: &str) -> Result<Side> {
 fn after<'a>(line: &'a str, name: &str) -> Option<&'a str> {
     let rest = line.split_once(name)?.1;
     rest.split([',', ' ', '}', ')', '\t']).next()
+}
+
+/// A price as a number of 1e-8, or written with a point.
+fn price(text: &str) -> Result<i64> {
+    let Some((whole, part)) = text.split_once('.') else {
+        return text.parse().with_context(|| format!("not a price: {text}"));
+    };
+    let rest = part.get(8..).unwrap_or_default();
+    anyhow::ensure!(rest.bytes().all(|b| b == b'0'), "not a price: {text}");
+    let part = format!("{:0<8}", part.get(..8).unwrap_or(part));
+    Ok(whole.parse::<i64>()? * E8 + part.parse::<i64>()?)
+}
+
+/// `<COIN> from=.. from_ms=.. from_px=.. to=.. to_ms=.. to_px=.. lost=..`
+fn gap(coin: &str, fields: &str) -> Result<Gap> {
+    let of = |name: &str| {
+        fields
+            .split_whitespace()
+            .find_map(|w| w.strip_prefix(name)?.strip_prefix('='))
+            .with_context(|| format!("no {name} in the hole of {coin}: {fields}"))
+    };
+    let int = |name: &str| -> Result<i64> { of(name)?.parse().with_context(|| fields.to_string()) };
+    Ok(Gap {
+        coin: coin.to_string(),
+        from: (int("from")?, int("from_ms")?, price(of("from_px")?)?),
+        to: (int("to")?, int("to_ms")?, price(of("to_px")?)?),
+        lost: int("lost")?,
+    })
 }
 
 fn number(line: &str, name: &str) -> Result<i64> {
@@ -141,8 +192,23 @@ impl Record {
                     r.starts.push((ms, build.to_string()));
                 }
                 "hole" => {
-                    let coin = words.next().context("a hole with no coin")?;
-                    r.holes.push((coin.to_string(), ms));
+                    let word = words.next().context("a hole with no coin")?;
+                    match word.split_once(' ') {
+                        Some((coin, fields)) if fields.starts_with("from=") => {
+                            r.gaps.push(gap(coin, fields)?);
+                        }
+                        _ => r.holes.push((word.to_string(), ms)),
+                    }
+                }
+                "blind" => {
+                    let coin = words.next().unwrap_or_default();
+                    if let Some(Ok(sig)) = words
+                        .next()
+                        .and_then(|w| w.strip_prefix("sig_ms "))
+                        .map(str::parse)
+                    {
+                        r.blind.push((coin.to_string(), sig));
+                    }
                 }
                 "coins" => r.census(ms, rest, &mut counted),
                 "note" if rest.contains("Sized {") => {
@@ -215,17 +281,55 @@ impl Record {
         }
     }
 
-    /// The archive's `aggTrades` of a coin and a day, as the exchange gives it (with a header line or none).
+    /// The archive's `trades` or `aggTrades` of a coin and a day, as the exchange gives them (with a header line or none).
     pub fn archive(&mut self, coin: &str, text: &str) -> Result<()> {
         let list = self.archive.entry(coin.to_string()).or_default();
-        for line in text.lines().filter(|l| !l.starts_with("agg")) {
+        for line in text.lines() {
+            if !line.starts_with(|c: char| c.is_ascii_digit()) {
+                continue;
+            }
             let c: Vec<&str> = line.split(',').collect();
-            let [_, _, _, first, last, ..] = c[..] else {
-                anyhow::bail!("not an aggTrades line: {line}");
+            // An aggregated trade holds the fills of 100 ms after its stamp.
+            let (first, last, ms, px, later) = match c[..] {
+                [id, px, _, _, ms, _] => (id, id, ms, px, 0),
+                [_, px, _, first, last, ms, _] => (first, last, ms, px, 100),
+                _ => anyhow::bail!("not a trades or aggTrades line: {line}"),
             };
-            list.push((first.parse()?, last.parse()?));
+            list.push(Filed {
+                first: first.parse()?,
+                last: last.parse()?,
+                ms: ms.parse()?,
+                px: price(px)?,
+                later,
+            });
         }
+        list.sort_unstable_by_key(|f| f.first);
         Ok(())
+    }
+
+    /// The archive proves the hole: both its ends stand there with the same id, ms and price, there are ids strictly between, the
+    /// count of them is the line's, and the bot's own prints hold none of them.
+    fn proven_gap(&self, g: &Gap) -> bool {
+        let Some(list) = self.archive.get(&g.coin) else {
+            return false;
+        };
+        let holding = |id: i64| {
+            let n = list.partition_point(|f| f.first <= id);
+            list.get(n.checked_sub(1)?).filter(|f| id <= f.last)
+        };
+        let stands = |(id, ms, px): (i64, i64, i64)| {
+            holding(id).is_some_and(|f| f.px == px && (f.ms..=f.ms + f.later).contains(&ms))
+        };
+        let (a, b) = (g.from.0, g.to.0);
+        let next = list.partition_point(|f| f.last <= a);
+        let between = list.get(next).is_some_and(|f| f.first.max(a + 1) < b);
+        let mut heard = self.prints.get(&g.coin).into_iter().flatten();
+        stands(g.from)
+            && stands(g.to)
+            && g.from.1 <= g.to.1
+            && g.lost == b - a - 1
+            && between
+            && !heard.any(|p| a < p.1 && p.1 < b)
     }
 
     /// Whether the archive holds trades that fall between two of the bot's own prints of one window, around the hole written at `t`.
@@ -243,7 +347,7 @@ impl Record {
                 && *b > a + 1
                 && *to >= t - BEFORE_HOLE_MS
                 && *from <= t
-                && archive.iter().any(|&(first, last)| first < *b && last > *a)
+                && archive.iter().any(|f| f.first < *b && f.last > *a)
         })
     }
 
@@ -275,6 +379,13 @@ impl Record {
             if ms < first + WARM_MS {
                 return Some(("warm-up after a start", true));
             }
+        }
+        // A closed hole: from its last print heard to the core's blind time after the first one heard again.
+        let mut gaps = self.gaps.iter().filter(|g| g.coin == coin);
+        if let Some(g) =
+            gaps.find(|g| (g.from.1..g.to.1 + WARM_MS).contains(&ms) && self.proven_gap(g))
+        {
+            return Some(("hole proven", ms > g.from.1));
         }
         // Lost prints only where the archive holds what the bot's own prints lack.
         let mut holes = self.holes.iter().filter(|h| h.0 == coin);
@@ -752,7 +863,14 @@ pub fn compare_replay(
             show("?", k.side, k.ms, k.extreme),
             k.why
         );
-        let verdict = match record.deaf("", k.ms, reader.tape) {
+        let coin = record
+            .blind
+            .iter()
+            .filter(|b| b.1 == k.ms && k.why.starts_with("Blind"))
+            .map(|b| b.0.as_str())
+            .find(|c| record.deaf(c, k.ms, reader.tape).is_some())
+            .unwrap_or_default();
+        let verdict = match record.deaf(coin, k.ms, reader.tape) {
             Some((why, _)) => Verdict::Deaf(why.to_string()),
             None => Verdict::Unexplained("a blow our replay did not see".to_string()),
         };

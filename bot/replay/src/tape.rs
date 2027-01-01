@@ -227,6 +227,19 @@ impl Tape for StoreTape {
         Some(quiet(&mut heard))
     }
 
+    fn run_up(&mut self, coin: &str, ms: i64) -> Vec<(i64, i64, i64)> {
+        let Some(day) = self.day(coin, ms) else {
+            return Vec::new();
+        };
+        let to = day.prints.partition_point(|p| p.t_ms < ms);
+        let from = day.prints.partition_point(|p| p.t_ms < ms - 1_000);
+        let prints = day.prints.iter().enumerate().skip(from.saturating_sub(1));
+        prints
+            .take((to + 1).saturating_sub(from.saturating_sub(1)))
+            .map(|(n, p)| (i64::try_from(n).unwrap_or(0), p.t_ms, p.px))
+            .collect()
+    }
+
     fn market(&mut self, coin: &str, side: Side, coins: i64, ms: i64) -> Option<Vec<i64>> {
         if self.books.is_empty() {
             return None;

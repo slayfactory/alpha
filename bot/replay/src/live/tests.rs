@@ -356,6 +356,38 @@ fn a_hole_counts_only_where_the_archive_holds_what_the_bot_lacks() {
     assert_eq!(got(&record), 0);
 }
 
+/// The program's own line of a closed hole takes a missed send out only where the archive holds both its ends and ids between.
+#[test]
+fn a_written_hole_is_proven_by_the_archive_alone() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let table = [send("AUSDT", at), send("AUSDT", at + 30_000)];
+    let (sends, events) = made(&table, DAY, NONE);
+    let head: Vec<&str> = sends.lines().take(2).collect();
+    let (a, b) = (at + 28_000, at + 30_000);
+    let archive = format!("id,price,qty,quote_qty,time,is_buyer_maker\n10,2.0,1,2,{a},true\n12,2.0,1,2,{a},true\n14,2.5,1,2,{b},true\n");
+    let line = |coin: &str, from: i64, to: i64, to_ms: i64| {
+        format!(
+            "{events}{b}000000\thole\t{coin} from={from} from_ms={a} from_px=200000000 to={to} to_ms={to_ms} to_px=250000000 lost={}\n",
+            to - from - 1
+        )
+    };
+    let got = |events: String| {
+        let mut r = Record::read(&[head.join("\n")], &[events], &[]).unwrap();
+        r.archive("AUSDT", &archive).unwrap();
+        r.archive("BUSDT", &archive.replace(",2.5,", ",3.0,"))
+            .unwrap();
+        let out = compare_replay(&table, &r, DAY, &mut NoTape, None);
+        let proven = out.count(|v| *v == Verdict::Deaf("hole proven".to_string()));
+        (proven, out.unexplained())
+    };
+    assert_eq!(got(line("AUSDT", 10, 14, b)), (1, 0));
+    // an end that is not in the archive, a span doubled, no id between, another coin
+    assert_eq!(got(line("AUSDT", 11, 14, b)), (0, 1));
+    assert_eq!(got(line("AUSDT", 10, 14, b + 2_000)), (0, 1));
+    assert_eq!(got(line("AUSDT", 10, 11, b)), (0, 1));
+    assert_eq!(got(line("BUSDT", 10, 14, b)), (0, 1));
+}
+
 /// The dry run's own files of 31 December, from the count's start: 13 sends, the lots' rows beside them.
 #[test]
 fn the_programs_own_record_reads_back_with_extreme_beside_extreme() {

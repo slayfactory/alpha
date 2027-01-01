@@ -6,7 +6,7 @@
 # env: REC = the record (/root/tk1129-dry), LOAD = the chain's run directory (searched if unset), OUT,
 # COUNT = the running total (REC/dry-count.tsv: beside the record, not in a copy of the tree); a COUNT with no start gets START_MS,
 # START_BUILD, START_WHY. BUILDS = the builds that count (builds.tsv beside this script). ARCHIVE = a directory of
-# <SYM>-aggTrades-<DATE>.csv, the only proof of a claimed hole.
+# <SYM>-trades-<DATE>.csv or <SYM>-aggTrades-<DATE>.csv, the only proof of a claimed hole.
 set -euo pipefail
 B=$1
 D=$2
@@ -70,7 +70,7 @@ done >"$OUT/record/events-starts.log"
 events+=("$OUT/record/events-starts.log")
 archive=()
 if [ -n "${ARCHIVE:-}" ]; then
-  for f in "$ARCHIVE"/*-aggTrades-"$D".csv; do
+  for f in "$ARCHIVE"/*-{trades,aggTrades}-"$D".csv; do
     [ -f "$f" ] && archive+=("$f")
   done
 fi

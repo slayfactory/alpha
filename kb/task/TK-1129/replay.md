@@ -80,7 +80,8 @@ On srv: `bash bot/replay/day.sh <alpha-bot-replay> DATE` (env `REC` = the record
 | refused `NotCrypto` | named | the coin is LYNUSDT | unexplained |
 | the same word as our replay | refused alike | our replay | unexplained |
 | `Off`, `Late`, `Blind`, `Gap`, `WaveOver`, `TooSmall`, `NotOurs` alone | nothing | none | unexplained |
-| `hole` line | not listening | the archive's ids fall between two of the bot's own prints of one window around it (`ARCHIVE`) | nothing |
+| `hole` line with `from=` … `to=` (the joined program, one line per closed hole) | «hole proven», not listening: [`from_ms`, `to_ms` + 1 040 s), that coin | the archive (`ARCHIVE`, `trades` or `aggTrades`) holds both ends with the same id, ms, price, and ids between them; `lost` = their count; the bot's own prints hold none of them. Under the same 10 % | unexplained |
+| `hole` line «N ids lost» (old records: 31.12 up to the restart, before the count's start) | not listening | as before: the archive's ids fall between two of the bot's own prints of one window around it | nothing |
 | `silences` count | not listening | the store: no coin printed for 1 s within that minute | nothing |
 | «no coin open», census `open` | nothing | none | unexplained |
 | `rows-`: fills and exits | not a proof of anything | a lot not sold out where our replay sold it, or an hour later, is its own unexplained line | |
@@ -98,10 +99,14 @@ Unspoiled: replay beside engine 0 / 1 (TRUUSDT) / 0 unexplained; the live record
 
 Reported unexplained, every send (26 / 47 / 55): all 9 refusal words (54 of 55 beside the engine on 04.12); no send made all day under a silence each 15 min, a hole line a coin, «no coin open» each minute; no `Sized` line, sent ten times, sent half (with `--money`). First lot never closed and every later send refused `NoRoom` (24 / 33 / 26 sends): 25 / 34 / 25 lines unexplained, one of them the lot itself; on 04.12 two of the 26 are cleared because our replay's own lots fill the 500 $. Sends equal to the backtest's made while down / warming up: 7/6, 2/2, 43/35. Found on every lot (LYNUSDT on 04.12 apart): all sold 1 ms after the fill, exits 1 / 5 / 20 / 200 ms late and 5 ms early (1 ms and 20 ms: one lot missed on 14.04), stop 0.2 / 0.5 / 2 % farther and 0.5 % nearer, price 0.2 % / 1 % worse.
 
+**Holes claimed** (a hole line over every send, the send removed; the archive made from the store's prints, its ids = a print's place in the day). As the archive has it: every one proven (26 / 47 / 55), 0 unexplained. Each of the 9 harms (either end's id, ms or price shifted, span doubled, no id between, the line on another coin): 0 proven, every send unexplained. The rows below are the hole line's.
+
 **Still not found** (not found of all; $ = the whole sale value of the lot's rows that moved, not a loss):
 
 | spoil | not found | worst $ | why it passes |
 |---|---|---|---|
+| hole line with a harmed id / ms / price, span, coin, or no id between | 0 of 26 / 47 / 55 | - | - |
+| a made-up hole whose two ends are true prints of the archive | all (reads as proven) | the send's whole order | only the bot's own prints and the 10 % limit tell it from a true one |
 | send ms shifted | 1 of 26 / 3 of 47 / 2 of 55 | - | `on2` / `on5` rows (name 7), LYNUSDT (6) |
 | send coins /2, x2 | 15 / 25 / 36 | - | unfilled sends: only one side has a size |
 | send gone or doubled | 0 / 1 (ONUSDT) / 1 (LYNUSDT) | - | a true room or LYN reason remains |
@@ -116,5 +121,5 @@ Reported unexplained, every send (26 / 47 / 55): all 9 refusal words (54 of 55 b
 
 **Made record of 28 December, `day.sh` end to end** (measured, 18 s at a load of 7): the send taken out and the price moved found; hour 17 down, 8 of 27 sends not listened to, 29 %: the day does not count; lot rows equal.
 
-**The real record of 31 December** (read only; the archive is not out, so «our replay» = the program's own lot rows with each send's blow added, no store): 13 sends from the start, 13 equal, 33 of 33 lot rows equal; the 27 refusals it logged after the start have nothing to stand beside there. **For the first real day:** 7 of them are `Blind` by a claimed hole (C98, XVS, FLUX, TAU, SKL, FIDA). No archive file can show the program's lost ids without its own prints around them, so wherever our replay sends there, or refuses with another word, the line is unexplained and step (a) stops on it.
+**The real record of 31 December** (read only; the archive is not out, so «our replay» = the program's own lot rows with each send's blow added, no store): 13 sends from the start, 13 equal, 33 of 33 lot rows equal; the 27 refusals it logged after the start have nothing to stand beside there. Records without the new hole lines (31.12 up to the restart) are read as before and lie before the count's start. Of that record, before the new lines:  7 of them are `Blind` by a claimed hole (C98, XVS, FLUX, TAU, SKL, FIDA). No archive file can show the program's lost ids without its own prints around them, so wherever our replay sends there, or refuses with another word, the line is unexplained.
 

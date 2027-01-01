@@ -156,6 +156,11 @@ pub trait Tape {
     fn silent(&mut self, _from: i64, _to: i64) -> Option<bool> {
         None
     }
+    /// (id, ms, price) of the coin's prints from the last one over a second before `ms` to the first at or after it. The store
+    /// keeps no trade ids: a print's place in its day stands for one.
+    fn run_up(&mut self, _coin: &str, _ms: i64) -> Vec<(i64, i64, i64)> {
+        Vec::new()
+    }
     /// What a market exit of these coins at `ms` pays: the ms's last print of its side, and that walked through the book.
     /// `None` = no book store: the price is then held to the prints alone.
     fn market(&mut self, _coin: &str, _side: Side, _coins: i64, _ms: i64) -> Option<Vec<i64>> {

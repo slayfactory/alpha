@@ -455,11 +455,14 @@ fn live_day(f: &Flags) -> Result<()> {
         &texts(many(f, "rows"))?,
     )?;
     for path in many(f, "archive") {
-        // `<SYM>-aggTrades-<DATE>.csv`
+        // `<SYM>-trades-<DATE>.csv` or `<SYM>-aggTrades-<DATE>.csv`
         let name = Path::new(path).file_name().and_then(|n| n.to_str());
         let coin = name
-            .and_then(|n| n.split_once("-aggTrades-"))
-            .with_context(|| format!("{path}: not <SYM>-aggTrades-<DATE>.csv"))?
+            .and_then(|n| {
+                n.split_once("-trades-")
+                    .or_else(|| n.split_once("-aggTrades-"))
+            })
+            .with_context(|| format!("{path}: not <SYM>-trades- or -aggTrades-<DATE>.csv"))?
             .0;
         record.archive(coin, &std::fs::read_to_string(path)?)?;
     }

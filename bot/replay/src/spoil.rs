@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use alpha_bot::types::{Side, E8};
 use anyhow::{ensure, Result};
 
-use crate::live::{compare_engine, compare_replay, made, Harm, Kept, Money, Record};
+use crate::live::{compare_engine, compare_replay, made, Harm, Kept, Money, Record, Verdict};
 use crate::rows::{diff, Row, RowKind, Tape};
 
 type Spoil = fn(&Row) -> Vec<Row>;
@@ -392,6 +392,97 @@ fn while_deaf(day: i64, bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
     Ok(())
 }
 
+const HOLE_SPOILS: [&str; 10] = [
+    "as the archive has it (every one must be proven)",
+    "from id shifted by one",
+    "from ms shifted by one",
+    "from price shifted by a step",
+    "to id shifted by one",
+    "to ms shifted by one",
+    "to price shifted by a step",
+    "span doubled",
+    "no id between in the archive",
+    "the line on another coin",
+];
+
+/// A hole claimed over every send of the day and the send gone: only the claim the archive holds may take it out of the count.
+/// The archive is made from the store's prints.
+fn holes_claimed(day: i64, bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
+    let midnight = day * 86_400_000;
+    let none = Harm {
+        drop: usize::MAX,
+        spoil: usize::MAX,
+        hour: 48,
+    };
+    let (sends, events) = made(bot, day, none);
+    let head: String = sends.lines().take(1).collect();
+    let clean = Record::read(&[sends], std::slice::from_ref(&events), &[])?;
+    let mut claims = Vec::new();
+    for s in &clean.sends {
+        let run = tape.run_up(&s.coin, s.ms);
+        let step = bot
+            .iter()
+            .find(|r| r.coin == s.coin && r.kind == RowKind::Send)
+            .map_or(1, |r| r.step.max(1));
+        match (run.first(), run.last()) {
+            (Some(&from), Some(&to)) if to.0 > from.0 + 1 && to.1 > from.1 => {
+                claims.push((s.coin.clone(), from, to, step, run));
+            }
+            _ => {}
+        }
+    }
+    let n = claims.len();
+    for (k, name) in HOLE_SPOILS.iter().enumerate() {
+        let mut lines = events.clone();
+        for (i, (coin, from, to, step, run)) in claims.iter().enumerate() {
+            let (mut from, mut to) = (*from, *to);
+            let mut coin = coin.as_str();
+            match k {
+                1 => from.0 += 1,
+                2 => from.1 += 1,
+                3 => from.2 += step,
+                4 => to.0 += 1,
+                5 => to.1 += 1,
+                6 => to.2 += step,
+                7 => to.1 += to.1 - from.1,
+                8 => from = run.iter().rev().nth(1).copied().unwrap_or(from),
+                9 => {
+                    let others = claims.iter().cycle().skip(i + 1).take(n);
+                    let other = others.map(|c| c.0.as_str()).find(|c| *c != coin);
+                    coin = other.unwrap_or("BTCUSDT");
+                }
+                _ => {}
+            }
+            lines += &format!(
+                "{}000000\thole\t{coin} from={} from_ms={} from_px={} to={} to_ms={} to_px={} lost={}\n",
+                midnight + i64::try_from(i).unwrap_or(0),
+                from.0,
+                from.1,
+                from.2,
+                to.0,
+                to.1,
+                to.2,
+                to.0 - from.0 - 1
+            );
+        }
+        let mut r = Record::read(std::slice::from_ref(&head), &[lines], &[])?;
+        for (coin, .., run) in &claims {
+            let text: String = run
+                .iter()
+                .map(|&(id, ms, px)| format!("{id},{},1,1,{ms},true\n", crate::rows::fixed(px)))
+                .collect();
+            r.archive(coin, &text)?;
+        }
+        let out = compare_replay(bot, &r, day, tape, None);
+        let proven = out.count(|v| *v == Verdict::Deaf("hole proven".to_string()));
+        println!(
+            "{n} holes claimed, sends gone, {name}: {proven} hole proven, {} unexplained",
+            out.unexplained()
+        );
+    }
+    Ok(())
+}
+
 /// No send made all day, and the record's own words why: each has to be proved outside it.
 fn all_gone(day: i64, bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
     let midnight = day * 86_400_000;
@@ -510,5 +601,6 @@ pub fn run(day: i64, engine: &[Row], bot: &[Row], tape: &mut dyn Tape) -> Result
     rows_spoiled(engine, bot, tape)?;
     live_spoiled(day, engine, bot, tape)?;
     while_deaf(day, bot, tape)?;
-    all_gone(day, bot, tape)
+    all_gone(day, bot, tape)?;
+    holes_claimed(day, bot, tape)
 }
