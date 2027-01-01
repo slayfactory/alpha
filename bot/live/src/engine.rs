@@ -802,7 +802,15 @@ impl<C: LiveCore> Engine<C> {
                         hub.message(slot as u8, p, s);
                     }) {
                         Ok(true) => came = true,
-                        Ok(false) => break,
+                        Ok(false) => {
+                            // nothing at all: the receive path is gone through, so a silence does not make it cold
+                            if !came {
+                                c.dry(|p| {
+                                    std::hint::black_box(parse::frame(p, &hub.sym));
+                                });
+                            }
+                            break;
+                        }
                         Err(e) => {
                             lost = Some(e);
                             break;

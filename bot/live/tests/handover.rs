@@ -240,3 +240,35 @@ fn a_connection_is_read_to_its_end_before_the_next_ones_copies() {
     assert_eq!(from, [500, 0]);
     assert_eq!(shared.again.load(Relaxed), 500);
 }
+
+#[test]
+fn a_dry_print_is_the_first_print_and_leaves_the_connection_as_it_was() {
+    let (mut conn, says) = open(Say {
+        records: vec![UPGRADE.to_vec()],
+        bye: false,
+    });
+    let say = |records| {
+        says.send(Say {
+            records,
+            bye: false,
+        })
+        .unwrap()
+    };
+    let heard = |conn: &mut Conn| {
+        std::thread::sleep(Duration::from_millis(50));
+        let mut got = Vec::new();
+        while conn.poll(|p, _| got.push(p.to_vec())).unwrap() {}
+        got
+    };
+    conn.dry(|_| panic!("nothing heard yet"));
+    say(vec![trade(1)]);
+    assert_eq!(heard(&mut conn), [&trade(1)[4..]]);
+    say(vec![trade(2)]);
+    for _ in 0..3 {
+        std::thread::sleep(Duration::from_millis(1));
+        let mut dried = Vec::new();
+        conn.dry(|p| dried = p.to_vec());
+        assert_eq!(dried, &trade(1)[4..]);
+    }
+    assert_eq!(heard(&mut conn), [&trade(2)[4..]]);
+}
