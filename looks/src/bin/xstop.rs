@@ -2,7 +2,7 @@
 //! already lies inside the exchange, so the bounce itself puts our limit at the edge. Owner: «Ну в общем идеи чтобы хоть чут
 //! снизить очереди есть? Может виды заявок? Ищи что то».
 //!
-//! `xstop s1|s2 OUT FIRST LAST THREADS SYMBOLS ROOTS [TABLES...]` - one piece of days (epoch days, GMT+4): lot tables for
+//! `xstop s1|s2|q OUT FIRST LAST THREADS SYMBOLS ROOTS [TABLES...]` - one piece of days (epoch days, GMT+4): lot tables for
 //! `alpha-rows` in OUT/<arm>-x<exit flight>/ and the counts in OUT/count-<piece>.tsv. TABLES (s1) = version 4's stored lot
 //! and send tables of 4 ms, for the age of the extreme.
 //! `xstop sum COUNTS...` - the pieces' counts added by span of days.
@@ -289,10 +289,10 @@ impl Out {
 
     /// One limit sent at `send`, in the book at `arrive`, for an extreme `ext`: every grid's lot.
     /// `at`: the send's ms and the ms the limit is in the book; `of`: the extreme it answers and the ms that made it.
-    fn limit(&mut self, st: &mut Stick, arm: &str, src: &str, at: (i64, i64), of: (i64, i64)) {
+    fn limit(&mut self, st: &mut Stick, arm: &str, src: &str, at: (i64, i64), of: (f64, i64)) {
         let ((send, arrive), (ext, ext_ms)) = (at, of);
         let (tape, sd) = (st.tape, st.b.sd);
-        let level = edge(f64_from_i64(ext), st.step, sd);
+        let level = edge(ext, st.step, sd);
         let found = find_fill(tape, level, arrive, arrive + ORDER_MS, sd);
         let (fill, x) = match found {
             Fill::Refused => return self.say(format!("refused\t{arm}\t{}\t{src}", side(sd))),
@@ -300,7 +300,7 @@ impl Out {
             Fill::At(fill, x) => (fill, x),
         };
         let fly = flying(tape, st.b.j, x, level, sd);
-        let e = st.entry(level, f64_from_i64(ext), send, arrive, x);
+        let e = st.entry(level, ext, send, arrive, x);
         if e.size < 5.0 || broken(st.coin, fill) {
             return;
         }
@@ -398,7 +398,7 @@ fn s1(st: &mut Stick, out: &mut Out) {
                 &format!("m-{f}"),
                 "send",
                 (v.t, v.t + f),
-                (v.ext, v.ext_ms),
+                (f64_from_i64(v.ext), v.ext_ms),
             );
         }
     }
@@ -415,12 +415,53 @@ fn s1(st: &mut Stick, out: &mut Out) {
             for f in FLIGHTS {
                 let arm = format!("s1-{place}-{d}-{f}");
                 if let Some((t, o)) = fired {
-                    out.limit(st, &arm, "stop", (t, t + d), (o.ext, o.ext_ms));
+                    out.limit(
+                        st,
+                        &arm,
+                        "stop",
+                        (t, t + d),
+                        (f64_from_i64(o.ext), o.ext_ms),
+                    );
                 } else if !dead {
-                    out.limit(st, &arm, "send", (v.t, v.t + f), (v.ext, v.ext_ms));
+                    out.limit(
+                        st,
+                        &arm,
+                        "send",
+                        (v.t, v.t + f),
+                        (f64_from_i64(v.ext), v.ext_ms),
+                    );
                 }
             }
         }
+    }
+}
+
+/// S2's control: version 4's ordinary send with its limit on the deepest S2 level the extreme reached, so that a shallower
+/// price is told from a shorter wait.
+fn grid(st: &mut Stick, out: &mut Out) {
+    let (tape, b, rp) = (st.tape, st.b, st.rp);
+    let Some(v) = bounce(tape, b) else {
+        return out.say(format!("stick\t{}\tno bounce", side(b.sd)));
+    };
+    let off0 = GRIDS.first().map_or(0, |g| g.1);
+    if v.t > st.end(v.ext_ms.max(tape.ms(b.i)), off0) {
+        return;
+    }
+    let depth = f64::from(b.sd) * (rp - f64_from_i64(v.ext)) / rp * 1_000.0;
+    let d = (0..LEVELS)
+        .map(|n| LEVEL_FIRST + n * LEVEL_STEP)
+        .take_while(|&d| f64_from_i64(d) <= depth + 1e-9)
+        .last()
+        .unwrap_or(LEVEL_FIRST);
+    let e_d = level_price(rp, d, b.sd);
+    for f in FLIGHTS {
+        out.limit(
+            st,
+            &format!("q-{f}"),
+            "send",
+            (v.t, v.t + f),
+            (e_d, v.ext_ms),
+        );
     }
 }
 
@@ -690,10 +731,10 @@ impl Job<'_> {
                         ends: HashMap::new(),
                         exits: HashMap::new(),
                     };
-                    if self.mode == "s1" {
-                        s1(&mut st, out);
-                    } else {
-                        s2(&mut st, out);
+                    match self.mode {
+                        "s1" => s1(&mut st, out),
+                        "s2" => s2(&mut st, out),
+                        _ => grid(&mut st, out),
                     }
                 }
             },
@@ -843,7 +884,7 @@ fn sum(files: &[String]) -> Result<()> {
 fn main() -> Result<()> {
     let a: Vec<String> = std::env::args().skip(1).collect();
     match a.split_first() {
-        Some((mode, rest)) if mode == "s1" || mode == "s2" => run(mode, rest),
+        Some((mode, rest)) if ["s1", "s2", "q"].contains(&mode.as_str()) => run(mode, rest),
         Some((word, rest)) if word == "sum" => sum(rest),
         _ => bail!("xstop s1|s2|sum ..."),
     }

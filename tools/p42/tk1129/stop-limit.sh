@@ -1,7 +1,7 @@
 #!/bin/bash
 # Glue: TK-1129 `kb/task/TK-1129/stop-limit.md`, H-658, srv. `xstop` (looks/src/bin/xstop.rs) reads the tape one month at a
 # time and writes lot tables and counts, `alpha-rows` deals the tables on one deposit with the launch brake. No engine pass;
-# computes nothing itself. usage: stop-limit.sh count|rows s1|s2
+# computes nothing itself. usage: stop-limit.sh count|rows s1|s2|q
 set -euo pipefail
 export LC_ALL=C
 W=/root/tk1129-stop; cd $W
