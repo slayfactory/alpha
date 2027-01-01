@@ -8,16 +8,16 @@ by the order connection that is not the entry's, after every act of the core has
 
 **Sent on:** every 3 - 5 % stick; every bounce with no entry (`sent: Err`).
 **Not sent** (the why is written): `off`, `day cap`, `pool`, `lot`, `real order` (1 s after one), `coin pace` (10 s),
-`entries shut`, `order limit` (150 in 10 s, 600 a minute), `no second connection`, `no price`, `too many unanswered`.
+`entries shut`, `order limit` (150 in 10 s, 600 a minute), `no second connection`, `no price or too big` (over 25 $), `too many unanswered`.
 A real order that comes within 1 s *after* a dummy is not held: nothing waits for a dummy.
 
 **Safety.** Any fill: market sale at once, alarm `DummyFilled`, dummies off. Two refusals in a row: `DummiesOff`.
 A refused sale: `DummyStuck`. Off lasts until the program starts again (an automatic restart too).
-The guard is told the coin in the pulse before the write. A position word of that coin with no lot
-of ours is the dummy's fill: it is sold by it. A refusal of a dummy shuts no entry, a held one makes no connection suspect.
+The guard is told the coin in the pulse before the write. Until a dummy's end is known
+(10 s at most) a position of its coin and side is the dummy's: sold at once, not told to the core. A refusal of a dummy shuts no entry, a held one makes no connection suspect.
 
-**Worst case in money:** one fill sold at market: a few per cent of 5 $; a coin whose smallest order is over 25 $ gets none.
-And: lots filling the whole room plus a filled dummy can pass the guard's 101 %: it then sells everything.
+**Worst case in money:** one fill sold at market: a few per cent of 5 - 25 $. A sale that is refused or lost is not sent again: the
+guard finds a coin nobody names about 7 s later, sells **everything**, and the bot stays shut until a person starts it.
 
 **Files** (`run/`): `dummies-DATE.tsv`, one line a moment: coin, side (of the dummy's position), stick|bounce, why (`-` =
 sent), signal stamp ms, our send ns (our clock), clock offset ns (exchange less ours), the exchange's stamp ms by the
@@ -30,3 +30,6 @@ dummies whose coin had 10 prints at most in the 10 ms after the send, unless giv
 The table: stick, bounce, real entry, real exit × prints of the coin in those 10 ms (0-10, 10-50, 50-200, 200-500, >500):
 n, wait p50 / p90 / max, ms. A real order's wait = match - receipt; one that rested: receipt to the last print through its
 price (a lower bound). The exchange's stamps are whole ms and our clock is good to about 1 ms.
+A dummy's wait reads 0.5 ms short on average (the exchange cuts its stamp to the ms, our offset allows for that cut); a real
+order's does not. `unanswered` below the table = held over 3 s or lost: read them as the longest waits. With no calm dummy in the
+day give `--rtt-ms`, else half of the wait itself is taken off.
