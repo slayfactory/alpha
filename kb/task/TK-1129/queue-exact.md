@@ -8,6 +8,10 @@ backtest; April - September, November and 19 - 31 December are **not counted**.
 (620 of 1 688 $). It sits near the LOW bound of the previous page (552 $), not near the high one (812 $ = the (8,8) row): the
 late fills the order still gets (498 lots against the low bound's 294) bring little (+68 $ over the low bound).
 
+**Round 2 (1.01, before the start):** five cells a month (3511, 3811, 3111, 3211, and 3911 for H-653); left out: the control
+cell 3504, C, the 16 ms and 6 ms rows; August, September and 19 - 31 December run only after February - July and 1 October -
+18 December are tabled.
+
 ## Rows (fall % / R:R / $ / lots); every set dealt the same way over the same days
 
 | (E,X) | all | long | short |
