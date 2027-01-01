@@ -52,7 +52,7 @@ body.chart{height:100vh;height:100dvh;display:flex;flex-direction:column;overflo
 #tools .sp{flex:1}#tools [aria-pressed=false]{opacity:.45}
 #key{display:flex;gap:14px}#key .k-bot{color:var(--buy)}#key .k-bt{color:var(--mid)}
 *{touch-action:manipulation}
-#plot{flex:1;position:relative;min-height:240px;touch-action:none;border-top:1px solid var(--line)}
+#plot{flex:1;position:relative;min-height:240px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;border-top:1px solid var(--line)}
 #cv{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
 #msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);pointer-events:none;text-align:center;padding:20px}
 #diff{padding:6px 12px;border-top:1px solid var(--line)}
@@ -195,8 +195,8 @@ function draw(){
   $('data').hidden=!j||j.absent;$('none').hidden=!j||!j.absent;
   if(!j)return;
   if(j.absent){$('none').textContent=j.money?'Ещё не запускался':'Записей нет';$('none').className='dim';$('none').style.paddingTop='10px';return}
+  if(cur){list();return}
   stats(j);open(j);trades(j);alarms(j);days(j);
-  if(cur)list();
 }
 
 /* ---------- a trade's chart: the block «Сделки» of index.html, its drawing copied ---------- */
@@ -218,9 +218,10 @@ function items(){
     ...j.trades.filter(t=>t.c).map(t=>({c:t.c,ms:t.in_ms,coin:t.coin,long:t.long,right:t.net==null?'—':sgn(t.net),cl:cls(t.net)})),
     ...j.days.flatMap(d=>d.bt_only.map(t=>({c:t.c,ms:t.ms,coin:t.coin,long:t.long,right:'бектест'})))].sort((a,b)=>b.ms-a.ms);
 }
+let listed='';
 function list(){
-  const L=$('list'),top=L.scrollTop;
-  L.replaceChildren(...items().map(t=>{const n=el('div','li'+(t.c===cur?' on':''));n.dataset.c=t.c;n.append(el('span',null,when(t.ms)),el('span',null,t.coin),el('span',null,t.long?'лонг':'шорт'),el('span',t.cl,t.right));return n}));
+  const L=$('list'),top=L.scrollTop,all=items(),key=cur+JSON.stringify(all);if(key===listed)return;listed=key;
+  L.replaceChildren(...all.map(t=>{const n=el('div','li'+(t.c===cur?' on':''));n.dataset.c=t.c;n.append(el('span',null,when(t.ms)),el('span',null,t.coin),el('span',null,t.long?'лонг':'шорт'),el('span',t.cl,t.right));return n}));
   L.scrollTop=top;
 }
 function pick(c,push=true){
@@ -234,7 +235,7 @@ function pick(c,push=true){
 }
 function close(push=true){
   if(!cur)return;
-  cur=tr=null;body='';document.body.classList.remove('chart');$('work').hidden=true;
+  cur=tr=null;body='';document.body.classList.remove('chart');$('work').hidden=true;draw();
   if(push&&location.hash)history.pushState(null,'',location.pathname);
 }
 async function load(){
@@ -245,7 +246,7 @@ async function load(){
   // not made yet: the reader builds the newest first
   if(text==null){if(!tr)$('msg').textContent='Лента этой сделки ещё готовится';return}
   if(text===body)return;
-  body=text;const first=!tr;tr=ready(JSON.parse(text));
+  body=text;const first=!tr,cu=tr?.cu;tr=ready(JSON.parse(text));tr.cu=cu;
   $('msg').textContent=tr.n?'':'Для этой сделки нет ленты тиков';
   facts();if(first)whole();redraw();
 }
@@ -283,7 +284,7 @@ function whole(){const a=tr.in,b=tr.out??tr.j.to-tr.base,d=b-a;frame(a-Math.max(
 function near(k){const t=[tr.bot,tr.bt].filter(Boolean).flatMap(s=>s[k].map(q=>q.ms));if(t.length)frame(rel(Math.min(...t))-1e3,rel(Math.max(...t))+1500)}
 const limits=()=>{const n=tr.n,a=n?tr.x[0]:box[0],b=n?tr.x[n-1]:box[1],s=Math.max(1e3,b-a);return{a:a-s*.05,b:b+s*.05,w:s*1.1}};
 let rf=0;const redraw=()=>{if(!rf)rf=requestAnimationFrame(()=>{rf=0;draw_()})};
-function size(c){const r=c.getBoundingClientRect(),k=devicePixelRatio||1,w=Math.round(r.width*k),h=Math.round(r.height*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,r.width,r.height);g.font='13px "Roboto Condensed","Segoe UI",sans-serif';g.textAlign='left';g.textBaseline='middle';return[g,r.width,r.height]}
+function size(c){const r=c.getBoundingClientRect(),k=Math.min(r.width<700?2:9,devicePixelRatio||1),w=Math.round(r.width*k),h=Math.round(r.height*k);if(c.width!==w||c.height!==h){c.width=w;c.height=h}const g=c.getContext('2d');g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,r.width,r.height);g.font='13px "Roboto Condensed","Segoe UI",sans-serif';g.textAlign='left';g.textBaseline='middle';return[g,r.width,r.height]}
 const line=(g,x0,y0,x1,y1)=>{g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()};
 const TSTEP=[.1,.2,.5,1,2,5,10,20,50,100,200,500,1e3,2e3,5e3,1e4,15e3,3e4,6e4,12e4,3e5,6e5,9e5,18e5,36e5,72e5,216e5,864e5];
 function tag(g,x,y,rows,W){const w=Math.max(...rows.map(r=>g.measureText(r).width))+16,h=rows.length*18+8;x=Math.min(x,W-w-4);g.fillStyle=C.hi;g.fillRect(x,y,w,h);g.fillStyle=C.ink;rows.forEach((r,i)=>g.fillText(r,x+8,y+13+i*18))}
@@ -292,7 +293,7 @@ function draw_(){
   const[g,W,HH]=size($('cv'));if(!W||!tr||!tr.n||!box)return;
   const{n,x,p,u,s,j}=tr,[a,b]=box,phone=W<700,axis=phone?Math.max(54,g.measureText(price_(p[0])).width+16):80,R=W-axis,kx=R/(b-a);
   /* a trade a few pixels wide is shown once more, its milliseconds apart: over the chart where there is room, on a phone in a band under it */
-  tr.close=tr.out!=null&&(tr.out-tr.in)*kx<40&&tr.in>=a&&tr.in<=b;
+  tr.close=tr.out!=null&&(phone?tr.out-tr.in<2e3:(tr.out-tr.in)*kx<40&&tr.in>=a&&tr.in<=b);
   const band=phone&&tr.close?Math.min(230,Math.round(HH*.36)):0,H=HH-band,hM=tr.H.length?Math.max(70,H*.18):0,hP=H-hM-24,X=t=>(t-a)*kx,cx=t=>Math.max(-20,Math.min(R+20,(t-a)*kx));
   const i0=lb(x,a,n),i1=lb(x,b,n),vis=i1-i0,sides=[tr.bot,tr.bt].filter(Boolean);
   let lo,hi;
@@ -364,12 +365,12 @@ function draw_(){
     label(S_.ins[0],pre+verb(j.long,true),true,bot?j.long:!j.long,c);
     S_.outs.forEach((q,i)=>{if(!i||q.w!==S_.outs[i-1].w)label(q,pre+(q.w==='выход'?'':q.w+': ')+verb(j.long,false),false,bot?!j.long:j.long,c)})}
   g.restore();
-  if(hov&&hov[0]<R){g.strokeStyle=C.dim;g.lineWidth=1;line(g,hov[0],0,hov[0],hP+hM);if(hov[1]<hP)line(g,0,hov[1],R,hov[1])}
+  if(hov&&hov[0]<R&&!inClose(...hov)){g.strokeStyle=C.dim;g.lineWidth=1;line(g,hov[0],0,hov[0],hP+hM);if(hov[1]<hP)line(g,0,hov[1],R,hov[1])}
   g.restore();
   if(hM){g.fillStyle=C.dim;g.fillText('MACD',R+6,hP+18);g.fillText('0,25 с  12 / 104 / 42',6,hP+16)}
   else{g.fillStyle=C.dim;g.fillText('MACD позже',6,hP-8)}
   if(tr.close){if(band)closeup(g,sides,0,H,W-1,band-1);else{const w=Math.min(440,R-16),h=Math.min(230,Math.round(hP*.55));closeup(g,sides,X(tr.in)>R/2?8:R-w-8,(tr.entry==null?0:Y(tr.entry))>hP/2?8:hP-h-22,w,h)}}
-  if(hov&&hov[0]<R&&hov[1]<H){
+  if(hov&&hov[0]<R&&hov[1]<H&&!inClose(...hov)){
     if(hov[1]<hP){g.fillStyle=C.hi;g.fillRect(R+1,hov[1]-9,axis-1,18);g.fillStyle=C.ink;g.fillText(price(hov[1]).toFixed(Math.min(12,dec+1)).replace('.',','),R+6,hov[1])}
     const t=a+hov[0]/kx;let k=lb(x,t,n)-1;if(k+1<n&&X(x[k+1])-hov[0]<4)k++;
     const out=[];
@@ -382,22 +383,36 @@ function draw_(){
     if(out.length)tag(g,hov[0]>R/2?6:R,6,out,R-4)}
 }
 
+const shot=document.createElement('canvas');
 function closeup(g,sides,x0,y0,w,h){
-  const{x,p,s,n,j}=tr,d=Math.max(tr.out-tr.in,1),pad=Math.max(d*.5,4),a=tr.in-pad,b=tr.out+pad+1;
-  const i0=lb(x,a,n),i1=lb(x,b,n),marks=sides.flatMap(S=>[...S.ins.map(q=>[S,q,true]),...S.outs.map(q=>[S,q,false])]);
+  const{n,x,p,u,s}=tr,d=Math.max(tr.out-tr.in,1),pad=Math.max(d*.5,4),[a,b]=tr.cw=tr.cu||[tr.in-pad,tr.out+pad+1],k=$('cv').width/$('cv').getBoundingClientRect().width;
+  tr.cr={x:x0+8,y:y0,w:w-16,h};
+  const key=[body.length,cur,a,b,w,h,k,C.bg].join();
+  if(shot.key!==key){shot.key=key;shot.width=Math.ceil((w+1)*k);shot.height=Math.ceil((h+1)*k);const q=shot.getContext('2d');q.setTransform(k,0,0,k,0,0);q.font=g.font;q.textBaseline='middle';closeup_(q,sides,0,0,w,h,a,b)}
+  g.drawImage(shot,x0,y0,shot.width/k,shot.height/k);
+  /* the print under the pointer */
+  if(!hov||hov[1]<y0||hov[1]>y0+h||hov[0]<x0||hov[0]>x0+w)return;
+  const t=a+(hov[0]-tr.cr.x)/tr.cr.w*(b-a),X=t=>tr.cr.x+(t-a)/(b-a)*tr.cr.w;let i=lb(x,t,n);if(i>=n||i>0&&t-x[i-1]<x[i]-t)i--;if(i<0)return;
+  g.strokeStyle=C.dim;g.lineWidth=1;line(g,X(x[i]),y0+22,X(x[i]),y0+h-20);
+  tag(g,hov[0]>x0+w/2?x0+6:x0+w-190,y0+24,[hmsm(tr.base+Math.floor(x[i])),price_(p[i])+'  '+(s[i]==='1'?'продажа':'покупка')+' '+num(u[i],0)+' $'],x0+w);
+}
+function closeup_(g,sides,x0,y0,w,h,a,b){
+  const{x,p,s,n,j}=tr;
+  const i0=lb(x,a,n),i1=lb(x,b,n),marks=sides.flatMap(S=>[...S.ins.map(q=>[S,q,true]),...S.outs.map(q=>[S,q,false])]).filter(([,q])=>q.x>=a&&q.x<=b);
   let lo=Infinity,hi=-Infinity;for(let i=Math.max(0,i0-1);i<i1;i++){lo=Math.min(lo,p[i]);hi=Math.max(hi,p[i])}for(const[,q]of marks){lo=Math.min(lo,q.p);hi=Math.max(hi,q.p)}
+  if(!(lo<=hi))lo=hi=p[Math.max(0,Math.min(n-1,i0))];
   const m=Math.max((hi-lo)*.16,tr.step*2);lo-=m;hi+=m;
   const X=t=>x0+8+(t-a)/(b-a)*(w-16),Y=v=>y0+24+(hi-v)/(hi-lo)*(h-46);
   g.save();g.fillStyle=C.bg;g.fillRect(x0,y0,w,h);g.strokeStyle=C.dim;g.lineWidth=1;g.strokeRect(x0+.5,y0+.5,w,h);
   g.beginPath();g.rect(x0,y0,w,h);g.clip();
-  g.fillStyle=C.dim;g.fillText('крупно: '+num(tr.out-tr.in,0)+' мс · '+hms(tr.base+tr.in),x0+8,y0+12);
+  g.fillStyle=C.dim;g.fillText('крупно: '+num(tr.out-tr.in,0)+' мс · '+hms(tr.base+(a+b)/2),x0+8,y0+12);
   g.strokeStyle=C.tape;g.globalAlpha=.25;g.beginPath();for(let i=Math.max(0,i0-1);i<i1;i++){const q=X(x[i]);if(i>=i0&&i>0){g.lineTo(q,Y(p[i-1]));g.lineTo(q,Y(p[i]))}else g.moveTo(q,Y(p[i]))}g.stroke();
-  g.globalAlpha=.35;for(let i=i0;i<i1;i++){g.fillStyle=s[i]==='1'?C.dn:C.up;g.beginPath();g.arc(X(x[i]),Y(p[i]),1.6,0,6.2832);g.fill()}
+  const few=i1-i0<300;g.globalAlpha=few?.8:.35;for(let i=i0;i<i1;i++){g.fillStyle=s[i]==='1'?C.dn:C.up;if(few){g.beginPath();g.arc(X(x[i]),Y(p[i]),2.2,0,6.2832);g.fill()}else g.fillRect(X(x[i])-1.5,Y(p[i])-1.5,3,3)}
   g.globalAlpha=1;
   /* each fill's price across the box and its millisecond down it */
   for(const[S,q,isBuy]of marks){g.strokeStyle=S!==tr.bot?C.mid:(isBuy?j.long:!j.long)?C.buy:C.sell;g.setLineDash([4,3]);line(g,x0+8,Y(q.p),x0+w-8,Y(q.p));line(g,X(q.x),y0+22,X(q.x),y0+h-20);g.setLineDash([])}
-  const step=[1,2,5,10,20,50,100,200,500].find(k=>k*(w-16)/(b-a)>=46)||1000;g.textAlign='center';
-  for(let k=Math.ceil((tr.base+a)/step)*step;k<tr.base+b;k+=step){const q=X(k-tr.base);if(q<x0+22||q>x0+w-22)continue;g.strokeStyle=C.line;line(g,q,y0+22,q,y0+h-20);g.fillStyle=C.dim;g.fillText('.'+String(k%1000).padStart(3,'0'),q,y0+h-10)}
+  const step=[1,2,5,10,20,50,100,200,500,1e3,2e3].find(k=>k*(w-16)/(b-a)>=46)||5e3;g.textAlign='center';
+  for(let k=Math.ceil((tr.base+a)/step)*step;k<tr.base+b;k+=step){const q=X(k-tr.base);if(q<x0+22||q>x0+w-22)continue;g.strokeStyle=C.line;line(g,q,y0+22,q,y0+h-20);g.fillStyle=C.dim;g.fillText(step<1e3?'.'+String(k%1000).padStart(3,'0'):hms(k),q,y0+h-10)}
   g.textAlign='left';
   for(const[S,q,isBuy]of marks){const bot=S===tr.bot,qx_=X(q.x),y=Y(q.p);
     if(bot){const dir=(isBuy?j.long:!j.long)?1:-1;g.fillStyle=dir>0?C.buy:C.sell;g.beginPath();g.moveTo(qx_,y);g.lineTo(qx_-8,y+14*dir);g.lineTo(qx_+8,y+14*dir);g.closePath();g.strokeStyle=C.ink;g.lineWidth=1.5;g.stroke();g.fill();g.lineWidth=1}
@@ -408,22 +423,33 @@ function closeup(g,sides,x0,y0,w,h){
   g.restore();
 }
 
-const P=$('cv');
-P.onpointerdown=ev=>{if(!tr?.map)return;drag={x:ev.offsetX,y:ev.offsetY,a:box[0],b:box[1],lo:tr.map.lo,hi:tr.map.hi,v:!!ys};P.setPointerCapture(ev.pointerId)};
-P.onpointerup=P.onpointercancel=()=>drag=null;
-P.onpointermove=ev=>{if(!tr?.map)return;hov=[ev.offsetX,ev.offsetY];
-  if(drag){const m=tr.map,q=limits(),w=drag.b-drag.a,a=Math.max(q.a-w/2,Math.min(q.b-w/2,drag.a+(drag.x-ev.offsetX)/m.R*w));box=[a,a+w];
-    if(Math.abs(ev.offsetY-drag.y)>6)drag.v=true;
-    if(drag.v){const k=(ev.offsetY-drag.y)/(m.hP-16)*(drag.hi-drag.lo);ys=[drag.lo+k,drag.hi+k]}}
+const P=$('cv'),pts=new Map();
+/* one finger moves the window, two stretch it round the point between them; begun in the close-up, they do so with its own window */
+const gap=v=>Math.max(24,Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)),mid=v=>v[1]?(v[0].x+v[1].x)/2:v[0].x;
+const inClose=(x,y)=>{const r=tr.close&&tr.cr;return!!r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h};
+const grab=()=>{const v=[...pts.values()],m=tr?.map;if(!v.length||!m){drag=null;return}
+  const cu=drag?drag.cu:inClose(v[0].x,v[0].y),[a,b]=cu?tr.cw:box;drag={cu,x:mid(v),y:v[0].y,s:v[1]?gap(v):0,a,b,lo:m.lo,hi:m.hi,v:!!ys}};
+/* the close-up's window is kept near the trade, 1 ms wide at least */
+const closeTo=(a,w)=>{const s=closeMax(),w_=Math.min(s,w);a=Math.max(tr.in-s,Math.min(tr.out+s-w_,a));tr.cu=[a,a+w_]},closeMax=()=>Math.max(2e3,(tr.out-tr.in)*4);
+P.onpointerdown=ev=>{if(!tr?.map)return;if(pts.size<2)pts.set(ev.pointerId,{x:ev.offsetX,y:ev.offsetY});grab();P.setPointerCapture(ev.pointerId)};
+P.onpointerup=P.onpointercancel=ev=>{if(pts.delete(ev.pointerId))grab()};
+P.onpointermove=ev=>{if(!tr?.map)return;if(pts.has(ev.pointerId))pts.set(ev.pointerId,{x:ev.offsetX,y:ev.offsetY});
+  hov=drag?.s?null:[ev.offsetX,ev.offsetY];
+  if(drag){const v=[...pts.values()],m=tr.map,r=drag.cu?tr.cr:{x:0,w:m.R},w0=drag.b-drag.a,w=Math.max(1,drag.s?w0*drag.s/gap(v):w0),t=drag.a+(drag.x-r.x)/r.w*w0;
+    if(drag.cu){const w_=Math.min(closeMax(),w);closeTo(t-(mid(v)-r.x)/r.w*w_,w_)}
+    else{const q=limits(),w_=Math.min(Math.max(q.w,w0),w),a=Math.max(q.a-w_/2,Math.min(q.b-w_/2,t-mid(v)/m.R*w_));box=[a,a+w_];
+      if(!drag.s){if(Math.abs(ev.offsetY-drag.y)>6)drag.v=true;
+        if(drag.v){const k=(ev.offsetY-drag.y)/(m.hP-16)*(drag.hi-drag.lo);ys=[drag.lo+k,drag.hi+k]}}}}
   redraw()};
 P.onpointerleave=()=>{hov=null;redraw()};
 P.addEventListener('wheel',ev=>{if(!tr?.map||!box)return;ev.preventDefault();const m=tr.map,d=(ev.deltaY||ev.deltaX)*(ev.deltaMode===1?33:1),k=Math.exp(Math.max(-300,Math.min(300,d))*.0028);
-  if(ev.shiftKey||ev.offsetX>m.R){const[lo,hi]=ys||[m.lo,m.hi],v=m.price(Math.min(ev.offsetY,m.hP));ys=zoom(lo,hi,v,k,tr.step*2,Math.max(hi-lo,tr.entry||hi))}
+  if(inClose(ev.offsetX,ev.offsetY)){const[a,b]=zoom(...tr.cw,tr.cw[0]+(ev.offsetX-tr.cr.x)/tr.cr.w*(tr.cw[1]-tr.cw[0]),k,1,closeMax());closeTo(a,b-a)}
+  else if(ev.shiftKey||ev.offsetX>m.R){const[lo,hi]=ys||[m.lo,m.hi],v=m.price(Math.min(ev.offsetY,m.hP));ys=zoom(lo,hi,v,k,tr.step*2,Math.max(hi-lo,tr.entry||hi))}
   else{const c=box[0]+ev.offsetX/m.R*(box[1]-box[0]);box=zoom(box[0],box[1],c,k,1,Math.max(limits().w,box[1]-box[0]))}
   draw_()},{passive:false});
-P.ondblclick=ev=>{if(!tr?.map)return;if(ev.offsetX>tr.map.R){ys=null;redraw()}else whole()};
+P.ondblclick=ev=>{if(!tr?.map)return;if(inClose(ev.offsetX,ev.offsetY)){tr.cu=null;redraw()}else if(ev.offsetX>tr.map.R){ys=null;redraw()}else whole()};
 new ResizeObserver(redraw).observe($('plot'));
-$('v-all').onclick=()=>tr&&whole();
+$('v-all').onclick=()=>{if(tr){tr.cu=null;whole()}};
 $('v-in').onclick=()=>tr&&near('ins');
 $('v-out').onclick=()=>tr&&near('outs');
 $('t-lim').setAttribute('aria-pressed',lim);
