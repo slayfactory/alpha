@@ -1,0 +1,6 @@
+live's sends 297	days with arrival stamps 9	coin-days read 390	sends with no print in them 0
+a raw trade message, bytes, half 167
+all sends	n 297	with other coins in the ms 84	their middle late too 7	their lateness half 3.14 90% 29.57	others heard first 3%	only behind 2%	neither 95%	raw minute 56: before E half 2.00 90% 3.00, after E half 4.50 90% 17.24
+5 ms and later	n 54	with other coins in the ms 19	their middle late too 6	their lateness half 4.70 90% 58.28	others heard first 17%	only behind 11%	neither 72%	raw minute 54: before E half 2.00 90% 3.00, after E half 4.54 90% 17.28
+8 ms and later	n 12	with other coins in the ms 7	their middle late too 1	their lateness half 3.96 90% 97.74	others heard first 58%	only behind 0%	neither 42%	raw minute 12: before E half 1.00 90% 3.90, after E half 17.24 90% 31.64
+16 ms and later	n 7	with other coins in the ms 6	their middle late too 1	their lateness half 3.97 90% 104.94	others heard first 86%	only behind 0%	neither 14%	raw minute 7: before E half 1.00 90% 19.40, after E half 25.09 90% 41.23

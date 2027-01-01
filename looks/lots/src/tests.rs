@@ -990,3 +990,38 @@ fn the_ten_best_added_sticks_are_of_the_same_quarter_as_the_sum() {
     // eleven added lots of 2 $ on one grid of the four: 5.5 $, the ten best 5 $
     assert!(line.ends_with("\t2.8\t5.5\t0.0\t5.0"), "{line}");
 }
+
+#[test]
+fn a_busy_minute_takes_the_slow_lot_or_loses_its_winners() {
+    let table = |flight, lots| Table {
+        ground: "2026-02-01_2026-07-31".to_owned(),
+        first: FIRST,
+        days: 30,
+        flight,
+        lots,
+        books: true,
+    };
+    // two coins send in the first minute, one in the third
+    let fast = vec![
+        lot(Stream::V4, "AAA", 0, 0.01),
+        lot(Stream::V4, "BBB", 2_000, -0.01),
+        lot(Stream::V4, "CCC", 150_000, 0.01),
+    ];
+    let slow = vec![
+        lot(Stream::V4, "AAA", 0, 0.002),
+        lot(Stream::V4, "BBB", 2_000, -0.02),
+        lot(Stream::V4, "CCC", 150_000, -0.03),
+    ];
+    let g = Ground::of(vec![table(4, fast), table(8, slow)]).unwrap();
+    // 200 $ a lot
+    let (all, n) = made(&g, "v4 brake=off");
+    assert!(near(all, 2.0) && n == 3);
+    // the first minute's two at 8 ms, the third minute's at 4 ms
+    let (at_8, n) = made(&g, "v4 brake=off busy=2:8");
+    assert!(near(at_8, 0.4 - 4.0 + 2.0) && n == 3);
+    // its winner gone, its loser kept
+    let (won, n) = made(&g, "v4 brake=off busy=2:won");
+    assert!(near(won, -2.0 + 2.0) && n == 2);
+    assert!(parse("v4 busy=2:won resting=on").is_err());
+    assert!(parse("v4 busy=0:8").is_err());
+}
