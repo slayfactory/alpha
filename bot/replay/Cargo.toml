@@ -11,6 +11,7 @@ alpha = { path = "../.." }
 alpha-bot = { path = ".." }
 anyhow = "1"
 chrono = "0.4"
+serde_json = "1"
 sitecount = { path = "../../looks/sitecount" }
 
 # The program's own writer of a line the comparison reads: the two forms are one by a test.

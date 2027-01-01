@@ -1,4 +1,4 @@
-//! `alpha-bot-replay engine | run | market | diff | prints | live | start | total | made | spoil`. A day from 31 December on is closed: `run`
+//! `alpha-bot-replay engine | run | market | diff | prints | live | start | total | made | spoil | road`. A day from 31 December on is closed: `run`
 //! and `engine` take one only with `--live` and the date in `TK1129_DRY_DAY` (`day.sh` sets it for its own call), grid 0, no $.
 //!
 //! - `engine --day D.. --grid N --store S --sends F --lots F --orders F.. [--refused F..] --out T`
@@ -12,6 +12,7 @@
 //! - `start  --count F --at MS --build SHA --why ..`: the count begins anew; the old lines stay, closed by the reason
 //! - `total  --count F --builds F`: the sends that count toward the 100 of step (a)
 //! - `made   --day D --replay T --drop N --spoil N --hour H --out DIR`: a record made from a table, spoiled in three places
+//! - `road   --live DIR --day D --orders F..`: each live order's road and the exchange's queue ([`alpha_bot_replay::road`])
 //! - `spoil  --day D --engine T --bot T --store S [--books B..]`: both comparisons over spoiled copies of the tables, what each kind finds
 
 use std::collections::{BTreeSet, HashMap};
@@ -27,7 +28,7 @@ use alpha_bot::types::{Coin, Print, Side, E8};
 use alpha_bot_replay::drive::{run as run_loop, Meta, Watch};
 use alpha_bot_replay::rows::{self, NoTape, Row, RowKind, Tape};
 use alpha_bot_replay::tape::{self, Books, CoinDay, StoreDepth, StoreTape};
-use alpha_bot_replay::{engine, live, spoil, Core, Stub};
+use alpha_bot_replay::{engine, live, road, spoil, Core, Stub};
 use anyhow::{anyhow, bail, ensure, Context, Result};
 
 type Flags = HashMap<String, Vec<String>>;
@@ -568,11 +569,23 @@ fn made(f: &Flags) -> Result<()> {
     Ok(())
 }
 
+/// The record is the live bot's own, no tape is read: the closed days' rule is not asked.
+fn road_day(f: &Flags) -> Result<()> {
+    let dir = Path::new(one(f, "live")?);
+    let date = one(f, "day")?;
+    let read = |p: PathBuf| std::fs::read_to_string(&p).with_context(|| p.display().to_string());
+    let sends = read(dir.join(format!("sends-{date}.tsv")))?;
+    let events = read(dir.join(format!("events-{date}.log")))?;
+    let orders = texts(many(f, "orders"))?.concat();
+    print!("{}", road::table(&sends, &events, &orders)?);
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
-    let cmd = args
-        .next()
-        .context("engine | run | market | diff | prints | live | start | total | made | spoil")?;
+    let cmd = args.next().context(
+        "engine | run | market | diff | prints | live | start | total | made | spoil | road",
+    )?;
     let f = flags(args)?;
     match cmd.as_str() {
         "engine" => engine_side(&f),
@@ -590,6 +603,7 @@ fn main() -> Result<()> {
         }
         "live" => live_day(&f),
         "total" => total(&f),
+        "road" => road_day(&f),
         "start" => start(&f),
         "made" => made(&f),
         "spoil" => spoil::run(
@@ -599,7 +613,7 @@ fn main() -> Result<()> {
             tape_of(&f)?.as_mut(),
         ),
         other => {
-            bail!("{other}: engine | run | market | diff | prints | live | start | total | made | spoil")
+            bail!("{other}: engine | run | market | diff | prints | live | start | total | made | spoil | road")
         }
     }
 }
