@@ -185,10 +185,11 @@ pub fn table(sends: &str, events: &str, orders: &str) -> Result<String> {
         let (print_ms, heard_ns) = if !o.exit {
             (send.map(|s| s.sig_ms), send.map(|s| s.at_ns))
         } else {
-            // a stop: the first print through the sale's price once the entry was at the exchange
-            let stop = entry.filter(|_| o.px > 0).and_then(|e| {
+            // a stop (its price is on the losing side of the entry's): the first print through it from the fill on
+            let losing = |e: &&Order| if o.buy { o.px > e.px } else { o.px < e.px };
+            let stop = entry.filter(|_| o.px > 0).filter(losing).and_then(|e| {
                 coin_prints().find(|p| {
-                    p.t_ms > e.received
+                    p.t_ms >= e.updated
                         && p.t_ms <= o.received
                         && if o.buy { p.px >= o.px } else { p.px <= o.px }
                 })

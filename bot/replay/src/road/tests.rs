@@ -79,3 +79,21 @@ fn a_made_day_of_entries_that_did_not_fill() {
     // refused by the book's side: met at once
     assert_eq!(road(&r[1]), ["0", "20", "7"]);
 }
+
+/// A print through the stop before the entry was filled did not ask for the sale; a take has no print that asked for it.
+#[test]
+fn a_stop_is_read_from_the_fill_on_and_a_take_has_no_print() {
+    let mut sends = format!(
+        "send\t1\tAUSDT\t{BASE}\t{}\tShort\n",
+        (BASE + 4) * 1_000_000
+    );
+    sends += &print_row("AUSDT", 6, "204000000", 1, 1);
+    sends += &print_row("AUSDT", 13, "200000000", 2, 1);
+    sends += &print_row("AUSDT", 40, "203000000", 3, 1);
+    let orders = order_line(1, "SELL", "GTX", "FILLED", "2.00000000", "1", [2, 13])
+        + &order_line(2, "BUY", "GTC", "NEW", "1.95000000", "0", [16, 16])
+        + &order_line(3, "BUY", "GTC", "FILLED", "2.03000000", "1", [42, 48]);
+    let r = rows(&table(&sends, "", &orders).unwrap());
+    assert_eq!(road(&r[1]), ["-", "-", "0-"]);
+    assert_eq!(road(&r[2]), ["40", "2", "0-6"]);
+}

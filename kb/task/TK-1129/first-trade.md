@@ -25,13 +25,22 @@ ms from the signal print's stamp. "Exchange" = its own stamps; "ours" = our cloc
 
 | stretch | ms | whose |
 |---|---:|---|
-| signal print → entry at the exchange | 2 | ours: news to us, our program, order to the exchange |
-| entry received → in the book | 8 … 11 | the exchange's queue |
+| signal print → entry at the exchange | 2 | the road: the exchange's publishing, the news to us, our program, the order's way |
+| entry received → in the book | 8 … 11 | held at the exchange |
 | filled → stop print | 9 | the market |
-| stop print → sale at the exchange | 2 | ours, the same three parts |
-| sale received → matched | 6 | the exchange's queue |
+| stop print → sale at the exchange | 2 | the road, the same parts |
+| sale received → matched | 6 | held at the exchange |
 
-Of the 30 ms: ours 4, the exchange's queue 14 … 17, the market 9 … 12.
+Of the 30 ms: the road 4 (our program some tens of µs a send, bench below), held at the exchange 14 … 17, the market 9 … 12.
+
+**That the exchange held the two orders is measured; that it was a queue is our reading.** 935 taker sells went below our price
+while the entry was already received. In calm nothing is held: 9 of 9 XRPUSDT market orders of 20 $ the same day have `time` equal
+to the match. The likeliest cause is the coin's own line of orders: 1 228 trades of it were matched at stamps 2 … 10. Not excluded: a
+check of the account, the position or `reduceOnly` that is slow under load; the order's kind (market orders in calm, limits here);
+this coin in calm, never measured. "Queue" below and in the reader's column is short for this wait.
+
+**It is one trade.** It shows that such a wait exists and how long it was for two orders at 14:08:00. It says nothing of its length or
+frequency on other sticks, nor whether it grows with the crowd: that needs this row for every order of the trial days.
 
 The command: `alpha-bot-replay road --live <live folder> --day 2027-01-01 --orders <orders file>`
 (`bot/replay/src/road.rs`); the orders file comes from [first-trade-orders.py](first-trade-orders.py), run on the bot's machine
@@ -52,7 +61,7 @@ An entry that was never filled gets bounds only: `lo-` (not in the book for at l
 
 The stop's print (stamp +22) was heard at +25.14 on our scale, and the sale it caused was received at +24 (a whole ms, so
 before +25). A cause cannot follow its effect: our "heard" times are at least 0.14 ms + the order's wire later than the
-exchange's clock. The run measured its offset at 0.1 … 1.0 ms from round trips of 1.5 … 2.1 ms, so ±1 ms is its own limit.
+exchange's clock. The run measured its offset at -0.1 … 1.0 ms (127 readings) from round trips of 1.4 … 2.3 ms, so ±1 ms is its own limit.
 Differences between two of our times are unaffected; "ours minus exchange" is good to about 1 ms. The road columns use
 exchange stamps only.
 
@@ -60,7 +69,7 @@ exchange stamps only.
 
 | pause (ms from the signal) | prints before it | the lump after it | what we were doing |
 |---|---|---|---|
-| +3.71 → +7.17 (3.46 ms) | 75 heard | 484 prints, stamps 2 … 4, one lump | the entry had left at +2.74; two reads came normally after it |
+| +3.71 → +7.17 (3.46 ms) | 75 heard | 484 prints, stamps 2 … 4, one lump | the entry had left at +2.74; one read (75 prints, +3.71) came normally after it |
 | +23.29 → +25.14 (1.85 ms) | 28 heard | 51 prints, stamps 21 … 23 | nothing to send: the stop was not yet hit |
 
 **Neither can be laid on the program or on the network from this record.** What the record does say:
@@ -68,10 +77,12 @@ exchange stamps only.
 - It is not the send. The entry's own road is some tens of µs (table below) and was over before the pause began.
 - It is not one read's work. In the whole minute 14:08 UTC no print took over 1.24 ms from our read's return to judged
   (`minutes-2027-01-01.tsv`, `own_max_us`), and none over 3.01 ms from the kernel's receive stamp (`inside_max_us`).
+  The 3.01 ms is nearly the whole first pause, so a wait inside our machine is not excluded by it; it is ordinary for the run
+  (the middle minute's worst is 3.5).
 - The 484-print read costs about 1 ms of our thread (bench below): probably the 1.24 ms above. That is the time to get
   through the lump, after it was read, not the wait before it.
-- The lump of +7.17 was 3 … 5 ms old when read; the run's usual age is 2.3 ms at the middle, 3.6 at 99 of 100. The second
-  pause's prints were 2 … 4 ms old: inside the usual.
+- The lump of +7.17 was 3 … 5 ms old when read; that minute's prints of all coins were 2.3 ms old at the middle, 3.6 at 99 of
+  100 (the run's middle minute: 2.0 and 3.4). The second pause's prints were 2 … 4 ms old.
 - The record holds this coin only. The two feed connections carry 833 coins; what else was read in the pause is not kept.
 - The machine: CPU time stolen by the host 0.5 % since boot; 853 TCP segments out of order in 12.3 M received (4.3 h).
   Both are totals and say nothing of these 3 ms.
