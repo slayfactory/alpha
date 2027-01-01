@@ -37,9 +37,14 @@ book's breaks), and `index.html` is republished by another chain and had to stay
   prints of 60 s before the send to 180 s after the last sale, the MACD 12 / 104 / 42 on 0.25-s bars by the bot core's
   `alpha_bot::bars` (1 040 s of warm-up), both trades' marks, the differences, the holes (a jump of the aggregate ids).
 - Prints: a tick store that holds the day (`--store`), else the public `aggTrades` asked from srv by `curl`, no key, one page
-  in 3 s (a sixth of the address's weight), 10 min let be after 429 / 418, kept in `--tape`, asked for once.
-- A busy coin: MAGMAUSDT's whole window was 400 000 prints, 400 pages, ≈ 20 min. So the shown window is asked first (the
-  chart is drawn after its first 20 pages, ≈ 1 min) and the 1 040 s of warm-up after it; the MACD pane appears with them.
+  of weight 20 in 6 s (200 a minute; measured 184 a minute on srv's address with the dry run beside, under a tenth of 2 400), 10 min let be after 429 / 418, kept in `--tape`, asked for once.
+- A busy coin: MAGMAUSDT's whole window was 400 000 prints, 400 pages, ≈ 40 min at that pace. So the shown window is asked
+  first (drawn after its first 20 pages, ≈ 2 min) and the 1 040 s of warm-up after it; till then the chart says «MACD позже».
+  The money's trades go before the others.
+- A trade a few pixels wide on the chart is shown once more in a box, its milliseconds apart («крупно: 17 мс»).
+- Publish of this part: binary to `/root/bot-page/`, the unit file, `stage.sh <dir> publish`; kept for the way back:
+  `/data/pages/ml/bot.html.pre-chart`, `/root/bot-page/alpha-botpage.pre-chart`, `/root/bot-page/bot-page.service.pre-chart`
+  (copy the three back, `systemctl daemon-reload && systemctl restart bot-page`).
 - The backtest's trades the bot does not have open from the compared day's row. Before the comparison the bot's trade alone
   and «бектест будет после архива дня»; when `cmp/<source>/<DATE>` is linked the same file gets both, no hand work.
 - Each result is % of its own order, before commission.

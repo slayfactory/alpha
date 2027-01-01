@@ -348,7 +348,7 @@ function draw_(){
   const note=(t,q,y,c,left)=>{const w=g.measureText(t).width,lx=Math.max(4,Math.min(R-w-4,left?q-w-6:q+6)),ly=Math.max(10,Math.min(hP-10,y));g.fillStyle=C.bg;g.fillRect(lx-3,ly-8,w+6,16);g.fillStyle=c;g.fillText(t,lx,ly)};
   /* the stop: from the fill to the last sale */
   const own=(tr.bot||tr.bt);
-  if(own.m.stop!=null&&own.ins.length){const t0=own.ins[0].x,t1=tr.out??b,y=Y(own.m.stop);if(t1>=a&&t0<=b){g.strokeStyle=C.dn;g.lineWidth=1;g.setLineDash([6,3]);line(g,cx(t0),y,cx(t1),y);g.setLineDash([]);note('стоп '+price_(own.m.stop),cx(t1),y,C.dn)}}
+  if(own.m.stop!=null&&own.ins.length){const t0=own.ins[0].x,t1=tr.out??b,y=Y(own.m.stop);if(t1>=a&&t0<=b){g.strokeStyle=C.dn;g.lineWidth=1;g.setLineDash([6,3]);/* a trade of a few ms still shows its stop as a line */const end=Math.max(cx(t1),cx(t0)+80);line(g,cx(t0),y,end,y);g.setLineDash([]);note('стоп '+price_(own.m.stop),end,y,C.dn)}}
   /* fills over everything: the bot's solid triangles (up = bought), the backtest's amber rings round them */
   const tri=(q,y,buy)=>{const d=buy?1:-1;g.beginPath();g.moveTo(q,y);g.lineTo(q-5,y+9*d);g.lineTo(q+5,y+9*d);g.closePath();g.fillStyle=buy?C.buy:C.sell;g.fill()};
   if(tr.bt){g.strokeStyle=C.mid;g.lineWidth=2;for(const q of[...tr.bt.ins,...tr.bt.outs])if(q.x>=a&&q.x<=b){g.beginPath();g.arc(X(q.x),Y(q.p),8,0,6.2832);g.stroke()}}
@@ -389,16 +389,19 @@ function closeup(g,R,hP,qx,qy,sides){
   g.save();g.fillStyle=C.bg;g.fillRect(x0,y0,w,h);g.strokeStyle=C.dim;g.lineWidth=1;g.strokeRect(x0+.5,y0+.5,w,h);
   g.beginPath();g.rect(x0,y0,w,h);g.clip();
   g.fillStyle=C.dim;g.fillText('крупно: '+num(tr.out-tr.in,0)+' мс · '+hms(tr.base+tr.in),x0+8,y0+12);
-  g.strokeStyle=C.tape;g.beginPath();for(let i=Math.max(0,i0-1);i<i1;i++){const q=X(x[i]);if(i>=i0&&i>0){g.lineTo(q,Y(p[i-1]));g.lineTo(q,Y(p[i]))}else g.moveTo(q,Y(p[i]))}g.stroke();
-  for(let i=i0;i<i1;i++){g.fillStyle=s[i]==='1'?C.dn:C.up;g.beginPath();g.arc(X(x[i]),Y(p[i]),2.4,0,6.2832);g.fill()}
+  g.strokeStyle=C.tape;g.globalAlpha=.25;g.beginPath();for(let i=Math.max(0,i0-1);i<i1;i++){const q=X(x[i]);if(i>=i0&&i>0){g.lineTo(q,Y(p[i-1]));g.lineTo(q,Y(p[i]))}else g.moveTo(q,Y(p[i]))}g.stroke();
+  g.globalAlpha=.35;for(let i=i0;i<i1;i++){g.fillStyle=s[i]==='1'?C.dn:C.up;g.beginPath();g.arc(X(x[i]),Y(p[i]),1.6,0,6.2832);g.fill()}
+  g.globalAlpha=1;
+  /* each fill's price across the box and its millisecond down it */
+  for(const[S,q,isBuy]of marks){g.strokeStyle=S!==tr.bot?C.mid:(isBuy?j.long:!j.long)?C.buy:C.sell;g.setLineDash([4,3]);line(g,x0+8,Y(q.p),x0+w-8,Y(q.p));line(g,X(q.x),y0+22,X(q.x),y0+h-20);g.setLineDash([])}
   const step=[1,2,5,10,20,50,100,200,500].find(k=>k*(w-16)/(b-a)>=46)||1000;g.textAlign='center';
   for(let k=Math.ceil((tr.base+a)/step)*step;k<tr.base+b;k+=step){const q=X(k-tr.base);if(q<x0+22||q>x0+w-22)continue;g.strokeStyle=C.line;line(g,q,y0+22,q,y0+h-20);g.fillStyle=C.dim;g.fillText('.'+String(k%1000).padStart(3,'0'),q,y0+h-10)}
   g.textAlign='left';
   for(const[S,q,isBuy]of marks){const bot=S===tr.bot,qx_=X(q.x),y=Y(q.p);
-    if(bot){const dir=(isBuy?j.long:!j.long)?1:-1;g.fillStyle=dir>0?C.buy:C.sell;g.beginPath();g.moveTo(qx_,y);g.lineTo(qx_-5,y+9*dir);g.lineTo(qx_+5,y+9*dir);g.closePath();g.fill()}
+    if(bot){const dir=(isBuy?j.long:!j.long)?1:-1;g.fillStyle=dir>0?C.buy:C.sell;g.beginPath();g.moveTo(qx_,y);g.lineTo(qx_-8,y+14*dir);g.lineTo(qx_+8,y+14*dir);g.closePath();g.strokeStyle=C.ink;g.lineWidth=1.5;g.stroke();g.fill();g.lineWidth=1}
     else{g.strokeStyle=C.mid;g.lineWidth=2;g.beginPath();g.arc(qx_,y,8,0,6.2832);g.stroke();g.lineWidth=1}
     const t=(bot?'':'бектест: ')+verb(j.long,isBuy)+' '+price_(q.p)+' · .'+String(q.ms%1000).padStart(3,'0'),tw=g.measureText(t).width;
-    const lx=Math.max(x0+4,Math.min(x0+w-tw-4,isBuy?qx_-tw-8:qx_+8)),ly=Math.max(y0+30,Math.min(y0+h-28,y+((bot?isBuy:!isBuy)===j.long?13:-13)));
+    const lx=Math.max(x0+4,Math.min(x0+w-tw-4,isBuy?qx_-tw-10:qx_+10)),ly=Math.max(y0+30,Math.min(y0+h-28,y+((bot?isBuy:!isBuy)===j.long?24:-24)));
     g.fillStyle=C.bg;g.fillRect(lx-2,ly-8,tw+4,16);g.fillStyle=bot?C.ink:C.mid;g.fillText(t,lx,ly)}
   g.restore();
 }
