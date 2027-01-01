@@ -61,3 +61,35 @@ GC 53205758867 and Quality 53205758922: success on `14a208eccd43d56d39a35b9a20b4
 ## Not checked
 
 Form B and the form A rows named above; the tape passes themselves (read, not run again); the live waits behind 4 | 11 ms, which are another page's measurement.
+
+# Second reading: `abb9da394` (the delta after the RETURN)
+
+**LAND `t3/tk1129-stop-limit` @ `abb9da394d52cda1f9d07714aa647a79b0958943`.** The join of form A and the ratio of equal fall are Rust now (`xstop join | ratio`, `looks/src/xjoin.rs`) and give my numbers to the decimal.
+
+- **Scope vs owner words:** «брат у нас конвенция скорости. все долэно быть на раст за исключением мелких скриптов который не влияют ни на что»: the delta ports the two readings the headline rests on, adds the year by delay and repairs texts, nothing beyond.
+- **Speed first:** the delta and the CI result only; no run on the server.
+
+## 1. The delta
+
+- **`xstop join`, read whole:** the ordinary order at 4 ms up to 294 prints at its send and at 11 ms above, plus the lots that arrived D ms after their send. It is the rule I joined by. It refuses D = 4 and 11, where a level could not be told from a fallback. Two tests cover the forms and the curve.
+- **The numbers against my own join of the first reading:** ordinary order 3 168.0 | 652.7, x1.5 4 381.4 | 816.5, x4 4 960.9 | 1 026.5, form A 4 078.2 | 1 146.0 $, falls 9.82 | 9.93: all equal. Form B 3 666 | 1 055, alive 7 4 237 | 1 379, x1.5 plus levels 5 148, every wait 11 ms 2 981 | 1 096: equal to the critic's, which I had not joined.
+- **`xstop ratio`:** I computed every row again from the curve file, 38 of `form-a-ratio.tsv` and 255 of `equal-fall-r2.tsv`: no difference. 0.94 | 1.12 hold, and so do the means the form was chosen by (1.09 | 0.87; g 1: 0.99 | 0.85). Against the awk two of the rows moved, both by ties of the ordinary order's fall (655 for 671, 1 689 for 1 706 $); the page has the one it shows.
+- «Without any one month 0.89 - 0.99» holds: 0.894, 0.919, 0.929, 0.955, 0.992, 0.911.
+- **The year at 3 and 6 ms** is in `exchange-queue.md`, equal to my count (6.06 / 2.05 / 8 345; 8.34 / 1.89 / 5 228).
+- `bot/` and `src/`: no change. The merge with master is clean.
+- **What still rests on a script:**
+  - The awk of the ratio is gone. `stop-limit-md.awk` and the awk in `stop-limit-join.sh` only move columns.
+  - `stop-limit-read.sh` still makes shares from Rust counts (the 81 - 88 % that turn within 4 ms). They explain, no row and no choice rests on them, and `age.tsv` gives the same (81.1 | 87.9).
+  - The critic's `.py.txt` stays as the critic's own check; the page no longer takes numbers from it.
+
+## 2. CI
+
+GC 53210410731 and Quality 53210410728: success on `abb9da394d52cda1f9d07714aa647a79b0958943`.
+
+## Small errors left (not a RETURN)
+
+1. **`stop-limit.md`, headline, and the fault is mine:** «the most the larger one reaches is a 7.5 % fall» is wrong. 7.5 % is the fall of x4, as my first record said; x2 falls 8.9 % (`form-a-curve.tsv`, 880 $). Right: «the most the larger one falls is 8.9 %, under form A's 9.9; the most it makes is 1 026 $, at 7.5 %». The `*` and 1.12 stand.
+2. `form-a-ratio.tsv`, rows `A-no02` … `ord15-no07`: a half-year without a month stands beside the curve of the whole half-year, so those ratios (0.68 - 0.95) mean nothing. The page does not use them.
+3. `stop-limit-join.sh` reads `ord-curve.head`, which no glue in the branch writes; `stop-limit-md.awk` still names `cmp.tsv`.
+
+Three of the four text errors of the first reading are repaired; the headline's has become number 1 above.
