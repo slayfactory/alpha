@@ -2580,6 +2580,60 @@ fn a_stop_refused_for_its_stamp_goes_with_the_new_time() {
     );
 }
 
+/// The drill of 1 January: the exchange refuses a stop that comes before its own stops have heard of the fill (-4509, 13 ms
+/// after it). It goes again within tens of ms and nobody is alarmed.
+#[test]
+fn a_stop_ahead_of_its_position_goes_again_at_once() {
+    let mut refused = 0;
+    let mut h = held_start(&[(0, true, "100")], &[], move |w| {
+        w.script = Some(Box::new(move |post, path| {
+            let stop = post && path.contains("algoOrder");
+            refused += u32::from(stop);
+            (stop && refused <= 2).then_some((400, -4509))
+        }));
+    });
+    let (mut first, mut stood) = (None, None);
+    for ms in 0..3_000 {
+        h.step(1);
+        if first.is_none() && posts(&h, "algoOrder?algoType") > 0 {
+            first = Some(ms);
+        }
+        if stood.is_none() && h.w.borrow().stands("BTCUSDT", true) {
+            stood = Some(ms);
+        }
+    }
+    let bare = stood.expect("no stop") - first.expect("never asked");
+    assert!(bare <= 150, "bare {bare} ms after the first refusal");
+    assert!(
+        !h.alarms()
+            .iter()
+            .any(|a| a.1 == Trouble::Unguarded(Coin(0))),
+        "{:?}",
+        h.alarms()
+    );
+}
+
+/// The same refusal for good: told as any bare lot is, and asked ever more rarely.
+#[test]
+fn a_position_the_stops_never_hear_of_is_told() {
+    let mut h = held_start(&[(0, true, "100")], &[], |w| {
+        w.script = Some(Box::new(|post, path| {
+            (post && path.contains("algoOrder")).then_some((400, -4509))
+        }));
+    });
+    h.skip(5_000);
+    assert!(
+        h.alarms()
+            .iter()
+            .any(|a| a.1 == Trouble::Unguarded(Coin(0))),
+        "{:?}",
+        h.alarms()
+    );
+    h.skip(55_000);
+    let asked = posts(&h, "algoOrder?algoType");
+    assert!((8..=20).contains(&asked), "{asked} asked in a minute");
+}
+
 /// Fourth reading, fault 5b: a stop answered «taken» that does not stand is found on its coin's list, placed again and told;
 /// the other coin's stop is not judged by that list.
 #[test]

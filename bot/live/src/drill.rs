@@ -482,6 +482,8 @@ where
                 Told::Answer(a) => self.answers.push(a),
                 // the first pulse has not been answered yet at a start
                 Told::Alarm(Trouble::Fenced) if !self.started => {}
+                // another contract's leverage (a share, a coin never prepared) is not this drill's; its own is read in (i)
+                Told::Alarm(Trouble::Mode(c)) if c != self.plan.coin => {}
                 Told::Alarm(what) => self.alarms.push(what),
                 Told::Listed { ms, on, .. } => {
                     let line = format!("the list of stops asked {ms} ms after taken, named {on}");
@@ -1076,11 +1078,20 @@ where
         };
         let mut path = Vec::new();
         recover::resting_stop(&self.signer, &stop, &mut path);
-        let (status, body) = self.sent_signed(path, true)?;
-        let code = serde_json::from_str::<Value>(&body)
-            .ok()
-            .and_then(|v| v["code"].as_i64())
-            .unwrap_or(0);
+        let code_of = |body: &str| {
+            let said = serde_json::from_str::<Value>(body).ok();
+            said.and_then(|v| v["code"].as_i64()).unwrap_or(0)
+        };
+        let (mut status, body) = self.sent_signed(path, true)?;
+        let mut code = code_of(&body);
+        // -4509: the exchange's stops may not have heard of the position yet; asked once more
+        if code == -4509 {
+            self.until(100, |_| false);
+            let mut path = Vec::new();
+            recover::resting_stop(&self.signer, &stop, &mut path);
+            let (again, body) = self.sent_signed(path, true)?;
+            (status, code) = (again, code_of(&body));
+        }
         // the hands read their list of the stops a minute apart
         let end = from + STOP_BACK_MS * NS_IN_MS;
         let row = loop {

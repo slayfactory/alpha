@@ -413,12 +413,14 @@ fn dec(v: i64) -> String {
     format!("{}.{:08}", v / E8, v % E8)
 }
 
+/// The drill's coin and a contract nobody has set to 10x cross: the margin list lacks it, the hands say `Mode` of it.
 fn coins() -> Coins {
-    Coins::new(vec![Contract {
-        symbol: Symbol::new(NAME.as_bytes()).unwrap(),
+    let contract = |name: &str| Contract {
+        symbol: Symbol::new(name.as_bytes()).unwrap(),
         tick: TICK,
         step: STEP,
-    }])
+    };
+    Coins::new(vec![contract(NAME), contract("SHAREUSDT")])
 }
 
 struct Ran {

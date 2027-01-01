@@ -129,6 +129,10 @@ says only that neither side is worse.
 8. The guard's market close on a real position: rounding, `-2022`, a coin that does not trade.
 9. **The resting stop**: that the account takes it; its parameters and codes (`-4116`, `-4130`, `-2011`, `-2021`) are read from the
    pages and third parties, not seen; which client id the order it makes carries (we also know it by `STOP_MARKET` + close-all).
+   Seen on 1 January 2027 (the drill, 20 $ of XRPUSDT): the account takes it (`GTE_GTC` in the stream); one that reaches the exchange
+   before its stops have heard of the fill is refused with `-4509` («Time in Force (TIF) GTE can only be used with open positions»),
+   13 ms after the fill; the next one, 13 ms after its fill, was taken. Asked again after 20 ms, then twice as long each time; a lot
+   bare for 2 s is an alarm as before.
 10. **Whether `countdownCancelAll` leaves the resting stop alone: not known.** If it cancels it, the stop of a dead bot is gone 120 s
     after the last heartbeat.
 11. The round trip to the clock from the bot's machine: over 4 ms and nothing is opened.

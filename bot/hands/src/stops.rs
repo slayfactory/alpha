@@ -46,6 +46,10 @@ const COUNTDOWN_WEIGHT: u32 = 10;
 const AGAIN_NS: Ns = 1_000 * NS_IN_MS;
 const PAST_NS: Ns = 5_000 * NS_IN_MS;
 const REFUSED_NS: Ns = 10_000 * NS_IN_MS;
+/// «Only with open positions»: the exchange's stops have not heard of the fill yet, though its stream has told it to us.
+/// Asked again after this, then after twice as long each time, no slower than any refusal.
+const NO_POSITION: i32 = -4509;
+const EARLY_NS: Ns = 20 * NS_IN_MS;
 /// Another stop of the side stands, says the exchange: the coin's are cancelled for it no more often than this.
 const CLEAR_NS: Ns = 60_000 * NS_IN_MS;
 /// The list of stops that would name it is waited for this long.
@@ -138,6 +142,8 @@ struct Held {
     gone: Ns,
     /// The last placing was refused for its stamp.
     late: bool,
+    /// Placings in a row that came before the exchange's stops had heard of the fill.
+    early: u8,
     /// Cancels refused in a row.
     refusals: u8,
     /// Shown by the list being read.
@@ -251,6 +257,7 @@ impl Resting {
             made: None,
             gone: NEVER,
             late: false,
+            early: 0,
             refusals: 0,
             listed: false,
             check: None,
@@ -314,7 +321,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         if let Some(h) = self.resting.row(coin, side) {
             h.lot = h.lot.wrapping_add(1);
             (h.fill, h.again) = (px, NEVER);
-            (h.vanished, h.doubted) = (false, false);
+            (h.vanished, h.doubted, h.early) = (false, false, 0);
         }
     }
 
@@ -818,6 +825,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 }
                 (200, _) | (_, -4116 | -4130) if status == 200 || code == -4116 || missed => {
                     (s.state, s.at, h.late, s.missed) = (State::Stands, now, false, false);
+                    h.early = 0;
                     s.replaces = None;
                     (s.taken, s.named) = (now, false);
                     // it stands, says the exchange: the list that lacked it was old, asked again much later
@@ -847,6 +855,12 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                         now
                     };
                     (h.stop, h.again, h.late) = (None, again, true);
+                }
+                // no alarm of its own: a lot bare for [`DIFFER_NS`] is told whatever the cause
+                (_, NO_POSITION) => {
+                    let wait = (EARLY_NS << h.early.min(9)).min(REFUSED_NS);
+                    (h.stop, h.again) = (None, now + wait);
+                    h.early = h.early.saturating_add(1);
                 }
                 // another close-all of the side stands, one whose answer was lost or a hand's
                 (_, -4130) => {
