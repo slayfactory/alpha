@@ -1473,6 +1473,10 @@ impl Lot {
         if !s.in_doubt() {
             return;
         }
+        // the hands' word that the stop never left: it may come after the cancel that the refused entry made
+        if s.kind == Kind::OwnStop && !s.accepted && matches!(code, 0 | -1015) {
+            return self.dead_unsent(i, code, at, out);
+        }
         let id = s.id;
         if s.cancel_out && s.end.is_none() {
             s.cancel_out = false;

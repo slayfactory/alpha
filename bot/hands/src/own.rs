@@ -254,7 +254,9 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         };
         if post {
             r.shot.reply_ns = heard;
-            let refused = (400..500).contains(&status) && code != TWICE;
+            // 408, -1006, -1007: the exchange may have taken it
+            let silent = status == 408 || matches!(code, -1006 | -1007);
+            let refused = (400..500).contains(&status) && code != TWICE && !silent;
             if !refused || r.dead {
                 return;
             }
@@ -298,8 +300,11 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
 
     /// An own stop on the exchange's list: one of a dead run, or of an order the book has ended, is cancelled.
     pub(crate) fn own_listed(&mut self, client: ClientId, now: Ns) {
-        let alive =
-            client.start == self.writer.start() && self.own.row(client.n).is_some_and(|r| !r.dead);
+        // the core may have given it up: nobody else would cancel it
+        let open = self.ledger.row(OrderId(client.n)).is_some_and(|r| r.open);
+        let alive = open
+            && client.start == self.writer.start()
+            && self.own.row(client.n).is_some_and(|r| !r.dead);
         let known = self.own.orphans.iter().flatten();
         if alive || known.into_iter().any(|o| o.client == client) {
             return;

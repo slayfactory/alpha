@@ -770,7 +770,7 @@ fn own_stops_lie_on_the_exchange_and_come_off_with_the_trade_with() {
     w.assert_flat_and_unfired();
     {
         let x = lock(&w.x);
-        assert_eq!(x.owns_placed, 2, "{:?}", w.told.alarms);
+        assert_eq!(x.own_rest[0], 2, "{:?}", w.told.alarms);
         assert!(x.owns.is_empty(), "a stop left on the exchange");
     }
     assert_eq!(w.orders().len(), 3, "{:?}", w.orders());

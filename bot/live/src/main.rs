@@ -2,7 +2,7 @@
 //! runs. Dry (the default): the core on the live prints, its acts at the simulator; no key, no order; `[--coins N] [--late-ms N]
 //! [--hold-ms N] [--no-old-step] [--feed-only] [--settings FILE]`. Live: `--live --settings FILE --key FILE [--no-old-step]`, the acts to the exchange by `bot/hands`;
 //! `kb/task/TK-1129/join.md`. `prepare --settings FILE --key FILE` sets hedge mode, cross and 10x and sends no order;
-//! `drill --settings FILE --key FILE --coin SYMBOL [--dir DIR] [--leave-a-lot]` is the ladder's step
+//! `drill --settings FILE --key FILE --coin SYMBOL [--dir DIR] [--leave-a-lot] [--own-stop]` is the ladder's step
 //! (a2), with the locks of live: `kb/task/TK-1129/first-day.md`; `probe` (the same flags) measures five mechanics of the exchange with
 //! 20 $ orders: `kb/task/TK-1129/mechanics.md`. `warm --dir DIR` only fetches the past the core needs; `marketlot` names the contracts whose largest
 //! market order is under 500 $; `joincheck SYMBOL YYYY-MM-DD` lays the join of raw prints beside the exchange's aggregates.
@@ -235,6 +235,13 @@ fn drill(a: &Args, what: &str) -> Result<(), Box<dyn Error>> {
     let symbol = a.value("--coin").ok_or("--coin <SYMBOL> is needed")?;
     let dir = PathBuf::from(a.value("--dir").unwrap_or(what));
     let leave = a.has("--leave-a-lot") && !probe;
+    let own_stop = match (a.has("--own-stop") && !probe, settings.own_stop) {
+        (true, None) => {
+            return Err("--own-stop wants own_stop market or limit in the settings".into())
+        }
+        (true, kind) => kind,
+        (false, _) => None,
+    };
     let entry = settings.order_usd.min(ENTRY_USD) * E8;
     let max_out = settings.max_out_usd.min(MAX_OUT_USD) * E8;
     if entry < 10 * E8 || max_out < 2 * entry {
@@ -325,7 +332,11 @@ fn drill(a: &Args, what: &str) -> Result<(), Box<dyn Error>> {
         } else {
             let maker = Tap::new(maker, record.clone());
             let hands = Hands::new(start, account, coins, maker, pulse, None);
-            Drill::new(hands, around, signer, record, clock, plan, say).run()
+            let mut drill = Drill::new(hands, around, signer, record, clock, plan, say);
+            if let Some(kind) = own_stop {
+                drill.own_stop(kind);
+            }
+            drill.run()
         };
         println!(
             "start the safety program anew before the bot: its pulse has stopped, it has fired"

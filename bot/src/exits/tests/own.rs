@@ -209,3 +209,20 @@ fn a_touched_limit_stop_goes_to_market_100_ms_after_the_touch() {
     }
     assert_eq!(sold, magma().qty);
 }
+
+#[test]
+fn the_hands_word_that_a_stop_never_left_ends_it_and_nothing_more_is_sent() {
+    let (mut b, _) = armed();
+    // our own limit holds the entry back, and then each stop
+    let acts = b.say(ENTRY, T0 + 1, Said::Rejected { code: -1015 });
+    assert_eq!(cancels(&acts), vec![THIRD, REST], "{acts:?}");
+    for id in [THIRD, REST] {
+        let acts = b.say(id, T0 + 1, Said::Rejected { code: -1015 });
+        assert!(acts.is_empty(), "{acts:?}");
+    }
+    for ms in (T0 + 100..T0 + 10_000).step_by(100) {
+        let acts = b.clock(ms);
+        assert!(acts.is_empty(), "{acts:?}");
+    }
+    assert!(b.lot.done());
+}

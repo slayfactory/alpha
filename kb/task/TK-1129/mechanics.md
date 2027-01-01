@@ -157,7 +157,8 @@ Form A, on the made-up exchange only: nothing of it has run on the exchange. Off
   (not measured in a rush) it cancels, and sells on the answer. `-2011` to the cancel = it has fired, the fill is waited for. A cancel
   with no answer holds the coins 60 ms more, then the sale goes anyway (added here: the exchange refuses what is over).
 - **Nothing filled**: both cancelled, again until confirmed; while a 429 / 418 pause runs nothing leaves. **Rejected or expired before
-  the fill**: the bot's sale is armed again, one new stop per part at the first fill.
+  the fill**: the bot's sale is armed again, one new stop per part at the first fill (not where the refusal is heard after
+  the fill: then the bot's sale alone covers the lot).
 - **Third sold**: only the 1/3 stop is cancelled. **Any other exit**: both cancelled, the sale leaves beside the cancel (the core holds
   one lot a coin and side, so no lot sells another's coins).
 - **Around.** Guard: its `algoOpenOrders` of a coin takes them too. Spare stop: they are not counted as it. Start: a dead run's are
@@ -166,8 +167,33 @@ Form A, on the made-up exchange only: nothing of it has run on the exchange. Off
 - **Record.** `own-stops-DATE.tsv`: our send, answer, `NEW`, the first print through the level and when heard, trigger, match, cancel
   and its answer, status. The reader `road` shows an own stop's exit as `stop`, its print the touching one.
 
-**Not measured:** the triggered order's `clientOrderId` (taken to be the `clientAlgoId`; the stop's `ai` number is the second way to
-it); REST `DELETE` under load; the 60 ms wait in a rush; Form A's whole road (send to fill) on the exchange; the money of a market
+**Repaired after the verifier's walks of 2.01** (`docs/research/reviews/tk1129-verifier-2027-01-02-own-stop.md`):
+
+- **A held entry** (our own limit; code 0 or -1015, the order never left): each of its stops ends on the hands' word that it never
+  left, also when that word comes after its cancel was made; nothing more is cancelled or asked.
+- **A stop the core has given up** and the exchange's list still shows: the hands cancel it (alive = its ledger row is open).
+- **408, -1006, -1007 to a stop's POST** are no refusal: the exchange may have taken it; the stream and the list decide.
+
+**The drill step** (`--own-stop`, `bot/live/src/drill/own.rs`), one calm coin, at most 17 $ a lot, run once with `own_stop market` and
+once with `limit` in a copy of the settings; the bot stopped, the account flat, the safety program running, as in the commands below:
+
+```
+./alpha-bot-live-probe drill --coin XRPUSDT --settings settings-own --key bot.key --dir own-drill --own-stop --send-orders-to-the-real-exchange
+```
+
+First an entry 3 % under the price with its stops: all cancelled, none left. Then an entry at the ask less one tick (repriced, up to
+10 min); the level is 3 ticks under the entry (under the bid where the spread is wider), not version 4's distance, and the third's sale
+rests at + 2.5 %. The level is waited for 120 s, then the step cancels and sells by itself. It prints for each stop: send, `NEW`,
+touching print (from `aggTrades`), trigger, match, our hearing, cancel, status; the last line is `own stop: PASS` or
+`own stop: FAIL <why>`. Where a third is under the smallest order it says so and sends one stop.
+
+**Way back:** the same build with `own_stop off` and a restart: the start cancels what stands and sells the lot. Do not go back to the
+older build directly: it refuses the line `own_stop`, and a `state.txt` with a row `own` reads as not whole.
+
+**A dead machine:** a `limit` stop that the price jumps over stays unfilled; what covers the lot then is the exchange's 10 % market
+stop and the safety program, and a lot just filled may not have the 10 % stop yet. `limit` needs a living bot, `market` does not.
+
+**Measured since:** the triggered order's `clientOrderId` is the `clientAlgoId` (8 of 8). **Not measured:** REST `DELETE` under load; the 60 ms wait in a rush; Form A's whole road (send to fill) on the exchange; the money of a market
 order at the level against version 4's limit.
 
 ## Tonight, as commands (on the Tokyo machine, user `bot`, `/home/bot`)

@@ -3808,3 +3808,25 @@ fn without_the_setting_no_own_stop_leaves() {
     assert!(own_said(&h, true).is_empty());
     assert_eq!(own_answers(&h, entry + 1), [Said::Rejected { code: 0 }]);
 }
+
+#[test]
+fn a_timeout_to_a_stops_post_is_no_refusal() {
+    let mut h = H::new(None, false);
+    h.w.borrow_mut().exchange = true;
+    h.step(200);
+    h.calm();
+    h.w.borrow_mut().script = Some(Box::new(|post, path| {
+        (post && path.contains(&format!("=r{RUN}-"))).then_some((408, -1007))
+    }));
+    h.hands.own_stop(Some(OwnStop::Market));
+    let entry = h.hands.floor() + 1;
+    h.act(&order(entry, Kind::Entry, 3));
+    h.act(&own_order(entry + 1, 1));
+    h.step(30);
+    assert_eq!(own_said(&h, true).len(), 1);
+    assert!(
+        own_answers(&h, entry + 1).is_empty(),
+        "the exchange may have taken it"
+    );
+    assert!(own_ends(&h).is_empty());
+}
