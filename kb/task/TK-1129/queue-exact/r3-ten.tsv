@@ -1,18 +1,18 @@
-sum	h	lim1	all	sends 2229	difference 160.2	the ten 27.2	without them 133.0
-sum	h	lim1	feb-jul	sends 1255	difference 105.1	the ten 29.7	without them 75.3
+sum	h	lim1	all	sends 2301	difference 170.1	the ten 27.9	without them 142.2
+sum	h	lim1	feb-jul	sends 1307	difference 90.7	the ten 29.7	without them 61.0
 sum	h	lim1	aug-sep	sends 557	difference -51.1	the ten -8.3	without them -42.9
-sum	h	lim1	oct-18dec	sends 363	difference 104.1	the ten 63.6	without them 40.4
+sum	h	lim1	oct-18dec	sends 383	difference 128.4	the ten 93.1	without them 35.3
 sum	h	lim1	late-dec	sends 54	difference 2.2	the ten 3.6	without them -1.4
 lot	h	lim1	2026-09-02	AKEUSDT	1	own 37.30	lim1 -0.40	difference -37.70
 lot	h	lim1	2026-10-29	IDOLUSDT	1	own -27.03	lim1 -0.39	difference 26.64
 lot	h	lim1	2026-04-05	KOMAUSDT	1	own -23.56	lim1 1.56	difference 25.12
 lot	h	lim1	2026-04-05	DUSDT	-1	own 19.60	lim1 -3.26	difference -22.86
-lot	h	lim1	2026-12-10	POWERUSDT	1	own -20.42	lim1 0.11	difference 20.53
 lot	h	lim1	2026-10-11	BTWUSDT	1	own 14.49	lim1 -4.93	difference -19.42
 lot	h	lim1	2026-07-01	ESPORTSUSDT	1	own -15.15	lim1 3.41	difference 18.57
 lot	h	lim1	2026-09-13	LSKUSDT	-1	own -23.36	lim1 -4.93	difference 18.43
+lot	h	lim1	2026-12-14	FIGHTUSDT	-1	own -23.24	lim1 -4.92	difference 18.31
+lot	h	lim1	2026-12-10	POWERUSDT	1	own -17.07	lim1 0.20	difference 17.28
 lot	h	lim1	2026-06-29	THEUSDT	1	own 11.53	lim1 -4.93	difference -16.45
-lot	h	lim1	2026-09-23	TAKEUSDT	1	own -12.12	lim1 2.23	difference 14.34
 sum	hm	lim1	all	sends 2151	difference 137.7	the ten 58.6	without them 79.1
 sum	hm	lim1	feb-jul	sends 1201	difference 55.1	the ten -15.7	without them 70.8
 sum	hm	lim1	aug-sep	sends 557	difference -51.1	the ten -8.3	without them -42.9
@@ -43,11 +43,12 @@ lot	m	lim1	2026-04-24	STOUSDT	1	own -12.32	lim1 1.39	difference 13.72
 lot	m	lim1	2026-03-24	HOOKUSDT	1	own 11.08	lim1 -1.75	difference -12.84
 lot	m	lim1	2026-05-29	HEIUSDT	1	own -16.19	lim1 -3.85	difference 12.34
 lot	m	lim1	2026-06-08	HUSDT	-1	own -0.61	lim1 -12.65	difference -12.05
-sum	h	lim9	all	sends 2229	difference 20.2	the ten 34.2	without them -14.0
-sum	h	lim9	feb-jul	sends 1255	difference -49.1	the ten 18.0	without them -67.1
+sum	h	lim9	all	sends 2301	difference 83.7	the ten 51.2	without them 32.5
+sum	h	lim9	feb-jul	sends 1307	difference -23.6	the ten 18.5	without them -42.1
 sum	h	lim9	aug-sep	sends 557	difference 26.4	the ten 29.7	without them -3.3
-sum	h	lim9	oct-18dec	sends 363	difference 53.5	the ten 54.3	without them -0.8
+sum	h	lim9	oct-18dec	sends 383	difference 91.5	the ten 76.7	without them 14.8
 sum	h	lim9	late-dec	sends 54	difference -10.6	the ten -10.7	without them 0.1
+lot	h	lim9	2026-12-14	FIGHTUSDT	-1	own -23.24	lim9 4.71	difference 27.95
 lot	h	lim9	2026-10-29	IDOLUSDT	1	own -27.03	lim9 -4.92	difference 22.11
 lot	h	lim9	2026-05-13	PHBUSDT	1	own -4.92	lim9 -24.93	difference -20.01
 lot	h	lim9	2026-04-05	KOMAUSDT	1	own -23.56	lim9 -4.94	difference 18.62
@@ -56,7 +57,6 @@ lot	h	lim9	2026-10-23	IRYSUSDT	-1	own -4.70	lim9 -18.28	difference -13.58
 lot	h	lim9	2026-04-06	TRUUSDT	1	own -17.67	lim9 -4.94	difference 12.73
 lot	h	lim9	2026-03-24	SIRENUSDT	-1	own -4.79	lim9 -17.01	difference -12.22
 lot	h	lim9	2026-09-11	龙虾USDT	-1	own -11.56	lim9 -0.02	difference 11.55
-lot	h	lim9	2026-12-10	POWERUSDT	1	own -20.42	lim9 -9.44	difference 10.98
 lot	h	lim9	2026-02-26	BULLAUSDT	1	own -3.88	lim9 -14.28	difference -10.41
 sum	hm	lim9	all	sends 2151	difference -14.6	the ten 23.1	without them -37.7
 sum	hm	lim9	feb-jul	sends 1201	difference -82.7	the ten -14.9	without them -67.8
@@ -88,10 +88,10 @@ lot	m	lim9	2026-12-10	POWERUSDT	1	own -20.42	lim9 -9.44	difference 10.98
 lot	m	lim9	2026-03-15	COSUSDT	1	own -3.12	lim9 7.23	difference 10.35
 lot	m	lim9	2026-06-20	AGTUSDT	-1	own -14.82	lim9 -4.95	difference 9.87
 lot	m	lim9	2026-03-08	DEGOUSDT	1	own 4.87	lim9 -4.92	difference -9.79
-sum	h	leg1	all	sends 2229	difference -289.6	the ten -91.7	without them -197.9
-sum	h	leg1	feb-jul	sends 1255	difference -122.5	the ten -38.2	without them -84.3
+sum	h	leg1	all	sends 2301	difference -334.5	the ten -93.6	without them -240.9
+sum	h	leg1	feb-jul	sends 1307	difference -167.7	the ten -69.4	without them -98.3
 sum	h	leg1	aug-sep	sends 557	difference -164.1	the ten -46.8	without them -117.4
-sum	h	leg1	oct-18dec	sends 363	difference -2.6	the ten -1.3	without them -1.2
+sum	h	leg1	oct-18dec	sends 383	difference -2.4	the ten 22.4	without them -24.8
 sum	h	leg1	late-dec	sends 54	difference -0.3	the ten 0.9	without them -1.2
 lot	h	leg1	2026-09-02	AKEUSDT	1	own 37.30	leg1 -0.95	difference -38.25
 lot	h	leg1	2026-10-29	IDOLUSDT	1	own -27.03	leg1 -0.39	difference 26.64
@@ -99,10 +99,10 @@ lot	h	leg1	2026-04-05	KOMAUSDT	1	own -23.56	leg1 1.56	difference 25.12
 lot	h	leg1	2026-10-11	BTWUSDT	1	own 14.49	leg1 -9.81	difference -24.30
 lot	h	leg1	2026-04-05	DUSDT	-1	own 19.60	leg1 -3.26	difference -22.86
 lot	h	leg1	2026-11-15	BULLAUSDT	1	own -4.92	leg1 -26.07	difference -21.15
-lot	h	leg1	2026-12-10	POWERUSDT	1	own -20.42	leg1 0.11	difference 20.53
 lot	h	leg1	2026-06-05	COSUSDT	1	own 3.40	leg1 -16.37	difference -19.77
 lot	h	leg1	2026-06-29	THEUSDT	1	own 11.53	leg1 -7.39	difference -18.92
 lot	h	leg1	2026-03-08	DEGOUSDT	1	own 4.87	leg1 -13.83	difference -18.70
+lot	h	leg1	2026-07-01	ESPORTSUSDT	1	own -15.15	leg1 3.41	difference 18.57
 sum	hm	leg1	all	sends 2151	difference -263.4	the ten -51.4	without them -212.1
 sum	hm	leg1	feb-jul	sends 1201	difference -141.9	the ten -38.3	without them -103.6
 sum	hm	leg1	aug-sep	sends 557	difference -164.1	the ten -46.8	without them -117.4
@@ -133,21 +133,21 @@ lot	m	leg1	2026-03-08	DEGOUSDT	1	own 4.87	leg1 -13.83	difference -18.70
 lot	m	leg1	2026-09-23	TAKEUSDT	1	own -13.10	leg1 2.33	difference 15.42
 lot	m	leg1	2026-10-06	NMRUSDT	1	own 3.85	leg1 -11.01	difference -14.86
 lot	m	leg1	2026-06-09	HUSDT	1	own -25.14	leg1 -10.63	difference 14.51
-sum	h	leg2	all	sends 2229	difference -263.9	the ten -34.8	without them -229.0
-sum	h	leg2	feb-jul	sends 1255	difference -121.1	the ten -67.5	without them -53.6
+sum	h	leg2	all	sends 2301	difference -306.3	the ten -38.1	without them -268.2
+sum	h	leg2	feb-jul	sends 1307	difference -164.4	the ten -98.7	without them -65.7
 sum	h	leg2	aug-sep	sends 557	difference -140.0	the ten -25.3	without them -114.7
-sum	h	leg2	oct-18dec	sends 363	difference -4.3	the ten 20.5	without them -24.9
+sum	h	leg2	oct-18dec	sends 383	difference -3.4	the ten 22.4	without them -25.8
 sum	h	leg2	late-dec	sends 54	difference 1.5	the ten 1.7	without them -0.2
 lot	h	leg2	2026-10-29	IDOLUSDT	1	own -27.03	leg2 -0.39	difference 26.64
 lot	h	leg2	2026-04-05	KOMAUSDT	1	own -23.56	leg2 1.56	difference 25.12
 lot	h	leg2	2026-10-11	BTWUSDT	1	own 14.49	leg2 -9.81	difference -24.30
 lot	h	leg2	2026-04-05	DUSDT	-1	own 19.60	leg2 -3.26	difference -22.86
 lot	h	leg2	2026-11-15	BULLAUSDT	1	own -4.92	leg2 -26.07	difference -21.15
-lot	h	leg2	2026-12-10	POWERUSDT	1	own -20.42	leg2 0.11	difference 20.53
 lot	h	leg2	2026-06-05	COSUSDT	1	own 3.40	leg2 -16.37	difference -19.77
 lot	h	leg2	2026-06-29	THEUSDT	1	own 11.53	leg2 -7.39	difference -18.92
 lot	h	leg2	2026-03-08	DEGOUSDT	1	own 4.87	leg2 -13.83	difference -18.70
 lot	h	leg2	2026-07-01	ESPORTSUSDT	1	own -15.15	leg2 3.41	difference 18.57
+lot	h	leg2	2026-12-10	POWERUSDT	1	own -17.07	leg2 0.20	difference 17.28
 sum	hm	leg2	all	sends 2151	difference -245.5	the ten -60.0	without them -185.5
 sum	hm	leg2	feb-jul	sends 1201	difference -142.4	the ten -41.5	without them -100.9
 sum	hm	leg2	aug-sep	sends 557	difference -140.0	the ten -25.3	without them -114.7
@@ -178,21 +178,21 @@ lot	m	leg2	2026-09-02	AKEUSDT	1	own 37.30	leg2 20.52	difference -16.78
 lot	m	leg2	2026-04-02	STOUSDT	-1	own 6.83	leg2 -8.80	difference -15.63
 lot	m	leg2	2026-09-23	TAKEUSDT	1	own -13.10	leg2 2.33	difference 15.42
 lot	m	leg2	2026-10-06	NMRUSDT	1	own 3.85	leg2 -11.01	difference -14.86
-sum	h	leg3	all	sends 2229	difference -246.4	the ten -34.8	without them -211.6
-sum	h	leg3	feb-jul	sends 1255	difference -112.4	the ten -67.5	without them -44.9
+sum	h	leg3	all	sends 2301	difference -289.2	the ten -38.1	without them -251.1
+sum	h	leg3	feb-jul	sends 1307	difference -157.1	the ten -98.7	without them -58.3
 sum	h	leg3	aug-sep	sends 557	difference -131.9	the ten -25.3	without them -106.6
-sum	h	leg3	oct-18dec	sends 363	difference -3.2	the ten 20.5	without them -23.7
+sum	h	leg3	oct-18dec	sends 383	difference -1.3	the ten 22.4	without them -23.7
 sum	h	leg3	late-dec	sends 54	difference 1.1	the ten 1.5	without them -0.4
 lot	h	leg3	2026-10-29	IDOLUSDT	1	own -27.03	leg3 -0.39	difference 26.64
 lot	h	leg3	2026-04-05	KOMAUSDT	1	own -23.56	leg3 1.56	difference 25.12
 lot	h	leg3	2026-10-11	BTWUSDT	1	own 14.49	leg3 -9.81	difference -24.30
 lot	h	leg3	2026-04-05	DUSDT	-1	own 19.60	leg3 -3.26	difference -22.86
 lot	h	leg3	2026-11-15	BULLAUSDT	1	own -4.92	leg3 -26.07	difference -21.15
-lot	h	leg3	2026-12-10	POWERUSDT	1	own -20.42	leg3 0.11	difference 20.53
 lot	h	leg3	2026-06-05	COSUSDT	1	own 3.40	leg3 -16.37	difference -19.77
 lot	h	leg3	2026-06-29	THEUSDT	1	own 11.53	leg3 -7.39	difference -18.92
 lot	h	leg3	2026-03-08	DEGOUSDT	1	own 4.87	leg3 -13.83	difference -18.70
 lot	h	leg3	2026-07-01	ESPORTSUSDT	1	own -15.15	leg3 3.41	difference 18.57
+lot	h	leg3	2026-12-10	POWERUSDT	1	own -17.07	leg3 0.20	difference 17.28
 sum	hm	leg3	all	sends 2151	difference -227.6	the ten -60.0	without them -167.5
 sum	hm	leg3	feb-jul	sends 1201	difference -133.8	the ten -41.5	without them -92.3
 sum	hm	leg3	aug-sep	sends 557	difference -131.9	the ten -25.3	without them -106.6
@@ -223,10 +223,10 @@ lot	m	leg3	2026-09-02	AKEUSDT	1	own 37.30	leg3 20.52	difference -16.78
 lot	m	leg3	2026-04-02	STOUSDT	-1	own 6.83	leg3 -8.80	difference -15.63
 lot	m	leg3	2026-09-23	TAKEUSDT	1	own -13.10	leg3 2.33	difference 15.42
 lot	m	leg3	2026-10-06	NMRUSDT	1	own 3.85	leg3 -11.01	difference -14.86
-sum	h	mkt1	all	sends 2229	difference -294.7	the ten -91.7	without them -203.1
-sum	h	mkt1	feb-jul	sends 1255	difference -116.5	the ten -38.2	without them -78.3
+sum	h	mkt1	all	sends 2301	difference -341.2	the ten -93.6	without them -247.6
+sum	h	mkt1	feb-jul	sends 1307	difference -163.1	the ten -69.4	without them -93.7
 sum	h	mkt1	aug-sep	sends 557	difference -161.2	the ten -46.8	without them -114.5
-sum	h	mkt1	oct-18dec	sends 363	difference -15.8	the ten -1.3	without them -14.4
+sum	h	mkt1	oct-18dec	sends 383	difference -15.7	the ten 22.4	without them -38.1
 sum	h	mkt1	late-dec	sends 54	difference -1.2	the ten 0.5	without them -1.7
 lot	h	mkt1	2026-09-02	AKEUSDT	1	own 37.30	mkt1 -0.95	difference -38.25
 lot	h	mkt1	2026-10-29	IDOLUSDT	1	own -27.03	mkt1 -0.39	difference 26.64
@@ -234,10 +234,10 @@ lot	h	mkt1	2026-04-05	KOMAUSDT	1	own -23.56	mkt1 1.56	difference 25.12
 lot	h	mkt1	2026-10-11	BTWUSDT	1	own 14.49	mkt1 -9.81	difference -24.30
 lot	h	mkt1	2026-04-05	DUSDT	-1	own 19.60	mkt1 -3.26	difference -22.86
 lot	h	mkt1	2026-11-15	BULLAUSDT	1	own -4.92	mkt1 -26.07	difference -21.15
-lot	h	mkt1	2026-12-10	POWERUSDT	1	own -20.42	mkt1 0.11	difference 20.53
 lot	h	mkt1	2026-06-05	COSUSDT	1	own 3.40	mkt1 -16.37	difference -19.77
 lot	h	mkt1	2026-06-29	THEUSDT	1	own 11.53	mkt1 -7.39	difference -18.92
 lot	h	mkt1	2026-03-08	DEGOUSDT	1	own 4.87	mkt1 -13.83	difference -18.70
+lot	h	mkt1	2026-07-01	ESPORTSUSDT	1	own -15.15	mkt1 3.41	difference 18.57
 sum	hm	mkt1	all	sends 2151	difference -268.0	the ten -51.4	without them -216.7
 sum	hm	mkt1	feb-jul	sends 1201	difference -135.2	the ten -38.3	without them -96.9
 sum	hm	mkt1	aug-sep	sends 557	difference -161.2	the ten -46.8	without them -114.5
@@ -268,21 +268,21 @@ lot	m	mkt1	2026-03-08	DEGOUSDT	1	own 4.87	mkt1 -13.83	difference -18.70
 lot	m	mkt1	2026-09-23	TAKEUSDT	1	own -13.10	mkt1 2.33	difference 15.42
 lot	m	mkt1	2026-10-06	NMRUSDT	1	own 3.85	mkt1 -11.01	difference -14.86
 lot	m	mkt1	2026-06-09	HUSDT	1	own -25.14	mkt1 -10.63	difference 14.51
-sum	h	rules	all	sends 2229	difference 122.6	the ten 60.3	without them 62.3
-sum	h	rules	feb-jul	sends 1255	difference 81.2	the ten 29.7	without them 51.5
+sum	h	rules	all	sends 2301	difference 144.9	the ten 61.7	without them 83.2
+sum	h	rules	feb-jul	sends 1307	difference 85.8	the ten 29.7	without them 56.1
 sum	h	rules	aug-sep	sends 557	difference -63.8	the ten -28.8	without them -35.0
-sum	h	rules	oct-18dec	sends 363	difference 103.1	the ten 71.7	without them 31.4
+sum	h	rules	oct-18dec	sends 383	difference 120.7	the ten 99.6	without them 21.2
 sum	h	rules	late-dec	sends 54	difference 2.2	the ten 3.6	without them -1.4
 lot	h	rules	2026-09-02	AKEUSDT	1	own 37.30	rules -0.40	difference -37.70
 lot	h	rules	2026-10-29	IDOLUSDT	1	own -27.03	rules -0.39	difference 26.64
 lot	h	rules	2026-04-05	KOMAUSDT	1	own -23.56	rules 1.56	difference 25.12
 lot	h	rules	2026-04-05	DUSDT	-1	own 19.60	rules -3.26	difference -22.86
-lot	h	rules	2026-12-10	POWERUSDT	1	own -20.42	rules 0.11	difference 20.53
 lot	h	rules	2026-07-01	ESPORTSUSDT	1	own -15.15	rules 3.41	difference 18.57
 lot	h	rules	2026-09-13	LSKUSDT	-1	own -23.36	rules -4.93	difference 18.43
+lot	h	rules	2026-12-14	FIGHTUSDT	-1	own -23.24	rules -4.92	difference 18.31
+lot	h	rules	2026-12-10	POWERUSDT	1	own -17.07	rules 0.20	difference 17.28
 lot	h	rules	2026-06-29	THEUSDT	1	own 11.53	rules -4.93	difference -16.45
-lot	h	rules	2026-09-23	TAKEUSDT	1	own -12.12	rules 2.23	difference 14.34
-lot	h	rules	2026-04-24	STOUSDT	1	own -12.32	rules 1.39	difference 13.72
+lot	h	rules	2026-11-21	IDOLUSDT	1	own -13.77	rules 0.66	difference 14.42
 sum	hm	rules	all	sends 2151	difference 11.5	the ten 17.2	without them -5.7
 sum	hm	rules	feb-jul	sends 1201	difference 37.9	the ten -21.8	without them 59.8
 sum	hm	rules	aug-sep	sends 557	difference -63.8	the ten -28.8	without them -35.0

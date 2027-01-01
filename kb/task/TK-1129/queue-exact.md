@@ -2,84 +2,84 @@
 
 ## Round 3 (2.01.2027, H-648): the stop standing on the exchange, over the whole seen year, every order waiting by the crowd
 
-**A limit stop on the exchange that acts 1 ms after the touching print makes 5 388 $ at a 7.29 % largest fall (risk / reward 1.98)
-against 4 907 $ at 8.93 % (1.83) of our own sale (today's bot), 1 February - 31 December 2026.** By month of exit it pays more in 10
-of 11 months (September: 233 against 242 $) and its fall is smaller or equal in 10 of 11 (November: 4.77 against 2.75 %). Backtest,
-one 500 $ deposit with its growth, mean of four grids, launch brake; cells are **fall % / R:R / $ / lots**. Thesis «the losing lots
-shrink, the winners stay»: lots are the same (2 058 against 2 064), the money and the fall both move our way.
+**A limit stop on the exchange that acts 1 ms after the touching print makes 5 537 $ at a 7.29 % largest fall (risk / reward 1.97)
+against 5 065 $ at 8.93 % (1.82) of our own sale (today's bot), 1 February - 31 December 2026.** By month of exit it pays more in 9
+of 11 months (June: 775 against 802 $; September: 233 against 242) and its fall is smaller in all 11. Backtest, one 500 $ deposit
+with its growth, mean of four grids, launch brake; cells are **fall % / R:R / $ / lots**. Thesis «the losing lots shrink, the winners
+stay»: the lots are the same (2 129 against 2 136), the money and the fall both move our way.
 
 | exit of the stop | all | long | short |
 |---|---|---|---|
-| own sale (today's bot) | 8.93 / 1.83 / 4 907 / 2 064 | 7.91 / 1.91 / 3 576 / 1 283 | 7.11 / 1.66 / 1 330 / 782 |
-| limit stop, +1 ms | 7.29 / 1.98 / 5 388 / 2 058 | 6.48 / 2.10 / 3 909 / 1 277 | 5.84 / 1.76 / 1 479 / 780 |
-| limit stop, +9 ms | 7.83 / 1.85 / 4 994 / 2 055 | 7.00 / 1.92 / 3 627 / 1 276 | 7.97 / 1.70 / 1 367 / 779 |
-| limit + STOP_MARKET 0.1 % beyond | 8.41 / 1.78 / 4 850 / 2 067 | 7.45 / 1.85 / 3 512 / 1 285 | 7.22 / 1.63 / 1 338 / 782 |
-| limit + STOP_MARKET 0.2 % | 8.47 / 1.79 / 4 875 / 2 064 | 7.57 / 1.84 / 3 539 / 1 283 | 6.86 / 1.65 / 1 335 / 782 |
-| limit + STOP_MARKET 0.3 % | 8.17 / 1.78 / 4 868 / 2 064 | 7.22 / 1.84 / 3 539 / 1 282 | 6.86 / 1.64 / 1 329 / 782 |
-| market stop, +1 ms | 8.39 / 1.78 / 4 847 / 2 067 | 8.41 / 1.84 / 3 499 / 1 286 | 7.46 / 1.64 / 1 348 / 782 |
-| limit +1 ms with the code's rules | 7.39 / 1.96 / 5 336 / 2 059 | 6.48 / 2.11 / 3 868 / 1 278 | 5.84 / 1.71 / 1 468 / 780 |
-| bound: no stop ever fires | 10.13 / 1.55 / 4 808 / 2 066 | 8.40 / 1.61 / 3 544 / 1 288 | 9.24 / 1.41 / 1 265 / 778 |
+| own sale (today's bot) | 8.93 / 1.82 / 5 065 / 2 136 | 7.29 / 1.91 / 3 669 / 1 310 | 7.40 / 1.64 / 1 396 / 826 |
+| limit stop, +1 ms | 7.29 / 1.97 / 5 537 / 2 129 | 6.49 / 2.09 / 4 009 / 1 304 | 6.76 / 1.74 / 1 528 / 825 |
+| limit stop, +9 ms | 7.83 / 1.87 / 5 238 / 2 126 | 6.80 / 1.93 / 3 738 / 1 303 | 7.97 / 1.72 / 1 500 / 824 |
+| limit + STOP_MARKET 0.1 % beyond | 8.41 / 1.74 / 4 931 / 2 138 | 7.45 / 1.81 / 3 570 / 1 312 | 7.57 / 1.59 / 1 361 / 826 |
+| limit + STOP_MARKET 0.2 % | 8.47 / 1.75 / 4 967 / 2 136 | 7.57 / 1.81 / 3 602 / 1 309 | 7.47 / 1.61 / 1 365 / 826 |
+| limit + STOP_MARKET 0.3 % | 8.17 / 1.75 / 4 980 / 2 135 | 7.22 / 1.81 / 3 611 / 1 309 | 7.21 / 1.61 / 1 369 / 826 |
+| market stop, +1 ms | 8.39 / 1.75 / 4 956 / 2 138 | 8.41 / 1.82 / 3 586 / 1 312 | 7.75 / 1.60 / 1 370 / 826 |
+| limit +1 ms with the code's rules | 7.39 / 1.97 / 5 517 / 2 130 | 6.49 / 2.09 / 3 984 / 1 305 | 6.76 / 1.74 / 1 534 / 825 |
+| bound: no stop ever fires | 10.13 / 1.54 / 4 910 / 2 132 | 8.40 / 1.59 / 3 598 / 1 309 | 9.24 / 1.41 / 1 312 / 823 |
 
 **February - July (the second leg is chosen here)**
 
 | exit of the stop | all | long | short |
 |---|---|---|---|
-| own sale (today's bot) | 8.77 / 1.81 / 3 116 / 1 223 | 7.86 / 1.85 / 2 247 / 772 | 7.11 / 1.70 / 869 / 452 |
-| limit stop, +1 ms | 7.25 / 1.97 / 3 391 / 1 221 | 6.48 / 2.05 / 2 465 / 770 | 5.70 / 1.78 / 926 / 452 |
-| limit stop, +9 ms | 7.83 / 1.83 / 3 068 / 1 222 | 7.00 / 1.85 / 2 218 / 771 | 7.97 / 1.74 / 849 / 452 |
-| limit + STOP_MARKET 0.1 % beyond | 7.36 / 1.75 / 3 107 / 1 223 | 7.05 / 1.81 / 2 258 / 772 | 6.69 / 1.62 / 849 / 452 |
-| limit + STOP_MARKET 0.2 % | 7.47 / 1.75 / 3 093 / 1 223 | 7.12 / 1.80 / 2 248 / 772 | 6.86 / 1.62 / 845 / 452 |
-| limit + STOP_MARKET 0.3 % | 7.50 / 1.74 / 3 088 / 1 223 | 6.98 / 1.78 / 2 242 / 772 | 6.86 / 1.63 / 847 / 452 |
-| market stop, +1 ms | 7.48 / 1.75 / 3 088 / 1 223 | 8.28 / 1.80 / 2 230 / 772 | 6.36 / 1.63 / 858 / 452 |
-| limit +1 ms with the code's rules | 7.25 / 1.94 / 3 339 / 1 221 | 6.48 / 2.04 / 2 434 / 770 | 5.70 / 1.73 / 905 / 452 |
-| bound: no stop ever fires | 10.13 / 1.57 / 3 131 / 1 222 | 7.78 / 1.61 / 2 296 / 770 | 9.24 / 1.47 / 835 / 452 |
+| own sale (today's bot) | 8.77 / 1.82 / 3 272 / 1 274 | 7.19 / 1.86 / 2 352 / 793 | 7.40 / 1.71 / 920 / 481 |
+| limit stop, +1 ms | 7.25 / 1.95 / 3 476 / 1 272 | 6.49 / 2.04 / 2 536 / 791 | 6.76 / 1.76 / 940 / 481 |
+| limit stop, +9 ms | 7.83 / 1.85 / 3 258 / 1 274 | 6.80 / 1.86 / 2 326 / 792 | 7.97 / 1.77 / 932 / 481 |
+| limit + STOP_MARKET 0.1 % beyond | 7.36 / 1.72 / 3 151 / 1 274 | 7.05 / 1.77 / 2 291 / 793 | 7.39 / 1.60 / 860 / 481 |
+| limit + STOP_MARKET 0.2 % | 7.47 / 1.72 / 3 146 / 1 274 | 7.12 / 1.76 / 2 285 / 793 | 7.47 / 1.61 / 861 / 481 |
+| limit + STOP_MARKET 0.3 % | 7.50 / 1.72 / 3 150 / 1 274 | 6.98 / 1.75 / 2 286 / 793 | 7.21 / 1.63 / 864 / 481 |
+| market stop, +1 ms | 7.48 / 1.72 / 3 158 / 1 274 | 8.28 / 1.77 / 2 291 / 793 | 7.41 / 1.61 / 867 / 481 |
+| limit +1 ms with the code's rules | 7.25 / 1.95 / 3 462 / 1 272 | 6.49 / 2.03 / 2 522 / 791 | 6.76 / 1.76 / 940 / 481 |
+| bound: no stop ever fires | 10.13 / 1.59 / 3 252 / 1 274 | 7.78 / 1.62 / 2 389 / 791 | 9.24 / 1.47 / 863 / 482 |
 
 **1 October - 18 December (read once)**
 
 | exit of the stop | all | long | short |
 |---|---|---|---|
-| own sale (today's bot) | 8.87 / 2.02 / 737 / 339 | 7.29 / 2.15 / 496 / 171 | 4.74 / 1.82 / 241 / 168 |
-| limit stop, +1 ms | 5.70 / 2.13 / 926 / 339 | 5.05 / 2.53 / 649 / 171 | 5.19 / 1.73 / 277 / 168 |
-| limit stop, +9 ms | 5.75 / 2.16 / 852 / 335 | 5.82 / 2.42 / 592 / 168 | 6.41 / 1.84 / 261 / 167 |
-| limit + STOP_MARKET 0.1 % beyond | 6.54 / 1.83 / 812 / 340 | 5.91 / 2.00 / 559 / 172 | 7.22 / 1.61 / 253 / 168 |
-| limit + STOP_MARKET 0.2 % | 6.54 / 1.86 / 816 / 340 | 5.91 / 2.01 / 561 / 172 | 6.18 / 1.65 / 254 / 168 |
-| limit + STOP_MARKET 0.3 % | 6.54 / 1.85 / 806 / 340 | 5.91 / 2.02 / 562 / 172 | 5.83 / 1.62 / 244 / 168 |
-| market stop, +1 ms | 6.58 / 1.83 / 804 / 340 | 5.91 / 2.00 / 559 / 172 | 7.46 / 1.61 / 246 / 168 |
-| limit +1 ms with the code's rules | 5.70 / 2.09 / 924 / 339 | 5.05 / 2.51 / 642 / 171 | 5.19 / 1.68 / 282 / 168 |
-| bound: no stop ever fires | 8.18 / 1.54 / 662 / 341 | 8.40 / 1.66 / 457 / 175 | 8.28 / 1.35 / 205 / 166 |
+| own sale (today's bot) | 8.87 / 1.90 / 738 / 359 | 7.29 / 2.09 / 483 / 176 | 4.65 / 1.67 / 256 / 183 |
+| limit stop, +1 ms | 5.70 / 2.08 / 990 / 359 | 5.05 / 2.47 / 677 / 176 | 5.19 / 1.72 / 312 / 183 |
+| limit stop, +9 ms | 5.75 / 2.16 / 905 / 355 | 5.82 / 2.43 / 595 / 173 | 6.41 / 1.86 / 311 / 182 |
+| limit + STOP_MARKET 0.1 % beyond | 6.54 / 1.74 / 850 / 360 | 5.91 / 1.96 / 585 / 177 | 7.22 / 1.50 / 266 / 183 |
+| limit + STOP_MARKET 0.2 % | 6.54 / 1.77 / 855 / 360 | 5.91 / 1.97 / 587 / 177 | 6.24 / 1.54 / 268 / 183 |
+| limit + STOP_MARKET 0.3 % | 6.54 / 1.77 / 856 / 360 | 5.91 / 1.98 / 590 / 177 | 6.26 / 1.54 / 266 / 183 |
+| market stop, +1 ms | 6.58 / 1.74 / 842 / 360 | 5.91 / 1.96 / 584 / 177 | 7.46 / 1.50 / 258 / 183 |
+| limit +1 ms with the code's rules | 5.70 / 2.08 / 982 / 359 | 5.05 / 2.46 / 670 / 176 | 5.19 / 1.72 / 312 / 183 |
+| bound: no stop ever fires | 8.18 / 1.44 / 645 / 356 | 8.40 / 1.50 / 418 / 174 | 8.28 / 1.34 / 227 / 181 |
 
-- **No second leg.** The three distances differ by 19 $ on February - July (3 107 / 3 093 / 3 088); 0.1 % is the best of them and
-  still loses to our market sale of the rest after 100 ms (3 391 $) and equals our own sale (3 116 $). Read once: 812 $ against
-  926 $ (limit +1) and 737 $ (own sale).
-- **The gain needs a fast exchange.** Acting +9 ms the limit stop gives 4 994 $ on the year (own 4 907) and loses on February - July
-  (3 068 against 3 116); tonight's live triggers were +1 ms (314 prints) and +9 ms (storm).
-- **A market stop +1 ms does not pay on the year**: 4 847 against 4 907 $ (fall 8.39 against 8.93 %); it pays on 1.10 - 18.12
-  (804 against 737 $).
-- **With the code's rules** (stop sent behind the entry, rejected if the level is touched before the fill, then our sale; 192 of
-  8 869 lots): 5 336 $ / 7.39 % / 1.96. «Stands and does not fire: our sale waits 60 ms» needs a print the exchange does not act on;
-  the tape has none, so the row cannot price it. The bound where **no** stop ever fires: 4 808 $ / 10.13 % / 1.55.
+- **No second leg.** The three distances differ by 5 $ on February - July (3 151 / 3 146 / 3 150); 0.1 % is the best of them and
+  still loses to our market sale of the rest after 100 ms (3 476 $) and to our own sale (3 272 $). Read once: 850 $ against 990 $
+  (limit +1) and 738 $ (own sale).
+- **The gain needs a fast exchange.** Acting +9 ms the limit stop gives 5 238 $ on the year (own 5 065) and nothing on February -
+  July (3 258 against 3 272); tonight's live triggers were +1 ms (314 prints) and +9 ms (storm).
+- **A market stop +1 ms does not pay on the year**: 4 956 against 5 065 $ (fall 8.39 against 8.93 %); it pays on 1.10 - 18.12
+  (842 against 738 $).
+- **With the code's rules** (stop sent behind the entry, rejected if the level is touched before the fill, then our sale; 144 of
+  9 154 lots): 5 517 $ / 7.39 % / 1.97. «Stands and does not fire: our sale waits 60 ms» needs a print the exchange does not act on;
+  the tape has none, so the row cannot price it. The bound where **no** stop ever fires: 4 910 $ / 10.13 % / 1.54.
 
-### By month of exit (all; long and short in `queue-exact/r3-rows.tsv`)
+### By month of exit (all; long and short of every span in `queue-exact/r3-rows.tsv`)
 
 | month of exit | own sale | limit +1 | limit +9 | + market 0.1 % | market +1 | with the rules |
 |---|---|---|---|---|---|---|
 | 02 | 5.91 / 1.93 / 224 / 87 | 5.25 / 1.90 / 264 / 87 | 5.88 / 1.80 / 210 / 87 | 6.67 / 1.55 / 215 / 87 | 6.49 / 1.54 / 214 / 87 | 5.25 / 1.88 / 270 / 87 |
 | 03 | 6.55 / 2.10 / 276 / 125 | 4.69 / 2.07 / 298 / 125 | 6.32 / 1.97 / 286 / 125 | 6.60 / 1.60 / 242 / 125 | 5.46 / 1.64 / 253 / 125 | 4.69 / 2.10 / 300 / 125 |
 | 04 | 8.77 / 1.83 / 892 / 384 | 7.25 / 1.85 / 946 / 382 | 7.83 / 1.94 / 882 / 383 | 6.80 / 1.77 / 917 / 384 | 6.50 / 1.78 / 930 / 384 | 7.25 / 1.83 / 924 / 382 |
-| 05 | 4.55 / 1.62 / 624 / 154 | 3.87 / 2.09 / 670 / 154 | 6.09 / 1.48 / 618 / 154 | 5.05 / 1.80 / 628 / 154 | 5.05 / 1.74 / 594 / 154 | 4.40 / 1.92 / 644 / 154 |
-| 06 | 7.26 / 1.62 / 741 / 287 | 6.72 / 1.81 / 764 / 287 | 7.33 / 1.67 / 752 / 287 | 5.37 / 1.62 / 703 / 287 | 5.39 / 1.62 / 694 / 287 | 6.72 / 1.77 / 752 / 287 |
-| 07 | 7.10 / 1.83 / 358 / 186 | 6.59 / 2.28 / 449 / 186 | 7.13 / 1.90 / 319 / 186 | 6.57 / 2.02 / 402 / 186 | 6.58 / 2.02 / 403 / 186 | 6.59 / 2.28 / 450 / 186 |
+| 05 | 4.55 / 1.60 / 686 / 160 | 3.11 / 2.11 / 723 / 160 | 6.09 / 1.46 / 677 / 160 | 5.14 / 1.73 / 656 / 160 | 5.14 / 1.68 / 650 / 160 | 3.11 / 2.11 / 723 / 160 |
+| 06 | 6.62 / 1.67 / 802 / 320 | 5.52 / 1.78 / 775 / 320 | 5.78 / 1.68 / 830 / 320 | 5.37 / 1.56 / 692 / 320 | 5.39 / 1.55 / 681 / 320 | 5.52 / 1.78 / 775 / 320 |
+| 07 | 7.10 / 1.86 / 392 / 198 | 6.59 / 2.20 / 470 / 198 | 7.13 / 2.03 / 372 / 198 | 6.57 / 1.98 / 430 / 198 | 6.58 / 1.98 / 430 / 198 | 6.59 / 2.20 / 470 / 198 |
 | 08 | 5.94 / 1.75 / 626 / 256 | 5.88 / 1.72 / 628 / 256 | 5.88 / 1.65 / 592 / 256 | 5.53 / 1.63 / 596 / 256 | 5.49 / 1.67 / 626 / 256 | 5.88 / 1.74 / 634 / 256 |
 | 09 | 8.16 / 1.57 / 242 / 194 | 6.96 / 1.95 / 233 / 189 | 7.07 / 1.65 / 304 / 190 | 8.41 / 1.61 / 135 / 195 | 8.18 / 1.59 / 132 / 195 | 7.08 / 1.95 / 229 / 191 |
 | 10 | 8.87 / 2.41 / 431 / 182 | 5.70 / 2.52 / 510 / 182 | 5.75 / 2.37 / 462 / 178 | 6.39 / 2.21 / 451 / 182 | 6.38 / 2.20 / 448 / 182 | 5.70 / 2.52 / 519 / 182 |
-| 11 | 2.75 / 1.87 / 122 / 63 | 4.77 / 1.92 / 169 / 63 | 2.60 / 2.22 / 193 / 63 | 6.54 / 1.52 / 128 / 64 | 6.58 / 1.51 / 127 / 64 | 4.77 / 1.80 / 162 / 63 |
-| 12 | 5.87 / 1.83 / 370 / 147 | 3.83 / 1.87 / 458 / 146 | 6.03 / 1.99 / 375 / 147 | 4.52 / 1.72 / 432 / 147 | 4.53 / 1.73 / 427 / 147 | 3.83 / 1.85 / 454 / 146 |
+| 11 | 3.62 / 1.76 / 142 / 68 | 3.18 / 2.00 / 207 / 68 | 2.66 / 2.28 / 218 / 68 | 6.54 / 1.59 / 164 / 69 | 6.58 / 1.58 / 163 / 69 | 3.18 / 1.91 / 194 / 68 |
+| 12 | 5.87 / 1.64 / 352 / 162 | 3.83 / 1.78 / 484 / 161 | 6.03 / 1.98 / 404 / 162 | 4.52 / 1.51 / 434 / 162 | 4.53 / 1.52 / 429 / 162 | 3.83 / 1.82 / 480 / 161 |
 
 ### The ten lots that make most of the difference
 
 Raw lot $ (the size as sent, mean of four grids, **no deposit growth and no brake**, so not the $ of the tables). Limit +1 minus own
-sale over the year: **+160 $** on 2 229 sends; the ten largest differences give +27 $, **without them +133 $**. By span (all / the ten
-/ without): February - July +105 / +30 / +75; August - September **-51** / -8 / -43; 1.10 - 18.12 +104 / +64 / +40; after 18.12 +2 /
+sale over the year: **+170 $** on 2 301 sends; the ten largest differences give +28 $, **without them +142 $**. By span (all / the ten
+/ without): February - July +91 / +30 / +61; August - September **-51** / -8 / -43; 1.10 - 18.12 +128 / +93 / +35; after 18.12 +2 /
 +4 / -1.
 
 | send (date, coin, side) | own sale, $ | limit +1, $ | difference, $ |
@@ -88,34 +88,34 @@ sale over the year: **+160 $** on 2 229 sends; the ten largest differences give 
 | 2026-10-29 IDOLUSDT long | -27.03 | -0.39 | 26.64 |
 | 2026-04-05 KOMAUSDT long | -23.56 | 1.56 | 25.12 |
 | 2026-04-05 DUSDT short | 19.60 | -3.26 | -22.86 |
-| 2026-12-10 POWERUSDT long | -20.42 | 0.11 | 20.53 |
 | 2026-10-11 BTWUSDT long | 14.49 | -4.93 | -19.42 |
 | 2026-07-01 ESPORTSUSDT long | -15.15 | 3.41 | 18.57 |
 | 2026-09-13 LSKUSDT short | -23.36 | -4.93 | 18.43 |
+| 2026-12-14 FIGHTUSDT short | -23.24 | -4.92 | 18.31 |
+| 2026-12-10 POWERUSDT long | -17.07 | 0.20 | 17.28 |
 | 2026-06-29 THEUSDT long | 11.53 | -4.93 | -16.45 |
-| 2026-09-23 TAKEUSDT long | -12.12 | 2.23 | 14.34 |
 
 ### Doors, entries and checks
 
 - Door: 4 ms while the coin has at most 294 prints in (t - 10, t], 11 ms above; taken at every send (entry, our sale, the limit's
   rest, the cancel). 37 % of the signals (2 482 of 6 776) are crowded.
 - Entry: a calm signal takes the engine's stored 4 ms fill; a crowded one the engine's 11 ms fill of the exact pass (February -
-  April, October), in the other months the fill of the prints model sent 11 ms (as the critic took them). **Check of that stand-in**
-  on the four exact months:
+  July, October, November, 1 - 18 December), in August, September and after 18 December the fill of the prints model sent 11 ms (as
+  the critic took them). **Check of that stand-in** on the nine exact months:
 
-| stand-in check, Feb - Apr + Oct | own sale | limit +1 | limit +9 | market +1 | with the rules |
+| stand-in check, February - July + 1.10 - 18.12 | own sale | limit +1 | limit +9 | market +1 | with the rules |
 |---|---|---|---|---|---|
-| engine fills, 11 ms by the exact pass | 8.93 / 2.01 / 1 824 / 778 | 7.25 / 2.04 / 2 018 / 776 | 7.83 / 2.02 / 1 840 / 772 | 7.43 / 1.82 / 1 844 / 778 | 7.25 / 2.03 / 2 013 / 776 |
-| engine calm fills, 11 ms by the model | 8.87 / 2.00 / 1 912 / 693 | 6.98 / 2.06 / 2 110 / 696 | 7.78 / 1.95 / 1 821 / 692 | 7.21 / 1.82 / 1 908 / 698 | 7.90 / 1.98 / 2 004 / 696 |
+| engine fills, 11 ms by the exact pass | 8.93 / 1.84 / 4 011 / 1 634 | 7.25 / 1.98 / 4 466 / 1 632 | 7.83 / 1.91 / 4 164 / 1 628 | 7.48 / 1.72 / 4 001 / 1 635 | 7.25 / 1.97 / 4 444 / 1 632 |
+| engine calm fills, 11 ms by the model | 8.87 / 1.84 / 3 940 / 1 477 | 6.98 / 2.01 / 4 409 / 1 481 | 7.78 / 1.85 / 3 900 / 1 476 | 7.52 / 1.76 / 3 956 / 1 484 | 7.90 / 1.94 / 4 196 / 1 481 |
 
-  The stand-in adds about 5 % to the $ and moves limit +1 minus own sale by 4 $ (194 against 198 $). The prints model alone over the
-  year gives the same sign (own 4 877, limit +1 5 253 $; `r3-rows.tsv`, set `m`).
+  The stand-in moves the $ by 1 - 6 % and limit +1 minus own sale by 14 $ (469 against 455). The prints model alone over the year
+  gives the same sign (own 4 877, limit +1 5 253 $; `r3-rows.tsv`, set `m`).
 - Controls: at 4 and 11 ms entry and a fixed 8 ms exit the reader's lots equal `xstop s1`'s stored tables line for line (all months
   to 18 December); its own-sale code at a fixed 8 ms equals the shared exits on all 15 910 lots. Every engine lot found its stick;
   the stop share taken from the order's price is within 2 % of the engine's on 11 115 of 11 119 lots.
 - What is model here: a market sale takes the first taker print from its arrival (no book walk); the exchange's stop fires on the
   touching print of the tape and stands from the fill (rules row: from the entry's arrival); one closing order a lot, not the code's
-  two; the limit at the level is filled by prints a whole step past it. Nothing of the own stop has run on the exchange.
+  two; the limit at the level is filled by prints a whole step past it. Nothing of the own stop's money has run on the exchange.
 - Not counted: how often a storm of tonight's kind stood in the year (not asked); the run on real fills.
 - Reader `looks/src/bin/xdoor.rs`, chain `tools/p42/tk1129/queue-exact-door.sh`, server `/root/tk1129-xq2/door`.
 
