@@ -11,9 +11,7 @@
 //!
 //! Each stop's stamps make one line of the record ([`OwnShot`]) when it ends.
 
-use alpha_bot::types::{
-    Act, Answer, Ns, Order, OrderId, OwnStop, Px, Qty, Said, Side, NS_IN_MS,
-};
+use alpha_bot::types::{Act, Answer, Ns, Order, OrderId, OwnStop, Px, Qty, Said, Side, NS_IN_MS};
 use alpha_bot_net::clock::now_ns;
 use alpha_bot_wire::{recover, AlgoState, ClientId};
 
@@ -233,11 +231,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             _ => return,
         };
         self.account.news += 1;
-        self.answer(Answer {
-            id,
-            stamp_ms,
-            said,
-        });
+        self.answer(Answer { id, stamp_ms, said });
     }
 
     /// The exchange's answer to a stop's `POST` or `DELETE`; `status` 0 = none came, a 5xx says nothing of the order.
@@ -304,8 +298,8 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
 
     /// An own stop on the exchange's list: one of a dead run, or of an order the book has ended, is cancelled.
     pub(crate) fn own_listed(&mut self, client: ClientId, now: Ns) {
-        let alive = client.start == self.writer.start()
-            && self.own.row(client.n).is_some_and(|r| !r.dead);
+        let alive =
+            client.start == self.writer.start() && self.own.row(client.n).is_some_and(|r| !r.dead);
         let known = self.own.orphans.iter().flatten();
         if alive || known.into_iter().any(|o| o.client == client) {
             return;
@@ -416,12 +410,7 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
 
 impl<M: Maker, P: Pulse> Desk<M, P> {
     /// `Err` = why it did not go, and the code the core is told.
-    fn own_place(
-        &mut self,
-        o: &Order,
-        act: &Act,
-        now: Tick,
-    ) -> Result<(), (&'static str, i32)> {
+    fn own_place(&mut self, o: &Order, act: &Act, now: Tick) -> Result<(), (&'static str, i32)> {
         let kind = self.own.kind.ok_or(("own stop is off", BLOCKED))?;
         if !self.ours(o.coin, o.side) {
             return Err(("no entry to cover", BLOCKED));

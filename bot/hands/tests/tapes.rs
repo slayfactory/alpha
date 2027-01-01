@@ -3806,8 +3806,5 @@ fn without_the_setting_no_own_stop_leaves() {
     h.act(&own_order(entry + 1, 1));
     h.step(30);
     assert!(own_said(&h, true).is_empty());
-    assert_eq!(
-        own_answers(&h, entry + 1),
-        [Said::Rejected { code: 0 }]
-    );
+    assert_eq!(own_answers(&h, entry + 1), [Said::Rejected { code: 0 }]);
 }

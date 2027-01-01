@@ -524,9 +524,7 @@ impl Hearer {
         sink: &mut impl FnMut(Heard<'a>),
     ) -> Option<()> {
         let caid = o.get(b"caid").and_then(Val::text);
-        let own = caid
-            .and_then(ClientId::read)
-            .and_then(|c| self.order_of(c));
+        let own = caid.and_then(ClientId::read).and_then(|c| self.order_of(c));
         if let Some(id) = own {
             return self.own_stop_event(id, top, o, sink);
         }

@@ -13,9 +13,7 @@ mod made_key;
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::{Bot, Settings};
 use alpha_bot::size::Risk;
-use alpha_bot::types::{
-    Act, Coin, Kind, Note, Out, OwnStop, Px, Qty, Side, Timed, E8, NS_IN_MS,
-};
+use alpha_bot::types::{Act, Coin, Kind, Note, Out, OwnStop, Px, Qty, Side, Timed, E8, NS_IN_MS};
 use alpha_bot_guard::{Answer, Guard, Lane, Rest, Said};
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::{Beat, Pulse, Reply};
