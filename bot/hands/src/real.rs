@@ -98,11 +98,17 @@ impl Rest {
             if give.send(made).is_err() {
                 return;
             }
+            // after its word is given: the next of its key is answered after it
+            if let Want::Rest { key, .. } = want {
+                self.queue().lane.done(key);
+                self.wake.notify_all();
+            }
         }
     }
 }
 
-/// Connections are made by one thread, lists asked by another, what rests sent by a third: none waits behind another.
+/// Connections are made by one thread, lists asked by another, what rests sent by [`lane::CONNECTIONS`] more: none waits
+/// behind another.
 pub struct Maker {
     connect: SyncSender<Want>,
     lists: SyncSender<Want>,
@@ -142,10 +148,13 @@ impl Maker {
             })?;
         }
         let rest = Arc::new(Rest::default());
-        let serving = rest.clone();
-        thread::Builder::new()
-            .name("bot-rest".into())
-            .spawn(move || serving.serve(&hosts, &header, &give))?;
+        for i in 0..lane::CONNECTIONS {
+            let (serving, hosts, header, give) =
+                (rest.clone(), hosts.clone(), header.clone(), give.clone());
+            thread::Builder::new()
+                .name(format!("bot-rest-{i}"))
+                .spawn(move || serving.serve(&hosts, &header, &give))?;
+        }
         Ok(Maker {
             connect,
             lists,
