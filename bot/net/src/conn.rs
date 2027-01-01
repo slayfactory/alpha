@@ -11,7 +11,7 @@ use rustls::pki_types::ServerName;
 use rustls::unbuffered::{ConnectionState, UnbufferedStatus};
 use rustls::{ClientConfig, ProtocolVersion};
 use std::io;
-use std::net::TcpStream;
+use std::net::{SocketAddr, TcpStream};
 use std::os::fd::{AsRawFd, RawFd};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -227,6 +227,17 @@ impl Conn {
         stamps: bool,
     ) -> io::Result<Conn> {
         let addr = crate::addr::of(host, port)?;
+        Conn::open_at(addr, host, path, config, stamps)
+    }
+
+    /// [`Conn::open`] to an address the caller has chosen.
+    pub fn open_at(
+        addr: SocketAddr,
+        host: &str,
+        path: &str,
+        config: Arc<ClientConfig>,
+        stamps: bool,
+    ) -> io::Result<Conn> {
         let sock = TcpStream::connect_timeout(&addr, Duration::from_secs(10))?;
         sock.set_nodelay(true)?;
         if stamps {
