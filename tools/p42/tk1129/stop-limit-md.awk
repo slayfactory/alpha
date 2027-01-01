@@ -1,4 +1,4 @@
-# glue: the Round 2 tables of kb/task/TK-1129/stop-limit.md from rows-r2.tsv and cmp.tsv
+# Glue (nothing rests on it: it only runs the Rust readers or lays out their rows): the Round 2 tables of kb/task/TK-1129/stop-limit.md from rows-r2.tsv and cmp.tsv
 FNR==1{file++}
 file==1 && FNR>1 { c[$1" "$2" "$3]=sprintf("%.1f / %.2f / %.0f / %d",$6,$7,$5,$4); next }
 file==2 { q[$1" "$2]=sprintf("%.0f \\| %.0f \\| %.2f%s",$7,$8,$9,($10?" *":"")); next }

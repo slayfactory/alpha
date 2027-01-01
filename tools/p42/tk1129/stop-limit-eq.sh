@@ -1,5 +1,5 @@
 #!/bin/bash
-# glue: equal-fall bisection of one arm on one span (r2.sh row/got), every step kept in eq-steps/
+# Glue (nothing rests on it: it only runs the Rust readers or lays out their rows): equal-fall bisection of one arm on one span (r2.sh row/got), every step kept in eq-steps/
 set -euo pipefail
 export LC_ALL=C
 cd /root/tk1129-stop

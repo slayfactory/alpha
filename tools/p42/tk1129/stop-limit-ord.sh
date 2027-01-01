@@ -1,5 +1,5 @@
 #!/bin/bash
-# glue: the ordinary order with every size x K (K > 1) - what fall and $ it has
+# Glue (nothing rests on it: it only runs the Rust readers or lays out their rows): the ordinary order with every size x K (K > 1) - what fall and $ it has
 set -euo pipefail
 export LC_ALL=C
 cd /root/tk1129-stop

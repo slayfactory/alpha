@@ -21,6 +21,8 @@ use alpha::wickwalk::num::f64_from_i64;
 use alpha_rows::table::{Lot, Sends, Stream, Table};
 use anyhow::{bail, Context, Result};
 
+#[path = "../xjoin.rs"]
+mod xjoin;
 #[path = "../xrobot.rs"]
 mod xrobot;
 #[path = "../xsplit.rs"]
@@ -927,6 +929,8 @@ fn main() -> Result<()> {
         Some((word, rest)) if word == "sum" => sum(rest),
         Some((word, rest)) if word == "split" => xsplit::split(rest),
         Some((word, rest)) if word == "scale" => xsplit::scale(rest),
+        Some((word, rest)) if word == "join" => xjoin::join(rest),
+        Some((word, rest)) if word == "ratio" => xjoin::ratio(rest),
         _ => bail!("xstop s1|s2|sum ..."),
     }
 }

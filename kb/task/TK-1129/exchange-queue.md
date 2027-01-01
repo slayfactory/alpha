@@ -21,6 +21,12 @@ equals the (8,8) row by construction.
 | **(11,8) low** | 7.43 / 1.68 / 2 042 (1 148 lots) | 7.66 / 1.59 / 3 014 |
 | (11,8) high | 10.88 / 1.77 / 3 628 | 12.45 / 1.66 / 5 341 |
 
+The year of version 4 by one delay for entry and exit (the same stored lots; also `../TK-1125/print-by-print.md`):
+
+| delay, ms | 3 | 4 | 6 | 8 |
+|---|---|---|---|---|
+| fall % / risk-reward / $ | 6.06 / 2.05 / 8 345 | 7.17 / 1.99 / 7 151 | 8.34 / 1.89 / 5 228 | 10.88 / 1.77 / 3 628 |
+
 The control repeats `queues.md` § 3 to the dollar. Rows: `exchange-queue/rows.tsv`, `tools/p42/tk1129/exchange-queue.rows`.
 
 Months, version 4, fall % / risk-reward / $:
@@ -526,7 +532,7 @@ fast) +1 651 $, and rests on the middle third waiting as little as a quiet one, 
 **One exit model (no book) in every row of these tables**, so they do not compare with sections 2 and 3. (a) = the sticks whose
 version 4 send was crowded (1 529): known only after the limit would have been placed, **so (a) is not a row anyone can trade**.
 (b) = the sticks crowded at the 4 % print, by the same cut: known when the limit is placed. The earlier sends: not counted (the
-page `queue-exact.md` has no row of them).
+page `queue-exact.md`, on branch `t3/tk1129-queue-exact` and not on master, has no row of them).
 
 **(b) crowded at the 4 % print**
 

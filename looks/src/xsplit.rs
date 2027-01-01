@@ -24,7 +24,7 @@ struct At {
     prints: usize,
 }
 
-fn tables(dir: &str) -> Result<Vec<Table>> {
+pub(crate) fn tables(dir: &str) -> Result<Vec<Table>> {
     let mut paths: Vec<PathBuf> = std::fs::read_dir(dir)
         .with_context(|| dir.to_owned())?
         .map(|e| e.map(|e| e.path()))
