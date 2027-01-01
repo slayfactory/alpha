@@ -171,6 +171,50 @@ under that price, about at the bottom the price comes back to.
 | 11 | 3.01 / 2.06 / 443 | 4.02 / 1.15 / -8 | 2.15 / 1.20 / 11 |
 | 12 | 6.79 / 1.59 / 425 | 19.14 / 1.11 / -92 | 12.84 / 1.17 / -58 |
 
+### H-649: a post-only limit at the 5 % level, sent when the fall reaches 4 %
+
+**Makes money, less than version 4 with today's wait in the upper reading: 4 052 $ at 4 ms, 1 811 $ at 11 ms**, against
+2 556 ... 5 091 $ for (11,8) and 8 007 for (4,8); fall 9.4 | 15.1 % against 7.6 ... 9.4. Arrival F ms after the 4 % print; refused if the last
+print has already reached the level; stands 1 s, filled by 7.1; stop a quarter of the stick as it is at the fill, 5 $ at risk,
+maker entry. 13 086 falls of 4 % (one a coin and side a minute); filled 4 395 (F = 4) | 3 498 (11); refused 1 538 | 1 846.
+
+**Flying** = the fill price is more than 1 % above the stick's final end (the furthest price before 2 % back, 60 s at most): known
+only afterwards, so the two halves below are a diagnosis, not a row anyone can trade. Each half has its own brake: they do not add.
+
+| | all | long | short | lots | won % |
+|---|---|---|---|---|---|
+| F = 4 | 9.43 / 1.63 / 4 052 | 15.40 / 1.57 / 2 423 | 11.10 / 1.72 / 1 628 | 4316 | 50 |
+| F = 4, at the end | 5.44 / 2.10 / 10 400 | 6.97 / 1.93 / 6 170 | 4.51 / 2.31 / 4 230 | 2257 | 72 |
+| F = 4, **flying** | 244.26 / 0.98 / -1 220 | 142.0 / 0.95 / -710 | 102.2 / 1.04 / -510 | 2085 | 26 |
+| F = 11 | 15.10 / 1.54 / 1 811 | 13.61 / 1.48 / 1 069 | 10.26 / 1.62 / 742 | 3437 | 48 |
+| F = 11, at the end | 4.38 / 2.16 / 7 329 | 4.38 / 2.00 / 4 192 | 4.43 / 2.36 / 3 137 | 1491 | 76 |
+| F = 11, **flying** | 224.78 / 1.00 / -1 123 | 128.4 / 0.98 / -640 | 96.7 / 1.05 / -482 | 1963 | 26 |
+
+**His rule is broken in about half the fills: 2 085 of 4 395 (47 %) at 4 ms, 1 963 of 3 498 (56 %) at 11 ms are flying, and they
+take -1 220 | -1 123 $.** What works: a limit already in the book meets the stick without a queue, and the fills at the end of the
+stick win 72 - 76 %. Why it does not win: a resting order cannot know whether the stick has ended.
+
+| month | version 4 (8,8) | version 4 (11,8) low | F = 4 | F = 11 |
+|---|---|---|---|---|
+| 02 | 6.25 / 1.79 / 194 | 3.06 / 1.89 / 170 | 7.36 / 1.64 / 110 | 9.50 / 1.31 / -29 |
+| 03 | 7.09 / 1.68 / 225 | 7.55 / 1.34 / 34 | 8.44 / 1.90 / 283 | 8.57 / 1.75 / 132 |
+| 04 | 8.01 / 1.76 / 958 | 6.02 / 1.71 / 495 | 9.43 / 1.58 / 612 | 10.45 / 1.40 / 338 |
+| 05 | 5.87 / 1.67 / 677 | 4.25 / 1.56 / 246 | 6.49 / 1.39 / 515 | 7.27 / 1.42 / 277 |
+| 06 | 9.44 / 1.55 / 769 | 7.31 / 1.48 / 284 | 8.83 / 1.54 / 775 | 8.76 / 1.45 / 319 |
+| 07 | 8.26 / 1.77 / 318 | 7.18 / 1.67 / 90 | 7.67 / 1.45 / 248 | 7.17 / 1.42 / 131 |
+| 08 | 6.38 / 1.90 / 633 | 6.06 / 2.03 / 438 | 8.03 / 1.60 / 327 | 7.83 / 1.68 / 254 |
+| 09 | 7.92 / 1.91 / 330 | 4.81 / 1.72 / 323 | 8.25 / 1.43 / 63 | 9.20 / 1.42 / -12 |
+| 10 | 8.07 / 2.19 / 429 | 4.97 / 2.14 / 285 | 6.48 / 1.93 / 726 | 5.94 / 1.65 / 351 |
+| 11 | 4.62 / 1.71 / 267 | 2.30 / 1.72 / 80 | 4.43 / 1.72 / 289 | 7.69 / 1.52 / 69 |
+| 12 | 7.02 / 1.50 / 290 | 6.47 / 1.50 / 110 | 9.31 / 1.48 / 104 | 12.95 / 1.17 / -20 |
+
+**Not checked:** no second reader; the exit model has no book; H-650's turning on (first print at the level) and its 1 s life are
+our reading of the exchange's order, its page not opened; H-649's refusal is judged by the last print, not the quotes (spec 6.3).
+Data: `exchange-queue/entries.tsv`, `entries-full.tsv`, `entries-count.tsv`; glue `tools/p42/tk1129/xent.sh` (srv, 22 min).
+
+**Next:** on February - July only, count whether anything known at the fill (the speed of the fall from 4 % to the level, the
+prints in it) tells a flying fill from one at the end in H-649; H-650 is not worth another cell as it is.
+
 ## How
 
 srv `/root/tk1129-xq`, no engine pass, engine lock not taken. `tools/p42/tk1129/exchange-queue*.sh` + `.rows`:
