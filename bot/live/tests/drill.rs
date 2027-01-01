@@ -16,7 +16,7 @@ use alpha_bot_hands::state::State;
 use alpha_bot_hands::{Hands, Tick, Told};
 use alpha_bot_live::drill::{Around, Clock, Drill, Plan, Record, Tap};
 use alpha_bot_live::live::Waited;
-use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol, Writer};
+use alpha_bot_wire::{recover, Account, Coins, Contract, Symbol, Writer};
 use fake::Exchange;
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -426,6 +426,7 @@ fn drill_with<P: Pulse>(w: Rc<World>, pulse: P, leave: bool) -> Ran {
     let clock: Clock = Rc::new(move || at.now.get());
     let record = Record::new(None, clock.clone(), made_key::api_key());
     let maker = FakeMaker {
+        signer: None,
         w: w.clone(),
         asked: VecDeque::new(),
     };
@@ -578,6 +579,7 @@ fn a_lot_left_open_is_told_to_the_next_start_with() {
     };
     let w = r.w;
     let maker = FakeMaker {
+        signer: None,
         w: w.clone(),
         asked: VecDeque::new(),
     };

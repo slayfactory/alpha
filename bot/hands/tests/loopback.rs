@@ -339,11 +339,12 @@ fn an_order_leaves_from_the_deciding_thread_without_an_allocation_with() {
     took.sort_unstable();
     let at = |q: usize| took[(took.len() - 1) * q / 100] as f64 / 1_000.0;
     println!(
-        "frame to the order's bytes written, us: p50 {:.0} p99 {:.0} max {:.0} (n {})",
+        "frame to the order's bytes written, us: p50 {:.0} p99 {:.0} max {:.0} (n {}, HMAC {})",
         at(50),
         at(99),
         at(100),
-        took.len()
+        took.len(),
+        made_key::hmac()
     );
 }
 
