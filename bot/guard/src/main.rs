@@ -2,12 +2,13 @@
 //! lets it hold. The key file is named by `ALPHA_BINANCE_KEY_FILE`. It says what it does on stderr. It asks the real exchange;
 //! `--rest HOST:PORT --root-cert FILE` are a made one's, refused without `--made-exchange`.
 
+use std::fs::{File, TryLockError};
 use std::io;
 use std::os::unix::net::UnixDatagram;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use alpha_bot::types::{Ns, Usd, E8};
 use alpha_bot_guard::{serve, Guard, Https, Mark};
@@ -74,18 +75,39 @@ fn flags(mut args: impl Iterator<Item = String>) -> Result<(bool, To), String> {
     Ok((clear, To { host, port, tls }))
 }
 
-/// Two guards on one socket would leave one deaf, and a deaf one sells a living bot's lot. A socket's file with nobody behind
-/// it refuses the connection.
-fn alone(path: &std::path::Path) -> io::Result<()> {
-    if UnixDatagram::unbound()?.connect(path).is_ok() {
-        let what = "another guard answers on this socket: this one is not started";
-        return Err(io::Error::new(io::ErrorKind::AddrInUse, what));
+/// How long a dying guard is given to let go before this one refuses.
+const LET_GO: Duration = Duration::from_secs(1);
+
+/// One guard for a mark and a socket: two would leave one deaf, and a deaf one sells a living bot's lot. The lock beside the
+/// mark is the kernel's, freed at its holder's death; a dead socket's file refuses the connection and hinders nobody. Both are
+/// tried for [`LET_GO`]: a guard killed in the same instant still holds them. Kept as long as the process lives.
+fn alone(socket: &std::path::Path, mark: &std::path::Path) -> io::Result<File> {
+    let mut name = mark.as_os_str().to_owned();
+    name.push(".lock");
+    let lock = File::options().create(true).append(true).open(name)?;
+    let until = Instant::now() + LET_GO;
+    let mut held = false;
+    loop {
+        held = held
+            || match lock.try_lock() {
+                Ok(()) => true,
+                Err(TryLockError::WouldBlock) => false,
+                Err(TryLockError::Error(e)) => return Err(e),
+            };
+        if held && UnixDatagram::unbound()?.connect(socket).is_err() {
+            return Ok(lock);
+        }
+        if Instant::now() >= until {
+            let what =
+                "another guard answers on this socket or holds the mark: this one is not started";
+            return Err(io::Error::new(io::ErrorKind::AddrInUse, what));
+        }
+        std::thread::sleep(Duration::from_millis(10));
     }
-    Ok(())
 }
 
 fn run(path: PathBuf, mark: PathBuf, room: Usd, clear: bool, to: To) -> io::Result<()> {
-    alone(&path)?;
+    let _only = alone(&path, &mark)?;
     let account = keys::from_env()?;
     let header = format!(
         "{KEY_HEADER}: {}\r\n",
@@ -143,19 +165,65 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
 
+    /// A directory of its own with the socket's and the mark's names.
+    fn place(name: &str) -> (PathBuf, PathBuf) {
+        let dir = std::env::temp_dir().join(format!("guard-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        (dir.join("g.sock"), dir.join("mark"))
+    }
+
     #[test]
     fn a_second_guard_is_not_started_while_the_first_answers() {
-        let path = std::env::temp_dir().join(format!("guard-alone-{}.sock", std::process::id()));
-        let _ = std::fs::remove_file(&path);
-        assert!(alone(&path).is_ok(), "no file");
-        let first = UnixDatagram::bind(&path).unwrap();
+        let (path, mark) = place("alone");
+        let first = alone(&path, &mark).expect("no file");
+        let socket = UnixDatagram::bind(&path).unwrap();
         assert_eq!(
-            alone(&path).map_err(|e| e.kind()),
+            alone(&path, &mark).map(|_| ()).map_err(|e| e.kind()),
             Err(io::ErrorKind::AddrInUse)
         );
-        drop(first);
-        assert!(alone(&path).is_ok(), "the file of a dead one");
-        let _ = std::fs::remove_file(&path);
+        // a socket that answers under another mark is a guard too
+        let other = mark.with_extension("other");
+        assert!(alone(&path, &other).is_err());
+        drop((first, socket));
+        assert!(alone(&path, &mark).is_ok(), "the file of a dead one");
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn an_old_guard_dying_in_the_same_instant_is_waited_for() {
+        let (path, mark) = place("dying");
+        let first = alone(&path, &mark).unwrap();
+        let socket = UnixDatagram::bind(&path).unwrap();
+        let dies = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            drop((first, socket));
+        });
+        assert!(alone(&path, &mark).is_ok());
+        dies.join().unwrap();
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn of_two_started_in_the_same_instant_exactly_one_lives() {
+        let (path, mark) = place("twins");
+        for round in 0..3 {
+            let gate = std::sync::Barrier::new(2);
+            let start = || {
+                gate.wait();
+                let lock = alone(&path, &mark).ok()?;
+                // as `run` does, after the key is read
+                std::thread::sleep(Duration::from_millis(20));
+                let _ = std::fs::remove_file(&path);
+                Some((lock, UnixDatagram::bind(&path).unwrap()))
+            };
+            let lived = std::thread::scope(|s| {
+                let both = [s.spawn(start), s.spawn(start)];
+                both.map(|t| t.join().unwrap())
+            });
+            assert_eq!(lived.iter().flatten().count(), 1, "round {round}");
+        }
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
     #[test]

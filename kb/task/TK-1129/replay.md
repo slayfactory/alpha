@@ -72,7 +72,7 @@ On srv: `bash bot/replay/day.sh <alpha-bot-replay> DATE` (env `REC` = the record
 |---|---|---|---|
 | `send`: coin, side, stamp, `extreme` | the send | our replay's send: coin, side, ms, **extreme with extreme** (`ext:`); an engine send our replay lacks: the order's price made from that extreme | unexplained |
 | the send itself, made | equal | 16A.5: the open lots of **our replay** (of the sends the bot made) + the order ≤ 500 $; `live.txt` prints «room tried N times: M sent over it» | unexplained |
-| `rows-`: the order's price of a send | equal | our replay's order price; one step off = named «today's tick, one step» only where the row's `step` differs from ours **and** its price is `toward_extreme(extreme, its step)` | unexplained; no `send` row of the send = unexplained |
+| `rows-`: the order's price of a send | equal | our replay's order price. With the day's tick file the price must be `toward_extreme(extreme, tick)`, however near ours; one step off and so = named «today's tick, one step». Without the file: named only where the row's `step` differs from ours and its price is `toward_extreme(extreme, its step)`. The file itself is held to the store's prints of the day (a print off its grid = unexplained; a finer tick than the exchange's is not seen) | unexplained; no `send` row of the send = unexplained; a day with no file says so in its line of the total |
 | `Sized`: size of 8.1 | equal | our replay's size (7 and 13 for the engine) | unexplained |
 | `Sized`: sent $ (`--money [--order-usd N]`; `day.sh` always passes `--money`) | equal | the size of 8.1, or the flat order; no line = unexplained | unexplained |
 | refused `NoRoom` | named | the open lots of **our replay** (of the sends the bot made) + the order > 500 $ | unexplained |

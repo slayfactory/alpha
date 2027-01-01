@@ -576,7 +576,8 @@ fn held_rows_are_printed_and_a_tick_that_is_not_the_exchanges_is_unexplained() {
     };
     assert_eq!(got(""), 0);
     assert_eq!(got("AUSDT\t1000\n"), 0);
-    assert_eq!(got("AUSDT\t150000\n"), 1);
+    // the record's rows name the 80 % step, not the tick: the price alone says which tick it was rounded by
+    assert_eq!(got("AUSDT\t1000000\n"), 1);
 
     let mut r = Record::read(&[sends], &[events], &[]).unwrap();
     let mut no = row(RowKind::Held, "AUSDT", at);
@@ -585,4 +586,80 @@ fn held_rows_are_printed_and_a_tick_that_is_not_the_exchanges_is_unexplained() {
     let said = r.held_text(DAY);
     assert!(said.starts_with("held by the program: 1\n"), "{said}");
     assert!(said.contains("AUSDT") && said.contains("NoBook"), "{said}");
+}
+
+/// A store whose every coin holds a print at `0`, or none off the tick's grid with `0`.
+struct Off(i64);
+
+impl Tape for Off {
+    fn off_tick(&mut self, _: &str, _: i64, _: i64) -> Option<i64> {
+        Some(self.0)
+    }
+    fn range(&mut self, _: &str, _: i64, _: i64) -> Option<(i64, i64)> {
+        None
+    }
+    fn whole_before(&mut self, _: &str, _: i64) -> Option<bool> {
+        None
+    }
+    fn first_from(&mut self, _: &str, _: i64) -> Option<i64> {
+        None
+    }
+}
+
+/// A program that rounds by the replay's own step while the exchange's tick of the day is another: its price is ours, and wrong.
+#[test]
+fn a_price_by_our_step_and_not_by_the_saved_tick_is_unexplained() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let mut sent = send("AUSDT", at);
+    sent.price = toward_extreme(Side::Long, 2 * E8, sent.step);
+    let table = [sent];
+    let (sends, events, rows) = made(&table, DAY, NONE);
+    let got = |ticks: &str| {
+        let mut r = Record::read(
+            std::slice::from_ref(&sends),
+            std::slice::from_ref(&events),
+            std::slice::from_ref(&rows),
+        )
+        .unwrap();
+        r.ticks(ticks).unwrap();
+        compare_replay(&table, &r, DAY, &mut NoTape, None).unexplained()
+    };
+    assert_eq!(got("AUSDT\t1000\n"), 0);
+    assert_eq!(got("AUSDT\t1000000\n"), 1);
+}
+
+#[test]
+fn a_day_with_no_tick_file_is_said_in_its_line_of_the_total() {
+    let mut record = read(&table(), NONE);
+    let start = with_start("", DAY * DAY_MS, "made", "the first").unwrap();
+    let count = |record: &Record| {
+        let replay = compare_replay(&table(), record, DAY, &mut NoTape, None);
+        let engine = compare_engine(&table()[..16], &table(), record, &mut NoTape, None);
+        let lines = count_lines("2027-01-02", DAY * DAY_MS, record, &engine, &replay);
+        let text = with_day(&start, "2027-01-02", DAY * DAY_MS, lines);
+        total(&text, &all_named()).unwrap()
+    };
+    let said = count(&record);
+    assert!(
+        said.contains("16 counted, 0 of 16 sends not listened to (0 %), NO TICK FILE"),
+        "{said}"
+    );
+    assert!(said.contains("days with no tick file: 1"), "{said}");
+    record.ticks("AUSDT\t1000\nBUSDT\t1000\n").unwrap();
+    let said = count(&record);
+    assert!(!said.contains("TICK FILE"), "{said}");
+}
+
+#[test]
+fn a_saved_tick_coarser_than_the_days_prints_is_unexplained() {
+    let mut record = read(&table(), NONE);
+    record.ticks("CUSDT\t1000\n").unwrap();
+    let out = compare_replay(&table(), &record, DAY, &mut Off(0), None);
+    assert_eq!(out.unexplained(), 0);
+    assert!(out.text("replay").contains("1 coins saved, 1 held"));
+    let out = compare_replay(&table(), &record, DAY, &mut Off(2 * E8 + 500), None);
+    assert_eq!(out.unexplained(), 1, "{}", out.text("replay"));
+    assert!(out.text("replay").contains("CUSDT saved tick"));
+    let lines = count_lines("2027-01-02", DAY * DAY_MS, &record, &out, &out);
+    assert_eq!(lines[0].split('\t').nth(9), Some("1"), "{lines:?}");
 }
