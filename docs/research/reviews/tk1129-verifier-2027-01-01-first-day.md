@@ -106,6 +106,8 @@ Not checked: the live form with real orders; the census of the old builds by ano
 2. **The code:** against `origin/master` (inside this head) `bot/` differs in `grid.rs`, `live.rs` and `live/tests.rs` of `bot/replay` only, and they are byte for byte those of `3481010ee`. Nothing in `src/`, `tools/`, `.claude/` or the manifests.
 3. **`В-408.md`:** both sentences of his are verbatim, held against the thread's own messages (10:11:09 and 10:12:01 UTC), and so are the two quotes of the question he answered; «Our reading» is marked «ours, not his». **`tokyo.md`:** no secret: an address, user names, a profile's name and the path of the private key, not its text. `kb.py check` on this head: no broken link of its own.
 
+**To know before landing:** GitHub shows this repository as PUBLIC, and the branch is pushed already. So `tokyo.md` tells anyone the address of the machine that will hold the key, its user names, where the private key lies and that the road in is srv. No secret, and the address of srv is public the same way, but srv is now the one door to the money. Whether the repository stays open is the owner's to say.
+
 Small, for the next commit, none holds the landing:
 - The card still waits for «100 $ on the account's futures wallet»; he wrote «деньги на тестовый ключ перевел» at 10:30 UTC. Only the key is open.
 - The card's «Next» 2 still counts 100 sends and 5 still asks «whether (a) may be one day»; В-408 answers both. `launch.md` § 5 (a) says 100 as well: one line there with В-408.
