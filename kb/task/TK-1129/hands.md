@@ -205,6 +205,13 @@ worlds on srv, no request to the exchange; seven tapes, each red on `c14eefff9` 
 - A refused first question of an order connection waits the longer of 1 s and the hold of `-1003`.
 - The drill's step (ix-b): the long's stop is cancelled and sent again under its old number; the line says the exchange's code and
   what the hands did (`-4509` is asked once more). Made exchange only: the real code is read in the drill.
+- A list (`GET`) is signed as it leaves, its time moved by the wait: behind a dead kept connection it left seconds late and was
+  refused. A refusal names the list and the exchange's code.
+- The state file is written only once the account is known to be ours; a refused start, or one that heard nothing, leaves it.
+- Sold while no bot listened: every trade since the state's mark is looked for among the sales counted (the account's commission
+  rows). One that is none of them (a lot the state does not know) is said with `ALARM` and the mark stays before it, so the start
+  stops there (`--accept-newer-trades` takes it; its result is in no brake).
+- A contract not on a crypto coin raises no margin-mode alarm.
 
 | walk (700 entries, seeds n, 1n, 2n; sound list) | spells bare over 2 s, master `065f22f7a` → now | longest, s | entries shut, % |
 |---|---|---|---|
