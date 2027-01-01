@@ -3,6 +3,8 @@
 //! closed. Orders go by the hands (`bot/hands`) as the bot sends them: there is no second road to the exchange. What the drill asks
 //! beside them are lists and settings, all `GET`s. Every message of the exchange and every request (keys left out) goes to a file.
 
+pub mod probe;
+
 use crate::address::Address;
 use crate::http::Client;
 use crate::parse::fixed;

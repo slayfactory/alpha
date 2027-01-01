@@ -3,7 +3,8 @@
 //! [--hold-ms N] [--no-old-step] [--feed-only] [--settings FILE]`. Live: `--live --settings FILE --key FILE`, the acts to the exchange by `bot/hands`;
 //! `kb/task/TK-1129/join.md`. `prepare --settings FILE --key FILE` sets hedge mode, cross and 10x and sends no order;
 //! `drill --settings FILE --key FILE --coin SYMBOL [--dir DIR] [--leave-a-lot]` is the ladder's step
-//! (a2), with the locks of live: `kb/task/TK-1129/first-day.md`. `warm --dir DIR` only fetches the past the core needs; `marketlot` names the contracts whose largest
+//! (a2), with the locks of live: `kb/task/TK-1129/first-day.md`; `probe` (the same flags) measures five mechanics of the exchange with
+//! 20 $ orders: `kb/task/TK-1129/mechanics.md`. `warm --dir DIR` only fetches the past the core needs; `marketlot` names the contracts whose largest
 //! market order is under 500 $; `joincheck SYMBOL YYYY-MM-DD` lays the join of raw prints beside the exchange's aggregates.
 
 use alpha_bot::coin::Rules;
@@ -18,6 +19,7 @@ use alpha_bot_live::away;
 use alpha_bot_live::clock::{now_ns, process_cpu_ns, DAY_MS};
 use alpha_bot_live::core::{Dry, LiveCore, NoCore, BAR_CLOSE_MS};
 use alpha_bot_live::disk::{Disk, Word};
+use alpha_bot_live::drill::probe::Probe;
 use alpha_bot_live::drill::{Clock, Drill, Plan, Real, Record, Tap, ENTRY_USD, MAX_OUT_USD};
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
 use alpha_bot_live::http::Client;
@@ -222,12 +224,14 @@ fn prepare(a: &Args) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-/// The ladder's step (a2): `bot/live/src/drill.rs`, `kb/task/TK-1129/first-day.md`.
-fn drill(a: &Args) -> Result<(), Box<dyn Error>> {
-    let (settings, key) = locks(a, "drill")?;
-    let symbol = a.value("--coin").ok_or("drill needs --coin <SYMBOL>")?;
-    let dir = PathBuf::from(a.value("--dir").unwrap_or("drill"));
-    let leave = a.has("--leave-a-lot");
+/// The ladder's step (a2): `bot/live/src/drill.rs`, `kb/task/TK-1129/first-day.md`; or its `probe` mode (В-410): the same locks,
+/// limits and safety program, `bot/live/src/drill/probe.rs`, `kb/task/TK-1129/mechanics.md`.
+fn drill(a: &Args, what: &str) -> Result<(), Box<dyn Error>> {
+    let probe = what == "probe";
+    let (settings, key) = locks(a, what)?;
+    let symbol = a.value("--coin").ok_or("--coin <SYMBOL> is needed")?;
+    let dir = PathBuf::from(a.value("--dir").unwrap_or(what));
+    let leave = a.has("--leave-a-lot") && !probe;
     let entry = settings.order_usd.min(ENTRY_USD) * E8;
     let max_out = settings.max_out_usd.min(MAX_OUT_USD) * E8;
     if entry < 10 * E8 || max_out < 2 * entry {
@@ -264,7 +268,7 @@ fn drill(a: &Args) -> Result<(), Box<dyn Error>> {
     let (offset_ns, rtt_ns) = offset(&address)?;
     let clock: Clock = Rc::new(move || now_ns() + offset_ns);
     let start = u64::try_from(clock() / 1_000_000_000)?;
-    let path = dir.join(format!("drill-{start}.log"));
+    let path = dir.join(format!("{what}-{start}.log"));
     let record = Record::new(Some(std::fs::File::create(&path)?), clock.clone(), &api_key);
     let hosts = Hosts {
         api: settings.api.clone(),
@@ -272,7 +276,7 @@ fn drill(a: &Args) -> Result<(), Box<dyn Error>> {
         rest: settings.rest.clone(),
         tls,
     };
-    let maker = Tap::new(Maker::start(hosts, &api_key)?, record.clone());
+    let maker = Maker::start(hosts, &api_key)?;
     let around = Real::new(address, &api_key)?;
     let signer = Writer::new(start, keys::load(&key)?);
     let plan = Plan {
@@ -293,6 +297,7 @@ fn drill(a: &Args) -> Result<(), Box<dyn Error>> {
     });
     let ran = if leave {
         // no pulse: the safety program would sell the lot within a second, and nobody would see the bot's start do it
+        let maker = Tap::new(maker, record.clone());
         let hands = Hands::new(start, account, coins.clone(), maker, NoGuard, None);
         let mut drill = Drill::new(hands, around, signer, record, clock, plan, say);
         let ran = drill.run();
@@ -305,14 +310,20 @@ fn drill(a: &Args) -> Result<(), Box<dyn Error>> {
         }
         ran
     } else {
-        let pulse = Socket::open(&dir.join("drill.sock"), &settings.guard).map_err(|e| {
-            format!(
-                "the safety program at {} is not there: {e}",
-                settings.guard.display()
-            )
-        })?;
-        let hands = Hands::new(start, account, coins, maker, pulse, None);
-        let ran = Drill::new(hands, around, signer, record, clock, plan, say).run();
+        let pulse =
+            Socket::open(&dir.join(format!("{what}.sock")), &settings.guard).map_err(|e| {
+                format!(
+                    "the safety program at {} is not there: {e}",
+                    settings.guard.display()
+                )
+            })?;
+        let ran = if probe {
+            Probe::new(maker, pulse, around, signer, record, clock, plan, say).run()
+        } else {
+            let maker = Tap::new(maker, record.clone());
+            let hands = Hands::new(start, account, coins, maker, pulse, None);
+            Drill::new(hands, around, signer, record, clock, plan, say).run()
+        };
         println!(
             "start the safety program anew before the bot: its pulse has stopped, it has fired"
         );
@@ -764,7 +775,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let a = Args(std::env::args().skip(1).collect());
     match a.0.first().map(String::as_str) {
         Some("run") => run(&a),
-        Some("drill") => drill(&a),
+        Some(what @ ("drill" | "probe")) => drill(&a, what),
         Some("prepare") => prepare(&a),
         Some("warm") => warm(&a),
         Some("marketlot") => market_lot(),
@@ -772,6 +783,6 @@ fn main() -> Result<(), Box<dyn Error>> {
             (Some(s), Some(d)) => joincheck(s, d),
             _ => Err("joincheck SYMBOL YYYY-MM-DD".into()),
         },
-        _ => Err("run | drill | prepare | warm | marketlot | joincheck".into()),
+        _ => Err("run | drill | probe | prepare | warm | marketlot | joincheck".into()),
     }
 }
