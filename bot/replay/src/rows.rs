@@ -17,15 +17,21 @@ pub enum RowKind {
     Exit,
     /// A bounce the bot did not send: not compared, read to name a difference.
     NoSend,
+    /// The live bot's last word of an order (held back, not filled) and sales beside the core: not compared.
+    Word,
 }
 
 impl RowKind {
-    const NAMES: [(RowKind, &'static str); 5] = [
+    const NAMES: [(RowKind, &'static str); 9] = [
         (RowKind::Send, "send"),
         (RowKind::Refused, "refused"),
         (RowKind::Fill, "fill"),
         (RowKind::Exit, "exit"),
         (RowKind::NoSend, "nosend"),
+        (RowKind::Word, "held"),
+        (RowKind::Word, "unfilled"),
+        (RowKind::Word, "sold"),
+        (RowKind::Word, "would"),
     ];
 
     fn name(self) -> &'static str {
@@ -487,10 +493,16 @@ pub fn diff(engine: &[Row], bot: &[Row]) -> Result<Report> {
     let (engine, bot) = &exit_pieces(&listed, bot, &mut report);
     let sides = Sides { engine, bot };
     let mut groups: BTreeMap<Key<'_>, (Vec<&Row>, Vec<&Row>)> = BTreeMap::new();
-    for r in engine.iter().filter(|r| r.kind != RowKind::NoSend) {
+    for r in engine
+        .iter()
+        .filter(|r| !matches!(r.kind, RowKind::NoSend | RowKind::Word))
+    {
         groups.entry(key(r)).or_default().0.push(r);
     }
-    for r in bot.iter().filter(|r| r.kind != RowKind::NoSend) {
+    for r in bot
+        .iter()
+        .filter(|r| !matches!(r.kind, RowKind::NoSend | RowKind::Word))
+    {
         groups.entry(key(r)).or_default().1.push(r);
     }
     let mut compared = 0usize;

@@ -17,10 +17,17 @@ fn writer(session: bool) -> Writer {
     } else {
         Key::hmac(b"made-up-secret")
     };
-    Writer::new(
+    let mut w = Writer::new(
         1_798_000_000,
         Account::new(b"MADEUPKEY", key, session).unwrap(),
-    )
+    );
+    // the fixed texts below are written without a window; its own test has it
+    w.windows = crate::Windows {
+        entry_ms: 0,
+        close_ms: 0,
+        other_ms: 0,
+    };
+    w
 }
 
 /// A PKCS#8 of a made-up seed: the fixed header of an Ed25519 key and 32 bytes of 7.
@@ -143,10 +150,10 @@ fn logon_listen_key_and_positions() {
         out,
         br#"{"id":"s","method":"userDataStream.start","params":{"apiKey":"MADEUPKEY"}}"#
     );
-    writer(true).positions(7, &mut out);
+    writer(true).positions(7, 0, &mut out);
     assert_eq!(
         out,
-        br#"{"id":"p","method":"v2/account.position","params":{"timestamp":7}}"#
+        br#"{"id":"p0","method":"v2/account.position","params":{"timestamp":7}}"#
     );
 }
 
@@ -195,4 +202,31 @@ fn exits_go_before_entries() {
     ];
     let sent: Vec<bool> = in_send_order(acts.iter()).map(urgent).collect();
     assert_eq!(sent, [true, true, false]);
+}
+
+#[test]
+fn every_order_has_its_window() {
+    let w = {
+        let mut w = writer(true);
+        w.windows = Default::default();
+        w
+    };
+    let mut out = Vec::new();
+    for (kind, window) in [
+        (Kind::Entry, 100),
+        (Kind::Take, 1_000),
+        (Kind::StopLimit, 1_000),
+        (Kind::Market, 1_000),
+    ] {
+        let mut act = order(kind, Side::Short);
+        if let (Kind::Market, Act::Send(o)) = (kind, &mut act) {
+            o.px = 0;
+        }
+        w.act(&act, &coins(), 7, &mut out).unwrap();
+        let text = String::from_utf8_lossy(&out).into_owned();
+        assert!(
+            text.contains(&format!("\"recvWindow\":{window},")),
+            "{text}"
+        );
+    }
 }

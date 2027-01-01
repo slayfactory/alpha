@@ -6,7 +6,6 @@ use ring::signature::Ed25519KeyPair;
 use crate::num::Sink;
 
 /// HMAC (the system's secret) or Ed25519 (the only kind `session.logon` takes).
-#[derive(Debug)]
 pub enum Key {
     Hmac(hmac::Key),
     Ed25519(Ed25519KeyPair),
@@ -26,12 +25,27 @@ impl Key {
 }
 
 /// The API key, its secret, and whether the order connection is a logged-on session.
-#[derive(Debug)]
 pub struct Account {
     api_key: Vec<u8>,
     pub key: Key,
     /// Requests of a logged-on session carry neither key nor signature.
     pub session: bool,
+}
+
+/// The kind alone: no byte of a key or a secret reaches a log.
+impl std::fmt::Debug for Key {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            Key::Hmac(_) => "Key::Hmac",
+            Key::Ed25519(_) => "Key::Ed25519",
+        })
+    }
+}
+
+impl std::fmt::Debug for Account {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Account({:?}, session {})", self.key, self.session)
+    }
 }
 
 impl Account {

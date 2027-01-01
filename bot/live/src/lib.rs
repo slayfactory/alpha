@@ -6,20 +6,27 @@
 //! makes connections, reads `exchangeInfo` and measures the clock's offset against the exchange.
 
 pub mod address;
+pub mod away;
 pub mod blind;
 pub mod core;
 pub mod disk;
+pub mod drill;
 pub mod engine;
 pub mod ids;
 pub mod join;
+pub mod line;
 pub mod live;
+pub mod pack;
 pub mod parse;
 pub mod preflight;
+pub mod prepare;
 pub mod ring;
 pub mod risk;
 pub mod settings;
 pub mod slow;
+pub mod sound;
 pub mod steps;
+pub mod trades;
 pub mod warm;
 pub mod zip;
 

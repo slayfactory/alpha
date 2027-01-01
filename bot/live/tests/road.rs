@@ -20,12 +20,14 @@ use alpha_bot::types::{
 use alpha_bot_hands::pulse::NoGuard;
 use alpha_bot_hands::real::{Hosts, Maker};
 use alpha_bot_hands::Hands;
+use alpha_bot_hands::Tick;
 use alpha_bot_live::conn::Conn;
 use alpha_bot_live::core::{Core, LiveCore, Sink};
 use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
 use alpha_bot_live::live::{Live, OnDisk};
 use alpha_bot_live::parse::Symbols;
 use alpha_bot_live::ring::ring;
+use alpha_bot_net::clock::mono_ns;
 use alpha_bot_wire::json::{self, Val};
 use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
@@ -220,7 +222,11 @@ impl Core for Driven {
             sig_ms: t.at / NS_IN_MS,
             at_ms: t.at / NS_IN_MS,
         });
-        self.live.rig.hands.act(&act, t.at);
+        let now = Tick {
+            at: t.at,
+            mono: mono_ns(),
+        };
+        self.live.rig.hands.act(&act, now);
     }
 
     fn deadline(&self) -> Option<Ns> {
@@ -233,8 +239,11 @@ impl Core for Driven {
 }
 
 impl LiveCore for Driven {
-    fn rules(&mut self, coin: Coin, rules: Rules) {
-        self.live.rules(coin, rules);
+    fn rules(&mut self, coin: Coin, rules: Rules, old: bool) {
+        self.live.rules(coin, rules, old);
+    }
+    fn gap(&mut self, coin: Coin, on: bool) {
+        self.live.gap(coin, on);
     }
     fn past_closes(&mut self, coin: Coin, now_ms: i64, closes: &[(i64, Px)]) {
         self.live.past_closes(coin, now_ms, closes);
@@ -245,6 +254,10 @@ impl LiveCore for Driven {
     fn settled(&self) -> bool {
         self.live.settled()
     }
+    fn clock(&mut self, sound: bool, error_ns: Ns) {
+        self.live.clock(sound, error_ns);
+    }
+
     fn turn(&mut self, now: Ns, sink: &mut dyn Sink) -> bool {
         self.live.turn(now, sink)
     }
@@ -287,7 +300,7 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
     let keep = OnDisk::new(dir.clone(), coins).unwrap();
     let bot = Bot::new(Settings::default(), &[Rules::default()]);
     let core = Driven {
-        live: Live::new(1, bot, hands, None, keep),
+        live: Live::new(1, 1, bot, hands, None, keep),
         sent: 0,
     };
 
@@ -303,6 +316,7 @@ fn an_order_of_the_joined_program_leaves_on_the_thread_that_heard_the_print() {
         Cmd::Rules {
             coin: Coin(0),
             rules,
+            old: false,
         },
         Cmd::PastIn,
         Cmd::Link {

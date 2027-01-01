@@ -26,17 +26,17 @@ pub enum Verdict {
 
 /// The codes after which the bot opens nothing more: key, clock, margin, or the account may not open.
 pub const STOPS: &[i32] = &[
-    -1002, -1021, -1022, -2014, -2015, -2017, -2018, -2019, -2023, -4061, -4087, -4088, -4192,
-    -4400,
+    -1002, -1022, -2014, -2015, -2017, -2018, -2019, -2023, -4061, -4087, -4088, -4192, -4400,
 ];
 /// The codes after which entries wait: too many requests, too many orders.
 pub const HOLDS: &[i32] = &[-1003, -1015];
 /// The other codes by which the exchange says that this request was not carried out: a failure it names, a parameter, a filter, this
 /// symbol's own restriction.
 pub const FAILED: &[i32] = &[
-    -1001, -1008, -1100, -1101, -1102, -1103, -1104, -1105, -1106, -1111, -1114, -1115, -1116,
-    -1117, -1121, -2010, -2020, -2021, -2022, -2025, -2027, -4003, -4005, -4013, -4016, -4024,
-    -4029, -4030, -4031, -4056, -4131, -4164, -4189, -4401, -5028,
+    // -1021: it arrived later than its `recvWindow`, which is what the window is for
+    -1001, -1008, -1021, -1100, -1101, -1102, -1103, -1104, -1105, -1106, -1111, -1114, -1115,
+    -1116, -1117, -1121, -2010, -2020, -2021, -2022, -2025, -2027, -4003, -4005, -4013, -4016,
+    -4024, -4029, -4030, -4031, -4056, -4131, -4164, -4189, -4401, -5028,
 ];
 
 /// `status` = the reply's HTTP-like status. Only what is listed is final; an unlisted code is not known.

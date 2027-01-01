@@ -11,11 +11,11 @@ mod fake;
 use alpha_bot::coin::Rules;
 use alpha_bot::main_loop::{Bot, Settings};
 use alpha_bot::types::{Act, Coin, Kind, Note, Out, Px, Qty, Side, Timed, E8, NS_IN_MS};
-use alpha_bot_guard::{Guard, Rest, Said};
+use alpha_bot_guard::{Answer, Guard, Lane, Rest, Said};
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::{Beat, Pulse, Reply};
-use alpha_bot_hands::rig::Offered;
 use alpha_bot_hands::state::State;
+use alpha_bot_hands::Tick;
 use alpha_bot_hands::{Hands, Trouble};
 use alpha_bot_live::clock::now_ns;
 use alpha_bot_live::conn::Conn;
@@ -24,6 +24,7 @@ use alpha_bot_live::engine::{Cmd, Engine, Rec, Shared};
 use alpha_bot_live::live::{Keep, Live, Waited};
 use alpha_bot_live::parse::Symbols;
 use alpha_bot_live::ring::{ring, Consumer};
+use alpha_bot_live::trades::{Row, What};
 use alpha_bot_wire::{Account, Coins, Contract, Key, Symbol};
 use fake::Exchange;
 use rustls::pki_types::{PrivateKeyDer, PrivatePkcs8KeyDer};
@@ -157,9 +158,11 @@ struct FakeMaker {
 impl Maker for FakeMaker {
     type Link = FakeLink;
 
+    fn signer(&mut self, _: &'static Account) {}
+
     fn want(&mut self, what: Want) -> bool {
         let _off = Off::new();
-        let wait = if matches!(what, Want::Get(..)) {
+        let wait = if matches!(what, Want::Get(..) | Want::Rest { .. }) {
             10
         } else {
             20
@@ -187,11 +190,32 @@ impl Maker for FakeMaker {
                 lock(&self.x).open_stream();
                 Got::Stream(link(None))
             }
-            Want::Get(list, path) => {
+            Want::Get(list, path, round) => {
                 let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
                 let (status, body) = lock(&self.x).rest("GET", &path);
                 assert_eq!(status, 200);
-                Got::List(list, body.into_bytes())
+                Got::List(list, round, body.into_bytes())
+            }
+            Want::Rest {
+                post, path, key, ..
+            } => {
+                let path = std::str::from_utf8(path.as_bytes()).unwrap().to_string();
+                let method = if post { "POST" } else { "DELETE" };
+                // the exchange's time is asked unsigned, its answer comes as the code
+                let (status, code) = if path == alpha_bot_net::skew::PATH {
+                    (200, lock(&self.x).now)
+                } else {
+                    // the real maker stamps and signs as it sends
+                    let signed = format!("{path}timestamp=1&signature=made");
+                    let status = lock(&self.x).rest(method, &signed).0;
+                    (status, if status == 200 { 0 } else { -1 })
+                };
+                Got::Rest {
+                    key,
+                    post,
+                    status,
+                    code,
+                }
             }
         })
     }
@@ -217,12 +241,21 @@ impl Pulse for FakePulse {
     }
 }
 
-struct GuardRest(World0);
+struct GuardRest(World0, VecDeque<(Lane, io::Result<Answer>)>);
 
 impl Rest for GuardRest {
-    fn call(&mut self, method: &str, path: &str) -> io::Result<(u16, Vec<u8>)> {
-        let (status, body) = lock(&self.0).rest(method, path);
-        Ok((status, body.into_bytes()))
+    fn start(&mut self, lane: Lane, method: &'static str, path: String) {
+        let (status, body) = lock(&self.0).rest(method, &path);
+        let answer = Answer {
+            status,
+            body: body.into_bytes(),
+            ..Answer::default()
+        };
+        self.1.push_back((lane, Ok(answer)));
+    }
+
+    fn done(&mut self) -> Option<(Lane, io::Result<Answer>)> {
+        self.1.pop_front()
     }
 }
 
@@ -231,9 +264,9 @@ impl Rest for GuardRest {
 struct Saved(Arc<Mutex<Option<State>>>);
 
 impl Keep for Saved {
-    fn offer(&mut self, state: &State) -> Offered {
+    fn offer(&mut self, state: &State) -> bool {
         *lock(&self.0) = Some(*state);
-        Offered::Taken
+        true
     }
 
     fn last(&mut self, state: &State) -> io::Result<()> {
@@ -343,6 +376,9 @@ struct Told {
     prints: u64,
     closed: u64,
     alarms: Vec<Trouble>,
+    /// Rows of the record that say a lot of the run before was sold.
+    restart_rows: Vec<(What, Qty)>,
+    rows: Vec<Row>,
 }
 
 /// The program's first thread with `C` in it, its feed, the exchange and the safety program, one millisecond at a time.
@@ -364,6 +400,18 @@ struct World<C: LiveCore> {
 
 impl<C: LiveCore> World<C> {
     fn new(x: World0, wire: Arc<Mutex<Wire>>, core: C, now: i64, id: u64) -> World<C> {
+        World::with_past(x, wire, core, now, id, true)
+    }
+
+    /// `past` = the past of the coins is given at the start.
+    fn with_past(
+        x: World0,
+        wire: Arc<Mutex<Wire>>,
+        core: C,
+        now: i64,
+        id: u64,
+        past: bool,
+    ) -> World<C> {
         let mut sym = Symbols::default();
         sym.insert(NAME.as_bytes()).unwrap();
         let shared = Arc::new(Shared::default());
@@ -372,7 +420,7 @@ impl<C: LiveCore> World<C> {
         let engine = Engine::new(sym, core, producer, shared.clone(), rx, 1, false);
         let server = Feed::new();
         let mut world = World {
-            guard: Guard::new(GuardRest(x.clone()), account()),
+            guard: Guard::new(GuardRest(x.clone(), VecDeque::new()), account(), 500 * E8),
             x,
             engine,
             log,
@@ -390,8 +438,12 @@ impl<C: LiveCore> World<C> {
         let given = world.cmds.send(Cmd::Rules {
             coin: Coin(0),
             rules,
+            old: false,
         });
-        assert!(given.is_ok() && world.cmds.send(Cmd::PastIn).is_ok());
+        assert!(given.is_ok());
+        if past {
+            assert!(world.cmds.send(Cmd::PastIn).is_ok());
+        }
         world.connect();
         world
     }
@@ -425,6 +477,12 @@ impl<C: LiveCore> World<C> {
                     ..
                 } => self.told.closed += 1,
                 Rec::Alarm { what, .. } => self.told.alarms.push(what),
+                Rec::Row(r) => {
+                    if r.flags == "market restart" {
+                        self.told.restart_rows.push((r.what, r.qty));
+                    }
+                    self.told.rows.push(r);
+                }
                 _ => {}
             }
         }
@@ -439,7 +497,8 @@ impl<C: LiveCore> World<C> {
             }
         }
         let fired = &mut self.fired;
-        self.guard.tick(at, &mut |said| match said {
+        let now = Tick { at, mono: at };
+        self.guard.tick(now, &mut |said| match said {
             Said::Fired(_) => *fired += 1,
             Said::Flat => {}
             Said::Failing(what) => panic!("the guard: {what}"),
@@ -573,6 +632,27 @@ impl<C: LiveCore> World<C> {
             .collect();
         assert!(x.flat(), "{kinds:?} {:?}", self.told.alarms);
         assert!(self.fired == 0 && x.guard_orders == 0, "the guard sold");
+        drop(x);
+        self.assert_every_order_in_one_row();
+    }
+
+    /// Each order the core gave has its last row, and one only: filled, not filled, refused or held back.
+    fn assert_every_order_in_one_row(&self) {
+        let rows = &self.told.rows;
+        let tally = self.engine.core().tally();
+        assert_eq!(tally.acts, tally.ends, "{rows:?}");
+        for send in rows.iter().filter(|r| r.what == What::Send) {
+            let of = |what: What| {
+                rows.iter()
+                    .filter(move |r| r.id == send.id && r.what == what)
+            };
+            let filled: Qty = of(What::Fill).map(|r| r.qty).sum();
+            let last = of(What::Held).count()
+                + of(What::Refused).count()
+                + of(What::Unfilled).count()
+                + usize::from(filled >= send.qty);
+            assert_eq!(last, 1, "order {}: {rows:?}", send.id);
+        }
     }
 }
 
@@ -596,7 +676,9 @@ fn program(x: &World0, wire: &Arc<Mutex<Wire>>, start: u64, saved: &Saved) -> Pr
     let pulse = FakePulse(wire.clone());
     let hands = Hands::new(start, account(), coins, maker, pulse, was);
     let bot = Bot::new(Settings::default(), &[Rules::default()]);
-    Live::new(1, bot, hands, was, saved.clone())
+    let mut live = Live::new(1, 1, bot, hands, was, saved.clone());
+    live.one_clock();
+    live
 }
 
 fn exchange() -> World0 {
@@ -632,6 +714,84 @@ fn the_told_trade_of_spec_17_goes_from_frame_to_flat_without_an_allocation() {
         (p(103_479), 36_450_000_000)
     );
     assert_eq!(w.told.closed, 2);
+}
+
+#[test]
+fn at_3_ms_of_clock_error_an_entry_is_held_back_and_a_close_is_not() {
+    let (mut w, _) = live();
+    w.shared.clock_error_ns.store(3 * NS_IN_MS, Relaxed);
+    w.open_the_lot();
+    assert!(w.orders().is_empty() && !w.held(), "{:?}", w.orders());
+    // the send that never left says why
+    let held: Vec<_> = w
+        .told
+        .rows
+        .iter()
+        .filter(|r| r.what == What::Held)
+        .collect();
+    assert!(
+        !held.is_empty() && held.iter().all(|r| r.flags == "clock"),
+        "{:?}",
+        w.told.rows
+    );
+    w.assert_every_order_in_one_row();
+
+    let (mut w, _) = live();
+    let h = w.open_the_lot();
+    assert!(w.held(), "{:?}", w.orders());
+    w.shared.clock_error_ns.store(3 * NS_IN_MS, Relaxed);
+    w.end_the_trade(h);
+    w.assert_flat_and_unfired();
+    assert_eq!(w.orders().len(), 3, "the take and the rest's buy went out");
+}
+
+#[test]
+fn a_new_tick_waits_for_the_lot_and_a_new_contract_is_taken_while_running() {
+    let (x, wire, saved) = (exchange(), Arc::default(), Saved::default());
+    let coins = Coins::new(vec![Contract {
+        symbol: Symbol::new(NAME.as_bytes()).unwrap(),
+        tick: TICK,
+        step: E8 / 10,
+    }]);
+    let maker = FakeMaker {
+        x: x.clone(),
+        asked: VecDeque::new(),
+    };
+    let pulse = FakePulse(Arc::clone(&wire));
+    let hands = Hands::new(7, account(), coins, maker, pulse, None);
+    // room for one coin more than the start's list
+    let bot = Bot::new(Settings::default(), &[Rules::default(); 2]);
+    let mut core = Live::new(2, 1, bot, hands, None, saved);
+    core.one_clock();
+    let mut w = World::new(x, wire, core, START_MS, 0);
+    let written_by = |w: &World<Program>, coin: u16| {
+        let c = w.engine.core().rig.hands.coins().get(Coin(coin));
+        c.map(|c| (c.symbol, c.tick))
+    };
+    let rules = |tick| Rules::new(tick, E8 / 10, 5 * E8, true, false, Some(TICK));
+    let give = |w: &World<Program>, coin, tick| {
+        let cmd = Cmd::Rules {
+            coin: Coin(coin),
+            rules: rules(tick),
+            old: false,
+        };
+        assert!(w.cmds.send(cmd).is_ok());
+    };
+
+    let h = w.open_the_lot();
+    assert!(w.held(), "{:?}", w.orders());
+    give(&w, 0, 10 * TICK);
+    w.at(h + 53_205, p(104_338));
+    assert_eq!(written_by(&w, 0).unwrap().1, TICK, "a lot is open");
+    w.end_the_trade(h);
+    w.assert_flat_and_unfired();
+    assert_eq!(written_by(&w, 0).unwrap().1, 10 * TICK);
+
+    assert!(w.cmds.send(Cmd::Coin(b"NEWUSDT".to_vec())).is_ok());
+    give(&w, 1, 3 * TICK);
+    w.run_ms(100);
+    let new = written_by(&w, 1).expect("the new contract is in the hands' table");
+    assert_eq!((new.0, new.1), (Symbol::new(b"NEWUSDT").unwrap(), 3 * TICK));
 }
 
 #[test]
@@ -686,6 +846,15 @@ fn a_kill_and_a_restart_with_a_lot_open_end_flat() {
     }
     w.assert_flat_and_unfired();
     assert!(lock(&saved.0).expect("a state").ledger.flat());
+    // the sale of the run before's lot is in the record
+    let sold: Qty = w
+        .told
+        .restart_rows
+        .iter()
+        .filter(|r| r.0 == What::Exit)
+        .map(|r| r.1)
+        .sum();
+    assert!(sold > 0, "{:?}", w.told.restart_rows);
 }
 
 /// (market, buy, price, quantity) of an order, in the order sent.
@@ -720,8 +889,8 @@ impl Core for Written {
 }
 
 impl LiveCore for Written {
-    fn rules(&mut self, coin: Coin, rules: Rules) {
-        self.dry.rules(coin, rules);
+    fn rules(&mut self, coin: Coin, rules: Rules, old: bool) {
+        self.dry.rules(coin, rules, old);
     }
 
     fn stamp(&mut self, t_ms: i64) {
@@ -745,4 +914,34 @@ fn dry_and_live_over_the_same_tape_send_the_same_orders() {
     dry.end_the_trade(h);
     assert!(dry.orders().is_empty(), "a dry run sends nothing");
     assert_eq!(*lock(&sent), live.orders());
+}
+
+/// An entry the program itself holds back says which of its reasons held it.
+#[test]
+fn a_held_entry_says_why_the_program_held_it() {
+    for (past, stop, unsound, why) in [
+        (false, false, false, "the past is not in yet"),
+        (true, true, false, "the program is stopping"),
+        (true, false, true, "clock"),
+    ] {
+        let (x, wire, saved) = (exchange(), Arc::default(), Saved::default());
+        let core = program(&x, &wire, 7, &saved);
+        let mut w = World::with_past(x, wire, core, START_MS, 0, past);
+        w.shared.closing.store(stop, Relaxed);
+        // a limit and no offset read: the gate is shut
+        w.shared.rtt_limit_ns.store(i64::from(unsound), Relaxed);
+        w.open_the_lot();
+        assert!(w.orders().is_empty(), "{why}: {:?}", w.orders());
+        let held: Vec<_> = w
+            .told
+            .rows
+            .iter()
+            .filter(|r| r.what == What::Held)
+            .map(|r| r.flags)
+            .collect();
+        assert!(
+            !held.is_empty() && held.iter().all(|f| *f == why),
+            "{why}: {held:?}"
+        );
+    }
 }

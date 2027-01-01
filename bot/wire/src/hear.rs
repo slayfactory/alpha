@@ -1,8 +1,8 @@
 //! Binance's messages as the core's [`Answer`]s. A reply to a request and an event of the account's stream are two roads for one fact:
 //! `Accepted`, the death of an order and each trade come out once, whichever road is first and however often each repeats.
 //!
-//! Fills come from trades only (the stream's `TRADE`, or the trade list after a gap), never from a reply's executed quantity; a question's
-//! reply is `Said::State`, and trades it already holds are not told again. A message that cannot be read whole and exactly is
+//! Fills come from trades only (the stream's `TRADE`, or the trade list after a gap), never from a reply's executed quantity, and every
+//! trade is told, once by its id; a question's reply is `Said::State` with the exchange's total. The caller takes the larger of the two. A message that cannot be read whole and exactly is
 //! [`Heard::Broken`], with [`Heard::Ask`] before it if it was the reply about an order of ours.
 //!
 //! Only what the exchange says to be final kills an order ([`crate::codes`]). [`Heard::Ask`] is not an order to send at once: the core asks
@@ -17,8 +17,8 @@ use crate::{Adopted, ClientId, Coins};
 
 /// Orders remembered: an order's state is forgotten only after this many newer ones.
 const ORDERS: usize = 1024;
-/// Trades remembered, in sets of four.
-const SETS: usize = 2048;
+/// Trades remembered of one coin: twice the trade list's widest page.
+const RING: usize = 2048;
 
 /// The exchange's own count of a position.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -28,6 +28,8 @@ pub struct Position {
     /// Held, never negative.
     pub coins: Qty,
     pub stamp_ms: i64,
+    /// What a coin of it cost, as the exchange says; 0 = it did not.
+    pub px: Px,
 }
 
 /// A request of the start that the exchange did not serve.
@@ -43,6 +45,34 @@ pub enum Setup {
 pub enum Heard<'a> {
     Answer(Answer),
     Position(Position),
+    /// A trade of a stop that rests on the exchange: coins closed by no order of the core's.
+    StopFill {
+        coin: Coin,
+        side: Side,
+        px: Px,
+        qty: Qty,
+        stamp_ms: i64,
+    },
+    /// A trade of the safety program's own sale.
+    GuardFill {
+        coin: Coin,
+        side: Side,
+        px: Px,
+        qty: Qty,
+        stamp_ms: i64,
+    },
+    /// How a coin's margin is set, by the list of them.
+    Mode {
+        coin: Coin,
+        leverage: i64,
+        cross: bool,
+    },
+    /// A resting stop of the bot's that stands, by the list of conditional orders.
+    Resting {
+        coin: Coin,
+        side: Side,
+        id: ClientId,
+    },
     /// Whether the request was carried out is not known: ask by our id.
     Ask(OrderId),
     /// A code after which the bot opens nothing more.
@@ -82,11 +112,14 @@ struct Slot {
     exchange: u64,
     accepted: bool,
     dead: bool,
-    /// Coins of the trades met: told, or held by a state.
-    heard: Qty,
-    /// A question's reply told so many coins as of so late.
-    stated: Qty,
-    stated_ms: i64,
+}
+
+/// The last trade ids of one coin.
+struct Ring {
+    ids: [u64; RING],
+    at: usize,
+    /// The largest told: a larger one is new without a look.
+    max: u64,
 }
 
 /// The memory that makes two roads one.
@@ -95,9 +128,8 @@ pub struct Hearer {
     coins: Coins,
     adopted: Adopted,
     orders: Vec<Slot>,
-    /// Keys of trades told; 0 = empty.
-    trades: Vec<[u64; 4]>,
-    next_way: usize,
+    /// A ring a coin, made once.
+    trades: Vec<Ring>,
 }
 
 /// The fields of an order in an event or a reply; `None` = not in the message.
@@ -118,6 +150,10 @@ pub(crate) struct Told<'a> {
     stamp: Option<i64>,
     trade: Option<u64>,
     maker: Option<bool>,
+    /// The position's side; the order's first type; whether it closes a whole position.
+    position: &'a [u8],
+    kind: &'a [u8],
+    close_all: bool,
 }
 
 /// The message's own fields, read in one pass.
@@ -166,18 +202,35 @@ fn over(status: &[u8]) -> bool {
 impl Hearer {
     /// `start` = the number in this run's ids.
     pub fn new(start: u64, coins: Coins) -> Hearer {
+        let rings = (0..coins.len()).map(|_| Ring {
+            ids: [0; RING],
+            at: 0,
+            max: 0,
+        });
         Hearer {
             start,
-            coins,
             adopted: Adopted::new(),
             orders: vec![Slot::default(); ORDERS],
-            trades: vec![[0; 4]; SETS],
-            next_way: 0,
+            trades: rings.collect(),
+            coins,
         }
     }
 
     pub fn coins(&self) -> &Coins {
         &self.coins
+    }
+
+    /// [`Coins::set`], with a place for the new coin's trades.
+    pub fn set_coin(&mut self, coin: Coin, name: &[u8], tick: Px, step: Qty) -> bool {
+        let done = self.coins.set(coin, name, tick, step);
+        if done && self.trades.len() < self.coins.len() {
+            self.trades.push(Ring {
+                ids: [0; RING],
+                at: 0,
+                max: 0,
+            });
+        }
+        done
     }
 
     /// One message of either socket. `now_ms` stamps what the exchange did not stamp (an error's reply).
@@ -226,21 +279,19 @@ impl Hearer {
 
     /// Was this trade told? It is remembered as told.
     fn seen(&mut self, coin: Coin, trade: u64) -> bool {
-        // trade ids are per symbol; 48 bits hold them
-        let key = (u64::from(coin.0) << 48 | (trade & 0xffff_ffff_ffff)).wrapping_add(1);
-        let set = usize::try_from(key % 2_039).unwrap_or(0);
-        let way = self.next_way;
-        let Some(ways) = self.trades.get_mut(set) else {
+        let Some(ring) = self.trades.get_mut(usize::from(coin.0)) else {
             return false;
         };
-        if ways.contains(&key) {
+        // 0 marks an empty place
+        let key = trade.wrapping_add(1);
+        if key <= ring.max && ring.ids.contains(&key) {
             return true;
         }
-        let free = ways.iter().position(|&w| w == 0).unwrap_or(way);
-        if let Some(to) = ways.get_mut(free) {
+        ring.max = ring.max.max(key);
+        if let Some(to) = ring.ids.get_mut(ring.at) {
             *to = key;
         }
-        self.next_way = (way + 1) % 4;
+        ring.at = (ring.at + 1) % RING;
         false
     }
 
@@ -292,7 +343,8 @@ impl Hearer {
         Some(())
     }
 
-    /// One trade of ours, from either road.
+    /// One trade of ours, from either road: every one is passed on, once by its id, whatever a `State` said. The core takes the
+    /// larger of the trades' sum and the exchange's total.
     pub(crate) fn trade<'a>(
         &mut self,
         id: OrderId,
@@ -306,21 +358,6 @@ impl Hearer {
         let Some(s) = self.slot(id.0) else {
             return;
         };
-        // a question's reply already held it: by the order's total on the stream; in the trade list by time, and in the state's own
-        // millisecond only as far as the state's coins reach
-        let met = s.heard.saturating_add(fill.qty);
-        let held = match fill.cum {
-            Some(cum) => cum <= s.stated,
-            None => {
-                s.stated > 0
-                    && (fill.stamp_ms < s.stated_ms
-                        || (fill.stamp_ms == s.stated_ms && met <= s.stated))
-            }
-        };
-        s.heard = met;
-        if held {
-            return;
-        }
         s.accepted = true;
         sink(answer(
             id,
@@ -350,14 +387,27 @@ impl Hearer {
                 b"T" => t.stamp = Some(value.int()?),
                 b"t" => t.trade = Some(value.uint()?),
                 b"m" => t.maker = Some(value.flag()?),
+                b"ps" => t.position = value.text()?,
+                b"ot" => t.kind = value.text()?,
+                b"cp" => t.close_all = value.flag()?,
                 _ => {}
             }
         }
         let symbol = t.symbol?;
         let coin = self.coins.find(symbol);
+        // a resting stop: by its id, or by what it is, should the exchange give the order it makes another id
+        let stop =
+            ClientId::read_stop(t.client?).is_some() || (t.kind == b"STOP_MARKET" && t.close_all);
+        if let Some(coin) = coin.filter(|_| stop) {
+            return self.stop_trade(coin, &t, sink);
+        }
         let client = ClientId::read(t.client?);
         let ours = client.and_then(|c| self.order_of(c));
         let (Some(id), Some(coin)) = (ours, coin) else {
+            // the safety program names its orders `g<start>-<n>`
+            if let (Some(coin), true) = (coin, t.client.is_some_and(|c| c.starts_with(b"g"))) {
+                self.sold_beside(coin, &t, true, sink);
+            }
             sink(Heard::Foreign { coin, client });
             return Some(());
         };
@@ -372,7 +422,6 @@ impl Hearer {
                     trade: t.trade?,
                     px: t.last_px.filter(|&p| p > 0)?,
                     qty: t.last.filter(|&q| q > 0)?,
-                    cum: Some(t.cum?),
                     maker: t.maker?,
                     stamp_ms: stamp,
                 };
@@ -386,11 +435,91 @@ impl Hearer {
         Some(())
     }
 
+    fn stop_trade<'a>(
+        &mut self,
+        coin: Coin,
+        t: &Told<'_>,
+        sink: &mut impl FnMut(Heard<'a>),
+    ) -> Option<()> {
+        self.sold_beside(coin, t, false, sink)
+    }
+
+    /// A trade that closed coins by no order of the core's: a resting stop, or (`guard`) the safety program.
+    fn sold_beside<'a>(
+        &mut self,
+        coin: Coin,
+        t: &Told<'_>,
+        guard: bool,
+        sink: &mut impl FnMut(Heard<'a>),
+    ) -> Option<()> {
+        if t.exec != b"TRADE" {
+            return Some(());
+        }
+        let side = match t.position {
+            b"LONG" => Side::Long,
+            b"SHORT" => Side::Short,
+            _ => return None,
+        };
+        if !self.seen(coin, t.trade?) {
+            let px = t.last_px.filter(|&p| p > 0)?;
+            let qty = t.last.filter(|&q| q > 0)?;
+            let stamp_ms = t.stamp?;
+            sink(if guard {
+                Heard::GuardFill {
+                    coin,
+                    side,
+                    px,
+                    qty,
+                    stamp_ms,
+                }
+            } else {
+                Heard::StopFill {
+                    coin,
+                    side,
+                    px,
+                    qty,
+                    stamp_ms,
+                }
+            });
+        }
+        Some(())
+    }
+
+    /// One row of the coins' margin; coins the bot does not know are left out.
+    pub(crate) fn mode<'a>(&self, row: Val<'_>, sink: &mut impl FnMut(Heard<'a>)) -> Option<()> {
+        let leverage = row.get(b"leverage")?.int()?;
+        let cross = row.get(b"marginType")?.text()? == b"CROSSED";
+        if let Some(coin) = self.coins.find(row.get(b"symbol")?.text()?) {
+            sink(Heard::Mode {
+                coin,
+                leverage,
+                cross,
+            });
+        }
+        Some(())
+    }
+
+    /// One row of the list of conditional orders: told if it is a stop of the bot's.
+    pub(crate) fn resting<'a>(&self, row: Val<'_>, sink: &mut impl FnMut(Heard<'a>)) -> Option<()> {
+        let Some(id) = ClientId::read_stop(row.get(b"clientAlgoId")?.text()?) else {
+            return Some(());
+        };
+        let side = match row.get(b"positionSide")?.text()? {
+            b"LONG" => Side::Long,
+            b"SHORT" => Side::Short,
+            _ => return Some(()),
+        };
+        if let Some(coin) = self.coins.find(row.get(b"symbol")?.text()?) {
+            sink(Heard::Resting { coin, side, id });
+        }
+        Some(())
+    }
+
     /// `ACCOUNT_UPDATE`: the positions that changed.
     fn account_event<'a>(&self, top: &Top<'a>, sink: &mut impl FnMut(Heard<'a>)) -> Option<()> {
         let stamp_ms = top.time?.int()?;
         for (_, p) in top.account?.get(b"P")?.items() {
-            self.position(p, b"s", b"pa", b"ps", stamp_ms, sink)?;
+            self.position(p, [b"s", b"pa", b"ps", b"ep"], stamp_ms, sink)?;
         }
         Some(())
     }
@@ -399,9 +528,7 @@ impl Hearer {
     pub(crate) fn position<'a>(
         &self,
         v: Val<'a>,
-        symbol: &[u8],
-        amount: &[u8],
-        side: &[u8],
+        [symbol, amount, side, price]: [&[u8]; 4],
         stamp_ms: i64,
         sink: &mut impl FnMut(Heard<'a>),
     ) -> Option<()> {
@@ -417,6 +544,7 @@ impl Hearer {
                 side,
                 coins,
                 stamp_ms,
+                px: v.get(price).and_then(Val::dec).unwrap_or(0),
             }));
         }
         Some(())
@@ -466,7 +594,9 @@ impl Hearer {
             (b'p', _) => {
                 for (_, p) in top.result?.items() {
                     let stamp = p.get(b"updateTime")?.int()?;
-                    self.position(p, b"symbol", b"positionAmt", b"positionSide", stamp, sink)?;
+                    let keys: [&[u8]; 4] =
+                        [b"symbol", b"positionAmt", b"positionSide", b"entryPrice"];
+                    self.position(p, keys, stamp, sink)?;
                 }
                 Some(())
             }
@@ -584,10 +714,6 @@ impl Hearer {
         }
         s.accepted = true;
         s.dead |= !open;
-        if filled >= s.stated {
-            s.stated = filled;
-            s.stated_ms = stamp;
-        }
         sink(answer(
             id,
             stamp,
@@ -607,8 +733,6 @@ pub(crate) struct Trade {
     pub(crate) trade: u64,
     pub(crate) px: Px,
     pub(crate) qty: Qty,
-    /// The order's filled total after it: only the stream tells it.
-    pub(crate) cum: Option<Qty>,
     pub(crate) maker: bool,
     pub(crate) stamp_ms: i64,
 }

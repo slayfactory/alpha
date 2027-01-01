@@ -26,7 +26,6 @@ pub struct Row {
     pub open: bool,
     accepted: bool,
     cancelling: bool,
-    unknowns: u8,
 }
 
 const EMPTY: Row = Row {
@@ -42,7 +41,6 @@ const EMPTY: Row = Row {
     open: false,
     accepted: false,
     cancelling: false,
-    unknowns: 0,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -105,12 +103,42 @@ impl Ledger {
         self.open().next().is_none() && self.holdings().next().is_none()
     }
 
-    /// Nothing of it is left on the exchange.
-    pub fn clear(&mut self) {
-        *self = Ledger {
-            last_id: self.last_id,
-            ..Ledger::default()
-        };
+    /// The order is dead by the core's word, or gone by the account's.
+    pub fn forget(&mut self, id: OrderId) {
+        if let Some(r) = self.row_mut(id) {
+            r.open = false;
+        }
+    }
+
+    pub fn coins(&self, coin: Coin, side: Side) -> Qty {
+        self.holdings()
+            .find(|h| h.coin == coin && h.side == side)
+            .map_or(0, |h| h.qty)
+    }
+
+    /// The account's word replaces the count of coins. Their cost is the count's average, else at `px`, the account's entry price
+    /// (0 = not told).
+    pub fn hold(&mut self, held: impl Iterator<Item = (Coin, Side, Qty, Px)>) {
+        let before = self.held;
+        self.held = [FLAT; HELD];
+        for (i, (coin, side, qty, px)) in held.enumerate() {
+            let same = |h: &&Holding| h.coin == coin && h.side == side && h.qty > 0 && h.cost > 0;
+            let cost = before.iter().find(same).map_or_else(
+                || narrow(i128::from(px) * i128::from(qty) / i128::from(E8)),
+                |h| narrow(i128::from(h.cost) * i128::from(qty) / i128::from(h.qty)),
+            );
+            match self.held.get_mut(i) {
+                Some(to) => {
+                    *to = Holding {
+                        coin,
+                        side,
+                        qty,
+                        cost,
+                    }
+                }
+                None => self.spilt = true,
+            }
+        }
     }
 
     /// An order goes out, `start` = the run in its text.
@@ -139,12 +167,20 @@ impl Ledger {
         };
     }
 
+    /// An order that never was: the exchange refused its stamp and it is to be sent again. Its row is given up.
+    pub fn unsent(&mut self, id: OrderId) {
+        if let Some(r) = self.row_mut(id) {
+            *r = EMPTY;
+        }
+    }
+
     /// A row read back from disk.
     #[allow(clippy::too_many_arguments)]
     pub fn restore(&mut self, o: &Order, start: u64, filled: Qty) {
         self.sent(o, start);
         if let Some(r) = self.row_mut(o.id) {
-            (r.filled, r.trades, r.accepted) = (filled, filled, true);
+            // the trades are counted from nothing: the list after a restart tells the old ones again
+            (r.filled, r.accepted) = (filled, true);
         }
     }
 
@@ -193,10 +229,8 @@ impl Ledger {
                     at = px;
                 }
             }
-            Said::Unknown => {
-                r.unknowns = r.unknowns.saturating_add(1);
-                r.open &= r.unknowns < 2;
-            }
+            // never by the hands' own count of these: the core says when it is dead ([`Ledger::forget`])
+            Said::Unknown => {}
         }
         let delta = r.filled - before;
         let (coin, side, kind) = (r.coin, r.side, r.kind);
@@ -205,6 +239,12 @@ impl Ledger {
         } else {
             0
         }
+    }
+
+    /// Coins closed by no order of the hands': a stop that rests on the exchange.
+    /// Its $ result by the price, fees not in.
+    pub fn closed(&mut self, coin: Coin, side: Side, qty: Qty, px: Px) -> Usd {
+        self.moved(coin, side, false, qty, px)
     }
 
     fn moved(&mut self, coin: Coin, side: Side, opens: bool, qty: Qty, px: Px) -> Usd {

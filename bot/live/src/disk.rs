@@ -4,12 +4,14 @@
 //! in an hour; `events-*.log` connections, holes and every note of the core; `sends-*.tsv` for each order sent the coin's prints
 //! of the second before it and of the 60 s after, with the time each was heard and the connection.
 
+use crate::blind::Blind;
 use crate::clock::{date_of_day, DAY_MS};
-use crate::engine::{PrintRec, Rec, Shared, LATE, MARKET, TAKER_BUY};
+use crate::engine::{Edge, PrintRec, Rec, Shared, LATE, MARKET, TAKER_BUY};
 use crate::ring::Consumer;
 use crate::steps::{self, DayCount};
+use crate::trades::{Row, What};
 use alpha_bot::main_loop::Settings;
-use alpha_bot::types::{Note, NS_IN_MS};
+use alpha_bot::types::{Note, Side, E8, NS_IN_MS};
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
 use std::io::{self, BufWriter, Write};
@@ -23,6 +25,22 @@ const BEFORE_NS: i64 = 1_000_000_000;
 const AFTER_NS: i64 = 60_000_000_000;
 /// Delay histogram of the whole run: buckets of 0.1 ms up to 10 s.
 const BUCKETS: usize = 100_000;
+
+/// A hole of a coin's trade ids, as the comparison reads it.
+pub fn hole_line(at_ns: i64, coin: &str, from: Edge, to: Edge) -> String {
+    let e8 = E8.unsigned_abs();
+    let px = |p: i64| format!("{}.{:08}", p.unsigned_abs() / e8, p.unsigned_abs() % e8);
+    format!(
+        "{at_ns}\thole\t{coin} from={} from_ms={} from_px={} to={} to_ms={} to_px={} lost={}",
+        from.0,
+        from.1,
+        px(from.2),
+        to.0,
+        to.1,
+        px(to.2),
+        to.0.saturating_sub(from.0).saturating_sub(1),
+    )
+}
 
 pub const MINUTES_HEAD: &str = "minute_utc\tprints\tagain\tmissing\tfilled_late\twithheld\tunknown\tbad\tdelay_p50_ms\tdelay_p90_ms\tdelay_p99_ms\tinside_p50_us\tinside_p99_us\tinside_p999_us\tinside_max_us\town_p999_us\town_max_us\tring_lost";
 
@@ -62,6 +80,16 @@ struct Minute {
 
 /// The silence rule's second (16A.13).
 const QUIET_NS: i64 = 1_000_000_000;
+
+/// The table of `bot/replay` (`rows::HEAD`).
+pub const ROWS_HEAD: &str =
+    "grid\tcoin\tside\tkind\tms\tprice\tcoins\tattempt\tsend_ms\tstep\tlot\tusd\tflags";
+
+fn eight(v: i64) -> String {
+    let sign = if v < 0 { "-" } else { "" };
+    let (v, e8) = (v.unsigned_abs(), E8.unsigned_abs());
+    format!("{sign}{}.{:08}", v / e8, v % e8)
+}
 
 struct Counted {
     out: BufWriter<File>,
@@ -144,6 +172,8 @@ pub struct Disk {
     shared: Arc<Shared>,
     day: Option<Day>,
     minute: Minute,
+    /// Lines of holes lost, as last told.
+    holes_lost: u64,
     /// again, unknown, bad, withheld, ring_lost at the last minute line.
     last: [u64; 5],
     hour: i64,
@@ -183,6 +213,7 @@ impl Disk {
             last: [0; 5],
             hour: 0,
             heard_ns: 0,
+            holes_lost: 0,
             hour_missing: Vec::new(),
             history: Vec::new(),
             windows: Vec::new(),
@@ -244,6 +275,16 @@ impl Disk {
         ];
         let d: [u64; 5] = std::array::from_fn(|i| now[i] - self.last[i]);
         self.last = now;
+        let unwritten = self.shared.holes_lost.load(Relaxed);
+        if unwritten > self.holes_lost {
+            let n = unwritten - self.holes_lost;
+            self.holes_lost = unwritten;
+            let at_ns = m.at * MINUTE_NS;
+            eprintln!("ALARM: {n} lines of holes lost: the record's queue was full");
+            self.day(at_ns)?
+                .events
+                .line(format_args!("{at_ns}\tALARM\t{n} hole lines lost"))?;
+        }
         let mut v = m.delays_us;
         v.sort_unstable();
         let mut inside = m.inside_ns;
@@ -383,10 +424,13 @@ impl Disk {
         Ok(())
     }
 
-    fn note(&mut self, note: Note, at_ns: i64) -> io::Result<()> {
-        self.day(at_ns)?
-            .events
-            .line(format_args!("{at_ns}\tnote\t{note:?}"))?;
+    fn note(&mut self, note: Note, why: Option<Blind>, at_ns: i64) -> io::Result<()> {
+        // a send refused `Blind` has the core's reason in its row
+        let events = &mut self.day(at_ns)?.events;
+        match why {
+            Some(why) => events.line(format_args!("{at_ns}\tnote\t{note:?}\t{why:?}"))?,
+            None => events.line(format_args!("{at_ns}\tnote\t{note:?}"))?,
+        }
         let Note::Bounce {
             coin,
             side,
@@ -420,20 +464,85 @@ impl Disk {
         Ok(())
     }
 
+    /// One row of a lot into the file of its send's day, on the disk at once: there are few.
+    fn row(&mut self, r: Row) -> io::Result<()> {
+        let of = if r.send_ms > 0 { r.send_ms } else { r.ms };
+        let date = date_of_day(of.div_euclid(DAY_MS));
+        let mut file = Counted::open(&self.dir, &format!("rows-{date}.tsv"), ROWS_HEAD)?;
+        let kind = match r.what {
+            What::Send => "send",
+            What::Refused => "refused",
+            What::Fill => "fill",
+            What::Exit => "exit",
+            What::Held => "held",
+            What::Unfilled => "unfilled",
+            What::Sold => "sold",
+            What::Would => "would",
+        };
+        // a refusal says the exchange's code
+        let code = if r.code == 0 {
+            String::new()
+        } else {
+            r.code.to_string()
+        };
+        let flags = if r.code == 0 { r.flags } else { code.as_str() };
+        file.line(format_args!(
+            "0\t{}\t{}\t{kind}\t{}\t{}\t{}\t1\t{}\t{}\t{}\t{}\t{}",
+            self.name(r.coin),
+            if r.side == Side::Long { 1 } else { -1 },
+            r.ms,
+            eight(r.px),
+            eight(r.qty),
+            r.send_ms,
+            eight(r.step),
+            eight(r.lot),
+            eight(r.usd),
+            flags
+        ))?;
+        file.out.flush()?;
+        self.closed_bytes += file.bytes;
+        Ok(())
+    }
+
     fn take(&mut self, r: Rec) -> io::Result<()> {
         match r {
             Rec::Print(p) => self.print(p),
-            Rec::Note { note, at_ns } => self.note(note, at_ns),
+            Rec::Note { note, why, at_ns } => self.note(note, why, at_ns),
             Rec::Risk(r) => crate::risk::save(&self.dir, &r),
-            Rec::Blind {
-                coin,
-                sig_ms,
-                why,
+            Rec::Row(r) => self.row(r),
+            Rec::WouldShut {
+                quickest_ns,
+                error_ns,
                 at_ns,
             } => {
-                let name = self.name(coin).to_string();
+                let quickest = quickest_ns.map(|q| q as f64 / 1e6);
+                let error = error_ns as f64 / 1e6;
                 self.day(at_ns)?.events.line(format_args!(
-                    "{at_ns}\tblind\t{name}\tsig_ms {sig_ms}\t{why:?}"
+                    "{at_ns}\tclock\tentries would be closed: quickest print of the last minute {quickest:?} ms, offset within {error:.2} ms"
+                ))
+            }
+            Rec::Clock {
+                sound,
+                quickest_ns,
+                at_ns,
+            } => {
+                let word = if sound { "open" } else { "closed" };
+                let quickest = quickest_ns.map(|q| q as f64 / 1e6);
+                eprintln!("entries {word} by the clock: quickest print of the last minute {quickest:?} ms");
+                self.day(at_ns)?.events.line(format_args!(
+                    "{at_ns}\tclock\tentries {word}: quickest print of the last minute {quickest:?} ms after its stamp"
+                ))
+            }
+            Rec::Deaf { secs, at_ns } => {
+                eprintln!("ALARM: no word on any connection for {secs} s");
+                self.day(at_ns)?.events.line(format_args!(
+                    "{at_ns}\talarm\tno word on any connection for {secs} s: every one is replaced"
+                ))
+            }
+            Rec::LineFull { prints, at_ns } => {
+                eprintln!("ALARM: the delay line is full, {prints} prints left early");
+                self.day(at_ns)?.events.line(format_args!(
+                    "{at_ns}\talarm\tthe delay line is full: {prints} prints left early"
                 ))
             }
             Rec::Census { census, at_ns } => self
@@ -463,15 +572,15 @@ impl Disk {
             }
             Rec::Hole {
                 coin,
-                missing,
+                from,
+                to,
                 at_ns,
             } => {
                 self.totals.holes += 1;
                 self.count.hole(usize::from(coin));
                 let name = self.name(coin).to_string();
-                self.day(at_ns)?
-                    .events
-                    .line(format_args!("{at_ns}\thole\t{name}\t{missing} ids lost"))
+                let line = hole_line(at_ns, &name, from, to);
+                self.day(at_ns)?.events.line(format_args!("{line}"))
             }
         }
     }
@@ -507,9 +616,11 @@ impl Disk {
         engine_done: &std::sync::atomic::AtomicBool,
     ) -> io::Result<Totals> {
         let started = crate::clock::now_ns();
-        self.day(started)?
-            .events
-            .line(format_args!("{started}\tstart\tpid {}", std::process::id()))?;
+        self.day(started)?.events.line(format_args!(
+            "{started}\tstart\tpid {}\tcommit {}",
+            std::process::id(),
+            env!("BOT_COMMIT")
+        ))?;
         loop {
             let done = engine_done.load(std::sync::atomic::Ordering::Acquire);
             while let Ok(n) = self.new_names.try_recv() {

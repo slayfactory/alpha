@@ -16,12 +16,13 @@ pub mod json;
 pub mod limits;
 pub mod num;
 pub mod recover;
+pub mod say;
 pub mod send;
 pub mod sign;
 
 pub use hear::{Heard, Hearer, Position, Setup};
 pub use limits::Limits;
-pub use send::{Unsendable, Writer};
+pub use send::{Unsendable, Windows, Writer};
 pub use sign::{Account, Key};
 
 /// The longest symbol carried (the exchange's longest are under 20 bytes).
@@ -93,7 +94,7 @@ impl Coins {
             .collect();
         if !not_traded.is_empty() {
             let names: Vec<&str> = not_traded.iter().map(|(_, n)| n.as_str()).collect();
-            eprintln!(
+            say!(
                 "wire: NOT TRADED, {} of {} contracts, a name the requests cannot carry: {}",
                 names.len(),
                 rows.len(),
@@ -120,6 +121,40 @@ impl Coins {
             not_traded: Vec::new(),
             by_name,
         }
+    }
+
+    /// The exchange's list has changed: row `coin` is `name` with these steps; a new listing takes the next row. `false` = no
+    /// such row can be made: a name the requests cannot carry, a row that is another coin's, a row beyond the next.
+    pub fn set(&mut self, coin: Coin, name: &[u8], tick: Px, step: Qty) -> bool {
+        let Some(symbol) = Symbol::new(name) else {
+            return false;
+        };
+        let contract = Contract { symbol, tick, step };
+        let i = usize::from(coin.0);
+        if i == self.list.len() && i < usize::from(u16::MAX) {
+            self.list.push(Some(contract));
+            let at = self
+                .by_name
+                .partition_point(|&k| self.get(Coin(k)).map(|c| c.symbol) < Some(symbol));
+            self.by_name.insert(at, coin.0);
+            return true;
+        }
+        match self.list.get_mut(i) {
+            Some(Some(c)) if c.symbol == symbol => {
+                *c = contract;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Rows of the table, traded or not: every [`Coin`] is under it.
+    pub fn len(&self) -> usize {
+        self.list.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.list.is_empty()
     }
 
     /// The coins the caller keeps out of the core's feed.
@@ -164,7 +199,16 @@ impl ClientId {
 
     /// `None` = not one of the bot's ids.
     pub fn read(text: &[u8]) -> Option<ClientId> {
-        let rest = text.strip_prefix(b"r")?;
+        ClientId::after(text, b"r")
+    }
+
+    /// The id of one of the bot's resting stops ([`recover::resting_stop`]).
+    pub fn read_stop(text: &[u8]) -> Option<ClientId> {
+        ClientId::after(text, b"s")
+    }
+
+    fn after(text: &[u8], head: &[u8]) -> Option<ClientId> {
+        let rest = text.strip_prefix(head)?;
         let dash = rest.iter().position(|&b| b == b'-')?;
         let start = num::parse_uint(rest.get(..dash)?)?;
         let n = u32::try_from(num::parse_uint(rest.get(dash + 1..)?)?).ok()?;
