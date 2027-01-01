@@ -1,12 +1,13 @@
 //! Step (a) of the ladder (`launch.md` section 5): the dry run's record (`bot/live`) beside a backtest of the same day. A send is coin,
-//! side, price (the blow's extreme, the order's price) and the exchange's stamp of the bounce print. **The record's word never explains
-//! by itself**: a difference is named only by a reason this reader finds in the rows or the store; all else is unexplained. [`made`]
+//! side, the blow's extreme and the exchange's stamp of the bounce print. **The record's word never explains by itself**: a difference
+//! is named only by a reason this reader finds outside the record (our replay, the store's prints, the archive's ids); all else is
+//! unexplained. The list of every word that takes a send out of the count, and its proof, is `kb/task/TK-1129/replay.md`. [`made`]
 //! writes a record from a table of rows, to try the reader on.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use alpha_bot::coin::listed;
+use alpha_bot::coin::{listed, toward_extreme};
 use alpha_bot::types::{Side, E8};
 use anyhow::{Context, Result};
 
@@ -18,6 +19,8 @@ const WARM_MS: i64 = 1_040_000;
 const STILL_MS: i64 = 241 * MINUTE_MS;
 /// The live log has a line a minute; a longer quiet is a program that does nothing.
 const QUIET_MS: i64 = 180_000;
+/// A lot of the step's size is closed well within this.
+const LOT_MS: i64 = 3_600_000;
 /// A hole is written 2 s after it is found; the lost prints are older.
 const BEFORE_HOLE_MS: i64 = 10_000;
 const MINUTE_MS: i64 = 60_000;
@@ -28,11 +31,15 @@ pub struct Sent {
     pub coin: String,
     pub side: Side,
     pub ms: i64,
-    pub price: i64,
+    /// The blow's extreme: not the order's price, which stands 0.05 % short of it.
+    pub extreme: i64,
     pub order: u32,
-    /// The order's $ at the size of 8.1, and what was sent where a book cut it: from the core's `Sized` line.
+    /// The order's $ at the size of 8.1, what was sent, and what was sent where a book cut it: from the core's `Sized` line.
     pub full: Option<i64>,
+    pub sent: Option<i64>,
     pub cut_to: Option<i64>,
+    /// «would have been late by N ms».
+    pub late: i64,
 }
 
 /// A blow the live core saw and did not send. The log names no coin here: side, stamp and price name it.
@@ -40,8 +47,14 @@ pub struct Sent {
 pub struct Kept {
     pub side: Side,
     pub ms: i64,
-    pub price: i64,
+    pub extreme: i64,
     pub why: String,
+}
+
+/// The size is judged too: `order_usd` = every order is this flat one, else the size of 8.1.
+#[derive(Clone, Copy, Debug)]
+pub struct Money {
+    pub order_usd: Option<i64>,
 }
 
 #[derive(Debug, Default)]
@@ -58,8 +71,10 @@ pub struct Record {
     holes: Vec<(String, i64)>,
     /// Between two counts of which the second holds more silences.
     silences: Vec<(i64, i64)>,
-    /// Counts with no coin open and none held by the 240 minutes: (when).
-    shut: Vec<i64>,
+    /// (coin) -> (the order whose window it was, trade id, its ms): the bot's own prints.
+    prints: BTreeMap<String, Vec<(u32, i64, i64)>>,
+    /// (coin) -> (first trade id, last) of the archive's aggregated trades, where the caller gives them.
+    archive: BTreeMap<String, Vec<(i64, i64)>>,
     /// Counts with coins held by the 240 minutes: (when).
     still: Vec<i64>,
 }
@@ -102,8 +117,8 @@ impl Record {
             lines.push((ns / 1_000_000, rest));
         }
         lines.sort_by_key(|l| l.0);
-        // order id -> (full, sent where cut): the ids start again with each start, so they are read in the order of time.
-        let mut sizes: BTreeMap<u32, Vec<(i64, i64, Option<i64>)>> = BTreeMap::new();
+        // order id -> (ms, full, sent, cut): the ids start again with each start, so they are read in the order of time.
+        let mut sizes: BTreeMap<u32, Vec<(i64, i64, i64, bool)>> = BTreeMap::new();
         let mut run: Option<(i64, i64)> = None;
         // (when, silences) of the count before, within one run.
         let mut counted: Option<(i64, i64)> = None;
@@ -133,11 +148,8 @@ impl Record {
                 "note" if rest.contains("Sized {") => {
                     let id = u32::try_from(number(rest, "OrderId(")?)?;
                     let cut = after(rest, "beside_book: ").is_some_and(|b| b != "None");
-                    let sent = cut.then(|| number(rest, "sent: ")).transpose()?;
-                    sizes
-                        .entry(id)
-                        .or_default()
-                        .push((ms, number(rest, "full: ")?, sent));
+                    let size = (ms, number(rest, "full: ")?, number(rest, "sent: ")?, cut);
+                    sizes.entry(id).or_default().push(size);
                 }
                 "note" if rest.contains("Bounce {") => {
                     let Some(why) = after(rest, "sent: Err(") else {
@@ -146,7 +158,7 @@ impl Record {
                     r.kept.push(Kept {
                         side: side_of(after(rest, "side: ").unwrap_or_default())?,
                         ms: number(rest, "sig_ms: ")?,
-                        price: number(rest, "extreme: ")?,
+                        extreme: number(rest, "extreme: ")?,
                         why: why.to_string(),
                     });
                 }
@@ -157,6 +169,11 @@ impl Record {
         r.up.extend(run.map(|(from, last)| (from, last + MINUTE_MS)));
         for line in sends.iter().flat_map(|t| t.lines()) {
             let c: Vec<&str> = line.split('\t').collect();
+            if let ["p", order, coin, ms, _, _, _, _, id, _] = c[..] {
+                let print = (order.parse()?, id.parse()?, ms.parse()?);
+                r.prints.entry(coin.to_string()).or_default().push(print);
+                continue;
+            }
             let ["send", order, coin, ms, at_ns, side, _, extreme, ..] = c[..] else {
                 continue;
             };
@@ -169,10 +186,16 @@ impl Record {
                 coin: coin.to_string(),
                 side: side_of(side)?,
                 ms: ms.parse()?,
-                price: number(extreme, "extreme ")?,
+                extreme: number(extreme, "extreme ")?,
                 order,
                 full: size.map(|x| x.1),
-                cut_to: size.and_then(|x| x.2),
+                sent: size.map(|x| x.2),
+                cut_to: size.filter(|x| x.3).map(|x| x.2),
+                late: c
+                    .iter()
+                    .skip(8)
+                    .find_map(|w| number(w, "late by ").ok())
+                    .unwrap_or(0),
             });
         }
         Ok(r)
@@ -187,13 +210,47 @@ impl Record {
             }
             *before = Some((ms, silences));
         }
-        let minutes = get("minutes: ").unwrap_or(0);
-        if minutes > 0 {
+        if get("minutes: ").is_some_and(|m| m > 0) {
             self.still.push(ms);
         }
-        if get("coins: ").is_some_and(|c| c > 0) && get("open: ") == Some(0) && minutes == 0 {
-            self.shut.push(ms);
+    }
+
+    /// The archive's `aggTrades` of a coin and a day, as the exchange gives it (with a header line or none).
+    pub fn archive(&mut self, coin: &str, text: &str) -> Result<()> {
+        let list = self.archive.entry(coin.to_string()).or_default();
+        for line in text.lines().filter(|l| !l.starts_with("agg")) {
+            let c: Vec<&str> = line.split(',').collect();
+            let [_, _, _, first, last, ..] = c[..] else {
+                anyhow::bail!("not an aggTrades line: {line}");
+            };
+            list.push((first.parse()?, last.parse()?));
         }
+        Ok(())
+    }
+
+    /// Whether the archive holds trades that fall between two of the bot's own prints of one window, around the hole written at `t`.
+    fn lost(&self, coin: &str, t: i64) -> bool {
+        let (Some(prints), Some(archive)) = (self.prints.get(coin), self.archive.get(coin)) else {
+            return false;
+        };
+        let mut prints = prints.clone();
+        prints.sort_unstable();
+        prints.windows(2).any(|w| {
+            let [(window, a, from), (same, b, to)] = w else {
+                return false;
+            };
+            window == same
+                && *b > a + 1
+                && *to >= t - BEFORE_HOLE_MS
+                && *from <= t
+                && archive.iter().any(|&(first, last)| first < *b && last > *a)
+        })
+    }
+
+    /// The largest «would have been late by» of the day's sends.
+    pub fn latest(&self, day: i64) -> i64 {
+        let of_day = self.sends.iter().filter(|s| s.ms.div_euclid(DAY_MS) == day);
+        of_day.map(|s| s.late).max().unwrap_or(0)
     }
 
     /// The build that ran at `ms`: of the last start before it, else of the first.
@@ -219,21 +276,18 @@ impl Record {
                 return Some(("warm-up after a start", true));
             }
         }
+        // Lost prints only where the archive holds what the bot's own prints lack.
         let mut holes = self.holes.iter().filter(|h| h.0 == coin);
-        if let Some(&(_, t)) = holes.find(|h| (h.1 - BEFORE_HOLE_MS..h.1 + WARM_MS).contains(&ms)) {
-            return Some(("lost prints of the coin", ms >= t));
-        }
-        if self
-            .silences
-            .iter()
-            .any(|&(a, b)| (a..b + WARM_MS).contains(&ms))
+        if let Some(&(_, t)) = holes
+            .find(|h| (h.1 - BEFORE_HOLE_MS..h.1 + WARM_MS).contains(&ms) && self.lost(coin, h.1))
         {
-            return Some(("silence", false));
+            return Some(("lost prints of the coin (archive)", ms >= t));
         }
-        self.shut
+        // A silence only where the store holds one.
+        self.silences
             .iter()
-            .any(|&t| (t - MINUTE_MS..=t).contains(&ms))
-            .then_some(("no coin open", false))
+            .any(|&(a, b)| (a..b + WARM_MS).contains(&ms) && tape.silent(a, b) == Some(true))
+            .then_some(("silence (store)", false))
     }
 
     /// A long on a coin off the list within 241 minutes of a start, at a time the record says coins are held by that clock.
@@ -368,6 +422,24 @@ fn near(r: &Row) -> i64 {
     (r.step / 2).max(1)
 }
 
+/// The blow of the row, from our replay's send of it.
+fn blow_of(ours: &[Row], r: &Row) -> Option<i64> {
+    let send = |o: &&Row| {
+        o.kind == RowKind::Send && o.coin == r.coin && o.side == r.side && o.send_ms == r.send_ms
+    };
+    let found = ours.iter().find(send).or(Some(r));
+    found.and_then(|o| word(o, "ext:"))
+}
+
+/// Whether the record's blow is another than the row's: extreme with extreme; where the row has none (an engine send our replay
+/// lacks), the order's price made from the record's extreme at the row's step.
+fn other_blow(ours: &[Row], r: &Row, s: &Sent) -> bool {
+    match blow_of(ours, r) {
+        Some(extreme) => (s.extreme - extreme).abs() >= near(r),
+        None => (toward_extreme(r.side, s.extreme, r.step) - r.price).abs() >= near(r),
+    }
+}
+
 /// The size of 8.1 in coins, both sides: the live order's `full` $ at the backtest's price and lot.
 fn size_differs(r: &Row, s: &Sent, against: i64) -> bool {
     let Some(full) = s.full else {
@@ -398,6 +470,7 @@ struct Reader<'a> {
     tape: &'a mut dyn Tape,
     taken: Vec<bool>,
     said: Vec<bool>,
+    money: Option<Money>,
 }
 
 impl<'a> Reader<'a> {
@@ -408,7 +481,36 @@ impl<'a> Reader<'a> {
             tape,
             taken: vec![false; record.sends.len()],
             said: vec![false; record.kept.len()],
+            money: None,
         }
+    }
+
+    /// The order's price where the record's rows hold it: the live program rounds by today's tick, the replay by the 80 % step.
+    fn order_price(&self, r: &Row) -> Option<Verdict> {
+        let theirs = self.record.rows.iter().find(|x| {
+            x.kind == RowKind::Send && x.coin == r.coin && x.side == r.side && x.ms == r.ms
+        })?;
+        let off = (theirs.price - r.price).abs();
+        if off < near(r) {
+            None
+        } else if off <= r.step {
+            let why = "the order's price: today's tick, one step".to_string();
+            Some(Verdict::Named(why))
+        } else {
+            let why = "the order's price differs".to_string();
+            Some(Verdict::Unexplained(why))
+        }
+    }
+
+    /// The sent $ where money is asked: of the size of 8.1 or of the flat order, a book's cut apart (`size_differs` holds that).
+    fn money_differs(&self, r: &Row, s: &Sent) -> Option<&'static str> {
+        let money = self.money?;
+        let (Some(full), Some(sent)) = (s.full, s.sent) else {
+            return Some("no size in the record");
+        };
+        let expected = money.order_usd.map_or(full, |n| n.min(full));
+        let slack = usd(r.price, r.lot.max(1)) + E8 / 100;
+        (s.cut_to.is_none() && (sent - expected).abs() > slack).then_some("sent size differs")
     }
 
     fn send_of(&mut self, r: &Row) -> Option<(usize, &'a Sent)> {
@@ -430,7 +532,7 @@ impl<'a> Reader<'a> {
             !self.said.get(*n).copied().unwrap_or(true)
                 && k.side == r.side
                 && k.ms == r.ms
-                && (k.price - r.price).abs() < near(r)
+                && (k.extreme - blow_of(self.ours, r).unwrap_or(r.price)).abs() < near(r)
         })?;
         if let Some(t) = self.said.get_mut(found.0) {
             *t = true;
@@ -438,11 +540,8 @@ impl<'a> Reader<'a> {
         Some(found.1)
     }
 
-    /// The lots that took room in the live program: its own rows where it writes them, else our replay's of the sends it made.
+    /// The lots that took room in the live program: our replay's, of the sends it made. Never its own rows.
     fn held_live(&self, at: i64) -> i64 {
-        if !self.record.rows.is_empty() {
-            return held_usd(&self.record.rows, at, |_| true);
-        }
         let made: BTreeSet<(&str, bool, i64)> = self
             .record
             .sends
@@ -486,10 +585,12 @@ impl<'a> Reader<'a> {
         if let Some((n, s)) = self.send_of(r) {
             let deaf = self.record.deaf(&r.coin, r.ms, self.tape);
             let against = if engine { r.coins } else { coins_of(r) };
-            let verdict = if (s.price - r.price).abs() >= near(r) {
-                Verdict::Unexplained("price differs".to_string())
+            let verdict = if other_blow(self.ours, r, s) {
+                Verdict::Unexplained("the blow's price differs".to_string())
             } else if let Some((why, true)) = deaf {
                 Verdict::Unexplained(format!("sent while the record says: {why}"))
+            } else if let Some(why) = self.money_differs(r, s) {
+                Verdict::Unexplained(why.to_string())
             } else if size_differs(r, s, against) {
                 let other = word(r, "exact:").filter(|_| engine);
                 if engine && self.border(r) {
@@ -500,7 +601,7 @@ impl<'a> Reader<'a> {
                     Verdict::Unexplained("size differs".to_string())
                 }
             } else {
-                Verdict::Equal
+                self.order_price(r).unwrap_or(Verdict::Equal)
             };
             out.add(r.ms, line, verdict, Some(n), true);
             return;
@@ -598,7 +699,7 @@ impl<'a> Reader<'a> {
                 Some((why, true)) => format!("only live, while the record says: {why}"),
                 _ => "only live".to_string(),
             };
-            let line = show(&s.coin, s.side, s.ms, s.price);
+            let line = show(&s.coin, s.side, s.ms, s.extreme);
             // The engine's sieve leaves out LYNUSDT (6); our replay has to hold the send.
             let sieved = engine
                 && s.coin == "LYNUSDT"
@@ -623,8 +724,15 @@ fn blows(table: &[Row]) -> impl Iterator<Item = &Row> {
 }
 
 /// Live beside our replay of the same day: every send and every refusal, both ways.
-pub fn compare_replay(ours: &[Row], record: &Record, day: i64, tape: &mut dyn Tape) -> Outcome {
+pub fn compare_replay(
+    ours: &[Row],
+    record: &Record,
+    day: i64,
+    tape: &mut dyn Tape,
+    money: Option<Money>,
+) -> Outcome {
     let mut reader = Reader::new(record, ours, tape);
+    reader.money = money;
     let mut out = Outcome::default();
     for r in blows(ours) {
         if r.kind == RowKind::Send {
@@ -641,7 +749,7 @@ pub fn compare_replay(ours: &[Row], record: &Record, day: i64, tape: &mut dyn Ta
         }
         let line = format!(
             "{} (the live core's: {})",
-            show("?", k.side, k.ms, k.price),
+            show("?", k.side, k.ms, k.extreme),
             k.why
         );
         let verdict = match record.deaf("", k.ms, reader.tape) {
@@ -650,7 +758,41 @@ pub fn compare_replay(ours: &[Row], record: &Record, day: i64, tape: &mut dyn Ta
         };
         out.add(k.ms, line, verdict, None, false);
     }
+    open_lots(ours, record, &mut out);
     out
+}
+
+/// A lot of the bot that does not close is a line of its own: where our replay sold that send's lot, or the record ran on an hour.
+fn open_lots(ours: &[Row], record: &Record, out: &mut Outcome) {
+    let last = record.up.iter().map(|u| u.1).max().unwrap_or(0);
+    let same_lot =
+        |a: &Row, b: &Row| a.coin == b.coin && a.side == b.side && a.send_ms == b.send_ms;
+    let mut seen = BTreeSet::new();
+    for f in record.rows.iter().filter(|r| r.kind == RowKind::Fill) {
+        if !seen.insert((f.coin.as_str(), f.side == Side::Long, f.send_ms)) {
+            continue;
+        }
+        let coins = |kind: RowKind| -> i64 {
+            let of = record
+                .rows
+                .iter()
+                .filter(|r| r.kind == kind && same_lot(r, f));
+            of.map(|r| r.coins).sum()
+        };
+        let left = coins(RowKind::Fill) - coins(RowKind::Exit);
+        let ours_sold = ours
+            .iter()
+            .any(|o| o.kind == RowKind::Exit && same_lot(o, f));
+        if left < f.lot.max(1) || !(ours_sold || last >= f.ms + LOT_MS) {
+            continue;
+        }
+        let live = record
+            .sends
+            .iter()
+            .position(|s| s.coin == f.coin && s.side == f.side && s.ms == f.send_ms);
+        let why = Verdict::Unexplained("the bot's lot did not close".to_string());
+        out.add(f.ms, show(&f.coin, f.side, f.ms, f.price), why, live, false);
+    }
 }
 
 /// Live beside the engine's sends. `ours` = our replay of the same day: it says what the engine alone does.
@@ -659,8 +801,10 @@ pub fn compare_engine(
     ours: &[Row],
     record: &Record,
     tape: &mut dyn Tape,
+    money: Option<Money>,
 ) -> Outcome {
     let mut reader = Reader::new(record, ours, tape);
+    reader.money = money;
     let mut out = Outcome::default();
     for r in engine.iter().filter(|r| r.kind == RowKind::Send) {
         // The bot sends an exact 2 % that the engine's `f64` takes a print later (7).
@@ -686,10 +830,36 @@ pub fn compare_engine(
     out
 }
 
-pub const COUNT_HEAD: &str = "date\tbuild\tbacktest_sends\tlive_sends\tequal\tnamed\tnot_listening\tunexplained_engine\tunexplained_replay\tcounted\tnamed_by_reason\tnot_listening_by_reason";
+pub const COUNT_HEAD: &str = "date\tfrom\tbuild\tbacktest_sends\tlive_sends\tequal\tnamed\tnot_listening\tunexplained_engine\tunexplained_replay\tcounted\tnamed_by_reason\tnot_listening_by_reason";
 
 /// The sends step (a) asks for.
 pub const WANTED: usize = 100;
+/// A day with more of its backtest sends not listened to than this share, in %, does not count.
+const DEAF_SHARE: usize = 10;
+
+/// What the running total counts from: the last `start` line of the file, (ms, build, why).
+pub fn since(text: &str) -> Option<(i64, &str, &str)> {
+    text.lines().rev().find_map(|l| {
+        let mut c = l.strip_prefix("start\t")?.splitn(3, '\t');
+        Some((c.next()?.parse().ok()?, c.next()?, c.next()?))
+    })
+}
+
+/// The file with a new start of the count: the old lines stay, this line's reason closes their count.
+pub fn with_start(old: &str, ms: i64, build: &str, why: &str) -> Result<String> {
+    anyhow::ensure!(!why.trim().is_empty(), "a start needs its reason");
+    anyhow::ensure!(
+        since(old).is_none_or(|s| ms > s.0),
+        "a new start must come after the last one"
+    );
+    let head = if old.is_empty() {
+        format!("{COUNT_HEAD}\n")
+    } else {
+        old.to_string()
+    };
+    anyhow::ensure!(head.starts_with(COUNT_HEAD), "not a running total");
+    Ok(format!("{head}start\t{ms}\t{build}\t{why}\n"))
+}
 
 fn reasons<'a>(items: impl Iterator<Item = &'a String>) -> String {
     let mut by: BTreeMap<&str, usize> = BTreeMap::new();
@@ -704,18 +874,25 @@ fn reasons<'a>(items: impl Iterator<Item = &'a String>) -> String {
     }
 }
 
-/// The lines of one day, one a build. A live send counts toward the 100 with a pair or a name beside the engine and nothing
-/// unexplained beside our replay.
-pub fn count_lines(date: &str, record: &Record, engine: &Outcome, replay: &Outcome) -> Vec<String> {
+/// The lines of one day, one a build, of what came at `from` or later. A live send counts toward the 100 with a pair or a name
+/// beside the engine and nothing unexplained beside our replay.
+pub fn count_lines(
+    date: &str,
+    from: i64,
+    record: &Record,
+    engine: &Outcome,
+    replay: &Outcome,
+) -> Vec<String> {
+    fn after(o: &Outcome, from: i64) -> Vec<&Item> {
+        o.items.iter().filter(|i| i.ms >= from).collect()
+    }
+    let (engine, replay) = (after(engine, from), after(replay, from));
     let builds: BTreeSet<&str> = engine
-        .items
         .iter()
-        .chain(&replay.items)
+        .chain(&replay)
         .map(|i| record.build(i.ms))
-        .chain(record.starts.iter().map(|s| s.1.as_str()))
         .collect();
     let bad: BTreeSet<usize> = replay
-        .items
         .iter()
         .filter(|i| matches!(i.verdict, Verdict::Unexplained(_)))
         .filter_map(|i| i.live)
@@ -723,8 +900,7 @@ pub fn count_lines(date: &str, record: &Record, engine: &Outcome, replay: &Outco
     builds
         .iter()
         .map(|&build| {
-            let mine: Vec<&Item> = engine
-                .items
+            let mine: Vec<&&Item> = engine
                 .iter()
                 .filter(|i| record.build(i.ms) == build)
                 .collect();
@@ -735,13 +911,15 @@ pub fn count_lines(date: &str, record: &Record, engine: &Outcome, replay: &Outco
                 Verdict::Named(w) => Some(w),
                 _ => None,
             });
-            let deaf = mine.iter().filter_map(|i| match &i.verdict {
-                Verdict::Deaf(w) => Some(w),
-                _ => None,
-            });
-            let unexplained = |o: &Outcome| {
-                o.items
-                    .iter()
+            let deaf = mine
+                .iter()
+                .filter(|i| i.backtest)
+                .filter_map(|i| match &i.verdict {
+                    Verdict::Deaf(w) => Some(w),
+                    _ => None,
+                });
+            let unexplained = |o: &[&Item]| {
+                o.iter()
                     .filter(|i| record.build(i.ms) == build)
                     .filter(|i| matches!(i.verdict, Verdict::Unexplained(_)))
                     .count()
@@ -752,11 +930,11 @@ pub fn count_lines(date: &str, record: &Record, engine: &Outcome, replay: &Outco
                 .filter(|i| i.live.is_some_and(|n| !bad.contains(&n)))
                 .count();
             format!(
-                "{date}\t{build}\t{sends}\t{live}\t{equal}\t{}\t{}\t{}\t{}\t{counted}\t{}\t{}",
+                "{date}\t{from}\t{build}\t{sends}\t{live}\t{equal}\t{}\t{}\t{}\t{}\t{counted}\t{}\t{}",
                 named.clone().count(),
                 deaf.clone().count(),
-                unexplained(engine),
-                unexplained(replay),
+                unexplained(&engine),
+                unexplained(&replay),
                 reasons(named),
                 reasons(deaf)
             )
@@ -764,48 +942,100 @@ pub fn count_lines(date: &str, record: &Record, engine: &Outcome, replay: &Outco
         .collect()
 }
 
-/// The running total with the lines of `date` put in the place of its old ones.
-pub fn with_day(old: &str, date: &str, lines: Vec<String>) -> String {
+/// The running total with the lines of `date` and `from` put in the place of their old ones; every other line stays.
+pub fn with_day(old: &str, date: &str, from: i64, lines: Vec<String>) -> String {
+    let from = from.to_string();
     let mut kept: Vec<String> = old
         .lines()
         .skip(1)
-        .filter(|l| l.split('\t').next() != Some(date))
+        .filter(|l| {
+            let mut c = l.split('\t');
+            !(c.next() == Some(date) && c.next() == Some(from.as_str()))
+        })
         .map(str::to_string)
         .collect();
     kept.extend(lines);
-    kept.sort();
     format!("{COUNT_HEAD}\n{}\n", kept.join("\n"))
 }
 
-/// What the running total says: the sends that count toward [`WANTED`], what is left, and whether anything is unexplained.
-pub fn total(text: &str) -> Result<String> {
-    let mut lines = text.lines();
-    anyhow::ensure!(lines.next() == Some(COUNT_HEAD), "not a running total");
-    let mut builds: BTreeMap<&str, [usize; 4]> = BTreeMap::new();
-    for line in lines.filter(|l| !l.is_empty()) {
+/// The builds whose trade code is one: `build<TAB>why` lines.
+pub fn named_builds(text: &str) -> BTreeSet<String> {
+    let lines = text.lines().filter(|l| !l.starts_with('#'));
+    lines
+        .filter_map(|l| Some(l.split_once('\t')?.0.to_string()))
+        .collect()
+}
+
+/// What the running total says since its last start, of the named builds: the sends not listened to, the sends that count toward
+/// [`WANTED`], what is left, and whether anything is unexplained.
+pub fn total(text: &str, builds: &BTreeSet<String>) -> Result<String> {
+    anyhow::ensure!(
+        text.lines().next() == Some(COUNT_HEAD),
+        "not a running total"
+    );
+    let (from, build, why) = since(text).context("no start of the count")?;
+    let from = from.to_string();
+    // date -> (backtest sends, not listened, counted)
+    let mut days: BTreeMap<&str, [usize; 3]> = BTreeMap::new();
+    let mut live_sends = 0;
+    let mut unexplained = [0usize; 2];
+    let mut others: BTreeMap<&str, [usize; 2]> = BTreeMap::new();
+    for line in text.lines().skip(1) {
+        if line.is_empty() || line.starts_with("start\t") {
+            continue;
+        }
         let c: Vec<&str> = line.split('\t').collect();
-        let [_, build, _, live, _, _, _, engine, replay, counted, _, _] = c[..] else {
+        let [date, of, commit, sends, live, _, _, deaf, engine, replay, counted, _, _] = c[..]
+        else {
             anyhow::bail!("bad line of the total: {line}");
         };
-        let sum = builds.entry(build).or_default();
-        for (s, v) in sum.iter_mut().zip([live, counted, engine, replay]) {
+        if of != from {
+            continue;
+        }
+        let bad = [engine.parse::<usize>()?, replay.parse::<usize>()?];
+        if !builds.contains(commit) {
+            let other = others.entry(commit).or_default();
+            other[0] += live.parse::<usize>()?;
+            other[1] += bad.iter().sum::<usize>();
+            continue;
+        }
+        let day = days.entry(date).or_default();
+        for (s, v) in day.iter_mut().zip([sends, deaf, counted]) {
             *s += v.parse::<usize>()?;
         }
+        live_sends += live.parse::<usize>()?;
+        unexplained.iter_mut().zip(bad).for_each(|(a, v)| *a += v);
     }
-    let mut s =
-        String::from("build\tlive_sends\tcounted\tunexplained_engine\tunexplained_replay\n");
-    let mut all = [0usize; 4];
-    for (build, sum) in &builds {
-        let [live, counted, engine, replay] = sum;
-        let _ = writeln!(s, "{build}\t{live}\t{counted}\t{engine}\t{replay}");
-        all.iter_mut().zip(sum).for_each(|(a, v)| *a += v);
+    let mut s = format!("count from {from} (build {build}): {why}\n");
+    let (mut counted, mut sends, mut deaf) = (0, 0, 0);
+    for (date, [of, not, good]) in &days {
+        sends += of;
+        deaf += not;
+        let share = (not * 100).checked_div(*of).unwrap_or(0);
+        let kept = if not * 100 > of * DEAF_SHARE {
+            "not counted".to_string()
+        } else {
+            counted += good;
+            format!("{good} counted")
+        };
+        let _ = writeln!(
+            s,
+            "{date}: {kept}, {not} of {of} sends not listened to ({share} %)"
+        );
     }
-    let [live, counted, engine, replay] = all;
+    for (commit, [live, bad]) in others {
+        let _ = writeln!(
+            s,
+            "build {commit} is not named: {live} live sends not counted, {bad} unexplained"
+        );
+    }
+    let share = (deaf * 100).checked_div(sends).unwrap_or(0);
     let _ = writeln!(
         s,
-        "live sends {live}; count toward {WANTED}: {counted}; left: {}",
+        "not listened to: {deaf} of {sends} sends ({share} %)\nlive sends {live_sends}; count toward {WANTED}: {counted}; left: {}",
         WANTED.saturating_sub(counted)
     );
+    let [engine, replay] = unexplained;
     if engine + replay > 0 {
         let _ = writeln!(
             s,
@@ -863,15 +1093,17 @@ pub fn made(table: &[Row], day: i64, harm: Harm) -> (String, String) {
         if order == harm.drop || gone.contains(&r.ms) {
             continue;
         }
-        let price = if order == harm.spoil {
-            r.price + r.step.max(1)
+        let blow = word(r, "ext:").unwrap_or(r.price);
+        let extreme = if order == harm.spoil {
+            blow + r.step.max(1)
         } else {
-            r.price
+            blow
         };
+        let reference = word(r, "ref:").unwrap_or(blow);
         // Writing into a `String` cannot fail.
         let _ = writeln!(
             sends,
-            "send\t{order}\t{}\t{}\t{}000000\t{:?}\treference {price}\textreme {price}\twould have been late by 0 ms",
+            "send\t{order}\t{}\t{}\t{}000000\t{:?}\treference {reference}\textreme {extreme}\twould have been late by 0 ms",
             r.coin, r.ms, r.ms, r.side
         );
         // The least $ that gives the row's coins at its price.

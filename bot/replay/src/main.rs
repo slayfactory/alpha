@@ -1,4 +1,4 @@
-//! `alpha-bot-replay engine | run | market | diff | prints | live | total | made | spoil`. A day from 31 December on is closed: `run`
+//! `alpha-bot-replay engine | run | market | diff | prints | live | start | total | made | spoil`. A day from 31 December on is closed: `run`
 //! and `engine` take one only with `--live` and the date in `TK1129_DRY_DAY` (`day.sh` sets it for its own call), grid 0, no $.
 //!
 //! - `engine --day D.. --grid N --store S --sends F --lots F --orders F.. [--refused F..] --out T`
@@ -7,13 +7,14 @@
 //! - `diff   --engine T.. --bot T.. [--lots only] [--store S [--books B..]] [--money no]`: `--lots` keeps the sends that filled; without a store
 //!   the names that are held to the tape are not given; with the replay's book stores a market exit is priced again, exactly
 //! - `prints --day D --store S --coin C --from MS --to MS`
-//! - `live   --day D --sends F.. --events F.. --store S [--books B..] --replay T [--engine T] [--rows F..] [--count F]`: the dry run's record beside
-//!   our replay and the engine
-//! - `total  --count F`: the sends that count toward the 100 of step (a)
+//! - `live   --day D --sends F.. --events F.. --store S [--books B..] --replay T [--engine T] [--rows F..] [--archive F..] [--money [--order-usd N]]
+//!   [--count F --builds F]`: the dry run's record beside our replay and the engine
+//! - `start  --count F --at MS --build SHA --why ..`: the count begins anew; the old lines stay, closed by the reason
+//! - `total  --count F --builds F`: the sends that count toward the 100 of step (a)
 //! - `made   --day D --replay T --drop N --spoil N --hour H --out DIR`: a record made from a table, spoiled in three places
 //! - `spoil  --day D --engine T --bot T --store S [--books B..]`: both comparisons over spoiled copies of the tables, what each kind finds
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
@@ -453,12 +454,26 @@ fn live_day(f: &Flags) -> Result<()> {
         &texts(many(f, "events"))?,
         &texts(many(f, "rows"))?,
     )?;
+    for path in many(f, "archive") {
+        // `<SYM>-aggTrades-<DATE>.csv`
+        let name = Path::new(path).file_name().and_then(|n| n.to_str());
+        let coin = name
+            .and_then(|n| n.split_once("-aggTrades-"))
+            .with_context(|| format!("{path}: not <SYM>-aggTrades-<DATE>.csv"))?
+            .0;
+        record.archive(coin, &std::fs::read_to_string(path)?)?;
+    }
     record.sends.retain(|s| s.ms.div_euclid(DAY_MS) == day);
     let (minutes, starts) = record.ran(day);
     println!("record of {date}: the program ran {minutes} of 1440 minutes, {starts} starts");
+    println!(
+        "the latest send of the day would have been late by {} ms",
+        record.latest(day)
+    );
+    let money = money(f)?;
     let mut tape = tape_of(f)?;
     let ours = table(many(f, "replay"))?;
-    let replay = live::compare_replay(&ours, &record, day, tape.as_mut());
+    let replay = live::compare_replay(&ours, &record, day, tape.as_mut(), money);
     print!("{}", replay.text("replay"));
     if !record.rows.is_empty() {
         // Step (a) asks of the sends alone: the fills and exits are shown, not counted.
@@ -475,23 +490,52 @@ fn live_day(f: &Flags) -> Result<()> {
         return Ok(());
     }
     let engine = table(many(f, "engine"))?;
-    let engine = live::compare_engine(&engine, &ours, &record, tape.as_mut());
+    let engine = live::compare_engine(&engine, &ours, &record, tape.as_mut(), money);
     print!("{}", engine.text("engine"));
     let Some(path) = many(f, "count").first() else {
         return Ok(());
     };
     let old = std::fs::read_to_string(path).unwrap_or_default();
-    let lines = live::count_lines(date, &record, &engine, &replay);
-    let text = live::with_day(&old, date, lines);
+    let (from, ..) = live::since(&old).with_context(|| {
+        format!("{path}: no start of the count (alpha-bot-replay start --count .. --at MS --build SHA --why ..)")
+    })?;
+    let lines = live::count_lines(date, from, &record, &engine, &replay);
+    let text = live::with_day(&old, date, from, lines);
     std::fs::write(path, &text).with_context(|| path.clone())?;
-    print!("{}", live::total(&text)?);
+    print!("{}", live::total(&text, &builds(f)?)?);
     Ok(())
+}
+
+/// `--money` judges the size too; `--order-usd N` = every order is this flat one.
+fn money(f: &Flags) -> Result<Option<live::Money>> {
+    if !f.contains_key("money") {
+        return Ok(None);
+    }
+    let order_usd = many(f, "order-usd")
+        .first()
+        .map(|v| v.parse::<i64>().map(|usd| usd * E8))
+        .transpose()?;
+    Ok(Some(live::Money { order_usd }))
+}
+
+fn builds(f: &Flags) -> Result<BTreeSet<String>> {
+    let path = one(f, "builds")?;
+    let text = std::fs::read_to_string(path).with_context(|| path.to_string())?;
+    Ok(live::named_builds(&text))
+}
+
+fn start(f: &Flags) -> Result<()> {
+    let path = one(f, "count")?;
+    let old = std::fs::read_to_string(path).unwrap_or_default();
+    let why = many(f, "why").join(" ");
+    let text = live::with_start(&old, one(f, "at")?.parse()?, one(f, "build")?, &why)?;
+    std::fs::write(path, text).with_context(|| path.to_string())
 }
 
 fn total(f: &Flags) -> Result<()> {
     let path = one(f, "count")?;
     let text = std::fs::read_to_string(path).with_context(|| path.to_string())?;
-    print!("{}", live::total(&text)?);
+    print!("{}", live::total(&text, &builds(f)?)?);
     Ok(())
 }
 
@@ -515,7 +559,7 @@ fn main() -> Result<()> {
     let mut args = std::env::args().skip(1);
     let cmd = args
         .next()
-        .context("engine | run | market | diff | prints | live | total | made | spoil")?;
+        .context("engine | run | market | diff | prints | live | start | total | made | spoil")?;
     let f = flags(args)?;
     match cmd.as_str() {
         "engine" => engine_side(&f),
@@ -533,6 +577,7 @@ fn main() -> Result<()> {
         }
         "live" => live_day(&f),
         "total" => total(&f),
+        "start" => start(&f),
         "made" => made(&f),
         "spoil" => spoil::run(
             tape::day_of(one(&f, "day")?, None)?,
@@ -541,7 +586,7 @@ fn main() -> Result<()> {
             tape_of(&f)?.as_mut(),
         ),
         other => {
-            bail!("{other}: engine | run | market | diff | prints | live | total | made | spoil")
+            bail!("{other}: engine | run | market | diff | prints | live | start | total | made | spoil")
         }
     }
 }

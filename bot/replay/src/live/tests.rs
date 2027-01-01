@@ -3,6 +3,24 @@ use alpha_bot::types::{Side, E8};
 use super::*;
 use crate::rows::NoTape;
 
+/// A store that holds a silence wherever it is asked, and nothing else.
+struct Hush;
+
+impl Tape for Hush {
+    fn range(&mut self, _: &str, _: i64, _: i64) -> Option<(i64, i64)> {
+        None
+    }
+    fn whole_before(&mut self, _: &str, _: i64) -> Option<bool> {
+        None
+    }
+    fn first_from(&mut self, _: &str, _: i64) -> Option<i64> {
+        None
+    }
+    fn silent(&mut self, _: i64, _: i64) -> Option<bool> {
+        Some(true)
+    }
+}
+
 const DAY: i64 = 20_000;
 
 fn row(kind: RowKind, coin: &str, ms: i64) -> Row {
@@ -23,8 +41,11 @@ fn row(kind: RowKind, coin: &str, ms: i64) -> Row {
     }
 }
 
+/// A send of our replay: the order at 2, the blow it stands on named beside it.
 fn send(coin: &str, ms: i64) -> Row {
-    row(RowKind::Send, coin, ms)
+    let mut r = row(RowKind::Send, coin, ms);
+    r.flags = format!("ext:{}", rows::fixed(2 * E8));
+    r
 }
 
 /// Two sends in every third hour of the day, and a refusal of our replay.
@@ -60,7 +81,7 @@ fn a_made_record_shows_the_three_harms_and_nothing_else() {
         hour: 12,
     };
     let record = read(&table(), harm);
-    let out = compare_replay(&table(), &record, DAY, &mut NoTape);
+    let out = compare_replay(&table(), &record, DAY, &mut NoTape, None);
     assert_eq!(out.count(|v| *v == Verdict::Equal), 12);
     assert_eq!(out.unexplained(), 2, "{}", out.text("replay"));
     assert_eq!(out.count(|v| *v == Verdict::Deaf("down".to_string())), 2);
@@ -70,7 +91,7 @@ fn a_made_record_shows_the_three_harms_and_nothing_else() {
         .into_iter()
         .filter(|r| r.kind == RowKind::Send)
         .collect();
-    let out = compare_engine(&engine, &table(), &record, &mut NoTape);
+    let out = compare_engine(&engine, &table(), &record, &mut NoTape, None);
     assert_eq!(out.unexplained(), 2);
 }
 
@@ -90,10 +111,10 @@ fn a_record_that_refuses_everything_is_unexplained() {
         record.kept.extend(sends.iter().map(|s| Kept {
             side: s.side,
             ms: s.ms,
-            price: s.price,
+            extreme: s.extreme,
             why: why.to_string(),
         }));
-        let out = compare_replay(&table(), &record, DAY, &mut NoTape);
+        let out = compare_replay(&table(), &record, DAY, &mut NoTape, None);
         assert_eq!(out.unexplained(), 16, "{why}");
     }
 }
@@ -107,10 +128,10 @@ fn not_crypto_is_named_for_lynusdt_alone() {
     record.kept.extend(sends.iter().map(|s| Kept {
         side: s.side,
         ms: s.ms,
-        price: s.price,
+        extreme: s.extreme,
         why: "NotCrypto".to_string(),
     }));
-    let out = compare_replay(&table, &record, DAY, &mut NoTape);
+    let out = compare_replay(&table, &record, DAY, &mut NoTape, None);
     assert_eq!(out.unexplained(), 1, "{}", out.text("replay"));
 }
 
@@ -133,10 +154,10 @@ fn no_room_is_named_only_where_the_open_lots_fill_the_500() {
     record.kept.push(Kept {
         side: kept.side,
         ms: kept.ms,
-        price: kept.price,
+        extreme: kept.extreme,
         why: "NoRoom".to_string(),
     });
-    let out = compare_replay(&table, &record, DAY, &mut NoTape);
+    let out = compare_replay(&table, &record, DAY, &mut NoTape, None);
     assert_eq!(out.unexplained(), 0, "{}", out.text("replay"));
     // the same word with one lot open is not a name
     record.sends.remove(1);
@@ -145,6 +166,7 @@ fn no_room_is_named_only_where_the_open_lots_fill_the_500() {
         &record,
         DAY,
         &mut NoTape,
+        None,
     );
     assert_eq!(out.unexplained(), 1);
 }
@@ -165,7 +187,7 @@ fn a_send_equal_to_the_backtests_while_down_or_warming_up_is_an_error() {
             }
         }
         let record = Record::read(std::slice::from_ref(&sends), &[lines], &[]).unwrap();
-        let out = compare_replay(&table, &record, DAY, &mut NoTape);
+        let out = compare_replay(&table, &record, DAY, &mut NoTape, None);
         assert_eq!(out.unexplained(), 1, "{}", out.text("replay"));
     }
 }
@@ -190,38 +212,206 @@ fn silences_and_the_240_minutes_have_their_own_clock() {
     let listed_long = send("BUSDT", at + 50 * MINUTE_MS);
     let after_silence = send("BUSDT", at + 101 * MINUTE_MS);
     let table = [still, listed_long, after_silence];
-    let out = compare_replay(&table, &record, DAY, &mut NoTape);
-    let got: Vec<&Verdict> = out.items.iter().map(|i| &i.verdict).collect();
+    let verdicts = |tape: &mut dyn Tape| -> Vec<Verdict> {
+        let out = compare_replay(&table, &record, DAY, tape, None);
+        out.items.iter().map(|i| i.verdict.clone()).collect()
+    };
+    let deaf = |why: &str| Verdict::Deaf(why.to_string());
+    let alone = Verdict::Unexplained("only the backtest".to_string());
     assert_eq!(
-        got,
-        [
-            &Verdict::Deaf("240 minutes".to_string()),
-            &Verdict::Unexplained("only the backtest".to_string()),
-            &Verdict::Deaf("silence".to_string()),
-        ]
+        verdicts(&mut Hush),
+        [deaf("240 minutes"), alone.clone(), deaf("silence (store)")]
+    );
+    // the record's word of a silence the store does not hold is nothing
+    assert_eq!(
+        verdicts(&mut NoTape),
+        [deaf("240 minutes"), alone.clone(), alone]
     );
 }
 
+fn all_named() -> BTreeSet<String> {
+    named_builds("made\tthe test's build\n")
+}
+
 #[test]
-fn the_total_is_a_line_a_day_and_build_and_counts_toward_100() {
+fn the_total_counts_from_its_start_and_named_builds_alone() {
     let record = read(&table(), NONE);
-    let replay = compare_replay(&table(), &record, DAY, &mut NoTape);
-    let engine = compare_engine(&table()[..16], &table(), &record, &mut NoTape);
-    let lines = count_lines("2027-01-02", &record, &engine, &replay);
-    assert_eq!(lines.len(), 1);
-    let text = with_day("", "2027-01-02", lines.clone());
-    let text = with_day(&text, "2027-01-02", lines);
-    let said = total(&text).unwrap();
+    let replay = compare_replay(&table(), &record, DAY, &mut NoTape, None);
+    let engine = compare_engine(&table()[..16], &table(), &record, &mut NoTape, None);
+    let count = |old: &str| {
+        let from = since(old).unwrap().0;
+        let lines = count_lines("2027-01-02", from, &record, &engine, &replay);
+        with_day(old, "2027-01-02", from, lines)
+    };
+    let start = with_start("", DAY * DAY_MS, "made", "the first").unwrap();
+    let text = count(&count(&start));
+    let said = total(&text, &all_named()).unwrap();
     assert!(said.contains("count toward 100: 16; left: 84"), "{said}");
     assert!(!said.contains("STOPS"));
+    let said = total(&text, &BTreeSet::new()).unwrap();
+    assert!(said.contains("count toward 100: 0; left: 100"), "{said}");
+    assert!(said.contains("build made is not named"), "{said}");
+    // a new start in the middle of the day: the old lines stay, its own count begins there
+    let noon = DAY * DAY_MS + 12 * 3_600_000;
+    let again = count(&with_start(&text, noon, "made", "a fault in the record").unwrap());
+    assert!(again.contains(&format!("2027-01-02\t{}\t", DAY * DAY_MS)));
+    let said = total(&again, &all_named()).unwrap();
+    assert!(said.contains("count toward 100: 8; left: 92"), "{said}");
+    assert!(with_start(&again, noon, "made", "again").is_err());
+    assert!(with_start(&again, noon + 1, "made", " ").is_err());
+}
+
+#[test]
+fn a_day_with_over_a_tenth_not_listened_to_does_not_count() {
+    let harm = Harm {
+        drop: 99,
+        spoil: 99,
+        hour: 12,
+    };
+    let record = read(&table(), harm);
+    let replay = compare_replay(&table(), &record, DAY, &mut NoTape, None);
+    let engine = compare_engine(&table()[..16], &table(), &record, &mut NoTape, None);
+    let start = with_start("", DAY * DAY_MS, "made", "the first").unwrap();
+    let lines = count_lines("2027-01-02", DAY * DAY_MS, &record, &engine, &replay);
+    let said = total(
+        &with_day(&start, "2027-01-02", DAY * DAY_MS, lines),
+        &all_named(),
+    )
+    .unwrap();
+    assert!(
+        said.contains("not counted, 2 of 16 sends not listened to (12 %)"),
+        "{said}"
+    );
+    assert!(said.contains("count toward 100: 0; left: 100"), "{said}");
+}
+
+#[test]
+fn the_size_is_judged_when_money_is_asked() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let table = [send("AUSDT", at)];
+    let money = Some(Money { order_usd: None });
+    let judge = |change: fn(&mut Sent)| {
+        let mut record = read(&table, NONE);
+        record.sends.iter_mut().for_each(change);
+        let asked = compare_replay(&table, &record, DAY, &mut NoTape, money).unexplained();
+        let not = compare_replay(&table, &record, DAY, &mut NoTape, None).unexplained();
+        (asked, not)
+    };
+    assert_eq!(judge(|_| {}), (0, 0));
+    assert_eq!(judge(|s| (s.full, s.sent) = (None, None)), (1, 0));
+    assert_eq!(judge(|s| s.sent = s.sent.map(|v| v * 10)), (1, 0));
+    assert_eq!(judge(|s| s.sent = s.sent.map(|v| v / 2)), (1, 0));
+}
+
+#[test]
+fn a_lot_that_does_not_close_is_a_line_of_its_own_and_takes_no_room_by_its_rows() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let mut ours = vec![
+        send("AUSDT", at),
+        row(RowKind::Fill, "AUSDT", at + 5),
+        row(RowKind::Exit, "AUSDT", at + 9),
+        send("BUSDT", at + 1_000),
+    ];
+    (ours[1].send_ms, ours[2].send_ms) = (at, at);
+    let mut record = read(&ours, NONE);
+    let later = record.sends.pop().unwrap();
+    record.kept.push(Kept {
+        side: later.side,
+        ms: later.ms,
+        extreme: later.extreme,
+        why: "NoRoom".to_string(),
+    });
+    // the bot's rows: the first lot stands, three times over
+    let mut stuck = ours[1].clone();
+    stuck.coins *= 3;
+    record.rows = vec![ours[0].clone(), stuck];
+    let out = compare_replay(&ours, &record, DAY, &mut NoTape, None);
+    let why: Vec<&Verdict> = out
+        .items
+        .iter()
+        .map(|i| &i.verdict)
+        .filter(|v| matches!(v, Verdict::Unexplained(_)))
+        .collect();
+    assert_eq!(out.unexplained(), 2, "{why:?}");
+}
+
+#[test]
+fn a_hole_counts_only_where_the_archive_holds_what_the_bot_lacks() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let table = [send("AUSDT", at), send("AUSDT", at + 30_000)];
+    let (sends, events) = made(&table, DAY, NONE);
+    // the second send is gone, a hole is claimed, the first send's window jumps from id 10 to id 14
+    let head: Vec<&str> = sends.lines().take(2).collect();
+    let prints = format!(
+        "p\t0\tAUSDT\t{a}\t0\t1\t1\t1\t10\t1\np\t0\tAUSDT\t{b}\t0\t1\t1\t1\t14\t1\n",
+        a = at + 10_000,
+        b = at + 25_000,
+    );
+    let sends = format!("{}\n{prints}", head.join("\n"));
+    let events = format!("{events}{}000000\thole\tAUSDT\t3 ids lost\n", at + 27_000);
+    let mut record = Record::read(&[sends], &[events], &[]).unwrap();
+    let got = |r: &Record| compare_replay(&table, r, DAY, &mut NoTape, None).unexplained();
+    assert_eq!(got(&record), 1);
+    record.archive("AUSDT", "1,2.0,1.0,11,13,1,true\n").unwrap();
+    assert_eq!(got(&record), 0);
+}
+
+/// The dry run's own files of 31 December, from the count's start: 13 sends, the lots' rows beside them.
+#[test]
+fn the_programs_own_record_reads_back_with_extreme_beside_extreme() {
+    const FROM: i64 = 1_798_750_172_441;
+    let sends = include_str!("real/sends-2026-12-31.tsv").to_string();
+    let events = include_str!("real/events-2026-12-31.log").to_string();
+    let rows = include_str!("real/rows-2026-12-31.tsv").to_string();
+    let mut record = Record::read(&[sends], &[events], &[rows]).unwrap();
+    record.sends.retain(|s| s.ms >= FROM);
+    record.kept.clear();
+    assert_eq!(record.sends.len(), 13);
+    // our rows as the replay writes them: the program's, with the blow of each send
+    let ours: Vec<Row> = record
+        .rows
+        .iter()
+        .cloned()
+        .map(|mut r| {
+            if r.kind == RowKind::Send {
+                let s = record.sends.iter().find(|s| same(&r, s)).unwrap();
+                // the order's price is the extreme's, by the step the rows name
+                assert_eq!(
+                    toward_extreme(r.side, s.extreme, r.step),
+                    r.price,
+                    "{}",
+                    r.coin
+                );
+                r.flags = format!("ext:{}", rows::fixed(s.extreme));
+            }
+            r
+        })
+        .collect();
+    let day = FROM / DAY_MS;
+    let out = compare_replay(&ours, &record, day, &mut NoTape, None);
+    assert_eq!(
+        out.count(|v| *v == Verdict::Equal),
+        13,
+        "{}",
+        out.text("replay")
+    );
+    assert_eq!(out.unexplained(), 0);
+    let (again, _) = made(&ours, day, NONE);
+    let extremes = |text: &str| -> Vec<String> {
+        let sent = text.lines().filter(|l| l.starts_with("send\t"));
+        sent.filter_map(|l| after(l, "extreme ").map(str::to_string))
+            .collect()
+    };
+    let all = extremes(include_str!("real/sends-2026-12-31.tsv"));
+    assert_eq!(extremes(&again), all[1..]);
 }
 
 #[test]
 fn an_exact_two_per_cent_beside_our_replay_is_name_7() {
     let at = DAY * DAY_MS + 3_600_000;
     let mut ours = vec![send("AUSDT", at)];
-    ours[0].flags = "on2".to_string();
+    ours[0].flags.push_str(" on2");
     let record = read(&ours, NONE);
-    let out = compare_engine(&[send("AUSDT", at + 3)], &ours, &record, &mut NoTape);
+    let out = compare_engine(&[send("AUSDT", at + 3)], &ours, &record, &mut NoTape, None);
     assert_eq!(out.unexplained(), 0, "{}", out.text("engine"));
 }

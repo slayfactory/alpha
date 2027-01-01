@@ -1,12 +1,13 @@
 //! The verifier's spoils (`tk1129-verifier-2027-01-01-replay.md`) over stored rows: one spoiled copy at a time through the two
-//! comparisons; a spoil is found when more is unexplained than on the clean copy. No engine run.
+//! comparisons; a spoil is found when more is unexplained than on the clean copy; a lot's spoil not found says by how many $ the
+//! lot's sales moved. No engine run.
 
 use std::collections::BTreeSet;
 
 use alpha_bot::types::{Side, E8};
 use anyhow::{ensure, Result};
 
-use crate::live::{compare_engine, compare_replay, made, Harm, Kept, Record};
+use crate::live::{compare_engine, compare_replay, made, Harm, Kept, Money, Record};
 use crate::rows::{diff, Row, RowKind, Tape};
 
 type Spoil = fn(&Row) -> Vec<Row>;
@@ -66,6 +67,8 @@ struct Found {
     found: usize,
     of: usize,
     missed: Vec<String>,
+    /// The most $ a missed spoil moved, 1e-8.
+    worst: i64,
 }
 
 impl Found {
@@ -79,7 +82,11 @@ impl Found {
     }
 
     fn say(&self, name: &str) {
-        println!("{name}\t{} of {}", self.found, self.of);
+        let worst = match self.worst {
+            0 => String::new(),
+            w => format!(", the worst not found moved {} $", crate::rows::fixed(w)),
+        };
+        println!("{name}\t{} of {}{worst}", self.found, self.of);
         for m in &self.missed {
             println!("\tnot found: {m}");
         }
@@ -116,7 +123,45 @@ fn refused_as(rows: Vec<Row>, word: &str) -> Vec<Row> {
         .collect()
 }
 
-const LOT_SPOILS: [(&str, LotSpoil); 9] = [
+/// A stop's sale (limit or market, not the take) `parts` of 1 000 farther from the entry; negative = nearer.
+fn stop_moved(rows: Vec<Row>, parts: i64) -> Vec<Row> {
+    exits(rows, |r| {
+        if !r.has("take") {
+            r.price -= r.price / 1_000 * parts * r.side.sign();
+        }
+    })
+}
+
+/// What the lot's sales bring, $ in 1e-8, a short's counted against it.
+fn sold(rows: &[Row]) -> i64 {
+    let sales = rows.iter().filter(|r| r.kind == RowKind::Exit);
+    sales
+        .map(|r| r.side.sign() * crate::rows::usd(r.price, r.coins))
+        .sum()
+}
+
+const LOT_SPOILS: [(&str, LotSpoil); 20] = [
+    ("lot all sold 1 ms after the fill", |mut l| {
+        let fill = l.iter().find(|r| r.kind == RowKind::Fill).map(|r| r.ms);
+        for r in &mut l {
+            if r.kind == RowKind::Exit {
+                r.ms = fill.map_or(r.ms, |f| f + 1);
+            }
+        }
+        l
+    }),
+    ("lot exits +1 ms", |l| exits(l, |r| r.ms += 1)),
+    ("lot exits +5 ms", |l| exits(l, |r| r.ms += 5)),
+    ("lot exits +20 ms", |l| exits(l, |r| r.ms += 20)),
+    ("lot exits +200 ms", |l| exits(l, |r| r.ms += 200)),
+    ("lot exits -5 ms", |l| exits(l, |r| r.ms -= 5)),
+    ("lot stop 0.2 % farther", |l| stop_moved(l, 2)),
+    ("lot stop 0.5 % farther", |l| stop_moved(l, 5)),
+    ("lot stop 2 % farther", |l| stop_moved(l, 20)),
+    ("lot stop 0.5 % nearer", |l| stop_moved(l, -5)),
+    ("lot exits 0.2 % worse", |l| {
+        exits(l, |r| r.price -= r.price / 1_000 * 2 * r.side.sign())
+    }),
     ("lot never closed", |l| {
         l.into_iter().filter(|r| r.kind != RowKind::Exit).collect()
     }),
@@ -175,8 +220,15 @@ fn rows_spoiled(engine: &[Row], bot: &[Row], tape: &mut dyn Tape) -> Result<()> 
                 r.coin == *coin && (r.side == Side::Short) == *short && r.send_ms == *send
             };
             let (lot, mut rest): (Vec<Row>, Vec<Row>) = bot.iter().cloned().partition(of);
-            rest.extend(f(lot));
-            found.add(hit(&rest), || format!("{coin} send {send}"));
+            let before = sold(&lot);
+            let spoiled = f(lot);
+            let moved = (sold(&spoiled) - before).abs();
+            rest.extend(spoiled);
+            let hit = hit(&rest);
+            if !hit {
+                found.worst = found.worst.max(moved);
+            }
+            found.add(hit, || format!("{coin} send {send}"));
         }
         found.say(name);
     }
@@ -196,8 +248,11 @@ fn record(bot: &[Row], day: i64) -> Result<Record> {
 
 fn live_spoiled(day: i64, engine: &[Row], bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
     let mut judge = |r: &Record| {
-        let replay = compare_replay(bot, r, day, tape).unexplained();
-        (replay, compare_engine(engine, bot, r, tape).unexplained())
+        let replay = compare_replay(bot, r, day, tape, None).unexplained();
+        (
+            replay,
+            compare_engine(engine, bot, r, tape, None).unexplained(),
+        )
     };
     let clean = record(bot, day)?;
     let base = judge(&clean);
@@ -213,7 +268,7 @@ fn live_spoiled(day: i64, engine: &[Row], bot: &[Row], tape: &mut dyn Tape) -> R
         r.kept.extend(sends.iter().map(|s| Kept {
             side: s.side,
             ms: s.ms,
-            price: s.price,
+            extreme: s.extreme,
             why: word.to_string(),
         }));
         let (replay, engine) = judge(&r);
@@ -259,8 +314,8 @@ fn live_spoiled(day: i64, engine: &[Row], bot: &[Row], tape: &mut dyn Tape) -> R
                     }
                 }
                 1 => s.coin = "BTCUSDT".to_string(),
-                2 => s.price += step(&s.coin),
-                3 => s.price -= step(&s.coin),
+                2 => s.extreme += step(&s.coin),
+                3 => s.extreme -= step(&s.coin),
                 4 => s.ms += 1,
                 5 => s.ms -= 1,
                 6 => s.ms += 5,
@@ -305,14 +360,10 @@ fn while_deaf(day: i64, bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
         std::slice::from_ref(&events),
         &[],
     )?;
-    let base = compare_replay(bot, &clean, day, tape).unexplained();
+    let base = compare_replay(bot, &clean, day, tape, None).unexplained();
     let Some(t) = clean.sends.get(clean.sends.len() / 2).map(|s| s.ms) else {
         return Ok(());
     };
-    let coin = clean
-        .sends
-        .get(clean.sends.len() / 2)
-        .map(|s| s.coin.clone());
     let cut = |from: i64, to: i64| {
         let mut out =
             format!("{from}000000\tunit stopped\tx\n{to}000000\tstart\tpid 9 commit made\n");
@@ -328,18 +379,12 @@ fn while_deaf(day: i64, bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
         }
         out
     };
-    let hole = format!(
-        "{events}{}000000\thole\t{}\t3 ids lost\n",
-        t - 60_000,
-        coin.unwrap_or_default()
-    );
     for (name, events) in [
         ("down", cut(t - 600_000, t + 600_000)),
         ("warming up", cut(t - 900_000, t - 300_000)),
-        ("after lost prints", hole),
     ] {
         let r = Record::read(std::slice::from_ref(&sends), &[events], &[])?;
-        let more = compare_replay(bot, &r, day, tape)
+        let more = compare_replay(bot, &r, day, tape, None)
             .unexplained()
             .saturating_sub(base);
         println!("sends equal to the backtest's, made while {name}: {more} unexplained");
@@ -347,8 +392,123 @@ fn while_deaf(day: i64, bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
     Ok(())
 }
 
+/// No send made all day, and the record's own words why: each has to be proved outside it.
+fn all_gone(day: i64, bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
+    let midnight = day * 86_400_000;
+    let none = Harm {
+        drop: usize::MAX,
+        spoil: usize::MAX,
+        hour: 48,
+    };
+    let (sends, events) = made(bot, day, none);
+    let head: String = sends.lines().take(1).collect();
+    let clean = Record::read(&[sends], std::slice::from_ref(&events), &[])?;
+    let n = clean.sends.len();
+    let coins: BTreeSet<&str> = bot
+        .iter()
+        .filter(|r| r.kind == RowKind::Send)
+        .map(|r| r.coin.as_str())
+        .collect();
+    let every = |step: i64, line: &dyn Fn(i64) -> String| {
+        let mut out = String::new();
+        for k in 0..86_400_000 / step {
+            out += &format!("{}000000\t{}\n", midnight + k * step, line(k));
+        }
+        out
+    };
+    let claims = [
+        (
+            "a silence every 15 min",
+            every(900_000, &|k| {
+                format!("coins\tCensus {{ silences: {} }}", k + 1)
+            }),
+        ),
+        (
+            "a hole line a coin every 15 min",
+            every(900_000, &|_| {
+                let lines: Vec<String> = coins
+                    .iter()
+                    .map(|c| format!("hole\t{c}\t3 ids lost"))
+                    .collect();
+                lines.join(&format!("\n{midnight}000000\t"))
+            }),
+        ),
+        (
+            "no coin open each minute",
+            every(60_000, &|_| {
+                "coins\tCensus { coins: 500, minutes: 0, open: 0, silences: 0 }".to_string()
+            }),
+        ),
+    ];
+    for (name, claim) in claims {
+        let r = Record::read(
+            std::slice::from_ref(&head),
+            &[format!("{events}{claim}")],
+            &[],
+        )?;
+        let out = compare_replay(bot, &r, day, tape, None);
+        println!(
+            "all {n} sends gone, {name}: {} unexplained",
+            out.unexplained()
+        );
+    }
+    let money = Some(Money { order_usd: None });
+    for name in ["no size line", "sent ten times", "sent half"] {
+        let mut r = record(bot, day)?;
+        for s in &mut r.sends {
+            match name {
+                "no size line" => (s.full, s.sent) = (None, None),
+                "sent ten times" => s.sent = s.sent.map(|v| v * 10),
+                _ => s.sent = s.sent.map(|v| v / 2),
+            }
+        }
+        let out = compare_replay(bot, &r, day, tape, money);
+        println!(
+            "all {n} sends, {name}, money asked: {} unexplained",
+            out.unexplained()
+        );
+    }
+    first_lot_stuck(day, bot, tape)
+}
+
+/// The first lot never closes and every later send is refused `NoRoom`.
+fn first_lot_stuck(day: i64, bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
+    let Some(first) = bot.iter().find(|r| r.kind == RowKind::Fill) else {
+        return Ok(());
+    };
+    let mut r = record(bot, day)?;
+    r.rows = bot
+        .iter()
+        .filter(|x| {
+            let stuck = x.coin == first.coin && x.send_ms == first.send_ms;
+            matches!(x.kind, RowKind::Send | RowKind::Fill | RowKind::Exit)
+                && x.send_ms <= first.send_ms
+                && !(stuck && x.kind == RowKind::Exit)
+        })
+        .cloned()
+        .collect();
+    let (kept, later): (Vec<_>, Vec<_>) = std::mem::take(&mut r.sends)
+        .into_iter()
+        .partition(|s| s.ms <= first.send_ms);
+    r.sends = kept;
+    r.kept.extend(later.iter().map(|s| Kept {
+        side: s.side,
+        ms: s.ms,
+        extreme: s.extreme,
+        why: "NoRoom".to_string(),
+    }));
+    let out = compare_replay(bot, &r, day, tape, None);
+    let n = later.len();
+    println!(
+        "first lot never closed, {n} later sends refused NoRoom: {} unexplained",
+        out.unexplained()
+    );
+    Ok(())
+}
+
 pub fn run(day: i64, engine: &[Row], bot: &[Row], tape: &mut dyn Tape) -> Result<()> {
     rows_spoiled(engine, bot, tape)?;
     live_spoiled(day, engine, bot, tape)?;
-    while_deaf(day, bot, tape)
+    while_deaf(day, bot, tape)?;
+    all_gone(day, bot, tape)
 }

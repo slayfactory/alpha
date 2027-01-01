@@ -4,7 +4,9 @@
 # Downloads nothing, prints no $, writes only under OUT and COUNT. A day from 31.12 on is closed: this script names that one date
 # (`TK1129_DRY_DAY`) for its own calls of the binary. usage: day.sh <alpha-bot-replay> <DATE>
 # env: REC = the record (/root/tk1129-dry), LOAD = the chain's run directory (searched if unset), OUT,
-# COUNT = the running total (REC/dry-count.tsv: beside the record, not in a copy of the tree)
+# COUNT = the running total (REC/dry-count.tsv: beside the record, not in a copy of the tree); a COUNT with no start gets START_MS,
+# START_BUILD, START_WHY. BUILDS = the builds that count (builds.tsv beside this script). ARCHIVE = a directory of
+# <SYM>-aggTrades-<DATE>.csv, the only proof of a claimed hole.
 set -euo pipefail
 B=$1
 D=$2
@@ -60,6 +62,18 @@ take() { # <name with @ for the date> <date>..
   done
 }
 mapfile -t events < <(take events-@.log "$BEFORE" "$D" "$AFTER")
+# a program up for days wrote its start in an older file
+for f in "$REC"/events-*.log; do
+  day=${f##*events-}
+  if [[ ${day%.log} < $BEFORE ]]; then grep -E $'\t(start|unit stopped)\t' "$f" || true; fi
+done >"$OUT/record/events-starts.log"
+events+=("$OUT/record/events-starts.log")
+archive=()
+if [ -n "${ARCHIVE:-}" ]; then
+  for f in "$ARCHIVE"/*-aggTrades-"$D".csv; do
+    [ -f "$f" ] && archive+=("$f")
+  done
+fi
 mapfile -t sends < <(take sends-@.tsv "$D" "$AFTER")
 # the fills and exits of the dry run's lots, where it writes them
 mapfile -t rows < <(take rows-@.tsv "$D")
@@ -91,8 +105,13 @@ echo "== replay vs engine (whole report: $OUT/replay-engine.txt)"
 "$B" diff --money no --store "$L/store" --books "${books[@]}" --engine "$OUT/engine.tsv" --bot "$OUT/bot.tsv" >"$OUT/replay-engine.txt" ||
   echo "replay vs engine: not compared"
 head -n 7 "$OUT/replay-engine.txt"
+grep -q $'^start\t' "$COUNT" 2>/dev/null ||
+  "$B" start --count "$COUNT" --at "${START_MS:-1798750172441}" \
+    --build "${START_BUILD:-f3b11dabf2e15e9c712e6a6883ddfd2090667ad8}" \
+    --why "${START_WHY:-the dry run of build f3b11dabf, as live.md counts it}"
 TK1129_DRY_DAY=$D "$B" live --day "$D" --sends "${sends[@]}" --events "${events[@]}" --rows "${rows[@]}" --store "$L/store" \
   --books "${books[@]}" \
-  --replay "$OUT/bot.tsv" --engine "$OUT/engine.tsv" --count "$COUNT" >"$OUT/live.txt"
+  --replay "$OUT/bot.tsv" --engine "$OUT/engine.tsv" --archive "${archive[@]}" --count "$COUNT" \
+  --builds "${BUILDS:-$(dirname "$0")/builds.tsv}" >"$OUT/live.txt"
 cat "$OUT/live.txt"
 echo "wall $(($(date +%s) - start)) s; running total: $COUNT"

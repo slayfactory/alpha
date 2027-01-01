@@ -3,6 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
+use alpha_bot::coin::take_px;
+use alpha_bot::exits::stop_order_px;
+use alpha_bot::size::stop_share;
 use alpha_bot::types::{Side, E8};
 use anyhow::{bail, ensure, Context, Result};
 
@@ -145,6 +148,14 @@ pub trait Tape {
     fn whole_before(&mut self, coin: &str, ms: i64) -> Option<bool>;
     /// The coin's first print at or after `ms`, within its day.
     fn first_from(&mut self, coin: &str, ms: i64) -> Option<i64>;
+    /// Whether a resting sale of the side at `px` met its counterpart at `ms`: a print of the other side a step past it (`sim`).
+    fn passed(&mut self, _coin: &str, _side: Side, _px: i64, _step: i64, _ms: i64) -> Option<bool> {
+        None
+    }
+    /// Whether no coin of the store printed for a second or longer within `[from, to]` (16A.13's silence).
+    fn silent(&mut self, _from: i64, _to: i64) -> Option<bool> {
+        None
+    }
     /// What a market exit of these coins at `ms` pays: the ms's last print of its side, and that walked through the book.
     /// `None` = no book store: the price is then held to the prints alone.
     fn market(&mut self, _coin: &str, _side: Side, _coins: i64, _ms: i64) -> Option<Vec<i64>> {
@@ -393,9 +404,7 @@ impl Sides<'_> {
                 // The engine sends nothing before the news of the fill, 4 ms, and its sale lands 4 ms later: the bot's sale lies
                 // from the fill to the engine's, at a price the tape printed there.
                 if e.kind == RowKind::Exit
-                    && fill.is_some_and(|f| {
-                        b.ms >= f.ms && b.ms < f.ms + 8 && e.ms >= f.ms + 8 && b.ms <= e.ms
-                    })
+                    && fill.is_some_and(|f| b.ms >= f.ms && b.ms < f.ms + 8 && e.ms == f.ms + 8)
                     && coins_equal(e, b)
                     && fill.is_some_and(|f| printed(tape, self.bot, b, f.ms, e.ms))
                 {
@@ -506,38 +515,73 @@ fn money(engine: &[Row], bot: &[Row]) -> Money {
     m
 }
 
-/// Whether `r`'s price is one the sim could have paid: a market exit at the price of its own ms (`Tape::market`), any other sale at
-/// a price printed within `[from, to]`, to the step. The replay walks the book with the larger of what is left to sell and the size
-/// of 8.1 of the side's last send (`full:`), so the sale's coins, the lot's and that size are tried.
+/// Whether `r`'s price is the one a market exit of its ms pays (`Tape::market`). The replay walks the book with the larger of what
+/// is left to sell and the size of 8.1 of the side's last send (`full:`), so the sale's coins, the lot's and that size are tried.
+/// `None` = no book store.
+fn paid(tape: &mut dyn Tape, rows: &[Row], r: &Row) -> Option<bool> {
+    let full = rows
+        .iter()
+        .filter(|x| {
+            x.kind == RowKind::Send
+                && x.grid == r.grid
+                && x.coin == r.coin
+                && x.side == r.side
+                && x.ms <= r.ms
+        })
+        .max_by_key(|x| x.ms)
+        .map(coins_of);
+    let held = coins_in(rows, r, RowKind::Fill, i64::MAX);
+    let mut found = None;
+    for coins in [Some(r.coins), Some(held), full].into_iter().flatten() {
+        if let Some(prices) = tape.market(&r.coin, r.side, coins, r.ms) {
+            if prices.iter().any(|p| (p - r.price).abs() <= r.step) {
+                return Some(true);
+            }
+            found = Some(false);
+        }
+    }
+    found
+}
+
+/// Whether `r`'s price is one the sim could have paid: a market exit at the price of its own ms, any other sale (and a market
+/// exit where no book is held) at a price printed within `[from, to]`, to the step.
 fn printed(tape: &mut dyn Tape, rows: &[Row], r: &Row, from: i64, to: i64) -> bool {
     if r.has("market") {
-        let full = rows
-            .iter()
-            .filter(|x| {
-                x.kind == RowKind::Send
-                    && x.grid == r.grid
-                    && x.coin == r.coin
-                    && x.side == r.side
-                    && x.ms <= r.ms
-            })
-            .max_by_key(|x| x.ms)
-            .map(coins_of);
-        let held = coins_in(rows, r, RowKind::Fill, i64::MAX);
-        let mut paid = None;
-        for coins in [Some(r.coins), Some(held), full].into_iter().flatten() {
-            if let Some(prices) = tape.market(&r.coin, r.side, coins, r.ms) {
-                if prices.iter().any(|p| (p - r.price).abs() <= r.step) {
-                    return true;
-                }
-                paid = Some(false);
-            }
-        }
-        if let Some(found) = paid {
+        if let Some(found) = paid(tape, rows, r) {
             return found;
         }
     }
     tape.range(&r.coin, from, to)
         .is_some_and(|(low, high)| (low - r.step..=high + r.step).contains(&r.price))
+}
+
+/// Whether a stop's limit or a take stands at its own level and the tape met it in its ms; a limit may also have taken at once,
+/// at the market price of that ms (9A). `None` = not such a row, or no prints. The level needs the send's `ref:` and `ext:`
+/// (the replay's rows), else only the print is asked.
+fn resting(tape: &mut dyn Tape, rows: &[Row], r: &Row) -> Option<bool> {
+    let take = r.has("take");
+    if r.has("market") || !(take || r.has("limit")) {
+        return None;
+    }
+    let level = lot_of(rows, r)
+        .find(|x| x.kind == RowKind::Send)
+        .and_then(|s| Some(stop_share(word(s, "ref:")?, word(s, "ext:")?)))
+        .zip(
+            lot_of(rows, r)
+                .filter(|x| x.kind == RowKind::Fill)
+                .min_by_key(|x| x.ms),
+        )
+        .map(|(stop, fill)| {
+            if take {
+                take_px(r.side, fill.price, r.step)
+            } else {
+                stop_order_px(r.side, fill.price, stop, r.step)
+            }
+        });
+    let passed = tape.passed(&r.coin, r.side, r.price, r.step, r.ms)?;
+    let maker = passed && level.is_none_or(|l| (r.price - l).abs() < (r.step / 2).max(1));
+    // 9A: the limit took at once and was priced as a market order.
+    Some(maker || !take && paid(tape, rows, r) == Some(true))
 }
 
 /// What the bot's own rows of a lot must hold, whatever the engine says: the fill at the order's price and not over its size, no
@@ -575,7 +619,14 @@ fn lots_hold(engine: &[Row], bot: &[Row], tape: &mut dyn Tape) -> Vec<String> {
                     broken.push(format!("bot sold more than filled: {}", show(r)));
                 }
                 let from = fill.max(r.ms - STOP_MS);
-                if tape.range(&r.coin, from, r.ms).is_some() && !printed(tape, bot, r, from, r.ms) {
+                if resting(tape, bot, r) == Some(false) {
+                    broken.push(format!(
+                        "bot's resting sale the tape did not meet: {}",
+                        show(r)
+                    ));
+                } else if tape.range(&r.coin, from, r.ms).is_some()
+                    && !printed(tape, bot, r, from, r.ms)
+                {
                     broken.push(format!("bot's sale at a price not printed: {}", show(r)));
                 }
             }

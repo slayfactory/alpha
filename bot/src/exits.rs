@@ -239,7 +239,7 @@ fn pause(refused: u8) -> Ns {
 }
 
 /// The price of the order at the stop (16A.12): the level `fill x (den -/+ num) / den` rounded to `tickSize` towards the fill.
-fn stop_order_px(side: Side, fill: Px, stop: StopShare, tick: Px) -> Px {
+pub fn stop_order_px(side: Side, fill: Px, stop: StopShare, tick: Px) -> Px {
     let den = i128::from(stop.den);
     let x = i128::from(fill) * (den - i128::from(side.sign()) * i128::from(stop.num));
     match side {

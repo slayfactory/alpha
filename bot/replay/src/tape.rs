@@ -17,6 +17,8 @@ use crate::rows::Tape;
 const HOUR_MS: i64 = 3_600_000;
 /// A book older than this is none (spec 11.4).
 const MAX_AGE_MS: i64 = 2_000;
+/// 16A.13: no print on any connection for this long.
+const SILENT_MS: i64 = 1_000;
 /// Warm-up before midnight: over the 240 minutes of the still rule, which hold the 1 040 s of the MACD.
 const WARM_MS: i64 = 261 * 60_000;
 
@@ -151,6 +153,21 @@ impl StoreTape {
             .or_insert_with(|| load(&self.store, coin, Coin(0), day))
             .as_ref()
     }
+
+    fn times(&mut self, coin: &str, from: i64, to: i64) -> Option<Vec<i64>> {
+        let prints = &self.day(coin, to)?.prints;
+        let first = prints.partition_point(|p| p.t_ms < from);
+        let inside = prints.iter().skip(first).take_while(|p| p.t_ms <= to);
+        Some(inside.map(|p| p.t_ms).collect())
+    }
+}
+
+/// Whether the times hold a gap of a silence or more.
+fn quiet(times: &mut [i64]) -> bool {
+    times.sort_unstable();
+    times
+        .windows(2)
+        .any(|w| matches!(w, [a, b] if b - a >= SILENT_MS))
 }
 
 impl Tape for StoreTape {
@@ -175,6 +192,39 @@ impl Tape for StoreTape {
         let prints = &self.day(coin, ms)?.prints;
         let first = prints.partition_point(|p| p.t_ms < ms);
         prints.get(first).map(|p| p.t_ms)
+    }
+
+    fn passed(&mut self, coin: &str, side: Side, px: i64, step: i64, ms: i64) -> Option<bool> {
+        let prints = &self.day(coin, ms)?.prints;
+        let first = prints.partition_point(|p| p.t_ms < ms);
+        let past = px + side.sign() * step;
+        Some(
+            prints
+                .iter()
+                .skip(first)
+                .take_while(|p| p.t_ms == ms)
+                .any(|p| p.taker_buy == (side == Side::Long) && !side.worse(p.px, past)),
+        )
+    }
+
+    fn silent(&mut self, from: i64, to: i64) -> Option<bool> {
+        let (from, to) = (from - SILENT_MS, to);
+        let mut heard = Vec::new();
+        for coin in ["BTCUSDT", "ETHUSDT", "SOLUSDT"] {
+            heard.extend(self.times(coin, from, to)?);
+        }
+        if !quiet(&mut heard) {
+            return Some(false);
+        }
+        // The three were quiet for a second: every other coin has to be too.
+        for coin in coins(&self.store).ok()? {
+            if let Some(d) = load(&self.store, &coin, Coin(0), from.div_euclid(DAY_MS)) {
+                let first = d.prints.partition_point(|p| p.t_ms < from);
+                let inside = d.prints.iter().skip(first).take_while(|p| p.t_ms <= to);
+                heard.extend(inside.map(|p| p.t_ms));
+            }
+        }
+        Some(quiet(&mut heard))
     }
 
     fn market(&mut self, coin: &str, side: Side, coins: i64, ms: i64) -> Option<Vec<i64>> {
