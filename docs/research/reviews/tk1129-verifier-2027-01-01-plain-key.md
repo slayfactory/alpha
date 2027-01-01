@@ -1,5 +1,8 @@
 # TK-1129, verifier: a system-generated (HMAC) key beside Ed25519 (`t3/tk1129-plain-key` over `1a2980692`)
 
+**Second reading, LAND `t3/tk1129-plain-key` @ `29cb2643c420f8756dee6a5d01559eaa6b0d4874`, on green GC + Quality.** The four repairs are those of § 1 and the key's folder is named as § 5.1 asks. Against `890183289` the programs' sources differ by the test module of `keys.rs` alone. Of § 5 the rest stays open: the puller's `--exclude`, the retry against the hold of -1003.
+
+**First reading:**
 **RETURN `t3/tk1129-plain-key` @ `895c4494b1867999576ce213b57514e2c2a625f6`, for its tests only: four of its own tests fail there and GC cannot be green (§ 1, the repair is given).** In the programs' sources I found nothing that loses money or leaves a position bare. They are the same at `890183289` and `895c4494b`. A next head that changes only tests and texts needs no second reading of the sources.
 
 - **Scope vs owner words:** «можно запускать тест»: the key the owner has, accepted by its form; nothing beyond that but the retry of a refused first question (§ 3), which helps both kinds.
