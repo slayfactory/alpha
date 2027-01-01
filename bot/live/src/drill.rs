@@ -12,6 +12,7 @@ use alpha_bot::types::{
 };
 use alpha_bot_hands::link::{Got, Link, Maker, Want};
 use alpha_bot_hands::pulse::Pulse;
+use alpha_bot_hands::state::State;
 use alpha_bot_hands::{Hands, Tick, Told, Trouble};
 use alpha_bot_wire::recover::{self, KEY_HEADER};
 use alpha_bot_wire::{Account, ClientId, Symbol, Writer};
@@ -370,6 +371,18 @@ where
 
     pub fn ledger(&self) -> &alpha_bot_hands::ledger::Ledger {
         self.hands.ledger()
+    }
+
+    /// What the next start reads of a lot left open. A start stops at a trade newer than the last one of its state: the drill's own
+    /// fill is that last one, however long it was waited for.
+    pub fn left(&self, run: u64) -> State {
+        State {
+            risk: Default::default(),
+            ledger: *self.hands.ledger(),
+            run,
+            written_ms: self.now() / NS_IN_MS,
+            mark_ms: self.hands.mark_ms(),
+        }
     }
 
     /// All the steps. `Err` = the first difference, after everything was cancelled and closed.
