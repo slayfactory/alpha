@@ -768,3 +768,39 @@ fn with_no_tick_file_a_price_by_the_grid_of_the_day_is_named() {
     assert!(out.text("replay").contains("the grid of the day's prints"));
     assert_eq!(run(price(1_000) + 2_000_000).unexplained(), 1);
 }
+
+#[test]
+fn behind_a_file_finer_than_the_grid_the_price_is_held_to_the_grid() {
+    let at = DAY * DAY_MS + 3_600_000;
+    let price = |tick| toward_extreme(Side::Long, 2 * E8, tick);
+    let mut sent = send("AUSDT", at);
+    sent.price = price(1_000);
+    let table = [sent];
+    let (sends, events, rows) = made(&table, DAY, NONE);
+    let run = |theirs: i64| {
+        let mut ours = rows::read(&rows).unwrap();
+        ours[0].price = theirs;
+        let mut record = Record::read(
+            std::slice::from_ref(&sends),
+            std::slice::from_ref(&events),
+            &[],
+        )
+        .unwrap();
+        record.rows = ours;
+        record.ticks("AUSDT\t1000\n").unwrap();
+        let mut tape = Says(Grid {
+            day: 1_000_000,
+            ..says(0).0
+        });
+        compare_replay(&table, &record, DAY, &mut tape, None)
+    };
+    let fine = run(price(1_000));
+    assert_eq!(fine.unexplained(), 1, "{}", fine.text("replay"));
+    let said = "by the day's grid, coarser than the saved tick, 0.01000000 it is";
+    assert!(
+        fine.text("replay").contains(said),
+        "{}",
+        fine.text("replay")
+    );
+    assert_eq!(run(price(1_000_000)).unexplained(), 0);
+}
