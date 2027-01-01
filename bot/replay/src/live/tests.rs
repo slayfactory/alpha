@@ -392,7 +392,9 @@ fn a_written_hole_is_proven_by_the_archive_alone() {
 }
 
 /// The line the program itself writes for a closed hole (`bot/live`, the same values as its own test) is read and proven.
+/// The program's sockets are unix's, so the test is too.
 #[test]
+#[cfg(unix)]
 fn the_programs_hole_line_is_the_readers() {
     let at = DAY * DAY_MS + 3_600_000;
     let table = [send("AUSDT", at)];

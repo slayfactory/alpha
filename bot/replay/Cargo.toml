@@ -14,5 +14,5 @@ chrono = "0.4"
 sitecount = { path = "../../looks/sitecount" }
 
 # The program's own writer of a line the comparison reads: the two forms are one by a test.
-[dev-dependencies]
+[target.'cfg(unix)'.dev-dependencies]
 alpha-bot-live = { path = "../live" }
