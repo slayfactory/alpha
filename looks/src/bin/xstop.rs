@@ -283,16 +283,9 @@ impl Out {
     }
 
     /// One limit sent at `send`, in the book at `arrive`, for an extreme `ext`: every grid's lot.
-    fn limit(
-        &mut self,
-        st: &mut Stick,
-        arm: &str,
-        src: &str,
-        send: i64,
-        arrive: i64,
-        ext: i64,
-        ext_ms: i64,
-    ) {
+    /// `at`: the send's ms and the ms the limit is in the book; `of`: the extreme it answers and the ms that made it.
+    fn limit(&mut self, st: &mut Stick, arm: &str, src: &str, at: (i64, i64), of: (i64, i64)) {
+        let ((send, arrive), (ext, ext_ms)) = (at, of);
         let (tape, sd) = (st.tape, st.b.sd);
         let level = edge(f64_from_i64(ext), st.step, sd);
         let found = find_fill(tape, level, arrive, arrive + ORDER_MS, sd);
@@ -395,7 +388,13 @@ fn s1(st: &mut Stick, out: &mut Out) {
     let dead = v.t > st.end(v.ext_ms.max(t5), off0);
     for f in FLIGHTS {
         if !dead {
-            out.limit(st, &format!("m-{f}"), "send", v.t, v.t + f, v.ext, v.ext_ms);
+            out.limit(
+                st,
+                &format!("m-{f}"),
+                "send",
+                (v.t, v.t + f),
+                (v.ext, v.ext_ms),
+            );
         }
     }
     for place in ALIVE {
@@ -411,9 +410,9 @@ fn s1(st: &mut Stick, out: &mut Out) {
             for f in FLIGHTS {
                 let arm = format!("s1-{place}-{d}-{f}");
                 if let Some((t, o)) = fired {
-                    out.limit(st, &arm, "stop", t, t + d, o.ext, o.ext_ms);
+                    out.limit(st, &arm, "stop", (t, t + d), (o.ext, o.ext_ms));
                 } else if !dead {
-                    out.limit(st, &arm, "send", v.t, v.t + f, v.ext, v.ext_ms);
+                    out.limit(st, &arm, "send", (v.t, v.t + f), (v.ext, v.ext_ms));
                 }
             }
         }
