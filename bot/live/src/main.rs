@@ -11,7 +11,6 @@ use alpha_bot::main_loop::Bot;
 use alpha_bot::types::E8;
 use alpha_bot_hands::pulse::{NoGuard, Socket};
 use alpha_bot_hands::real::{Hosts, Maker};
-use alpha_bot_hands::state::State;
 use alpha_bot_hands::ACCEPT_FLAG;
 use alpha_bot_hands::{keys, state, Hands};
 use alpha_bot_live::address::Address;
@@ -251,7 +250,6 @@ fn drill(a: &Args) -> Result<(), Box<dyn Error>> {
     let (offset_ns, rtt_ns) = offset(&address)?;
     let clock: Clock = Rc::new(move || now_ns() + offset_ns);
     let start = u64::try_from(clock() / 1_000_000_000)?;
-    let now_ms = i64::try_from(start)? * 1_000;
     let path = dir.join(format!("drill-{start}.log"));
     let record = Record::new(Some(std::fs::File::create(&path)?), clock.clone(), &api_key);
     let hosts = Hosts {
@@ -285,14 +283,7 @@ fn drill(a: &Args) -> Result<(), Box<dyn Error>> {
         let mut drill = Drill::new(hands, around, signer, record, clock, plan, say);
         let ran = drill.run();
         if ran.is_ok() {
-            let state = State {
-                risk: Default::default(),
-                ledger: *drill.ledger(),
-                run: start,
-                written_ms: now_ms,
-                mark_ms: 0,
-            };
-            state::save(&dir, &state, &coins)?;
+            state::save(&dir, &drill.left(start), &coins)?;
             println!(
                 "now start the bot: alpha-bot-live run --live --spin --dir {} ...: its start must close the long",
                 dir.display()

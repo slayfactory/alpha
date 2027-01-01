@@ -1,12 +1,13 @@
-//! The bot's requests of the WebSocket API: `order.place`, `order.cancel`, `order.status`, `session.logon`, the listen key, positions.
+//! The bot's requests of the WebSocket API: `order.place`, `order.cancel`, `order.status`, `session.logon` (or, with a key that
+//! takes none, a signed `v2/account.balance`), the listen key, positions.
 //!
 //! A request's id says what it asked, so that a reply without anything else (an error) still finds its order: `n<order>` new, `x<order>`
-//! cancel, `q<order>` question, `l` logon, `s` the listen key, `p` positions.
+//! cancel, `q<order>` question, `l` a connection's first request, `s` the listen key, `p` positions.
 
 use alpha_bot::types::{Act, Coin, Kind, Order, OrderId, Side};
 
 use crate::num::{self, Fixed, Sink};
-use crate::sign::{Account, Key};
+use crate::sign::Account;
 use crate::{Adopted, ClientId, Coins, Contract};
 
 /// Room for one request; a `Vec` of this capacity is never grown.
@@ -24,8 +25,6 @@ pub enum Unsendable {
     Price,
     /// Not a positive multiple of `stepSize`.
     Quantity,
-    /// `session.logon` asks for an Ed25519 key.
-    Key,
 }
 
 /// The parameters of one request in the order of their names, as the signature wants them.
@@ -83,7 +82,7 @@ impl Params {
 pub struct Windows {
     pub entry_ms: u64,
     pub close_ms: u64,
-    /// Cancels, questions, lists, the logon.
+    /// Cancels, questions, lists, a connection's first request.
     pub other_ms: u64,
 }
 
@@ -249,18 +248,21 @@ impl Writer {
         });
     }
 
-    /// `session.logon`: signed with the Ed25519 key, once a connection.
-    pub fn logon(&self, now_ms: u64, out: &mut Vec<u8>) -> Result<(), Unsendable> {
+    /// The first request of an order connection, once a connection; its 200 is what makes the connection ready. A session's is
+    /// `session.logon` (Ed25519). An account signing each request asks `v2/account.balance` (weight 5): the exchange checks the
+    /// key, its signature, its address and its stamp on it, and it changes nothing.
+    pub fn opening(&self, now_ms: u64, out: &mut Vec<u8>) {
         out.clear();
-        if !matches!(self.account.key, Key::Ed25519(_)) {
-            return Err(Unsendable::Key);
-        }
+        let method = if self.account.session {
+            "session.logon"
+        } else {
+            "v2/account.balance"
+        };
         let mut p = Params::default();
         p.word("apiKey", self.account.api_key());
         window(&mut p, self.windows.other_ms);
         p.add("timestamp", false, |t| num::put_int(t, now_ms));
-        self.signed(out, "session.logon", &p, |t| t.put(b"l"));
-        Ok(())
+        self.signed(out, method, &p, |t| t.put(b"l"));
     }
 
     /// `userDataStream.start` (also keeps a living key alive, as `userDataStream.ping` does): the key alone, no signature.

@@ -5,6 +5,8 @@
 
 use std::collections::VecDeque;
 
+use crate::made_key;
+
 use alpha_bot::types::{Px, Qty, E8};
 use alpha_bot_wire::json::{self, Val};
 use alpha_bot_wire::num::parse_dec_cut;
@@ -110,6 +112,8 @@ struct Trade {
 #[derive(Default)]
 pub struct Conn {
     pub cut: bool,
+    /// `session.logon` taken: its requests carry no key.
+    logged: bool,
     silent_until: i64,
     /// Requests on their way in, replies on their way out: (due, text).
     inbound: VecDeque<(i64, String)>,
@@ -152,6 +156,8 @@ pub struct Exchange {
     pub asked: Vec<(String, i64)>,
     /// The largest cost of the positions ever seen.
     pub most_cost: i128,
+    /// Requests refused for their key, signature or stamp, by code.
+    pub refused_keys: Vec<i32>,
 }
 
 fn dec(v: i64) -> String {
@@ -192,6 +198,7 @@ impl Exchange {
             hit: Vec::new(),
             asked: Vec::new(),
             most_cost: 0,
+            refused_keys: Vec::new(),
         }
     }
 
@@ -275,6 +282,8 @@ impl Exchange {
             let (coin, _) = self.countdowns.swap_remove(i);
             self.counted_out += 1;
             self.cancel_coin(Some(coin));
+            // the conditional ones go with it: seen on the exchange on 1 January 2027
+            self.algos.retain(|a| a.coin != coin);
         }
         if self.faults.stream_cut > 0 && self.rng.below(1_000_000) < self.faults.stream_cut {
             self.stream = None;
@@ -325,8 +334,16 @@ impl Exchange {
         let id = text(v.get(b"id"));
         let method = text(v.get(b"method"));
         let params = v.get(b"params").expect("params");
+        if let Err(code) = made_key::check_ws(&v, self.now, self.conns[conn].logged) {
+            self.refused_keys.push(code);
+            return self.error(conn, &id, 401, code);
+        }
         match method.as_str() {
-            "session.logon" => return self.reply(conn, &id, 200, "{}"),
+            "session.logon" => {
+                self.conns[conn].logged = true;
+                return self.reply(conn, &id, 200, "{}");
+            }
+            "v2/account.balance" => return self.reply(conn, &id, 200, "[]"),
             "userDataStream.start" => {
                 return self.reply(conn, &id, 200, r#"{"listenKey":"made"}"#);
             }
@@ -737,8 +754,14 @@ impl Exchange {
 
     /// The HTTPS road: `method`, path with query.
     pub fn rest(&mut self, method: &str, path: &str) -> (u16, String) {
+        // the exchange's time alone is asked unsigned
+        if !path.starts_with("/fapi/v1/time") {
+            if let Err(code) = made_key::check_rest(path, self.now) {
+                self.refused_keys.push(code);
+                return (401, format!(r#"{{"code":{code},"msg":"made"}}"#));
+            }
+        }
         let (path, query) = path.split_once('?').unwrap_or((path, ""));
-        assert!(query.contains("&signature="), "an unsigned call: {path}");
         let param = |name: &str| {
             query
                 .split('&')

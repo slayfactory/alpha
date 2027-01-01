@@ -83,6 +83,8 @@ pub const LEFTOVER_NS: Ns = 10_000 * NS_IN_MS;
 pub const WEIGHT_MINUTE: u32 = 1_200;
 /// Between two tries of what failed.
 const RETRY_NS: Ns = 200 * NS_IN_MS;
+/// The weight of a connection's first request when it is `v2/account.balance`.
+const OPENING_WEIGHT: u32 = 5;
 /// The listen key lives 60 min; a second `start` prolongs it.
 const KEY_NS: Ns = 30 * 60 * 1_000 * NS_IN_MS;
 /// A renewal that failed is tried again after this.
@@ -188,6 +190,8 @@ pub enum Told {
 #[derive(Clone, Copy)]
 struct Seat {
     ready: bool,
+    /// Its first request was refused: the connection is made again.
+    refused: bool,
     /// Asked of the maker, not yet come.
     wanted: bool,
     retry: Ns,
@@ -244,6 +248,7 @@ fn answered_well(doc: &[u8]) -> bool {
 
 const SEAT: Seat = Seat {
     ready: false,
+    refused: false,
     wanted: false,
     retry: 0,
     heard: 0,
@@ -646,6 +651,11 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         self.desk.rest(now);
     }
 
+    /// Does a countdown of ours run on `coin`, or is one being set?
+    pub fn counted(&self, coin: Coin) -> bool {
+        self.desk.resting.counted(coin)
+    }
+
     /// Every order and every resting stop of ours cancelled, coin by coin, on both of the exchange's roads: for the program's
     /// stop.
     pub fn cancel_all(&mut self, now: Tick) {
@@ -1001,14 +1011,20 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
         match got {
             Got::Api(i, mut link) => {
                 let ms = u64::try_from(self.desk.exchange_ms(now)).unwrap_or(0);
-                let logon = self.desk.writer.logon(ms, &mut self.desk.out);
+                self.desk.writer.opening(ms, &mut self.desk.out);
+                if !self.desk.writer.account().session {
+                    // its `v2/account.balance` is of the minute's weight; a logon is not counted
+                    let at_ms = self.desk.exchange_ms(now);
+                    self.desk.spend(OPENING_WEIGHT, at_ms);
+                }
                 let Some(seat) = self.desk.seats.get_mut(i) else {
                     return;
                 };
                 seat.wanted = false;
-                if logon.is_ok() && link.send(&self.desk.out).is_ok() {
+                if link.send(&self.desk.out).is_ok() {
                     let mono = now.mono;
                     (seat.heard, seat.pinged, seat.waiting) = (mono, mono, [NOTHING; WAITING]);
+                    seat.refused = false;
                     seat.waits(b'l', 0, mono);
                     if let Some(to) = self.links.get_mut(i) {
                         *to = Some(link);
@@ -1325,6 +1341,13 @@ impl<M: Maker, P: Pulse> Hands<M, P> {
             if !up {
                 if !seat.wanted && mono >= seat.retry {
                     seat.wanted = self.desk.maker.want(Want::Api(i));
+                }
+                continue;
+            }
+            if seat.refused && !self.desk.stopped && mono >= seat.retry {
+                (seat.refused, seat.waiting) = (false, [NOTHING; WAITING]);
+                if let Some(link) = self.links.get_mut(i) {
+                    *link = None;
                 }
                 continue;
             }
@@ -1893,16 +1916,12 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                     self.unanswered();
                 }
                 if what == Setup::Logon {
-                    if let Some(s) = self.seats.get_mut(seat) {
-                        s.ready = false;
-                    }
+                    self.refused_at_opening(seat, now);
                 }
             }
             Heard::Failed { what, .. } => match what {
                 Setup::Logon => {
-                    if let Some(s) = self.seats.get_mut(seat) {
-                        s.ready = false;
-                    }
+                    self.refused_at_opening(seat, now);
                     self.tell(Told::Alarm(Trouble::Lost(seat)));
                 }
                 Setup::ListenKey => {
@@ -1955,6 +1974,14 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             }
             // the core asks by its own clock
             Heard::Ask(_) => {}
+        }
+    }
+
+    /// The first request of order connection `seat` was refused: it takes nothing, and is made again in a second, unless the
+    /// code says that the key itself is no good.
+    fn refused_at_opening(&mut self, seat: usize, now: Tick) {
+        if let Some(s) = self.seats.get_mut(seat) {
+            (s.ready, s.refused, s.retry) = (false, true, now.mono + PING_NS);
         }
     }
 

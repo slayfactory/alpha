@@ -7,7 +7,8 @@
 //!   unless switched off ([`crate::Hands::resting_stop`]).
 //! - **The countdown**, for a dead bot's entry: `countdownCancelAll` of each coin with a resting entry of ours, set again every
 //!   [`BEAT_NS`] while anything of ours rests on the coin and switched off once nothing has for that long. Set again by nobody, it
-//!   cancels the coin's orders [`COUNTDOWN_MS`] later.
+//!   cancels the coin's orders [`COUNTDOWN_MS`] later, **the resting stops with them** (seen on the exchange on 1 January 2027): over
+//!   a side held it runs only while an entry rests and is switched off at once after.
 //!
 //! A difference older than [`DIFFER_NS`] is one alarm, said again each minute; while it lives no new entry goes for its coin, and
 //! after [`ALL_NS`] for any coin. The requests go unsigned to the maker's lane of their own and are stamped when they are sent.
@@ -42,6 +43,10 @@ const COUNTDOWN_WEIGHT: u32 = 10;
 const AGAIN_NS: Ns = 1_000 * NS_IN_MS;
 const PAST_NS: Ns = 5_000 * NS_IN_MS;
 const REFUSED_NS: Ns = 10_000 * NS_IN_MS;
+/// «Only with open positions»: the exchange's stops have not heard of the fill yet, though its stream has told it to us.
+/// Asked again after this, then after twice as long each time, no slower than any refusal.
+const NO_POSITION: i32 = -4509;
+const EARLY_NS: Ns = 20 * NS_IN_MS;
 /// Another stop of the side stands, says the exchange: the coin's are cancelled for it no more often than this.
 const CLEAR_NS: Ns = 60_000 * NS_IN_MS;
 /// The list of stops that would name it is waited for this long.
@@ -114,6 +119,8 @@ struct Held {
     gone: Ns,
     /// The last placing was refused for its stamp.
     late: bool,
+    /// Placings in a row that came before the exchange's stops had heard of the fill.
+    early: u8,
     /// Cancels refused in a row.
     refusals: u8,
     /// Shown by the list being read.
@@ -226,6 +233,7 @@ impl Resting {
             made: None,
             gone: NEVER,
             late: false,
+            early: 0,
             refusals: 0,
             listed: false,
             check: None,
@@ -253,6 +261,11 @@ impl Resting {
         }
     }
 
+    pub(crate) fn counted(&self, coin: Coin) -> bool {
+        let mut counts = self.counts.iter().flatten();
+        counts.any(|c| c.coin == coin && (c.armed.is_some() || c.sent.is_some()))
+    }
+
     /// Does a difference close every coin?
     pub(crate) fn closes_all(&self, now: Ns) -> bool {
         // a stop left over where nothing is held harms no other coin
@@ -262,6 +275,13 @@ impl Resting {
         held.chain(counts)
             .any(|off| off.is_some_and(|t| now - t >= ALL_NS))
     }
+}
+
+/// Is a side of the coin held, or a stop of ours there?
+fn stands_over(held: &[Option<Held>], coin: Coin) -> bool {
+    held.iter()
+        .flatten()
+        .any(|h| h.coin == coin && (h.has || h.stop.is_some()))
 }
 
 /// The level: `bps` beyond the fill, rounded to the tick towards the fill.
@@ -287,7 +307,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
         self.resting.stir = true;
         if let Some(h) = self.resting.row(coin, side) {
             h.lot = h.lot.wrapping_add(1);
-            (h.fill, h.again, h.vanished) = (px, NEVER, false);
+            (h.fill, h.again, h.vanished, h.early) = (px, NEVER, false, 0);
         }
     }
 
@@ -374,7 +394,12 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 });
             }
         }
+        let held = &self.resting.held;
         for r in self.ledger.open() {
+            // what closes needs none: a countdown over a side held would take its stop
+            if r.kind != Kind::Entry && stands_over(held, r.coin) {
+                continue;
+            }
             if let Some(c) = counts.iter_mut().flatten().find(|c| c.coin == r.coin) {
                 c.rests = true;
             }
@@ -501,10 +526,11 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                 continue;
             }
             if !c.rests {
-                // off only once nothing has rested for a beat: the next entry finds it running
-                let due = c.idle.is_some_and(|t| now - t >= BEAT_NS);
+                // off only once nothing has rested for a beat: the next entry finds it running; at once over a side held
+                let over = stands_over(&self.resting.held, c.coin);
+                let due = c.idle.is_some_and(|t| over || now - t >= BEAT_NS);
                 if due && (c.armed.is_some() || c.sent.is_some_and(|s| s.1)) {
-                    offer(4, c.off, Job::Set(i, false));
+                    offer(if over { 2 } else { 4 }, c.off, Job::Set(i, false));
                 }
                 continue;
             }
@@ -763,7 +789,7 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
             // by the exchange's pages: a duplicate id (-4116) = it stands already
             match (status, code) {
                 (200, _) | (_, -4116) => {
-                    (s.state, s.at, h.late) = (State::Stands, now, false);
+                    (s.state, s.at, h.late, h.early) = (State::Stands, now, false, 0);
                     h.check = Some(now + CHECK_NS);
                 }
                 (0, _) | (500.., _) => (s.state, s.at) = (State::Unknown, now + AGAIN_NS),
@@ -777,6 +803,12 @@ impl<M: Maker, P: Pulse> Desk<M, P> {
                         now
                     };
                     (h.stop, h.again, h.late) = (None, again, true);
+                }
+                // no alarm of its own: a lot bare for [`DIFFER_NS`] is told whatever the cause
+                (_, NO_POSITION) => {
+                    let wait = (EARLY_NS << h.early.min(9)).min(REFUSED_NS);
+                    (h.stop, h.again) = (None, now + wait);
+                    h.early = h.early.saturating_add(1);
                 }
                 // another close-all of the side stands, one whose answer was lost or a hand's
                 (_, -4130) => {
