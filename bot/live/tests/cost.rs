@@ -264,7 +264,7 @@ fn the_road_without_a_socket() {
             while h.told().is_some() {}
         }
         let mut id = 1_000;
-        show("act -> order's record sealed", n, || {
+        let mut order = || {
             id += 1;
             // under the exchange's order limits
             now += 100 * MS;
@@ -279,7 +279,33 @@ fn the_road_without_a_socket() {
                 at_ms: now / MS,
             });
             h.act(&act, Tick { at: now, mono: now });
-        });
+        };
+        // `COST_COLD=bytes`: that much other memory is written before each order, as the work between two orders does
+        match std::env::var("COST_COLD")
+            .ok()
+            .and_then(|v| v.parse::<usize>().ok())
+        {
+            None => show("act -> order's record sealed", n, &mut order),
+            Some(bytes) => {
+                let mut other = vec![1_u8; bytes];
+                let mut v: Vec<u128> = (0..1_000)
+                    .map(|_| {
+                        for b in other.iter_mut().step_by(64) {
+                            *b = b.wrapping_add(1);
+                        }
+                        black_box(&mut other);
+                        let from = Instant::now();
+                        order();
+                        from.elapsed().as_nanos()
+                    })
+                    .collect();
+                v.sort_unstable();
+                println!(
+                    "act -> sealed after {bytes} other bytes: min {} p50 {} p99 {} ns (n 1000)",
+                    v[0], v[500], v[990]
+                );
+            }
+        }
         println!("held back: {:?}", h.why_held(OrderId(id)));
     }
 }

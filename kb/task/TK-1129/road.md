@@ -6,38 +6,50 @@
 - hands' checks + order text 7.7 / 31 · frame + seal 3.2 / 6.4 · write syscall 29 / 132 · **whole 59 / 177**
 - Loopback's own receiving side, inside the write, no network card has it: ≈ 23 µs (write 38.5 → 15.5 with it moved to another CPU).
 
-All road figures are **under load** (load-under-4 waits held only at the start of a series; one build's runs differ up to twice).
-Also measured: one turn of the spinning thread 5.0 µs (6.2 with a warm-up in every turn); a read of a socket with nothing
+The split above and the dropped cuts below were read **under load**; the table below on a quiet server. Also measured: one turn of the spinning thread 5.0 µs (6.2 with a warm-up in every turn); a read of a socket with nothing
 0.63 µs, one `poll` of five 0.90 µs. Tools: `bot/live/tests/road.rs` (`--features probe` = stages; `ROAD_BURST`, `ROAD_AT`),
 `bot/live/tests/cost.rs`.
 
-## Before and after, print's stamp → order written (1.01.2027 02:32 - 02:44 UTC, load 2.6 - 5, alternated rounds, measured)
+## Before and after, by stage (1.01.2027 04:43 - 04:57 UTC, quiet server, the same build flags, alternated, measured)
 
-"Before" = the head with the connection, WebSocket and record files of 87b36c076. µs, p50 / p99, each round.
+"Before" = the head with the connection, WebSocket and record files of 87b36c076. µs, p50 / p99 / p99.9, the median of 3
+rounds; lone: 1 000 prints a round, load 0.5 - 4.5; bursts of 500: 200 a round, load 4.2 - 6.6 (other work had started).
 
-| case | before | after |
+| stage, a lone print | before | after |
 |---|---|---|
-| a lone print, 3 rounds of 1 000 | 63/135 · 63/190 · 61/154 | 58/138 · 69/226 · 61/142 |
-| its stage frame + seal | 3.2/11 · 3.9/21 · 3.7/11 | **0.95/2.3 · 1.07/3.9 · 0.97/2.7** |
-| burst of 500, the order on the 1st print, 2 rounds of 200 | 299/757 · 307/1 225 | **117/209 · 119/205** |
-| on the 100th | 369/875 · 387/929 | **268/440 · 232/396** |
-| on the 500th (last) | 689/1 710 · 753/1 960 | 886/1 724 · 693/1 845 |
+| stamp → read | 18.5 / 55 / 178 | 17.9 / 57 / 191 |
+| record opened | 1.5 / 4.3 / 23 | 1.2 / 3.5 / 13 |
+| WebSocket + JSON | 1.0 / 3.4 / 17 | 1.0 / 2.9 / 16 |
+| core | 1.5 / 4.7 / 15 | 1.5 / 4.4 / 17 |
+| hands' checks + order text | 5.6 / 17 / 28 | 5.6 / 18 / 140 |
+| frame + seal | 3.5 / 7.3 / 23 | **0.92 / 2.6 / 4.0** |
+| write syscall (loopback's receive inside) | 28 / 69 / 128 | 28 / 65 / 139 |
+| **whole: stamp → written** | 62 / 130 / 326 | **57 / 135 / 370** |
+| ours: read → write asked | 13.5 / 33 / 104 | **10.1 / 30 / 158** |
 
-- **The first aim, 29 / 53 µs, is not met.** A lone print is 60 µs at the middle with no change over the noise: ≈ 45 - 50 µs
-  of it is the kernel's receive and send (loopback's own ≈ 23 µs inside), so the honest base without loopback is ≈ 37 µs.
-- The queue in a burst (whole road minus the lone one's 60 µs): 1st print ≈ 57 µs, 100th ≈ 190, 500th ≈ 630 - 830.
-  The last print's wait is the reading and judging of the 499 before it; nothing here shortened it.
+| whole: stamp → written, burst of 500 | before | after |
+|---|---|---|
+| the order on the 1st print | 430 / 877 / 899 | **233 / 498 / 628** |
+| on the 100th | 452 / 996 / 1 055 | **263 / 646 / 745** |
+| on the 500th (last) | 873 / 2 149 / 2 445 | 870 / 2 375 / 2 518 |
+
+- **The first aim, 29 / 53 µs, is not met.** A lone print is ≈ 57 µs at the middle; ≈ 45 of it is the kernel's receive and
+  send (loopback's own ≈ 23 µs inside), so the honest base without loopback is ≈ 34 µs, of which ≈ 10 µs is ours.
+- With the hands' branch merged (`t3/tk1129-full` @ fdd93a231), lone, load 4.5 - 8.5: whole 56.7 → 57.4, hands 5.6 → 5.4: unchanged.
+- The tail (p99, p99.9) did not move over the noise: it is the kernel's and the shared machine's.
+- The queue in a burst (whole road minus the lone one's): 1st print ≈ 175 µs, 100th ≈ 205, 500th ≈ 815. The last print's
+  wait is the reading and judging of the 499 before it; nothing here shortened it.
 
 ## The cuts kept
 
 | cut | measure | before | after |
 |---|---|---|---|
 | one record opened, its messages done, then the next | 1st and 100th print of a burst of 500 → written | table above | table above |
-| a connection with nothing to read frames and seals its last request by a key of zeros every 50 µs, writing nothing (`bot/net`) | frame + seal, p50 µs | 3.2 - 3.9 | 0.95 - 1.07 |
+| a connection with nothing to read frames and seals its last request by a key of zeros every 50 µs, writing nothing (`bot/net`) | frame + seal, p50 µs | 3.5 | 0.92 |
 | the WebSocket mask 8 bytes at a time | an order without a socket: instructions | 11 117 | 8 842 |
 
-- What is sent: the three-door day of the landed program and of the head, 28.12 27 sends and 14.04 41 sends, replay / dry /
-  live files identical, 0 different. The masked bytes are checked for every length 0 - 39.
+- What is sent: the three-door day, master against the head with the hands' branch, 28.12 27 sends and 14.04 41 sends,
+  replay / dry / live files identical, 0 different. The masked bytes are checked for every length 0 - 39.
 - Without a socket, warm, after: a print record → core's judgement ≈ 0.85 µs (minimum 0.79), 4 589 instructions; an order
   ≈ 2.3 µs (minimum 1.75 - 2.25), 8 842 instructions.
 
@@ -47,13 +59,18 @@ Also measured: one turn of the spinning thread 5.0 µs (6.2 with a warm-up in ev
 |---|---|
 | 8 bytes at a time for the parser's next quote | parse alone 244 → 237 ns (minimum), 60 instructions a print: nothing |
 | locked memory / huge pages | 0 page faults and 0 preemptions in the order calls sampled (10 of 500): nothing to take |
-| the free row of the requests' table without a pass over all 64 | ≈ 0.1 µs |
-| a parser that stops at the last field | the last field is the message's last: nothing behind it |
-| one `poll` for the two order links and the account's stream | ≈ 1.4 µs off a turn, ≈ 0.7 µs off the wait on average (estimate): under 1 |
-| AES-128 asked for in place of AES-256 | tens of ns a record (estimate); the server picks |
+| a parser that stops at the last field; the requests' free row without a pass over 64; AES-128 | nothing behind the last field; ≈ 0.1 µs; tens of ns (the server picks) |
 | fat LTO + one codegen unit | instructions: print 4 589 → 4 158, order 8 842 → 8 706; ≈ 0.08 µs: under 1 |
 | the same + `target-cpu=native` | print 4 122, order 8 529; joined p50 63/57/122 µs against 70/63/72: noise |
 | the same + PGO (trained on the road test) | print 3 964, order 8 031; joined 66/61/64: noise. Worth a build profile for Tokyo's own CPU |
+
+## The next pieces (measured, not taken)
+
+| piece | found | what would cut it |
+|---|---|---|
+| hands' checks + text, 5.4 - 5.6 µs | cold memory: act → sealed without a socket p50 2.5 - 3.2 µs back to back, 4.7 - 6.9 after 4 MB of other writes (load 6.5) | a dry order through the hands every few ms, ≈ 3 µs (estimate): in `bot/hands`, **not this branch's** |
+| stamp → read, 17 - 18 µs | a turn of 5 µs, half of it waited on average; one `poll` for the quiet sockets takes ≈ 0.8 µs off (estimate) | under 1; busy poll and the interrupt's core: loopback has no interrupt, not measurable here |
+| write, 28 µs | `send` 3.5 - 5.5 against `write` 3.6 - 5.7 µs, call by call on loopback; io_uring's polling thread saves one syscall entry, ≈ 0.6 µs | under 1; the rest is the kernel's TCP |
 
 ## What needs a machine of ours in Tokyo (offers: nothing rented, nothing built)
 
