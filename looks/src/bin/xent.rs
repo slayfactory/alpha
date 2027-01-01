@@ -318,7 +318,8 @@ fn blows(tape: &Tape, from: usize, to: usize, pct: i64, last: &mut [Option<i64>;
 
 /// The furthest price of the prints `a..=b` against the side.
 fn extreme(tape: &Tape, a: usize, b: usize, sd: i8) -> i64 {
-    let span = &tape.e8(a..=b.max(a).min(tape.p.len() - 1));
+    let end = b.max(a).min(tape.p.len().saturating_sub(1));
+    let span = tape.p.get(a..=end).unwrap_or_default();
     let x = if sd > 0 {
         span.iter().min()
     } else {
