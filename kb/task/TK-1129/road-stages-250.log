@@ -1,0 +1,54 @@
+r1 lone gap 250 | m | waited 16158
+r1 lone gap 250 | m | stage whole: stamp -> written p50 64.78 p90 96.41 p99 239.25 max 588.85 (n 600)
+r1 lone gap 250 | m | stage ours: read -> write asked p50 14.38 p90 19.36 p99 45.36 max 331.50 (n 600)
+r1 lone gap 250 | h3 | waited 5010
+r1 lone gap 250 | h3 | stage whole: stamp -> written p50 54.98 p90 83.03 p99 156.00 max 372.80 (n 600)
+r1 lone gap 250 | h3 | stage ours: read -> write asked p50 11.02 p90 15.85 p99 32.11 max 56.20 (n 600)
+r1 lone gap 250 | h4 | waited 11348
+r1 lone gap 250 | h4 | stage whole: stamp -> written p50 63.83 p90 92.07 p99 200.28 max 382.20 (n 600)
+r1 lone gap 250 | h4 | stage ours: read -> write asked p50 11.11 p90 15.39 p99 21.60 max 28.86 (n 600)
+r2 lone gap 250 | h4 | waited 7653
+r2 lone gap 250 | h4 | stage whole: stamp -> written p50 55.63 p90 83.25 p99 186.00 max 1353.09 (n 600)
+r2 lone gap 250 | h4 | stage ours: read -> write asked p50 9.66 p90 14.36 p99 27.37 max 53.47 (n 600)
+r2 lone gap 250 | h3 | waited 11651
+r2 lone gap 250 | h3 | stage whole: stamp -> written p50 58.45 p90 113.17 p99 403.01 max 641.15 (n 600)
+r2 lone gap 250 | h3 | stage ours: read -> write asked p50 11.05 p90 22.18 p99 70.14 max 133.69 (n 600)
+r2 lone gap 250 | m | waited 7257
+r2 lone gap 250 | m | stage whole: stamp -> written p50 62.14 p90 87.65 p99 144.89 max 531.74 (n 600)
+r2 lone gap 250 | m | stage ours: read -> write asked p50 13.79 p90 18.33 p99 31.85 max 55.26 (n 600)
+r3 lone gap 250 | m | waited 63363
+r3 lone gap 250 | m | stage whole: stamp -> written p50 80.57 p90 168.64 p99 415.60 max 1177.20 (n 600)
+r3 lone gap 250 | m | stage ours: read -> write asked p50 20.82 p90 50.97 p99 169.28 max 481.11 (n 600)
+r3 lone gap 250 | h3 | waited 27507
+r3 lone gap 250 | h3 | stage whole: stamp -> written p50 55.00 p90 79.11 p99 130.07 max 220.37 (n 600)
+r3 lone gap 250 | h3 | stage ours: read -> write asked p50 11.04 p90 14.94 p99 23.68 max 31.97 (n 600)
+r3 lone gap 250 | h4 | waited 75550
+r3 lone gap 250 | h4 | stage whole: stamp -> written p50 61.46 p90 134.39 p99 235.16 max 448.78 (n 600)
+r3 lone gap 250 | h4 | stage ours: read -> write asked p50 11.62 p90 29.56 p99 68.18 max 151.74 (n 600)
+r4 lone gap 250 | h4 | waited 112895
+r4 lone gap 250 | h4 | stage whole: stamp -> written p50 68.49 p90 124.63 p99 474.89 max 5036.74 (n 600)
+r4 lone gap 250 | h4 | stage ours: read -> write asked p50 11.31 p90 26.26 p99 55.32 max 202.85 (n 600)
+r4 lone gap 250 | h3 | waited 122930
+r4 lone gap 250 | h3 | stage whole: stamp -> written p50 76.55 p90 150.15 p99 387.59 max 1004.76 (n 600)
+r4 lone gap 250 | h3 | stage ours: read -> write asked p50 15.94 p90 42.48 p99 146.29 max 257.75 (n 600)
+r4 lone gap 250 | m | waited 33376
+r4 lone gap 250 | m | stage whole: stamp -> written p50 55.78 p90 88.25 p99 148.03 max 484.82 (n 600)
+r4 lone gap 250 | m | stage ours: read -> write asked p50 13.89 p90 20.18 p99 29.84 max 39.39 (n 600)
+r5 lone gap 250 | m | waited 71712
+r5 lone gap 250 | m | stage whole: stamp -> written p50 60.80 p90 95.00 p99 212.75 max 370.23 (n 600)
+r5 lone gap 250 | m | stage ours: read -> write asked p50 14.97 p90 22.11 p99 72.33 max 126.16 (n 600)
+r5 lone gap 250 | h3 | waited 60002
+r5 lone gap 250 | h3 | stage whole: stamp -> written p50 60.03 p90 96.57 p99 212.38 max 584.60 (n 600)
+r5 lone gap 250 | h3 | stage ours: read -> write asked p50 11.33 p90 16.89 p99 40.28 max 49.14 (n 600)
+r5 lone gap 250 | h4 | waited 82762
+r5 lone gap 250 | h4 | stage whole: stamp -> written p50 56.42 p90 100.56 p99 261.10 max 474.91 (n 600)
+r5 lone gap 250 | h4 | stage ours: read -> write asked p50 11.21 p90 29.48 p99 51.15 max 141.52 (n 600)
+r6 lone gap 250 | h4 | waited 165298
+r6 lone gap 250 | h4 | stage whole: stamp -> written p50 54.75 p90 115.25 p99 329.68 max 1050.91 (n 600)
+r6 lone gap 250 | h4 | stage ours: read -> write asked p50 10.98 p90 28.83 p99 89.13 max 183.34 (n 600)
+r6 lone gap 250 | h3 | waited 54198
+r6 lone gap 250 | h3 | stage whole: stamp -> written p50 58.70 p90 90.82 p99 193.06 max 856.80 (n 600)
+r6 lone gap 250 | h3 | stage ours: read -> write asked p50 11.56 p90 15.68 p99 42.37 max 119.43 (n 600)
+r6 lone gap 250 | m | waited 30664
+r6 lone gap 250 | m | stage whole: stamp -> written p50 62.12 p90 95.07 p99 178.44 max 472.15 (n 600)
+r6 lone gap 250 | m | stage ours: read -> write asked p50 14.85 p90 25.73 p99 45.14 max 140.08 (n 600)

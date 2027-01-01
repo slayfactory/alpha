@@ -1,6 +1,6 @@
 # TK-1129: the first day on a real account
 
-**Machine:** Linux, 2 cores or more (one is the bot's: `--spin --cpu 1`), clock kept by `chrony`, a fixed public address.
+**Machine:** Linux, 2 cores or more (one is the bot's: `--spin --cpu 1`; the small machine in Tokyo runs WITHOUT `--spin`: it would eat its processor credits), clock kept by `chrony`, a fixed public address.
 **Nothing else runs on the bot's machine:** beside other work `--spin` is the slower one (pauses up to 50 ms).
 
 **Key: system generated** (an API key and a secret, signed by HMAC; what an account without VIP / Pro can make, В-408). On
