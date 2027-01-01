@@ -6,23 +6,40 @@
 - hands' checks + order text 7.7 / 31 · frame + seal 3.2 / 6.4 · write syscall 29 / 132 · **whole 59 / 177**
 - Loopback's own receiving side, inside the write, no network card has it: ≈ 23 µs (write 38.5 → 15.5 with it moved to another CPU).
 
-All road figures are **under load** (4 - 9, later over 40; one build's runs differ up to twice). Also measured: one turn of the
-spinning thread 5.0 µs (6.2 with a warm-up in every turn); a read of a socket with nothing 0.63 µs, one `poll` of five 0.90 µs.
-Tools: `bot/live/tests/road.rs` (`--features probe` = stages; `ROAD_BURST`, `ROAD_AT`), `bot/live/tests/cost.rs`.
+All road figures are **under load** (load-under-4 waits held only at the start of a series; one build's runs differ up to twice).
+Also measured: one turn of the spinning thread 5.0 µs (6.2 with a warm-up in every turn); a read of a socket with nothing
+0.63 µs, one `poll` of five 0.90 µs. Tools: `bot/live/tests/road.rs` (`--features probe` = stages; `ROAD_BURST`, `ROAD_AT`),
+`bot/live/tests/cost.rs`.
+
+## Before and after, print's stamp → order written (1.01.2027 02:32 - 02:44 UTC, load 2.6 - 5, alternated rounds, measured)
+
+"Before" = the head with the connection, WebSocket and record files of 87b36c076. µs, p50 / p99, each round.
+
+| case | before | after |
+|---|---|---|
+| a lone print, 3 rounds of 1 000 | 63/135 · 63/190 · 61/154 | 58/138 · 69/226 · 61/142 |
+| its stage frame + seal | 3.2/11 · 3.9/21 · 3.7/11 | **0.95/2.3 · 1.07/3.9 · 0.97/2.7** |
+| burst of 500, the order on the 1st print, 2 rounds of 200 | 299/757 · 307/1 225 | **117/209 · 119/205** |
+| on the 100th | 369/875 · 387/929 | **268/440 · 232/396** |
+| on the 500th (last) | 689/1 710 · 753/1 960 | 886/1 724 · 693/1 845 |
+
+- **The first aim, 29 / 53 µs, is not met.** A lone print is 60 µs at the middle with no change over the noise: ≈ 45 - 50 µs
+  of it is the kernel's receive and send (loopback's own ≈ 23 µs inside), so the honest base without loopback is ≈ 37 µs.
+- The queue in a burst (whole road minus the lone one's 60 µs): 1st print ≈ 57 µs, 100th ≈ 190, 500th ≈ 630 - 830.
+  The last print's wait is the reading and judging of the 499 before it; nothing here shortened it.
 
 ## The cuts kept
 
 | cut | measure | before | after |
 |---|---|---|---|
-| one record opened, its messages done, then the next | 1st print of a burst of 500 → written, p50 / p99 µs | 222 / 609 | 65 / 576 |
-| | 100th print of it | 288 / 4 298 | 175 / 338 |
-| | 500th (last) | 661 / 2 937 | 673 / 1 517 (no change at p50) |
-| every 50 µs the next order is framed and sealed by a key of zeros, thrown away | frame + seal, p50 / p99 µs, three alternated rounds | 3.4 / 6 | 1.4 / 3.4 |
-| the WebSocket mask 8 bytes at a time | an order without a socket: instructions; ns minimum | 11 135; 2 020 | 8 857; 1 735 |
+| one record opened, its messages done, then the next | 1st and 100th print of a burst of 500 → written | table above | table above |
+| a connection with nothing to read frames and seals its last request by a key of zeros every 50 µs, writing nothing (`bot/net`) | frame + seal, p50 µs | 3.2 - 3.9 | 0.95 - 1.07 |
+| the WebSocket mask 8 bytes at a time | an order without a socket: instructions | 11 117 | 8 842 |
 
-- What is sent: the three-door day before and after, 28.12 27 sends and 14.04 41 sends, replay / dry / live files identical,
-  0 different. The masked bytes are checked for every length 0 - 39.
-- Without a socket, warm, after: a print record → core's judgement 605 ns, 4 450 instructions; an order 1.7 µs.
+- What is sent: the three-door day of the landed program and of the head, 28.12 27 sends and 14.04 41 sends, replay / dry /
+  live files identical, 0 different. The masked bytes are checked for every length 0 - 39.
+- Without a socket, warm, after: a print record → core's judgement ≈ 0.85 µs (minimum 0.79), 4 589 instructions; an order
+  ≈ 2.3 µs (minimum 1.75 - 2.25), 8 842 instructions.
 
 ## Tried and dropped (no gain over the noise, or under 1 µs)
 
@@ -34,6 +51,9 @@ Tools: `bot/live/tests/road.rs` (`--features probe` = stages; `ROAD_BURST`, `ROA
 | a parser that stops at the last field | the last field is the message's last: nothing behind it |
 | one `poll` for the two order links and the account's stream | ≈ 1.4 µs off a turn, ≈ 0.7 µs off the wait on average (estimate): under 1 |
 | AES-128 asked for in place of AES-256 | tens of ns a record (estimate); the server picks |
+| fat LTO + one codegen unit | instructions: print 4 589 → 4 158, order 8 842 → 8 706; ≈ 0.08 µs: under 1 |
+| the same + `target-cpu=native` | print 4 122, order 8 529; joined p50 63/57/122 µs against 70/63/72: noise |
+| the same + PGO (trained on the road test) | print 3 964, order 8 031; joined 66/61/64: noise. Worth a build profile for Tokyo's own CPU |
 
 ## What needs a machine of ours in Tokyo (offers: nothing rented, nothing built)
 
