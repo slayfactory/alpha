@@ -25,6 +25,9 @@ use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 use std::sync::Mutex;
 
+/// A print at a hole's edge: its id, the exchange's ms and its price.
+pub type Edge = (u64, i64, i64);
+
 /// A hole not filled by another connection in this time is a lost print.
 const HOLE_AFTER_NS: i64 = 2_000_000_000;
 /// Clock events before one print or in one turn: the core serves one thing a call.
@@ -76,6 +79,8 @@ pub struct Shared {
     pub clock_error_ns: AtomicI64,
     /// Records the ring had no room for.
     pub ring_lost: AtomicU64,
+    /// Of them the lines of holes: the comparison cannot do without them.
+    pub holes_lost: AtomicU64,
     /// CPU time of the first thread, ns.
     pub engine_cpu_ns: AtomicI64,
 }
@@ -172,9 +177,11 @@ pub enum Rec {
         why: Option<Blind>,
         at_ns: i64,
     },
+    /// Ids of a coin are lost: the last print heard before them and the first after, `(id, T, price)`.
     Hole {
         coin: u16,
-        missing: u32,
+        from: Edge,
+        to: Edge,
         at_ns: i64,
     },
     /// The brake and the launch rule have changed: to be written.
@@ -225,10 +232,11 @@ struct CoinFeed {
     last_t: i64,
     open: u32,
     open_since: i64,
-    /// The newest print heard: its id and stamp.
-    newest: (u64, i64),
-    /// The newest before the gap.
-    before_gap: (u64, i64),
+    /// The newest print heard.
+    newest: Edge,
+    /// The newest before the open gap, and the first after its last jump.
+    before_gap: Edge,
+    after_gap: Edge,
 }
 
 struct Hub<C> {
@@ -385,13 +393,14 @@ impl<C: LiveCore> Hub<C> {
                 }
             }
             c.open = c.open.saturating_add(gap);
+            c.after_gap = (t.id, t.t_ms, t.px);
         }
         let mut filled = false;
         if late {
             filled = c.open == 1;
             c.open = c.open.saturating_sub(1);
         } else {
-            c.newest = (t.id, t.t_ms);
+            c.newest = (t.id, t.t_ms, t.px);
         }
         let flags = (u8::from(t.market) * MARKET)
             | (u8::from(!t.buyer_maker) * TAKER_BUY)
@@ -430,7 +439,7 @@ impl<C: LiveCore> Hub<C> {
                     .is_some_and(|c| c.open > 0 || filled)
             {
                 // a print the core will never see: as lost
-                self.lose(t.coin, stamp.got_ns, 1);
+                self.lose(t.coin, stamp.got_ns);
             } else if filled {
                 self.core.gap(Coin(t.coin), false);
             }
@@ -507,7 +516,7 @@ impl<C: LiveCore> Hub<C> {
             }
             let held = self.holed.iter().any(|&coin| {
                 self.coins.get(usize::from(coin)).is_some_and(|c| {
-                    let (id, t_ms) = c.before_gap;
+                    let (id, t_ms, _) = c.before_gap;
                     c.open > 0
                         && if coin == w.coin {
                             w.id > id
@@ -527,10 +536,12 @@ impl<C: LiveCore> Hub<C> {
     }
 
     /// Ids of a coin are lost: it is blind for a warm-up, and no longer held by its gap.
-    fn lose(&mut self, coin: u16, now: i64, missing: u32) {
-        if let Some(c) = self.coins.get_mut(usize::from(coin)) {
-            c.open = 0;
-        }
+    fn lose(&mut self, coin: u16, now: i64) {
+        let Some(c) = self.coins.get_mut(usize::from(coin)) else {
+            return;
+        };
+        c.open = 0;
+        let (from, to) = (c.before_gap, c.after_gap);
         let at_ns = now + self.shared.offset_ns.load(Relaxed);
         self.core.hole(Coin(coin), at_ns);
         self.core.gap(Coin(coin), false);
@@ -541,11 +552,16 @@ impl<C: LiveCore> Hub<C> {
                 }
             }
         }
-        self.push(Rec::Hole {
+        let line = Rec::Hole {
             coin,
-            missing,
+            from,
+            to,
             at_ns,
-        });
+        };
+        if !self.ring.push(line) {
+            self.shared.ring_lost.fetch_add(1, Relaxed);
+            self.shared.holes_lost.fetch_add(1, Relaxed);
+        }
     }
 
     fn holes(&mut self, now: i64) {
@@ -562,7 +578,7 @@ impl<C: LiveCore> Hub<C> {
             }
             self.holed.swap_remove(i);
             if open > 0 {
-                self.lose(coin, now, open);
+                self.lose(coin, now);
             }
         }
     }

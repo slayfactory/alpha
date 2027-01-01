@@ -6,7 +6,7 @@
 
 use crate::blind::Blind;
 use crate::clock::{date_of_day, DAY_MS};
-use crate::engine::{PrintRec, Rec, Shared, LATE, MARKET, TAKER_BUY};
+use crate::engine::{Edge, PrintRec, Rec, Shared, LATE, MARKET, TAKER_BUY};
 use crate::ring::Consumer;
 use crate::steps::{self, DayCount};
 use crate::trades::{Row, What};
@@ -25,6 +25,22 @@ const BEFORE_NS: i64 = 1_000_000_000;
 const AFTER_NS: i64 = 60_000_000_000;
 /// Delay histogram of the whole run: buckets of 0.1 ms up to 10 s.
 const BUCKETS: usize = 100_000;
+
+/// A hole of a coin's trade ids, as the comparison reads it.
+pub fn hole_line(at_ns: i64, coin: &str, from: Edge, to: Edge) -> String {
+    let e8 = E8.unsigned_abs();
+    let px = |p: i64| format!("{}.{:08}", p.unsigned_abs() / e8, p.unsigned_abs() % e8);
+    format!(
+        "{at_ns}\thole\t{coin} from={} from_ms={} from_px={} to={} to_ms={} to_px={} lost={}",
+        from.0,
+        from.1,
+        px(from.2),
+        to.0,
+        to.1,
+        px(to.2),
+        to.0.saturating_sub(from.0).saturating_sub(1),
+    )
+}
 
 pub const MINUTES_HEAD: &str = "minute_utc\tprints\tagain\tmissing\tfilled_late\twithheld\tunknown\tbad\tdelay_p50_ms\tdelay_p90_ms\tdelay_p99_ms\tinside_p50_us\tinside_p99_us\tinside_p999_us\tinside_max_us\town_p999_us\town_max_us\tring_lost";
 
@@ -156,6 +172,8 @@ pub struct Disk {
     shared: Arc<Shared>,
     day: Option<Day>,
     minute: Minute,
+    /// Lines of holes lost, as last told.
+    holes_lost: u64,
     /// again, unknown, bad, withheld, ring_lost at the last minute line.
     last: [u64; 5],
     hour: i64,
@@ -195,6 +213,7 @@ impl Disk {
             last: [0; 5],
             hour: 0,
             heard_ns: 0,
+            holes_lost: 0,
             hour_missing: Vec::new(),
             history: Vec::new(),
             windows: Vec::new(),
@@ -256,6 +275,16 @@ impl Disk {
         ];
         let d: [u64; 5] = std::array::from_fn(|i| now[i] - self.last[i]);
         self.last = now;
+        let unwritten = self.shared.holes_lost.load(Relaxed);
+        if unwritten > self.holes_lost {
+            let n = unwritten - self.holes_lost;
+            self.holes_lost = unwritten;
+            let at_ns = m.at * MINUTE_NS;
+            eprintln!("ALARM: {n} lines of holes lost: the record's queue was full");
+            self.day(at_ns)?
+                .events
+                .line(format_args!("{at_ns}\tALARM\t{n} hole lines lost"))?;
+        }
         let mut v = m.delays_us;
         v.sort_unstable();
         let mut inside = m.inside_ns;
@@ -543,15 +572,15 @@ impl Disk {
             }
             Rec::Hole {
                 coin,
-                missing,
+                from,
+                to,
                 at_ns,
             } => {
                 self.totals.holes += 1;
                 self.count.hole(usize::from(coin));
                 let name = self.name(coin).to_string();
-                self.day(at_ns)?
-                    .events
-                    .line(format_args!("{at_ns}\thole\t{name}\t{missing} ids lost"))
+                let line = hole_line(at_ns, &name, from, to);
+                self.day(at_ns)?.events.line(format_args!("{line}"))
             }
         }
     }

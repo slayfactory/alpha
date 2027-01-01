@@ -220,3 +220,30 @@ fn five_seconds_without_a_word_replaces_every_connection() {
         "not again at once"
     );
 }
+
+#[test]
+fn a_hole_is_one_line_with_the_prints_at_its_edges() {
+    let mut w = World::new(None);
+    w.say(0, 7, 0, 5);
+    w.say(0, 10, 20, 25);
+    w.turn(2_100);
+    let mut lines = Vec::new();
+    while let Some(r) = w.records.pop() {
+        if let Rec::Hole {
+            coin,
+            from,
+            to,
+            at_ns,
+        } = r
+        {
+            let name = ["AUSDT", "BUSDT"][usize::from(coin)];
+            lines.push(crate::disk::hole_line(at_ns, name, from, to));
+        }
+    }
+    let want = format!(
+        "{}\thole\tAUSDT from=7 from_ms={T0} from_px=1.50000000 to=10 to_ms={} to_px=1.50000000 lost=2",
+        (T0 + 2_100) * MS,
+        T0 + 20
+    );
+    assert_eq!(lines, [want]);
+}

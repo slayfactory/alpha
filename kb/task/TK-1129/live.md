@@ -116,6 +116,11 @@ rest closed), 118 ms late with the limit on (nothing sent).
 | `sends-DATE.tsv` (older than two days: `.tsv.gz`) | per sent order: the coin's prints of 1 s before and 60 s after, heard time and connection |
 | `steps-of-DATE.tsv`, `risk.tsv` | state |
 
+A hole of a coin's trade ids that is given up (not filled in 2 s, or filled by a print too late for the core) is one line:
+`<ns>\thole\t<COIN> from=<id> from_ms=<T> from_px=<price> to=<id> to_ms=<T> to_px=<price> lost=<to-from-1>` (`\t` = tab): the last
+print before it and the first after; jumps that come while it is open widen it to the last one. A line the queue had no room
+for is an `ALARM` line with their count.
+
 `events-DATE.log` also says: each `start`, each stop of the unit, `coins` once a minute (how many are held by which clock),
 `blind` beside each blow refused `Blind` (which clock and how much is left, `blind.rs`), and `position asked`.
 
