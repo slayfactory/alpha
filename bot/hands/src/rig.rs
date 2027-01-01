@@ -3,7 +3,7 @@
 
 use alpha_bot::main_loop::{Bot, Core, Depth};
 use alpha_bot::size::Risk;
-use alpha_bot::types::{Event, Note, Ns, OrderId, Out, Said, Timed, Usd, NS_IN_MS};
+use alpha_bot::types::{Coin, Event, Note, Ns, OrderId, Out, Said, Timed, Usd, NS_IN_MS};
 use alpha_bot_wire::send::urgent;
 
 use crate::link::Maker;
