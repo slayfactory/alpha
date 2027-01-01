@@ -61,3 +61,22 @@ systemd-run --collect --unit=lines-probe -p AllowedCPUs=0 -p CPUWeight=20 -p Mem
 Stop: `systemctl stop lines-probe`. The CSV: about 12 MB an hour (estimate). It adds about 5.7 copies of the feed: roughly 1 MB/s in a
 usual minute and 70 Mbit/s in a burst like 12:47 (estimate from one copy's payload); the machine is a `t3a.micro`, its processor and
 network credits are shared with the bot.
+
+## 4 (a). The bot no longer listens to what its rules never trade
+
+Owner: «Ну то есть дохуя лишнего слушает и из за этого в тч бекпреша был». Commit `edb13d63d`: the connections ask only for crypto
+perpetuals in USDT (515 of 837; `slow::heard`). The coin table and every index still hold all contracts, so nothing else moves; a new
+listing replaces the connections only when a traded coin was added. Takes effect when the bot is started on a new binary.
+
+What else used those prints:
+
+| | before → now |
+|---|---|
+| sends, fills, exits of our coins | the same rows to the byte on a tape with and without another contract's prints (`the_contracts_we_never_trade_change_nothing_of_ours`) |
+| dry run only: time a clock act is written | when no traded coin prints, later: 154 ms on the one-coin tape (same ms, price, quantity). With 515 coins one prints every millisecond or so (not measured). The live bot's clock does not run by prints |
+| steps, past minutes | from REST and the archive: nothing |
+| «silent» / «deaf», 1 s silence (16A.13) | count any print: 515 coins are as unlikely to be all silent |
+| clock's quickest print | the minimum of a minute over about 87 % of the prints (a usual day): the same or later; by how much is not measured |
+| minute row (`minutes-*.tsv`) | `prints` lower by 13 % on a usual day, 22 % in a burst like 12:47; delay percentiles and the other figures are of traded coins only |
+| census row | counts the 515 only (else some 320 would stand for ever as «no print») |
+| the day's record | no longer holds those contracts' prints; the public archive has them |
